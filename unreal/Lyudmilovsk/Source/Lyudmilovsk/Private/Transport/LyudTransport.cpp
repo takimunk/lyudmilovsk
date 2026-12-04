@@ -1283,6 +1283,8 @@ void ULyudTransportSubsystem::Announce(int32 Cabin, FName What, int32 Station)
 	{
 		Sound->PlayVoiceAt(LyudText::LoadVoice(LineKey), Cabins[Cabin]->GetActorLocation() + FVector(0, 0, 180.f), 0.9f);
 	}
+	// warmed a stop ahead (the view and the arrival): the playing voice holds it from here
+	LyudText::CoolVoice(this, LineKey);
 	if (ULyudGameScreen* GS = ULyudGameScreen::Get(this))
 	{
 		GS->Toast(LyudText::Get(LineKey));

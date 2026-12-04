@@ -30,4 +30,7 @@ namespace LyudText
 	USoundBase* LoadVoice(const FString& Key);
 	/** Starts loading the voice of line Key in the background (current language and Russian), so that LoadVoice finds it in memory. */
 	void WarmVoice(const UObject* WorldContext, const FString& Key);
+	/** Lets go of what WarmVoice held for line Key once the line is playing (its sound component holds it while it plays):
+	 *  for one-off lines (dialogue, announcements), not the ones said again and again (coughs). */
+	void CoolVoice(const UObject* WorldContext, const FString& Key);
 }

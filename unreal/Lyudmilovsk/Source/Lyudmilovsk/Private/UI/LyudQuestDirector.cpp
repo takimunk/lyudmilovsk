@@ -758,6 +758,8 @@ void ULyudQuestDirector::TickSpeech()
 		if (USoundBase* Sound = LyudText::LoadVoice(Key))
 		{
 			S.Voice = UGameplayStatics::SpawnSound2D(this, Sound);
+			// warmed ahead of the scene: the sound component holds it from here
+			LyudText::CoolVoice(this, Key);
 			ULyudBodyAnimInstance::SpeakLine(Mesh, Key);
 			Seconds = FMath::Max(Sound->GetDuration(), 1.f) + 0.45f;
 		}

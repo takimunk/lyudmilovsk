@@ -680,6 +680,7 @@ void ULyudSwimComponent::UpdateRealise(ACharacter& C, float DeltaTime)
 		{
 			S->PlayVoiceAt(Voice, Eye, 1.f);
 		}
+		LyudText::CoolVoice(this, RealiseLine);
 		SubtitleKey = RealiseLine;
 		SubtitleFor = Voice ? FMath::Max(3.f, Voice->GetDuration() + 0.8f) : 5.5f;
 		OnBreathFree.Broadcast();

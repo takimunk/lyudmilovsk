@@ -915,6 +915,8 @@ void ANpcTalkDirector::ShowLine()
 	if (USoundBase* Sound = LyudText::LoadVoice(Lines[LineIndex].Key))
 	{
 		Voice = UGameplayStatics::SpawnSound2D(this, Sound);
+		// warmed when the talk began: the sound component holds it from here
+		LyudText::CoolVoice(this, Lines[LineIndex].Key);
 		// the person's lips move with the line (tools/lipsync.py curves, People/LyudBodyAnim.h)
 		if (!Lines[LineIndex].bHero && People.IsValidIndex(TalkingIndex))
 		{
