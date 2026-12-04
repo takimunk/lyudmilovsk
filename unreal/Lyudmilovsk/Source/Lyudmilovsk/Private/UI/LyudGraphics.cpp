@@ -676,14 +676,16 @@ namespace LyudGraphics
 			const Scalability::FQualityLevels Q = Scalability::BenchmarkQualityLevels();
 			Level = FMath::Min3(Q.ShadowQuality, Q.GlobalIlluminationQuality, Q.PostProcessQuality);
 		}
-		// the world holds ~13-20 GB (the forests' baked trees): less memory, lighter levels
-		if (MemoryGB > 0 && MemoryGB < 16)
+		// the world's footprint is ~17-19 GB on the M5 Max (2026-12-04: Low 17.3, Medium 17.7, High 18.2, Epic 19.0 GB), and a
+		// machine that has to swap stutters at any level: 16 GB and less get Low, the level that holds the fewest bodies and
+		// baked trees, and anything under 24 GB (the 18 GB Macs) at most Medium. TotalPhysicalGB is rounded up: 16 for 16 GB.
+		if (MemoryGB > 0 && MemoryGB <= 16)
 		{
-			Level = FMath::Min(Level, 1);
+			Level = 0;
 		}
 		else if (MemoryGB > 0 && MemoryGB < 24)
 		{
-			Level = FMath::Min(Level, 2);
+			Level = FMath::Min(Level, 1);
 		}
 #endif
 		return FMath::Clamp(Level, 0, 3);

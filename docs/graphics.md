@@ -40,6 +40,7 @@ What the game changes against the engine's levels (everything else is the engine
 | View distance: static mesh LODs (x `r.StaticMeshLODDistanceScale`) | 1.4 | 1.2 | 1 | 1 | 1 |
 | birds moving as animated bodies, drawn to (bird lengths) | 4, 400 | 8, 550 | 12, 700 | 12, 700 | 12, 700 |
 | people drawn to (m); cats and dogs as bodies, drawn to (m) | 80; 8, 60 | 110; 12, 85 | 150; 20, 110 | same | same |
+| townsfolk drawn at once, to (m) (each a skinned body with clothes: memory and render thread) | 20, 60 | 32, 85 | 48, 110 | same | same |
 | Shadows | the sun's VSM at half resolution, hard (engine: no shadows) | 70%, soft | engine | engine | engine |
 | Global illumination | no Lumen, distance field AO (engine: no AO, sky dimmed) | engine (Lumen) | engine | Lumen at the engine's High | engine |
 | Reflections | screen-space, quality 1 (engine: sky only) | engine | engine | Lumen at the engine's High | engine |
@@ -48,7 +49,10 @@ What the game changes against the engine's levels (everything else is the engine
 | sea (0 phone, 1 medium, 2 desktop), fish, motes in the water | 0, 0.5, off | 1, 0.75, on | the platform's (2), 1, on | same | same |
 | Post process | engine | light shafts on | engine | engine | engine |
 | Plants: grass tufts, forest floor, live plants' shaping ms a frame | 0.4, 0.5, 1.5 | 0.65, 0.75, 2 | 0.85, 1, 3 | 1, 1, 3 | 1, 1, 3 |
+| forest floor's logs, stumps, boulders, branches, roots cast shadows | no | yes | yes | yes | yes |
+| lone trees seen baked only from afar (town maples past 35 m): their bake starts at LOD (less memory; 2 casts no shadow) | 2 | 1 | 1 | 1 | 1 |
 | forest: fruit trees made live near the camera; wind out to (m) | 3; 30 | 5; 42 | 8; 64 | 10; 120 | 10; everywhere |
+| forest: seeds per species (baked kinds in memory, instanced components drawn), from the next start | 1 | 2 | 3 (the forest's) | 3 | 3 |
 | Auto resolution of a 1080p window | 50% | 58% | 67% | 75% | 100% |
 
 - Material quality stays High and detail mode Epic at every level: the game's materials have no quality switches,
@@ -57,6 +61,9 @@ What the game changes against the engine's levels (everything else is the engine
 - A level change reaches the game's plants without a stall: one forest and one grass patch a frame take it (one
   waiting for its frame does nothing else), a lighter level sends the farthest live plants back to their bakes at
   once, and a View distance change resends the world's instanced meshes 20000 instances a frame.
+- `lyud.Forest.Variants` is read when a forest lays out its trees (its start), so a change of level reaches the forests'
+  seeds at the next start of the world: laying every forest out again at once would freeze the game for seconds. The
+  townsfolk's pools only grow: a lower level draws fewer at once, but bodies a higher level spawned stay parked, hidden.
 - `r.ViewDistanceScale` (the engine's 0.4 / 0.6 / 0.8 / 1 / 10) also scales every draw distance: the forests' 500 m
   becomes 200 m at Low, 300 at Medium, 400 at High, 5 km at Cinematic. The wind distances in the table already
   include it (`lyud.Forest.WindDistance` 75 / 70 / 80 / 120 / 0 x the scale). Trees past the wind distance stand
@@ -102,7 +109,7 @@ A new install, or settings that came from another machine (`DetectedGpu` differs
 | Apple M (plain) | Medium; High from the M5 on |
 | other desktops | the engine's quick CPU and GPU test (`Scalability::BenchmarkQualityLevels`), the lowest of shadows, GI, post process |
 | iOS, Android | what the device profile chose, group by group (no memory cap) |
-| desktops under 24 GB of memory / under 16 GB | at most High / at most Medium (the world holds 13-20 GB) |
+| desktops under 24 GB of memory / 16 GB and less | at most Medium / Low (the world holds ~17-19 GB; Low holds the fewest townsfolk bodies and baked forest kinds) |
 
 ## Render resolution and TSR's history
 
@@ -183,10 +190,11 @@ it only while it wants less than the level's and gives it back to the scalabilit
 
 `scalability N` and `sg.<Group>Quality N` work as in any Unreal game; the page shows its stored settings, which
 the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`, `lyud.Birds.DrawDistance`,
-`lyud.People.DrawDistance`, `lyud.Animals.Bodies`, `lyud.Animals.DrawDistance`, `lyud.Sky.CloudSamples`,
-`lyud.Sea.Quality`, `lyud.SeaLife.Density`, `lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`,
-`lyud.Plants.ShapeBudgetMs`, `lyud.Forest.MaxLive`, `lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`,
-`lyud.Forest.Shadows`.
+`lyud.People.DrawDistance`, `lyud.People.TownBodies`, `lyud.People.TownDrawDistance`, `lyud.Animals.Bodies`,
+`lyud.Animals.DrawDistance`, `lyud.Sky.CloudSamples`, `lyud.Sea.Quality`, `lyud.SeaLife.Density`,
+`lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.ForestFloor.Shadows`,
+`lyud.Plants.ShapeBudgetMs`, `lyud.Plants.FarBakeFirstLod`, `lyud.Forest.MaxLive`, `lyud.Forest.WindDistance`,
+`lyud.Forest.DistanceScale`, `lyud.Forest.Shadows`, `lyud.Forest.Variants`.
 
 ## Measuring
 
