@@ -1,4 +1,5 @@
 #include "Food/LyudHandUse.h"
+#include "LyudAnimMath.h"
 
 #include "Components/PrimitiveComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -30,26 +31,6 @@ namespace
 	float Ease(float T)
 	{
 		return FMath::SmoothStep(0.f, 1.f, FMath::Clamp(T, 0.f, 1.f));
-	}
-
-	/** The right palm's frame from the hand's bones (as BirdTame's HandPalm): X the fingers, Z out of the palm, world. */
-	bool BonePalm(const USkeletalMeshComponent* Body, const FVector& Normal, const FVector& Finger, FTransform& Out)
-	{
-		if (!Body || Body->GetBoneIndex(TEXT("hand_r")) == INDEX_NONE || Body->GetBoneIndex(TEXT("middle_01_r")) == INDEX_NONE)
-		{
-			return false;
-		}
-		const FVector Wrist = Body->GetBoneLocation(TEXT("hand_r")), Knuckle = Body->GetBoneLocation(TEXT("middle_01_r"));
-		const FVector Fd = (Knuckle - Wrist).GetSafeNormal(UE_SMALL_NUMBER, Finger);
-		const FVector Across = Body->GetBoneLocation(TEXT("thumb_01_r")) - Body->GetBoneLocation(TEXT("pinky_01_r"));
-		FVector Pn = FVector::CrossProduct(Across, Fd).GetSafeNormal(UE_SMALL_NUMBER, Normal);
-		// out of the palm is the way the hold asked for (a closed fist hides the thumb tip, so it can't tell)
-		if (FVector::DotProduct(Pn, Normal) < 0.f)
-		{
-			Pn = -Pn;
-		}
-		Out = FTransform(FRotationMatrix::MakeFromZX(Pn, Fd).ToQuat(), Wrist + (Knuckle - Wrist) * 0.6f);
-		return true;
 	}
 
 	FHeroHoldPose Blend(const FHeroHoldPose& A, const FHeroHoldPose& B, float T)
@@ -470,7 +451,7 @@ void ULyudHandUse::Tick(float DeltaTime)
 	if (!bAttached && Reach->HoldWeight() > 0.6f)
 	{
 		FTransform Palm;
-		if (BonePalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm))
+		if (LyudAnimMath::RightPalmFromBones(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm))
 		{
 			A->SetActorTransform(Thing.InPalm * Palm);
 			A->AttachToComponent(Hero->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));
@@ -490,7 +471,7 @@ void ULyudHandUse::Tick(float DeltaTime)
 		const FTransform Frame(FRotator(0.f, P ? P->GetControlRotation().Yaw : 0.f, 0.f), Hero->EyeLocation());
 		const FVector Want = Frame.TransformPosition(LipsPos);
 		FTransform Palm;
-		BonePalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm);
+		LyudAnimMath::RightPalmFromBones(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm);
 		UE_LOG(LogTemp, Display, TEXT("HANDUSE debug lips miss %.1f (%s local) palm miss %.1f w %.2f"), (Lips - Want).Size(),
 			*Frame.InverseTransformVector(Lips - Want).ToString(), (Palm.GetLocation() - Reach->HoldPalm()).Size(), Reach->HoldWeight());
 	}

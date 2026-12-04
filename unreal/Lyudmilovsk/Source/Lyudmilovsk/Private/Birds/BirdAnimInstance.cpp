@@ -1,4 +1,5 @@
 #include "Birds/BirdAnimInstance.h"
+#include "LyudAnimMath.h"
 
 #include "AnimationRuntime.h"
 #include "Animation/AnimSequence.h"
@@ -158,17 +159,6 @@ namespace
 		return M == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(M));
 	}
 
-	/** Bone's reference-pose rotation in component space. */
-	FQuat RefCS(const FBoneContainer& Bones, FCompactPoseBoneIndex B)
-	{
-		FQuat Q = FQuat::Identity;
-		for (FCompactPoseBoneIndex I = B; I.IsValid(); I = Bones.GetParentBoneIndex(I))
-		{
-			Q = Bones.GetRefPoseTransform(I).GetRotation() * Q;
-		}
-		return Q;
-	}
-
 	/** A bone's name put together on the stack: text and numbers one after another. The wings, the tail and the feet look
 	 *  their bones up by name on every evaluation of every flying bird (worker threads): no string is allocated for it. */
 	struct FBoneNameBuf
@@ -317,7 +307,7 @@ void FBirdAnimProxy::ApplyWingsCS(FCSPose<FCompactPose>& CS) const
 	const float W = FMath::Clamp(Wings.Weight, 0.f, 1.f);
 	const FCompactPoseBoneIndex Body = FindBone(Bones, TEXT("body"));
 	// the body's own axes (it may be banked): forward, up
-	const FQuat BodyQ = Body.IsValid() ? CS.GetComponentSpaceTransform(Body).GetRotation() * RefCS(Bones, Body).Inverse() : FQuat::Identity;
+	const FQuat BodyQ = Body.IsValid() ? CS.GetComponentSpaceTransform(Body).GetRotation() * LyudAnimMath::RefCS(Bones, Body).Inverse() : FQuat::Identity;
 	const FVector Fwd = BodyQ.RotateVector(FVector::XAxisVector), UpV = BodyQ.RotateVector(FVector::ZAxisVector);
 	auto Turn = [&](FCompactPoseBoneIndex B, const FVector& Axis, float Rad)
 	{
@@ -479,7 +469,7 @@ bool FBirdAnimProxy::Evaluate(FPoseContext& Output)
 	{
 		const FTransform HeadCS = CS.GetComponentSpaceTransform(Head);
 		// the head's forward (its forward in the bind pose is the mesh's +X)
-		const FVector Fwd0 = RefCS(Bones, Head).Inverse().RotateVector(FVector::XAxisVector);
+		const FVector Fwd0 = LyudAnimMath::RefCS(Bones, Head).Inverse().RotateVector(FVector::XAxisVector);
 		const FVector Cur = HeadCS.GetRotation().RotateVector(Fwd0).GetSafeNormal();
 		FVector Want = (Look.Target - HeadCS.GetLocation()).GetSafeNormal();
 		if (!Want.IsNearlyZero())

@@ -1,8 +1,10 @@
 #include "Bikes/LyudBikeRider.h"
+#include "LyudAnimMath.h"
 
 #include "BonePose.h"
 
-// The same small pose tools as HandReach.cpp (component space by walking up the parents), kept apart so either can change.
+// The same small pose tools as HandReach.cpp, kept apart so either can change; the walk up the parents to component space
+// is the shared LyudAnimMath::ComponentSpace.
 namespace
 {
 	/** From the bones to the skin of the palm and the fingers, and from the ball of the foot's bone to the shoe's sole, cm. */
@@ -14,16 +16,6 @@ namespace
 	{
 		const int32 MeshIndex = Bones.GetPoseBoneIndexForBoneName(FName(*Name));
 		return MeshIndex == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex));
-	}
-
-	FTransform BikeCS(const FCompactPose& P, FCompactPoseBoneIndex B)
-	{
-		FTransform T = P[B];
-		for (FCompactPoseBoneIndex Up = P.GetParentBoneIndex(B); Up.IsValid(); Up = P.GetParentBoneIndex(Up))
-		{
-			T = T * P[Up];
-		}
-		return T;
 	}
 
 	/** The bone in the skeleton's reference pose (the T or A pose the meshes were rigged in: feet flat, toes forward). */
@@ -41,7 +33,7 @@ namespace
 	void BikeSetCS(FCompactPose& P, FCompactPoseBoneIndex B, const FTransform& CS)
 	{
 		const FCompactPoseBoneIndex Up = P.GetParentBoneIndex(B);
-		P[B] = Up.IsValid() ? CS.GetRelativeTransform(BikeCS(P, Up)) : CS;
+		P[B] = Up.IsValid() ? CS.GetRelativeTransform(LyudAnimMath::ComponentSpace(P, Up)) : CS;
 		P[B].NormalizeRotation();
 	}
 
@@ -51,14 +43,14 @@ namespace
 		{
 			return;
 		}
-		FTransform CS = BikeCS(P, B);
+		FTransform CS = LyudAnimMath::ComponentSpace(P, B);
 		CS.SetRotation((Delta * CS.GetRotation()).GetNormalized());
 		BikeSetCS(P, B, CS);
 	}
 
 	FVector BikeLoc(const FCompactPose& P, FCompactPoseBoneIndex B)
 	{
-		return BikeCS(P, B).GetLocation();
+		return LyudAnimMath::ComponentSpace(P, B).GetLocation();
 	}
 
 	void BikeTwoBoneIK(FCompactPose& P, FCompactPoseBoneIndex A, FCompactPoseBoneIndex B, FCompactPoseBoneIndex C, const FVector& Target, const FVector& Pole)
@@ -141,7 +133,7 @@ namespace LyudBikeRider
 		const float PW = W * FMath::Clamp(R.PelvisWeight, 0.f, 1.f);
 		if (PW > 0.f)
 		{
-			FTransform P = BikeCS(Pose, Pel);
+			FTransform P = LyudAnimMath::ComponentSpace(Pose, Pel);
 			P.SetLocation(FMath::Lerp(P.GetLocation(), R.Pelvis, PW));
 			BikeSetCS(Pose, Pel, P);
 		}
@@ -247,9 +239,9 @@ namespace LyudBikeRider
 					break;
 				}
 			}
-			const FTransform Cur = BikeCS(Pose, Foot);
+			const FTransform Cur = LyudAnimMath::ComponentSpace(Pose, Foot);
 			BikeTwoBoneIK(Pose, Thigh, Calf, Foot, FMath::Lerp(Cur.GetLocation(), Ankle, FW), F.Pole);
-			FTransform NewFoot = BikeCS(Pose, Foot);
+			FTransform NewFoot = LyudAnimMath::ComponentSpace(Pose, Foot);
 			NewFoot.SetRotation(FQuat::Slerp(Cur.GetRotation(), FootRot, FW).GetNormalized());
 			BikeSetCS(Pose, Foot, NewFoot);
 		}

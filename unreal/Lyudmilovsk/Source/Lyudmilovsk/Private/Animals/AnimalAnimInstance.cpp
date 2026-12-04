@@ -1,4 +1,5 @@
 #include "Animals/AnimalAnimInstance.h"
+#include "LyudAnimMath.h"
 
 #include "AnimationRuntime.h"
 #include "Animation/AnimSequence.h"
@@ -152,16 +153,6 @@ namespace
 		return Names[I];
 	}
 
-	FQuat RefCS(const FBoneContainer& Bones, FCompactPoseBoneIndex B)
-	{
-		FQuat Q = FQuat::Identity;
-		for (FCompactPoseBoneIndex I = B; I.IsValid(); I = Bones.GetParentBoneIndex(I))
-		{
-			Q = Bones.GetRefPoseTransform(I).GetRotation() * Q;
-		}
-		return Q;
-	}
-
 	void RotateCS(FCSPose<FCompactPose>& CS, FCompactPoseBoneIndex B, const FQuat& Delta)
 	{
 		if (!B.IsValid())
@@ -254,7 +245,7 @@ bool FAnimalAnimProxy::Evaluate(FPoseContext& Output)
 	if (Over.LookWeight > 1e-3f)
 	{
 		const FTransform HeadCS = CS.GetComponentSpaceTransform(Head);
-		const FVector Fwd0 = RefCS(Bones, Head).Inverse().RotateVector(FVector::XAxisVector);
+		const FVector Fwd0 = LyudAnimMath::RefCS(Bones, Head).Inverse().RotateVector(FVector::XAxisVector);
 		const FVector Cur = HeadCS.GetRotation().RotateVector(Fwd0).GetSafeNormal();
 		FVector Want = (Over.Look - HeadCS.GetLocation()).GetSafeNormal();
 		if (!Want.IsNearlyZero())
@@ -273,14 +264,14 @@ bool FAnimalAnimProxy::Evaluate(FPoseContext& Output)
 	if (Jaw.IsValid() && JawOpen > 0.01f)
 	{
 		const FQuat HeadQ = CS.GetComponentSpaceTransform(Head).GetRotation();
-		const FVector Side = HeadQ.RotateVector(RefCS(Bones, Head).Inverse().RotateVector(FVector::YAxisVector));
+		const FVector Side = HeadQ.RotateVector(LyudAnimMath::RefCS(Bones, Head).Inverse().RotateVector(FVector::YAxisVector));
 		RotateCS(CS, Jaw, FQuat(Side, FMath::DegreesToRadians(JawOpen * 26.f)));
 	}
 	// ears back (fear, a hiss) or forward (interest), about the head's side axis, a little outward
 	if (FMath::Abs(Over.EarsBackDeg) > 0.5f)
 	{
 		const FQuat HeadQ = CS.GetComponentSpaceTransform(Head).GetRotation();
-		const FQuat HeadRef = RefCS(Bones, Head);
+		const FQuat HeadRef = LyudAnimMath::RefCS(Bones, Head);
 		for (int32 Ear = AB_EarL; Ear <= AB_EarR; Ear++)
 		{
 			const FCompactPoseBoneIndex E(BoneIdx[Ear]);

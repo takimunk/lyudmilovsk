@@ -1,4 +1,5 @@
 #include "HandReach.h"
+#include "LyudAnimMath.h"
 
 #include "BonePose.h"
 
@@ -55,33 +56,23 @@ namespace
 		return MeshIndex == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex));
 	}
 
-	FTransform ComponentSpace(const FCompactPose& P, FCompactPoseBoneIndex B)
-	{
-		FTransform T = P[B];
-		for (FCompactPoseBoneIndex Up = P.GetParentBoneIndex(B); Up.IsValid(); Up = P.GetParentBoneIndex(Up))
-		{
-			T = T * P[Up];
-		}
-		return T;
-	}
-
 	void SetComponentSpace(FCompactPose& P, FCompactPoseBoneIndex B, const FTransform& CS)
 	{
 		const FCompactPoseBoneIndex Up = P.GetParentBoneIndex(B);
-		P[B] = Up.IsValid() ? CS.GetRelativeTransform(ComponentSpace(P, Up)) : CS;
+		P[B] = Up.IsValid() ? CS.GetRelativeTransform(LyudAnimMath::ComponentSpace(P, Up)) : CS;
 	}
 
 	/** Turns a bone (and so everything below it) about its own joint by Delta, a rotation in component space. */
 	void RotateBone(FCompactPose& P, FCompactPoseBoneIndex B, const FQuat& Delta)
 	{
-		FTransform CS = ComponentSpace(P, B);
+		FTransform CS = LyudAnimMath::ComponentSpace(P, B);
 		CS.SetRotation((Delta * CS.GetRotation()).GetNormalized());
 		SetComponentSpace(P, B, CS);
 	}
 
 	FVector Loc(const FCompactPose& P, FCompactPoseBoneIndex B)
 	{
-		return ComponentSpace(P, B).GetLocation();
+		return LyudAnimMath::ComponentSpace(P, B).GetLocation();
 	}
 
 	/** Bends a two-bone limb so its end reaches Target (clamped to the limb's length); Pole is the way the joint bends out. */
@@ -335,11 +326,11 @@ namespace HandReach
 		if (Pel.IsValid() && Thighs[0].IsValid() && Thighs[1].IsValid())
 		{
 			const float Hips = 0.55f * Lean;
-			TArray<FTransform, TInlineAllocator<2>> ThighCS = { ComponentSpace(Pose, Thighs[0]), ComponentSpace(Pose, Thighs[1]) };
+			TArray<FTransform, TInlineAllocator<2>> ThighCS = { LyudAnimMath::ComponentSpace(Pose, Thighs[0]), LyudAnimMath::ComponentSpace(Pose, Thighs[1]) };
 			RotateBone(Pose, Pel, FQuat(FVector::XAxisVector, -FMath::DegreesToRadians(Hips)));
 			for (int32 i = 0; i < 2; ++i)
 			{
-				FTransform T = ComponentSpace(Pose, Thighs[i]);
+				FTransform T = LyudAnimMath::ComponentSpace(Pose, Thighs[i]);
 				T.SetRotation(ThighCS[i].GetRotation());
 				SetComponentSpace(Pose, Thighs[i], T);
 			}
@@ -378,9 +369,9 @@ namespace HandReach
 				return;
 			}
 		}
-		const FTransform Feet[] = { ComponentSpace(Pose, Legs[0].Foot), ComponentSpace(Pose, Legs[1].Foot) };
+		const FTransform Feet[] = { LyudAnimMath::ComponentSpace(Pose, Legs[0].Foot), LyudAnimMath::ComponentSpace(Pose, Legs[1].Foot) };
 		// the mesh faces +Y, its left is +X: hips down and a little back, tipped forward about +X (a negative angle)
-		FTransform P = ComponentSpace(Pose, Pel);
+		FTransform P = LyudAnimMath::ComponentSpace(Pose, Pel);
 		P.AddToTranslation(FVector(0.f, -0.5f * Drop, -Drop) * A);
 		P.SetRotation((FQuat(FVector::XAxisVector, -FMath::DegreesToRadians(34.f * A)) * P.GetRotation()).GetNormalized());
 		SetComponentSpace(Pose, Pel, P);
@@ -395,7 +386,7 @@ namespace HandReach
 			// knees forward and a little apart
 			const FVector Pole = FVector(0.15f * L.Side, 1.f, 0.f).GetSafeNormal();
 			TwoBoneIK(Pose, L.Thigh, L.Calf, L.Foot, Feet[I].GetLocation(), Pole);
-			FTransform F = ComponentSpace(Pose, L.Foot);
+			FTransform F = LyudAnimMath::ComponentSpace(Pose, L.Foot);
 			F.SetRotation(Feet[I].GetRotation());
 			SetComponentSpace(Pose, L.Foot, F);
 		}
@@ -432,8 +423,8 @@ namespace HandReach
 		}
 		// the mesh faces +Y, its left is +X, the floor is Z 0 under the seat's front edge: the hips go back over the
 		// cushion and down onto it, the feet step forward under the knees, a little apart
-		const FTransform Feet[] = { ComponentSpace(Pose, Legs[0].C), ComponentSpace(Pose, Legs[1].C) };
-		FTransform P = ComponentSpace(Pose, Pel);
+		const FTransform Feet[] = { LyudAnimMath::ComponentSpace(Pose, Legs[0].C), LyudAnimMath::ComponentSpace(Pose, Legs[1].C) };
+		FTransform P = LyudAnimMath::ComponentSpace(Pose, Pel);
 		const FVector Hip = P.GetLocation();
 		P.SetLocation(FMath::Lerp(Hip, FVector(Hip.X, -SitBack, SeatZ + SitHipOverSeat), A));
 		P.SetRotation((FQuat(FVector::XAxisVector, FMath::DegreesToRadians(4.f * A)) * P.GetRotation()).GetNormalized());
@@ -444,7 +435,7 @@ namespace HandReach
 			const FVector Foot = Feet[I].GetLocation();
 			const FVector To = FMath::Lerp(Foot, FVector(Foot.X * 1.25f + 3.f * L.Side, SitFeetForward, Foot.Z), A);
 			TwoBoneIK(Pose, L.A, L.B, L.C, To, FVector(0.1f * L.Side, 1.f, 0.6f).GetSafeNormal());
-			FTransform F = ComponentSpace(Pose, L.C);
+			FTransform F = LyudAnimMath::ComponentSpace(Pose, L.C);
 			F.SetRotation(Feet[I].GetRotation());
 			SetComponentSpace(Pose, L.C, F);
 		}
@@ -458,7 +449,7 @@ namespace HandReach
 			}
 			const FVector Knee = Loc(Pose, Legs[I].B), Thigh = Loc(Pose, Legs[I].A);
 			const FVector Rest = FMath::Lerp(Thigh, Knee, 0.62f) + FVector(3.f * Arm.Side, 0.f, 11.f);
-			const FTransform Hand = ComponentSpace(Pose, Arm.C);
+			const FTransform Hand = LyudAnimMath::ComponentSpace(Pose, Arm.C);
 			TwoBoneIK(Pose, Arm.A, Arm.B, Arm.C, FMath::Lerp(Hand.GetLocation(), Rest, A), FVector(Arm.Side, -0.6f, -0.2f).GetSafeNormal());
 		}
 	}
