@@ -27,8 +27,8 @@ namespace LyudReading { struct FClub; }
  * the stamp book_club/<work>, a diary line. The librarian's advice (Advice) shows at the lending desk; the paper prints the
  * month's book (PaperLines); books recommended to friends (Recommend) are answered by letter a few days later.
  *
- * Console: lyud.Reading.Report, lyud.Reading.Light, lyud.Reading.Club [on|off|auto], lyud.Reading.Quote,
- * lyud.Reading.Recommend <work>. Developer mode: group "books".
+ * Console: lyud.Reading report, lyud.Reading club [on|off|auto], lyud.Reading recommend <work>,
+ * lyud.Reading finish_month, lyud.Reading overdue. Developer mode: group "books".
  */
 UCLASS()
 class LYUDMILOVSK_API ULyudReading : public UTickableWorldSubsystem

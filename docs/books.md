@@ -106,7 +106,7 @@ All the words are in `tools/reading/content.py`; `python3 tools/reading/build_re
 rerun `tools/city/interiors.py` after changing the books.
 
 Developer mode, Books group: finish the month's book, go to the club now (Thursday 18:40, the lounge), make a loan overdue,
-recommend. Console: `lyud.Reading.Report | Light | Club [on|off|auto] | Quote | Recommend <work>`, `lyud.Books quote`.
+recommend. Console: `lyud.Reading report | club on|off|auto | recommend <work> | finish_month | overdue`, `lyud.Books quote`.
 
 Not done: a beach towel (there is no towel seat in the game yet) and the hero's room (item 19, not in main) get the prompt
 as soon as they seat him through `IsSeated` / `IsSittingOnThing`.

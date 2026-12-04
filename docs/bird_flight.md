@@ -327,5 +327,5 @@ The recordings play scripted input (clicks, mouse moves, a fake head turn) throu
 as the player, at a fixed 30 fps time step.
 
 Console: `Bird.Become [Species]` (a bird in front of the hero, without befriending), `Bird.Return`,
-`Bird.Script <name>` (play a scripted flight), `lyud.Bird.Wind <m/s> <from deg>`, `lyud.Bird.HeadSteer`,
+`Bird.Script <name>` (play a scripted flight), `lyud.Bird.WindSpeed <m/s>`, `lyud.Bird.WindFrom <deg>`, `lyud.Bird.HeadSteer`,
 `lyud.Bird.Debug 1` (airspeed, sink, updraft, wings on screen).
