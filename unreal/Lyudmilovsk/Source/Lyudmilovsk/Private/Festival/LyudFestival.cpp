@@ -3514,6 +3514,10 @@ void ALyudFirecrackers::Setup(const FVector& At, const FVector& Facing, double I
 	PC->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	PC->SetCastShadow(false);
 	PC->bAffectDistanceFieldLighting = false;
+	// The two poles and their strings of crackers are a 4 m street thing: drawn to 200 m (80 m on Low, r.ViewDistanceScale
+	// 0.4), as the town's other street props, instead of from anywhere on the map. The sparks below get 150 m: 36 cm
+	// of glow is a pixel or two beyond that even at night.
+	PC->SetCullDistance(20000.f);
 	PC->SetupAttachment(RootComponent);
 	PC->RegisterComponent();
 	UStaticMesh* SparkMesh = S.Build(this, TEXT("FirecrackerSpark"), Slots);
@@ -3526,6 +3530,7 @@ void ALyudFirecrackers::Setup(const FVector& At, const FVector& Facing, double I
 		C->SetStaticMesh(SparkMesh);
 		Lightweight(C);
 		C->SetMaterial(0, SG);
+		C->SetCullDistance(15000.f);
 		C->SetupAttachment(RootComponent);
 		C->SetRelativeScale3D(FVector(0.001f));     // visible always, out of sight by scale till it pops
 		C->RegisterComponent();
@@ -3642,6 +3647,8 @@ void ALyudColorPowder::Setup(const FVector& At, float InRadius, double InEndsAt)
 		M->SetScalarParameterValue(TEXT("Roughness"), 1.f);
 		M->SetScalarParameterValue(TEXT("Metallic"), 0.f);
 		C->SetMaterial(0, M);
+		// A puff of powder is a metre or two of colour over the crowd: drawn to 150 m (60 m on Low), not across the map.
+		C->SetCullDistance(15000.f);
 		C->SetupAttachment(RootComponent);
 		C->SetVisibility(false);
 		C->RegisterComponent();
