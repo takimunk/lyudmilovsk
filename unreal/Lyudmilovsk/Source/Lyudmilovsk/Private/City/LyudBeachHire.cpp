@@ -1,4 +1,5 @@
 #include "City/LyudBeachHire.h"
+#include "../World/LyudDrawDistance.h"
 
 #include "City/LyudBenchSit.h"
 #include "City/LyudCityThings.h"
@@ -181,6 +182,10 @@ bool ULyudBeachHire::EnsureSet()
 	// the set's +X is the way the sitter looks; the kit's lounger has its back rest at its own +X, so it is turned round
 	ChairComp = Part(TEXT("Chair"), ChairMesh, FVector::ZeroVector, 180.f);
 	ParasolComp = Part(TEXT("Parasol"), ParasolMesh, FVector(-20.f, LyudBeachImpl::ParasolAside, 0.f), 0.f);
+	// The hired lounger and parasol take the out-of-door prop rule (World/LyudDrawDistance.h, 150..250 m by their size,
+	// 60..100 m on Low), as far as the beach's own loungers are seen; set once, the set is only moved after this.
+	LyudDraw::Apply(ChairComp, LyudDraw::PropCm(LyudDraw::RadiusCm(ChairMesh)));
+	LyudDraw::Apply(ParasolComp, LyudDraw::PropCm(LyudDraw::RadiusCm(ParasolMesh)));
 	return true;
 }
 
