@@ -296,6 +296,13 @@ void ULyudGameScreen::Finish()
 		}
 	}
 	Screen.Reset();
+	if (bWas)
+	{
+		// the pages are gone: the bird drawings and friends' portraits they showed need not stay in memory until the next
+		// opening (the pages load them again then)
+		ULyudBirdBook::ReleaseDrawings();
+		ULyudAnimalFriends::ReleasePortraits();
+	}
 	if (Book)
 	{
 		if (UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(GetWorld()))

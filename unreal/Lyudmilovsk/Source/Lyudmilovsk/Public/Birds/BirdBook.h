@@ -110,6 +110,11 @@ public:
 	static FText SpeciesName(FName Species);
 	/** The species' drawing for the diary (/Game/UI/Diary/Birds/T_Bird_<Species>[_f]); null when it has none. */
 	static const struct FSlateBrush* Drawing(FName Species, bool bFemale);
+	/**
+	 * Lets the drawings' textures go (the diary calls it when it is put away): they are kept only while the book is out and
+	 * loaded again by Drawing on the next opening. The brushes themselves stay, so a pointer handed out stays valid.
+	 */
+	static void ReleaseDrawings();
 
 	DECLARE_MULTICAST_DELEGATE(FChanged);
 	FChanged OnChanged;
