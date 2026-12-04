@@ -168,6 +168,16 @@ POOLS = {
 PEAK_DB = -10.0
 
 
+def write_pcm16(path, x, rate=RATE):
+    """The repo's 16-bit PCM WAV writer: x in [-1, 1] (clipped, truncated to int16), mono (n,) or interleaved (n, ch)."""
+    x = np.asarray(x)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1 if x.ndim == 1 else x.shape[1])
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+
+
 def write(path, x):
     x = x - np.mean(x)
     pk = np.max(np.abs(x)) or 1.0
@@ -177,11 +187,7 @@ def write(path, x):
         x = x[: nz[-1] + int(0.02 * RATE)]
     fade = int(0.01 * RATE)
     x[-fade:] *= np.linspace(1, 0, fade)
-    with wave.open(path, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(RATE)
-        w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+    write_pcm16(path, x)
 
 
 def main():

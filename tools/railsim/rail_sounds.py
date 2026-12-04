@@ -16,9 +16,12 @@ then unreal/scripts/import_railway.sh imports them (IMPORT_ONLY=sfx/railway/ imp
 import json
 import math
 import os
-import wave
+import sys
 
 import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from food_sounds import write_pcm16  # noqa: E402  (the repo's shared DSP helpers)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
@@ -32,12 +35,7 @@ def write(name, x, loop=False, gain=0.85):
     x = np.asarray(x, dtype=np.float64)
     peak = np.max(np.abs(x)) or 1.0
     x = x / peak * gain
-    pcm = (np.clip(x, -1, 1) * 32767).astype("<i2")
-    with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(SR)
-        w.writeframes(pcm.tobytes())
+    write_pcm16(os.path.join(OUT, name + ".wav"), x, SR)
     with open(os.path.join(OUT, name + ".json"), "w") as f:
         json.dump({"id": name, "source": "tools/railsim/rail_sounds.py", "loop": loop, "seconds": round(len(x) / SR, 3)}, f)
     print("RAILSOUND %s %.2f s%s" % (name, len(x) / SR, " loop" if loop else ""))
