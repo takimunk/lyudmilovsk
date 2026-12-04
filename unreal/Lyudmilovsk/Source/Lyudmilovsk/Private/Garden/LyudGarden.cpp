@@ -981,6 +981,11 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 				SetPrompt(EPrompt::Scales, LyudText::Get(TEXT("garden.prompt.sell"), { FStringFormatArg(Things), FStringFormatArg(Roubles) }));
 				return;
 			}
+			if (ContestDay >= 0 && Weekday < 5 && Has(TEXT("jam_strawberry")))
+			{
+				// nothing to sell: the "a jar is entered already" line stays (it was wiped below in the same tick)
+				return;
+			}
 		}
 		if (!bNear)
 		{
