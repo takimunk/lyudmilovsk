@@ -747,6 +747,12 @@ void ULyudSmoking::Smoke(float DeltaTime)
 			Fx()->Emit(Tip, FVector(FMath::FRandRange(-2.f, 2.f), FMath::FRandRange(-2.f, 2.f), 9.f), 0.5f, 5.f, 0.16f, 2.6f, 11.f);
 		}
 	}
+	// smouldered down to the filter between drags: flicked away (the hand's OnPutAway throws the butt). The smoulder stops at
+	// 0.02, so without this it burned on at the filter for good.
+	if (bLit && Step == EStep::Held && Left <= 0.02f && Hand && Hand->IsHolding() && !Hand->IsAtLips())
+	{
+		Hand->PutAway();
+	}
 }
 
 // ------------------------------------------------------------------ butts
