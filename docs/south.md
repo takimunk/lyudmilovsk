@@ -135,7 +135,7 @@ along every trail and reed and sedge along the brook's lower reach (`south.grass
   material's own texture). A change of language shows after the level is loaded again.
 - Finger-posts: `south.SIGNS` says where each post stands and what each plank points at; `south.sign_planks()` turns
   that into the planks' angles for `tools/south_signs.py` `PLANKS` (words) and `props_land.py` (geometry).
-- Places are plain map places (`ULyudQuests`): `reach` events and the "new place" note work as for the others.
+- Places are plain map places (`ULyudQuests`): `reach` events and the "new place" note work as for the others. Quests that use them: `town_road`, the coast quests (docs/quests.md "The coast quests"), the yacht school's `sail_bottle` and `sail_lost_mark`.
 
 ## Things to do
 

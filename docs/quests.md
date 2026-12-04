@@ -285,6 +285,23 @@ What writing them showed:
 Not checked in the engine: written and proven with the offline tools only (`check_quest_talk.py`, `quest_talk_reach.py`,
 questsim, `check_devdata.py`, `quest_audit.py`).
 
+## The coast quests
+
+Three small sequels that send the hero to the Aton coast (docs/south.md), whose places no quest used. Each is begun by the
+reward of a story person's quest the player already finishes, and the talk that pays that reward now ends with the ask (one
+line added to it), so the request is heard, not only read. Data and words only: no new item, event or code.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `aya_coast` «Вода для акварели» | `painter_views` (Aya) | reach `devils_stone` + `old_orchard` + `spring_ravine` (`no_skip`); `have water` (an empty bottle filled at the spring); `bring water@Nishimura_aya` | the spring trail | 30 rubles, a postcard |
+| `sorokin_falcon` «Сапсан над камышами» | `autumn_count` (Sorokin) | reach `coast_bunker` + `cliff_lookout` (`no_skip`: where the peregrine perches by day); reach `bird_hide` (at sunset, by the journal); tell Sorokin | the cliff walk, the hide | 20 rubles, 5 mealworms |
+| `lange_mouth` «Рыба у устья» | `tq2_ukha` (Lange) | reach `cliff_stair`; reach `brook_mouth` (`no_skip`, so a fish caught elsewhere does not count); `fish_caught *`; tell Lange | the stair, the mouth | 30 rubles, 10 worms |
+
+The `no_skip` stages keep the walk honest: water carried from the pump room, a fish from the pier or a pass by the hide on
+the way to town would otherwise jump over the places. Dev blocks land on the south's teleports (`Dev/teleports/south.json`)
+or go to the person. Not checked in the engine: proven with `check_quest_talk.py`, `quest_talk_reach.py`, questsim,
+`check_devdata.py`; the new lines are not voiced yet.
+
 ## Townsfolk as quest people
 
 Since the town's talk (docs/town_talk.md "A talk"), any of the ~900 townsfolk can give a quest or take part in one: E on a
