@@ -193,6 +193,11 @@ Only Macs have run the game; this is what keeps other machines starting (Default
 Hardware ray tracing is off (`r.RayTracing` is never turned on); Lumen is software (mesh distance fields), and Low
 runs without Lumen at all.
 
+**Safe mode**: `-LyudSafe` on the game's command line sets Low at every group with Auto resolution and stores it as
+the player's preset, so a machine that crashes or crawls at what Auto picked (or what came over from another machine)
+gets in; the next start without the flag stays at Low until the page changes it. The RHI is chosen by the engine
+before any game code, so on such a machine add `-dx11` (Windows) or `-sm5` (Linux) next to it.
+
 ## Console
 
 | command | what |

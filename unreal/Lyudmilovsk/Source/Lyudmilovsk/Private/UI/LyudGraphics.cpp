@@ -754,6 +754,19 @@ namespace LyudGraphics
 		{
 			TakeEditorSnapshot();
 		}
+		else if (!bWorldIsPIE && bPlayer && FParse::Param(FCommandLine::Get(), TEXT("LyudSafe")))
+		{
+			// safe mode for a machine the stored or detected levels crash or crawl on: Low everywhere (no Lumen, the fewest
+			// bodies and baked trees, half-resolution shadows) at Auto resolution, stored as the player's preset, so the next
+			// start without the flag stays at Low until the player picks Auto or a level on the page. The RHI is the
+			// engine's to choose before any game code: -dx11 or -sm5 go next to it on such a machine (docs/graphics.md)
+			S.bAuto = false;
+			S.bStored = true;
+			SetAllLevels(0);
+			S.Resolution = 0;
+			Store();
+			UE_LOG(LogTemp, Warning, TEXT("Graphics: -LyudSafe: Low at every group, stored as the player's preset"));
+		}
 		else if (!bWorldIsPIE && S.bAuto && bPlayer && GConfig)
 		{
 			// a new install, or the settings came to another machine: pick the level for this one
