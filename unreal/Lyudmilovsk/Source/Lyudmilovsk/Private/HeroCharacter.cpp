@@ -508,6 +508,13 @@ void AHeroCharacter::SitOn(USceneComponent* Base, const FTransform& InSeatLocal,
 	{
 		LedBike->LetGo();
 	}
+	// a ladder lets go of him first (a seat taken from the rungs: the climb went on placing the body, and its end dropped him
+	// through the seat with the movement handed back)
+	// (LetGo does nothing unless the climb is his own; the step over the top is still the climb's)
+	if (ULyudLadderClimber* Rungs = FindComponentByClass<ULyudLadderClimber>())
+	{
+		Rungs->LetGo();
+	}
 	if (bIsCrouched)
 	{
 		UnCrouch();
