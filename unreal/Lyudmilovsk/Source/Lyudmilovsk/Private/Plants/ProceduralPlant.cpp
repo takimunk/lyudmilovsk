@@ -198,6 +198,9 @@ AProceduralPlant::AProceduralPlant()
 		LitterComponents.Add(Litter);
 		UInstancedStaticMeshComponent* Air = MakeInstanced(this, *FString::Printf(TEXT("Falling%d"), K), RootComponent);
 		Air->SetCastShadow(false);
+		// the falling leaves move every frame: out of the distance fields and Lumen's scene (perf checklist)
+		Air->bAffectDistanceFieldLighting = false;
+		Air->bAffectDynamicIndirectLighting = false;
 		FallingComponents.Add(Air);
 	}
 
