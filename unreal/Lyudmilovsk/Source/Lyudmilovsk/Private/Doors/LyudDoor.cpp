@@ -958,6 +958,11 @@ void ULyudDoorSubsystem::UpdateAgents(float DeltaTime)
 				A.Holding.Add(Door);
 				Door->RequestPassage(Actor);
 			}
+			else if (bWants && bHolding && !Door->IsOpen())
+			{
+				// shut on a body that holds it (the player's E, or it was locked when asked): asked again, or it waits there forever
+				Door->RequestPassage(Actor);
+			}
 			else if (!bWants && bHolding)
 			{
 				A.Holding.Remove(Door);

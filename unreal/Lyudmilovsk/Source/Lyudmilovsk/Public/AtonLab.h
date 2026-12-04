@@ -89,6 +89,7 @@ public:
 	const TArray<TObjectPtr<ALyudLabTerminal>>& GetTerminals() const { return Terminals; }
 
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(ULyudAtonLab, STATGROUP_Tickables); }
 	virtual bool IsTickable() const override { return Terminals.Num() > 0; }

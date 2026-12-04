@@ -78,7 +78,9 @@ void AHeroSeat::BeginPlay()
 
 void AHeroSeat::OnInteract()
 {
-	if (bInRange && !bSitting)
+	// not while a trade or game screen is up: E there belongs to the screen
+	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (bInRange && !bSitting && !(UI && UI->IsOpen()))
 	{
 		StartSit(GetWorld()->GetFirstPlayerController());
 	}

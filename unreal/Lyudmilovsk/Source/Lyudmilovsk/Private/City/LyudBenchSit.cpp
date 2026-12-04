@@ -13,6 +13,7 @@
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "NpcDialogue.h"
+#include "World/LyudLadder.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudBench, Log, All);
 
@@ -260,7 +261,9 @@ void ULyudBenchSit::Tick(float DeltaTime)
 		}
 		return;
 	}
-	if (Hero->IsSeated())
+	// on a ladder (or stepping off it) the hero's movement is held by the climb: no bench taken from the rungs
+	const ULyudLadderClimber* Climber = ULyudLadderClimber::Get(Hero, false);
+	if (Hero->IsSeated() || (Climber && Climber->IsComponentTickEnabled()))
 	{
 		SetPrompt(0);
 		return;

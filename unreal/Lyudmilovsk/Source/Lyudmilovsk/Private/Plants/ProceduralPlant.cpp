@@ -1213,6 +1213,11 @@ void AProceduralPlant::OnInteract()
 	{
 		return;
 	}
+	// not while a trade or game screen is up: E there belongs to the screen
+	if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this); UI && UI->IsOpen())
+	{
+		return;
+	}
 	const FName Item = GetSpecies().FruitItem;
 	AFallenFruit* Fruit = Item.IsNone() ? nullptr : AimedFruit();
 	UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(this);

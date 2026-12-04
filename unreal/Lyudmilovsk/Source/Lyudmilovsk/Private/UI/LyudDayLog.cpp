@@ -147,6 +147,14 @@ void ULyudDayLog::Initialize(FSubsystemCollectionBase& Collection)
 void ULyudDayLog::Deinitialize()
 {
 	FTSTicker::GetCoreTicker().RemoveTicker(TickHandle);
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (ULyudSaveSubsystem* Saves = GI->GetSubsystem<ULyudSaveSubsystem>())
+		{
+			Saves->OnNewGame.RemoveAll(this);
+			Saves->UnregisterSaveObject(TEXT("DayLog"));
+		}
+	}
 	Super::Deinitialize();
 }
 

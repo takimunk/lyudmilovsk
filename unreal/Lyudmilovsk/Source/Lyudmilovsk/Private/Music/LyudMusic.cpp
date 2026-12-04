@@ -199,6 +199,7 @@ void ULyudMusic::StartOver()
 		Model->ResetState();
 	}
 	Saved.Reset();
+	HeardRequestDay = -1;
 	StopAll();
 }
 
@@ -215,6 +216,8 @@ void ULyudMusic::OnGameSaving_Implementation()
 	{
 		Saved.Add(LyudMusicImpl::Str(KV.first), LyudMusicImpl::Str(KV.second));
 	}
+	// the day his request was heard: a load the same evening does not hear (and count) it again
+	Saved.Add(TEXT("heard_day"), FString::Printf(TEXT("%lld"), (long long)HeardRequestDay));
 }
 
 void ULyudMusic::OnGameLoaded_Implementation()
@@ -229,6 +232,8 @@ void ULyudMusic::OnGameLoaded_Implementation()
 		In[LyudMusicImpl::Std(KV.Key)] = LyudMusicImpl::Std(KV.Value);
 	}
 	Model->LoadState(In);
+	const FString* HeardDay = Saved.Find(TEXT("heard_day"));
+	HeardRequestDay = HeardDay ? FCString::Atoi64(**HeardDay) : -1;
 	// a record that was on before the load is not on any more
 	if (Disc)
 	{

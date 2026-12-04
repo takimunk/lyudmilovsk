@@ -628,7 +628,9 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 			UI->SetPrompt(this, bShow ? LyudText::Get(TEXT("ui.ladder.climb")) : FText::GetEmpty());
 		}
 	}
-	if (Best && ANpcTalkDirector::UsePressed(PC))
+	// not while a trade or game screen is up (E there belongs to the screen), as the doors
+	const ULyudInventoryUI* OpenUI = ULyudInventoryUI::Get(this);
+	if (Best && ANpcTalkDirector::UsePressed(PC) && !(OpenUI && OpenUI->IsOpen()))
 	{
 		ULyudLadderClimber::Get(Hero)->GrabByPlayer(Best);
 	}

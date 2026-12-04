@@ -421,7 +421,7 @@ namespace
 
 			for (const FNpcTalkView::FLabel& L : View->Labels)
 			{
-				TArray<TTuple<FText, FSlateFontInfo, FLinearColor>> Rows;
+				TArray<TTuple<FText, FSlateFontInfo, FLinearColor>, TInlineAllocator<3>> Rows;
 				Rows.Emplace(L.Name, NameFont, Warm);
 				if (!L.Role.IsEmpty())
 				{
@@ -432,7 +432,7 @@ namespace
 					Rows.Emplace(HintText, HintFont, Paper);
 				}
 				FVector2D Box(0, 0);
-				TArray<FVector2D> Sizes;
+				TArray<FVector2D, TInlineAllocator<3>> Sizes;
 				for (const auto& R : Rows)
 				{
 					Sizes.Add(Measure->Measure(R.Get<0>(), R.Get<1>()));

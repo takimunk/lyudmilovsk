@@ -214,6 +214,11 @@ void ULyudSmoking::Deinitialize()
 		if (B.Butt.IsValid()) { B.Butt->Destroy(); }
 	}
 	Butts.Reset();
+	// the save subsystem outlives the world: its hook to this one goes with it
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
+	{
+		Saves->OnAfterLoad.RemoveAll(this);
+	}
 	Super::Deinitialize();
 }
 

@@ -472,6 +472,14 @@ void AVendingMachine::Tick(float DeltaSeconds)
 	}
 	if (State == EState::Taking)
 	{
+		// the hand's move was cut short (another reach took over, the hero became a bird): its stow never calls back, so the
+		// machine does not stay waiting for it for good
+		Clock += DeltaSeconds;
+		const UHeroReachComponent* Taker = Hero->FindReach();
+		if (Clock > DispenseTime + 2.f && !(Taker && Taker->IsBusy()))
+		{
+			State = EState::Idle;
+		}
 		UI->SetPrompt(this, FText::GetEmpty());
 		bPromptShown = false;
 		return;
@@ -486,7 +494,8 @@ void AVendingMachine::Tick(float DeltaSeconds)
 	const bool bLooking = FVector::DotProduct(PC->GetControlRotation().Vector(), ToMachine) > 0.55f;
 	const bool bNear = Flat < UseDistance && Flat > 35.f && FMath::Abs((Hero->GetActorLocation() - Flap).Z) < 130.f;
 	UHeroReachComponent* Reach = Hero->FindReach();
-	const bool bFree = !UI->IsOpen() && !(Reach && Reach->IsBusy()) && !Hero->IsHidden();
+	// (not from the bicycle or leading it: E there is the bike's, getting off or on, and the hands are on the bars)
+	const bool bFree = !UI->IsOpen() && !(Reach && Reach->IsBusy()) && !Hero->IsHidden() && !Hero->IsOnBike() && !Hero->IsLeadingBike();
 	if (bNear && bFront && bLooking && bFree)
 	{
 		const FKey Keys[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
@@ -510,8 +519,11 @@ void AVendingMachine::Tick(float DeltaSeconds)
 		}
 		UI->SetPrompt(this, PromptCache);
 		bPromptShown = true;
-		if (ANpcTalkDirector::UsePressed(PC) && Inv && Inv->Rubles >= PriceOf(Flavor))
+		// one press buys at one machine (two side by side may both be looked at)
+		static uint64 LastBuyFrame = 0;
+		if (LastBuyFrame != GFrameCounter && ANpcTalkDirector::UsePressed(PC) && Inv && Inv->Rubles >= PriceOf(Flavor))
 		{
+			LastBuyFrame = GFrameCounter;
 			Buy();
 		}
 	}

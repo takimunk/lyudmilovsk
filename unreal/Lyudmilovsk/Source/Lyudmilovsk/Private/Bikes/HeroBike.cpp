@@ -15,6 +15,7 @@
 #include "HeroReachComponent.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
+#include "Photo/LyudPhoto.h"
 #include "Railway/LyudTrain.h"
 #include "Sea/LyudSea.h"
 #include "Transport/LyudCableway.h"
@@ -283,7 +284,8 @@ void UHeroBikeComponent::UpdateKeys()
 	}
 	const bool bFree = !PC->IsMoveInputIgnored() && !(UI && UI->IsOpen());
 	const UHeroReachComponent* Reach = UHeroReachComponent::Get(H);
-	const bool bBusy = (Reach && Reach->IsBusy()) || H->IsSeated() || H->IsHidden();
+	// (nor with the film camera at the eye: R there winds the film on, ULyudPhoto)
+	const bool bBusy = (Reach && Reach->IsBusy()) || H->IsSeated() || H->IsHidden() || ULyudPhoto::IsUp(PC);
 	const bool bE = bFree && ANpcTalkDirector::UsePressed(PC, true);
 	const bool bR = bFree && PC->WasInputKeyJustPressed(EKeys::R);
 	FText Prompt;
@@ -379,6 +381,13 @@ void UHeroBikeComponent::HeroTick(float DeltaSeconds)
 		break;
 	case ELyudBikeAct::Lead:
 	{
+		// sat down somewhere (a bench, the rowing boat): the bike is let go where it stands, not carried along over the water; in a
+		// cabin, a lift or a train's car it stays by him as before (parked there, the floor would leave from under it)
+		if (H->IsSeated() && !OnCarryingFloor(Ground, Bike.Get()))
+		{
+			LetGo();
+			break;
+		}
 		// the bike on the hero's right, the bars a step ahead, heading the way he walks
 		const FVector Vel = H->GetVelocity();
 		const float V = (float)Vel.Size2D();

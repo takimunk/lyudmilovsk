@@ -20,6 +20,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "NpcDialogue.h"
 #include "Plants/GameCalendar.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -423,6 +424,17 @@ void ULyudAtonLab::OnWorldBeginPlay(UWorld& InWorld)
 	}
 }
 
+void ULyudAtonLab::Deinitialize()
+{
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: no hook into a world's lab that is gone
+		Saves->OnNewGame.RemoveAll(this);
+		Saves->UnregisterSaveObject(TEXT("AtonLab"));
+	}
+	Super::Deinitialize();
+}
+
 void ULyudAtonLab::StartOver()
 {
 	State() = AtonLab::FLabState();
@@ -541,8 +553,8 @@ void ULyudAtonLab::Tick(float DeltaTime)
 	}
 	Aimed = Now;
 	SetPrompt(Now != nullptr);
-	// polled, never consumed: E belongs to several things at once
-	if (Now && PC->WasInputKeyJustPressed(EKeys::E))
+	// polled, never consumed: E belongs to several things at once (a talk to the lab's people first)
+	if (Now && ANpcTalkDirector::UsePressed(PC))
 	{
 		SetPrompt(false);
 		Now->Use(PC);
