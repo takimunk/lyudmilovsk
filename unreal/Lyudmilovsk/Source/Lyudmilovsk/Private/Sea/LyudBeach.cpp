@@ -652,6 +652,11 @@ void ULyudBeach::Tick(float DeltaTime)
 	{
 		Hud->Line = FText::GetEmpty();
 		Hud->Count = FText::GetEmpty();
+		if (RaceState == static_cast<uint8>(LyudBeach::ERace::Idle))
+		{
+			// a finished swim's time goes with its line (it stayed on the screen for good)
+			Hud->Clock = FText::GetEmpty();
+		}
 	}
 	SlowClock -= DeltaTime;
 	if (SlowClock <= 0.f)
