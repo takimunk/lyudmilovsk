@@ -9,7 +9,6 @@ shots land in Saved/Screenshots/MacEditor in order (HighResShot).
 import json
 import math
 import os
-import sys
 
 import unreal
 

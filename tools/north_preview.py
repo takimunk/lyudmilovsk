@@ -1,7 +1,6 @@
 """Draws the North from above without Unreal: shaded relief of the macro shape (or the built ground when
 Saved/World/terrain_out.bin exists and --built is given), the masks (snow white, scoria dark red, lava black, steaming
 ground yellow), the trail, and the places. python3 tools/north_preview.py out.png [px metres] [--built]"""
-import math
 import sys
 
 from PIL import Image, ImageDraw

@@ -246,7 +246,6 @@ PLAN = [
 ]
 
 
-import os
 if os.environ.get("EUROPATEST_ONLY") == "europa":
     PLAN = [(30.0, start), (31.0, lambda w: eu(w).go_europa()), (34.0, look_planet), (36.0, lambda w: shot(w, "europa_planet")),
             (36.5, lambda w: report(w)), (37.0, lambda w: S.update(phase="done"))]

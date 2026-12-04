@@ -31,7 +31,6 @@ sys.path.insert(0, os.path.join(ROOT, "blender", "academgorodok"))
 import world_map as W  # noqa: E402
 import terrain as T  # noqa: E402
 import plan as AP  # noqa: E402  (the Academgorodok's houses)
-from geom import Frame  # noqa: E402
 import bird_habitats_north as BN  # noqa: E402  (the North, north of Y 1450: its own rules)
 import bird_habitats_brook as BB  # noqa: E402  (the Aton coast's brook and its mouth, tools/south.py)
 OUT_DIR = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content", "BirdsData")

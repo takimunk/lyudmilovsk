@@ -372,7 +372,6 @@ def ride_board(w):
 
 
 def ride_local(w):
-    import math
     pawn = unreal.GameplayStatics.get_player_pawn(w, 0)
     r = rail(w).get_train(0).get_seat(S.get("ride_seat", 0))
     seat = r[-1] if isinstance(r, tuple) else r
