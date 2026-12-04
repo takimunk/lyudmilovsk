@@ -46,7 +46,7 @@ failing LoadObject calls), plus a few small leaks and hitches.
   plus a full `FJsonSerializer::Deserialize` of Content/Transport/lobby.json, **once per machine** (7 machines). The same file is
   already parsed by LyudLobby.
 - Fix: a function-local static cache, e.g. `static TMap<FName, TArray<FVendingSlot>>` built on the first parse. Better still, have
-  ALyudLobby pass the slots in with `M->Slots = ...` before `FinishSpawning`; it already has the JSON object at
+  LyudLobby.cpp pass the slots in with `M->Slots = ...` before `FinishSpawning`; it already has the JSON object at
   `Private/Transport/LyudLobby.cpp:191-199`.
 
 ## UI-04 (S1 crash risk, med-low) Vending `Take` callback captures raw `this`

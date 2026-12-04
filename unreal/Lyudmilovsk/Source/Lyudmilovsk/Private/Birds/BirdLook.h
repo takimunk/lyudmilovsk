@@ -5,7 +5,7 @@
 /**
  * What the player bird looks like up close, from its own eye (BirdSelfBody): the paint of each group of
  * feathers, the beak, the legs, the shape of wing and tail. From the field guides, per species of
- * Content/Birds/species.json; autumn plumage (the game is in October), adult male where they differ.
+ * Content/BirdsData/species.json; autumn plumage (the game is in October), adult male where they differ.
  */
 namespace BirdLook
 {

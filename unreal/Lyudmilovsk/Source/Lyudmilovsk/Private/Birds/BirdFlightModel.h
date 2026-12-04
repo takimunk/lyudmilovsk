@@ -26,7 +26,7 @@ namespace BirdFlight
 		double Size2D() const { return std::sqrt(X * X + Y * Y); }
 	};
 
-	/** The species table's flight styles (Content/Birds/species.json, FlightStyle). */
+	/** The species table's flight styles (Content/BirdsData/species.json, FlightStyle). */
 	enum class EStyle : uint8_t { Flapping, Bounding, Undulating, Clapping, Soaring, Flicker };
 
 	struct FParams

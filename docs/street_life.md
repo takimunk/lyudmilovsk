@@ -5,7 +5,7 @@ ice-cream cart that come out on a hot afternoon, the morning street (the yard ke
 the shutters going up before the shops open), yard life (the washing on the lines on a fine wash-day, the grandmothers
 on the benches by the entrances, dominoes at the yards' tables in the evening) and the seasons (the autumn's leaves raked
 into piles, the spring subbotnik with its green paint and whitewashed trunks). No new areas: all of it happens on the
-promenade, the square and the nine yards that are there already (docs/yard.md, docs/town_life.md).
+promenade, the square and the nine yards that are there already (docs/yard_games.md, docs/town_life.md).
 
 It is the people's life switched by a few conditions. The game works the conditions out from the date, the hour and the
 weather; an activity or a duty with `"when"` is only done while its condition is on, and the street's things (the barrel,

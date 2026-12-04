@@ -1,5 +1,5 @@
 // The cable car's stations living by the town's day (docs/transport.md "Station life"), in plain C++ so the game
-// (ULyudStationLife) and tools/transportsim (run.sh town) run the same rules: the townsfolk's trips of
+// (ULyudTransportSubsystem) and tools/transportsim (run.sh town) run the same rules: the townsfolk's trips of
 // Content/Transport/station_life.json (tools/station_life.py) become real trips of the network (FNetwork::Travel), each
 // rider first waits a few minutes in the hall they came into and walks out of the other one; the halls' staff by their
 // rota; the wind stop.

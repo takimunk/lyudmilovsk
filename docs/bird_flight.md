@@ -117,7 +117,7 @@ The bird is a point mass with an airspeed vector, a body orientation and two win
 
 ### Species
 
-Each species has its own flight from the species table (`Content/Birds/species.json`: mass, wingspan,
+Each species has its own flight from the species table (`Content/BirdsData/species.json`: mass, wingspan,
 wingbeat rate, cruise speed, flight style). The flight style sets the glide ratio, the turn rate and what
 Space does when held:
 
@@ -327,5 +327,5 @@ The recordings play scripted input (clicks, mouse moves, a fake head turn) throu
 as the player, at a fixed 30 fps time step.
 
 Console: `Bird.Become [Species]` (a bird in front of the hero, without befriending), `Bird.Return`,
-`Bird.Script <name>` (play a scripted flight), `lyud.Bird.Wind <m/s> <from deg>`, `lyud.Bird.HeadSteer`,
+`Bird.Script <name>` (play a scripted flight), `lyud.Bird.WindSpeed <m/s>`, `lyud.Bird.WindFrom <deg>`, `lyud.Bird.HeadSteer`,
 `lyud.Bird.Debug 1` (airspeed, sink, updraft, wings on screen).
