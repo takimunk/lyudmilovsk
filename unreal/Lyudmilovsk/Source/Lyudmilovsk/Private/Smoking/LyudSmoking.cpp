@@ -250,6 +250,9 @@ void ULyudSmoking::TakeOneFromPack()
 	{
 		// the last one: the empty pack is crumpled and gone
 		Inv->Remove(PackId);
+		// ... and the next pack in the pocket is a whole one (the share left was the gone pack's: with it kept, a fresh pack
+		// opened with a single cigarette in it)
+		Inv->Started.Remove(PackId);
 	}
 	else
 	{
