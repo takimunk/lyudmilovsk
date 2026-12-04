@@ -3,6 +3,7 @@
 
 #include "NpcDialogue.h"
 #include "Audio/LyudSoundscape.h"
+#include "Bikes/HeroBike.h"
 #include "Components/CapsuleComponent.h"
 #include "Doors/LyudDoor.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -412,6 +413,14 @@ void ULyudLadderClimber::GrabByPlayer(ULyudLadderComponent* InLadder)
 	if (const AHeroCharacter* Hero = Cast<AHeroCharacter>(C); Hero && (Hero->IsSeated() || Hero->IsOnBike()))
 	{
 		return;
+	}
+	// a bicycle led by the bars stays down on its stand (it climbed along beside him, his hands kept to its bars)
+	if (const AHeroCharacter* Hero = Cast<AHeroCharacter>(C))
+	{
+		if (UHeroBikeComponent* LedBike = Hero->FindBike(); LedBike && LedBike->IsLeading())
+		{
+			LedBike->LetGo();
+		}
 	}
 	// from where the feet are now: on the floor, or (from above) at the top
 	const float Z = InLadder->FromWorld(C->GetActorLocation() - FVector(0.f, 0.f, C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight())).Z;

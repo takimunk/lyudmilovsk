@@ -313,6 +313,11 @@ void AHeroCharacter::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	ReadInput(DeltaSeconds);
 	UHeroBikeComponent* Bike = FindBike();
+	if (Bike && Bike->IsLeading() && Swim && Swim->IsSwimming())
+	{
+		// walked into deep water with a bicycle by the bars: it is let go (the arms kept to its bars through the strokes)
+		Bike->LetGo();
+	}
 	if (bSeatHeld && !IsSeated())
 	{
 		// the seat went from under him (its actor was destroyed): on his feet again where he is
@@ -489,6 +494,11 @@ void AHeroCharacter::SitOn(USceneComponent* Base, const FTransform& InSeatLocal,
 	if (!Base || IsOnBike())
 	{
 		return;
+	}
+	// a bicycle led by the bars is stood on its stand first: seated, his arms stayed out on its bars and it stood glued to the seat
+	if (UHeroBikeComponent* LedBike = FindBike(); LedBike && LedBike->IsLeading())
+	{
+		LedBike->LetGo();
 	}
 	if (bIsCrouched)
 	{
