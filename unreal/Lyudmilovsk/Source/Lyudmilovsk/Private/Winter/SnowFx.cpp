@@ -2,6 +2,7 @@
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "MeshDescription.h"
@@ -10,6 +11,15 @@
 namespace
 {
 	const TCHAR* const SnowFlakesMaterialPath = TEXT("/Game/Winter/M_SnowFlakes.M_SnowFlakes");
+
+	TAutoConsoleVariable<float> CVarWinterFlakes(TEXT("lyud.Winter.Flakes"), 1.f,
+		TEXT("Share of the falling snow's flakes built and drawn, 0.05..1 (1: all 40000; weak GPUs and phones take fewer)."),
+		ECVF_Scalability);
+
+	int32 SnowFxFlakeNumber()
+	{
+		return FMath::Clamp(FMath::RoundToInt(float(ALyudSnowFx::Count) * CVarWinterFlakes.GetValueOnGameThread()), ALyudSnowFx::Count / 20, ALyudSnowFx::Count);
+	}
 
 	float SnowFxRand(uint32& S)
 	{
@@ -52,7 +62,9 @@ void ALyudSnowFx::BuildMesh()
 	Attr.GetPolygonGroupMaterialSlotNames()[PG] = TEXT("Flakes");
 	uint32 Seed = 1947u;
 	const FVector2f Corners[4] = { FVector2f(-1, -1), FVector2f(1, -1), FVector2f(1, 1), FVector2f(-1, 1) };
-	for (int32 F = 0; F < Count; F++)
+	// (the first flakes of the same sequence: a smaller share is the same snowfall, thinner)
+	BuiltFlakes = SnowFxFlakeNumber();
+	for (int32 F = 0; F < BuiltFlakes; F++)
 	{
 		const FVector2f R1(SnowFxRand(Seed), SnowFxRand(Seed));
 		const FVector2f R2(SnowFxRand(Seed), SnowFxRand(Seed));
@@ -72,7 +84,8 @@ void ALyudSnowFx::BuildMesh()
 		MD.CreateTriangle(PG, { Q[0], Q[2], Q[1] });
 		MD.CreateTriangle(PG, { Q[0], Q[3], Q[2] });
 	}
-	UStaticMesh* Mesh = NewObject<UStaticMesh>(this, TEXT("SM_LyudSnowFlakes"), RF_Transient | RF_DuplicateTransient | RF_TextExportTransient);
+	UStaticMesh* Mesh = NewObject<UStaticMesh>(this, MakeUniqueObjectName(this, UStaticMesh::StaticClass(), TEXT("SM_LyudSnowFlakes")),
+		RF_Transient | RF_DuplicateTransient | RF_TextExportTransient);
 	Mesh->GetStaticMaterials().Add(FStaticMaterial(nullptr, TEXT("Flakes")));
 	UStaticMesh::FBuildMeshDescriptionsParams Params;
 	Params.bMarkPackageDirty = false;
@@ -82,7 +95,11 @@ void ALyudSnowFx::BuildMesh()
 	Mesh->BuildFromMeshDescriptions({ &MD }, Params);
 	Mesh->SetExtendedBounds(FBoxSphereBounds(FBox(FVector(-BoxCm, -BoxCm, -BoxHeightCm), FVector(BoxCm, BoxCm, BoxHeightCm))));
 	Flakes->SetStaticMesh(Mesh);
-	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, SnowFlakesMaterialPath))
+	if (MID)
+	{
+		Flakes->SetMaterial(0, MID);      // built again for another lyud.Winter.Flakes: the material stays
+	}
+	else if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, SnowFlakesMaterialPath))
 	{
 		MID = UMaterialInstanceDynamic::Create(M, this);
 		Flakes->SetMaterial(0, MID);
@@ -91,7 +108,7 @@ void ALyudSnowFx::BuildMesh()
 
 void ALyudSnowFx::Drive(const FVector& Camera, float Density, const FVector& Wind, const FLinearColor& Style, float DeltaSeconds)
 {
-	if (!Flakes->GetStaticMesh())
+	if (!Flakes->GetStaticMesh() || BuiltFlakes != SnowFxFlakeNumber())
 	{
 		BuildMesh();
 	}
