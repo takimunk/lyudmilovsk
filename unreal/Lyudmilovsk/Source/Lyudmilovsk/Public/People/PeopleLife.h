@@ -333,6 +333,10 @@ private:
 	TWeakObjectPtr<class ALyudRareSky> RareSky;
 	int32 RareSkySeek = 0;
 	void RefreshSkyShow(float Cloud, bool bSunUp);
+	/** Ice creams eaten outdoors near the player offered to the gulls (UBirdLifeSubsystem::AddMorsel), once a second. */
+	void RefreshMorsels(const FVector& Cam);
+	TSet<int32> MorselPeople;
+	int32 LastMorselSnatched = -1;
 	/** Person -> the game day they last met the player on (NoteMet counts a day once). */
 	TMap<int32, int32> MetDay;
 	void LoadManners();

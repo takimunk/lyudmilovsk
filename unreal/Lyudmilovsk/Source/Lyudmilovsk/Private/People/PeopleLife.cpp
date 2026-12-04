@@ -1,4 +1,5 @@
 #include "People/PeopleLife.h"
+#include "Birds/BirdLife.h"
 #include "World/LyudPrefetch.h"
 #include "LyudMotion.h"
 #include "People/LyudBodyAnim.h"
@@ -1069,6 +1070,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		{
 			SkyShowTimer = 1.f;
 			RefreshSkyShow(MNow.Cloud, S.bSunUp);
+			RefreshMorsels(Cam);
 		}
 		MNow.SkyShow = SkyShow;
 	}
@@ -2329,6 +2331,55 @@ void UPeopleLifeSubsystem::SetSkyShow(FName What, float Strength, float Seconds)
 	TimedShow = FMath::Clamp(Strength, 0.f, 1.f);
 	TimedShowUntil = MannerClock + Seconds;
 	SkyShowTimer = 0.f;
+}
+
+void UPeopleLifeSubsystem::RefreshMorsels(const FVector& Cam)
+{
+	// an ice cream eaten outdoors near the player is food a herring gull may snatch (the bird habit gull_snatch,
+	// docs/bird_habits.md): offered while it is in the hand, taken back when it is finished or the eater goes out of reach
+	UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this);
+	if (!Birds || !Sim || !Manners)
+	{
+		return;
+	}
+	constexpr int32 MorselBase = 0x50450000;
+	TSet<int32> Now;
+	for (const LP::FPerson& P : Sim->People)
+	{
+		const LP::FMannerState* St = Manners->StateOf(P.Id);
+		ANpcBody* Body = P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr;
+		if (!St || St->Cur != LP::EManner::IceCream || P.bIndoors || !Body || Body->IsHidden())
+		{
+			continue;
+		}
+		const FVector Hand = Body->GetActorLocation() + FVector(0.f, 0.f, 40.f);
+		if (FVector::DistSquared(Hand, Cam) > FMath::Square(6000.f))
+		{
+			continue;
+		}
+		Now.Add(P.Id);
+		Birds->AddMorsel(MorselBase + P.Id, Hand, false);
+	}
+	const int32 Snatched = Birds->LastSnatched() - MorselBase;
+	for (const int32 Id : MorselPeople)
+	{
+		if (!Now.Contains(Id) || Id == Snatched)
+		{
+			Birds->RemoveMorsel(MorselBase + Id);
+			Now.Remove(Id);
+		}
+	}
+	if (Snatched >= 0 && MorselPeople.Contains(Snatched) && Snatched != LastMorselSnatched)
+	{
+		// the gull got it: the ice cream is gone from the hand
+		LastMorselSnatched = Snatched;
+		UE_LOG(LogTemp, Display, TEXT("PEOPLE gull snatched the ice cream of person %d"), Snatched);
+		if (Snatched < (int32)Manners->States.size())
+		{
+			Manners->States[Snatched].Until = MannerClock;
+		}
+	}
+	MorselPeople = MoveTemp(Now);
 }
 
 void UPeopleLifeSubsystem::RefreshSkyShow(float Cloud, bool bSunUp)

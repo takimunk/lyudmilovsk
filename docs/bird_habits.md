@@ -66,7 +66,7 @@ the running habits (a handful). The tests check that no bird is even looked at w
   `AddMorsel`: a snack on a bench, a fisherman's catch, for the herring gull's snatch; the snatch comes as a `gull_snatch`
   beat and `LastSnatched` names the morsel; `RemoveMorsel` takes one off. The hero's fishing calls it (`ULyudFishing`):
   a landed fish of 350 g or less lies by his feet for 25 s; a gull's snatch takes it out of the pocket (toast
-  `ui.fish.gull_snatch`, quest event `gull_snatch <fish item>`; the catch log keeps it). **Owed**: the town life's snacks.
+  `ui.fish.gull_snatch`, quest event `gull_snatch <fish item>`; the catch log keeps it). The town life offers ice creams eaten outdoors within 60 m (`UPeopleLifeSubsystem::RefreshMorsels`, once a second); a snatch ends the eater's ice cream manner.
 - **Owed on the Mac**: the first compile of the game's side, a sketch per habit for the book (now the line and the date
   only), the book page's shot, the benchmark against main.
 
