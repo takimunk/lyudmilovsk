@@ -1369,6 +1369,10 @@ void UBirdFlightSubsystem::TickEncounter(float Dt)
 	const float Len = Row ? Row->LengthCm : 15.f;
 	A->SetLookTarget(B->BirdView().Location, true);
 	FVector Vel = FVector::ZeroVector;
+	// on the wing to the player (no ground under it to keep to): it may sit up a tree with the player below, or the
+	// player on a branch over it. Flat distances alone had it fly level at its own height and hop and peck in the air.
+	bool bOnWing = false;
+	const bool bLevel = FMath::Abs(To.Z) < 60.f;
 	auto Sound = [&](const FVector& Where)
 	{
 		if (Row && !Row->Calls.IsEmpty())
@@ -1388,9 +1392,10 @@ void UBirdFlightSubsystem::TickEncounter(float Dt)
 	{
 	case EAnswer::Fight:
 		// it comes at you (flying in from further off, hopping the last of it), pecks at you two or three times, then is off
-		if (D > 100.f)
+		if (D > 100.f || !bLevel)
 		{
-			Vel = To.GetSafeNormal2D() * 260.f;
+			Vel = To.GetSafeNormal() * 260.f;
+			bOnWing = true;
 			// only on a change: SetState restarts the clip (at a random frame for loops) every time it is called
 			if (A->GetState() != EBirdState::Fly)
 			{
@@ -1426,7 +1431,7 @@ void UBirdFlightSubsystem::TickEncounter(float Dt)
 			Sound(P);
 			Meet.Pecks = 1;
 		}
-		if (D > Len * 1.8f && Meet.T > 1.2f)
+		if (D > Len * 1.8f && Meet.T > 1.2f && bLevel)
 		{
 			Vel = To.GetSafeNormal2D() * 40.f;
 			const EBirdState Gait = Row && Row->Gait == EBirdGait::Walk ? EBirdState::Walk : EBirdState::Hop;
@@ -1458,7 +1463,7 @@ void UBirdFlightSubsystem::TickEncounter(float Dt)
 		FHitResult Hit;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdMeet), false, A);
 		Q.AddIgnoredActor(B);
-		if (GetWorld()->LineTraceSingleByChannel(Hit, P + FVector(0, 0, 60.f), P - FVector(0, 0, 120.f), ECC_Visibility, Q))
+		if (!bOnWing && GetWorld()->LineTraceSingleByChannel(Hit, P + FVector(0, 0, 60.f), P - FVector(0, 0, 120.f), ECC_Visibility, Q))
 		{
 			P.Z = Hit.ImpactPoint.Z;
 		}
