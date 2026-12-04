@@ -23,6 +23,7 @@
 #include "Plants/TreeBakeCache.h"
 #include "StaticMeshResources.h"
 #include "UObject/ConstructorHelpers.h"
+#include "UObject/Package.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/ScopeExit.h"
 
@@ -50,6 +51,30 @@ namespace
 	TMap<FName, TWeakObjectPtr<UTexture2D>> GHerbLeafDetails;
 	/** The fruit skin's noise and dots are the same for every tree: painted once, kept alive by each plant's own UPROPERTY. */
 	TWeakObjectPtr<UTexture2D> GFruitDetail;
+
+	/**
+	 * A tree's leaf cluster, single falling leaf, fruit, blossom cluster and blossom atlas depend on its species only (none
+	 * takes the seed): every plant built its own before, the town's 98 street maples 98 identical copies of each. Built
+	 * once per species in the transient package (no plant's lifetime pins it) and shared; each plant's own UPROPERTY keeps
+	 * it alive, and the entry goes stale with the last of them and is built again.
+	 */
+	TMap<FName, TWeakObjectPtr<UStaticMesh>> GLeafClusters;
+	TMap<FName, TWeakObjectPtr<UStaticMesh>> GSingleLeaves;
+	TMap<FName, TWeakObjectPtr<UStaticMesh>> GFruits;
+	TMap<FName, TWeakObjectPtr<UStaticMesh>> GBlossoms;
+	TMap<FName, TWeakObjectPtr<UTexture2D>> GBlossomAtlases;
+
+	template <typename T, typename FBuild>
+	T* SharedBySpecies(TMap<FName, TWeakObjectPtr<T>>& Cache, FName Species, FBuild Build)
+	{
+		if (T* Found = Cache.FindRef(Species).Get())
+		{
+			return Found;
+		}
+		T* Made = Build(GetTransientPackage());
+		Cache.Add(Species, Made);
+		return Made;
+	}
 
 	/**
 	 * A herb's state: by its age and the day, or pinned to a growth (AProceduralPlant::SetGrowth, Growth >= 0); withered:
@@ -410,9 +435,9 @@ void AProceduralPlant::EnsureMeshes()
 		BarkAlbedo = Albedo;
 		BarkNormal = Normal;
 		LeafDetail = Detail ? Detail : PlantMeshes::BuildLeafDetail(this, S.Leaf);
-		LeafMesh = PlantMeshes::BuildLeafCluster(this, S);
+		LeafMesh = SharedBySpecies(GLeafClusters, S.Name, [&S](UObject* Outer) { return PlantMeshes::BuildLeafCluster(Outer, S); });
 		SummaryCrown->SetStaticMesh(S.bConicalCrown && CrownCone ? CrownCone.Get() : CrownEllipsoid.Get());
-		SingleLeafMesh = PlantMeshes::BuildSingleLeaf(this, S);
+		SingleLeafMesh = SharedBySpecies(GSingleLeaves, S.Name, [&S](UObject* Outer) { return PlantMeshes::BuildSingleLeaf(Outer, S); });
 		if (!FruitDetail)
 		{
 			FruitDetail = GFruitDetail.Get();
@@ -424,13 +449,13 @@ void AProceduralPlant::EnsureMeshes()
 		}
 		if (S.FruitSize > 0.f)
 		{
-			FruitMesh = PlantMeshes::BuildFruit(this, S);
+			FruitMesh = SharedBySpecies(GFruits, S.Name, [&S](UObject* Outer) { return PlantMeshes::BuildFruit(Outer, S); });
 			FruitComponent->SetStaticMesh(FruitMesh);
 		}
 		if (S.Blossom.Form != EPlantBlossomForm::None)
 		{
-			BloomMesh = PlantMeshes::BuildBlossom(this, S);
-			BloomAtlas = PlantMeshes::BuildBlossomAtlas(this, S.Blossom);
+			BloomMesh = SharedBySpecies(GBlossoms, S.Name, [&S](UObject* Outer) { return PlantMeshes::BuildBlossom(Outer, S); });
+			BloomAtlas = SharedBySpecies(GBlossomAtlases, S.Name, [&S](UObject* Outer) { return PlantMeshes::BuildBlossomAtlas(Outer, S.Blossom); });
 			BloomComponent->SetStaticMesh(BloomMesh);
 			// a flower is a pixel or two beyond ~1000 of its own sizes: not drawn past that
 			const FPlantBlossom& Bl = S.Blossom;
