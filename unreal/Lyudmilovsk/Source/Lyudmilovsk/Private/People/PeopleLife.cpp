@@ -981,6 +981,7 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 					}
 					if (IsValid(Pooled))
 					{
+						Pooled->Mesh->SetComponentTickEnabled(true);
 						Bodies[Id] = Pooled;
 						return Pooled;
 					}
@@ -1610,6 +1611,9 @@ void UPeopleLifeSubsystem::ReleaseBody(int32 Id)
 	}
 	Body->SetPutDown(nullptr, FVector::ZeroVector, FRotator::ZeroRotator);
 	Body->SetActorHiddenInGame(true);
+	// parked, its mesh doesn't tick at all till BodyFor hands it out again: hidden it already worked out no pose
+	// (OnlyTickPoseWhenRendered), but its tick was still scheduled every frame for each body in the pool
+	Body->Mesh->SetComponentTickEnabled(false);
 	TownPool.FindOrAdd(Body->MeshName).Add(Body);
 	// a look of their own nobody else wears goes the same way: only they can take the body back, and in a crowd the
 	// nearest ones change all the time, so the longest parked of all go first, not the one just handed back
