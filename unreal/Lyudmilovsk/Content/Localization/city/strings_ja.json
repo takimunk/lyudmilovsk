@@ -10494,6 +10494,7 @@
  "journal.beach.swim": "ブイまで往復：{0}秒。自己最高。",
  "journal.bird.seen_telescope": "望遠鏡で見分けた：{0}。書きとめた。",
  "journal.sky.aurora": "望遠鏡でオーロラをとらえた。視野には収まらないけれど、光の筋が震えるのが見える。",
+ "journal.sky.conjunction": "ひとつの視野に惑星が二つ、ほとんどくっついて見えた。本当は何億キロも離れている。ここから見ると、たまたま重なるだけ。",
  "journal.sky.jupiter": "望遠鏡の木星。星じゃなく、暗い縞が二本ある円。",
  "journal.sky.jupiter_moons": "木星の衛星！スケッチ：{0}。描いた夜：{1}。",
  "journal.sky.jupiter_night": "木星、新しい夜：{0}。衛星が動いた。描いた夜：{1}。",

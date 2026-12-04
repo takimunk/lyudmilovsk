@@ -501,6 +501,31 @@ namespace LyudScope
 		return Smooth(C * 1.25 - 0.25, C * 1.25 + 0.05, N);
 	}
 
+	int Companion(const FSky& S, int Body, double LimitDeg)
+	{
+		if (Body <= static_cast<int>(EBody::Moon) || Body >= static_cast<int>(EBody::Num))
+		{
+			return -1;
+		}
+		const FBody& B = S.Bodies[Body];
+		int Best = -1;
+		double BestSep = LimitDeg;
+		for (int I = static_cast<int>(EBody::Moon) + 1; I < static_cast<int>(EBody::Num); ++I)
+		{
+			if (I == Body || Visibility(S, static_cast<EBody>(I)) < 0.3)
+			{
+				continue;
+			}
+			const double Sep = Separation(B.AltDeg, B.AzDeg, S.Bodies[I].AltDeg, S.Bodies[I].AzDeg);
+			if (Sep < BestSep)
+			{
+				BestSep = Sep;
+				Best = I;
+			}
+		}
+		return Best;
+	}
+
 	FTarget Target(const FSky& S, const FLook& L)
 	{
 		FTarget T;

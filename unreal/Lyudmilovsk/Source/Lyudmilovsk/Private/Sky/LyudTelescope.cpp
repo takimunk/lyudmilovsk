@@ -1173,6 +1173,20 @@ void ULyudTelescope::UpdateSkyView()
 				Noted(static_cast<int32>(Note.Sight), Note.bFirst, Note.bNewNight);
 			}
 		}
+		// two planets side by side in the sky he has just looked at (docs/sky_events.md): once, a line in the diary
+		if (Sc::Companion(Now, Target.Body, 3.0) >= 0)
+		{
+			if (ULyudQuests* Quests = ULyudQuests::Get(this); Quests && !Quests->HasFlag(TEXT("sky.conjunction")))
+			{
+				Quests->SetFlag(TEXT("sky.conjunction"));
+				Quests->AddNote(TEXT("journal.sky.conjunction"));
+				ULyudQuests::Notify(this, TEXT("observe"), TEXT("conjunction"));
+				if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Sound->PlayEffect(TEXT("diary_page"), Mount);
+				}
+			}
+		}
 	}
 
 	// the hint line: why what is in the field does not count yet

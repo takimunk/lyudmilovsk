@@ -372,6 +372,20 @@ namespace
 		}
 	}
 
+	void TestCompanion()
+	{
+		// Mars and Jupiter 1.2 degrees apart before dawn on 16 November 2026 (tools/skyeventsim year); Saturn alone that evening
+		const FSky Dawn = Sky(DayNumber(2026, 11, 16, 2.0), 54.96, 20.40);
+		Check(Companion(Dawn, static_cast<int>(EBody::Mars), 3.0) == static_cast<int>(EBody::Jupiter), "Jupiter by Mars on 16 November 2026");
+		Check(Companion(Dawn, static_cast<int>(EBody::Jupiter), 3.0) == static_cast<int>(EBody::Mars), "and Mars by Jupiter");
+		Check(Companion(Dawn, static_cast<int>(EBody::Jupiter), 0.5) == -1, "not within half a degree");
+		Check(Companion(Dawn, static_cast<int>(EBody::Moon), 3.0) == -1 && Companion(Dawn, -1, 3.0) == -1, "the moon and nothing have no companion");
+		const FSky Evening = Sky(DayNumber(2026, 11, 15, 18.0), 54.96, 20.40);
+		Check(Companion(Evening, static_cast<int>(EBody::Saturn), 3.0) == -1, "Saturn stands alone that evening");
+		const FSky Noon = Sky(DayNumber(2026, 11, 16, 10.0), 54.96, 20.40);
+		Check(Companion(Noon, static_cast<int>(EBody::Mars), 3.0) == -1, "nothing shows beside it by day");
+	}
+
 	void TestLog()
 	{
 		FLog Log;
@@ -661,6 +675,7 @@ int main(int Argc, char** Argv)
 	TestLooks();
 	TestInstrument();
 	TestSights();
+	TestCompanion();
 	TestLog();
 	TestStars();
 	TestPictures();

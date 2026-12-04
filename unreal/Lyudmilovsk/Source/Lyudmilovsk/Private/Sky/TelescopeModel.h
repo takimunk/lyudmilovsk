@@ -188,6 +188,10 @@ namespace LyudScope
 	/** How well a body shows 0..1: above the horizon, the sky dark enough for it, not behind the moon (clouds apart). */
 	double Visibility(const FSky& S, EBody Body);
 
+	/** The planet that stands within LimitDeg of the planet Body and shows too (two planets side by side, a conjunction:
+	 *  docs/sky_events.md); -1: none, or Body is not a planet. */
+	int Companion(const FSky& S, int Body, double LimitDeg);
+
 	/** How much the clouds let through toward a direction at a moment 0..1 (gaps drift over; 1 under a clear sky). */
 	double CloudGap(double CloudCover, double Day, double AltDeg, double AzDeg);
 

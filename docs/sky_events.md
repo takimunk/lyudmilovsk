@@ -18,6 +18,8 @@ dates, the real moon's phase and libration, satellites crossing the dusk, planet
   as a steady point 3 km off, moved ten times a second. In a telescope's ×3 or ×12 eyepiece, held in the inner field
   for 2 s, it is the sight `satellite` (`LyudScope::ESight::Satellite`, `FLook::bSatellite`): a diary line
   (`journal.sky.satellite`), `observe satellite` for the quests; logged, not a piece of the collection (as `noctilucent`).
+- **Planets side by side.** A counted look at a planet while another stands within 3 degrees of it and shows
+  (`LyudScope::Companion`) writes `journal.sky.conjunction` once (flag `sky.conjunction`) and tells `observe conjunction`.
 - **The boards.** `tools/paper/strings_src.py` `SKY_NOTICES` (club boards): the Quadrantids, Lyrids, Orionids, Leonids
   and Geminids in the days before their maxima (the Perseids had `astro`), the satellites of the dusk in the first weeks,
   Mars and Jupiter side by side to 16 November 2026. `tools/skyeventsim/check_notices.py` (in `run.sh test`) holds every

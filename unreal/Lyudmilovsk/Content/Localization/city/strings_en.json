@@ -10494,6 +10494,7 @@
  "journal.beach.swim": "The swim to the buoy and back: {0} s. My best time.",
  "journal.bird.seen_telescope": "Made it out through a telescope: the {0}. Noted it down.",
  "journal.sky.aurora": "Caught the aurora in a telescope. It does not fit in the eyepiece, but you can see the rays tremble.",
+ "journal.sky.conjunction": "Two planets in one field of view at once, almost touching. In truth there are hundreds of millions of kilometres between them: it only lines up like that from here.",
  "journal.sky.jupiter": "Jupiter through a telescope. Not a star but a disc with two dark stripes.",
  "journal.sky.jupiter_moons": "Jupiter's moons! Drew them: {0}. Nights drawn: {1}.",
  "journal.sky.jupiter_night": "Jupiter, a new night: {0}. The moons have moved. Nights drawn: {1}.",

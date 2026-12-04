@@ -185,6 +185,11 @@
   "en": "Caught a satellite in a telescope. Followed it with the tube by hand until it went out in the shadow. Up there the sun is still shining.",
   "ja": "望遠鏡で人工衛星をとらえた。影に入って消えるまで、手で筒を動かして追いかけた。あの高さでは、まだ日が当たっている。"
  },
+ "journal.sky.conjunction": {
+  "ru": "Две планеты сразу в одном поле зрения, почти вплотную. На самом деле между ними сотни миллионов километров: просто отсюда так совпало.",
+  "en": "Two planets in one field of view at once, almost touching. In truth there are hundreds of millions of kilometres between them: it only lines up like that from here.",
+  "ja": "ひとつの視野に惑星が二つ、ほとんどくっついて見えた。本当は何億キロも離れている。ここから見ると、たまたま重なるだけ。"
+ },
  "journal.sky.shower.quadrantids": {
   "ru": "Видел Квадрантиды: метеоры один за другим с северо-востока, в самый мороз. Замёрз, но досчитал до десяти.",
   "en": "Saw the Quadrantids: meteor after meteor out of the north-east, in the hardest frost. Froze, but counted to ten.",
