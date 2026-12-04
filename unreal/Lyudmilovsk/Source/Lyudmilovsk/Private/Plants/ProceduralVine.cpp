@@ -19,6 +19,7 @@
 #include "SceneTypes.h"
 #include "StaticMeshResources.h"
 #include "UObject/ConstructorHelpers.h"
+#include "UObject/Package.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogVine, Log, All);
 
@@ -33,6 +34,14 @@ namespace
 	{
 		return (Hash01(Seed, A, B, C) + Hash01(Seed, A, B, C + 7919u) + Hash01(Seed, A, B, C + 104729u) - 1.5f) * 2.f;
 	}
+
+	/**
+	 * A vine's leaf cluster mesh and leaf detail depend on its species only (the bark takes the seed and stays the vine's
+	 * own): built once per species in the transient package and shared by every vine of it; each vine's own UPROPERTY keeps
+	 * them alive, and the entry goes stale with the last of them and is built again.
+	 */
+	TMap<FName, TWeakObjectPtr<UStaticMesh>> GVineLeafMeshes;
+	TMap<FName, TWeakObjectPtr<UTexture2D>> GVineLeafDetails;
 
 	FVector OnPlane(const FVector& V, const FVector& N)
 	{
@@ -816,8 +825,18 @@ void AProceduralVine::EnsureMeshes()
 		PlantMeshes::BuildBarkTextures(this, S.Plant, (uint32)Seed, Albedo, Normal);
 		BarkAlbedo = Albedo;
 		BarkNormal = Normal;
-		LeafDetail = PlantMeshes::BuildLeafDetail(this, S.Plant.Leaf);
-		LeafMesh = BuildVineLeaves(this, S);
+		LeafDetail = GVineLeafDetails.FindRef(S.Name).Get();
+		if (!LeafDetail)
+		{
+			LeafDetail = PlantMeshes::BuildLeafDetail(GetTransientPackage(), S.Plant.Leaf);
+			GVineLeafDetails.Add(S.Name, LeafDetail.Get());
+		}
+		LeafMesh = GVineLeafMeshes.FindRef(S.Name).Get();
+		if (!LeafMesh)
+		{
+			LeafMesh = BuildVineLeaves(GetTransientPackage(), S);
+			GVineLeafMeshes.Add(S.Name, LeafMesh.Get());
+		}
 		WoodMaterial->SetTextureParameterValue(TEXT("BarkAlbedo"), BarkAlbedo);
 		WoodMaterial->SetTextureParameterValue(TEXT("BarkNormal"), BarkNormal);
 		WoodMaterial->SetVectorParameterValue(TEXT("Color"), S.Plant.Bark.RidgeColour);

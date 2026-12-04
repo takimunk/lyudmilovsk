@@ -9,6 +9,7 @@
 #include "StaticMeshAttributes.h"
 #include "StaticMeshResources.h"
 #include "TextureResource.h"
+#include "UObject/Package.h"
 
 namespace
 {
@@ -1495,4 +1496,17 @@ PlantMeshes::FTreeBake PlantMeshes::BuildTreeBake(UObject* Outer, const FPlantSp
 UTexture2D* PlantMeshes::MakeTextureFromPixels(UObject* Outer, int32 W, int32 H, TArray<FColor> Pixels, bool bSRGB)
 {
 	return MakeTexture(Outer, W, H, MoveTemp(Pixels), bSRGB, false);
+}
+
+UTexture2D* PlantMeshes::SharedLeafDetail(const FPlantSpecies& S)
+{
+	// keyed by the species' name: a library species' leaf shape never changes, so the painting does not depend on who asks
+	static TMap<FName, TWeakObjectPtr<UTexture2D>> Shared;
+	if (UTexture2D* Found = Shared.FindRef(S.Name).Get())
+	{
+		return Found;
+	}
+	UTexture2D* Made = BuildLeafDetail(GetTransientPackage(), S.Leaf);
+	Shared.Add(S.Name, Made);
+	return Made;
 }

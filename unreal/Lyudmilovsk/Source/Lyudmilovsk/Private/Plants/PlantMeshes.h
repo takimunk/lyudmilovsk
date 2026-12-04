@@ -95,4 +95,10 @@ namespace PlantMeshes
 
 	/** Veins and margin of the species' leaf blade, a greyscale multiplier on the leaf colour. */
 	UTexture2D* BuildLeafDetail(UObject* Outer, const FPlantLeafShape& Leaf);
+	/**
+	 * The leaf detail of a species of the plant library, painted once and shared by everything that draws its leaves (bed
+	 * herbs, grass patches' herbs, the forest floor's leaves). It lives in the transient package, kept alive by the materials
+	 * that use it; with the last of them gone it is collected and painted again on the next call.
+	 */
+	UTexture2D* SharedLeafDetail(const FPlantSpecies& Species);
 }

@@ -42,13 +42,6 @@ static TAutoConsoleVariable<float> CVarPlantShapeBudget(TEXT("lyud.Plants.ShapeB
 
 namespace
 {
-	/** A herb's leaf texture and flower atlas depend on its species only: painted once and shared by every plant of the
-	 *  species (each plant's own UPROPERTY keeps it alive; the entry goes stale with the last of them and is painted again). */
-	TMap<FName, TWeakObjectPtr<UTexture2D>> GHerbLeafTextures;
-	TMap<FName, TWeakObjectPtr<UTexture2D>> GHerbFlowerAtlases;
-	/** The veins of a plain-leaved herb's blade (a species with no leaf texture of its own): shared the same way; the plant's
-	 *  leaf material keeps it alive. */
-	TMap<FName, TWeakObjectPtr<UTexture2D>> GHerbLeafDetails;
 	/** The fruit skin's noise and dots are the same for every tree: painted once, kept alive by each plant's own UPROPERTY. */
 	TWeakObjectPtr<UTexture2D> GFruitDetail;
 
@@ -535,30 +528,10 @@ void AProceduralPlant::ApplyHerb(float Age, float Day)
 		PendingDrops.Reset();
 		Skeleton = FPlantSkeleton();
 		LeafMesh = nullptr;
-		UTexture2D* SharedLeaf = GHerbLeafTextures.FindRef(S.Name).Get();
-		if (!SharedLeaf)
-		{
-			SharedLeaf = PlantHerbs::BuildLeafTexture(this, S);          // null for a species with plain leaves
-			if (SharedLeaf)
-			{
-				GHerbLeafTextures.Add(S.Name, SharedLeaf);
-			}
-		}
-		HerbLeafTexture = SharedLeaf;
-		UTexture2D* SharedFlower = nullptr;
-		if (S.Herb.Flower != EPlantFlowerForm::None)
-		{
-			SharedFlower = GHerbFlowerAtlases.FindRef(S.Name).Get();
-			if (!SharedFlower)
-			{
-				SharedFlower = PlantHerbs::BuildFlowerAtlas(this, S);
-				if (SharedFlower)
-				{
-					GHerbFlowerAtlases.Add(S.Name, SharedFlower);
-				}
-			}
-		}
-		HerbFlowerAtlas = SharedFlower;
+		// a herb's leaf texture and flower atlas depend on its species only: painted once and shared with every bed plant,
+		// grass patch and forest floor kind of the species (each plant's own UPROPERTY keeps them alive)
+		HerbLeafTexture = PlantHerbs::SharedLeafTexture(S);          // null for a species with plain leaves
+		HerbFlowerAtlas = S.Herb.Flower != EPlantFlowerForm::None ? PlantHerbs::SharedFlowerAtlas(S) : nullptr;
 		HerbMaterials.Reset();
 		for (int32 K = 0; K < PlantHerbs::NumSlots; K++)
 		{
@@ -572,12 +545,7 @@ void AProceduralPlant::ApplyHerb(float Age, float Day)
 		if (!LeafVeins)
 		{
 			// plain leaves: the blade's veins, one texture per species (every bed plant painted its own before)
-			LeafVeins = GHerbLeafDetails.FindRef(S.Name).Get();
-			if (!LeafVeins)
-			{
-				LeafVeins = PlantMeshes::BuildLeafDetail(this, S.Leaf);
-				GHerbLeafDetails.Add(S.Name, LeafVeins);
-			}
+			LeafVeins = PlantMeshes::SharedLeafDetail(S);
 		}
 		HerbMaterials[PlantHerbs::Leaves]->SetTextureParameterValue(TEXT("LeafDetail"), LeafVeins);
 		HerbMaterials[PlantHerbs::Stems]->SetVectorParameterValue(TEXT("Color"), S.Herb.StemColour);

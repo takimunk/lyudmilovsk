@@ -9,6 +9,7 @@
 #include "Plants/PlantModel.h"
 #include "StaticMeshAttributes.h"
 #include "StaticMeshResources.h"
+#include "UObject/Package.h"
 
 namespace
 {
@@ -1187,6 +1188,32 @@ UTexture2D* PlantHerbs::BuildLeafTexture(UObject* Outer, const FPlantSpecies& S)
 		}
 	}
 	return PlantMeshes::MakeTextureFromPixels(Outer, W, W, MoveTemp(Px), true);
+}
+
+UTexture2D* PlantHerbs::SharedLeafTexture(const FPlantSpecies& S)
+{
+	// a species with plain leaves has none: nothing to paint or remember
+	if (!LeafTextureCarriesColour(S)) return nullptr;
+	static TMap<FName, TWeakObjectPtr<UTexture2D>> Shared;
+	if (UTexture2D* Found = Shared.FindRef(S.Name).Get())
+	{
+		return Found;
+	}
+	UTexture2D* Made = BuildLeafTexture(GetTransientPackage(), S);
+	Shared.Add(S.Name, Made);
+	return Made;
+}
+
+UTexture2D* PlantHerbs::SharedFlowerAtlas(const FPlantSpecies& S)
+{
+	static TMap<FName, TWeakObjectPtr<UTexture2D>> Shared;
+	if (UTexture2D* Found = Shared.FindRef(S.Name).Get())
+	{
+		return Found;
+	}
+	UTexture2D* Made = BuildFlowerAtlas(GetTransientPackage(), S);
+	Shared.Add(S.Name, Made);
+	return Made;
 }
 
 UTexture2D* PlantHerbs::BuildFlowerAtlas(UObject* Outer, const FPlantSpecies& S)

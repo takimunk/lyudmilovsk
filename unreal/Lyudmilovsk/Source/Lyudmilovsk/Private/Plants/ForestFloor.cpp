@@ -952,11 +952,12 @@ void AForestFloor::BuildKind(FKind& K)
 				M->SetScalarParameterValue(TEXT("HeightRef"), FMath::Max(S->Herb.Height * 100.f, 10.f));
 				K.MIDs.Add(M);
 			}
-			UTexture2D* Leaf = PlantHerbs::BuildLeafTexture(this, *S);
-			K.MIDs[PlantHerbs::Leaves]->SetTextureParameterValue(TEXT("LeafDetail"), Leaf ? Leaf : PlantMeshes::BuildLeafDetail(this, S->Leaf));
+			// painted once per species and shared with the bed plants and grass patches of it; the materials keep them alive
+			UTexture2D* Leaf = PlantHerbs::SharedLeafTexture(*S);
+			K.MIDs[PlantHerbs::Leaves]->SetTextureParameterValue(TEXT("LeafDetail"), Leaf ? Leaf : PlantMeshes::SharedLeafDetail(*S));
 			if (S->Herb.Flower != EPlantFlowerForm::None)
 			{
-				K.MIDs[PlantHerbs::Flowers]->SetTextureParameterValue(TEXT("LeafDetail"), PlantHerbs::BuildFlowerAtlas(this, *S));
+				K.MIDs[PlantHerbs::Flowers]->SetTextureParameterValue(TEXT("LeafDetail"), PlantHerbs::SharedFlowerAtlas(*S));
 			}
 			K.MIDs[PlantHerbs::Stems]->SetVectorParameterValue(TEXT("Color"), S->Herb.StemColour);
 		}
@@ -976,7 +977,16 @@ void AForestFloor::BuildKind(FKind& K)
 		if (!S) break;
 		K.Mesh = PlantMeshes::BuildSingleLeaf(this, *S);
 		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(K.Type == EKindType::Falling ? FallingMaterial : PlantMaterial, this);
-		M->SetTextureParameterValue(TEXT("LeafDetail"), PlantMeshes::BuildLeafDetail(this, S->Leaf));
+		// the species' leaf detail from the tree bake cache when its trees have been baked, else the shared one: the lying
+		// and the falling kind of a species (and every species' trees) painted their own copy before
+		UTexture2D* Detail = nullptr;
+		UTexture2D *BarkAlbedo = nullptr, *BarkNormal = nullptr;
+		UTreeBakeCache* Cache = GetWorld() ? GetWorld()->GetSubsystem<UTreeBakeCache>() : nullptr;
+		if (!Cache || !Cache->GetSpeciesTextures(S->Name, BarkAlbedo, BarkNormal, Detail) || !Detail)
+		{
+			Detail = PlantMeshes::SharedLeafDetail(*S);
+		}
+		M->SetTextureParameterValue(TEXT("LeafDetail"), Detail);
 		M->SetScalarParameterValue(TEXT("SwayAmp"), 0.f);
 		M->SetScalarParameterValue(TEXT("Loose"), 1.f);
 		M->SetVectorParameterValue(TEXT("Color"), S->AutumnLeafColour);

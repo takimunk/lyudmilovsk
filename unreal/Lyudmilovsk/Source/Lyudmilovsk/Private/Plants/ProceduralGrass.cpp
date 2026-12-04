@@ -174,11 +174,13 @@ void AProceduralGrass::EnsureHerbAssets(const FPlantSpecies& S)
 		M->SetScalarParameterValue(TEXT("HeightRef"), FMath::Max(S.Herb.Height * 100.f, 10.f));
 		HerbMaterials.Add(M);
 	}
-	UTexture2D* LeafTexture = PlantHerbs::BuildLeafTexture(this, S);
-	HerbMaterials[PlantHerbs::Leaves]->SetTextureParameterValue(TEXT("LeafDetail"), LeafTexture ? LeafTexture : PlantMeshes::BuildLeafDetail(this, S.Leaf));
+	// the leaf texture and flower atlas depend on the species only: shared by every patch of it (and the bed plants and the
+	// forest floor), not painted per patch; the materials above keep them alive
+	UTexture2D* LeafTexture = PlantHerbs::SharedLeafTexture(S);
+	HerbMaterials[PlantHerbs::Leaves]->SetTextureParameterValue(TEXT("LeafDetail"), LeafTexture ? LeafTexture : PlantMeshes::SharedLeafDetail(S));
 	if (S.Herb.Flower != EPlantFlowerForm::None)
 	{
-		HerbMaterials[PlantHerbs::Flowers]->SetTextureParameterValue(TEXT("LeafDetail"), PlantHerbs::BuildFlowerAtlas(this, S));
+		HerbMaterials[PlantHerbs::Flowers]->SetTextureParameterValue(TEXT("LeafDetail"), PlantHerbs::SharedFlowerAtlas(S));
 	}
 	HerbMaterials[PlantHerbs::Stems]->SetVectorParameterValue(TEXT("Color"), S.Herb.StemColour);
 	const float Draw = HerbDrawDistance(S);
