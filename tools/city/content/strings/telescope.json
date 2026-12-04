@@ -260,6 +260,11 @@
   "en": "Telescope: aim at a planet that is up now",
   "ja": "望遠鏡：いま見える惑星に向ける"
  },
+ "dev.action.scope.meteors": {
+  "ru": "Метеоры: десять в минуту в любой час / как по модели неба",
+  "en": "Meteors: ten a minute at any hour / the sky model's rate",
+  "ja": "流星：いつでも一分に十個／空のモデルどおり"
+ },
  "city.coll.sky.title": {
   "ru": "Небо в окуляре",
   "en": "The sky in the eyepiece",

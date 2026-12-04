@@ -1984,6 +1984,10 @@ static LyudDev::FAutoAction GDevSunDay(TEXT("festival.sun_day"), TEXT("weather")
 static LyudDev::FAutoAction GDevStreetBunting(TEXT("festival.street_bunting"), TEXT("weather"), TEXT("dev.action.festival.street_bunting"),
 	[](UWorld* World) { CVarStreetBunting->Set(CVarStreetBunting.GetValueOnGameThread() > 0 ? -1 : 1, ECVF_SetByConsole); },
 	[](UWorld* World) { return CVarStreetBunting.GetValueOnGameThread() > 0; });
+// the nightly sky's meteors (docs/sky_events.md) ten a minute at any hour, to look at them; again: the sky model's rate
+static LyudDev::FAutoAction GDevNightMeteors(TEXT("scope.meteors"), TEXT("weather"), TEXT("dev.action.scope.meteors"),
+	[](UWorld* World) { CVarNightMeteors->Set(CVarNightMeteors.GetValueOnGameThread() >= 0.f ? -1.f : 600.f, ECVF_SetByConsole); },
+	[](UWorld* World) { return CVarNightMeteors.GetValueOnGameThread() >= 0.f; });
 
 // ---------------------------------------------------------------------------------------------------------------------
 // decorations
