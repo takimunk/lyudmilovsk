@@ -25,41 +25,42 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudSkyEvents, Log, All);
 
+// unity builds put this file with the sky's others: every name here is its own (SE*)
 namespace
 {
-	TAutoConsoleVariable<int32> CVarDebug(TEXT("lyud.SkyEvents.Debug"), 0, TEXT("1: the sky events' state on the log every update."));
-	TAutoConsoleVariable<float> CVarRate(TEXT("lyud.SkyEvents.Rate"), -1.f,
+	TAutoConsoleVariable<int32> SECVarDebug(TEXT("lyud.SkyEvents.Debug"), 0, TEXT("1: the sky events' state on the log every update."));
+	TAutoConsoleVariable<float> SECVarRate(TEXT("lyud.SkyEvents.Rate"), -1.f,
 		TEXT("Force the meteors an hour the hero counts (negative: the model's for tonight's sky)."));
 
-	const TCHAR* GlowPath = TEXT("/Game/Transport/Materials/M_TR_Glow.M_TR_Glow");
+	const TCHAR* SEGlowPath = TEXT("/Game/Transport/Materials/M_TR_Glow.M_TR_Glow");
 	/** How often the model is asked (real seconds; the sky changes slowly). */
-	constexpr float ModelEvery = 20.f;
+	constexpr float SEModelEvery = 20.f;
 	/** Things are drawn this far from the camera (cm), as the festival's meteors. */
-	constexpr float SkyRange = 300000.f;
+	constexpr float SESkyRange = 300000.f;
 	/** In view: within this many degrees of where the camera looks. */
-	constexpr float ViewDeg = 50.f;
+	constexpr float SEViewDeg = 50.f;
 
-	ALyudSkyEvents* FindEvents(UWorld* World)
+	ALyudSkyEvents* SEFindEvents(UWorld* World)
 	{
 		TActorIterator<ALyudSkyEvents> It(World);
 		return It ? *It : nullptr;
 	}
 
-	double CalSeconds(const UWorld* World) { return (UGameCalendar::NowIn(World) - FDateTime(2000, 1, 1)).GetTotalSeconds(); }
+	double SECalSeconds(const UWorld* World) { return (UGameCalendar::NowIn(World) - FDateTime(2000, 1, 1)).GetTotalSeconds(); }
 
 	/** The night a moment belongs to: game days since 2000, noon to noon (an evening and the morning after are one night). */
-	int32 NightOf(const UWorld* World) { return FMath::FloorToInt32((CalSeconds(World) / 3600.0 - 12.0) / 24.0); }
+	int32 SENightOf(const UWorld* World) { return FMath::FloorToInt32((SECalSeconds(World) / 3600.0 - 12.0) / 24.0); }
 
-	bool InView(const FVector& Look, const FVector& Dir, float Deg)
+	bool SEInView(const FVector& Look, const FVector& Dir, float Deg)
 	{
 		return FVector::DotProduct(Look, Dir.GetSafeNormal()) >= FMath::Cos(FMath::DegreesToRadians(Deg));
 	}
 
-	FAutoConsoleCommandWithWorldAndArgs SatelliteCommand(TEXT("lyud.SkyEvents.Satellite"),
+	FAutoConsoleCommandWithWorldAndArgs SESatelliteCommand(TEXT("lyud.SkyEvents.Satellite"),
 		TEXT("A satellite pass now, over the top from west to east: lyud.SkyEvents.Satellite [mir|meteor|zarya] [seconds, default 90]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			ALyudSkyEvents* E = FindEvents(World);
+			ALyudSkyEvents* E = SEFindEvents(World);
 			if (!E)
 			{
 				return;
@@ -73,15 +74,16 @@ namespace
 			E->StageSatellite(Index, Args.Num() > 1 ? FCString::Atof(*Args[1]) : 90.f);
 		}));
 
-	FAutoConsoleCommandWithWorld ReportCommand(TEXT("lyud.SkyEvents.Report"), TEXT("The sky events now on the log."),
+	FAutoConsoleCommandWithWorld SEReportCommand(TEXT("lyud.SkyEvents.Report"), TEXT("The sky events now on the log."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
 		{
-			if (ALyudSkyEvents* E = FindEvents(World))
+			if (ALyudSkyEvents* E = SEFindEvents(World))
 			{
 				UE_LOG(LogLyudSkyEvents, Display, TEXT("%s"), *E->DebugReport());
 			}
 		}));
 }
+
 
 ALyudSkyEvents::ALyudSkyEvents()
 {
@@ -103,7 +105,7 @@ void ALyudSkyEvents::BeginPlay()
 	}
 	TArray<FName> Slots;
 	UStaticMesh* Mesh = K.Build(this, TEXT("SkyEventsSatellite"), Slots);
-	if (UMaterialInterface* G = LoadObject<UMaterialInterface>(nullptr, GlowPath, nullptr, LOAD_NoWarn | LOAD_Quiet))
+	if (UMaterialInterface* G = LoadObject<UMaterialInterface>(nullptr, SEGlowPath, nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
 		SatGlow = UMaterialInstanceDynamic::Create(G, this);
 		SatGlow->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.f, 0.97f, 0.9f));
@@ -146,7 +148,7 @@ void ALyudSkyEvents::Tick(float DeltaSeconds)
 	ModelIn -= DeltaSeconds;
 	if (ModelIn <= 0.f)
 	{
-		ModelIn = ModelEvery;
+		ModelIn = SEModelEvery;
 		UpdateModel();
 	}
 	FVector Cam = FVector::ZeroVector, Look = FVector::ForwardVector;
@@ -161,7 +163,7 @@ void ALyudSkyEvents::Tick(float DeltaSeconds)
 	UpdateSatellite(DeltaSeconds, Cam, Look);
 	CheckMeteor(Cam, Look);
 	// planets side by side: a few seconds' look at the pair counts
-	if (!PairNow.IsEmpty() && bDark && bClear && Sky->IsPlayerOutdoors() && InView(Look, PairDir, 25.f))
+	if (!PairNow.IsEmpty() && bDark && bClear && Sky->IsPlayerOutdoors() && SEInView(Look, PairDir, 25.f))
 	{
 		PairWatched += DeltaSeconds;
 		if (PairWatched > 3.f && Once(TEXT("eye_conj_") + PairNow + TEXT("_") + FString::FromInt(UGameCalendar::NowIn(World).GetYear())))
@@ -196,13 +198,13 @@ void ALyudSkyEvents::UpdateModel()
 	PerHour = float(M.ShowerPerHour + M.SporadicPerHour);
 	ShowerId = M.Shower >= 0 && M.ShowerPerHour >= 2.0 ? FString(UTF8_TO_TCHAR(LyudSkyEvents::Showers()[M.Shower].Id)) : FString();
 	Radiant = ShowerId.IsEmpty() ? FVector::ZeroVector : SkyDir(M.RadiantAltDeg, M.RadiantAzDeg);
-	if (CVarRate.GetValueOnGameThread() >= 0.f)
+	if (SECVarRate.GetValueOnGameThread() >= 0.f)
 	{
-		PerHour = CVarRate.GetValueOnGameThread();
+		PerHour = SECVarRate.GetValueOnGameThread();
 		bDark = bClear = true;
 	}
 	// a new night: the counts start over
-	const int32 NightNow = NightOf(World);
+	const int32 NightNow = SENightOf(World);
 	if (NightNow != Night)
 	{
 		Night = NightNow;
@@ -235,7 +237,7 @@ void ALyudSkyEvents::UpdateModel()
 	const bool bOn = bDark && bClear && PerHour >= 0.5f;
 	if (bOn)
 	{
-		const double Until = CalSeconds(World) + ModelEvery * 3.0;
+		const double Until = SECalSeconds(World) + SEModelEvery * 3.0;
 		const float Gap = 3600.f / FMath::Max(PerHour, 0.5f);
 		if (!IsValid(Meteors))
 		{
@@ -299,7 +301,7 @@ void ALyudSkyEvents::UpdateModel()
 			}
 		}
 	}
-	if (CVarDebug.GetValueOnGameThread())
+	if (SECVarDebug.GetValueOnGameThread())
 	{
 		UE_LOG(LogLyudSkyEvents, Display, TEXT("%s"), *DebugReport());
 	}
@@ -356,7 +358,7 @@ void ALyudSkyEvents::UpdateSatellite(float DeltaSeconds, const FVector& Cam, con
 		Dir = SkyDir(N.AltDeg, N.AzDeg);
 	}
 	SatDirNow = Dir;
-	SatDot->SetWorldLocation(Cam + Dir * SkyRange);
+	SatDot->SetWorldLocation(Cam + Dir * SESkyRange);
 	SatDot->SetWorldScale3D(FVector(1.f));
 	if (SatGlow)
 	{
@@ -364,7 +366,7 @@ void ALyudSkyEvents::UpdateSatellite(float DeltaSeconds, const FVector& Cam, con
 		SatGlow->SetScalarParameterValue(TEXT("Intensity"), 30.f * FMath::Pow(2.512f, -FMath::Clamp(SatMag, -2.f, 5.f) / 2.f));
 	}
 	SatDot->SetVisibility(true);
-	if (Sky->IsPlayerOutdoors() && InView(Look, Dir, 20.f))
+	if (Sky->IsPlayerOutdoors() && SEInView(Look, Dir, 20.f))
 	{
 		SatWatched += DeltaSeconds;
 		if (SatWatched > 4.f)
@@ -402,7 +404,7 @@ void ALyudSkyEvents::CheckMeteor(const FVector& Cam, const FVector& Look)
 	}
 	// seen: the hero outdoors and the streak's middle in view
 	const FVector Mid = Meteors->LastFrom() + Meteors->LastDir() * 15000.f;
-	if (!Sky->IsPlayerOutdoors() || !InView(Look, Mid - Cam, ViewDeg))
+	if (!Sky->IsPlayerOutdoors() || !SEInView(Look, Mid - Cam, SEViewDeg))
 	{
 		return;
 	}
@@ -475,7 +477,7 @@ FString ALyudSkyEvents::DebugReport() const
 void ULyudSkyEventsSubsystem::OnWorldBeginPlay(UWorld& World)
 {
 	Super::OnWorldBeginPlay(World);
-	if (!World.IsGameWorld() || FindEvents(&World))
+	if (!World.IsGameWorld() || SEFindEvents(&World))
 	{
 		return;
 	}
