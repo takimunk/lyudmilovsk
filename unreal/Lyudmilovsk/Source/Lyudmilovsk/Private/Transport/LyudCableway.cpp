@@ -340,7 +340,7 @@ void ALyudCableway::Build(ULyudTransportSubsystem* InOwner, const LyudTransport:
 			{
 				continue;
 			}
-			const float Radius = Sm->Bounds.SphereRadius;
+			const float Radius = (float)Sm->Bounds.SphereRadius;
 			if (Radius > 1.f && Radius < 300.f)
 			{
 				Sm->SetCullDistance(FMath::Max(15000.f, Radius * 1000.f));
