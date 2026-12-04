@@ -1854,6 +1854,7 @@
  "ui.fish.ashore": "岸に落ちた。水に向かって投げよう",
  "ui.fish.snapped": "糸が切れた！",
  "ui.fish.escaped": "バレた…",
+ "ui.fish.gull_snatch": "カモメが急降下して、魚を持っていった：{0}。すぐ袋にしまえばよかった。",
  "ui.fish.gone": "合わせが遅れた",
  "ui.fish.bait_stolen": "餌を取られた",
  "ui.fish.no_bait": "空針",

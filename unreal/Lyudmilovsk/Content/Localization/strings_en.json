@@ -1854,6 +1854,7 @@
  "ui.fish.ashore": "It landed on the shore. Cast into the water",
  "ui.fish.snapped": "The line snapped!",
  "ui.fish.escaped": "It got off the hook…",
+ "ui.fish.gull_snatch": "A gull swooped down and carried off my fish: {0}. Should have put it in the bag at once.",
  "ui.fish.gone": "Too late to strike",
  "ui.fish.bait_stolen": "The bait was stolen",
  "ui.fish.no_bait": "bare hook",

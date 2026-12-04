@@ -19,6 +19,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
+#include "Birds/BirdLife.h"
 #include "LyudText.h"
 #include "Plants/GameCalendar.h"
 #include "Sea/LyudEcosystem.h"
@@ -1301,6 +1302,25 @@ void ULyudFishing::Caught()
 	{
 		Under->TakeFish(Species, HookPos, 1500.f);
 	}
+	// a small fish lies by the feet a while (the bucket, the planks): a herring gull nearby may come down for it
+	if (F.Grams <= 350.f)
+	{
+		if (UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this))
+		{
+			static int32 NextMorsel = 0x46490000;
+			if (GullMorsel >= 0)
+			{
+				Birds->RemoveMorsel(GullMorsel);
+			}
+			GullMorsel = ++NextMorsel;
+			GullMorselLeft = 25.f;
+			GullFish = FishItem(F.Species);
+			GullSpecies = Species;
+			const APawn* Hero = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+			const FVector At = Hero ? Hero->GetActorLocation() + Hero->GetActorForwardVector() * 60.f - FVector(0.f, 0.f, Hero->GetSimpleCollisionHalfHeight() - 10.f) : HookPos;
+			Birds->AddMorsel(GullMorsel, At, true);
+		}
+	}
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	const bool bNew = State && State->Record(Species, F.Grams, ShowCm, Now);
 	if (State)
@@ -1602,8 +1622,46 @@ void ULyudFishing::Draw(float DeltaTime)
 	}
 }
 
+void ULyudFishing::UpdateGullMorsel(float DeltaTime)
+{
+	if (GullMorsel < 0)
+	{
+		return;
+	}
+	UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this);
+	if (!Birds)
+	{
+		GullMorsel = -1;
+		return;
+	}
+	if (Birds->LastSnatched() == GullMorsel)
+	{
+		// the gull got it: the fish is gone from the pocket (it is still in the log: it was caught)
+		UE_LOG(LogTemp, Display, TEXT("FISHING gull snatched %s"), *GullFish.ToString());
+		if (ULyudInventory* Inv = ULyudInventory::Get(this))
+		{
+			Inv->Remove(GullFish);
+		}
+		if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
+		{
+			Screen->Toast(LyudText::Get(TEXT("ui.fish.gull_snatch"), { FStringFormatArg(FishName(GullSpecies).ToString()) }));
+		}
+		ULyudQuests::Notify(this, TEXT("gull_snatch"), GullFish.ToString());
+		GullMorsel = -1;
+		return;
+	}
+	GullMorselLeft -= DeltaTime;
+	if (GullMorselLeft <= 0.f)
+	{
+		// put away in the bag: no gull goes for it now
+		Birds->RemoveMorsel(GullMorsel);
+		GullMorsel = -1;
+	}
+}
+
 void ULyudFishing::Tick(float DeltaTime)
 {
+	UpdateGullMorsel(DeltaTime);
 	UWorld* World = GetWorld();
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;

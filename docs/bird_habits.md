@@ -64,7 +64,9 @@ the running habits (a handful). The tests check that no bird is even looked at w
   view's middle; through the binoculars 250 m and 4 degrees, nothing in between by a line trace): `NoteHabit` writes it.
 - `SetHabitWaters`: fountains and other water the game names for the swallows. The brook's pools need no caller: see "The brook".
   `AddMorsel`: a snack on a bench, a fisherman's catch, for the herring gull's snatch; the snatch comes as a `gull_snatch`
-  beat and `LastSnatched` names the morsel. **Owed**: the town life and the fishing calling these two.
+  beat and `LastSnatched` names the morsel; `RemoveMorsel` takes one off. The hero's fishing calls it (`ULyudFishing`):
+  a landed fish of 350 g or less lies by his feet for 25 s; a gull's snatch takes it out of the pocket (toast
+  `ui.fish.gull_snatch`, quest event `gull_snatch <fish item>`; the catch log keeps it). **Owed**: the town life's snacks.
 - **Owed on the Mac**: the first compile of the game's side, a sketch per habit for the book (now the line and the date
   only), the book page's shot, the benchmark against main.
 
