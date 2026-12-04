@@ -404,7 +404,23 @@ USoundBase* ULyudMusic::Cue(int32 Track)
 		return *Found;
 	}
 	const FString Name = TEXT("MU_") + LyudMusicImpl::Str(Model->Tracks[(size_t)Track].Cue);
-	USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/Music/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	const FString Path = FString::Printf(TEXT("/Game/Audio/Music/%s.%s"), *Name, *Name);
+	USoundBase* S = LoadObject<USoundBase>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	// the background load of this record (the show's next one, below) held it until the world ends: from here the cache
+	// and the audio component playing it hold it
+	ULyudPrefetch::Release(this, Path);
+	// only the records on the radio and the disc player now stay held: the cache kept every track ever heard (a whole
+	// evening of radio is all of them, megabytes each) for the rest of the session. A record let go loads again from
+	// disk if it comes round, and the next one is prefetched in the background anyway
+	const USoundBase* OnRadio = Radio ? Radio->Sound.Get() : nullptr;
+	const USoundBase* OnDisc = Disc ? Disc->Sound.Get() : nullptr;
+	for (auto It = CueCache.CreateIterator(); It; ++It)
+	{
+		if (It.Value() && It.Value() != OnRadio && It.Value() != OnDisc)
+		{
+			It.RemoveCurrent();
+		}
+	}
 	CueCache.Add(Track, S);
 	return S;
 }
