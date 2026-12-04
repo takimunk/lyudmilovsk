@@ -11,6 +11,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/WidgetComponent.h"
+#include "UI/LyudWidgetComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
@@ -461,7 +462,8 @@ void ALyudCableway::BuildClubBoard(const LyudTransport::FNetwork& Net)
 	}
 	Box(F, FVector(-4.f, 0.f, 175.f), FVector(6.f, 336.f, 196.f), TEXT("amber"));
 	Box(F, FVector(0.f, 0.f, 285.f), FVector(60.f, 380.f, 8.f), TEXT("ivory"), false, FRotator(-8.f, 0.f, 0.f));
-	UWidgetComponent* Board = NewObject<UWidgetComponent>(this);
+	// a ULyudWidgetComponent: it gives its 1600x900 render target (5.8 MB) back while the player is away from the club
+	UWidgetComponent* Board = NewObject<ULyudWidgetComponent>(this);
 	Board->SetupAttachment(RootComponent);
 	Board->SetWidgetSpace(EWidgetSpace::World);
 	Board->SetDrawSize(FVector2D(1600.f, 900.f));
@@ -493,15 +495,14 @@ void ALyudCableway::UpdateBoards(const LyudTransport::FNetwork& Net, const FVect
 			{
 				continue;
 			}
-			W->SetVisibility(bNear);
-			W->SetTickMode(bNear ? ETickMode::Enabled : ETickMode::Disabled);
+			// shows or hides it with its tick, and frees its render target once the station has been out of reach for a while
+			ULyudWidgetComponent::Show(W, bNear);
 		}
 	}
 	if (ClubBoard)
 	{
 		const bool bNear = FVector::Dist(Viewer, ClubBoardAt.GetLocation()) < 6000.f;
-		ClubBoard->SetVisibility(bNear);
-		ClubBoard->SetTickMode(bNear ? ETickMode::Enabled : ETickMode::Disabled);
+		ULyudWidgetComponent::Show(ClubBoard, bNear);
 	}
 }
 
@@ -594,7 +595,9 @@ ALyudCabin::ALyudCabin()
 	Lamp->SetAttenuationRadius(450.f);
 	Lamp->SetLightColor(FLinearColor(1.f, 0.78f, 0.5f));
 	Lamp->SetCastShadows(false);
-	Board = CreateDefaultSubobject<UWidgetComponent>(TEXT("Board"));
+	// the cabins' widgets are ULyudWidgetComponents: a cabin far from the player gives back its board's, posters' and plates'
+	// render targets (ULyudTransportSubsystem's tick shows and hides them by distance)
+	Board = CreateDefaultSubobject<ULyudWidgetComponent>(TEXT("Board"));
 	Board->SetupAttachment(Root);
 }
 
@@ -665,7 +668,7 @@ void ALyudCabin::Setup(ALyudCableway* Way, int32 InIndex, int32 Number, const FT
 		// player's language, not painted into a texture
 		for (const FCabinKit::FPoster& P : R.Posters)
 		{
-			UWidgetComponent* W = NewObject<UWidgetComponent>(this);
+			UWidgetComponent* W = NewObject<ULyudWidgetComponent>(this);
 			W->SetupAttachment(Root);
 			W->SetWidgetSpace(EWidgetSpace::World);
 			// half the club board's resolution: the poster is a hand's span wide (kit.json w, ~56 cm), so 800 px is still
@@ -702,7 +705,7 @@ void ALyudCabin::Setup(ALyudCableway* Way, int32 InIndex, int32 Number, const FT
 	// the number and the name, painted on both sides under the windows
 	for (const float S : { -1.f, 1.f })
 	{
-		UWidgetComponent* P = NewObject<UWidgetComponent>(this);
+		UWidgetComponent* P = NewObject<ULyudWidgetComponent>(this);
 		P->SetupAttachment(Root);
 		P->SetWidgetSpace(EWidgetSpace::World);
 		P->SetDrawSize(FVector2D(560.f, 160.f));

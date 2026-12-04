@@ -26,6 +26,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/WidgetComponent.h"
+#include "UI/LyudWidgetComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -1551,7 +1552,8 @@ void ALyudStationHall::BuildFrontDoor()
 	{
 		const int32 SunLine = Tr->GetNet()->FindLine("sun");
 		BoardAt = Desk->At + Fwd * 30.f + FVector(0, 0, 238.f);
-		Board = NewObject<UWidgetComponent>(this, TEXT("FlapBoard"));
+		// a ULyudWidgetComponent: its 1200x560 render target (2.7 MB) goes back while the player is out of the hall
+		Board = NewObject<ULyudWidgetComponent>(this, TEXT("FlapBoard"));
 		Board->SetupAttachment(RootComponent);
 		Board->SetMobility(EComponentMobility::Movable);
 		Board->SetWidgetSpace(EWidgetSpace::World);
@@ -1840,11 +1842,8 @@ void ALyudStationHall::TickFront(float DeltaTime, const FVector& Cam, const FVec
 	if (Board && FlapBoard.IsValid())
 	{
 		const bool bNear = FVector::Dist(Cam, BoardAt) < LyudHallFront::BoardNear;
-		if (Board->IsVisible() != bNear)
-		{
-			Board->SetVisibility(bNear);
-			Board->SetTickMode(bNear ? ETickMode::Enabled : ETickMode::Disabled);
-		}
+		// every tick, near or not: while it stays hidden this is what frees its render target (ULyudWidgetComponent)
+		ULyudWidgetComponent::Show(Board, bNear);
 		if (bNear)
 		{
 			Board->SetRedrawTime(FlapBoard->IsFlipping() ? 0.f : 1.f);
