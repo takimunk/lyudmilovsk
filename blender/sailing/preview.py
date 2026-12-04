@@ -168,7 +168,6 @@ def rigged(reg, b, M=Matrix.Identity(4), sheet_deg=18.0, tint=None, prefix=None,
 
 def dummy(M, h=1.75, name="Dummy", pose="stand"):
     """A 1.75 m grey human-scale dummy (capsule body, head) at M (feet at the origin)."""
-    import bmesh
     from sailkit import Mesh
     m = Mesh(name)
     if pose == "stand":

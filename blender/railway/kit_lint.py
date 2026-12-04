@@ -13,7 +13,6 @@ Each finding names the objects, materials and a world position to look at.
 """
 import math
 
-import bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import intersect_point_tri_2d, tessellate_polygon

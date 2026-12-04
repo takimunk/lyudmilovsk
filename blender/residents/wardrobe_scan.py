@@ -14,7 +14,6 @@ Slot rules (wardrobe.py) are decided per UV island (a piece of cloth): "legs" if
 to the legs than to anything else, "color:<family>" if most of its texels are of that colour family.
 """
 import json
-import math
 import os
 import sys
 

@@ -15,7 +15,6 @@ teeth/tongue get the same shape keys interpolated, so blinks and lip sync work i
 import copy
 import importlib
 import json
-import math
 import os
 import sys
 

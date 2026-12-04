@@ -23,7 +23,6 @@ import os
 import sys
 
 import bpy
-import bmesh
 import numpy as np
 from mathutils import Matrix, Vector
 

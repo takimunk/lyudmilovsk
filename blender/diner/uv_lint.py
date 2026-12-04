@@ -8,7 +8,6 @@ blown up (UV area > 4x). Picture slots (DN_Sign_*: 0..1 over the face) are skipp
 Prints per mesh UVLINT <mesh> faces=<n> bad=<n> area=<m2> and the worst few; exit code 1 when bad area > 0.01 m2.
 """
 import glob
-import math
 import os
 import sys
 

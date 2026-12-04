@@ -555,6 +555,5 @@ def build(outdir):
 
 
 if __name__ == "__main__":
-    import json
     cells = build(sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else ".")
     print(len(cells), "cells")

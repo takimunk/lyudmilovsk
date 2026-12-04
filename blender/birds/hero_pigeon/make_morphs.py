@@ -11,7 +11,6 @@ Output: blender/birds/export/FeralPigeon/T_FeralPigeon_Hero_Albedo_<Morph>.png a
 T_FeralPigeon_HeroFeathers_Albedo_<Morph>.png, previews/morphs.png (all of them on the body texture's thumbnails).
 """
 import json
-import math
 import os
 import zlib
 

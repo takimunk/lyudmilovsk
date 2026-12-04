@@ -11,7 +11,6 @@ Counts per mesh ('ok' when all zero):
     nonmanifold  edges with more than two faces                       inverted   closed parts: negative volume or faces against their neighbourhood (folds); open caps: normal towards the inside
     vcol         Col out of 0..1, R != clip(0.5 - x / r_len), G jumping on a body, B off the paired appendages
 """
-import math
 import os
 import sys
 

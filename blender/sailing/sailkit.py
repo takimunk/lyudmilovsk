@@ -19,7 +19,6 @@ Material slots
   SLP_<name>  picture slots: UV0 0..1 over one picture (signs, the sail mosaic, the blackboard, charts, the knot board);
         pictures from tools/make_sailing_signs.py (words) and blender/sailing/textures.py (no words).
 """
-import json
 import math
 import os
 import sys
