@@ -357,6 +357,11 @@ bool FHeroAnimProxy::Evaluate(FPoseContext& Output)
 	if (Reach.IsActive())
 	{
 		HandReach::ApplyArm(Output.Pose, Reach, AnimPalm);
+		// a two-handed thing: the other handle in the left fist (it rides on hand_l wherever the arm swings)
+		if (Reach.LeftFist > 1e-3f)
+		{
+			HandReach::ApplyLeftFist(Output.Pose, Reach.LeftFist);
+		}
 	}
 	LyudBikeRider::ApplyArms(Output.Pose, Bike);
 	LyudBikeRider::ApplyArms(Output.Pose, Ladder);

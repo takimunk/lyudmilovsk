@@ -44,6 +44,8 @@ struct FHeroHoldPose
 	FReachShape Shape;
 	/** Seconds to blend in or out. */
 	float BlendTime = 0.6f;
+	/** 0..1: the left hand closes into a fist as well (a two-handed thing: a stunt kite's other handle in it). */
+	float LeftFist = 0.f;
 };
 
 /**

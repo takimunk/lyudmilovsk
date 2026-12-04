@@ -28,6 +28,20 @@ namespace
 		return F;
 	}
 
+	/** The left hand's fingers (the right's, mirrored) and the palm's bones (wrist, middle knuckle, thumb root, thumb tip, pinky root). */
+	const TArray<FFingerDef>& FingersL()
+	{
+		static const TArray<FFingerDef> F = {
+			{ { TEXT("index_01_l"), TEXT("index_02_l"), TEXT("index_03_l") }, { 75.f, 90.f, 60.f }, 2.2f },
+			{ { TEXT("middle_01_l"), TEXT("middle_02_l"), TEXT("middle_03_l") }, { 75.f, 90.f, 60.f }, 2.4f },
+			{ { TEXT("ring_01_l") }, { 150.f }, 5.f },
+			{ { TEXT("pinky_01_l") }, { 150.f }, 4.2f },
+			{ { TEXT("thumb_01_l"), TEXT("thumb_02_l"), TEXT("thumb_03_l") }, { 50.f, 40.f, 35.f }, 2.4f },
+		};
+		return F;
+	}
+	const FName PalmL[] = { TEXT("hand_l"), TEXT("middle_01_l"), TEXT("thumb_01_l"), TEXT("thumb_03_l"), TEXT("pinky_01_l") };
+
 	/** Bone names the posture passes look up every evaluation: made once, not an FName from text each time. */
 	namespace BoneName
 	{
@@ -276,6 +290,67 @@ namespace HandReach
 			F = PalmOf(Pose, H, -1.f);
 		}
 		return F;
+	}
+
+	void ApplyLeftFist(FCompactPose& Pose, float Amount)
+	{
+		const float A = FMath::Clamp(Amount, 0.f, 1.f);
+		if (A < 0.001f)
+		{
+			return;
+		}
+		const FBoneContainer& Bones = Pose.GetBoneContainer();
+		const FCompactPoseBoneIndex Wrist = Find(Bones, PalmL[0]), Knuckle = Find(Bones, PalmL[1]), ThumbRoot = Find(Bones, PalmL[2]),
+			ThumbTip = Find(Bones, PalmL[3]), PinkyRoot = Find(Bones, PalmL[4]);
+		if (!Wrist.IsValid() || !Knuckle.IsValid() || !ThumbRoot.IsValid() || !PinkyRoot.IsValid())
+		{
+			return;
+		}
+		// the palm's frame as the animation has it; "out of the palm" the side the thumb tip is on (as CurrentPalm)
+		const FVector W = Loc(Pose, Wrist), K = Loc(Pose, Knuckle);
+		const FVector Fd = (K - W).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+		FVector Across = Loc(Pose, ThumbRoot) - Loc(Pose, PinkyRoot);
+		Across = (Across - Fd * FVector::DotProduct(Across, Fd)).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector);
+		FVector Pn = FVector::CrossProduct(Across, Fd);
+		const FVector Palm = W + Fd * (0.6f * (K - W).Size());
+		const FVector Tip = ThumbTip.IsValid() ? Loc(Pose, ThumbTip) : Loc(Pose, ThumbRoot);
+		if (FVector::DotProduct(Tip - Palm, Pn) < 0.f)
+		{
+			Pn = -Pn;
+		}
+		const FVector Curl = FVector::CrossProduct(Fd, Pn).GetSafeNormal();
+		const TArray<FFingerDef>& Defs = FingersL();
+		for (int32 D = 0; D < Defs.Num(); ++D)
+		{
+			const FFingerDef& F = Defs[D];
+			const bool bThumb = D == Defs.Num() - 1;
+			TArray<FCompactPoseBoneIndex, TInlineAllocator<3>> Idx;
+			for (FName N : F.Bones)
+			{
+				Idx.Add(Find(Bones, N));
+				if (!Idx.Last().IsValid())
+				{
+					break;
+				}
+			}
+			if (Idx.Num() == 0 || !Idx.Last().IsValid())
+			{
+				continue;
+			}
+			// the sign of the axis that brings the tip in toward the palm (the thumb swings across it, about its normal)
+			const FVector Axis0 = bThumb ? Pn : Curl;
+			const FVector Toward = bThumb ? Palm + Pn * 3.f - Fd * 2.f : Palm + Pn * 6.f;
+			TArray<FVector, TInlineAllocator<4>> P0, P1;
+			FingerPoints(Pose, F, Idx, Axis0, 0.f, Fd, P0);
+			FingerPoints(Pose, F, Idx, Axis0, 0.5f, Fd, P1);
+			const FVector Axis = (P1.Last() - Toward).SizeSquared() < (P0.Last() - Toward).SizeSquared() ? Axis0 : -Axis0;
+			// a fist round a handle, not a fist on nothing: as far as the right hand closes on its reel's
+			const float Fold = 0.8f * A;
+			for (int32 J = 0; J < Idx.Num(); ++J)
+			{
+				RotateBone(Pose, Idx[J], FQuat(Axis, FMath::DegreesToRadians(F.MaxFold[J] * Fold)));
+			}
+		}
 	}
 
 	void ApplyPosture(FCompactPose& Pose, const FHeroReachPose& Reach)

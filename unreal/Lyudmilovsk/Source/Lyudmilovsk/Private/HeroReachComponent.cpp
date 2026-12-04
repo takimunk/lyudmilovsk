@@ -633,6 +633,7 @@ void UHeroReachComponent::ApplySwitchBlend(float DeltaTime)
 	Pose.Curl = FMath::Lerp(Pose.Curl, SwitchFrom.Curl, Old);
 	Pose.Weight = FMath::Lerp(Pose.Weight, SwitchFrom.Weight, Old);
 	Pose.PostureWeight = FMath::Lerp(Pose.PostureWeight, SwitchFrom.PostureWeight, Old);
+	Pose.LeftFist = FMath::Lerp(Pose.LeftFist, SwitchFrom.LeftFist, Old);
 }
 
 void UHeroReachComponent::TickHold(float DeltaTime)
@@ -695,6 +696,7 @@ void UHeroReachComponent::TickHold(float DeltaTime)
 	Pose.FingerDir = ToMesh.TransformVectorNoScale(HoldFingerW).GetSafeNormal();
 	Pose.PalmNormal = ToMesh.TransformVectorNoScale(HoldNormalW).GetSafeNormal();
 	Pose.Curl = H.Curl * W;
+	Pose.LeftFist = H.LeftFist * W;
 	Pose.bHasShape = !H.Shape.IsEmpty();
 	if (Pose.bHasShape)
 	{
@@ -774,6 +776,7 @@ void UHeroReachComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	Pose.bHasShape = true;
 	Pose.Shape = LocalShape.Transformed(Frame).Transformed(ToMesh);
 	Pose.PostureWeight = 1.f;
+	Pose.LeftFist = 0.f;
 	ApplySwitchBlend(DeltaTime);
 	PushPose();
 
