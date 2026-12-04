@@ -30,6 +30,9 @@
 static TAutoConsoleVariable<float> CVarPlantShapeBudget(TEXT("lyud.Plants.ShapeBudgetMs"), 3.f,
 	TEXT("Milliseconds a frame the live plants spend re-shaping (one always runs); the rest wait for the next frames. Running past a garden turned dozens from their bake to the full shape in one frame: a freeze of a minute. Graphics levels: Foliage."), ECVF_Scalability);
 
+static TAutoConsoleVariable<float> CVarPlantDetailScale(TEXT("lyud.Plants.DetailScale"), 1.f,
+	TEXT("Multiplies the distance within which a lone tree or shrub is drawn in full (its own wood mesh and thousands of leaf clusters, with shadows) instead of as its baked mesh with LODs (the plant's SummaryDistance: 150 m by default, 35 m in the town). Graphics levels: Foliage."), ECVF_Scalability);
+
 namespace
 {
 	/** A herb's leaf texture and flower atlas depend on its species only: painted once and shared by every plant of the
@@ -331,7 +334,7 @@ bool AProceduralPlant::WantsSummary() const
 	{
 		return false;
 	}
-	return FVector::Dist(PC->PlayerCameraManager->GetCameraLocation(), GetActorLocation()) > SummaryDistance;
+	return FVector::Dist(PC->PlayerCameraManager->GetCameraLocation(), GetActorLocation()) > SummaryDistance * FMath::Clamp(CVarPlantDetailScale.GetValueOnGameThread(), 0.1f, 4.f);
 }
 
 int32 AProceduralPlant::FarBakeFirstLod() const
