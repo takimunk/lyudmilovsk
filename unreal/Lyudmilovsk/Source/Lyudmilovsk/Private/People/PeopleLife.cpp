@@ -2485,6 +2485,17 @@ ANpcBody::ANpcBody()
 	MannerStand = C;
 	Part(C, TEXT("PutDown"), nullptr);
 	PutDown = C;
+	// Draw distances for what a body carries or sets down, once, here (the engine scales them by r.ViewDistanceScale,
+	// Low 0.4): the things in the hands (a book, a cup, a paper) and the chess board on the bench are a few pixels past
+	// 60 m (24 m on Low); the snow pusher and a painter's easel are street-prop sized, 150 m (60 m on Low); the blanket over
+	// a sleeper is in a bedroom, so it takes the interior 80 m (32 m on Low). The body itself keeps none.
+	MannerProp->SetCullDistance(6000.f);
+	PutDown->SetCullDistance(6000.f);
+	MannerStand->SetCullDistance(15000.f);
+	PusherBlade->SetCullDistance(15000.f);
+	PusherPole->SetCullDistance(15000.f);
+	PusherBar->SetCullDistance(15000.f);
+	Blanket->SetCullDistance(8000.f);
 }
 
 void ANpcBody::SetPutDown(UStaticMesh* InMesh, const FVector& Where, const FRotator& Rot)
