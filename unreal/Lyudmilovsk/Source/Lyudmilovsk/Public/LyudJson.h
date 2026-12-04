@@ -21,4 +21,21 @@ namespace LyudJson
 		}
 		return Root;
 	}
+
+	/** An [x, y] or [x, y, z] number array field as an FVector (z 0 if missing or not a number); zero without the field. */
+	inline FVector Vec(const TSharedPtr<FJsonObject>& O, const TCHAR* Field)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
+		if (!O.IsValid() || !O->TryGetArrayField(Field, A) || A->Num() < 2)
+		{
+			return FVector::ZeroVector;
+		}
+		return FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), A->Num() > 2 && (*A)[2]->Type == EJson::Number ? (*A)[2]->AsNumber() : 0.0);
+	}
+
+	/** A hex colour string ("RRGGBB", FColor::FromHex) as a linear colour; transparent if empty. */
+	inline FLinearColor Hex(const FString& H)
+	{
+		return H.IsEmpty() ? FLinearColor::Transparent : FLinearColor(FColor::FromHex(H));
+	}
 }

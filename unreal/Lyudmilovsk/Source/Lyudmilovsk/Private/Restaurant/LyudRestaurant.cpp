@@ -79,21 +79,6 @@ namespace LyudRest
 		return H ? Cast<APlayerController>(H->GetController()) : nullptr;
 	}
 
-	FVector Vec(const TSharedPtr<FJsonObject>& O, const TCHAR* Field)
-	{
-		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
-		if (!O.IsValid() || !O->TryGetArrayField(Field, A) || A->Num() < 2)
-		{
-			return FVector::ZeroVector;
-		}
-		return FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), A->Num() > 2 && (*A)[2]->Type == EJson::Number ? (*A)[2]->AsNumber() : 0.0);
-	}
-
-	FLinearColor Hex(const FString& H)
-	{
-		return H.IsEmpty() ? FLinearColor::Transparent : FLinearColor(FColor::FromHex(H));
-	}
-
 	double Number(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, double Default)
 	{
 		double V = Default;
@@ -166,7 +151,7 @@ const TArray<FLyudRestDishDef>& ALyudRestaurant::Menu()
 		D.Section = FName(*LyudRest::Str(O, TEXT("section")));
 		D.Price = (int32)LyudRest::Number(O, TEXT("price"), 0);
 		D.Cook = (float)LyudRest::Number(O, TEXT("cook"), 60);
-		const FVector B = LyudRest::Vec(O, TEXT("bites"));
+		const FVector B = LyudJson::Vec(O, TEXT("bites"));
 		if (B.X > 0.f)
 		{
 			D.SmallBite = B.X;
@@ -797,9 +782,9 @@ void ALyudRestaurant::BeginPlay()
 	if (C.IsValid() && C->TryGetObjectField(TEXT("kitchen_door"), KD))
 	{
 		const FVector Ground = GetActorLocation() - FVector(0.f, 0.f, 100.f * (float)LyudRest::Number(C, TEXT("podium"), 0.6));
-		KitchenPoint = Ground + LyudRest::Vec(*KD, TEXT("offset_cm"));
+		KitchenPoint = Ground + LyudJson::Vec(*KD, TEXT("offset_cm"));
 		KitchenRadius = (float)LyudRest::Number(*KD, TEXT("radius_cm"), 220.0);
-		const FVector Hrs = LyudRest::Vec(*KD, TEXT("hours"));
+		const FVector Hrs = LyudJson::Vec(*KD, TEXT("hours"));
 		KitchenHours = FVector2D(Hrs.X, Hrs.Y);
 	}
 
@@ -901,7 +886,7 @@ void ALyudRestaurant::LoadLayout()
 		{
 			HallR = (float)LyudRest::Number(*Hall, TEXT("r"), 9.85);
 			ChordX = (float)LyudRest::Number(*Hall, TEXT("chord_x"), -8.4);
-			const FVector Z = LyudRest::Vec(*Hall, TEXT("z"));
+			const FVector Z = LyudJson::Vec(*Hall, TEXT("z"));
 			HallTop = Z.Y > 0.f ? (float)Z.Y : 4.f;
 		}
 		const TArray<TSharedPtr<FJsonValue>>* K = nullptr;
@@ -919,9 +904,9 @@ void ALyudRestaurant::LoadLayout()
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			FTable T;
 			T.Id = FName(*LyudRest::Str(O, TEXT("id")));
-			T.At = LyudRest::Vec(O, TEXT("at"));
+			T.At = LyudJson::Vec(O, TEXT("at"));
 			O->TryGetBoolField(TEXT("hero"), T.bHero);
-			T.ServeAt = LyudRest::Vec(O, TEXT("serve_at"));
+			T.ServeAt = LyudJson::Vec(O, TEXT("serve_at"));
 			T.Node = FName(*LyudRest::Str(O, TEXT("node")));
 			const TArray<TSharedPtr<FJsonValue>>* SeatsJ = nullptr;
 			if (O->TryGetArrayField(TEXT("seats"), SeatsJ))
@@ -930,10 +915,10 @@ void ALyudRestaurant::LoadLayout()
 				{
 					const TSharedPtr<FJsonObject> SO = SV->AsObject();
 					FSeat S;
-					S.At = LyudRest::Vec(SO, TEXT("at"));
+					S.At = LyudJson::Vec(SO, TEXT("at"));
 					S.Yaw = (float)LyudRest::Number(SO, TEXT("yaw"), 0.0);
 					S.Height = (float)LyudRest::Number(SO, TEXT("height"), 0.46);
-					S.Place = LyudRest::Vec(SO, TEXT("place"));
+					S.Place = LyudJson::Vec(SO, TEXT("place"));
 					S.Table = Tables.Num();
 					T.Seats.Add(Seats.Num());
 					Seats.Add(S);
@@ -957,13 +942,13 @@ void ALyudRestaurant::LoadLayout()
 				}
 			}
 		}
-		PassStand = LyudRest::Vec(*Pass, TEXT("waiter"));
+		PassStand = LyudJson::Vec(*Pass, TEXT("waiter"));
 		PassYaw = (float)LyudRest::Number(*Pass, TEXT("yaw"), 180.0);
 	}
 	const TSharedPtr<FJsonObject>* Home = nullptr;
 	if (L->TryGetObjectField(TEXT("waiter_home"), Home))
 	{
-		WaiterHome = LyudRest::Vec(*Home, TEXT("at"));
+		WaiterHome = LyudJson::Vec(*Home, TEXT("at"));
 		HomeYaw = (float)LyudRest::Number(*Home, TEXT("yaw"), 0.0);
 	}
 	else
@@ -971,18 +956,18 @@ void ALyudRestaurant::LoadLayout()
 		WaiterHome = PassStand;
 		HomeYaw = PassYaw;
 	}
-	MenuSpot = LyudRest::Vec(L, TEXT("menu_spot"));
+	MenuSpot = LyudJson::Vec(L, TEXT("menu_spot"));
 	const TSharedPtr<FJsonObject>* Entrance = nullptr;
 	if (L->TryGetObjectField(TEXT("entrance"), Entrance))
 	{
-		BackDoorOut = LyudRest::Vec(*Entrance, TEXT("back_outside"));
-		BackDoorIn = LyudRest::Vec(*Entrance, TEXT("back_inside"));
+		BackDoorOut = LyudJson::Vec(*Entrance, TEXT("back_outside"));
+		BackDoorIn = LyudJson::Vec(*Entrance, TEXT("back_inside"));
 		BackDoorOut.Z = BackDoorIn.Z = 0.0;
 	}
 	const TSharedPtr<FJsonObject>* Cook = nullptr;
 	if (L->TryGetObjectField(TEXT("cook"), Cook))
 	{
-		CookAt = LyudRest::Vec(*Cook, TEXT("at"));
+		CookAt = LyudJson::Vec(*Cook, TEXT("at"));
 		CookYaw = (float)LyudRest::Number(*Cook, TEXT("yaw"), 180.0);
 	}
 	const TSharedPtr<FJsonObject>* Walk = nullptr;
@@ -1025,10 +1010,10 @@ void ALyudRestaurant::LoadLayout()
 			const bool bOut = LyudRest::Str(O, TEXT("kind")) == TEXT("outside");
 			UPointLightComponent* P = NewObject<UPointLightComponent>(this);
 			P->SetupAttachment(RootComponent);
-			P->SetWorldLocation(ToWorld(LyudRest::Vec(O, TEXT("at"))));
+			P->SetWorldLocation(ToWorld(LyudJson::Vec(O, TEXT("at"))));
 			P->SetIntensityUnits(ELightUnits::Lumens);
 			P->SetIntensity((float)LyudRest::Number(O, TEXT("lumens"), 600));
-			P->SetLightColor(LyudRest::Hex(LyudRest::Str(O, TEXT("colour"))));
+			P->SetLightColor(LyudJson::Hex(LyudRest::Str(O, TEXT("colour"))));
 			P->SetAttenuationRadius(bOut ? 650.f : 480.f);
 			P->SetCastShadows(false);
 			P->SetLightingChannels(true, true, false);
@@ -1191,7 +1176,7 @@ void ALyudRestaurant::UpdateState()
 	const bool bStaffOn = bStaffKnown && StaffWaiter >= 0;
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	const float Hour = Now.GetHour() + Now.GetMinute() / 60.f;
-	const FVector Hours = LyudRest::Vec(LyudRest::Config(), TEXT("hours"));
+	const FVector Hours = LyudJson::Vec(LyudRest::Config(), TEXT("hours"));
 	const bool bByHours = Hours.Y > Hours.X ? Hour >= Hours.X && Hour < Hours.Y : true;
 	const bool bWant = ForceOpen >= 0 ? ForceOpen == 1 : (bStaffKnown ? bStaffOn : bByHours);
 	// last orders: the kitchen stops taking them 20 game minutes before the hours' end

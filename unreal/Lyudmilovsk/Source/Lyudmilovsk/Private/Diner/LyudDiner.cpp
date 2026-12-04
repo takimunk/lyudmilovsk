@@ -68,21 +68,6 @@ namespace LyudDiner
 		return H ? Cast<APlayerController>(H->GetController()) : nullptr;
 	}
 
-	FVector Vec(const TSharedPtr<FJsonObject>& O, const TCHAR* Field)
-	{
-		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
-		if (!O.IsValid() || !O->TryGetArrayField(Field, A) || A->Num() < 2)
-		{
-			return FVector::ZeroVector;
-		}
-		return FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), A->Num() > 2 && (*A)[2]->Type == EJson::Number ? (*A)[2]->AsNumber() : 0.0);
-	}
-
-	FLinearColor Hex(const FString& H)
-	{
-		return H.IsEmpty() ? FLinearColor::Transparent : FLinearColor(FColor::FromHex(H));
-	}
-
 	/** The vessels (design/diner/tableware.json, cm): radius, half height, where the fill starts over the bottom. */
 	struct FVesselSize { float Radius, HalfHeight, FillZ; bool bCentred; };
 	FVesselSize Vessel(FName Dish)
@@ -133,14 +118,14 @@ bool ALyudDiner::FindDishDef(FName Item, FLyudDinerDishDef& Out)
 				if (O->TryGetStringField(TEXT("dish"), S)) { D.Dish = FName(*S); }
 				if (O->TryGetStringField(TEXT("food"), S)) { D.Food = FName(*S); }
 				if (O->TryGetStringField(TEXT("fill"), S)) { D.Fill = FName(*S); }
-				if (O->TryGetStringField(TEXT("fill_tint"), S)) { D.FillTint = LyudDiner::Hex(S); }
+				if (O->TryGetStringField(TEXT("fill_tint"), S)) { D.FillTint = LyudJson::Hex(S); }
 				const TArray<TSharedPtr<FJsonValue>>* Load = nullptr;
 				if (O->TryGetArrayField(TEXT("load"), Load) && Load->Num() > 0)
 				{
 					D.LoadSmall = FName(*(*Load)[0]->AsString());
 					D.LoadBig = FName(*(*Load)[Load->Num() - 1]->AsString());
 				}
-				const FVector B = LyudDiner::Vec(O, TEXT("bites"));
+				const FVector B = LyudJson::Vec(O, TEXT("bites"));
 				if (B.X > 0.f) { D.SmallBite = B.X; D.BigBite = B.Y; }
 				Defs.Add(D.Item, D);
 			}
@@ -541,8 +526,8 @@ void ALyudDiner::LoadLayout()
 		for (const TSharedPtr<FJsonValue>& V : *Spots)
 		{
 			FServing S;
-			S.Plate = LyudDiner::Vec(V->AsObject(), TEXT("plate"));
-			S.Stool = LyudDiner::Vec(V->AsObject(), TEXT("stool"));
+			S.Plate = LyudJson::Vec(V->AsObject(), TEXT("plate"));
+			S.Stool = LyudJson::Vec(V->AsObject(), TEXT("stool"));
 			Serving.Add(S);
 		}
 	}
@@ -550,10 +535,10 @@ void ALyudDiner::LoadLayout()
 	const TSharedPtr<FJsonObject>* Coffee = nullptr;
 	if (L->TryGetObjectField(TEXT("coffee"), Coffee))
 	{
-		CoffeeTap = LyudDiner::Vec(*Coffee, TEXT("tap"));
-		CoffeeCup = LyudDiner::Vec(*Coffee, TEXT("mug_under_tap"));
-		CoffeeMugs = LyudDiner::Vec(*Coffee, TEXT("mugs"));
-		CoffeeStand = LyudDiner::Vec(*Coffee, TEXT("stand"));
+		CoffeeTap = LyudJson::Vec(*Coffee, TEXT("tap"));
+		CoffeeCup = LyudJson::Vec(*Coffee, TEXT("mug_under_tap"));
+		CoffeeMugs = LyudJson::Vec(*Coffee, TEXT("mugs"));
+		CoffeeStand = LyudJson::Vec(*Coffee, TEXT("stand"));
 	}
 	// the lamps: inside (with the opal globes) while the diner is lit, the one over the door at night too
 	const TArray<TSharedPtr<FJsonValue>>* Lights = nullptr;
@@ -564,10 +549,10 @@ void ALyudDiner::LoadLayout()
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			UPointLightComponent* P = NewObject<UPointLightComponent>(this);
 			P->SetupAttachment(RootComponent);
-			P->SetWorldLocation(ToWorld(LyudDiner::Vec(O, TEXT("at"))));
+			P->SetWorldLocation(ToWorld(LyudJson::Vec(O, TEXT("at"))));
 			P->SetIntensityUnits(ELightUnits::Lumens);
 			P->SetIntensity((float)O->GetNumberField(TEXT("lumens")));
-			P->SetLightColor(LyudDiner::Hex(O->GetStringField(TEXT("colour"))));
+			P->SetLightColor(LyudJson::Hex(O->GetStringField(TEXT("colour"))));
 			P->SetAttenuationRadius(O->GetStringField(TEXT("kind")) == TEXT("outside") ? 700.f : 520.f);
 			P->SetCastShadows(false);
 			P->SetLightingChannels(true, true, false);
@@ -1145,7 +1130,7 @@ void ALyudDiner::LoadSeats(const TSharedPtr<FJsonObject>& L)
 		const TSharedPtr<FJsonObject> O = V->AsObject();
 		FSeat S;
 		S.Kind = FName(O->GetStringField(TEXT("kind")));
-		S.At = LyudDiner::Vec(O, TEXT("at"));
+		S.At = LyudJson::Vec(O, TEXT("at"));
 		S.Yaw = (float)O->GetNumberField(TEXT("yaw"));
 		const float Foot = O->HasTypedField<EJson::Number>(TEXT("foot_z")) ? (float)O->GetNumberField(TEXT("foot_z")) : 0.f;
 		// a stool's sitter rests his feet on the counter's foot rail: the seat's floor is the rail
@@ -1154,7 +1139,7 @@ void ALyudDiner::LoadSeats(const TSharedPtr<FJsonObject>& L)
 		const TArray<TSharedPtr<FJsonValue>>* Table = nullptr;
 		if (O->TryGetArrayField(TEXT("table"), Table) && Table->Num() >= 3)
 		{
-			const FVector T = LyudDiner::Vec(O, TEXT("table"));
+			const FVector T = LyudJson::Vec(O, TEXT("table"));
 			// a stool's plate is the counter's place in front of it; a booth's is a place of its own on the table
 			int32 Near = -1;
 			for (int32 I = 0; I < Serving.Num(); ++I)
