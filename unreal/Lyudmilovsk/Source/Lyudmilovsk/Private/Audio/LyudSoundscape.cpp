@@ -30,6 +30,8 @@
 #include "Weather/LyudRainFog.h"
 #include "Weather/LyudWeather.h"
 #include "Weather/LyudWind.h"
+#include "Misc/PackageName.h"
+#include "World/LyudPrefetch.h"
 #include "Winter/LyudWinter.h"
 #include "../Weather/WeatherModel.h"
 
@@ -37,6 +39,8 @@ namespace
 {
 	TAutoConsoleVariable<int32> CVarSound(TEXT("lyud.Sound"), 1, TEXT("The world's sound and music (ULyudSoundscapeSubsystem): 1 on, 0 silent (for A/B)."));
 	TAutoConsoleVariable<int32> CVarMusic(TEXT("lyud.Music"), 1, TEXT("1: ambient music between silences; 0: none."));
+	TAutoConsoleVariable<int32> CVarLazyGroups(TEXT("lyud.Sound.LazyGroups"), 0,
+		TEXT("0: every sound pool is read in the background from the start of the level; 1: the pools of one place (the yacht school, the ship, the restaurant, the North, winter play, Topi) only from the first sound of that place (less memory; read at level start)."));
 	TAutoConsoleVariable<float> CVarMusicGap(TEXT("lyud.Music.Gap"), 1.f, TEXT("Scale on the silences between music cues (0.1 = almost back to back)."));
 	TAutoConsoleVariable<FString> CVarMusicMood(TEXT("lyud.Music.Mood"), TEXT(""), TEXT("Force the music's mood (club, dawn, day, dusk, night, rain, storm, snow, sea, flight); empty = by the moment."));
 	TAutoConsoleVariable<int32> CVarDebug(TEXT("lyud.Sound.Debug"), 0, TEXT("1: print what the soundscape hears on screen."));
@@ -381,17 +385,26 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		{ TEXT("Ship"), TEXT("ship_rigging") }, { TEXT("Ship"), TEXT("ship_creak") }, { TEXT("Ship"), TEXT("ship_engine") },
 		{ TEXT("Ship"), TEXT("ship_telegraph") }, { TEXT("Ship"), TEXT("gulls_feed") },
 	};
+	// No pool is loaded here (it was ~250 pools, each take a package read on the game thread before the first frame, and a
+	// failed read to find each pool's end): a pool loads at its first Pick, and its files are asked for in the background
+	// now, so that Pick usually finds them in memory.
 	for (const auto& G : Groups)
 	{
-		FPool& P = Pools.FindOrAdd(FName(G[1]));
-		for (int32 N = 1; N <= 12; N++)
+		Pools.FindOrAdd(FName(G[1])).Group = G[0];
+	}
+	// with lyud.Sound.LazyGroups 1 the groups of one place wait for the first sound of that place
+	static const TCHAR* LocalGroups[] = { TEXT("Sailing"), TEXT("Ship"), TEXT("Restaurant"), TEXT("North"), TEXT("Winter"), TEXT("Topi") };
+	const bool bLazyLocal = CVarLazyGroups.GetValueOnGameThread() != 0;
+	for (const auto& G : Groups)
+	{
+		bool bLocal = false;
+		for (const TCHAR* L : LocalGroups)
 		{
-			USoundBase* S = Load(FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d.S_%s_%02d"), G[0], G[1], N, G[1], N));
-			if (!S)
-			{
-				break;
-			}
-			P.Sounds.Add(S);
+			bLocal |= FCString::Strcmp(L, G[0]) == 0;
+		}
+		if (!bLazyLocal || !bLocal)
+		{
+			PrefetchGroup(G[0]);
 		}
 	}
 	// music: /Game/Audio/Music/MU_<mood>_<n>
@@ -424,6 +437,56 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 			RoomTone->SetSound(S);
 		}
 	}
+}
+
+void ULyudSoundscapeSubsystem::PrefetchGroup(const TCHAR* Group)
+{
+	const FName Key(Group);
+	if (GroupsAsked.Contains(Key))
+	{
+		return;
+	}
+	GroupsAsked.Add(Key);
+	for (const TPair<FName, FPool>& Pair : Pools)
+	{
+		if (!Pair.Value.Group || Pair.Value.bTried || FCString::Strcmp(Pair.Value.Group, Group) != 0)
+		{
+			continue;
+		}
+		const FString Name = Pair.Key.ToString();
+		for (int32 N = 1; N <= 12; N++)
+		{
+			const FString Package = FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d"), Group, *Name, N);
+			if (!FPackageName::DoesPackageExist(Package))
+			{
+				break;
+			}
+			ULyudPrefetch::Ready(this, FString::Printf(TEXT("%s.S_%s_%02d"), *Package, *Name, N));
+		}
+	}
+}
+
+void ULyudSoundscapeSubsystem::FillPool(FName Id, FPool& P)
+{
+	P.bTried = true;
+	const FString Name = Id.ToString();
+	for (int32 N = 1; N <= 12; N++)
+	{
+		const FString Package = FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d"), P.Group, *Name, N);
+		if (!FPackageName::DoesPackageExist(Package))
+		{
+			break;
+		}
+		USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("%s.S_%s_%02d"), *Package, *Name, N), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!S)
+		{
+			break;
+		}
+		P.Sounds.Add(S);
+		CueRefs.Add(S);
+	}
+	// the first sound of a place's group: the rest of the group will be wanted soon
+	PrefetchGroup(P.Group);
 }
 
 void ULyudSoundscapeSubsystem::LoadPool(const TCHAR* Group, FName Id)
@@ -462,6 +525,10 @@ void ULyudSoundscapeSubsystem::UnloadPool(FName Id)
 USoundBase* ULyudSoundscapeSubsystem::Pick(FName Pool)
 {
 	FPool* P = Pools.Find(Pool);
+	if (P && P->Group && !P->bTried)
+	{
+		FillPool(Pool, *P);
+	}
 	if (!P || P->Sounds.Num() == 0)
 	{
 		return nullptr;
