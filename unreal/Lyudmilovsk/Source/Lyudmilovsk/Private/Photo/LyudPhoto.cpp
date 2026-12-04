@@ -437,6 +437,11 @@ void ULyudPhoto::Deinitialize()
 		Capture->DestroyComponent();
 		Capture = nullptr;
 	}
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: no hook into a world that is gone
+		Saves->OnNewGame.RemoveAll(this);
+	}
 	Super::Deinitialize();
 }
 

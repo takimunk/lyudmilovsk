@@ -9,6 +9,7 @@
 #include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
+#include "NpcDialogue.h"
 #include "People/PeopleLife.h"
 #include "Plants/GameCalendar.h"
 #include "Railway/LyudRailway.h"
@@ -256,7 +257,8 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 		const bool bHave = Inv && Inv->Count(LyudPassengerImpl::Ticket) > 0;
 		UI->SetPrompt(this, Near >= 0 ? LyudText::Get(bHave ? TEXT("rail.ticket.have") : TEXT("rail.ticket.prompt"), { FStringFormatArg(Fare) }) : FText::GetEmpty());
 	}
-	if (Near >= 0 && PC->WasInputKeyJustPressed(EKeys::E))
+	// a press that moves a talk on (somebody waiting on the platform) does not also buy a ticket
+	if (Near >= 0 && ANpcTalkDirector::UsePressed(PC))
 	{
 		ULyudGameScreen* Screen = ULyudGameScreen::Get(this);
 		if (!Inv->Spend(Fare))

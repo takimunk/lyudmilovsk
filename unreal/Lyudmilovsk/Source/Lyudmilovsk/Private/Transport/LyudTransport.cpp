@@ -30,6 +30,7 @@
 #include "HAL/PlatformProcess.h"
 #include "Misc/Paths.h"
 #include "LyudInventory.h"
+#include "LyudSave.h"
 #include "LyudText.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -262,6 +263,10 @@ bool ULyudTransportSubsystem::Start(UWorld& World)
 	N->bReuseRiders = true;
 	Net = MoveTemp(N);
 	LyudTransit::SetActive(this);
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&World))
+	{
+		Saves->OnBeforeSave.AddUObject(this, &ULyudTransportSubsystem::OnBeforeSave);
+	}
 	// a level built before the network had world_mesh's placeholder cable car: hide it
 	for (TActorIterator<AStaticMeshActor> It(&World); It; ++It)
 	{
@@ -292,6 +297,11 @@ bool ULyudTransportSubsystem::Start(UWorld& World)
 void ULyudTransportSubsystem::Deinitialize()
 {
 	CloseDiagram();
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: no hook into a network that is gone
+		Saves->OnBeforeSave.RemoveAll(this);
+	}
 	if (LyudTransit::Active() == this)
 	{
 		LyudTransit::SetActive(nullptr);
@@ -485,6 +495,8 @@ void ULyudTransportSubsystem::OpenDiagram(int32 FromStation)
 	{
 		UI->Lock(true);
 		UI->SetPrompt(this, FText::GetEmpty());
+		// a page up: E under it is not the town's (a ticket box, a door, a shop behind the map)
+		UI->SetExternalScreen(this);
 	}
 	if (FSlateApplication::IsInitialized())
 	{
@@ -506,6 +518,7 @@ void ULyudTransportSubsystem::CloseDiagram()
 		}
 		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(World))
 		{
+			UI->SetExternalScreen(nullptr);
 			UI->Lock(false);
 		}
 		if (FSlateApplication::IsInitialized())
@@ -1494,6 +1507,47 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	{
 		OpenDiagram(PanelStation);
 	}
+}
+
+void ULyudTransportSubsystem::OnBeforeSave(ULyudSaveGame* Save)
+{
+	if (!Save || !Save->bHasPlayer || !Net || !Cableway || RidingCabin < 0 || RidingCabin >= SimNum(Net->Cabins))
+	{
+		return;
+	}
+	const LT::FCabin& C = Net->Cabins[RidingCabin];
+	if (C.Line < 0 || C.Line >= SimNum(Net->Lines) || Net->Lines[C.Line].Stops.empty())
+	{
+		return;
+	}
+	const LT::FLine& L = Net->Lines[C.Line];
+	// the stop it stands at, else the nearest along the rope (round the loop either way)
+	int32 Station = C.AtStop >= 0 && C.AtStop < (int32)L.Stops.size() ? L.Stops[C.AtStop].Station : -1;
+	if (Station < 0)
+	{
+		float BestD = 1e30f;
+		for (const LT::FStop& St : L.Stops)
+		{
+			const float Along = FMath::Abs(St.S - C.S);
+			const float D = L.Length > 0.f ? FMath::Min(Along, L.Length - Along) : Along;
+			if (D < BestD)
+			{
+				BestD = D;
+				Station = St.Station;
+			}
+		}
+	}
+	if (Station < 0)
+	{
+		return;
+	}
+	const FTransform Spot = Cableway->WaitSpot(Station, C.Line, 0);
+	if (Spot.GetLocation().IsNearlyZero())
+	{
+		return;     // the station not built
+	}
+	Save->PlayerTransform = FTransform(Save->PlayerTransform.GetRotation(), Spot.GetLocation() + FVector(0, 0, 100.f), Save->PlayerTransform.GetScale3D());
+	Save->ControlRotation = Spot.Rotator();
 }
 
 bool ULyudTransportSubsystem::TestRide(FName From, FName To)

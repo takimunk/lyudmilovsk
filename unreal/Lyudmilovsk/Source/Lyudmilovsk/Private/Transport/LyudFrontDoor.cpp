@@ -91,6 +91,11 @@ void ULyudFrontDoor::Deinitialize()
 		UI->OnShopBought.RemoveAll(this);
 		UI->SetPrompt(this, FText::GetEmpty());
 	}
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: no hook into a front door that is gone
+		Saves->OnNewGame.RemoveAll(this);
+	}
 	if (SignActor)
 	{
 		SignActor->Destroy();

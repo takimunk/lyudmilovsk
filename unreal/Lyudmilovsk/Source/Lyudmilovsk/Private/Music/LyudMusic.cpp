@@ -164,6 +164,11 @@ void ULyudMusic::BindCity()
 
 void ULyudMusic::Deinitialize()
 {
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: no hook into a world's music that is gone
+		Saves->OnNewGame.RemoveAll(this);
+	}
 	if (bCityBound)
 	{
 		if (ULyudCityThings* City = ULyudCityThings::Get(this))

@@ -154,6 +154,11 @@ void ULyudGarden::Deinitialize()
 		}
 	}
 	ClearSite();
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: no hook into a world that is gone
+		Saves->OnNewGame.RemoveAll(this);
+	}
 	Super::Deinitialize();
 }
 
@@ -1385,14 +1390,20 @@ void ULyudGarden::OpenSow(int32 Cell)
 		PC->SetIgnoreMoveInput(true);
 		MoveBlockedBy = PC;
 	}
+	// the page's keys are its own: E under it must not run the town thing (or a talk) beneath
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	{
+		UI->SetExternalScreen(this);
+	}
 	PageFrame = GFrameCounter;
 }
 
 void ULyudGarden::TickSow(APlayerController* PC)
 {
 	UWorld* World = GetWorld();
-	const ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr;
-	if (!World || !PC || (UI && UI->IsOpen()))
+	// the inventory UI counts this page as its external screen: only the game screen (diary, pockets) closes it
+	const ULyudGameScreen* GameScreen = World ? ULyudGameScreen::Get(World) : nullptr;
+	if (!World || !PC || (GameScreen && GameScreen->IsOpen()))
 	{
 		CloseSow();
 		return;
@@ -1439,6 +1450,10 @@ void ULyudGarden::CloseSow()
 			Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
 		}
 		Page.Reset();
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			UI->SetExternalScreen(nullptr);
+		}
 	}
 	if (APlayerController* PC = MoveBlockedBy.Get())
 	{
