@@ -184,8 +184,8 @@ bool ULyudBeachHire::EnsureSet()
 	ParasolComp = Part(TEXT("Parasol"), ParasolMesh, FVector(-20.f, LyudBeachImpl::ParasolAside, 0.f), 0.f);
 	// The hired lounger and parasol take the out-of-door prop rule (World/LyudDrawDistance.h, 150..250 m by their size,
 	// 60..100 m on Low), as far as the beach's own loungers are seen; set once, the set is only moved after this.
-	LyudDraw::Apply(ChairComp, LyudDraw::PropCm(LyudDraw::RadiusCm(ChairMesh)));
-	LyudDraw::Apply(ParasolComp, LyudDraw::PropCm(LyudDraw::RadiusCm(ParasolMesh)));
+	LyudDraw::Apply(ChairComp.Get(), LyudDraw::PropCm(LyudDraw::RadiusCm(ChairMesh.Get())));
+	LyudDraw::Apply(ParasolComp.Get(), LyudDraw::PropCm(LyudDraw::RadiusCm(ParasolMesh.Get())));
 	return true;
 }
 

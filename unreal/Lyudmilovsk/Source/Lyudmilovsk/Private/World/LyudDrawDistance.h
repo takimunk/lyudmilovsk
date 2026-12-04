@@ -31,7 +31,7 @@ namespace LyudDraw
 	/** A thing's bounding radius in the world: its mesh's sphere times the largest scale it is placed with. */
 	inline float RadiusCm(const UStaticMesh* Mesh, float Scale = 1.f)
 	{
-		return Mesh ? Mesh->GetBounds().SphereRadius * FMath::Abs(Scale) : 0.f;
+		return Mesh ? (float)Mesh->GetBounds().SphereRadius * FMath::Abs(Scale) : 0.f;
 	}
 
 	/** Inside a room (furniture, a dressing set, a cup): nobody sees it through a window from beyond the street. Rooms are

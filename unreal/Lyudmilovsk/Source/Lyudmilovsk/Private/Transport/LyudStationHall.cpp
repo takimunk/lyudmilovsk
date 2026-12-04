@@ -1406,7 +1406,7 @@ UStaticMeshComponent* ALyudStationHall::PropBox(const FVector& At, const FRotato
 	// The hall's small props (the ticket punch, the timetable board, the lost-property shelf) are seen only inside it, so
 	// they take the interior draw distance (World/LyudDrawDistance.h: 40..80 m, 16..32 m on Low) from the cube's sphere
 	// at their size, instead of being tested and drawn from anywhere in town.
-	LyudDraw::Apply(C, LyudDraw::InteriorCm(LyudDraw::RadiusCm(Cube, SizeCm.GetMax() / 100.f)));
+	LyudDraw::Apply(C, LyudDraw::InteriorCm(LyudDraw::RadiusCm(Cube, (float)SizeCm.GetMax() / 100.f)));
 	C->RegisterComponent();
 	Props.Add(C);
 	return C;
