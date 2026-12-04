@@ -1136,6 +1136,17 @@ void UBirdFlightSubsystem::SetHeroHint(const FText& Text)
 void UBirdFlightSubsystem::TickHero(float Dt)
 {
 	APlayerController* PC = Player.Get();
+	if (!PC && !Bird.IsValid() && !LastSpecies.IsNone())
+	{
+		// a loaded game: LastSpecies came back with the save, but who the player and the hero are is only noted on
+		// becoming a bird, so R called nobody until the next befriending
+		PC = FirstPC(GetWorld());
+		if (PC && Cast<AHeroCharacter>(PC->GetPawn()))
+		{
+			Player = PC;
+			Hero = PC->GetPawn();
+		}
+	}
 	if (Bird.IsValid() || !PC || LastSpecies.IsNone() || !Hero.IsValid() || PC->GetPawn() != Hero.Get())
 	{
 		bRecallArmed = false;
