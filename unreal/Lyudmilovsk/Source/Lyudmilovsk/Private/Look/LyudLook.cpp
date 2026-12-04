@@ -1,4 +1,5 @@
 #include "Look/LyudLook.h"
+#include "LyudStr.h"
 
 #include "LookModel.h"
 #include "AnimationRuntime.h"
@@ -52,9 +53,6 @@ namespace LyudLookImpl
 	/** A cut's lines, a misfit's lines (strings/look.json: line.look.cut.<cut>.<n>, line.look.<fit>.<n>). */
 	constexpr int CutLines = 3;
 	constexpr int FitLines = 2;
-
-	std::string LookStd(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
-	FString LookStr(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 
 	FText CutName(const FString& Cut)
 	{
@@ -160,7 +158,7 @@ void ULyudLook::SyncState()
 	if (State && Saved != Parsed)
 	{
 		LyudLook::FState Read;
-		if (LyudLook::Load(Read, LookStd(Saved)))
+		if (LyudLook::Load(Read, LyudStr::Std(Saved)))
 		{
 			*State = Read;
 		}
@@ -178,14 +176,14 @@ void ULyudLook::Keep()
 {
 	if (State)
 	{
-		Saved = LookStr(LyudLook::Save(*State));
+		Saved = LyudStr::Str(LyudLook::Save(*State));
 		Parsed = Saved;
 	}
 }
 
 FString ULyudLook::CutNow() const
 {
-	return State ? LookStr(LyudLook::CutNow(*State, Day())) : FString(TEXT("shaggy"));
+	return State ? LyudStr::Str(LyudLook::CutNow(*State, Day())) : FString(TEXT("shaggy"));
 }
 
 void ULyudLook::Toast(const FText& Text) const
@@ -295,7 +293,7 @@ void ULyudLook::SyncLook(AHeroCharacter* Hero)
 	if (Outer != OuterOn)
 	{
 		ApplyOuter(Hero, Outer);
-		const LyudLook::FWear* Bought = Outer.IsNone() ? nullptr : LyudLook::FindWear(LookStd(Outer.ToString()));
+		const LyudLook::FWear* Bought = Outer.IsNone() ? nullptr : LyudLook::FindWear(LyudStr::Std(Outer.ToString()));
 		if (Bought && Bought->Price > 0)
 		{
 			Stamp(Outer.ToString());
@@ -314,7 +312,7 @@ void ULyudLook::SyncLook(AHeroCharacter* Hero)
 			bGrownTold = true;
 			Toast(LyudText::Get(TEXT("look.grown")));
 		}
-		ApplyHead(Hero, LookStr(Cut), bCap);
+		ApplyHead(Hero, LyudStr::Str(Cut), bCap);
 	}
 }
 
@@ -326,7 +324,7 @@ void ULyudLook::ApplyOuter(AHeroCharacter* Hero, FName Item)
 	{
 		return;
 	}
-	const LyudLook::FWear* Wear = Item.IsNone() ? nullptr : LyudLook::FindWear(LookStd(Item.ToString()));
+	const LyudLook::FWear* Wear = Item.IsNone() ? nullptr : LyudLook::FindWear(LyudStr::Std(Item.ToString()));
 	// the old cloth is dropped (collected), never kept beside the new one
 	Cloth = nullptr;
 	if (!Wear || Wear->bOwnCloth)
@@ -446,7 +444,7 @@ uint8 ULyudLook::FitNow(const AHeroCharacter* Hero) const
 	}
 	const FLyudWeatherState W = Weather->GetState();
 	const FName Outer = Inv->InSlot(ELyudEquipSlot::Outer);
-	return static_cast<uint8>(LyudLook::Fit(Outer.IsNone() ? std::string() : LookStd(Outer.ToString()), Inv->IsWorn(TEXT("cap")), W.TempC, IsRain(W)));
+	return static_cast<uint8>(LyudLook::Fit(Outer.IsNone() ? std::string() : LyudStr::Std(Outer.ToString()), Inv->IsWorn(TEXT("cap")), W.TempC, IsRain(W)));
 }
 
 void ULyudLook::OnGreeted(int32 PersonId)
@@ -459,7 +457,7 @@ void ULyudLook::OnGreeted(int32 PersonId)
 	const double Now = Day();
 	if (LyudLook::WillComment(*State, PersonId, Now, Now * 24.0))
 	{
-		SayKey = FString::Printf(TEXT("line.look.cut.%s.%d"), *LookStr(State->Cut), LyudLook::CommentLine(PersonId, State->Serial, CutLines));
+		SayKey = FString::Printf(TEXT("line.look.cut.%s.%d"), *LyudStr::Str(State->Cut), LyudLook::CommentLine(PersonId, State->Serial, CutLines));
 		bSayRemark = false;
 	}
 	else
@@ -485,8 +483,8 @@ bool ULyudLook::GiveCut(const FString& Cut)
 	}
 	SyncState();
 	const double Now = Day();
-	const bool bTrim = LyudLook::CutNow(*State, Now) == LookStd(Cut);
-	if (!LyudLook::GetCut(*State, LookStd(Cut), Now))
+	const bool bTrim = LyudLook::CutNow(*State, Now) == LyudStr::Std(Cut);
+	if (!LyudLook::GetCut(*State, LyudStr::Std(Cut), Now))
 	{
 		return false;
 	}
@@ -544,9 +542,9 @@ void ULyudLook::OpenPage(EPage Which)
 		const std::string Now = LyudLook::CutNow(*State, Day());
 		for (const std::string& Cut : LyudLook::Offered())
 		{
-			PageItems.Add(FName(*LookStr(Cut)));
+			PageItems.Add(FName(*LyudStr::Str(Cut)));
 			Body += LyudText::Get(Cut == Now ? TEXT("look.barber.line_now") : TEXT("look.barber.line"),
-				{ FStringFormatArg(++Line), FStringFormatArg(CutName(LookStr(Cut)).ToString()) }).ToString() + TEXT("\n");
+				{ FStringFormatArg(++Line), FStringFormatArg(CutName(LyudStr::Str(Cut)).ToString()) }).ToString() + TEXT("\n");
 		}
 		Title = LyudText::Get(TEXT("look.barber.title"));
 		Keys = LyudText::Get(TEXT("look.barber.keys"));
@@ -555,7 +553,7 @@ void ULyudLook::OpenPage(EPage Which)
 	{
 		for (const LyudLook::FWear& W : LyudLook::Clothes())
 		{
-			const FName Item(*LookStr(W.Item));
+			const FName Item(*LyudStr::Str(W.Item));
 			const bool bHave = Inv->Count(Item) > 0;
 			const FString Name = ULyudInventory::ItemName(Item).ToString();
 			if (Which == EPage::Clothes)
@@ -621,7 +619,7 @@ void ULyudLook::ClosePage(bool bChosen)
 	{
 		// the chair is paid for: "any way you like" is a trim of what he has, or short back and sides over a grown-out head
 		const std::string Now = LyudLook::CutNow(*State, Day());
-		AtChair(LookStr(Now == "shaggy" ? std::string("short") : Now));
+		AtChair(LyudStr::Str(Now == "shaggy" ? std::string("short") : Now));
 	}
 }
 
@@ -680,7 +678,7 @@ void ULyudLook::AtChair(const FString& Cut)
 void ULyudLook::Buy(int32 Index)
 {
 	ULyudInventory* Inv = ULyudInventory::Get(this);
-	const LyudLook::FWear* Wear = PageItems.IsValidIndex(Index) ? LyudLook::FindWear(LookStd(PageItems[Index].ToString())) : nullptr;
+	const LyudLook::FWear* Wear = PageItems.IsValidIndex(Index) ? LyudLook::FindWear(LyudStr::Std(PageItems[Index].ToString())) : nullptr;
 	if (!Inv || !Wear)
 	{
 		return;
@@ -726,7 +724,7 @@ void ULyudLook::Buy(int32 Index)
 void ULyudLook::PutOn(int32 Index)
 {
 	ULyudInventory* Inv = ULyudInventory::Get(this);
-	const LyudLook::FWear* Wear = PageItems.IsValidIndex(Index) ? LyudLook::FindWear(LookStd(PageItems[Index].ToString())) : nullptr;
+	const LyudLook::FWear* Wear = PageItems.IsValidIndex(Index) ? LyudLook::FindWear(LyudStr::Std(PageItems[Index].ToString())) : nullptr;
 	if (!Inv || !Wear)
 	{
 		return;
@@ -768,7 +766,7 @@ FString ULyudLook::Report() const
 	const double Now = Day();
 	const LyudLook::EFit Fit = static_cast<LyudLook::EFit>(FitNow(Hero));
 	return FString::Printf(TEXT("cut %s (the barber's %s, %.1f days ago, haircut #%d, %d have spoken), outer %s%s, cap %s, hair mesh %s, fit out of doors: %s"),
-		*CutNow(), State ? *LookStr(State->Cut) : TEXT("?"), State ? Now - State->CutDay : 0.0, State ? State->Serial : 0, State ? static_cast<int32>(State->Told.size()) : 0,
+		*CutNow(), State ? *LyudStr::Str(State->Cut) : TEXT("?"), State ? Now - State->CutDay : 0.0, State ? State->Serial : 0, State ? static_cast<int32>(State->Told.size()) : 0,
 		Inv ? *Inv->InSlot(ELyudEquipSlot::Outer).ToString() : TEXT("?"), OuterSlot == INDEX_NONE ? TEXT(" (no overshirt slot)") : (Cloth ? TEXT(" (cloth changed)") : TEXT("")),
 		bCapOn ? (Cap ? TEXT("on") : TEXT("on (no mesh)")) : TEXT("off"), Hair ? TEXT("on") : TEXT("none"),
 		Fit == LyudLook::EFit::Fine ? TEXT("fine") : UTF8_TO_TCHAR(LyudLook::FitId(Fit)));
@@ -795,7 +793,7 @@ void ULyudLook::DevNextCut()
 			Next = (I + 1) % All.size();
 		}
 	}
-	GiveCut(LookStr(All[Next]));
+	GiveCut(LyudStr::Str(All[Next]));
 }
 
 void ULyudLook::DevClothes()
@@ -803,7 +801,7 @@ void ULyudLook::DevClothes()
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	for (const LyudLook::FWear& W : LyudLook::Clothes())
 	{
-		const FName Item(*LookStr(W.Item));
+		const FName Item(*LyudStr::Str(W.Item));
 		if (Inv && Inv->Count(Item) <= 0)
 		{
 			Inv->Add(Item, 1);
@@ -821,7 +819,7 @@ void ULyudLook::DevNextOuter()
 	TArray<FName> Held;
 	for (const LyudLook::FWear& W : LyudLook::Clothes())
 	{
-		const FName Item(*LookStr(W.Item));
+		const FName Item(*LyudStr::Str(W.Item));
 		if (W.Slot == "outer" && Inv->Count(Item) > 0)
 		{
 			Held.Add(Item);
@@ -838,7 +836,7 @@ void ULyudLook::DevNextOuter()
 bool ULyudLook::DevWear(const FString& Item)
 {
 	ULyudInventory* Inv = ULyudInventory::Get(this);
-	if (!Inv || !LyudLook::FindWear(LookStd(Item)))
+	if (!Inv || !LyudLook::FindWear(LyudStr::Std(Item)))
 	{
 		return false;
 	}

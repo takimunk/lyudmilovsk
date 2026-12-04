@@ -1,4 +1,5 @@
 #include "Winter/LyudWinterPlay.h"
+#include "LyudStr.h"
 
 #include "WinterPlayModel.h"
 #include "WinterPlayState.h"
@@ -56,8 +57,6 @@ using namespace LyudWinterPlay;
 
 namespace LyudWinterPlayImpl
 {
-	FString Str(const std::string& S) { return UTF8_TO_TCHAR(S.c_str()); }
-	std::string Std(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
 	/** Unreal metres (the model, the json) to world cm and back. */
 	FVector Cm(const V3& M) { return FVector(M.X * 100.0, M.Y * 100.0, M.Z * 100.0); }
 	V3 Metres(const FVector& C) { return V3(C.X / 100.0, C.Y / 100.0, C.Z / 100.0); }
@@ -230,9 +229,9 @@ bool ULyudWinterPlay::LoadData()
 		return false;
 	}
 	std::string Error;
-	if (!M->P.Load(Std(Text), Error))
+	if (!M->P.Load(LyudStr::Std(Text), Error))
 	{
-		UE_LOG(LogLyudWinterPlay, Warning, TEXT("WinterPlay: %s: %s"), *Path, *Str(Error));
+		UE_LOG(LogLyudWinterPlay, Warning, TEXT("WinterPlay: %s: %s"), *Path, *LyudStr::Str(Error));
 		return false;
 	}
 	return true;
@@ -293,7 +292,7 @@ void ULyudWinterPlay::OnGameSaving_Implementation()
 	M->Save.BestGlideM = M->Skater.BestGlideM;
 	M->Save.SkatedM = SkatedM;
 	M->Save.Rounds = M->Body.Rounds;      // today's (RefreshFacts starts them again on a new day)
-	Saved = Str(M->Save.Save());
+	Saved = LyudStr::Str(M->Save.Save());
 }
 
 void ULyudWinterPlay::OnGameLoaded_Implementation()
@@ -303,7 +302,7 @@ void ULyudWinterPlay::OnGameLoaded_Implementation()
 		return;
 	}
 	FSaved In;
-	if (!Saved.IsEmpty() && In.Load(Std(Saved)))
+	if (!Saved.IsEmpty() && In.Load(LyudStr::Std(Saved)))
 	{
 		M->Save = In;
 	}
@@ -393,13 +392,13 @@ void ULyudWinterPlay::SayOne(const FString& Prefix, int32 Count)
 
 void ULyudWinterPlay::Stamp(const FString& Piece)
 {
-	if (!M->P.HasPiece(Std(Piece)))
+	if (!M->P.HasPiece(LyudStr::Std(Piece)))
 	{
 		return;
 	}
 	if (ULyudCityThings* City = ULyudCityThings::Get(this))
 	{
-		City->GiveStamp(Str(M->P.StampSet) + TEXT("/") + Piece);
+		City->GiveStamp(LyudStr::Str(M->P.StampSet) + TEXT("/") + Piece);
 	}
 }
 
@@ -1157,7 +1156,7 @@ void ULyudWinterPlay::TickBanya(AHeroCharacter* Hero, float Dt)
 		for (const FParams::FGood& G : M->P.BanyaShop)
 		{
 			FLyudShopGood Gd;
-			Gd.Item = FName(*Str(G.Item));
+			Gd.Item = FName(*LyudStr::Str(G.Item));
 			Gd.Price = G.Price;
 			Gd.Count = G.Count;
 			Goods.Add(Gd);

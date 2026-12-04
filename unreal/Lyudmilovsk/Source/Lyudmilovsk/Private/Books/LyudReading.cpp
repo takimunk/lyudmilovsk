@@ -3,6 +3,7 @@
 // Content/Localization/reading (tools/reading/build_reading.py).
 
 #include "Books/LyudReading.h"
+#include "LyudStr.h"
 
 #include "Books/LyudBooks.h"
 #include "Books/ReadingModel.h"
@@ -37,8 +38,6 @@ DEFINE_LOG_CATEGORY_STATIC(LogLyudReading, Log, All);
 
 namespace LyudReadingImpl
 {
-	FString Str(const std::string& S) { return UTF8_TO_TCHAR(S.c_str()); }
-	std::string Std(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
 	FString WorkOf(const FString& Key)
 	{
 		FString Lang, Work;
@@ -85,9 +84,9 @@ void ULyudReading::LoadData()
 	FString Json;
 	const FString Path = FPaths::ProjectContentDir() / TEXT("Reading/reading.json");
 	std::string Error;
-	if (!FFileHelper::LoadFileToString(Json, *Path) || !LyudReading::LoadClub(LyudReadingImpl::Std(Json), Club->D, Error))
+	if (!FFileHelper::LoadFileToString(Json, *Path) || !LyudReading::LoadClub(LyudStr::Std(Json), Club->D, Error))
 	{
-		UE_LOG(LogLyudReading, Warning, TEXT("Reading: %s: %s (python3 tools/reading/build_reading.py)"), *Path, *LyudReadingImpl::Str(Error));
+		UE_LOG(LogLyudReading, Warning, TEXT("Reading: %s: %s (python3 tools/reading/build_reading.py)"), *Path, *LyudStr::Str(Error));
 		Club.Reset();
 		return;
 	}
@@ -256,7 +255,7 @@ void ULyudReading::TickSeated(AHeroCharacter* Hero, APlayerController* PC)
 
 FString ULyudReading::ClubBook(const FDateTime& When) const
 {
-	return Club ? LyudReadingImpl::Str(Club->BookOf(When.GetMonth())) : FString();
+	return Club ? LyudStr::Str(Club->BookOf(When.GetMonth())) : FString();
 }
 
 bool ULyudReading::ClubSitsNow() const
@@ -328,7 +327,7 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 	TArray<TPair<int32, AActor*>, TInlineAllocator<8>> Seated;
 	for (const LyudReading::FMember& M : Club->D.Members)
 	{
-		const int32 Id = People->FindPerson(LyudReadingImpl::Str(M.Key));
+		const int32 Id = People->FindPerson(LyudStr::Str(M.Key));
 		if (!Sim || Id < 0 || Id >= (int32)Sim->People.size())
 		{
 			continue;
@@ -363,7 +362,7 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 		for (int32 Try = 0; Try < Club->NumLines(); ++Try, ++Turn)
 		{
 			const LyudReading::FMember* M = Club->MemberOf(Club->SpeakerRole(Turn));
-			const int32 Id = M ? People->FindPerson(LyudReadingImpl::Str(M->Key)) : -1;
+			const int32 Id = M ? People->FindPerson(LyudStr::Str(M->Key)) : -1;
 			const TPair<int32, AActor*>* Who = Seated.FindByPredicate([Id](const TPair<int32, AActor*>& S) { return S.Key == Id; });
 			if (Who)
 			{
@@ -416,7 +415,7 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 			{
 				// the librarian (else whoever is there) asks him in
 				const LyudReading::FMember* Lib = Club->MemberOf("librarian");
-				const int32 LibId = Lib ? People->FindPerson(LyudReadingImpl::Str(Lib->Key)) : -1;
+				const int32 LibId = Lib ? People->FindPerson(LyudStr::Str(Lib->Key)) : -1;
 				const TPair<int32, AActor*>* Who = Seated.FindByPredicate([LibId](const TPair<int32, AActor*>& S) { return S.Key == LibId; });
 				Talk->SayLine(Who ? Who->Value : Seated[0].Value, TEXT("line.town.bookclub_welcome"), Who ? LibId : Seated[0].Key);
 			}
@@ -478,11 +477,11 @@ void ULyudReading::StepSlow()
 	}
 	for (FLyudBookAdvice& A : Books->Advice)
 	{
-		if (A.bAnswered || Today < A.Day + Club->ReplyDelay(LyudReadingImpl::Std(A.Work), LyudReadingImpl::Std(A.Friend)))
+		if (A.bAnswered || Today < A.Day + Club->ReplyDelay(LyudStr::Std(A.Work), LyudStr::Std(A.Friend)))
 		{
 			continue;
 		}
-		const int32 N = Club->Opinion(LyudReadingImpl::Std(A.Work), LyudReadingImpl::Std(A.Friend));
+		const int32 N = Club->Opinion(LyudStr::Std(A.Work), LyudStr::Std(A.Friend));
 		if (Letters->PostTownLetter(FString::Printf(TEXT("book_advice_%s_%s"), *A.Friend, *A.Work), A.Friend,
 			FString::Printf(TEXT("reading.friend.opinion.%d"), N), { LyudReadingImpl::TitleArg(A.Work) }))
 		{
@@ -503,15 +502,15 @@ FText ULyudReading::Advice() const
 	std::set<std::string> Available;
 	for (const FLyudBookInfo& B : Books->Catalog())
 	{
-		Available.insert(LyudReadingImpl::Std(B.Work));
+		Available.insert(LyudStr::Std(B.Work));
 	}
 	std::vector<std::string> Finished;
 	for (const FString& W : Books->FinishedWorks())
 	{
-		Finished.push_back(LyudReadingImpl::Std(W));
+		Finished.push_back(LyudStr::Std(W));
 	}
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
-	const FString Pick = LyudReadingImpl::Str(Club->Recommend(Finished, Available, Now.GetMonth()));
+	const FString Pick = LyudStr::Str(Club->Recommend(Finished, Available, Now.GetMonth()));
 	if (Pick.IsEmpty())
 	{
 		return FText::GetEmpty();
@@ -521,10 +520,10 @@ FText ULyudReading::Advice() const
 	{
 		for (const auto& P : Club->D.Pairs)
 		{
-			if (P.first == F && LyudReadingImpl::Str(P.second) == Pick)
+			if (P.first == F && LyudStr::Str(P.second) == Pick)
 			{
 				return LyudText::Get(TEXT("reading.desk.advice"), { FStringFormatArg(LyudReadingImpl::Title(Pick).ToString()),
-					FStringFormatArg(LyudReadingImpl::Author(Pick).ToString()), FStringFormatArg(LyudReadingImpl::Title(LyudReadingImpl::Str(F)).ToString()) });
+					FStringFormatArg(LyudReadingImpl::Author(Pick).ToString()), FStringFormatArg(LyudReadingImpl::Title(LyudStr::Str(F)).ToString()) });
 			}
 		}
 	}
@@ -592,7 +591,7 @@ void ULyudReading::PaperLines(const FDateTime& Date, TArray<TPair<FString, TArra
 	}
 	if (Date.GetDay() > FDateTime::DaysInMonth(Date.GetYear(), Date.GetMonth()) - 7)
 	{
-		const FString Next = LyudReadingImpl::Str(Club->BookOf(Date.GetMonth() % 12 + 1));
+		const FString Next = LyudStr::Str(Club->BookOf(Date.GetMonth() % 12 + 1));
 		Out.Emplace(TEXT("reading.paper.next"), TArray<FString>{ LyudReadingImpl::TitleArg(Next), LyudReadingImpl::AuthorArg(Next) });
 	}
 }

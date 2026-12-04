@@ -1,4 +1,5 @@
 #include "Spacecraft/LyudSpacecraft.h"
+#include "LyudStr.h"
 #include "Sky/LyudSkyFind.h"
 #include "LyudMath.h"
 #include "LyudPrimitive.h"
@@ -123,8 +124,6 @@ namespace LyudFlightImpl
 		{ TEXT("sc_runout"), TEXT("player"), 2.f, 4.f },
 	};
 
-	FString ScStr(const std::string& In) { return FString(UTF8_TO_TCHAR(In.c_str())); }
-	std::string ScStd(const FString& In) { return std::string(TCHAR_TO_UTF8(*In)); }
 	/** A vector of the model (right-handed: X forward, Y left, Z up) in Unreal's axes. */
 	FVector ScUe(const LyudFlight::FVec& V) { return FVector(V.X, -V.Y, V.Z); }
 	LyudFlight::FVec ScModel(const FVector& V) { return LyudFlight::V3(V.X, -V.Y, V.Z); }
@@ -661,7 +660,7 @@ void ULyudSpaceflightSubsystem::FImpl::GiveRecords()
 	for (const FRec& R : Recs)
 	{
 		LyudFlight::FRecord M;
-		M.Id = ScStd(R.Id);
+		M.Id = LyudStr::Std(R.Id);
 		M.LengthSec = R.Seconds;
 		Rack.push_back(M);
 	}
@@ -1515,7 +1514,7 @@ void ULyudSpaceflightSubsystem::FImpl::DoAction(ULyudSpaceflightSubsystem& O, co
 		{
 			return false;
 		}
-		ScToast(&O, ScStr(Why));
+		ScToast(&O, LyudStr::Str(Why));
 		return true;
 	};
 	const bool bAfloat = Flight.CapsuleAfloat();
@@ -1893,7 +1892,7 @@ void ULyudSpaceflightSubsystem::FImpl::CraftBack(ULyudSpaceflightSubsystem& O)
 void ULyudSpaceflightSubsystem::FImpl::Restore(ULyudSpaceflightSubsystem& O)
 {
 	// a loaded game: the model's own string, then where the hero was
-	const bool bSave = !O.SavedFlight.IsEmpty() && Flight.Load(ScStd(O.SavedFlight));
+	const bool bSave = !O.SavedFlight.IsEmpty() && Flight.Load(LyudStr::Std(O.SavedFlight));
 	if (!bSave)
 	{
 		Flight.DevReset();
@@ -2338,8 +2337,8 @@ void ULyudSpaceflightSubsystem::FImpl::Snd(ULyudSpaceflightSubsystem& O, const T
 
 void ULyudSpaceflightSubsystem::FImpl::HandleEvent(ULyudSpaceflightSubsystem& O, const LyudFlight::FEvent& E)
 {
-	const FString Id = ScStr(E.Id);
-	const FString Arg = ScStr(E.Arg);
+	const FString Id = LyudStr::Str(E.Id);
+	const FString Arg = LyudStr::Str(E.Arg);
 	const float Soft = E.bAsleep ? 0.35f : 1.f;
 	UE_LOG(LogTemp, Display, TEXT("FLIGHT event %d %s %s at %.1f s"), E.Kind, *Id, *Arg, E.T);
 	if (E.Kind == LyudFlight::CueSay)
@@ -3460,7 +3459,7 @@ void ULyudSpaceflightSubsystem::OnGameSaving_Implementation()
 		// a world without the craft keeps what was saved before
 		return;
 	}
-	SavedFlight = ScStr(Impl->Flight.Save());
+	SavedFlight = LyudStr::Str(Impl->Flight.Save());
 	SavedAboard = bAboard ? (bSeated ? (bBuckled ? 3 : 2) : 1) : 0;
 	bSavedHatchOpen = bHatchOpen;
 	bSavedWheelSealed = bWheelSealed;

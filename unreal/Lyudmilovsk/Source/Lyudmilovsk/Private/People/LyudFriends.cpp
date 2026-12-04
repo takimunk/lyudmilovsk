@@ -1,4 +1,5 @@
 #include "People/LyudFriends.h"
+#include "LyudStr.h"
 
 #include "Friends.h"
 #include "MiniJson.h"
@@ -58,13 +59,6 @@ namespace LyudFriendsImpl
 	/** A host's home: his visit counts within this of the chair at their table (cm). */
 	constexpr double VisitNear = 1000.0;
 	constexpr int32 PageSize = 9;
-
-	FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
-	std::string Std(const FString& S)
-	{
-		const FTCHARToUTF8 Conv(*S);
-		return std::string(Conv.Get(), (size_t)Conv.Length());
-	}
 
 	/** Days since 1970-01-01 (the letters' calendar: the same numbers). */
 	int32 DaysOf(const FDateTime& T)
@@ -127,9 +121,9 @@ void ULyudFriends::Load()
 		return;
 	}
 	std::string Error;
-	if (!Model->Data.Load(Std(Text), Error))
+	if (!Model->Data.Load(LyudStr::Std(Text), Error))
 	{
-		UE_LOG(LogLyudFriends, Warning, TEXT("Friends: %s"), *Str(Error));
+		UE_LOG(LogLyudFriends, Warning, TEXT("Friends: %s"), *LyudStr::Str(Error));
 		return;
 	}
 	bLoaded = true;
@@ -153,7 +147,7 @@ void ULyudFriends::OnGameSaving_Implementation()
 	Saved.Reset();
 	for (const std::pair<const std::string, std::string>& KV : Out)
 	{
-		Saved.Add(Str(KV.first), Str(KV.second));
+		Saved.Add(LyudStr::Str(KV.first), LyudStr::Str(KV.second));
 	}
 }
 
@@ -168,7 +162,7 @@ void ULyudFriends::OnGameLoaded_Implementation()
 	std::map<std::string, std::string> In;
 	for (const TPair<FString, FString>& KV : Saved)
 	{
-		In[Std(KV.Key)] = Std(KV.Value);
+		In[LyudStr::Std(KV.Key)] = LyudStr::Std(KV.Value);
 	}
 	Model->LoadState(In);
 	WavedToday.Reset();
@@ -196,7 +190,7 @@ FString ULyudFriends::KeyOf(int32 PersonId) const
 {
 	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
 	const LyudPeople::FWorld* S = Life ? Life->GetSim() : nullptr;
-	return S && PersonId >= 0 && PersonId < (int32)S->People.size() ? Str(S->People[(size_t)PersonId].Key) : FString();
+	return S && PersonId >= 0 && PersonId < (int32)S->People.size() ? LyudStr::Str(S->People[(size_t)PersonId].Key) : FString();
 }
 
 int32 ULyudFriends::PersonOf(const FString& Key) const
@@ -217,11 +211,11 @@ int32 ULyudFriends::PersonOf(const FString& Key) const
 
 FText ULyudFriends::NameOf(const FString& Key) const
 {
-	if (const LyudFriends::FHost* H = Model ? Model->Data.HostByKey(Std(Key)) : nullptr)
+	if (const LyudFriends::FHost* H = Model ? Model->Data.HostByKey(LyudStr::Std(Key)) : nullptr)
 	{
 		if (H->Person.empty())
 		{
-			return LyudText::Get(Str(H->Name));
+			return LyudText::Get(LyudStr::Str(H->Name));
 		}
 	}
 	const int32 Id = PersonOf(Key);
@@ -232,7 +226,7 @@ FText ULyudFriends::NameOf(const FString& Key) const
 bool ULyudFriends::WhoOf(const FString& Key, LyudFriends::FWho& Out) const
 {
 	Out = LyudFriends::FWho();
-	Out.Key = Std(Key);
+	Out.Key = LyudStr::Std(Key);
 	Out.bHost = Model && Model->Data.HostByKey(Out.Key) != nullptr;
 	const int32 Id = PersonOf(Key);
 	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
@@ -267,13 +261,13 @@ bool ULyudFriends::WhoOf(const FString& Key, LyudFriends::FWho& Out) const
 
 const char* ULyudFriends::BondWord(int32 PersonId) const
 {
-	return bLoaded && Model && PersonId >= 0 ? Model->BondWord(Std(KeyOf(PersonId))) : "";
+	return bLoaded && Model && PersonId >= 0 ? Model->BondWord(LyudStr::Std(KeyOf(PersonId))) : "";
 }
 
 FString ULyudFriends::NickOf(int32 PersonId) const
 {
-	const LyudFriends::FBond* B = bLoaded && Model && PersonId >= 0 ? Model->Find(Std(KeyOf(PersonId))) : nullptr;
-	return B && !B->Nick.empty() ? LyudText::Get(TEXT("friends.nick.") + Str(B->Nick)).ToString() : FString();
+	const LyudFriends::FBond* B = bLoaded && Model && PersonId >= 0 ? Model->Find(LyudStr::Std(KeyOf(PersonId))) : nullptr;
+	return B && !B->Nick.empty() ? LyudText::Get(TEXT("friends.nick.") + LyudStr::Str(B->Nick)).ToString() : FString();
 }
 
 void ULyudFriends::Grew(const FString& Key, int32 Added)
@@ -284,11 +278,11 @@ void ULyudFriends::Grew(const FString& Key, int32 Added)
 	}
 	// the nickname comes with being a friend: told once, on the screen
 	LyudFriends::FWho Who;
-	if (WhoOf(Key, Who) && Model->EnsureNick(Std(Key), Who))
+	if (WhoOf(Key, Who) && Model->EnsureNick(LyudStr::Std(Key), Who))
 	{
-		const LyudFriends::FBond* B = Model->Find(Std(Key));
+		const LyudFriends::FBond* B = Model->Find(LyudStr::Std(Key));
 		Toast(LyudText::Get(TEXT("friends.know.toast"), { FStringFormatArg(NameOf(Key).ToString()),
-			FStringFormatArg(LyudText::Get(TEXT("friends.nick.") + Str(B->Nick)).ToString()) }));
+			FStringFormatArg(LyudText::Get(TEXT("friends.nick.") + LyudStr::Str(B->Nick)).ToString()) }));
 	}
 }
 
@@ -301,11 +295,11 @@ void ULyudFriends::OnGreeted(int32 PersonId)
 		{
 			return;     // nobody the life knows: no bond under an empty key (it would be saved)
 		}
-		Grew(Key, Model->Greeted(Std(Key), Today()));
+		Grew(Key, Model->Greeted(LyudStr::Std(Key), Today()));
 		// a friend hands him a seed packet now and then if he keeps a bed (docs/allotment.md)
 		if (ULyudGarden* Garden = ULyudGarden::Get(this))
 		{
-			Garden->OnFriendGreeted(PersonId, Model->Level(Std(Key)));
+			Garden->OnFriendGreeted(PersonId, Model->Level(LyudStr::Std(Key)));
 		}
 	}
 }
@@ -319,7 +313,7 @@ void ULyudFriends::OnHeard(int32 PersonId)
 		{
 			return;
 		}
-		Grew(Key, Model->Heard(Std(Key), Today()));
+		Grew(Key, Model->Heard(LyudStr::Std(Key), Today()));
 	}
 }
 
@@ -333,12 +327,12 @@ void ULyudFriends::OnCardDelivered(const FString& To)
 	FString Key = To;
 	for (const LyudFriends::FHost& H : Model->Data.Hosts)
 	{
-		if (!H.Correspondent.empty() && Str(H.Correspondent) == To)
+		if (!H.Correspondent.empty() && LyudStr::Str(H.Correspondent) == To)
 		{
-			Key = Str(H.Key());
+			Key = LyudStr::Str(H.Key());
 		}
 	}
-	Grew(Key, Model->Card(Std(Key), Today()));
+	Grew(Key, Model->Card(LyudStr::Std(Key), Today()));
 	CardSaid.Remove(Key);
 }
 
@@ -436,7 +430,7 @@ void ULyudFriends::StepInvites()
 			{
 				continue;
 			}
-			const int32 Id = PersonOf(Str(KV.first));
+			const int32 Id = PersonOf(LyudStr::Str(KV.first));
 			if (Id < 0 || Id >= (int32)S->People.size())
 			{
 				continue;
@@ -451,21 +445,21 @@ void ULyudFriends::StepInvites()
 	ULyudLetters* Letters = ULyudLetters::Get(this);
 	for (const LyudFriends::FInvite& I : Model->Step(Day, Hour, Weekday, Outings))
 	{
-		const FString Key = Str(I.Key);
+		const FString Key = LyudStr::Str(I.Key);
 		const int32 Ahead = I.Day - Day;
 		const FString DayKey = Ahead == 0 ? FString(TEXT("@friends.day.today")) : (Ahead == 1 ? FString(TEXT("@friends.day.tomorrow"))
 			: FString::Printf(TEXT("@friends.day.in.%d"), ((Weekday + Ahead) % 7 + 7) % 7));
 		const FString Time = FString::Printf(TEXT("%d:%02d"), I.Hour, I.Minute);
 		TArray<FString> Args = { DayKey, Time };
-		FString From = Str(I.From);
+		FString From = LyudStr::Str(I.From);
 		if (I.Kind == "outing")
 		{
 			Args.Add(TEXT("@npc.") + Key + TEXT(".name"));
 			From = Key;
 		}
-		const FString Id = FString::Printf(TEXT("friend:%s:%s:%d"), *Str(I.Kind), *Key, I.Day);
-		const bool bPosted = Letters && Letters->PostTownLetter(Id, From, Str(I.Body), Args);
-		UE_LOG(LogLyudFriends, Display, TEXT("Friends: %s invitation from %s for day %d at %s (%s)"), *Str(I.Kind), *Key, I.Day, *Time,
+		const FString Id = FString::Printf(TEXT("friend:%s:%s:%d"), *LyudStr::Str(I.Kind), *Key, I.Day);
+		const bool bPosted = Letters && Letters->PostTownLetter(Id, From, LyudStr::Str(I.Body), Args);
+		UE_LOG(LogLyudFriends, Display, TEXT("Friends: %s invitation from %s for day %d at %s (%s)"), *LyudStr::Str(I.Kind), *Key, I.Day, *Time,
 			bPosted ? TEXT("posted") : TEXT("no post"));
 	}
 }
@@ -484,9 +478,9 @@ void ULyudFriends::StepQuests()
 		{
 			continue;
 		}
-		if (const LyudFriends::FHost* H = Model->Data.HostByQuest(Std(P.Quest.ToString())))
+		if (const LyudFriends::FHost* H = Model->Data.HostByQuest(LyudStr::Std(P.Quest.ToString())))
 		{
-			const FString Key = Str(H->Key());
+			const FString Key = LyudStr::Str(H->Key());
 			Grew(Key, Model->QuestDone(H->Key(), H->Quest, Day));
 		}
 	}
@@ -501,7 +495,7 @@ void ULyudFriends::TickVisits(AHeroCharacter* Hero)
 		const FVector Chair(H.ChairAt[0], H.ChairAt[1], H.ChairAt[2]);
 		if (FVector::DistSquared2D(At, Chair) < FMath::Square(VisitNear) && FMath::Abs(At.Z - Chair.Z) < 300.0)
 		{
-			Grew(Str(H.Key()), Model->Visited(H.Key(), Day));
+			Grew(LyudStr::Str(H.Key()), Model->Visited(H.Key(), Day));
 		}
 	}
 }
@@ -528,7 +522,7 @@ void ULyudFriends::TickNear(AHeroCharacter* Hero)
 		{
 			continue;
 		}
-		const FString Key = Str(KV.first);
+		const FString Key = LyudStr::Str(KV.first);
 		const int32 Id = PersonOf(Key);
 		int32 Act = -1;
 		bool bDoing = false;
@@ -601,7 +595,7 @@ void ULyudFriends::TickBench(AHeroCharacter* Hero)
 			BenchNextLine = Now + 2.5f;
 			const FString Key = KeyOf(BenchFriend);
 			Toast(LyudText::Get(TEXT("friends.bench.toast"), { FStringFormatArg(NameOf(Key).ToString()) }));
-			Grew(Key, Model->Bench(Std(Key), Today()));
+			Grew(Key, Model->Bench(LyudStr::Std(Key), Today()));
 		}
 		if (bBenchSat && BenchLines < 3 && Now >= BenchNextLine)
 		{
@@ -623,7 +617,7 @@ void ULyudFriends::TickBench(AHeroCharacter* Hero)
 		{
 			continue;
 		}
-		const int32 Id = PersonOf(Str(KV.first));
+		const int32 Id = PersonOf(LyudStr::Str(KV.first));
 		int32 Act = -1;
 		bool bDoing = false;
 		EPersonPose Pose = EPersonPose::Stand;
@@ -641,7 +635,7 @@ void ULyudFriends::TickBench(AHeroCharacter* Hero)
 		{
 			BenchFriend = Id;
 			bBenchSat = false;
-			UE_LOG(LogLyudFriends, Display, TEXT("Friends: %s comes to sit with the hero"), *Str(KV.first));
+			UE_LOG(LogLyudFriends, Display, TEXT("Friends: %s comes to sit with the hero"), *LyudStr::Str(KV.first));
 			return;
 		}
 	}
@@ -683,19 +677,19 @@ void ULyudFriends::TickFestival(AHeroCharacter* Hero)
 		{
 			continue;
 		}
-		const int32 Id = PersonOf(Str(KV.first));
+		const int32 Id = PersonOf(LyudStr::Str(KV.first));
 		int32 Act = -1;
 		bool bDoing = false;
 		EPersonPose Pose = EPersonPose::Stand;
 		FVector At;
 		if (Id >= 0 && Life->GetActivityState(Id, Act, bDoing, Pose, At) && FVector::Dist2D(At, HeroAt) < OutingNear * 0.5)
 		{
-			Met.Add(Str(KV.first));
+			Met.Add(LyudStr::Str(KV.first));
 		}
 	}
 	for (const FString& Key : Met)
 	{
-		const int32 Added = Model->Festival(Std(Key), Day);
+		const int32 Added = Model->Festival(LyudStr::Std(Key), Day);
 		if (Added <= 0)
 		{
 			continue;
@@ -730,7 +724,7 @@ void ULyudFriends::TickOuting(AHeroCharacter* Hero)
 		{
 			continue;
 		}
-		const int32 Id = PersonOf(Str(KV.first));
+		const int32 Id = PersonOf(LyudStr::Str(KV.first));
 		if (Id < 0 || Id >= (int32)S->People.size())
 		{
 			continue;
@@ -748,12 +742,12 @@ void ULyudFriends::TickOuting(AHeroCharacter* Hero)
 		if (Model->OutingNow(KV.first, Day, Hour, O) && Life->GetActivityState(Id, Act, bDoing, Pose, At) && Act == P.OutingAct
 			&& FVector::Dist2D(At, HeroAt) < OutingNear)
 		{
-			Joined.Add(Str(KV.first));
+			Joined.Add(LyudStr::Str(KV.first));
 		}
 	}
 	for (const FString& Key : Joined)
 	{
-		const int32 Added = Model->Outing(Std(Key), Day);
+		const int32 Added = Model->Outing(LyudStr::Std(Key), Day);
 		if (Added <= 0)
 		{
 			continue;
@@ -802,7 +796,7 @@ void ULyudFriends::TickTeaChair(AHeroCharacter* Hero)
 	const int32 Day = Today(&Hour);
 	for (const LyudFriends::FHost& H : Model->Data.Hosts)
 	{
-		if (Str(H.Chair) != Seat)
+		if (LyudStr::Str(H.Chair) != Seat)
 		{
 			continue;
 		}
@@ -835,14 +829,14 @@ void ULyudFriends::TickTeaChair(AHeroCharacter* Hero)
 
 void ULyudFriends::OpenTea(const LyudFriends::FHost& Host)
 {
-	TeaHost = Str(Host.Id);
-	TeaClosedSeat = Str(Host.Chair);
+	TeaHost = LyudStr::Str(Host.Id);
+	TeaClosedSeat = LyudStr::Str(Host.Chair);
 	// (the topics and the gift after them are asked with the digit keys: eight topics at most)
 	TeaAsked.Init(false, FMath::Clamp(Host.Topics, 1, PageSize - 1));
 	TeaShown = -1;
 	TeaLine = LyudText::Get(TEXT("friends.tea.") + TeaHost + TEXT(".welcome"));
 	bTeaBye = false;
-	TeaPerson = Host.Person.empty() ? -1 : PersonOf(Str(Host.Person));
+	TeaPerson = Host.Person.empty() ? -1 : PersonOf(LyudStr::Str(Host.Person));
 	Mode = EMode::Tea;
 	OpenPage();
 	PlaceTeaThings(Host);
@@ -852,12 +846,12 @@ void ULyudFriends::OpenTea(const LyudFriends::FHost& Host)
 
 void ULyudFriends::ShowTea()
 {
-	const LyudFriends::FHost* H = Model->Data.HostById(Std(TeaHost));
+	const LyudFriends::FHost* H = Model->Data.HostById(LyudStr::Std(TeaHost));
 	if (!H || !Page)
 	{
 		return;
 	}
-	const FString Name = LyudText::Get(Str(H->Name)).ToString();
+	const FString Name = LyudText::Get(LyudStr::Str(H->Name)).ToString();
 	FString Body = TeaLine.ToString();
 	if (!bTeaBye)
 	{
@@ -875,7 +869,7 @@ void ULyudFriends::ShowTea()
 
 void ULyudFriends::EndTea()
 {
-	const LyudFriends::FHost* H = Model->Data.HostById(Std(TeaHost));
+	const LyudFriends::FHost* H = Model->Data.HostById(LyudStr::Std(TeaHost));
 	bool bAny = false;
 	for (const bool B : TeaAsked)
 	{
@@ -883,11 +877,11 @@ void ULyudFriends::EndTea()
 	}
 	if (H && bAny)
 	{
-		const FString Key = Str(H->Key());
+		const FString Key = LyudStr::Str(H->Key());
 		Grew(Key, Model->Tea(H->Key(), Today()));
 		if (ULyudQuests* Quests = ULyudQuests::Get(this))
 		{
-			Quests->AddNote(TEXT("friends.tea.diary"), { TEXT("@") + Str(H->Name) });
+			Quests->AddNote(TEXT("friends.tea.diary"), { TEXT("@") + LyudStr::Str(H->Name) });
 			Quests->Notify(this, TEXT("do"), TEXT("friends_tea"));
 		}
 	}
@@ -916,7 +910,7 @@ void ULyudFriends::PlaceTeaThings(const LyudFriends::FHost& Host)
 	if (!World->LineTraceSingleByChannel(Hit, Top, Top - FVector(0, 0, 110), ECC_Visibility, Q) || Hit.ImpactNormal.Z < 0.85f
 		|| Hit.ImpactPoint.Z - Chair.Z < 50.0 || Hit.ImpactPoint.Z - Chair.Z > 110.0)
 	{
-		UE_LOG(LogLyudFriends, Display, TEXT("Friends: no table top in front of %s: the tea is served in words"), *Str(Host.Chair));
+		UE_LOG(LogLyudFriends, Display, TEXT("Friends: no table top in front of %s: the tea is served in words"), *LyudStr::Str(Host.Chair));
 		return;
 	}
 	struct FPut { const TCHAR* Item; double Fwd; double Side; };
@@ -966,7 +960,7 @@ void ULyudFriends::ClearTeaThings()
 void ULyudFriends::DriveHostBody(float DeltaTime)
 {
 	// the host the town's life has sits at the table with him: their own body, taken over while the tea lasts
-	const LyudFriends::FHost* H = Model->Data.HostById(Std(TeaHost));
+	const LyudFriends::FHost* H = Model->Data.HostById(LyudStr::Std(TeaHost));
 	UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
 	UWorld* World = GetWorld();
 	if (!H || H->HostChair.empty() || TeaPerson < 0 || !Life || !World)
@@ -1059,7 +1053,7 @@ void ULyudFriends::TickOffer(AHeroCharacter* Hero, APlayerController* PC)
 				}
 			}
 			// the story's people have their own talk: a gift for somebody he knows (they greeted him at least once)
-			else if (bNear && bInView && Life && (Life->GetMet(Id) > 0 || Model->Level(Std(KeyOf(Id))) >= 1))
+			else if (bNear && bInView && Life && (Life->GetMet(Id) > 0 || Model->Level(LyudStr::Std(KeyOf(Id))) >= 1))
 			{
 				Offer = Id;
 			}
@@ -1107,7 +1101,7 @@ void ULyudFriends::OpenGift(int32 PersonId, const FString& Key)
 	GiftItems.Reset();
 	for (const LyudFriends::FGift& G : Model->Data.Gifts)
 	{
-		const FName Item(*Str(G.Item));
+		const FName Item(*LyudStr::Str(G.Item));
 		if (Inv && Inv->Count(Item) > 0)
 		{
 			GiftItems.Add(Item);
@@ -1167,8 +1161,8 @@ void ULyudFriends::GiveChosen(int32 Entry)
 	LyudFriends::FWho Who;
 	WhoOf(GiftKey, Who);
 	int32 Added = 0;
-	const LyudFriends::EGift G = Model->Give(Std(GiftKey), Std(Item.ToString()), Who, Today(), &Added);
-	const FString Word = Str(LyudFriends::GiftWord(G));
+	const LyudFriends::EGift G = Model->Give(LyudStr::Std(GiftKey), LyudStr::Std(Item.ToString()), Who, Today(), &Added);
+	const FString Word = LyudStr::Str(LyudFriends::GiftWord(G));
 	const int32 Lines = G == LyudFriends::EGift::Again ? 3 : (G == LyudFriends::EGift::Plain ? 4 : 5);
 	const FString LineKey = FString::Printf(TEXT("line.friends.gift.%s.%d"), *Word, FMath::RandRange(1, Lines));
 	if (ULyudQuests* Quests = ULyudQuests::Get(this))
@@ -1386,10 +1380,10 @@ void ULyudFriends::TickMode(APlayerController* PC, float DeltaTime)
 	}
 	if (TeaAsked.Num() < PageSize && PC->WasInputKeyJustPressed(Digits[TeaAsked.Num()]))
 	{
-		const LyudFriends::FHost* H = Model->Data.HostById(Std(TeaHost));
+		const LyudFriends::FHost* H = Model->Data.HostById(LyudStr::Std(TeaHost));
 		if (H)
 		{
-			OpenGift(-1, Str(H->Key()));
+			OpenGift(-1, LyudStr::Str(H->Key()));
 		}
 	}
 }
@@ -1408,7 +1402,7 @@ void ULyudFriends::FriendKeys(int32 MinLevel, TArray<FString>& Out) const
 	{
 		if (Model->Level(KV.first) >= MinLevel)
 		{
-			Order.Add({ KV.second.Points, Str(KV.first) });
+			Order.Add({ KV.second.Points, LyudStr::Str(KV.first) });
 		}
 	}
 	Order.Sort([](const TPair<int32, FString>& A, const TPair<int32, FString>& B) { return A.Key > B.Key; });
@@ -1433,17 +1427,17 @@ void ULyudFriends::DiaryFriends(TArray<FDiaryFriend>& Out) const
 	{
 		if (Model->Level(KV.first) >= 1)
 		{
-			Order.Add({ KV.second.Points, Str(KV.first) });
+			Order.Add({ KV.second.Points, LyudStr::Str(KV.first) });
 		}
 	}
 	Order.Sort([](const TPair<int32, FString>& A, const TPair<int32, FString>& B) { return A.Key > B.Key; });
 	auto Fact = [](const TCHAR* Key, const FString& Arg) { return LyudText::Get(Key, { FStringFormatArg(Arg) }); };
 	for (const TPair<int32, FString>& O : Order)
 	{
-		const LyudFriends::FBond& B = *Model->Find(Std(O.Value));
+		const LyudFriends::FBond& B = *Model->Find(LyudStr::Std(O.Value));
 		FDiaryFriend F;
 		F.Name = NameOf(O.Value);
-		F.Level = LyudText::Get(FString::Printf(TEXT("friends.level.%d"), Model->Level(Std(O.Value))));
+		F.Level = LyudText::Get(FString::Printf(TEXT("friends.level.%d"), Model->Level(LyudStr::Std(O.Value))));
 		const int32 Id = PersonOf(O.Value);
 		if (S && Id >= 0 && Id < (int32)S->People.size())
 		{
@@ -1451,9 +1445,9 @@ void ULyudFriends::DiaryFriends(TArray<FDiaryFriend>& Out) const
 			const auto Job = Model->Data.Jobs.find(P.Occupation);
 			if (Job != Model->Data.Jobs.end())
 			{
-				F.Facts.Add(Fact(TEXT("friends.fact.job"), LyudText::Get(Str(Job->second)).ToString()));
+				F.Facts.Add(Fact(TEXT("friends.fact.job"), LyudText::Get(LyudStr::Str(Job->second)).ToString()));
 			}
-			const FText Address = Letters ? Letters->HomeAddress(Str(P.HomeId)) : FText::GetEmpty();
+			const FText Address = Letters ? Letters->HomeAddress(LyudStr::Str(P.HomeId)) : FText::GetEmpty();
 			if (!Address.IsEmpty())
 			{
 				F.Facts.Add(Fact(TEXT("friends.fact.home"), Address.ToString()));
@@ -1483,14 +1477,14 @@ void ULyudFriends::DiaryFriends(TArray<FDiaryFriend>& Out) const
 		}
 		if (!B.Nick.empty())
 		{
-			F.Facts.Add(Fact(TEXT("friends.fact.nick"), LyudText::Get(TEXT("friends.nick.") + Str(B.Nick)).ToString()));
+			F.Facts.Add(Fact(TEXT("friends.fact.nick"), LyudText::Get(TEXT("friends.nick.") + LyudStr::Str(B.Nick)).ToString()));
 		}
 		if (!B.Loves.empty())
 		{
 			FString Likes;
 			for (const std::string& L : B.Loves)
 			{
-				Likes += (Likes.IsEmpty() ? TEXT("") : TEXT(", ")) + ULyudInventory::ItemName(FName(*Str(L))).ToString();
+				Likes += (Likes.IsEmpty() ? TEXT("") : TEXT(", ")) + ULyudInventory::ItemName(FName(*LyudStr::Str(L))).ToString();
 			}
 			F.Facts.Add(Fact(TEXT("friends.fact.likes"), Likes));
 		}
@@ -1524,7 +1518,7 @@ FString ULyudFriends::Report() const
 	{
 		const LyudFriends::FBond& B = KV.second;
 		Out += FString::Printf(TEXT("  %s: level %d (%d points), nick %s, cards %d, gifts %d, teas %d, benches %d, outings %d, tea day %d, outing day %d\n"),
-			*Str(KV.first), Model->Level(KV.first), B.Points, B.Nick.empty() ? TEXT("-") : *Str(B.Nick), B.Cards, B.Gifts, B.Teas, B.Benches, B.Outings,
+			*LyudStr::Str(KV.first), Model->Level(KV.first), B.Points, B.Nick.empty() ? TEXT("-") : *LyudStr::Str(B.Nick), B.Cards, B.Gifts, B.Teas, B.Benches, B.Outings,
 			B.TeaDay, B.OutingDay);
 	}
 	return Out;
@@ -1536,7 +1530,7 @@ bool ULyudFriends::DevBefriend(const FString& Key)
 	{
 		return false;
 	}
-	Model->DevBefriend(Std(Key), Today());
+	Model->DevBefriend(LyudStr::Std(Key), Today());
 	Grew(Key, 1);
 	return true;
 }
@@ -1551,7 +1545,7 @@ bool ULyudFriends::DevBefriendNearest()
 
 bool ULyudFriends::DevTeaNow(const FString& HostId)
 {
-	const LyudFriends::FHost* H = bLoaded ? Model->Data.HostById(Std(HostId)) : nullptr;
+	const LyudFriends::FHost* H = bLoaded ? Model->Data.HostById(LyudStr::Std(HostId)) : nullptr;
 	float Hour = 12.f;
 	const int32 Day = Today(&Hour);
 	return H && Model->DevTeaNow(H->Key(), Day, (int32)Hour);
@@ -1573,7 +1567,7 @@ void ULyudFriends::DevInvites()
 
 bool ULyudFriends::TeaStand(const FString& HostId, FTransform& Out) const
 {
-	const LyudFriends::FHost* H = bLoaded ? Model->Data.HostById(Std(HostId)) : nullptr;
+	const LyudFriends::FHost* H = bLoaded ? Model->Data.HostById(LyudStr::Std(HostId)) : nullptr;
 	if (!H)
 	{
 		return false;

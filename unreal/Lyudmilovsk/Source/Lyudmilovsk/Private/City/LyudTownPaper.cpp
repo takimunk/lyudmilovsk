@@ -1,4 +1,5 @@
 #include "City/LyudTownPaper.h"
+#include "LyudStr.h"
 
 #include "City/LyudCityThings.h"
 
@@ -30,8 +31,6 @@ DEFINE_LOG_CATEGORY_STATIC(LogLyudPaper, Log, All);
 
 namespace LyudTownPaperImpl
 {
-	FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
-	std::string Std(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
 
 	LyudFest::FDate ToDate(const FDateTime& T) { LyudFest::FDate D; D.Y = T.GetYear(); D.M = T.GetMonth(); D.D = T.GetDay(); return D; }
 	bool SameDay(const FDateTime& T, const LyudFest::FDate& D) { return T.GetYear() == D.Y && T.GetMonth() == D.M && T.GetDay() == D.D; }
@@ -48,9 +47,9 @@ namespace LyudTownPaperImpl
 		TArray<FStringFormatArg> Args;
 		for (const std::string& A : L.Args)
 		{
-			Args.Add(FStringFormatArg(!A.empty() && A[0] == '@' ? LyudText::Get(Str(A.substr(1))).ToString() : Str(A)));
+			Args.Add(FStringFormatArg(!A.empty() && A[0] == '@' ? LyudText::Get(LyudStr::Str(A.substr(1))).ToString() : LyudStr::Str(A)));
 		}
-		return LyudText::Get(Str(L.Key), Args);
+		return LyudText::Get(LyudStr::Str(L.Key), Args);
 	}
 
 	FText PageText(const LyudPaper::FPage& Page)
@@ -116,7 +115,7 @@ void ULyudTownPaper::OnGameLoaded_Implementation()
 	for (const FString& S : SavedIssues)
 	{
 		TSharedPtr<LyudPaper::FIssue> I = MakeShared<LyudPaper::FIssue>();
-		if (LyudPaper::FPaper::Unpack(LyudTownPaperImpl::Std(S), *I))
+		if (LyudPaper::FPaper::Unpack(LyudStr::Std(S), *I))
 		{
 			Issues.Add(I->Since, I);
 		}
@@ -150,14 +149,14 @@ bool ULyudTownPaper::EnsureData()
 		return false;
 	}
 	TPimplPtr<LyudPaper::FPaper> P = MakePimpl<LyudPaper::FPaper>();
-	if (!P->Load(LyudTownPaperImpl::Std(Json)))
+	if (!P->Load(LyudStr::Std(Json)))
 	{
-		UE_LOG(LogLyudPaper, Warning, TEXT("TownPaper: %s"), *LyudTownPaperImpl::Str(P->LastError));
+		UE_LOG(LogLyudPaper, Warning, TEXT("TownPaper: %s"), *LyudStr::Str(P->LastError));
 		return false;
 	}
-	if (!FFileHelper::LoadFileToString(Fest, *(Dir / TEXT("PeopleData/festivals.json"))) || !P->LoadCalendar(LyudTownPaperImpl::Std(Fest)))
+	if (!FFileHelper::LoadFileToString(Fest, *(Dir / TEXT("PeopleData/festivals.json"))) || !P->LoadCalendar(LyudStr::Std(Fest)))
 	{
-		UE_LOG(LogLyudPaper, Warning, TEXT("TownPaper: no festival calendar (%s): the paper prints none"), *LyudTownPaperImpl::Str(P->LastError));
+		UE_LOG(LogLyudPaper, Warning, TEXT("TownPaper: no festival calendar (%s): the paper prints none"), *LyudStr::Str(P->LastError));
 	}
 	Paper = MoveTemp(P);
 	return true;
@@ -283,14 +282,14 @@ void ULyudTownPaper::BuildFacts(int32 Since, LyudPaper::FFacts& Out) const
 			if (LyudTownPaperImpl::SameDay(F.Tamed, Yesterday) && !Done.Contains(F.Species))
 			{
 				Done.Add(F.Species);
-				Out.Deeds.push_back({ "tamed", LyudTownPaperImpl::Std(F.Species.ToString()), 0 });
+				Out.Deeds.push_back({ "tamed", LyudStr::Std(F.Species.ToString()), 0 });
 			}
 		}
 		for (const FLyudBirdSeen& S : Book->Seen)
 		{
 			if (LyudTownPaperImpl::SameDay(S.When, Yesterday))
 			{
-				const std::string Id = LyudTownPaperImpl::Std(S.Species.ToString());
+				const std::string Id = LyudStr::Std(S.Species.ToString());
 				const bool bRare = Paper.IsValid() && std::find(Paper->RareBirds.begin(), Paper->RareBirds.end(), Id) != Paper->RareBirds.end();
 				Out.Deeds.push_back({ bRare ? "rare" : "seen", Id, 0 });
 			}
@@ -310,7 +309,7 @@ void ULyudTownPaper::BuildFacts(int32 Since, LyudPaper::FFacts& Out) const
 		{
 			const FLyudCatchRecord* R = Fishing->Find(Best->Species);
 			const bool bRecord = R && R->Count >= 3 && FMath::Abs(R->BiggestGrams - Best->Grams) < 0.5f;
-			Out.Deeds.push_back({ bRecord ? "record" : "catch", LyudTownPaperImpl::Std(Best->Species.ToString()), FMath::RoundToInt(Best->Grams) });
+			Out.Deeds.push_back({ bRecord ? "record" : "catch", LyudStr::Std(Best->Species.ToString()), FMath::RoundToInt(Best->Grams) });
 		}
 	}
 	if (const ULyudQuests* Quests = ULyudQuests::Get(World))
@@ -319,7 +318,7 @@ void ULyudTownPaper::BuildFacts(int32 Since, LyudPaper::FFacts& Out) const
 		{
 			if (!E.Quest.IsNone() && E.Key.EndsWith(TEXT(".done")) && LyudTownPaperImpl::SameDay(E.When, Yesterday))
 			{
-				Out.Deeds.push_back({ "quest", LyudTownPaperImpl::Std(E.Quest.ToString()), 0 });
+				Out.Deeds.push_back({ "quest", LyudStr::Std(E.Quest.ToString()), 0 });
 			}
 		}
 	}
@@ -331,7 +330,7 @@ void ULyudTownPaper::BuildFacts(int32 Since, LyudPaper::FFacts& Out) const
 		FString ContestShotPlace;
 		if (ULyudPhoto::ContestNews(World, Yesterday.Y, Yesterday.M, ContestPlace, ContestShotPlace) && ContestPlace >= 1)
 		{
-			Out.Deeds.push_back({ "contest", LyudTownPaperImpl::Std(ContestShotPlace), (int)ContestPlace });
+			Out.Deeds.push_back({ "contest", LyudStr::Std(ContestShotPlace), (int)ContestPlace });
 		}
 	}
 
@@ -347,7 +346,7 @@ void ULyudTownPaper::BuildFacts(int32 Since, LyudPaper::FFacts& Out) const
 				if (A > Best)
 				{
 					Best = A;
-					Out.BiteFish = LyudTownPaperImpl::Std(F);
+					Out.BiteFish = LyudStr::Std(F);
 				}
 			}
 		}
@@ -367,10 +366,10 @@ void ULyudTownPaper::BuildFacts(int32 Since, LyudPaper::FFacts& Out) const
 					continue;
 				}
 				LyudPaper::FCup C;
-				C.Title = LyudTownPaperImpl::Std(N.Title);
-				C.Venue = LyudTownPaperImpl::Std(N.Venue);
-				C.Winner = LyudTownPaperImpl::Std(N.Winner);
-				C.RunnerUp = LyudTownPaperImpl::Std(N.RunnerUp);
+				C.Title = LyudStr::Std(N.Title);
+				C.Venue = LyudStr::Std(N.Venue);
+				C.Winner = LyudStr::Std(N.Winner);
+				C.RunnerUp = LyudStr::Std(N.RunnerUp);
 				C.StartMinute = N.StartMinute;
 				C.HeroReached = N.HeroReached;
 				C.bOver = Back == 1;
@@ -388,10 +387,10 @@ void ULyudTownPaper::BuildFacts(int32 Since, LyudPaper::FFacts& Out) const
 		for (const TPair<FString, TArray<FString>>& L : Lines)
 		{
 			LyudPaper::FLine Line;
-			Line.Key = LyudTownPaperImpl::Std(L.Key);
+			Line.Key = LyudStr::Std(L.Key);
 			for (const FString& A : L.Value)
 			{
-				Line.Args.push_back(LyudTownPaperImpl::Std(A));
+				Line.Args.push_back(LyudStr::Std(A));
 			}
 			Out.Club.push_back(MoveTemp(Line));
 		}
@@ -404,10 +403,10 @@ void ULyudTownPaper::BuildFacts(int32 Since, LyudPaper::FFacts& Out) const
 		for (const TPair<FString, TArray<FString>>& L : Lines)
 		{
 			LyudPaper::FLine Line;
-			Line.Key = LyudTownPaperImpl::Std(L.Key);
+			Line.Key = LyudStr::Std(L.Key);
 			for (const FString& A : L.Value)
 			{
-				Line.Args.push_back(LyudTownPaperImpl::Std(A));
+				Line.Args.push_back(LyudStr::Std(A));
 			}
 			Out.Talk.push_back(MoveTemp(Line));
 		}
@@ -416,7 +415,7 @@ void ULyudTownPaper::BuildFacts(int32 Since, LyudPaper::FFacts& Out) const
 	// --- the yacht school (docs/yacht_school.md "Town"): yesterday's races for the sailing column, the season this morning;
 	// both empty until the school's engine registers its providers (Public/Sailing/LyudSailNews.h)
 	{
-		auto NameStd = [](const FName N) { return N.IsNone() ? std::string() : LyudTownPaperImpl::Std(N.ToString()); };
+		auto NameStd = [](const FName N) { return N.IsNone() ? std::string() : LyudStr::Std(N.ToString()); };
 		TArray<FLyudSailNewsItem> Races;
 		LyudSailNewsOfDay(World, LyudFest::DaysFromCivil(Yesterday), Races);
 		for (const FLyudSailNewsItem& R : Races)
@@ -479,7 +478,7 @@ const LyudPaper::FIssue* ULyudTownPaper::IssueOf(int32 Since)
 		BuildFacts(D, Facts);
 		TSharedPtr<LyudPaper::FIssue> I = MakeShared<LyudPaper::FIssue>(Paper->Build(Facts));
 		Issues.Add(D, I);
-		UE_LOG(LogLyudPaper, Display, TEXT("TownPaper: issue %d for day %d set (front %s, %d deeds)"), I->Number, D, *LyudTownPaperImpl::Str(I->Front), (int32)Facts.Deeds.size());
+		UE_LOG(LogLyudPaper, Display, TEXT("TownPaper: issue %d for day %d set (front %s, %d deeds)"), I->Number, D, *LyudStr::Str(I->Front), (int32)Facts.Deeds.size());
 	}
 	// keep the newest MaxKept, packed for the save
 	TArray<int32> Days;
@@ -493,7 +492,7 @@ const LyudPaper::FIssue* ULyudTownPaper::IssueOf(int32 Since)
 	SavedIssues.Reset(Days.Num());
 	for (const int32 D : Days)
 	{
-		SavedIssues.Add(LyudTownPaperImpl::Str(LyudPaper::FPaper::Pack(*Issues[D])));
+		SavedIssues.Add(LyudStr::Str(LyudPaper::FPaper::Pack(*Issues[D])));
 	}
 	const TSharedPtr<LyudPaper::FIssue>* Now = Issues.Find(Since);
 	return Now ? Now->Get() : nullptr;

@@ -1,4 +1,5 @@
 #include "People/LyudTownRumours.h"
+#include "LyudStr.h"
 
 #include "TownRumours.h"
 #include "TownBarks.h"
@@ -24,12 +25,6 @@ DEFINE_LOG_CATEGORY_STATIC(LogLyudRumours, Log, All);
 
 namespace LyudTownRumoursImpl
 {
-	FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
-	std::string Std(const FString& S)
-	{
-		const FTCHARToUTF8 Conv(*S);
-		return std::string(Conv.Get(), (size_t)Conv.Length());
-	}
 
 	/** Days since 1970-01-01 (the letters' and the friends' calendar: the same numbers). */
 	int32 DaysOf(const FDateTime& T)
@@ -93,9 +88,9 @@ bool ULyudTownRumours::LoadData()
 		UE_LOG(LogLyudRumours, Warning, TEXT("TownRumours: %s not found: the town talks of nothing the hero does"), *File);
 		return false;
 	}
-	if (!Town->Load(LyudTownRumoursImpl::Std(Text)))
+	if (!Town->Load(LyudStr::Std(Text)))
 	{
-		UE_LOG(LogLyudRumours, Warning, TEXT("TownRumours: %s: %s"), *File, *LyudTownRumoursImpl::Str(Town->LastError));
+		UE_LOG(LogLyudRumours, Warning, TEXT("TownRumours: %s: %s"), *File, *LyudStr::Str(Town->LastError));
 		return false;
 	}
 	WitnessCm = Town->WitnessM * 100.f;
@@ -130,7 +125,7 @@ bool ULyudTownRumours::EnsureTies()
 		std::vector<std::string> Lines;
 		for (const FString& L : Saved)
 		{
-			Lines.push_back(LyudTownRumoursImpl::Std(L));
+			Lines.push_back(LyudStr::Std(L));
 		}
 		Town->Load(Lines, *S, *Ties);
 		Town->Expire(Today());
@@ -160,7 +155,7 @@ void ULyudTownRumours::OnGameSaving_Implementation()
 	Saved.Reset();
 	for (const std::string& L : Town->Save(*S))
 	{
-		Saved.Add(LyudTownRumoursImpl::Str(L));
+		Saved.Add(LyudStr::Str(L));
 	}
 }
 
@@ -208,7 +203,7 @@ void ULyudTownRumours::OnGameEvent(const UObject* WorldContext, FName Event, con
 	}
 	int Kind = -1;
 	std::string Detail;
-	if (Self->Town->Match(LyudTownRumoursImpl::Std(Event.ToString()), LyudTownRumoursImpl::Std(Target), Kind, Detail))
+	if (Self->Town->Match(LyudStr::Std(Event.ToString()), LyudStr::Std(Target), Kind, Detail))
 	{
 		Self->Add(Kind, Detail, -1);
 	}
@@ -220,8 +215,8 @@ bool ULyudTownRumours::AddNow(const FString& Kind, const FString& Detail)
 	{
 		return false;
 	}
-	const int K = Town->FindKind(LyudTownRumoursImpl::Std(Kind));
-	return K >= 0 && Add(K, LyudTownRumoursImpl::Std(Detail), -1) >= 0;
+	const int K = Town->FindKind(LyudStr::Std(Kind));
+	return K >= 0 && Add(K, LyudStr::Std(Detail), -1) >= 0;
 }
 
 int32 ULyudTownRumours::Add(int32 Kind, const std::string& Detail, int32 Witness)
@@ -232,7 +227,7 @@ int32 ULyudTownRumours::Add(int32 Kind, const std::string& Detail, int32 Witness
 	}
 	if (!EnsureTies())
 	{
-		UE_LOG(LogLyudRumours, Display, TEXT("TownRumours: no town's people yet: %s not news"), *LyudTownRumoursImpl::Str(Town->Kinds[(size_t)Kind].Id));
+		UE_LOG(LogLyudRumours, Display, TEXT("TownRumours: no town's people yet: %s not news"), *LyudStr::Str(Town->Kinds[(size_t)Kind].Id));
 		return -1;
 	}
 	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
@@ -267,8 +262,8 @@ int32 ULyudTownRumours::Add(int32 Kind, const std::string& Detail, int32 Witness
 	if (I >= 0)
 	{
 		const LyudRumour::FRumour& R = Town->Rumours[(size_t)I];
-		UE_LOG(LogLyudRumours, Display, TEXT("TownRumours: %s %s: %d saw it, %d know it tomorrow, %d the day after"), *LyudTownRumoursImpl::Str(Town->Kinds[(size_t)Kind].Id),
-			*LyudTownRumoursImpl::Str(Detail), (int32)R.Witnesses.size(), Town->CountKnowing(R, Day + 1), Town->CountKnowing(R, Day + 2));
+		UE_LOG(LogLyudRumours, Display, TEXT("TownRumours: %s %s: %d saw it, %d know it tomorrow, %d the day after"), *LyudStr::Str(Town->Kinds[(size_t)Kind].Id),
+			*LyudStr::Str(Detail), (int32)R.Witnesses.size(), Town->CountKnowing(R, Day + 1), Town->CountKnowing(R, Day + 2));
 	}
 	return I;
 }
@@ -290,7 +285,7 @@ void ULyudTownRumours::KindsFor(int32 Person, TArray<FString>& Out) const
 	Town->Mentionable(Person, Today(), Scratch);
 	for (const int I : Scratch)
 	{
-		Out.AddUnique(LyudTownRumoursImpl::Str(Town->Kinds[(size_t)Town->Rumours[(size_t)I].Kind].Id));
+		Out.AddUnique(LyudStr::Str(Town->Kinds[(size_t)Town->Rumours[(size_t)I].Kind].Id));
 	}
 }
 
@@ -305,7 +300,7 @@ FString ULyudTownRumours::Remarked(int32 Person, const TArray<FString>& Kinds)
 	for (const int I : Scratch)
 	{
 		const LyudRumour::FRumour& R = Town->Rumours[(size_t)I];
-		if (Kinds.Contains(LyudTownRumoursImpl::Str(Town->Kinds[(size_t)R.Kind].Id)))
+		if (Kinds.Contains(LyudStr::Str(Town->Kinds[(size_t)R.Kind].Id)))
 		{
 			const std::string Detail = R.Detail;
 			Town->MarkTold(I, Person, Day);
@@ -321,7 +316,7 @@ FString ULyudTownRumours::Remarked(int32 Person, const TArray<FString>& Kinds)
 
 FString ULyudTownRumours::DetailText(const std::string& Detail) const
 {
-	return Detail.empty() ? FString() : LyudText::Get(LyudTownRumoursImpl::Str(Detail)).ToString();
+	return Detail.empty() ? FString() : LyudText::Get(LyudStr::Str(Detail)).ToString();
 }
 
 void ULyudTownRumours::PaperColumn(int32 Day, TArray<TPair<FString, TArray<FString>>>& Out) const
@@ -339,9 +334,9 @@ void ULyudTownRumours::PaperColumn(int32 Day, TArray<TPair<FString, TArray<FStri
 		TArray<FString> Args;
 		for (const std::string& A : L.second)
 		{
-			Args.Add(LyudTownRumoursImpl::Str(A));
+			Args.Add(LyudStr::Str(A));
 		}
-		Out.Emplace(LyudTownRumoursImpl::Str(L.first), MoveTemp(Args));
+		Out.Emplace(LyudStr::Str(L.first), MoveTemp(Args));
 	}
 }
 
@@ -354,11 +349,11 @@ bool ULyudTownRumours::PostScript(int32 Day, FString& Key, TArray<FString>& Args
 	{
 		return false;
 	}
-	Key = LyudTownRumoursImpl::Str(K);
+	Key = LyudStr::Str(K);
 	Args.Reset();
 	for (const std::string& X : A)
 	{
-		Args.Add(LyudTownRumoursImpl::Str(X));
+		Args.Add(LyudStr::Str(X));
 	}
 	return true;
 }
@@ -401,7 +396,7 @@ FString ULyudTownRumours::DetailOf(const FString& Kind) const
 		return FString();
 	}
 	ReadPending();
-	const int K = Town->FindKind(LyudTownRumoursImpl::Std(Kind));
+	const int K = Town->FindKind(LyudStr::Std(Kind));
 	for (auto It = Town->Rumours.rbegin(); It != Town->Rumours.rend(); ++It)
 	{
 		if (It->Kind == K)
@@ -426,7 +421,7 @@ FString ULyudTownRumours::Status()
 	for (const LyudRumour::FRumour& R : Town->Rumours)
 	{
 		Out += FString::Printf(TEXT("\n  %s «%s» day %+d at %02d:%02d: %d saw it, %d know it today, %d tomorrow, %d have remarked"),
-			*LyudTownRumoursImpl::Str(Town->Kinds[(size_t)R.Kind].Id), *DetailText(R.Detail), R.Day - Day, R.Minute / 60, R.Minute % 60, (int32)R.Witnesses.size(),
+			*LyudStr::Str(Town->Kinds[(size_t)R.Kind].Id), *DetailText(R.Detail), R.Day - Day, R.Minute / 60, R.Minute % 60, (int32)R.Witnesses.size(),
 			Town->CountKnowing(R, Day), Town->CountKnowing(R, Day + 1), (int32)R.Told.size());
 	}
 	return Out;

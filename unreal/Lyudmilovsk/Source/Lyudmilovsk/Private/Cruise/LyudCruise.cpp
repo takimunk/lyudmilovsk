@@ -1,4 +1,5 @@
 #include "Cruise/LyudCruise.h"
+#include "LyudStr.h"
 
 #include "CruiseModel.h"
 #include "City/LyudCityThings.h"
@@ -164,8 +165,6 @@ namespace LyudCruiseImpl
 	constexpr double AnnounceSec = 900.0;
 	/** Round the stage this far (cm) is "by the ship": the stage is far out at sea, nothing else is there. */
 	constexpr double NearCm = 40000.0;
-
-	static FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 
 	static bool ReadVector(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, FVector& Out)
 	{
@@ -347,7 +346,7 @@ bool ULyudCruise::Start()
 	LyudCruise::FModel& Model = Work->Model;
 	if (!Model.Load(std::string(TCHAR_TO_UTF8(*Text))))
 	{
-		UE_LOG(LogLyudCruise, Error, TEXT("CRUISE off: %s"), *LyudCruiseImpl::Str(Model.LastError));
+		UE_LOG(LogLyudCruise, Error, TEXT("CRUISE off: %s"), *LyudStr::Str(Model.LastError));
 		return false;
 	}
 	if (Model.Events.size() > 64)
@@ -466,16 +465,16 @@ bool ULyudCruise::Start()
 	// the names
 	for (const std::string& F : Model.FlagNames)
 	{
-		Work->FlagNames.Add(FName(*LyudCruiseImpl::Str(F)));
+		Work->FlagNames.Add(FName(*LyudStr::Str(F)));
 	}
 	TSet<FName> JumpsMade;
 	for (const LyudCruise::FEvent& E : Model.Events)
 	{
-		const FString Id = LyudCruiseImpl::Str(E.Id);
+		const FString Id = LyudStr::Str(E.Id);
 		const FName IdName(*Id);
 		Work->EventIds.Add(IdName);
 		Work->EventTexts.Add(Id);
-		Work->AnnounceKeys.Add(LyudCruiseImpl::Str(E.Announce));
+		Work->AnnounceKeys.Add(LyudStr::Str(E.Announce));
 		if (!JumpsMade.Contains(IdName))
 		{
 			// a developer's jump to every event of the programme (the name keys come with the strings of tools/ship/cruise.py)
@@ -496,7 +495,7 @@ bool ULyudCruise::Start()
 	}
 	for (const LyudCruise::FTicket& K : Model.Tickets)
 	{
-		Work->TicketItems.Add(FName(*LyudCruiseImpl::Str(K.Item)));
+		Work->TicketItems.Add(FName(*LyudStr::Str(K.Item)));
 	}
 	Work->Bits.assign(Model.FlagNames.size(), 0);
 	Work->Sent.assign(Model.FlagNames.size(), 0);
