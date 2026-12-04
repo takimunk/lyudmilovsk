@@ -1212,6 +1212,7 @@ void ULyudKiteFlying::TakeOut(FName Item)
 	bStampBox = false;
 	bStampCalm = false;
 	bStampDragon = false;
+	bFlewSinceWound = false;
 	// the keys and the air at the next look
 	SayLeft = 0.f;
 	PromptIn = 0.f;
@@ -1386,6 +1387,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 	if (!Hero.Hand.IsZero() && FVector::DistSquared(NewHand, Hero.Hand) > FMath::Square(3000.f) && Sim.State != LyudKite::EState::Wound)
 	{
 		Sim.Line = 0.0;
+		bFlewSinceWound = false;    // not wound in by his hand: no landing
 	}
 	Hero.Hand = NewHand;
 	const UStaticMeshComponent* LeftHandle = K->GetLeftHandle();
@@ -1648,6 +1650,13 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 		Lose(TEXT("ui.kite.sea"));
 		return;
 	}
+	if (Now == LyudKite::EState::Wound && Was != LyudKite::EState::Wound && bFlewSinceWound)
+	{
+		// wound in whole after a flight: "kite landed" for a kite of any kind (docs/kites.md; the lesson is flown on a
+		// diamond, which never does a stunt kite's landing trick)
+		bFlewSinceWound = false;
+		Event(TEXT("landed"));
+	}
 	if (Was == LyudKite::EState::Held && Now != LyudKite::EState::Held)
 	{
 		if (Helper >= 0 && Now == LyudKite::EState::Flying)
@@ -1706,12 +1715,17 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 		}
 		else if (Trick == LyudKite::ETrick::Landing)
 		{
+			bFlewSinceWound = false;
 			Event(TEXT("landed"));
 		}
 	}
 	if (LyudKite::IsUp(Sim))
 	{
 		UpFor += DeltaTime;
+		if (UpFor > 5.f)
+		{
+			bFlewSinceWound = true;
+		}
 		if (UpFor > 20.f && UpFor - DeltaTime <= 20.f)
 		{
 			Stamp(TEXT("first_flight"));

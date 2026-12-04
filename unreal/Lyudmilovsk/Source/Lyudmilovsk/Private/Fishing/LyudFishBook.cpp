@@ -393,6 +393,8 @@ void ULyudFishBookScreen::Open(FName Species)
 	Viewport->AddViewportWidgetContent(Page.ToSharedRef(), 65);
 	OpenedFrame = GFrameCounter;
 	Lock(true);
+	// the book's keys are its own: E under it must not run the town's thing the hero stands at
+	UI->SetExternalScreen(this);
 	UE_LOG(LogTemp, Display, TEXT("FISHING book open at %d"), LastRead);
 }
 
@@ -410,6 +412,10 @@ void ULyudFishBookScreen::Close()
 		}
 	}
 	Page.Reset();
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld()))
+	{
+		UI->SetExternalScreen(nullptr);
+	}
 	// the pause menu or the diary opening over it (Esc in a packaged game) set the input themselves: leave it to them
 	UWorld* World = GetWorld();
 	const ULyudGameMenuSubsystem* Menu = World ? World->GetSubsystem<ULyudGameMenuSubsystem>() : nullptr;

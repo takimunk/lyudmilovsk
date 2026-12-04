@@ -379,6 +379,11 @@ void ULyudBirdGuideScreen::Open()
 	Viewport->AddViewportWidgetContent(Page.ToSharedRef(), 65);
 	OpenedFrame = GFrameCounter;
 	Lock(true);
+	// the guide's keys are its own: E under it must not run the town's thing the hero stands at
+	if (ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(World))
+	{
+		ScreenUI->SetExternalScreen(this);
+	}
 }
 
 void ULyudBirdGuideScreen::Close()
@@ -395,6 +400,10 @@ void ULyudBirdGuideScreen::Close()
 		}
 	}
 	Page.Reset();
+	if (ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(GetWorld()))
+	{
+		ScreenUI->SetExternalScreen(nullptr);
+	}
 	Lock(false);
 }
 

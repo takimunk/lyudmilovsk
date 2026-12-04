@@ -2405,7 +2405,7 @@ void UPeopleLifeSubsystem::NoteMet(int32 Id)
 	{
 		return;
 	}
-	const int32 Day = (int32)FMath::FloorToDouble(Sim->Time / 86400.0);
+	const int32 Day = Sim->DayIndex();      // the calendar's day (Time counts from the start date's 16:00, not from midnight)
 	int32& Last = MetDay.FindOrAdd(Id, MIN_int32);
 	if (Last != Day)
 	{

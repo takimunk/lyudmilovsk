@@ -125,7 +125,7 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
 	{
 		Saves->RegisterSaveObject(TEXT("Kitchen"), this);
-		Saves->OnNewGame.AddWeakLambda(this, [this]()
+		NewGameHandle = Saves->OnNewGame.AddWeakLambda(this, [this]()
 		{
 			ClosePage();
 			if (Pot)
@@ -150,6 +150,10 @@ void ULyudKitchen::Deinitialize()
 	if (ULyudCityThings* Things = ULyudCityThings::Get(this))
 	{
 		Things->OnOpen.Remove(OpenHandle);
+	}
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		Saves->OnNewGame.Remove(NewGameHandle);
 	}
 	bBegun = false;
 	Super::Deinitialize();
@@ -438,6 +442,11 @@ void ULyudKitchen::OpenPage(int32 Spot, uint8 Heat)
 		PC->SetIgnoreMoveInput(true);
 		MoveBlockedBy = PC;
 	}
+	// the page's keys are its own: E under it must not run the stove's (or the counter's) town thing again
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	{
+		UI->SetExternalScreen(this);
+	}
 }
 
 void ULyudKitchen::ClosePage()
@@ -450,6 +459,10 @@ void ULyudKitchen::ClosePage()
 			Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
 		}
 		Page.Reset();
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			UI->SetExternalScreen(nullptr);
+		}
 	}
 	if (APlayerController* PC = MoveBlockedBy.Get())
 	{
@@ -462,8 +475,9 @@ void ULyudKitchen::ClosePage()
 void ULyudKitchen::TickPage(APlayerController* PC)
 {
 	UWorld* World = GetWorld();
-	const ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr;
-	if (!World || !PC || (UI && UI->IsOpen()))
+	// the inventory UI counts this page as its external screen: only the game screen (diary, pockets) closes it
+	const ULyudGameScreen* GameScreen = World ? ULyudGameScreen::Get(World) : nullptr;
+	if (!World || !PC || (GameScreen && GameScreen->IsOpen()))
 	{
 		ClosePage();
 		return;

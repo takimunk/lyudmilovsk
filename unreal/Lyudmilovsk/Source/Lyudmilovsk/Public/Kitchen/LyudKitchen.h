@@ -130,4 +130,5 @@ private:
 	bool bAwayWarned = false;
 	FText PromptText;
 	FDelegateHandle OpenHandle;
+	FDelegateHandle NewGameHandle;
 };
