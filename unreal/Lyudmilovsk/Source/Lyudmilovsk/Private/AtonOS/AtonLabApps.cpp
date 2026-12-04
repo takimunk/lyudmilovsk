@@ -14,7 +14,6 @@
 #include "LyudText.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
-#include "Plants/GameCalendar.h"
 #include "Sky/LyudSky.h"
 #include "Weather/LyudWeather.h"
 #include "Widgets/Input/SButton.h"

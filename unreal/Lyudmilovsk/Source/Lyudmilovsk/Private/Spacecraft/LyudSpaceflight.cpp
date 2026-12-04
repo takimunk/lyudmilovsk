@@ -42,7 +42,6 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Sky/Ephemeris.h"
-#include "Sky/LyudRareSky.h"
 #include "Sky/LyudSky.h"
 #include "Sound/SoundBase.h"
 #include "UI/LyudGameScreen.h"

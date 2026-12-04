@@ -3,7 +3,6 @@
 
 #include "Home/HomeModel.h"
 #include "Audio/LyudSoundscape.h"
-#include "BottleItem.h"
 #include "City/CityKit.h"
 #include "City/LyudCityThings.h"
 #include "Components/PointLightComponent.h"
