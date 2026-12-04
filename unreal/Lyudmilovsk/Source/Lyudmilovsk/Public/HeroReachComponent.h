@@ -194,6 +194,15 @@ private:
 	bool bHold = false;
 	FHeroHoldPose Override;
 	bool bOverride = false;
+	/** The hold the hand shows (and fades out of when both are cleared): the override (true) or the ordinary one. */
+	bool bShowOverride = false;
+	/** A change of what the hand does while it is up (feed bag to open palm, one thing in the hand for another, a hold
+	 *  handed over to a reach): the pose fades from SwitchFrom (mesh space, as it was) over SwitchBlendTime instead of
+	 *  jumping in one frame. SwitchW 1 all the old pose .. 0 done. */
+	void StartSwitchBlend();
+	void ApplySwitchBlend(float DeltaTime);
+	FHeroReachPose SwitchFrom;
+	float SwitchW = 0.f;
 	float HoldW = 0.f;
 	FVector HoldEye = FVector::ZeroVector;
 	FRotator HoldLook = FRotator::ZeroRotator;
