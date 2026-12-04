@@ -6,6 +6,7 @@
 #include "Plants/PlantMeshes.h"
 #include "Plants/PlantModel.h"
 #include "Plants/PlantSpecies.h"
+#include "HAL/IConsoleManager.h"
 #include "Tasks/Task.h"
 
 struct UTreeBakeCache::FJob
@@ -24,6 +25,7 @@ const FTreeBaked* UTreeBakeCache::Request(FName Species, uint32 Seed, float Age,
 {
 	const FTreeBakeKey Key{ Species, Seed, FMath::RoundToInt(Age * 10.f), FMath::Clamp(FirstLod, 0, 3) };
 	FTreeBaked* Have = Baked.Find(Key);
+	if (Have) Have->LastAsked = FPlatformTime::Seconds();
 	const bool bStale = Have && FMath::Abs(Day - Have->Day) > RebakeDays;
 	if ((!Have || bStale) && !Queued.Contains(Key))
 	{
@@ -49,6 +51,14 @@ const FTreeBaked* UTreeBakeCache::Request(FName Species, uint32 Seed, float Age,
 		}
 	}
 	return Have;
+}
+
+void UTreeBakeCache::Touch(FName Species, uint32 Seed, float Age, int32 FirstLod)
+{
+	if (FTreeBaked* Have = Baked.Find(FTreeBakeKey{ Species, Seed, FMath::RoundToInt(Age * 10.f), FMath::Clamp(FirstLod, 0, 3) }))
+	{
+		Have->LastAsked = FPlatformTime::Seconds();
+	}
 }
 
 void UTreeBakeCache::Launch(const TSharedPtr<FJob>& Job)
@@ -183,7 +193,8 @@ void UTreeBakeCache::Finish(FJob& Job)
 	Out.Card->SetVectorParameterValue(TEXT("Color"), LeafColour);
 	Out.Mesh = Bake.Mesh;
 	Out.Day = Job.Day;
-	Out.Version++;
+	Out.Version = NextVersion++;
+	Out.LastAsked = FPlatformTime::Seconds();
 	for (int32 I = 0; I < 4; I++) Out.Triangles[I] = Bake.Triangles[I];
 	Queued.Remove(Job.Key);
 	if (Job.bUrgent) UrgentJobs--;
@@ -205,9 +216,39 @@ void UTreeBakeCache::Deinitialize()
 	Super::Deinitialize();
 }
 
+static TAutoConsoleVariable<float> CVarTreeBakeEvictSeconds(TEXT("lyud.Plants.BakeEvictSeconds"), 300.f,
+	TEXT("A baked tree kind nobody has asked for in this many seconds is let go (0 = keep every kind for the whole game, the old behaviour)."), ECVF_Default);
+
+void UTreeBakeCache::EvictUnused(double Now)
+{
+	// before, every kind ever baked stayed for the whole game: a lone tree that grew a year older, a garden that rose and
+	// went, a seedling kind of last season, each kept a 4-LOD mesh and four MIDs. Users ask for theirs on every re-shape or
+	// sync (seconds apart), and a component still drawing a dropped mesh keeps it alive by its own reference until it swaps.
+	const float After = CVarTreeBakeEvictSeconds.GetValueOnGameThread();
+	if (After <= 0.f) return;
+	for (auto It = Baked.CreateIterator(); It; ++It)
+	{
+		FTreeBaked& B = It.Value();
+		if (Now - B.LastAsked < After || Queued.Contains(It.Key())) continue;
+		for (UObject* O : { (UObject*)B.Mesh.Get(), (UObject*)B.Wood.Get(), (UObject*)B.Leaf.Get(), (UObject*)B.Card.Get(), (UObject*)B.Bloom.Get() })
+		{
+			if (O) KeepAlive.RemoveSingleSwap(O, EAllowShrinking::No);
+		}
+		LodsOf.Remove(It.Key());
+		It.RemoveCurrent();
+		Evicted++;
+	}
+}
+
 void UTreeBakeCache::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	const double Now = FPlatformTime::Seconds();
+	if (Now >= NextEvictCheck)
+	{
+		NextEvictCheck = Now + 10.0;
+		EvictUnused(Now);
+	}
 	Running = RunningAtomic.Load();
 	const int32 Workers = UrgentJobs > 0 ? MaxWorkers * 2 : MaxWorkers;
 	// a prepared kind holds its four mesh descriptions (hundreds of MB for a grown tree) until the game thread takes it,
@@ -275,6 +316,6 @@ void UTreeBakeCache::BakeAllNow()
 
 FString UTreeBakeCache::DescribeStats() const
 {
-	return FString::Printf(TEXT("%d kinds baked (%d queued or running); avg %.0f ms on a worker, %.0f ms on the game thread (worst %.0f); triangles in all kinds by LOD %dk/%dk/%dk/%dk"), Done, NumPending(),
+	return FString::Printf(TEXT("%d kinds baked, %d held, %d let go (%d queued or running); avg %.0f ms on a worker, %.0f ms on the game thread (worst %.0f); triangles in all kinds by LOD %dk/%dk/%dk/%dk"), Done, Baked.Num(), Evicted, NumPending(),
 		Done ? PrepareMs / Done : 0.0, Done ? FinishMs / Done : 0.0, WorstFinishMs, TotalTris[0] / 1000, TotalTris[1] / 1000, TotalTris[2] / 1000, TotalTris[3] / 1000);
 }
