@@ -19,6 +19,7 @@
 #include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
+#include "LyudGameMenu.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
@@ -277,7 +278,10 @@ void UCorvidLifeSubsystem::UpdatePlayer()
 			Best = -1;
 		}
 		// not aboard the motor ship: there G at the stern rail is for the gulls (ULyudCruiseScenery), no pile on the deck
-		if (PC->WasInputKeyJustPressed(EKeys::G) && !ULyudCruise::IsHeroAboard(this))
+		// nor under a page that only holds the hero still, nor the game menu (the keys other G/R uses ask the same)
+		const ULyudGameMenuSubsystem* GameMenu = GetWorld() ? GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>() : nullptr;
+		if (PC->WasInputKeyJustPressed(EKeys::G) && !ULyudCruise::IsHeroAboard(this) && !PC->IsMoveInputIgnored()
+			&& !(GameMenu && GameMenu->IsOpen()))
 		{
 			ThrowFeed(true);
 		}

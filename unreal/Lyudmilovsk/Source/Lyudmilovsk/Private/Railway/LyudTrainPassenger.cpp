@@ -336,7 +336,11 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 		}
 		RideTrain = In;
 		LastStop = -2;
-		bPunchedThisRide = false;
+		bPunchedThisRide = In >= 0 && In == PunchedTrain;   // still punched for the train he was in when the game was saved
+		if (!bPunchedThisRide)
+		{
+			PunchedTrain = -1;
+		}
 		bCheckedThisRide = false;
 		ConductorAt = -1.0;
 	}
@@ -367,6 +371,10 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 			Say(Title(), LyudText::Get(TEXT("rail.announce.next"), { FStringFormatArg(StopName(Next).ToString()) }), 5.f);
 		}
 		bPunchedThisRide = bPunchedThisRide && bCheckedThisRide;
+		if (!bPunchedThisRide)
+		{
+			PunchedTrain = -1;
+		}
 		bCheckedThisRide = false;
 		if (Model && Walk == EWalk::None)
 		{
@@ -513,6 +521,7 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 		{
 			Inv->Add(LyudPassengerImpl::TicketPunched, 1);
 			bPunchedThisRide = true;
+			PunchedTrain = RideTrain;
 			++Punched;
 			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 			{

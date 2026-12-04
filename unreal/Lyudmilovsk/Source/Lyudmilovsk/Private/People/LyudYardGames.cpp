@@ -4,6 +4,7 @@
 #include "YardGames.h"
 #include "PeopleSim.h"
 #include "../City/CityKit.h"
+#include "Birds/BirdFlightSubsystem.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -533,6 +534,11 @@ FVector ULyudYardGames::CameraLocation() const
 FVector ULyudYardGames::HeroLocation(FVector* OutVel) const
 {
 	const APawn* P = UGameplayStatics::GetPlayerPawn(this, 0);
+	// flying as a bird the hero is not about: the bird is asked to join no game and kicks no ball (a game he was in goes on without him)
+	if (UBirdFlightSubsystem::IsBird(this))
+	{
+		P = nullptr;
+	}
 	if (OutVel)
 	{
 		*OutVel = P ? P->GetVelocity() : FVector::ZeroVector;

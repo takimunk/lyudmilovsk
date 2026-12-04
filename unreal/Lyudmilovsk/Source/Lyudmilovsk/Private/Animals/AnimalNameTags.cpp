@@ -4,6 +4,7 @@
 #include "Animals/AnimalActor.h"
 #include "Animals/AnimalFriends.h"
 #include "Animals/AnimalLife.h"
+#include "Birds/BirdFlightSubsystem.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InputComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -20,6 +21,7 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudText.h"
+#include "NpcDialogue.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/SLeafWidget.h"
@@ -145,6 +147,10 @@ bool AAnimalNameTags::PlayerBusy() const
 	{
 		return true;
 	}
+	if (UBirdFlightSubsystem::IsBird(this))     // as a bird E is the peck
+	{
+		return true;
+	}
 	if (const UAnimalFriendSubsystem* Friends = UAnimalFriendSubsystem::Get(this))
 	{
 		if (Friends->TakesE())      // E there is the hand held out, a stroke, "come along"
@@ -259,7 +265,8 @@ void AAnimalNameTags::Tick(float DeltaSeconds)
 
 void AAnimalNameTags::Call()
 {
-	if (Target < 0 || CallCooldown > 0.f || PlayerBusy())
+	// (the same press is not also the next line of a talk with somebody of the town)
+	if (Target < 0 || CallCooldown > 0.f || PlayerBusy() || !ANpcTalkDirector::UsePressed(UGameplayStatics::GetPlayerController(this, 0)))
 	{
 		return;
 	}

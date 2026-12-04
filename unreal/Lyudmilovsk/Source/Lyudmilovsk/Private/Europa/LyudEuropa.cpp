@@ -1621,6 +1621,16 @@ void ULyudEuropaSubsystem::TickClimb(ACharacter& Hero, float DeltaTime)
 	}
 }
 
+void ULyudEuropaSubsystem::StopClimb()
+{
+	ACharacter* Hero = Climb.Num() > 0 ? PlayerHero(GetWorld()) : nullptr;
+	if (Hero)
+	{
+		ClimbDone = nullptr;
+		EndClimb(*Hero);
+	}
+}
+
 void ULyudEuropaSubsystem::EndClimb(ACharacter& Hero)
 {
 	Climb.Reset();

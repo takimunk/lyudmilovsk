@@ -33,6 +33,7 @@
 #include "NpcDialogue.h"
 #include "People/PeopleLife.h"
 #include "Plants/GameCalendar.h"
+#include "Sea/LyudBeach.h"
 #include "Sea/LyudSwim.h"
 #include "Sound/SoundBase.h"
 #include "UI/LyudGameScreen.h"
@@ -1527,8 +1528,10 @@ void ULyudWinterPlay::TickSnow(AHeroCharacter* Hero, float Dt)
 		// G is the bird feed's throw while feed is in the hand
 		const FLyudItemDef* Def = Inv ? ULyudInventory::FindDef(Inv->EquippedItem()) : nullptr;
 		const bool bFeed = Def && Def->Kind == ELyudItemKind::Feed;
+		// and the stone skip's at the waterline facing the water with a stone (one press, not a skip and a scoop)
+		const ULyudBeach* Beach = ULyudBeach::Get(this);
 		const UCharacterMovementComponent* Move = Hero->GetCharacterMovement();
-		if (!bFeed && Move && Move->IsMovingOnGround() && Rolling < 0)
+		if (!bFeed && !(Beach && Beach->TakesG()) && Move && Move->IsMovingOnGround() && Rolling < 0)
 		{
 			if (PacksAt(Feet) > 0.05f)
 			{

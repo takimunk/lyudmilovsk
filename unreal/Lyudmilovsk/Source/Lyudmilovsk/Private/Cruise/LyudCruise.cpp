@@ -558,6 +558,21 @@ void ULyudCruise::Step(double Now)
 
 	const bool bOn = St.Phase != LyudCruise::EPhase::Laid && St.Phase != LyudCruise::EPhase::Port;
 	uint64 Bits = 0;
+	// a long step forward in the same voyage aboard (a berth's sleep to 9:00, past the landing): the quests still hear of every
+	// event passed (ship_voyage waits for breakfast2, breakfast3, diplomas), without the radio or OnCruiseEvent
+	if (bAboard && Work->bSeenOn && Work->SeenVoyage == St.Voyage && St.Tv - Work->SeenTv > LyudCruiseImpl::FlowSec)
+	{
+		const int32 Num = (int32)Model.Events.size();
+		for (int32 I = 0; I < Num; ++I)
+		{
+			const LyudCruise::FEvent& E = Model.Events[(size_t)I];
+			const bool bNow = bOn && St.Tv >= E.T0 && St.Tv < E.T1;
+			if (!bNow && E.T0 > Work->SeenTv && E.T0 <= St.Tv)
+			{
+				ULyudQuests::Notify(this, TEXT("cruise_event"), Work->EventTexts[I]);
+			}
+		}
+	}
 	if (bOn)
 	{
 		// the voyage going on (a frame, a sleep, an act's minutes): every event whose beginning was passed, in its order;

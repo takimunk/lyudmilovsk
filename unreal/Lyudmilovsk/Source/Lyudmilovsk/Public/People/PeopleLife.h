@@ -333,8 +333,8 @@ private:
 	TWeakObjectPtr<class ALyudRareSky> RareSky;
 	int32 RareSkySeek = 0;
 	void RefreshSkyShow(float Cloud, bool bSunUp);
-	/** Person -> the game day they last met the player on (NoteMet counts a day once). */
-	TMap<int32, int32> MetDay;
+	/** Person's key -> the game day they last met the player on (NoteMet counts a day once). Saved, so a reload the same day is not a second day. */
+	UPROPERTY(SaveGame) TMap<FString, int32> MetDay;
 	void LoadManners();
 	void UpdateManners(float DeltaTime);
 	/** A strike (ULyudWeatherSubsystem::OnLightning): when its thunder reaches the camera people out of doors start

@@ -1127,6 +1127,7 @@ void UBirdFlightSubsystem::TickHero(float Dt)
 	APlayerController* PC = Player.Get();
 	if (Bird.IsValid() || !PC || LastSpecies.IsNone() || !Hero.IsValid() || PC->GetPawn() != Hero.Get())
 	{
+		bRecallArmed = false;
 		return;
 	}
 	// the hero again, with a befriended bird somewhere: in the water, swim ashore; ashore, hold R to call it
@@ -1160,7 +1161,9 @@ void UBirdFlightSubsystem::TickHero(float Dt)
 	const ULyudGameMenuSubsystem* GameMenu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
 	const bool bHandFree = !(Screen && Screen->IsOpen()) && !(GameMenu && GameMenu->IsOpen()) && !PC->IsMoveInputIgnored()
 		&& !Hero->IsHidden() && !(HeroBody && HeroBody->IsOnBike());
-	const bool bR = bHandFree && PC->IsInputKeyDown(EKeys::R);
+	const bool bRDown = PC->IsInputKeyDown(EKeys::R);
+	bRecallArmed = bRecallArmed || !bRDown;
+	const bool bR = bRecallArmed && bHandFree && bRDown;
 	RecallHeld = bR ? RecallHeld + Dt : 0.f;
 	if (HintShowT > 0.f || bR)
 	{

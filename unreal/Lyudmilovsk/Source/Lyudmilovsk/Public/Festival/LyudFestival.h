@@ -124,6 +124,10 @@ public:
 	UPROPERTY(SaveGame) TArray<FString> FiredTriggers;
 	/** Saved: the days whose "today" note was shown (YYYY-MM-DD|id), so a reload doesn't repeat it. */
 	UPROPERTY(SaveGame) TArray<FString> Announced;
+	/** Saved: the hero's festival day (YYYY-MM-DD) with his Tanabata wish tied and lanterns let go that night, so a reload gives neither again. */
+	UPROPERTY(SaveGame) FString SavedHeroDay;
+	UPROPERTY(SaveGame) bool bSavedWished = false;
+	UPROPERTY(SaveGame) int32 SavedLanterns = 0;
 
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;

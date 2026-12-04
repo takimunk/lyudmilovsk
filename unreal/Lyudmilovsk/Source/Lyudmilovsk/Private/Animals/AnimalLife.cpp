@@ -5,6 +5,7 @@
 #include "Animals/AnimalActor.h"
 #include "Animals/AnimalNameTags.h"
 #include "LyudText.h"
+#include "Birds/BirdFlightSubsystem.h"
 #include "Birds/BirdLife.h"
 #include "Birds/BirdSpecies.h"
 #include "Engine/World.h"
@@ -152,6 +153,13 @@ void UAnimalLifeSubsystem::HookSave()
 
 void UAnimalLifeSubsystem::Deinitialize()
 {
+	// (the save subsystem outlives the world: its hooks to this one go with it)
+	if (ULyudSaveSubsystem* Save = bSaveHooked ? ULyudSaveSubsystem::Get(GetWorld()) : nullptr)
+	{
+		Save->OnAfterLoad.RemoveAll(this);
+		Save->OnBeforeSave.RemoveAll(this);
+		bSaveHooked = false;
+	}
 	Stop();
 	Super::Deinitialize();
 }
@@ -175,6 +183,11 @@ void UAnimalLifeSubsystem::InstallCallbacks()
 		{
 			Q.AddIgnoredActor(Pawn);
 		}
+		// (flying as a bird the animals look to the hero, who stands where he was: not his own capsule in the way)
+		if (const UBirdFlightSubsystem* Flight = UBirdFlightSubsystem::Get(World); Flight && Flight->GetHero())
+		{
+			Q.AddIgnoredActor(Flight->GetHero());
+		}
 		if (World->LineTraceSingleByChannel(Hit, FVector(X * 100.0, Y * 100.0, (G + 1.2f) * 100.0), FVector(X * 100.0, Y * 100.0, (G - 2.5f) * 100.0), ECC_Visibility, Q))
 		{
 			Z = (float)Hit.ImpactPoint.Z * 0.01f;
@@ -189,6 +202,11 @@ void UAnimalLifeSubsystem::InstallCallbacks()
 		if (const APawn* Pawn = UGameplayStatics::GetPlayerPawn(World, 0))
 		{
 			Q.AddIgnoredActor(Pawn);
+		}
+		// (flying as a bird the animals look to the hero, who stands where he was: not his own capsule in the way)
+		if (const UBirdFlightSubsystem* Flight = UBirdFlightSubsystem::Get(World); Flight && Flight->GetHero())
+		{
+			Q.AddIgnoredActor(Flight->GetHero());
 		}
 		return !World->LineTraceSingleByChannel(Hit, ToUE(From), ToUE(To), ECC_Visibility, Q);
 	};
@@ -372,6 +390,13 @@ void UAnimalLifeSubsystem::UpdatePlayer()
 	const UWorld* World = GetWorld();
 	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(World, 0);
 	const APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
+	// flying as a bird: the hero stands where he was, and the animals (Maru on her heel) keep to him, not to the bird
+	bool bAsBird = false;
+	if (const UBirdFlightSubsystem* Flight = UBirdFlightSubsystem::Get(World); Flight && Pawn && Pawn == Flight->GetBird())
+	{
+		Pawn = Flight->GetHero();
+		bAsBird = true;
+	}
 	P.bPresent = Pawn != nullptr && CVarAnimalsIgnorePlayer.GetValueOnGameThread() == 0;
 	FVector CamLoc = FVector::ZeroVector;
 	FRotator CamRot = FRotator::ZeroRotator;
@@ -389,8 +414,8 @@ void UAnimalLifeSubsystem::UpdatePlayer()
 	P.Feet = FromUE(Pawn->GetActorLocation() - FVector(0.0, 0.0, Half));
 	P.Vel = FromUE(Pawn->GetVelocity());
 	P.bCrouched = Char && Char->bIsCrouched;
-	P.Eye = PC ? FromUE(CamLoc) : P.Feet + V3(0.f, 0.f, 1.6f);
-	const FVector F = CamRot.Vector();
+	P.Eye = PC && !bAsBird ? FromUE(CamLoc) : P.Feet + V3(0.f, 0.f, 1.6f);
+	const FVector F = bAsBird ? Pawn->GetActorForwardVector() : CamRot.Vector();
 	P.Facing = V3((float)F.X, (float)F.Y, (float)F.Z);
 	if (!PC)
 	{

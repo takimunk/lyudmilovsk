@@ -2006,6 +2006,12 @@ void ULyudSpaceflightSubsystem::FImpl::Restore(ULyudSpaceflightSubsystem& O)
 	else if (Aboard == 1)
 	{
 		SetAboard(O, true);
+		// on his feet in the middle: afloat the capsule's drift and bob are not those of the save, and the saved spot may
+		// now be in its wall or outside it
+		if (ACharacter* Standing = bBuilt ? ScPlayerHero(O.GetWorld()) : nullptr)
+		{
+			SetFeet(*Standing, O.Cabin->StandPoint());
+		}
 	}
 	LastPhase = Flight.Phase();
 	UE_LOG(LogTemp, Display, TEXT("FLIGHT restored: %s at %.1f s, hero aboard %d, hatch open %d"), UTF8_TO_TCHAR(LyudFlight::PhaseName(Flight.Phase())), Flight.Time(), Aboard, O.bHatchOpen ? 1 : 0);

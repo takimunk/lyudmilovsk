@@ -2354,7 +2354,8 @@ bool ULyudCityThings::IsPlayingGame() const
 
 bool ULyudCityThings::HasModeUp() const
 {
-	return Page.IsValid() || ShowThing >= 0 || IsPlayingGame() || IsInProc() || IsReading() || IsTalking() || IsUsingLift() || IsChoosingSleep() || LyingOn >= 0;
+	// (bShowHeld: a cinema session's newsreel has the hall and the E: ULyudCinema)
+	return Page.IsValid() || ShowThing >= 0 || bShowHeld || IsPlayingGame() || IsInProc() || IsReading() || IsTalking() || IsUsingLift() || IsChoosingSleep() || LyingOn >= 0;
 }
 
 void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated)

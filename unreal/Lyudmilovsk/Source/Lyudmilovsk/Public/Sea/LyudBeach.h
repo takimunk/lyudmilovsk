@@ -110,6 +110,8 @@ public:
 	bool CastleHere(float Work);
 	bool RaceNow();
 	void SetStorm(float Score) { StormOverride = Score; FindsKey = 0; }
+	/** Whether G is the stone skip's now (at the waterline facing the water with a stone, or the arm swinging): other G uses give way. */
+	bool TakesG() const;
 
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override

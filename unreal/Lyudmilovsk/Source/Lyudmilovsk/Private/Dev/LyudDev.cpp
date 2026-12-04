@@ -22,6 +22,7 @@
 #include "HAL/PlatformApplicationMisc.h"
 #include "HeroCharacter.h"
 #include "Bikes/HeroBike.h"
+#include "Europa/LyudEuropa.h"
 #include "Birds/BirdPawn.h"
 #include "World/LyudLadder.h"
 #include "Kismet/GameplayStatics.h"
@@ -538,6 +539,11 @@ namespace LyudDev
 			{
 				Climber->LetGo();
 			}
+		}
+		// the Europa kit's scripted climb (no collision, no movement mode) ends where he is, or it drags him back to its rungs
+		if (ULyudEuropaSubsystem* Europa = ULyudEuropaSubsystem::Get(World))
+		{
+			Europa->StopClimb();
 		}
 		// At.Z is where the feet go (the capsule's middle is half its height above)
 		FVector P = At;

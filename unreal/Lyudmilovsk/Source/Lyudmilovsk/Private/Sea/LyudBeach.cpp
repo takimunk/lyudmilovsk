@@ -1502,6 +1502,12 @@ void ULyudBeach::Pick(int32 Index)
 
 // ------------------------------------------------------------------ the keys
 
+bool ULyudBeach::TakesG() const
+{
+	const ULyudBeachBook* Book = ULyudBeachBook::Get(this);
+	return bSwinging || (Book && Shore.bOnSand && Shore.bWaterAhead && !bFlying && Book->Stones.Num() > 0);
+}
+
 void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerController& PC, float Dt)
 {
 	ULyudBeachBook* Book = ULyudBeachBook::Get(this);

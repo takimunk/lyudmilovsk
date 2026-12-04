@@ -109,6 +109,8 @@ private:
 	int32 LastClaimId = -1;
 	bool bOurFemale = false;
 	float RecallHeld = 0.f, HintShowT = 0.f;
+	/** R let go once since the player became the hero again (an R still held from the flight calls nothing). */
+	bool bRecallArmed = false;
 	TSharedPtr<class SWidget> HeroHint;
 	TSharedPtr<class STextBlock> HeroHintText;
 

@@ -2406,11 +2406,12 @@ void UPeopleLifeSubsystem::NoteMet(int32 Id)
 		return;
 	}
 	const int32 Day = Sim->DayIndex();      // the calendar's day (Time counts from the start date's 16:00, not from midnight)
-	int32& Last = MetDay.FindOrAdd(Id, MIN_int32);
+	const FString Key = UTF8_TO_TCHAR(Sim->People[Id].Key.c_str());
+	int32& Last = MetDay.FindOrAdd(Key, MIN_int32);
 	if (Last != Day)
 	{
 		Last = Day;
-		MetHero.FindOrAdd(UTF8_TO_TCHAR(Sim->People[Id].Key.c_str()))++;
+		MetHero.FindOrAdd(Key)++;
 	}
 }
 

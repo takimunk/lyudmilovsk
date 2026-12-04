@@ -1003,6 +1003,17 @@ void ALyudSea::KeepSwimmerHeadUp(float DeltaSeconds)
 	ACharacter* C = PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
 	UCharacterMovementComponent* Move = C ? C->GetCharacterMovement() : nullptr;
 	USceneComponent* Root = C ? C->GetRootComponent() : nullptr;
+	if (bHoldingSwimmer && Swimmer.Get() != C)
+	{
+		// the player took another body (a bird flown from the water): the one held lets the volumes find him again
+		if (USceneComponent* OldRoot = Swimmer.IsValid() ? Swimmer->GetRootComponent() : nullptr)
+		{
+			OldRoot->SetShouldUpdatePhysicsVolume(true);
+			OldRoot->UpdatePhysicsVolume(true);
+		}
+		bHoldingSwimmer = false;
+		Swimmer.Reset();
+	}
 	if (!Move || !Root || !PC->PlayerCameraManager || !WaterVolume)
 	{
 		return;

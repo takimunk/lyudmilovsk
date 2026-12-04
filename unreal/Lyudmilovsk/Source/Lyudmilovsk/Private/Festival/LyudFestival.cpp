@@ -1419,6 +1419,10 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 		if (Active.Num() == 0)
 		{
 			HeroLanternsTonight = 0;       // (not while the player is a bird for a while: the night's three stay counted)
+			if (!HeroDay.IsEmpty() && SavedHeroDay == HeroDay)
+			{
+				SavedLanterns = 0;
+			}
 		}
 		Watched.Reset();
 		return;
@@ -1499,6 +1503,12 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	const bool bFree = !(UI && UI->IsOpen()) && Inv && !bTalk && !Hero->IsSeated();
 	const bool bWaterLantern = Lanterns && Lanterns->IsOnWater();
 	const int32 Price = bWaterLantern ? 20 : 30;
+	if (!HeroDay.IsEmpty() && SavedHeroDay == HeroDay)
+	{
+		// what a loaded save says he did tonight (restored after Update may already have begun the day)
+		HeroWished = HeroWished || bSavedWished;
+		HeroLanternsTonight = FMath::Max(HeroLanternsTonight, SavedLanterns);
+	}
 	int32 Kind = (Lanterns && bLanternHere && HeroLanternsTonight < 3 && bFree && Lanterns->HasFree()) ? (bWaterLantern ? 2 : 1) : 0;
 	if (Kind == 0 && bFree && !HeroWished)
 	{
@@ -1533,6 +1543,12 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	{
 		// a strip of paper with his wish on it, tied on a branch (once a festival day)
 		HeroWished = true;
+		if (SavedHeroDay != HeroDay)
+		{
+			SavedHeroDay = HeroDay;
+			SavedLanterns = 0;
+		}
+		bSavedWished = true;
 		HeroEvent(HeroDay, TEXT("festival_wish"), TEXT("tanabata"));
 		if (Screen) Screen->Toast(LyudText::Get(TEXT("ui.festival.wish_tied")));
 		Prompt(0);
@@ -1546,6 +1562,12 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	else if (Lanterns->Release(Hero->EyeLocation() + Hero->GetActorForwardVector() * 90.f - FVector(0.f, 0.f, 60.f), true))
 	{
 		HeroLanternsTonight++;
+		if (SavedHeroDay != HeroDay)
+		{
+			SavedHeroDay = HeroDay;
+			bSavedWished = false;
+		}
+		SavedLanterns = HeroLanternsTonight;
 		HeroEvent(HeroDay + FString::FromInt(HeroLanternsTonight), TEXT("festival_lantern"), bWaterLantern ? TEXT("water_lantern") : TEXT("sky_lantern"));
 		if (Screen) Screen->Toast(LyudText::Get(bWaterLantern ? TEXT("ui.festival.water_lantern_up") : TEXT("ui.festival.lantern_up")));
 		Prompt(0);
