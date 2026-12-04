@@ -4,7 +4,6 @@ frame time with the 51-pot room in view and out of view. Offscreen -game; HERB_S
       -dpcvars=lyud.MainMenuOnStart=0 "-ExecCmds=py <this file>"
 """
 import os
-import time
 import unreal
 
 SHOTS = os.environ.get("HERB_SHOTS", "/tmp/shots")

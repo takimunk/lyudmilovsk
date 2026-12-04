@@ -38,7 +38,7 @@ import town_activities as TA     # noqa: E402  (its places and rows stay last)
 import town_night as TN           # noqa: E402  (its places and rows stay after ours, before town_activities')
 import town_pets as PETS          # noqa: E402  (its place and rows stay after ours, before town_night's)
 
-CONTENT = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content")
+CONTENT = TA.CONTENT
 FOLK = os.path.join(CONTENT, "PeopleData", "townsfolk.json")
 PLACES = os.path.join(CONTENT, "PeopleData", "town_places.json")
 ACTIVITIES = os.path.join(CONTENT, "PeopleData", "activities.json")

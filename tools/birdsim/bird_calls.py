@@ -11,7 +11,6 @@ throat), trills (a note repeated, speeding up or slowing down), clicks and noise
 there are no sources to credit.
 """
 import json
-import math
 import os
 import sys
 import wave

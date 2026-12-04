@@ -11,7 +11,6 @@ Writes blender/characters/clerk/clerk_excel.blend and blender/export/clerk_excel
 
     Blender -b -P blender/characters/clerk/clerk_excel_anim.py [-- --preview]
 """
-import math
 import os
 import sys
 

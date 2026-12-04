@@ -6,7 +6,6 @@ stage_fill / fill_xy, loads on their utensils), on a white tablecloth. Workbench
   sheets: dishes (dishes_sheet.png), stages (stages_all.png), close (close_<dish>.png)
 """
 import json
-import math
 import os
 import sys
 

@@ -360,12 +360,6 @@ def _desk(B, tag, k, cx, cy, zf, front):
     pass
 
 
-def _bag_stand(B, x, y, zf):
-    """A paper-bag and string stand at a till."""
-    kit.cardboard_box(B, x, y, zf, 0.0, w=0.3, d=0.25, h=0.5, seed=int(x))
-    kit.sack(B, x + 0.3, y, zf, 0.0)
-
-
 def _directory(B, x, y, zf, yaw, cellname, tid, topic, w=1.3):
     """A free-standing two-post information board (floor plan / lost-and-found), facing yaw, readable both sides."""
     d = B.detail

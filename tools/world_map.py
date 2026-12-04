@@ -439,25 +439,6 @@ def cable_car():
     return out
 
 
-def near_cable(x, y, r):
-    """Within r metres of a cable car line (between its supports) or of a station."""
-    cc = cable_car()
-    for sx, sy in cc["stations"]:
-        if math.hypot(x - sx, y - sy) < r + STATION_FLAT:
-            return True
-    for vx, vy, _, vr in cc.get("vestibules", []):
-        if math.hypot(x - vx, y - vy) < r + vr:
-            return True
-    for pts in cc["lines"]:
-        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-            dx, dy = x1 - x0, y1 - y0
-            l2 = dx * dx + dy * dy or 1.0
-            t = max(0.0, min(1.0, ((x - x0) * dx + (y - y0) * dy) / l2))
-            if math.hypot(x - x0 - dx * t, y - y0 - dy * t) < r:
-                return True
-    return False
-
-
 # --- the Academgorodok before the town (blender/academgorodok, docs/academgorodok) ----------------
 # The ensemble of Laboratory No. 2 (Moscow, 1945-48) stands where the cable car brings you down: its
 # square opens towards the lower station, its two gates lead on into the town. Its own frame (the

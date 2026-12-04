@@ -1,6 +1,5 @@
 """Helper (not a building type; the leading underscore hides it from build_city): closed thin sheets over a
 parametric grid. Used by shell_market and wave_canopy."""
-import math
 
 from citykit import geom
 

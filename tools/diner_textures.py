@@ -390,7 +390,6 @@ def brick(n, S):
     cov = cov_mask(d, jw / 2, px)
     inner = sstep(jw / 2, jw / 2 + 0.004, d)
     base = hexc("#7b3b2d")
-    warm = np.array([1.0, 0.0, -0.2])
     col = base * (1 + 0.14 * tvar)[..., None] * (1 + 0.06 * tvar2[..., None] * np.array([0.3, 1.0, 1.4]))
     surf = noise(n, S + 1, 150, s=3) * 0.5 + noise(n, S + 2, 40) * 0.5
     col = col * (1 + 0.08 * surf + 0.05 * noise(n, S + 3, 6))[..., None]

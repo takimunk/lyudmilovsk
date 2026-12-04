@@ -6,7 +6,6 @@ is off the surface terrain.ground_z() describes (the visible one) by more than 2
 
   unreal/scripts/make_terrain_preview.sh   (clears the old preview first)
 """
-import math
 import os
 import sys
 

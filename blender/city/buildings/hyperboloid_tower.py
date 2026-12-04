@@ -17,7 +17,6 @@ mooring bollards at the base, a lit-room window card inside the base.
 Material requests: none.
 """
 import math
-import random
 
 from citykit import prism, band, band_down, ring, DOOR_W, DOOR_H, geom
 from geom import Mesh, Facade, wall_with_holes, reveal

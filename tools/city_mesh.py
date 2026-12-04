@@ -165,7 +165,6 @@ def _grand(prim, o, a, n, width, lower, upper, tread=TREAD, rise_t=RISE, cheeks=
         _box(prim, o, a, n, -width / 2, width / 2, 0.0, s_hi, lower - FOOT if k == 0 else lower + k * rise - 0.4,
              lower + (k + 1) * rise)
     if cheeks:
-        run = n_steps * tread
         for side in (-1, 1):
             u0 = side * width / 2
             u1 = u0 + side * 0.4

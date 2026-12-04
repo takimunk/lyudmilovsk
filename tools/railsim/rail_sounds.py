@@ -16,7 +16,6 @@ then unreal/scripts/import_railway.sh imports them (IMPORT_ONLY=sfx/railway/ imp
 import json
 import math
 import os
-import struct
 import wave
 
 import numpy as np

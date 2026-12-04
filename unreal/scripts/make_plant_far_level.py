@@ -3,7 +3,6 @@ plain, for comparing the far view (the tree's bake, from SummaryDistance) with f
 
   UnrealEditor-Cmd Lyudmilovsk.uproject -run=pythonscript -script=<this file>
 """
-import os
 import unreal
 
 eal = unreal.EditorAssetLibrary

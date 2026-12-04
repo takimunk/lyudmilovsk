@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "town"))
 import content as C  # noqa: E402
 import town_activities as TA  # noqa: E402
 
-CONTENT = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content")
+CONTENT = TA.CONTENT
 OUT_JSON = os.path.join(CONTENT, "Reading", "reading.json")
 OUT_STR = os.path.join(CONTENT, "Localization", "reading", "strings_%s.json")
 CATALOG = os.path.join(ROOT, "tools", "books", "catalog.json")

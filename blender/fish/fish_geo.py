@@ -332,10 +332,6 @@ def build_body(body, spec, lod, layout):
     return part
 
 
-def _fan_normals_ok(part):
-    return part
-
-
 # ------------------------------------------------------------------ fins
 def _grid_tris(nc, nr):
     """Triangles of a (nc+1) x nr vertex grid (column-major: v = c*nr + r)."""

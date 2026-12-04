@@ -44,7 +44,6 @@ ROOT = TA.ROOT
 CONTENT = TA.CONTENT
 PUBLIC = os.path.join(CONTENT, "City", "public_spaces.json")
 YARDS = os.path.join(CONTENT, "PeopleData", "yard_games.json")
-YARD_SPOTS = os.path.join(CONTENT, "PeopleData", "yard_spots.json")
 PROPS = os.path.join(CONTENT, "City", "street_props.json")
 EXTRA = os.path.join(ROOT, "tools", "city", "extra_places.json")
 TELEPORTS = os.path.join(CONTENT, "Dev", "teleports", "street.json")
@@ -572,10 +571,6 @@ def build():
         tp("dominoes", at_local(table, side, -3.0, 0.0), side, "19:00"),
     ])]))
     return out, jobs, laundress, new
-
-
-def check_town_places_tp(path):
-    return path
 
 
 def main():

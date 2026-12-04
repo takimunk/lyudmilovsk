@@ -41,7 +41,6 @@ import glob
 import itertools
 import json
 import os
-import re
 import sys
 
 SUN = ("day", "low", "night", "cloudy")

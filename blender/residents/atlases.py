@@ -22,7 +22,6 @@ Texels no face uses are filled from their neighbours, so mip maps don't bleed th
 import argparse
 import glob
 import json
-import math
 import os
 import sys
 

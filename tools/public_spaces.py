@@ -193,7 +193,6 @@ def promenade(L):
     P = L.P
     z = P.tz["T0"] + PAVE
     y0, y1 = C.CITY_Y0, C.CITY_Y1
-    rail_s = C.SEAWALL_S + 0.35
     w1 = lambda y: C.wall_s(0, y)  # noqa: E731
     # paving: the broad walk of pale concrete slabs by the sea, a granite band in the middle, the inner walk by W1
     y = y0
