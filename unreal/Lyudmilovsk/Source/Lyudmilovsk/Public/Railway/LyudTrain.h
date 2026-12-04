@@ -136,6 +136,8 @@ private:
 	// Place's per-frame scratch (Reset, not reallocated): the cars' transforms before the move, the wheels for the wake
 	TArray<FTransform> OldCars;
 	TArray<FVector> WakeWheels;
+	/** Seconds since the cars were last moved (an unseen, far train with nobody aboard is moved ten times a second). */
+	float PlaceWait = 0.f;
 	TWeakObjectPtr<APawn> Rider;
 	TWeakObjectPtr<APawn> TickOrderFor;    // the character made to tick after this train
 public:

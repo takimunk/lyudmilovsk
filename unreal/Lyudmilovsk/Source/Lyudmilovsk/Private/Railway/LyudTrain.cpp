@@ -415,6 +415,20 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 	// components a car for nothing is skipped, they're placed again on the frame the train shows
 	TArray<FTransform>& Old = OldCars;
 	Old.Reset();
+	// shown but drawn by nobody for 0.3 s (behind the camera, behind the town), nobody aboard and over 150 m from the
+	// camera, no gulls after it: the ~35 components of each car are moved ten times a second, not every frame (where it is along the line,
+	// its sounds, doors and wake go on every frame all the same)
+	bool bPlace = true;
+	PlaceWait += DeltaSeconds;
+	if (bShow && !bJustShown && !bAboard && PlaceWait < 0.1f && Cars.Num() > 0 && Gulls.Num() == 0 && !WasRecentlyRendered(0.3f))
+	{
+		const APlayerCameraManager* ViewCam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+		bPlace = !ViewCam || FVector::DistSquared(ViewCam->GetCameraLocation(), Cars[0].Root->GetComponentLocation()) < FMath::Square(15000.0);
+	}
+	if (bPlace)
+	{
+		PlaceWait = 0.f;
+	}
 	for (int32 C = 0; C < Cars.Num(); C++)
 	{
 		const double Off = (double(Cars.Num() - 1) * 0.5 - C) * (CarLength + CarGap);
@@ -424,7 +438,10 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 			const FTransform T = CarFrame(Cars[C].S);
 			// just shown: the roots are where the train was hidden, nothing to carry the player by
 			Old.Add(bJustShown ? T : Cars[C].Root->GetComponentTransform());
-			Cars[C].Root->SetWorldTransform(T, false, nullptr, bJustShown ? ETeleportType::TeleportPhysics : ETeleportType::None);
+			if (bPlace)
+			{
+				Cars[C].Root->SetWorldTransform(T, false, nullptr, bJustShown ? ETeleportType::TeleportPhysics : ETeleportType::None);
+			}
 		}
 	}
 	if (!bShow)
