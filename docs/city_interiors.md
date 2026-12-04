@@ -395,7 +395,11 @@ the day, the uses), so citysim decides every rule. Three types:
 (names from `Content/Localization/town`, only read), ten of them (Giuseppe, Noam, Anahit, Nils, Lars, Ursula, Kenji, Joost,
 Freja, Hiroshi; lines `city.player.<id>.*`). The game picks one of those who play it on that plot or anywhere (else anyone
 who plays it), by the seed. A win `Notify("win", <act target>)` for the quests besides the usual `do`. Result page:
-`<thing>#<result>` keeps its own place in the lines. Words: `strings/games.json`.
+`<thing>#<result>` keeps its own place in the lines. Words: `strings/games.json`. A text with `"gen": "regulars:<plot>"`
+shows the regulars found at that plot (name, style, games; `ULyudCityThings::RegularsPages`, eight to a page; its own pages
+only while none is): the club «Шестерня» has `cog_regulars`, read in turn with the chess ladder on the library shelf
+`stack_r_3` by the chess tables. `--check` fails on a plot no regular is found at. Every regular of the town:
+`interiors.regulars` / `lyud.City.Game regulars` (developer mode).
 
 ### Small jobs
 
@@ -656,7 +660,7 @@ last page the first time reads it: the text's `collect` stamp, the HUD's `city.b
 
 ```
 "texts": {"<id>": {"title": "<key>", "kind": "book|notice|ledger|newspaper", "minutes": 0..30 (2),
-                   "collect": "<set>/<piece>", "gen": "town_paper|paper_archive" (optional),
+                   "collect": "<set>/<piece>", "gen": "town_paper|paper_archive|cup:<id>|sail:<sheet>|regulars:<plot>" (optional),
                    "pages": ["<key>", {"k": "<key>", <line conditions>}, [<alternatives>], ...]}}
 "acts":  {"<act>": {..., "read": {"texts": ["<id>", ...], "rotate": "use|daily"}}}
 "acts":  {"sleep_night": {..., "pose": "lie", "sleep": true}}

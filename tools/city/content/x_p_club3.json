@@ -770,7 +770,8 @@
    "target": "read_chess",
    "read": {
     "texts": [
-     "cog_chess_ladder"
+     "cog_chess_ladder",
+     "cog_regulars"
     ]
    },
    "sound": "page_turn"
@@ -1245,6 +1246,15 @@
       "d": "mon-wed,fri-sun"
      }
     ]
+   ]
+  },
+  "cog_regulars": {
+   "title": "city.xtx.cog_regulars.title",
+   "kind": "ledger",
+   "minutes": 1,
+   "gen": "regulars:P-CLUB3",
+   "pages": [
+    "city.xtx.cog_regulars.1"
    ]
   }
  },

@@ -226,6 +226,9 @@ public:
 	bool IsPlayingGame() const;
 	/** Logs the regulars (name, style, games, where); with bPage also on the page. */
 	void ShowRegulars(bool bPage);
+	/** The pages of a text with "gen": "regulars:<plot>" (the regulars found at that plot) in the current language; false
+	 *  when none is. */
+	bool RegularsPages(const FString& Gen, TArray<FText>& Out) const;
 
 	// --- procedures (docs/sanatorium_procedures.md): an act with a "proc" is played as a short hands-on scene first
 

@@ -780,6 +780,16 @@
   "en": "Today is Thursday, blitz. The clock belongs to the club, take care of it. Whoever finds the real one gets the right of the first move for the whole week. We play on any clock, as long as it ticks, but not on sand ones: sand, as we know, runs as it pleases. Sign-up with Tamara Ilyinichna until six in the evening, and after six with fate.",
   "ja": "今日は木曜、早指しの日。時計はクラブのもの、大事に。本物の時計を見つけた人は、一週間ずっと先手の権利をもらえます。時計は何でもよい、チクタクいえば。ただし砂時計は不可。砂は、ご存じのとおり、気の向くままに落ちるので。申し込みは夕方六時までタマーラ・イリイニチナへ。六時を過ぎたら運命のほうへ。"
  },
+ "city.xtx.cog_regulars.title": {
+  "ru": "Завсегдатаи «Шестерни». Кто с кем играет",
+  "en": "The Cog's Regulars: Who Plays What",
+  "ja": "「歯車」の常連　誰が何を指すか"
+ },
+ "city.xtx.cog_regulars.1": {
+  "ru": "Список завсегдатаев переписывают каждую неделю, и каждую неделю он теряется. Тамара Ильинична говорит: кто ходит, того и так все знают, а кто не знает, пусть приходит в четверг и спросит у шахматных столов.",
+  "en": "The list of regulars is copied out every week, and every week it goes missing. Tamara Ilyinichna says: everyone knows who comes anyway, and whoever doesn't should come on Thursday and ask at the chess tables.",
+  "ja": "常連の名簿は毎週書き直され、毎週なくなる。タマーラ・イリイニチナいわく、通っている人のことはみんな知っているし、知らない人は木曜日に来て、チェスの机で聞けばいい。"
+ },
  "city.ask.cog.lh.deposit": {
   "ru": "Почему книги выдают под залог?",
   "en": "Why are books lent against a deposit?",

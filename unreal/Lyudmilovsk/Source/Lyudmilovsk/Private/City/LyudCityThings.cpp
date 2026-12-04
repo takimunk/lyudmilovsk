@@ -3195,30 +3195,46 @@ void ULyudCityThings::QuitProc()
 	EndProcedure(false);
 }
 
+namespace LyudCityThingsImpl
+{
+	/** A regular's games in the current language ("chess, draughts"). */
+	FString RegularPlaysText(const LyudCity::FRegular& R)
+	{
+		const FString Sep = LyudText::Get(TEXT("city.game.list_sep")).ToString();
+		FString Plays;
+		for (const std::string& W : R.Plays)
+		{
+			Plays += (Plays.IsEmpty() ? FString() : Sep) + LyudText::Get(TEXT("city.game.vs.") + Str(W)).ToString();
+		}
+		return Plays;
+	}
+
+	/** A regular's line of the regulars' page: the name, the style, the games. */
+	FString RegularPageLine(const LyudCity::FRegular& R)
+	{
+		return LyudText::Get(TEXT("city.game.regulars.line"), { FStringFormatArg(LyudText::Get(Str(R.Name)).ToString()),
+			FStringFormatArg(LyudText::Get(TEXT("city.game.style.") + Str(R.Style)).ToString()), FStringFormatArg(RegularPlaysText(R)) }).ToString();
+	}
+}
+
 void ULyudCityThings::ShowRegulars(bool bPage)
 {
 	if (!Model)
 	{
 		return;
 	}
-	const FString Sep = LyudText::Get(TEXT("city.game.list_sep")).ToString();
 	FString Body;
 	for (const LyudCity::FRegular& R : Model->Regulars)
 	{
-		FString Plays, Plots;
-		for (const std::string& W : R.Plays)
-		{
-			Plays += (Plays.IsEmpty() ? FString() : Sep) + LyudText::Get(TEXT("city.game.vs.") + LyudCityThingsImpl::Str(W)).ToString();
-		}
+		FString Plots;
 		for (const std::string& P : R.Plots)
 		{
 			Plots += (Plots.IsEmpty() ? FString() : FString(TEXT(" "))) + LyudCityThingsImpl::Str(P);
 		}
 		const FString Name = LyudText::Get(LyudCityThingsImpl::Str(R.Name)).ToString();
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: regular %s (%s): %s, skill %.2f, plays %s, at %s"), *LyudCityThingsImpl::Str(R.Id), *Name,
-			*LyudCityThingsImpl::Str(R.Style), R.Skill, *Plays, Plots.IsEmpty() ? TEXT("anywhere") : *Plots);
-		Body += (Body.IsEmpty() ? FString() : FString(TEXT("\n"))) + LyudText::Get(TEXT("city.game.regulars.line"), { FStringFormatArg(Name),
-			FStringFormatArg(LyudText::Get(TEXT("city.game.style.") + LyudCityThingsImpl::Str(R.Style)).ToString()), FStringFormatArg(Plays) }).ToString();
+			*LyudCityThingsImpl::Str(R.Style), R.Skill, *LyudCityThingsImpl::RegularPlaysText(R), Plots.IsEmpty() ? TEXT("anywhere") : *Plots);
+		Body += (Body.IsEmpty() ? FString() : FString(TEXT("\n"))) + LyudCityThingsImpl::RegularPageLine(R);
 	}
 	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 	if (!bPage || !Pawn || NumThings() == 0 || ShowAt >= 0 || IsPlayingGame() || Body.IsEmpty())
@@ -3685,6 +3701,16 @@ void ULyudCityThings::OpenBook(int32 Text, int32 Thing, bool bSeated)
 			BookPages.Init(FString(), BookGenPages.Num());
 		}
 	}
+	else if (T->Gen.rfind("regulars:", 0) == 0)
+	{
+		// a club's own regulars (docs/city_interiors.md "Mini-games"): who plays there, how, and what
+		TArray<FText> Gen;
+		if (RegularsPages(LyudCityThingsImpl::Str(T->Gen), Gen) && Gen.Num() > 0)
+		{
+			BookGenPages = MoveTemp(Gen);
+			BookPages.Init(FString(), BookGenPages.Num());
+		}
+	}
 	else if (T->Gen.rfind("sail:", 0) == 0)
 	{
 		// the yacht school's boards (docs/yacht_school.md): the notice of the week and the last race day's tables
@@ -3771,7 +3797,7 @@ void ULyudCityThings::ShowBookPage()
 	{
 		CupSheetRead(LyudCityThingsImpl::Str(T->Gen));
 	}
-	else if (bGen && bLast && T->Gen.rfind("sail:", 0) != 0)
+	else if (bGen && bLast && T->Gen.rfind("sail:", 0) != 0 && T->Gen.rfind("regulars:", 0) != 0)
 	{
 		if (ULyudTownPaper* Paper = ULyudTownPaper::Get(this))
 		{
@@ -5032,6 +5058,44 @@ bool ULyudCityThings::CupPages(const FString& Gen, TArray<FText>& Out) const
 			const bool bBreak = !Body.IsEmpty() && (L.Key.rfind("city.cup.round.", 0) == 0 || L.Key.rfind("city.cup.champion", 0) == 0 || L.Key == "city.cup.sheet" || L.Key == "city.cup.signed");
 			Body += (Body.IsEmpty() ? TEXT("") : (bBreak ? TEXT("\n\n") : TEXT("\n"))) + LyudCityThingsImpl::CupLineText(L);
 		}
+		Out.Add(FText::FromString(Body));
+	}
+	return Out.Num() > 0;
+}
+
+bool ULyudCityThings::RegularsPages(const FString& Gen, TArray<FText>& Out) const
+{
+	// the regulars found at one plot (their "plots"; those found anywhere are left out): a few to a page
+	constexpr int32 LinesPerPage = 8;
+	if (!Model || !Gen.StartsWith(TEXT("regulars:")))
+	{
+		return false;
+	}
+	const std::string WantPlot(TCHAR_TO_UTF8(*Gen.Mid(9)));
+	FString Body;
+	int32 Lines = 0;
+	for (const LyudCity::FRegular& R : Model->Regulars)
+	{
+		bool bHere = false;
+		for (const std::string& P : R.Plots)
+		{
+			bHere = bHere || P == WantPlot;
+		}
+		if (!bHere)
+		{
+			continue;
+		}
+		if (Lines == LinesPerPage)
+		{
+			Out.Add(FText::FromString(Body));
+			Body.Reset();
+			Lines = 0;
+		}
+		Body += (Body.IsEmpty() ? FString() : FString(TEXT("\n"))) + LyudCityThingsImpl::RegularPageLine(R);
+		++Lines;
+	}
+	if (!Body.IsEmpty())
+	{
 		Out.Add(FText::FromString(Body));
 	}
 	return Out.Num() > 0;

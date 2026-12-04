@@ -136,8 +136,9 @@ TEXT_FIELDS = ("title", "kind", "minutes", "pages", "collect", "gen")
 # texts the game sets itself each day (docs/town_paper.md): their pages are only shown while the game cannot set them
 TEXT_GENS = ("town_paper", "paper_archive")
 # ... and the prefixes of the pages other systems set: a tournament's bracket (cup:<id>), the yacht school's timetable and
-# results sheets (sail:timetable, sail:results: ULyudSailing, docs/yacht_school.md part G)
-TEXT_GEN_PREFIXES = ("cup:", "sail:")
+# results sheets (sail:timetable, sail:results: ULyudSailing, docs/yacht_school.md part G), the regulars found at a plot
+# (regulars:<plot>: ULyudCityThings::RegularsPages)
+TEXT_GEN_PREFIXES = ("cup:", "sail:", "regulars:")
 READ_THING_KINDS = ("shelf", "board", "seat", "take")
 ROTATE = ("use", "daily")
 # a seat's or bed's surface over its own floor (m): a bigger "height" was measured from the building's base
@@ -1133,7 +1134,7 @@ def build_texts(src, strings):
         rec = {"title": title, "kind": kind, "minutes": minutes, "pages": pages}
         if t.get("gen"):
             if t["gen"] not in TEXT_GENS and not t["gen"].startswith(TEXT_GEN_PREFIXES):
-                err("%s: gen must be one of %s, cup:<tournament> or sail:<sheet>" % (where, ", ".join(TEXT_GENS)))
+                err("%s: gen must be one of %s, cup:<tournament>, sail:<sheet> or regulars:<plot>" % (where, ", ".join(TEXT_GENS)))
             else:
                 rec["gen"] = t["gen"]
         if t.get("collect"):
@@ -2590,6 +2591,10 @@ def main():
     n_lifts = build_lifts(things, strings)
     all_plots = all_plot_ids(plan)
     regs = build_regulars(CONTENT_EXTRA["regulars"], strings, all_plots)
+    for tx, t in sorted(texts.items()):
+        g = t.get("gen", "")
+        if g.startswith("regulars:") and not any(g[9:] in r["plots"] for r in regs.values()):
+            err("text %s: gen %s: no regular is found at %s" % (tx, g, g[9:]))
     for aid, a in sorted(acts.items()):
         g = a.get("game")
         if g and g["vs"] and not opponents_at(regs, g["vs"], ""):
