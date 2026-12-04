@@ -18,6 +18,7 @@
 #include "Misc/Optional.h"
 #include "Misc/Parse.h"
 #include "RHIGlobals.h"
+#include "RHIStats.h"
 #include "Scalability.h"
 #include "UObject/UObjectIterator.h"
 #include "UnrealClient.h"
