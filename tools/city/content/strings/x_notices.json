@@ -220,6 +220,31 @@
   "en": "The sailing school's winter evenings: Tuesdays, Thursdays and Saturdays 3 to 6, racing rules, knots and sail mending. Bring your own tea; the biscuits are shared.",
   "ja": "ヨット学校の冬の夕べ：火・木・土の15〜18時、レースルール、ロープワーク、帆の繕い。お茶は持参、ビスケットはみんなで。"
  },
+ "city.note.club.sky_orionids": {
+  "ru": "Астрокружок: в ночи с 20 по 22 октября — Ориониды, осколки кометы Галлея. Лучше всего после полуночи, подальше от фонарей. Смотреть вверх и ждать.",
+  "en": "The astronomy circle: on the nights of 20 to 22 October, the Orionids, crumbs of Halley's comet. Best after midnight, away from the street lamps. Look up and wait.",
+  "ja": "天文サークルより：10月20日から22日の夜はオリオン座流星群、ハレー彗星のかけらです。真夜中すぎ、街灯から離れて。上を見て待ちましょう。"
+ },
+ "city.note.club.sky_leonids": {
+  "ru": "Астрокружок: 17 ноября — Леониды. Летят быстро, оставляют следы. А перед рассветом 16-го Марс и Юпитер сойдутся почти вплотную, смотрите на восток.",
+  "en": "The astronomy circle: 17 November, the Leonids. Fast, and they leave trails. And before dawn on the 16th Mars and Jupiter come nearly together: look east.",
+  "ja": "天文サークルより：11月17日はしし座流星群。速く、尾を残します。16日の夜明け前には火星と木星がほぼ並びます。東の空をどうぞ。"
+ },
+ "city.note.club.sky_geminids": {
+  "ru": "Астрокружок: 13–14 декабря — Геминиды, лучший звездопад года, до сотни в час. Одеться теплее, взять термос, лечь на скамейку.",
+  "en": "The astronomy circle: 13 to 14 December, the Geminids, the best shower of the year, up to a hundred an hour. Dress warm, bring a flask, lie on a bench.",
+  "ja": "天文サークルより：12月13〜14日はふたご座流星群。一年でいちばんの流星群で、一時間に百個ほど。暖かくして、魔法瓶を持って、ベンチに寝ころんで。"
+ },
+ "city.note.club.sky_quadrantids": {
+  "ru": "Астрокружок: в ночь на 4 января — Квадрантиды. Пик короткий, несколько часов. Кто не спит после праздников, тому и звёзды.",
+  "en": "The astronomy circle: on the night before 4 January, the Quadrantids. The peak is short, a few hours. The stars belong to whoever is still awake after the holidays.",
+  "ja": "天文サークルより：1月4日の前夜はしぶんぎ座流星群。ピークは数時間と短め。休み明けにまだ起きている人に、星はごほうびです。"
+ },
+ "city.note.club.sky_lyrids": {
+  "ru": "Астрокружок: 22 апреля — Лириды. Звездопад скромный, зато первый тёплый. Встречаемся на смотровой у маяка в полночь.",
+  "en": "The astronomy circle: 22 April, the Lyrids. A modest shower, but the first warm one. We meet at the lighthouse lookout at midnight.",
+  "ja": "天文サークルより：4月22日はこと座流星群。控えめですが、最初の暖かい流星群です。真夜中に灯台の展望台で集合。"
+ },
  "city.notices.health.title": {
   "ru": "Доска здоровья",
   "en": "Health board",
