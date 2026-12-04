@@ -149,6 +149,8 @@ public:
 	bool bDeferShape = false;
 
 private:
+	/** lyud.Forest.ShadowSway as its components have it (they are made swaying). */
+	int32 AppliedShadowSway = 1;
 	/** The frame BeginPlay put the shape off in: not built in that same frame. */
 	uint64 DeferFrame = 0;
 	const FPlantSpecies& GetSpecies() const;

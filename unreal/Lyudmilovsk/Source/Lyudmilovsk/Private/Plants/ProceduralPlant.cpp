@@ -1437,6 +1437,28 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 	{
 		return;
 	}
+	// the graphics level's still shadows (lyud.Forest.ShadowSway 0: the wind in the vertices does not redraw the cached
+	// shadow, as for the forests' trees); the components are touched only when the level changes
+	const int32 ShadowSway = AProceduralForest::QualityShadowSway() ? 1 : 0;
+	if (ShadowSway != AppliedShadowSway)
+	{
+		AppliedShadowSway = ShadowSway;
+		const EShadowCacheInvalidationBehavior SwayBehaviour = ShadowSway != 0 ? GetDefault<UStaticMeshComponent>()->ShadowCacheInvalidationBehavior : EShadowCacheInvalidationBehavior::Static;
+		TArray<UPrimitiveComponent*, TInlineAllocator<8>> Swaying;
+		Swaying.Add(Wood.Get());
+		Swaying.Add(FarTree.Get());
+		Swaying.Add(Herb.Get());
+		Swaying.Add(FruitComponent.Get());
+		for (UInstancedStaticMeshComponent* L : LeafComponents) Swaying.Add(L);
+		for (UPrimitiveComponent* C : Swaying)
+		{
+			if (C && C->ShadowCacheInvalidationBehavior != SwayBehaviour)
+			{
+				C->ShadowCacheInvalidationBehavior = SwayBehaviour;
+				C->MarkRenderStateDirty();
+			}
+		}
+	}
 	// every live plant shares a re-shaping budget a frame; past it, a plant tries again next frame (SinceUpdate stays due)
 	static uint64 BudgetFrame = 0;
 	static double BudgetUsedMs = 0.0;

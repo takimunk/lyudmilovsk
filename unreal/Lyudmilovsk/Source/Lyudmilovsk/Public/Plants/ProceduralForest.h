@@ -121,6 +121,8 @@ public:
 	/** Trees farther than this are not drawn now, cm (CullDistance x lyud.Forest.DistanceScale). */
 	float GetDrawDistance() const;
 	bool QualityShadows() const;
+	/** lyud.Forest.ShadowSway: the trees' shadows follow the wind (false: they stay cached; lone plants take it too). */
+	static bool QualityShadowSway();
 	/** Trees farther than this stand still (no wind), cm; 0 wind everywhere. */
 	int32 QualityWindDistance() const;
 	UFUNCTION() TArray<FName> GetSpeciesNames() const;

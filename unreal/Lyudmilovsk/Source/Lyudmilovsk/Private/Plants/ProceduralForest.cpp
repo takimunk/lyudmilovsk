@@ -156,6 +156,11 @@ bool AProceduralForest::QualityShadows() const
 	return Bench >= 0.f ? Bench != 0.f : CVarForestCastShadows.GetValueOnGameThread() != 0;
 }
 
+bool AProceduralForest::QualityShadowSway()
+{
+	return CVarForestShadowSway.GetValueOnGameThread() != 0;
+}
+
 int32 AProceduralForest::QualityWindDistance() const
 {
 	static IConsoleVariable* const Knob = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Bench.ForestWPODisableM"));
