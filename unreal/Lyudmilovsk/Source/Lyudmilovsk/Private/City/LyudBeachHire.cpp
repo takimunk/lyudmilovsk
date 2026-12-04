@@ -16,6 +16,7 @@
 #include "HeroCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
+#include "LyudSave.h"
 #include "LyudText.h"
 #include "Materials/MaterialInterface.h"
 #include "NpcDialogue.h"
@@ -49,9 +50,22 @@ ULyudBeachHire* ULyudBeachHire::Get(const UObject* WorldContext)
 	return World ? World->GetSubsystem<ULyudBeachHire>() : nullptr;
 }
 
+void ULyudBeachHire::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
+	{
+		Saves->RegisterSaveObject(TEXT("BeachHire"), this);
+	}
+}
+
 void ULyudBeachHire::Deinitialize()
 {
 	SetPrompt(0);
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
+	{
+		Saves->UnregisterSaveObject(TEXT("BeachHire"));
+	}
 	Super::Deinitialize();
 }
 

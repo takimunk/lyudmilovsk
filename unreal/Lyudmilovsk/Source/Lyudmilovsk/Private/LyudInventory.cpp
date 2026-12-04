@@ -1444,9 +1444,9 @@ void ULyudInventoryUI::Use(FName Id)
 		{
 			R->Stow([Self, Id, Leaves]()
 			{
-				if (ULyudInventory* I = Self.IsValid() ? ULyudInventory::Get(Self.Get()) : nullptr)
+				// gone from the pocket meanwhile (given away, sold): no "eat" and no empty bottle out of nothing
+				if (ULyudInventory* I = Self.IsValid() ? ULyudInventory::Get(Self.Get()) : nullptr; I && I->Remove(Id))
 				{
-					I->Remove(Id);
 					// drunk or eaten to the end ("use" is sent for anything that leaves the pocket, a thing handed over too)
 					ULyudQuests::Notify(I, TEXT("eat"), Id.ToString());
 					if (!Leaves.IsNone())
@@ -1457,17 +1457,23 @@ void ULyudInventoryUI::Use(FName Id)
 			});
 		}
 	};
-	bUsing = true;
+	bool bStarted = false;
 	if (Def->Kind == ELyudItemKind::Drink)
 	{
-		Reach->Drink(Item, 4.5f,
+		bStarted = Reach->Drink(Item, 4.5f,
 			[WeakHeld](float Left) { if (ABottleItem* B = Cast<ABottleItem>(WeakHeld.Get())) { B->SetLevel(Left); } },
 			Consumed);
 	}
 	else
 	{
 		const FVector Scale0 = Held->GetActorScale3D();
-		Reach->Eat(Item, 3, [WeakHeld, Scale0](float Left) { if (AActor* A = WeakHeld.Get()) { A->SetActorScale3D(Scale0 * FMath::Lerp(0.55f, 1.f, Left)); } }, Consumed);
+		bStarted = Reach->Eat(Item, 3, [WeakHeld, Scale0](float Left) { if (AActor* A = WeakHeld.Get()) { A->SetActorScale3D(Scale0 * FMath::Lerp(0.55f, 1.f, Left)); } }, Consumed);
+	}
+	bUsing = bStarted;
+	if (!bStarted)
+	{
+		// the hand never took it: no bottle left hanging in the air in front of the hero
+		Held->Destroy();
 	}
 }
 

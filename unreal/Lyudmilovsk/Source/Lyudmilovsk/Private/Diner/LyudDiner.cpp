@@ -1376,7 +1376,8 @@ void ALyudDiner::TickSeats(float DeltaTime)
 				UI->SetPrompt(SeatPromptKey, StandPromptFor > 0.f ? LyudText::Get(TEXT("ui.diner.stand")) : FText::GetEmpty());
 			}
 		}
-		if (!bBusy && PC->WasInputKeyJustPressed(EKeys::E))
+		// (not the press that moves a talk on: it doesn't get him up too; someone merely in front of him doesn't keep him seated)
+		if (!bBusy && ANpcTalkDirector::UsePressed(PC, true))
 		{
 			UseSeat();
 		}
@@ -1394,7 +1395,7 @@ void ALyudDiner::TickSeats(float DeltaTime)
 			UI->SetPrompt(SeatPromptKey, SeatLooked >= 0 ? LyudText::Get(TEXT("ui.diner.sit")) : FText::GetEmpty());
 		}
 	}
-	if (SeatLooked >= 0 && !bBusy && PC->WasInputKeyJustPressed(EKeys::E))
+	if (SeatLooked >= 0 && !bBusy && ANpcTalkDirector::UsePressed(PC))
 	{
 		UseSeat();
 	}
