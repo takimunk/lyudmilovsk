@@ -177,4 +177,5 @@ private:
 	float AppliedDraw = -1.f;
 	int32 AppliedShadows = -1;
 	int32 AppliedWind = -1;
+	int32 AppliedShadowSway = -1;
 };

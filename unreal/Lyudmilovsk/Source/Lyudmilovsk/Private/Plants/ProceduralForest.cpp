@@ -33,6 +33,8 @@ static TAutoConsoleVariable<int32> CVarForestCastShadows(TEXT("lyud.Forest.Shado
 static TAutoConsoleVariable<float> CVarForestWindDistance(TEXT("lyud.Forest.WindDistance"), 0.f,
 	TEXT("Forest trees farther than this many metres stand still: no wind in their vertices, and the virtual shadow map keeps their shadows cached (0: wind everywhere; graphics levels: Foliage)."), ECVF_Scalability);
 
+static TAutoConsoleVariable<int32> CVarForestShadowSway(TEXT("lyud.Forest.ShadowSway"), 1,
+	TEXT("1: the forest trees' shadows sway with them (the virtual shadow map redraws the shadows of every tree inside the wind distance every frame); 0: the shadows stand still and stay cached, the trees still sway (graphics levels: Foliage)."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarForestMinLod(TEXT("lyud.Forest.MinLod"), 0,
 	TEXT("Forest trees are baked from this LOD of the four on (0: all four; 1: without the full tree, the nearest are drawn with their limbs and a third of the leaf clusters; 2: leaf cards only). The nearest LODs are most of a kind's mesh memory and of the triangles near the camera; a change bakes the kinds again in the background (graphics levels: Foliage)."), ECVF_Scalability);
 
@@ -121,6 +123,12 @@ int32 AProceduralForest::GroupFor(FName Species, uint32 BakeSeed, float Age)
 	G.Comp->SetCullDistances(0, (int32)Draw);
 	G.Comp->CastShadow = Shadows != 0;
 	G.Comp->WorldPositionOffsetDisableDistance = Wind;
+	const int32 Sway = CVarForestShadowSway.GetValueOnGameThread() != 0 ? 1 : 0;
+	if (Sway == 0)
+	{
+		// the wind in the vertices does not redraw the shadow (as the vines' leaves): it stays cached
+		G.Comp->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Static;
+	}
 	G.Comp->RegisterComponent();
 	if (Groups.IsEmpty())
 	{
@@ -128,6 +136,7 @@ int32 AProceduralForest::GroupFor(FName Species, uint32 BakeSeed, float Age)
 		AppliedDraw = Draw;
 		AppliedShadows = Shadows;
 		AppliedWind = Wind;
+		AppliedShadowSway = Sway;
 	}
 	return Groups.Add(MoveTemp(G));
 }
@@ -159,7 +168,8 @@ bool AProceduralForest::ApplyQuality(bool bForce)
 	const float Draw = GetDrawDistance();
 	const int32 Shadows = QualityShadows() ? 1 : 0;
 	const int32 Wind = QualityWindDistance();
-	const bool bChanged = Draw != AppliedDraw || Shadows != AppliedShadows || Wind != AppliedWind;
+	const int32 Sway = CVarForestShadowSway.GetValueOnGameThread() != 0 ? 1 : 0;
+	const bool bChanged = Draw != AppliedDraw || Shadows != AppliedShadows || Wind != AppliedWind || Sway != AppliedShadowSway;
 	// a change of level: one forest a frame across the world (each resends its kinds' components, all of them in one frame
 	// would stall it); a forest waiting for its frame ticks every frame until then, and does nothing else in those ticks.
 	// Forced (the benchmark's knobs), or nothing built yet: now.
@@ -182,6 +192,9 @@ bool AProceduralForest::ApplyQuality(bool bForce)
 	AppliedDraw = Draw;
 	AppliedShadows = Shadows;
 	AppliedWind = Wind;
+	AppliedShadowSway = Sway;
+	// (swaying: the component class's own default, the engine's automatic choice)
+	const EShadowCacheInvalidationBehavior SwayBehaviour = Sway != 0 ? GetDefault<UInstancedStaticMeshComponent>()->ShadowCacheInvalidationBehavior : EShadowCacheInvalidationBehavior::Static;
 	// each setter marks the render state dirty only when its value changes: once per change of level, never per frame
 	for (FGroup& G : Groups)
 	{
@@ -192,6 +205,11 @@ bool AProceduralForest::ApplyQuality(bool bForce)
 		G.Comp->SetCullDistances(0, (int32)Draw);
 		G.Comp->SetCastShadow(Shadows != 0);
 		G.Comp->SetWorldPositionOffsetDisableDistance(Wind);
+		if (G.Comp->ShadowCacheInvalidationBehavior != SwayBehaviour)
+		{
+			G.Comp->ShadowCacheInvalidationBehavior = SwayBehaviour;
+			G.Comp->MarkRenderStateDirty();
+		}
 	}
 	return false;
 }
