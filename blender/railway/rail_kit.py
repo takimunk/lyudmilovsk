@@ -294,10 +294,6 @@ class Builder:
         return o
 
 
-def obj_from_builder(name, b):
-    return b.to_object(name)
-
-
 def apply_mods(o):
     bpy.context.view_layer.objects.active = o
     for m in list(o.modifiers):

@@ -562,7 +562,6 @@ def string_lights(B, rnd):
 
 # ======================================================================================================== fair games
 FLAGS = ["CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterBlue", "CT_PlasterPink", "CT_PlasterGreen", "CT_TileWhite"]
-LAMP_GAMES = []
 
 
 def _gframe(s, t, face):

@@ -60,7 +60,6 @@ Z_A = 8.00
 Z_BRIDGE = 10.60
 Z_WHEELHOUSE_TOP = 12.90
 Z_FUNNEL_TOP = 13.40
-Z_ENGINE_PLATES = Z_D       # the engine-room floor (seen from the gallery on deck C)
 Z = {"D": Z_D, "C": Z_C, "B": Z_B, "A": Z_A, "BR": Z_BRIDGE}
 _ABOVE = {"D": Z_C, "C": Z_B, "B": Z_A, "A": Z_BRIDGE, "BR": Z_WHEELHOUSE_TOP + DECK_T}
 
@@ -370,8 +369,6 @@ def hull_point(u, z):
         q = min(1.0, -z / -Z_KEEL)
         k = f * max(0.0, 1 - q ** pw) ** (1 / pw)
     return (x, half(u) * k, z)
-
-
 
 
 def hull_half(x, z):

@@ -214,7 +214,6 @@ POD_TOPIC = {(1, 1): "birds", (1, 2): "music", (1, 3): "garden", (1, 4): "cookin
 LEVEL_TOPIC = {1: "library", 2: "poetry", 3: "sea"}
 WARM = ["CT_PlasterRed", "CT_PlasterYellow", "CT_Leather"]
 QUIET = ["CT_PlasterGreen", "CT_PlasterBlue", "CT_Leather"]
-AIRY = ["CT_PlasterBlue", "CT_SteelWhite", "CT_PlasterGreen"]
 SEA_PICS = ["painting_sea_calm", "painting_sea_storm", "painting_sea_night", "painting_dunes", "painting_lighthouse"]
 
 
@@ -366,7 +365,6 @@ class _PodRoom:
             self.put(kit.plant, 1.05, 3.6, 0.0, kind="ficus", pot="CT_PlasterBlue", h=1.0)
         self.lw(kit.bookshelf, 1.0, w=0.9, h=1.2, levels=3, topic="modern", seed=k)
         return s
-
 
 
 def _hall(B, rnd):
@@ -870,7 +868,6 @@ def _office(B, R):
     B.spot("office_tea", "stand", (11.7, 24.4, 0.0), 90.0)
     K.pendant(B, 11.2, 23.5, HALL_H, drop=0.7, kind="cone")
     B.lamp((11.2, 23.5, HALL_H - 0.9), lumens=520, colour="#FFE2B0", kind="public", radius=5.0, fixture=False)
-
 
 
 def _dress(B):

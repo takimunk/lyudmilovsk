@@ -652,11 +652,6 @@ def signs(sh):
     return extra
 
 
-def ground_z_of(x, y):
-    """The ground under a point of the diner's frame, relative to the floor (negative)."""
-    return GROUND(x, y)
-
-
 def main():
     global GROUND
     C.reset()
