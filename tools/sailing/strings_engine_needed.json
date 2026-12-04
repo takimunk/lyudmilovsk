@@ -1,5 +1,5 @@
 {
- "_doc": "String keys the yacht school's ENGINE (the boats' half: LyudDinghy*.cpp, LyudSailHud.cpp) shows and that no strings table has yet, with ru/en/ja drafts. The words' part moves them into the tables. Until then the code shows the English draft (LyudSailHud::Word), never the bare key.",
+ "_doc": "MOVED into tools/sailing/strings.json on 2026-12-04 (kept as the record of the drafts). String keys the yacht school's ENGINE (the boats' half: LyudDinghy*.cpp, LyudSailHud.cpp) shows and that no strings table has yet, with ru/en/ja drafts. The words' part moves them into the tables. Until then the code shows the English draft (LyudSailHud::Word), never the bare key.",
  "keys": {
   "sail.point.in_irons": {"ru": "Левентик", "en": "In irons", "ja": "風位に立つ", "note": "HUD: the point of sail, head to wind and stopped"},
   "sail.point.close_hauled": {"ru": "Крутой бейдевинд", "en": "Close-hauled", "ja": "クローズホールド", "note": "HUD: the point of sail"},
