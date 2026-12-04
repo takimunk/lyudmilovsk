@@ -195,6 +195,8 @@ private:
 	int32 RidingCabin = -1;
 	/** Seconds since each cabin's actor was last put in its place (far and unseen cabins are not placed every frame). */
 	TArray<float> CabinSince;
+	/** lyud.Transport.LightDistance as last given to the stations' lamps (cm; 0 = no limit, the lamps' own default). */
+	float LightDistApplied = 0.f;
 	/** The player's capsule passes through the stations and pylons while their cabin moves (the cabin's walls keep them in;
 	 *  a platform end or a wheel housing the cabin's body sweeps over would otherwise push them out through it). */
 	bool bRiderIgnoresWay = false;

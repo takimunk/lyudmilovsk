@@ -13,6 +13,7 @@
 #include "Weather/LyudWeather.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/WidgetComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
@@ -52,6 +53,11 @@ static TAutoConsoleVariable<float> CVarTransportCabinLodDistance(TEXT("lyud.Tran
 	TEXT("Cable-car cabins farther than this from the viewer (metres) are put in their place 15 times a second instead of ")
 	TEXT("every frame (their run itself stays exact: it is the timetable's). 0 = every frame at any distance while seen. ")
 	TEXT("A cabin not drawn lately is placed 10 times a second at any setting."),
+	ECVF_Scalability);
+static TAutoConsoleVariable<float> CVarTransportLightDistance(TEXT("lyud.Transport.LightDistance"), 0.f,
+	TEXT("The stations' own lamps (towers, decks, rooms, lobby pieces: shadowless point lights of 3-16 m) are not drawn ")
+	TEXT("farther than this from the viewer (metres), fading out over the last fifth. 0 = at any distance. The lighthouse ")
+	TEXT("beams and the halls' lamps (lit only near already) are not touched."),
 	ECVF_Scalability);
 
 namespace
@@ -1106,6 +1112,22 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 	KeepSeated();
 	if (Cableway)
 	{
+		// the stations' lamps' draw distance, when the graphics level changes it (all of them are made in Build)
+		const float LightDist = FMath::Max(0.f, CVarTransportLightDistance.GetValueOnGameThread()) * 100.f;
+		if (LightDist != LightDistApplied)
+		{
+			LightDistApplied = LightDist;
+			TInlineComponentArray<UPointLightComponent*> Lamps(Cableway.Get());
+			for (UPointLightComponent* L : Lamps)
+			{
+				if (L && !L->IsA<USpotLightComponent>())
+				{
+					L->MaxDrawDistance = LightDist;
+					L->MaxDistanceFadeRange = LightDist * 0.2f;
+					L->MarkRenderStateDirty();
+				}
+			}
+		}
 		Cableway->UpdateBoards(*Net, View, DeltaTime);
 		Cableway->UpdateRopes(*Net, View);
 	}
