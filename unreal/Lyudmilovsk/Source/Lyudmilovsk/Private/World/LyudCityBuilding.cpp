@@ -51,8 +51,8 @@ namespace
 		TEXT("Town windows: 0 = auto (the life simulation or the seeded evening), 1 = every window lit, 2 = all dark."), ECVF_Default);
 
 	TAutoConsoleVariable<int32> CVarCityLampBudget(TEXT("lyud.City.LampBudget"), 24,
-		TEXT("Town room lamps: at most this many point lights (no shadows), given to the lit lamps nearest the camera. 0 = none."),
-		ECVF_Default);
+		TEXT("Town room lamps: at most this many point lights (no shadows), given to the lit lamps nearest the camera. 0 = none. Graphics levels: Effects."),
+		ECVF_Scalability);
 
 	/** Lamps farther than this from the camera get no light (the pool fades them out over the last LampFade cm). */
 	constexpr float LampReach = 4500.f;

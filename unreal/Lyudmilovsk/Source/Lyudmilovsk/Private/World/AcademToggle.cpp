@@ -100,8 +100,8 @@ namespace
 	// The room lamps cast shadows as placed (no light through the partitions): at night up to ~25 of them burn within
 	// their 40 m draw distance. A/B for that cost, off by default so the look is the level's.
 	TAutoConsoleVariable<float> CVarAcademLampShadowCm(TEXT("lyud.Academ.LampShadowCm"), 0.f,
-		TEXT("Academgorodok room lamps: 0 = every lamp casts shadows as placed; N > 0 = only the lamps within N cm of the player (e.g. 1500), the farther ones light without shadows."),
-		ECVF_Default);
+		TEXT("Academgorodok room lamps: 0 = every lamp casts shadows as placed; N > 0 = only the lamps within N cm of the player (e.g. 1500), the farther ones light without shadows. Graphics levels: Shadows."),
+		ECVF_Scalability);
 	// the lamps the level made shadow-casting (so the switch above never gives a shadow to a lamp that had none)
 	TSet<TWeakObjectPtr<ULightComponent>> ShadowLamps;
 
