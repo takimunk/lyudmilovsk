@@ -47,7 +47,9 @@
 static TAutoConsoleVariable<int32> CVarFloor(TEXT("lyud.ForestFloor"), 1, TEXT("0 hides the forest floor's ground cover, litter and debris (AForestFloor)."));
 static TAutoConsoleVariable<float> CVarFloorDensity(TEXT("lyud.ForestFloor.Density"), 1.f,
 	TEXT("Multiplies the forest floor's density (applied at the next layout; graphics levels: Foliage). 0.5 for a slow machine."), ECVF_Scalability);
-static TAutoConsoleVariable<int32> CVarFloorShadows(TEXT("lyud.ForestFloor.Shadows"), 1, TEXT("0: no forest floor piece casts a shadow (logs, stumps, boulders, branches, roots do by default)."));
+// the graphics levels (Config/DefaultScalability.ini, Foliage) set it: off at Low. Every shadow-casting kind is a hierarchical
+// instanced component the renderer walks once more for each shadow view, and most of the floor lies in the trees' shade anyway
+static TAutoConsoleVariable<int32> CVarFloorShadows(TEXT("lyud.ForestFloor.Shadows"), 1, TEXT("0: no forest floor piece casts a shadow (logs, stumps, boulders, branches, roots do by default; graphics levels: Foliage)."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarFloorDebug(TEXT("lyud.ForestFloor.Debug"), 0, TEXT("1: print the forest floor's state on screen."));
 static TAutoConsoleVariable<float> CVarFloorWet(TEXT("lyud.ForestFloor.Wet"), -1.f, TEXT("Force the forest floor's wetness 0..1 (negative: the weather's)."));
 static TAutoConsoleVariable<float> CVarFloorRime(TEXT("lyud.ForestFloor.Rime"), -1.f, TEXT("Force rime on the litter and the moss 0..1 (negative: the weather's)."));
@@ -1705,6 +1707,20 @@ void AForestFloor::Tick(float DeltaSeconds)
 	}
 	if (TreeCount == 0) return;
 	EnsureKinds();
+	// a change of the graphics level's floor shadows: one pass over the kinds (SetCastShadow resends a component only when
+	// its value changes), never per frame otherwise
+	const int32 Shadows = CVarFloorShadows.GetValueOnGameThread() > 0 ? 1 : 0;
+	if (Shadows != ShadowsShown)
+	{
+		ShadowsShown = Shadows;
+		for (const FKind* K : Kinds)
+		{
+			if (Comps.IsValidIndex(K->Comp) && Comps[K->Comp])
+			{
+				Comps[K->Comp]->SetCastShadow(K->bShadow && Shadows != 0);
+			}
+		}
+	}
 	FVector Camera;
 	if (!CameraLocation(Camera)) return;
 	const float Day = CurrentDay();

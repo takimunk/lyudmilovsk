@@ -173,6 +173,8 @@ private:
 	FVector2D SiteOrigin = FVector2D::ZeroVector;
 	float SiteCellCm = 200.f;
 	int32 GuardShown = MIN_int32;
+	/** lyud.ForestFloor.Shadows as the components have it (-1: not applied yet); a change of graphics level resets their shadows. */
+	int32 ShadowsShown = -1;
 	int32 TreeCount = 0;
 	int32 ForestTreeSum = -1;
 	double NextTreeCheck = 0.0;
