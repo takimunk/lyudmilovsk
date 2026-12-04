@@ -2436,6 +2436,7 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 		}
 	}
 	Bird->SetVelocity(ToUE(B.Vel));
+	Bird->SetGroundPhase(B.Phase);
 	Bird->SetLookTarget(ToUE(B.Look), B.bLook);
 }
 

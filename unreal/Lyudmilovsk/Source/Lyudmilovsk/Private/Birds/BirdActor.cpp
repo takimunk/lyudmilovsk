@@ -510,14 +510,35 @@ void ABirdActor::Tick(float DeltaSeconds)
 	}
 	StateTime += DeltaSeconds;
 	WingPoseAge += DeltaSeconds;
+	GroundPhaseAge += DeltaSeconds;
 	A->Wings.Weight = FMath::FInterpTo(A->Wings.Weight, WingPoseAge < 0.25f ? 1.f : 0.f, DeltaSeconds, 10.f);
 	const float Speed2D = Velocity.Size2D();
 	switch (State)
 	{
 	case EBirdState::Hop:
 	case EBirdState::Walk:
-		A->SetRate(UBirdSpeciesLibrary::ClipForState(State), Data.StrideCm > 0.f ? Speed2D / Data.StrideCm : 1.f);
+	{
+		const FName Name = UBirdSpeciesLibrary::ClipForState(State);
+		if (State == EBirdState::Hop && GroundPhaseAge < 0.1f && Speed2D > 2.f)
+		{
+			// its life hops twice a second, lunging and pausing in each: played by speed / stride the clip raced through
+			// several hops in the lunge and crawled in the pause (a sparrow's 108 cm/s over a 4 cm stride is 27 clips a
+			// second). One clip (one hop) per hop of the body, on its clock
+			for (FBirdClipLayer& L : A->Layers)
+			{
+				if (L.Clip == Name && L.Seq && L.bLoop)
+				{
+					L.Rate = 0.f;
+					L.Time = FMath::Frac(GroundPhase) * (double)L.Seq->GetPlayLength();
+				}
+			}
+		}
+		else
+		{
+			A->SetRate(Name, Data.StrideCm > 0.f ? Speed2D / Data.StrideCm : 1.f);
+		}
 		break;
+	}
 	case EBirdState::Fly:
 		TickFlight(DeltaSeconds);
 		break;

@@ -76,6 +76,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Bird")
 	void SetVelocity(FVector WorldVelocity) { Velocity = WorldVelocity; }
 
+	/** Its life's hop clock (one hop per unit, every frame while it is driven): the Hop clip is played on it, one hop of the
+	 *  clip per lunge of the body. Without it (the player's bird) Hop and Walk play at speed / StrideCm. */
+	void SetGroundPhase(float Phase) { GroundPhase = Phase; GroundPhaseAge = 0.f; }
+
 	/** Aim the head at a world point (bActive false lets it go back to the clip's own head). */
 	UFUNCTION(BlueprintCallable, Category = "Bird")
 	void SetLookTarget(FVector WorldPoint, bool bActive = true);
@@ -157,6 +161,8 @@ private:
 	EBirdState State = EBirdState::Perch;
 	EBirdState Resume = EBirdState::Perch;
 	FVector Velocity = FVector::ZeroVector;
+	float GroundPhase = 0.f;
+	float GroundPhaseAge = 1e3f;
 	bool bLookActive = false;
 	FVector LookWorld = FVector::ZeroVector;
 	FVector LookShown = FVector::ZeroVector;   // component space, where the head is pointed now
