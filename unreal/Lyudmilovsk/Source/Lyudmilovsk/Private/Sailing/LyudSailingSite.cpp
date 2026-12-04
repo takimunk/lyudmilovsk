@@ -26,6 +26,7 @@
 #include "Misc/Paths.h"
 #include "Sailing/LyudDinghy.h"
 #include "UObject/Package.h"
+#include "World/LyudPrefetch.h"
 
 #include <cmath>
 #include <string>
@@ -622,7 +623,15 @@ void ULyudSailing::TickSite(const FVector& Eye, float Dt)
 	const double DistSq = FVector::DistSquared2D(Eye, House);
 	if (!bSiteBuilt)
 	{
-		if (DistSq > FMath::Square(40000.0))
+		if (DistSq > FMath::Square(80000.0))
+		{
+			return;
+		}
+		// the kit is read in the background from 800 m off (asked here twice a second; a fleet made already has it in
+		// memory), so that building at 400 m reads nothing. Not ready yet and he is by the house (a loaded game, a
+		// teleport): built at once as before, he may be standing on its floor
+		const bool bKit = bFleetMade || ULyudPrefetch::FolderReady(this, TEXT("/Game/Sailing"));
+		if (DistSq > FMath::Square(40000.0) || (!bKit && DistSq > FMath::Square(25000.0)))
 		{
 			return;
 		}
