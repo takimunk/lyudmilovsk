@@ -5,6 +5,7 @@
 #include "FishingModel.h"
 #include "FishModel.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -219,6 +220,37 @@ int main(int Argc, char** Argv)
 	for (int I = 0; I < NumCatchable(); I++)
 	{
 		if (LyudFish::FindSpecies(Catchable(I).Id) < 0) { std::printf("    %s not in the fish model\n", Catchable(I).Id); Check(false, "every catchable fish swims in the fish model"); }
+	}
+	{
+		// the fish book can be filled: every catchable fish takes the hook somewhere (a seabed mix, a depth to 30 m), in
+		// some month, on some bait the shop sells (GetBiteWeights skips crawlers, swarms and breathers: none may be one)
+		std::string Never;
+		for (int C = 0; C < NumCatchable(); C++)
+		{
+			const int S = LyudFish::FindSpecies(Catchable(C).Id);
+			if (S < 0) continue;
+			const LyudFish::FSpecies& Sp = LyudFish::Species(S);
+			float Best = 0.f, Bait = 0.f;
+			if (Sp.Way != LyudFish::EWay::Crawler && Sp.Way != LyudFish::EWay::Swarm && !Sp.bBreathes)
+			{
+				for (int M = 1; M <= 12; M++)
+					for (float Dl : { 0.f, 1.f })
+						for (float D = 0.3f; D <= 30.f; D *= 1.25f)
+							for (float Sa : { 0.f, 0.5f, 1.f })
+								for (float St : { 0.f, 0.5f, 1.f })
+									for (float We : { 0.f, 0.5f, 1.f })
+									{
+										LyudFish::FClock K;
+										K.Month = M;
+										K.Daylight = Dl;
+										Best = std::max(Best, LyudFish::Suitability(S, Sa, St, We, D) * LyudFish::Activity(S, K) * Sp.Abundance);
+									}
+			}
+			for (int B = 0; B < NumBaits(); B++) Bait = std::max(Bait, BaitLiking(C, B));
+			if (Best <= 0.f || Bait <= 0.f) Never += std::string(" ") + Catchable(C).Id;
+		}
+		if (!Never.empty()) std::printf("    never bites:%s\n", Never.c_str());
+		Check(Never.empty(), "every fish of the fish book bites somewhere, some month, on some bait");
 	}
 	Check(ItemOf("RoundGoby") == "fish_roundgoby", "item ids");
 	Check(BaitLiking(FindCatchable("Cod"), FindBait("lure_spoon")) > BaitLiking(FindCatchable("Cod"), FindBait("bait_maggot")), "cod: spoon over maggots");
