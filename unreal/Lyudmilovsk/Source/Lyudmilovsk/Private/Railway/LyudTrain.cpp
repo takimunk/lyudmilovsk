@@ -152,7 +152,14 @@ void ALyudTrain::Setup(ULyudRailwaySubsystem* InRailway, int32 InIndex)
 	{
 		Sounds.Add(N, RailSound(N));
 	}
+	// hidden until Place shows it, its floors off with it: bWasVisible was left true, so a train out on the line at the
+	// start (a game loaded on the ride, a session begun mid-run) stayed invisible, floors solid, until its next tunnel
 	SetActorHiddenInGame(true);
+	for (UBoxComponent* B : Floors)
+	{
+		B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+	bWasVisible = false;
 }
 
 void ALyudTrain::BuildCar(int32 C)
@@ -339,6 +346,25 @@ void ALyudTrain::BuildCar(int32 C)
 			Box(FVector((Edges[K] + Edges[K + 1]) * 0.5, Side * 137.0, 260.0), FVector((Edges[K + 1] - Edges[K]) * 0.5, 4.0, 140.0));
 		}
 	}
+	// the doorways' shut leaves: a box each, solid while the doors are shut (UpdateDoors), so nobody walks out of a
+	// moving car through them into the sea (the leaves are meshes without collision)
+	for (FDoor& D : Doors)
+	{
+		if (D.Car != C)
+		{
+			continue;
+		}
+		UBoxComponent* G = NewObject<UBoxComponent>(this);
+		G->SetupAttachment(Root);
+		G->SetBoxExtent(FVector(60.0, 4.0, 140.0));
+		G->SetCollisionProfileName(UCollisionProfile::BlockAllDynamic_ProfileName);
+		G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		G->SetCanEverAffectNavigation(false);
+		G->RegisterComponent();
+		G->SetRelativeLocation(FVector(D.X * 100.0, D.Side * 137.0, 260.0));
+		AddInstanceComponent(G);
+		D.Gate = G;
+	}
 	for (int32 E = -1; E <= 1; E += 2)
 	{
 		// the end toward a neighbouring car (car C couples to C + 1 at -X and to C - 1 at +X) has the gangway's door:
@@ -408,6 +434,14 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 		for (UBoxComponent* B : Floors)
 		{
 			B->SetCollisionEnabled(bShow ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+		}
+		for (const FDoor& D : Doors)
+		{
+			if (UBoxComponent* G = D.Gate.Get())
+			{
+				const bool bShut = D.Side >= 0 || DoorOpen < 0.5f;
+				G->SetCollisionEnabled(bShow && bShut ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+			}
 		}
 		bWasVisible = bShow;
 	}
@@ -574,6 +608,14 @@ void ALyudTrain::UpdateDoors(float DeltaSeconds)
 	{
 		const float Open = D.Side < 0 ? E : 0.f;
 		const double Hw = 1.40 - 0.03;
+		if (UBoxComponent* G = D.Gate.Get())
+		{
+			const ECollisionEnabled::Type Want = Open < 0.5f ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision;
+			if (G->GetCollisionEnabled() != Want)
+			{
+				G->SetCollisionEnabled(Want);
+			}
+		}
 		if (UStaticMeshComponent* A = D.LeafA.Get())
 		{
 			A->SetRelativeLocation(FVector((D.X - LeafX - 0.60 * Open) * 100.0, D.Side * Hw * 100.0, 115.0));
@@ -583,7 +625,7 @@ void ALyudTrain::UpdateDoors(float DeltaSeconds)
 			B->SetRelativeLocation(FVector((D.X + LeafX + 0.60 * Open) * 100.0, D.Side * Hw * 100.0, 115.0));
 		}
 	}
-	// the doorway's collision: the side wall boxes leave the openings free already; shut leaves block nothing yet
+	// the doorway's collision: the side wall boxes leave the openings free, each doorway's Gate (BuildCar) shuts it
 }
 
 void ALyudTrain::UpdateLights()

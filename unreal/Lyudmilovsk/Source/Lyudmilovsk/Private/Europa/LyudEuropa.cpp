@@ -1323,6 +1323,17 @@ void ULyudEuropaSubsystem::Tick(float DeltaTime)
 	{
 		SetOnEuropa(bThere);
 	}
+	// home by another way with the lock left dry (the craft's splash-down off the beach, a developer teleport): its sea
+	// hatch only gives with the sea on both sides, and only its computer inside floods it, so it would stay shut for good.
+	// It fills itself behind him (both inner hatches shut first; not while a bird is flown from the room)
+	if (Climb.Num() == 0 && !bOnEuropa && Cast<AHeroCharacter>(Hero) && Airlock->GetState() == ELyudAirlockState::Dry
+		&& !Airlock->IsInside(Hero->GetActorLocation()))
+	{
+		Site->Lid.Snap(false);
+		Airlock->SetInnerLidOpen(false, true);
+		FString Why;
+		Airlock->PressButton(Why);
+	}
 	if (bOnEuropa)
 	{
 		TickEuropa(*Hero, *PC, DeltaTime);

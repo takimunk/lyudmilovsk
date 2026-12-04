@@ -1128,6 +1128,16 @@ void ULyudTransportSubsystem::SitDown(int32 Cabin, int32 K)
 	Hero->SitOn(Cabins[Cabin]->GetRootComponent(), Front, 45.f);
 	SeatedCabin = Cabin;
 	SeatedK = K;
+	// his trip holds the seat he took (it had the count aboard when he got in): people boarding later sit elsewhere, not
+	// into his lap
+	if (Net)
+	{
+		const int32 R = Net->FindRider(LT::PlayerId);
+		if (SimValid(Net->Riders, R) && Net->Riders[R].Cabin == Cabin && Net->Riders[R].State == LT::ERiderState::Riding)
+		{
+			Net->Riders[R].Seat = K;
+		}
+	}
 }
 
 void ULyudTransportSubsystem::StandUp()
@@ -1192,6 +1202,15 @@ void ULyudTransportSubsystem::Carry(const FTransform& Before, const FTransform& 
 	const UActorComponent* Base = Cast<UActorComponent>(Char->GetMovementBaseObject());
 	const AHeroCharacter* Hero = Cast<AHeroCharacter>(Char);
 	// a body nobody plays (the player flies as a bird) has no movement of its own, so no base carries it: by hand
+	if (Hero && Hero->IsSeated() && SeatedCabin >= 0 && Cabins.IsValidIndex(SeatedCabin) && Cabins[SeatedCabin].Get() == Cabin)
+	{
+		// the seat carries him, but in his own Tick, which ran before the cabins moved (this subsystem ticks after the
+		// actors): put him on the seat where it is now, or he is drawn a frame behind the moving cabin and the view shakes
+		const FTransform W = Hero->SeatWorld();
+		Char->SetActorLocationAndRotation(W.GetLocation() + FVector(0.f, 0.f, Char->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()),
+			FRotator(0.f, W.Rotator().Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+		return;
+	}
 	if ((!bAway && Base && Base->GetOwner() == Cabin) || (Hero && Hero->IsSeated()))
 	{
 		return;     // its own base carries it, or it sits (the seat carries it)
@@ -1314,8 +1333,11 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 		LT::FCabin& C = Net->Cabins[I];
 		const bool bIn = Cabins[I] && Cabins[I]->Contains(P - FVector(0, 0, 90.f));
 		C.bPlayerAboard = bIn;
-		// standing in the doorway holds the doors
-		C.bHold = Cabins[I] && !bIn && C.State == LT::ECabinState::Dwelling && FVector::Dist2D(Cabins[I]->DoorPoint(), P) < 110.f;
+		// standing in the doorway holds the doors: outside by the sill, or just inside with the body still in the door's
+		// plane (counted as aboard, he was left out and the shutting leaf's box closed on his capsule)
+		const float DoorReach = bIn ? 58.f : 110.f;      // inside: the sill ~20 cm out of the wall, the capsule 34 cm round
+		C.bHold = Cabins[I] && (C.State == LT::ECabinState::Dwelling || C.State == LT::ECabinState::Idle)
+			&& FVector::Dist2D(Cabins[I]->DoorPoint(), P) < DoorReach;
 		if (bIn)
 		{
 			In = I;
