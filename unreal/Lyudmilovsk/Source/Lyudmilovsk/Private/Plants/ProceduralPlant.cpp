@@ -20,6 +20,7 @@
 #include "Plants/GameCalendar.h"
 #include "Plants/PlantHerb.h"
 #include "Plants/PlantMeshes.h"
+#include "Plants/ProceduralForest.h"
 #include "Plants/TreeBakeCache.h"
 #include "StaticMeshResources.h"
 #include "UObject/ConstructorHelpers.h"
@@ -784,6 +785,19 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 	ShownAge = Age;
 	ShownDay = Day;
 	bShownSummary = bSummary;
+	if (bDeferShape)
+	{
+		// a forest's live tree has its shape now: the forest hides its baked tree in this same frame
+		bDeferShape = false;
+		if (AProceduralForest* LiveForest = Cast<AProceduralForest>(GetOwner()))
+		{
+			LiveForest->LiveShaped(this);
+		}
+		if (UTreeBakeCache* BakeCache = GetWorld() ? GetWorld()->GetSubsystem<UTreeBakeCache>() : nullptr)
+		{
+			BakeCache->NoteBusyFrame();
+		}
+	}
 }
 
 void AProceduralPlant::DrawHangingFruit()
@@ -1319,6 +1333,22 @@ void AProceduralPlant::BeginPlay()
 			}
 		}
 	}
+	if (bDeferShape && !IsHerb() && GetWorld()->IsGameWorld())
+	{
+		// a forest's live tree: the materials, skeleton and leaf meshes in this frame, the shape in a later one (Tick: it is
+		// due at once and waits for room in the frame's re-shaping budget); nothing of it is drawn until then, and the
+		// forest's baked tree stays in its place
+		EnsureMeshes();
+		DeferFrame = GFrameCounter;
+		SinceUpdate = FMath::Max(UpdateInterval, 0.f);
+		if (UTreeBakeCache* BakeCache = GetWorld()->GetSubsystem<UTreeBakeCache>())
+		{
+			BakeCache->NoteBusyFrame();
+		}
+		UpdateTickRate();
+		return;
+	}
+	bDeferShape = false;
 	Apply(GetAge(), CurrentDay(), WantsSummary());
 	UpdateTickRate();
 }
@@ -1367,6 +1397,11 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	ON_SCOPE_EXIT { UpdateTickRate(); };
+	if (bDeferShape && DeferFrame == GFrameCounter)
+	{
+		// a forest's live tree made its materials and meshes this frame (BeginPlay): its shape from the next frame on
+		return;
+	}
 	if (PinnedGrowth >= 0.f && DevAge < 0.f && DevDay < 0.f && IsHerb())
 	{
 		// a herb pinned by a garden (SetGrowth): nothing grows, falls or ripens by itself; SetGrowth re-shapes it

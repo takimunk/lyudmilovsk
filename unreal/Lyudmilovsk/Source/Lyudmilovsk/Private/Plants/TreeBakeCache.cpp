@@ -277,6 +277,9 @@ void UTreeBakeCache::Tick(float DeltaTime)
 		}
 	}
 	if (FPlatformTime::Seconds() < NextFinishTime) return;
+	// a forest's live tree was built this frame (NoteBusyFrame): the finish (tens of ms too) waits a frame, unless the
+	// calendar has jumped and the kinds are wanted at once
+	if (BusyFrame == GFrameCounter && UrgentJobs == 0) return;
 	TSharedPtr<FJob> Job;
 	{
 		FScopeLock Lock(&FinishedLock);

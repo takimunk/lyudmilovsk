@@ -473,12 +473,32 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 			P->SharedBarkNormal = Normal;
 			P->SharedLeafDetail = Detail;
 		}
+		// its shape is built in a later frame, under the plants' shared re-shaping budget (before: skeleton, meshes, wood,
+		// leaves and ground traces all inside FinishSpawning, tens of ms in this one frame); the baked tree stays until
+		// the plant says it stands (LiveShaped)
+		P->bDeferShape = true;
+		T.Live = P;
 		P->FinishSpawning(T.Xf);
 		Built++;
 		LiveBuiltInFrame++;
-		T.Live = P;
 		LiveCount++;
-		SetHidden(T, true);
+		if (!P->bDeferShape)
+		{
+			// shaped at once after all
+			SetHidden(T, true);
+		}
+	}
+}
+
+void AProceduralForest::LiveShaped(const AProceduralPlant* Shaped)
+{
+	for (FTree& T : Trees)
+	{
+		if (T.Live.Get() == Shaped)
+		{
+			SetHidden(T, true);
+			return;
+		}
 	}
 }
 

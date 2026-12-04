@@ -116,6 +116,8 @@ public:
 	 * Returns true while this forest waits for its frame (its tick does nothing else then).
 	 */
 	bool ApplyQuality(bool bForce = false);
+	/** A live tree this forest spawned has built its shape (AProceduralPlant::bDeferShape): its baked tree is hidden now. */
+	void LiveShaped(const AProceduralPlant* Shaped);
 	/** Trees farther than this are not drawn now, cm (CullDistance x lyud.Forest.DistanceScale). */
 	float GetDrawDistance() const;
 	bool QualityShadows() const;

@@ -140,7 +140,17 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
 
+	/**
+	 * Set before FinishSpawning by a forest for its live tree: BeginPlay only makes the materials, skeleton and leaf meshes;
+	 * the shape (wood, leaves, litter, fruit) is built by the first tick of a later frame, under the frame's shared
+	 * re-shaping budget, and the forest is told then (AProceduralForest::LiveShaped) so it hides its baked tree in the
+	 * same frame. Cleared when the plant has its shape (or at BeginPlay when it could not wait: a herb).
+	 */
+	bool bDeferShape = false;
+
 private:
+	/** The frame BeginPlay put the shape off in: not built in that same frame. */
+	uint64 DeferFrame = 0;
 	const FPlantSpecies& GetSpecies() const;
 	bool IsHerb() const;
 	/** The pot it stands in now (None: in the ground) and its diameter, cm. */

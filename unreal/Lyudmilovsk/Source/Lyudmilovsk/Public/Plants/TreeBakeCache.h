@@ -62,6 +62,8 @@ public:
 	const FTreeBaked* Request(FName Species, uint32 Seed, float Age, float Day, float RebakeDays, const FVector& LodDistances, int32 FirstLod = 0);
 	/** A user that draws a kind without asking for it often (the forest floor's seedlings) says it still does: the kind is not let go. */
 	void Touch(FName Species, uint32 Seed, float Age, int32 FirstLod = 0);
+	/** The game thread did something heavy this frame (a forest's live tree was built): no finished bake is turned into a mesh in the same frame. */
+	void NoteBusyFrame() { BusyFrame = GFrameCounter; }
 	/** The textures made for a species (null until one of its kinds has been finished). */
 	bool GetSpeciesTextures(FName Species, UTexture2D*& Albedo, UTexture2D*& Normal, UTexture2D*& LeafDetail) const;
 	/**
@@ -113,6 +115,7 @@ private:
 	int32 VersionSerial = 0;
 	int32 Evicted = 0;
 	double NextSweepTime = 0.0;
+	uint64 BusyFrame = 0;
 	int64 TotalTris[4] = {};
 	UPROPERTY(Transient) TArray<TObjectPtr<UObject>> KeepAlive;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInterface> BarkMaterial;
