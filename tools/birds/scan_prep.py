@@ -574,7 +574,6 @@ def fill_patches(bm, faces, cf, cu, ua, tf, tu, us, ths, R):
         _, _, vt = np.linalg.svd(Pv - c0, full_matrices=False)
         a2 = np.stack([(Pv - c0) @ vt[0], (Pv - c0) @ vt[1]], 1)
         lo, hi = a2.min(0), a2.max(0)
-        ext = max(float((hi - lo).max()), 1e-9)
         # fit into the slot (u: ci*slot_w .. +slot_w, v: BAND .. 1) with a margin, aspect kept
         sw, sh = slot_w * 0.9, (1 - BAND) * 0.9
         sc = min(sw / max(hi[0] - lo[0], 1e-9), sh / max(hi[1] - lo[1], 1e-9))

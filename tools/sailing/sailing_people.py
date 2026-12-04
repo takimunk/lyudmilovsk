@@ -447,7 +447,6 @@ def build():
     s = load(SAILING)
     fd = load(FOLK)
     people = fd["people"]
-    by_key = {p["key"]: p for p in people}
     # what this script wrote last time comes off first (the staff's old jobs back, our duties gone): then the same pick again
     strings = {lang: load(STRINGS % lang) for lang in LANGS}
     for p in people:
