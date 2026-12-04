@@ -1,4 +1,5 @@
 #include "Fishing/LyudRowBoat.h"
+#include "LyudPrimitive.h"
 
 #include "NpcDialogue.h"
 #include "City/LyudCityThings.h"
@@ -165,17 +166,6 @@ namespace
 		return Mesh;
 	}
 
-	void BoatNoLumen(UPrimitiveComponent* C)
-	{
-		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		C->SetGenerateOverlapEvents(false);
-		C->SetMobility(EComponentMobility::Movable);
-		// it moves every frame: out of the Lumen scene and distance fields (the perf checklist)
-		C->bAffectDynamicIndirectLighting = false;
-		C->bAffectDistanceFieldLighting = false;
-		C->SetCanEverAffectNavigation(false);
-	}
-
 	int32 BoatDay(const UWorld* World)
 	{
 		return int32(UGameCalendar::NowIn(World).GetTicks() / ETimespan::TicksPerDay);
@@ -241,7 +231,7 @@ UStaticMeshComponent* ALyudRowBoat::Piece(const TCHAR* Name, UStaticMesh* Mesh, 
 {
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this, Name, RF_Transient);
 	C->SetupAttachment(Parent);
-	BoatNoLumen(C);
+	LyudPrimitive::MovingNoLumen(C);
 	C->SetStaticMesh(Mesh);
 	if (UMaterialInstanceDynamic* M = Paint(Tint))
 	{

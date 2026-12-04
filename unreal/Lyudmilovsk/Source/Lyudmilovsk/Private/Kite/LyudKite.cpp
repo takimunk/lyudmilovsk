@@ -1,6 +1,7 @@
 // Kites: the hero's on its reel or its two handles, the town's, the bench's test kites, the ones caught in trees (see
 // Public/Kite/LyudKite.h, docs/kites.md).
 #include "Kite/LyudKite.h"
+#include "LyudPrimitive.h"
 
 #include "Audio/LyudSoundscape.h"
 #include "../Birds/BirdPerches.h"
@@ -80,17 +81,6 @@ namespace
 	LyudKite::FVec ToM(const FVector& Cm) { return LyudKite::FVec(Cm.X * 0.01, Cm.Y * 0.01, Cm.Z * 0.01); }
 	FVector ToCm(const LyudKite::FVec& M) { return FVector(M.X * 100.0, M.Y * 100.0, M.Z * 100.0); }
 	FVector ToDir(const LyudKite::FVec& V) { return FVector(V.X, V.Y, V.Z); }
-
-	void NoLumen(UPrimitiveComponent* C)
-	{
-		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		C->SetGenerateOverlapEvents(false);
-		C->SetMobility(EComponentMobility::Movable);
-		// it moves every frame: out of the Lumen scene and distance fields (the perf checklist)
-		C->bAffectDynamicIndirectLighting = false;
-		C->bAffectDistanceFieldLighting = false;
-		C->SetCanEverAffectNavigation(false);
-	}
 
 	/** The colourways: the sail's two halves (the box kite's two cells), the tail's bows. Our own, bright against the sky. */
 	struct FColours { FLinearColor A, B, Tail; };
@@ -486,7 +476,7 @@ void ALyudKite::Build(int32 InShape, int32 Colours, bool bWithReel)
 	const FBuilt& Body = SailMesh(Shape);
 	Sail = NewObject<UStaticMeshComponent>(this, TEXT("Sail"), RF_Transient);
 	Sail->SetupAttachment(Root);
-	NoLumen(Sail);
+	LyudPrimitive::MovingNoLumen(Sail);
 	Sail->SetUsingAbsoluteLocation(true);
 	Sail->SetUsingAbsoluteRotation(true);
 	Sail->SetUsingAbsoluteScale(true);
@@ -498,7 +488,7 @@ void ALyudKite::Build(int32 InShape, int32 Colours, bool bWithReel)
 	// one line, or a stunt kite's two (the second line's pieces after the first's)
 	Line = NewObject<UInstancedStaticMeshComponent>(this, TEXT("Line"), RF_Transient);
 	Line->SetupAttachment(Root);
-	NoLumen(Line);
+	LyudPrimitive::MovingNoLumen(Line);
 	Line->SetUsingAbsoluteLocation(true);
 	Line->SetUsingAbsoluteRotation(true);
 	Line->SetUsingAbsoluteScale(true);
@@ -518,7 +508,7 @@ void ALyudKite::Build(int32 InShape, int32 Colours, bool bWithReel)
 		const FBuilt& Piece = Shape == ShapeDragon ? RibbonMesh() : BowMesh();
 		Tail = NewObject<UInstancedStaticMeshComponent>(this, TEXT("Tail"), RF_Transient);
 		Tail->SetupAttachment(Root);
-		NoLumen(Tail);
+		LyudPrimitive::MovingNoLumen(Tail);
 		Tail->SetUsingAbsoluteLocation(true);
 		Tail->SetUsingAbsoluteRotation(true);
 		Tail->SetUsingAbsoluteScale(true);
@@ -537,7 +527,7 @@ void ALyudKite::Build(int32 InShape, int32 Colours, bool bWithReel)
 		const FBuilt& Held = Shape == ShapeStunt ? HandleMesh() : ReelMesh();
 		Reel = NewObject<UStaticMeshComponent>(this, TEXT("Reel"), RF_Transient);
 		Reel->SetupAttachment(Root);
-		NoLumen(Reel);
+		LyudPrimitive::MovingNoLumen(Reel);
 		Reel->SetStaticMesh(Held.Mesh);
 		PaintSlots(Reel, Held.Slots, Col);
 		Reel->SetCastShadow(true);
@@ -546,7 +536,7 @@ void ALyudKite::Build(int32 InShape, int32 Colours, bool bWithReel)
 		{
 			LeftHandle = NewObject<UStaticMeshComponent>(this, TEXT("LeftHandle"), RF_Transient);
 			LeftHandle->SetupAttachment(Root);
-			NoLumen(LeftHandle);
+			LyudPrimitive::MovingNoLumen(LeftHandle);
 			LeftHandle->SetStaticMesh(Held.Mesh);
 			PaintSlots(LeftHandle, Held.Slots, Col);
 			LeftHandle->SetCastShadow(true);
