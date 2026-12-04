@@ -47,7 +47,7 @@
 static TAutoConsoleVariable<int32> CVarFloor(TEXT("lyud.ForestFloor"), 1, TEXT("0 hides the forest floor's ground cover, litter and debris (AForestFloor)."));
 static TAutoConsoleVariable<float> CVarFloorDensity(TEXT("lyud.ForestFloor.Density"), 1.f,
 	TEXT("Multiplies the forest floor's density (applied at the next layout; graphics levels: Foliage). 0.5 for a slow machine."), ECVF_Scalability);
-static TAutoConsoleVariable<int32> CVarFloorShadows(TEXT("lyud.ForestFloor.Shadows"), 1, TEXT("0: no forest floor piece casts a shadow (logs, stumps, boulders, branches, roots do by default)."));
+static TAutoConsoleVariable<int32> CVarFloorShadows(TEXT("lyud.ForestFloor.Shadows"), 1, TEXT("0: no forest floor piece casts a shadow (logs, stumps, boulders, branches, roots do by default). Graphics levels: Foliage."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarFloorDebug(TEXT("lyud.ForestFloor.Debug"), 0, TEXT("1: print the forest floor's state on screen."));
 static TAutoConsoleVariable<float> CVarFloorWet(TEXT("lyud.ForestFloor.Wet"), -1.f, TEXT("Force the forest floor's wetness 0..1 (negative: the weather's)."));
 static TAutoConsoleVariable<float> CVarFloorRime(TEXT("lyud.ForestFloor.Rime"), -1.f, TEXT("Force rime on the litter and the moss 0..1 (negative: the weather's)."));
@@ -1705,6 +1705,16 @@ void AForestFloor::Tick(float DeltaSeconds)
 	}
 	if (TreeCount == 0) return;
 	EnsureKinds();
+	// the graphics level's shadows (BuildKind set them as the level was then): the components are touched only on a change
+	const int32 FloorShadows = CVarFloorShadows.GetValueOnGameThread() > 0 ? 1 : 0;
+	if (FloorShadows != ShadowsShown)
+	{
+		ShadowsShown = FloorShadows;
+		for (const FKind* K : Kinds)
+		{
+			if (K->bShadow && Comps.IsValidIndex(K->Comp)) Comps[K->Comp]->SetCastShadow(FloorShadows != 0);
+		}
+	}
 	FVector Camera;
 	if (!CameraLocation(Camera)) return;
 	const float Day = CurrentDay();
