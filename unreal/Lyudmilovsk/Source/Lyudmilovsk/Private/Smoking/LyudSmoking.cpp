@@ -268,7 +268,9 @@ void ULyudSmoking::ReturnOneToPack()
 	{
 		return;
 	}
-	if (Inv->Count(PackId) < 1)
+	// its pack is gone (it was the last one in it): the pack is back with that one cigarette, beside any whole packs he has
+	// (a whole pack has no room for it: put "back" into one, it was lost)
+	if (Inv->Count(PackId) < 1 || !Inv->Started.Contains(PackId))
 	{
 		Inv->Add(PackId);
 		Inv->Started.Add(PackId, 1.f / SmokingKit::PerPack);
