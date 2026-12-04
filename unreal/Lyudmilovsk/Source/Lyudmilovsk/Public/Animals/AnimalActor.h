@@ -77,6 +77,10 @@ public:
 	 *  moves it in steps of a fraction of a second) the place and the heading too. ResetPlace: the next one is a jump. */
 	void Place(const FVector& Location, float YawDeg, float PitchDeg, float RollDeg, bool bFar);
 	void ResetPlace() { bPlaced = false; }
+	/** A spare body given to another animal: the next place is a jump and nothing of the last one's motion is kept (its
+	 *  clips' blend, the head's turn, the mouth, the panting): the new clip starts whole instead of fading in from the old
+	 *  animal's last pose. */
+	void ResetMotion();
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;

@@ -695,6 +695,22 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 	SetActorLocationAndRotation(ShownPos, FRotator(ShownPitch, ShownYaw, ShownRoll));
 }
 
+void AAnimalActor::ResetMotion()
+{
+	bPlaced = false;
+	PlayingClip = NAME_None;
+	bLookActive = false;
+	LookWeight = 0.f;
+	JawPulse = JawHold = 0.f;
+	JawTrain = 0;
+	Pant = 0.f;
+	if (UAnimalAnimInstance* A = Anim())
+	{
+		A->Layers.Reset();
+		A->Over = FAnimalOverlay();
+	}
+}
+
 void AAnimalActor::SetLookTarget(FVector WorldPoint, bool bActive)
 {
 	bLookActive = bActive;
