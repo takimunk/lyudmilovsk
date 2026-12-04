@@ -416,7 +416,8 @@ USoundBase* ULyudMusic::Cue(int32 Track)
 	const USoundBase* OnDisc = Disc ? Disc->Sound.Get() : nullptr;
 	for (auto It = CueCache.CreateIterator(); It; ++It)
 	{
-		if (It.Value() && It.Value() != OnRadio && It.Value() != OnDisc)
+		const USoundBase* Held = It.Value().Get();
+		if (Held && Held != OnRadio && Held != OnDisc)
 		{
 			It.RemoveCurrent();
 		}
