@@ -13,6 +13,7 @@
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "People/PeopleLife.h"
 #include "Plants/GameCalendar.h"
 #include "Sky/Ephemeris.h"
 #include "Sky/LyudSky.h"
@@ -391,6 +392,14 @@ void ALyudSkyEvents::CheckMeteor(const FVector& Cam, const FVector& Look)
 		return;
 	}
 	LastFallen = Fallen;
+	// on a shower's night the townsfolk outdoors look up at a bright one too (their manners' sky show, as at the fireworks)
+	if (!ShowerId.IsEmpty() && PerHour >= 10.f)
+	{
+		if (UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this))
+		{
+			People->SetSkyShow(TEXT("meteors"), 0.5f, 5.f);
+		}
+	}
 	// seen: the hero outdoors and the streak's middle in view
 	const FVector Mid = Meteors->LastFrom() + Meteors->LastDir() * 15000.f;
 	if (!Sky->IsPlayerOutdoors() || !InView(Look, Mid - Cam, ViewDeg))
