@@ -472,12 +472,9 @@ void ULyudSoundscapeSubsystem::FillPool(FName Id, FPool& P)
 	const FString Name = Id.ToString();
 	for (int32 N = 1; N <= 12; N++)
 	{
-		const FString Package = FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d"), P.Group, *Name, N);
-		if (!FPackageName::DoesPackageExist(Package))
-		{
-			break;
-		}
-		USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("%s.S_%s_%02d"), *Package, *Name, N), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		// probed by loading, as LoadSounds did (not by DoesPackageExist: were that ever wrong in a packaged build, the pool
+		// would be silent; PrefetchGroup being wrong only costs the background read)
+		USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d.S_%s_%02d"), P.Group, *Name, N, *Name, N), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		if (!S)
 		{
 			break;
