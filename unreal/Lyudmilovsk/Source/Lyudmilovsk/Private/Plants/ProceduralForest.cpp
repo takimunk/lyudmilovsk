@@ -33,6 +33,9 @@ static TAutoConsoleVariable<int32> CVarForestCastShadows(TEXT("lyud.Forest.Shado
 static TAutoConsoleVariable<float> CVarForestWindDistance(TEXT("lyud.Forest.WindDistance"), 0.f,
 	TEXT("Forest trees farther than this many metres stand still: no wind in their vertices, and the virtual shadow map keeps their shadows cached (0: wind everywhere; graphics levels: Foliage)."), ECVF_Scalability);
 
+static TAutoConsoleVariable<int32> CVarForestMinLod(TEXT("lyud.Forest.MinLod"), 0,
+	TEXT("Forest trees are baked from this LOD of the four on (0: all four; 1: without the full tree, the nearest are drawn with their limbs and a third of the leaf clusters; 2: leaf cards only). The nearest LODs are most of a kind's mesh memory and of the triangles near the camera; a change bakes the kinds again in the background (graphics levels: Foliage)."), ECVF_Scalability);
+
 namespace
 {
 	using PlantModel::Hash01;
@@ -318,9 +321,12 @@ void AProceduralForest::SyncBakes(float Day)
 {
 	UTreeBakeCache* Cache = GetWorld() ? GetWorld()->GetSubsystem<UTreeBakeCache>() : nullptr;
 	if (!Cache) return;
+	// the graphics level's nearest LOD (a kind without its nearest LODs is a kind of its own in the cache: after a change
+	// the groups keep drawing the bake they have until the new one is ready; the old one is let go by the cache in time)
+	const int32 FirstLod = FMath::Clamp(CVarForestMinLod.GetValueOnGameThread(), 0, 2);
 	for (FGroup& G : Groups)
 	{
-		const FTreeBaked* B = Cache->Request(G.Species, G.BakeSeed, G.Age, Day, RebakeDays, LodDistances * 0.01);
+		const FTreeBaked* B = Cache->Request(G.Species, G.BakeSeed, G.Age, Day, RebakeDays, LodDistances * 0.01, FirstLod);
 		if (!B || B->Version == G.Version || !B->Mesh || !G.Comp.IsValid()) continue;
 		G.Comp->SetStaticMesh(B->Mesh);
 		G.Comp->SetMaterial(0, B->Wood);
