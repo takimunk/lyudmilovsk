@@ -1,0 +1,48 @@
+{
+ "_doc": "Diary pages «Прочитанное» and «Услышанное» (SLyudDiary MemoryPage, ULyudCityThings::ReadViews/HeardViews): titles, counts, the begun row and empty hints.",
+ "city.mem.heard.empty": {
+  "ru": "Ещё ни о чём не расспрашивал. За стойкой всегда есть с кем поговорить.",
+  "en": "Asked about nothing yet. There is always someone to talk to behind a counter.",
+  "ja": "まだ何も尋ねていない。カウンターの向こうには、いつでも話し相手がいる。"
+ },
+ "city.mem.heard.sum": {
+  "ru": "Услышано тем: {0} из {1}",
+  "en": "Topics heard: {0} of {1}",
+  "ja": "聞いた話題：{1}のうち{0}"
+ },
+ "city.mem.heard.title": {
+  "ru": "Услышанное",
+  "en": "Heard",
+  "ja": "聞いたこと"
+ },
+ "city.mem.heard.town": {
+  "ru": "Разговоры в городе",
+  "en": "Talk of the town",
+  "ja": "町のうわさ"
+ },
+ "city.mem.read.begun": {
+  "ru": "Начато",
+  "en": "Begun",
+  "ja": "読みかけ"
+ },
+ "city.mem.read.empty": {
+  "ru": "Пока ничего не дочитал. Книги, газеты и объявления лежат по всему городу.",
+  "en": "Nothing read to the end yet. Books, newspapers and notices lie all over town.",
+  "ja": "まだ最後まで読んだものはない。本や新聞、貼り紙は町じゅうにある。"
+ },
+ "city.mem.read.page": {
+  "ru": "{0} (с. {1} из {2})",
+  "en": "{0} (p. {1} of {2})",
+  "ja": "{0}（{2}ページ中{1}ページ）"
+ },
+ "city.mem.read.sum": {
+  "ru": "Прочитано: {0} из {1}",
+  "en": "Read: {0} of {1}",
+  "ja": "読み終えたもの：{1}のうち{0}"
+ },
+ "city.mem.read.title": {
+  "ru": "Прочитанное",
+  "en": "Read",
+  "ja": "読んだもの"
+ }
+}
