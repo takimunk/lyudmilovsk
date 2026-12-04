@@ -400,6 +400,14 @@ void AHeroCharacter::ReadInput(float DeltaSeconds)
 		CrouchAlpha = FMath::FInterpConstantTo(CrouchAlpha, 0.f, DeltaSeconds, 2.2f);
 		return;
 	}
+	// on a ladder the rungs hold the body: taken crouched (the movement is off there, so the crouch could not end) he climbed
+	// folded on his haunches, the trunk tipped into the rungs
+	if (const ULyudLadderClimber* OnLadder = FindComponentByClass<ULyudLadderClimber>(); OnLadder && OnLadder->IsOnLadder())
+	{
+		bCrouchToggled = false;
+		CrouchAlpha = FMath::FInterpConstantTo(CrouchAlpha, 0.f, DeltaSeconds, 2.2f);
+		return;
+	}
 	// in the water C and Ctrl dive and sink (ULyudSwimComponent): no crouch
 	if (Swim && Swim->IsSwimming())
 	{
