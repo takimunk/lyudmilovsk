@@ -83,7 +83,7 @@ public:
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UTreeBakeCache, STATGROUP_Tickables); }
 	virtual bool IsTickableInEditor() const override { return false; }
 
-	/** Worker threads at most (twice as many after a jump of the calendar). */
+	/** Worker threads at most (twice as many after a jump of the calendar) when lyud.Plants.BakeWorkers (the Foliage level's) is 0. */
 	int32 MaxWorkers = 3;
 	/** A bake more than this many days away from the date asked for is redone urgently. */
 	float UrgentDays = 45.f;
