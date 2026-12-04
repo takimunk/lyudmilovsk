@@ -1,4 +1,5 @@
 #include "Birds/BirdPawn.h"
+#include "LyudSimUnits.h"
 #include "LyudMath.h"
 
 #include "BirdAir.h"
@@ -81,7 +82,6 @@ namespace
 		default: return BirdFlight::EStyle::Flapping;
 		}
 	}
-	FVector ToCm(const BirdFlight::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
 	BirdFlight::V3 ToM(const FVector& V) { return BirdFlight::V3(V.X / 100.0, V.Y / 100.0, V.Z / 100.0); }
 }
 
@@ -324,7 +324,7 @@ bool ABirdPawn::IsHeadTracked() const
 
 FVector ABirdPawn::GetVelocityCm() const
 {
-	return Mode == EBirdMode::Swimming ? SwimVel : ToCm(Mode == EBirdMode::Air ? Flight->Ground : BirdFlight::V3());
+	return Mode == EBirdMode::Swimming ? SwimVel : LyudSimUnits::ToUE(Mode == EBirdMode::Air ? Flight->Ground : BirdFlight::V3());
 }
 
 float ABirdPawn::GetAirspeed() const
@@ -774,12 +774,12 @@ void ABirdPawn::StepAir(const FBirdControls& InC, float Dt)
 
 	// move with the collision sphere; land on what is under or ahead, bounce off the rest
 	FHitResult Hit;
-	const FVector Delta = ToCm(Flight->Ground) * Dt;
+	const FVector Delta = LyudSimUnits::ToUE(Flight->Ground) * Dt;
 	SetActorLocation(Loc + Delta, true, &Hit, ETeleportType::None);
 	if (Hit.bBlockingHit)
 	{
 		const FVector Nrm = Hit.ImpactNormal;
-		const FVector V = ToCm(Flight->Vel) / 100.f;
+		const FVector V = LyudSimUnits::ToUE(Flight->Vel) / 100.f;
 		const float Into = -FVector::DotProduct(V, Nrm);
 		const float Speed = V.Size();
 		if (Hit.bStartPenetrating)
@@ -868,7 +868,7 @@ void ABirdPawn::FindLandingSpot(float InFlare)
 		return;
 	}
 	const FVector Start = GetActorLocation();
-	const FVector V = ToCm(Flight->Ground);
+	const FVector V = LyudSimUnits::ToUE(Flight->Ground);
 	const float Speed = V.Size();
 	const FVector Dir = Speed > 30.f ? V / Speed : BodyRot.Vector();
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdLanding), false, this);
@@ -1382,7 +1382,7 @@ bool ABirdPawn::IsWaterBelow(const FVector& At) const
 void ABirdPawn::EnterSwim(const FVector& At)
 {
 	Mode = EBirdMode::Swimming;
-	SwimVel = ToCm(Flight->Vel) * FVector(0.25f, 0.25f, 0.f);
+	SwimVel = LyudSimUnits::ToUE(Flight->Vel) * FVector(0.25f, 0.25f, 0.f);
 	Flight->Vel = BirdFlight::V3();
 	Flight->BurstL = Flight->BurstR = 0;
 	Flare = 0.f;

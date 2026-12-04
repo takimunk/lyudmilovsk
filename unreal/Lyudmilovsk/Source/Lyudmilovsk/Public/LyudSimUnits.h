@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-/** Between the plain-C++ sims' metres (their own V3: float X, Y, Z) and Unreal's centimetres. A named namespace, so unity
+/** Between the plain-C++ sims' metres (their own V3s, with X, Y, Z) and Unreal's centimetres. A named namespace, so unity
  *  builds never see two helpers of one name. */
 namespace LyudSimUnits
 {

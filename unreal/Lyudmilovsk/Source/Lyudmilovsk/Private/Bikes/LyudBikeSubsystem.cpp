@@ -1,4 +1,5 @@
 #include "Bikes/LyudBikeSubsystem.h"
+#include "LyudSimUnits.h"
 
 #include "Bikes/HeroBike.h"
 #include "Bikes/LyudBike.h"
@@ -25,9 +26,6 @@ namespace
 	TAutoConsoleVariable<int32> CVarBikesLog(TEXT("lyud.Bikes.Log"), 0, TEXT("1: residents' bikes log what they do"));
 
 	namespace LPB = LyudPeople;
-
-	FVector BikePeopleToUE(const LPB::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
-	LPB::V3 BikePeopleFromUE(const FVector& V) { return LPB::V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
 
 	FVector BikeJsonVec(const TArray<TSharedPtr<FJsonValue>>& A)
 	{
@@ -302,7 +300,7 @@ void ULyudBikeSubsystem::HeroHas(ALyudBike* Bike, bool bHas)
 	LPB::FWorld* S = Life && Life->IsRunning() ? Life->GetSim() : nullptr;
 	if (S && I != INDEX_NONE && SimIndex[I] >= 0)
 	{
-		S->SetBikeHeld(SimIndex[I], bHas, BikePeopleFromUE(Bike->ParkedAt), Bike->ParkedYaw);
+		S->SetBikeHeld(SimIndex[I], bHas, LyudSimUnits::FromUE<LyudPeople::V3>(Bike->ParkedAt), Bike->ParkedYaw);
 		// back in its own place in the entrance: it lives there again
 		if (!bHas && Homes[I].bValid && FVector::Dist2D(Bike->ParkedAt, Homes[I].Ground) < 80.f)
 		{
@@ -342,7 +340,7 @@ void ULyudBikeSubsystem::BindPeople()
 				// a bike the hero left somewhere else (a loaded game) stands there for its owner too
 				if (Bikes[I]->bMoved)
 				{
-					S->SetBikeHeld(SimIndex[I], false, BikePeopleFromUE(Bikes[I]->ParkedAt), Bikes[I]->ParkedYaw);
+					S->SetBikeHeld(SimIndex[I], false, LyudSimUnits::FromUE<LyudPeople::V3>(Bikes[I]->ParkedAt), Bikes[I]->ParkedYaw);
 				}
 			}
 		}
@@ -395,7 +393,7 @@ void ULyudBikeSubsystem::SyncParked()
 		}
 		// standing where the life has it: its place in the entrance, or wherever its rider left it
 		const bool bHome = (SB.Pos - SB.Home).Len() < 0.05f && Homes[I].bValid;
-		const FVector Want = bHome ? Homes[I].Ground : BikePeopleToUE(SB.Pos);
+		const FVector Want = bHome ? Homes[I].Ground : LyudSimUnits::ToUE(SB.Pos);
 		if (FVector::Dist2D(B->ParkedAt, Want) > 5.f)
 		{
 			FVector G = Want;
@@ -497,7 +495,7 @@ void ULyudBikeSubsystem::PresentPerson(int32 PersonId, ANpcBody* Body, float Del
 		return;
 	}
 	// the body's ground point (PeopleLife traced it) and heading, eased; the lean from the turn
-	const FVector Feet = BikePeopleToUE(P.Pos);
+	const FVector Feet = LyudSimUnits::ToUE(P.Pos);
 	FVector At = Feet;
 	float Z = 0.f;
 	if (!P.bIndoors && TraceGround(Feet, Z))

@@ -1,4 +1,5 @@
 #include "Animals/AnimalFriends.h"
+#include "LyudSimUnits.h"
 #include "LyudSlate.h"
 
 #include "AnimalSim.h"
@@ -236,8 +237,6 @@ namespace
 		return -1.f;
 	}
 
-	FVector SimToUE(const LyudAnimals::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
-
 	/** The little box a friend's name is typed in. */
 	class SAnimalNamePopup : public SCompoundWidget
 	{
@@ -339,7 +338,7 @@ FVector UAnimalFriendSubsystem::HeadOf(int32 Id) const
 		}
 	}
 	const bool bCat = A.Kind == EKind::Cat;
-	return SimToUE(A.Pos) + FVector(FMath::Cos(A.Yaw), FMath::Sin(A.Yaw), 0.0) * (bCat ? 20.0 : 38.0) + FVector(0.0, 0.0, bCat ? 22.0 : 48.0);
+	return LyudSimUnits::ToUE(A.Pos) + FVector(FMath::Cos(A.Yaw), FMath::Sin(A.Yaw), 0.0) * (bCat ? 20.0 : 38.0) + FVector(0.0, 0.0, bCat ? 22.0 : 48.0);
 }
 
 bool UAnimalFriendSubsystem::InSight(const AHeroCharacter& Hero, int32 Id) const
@@ -371,7 +370,7 @@ int32 UAnimalFriendSubsystem::Nearest(float Radius, bool bFriendDog) const
 		{
 			continue;
 		}
-		const double D = FVector::DistSquared(SimToUE(A.Pos), Pawn->GetActorLocation());
+		const double D = FVector::DistSquared(LyudSimUnits::ToUE(A.Pos), Pawn->GetActorLocation());
 		if (D < BestD)
 		{
 			BestD = D;
@@ -403,7 +402,7 @@ void UAnimalFriendSubsystem::PickTarget(const AHeroCharacter& Hero, const APlaye
 	float BestScore = -1e9f;
 	for (const FAnimal& A : Sim.Animals)
 	{
-		const FVector P = SimToUE(A.Pos);
+		const FVector P = LyudSimUnits::ToUE(A.Pos);
 		const float D = (float)FVector::Dist2D(P, Feet);
 		if (D > 600.f || FMath::Abs(P.Z - Feet.Z) > 220.0 || A.Up > 0.f)
 		{
@@ -467,7 +466,7 @@ void UAnimalFriendSubsystem::PickActions(const AHeroCharacter& Hero)
 	const bool bFriend = Sim.IsFriend(Target);
 	const bool bGone = A.Act == EAct::Flee || A.Act == EAct::Climb || A.Act == EAct::Perch || A.Act == EAct::Chase || A.Act == EAct::Hiss;
 	const FVector Feet = Hero.GetActorLocation() - FVector(0.0, 0.0, Hero.GetSimpleCollisionHalfHeight());
-	const float D = (float)FVector::Dist2D(SimToUE(A.Pos), Feet);
+	const float D = (float)FVector::Dist2D(LyudSimUnits::ToUE(A.Pos), Feet);
 	if (bGone)
 	{
 		return;
@@ -605,7 +604,7 @@ bool UAnimalFriendSubsystem::StartHand(EHand Mode, int32 Id)
 	const bool bCat = A.Kind == EKind::Cat;
 	// where the hand will be, told to the animals before they are asked (they come to the palm)
 	const FVector Feet = Hero->GetActorLocation() - FVector(0.0, 0.0, Hero->GetSimpleCollisionHalfHeight());
-	const FVector To = (SimToUE(A.Pos) - Feet).GetSafeNormal2D();
+	const FVector To = (LyudSimUnits::ToUE(A.Pos) - Feet).GetSafeNormal2D();
 	const double Height = Hero->bIsCrouched ? (bCat ? 26.0 : 42.0) : (bCat ? 50.0 : 66.0);
 	Life->SetPlayerHand(true, Feet + To * 52.0 + FVector(0.0, 0.0, Height), Mode == EHand::Food);
 	bool bOk = false;
@@ -734,7 +733,7 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	}
 	// where the palm goes this frame (world)
 	const FVector Feet = Hero.GetActorLocation() - FVector(0.0, 0.0, Hero.GetSimpleCollisionHalfHeight());
-	const FVector At = SimToUE(A.Pos);
+	const FVector At = LyudSimUnits::ToUE(A.Pos);
 	const FVector To = (At - Feet).GetSafeNormal2D();
 	const FVector AFwd(FMath::Cos(A.Yaw), FMath::Sin(A.Yaw), 0.0);
 	FVector Palm, Finger = To, Normal = FVector::DownVector;
@@ -805,7 +804,7 @@ void UAnimalFriendSubsystem::TickWalk(const AHeroCharacter& Hero)
 		return;
 	}
 	const FAnimal& A = Sim.Animals[Sim.Walker];
-	const float D = (float)FVector::Dist2D(SimToUE(A.Pos), Hero.GetActorLocation());
+	const float D = (float)FVector::Dist2D(LyudSimUnits::ToUE(A.Pos), Hero.GetActorLocation());
 	if (A.Friend != EFriend::Heel || D > 900.f)
 	{
 		return;
