@@ -1,4 +1,5 @@
 #include "Birds/BirdPawn.h"
+#include "LyudMath.h"
 
 #include "BirdAir.h"
 #include "BirdBio.h"
@@ -82,7 +83,6 @@ namespace
 	}
 	FVector ToCm(const BirdFlight::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
 	BirdFlight::V3 ToM(const FVector& V) { return BirdFlight::V3(V.X / 100.0, V.Y / 100.0, V.Z / 100.0); }
-	float Ease(float T) { T = FMath::Clamp(T, 0.f, 1.f); return T * T * (3.f - 2.f * T); }
 }
 
 ABirdPawn::ABirdPawn()
@@ -1195,13 +1195,13 @@ void ABirdPawn::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 		const FMinimalViewInfo& A = TransFrom;
 		const FMinimalViewInfo& B = bIn ? Bird : TransTo;
 		const float T = FMath::Clamp(TransT / TransDur, 0.f, 1.f);
-		const float E = Ease(T);
+		const float E = LyudMath::Smooth01(T);
 		// an arc: up over the ground in proportion to the distance, so a long way back never cuts through a hill
 		const float Dist = FVector::Dist(A.Location, B.Location);
 		const FVector Mid = (A.Location + B.Location) * 0.5f + FVector(0, 0, FMath::Min(Dist * 0.22f, 4000.f) + 10.f);
 		const FVector P = FMath::Lerp(FMath::Lerp(A.Location, Mid, E), FMath::Lerp(Mid, B.Location, E), E);
 		// the view turns early and settles: the eye finds the target first
-		const float R = Ease(FMath::Clamp(T * 1.35f, 0.f, 1.f));
+		const float R = LyudMath::Smooth01(FMath::Clamp(T * 1.35f, 0.f, 1.f));
 		OutResult.Location = P;
 		// yaw and pitch turn separately, so the horizon stays level all the way (a quaternion slerp between
 		// two views rolls through a Dutch tilt)

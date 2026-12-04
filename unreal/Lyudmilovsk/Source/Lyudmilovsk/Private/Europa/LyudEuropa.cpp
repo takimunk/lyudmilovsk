@@ -1,4 +1,5 @@
 #include "Europa/LyudEuropa.h"
+#include "LyudMath.h"
 #include "LyudPrimitive.h"
 #include "LyudPlayer.h"
 #include "LyudJson.h"
@@ -163,12 +164,6 @@ namespace
 		C->bAffectDynamicIndirectLighting = false;
 	}
 
-	float Smooth01(float T)
-	{
-		T = FMath::Clamp(T, 0.f, 1.f);
-		return T * T * (3.f - 2.f * T);
-	}
-
 	void Toast(const UObject* Ctx, const TCHAR* Key)
 	{
 		if (ULyudGameScreen* S = ULyudGameScreen::Get(Ctx))
@@ -265,7 +260,7 @@ bool FLyudHatchLid::Update(float DeltaTime, float Seconds)
 		return false;
 	}
 	Openness = FMath::FInterpConstantTo(Openness, Target, DeltaTime, 1.f / FMath::Max(Seconds, 0.05f));
-	Pivot->SetRelativeRotation(FRotator(OpenPitch * Smooth01(Openness), 0.f, 0.f));
+	Pivot->SetRelativeRotation(FRotator(OpenPitch * LyudMath::Smooth01(Openness), 0.f, 0.f));
 	return true;
 }
 
@@ -1573,7 +1568,7 @@ void ULyudEuropaSubsystem::TickClimb(ACharacter& Hero, float DeltaTime)
 			{
 				Climber->Release(0.4f);
 			}
-			SetFeet(Hero, FMath::Lerp(ClimbFrom, K.Feet, Smooth01(T)));
+			SetFeet(Hero, FMath::Lerp(ClimbFrom, K.Feet, LyudMath::Smooth01(T)));
 		}
 		if (T < 1.f)
 		{

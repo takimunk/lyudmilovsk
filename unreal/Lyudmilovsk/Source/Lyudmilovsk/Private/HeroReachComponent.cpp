@@ -1,4 +1,5 @@
 #include "HeroReachComponent.h"
+#include "LyudMath.h"
 
 #include "Components/PrimitiveComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -21,10 +22,6 @@ namespace
 	const FVector NeckUpright = FVector(-0.1f, -0.5f, 0.85f).GetSafeNormal();
 	const FVector NeckTipped = FVector(-0.25f, -0.55f, -0.8f).GetSafeNormal();
 
-	float Ease(float T)
-	{
-		return FMath::SmoothStep(0.f, 1.f, FMath::Clamp(T, 0.f, 1.f));
-	}
 }
 
 UHeroReachComponent::UHeroReachComponent()
@@ -663,7 +660,7 @@ void UHeroReachComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	}
 	StepTime += DeltaTime;
 	const float T = Step.Duration > 0.f ? FMath::Clamp(StepTime / Step.Duration, 0.f, 1.f) : 1.f;
-	const float S = Ease(T);
+	const float S = LyudMath::Ease(T);
 
 	FVector P0, P1;
 	FQuat R0, R1;

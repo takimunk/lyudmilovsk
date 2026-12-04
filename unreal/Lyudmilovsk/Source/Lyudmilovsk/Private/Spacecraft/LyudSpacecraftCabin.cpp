@@ -1,4 +1,5 @@
 #include "Spacecraft/LyudSpacecraft.h"
+#include "LyudMath.h"
 
 #include "Spacecraft/FlightModel.h"
 #include "Components/BoxComponent.h"
@@ -264,12 +265,6 @@ struct ALyudSpacecraft::FCabinData
 
 	// ------------------------------------------------------------------ small helpers
 
-	static float Smooth01(float T)
-	{
-		T = FMath::Clamp(T, 0.f, 1.f);
-		return T * T * (3.f - 2.f * T);
-	}
-
 	/** Between the two ends of a hinge's travel as the kit gives them ("blend them, no sign to guess"). */
 	static FTransform Blend(const FTransform& A, const FTransform& B, float T)
 	{
@@ -295,7 +290,7 @@ struct ALyudSpacecraft::FCabinData
 		static const FTable Lumps;
 		const float F = FMath::FloorToFloat(X);
 		const int32 I = int32(F) & 63;
-		const float A = Smooth01(X - F);
+		const float A = LyudMath::Smooth01(X - F);
 		return FMath::Lerp(Lumps.V[I], Lumps.V[(I + 1) & 63], A);
 	}
 
@@ -1362,25 +1357,25 @@ void ALyudSpacecraft::FCabinData::ApplyParts(ALyudSpacecraft& O, bool bAll)
 	if (bAll || Hatch.Dirty())
 	{
 		Hatch.Shown = Hatch.Cur;
-		DoorNow = Blend(HatchClosed, HatchOpen, Smooth01(Hatch.Cur));
+		DoorNow = Blend(HatchClosed, HatchOpen, LyudMath::Smooth01(Hatch.Cur));
 		SetRel(O, PtHatch, DoorNow);
 	}
 	if (bAll || Wheel.Dirty())
 	{
 		// sealed = home; unsealing spins it turns_to_open turns about its hub
 		Wheel.Shown = Wheel.Cur;
-		SetRot(O, PtWheel, WheelInHatch.GetRotation() * FQuat(FVector::XAxisVector, FMath::DegreesToRadians((1.f - Smooth01(Wheel.Cur)) * WheelTurns * 360.f)));
+		SetRot(O, PtWheel, WheelInHatch.GetRotation() * FQuat(FVector::XAxisVector, FMath::DegreesToRadians((1.f - LyudMath::Smooth01(Wheel.Cur)) * WheelTurns * 360.f)));
 	}
 	if (bAll || Cover.Dirty())
 	{
 		Cover.Shown = Cover.Cur;
-		CoverNow = Blend(CoverClosed, CoverOpen, Smooth01(Cover.Cur));
+		CoverNow = Blend(CoverClosed, CoverOpen, LyudMath::Smooth01(Cover.Cur));
 		SetRel(O, PtLaunchCover, CoverNow);
 	}
 	if (bAll || ChuteCover.Dirty())
 	{
 		ChuteCover.Shown = ChuteCover.Cur;
-		ChuteCoverNow = Blend(ChuteCoverClosed, ChuteCoverOpen, Smooth01(ChuteCover.Cur));
+		ChuteCoverNow = Blend(ChuteCoverClosed, ChuteCoverOpen, LyudMath::Smooth01(ChuteCover.Cur));
 		SetRel(O, PtChuteCover, ChuteCoverNow);
 	}
 	for (int32 I = 0; I < NumToggles; ++I)
@@ -1406,7 +1401,7 @@ void ALyudSpacecraft::FCabinData::ApplyParts(ALyudSpacecraft& O, bool bAll)
 		ArmShown = Arm;
 		if (Arm <= 1.f)
 		{
-			ArmNow = Blend(ArmRest, ArmLeadIn, Smooth01(Arm));
+			ArmNow = Blend(ArmRest, ArmLeadIn, LyudMath::Smooth01(Arm));
 			ArmNow.SetRotation(ArmNow.GetRotation() * FRotator(ArmLiftDeg * FMath::Sin(PI * FMath::Clamp(Arm, 0.f, 1.f)), 0.f, 0.f).Quaternion());
 		}
 		else
@@ -1490,7 +1485,7 @@ void ALyudSpacecraft::FCabinData::TickParts(ALyudSpacecraft& O, float Dt)
 		// a tug that does not give: down its travel and back
 		HandleT += Dt;
 		const float Out = HandleT < 0.12f ? HandleT / 0.12f : FMath::Max(0.f, 1.f - (HandleT - 0.12f) / 0.4f);
-		SetRel(O, PtChuteHandle, Blend(HandleRest, HandlePulled, Smooth01(Out)));
+		SetRel(O, PtChuteHandle, Blend(HandleRest, HandlePulled, LyudMath::Smooth01(Out)));
 		if (HandleT > 0.52f)
 		{
 			HandleT = -1.f;
@@ -1540,9 +1535,9 @@ void ALyudSpacecraft::FCabinData::TickLoose(ALyudSpacecraft& O, float Dt)
 	{
 		FloatClock += Dt;
 	}
-	const float Amp = Smooth01(Float01);
-	const float Sip = bSip ? Smooth01(FMath::Min(SipT / 0.7f, (2.6f - SipT) / 0.7f)) : 0.f;
-	const float Held = Smooth01(Book.Cur);
+	const float Amp = LyudMath::Smooth01(Float01);
+	const float Sip = bSip ? LyudMath::Smooth01(FMath::Min(SipT / 0.7f, (2.6f - SipT) / 0.7f)) : 0.f;
+	const float Held = LyudMath::Smooth01(Book.Cur);
 	FloatShown = Float01;
 	Book.Shown = Book.Cur;
 	if (SipT > 2.6f)

@@ -1,4 +1,5 @@
 #include "Spacecraft/LyudSpacecraft.h"
+#include "LyudMath.h"
 #include "LyudPrimitive.h"
 #include "LyudPlayer.h"
 #include "LyudJson.h"
@@ -176,15 +177,9 @@ namespace LyudFlightImpl
 		C->SetCastShadow(false);
 	}
 
-	float ScSmooth01(float T)
-	{
-		T = FMath::Clamp(T, 0.f, 1.f);
-		return T * T * (3.f - 2.f * T);
-	}
-
 	float ScSmoothStep(float A, float B, float X)
 	{
-		return ScSmooth01((X - A) / FMath::Max(B - A, 1e-6f));
+		return LyudMath::Smooth01((X - A) / FMath::Max(B - A, 1e-6f));
 	}
 
 	/** The hero's own body (and what his hands hold) while he lies on the couch: the eye is put on the seat's eye, but
@@ -1103,7 +1098,7 @@ void ULyudSpaceflightSubsystem::FImpl::StartMove(ULyudSpaceflightSubsystem& O, c
 void ULyudSpaceflightSubsystem::FImpl::TickMove(ULyudSpaceflightSubsystem& O, ACharacter& Hero, float Dt)
 {
 	Move.T += Dt;
-	const float A = ScSmooth01(Move.T / Move.Seconds);
+	const float A = LyudMath::Smooth01(Move.T / Move.Seconds);
 	// over the hatch's sill: the feet lift as he goes through, in the cabin's own frame (it may be rocking on the sea)
 	FVector L = FMath::Lerp(Move.FromLocal, Move.ToLocal, A);
 	L.Z += 42.f * FMath::Sin(PI * A);
@@ -2067,7 +2062,7 @@ void ULyudSpaceflightSubsystem::FImpl::TickSky(ULyudSpaceflightSubsystem& O, flo
 	// universe stays the site's own and the cabin is drawn upright (the model's small tilt in the climb is not shown);
 	// after the swap the universe is eased onto the model's and from then on turns round the upright cabin exactly
 	const FQuat Qm = FRotationMatrix::MakeFromXZ(ScUe(St.FrameX), ScUe(St.FrameZ)).ToQuat();
-	const float W = bFlying ? ScSmooth01(float((St.T - SwapT) / double(BlendSeconds))) : 0.f;
+	const float W = bFlying ? LyudMath::Smooth01(float((St.T - SwapT) / double(BlendSeconds))) : 0.f;
 	const FQuat Turn = FQuat::Slerp(FQuat::Identity, Qm, W);
 	Fix = Turn * Qm.Inverse();
 	const FVector Cab = O.Cabin->GetActorLocation();
@@ -2080,7 +2075,7 @@ void ULyudSpaceflightSubsystem::FImpl::TickSky(ULyudSpaceflightSubsystem& O, flo
 		}
 		PlanetOff = FQuat::FindBetweenNormals(DirWorld(O, Rh(St.PlanetDir)).GetSafeNormal(), Site->PlanetDir.GetSafeNormal());
 	}
-	const FQuat Off = FQuat::Slerp(PlanetOff, FQuat::Identity, bFlying ? ScSmooth01(float(St.T / (SwapT + double(BlendSeconds)))) : 0.f);
+	const FQuat Off = FQuat::Slerp(PlanetOff, FQuat::Identity, bFlying ? LyudMath::Smooth01(float(St.T / (SwapT + double(BlendSeconds)))) : 0.f);
 	SunWorld = DirWorld(O, Rh(St.SunDir)).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
 	PlanetWorld = Off.RotateVector(DirWorld(O, Rh(St.PlanetDir))).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
 	IslandWorld = Off.RotateVector(DirWorld(O, Rh(St.IslandDir))).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);

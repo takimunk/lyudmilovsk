@@ -1,4 +1,5 @@
 #include "Food/LyudHandUse.h"
+#include "LyudMath.h"
 #include "LyudAnimMath.h"
 
 #include "Components/PrimitiveComponent.h"
@@ -27,11 +28,6 @@ namespace
 		TEXT("Things in the hand used at the mouth with the left mouse button (food, cigarettes). 0: the button does nothing."));
 
 	TAutoConsoleVariable<int32> CVarHandDebug(TEXT("lyud.HandUse.Debug"), 0, TEXT("1: log how far the thing at the lips is from them (HANDUSE debug)."));
-
-	float Ease(float T)
-	{
-		return FMath::SmoothStep(0.f, 1.f, FMath::Clamp(T, 0.f, 1.f));
-	}
 
 	FHeroHoldPose Blend(const FHeroHoldPose& A, const FHeroHoldPose& B, float T)
 	{
@@ -227,7 +223,7 @@ FHeroHoldPose ULyudHandUse::PoseNow(float Push) const
 	const FQuat Q = FRotationMatrix::MakeFromXZ(AtMouth.FingerDir, AtMouth.PalmNormal).ToQuat();
 	AtMouth.Pos = LipsPos - FVector(Push, 0.f, 0.f) - Q.RotateVector(Thing.InPalm.TransformPosition(MouthPoint()));
 	// the way there arcs a little low and out, so the thing doesn't come up through the chin
-	FHeroHoldPose P = Blend(Thing.Carry, AtMouth, Ease(AtLips));
+	FHeroHoldPose P = Blend(Thing.Carry, AtMouth, LyudMath::Ease(AtLips));
 	P.Pos += FVector(0.f, 4.f, -5.f) * FMath::Sin(PI * FMath::Clamp(AtLips, 0.f, 1.f));
 	P.Shape = Thing.Carry.Shape;
 	P.BlendTime = Thing.Carry.BlendTime;
@@ -429,10 +425,10 @@ void ULyudHandUse::Tick(float DeltaTime)
 	{
 		const float Dur = Kind == ELyudMouthUse::Big ? Thing.BigAtLips : Thing.SmallAtLips;
 		const float T = PhaseTime / FMath::Max(Dur, 0.05f);
-		Push = Thing.Push * (T < 0.3f ? Ease(T / 0.3f) : 1.f - Ease((T - 0.3f) / 0.7f));
+		Push = Thing.Push * (T < 0.3f ? LyudMath::Ease(T / 0.3f) : 1.f - LyudMath::Ease((T - 0.3f) / 0.7f));
 		if (Kind == ELyudMouthUse::Big)
 		{
-			Push -= 1.5f * Ease((T - 0.45f) / 0.55f);
+			Push -= 1.5f * LyudMath::Ease((T - 0.45f) / 0.55f);
 		}
 	}
 	else if (Phase == EPhase::Steady)
