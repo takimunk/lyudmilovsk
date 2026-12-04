@@ -1057,6 +1057,7 @@
  "ui.gfx.window.full": "Fullscreen",
  "ui.gfx.window.windowed": "Windowed",
  "ui.gfx.power": "Save power in the menu and in the background",
+ "ui.gfx.holdfps": "Lower resolution to hold 30 fps",
  "ui.gfx.details": "Advanced",
  "ui.gfx.group.view_distance": "View distance",
  "ui.gfx.group.shadow": "Shadows",
