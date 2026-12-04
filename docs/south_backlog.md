@@ -29,8 +29,15 @@ What [south.md](south.md) leaves open, the nearest first. Everything here is a p
 - **People** walk the shoulder trail, sit at the belvedere, mend nets at the shed, keep the hives, watch the starlings
   from the hide and play at the brook (south.md "People", `tools/town/south_people.py`). Not yet: the cliff walk, the sea
   trail and the spring trail have nobody of their own; the hero's seats are not claimed against the townsfolk; the
-  ornithologist's quests could send the hero to the hide at dusk.
-- **Quests**: the places are plain map places (found by walking up); no quest uses them.
+  ornithologist sends the hero to the hide at dusk (`sorokin_falcon`) but has no duty there himself.
+- **Quests**: three side quests of the story people send the hero down here (docs/quests.md "The coast quests"): Aya's
+  `aya_coast` (the spring trail: Devil's Stone, the orchard, the ravine, a bottle filled at the spring), Sorokin's
+  `sorokin_falcon` (the cliff walk's pillbox and pine, the hide at sunset) and Lange's `lange_mouth` (the stair, a fish
+  at the brook's mouth). The yacht school's `sail_bottle` and `sail_lost_mark` use the wreck and the mouth, `town_road`
+  the town trail. Not yet: the engine cannot tell the hide was reached at dusk (the journal and Sorokin ask for it), the
+  orchard's beekeeper and the shed's fishermen give nothing (townsfolk: their days do not bring them here reliably in
+  autumn, `tools/townchatsim/run.sh where`), the belvedere's coin viewer, the boards and the stele are no quest's step
+  (`read <spot>` is sent but the quest checkers do not know the south's spots), and the new lines are not voiced.
 - **Animals**: `tools/bird_habitats.py` and `tools/animal_map.py` are re-run after the land changed, but no habitat was
   drawn for the new land on purpose (kingfisher and dipper on the brook, bees at the hives, a heron at the mouth).
   Since interactives item 43: the brook has bird places of its own (`tools/bird_habitats_brook.py`, kinds Brook and
