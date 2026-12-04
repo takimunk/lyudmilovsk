@@ -1876,6 +1876,20 @@ namespace LyudPeople
 				}
 			}
 			A.bK = true;
+			const auto Flags = [](const std::vector<int>& Ks, std::vector<uint8_t>& On)
+			{
+				On.clear();
+				for (const int K : Ks)
+				{
+					if (K >= (int)On.size())
+					{
+						On.resize((size_t)K + 1, 0);
+					}
+					On[(size_t)K] = 1;
+				}
+			};
+			Flags(A.SlotK, A.SlotKOn);
+			Flags(A.PlaceK, A.PlaceKOn);
 			A.PlaceIdx.clear();
 			for (int Pi = 0; Pi < (int)Places.size(); Pi++)
 			{
@@ -2551,7 +2565,7 @@ namespace LyudPeople
 		const bool bK = A.bK && Sl.K >= 0 && Pl.K >= 0;
 		if (bK)
 		{
-			if (!A.SlotK.empty() && std::find(A.SlotK.begin(), A.SlotK.end(), Sl.K) == A.SlotK.end())
+			if (!A.SlotK.empty() && !A.HasSlotK(Sl.K))
 			{
 				return false;
 			}
@@ -2598,7 +2612,7 @@ namespace LyudPeople
 		}
 		else if (bK)
 		{
-			bPlace = (A.bHome && Sl.Place == P.Home) || std::find(A.PlaceK.begin(), A.PlaceK.end(), Pl.K) != A.PlaceK.end();
+			bPlace = (A.bHome && Sl.Place == P.Home) || A.HasPlaceK(Pl.K);
 		}
 		else
 		{

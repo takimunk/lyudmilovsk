@@ -238,6 +238,11 @@ namespace LyudPeople
 		bool bAfloat = false;
 		std::vector<int> PlaceIdx;          // the places of its kinds (built after loading; "home" and gatherings aside)
 		std::vector<int> SlotK, PlaceK;     // Slots and Places interned
+		// the same as flags by kind id (Index): SlotFits asks them for every slot of every place it weighs, many thousand
+		// times a step, and a lookup is cheaper than a walk down the list
+		std::vector<uint8_t> SlotKOn, PlaceKOn;
+		bool HasSlotK(int K) const { return K >= 0 && K < (int)SlotKOn.size() && SlotKOn[(size_t)K]; }
+		bool HasPlaceK(int K) const { return K >= 0 && K < (int)PlaceKOn.size() && PlaceKOn[(size_t)K]; }
 		bool bHome = false;                 // "home" among its places
 		int FarIsland = -1;                 // every place of its kinds is on this island, 4 or beyond (the motor ship); -1 otherwise (Index)
 		bool bK = false;                    // interned
