@@ -1,5 +1,6 @@
 #include "South/LyudLighthouse.h"
 #include "LyudMath.h"
+#include "LyudPlayer.h"
 
 #include "City/SLyudCityPage.h"
 #include "Dev/LyudDev.h"
@@ -58,12 +59,6 @@ namespace LyudLighthouseLocal
 	/** The days the log goes back, and its readings' hours. */
 	constexpr int32 LhLogDays = 7;
 	constexpr int32 LhReadingHours[3] = { 8, 14, 20 };
-
-	AHeroCharacter* LhHeroOf(const UWorld* World, APlayerController*& PC)
-	{
-		PC = World ? World->GetFirstPlayerController() : nullptr;
-		return PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
-	}
 
 	/** Of the lighthouse's spots in reach the nearest has the prompt (as the coast's seats do). */
 	uint64 LhGFrame = 0;
@@ -171,7 +166,7 @@ namespace LyudLighthouseLocal
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			APlayerController* PC = nullptr;
-			AHeroCharacter* H = LhHeroOf(World, PC);
+			AHeroCharacter* H = LyudPlayer::FirstHero(World, &PC);
 			const ULyudLighthouseSubsystem* S = ULyudLighthouseSubsystem::Get(World);
 			const bool bUp = Args.Num() == 0 || Args[0].ToLower() != TEXT("down");
 			ALyudLighthouseStair* St = S ? S->GetStair(bUp) : nullptr;
@@ -184,7 +179,7 @@ namespace LyudLighthouseLocal
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			APlayerController* PC = nullptr;
-			AHeroCharacter* H = LhHeroOf(World, PC);
+			AHeroCharacter* H = LyudPlayer::FirstHero(World, &PC);
 			const ULyudLighthouseSubsystem* S = ULyudLighthouseSubsystem::Get(World);
 			if (!H || !S)
 			{
@@ -561,7 +556,7 @@ void ALyudLighthouseStair::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	APlayerController* PC = nullptr;
-	AHeroCharacter* H = LhHeroOf(GetWorld(), PC);
+	AHeroCharacter* H = LyudPlayer::FirstHero(GetWorld(), &PC);
 	if (!H || ArriveAt > 0.0)
 	{
 		SetPrompt(nullptr);
@@ -751,7 +746,7 @@ void ALyudLighthouseLog::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	APlayerController* PC = nullptr;
-	AHeroCharacter* H = LhHeroOf(GetWorld(), PC);
+	AHeroCharacter* H = LyudPlayer::FirstHero(GetWorld(), &PC);
 	if (!H)
 	{
 		SetPrompt(nullptr);

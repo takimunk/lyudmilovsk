@@ -1,4 +1,5 @@
 #include "World/LyudLadder.h"
+#include "LyudPlayer.h"
 
 #include "NpcDialogue.h"
 #include "Audio/LyudSoundscape.h"
@@ -21,17 +22,11 @@ namespace
 	TAutoConsoleVariable<float> CVarLadderAuto(TEXT("lyud.Ladder.AutoClimb"), 0.f,
 		TEXT("Tests: while the player is on a ladder, climb as if W (1) or S (-1) were held."));
 
-	ACharacter* LadderHero(UWorld* W)
-	{
-		APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
-		return PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
-	}
-
 	FAutoConsoleCommandWithWorldAndArgs LadderSpawnCmd(TEXT("lyud.Ladder.Spawn"),
 		TEXT("lyud.Ladder.Spawn [rungs] [cm ahead]: a free-standing ladder in front of the player, facing them (tests)."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* W)
 		{
-			ACharacter* Hero = LadderHero(W);
+			ACharacter* Hero = LyudPlayer::FirstCharacter(W);
 			if (!Hero)
 			{
 				return;
@@ -56,7 +51,7 @@ namespace
 	FAutoConsoleCommandWithWorld LadderGrabCmd(TEXT("lyud.Ladder.Grab"), TEXT("The player takes hold of the nearest interactive ladder (tests)."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* W)
 		{
-			ACharacter* Hero = LadderHero(W);
+			ACharacter* Hero = LyudPlayer::FirstCharacter(W);
 			ULyudLadderSubsystem* S = W ? W->GetSubsystem<ULyudLadderSubsystem>() : nullptr;
 			ULyudLadderComponent* Best = S ? S->Nearest(Hero ? Hero->GetActorLocation() : FVector::ZeroVector) : nullptr;
 			if (Hero && Best)
@@ -69,7 +64,7 @@ namespace
 	FAutoConsoleCommandWithWorld LadderReportCmd(TEXT("lyud.Ladder.Report"), TEXT("Logs the player's climb (LADDER ...)."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* W)
 		{
-			ACharacter* Hero = LadderHero(W);
+			ACharacter* Hero = LyudPlayer::FirstCharacter(W);
 			const ULyudLadderClimber* C = ULyudLadderClimber::Get(Hero, false);
 			UE_LOG(LogTemp, Display, TEXT("LADDER report: on %d player %d feet %.1f weight %.2f hero %s"), C && C->IsOnLadder() ? 1 : 0,
 				C && C->IsPlayerClimbing() ? 1 : 0, C ? C->GetFeetZ() : -1.f, C ? C->GetWeight() : 0.f,
