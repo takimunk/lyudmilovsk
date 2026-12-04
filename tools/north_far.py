@@ -115,7 +115,7 @@ def build(v, seed):
 
 def texture(v, rng, seed):
     """Top-down colour: u = x / 2R + 0.5, v = 0.5 - y / 2R."""
-    H, R = v["height"], v["radius"]
+    R = v["radius"]
     ax = (np.arange(TEX, dtype=np.float32) + 0.5) / TEX
     U, V = np.meshgrid(ax, ax)
     x, y = (U - 0.5) * 2 * R, (0.5 - V) * 2 * R

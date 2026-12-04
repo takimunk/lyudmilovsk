@@ -102,7 +102,6 @@ def resolve(src=None, log=print):
     """network.json -> the built network (dict, map metres)."""
     src = src or load_source()
     D = dict(src["defaults"])
-    gap = D["track_gap"]
     probs = Problems()
     st_by = {s["id"]: s for s in src["stations"]}
     lines_at = {}

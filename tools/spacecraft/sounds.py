@@ -940,7 +940,6 @@ def chute_open(seed):
 def chute_creak(seed):
     L = Loop(6.0, seed)
     r = L.rng
-    swing = L.lfo(2)                          # two swings (one there and back each 3 s) in the loop
     speed = np.abs(L.lfo(2, math.pi / 2))
     bed = L.noise(lambda f: lp_mag(f, 600, 2) * pink_mag(f) * 20) * (0.25 + 0.15 * speed ** 2 + 0.05 * L.wander(3))
     rustle = L.noise(lambda f: bump(f, 3000, 1.5)) * 0.03 * (1 + L.wander(12, 2))
