@@ -20,6 +20,7 @@
 #include "HeroReachComponent.h"
 #include "Transport/LyudTransport.h"
 #include "InputCoreTypes.h"
+#include "LyudGameMenu.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
@@ -282,7 +283,9 @@ void UCorvidLifeSubsystem::UpdatePlayer()
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	ACharacter* Hero = Cast<ACharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 	int32 Best = -1;
-	if (Hero && PC && UI && !UI->IsOpen() && !W.Player.bClaimedBird)
+	// (not under the game menu or in a talk that holds the hero still: E and G there are not for the finds and the feed)
+	const ULyudGameMenuSubsystem* Menu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
+	if (Hero && PC && UI && !UI->IsOpen() && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored() && !W.Player.bClaimedBird)
 	{
 		// a door in view takes E: the find beside it is not offered (one press opened the door and took the find)
 		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(GetWorld());
