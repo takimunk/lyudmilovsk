@@ -84,13 +84,6 @@ namespace
 	double CalSeconds(const UWorld* World) { return (UGameCalendar::NowIn(World) - FDateTime(2000, 1, 1)).GetTotalSeconds(); }
 
 	uint32 Hash(const FString& S) { return GetTypeHash(S) | 1u; }
-	float Rand01(uint32& S)
-	{
-		S ^= S << 13;
-		S ^= S >> 17;
-		S ^= S << 5;
-		return (S & 0xFFFFFF) / float(0x1000000);
-	}
 
 	/** A one-shot's attenuation (import_audio.py sets none, so a sound without it plays at full volume map-wide). */
 	USoundAttenuation* MakeAttenuation(UObject* Outer, float Inner, float Falloff)
@@ -177,12 +170,6 @@ namespace
 		const float Ang = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
 		const float Snapped = V.Yaw + FMath::RoundToFloat((Ang - V.Yaw) / 60.f) * 60.f;
 		return V.Center + FRotator(0.f, Snapped, 0.f).Vector() * TreeDistance(V);
-	}
-
-	/** Points along a hanging line from A to B with a sag in the middle. */
-	FVector Hang(const FVector& A, const FVector& B, float Sag, float T)
-	{
-		return A + (B - A) * T - FVector(0.f, 0.f, 4.f * Sag * T * (1.f - T));
 	}
 
 	// the people's life gets the gatherings when it has them (the town-life branch: SetGathering, ClearGathering,
@@ -1087,7 +1074,7 @@ void ULyudFestivalSubsystem::StubGather(UPeopleLifeSubsystem* People, FName Key,
 		}
 		StubOrdered.Add(Mark);
 		uint32 H = Hash(Mark);
-		if (Rand01(H) > Chance * (P.bChild ? 0.8f : 1.f))
+		if (LyudFestParts::Rand01(H) > Chance * (P.bChild ? 0.8f : 1.f))
 		{
 			continue;
 		}
@@ -2232,7 +2219,7 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 			FVector Prev = A;
 			for (int32 I = 1; I <= N; I++)
 			{
-				const FVector P = Hang(A, B, Sag, (float)I / N);
+				const FVector P = LyudFestParts::Hang(A, B, Sag, (float)I / N);
 				K.Rod(TEXT("rope"), Prev, P, 0.6f, 4, false, false);
 				Prev = P;
 			}
@@ -2241,9 +2228,9 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 			for (int32 I = 1; I < NF; I++)
 			{
 				const float T0 = (I - 0.36f) / NF, T1 = (I + 0.36f) / NF;
-				const FVector P0 = Hang(A, B, Sag, T0), P1 = Hang(A, B, Sag, T1);
-				const FVector Tip = (P0 + P1) * 0.5f - FVector(0.f, 0.f, 34.f) + FVector(Rand01(Rng) - 0.5f, Rand01(Rng) - 0.5f, 0.f) * 6.f;
-				Cloth.Pennant(P0, P1, Tip, Palette[(I + Si) % UE_ARRAY_COUNT(Palette)], Rand01(Rng));
+				const FVector P0 = LyudFestParts::Hang(A, B, Sag, T0), P1 = LyudFestParts::Hang(A, B, Sag, T1);
+				const FVector Tip = (P0 + P1) * 0.5f - FVector(0.f, 0.f, 34.f) + FVector(LyudFestParts::Rand01(Rng) - 0.5f, LyudFestParts::Rand01(Rng) - 0.5f, 0.f) * 6.f;
+				Cloth.Pennant(P0, P1, Tip, Palette[(I + Si) % UE_ARRAY_COUNT(Palette)], LyudFestParts::Rand01(Rng));
 			}
 		}
 	}
@@ -2258,14 +2245,14 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 			FVector Prev = A;
 			for (int32 I = 1; I <= N; I++)
 			{
-				const FVector P = Hang(A, B, Sag, (float)I / N);
+				const FVector P = LyudFestParts::Hang(A, B, Sag, (float)I / N);
 				K.Rod(TEXT("rope"), Prev, P, 0.5f, 4, false, false);
 				Prev = P;
 			}
 			const int32 NB = FMath::FloorToInt(Len / 55.f);
 			for (int32 I = 1; I < NB; I++)
 			{
-				const FVector P = Hang(A, B, Sag, (float)I / NB) - FVector(0.f, 0.f, 5.f);
+				const FVector P = LyudFestParts::Hang(A, B, Sag, (float)I / NB) - FVector(0.f, 0.f, 5.f);
 				if (I % 5 == 0)
 				{
 					K.Rod(TEXT("rope"), P, P - FVector(0.f, 0.f, 18.f), 0.4f, 4, false, false);
@@ -2309,7 +2296,7 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 			K.Rod(TEXT("pole"), Base - FVector(0.f, 0.f, 40.f), Base + FVector(0.f, 0.f, H), 5.f, 8, true, false);
 			K.CollideBox(FTransform(Base + FVector(0.f, 0.f, H * 0.5f)), FVector(6.f, 6.f, H * 0.5f));
 			// the flag flies downwind from its hoist and droops in a calm (the material turns it)
-			Cloth.Flag(Base + FVector(0.f, 0.f, H - 15.f), 170.f, 110.f, Palette[I % UE_ARRAY_COUNT(Palette)], Rand01(Rng));
+			Cloth.Flag(Base + FVector(0.f, 0.f, H - 15.f), 170.f, 110.f, Palette[I % UE_ARRAY_COUNT(Palette)], LyudFestParts::Rand01(Rng));
 		}
 	}
 	if (Kinds.Contains(TEXT("sun_discs")))
@@ -2338,7 +2325,7 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 				K.Tri(TEXT("gold"), R0, R1, Tip);
 				K.Tri(TEXT("gold"), R1, R0, Tip);
 			}
-			Cloth.Ribbon(Base + FVector(0.f, 0.f, H - 20.f) + LookAt * 8.f, 260.f, 16.f, I % 2 ? FLinearColor(0.95f, 0.38f, 0.04f) : FLinearColor(0.95f, 0.70f, 0.05f), Rand01(Rng), 7);
+			Cloth.Ribbon(Base + FVector(0.f, 0.f, H - 20.f) + LookAt * 8.f, 260.f, 16.f, I % 2 ? FLinearColor(0.95f, 0.38f, 0.04f) : FLinearColor(0.95f, 0.70f, 0.05f), LyudFestParts::Rand01(Rng), 7);
 		}
 	}
 	// which way the stage is from the middle (the plan's stage, else the venue's far side)
@@ -2509,7 +2496,7 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 				}
 				const FVector P = GroundAt(Flat);
 				// an open paper bag (four walls), the candle's flame standing up in it to just above the rim
-				const FTransform Bag(FRotator(0.f, Rand01(Rng) * 90.f, 0.f), P);
+				const FTransform Bag(FRotator(0.f, LyudFestParts::Rand01(Rng) * 90.f, 0.f), P);
 				K.BoxIn(TEXT("canvas_b"), Bag, FVector(8.f, 0.f, 11.f), FVector(1.f, 14.f, 22.f), false);
 				K.BoxIn(TEXT("canvas_b"), Bag, FVector(-8.f, 0.f, 11.f), FVector(1.f, 14.f, 22.f), false);
 				K.BoxIn(TEXT("canvas_b"), Bag, FVector(0.f, 7.f, 11.f), FVector(16.f, 1.f, 22.f), false);
@@ -2549,7 +2536,7 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 				FVector Prev = A;
 				for (int32 I = 1; I <= N; I++)
 				{
-					const FVector P = Hang(A, B, Sag, (float)I / N);
+					const FVector P = LyudFestParts::Hang(A, B, Sag, (float)I / N);
 					K.Rod(TEXT("rope"), Prev, P, 0.6f, 4, false, false);
 					Prev = P;
 				}
@@ -2557,7 +2544,7 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 			const int32 NL = FMath::Max(2, FMath::FloorToInt(Len / 340.f));
 			for (int32 I = 1; I < NL; I++)
 			{
-				const FVector P = Hang(A, B, Sag, (float)I / NL);
+				const FVector P = LyudFestParts::Hang(A, B, Sag, (float)I / NL);
 				const FVector Mid = P - FVector(0.f, 0.f, 62.f);
 				K.Rod(TEXT("rope"), P, Mid + FVector(0.f, 0.f, 26.f), 0.5f, 4, false, false);
 				Ball(Glow, TEXT("glow_red"), Mid, 30.f, 44.f, 12);
@@ -2578,8 +2565,8 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 			const int32 NB = FMath::FloorToInt(Len / 11.f);
 			for (int32 I = 0; I <= NB; I++)
 			{
-				const FVector P = Hang(A, B, Sag, (float)I / NB);
-				K.Box(*FString::Printf(TEXT("marigold_%d"), (I / 9) % 2), FTransform(FRotator(Rand01(Rng) * 90.f, Rand01(Rng) * 90.f, 0.f), P),
+				const FVector P = LyudFestParts::Hang(A, B, Sag, (float)I / NB);
+				K.Box(*FString::Printf(TEXT("marigold_%d"), (I / 9) % 2), FTransform(FRotator(LyudFestParts::Rand01(Rng) * 90.f, LyudFestParts::Rand01(Rng) * 90.f, 0.f), P),
 					FVector(6.f, 6.f, 6.f), false);
 			}
 		}
@@ -2592,7 +2579,7 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 			for (int32 I = 0; I < 14; I++)
 			{
 				const float A = I * 2.39996f, Rr = 6.f + 10.f * FMath::Sqrt((I + 0.5f) / 14.f);
-				K.Box(*FString::Printf(TEXT("marigold_%d"), I % 2), FTransform(FRotator(0.f, A * 57.f, 0.f), Pot + FVector(FMath::Cos(A) * Rr, FMath::Sin(A) * Rr, 30.f + Rand01(Rng) * 6.f)),
+				K.Box(*FString::Printf(TEXT("marigold_%d"), I % 2), FTransform(FRotator(0.f, A * 57.f, 0.f), Pot + FVector(FMath::Cos(A) * Rr, FMath::Sin(A) * Rr, 30.f + LyudFestParts::Rand01(Rng) * 6.f)),
 					FVector(5.f, 5.f, 5.f), false);
 			}
 		}
@@ -2606,7 +2593,7 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 			for (int32 I = 0; I < 6; I++)
 			{
 				const float A = Pi + I * 2.39996f;
-				const FVector At = T + FVector(FMath::Cos(A) * 34.f, FMath::Sin(A) * 34.f, 70.f + I * 24.f + Rand01(Rng) * 8.f);
+				const FVector At = T + FVector(FMath::Cos(A) * 34.f, FMath::Sin(A) * 34.f, 70.f + I * 24.f + LyudFestParts::Rand01(Rng) * 8.f);
 				K.Rod(TEXT("rope"), T, At - FVector(0.f, 0.f, 19.f), 0.3f, 3, false, false);
 				Ball(K, *FString::Printf(TEXT("balloon_%d"), (I + Pi) % 5), At, 15.f, 38.f, 10);
 			}
@@ -2624,7 +2611,7 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 			const FVector Dir = bLine ? (I % 2 ? V.SeaDir : -V.SeaDir) : FRotator(0.f, Ang, 0.f).Vector();
 			const FVector P = bLine ? GroundAt(C + Side * (-R * 1.5f + (I / 2) * R * 3.f / (NP / 2 - 1)) + Dir * 300.f)
 				: GroundAt(C + Dir * R * (I % 2 ? 0.86f : 0.8f));
-			const float Rr = 32.f + Rand01(Rng) * 12.f, H = Rr * 1.3f;
+			const float Rr = 32.f + LyudFestParts::Rand01(Rng) * 12.f, H = Rr * 1.3f;
 			TArray<FVector2D> Prof;
 			for (int32 J = 0; J <= 6; J++)
 			{
@@ -2633,7 +2620,7 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 			}
 			TArray<FName> M;
 			M.Init(TEXT("pumpkin"), Prof.Num() - 1);
-			K.Lathe(FTransform(FRotator(0.f, Rand01(Rng) * 30.f, 0.f), P), Prof, M, 14, false, false);
+			K.Lathe(FTransform(FRotator(0.f, LyudFestParts::Rand01(Rng) * 30.f, 0.f), P), Prof, M, 14, false, false);
 			// its ribs: shallow ridges from top to bottom
 			for (int32 J = 0; J < 8; J++)
 			{
@@ -2674,7 +2661,7 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 		for (int32 I = 0; I < 5; I++)
 		{
 			const FVector Base = GroundAt(C + LineDirW * (-R * 1.2f + I * R * 0.6f) - V.SeaDir * 250.f);
-			const FVector Lean = FVector(Rand01(Rng) - 0.5f, Rand01(Rng) - 0.5f, 0.f) * 50.f;
+			const FVector Lean = FVector(LyudFestParts::Rand01(Rng) - 0.5f, LyudFestParts::Rand01(Rng) - 0.5f, 0.f) * 50.f;
 			const FVector Top = Base + FVector(0.f, 0.f, 520.f) + Lean;
 			K.Rod(TEXT("bamboo"), Base - FVector(0.f, 0.f, 30.f), Top, 5.5f, 8, true, false);
 			K.CollideBox(FTransform(Base + FVector(0.f, 0.f, 150.f)), FVector(8.f, 8.f, 150.f));
@@ -2823,7 +2810,7 @@ ALyudFireworks::ALyudFireworks()
 
 float ALyudFireworks::Rand()
 {
-	return Rand01(Rng);
+	return LyudFestParts::Rand01(Rng);
 }
 
 void ALyudFireworks::Setup(const FVector& InLaunch, const FVector& SeaDir, double InEndsAt)
@@ -3061,7 +3048,7 @@ ALyudSkyLanterns::ALyudSkyLanterns()
 
 float ALyudSkyLanterns::Rand()
 {
-	return Rand01(Rng);
+	return LyudFestParts::Rand01(Rng);
 }
 
 void ALyudSkyLanterns::Setup(const FVector& InBeach, const FVector& SeaDir, double InEndsAt, bool bOnWater)
@@ -3373,7 +3360,7 @@ ALyudMeteors::ALyudMeteors()
 
 float ALyudMeteors::Rand()
 {
-	return Rand01(Rng);
+	return LyudFestParts::Rand01(Rng);
 }
 
 void ALyudMeteors::Setup(double InEndsAt)
@@ -3460,7 +3447,7 @@ ALyudFirecrackers::ALyudFirecrackers()
 
 float ALyudFirecrackers::Rand()
 {
-	return Rand01(Rng);
+	return LyudFestParts::Rand01(Rng);
 }
 
 void ALyudFirecrackers::Setup(const FVector& At, const FVector& Facing, double InEndsAt)
@@ -3614,7 +3601,7 @@ ALyudColorPowder::ALyudColorPowder()
 
 float ALyudColorPowder::Rand()
 {
-	return Rand01(Rng);
+	return LyudFestParts::Rand01(Rng);
 }
 
 void ALyudColorPowder::Setup(const FVector& At, float InRadius, double InEndsAt)
