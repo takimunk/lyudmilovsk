@@ -1,4 +1,5 @@
 #include "Europa/LyudEuropa.h"
+#include "LyudJson.h"
 
 #include "NpcDialogue.h"
 #include "Audio/LyudSoundscape.h"
@@ -86,17 +87,6 @@ namespace
 		}
 	};
 
-	TSharedPtr<FJsonObject> ReadJson(const FString& Rel)
-	{
-		FString Text;
-		TSharedPtr<FJsonObject> Root;
-		if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / Rel)))
-		{
-			FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root);
-		}
-		return Root;
-	}
-
 	FVector Vec(const TSharedPtr<FJsonObject>& O, const FString& Field, const FVector& Default)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
@@ -115,7 +105,7 @@ namespace
 			return K;
 		}
 		K.bLoaded = true;
-		const TSharedPtr<FJsonObject> J = ReadJson(TEXT("Europa/kit.json"));
+		const TSharedPtr<FJsonObject> J = LyudJson::ReadContent(TEXT("Europa/kit.json"));
 		if (!J)
 		{
 			UE_LOG(LogTemp, Warning, TEXT("Europa: no Content/Europa/kit.json, using built-in measures"));
@@ -873,7 +863,7 @@ void ALyudEuropaSite::EnsureGround()
 void ALyudEuropaSite::BuildGround()
 {
 	USceneComponent* Root = GetRootComponent();
-	const TSharedPtr<FJsonObject> J = ReadJson(TEXT("Europa/moon.json"));
+	const TSharedPtr<FJsonObject> J = LyudJson::ReadContent(TEXT("Europa/moon.json"));
 	auto Outdoor = [](UStaticMeshComponent* C)
 	{
 		// the star's light (channel 1) and the planet's (channel 2)
@@ -1171,7 +1161,7 @@ bool ULyudEuropaSubsystem::TrySpawn()
 	{
 		return false;
 	}
-	const TSharedPtr<FJsonObject> J = ReadJson(TEXT("Europa/europa.json"));
+	const TSharedPtr<FJsonObject> J = LyudJson::ReadContent(TEXT("Europa/europa.json"));
 	if (!J)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Europa: no Content/Europa/europa.json"));

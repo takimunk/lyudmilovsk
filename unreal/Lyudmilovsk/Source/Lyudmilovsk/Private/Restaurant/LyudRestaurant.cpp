@@ -1,4 +1,5 @@
 #include "Restaurant/LyudRestaurant.h"
+#include "LyudJson.h"
 
 #include "NpcDialogue.h"
 #include "LyudRestaurantStaff.h"
@@ -82,17 +83,6 @@ namespace LyudRest
 		return H ? Cast<APlayerController>(H->GetController()) : nullptr;
 	}
 
-	TSharedPtr<FJsonObject> ReadJson(const FString& Relative)
-	{
-		FString Text;
-		TSharedPtr<FJsonObject> Root;
-		if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / Relative)))
-		{
-			FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root);
-		}
-		return Root;
-	}
-
 	FVector Vec(const TSharedPtr<FJsonObject>& O, const TCHAR* Field)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
@@ -123,7 +113,7 @@ namespace LyudRest
 	/** restaurant.json (read once). */
 	const TSharedPtr<FJsonObject>& Config()
 	{
-		static TSharedPtr<FJsonObject> C = ReadJson(TEXT("Restaurant/restaurant.json"));
+		static TSharedPtr<FJsonObject> C = LyudJson::ReadContent(TEXT("Restaurant/restaurant.json"));
 		return C;
 	}
 
@@ -158,8 +148,8 @@ const TArray<FLyudRestDishDef>& ALyudRestaurant::Menu()
 		return Defs;
 	}
 	bRead = true;
-	const TSharedPtr<FJsonObject> M = LyudRest::ReadJson(TEXT("Restaurant/menu.json"));
-	const TSharedPtr<FJsonObject> T = LyudRest::ReadJson(TEXT("Restaurant/tableware.json"));
+	const TSharedPtr<FJsonObject> M = LyudJson::ReadContent(TEXT("Restaurant/menu.json"));
+	const TSharedPtr<FJsonObject> T = LyudJson::ReadContent(TEXT("Restaurant/tableware.json"));
 	const TSharedPtr<FJsonObject>* TDishes = nullptr;
 	if (T.IsValid())
 	{
@@ -900,7 +890,7 @@ void ALyudRestaurant::EndPlay(const EEndPlayReason::Type Reason)
 
 void ALyudRestaurant::LoadLayout()
 {
-	const TSharedPtr<FJsonObject> L = LyudRest::ReadJson(TEXT("Restaurant/layout.json"));
+	const TSharedPtr<FJsonObject> L = LyudJson::ReadContent(TEXT("Restaurant/layout.json"));
 	if (!L.IsValid())
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Restaurant: Content/Restaurant/layout.json unreadable"));

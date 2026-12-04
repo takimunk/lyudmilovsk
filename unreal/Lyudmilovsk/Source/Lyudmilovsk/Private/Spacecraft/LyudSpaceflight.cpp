@@ -1,4 +1,5 @@
 #include "Spacecraft/LyudSpacecraft.h"
+#include "LyudJson.h"
 
 #include "Spacecraft/FlightModel.h"
 #include "Audio/LyudSoundscape.h"
@@ -123,17 +124,6 @@ namespace LyudFlightImpl
 	/** A vector of the model (right-handed: X forward, Y left, Z up) in Unreal's axes. */
 	FVector ScUe(const LyudFlight::FVec& V) { return FVector(V.X, -V.Y, V.Z); }
 	LyudFlight::FVec ScModel(const FVector& V) { return LyudFlight::V3(V.X, -V.Y, V.Z); }
-
-	TSharedPtr<FJsonObject> ScReadJson(const FString& Rel)
-	{
-		FString JsonText;
-		TSharedPtr<FJsonObject> Root;
-		if (FFileHelper::LoadFileToString(JsonText, *(FPaths::ProjectContentDir() / Rel)))
-		{
-			FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(JsonText), Root);
-		}
-		return Root;
-	}
 
 	FVector ScVec(const TSharedPtr<FJsonObject>& O, const FString& Field, const FVector& Default)
 	{
@@ -520,7 +510,7 @@ void ALyudSpacecraftStage::Build()
 		return;
 	}
 	bBuilt = true;
-	const TSharedPtr<FJsonObject> Kit = ScReadJson(TEXT("Spacecraft/kit.json"));
+	const TSharedPtr<FJsonObject> Kit = LyudJson::ReadContent(TEXT("Spacecraft/kit.json"));
 	const TSharedPtr<FJsonObject> J = ScObj(Kit, TEXT("stage"));
 	if (!J)
 	{
@@ -597,7 +587,7 @@ namespace
 
 void ULyudSpaceflightSubsystem::FImpl::LoadData(ULyudSpaceflightSubsystem& O)
 {
-	const TSharedPtr<FJsonObject> J = ScReadJson(TEXT("Spacecraft/spacecraft.json"));
+	const TSharedPtr<FJsonObject> J = LyudJson::ReadContent(TEXT("Spacecraft/spacecraft.json"));
 	if (!J)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Spaceflight: no Content/Spacecraft/spacecraft.json (tools/spacecraft/site.py), using built-in numbers"));
@@ -649,7 +639,7 @@ void ULyudSpaceflightSubsystem::FImpl::LoadData(ULyudSpaceflightSubsystem& O)
 void ULyudSpaceflightSubsystem::FImpl::GiveRecords()
 {
 	Recs.Reset();
-	const TSharedPtr<FJsonObject> J = ScReadJson(TEXT("Spacecraft/records.json"));
+	const TSharedPtr<FJsonObject> J = LyudJson::ReadContent(TEXT("Spacecraft/records.json"));
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (J)
 	{
@@ -844,7 +834,7 @@ void ULyudSpaceflightSubsystem::FImpl::LevelPad(ULyudSpaceflightSubsystem& O)
 		return;
 	}
 	// the four foot pads on the ice as the game has it: the stage stands level on their mean (its legs take up the rest)
-	const TSharedPtr<FJsonObject> StageJ = ScObj(ScReadJson(TEXT("Spacecraft/kit.json")), TEXT("stage"));
+	const TSharedPtr<FJsonObject> StageJ = ScObj(LyudJson::ReadContent(TEXT("Spacecraft/kit.json")), TEXT("stage"));
 	const TArray<TSharedPtr<FJsonValue>>* Pads = nullptr;
 	TArray<FVector, TInlineAllocator<4>> Feet;
 	if (StageJ && StageJ->TryGetArrayField(TEXT("pads"), Pads))
