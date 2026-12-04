@@ -33,6 +33,43 @@ namespace LyudJson
 		return FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), A->Num() > 2 && (*A)[2]->Type == EJson::Number ? (*A)[2]->AsNumber() : 0.0);
 	}
 
+	/** An [x, y, z, ...] number array field as an FVector (its first three); Default without the field or with fewer than three. */
+	inline FVector Vec3Or(const TSharedPtr<FJsonObject>& O, const FString& Field, const FVector& Default)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
+		if (O && O->TryGetArrayField(Field, A) && A->Num() >= 3)
+		{
+			return FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber());
+		}
+		return Default;
+	}
+
+	/** An [x, y, z] number array field as an FVector; zero without the field or with any other length. */
+	inline FVector Vec3Exact(const TSharedPtr<FJsonObject>& O, const TCHAR* Field)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
+		if (O.IsValid() && O->TryGetArrayField(Field, A) && A->Num() == 3)
+		{
+			return FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber());
+		}
+		return FVector::ZeroVector;
+	}
+
+	/** A number array field's first (up to) three numbers as an FVector, the missing ones zero; zero without the field. */
+	inline FVector Vec3Upto(const TSharedPtr<FJsonObject>& O, const TCHAR* Key)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
+		FVector V = FVector::ZeroVector;
+		if (O.IsValid() && O->TryGetArrayField(Key, A))
+		{
+			for (int32 I = 0; I < A->Num() && I < 3; I++)
+			{
+				V[I] = (*A)[I]->AsNumber();
+			}
+		}
+		return V;
+	}
+
 	/** A hex colour string ("RRGGBB", FColor::FromHex) as a linear colour; transparent if empty. */
 	inline FLinearColor Hex(const FString& H)
 	{

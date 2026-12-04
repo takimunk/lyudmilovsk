@@ -90,16 +90,6 @@ namespace
 		}
 	};
 
-	FVector Vec(const TSharedPtr<FJsonObject>& O, const FString& Field, const FVector& Default)
-	{
-		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
-		if (O && O->TryGetArrayField(Field, A) && A->Num() >= 3)
-		{
-			return FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber());
-		}
-		return Default;
-	}
-
 	const FKitData& KitData()
 	{
 		static FKitData K;
@@ -114,10 +104,10 @@ namespace
 			UE_LOG(LogTemp, Warning, TEXT("Europa: no Content/Europa/kit.json, using built-in measures"));
 			return K;
 		}
-		K.SeaHinge = Vec(J, TEXT("sea_hinge"), K.SeaHinge);
-		K.InnerHinge = Vec(J, TEXT("inner_hinge"), K.InnerHinge);
-		K.EuropaShaft = Vec(J, TEXT("europa_shaft"), K.EuropaShaft);
-		K.RoomCenter = Vec(J, TEXT("room_center"), K.RoomCenter);
+		K.SeaHinge = LyudJson::Vec3Or(J, TEXT("sea_hinge"), K.SeaHinge);
+		K.InnerHinge = LyudJson::Vec3Or(J, TEXT("inner_hinge"), K.InnerHinge);
+		K.EuropaShaft = LyudJson::Vec3Or(J, TEXT("europa_shaft"), K.EuropaShaft);
+		K.RoomCenter = LyudJson::Vec3Or(J, TEXT("room_center"), K.RoomCenter);
 		K.EuropaTop = J->GetNumberField(TEXT("europa_top"));
 		K.ShaftBBottom = J->GetNumberField(TEXT("shaft_b_bottom"));
 		K.Floor = J->GetNumberField(TEXT("floor"));
@@ -128,10 +118,10 @@ namespace
 		K.LadderOffset = J->GetNumberField(TEXT("ladder_offset"));
 		if (const TSharedPtr<FJsonObject>* C = nullptr; J->TryGetObjectField(TEXT("console"), C))
 		{
-			K.ConsoleAt = Vec(*C, TEXT("at"), K.ConsoleAt);
+			K.ConsoleAt = LyudJson::Vec3Or(*C, TEXT("at"), K.ConsoleAt);
 			K.ConsoleYaw = (*C)->GetNumberField(TEXT("yaw"));
 			// the screen's centre is in the console's own frame (metres x 100, Blender's Y): turn it into the hatch frame
-			const FVector S = Vec(*C, TEXT("screen"), FVector(30, 0, 100));
+			const FVector S = LyudJson::Vec3Or(*C, TEXT("screen"), FVector(30, 0, 100));
 			K.Screen = K.ConsoleAt + FRotator(0.f, K.ConsoleYaw, 0.f).RotateVector(FVector(S.X, -S.Y, S.Z));
 		}
 		const TArray<TSharedPtr<FJsonValue>>* L = nullptr;
@@ -903,7 +893,7 @@ void ALyudEuropaSite::BuildGround()
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			FLead L;
-			const FVector C = Vec(O, TEXT("centre_cm"), FVector::ZeroVector);
+			const FVector C = LyudJson::Vec3Or(O, TEXT("centre_cm"), FVector::ZeroVector);
 			const TArray<TSharedPtr<FJsonValue>>& St = O->GetArrayField(TEXT("strike"));
 			L.Centre = FVector2D(C.X, C.Y);
 			L.Strike = FVector2D(St[0]->AsNumber(), St[1]->AsNumber());
@@ -1146,8 +1136,8 @@ bool ULyudEuropaSubsystem::TrySpawn()
 		return false;
 	}
 	bSpawned = true;
-	FVector Hatch = Vec(J, TEXT("hatch_cm"), FVector::ZeroVector);
-	SiteOrigin = Vec(J, TEXT("europa_origin_cm"), FVector(0, -8.0e6, 5.0e5));
+	FVector Hatch = LyudJson::Vec3Or(J, TEXT("hatch_cm"), FVector::ZeroVector);
+	SiteOrigin = LyudJson::Vec3Or(J, TEXT("europa_origin_cm"), FVector(0, -8.0e6, 5.0e5));
 	GravityScale = J->GetNumberField(TEXT("gravity"));
 	SpaceRadius = J->GetNumberField(TEXT("space_radius_cm"));
 	WalkRadius = J->GetNumberField(TEXT("walk_radius_cm"));
