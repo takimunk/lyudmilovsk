@@ -327,6 +327,28 @@ void ALyudCableway::Build(ULyudTransportSubsystem* InOwner, const LyudTransport:
 	}
 	BuildClubBoard(Net);
 	ClearGround();
+	// the small single meshes (furniture, posters, sconces, lobby pieces, glass panes: under 3 m in radius) are not drawn
+	// from farther than a thousand of their radii, at least 150 m: there they are 2-3 pixels across. r.ViewDistanceScale
+	// (the graphics level's view distance) scales it. The buildings, towers and pylons (larger) and the instanced boxes
+	// are left alone.
+	{
+		TInlineComponentArray<UStaticMeshComponent*> Meshes(this);
+		int32 NumCulled = 0;
+		for (UStaticMeshComponent* Sm : Meshes)
+		{
+			if (!Sm || Sm->IsA<UInstancedStaticMeshComponent>() || !Sm->GetStaticMesh())
+			{
+				continue;
+			}
+			const float Radius = Sm->Bounds.SphereRadius;
+			if (Radius > 1.f && Radius < 300.f)
+			{
+				Sm->SetCullDistance(FMath::Max(15000.f, Radius * 1000.f));
+				NumCulled++;
+			}
+		}
+		UE_LOG(LogTemp, Log, TEXT("Transport: %d of %d single meshes got a draw distance"), NumCulled, Meshes.Num());
+	}
 	int32 N = 0;
 	for (const auto& P : Ism)
 	{
