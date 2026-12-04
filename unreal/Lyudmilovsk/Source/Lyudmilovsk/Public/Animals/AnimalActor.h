@@ -48,6 +48,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animal")
 	int32 Seed = 0;
 
+	/** The body's lowest LOD as last set from lyud.Animals.FurLod (the renderer: AAnimalLifeRenderer::Drive). */
+	int32 FurLod = 0;
+
 	UFUNCTION(BlueprintCallable, Category = "Animal")
 	bool SetBreed(FName InBreed, int32 InCoat);
 
