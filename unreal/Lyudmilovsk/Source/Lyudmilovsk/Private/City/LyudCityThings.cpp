@@ -4041,6 +4041,73 @@ void ULyudCityThings::ShowReadList(bool bPage)
 	SetPrompted(-1);
 }
 
+void ULyudCityThings::ReadViews(TArray<FMemoryRow>& Out, int32& OutRead, int32& OutAll) const
+{
+	Out.Reset();
+	OutRead = 0;
+	OutAll = 0;
+	if (!Model)
+	{
+		return;
+	}
+	OutRead = Model->CountRead();
+	OutAll = (int32)Model->Texts.size();
+	// per place the titles read there (in the order the texts are declared, as ReadListBody), then the texts begun
+	const std::map<std::string, std::string>& MemReadAt = Model->GetReadAt();
+	const std::map<std::string, int>& MemBookAt = Model->GetBookAt();
+	TArray<FString> MemPlots;
+	TArray<TArray<FString>> MemTitles;
+	TArray<FString> MemBegun;
+	for (const LyudCity::FReadText& T : Model->Texts)
+	{
+		const FString MemName = LyudText::Get(LyudCityThingsImpl::Str(T.Title)).ToString();
+		const std::map<std::string, std::string>::const_iterator ReadIt = MemReadAt.find(T.Id);
+		if (ReadIt == MemReadAt.end())
+		{
+			const std::map<std::string, int>::const_iterator LeftIt = MemBookAt.find(T.Id);
+			if (LeftIt != MemBookAt.end())
+			{
+				// the page he left it on, when the text's pages are its own (a generated paper's are counted at opening)
+				const int32 MemNumPages = (int32)T.Pages.size();
+				MemBegun.Add(T.Gen.empty() && MemNumPages > 1
+					? LyudText::Get(TEXT("city.mem.read.page"), { FStringFormatArg(MemName), FStringFormatArg(FMath::Clamp(LeftIt->second + 1, 1, MemNumPages)), FStringFormatArg(MemNumPages) }).ToString()
+					: MemName);
+			}
+			continue;
+		}
+		const FString MemPlot = LyudCityThingsImpl::Str(ReadIt->second);
+		int32 MemRow = MemPlots.Find(MemPlot);
+		if (MemRow == INDEX_NONE)
+		{
+			MemRow = MemPlots.Add(MemPlot);
+			MemTitles.AddDefaulted();
+		}
+		MemTitles[MemRow].Add(MemName);
+	}
+	// a long list goes on in another row under the same head (a row never outgrows a diary page)
+	const FString MemSep = LyudText::Get(TEXT("city.read.list.sep")).ToString();
+	auto AddRows = [&Out, &MemSep](const FText& MemRowHead, const TArray<FString>& MemRowItems)
+	{
+		constexpr int32 MemPerRow = 10;
+		for (int32 First = 0; First < MemRowItems.Num(); First += MemPerRow)
+		{
+			FString MemBody;
+			for (int32 K = First; K < FMath::Min(First + MemPerRow, MemRowItems.Num()); ++K)
+			{
+				MemBody += (K == First ? FString() : MemSep) + MemRowItems[K];
+			}
+			FMemoryRow& R = Out.AddDefaulted_GetRef();
+			R.Head = MemRowHead;
+			R.Body = FText::FromString(MemBody);
+		}
+	};
+	for (int32 MemRow = 0; MemRow < MemPlots.Num(); ++MemRow)
+	{
+		AddRows(FText::FromString(PlotName(MemPlots[MemRow])), MemTitles[MemRow]);
+	}
+	AddRows(LyudText::Get(TEXT("city.mem.read.begun")), MemBegun);
+}
+
 void ULyudCityThings::SetAllRead(bool bRead)
 {
 	if (!Model)
@@ -4779,6 +4846,100 @@ void ULyudCityThings::ShowHeardTopics(bool bPage)
 	PageFrame = GFrameCounter;
 	ShowPage(PageTitle, LyudText::Get(TEXT("city.talk.heard.body"), { FStringFormatArg(Heard), FStringFormatArg(All) }), false);
 	SetPrompted(-1);
+}
+
+void ULyudCityThings::HeardViews(TArray<FMemoryRow>& Out, int32& OutHeard, int32& OutAll) const
+{
+	Out.Reset();
+	OutHeard = 0;
+	OutAll = 0;
+	if (!Model)
+	{
+		return;
+	}
+	const int32 MemNumTopics = (int32)Model->Topics.size();
+	OutAll = MemNumTopics;
+	OutHeard = (int32)Model->GetHeard().size();
+	if (OutHeard == 0)
+	{
+		return;
+	}
+	// where each heard topic is told: -2 the talk of the town (every counter), an index into MemPlots (the plot of the first
+	// thing that offers it), -1 nowhere found
+	TArray<int32> MemGroup;
+	MemGroup.Init(-1, MemNumTopics);
+	for (const int TopicIndex : Model->Everywhere)
+	{
+		if (TopicIndex >= 0 && TopicIndex < MemNumTopics)
+		{
+			MemGroup[TopicIndex] = -2;
+		}
+	}
+	TArray<FString> MemPlots;
+	const int32 MemNumThings = (int32)Model->Things.size();
+	for (int32 ThingIndex = 0; ThingIndex < MemNumThings; ++ThingIndex)
+	{
+		const LyudCity::FAct* MemAct = Model->ActOf(ThingIndex);
+		const std::vector<int>* MemLists[2] = { MemAct ? &MemAct->Topics : nullptr, &Model->Things[(size_t)ThingIndex].Topics };
+		for (const std::vector<int>* MemList : MemLists)
+		{
+			if (!MemList)
+			{
+				continue;
+			}
+			for (const int TopicIndex : *MemList)
+			{
+				if (TopicIndex < 0 || TopicIndex >= MemNumTopics || MemGroup[TopicIndex] != -1 || !Model->IsHeard(Model->Topics[(size_t)TopicIndex].Id))
+				{
+					continue;
+				}
+				const FString MemPlot = LyudCityThingsImpl::Str(Model->Things[(size_t)ThingIndex].Plot);
+				int32 MemAt = MemPlots.Find(MemPlot);
+				if (MemAt == INDEX_NONE)
+				{
+					MemAt = MemPlots.Add(MemPlot);
+				}
+				MemGroup[TopicIndex] = MemAt;
+			}
+		}
+	}
+	// the titles in the order the topics are declared: the town's, each place's, the rest
+	TArray<FString> MemTown, MemElse;
+	TArray<TArray<FString>> MemAtPlot;
+	MemAtPlot.SetNum(MemPlots.Num());
+	for (int32 TopicIndex = 0; TopicIndex < MemNumTopics; ++TopicIndex)
+	{
+		const LyudCity::FTopic& T = Model->Topics[(size_t)TopicIndex];
+		if (!Model->IsHeard(T.Id))
+		{
+			continue;
+		}
+		const FString MemName = LyudText::Get(LyudCityThingsImpl::Str(T.Title)).ToString();
+		const int32 G = MemGroup[TopicIndex];
+		(G == -2 ? MemTown : G >= 0 ? MemAtPlot[G] : MemElse).Add(MemName);
+	}
+	const FString MemSep = LyudText::Get(TEXT("city.read.list.sep")).ToString();
+	auto AddRows = [&Out, &MemSep](const FText& MemRowHead, const TArray<FString>& MemRowItems)
+	{
+		constexpr int32 MemPerRow = 10;
+		for (int32 First = 0; First < MemRowItems.Num(); First += MemPerRow)
+		{
+			FString MemBody;
+			for (int32 K = First; K < FMath::Min(First + MemPerRow, MemRowItems.Num()); ++K)
+			{
+				MemBody += (K == First ? FString() : MemSep) + MemRowItems[K];
+			}
+			FMemoryRow& R = Out.AddDefaulted_GetRef();
+			R.Head = MemRowHead;
+			R.Body = FText::FromString(MemBody);
+		}
+	};
+	AddRows(LyudText::Get(TEXT("city.mem.heard.town")), MemTown);
+	for (int32 MemAt = 0; MemAt < MemPlots.Num(); ++MemAt)
+	{
+		AddRows(FText::FromString(PlotName(MemPlots[MemAt])), MemAtPlot[MemAt]);
+	}
+	AddRows(LyudText::Get(TEXT("city.read.list.somewhere")), MemElse);
 }
 
 void ULyudCityThings::ForgetTopics()

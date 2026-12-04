@@ -49,6 +49,14 @@ struct FLyudDiaryState
 	TArray<ULyudCityThings::FCollectionView> Collections;
 	TArray<TArray<int32>> CollectionPages;
 	int32 PeopleSpreads = 1;
+	int32 CollectionSpreads = 1;
+	/** The «Прочитанное» and «Услышанное» pages after the collections (ULyudCityThings::ReadViews, HeardViews): their rows,
+	 *  which go on each page (each list starts on a page of its own), and the counts under their titles. */
+	TArray<ULyudCityThings::FMemoryRow> ReadRows;
+	TArray<ULyudCityThings::FMemoryRow> HeardRows;
+	TArray<TArray<int32>> ReadPages;
+	TArray<TArray<int32>> HeardPages;
+	int32 ReadCount = 0, ReadAll = 0, HeardCount = 0, HeardAll = 0;
 	/** The «Книги» pages between the people's and the collections' (docs/books.md "Reading anywhere"): indices into
 	 *  ULyudBooks::GetQuotes on each page, and how many spreads they take. */
 	TArray<TArray<int32>> QuotePages;
@@ -146,6 +154,7 @@ private:
 	TSharedRef<SWidget> BirdsPage(int32 PageIndex);
 	TSharedRef<SWidget> PeoplePage(int32 PageIndex);
 	TSharedRef<SWidget> CollectionsPage(int32 PageIndex);
+	TSharedRef<SWidget> MemoryPage(int32 PageIndex);
 	TSharedRef<SWidget> BooksPage(int32 PageIndex);
 	TSharedRef<SWidget> DaysPage(int32 PageIndex);
 	TSharedRef<SWidget> BirdCard(FName Species);
@@ -247,6 +256,7 @@ private:
 	void PaginateBirds();
 	void PaginatePeople();
 	void PaginateCollections();
+	void PaginateMemory();
 	void PaginateQuotes();
 	void PaginateFriends();
 	void PaginateDays();

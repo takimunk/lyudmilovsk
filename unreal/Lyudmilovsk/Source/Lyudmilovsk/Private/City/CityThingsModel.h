@@ -3011,6 +3011,8 @@ namespace LyudCity
 		bool IsRead(const std::string& TextId) const { return ReadAt.count(TextId) > 0; }
 		/** The texts read to the end: text id -> the plot (where). */
 		const std::map<std::string, std::string>& GetReadAt() const { return ReadAt; }
+		/** The page each text opened was left on (text id -> page, from 0): the diary's «Прочитанное» shows the ones begun. */
+		const std::map<std::string, int>& GetBookAt() const { return BookAt; }
 		int CountRead() const
 		{
 			int N = 0;

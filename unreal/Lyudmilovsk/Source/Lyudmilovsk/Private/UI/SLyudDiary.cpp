@@ -253,9 +253,16 @@ void SLyudDiarySpread::Construct(const FArguments& InArgs)
 		if (Spread.Part >= State->DiarySpreads + State->DaySpreads + State->PeopleSpreads)
 		{
 			const int32 B = Spread.Part - State->DiarySpreads - State->DaySpreads - State->PeopleSpreads;
-			if (B >= State->BookSpreads)
+			if (B >= State->BookSpreads + State->CollectionSpreads)
 			{
-				// last: the sets of stamps and what each gave
+				// last: what he read and what he heard at the counters
+				const int32 M = B - State->BookSpreads - State->CollectionSpreads;
+				L = MemoryPage(M * 2);
+				R = MemoryPage(M * 2 + 1);
+			}
+			else if (B >= State->BookSpreads)
+			{
+				// the sets of stamps and what each gave
 				L = CollectionsPage((B - State->BookSpreads) * 2);
 				R = CollectionsPage((B - State->BookSpreads) * 2 + 1);
 			}
@@ -1044,6 +1051,60 @@ TSharedRef<SWidget> SLyudDiarySpread::CollectionsPage(int32 PageIndex)
 			Card->AddSlot().AutoHeight().Padding(4, 0, 0, 0)[Words(LyudText::Get(TEXT("city.coll.page.free"), { FStringFormatArg(V.FreeDays) }), 22.f, Pencil)];
 		}
 		Box->AddSlot().AutoHeight().Padding(0, 6, 0, 12)[Card];
+	}
+	return Box;
+}
+
+// ------------------------------------------------------------------ memory: the texts read in town, the topics heard at the counters
+
+namespace
+{
+	constexpr float DiaryMemHeadSize = 28.f;
+	constexpr float DiaryMemBodySize = 25.f;
+
+	float DiaryMemTextWidth()
+	{
+		return PageW - 2.f * Margin - 28.f - 4.f;
+	}
+}
+
+TSharedRef<SWidget> SLyudDiarySpread::MemoryPage(int32 PageIndex)
+{
+	// «Прочитанное» first, then «Услышанное» on a page of its own
+	const bool bRead = PageIndex < State->ReadPages.Num();
+	const int32 At = bRead ? PageIndex : PageIndex - State->ReadPages.Num();
+	const TArray<TArray<int32>>& MemPages = bRead ? State->ReadPages : State->HeardPages;
+	const TArray<ULyudCityThings::FMemoryRow>& MemRows = bRead ? State->ReadRows : State->HeardRows;
+	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	if (!MemPages.IsValidIndex(At))
+	{
+		return Box;
+	}
+	if (At == 0)
+	{
+		Box->AddSlot().AutoHeight()[Title(LyudText::Get(bRead ? TEXT("city.mem.read.title") : TEXT("city.mem.heard.title")))];
+		Box->AddSlot().AutoHeight().Padding(0, 0, 0, 6)
+		[
+			Words(LyudText::Get(bRead ? TEXT("city.mem.read.sum") : TEXT("city.mem.heard.sum"),
+				{ FStringFormatArg(bRead ? State->ReadCount : State->HeardCount), FStringFormatArg(bRead ? State->ReadAll : State->HeardAll) }), 26.f, Pencil)
+		];
+		if (MemRows.Num() == 0)
+		{
+			Box->AddSlot().AutoHeight().Padding(0, 10, 0, 10)[Key(bRead ? TEXT("city.mem.read.empty") : TEXT("city.mem.heard.empty"), 28.f, PencilFaint, false, true)];
+		}
+	}
+	for (const int32 I : MemPages[At])
+	{
+		if (!MemRows.IsValidIndex(I))
+		{
+			continue;
+		}
+		const ULyudCityThings::FMemoryRow& Row = MemRows[I];
+		Box->AddSlot().AutoHeight().Padding(0, 6, 0, 2).HAlign(HAlign_Left)
+		[
+			Marked(Words(Row.Head, DiaryMemHeadSize, Ink, true), EMark::Underline, InkSoft, SeedOf(Row.Head.ToString()), 1.6f)
+		];
+		Box->AddSlot().AutoHeight().Padding(4, 0, 0, 8)[Words(Row.Body, DiaryMemBodySize, Ink, false, true)];
 	}
 	return Box;
 }
@@ -2131,6 +2192,44 @@ void SLyudDiaryScreen::PaginateCollections()
 	}
 }
 
+void SLyudDiaryScreen::PaginateMemory()
+{
+	// each list from a page of its own: the title and the count first, then the rows as a page takes them (head + wrapped body)
+	State->ReadRows.Reset();
+	State->HeardRows.Reset();
+	State->ReadPages.Reset();
+	State->HeardPages.Reset();
+	State->ReadCount = State->ReadAll = State->HeardCount = State->HeardAll = 0;
+	if (const ULyudCityThings* Things = ULyudCityThings::Get(Owner.Get()))
+	{
+		Things->ReadViews(State->ReadRows, State->ReadCount, State->ReadAll);
+		Things->HeardViews(State->HeardRows, State->HeardCount, State->HeardAll);
+	}
+	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+	const FSlateFontInfo HeadFont = Hand(DiaryMemHeadSize, true), BodyFont = Hand(DiaryMemBodySize);
+	const float LineH = Measure->GetMaxCharacterHeight(BodyFont) * 1.02f;
+	const float HeadH = Measure->GetMaxCharacterHeight(HeadFont) + 8.f;
+	const float Room0 = PageH - 96.f - 80.f - 110.f, Room = PageH - 96.f - 80.f;
+	auto Lay = [&](const TArray<ULyudCityThings::FMemoryRow>& MemRows, TArray<TArray<int32>>& MemPages)
+	{
+		MemPages.AddDefaulted();
+		float Left = Room0;
+		for (int32 I = 0; I < MemRows.Num(); ++I)
+		{
+			const float H = HeadH + WrappedLines(*Measure, MemRows[I].Body.ToString(), BodyFont, DiaryMemTextWidth()) * LineH + 8.f;
+			if (H > Left && MemPages.Last().Num())
+			{
+				MemPages.AddDefaulted();
+				Left = Room;
+			}
+			MemPages.Last().Add(I);
+			Left -= H;
+		}
+	};
+	Lay(State->ReadRows, State->ReadPages);
+	Lay(State->HeardRows, State->HeardPages);
+}
+
 void SLyudDiaryScreen::PaginateQuotes()
 {
 	// the newest quotes first: two under the stats on the first page, four a page after it
@@ -2228,12 +2327,15 @@ void SLyudDiaryScreen::Rebuild()
 	State->BookSpreads = BookSpreads;
 	PaginateCollections();
 	const int32 CollectionSpreads = FMath::Max(1, (State->CollectionPages.Num() + 1) / 2);
+	State->CollectionSpreads = CollectionSpreads;
+	PaginateMemory();
+	const int32 MemorySpreads = FMath::Max(1, (State->ReadPages.Num() + State->HeardPages.Num() + 1) / 2);
 	const int32 BirdSpreads = FMath::Max(1, (State->BirdPages.Num() + State->FriendPages.Num() + 1) / 2);
 	const FLyudDiarySpread Was = Spreads.IsValidIndex(Current) ? Spreads[Current] : FLyudDiarySpread();
 	Spreads.Reset();
 	Spreads.Add({ ESection::Things, 0 });
 	Spreads.Add({ ESection::Quests, 0 });
-	for (int32 P = 0; P < DiarySpreads + State->DaySpreads + PeopleSpreads + BookSpreads + CollectionSpreads; ++P)
+	for (int32 P = 0; P < DiarySpreads + State->DaySpreads + PeopleSpreads + BookSpreads + CollectionSpreads + MemorySpreads; ++P)
 	{
 		Spreads.Add({ ESection::Diary, P });
 	}

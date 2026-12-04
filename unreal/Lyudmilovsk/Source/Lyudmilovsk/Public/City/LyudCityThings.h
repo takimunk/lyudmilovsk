@@ -201,6 +201,18 @@ public:
 	};
 	/** Every collection for the diary: the paid ones first, then the ones begun (the fullest first), then the rest. */
 	void CollectionViews(TArray<FCollectionView>& Out) const;
+	/** A line of the diary's «Прочитанное» / «Услышанное» pages: where (or which texts) and what was read or heard there. */
+	struct FMemoryRow
+	{
+		FText Head;
+		FText Body;
+	};
+	/** The diary's «Прочитанное»: per place the titles read to the end there (as ShowReadList), then the texts begun and left
+	 *  with the page reached; how many read of how many. Allocates (asked when the diary is built, not every frame). */
+	void ReadViews(TArray<FMemoryRow>& Out, int32& OutRead, int32& OutAll) const;
+	/** The diary's «Услышанное»: the topics heard (as ShowHeardTopics), the talk of the town first, then by the place whose
+	 *  counter tells them; how many heard of how many. Allocates (asked when the diary is built). */
+	void HeardViews(TArray<FMemoryRow>& Out, int32& OutHeard, int32& OutAll) const;
 	/** Is the hero on that stay today (docs/city_interiors.md "Stays": the sanatorium's voucher, the rental's beach set)? */
 	bool IsOnStay(const FString& Id) const;
 	/** Puts him on a stay for so many days from today (added to the days left; 0 ends it): the console's and developer mode's hire. */
