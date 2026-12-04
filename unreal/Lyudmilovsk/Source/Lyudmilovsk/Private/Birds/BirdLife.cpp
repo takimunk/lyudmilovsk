@@ -2112,6 +2112,9 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 	Items.Reserve(NumBirds);
 	Why.SetNumZeroed(NumBirds);
 	DrawnLastFrame = 0;
+	// the reach's easing factor depends only on the frame's time, so it is worked out once here and not for each of
+	// the ~1000 birds below
+	const float Ease = FMath::Exp(Dt * 0.2f);
 	for (const FBird& B : World.Birds)
 	{
 		if (B.Act == EAct::Claimed && BodyOf(B.Id))
@@ -2124,7 +2127,6 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		// ~40 m/s), so a bird leaving the flock far off fades instead of vanishing
 		float& R = Reach[B.Id];
 		const float WantReach = bMurmur ? 8.f : 1.f;
-		const float Ease = FMath::Exp(Dt * 0.2f);
 		R = bSteady ? (WantReach > R ? FMath::Min(WantReach, R * Ease) : FMath::Max(WantReach, R / Ease)) : WantReach;
 		Why[B.Id] = B.bGone ? 1 : (B.Act == EAct::Claimed ? 3 : 2);
 		if (B.bGone || (B.Tier > 2 && R < 1.5f) || B.Act == EAct::Claimed)
