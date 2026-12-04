@@ -2308,7 +2308,7 @@ void ALyudSpacecraft::SetChute(int32 Stage, float Inflate, FVector2D SwingDeg, f
 		const int32 Part = Stage == 2 ? FCabinData::PtChute : FCabinData::PtDrogue;
 		if (USceneComponent* C = Parts.IsValidIndex(Part) ? Parts[Part].Get() : nullptr)
 		{
-			const float A = FCabinData::Smooth01(Q);
+			const float A = LyudMath::Smooth01(Q);
 			const float Wide = FMath::Lerp(0.1f, 1.f, A);
 			C->SetRelativeScale3D(FVector(Wide, Wide, FMath::Lerp(1.08f, 1.f, A)));
 		}
