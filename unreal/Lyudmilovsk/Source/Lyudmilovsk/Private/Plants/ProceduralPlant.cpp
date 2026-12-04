@@ -1273,6 +1273,15 @@ void AProceduralPlant::ShowAt(float Age, float DayOfYear, bool bSummary)
 void AProceduralPlant::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
+	// spawned in a running game: BeginPlay follows in the same spawn call and shapes it (as its bake when it is far). Shaping
+	// it here as well built every spawned plant twice, the first time in full detail (skeleton, wood, a ground trace per
+	// metre under the crown, fallen fruit) even when it is only ever drawn as its bake: tens of ms per city tree, garden
+	// plant and forest live tree. Placed plants never came through here in a game and are shaped by BeginPlay alone.
+	const UWorld* World = GetWorld();
+	if (World && World->IsGameWorld() && World->HasBegunPlay())
+	{
+		return;
+	}
 	Apply(GetAge(), CurrentDay(), bForceSummary);
 }
 
