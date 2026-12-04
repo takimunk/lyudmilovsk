@@ -24,6 +24,7 @@
 #include "LyudInventory.h"
 #include "Birds/BirdLife.h"
 #include "LyudText.h"
+#include "Photo/LyudPhoto.h"
 #include "Plants/GameCalendar.h"
 #include "Sea/LyudEcosystem.h"
 #include "Sea/LyudSea.h"
@@ -1803,9 +1804,10 @@ void ULyudFishing::Tick(float DeltaTime)
 		}
 	}
 
-	// the buttons (a press only after the rod is up, and only once they were let go after a screen)
+	// the buttons (a press only after the rod is up, and only once they were let go after a screen; with the film camera at
+	// the eye the left button is the shutter's: a frame of the catch also swung the rod and cast)
 	bool bDown = ShowLeft <= 0.f && HoldTime > 0.35f && CVarFishing.GetValueOnGameThread() != 0 && !PC->IsMoveInputIgnored()
-		&& (bForced || bClickDown || PC->IsInputKeyDown(EKeys::LeftMouseButton));
+		&& (bForced || bClickDown || (PC->IsInputKeyDown(EKeys::LeftMouseButton) && !ULyudPhoto::IsUp(World)));
 	if (bClickQueued)
 	{
 		bClickQueued = false;
