@@ -354,6 +354,33 @@ void ULyudQuests::Initialize(FSubsystemCollectionBase& Collection)
 				P.Stage = FMath::Clamp(P.Stage, 0, Def->Stages.Num() - 1);
 				P.Counts.SetNumZeroed(Def->Stages[P.Stage].Objectives.Num());
 			}
+			// ...and a quest that a stage already finished in the save begins ("start" in its reward) but that the save has
+			// never seen (the start list grew with the data after the save: tq2_ukha after first_catch) is begun now; else
+			// nothing in play ever begins it. Collected first: Start adds records to Progress. No reward is paid again.
+			TArray<FName> Owed;
+			for (const FLyudQuestProgress& P : Progress)
+			{
+				const FLyudQuestDef* Def = FindDef(P.Quest);
+				if (!Def || P.State == ELyudQuestState::Inactive)
+				{
+					continue;
+				}
+				const int32 Finished = P.State == ELyudQuestState::Done ? Def->Stages.Num() : FMath::Min(P.Stage, Def->Stages.Num());
+				for (int32 SI = 0; SI < Finished; ++SI)
+				{
+					for (const FName& Q : Def->Stages[SI].StartQuests)
+					{
+						Owed.AddUnique(Q);
+					}
+				}
+			}
+			for (const FName& Q : Owed)
+			{
+				if (State(Q) == ELyudQuestState::Inactive && Start(Q))
+				{
+					UE_LOG(LogTemp, Log, TEXT("LyudQuests: %s begun after the load (a reward in the save begins it; the save predates that)"), *Q.ToString());
+				}
+			}
 			OnChanged.Broadcast();
 		});
 	}
@@ -603,22 +630,24 @@ void ULyudQuests::HandleEvent(FName Event, const FString& Target, int32 N)
 		const TTuple<FName, FString, int32> E = Queue[0];
 		Queue.RemoveAt(0);
 		UE_LOG(LogTemp, Log, TEXT("LyudQuests: event %s %s x%d"), *E.Get<0>().ToString(), *E.Get<1>(), E.Get<2>());
-		// quests that start on this event
-		for (const FLyudQuestDef& D : Defs())
-		{
-			if (!D.StartEvent.IsNone() && D.StartEvent == E.Get<0>() && TargetMatches(D.StartTarget, E.Get<1>()) && State(D.Id) == ELyudQuestState::Inactive)
-			{
-				bChanged |= Start(D.Id);
-			}
-		}
 		// a quest that a reward begins while this event is handled does not hear the event that paid the reward
-		// (the talk that ends one quest is not also the first talk of the next)
+		// (the talk that ends one quest is not also the first talk of the next). Taken before the quests that start on it
+		// begin: one of those may finish its first stage at once (Settle) and its reward begin yet another.
 		TSet<FName> Live;
 		for (const FLyudQuestProgress& QP : Progress)
 		{
 			if (QP.State == ELyudQuestState::Active)
 			{
 				Live.Add(QP.Quest);
+			}
+		}
+		// quests that start on this event (they do hear it: a talk that begins a quest is its first stage's talk too)
+		for (const FLyudQuestDef& D : Defs())
+		{
+			if (!D.StartEvent.IsNone() && D.StartEvent == E.Get<0>() && TargetMatches(D.StartTarget, E.Get<1>()) && State(D.Id) == ELyudQuestState::Inactive && Start(D.Id))
+			{
+				bChanged = true;
+				Live.Add(D.Id);
 			}
 		}
 		// the active ones' objectives (by index: a finished stage may add quests to Progress)
