@@ -1183,6 +1183,11 @@ void ULyudWinterPlay::TickBanya(AHeroCharacter* Hero, float Dt)
 	{
 		return;
 	}
+	if (Rolling >= 0)
+	{
+		// a snowball being rolled past the porch: E and the prompt are the ball's (TickSnowman), not the door's
+		return;
+	}
 	// this near the door the snow's code leaves the prompt alone (TickSnowman), so the door's prompt, or the steam room's
 	// he has just come out of, is taken down here when it no longer holds
 	// (a ball being rolled keeps E and the prompt for itself: one press must not both leave the ball and pay at the door; on a
