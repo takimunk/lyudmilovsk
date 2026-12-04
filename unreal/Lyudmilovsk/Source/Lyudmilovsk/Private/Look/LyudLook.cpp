@@ -588,6 +588,15 @@ void ULyudLook::OpenPage(EPage Which)
 	}
 	Page->SetScreen(false);
 	Page->SetPage(Title, FText::FromString(Body.TrimEnd()), Keys);
+	// the keys are the page's: the chair or the rail under it is not offered again (E would pay for a second haircut)
+	if (!bScreenHeld)
+	{
+		if (ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(this))
+		{
+			ScreenUI->SetExternalScreen(this);
+			bScreenHeld = true;
+		}
+	}
 	PageKind = Which;
 	PageFrame = GFrameCounter;
 	APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
@@ -615,6 +624,14 @@ void ULyudLook::ClosePage(bool bChosen)
 		PC->SetIgnoreMoveInput(false);
 	}
 	MoveBlockedBy.Reset();
+	if (bScreenHeld)
+	{
+		bScreenHeld = false;
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			UI->SetExternalScreen(nullptr);
+		}
+	}
 	PageKind = EPage::None;
 	PageItems.Reset();
 	if (Was == EPage::Barber && !bChosen && State)
@@ -629,7 +646,9 @@ void ULyudLook::TickPage(APlayerController* PC)
 {
 	UWorld* World = GetWorld();
 	const ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr;
-	if (!World || !PC || (UI && UI->IsOpen()))
+	const ULyudGameScreen* Screen = World ? ULyudGameScreen::Get(World) : nullptr;
+	// (the page holds the inventory's screen itself: only a shop or a game screen over it closes it)
+	if (!World || !PC || (UI && UI->IsShopOpen()) || (Screen && Screen->IsOpen()))
 	{
 		ClosePage(false);
 		return;

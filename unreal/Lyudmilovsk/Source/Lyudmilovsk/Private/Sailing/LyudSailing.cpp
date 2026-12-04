@@ -245,6 +245,11 @@ void ULyudSailing::Deinitialize()
 		{
 			Things->RemoveActHooks(this);
 		}
+		if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(World))
+		{
+			// the save subsystem outlives the level: no hook into a school that is gone
+			Saves->OnNewGame.RemoveAll(this);
+		}
 	}
 	ClearPrompt();
 	if (HalyardLoop)
@@ -406,6 +411,12 @@ void ULyudSailing::RefreshFacts()
 	{
 		S.Race.bHeroIn = S.Race.bHeroIn || S.HeroInDay == DayN;
 		S.HeroInDay = -1;
+	}
+	if (S.PrizesInDay >= 0)
+	{
+		// saved after the prize-giving: the prize is not paid again
+		S.Race.bPrizes = S.Race.bPrizes || S.PrizesInDay == DayN;
+		S.PrizesInDay = -1;
 	}
 
 	// the session of the hour; its go / no-go is decided once, when it begins
@@ -1717,6 +1728,7 @@ void ULyudSailing::WriteBook(ULyudSailingBook& Out) const
 	{
 		O << ' ' << It.first << ' ' << It.second;
 	}
+	O << ' ' << (S.Race.bPrizes ? S.Day : -1);
 	Out.Memory = LyudSailingImpl::Str(O.str());
 }
 
@@ -1797,6 +1809,12 @@ void ULyudSailing::ReadBook(const ULyudSailingBook& In)
 			return;
 		}
 		S.Learned[Slot] = SchoolClamp(Val, 0.0, 0.12);
+	}
+	// (a later field: older saves end before it)
+	long long PrizesDay = -1;
+	if (I >> PrizesDay)
+	{
+		S.PrizesInDay = PrizesDay;
 	}
 }
 

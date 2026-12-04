@@ -3278,7 +3278,21 @@ void ULyudSpaceflightSubsystem::GoCraft()
 		H->StandUp();
 	}
 	ScHideSeatedBody(Hero, false);
-	M.Move.bOn = false;
+	if (M.Move.bOn)
+	{
+		// caught halfway through the hatch: what StartMove held is let go (else he stands frozen, walking through walls)
+		M.Move.bOn = false;
+		Hero->SetActorEnableCollision(true);
+		Hero->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+		if (APlayerController* MovePC = Cast<APlayerController>(Hero->GetController()))
+		{
+			MovePC->SetIgnoreMoveInput(false);
+		}
+		if (ALyudSea* Sea = ALyudSea::Get(this))
+		{
+			Sea->SetPlayerScripted(this, false);
+		}
+	}
 	M.SetAboard(*this, false);
 	// onto Europa first (its sky, its ground, its gravity), then to the ladder's foot
 	Europa->GoEuropa();

@@ -130,6 +130,8 @@ private:
 	TArray<FName> PageItems;
 	uint64 PageFrame = 0;
 	TWeakObjectPtr<APlayerController> MoveBlockedBy;
+	/** The page has the inventory UI's external screen (nothing else of the town's opens over it). */
+	bool bScreenHeld = false;
 	FDelegateHandle OpenHandle;
 
 	// a word a resident is about to add after the greeting
