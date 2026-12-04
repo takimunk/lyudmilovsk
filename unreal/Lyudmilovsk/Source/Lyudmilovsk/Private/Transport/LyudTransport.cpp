@@ -995,7 +995,7 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
 	if (CabinSince.Num() != Cabins.Num())
 	{
-		CabinSince.Init(1.f, Cabins.Num());      // all placed on the first frame
+		CabinSince.Init(-1.f, Cabins.Num());     // never placed yet: all placed on the first frame, turned straight to their way
 	}
 	const float CabinLodDist = CVarTransportCabinLodDistance.GetValueOnGameThread() * 100.f;
 	for (int32 I = 0; I < Cabins.Num() && I < SimNum(Net->Cabins); I++)
@@ -1010,8 +1010,9 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		// place a few times a second, not every frame: its place comes from the network's run, which is stepped above
 		// every frame all the same, so nothing drifts. The player's cabin and the ones within 60 m: always every frame.
 		float& Since = CabinSince[I];
-		Since += DeltaTime;
-		if (I != RidingCabin)
+		const bool bFirstPlace = Since < 0.f;
+		Since = bFirstPlace ? 0.f : Since + DeltaTime;
+		if (I != RidingCabin && !bFirstPlace)
 		{
 			const float WasDist = FVector::Dist(A->GetActorLocation(), View);
 			if (WasDist > 6000.f)
