@@ -569,6 +569,9 @@ void ULyudFestivalSubsystem::Update()
 		HeroWished = false;
 		HeroLanternsTonight = 0;       // three a night, also while a market or a fair of many days keeps a festival on
 		QuestStarted.Reset();
+		// every mark of HeroEvents begins with a day's key: the day before's can never match again, and keeping them would
+		// grow the set by every festival day of a long session
+		HeroEvents.Reset();
 	}
 
 	// public holiday
