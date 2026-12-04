@@ -5,6 +5,7 @@
 #include "HAL/IConsoleManager.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Misc/ScopeLock.h"
 #include "World/LyudPrefetch.h"
@@ -225,10 +226,13 @@ namespace LyudText
 	{
 		const FString Name = Key.Replace(TEXT("."), TEXT("_"));
 		const FString Lang = Language();
-		ULyudPrefetch::Ready(WorldContext, FString::Printf(TEXT("/Game/Voice/%s/V_%s.V_%s"), *Lang, *Name, *Name));
-		if (Lang != TEXT("ru"))
+		// The Russian take stands in only where the language has none (LoadVoice tries the language first): in English and
+		// Japanese both takes of every warmed line were read and held until the world ended.
+		if (Lang != TEXT("ru") && !FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Voice/%s/V_%s"), *Lang, *Name)))
 		{
 			ULyudPrefetch::Ready(WorldContext, FString::Printf(TEXT("/Game/Voice/ru/V_%s.V_%s"), *Name, *Name));
+			return;
 		}
+		ULyudPrefetch::Ready(WorldContext, FString::Printf(TEXT("/Game/Voice/%s/V_%s.V_%s"), *Lang, *Name, *Name));
 	}
 }
