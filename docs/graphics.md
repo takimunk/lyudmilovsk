@@ -50,6 +50,7 @@ What the game changes against the engine's levels (everything else is the engine
 | Post process | engine | light shafts on | engine | engine | engine |
 | Plants: grass tufts, forest floor, live plants' shaping ms a frame | 0.4, 0.5, 1.5 | 0.65, 0.75, 2 | 0.85, 1, 3 | 1, 1, 3 | 1, 1, 3 |
 | forest: fruit trees made live near the camera; wind out to (m) | 3; 30 | 5; 42 | 8; 64 | 10; 120 | 10; everywhere |
+| forest: seeds per species (baked kinds in memory, instanced components drawn), from the next start | 1 | 2 | 3 (the forest's) | 3 | 3 |
 | Auto resolution of a 1080p window | 50% | 58% | 67% | 75% | 100% |
 
 - Material quality stays High and detail mode Epic at every level: the game's materials have no quality switches,
@@ -58,6 +59,9 @@ What the game changes against the engine's levels (everything else is the engine
 - A level change reaches the game's plants without a stall: one forest and one grass patch a frame take it (one
   waiting for its frame does nothing else), a lighter level sends the farthest live plants back to their bakes at
   once, and a View distance change resends the world's instanced meshes 20000 instances a frame.
+- `lyud.Forest.Variants` is read when a forest lays out its trees (its start), so a change of level reaches the forests'
+  seeds at the next start of the world: laying every forest out again at once would freeze the game for seconds, and the
+  kinds the old level baked are let go 5 minutes after nobody asks for them anyway (`lyud.Plants.BakeEvictSeconds`).
 - `r.ViewDistanceScale` (the engine's 0.4 / 0.6 / 0.8 / 1 / 10) also scales every draw distance: the forests' 500 m
   becomes 200 m at Low, 300 at Medium, 400 at High, 5 km at Cinematic. The wind distances in the table already
   include it (`lyud.Forest.WindDistance` 75 / 70 / 80 / 120 / 0 x the scale). Trees past the wind distance stand
@@ -187,7 +191,7 @@ the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`
 `lyud.People.DrawDistance`, `lyud.People.TownBodies`, `lyud.People.TownDrawDistance`, `lyud.Animals.Bodies`, `lyud.Animals.DrawDistance`, `lyud.Sky.CloudSamples`,
 `lyud.Sea.Quality`, `lyud.SeaLife.Density`, `lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`,
 `lyud.Plants.ShapeBudgetMs`, `lyud.Forest.MaxLive`, `lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`,
-`lyud.Forest.Shadows`.
+`lyud.Forest.Shadows`, `lyud.Forest.Variants`.
 
 ## Measuring
 

@@ -30,6 +30,15 @@ static TAutoConsoleVariable<float> CVarForestDistanceScale(TEXT("lyud.Forest.Dis
 	TEXT("Forest trees are drawn out to the forest's CullDistance x this (graphics levels: Foliage)."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarForestCastShadows(TEXT("lyud.Forest.Shadows"), 1,
 	TEXT("Forest trees cast shadows (1) or not (0) (graphics levels: Foliage)."), ECVF_Scalability);
+/**
+ * The baked kinds are what a forest holds in memory (a grown tree's 4-LOD bake is tens of MB, and the world's forests share
+ * ~40 kinds of species x age x seed), and each kind is one instanced component per forest, drawn and shadowed on its
+ * own: draw calls the render thread issues whatever the resolution. Fewer seeds per species at the lower levels bake and
+ * draw fewer kinds; neighbours look more alike (each tree still has its own turn and size). Read when a forest lays out its
+ * trees, so a change of level takes effect at the next start of the world (relaying every forest out at once would stall).
+ */
+static TAutoConsoleVariable<int32> CVarForestVariants(TEXT("lyud.Forest.Variants"), 0,
+	TEXT("At most this many seeds per species in every forest (0: each forest's own Variants, 3); read when a forest lays out its trees, so from the next start (graphics levels: Foliage)."), ECVF_Scalability);
 static TAutoConsoleVariable<float> CVarForestWindDistance(TEXT("lyud.Forest.WindDistance"), 0.f,
 	TEXT("Forest trees farther than this many metres stand still: no wind in their vertices, and the virtual shadow map keeps their shadows cached (0: wind everywhere; graphics levels: Foliage)."), ECVF_Scalability);
 
@@ -195,6 +204,13 @@ bool AProceduralForest::ApplyQuality(bool bForce)
 
 void AProceduralForest::AddTree(FName Species, FVector Location, float Age, int32 Variant, float Yaw, float Scale)
 {
+	// the graphics level's cap on seeds per species (only in a game: the editor's preview shows the forest as authored)
+	const int32 MaxVariants = CVarForestVariants.GetValueOnGameThread();
+	const UWorld* World = GetWorld();
+	if (MaxVariants > 0 && World && World->IsGameWorld())
+	{
+		Variant = FMath::Abs(Variant) % MaxVariants;
+	}
 	FTree T;
 	T.Species = Species;
 	T.BakeSeed = BakeSeedFor(Species, Variant);
