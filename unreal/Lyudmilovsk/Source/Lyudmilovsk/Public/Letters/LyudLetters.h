@@ -189,6 +189,9 @@ private:
 	/** The unread count the mailbox's prompt was last said with (0 for a street box or none). */
 	int32 OfferedUnread = 0;
 	float StepClock = 0.f;
+	/** The game minute the post was last stepped at from Tick (it moves by the minute: no step, and no facts gathered, within one). */
+	int32 SteppedDay = MIN_int32;
+	int32 SteppedMinute = -1;
 	float PickClock = 0.f;
 	float PeopleClock = 0.f;
 	float PlaceClock = 0.f;
