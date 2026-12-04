@@ -2500,13 +2500,25 @@ namespace LyudAnimals
 			{
 				if (A.TargetBird >= 0)
 				{
-					// the pounce: a leap at where the bird is
+					// the pounce: a leap at where the bird is (it flew meanwhile, or is up on a roof by now: a short leap at
+					// where it was, never across the yard to it or to wherever the cat was going before the stalk)
+					bool bBirdThere = false;
 					for (const FPrey& P : Prey)
 					{
-						if (P.Id == A.TargetBird)
+						if (P.Id == A.TargetBird && P.bGround)
 						{
 							A.GoalPos = P.Pos;
+							bBirdThere = true;
 						}
+					}
+					const float Leap = (A.GoalPos - A.Pos).Len2D();
+					if (!bBirdThere || Leap < 0.01f)
+					{
+						A.GoalPos = A.Pos + Dir(A.Yaw) * 0.8f;
+					}
+					else if (Leap > 3.f)
+					{
+						A.GoalPos = A.Pos + (A.GoalPos - A.Pos).Flat() * (3.f / Leap);
 					}
 					SetAct(A, EAct::Pounce, 0.55f);
 					A.Center = A.Pos;
