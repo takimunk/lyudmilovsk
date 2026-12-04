@@ -44,6 +44,7 @@ What the game changes against the engine's levels (everything else is the engine
 | Shadows | the sun's VSM at half resolution, hard (engine: no shadows) | 70%, soft | engine | engine | engine |
 | Global illumination | no Lumen, distance field AO (engine: no AO, sky dimmed) | engine (Lumen) | engine | Lumen at the engine's High | engine |
 | Lumen's surface cache (`r.LumenScene.SurfaceCache.AtlasSize`; ~250 MB at 3584, ~80 MB at 2048) | 2048 (no Lumen) | 2048 | 3584 | 3584 | 4096 |
+| mesh distance fields' brick atlas aims at (layers; `lyud.Gfx.DistanceFieldAtlasDepth`, set by code into `r.DistanceFields.BrickAtlasMaxSizeZ`) | 16 (~128 MB) | engine (32, ~256 MB) | engine | engine | engine |
 | Reflections | screen-space, quality 1 (engine: sky only) | engine | engine | Lumen at the engine's High | engine |
 | Textures | one mip down (engine: MipBias 16, the smallest mips) | engine | engine | engine | engine |
 | streamed textures' pool (MB; on a Mac the machine's own memory) | 300 (engine 400) | 500 (engine 600) | engine | engine | engine |
@@ -70,7 +71,10 @@ What the game changes against the engine's levels (everything else is the engine
   720 at Low drops one to one and a half mips there (a quarter to an eighth of a close texture's memory) and nothing
   in a 720p window; Medium's 1080 changes only windows taller than 1080p. The pools are a cap: where the textures in
   view want more, the farthest drop mips. Lumen's surface cache at Medium is 2048 texels square (all its layers ~80 MB,
-  ~250 MB at High's 3584), and fewer cards are captured a frame. A baked tree kind being prepared holds its four LODs'
+  ~250 MB at High's 3584), and fewer cards are captured a frame. At Low the distance fields' brick atlas aims at half the engine's size; past it
+  the farthest meshes keep coarser mips, which distance field AO (all Low reads of them) hardly shows; the engine's
+  variable takes no scalability lines (no `ECVF_Scalability`), so the game sets it by code from the level's
+  `lyud.Gfx.DistanceFieldAtlasDepth` (a console variable sink, only when the value moves; 0 gives it back). A baked tree kind being prepared holds its four LODs'
   mesh descriptions (hundreds of MB for a grown tree) until the game thread takes it, and up to twice the workers'
   number wait so: Low's one worker and Medium's two lower that peak at the start and after a calendar jump (the
   forests fill in more slowly there) and leave a weak CPU's cores to the game. All of these take at once on a change
@@ -233,8 +237,9 @@ the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`
 `lyud.People.DrawDistance`, `lyud.People.TownBodies`, `lyud.People.TownDrawDistance`, `lyud.Animals.Bodies`,
 `lyud.Animals.DrawDistance`, `lyud.Sky.CloudSamples`, `lyud.Sea.Quality`, `lyud.SeaLife.Density`,
 `lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.ForestFloor.Shadows`,
-`lyud.Plants.ShapeBudgetMs`, `lyud.Plants.FarBakeFirstLod`, `lyud.Plants.BakeWorkers`, `lyud.Forest.MaxLive`, `lyud.Forest.WindDistance`,
-`lyud.Forest.DistanceScale`, `lyud.Forest.Shadows`, `lyud.Forest.Variants`.
+`lyud.Plants.ShapeBudgetMs`, `lyud.Plants.FarBakeFirstLod`, `lyud.Plants.BakeWorkers`, `lyud.Forest.MaxLive`,
+`lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`, `lyud.Forest.Shadows`, `lyud.Forest.Variants`,
+`lyud.Gfx.DistanceFieldAtlasDepth`.
 
 ## Measuring
 

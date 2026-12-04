@@ -51,6 +51,14 @@ static TAutoConsoleVariable<int32> CVarGfxRefreshPerFrame(
 	TEXT("lyud.Gfx.RefreshInstances.PerFrame"), 20000,
 	TEXT("Instances resent a frame after a view distance change (at least one component a frame), so the change spreads over frames instead of stalling one."));
 
+static TAutoConsoleVariable<int32> CVarGfxDFAtlasDepth(
+	TEXT("lyud.Gfx.DistanceFieldAtlasDepth"), 0,
+	TEXT("Above 0: the mesh distance fields' brick atlas aims at this depth in bricks (r.DistanceFields.BrickAtlasMaxSizeZ, ")
+	TEXT("128 x 128 bricks of 8^3 bytes a layer: 16 is ~128 MB, the engine's 32 ~256 MB); past it the farthest meshes keep ")
+	TEXT("coarser mips. The engine's variable takes no scalability lines, so the game sets it by code from this one ")
+	TEXT("(graphics levels: Global illumination, Low 16, where only distance field AO reads them). 0: the engine's own."),
+	ECVF_Scalability);
+
 // a named namespace: unity builds put neighbouring files (LyudSettings.cpp has its own Section, bApplied, ...) in one unit
 namespace LyudGraphics::Local
 {
@@ -1105,6 +1113,46 @@ void ULyudGraphicsSubsystem::ResendQueued()
 		RefreshNext = 0;
 	}
 }
+
+namespace LyudGraphics::Local
+{
+	/** What lyud.Gfx.DistanceFieldAtlasDepth last came to (0: the game holds no value of r.DistanceFields.BrickAtlasMaxSizeZ). */
+	int32 LastDFAtlasDepth = 0;
+
+	/**
+	 * r.DistanceFields.BrickAtlasMaxSizeZ follows the level's lyud.Gfx.DistanceFieldAtlasDepth. A console variable sink: the
+	 * engine calls it on the game thread after any variable changed (a level applied, the editor's levels back after Play),
+	 * never per frame otherwise; the engine's variable is looked up only when the value moves.
+	 */
+	void ApplyDFAtlasDepth()
+	{
+		const int32 Want = FMath::Max(0, CVarGfxDFAtlasDepth.GetValueOnGameThread());
+		if (Want == LastDFAtlasDepth)
+		{
+			return;
+		}
+		IConsoleVariable* V = Find(TEXT("r.DistanceFields.BrickAtlasMaxSizeZ"));
+		if (!V)
+		{
+			return;
+		}
+		LastDFAtlasDepth = Want;
+		if (Want > 0)
+		{
+			// a value from the console or the command line stays theirs
+			if (CanSet(V, ECVF_SetByCode) && V->GetInt() != Want)
+			{
+				V->Set(Want, ECVF_SetByCode);
+			}
+		}
+		else
+		{
+			V->Unset(ECVF_SetByCode);
+		}
+	}
+}
+
+static FAutoConsoleVariableSink GLyudGfxDFAtlasSink(FConsoleCommandDelegate::CreateStatic(&LyudGraphics::Local::ApplyDFAtlasDepth));
 
 static FAutoConsoleCommand GLyudGfxCmd(TEXT("lyud.Gfx"), TEXT("lyud.Gfx: prints the graphics settings and what they resolve to now."),
 	FConsoleCommandDelegate::CreateLambda([]
