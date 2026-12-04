@@ -107,7 +107,7 @@ A new install, or settings that came from another machine (`DetectedGpu` differs
 | Apple M (plain) | Medium; High from the M5 on |
 | other desktops | the engine's quick CPU and GPU test (`Scalability::BenchmarkQualityLevels`), the lowest of shadows, GI, post process |
 | iOS, Android | what the device profile chose, group by group (no memory cap) |
-| desktops under 24 GB of memory / under 16 GB | at most High / at most Medium (the world holds 13-20 GB) |
+| desktops under 24 GB of memory / 16 GB and less | at most Medium / Low (the world holds ~17-19 GB; Low holds the fewest townsfolk bodies and baked forest kinds) |
 
 ## Render resolution and TSR's history
 
