@@ -18,9 +18,10 @@ Each wav gets a .json sidecar (generator, seed, sha256, loop). Released under CC
 import hashlib
 import json
 import os
-import wave
 
 import numpy as np
+
+from food_sounds import write_pcm16  # the repo's shared DSP helpers
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 OUT = os.path.join(ROOT, "audio", "sfx", "festival")
@@ -264,12 +265,7 @@ def cheer(rng):
 def write(name, x, seed, loop=False):
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, name + ".wav")
-    pcm = (np.clip(x, -1, 1) * 32767).astype("<i2")
-    with wave.open(path, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(RATE)
-        w.writeframes(pcm.tobytes())
+    write_pcm16(path, x, RATE)
     sha = hashlib.sha256(open(path, "rb").read()).hexdigest()
     side = {"id": name.rsplit("_", 1)[0], "kind": "sfx", "file": os.path.relpath(path, ROOT), "generator": "tools/festival_sounds.py",
             "seed": seed, "seconds": round(len(x) / RATE, 3), "sha256": sha, "loop": loop,
