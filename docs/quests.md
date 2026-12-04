@@ -34,6 +34,8 @@ rest (the speakers are in `localization/voice.json`); `tools/check_localization.
 - A stage is done when all its objectives are; the next begins, or the quest ends. `need` counts (default 1); `place`
   (a `map.json` place) puts the marker on the map.
 - A quest begins by `auto_start`, by `start_on` (an event), by another stage's `reward.start`, or `Quest.Start`.
+  A save made before a quest was added to a `reward.start` list begins it on load when the save has already finished
+  that stage (no reward is paid again), so a chain grown later still reaches old saves.
 - An event that a **later** stage waits for finishes the stages before it: steps done out of order never leave a quest
   stuck. Two limits: a `talk` never skips ahead ("ask, do, come back and tell" quests talk to the same person twice),
   and in a side quest nothing skips over a stage that has a `talk` or `bring` objective (what is said there is the
