@@ -159,5 +159,75 @@
   "ru": "Последний шуруп я завернул сам. Боцман провёл ладонью по лаку и сказал, что первый выход на воду — мой.",
   "en": "I drove the last screw myself. The bosun ran his palm over the varnish and said the first sail in her is mine.",
   "ja": "最後のねじは僕が締めた。ボースンはニスをなでて、最初に乗るのは君だと言った。"
+ },
+ "quest.sail_emblem.title": {
+  "ru": "Золотой луч",
+  "en": "The golden ray",
+  "ja": "金色の光"
+ },
+ "quest.sail_emblem.desc": {
+  "ru": "Над дверью эллинга — парус и золотой луч. Луч явно пририсован позже, другой краской. Кто и зачем?",
+  "en": "Over the boathouse door: a sail and a golden ray. The ray was clearly added later, in other paint. Who did it, and why?",
+  "ja": "艇庫の扉の上に帆と金色の光。光はあとから別の塗料で描き足されたようだ。誰が、なぜ？"
+ },
+ "quest.sail_emblem.photos.log": {
+  "ru": "На стене в классе фотографии с 1958 года. Поискать, когда на эмблеме появился луч.",
+  "en": "The classroom wall has photographs from 1958 on. Look for when the ray appeared on the emblem.",
+  "ja": "教室の壁に1958年からの写真がある。紋章に光が現れたのはいつか探そう。"
+ },
+ "quest.sail_emblem.wall.obj": {
+  "ru": "Рассмотреть фотографии",
+  "en": "Look at the photographs",
+  "ja": "写真を見る"
+ },
+ "quest.sail_emblem.log.log": {
+  "ru": "На одной фотографии луча ещё нет, на следующей уже есть. Что случилось между ними, должно быть в журнале эллинга.",
+  "en": "On one photograph there is no ray yet, on the next there is. What happened in between should be in the boathouse log.",
+  "ja": "ある写真にはまだ光がなく、次の写真にはある。そのあいだに何があったか、艇庫の日誌にあるはずだ。"
+ },
+ "quest.sail_emblem.logbook.obj": {
+  "ru": "Прочитать журнал эллинга",
+  "en": "Read the boathouse log",
+  "ja": "艇庫の日誌を読む"
+ },
+ "quest.sail_emblem.done": {
+  "ru": "В журнале запись: в тот год школа впервые выиграла кубок, и боцман той же ночью дорисовал над дверью луч. Краска с тех пор не облезла.",
+  "en": "The log says that in that year the school won the cup for the first time, and the bosun painted the ray over the door the same night. The paint has never peeled since.",
+  "ja": "日誌によると、その年に学校が初めてカップを勝ち取り、ボースンがその夜のうちに扉の上へ光を描き足したという。塗料はそれ以来はげていない。"
+ },
+ "quest.sail_knots_town.title": {
+  "ru": "Узлы",
+  "en": "Knots",
+  "ja": "結び方"
+ },
+ "quest.sail_knots_town.desc": {
+  "ru": "На доске узлов не выходит: на картинке всё просто, а руками — нет. Боцман говорит, без своей верёвки не научишься.",
+  "en": "The knot board beats me: simple on the picture, not in the hands. The bosun says you won't learn without a cord of your own.",
+  "ja": "結び方ボードがうまくいかない。絵では簡単なのに、手ではできない。自分のロープがないと覚えられないとボースンは言う。"
+ },
+ "quest.sail_knots_town.cord.log": {
+  "ru": "Купить у боцмана метр шнура и потренироваться.",
+  "en": "Buy a metre of cord from the bosun and practise.",
+  "ja": "ボースンからロープを一メートル買って練習する。"
+ },
+ "quest.sail_knots_town.cord.obj": {
+  "ru": "Свой шнур",
+  "en": "A cord of my own",
+  "ja": "自分のロープ"
+ },
+ "quest.sail_knots_town.tie.log": {
+  "ru": "Шнур есть. Теперь пройти доску узлов без ошибок.",
+  "en": "Got the cord. Now do the knot board without a mistake.",
+  "ja": "ロープは手に入った。今度は結び方ボードをまちがえずにやりとげる。"
+ },
+ "quest.sail_knots_town.board.obj": {
+  "ru": "Пройти доску узлов",
+  "en": "Beat the knot board",
+  "ja": "結び方ボードをクリア"
+ },
+ "quest.sail_knots_town.done": {
+  "ru": "Три узла подряд, и ни одного «бабьего». Боцман кивнул, не поднимая головы от верстака. От него это много.",
+  "en": "Three knots in a row and not one granny knot. The bosun nodded without looking up from the bench. From him, that is a lot.",
+  "ja": "三つ続けて、縦結びはひとつもなし。ボースンは作業台から顔も上げずにうなずいた。あの人にしては大したことだ。"
  }
 }
