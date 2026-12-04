@@ -668,13 +668,16 @@ void ALyudCabin::Setup(ALyudCableway* Way, int32 InIndex, int32 Number, const FT
 			UWidgetComponent* W = NewObject<UWidgetComponent>(this);
 			W->SetupAttachment(Root);
 			W->SetWidgetSpace(EWidgetSpace::World);
-			W->SetDrawSize(FVector2D(1600.f, 900.f));
+			// half the club board's resolution: the poster is a hand's span wide (kit.json w, ~56 cm), so 800 px is still
+			// more pixels than it covers on screen from the bench, and the diagram lays itself out in units of its height.
+			// Each render target drops from 5.8 MB to 1.4 MB, kept for every poster of every cabin the player came near
+			W->SetDrawSize(FVector2D(800.f, 450.f));
 			W->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			W->SetBlendMode(EWidgetBlendMode::Opaque);
 			W->RegisterComponent();
 			W->SetRelativeLocation(P.At);
 			W->SetRelativeRotation(FRotationMatrix::MakeFromXZ(P.Normal, P.Up).Rotator());
-			W->SetRelativeScale3D(FVector(P.W / 1600.f));
+			W->SetRelativeScale3D(FVector(P.W / 800.f));
 			W->SetSlateWidget(SNew(SLyudTransitDiagram).bLive(false).bBoard(false));
 			// a still poster (bLive false): it changes only with the language, so a slow redraw instead of every frame
 			W->SetRedrawTime(5.f);
