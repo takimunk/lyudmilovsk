@@ -64,7 +64,10 @@ the running habits (a handful). The tests check that no bird is even looked at w
   view's middle; through the binoculars 250 m and 4 degrees, nothing in between by a line trace): `NoteHabit` writes it.
 - `SetHabitWaters`: fountains and other water the game names for the swallows. The brook's pools need no caller: see "The brook".
   `AddMorsel`: a snack on a bench, a fisherman's catch, for the herring gull's snatch; the snatch comes as a `gull_snatch`
-  beat and `LastSnatched` names the morsel. **Owed**: the town life and the fishing calling these two.
+  beat and `LastSnatched` names the morsel. **Owed**: the town life and the fishing calling these two. Until then (and
+  besides) the gulls snatch what the town drops by itself: a crust lying in a street or a garden by day (the corvids'
+  items, `FCorvids::Items`, never a present a crow left for the hero) is a morsel too; the beat then carries -1 and the
+  crust is gone (`FCorvids::Snatched`). So the habit, and with it the water birds' stamp, needs no caller.
 - **Owed on the Mac**: the first compile of the game's side, a sketch per habit for the book (now the line and the date
   only), the book page's shot, the benchmark against main.
 

@@ -229,6 +229,16 @@ namespace LyudBirds
 		return Id;
 	}
 
+	bool FCorvids::Snatched(FWorld& W, int Item)
+	{
+		if (Item < 0 || Item >= (int)Items.size() || Items[Item].State != EItemState::Ground)
+		{
+			return false;
+		}
+		Remove(W, Item);
+		return true;
+	}
+
 	int FCorvids::GiveItem(FWorld& W, FBird& B, EItem Kind)
 	{
 		Sync(W);

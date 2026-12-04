@@ -621,7 +621,26 @@ namespace LyudBirds
 						R.To = M.Pos + V3(0.f, 0.f, 0.12f);
 					}
 				}
-				return R.Other >= 0;
+				// a crust lying in the open (the world's own litter, or one a crow dropped): never a present left for the player
+				if (const FCorvids* Corv = W.Corvids())
+				{
+					for (const FItem& It : Corv->Items)
+					{
+						if (It.State != EItemState::Ground || It.Kind != EItem::Crust || (It.Flags & ItemGift))
+						{
+							continue;
+						}
+						const float Dist = (It.Pos - B.Pos).Len();
+						if (Dist < BestD && Dist > 3.f && Clear(W, Eye, It.Pos + V3(0.f, 0.f, 0.3f)))
+						{
+							BestD = Dist;
+							R.Other = -1;
+							R.Crust = It.Id;
+							R.To = It.Pos + V3(0.f, 0.f, 0.12f);
+						}
+					}
+				}
+				return R.Other >= 0 || R.Crust >= 0;
 			}
 			if (D.Id == EHabit::FieldfareGuard)
 			{
@@ -1398,6 +1417,10 @@ namespace LyudBirds
 								Morsels.erase(Morsels.begin() + M);
 								break;
 							}
+						}
+						if (R.Crust >= 0 && W.Corvids())
+						{
+							W.Corvids()->Snatched(W, R.Crust);
 						}
 					}
 					else if (D.Id == EHabit::FieldfareGuard && R.Other >= 0)
