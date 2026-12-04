@@ -924,40 +924,45 @@ void AProceduralPlant::DropFruit(const FPendingFruit& P)
 
 float AProceduralPlant::GroundAt(float X, float Y)
 {
+	// a cell not looked at yet
+	constexpr float GroundUnknown = -3.0e38f;
 	if (GroundGrid.IsEmpty())
 	{
-		// one trace per metre around the trunk, as far as the crown and its litter reach
+		// one trace per metre around the trunk, as far as the crown and its litter reach; each is made when a leaf first
+		// asks for its cell (all of them at once were up to 61 x 61 traces in the frame a tree was first shaped, most of the
+		// year for a handful of leaves on the ground)
 		const FPlantSpecies& S = GetSpecies();
-		const float R = 50.f * FMath::Max(S.CrownWidth * S.MaxHeight, 2.f * S.Branch1MaxLength) + 400.f;
-		GroundN = FMath::Clamp(2 * FMath::CeilToInt(R / 100.f) + 1, 3, 61);
-		GroundCell = 2.f * R / (GroundN - 1);
-		GroundGrid.Init(0.f, GroundN * GroundN);
-		UWorld* World = GetWorld();
-		if (World)
-		{
-			const FTransform& Xf = GetActorTransform();
-			FCollisionQueryParams Q(SCENE_QUERY_STAT(PlantLitterGround), false, this);
-			for (int32 J = 0; J < GroundN; J++)
-			{
-				for (int32 I = 0; I < GroundN; I++)
-				{
-					const FVector Local(-R + I * GroundCell, -R + J * GroundCell, 0.f);
-					const FVector At = Xf.TransformPosition(Local);
-					FHitResult Hit;
-					if (World->LineTraceSingleByObjectType(Hit, At + FVector(0, 0, 1500), At - FVector(0, 0, 3000), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
-					{
-						GroundGrid[J * GroundN + I] = (float)Xf.InverseTransformPosition(Hit.ImpactPoint).Z;
-					}
-				}
-			}
-		}
+		const float Reach = 50.f * FMath::Max(S.CrownWidth * S.MaxHeight, 2.f * S.Branch1MaxLength) + 400.f;
+		GroundN = FMath::Clamp(2 * FMath::CeilToInt(Reach / 100.f) + 1, 3, 61);
+		GroundCell = 2.f * Reach / (GroundN - 1);
+		GroundGrid.Init(GroundUnknown, GroundN * GroundN);
 	}
 	const float R = 0.5f * GroundCell * (GroundN - 1);
 	const float Fx = FMath::Clamp((X + R) / GroundCell, 0.f, GroundN - 1.001f), Fy = FMath::Clamp((Y + R) / GroundCell, 0.f, GroundN - 1.001f);
 	const int32 I = FMath::FloorToInt(Fx), J = FMath::FloorToInt(Fy);
 	const float A = Fx - I, B = Fy - J;
-	auto G = [&](int32 Ii, int32 Jj) { return GroundGrid[Jj * GroundN + Ii]; };
-	return FMath::Lerp(FMath::Lerp(G(I, J), G(I + 1, J), A), FMath::Lerp(G(I, J + 1), G(I + 1, J + 1), A), B);
+	auto G = [&](int32 Ii, int32 Jj) -> float
+	{
+		float& Cell = GroundGrid[Jj * GroundN + Ii];
+		if (Cell == GroundUnknown)
+		{
+			Cell = 0.f;
+			if (UWorld* World = GetWorld())
+			{
+				const FTransform& Xf = GetActorTransform();
+				FCollisionQueryParams Q(SCENE_QUERY_STAT(PlantLitterGround), false, this);
+				const FVector At = Xf.TransformPosition(FVector(-R + Ii * GroundCell, -R + Jj * GroundCell, 0.f));
+				FHitResult Hit;
+				if (World->LineTraceSingleByObjectType(Hit, At + FVector(0, 0, 1500), At - FVector(0, 0, 3000), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
+				{
+					Cell = (float)Xf.InverseTransformPosition(Hit.ImpactPoint).Z;
+				}
+			}
+		}
+		return Cell;
+	};
+	const float G00 = G(I, J), G10 = G(I + 1, J), G01 = G(I, J + 1), G11 = G(I + 1, J + 1);
+	return FMath::Lerp(FMath::Lerp(G00, G10, A), FMath::Lerp(G01, G11, A), B);
 }
 
 void AProceduralPlant::UpdateLitter(const FPlantSkeleton::FInstances& Out, const FPlantSeason& Season)
