@@ -1175,7 +1175,12 @@ void ULyudCruise::FinishAshore(double Now)
 		Things->StartStay(TEXT("cruise_bridge"), 0);
 	}
 	UE_LOG(LogLyudCruise, Log, TEXT("CRUISE hero ashore%s; cruises sailed %d"), bSailed ? TEXT(" (the voyage counts)") : TEXT(""), CruisesSailed);
-	ULyudQuests::Notify(this, TEXT("cruise_event"), TEXT("ashore"));
+	// (only off a voyage he sailed: stepping back down the gangway before she left is not the end of the quest "ship_voyage",
+	// whose last stage waits for this and would be skipped to, paid and done for good without a day at sea)
+	if (bSailed)
+	{
+		ULyudQuests::Notify(this, TEXT("cruise_event"), TEXT("ashore"));
+	}
 	PushFlags(Now, true);
 }
 
