@@ -323,7 +323,7 @@ first machine of each kind. The graphics side (what Auto picks, what Low is) is 
 | --- | --- | --- | --- |
 | Windows | Direct3D 12 with SM6 shaders by default; Direct3D 11 with SM5 shaders also targeted | starts on Direct3D 11 / SM5 (the engine picks it when the card or driver has no SM6) | no Nanite (the town's Nanite meshes draw their fallback meshes), no virtual shadow maps (cascaded shadow maps instead), hardware that old is slow anyway. Auto caps it at Medium. `-dx11` on any Windows machine shows it |
 | Linux, Steam Deck | Vulkan SM6 only | **does not start** (the engine reports no supported shader format). Vulkan SM6 needs a Vulkan 1.3 class driver: Mesa of the last years on AMD and Intel, current NVIDIA drivers. The Deck has it | - |
-| Mac | Metal SM6 only | **does not start**: Intel Macs, and macOS older than the engine's SM6 minimum | - |
+| Mac | Metal SM6 only | **does not start** where Metal SM6 is not supported: by the engine's requirements that is Intel Macs and old macOS (**verify** the exact line in the 5.8 release notes) | - |
 | iOS, Android | nothing set (no `IOSRuntimeSettings` / `AndroidRuntimeSettings`): the engine's mobile forward renderer | - | no Lumen, no virtual shadow maps, no distance fields by the renderer's nature; M1-M5 below block it long before |
 
 Decisions left to the owner (not changed: each doubles that platform's shader cook and package shaders, and
@@ -355,10 +355,12 @@ the card's memory and the Steam Deck's environment variable for Auto.
 
 ### Minimum and recommended machines (estimates)
 
-Not measured anywhere but the Mac. The memory figures are the editor binary's (`UnrealEditor -game`, which keeps
-CPU copies of every mesh and editor-only data): about 13 GB idle in the level and about 20 GB at Epic after play. **A
-packaged build has never been measured and should hold less**; measuring it (`-LyudBench` in a packaged Development
-build, `memreport -full`) is the first thing to do before anything in this table is told to a player.
+Not measured anywhere but the Mac. Every memory figure so far comes from the editor binary: `UnrealEditor ... -game`
+holds about 13 GB idle in the level and about 20 GB at Epic in play, the editor's Play about 31 GB. The editor binary
+loads uncooked assets with their editor-only data, and (by the engine's design, not checked here) keeps CPU copies of
+mesh buffers that a cooked build frees after upload. **A packaged build has never been measured and should hold
+less**; measuring it (`-LyudBench` in a packaged Development build, `memreport -full`) is the first thing to do
+before anything in this table is told to a player.
 
 | | minimum (Low, 30 fps, 1080p window drawn at 35-50%) | recommended (High, 1080p-1440p) | measured |
 | --- | --- | --- | --- |
