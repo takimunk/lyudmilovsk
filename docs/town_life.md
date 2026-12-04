@@ -110,6 +110,15 @@ so nobody goes there; letters home are a line at the kiosk, not the post office;
 (`city.san.tg.*`, `tf.*`) are still told at the two tables whoever sits there now; `SM_Prop_suitcase` is not built or
 imported (Mac).
 
+## The commune canteens' cooks
+
+`tools/town/commune_canteens.py`, an add-on of the same kind (`--check`; `town_life.py` runs it last of the town's add-ons):
+the commune houses' canteen counters (`P-T2H2`, `P-T3H3`) sell without staff, but their cook's topics and the quests
+`own_supper` and `kitchen_recipes` need somebody on shift at the plot (docs/kitchen.md). It adds a shell workplace of each
+plot's id (kind `canteen`, role `cook`, the activity row `work_canteen` before the sailing school's rows) and makes two of
+the town's jobless (homemaker or unemployed, 25-60, not a bed keeper, not riding the cable car near the shift) the cooks of
+each, 8-13:30 and 13:30-19 Mon-Sat, with their job in the town strings; chosen once, they keep it while the town is the same.
+
 ## The new activities
 
 Item 26 of `docs/interactives_backlog.md`: the town uses what the evening of 2026-11-20 added. The places, the activity

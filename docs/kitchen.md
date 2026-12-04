@@ -103,6 +103,12 @@ The hero's own room (backlog item 19, branch `hero-room`) only has to give one o
 - **Quest `own_supper`** («Ужин своими руками»): ask the canteen's cook about her stove, cook a dish, cook three more,
   cook one without a slip and let her taste it (topic `canteen.taste`, offered with the stamp `cook/fine`).
   Quest events: `cook dish` (any), `cook more` (any after his first) and `cook <recipe id>`.
+- **The canteens' cooks.** A counter's topics are offered only while somebody works at its plot (`FModel::TalkReady`:
+  `UPeopleLifeSubsystem::StaffOnShift`), and a residential plot has no staff in the city plan (the counter sells as
+  `buy_canteen@open`). `tools/town/commune_canteens.py` (an add-on to the generated town, run by `town_life.py`; `--check`)
+  makes each commune house's canteen a workplace of the plot's id (`P-T2H2`, `P-T3H3`, kind `canteen`, activity
+  `work_canteen`, a shell entered by the canteen's own door) and gives it two cooks from the town's jobless, Mon-Sat
+  8-13:30 and 13:30-19. `tools/city/quest_audit.py` reports an `ask` whose topic is only on counters nobody works at.
 
 ## Performance
 

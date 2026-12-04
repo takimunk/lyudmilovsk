@@ -139031,6 +139031,52 @@
      "capacity": 4
     }
    ]
+  },
+  {
+   "id": "P-T2H2",
+   "kind": "canteen",
+   "door": [
+    -487.04,
+    556.09,
+    -29.0
+   ],
+   "yaw": -2.2,
+   "island": 0,
+   "slots": [
+    {
+     "kind": "staff",
+     "tag": "cook",
+     "capacity": 2
+    }
+   ],
+   "roles": [
+    "cook"
+   ],
+   "building": "P-T2H2",
+   "shell": 1
+  },
+  {
+   "id": "P-T3H3",
+   "kind": "canteen",
+   "door": [
+    -639.22,
+    499.13,
+    -22.0
+   ],
+   "yaw": -2.2,
+   "island": 0,
+   "slots": [
+    {
+     "kind": "staff",
+     "tag": "cook",
+     "capacity": 2
+    }
+   ],
+   "roles": [
+    "cook"
+   ],
+   "building": "P-T3H3",
+   "shell": 1
   }
  ],
  "ground_patches": [

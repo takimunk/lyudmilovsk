@@ -20050,7 +20050,25 @@
    "wake": 6.92,
    "bed": 22.74,
    "spread": 0.98,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "work_canteen",
+     "place": "P-T2H2",
+     "role": "cook",
+     "hours": [
+      8.0,
+      13.5
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   ],
    "friends": [
     "t_henderson_liis",
     "t_hrytsenko_rodel",
@@ -20066,7 +20084,7 @@
     "sun": 0.45
    },
    "walk_speed": 1.35,
-   "occupation": "unemployed",
+   "occupation": "cook",
    "likes": {
     "play_club": 0.72,
     "play_town_club": 0.71,
@@ -24868,7 +24886,25 @@
    "wake": 6.77,
    "bed": 22.66,
    "spread": 0.9,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "work_canteen",
+     "place": "P-T2H2",
+     "role": "cook",
+     "hours": [
+      13.5,
+      19.0
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   ],
    "friends": [
     "t_castillo_imogen",
     "t_kask_aram",
@@ -24884,7 +24920,7 @@
     "sun": 0.3
    },
    "walk_speed": 1.3,
-   "occupation": "homemaker",
+   "occupation": "cook",
    "likes": {
     "play_club": 0.74,
     "play_town_club": 0.33,
@@ -38075,7 +38111,25 @@
    "wake": 9.41,
    "bed": 1.22,
    "spread": 0.53,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "work_canteen",
+     "place": "P-T3H3",
+     "role": "cook",
+     "hours": [
+      13.5,
+      19.0
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   ],
    "friends": [
     "t_ostrovsky_tatiana"
    ],
@@ -38088,7 +38142,7 @@
     "sun": 0.31
    },
    "walk_speed": 1.38,
-   "occupation": "homemaker",
+   "occupation": "cook",
    "likes": {
     "night_walk": 0.05,
     "eat_out": 0.29,
@@ -38720,7 +38774,25 @@
    "wake": 4.61,
    "bed": 20.61,
    "spread": 0.36,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "work_canteen",
+     "place": "P-T3H3",
+     "role": "cook",
+     "hours": [
+      8.0,
+      13.5
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   ],
    "friends": [
     "t_sharma_ruta",
     "t_toth_zhanar",
@@ -38735,7 +38807,7 @@
     "sun": 0.82
    },
    "walk_speed": 1.31,
-   "occupation": "unemployed",
+   "occupation": "cook",
    "likes": {
     "watch_sunrise": 0.8,
     "play_club": 0.54,
