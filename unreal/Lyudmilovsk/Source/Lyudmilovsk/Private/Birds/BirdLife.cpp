@@ -1318,7 +1318,8 @@ void UBirdLifeSubsystem::PlayCall(int32 Id, uint8 Voice)
 		return;
 	}
 	TArray<USoundBase*>* Found = Sounds.Find(R->Id);
-	if (!Found && !ULyudPrefetch::FolderReady(this, FString::Printf(TEXT("/Game/Birds/%s/Sounds"), *R->Id.ToString())))
+	// (let go after a while: SoundRefs holds the calls loaded below)
+	if (!Found && !ULyudPrefetch::FolderReady(this, FString::Printf(TEXT("/Game/Birds/%s/Sounds"), *R->Id.ToString()), nullptr, true))
 	{
 		return;   // loading in the background; the next call is heard
 	}
@@ -2227,7 +2228,8 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		}
 		// a new body waits (drawn instanced meanwhile) until its species' mesh, clips, plumage and calls are loaded in the
 		// background: made on the spot it stalls the frame
-		if (!BodyOf(Id) && !ULyudPrefetch::FolderReady(this, Species[World.Birds[Id].Species].Folder, TEXT("_Hero")))
+		// (the species' set is let go after a while without new bodies: each ABirdActor holds its mesh, clips and plumage)
+		if (!BodyOf(Id) && !ULyudPrefetch::FolderReady(this, Species[World.Birds[Id].Species].Folder, TEXT("_Hero"), true))
 		{
 			continue;
 		}
@@ -2382,7 +2384,7 @@ bool ABirdLifeRenderer::BodyLoaded(const FWorld& World, int32 Id) const
 		return true;
 	}
 	const FSpeciesDraw& D = Species[World.Birds[Id].Species];
-	return BodyOf(Id) || !D.bHasBody || ULyudPrefetch::FolderReady(this, D.Folder, TEXT("_Hero"));
+	return BodyOf(Id) || !D.bHasBody || ULyudPrefetch::FolderReady(this, D.Folder, TEXT("_Hero"), true);
 }
 
 void ABirdLifeRenderer::ReleaseBody(int32 Id)

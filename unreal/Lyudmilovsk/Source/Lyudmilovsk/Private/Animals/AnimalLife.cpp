@@ -984,7 +984,8 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 			if (!Body)
 			{
 				// the breed's mesh, clips and coats loaded in the background first (made on the spot they stall the frame)
-				if (!ULyudPrefetch::FolderReady(this, FString::Printf(TEXT("/Game/Animals/%s"), *Breed.ToString())))
+				// (let go after a while without new bodies: each AAnimalActor holds its mesh, clips and coat)
+				if (!ULyudPrefetch::FolderReady(this, FString::Printf(TEXT("/Game/Animals/%s"), *Breed.ToString()), nullptr, true))
 				{
 					continue;
 				}
