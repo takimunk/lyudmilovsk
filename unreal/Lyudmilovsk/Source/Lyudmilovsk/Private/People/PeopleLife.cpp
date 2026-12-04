@@ -88,6 +88,12 @@ static TAutoConsoleVariable<float> CVarPeopleDraw(TEXT("lyud.People.DrawDistance
 // render thread's work, whatever the resolution
 static TAutoConsoleVariable<int32> CVarPeopleTownBodies(TEXT("lyud.People.TownBodies"), 48,
 	TEXT("At most this many townsfolk are drawn at once, the nearest to the camera (docs/town_life.md); the rest live unseen (graphics levels: View distance)."), ECVF_Scalability);
+// a body handed back by a townsperson waits, hidden, for the next one of its look to come near: enough are kept for the
+// crowd's edge to change hands without spawning, not every body a crowd ever needed
+static TAutoConsoleVariable<int32> CVarPeopleParkedBodies(TEXT("lyud.People.ParkedBodies"), 24,
+	TEXT("At most this many hidden townsfolk bodies are kept for reuse; past it the longest parked (for over half a minute) is destroyed, two every quarter second."), ECVF_Default);
+static TAutoConsoleVariable<float> CVarPeopleParkedMinutes(TEXT("lyud.People.ParkedMinutes"), 3.f,
+	TEXT("A hidden townsfolk body unused for this many minutes is destroyed, unless it is one of the last two of its look."), ECVF_Default);
 static TAutoConsoleVariable<float> CVarPeopleTownDraw(TEXT("lyud.People.TownDrawDistance"), 110.f,
 	TEXT("Townsfolk are drawn within this many metres of the camera (the story's people: lyud.People.DrawDistance; graphics levels: View distance)."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarPeopleAnyMap(TEXT("lyud.People.AnyMap"), 0,
@@ -315,7 +321,7 @@ void UPeopleLifeSubsystem::Stop()
 	}
 	TownBodies.Reset();
 	TownPool.Reset();
-	OwnParked.Reset();
+	Parked.Reset();
 	TownNear.Reset();
 	Manners.Reset();
 	if (PropLoad.IsValid())
@@ -964,6 +970,15 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 				while (Free->Num() > 0)
 				{
 					ANpcBody* Pooled = Free->Pop(EAllowShrinking::No);
+					// no longer parked (the newest are taken most often: looked for from the end)
+					for (int32 K = Parked.Num() - 1; K >= 0; K--)
+					{
+						if (Parked[K].Body.Get() == Pooled)
+						{
+							Parked.RemoveAt(K, 1, EAllowShrinking::No);
+							break;
+						}
+					}
 					if (IsValid(Pooled))
 					{
 						Bodies[Id] = Pooled;
@@ -1051,6 +1066,12 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 	{
 		TownPickTimer = 0.25f;
 		PickTownBodies(Cam, FMath::Min(Draw, CVarPeopleTownDraw.GetValueOnGameThread() * 100.f));
+	}
+	ParkedTrimTimer -= DeltaTime;
+	if (ParkedTrimTimer <= 0.f)
+	{
+		// soon again while there is more to do (two at most a pass: no frame destroys a crowd's worth of bodies)
+		ParkedTrimTimer = TrimParked() ? 0.25f : 2.f;
 	}
 	PlacedShown.Reset();
 	// manners (docs/town_manners.md): whoever is drawn by Drive below keeps or picks theirs
@@ -1588,38 +1609,73 @@ void UPeopleLifeSubsystem::ReleaseBody(int32 Id)
 		Manners->Release(Id, MannerClock);
 	}
 	Body->SetPutDown(nullptr, FVector::ZeroVector, FRotator::ZeroRotator);
-	const bool bOwnLook = ShownModels.IsValidIndex(Id) && Sim && Id < (int32)Sim->People.size() && ShownModels[Id] != UTF8_TO_TCHAR(Sim->People[Id].Mesh.c_str());
 	Body->SetActorHiddenInGame(true);
 	TownPool.FindOrAdd(Body->MeshName).Add(Body);
-	if (!bOwnLook)
+	// a look of their own nobody else wears goes the same way: only they can take the body back, and in a crowd the
+	// nearest ones change all the time, so the longest parked of all go first, not the one just handed back
+	// (TrimParked, from Present, keeps their number down a little later: a step indoors and back out again finds the
+	// whole crowd's bodies still parked)
+	Parked.Add({ TWeakObjectPtr<ANpcBody>(Body), GetWorld()->GetRealTimeSeconds() });
+}
+
+bool UPeopleLifeSubsystem::TrimParked()
+{
+	const double Now = GetWorld()->GetRealTimeSeconds();
+	// over the cap: the longest parked go first, once they have been parked for half a minute (a body handed back a moment
+	// ago is the likeliest to be wanted again)
+	const int32 Cap = FMath::Max(0, CVarPeopleParkedBodies.GetValueOnGameThread());
+	int32 Gone = 0;
+	while (Parked.Num() > Cap && Gone < 2 && Now - Parked[0].Since >= 30.0)
 	{
-		return;
+		Gone += DestroyParked(0) ? 1 : 0;
 	}
-	// a look of their own nobody else wears: only they can take the body back, so just the last few of these are kept
-	// (in a crowd the nearest ones change all the time: no spawning and destroying a body on each change), the oldest goes
-	const int32 MaxOwnParked = 32;
-	OwnParked.Remove(TWeakObjectPtr<ANpcBody>(Body));
-	OwnParked.Add(TWeakObjectPtr<ANpcBody>(Body));
-	while (OwnParked.Num() > MaxOwnParked)
+	if (Gone > 0)
 	{
-		ANpcBody* Old = OwnParked[0].Get();
-		OwnParked.RemoveAt(0);
-		if (!Old)
+		return true;
+	}
+	// a body parked a long while beyond the last two of its look (kept for the next of that look to come near without a
+	// spawn): what is left of a crowd that has gone
+	const int32 Reserve = 2;
+	const double MaxAge = FMath::Max(0.f, CVarPeopleParkedMinutes.GetValueOnGameThread()) * 60.0;
+	for (int32 I = 0; I < Parked.Num(); I++)
+	{
+		if (Now - Parked[I].Since < MaxAge)
 		{
-			continue;
+			break;      // the longest parked first: the rest are newer
 		}
-		const FString OldModel = Old->MeshName;
-		TArray<TObjectPtr<ANpcBody>>* Free = TownPool.Find(OldModel);
-		if (Free && Free->Remove(Old) > 0)      // still parked: not taken back since
+		ANpcBody* Old = Parked[I].Body.Get();
+		const TArray<TObjectPtr<ANpcBody>>* Free = Old ? TownPool.Find(Old->MeshName) : nullptr;
+		if (!Old || !Free || !Free->Contains(Old))
 		{
-			if (Free->Num() == 0)
-			{
-				TownPool.Remove(OldModel);
-			}
-			TownBodies.RemoveSwap(Old, EAllowShrinking::No);
-			Old->Destroy();
+			// no longer parked: only forgotten
+			Parked.RemoveAt(I--, 1, EAllowShrinking::No);
+		}
+		else if (Free->Num() > Reserve)
+		{
+			return DestroyParked(I);
 		}
 	}
+	return false;
+}
+
+bool UPeopleLifeSubsystem::DestroyParked(int32 Index)
+{
+	ANpcBody* Old = Parked[Index].Body.Get();
+	Parked.RemoveAt(Index, 1, EAllowShrinking::No);
+	if (!Old)
+	{
+		return false;
+	}
+	// still in its look's pool (BodyFor forgets a body it takes back here): nobody else holds it, Bodies[] and the
+	// manners let go of it when it was parked, and TownBodies is what kept it from GC
+	TArray<TObjectPtr<ANpcBody>>* Free = TownPool.Find(Old->MeshName);
+	if (Free && Free->Remove(Old) > 0)
+	{
+		TownBodies.RemoveSwap(Old, EAllowShrinking::No);
+		Old->Destroy();
+		return true;
+	}
+	return false;
 }
 
 void UPeopleLifeSubsystem::BindLights()

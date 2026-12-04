@@ -345,8 +345,17 @@ private:
 	// the town: pooled bodies for the townsfolk (nearest first, lyud.People.TownBodies), the window lights
 	/** Free townsfolk bodies by model, to be given to whoever of that look comes near. */
 	TMap<FString, TArray<TObjectPtr<ANpcBody>>> TownPool;
-	/** The parked bodies of townsfolk with a look of their own, oldest first: only so many are kept (ReleaseBody). */
-	TArray<TWeakObjectPtr<ANpcBody>> OwnParked;
+	/** Every parked body in TownPool, the longest parked first, with the world's real time it was parked at. Only so many
+	 *  are kept (lyud.People.ParkedBodies), and one parked longer than lyud.People.ParkedMinutes goes unless its look
+	 *  is down to its last few (TrimParked): a crowd met once no longer leaves its bodies behind for good. */
+	struct FParkedBody { TWeakObjectPtr<ANpcBody> Body; double Since = 0.0; };
+	TArray<FParkedBody> Parked;
+	float ParkedTrimTimer = 0.f;
+	/** Destroys up to two of the longest parked bodies over the cap, else one parked too long beyond its look's reserve.
+	 *  True if it destroyed one (there may be more to do). */
+	bool TrimParked();
+	/** Forgets Parked[Index] and destroys its body if it is still parked; true if it did. */
+	bool DestroyParked(int32 Index);
 	/** Townsfolk allowed a body now (the nearest drawn ones), refreshed a few times a second. */
 	TBitArray<> TownAllowed;
 	TArray<TPair<float, int32>> TownNear;
