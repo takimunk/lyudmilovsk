@@ -62,8 +62,8 @@ What the game changes against the engine's levels (everything else is the engine
   waiting for its frame does nothing else), a lighter level sends the farthest live plants back to their bakes at
   once, and a View distance change resends the world's instanced meshes 20000 instances a frame.
 - `lyud.Forest.Variants` is read when a forest lays out its trees (its start), so a change of level reaches the forests'
-  seeds at the next start of the world: laying every forest out again at once would freeze the game for seconds, and the
-  kinds the old level baked are let go 5 minutes after nobody asks for them anyway (`lyud.Plants.BakeEvictSeconds`).
+  seeds at the next start of the world: laying every forest out again at once would freeze the game for seconds. The
+  townsfolk's pools only grow: a lower level draws fewer at once, but bodies a higher level spawned stay parked, hidden.
 - `r.ViewDistanceScale` (the engine's 0.4 / 0.6 / 0.8 / 1 / 10) also scales every draw distance: the forests' 500 m
   becomes 200 m at Low, 300 at Medium, 400 at High, 5 km at Cinematic. The wind distances in the table already
   include it (`lyud.Forest.WindDistance` 75 / 70 / 80 / 120 / 0 x the scale). Trees past the wind distance stand
