@@ -2,6 +2,13 @@
 
 #include "CoreMinimal.h"
 #include "Components/PrimitiveComponent.h"
+#include "Components/SceneComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "GameFramework/Actor.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "UObject/Package.h"
+#include "UObject/UObjectGlobals.h"
 
 /** Settings shared by code-built components. A named namespace, so unity builds never see two helpers of one name. */
 namespace LyudPrimitive
@@ -16,5 +23,40 @@ namespace LyudPrimitive
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
 		C->SetCanEverAffectNavigation(false);
+	}
+
+	/** A movable static mesh component of Owner's, attached to Parent and registered (its mesh set by the caller). */
+	inline UStaticMeshComponent* MakeMovableMesh(AActor* Owner, const TCHAR* Name, USceneComponent* Parent)
+	{
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Owner, Name);
+		C->SetupAttachment(Parent);
+		C->SetMobility(EComponentMobility::Movable);
+		C->RegisterComponent();
+		return C;
+	}
+
+	/** Shared colours: one rooted material instance of the engine's BasicShapeMaterial per colour, for everything that asks
+	 *  (never freed: a handful). Null if the engine material can't be loaded. Game thread. */
+	inline UMaterialInstanceDynamic* BasicPaint(const FLinearColor& Tint)
+	{
+		static TMap<FLinearColor, UMaterialInstanceDynamic*> Cache;
+		if (UMaterialInstanceDynamic** Found = Cache.Find(Tint))
+		{
+			return *Found;
+		}
+		static UMaterialInterface* Basic = nullptr;
+		if (!Basic)
+		{
+			Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+		}
+		if (!Basic)
+		{
+			return nullptr;
+		}
+		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Basic, GetTransientPackage());
+		M->SetVectorParameterValue(TEXT("Color"), Tint);
+		M->AddToRoot();
+		Cache.Add(Tint, M);
+		return M;
 	}
 }

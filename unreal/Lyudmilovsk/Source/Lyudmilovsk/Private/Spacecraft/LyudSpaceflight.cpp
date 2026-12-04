@@ -1,4 +1,5 @@
 #include "Spacecraft/LyudSpacecraft.h"
+#include "LyudPrimitive.h"
 #include "LyudPlayer.h"
 #include "LyudJson.h"
 
@@ -165,15 +166,6 @@ namespace LyudFlightImpl
 			UE_LOG(LogTemp, Warning, TEXT("Spacecraft: missing %s (unreal/scripts/import_spacecraft.sh)"), *Path);
 		}
 		return M;
-	}
-
-	UStaticMeshComponent* ScMakeMesh(AActor* Owner, const TCHAR* Name, USceneComponent* Parent)
-	{
-		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Owner, Name);
-		C->SetupAttachment(Parent);
-		C->SetMobility(EComponentMobility::Movable);
-		C->RegisterComponent();
-		return C;
 	}
 
 	/** Moves every frame: out of the distance field and the dynamic GI, no shadow. */
@@ -508,7 +500,7 @@ void ALyudSpacecraftStage::Build()
 		UE_LOG(LogTemp, Warning, TEXT("Spacecraft: no stage in Content/Spacecraft/kit.json, using built-in measures"));
 	}
 	CabinSeatLocal = ScVec(J, TEXT("cabin_seat"), CabinSeatLocal);
-	Mesh = ScMakeMesh(this, TEXT("Stage"), GetRootComponent());
+	Mesh = LyudPrimitive::MakeMovableMesh(this, TEXT("Stage"), GetRootComponent());
 	Mesh->SetStaticMesh(ScMesh(CraftMeshes, TEXT("SM_SC_Stage")));
 	// stands still on the ice in the star's light (channel 1) and the planet's (channel 2), as Europa's own things
 	Mesh->SetLightingChannels(false, true, true);
@@ -743,7 +735,7 @@ bool ULyudSpaceflightSubsystem::FImpl::EnsureBuilt(ULyudSpaceflightSubsystem& O,
 		UStaticMesh* Ball = ScMesh(EuropaMeshes, TEXT("SM_EU_Planet"));
 		auto Sphere = [&O, Root, Ball](const TCHAR* Name)
 		{
-			UStaticMeshComponent* C = ScMakeMesh(O.SkyRig.Get(), Name, Root);
+			UStaticMeshComponent* C = LyudPrimitive::MakeMovableMesh(O.SkyRig.Get(), Name, Root);
 			C->SetStaticMesh(Ball);
 			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			ScQuiet(C);

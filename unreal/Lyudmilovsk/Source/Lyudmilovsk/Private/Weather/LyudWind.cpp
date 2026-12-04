@@ -1,4 +1,5 @@
 #include "Weather/LyudWind.h"
+#include "LyudCVar.h"
 #include "LyudPlayer.h"
 
 #include "Camera/PlayerCameraManager.h"
@@ -138,19 +139,11 @@ namespace
 		return bAny;
 	}
 
-	void SetWindCVar(const TCHAR* Name, float V)
-	{
-		if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(Name))
-		{
-			C->Set(V, ECVF_SetByConsole);
-		}
-	}
-
 	/** A forced wind for the developer panel: Speed m/s from FromDeg; negative = the calendar's. */
 	void DevWind(float Speed, float FromDeg)
 	{
-		SetWindCVar(TEXT("lyud.Wind.Speed"), Speed);
-		SetWindCVar(TEXT("lyud.Wind.From"), FromDeg);
+		LyudCVar::SetFloat(TEXT("lyud.Wind.Speed"), Speed);
+		LyudCVar::SetFloat(TEXT("lyud.Wind.From"), FromDeg);
 	}
 
 	bool DevWindIs(float Speed, float FromDeg)
@@ -226,7 +219,7 @@ namespace
 	LyudDev::FAutoAction GDevWindOffshore(TEXT("wind.offshore"), TEXT("wind"), TEXT("dev.action.wind.offshore"),
 		[](UWorld* W) { DevWind(7.f, 90.f); }, [](UWorld* W) { return DevWindIs(7.f, 90.f); });
 	LyudDev::FAutoAction GDevWindArrows(TEXT("wind.arrows"), TEXT("wind"), TEXT("dev.action.wind.arrows"),
-		[](UWorld* W) { SetWindCVar(TEXT("lyud.Wind.Debug"), CVarWindDebug.GetValueOnGameThread() >= 2 ? 0.f : 2.f); },
+		[](UWorld* W) { LyudCVar::SetFloat(TEXT("lyud.Wind.Debug"), CVarWindDebug.GetValueOnGameThread() >= 2 ? 0.f : 2.f); },
 		[](UWorld* W) { return CVarWindDebug.GetValueOnGameThread() >= 2; });
 	LyudDev::FAutoAction GDevWindReport(TEXT("wind.report"), TEXT("wind"), TEXT("dev.action.wind.report"), [](UWorld* W) { LogWindReport(W); });
 }

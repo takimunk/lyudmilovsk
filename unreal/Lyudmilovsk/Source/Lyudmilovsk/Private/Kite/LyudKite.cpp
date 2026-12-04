@@ -100,30 +100,6 @@ namespace
 	const FLinearColor ReelTint(0.62f, 0.10f, 0.08f);
 	const FLinearColor DrumTint(0.80f, 0.78f, 0.70f);
 
-	/** Shared colours: one rooted material instance per colour for every kite (never freed: a handful). */
-	UMaterialInstanceDynamic* Paint(const FLinearColor& Tint)
-	{
-		static TMap<FLinearColor, UMaterialInstanceDynamic*> Cache;
-		if (UMaterialInstanceDynamic** Found = Cache.Find(Tint))
-		{
-			return *Found;
-		}
-		static UMaterialInterface* Basic = nullptr;
-		if (!Basic)
-		{
-			Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-		}
-		if (!Basic)
-		{
-			return nullptr;
-		}
-		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Basic, GetTransientPackage());
-		M->SetVectorParameterValue(TEXT("Color"), Tint);
-		M->AddToRoot();
-		Cache.Add(Tint, M);
-		return M;
-	}
-
 	/** Both sides of a thin sheet (a sail, a tail bow). */
 	void Sheet(FLyudMeshKit& K, FName Mat, const FVector& A, const FVector& B, const FVector& C)
 	{
@@ -380,7 +356,7 @@ namespace
 			const FName S = Slots[I];
 			const FLinearColor Tint = S == TEXT("SailA") ? Col.A : S == TEXT("SailB") ? Col.B : S == TEXT("Tail") ? Col.Tail
 				: S == TEXT("Line") ? LineTint : S == TEXT("Reel") ? ReelTint : (S == TEXT("Drum") || S == TEXT("Eye")) ? DrumTint : SparTint;
-			if (UMaterialInstanceDynamic* M = Paint(Tint))
+			if (UMaterialInstanceDynamic* M = LyudPrimitive::BasicPaint(Tint))
 			{
 				C->SetMaterial(I, M);
 			}
