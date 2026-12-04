@@ -37,6 +37,14 @@ struct FTreeBaked
 	double LastUsed = 0.0;
 };
 
+/** The small meshes every live plant of a species draws with, made once per species (null: the species has none). */
+struct FTreeSpeciesMeshes
+{
+	TObjectPtr<UStaticMesh> LeafCluster, SingleLeaf, Fruit, Blossom;
+	TObjectPtr<UTexture2D> BlossomAtlas;
+	bool bMade = false;
+};
+
 /**
  * The trees baked for forests, shared by every AProceduralForest of the world, keyed by species, seed and
  * age, so a forest of 57 actors bakes ~40 kinds once, not once per actor. The heavy half of a bake (skeleton,
@@ -71,6 +79,12 @@ public:
 	 * with them instead of painting its own (a bark tile is two 256 x 512 textures, a birch's two 512 x 1024).
 	 */
 	bool EnsureSpeciesTextures(const FPlantSpecies& Species, UTexture2D*& Albedo, UTexture2D*& Normal, UTexture2D*& LeafDetail);
+	/**
+	 * A species' leaf cluster, single leaf, fruit and blossom meshes and its flower atlas, made at the first call: they depend
+	 * on the species alone, and every plant built its own (four mesh builds and a painted texture per tree, the same for all
+	 * the lindens of a street). The reference holds until the next call.
+	 */
+	const FTreeSpeciesMeshes& EnsureSpeciesMeshes(const FPlantSpecies& Species);
 	/** Everything queued is made at once, on this thread (editor, tests). */
 	void BakeAllNow();
 	int32 NumBaked() const { return Baked.Num(); }
@@ -104,6 +118,7 @@ private:
 	TArray<TSharedPtr<FJob>> Finished;
 	TSet<FTreeBakeKey> Queued;
 	TMap<FName, FSpeciesAssets> Assets;
+	TMap<FName, FTreeSpeciesMeshes> SpeciesMeshes;
 	FCriticalSection FinishedLock;
 	TAtomic<int32> RunningAtomic = 0;
 	int32 Running = 0;

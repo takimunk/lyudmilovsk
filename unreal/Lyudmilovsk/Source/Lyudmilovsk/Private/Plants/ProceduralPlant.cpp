@@ -410,9 +410,16 @@ void AProceduralPlant::EnsureMeshes()
 		BarkAlbedo = Albedo;
 		BarkNormal = Normal;
 		LeafDetail = Detail ? Detail : PlantMeshes::BuildLeafDetail(this, S.Leaf);
-		LeafMesh = PlantMeshes::BuildLeafCluster(this, S);
+		// the leaf, fruit and blossom meshes and the flower atlas are the species': in a game the world's bake cache makes them
+		// once for all its plants (each plant built its own: four mesh builds and a painted texture per tree)
+		const FTreeSpeciesMeshes* SharedMeshes = nullptr;
+		if (UTreeBakeCache* MeshCache = (GetWorld() && GetWorld()->IsGameWorld()) ? GetWorld()->GetSubsystem<UTreeBakeCache>() : nullptr)
+		{
+			SharedMeshes = &MeshCache->EnsureSpeciesMeshes(S);
+		}
+		LeafMesh = SharedMeshes && SharedMeshes->LeafCluster ? SharedMeshes->LeafCluster.Get() : PlantMeshes::BuildLeafCluster(this, S);
 		SummaryCrown->SetStaticMesh(S.bConicalCrown && CrownCone ? CrownCone.Get() : CrownEllipsoid.Get());
-		SingleLeafMesh = PlantMeshes::BuildSingleLeaf(this, S);
+		SingleLeafMesh = SharedMeshes && SharedMeshes->SingleLeaf ? SharedMeshes->SingleLeaf.Get() : PlantMeshes::BuildSingleLeaf(this, S);
 		if (!FruitDetail)
 		{
 			FruitDetail = GFruitDetail.Get();
@@ -424,13 +431,13 @@ void AProceduralPlant::EnsureMeshes()
 		}
 		if (S.FruitSize > 0.f)
 		{
-			FruitMesh = PlantMeshes::BuildFruit(this, S);
+			FruitMesh = SharedMeshes && SharedMeshes->Fruit ? SharedMeshes->Fruit.Get() : PlantMeshes::BuildFruit(this, S);
 			FruitComponent->SetStaticMesh(FruitMesh);
 		}
 		if (S.Blossom.Form != EPlantBlossomForm::None)
 		{
-			BloomMesh = PlantMeshes::BuildBlossom(this, S);
-			BloomAtlas = PlantMeshes::BuildBlossomAtlas(this, S.Blossom);
+			BloomMesh = SharedMeshes && SharedMeshes->Blossom ? SharedMeshes->Blossom.Get() : PlantMeshes::BuildBlossom(this, S);
+			BloomAtlas = SharedMeshes && SharedMeshes->BlossomAtlas ? SharedMeshes->BlossomAtlas.Get() : PlantMeshes::BuildBlossomAtlas(this, S.Blossom);
 			BloomComponent->SetStaticMesh(BloomMesh);
 			// a flower is a pixel or two beyond ~1000 of its own sizes: not drawn past that
 			const FPlantBlossom& Bl = S.Blossom;

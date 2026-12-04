@@ -112,6 +112,33 @@ UTreeBakeCache::FSpeciesAssets& UTreeBakeCache::AssetsFor(const FPlantSpecies& S
 	return A;
 }
 
+const FTreeSpeciesMeshes& UTreeBakeCache::EnsureSpeciesMeshes(const FPlantSpecies& Species)
+{
+	FTreeSpeciesMeshes& M = SpeciesMeshes.FindOrAdd(Species.Name);
+	if (!M.bMade)
+	{
+		M.bMade = true;
+		// (kept alive by hand, like the textures: the map is not reflected)
+		M.LeafCluster = PlantMeshes::BuildLeafCluster(this, Species);
+		M.SingleLeaf = PlantMeshes::BuildSingleLeaf(this, Species);
+		if (M.LeafCluster) KeepAlive.Add(M.LeafCluster);
+		if (M.SingleLeaf) KeepAlive.Add(M.SingleLeaf);
+		if (Species.FruitSize > 0.f)
+		{
+			M.Fruit = PlantMeshes::BuildFruit(this, Species);
+			if (M.Fruit) KeepAlive.Add(M.Fruit);
+		}
+		if (Species.Blossom.Form != EPlantBlossomForm::None)
+		{
+			M.Blossom = PlantMeshes::BuildBlossom(this, Species);
+			if (M.Blossom) KeepAlive.Add(M.Blossom);
+			// the atlas the baked trees' flowers already use
+			M.BlossomAtlas = AssetsFor(Species).Bloom;
+		}
+	}
+	return M;
+}
+
 bool UTreeBakeCache::EnsureSpeciesTextures(const FPlantSpecies& Species, UTexture2D*& Albedo, UTexture2D*& Normal, UTexture2D*& LeafDetail)
 {
 	const FSpeciesAssets& A = AssetsFor(Species);
