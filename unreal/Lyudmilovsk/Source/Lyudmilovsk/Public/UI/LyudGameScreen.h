@@ -134,6 +134,9 @@ private:
 	bool bWasBird = false;
 	bool bLampOn = true;
 	float Binoculars = 0.f;
+	/** The right button is held from a press a hand's thing took (the cigarette put out): no binoculars till it is let go. */
+	bool bRmbTaken = false;
+	bool bHadHandRmb = false;
 	TWeakObjectPtr<const UObject> Viewer;
 	float NormalFov = 0.f;
 	/** Seconds after the level starts in which item notes stay quiet (the starting pocket, a load). */

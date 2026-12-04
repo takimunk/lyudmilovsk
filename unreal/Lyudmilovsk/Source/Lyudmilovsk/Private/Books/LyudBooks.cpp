@@ -457,6 +457,7 @@ void ULyudBooks::ResetAll()
 	ReadChars.Reset();
 	TodayDay = -1;
 	TodayChars.Reset();
+	NotedDay.Reset();
 	ClubMonths.Reset();
 	Advice.Reset();
 	SyncPocket();
@@ -635,10 +636,10 @@ void ULyudBookScreen::Close()
 			const bool bJa = Reader->Lang() == TEXT("ja");
 			const int32 Pages = LyudReading::StdPages(SessionChars, bJa);
 			const int32 Day = Books->Today();
-			const int32* WasDay = NotedDay.Find(Key);
+			const int32* WasDay = Books->NotedDay.Find(Key);
 			if (SessionChars >= 2 * LyudReading::CharsPerPage(bJa) && (!WasDay || *WasDay != Day))
 			{
-				NotedDay.Add(Key, Day);
+				Books->NotedDay.Add(Key, Day);
 				if (ULyudQuests* Q = ULyudQuests::Get(GetWorld()))
 				{
 					FString Lang, Work;

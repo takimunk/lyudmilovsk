@@ -336,7 +336,7 @@ bool ULyudSmoking::TakeOut()
 	UWorld* World = GetWorld();
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	ULyudHandUse* Hand = ULyudHandUse::Get(World);
-	if (Step != EStep::None || !Hero || !Hand || Hero->IsHidden() || UHeroReachComponent::Get(Hero)->IsBusy())
+	if (Step != EStep::None || !Hero || !Hand || Hero->IsHidden() || !UHeroReachComponent::Get(Hero) || UHeroReachComponent::Get(Hero)->IsBusy())
 	{
 		return false;
 	}
@@ -586,6 +586,14 @@ void ULyudSmoking::HoldLighter()
 	if (Hand->Hold(MoveTemp(T)))
 	{
 		Hand->Press();
+	}
+	else
+	{
+		// the hand would not take it: no lighter left floating under the eyes, the unlit cigarette back into the pack
+		L->Destroy();
+		Lighter = nullptr;
+		if (MouthCig.IsValid()) { MouthCig->Destroy(); MouthCig = nullptr; }
+		bLit ? ThrowButt(LastCigXf, true) : ReturnOneToPack();
 	}
 }
 
@@ -878,7 +886,7 @@ void ULyudSmoking::TickTerrace()
 		bNear = To.Size() < 190.f && FVector::DotProduct(To.GetSafeNormal(), PC->GetControlRotation().Vector()) > 0.88f;
 		const bool bPick = bForcePick;
 		bForcePick = false;
-		if ((bNear || bPick) && (ANpcTalkDirector::UsePressed(PC) || bPick) && !UHeroReachComponent::Get(Hero)->IsBusy())
+		if ((bNear || bPick) && (ANpcTalkDirector::UsePressed(PC) || bPick) && UHeroReachComponent::Get(Hero) && !UHeroReachComponent::Get(Hero)->IsBusy())
 		{
 			FReachItem Item;
 			Item.Actor = P;

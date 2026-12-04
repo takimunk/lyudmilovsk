@@ -190,11 +190,18 @@ void ULyudSailing::StowFleet()
 	for (size_t I = 0; I < S.Hulls.size(); I++)
 	{
 		FLyudSailHull& Hull = S.Hulls[I];
+		const bool bWasAfloat = Hull.bAfloat;
 		Hull.bAfloat = false;
 		Hull.Unit = -1;
 		Hull.Shown = -1;
 		if (ALyudDinghy* Boat = Dinghies[(int32)I])
 		{
+			if (bWasAfloat && Hull.Slot >= 0 && S.P.BoatSlots.size() > (size_t)Hull.Slot)
+			{
+				// back on her trolley: that also stops her water and sail loops (hidden afloat they would play on)
+				const FSchoolPoint& Pt = S.P.BoatSlots[(size_t)Hull.Slot].At;
+				Boat->ParkAt(FTransform(FRotator(0.f, float(Pt.Yaw), 0.f), LyudSailingImpl::CmOf(Pt)), false, false);
+			}
 			Boat->SetCrew(0, NAME_None, 0.f);
 			Boat->SetCrew(1, NAME_None, 0.f);
 			Boat->SetActorHiddenInGame(true);

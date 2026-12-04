@@ -766,10 +766,18 @@ bool ULyudSailing::OnCityAct(const FCityActInfo& Info, FText& Line)
 		}
 		else if (S.Race.bHeroIn)
 		{
-			Line = LyudText::Get(TEXT("sail.race.entered"));
-			if (!S.Hero.bBoatOut)
+			// entered already (the boat back ashore since): out again, with the jacket as the first time
+			if (!S.Hero.bBoatOut && !HeroHasJacket())
 			{
-				PutHeroBoatOut(false);
+				Line = LyudText::Get(TEXT("sail.jacket.need"));
+			}
+			else
+			{
+				Line = LyudText::Get(TEXT("sail.race.entered"));
+				if (!S.Hero.bBoatOut)
+				{
+					PutHeroBoatOut(false);
+				}
 			}
 		}
 		else if (!SchoolCanHire(P, S.Journal))
@@ -991,6 +999,18 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 			if (bIn && Hero)
 			{
 				Boat->Board(Hero, false);
+			}
+			else if (bLeft)
+			{
+				// left out there when the game was saved: the launch goes for her again (else she floats there for good
+				// and the desk will not hire another); the launch fetches only a boat at work
+				if (!S.Brain.Units.empty())
+				{
+					S.Brain.Units[0].Stage = EFleetStage::Work;
+				}
+				S.Brain.ForceTow = 0;
+				H.bTowAsked = true;
+				LaunchOut(true);
 			}
 		}
 	}

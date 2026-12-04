@@ -1363,6 +1363,13 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 					L->SetVisibility(false);
 				}
 			}
+			// lit as the hands are (the sky sets the hero's channels only on going in or out: taken outdoors it missed the sun)
+			const FLightingChannels& Lit = H->GetMesh()->LightingChannels;
+			TInlineComponentArray<UPrimitiveComponent*> Prims(K);
+			for (UPrimitiveComponent* P : Prims)
+			{
+				P->SetLightingChannels(Lit.bChannel0, Lit.bChannel1, Lit.bChannel2);
+			}
 			K->SetActorHiddenInGame(false);
 			bAttached = true;
 		}

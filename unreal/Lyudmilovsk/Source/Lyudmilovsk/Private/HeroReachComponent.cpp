@@ -485,6 +485,13 @@ void UHeroReachComponent::AttachHeld()
 			Prim->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		}
 		A->AttachToComponent(Body, FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));
+		// lit as the hand is: the sky sets the hero's channels only when he goes in or out, so a thing taken outdoors stayed
+		// on channel 0 and missed the sun (dark in a sunlit hand)
+		TInlineComponentArray<UPrimitiveComponent*> Prims(A);
+		for (UPrimitiveComponent* P : Prims)
+		{
+			P->SetLightingChannels(Body->LightingChannels.bChannel0, Body->LightingChannels.bChannel1, Body->LightingChannels.bChannel2);
+		}
 		Held = A;
 		// up again with it in the hand
 		Hero->SetReachCrouch(0.f);

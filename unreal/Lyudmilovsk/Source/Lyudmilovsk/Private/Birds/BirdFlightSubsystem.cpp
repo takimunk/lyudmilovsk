@@ -1160,7 +1160,7 @@ void UBirdFlightSubsystem::TickHero(float Dt)
 	const ULyudInventoryUI* Screen = ULyudInventoryUI::Get(this);
 	const ULyudGameMenuSubsystem* GameMenu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
 	const bool bHandFree = !(Screen && Screen->IsOpen()) && !(GameMenu && GameMenu->IsOpen()) && !PC->IsMoveInputIgnored()
-		&& !Hero->IsHidden() && !(HeroBody && HeroBody->IsOnBike());
+		&& !Hero->IsHidden() && !(HeroBody && (HeroBody->IsOnBike() || HeroBody->IsLeadingBike()));
 	const bool bRDown = PC->IsInputKeyDown(EKeys::R);
 	bRecallArmed = bRecallArmed || !bRDown;
 	const bool bR = bRecallArmed && bHandFree && bRDown;

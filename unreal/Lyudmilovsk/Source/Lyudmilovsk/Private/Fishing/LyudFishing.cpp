@@ -1806,6 +1806,13 @@ void ULyudFishing::Tick(float DeltaTime)
 		{
 			R->SetActorTransform(RodInPalm() * Palm);
 			R->AttachToComponent(Hero->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));
+			// lit as the hand is (the sky sets the hero's channels only on going in or out: taken outdoors it missed the sun)
+			const FLightingChannels& Lit = Hero->GetMesh()->LightingChannels;
+			TInlineComponentArray<UPrimitiveComponent*> Prims(R);
+			for (UPrimitiveComponent* P : Prims)
+			{
+				P->SetLightingChannels(Lit.bChannel0, Lit.bChannel1, Lit.bChannel2);
+			}
 			bAttached = true;
 		}
 	}

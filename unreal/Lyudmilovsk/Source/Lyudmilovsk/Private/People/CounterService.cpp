@@ -357,6 +357,10 @@ void ULyudCounterService::TickLines(AHeroCharacter* Hero)
 	int32 InLine = -1;
 	for (int32 Q = 0; Q < NumLines; Q++)
 	{
+		if (Sim->Queues[(size_t)Q].empty())
+		{
+			continue;
+		}
 		const LyudPeople::FSlot& Front = Sim->Slots[(size_t)Sim->Queues[(size_t)Q][0]];
 		const bool bNear = FVector::DistSquared(CounterSvc::ToUE(Front.Pos), At) < CounterSvc::LinesNearCm * CounterSvc::LinesNearCm;
 		if (!bNear && LastFront[Q] == -1)
@@ -432,6 +436,10 @@ FString ULyudCounterService::Status() const
 		RublesAtOpen, Extras.Num());
 	for (int32 Q = 0; Q < (int32)Sim->Queues.size(); Q++)
 	{
+		if (Sim->Queues[(size_t)Q].empty())
+		{
+			continue;
+		}
 		const LyudPeople::FSlot& Front = Sim->Slots[(size_t)Sim->Queues[(size_t)Q][0]];
 		const double Dist = FVector::Dist(CounterSvc::ToUE(Front.Pos), Hero->GetActorLocation());
 		if (Dist > 5000.0)

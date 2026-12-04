@@ -1942,6 +1942,23 @@ void ULyudSpaceflightSubsystem::FImpl::Restore(ULyudSpaceflightSubsystem& O)
 	GiveRecords();
 	if (O.bRealWorld || Move.bOn)
 	{
+		if (Move.bOn)
+		{
+			// caught halfway through the hatch: what StartMove held is let go (as GoCraft does)
+			if (ACharacter* MoveHero = ScPlayerHero(O.GetWorld()))
+			{
+				MoveHero->SetActorEnableCollision(true);
+				MoveHero->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+				if (APlayerController* MovePC = Cast<APlayerController>(MoveHero->GetController()))
+				{
+					MovePC->SetIgnoreMoveInput(false);
+				}
+			}
+			if (ALyudSea* Sea = ALyudSea::Get(&O))
+			{
+				Sea->SetPlayerScripted(&O, false);
+			}
+		}
 		Move.bOn = false;
 		CraftBack(O);
 	}

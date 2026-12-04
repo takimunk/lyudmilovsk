@@ -157,6 +157,9 @@ public:
 	int32 TodayDay = -1;
 	UPROPERTY(SaveGame)
 	TMap<FString, int32> TodayChars;
+	/** The book and day of the last diary line about reading (one a book a day; saved, so a load the same day writes no second one). */
+	UPROPERTY(SaveGame)
+	TMap<FString, int32> NotedDay;
 	/** The book club: the months he joined the talk ("YYYY-MM"). */
 	UPROPERTY(SaveGame)
 	TArray<FString> ClubMonths;
@@ -224,6 +227,4 @@ private:
 	double PendingSeconds = 0.0;
 	/** Characters read forward since the book was opened (the diary's line when it shuts). */
 	int32 SessionChars = 0;
-	/** The book and day of the last diary line about reading (one a book a day). */
-	TMap<FString, int32> NotedDay;
 };

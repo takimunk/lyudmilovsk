@@ -4,6 +4,7 @@
 #include "Dev/LyudDev.h"
 
 #include "Camera/PlayerCameraManager.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
@@ -229,6 +230,15 @@ void ULyudGameScreen::Open(ELyudScreenTab InTab)
 			if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
 			{
 				Reach->AddTickPrerequisiteActor(Book);
+			}
+		}
+		// lit as his hand is (the sky sets only what is attached to him when he goes in or out: outdoors the cover missed the sun)
+		if (const USkeletalMeshComponent* Body = Hero->GetMesh())
+		{
+			TInlineComponentArray<UPrimitiveComponent*> Prims(Book.Get());
+			for (UPrimitiveComponent* P : Prims)
+			{
+				P->SetLightingChannels(Body->LightingChannels.bChannel0, Body->LightingChannels.bChannel1, Body->LightingChannels.bChannel2);
 			}
 		}
 		Book->SetCover(180.f);
@@ -668,7 +678,13 @@ void ULyudGameScreen::UpdateWear(float DeltaTime)
 	// the binoculars: held to the eyes while the right mouse button is down
 	// (not while a cigarette is in the hand: its right button puts it out, ULyudSmoking)
 	// (nor with the film camera at the eye: both turn the view's angle, ULyudPhoto; or a lookout's fixed viewer holds the same view up: HoldViewer)
-	const bool bLook = bFree && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (Inv->IsWorn(TEXT("binoculars")) && ((PC->IsInputKeyDown(EKeys::RightMouseButton) && !ULyudSmoking::HasHand(this) && !ULyudFishing::HasHand(this) && !ULyudKiteFlying::HasHand(this)) || CVarBinoculars.GetValueOnGameThread() != 0)));
+	// (a press that one of them took, e.g. putting the cigarette out, stays theirs until it is let go: the binoculars want a fresh one;
+	// the frame before counts too, as the hand may already be empty by the time this runs)
+	const bool bHandRmb = ULyudSmoking::HasHand(this) || ULyudFishing::HasHand(this) || ULyudKiteFlying::HasHand(this);
+	const bool bRmb = PC->IsInputKeyDown(EKeys::RightMouseButton);
+	bRmbTaken = bRmb && (bRmbTaken || bHandRmb || bHadHandRmb);
+	bHadHandRmb = bHandRmb;
+	const bool bLook = bFree && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (Inv->IsWorn(TEXT("binoculars")) && ((bRmb && !bRmbTaken) || CVarBinoculars.GetValueOnGameThread() != 0)));
 	const float Before = Binoculars;
 	Binoculars = FMath::FInterpConstantTo(Binoculars, bLook ? 1.f : 0.f, DeltaTime, 3.5f);
 	if (Binoculars > 0.f)

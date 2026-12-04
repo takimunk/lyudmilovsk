@@ -54,7 +54,9 @@ void UHeroShadowMesh::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	}
 	if (IsVisible() != bOn)
 	{
-		SetVisibility(bOn);
+		// with the shadow-only haircut and cap on its head (ULyudLook::ApplyHead): off, they cast no hair floating over a
+		// headless shadow
+		SetVisibility(bOn, true);
 	}
 	// exactly one of the two casts the shadow
 	if (Source->CastShadow == bOn)
