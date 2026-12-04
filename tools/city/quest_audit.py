@@ -64,9 +64,12 @@ def warn(m):
 
 
 def hours_set(h):
-    a, b = int(h[0]), int(h[1])
-    if a == b:
+    """The whole hours a window [from, to) touches: 15..15.6 is hour 15 (a half-hour window is still a window)."""
+    if h[0] == h[1]:
         return set()
+    a, b = int(h[0]), int(-(-h[1] // 1)) % 24 if h[1] != 24 else 24
+    if a == b:
+        return set(range(24))
     if (a, b) == (0, 24):
         return set(range(24))
     if a < b:
