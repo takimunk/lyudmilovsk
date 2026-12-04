@@ -97,7 +97,7 @@ namespace
 		return A;
 	}
 
-	/** A moving part: no shadows, nothing in Lumen or the distance fields, no collision (docs/perf_checklist.md 2). */
+	/** A moving part: no shadows, nothing in Lumen or the distance fields, no collision (perf checklist, item 2). */
 	void Lightweight(UStaticMeshComponent* C)
 	{
 		C->SetMobility(EComponentMobility::Movable);

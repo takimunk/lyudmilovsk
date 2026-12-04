@@ -104,4 +104,4 @@ go out to them, games start, roles hold, nobody is in two games, every game that
 ## Owed on the Mac
 
 Compile, shots of three yards with games (hide-and-seek counting, rope, football), and the bench: `lyud.Yard.Three` by
-the playground, frame time and memory against main, alone (`docs/perf.md` checklist).
+the playground, frame time and memory against main, alone (perf checklist).

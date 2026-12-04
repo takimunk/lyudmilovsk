@@ -18,7 +18,7 @@ class USoundBase;
 class UMaterialInterface;
 
 /**
- * One train of the sea railway: two old cream-and-green cars of a Showa-era local line (blender/railway/train.py,
+ * One train of the sea railway: two old cream-and-green cars of a Showa-era local line (blender/railway/rail_kit.py,
  * /Game/Railway/Meshes/rail_kit): round headlights, a pantograph on the wire, long benches along the walls, warm
  * lamps in the windows at night. ULyudRailwaySubsystem moves it by the timetable; it bends its two cars along the
  * line, opens its doors at the stops (both sides' leaves slide), sings its motor and clacks over the joints, pushes a

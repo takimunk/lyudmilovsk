@@ -117,7 +117,7 @@ The bird is a point mass with an airspeed vector, a body orientation and two win
 
 ### Species
 
-Each species has its own flight from the species table (`Content/Birds/species.json`: mass, wingspan,
+Each species has its own flight from the species table (`Content/BirdsData/species.json`: mass, wingspan,
 wingbeat rate, cruise speed, flight style). The flight style sets the glide ratio, the turn rate and what
 Space does when held:
 

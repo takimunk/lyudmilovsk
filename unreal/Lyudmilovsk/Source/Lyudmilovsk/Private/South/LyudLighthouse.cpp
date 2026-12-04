@@ -245,7 +245,7 @@ ALyudLighthouse::ALyudLighthouse()
 		C->SetMobility(EComponentMobility::Movable);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetCastShadow(false);
-		// a moving mesh stays out of Lumen and the distance fields (docs/perf_checklist.md)
+		// a moving mesh stays out of Lumen and the distance fields (perf checklist)
 		C->bAffectDistanceFieldLighting = false;
 		C->bAffectDynamicIndirectLighting = false;
 		C->bVisibleInRayTracing = false;
