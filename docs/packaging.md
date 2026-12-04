@@ -311,6 +311,79 @@ helper ships (inside the app bundle, started with `NSWorkspace`), or leave head 
 (`unreal/scripts/make_body_test_level.py`, `make_face_test_level.py`, `make_humans_preview_level.py`,
 `make_life_preview_level.py` and the tests that open them): `/Game/Dev` is never cooked.
 
+## Hardware: what starts where (audit of 2026-12-04)
+
+Read from the config and the code in the cloud. **Only the Mac (M5 Max, 36 GB, Metal SM6) has ever run the game**;
+every other row is what the engine's design and this project's settings say should happen, to be confirmed on the
+first machine of each kind. The graphics side (what Auto picks, what Low is) is docs/graphics.md.
+
+### Renderer by platform
+
+| platform | configured (`Config/DefaultEngine.ini`) | a machine that cannot do it | what the fallback lacks |
+| --- | --- | --- | --- |
+| Windows | Direct3D 12 with SM6 shaders by default; Direct3D 11 with SM5 shaders also targeted | starts on Direct3D 11 / SM5 (the engine picks it when the card or driver has no SM6) | no Nanite (the town's Nanite meshes draw their fallback meshes), no virtual shadow maps (cascaded shadow maps instead), hardware that old is slow anyway. Auto caps it at Medium. `-dx11` on any Windows machine shows it |
+| Linux, Steam Deck | Vulkan SM6 only | **does not start** (the engine reports no supported shader format). Vulkan SM6 needs a Vulkan 1.3 class driver: Mesa of the last years on AMD and Intel, current NVIDIA drivers. The Deck has it | - |
+| Mac | Metal SM6 only | **does not start**: Intel Macs, and macOS older than the engine's SM6 minimum | - |
+| iOS, Android | nothing set (no `IOSRuntimeSettings` / `AndroidRuntimeSettings`): the engine's mobile forward renderer | - | no Lumen, no virtual shadow maps, no distance fields by the renderer's nature; M1-M5 below block it long before |
+
+Decisions left to the owner (not changed: each doubles that platform's shader cook and package shaders, and
+cannot be tried from here):
+
+- **Linux with older drivers**: in `[/Script/LinuxTargetPlatform.LinuxTargetSettings]` replace
+  `-TargetedRHIs=SF_VULKAN_SM5` by `+TargetedRHIs=SF_VULKAN_SM5` (keep the SM6 line). **verify** first that 5.8 still
+  accepts `SF_VULKAN_SM5` for desktop Linux (Project Settings > Platforms > Linux > Targeted RHIs shows the boxes).
+- **Intel Macs**: `+TargetedRHIs=SF_METAL_SM5` under `MacTargetSettings`, same caveat. Probably not worth it: an
+  Intel Mac's graphics are far below what Low needs.
+- Hardware ray tracing is off (`r.RayTracing` is not set, the engine's default 0): no ray tracing shaders are
+  cooked, no card needs to support it. Lumen traces in software (distance fields: `r.GenerateMeshDistanceFields=True`).
+- Substrate is not enabled. Static lighting is off (`r.AllowStaticLighting=False`): fewer shader permutations.
+
+### Code that counts cores or assumes a machine
+
+Everything parallel in the module goes through the engine's task graph or thread pool (`UE::Tasks::Launch`,
+`Async(EAsyncExecution::ThreadPool)`, `ParallelFor`), which size themselves by the machine; there is no
+`std::thread`, no `FRunnableThread`, no affinity. Two places hold a fixed number of jobs in flight:
+
+| where | number | on a 4-core machine |
+| --- | --- | --- |
+| `Public/Plants/TreeBakeCache.h:80` `MaxWorkers = 3`, `Private/Plants/TreeBakeCache.cpp:212` twice that after a calendar jump | 3 tree bakes at once, 6 when urgent | the task graph has about 3 workers left beside the game, render and RHI threads: 6 bakes take all of them for seconds, and the renderer's own tasks wait. Fix for the plants' owner: `FMath::Clamp(FTaskGraphInterface::Get().GetNumWorkerThreads() - 1, 1, MaxWorkers)` |
+| `Private/Topi/LyudTopi.cpp:38` `lyud.Topi.Workers` 3 | 3 ground chunks at once | the same, smaller; it is a console variable, so a level or Auto could set it once it carries `ECVF_Scalability` |
+
+Nothing else reads the core count (`Bench/LyudBenchmark.cpp:544` only reports it). Nothing in C++ is Metal-only or
+Apple-only except `Birds/HeadTracker.cpp` (W2). `UI/LyudGraphics.cpp` now reads the core count, the feature level,
+the card's memory and the Steam Deck's environment variable for Auto.
+
+### Minimum and recommended machines (estimates)
+
+Not measured anywhere but the Mac. The memory figures are the editor binary's (`UnrealEditor -game`, which keeps
+CPU copies of every mesh and editor-only data): about 13 GB idle in the level and about 20 GB at Epic after play. **A
+packaged build has never been measured and should hold less**; measuring it (`-LyudBench` in a packaged Development
+build, `memreport -full`) is the first thing to do before anything in this table is told to a player.
+
+| | minimum (Low, 30 fps, 1080p window drawn at 35-50%) | recommended (High, 1080p-1440p) | measured |
+| --- | --- | --- | --- |
+| Mac | Apple silicon, 16 GB (8 GB machines get Low and will swap) | M-series Pro, 24 GB+ | M5 Max 36 GB: Epic, ~20-25 ms on the route at 1080p |
+| Windows | 4 cores / 8 threads, 16 GB, a 4 GB Direct3D 12 card of the GTX 1650 / RX 570 class or recent built-in graphics (Radeon 680M/780M class), SSD | 6+ cores, 32 GB, an 8 GB card of the RTX 3060 / RX 6600 XT class | nothing |
+| Linux | as Windows, with a Vulkan 1.3 driver | as Windows | nothing |
+| Steam Deck | Low at 800p; 16 GB shared between the game and the GPU is under what the world holds today | - | nothing |
+| iOS, Android | not close (M1-M5) | - | nothing |
+
+### Shipping configuration, item by item
+
+| item | state | to do |
+| --- | --- | --- |
+| pak / IoStore | the engine's defaults (`UsePakFile`, `bUseIoStore` on); the checklist's command passes `-pak -iostore` | - |
+| compression | `bCompressed=True` added to `Config/DefaultGame.ini` on 2026-12-04 (the engine's Oodle Kraken); the 60 loose NonUFS files are not compressed (M5) | **verify** the staged size in the first cook's log |
+| first-run hitches (PSOs) | nothing bundled. The engine precaches PSOs for components as they load (`r.PSOPrecaching`, on by default on Direct3D 12 and Vulkan in 5.x); this game builds most of the town at play, so its first minutes compile pipelines as things appear | first packaged run on each RHI: `-logPSO`, walk the benchmark route, and if the hitches matter collect and bundle a PSO cache (the engine's "PSO Caching" page: `r.ShaderPipelineCache.Enabled`, `-logPSO`, `ShaderPipelineCacheTools expand`, put the `.spc` into `Build/<Platform>/PipelineCaches`). **verify** on Metal whether precaching is on at all |
+| shader code | shared material shader code and native libraries are the engine's defaults (one shader library per format instead of code inside every material) | **verify** `ShaderArchive-*.ushaderbytecode` exists in the staged content |
+| texture formats | desktop BC (DXT/BC7), iOS ASTC, Android the engine's default ASTC (`-targetplatform=Android_ASTC`); textures made at play are uncompressed RGBA8 on every platform (bark tiles, maps, signs: `UTexture2D::CreateTransient`) | on phones those are the ones to count |
+| loading screen | none: the first frame appears when the level and the town are built | a movie or a Slate loading screen (`PreLoadScreen`) is a feature, not a setting |
+| logging in Shipping | off (the engine's default): no log file, so the `Graphics: Auto ...` line that explains a pick is not written | either ship Development/Test to the first players, or set `bUseLoggingInShipping = true` in `Source/Lyudmilovsk.Target.cs` (needs `BuildEnvironment = TargetBuildEnvironment.Unique`, which an installed launcher engine may refuse: **verify**) |
+| editor-only content | `/Game/Dev`, `/Game/Developers` never cooked; editor plugins are Editor-only in the `.uproject`; `bSkipEditorContent` is not set (a few tens of MB of `/Engine/Editor*` may ship) | try `bSkipEditorContent=True` once a cook works, and look for missing `/Engine/Editor...` references in the log |
+| CEF (`WebBrowser`) | ships in desktop packages (~200 MB) for the hero's computer | as before (L2, B5) |
+| GC | the engine's defaults (a purge about every 61 s). Not changed blind: incremental reachability (`gc.AllowIncrementalReachability`) needs every stored object pointer to be a `TObjectPtr`, and docs/perfhunt/r2_gc.md lists raw ones | measure the purge's hitch in a packaged build (`stat gc`, `LogGarbage`) before touching it |
+| audio | stream cache 64 MB on Windows (`CacheSizeKB=65536`), the engine's default elsewhere | - |
+
 ## Platform assumptions (list only)
 
 - **Shell-outs**: `Transport/LyudTransport.cpp:239` and `Railway/LyudRailway.cpp:99` run `/usr/bin/python3` on
