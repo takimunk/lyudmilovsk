@@ -119,6 +119,11 @@ private:
 	FVector PaintedNInHead[2] = { FVector::ForwardVector, FVector::ForwardVector };
 	float PaintedR[2] = { 1.f, 1.f };
 	FVector PaintShift[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	/** What the eyes' material instances were last given. Each write re-uploads the instance's uniform buffer on the
+	 *  render thread (the painted eyes: every body material), so a gaze that has not moved, or an animal nobody sees,
+	 *  is not written again. */
+	FVector SentGaze[2] = { FVector(1e6), FVector(1e6) };
+	FVector SentShift[2] = { FVector(1e6), FVector(1e6) };
 	void UpdateEyes();
 	void TickEyes(float DeltaSeconds);
 
