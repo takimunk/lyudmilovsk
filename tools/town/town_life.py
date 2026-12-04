@@ -609,8 +609,11 @@ def day_hours(rnd, ctype, age):
 
 # posts kept every night of the week by their one holder (the lighthouse is lit every evening: the keeper's log is a small
 # job the "Help wanted" boards offer from six every evening, tools/togethersim found it without a keeper on Mondays and
-# Tuesdays); the night keeper after midnight was already on every day as the extra piece
-NO_DAYS_OFF = {"lighthouse_keeper"}
+# Tuesdays); the night keeper after midnight was already on every day as the extra piece.
+# The Rassvet's one projectionist too: the hall's programme is by weekday (tools/city/content: cinema_week's Monday and
+# Tuesday features, four stamps of the films collection; tools/films/catalog.py: Monday's and Tuesday's newsreel), and
+# with her days off on those two the act's needs_staff shut the hall on exactly the days those films run
+NO_DAYS_OFF = {"lighthouse_keeper", "projectionist"}
 
 
 def shifts(role, count, hours, days):
