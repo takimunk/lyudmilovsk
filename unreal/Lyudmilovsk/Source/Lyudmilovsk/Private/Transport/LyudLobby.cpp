@@ -5,6 +5,7 @@
 // what moves. docs/transport.md "Lobbies".
 
 #include "Transport/LyudCableway.h"
+#include "../World/LyudDrawDistance.h"
 #include "Misc/ScopeExit.h"
 
 #include "Components/PointLightComponent.h"
@@ -144,6 +145,14 @@ UStaticMeshComponent* ALyudCableway::LobbyMesh(const TCHAR* Name, const FTransfo
 	C->SetMobility(EComponentMobility::Movable);
 	C->SetStaticMesh(M);
 	C->SetCollisionEnabled(bCollide ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	// The lobby's things (the coffee bar, the stove, the aquarium and its fish, the chandelier, the pendulum) stand inside a
+	// station hall: from beyond 80 m (32 m on Low) nobody makes them out through its glass, so they take the interior draw
+	// distance (World/LyudDrawDistance.h) instead of being tested and drawn from across the map. The beacon's lens keeps
+	// none: it turns in the lantern at the top, and its beams are seen from the sea.
+	if (FCString::Strcmp(Name, TEXT("BeaconLens")) != 0)
+	{
+		LyudDraw::Apply(C, LyudDraw::InteriorCm(LyudDraw::RadiusCm(M, (float)At.GetScale3D().GetAbsMax())));
+	}
 	C->SetupAttachment(Parent ? Parent : static_cast<USceneComponent*>(RootComponent));
 	C->RegisterComponent();
 	if (Parent)

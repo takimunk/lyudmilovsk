@@ -2,6 +2,7 @@
 // docs/transport.md "Halls v3".
 
 #include "Transport/LyudStationHall.h"
+#include "../World/LyudDrawDistance.h"
 
 #include "Transport/LyudCableway.h"
 #include "Transport/LyudTransport.h"
@@ -1402,6 +1403,10 @@ UStaticMeshComponent* ALyudStationHall::PropBox(const FVector& At, const FRotato
 	}
 	C->SetCastShadow(SizeCm.GetMax() > 40.f);
 	C->bAffectDistanceFieldLighting = false;
+	// The hall's small props (the ticket punch, the timetable board, the lost-property shelf) are seen only inside it, so
+	// they take the interior draw distance (World/LyudDrawDistance.h: 40..80 m, 16..32 m on Low) from the cube's sphere
+	// at their size, instead of being tested and drawn from anywhere in town.
+	LyudDraw::Apply(C, LyudDraw::InteriorCm(LyudDraw::RadiusCm(Cube, SizeCm.GetMax() / 100.f)));
 	C->RegisterComponent();
 	Props.Add(C);
 	return C;
