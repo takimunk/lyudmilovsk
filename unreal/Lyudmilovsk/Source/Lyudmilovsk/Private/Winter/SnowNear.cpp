@@ -110,6 +110,21 @@ ALyudSnowNear::ALyudSnowNear()
 	TrailUsed.SetNumZeroed(TrailTiles * TrailTiles);
 }
 
+void ALyudSnowNear::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// the targets are assets that M_SnowNear and M_Ground keep loaded all year: left at 1200 x 1200 they would hold their
+	// memory through the summer after this actor is gone (nothing samples them then: NearRect is cleared when it hides)
+	if (GroundRT)
+	{
+		GroundRT->ResizeTarget(1, 1);
+	}
+	if (TrailRT)
+	{
+		TrailRT->ResizeTarget(1, 1);
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
 int32 ALyudSnowNear::Wrap(double V) const
 {
 	const int64 I = int64(FMath::FloorToDouble(V / TrailCm));

@@ -143,6 +143,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UDecalComponent> Decal;
 	UPROPERTY(Transient) TObjectPtr<class ALyudSeaIce> Ice;
 	UPROPERTY(Transient) TObjectPtr<class ALyudSnowNear> NearSnow;
+	/** Seconds the ground has had no snow to press with the near snow hidden: past NearReleaseSeconds it is let go. */
+	float NearIdle = 0.f;
 	UPROPERTY(Transient) TObjectPtr<class ALyudSnowFx> Flakes;
 	TWeakObjectPtr<ALyudSea> Sea;
 	float SeaWindScale = -1.f;
@@ -221,6 +223,8 @@ class LYUDMILOVSK_API ALyudSnowNear : public AActor
 
 public:
 	ALyudSnowNear();
+	/** Shrinks the trail and ground render targets back to a texel: the next near snow sizes them again in BuildMesh. */
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Snow") TObjectPtr<UStaticMeshComponent> Surface;
 
