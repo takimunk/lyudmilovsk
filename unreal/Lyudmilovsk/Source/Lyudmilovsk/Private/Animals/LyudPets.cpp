@@ -1,5 +1,6 @@
 #include "Animals/LyudPets.h"
 
+#include "Animals/AnimalActor.h"
 #include "Animals/AnimalLife.h"
 #include "AnimalSim.h"
 #include "Camera/PlayerCameraManager.h"
@@ -16,6 +17,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "People/LyudBodyAnim.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
 #include "Plants/GameCalendar.h"
@@ -371,9 +373,17 @@ void ULyudPets::TickDogs(float DeltaTime, const FVector& Camera)
 		{
 			if (const USkeletalMeshComponent* Mesh = Body->FindComponentByClass<USkeletalMeshComponent>())
 			{
-				if (Mesh->GetBoneIndex(TEXT("hand_l")) != INDEX_NONE)
+				static const FName HandL(TEXT("hand_l")), KnuckleL(TEXT("middle_01_l"));
+				if (Mesh->GetBoneIndex(HandL) != INDEX_NONE)
 				{
-					Hand = Mesh->GetSocketLocation(TEXT("hand_l"));
+					// the leash in the fist: the palm's middle (the wrist joint left it hanging off the back of the hand)
+					const FVector Wrist = Mesh->GetSocketLocation(HandL);
+					Hand = Mesh->GetBoneIndex(KnuckleL) != INDEX_NONE ? FMath::Lerp(Wrist, Mesh->GetSocketLocation(KnuckleL), 0.6) : Wrist;
+				}
+				// and the fingers closed round it (they hung open through the leash)
+				if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
+				{
+					Anim->HoldInFist(0);
 				}
 			}
 		}
@@ -404,8 +414,24 @@ void ULyudPets::TickDogs(float DeltaTime, const FVector& Camera)
 			}
 			Leashes.Add(C);
 		}
-		const FVector Collar = DogAt + FVector(FMath::Cos(A.Yaw), FMath::Sin(A.Yaw), 0.0) * (LyudPetsImpl::CollarAhead * A.Size)
+		FVector Collar = DogAt + FVector(FMath::Cos(A.Yaw), FMath::Sin(A.Yaw), 0.0) * (LyudPetsImpl::CollarAhead * A.Size)
 			+ FVector(0.0, 0.0, LyudPetsImpl::CollarUp * A.Size);
+		// the dog drawn: its own neck, where its body is shown (eased off its life's place) and its head is (the sim's
+		// place and heading left the leash's end off the collar, in the air ahead of a sniffing dog or behind a turning one)
+		if (const AAnimalActor* DogBody = Life->BodyOf(D.Animal); DogBody && DogBody->Body && !DogBody->IsHidden())
+		{
+			static const FName Neck1(TEXT("neck_01")), Neck2(TEXT("neck_02"));
+			const USkeletalMeshComponent* DogMesh = DogBody->Body;
+			if (DogMesh->GetBoneIndex(Neck1) != INDEX_NONE && DogMesh->GetBoneIndex(Neck2) != INDEX_NONE)
+			{
+				Collar = FMath::Lerp(DogMesh->GetSocketLocation(Neck1), DogMesh->GetSocketLocation(Neck2), 0.5);
+			}
+			else
+			{
+				// (by its turn only: the body's own scale is the size already)
+				Collar = DogBody->GetActorLocation() + DogBody->GetActorQuat().RotateVector(FVector(LyudPetsImpl::CollarAhead * A.Size, 0.0, LyudPetsImpl::CollarUp * A.Size));
+			}
+		}
 		const FVector Along = Collar - Hand;
 		const double Len = Along.Size();
 		UStaticMeshComponent* C = Leashes[Drawn++];
