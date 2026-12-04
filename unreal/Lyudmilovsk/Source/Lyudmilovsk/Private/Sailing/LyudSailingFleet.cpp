@@ -21,7 +21,8 @@ using namespace LyudSail;
 
 namespace LyudSailingFleetImpl
 {
-	TAutoConsoleVariable<int32> CVarNearBoats(TEXT("lyud.Sail.NearBoats"), 6, TEXT("How many dinghies at most are simulated and drawn in full at once (the hero's own counts)."));
+	TAutoConsoleVariable<int32> CVarNearBoats(TEXT("lyud.Sail.NearBoats"), 6, TEXT("How many dinghies at most are simulated and drawn in full at once (the hero's own counts)."),
+		ECVF_Scalability);
 
 	constexpr int32 MaxUnits = 32;
 	constexpr int32 MarkCount = 24;
