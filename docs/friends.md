@@ -42,6 +42,7 @@ somebody loves, the diary says so. Flowers and records aren't items yet: they go
   when he comes within 30 m of them there at their hour, they wave, say a line (`on = friend_outing`), the diary notes it.
   The next invitation three weeks later.
 - His postcard on their shelf is mentioned the day it came or the next when he passes close (`on = friend_card`).
+- His present is remembered the day after he gave it, once, when he passes close (`on = friend_gift`).
 
 The hero has no name in the story: "calls him by name" is the nickname each friend gives him. If he gets a name one day, it can be one more row of
 `NICKNAMES`.
@@ -94,4 +95,3 @@ F7 group "Друзья": befriend the nearest, tea at Тадессе's now, all 
 - Eight hosts have no body in the town's life: their tea is told on the page with the tea things on the table but nobody in
   the other chair. Giving them bodies is the characters skill's work (hi3d models, Dima's approval).
 - The tea things are the shop goods' boxes (`tea`, `gingerbread`), not modelled glasses and a teapot.
-- `on = friend_gift` lines exist but nothing says them yet (the reaction to a gift is the `friends.gift.*` line).
