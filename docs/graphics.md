@@ -43,8 +43,11 @@ What the game changes against the engine's levels (everything else is the engine
 | townsfolk drawn at once, to (m) (each a skinned body with clothes: memory and render thread) | 20, 60 | 32, 85 | 48, 110 | same | same |
 | Shadows | the sun's VSM at half resolution, hard (engine: no shadows) | 70%, soft | engine | engine | engine |
 | Global illumination | no Lumen, distance field AO (engine: no AO, sky dimmed) | engine (Lumen) | engine | Lumen at the engine's High | engine |
+| Lumen's surface cache (`r.LumenScene.SurfaceCache.AtlasSize`; ~250 MB at 3584, ~80 MB at 2048) | 2048 (no Lumen) | 2048 | 3584 | 3584 | 4096 |
 | Reflections | screen-space, quality 1 (engine: sky only) | engine | engine | Lumen at the engine's High | engine |
 | Textures | one mip down (engine: MipBias 16, the smallest mips) | engine | engine | engine | engine |
+| streamed textures' pool (MB; on a Mac the machine's own memory) | 300 (engine 400) | 500 (engine 600) | engine | engine | engine |
+| textures stream for a screen at most this tall (`r.Streaming.MaxEffectiveScreenSize`, 0 the window's) | 720 | 1080 | 0 | 0 | 0 |
 | Effects: clouds' ray-march samples | 0.5 | 0.7 | 0.85 | 1 | 1 |
 | sea (0 phone, 1 medium, 2 desktop), fish, motes in the water | 0, 0.5, off | 1, 0.75, on | the platform's (2), 1, on | same | same |
 | Post process | engine | light shafts on | engine | engine | engine |
@@ -53,6 +56,7 @@ What the game changes against the engine's levels (everything else is the engine
 | lone trees seen baked only from afar (town maples past 35 m): their bake starts at LOD (less memory; 2 casts no shadow) | 2 | 1 | 1 | 1 | 1 |
 | forest: fruit trees made live near the camera; wind out to (m) | 3; 30 | 5; 42 | 8; 64 | 10; 120 | 10; everywhere |
 | forest: seeds per species (baked kinds in memory, instanced components drawn), from the next start | 1 | 2 | 3 (the forest's) | 3 | 3 |
+| threads preparing baked tree kinds (`lyud.Plants.BakeWorkers`; x2 after a calendar jump) | 1 | 2 | 3 | 3 | 3 |
 | Auto resolution of a 1080p window | 50% | 58% | 67% | 75% | 100% |
 
 - Material quality stays High and detail mode Epic at every level: the game's materials have no quality switches,
@@ -61,6 +65,19 @@ What the game changes against the engine's levels (everything else is the engine
 - A level change reaches the game's plants without a stall: one forest and one grass patch a frame take it (one
   waiting for its frame does nothing else), a lighter level sends the farthest live plants back to their bakes at
   once, and a View distance change resends the world's instanced meshes 20000 instances a frame.
+- **Memory at Low and Medium.** The streamer sizes a texture's mips by the window's height, not by the pixels drawn,
+  so a fullscreen Retina Mac at Low (1964 rows, ~790 drawn) held mips for 1964 rows: `r.Streaming.MaxEffectiveScreenSize`
+  720 at Low drops one to one and a half mips there (a quarter to an eighth of a close texture's memory) and nothing
+  in a 720p window; Medium's 1080 changes only windows taller than 1080p. The pools are a cap: where the textures in
+  view want more, the farthest drop mips. Lumen's surface cache at Medium is 2048 texels square (all its layers ~80 MB,
+  ~250 MB at High's 3584), and fewer cards are captured a frame. A baked tree kind being prepared holds its four LODs'
+  mesh descriptions (hundreds of MB for a grown tree) until the game thread takes it, and up to twice the workers'
+  number wait so: Low's one worker and Medium's two lower that peak at the start and after a calendar jump (the
+  forests fill in more slowly there) and leave a weak CPU's cores to the game. All of these take at once on a change
+  of level (the streamer and Lumen resize their pools; the bake workers at the next launch). The forests' baked meshes
+  are built at runtime (`UStaticMesh::BuildFromMeshDescriptions`, which makes no mesh distance field or Lumen cards),
+  so the 108k trees should cost nothing in distance field AO or Lumen's scene at any level (not yet checked in the
+  engine: `r.DistanceFields.LogAtlasStats 1` and `r.Lumen.Visualize.CardPlacement 1` would show them).
 - `lyud.Forest.Variants` is read when a forest lays out its trees (its start), so a change of level reaches the forests'
   seeds at the next start of the world: laying every forest out again at once would freeze the game for seconds. The
   townsfolk's pools only grow: a lower level draws fewer at once, but bodies a higher level spawned stay parked, hidden.
@@ -216,7 +233,7 @@ the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`
 `lyud.People.DrawDistance`, `lyud.People.TownBodies`, `lyud.People.TownDrawDistance`, `lyud.Animals.Bodies`,
 `lyud.Animals.DrawDistance`, `lyud.Sky.CloudSamples`, `lyud.Sea.Quality`, `lyud.SeaLife.Density`,
 `lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.ForestFloor.Shadows`,
-`lyud.Plants.ShapeBudgetMs`, `lyud.Plants.FarBakeFirstLod`, `lyud.Forest.MaxLive`, `lyud.Forest.WindDistance`,
+`lyud.Plants.ShapeBudgetMs`, `lyud.Plants.FarBakeFirstLod`, `lyud.Plants.BakeWorkers`, `lyud.Forest.MaxLive`, `lyud.Forest.WindDistance`,
 `lyud.Forest.DistanceScale`, `lyud.Forest.Shadows`, `lyud.Forest.Variants`.
 
 ## Measuring
