@@ -188,7 +188,7 @@ Only Macs have run the game; this is what keeps other machines starting (Default
 |---|---|---|
 | Windows | DX12 SM6; D3D11 SM5 | the engine starts D3D11 (or `-dx11` on the command line); SM5 runs without Nanite and virtual shadow maps where the driver lacks 64-bit atomics: the meshes' fallbacks and ordinary shadow maps |
 | Linux | Vulkan SM6, Vulkan SM5 | Vulkan SM5 (`-sm5` forces it). Until 2026-12-04 SM6 only: no shaders for an older GPU or Mesa, no start |
-| Mac | Metal SM6 | none (Apple silicon only) |
+| Mac | Metal SM6 | none: a Mac whose GPU lacks Metal SM6 (older Intel Macs) does not start; left so, the game is made for Apple silicon |
 
 Hardware ray tracing is off (`r.RayTracing` is never turned on); Lumen is software (mesh distance fields), and Low
 runs without Lumen at all.
