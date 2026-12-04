@@ -600,11 +600,22 @@ void ALyudTrain::UpdateLights()
 	const float Alt = S ? S->SunAltitude() : 20.f;
 	const float Dark = FMath::Clamp((4.f - Alt) / 8.f, 0.f, 1.f);       // 0 day .. 1 night
 	const float Dusk = FMath::Clamp((12.f - Alt) / 14.f, 0.f, 1.f);
+	const int32 LeadCar = Info.Dir >= 0 ? 0 : Cars.Num() - 1;
+	// a hundredth of the twilight is about a one per cent step of the lamps' brightness, too small to see; the full day
+	// and night values (0 and 1) are always reached exactly
+	auto Near = [](float Now, float Was) { return Now == Was || (FMath::Abs(Now - Was) < 0.01f && Now > 0.f && Now < 1.f); };
+	if (LeadCar == LitLead && CarMats.Num() == LitCars && Near(Dusk, LitDusk) && Near(Dark, LitDark))
+	{
+		return;
+	}
+	LitDusk = Dusk;
+	LitDark = Dark;
+	LitLead = LeadCar;
+	LitCars = CarMats.Num();
 	for (UPointLightComponent* L : CabinLights)
 	{
 		L->SetIntensity(150.f + 520.f * Dusk + 600.f * Dark);
 	}
-	const int32 LeadCar = Info.Dir >= 0 ? 0 : Cars.Num() - 1;
 	for (int32 C = 0; C < CarMats.Num(); C++)
 	{
 		const bool bLead = C == LeadCar;

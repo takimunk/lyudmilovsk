@@ -93,6 +93,13 @@ private:
 	float PromptTimer = 0.f;
 	bool bPromptShown = false;
 	void UpdateLights();
+	/** What the lamps were last set for: twilight's dusk and dark (0..1), the lead car and how many cars had them.
+	 *  Every glow written re-uploads its material instance on the render thread, so they are set again only after a
+	 *  visible change (the sun moves the twilight slowly; by day and night nothing changes at all). */
+	float LitDusk = -1.f;
+	float LitDark = -1.f;
+	int32 LitLead = -1;
+	int32 LitCars = -1;
 	void UpdateDoors(float DeltaSeconds);
 	void UpdateSound(float DeltaSeconds, const FLyudTrainInfo& Prev);
 	void UpdateGulls(float DeltaSeconds);

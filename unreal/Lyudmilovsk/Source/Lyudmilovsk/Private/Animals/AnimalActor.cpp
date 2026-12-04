@@ -349,6 +349,8 @@ void AAnimalActor::UpdateEyes()
 	Eyeballs.Reset();
 	EyeMIDs.Reset();
 	BodyMIDs.Reset();
+	// the new instances start without a gaze: the first one is always written
+	SentGaze[0] = SentGaze[1] = SentShift[0] = SentShift[1] = FVector(1e6);
 	const FBreedData* D = Breeds().Find(Breed);
 	USkeletalMesh* SK = Body ? Body->GetSkeletalMeshAsset() : nullptr;
 	if (D && D->PaintedAt.Num() == 2 && SK && SK->GetRefSkeleton().FindBoneIndex(TEXT("head")) != INDEX_NONE)
@@ -445,6 +447,9 @@ void AAnimalActor::TickEyes(float DeltaSeconds)
 		return;
 	}
 	EyeClock += DeltaSeconds;
+	// The gaze keeps easing while she is out of sight (it picks up where it is when she is seen again), but the
+	// material instances are only written for an animal on screen, and only when the value moved visibly.
+	const bool bSeen = Body->WasRecentlyRendered(0.2f);
 	if (EyeClock >= EyeSaccadeAt)
 	{
 		EyeSaccadeAt = EyeClock + Rng.FRandRange(0.4f, 2.5f);
@@ -477,10 +482,16 @@ void AAnimalActor::TickEyes(float DeltaSeconds)
 			T = T.GetSafeNormal() * Off * PaintedR[S] * 0.25f;
 			PaintShift[S] = FMath::Lerp(PaintShift[S], T, FMath::Min(1.f, DeltaSeconds * 20.f));
 		}
-		for (UMaterialInstanceDynamic* M : BodyMIDs)
+		// (a thousandth of a centimetre is far under a pixel on an iris a centimetre wide)
+		if (bSeen && (!PaintShift[0].Equals(SentShift[0], 1e-3f) || !PaintShift[1].Equals(SentShift[1], 1e-3f)))
 		{
-			M->SetVectorParameterValue(TEXT("EyeL_Shift"), FLinearColor(PaintShift[0].X, PaintShift[0].Y, PaintShift[0].Z, 0.f));
-			M->SetVectorParameterValue(TEXT("EyeR_Shift"), FLinearColor(PaintShift[1].X, PaintShift[1].Y, PaintShift[1].Z, 0.f));
+			SentShift[0] = PaintShift[0];
+			SentShift[1] = PaintShift[1];
+			for (UMaterialInstanceDynamic* M : BodyMIDs)
+			{
+				M->SetVectorParameterValue(TEXT("EyeL_Shift"), FLinearColor(PaintShift[0].X, PaintShift[0].Y, PaintShift[0].Z, 0.f));
+				M->SetVectorParameterValue(TEXT("EyeR_Shift"), FLinearColor(PaintShift[1].X, PaintShift[1].Y, PaintShift[1].Z, 0.f));
+			}
 		}
 		return;
 	}
@@ -502,7 +513,12 @@ void AAnimalActor::TickEyes(float DeltaSeconds)
 		Rot.Yaw = FMath::Clamp(FRotator::NormalizeAxis(Rot.Yaw + EyeSaccade.X), -35.f, 35.f);
 		Rot.Pitch = FMath::Clamp(FRotator::NormalizeAxis(Rot.Pitch + EyeSaccade.Y), -20.f, 20.f);
 		EyeGaze[S] = FMath::Lerp(EyeGaze[S], Rot.Vector(), FMath::Min(1.f, DeltaSeconds * 20.f));
-		EyeMIDs[S]->SetVectorParameterValue(TEXT("Gaze"), FLinearColor(EyeGaze[S].X, EyeGaze[S].Y, EyeGaze[S].Z, 0.f));
+		// (a unit vector moved by 1e-4 is a turn of under a hundredth of a degree)
+		if (bSeen && !EyeGaze[S].Equals(SentGaze[S], 1e-4f))
+		{
+			SentGaze[S] = EyeGaze[S];
+			EyeMIDs[S]->SetVectorParameterValue(TEXT("Gaze"), FLinearColor(EyeGaze[S].X, EyeGaze[S].Y, EyeGaze[S].Z, 0.f));
+		}
 	}
 }
 

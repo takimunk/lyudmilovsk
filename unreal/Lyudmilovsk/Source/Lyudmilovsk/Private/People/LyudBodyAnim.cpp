@@ -552,6 +552,8 @@ void ULyudBodyAnimInstance::DropProps()
 	}
 	Eyeballs.Reset();
 	EyeMIDs.Reset();
+	// the new eyeballs' instances start without a gaze: the first one is always written
+	SentEye = FVector2D(1e6, 1e6);
 	bEyesMade = false;
 	if (bDestroy && IsValid(Gamepad))
 	{
@@ -1138,6 +1140,14 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 	{
 		E = FVector2D(CVarEyeYaw.GetValueOnGameThread(), CVarEyePitch.GetValueOnGameThread());
 	}
+	// The eyes ease toward their target and settle there between saccades. Once they are still (well under a visible
+	// step: a hundredth of a degree turns a 1 cm eyeball by two microns), the same gaze is not sent to the render thread
+	// again, for every person in view.
+	if (FMath::Abs(E.X - SentEye.X) < 0.01f && FMath::Abs(E.Y - SentEye.Y) < 0.01f)
+	{
+		return;
+	}
+	SentEye = E;
 	const float Y = FMath::DegreesToRadians(E.X), Pt = FMath::DegreesToRadians(E.Y);
 	const FVector D(FMath::Sin(Y) * FMath::Cos(Pt), FMath::Cos(Y) * FMath::Cos(Pt), FMath::Sin(Pt));
 	for (int32 I = 0; I < 2; I++)

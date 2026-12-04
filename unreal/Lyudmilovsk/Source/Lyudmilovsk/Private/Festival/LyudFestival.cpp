@@ -2762,7 +2762,9 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 
 void ALyudFestivalDecor::SetLights(float Night, bool bInParty)
 {
-	if (FMath::Abs(Night - LightLevel) > 0.02f)
+	// steps of a fiftieth while the light fades, but full day (0) and night (1) are always reached exactly: stopping a
+	// hair short of 0 kept every decoration's point light lit (the renderer only skips a black one) all day long
+	if (FMath::Abs(Night - LightLevel) > 0.02f || (Night != LightLevel && (Night <= 0.f || Night >= 1.f)))
 	{
 		LightLevel = Night;
 		for (int32 I = 0; I < Glows.Num(); I++)
