@@ -108,8 +108,13 @@ A new install, or settings that came from another machine (`DetectedGpu` differs
 | Apple M Pro | High; Epic from the M4 Pro on |
 | Apple M (plain) | Medium; High from the M5 on |
 | other desktops | the engine's quick CPU and GPU test (`Scalability::BenchmarkQualityLevels`), the lowest of shadows, GI, post process |
+| other desktops: by the GPU's own memory (the test knows nothing of it) | under 5 GB (2-4 GB cards) Low, under 7 GB (6 GB) at most Medium, under 11 GB (8 GB) at most High |
+| other desktops: an integrated GPU (Intel, AMD APUs; it shares the system's memory) | Low (no Lumen) |
 | iOS, Android | what the device profile chose, group by group (no memory cap) |
 | desktops under 24 GB of memory / 16 GB and less | at most Medium / Low (the world holds ~17-19 GB; Low holds the fewest townsfolk bodies and baked forest kinds) |
+
+The log says what Auto saw off a Mac: `Graphics: Auto: level N (benchmark: shadows .., GI .., post ..), M MB video
+memory[, integrated]`. Auto runs again only when the GPU's name changes, so a machine that picked before keeps its levels.
 
 ## Render resolution and TSR's history
 
@@ -174,6 +179,24 @@ it only while it wants less than the level's and gives it back to the scalabilit
   (`r.Editor.Viewport.OverridePIEScreenPercentage`, LegacyScreenPercentageDriver.cpp).
 - No MetalFX upscaler and no async compute on Metal in 5.8; hardware ray tracing is compiled in but off
   (`r.RayTracing=0`). TSR is the upscaler.
+
+## Old and weak hardware
+
+Only Macs have run the game; this is what keeps other machines starting (DefaultEngine.ini, `LyudGraphics.cpp`).
+
+| platform | shaders cooked | a GPU without the first |
+|---|---|---|
+| Windows | DX12 SM6; D3D11 SM5 | the engine starts D3D11 (or `-dx11` on the command line); SM5 runs without Nanite and virtual shadow maps where the driver lacks 64-bit atomics: the meshes' fallbacks and ordinary shadow maps |
+| Linux | Vulkan SM6, Vulkan SM5 | Vulkan SM5 (`-sm5` forces it). Until 2026-12-04 SM6 only: no shaders for an older GPU or Mesa, no start |
+| Mac | Metal SM6 | none: a Mac whose GPU lacks Metal SM6 (older Intel Macs) does not start; left so, the game is made for Apple silicon |
+
+Hardware ray tracing is off (`r.RayTracing` is never turned on); Lumen is software (mesh distance fields), and Low
+runs without Lumen at all.
+
+**Safe mode**: `-LyudSafe` on the game's command line sets Low at every group with Auto resolution and stores it as
+the player's preset, so a machine that crashes or crawls at what Auto picked (or what came over from another machine)
+gets in; the next start without the flag stays at Low until the page changes it. The RHI is chosen by the engine
+before any game code, so on such a machine add `-dx11` (Windows) or `-sm5` (Linux) next to it.
 
 ## Console
 

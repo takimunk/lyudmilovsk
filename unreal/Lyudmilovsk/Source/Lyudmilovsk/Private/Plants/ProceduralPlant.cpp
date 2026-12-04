@@ -81,6 +81,21 @@ namespace
 	}
 
 	/**
+	 * The distance beyond which a lone tree stands still, cm: the forests' own (lyud.Forest.WindDistance, per graphics
+	 * level), so a street tree and a forest tree at the same range look alike. A swaying tree that casts a shadow
+	 * invalidates its virtual shadow map pages every frame; a still one is drawn into the cache once. Looked up once
+	 * (FindConsoleVariable builds a string); 0 when the knob is missing or 0 (wind everywhere, as before).
+	 */
+	int32 TreeWindDistance()
+	{
+		static IConsoleVariable* const Knob = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Forest.WindDistance"));
+		return Knob ? FMath::Max(0, FMath::RoundToInt(Knob->GetFloat() * 100.f)) : 0;
+	}
+
+	/** A bed plant, pot or hedge flutters only this near, cm: a quarter-strength leaf flutter is sub-pixel well before it. */
+	constexpr int32 HerbWindDistance = 3000;
+
+	/**
 	 * A herb's state: by its age and the day, or pinned to a growth (AProceduralPlant::SetGrowth, Growth >= 0); withered:
 	 * browned through, a third of the leaves gone, no flowers or fruit (a key of its own, so the mesh changes once).
 	 */
@@ -183,6 +198,9 @@ AProceduralPlant::AProceduralPlant()
 		LitterComponents.Add(Litter);
 		UInstancedStaticMeshComponent* Air = MakeInstanced(this, *FString::Printf(TEXT("Falling%d"), K), RootComponent);
 		Air->SetCastShadow(false);
+		// the falling leaves move every frame: out of the distance fields and Lumen's scene (perf checklist)
+		Air->bAffectDistanceFieldLighting = false;
+		Air->bAffectDynamicIndirectLighting = false;
 		FallingComponents.Add(Air);
 	}
 
@@ -574,6 +592,8 @@ void AProceduralPlant::ApplyHerb(float Age, float Day)
 		Herb->SetCullDistance(Cull);
 		Herb->LDMaxDrawDistance = Cull;
 		Herb->SetCastShadow(true);
+		// its flutter would redraw its virtual shadow map pages every frame out to its cull distance (a hedge: forever)
+		Herb->SetWorldPositionOffsetDisableDistance(HerbWindDistance);
 		BuiltSpecies = Species;
 		BuiltSeed = Seed;
 		HerbKey = 0;
@@ -642,6 +662,18 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 	}
 	Herb->SetVisibility(false);
 	EnsureMeshes();
+	// the graphics level's wind distance for every swaying part (checked at each re-shape, never per frame; the setter is
+	// called only when the value differs, so the components are resent once per change of level)
+	{
+		const int32 Wind = TreeWindDistance();
+		if (FarTree->WorldPositionOffsetDisableDistance != Wind)
+		{
+			FarTree->SetWorldPositionOffsetDisableDistance(Wind);
+			Wood->SetWorldPositionOffsetDisableDistance(Wind);
+			BloomComponent->SetWorldPositionOffsetDisableDistance(Wind);
+			for (UInstancedStaticMeshComponent* L : LeafComponents) L->SetWorldPositionOffsetDisableDistance(Wind);
+		}
+	}
 	const FPlantSpecies& S = GetSpecies();
 	const FPlantSeason Season = PlantModel::Season(S, (uint32)Seed, Day);
 	const FPlantSummary Sum = PlantModel::Summary(S, (uint32)Seed, Age, Day);

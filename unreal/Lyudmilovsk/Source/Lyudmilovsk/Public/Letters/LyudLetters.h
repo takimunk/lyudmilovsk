@@ -189,6 +189,8 @@ private:
 	/** The unread count the mailbox's prompt was last said with (0 for a street box or none). */
 	int32 OfferedUnread = 0;
 	float StepClock = 0.f;
+	/** The calendar day the model was last compacted (LyudLetters::FModel::Compact: once a day, with no letter open). */
+	int32 CompactedDay = -1;
 	float PickClock = 0.f;
 	float PeopleClock = 0.f;
 	float PlaceClock = 0.f;

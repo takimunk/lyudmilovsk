@@ -169,8 +169,9 @@ namespace LyudLetters
 
 		// state
 		int FirstDay = -1;                     // the first day the post ran (a new game)
-		std::vector<FCard> Cards;              // every card the hero sent
-		std::vector<FLetter> Letters;          // every letter to the hero (arrived or on its way)
+		std::vector<FCard> Cards;              // the cards the hero sent (the oldest delivered ones are let go by Compact)
+		int CardsDropped = 0;                  // delivered cards let go by Compact (Cards.size() + this: every card sent)
+		std::vector<FLetter> Letters;          // the letters to the hero, arrived or on the way (old read ones let go by Compact)
 		std::map<std::string, int> Got;        // cards delivered to each addressee
 		std::map<std::string, int> GotDay;     // the day the last one was
 		std::set<std::string> Thanked;         // "<to>:<n>": that card was thanked for in the street
@@ -232,6 +233,25 @@ namespace LyudLetters
 		void DevDeliverAll(const FTime& Now);
 		/** Developer mode: her next letter is written now (answering for the hero with "nothing special" if needed). */
 		void DevPenNext(const FTime& Now);
+
+		/** Every card the hero has sent, including those Compact has let go. */
+		int CardsSent() const { return (int)Cards.size() + CardsDropped; }
+
+		/** How many delivered cards Compact keeps: the record is only read for cards still on the way, so a long tail of them
+		 *  is dead weight in every save (a card a day for a year would be 365 entries). */
+		static constexpr int CardsKept = 64;
+		/** How many read letters Compact keeps at the least, newest first: the reread list shows 45, so a margin over that. */
+		static constexpr int ReadLettersKept = 60;
+		/** A read letter is let go only when it came more than this many days ago: well past every Id a caller could post
+		 *  again (town letters are keyed by a day close to the posting) and past the pen friend's nudge. */
+		static constexpr int LetterKeepDays = 60;
+
+		/** Lets go of what grows with play time and is read no more: delivered cards beyond the newest CardsKept, read letters
+		 *  beyond the newest ReadLettersKept that came over LetterKeepDays ago (never the pen friend's: PenWaiting looks for
+		 *  them), the thanks of cards that have a newer one, the holidays' invitation marks of days gone. Letter indexes
+		 *  change: call it only when nothing holds one (no letter open on the engine's side), never between Step and the use
+		 *  of its events. */
+		void Compact(int Today);
 
 		void Reset();
 		void Save(std::map<std::string, std::string>& Out) const;

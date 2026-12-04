@@ -1962,7 +1962,11 @@ void ABirdLifeRenderer::Setup(const FWorld& World)
 				ISM->SetupAttachment(RootComponent);
 				ISM->SetMobility(EComponentMobility::Movable);
 				ISM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-				ISM->SetCastShadow(Length > 0.3f);
+				// Only a perched, pecking or sleeping bird casts a shadow from here. Every bird within 25 m is a body with
+				// its own shadow, so these are the farther ones, kept at least a pixel or so wide (enlarged up to three
+				// times). A flying one's shadow falls metres away from it, a few pixels that move every frame and make the
+				// virtual shadow map re-render the pages under it every frame; a sitting bird stays put and stays cached.
+				ISM->SetCastShadow(Length > 0.3f && P <= 2);
 				ISM->bDisableCollision = true;
 				ISM->SetCanEverAffectNavigation(false);
 				ISM->LightingChannels.bChannel1 = true;     // Scene 01's outdoor sun and moon light channel 1 only
