@@ -26,6 +26,16 @@
 #include "HAL/IConsoleManager.h"
 #include "Misc/ScopeExit.h"
 
+/**
+ * A plant whose bake only shows from at least this far is baked without LOD 0. LOD 0 shows nearer than 15 m (to the naked
+ * eye), so any lone tree that turns into its bake beyond that never draws it, and LOD 0 is most of a bake (a grown maple's
+ * 4-LOD bake is ~30 MB): the town's 98 street maples (summary at 35 m) held 2.5 GB of bakes, mostly LOD 0 nobody saw, at every
+ * graphics level (memreport 2026-12-04, Low: 17.3 GB footprint). Through the binoculars (up to x4.2) a tree 35-63 m away may
+ * show its LOD 1 where LOD 0 would have been picked; 100 m here gives the old behaviour.
+ */
+static TAutoConsoleVariable<float> CVarPlantFarOnlyBakeM(TEXT("lyud.Plants.FarOnlyBakeM"), 30.f,
+	TEXT("A lone plant whose bake shows only beyond this many metres is baked without LOD 0 (100 = old behaviour, memory heavy)."), ECVF_Default);
+
 static TAutoConsoleVariable<float> CVarPlantShapeBudget(TEXT("lyud.Plants.ShapeBudgetMs"), 3.f,
 	TEXT("Milliseconds a frame the live plants spend re-shaping (one always runs); the rest wait for the next frames. Running past a garden turned dozens from their bake to the full shape in one frame: a freeze of a minute. Graphics levels: Foliage."), ECVF_Scalability);
 
@@ -89,12 +99,6 @@ namespace
 
 	/** Camera distances where a lone plant's far bake drops to its LOD 1, 2 and 3, m. */
 	const FVector FarBakeLods(15.0, 55.0, 150.0);
-	/**
-	 * A plant whose bake only shows from at least this far (cm) is baked without LOD 0. LOD 0 shows nearer than 15 m, or
-	 * while the tree fills 0.9 of the view; through the hero's strongest zoom (x0.3 of a 90 degree view: 4.2 times nearer)
-	 * and for the widest crown (a 21 m sphere) that is under 100 m.
-	 */
-	constexpr float FarOnlyBakeDistance = 10000.f;
 
 	int32 NumTriangles(const UStaticMesh* Mesh)
 	{
@@ -339,7 +343,7 @@ int32 AProceduralPlant::FarBakeFirstLod() const
 	// of MB for a grown tree, held once per lone tree for the whole game) never shows and is not made. A tree drawn baked
 	// at any distance (forced, a species that prefers its bake, a preview's ShowAt) has all four, as in the editor.
 	const UWorld* World = GetWorld();
-	const bool bFarOnly = World && World->IsGameWorld() && !bForceSummary && !bFullBake && !GetSpecies().bPreferBake && SummaryDistance >= FarOnlyBakeDistance;
+	const bool bFarOnly = World && World->IsGameWorld() && !bForceSummary && !bFullBake && !GetSpecies().bPreferBake && SummaryDistance >= 100.f * CVarPlantFarOnlyBakeM.GetValueOnGameThread();
 	return bFarOnly ? 1 : 0;
 }
 
