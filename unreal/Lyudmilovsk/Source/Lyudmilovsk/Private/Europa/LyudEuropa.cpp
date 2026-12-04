@@ -1,4 +1,5 @@
 #include "Europa/LyudEuropa.h"
+#include "LyudPlayer.h"
 #include "LyudJson.h"
 
 #include "NpcDialogue.h"
@@ -174,16 +175,6 @@ namespace
 	{
 		T = FMath::Clamp(T, 0.f, 1.f);
 		return T * T * (3.f - 2.f * T);
-	}
-
-	ACharacter* PlayerHero(const UWorld* World, APlayerController** OutPC = nullptr)
-	{
-		APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
-		if (OutPC)
-		{
-			*OutPC = PC;
-		}
-		return PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
 	}
 
 	void Toast(const UObject* Ctx, const TCHAR* Key)
@@ -1270,7 +1261,7 @@ bool ULyudEuropaSubsystem::IsMusicPlaying() const
 void ULyudEuropaSubsystem::Tick(float DeltaTime)
 {
 	APlayerController* PC = nullptr;
-	ACharacter* Hero = PlayerHero(GetWorld(), &PC);
+	ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld(), &PC);
 	if (!Airlock || !Site || !Hero || !PC)
 	{
 		// not the hero any more (a bird's flight): the hatch's prompt does not stay on the screen
@@ -1519,7 +1510,7 @@ void ULyudEuropaSubsystem::Hold(TArray<FKey>& Keys, ULyudLadderComponent* Ladder
 void ULyudEuropaSubsystem::StartClimb(TArray<FKey>&& Keys, TFunction<void()> Done)
 {
 	APlayerController* PC = nullptr;
-	ACharacter* Hero = PlayerHero(GetWorld(), &PC);
+	ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld(), &PC);
 	if (!Hero || !PC || Keys.Num() == 0)
 	{
 		return;
@@ -1753,7 +1744,7 @@ void ULyudEuropaSubsystem::ClimbDownFromEuropa()
 	FKey& K0 = Keys.AddDefaulted_GetRef();
 	K0.Feet = S->Kit(FVector(0, 0, 30));
 	K0.Seconds = 1.0f;
-	if (const ACharacter* Hero = PlayerHero(GetWorld()))
+	if (const ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld()))
 	{
 		// already down in the shaft (UpdateAction): onto the ladder at his own height, not up through the lid first
 		// (the same test as there: the body's middle well under the rim, inside the shaft's bore)
@@ -1827,7 +1818,7 @@ void ULyudEuropaSubsystem::SetOnEuropa(bool bOn)
 		}
 	}
 	APlayerController* PC = nullptr;
-	if (ACharacter* Hero = PlayerHero(World, &PC))
+	if (ACharacter* Hero = LyudPlayer::FirstCharacter(World, &PC))
 	{
 		UCharacterMovementComponent* Move = Hero->GetCharacterMovement();
 		if (bOn)
@@ -1920,7 +1911,7 @@ void ULyudEuropaSubsystem::SayPlanetLine()
 {
 	USoundBase* Voice = LyudText::LoadVoice(PlanetLine);
 	APlayerController* PC = nullptr;
-	ACharacter* Hero = PlayerHero(GetWorld(), &PC);
+	ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld(), &PC);
 	if (Voice && Hero)
 	{
 		// his own voice, inside his head: the effects volume, not the (silent) air
@@ -1967,7 +1958,7 @@ void ULyudEuropaSubsystem::ShowSubtitle(bool bShow)
 
 void ULyudEuropaSubsystem::GoHatch()
 {
-	ACharacter* Hero = PlayerHero(GetWorld());
+	ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld());
 	if (!Airlock || !Hero)
 	{
 		return;
@@ -1986,7 +1977,7 @@ void ULyudEuropaSubsystem::GoHatch()
 
 void ULyudEuropaSubsystem::GoRoom()
 {
-	ACharacter* Hero = PlayerHero(GetWorld());
+	ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld());
 	if (!Airlock || !Hero)
 	{
 		return;
@@ -2001,7 +1992,7 @@ void ULyudEuropaSubsystem::GoRoom()
 
 void ULyudEuropaSubsystem::GoEuropa()
 {
-	ACharacter* Hero = PlayerHero(GetWorld());
+	ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld());
 	if (!Site || !Hero)
 	{
 		return;
@@ -2012,7 +2003,7 @@ void ULyudEuropaSubsystem::GoEuropa()
 
 FString ULyudEuropaSubsystem::Report() const
 {
-	const ACharacter* Hero = PlayerHero(GetWorld());
+	const ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld());
 	const UCharacterMovementComponent* Move = Hero ? Hero->GetCharacterMovement() : nullptr;
 	return FString::Printf(TEXT("EUROPA report: airlock %d water %.2f sealid %.2f innerlid %.2f europalid %.2f | on europa %d climbing %d action '%s' | gravity %.2f mode %d | planet seen %d music %d | hero %s"),
 		Airlock ? int32(Airlock->GetState()) : -1, Airlock ? Airlock->GetWater01() : -1.f, Airlock ? Airlock->SeaLid.Openness : -1.f,

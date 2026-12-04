@@ -1,4 +1,5 @@
 #include "Weather/LyudWind.h"
+#include "LyudPlayer.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "CollisionQueryParams.h"
@@ -85,17 +86,6 @@ namespace
 		return Speed * (1.f + 2.2f * Gustiness * 0.8f);
 	}
 
-	bool WindCameraAt(const UWorld* World, FVector& Out)
-	{
-		const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
-		if (PC && PC->PlayerCameraManager)
-		{
-			Out = PC->PlayerCameraManager->GetCameraLocation();
-			return true;
-		}
-		return false;
-	}
-
 	FLyudLocalWind ToLocalWind(const LyudWeather::FLocalWind& L)
 	{
 		FLyudLocalWind Out;
@@ -178,7 +168,7 @@ namespace
 		UE_LOG(LogTemp, Display, TEXT("WIND %s"), *Wind->DebugReport());
 		UE_LOG(LogTemp, Display, TEXT("WIND words: %s"), *Wind->DescribeWind().ToString());
 		FVector Cam;
-		if (WindCameraAt(World, Cam))
+		if (LyudPlayer::CameraLocation(World, Cam))
 		{
 			const FLyudLocalWind L = Wind->GetLocalWind(Cam);
 			UE_LOG(LogTemp, Display, TEXT("WIND at the camera (%.0f, %.0f, %.0f): %.1f m/s from %.0f deg, gust x%.2f, exposure %.2f, shelter %.2f, updraft %+.2f m/s, turbulence %.2f m/s, %.1f m over %s, fetch %.0f m, relief %s"),
@@ -725,7 +715,7 @@ void ULyudWindSubsystem::DrawDebugArrows() const
 {
 	const UWorld* World = GetWorld();
 	FVector Cam;
-	if (!WindCameraAt(World, Cam))
+	if (!LyudPlayer::CameraLocation(World, Cam))
 	{
 		return;
 	}

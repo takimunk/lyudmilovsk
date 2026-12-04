@@ -1,4 +1,5 @@
 #include "Diner/LyudDiner.h"
+#include "LyudPlayer.h"
 #include "LyudJson.h"
 
 #include "Components/CapsuleComponent.h"
@@ -61,14 +62,9 @@ namespace LyudDiner
 		}
 	}
 
-	AHeroCharacter* Hero(const UWorld* World)
-	{
-		return Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
-	}
-
 	const APlayerController* Controller(const UWorld* World)
 	{
-		const AHeroCharacter* H = Hero(World);
+		const AHeroCharacter* H = LyudPlayer::PawnHero(World);
 		return H ? Cast<APlayerController>(H->GetController()) : nullptr;
 	}
 
@@ -396,7 +392,7 @@ void ALyudDinerDish::Tick(float DeltaTime)
 		return;
 	}
 	const UWorld* World = GetWorld();
-	const AHeroCharacter* Hero = LyudDiner::Hero(World);
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(World);
 	const APlayerController* PC = LyudDiner::Controller(World);
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudBiteSubsystem* Bite = ULyudBiteSubsystem::Get(this);
@@ -636,7 +632,7 @@ void ALyudDiner::FindParts()
 
 bool ALyudDiner::IsHeroInside() const
 {
-	const AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	if (!Hero)
 	{
 		return false;
@@ -828,7 +824,7 @@ void ALyudDiner::DishGone(ALyudDinerDish* Dish)
 void ALyudDiner::OnBought(FName Item, int32 Count)
 {
 	FLyudDinerDishDef Def;
-	const AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	if (!FindDishDef(Item, Def) || !Hero || FVector::Dist(Hero->GetActorLocation(), GetActorLocation()) > 3000.f)
 	{
 		return;
@@ -899,7 +895,7 @@ void ALyudDiner::Tick(float DeltaTime)
 	TickSeats(DeltaTime);
 	// nothing on order, no coffee being poured and the hero not in the room: five looks a second (the urn's prompt and the
 	// hourly state need no more); otherwise every frame (the pour follows the hand)
-	const AHeroCharacter* Near = LyudDiner::Hero(GetWorld());
+	const AHeroCharacter* Near = LyudPlayer::PawnHero(GetWorld());
 	const bool bQuiet = Pending.IsEmpty() && Pour == EPour::None && !bCoffeePrompt
 		&& (!Near || FVector::DistSquared(Near->GetActorLocation(), ToWorld(CoffeeStand)) > FMath::Square(2500.f));
 	const float WantInterval = bQuiet ? 0.2f : 0.f;
@@ -917,7 +913,7 @@ bool ALyudDiner::PourCoffee()
 	{
 		return false;
 	}
-	AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	if (!Reach || Reach->IsBusy() || !Inv)
@@ -960,7 +956,7 @@ bool ALyudDiner::PourCoffee()
 
 void ALyudDiner::PoseHandAt(const FVector& Palm, const FVector& Finger, const FVector& Normal, float Curl, const FReachShape* Shape)
 {
-	AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	const APlayerController* PC = LyudDiner::Controller(GetWorld());
 	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
 	if (!Reach || !PC)
@@ -986,7 +982,7 @@ void ALyudDiner::PoseHandAt(const FVector& Palm, const FVector& Finger, const FV
 void ALyudDiner::TickCoffee(float DeltaTime)
 {
 	const UWorld* World = GetWorld();
-	AHeroCharacter* Hero = LyudDiner::Hero(World);
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(World);
 	const APlayerController* PC = LyudDiner::Controller(World);
 	if (!Hero || !PC)
 	{
@@ -1209,7 +1205,7 @@ bool ALyudDiner::SeatTaken(int32 Index) const
 int32 ALyudDiner::SeatInView() const
 {
 	// a free seat within reach (1.3 m from the feet) that the view points at
-	const AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	const APlayerController* PC = LyudDiner::Controller(GetWorld());
 	if (!Hero || !PC || Hero->IsSeated() || Seats.Num() == 0 || !IsHeroInside())
 	{
@@ -1238,7 +1234,7 @@ int32 ALyudDiner::SeatInView() const
 
 bool ALyudDiner::SitHero(int32 Index)
 {
-	AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
 	if (!Hero || !PC)
 	{
@@ -1330,13 +1326,13 @@ int32 ALyudDiner::SpotForHero() const
 			return Own;
 		}
 	}
-	const AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	return FreeSpotNear(Hero ? Hero->GetActorLocation() : GetActorLocation());
 }
 
 void ALyudDiner::TickSeats(float DeltaTime)
 {
-	AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	const APlayerController* PC = LyudDiner::Controller(GetWorld());
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	if (!Hero || !PC || Seats.Num() == 0)
@@ -1391,7 +1387,7 @@ void ALyudDiner::TickSeats(float DeltaTime)
 
 bool ALyudDiner::UseSeat()
 {
-	const AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->SetPrompt(SeatPromptKey, FText::GetEmpty());
@@ -1479,7 +1475,7 @@ static FAutoConsoleCommandWithWorldAndArgs GDinerOpen(TEXT("lyud.Diner.Open"), T
 static FAutoConsoleCommandWithWorld GDinerEat(TEXT("lyud.Diner.Eat"), TEXT("lyud.Diner.Eat: starts eating the dish nearest the hero (checks without a mouse)"),
 	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
 	{
-		const AHeroCharacter* Hero = LyudDiner::Hero(World);
+		const AHeroCharacter* Hero = LyudPlayer::PawnHero(World);
 		ALyudDinerDish* Best = nullptr;
 		float BestD = 1e9f;
 		for (TActorIterator<ALyudDinerDish> It(World); It && Hero; ++It)

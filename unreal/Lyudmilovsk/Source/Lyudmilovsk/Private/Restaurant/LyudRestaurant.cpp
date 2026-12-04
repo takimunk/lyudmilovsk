@@ -1,4 +1,5 @@
 #include "Restaurant/LyudRestaurant.h"
+#include "LyudPlayer.h"
 #include "LyudJson.h"
 
 #include "NpcDialogue.h"
@@ -72,14 +73,9 @@ namespace LyudRest
 		}
 	}
 
-	AHeroCharacter* Hero(const UWorld* World)
-	{
-		return Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
-	}
-
 	APlayerController* Controller(const UWorld* World)
 	{
-		AHeroCharacter* H = Hero(World);
+		AHeroCharacter* H = LyudPlayer::PawnHero(World);
 		return H ? Cast<APlayerController>(H->GetController()) : nullptr;
 	}
 
@@ -469,7 +465,7 @@ void ALyudRestaurant::UpdateFishing()
 		}
 	}
 	// the hero at the back door while open: the cook comes to it
-	const AHeroCharacter* H = LyudRest::Hero(GetWorld());
+	const AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld());
 	const FDateTime T = UGameCalendar::NowIn(GetWorld());
 	const float Hour = T.GetHour() + T.GetMinute() / 60.f;
 	const bool bKitchenOpen = Hour >= KitchenHours.X && Hour < KitchenHours.Y;
@@ -1127,7 +1123,7 @@ void ALyudRestaurant::SpawnMenuCards()
 
 bool ALyudRestaurant::IsHeroInside() const
 {
-	const AHeroCharacter* H = LyudRest::Hero(GetWorld());
+	const AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld());
 	if (!H || !bLayout)
 	{
 		return false;
@@ -1140,7 +1136,7 @@ bool ALyudRestaurant::IsHeroInside() const
 
 bool ALyudRestaurant::IsHeroSeated() const
 {
-	const AHeroCharacter* H = LyudRest::Hero(GetWorld());
+	const AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld());
 	return H && H->IsSeated() && HeroSeatIx >= 0;
 }
 
@@ -1400,7 +1396,7 @@ bool ALyudRestaurant::IsSeatTaken(int32 Seat) const
 
 int32 ALyudRestaurant::SeatNearHero(float MaxCm) const
 {
-	const AHeroCharacter* H = LyudRest::Hero(GetWorld());
+	const AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld());
 	const APlayerController* PC = LyudRest::Controller(GetWorld());
 	if (!H || !PC)
 	{
@@ -1443,7 +1439,7 @@ int32 ALyudRestaurant::SeatNearHero(float MaxCm) const
 FVector ALyudRestaurant::StandOffsetFor(int32 Seat) const
 {
 	// beside the chair on the side with room (the aisle), or behind it: the first place the standing capsule fits
-	const AHeroCharacter* H = LyudRest::Hero(GetWorld());
+	const AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld());
 	const FSeat& S = Seats[Seat];
 	const FTransform W(YawToWorld(S.Yaw), ToWorld(S.At));
 	const TArray<FVector> Tries = { FVector(-25.f, 62.f, 0.f), FVector(-25.f, -62.f, 0.f), FVector(-78.f, 0.f, 0.f), FVector(-40.f, 85.f, 0.f), FVector(-40.f, -85.f, 0.f) };
@@ -1467,7 +1463,7 @@ FVector ALyudRestaurant::StandOffsetFor(int32 Seat) const
 
 bool ALyudRestaurant::SitHero(int32 Seat)
 {
-	AHeroCharacter* H = LyudRest::Hero(GetWorld());
+	AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld());
 	if (!H || H->IsSeated() || H->IsOnBike())
 	{
 		return false;
@@ -1529,7 +1525,7 @@ bool ALyudRestaurant::SitHero(int32 Seat)
 
 void ALyudRestaurant::StandHero()
 {
-	AHeroCharacter* H = LyudRest::Hero(GetWorld());
+	AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld());
 	if (ULyudBiteSubsystem* Bite = ULyudBiteSubsystem::Get(this))
 	{
 		Bite->EndMeal();
@@ -1561,7 +1557,7 @@ void ALyudRestaurant::OpenMenu()
 	}
 	UI->Lock(true);
 	UI->SetExternalScreen(this);
-	if (const AHeroCharacter* H = LyudRest::Hero(GetWorld()))
+	if (const AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld()))
 	{
 		Effect(TEXT("rest_menu"), H->EyeLocation() + H->GetActorForwardVector() * 40.f, 0.6f);
 	}
@@ -1823,7 +1819,7 @@ bool ALyudRestaurant::FinishDish(FName Id)
 
 void ALyudRestaurant::LookAtLocal(const FVector& M)
 {
-	const AHeroCharacter* H = LyudRest::Hero(GetWorld());
+	const AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld());
 	APlayerController* PC = LyudRest::Controller(GetWorld());
 	if (H && PC)
 	{
@@ -1833,7 +1829,7 @@ void ALyudRestaurant::LookAtLocal(const FVector& M)
 
 bool ALyudRestaurant::EatNearest(FName Id)
 {
-	const AHeroCharacter* H = LyudRest::Hero(GetWorld());
+	const AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld());
 	const APlayerController* PC = LyudRest::Controller(GetWorld());
 	if (!H || !PC)
 	{
@@ -1859,7 +1855,7 @@ bool ALyudRestaurant::EatNearest(FName Id)
 void ALyudRestaurant::TickHero(float DeltaTime)
 {
 	UWorld* World = GetWorld();
-	AHeroCharacter* H = LyudRest::Hero(World);
+	AHeroCharacter* H = LyudPlayer::PawnHero(World);
 	APlayerController* PC = LyudRest::Controller(World);
 	if (!H || !PC)
 	{
@@ -1984,7 +1980,7 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 void ALyudRestaurant::TickKnife()
 {
 	// the steak: a knife in the left hand on the plate's near side, sawing while the fork is in the meat
-	AHeroCharacter* H = LyudRest::Hero(GetWorld());
+	AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld());
 	const ULyudBiteSubsystem* Bite = ULyudBiteSubsystem::Get(this);
 	const ALyudRestDish* Dish = Bite ? Cast<ALyudRestDish>(Bite->MealDish()) : nullptr;
 	UHeroAnimInstance* Anim = H ? Cast<UHeroAnimInstance>(H->GetMesh()->GetAnimInstance()) : nullptr;
