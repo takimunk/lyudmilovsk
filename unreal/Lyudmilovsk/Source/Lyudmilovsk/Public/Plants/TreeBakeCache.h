@@ -33,6 +33,8 @@ struct FTreeBaked
 	int32 Version = 0;
 	/** By LOD of the four (0 for a LOD the mesh was made without). */
 	int32 Triangles[4] = {};
+	/** World seconds of the last Request or Touch of the kind: one nobody has asked for in a long while is let go (Tick). */
+	double LastUsed = 0.0;
 };
 
 /**
@@ -58,6 +60,8 @@ public:
 	 * from beyond the distance where those would show; the rest switch at the same distances.
 	 */
 	const FTreeBaked* Request(FName Species, uint32 Seed, float Age, float Day, float RebakeDays, const FVector& LodDistances, int32 FirstLod = 0);
+	/** A user that draws a kind without asking for it often (the forest floor's seedlings) says it still does: the kind is not let go. */
+	void Touch(FName Species, uint32 Seed, float Age, int32 FirstLod = 0);
 	/** The textures made for a species (null until one of its kinds has been finished). */
 	bool GetSpeciesTextures(FName Species, UTexture2D*& Albedo, UTexture2D*& Normal, UTexture2D*& LeafDetail) const;
 	/**
@@ -105,6 +109,10 @@ private:
 	double NextFinishTime = 0.0;
 	double PrepareMs = 0.0, FinishMs = 0.0, WorstFinishMs = 0.0;
 	int32 Done = 0;
+	/** The last version given to a bake: one counter for every kind, so a kind let go and baked again never repeats a version a user remembers. */
+	int32 VersionSerial = 0;
+	int32 Evicted = 0;
+	double NextSweepTime = 0.0;
 	int64 TotalTris[4] = {};
 	UPROPERTY(Transient) TArray<TObjectPtr<UObject>> KeepAlive;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInterface> BarkMaterial;

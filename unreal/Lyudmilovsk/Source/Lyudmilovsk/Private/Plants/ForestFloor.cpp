@@ -1717,6 +1717,15 @@ void AForestFloor::Tick(float DeltaSeconds)
 		bool bWaiting = false;
 		for (const FKind* K : Kinds) bWaiting |= K->Type == EKindType::Seedling && K->BakeVersion < 0;
 		if (FMath::Abs(Day - ShownDay) > 0.05f || bWaiting) UpdateSeason(Day, false);
+		// the seedlings' bakes are only asked for when the day has moved (UpdateSeason): say they are still drawn, so the
+		// bake cache does not let them go in between (UTreeBakeCache lets a kind go that nobody has asked for in minutes)
+		if (UTreeBakeCache* BakeCache = GetWorld()->GetSubsystem<UTreeBakeCache>())
+		{
+			for (const FKind* K : Kinds)
+			{
+				if (K->Type == EKindType::Seedling && K->BakeVersion >= 0) BakeCache->Touch(K->Species, K->VariantSeed, K->Age);
+			}
+		}
 		// the fallen leaves and the falling ones follow the season every few days of it
 		if (FMath::Abs(Day - LaidDay) > 3.f)
 		{
