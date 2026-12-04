@@ -679,6 +679,56 @@
   "en": "The Holiday Broadcast",
   "ja": "「祝日特別放送」"
  },
+ "music.radio.prog.head": {
+  "ru": "{0}. Программа передач на сегодня",
+  "en": "{0}: Today's Programme",
+  "ja": "{0}　本日の番組表"
+ },
+ "music.radio.prog.line": {
+  "ru": "{0} — {1}",
+  "en": "{0}  {1}",
+  "ja": "{0}　{1}"
+ },
+ "music.radio.prog.sign_on": {
+  "ru": "Позывные. Начало передач",
+  "en": "Call sign. We go on the air",
+  "ja": "コールサイン。放送開始"
+ },
+ "music.radio.prog.news": {
+  "ru": "Последние известия",
+  "en": "The News",
+  "ja": "ニュース"
+ },
+ "music.radio.prog.weather": {
+  "ru": "Погода и вода у берега",
+  "en": "Weather and Tides",
+  "ja": "天気と潮"
+ },
+ "music.radio.prog.shipping": {
+  "ru": "Прогноз погоды для моряков",
+  "en": "The Shipping Forecast",
+  "ja": "船舶向け気象通報"
+ },
+ "music.radio.prog.sign_off": {
+  "ru": "Окончание передач",
+  "en": "Close Down",
+  "ja": "放送終了"
+ },
+ "music.radio.prog.music": {
+  "ru": "Музыка",
+  "en": "Music",
+  "ja": "音楽"
+ },
+ "music.radio.prog.requests": {
+  "ru": "«Концерт по заявкам»",
+  "en": "Request Concert",
+  "ja": "「リクエスト・コンサート」"
+ },
+ "music.radio.prog.mine": {
+  "ru": "Сегодня в «Концерте по заявкам» прозвучит и моя заявка: «{0}».",
+  "en": "Tonight's Request Concert will play my request too: \"{0}\".",
+  "ja": "今夜の「リクエスト・コンサート」では、ぼくのリクエスト『{0}』もかかる。"
+ },
  "music.radio.fest.sign_on": {
   "ru": "С праздником, город! Сегодня у нас {0}, и эфир до самой ночи праздничный.",
   "en": "Happy holiday, town! Today is {0}, and the air is festive right up to the night.",

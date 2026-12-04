@@ -1037,6 +1037,8 @@
  "ui.settings.sun_glare_off": "Солнце слепит (блики, моргание): нет",
  "ui.settings.head_steer_on": "Наклон головы в AirPods ведёт птицу: да",
  "ui.settings.head_steer_off": "Наклон головы в AirPods ведёт птицу: нет",
+ "ui.settings.view_shake_on": "Качка и тряска камеры (корабль, полёт): да",
+ "ui.settings.view_shake_off": "Качка и тряска камеры (корабль, полёт): нет",
  "ui.settings.graphics": "Графика",
  "ui.gfx.preset": "Качество",
  "ui.gfx.preset.auto": "Авто ({0})",

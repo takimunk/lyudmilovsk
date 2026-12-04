@@ -21,6 +21,10 @@ namespace LyudSettings
 	/** Flying as a bird, tilting the head in AirPods banks the bird (lyud.Bird.HeadSteer; Mac only: FHeadTracker). */
 	bool HeadSteerOn();
 	void SetHeadSteerOn(bool bOn);
+	/** The view's sway aboard the motor ship and its shake in the descent craft's cabin (lyud.Cruise.Sway, lyud.Flight.Shake;
+	 *  off for players who get motion sick). */
+	bool ViewShakeOn();
+	void SetViewShakeOn(bool bOn);
 
 	/** The sound volumes 0..1 (ULyudSoundscapeSubsystem::SetVolumes), stored and handed to every new world's soundscape. */
 	enum class EVolume : uint8 { Master, Ambience, Music, Effects, Count };

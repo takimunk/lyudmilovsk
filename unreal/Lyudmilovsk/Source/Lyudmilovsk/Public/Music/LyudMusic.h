@@ -60,6 +60,9 @@ public:
 	FString DescribeAir() const;
 	/** A day's programme (0 = today) to the log, words in the current language. */
 	void LogProgram(int32 DaysAhead) const;
+	/** Today's programme of the station as a page of text in the current language: the town paper prints it as its last page
+	 *  (docs/music.md "The programme in the paper"). False without the data. */
+	bool ProgrammePage(FText& Out) const;
 	/** Developer mode: every record into the pocket. */
 	void GiveAllRecords();
 	/** Developer mode: a request as if posted yesterday, read at eight tonight. */

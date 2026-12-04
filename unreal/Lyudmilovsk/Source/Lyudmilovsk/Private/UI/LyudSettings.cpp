@@ -58,6 +58,10 @@ namespace LyudSettings
 		{
 			SetCVar(TEXT("lyud.Bird.HeadSteer"), Value);
 		}
+		if (GConfig->GetString(Section, TEXT("ViewShake"), Value, GGameUserSettingsIni) && Value == TEXT("0"))
+		{
+			SetViewShakeOn(false);
+		}
 	}
 
 	void SetLanguage(const FString& Lang)
@@ -101,6 +105,22 @@ namespace LyudSettings
 	{
 		SetCVar(TEXT("lyud.Bird.HeadSteer"), bOn ? TEXT("1") : TEXT("0"));
 		Store(TEXT("HeadSteer"), bOn ? TEXT("1") : TEXT("0"));
+	}
+
+	bool ViewShakeOn()
+	{
+		// off only when both are still (the console may set either for a run)
+		const IConsoleVariable* Sway = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Cruise.Sway"));
+		const IConsoleVariable* Shake = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Flight.Shake"));
+		return (Sway && Sway->GetFloat() > 0.f) || (Shake && Shake->GetFloat() > 0.f);
+	}
+
+	void SetViewShakeOn(bool bOn)
+	{
+		// on: the games' own amounts (the ship's sway 0.5, the craft's shake 1), off: none
+		SetCVar(TEXT("lyud.Cruise.Sway"), bOn ? TEXT("0.5") : TEXT("0"));
+		SetCVar(TEXT("lyud.Flight.Shake"), bOn ? TEXT("1") : TEXT("0"));
+		Store(TEXT("ViewShake"), bOn ? TEXT("1") : TEXT("0"));
 	}
 
 	float Volume(EVolume Which)

@@ -316,6 +316,18 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			.Text_Lambda([] { return LyudText::Get(LyudSettings::SunGlareOn() ? TEXT("ui.settings.sun_glare_on") : TEXT("ui.settings.sun_glare_off")); })
 		]
 	];
+	// the view's sway on the ship and shake in the craft on or off (motion sickness)
+	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+	[
+		SNew(SButton)
+		.ButtonStyle(&Button())
+		.HAlign(HAlign_Center)
+		.OnClicked_Lambda([] { LyudSettings::SetViewShakeOn(!LyudSettings::ViewShakeOn()); return FReply::Handled(); })
+		[
+			SNew(STextBlock).Font(Font(18)).ColorAndOpacity(Text)
+			.Text_Lambda([] { return LyudText::Get(LyudSettings::ViewShakeOn() ? TEXT("ui.settings.view_shake_on") : TEXT("ui.settings.view_shake_off")); })
+		]
+	];
 #if PLATFORM_MAC
 	// flying as a bird: AirPods' head tilt banks the bird (the tracker is a small Mac app, FHeadTracker)
 	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)

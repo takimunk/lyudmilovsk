@@ -1037,6 +1037,8 @@
  "ui.settings.sun_glare_off": "太陽のまぶしさ（光・まばたき）：オフ",
  "ui.settings.head_steer_on": "AirPodsの頭の傾きで鳥を操る：オン",
  "ui.settings.head_steer_off": "AirPodsの頭の傾きで鳥を操る：オフ",
+ "ui.settings.view_shake_on": "画面の揺れ（船・飛行）：オン",
+ "ui.settings.view_shake_off": "画面の揺れ（船・飛行）：オフ",
  "ui.settings.graphics": "グラフィック",
  "ui.gfx.preset": "画質",
  "ui.gfx.preset.auto": "自動（{0}）",

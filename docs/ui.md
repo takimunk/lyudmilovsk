@@ -45,7 +45,9 @@ hides it. Prompts ("[E] ...") go through `ULyudInventoryUI::SetPrompt`, never on
 
 The game menu (Esc / F10) has a Settings page on the main and the pause menu: the language (Русский, English, 日本語; every
 menu screen is rebuilt at once), four sound volumes (master, surroundings, music, effects; `ULyudSoundscapeSubsystem::SetVolumes`,
-applied as the slider moves) and the HUD on or off. They are kept per machine, not per save, in GameUserSettings.ini
+applied as the slider moves), the HUD on or off, the sun's glare, the view's sway and shake (the motor ship's roll
+`lyud.Cruise.Sway` 0.5 and the descent craft's cabin shake `lyud.Flight.Shake` 1, both 0 when off, for players who get motion
+sick; stored as `ViewShake`) and on the Mac the AirPods head steering. They are kept per machine, not per save, in GameUserSettings.ini
 (`[Lyudmilovsk.Settings]`, `LyudSettings` in `Private/UI/LyudSettings.cpp`): the language and the HUD are applied once per run, the
 volumes into every new world's soundscape. Console: `lyud.Menu settings|graphics|pause|main|close`, `lyud.Settings.Volume <which> <0..1>`,
 `lyud.Settings.Language ru|en|ja`; offscreen check `unreal/scripts/test_settings.py`.
