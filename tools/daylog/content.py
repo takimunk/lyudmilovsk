@@ -47,6 +47,9 @@ RULES = [
     ("animal_lap", "Dog", "dog"), ("animal_stroked", "Dog", "dog"), ("animal_fed", "Dog", "dog"), ("animal_sniffed", "Dog", "dog"),
     ("procedure", "", "cure"),
     ("observe", "jupiter_*", "jupiter"), ("observe", "", "sky"),
+    # the hatch on the sea bed and the flight home (docs/europa.md, docs/spacecraft.md): ULyudEuropaSubsystem::SetOnEuropa,
+    # ULyudSpaceflightSubsystem's splashdown
+    ("flight", "landed", "flight"), ("europa", "", "europa"),
     ("bird_habit", "", "bird_habit"),
     ("cup_won", "", "cup"), ("beat", "", "win"),
     ("quote", "", "quote"), ("book_club", "", "book_club"),
@@ -83,6 +86,14 @@ RULES = [
 
 # --- topics: id, rank, slot, doodle, flags. Lines: one ({0} a name), many ({0} a name, {1} how many), plain.
 TOPICS = [
+    dict(id="flight", rank=97,
+         plain=[("Летел домой с Европы. Пятнадцать минут, а как будто целая жизнь.", "Flew home from Europa. Fifteen minutes, and it felt like a whole life.", "エウロパから飛んで帰ってきた。十五分なのに、一生ぶんみたいだった。"),
+                ("Видел наш остров сверху. Он один на всю планету.", "Saw our island from above. It's the only one on the whole planet.", "上から僕らの島を見た。星ぜんたいで、あれひとつだけ。"),
+                ("За стеклом был огонь, потом купол, потом море. Руки до сих пор дрожат.", "Fire outside the glass, then the canopy, then the sea. My hands are still shaking.", "窓の外は火で、それから傘、それから海。手がまだ震えてる。")]),
+    dict(id="europa", rank=96,
+         plain=[("Был на Европе. Написал это и сам не верю.", "I was on Europa. I wrote that and I don't believe it myself.", "エウロパに行ってきた。書いてみても、自分で信じられない。"),
+                ("Стоял на льду и смотрел на нашу планету. Она висит над головой и не двигается.", "Stood on the ice and looked at our planet. It hangs overhead and doesn't move.", "氷の上に立って、ぼくらの星を見た。頭の上にかかったまま、動かない。"),
+                ("На Европе прыгаешь на три метра и долго падаешь. Тихо так, что слышно своё дыхание.", "On Europa you jump three metres and take a long time coming down. So quiet you hear your own breathing.", "エウロパでは三メートルも跳べて、落ちるのに時間がかかる。静かすぎて、自分の息が聞こえる。")]),
     dict(id="festival", rank=90, slot="festival",
          one=[("Сегодня был {0}. Весь город высыпал на улицу.", "Today was {0}. The whole town came out.", "今日は{0}。町じゅうが外に出てきた。"),
               ("Праздник — {0}. Даже взрослые вели себя как дети.", "A holiday: {0}. Even the grown-ups acted like kids.", "{0}だった。大人まで子どもみたいだった。"),

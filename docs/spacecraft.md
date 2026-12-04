@@ -129,6 +129,9 @@ each guessed sign or axis, is in ENGINE_NOTES "Unverified" and CABIN_NOTES.
   file whose licence on the host is not PD/CC0/CC BY/CC BY-SA.
 - The hero's 10 lines and the automatic voice's 13 callouts have text and subtitles but no voice yet (`tools/gen_voice.py`,
   paid: fal).
-- Not done: records as pocket items (no icons), the map markers, a diary rule for the flight
-  (`tools/daylog/content.py`; the sentences exist), fans that turn, a quest that uses `flight launched` / `flight landed`.
+- The day's diary writes the flight down: `flight landed` is the topic `flight` of `tools/daylog/content.py` (its three
+  sentences moved there from `tools/spacecraft/strings.json`), and stepping out on Europa (`europa surface`, from
+  `ULyudEuropaSubsystem::SetOnEuropa`) is the topic `europa`.
+- Not done: records as pocket items (no icons), the map markers, fans that turn, a quest that uses `flight launched` /
+  `flight landed`; `flight.diary.stamp` and `flight.diary.stamp.line` have words and no giver.
 - The maker's plate («Людмиловский приборный завод», 1968) and the found flight log are invented flavour, not canon.

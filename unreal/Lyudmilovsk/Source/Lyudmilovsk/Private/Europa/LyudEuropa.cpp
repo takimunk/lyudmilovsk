@@ -37,6 +37,7 @@
 #include "Sky/LyudSky.h"
 #include "Sound/SoundBase.h"
 #include "UI/LyudGameScreen.h"
+#include "UI/LyudQuests.h"
 #include "UI/LyudUIStyle.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SCompoundWidget.h"
@@ -1807,6 +1808,11 @@ void ULyudEuropaSubsystem::SetOnEuropa(bool bOn)
 		return;
 	}
 	bOnEuropa = bOn;
+	if (bOn)
+	{
+		// the day's diary writes it down (tools/daylog/content.py, topic "europa"); no quest listens yet
+		ULyudQuests::Notify(this, TEXT("europa"), TEXT("surface"));
+	}
 	UWorld* World = GetWorld();
 	for (TActorIterator<ALyudSky> It(World); It; ++It)
 	{
