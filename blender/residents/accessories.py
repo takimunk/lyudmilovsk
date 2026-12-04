@@ -803,11 +803,6 @@ def superquad(c, ax, ay, az, e1, e2, nphi, nth, rot=None):
     return P + np.asarray(c)
 
 
-def _rot_z(a):
-    c, s = math.cos(a), math.sin(a)
-    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
-
-
 # ---- weights -----------------------------------------------------------------------------------
 def W1(bone):
     return {bone: 1.0}

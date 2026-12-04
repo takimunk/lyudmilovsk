@@ -162,10 +162,6 @@ def voronoi(rng, npts, size=256):
     return d1, d2, idx
 
 
-def _out(rgb, h, rough, ns):
-    return rgb, h, rough, ns
-
-
 # ---------------------------------------------------------------------------------------------- material cells
 def p_bark(name, seed, stops, flakes=False, green=False):
     rng = np.random.default_rng(seed)

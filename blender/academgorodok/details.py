@@ -123,22 +123,6 @@ def _spiral(cx, cz, r0, r1, a0, turns, n, cw=False):
     return out
 
 
-def _resample(pts, step):
-    """Resample an open 2D/3D polyline to roughly uniform spacing."""
-    out = [pts[0]]
-    acc = 0.0
-    for i in range(1, len(pts)):
-        a, b = Vector(pts[i - 1]), Vector(pts[i])
-        seg = (b - a).length
-        if seg < 1e-9:
-            continue
-        acc += seg
-        if acc >= step or i == len(pts) - 1:
-            out.append(pts[i])
-            acc = 0.0
-    return out
-
-
 # --------------------------------------------------------------------------------------------
 # mesh builder
 

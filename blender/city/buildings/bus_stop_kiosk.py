@@ -568,11 +568,6 @@ def _key_machine(B, x, y, z, yaw=0.0):
     return p.done()
 
 
-def _clock_row(B, x, y, yaw, zc, ys, r=0.12):
-    for k, yy in enumerate(ys):
-        kit.wall_clock(B, x, yy, 0.0, yaw, zc=zc + (0.05 if k % 2 else -0.03), r=r - 0.01 * (k % 2), face="clock_%d" % (k % 4))
-
-
 def _ticket_rolls(B, x, y, z, rnd):
     """A cable-car ticket dispenser: a steel frame with three paper rolls and a hand punch on a chain."""
     p = kit._P(B, x, y, z, 0.0, "ticket_rolls")

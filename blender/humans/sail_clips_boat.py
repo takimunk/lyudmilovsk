@@ -240,11 +240,6 @@ def crouch_state(B, x, y, yaw, z, lean, feet, twist=0.0, side=0.0, tilt=10.0):
     return st
 
 
-def _fix_feet(st, B):
-    """helm_state names the feet by fore/aft: give every state both sides' toes and poles."""
-    return st
-
-
 def tack_states(B, quick=False):
     """Keyed body states of a tack facing forward from port to starboard (a gybe: quicker, lower)."""
     k = kb(B)

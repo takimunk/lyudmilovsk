@@ -574,10 +574,6 @@ def _gframe(s, t, face):
     return MFr(cx, cy, yaw), yaw
 
 
-def _wp(gf, u, w, z=0.0):
-    return gf.p(u, w, z)
-
-
 def _bar(m, mat, gf, a, b, wd=0.03, caps=True):
     fu.rod(m, mat, gf.p(*a), gf.p(*b), wd, caps=caps)
 
