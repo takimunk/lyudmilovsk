@@ -102,29 +102,6 @@ namespace
 
 	float DayHour(const FDateTime& T) { return T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f; }
 
-	/** Sunrise and sunset (local clock, hours) at the game's place on a date (ALyudSky's latitude and longitude, UTC+2). */
-	void SunTimes(const FDateTime& Day, float& Rise, float& Set)
-	{
-		Rise = 7.f;
-		Set = 17.f;
-		const FDateTime Midnight(Day.GetYear(), Day.GetMonth(), Day.GetDay());
-		double Prev = -90.0;
-		for (int32 M = 0; M <= 24 * 60; M += 4)
-		{
-			const FDateTime Utc = Midnight + FTimespan::FromMinutes(M) - FTimespan::FromHours(2);
-			const double Alt = LyudEphemeris::Sun(Utc, 54.96, 20.40).AltitudeDeg;
-			if (Prev < -0.83 && Alt >= -0.83)
-			{
-				Rise = M / 60.f;
-			}
-			if (Prev >= -0.83 && Alt < -0.83 && M > 0)
-			{
-				Set = M / 60.f;
-			}
-			Prev = Alt;
-		}
-	}
-
 	bool IsConifer(FName Species)
 	{
 		static const FName Names[] = { TEXT("ScotsPine"), TEXT("NorwaySpruce"), TEXT("DunePine"), TEXT("Juniper"), TEXT("SiberianDwarfPine") };
@@ -663,7 +640,7 @@ void UBirdLifeSubsystem::UpdateClock()
 	if (Day != SunDay)
 	{
 		SunDay = Day;
-		SunTimes(Now, S.Sunrise, S.Sunset);
+		LyudEphemeris::TownSunTimes(Now, S.Sunrise, S.Sunset);
 		S.DayOfYear = UGameCalendar::DayOfYear(Now);
 		S.Year = Now.GetYear();
 	}

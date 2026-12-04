@@ -57,31 +57,6 @@ namespace LyudLighthouseLocal
 	/** The days the log goes back, and its readings' hours. */
 	constexpr int32 LhLogDays = 7;
 	constexpr int32 LhReadingHours[3] = { 8, 14, 20 };
-	/** The coast's clock is UTC+2 at 54.96 N, 20.40 E (as the people's sun: PeopleLife's PeopleSunTimes). */
-	constexpr double LhLat = 54.96, LhLon = 20.40;
-
-	/** Sunrise and sunset of a day, local hours. */
-	void LhSunTimes(const FDateTime& Day, float& Rise, float& Set)
-	{
-		Rise = 7.f;
-		Set = 17.f;
-		const FDateTime Midnight(Day.GetYear(), Day.GetMonth(), Day.GetDay());
-		double Prev = -90.0;
-		for (int32 M = 0; M <= 24 * 60; M += 4)
-		{
-			const FDateTime Utc = Midnight + FTimespan::FromMinutes(M) - FTimespan::FromHours(2);
-			const double Alt = LyudEphemeris::Sun(Utc, LhLat, LhLon).AltitudeDeg;
-			if (Prev < -0.83 && Alt >= -0.83)
-			{
-				Rise = M / 60.f;
-			}
-			if (Prev >= -0.83 && Alt < -0.83 && M > 0)
-			{
-				Set = M / 60.f;
-			}
-			Prev = Alt;
-		}
-	}
 
 	float LhDayHour(const FDateTime& T)
 	{
@@ -361,7 +336,7 @@ void ALyudLighthouse::SampleSky()
 	if (Day != SunDay)
 	{
 		SunDay = Day;
-		LhSunTimes(Now, Sunrise, Sunset);
+		LyudEphemeris::TownSunTimes(Now, Sunrise, Sunset);
 	}
 	VisibilityM = 30000.f;
 	Rain = 0.f;
@@ -701,7 +676,7 @@ void ALyudLighthouseLog::PageText(int32 DaysBack, FText& Title, FText& Body) con
 	}
 	// the lamp: put out this morning, lit this evening (today only what is past)
 	float Rise = 8.f, Set = 17.f;
-	LhSunTimes(Day, Rise, Set);
+	LyudEphemeris::TownSunTimes(Day, Rise, Set);
 	const float Out = LH::OutAt(Rise), Lit = LH::LitAt(Set);
 	if (NowH >= Lit)
 	{

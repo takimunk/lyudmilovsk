@@ -32,4 +32,8 @@ namespace LyudEphemeris
 	LYUDMILOVSK_API FVector MoonEquatorial(const FDateTime& Utc);
 	/** Local sidereal time at a longitude, degrees 0..360 (0 longitude: Greenwich's): how far the Earth has turned. */
 	LYUDMILOVSK_API double SiderealDeg(const FDateTime& Utc, double LongitudeDeg);
+	/** Sunrise and sunset of Day at the game's place (54.96 N, 20.40 E, local clock UTC+2), hours, found in 4-minute
+	 *  steps (7 and 17 if the sun never crosses). OutSetYaw, if given: the sun's bearing at sunset as a UE yaw (north +Y,
+	 *  east -X; 30 if no sunset). */
+	LYUDMILOVSK_API void TownSunTimes(const FDateTime& Day, float& OutRise, float& OutSet, float* OutSetYaw = nullptr);
 }
