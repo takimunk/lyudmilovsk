@@ -526,6 +526,11 @@ void ALyudSailLaunch::FImpl::DriverTick(ALyudSailLaunch& A)
 	{
 		return;
 	}
+	// the model is read in the background first (asked again next frame)
+	if (!LyudSailKit::BodyReady(&A, DriverKey, DriverId))
+	{
+		return;
+	}
 	bDriverTried = true;
 	Body = LyudSailKit::SpawnBody(&A, DriverKey, DriverId);
 	if (!Body)

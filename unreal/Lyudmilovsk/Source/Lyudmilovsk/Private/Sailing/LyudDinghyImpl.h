@@ -100,6 +100,9 @@ namespace LyudSailKit
 	/** A townsperson's own body for the boat to hold: the life stops drawing them (SetPresentedExternally) and their
 	 *  model is spawned; null when there is no such person or they have no model. InOutId: their people-life id (-1 =
 	 *  look it up by the key). */
+	/** Whether SpawnBody would find the person's model and the shared clips in memory; else they are being read in the
+	 *  background (ANpcBody::IsModelReady): ask again next frame. True too when there is nobody to spawn (SpawnBody says so). */
+	bool BodyReady(AActor* Boat, FName PersonKey, int32& InOutId);
 	ANpcBody* SpawnBody(AActor* Boat, FName PersonKey, int32& InOutId);
 	/** Gives the person back to the life and destroys the boat's body. */
 	void ReleaseBody(AActor* Boat, TWeakObjectPtr<ANpcBody>& Body, int32& Id);
