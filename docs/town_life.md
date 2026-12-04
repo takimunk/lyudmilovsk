@@ -311,7 +311,9 @@ Not done: no post office building; guests in a shell flat are not seen; the cake
 ## In the game
 
 - `lyud.People.TownBodies` (48): at most this many townsfolk are drawn, the nearest to the camera, from a pool per model
-  (bodies are reused, not spawned and destroyed). `lyud.People.TownDrawDistance` (110 m).
+  (bodies are reused, not spawned and destroyed). `lyud.People.TownDrawDistance` (110 m). Both are on the graphics levels
+  (View distance, docs/graphics.md): 20 and 60 m at Low, 32 and 85 m at Medium, 48 and 110 m from High on. A pool only
+  grows: a lower level draws fewer at once, but the bodies a higher one spawned stay parked (hidden) until the world ends.
 - The nearest get a body, those who have one keep it a little longer (no flicker in a crowd), and a townsperson never
   shows near the story person whose model they borrow.
 - After a load or a clock jump the townsfolk are placed 120 a step (no long frame); snapped sleepers have no bedside lamp.
