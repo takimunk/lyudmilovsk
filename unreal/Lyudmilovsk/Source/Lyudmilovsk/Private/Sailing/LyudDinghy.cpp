@@ -300,11 +300,6 @@ void ALyudDinghy::SetCrew(int32 Slot, FName PersonKey, float AgeYears, bool bLif
 	Impl->CrewSet(*this, Slot, PersonKey, AgeYears, bLifeJacket);
 }
 
-FName ALyudDinghy::GetCrew(int32 Slot) const
-{
-	return Slot >= 0 && Slot <= 1 ? Impl->Crew[Slot].Key : FName();
-}
-
 void ALyudDinghy::SetAssist(bool bAutoSheet, bool bAutoHike, bool bNoCapsize)
 {
 	FImpl& I = *Impl;

@@ -205,7 +205,6 @@ void ALyudRailTrack::BuildLine(const TSharedPtr<FJsonObject>& Built)
 		const double First = PortalS + 12.0;
 		for (double Sm = First + FMath::Max(0.0, FMath::CeilToDouble((S0 - First) / Span)) * Span; Sm < S1 && Sm + Span <= Len; Sm += Span)
 		{
-			const double Se = Sm + Span;
 			const int32 N = 5;
 			for (int32 J = 0; J < N; J++)
 			{

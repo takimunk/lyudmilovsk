@@ -1045,7 +1045,6 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 		return;
 	}
 	PourT += DeltaTime;
-	const FVector Right = YawToWorld(0.f).RotateVector(FVector(0.f, -1.f, 0.f));      // the car's +y in the world
 	const FVector Along = YawToWorld(0.f).RotateVector(FVector(1.f, 0.f, 0.f));       // +x: from the urn toward the hero
 	const float R = Mug->Radius();
 	const float HH = Mug->HalfHeight();

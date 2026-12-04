@@ -91,12 +91,6 @@ namespace
 
 // ------------------------------------------------------------------ the ladder
 
-FVector ULyudLadderComponent::RungWorld(int32 Index, float Across) const
-{
-	// the climber faces -X: their right is the frame's -Y
-	return ToWorld(FVector(0.f, -Across, RungZ(Index)));
-}
-
 FVector ULyudLadderComponent::Facing() const
 {
 	FVector F = -GetComponentTransform().GetUnitAxis(EAxis::X);

@@ -431,7 +431,6 @@ private:
 	UClass* BodyClass = nullptr;
 	/** Per body: the act it was last told (so clips are not restarted every frame). */
 	TMap<int32, float> BodyActs;
-	TArray<int32> Promoted;
 	/** Per body: the frame it was made (its instance stays drawn until the body has rendered posed). */
 	TMap<int32, uint64> BodyBorn;
 	/** Per bird: its draw range in units of the usual one (eases to 8 in a murmuration), and its size on screen last frame. */

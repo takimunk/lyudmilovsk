@@ -837,12 +837,6 @@ void ALyudCabin::Drive(const FVector& Grip, const FVector& Dir, float InDoor, fl
 	DoorLeaf->SetRelativeLocation(FVector(Door * 92.f, -HW - 6.f, 102.5f));
 }
 
-void ALyudCabin::SetBoard(const FText& Line1, const FText& Line2)
-{
-	BoardA = Line1;
-	BoardB = Line2;
-}
-
 float ALyudCabin::GripOverFloor()
 {
 	return Kit().CabinGrip - Kit().CabinFloor;

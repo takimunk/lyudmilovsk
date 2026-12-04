@@ -93,7 +93,6 @@ public:
 	/** Crew as drawn. Slot 0 = helm, 1 = crew (cadet). A townsperson: their people-life key (the boat shows that person's
 	 *  body and looks, seated and animated by the boat's state); NAME_None empties the seat. */
 	void SetCrew(int32 Slot, FName PersonKey, float AgeYears, bool bLifeJacket = true);
-	FName GetCrew(int32 Slot) const;
 
 	/** The hero takes the helm (seated through AHeroCharacter::SitOn, input captured by the boat's own handler: tiller
 	 *  A/D, sheet W/S or wheel, hike Q/E or auto, board Z/X, right the boat Space when capsized, look around with the

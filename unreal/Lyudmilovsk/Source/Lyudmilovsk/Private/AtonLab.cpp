@@ -288,11 +288,6 @@ void ALyudLabTerminal::BeginPlay()
 	OnLeave.AddDynamic(this, &ALyudLabTerminal::OnLeft);
 }
 
-FVector ALyudLabTerminal::ViewPoint() const
-{
-	return Eye->GetComponentLocation();
-}
-
 FVector ALyudLabTerminal::ScreenPoint() const
 {
 	return Screen->GetComponentLocation();

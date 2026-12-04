@@ -31,8 +31,6 @@ public:
 	UPROPERTY(VisibleAnywhere, Category = "ATON OS")
 	FName TerminalId;
 
-	/** Where the hero's eyes are taken to: in front of the screen. */
-	FVector ViewPoint() const;
 	/** The middle of the screen, world. */
 	FVector ScreenPoint() const;
 

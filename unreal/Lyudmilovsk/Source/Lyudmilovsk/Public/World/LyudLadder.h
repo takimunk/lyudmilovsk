@@ -49,8 +49,6 @@ public:
 	/** A rung's height over the floor (any index: below 0 and past the top are where they would be), cm, ladder frame. */
 	float RungZ(int32 Index) const { return FirstRungZ + Index * RungSpacing; }
 	float TopRungZ() const { return RungZ(RungCount - 1); }
-	/** A rung's middle, Across cm along it (+ toward the climber's right), world. */
-	FVector RungWorld(int32 Index, float Across = 0.f) const;
 	/** A point of the ladder's frame in the world. */
 	FVector ToWorld(const FVector& Local) const { return GetComponentTransform().TransformPosition(Local); }
 	FVector FromWorld(const FVector& World) const { return GetComponentTransform().InverseTransformPosition(World); }

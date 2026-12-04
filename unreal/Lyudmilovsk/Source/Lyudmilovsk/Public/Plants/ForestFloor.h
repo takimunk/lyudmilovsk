@@ -148,7 +148,6 @@ private:
 	float GroundAt(const FCell& Cell, const FIntPoint& C, float X, float Y, float& OutNormalZ, float& OutFloor) const;
 	FForestLitter LitterFrom(const FVector& At, float Day) const;
 	template <typename FFn> void ForTreesNear(const FVector& At, float Radius, FFn&& Fn) const;
-	float SnowDepthAt(const FVector& At) const;
 	void BuildSites();
 	void ResetLayout();
 	int32 WildTreesNear(float X, float Y, float Radius) const;

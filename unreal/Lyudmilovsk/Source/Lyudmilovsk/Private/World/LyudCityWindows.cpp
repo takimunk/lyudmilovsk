@@ -372,16 +372,6 @@ void ALyudCityWindows::UseSchedule()
 	Refresh();
 }
 
-int32 ALyudCityWindows::NumLit() const
-{
-	int32 N = 0;
-	for (const FWindow& W : Windows)
-	{
-		N += W.bLit ? 1 : 0;
-	}
-	return N;
-}
-
 bool ULyudCityWindowsSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
