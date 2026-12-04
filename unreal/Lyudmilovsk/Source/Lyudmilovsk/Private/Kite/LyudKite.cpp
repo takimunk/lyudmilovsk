@@ -38,7 +38,7 @@
 namespace
 {
 	TAutoConsoleVariable<int32> CVarKites(TEXT("lyud.Kite"), 1, TEXT("lyud.Kite 0|1: the kites (the hero's and the town's)"));
-	TAutoConsoleVariable<int32> CVarTownKites(TEXT("lyud.Kite.Town"), 12, TEXT("lyud.Kite.Town N: at most N townsfolk's kites drawn (0 none)"));
+	TAutoConsoleVariable<int32> CVarTownKites(TEXT("lyud.Kite.Town"), 12, TEXT("lyud.Kite.Town N: at most N townsfolk's kites drawn (0 none)"), ECVF_Scalability);
 	TAutoConsoleVariable<int32> CVarKiteDebug(TEXT("lyud.Kite.Debug"), 0, TEXT("lyud.Kite.Debug 1: the hero's kite's state on screen each second"));
 
 	const FName KiteDiamondId(TEXT("kite_diamond"));
