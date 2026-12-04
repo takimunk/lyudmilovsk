@@ -1191,7 +1191,8 @@ bool UBirdFlightSubsystem::RecallBird()
 	FName Sp = LastSpecies;
 	int32 Id = -1;
 #if LYUD_HAS_BIRDLIFE
-	if (UBirdLifeSubsystem* Life = GetWorld()->GetSubsystem<UBirdLifeSubsystem>(); Life && LastClaimId >= 0)
+	UBirdLifeSubsystem* Life = GetWorld()->GetSubsystem<UBirdLifeSubsystem>();
+	if (Life && LastClaimId >= 0)
 	{
 		FBirdLifeInfo Info;
 		if (Life->GetBird(LastClaimId, Info))
@@ -1199,14 +1200,27 @@ bool UBirdFlightSubsystem::RecallBird()
 			Life->ClaimBird(LastClaimId);
 			Sp = Info.SpeciesId;
 			Id = LastClaimId;
+			bOurFemale = Info.bFemale;
 		}
 	}
 #endif
 	if (!BecomeSpecies(PC, Sp, Hand, Yaw.Yaw, FVector::ZeroVector, true, Shown))
 	{
+#if LYUD_HAS_BIRDLIFE
+		// not flown after all: the bird goes back to its life (claimed, it stayed hidden and the birds took the hero for a bird)
+		if (Life && Id >= 0)
+		{
+			Life->ReleaseBird(Id);
+		}
+#endif
 		return false;
 	}
 	ClaimedId = Id;
+	// its own body seen from outside is spawned anew: the same sex as when it was befriended
+	if (ABirdPawn* BP = Bird.Get(); BP && BP->GetOutsideBody() && Id >= 0)
+	{
+		BP->GetOutsideBody()->SetSex(bOurFemale ? EBirdSex::Female : EBirdSex::Male);
+	}
 	UE_LOG(LogTemp, Warning, TEXT("BIRD called back: %s"), *Sp.ToString());
 	return true;
 }

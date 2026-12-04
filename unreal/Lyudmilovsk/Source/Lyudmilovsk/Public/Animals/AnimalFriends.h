@@ -106,6 +106,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Animals|Friends") int32 GetTarget() const { return Target; }
 	/** E belongs to this subsystem now (the name tags' own "[E] call" keeps out of the way). */
 	bool TakesE() const { return EAction != EKeyAction::None && EAction != EKeyAction::CrouchHint; }
+	/** F belongs to this subsystem now (a treat for the animal, the cat on the lap): the bird feed doesn't come out with it. */
+	bool TakesF() const { return FAction != EKeyAction::None; }
 
 	/** What E and F do, by name (console, tests, developer mode): hand, stroke, feed, walk, home. Id -1: the target, else the
 	 *  nearest animal. False if it could not. Also crouch and stand (the hero's C, for headless checks). */

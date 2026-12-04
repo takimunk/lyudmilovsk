@@ -1056,6 +1056,14 @@ void ULyudCityThings::ReleaseHeldShow(bool bGoOn)
 	bShowHeld = false;
 	const int32 Thing = HeldThing;
 	HeldThing = -1;
+	if (!bGoOn)
+	{
+		// left with E (the cinema may tick before this in the frame): that press must not run the hall seat's session again
+		if (const UWorld* World = GetWorld())
+		{
+			RefusedUntil = FMath::Max(RefusedUntil, World->GetTimeSeconds() + 0.05);
+		}
+	}
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(GetWorld(), 0));
 	// the feature only for one still in his seat (a seated session) or still in the hall
 	if (bGoOn && Thing >= 0 && Thing < NumThings() && (!bHeldSeated || (Hero && Hero->IsSeated())))

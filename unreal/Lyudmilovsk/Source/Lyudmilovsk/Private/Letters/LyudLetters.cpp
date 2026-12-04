@@ -202,6 +202,11 @@ void ULyudLetters::Deinitialize()
 {
 	EndMode();
 	SetPrompt(nullptr);
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
+	{
+		Saves->UnregisterSaveObject(TEXT("Letters"));
+		Saves->OnNewGame.RemoveAll(this);
+	}
 	Super::Deinitialize();
 }
 
@@ -1283,6 +1288,10 @@ void ULyudLetters::Choose(int32 Entry)
 		PostTheCard();
 		return;
 	case EMode::Answer:
+		if (!AnswerKinds.IsValidIndex(Entry))
+		{
+			return;
+		}
 		AnswerSel = Entry;
 		Mode = EMode::AnswerPreview;
 		break;

@@ -683,6 +683,11 @@ void ALyudPublicSpaces::EndPlay(const EEndPlayReason::Type Reason)
 	if (ALyudFairRides* R = Rides.Get()) R->Destroy();
 	for (const TWeakObjectPtr<AProceduralPlant>& P : Plants) if (P.IsValid()) P->Destroy();
 	Plants.Reset();
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		Saves->OnAfterLoad.RemoveAll(this);
+		Saves->OnBeforeSave.RemoveAll(this);
+	}
 	Super::EndPlay(Reason);
 }
 
