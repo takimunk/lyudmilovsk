@@ -226,6 +226,8 @@ namespace LyudWinter
 		float CanopySnow = 0.f;
 		float WindMs = 0.f;
 		bool bCanopySeeded = false;
+		/** The weather's hours at the last canopy step (-1: none yet). */
+		double CanopyHours = -1.0;
 		float RoseHistory[8] = {};
 		float TransportSum = 0.f;
 		double LastWeatherHours = -1.0;
@@ -423,7 +425,10 @@ void ULyudWinterSubsystem::ReadWeather(float DeltaTime)
 	Now.DriftFromDeg = 45.f * Best;
 
 	// snow on the branches: fresh snow sticks, wind and thaw shake it off over a day or two
-	const float CanopyDtH = FMath::Clamp(DeltaTime / 3600.f * FMath::Max(GetDefault<UGameCalendar>()->TimeScale, 1.f), 0.f, 6.f);
+	// by the game's hours that passed (the weather's clock): the calendar's own speed, a night slept through and a jump
+	// forward all count, a jump back does not (it read the class default's TimeScale before: always real time)
+	const float CanopyDtH = S.CanopyHours >= 0.0 ? float(FMath::Clamp(Hours - S.CanopyHours, 0.0, 6.0)) : 0.f;
+	S.CanopyHours = Hours;
 	S.CanopySnow = FMath::Clamp(S.CanopySnow + CanopyDtH * (0.35f * Now.SnowfallCmPerHour - 0.02f - 0.015f * FMath::Max(W.WindSpeed - 4.f, 0.f) - 0.6f * Now.Melt), 0.f, 1.f);
 	if (!S.bCanopySeeded)
 	{
