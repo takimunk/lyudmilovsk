@@ -99,6 +99,9 @@ public:
 	/** Get for Blueprints and Python: unreal.BirdLifeSubsystem.get_bird_life(world). */
 	UFUNCTION(BlueprintPure, Category = "Birds", meta = (WorldContext = "WorldContext"))
 	static UBirdLifeSubsystem* GetBirdLife(const UObject* WorldContext) { return Get(WorldContext); }
+	/** The table of the trees' crowns and perches (null while the birds are off). ULyudKiteFlying asks it whether a kite
+	 *  flew into a crown instead of walking every tree of the forests into a second table of its own. */
+	FBirdPerches* GetPerches() const { return Perches.Get(); }
 
 	/** Food held out in the hand: call every frame while it is (palm, world cm), and once with bOn false when it goes. */
 	UFUNCTION(BlueprintCallable, Category = "Birds")

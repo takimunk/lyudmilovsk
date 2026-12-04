@@ -4,6 +4,7 @@
 
 #include "Audio/LyudSoundscape.h"
 #include "../Birds/BirdPerches.h"
+#include "Birds/BirdLife.h"
 #include "City/LyudCityThings.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -462,8 +463,17 @@ namespace
 		return FTransform(FRotator(0.f, 0.f, 90.f), FVector(1.f, 0.f, 1.8f));
 	}
 
-	FBirdPerches& Crowns()
+	/** The trees' crowns: the bird life's own table where there is one (the same trees; a table of this file's own was every
+	 *  tree of the forests walked once more, a hitch at the first kite up, and kept a second time), else one made here. */
+	FBirdPerches& Crowns(const UObject* WorldContext)
 	{
+		if (const UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(WorldContext))
+		{
+			if (FBirdPerches* BirdCrowns = Birds->GetPerches())
+			{
+				return *BirdCrowns;
+			}
+		}
 		static FBirdPerches C;
 		return C;
 	}
@@ -914,7 +924,7 @@ int32 ULyudKiteFlying::Fly(FFlight& F, float Reel, float DeltaTime, const AActor
 			const bool bFloor = Over < 150.f && Hit.ImpactNormal.Z > 0.7f;
 			bSnag = !Cast<ALandscapeProxy>(Hit.GetActor()) && !bFloor;
 		}
-		bSnag = bSnag || (Over > 250.f && Crowns().InCrown(World, After));
+		bSnag = bSnag || (Over > 250.f && Crowns(World).InCrown(World, After));
 		if (bSnag)
 		{
 			LyudKite::FKiteInput Hung = In;
