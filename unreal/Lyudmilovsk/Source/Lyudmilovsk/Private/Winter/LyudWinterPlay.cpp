@@ -640,6 +640,18 @@ void ULyudWinterPlay::Tick(float DeltaTime)
 		SetPrompt(FText());     // a bird is flown: the banya's or the snowman's line does not stay on the screen
 		return;
 	}
+	// within the banya's walls with no steam going (a save made on the shelf, loaded): its door is only a fade, he could
+	// never walk out, so he is put out onto the porch as after a steam
+	if (!bInSteam && Pending == 0)
+	{
+		const FVector In = FRotator(0.f, (float)M->P.BanyaYaw, 0.f).UnrotateVector(Hero->GetActorLocation() - Cm(M->P.BanyaAt));
+		if (FMath::Abs(In.X) < M->P.BanyaSize[0] * 50.0 - 30.0 && FMath::Abs(In.Y) < M->P.BanyaSize[1] * 50.0 - 30.0
+			&& In.Z > 0.0 && In.Z < M->P.BanyaSize[2] * 100.0)
+		{
+			bInSteam = true;
+			ExitBanya(false);
+		}
+	}
 	TickRink(Hero, Dt);
 	TickBanya(Hero, Dt);
 	TickBody(Hero, Dt);
