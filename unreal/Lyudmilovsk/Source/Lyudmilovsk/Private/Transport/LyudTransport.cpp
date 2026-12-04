@@ -1006,10 +1006,20 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		}
 		else
 		{
+			// a cabin far from the view moves 20 (beyond 300 m) or 10 (beyond 1.5 km) times a second: a few cm a step at
+			// cable speed, a few hundredths of a pixel there. Each move carries its meshes, widgets, lamp and seats (every
+			// cabin of every line, every frame, wherever the player was)
+			if (CabinUndriven.Num() != Cabins.Num()) CabinUndriven.Init(0.f, Cabins.Num());
+			const double ViewDistSq = FVector::DistSquared(A->GetActorLocation(), View);
+			const float Every = I == RidingCabin || ViewDistSq < FMath::Square(30000.0) ? 0.f : ViewDistSq < FMath::Square(150000.0) ? 0.05f : 0.1f;
+			CabinUndriven[I] += DeltaTime;
+			if (CabinUndriven[I] < Every) continue;
+			const float DriveDt = CabinUndriven[I];
+			CabinUndriven[I] = 0.f;
 			LT::V3 D;
 			const LT::V3 P = Net->CabinAt(I, &D);
 			const FTransform Before = A->GetActorTransform();
-			A->Drive(MapToWorld(P.X, P.Y, P.Z), FVector(D.X, D.Y, D.Z), C.Door, DeltaTime,
+			A->Drive(MapToWorld(P.X, P.Y, P.Z), FVector(D.X, D.Y, D.Z), C.Door, DriveDt,
 				FMath::RadiansToDegrees(C.Pitch), FMath::RadiansToDegrees(C.Roll));
 			// the player aboard goes with it (unless the character's own moving base already carries them)
 			if (I == RidingCabin)

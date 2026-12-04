@@ -190,6 +190,8 @@ private:
 	TWeakObjectPtr<AActor> GlassKid;        // that child (the "kid" words are theirs)
 	UPROPERTY(Transient) TObjectPtr<ALyudCableway> Cableway;
 	UPROPERTY(Transient) TArray<TObjectPtr<ALyudCabin>> Cabins;
+	/** Seconds each cabin has gone undriven: far ones are moved a few times a second, not every frame. */
+	TArray<float> CabinUndriven;
 	TSharedPtr<SLyudTransitScreen> Screen;
 	int32 ScreenStation = -1;
 	int32 RidingCabin = -1;
