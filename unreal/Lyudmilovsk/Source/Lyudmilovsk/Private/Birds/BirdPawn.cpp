@@ -981,6 +981,7 @@ void ABirdPawn::StepGround(const FBirdControls& C, float Dt)
 		// looking right round: the body turns after the head with a little hop
 		BodyRot.Yaw = FMath::FixedTurn(BodyRot.Yaw, Aim.Yaw, 500.f * Dt);
 	}
+	const double HopFromZ = Feet.Z;
 	if (bHopping)
 	{
 		const FVector Next = Feet + HopVel * Dt;
@@ -1000,7 +1001,9 @@ void ABirdPawn::StepGround(const FBirdControls& C, float Dt)
 	{
 		// stay on whatever is underfoot; off an edge the bird drops into the air with its wings out
 		FHitResult Ground;
-		const FVector Top = Feet + FVector(0, 0, Body->StandHeight());
+		// (from the height the feet had before this frame's hop: off a wall or a bench a small bird falls farther in a
+		// frame than it stands tall, the look down then began under the ground, found none, and it fell through the world)
+		const FVector Top = FVector(Feet.X, Feet.Y, FMath::Max(Feet.Z, HopFromZ) + Body->StandHeight());
 		const bool bHit = W->LineTraceSingleByChannel(Ground, Top, Feet - FVector(0, 0, bHopping ? 2.f : 25.f), ECC_Visibility, Q);
 		if (bHit && Ground.ImpactNormal.Z > 0.5f)
 		{
