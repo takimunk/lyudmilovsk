@@ -1,4 +1,5 @@
 #include "Weather/LyudRainFog.h"
+#include "LyudPlayer.h"
 
 #include "Components/DecalComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -106,17 +107,6 @@ namespace
 		Params.bFastBuild = true;
 		Mesh->BuildFromMeshDescriptions({ &MD }, Params);
 		return Mesh;
-	}
-
-	bool CameraOf(const UWorld* World, FVector& Out)
-	{
-		const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
-		if (PC && PC->PlayerCameraManager)
-		{
-			Out = PC->PlayerCameraManager->GetCameraLocation();
-			return true;
-		}
-		return false;
 	}
 }
 
@@ -652,7 +642,7 @@ void ALyudRainFx::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	UWorld* World = GetWorld();
 	FVector Camera;
-	if (!World || !CameraOf(World, Camera))
+	if (!World || !LyudPlayer::CameraLocation(World, Camera))
 	{
 		return;
 	}

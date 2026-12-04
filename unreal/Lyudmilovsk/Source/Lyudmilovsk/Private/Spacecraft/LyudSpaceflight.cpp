@@ -1,4 +1,6 @@
 #include "Spacecraft/LyudSpacecraft.h"
+#include "LyudPrimitive.h"
+#include "LyudPlayer.h"
 #include "LyudJson.h"
 
 #include "Spacecraft/FlightModel.h"
@@ -166,15 +168,6 @@ namespace LyudFlightImpl
 		return M;
 	}
 
-	UStaticMeshComponent* ScMakeMesh(AActor* Owner, const TCHAR* Name, USceneComponent* Parent)
-	{
-		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Owner, Name);
-		C->SetupAttachment(Parent);
-		C->SetMobility(EComponentMobility::Movable);
-		C->RegisterComponent();
-		return C;
-	}
-
 	/** Moves every frame: out of the distance field and the dynamic GI, no shadow. */
 	void ScQuiet(UPrimitiveComponent* C)
 	{
@@ -192,16 +185,6 @@ namespace LyudFlightImpl
 	float ScSmoothStep(float A, float B, float X)
 	{
 		return ScSmooth01((X - A) / FMath::Max(B - A, 1e-6f));
-	}
-
-	ACharacter* ScPlayerHero(const UWorld* World, APlayerController** OutPC = nullptr)
-	{
-		APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
-		if (OutPC)
-		{
-			*OutPC = PC;
-		}
-		return PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
 	}
 
 	/** The hero's own body (and what his hands hold) while he lies on the couch: the eye is put on the seat's eye, but
@@ -517,7 +500,7 @@ void ALyudSpacecraftStage::Build()
 		UE_LOG(LogTemp, Warning, TEXT("Spacecraft: no stage in Content/Spacecraft/kit.json, using built-in measures"));
 	}
 	CabinSeatLocal = ScVec(J, TEXT("cabin_seat"), CabinSeatLocal);
-	Mesh = ScMakeMesh(this, TEXT("Stage"), GetRootComponent());
+	Mesh = LyudPrimitive::MakeMovableMesh(this, TEXT("Stage"), GetRootComponent());
 	Mesh->SetStaticMesh(ScMesh(CraftMeshes, TEXT("SM_SC_Stage")));
 	// stands still on the ice in the star's light (channel 1) and the planet's (channel 2), as Europa's own things
 	Mesh->SetLightingChannels(false, true, true);
@@ -752,7 +735,7 @@ bool ULyudSpaceflightSubsystem::FImpl::EnsureBuilt(ULyudSpaceflightSubsystem& O,
 		UStaticMesh* Ball = ScMesh(EuropaMeshes, TEXT("SM_EU_Planet"));
 		auto Sphere = [&O, Root, Ball](const TCHAR* Name)
 		{
-			UStaticMeshComponent* C = ScMakeMesh(O.SkyRig.Get(), Name, Root);
+			UStaticMeshComponent* C = LyudPrimitive::MakeMovableMesh(O.SkyRig.Get(), Name, Root);
 			C->SetStaticMesh(Ball);
 			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			ScQuiet(C);
@@ -1011,7 +994,7 @@ void ULyudSpaceflightSubsystem::FImpl::SetAboard(ULyudSpaceflightSubsystem& O, b
 	{
 		O.bSeated = false;
 		O.bBuckled = false;
-		ScHideSeatedBody(ScPlayerHero(O.GetWorld()), false);
+		ScHideSeatedBody(LyudPlayer::FirstCharacter(O.GetWorld()), false);
 		Look = NAME_None;
 		if (O.bBookOpen)
 		{
@@ -1025,7 +1008,7 @@ void ULyudSpaceflightSubsystem::FImpl::SetAboard(ULyudSpaceflightSubsystem& O, b
 void ULyudSpaceflightSubsystem::FImpl::Sit(ULyudSpaceflightSubsystem& O, bool bSnap)
 {
 	APlayerController* PC = nullptr;
-	AHeroCharacter* H = Cast<AHeroCharacter>(ScPlayerHero(O.GetWorld(), &PC));
+	AHeroCharacter* H = Cast<AHeroCharacter>(LyudPlayer::FirstCharacter(O.GetWorld(), &PC));
 	if (!H || !O.Cabin || !bBuilt)
 	{
 		return;
@@ -1074,7 +1057,7 @@ void ULyudSpaceflightSubsystem::FImpl::Sit(ULyudSpaceflightSubsystem& O, bool bS
 
 void ULyudSpaceflightSubsystem::FImpl::Stand(ULyudSpaceflightSubsystem& O)
 {
-	AHeroCharacter* H = Cast<AHeroCharacter>(ScPlayerHero(O.GetWorld()));
+	AHeroCharacter* H = Cast<AHeroCharacter>(LyudPlayer::FirstCharacter(O.GetWorld()));
 	if (!H || !O.bSeated)
 	{
 		return;
@@ -1094,7 +1077,7 @@ void ULyudSpaceflightSubsystem::FImpl::Stand(ULyudSpaceflightSubsystem& O)
 void ULyudSpaceflightSubsystem::FImpl::StartMove(ULyudSpaceflightSubsystem& O, const FVector& ToWorld, float Seconds, int32 Then)
 {
 	APlayerController* PC = nullptr;
-	ACharacter* Hero = ScPlayerHero(O.GetWorld(), &PC);
+	ACharacter* Hero = LyudPlayer::FirstCharacter(O.GetWorld(), &PC);
 	if (!Hero || !PC || !O.Cabin || Move.bOn)
 	{
 		return;
@@ -1633,7 +1616,7 @@ void ULyudSpaceflightSubsystem::FImpl::DoAction(ULyudSpaceflightSubsystem& O, co
 			if (Id.Mid(3) == UTF8_TO_TCHAR(LyudFlight::SwitchName(i)))
 			{
 				// the click, the relay and the buzzer come back as the model's events
-				Feed(O, ScPlayerHero(O.GetWorld()));
+				Feed(O, LyudPlayer::FirstCharacter(O.GetWorld()));
 				Refused(Flight.Toggle(i));
 				break;
 			}
@@ -1654,7 +1637,7 @@ void ULyudSpaceflightSubsystem::FImpl::DoAction(ULyudSpaceflightSubsystem& O, co
 		}
 		O.Cabin->PlayActionAnim(TEXT("launch"), true, false);
 		Snd(O, TEXT("sc_button"), TEXT("launch"));
-		Feed(O, ScPlayerHero(O.GetWorld()));
+		Feed(O, LyudPlayer::FirstCharacter(O.GetWorld()));
 		if (!Refused(Flight.Launch()))
 		{
 			OnLaunch(O);
@@ -1732,7 +1715,7 @@ void ULyudSpaceflightSubsystem::FImpl::DoAction(ULyudSpaceflightSubsystem& O, co
 		}
 		else
 		{
-			Feed(O, ScPlayerHero(O.GetWorld()));
+			Feed(O, LyudPlayer::FirstCharacter(O.GetWorld()));
 			Refused(Flight.StartNap());
 		}
 	}
@@ -1937,11 +1920,11 @@ void ULyudSpaceflightSubsystem::FImpl::Restore(ULyudSpaceflightSubsystem& O)
 	if (O.bSeated)
 	{
 		// still held by the couch from before the load: let go first
-		if (AHeroCharacter* Seated = Cast<AHeroCharacter>(ScPlayerHero(O.GetWorld())); Seated && Seated->IsSeated())
+		if (AHeroCharacter* Seated = Cast<AHeroCharacter>(LyudPlayer::FirstCharacter(O.GetWorld())); Seated && Seated->IsSeated())
 		{
 			Seated->StandUp();
 		}
-		ScHideSeatedBody(ScPlayerHero(O.GetWorld()), false);
+		ScHideSeatedBody(LyudPlayer::FirstCharacter(O.GetWorld()), false);
 	}
 	O.bAboard = O.bSeated = O.bBuckled = false;
 	DayFed = -1;
@@ -2372,7 +2355,7 @@ void ULyudSpaceflightSubsystem::FImpl::HandleEvent(ULyudSpaceflightSubsystem& O,
 	if (E.Kind == LyudFlight::CueSay)
 	{
 		// the hero's own line: his voice inside his head, and its subtitle
-		const ACharacter* Hero = ScPlayerHero(O.GetWorld());
+		const ACharacter* Hero = LyudPlayer::FirstCharacter(O.GetWorld());
 		Say(O, Id, Id, Hero ? Hero->GetPawnViewLocation() : O.Cabin->GetActorLocation(), 1.f, true);
 		return;
 	}
@@ -2851,7 +2834,7 @@ void ULyudSpaceflightSubsystem::FImpl::TickRecord(ULyudSpaceflightSubsystem& O, 
 	if (!O.bAboard)
 	{
 		// from outside: through the open hatch, a few metres
-		const ACharacter* Hero = ScPlayerHero(O.GetWorld());
+		const ACharacter* Hero = LyudPlayer::FirstCharacter(O.GetWorld());
 		const float Far = Hero ? float(FVector::Dist(Hero->GetActorLocation(), O.Cabin->GetActorLocation())) : 1.0e6f;
 		Near = (O.bHatchOpen ? 0.5f : 0.12f) * FMath::Clamp(1.f - Far / 1500.f, 0.f, 1.f);
 	}
@@ -3039,7 +3022,7 @@ void ULyudSpaceflightSubsystem::Tick(float DeltaTime)
 	}
 	FImpl& M = *Impl;
 	APlayerController* PC = nullptr;
-	ACharacter* Hero = ScPlayerHero(GetWorld(), &PC);
+	ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld(), &PC);
 	ULyudEuropaSubsystem* Europa = ULyudEuropaSubsystem::Get(this);
 	ALyudEuropaSite* Site = Europa ? Europa->GetSite() : nullptr;
 	if (!Hero || !PC || !Site || !Cabin || !Stage || !SkyRig)
@@ -3248,7 +3231,7 @@ void ULyudSpaceflightSubsystem::LookThrough(const FString& Which)
 void ULyudSpaceflightSubsystem::GoCraft()
 {
 	ULyudEuropaSubsystem* Europa = ULyudEuropaSubsystem::Get(this);
-	ACharacter* Hero = ScPlayerHero(GetWorld());
+	ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld());
 	if (!Impl || !bSpawned || !Europa || !Hero || !Stage || !Cabin)
 	{
 		return;
@@ -3309,7 +3292,7 @@ void ULyudSpaceflightSubsystem::GoCabin()
 		bBuckled = true;
 		Cabin->PlayActionAnim(TEXT("buckle"), true, true);
 	}
-	M.Feed(*this, ScPlayerHero(GetWorld()));
+	M.Feed(*this, LyudPlayer::FirstCharacter(GetWorld()));
 	UE_LOG(LogTemp, Display, TEXT("FLIGHT go cabin: seated %d"), bSeated ? 1 : 0);
 }
 
@@ -3456,7 +3439,7 @@ FString ULyudSpaceflightSubsystem::Report() const
 	}
 	const FImpl& M = *Impl;
 	const LyudFlight::FState& S = M.St;
-	const ACharacter* Hero = ScPlayerHero(GetWorld());
+	const ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld());
 	int32 LoopsOn = 0;
 	for (const TObjectPtr<UAudioComponent>& A : Loops)
 	{

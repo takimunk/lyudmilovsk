@@ -1,4 +1,5 @@
 #include "Weather/LyudWeather.h"
+#include "LyudCVar.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/Engine.h"
@@ -33,31 +34,23 @@ namespace
 	double ForcedSince = 0.0;
 	FString PresetName;
 
-	void SetCVar(const TCHAR* Name, float V)
-	{
-		if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(Name))
-		{
-			C->Set(V, ECVF_SetByConsole);
-		}
-	}
-
 	void ClearForces()
 	{
-		SetCVar(TEXT("lyud.Weather.Rain"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Cloud"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Fog"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Temp"), -100.f);
-		SetCVar(TEXT("lyud.Weather.Thunder"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Snow"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Kp"), -1.f);
-		SetCVar(TEXT("lyud.Weather.SnowDepth"), -1.f);
-		SetCVar(TEXT("lyud.Weather.SeaIce"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Lenticular"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Rain"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Cloud"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Fog"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Temp"), -100.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Thunder"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Snow"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Kp"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.SnowDepth"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.SeaIce"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Lenticular"), -1.f);
 		if (!PresetName.IsEmpty())
 		{
 			// presets may set the wind too
-			SetCVar(TEXT("lyud.Wind.Speed"), -1.f);
-			SetCVar(TEXT("lyud.Wind.From"), -1.f);
+			LyudCVar::SetFloat(TEXT("lyud.Wind.Speed"), -1.f);
+			LyudCVar::SetFloat(TEXT("lyud.Wind.From"), -1.f);
 		}
 		ForcedRegime = LyudWeather::ERegime::Count;
 		LyudWeather::SetHourShift(0.0);
@@ -565,7 +558,7 @@ bool ULyudWeatherSubsystem::SetPreset(const FString& InName)
 	// a few forced values
 	ERegime Regime = ERegime::Count;
 	TFunction<void()> Values;
-	auto Set = [](const TCHAR* N, float V) { SetCVar(N, V); };
+	auto Set = [](const TCHAR* N, float V) { LyudCVar::SetFloat(N, V); };
 	if (Name.StartsWith(TEXT("regime:")))
 	{
 		Regime = ParseRegime(TCHAR_TO_UTF8(*Name.Mid(7)));

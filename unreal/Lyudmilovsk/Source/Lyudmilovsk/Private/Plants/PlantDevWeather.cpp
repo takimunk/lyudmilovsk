@@ -4,6 +4,7 @@
 
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "LyudCVar.h"
 #include "Plants/PlantDevTool.h"
 #include "PlantDevWidgets.h"
 #include "Sky/LyudSunActivity.h"
@@ -20,14 +21,6 @@ namespace
 	{
 		const IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(Name);
 		return C ? C->GetFloat() : 0.f;
-	}
-
-	void SetCVar(const TCHAR* Name, float V)
-	{
-		if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(Name))
-		{
-			C->Set(V, ECVF_SetByConsole);
-		}
 	}
 
 	const TCHAR* const Presets[] = {
@@ -61,10 +54,10 @@ namespace
 		}
 		void Set(bool bOn) const
 		{
-			SetCVar(CVar, bOn ? On : Off);
+			LyudCVar::SetFloat(CVar, bOn ? On : Off);
 			if (CVar2)
 			{
-				SetCVar(CVar2, bOn ? On2 : Off2);
+				LyudCVar::SetFloat(CVar2, bOn ? On2 : Off2);
 			}
 		}
 	};
@@ -175,16 +168,16 @@ namespace PlantDevWeather
 		}
 		for (const FValue& V : Values)
 		{
-			SetCVar(V.CVar, V.AutoBelow < -1.f ? -100.f : -1.f);
+			LyudCVar::SetFloat(V.CVar, V.AutoBelow < -1.f ? -100.f : -1.f);
 		}
 		for (const FToggle& T : Toggles)
 		{
 			T.Set(false);
 		}
-		SetCVar(TEXT("lyud.Wind.From"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Snow"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Kp"), -1.f);
-		SetCVar(TEXT("lyud.Rare.Kp"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Wind.From"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Snow"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Kp"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Rare.Kp"), -1.f);
 	}
 
 	FString Report(UWorld* World)
@@ -273,7 +266,7 @@ namespace PlantDevWeather
 				},
 				[VP, Self](float T)
 				{
-					SetCVar(VP->CVar, T < AutoZone ? (VP->AutoBelow < -1.f ? -100.f : -1.f) : VP->Min + (T - AutoZone) / (1.f - AutoZone) * (VP->Max - VP->Min));
+					LyudCVar::SetFloat(VP->CVar, T < AutoZone ? (VP->AutoBelow < -1.f ? -100.f : -1.f) : VP->Min + (T - AutoZone) / (1.f - AutoZone) * (VP->Max - VP->Min));
 					if (Self.IsValid() && Self->WeatherChoice.IsEmpty()) Self->WeatherChoice = TEXT("values");
 				},
 				[VP, Weather]()
@@ -289,7 +282,7 @@ namespace PlantDevWeather
 		ValueRows->AddSlot().AutoHeight().Padding(0, 2)
 		[SliderRow(LyudText::Get(TEXT("ui.dev.wx.blend")), 0.f, 120.f,
 			[]() { return GetCVar(TEXT("lyud.Weather.PresetBlend")); },
-			[](float V) { SetCVar(TEXT("lyud.Weather.PresetBlend"), FMath::RoundToFloat(V)); },
+			[](float V) { LyudCVar::SetFloat(TEXT("lyud.Weather.PresetBlend"), FMath::RoundToFloat(V)); },
 			[]() { return FText::AsNumber(FMath::RoundToInt(GetCVar(TEXT("lyud.Weather.PresetBlend")))); })];
 
 		auto Sub = [](const TCHAR* Key)

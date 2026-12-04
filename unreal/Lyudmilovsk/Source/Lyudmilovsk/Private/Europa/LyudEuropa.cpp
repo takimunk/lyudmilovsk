@@ -1,4 +1,6 @@
 #include "Europa/LyudEuropa.h"
+#include "LyudPrimitive.h"
+#include "LyudPlayer.h"
 #include "LyudJson.h"
 
 #include "NpcDialogue.h"
@@ -154,15 +156,6 @@ namespace
 		return M;
 	}
 
-	UStaticMeshComponent* MakeMesh(AActor* Owner, const TCHAR* Name, USceneComponent* Parent)
-	{
-		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Owner, Name);
-		C->SetupAttachment(Parent);
-		C->SetMobility(EComponentMobility::Movable);
-		C->RegisterComponent();
-		return C;
-	}
-
 	/** Moves, never sweeps; small lights for the rooms, none of them in the distance field or the GI. */
 	void Quiet(UPrimitiveComponent* C)
 	{
@@ -174,16 +167,6 @@ namespace
 	{
 		T = FMath::Clamp(T, 0.f, 1.f);
 		return T * T * (3.f - 2.f * T);
-	}
-
-	ACharacter* PlayerHero(const UWorld* World, APlayerController** OutPC = nullptr)
-	{
-		APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
-		if (OutPC)
-		{
-			*OutPC = PC;
-		}
-		return PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
 	}
 
 	void Toast(const UObject* Ctx, const TCHAR* Key)
@@ -327,11 +310,11 @@ void ALyudAirlock::Build()
 {
 	const FKitData& K = KitData();
 	USceneComponent* Root = GetRootComponent();
-	Collar = MakeMesh(this, TEXT("Collar"), Root);
+	Collar = LyudPrimitive::MakeMovableMesh(this, TEXT("Collar"), Root);
 	Collar->SetStaticMesh(Mesh(TEXT("SM_EU_Collar")));
 	// outdoors on the bed: the sun's channel too
 	Collar->SetLightingChannels(true, true, false);
-	Room = MakeMesh(this, TEXT("Room"), Root);
+	Room = LyudPrimitive::MakeMovableMesh(this, TEXT("Room"), Root);
 	Room->SetStaticMesh(Mesh(TEXT("SM_EU_Airlock")));
 	Quiet(Room);
 
@@ -341,7 +324,7 @@ void ALyudAirlock::Build()
 		Lid.Pivot->SetupAttachment(Root);
 		Lid.Pivot->SetRelativeLocation(Hinge);
 		Lid.Pivot->RegisterComponent();
-		Lid.Mesh = MakeMesh(this, Name, Lid.Pivot);
+		Lid.Mesh = LyudPrimitive::MakeMovableMesh(this, Name, Lid.Pivot);
 		Lid.Mesh->SetStaticMesh(Mesh(TEXT("SM_EU_Lid")));
 		if (bFlip)
 		{
@@ -357,7 +340,7 @@ void ALyudAirlock::Build()
 	SeaLid.Mesh->SetLightingChannels(true, true, false);
 	MakeLid(InnerLid, TEXT("InnerLid"), K.InnerHinge, true);
 
-	Console = MakeMesh(this, TEXT("Console"), Root);
+	Console = LyudPrimitive::MakeMovableMesh(this, TEXT("Console"), Root);
 	Console->SetStaticMesh(Mesh(TEXT("SM_EU_Console")));
 	Console->SetRelativeLocationAndRotation(K.ConsoleAt, FRotator(0.f, K.ConsoleYaw, 0.f));
 	Quiet(Console);
@@ -369,7 +352,7 @@ void ALyudAirlock::Build()
 		}
 	}
 
-	Water = MakeMesh(this, TEXT("Water"), Root);
+	Water = LyudPrimitive::MakeMovableMesh(this, TEXT("Water"), Root);
 	Water->SetStaticMesh(Mesh(TEXT("SM_EU_Water")));
 	Water->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Water->SetCastShadow(false);
@@ -766,7 +749,7 @@ void ALyudEuropaSite::BeginPlay()
 	USceneComponent* Root = GetRootComponent();
 	// the ground (~130 MB of Nanite meshes) is made when it is first needed (EnsureGround): the subsystem loads it in
 	// the background while the player is in the airlock
-	Collar = MakeMesh(this, TEXT("Collar"), Root);
+	Collar = LyudPrimitive::MakeMovableMesh(this, TEXT("Collar"), Root);
 	Collar->SetStaticMesh(Mesh(TEXT("SM_EU_Collar")));
 	// the sea's collar, its concrete and crust iced over
 	if (UMaterialInterface* Crust = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Europa/Materials/MI_EU_ice_crust.MI_EU_ice_crust")))
@@ -781,7 +764,7 @@ void ALyudEuropaSite::BeginPlay()
 		}
 	}
 	Collar->SetLightingChannels(false, true, true);
-	Shaft = MakeMesh(this, TEXT("Shaft"), Root);
+	Shaft = LyudPrimitive::MakeMovableMesh(this, TEXT("Shaft"), Root);
 	Shaft->SetStaticMesh(Mesh(TEXT("SM_EU_ShaftB")));
 	Quiet(Shaft);
 	// the shaft's ladder (the same as the kit's: rungs every 30 cm from 25 cm over its floor, on its +X side)
@@ -791,7 +774,7 @@ void ALyudEuropaSite::BeginPlay()
 	Lid.Pivot->SetupAttachment(Root);
 	Lid.Pivot->SetRelativeLocation(K.SeaHinge);
 	Lid.Pivot->RegisterComponent();
-	Lid.Mesh = MakeMesh(this, TEXT("Lid"), Lid.Pivot);
+	Lid.Mesh = LyudPrimitive::MakeMovableMesh(this, TEXT("Lid"), Lid.Pivot);
 	Lid.Mesh->SetStaticMesh(Mesh(TEXT("SM_EU_Lid")));
 	Lid.Mesh->SetLightingChannels(false, true, true);
 	Lid.Snap(false);
@@ -807,14 +790,14 @@ void ALyudEuropaSite::BeginPlay()
 	ShaftLight->RegisterComponent();
 
 	// the planet, its air, and the stars round the whole site
-	Planet = MakeMesh(this, TEXT("Planet"), Root);
+	Planet = LyudPrimitive::MakeMovableMesh(this, TEXT("Planet"), Root);
 	Planet->SetStaticMesh(Mesh(TEXT("SM_EU_Planet")));
 	Planet->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Planet->SetCastShadow(false);
 	Quiet(Planet);
 	Planet->bNeverDistanceCull = true;
 	PlanetMID = Planet->CreateDynamicMaterialInstance(0);
-	PlanetAir = MakeMesh(this, TEXT("PlanetAir"), Root);
+	PlanetAir = LyudPrimitive::MakeMovableMesh(this, TEXT("PlanetAir"), Root);
 	PlanetAir->SetStaticMesh(Mesh(TEXT("SM_EU_Planet")));
 	PlanetAir->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	PlanetAir->SetCastShadow(false);
@@ -829,7 +812,7 @@ void ALyudEuropaSite::BeginPlay()
 	{
 		PlanetAir->SetVisibility(false);
 	}
-	Stars = MakeMesh(this, TEXT("Stars"), Root);
+	Stars = LyudPrimitive::MakeMovableMesh(this, TEXT("Stars"), Root);
 	Stars->SetStaticMesh(Mesh(TEXT("SM_EU_Planet")));
 	Stars->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Stars->SetCastShadow(false);
@@ -873,11 +856,11 @@ void ALyudEuropaSite::BuildGround()
 	{
 		// the old ice disc and blocks
 		UE_LOG(LogTemp, Warning, TEXT("Europa: no Content/Europa/moon.json (tools/europa/moon_terrain.py), the old ice disc"));
-		Ground = MakeMesh(this, TEXT("Ground"), Root);
+		Ground = LyudPrimitive::MakeMovableMesh(this, TEXT("Ground"), Root);
 		Ground->SetStaticMesh(Mesh(TEXT("SM_EU_Ground")));
 		Outdoor(Ground);
 		Quiet(Ground);
-		Blocks = MakeMesh(this, TEXT("Blocks"), Root);
+		Blocks = LyudPrimitive::MakeMovableMesh(this, TEXT("Blocks"), Root);
 		Blocks->SetStaticMesh(Mesh(TEXT("SM_EU_IceBlocks")));
 		Outdoor(Blocks);
 		Quiet(Blocks);
@@ -906,7 +889,7 @@ void ALyudEuropaSite::BuildGround()
 		{
 			continue;
 		}
-		UStaticMeshComponent* C = MakeMesh(this, *N, Root);
+		UStaticMeshComponent* C = LyudPrimitive::MakeMovableMesh(this, *N, Root);
 		C->SetStaticMesh(SM);
 		// the ground stands still: the sun's shadows and Lumen's distance fields keep it (only far skyline casts none)
 		C->SetMobility(EComponentMobility::Movable);
@@ -935,7 +918,7 @@ void ALyudEuropaSite::BuildGround()
 			Leads.Add(L);
 			if (UStaticMesh* SM = Mesh(*O->GetStringField(TEXT("name")), MoonMeshes))
 			{
-				UStaticMeshComponent* M = MakeMesh(this, *O->GetStringField(TEXT("name")), Root);
+				UStaticMeshComponent* M = LyudPrimitive::MakeMovableMesh(this, *O->GetStringField(TEXT("name")), Root);
 				M->SetStaticMesh(SM);
 				M->SetCastShadow(false);
 				Quiet(M);
@@ -1270,7 +1253,7 @@ bool ULyudEuropaSubsystem::IsMusicPlaying() const
 void ULyudEuropaSubsystem::Tick(float DeltaTime)
 {
 	APlayerController* PC = nullptr;
-	ACharacter* Hero = PlayerHero(GetWorld(), &PC);
+	ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld(), &PC);
 	if (!Airlock || !Site || !Hero || !PC)
 	{
 		// not the hero any more (a bird's flight): the hatch's prompt does not stay on the screen
@@ -1519,7 +1502,7 @@ void ULyudEuropaSubsystem::Hold(TArray<FKey>& Keys, ULyudLadderComponent* Ladder
 void ULyudEuropaSubsystem::StartClimb(TArray<FKey>&& Keys, TFunction<void()> Done)
 {
 	APlayerController* PC = nullptr;
-	ACharacter* Hero = PlayerHero(GetWorld(), &PC);
+	ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld(), &PC);
 	if (!Hero || !PC || Keys.Num() == 0)
 	{
 		return;
@@ -1753,7 +1736,7 @@ void ULyudEuropaSubsystem::ClimbDownFromEuropa()
 	FKey& K0 = Keys.AddDefaulted_GetRef();
 	K0.Feet = S->Kit(FVector(0, 0, 30));
 	K0.Seconds = 1.0f;
-	if (const ACharacter* Hero = PlayerHero(GetWorld()))
+	if (const ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld()))
 	{
 		// already down in the shaft (UpdateAction): onto the ladder at his own height, not up through the lid first
 		// (the same test as there: the body's middle well under the rim, inside the shaft's bore)
@@ -1827,7 +1810,7 @@ void ULyudEuropaSubsystem::SetOnEuropa(bool bOn)
 		}
 	}
 	APlayerController* PC = nullptr;
-	if (ACharacter* Hero = PlayerHero(World, &PC))
+	if (ACharacter* Hero = LyudPlayer::FirstCharacter(World, &PC))
 	{
 		UCharacterMovementComponent* Move = Hero->GetCharacterMovement();
 		if (bOn)
@@ -1920,7 +1903,7 @@ void ULyudEuropaSubsystem::SayPlanetLine()
 {
 	USoundBase* Voice = LyudText::LoadVoice(PlanetLine);
 	APlayerController* PC = nullptr;
-	ACharacter* Hero = PlayerHero(GetWorld(), &PC);
+	ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld(), &PC);
 	if (Voice && Hero)
 	{
 		// his own voice, inside his head: the effects volume, not the (silent) air
@@ -1967,7 +1950,7 @@ void ULyudEuropaSubsystem::ShowSubtitle(bool bShow)
 
 void ULyudEuropaSubsystem::GoHatch()
 {
-	ACharacter* Hero = PlayerHero(GetWorld());
+	ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld());
 	if (!Airlock || !Hero)
 	{
 		return;
@@ -1986,7 +1969,7 @@ void ULyudEuropaSubsystem::GoHatch()
 
 void ULyudEuropaSubsystem::GoRoom()
 {
-	ACharacter* Hero = PlayerHero(GetWorld());
+	ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld());
 	if (!Airlock || !Hero)
 	{
 		return;
@@ -2001,7 +1984,7 @@ void ULyudEuropaSubsystem::GoRoom()
 
 void ULyudEuropaSubsystem::GoEuropa()
 {
-	ACharacter* Hero = PlayerHero(GetWorld());
+	ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld());
 	if (!Site || !Hero)
 	{
 		return;
@@ -2012,7 +1995,7 @@ void ULyudEuropaSubsystem::GoEuropa()
 
 FString ULyudEuropaSubsystem::Report() const
 {
-	const ACharacter* Hero = PlayerHero(GetWorld());
+	const ACharacter* Hero = LyudPlayer::FirstCharacter(GetWorld());
 	const UCharacterMovementComponent* Move = Hero ? Hero->GetCharacterMovement() : nullptr;
 	return FString::Printf(TEXT("EUROPA report: airlock %d water %.2f sealid %.2f innerlid %.2f europalid %.2f | on europa %d climbing %d action '%s' | gravity %.2f mode %d | planet seen %d music %d | hero %s"),
 		Airlock ? int32(Airlock->GetState()) : -1, Airlock ? Airlock->GetWater01() : -1.f, Airlock ? Airlock->SeaLid.Openness : -1.f,
