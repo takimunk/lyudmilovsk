@@ -74,6 +74,22 @@ namespace LyudGraphics
 	bool PowerSaving();
 	void SetPowerSaving(bool bOn);
 
+	/** Motion blur: on (the project's gentle r.MotionBlur.Amount of DefaultEngine.ini) or off. */
+	bool MotionBlur();
+	void SetMotionBlur(bool bOn);
+	/** Brightness, steps of the display gamma around the engine's 2.2 (MinBrightness..MaxBrightness, 0 the default). */
+	constexpr int32 MinBrightness = -4;
+	constexpr int32 MaxBrightness = 4;
+	int32 Brightness();
+	void SetBrightness(int32 Step);
+	/** The hero's horizontal field of view the player picked, degrees (60..120); 0 the hero's own. */
+	int32 FieldOfView();
+	void SetFieldOfView(int32 Degrees);
+	/** The field of view the hero's camera takes now: the player's in a run someone watches, else Own (tests, the benchmark). */
+	float HeroFov(float Own);
+	/** A level change since the world began reaches the game only at its next start (the forests' seeds, lyud.Forest.Variants). */
+	bool NeedsRestart();
+
 	/** The game menu is open over the paused world (drawn at lyud.Gfx.MenuFps with power saving on). */
 	void SetMenuOpen(bool bOpen);
 
