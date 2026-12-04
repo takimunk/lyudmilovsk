@@ -398,7 +398,6 @@ def arrival_nodes(G, t):
 
 # ------------------------------------------------------------------ main
 def main(argv):
-    verbose = "-v" in argv
     only = [a for a in argv if not a.startswith("-")]
     plan = json.load(open(os.path.join(CONTENT, "city_plan.json")))
     inter = json.load(open(os.path.join(CONTENT, "interiors.json")))
