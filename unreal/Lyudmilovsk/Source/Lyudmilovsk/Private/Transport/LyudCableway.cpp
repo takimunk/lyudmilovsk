@@ -30,6 +30,12 @@
 #include "Plants/ProceduralPlant.h"
 #include "Plants/ProceduralGrass.h"
 #include "EngineUtils.h"
+#include "HAL/IConsoleManager.h"
+
+static TAutoConsoleVariable<float> CVarTransportPosterRes(TEXT("lyud.Transport.PosterRes"), 1.f,
+	TEXT("The size of the render targets the cabins' route posters are drawn into, as a part of 1600x900 (0.25..1); ")
+	TEXT("two posters a cabin, each made when the player first comes near it. Read when the cabins are built."),
+	ECVF_Scalability);
 
 using namespace LyudTransportKit;
 
@@ -668,13 +674,16 @@ void ALyudCabin::Setup(ALyudCableway* Way, int32 InIndex, int32 Number, const FT
 			UWidgetComponent* W = NewObject<UWidgetComponent>(this);
 			W->SetupAttachment(Root);
 			W->SetWidgetSpace(EWidgetSpace::World);
-			W->SetDrawSize(FVector2D(1600.f, 900.f));
+			// the diagram lays itself out by its size (SLyudTransitDiagram: U = height / 900), so a smaller target shows
+			// the same poster, only less sharp (lyud.Transport.PosterRes; 1 = 1600x900, 5.5 MB a poster)
+			const float PosterW = FMath::RoundToFloat(1600.f * FMath::Clamp(CVarTransportPosterRes.GetValueOnGameThread(), 0.25f, 1.f) / 16.f) * 16.f;
+			W->SetDrawSize(FVector2D(PosterW, PosterW * 9.f / 16.f));
 			W->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			W->SetBlendMode(EWidgetBlendMode::Opaque);
 			W->RegisterComponent();
 			W->SetRelativeLocation(P.At);
 			W->SetRelativeRotation(FRotationMatrix::MakeFromXZ(P.Normal, P.Up).Rotator());
-			W->SetRelativeScale3D(FVector(P.W / 1600.f));
+			W->SetRelativeScale3D(FVector(P.W / PosterW));
 			W->SetSlateWidget(SNew(SLyudTransitDiagram).bLive(false).bBoard(false));
 			// a still poster (bLive false): it changes only with the language, so a slow redraw instead of every frame
 			W->SetRedrawTime(5.f);

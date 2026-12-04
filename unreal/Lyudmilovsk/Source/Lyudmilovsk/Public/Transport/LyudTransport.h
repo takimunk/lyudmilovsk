@@ -193,6 +193,8 @@ private:
 	TSharedPtr<SLyudTransitScreen> Screen;
 	int32 ScreenStation = -1;
 	int32 RidingCabin = -1;
+	/** Seconds since each cabin's actor was last put in its place (far and unseen cabins are not placed every frame). */
+	TArray<float> CabinSince;
 	/** The player's capsule passes through the stations and pylons while their cabin moves (the cabin's walls keep them in;
 	 *  a platform end or a wheel housing the cabin's body sweeps over would otherwise push them out through it). */
 	bool bRiderIgnoresWay = false;
