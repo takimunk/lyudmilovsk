@@ -6,6 +6,7 @@
 #include "CoreMinimal.h"
 #include "Math/RandomStream.h"
 #include "Sailing/LyudDinghy.h"
+#include "LyudPrimitive.h"
 #include "LyudSailHud.h"
 #include "SailModel.h"
 #include "SailSound.h"
@@ -57,8 +58,6 @@ namespace LyudSailKit
 	};
 	const FClassDef& ClassDef(int32 BoatClass);
 
-	/** No collision, movable, out of Lumen and the distance fields (the perf checklist's set for things that move). */
-	void NoLumen(UPrimitiveComponent* C);
 	/** /Game/Sailing/SM_Sail_<Name>: loaded once, rooted; null when it is not imported yet (said once in the log). */
 	UStaticMesh* Asset(const FString& Name);
 	/** Any static mesh by its full object path, the same way. */
