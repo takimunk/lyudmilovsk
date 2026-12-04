@@ -54,6 +54,10 @@ namespace LyudSettings
 		{
 			SetCVar(TEXT("lyud.Sun.Glare"), Value);
 		}
+		if (GConfig->GetString(Section, TEXT("HeadSteer"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
+		{
+			SetCVar(TEXT("lyud.Bird.HeadSteer"), Value);
+		}
 	}
 
 	void SetLanguage(const FString& Lang)
@@ -85,6 +89,18 @@ namespace LyudSettings
 	{
 		SetCVar(TEXT("lyud.Sun.Glare"), bOn ? TEXT("1") : TEXT("0"));
 		Store(TEXT("SunGlare"), bOn ? TEXT("1") : TEXT("0"));
+	}
+
+	bool HeadSteerOn()
+	{
+		const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Bird.HeadSteer"));
+		return V && V->GetInt() != 0;
+	}
+
+	void SetHeadSteerOn(bool bOn)
+	{
+		SetCVar(TEXT("lyud.Bird.HeadSteer"), bOn ? TEXT("1") : TEXT("0"));
+		Store(TEXT("HeadSteer"), bOn ? TEXT("1") : TEXT("0"));
 	}
 
 	float Volume(EVolume Which)

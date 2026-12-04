@@ -316,6 +316,20 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			.Text_Lambda([] { return LyudText::Get(LyudSettings::SunGlareOn() ? TEXT("ui.settings.sun_glare_on") : TEXT("ui.settings.sun_glare_off")); })
 		]
 	];
+#if PLATFORM_MAC
+	// flying as a bird: AirPods' head tilt banks the bird (the tracker is a small Mac app, FHeadTracker)
+	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+	[
+		SNew(SButton)
+		.ButtonStyle(&Button())
+		.HAlign(HAlign_Center)
+		.OnClicked_Lambda([] { LyudSettings::SetHeadSteerOn(!LyudSettings::HeadSteerOn()); return FReply::Handled(); })
+		[
+			SNew(STextBlock).Font(Font(18)).ColorAndOpacity(Text)
+			.Text_Lambda([] { return LyudText::Get(LyudSettings::HeadSteerOn() ? TEXT("ui.settings.head_steer_on") : TEXT("ui.settings.head_steer_off")); })
+		]
+	];
+#endif
 	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[MakeButton(LyudText::Get(TEXT("ui.settings.graphics")), [this] { Show(EScreen::Graphics); })];
 	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[MakeButton(LyudText::Get(TEXT("ui.menu.back")), [this] { Back(); })];
 	return Box;

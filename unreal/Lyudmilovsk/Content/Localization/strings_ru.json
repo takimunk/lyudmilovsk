@@ -1035,6 +1035,8 @@
  "ui.settings.hud_off": "Дата и задание на экране: нет",
  "ui.settings.sun_glare_on": "Солнце слепит (блики, моргание): да",
  "ui.settings.sun_glare_off": "Солнце слепит (блики, моргание): нет",
+ "ui.settings.head_steer_on": "Наклон головы в AirPods ведёт птицу: да",
+ "ui.settings.head_steer_off": "Наклон головы в AirPods ведёт птицу: нет",
  "ui.settings.graphics": "Графика",
  "ui.gfx.preset": "Качество",
  "ui.gfx.preset.auto": "Авто ({0})",

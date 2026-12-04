@@ -1035,6 +1035,8 @@
  "ui.settings.hud_off": "日付と任務の表示：オフ",
  "ui.settings.sun_glare_on": "太陽のまぶしさ（光・まばたき）：オン",
  "ui.settings.sun_glare_off": "太陽のまぶしさ（光・まばたき）：オフ",
+ "ui.settings.head_steer_on": "AirPodsの頭の傾きで鳥を操る：オン",
+ "ui.settings.head_steer_off": "AirPodsの頭の傾きで鳥を操る：オフ",
  "ui.settings.graphics": "グラフィック",
  "ui.gfx.preset": "画質",
  "ui.gfx.preset.auto": "自動（{0}）",

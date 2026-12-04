@@ -18,6 +18,9 @@ namespace LyudSettings
 	/** The sun's glare, blinks and afterimages (lyud.Sun.Glare; off for players sensitive to flashes). */
 	bool SunGlareOn();
 	void SetSunGlareOn(bool bOn);
+	/** Flying as a bird, tilting the head in AirPods banks the bird (lyud.Bird.HeadSteer; Mac only: FHeadTracker). */
+	bool HeadSteerOn();
+	void SetHeadSteerOn(bool bOn);
 
 	/** The sound volumes 0..1 (ULyudSoundscapeSubsystem::SetVolumes), stored and handed to every new world's soundscape. */
 	enum class EVolume : uint8 { Master, Ambience, Music, Effects, Count };

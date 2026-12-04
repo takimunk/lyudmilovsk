@@ -1035,6 +1035,8 @@
  "ui.settings.hud_off": "Date and quest on screen: off",
  "ui.settings.sun_glare_on": "Sun glare (flashes, blinking): on",
  "ui.settings.sun_glare_off": "Sun glare (flashes, blinking): off",
+ "ui.settings.head_steer_on": "Head tilt in AirPods steers the bird: on",
+ "ui.settings.head_steer_off": "Head tilt in AirPods steers the bird: off",
  "ui.settings.graphics": "Graphics",
  "ui.gfx.preset": "Quality",
  "ui.gfx.preset.auto": "Auto ({0})",
