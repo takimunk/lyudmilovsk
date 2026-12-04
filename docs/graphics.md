@@ -108,8 +108,13 @@ A new install, or settings that came from another machine (`DetectedGpu` differs
 | Apple M Pro | High; Epic from the M4 Pro on |
 | Apple M (plain) | Medium; High from the M5 on |
 | other desktops | the engine's quick CPU and GPU test (`Scalability::BenchmarkQualityLevels`), the lowest of shadows, GI, post process |
+| other desktops: by the GPU's own memory (the test knows nothing of it) | under 5 GB (2-4 GB cards) Low, under 7 GB (6 GB) at most Medium, under 11 GB (8 GB) at most High |
+| other desktops: an integrated GPU (Intel, AMD APUs; it shares the system's memory) | Low (no Lumen) |
 | iOS, Android | what the device profile chose, group by group (no memory cap) |
 | desktops under 24 GB of memory / 16 GB and less | at most Medium / Low (the world holds ~17-19 GB; Low holds the fewest townsfolk bodies and baked forest kinds) |
+
+The log says what Auto saw off a Mac: `Graphics: Auto: level N (benchmark: shadows .., GI .., post ..), M MB video
+memory[, integrated]`. Auto runs again only when the GPU's name changes, so a machine that picked before keeps its levels.
 
 ## Render resolution and TSR's history
 

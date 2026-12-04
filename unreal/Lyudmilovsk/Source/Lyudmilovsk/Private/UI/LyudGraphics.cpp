@@ -2,6 +2,7 @@
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "CoreGlobals.h"
+#include "DynamicRHI.h"
 #include "DeviceProfiles/DeviceProfile.h"
 #include "DeviceProfiles/DeviceProfileManager.h"
 #include "Engine/Engine.h"
@@ -675,6 +676,25 @@ namespace LyudGraphics
 			// anything else: the engine's quick CPU and GPU test (the thresholds of [ScalabilitySettings])
 			const Scalability::FQualityLevels Q = Scalability::BenchmarkQualityLevels();
 			Level = FMath::Min3(Q.ShadowQuality, Q.GlobalIlluminationQuality, Q.PostProcessQuality);
+			// the test times a few shaders and knows nothing of video memory: a fast card with little of it passes for Epic
+			// and then pages textures, Lumen's surface cache and the virtual shadow map over the bus. Cap by the card's own
+			// memory (reported a little under its size: an 8 GB card ~8150 MB): under 5 GB (2-4 GB cards) Low, under
+			// 7 GB (6 GB) Medium, under 11 GB (8 GB) High. An integrated GPU (Intel, AMD APUs) shares the system's memory
+			// and reports a small or no dedicated part: it gets Low, which runs without Lumen.
+			FTextureMemoryStats Mem;
+			RHIGetTextureMemoryStats(Mem);
+			const int64 VideoMB = Mem.DedicatedVideoMemory / (1024 * 1024);
+			if (GRHIDeviceIsIntegrated)
+			{
+				Level = 0;
+			}
+			else if (VideoMB > 0)
+			{
+				Level = FMath::Min(Level, VideoMB < 5000 ? 0 : VideoMB < 7000 ? 1 : VideoMB < 11000 ? 2 : 3);
+			}
+			UE_LOG(LogTemp, Log, TEXT("Graphics: Auto: level %d (benchmark: shadows %d, GI %d, post %d), %lld MB video memory%s"),
+				Level, Q.ShadowQuality, Q.GlobalIlluminationQuality, Q.PostProcessQuality, VideoMB,
+				GRHIDeviceIsIntegrated ? TEXT(", integrated") : TEXT(""));
 		}
 		// the world's footprint is ~17-19 GB on the M5 Max (2026-12-04: Low 17.3, Medium 17.7, High 18.2, Epic 19.0 GB), and a
 		// machine that has to swap stutters at any level: 16 GB and less get Low, the level that holds the fewest bodies and
