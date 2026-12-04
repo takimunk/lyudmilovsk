@@ -1,4 +1,5 @@
 #include "Audio/LyudSoundscape.h"
+#include "Sky/LyudSkyFind.h"
 
 #include "Animals/AnimalLife.h"
 #include "AudioMixerBlueprintLibrary.h"
@@ -120,11 +121,6 @@ namespace
 
 	constexpr float TreeCell = 2000.f;   // cm
 
-	ALyudSky* FindSky(UWorld* World)
-	{
-		TActorIterator<ALyudSky> It(World);
-		return It ? *It : nullptr;
-	}
 }
 
 ULyudSoundscapeSubsystem* ULyudSoundscapeSubsystem::Get(const UObject* WorldContext)
@@ -537,7 +533,7 @@ float ULyudSoundscapeSubsystem::PanOf(const FVector& Where) const
 
 float ULyudSoundscapeSubsystem::SunAltitude() const
 {
-	if (const ALyudSky* Sky = FindSky(GetWorld()))
+	if (const ALyudSky* Sky = LyudSkyFind::FirstSky(GetWorld()))
 	{
 		return Sky->SunAltitude();
 	}
@@ -686,7 +682,7 @@ void ULyudSoundscapeSubsystem::UpdateBed()
 	// indoors: the sky's own test (the pawn under open sky), eased; without a sky there is no outside to hear
 	bool bOutdoorsNow = false;
 	bool bHaveSky = false;
-	if (const ALyudSky* Sky = FindSky(World))
+	if (const ALyudSky* Sky = LyudSkyFind::FirstSky(World))
 	{
 		bHaveSky = true;
 		bOutdoorsNow = Sky->IsPlayerOutdoors();

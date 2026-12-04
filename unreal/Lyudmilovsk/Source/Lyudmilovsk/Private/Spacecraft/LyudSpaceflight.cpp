@@ -1,4 +1,5 @@
 #include "Spacecraft/LyudSpacecraft.h"
+#include "Sky/LyudSkyFind.h"
 #include "LyudMath.h"
 #include "LyudPrimitive.h"
 #include "LyudPlayer.h"
@@ -202,12 +203,6 @@ namespace LyudFlightImpl
 		{
 			Screen->Toast(LyudText::Get(Key));
 		}
-	}
-
-	ALyudSky* ScFindSky(UWorld* World)
-	{
-		TActorIterator<ALyudSky> It(World);
-		return It ? *It : nullptr;
 	}
 
 	ULyudSpaceflightSubsystem* ScFlightOf(UWorld* World)
@@ -1938,7 +1933,7 @@ void ULyudSpaceflightSubsystem::FImpl::Restore(ULyudSpaceflightSubsystem& O)
 	const ULyudEuropaSubsystem* Europa = ULyudEuropaSubsystem::Get(&O);
 	if (const ALyudEuropaSite* Site = Europa ? Europa->GetSite() : nullptr)
 	{
-		if (const ALyudSky* SkyNow = ScFindSky(O.GetWorld()))
+		if (const ALyudSky* SkyNow = LyudSkyFind::FirstSky(O.GetWorld()))
 		{
 			StarBase = Site->SkyAt(SkyNow->ShownUtc()).StarTurn;
 		}
@@ -2088,7 +2083,7 @@ void ULyudSpaceflightSubsystem::FImpl::TickSky(ULyudSpaceflightSubsystem& O, flo
 		SkyTimer = 0.5f;
 		if (!Sky.IsValid())
 		{
-			Sky = ScFindSky(O.GetWorld());
+			Sky = LyudSkyFind::FirstSky(O.GetWorld());
 		}
 		if (const ALyudSky* S = Sky.Get())
 		{
@@ -2959,7 +2954,7 @@ bool ULyudSpaceflightSubsystem::TrySpawn()
 	}
 	bSpawned = true;
 	Impl->LoadData(*this);
-	Impl->Sky = ScFindSky(World);
+	Impl->Sky = LyudSkyFind::FirstSky(World);
 	// some 60 m from Europa's hatch toward the planet's azimuth, the big porthole that way (the model's flight frame)
 	const FVector Planet = Impl->Sky.IsValid() ? Site->SkyAt(Impl->Sky->ShownUtc()).Planet : Site->PlanetDir;
 	const FVector Azimuth = FVector(Planet.X, Planet.Y, 0.0).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
