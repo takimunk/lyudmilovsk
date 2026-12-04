@@ -70,7 +70,6 @@ WALL_DEPTH = 8.0
 W1_RAMP_START = 7.9
 W1_RAMP = 0.4
 W1_DEPTH = 9.5
-SEAWALL_H = W.BEACH_TOP
 
 
 def wall_depth(i):

@@ -151,7 +151,6 @@ SEAT_SPOT_TAKEN = 0.5
 MAIN_STRINGS = os.path.join(CONTENT, "Localization", "strings_ru.json")
 # the townsfolk's names (npc.<key>.name, written by the town tools; merged by the game at load): a regular may be a resident
 TOWN_STRINGS = os.path.join(CONTENT, "Localization", "town", "strings_ru.json")
-PROP_ORDER = ("topic", "what", "service", "item", "to", "role", "shop")
 MIN_GAP = 0.3
 # rooms that stand on no plot of the plan (the hero's room in the club, docs/hero_room.md): [{"id", "kind", "building", "front"
 # (Unreal metres), "yaw", "name_ru", "name_en"}]; their things, acts and teleports are made like a plot's

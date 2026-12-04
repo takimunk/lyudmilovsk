@@ -132,18 +132,6 @@ def text_c(d, text, fname, cx, cy, bw, bh, fill, start=None, anchor="c"):
     return f
 
 
-def lines_c(d, lines, fname, cx, y0, bw, lh, fill, anchor="c", spacing=1.25):
-    f = min((fit(d, s, fname, bw, lh, lh) for s in lines if s), key=lambda f: f.size)
-    y = y0
-    for s in lines:
-        if s:
-            b = d.textbbox((0, 0), s, font=f)
-            x = cx - (b[2] - b[0]) / 2 - b[0] if anchor == "c" else cx - b[0]
-            d.text((x, y - b[1]), s, font=f, fill=fill)
-        y += lh * spacing
-    return y
-
-
 def grain(img, amount, seed):
     """Print grain: a little luminance noise (numpy, seeded) and a faint paper fibre blur."""
     a = np.asarray(img).astype(np.float32)

@@ -43,7 +43,6 @@ ON_GROUND_RISE = 6.5     # a station on the ground: its deck this much over the 
 DOOR_AHEAD = 0.47        # the cabin's door is this far ahead of its centre (kit.json cabin door x): a stop puts the door on the stop mark
 LEVEL_H = 6.5            # metres between the decks of a station on two lines
 STATION_R = 9.0          # half size of a station's footprint (deck, tower, stair)
-TURN_R = None            # turn wheel radius = track_gap / 2
 STEP = 6.0               # metres between rope samples on a span
 # the station (docs/transport.md "Station layout v2"): the vestibule stands on its tower at deck height between the
 # two tracks, which spread from track_gap to the vestibule's gap G over the station; the cabins stop at its two edges
