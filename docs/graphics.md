@@ -49,6 +49,7 @@ What the game changes against the engine's levels (everything else is the engine
 | sea (0 phone, 1 medium, 2 desktop), fish, motes in the water | 0, 0.5, off | 1, 0.75, on | the platform's (2), 1, on | same | same |
 | Post process | engine | light shafts on | engine | engine | engine |
 | Plants: grass tufts, forest floor, live plants' shaping ms a frame | 0.4, 0.5, 1.5 | 0.65, 0.75, 2 | 0.85, 1, 3 | 1, 1, 3 | 1, 1, 3 |
+| lone trees seen baked only from afar (town maples past 35 m): their bake starts at LOD (less memory; 2 casts no shadow) | 2 | 1 | 1 | 1 | 1 |
 | forest: fruit trees made live near the camera; wind out to (m) | 3; 30 | 5; 42 | 8; 64 | 10; 120 | 10; everywhere |
 | forest: seeds per species (baked kinds in memory, instanced components drawn), from the next start | 1 | 2 | 3 (the forest's) | 3 | 3 |
 | Auto resolution of a 1080p window | 50% | 58% | 67% | 75% | 100% |
@@ -188,9 +189,10 @@ it only while it wants less than the level's and gives it back to the scalabilit
 
 `scalability N` and `sg.<Group>Quality N` work as in any Unreal game; the page shows its stored settings, which
 the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`, `lyud.Birds.DrawDistance`,
-`lyud.People.DrawDistance`, `lyud.People.TownBodies`, `lyud.People.TownDrawDistance`, `lyud.Animals.Bodies`, `lyud.Animals.DrawDistance`, `lyud.Sky.CloudSamples`,
-`lyud.Sea.Quality`, `lyud.SeaLife.Density`, `lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`,
-`lyud.Plants.ShapeBudgetMs`, `lyud.Forest.MaxLive`, `lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`,
+`lyud.People.DrawDistance`, `lyud.People.TownBodies`, `lyud.People.TownDrawDistance`, `lyud.Animals.Bodies`,
+`lyud.Animals.DrawDistance`, `lyud.Sky.CloudSamples`, `lyud.Sea.Quality`, `lyud.SeaLife.Density`,
+`lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.Plants.ShapeBudgetMs`,
+`lyud.Plants.FarBakeFirstLod`, `lyud.Forest.MaxLive`, `lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`,
 `lyud.Forest.Shadows`, `lyud.Forest.Variants`.
 
 ## Measuring

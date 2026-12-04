@@ -37,6 +37,17 @@
 static TAutoConsoleVariable<float> CVarPlantFarOnlyBakeM(TEXT("lyud.Plants.FarOnlyBakeM"), 30.f,
 	TEXT("A lone plant whose bake shows only beyond this many metres is baked without LOD 0 (100 = old behaviour, memory heavy)."), ECVF_Default);
 
+/**
+ * The nearest LOD such a far-only bake keeps: 1 (the default) drops LOD 0 only; 2 (graphics levels: Foliage, Low) drops LOD 1
+ * too, the bigger part of what is left (branches to the first order, a third of LOD 0's leaf clusters, against LOD 2's
+ * cards). The bake's LOD 1 shows from the summary distance (35 m for the town's trees) to 55 m, at Low's
+ * r.StaticMeshLODDistanceScale 1.4 only to 39 m, so at Low LOD 2 takes those few metres; LOD 2 and 3 cast no shadow (from
+ * the bake's LOD 2 on, PlantMeshes), so these trees' shadows end at the summary distance too: shadow draws the render thread
+ * saves with the memory. Read when a plant asks for its bake: a change of level reaches each tree at its next re-shape.
+ */
+static TAutoConsoleVariable<int32> CVarPlantFarBakeFirstLod(TEXT("lyud.Plants.FarBakeFirstLod"), 1,
+	TEXT("A lone plant baked without its near LODs (lyud.Plants.FarOnlyBakeM) keeps LOD 1 (1) or starts at LOD 2 (2; less memory, no shadow beyond its summary distance). Graphics levels: Foliage."), ECVF_Scalability);
+
 static TAutoConsoleVariable<float> CVarPlantShapeBudget(TEXT("lyud.Plants.ShapeBudgetMs"), 3.f,
 	TEXT("Milliseconds a frame the live plants spend re-shaping (one always runs); the rest wait for the next frames. Running past a garden turned dozens from their bake to the full shape in one frame: a freeze of a minute. Graphics levels: Foliage."), ECVF_Scalability);
 
@@ -369,7 +380,7 @@ int32 AProceduralPlant::FarBakeFirstLod() const
 	// at any distance (forced, a species that prefers its bake, a preview's ShowAt) has all four, as in the editor.
 	const UWorld* World = GetWorld();
 	const bool bFarOnly = World && World->IsGameWorld() && !bForceSummary && !bFullBake && !GetSpecies().bPreferBake && SummaryDistance >= 100.f * CVarPlantFarOnlyBakeM.GetValueOnGameThread();
-	return bFarOnly ? 1 : 0;
+	return bFarOnly ? FMath::Clamp(CVarPlantFarBakeFirstLod.GetValueOnGameThread(), 1, 2) : 0;
 }
 
 void AProceduralPlant::EnsureMeshes()
