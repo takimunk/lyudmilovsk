@@ -903,11 +903,14 @@ namespace LyudAnimals
 				}
 				break;
 			}
-			if (Hour >= 1.f && Hour < Sunrise)
+			if (Hour >= 1.f && Hour <= Sunset + 0.5f)
 			{
-				// past one in the morning: she gives it up and sleeps on the step
+				// past one in the morning: she gives it up and sleeps on the step. (Or it is day already: he slept the
+				// night through somewhere, the clock jumped past the small hours, and she would sit at the door till he
+				// next came by, to welcome him home at noon from a night's wait)
+				const bool bNight = Hour < Sunrise;
 				A.NoWait = 4.f * 3600.f;
-				Done(nullptr, EAct::Sleep, 3600.f);
+				Done(nullptr, bNight ? EAct::Sleep : EAct::Stand, bNight ? 3600.f : 2.f);
 				break;
 			}
 			if (!A.bMomentThere)

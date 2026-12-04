@@ -2163,6 +2163,16 @@ static void TestMaruMoments()
 	W.Player.bPresent = false;
 	Run(W, 60.f, 0.1f, Hour, [&](float) { Again += W.Animals[Dog].Moment == EMoment::WaitLate ? 1 : 0; });
 	CHECK(Again == 0, "one waiting an evening");
+	// he sleeps the night through elsewhere (the clock jumps to the morning): she is not still waiting up at noon
+	Fresh();
+	Hour = 22.f;
+	W.Animals[Dog].Pos = Home;
+	Run(W, 30.f, 0.1f, Hour);
+	const bool bWaited = W.Animals[Dog].Moment == EMoment::WaitLate;
+	Hour = 9.f;
+	W.Resettle();
+	Run(W, 30.f, 0.1f, Hour);
+	CHECK(bWaited && W.Animals[Dog].Moment != EMoment::WaitLate, "the night is over (a jump to nine): she no longer waits up");
 
 	// a gift: she goes off, finds a thing, lays it at his feet
 	Fresh();
