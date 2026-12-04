@@ -484,7 +484,11 @@ void ALyudRainFx::UpdateRoofMap(const FVector& Camera)
 	{
 		bFilling = false;
 	}
-	for (int32 K = 0; K < FMath::Min(Budget, TracesPerFrame / 4); ++K)
+	// dry (no drops, no splashes, no wet decal: only the share of open sky reads the map, and the cells the camera's own
+	// moves bring in are traced above): a quarter of the refresh, the map looked over in ~4 s instead of ~1
+	const bool bDryNow = Smoothed[0] < 0.02f && Smoothed[2] < 0.02f;
+	const int32 Refresh = bDryNow ? FMath::Max(TracesPerFrame / 16, 1) : TracesPerFrame / 4;
+	for (int32 K = 0; K < FMath::Min(Budget, Refresh); ++K)
 	{
 		Cursor = (Cursor + 1) % (N * N);
 		TraceCell(Cursor);
