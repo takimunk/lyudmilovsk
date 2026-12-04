@@ -140,11 +140,6 @@ def tile_of(name):
     return SPEC[name].get("tile", 1.0)
 
 
-def px_size(name):
-    s = SPEC[name]
-    return hut_tex.BUILDERS[s["tex"]][1] if "tex" in s else 0
-
-
 # ---- the mesh builder -----------------------------------------------------------------------------------------------
 
 class Mesh:

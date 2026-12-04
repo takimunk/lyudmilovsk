@@ -25,7 +25,6 @@ GEN = os.path.join(ROOT, "design", "transport", "gen")
 OUT = os.path.join(ROOT, "design", "transport", "game")
 
 PYLON_ARM = 10.0         # m across the line pylon's crossarm (the two ropes are 9 m apart)
-CORNER_ARM = 10.0
 D_TOP = 21.0             # m across a station's crown
 BUDGET = {"cabin": 14000, "pylon_line": 7000, "pylon_corner": 9000, "top": 22000}
 TEX = {"cabin": 2048, "pylon_line": 1024, "pylon_corner": 1024, "top": 2048}

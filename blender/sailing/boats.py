@@ -24,7 +24,6 @@ from sailkit import Mesh, rz, ry, rx, tr, frame_from
 CLASS_NAME = {"luch": "Luch", "optimist": "Optimist", "cadet": "Cadet"}
 TINT = (1.0, 1.0, 0.0, 1.0)      # COLOR_0: R tint mask on, G open, B 0
 WHITE = (0.0, 1.0, 0.0, 1.0)
-SHADE = (0.0, 0.8, 0.0, 1.0)
 
 
 def u_of(s, x):

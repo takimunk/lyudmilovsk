@@ -64,7 +64,6 @@ def look_at(w, target, dist, up=40.0, side=0.0):
     """Puts the camera (the pawn's eyes, ghosting) dist cm from target, a little above, looking at it."""
     t = target
     eye = unreal.Vector(t.x - dist, t.y + side, t.z + up)
-    d = t - eye
     pitch = unreal.MathLibrary.find_look_at_rotation(eye, t).pitch
     yaw = unreal.MathLibrary.find_look_at_rotation(eye, t).yaw
     place(w, (eye.x, eye.y, eye.z - 60.0), pitch, yaw)

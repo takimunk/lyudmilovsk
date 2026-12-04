@@ -1078,6 +1078,7 @@ def build(o, ctx):
     inside = to_object("SM_TR_CabinInside", ib, [m_floor, m_seat, m_base, m_glow, m_chrome, m_amber, m_dark, m_ivory])
     bake_procedural(inside, {0: (terrazzo, 1024), 1: (leatherette, 1024), 2: (bench_base, 256)}, 0)
 
+    wall_y = min(hull_y(x * 0.1, z, sg) for x in range(-12, 13) for z in (0.15, 1.0, 1.9) for sg in (1, -1)) - WALL
     # the cabin's board over the door inside, on the wall (the inner face is the hull a wall in)
     hb_ = hull_bvh.ray_cast(Vector((door_x, 0.0, DOOR_H + 0.14)), Vector((0, 1, 0)), 3.0)
     board_y = (hb_[0].y - WALL - 0.03) if hb_[0] is not None else wall_y - 0.05
@@ -1093,7 +1094,6 @@ def build(o, ctx):
             plates.append({"at": [round(v, 3) for v in h[0] + n * 0.025], "normal": [round(v, 3) for v in n]})
 
     # --- sockets and collision (Blender frame, metres from the origin) -------------------------------------------
-    wall_y = min(hull_y(x * 0.1, z, sg) for x in range(-12, 13) for z in (0.15, 1.0, 1.9) for sg in (1, -1)) - WALL
     end_in = inner_end(0.1, 1.9)
     top_in = min(roof_in, DOOR_H + 0.25)
     col = [

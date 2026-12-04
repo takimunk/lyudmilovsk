@@ -141,10 +141,6 @@ def warp(p):
     return out
 
 
-def warp_dir(p, d, eps=1e-4):
-    return nrm(warp(np.asarray(p) + eps * nrm(d)) - warp(np.asarray(p) - eps * nrm(d)))
-
-
 # ====================================================================== skeleton (species space; scaled by S at the end)
 BONES = {}
 

@@ -39,8 +39,6 @@ SHARP_ANGLE = math.radians(35.0)
 EAVES_MODILLION_Y = 0.06    # face of the cornice core under the soffit
 EAVES_MODILLION_Z = 0.12    # top of the bed moulding = bottom of the modillions
 EAVES_SOFFIT_Z = 0.34       # underside of the soffit = top of the modillions
-EAVES_OVERHANG = 1.03
-MODILLION_SPACING = 0.6
 
 
 # --------------------------------------------------------------------------------------------

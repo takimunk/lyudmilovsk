@@ -18,7 +18,6 @@ import winter_hlsl as H  # noqa: E402
 
 WINTER = "/Game/Winter"
 MPC_PATH = WINTER + "/MPC_LyudWinter"
-DEPTH_RT = WINTER + "/RT_SnowDepth"
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
 EXCL = unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS

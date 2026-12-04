@@ -80,11 +80,6 @@ def slab_poly(m, poly, z0, z1, top, bot, side):
         m.face(bot, [(poly[c][0], poly[c][1], z0), (poly[b][0], poly[b][1], z0), (poly[a][0], poly[a][1], z0)])
 
 
-def cap_quad(m, mat, a, b, c, d, z):
-    poly = _ccw([a, b, c, d])
-    m.face(mat, [(x, y, z) for x, y in poly])
-
-
 def _trap_bars(B, q, n, inset, cols, rows, t):
     """Frame bars over a trapezoid card (the top edge slopes with the roof): bilinear between the side edges."""
     p0, p1, p2, p3 = [(p[0] - n[0] * inset + n[0] * 0.03, p[1] - n[1] * inset + n[1] * 0.03, p[2]) for p in q]

@@ -77,10 +77,6 @@ def ring(mb, x, ry, rz, ang, cy=0.0, cz=0.0):
     return [mb.vert((x, cy + ry * math.cos(a), cz + rz * math.sin(a))) for a in ang]
 
 
-def uvlint():
-    pass
-
-
 # =============================================================================================== nest boxes
 BOX = {
     "Tit": dict(W=.12, D=.12, Hb=.16, Hf=.075, Hk=.045, rh=.016, w=.012, body="plank_blue", roof="plank_white"),

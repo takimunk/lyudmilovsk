@@ -80,10 +80,6 @@ def keycap_bm(bm, w, d, h, taper, dish, bev, tilt):
     return new
 
 
-def legend_cache():
-    return {}
-
-
 class Legends:
     def __init__(self):
         self.cache = {}

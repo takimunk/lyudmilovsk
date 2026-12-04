@@ -92,46 +92,6 @@ def goods_row(m, rnd, p0, p1, z, depth, hmax, mats, hmin=0.12, wmin=0.14, wmax=0
         t += w + gap
 
 
-def shelf_unit(d, rnd, p0, p1, z, height, depth, levels, mats, board="CT_Wood", hmax=0.34, density=0.92):
-    """A shelving unit along p0->p1 (the front looks to the left of the direction): back board, end uprights, boards
-    and goods on each. Returns nothing. Everything in `d` (no collision) - make a thin solid separately if needed."""
-    L = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
-    ang = math.atan2(p1[1] - p0[1], p1[0] - p0[0])
-    ux, uy = (p1[0] - p0[0]) / L, (p1[1] - p0[1]) / L
-    nx, ny = -uy, ux                                 # front side
-    mid = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)
-    rbox(d, "CT_Frame", mid[0] - nx * (depth / 2 - 0.015), mid[1] - ny * (depth / 2 - 0.015), z, z + height,
-         L / 2, 0.015, ang)
-    for k in range(0, int(L / 1.5) + 2):
-        u = min(k * 1.5, L)
-        rbox(d, board, p0[0] + ux * u, p0[1] + uy * u, z, z + height, 0.025, depth / 2 - 0.02, ang,
-             ) if False else None
-    for lv in range(levels):
-        zb = z + 0.1 + lv * (height - 0.14) / levels
-        rbox(d, board, mid[0], mid[1], zb, zb + 0.035, L / 2, depth / 2, ang)
-        goods_row(d, rnd, (p0[0] - nx * (depth / 2 - 0.1), p0[1] - ny * (depth / 2 - 0.1)),
-                  (p1[0] - nx * (depth / 2 - 0.1), p1[1] - ny * (depth / 2 - 0.1)), zb + 0.035, depth - 0.2,
-                  min(hmax, (height - 0.14) / levels - 0.06), mats, density=density)
-    for u in (0.0, L):
-        rbox(d, board, p0[0] + ux * u, p0[1] + uy * u, z, z + height, 0.02, depth / 2, ang)
-
-
-def clothes_rack(d, rnd, x, y, z, length, ang, mats, h=1.55):
-    """A garment rail: two feet+posts, a rail, hanging garments (thin boxes)."""
-    ux, uy = math.cos(ang), math.sin(ang)
-    for s in (-1, 1):
-        px, py = x + ux * s * (length / 2 - 0.05), y + uy * s * (length / 2 - 0.05)
-        rbox(d, "CT_Steel", px, py, z, z + 0.03, 0.03, 0.3, ang + math.pi / 2)
-        rbox(d, "CT_Steel", px, py, z, z + h, 0.015, 0.015, ang)
-    rbox(d, "CT_Steel", x, y, z + h, z + h + 0.025, length / 2, 0.015, ang)
-    t = -length / 2 + 0.12
-    while t < length / 2 - 0.1:
-        cx, cy = x + ux * t, y + uy * t
-        gh = rnd.uniform(0.7, 1.0)
-        rbox(d, rnd.choice(mats), cx, cy, z + h - gh, z + h - 0.02, 0.03, 0.2, ang + rnd.uniform(-0.15, 0.15))
-        t += 0.09
-
-
 def mannequin(d, x, y, z, mat, skin="CT_Plaster", h=1.75, ang=0.0):
     cyl(d, "CT_Steel", x, y, z, z + 0.03, 0.22, 8)
     cyl(d, "CT_Steel", x, y, z, z + 0.9, 0.012, 4, top=False)

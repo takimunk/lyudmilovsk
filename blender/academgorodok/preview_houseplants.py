@@ -181,7 +181,6 @@ def shoot(scene, name, pos, target, lens):
 
 SILL_Z = 0.85
 SILL_KINDS = [k for k, v in HP.KINDS.items() if v["cls"] == "sill"]
-FLOOR_KINDS = [k for k, v in HP.KINDS.items() if v["cls"] == "floor"]
 
 
 def room(m, x0, x1, wall_y=0.0, win=True):

@@ -520,10 +520,6 @@ def ts_floor(x, y):
     return s * (D.spoon_zin(D.TINE_X + x / s, y / s) - D.LOAD_Z)
 
 
-def spoon_floor(x, y):
-    return D.spoon_zin(D.TINE_X + x, y) - D.LOAD_Z
-
-
 def finish(parts):
     out = new()
     for p in parts:
@@ -1728,7 +1724,6 @@ def load_syrniki(big):
 
 BR_LEAN, BR_T = 0.45, 0.012
 BR_X0, BR_DX = -0.074, (BR_T + 0.0060) / math.cos(0.45)
-BR_N = 6
 BR_LEFT = [6, 5, 4, 2, 1]
 
 
@@ -1832,7 +1827,6 @@ V_BASKET = K.Vessel("SM_RT_BreadBasket", [(0.0, BK_IN_Z), (0.090, BK_IN_Z)], BK_
 TABLEWARE.update(X_TABLEWARE)
 FILLS.update(X_FILLS)
 DISHES.update(X_DISHES)
-LIQUID = {"borscht", "ramen", "solyanka", "fest_ukha"}
 CHECK = {}
 
 

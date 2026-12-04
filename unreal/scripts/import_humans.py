@@ -241,7 +241,6 @@ def import_glb(name):
     mats = mesh.get_editor_property("materials")
     for i in range(len(mats)):
         sm = mats[i]
-        old = sm.material_interface
         slot = str(sm.material_slot_name)
         kind = kind_of(slot)
         bname, nname, factor, rough = texmap.get(_ue_name(slot), (None, None, [1, 1, 1, 1], 0.85))
