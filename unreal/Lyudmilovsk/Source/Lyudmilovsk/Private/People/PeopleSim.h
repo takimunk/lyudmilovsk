@@ -586,14 +586,14 @@ namespace LyudPeople
 		/** Today's wake and bedtime (their usual, moved by the day's roll). */
 		float WakeOf(const FPerson& P) const
 		{
-			const float W = std::fmod(P.Wake + P.WakeJ + P.LateH + 24.f, 24.f);     // (LateH: a bad night, RollToday)
+			const float W = Wrap24(P.Wake + P.WakeJ + P.LateH + 24.f);     // (LateH: a bad night, RollToday)
 			// the morning after a festival night: up as much later as they stayed up (4 h at most)
 			const float Late = StayLate(P);
-			return Late > 0.f ? std::fmod(W + Late, 24.f) : W;
+			return Late > 0.f ? Wrap24(W + Late) : W;
 		}
 		float BedOf(const FPerson& P) const
 		{
-			const float B = std::fmod(P.BedTime + P.BedJ + 24.f, 24.f);
+			const float B = Wrap24(P.BedTime + P.BedJ + 24.f);
 			return Time < StayUntil && StayLate(P) > 0.f ? StayHourFor(P) : B;
 		}
 		/** A festival night (SetStayUp): nobody but the small children goes to bed before StayUntil (sim seconds). */
@@ -629,10 +629,34 @@ namespace LyudPeople
 			{
 				return 0.f;
 			}
-			const float D = NightH(StayHourFor(P)) - NightH(std::fmod(P.BedTime + P.BedJ + 24.f, 24.f));
+			const float D = NightH(StayHourFor(P)) - NightH(Wrap24(P.BedTime + P.BedJ + 24.f));
 			return D > 0.f ? (D > 4.f ? 4.f : D) : 0.f;
 		}
 		static float NightH(float H) { return H < 12.f ? H + 24.f : H; }
+		/** std::fmod(H, 24.f), bit for bit, without the libm call for the hours the clock gives (under 96): a difference
+		 *  of floats within a factor of two of each other is exact (Sterbenz), as fmod's result always is, so subtracting
+		 *  24, 48 or 72 gives the very same float. BedOf, WakeOf, DutyNow and InHours run for everybody every step: fmod
+		 *  was a tenth of the step's time. */
+		static float Wrap24(float H)
+		{
+			if (H >= 0.f && H < 24.f)
+			{
+				return H;
+			}
+			if (H >= 24.f && H < 48.f)
+			{
+				return H - 24.f;
+			}
+			if (H >= 48.f && H < 72.f)
+			{
+				return H - 48.f;
+			}
+			if (H >= 72.f && H < 96.f)
+			{
+				return H - 72.f;
+			}
+			return std::fmod(H, 24.f);
+		}
 		/** Rolls everybody's day (wake and bed moved by Spread); the step does it at 14:00 each day. */
 		void RollDays();
 		/** 1: A is P's household outing and it is on now (from half an hour before its hour to an hour and a quarter after);

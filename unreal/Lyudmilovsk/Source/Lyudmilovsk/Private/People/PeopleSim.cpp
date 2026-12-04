@@ -2406,8 +2406,8 @@ namespace LyudPeople
 		{
 			return true;
 		}
-		From = std::fmod(From + 48.f, 24.f);
-		To = std::fmod(To + 48.f, 24.f);
+		From = Wrap24(From + 48.f);
+		To = Wrap24(To + 48.f);
 		if (From <= To)
 		{
 			return H >= From && H < To;
@@ -2500,7 +2500,7 @@ namespace LyudPeople
 			// a weekday duty that started yesterday evening (a night shift) counts for yesterday; the early setting-off
 			// before midnight for a shift from just after it counts for tomorrow
 			int Day = Weekday;
-			const float EarlyW = std::fmod(Early + 48.f, 24.f), ToW = std::fmod(D.To + 48.f, 24.f);
+			const float EarlyW = Wrap24(Early + 48.f), ToW = Wrap24(D.To + 48.f);
 			if (D.To - Early < 24.f && EarlyW > ToW)
 			{
 				if (Hour < ToW && Early >= 0.f)
