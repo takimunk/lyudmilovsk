@@ -155,4 +155,6 @@ private:
 	TObjectPtr<ALyudDiaryBook> Book;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UTextureRenderTarget2D>> Pictures;
+	/** Seconds the diary has been away with Pictures still held (they are let go after a minute). */
+	float PicturesIdle = 0.f;
 };
