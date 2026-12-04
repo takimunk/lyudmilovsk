@@ -100,6 +100,18 @@ namespace LyudSkyEvents
 		return Out;
 	}
 
+	double MeteorGapSeconds(double PerHour, double U)
+	{
+		if (!(PerHour >= 0.1))
+		{
+			return -1.0;
+		}
+		// the gaps of a Poisson stream; never two in the same second, never a wait of more than five mean gaps
+		const double Mean = 3600.0 / PerHour;
+		const double Draw = std::clamp(U, 0.0, 1.0);
+		return std::clamp(-std::log(1.0 - Draw * 0.9933) * Mean, 1.0, 5.0 * Mean);
+	}
+
 	// ------------------------------------------------------------------ the real moon
 
 	FMoon Moon(double Day)
@@ -233,6 +245,22 @@ namespace LyudSkyEvents
 		// fainter with the square of the distance
 		Out.Magnitude = Sat.Magnitude + 5.0 * std::log10(std::max(1.0, Out.RangeKm / Sat.HeightKm));
 		return Out;
+	}
+
+	int SeenSatellite(const LyudScope::FSky& S, FSatNow& Out)
+	{
+		const std::vector<FSatellite>& All = Satellites();
+		int Best = -1;
+		for (size_t I = 0; I < All.size(); ++I)
+		{
+			const FSatNow W = Where(All[I], S);
+			if (W.bSeen && (Best < 0 || W.Magnitude < Out.Magnitude))
+			{
+				Best = static_cast<int>(I);
+				Out = W;
+			}
+		}
+		return Best;
 	}
 
 	std::vector<FPass> Passes(double DayFrom, double DayTo, double LatDeg, double LonDeg)

@@ -992,6 +992,41 @@ NOTICES += [
      "The photo studio on the promenade: evening portraits by the parapet at sunset, seven to nine. Couples, families, with the dog as well. Prints in three days.",
      "遊歩道の写真館：夕焼けの欄干で夕方の肖像写真、七時から九時。カップル、家族、犬連れもどうぞ。写真は三日後。"),
 ]
+# the night sky (docs/sky_events.md): the year's meteor showers a few days before their maxima (the Perseids have "astro"
+# above), the satellites of the dusk, and the first autumn's planets side by side. The dates are the sky model's
+# (LyudSkyEvents, tools/skyeventsim/check_notices.py holds each window against it); the meteors and the satellite are
+# drawn at the model's rate by ALyudMeteors' nightly sky.
+SKY_NOTICES = [
+    ("club", "sky_quadrantids", ("12-30", "01-03"), None,
+     "Астрономический кружок: в ночь на 4 января Квадрантиды. Поток короткий, несколько часов, зато щедрый. Смотреть на северо-восток, одеваться как на рыбалку.",
+     "Astronomy club: the Quadrantids on the night of 3 January. A short shower, a few hours of it, but a generous one. Look north-east and dress as for ice fishing.",
+     "天文クラブ：一月三日の夜、しぶんぎ座流星群。数時間だけの短い流星群ですが、数は多め。北東の空を、氷上釣りの服装で。"),
+    ("club", "sky_lyrids", ("04-18", "04-22"), None,
+     "Астрономический кружок: 22 апреля Лириды, первый звездопад после зимы. Немного, но яркие. После полуночи, высоко на востоке, у Веги.",
+     "Astronomy club: the Lyrids on 22 April, the first shooting stars after the winter. Not many, but bright ones. After midnight, high in the east, by Vega.",
+     "天文クラブ：四月二十二日、こと座流星群。冬のあと最初の流れ星です。数は少なめ、でも明るい。真夜中すぎ、東の高い空、ベガのあたり。"),
+    ("club", "sky_orionids", ("10-17", "10-22"), None,
+     "Астрономический кружок: до 22 октября Ориониды, пыль кометы Галлея. Под утро, на юге, от плеча Ориона. Кто проспит, тому расскажем.",
+     "Astronomy club: the Orionids until 22 October, the dust of Halley's comet. Before dawn, in the south, from Orion's shoulder. Those who oversleep will be told about it.",
+     "天文クラブ：十月二十二日までオリオン座流星群。ハレー彗星のちりです。明け方、南の空、オリオンの肩から。寝坊した人にはあとで話します。"),
+    ("club", "sky_leonids", ("11-13", "11-17"), None,
+     "Астрономический кружок: 17 ноября Леониды. Быстрые, с длинным следом, летят из Льва под утро. Их немного: считать можно на пальцах, но каждый запомнится.",
+     "Astronomy club: the Leonids on 17 November. Fast ones with long trails, out of Leo before dawn. There are few: you can count them on your fingers, but you will remember each.",
+     "天文クラブ：十一月十七日、しし座流星群。速くて、長い尾を引きます。明け方、しし座から。数は指で数えられるほど。でも一つ一つ忘れません。"),
+    ("club", "sky_geminids", ("12-09", "12-14"), None,
+     "Астрономический кружок: в ночь на 14 декабря Геминиды, лучший звездопад года. В ясную ночь до двух метеоров в минуту, летят от Близнецов всю ночь. Термос обязателен, желания по одному.",
+     "Astronomy club: the Geminids on the night of 13 to 14 December, the best shower of the year. On a clear night up to two meteors a minute, out of Gemini all night long. A flask is compulsory; one wish at a time.",
+     "天文クラブ：十二月十三日から十四日の夜、ふたご座流星群。一年でいちばんの流星群です。晴れれば一分に二つまで、ふたご座から一晩じゅう。水筒は必携、願いごとは一つずつ。"),
+    ("club", "sky_satellites", None, (5, 20),
+     "Астрономический кружок сообщает: в сумерках, через час после заката, по небу идёт медленная звёздочка и не мигает. Это спутник. Летит несколько минут и гаснет, не дойдя до горизонта: ушёл в тень. В телескоп ловить на самом малом увеличении.",
+     "The astronomy club reports: at dusk, an hour after sunset, a slow little star crosses the sky and does not blink. It is a satellite. It flies for a few minutes and goes out before it reaches the horizon: it has entered the shadow. In a telescope, catch it at the lowest power.",
+     "天文クラブより：日没の一時間ほどあと、またたかない小さな星がゆっくり空を横切ります。人工衛星です。数分飛んで、地平線に届く前に消えます。影に入ったのです。望遠鏡ではいちばん低い倍率でどうぞ。"),
+    ("club", "sky_mars_jupiter", None, (20, 28),
+     "Астрономический кружок: до 17 ноября под утро Марс и Юпитер стоят рядом, высоко на юго-востоке. Ближе всего в ночь на 16-е: их закрывает один палец вытянутой руки. Рыжий — Марс.",
+     "Astronomy club: until 17 November Mars and Jupiter stand side by side before dawn, high in the south-east. Closest on the morning of the 16th: one finger at arm's length covers both. The red one is Mars.",
+     "天文クラブ：十一月十七日まで、明け方に火星と木星が南東の高い空で並びます。いちばん近づくのは十六日の朝、腕をのばした指一本で両方かくれます。赤いほうが火星です。"),
+]
+NOTICES += SKY_NOTICES
 # the photo circle's own sheet (text notices_photo, read at P-CLUB3/photo_board in turn with the lab's guide): its title and
 # its rules; the page before them is the contest notice of the day (the seven above)
 CONTEST_SHEET = (

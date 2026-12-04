@@ -7,6 +7,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Festival/LyudFestival.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -396,5 +397,10 @@ void ULyudRareSkySubsystem::OnWorldBeginPlay(UWorld& World)
 		FActorSpawnParameters P;
 		P.ObjectFlags |= RF_Transient;
 		World.SpawnActor<ALyudRareSky>(ALyudRareSky::StaticClass(), FTransform::Identity, P);
+		// the night's meteors and satellites (docs/sky_events.md): the festival's shooting stars, at the sky model's rate
+		if (ALyudMeteors* Meteors = World.SpawnActor<ALyudMeteors>(ALyudMeteors::StaticClass(), FTransform::Identity, P))
+		{
+			Meteors->SetupNightly();
+		}
 	}
 }

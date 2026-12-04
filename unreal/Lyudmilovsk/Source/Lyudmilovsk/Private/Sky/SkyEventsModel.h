@@ -50,6 +50,10 @@ namespace LyudSkyEvents
 	/** MoonLit 0..1 and MoonAltDeg: the game's moon as the sky shows it; CloudCover 0..1. */
 	FMeteors Meteors(const LyudScope::FSky& S, double MoonLit, double MoonAltDeg, double CloudCover);
 
+	/** The wait for the next meteor, seconds, when PerHour of them fall at random (a Poisson stream) and U is a uniform
+	 *  draw in 0..1; negative when none fall (under one in ten hours). Whoever draws them asks again when the rate changes. */
+	double MeteorGapSeconds(double PerHour, double U);
+
 	// ------------------------------------------------------------------ the real moon
 
 	struct FMoon
@@ -98,6 +102,9 @@ namespace LyudSkyEvents
 	};
 
 	FSatNow Where(const FSatellite& Sat, const LyudScope::FSky& S);
+
+	/** The brightest satellite seen now (its index in Satellites(), -1: none is seen) and where it is. */
+	int SeenSatellite(const LyudScope::FSky& S, FSatNow& Out);
 
 	struct FPass
 	{

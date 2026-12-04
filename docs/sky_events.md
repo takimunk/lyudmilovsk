@@ -3,10 +3,25 @@
 What happens in the sky on a given night besides the planets of `docs/telescopes.md`: meteor showers on their real
 dates, the real moon's phase and libration, satellites crossing the dusk, planets standing side by side.
 
-**State: the rules and their checks only.** `Private/Sky/SkyEventsModel.{h,cpp}` (namespace `LyudSkyEvents`, plain C++
-over the telescopes' `LyudScope::Sky`) and `tools/skyeventsim`. Nothing in the game calls it yet: no meteors are drawn
-from it, the eyepiece's moon is not turned by it, no diary or paper line is written from it. That wiring is the next
-step (see the end).
+**State: wired (2026-12-04, not yet compiled or looked at on the Mac).** `Private/Sky/SkyEventsModel.{h,cpp}` (namespace
+`LyudSkyEvents`, plain C++ over the telescopes' `LyudScope::Sky`) and `tools/skyeventsim`. In the game:
+
+- **Meteors every night.** `ULyudRareSkySubsystem` spawns one `ALyudMeteors` in its nightly mode (`SetupNightly`, the
+  festival's shooting stars as the drawing). Every 20 s it asks `Meteors()` with the sky actor's sun and moon and the
+  weather's cloud cover, waits `MeteorGapSeconds(rate)` between streaks (a Poisson stream, real seconds), and draws the
+  shower's share away from the radiant where it stands, the sporadic ones from anywhere. Nothing in the space view. It
+  sleeps (`SetActorTickInterval`) to the next meteor or the next look at the model. `lyud.Sky.Meteors <per hour>` forces a
+  rate for a look (negative: the model's).
+- **The diary.** The first meteor of a shower that crosses the view under an open sky (a trace, once a shower: flag
+  `sky.shower.<id>`) writes `journal.sky.shower.<id>`.
+- **A satellite at dusk.** While `SeenSatellite()` says one is seen (and the cover is under 0.7) the same actor shows it
+  as a steady point 3 km off, moved ten times a second. In a telescope's ×3 or ×12 eyepiece, held in the inner field
+  for 2 s, it is the sight `satellite` (`LyudScope::ESight::Satellite`, `FLook::bSatellite`): a diary line
+  (`journal.sky.satellite`), `observe satellite` for the quests; logged, not a piece of the collection (as `noctilucent`).
+- **The boards.** `tools/paper/strings_src.py` `SKY_NOTICES` (club boards): the Quadrantids, Lyrids, Orionids, Leonids
+  and Geminids in the days before their maxima (the Perseids had `astro`), the satellites of the dusk in the first weeks,
+  Mars and Jupiter side by side to 16 November 2026. `tools/skyeventsim/check_notices.py` (in `run.sh test`) holds every
+  window against the model for the first three years.
 
 ## What the model answers
 
@@ -45,8 +60,10 @@ year's best (about 110 an hour before dawn, a thin moon), the Perseids of 2027 h
 
 ## Next (not done)
 
-1. `ALyudSky` or a small subsystem draws meteors at `Meteors().ShowerPerHour + SporadicPerHour`, streaking away from
-   the radiant (the festival's `ALyudMeteors` can serve as the drawing).
-2. The eyepiece (`LyudScope::Draw` for the moon) takes the libration and the real phase.
-3. A satellite as a moving point at dusk from `Where`; a sight for the sky log.
-4. The paper and the diary: tomorrow's shower, tonight's conjunction (`tools/paper/strings_src.py`, `ULyudTelescope`).
+1. The eyepiece's moon with the real phase and libration: the game's moon is Europa (`ALyudSky`, 14 degrees across, its
+   own phase), so `Moon()`, `NextPhase` and the libration still have no caller. They wait for a real-moon view if one is
+   ever wanted.
+2. `Passes()` and `Conjunctions()` are used by the checks only: a paper column "tonight in the sky" from them (the
+   paper's model is `TownPaperModel.h`) would replace the hand-dated notices.
+3. On the Mac: compile, then look at a December night (`lyud.Sky.Meteors 600`), a pass at dusk on foot and at ×3, and
+   the streaks' and the point's brightness against the dome.

@@ -100,6 +100,11 @@
   "en": "Noctilucent clouds: shining by themselves when the whole sky is dark. Noted.",
   "ja": "夜光雲：空がすっかり暗いのに、ひとりで光っている。書きとめた。"
  },
+ "scope.seen.satellite": {
+  "ru": "Спутник в окуляре: ровная звёздочка, идёт без единого звука и не мигает. Записал.",
+  "en": "A satellite in the eyepiece: a steady little star, going without a sound and never blinking. Noted.",
+  "ja": "接眼レンズの中の人工衛星：またたかない小さな星が、音もなく進んでいく。書きとめた。"
+ },
  "scope.again.jupiter_moons": {
   "ru": "Луны Юпитера сегодня стоят иначе. Зарисовал новую ночь.",
   "en": "Jupiter's moons stand differently tonight. Drew the new night.",
@@ -174,6 +179,51 @@
   "ru": "Серебристые облака в телескоп: тонкая голубая рябь, выше всех других облаков.",
   "en": "Noctilucent clouds through a telescope: a thin blue ripple, higher than any other cloud.",
   "ja": "望遠鏡の夜光雲：ほかのどの雲よりも高い、細く青いさざ波。"
+ },
+ "journal.sky.satellite": {
+  "ru": "Поймал в телескоп спутник. Вёл трубу за ним руками, пока он не погас в тени. Там, наверху, ещё светит солнце.",
+  "en": "Caught a satellite in a telescope. Followed it with the tube by hand until it went out in the shadow. Up there the sun is still shining.",
+  "ja": "望遠鏡で人工衛星をとらえた。影に入って消えるまで、手で筒を動かして追いかけた。あの高さでは、まだ日が当たっている。"
+ },
+ "journal.sky.shower.quadrantids": {
+  "ru": "Видел Квадрантиды: метеоры один за другим с северо-востока, в самый мороз. Замёрз, но досчитал до десяти.",
+  "en": "Saw the Quadrantids: meteor after meteor out of the north-east, in the hardest frost. Froze, but counted to ten.",
+  "ja": "しぶんぎ座流星群を見た。いちばんの寒さの中、北東から次々に流れる。凍えたけれど、十まで数えた。"
+ },
+ "journal.sky.shower.lyrids": {
+  "ru": "Видел Лириду: яркая, от Веги через полнеба. Первая падающая звезда этой весны.",
+  "en": "Saw a Lyrid: a bright one, from Vega across half the sky. The first shooting star of this spring.",
+  "ja": "こと座流星群の流れ星を見た。明るいのが一つ、ベガから空の半分を横切った。この春最初の流れ星。"
+ },
+ "journal.sky.shower.eta_aquariids": {
+  "ru": "Под утро над самым горизонтом чиркнул метеор из Водолея. Майские Аквариды у нас редкость: считай, повезло.",
+  "en": "Before dawn a meteor out of Aquarius struck a line just over the horizon. The May Aquariids are rare here: call it luck.",
+  "ja": "明け方、みずがめ座から地平線すれすれに流れ星が一つ。五月のみずがめ座流星群はここでは珍しい。運がよかった。"
+ },
+ "journal.sky.shower.perseids": {
+  "ru": "Видел Персеиды. Летят из одной точки на северо-востоке, быстрые, белые. Загадал желание, какое — не скажу.",
+  "en": "Saw the Perseids. They fly out of one point in the north-east, fast and white. Made a wish; which one, I won't say.",
+  "ja": "ペルセウス座流星群を見た。北東の一点から飛んでくる。速くて白い。願いごとをした。何かは言わない。"
+ },
+ "journal.sky.shower.orionids": {
+  "ru": "Видел Ориониду: быстрый метеор от плеча Ориона. Говорят, это пыль кометы Галлея. Сама комета вернётся, когда я буду старым.",
+  "en": "Saw an Orionid: a fast meteor from Orion's shoulder. They say it is the dust of Halley's comet. The comet itself comes back when I am old.",
+  "ja": "オリオン座流星群の流れ星を見た。オリオンの肩から速いのが一つ。ハレー彗星のちりだそうだ。彗星そのものが戻るころ、ぼくはおじいさんだ。"
+ },
+ "journal.sky.shower.leonids": {
+  "ru": "Видел Леониду: очень быстрая, и след за ней ещё секунду светился. Одна, зато какая.",
+  "en": "Saw a Leonid: very fast, and its trail glowed for a second after it. Only one, but what a one.",
+  "ja": "しし座流星群の流れ星を見た。とても速くて、通ったあとが一秒ほど光っていた。一つだけ。でもすごいのが。"
+ },
+ "journal.sky.shower.geminids": {
+  "ru": "Видел Геминиды. Сбился со счёта на третьем десятке: медленные, яркие, желтоватые, летят всю ночь. Лучший звездопад года, как и обещали.",
+  "en": "Saw the Geminids. Lost count in the twenties: slow, bright, yellowish, all night long. The best shower of the year, as promised.",
+  "ja": "ふたご座流星群を見た。二十いくつで数がわからなくなった。ゆっくりで、明るくて、黄色っぽい。一晩じゅう流れる。約束どおり、一年でいちばんの流星群。"
+ },
+ "journal.sky.shower.ursids": {
+  "ru": "Видел метеор из Малой Медведицы, у самой Полярной. Урсиды: звездопад для тех, кто не спит в самую длинную ночь.",
+  "en": "Saw a meteor out of the Little Bear, right by the Pole Star. The Ursids: a shower for those awake on the longest night.",
+  "ja": "こぐま座から、北極星のすぐそばに流れ星。こぐま座流星群は、一年でいちばん長い夜に起きている人のためのもの。"
  },
  "journal.sky.jupiter_night": {
   "ru": "Юпитер, новая ночь: {0}. Луны переехали. Ночей с рисунком: {1}.",

@@ -464,6 +464,7 @@ namespace LyudScope
 		case ESight::Sunspots: return "sunspots";
 		case ESight::Aurora: return "aurora";
 		case ESight::Noctilucent: return "noctilucent";
+		case ESight::Satellite: return "satellite";
 		default: return "";
 		}
 	}
@@ -618,7 +619,14 @@ namespace LyudScope
 		// nothing with a name in the field: the rare sky, in the wide eyepieces
 		if (Ep.FieldDeg >= 4.0 && Gap >= 0.4)
 		{
-			if (L.Aurora > 0.25 && S.SunAltDeg < -8.0 && L.Aim.AltDeg > 2.0 && L.Aim.AltDeg < 60.0
+			// a satellite moves a degree a second at its highest: it is followed by hand, anywhere in the inner field, and a
+			// point needs no focus to be a point
+			if (L.bSatellite && S.SunAltDeg < -6.0
+				&& Separation(L.Aim.AltDeg, L.Aim.AzDeg, L.Satellite.AltDeg, L.Satellite.AzDeg) < Field * 0.3)
+			{
+				T.Sight = ESight::Satellite;
+			}
+			else if (L.Aurora > 0.25 && S.SunAltDeg < -8.0 && L.Aim.AltDeg > 2.0 && L.Aim.AltDeg < 60.0
 				&& std::fabs(Wrap180(L.Aim.AzDeg - 344.0)) < 75.0)
 			{
 				T.Sight = ESight::Aurora;

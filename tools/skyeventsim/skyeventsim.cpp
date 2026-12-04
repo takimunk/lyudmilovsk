@@ -135,6 +135,20 @@ namespace
 				Eta = std::max(Eta, Meteors(LyudScope::Sky(DayNumber(2026, 5, 5, H), Lat, Lon), 0.0, -30.0, 0.0).ShowerPerHour);
 			}
 			Check(Eta < 10.0, "the Eta Aquariids stay low at 55 north", Eta, 5.0);
+			// the waits between them, as whoever draws them asks (ALyudMeteors' nightly sky): a Poisson stream at the rate
+			Check(MeteorGapSeconds(0.0, 0.5) < 0.0 && MeteorGapSeconds(0.05, 0.5) < 0.0, "no meteor to wait for under one in ten hours");
+			double Sum = 0.0, Shortest = 1e9, Longest = 0.0;
+			const int Draws = 20000;
+			for (int I = 0; I < Draws; ++I)
+			{
+				const double Gap = MeteorGapSeconds(120.0, (I + 0.5) / Draws);
+				Sum += Gap;
+				Shortest = std::min(Shortest, Gap);
+				Longest = std::max(Longest, Gap);
+			}
+			Check(Sum / Draws > 26.0 && Sum / Draws < 31.0, "120 an hour: one every half a minute on average", Sum / Draws, 30.0);
+			Check(Shortest >= 1.0 && Longest <= 150.0, "a wait of a second to five mean gaps", Longest, 150.0);
+			Check(MeteorGapSeconds(8.0, 0.0) >= 1.0 && MeteorGapSeconds(8.0, 1.0) <= 5.0 * 450.0, "the ends of the draw are waits too");
 		}
 
 		// --- the moon: syzygies everybody can look up
@@ -195,6 +209,10 @@ namespace
 				const FSatNow W = Where(Satellites()[static_cast<size_t>(P.Satellite)], S);
 				Check(W.bSeen && W.bSunlit, "sunlit at its highest");
 				Check(W.RangeKm >= Satellites()[static_cast<size_t>(P.Satellite)].HeightKm - 1.0, "never nearer than its height", W.RangeKm, 400.0);
+				// the point in the dusk the game shows (SeenSatellite): one is seen at the top of every pass, and no fainter one than this
+				FSatNow Shown;
+				const int Which = SeenSatellite(S, Shown);
+				Check(Which >= 0 && Shown.bSeen && Shown.Magnitude <= W.Magnitude + 1e-9, "a satellite is shown at the top of a pass", Which, P.Satellite);
 			}
 			Check(Month.size() >= 20 && Month.size() < 400, "a month has dozens of passes", static_cast<double>(Month.size()), 60.0);
 			Check(PerSat[0] > 3 && PerSat[1] > 3 && PerSat[2] > 3, "each of the three is seen in a month", PerSat[0], 10.0);
@@ -207,6 +225,10 @@ namespace
 				Midnight += P.Satellite == 0 && (LocalHour > 22.5 || LocalHour < 1.5) ? 1 : 0;
 			}
 			Check(Midnight == 0, "the low station is never seen around midnight in December", Midnight, 0.0);
+			{
+				FSatNow None;
+				Check(SeenSatellite(LyudScope::Sky(DayNumber(2026, 10, 20, 10.0), Lat, Lon), None) == -1, "no satellite is shown by day");
+			}
 			// the same question, the same answer
 			const std::vector<FPass> Again = Passes(From, From + 30.0, Lat, Lon);
 			Check(Again.size() == Month.size() && (Month.empty() || Again[0].From == Month[0].From), "the passes are a function of the date");

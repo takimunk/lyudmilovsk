@@ -3,6 +3,7 @@
 #include "FestivalCalendar.h"
 #include "FestivalParts.h"
 #include "../People/PeopleSim.h"
+#include "../Sky/SkyEventsModel.h"
 #include "../Transport/LyudMeshKit.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
@@ -55,6 +56,8 @@ static TAutoConsoleVariable<int32> CVarStreetBunting(TEXT("lyud.Festival.StreetB
 	TEXT("The pennant strings across the town's lanes (ALyudStreetBunting): -1 on the festivals that ask for them, 0 never, 1 always."));
 static TAutoConsoleVariable<int32> CVarFestivalSky(TEXT("lyud.Festival.Sky"), 1,
 	TEXT("1: a festival's sky (the star nearer, the weather held fair: festivals.json \"sky\") is given to the sky and the weather; 0 not."));
+static TAutoConsoleVariable<float> CVarNightMeteors(TEXT("lyud.Sky.Meteors"), -1.f,
+	TEXT("Meteors an hour in the nightly sky (docs/sky_events.md); negative: the sky model's for the date, the hour, the moon and the clouds."));
 static TAutoConsoleVariable<int32> CVarFestivals(TEXT("lyud.Festivals"), 1,
 	TEXT("The town's holidays (ULyudFestivalSubsystem, Content/PeopleData/festivals.json): 1 on, 0 off."));
 
@@ -3380,6 +3383,11 @@ void ALyudMeteors::Setup(double InEndsAt)
 {
 	EndsAt = InEndsAt;
 	Rng = (uint32)InEndsAt | 1u;
+	MakeStreak();
+}
+
+void ALyudMeteors::MakeStreak()
+{
 	// a thin streak 1 m long along X, scaled to its length; bright at the head
 	FLyudMeshKit K;
 	K.Rod(TEXT("glow"), FVector::ZeroVector, FVector(100.f, 0.f, 0.f), 1.f, 4, false, false);
@@ -3395,6 +3403,127 @@ void ALyudMeteors::Setup(double InEndsAt)
 	Streak->SetupAttachment(RootComponent);
 	Streak->SetVisibility(false);
 	Streak->RegisterComponent();
+	if (bNightly)
+	{
+		// the satellite: the same rod, short and fat, a steady point of sunlight
+		SatelliteGlow = UMaterialInstanceDynamic::Create(G, this);
+		SatelliteGlow->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.f, 0.95f, 0.85f));
+		Satellite = NewObject<UStaticMeshComponent>(this);
+		Satellite->SetStaticMesh(Mesh);
+		Lightweight(Satellite);
+		Satellite->SetMaterial(0, SatelliteGlow);
+		Satellite->SetupAttachment(RootComponent);
+		Satellite->SetWorldScale3D(FVector(4.f, 200.f, 200.f));
+		Satellite->SetVisibility(false);
+		Satellite->RegisterComponent();
+	}
+}
+
+void ALyudMeteors::SetupNightly()
+{
+	bNightly = true;
+	EndsAt = TNumericLimits<double>::Max();
+	Rng = (uint32)CalSeconds(GetWorld()) | 1u;
+	Next = -1.f;
+	Recheck = 0.f;
+	MakeStreak();
+}
+
+void ALyudMeteors::UpdateNight(const FVector& Cam)
+{
+	ALyudSky* S = NightSky.Get();
+	if (!S)
+	{
+		if (TActorIterator<ALyudSky> It(GetWorld()); It)
+		{
+			S = *It;
+			NightSky = S;
+		}
+	}
+	ShowerPerHour = SporadicPerHour = 0.f;
+	ShowerIndex = -1;
+	bSatelliteUp = false;
+	// none of it in the space view (on Europa, in flight): there is no air to burn in and no dusk
+	if (S && !S->IsSpaceView())
+	{
+		LyudScope::FSky Now = LyudScope::Sky(LyudEphemeris::DayNumber(S->ShownUtc()), S->LatitudeDeg, S->LongitudeDeg);
+		// the sun and the moon are the sky actor's own, as in the eyepiece (ULyudTelescope::UpdateSkyView)
+		Now.SunAltDeg = S->SunAltitude();
+		Now.SunAzDeg = S->SunAzimuth();
+		float Cover = 0.f;
+		if (const ULyudWeatherSubsystem* Weather = ULyudWeatherSubsystem::Get(this))
+		{
+			Cover = Weather->GetState().CloudCover;
+		}
+		const LyudSkyEvents::FMeteors M = LyudSkyEvents::Meteors(Now, S->MoonLitFraction(), S->MoonAltitude(), Cover);
+		ShowerPerHour = (float)M.ShowerPerHour;
+		SporadicPerHour = (float)M.SporadicPerHour;
+		ShowerIndex = M.Shower;
+		if (M.Shower >= 0)
+		{
+			const float Alt = FMath::DegreesToRadians((float)M.RadiantAltDeg);
+			RadiantDir = (S->BearingDirection(M.RadiantAzDeg) * FMath::Cos(Alt) + FVector::UpVector * FMath::Sin(Alt)).GetSafeNormal();
+		}
+		if (const float Forced = CVarNightMeteors.GetValueOnGameThread(); Forced >= 0.f)
+		{
+			// for a look: the asked rate, shared as the night shares it (all sporadic when no shower is on)
+			const float Sum = ShowerPerHour + SporadicPerHour;
+			ShowerPerHour = Sum > 0.f ? Forced * ShowerPerHour / Sum : 0.f;
+			SporadicPerHour = Forced - ShowerPerHour;
+		}
+		LyudSkyEvents::FSatNow Sat;
+		if (Cover < 0.7f && LyudSkyEvents::SeenSatellite(Now, Sat) >= 0)
+		{
+			bSatelliteUp = true;
+			const float Alt = FMath::DegreesToRadians((float)Sat.AltDeg);
+			const FVector To = (S->BearingDirection(Sat.AzDeg) * FMath::Cos(Alt) + FVector::UpVector * FMath::Sin(Alt)).GetSafeNormal();
+			Satellite->SetWorldLocation(Cam + To * 300000.f);
+			// magnitude -1 (the station overhead) .. 4 (the small one low down)
+			SatelliteGlow->SetScalarParameterValue(TEXT("Intensity"), FMath::Clamp(16.f - 3.f * (float)Sat.Magnitude, 4.f, 20.f));
+		}
+	}
+	if (Satellite->IsVisible() != bSatelliteUp)
+	{
+		Satellite->SetVisibility(bSatelliteUp);
+	}
+	// a wait is drawn when meteors begin to fall, and anew when the rate has grown so much that the wait drawn is too long
+	const float PerHour = ShowerPerHour + SporadicPerHour;
+	const double Gap = LyudSkyEvents::MeteorGapSeconds(PerHour, Rand());
+	if (Gap < 0.0)
+	{
+		Next = -1.f;
+	}
+	else if (Next < 0.f || Next > 5.f * 3600.f / PerHour)
+	{
+		Next = (float)Gap;
+	}
+}
+
+void ALyudMeteors::NoteShower(const FVector& Cam)
+{
+	const std::vector<LyudSkyEvents::FShower>& All = LyudSkyEvents::Showers();
+	ULyudQuests* Quests = ULyudQuests::Get(this);
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!Quests || !PC || !PC->PlayerCameraManager || ShowerIndex < 0 || ShowerIndex >= (int32)All.size())
+	{
+		return;
+	}
+	const FString Id = UTF8_TO_TCHAR(All[ShowerIndex].Id);
+	const FName Flag(*(TEXT("sky.shower.") + Id));
+	const FVector To = (From + Dir * Length * 0.5f - Cam).GetSafeNormal();
+	if (Quests->HasFlag(Flag) || FVector::DotProduct(PC->PlayerCameraManager->GetCameraRotation().Vector(), To) < 0.6f)
+	{
+		return;
+	}
+	// under a roof he sees none of it
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(LyudMeteorSeen), false, PC->GetPawn());
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Cam, Cam + To * 20000.f, ECC_Visibility, Params))
+	{
+		return;
+	}
+	Quests->SetFlag(Flag);
+	Quests->AddNote(TEXT("journal.sky.shower.") + Id);
 }
 
 void ALyudMeteors::Tick(float DeltaTime)
@@ -3405,31 +3534,76 @@ void ALyudMeteors::Tick(float DeltaTime)
 	{
 		if (PC->PlayerCameraManager) Cam = PC->PlayerCameraManager->GetCameraLocation();
 	}
-	const bool bOn = CalSeconds(GetWorld()) < EndsAt;
+	const bool bOn = bNightly || CalSeconds(GetWorld()) < EndsAt;
+	if (bNightly)
+	{
+		// the model is asked every 20 s; ten times a second while a satellite crosses (it moves up to a degree a second)
+		Recheck -= DeltaTime;
+		if (Recheck <= 0.f)
+		{
+			UpdateNight(Cam);
+			Recheck = bSatelliteUp ? 0.1f : 20.f;
+		}
+	}
 	if (T < 0.f)
 	{
-		Next -= DeltaTime;
 		if (!bOn)
 		{
 			Destroy();
 			return;
 		}
-		if (Next > 0.f)
+		if (bNightly)
 		{
-			return;
+			// nothing in the air: sleep to the next meteor or the next look at the model, whichever is first
+			if (Next >= 0.f)
+			{
+				Next = FMath::Max(0.f, Next - DeltaTime);
+			}
+			if (Next != 0.f)
+			{
+				SetActorTickInterval(FMath::Clamp(Next < 0.f ? Recheck : FMath::Min(Next, Recheck), 0.05f, 20.f));
+				return;
+			}
+			SetActorTickInterval(0.f);
 		}
-		// the radiant is in the north-east; they streak away from it, 30-70 degrees up, 3 km off
+		else
+		{
+			Next -= DeltaTime;
+			if (Next > 0.f)
+			{
+				return;
+			}
+		}
+		// they streak away from the radiant (the festival's: in the north-east), 30-70 degrees up, 3 km off
 		const float Az = FMath::DegreesToRadians(Rand() * 360.f), El = FMath::DegreesToRadians(30.f + Rand() * 40.f);
 		const FVector Sky(FMath::Cos(Az) * FMath::Cos(El), FMath::Sin(Az) * FMath::Cos(El), FMath::Sin(El));
 		From = Cam + Sky * 300000.f;
-		const FVector Radiant = FVector(-0.5f, 0.6f, 0.6f).GetSafeNormal();
+		FVector Radiant = RadiantDir.GetSafeNormal();
+		bStreakOfShower = bNightly && Rand() * (ShowerPerHour + SporadicPerHour) < ShowerPerHour;
+		if (bNightly && !bStreakOfShower)
+		{
+			// a sporadic one comes from anywhere
+			const float RAz = FMath::DegreesToRadians(Rand() * 360.f), REl = FMath::DegreesToRadians(Rand() * 80.f);
+			Radiant = FVector(FMath::Cos(RAz) * FMath::Cos(REl), FMath::Sin(RAz) * FMath::Cos(REl), FMath::Sin(REl));
+		}
 		Dir = (Sky - Radiant * FVector::DotProduct(Sky, Radiant)).GetSafeNormal();
 		Dir = (Dir - Sky * FVector::DotProduct(Dir, Sky)).GetSafeNormal();
 		if (Dir.IsNearlyZero()) Dir = FVector::CrossProduct(Sky, FVector::UpVector).GetSafeNormal();
 		Life = 0.5f + Rand() * 0.8f;
 		Length = 18000.f + Rand() * 30000.f;
 		T = 0.f;
-		Next = 4.f + Rand() * 22.f;
+		if (bNightly)
+		{
+			Next = (float)LyudSkyEvents::MeteorGapSeconds(ShowerPerHour + SporadicPerHour, Rand());
+			if (bStreakOfShower)
+			{
+				NoteShower(Cam);
+			}
+		}
+		else
+		{
+			Next = 4.f + Rand() * 22.f;
+		}
 		Fallen++;
 	}
 	T += DeltaTime;

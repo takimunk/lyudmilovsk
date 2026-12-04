@@ -156,6 +156,8 @@ namespace LyudScope
 		MoonCrescent, MoonQuarter, MoonGibbous, MoonFull,
 		Venus, VenusPhase, Mars, Jupiter, JupiterMoons, Saturn, SaturnRing,
 		Sunspots, Aurora, Noctilucent,
+		/** A satellite crossing the dusk (LyudSkyEvents::SeenSatellite), followed by hand in a wide eyepiece. */
+		Satellite,
 		Num
 	};
 
@@ -176,6 +178,9 @@ namespace LyudScope
 		/** The rare sky now, 0..1 (what reaches the eye). */
 		double Aurora = 0.0;
 		double Noctilucent = 0.0;
+		/** A satellite is in the sky and sunlit now (the engine asks LyudSkyEvents::SeenSatellite), and where. */
+		bool bSatellite = false;
+		FAim Satellite;
 		/** The sun's disk across, degrees (our red dwarf: 10). */
 		double SunSizeDeg = 10.0;
 	};

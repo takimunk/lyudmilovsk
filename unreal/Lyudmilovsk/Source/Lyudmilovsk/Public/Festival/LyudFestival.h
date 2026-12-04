@@ -13,6 +13,7 @@ class UMaterialInterface;
 class UPointLightComponent;
 class UStaticMesh;
 class USoundBase;
+class ALyudSky;
 class UStaticMeshComponent;
 
 /** Where a festival happens: a spot of the city plan (Content/City/city_plan.json, Content/PeopleData/town_plan.json)
@@ -358,15 +359,37 @@ class LYUDMILOVSK_API ALyudMeteors : public AActor
 public:
 	ALyudMeteors();
 	void Setup(double InEndsAt);
+	/** The sky of every night instead of a festival's show (docs/sky_events.md): meteors at the rate LyudSkyEvents::Meteors
+	 *  gives for the date, the hour, the moon and the clouds, the shower's away from its radiant, and a satellite as a slow
+	 *  point while one crosses the dusk (LyudSkyEvents::SeenSatellite). Never ends; ticks seldom while nothing is in the air. */
+	void SetupNightly();
 	virtual void Tick(float DeltaTime) override;
 	/** How many have fallen so far (the hero's wish: the first one he sees). */
 	int32 NumFallen() const { return Fallen; }
 
 private:
+	void MakeStreak();
+	/** The nightly sky: the rate, the radiant and the satellite now. */
+	void UpdateNight(const FVector& Cam);
+	/** The nightly sky: a shower's meteor crossed the view under an open sky: once a shower, a line in the diary. */
+	void NoteShower(const FVector& Cam);
+
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Streak;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Glow;
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Satellite;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> SatelliteGlow;
+	TWeakObjectPtr<ALyudSky> NightSky;
 	double EndsAt = 0.0;
 	float Next = 3.f, T = -1.f, Life = 0.8f;
+	/** The nightly sky's state: meteors an hour (the shower's and the sporadic ones), the shower (-1: none) and where its
+	 *  radiant stands, the satellite's direction, and the clock to the next look at the model. */
+	bool bNightly = false;
+	bool bSatelliteUp = false;
+	bool bStreakOfShower = false;
+	float ShowerPerHour = 0.f, SporadicPerHour = 0.f;
+	int32 ShowerIndex = -1;
+	float Recheck = 0.f;
+	FVector RadiantDir = FVector(-0.5f, 0.6f, 0.6f);
 	FVector From, Dir;
 	float Length = 0.f;
 	int32 Fallen = 0;

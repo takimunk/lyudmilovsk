@@ -25,6 +25,7 @@
 #include "LyudText.h"
 #include "Plants/GameCalendar.h"
 #include "Rendering/DrawElements.h"
+#include "SkyEventsModel.h"
 #include "Sky/Ephemeris.h"
 #include "Sky/LyudRareSky.h"
 #include "Sky/LyudSky.h"
@@ -1032,6 +1033,16 @@ void ULyudTelescope::UpdateSkyView()
 		const FLyudRareSkyNow Rare = It->GetNow();
 		Look.Aurora = Rare.Aurora;
 		Look.Noctilucent = Rare.Noctilucent;
+	}
+	// a satellite crossing the dusk (docs/sky_events.md): the one the night sky shows as a moving point (ALyudMeteors)
+	{
+		LyudSkyEvents::FSatNow Sat;
+		if (LyudSkyEvents::SeenSatellite(Now, Sat) >= 0)
+		{
+			Look.bSatellite = true;
+			Look.Satellite.AltDeg = Sat.AltDeg;
+			Look.Satellite.AzDeg = Sat.AzDeg;
+		}
 	}
 
 	// the sun without a filter: white, a word, and the hero steps back

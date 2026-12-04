@@ -338,6 +338,38 @@ namespace
 			L.Eyepiece = 3;
 			Check(Target(S, L).Sight == ESight::Num, "not at x400");
 		}
+		// a satellite crossing: followed by hand in a wide eyepiece (the engine gives its place from LyudSkyEvents)
+		{
+			FLook L;
+			L.Aim.AltDeg = 50.0;
+			L.Aim.AzDeg = 200.0;
+			L.Eyepiece = 0;
+			L.Knob = 0.3;                 // a point needs no focus
+			Check(Target(S, L).Sight == ESight::Num, "an empty field: nothing");
+			L.bSatellite = true;
+			L.Satellite.AltDeg = 52.0;
+			L.Satellite.AzDeg = 203.0;
+			Check(Target(S, L).Sight == ESight::Satellite, "a satellite in the inner field at x3");
+			L.Aurora = 0.8;
+			Check(Target(S, L).Sight == ESight::Satellite, "the satellite before the glow behind it");
+			L.Aurora = 0.0;
+			L.Satellite.AltDeg = 58.0;
+			Check(Target(S, L).Sight == ESight::Num, "near the edge of the field: bring it in");
+			L.Satellite.AltDeg = 50.2;
+			L.Satellite.AzDeg = 200.0;
+			L.Eyepiece = 2;
+			Check(Target(S, L).Sight == ESight::Num, "too fast for x60");
+			L.Eyepiece = 0;
+			L.CloudCover = 1.0;
+			Check(Target(S, L).Sight == ESight::Num, "not through an overcast");
+			L.CloudCover = 0.0;
+			L.bBlocked = true;
+			Check(Target(S, L).Sight == ESight::Num, "not through a wall");
+			FLog Log;
+			FNote N;
+			Check(Record(Log, ESight::Satellite, 9800.9, N) && N.bFirst && N.Also == ESight::Num && !N.bNewNight, "the first satellite is a note");
+			Check(!Record(Log, ESight::Satellite, 9801.9, N), "a second one is nothing new");
+		}
 	}
 
 	void TestLog()

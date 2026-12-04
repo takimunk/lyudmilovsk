@@ -51,8 +51,9 @@ from November. The town's words say the same (the café's talk, the Santos note)
 
 `ULyudSkyLog` (save record "SkyLog"). Sights: `moon_crescent`, `moon_quarter`, `moon_gibbous`, `moon_full`, `venus`,
 `venus_phase` (×60), `mars`, `jupiter`, `jupiter_moons` (×12), `saturn`, `saturn_ring` (×60), `sunspots` (the filter),
-`aurora`, `noctilucent`. A first sight writes a diary line (`journal.sky.<sight>`), gives the stamp `sky/<sight>` of the
-collection «Небо в окуляре» (`sky`, 14 pieces; `noctilucent` is logged but is not a piece: a summer sight) and tells the
+`aurora`, `noctilucent`, `satellite` (a satellite crossing the dusk, docs/sky_events.md: followed by hand at ×3 or ×12).
+A first sight writes a diary line (`journal.sky.<sight>`), gives the stamp `sky/<sight>` of the
+collection «Небо в окуляре» (`sky`, 14 pieces; `noctilucent` and `satellite` are logged but are not pieces) and tells the
 quests `observe <sight>`. Jupiter's moons are drawn anew on every night they are looked at: a diary line with the drawing
 (`---o-o-O--o--o---`), `observe jupiter_night`, and on the fourth night the stamp `sky/jupiter_four`.
 
