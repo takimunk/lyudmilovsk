@@ -1,4 +1,5 @@
 #include "Animals/AnimalLife.h"
+#include "LyudMath.h"
 #include "LyudSimUnits.h"
 #include "World/LyudPrefetch.h"
 
@@ -58,8 +59,6 @@ namespace
 		}
 		return A.Breed == 1 ? TEXT("Shepherd") : (A.Breed == 2 ? TEXT("Mutt") : (A.Breed == 3 ? TEXT("Maru") : TEXT("Laika")));
 	}
-
-	float DayHour(const FDateTime& T) { return T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f; }
 
 	bool IsTree(FName Species)
 	{
@@ -323,7 +322,7 @@ void UAnimalLifeSubsystem::UpdateClock()
 	FWorld& S = *Sim;
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	const float Was = S.Hour;
-	S.Hour = DayHour(Now);
+	S.Hour = LyudMath::DayHour(Now);
 	float Jump = FMath::Abs(S.Hour - Was);
 	Jump = FMath::Min(Jump, 24.f - Jump);
 	const bool bJumped = bClockSeen && Jump > 0.25f;

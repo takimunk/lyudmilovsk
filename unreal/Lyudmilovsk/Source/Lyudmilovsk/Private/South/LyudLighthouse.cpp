@@ -1,4 +1,5 @@
 #include "South/LyudLighthouse.h"
+#include "LyudMath.h"
 
 #include "City/SLyudCityPage.h"
 #include "Dev/LyudDev.h"
@@ -57,11 +58,6 @@ namespace LyudLighthouseLocal
 	/** The days the log goes back, and its readings' hours. */
 	constexpr int32 LhLogDays = 7;
 	constexpr int32 LhReadingHours[3] = { 8, 14, 20 };
-
-	float LhDayHour(const FDateTime& T)
-	{
-		return T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f;
-	}
 
 	AHeroCharacter* LhHeroOf(const UWorld* World, APlayerController*& PC)
 	{
@@ -350,7 +346,7 @@ void ALyudLighthouse::SampleSky()
 	{
 		VisibilityM = ForcedVisibilityM;
 	}
-	bLampTime = Forced >= 0 ? Forced == 1 : LH::LampTime(LhDayHour(Now), Sunrise, Sunset, VisibilityM);
+	bLampTime = Forced >= 0 ? Forced == 1 : LH::LampTime(LyudMath::DayHour(Now), Sunrise, Sunset, VisibilityM);
 }
 
 void ALyudLighthouse::ShowParts(bool bShow)
@@ -492,7 +488,7 @@ bool ALyudLighthouseStair::IsOpen() const
 	{
 		return true;
 	}
-	const float H = LhDayHour(UGameCalendar::NowIn(GetWorld()));
+	const float H = LyudMath::DayHour(UGameCalendar::NowIn(GetWorld()));
 	return H >= LhOpenFrom && H < LhOpenTo;
 }
 
@@ -641,7 +637,7 @@ void ALyudLighthouseLog::PageText(int32 DaysBack, FText& Title, FText& Body) con
 	const FDateTime Now = W ? W->WeatherTime() : UGameCalendar::NowIn(World);
 	const FDateTime Today(Now.GetYear(), Now.GetMonth(), Now.GetDay());
 	const FDateTime Day = Today - FTimespan::FromDays(FMath::Max(DaysBack, 0));
-	const float NowH = DaysBack > 0 ? 24.f : LhDayHour(Now);
+	const float NowH = DaysBack > 0 ? 24.f : LyudMath::DayHour(Now);
 	Title = LyudText::Get(FString::Printf(TEXT("lh.log.date.%d"), Day.GetMonth()), { FStringFormatArg(Day.GetDay()) });
 
 	TArray<FString> Lines;

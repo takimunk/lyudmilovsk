@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-/** Small easing helpers shared by the game code. A named namespace, so unity builds never see two helpers of one name. */
+/** Small easing and clock helpers shared by the game code. A named namespace, so unity builds never see two helpers of one name. */
 namespace LyudMath
 {
 	/** Smooth 0..1 ease of T (clamped to 0..1 first), by FMath::SmoothStep. */
@@ -16,5 +16,11 @@ namespace LyudMath
 	{
 		T = FMath::Clamp(T, 0.f, 1.f);
 		return T * T * (3.f - 2.f * T);
+	}
+
+	/** The time of day of T in hours, with its minutes and seconds (0..24). */
+	inline float DayHour(const FDateTime& T)
+	{
+		return T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f;
 	}
 }

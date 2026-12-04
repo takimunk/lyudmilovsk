@@ -1,4 +1,5 @@
 #include "Birds/BirdLife.h"
+#include "LyudMath.h"
 #include "LyudSimUnits.h"
 #include "UI/LyudQuests.h"
 #include "World/LyudPrefetch.h"
@@ -98,8 +99,6 @@ namespace
 	{
 		return UBirdSpeciesLibrary::Find(FName(SpeciesTable()[Species].Id.c_str()));
 	}
-
-	float DayHour(const FDateTime& T) { return T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f; }
 
 	bool IsConifer(FName Species)
 	{
@@ -630,7 +629,7 @@ void UBirdLifeSubsystem::UpdateClock()
 	FWorld& S = *Sim;
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	const float Was = S.Hour;
-	S.Hour = DayHour(Now);
+	S.Hour = LyudMath::DayHour(Now);
 	float Jump = FMath::Abs(S.Hour - Was);
 	Jump = FMath::Min(Jump, 24.f - Jump);
 	const bool bJumped = bClockSeen && Jump > 0.25f;

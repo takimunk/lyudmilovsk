@@ -1,4 +1,5 @@
 #include "People/PeopleLife.h"
+#include "LyudMath.h"
 #include "World/LyudPrefetch.h"
 #include "LyudMotion.h"
 #include "People/LyudBodyAnim.h"
@@ -94,7 +95,6 @@ namespace PeopleLifeLocal
 {
 	FVector PeopleToUE(const LP::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
 	LP::V3 PeopleFromUE(const FVector& V) { return LP::V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
-	float PeopleDayHour(const FDateTime& T) { return T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f; }
 
 	/** A person's model: /Game/Characters/Humans/<Model>/SK_<Model>. */
 	FString PeopleModelPath(const FString& Model)
@@ -620,7 +620,7 @@ bool UPeopleLifeSubsystem::UpdateClock(bool bFirst)
 	LP::FWorld& S = *Sim;
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	const double Seconds = (Now - GetDefault<UGameCalendar>()->StartDate).GetTotalSeconds();
-	S.Hour = PeopleDayHour(Now);
+	S.Hour = LyudMath::DayHour(Now);
 	S.Weekday = (int)Now.GetDayOfWeek();     // Monday = 0
 	S.Week = (int)FMath::FloorToDouble((Now - FDateTime(2001, 1, 1)).GetTotalDays() / 7.0);     // 1 January 2001 was a Monday: who is on a stay now
 	S.Time = Seconds;
@@ -1878,7 +1878,7 @@ void UPeopleLifeSubsystem::UpdateSailing()
 	}
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	const LyudSail::FSchoolDate Date(Now.GetYear(), Now.GetMonth(), Now.GetDay());
-	LP::SailPeople::Apply(*Sim, LP::SailPeople::ProgramsAt(*SailParams, Date, PeopleLifeLocal::PeopleDayHour(Now), Sim->bDayOff, LP::SailPeople::ReadConds(*Sim)));
+	LP::SailPeople::Apply(*Sim, LP::SailPeople::ProgramsAt(*SailParams, Date, LyudMath::DayHour(Now), Sim->bDayOff, LP::SailPeople::ReadConds(*Sim)));
 }
 
 void UPeopleLifeSubsystem::GetSailors(TArray<FLyudSailorNow>& Out) const
