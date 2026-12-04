@@ -24,6 +24,7 @@ staff (Content/City/city_plan.json), the item table and the strings, and proves 
   for more than the pieces.
 """
 import collections
+import math
 import json
 import os
 import re
@@ -64,7 +65,10 @@ def warn(m):
 
 
 def hours_set(h):
-    a, b = int(h[0]), int(h[1])
+    # fractional hours ([15, 15.6]: the band's first 36 minutes) cover the hours they touch
+    a, b = int(math.floor(float(h[0]))), int(math.ceil(float(h[1])))
+    if float(h[0]) == float(h[1]):
+        return set()
     if a == b:
         return set()
     if (a, b) == (0, 24):
@@ -107,6 +111,8 @@ def main():
     things, acts, shops = data["things"], data["acts"], data["shops"]
     topics, texts, colls, regulars = data["topics"], data["texts"], data["collections"], data["regulars"]
     quests = [q for q in qfile["quests"] if q.get("from") == "tools/city/interiors.py"]
+    if not I.CONTENT_EXTRA["places"]:
+        I.load_content()  # the content files' own places (the yacht school's boathouse) and their staff
     staff_of = {pl["id"]: {r[0] for r in pl["staff"]} for pl in I.places(plan)}
 
     def staffed(t):
@@ -503,7 +509,7 @@ def main():
         stg_list = q["stages"]
         for n, st in enumerate(stg_list):
             for o in st["objectives"]:
-                if o["event"] != "have":
+                if o["event"] != "have" or st.get("no_skip"):  # no_skip: later steps never jump over it (LyudQuests.cpp)
                     continue
                 for m in range(n + 1, len(stg_list)):
                     if not any(x["event"] != "have" for x in stg_list[m]["objectives"]):

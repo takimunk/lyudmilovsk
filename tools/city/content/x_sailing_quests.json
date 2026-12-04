@@ -1,0 +1,17 @@
+{
+ "_doc": "The yacht school's small quests (docs/yacht_school.md, 'Items'): the found items lucky_whistle, bottle_letter and race_mark were in the item table with no way to get them, and brass_screws / yacht_varnish were sold for a quest that did not exist. Each found item is a stage's reward (found while doing the stage's step), then brought back to the boathouse. Words: strings/x_sailing_quests.json.",
+ "quests": [
+  {"id": "sail_brave", "kind": "side", "start_on": {"event": "do", "target": "sail_lockers"}, "stages": [
+   {"id": "slip", "objectives": [{"id": "hose", "event": "do", "target": "sail_wash"}], "reward": {"items": {"lucky_whistle": 1}}},
+   {"id": "back", "objectives": [{"id": "whistle", "event": "have", "target": "lucky_whistle"}, {"id": "coach", "event": "do", "target": "sail_coach_desk"}], "reward": {"rubles": 15}}]},
+  {"id": "sail_bottle", "kind": "side", "start_on": {"event": "do", "target": "sail_deck"}, "stages": [
+   {"id": "shore", "objectives": [{"id": "wreck", "event": "reach", "target": "boat_wreck"}], "reward": {"items": {"bottle_letter": 1}}},
+   {"id": "log", "objectives": [{"id": "bottle", "event": "have", "target": "bottle_letter"}, {"id": "logbook", "event": "do", "target": "sail_logbook"}], "reward": {"rubles": 20}}]},
+  {"id": "sail_lost_mark", "kind": "side", "start_on": {"event": "do", "target": "sail_mast"}, "stages": [
+   {"id": "search", "objectives": [{"id": "mouth", "event": "reach", "target": "brook_mouth"}], "reward": {"items": {"race_mark": 1}}},
+   {"id": "carry", "objectives": [{"id": "mark", "event": "have", "target": "race_mark"}, {"id": "bosun", "event": "do", "target": "sail_carry"}], "reward": {"rubles": 40}}]},
+  {"id": "sail_bosun_boat", "kind": "side", "start_on": {"event": "do", "target": "sail_carry"}, "stages": [
+   {"id": "shop", "no_skip": true, "objectives": [{"id": "screws", "event": "have", "target": "brass_screws"}, {"id": "varnish", "event": "have", "target": "yacht_varnish"}]},
+   {"id": "build", "objectives": [{"id": "hull", "event": "do", "target": "sail_old_hull"}], "reward": {"rubles": 30}}]}
+ ]
+}

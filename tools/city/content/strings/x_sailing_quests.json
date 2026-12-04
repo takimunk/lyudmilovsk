@@ -1,0 +1,163 @@
+{
+ "_doc": "The yacht school's small quests (x_sailing_quests.json): quest.<id>.title|desc|done, quest.<id>.<stage>.log, quest.<id>.<objective>.obj.",
+ "quest.sail_brave.title": {
+  "ru": "Счастливый свисток",
+  "en": "The lucky whistle",
+  "ja": "幸運の笛"
+ },
+ "quest.sail_brave.desc": {
+  "ru": "В раздевалке рыдает малыш из «Оптимистов»: потерял свисток, без него в лодку не сядет. Последний раз свистел на слипе.",
+  "en": "A little one from the Optimists is crying in the changing room: lost his whistle and won't get in a boat without it. He last blew it on the slip.",
+  "ja": "更衣室でオプティミストの小さな子が泣いている。笛をなくして、あれがないとボートに乗らないという。最後に吹いたのはスリップだった。"
+ },
+ "quest.sail_brave.slip.log": {
+  "ru": "Свисток где-то на слипе. Если окатить его из шланга, песок сойдёт.",
+  "en": "The whistle is somewhere on the slip. Hosing it down would wash the sand off.",
+  "ja": "笛はスリップのどこかにある。ホースで流せば砂がとれるはず。"
+ },
+ "quest.sail_brave.back.log": {
+  "ru": "Свисток нашёлся. Отдать его тренеру в классе.",
+  "en": "Found the whistle. Give it to the coach in the classroom.",
+  "ja": "笛が見つかった。教室のコーチに渡そう。"
+ },
+ "quest.sail_brave.hose.obj": {
+  "ru": "Окатить слип из шланга",
+  "en": "Hose down the slip",
+  "ja": "スリップをホースで流す"
+ },
+ "quest.sail_brave.whistle.obj": {
+  "ru": "Свисток в кармане",
+  "en": "The whistle in the pocket",
+  "ja": "笛をポケットに"
+ },
+ "quest.sail_brave.coach.obj": {
+  "ru": "Отдать тренеру",
+  "en": "Give it to the coach",
+  "ja": "コーチに渡す"
+ },
+ "quest.sail_brave.done": {
+  "ru": "Тренер повесил свисток малышу на шею. Через полчаса тот уже свистел с воды так, что слышала вся бухта.",
+  "en": "The coach hung the whistle round the little one's neck. Half an hour later he was whistling from the water so the whole bay could hear.",
+  "ja": "コーチが笛を子どもの首にかけた。三十分後には、湾じゅうに聞こえるくらい水の上から吹いていた。"
+ },
+ "quest.sail_bottle.title": {
+  "ru": "Бутылка с письмом",
+  "en": "Message in a bottle",
+  "ja": "瓶の手紙"
+ },
+ "quest.sail_bottle.desc": {
+  "ru": "С балкона стартёра видно, как волна катает у берега что-то зелёное и блестящее. Течение несёт к старой лодке на пляже.",
+  "en": "From the starter's balcony you can see the waves rolling something green and shiny near the shore. The current carries it toward the old wreck on the beach.",
+  "ja": "スタート台のバルコニーから、波が岸辺で緑に光るものを転がしているのが見える。流れは浜の古い難破船のほうへ運んでいる。"
+ },
+ "quest.sail_bottle.shore.log": {
+  "ru": "Дойти до старой лодки на пляже, пока бутылку не унесло обратно.",
+  "en": "Get to the old wreck on the beach before the bottle is carried back out.",
+  "ja": "瓶がまた流される前に、浜の古い難破船まで行く。"
+ },
+ "quest.sail_bottle.log.log": {
+  "ru": "Бутылку нашёл. Находки с моря записывают в журнал школы.",
+  "en": "Found the bottle. Finds from the sea go into the school's log.",
+  "ja": "瓶を見つけた。海からの拾いものはヨット学校の日誌に記録する。"
+ },
+ "quest.sail_bottle.wreck.obj": {
+  "ru": "Найти бутылку у старой лодки",
+  "en": "Find the bottle by the old wreck",
+  "ja": "古い難破船のそばで瓶を探す"
+ },
+ "quest.sail_bottle.bottle.obj": {
+  "ru": "Бутылка в кармане",
+  "en": "The bottle in the pocket",
+  "ja": "瓶をポケットに"
+ },
+ "quest.sail_bottle.logbook.obj": {
+  "ru": "Записать в журнал школы",
+  "en": "Write it in the school's log",
+  "ja": "学校の日誌に書く"
+ },
+ "quest.sail_bottle.done": {
+  "ru": "Боцман развернул листок, прочитал и долго молчал. Потом вписал в журнал: «Принято с моря. Ответ отправим». Под этим расписался я.",
+  "en": "The bosun unrolled the sheet, read it and was silent a long while. Then he wrote in the log: \"Received from the sea. An answer will be sent.\" I signed under it.",
+  "ja": "ボースンは紙を広げて読み、長いこと黙っていた。それから日誌に「海より受領。返事を送る」と書いた。その下に僕が署名した。"
+ },
+ "quest.sail_lost_mark.title": {
+  "ru": "Пропавший знак",
+  "en": "The lost mark",
+  "ja": "なくなったブイ"
+ },
+ "quest.sail_lost_mark.desc": {
+  "ru": "На мачте сигнал, а гонок не будет: штормом унесло знак номер три, без него треугольник не поставить. Ветер дул к устью ручья.",
+  "en": "The signal is up on the mast, but there will be no races: the storm carried off mark number three, and without it there is no triangle. The wind was blowing toward the brook's mouth.",
+  "ja": "マストに信号は出ているが、レースはない。嵐で三番ブイが流され、三角コースが組めないのだ。風は小川の河口のほうへ吹いていた。"
+ },
+ "quest.sail_lost_mark.search.log": {
+  "ru": "Поискать знак на берегу у устья ручья.",
+  "en": "Look for the mark on the shore by the brook's mouth.",
+  "ja": "小川の河口の岸でブイを探す。"
+ },
+ "quest.sail_lost_mark.carry.log": {
+  "ru": "Знак нашёлся. Отнести его в лодочный зал, боцману.",
+  "en": "Found the mark. Carry it to the bosun in the boat hall.",
+  "ja": "ブイが見つかった。艇庫のボースンのところへ運ぶ。"
+ },
+ "quest.sail_lost_mark.mouth.obj": {
+  "ru": "Найти знак у устья",
+  "en": "Find the mark at the mouth",
+  "ja": "河口でブイを見つける"
+ },
+ "quest.sail_lost_mark.mark.obj": {
+  "ru": "Знак при себе",
+  "en": "The mark with me",
+  "ja": "ブイを持っている"
+ },
+ "quest.sail_lost_mark.bosun.obj": {
+  "ru": "Помочь боцману в лодочном зале",
+  "en": "Help the bosun in the boat hall",
+  "ja": "艇庫でボースンを手伝う"
+ },
+ "quest.sail_lost_mark.done": {
+  "ru": "Боцман подкачал буй, заклеил шов и сказал: «Вот это я понимаю — экипаж». В субботу знак номер три снова стоял у острова.",
+  "en": "The bosun pumped the mark up, patched the seam and said: \"Now that's what I call crew.\" On Saturday mark three stood by the island again.",
+  "ja": "ボースンはブイに空気を入れ、継ぎ目を貼り、「これぞクルーだ」と言った。土曜日、三番ブイはまた島のそばに立っていた。"
+ },
+ "quest.sail_bosun_boat.title": {
+  "ru": "Лодка боцмана",
+  "en": "The bosun's boat",
+  "ja": "ボースンのボート"
+ },
+ "quest.sail_bosun_boat.desc": {
+  "ru": "Пока таскали лодки, боцман пожаловался: на козлах стоит недостроенный «Кадет», а латунные шурупы и лак кончились. В хозяйственном на террасах они есть.",
+  "en": "While we carried the boats, the bosun grumbled: an unfinished Cadet stands on the trestles, and he is out of brass screws and varnish. The hardware shop on the terraces has them.",
+  "ja": "ボートを運びながら、ボースンがこぼした。架台に造りかけのカデットがあるのに、真鍮のねじとニスが切れたと。テラスの金物屋にある。"
+ },
+ "quest.sail_bosun_boat.shop.log": {
+  "ru": "Купить латунные шурупы и яхтенный лак в хозяйственном.",
+  "en": "Buy brass screws and yacht varnish at the hardware shop.",
+  "ja": "金物屋で真鍮のねじとヨット用ニスを買う。"
+ },
+ "quest.sail_bosun_boat.build.log": {
+  "ru": "Всё есть. Отнести боцману и помочь с корпусом.",
+  "en": "Got everything. Take it to the bosun and help with the hull.",
+  "ja": "全部そろった。ボースンに届けて船体を手伝う。"
+ },
+ "quest.sail_bosun_boat.screws.obj": {
+  "ru": "Латунные шурупы",
+  "en": "Brass screws",
+  "ja": "真鍮のねじ"
+ },
+ "quest.sail_bosun_boat.varnish.obj": {
+  "ru": "Яхтенный лак",
+  "en": "Yacht varnish",
+  "ja": "ヨット用ニス"
+ },
+ "quest.sail_bosun_boat.hull.obj": {
+  "ru": "Помочь с корпусом",
+  "en": "Help with the hull",
+  "ja": "船体を手伝う"
+ },
+ "quest.sail_bosun_boat.done": {
+  "ru": "Последний шуруп я завернул сам. Боцман провёл ладонью по лаку и сказал, что первый выход на воду — мой.",
+  "en": "I drove the last screw myself. The bosun ran his palm over the varnish and said the first sail in her is mine.",
+  "ja": "最後のねじは僕が締めた。ボースンはニスをなでて、最初に乗るのは君だと言った。"
+ }
+}
