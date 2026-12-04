@@ -1,4 +1,5 @@
 #include "NpcDialogue.h"
+#include "LyudSlate.h"
 #include "UI/LyudQuests.h"
 
 #include "Birds/BirdPawn.h"
@@ -392,12 +393,6 @@ namespace
 	const FLinearColor Paper(0.96f, 0.94f, 0.9f);
 	const FLinearColor Shade(0.f, 0.f, 0.f, 0.62f);
 
-	const FSlateBrush* Flat()
-	{
-		static FSlateColorBrush Brush(FLinearColor::White);
-		return &Brush;
-	}
-
 	/** Names over the heads: drawn where the director projected them. */
 	class SNpcLabels : public SLeafWidget
 	{
@@ -444,7 +439,7 @@ namespace
 				// the label sits above the head point
 				FVector2D TopLeft(Anchor.X - Box.X * 0.5f - Pad.X, Anchor.Y - Box.Y - Pad.Y * 2);
 				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(Box + Pad * 2, FSlateLayoutTransform(TopLeft)),
-					Flat(), ESlateDrawEffect::None, Shade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
+					LyudSlate::Flat(), ESlateDrawEffect::None, Shade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
 				float Y = TopLeft.Y + Pad.Y;
 				for (int32 i = 0; i < Rows.Num(); ++i)
 				{
@@ -473,7 +468,7 @@ namespace
 				SNew(SBox).WidthOverride(780)
 				.Visibility_Lambda([View] { return View->bTalking ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 				[
-					SNew(SBorder).BorderImage(Flat()).BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.025f, 0.78f))
+					SNew(SBorder).BorderImage(LyudSlate::Flat()).BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.025f, 0.78f))
 					.Padding(FMargin(22, 14))
 					[
 						SNew(SVerticalBox)

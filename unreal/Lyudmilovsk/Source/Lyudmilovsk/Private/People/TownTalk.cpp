@@ -1,4 +1,5 @@
 #include "People/TownTalk.h"
+#include "LyudSlate.h"
 
 #include "TownBarks.h"
 #include "TownChat.h"
@@ -86,11 +87,6 @@ namespace TownTalkLocal
 	constexpr float WrapWidth = 290.f;
 	constexpr float WrapWidthCJK = 270.f;
 
-	const FSlateBrush* BubbleBrush()
-	{
-		static FSlateColorBrush Brush(FLinearColor::White);
-		return &Brush;
-	}
 	FSlateFontInfo BubbleFont() { return FCoreStyle::GetDefaultFontStyle("Regular", 13); }
 	FSlateFontInfo BubbleNameFont() { return FCoreStyle::GetDefaultFontStyle("Bold", 10); }
 
@@ -217,11 +213,11 @@ namespace TownTalkLocal
 				TopLeft.Y = FMath::Clamp(TopLeft.Y, 8.0, FMath::Max(8.0, Size.Y - Full.Y - 8.0));
 				const FLinearColor Fade(1.f, 1.f, 1.f, It.Alpha);
 				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(Full, FSlateLayoutTransform(TopLeft)),
-					BubbleBrush(), ESlateDrawEffect::None, BubbleShade * Fade);
+					LyudSlate::Flat(), ESlateDrawEffect::None, BubbleShade * Fade);
 				// a small tail under it, toward the speaker
 				const double TailX = FMath::Clamp(Anchor.X, TopLeft.X + 10.0, TopLeft.X + Full.X - 10.0);
 				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2D(8.0, 7.0), FSlateLayoutTransform(FVector2D(TailX - 4.0, TopLeft.Y + Full.Y))),
-					BubbleBrush(), ESlateDrawEffect::None, BubbleShade * Fade);
+					LyudSlate::Flat(), ESlateDrawEffect::None, BubbleShade * Fade);
 				double Y = TopLeft.Y + Pad.Y;
 				if (!It.Name.IsEmpty())
 				{

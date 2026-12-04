@@ -1,4 +1,5 @@
 #include "Animals/AnimalFriends.h"
+#include "LyudSlate.h"
 
 #include "AnimalSim.h"
 #include "Animals/AnimalActor.h"
@@ -237,12 +238,6 @@ namespace
 
 	FVector SimToUE(const LyudAnimals::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
 
-	const FSlateBrush* FlatBrush()
-	{
-		static FSlateColorBrush Brush(FLinearColor::White);
-		return &Brush;
-	}
-
 	/** The little box a friend's name is typed in. */
 	class SAnimalNamePopup : public SCompoundWidget
 	{
@@ -260,7 +255,7 @@ namespace
 			const FLinearColor Warm(1.f, 0.78f, 0.45f), Paper(0.96f, 0.94f, 0.9f), Shade(0.f, 0.f, 0.f, 0.78f);
 			ChildSlot.HAlign(HAlign_Center).VAlign(VAlign_Center)
 			[
-				SNew(SBorder).BorderImage(FlatBrush()).BorderBackgroundColor(Shade).Padding(FMargin(28.f, 20.f))
+				SNew(SBorder).BorderImage(LyudSlate::Flat()).BorderBackgroundColor(Shade).Padding(FMargin(28.f, 20.f))
 				[
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight()

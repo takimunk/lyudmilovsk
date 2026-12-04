@@ -1,4 +1,5 @@
 #include "Animals/AnimalNameTags.h"
+#include "LyudSlate.h"
 
 #include "AnimalSim.h"
 #include "Animals/AnimalActor.h"
@@ -45,12 +46,6 @@ namespace
 	const FLinearColor Paper(0.96f, 0.94f, 0.9f);
 	const FLinearColor Shade(0.f, 0.f, 0.f, 0.62f);
 
-	const FSlateBrush* Flat()
-	{
-		static FSlateColorBrush Brush(FLinearColor::White);
-		return &Brush;
-	}
-
 	class SAnimalTags : public SLeafWidget
 	{
 	public:
@@ -77,7 +72,7 @@ namespace
 				const FVector2D Anchor = L.Pixel * Scale;
 				const FVector2D TopLeft(Anchor.X - Box.X * 0.5f - Pad.X, Anchor.Y - Box.Y - Pad.Y * 2);
 				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(Box + Pad * 2, FSlateLayoutTransform(TopLeft)),
-					Flat(), ESlateDrawEffect::None, Shade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
+					LyudSlate::Flat(), ESlateDrawEffect::None, Shade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
 				float Y = TopLeft.Y + Pad.Y;
 				FSlateDrawElement::MakeText(Out, Layer + 1, Geometry.ToPaintGeometry(NameSize, FSlateLayoutTransform(FVector2D(Anchor.X - NameSize.X * 0.5f, Y))),
 					L.Name, NameFont, ESlateDrawEffect::None, Warm * FLinearColor(1, 1, 1, L.Alpha));
