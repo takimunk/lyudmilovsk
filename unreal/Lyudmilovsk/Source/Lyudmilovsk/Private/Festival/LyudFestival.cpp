@@ -3397,6 +3397,17 @@ void ALyudMeteors::Setup(double InEndsAt)
 	Streak->RegisterComponent();
 }
 
+void ALyudMeteors::Configure(double InEndsAt, const FVector& InRadiant, float InMeanGap)
+{
+	EndsAt = InEndsAt;
+	if (!InRadiant.IsNearlyZero())
+	{
+		Radiant = InRadiant.GetSafeNormal();
+	}
+	MeanGap = FMath::Max(2.f, InMeanGap);
+	Next = FMath::Min(Next, MeanGap);
+}
+
 void ALyudMeteors::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
@@ -3422,14 +3433,14 @@ void ALyudMeteors::Tick(float DeltaTime)
 		const float Az = FMath::DegreesToRadians(Rand() * 360.f), El = FMath::DegreesToRadians(30.f + Rand() * 40.f);
 		const FVector Sky(FMath::Cos(Az) * FMath::Cos(El), FMath::Sin(Az) * FMath::Cos(El), FMath::Sin(El));
 		From = Cam + Sky * 300000.f;
-		const FVector Radiant = FVector(-0.5f, 0.6f, 0.6f).GetSafeNormal();
 		Dir = (Sky - Radiant * FVector::DotProduct(Sky, Radiant)).GetSafeNormal();
 		Dir = (Dir - Sky * FVector::DotProduct(Dir, Sky)).GetSafeNormal();
 		if (Dir.IsNearlyZero()) Dir = FVector::CrossProduct(Sky, FVector::UpVector).GetSafeNormal();
 		Life = 0.5f + Rand() * 0.8f;
 		Length = 18000.f + Rand() * 30000.f;
 		T = 0.f;
-		Next = 4.f + Rand() * 22.f;
+		// the gaps between meteors are random (exponential about the mean, never under 2 s)
+		Next = FMath::Max(2.f, -MeanGap * FMath::Loge(FMath::Max(1e-3f, Rand())));
 		Fallen++;
 	}
 	T += DeltaTime;
