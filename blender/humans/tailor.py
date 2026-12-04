@@ -105,18 +105,6 @@ def loosen(garment, basemesh, rule, blend=None, smooth=8, keep_inside=0.004):
                 d.co = me.vertices[i].co
 
 
-def tint_image(img, rgb, strength=1.0, contrast=1.0):
-    """Recolours a texture: keeps its luminance detail, replaces its hue with rgb."""
-    px = np.array(img.pixels[:]).reshape(-1, 4)
-    lum = px[:, :3] @ np.array([0.2126, 0.7152, 0.0722])
-    m = lum.mean() if lum.mean() > 1e-4 else 1.0
-    rel = np.clip(((lum / m) - 1.0) * contrast + 1.0, 0, 3)
-    col = np.outer(rel, rgb)
-    px[:, :3] = px[:, :3] * (1 - strength) + np.clip(col, 0, 1) * strength
-    img.pixels[:] = px.ravel()
-    img.update()
-
-
 def edit_textures(obj, fn, name):
     """Runs fn(pixels Nx4 array, width, height) on a copy of each colour texture of obj."""
     done = {}
@@ -218,55 +206,6 @@ def opaque(obj):
                     for l in list(n.inputs["Alpha"].links):
                         mat.node_tree.links.remove(l)
                     n.inputs["Alpha"].default_value = 1.0
-
-
-def split_by_texture_region(obj, region_fn, new_name):
-    """Gives the faces whose UV centroid satisfies region_fn(u, v) their own material (a copy)."""
-    me = obj.data
-    uv = me.uv_layers.active.data
-    base = me.materials[0]
-    mat = base.copy()
-    mat.name = new_name
-    me.materials.append(mat)
-    idx = len(me.materials) - 1
-    for p in me.polygons:
-        us = [uv[li].uv for li in p.loop_indices]
-        u = sum(x[0] for x in us) / len(us)
-        v = sum(x[1] for x in us) / len(us)
-        if region_fn(u, v):
-            p.material_index = idx
-    return mat
-
-
-def colourful_faces(obj, min_chroma=0.06, radius=6):
-    """region_fn for split_by_texture_region: True where obj's first texture is colourful around
-    the UV point (the tie pattern on a MakeHuman shirt+tie texture)."""
-    for n in obj.data.materials[0].node_tree.nodes:
-        if n.type == "TEX_IMAGE" and n.image:
-            w, h = n.image.size
-            px = np.array(n.image.pixels[:]).reshape(h, w, 4)
-            c = (px[..., :3].max(axis=2) - px[..., :3].min(axis=2)) > min_chroma
-
-            def fn(u, v):
-                x, y = int(u % 1.0 * w), int(v % 1.0 * h)
-                win = c[max(0, y - radius):y + radius + 1, max(0, x - radius):x + radius + 1]
-                return win.mean() > 0.3 if win.size else False
-            return fn
-    return lambda u, v: False
-
-
-def colourful_region_bbox(obj, min_chroma=0.06):
-    """UV bounding box of the colourful pixels of obj's first texture (the tie on a shirt+tie)."""
-    for n in obj.data.materials[0].node_tree.nodes:
-        if n.type == "TEX_IMAGE" and n.image:
-            w, h = n.image.size
-            px = np.array(n.image.pixels[:]).reshape(h, w, 4)
-            c = px[..., :3].max(axis=2) - px[..., :3].min(axis=2)
-            ys, xs = np.nonzero(c > min_chroma)
-            lo_u, hi_u = np.percentile(xs, [1, 99]) / w
-            lo_v, hi_v = np.percentile(ys, [1, 99]) / h
-            return lo_u - 0.01, hi_u + 0.01, lo_v - 0.01, hi_v + 0.01
-    return None
 
 
 def flat_fabric(mat, rgb, name, size=512, noise=0.05, stripes=None, seed=1):

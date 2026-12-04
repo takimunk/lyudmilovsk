@@ -116,12 +116,6 @@ def add_ue_rig(basemesh):
 
 # ------------------------------------------------------------------------------------- assets
 
-def asset_path(name, subdir):
-    p = services()["AssetService"].find_asset_absolute_path(name, asset_subdir=subdir)
-    if p is None:
-        raise FileNotFoundError("%s/%s not installed (see README.md: asset packs)" % (subdir, name))
-    return p
-
 
 def find_mhclo(folder, subdir="clothes"):
     """Asset by its folder name (folder names are unique; .mhclo file names are not always)."""

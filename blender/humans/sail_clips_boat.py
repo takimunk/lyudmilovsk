@@ -441,12 +441,6 @@ def sail_opti_bail(r, t, T):
 
 # ---------------------------------------------------------------------------------------------- the cadet's crew
 
-def crew_state(B, s=1, h=0.3):
-    st = helm_state(B, s, h)
-    k = kb(B)
-    st["pelvis"] = st["pelvis"] + Vector((0, 0.0, 0.0))
-    return st
-
 
 @clip("Sail_Crew_Jib", 6.0, mirror=True, frame="boat", boat="cadet", scene="boat",
       about="cadet crew (a teenager) forward on the windward side, hiking with the helm, trimming the jib sheet from the lee fairlead")

@@ -133,12 +133,6 @@ def boolean(target, cutter, op="DIFFERENCE"):
     bpy.data.objects.remove(cutter)
 
 
-def cut_z(x):
-    """Height of the lid's cut at depth x (front +D/2 low, back -D/2 high)."""
-    t = (x + D / 2) / D
-    return CUT_BACK + (CUT_FRONT - CUT_BACK) * t
-
-
 def split_by_plane(obj, keep_above, offset):
     """Cuts obj along the slanted lid plane (moved by offset along Z) and keeps the part above or below."""
     bm = bmesh.new()

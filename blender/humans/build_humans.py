@@ -48,12 +48,6 @@ def _z(co):
 
 # ------------------------------------------------------------------ garment rules (metres)
 
-def wild_hair(co, w):
-    """Hair standing out every which way: distance from the scalp varies in lumpy tufts."""
-    x, y, z = co[:, 0], co[:, 1], co[:, 2]
-    n = (np.sin(x * 61 + 1.3) * np.sin(y * 53 + 0.7) + np.sin(z * 47 + 2.1) * np.sin((x + y) * 39)) * 0.5
-    return 0.012 + 0.05 * np.clip(n, 0, None) ** 0.7
-
 
 def snug_knit(co, w):
     return 0.012 + 0.006 * wsum(w, ARMS)
