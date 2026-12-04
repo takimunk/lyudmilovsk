@@ -238,6 +238,11 @@ namespace
 			W = W2;
 			H = H2;
 		}
+		// The mips' bulk data stays in memory after the upload: a transient texture cannot be reloaded from disk, so the
+		// engine keeps its CPU copy (as large as the texture on the GPU) for when the resource is made again. Marking it
+		// BULKDATA_SingleUse before UpdateResource would let the first upload discard it, but any later UpdateResource
+		// (an engine-side texture refresh, the editor) would then find no pixels; that is left alone until it can be tried
+		// in the engine, and sharing the textures per species (SharedLeafDetail, the bake cache) is what keeps them few.
 		T->UpdateResource();
 		return T;
 	}
