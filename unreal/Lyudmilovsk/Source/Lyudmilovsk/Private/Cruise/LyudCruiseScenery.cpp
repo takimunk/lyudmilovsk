@@ -145,7 +145,7 @@ void ULyudCruiseScenery::Make()
 	Seascape = World->SpawnActor<ALyudCruiseSeascape>(ALyudCruiseSeascape::StaticClass(), FTransform::Identity, P);
 	if (Seascape)
 	{
-		Seascape->Setup();
+		// (the islands' kit is read by Tick when he first comes to the stage: most of a game is played in the town)
 		Wake = NewObject<ULyudShipWake>(Seascape, TEXT("StageWake"));
 		Wake->SetupAttachment(Seascape->GetRootComponent());
 		Wake->RegisterComponent();
@@ -188,6 +188,13 @@ void ULyudCruiseScenery::Tick(float DeltaTime)
 		}
 	}
 	const FLyudCruiseView& View = Cruise->View();
+	// the islands: their meshes are read the first time he is in the stage's waters or aboard (he comes through a fade),
+	// before they are first placed
+	if (!bSeascapeRead && Seascape && (bSeaHeld || View.bHeroAboard || bAboard))
+	{
+		bSeascapeRead = true;
+		Seascape->Setup();
+	}
 	if (View.bHeroAboard != bAboard)
 	{
 		if (View.bHeroAboard)
