@@ -35,6 +35,13 @@ namespace LyudPrimitive
 		return C;
 	}
 
+	/** The engine's BasicShapeMaterial, loaded on the first call (kept alive by the shared instances made from it). */
+	inline UMaterialInterface* BasicShapeMaterial()
+	{
+		static UMaterialInterface* Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+		return Basic;
+	}
+
 	/** Shared colours: one rooted material instance of the engine's BasicShapeMaterial per colour, for everything that asks
 	 *  (never freed: a handful). Null if the engine material can't be loaded. Game thread. */
 	inline UMaterialInstanceDynamic* BasicPaint(const FLinearColor& Tint)

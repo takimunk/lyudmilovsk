@@ -1,4 +1,5 @@
 #include "Letters/LyudLetters.h"
+#include "LyudPrimitive.h"
 
 #include "Letters/LettersModel.h"
 #include "People/LyudTownRumours.h"
@@ -70,12 +71,6 @@ namespace LyudLettersImpl
 		return std::string(Conv.Get(), (size_t)Conv.Length());
 	}
 
-	UMaterialInterface* BasicShapeMaterial()
-	{
-		static UMaterialInterface* Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-		return Basic;
-	}
-
 	/** The name key of a letter's sender: a key already, or a person's key (npc.<key>.name). */
 	FString FromKey(const std::string& From)
 	{
@@ -119,7 +114,7 @@ UStaticMeshComponent* ALyudPostbox::Part(UStaticMesh* Mesh, const FVector& Loc, 
 	C->SetCollisionProfileName(TEXT("BlockAll"));
 	C->bAffectDistanceFieldLighting = false;
 	C->SetCullDistance(9000.f);
-	if (UMaterialInstanceDynamic* MID = ALyudGoodsItem::SharedMaterial(LyudLettersImpl::BasicShapeMaterial(), Color))
+	if (UMaterialInstanceDynamic* MID = ALyudGoodsItem::SharedMaterial(LyudPrimitive::BasicShapeMaterial(), Color))
 	{
 		C->SetMaterial(0, MID);
 	}
