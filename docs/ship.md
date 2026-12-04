@@ -667,7 +667,7 @@ Stamps (collection `poker`): `poker/ship_albert` ... `poker/ship_lev` (beat each
   `birds`/`colony`, `long`/`anchorage`), `NumShown()`, `SetRealRock(bool)`. `ALyudMotorShip::Horn(int32 Blasts)`.
 - `ALyudSea`: `SetSurfaceDrift(FVector2D cm/s)`, `SetTideHold(Owner, bHold, BlendSeconds)`, `IsTideHeld()`,
   `TrueTideOffsetCm()`, `SetCalmFootprint(...)`, `ClearCalmFootprint()`, `CalmAt`, `SetSeaStateCap(HsM)`, `SetDryZone`.
-  `ULyudSoundscape::SetOpenSea(bool)`.
+  `ULyudSoundscapeSubsystem::SetOpenSea(bool)`.
 - `ULyudShipBand::Get(World)`: `IsPlaying()`, `CurrentTuneId()`, `CurrentTuneKey()`, `CurrentSet()`, `CurrentNumber()` (-1 in a
   pause: the moment for applause), `PlayTest`, `PlayNext`, `StopTest`.
 - People: `UPeopleLifeSubsystem::SetCondition("cruise_season", ...)` every 2 s; counters ask `StaffOnShift("P-SHIP", role)`.

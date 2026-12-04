@@ -491,7 +491,7 @@ def main():
     pack = build_pack(mats)
     cigs = build_cigarettes(mats)
     lighter = build_lighter(mats)
-    # the ten in the pack, as the game puts them (UE: SmokingKit::CigaretteSlot): for the overlap check only
+    # the ten in the pack, as the game puts them (UE: SmokingKit::Slot): for the overlap check only
     probes = []
     for row in range(2):
         for col in range(5):

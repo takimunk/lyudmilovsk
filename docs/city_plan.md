@@ -55,7 +55,7 @@ behind the face, then steps up to T1 (`W1_RAMP_START`, `W1_RAMP` 0.4 m), so ever
 block (`blender/city/buildings/promenade_unit.py`, placed at the unit's `front`; its trade is `variant`; docs/city_interiors.md).
 Wall stairs run along the face (two flights and a landing, 2.4 m wide) about every 110 m, offset from
 wall to wall so the way up zigzags; grand stairs (8-10 m wide) go straight up on the main axis (Y 905) and on the
-Cascade (Y 760). Windows: warm light at night when the flat is occupied (`UPeopleLifeSubsystem::OnWindowLight`).
+Cascade (Y 760). Windows: warm light at night when the flat is occupied (`UPeopleLifeSubsystem` via `ULyudCityWindowsSubsystem::SetFlatLit`).
 
 ### Built by
 

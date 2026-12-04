@@ -546,7 +546,7 @@ have, by persona, weekday and weather: a fisherman mending nets at the boat shed
 mornings, going out in the evening; a beekeeper in the old orchard in warm months (the hives); the birdwatcher in the
 hide (`bird_hide`) at dusk when the starlings come in (the ornithologist from `quest/ornithologist`, if his schedule
 allows); couples and pensioners walking the shoulder trail (`town` trail) to the belvedere and back on fine afternoons,
-sitting on its benches (the seats are already `ULyudPublicSpots` spots); children at the spring and the brook's stones
+sitting on its benches (the seats are already `ULyudPublicSpotsSubsystem` spots); children at the spring and the brook's stones
 after school; a dog walker on the cliff walk; nobody in heavy rain, more people on festival days and Sundays. Add the
 places and their slots the way `tools/town/sanatorium_guests.py` adds the guests (an idempotent post-step over
 `townsfolk.json`/`town_places.json`/`activities`, because `town_life.py` does not rebuild on current inputs), with the
@@ -588,7 +588,7 @@ Mac shots of each interaction, bench.
 (`docs/transport.md`: the swept wing, its coffee bar with `coffee` goods; `stations-v3` dresses the halls). Make it the
 club's front door: the coffee bar served by its barista through item 27's counter service (a line in the morning, the
 cup set on the counter, the regulars' "the usual"), a departures board that shows the real next cabins of the Sun line
-(from `ULyudTransport`'s schedule, flipping like a split-flap with a clack), a ticket punch and a travel card with a
+(from `ULyudTransportSubsystem`'s schedule, flipping like a split-flap with a clack), a ticket punch and a travel card with a
 stamp per station (a collection "Все станции" in `collections.json`, paid off by item 30's rules: a badge in the diary
 when all seven are stamped), a lost-and-found shelf where residents' lost things turn up and can be handed back to their
 owners (a line and a small gift each), the station's lights coming on at dusk with the club's sign. Coordinate with the
@@ -671,7 +671,7 @@ the soundscape mix unchanged at night.
 some households have a dog that a resident walks on a leash morning and evening along their usual paths (the town-life
 walk activity carries an animal id; the dog follows at the owner's heel, sniffs, greets other dogs; the leash a simple
 cable between hand and collar, out of Lumen), cats that belong to a flat and sit on its window sill by day (the flats'
-windows from `ULyudCityWindows`: a sill spot per lit flat) or wait at its door at feeding time, the lady who feeds the
+windows from `ULyudCityWindowsSubsystem`: a sill spot per lit flat) or wait at its door at feeding time, the lady who feeds the
 yard cats walking out with her bowls at 8:00 and 18:30 (she exists only as a time in the model today), and hedgehogs at
 dusk in the yards and the old orchard from April to October (a new small animal: Blender model with UV check, a shuffle
 and a curl-up when the hero comes close; cats sniff them and back off). Residents talk to their pets and about them
@@ -681,7 +681,7 @@ model (owner and dog keep together, leash never stretched through a wall), peopl
 ## 47. Reading anywhere
 
 `[~] book-club 2026-11-21 (branch book-club: written and tested offline, Mac compile pending)` **Cloud-only. Brief (Opus 5.5):** The classics (`docs/books.md`, `SLyudBookReader`, `ULyudBenchSit`) can be read
-only on a park bench. Let a book on loan be read wherever the hero sits or rides: any public seat (`ULyudPublicSpots`
+only on a park bench. Let a book on loan be read wherever the hero sits or rides: any public seat (`ULyudPublicSpotsSubsystem`
 "bench" and "chair" spots, the sanatorium lounge, the café tables), the beach towel, the cable car cabin and the train's
 window seat (the clock moves as he reads, so a ride passes in pages), the hero's own room (item 19). Light matters: after
 dusk outdoors the page dims and a line says it is too dark, unless the headlamp (L) is on or a street lamp is near; rain
