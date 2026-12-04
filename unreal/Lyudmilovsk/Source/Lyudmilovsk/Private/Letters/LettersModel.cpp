@@ -893,5 +893,57 @@ namespace LyudLetters
 			const std::vector<std::string> F = Split(It->second, '\t');
 			PenAnswers.push_back({ Field(F, 0), Field(F, 1) });
 		}
+		Compact();
+	}
+
+	void FModel::Compact()
+	{
+		// A long game's save kept every card and letter for good. A delivered card is only counted afterwards (Got, GotDay),
+		// so the oldest go once there are more than KeepCards.
+		const size_t KeepCards = 64, KeepRead = 90;
+		if (Cards.size() > KeepCards)
+		{
+			size_t Drop = Cards.size() - KeepCards;
+			std::vector<FCard> Kept;
+			Kept.reserve(Cards.size());
+			for (const FCard& C : Cards)
+			{
+				if (Drop > 0 && C.bDelivered)
+				{
+					--Drop;
+					continue;
+				}
+				Kept.push_back(C);
+			}
+			Cards.swap(Kept);
+		}
+		// A read letter with KeepRead newer read ones after it is out of reach (the mailbox offers the last 45 to read again;
+		// the diary has its own copy). Only those whose id can never be scheduled again go: a reply's number only grows (Got),
+		// an invitation and a thank-you are in Done. Her letters and the town's (once by the list itself) all stay.
+		size_t Read = 0;
+		for (const FLetter& L : Letters)
+		{
+			Read += L.bRead ? 1 : 0;
+		}
+		if (Read > KeepRead)
+		{
+			std::vector<FLetter> Kept;
+			Kept.reserve(Letters.size());
+			size_t Newer = Read;
+			for (FLetter& L : Letters)
+			{
+				if (L.bRead)
+				{
+					--Newer;
+					const bool bOnce = L.Kind == "reply" || L.Kind == "home" || ((L.Kind == "invite" || L.Kind == "thanks") && Done.count(L.Id) > 0);
+					if (Newer >= KeepRead && bOnce)
+					{
+						continue;
+					}
+				}
+				Kept.push_back(std::move(L));
+			}
+			Letters.swap(Kept);
+		}
 	}
 }

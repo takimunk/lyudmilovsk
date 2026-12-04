@@ -242,6 +242,8 @@ namespace LyudLetters
 
 	private:
 		void Schedule(FLetter&& L);
+		/** Drops the oldest delivered cards and read letters once there are many (from LoadState only: no index is held then). */
+		void Compact();
 		void StepPen(const FTime& Now, const FFacts& Facts, FEvents& Out);
 		int NextArrival(const FTime& Now) const;
 	};
