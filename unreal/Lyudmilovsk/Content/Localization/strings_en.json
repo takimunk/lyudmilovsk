@@ -667,6 +667,8 @@
  "ui.help.screen": "Tab or I — inventory, J — journal, M — map",
  "ui.help.wear": "L — head lamp, right mouse button — binoculars",
  "ui.help.camera": "V — camera: mouse wheel — focus, left button — shutter, R — rewind the film; P — album",
+ "ui.help.swim": "In the water: W A S D — swim, C or Ctrl — dive and go deeper, Space — up, Shift — slowly",
+ "ui.help.winter": "In winter, on snow that packs: G — make and throw a snowball; crouch and E — roll a ball for a snowman. Skates are put on from your things",
  "ui.help.menu": "F10 — game menu (Esc in the built game; in the editor Esc stops play)",
  "ui.help.dev": "F7 — developer mode: time, weather, teleport, quests, items, birds",
  "ui.help.help": "H — this list",
