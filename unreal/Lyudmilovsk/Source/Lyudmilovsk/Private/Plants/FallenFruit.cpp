@@ -24,6 +24,9 @@ AFallenFruit::AFallenFruit()
 	Mesh->SetCanEverAffectNavigation(false);
 	Mesh->LightingChannels.bChannel0 = true;
 	Mesh->LightingChannels.bChannel1 = true;
+	// An apple or a plum in the grass is lost to the eye past 40 m (16 m on Low, r.ViewDistanceScale 0.4), and an orchard
+	// drops dozens of them, so none is tested or drawn beyond that. Set once, here.
+	Mesh->SetCullDistance(4000.f);
 	SetCanBeDamaged(false);
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = false;
