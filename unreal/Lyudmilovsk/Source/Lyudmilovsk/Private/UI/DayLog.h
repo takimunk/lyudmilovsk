@@ -125,6 +125,8 @@ namespace LyudDayLog
 		FData Data;
 		/** The days with anything in them, oldest first. */
 		std::vector<FDay> Days;
+		/** No more days than this are kept (the oldest go first). */
+		static constexpr size_t MaxDays = 366;
 
 		/** An event of the game on a day (true if it counted for a topic). */
 		bool Note(int Day, const std::string& Event, const std::string& Target, int N = 1);

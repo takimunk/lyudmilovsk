@@ -312,6 +312,11 @@ namespace LyudDayLog
 				return *It;
 			}
 		}
+		// a year of pages is kept: a newer day pushes the oldest out (the save and the «Дни» pages stop growing)
+		if (Days.size() >= MaxDays && Day > Days.front().Day)
+		{
+			Days.erase(Days.begin());
+		}
 		FDay D;
 		D.Day = Day;
 		// kept in order (a load or a dev jump can go back)
@@ -575,5 +580,9 @@ namespace LyudDayLog
 			Days.push_back(D);
 		}
 		std::sort(Days.begin(), Days.end(), [](const FDay& A, const FDay& B) { return A.Day < B.Day; });
+		if (Days.size() > MaxDays)
+		{
+			Days.erase(Days.begin(), Days.end() - (std::ptrdiff_t)MaxDays);
+		}
 	}
 }
