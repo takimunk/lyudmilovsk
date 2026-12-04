@@ -12,7 +12,6 @@
 #include "Plants/FallenFruit.h"
 #include "Plants/ForestCover.h"
 #include "Plants/GameCalendar.h"
-#include "Plants/PlantMeshes.h"
 #include "Plants/PlantModel.h"
 #include "Plants/ProceduralGrass.h"
 #include "Plants/ProceduralPlant.h"

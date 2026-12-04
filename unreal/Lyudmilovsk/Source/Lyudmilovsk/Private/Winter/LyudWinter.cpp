@@ -31,7 +31,6 @@
 #include "Plants/ProceduralGrass.h"
 #include "Plants/ProceduralPlant.h"
 #include "Plants/ProceduralVine.h"
-#include "Railway/LyudRailway.h"
 #include "RenderingThread.h"
 #include "RHICommandList.h"
 #include "Sea/LyudSea.h"
