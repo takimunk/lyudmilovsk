@@ -1036,6 +1036,14 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
 	if (!Mug || !Reach)
 	{
+		// the mug went before it was poured (it is made ready only at the end of the pour): the coffee paid for comes back
+		if (!Mug)
+		{
+			if (ULyudInventory* Inv = ULyudInventory::Get(this))
+			{
+				Inv->Earn(CoffeePrice);
+			}
+		}
 		Pour = EPour::None;
 		Stream->SetVisibility(false);
 		if (Reach)

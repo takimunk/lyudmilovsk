@@ -174,14 +174,19 @@ def in_map_ue_m(where, p):
     in_map(where, p[0], p[1] - FACE, p[2] if len(p) > 2 else None)
 
 
-GROUND_SLOTS = {"stand", "staff", "visit", "sit_ground", "board", "counter", "grill", "vending", "booth"}
+# "stove": stove_tea is done on one's feet (activities.json pose "stand"), so its height is 0
+GROUND_SLOTS = {"stand", "staff", "visit", "sit_ground", "board", "counter", "grill", "vending", "booth", "stove"}
 
 
 def seat_height(where, h, kind=None):
-    """A slot's height: 0 for what is done on one's feet or on the ground, else a seat 0.2..1.3 m over its floor."""
+    """A slot's height: 0 for what is done on one's feet or on the ground, else a seat 0.2..1.3 m over its floor (a bed:
+    a mattress top, which may be a sleeping mat a few cm over a tent's floor; the lying clips put the body on it)."""
     if kind in GROUND_SLOTS:
         if not 0.0 <= h <= 1.3:
             bad(where, "height %.2f m" % h)
+    elif kind == "bed":
+        if not (0.05 <= h <= 1.3):
+            bad(where, "bed height %.2f m (a mattress top is 0.05..1.3 m over its floor)" % h)
     elif not (0.2 <= h <= 1.3):
         bad(where, "seat height %.2f m (a seat is 0.2..1.3 m over its floor)" % h)
 
