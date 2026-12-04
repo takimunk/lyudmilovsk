@@ -735,7 +735,9 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 		}
 	}
 
-	WoodMaterial->SetScalarParameterValue(TEXT("Snow"), ULyudWinterSubsystem::SnowOnBranches(GetWorld(), Season.Snow));
+	// where the winter runs the bark takes the branches' snow from MPC_LyudWinter as it is now (it shows the larger of the two:
+	// a value set here stayed till the next re-shape, white wood under needles the wind had already shaken bare)
+	WoodMaterial->SetScalarParameterValue(TEXT("Snow"), ULyudWinterSubsystem::SnowOnBranches(GetWorld(), -1.f) < 0.f ? Season.Snow : 0.f);
 	// a dead tree's wood greys as it stands
 	WoodMaterial->SetVectorParameterValue(TEXT("Tint"), FMath::Lerp(FLinearColor(0.82f, 0.82f, 0.86f, 1.f), FLinearColor::White, Sum.Vigour > 0.f ? 1.f : 0.f));
 	// past its snag years it is gone

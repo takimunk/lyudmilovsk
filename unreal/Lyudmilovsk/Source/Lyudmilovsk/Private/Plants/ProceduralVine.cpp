@@ -942,7 +942,9 @@ void AProceduralVine::Apply(float G, float Day, bool bWood)
 		Wood->SetVisibility(!Tubes.IsEmpty());
 		WoodG = G;
 	}
-	WoodMaterial->SetScalarParameterValue(TEXT("Snow"), ULyudWinterSubsystem::SnowOnBranches(GetWorld(), Season.Snow));
+	// where the winter runs the bark takes the branches' snow from MPC_LyudWinter as it is now (it shows the larger of the two:
+	// a value set here stayed till the next re-shape, white wood under needles the wind had already shaken bare)
+	WoodMaterial->SetScalarParameterValue(TEXT("Snow"), ULyudWinterSubsystem::SnowOnBranches(GetWorld(), -1.f) < 0.f ? Season.Snow : 0.f);
 	WoodMaterial->SetVectorParameterValue(TEXT("Tint"), FLinearColor::White);
 
 	// leaves on every other step or so, facing out of the wall, their tips hanging down it
