@@ -91,8 +91,7 @@ SWEEP_FROM, SWEEP_TO = 600.0, 1200.0
 # the milk round: the first doors of the post round (the houses on the terraces), before the postwoman's
 
 
-def load(p):
-    return TA.load(p)
+load = TA.load
 
 
 def dump(d):

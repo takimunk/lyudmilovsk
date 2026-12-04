@@ -81,9 +81,7 @@ WALK_STEP = 16.0
 BROOK_R = 70.0
 
 
-def load(path):
-    with open(path, encoding="utf-8") as f:
-        return json.load(f, object_pairs_hook=OD)
+load = TA.load
 
 
 def dump(d):
