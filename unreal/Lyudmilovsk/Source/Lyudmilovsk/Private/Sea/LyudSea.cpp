@@ -295,18 +295,31 @@ void ALyudSea::EnsureMaterial()
 	{
 		SeaMID = UMaterialInstanceDynamic::Create(SeaMaterial, this);
 	}
-	Surface->SetMaterial(0, SeaMID);
-	if (WaveTable)
+	// called every tick: the same instance on the surface with the same tables and coast sets nothing (five parameter
+	// names hashed and looked up a frame before); the tide and the clock are the tick's own
+	UTexture* const Depth = DepthTex && bDepthUploaded ? DepthTex.Get() : nullptr;
+	FMaterialSent& Sent = MaterialSent;
+	if (Sent.MID.Get() != SeaMID.Get() || Surface->GetMaterial(0) != SeaMID.Get() || Sent.WaveTable != WaveTable.Get() || Sent.Depth != Depth
+		|| Sent.LandSideX != LandSideX || Sent.OpenSeaDepthM != OpenSeaDepthM)
 	{
-		SeaMID->SetTextureParameterValue(TEXT("WaveTable"), WaveTable);
+		Sent.MID = SeaMID.Get();
+		Sent.WaveTable = WaveTable.Get();
+		Sent.Depth = Depth;
+		Sent.LandSideX = LandSideX;
+		Sent.OpenSeaDepthM = OpenSeaDepthM;
+		Surface->SetMaterial(0, SeaMID);
+		if (WaveTable)
+		{
+			SeaMID->SetTextureParameterValue(TEXT("WaveTable"), WaveTable);
+		}
+		if (Depth)
+		{
+			SeaMID->SetTextureParameterValue(TEXT("DepthMap"), Depth);
+		}
+		SeaMID->SetScalarParameterValue(TEXT("LandSideX"), LandSideX * 0.01f);
+		SeaMID->SetScalarParameterValue(TEXT("OpenSeaDepth"), OpenSeaDepthM);
+		SeaMID->SetScalarParameterValue(TEXT("Tide"), TideCm * 0.01f);
 	}
-	if (DepthTex && bDepthUploaded)
-	{
-		SeaMID->SetTextureParameterValue(TEXT("DepthMap"), DepthTex);
-	}
-	SeaMID->SetScalarParameterValue(TEXT("LandSideX"), LandSideX * 0.01f);
-	SeaMID->SetScalarParameterValue(TEXT("OpenSeaDepth"), OpenSeaDepthM);
-	SeaMID->SetScalarParameterValue(TEXT("Tide"), TideCm * 0.01f);
 	if (UnderwaterMaterial && !UnderMID)
 	{
 		UnderMID = UMaterialInstanceDynamic::Create(UnderwaterMaterial, this);
@@ -1213,9 +1226,15 @@ void ALyudSea::Tick(float DeltaSeconds)
 		}
 		SeaMID->SetVectorParameterValue(TEXT("SeaClock"), FLinearColor((float)WaveClock(), (float)Segments, MinStepCm * 0.01f, OpenSeaDepthM));
 		SeaMID->SetScalarParameterValue(TEXT("Tide"), TideCm * 0.01f);
-		if (Calm->IsSet() || bCalmSent)
+		// the patch's numbers change only with the sea state (its Inner) or SetCalmFootprint (which pushes them itself):
+		// a push forgets the frame's sample, so pushed every frame of the cruise's season it threw away the camera's
+		// sample just taken above, and the seabed and the swim worked it out again
+		const bool bCalm = Calm->IsSet();
+		if ((bCalm || bCalmSent) && (bCalm != bCalmSent || CalmSentTo.Get() != SeaMID.Get()
+			|| LyudWeather::FCalmFootprint::InnerFor(Field->Hs, CalmKeepM) != Calm->Inner))
 		{
-			bCalmSent = Calm->IsSet();
+			bCalmSent = bCalm;
+			CalmSentTo = SeaMID.Get();
 			PushCalm();
 		}
 	}
