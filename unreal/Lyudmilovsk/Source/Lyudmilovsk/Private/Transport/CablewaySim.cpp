@@ -1327,10 +1327,14 @@ namespace LyudTransport
 					}
 					// round a bend (the end station's wheel, a sheave) no faster than a gentle sideways pull allows, slowing
 					// before it
+					// Each sample's far end is the next sample's near end, so the heading found there is kept for it: half
+					// the rope look-ups of this loop, which ran for every moving cabin every step and was most of Step's
+					// time. (The near end is now C.S + Ah reached as (C.S + Ah - 2) + 2, the same point but for the lowest bit.)
+					V3 D1;
+					L.At(C.S, &D1);
 					for (float Ah = 0.f; Ah <= 48.f; Ah += 2.f)
 					{
-						V3 D0, D1;
-						L.At(C.S + Ah, &D0);
+						const V3 D0 = D1;
 						L.At(C.S + Ah + 2.f, &D1);
 						const float Cos = std::max(-1.f, std::min(1.f, D0.X * D1.X + D0.Y * D1.Y + D0.Z * D1.Z));
 						const float K = std::acos(Cos) / 2.f;          // 1/m
@@ -1490,6 +1494,15 @@ namespace LyudTransport
 	static const float WaveSpeed = 70.f;       // m/s along the rope
 	static const float Damping = 0.08f;
 
+	// Sets a rope motion value that has decayed below anything visible to exactly zero (see StepMotion).
+	static inline void FlushTiny(float& V)
+	{
+		if (std::fabs(V) < 1e-30f)
+		{
+			V = 0.f;
+		}
+	}
+
 	void FNetwork::StepMotion(float Dt, const V3& Wind)
 	{
 		Dt = std::min(Dt, 0.05f);
@@ -1533,6 +1546,16 @@ namespace LyudTransport
 			const float W1 = 3.14159265f * WaveSpeed / Len;
 			M.Vh += (W1 * W1 * (TargetH - M.Qh) - 2.f * Damping * W1 * M.Vh) * Dt;
 			M.Qh += M.Vh * Dt;
+			// A span with no cabin and no wind rings down towards zero forever, and most of its values end up as
+			// denormal floats, which x86 handles many times slower (the whole step went from ~3 to ~14 us). Anything
+			// below 1e-30 m is never visible, so it is flushed to zero; the results differ only in the lowest bits.
+			for (int K = 0; K < 2; K++)
+			{
+				FlushTiny(M.Qv[K]);
+				FlushTiny(M.Vv[K]);
+			}
+			FlushTiny(M.Qh);
+			FlushTiny(M.Vh);
 		}
 		// the cabins swing on their hangers: back when they speed up, forward when they slow, sideways in the wind
 		const float G = 9.81f, Arm = 3.6f;

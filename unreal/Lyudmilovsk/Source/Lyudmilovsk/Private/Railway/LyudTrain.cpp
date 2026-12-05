@@ -887,7 +887,23 @@ int32 ALyudTrain::SeatInView() const
 	}
 	const FVector Eye = Cam->GetCameraLocation(), Look = Cam->GetCameraRotation().Vector();
 	const FVector Feet = Hero->GetActorLocation();
-	TArray<FVector> Taken;
+	auto InReach = [&](const FVector& Cushion)
+	{
+		return FVector::Dist2D(Cushion, Feet) <= 140.0 && FMath::Abs(Cushion.Z - Feet.Z) <= 150.0;
+	};
+	// The prompt asks this about seven times a second the whole ride, mostly with the player standing in a gangway or
+	// a vestibule away from the benches. The walk over all the town's bodies below (and its array) is only worth doing
+	// when some seat is within reach at all.
+	bool bAnyInReach = false;
+	for (int32 I = 0; I < Seats.Num() && !bAnyInReach; I++)
+	{
+		bAnyInReach = InReach(SeatWorld(I).TransformPosition(FVector(-24.0, 0.0, SeatHeight)));
+	}
+	if (!bAnyInReach)
+	{
+		return -1;
+	}
+	TArray<FVector, TInlineAllocator<64>> Taken;
 	for (TActorIterator<ANpcBody> It(GetWorld()); It; ++It)
 	{
 		if (!It->IsHidden())
@@ -901,7 +917,7 @@ int32 ALyudTrain::SeatInView() const
 	{
 		const FTransform T = SeatWorld(I);
 		const FVector Cushion = T.TransformPosition(FVector(-24.0, 0.0, SeatHeight));
-		if (FVector::Dist2D(Cushion, Feet) > 140.0 || FMath::Abs(Cushion.Z - Feet.Z) > 150.0)
+		if (!InReach(Cushion))
 		{
 			continue;
 		}

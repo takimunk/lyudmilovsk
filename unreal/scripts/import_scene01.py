@@ -614,12 +614,32 @@ for k, p in enumerate(LAYOUT.get("grow_lights", [])):
 
 
 # Ventilation: spin the fan blades and make the duct hum.
+# The blades turn with LyudSpinComponent, a RotatingMovementComponent that stops moving them while they are off screen
+# and catches the angle up when they are seen again (with ~60 spinners counting the distance chunks, the stock component
+# cost about 0.4 ms a frame on Low). The stock class stays as a fallback for a build without the game module.
+SPIN_CLASS = unreal.load_class(None, "/Script/Lyudmilovsk.LyudSpinComponent") or unreal.RotatingMovementComponent
+
+
+def spinner_flags(comp):
+    """Something that moves every frame must not re-register in the navigation octree on every move, and it must stay
+    out of the distance fields and Lumen's cards, which it would make stale all the time. Blades turning inside a guard
+    or a duct are never stood on or walked into, so they need no collision either (the far copies already have none)."""
+    try:
+        comp.set_editor_property("can_ever_affect_navigation", False)
+    except Exception as e:      # LyudSpinComponent clears it again at BeginPlay, so the build need not stop here
+        log("could not take %s out of navigation: %s" % (comp.get_name(), e))
+    comp.set_editor_property("affect_distance_field_lighting", False)
+    comp.set_editor_property("affect_dynamic_indirect_lighting", False)
+    comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+
+
 def add_rotation(actor, yaw_rate, pitch_rate=0.0):
     sds = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
     root = sds.k2_gather_subobject_data_for_instance(actor)[0]
     handle, fail = sds.add_new_subobject(unreal.AddNewSubobjectParams(
-        parent_handle=root, new_class=unreal.RotatingMovementComponent))
+        parent_handle=root, new_class=SPIN_CLASS))
     if fail.is_empty():
+        spinner_flags(actor.root_component)
         comp = actor.get_component_by_class(unreal.RotatingMovementComponent)
         comp.set_editor_property("rotation_rate", unreal.Rotator(0, pitch_rate, yaw_rate))
         comp.set_editor_property("rotation_in_local_space", True)

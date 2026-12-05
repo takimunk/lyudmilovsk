@@ -128,6 +128,8 @@ namespace
 	const FName BlinkL(TEXT("eyeBlinkLeft")), BlinkR(TEXT("eyeBlinkRight")), JawOpen(TEXT("jawOpen")),
 		MouthFunnel(TEXT("mouthFunnel")), MouthSmile(TEXT("mouthSmile")), BrowUp(TEXT("browUp"));
 	const FName NamePcGamepad(TEXT("PC_Gamepad")), NamePcType(TEXT("PC_Type")), NamePcGame(TEXT("PC_Game")), NamePcScroll(TEXT("PC_Scroll"));
+	// the eyeball material's gaze, set for every person in view whose eyes move (made once, not each time from text)
+	const FName NameGaze(TEXT("Gaze"));
 
 	// FLyudBodyAnimProxy::BoneIdx's order: the legs and the arms (left, right; upper, lower, end), then the trunk and head
 	enum EBodyBone
@@ -1075,7 +1077,8 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 	// where the attention goes: the candidate (the player) for 2-6 s at a time, 3-8 s elsewhere, while they are in
 	// front within 70 deg; otherwise an idle look about every 3-8 s
 	const FTransform C = Mesh->GetComponentTransform();
-	const FVector HeadAt = Mesh->GetSocketLocation(TEXT("head"));
+	// (the bone's name made once: from text it was hashed and looked up in the name table for every body every frame)
+	const FVector HeadAt = Mesh->GetSocketLocation(BodyBoneName(BB_Head));
 	FVector2D Want = FVector2D::ZeroVector;
 	float HeadShare = 0.55f;
 	bool bTarget = false;
@@ -1154,7 +1157,7 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 	{
 		const FRotator R(0.f, 90.f - EyeYaw[I], 0.f);
 		const FVector L = R.UnrotateVector(D);
-		EyeMIDs[I]->SetVectorParameterValue(TEXT("Gaze"), FLinearColor(L.X, L.Y, L.Z, 0.f));
+		EyeMIDs[I]->SetVectorParameterValue(NameGaze, FLinearColor(L.X, L.Y, L.Z, 0.f));
 	}
 }
 
@@ -1207,6 +1210,10 @@ void ULyudBodyAnimInstance::MakeEyes(USkeletalMeshComponent* Mesh)
 		// they move with the head every frame: out of the distance fields and Lumen (perf checklist); a few cm, unshadowed
 		C->bAffectDistanceFieldLighting = false;
 		C->bAffectDynamicIndirectLighting = false;
+		// An eyeball is under a pixel well before 60 m (24 m on Low, which scales draw distances by 0.4: a little over a pixel
+		// there), the distance the things in a body's hands go at (ANpcBody): past it the two draws of each face are culled,
+		// for the whole street of people drawn out to 110 m.
+		C->SetCullDistance(6000.f);
 		C->SetupAttachment(Mesh, TEXT("head"));
 		C->SetRelativeTransform(InMesh.GetRelativeTransform(HeadRef));
 		C->RegisterComponent();

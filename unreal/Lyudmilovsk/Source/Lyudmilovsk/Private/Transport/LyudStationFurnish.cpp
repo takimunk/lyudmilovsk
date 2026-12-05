@@ -6,6 +6,7 @@
 
 #include "Transport/LyudCableway.h"
 #include "Transport/LyudStationHall.h"
+#include "Transport/LyudTransport.h"
 
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -257,11 +258,19 @@ void ALyudCableway::UpdateHallSound(const FVector& Viewer, float DeltaTime)
 	}
 	HallTimer.SetNum(Built.Num());
 	CabinNear.SetNum(Built.Num());
-	// where the cabins are: one actor walk a frame, not one per station
+	// where the cabins are, once a frame (not once per station). The transport subsystem spawned every cabin and keeps
+	// them in a list, so they are read from it: an actor iterator gathered all the world's cabins into a fresh array
+	// first, every frame.
 	TArray<FVector, TInlineAllocator<32>> CabinAt;
-	for (TActorIterator<ALyudCabin> It(GetWorld()); It; ++It)
+	if (Transport)
 	{
-		CabinAt.Add(It->GetActorLocation());
+		for (const ALyudCabin* A : Transport->GetCabinActors())
+		{
+			if (IsValid(A))
+			{
+				CabinAt.Add(A->GetActorLocation());
+			}
+		}
 	}
 	for (int32 S = 0; S < Built.Num(); S++)
 	{

@@ -433,6 +433,10 @@ private:
 	 *  while they stand still on it (a short while), traced again when they move. */
 	struct FGroundCache { FVector At = FVector(FLT_MAX); float Z = 0.f; float Age = 0.f; bool bHit = false; };
 	TArray<FGroundCache> GroundCache;
+	/** Past 50 m a body is driven every third frame (Present): the time each person's body is owed since it was last driven,
+	 *  and the frame count that spreads them over the three frames. */
+	TArray<float> DriveOwed;
+	uint32 PresentFrame = 0;
 	/** Placed human actors that are a second copy of somebody (their model, not at that person's station): hidden while the life runs. */
 	UPROPERTY(Transient) TArray<TObjectPtr<AActor>> StrayActors;
 	/** The one registry of who is shown by what: the model per person id ("" none) and the person per model. */
