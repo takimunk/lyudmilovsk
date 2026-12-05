@@ -2057,14 +2057,34 @@ void ABirdLifeRenderer::Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransfo
 	// nothing to send, and a component that is not written to is not updated by the renderer
 	if (Want == Prev && Want == Sent.Num())
 	{
-		bool bSame = true;
-		for (int32 J = 0; J < Want && bSame; J++)
+		const auto Moved = [&Arr, &Sent](int32 J)
 		{
-			bSame = Arr[J].GetTranslation() == Sent[J].GetTranslation() && Arr[J].GetRotation() == Sent[J].GetRotation()
-				&& Arr[J].GetScale3D() == Sent[J].GetScale3D();
+			return !(Arr[J].GetTranslation() == Sent[J].GetTranslation() && Arr[J].GetRotation() == Sent[J].GetRotation()
+				&& Arr[J].GetScale3D() == Sent[J].GetScale3D());
+		};
+		int32 NumMoved = 0;
+		for (int32 J = 0; J < Want; J++)
+		{
+			NumMoved += Moved(J) ? 1 : 0;
 		}
-		if (bSame)
+		if (NumMoved == 0)
 		{
+			return;
+		}
+		// A perched flock where one bird pecks or one lands: only the instances that changed are written. The batch
+		// below marks every instance it is given as changed, so the renderer re-uploads the whole pose and the
+		// shadow-casting perched poses invalidate their cached shadow pages under every bird of the pose, not just
+		// under the one that moved. Past a quarter of the pose one batch is the cheaper call.
+		if (NumMoved * 4 <= Want)
+		{
+			for (int32 J = 0; J < Want; J++)
+			{
+				if (Moved(J))
+				{
+					ISM->UpdateInstanceTransform(J, Arr[J], false, false, true);
+					Sent[J] = Arr[J];
+				}
+			}
 			return;
 		}
 	}
