@@ -146,6 +146,7 @@ namespace LyudBirds
 		int Step = 0;                    // phase of its path
 		float StepT = 0.f, StepLen = 0.f;
 		int Other = -1;                  // the partner (Pair), the rival (guard), the morsel
+		int Crust = -1;                  // a snatch: the crust lying in the open it goes for (FCorvids::Items), when it is no morsel
 		bool bSecond = false;            // the partner's side of a Pair
 		bool bMoves = false;             // flown here: the bird life's Move keeps off it
 		bool bMapped = false;
@@ -158,7 +159,8 @@ namespace LyudBirds
 		int MySite = -1;
 	};
 
-	/** Food lying in the open that a gull may snatch (the game fills them: a resident's snack on a bench, a fisherman's catch). */
+	/** Food lying in the open that a gull may snatch (the game fills them: a resident's snack on a bench, a fisherman's catch).
+	 *  The crusts the world itself leaves in the streets and gardens (BirdCorvid.cpp: FCorvids::Items) are snatched too. */
 	struct FMorsel
 	{
 		int Id = -1;

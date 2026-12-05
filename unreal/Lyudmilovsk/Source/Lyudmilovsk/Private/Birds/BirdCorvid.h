@@ -202,6 +202,9 @@ namespace LyudBirds
 		int WashUp(FWorld& W, const V3& P);
 		/** Puts an item on the ground (tests). */
 		int Spawn(FWorld& W, EItem Kind, const V3& P, uint16_t Flags = 0);
+		/** A bird that is no corvid carried a lying item off (a herring gull's snatch of a crust, BirdHabit.cpp): it is gone.
+		 *  False when it no longer lies there (a crow was quicker, the player took it). */
+		bool Snatched(FWorld& W, int Item);
 		/** A stick (or anything) in this corvid's bill for another system's errand (the nests: BirdNest.cpp); -1 if it isn't a corvid. */
 		int GiveItem(FWorld& W, FBird& B, EItem Kind);
 		/** That errand used the item up (woven into the nest): false if the bird no longer holds it (dropped, stolen). */

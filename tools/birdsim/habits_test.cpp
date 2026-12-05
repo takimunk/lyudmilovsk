@@ -632,6 +632,26 @@ namespace HabitTest
 			Check(W.Habits()->Morsels.empty() && (W.Birds[Id].Pos - Roof).Len() < 0.01f, "the sandwich is gone, the gull back on its roof");
 		}
 		{
+			// the same with what lies about the town by itself: a crust in the street (the corvids' items), no word from the game
+			FWorld W;
+			Flat(W);
+			W.Opt.bCorvids = true;
+			const int Id = Perched(W, "HerringGull", V3(0.f, 0.f, 0.f), 5.f, EHabitat::Roof);
+			W.Step(0.02f);
+			const V3 Roof = W.Birds[Id].Pos;
+			const V3 At(16.f, -3.f, 0.f);
+			const int Gift = W.Corvids()->Spawn(W, EItem::Crust, V3(10.f, 2.f, 0.f), ItemGift);
+			Check(!W.Habits()->Start(W, W.Birds[Id], EHabit::GullSnatch), "a crust a crow left as a present for the hero is not the gull's");
+			const int Crust = W.Corvids()->Spawn(W, EItem::Crust, At);
+			const bool bOk = W.Habits()->Start(W, W.Birds[Id], EHabit::GullSnatch);
+			FSeen Seen;
+			float Closest = 1e9f;
+			Step(W, 15.f, 0.02f, EHabit::GullSnatch, &Seen, [&]() { Closest = std::min(Closest, (W.Birds[Id].Pos - At).Len()); });
+			Check(bOk && Closest < 0.3f && Seen.Beats == 1 && Seen.LastArg == -1, "a herring gull comes down on a crust lying in the street (no morsel of the game's)");
+			Check(W.Corvids()->Items[Crust].State == EItemState::Gone && W.Corvids()->Items[Gift].State == EItemState::Ground
+				&& (W.Birds[Id].Pos - Roof).Len() < 0.01f, "the crust is gone, the present still lies there, the gull back on its roof");
+		}
+		{
 			// held on the wind; the sky dance
 			FWorld W;
 			Flat(W, 60.f, 12.f);
