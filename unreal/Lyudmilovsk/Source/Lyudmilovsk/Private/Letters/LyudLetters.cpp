@@ -952,6 +952,12 @@ void ULyudLetters::OpenPage()
 	{
 		Page = SNew(SLyudCityPage);
 		Viewport->AddViewportWidgetContent(Page.ToSharedRef(), 61);
+		// the page holds the screen: E and Esc are its own (a door or a talk in view no longer takes the E that chooses here,
+		// nor the pause menu the Esc that steps back)
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(World))
+		{
+			UI->SetExternalScreen(this);
+		}
 	}
 	Page->SetScreen(false);
 	APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
@@ -974,6 +980,10 @@ void ULyudLetters::ClosePage()
 	if (UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr)
 	{
 		Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
+	}
+	if (ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr)
+	{
+		UI->SetExternalScreen(nullptr);
 	}
 	Page.Reset();
 }
@@ -1555,8 +1565,9 @@ void ULyudLetters::FinishLetter()
 void ULyudLetters::TickMode(AHeroCharacter* Hero, APlayerController* PC)
 {
 	UWorld* World = GetWorld();
-	const ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr;
-	if (!World || !Hero || !PC || !Page || (UI && UI->IsOpen()))
+	// the page holds the inventory's screen itself (OpenPage): only the game screen coming up over it shuts it
+	const ULyudGameScreen* GameScreen = World ? ULyudGameScreen::Get(World) : nullptr;
+	if (!World || !Hero || !PC || !Page || (GameScreen && GameScreen->IsOpen()))
 	{
 		EndMode();
 		return;
@@ -1564,6 +1575,12 @@ void ULyudLetters::TickMode(AHeroCharacter* Hero, APlayerController* PC)
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	if ((Menu && Menu->IsOpen()) || GFrameCounter == ModeFrame)
 	{
+		return;
+	}
+	// Tab (the diary, which no longer opens over the page) leaves the page at once
+	if (PC->WasInputKeyJustPressed(EKeys::Tab))
+	{
+		EndMode();
 		return;
 	}
 	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S)

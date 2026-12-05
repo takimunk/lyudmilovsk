@@ -4,6 +4,7 @@
 #include "City/LyudCityThings.h"
 #include "City/LyudPublicSpaces.h"
 #include "Components/SceneComponent.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/World.h"
 #include "Food/LyudHandUse.h"
 #include "GameFramework/PlayerController.h"
@@ -281,6 +282,11 @@ void ULyudBenchSit::Tick(float DeltaTime)
 	{
 		NextSearch = Now + 0.2;
 		Offered = FindSeat(Hero, PC->GetControlRotation().Vector(), LyudBenchImpl::Reach, true);
+		// a door in view takes E (ULyudDoorSubsystem polls it): no seat offered then, or one press opens it and sits him down
+		if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World); Offered >= 0 && Doors && Doors->DoorInView())
+		{
+			Offered = -1;
+		}
 	}
 	SetPrompt(Offered >= 0 ? 1 : 0);
 	if (Offered >= 0 && ANpcTalkDirector::UsePressed(PC))

@@ -29,6 +29,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Sky/LyudSky.h"
 #include "Sound/SoundBase.h"
+#include "TimerManager.h"
 #include "UI/LyudGameScreen.h"
 
 namespace LyudDiner
@@ -837,6 +838,54 @@ void ALyudDiner::DishGone(ALyudDinerDish* Dish)
 	Dishes.Remove(Dish);
 }
 
+void ALyudDiner::OnGameSaving_Implementation()
+{
+	// what the hero paid for (the counter's prices are the goods' usual ones, the fried fish's the cook's fee, the coffee's
+	// CoffeePrice) and hasn't had yet: on order, or on the counter untouched (a mug being poured too)
+	auto PriceOf = [](FName Item)
+	{
+		if (Item == TEXT("diner_coffee"))
+		{
+			return CoffeePrice;
+		}
+		const FLyudItemDef* ID = ULyudInventory::FindDef(Item);
+		return ID ? ID->Price : 0;
+	};
+	SavedRefund = 0;
+	for (const FPending& P : Pending)
+	{
+		SavedRefund += PriceOf(P.Item);
+	}
+	for (const ALyudDinerDish* D : Dishes)
+	{
+		if (IsValid(D) && D->GetLeft() >= 1.f)
+		{
+			SavedRefund += PriceOf(D->GetItem());
+		}
+	}
+}
+
+void ALyudDiner::OnGameLoaded_Implementation()
+{
+	// the pocket's roubles are restored after the level's actors: refund on the next tick, once (SavedRefund is cleared, and
+	// written afresh by the next save)
+	TWeakObjectPtr<ALyudDiner> Self(this);
+	GetWorldTimerManager().SetTimerForNextTick([Self]()
+	{
+		ALyudDiner* D = Self.Get();
+		if (!D || D->SavedRefund <= 0)
+		{
+			return;
+		}
+		if (ULyudInventory* Inv = ULyudInventory::Get(D))
+		{
+			Inv->Earn(D->SavedRefund);
+		}
+		UE_LOG(LogTemp, Display, TEXT("DINERTEST refund on load: %d"), D->SavedRefund);
+		D->SavedRefund = 0;
+	});
+}
+
 void ALyudDiner::OnBought(FName Item, int32 Count)
 {
 	FLyudDinerDishDef Def;
@@ -888,21 +937,22 @@ void ALyudDiner::Tick(float DeltaTime)
 		{
 			Spot = P.Spot;
 		}
-		if (Serving.IsValidIndex(Spot))
+		// (never onto a place that already holds a plate: the one there would lose its place and get another set on it)
+		ALyudDinerDish* D = Serving.IsValidIndex(Spot) && !Serving[Spot].Dish.IsValid()
+			? SpawnDish(P.Item, FTransform(YawToWorld(0.f), ToWorld(Serving[Spot].Plate)), 1.f) : nullptr;
+		if (D)
 		{
-			if (ALyudDinerDish* D = SpawnDish(P.Item, FTransform(YawToWorld(0.f), ToWorld(Serving[Spot].Plate)), 1.f))
+			Serving[Spot].Dish = D;
+			if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
 			{
-				Serving[Spot].Dish = D;
-				if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
-				{
-					Screen->Toast(LyudText::Get(TEXT("ui.diner.served"), { FStringFormatArg(ULyudInventory::ItemName(P.Item).ToString()) }));
-				}
-				UE_LOG(LogTemp, Display, TEXT("DINERTEST served %s at spot %d"), *P.Item.ToString(), Spot);
+				Screen->Toast(LyudText::Get(TEXT("ui.diner.served"), { FStringFormatArg(ULyudInventory::ItemName(P.Item).ToString()) }));
 			}
+			UE_LOG(LogTemp, Display, TEXT("DINERTEST served %s at spot %d"), *P.Item.ToString(), Spot);
 		}
 		else if (ULyudInventory* Inv = ULyudInventory::Get(this))
 		{
-			// every place on the counter is taken: back into the pocket it was bought into (OnBought took it out), not lost
+			// every place on the counter is taken (or the plate couldn't be set down): back into the pocket it was bought
+			// into (OnBought took it out), not lost
 			Inv->Add(P.Item);
 			UE_LOG(LogTemp, Display, TEXT("DINERTEST no free place for %s: into the pocket"), *P.Item.ToString());
 		}
@@ -1017,7 +1067,9 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 		const ULyudBiteSubsystem* Bite = ULyudBiteSubsystem::Get(this);
 		const bool bAt = bOpen && !bWaiting && !(Bite && Bite->IsEating()) && !(UI && UI->IsOpen())
 			&& FVector::Dist2D(Hero->GetActorLocation(), ToWorld(CoffeeStand)) < 140.f
-			&& FVector::DotProduct(PC->GetControlRotation().Vector(), (Urn - Eye).GetSafeNormal()) > 0.75f;
+			&& FVector::DotProduct(PC->GetControlRotation().Vector(), (Urn - Eye).GetSafeNormal()) > 0.75f
+			// a door in view takes E (ULyudDoorSubsystem polls it): or one press would open it and pour a paid coffee too
+			&& !(ULyudDoorSubsystem::Get(this) && ULyudDoorSubsystem::Get(this)->DoorInView());
 		if (bAt != bCoffeePrompt && UI)
 		{
 			UI->SetPrompt(this, bAt ? LyudText::Get(TEXT("ui.diner.coffee_prompt"), { FStringFormatArg(CoffeePrice) }) : FText::GetEmpty());
@@ -1038,6 +1090,14 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
 	if (!Mug || !Reach)
 	{
+		// the mug went before it was poured (it is made ready only at the end of the pour): the coffee paid for comes back
+		if (!Mug)
+		{
+			if (ULyudInventory* Inv = ULyudInventory::Get(this))
+			{
+				Inv->Earn(CoffeePrice);
+			}
+		}
 		Pour = EPour::None;
 		Stream->SetVisibility(false);
 		if (Reach)
@@ -1392,6 +1452,11 @@ void ALyudDiner::TickSeats(float DeltaTime)
 		SeatPollIn = 0.12f;
 		const int32 Was = SeatLooked;
 		SeatLooked = bBusy || Hero->IsOnBike() ? -1 : SeatInView();
+		// a door in view takes E (ULyudDoorSubsystem polls it): no seat offered then, or one press opens it and sits him down
+		if (const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this); SeatLooked >= 0 && DoorSys && DoorSys->DoorInView())
+		{
+			SeatLooked = -1;
+		}
 		if ((SeatLooked >= 0) != (Was >= 0) && UI)
 		{
 			UI->SetPrompt(SeatPromptKey, SeatLooked >= 0 ? LyudText::Get(TEXT("ui.diner.sit")) : FText::GetEmpty());

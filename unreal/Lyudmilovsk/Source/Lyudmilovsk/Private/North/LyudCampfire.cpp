@@ -6,6 +6,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -18,6 +19,7 @@
 #include "Materials/MaterialInterface.h"
 #include "North/LyudNorthFx.h"
 #include "North/NorthModel.h"
+#include "NpcDialogue.h"
 #include "Plants/GameCalendar.h"
 #include "Sky/LyudSky.h"
 
@@ -282,6 +284,11 @@ void ALyudCampfire::UpdatePrompt()
 			bShow = FVector::DotProduct((Me + FVector(0.f, 0.f, 30.f) - Eye).GetSafeNormal(), PC->GetControlRotation().Vector()) > 0.55f;
 		}
 	}
+	// a door in view takes E: no fire offered then, or one press opens it and lights the fire
+	if (const ULyudDoorSubsystem* Doors = bShow ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
+	{
+		bShow = false;
+	}
 	if (bShow && bPrompt && bPromptLit != bLit)
 	{
 		// the words follow the fire (lit / out) while the prompt stays up
@@ -292,8 +299,8 @@ void ALyudCampfire::UpdatePrompt()
 		}
 	}
 	SetPrompt(bShow);
-	// polled, never consumed: E belongs to several things at once
-	if (bShow && PC->WasInputKeyJustPressed(EKeys::E))
+	// polled, never consumed: E belongs to several things at once (a talk in front of him keeps it)
+	if (bShow && ANpcTalkDirector::UsePressed(PC))
 	{
 		Toggle();
 	}
@@ -337,8 +344,7 @@ void ALyudCampfire::Tick(float DeltaTime)
 	}
 	else if (Crackle && (!bNear || Burn < 0.1f))
 	{
-		Crackle->bAutoDestroy = true;
-		Crackle->FadeOut(1.5f, 0.f);
+		ULyudSoundscapeSubsystem::ReleaseLoop(Crackle, 1.5f);
 		Crackle = nullptr;
 	}
 	if (!bFireShown)

@@ -6,6 +6,7 @@
 #include "StationLife.h"
 #include "Audio/LyudSoundscape.h"
 #include "City/LyudCityThings.h"
+#include "Doors/LyudDoor.h"
 #include "Components/PointLightComponent.h"
 #include "Components/WidgetComponent.h"
 #include "Engine/World.h"
@@ -540,7 +541,11 @@ void ULyudFrontDoor::Tick(float DeltaTime)
 	}
 	// E by the owner: the thing goes back, a word and a small present (polled, never consumed)
 	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
-	if (OfferPid >= 0 && OfferIndex >= 0 && OfferIndex < (int32)Lost->Carried.size() && PC && PC->WasInputKeyJustPressed(EKeys::E))
+	// (the offer is looked up twice a second: a page opened since, or a door in view, keeps the press for itself)
+	const ULyudInventoryUI* OpenUI = ULyudInventoryUI::Get(this);
+	const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this);
+	if (OfferPid >= 0 && OfferIndex >= 0 && OfferIndex < (int32)Lost->Carried.size() && PC && PC->WasInputKeyJustPressed(EKeys::E)
+		&& !(OpenUI && OpenUI->IsOpen()) && !(DoorSys && DoorSys->DoorInView()))
 	{
 		ULyudInventory* Inv = ULyudInventory::Get(this);
 		const FName Item(LyudFrontDoor::LostKinds[Lost->Carried[(size_t)OfferIndex].Kind]);

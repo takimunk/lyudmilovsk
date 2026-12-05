@@ -80,6 +80,7 @@ void ULyudTownRumours::Deinitialize()
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
 	{
 		Saves->UnregisterSaveObject(TEXT("TownRumours"));
+		Saves->OnNewGame.RemoveAll(this);
 	}
 	Super::Deinitialize();
 }

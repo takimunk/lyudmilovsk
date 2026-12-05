@@ -501,6 +501,7 @@ void UPeopleLifeSubsystem::PresentTrainRider(int32 Id, const FVector& Cam, float
 			if (Body)
 			{
 				Body->SetActorHiddenInGame(false);
+				Body->SetManner(0, 0, 0.f, -1.f, false, nullptr, nullptr);      // no frozen manner prop on the train (Present)
 				Body->Drive(At, T.Rotator().Yaw, EPersonPose::Sit, 0, 0.f, ALyudTrain::SeatHeight, DeltaTime, true);
 			}
 			return;
@@ -1123,6 +1124,8 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				Body->SetActorHiddenInGame(!bShowRider);
 				if (bShowRider)
 				{
+					// no manner while carried (none is told here): not the last one's prop and gesture frozen at its moment
+					Body->SetManner(0, 0, 0.f, -1.f, false, nullptr, nullptr);
 					Body->Drive(RideAt, RideYaw, bSeated ? EPersonPose::Sit : EPersonPose::Stand, 0, 0.f, bSeated ? 44.f : 0.f, DeltaTime,
 						bWasHidden || bSeated || LyudMotion::Smooth());      // (what carries them moves: no spring behind it)
 				}
@@ -2559,6 +2562,12 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 	const EManner M = Manner < (uint8)EManner::Num ? (EManner)Manner : EManner::None;
 	const bool bCan = M != EManner::None && Transit == 0 && Pose != EPersonPose::Hidden && Pose != EPersonPose::Sleep && Pose != EPersonPose::Computer
 		&& Pose != EPersonPose::Work && Pose != EPersonPose::Shovel && Pose != EPersonPose::Skate && Pose != EPersonPose::Walrus;
+	// the yacht school's hold their prop in the right hand (their clips are made so): always, not only once their own clip
+	// plays, or a left-handed one's prop jumps from hand to hand as they stop and set off, and the gesture works the other hand
+	if (M >= EManner::SailRig)
+	{
+		bMannerLeft = false;
+	}
 	FLyudGesturePose G;
 	if (bCan)
 	{
@@ -2574,14 +2583,10 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 	{
 		Anim->SetGesture(G);
 	}
-	// a clip of the manner's own: standing (a seated one on the chair); the yacht school's hold their prop in the right hand
+	// a clip of the manner's own: standing (a seated one on the chair)
 	const bool bClipPose = Pose == EPersonPose::Stand || Pose == EPersonPose::Look || (Pose == EPersonPose::Sit && LyudGesture::ClipSeated(M));
 	const FName Own = bCan && bClipPose ? LyudGesture::ClipFor(M) : NAME_None;
 	const bool bOwn = !Own.IsNone() && Clip(Own) != nullptr;
-	if (bOwn && M >= EManner::SailRig)
-	{
-		bMannerLeft = false;
-	}
 	PlaceMannerProp(bCan);
 	if (bOwn)
 	{

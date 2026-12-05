@@ -39,6 +39,7 @@
 #include "Sky/LyudSky.h"
 #include "Sky/LyudSunset.h"
 #include "Sea/LyudSea.h"
+#include "Sea/LyudSwim.h"
 #include "Styling/CoreStyle.h"
 #include "TextureResource.h"
 #include "UI/LyudDiaryStyle.h"
@@ -784,7 +785,11 @@ void ULyudPhoto::Tick(float DeltaTime)
 
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const bool bFree = Hero && !(UI && UI->IsOpen()) && !UGameplayStatics::IsGamePaused(World);
-	if (!bFree)
+	// on a bicycle (the hands on the bars) or in the water the camera stays down (asked only while it is up or V goes)
+	const bool bAskBody = Hero && (bRaised || PC->WasInputKeyJustPressed(EKeys::V));
+	const ULyudSwimComponent* Swim = bAskBody ? ULyudSwimComponent::Get(World) : nullptr;
+	const bool bBodyBusy = bAskBody && (Hero->IsOnBike() || (Swim && Swim->IsSwimming()));
+	if (!bFree || bBodyBusy)
 	{
 		bRaised = false;
 	}

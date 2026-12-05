@@ -224,6 +224,8 @@ struct ULyudCruise::FWork
 	float AwayFor = 0.f;
 	float AtShipFor = 0.f;
 	bool bArrivalSeen = false;
+	/** He came aboard without a ticket during a voyage (the purser's line): put ashore with the rest when it is over. */
+	bool bStowaway = false;
 
 	// the landing at the Far Light: the rock's building (found lazily), whether it is shown, the bosun's warnings said
 	TWeakObjectPtr<ALyudCityBuilding> Rock;
@@ -834,6 +836,10 @@ void ULyudCruise::Poll(float DeltaTime)
 		{
 			Work->bArrivalSeen = false;
 		}
+		if (!bNear || bAboard)
+		{
+			Work->bStowaway = false;
+		}
 		const LyudCruise::FHero H = HeroState();
 		// the landing at the Far Light: on the rock he is neither overboard nor gone ashore
 		const bool bOnRock = Model.AshoreStop >= 0 && FVector::DistSquared2D(At, RockWorld()) < FMath::Square(LyudCruiseImpl::RockCm) && !bAtShip;
@@ -878,6 +884,14 @@ void ULyudCruise::Poll(float DeltaTime)
 				FinishAshore(Now);
 			}
 		}
+		else if (Work->OverFor >= 2.f && !bAboard)
+		{
+			// no passenger (a stowaway, a visit between voyages): fished out and taken ashore by the launch; the gangway is
+			// shut outside the landing, so back on the aft deck he would have no way off the ship at all
+			Work->OverFor = 0.f;
+			BeginMove(1, LyudCruiseImpl::LaunchGate, PierFallback, PierFallbackYaw, true, TEXT("cruise.speaker.bosun"), TEXT("cruise.say.overboard"));
+			UE_LOG(LogLyudCruise, Log, TEXT("CRUISE man overboard (no passenger): ashore"));
+		}
 		else if (Work->OverFor >= 2.f)
 		{
 			// man overboard: two seconds in the water and he is on the aft deck again, wet and told off
@@ -901,6 +915,13 @@ void ULyudCruise::Poll(float DeltaTime)
 				Say(LyudText::Get(TEXT("cruise.speaker.bosun")), LyudText::Get(TEXT("cruise.say.ashore_early")), 7.f);
 			}
 		}
+		else if (!bAboard && Work->bStowaway && bAtShip && (Seen.Phase == ELyudCruisePhase::Port || Seen.Phase == ELyudCruisePhase::Laid))
+		{
+			// the voyage he stowed away on is over: the last launch takes him too
+			Work->bStowaway = false;
+			BeginMove(1, LyudCruiseImpl::LaunchGate, PierFallback, PierFallbackYaw, true, TEXT("cruise.speaker.bosun"), TEXT("cruise.say.ashore_over"));
+			UE_LOG(LogLyudCruise, Log, TEXT("CRUISE the stowaway put ashore"));
+		}
 		else if (!bAboard && bAtShip && Work->AtShipFor > 0.5f && !Work->bArrivalSeen)
 		{
 			// he came up the gangway (or a developer put him aboard): with a ticket he is a passenger from here
@@ -913,6 +934,7 @@ void ULyudCruise::Poll(float DeltaTime)
 			}
 			else if (bVoyage)
 			{
+				Work->bStowaway = true;
 				Say(LyudText::Get(TEXT("cruise.speaker.purser")), LyudText::Get(TEXT("cruise.say.stowaway")), 7.f);
 			}
 		}
@@ -1129,6 +1151,7 @@ void ULyudCruise::OnSaveLoaded(ULyudSaveGame* Save)
 	Work->AwayFor = 0.f;
 	Work->AtShipFor = 0.f;
 	Work->bArrivalSeen = bAboard;
+	Work->bStowaway = false;
 	Work->MoveKind = 0;
 	Work->Queue.Reset();
 	Work->ResendClock = LyudCruiseImpl::ResendEvery;

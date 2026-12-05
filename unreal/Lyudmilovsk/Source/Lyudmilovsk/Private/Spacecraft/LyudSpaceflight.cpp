@@ -22,6 +22,7 @@
 #include "HeroCharacter.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "LyudGameMenu.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -3193,7 +3194,11 @@ void ULyudSpaceflightSubsystem::Tick(float DeltaTime)
 	// E: polled, never consumed (it belongs to several things at once); one prompt
 	M.UpdateAction(*this, *Hero, *PC);
 	const ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(this);
-	if (ANpcTalkDirector::UsePressed(PC) && !Action.IsEmpty() && !(ScreenUI && ScreenUI->IsOpen()))
+	// (nor under the game menu or a game screen: E there must not unbuckle, open the hatch or launch behind it)
+	const ULyudGameMenuSubsystem* GameMenu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
+	const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(this);
+	if (ANpcTalkDirector::UsePressed(PC) && !Action.IsEmpty() && !(ScreenUI && ScreenUI->IsOpen())
+		&& !(GameMenu && GameMenu->IsOpen()) && !(GameScreen && GameScreen->IsOpen()))
 	{
 		Use();
 	}

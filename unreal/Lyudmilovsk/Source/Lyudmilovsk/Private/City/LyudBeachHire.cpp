@@ -7,6 +7,7 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Food/LyudHandUse.h"
@@ -362,6 +363,11 @@ void ULyudBeachHire::Tick(float DeltaTime)
 		else if (StillSince >= 0.0 && Now - StillSince >= LyudBeachImpl::StillFor && (!bSetStands || ToSet > LyudBeachImpl::MoveBeyond) && IsOnBeach(Hero))
 		{
 			Offer = bSetStands ? 3 : 1;
+		}
+		// a door in view takes E (ULyudDoorSubsystem polls it): one press would open it and set the chair up too
+		if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World); Offer != 0 && Doors && Doors->DoorInView())
+		{
+			Offer = 0;
 		}
 	}
 	SetPrompt(Offer);

@@ -10,6 +10,7 @@
 #include "City/LyudCityThings.h"
 #include "City/LyudPublicSpaces.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Festival/LyudFestival.h"
@@ -401,7 +402,9 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 	const FString Month = FString::Printf(TEXT("%04d-%02d"), Now.GetYear(), Now.GetMonth());
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudBookScreen* Screen = ULyudBookScreen::Get(World);
-	const bool bFree = !(UI && UI->IsOpen()) && !(Screen && Screen->IsOpen());
+	// a door in view takes the E: the club's offer steps aside (else one press opened the door and joined the talk)
+	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
+	const bool bFree = !(UI && UI->IsOpen()) && !(Screen && Screen->IsOpen()) && !(Doors && Doors->DoorInView());
 	if (Books && bFree && HeroLine < 0 && !Books->ClubMonths.Contains(Month) && HeroReadThisMonth(Work))
 	{
 		SetPrompt(2);

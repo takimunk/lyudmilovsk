@@ -24,6 +24,7 @@
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "NpcDialogue.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
 #include "Plants/GameCalendar.h"
@@ -633,7 +634,8 @@ void ULyudBeach::Tick(float DeltaTime)
 	{
 		UpdateStone(*Sea, DeltaTime);
 	}
-	if (NearSouvenir >= 0 && Offer > 0 && !PC->IsMoveInputIgnored() && PC->WasInputKeyJustPressed(EKeys::Y))
+	const ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(this);
+	if (NearSouvenir >= 0 && Offer > 0 && !PC->IsMoveInputIgnored() && !(ScreenUI && ScreenUI->IsOpen()) && PC->WasInputKeyJustPressed(EKeys::Y))
 	{
 		Sell();
 	}
@@ -1576,7 +1578,8 @@ void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerControl
 		}
 		return;
 	}
-	if (PC.WasInputKeyJustPressed(EKeys::E) && bCanAct)
+	// (E shared with the people about: not while one is being talked to)
+	if (bCanAct && ANpcTalkDirector::UsePressed(&PC))
 	{
 		if (NearFind >= 0)
 		{

@@ -14,6 +14,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "HeroCharacter.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
@@ -717,6 +718,11 @@ bool ULyudNorthSubsystem::GotoPlace(UWorld* World, FName PlaceId)
 	if (!N || !Pawn || !N->FindPlace(PlaceId, Place))
 	{
 		return false;
+	}
+	// a seat holds the body every frame (the hot spring's too): up first, or the jump is undone on the next frame
+	if (AHeroCharacter* Hero = Cast<AHeroCharacter>(Pawn); Hero && Hero->IsSeated())
+	{
+		Hero->StandUp();
 	}
 	// dropped onto whatever is there (the landscape, a deck), from well above the North's highest ground
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(NorthGoto), false, Pawn);

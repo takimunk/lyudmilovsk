@@ -1940,6 +1940,11 @@ void ALyudStationLift::Tick(float DeltaTime)
 			Target = -1;
 			bRode = bRode || (bIn && Dwell > 0.f);
 			Dwell = 0.f;
+			// the motor's hum stops here too (it went on humming in the stopped cab until the next ride)
+			if (Hum && Hum->IsPlaying())
+			{
+				Hum->Stop();
+			}
 		}
 		else if (bDoorsShut)
 		{

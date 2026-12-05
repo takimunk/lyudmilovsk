@@ -106,8 +106,8 @@ private:
 
 	// the befriended bird, for calling it back once you are the hero again
 	UPROPERTY(SaveGame) FName LastSpecies;
-	int32 LastClaimId = -1;
-	bool bOurFemale = false;
+	UPROPERTY(SaveGame) int32 LastClaimId = -1;
+	UPROPERTY(SaveGame) bool bOurFemale = false;
 	float RecallHeld = 0.f, HintShowT = 0.f;
 	/** R let go once since the player became the hero again (an R still held from the flight calls nothing). */
 	bool bRecallArmed = false;

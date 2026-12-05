@@ -20,6 +20,27 @@ namespace LyudTransport
 		return (int)E < (int)EEvent::Num ? Names[(int)E] : "?";
 	}
 
+	// the lowest seat nobody aboard sits on (the count aboard put a newcomer on the seat of one who stayed when an
+	// earlier rider had got off: two bodies on one cushion)
+	static int FreeSeat(const std::vector<FRider>& All, const std::vector<int>& Aboard)
+	{
+		int Seat = 0;
+		for (bool bTaken = true; bTaken; )
+		{
+			bTaken = false;
+			for (const int RI : Aboard)
+			{
+				if (RI >= 0 && RI < (int)All.size() && All[RI].Seat == Seat)
+				{
+					bTaken = true;
+					Seat++;
+					break;
+				}
+			}
+		}
+		return Seat;
+	}
+
 	int FRider::Station() const
 	{
 		if (Legs.empty())
@@ -784,7 +805,7 @@ namespace LyudTransport
 			}
 			R.State = ERiderState::Riding;
 			R.Cabin = CI;
-			R.Seat = (int)C.Riders.size();
+			R.Seat = FreeSeat(Riders, C.Riders);
 			C.Riders.push_back(RI);
 			if (std::find(C.Targets.begin(), C.Targets.end(), G.AlightStop) == C.Targets.end())
 			{
@@ -832,7 +853,7 @@ namespace LyudTransport
 		R.State = ERiderState::Riding;
 		R.Cabin = CI;
 		R.Asked = R.Since = Time;
-		R.Seat = (int)C.Riders.size();
+		R.Seat = FreeSeat(Riders, C.Riders);
 		RI = AddRider(R);
 		C.Riders.push_back(RI);
 		if (std::find(C.Targets.begin(), C.Targets.end(), G.AlightStop) == C.Targets.end())
@@ -990,7 +1011,7 @@ namespace LyudTransport
 			}
 			R.State = ERiderState::Riding;
 			R.Cabin = CI;
-			R.Seat = (int)C.Riders.size();
+			R.Seat = FreeSeat(Riders, C.Riders);
 			C.Riders.push_back(RI);
 			if (std::find(C.Targets.begin(), C.Targets.end(), G.AlightStop) == C.Targets.end())
 			{
@@ -1153,7 +1174,8 @@ namespace LyudTransport
 					{
 						C.IdleSince = Time;
 					}
-					if (bLeaving || (C.bShutReq && !C.bPlayerAboard))
+					// (not on anyone standing in the doorway: it waits for them to step in or out)
+					if ((bLeaving && !C.bHold) || (C.bShutReq && !C.bPlayerAboard))
 					{
 						C.Door = std::max(0.f, C.Door - H / P.DoorTime);
 					}

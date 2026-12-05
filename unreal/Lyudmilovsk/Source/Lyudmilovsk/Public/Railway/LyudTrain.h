@@ -104,7 +104,7 @@ private:
 	TArray<FCar> Cars;
 	UPROPERTY(Transient) TArray<TObjectPtr<USceneComponent>> CarRoots;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Bodies;
-	struct FDoor { int32 Car = 0; double X = 0.0; int32 Side = 1; TWeakObjectPtr<UStaticMeshComponent> LeafA, LeafB; };
+	struct FDoor { int32 Car = 0; double X = 0.0; int32 Side = 1; TWeakObjectPtr<UStaticMeshComponent> LeafA, LeafB; TWeakObjectPtr<UBoxComponent> Gate; };
 	TArray<FDoor> Doors;
 	float DoorOpen = 0.f;          // 0 shut .. 1 open
 	bool bDoorsInit = true;

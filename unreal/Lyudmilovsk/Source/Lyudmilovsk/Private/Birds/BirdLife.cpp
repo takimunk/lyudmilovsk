@@ -224,6 +224,12 @@ void UBirdLifeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 void UBirdLifeSubsystem::Deinitialize()
 {
+	// the save subsystem outlives the level: its hooks go with this world
+	if (ULyudSaveSubsystem* Save = GetWorld() ? ULyudSaveSubsystem::Get(GetWorld()) : nullptr)
+	{
+		Save->OnAfterLoad.RemoveAll(this);
+		Save->OnBeforeSave.RemoveAll(this);
+	}
 	Stop();
 	Super::Deinitialize();
 }

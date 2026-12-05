@@ -962,8 +962,19 @@ void UBirdFlightSubsystem::OnAfterLoad(ULyudSaveGame* Save)
 	{
 		QuitIn = 2.f;
 	}
-	if (!Save->ReadObject(SaveKey, this) || !bSavedAsBird)
+	if (!Save->ReadObject(SaveKey, this))
 	{
+		return;
+	}
+	if (!bSavedAsBird)
+	{
+		// loaded as the hero with a befriended bird: he can call it back (R) as before the save; the hero and his
+		// controller were known only from a flight in this session, so after a load R called nothing
+		if (APlayerController* PC = FirstPC(GetWorld()); PC && !LastSpecies.IsNone() && !Bird.IsValid())
+		{
+			Player = PC;
+			Hero = PC->GetPawn();
+		}
 		return;
 	}
 	if (APlayerController* PC = FirstPC(GetWorld()))
@@ -1198,7 +1209,8 @@ bool UBirdFlightSubsystem::RecallBird()
 	if (Life && LastClaimId >= 0)
 	{
 		FBirdLifeInfo Info;
-		if (Life->GetBird(LastClaimId, Info))
+		// (the id from a save: in another season it may be another bird, never one of another species)
+		if (Life->GetBird(LastClaimId, Info) && (LastSpecies.IsNone() || Info.SpeciesId == LastSpecies))
 		{
 			Life->ClaimBird(LastClaimId);
 			Sp = Info.SpeciesId;

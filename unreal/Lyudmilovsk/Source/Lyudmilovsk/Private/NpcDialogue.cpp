@@ -16,6 +16,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "HeroCharacter.h"
 #include "HeroSeat.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
@@ -711,6 +712,21 @@ bool ANpcTalkDirector::CanTalkTo(const FNpc& Npc, const FVector& CamLoc, const F
 	return To.Size() <= TalkRange;
 }
 
+/**
+ * No new talk starts now (a talk going on is not cut short by the seat or the bike): seated or on a bicycle, E is the
+ * seat's or the bike's (getting up, getting off; UsePressed(PC, true) lets someone merely in front of him not hold it,
+ * and a talk started by the same press would keep him there); under an open page or screen nobody is talked to.
+ */
+static bool NoNewTalk(const UObject* WorldContext, const APawn* Pawn)
+{
+	if (const AHeroCharacter* Hero = Cast<AHeroCharacter>(Pawn); Hero && (Hero->IsSeated() || Hero->IsOnBike()))
+	{
+		return true;
+	}
+	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(WorldContext);
+	return UI && UI->IsOpen();
+}
+
 bool ANpcTalkDirector::PlayerBusy() const
 {
 	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
@@ -758,9 +774,20 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 	const FVector CamLoc = PC->PlayerCameraManager->GetCameraLocation();
 	const FVector CamDir = PC->PlayerCameraManager->GetCameraRotation().Vector();
 
+	// a page or a screen came up over the talk: it ends (E would move it on unseen behind the page)
+	const bool bNoNewTalk = NoNewTalk(this, PC->GetPawn());
+	if (TalkingIndex != INDEX_NONE)
+	{
+		const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+		if (UI && UI->IsOpen())
+		{
+			Close();
+		}
+	}
+
 	// the one in front of you, closest to the middle of the screen
 	float BestDot = -1.f;
-	for (int32 i = 0; i < People.Num(); ++i)
+	for (int32 i = 0; i < People.Num() && !bNoNewTalk; ++i)
 	{
 		if (People[i].Actor.IsValid() && CanTalkTo(People[i], CamLoc, CamDir) && InSight(CamLoc, HeadOf(People[i]), People[i].Actor.Get()))
 		{
@@ -856,7 +883,7 @@ void ANpcTalkDirector::Interact()
 		}
 		return;
 	}
-	if (TargetIndex == INDEX_NONE || PlayerBusy())
+	if (TargetIndex == INDEX_NONE || PlayerBusy() || NoNewTalk(this, UGameplayStatics::GetPlayerPawn(this, 0)))
 	{
 		return;
 	}

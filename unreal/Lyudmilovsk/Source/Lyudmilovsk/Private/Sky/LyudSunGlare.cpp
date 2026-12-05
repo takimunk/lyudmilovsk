@@ -343,7 +343,9 @@ void ULyudSunGlare::Tick(float DeltaTime)
 	if (bHold)
 	{
 		// a menu or the game screen over the view: the eye waits, nothing is drawn over the menu
+		// (and the sky drops the glare's disk gain and bloom, else they stay frozen under the menu)
 		Paint = FPaint();
+		Sky->SetGlare(1.f, 1.f);
 		return;
 	}
 	if (CVarFreeze.GetValueOnGameThread() == 0)
@@ -720,6 +722,19 @@ void ULyudSunGlare::ResetEye()
 {
 	Paint = FPaint();
 	Stare = Adapt = Lids = Squint = Flash = 0.f;
+	if (FlinchDone != 0.f)
+	{
+		// a flinch cut short (glare turned off, reset): take off the pitch it had put on
+		UWorld* World = GetWorld();
+		APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+		if (PC && Cast<AHeroCharacter>(PC->GetPawn()))
+		{
+			FRotator Rot = PC->GetControlRotation();
+			Rot.Pitch -= FlinchDone;
+			PC->SetControlRotation(Rot);
+		}
+		FlinchDone = 0.f;
+	}
 	BlinkT = FlinchT = -1.f;
 	bAdapting = false;
 	for (float& V : Bleach) V = 0.f;

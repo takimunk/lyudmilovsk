@@ -33,6 +33,7 @@
 #include "InputActionValue.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
+#include "LyudInventory.h"
 #include "Sound/SoundBase.h"
 
 #if __has_include("Animals/AnimalLife.h")
@@ -345,6 +346,12 @@ void ABirdPawn::ReadControls(float Dt, FBirdControls& C)
 		Script.Peck = Script.Call = false;
 		LookDeg = Script.Look;
 		Script.Look = FVector2D::ZeroVector;
+		MouseLook = FVector2D::ZeroVector;
+	}
+	else if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this); PC && UI && UI->IsOpen())
+	{
+		// the diary (K, J, M) or a page held open over the flight: its clicks and keys are the page's, not the wings',
+		// R's or E's (a click on a page flapped a wing, R on it ended the flight); the bird glides on meanwhile
 		MouseLook = FVector2D::ZeroVector;
 	}
 	else if (PC)

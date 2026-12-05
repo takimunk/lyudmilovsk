@@ -1322,6 +1322,15 @@ void AProceduralPlant::BeginPlay()
 void AProceduralPlant::EndPlay(const EEndPlayReason::Type Reason)
 {
 	ClearFallenFruit();
+	// a plant gone while its "[E] pick" line was up (a garden re-sown, a pot emptied): the line goes with it
+	if (bPickPrompt)
+	{
+		bPickPrompt = false;
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+		}
+	}
 	Super::EndPlay(Reason);
 }
 

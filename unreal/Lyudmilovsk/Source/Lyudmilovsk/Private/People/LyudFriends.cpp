@@ -114,6 +114,11 @@ void ULyudFriends::Deinitialize()
 	TeaAsked.Reset();
 	EndMode();
 	SetPrompt(-1);
+	// (the save subsystem outlives the level: its hook to this one goes with it)
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		Saves->OnNewGame.RemoveAll(this);
+	}
 	Super::Deinitialize();
 }
 
@@ -1159,19 +1164,24 @@ void ULyudFriends::GiveChosen(int32 Entry)
 		return;
 	}
 	const FName Item = GiftItems[Entry];
+	// a second gift on one day is turned down ("keep it, tomorrow"): it stays in his bag and is not written down as given
+	const int32 Day = Today();
+	const LyudFriends::FBond* Before = Model->Find(Std(GiftKey));
+	const bool bAgain = Before && Before->GiftDay == Day;
 	ULyudInventory* Inv = ULyudInventory::Get(this);
-	if (!Inv || !Inv->Remove(Item, 1))
+	if (!bAgain && (!Inv || !Inv->Remove(Item, 1)))
 	{
 		return;
 	}
 	LyudFriends::FWho Who;
 	WhoOf(GiftKey, Who);
 	int32 Added = 0;
-	const LyudFriends::EGift G = Model->Give(Std(GiftKey), Std(Item.ToString()), Who, Today(), &Added);
+	const LyudFriends::EGift G = Model->Give(Std(GiftKey), Std(Item.ToString()), Who, Day, &Added);
 	const FString Word = Str(LyudFriends::GiftWord(G));
 	const int32 Lines = G == LyudFriends::EGift::Again ? 3 : (G == LyudFriends::EGift::Plain ? 4 : 5);
 	const FString LineKey = FString::Printf(TEXT("line.friends.gift.%s.%d"), *Word, FMath::RandRange(1, Lines));
-	if (ULyudQuests* Quests = ULyudQuests::Get(this))
+	ULyudQuests* Quests = bAgain ? nullptr : ULyudQuests::Get(this);
+	if (Quests)
 	{
 		Quests->AddNote(TEXT("friends.gift.diary"), { NameOf(GiftKey).ToString(), ULyudInventory::ItemName(Item).ToString() });
 		Quests->Notify(this, TEXT("do"), TEXT("friends_gift"));
@@ -1232,6 +1242,12 @@ void ULyudFriends::OpenPage()
 	{
 		Page = SNew(SLyudCityPage);
 		Viewport->AddViewportWidgetContent(Page.ToSharedRef(), 61);
+		// the page holds the screen: Esc is its own (not the pause menu's), and a door or another offer in view does not take
+		// the E that it reads
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(World))
+		{
+			UI->SetExternalScreen(this);
+		}
 	}
 	Page->SetScreen(false);
 	APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
@@ -1253,6 +1269,10 @@ void ULyudFriends::ClosePage()
 	if (UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr)
 	{
 		Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
+	}
+	if (ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr)
+	{
+		UI->SetExternalScreen(nullptr);
 	}
 	Page.Reset();
 }
@@ -1283,7 +1303,9 @@ void ULyudFriends::TickMode(APlayerController* PC, float DeltaTime)
 {
 	UWorld* World = GetWorld();
 	const ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr;
-	if (!World || !PC || !Page || (UI && UI->IsOpen()))
+	const ULyudGameScreen* GameScreen = World ? ULyudGameScreen::Get(World) : nullptr;
+	// (the page's own hold of the screen is not "a screen up": only the game screen or a shop over it)
+	if (!World || !PC || !Page || (UI && UI->IsShopOpen()) || (GameScreen && GameScreen->IsOpen()))
 	{
 		EndMode();
 		return;

@@ -979,12 +979,21 @@ void ULyudFishing::Kitchens(float DeltaTime, APawn* Hero, APlayerController* PC)
 	ULyudKitchen* Cooking = ULyudKitchen::Get(this);
 	int32 VegRoubles = 0;
 	const int32 Veg = bOpen && Cooking ? Cooking->VegOffer(&VegRoubles) : 0;
-	if (bOpen && (N > 0 || Veg > 0) && PC->WasInputKeyJustPressed(EKeys::Y) && !PC->IsMoveInputIgnored())
+	if (bOpen && (N > 0 || Veg > 0) && PC->WasInputKeyJustPressed(EKeys::Y) && !PC->IsMoveInputIgnored() && !UI->IsOpen())
 	{
 		const int32 Got = N > 0 ? State->SellToKitchen(this, K.Id, K.PerDay) : 0;
 		const int32 VegGot = Veg > 0 ? Cooking->SellVeg() : 0;
-		UI->SetPrompt(State, N > 0 ? LyudText::Get(TEXT("ui.fish.kitchen_sold"), { FStringFormatArg(N), FStringFormatArg(Got + VegGot) })
+		// each line names its own count and its own roubles (the fish line once said N fish for the fish's and the
+		// vegetables' money together); with both, the vegetables' line is told as a toast
+		UI->SetPrompt(State, N > 0 ? LyudText::Get(TEXT("ui.fish.kitchen_sold"), { FStringFormatArg(N), FStringFormatArg(Got) })
 			: LyudText::Get(TEXT("ui.cook.kitchen_sold_veg"), { FStringFormatArg(Veg), FStringFormatArg(VegGot) }));
+		if (N > 0 && VegGot > 0)
+		{
+			if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
+			{
+				Screen->Toast(LyudText::Get(TEXT("ui.cook.kitchen_sold_veg"), { FStringFormatArg(Veg), FStringFormatArg(VegGot) }));
+			}
+		}
 		KitchenKey = 1;
 		return;
 	}

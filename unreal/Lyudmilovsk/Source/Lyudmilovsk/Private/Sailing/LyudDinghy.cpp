@@ -660,12 +660,23 @@ void ALyudDinghy::HeroGone(bool bStandHim)
 	UE_LOG(LogLyudSailBoat, Display, TEXT("SAIL hero out of the boat at %s"), *GetActorLocation().ToCompactString());
 }
 
+/** A screen over the game (the diary, the menu, a trade): no tiller, sheet or HUD under it. */
+static bool DinghyScreenUp(const ALyudDinghy& D)
+{
+	const ULyudGameScreen* Screen = ULyudGameScreen::Get(&D);
+	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(&D);
+	const UWorld* World = D.GetWorld();
+	const ULyudGameMenuSubsystem* Menu = World ? World->GetSubsystem<ULyudGameMenuSubsystem>() : nullptr;
+	return (Screen && Screen->IsOpen()) || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen());
+}
+
 LyudSail::FControls ALyudDinghy::FImpl::HeroControls(ALyudDinghy& D, float DeltaTime)
 {
 	LyudSail::FControls C = Last;
 	const AHeroCharacter* H = Hero.Get();
 	const APlayerController* PC = H ? Cast<APlayerController>(H->GetController()) : nullptr;
-	const bool bInput = PC && !PC->IsMoveInputIgnored() && !Hud.bHidden;
+	// (a screen, not the HUD switched off: with lyud.Hud 0 she still answers the helm)
+	const bool bInput = PC && !PC->IsMoveInputIgnored() && !DinghyScreenUp(D);
 	// the move keys held this frame (Enhanced Input calls the seat's hook only while one is down)
 	const FVector2D In = bInput && MoveFrame + 1 >= GFrameCounter ? Move : FVector2D::ZeroVector;
 	const int32 Easy = CVarDinghyEasy.GetValueOnGameThread();
@@ -838,12 +849,8 @@ void ALyudDinghy::FImpl::FillHud(ALyudDinghy& D, float DeltaTime)
 		H.MarkBearingRad = float(LyudSail::WrapAngle(FMath::Atan2(DY, DX) - B.Yaw));
 	}
 	// nothing over a screen (the diary, the menu, a trade) or with the HUD off
-	const ULyudGameScreen* Screen = ULyudGameScreen::Get(&D);
-	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(&D);
-	const UWorld* World = D.GetWorld();
-	const ULyudGameMenuSubsystem* Menu = World ? World->GetSubsystem<ULyudGameMenuSubsystem>() : nullptr;
 	static IConsoleVariable* HudVar = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Hud"));
-	H.bHidden = (Screen && Screen->IsOpen()) || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || (HudVar && HudVar->GetInt() == 0);
+	H.bHidden = DinghyScreenUp(D) || (HudVar && HudVar->GetInt() == 0);
 	if (CVarDinghyDebug.GetValueOnGameThread() != 0)
 	{
 		H.Debug = FString::Printf(TEXT("%s  %s  v %.2f (polar %.2f) sog %.2f lee %.1f  heel %.1f pitch %.1f  twa %.0f tws %.1f  awa %.0f aws %.1f  boom %.0f sheet %.2f ideal %.2f trim %+.2f luff %.2f load %.0f N (%.2f) helm %+.2f  board %.2f hike %+.2f water %.2f plane %.2f  depth %.1f hs %.2f  advice %s"),

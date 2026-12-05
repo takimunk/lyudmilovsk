@@ -224,7 +224,8 @@ arrives through the gate, `ULyudCruise` takes one ticket (the best class in the 
 `cabin_key`, starts the stays `cruise` and `cruise_<class>` (3 days when boarded on Friday) and the purser greets him.
 His berths need the stay `cruise` and his class flag (acts `ship_berth_hold|std|lux`); any other berth says «чужая
 каюта». A teleport aboard with a ticket during a voyage counts as boarding (half a second later); without one he is a
-stowaway (a line, nothing else).
+stowaway: the purser's line, and when the voyage is over (the ship on the roads again) the last launch puts him ashore
+at the launch gate like the passengers.
 
 **Stays.** `cruise` (all aboard), `cruise_<class>`, and `cruise_bridge` for one day: the wheelhouse things (`ship_helm`,
 `ship_telegraph`, `ship_chart`, `ship_radar`, `ship_binnacle`, `ship_wing`, voice pipes, flag locker, whistle,
@@ -239,7 +240,9 @@ back, ends the stays and counts the voyage as sailed (also by `lyud.Cruise.Ashor
 puts him ashore after 5 s. If `P-PIER/launch_gate` is missing the fallback is map (311.3, 905.0) dropped onto the ground.
 
 **Man overboard.** Feet 30 cm under the waterline, or swimming outside the hull's outline (`cruise.json` `hull.plan_cm`),
-for 2 s: a fade, and he is back on the aft deck with a line. A hero standing on something above the water outside the
+for 2 s: a fade, and he is back on the aft deck with a line. A hero who is no passenger (a stowaway, a visit between
+voyages) is taken ashore to the launch gate instead: the gangway is shut outside the landing, so the aft deck would leave
+him no way off. A hero standing on something above the water outside the
 outline is left alone. Not judged while he is on the Far Light's rock (its own rule above).
 
 ## What to do aboard

@@ -10,6 +10,7 @@
 #include "GameMenu/SLyudGameMenu.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "UI/LyudGraphics.h"
@@ -293,6 +294,15 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 	// Esc first closes the ATON OS start menu, if it is open.
 	if (bEsc)
 	{
+		// A page is up (the game screen, a shop, the transit diagram, a book, the restaurant's card...): Esc is its "close",
+		// read by the page itself; taken here it opened the menu over the page instead. F10 still opens the menu.
+		if (Key == EKeys::Escape)
+		{
+			if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World); UI && UI->IsOpen())
+			{
+				return false;
+			}
+		}
 		for (TActorIterator<AAtonComputer> It(World); It; ++It)
 		{
 			if (It->IsActive() && It->IsOSMenuOpen())

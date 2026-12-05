@@ -22,6 +22,7 @@
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
 #include "LyudKiteHumSynth.h"
+#include "LyudSave.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NpcDialogue.h"
@@ -30,10 +31,12 @@
 #include "People/TownTalk.h"
 #include "Sea/LyudSea.h"
 #include "Sea/LyudSwim.h"
+#include "Transport/LyudTransport.h"
 #include "../Transport/LyudMeshKit.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #include "Weather/LyudWind.h"
+#include "World/LyudLadder.h"
 
 namespace
 {
@@ -769,6 +772,23 @@ bool ULyudKiteFlying::HasHand(const UObject* WorldContext)
 void ULyudKiteFlying::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
+	{
+		// his own kite lost in a tree belongs to the game it was lost in: after a load (that gave it back to the pocket) or a
+		// new game, getting it down must not put a second one in the pocket
+		auto DropOwnCaught = [this]()
+		{
+			for (int32 I = Caught.Num() - 1; I >= 0; --I)
+			{
+				if (Caught[I].Person < 0 && !Caught[I].Item.IsNone())
+				{
+					RemoveCaught(I, true);
+				}
+			}
+		};
+		Saves->OnAfterLoad.AddWeakLambda(this, [DropOwnCaught](ULyudSaveGame*) { DropOwnCaught(); });
+		Saves->OnNewGame.AddWeakLambda(this, [DropOwnCaught]() { DropOwnCaught(); });
+	}
 }
 
 void ULyudKiteFlying::Deinitialize()
@@ -786,6 +806,12 @@ void ULyudKiteFlying::Deinitialize()
 	Tests.Reset();
 	Caught.Reset();
 	HeldLine = -1;
+	// the save subsystem outlives the world: its hooks to this one go with it
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
+	{
+		Saves->OnAfterLoad.RemoveAll(this);
+		Saves->OnNewGame.RemoveAll(this);
+	}
 	Super::Deinitialize();
 }
 
@@ -1345,7 +1371,10 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 	const ULyudGameScreen* Screen = ULyudGameScreen::Get(World);
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
-	if (H->IsHandTaken())
+	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(World);
+	// swimming, on a bicycle, up a ladder (IsHandTaken), or in a cable-car cabin (the line would run through its walls and
+	// the kite be dragged along the cable): wound in and away the same way
+	if (H->IsHandTaken() || (Cable && Cable->IsSeated()))
 	{
 		// into the water with it: wound in at once and away (it would only drown); onto a bike or a ladder the same: the bars'
 		// and the rungs' arm poses take the hand, and the reel rode on the bar with the line flying from it

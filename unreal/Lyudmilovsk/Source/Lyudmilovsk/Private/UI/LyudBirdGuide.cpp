@@ -429,8 +429,11 @@ void ULyudBirdGuideScreen::Tick(float)
 	}
 	if (bB && !UGameplayStatics::IsGamePaused(World))
 	{
+		// (nor while another system holds the walk: a seat's cutscene, a scripted move, a naming box being typed in; nor
+		// while the hand is busy or another page shut on this very key)
 		const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
-		if (!(Menu && Menu->IsOpen()))
+		const ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(World);
+		if (!(Menu && Menu->IsOpen()) && ScreenUI && ScreenUI->CanOpen(false) && !PC->IsMoveInputIgnored())
 		{
 			Open();
 		}

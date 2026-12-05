@@ -6,6 +6,7 @@
 #include "Transport/LyudCableway.h"
 #include "Transport/LyudTransport.h"
 #include "Transport/LyudFrontDoor.h"
+#include "Doors/LyudDoor.h"
 #include "Audio/LyudSoundscape.h"
 #include "FrontDoor.h"
 #include "SLyudFrontDoorWidgets.h"
@@ -1107,6 +1108,16 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 					BellAt = Desk + FVector(0, 0, 95.f);
 				}
 			}
+		}
+	}
+	// the vestibule's door in view takes E (ULyudDoorSubsystem): the staff and the desk behind it step aside, or one press
+	// both swung the door and opened the map or stamped the card
+	if (Best >= 0)
+	{
+		if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this); Doors && Doors->DoorInView())
+		{
+			Best = -1;
+			BestP = nullptr;
 		}
 	}
 	// the barista's prompt names his usual; the attendant's is the card's until he has one
