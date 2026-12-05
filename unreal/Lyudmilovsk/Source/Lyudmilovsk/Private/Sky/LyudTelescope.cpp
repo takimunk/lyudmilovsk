@@ -941,6 +941,13 @@ void ULyudTelescope::Noted(int32 SightIndex, bool bFirst, bool bNewNight)
 	const bool bQuestOn = Quests && Quests->State(JupiterQuest) == ELyudQuestState::Active;
 	if (Sight == LyudScope::ESight::JupiterMoons && bNewNight && bQuestOn)
 	{
+		// a quest already past its first night with no count of its own (a save from before the count, a stage jumped to
+		// in developer mode): its nights so far from its own progress, so this night is not taken for its first
+		const FLyudQuestProgress* QP = Quests->FindProgress(JupiterQuest);
+		if (QP && QP->Stage > 0 && Log->JupiterQuestNights == 0)
+		{
+			Log->JupiterQuestNights = QP->Stage == 1 && QP->Counts.Num() > 0 ? 1 + QP->Counts[0] : 4;
+		}
 		++Log->JupiterQuestNights;
 	}
 	const int32 Nights = bQuestOn ? Log->JupiterQuestNights : Log->JupiterNights;
