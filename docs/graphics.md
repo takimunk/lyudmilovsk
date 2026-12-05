@@ -54,14 +54,17 @@ What the game changes against the engine's levels (everything else is the engine
 | people drawn to (m); cats and dogs as bodies, drawn to (m) | 80; 8, 60 | 110; 12, 85 | 150; 20, 110 | same | same |
 | townsfolk drawn at once, to (m) (each a skinned body with clothes: memory and render thread) | 20, 60 | 32, 85 | 48, 110 | same | same |
 | Shadows | the sun's VSM at half resolution, hard (engine: no shadows) | 70%, soft | engine | engine | engine |
+| lights' draw distances x (`r.LightMaxDrawDistanceScale`; the engine's Low 0 turns them off) | 0.5 | engine (0.5) | engine (1) | engine | engine |
+| Academgorodok room lamps cast shadows within (m; `lyud.Academ.LampShadowCm`) | 8 | 15 | all | all | all |
 | Global illumination | no Lumen, distance field AO (engine: no AO, sky dimmed) | engine (Lumen) | engine | Lumen at the engine's High | engine |
+| sky light captured in real time (`r.SkyLight.RealTimeReflectionCapture`; engine: off at Low and Medium) | on | on | on | on | on |
 | Lumen's surface cache (`r.LumenScene.SurfaceCache.AtlasSize`; ~250 MB at 3584, ~80 MB at 2048) | 2048 (no Lumen) | 2048 | 3584 | 3584 | 4096 |
 | mesh distance fields' brick atlas aims at (layers; `lyud.Gfx.DistanceFieldAtlasDepth`, set by code into `r.DistanceFields.BrickAtlasMaxSizeZ`) | 16 (~128 MB) | engine (32, ~256 MB) | engine | engine | engine |
 | Reflections | screen-space, quality 1 (engine: sky only) | engine | engine | Lumen at the engine's High | engine |
 | Textures | one mip down (engine: MipBias 16, the smallest mips) | engine | engine | engine | engine |
 | streamed textures' pool (MB; on a Mac the machine's own memory) | 300 (engine 400) | 500 (engine 600) | engine | engine | engine |
 | textures stream for a screen at most this tall (`r.Streaming.MaxEffectiveScreenSize`, 0 the window's) | 720 | 1080 | 0 | 0 | 0 |
-| Effects: clouds' ray-march samples | 0.5 | 0.7 | 0.85 | 1 | 1 |
+| Effects: clouds' ray-march samples (the view, their shadow, the sky light's capture) | 0.5 | 0.7 | 0.85 | 1 | 1 |
 | sea (0 phone, 1 medium, 2 desktop), fish, motes in the water | 0, 0.5, off | 1, 0.75, on | the platform's (2), 1, on | same | same |
 | Post process | engine | light shafts on | engine | engine | engine |
 | Plants: grass tufts, forest floor, live plants' shaping ms a frame | 0.4, 0.5, 1.5 | 0.65, 0.75, 2 | 0.85, 1, 3 | 1, 1, 3 | 1, 1, 3 |
@@ -94,6 +97,22 @@ What the game changes against the engine's levels (everything else is the engine
   are built at runtime (`UStaticMesh::BuildFromMeshDescriptions`, which makes no mesh distance field or Lumen cards),
   so the 108k trees should cost nothing in distance field AO or Lumen's scene at any level (not yet checked in the
   engine: `r.DistanceFields.LogAtlasStats 1` and `r.Lumen.Visualize.CardPlacement 1` would show them).
+- **Lights at Low and Medium.** The engine's Low sets `r.LightMaxDrawDistanceScale` 0, and a scaled draw distance of 0
+  means no limit (SceneVisibility; the engine's Low expected no local shadows, so it hardly mattered there): at Low
+  every light with a draw distance lit the frame from anywhere, the Academgorodok's ~300 lamps (40 m each) among them.
+  Low takes Medium's 0.5 (the lamps go out past 20 m, fading over 5). Up to ~25 of those lamps burn at night and cast
+  shadows as placed (no light through the partitions), each a point light's six virtual shadow map faces drawn and
+  then sampled per pixel: at Low only those within 8 m of the player keep them, at Medium 15 m (the room one stands
+  in and its neighbours; `lyud.Academ.LampShadowCm`, checked twice a second, set on a lamp only when it changes).
+  Farther lamps light their rooms without shadows; from outside the walls hide the difference, from inside a far
+  lamp can light through a partition.
+- **The sky light at every level.** The sky light (`ALyudSky`, a captured scene, real-time) captures the sky once,
+  when it is made, if `r.SkyLight.RealTimeReflectionCapture` is off, and the engine's Low and Medium turn it off: a
+  game started at noon kept the noon sky's ambient through the night, one started at night dark days. It is on at every
+  level now: the engine spreads the capture and its convolution over several frames
+  (`r.SkyLight.RealTimeReflectionCapture.TimeSlice`, on by default), and the clouds marched into it take the level's
+  `lyud.Sky.CloudSamples` (`ReflectionViewSampleCountScaleValue`; before, 1 at every level). Costs a little at Low
+  and Medium (a small cube of sky and clouds a few frames apart; not measured).
 - `lyud.Forest.Variants` is read when a forest lays out its trees (its start), so a change of level reaches the forests'
   seeds at the next start of the world: laying every forest out again at once would freeze the game for seconds. The
   townsfolk's pools only grow: a lower level draws fewer at once, but bodies a higher level spawned stay parked, hidden.
@@ -222,8 +241,9 @@ it only while it wants less than the level's and gives it back to the scalabilit
 - **Instance LODs.** Plain instanced meshes pick their LOD per instance on the GPU, by `r.StaticMeshLODDistanceScale`;
   `foliage.LODDistanceScale` only reaches hierarchical ones, which this game does not use (they add a CPU walk per
   view). Shadows of non-Nanite meshes take the camera's LOD; `r.Shadow.LODDistanceFactor` is the only lever.
-- **Read once.** `r.SkyLight.RealTimeReflectionCapture` takes effect at start only (SkyLightComponent.cpp), so no
-  level touches it.
+- **The sky light.** `r.SkyLight.RealTimeReflectionCapture` is read when the sky light's render state is made
+  (`USkyLightComponent::IsRealTimeCaptureEnabled`; its help text says it cannot change at runtime): the game sets it on
+  at every level, so a level change never moves it.
 - **Play in the editor.** A positive `r.ScreenPercentage` wins over the editor viewports' own Play resolution
   (`r.Editor.Viewport.OverridePIEScreenPercentage`, LegacyScreenPercentageDriver.cpp).
 - No MetalFX upscaler and no async compute on Metal in 5.8; hardware ray tracing is compiled in but off
@@ -270,7 +290,7 @@ the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`
 `lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.ForestFloor.Shadows`,
 `lyud.Plants.ShapeBudgetMs`, `lyud.Plants.FarBakeFirstLod`, `lyud.Plants.BakeWorkers`, `lyud.Forest.MaxLive`,
 `lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`, `lyud.Forest.Shadows`, `lyud.Forest.Variants`,
-`lyud.Gfx.DistanceFieldAtlasDepth`.
+`lyud.Gfx.DistanceFieldAtlasDepth`, `lyud.Academ.LampShadowCm`.
 
 ## Measuring
 
@@ -291,4 +311,7 @@ Still to do, once the Mac can run Unreal again (the Metal Toolchain is missing):
 - `bench_gfx.sh` at Epic: what the TSR history, the wind distance, the VSM bias, the clouds and the grass cost, then
   tune Epic and High by it;
 - screenshots of each level, Low's 200 m forests above all;
-- the page and the `lyud.Gfx.*` commands in an offscreen game.
+- the page and the `lyud.Gfx.*` commands in an offscreen game;
+- at Low and Medium: a night in the Academgorodok (`stat gpu`: ShadowDepths and the lights' pass before and after
+  `lyud.Academ.LampShadowCm 0`), and the sky light from a noon start through dusk (it must darken; `stat gpu`
+  "CaptureConvolveSkyEnvMap" for the capture's cost).
