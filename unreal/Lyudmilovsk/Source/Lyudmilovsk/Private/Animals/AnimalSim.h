@@ -325,6 +325,7 @@ namespace LyudAnimals
 		float Up = 0.f;             // m above the ground (a cat up a tree)
 		float UpFrom = 0.f, UpTo = 0.f;   // a climb: from and to (m above the ground)
 		int Refuge = -1;            // the tree it is up (or going to)
+		int Cellar = -1;            // the cellar window (place) it went in at: drawn hidden till it moves off (Move)
 		bool bChaser = false;       // play: chasing (true) or being chased
 		V3 Center;                  // play: the spot they play round; flee: where the danger was
 		int Meals = 0;              // portions eaten today (debug)
@@ -669,6 +670,8 @@ namespace LyudAnimals
 		float GaitSpeed(const FAnimal& A, EAct Gait) const;
 		void PlaceAtStart(FAnimal& A);
 		int NearestRefuge(const V3& P, float MaxD, const V3& AwayFrom) const;
+		/** A cellar window place's window: in the wall behind it (the place is ~1.4 m out in front, facing out). */
+		V3 CellarWindow(int Place) const;
 		// friendship (AnimalFriendSim.cpp)
 		void FriendNeeds(FAnimal& A, float Dt);
 		bool FriendThink(FAnimal& A, float Dt);

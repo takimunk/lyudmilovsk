@@ -1010,9 +1010,9 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 	TArray<TPair<float, int32>, TInlineAllocator<64>> Want;
 	for (const FAnimal& A : World.Animals)
 	{
-		if (A.Pet == EPet::Indoors)
+		if (A.Pet == EPet::Indoors || A.Cellar >= 0)
 		{
-			continue;       // somebody's pet behind its door (AnimalPetsSim.cpp)
+			continue;       // somebody's pet behind its door (AnimalPetsSim.cpp), a cat gone in at a cellar window
 		}
 		const float D = (float)FVector::Dist(ToUE(World.RenderPos(A)), Camera);
 		// one that has a body keeps it a little farther and ranks a little nearer: no body blinking off and on at the
