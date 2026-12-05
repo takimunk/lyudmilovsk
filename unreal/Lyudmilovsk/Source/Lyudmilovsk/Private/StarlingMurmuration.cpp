@@ -475,7 +475,10 @@ void AStarlingMurmuration::UpdateInstances(float Ahead)
 			PerchedTransforms.Add(BirdTransform(At, F.Vx[I], F.Vy[I], F.Vz[I], 0.f, Grow, 1.f));
 			continue;
 		}
-		const float Beat = FMath::Sin(F.FlapPhase[I] + Ahead * 2.f * PI * 12.5f) * F.FlapAmp[I] / PoseAmp;
+		// a bird held at its least size on screen beats 0.4 as fast: 12-14 Hz stepped through the poses at 30-60 fps
+		// strobed (the far cloud's wings froze or crawled in step); the phase wraps at 1000 beats, so 400 keeps it whole
+		const float Rate = Grow > 1.f ? 0.4f : 1.f;
+		const float Beat = FMath::Sin((F.FlapPhase[I] + Ahead * 2.f * PI * 12.5f) * Rate) * F.FlapAmp[I] / PoseAmp;
 		PoseTransforms[PoseOf(Beat, NumPoses)].Add(BirdTransform(At, F.Vx[I], F.Vy[I], F.Vz[I], F.Bank[I], Grow, Thick));
 	}
 	for (int32 K = 0; K < NumPoses; K++)
