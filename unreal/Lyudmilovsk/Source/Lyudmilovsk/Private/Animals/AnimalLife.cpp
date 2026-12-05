@@ -18,6 +18,13 @@
 #include "Sea/LyudSea.h"
 #include "Sea/LyudSwim.h"
 #include "Kismet/GameplayStatics.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "LyudGoodsItem.h"
+#include "LyudInventory.h"
+#include "LyudMotion.h"
 #include "LyudSave.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -188,6 +195,22 @@ void UAnimalLifeSubsystem::InstallCallbacks()
 		if (const UBirdFlightSubsystem* Flight = UBirdFlightSubsystem::Get(World); Flight && Flight->GetHero())
 		{
 			Q.AddIgnoredActor(Flight->GetHero());
+		}
+		// from a step above the ground it last stood on (Z in): from 1.2 m over the grid a cat under a bench or a table
+		// popped up onto its top. A step up of at most StepUp is taken in a frame (stairs, a kerb); started inside
+		// something (a seat's slab at that height, a riser) or finding nothing under it (the hint stale: put back on the
+		// grid's ground, a body given out anew), it reads from over the grid as before
+		constexpr float StepUp = 0.35f;
+		const float Last = Z;
+		if (FMath::IsFinite(Last) && Last > G - 1.f && Last < G + 30.f)
+		{
+			const float From = Last + StepUp + 0.03f;
+			if (World->LineTraceSingleByChannel(Hit, FVector(X * 100.0, Y * 100.0, From * 100.0), FVector(X * 100.0, Y * 100.0, (FMath::Min(Last, G) - 2.5f) * 100.0), ECC_Visibility, Q)
+				&& !Hit.bStartPenetrating)
+			{
+				Z = (float)Hit.ImpactPoint.Z * 0.01f;
+				return true;
+			}
 		}
 		if (World->LineTraceSingleByChannel(Hit, FVector(X * 100.0, Y * 100.0, (G + 1.2f) * 100.0), FVector(X * 100.0, Y * 100.0, (G - 2.5f) * 100.0), ECC_Visibility, Q))
 		{
@@ -979,6 +1002,174 @@ AAnimalLifeRenderer::AAnimalLifeRenderer()
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
 }
 
+void AAnimalLifeRenderer::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	DropGiftActor();
+	Super::EndPlay(EndPlayReason);
+}
+
+void AAnimalLifeRenderer::DropGiftActor()
+{
+	if (Gift)
+	{
+		Gift->Destroy();
+	}
+	Gift = nullptr;
+	GiftKind = -1;
+	bGiftDropped = false;
+}
+
+void AAnimalLifeRenderer::DrawGift(const FWorld& World)
+{
+	const bool bHasDog = World.HeroDog >= 0 && World.HeroDog < (int)World.Animals.size();
+	const FAnimal* Dog = bHasDog ? &World.Animals[World.HeroDog] : nullptr;
+	const int32 Carry = Dog && Dog->Carry >= 0 && Dog->Carry < FWorld::GiftNum ? Dog->Carry : -1;
+	AAnimalActor* Body = Dog ? BodyOf(World.HeroDog) : nullptr;
+	USkeletalMeshComponent* Skel = Body ? Body->Body.Get() : nullptr;
+	static const FName JawN(TEXT("jaw")), HeadN(TEXT("head"));
+	// where it is held: a little way along the lower jaw from its hinge (the head-to-jaw line points forward and down
+	// the muzzle), across the mouth
+	auto Hold = [&](FVector& At, FRotator& Rot)
+	{
+		if (!Skel || Skel->GetBoneIndex(JawN) == INDEX_NONE || Skel->GetBoneIndex(HeadN) == INDEX_NONE)
+		{
+			return false;
+		}
+		const FVector Jaw = Skel->GetSocketLocation(JawN), Head = Skel->GetSocketLocation(HeadN);
+		FVector Fwd = Jaw - Head;
+		Fwd = Fwd.IsNearlyZero() ? Body->GetActorForwardVector() : Fwd.GetSafeNormal();
+		At = Jaw + Fwd * (8.0 * FMath::Max(Body->Size, 0.3f)) - FVector(0.0, 0.0, 1.0);
+		Rot = FRotator(0.f, (float)Fwd.Rotation().Yaw + 90.f, 0.f);
+		return true;
+	};
+	if (Carry >= 0)
+	{
+		if (Gift && (GiftKind != Carry || bGiftDropped))
+		{
+			DropGiftActor();
+		}
+		FVector At;
+		FRotator Rot;
+		if (!Hold(At, Rot))
+		{
+			if (Gift)
+			{
+				Gift->SetActorHiddenInGame(true);      // her body is not drawn (far off): nor is what she carries
+			}
+			return;
+		}
+		if (!Gift)
+		{
+			// a stick and a cone: the corvids' items (/Game/Birds/Items, origin at the middle, long along X); a shell, a
+			// ball and a mitten: the item table's own look (as the vending machine's goods), that pickups are drawn with
+			FActorSpawnParameters P;
+			P.ObjectFlags |= RF_Transient;
+			P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			static const TCHAR* const Corvid[FWorld::GiftNum] = { TEXT("Stick"), TEXT("PineCone"), nullptr, nullptr, nullptr };
+			static const TCHAR* const Items[FWorld::GiftNum] = { nullptr, nullptr, TEXT("seashell"), TEXT("rubber_ball"), TEXT("lost_mitten") };
+			UStaticMesh* Mesh = nullptr;
+			if (Corvid[Carry])
+			{
+				const FString Name = FString::Printf(TEXT("SM_CorvidItem_%s"), Corvid[Carry]);
+				Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Birds/Items/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+			}
+			if (Mesh)
+			{
+				if (AStaticMeshActor* A = GetWorld()->SpawnActor<AStaticMeshActor>(At, Rot, P))
+				{
+					UStaticMeshComponent* C = A->GetStaticMeshComponent();
+					C->SetMobility(EComponentMobility::Movable);
+					C->SetStaticMesh(Mesh);
+					C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+					C->LightingChannels.bChannel1 = true;       // the outdoor sun
+					C->bAffectDynamicIndirectLighting = false;  // it moves every frame: out of Lumen
+					C->bAffectDistanceFieldLighting = false;
+					C->MarkRenderStateDirty();
+					Gift = A;
+				}
+			}
+			else if (Items[Carry] && ULyudInventory::FindDef(Items[Carry]))
+			{
+				if (ALyudGoodsItem* G = GetWorld()->SpawnActor<ALyudGoodsItem>(At, Rot, P))
+				{
+					G->Init(Items[Carry]);
+					Gift = G;
+				}
+			}
+			GiftKind = Carry;
+			bGiftDropped = false;
+		}
+		if (Gift)
+		{
+			Gift->SetActorLocationAndRotation(At, Rot);
+			Gift->SetActorHiddenInGame(false);
+		}
+		return;
+	}
+	if (!Gift)
+	{
+		return;
+	}
+	if (!bGiftDropped)
+	{
+		// let go: laid at the hero's feet (a gift), or dropped where she is (he went off); not seen let go (her body gone,
+		// so it was hidden), it is gone with her
+		if (Gift->IsHidden())
+		{
+			DropGiftActor();
+			return;
+		}
+		bGiftDropped = true;
+		GiftT = 0.f;
+		GiftFrom = Gift->GetActorLocation();
+		FVector To = GiftFrom;
+		if (Dog && Dog->Moment == EMoment::Give && World.Player.bPresent)
+		{
+			const FVector Feet = ToUE(World.Player.Feet);
+			const FVector2D Off(GiftFrom.X - Feet.X, GiftFrom.Y - Feet.Y);
+			const float Keep = 45.f;    // cm in front of his feet
+			if (Off.Size() > Keep)
+			{
+				const FVector2D N = Off.GetSafeNormal() * Keep;
+				To.X = Feet.X + N.X;
+				To.Y = Feet.Y + N.Y;
+			}
+		}
+		// on the ground under it, its bottom on it
+		const FBox Box = Gift->GetComponentsBoundingBox(true);     // (its parts have no collision)
+		const double Under = FMath::Clamp(GiftFrom.Z - Box.Min.Z, 0.0, 12.0);
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(AnimalGift), false);
+		Q.AddIgnoredActor(Gift);
+		if (Body)
+		{
+			Q.AddIgnoredActor(Body);
+		}
+		if (APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0))
+		{
+			Q.AddIgnoredActor(Pawn);
+		}
+		To.Z = GetWorld()->LineTraceSingleByChannel(Hit, FVector(To.X, To.Y, GiftFrom.Z + 30.0), FVector(To.X, To.Y, GiftFrom.Z - 300.0), ECC_Visibility, Q)
+			? Hit.ImpactPoint.Z + Under : (Dog ? Dog->Pos.Z * 100.0 + Under : GiftFrom.Z);
+		GiftTo = To;
+	}
+	const float Dt = GetWorld()->GetDeltaSeconds();
+	GiftT += Dt;
+	// eased down (lyud.Anim.Smooth): forward and down in a third of a second, falling faster as it goes; else at once
+	constexpr float Fall = 0.35f;
+	const float T = LyudMotion::Smooth() ? FMath::Clamp(GiftT / Fall, 0.f, 1.f) : 1.f;
+	const float Along = T * T * (3.f - 2.f * T);
+	FVector At = FMath::Lerp(GiftFrom, GiftTo, (double)Along);
+	At.Z = FMath::Lerp(GiftFrom.Z, GiftTo.Z, (double)(T * T));
+	Gift->SetActorLocation(At);
+	// it lies there a while (he has it at his feet to look at), gone once he is well off or after a minute
+	const bool bFar = World.Player.bPresent && FVector::DistSquared(ToUE(World.Player.Feet), GiftTo) > 2500.0 * 2500.0;
+	if (GiftT > 60.f || bFar)
+	{
+		DropGiftActor();
+	}
+}
+
 AAnimalActor* AAnimalLifeRenderer::BodyOf(int32 Id) const
 {
 	const TObjectPtr<AAnimalActor>* B = Bodies.Find(Id);
@@ -994,9 +1185,9 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 	TArray<TPair<float, int32>, TInlineAllocator<64>> Want;
 	for (const FAnimal& A : World.Animals)
 	{
-		if (A.Pet == EPet::Indoors)
+		if (A.Pet == EPet::Indoors || A.Cellar >= 0)
 		{
-			continue;       // somebody's pet behind its door (AnimalPetsSim.cpp)
+			continue;       // somebody's pet behind its door (AnimalPetsSim.cpp), a cat gone in at a cellar window
 		}
 		const float D = (float)FVector::Dist(ToUE(World.RenderPos(A)), Camera);
 		// one that has a body keeps it a little farther and ranks a little nearer: no body blinking off and on at the
@@ -1107,6 +1298,7 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 		}
 	}
 	BodiesLastFrame = Bodies.Num();
+	DrawGift(World);
 }
 
 void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 Id)
@@ -1152,6 +1344,8 @@ void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 I
 	// down, leaned away from the stroking hand and rolled its back to it
 	Body->Place(At, FMath::RadiansToDegrees(A.Yaw), Pitch, -Roll, A.Tier >= 2);
 	Body->SetActivity((EAnimalActivity)(uint8)A.Act, A.Speed * 100.f);
+	// (a dog out of the water after the player shakes itself: AnimalFriendSim.cpp leaves that to the body)
+	Body->SetWet(A.Kind == EKind::Dog && (A.Act == EAct::Swim || A.Friend == EFriend::SwimAfter));
 	if (A.bLook)
 	{
 		Body->SetLookTarget(ToUE(A.Look), true);

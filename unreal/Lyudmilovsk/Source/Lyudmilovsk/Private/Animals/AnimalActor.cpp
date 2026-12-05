@@ -783,7 +783,40 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 	const float Arm = (IsCat() ? 12.f : 22.f) * FMath::Max(Size, 0.3f);
 	const float Covered = (float)FlatVel.Size() + FMath::Abs(YawVel) * (UE_PI / 180.f) * Arm;
 	GaitSpeed = FMath::Max(0.f, LyudMotion::Damp(GaitSpeed, Covered, GaitVel, 0.12f, Dt));
+	if (ShakeT >= 0.f)
+	{
+		// shaking itself dry: the body rolls to and fro about its middle (not its feet) at ~4.5 Hz, swelling and dying
+		// away over the 0.8 s; the rest of its place goes on as it was
+		constexpr float ShakeLen = 0.8f;
+		ShakeT += Dt;
+		if (ShakeT >= ShakeLen)
+		{
+			ShakeT = -1.f;
+		}
+		else
+		{
+			const float Env = FMath::Sin(UE_PI * ShakeT / ShakeLen);
+			const float Wobble = 16.f * Env * FMath::Sin(UE_TWO_PI * 4.5f * ShakeT);
+			const FRotator Shown(ShownPitch, ShownYaw, ShownRoll), Shaken(ShownPitch, ShownYaw, ShownRoll + Wobble);
+			const FVector Mid(0.0, 0.0, 30.0 * FMath::Max(Size, 0.3f));
+			SetActorLocationAndRotation(ShownPos + Shown.RotateVector(Mid) - Shaken.RotateVector(Mid), Shaken);
+			return;
+		}
+	}
 	SetActorLocationAndRotation(ShownPos, FRotator(ShownPitch, ShownYaw, ShownRoll));
+}
+
+void AAnimalActor::SetWet(bool bInWater)
+{
+	if (!LyudMotion::Smooth())
+	{
+		ShakeT = -1.f;      // (lyud.Anim.Smooth 0: as it was, no shake)
+	}
+	else if (bWet && !bInWater && !IsCat())
+	{
+		ShakeT = 0.f;
+	}
+	bWet = bInWater;
 }
 
 void AAnimalActor::ResetMotion()
@@ -797,6 +830,8 @@ void AAnimalActor::ResetMotion()
 	JawPulse = JawHold = 0.f;
 	JawTrain = 0;
 	Pant = 0.f;
+	bWet = false;
+	ShakeT = -1.f;
 	if (UAnimalAnimInstance* A = Anim())
 	{
 		A->Layers.Reset();

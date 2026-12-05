@@ -195,6 +195,55 @@ static void TestChaseAndTree()
 	CHECK(bDown, "the cat came down after the dog left");
 }
 
+static void TestCellarWindow()
+{
+	std::printf("a dog after a cat: the cat runs into a cellar window, in at the wall, and comes out later\n");
+	FWorld W = Empty();
+	// the window's place 1.4 m out in front of a wall at x = 9.4 (it faces out, toward the cat): the window at 9.3
+	FPlace P;
+	P.Kind = EPlace::Basement;
+	P.Pos = V3(8.f, 0.f, 0.f);
+	P.Yaw = 3.14159265f;
+	P.Capacity = 4;
+	P.Tag = "block";
+	W.Places.push_back(P);
+	const int Cat = W.AddAnimal(EKind::Cat, 0, 0, V3(0.f, 0.f, 0.f));
+	const int Dog = W.AddAnimal(EKind::Dog, 0, 0, V3(-12.f, 0.f, 0.f));
+	W.Animals[Dog].Hunter = 1.f;
+	W.Animals[Dog].Excite = 1.f;
+	W.Animals[Cat].Bold = 0.3f;
+	W.Animals[Cat].Tired = 0.f;
+	W.Animals[Dog].Tired = 0.f;
+	W.Animals[Dog].Range = 15.f;
+	W.Animals[Dog].HomePos = V3(-6.f, 0.f, 0.f);
+	W.Animals[Cat].Act = EAct::Sit;
+	W.Animals[Cat].ActLen = 60.f;
+	float H = 17.5f;
+	bool bChase = false, bIn = false, bOut = false;
+	float InX = 0.f, LastX = 0.f;
+	Run(W, 400.f, 0.05f, H, [&](float T)
+	{
+		if (!bChase)
+		{
+			W.Animals[Dog].Excite = 1.f;
+		}
+		const FAnimal& C = W.Animals[Cat];
+		bChase |= W.Animals[Dog].Act == EAct::Chase && W.Animals[Dog].Target == Cat;
+		if (C.Cellar >= 0 && !bIn)
+		{
+			bIn = true;
+			InX = LastX;        // where it was drawn last, the step before it went in
+		}
+		bOut |= bIn && C.Cellar < 0;
+		LastX = C.Pos.X;
+		(void)T;
+	});
+	CHECK(bChase, "the dog chased the cat");
+	CHECK(bIn, "the cat went in at the cellar window");
+	CHECK(InX > 8.8f, "seen up to the window in the wall, not short of it (last drawn at x %.2f, the window at 9.3)", InX);
+	CHECK(bOut, "it came out again later");
+}
+
 static void TestHissStandoff()
 {
 	std::printf("no tree near: a bold cat stands its ground and hisses, the dog stops\n");
@@ -2199,6 +2248,7 @@ int main(int Argc, char** Argv)
 	if (!Only || !std::strcmp(Only, "life"))
 	{
 		TestChaseAndTree();
+		TestCellarWindow();
 		TestHissStandoff();
 		TestStalk();
 		TestPlayer();

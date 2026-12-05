@@ -16,6 +16,8 @@ namespace LyudAnimals
 		constexpr float HourS = 3600.f;
 		/** m from a tree's middle to a climbing cat's feet (the trunk's half-width and the cat's chest). */
 		constexpr float ClimbHold = 0.22f;
+		/** m from a cellar window's place to the window's face in the wall (animal_map.py puts the place 1.4 m out). */
+		constexpr float CellarWall = 1.3f;
 
 		float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
 		float Clamp01(float V) { return Clamp(V, 0.f, 1.f); }
@@ -326,7 +328,8 @@ namespace LyudAnimals
 
 	float FWorld::ZAt(const FAnimal& A) const
 	{
-		float Z;
+		// (in: the ground it last stood on, its height less any hop or climb; out: the ground here)
+		float Z = A.Pos.Z - A.Up;
 		if (A.Tier == 0 && Probe && Probe(A.Pos.X, A.Pos.Y, Z))
 		{
 			return Z;
@@ -1853,6 +1856,24 @@ namespace LyudAnimals
 		SetAct(A, EAct::Watch, 2.f);
 	}
 
+	V3 FWorld::CellarWindow(int Place) const
+	{
+		const FPlace& P = Places[Place];
+		// the wall is the side whose ground is blocked a little past the place's 1.4 m (map: behind it, the way it faces
+		// out reversed; the blocks' end walls have theirs turned a quarter): the window 1.3 m that way, its face
+		const float Ways[4] = { P.Yaw + Pi, P.Yaw + Pi * 0.5f, P.Yaw - Pi * 0.5f, P.Yaw };
+		for (const float W : Ways)
+		{
+			const V3 D = Dir(W);
+			const V3 In1 = P.Pos + D * 1.6f, In2 = P.Pos + D * 2.6f;
+			if (!Walkable(In1.X, In1.Y) || !Walkable(In2.X, In2.Y))
+			{
+				return P.Pos + D * CellarWall;
+			}
+		}
+		return P.Pos + Dir(P.Yaw + Pi) * CellarWall;
+	}
+
 	int FWorld::NearestRefuge(const V3& P, float MaxD, const V3& AwayFrom) const
 	{
 		int Best = -1;
@@ -2559,6 +2580,10 @@ namespace LyudAnimals
 		const bool bCat = IsCat(A);
 		A.ActTime += Dt;
 		A.Phase += Dt * (0.4f + A.Speed * (bCat ? 2.2f : 1.4f));
+		if (A.Cellar >= 0 && (A.Act != EAct::Rest || A.Speed > 0.05f))
+		{
+			A.Cellar = -1;      // out of the cellar again (it comes out where it went in)
+		}
 		if (FriendMove(A, Dt))
 		{
 			return;
@@ -2670,6 +2695,7 @@ namespace LyudAnimals
 		// where it wants to go now
 		bool bGo = Traveling(A);
 		V3 Want = A.Pos;
+		bool bDive = false;     // the last of a run into a cellar window: through the wall's blocked cells, at its height
 		EAct Gait = A.Act;
 		if (A.Act == EAct::Chase)
 		{
@@ -2724,17 +2750,38 @@ namespace LyudAnimals
 		else if (A.Act == EAct::Flee && A.Refuge >= 0)
 		{
 			Want = Places[A.Refuge].Pos;
-			if ((Want - A.Pos).Len2D() < 0.8f)
+			if (Places[A.Refuge].Kind == EPlace::Basement)
 			{
-				if (Places[A.Refuge].Kind == EPlace::Basement)
+				// into the cellar window: from its place (in front of the wall) on into the window in the wall, then it
+				// sits just inside (drawn hidden: Cellar) and comes out at the place a while later. It used to stop at
+				// 0.8 m from the place and vanish there, two metres out from the wall
+				const V3 Window = CellarWindow(A.Refuge);
+				const V3 In = (Window - Want).Flat();
+				const float Deep = In.Len2D();
+				if ((Want - A.Pos).Len2D() < 0.8f || (Window - A.Pos).Len2D() < Deep + 0.2f)
 				{
-					// into the cellar window: it sits just inside (drawn hidden), out a while later
-					A.Speed = 0.f;
-					SetAct(A, EAct::Rest, 60.f + Rand(A.Rng) * 120.f);
-					A.Goal = EGoal::Rest;
-					A.Refuge = -1;
-					return;
+					const V3 WallN = Deep > 0.01f ? In * (1.f / Deep) : Dir(A.Yaw);
+					const V3 Off = (A.Pos - Window).Flat();
+					if (Off.Len2D() < 0.2f || Off.X * WallN.X + Off.Y * WallN.Y > -0.05f)
+					{
+						A.Speed = 0.f;
+						A.Pos.X = Want.X;
+						A.Pos.Y = Want.Y;
+						A.Pos.Z = GroundZ(Want.X, Want.Y);
+						A.Up = 0.f;
+						A.Path.clear();
+						A.Cellar = A.Refuge;
+						SetAct(A, EAct::Rest, 60.f + Rand(A.Rng) * 120.f);
+						A.Goal = EGoal::Rest;
+						A.Refuge = -1;
+						return;
+					}
+					Want = Window;
+					bDive = true;
 				}
+			}
+			else if ((Want - A.Pos).Len2D() < 0.8f)
+			{
 				A.UpFrom = 0.f;
 				A.UpTo = std::max(1.2f, Places[A.Refuge].Height);
 				A.Speed = 0.f;
@@ -2977,7 +3024,7 @@ namespace LyudAnimals
 			// what is right ahead: blocked ground makes it turn along the wall
 			const float Look = std::max(0.6f, A.Speed * 0.35f);
 			const V3 Ahead = A.Pos + Dir(Yaw) * Look;
-			if (!Walkable(Ahead.X, Ahead.Y))
+			if (!bDive && !Walkable(Ahead.X, Ahead.Y))
 			{
 				bool bFound = false;
 				for (int K = 1; K <= 5 && !bFound; K++)
@@ -3027,7 +3074,7 @@ namespace LyudAnimals
 		{
 			const V3 Step = Dir(A.Yaw) * (A.Speed * Dt);
 			const V3 P = A.Pos + Step;
-			if (Walkable(P.X, P.Y))
+			if (bDive || Walkable(P.X, P.Y))
 			{
 				A.Pos.X = P.X;
 				A.Pos.Y = P.Y;
@@ -3060,7 +3107,10 @@ namespace LyudAnimals
 		}
 		A.Vel = Dir(A.Yaw) * A.Speed;
 		A.Up = std::max(0.f, A.Up - Dt * 2.f);
-		A.Pos.Z = ZAt(A) + A.Up;
+		if (!bDive)
+		{
+			A.Pos.Z = ZAt(A) + A.Up;    // (diving into the window it keeps its height: the grid over the wall is the house's)
+		}
 	}
 
 	// --- the step -----------------------------------------------------------------------------------
