@@ -680,6 +680,11 @@ namespace LyudAnimals
 		FLeash* LeashFor(int Dog);
 		bool Steer(FAnimal& A, const V3& To, float Speed, float Dt, bool bAnyGround = false);
 		bool PlayerOnGround() const;
+		/** PlayerOnGround held for a moment before it changes (FriendStep): what Maru's heel and wait go by. On a door's
+		 *  threshold the raw one flickered (the walk grid's edge under his feet) and she went to wait and back to heel
+		 *  every few frames, jittering in the doorway. */
+		bool bPlayerGround = true;
+		float PlayerGroundFlip = 0.f;
 		V3 Route(FAnimal& A, const V3& To, float Dt, bool& bNoWay);
 		V3 PlayerLastOk;            // where the player last stood on ground the animals can walk
 		bool bPlayerOk = false;

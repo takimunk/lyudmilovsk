@@ -827,6 +827,25 @@ static void TestDoorAndNight()
 		}
 	});
 	CHECK(Up >= 0.f && S[EEvent::Rejoin] == 1 && (W.Animals[Dog].Pos - P).Len2D() < 2.f, "he comes out: she is up and at his heel again (%.1f m)", (W.Animals[Dog].Pos - P).Len2D());
+	// he stands on the threshold, his feet on the walk grid's edge (inside one frame, outside the next): she neither goes to
+	// wait nor back to heel with every frame of it (she jittered in the doorway)
+	{
+		const V3 Was = P;
+		int Changes = 0;
+		EFriend Last = W.Animals[Dog].Friend;
+		bool bFlip = false;
+		Live(W, 4.f, Dog, S, [&](float) { P = V3(P.X < 18.7f ? P.X + 0.2f : 18.9f, 0.f, 0.f); Stand(W, P, V3(1.f, 0.f, 0.f)); });
+		Live(W, 10.f, Dog, S, [&](float)
+		{
+			bFlip = !bFlip;
+			Stand(W, V3(bFlip ? 19.1f : 18.9f, 0.f, 0.f), V3(1.f, 0.f, 0.f));
+			Changes += W.Animals[Dog].Friend != Last ? 1 : 0;
+			Last = W.Animals[Dog].Friend;
+		});
+		CHECK(Changes <= 1, "on the threshold, in and out by a centimetre each frame: she does not flip between waiting and heel (%d changes, now %s)", Changes, FriendName(W.Animals[Dog].Friend));
+		Live(W, 6.f, Dog, S, [&](float) { P = V3(P.X > Was.X ? std::max(Was.X, P.X - 0.1f) : Was.X, Was.Y, 0.f); Stand(W, P, V3(-1.f, 0.f, 0.f)); });
+		P = Was;
+	}
 	// round the house: the heel point's line is cut by the corner, she takes the route
 	float Far = 0.f;
 	Live(W, 50.f, Dog, S, [&](float T)
