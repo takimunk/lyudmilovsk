@@ -69,6 +69,7 @@ What the game changes against the engine's levels (everything else is the engine
 | lone trees seen baked only from afar (town maples past 35 m): their bake starts at LOD (less memory; 2 casts no shadow) | 2 | 1 | 1 | 1 | 1 |
 | forest: fruit trees made live near the camera; wind out to (m) | 3; 30 | 5; 42 | 8; 64 | 10; 120 | 10; everywhere |
 | forest: seeds per species (baked kinds in memory, instanced components drawn), from the next start | 1 | 2 | 3 (the forest's) | 3 | 3 |
+| forest kinds bake from LOD (`lyud.Forest.BakeFirstLod`; 1 drops LOD 0, drawn within ~32 m at Low), from the next start | 1 | 0 | 0 | 0 | 0 |
 | threads preparing baked tree kinds (`lyud.Plants.BakeWorkers`; x2 after a calendar jump) | 1 | 2 | 3 | 3 | 3 |
 | Auto resolution of a 1080p window | 50% | 58% | 67% | 75% | 100% |
 
@@ -94,6 +95,22 @@ What the game changes against the engine's levels (everything else is the engine
   are built at runtime (`UStaticMesh::BuildFromMeshDescriptions`, which makes no mesh distance field or Lumen cards),
   so the 108k trees should cost nothing in distance field AO or Lumen's scene at any level (not yet checked in the
   engine: `r.DistanceFields.LogAtlasStats 1` and `r.Lumen.Visualize.CardPlacement 1` would show them).
+- **Memory, round 2 (static reading of Source, not measured).** At Low the forests' kinds bake without LOD 0
+  (`lyud.Forest.BakeFirstLod` 1): LOD 0 (every leaf at a stride of 2, branches to the third order) is about 60% of a
+  kind's triangles and Low's LOD scale draws it only within ~32 m, where a tree now shows LOD 1 (a sixth of the leaves,
+  larger, no twigs). With Low's one seed per species that is a few hundred MB of tree meshes. The winter's grids over
+  the whole map (cover, shelter and drift factor at 2 m, field and paths at 1 m, ice at 3 m: ~0.35 GB) and its three
+  render targets used to stay from the first snow of a session until the world ended; from April to October, with no
+  snow, ice or snowfall and the near snow gone, they go after `lyud.Winter.ReleaseSeconds` (600 s of real time, every
+  level: 0 keeps them) and the next snow reads the world again, as the first winter of a session does. Copies kept for
+  nothing beside them (the 1 m roof read, the replaced drift factor and ice distances, ~30 MB) are dropped at once.
+  Checked and left: every runtime `BuildFromMeshDescriptions` passes `bCommitMeshDescription = false` and no
+  `bAllowCpuAccess` (the sleeper's blanket now too); the plants' instanced components have no collision, navigation,
+  distance field or dynamic indirect lighting; no hardware ray tracing; sounds load on demand (the engine's default)
+  with a 64 MB stream cache; the code's render targets are small (cabin posters, diary pages, photo prints). Not yet
+  known and worth one look in the engine: whether 5.8's `UStaticMesh::BuildFromMeshDescription` keeps a CPU copy of
+  every LOD's vertex buffers in a cooked game (`memreport -full`, the tree meshes' resource sizes against their
+  triangles); if it does, the baked trees cost twice what their GPU buffers do.
 - `lyud.Forest.Variants` is read when a forest lays out its trees (its start), so a change of level reaches the forests'
   seeds at the next start of the world: laying every forest out again at once would freeze the game for seconds. The
   townsfolk's pools only grow: a lower level draws fewer at once, but bodies a higher level spawned stay parked, hidden.
