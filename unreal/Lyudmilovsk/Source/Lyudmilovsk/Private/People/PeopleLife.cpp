@@ -2479,6 +2479,10 @@ ANpcBody::ANpcBody()
 	PusherBar = C;
 	Part(C, TEXT("MannerProp"), nullptr);
 	MannerProp = C;
+	// rides on the hand's socket (PlaceMannerProp): placed from the last pose's bones in the world it trailed the hand by a
+	// frame of the gesture (a cup coming up to the lips was a frame behind the fingers); its size stays its own
+	MannerProp->SetUsingAbsoluteLocation(false);
+	MannerProp->SetUsingAbsoluteRotation(false);
 	Part(C, TEXT("MannerStand"), nullptr);
 	MannerStand = C;
 	Part(C, TEXT("PutDown"), nullptr);
@@ -2679,6 +2683,12 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 		break;
 	default:
 		break;
+	}
+	// on the main hand's socket, so the hand's bone carries it in the frame the pose is made: placed (relative to the socket as
+	// the last pose left it) where it sits in that pose
+	if (MannerProp->GetAttachParent() != Mesh || MannerProp->GetAttachSocketName() != HandN[M])
+	{
+		MannerProp->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, HandN[M]);
 	}
 	MannerProp->SetWorldLocationAndRotation(Loc, Rot);
 	PlaceTorchLight((LyudPeople::EProp)MannerPropKind == LyudPeople::EProp::Torch, Loc, Rot);
