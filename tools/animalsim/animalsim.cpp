@@ -1465,8 +1465,24 @@ static void TestFeederLady()
 	CHECK(Feeders.size() == 1 && Feeders[0] == Place, "the lady's round finds the feeder");
 	W.PutFood(Place);
 	CHECK(W.Places[Place].FoodLeft == 4.f, "she puts the bowls down: full");
-	Run(W, 600.f, 0.1f, Hour);
+	float EatFar = 0.f, EatOff = 0.f;
+	int EatSteps = 0;
+	Run(W, 600.f, 0.1f, Hour, [&](float)
+	{
+		const FAnimal& A = W.Animals[Cat];
+		if (A.Act == EAct::Eat && A.ActTime > 1.5f)
+		{
+			const V3 To = (F.Pos - A.Pos).Flat();
+			EatFar = std::max(EatFar, To.Len2D());
+			float Off = std::atan2(To.Y, To.X) - A.Yaw;
+			while (Off > 3.14159f) Off -= 6.28318f;
+			while (Off < -3.14159f) Off += 6.28318f;
+			EatOff = std::max(EatOff, std::fabs(Off));
+			EatSteps++;
+		}
+	});
 	CHECK(W.Animals[Cat].Meals >= 1 && W.Places[Place].FoodLeft < 4.f, "and the cat eats (%d meals, %.1f left)", W.Animals[Cat].Meals, W.Places[Place].FoodLeft);
+	CHECK(EatSteps > 0 && EatFar < 0.4f && EatOff < 0.35f, "with its head at the bowl: at most %.2f m from it, turned %.0f deg off it", EatFar, EatOff * 57.3f);
 	W.bFeedByPerson = false;
 	W.Places[Place].FoodLeft = 0.f;
 	Hour = 18.45f;

@@ -1366,6 +1366,30 @@ namespace LyudAnimals
 		A.ActLen = Len;
 	}
 
+	/** A bowl or the scraps by the shop's door: eaten from one spot, the head down in it (not foraged over an area). */
+	static bool EatsAtSpot(EPlace K) { return K == EPlace::Feeder || K == EPlace::ShopDoor; }
+
+	/** Where it stands to eat from such a spot: its head's reach from it, on the side it comes from (a little to either
+	 *  side, so several spread round it). FreeSpot's 1.2 m round it left the head down in the air beside the bowl. */
+	V3 FWorld::EatStand(const FAnimal& A, const V3& Food, uint32_t& Rng) const
+	{
+		const FWorld& W = *this;
+		const float Reach = (A.Kind == EKind::Cat ? 0.22f : 0.36f) * A.Size;
+		const V3 From = (A.Pos - Food).Flat();
+		const float Base = From.Len2D() > 0.05f ? std::atan2(From.Y, From.X) : W.Rand(Rng) * 2.f * Pi;
+		for (int K = 0; K < 8; K++)
+		{
+			const float Ang = Base + (W.Rand(Rng) - 0.5f) * (K < 4 ? 1.6f : 6.2f);
+			V3 P = Food + V3(std::cos(Ang), std::sin(Ang), 0.f) * Reach;
+			if (W.Walkable(P.X, P.Y) && W.LineWalkable(Food, P))
+			{
+				P.Z = W.GroundZ(P.X, P.Y);
+				return P;
+			}
+		}
+		return W.FreeSpot(Food, 0.5f, Rng);
+	}
+
 	void FWorld::GoTo(FAnimal& A, const V3& To, EAct Gait, EGoal Goal, int Place)
 	{
 		A.Goal = Goal;
@@ -1479,8 +1503,10 @@ namespace LyudAnimals
 				return;
 			}
 			const float D = (Places[P].Pos - A.Pos).Len2D();
-			const V3 Spot = FreeSpot(Places[P].Pos, G == EGoal::Hunt ? 6.f : 1.2f, A.Rng);
-			if (D < 2.5f)
+			const bool bAtSpot = G == EGoal::Eat && EatsAtSpot(Places[P].Kind);
+			const V3 Spot = bAtSpot ? EatStand(A, Places[P].Pos, A.Rng) : FreeSpot(Places[P].Pos, G == EGoal::Hunt ? 6.f : 1.2f, A.Rng);
+			// (a bowl is walked up to unless it is already under its nose: it ate up to 2.5 m from it, where it stood)
+			if (bAtSpot ? (Spot - A.Pos).Len2D() < 0.2f : D < 2.5f)
 			{
 				A.GoalPlace = P;
 				A.Goal = G;
@@ -2562,6 +2588,18 @@ namespace LyudAnimals
 			A.Speed = 0.f;
 			return;
 		}
+		// eating from a bowl: it turns to face it (the head went down beside the bowl, toward where it came from)
+		if ((A.Act == EAct::Eat || (A.Act == EAct::Sit && A.Goal == EGoal::Eat)) && A.GoalPlace >= 0 && A.GoalPlace < (int)Places.size()
+			&& EatsAtSpot(Places[A.GoalPlace].Kind))
+		{
+			const V3 To = (Places[A.GoalPlace].Pos - A.Pos).Flat();
+			if (To.Len2D() > 0.05f && To.Len2D() < 1.5f)
+			{
+				const float Turn = Clamp(WrapPi(std::atan2(To.Y, To.X) - A.Yaw), -2.5f * Dt, 2.5f * Dt);
+				A.Yaw = WrapPi(A.Yaw + Turn);
+				A.YawRate = Turn / std::max(Dt, 1e-4f);
+			}
+		}
 		if (A.Act == EAct::Pounce)
 		{
 			const float T = Clamp01(A.ActTime / A.ActLen);
@@ -2743,7 +2781,10 @@ namespace LyudAnimals
 				A.PathI = 0;
 				Want = A.Path[0];
 			}
-			const float Reach = std::max(A.Act == EAct::Approach ? 0.25f : 0.7f, A.Speed * Dt * 1.1f);   // coarse steps far away
+			// (the last step to a bowl goes right up to it: 0.7 m short left the head down in the air before it)
+			const bool bToBowl = A.PathI + 1 >= (int)A.Path.size() && A.Goal == EGoal::Eat && A.GoalPlace >= 0 && A.GoalPlace < (int)Places.size()
+				&& EatsAtSpot(Places[A.GoalPlace].Kind);
+			const float Reach = std::max(A.Act == EAct::Approach ? 0.25f : (bToBowl ? 0.15f : 0.7f), A.Speed * Dt * 1.1f);   // coarse steps far away
 			if ((Want - A.Pos).Len2D() < Reach)
 			{
 				A.PathI++;

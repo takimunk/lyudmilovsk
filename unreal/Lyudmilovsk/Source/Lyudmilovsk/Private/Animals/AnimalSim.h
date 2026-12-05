@@ -646,6 +646,7 @@ namespace LyudAnimals
 		void GoTo(FAnimal& A, const V3& To, EAct Gait, EGoal Goal, int Place = -1);
 		bool LineWalkable(const V3& A, const V3& B) const;
 		V3 FreeSpot(const V3& Near, float R, uint32_t& Rng) const;
+		V3 EatStand(const FAnimal& A, const V3& Food, uint32_t& Rng) const;
 		int PickPlace(const FAnimal& A, EGoal Goal) const;
 		float PlaceScore(const FAnimal& A, const FPlace& P, EGoal Goal) const;
 		void StartFlee(FAnimal& A, const V3& From, int Cause);
