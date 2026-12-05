@@ -31,4 +31,18 @@ namespace LyudModelMath
 			return T * T * (3.f - 2.f * T);
 		}
 	}
+
+	/** double helpers. */
+	namespace D
+	{
+		inline double Clamp(double V, double A, double B) { return V < A ? A : (V > B ? B : V); }
+		inline double Clamp01(double X) { return X < 0.0 ? 0.0 : (X > 1.0 ? 1.0 : X); }
+		inline double Lerp(double A, double B, double T) { return A + (B - A) * T; }
+		/** Smoothstep of X between the edges A and B. */
+		inline double Smooth(double A, double B, double X)
+		{
+			const double T = Clamp01((X - A) / (B - A));
+			return T * T * (3.0 - 2.0 * T);
+		}
+	}
 }

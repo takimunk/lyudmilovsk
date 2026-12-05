@@ -1,4 +1,5 @@
 #include "SailModel.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -20,7 +21,7 @@ namespace LyudSail
 		constexpr double LeeGybe = 24.0 * Deg;         // by the lee by this much and the boom comes over
 		constexpr double AutoHeelMax = 0.24;           // the auto-sheet starts to ease over this heel
 
-		inline double Clamp(double V, double A, double B) { return V < A ? A : (V > B ? B : V); }
+		using LyudModelMath::D::Clamp;
 		inline double Smooth(double A, double B, double X)
 		{
 			const double T = Clamp((X - A) / (B - A), 0.0, 1.0);

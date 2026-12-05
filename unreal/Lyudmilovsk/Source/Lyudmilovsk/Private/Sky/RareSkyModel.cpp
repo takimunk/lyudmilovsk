@@ -1,4 +1,5 @@
 #include "RareSkyModel.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -25,12 +26,8 @@ namespace LyudRareSky
 			return double(H >> 11) * (1.0 / 9007199254740992.0);
 		}
 
-		double Clamp01(double X) { return X < 0.0 ? 0.0 : (X > 1.0 ? 1.0 : X); }
-		double Smooth(double A, double B, double X)
-		{
-			const double T = Clamp01((X - A) / (B - A));
-			return T * T * (3.0 - 2.0 * T);
-		}
+		using LyudModelMath::D::Clamp01;
+		using LyudModelMath::D::Smooth;
 
 		/** Smooth value noise over time: Period hours between its knots. */
 		double TimeNoise(double Hours, double Period, uint32_t Seed, uint32_t Salt)
