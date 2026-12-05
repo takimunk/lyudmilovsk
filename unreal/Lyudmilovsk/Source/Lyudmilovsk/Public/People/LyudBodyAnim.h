@@ -213,6 +213,9 @@ public:
 	void SetStride(float Scale) { StrideWant = Scale; }
 	/** Looks at the look candidate for Seconds from now (somebody noticed something), not when it happens to. */
 	void Attend(float Seconds) { bAttending = true; AttendUntil = Clock + Seconds; }
+	/** The body is given to somebody else (the town's body pool): no gesture, fist, desk hands, lean or breathlessness
+	 *  of the last person's carried over (an unseen body's update doesn't run, so they would ease out on the new one). */
+	void ResetForNewPerson();
 
 protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override { return new FLyudBodyAnimProxy(this); }

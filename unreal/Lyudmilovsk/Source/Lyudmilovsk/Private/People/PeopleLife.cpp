@@ -979,6 +979,7 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 					ANpcBody* Pooled = Free->Pop(EAllowShrinking::No);
 					if (IsValid(Pooled))
 					{
+						Pooled->ResetForNewPerson();
 						Bodies[Id] = Pooled;
 						return Pooled;
 					}
@@ -2823,6 +2824,34 @@ void ANpcBody::PlacePoseProp(int32 Which)
 	if (!PoseProp->IsVisible())
 	{
 		PoseProp->SetVisibility(true);
+	}
+}
+
+void ANpcBody::ResetForNewPerson()
+{
+	Manner = 0;
+	MannerPropKind = 0;
+	MannerSince = 0.f;
+	MannerLeft = -1.f;
+	bStandPlaced = false;
+	for (UStaticMeshComponent* C : { MannerProp.Get(), MannerStand.Get(), PoseProp.Get(), Blanket.Get() })
+	{
+		if (C && C->IsVisible())
+		{
+			C->SetVisibility(false);
+		}
+	}
+	bBlanket = false;
+	StillAsleep = 0.f;
+	PlacePusher(false);
+	PlaceTorchLight(false, FVector::ZeroVector, FRotator::ZeroRotator);
+	SetPutDown(nullptr, FVector::ZeroVector, FRotator::ZeroRotator);
+	bShownValid = false;
+	bLookGiven = false;
+	ChatterUntil = 0.f;
+	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
+	{
+		Anim->ResetForNewPerson();
 	}
 }
 

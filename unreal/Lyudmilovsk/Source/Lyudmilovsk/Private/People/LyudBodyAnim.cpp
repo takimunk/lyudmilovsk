@@ -623,6 +623,37 @@ bool ULyudBodyAnimInstance::Speak(const FString& LineKey)
 	return true;
 }
 
+void ULyudBodyAnimInstance::ResetForNewPerson()
+{
+	GestureWant = FLyudGesturePose();
+	GestureNow = FLyudGesturePose();
+	for (int32 S = 0; S < 2; S++)
+	{
+		FistUntil[S] = -1.f;
+		FistNow[S] = 0.f;
+		HandOff[S] = FVector::ZeroVector;
+		bDeskHit[S] = false;
+		DeskAge[S] = 1e9f;
+		FootOff[S] = 0.f;
+		FootNor[S] = FVector::UpVector;
+	}
+	HandAlpha = 0.f;
+	FootTraceAge = 1e9f;
+	bHasLast = false;
+	Vel = FVector::ZeroVector;
+	Accel = FVector::ZeroVector;
+	YawRate = 0.f;
+	Lean = FVector2D::ZeroVector;
+	Exertion = 0.f;
+	bCandidateGiven = false;
+	bAttending = false;
+	SpeakStart = -1.f;
+	bChatter = false;
+	FLyudBodyAnimProxy& P = GetProxyOnGameThread<FLyudBodyAnimProxy>();
+	P.HandIKAlpha = 0.f;
+	P.HandOffset[0] = P.HandOffset[1] = FVector::ZeroVector;
+}
+
 void ULyudBodyAnimInstance::StopSpeaking()
 {
 	SpeakStart = -1.f;

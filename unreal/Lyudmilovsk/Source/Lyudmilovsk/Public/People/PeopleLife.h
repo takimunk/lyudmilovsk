@@ -511,6 +511,10 @@ public:
 	/** What the life's own clips hold (the subsystem with SetManner): the book of Read, the spoon of Eat (null: none
 	 *  loaded; the hands stay empty). */
 	void SetPoseProps(class UStaticMesh* InBook, class UStaticMesh* InSpoon);
+	/** Given to another person from the town's body pool: nothing of the last one's left in the hands or before them (the
+	 *  manner's prop, the pose's book or spoon, the easel where it was put, the pusher, the torch's beam, the blanket), no
+	 *  gesture, desk hands or look of theirs carried over, and the body shown where the new one is, not glided there. */
+	void ResetForNewPerson();
 
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerProp;
