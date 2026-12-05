@@ -607,11 +607,43 @@ void ULyudWinterPlay::Tick(float DeltaTime)
 	{
 		return;
 	}
-	TickRink(Hero, Dt);
-	TickBanya(Hero, Dt);
-	TickBody(Hero, Dt);
-	TickHole(Dt);
-	TickSnow(Hero, Dt);
+	// Nothing of the winter's play is going on (most of the year, away from the banya): every test below is a condition
+	// under which TickRink, TickBanya, TickBody and TickSnow do nothing but look things up, so they are left out. The
+	// state they would change is all listed here, the things that start something (the skates put on, the water, the
+	// banya's door, a crouch, G) are asked every frame, and a full step always follows a busy one (it hides what the
+	// busy one left shown), so nothing starts late.
+	bool bQuietNow = Pending == 0 && !bInSteam && !bOnIce && !bBladesShown && !bLandScaled && !bSpeedHeld && !bNearDoor && !bPrompt
+		&& Rolling < 0 && ScoopT < 0.f && ThrowCooldown <= 0.f && VenikT <= 0.f && Puffs.Num() == 0 && M->Balls.empty() && !M->Fight.bOn
+		&& M->Save.Snowmen.empty() && !M->Ice.bFrozen && M->Body.Heat <= 0.0 && M->Body.Cold <= 0.0 && !M->bWasSwimming
+		&& Hero->GetCrouchAlpha() <= 0.6f;
+	if (bQuietNow)
+	{
+		if (!QuietSwim.IsValid() || QuietSwim->GetOwner() != Hero)
+		{
+			QuietSwim = Hero->FindComponentByClass<ULyudSwimComponent>();
+		}
+		const ULyudInventory* QuietInv = ULyudInventory::Get(this);
+		// (TickBanya's door test passes only within 3 m of this point: 1.7 m flat, 2.4 m up or down)
+		const FVector QuietStand = BanyaPoint(M->P.Door) + FRotator(0.f, (float)M->P.BanyaYaw, 0.f).Vector() * 80.0;
+		bQuietNow = !(QuietSwim.IsValid() && QuietSwim->IsSwimming()) && !(QuietInv && QuietInv->IsWorn(TEXT("skates")))
+			&& FVector::DistSquared(Hero->GetActorLocation(), QuietStand) > FMath::Square(400.0)
+			&& !(PC && PC->WasInputKeyJustPressed(EKeys::G));
+	}
+	const bool bQuietStep = bQuietNow && bQuietLast;
+	bQuietLast = bQuietNow;
+	if (bQuietStep)
+	{
+		M->Room.Step(M->P, Dt);   // (TickBanya's: the empty steam room cools on)
+		TickHole(Dt);
+	}
+	else
+	{
+		TickRink(Hero, Dt);
+		TickBanya(Hero, Dt);
+		TickBody(Hero, Dt);
+		TickHole(Dt);
+		TickSnow(Hero, Dt);
+	}
 	// the HUD only while something of it shows
 	const bool bHud = bInSteam || M->Body.Heat > 0.02 || IsColdShown() || Splat > 0.f || FightLineT > 0.f;
 	ShowHud(bHud);

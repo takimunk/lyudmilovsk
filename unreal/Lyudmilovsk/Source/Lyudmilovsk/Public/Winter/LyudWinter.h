@@ -319,5 +319,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<class UMaterialInstanceDynamic> MID;
 	float Shown = 0.f;
 	FLinearColor ShownStyle = FLinearColor(1.f, 1.f, 1.f, 0.f);
+	/** Flakes in the mesh as built (Count x lyud.Winter.Flakes). */
+	int32 BuiltFlakes = 0;
 	void BuildMesh();
 };

@@ -41,6 +41,9 @@ static TAutoConsoleVariable<int32> CVarAnimalsBodies(TEXT("lyud.Animals.Bodies")
 	TEXT("Most cats and dogs drawn as furred bodies (AAnimalActor) at once, the nearest first (graphics levels: View distance)."), ECVF_Scalability);
 static TAutoConsoleVariable<float> CVarAnimalsDrawCat(TEXT("lyud.Animals.DrawDistance"), 110.f,
 	TEXT("Cats are drawn within this many metres of the camera (dogs within 1.6 times it; graphics levels: View distance)."), ECVF_Scalability);
+static TAutoConsoleVariable<int32> CVarAnimalsFurLod(TEXT("lyud.Animals.FurLod"), 0,
+	TEXT("The furred bodies' best LOD: 0 all of the fur (12-15 shells up close), 1 half the shells, 2 three (weak GPUs and phones; graphics levels: Effects)."),
+	ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarAnimalsIgnorePlayer(TEXT("lyud.Animals.IgnorePlayer"), 0,
 	TEXT("1: the animals don't perceive the player (close-up screenshots, debugging)."));
 static TAutoConsoleVariable<int32> CVarAnimalsBirds(TEXT("lyud.Animals.Birds"), 1,
@@ -1067,6 +1070,13 @@ void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 I
 	}
 	const float Friendly = A.Kind == EKind::Dog ? FMath::Clamp(A.Friendly * 0.5f + A.Trust * 0.5f + (A.Act == EAct::Greet || A.Act == EAct::Beg ? 0.4f : 0.f), 0.f, 1.f) : 0.f;
 	Body->SetMood(FMath::Clamp(A.Excite + (A.Act == EAct::Play || A.Act == EAct::PlayBow ? 0.6f : 0.f), 0.f, 1.f), FMath::Clamp(A.Fear + (A.Act == EAct::Hiss ? 1.f : 0.f), 0.f, 1.f), Friendly);
+	// weak GPUs: not all of the fur (the shells are the mesh's LODs; untouched while the level asks for all of it)
+	const int32 WantFurLod = FMath::Clamp(CVarAnimalsFurLod.GetValueOnGameThread(), 0, 3);
+	if (Body->FurLod != WantFurLod)
+	{
+		Body->FurLod = WantFurLod;
+		Body->Body->OverrideMinLOD(WantFurLod);
+	}
 	// shadows only near the camera (the fur shells cost in the shadow pass too)
 	const bool bShadow = A.Tier == 0;
 	if (Body->Body->CastShadow != bShadow)

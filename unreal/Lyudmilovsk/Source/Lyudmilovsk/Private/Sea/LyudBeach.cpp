@@ -653,9 +653,18 @@ void ULyudBeach::Tick(float DeltaTime)
 		{
 			if (Posts[I].bPlaced && FVector::DistSquared2D(Eye, Posts[I].Buoy) < FMath::Square(25000.f) && BuoyMeshes[I * 2])
 			{
-				bool bOk = false;
-				const float Ground = Sea->GroundZ(Posts[I].Buoy.X, Posts[I].Buoy.Y, bOk);
-				const float Z = FMath::Max(Sea->SurfaceZ(Posts[I].Buoy), bOk ? Ground + 25.f : -1.e9f);
+				// the bed under a buoy does not move: its trace (a complex multi-trace, 230 m) once, not every frame
+				if (!Posts[I].bBuoyGround)
+				{
+					bool bOk = false;
+					const float Ground = Sea->GroundZ(Posts[I].Buoy.X, Posts[I].Buoy.Y, bOk);
+					if (bOk)
+					{
+						Posts[I].BuoyGround = Ground;
+						Posts[I].bBuoyGround = true;
+					}
+				}
+				const float Z = FMath::Max(Sea->SurfaceZ(Posts[I].Buoy), Posts[I].bBuoyGround ? Posts[I].BuoyGround + 25.f : -1.e9f);
 				BuoyMeshes[I * 2]->SetWorldLocation(FVector(Posts[I].Buoy.X, Posts[I].Buoy.Y, Z));
 				BuoyMeshes[I * 2 + 1]->SetWorldLocation(FVector(Posts[I].Buoy.X, Posts[I].Buoy.Y, Z + 45.f));
 			}

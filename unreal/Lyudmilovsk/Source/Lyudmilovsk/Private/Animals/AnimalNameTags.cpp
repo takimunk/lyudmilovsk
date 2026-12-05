@@ -198,25 +198,29 @@ void AAnimalNameTags::Tick(float DeltaSeconds)
 			continue;
 		}
 		// not drawn: too far (asked first, without strings: GetAnimal builds its name, breed and text every call)
-		if (!Life->BodyOf(A.Id))
+		const AAnimalActor* Body = Life->BodyOf(A.Id);
+		if (!Body)
 		{
 			continue;
 		}
+		// over her head; her name and the rest (GetAnimal) only once she is in range, in front and in sight: most drawn
+		// animals are farther off than a label shows
 		FAnimalInfo Info;
-		if (!Life->GetAnimal(A.Id, Info) || !Info.Actor)
+		bool bHaveInfo = false;
+		FVector Head;
+		const FName HeadBone(TEXT("head"));
+		if (Body->Body && Body->Body->GetBoneIndex(HeadBone) != INDEX_NONE)
 		{
-			continue;      // not drawn: too far
+			Head = Body->Body->GetBoneLocation(HeadBone) + FVector(0, 0, 28.f);
 		}
-		// over her head
-		const AAnimalActor* Body = Cast<AAnimalActor>(Info.Actor);
-		FVector Head = Info.Location + FVector(0, 0, 70.f);
-		if (Body && Body->Body)
+		else
 		{
-			const FName HeadBone(TEXT("head"));
-			if (Body->Body->GetBoneIndex(HeadBone) != INDEX_NONE)
+			if (!Life->GetAnimal(A.Id, Info))
 			{
-				Head = Body->Body->GetBoneLocation(HeadBone) + FVector(0, 0, 28.f);
+				continue;
 			}
+			bHaveInfo = true;
+			Head = Info.Location + FVector(0, 0, 70.f);
 		}
 		const float Dist = (float)FVector::Dist(Head, Cam);
 		if (Dist > LabelRange || FVector::DotProduct(Head - Cam, Dir) <= 0.f)
@@ -224,7 +228,7 @@ void AAnimalNameTags::Tick(float DeltaSeconds)
 			continue;
 		}
 		FHitResult Hit;
-		FCollisionQueryParams Q(SCENE_QUERY_STAT(AnimalTagSight), false, Info.Actor);
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(AnimalTagSight), false, Body);
 		if (const APawn* Pawn = PC->GetPawn())
 		{
 			Q.AddIgnoredActor(Pawn);
@@ -235,6 +239,10 @@ void AAnimalNameTags::Tick(float DeltaSeconds)
 		}
 		FVector2D Pixel;
 		if (!PC->ProjectWorldLocationToScreen(Head, Pixel, true))
+		{
+			continue;
+		}
+		if (!bHaveInfo && !Life->GetAnimal(A.Id, Info))
 		{
 			continue;
 		}

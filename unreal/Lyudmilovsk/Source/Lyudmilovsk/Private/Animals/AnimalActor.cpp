@@ -591,6 +591,9 @@ void AAnimalActor::UpdateClip(float BlendTime)
 	{
 		return;
 	}
+	// (made once: this runs for every drawn body every frame, twice while it moves)
+	static const FName NWalk(TEXT("Walk")), NTrot(TEXT("Trot")), NRun(TEXT("Run")), NStalk(TEXT("Stalk")), NRub(TEXT("Rub")), NIdle(TEXT("Idle")),
+		NPlay(TEXT("Play")), NSniff(TEXT("Sniff"));
 	FName Want;
 	float Rate = 1.f;
 	bool bLoop = true;
@@ -598,38 +601,38 @@ void AAnimalActor::UpdateClip(float BlendTime)
 	if (IsMovingActivity(Act) && Speed > 8.f)
 	{
 		// the gait by speed (hysteresis round the switch points), at a rate that keeps the feet planted
-		const float* W = ClipSpeeds.Find(TEXT("Walk"));
-		const float* T = ClipSpeeds.Find(TEXT("Trot"));
-		const float* R = ClipSpeeds.Find(TEXT("Run"));
-		const float* St = ClipSpeeds.Find(TEXT("Stalk"));
+		const float* W = ClipSpeeds.Find(NWalk);
+		const float* T = ClipSpeeds.Find(NTrot);
+		const float* R = ClipSpeeds.Find(NRun);
+		const float* St = ClipSpeeds.Find(NStalk);
 		const float Ws = W ? *W : 60.f, Ts = T ? *T : 150.f, Rs = R ? *R : 400.f;
-		if (Act == EAnimalActivity::Stalk && St && Clip(TEXT("Stalk")))
+		if (Act == EAnimalActivity::Stalk && St && Clip(NStalk))
 		{
-			Want = TEXT("Stalk");
+			Want = NStalk;
 			Rate = S / *St;
 		}
-		else if (Act == EAnimalActivity::Rub && Clip(TEXT("Rub")))
+		else if (Act == EAnimalActivity::Rub && Clip(NRub))
 		{
-			Want = TEXT("Rub");
+			Want = NRub;
 			Rate = FMath::Clamp(S / (Ws * 0.5f), 0.5f, 1.5f);
 		}
 		else
 		{
 			const float Up1 = (Ws + Ts) * 0.5f, Up2 = (Ts + Rs) * 0.5f;
-			const bool bWas = PlayingClip == TEXT("Trot") || PlayingClip == TEXT("Run");
-			if (S > Up2 * (PlayingClip == TEXT("Run") ? 0.9f : 1.05f))
+			const bool bWas = PlayingClip == NTrot || PlayingClip == NRun;
+			if (S > Up2 * (PlayingClip == NRun ? 0.9f : 1.05f))
 			{
-				Want = TEXT("Run");
+				Want = NRun;
 				Rate = S / Rs;
 			}
 			else if (S > Up1 * (bWas ? 0.9f : 1.05f))
 			{
-				Want = TEXT("Trot");
+				Want = NTrot;
 				Rate = S / Ts;
 			}
 			else
 			{
-				Want = TEXT("Walk");
+				Want = NWalk;
 				Rate = S / Ws;
 			}
 		}
@@ -642,13 +645,13 @@ void AAnimalActor::UpdateClip(float BlendTime)
 		// a still play act for a dog bounces on the spot; stopped mid-walk: stands
 		if (IsMovingActivity(Act))
 		{
-			Want = Act == EAnimalActivity::Play && !IsCat() ? TEXT("Play") : (Act == EAnimalActivity::Sniff ? TEXT("Sniff") : TEXT("Idle"));
+			Want = Act == EAnimalActivity::Play && !IsCat() ? NPlay : (Act == EAnimalActivity::Sniff ? NSniff : NIdle);
 		}
 	}
 	UAnimSequence* Seq = Clip(Want);
 	if (!Seq)
 	{
-		Want = TEXT("Idle");
+		Want = NIdle;
 		Seq = Clip(Want);
 		if (!Seq)
 		{

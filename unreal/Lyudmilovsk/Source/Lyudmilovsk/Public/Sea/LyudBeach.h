@@ -138,6 +138,9 @@ private:
 		FVector At = FVector::ZeroVector;
 		FVector Buoy = FVector::ZeroVector;
 		bool bPlaced = false;
+		/** The bed's Z under the buoy once its trace hit (the buoy never sinks under it at low water). */
+		float BuoyGround = 0.f;
+		bool bBuoyGround = false;
 	};
 
 	void SlowTick(AHeroCharacter& Hero, ALyudSea& Sea, float Dt);

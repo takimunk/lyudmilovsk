@@ -185,6 +185,9 @@ private:
 	TPimplPtr<struct FWinterPlayState> M;
 	bool bLoaded = false;
 	bool bBuilt = false;
+	/** The last tick found nothing of the winter's play going on (Tick leaves the parts' steps out from the second such). */
+	bool bQuietLast = false;
+	TWeakObjectPtr<class ULyudSwimComponent> QuietSwim;
 
 	// facts
 	float Timer = 0.f, IceTimer = 0.f, CondTimer = 0.f, HourTimer = 0.f;

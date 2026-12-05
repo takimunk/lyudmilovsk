@@ -60,6 +60,9 @@ namespace
 	TAutoConsoleVariable<float> CVarWinterLowWater(TEXT("lyud.Winter.LowWater"), 70.f, TEXT("How far the sea goes down over the winter, cm (the island railway's rails 30 cm under high water stand dry)."));
 	TAutoConsoleVariable<float> CVarWinterLowWaterForce(TEXT("lyud.Winter.LowWaterNow"), -1.f, TEXT("Force how far into the winter's low water 0..1 (negative: by the calendar)."));
 	TAutoConsoleVariable<int32> CVarWinterDebug(TEXT("lyud.Winter.Debug"), 0, TEXT("1: print the winter on screen."));
+	TAutoConsoleVariable<int32> CVarWinterNearSnow(TEXT("lyud.Winter.NearSnow"), 1,
+		TEXT("0: no fine snow round the player (the footprints' tile: its ground traces every 2 m walked and its trail texture); the snow itself stays."),
+		ECVF_Scalability);
 	TAutoConsoleVariable<int32> CVarWinterTraceMs(TEXT("lyud.Winter.TraceMs"), 6, TEXT("Milliseconds a frame for reading the world for the snow when winter first comes."));
 
 	FAutoConsoleCommandWithWorld WinterReportCommand(TEXT("lyud.Winter.Report"), TEXT("Logs the winter's state."),
@@ -1305,7 +1308,7 @@ void ULyudWinterSubsystem::UpdateDecal()
 void ULyudWinterSubsystem::StepNear(float DeltaTime)
 {
 	// the fine snow round the player (footprints): only where there is snow to press
-	const bool bSnow = IsReady() && State->In.LevelCm > 1.f && !State->Field.Factor.empty();
+	const bool bSnow = IsReady() && State->In.LevelCm > 1.f && !State->Field.Factor.empty() && CVarWinterNearSnow.GetValueOnGameThread() != 0;
 	FVector Cam;
 	if (!bSnow || !CameraLocation(Cam))
 	{
