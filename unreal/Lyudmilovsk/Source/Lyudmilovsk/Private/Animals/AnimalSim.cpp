@@ -322,10 +322,21 @@ namespace LyudAnimals
 
 	float FWorld::ZAt(const FAnimal& A) const
 	{
-		float Z;
-		if (A.Tier == 0 && Probe && Probe(A.Pos.X, A.Pos.Y, Z))
+		if (A.Tier == 0 && Probe)
 		{
-			return Z;
+			// still (within 5 mm) and probed under half a second ago: the same ground (a refresh now and then for whatever
+			// moved in under it); a moving animal is probed every call as before
+			if (std::abs(A.Pos.X - A.ProbeX) > 0.005f || std::abs(A.Pos.Y - A.ProbeY) > 0.005f || Time - A.ProbeAt > 0.5 || Time < A.ProbeAt)
+			{
+				A.ProbeX = A.Pos.X;
+				A.ProbeY = A.Pos.Y;
+				A.ProbeAt = Time;
+				A.bProbeHit = Probe(A.Pos.X, A.Pos.Y, A.ProbeZ);
+			}
+			if (A.bProbeHit)
+			{
+				return A.ProbeZ;
+			}
 		}
 		return GroundZ(A.Pos.X, A.Pos.Y);
 	}

@@ -361,6 +361,11 @@ namespace LyudAnimals
 		float Phase = 0.f;          // gait phase (drawing)
 
 		uint8_t Tier = 3;
+		/** ZAt's last ground probe (the game's line trace, near the camera): where, what it found, when. One that has not
+		 *  moved is given the same ground for half a second instead of a trace every frame (most lie, sit or stand). */
+		mutable float ProbeX = 1e9f, ProbeY = 1e9f, ProbeZ = 0.f;
+		mutable double ProbeAt = -1e9;
+		mutable bool bProbeHit = false;
 		float ThinkTimer = 0.f;
 		float BarkTimer = 0.f;
 		float HappyBark = 0.f;      // s left of barking back gladly at the player (Hail)
