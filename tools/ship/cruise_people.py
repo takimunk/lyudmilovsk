@@ -1208,12 +1208,13 @@ MANNER_ROWS = [
     '{"id": "clap", "poses": ["stand"], "doing": ["cruise_deckgames"], "seconds": [3, 6], "weight": 1.5, "cooldown": 90}',
     '{"id": "stretch", "poses": ["stand"], "doing": ["cruise_exercise", "ship_rimma_exercise"], "seconds": [4, 6], "weight": 9.0, "cooldown": 8}',
     '{"id": "hands_hips", "poses": ["stand"], "doing": ["cruise_exercise", "ship_rimma_exercise", "ship_bosun_post", "ship_bosun_drill"], "seconds": [6, 12], "weight": 3.0, "cooldown": 20}',
-    '{"id": "drink", "poses": ["sit"], "doing": ["ship_bar", "cruise_tea"], "seconds": [40, 110], "weight": 5.0, "cooldown": 60, "prop": "cup"}',
+    '{"id": "drink", "poses": ["sit"], "doing": ["ship_bar"], "seconds": [40, 110], "weight": 5.0, "cooldown": 60, "prop": "cup"}',
     '{"id": "newspaper", "poses": ["sit"], "doing": ["ship_bench", "ship_deckchair", "ship_saloon_sit"], "habit": "reader", "seconds": [120, 400], "weight": 2.0, "cooldown": 600, "prop": "newspaper"}',
     '{"id": "doze", "poses": ["sit"], "doing": ["ship_deckchair"], "hours": [12, 17.5], "seconds": [60, 240], "weight": 2.5, "cooldown": 600}',
     '{"id": "hands_back", "poses": ["stand", "look", "walk"], "doing": ["ship_watch_am", "ship_watch_pm", "ship_watch_night", "ship_watch_day", "ship_bosun_round"], "seconds": [20, 80], "weight": 3.0, "cooldown": 30}',
     '{"id": "check_watch", "poses": ["stand", "look"], "doing": ["ship_watch_am", "ship_watch_pm", "ship_watch_night", "ship_watch_day", "ship_bosun_gangway", "ship_rimma_welcome"], "seconds": [3, 4], "weight": 1.0, "cooldown": 120}',
-    '{"id": "carry_bag", "poses": ["walk", "stand", "look"], "doing": ["cruise_settle", "cruise_board"], "force": 1, "prop": "suitcase"}',
+    '{"id": "carry_bag", "poses": ["walk", "stand", "look"], "doing": ["cruise_board"], "force": 1, "prop": "suitcase"}',
+    '{"id": "carry_bag", "poses": ["walk"], "going": ["cruise_settle"], "force": 1, "prop": "suitcase"}',
     '{"id": "torch", "poses": ["stand", "walk", "look"], "doing": ["ship_bosun_round"], "sun_up": 0, "force": 1, "prop": "torch"}',
 ]
 MANNER_MARK = ', "from": "cruise_people"}'
