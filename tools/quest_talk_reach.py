@@ -7,7 +7,8 @@ It complements tools/check_quest_talk.py (syntax, keys, known words): this one s
 ([Id] section of Content/Dialogue/npc_dialogue.txt) it enumerates the states of the quests that person has talk for (and
 the quests named by their conditions): inactive, each stage, done; the pocket (the items of have:/no: conditions and of
 `bring` objectives to them), the flags of flag: conditions, the sun (day, low, night, cloudy) and whether the first
-conversation has been held. In each state that the quests' rules allow, it presses E repeatedly with
+conversation has been held, and whether each talk or bring objective of a stage with more than one objective is already
+met (a talk objective done no longer moves the quest: ULyudQuests::TalkMoves). In each state that the quests' rules allow, it presses E repeatedly with
 UNpcDialogueSubsystem::StartTalk's selection and counting rules (NpcDialogue.cpp) and ULyudQuests::TalkStage
 (UI/LyudQuests.cpp) and records which talk entries and line keys were ever said.
 
