@@ -618,6 +618,8 @@ namespace LyudBirds
 		void Flush(FBird& B, const V3& From, int Cause);
 		void Settle(FBird& B);
 		void Cling(FBird& B, const FSite& Site);
+		/** Where Cling puts a bird whose spot is Spot on Site, and the way it faces there (the wall). */
+		V3 ClingPoint(const V3& Spot, const FSite& Site, float& OutYaw) const;
 		void Emit(EEvent E, const FBird& B)
 		{
 			if (E == EEvent::Call || E == EEvent::Song)

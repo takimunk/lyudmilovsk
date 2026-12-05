@@ -1553,6 +1553,14 @@ namespace LyudBirds
 	/** A swift on a wall: just below the ledge or on the cliff face, body against the side where the wall rises, facing it. */
 	void FWorld::Cling(FBird& B, const FSite& Site)
 	{
+		float Yaw = B.Yaw;
+		B.Spot = ClingPoint(B.Spot, Site, Yaw);
+		B.Pos = B.Spot;
+		B.Yaw = Yaw;
+	}
+
+	V3 FWorld::ClingPoint(const V3& Spot, const FSite& Site, float& OutYaw) const
+	{
 		V3 Along = (Site.B - Site.A).Flat();
 		if (Along.Len2D() < 0.1f)
 		{
@@ -1560,17 +1568,17 @@ namespace LyudBirds
 		}
 		Along = Along.Norm();
 		V3 N(-Along.Y, Along.X, 0.f);
-		const V3 P = B.Spot;
+		const V3 P = Spot;
 		if (TopZ(P.X - N.X * 4.f, P.Y - N.Y * 4.f) > TopZ(P.X + N.X * 4.f, P.Y + N.Y * 4.f))
 		{
 			N = N * -1.f;          // N points at the wall
 		}
+		OutYaw = std::atan2(N.Y, N.X);
 		if (Site.Kind == EHabitat::Tower || Site.Kind == EHabitat::Roof)
 		{
-			B.Spot = P - N * 0.12f - V3(0.f, 0.f, 0.8f);   // under the ledge, on the outside of the wall
+			return P - N * 0.12f - V3(0.f, 0.f, 0.8f);   // under the ledge, on the outside of the wall
 		}
-		B.Pos = B.Spot;
-		B.Yaw = std::atan2(N.Y, N.X);
+		return P;
 	}
 
 	/** Arrived on a site: what it does there. */
@@ -3574,6 +3582,13 @@ namespace LyudBirds
 		{
 			// in the air: steer toward the goal over the obstacles, land on the spot
 			V3 Goal = B.Spot;
+			if (S.bClings && B.Site >= 0 && B.Act == EAct::Land && !IsGroundHabitat(Sites[B.Site].Kind))
+			{
+				// a swift comes in to where it will cling, under the ledge (Settle put it there from the ledge's top: 80 cm down
+				// in one frame)
+				float Yaw;
+				Goal = ClingPoint(B.Spot, Sites[B.Site], Yaw);
+			}
 			float Speed = S.Cruise;
 			bool bLanding = true;
 			if (B.Act == EAct::Approach)
