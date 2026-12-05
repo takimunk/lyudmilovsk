@@ -663,8 +663,7 @@ namespace LyudAnimals
 	int FWorld::GiftNow() const
 	{
 		static const int BySeason[4] = { Mitten, Stick, Shell, Cone };
-		const int Day = (int)(Time / 86400.0);
-		return Day % 5 == 4 ? (int)Ball : BySeason[SeasonOf(Month)];
+		return CalendarDay % 5 == 4 ? (int)Ball : BySeason[SeasonOf(Month)];
 	}
 
 	int FWorld::FavouriteSpot(int Dog) const

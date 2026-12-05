@@ -960,7 +960,8 @@ void ULyudTownTalkSubsystem::Scan()
 		}
 		LyudBarks::FillWho(*S, P, State->Who);
 		TownTalkLocal::FillManner(Life, Id, State->Who);
-		State->Who.bHeroNear = FVector::Dist(At, HeroAt) < 1000.0;
+		// (a bird the player flies is not the boy: no word about him, nor coming to know him, by its place)
+		State->Who.bHeroNear = Hero->IsA<AHeroCharacter>() && FVector::Dist(At, HeroAt) < 1000.0;
 		if (State->Who.bHeroNear)
 		{
 			TownTalkLocal::FillHeard(this, Id, State->Who);     // a word about him only within earshot
@@ -974,7 +975,7 @@ void ULyudTownTalkSubsystem::Scan()
 		{
 			CountSaid(SetIx);
 			// a line of theirs he heard close by: they come to know him a little (docs/friends.md)
-			if (FVector::Dist(At, HeroAt) < 600.0)
+			if (State->Who.bHeroNear && FVector::Dist(At, HeroAt) < 600.0)
 			{
 				if (ULyudFriends* F = ULyudFriends::Get(this))
 				{
@@ -1032,8 +1033,10 @@ bool ULyudTownTalkSubsystem::StartExchange(const FVector& Cam, const FVector& Lo
 			}
 			LyudBarks::FillWho(*S, A, State->Who);
 			LyudBarks::FillWho(*S, B, State->Other);
-			State->Who.bHeroNear = FVector::Dist(AtA, HeroAt) < 1000.0;
-			State->Other.bHeroNear = FVector::Dist(TownTalkLocal::PersonAt(B), HeroAt) < 1000.0;
+			// (only the boy himself is talked about within earshot, never a bird the player flies)
+			const bool bBoy = Hero->IsA<AHeroCharacter>();
+			State->Who.bHeroNear = bBoy && FVector::Dist(AtA, HeroAt) < 1000.0;
+			State->Other.bHeroNear = bBoy && FVector::Dist(TownTalkLocal::PersonAt(B), HeroAt) < 1000.0;
 			// two of them talking about the player within his earshot (docs/town_rumours.md)
 			if (State->Who.bHeroNear || State->Other.bHeroNear)
 			{

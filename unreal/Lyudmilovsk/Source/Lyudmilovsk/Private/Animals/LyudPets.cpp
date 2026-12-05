@@ -356,6 +356,7 @@ void ULyudPets::Tick(float DeltaTime)
 		NextSlow = Now + 1.0;
 		// (the console's look at them forces the month only: they still wait for dusk)
 		Sim->Month = bHedgehogsNow ? 7 : UGameCalendar::NowIn(World).GetMonth();
+		Sim->CalendarDay = LyudPetsImpl::DayOf(World);
 		TickLady();
 		if (const APawn* Pawn = PC ? PC->GetPawn() : nullptr)
 		{

@@ -110,7 +110,8 @@ FVector ABoothOwner::StandSpot() const
 bool ABoothOwner::PlayerAtWindow() const
 {
 	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
-	return Pawn && CallZone->IsOverlappingActor(Pawn);
+	// the boy himself calls him to the window: a bird the player flies, perched in the zone, does not
+	return Pawn && Pawn->IsA<AHeroCharacter>() && CallZone->IsOverlappingActor(Pawn);
 }
 
 bool ABoothOwner::TurnTo(float Yaw, float DeltaSeconds)

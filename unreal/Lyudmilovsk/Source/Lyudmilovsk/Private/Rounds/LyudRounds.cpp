@@ -524,9 +524,10 @@ void ULyudRounds::Tick(float DeltaTime)
 		return;
 	}
 	TickFlights(DeltaTime);
-	if (IsActive() && RoundHour() > Round->Deadline + 1.0)
+	if (IsActive() && (RoundHour() > Round->Deadline + 1.0 || Today() < RoundDay))
 	{
-		Finish(false);  // an hour past the deadline: the round is over, paid for what was done
+		// an hour past the deadline (or the clock set back before the round's day): the round is over, paid for what was done
+		Finish(false);
 	}
 	TickDoors();
 }

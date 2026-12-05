@@ -535,6 +535,8 @@ namespace LyudAnimals
 		int AddHedgehog(const V3& Home, float Range = 16.f);
 		/** The calendar's month 1..12 (the wrapper sets it): hedgehogs sleep from November to March. */
 		int Month = 7;
+		/** The calendar's day number (days since 0001-01-01, turning at midnight; the wrapper sets it): Maru's gift of the day. */
+		int CalendarDay = 0;
 		bool HedgehogsOut() const;
 		// --- yard cats and the townsfolk ---
 		/** The cat likes that resident: it sees them home when they pass (FavouriteHome). */
