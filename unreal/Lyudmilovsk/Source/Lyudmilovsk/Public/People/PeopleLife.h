@@ -510,6 +510,9 @@ public:
 	/** On a bicycle, getting on or off it, or leading it by the bars (ULyudBikeSubsystem::PresentPerson does this instead of
 	 *  Drive while the person has their bike in hand); a null Bike lets go of it. Ground: the feet's point, cm. */
 	void DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVector& Ground, float Yaw, float Speed, float DeltaTime);
+	/** Under lyud.Anim.Smooth: the townsfolk's animation update rate (posed every frame within ~20 m, every second frame to
+	 *  ~45 m, every third beyond, the frames between interpolated). Without it, nothing changes. */
+	void UseCrowdUpdateRate();
 	/** Body size against the clips' body (pelvis height / the clips'). */
 	float GetBodyScale() const { return BodyScale; }
 	/** Moves the mouth for Seconds whatever the pose: a line said over the head (ULyudTownTalkSubsystem, docs/town_talk.md). */

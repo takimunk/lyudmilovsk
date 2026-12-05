@@ -1032,21 +1032,11 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 			Body->Mesh->bAffectDistanceFieldLighting = false;
 			TownBodies.Add(Body);
 		}
-		else if (LyudMotion::Smooth())
-		{
-			// The story's people walking about the town too: with the thresholds below a body is posed every frame wherever
-			// its face can be made out, and the club's regulars and anyone talked to stand well inside that; their poses
-			// across a square were worked out every frame all the same. (Not with the engine's own thresholds, without
-			// lyud.Anim.Smooth: those go to every third frame from ~8 m.)
-			Body->Mesh->bEnableUpdateRateOptimizations = true;
-		}
-		if (FAnimUpdateRateParameters* Rate = Body->Mesh->bEnableUpdateRateOptimizations && LyudMotion::Smooth() ? Body->Mesh->AnimUpdateRateParams : nullptr)
-		{
-			// every frame within ~20 m, every second one to ~45 m, every third beyond, the frames between interpolated
-			// (the engine's own thresholds drop to every third from ~8 m: a street of people moving in jerks)
-			Rate->BaseVisibleDistanceFactorThesholds = { 0.05f, 0.022f };
-			Rate->MaxEvalRateForInterpolation = 4;
-		}
+		// The story's people walking about the town too: with the thresholds of UseCrowdUpdateRate a body is posed every
+		// frame wherever its face can be made out, and the club's regulars and anyone talked to stand well inside that; their
+		// poses across a square were worked out every frame all the same. (Not with the engine's own thresholds, without
+		// lyud.Anim.Smooth: those go to every third frame from ~8 m.)
+		Body->UseCrowdUpdateRate();
 #if LYUD_HAS_DOORS
 		// doors open in front of them and shut behind them
 		if (ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this))
@@ -2897,6 +2887,22 @@ void ANpcBody::PlacePusher(bool bShow)
 	PusherBlade->SetWorldLocationAndRotation(BladeAt, FRotationMatrix::MakeFromXZ(Fwd, FVector::UpVector).Rotator() + FRotator(-12.f, 0.f, 0.f));
 	PusherBlade->SetWorldScale3D(FVector(0.025f, 0.75f, 0.34f));
 	PusherBlade->SetVisibility(true);
+}
+
+void ANpcBody::UseCrowdUpdateRate()
+{
+	if (!LyudMotion::Smooth())
+	{
+		return;
+	}
+	Mesh->bEnableUpdateRateOptimizations = true;
+	if (FAnimUpdateRateParameters* Rate = Mesh->AnimUpdateRateParams)
+	{
+		// every frame within ~20 m, every second one to ~45 m, every third beyond, the frames between interpolated
+		// (the engine's own thresholds drop to every third from ~8 m: a street of people moving in jerks)
+		Rate->BaseVisibleDistanceFactorThesholds = { 0.05f, 0.022f };
+		Rate->MaxEvalRateForInterpolation = 4;
+	}
 }
 
 bool ANpcBody::IsModelReady(const UObject* WorldContext, const FString& Model)

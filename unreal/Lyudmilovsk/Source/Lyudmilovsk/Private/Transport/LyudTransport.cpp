@@ -897,6 +897,8 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				}
 				ANpcBody::ReleaseModel(this, Model);      // the body holds it now
 				Body->Tags.Add(TEXT("StationLife"));
+				// seated in a cabin seen mostly from the ground below or the next pylon: posed every frame only within ~20 m
+				Body->UseCrowdUpdateRate();
 				Slot = Body;
 				PresentPerson(Pid, true);
 				Body->Drive(T.GetLocation(), T.Rotator().Yaw, EPersonPose::Sit, 0, 0.f, 44.f, 0.f, true);
