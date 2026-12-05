@@ -1,5 +1,5 @@
 {
- "_doc": "Bird feeds (docs/bird_taming.md 'Feeds and the feeder'): per feed item (LyudInventory.cpp) how much each species (species.json id) wants it, 0..1. 'default' is for every species not listed (0 when left out). A bird comes to a feeder with this feed, or to the palm holding it, only when it likes it (palm: 0.3 or more); liking it more makes it trust the hand faster. From the species' diets (species.json 'diet') and what Baltic garden feeders get in winter.",
+ "_doc": "Bird feeds (docs/bird_taming.md 'Feeds and the feeder'): per feed item (LyudInventory.cpp) how much each species (species.json id) wants it, 0..1. 'default' is for every species not listed (0 when left out). A bird comes to a feeder with this feed, or to the palm holding it, only when it likes it (palm: 0.3 or more); liking it more makes it trust the hand faster. From the species' diets (species.json 'diet') and what Baltic garden feeders get in winter. The find_* feeds are what the corvids bring the hero (docs/corvids.md): acorns for jays and wood pigeons, walnuts for nutcrackers and crows, a mussel for the gulls and hooded crows.",
  "feeds": {
   "bird_feed": {"default": 0.4, "like": {
    "HouseSparrow": 1.0, "TreeSparrow": 1.0, "Chaffinch": 0.9, "GreatTit": 0.9, "BlueTit": 0.8, "FeralPigeon": 0.9, "WoodPigeon": 0.7,
@@ -19,6 +19,14 @@
    "FeralPigeon": 1.0, "WoodPigeon": 1.0, "Rook": 0.8, "Jackdaw": 0.6, "HoodedCrow": 0.4, "HouseSparrow": 0.6, "TreeSparrow": 0.5,
    "Chaffinch": 0.4, "MuteSwan": 0.6, "CarrionCrow": 0.5, "Jay": 0.3, "Starling": 0.4, "BlackHeadedGull": 0.4, "CommonGull": 0.3}},
   "feed_peanuts": {"like": {
-   "GreatTit": 0.9, "BlueTit": 0.9, "Jackdaw": 0.6, "Magpie": 0.5, "Starling": 0.5, "HouseSparrow": 0.4, "HoodedCrow": 0.4, "Jay": 1.0, "Nutcracker": 1.0, "CarrionCrow": 0.8}}
+   "GreatTit": 0.9, "BlueTit": 0.9, "Jackdaw": 0.6, "Magpie": 0.5, "Starling": 0.5, "HouseSparrow": 0.4, "HoodedCrow": 0.4, "Jay": 1.0, "Nutcracker": 1.0, "CarrionCrow": 0.8}},
+  "find_acorn": {"like": {
+   "Jay": 1.0, "WoodPigeon": 0.8, "Nutcracker": 0.6, "Rook": 0.6, "Jackdaw": 0.4, "HoodedCrow": 0.4, "CarrionCrow": 0.4, "Magpie": 0.3,
+   "Raven": 0.3}},
+  "find_walnut": {"like": {
+   "Nutcracker": 1.0, "HoodedCrow": 0.8, "CarrionCrow": 0.8, "Jay": 0.8, "Rook": 0.7, "Raven": 0.6, "Jackdaw": 0.5, "Magpie": 0.5}},
+  "find_mussel": {"like": {
+   "HerringGull": 1.0, "HoodedCrow": 0.8, "CommonGull": 0.7, "CarrionCrow": 0.6, "Raven": 0.5, "BlackHeadedGull": 0.4, "Magpie": 0.3,
+   "Jackdaw": 0.3}}
  }
 }

@@ -555,6 +555,34 @@
     "feeder",
     "kid"
    ]
+  },
+  {
+   "item": "find_bottlecap",
+   "hints": [
+    "kid",
+    "teen"
+   ]
+  },
+  {
+   "item": "find_ring",
+   "hints": [
+    "kid",
+    "warm"
+   ]
+  },
+  {
+   "item": "find_foil",
+   "hints": [
+    "kid",
+    "artist"
+   ]
+  },
+  {
+   "item": "find_pinecone",
+   "hints": [
+    "kid",
+    "artist"
+   ]
   }
  ],
  "hosts": [

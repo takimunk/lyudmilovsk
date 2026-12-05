@@ -442,7 +442,8 @@
    ],
    "like": "look_misc",
    "rotate": "daily",
-   "minutes": 3
+   "minutes": 3,
+   "screen": "diagram"
   },
   "xk5_punch": {
    "prompt": "city.xk.5_punch.prompt",

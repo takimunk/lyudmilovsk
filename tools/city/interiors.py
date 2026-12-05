@@ -309,8 +309,8 @@ def item_ids():
     body = src[src.index("MakeDefs()"):src.index("const TArray<FLyudItemDef>& ULyudInventory::AllDefs")]
     ids = set(re.findall(r'\b(?:Good|FeedGood|Drink|Wear|Bait)\(TEXT\("(\w+)"\)', body))
     ids |= set(re.findall(r'\.Id = TEXT\("(\w+)"\)', body))
-    m = re.search(r"for \(const TCHAR\* Find : \{(.*?)\}\)", body, re.S)
-    if m:
+    # the corvids' finds: their loops (`for (const TCHAR* Find : {...})`, the edible ones `FindFeed`)
+    for m in re.finditer(r"for \(const TCHAR\* Find\w* : \{(.*?)\}\)", body, re.S):
         ids |= set(re.findall(r'TEXT\("(\w+)"\)', m.group(1)))
     return ids
 
