@@ -22,6 +22,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/WidgetComponent.h"
+#include "UI/LyudWidgetComponent.h"
 #include "Doors/LyudDoor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -202,7 +203,9 @@ UStaticMeshComponent* ALyudCableway::KitMesh(const FLyudMeshKit& K, const FTrans
 
 UWidgetComponent* ALyudCableway::Widget(int32 S, const TSharedRef<SWidget>& Slate, const FTransform& At, const FVector2D& Draw, float Scale, bool bOpaque)
 {
-	UWidgetComponent* Wc = NewObject<UWidgetComponent>(this);
+	// a ULyudWidgetComponent: UpdateBoards hides a far station's signs, boards and diagram, and after a while hidden they
+	// give their render targets back (about 15 MB a station), to be drawn again the frame they are shown
+	UWidgetComponent* Wc = NewObject<ULyudWidgetComponent>(this);
 	Wc->SetupAttachment(RootComponent);
 	Wc->SetWidgetSpace(EWidgetSpace::World);
 	Wc->SetDrawSize(Draw);

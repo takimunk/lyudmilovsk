@@ -48,8 +48,6 @@ namespace LyudAnimals
 		bool Traveling(const FAnimal& A) { return IsMoving(A.Act) && (A.Act != EAct::Sniff || !A.Path.empty()); }
 	}
 
-	float V3::Len() const { return std::sqrt(X * X + Y * Y + Z * Z); }
-	float V3::Len2D() const { return std::sqrt(X * X + Y * Y); }
 	V3 V3::Norm() const
 	{
 		const float L = Len();
