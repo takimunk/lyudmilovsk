@@ -53,14 +53,19 @@ static TAutoConsoleVariable<float> CVarPlantShapeBudget(TEXT("lyud.Plants.ShapeB
 
 namespace
 {
-	/** The fruit skin's noise and dots are the same for every tree: painted once, kept alive by each plant's own UPROPERTY. */
+	/**
+	 * The fruit skin's noise and dots are the same for every tree: painted once in the transient package and rooted (a
+	 * 128 px texture), not built inside the first plant that asked and lost with it, then painted again by the next one.
+	 */
 	TWeakObjectPtr<UTexture2D> GFruitDetail;
 
 	/**
 	 * A tree's leaf cluster, single falling leaf, fruit, blossom cluster and blossom atlas depend on its species only (none
 	 * takes the seed): every plant built its own before, the town's 98 street maples 98 identical copies of each. Built
-	 * once per species in the transient package (no plant's lifetime pins it) and shared; each plant's own UPROPERTY keeps
-	 * it alive, and the entry goes stale with the last of them and is built again.
+	 * once per species in the transient package (no plant's lifetime pins it) and shared. Rooted for the whole game: they are
+	 * small (a few hundred triangles, a 256 px atlas, one set per species of the library), and when only the plants kept them
+	 * alive, the last live tree of a species going (a forest's live trees come and go with the camera) let the garbage
+	 * collector take them and the next one built them again, every time the route passed that way.
 	 */
 	TMap<FName, TWeakObjectPtr<UStaticMesh>> GLeafClusters;
 	TMap<FName, TWeakObjectPtr<UStaticMesh>> GSingleLeaves;
@@ -76,6 +81,10 @@ namespace
 			return Found;
 		}
 		T* Made = Build(GetTransientPackage());
+		if (Made)
+		{
+			Made->AddToRoot();
+		}
 		Cache.Add(Species, Made);
 		return Made;
 	}
@@ -465,7 +474,11 @@ void AProceduralPlant::EnsureMeshes()
 			FruitDetail = GFruitDetail.Get();
 			if (!FruitDetail)
 			{
-				FruitDetail = PlantMeshes::BuildFruitDetail(this);
+				FruitDetail = PlantMeshes::BuildFruitDetail(GetTransientPackage());
+				if (FruitDetail)
+				{
+					FruitDetail->AddToRoot();
+				}
 				GFruitDetail = FruitDetail.Get();
 			}
 		}
