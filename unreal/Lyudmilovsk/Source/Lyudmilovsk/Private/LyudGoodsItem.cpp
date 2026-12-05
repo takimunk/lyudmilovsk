@@ -25,9 +25,14 @@ namespace
 {
 	UMaterialInterface* BasicShapeMaterial()
 	{
-		// kept alive by the shared instances made from it
-		static UMaterialInterface* Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-		return Basic;
+		// weak, loaded again if collected: a raw static could dangle before the first shared instance holds it, and a failed
+		// first load would never be retried
+		static TWeakObjectPtr<UMaterialInterface> Basic;
+		if (!Basic.IsValid())
+		{
+			Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+		}
+		return Basic.Get();
 	}
 }
 

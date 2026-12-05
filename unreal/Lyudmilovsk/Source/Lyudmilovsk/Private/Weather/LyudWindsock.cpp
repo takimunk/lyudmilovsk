@@ -79,11 +79,13 @@ namespace
 		{
 			return *Found;
 		}
-		static UMaterialInterface* Basic = nullptr;
-		if (!Basic)
+		// weak, loaded again if collected (a raw static could dangle across a GC)
+		static TWeakObjectPtr<UMaterialInterface> BasicRef;
+		if (!BasicRef.IsValid())
 		{
-			Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+			BasicRef = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 		}
+		UMaterialInterface* Basic = BasicRef.Get();
 		if (!Basic)
 		{
 			return nullptr;

@@ -72,8 +72,13 @@ namespace LyudLettersImpl
 
 	UMaterialInterface* BasicShapeMaterial()
 	{
-		static UMaterialInterface* Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-		return Basic;
+		// weak, loaded again if collected (a raw static could dangle across a GC)
+		static TWeakObjectPtr<UMaterialInterface> Basic;
+		if (!Basic.IsValid())
+		{
+			Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+		}
+		return Basic.Get();
 	}
 
 	/** The name key of a letter's sender: a key already, or a person's key (npc.<key>.name). */
