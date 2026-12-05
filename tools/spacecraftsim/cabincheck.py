@@ -511,7 +511,7 @@ if shutil.which("clang++") and "--no-parse" not in sys.argv:
     stub = os.path.join(ROOT, "Saved", "SpacecraftSim", "cabinstub")
     os.makedirs(stub, exist_ok=True)
     shutil.copy(os.path.join(ROOT, "tools", "spacecraftsim", "cabinstub", "CoreMinimal.h"), stub)
-    own = {"Spacecraft/LyudSpacecraft.h", "Spacecraft/FlightModel.h"}
+    own = {"Spacecraft/LyudSpacecraft.h", "Spacecraft/FlightModel.h", "LyudMath.h"}
     for inc in set(re.findall(r'#include "([^"]+)"', cpp + header)) - own - {"CoreMinimal.h"}:
         os.makedirs(os.path.dirname(os.path.join(stub, inc)), exist_ok=True)
         with open(os.path.join(stub, inc), "w") as f:
