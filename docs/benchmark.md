@@ -103,8 +103,21 @@ LABEL=pool800 tools/bench_mem.sh 0`.
 
 - "settled" is the sample at the capture, "peak" the whole run with loading (the forests' bake peaks above the
   settled value). Offscreen draws 1280x720 (see above): GPU memory at a real window's size is higher.
-- The parses of `memreport` and `rhi.DumpResourceMemory` follow UE 5.x's text and are best effort: a `-` in the table
-  means the line was not found; the raw files are kept to check by eye.
+- Settled is memreport's `Process Physical Memory` at the capture (exact, in MB with decimals); the samples are the
+  fallback and give the peak. On macOS a sample is `footprint -f bytes` (plain `footprint` rounds to whole GB), else
+  `vmmap --summary` ("Physical footprint: 12.3G"), else plain `footprint`; `ps` RSS beside it.
+- GPU columns: "GPU listed" sums `rhi.DumpResourceMemory` (every named RHI resource; an RHI that does not track
+  resources lists none), "RT pool" is `r.DumpRenderTargetPoolMemory`'s "N MB total", "rhi.DumpMemory" the RHI stat
+  group's "N MB total". Lumen / VSM / DF / Nanite sum resources by name prefix (`Lumen.`, `Shadow.Virtual.` /
+  `VirtualShadowMap`, `DistanceFields.` / `GlobalDistanceField.`, `Nanite.`) from the resource list, or from the
+  render-target pool when the list is empty (`pools from`: `rhires` / `rtpool`; Nanite's buffers are not pooled
+  targets: `n/a rtpool`). Each dump is looked for in the log's capture and in the memreport.
+- Sizes are read in B / KB / MB / GB (and `12.3G`, thousands commas). A cell names what was not found (`no rhires`,
+  `no rtpool`, `no rhimem`, `no memreport`) instead of `-`, and a list under the table names every missing section
+  per level, so a format the parser misses shows up; the raw files are kept to check by eye.
+- `python3 tools/mem_report.py --selftest` checks the parsers (and `bench_mem.sh --parse-footprint`) against small
+  fixtures. They are **reconstructed** from UE 5.x's format strings and pasted forum fragments, not captured: when a
+  real Mac run shows other lines, paste them into the fixtures in `mem_report.py`.
 
 ## Other platforms
 

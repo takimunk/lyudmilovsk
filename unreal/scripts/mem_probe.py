@@ -78,6 +78,8 @@ def capture(w):
     run(w, "lyud.Gfx")
     for n in ("r.Streaming.PoolSize", "r.ScreenPercentage"):
         run(w, n)  # the console's own readback line, as well as the JSON's
+    for cat in ("LogRHI", "LogRenderTargetPool"):
+        run(w, "log %s Log" % cat)  # the dumps print at Log verbosity: keep them if a config lowered the category
     run(w, "rhi.DumpMemory")
     run(w, "rhi.DumpResourceMemory all")
     run(w, "r.DumpRenderTargetPoolMemory")
