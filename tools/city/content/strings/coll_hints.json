@@ -1,0 +1,1128 @@
+{
+ "_doc": "The clue a missing collection piece shows in the diary (city.coll.<set>.<piece>.hint, docs/city_interiors.md \"Piece names\"): where, when or how to find it, never its name; true to the game's rules. Pieces still without a clue or a place: python3 interiors.py --list-bare.",
+ "city.coll.photo_birds.Rook.hint": {
+  "ru": "чёрные стаи на лугу, гнёзда высоко в кронах",
+  "en": "black flocks working the meadow, nests up in the trees",
+  "ja": "草地をつつく黒い群れ、巣は梢の上"
+ },
+ "city.coll.photo_birds.HoodedCrow.hint": {
+  "ru": "хозяйка пляжа: роняет орехи на камни с высоты",
+  "en": "boss of the beach: drops nuts on stones from above",
+  "ja": "浜の主。高みから木の実を石に落とす"
+ },
+ "city.coll.photo_birds.Jackdaw.hint": {
+  "ru": "у печных труб и на башнях, всегда парами",
+  "en": "by the chimneys and on the towers, always in pairs",
+  "ja": "煙突や塔のそば、いつも二羽で"
+ },
+ "city.coll.photo_birds.Magpie.hint": {
+  "ru": "в саду, длинный хвост, прячет блестящее",
+  "en": "in a garden, a long tail, hides shiny things",
+  "ja": "庭で。長い尾、光る物を隠す"
+ },
+ "city.coll.photo_birds.FeralPigeon.hint": {
+  "ru": "на улице у самых ног: воркует и кланяется",
+  "en": "in the street at your feet, cooing and bowing",
+  "ja": "足元の通りで、鳴いてはお辞儀する"
+ },
+ "city.coll.photo_birds.WoodPigeon.hint": {
+  "ru": "март–ноябрь, луг у хвойных; пьёт из ручья",
+  "en": "March to November, meadows by the pines; drinks at the brook",
+  "ja": "3〜11月、針葉樹の近くの草地。小川で水を飲む"
+ },
+ "city.coll.photo_birds.HerringGull.hint": {
+  "ru": "крупная у моря; долгий крик с крыши",
+  "en": "a big one by the sea; a long call from a roof",
+  "ja": "海辺の大きな鳥。屋根の上から長く鳴く"
+ },
+ "city.coll.photo_birds.BlackHeadedGull.hint": {
+  "ru": "шумные ссоры на пляже; летом в тёмном капюшоне",
+  "en": "noisy squabbles on the beach; a dark hood in summer",
+  "ja": "浜で騒がしく喧嘩。夏は黒っぽい頭巾"
+ },
+ "city.coll.photo_birds.CommonGull.hint": {
+  "ru": "на лугу топчется лапками, выманивая червей",
+  "en": "paddles its feet on the meadow to bring up worms",
+  "ja": "草地で足踏みしてミミズを誘い出す"
+ },
+ "city.coll.photo_birds.GreatTit.hint": {
+  "ru": "у кормушки с салом; висит вниз головой",
+  "en": "at a feeder with suet; hangs upside down",
+  "ja": "脂身の餌台に。逆さにぶら下がる"
+ },
+ "city.coll.photo_birds.BlueTit.hint": {
+  "ru": "крошечная акробатка на ветках сада, любит сало",
+  "en": "a tiny acrobat on garden twigs, fond of suet",
+  "ja": "庭の小枝の小さな曲芸師。脂身が好き"
+ },
+ "city.coll.photo_birds.Goldfinch.hint": {
+  "ru": "на лугу виснет на семенных головках; нигер",
+  "en": "clings to seed heads on the meadow; niger seed",
+  "ja": "草地の種の穂にしがみつく。ニガーシードが好き"
+ },
+ "city.coll.photo_birds.Chaffinch.hint": {
+  "ru": "март–октябрь, под деревьями; ловит мошек на лету",
+  "en": "March to October, under the trees; snaps flies in the air",
+  "ja": "3〜10月、木の下で。飛んで虫を捕る"
+ },
+ "city.coll.photo_birds.Bullfinch.hint": {
+  "ru": "в саду щиплет почки; алая грудка",
+  "en": "nips buds in the garden; a rosy breast",
+  "ja": "庭で芽をついばむ。胸は紅色"
+ },
+ "city.coll.photo_birds.HouseSparrow.hint": {
+  "ru": "на улице у домов, купается в пыли",
+  "en": "in the street by the houses, bathing in dust",
+  "ja": "家々のそばの通りで砂浴び"
+ },
+ "city.coll.photo_birds.TreeSparrow.hint": {
+  "ru": "у луга, плещется в лужах",
+  "en": "by the meadow, splashing in puddles",
+  "ja": "草地のそば、水たまりで水浴び"
+ },
+ "city.coll.photo_birds.Starling.hint": {
+  "ru": "февраль–ноябрь: огромные стаи на ночлег в тростник",
+  "en": "February to November: huge flocks going to roost in the reeds",
+  "ja": "2〜11月、大群が葦原のねぐらへ"
+ },
+ "city.coll.photo_birds.SongThrush.hint": {
+  "ru": "март–октябрь: бьёт улиток о камень",
+  "en": "March to October: smashes snails on a stone",
+  "ja": "3〜10月、カタツムリを石に打ちつける"
+ },
+ "city.coll.photo_birds.Fieldfare.hint": {
+  "ru": "стаи на лугу; стерегут ягоды",
+  "en": "flocks on the meadow; guards the berries",
+  "ja": "草地の群れ。木の実の番をする"
+ },
+ "city.coll.photo_birds.Blackbird.hint": {
+  "ru": "в саду ворошит листья, тянет червя",
+  "en": "turns over leaves in the garden, tugs at a worm",
+  "ja": "庭で落ち葉をめくり、ミミズを引っぱる"
+ },
+ "city.coll.photo_birds.Robin.hint": {
+  "ru": "март–ноябрь, в саду; смело подходит близко",
+  "en": "March to November, in a garden; comes boldly close",
+  "ja": "3〜11月、庭で。物怖じせず近寄る"
+ },
+ "city.coll.photo_birds.WhiteWagtail.hint": {
+  "ru": "март–октябрь, бегает у устья ручья",
+  "en": "March to October, running at the brook's mouth",
+  "ja": "3〜10月、小川の河口を走り回る"
+ },
+ "city.coll.photo_birds.Waxwing.hint": {
+  "ru": "стайка обрывает ягоды в садах; хохолок",
+  "en": "a little flock stripping berries in gardens; a crest",
+  "ja": "庭の木の実をついばむ小群。冠羽がある"
+ },
+ "city.coll.photo_birds.CommonSwift.hint": {
+  "ru": "май–август: визжащие стаи у башен",
+  "en": "May to August: screaming parties round the towers",
+  "ja": "5〜8月、塔のまわりを叫びながら飛ぶ群れ"
+ },
+ "city.coll.photo_birds.BarnSwallow.hint": {
+  "ru": "апрель–сентябрь, на проводах; пьёт на лету",
+  "en": "April to September, on the wires; drinks on the wing",
+  "ja": "4〜9月、電線の上。飛びながら水を飲む"
+ },
+ "city.coll.photo_birds.SandMartin.hint": {
+  "ru": "апрель–сентябрь, вьётся у обрыва над пляжем",
+  "en": "April to September, fluttering at the cliff over the beach",
+  "ja": "4〜9月、浜の上の崖で羽ばたく"
+ },
+ "city.coll.photo_birds.Cormorant.hint": {
+  "ru": "ныряет в море; сушит крылья на берегу",
+  "en": "dives in the sea; dries its wings on the shore",
+  "ja": "海に潜り、岸で翼を乾かす"
+ },
+ "city.coll.photo_birds.MuteSwan.hint": {
+  "ru": "белый великан на воде у тростника",
+  "en": "a white giant on the water by the reeds",
+  "ja": "葦のそばの水面の白い巨鳥"
+ },
+ "city.coll.photo_birds.Sparrowhawk.hint": {
+  "ru": "стремглав мчится над садом за птичками",
+  "en": "dashes low over a garden after small birds",
+  "ja": "小鳥を追って庭を低く疾走する"
+ },
+ "city.coll.photo_birds.Peregrine.hint": {
+  "ru": "пикирует с башни на голубей",
+  "en": "stoops from a tower on the pigeons",
+  "ja": "塔から鳩めがけて急降下する"
+ },
+ "city.coll.photo_birds.WhiteTailedEagle.hint": {
+  "ru": "огромный: выхватывает рыбу из моря",
+  "en": "a huge one snatching fish from the sea",
+  "ja": "海から魚をさらう巨大な鳥"
+ },
+ "city.coll.photo_birds.GoldenEagle.hint": {
+  "ru": "огромный над лугом и обрывом, на ветру",
+  "en": "a huge one over the meadow and the cliff, on the wind",
+  "ja": "草地と崖の上、風に乗る巨大な鳥"
+ },
+ "city.coll.photo_birds.CommonBuzzard.hint": {
+  "ru": "висит в ветре над лугом; сидит на проводах",
+  "en": "hangs on the wind over the meadow; sits on the wires",
+  "ja": "草地の上で風に浮かぶ。電線にとまる"
+ },
+ "city.coll.photo_birds.Raven.hint": {
+  "ru": "пара на обрыве; кувыркается в полёте",
+  "en": "a pair on the cliff; tumbles in flight",
+  "ja": "崖のつがい。宙返りして飛ぶ"
+ },
+ "city.coll.photo_birds.GreyHeron.hint": {
+  "ru": "застыл в тростнике и у устья, чаще на рассвете",
+  "en": "stock-still in the reeds and at the mouth, mostly at dawn",
+  "ja": "葦原や河口でじっと立つ。多くは夜明け"
+ },
+ "city.coll.photo_birds.BlackBrowedAlbatross.hint": {
+  "ru": "скиталец с юга: далеко в море, в сильный ветер",
+  "en": "a wanderer from the south: far out at sea in a strong wind",
+  "ja": "南からの迷い鳥。強風の日の沖合に"
+ },
+ "city.coll.photo_birds.Jay.hint": {
+  "ru": "в дубах; в октябре прячет жёлуди",
+  "en": "in the oaks; buries acorns in October",
+  "ja": "ナラの林。10月にドングリを隠す"
+ },
+ "city.coll.photo_birds.Nutcracker.hint": {
+  "ru": "в ельнике, совсем ручная; запасает орехи",
+  "en": "in the spruces, very tame; stores nuts",
+  "ja": "トウヒ林でとても人なつこい。木の実を蓄える"
+ },
+ "city.coll.photo_birds.CarrionCrow.hint": {
+  "ru": "редкая пара среди пляжных ворон, без серого",
+  "en": "a rare pair among the beach crows, no grey on them",
+  "ja": "浜のカラスに混じる珍しいつがい。灰色がない"
+ },
+ "city.coll.bird_habits.crows.hint": {
+  "ru": "все повадки галки, сороки, сойки и их родни",
+  "en": "every habit of the jackdaw, magpie, jay and their kin",
+  "ja": "カケス、カササギ、コクマルガラスとその仲間の癖すべて"
+ },
+ "city.coll.bird_habits.wings.hint": {
+  "ru": "все повадки голубей, ласточек и стрижа",
+  "en": "every habit of the pigeons, swallows and the swift",
+  "ja": "ハト、ツバメ、アマツバメの癖すべて"
+ },
+ "city.coll.bird_habits.water.hint": {
+  "ru": "все повадки чаек, лебедя, цапли и баклана",
+  "en": "every habit of the gulls, swan, heron and cormorant",
+  "ja": "カモメ、ハクチョウ、サギ、ウの癖すべて"
+ },
+ "city.coll.bird_habits.garden.hint": {
+  "ru": "все повадки синиц, воробьёв и вьюрков",
+  "en": "every habit of the tits, sparrows and finches",
+  "ja": "シジュウカラ、スズメ、アトリ類の癖すべて"
+ },
+ "city.coll.bird_habits.singers.hint": {
+  "ru": "все повадки дроздов, зарянки и скворца",
+  "en": "every habit of the thrushes, robin and starling",
+  "ja": "ツグミ類、コマドリ、ムクドリの癖すべて"
+ },
+ "city.coll.bird_habits.raptors.hint": {
+  "ru": "все повадки тех, кто охотится с высоты",
+  "en": "every habit of the ones that hunt from above",
+  "ja": "空から狩る鳥たちの癖すべて"
+ },
+ "city.coll.photo_life.fest_weekend_market.hint": {
+  "ru": "каждую неделю с утра, флажки над рядами",
+  "en": "every week in the morning, bunting over the stalls",
+  "ja": "毎週の朝、屋台の上に小旗"
+ },
+ "city.coll.photo_life.fest_sea_festival.hint": {
+  "ru": "конец октября: салют над пирсом",
+  "en": "late October: fireworks over the pier",
+  "ja": "10月末、桟橋の上に花火"
+ },
+ "city.coll.photo_life.fest_lantern_night.hint": {
+  "ru": "ноябрьский вечер: огни взлетают над пляжем",
+  "en": "a November evening: lights rising over the beach",
+  "ja": "11月の夕べ、浜から灯りが昇る"
+ },
+ "city.coll.photo_life.fest_first_snow.hint": {
+  "ru": "наутро после того, как всё побелело: парк",
+  "en": "the morning after everything turned white: the park",
+  "ja": "一面が白くなった翌日、公園で"
+ },
+ "city.coll.photo_life.fest_winter_fair.hint": {
+  "ru": "с середины декабря: ёлка и лотки ярмарки",
+  "en": "from mid-December: a tree and stalls at the fair",
+  "ja": "12月半ばから、ツリーと市の屋台"
+ },
+ "city.coll.photo_life.fest_new_year.hint": {
+  "ru": "зимняя полночь: салют над пирсом, танцы",
+  "en": "a winter midnight: fireworks over the pier, dancing",
+  "ja": "冬の真夜中、桟橋の花火とダンス"
+ },
+ "city.coll.photo_life.fest_maslenitsa.hint": {
+  "ru": "проводы зимы: ярмарка, вечером костёр",
+  "en": "seeing winter off: a fair, then a bonfire",
+  "ja": "冬送り。市が立ち、夕方に焚き火"
+ },
+ "city.coll.photo_life.fest_bird_day.hint": {
+  "ru": "1 апреля, утро в парке, скворечники",
+  "en": "1 April, a morning in the park, birdhouses",
+  "ja": "4月1日、朝の公園に巣箱"
+ },
+ "city.coll.photo_life.fest_blossom.hint": {
+  "ru": "майское воскресенье: пикник в парке",
+  "en": "a Sunday in May: a picnic in the park",
+  "ja": "5月の日曜、公園でピクニック"
+ },
+ "city.coll.photo_life.fest_midsummer.hint": {
+  "ru": "костёр всю короткую ночь, рассвет у моря",
+  "en": "a bonfire all the short night, sunrise by the sea",
+  "ja": "短い夜じゅうの焚き火、海辺の日の出"
+ },
+ "city.coll.photo_life.fest_fisherman_day.hint": {
+  "ru": "июльское воскресенье: рыбные ряды",
+  "en": "a Sunday in July: fish stalls on the promenade",
+  "ja": "7月の日曜、遊歩道に魚の屋台"
+ },
+ "city.coll.photo_life.fest_perseids.hint": {
+  "ru": "12 августа, ночь на пляже: смотри вверх",
+  "en": "12 August, a night on the beach: look up",
+  "ja": "8月12日、夜の浜で空を見上げて"
+ },
+ "city.coll.photo_life.fest_harvest_fair.hint": {
+  "ru": "конец сентября: призы на ярмарке",
+  "en": "late September: prizes at the fair",
+  "ja": "9月末、市で賞が配られる"
+ },
+ "city.coll.photo_life.fest_lunar_new_year.hint": {
+  "ru": "зимнее новолуние: красные фонари, барабаны",
+  "en": "a winter new moon: red lanterns and drums",
+  "ja": "冬の新月、赤い提灯と太鼓"
+ },
+ "city.coll.photo_life.fest_holi.hint": {
+  "ru": "весеннее полнолуние: краски летят в парке",
+  "en": "a spring full moon: colours flying in the park",
+  "ja": "春の満月、公園に色が舞う"
+ },
+ "city.coll.photo_life.fest_nowruz.hint": {
+  "ru": "21 марта: пикник в парке, вечером костёр",
+  "en": "21 March: a picnic in the park, a bonfire at night",
+  "ja": "3月21日、公園でピクニック、夜は焚き火"
+ },
+ "city.coll.photo_life.fest_children_day.hint": {
+  "ru": "1 июня: шары, игры в парке, яхточки у пирса",
+  "en": "1 June: balloons, games in the park, dinghies at the pier",
+  "ja": "6月1日、風船と公園の遊び、桟橋の小さなヨット"
+ },
+ "city.coll.photo_life.fest_tanabata.hint": {
+  "ru": "7 июля: желания на дереве у набережной",
+  "en": "7 July: wishes on a tree on the promenade",
+  "ja": "7月7日、遊歩道の木に願いごと"
+ },
+ "city.coll.photo_life.fest_toro_nagashi.hint": {
+  "ru": "15 августа, вечером огни плывут по воде",
+  "en": "15 August, evening: lights drifting on the water",
+  "ja": "8月15日の夕べ、水面を流れる灯り"
+ },
+ "city.coll.photo_life.fest_mid_autumn.hint": {
+  "ru": "осеннее полнолуние: фонари, луна над набережной",
+  "en": "an autumn full moon: lanterns, the moon over the promenade",
+  "ja": "秋の満月、提灯と遊歩道の上の月"
+ },
+ "city.coll.photo_life.fest_halloween.hint": {
+  "ru": "31 октября: тыквы и костюмы на площади",
+  "en": "31 October: pumpkins and costumes on the square",
+  "ja": "10月31日、広場にカボチャと仮装"
+ },
+ "city.coll.photo_life.fest_dia_de_muertos.hint": {
+  "ru": "1–2 ноября: бархатцы и свечи в парке",
+  "en": "1–2 November: marigolds and candles in the park",
+  "ja": "11月1〜2日、公園にマリーゴールドとろうそく"
+ },
+ "city.coll.photo_life.fest_diwali.hint": {
+  "ru": "осеннее новолуние: огоньки-светильники вдоль моря",
+  "en": "an autumn new moon: little lamps along the sea",
+  "ja": "秋の新月、海沿いに小さな灯明"
+ },
+ "city.coll.photo_life.fest_loy_krathong.hint": {
+  "ru": "ноябрьское полнолуние: огни на воде у пляжа",
+  "en": "a November full moon: lights on the water by the beach",
+  "ja": "11月の満月、浜の水面に灯り"
+ },
+ "city.coll.photo_life.fest_christmas.hint": {
+  "ru": "24 декабря: песни на площади, ярмарка",
+  "en": "24 December: carols on the square, the fair",
+  "ja": "12月24日、広場の歌と市"
+ },
+ "city.coll.photo_life.fest_sun_day.hint": {
+  "ru": "суббота в июне: полдень на площади, солнца-диски",
+  "en": "a Saturday in June: noon on the square, sun discs",
+  "ja": "6月の土曜、正午の広場に太陽の円盤"
+ },
+ "city.coll.photo_life.fest_city_day.hint": {
+  "ru": "первая суббота августа: парад на набережной",
+  "en": "the first Saturday of August: a parade on the promenade",
+  "ja": "8月第1土曜、遊歩道のパレード"
+ },
+ "city.coll.photo_life.fest_kite_day.hint": {
+  "ru": "сентябрьское воскресенье: пёстрое небо над пляжем",
+  "en": "a Sunday in September: a bright sky over the beach",
+  "ja": "9月の日曜、浜の上のにぎやかな空"
+ },
+ "city.coll.photo_life.fest_cat_day.hint": {
+  "ru": "1 марта: днём в парке, потом у пирса",
+  "en": "1 March: the park by day, then the pier",
+  "ja": "3月1日、昼は公園、そのあと桟橋"
+ },
+ "city.coll.photo_life.fest_book_day.hint": {
+  "ru": "23 апреля: чтения в парке и вслух на площади",
+  "en": "23 April: reading in the park and aloud on the square",
+  "ja": "4月23日、公園で読書、広場で朗読"
+ },
+ "city.coll.photo_life.fest_amber_morning.hint": {
+  "ru": "утро после шторма, на пляже",
+  "en": "the morning after a storm, on the beach",
+  "ja": "嵐の翌朝、浜で"
+ },
+ "city.coll.photo_life.fish.hint": {
+  "ru": "рыба, только что из воды, ещё в руках",
+  "en": "a fish just landed, still in your hands",
+  "ja": "釣ったばかりで、まだ手の中の魚"
+ },
+ "city.coll.photo_life.maru.hint": {
+  "ru": "собака клуба: кремовая, хвост бубликом",
+  "en": "the club's dog: cream, tail curled over",
+  "ja": "クラブの犬。クリーム色、巻いた尾"
+ },
+ "city.coll.photo_life.fest_science_day.hint": {
+  "ru": "первая суббота декабря: лекция, викторина",
+  "en": "the first Saturday of December: a lecture, a quiz",
+  "ja": "12月第1土曜、講演とクイズ"
+ },
+ "city.coll.photo_life.fest_old_new_year.hint": {
+  "ru": "13 января: гадания на набережной",
+  "en": "13 January: fortunes told on the promenade",
+  "ja": "1月13日、遊歩道で占い"
+ },
+ "city.coll.photo_life.fest_neptune_day.hint": {
+  "ru": "последнее воскресенье июля: суд на пляже",
+  "en": "the last Sunday of July: a court on the beach",
+  "ja": "7月最後の日曜、浜で裁き"
+ },
+ "city.coll.photo_life.fest_sail_opening.hint": {
+  "ru": "конец апреля: подъём флага на пляже",
+  "en": "late April: a flag raised on the beach",
+  "ja": "4月末、浜で旗が揚がる"
+ },
+ "city.coll.photo_life.fest_sail_cup.hint": {
+  "ru": "конец июня: два дня гонок у пирса",
+  "en": "late June: two days of racing off the pier",
+  "ja": "6月末、桟橋沖で二日間のレース"
+ },
+ "city.coll.photo_life.fest_sail_closing.hint": {
+  "ru": "первое воскресенье ноября: гонка и костёр",
+  "en": "the first Sunday of November: a race and a bonfire",
+  "ja": "11月第1日曜、レースと焚き火"
+ },
+ "city.coll.photo_sky.sunset_high.hint": {
+  "ru": "тихий безоблачный вечер, объектив к солнцу",
+  "en": "a still cloudless evening, the lens to the low sun",
+  "ja": "風のない雲ひとつない夕方、低い太陽へ"
+ },
+ "city.coll.photo_sky.sunset_warm_front.hint": {
+  "ru": "вечер, когда с запада ползёт пелена облаков",
+  "en": "an evening when a veil of high cloud creeps in",
+  "ja": "高い薄雲が広がってくる夕方"
+ },
+ "city.coll.photo_sky.sunset_warm_sector.hint": {
+  "ru": "тёплый сырой вечер, солнце бледным пятном",
+  "en": "a mild damp evening, the sun a pale smudge",
+  "ja": "暖かく湿った夕方、太陽はぼんやり"
+ },
+ "city.coll.photo_sky.sunset_cold_front.hint": {
+  "ru": "тёмный вал облаков на вечернем горизонте",
+  "en": "a dark wall of cloud on the evening horizon",
+  "ja": "夕方の地平線に暗い雲の壁"
+ },
+ "city.coll.photo_sky.sunset_showery.hint": {
+  "ru": "вечер: яркие просветы сменяются ливнем",
+  "en": "an evening of bright gaps between downpours",
+  "ja": "晴れ間とにわか雨が入れ替わる夕方"
+ },
+ "city.coll.photo_sky.sunset_occluded.hint": {
+  "ru": "вечер, когда небо затянуто ровно и сплошь",
+  "en": "an evening under one even blanket of cloud",
+  "ja": "空が一様に雲で覆われた夕方"
+ },
+ "city.coll.photo_sky.sunset_arctic_high.hint": {
+  "ru": "ясный тихий вечер в лютый холод",
+  "en": "a clear still evening in a bitter frost",
+  "ja": "厳しい冷え込みの澄んだ静かな夕方"
+ },
+ "city.coll.photo_sky.sunset_thundery_low.hint": {
+  "ru": "душный летний вечер, растут облачные башни",
+  "en": "a sultry summer evening, towers of cloud building",
+  "ja": "蒸し暑い夏の夕方、雲の塔が育つ"
+ },
+ "city.coll.photo_sky.aurora.hint": {
+  "ru": "тёмная ясная ночь, объектив на север",
+  "en": "a dark clear night, the lens to the north",
+  "ja": "暗く澄んだ夜、北へ向けて"
+ },
+ "city.coll.sky.moon_crescent.hint": {
+  "ru": "тонкий ломтик в сумерках после новолуния",
+  "en": "a thin slice at dusk just after the new moon",
+  "ja": "新月直後の夕暮れの細いかけら"
+ },
+ "city.coll.sky.moon_quarter.hint": {
+  "ru": "ровно пол-диска, неделю после новолуния",
+  "en": "exactly half a disc, a week after the new moon",
+  "ja": "新月から一週間、ちょうど半分"
+ },
+ "city.coll.sky.moon_gibbous.hint": {
+  "ru": "между половиной и полным диском",
+  "en": "between half a disc and a full one",
+  "ja": "半分と満ちる間の月"
+ },
+ "city.coll.sky.moon_full.hint": {
+  "ru": "весь диск всю ночь: восходит на закате",
+  "en": "the whole disc all night: rises at sunset",
+  "ja": "夜通しまるい。日没に昇る"
+ },
+ "city.coll.sky.venus.hint": {
+  "ru": "самая яркая «звезда» у зари",
+  "en": "the brightest 'star' by the dawn or the dusk",
+  "ja": "明け方か夕方のいちばん明るい星"
+ },
+ "city.coll.sky.venus_phase.hint": {
+  "ru": "в ×60 яркая звезда у зари — серпик",
+  "en": "at ×60 the bright star by the dawn is a sickle",
+  "ja": "×60で明けの明星が細い弓形に"
+ },
+ "city.coll.sky.mars.hint": {
+  "ru": "рыжая точка ночью; в окуляре — красный диск",
+  "en": "a rust-red point at night; a reddish disc in the eyepiece",
+  "ja": "夜の赤茶色の点。接眼鏡で赤い円盤"
+ },
+ "city.coll.sky.jupiter.hint": {
+  "ru": "яркая ровная точка глубокой ночью",
+  "en": "a bright steady point deep in the night",
+  "ja": "真夜中の明るくまたたかない点"
+ },
+ "city.coll.sky.jupiter_moons.hint": {
+  "ru": "в ×12 у яркой планеты — цепочка точек",
+  "en": "at ×12 a row of dots beside a bright planet",
+  "ja": "×12で明るい惑星の横に点の列"
+ },
+ "city.coll.sky.jupiter_four.hint": {
+  "ru": "зарисуй ту цепочку в четыре разные ночи",
+  "en": "draw that row of dots on four different nights",
+  "ja": "その点の列を四つの別の夜に描く"
+ },
+ "city.coll.sky.saturn.hint": {
+  "ru": "ровная желтоватая точка, не мерцает",
+  "en": "a steady yellowish point that does not twinkle",
+  "ja": "またたかない黄色っぽい点"
+ },
+ "city.coll.sky.saturn_ring.hint": {
+  "ru": "в ×60 у желтоватой планеты видны «ушки»",
+  "en": "at ×60 the yellowish planet grows 'ears'",
+  "ja": "×60で黄色い惑星に「耳」が見える"
+ },
+ "city.coll.sky.sunspots.hint": {
+  "ru": "днём, через тёмный фильтр фруктовщика с рынка",
+  "en": "by day, through the market fruit seller's dark filter",
+  "ja": "昼、市場の果物売りの暗いフィルターで"
+ },
+ "city.coll.sky.aurora.hint": {
+  "ru": "север светится ночью — наведи туда трубу",
+  "en": "the north glows at night: turn the tube there",
+  "ja": "夜に北が光ったら筒を向けて"
+ },
+ "city.coll.night_sky.meteor.hint": {
+  "ru": "ясная тёмная ночь: черта по небу, смотри вверх",
+  "en": "a clear dark night: a streak across the sky, look up",
+  "ja": "澄んだ暗い夜、空を横切る筋。見上げて"
+ },
+ "city.coll.night_sky.shower.hint": {
+  "ru": "ночь потока: пять черт за ночь из одной точки",
+  "en": "a shower night: five streaks from one point",
+  "ja": "流星群の夜、一点から五本の筋"
+ },
+ "city.coll.night_sky.satellite.hint": {
+  "ru": "в сумерках ровная точка ползёт по небу",
+  "en": "at dusk a steady dot creeps across the sky",
+  "ja": "夕暮れ、空をゆっくり渡る光の点"
+ },
+ "city.coll.night_sky.conjunction.hint": {
+  "ru": "после заката две яркие планеты бок о бок",
+  "en": "after sunset two bright planets side by side",
+  "ja": "日没後、並んだ二つの明るい惑星"
+ },
+ "city.coll.kites.first_flight.hint": {
+  "ru": "удержи змея в воздухе двадцать секунд",
+  "en": "keep a kite up for twenty seconds",
+  "ja": "凧を二十秒あげ続ける"
+ },
+ "city.coll.kites.high.hint": {
+  "ru": "отпусти леер: тридцать метров над рукой",
+  "en": "let out the line: thirty metres over your hand",
+  "ja": "糸を出して手の上三十メートル"
+ },
+ "city.coll.kites.box.hint": {
+  "ru": "полминуты в небе змеем с объёмным каркасом",
+  "en": "half a minute up with a kite of solid frame",
+  "ja": "立体の骨組みの凧で三十秒"
+ },
+ "city.coll.kites.storm.hint": {
+  "ru": "сильный ветер закрутил змея — выровняй его",
+  "en": "a strong wind sets the kite spinning: steady it",
+  "ja": "強風で回りだした凧を立て直す"
+ },
+ "city.coll.kites.loop.hint": {
+  "ru": "обведи змеем полный круг в небе",
+  "en": "fly the kite round a full circle",
+  "ja": "凧で空に大きな円を描く"
+ },
+ "city.coll.kites.eight.hint": {
+  "ru": "два круга подряд, крест-накрест",
+  "en": "two circles in a row, crossing over",
+  "ja": "続けて二つの輪、交差させて"
+ },
+ "city.coll.kites.low_pass.hint": {
+  "ru": "проведи змея у самого песка и снова вверх",
+  "en": "skim the kite over the sand and back up",
+  "ja": "凧を砂すれすれに通して、また上へ"
+ },
+ "city.coll.kites.helper_launch.hint": {
+  "ru": "попроси кого-то на пляже подержать и отпустить",
+  "en": "ask someone on the beach to hold it and let go",
+  "ja": "浜で誰かに持ってもらい、放してもらう"
+ },
+ "city.coll.kites.rescue.hint": {
+  "ru": "сними змея, застрявшего на дереве или фонаре",
+  "en": "get down a kite stuck in a tree or on a lamp post",
+  "ja": "木や街灯に引っかかった凧を下ろす"
+ },
+ "city.coll.kites.lesson.hint": {
+  "ru": "смотри, как бывалый змеевик распутывает леера",
+  "en": "watch an old hand untwist the lines",
+  "ja": "慣れた人が糸のねじれを直すのを見る"
+ },
+ "city.coll.kites.delta_calm.hint": {
+  "ru": "минута в небе, когда другие змеи падают",
+  "en": "a minute up in air the other kites won't fly in",
+  "ja": "ほかの凧が落ちる弱い風で一分間"
+ },
+ "city.coll.kites.dragon.hint": {
+  "ru": "минута в небе змеем с длинным хвостом",
+  "en": "a minute up with a long-tailed kite",
+  "ja": "長い尾の凧で一分間"
+ },
+ "city.coll.winter.first_glide.hint": {
+  "ru": "на коньках по замёрзшему пруду в парке",
+  "en": "on skates on the park's frozen pond",
+  "ja": "公園の凍った池でスケート"
+ },
+ "city.coll.winter.long_glide.hint": {
+  "ru": "разгонись на льду, отпусти — и катись",
+  "en": "build up speed on the ice, let go and glide",
+  "ja": "氷の上で加速して、力を抜いて滑る"
+ },
+ "city.coll.winter.fell_on_ice.hint": {
+  "ru": "трещина на скорости или крутой поворот",
+  "en": "a crack at speed or a hard turn",
+  "ja": "速いままひび割れへ、または急旋回"
+ },
+ "city.coll.winter.steam.hint": {
+  "ru": "плесни ковш на камни в бане у пирса",
+  "en": "throw a ladle on the stones in the banya by the pier",
+  "ja": "桟橋のそばのバーニャで石に柄杓の水を"
+ },
+ "city.coll.winter.venik.hint": {
+  "ru": "в парной — то, что продаёт банщик за 10",
+  "en": "in the steam room: what the keeper sells for 10",
+  "ja": "蒸し風呂で、番人が10ルーブルで売る物を"
+ },
+ "city.coll.winter.snow_roll.hint": {
+  "ru": "распарившись — в снег, присядь и остынь",
+  "en": "hot through: crouch in the snow and cool off",
+  "ja": "体が温まったら雪の中にしゃがんで冷ます"
+ },
+ "city.coll.winter.ice_hole.hint": {
+  "ru": "окунись в воду у северного края пирса",
+  "en": "take a dip off the pier's north side",
+  "ja": "桟橋の北側で水に浸かる"
+ },
+ "city.coll.winter.three_rounds.hint": {
+  "ru": "жар и холод — три раза за один день",
+  "en": "heat and cold, three times in one day",
+  "ja": "熱と冷たさを一日に三回"
+ },
+ "city.coll.winter.walrus_club.hint": {
+  "ru": "воскресное утро, декабрь–март, у пирса",
+  "en": "a Sunday morning, December to March, at the pier",
+  "ja": "12〜3月の日曜の朝、桟橋で"
+ },
+ "city.coll.winter.new_year_swim.hint": {
+  "ru": "утро 1 января: все смельчаки у пирса",
+  "en": "the morning of 1 January: every daredevil at the pier",
+  "ja": "1月1日の朝、勇者たちが桟橋に"
+ },
+ "city.coll.winter.snowball_fight.hint": {
+  "ru": "липкий снег, рядом дети — брось первым",
+  "en": "packing snow, children about: throw first",
+  "ja": "固まる雪、近くに子ども。先に投げて"
+ },
+ "city.coll.winter.snowman.hint": {
+  "ru": "скати три кома, один на другой",
+  "en": "roll three balls, one on top of another",
+  "ja": "雪玉を三つ転がして積み上げる"
+ },
+ "city.coll.sailing.joined.hint": {
+  "ru": "эллинг на пляже к югу от пирса: тренер и взнос",
+  "en": "the boathouse south of the pier: the coach and a fee",
+  "ja": "桟橋の南の艇庫で、コーチと会費"
+ },
+ "city.coll.sailing.first_sail.hint": {
+  "ru": "первый урок на воде с дежурным тренером",
+  "en": "the first lesson afloat with the duty coach",
+  "ja": "当番コーチと初めて水の上へ"
+ },
+ "city.coll.sailing.capsize.hint": {
+  "ru": "тёплая вода, слабый ветер: урок у катера",
+  "en": "warm water, a light wind: a drill by the launch",
+  "ja": "暖かい水、弱い風、伴走艇のそばの練習"
+ },
+ "city.coll.sailing.certificate.hint": {
+  "ru": "пройди все уроки — от теории до швартовки",
+  "en": "pass every lesson, from theory to landing",
+  "ja": "座学から着岸まで、全課程を終える"
+ },
+ "city.coll.sailing.helm2.hint": {
+  "ru": "урок гонок, пять гонок и двадцать миль",
+  "en": "the racing lesson, five races and twenty miles",
+  "ja": "レースの講習、五レースと二十マイル"
+ },
+ "city.coll.sailing.helm1.hint": {
+  "ru": "пятнадцать гонок, шестьдесят миль, три призовых",
+  "en": "fifteen races, sixty miles, three podiums",
+  "ja": "十五レース、六十マイル、三回の入賞"
+ },
+ "city.coll.sailing.first_race.hint": {
+  "ru": "выйди на старт вместе с другими лодками",
+  "en": "come to the start line with the other boats",
+  "ja": "ほかの艇と一緒にスタートラインへ"
+ },
+ "city.coll.sailing.race_win.hint": {
+  "ru": "пересеки финиш первым",
+  "en": "cross the finish line first",
+  "ja": "いちばんにフィニッシュする"
+ },
+ "city.coll.sailing.opening.hint": {
+  "ru": "конец апреля: первая гонка сезона",
+  "en": "late April: the season's first race",
+  "ja": "4月末、シーズン最初のレース"
+ },
+ "city.coll.sailing.closing.hint": {
+  "ru": "первое воскресенье ноября: последняя гонка",
+  "en": "the first Sunday of November: the last race",
+  "ja": "11月第1日曜、最後のレース"
+ },
+ "city.coll.sailing.cup_lyudmilovsk.hint": {
+  "ru": "конец июня, два дня гонок: на пьедестал",
+  "en": "late June, two days of racing: make the podium",
+  "ja": "6月末の二日間のレースで表彰台へ"
+ },
+ "city.coll.sailing.miles_10.hint": {
+  "ru": "наплавай на прокатной лодке",
+  "en": "log some miles in a hired boat",
+  "ja": "貸しボートで距離を重ねる"
+ },
+ "city.coll.sailing.miles_100.hint": {
+  "ru": "не один сезон на воде, миля за милей",
+  "en": "more than one season afloat, mile after mile",
+  "ja": "何シーズンも水の上、一マイルずつ"
+ },
+ "city.coll.sailing.recall.hint": {
+  "ru": "ветер крепчает сверх нормы — всех зовут к берегу",
+  "en": "the wind rises past the limit: everyone is called in",
+  "ja": "風が限度を超え、全艇が呼び戻される"
+ },
+ "city.coll.beach.skip3.hint": {
+  "ru": "пусти плоский камень по спокойной воде",
+  "en": "skim a flat stone over calm water",
+  "ja": "平たい石を静かな水面で跳ねさせる"
+ },
+ "city.coll.beach.skip5.hint": {
+  "ru": "камень по воде — ещё дальше, в тихий день",
+  "en": "a stone over the water, farther, on a quiet day",
+  "ja": "穏やかな日に、もっと遠くまで水切り"
+ },
+ "city.coll.beach.skip8.hint": {
+  "ru": "очень плоский камень, бросок почти вперёд, штиль",
+  "en": "a very flat stone, the arm almost forward, a calm sea",
+  "ja": "とても平たい石、腕がほぼ前で、凪の海"
+ },
+ "city.coll.beach.skip_record.hint": {
+  "ru": "побей рекорд с таблички у спасательной вышки",
+  "en": "beat the record on the sign by the lifeguard tower",
+  "ja": "監視塔の看板の記録を破る"
+ },
+ "city.coll.beach.castle.hint": {
+  "ru": "зажми E на мокром песке у воды",
+  "en": "hold E on damp sand by the water",
+  "ja": "水際の湿った砂でEを長押し"
+ },
+ "city.coll.beach.castle_flag.hint": {
+  "ru": "бумажный флажок из газетного киоска — наверх",
+  "en": "a paper flag from the news kiosk on top",
+  "ja": "新聞売店の紙の旗をてっぺんに"
+ },
+ "city.coll.beach.castle_washed.hint": {
+  "ru": "построй у кромки и дождись прилива",
+  "en": "build by the water's edge and wait for the tide",
+  "ja": "水際に作って満ち潮を待つ"
+ },
+ "city.coll.beach.swim.hint": {
+  "ru": "свисток у столба под спасательной вышкой",
+  "en": "the whistle at the post under a lifeguard tower",
+  "ja": "監視塔の下の柱で笛を"
+ },
+ "city.coll.beach.swim_gold.hint": {
+  "ru": "до красного буя и назад — очень быстро",
+  "en": "to the red buoy and back, really fast",
+  "ja": "赤いブイまで往復、とびきり速く"
+ },
+ "city.coll.beach.shell_cockle.hint": {
+  "ru": "ребристая круглая ракушка у кромки воды",
+  "en": "a ribbed round shell at the water's edge",
+  "ja": "水際の筋のある丸い貝殻"
+ },
+ "city.coll.beach.shell_mussel.hint": {
+  "ru": "сине-чёрная створка у кромки воды",
+  "en": "a blue-black half shell at the water's edge",
+  "ja": "水際の青黒い片方の殻"
+ },
+ "city.coll.beach.shell_tellin.hint": {
+  "ru": "тонкая, как ноготь, ракушка у кромки",
+  "en": "a shell thin as a fingernail at the edge",
+  "ja": "水際の爪のように薄い貝殻"
+ },
+ "city.coll.beach.shell_whelk.hint": {
+  "ru": "витая ракушка, крупнее прочих",
+  "en": "a spiral shell, bigger than the rest",
+  "ja": "ほかより大きな巻き貝の殻"
+ },
+ "city.coll.beach.amber.hint": {
+  "ru": "утро после шторма, верх мокрого песка",
+  "en": "the morning after a storm, the top of the wet sand",
+  "ja": "嵐の翌朝、濡れた砂のいちばん上"
+ },
+ "city.coll.beach.amber_fly.hint": {
+  "ru": "редкость: в одном из двенадцати — жилец",
+  "en": "a rare one: one in twelve has a tenant inside",
+  "ja": "珍品。十二個に一つ、中に住人が"
+ },
+ "city.coll.beach.amber3.hint": {
+  "ru": "собирай после штормов: продавщица сувениров ждёт",
+  "en": "gather after storms: the souvenir seller is waiting",
+  "ja": "嵐のあとに集めて。土産物屋が待っている"
+ },
+ "city.coll.beach.castle_kids.hint": {
+  "ru": "строй замок, когда рядом играют дети",
+  "en": "build a castle while children play nearby",
+  "ja": "子どもが近くで遊んでいる時に城を作る"
+ },
+ "city.coll.beach.swim_first.hint": {
+  "ru": "лето, тёплое море: обгони приезжих до буя",
+  "en": "summer, warm sea: beat the visitors to the buoy",
+  "ja": "夏の暖かい海、観光客よりも先にブイへ"
+ },
+ "city.coll.beach.sold.hint": {
+  "ru": "отнеси находки продавщице сувениров",
+  "en": "take your finds to the souvenir seller",
+  "ja": "見つけた物を土産物屋へ"
+ },
+ "city.coll.stations.aton.hint": {
+  "ru": "начало Солнечной линии, внизу у земли",
+  "en": "the start of the Sun Line, down at ground level",
+  "ja": "太陽線の起点、地上の駅"
+ },
+ "city.coll.stations.academ.hint": {
+  "ru": "вторая остановка Солнечной линии",
+  "en": "the second stop on the Sun Line",
+  "ja": "太陽線の二つ目の駅"
+ },
+ "city.coll.stations.zenit.hint": {
+  "ru": "пересадка: здесь сходятся обе линии",
+  "en": "the interchange where both lines meet",
+  "ja": "二つの線が出会う乗換駅"
+ },
+ "city.coll.stations.polar.hint": {
+  "ru": "конец Солнечной линии, самая северная",
+  "en": "the end of the Sun Line, the northernmost",
+  "ja": "太陽線の終点、いちばん北"
+ },
+ "city.coll.stations.mayak.hint": {
+  "ru": "начало Морской линии, на юге и высоко",
+  "en": "the start of the Sea Line, high up in the south",
+  "ja": "海線の起点、南の高い所"
+ },
+ "city.coll.stations.amber.hint": {
+  "ru": "вторая остановка Морской линии",
+  "en": "the second stop on the Sea Line",
+  "ja": "海線の二つ目の駅"
+ },
+ "city.coll.stations.horizon.hint": {
+  "ru": "конец Морской линии, у её депо",
+  "en": "the end of the Sea Line, by its depot",
+  "ja": "海線の終点、車庫のそば"
+ },
+ "city.coll.looks.crop.hint": {
+  "ru": "кресло парикмахера, первый выбор: коротко всё",
+  "en": "the barber's chair, the first choice: short all over",
+  "ja": "床屋の椅子で一番目、全体を短く"
+ },
+ "city.coll.looks.short.hint": {
+  "ru": "кресло парикмахера, второй выбор",
+  "en": "the barber's chair, the second choice",
+  "ja": "床屋の椅子で二番目"
+ },
+ "city.coll.looks.parted.hint": {
+  "ru": "кресло парикмахера, третий выбор",
+  "en": "the barber's chair, the third choice",
+  "ja": "床屋の椅子で三番目"
+ },
+ "city.coll.looks.wind_jacket.hint": {
+  "ru": "универмаг, вешалка: зелёная, 90 рублей",
+  "en": "the department store rail: bottle green, 90 roubles",
+  "ja": "百貨店の売り場、深緑で90ルーブル"
+ },
+ "city.coll.looks.raincoat.hint": {
+  "ru": "универмаг, вешалка: жёлтый, 120 рублей",
+  "en": "the department store rail: yellow, 120 roubles",
+  "ja": "百貨店の売り場、黄色で120ルーブル"
+ },
+ "city.coll.looks.winter_coat.hint": {
+  "ru": "универмаг, вешалка: тёмно-синее, 260 рублей",
+  "en": "the department store rail: navy, 260 roubles",
+  "ja": "百貨店の売り場、紺色で260ルーブル"
+ },
+ "city.coll.looks.cap.hint": {
+  "ru": "универмаг, вешалка: серая, на голову, 45 рублей",
+  "en": "the department store rail: grey, for the head, 45 roubles",
+  "ja": "百貨店の売り場、灰色の帽子類で45ルーブル"
+ },
+ "city.coll.poker.ship_albert.hint": {
+  "ru": "на теплоходе: обыграй того, кто сидит весь вечер",
+  "en": "on the ship: beat the man who sits all evening",
+  "ja": "船で、一晩中座っている男に勝つ"
+ },
+ "city.coll.poker.ship_givi.hint": {
+  "ru": "на теплоходе: обыграй бармена после 23:00",
+  "en": "on the ship: beat the barman after 23:00",
+  "ja": "船で、23時過ぎにバーテンに勝つ"
+ },
+ "city.coll.poker.ship_vera.hint": {
+  "ru": "на теплоходе: обыграй ту, что верит повышению",
+  "en": "on the ship: beat the one who believes a raise",
+  "ja": "船で、レイズを信じる人に勝つ"
+ },
+ "city.coll.poker.ship_taras.hint": {
+  "ru": "на теплоходе: обыграй боцмана, он блефует",
+  "en": "on the ship: beat the bosun, a poor bluffer",
+  "ja": "船で、はったり下手な甲板長に勝つ"
+ },
+ "city.coll.poker.ship_blum.hint": {
+  "ru": "на теплоходе: обыграй пианиста после концерта",
+  "en": "on the ship: beat the pianist after his concert",
+  "ja": "船で、演奏後のピアニストに勝つ"
+ },
+ "city.coll.poker.ship_lev.hint": {
+  "ru": "на теплоходе: обыграй радиста, он считает шансы",
+  "en": "on the ship: beat the radio man who counts the odds",
+  "ja": "船で、確率を数える通信士に勝つ"
+ },
+ "city.coll.poker.straight.hint": {
+  "ru": "пять карт подряд, масти любые",
+  "en": "five cards in a row, any suits",
+  "ja": "続き番号の五枚、スートは自由"
+ },
+ "city.coll.poker.flush.hint": {
+  "ru": "пять карт одной масти",
+  "en": "five cards of one suit",
+  "ja": "同じスートの五枚"
+ },
+ "city.coll.poker.full_house.hint": {
+  "ru": "тройка и пара в одной руке",
+  "en": "three of a kind and a pair in one hand",
+  "ja": "スリーカードとワンペアを一度に"
+ },
+ "city.coll.poker.four.hint": {
+  "ru": "все четыре карты одного достоинства",
+  "en": "all four cards of one rank",
+  "ja": "同じ数字の四枚すべて"
+ },
+ "city.coll.poker.straight_flush.hint": {
+  "ru": "пять подряд, и все одной масти",
+  "en": "five in a row, all of one suit",
+  "ja": "続き番号の五枚、すべて同じスート"
+ },
+ "city.coll.poker.royal.hint": {
+  "ru": "от десятки до туза, одной масти",
+  "en": "ten to ace, all of one suit",
+  "ja": "10からエースまで、同じスート"
+ },
+ "city.coll.poker.sharp.hint": {
+  "ru": "следи за руками того, кто сдаёт",
+  "en": "watch the dealer's hands",
+  "ja": "配る人の手もとを見張る"
+ },
+ "city.coll.cups.tt_cup.hint": {
+  "ru": "стань чемпионом у столов спортзала T3",
+  "en": "become champion at the tables of the T3 gym",
+  "ja": "T3の体育館の台で優勝する"
+ },
+ "city.coll.cups.cog_chess.hint": {
+  "ru": "субботний турнир за досками «Шестерни»",
+  "en": "the Saturday tournament at the Cog's boards",
+  "ja": "土曜、「歯車」の盤での大会"
+ },
+ "city.coll.cups.san_dominoes.hint": {
+  "ru": "среда, гостиная санатория: выиграй всё",
+  "en": "Wednesday, the sanatorium lounge: win it all",
+  "ja": "水曜、療養所の談話室で全勝"
+ },
+ "city.coll.fest_cups.tt_cup.hint": {
+  "ru": "турнир у столов T3, выпавший на праздник",
+  "en": "the T3 tables' tournament when it falls on a holiday",
+  "ja": "祝日に重なったT3の台の大会"
+ },
+ "city.coll.fest_cups.cog_chess.hint": {
+  "ru": "шахматы в «Шестерне», выпавшие на праздник",
+  "en": "chess at the Cog when it falls on a holiday",
+  "ja": "祝日に重なった「歯車」のチェス"
+ },
+ "city.coll.fest_cups.san_dominoes.hint": {
+  "ru": "домино в санатории, выпавшее на праздник",
+  "en": "dominoes at the sanatorium on a holiday",
+  "ja": "祝日に重なった療養所のドミノ"
+ },
+ "city.coll.rounds.t1.hint": {
+  "ru": "газеты из киоска №1 в 6:00, в день этой террасы",
+  "en": "papers from kiosk No. 1 at 6:00, on this terrace's day",
+  "ja": "6時に一番売店の新聞、このテラスの日に"
+ },
+ "city.coll.rounds.t2.hint": {
+  "ru": "газеты из киоска №1 в 6:00, в день этой террасы",
+  "en": "papers from kiosk No. 1 at 6:00, on this terrace's day",
+  "ja": "6時に一番売店の新聞、このテラスの日に"
+ },
+ "city.coll.rounds.t3.hint": {
+  "ru": "газеты из киоска №1 в 6:00, в день этой террасы",
+  "en": "papers from kiosk No. 1 at 6:00, on this terrace's day",
+  "ja": "6時に一番売店の新聞、このテラスの日に"
+ },
+ "city.coll.rounds.t4.hint": {
+  "ru": "газеты из киоска №1 в 6:00, в день этой террасы",
+  "en": "papers from kiosk No. 1 at 6:00, on this terrace's day",
+  "ja": "6時に一番売店の新聞、このテラスの日に"
+ },
+ "city.coll.rounds.post.hint": {
+  "ru": "вт–сб, 9–12: посылки у двери на террасе T1",
+  "en": "Tuesday to Saturday, 9–12: parcels at a door on T1",
+  "ja": "火〜土の9〜12時、T1の戸口で小包を"
+ },
+ "city.coll.nh_calendar.ony_vareniki.hint": {
+  "ru": "13 января вечером, за доской в пельменной",
+  "en": "13 January, evening: at the board in the dumpling bar",
+  "ja": "1月13日の夕方、ペリメニ屋の台で"
+ },
+ "city.coll.nh_calendar.ony_wax.hint": {
+  "ru": "13 января вечером, у котла в пельменной",
+  "en": "13 January, evening: at the pot in the dumpling bar",
+  "ja": "1月13日の夕方、ペリメニ屋の鍋で"
+ },
+ "city.coll.nh_calendar.ony_treat.hint": {
+  "ru": "13 января, 17–21: расспроси у прилавка пельменной",
+  "en": "13 January, 17–21: ask at the dumpling bar's counter",
+  "ja": "1月13日17〜21時、ペリメニ屋のカウンターで聞く"
+ },
+ "city.coll.nh_calendar.nep_tube.hint": {
+  "ru": "последнее воскресенье июля: насос у проката",
+  "en": "the last Sunday of July: the pump at the rental",
+  "ja": "7月最後の日曜、貸し出し屋のポンプで"
+ },
+ "city.coll.cook.ukha.hint": {
+  "ru": "свой улов, две картофелины, укроп — в кастрюлю",
+  "en": "your own catch, two potatoes, dill: into the pot",
+  "ja": "自分の釣果とジャガイモ二つ、ディルを鍋へ"
+ },
+ "city.coll.cook.fried_potatoes.hint": {
+  "ru": "три картофелины и укроп — на сковороду",
+  "en": "three potatoes and dill into the pan",
+  "ja": "ジャガイモ三つとディルをフライパンへ"
+ },
+ "city.coll.cook.fried_fish.hint": {
+  "ru": "свой улов — на сковороду, вовремя переверни",
+  "en": "your own catch in the pan, turned in time",
+  "ja": "自分の釣果をフライパンで、うまく返して"
+ },
+ "city.coll.cook.salad.hint": {
+  "ru": "помидоры, редиска, укроп с грядки, без огня",
+  "en": "tomatoes, radishes, dill from the bed, no fire",
+  "ja": "畑のトマト、ラディッシュ、ディル、火は使わない"
+ },
+ "city.coll.cook.jam.hint": {
+  "ru": "шесть ягод клубники, только на плите",
+  "en": "six strawberries, on a stove only",
+  "ja": "イチゴ六粒、コンロでだけ"
+ },
+ "city.coll.cook.okroshka.hint": {
+  "ru": "июнь–август: кефир, редиска, картошка",
+  "en": "June to August: kefir, radishes, a potato",
+  "ja": "6〜8月、ケフィアとラディッシュとジャガイモ"
+ },
+ "city.coll.cook.fried_smelt.hint": {
+  "ru": "март–май: три мелкие рыбки, мука",
+  "en": "March to May: three little fish and flour",
+  "ja": "3〜5月、小魚三匹と小麦粉"
+ },
+ "city.coll.cook.herring_potatoes.hint": {
+  "ru": "август–ноябрь: две балтийские рыбки и картошка",
+  "en": "August to November: two Baltic fish and potatoes",
+  "ja": "8〜11月、バルト海の魚二匹とジャガイモ"
+ },
+ "city.coll.cook.draniki.hint": {
+  "ru": "сентябрь–март: натри четыре картофелины",
+  "en": "September to March: grate four potatoes",
+  "ja": "9〜3月、ジャガイモ四つをすりおろす"
+ },
+ "city.coll.cook.carrot_salad.hint": {
+  "ru": "натри морковь и яблоко",
+  "en": "grate carrots and an apple",
+  "ja": "ニンジンとリンゴをすりおろす"
+ },
+ "city.coll.cook.fine.hint": {
+  "ru": "приготовь блюдо без единой оплошности",
+  "en": "cook a dish without a single slip",
+  "ja": "ひとつも失敗せずに一皿作る"
+ },
+ "city.coll.cook.burnt.hint": {
+  "ru": "забудь кастрюлю на огне надолго",
+  "en": "forget a pot on the fire for a long time",
+  "ja": "鍋を火にかけたまま長く忘れる"
+ },
+ "city.coll.cook.veg.hint": {
+  "ru": "свои овощи — к кухонной двери ресторана",
+  "en": "your own vegetables to the restaurant's kitchen door",
+  "ja": "自分の野菜をレストランの勝手口へ"
+ },
+ "city.coll.recipes.draniki.hint": {
+  "ru": "расспроси повара в столовой дома-коммуны",
+  "en": "ask the cook at a commune house canteen",
+  "ja": "共同住宅の食堂の料理人に聞く"
+ },
+ "city.coll.recipes.fried_smelt.hint": {
+  "ru": "расспроси продавца рыбной лавки",
+  "en": "ask the fishmonger",
+  "ja": "魚屋に聞く"
+ }
+}

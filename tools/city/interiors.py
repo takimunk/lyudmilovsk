@@ -2722,6 +2722,21 @@ def main():
     load_all_keys(strings)
     colls = build_collections(CONTENT_EXTRA["collections"], things, acts, strings, regs, texts, cups, CONTENT_EXTRA["rewards"], items, shops,
                               CONTENT_EXTRA["piece_names"])
+    if "--list-bare" in sys.argv:
+        # the pieces a missing one can only show as «№ N из M» (no clue string, no place): they want a
+        # city.coll.<set>.<piece>.hint (docs/city_interiors.md "Piece names")
+        main_ru = load(MAIN_STRINGS)
+        bare = 0
+        for sid, c in colls.items():
+            hints, where = c.get("hints") or [""] * len(c["pieces"]), c.get("where") or [""] * len(c["pieces"])
+            for i, p in enumerate(c["pieces"]):
+                if not hints[i] and not where[i]:
+                    nk = c["names"][i]
+                    nm = strings.get(nk, {}).get("ru") if isinstance(strings.get(nk), dict) else main_ru.get(nk, nk)
+                    print("%s\t%s\t%d/%d\t%s" % (sid, p, i + 1, len(c["pieces"]), nm or nk))
+                    bare += 1
+        print("bare pieces: %d" % bare)
+        return
     tones, plot_tones, missing_tone_sounds = build_tones(places(plan), reg)
     targets = {a["target"] for a in acts.values()} | set(acts)
     for where, v in DID_USED:
