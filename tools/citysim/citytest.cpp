@@ -1643,6 +1643,17 @@ static void CourseChecks(const std::string& Path)
 	AtWalk.Quests = &WalkStage;
 	CHECK(Discharge >= 0 && M.TopicOffered(Discharge, AtDischarge) && !M.TopicOffered(Discharge, AtWalk),
 		"with nine stamps the doctor offers the discharge at the quest's discharge stage, not before");
+	// an old save: the discharge heard while the quest lagged (before the gate); loaded at the discharge stage it is unheard
+	// again (ULyudCityThings: FModel::UnhearStuckOnceTopics), while at the walk stage it stays heard
+	if (Discharge >= 0)
+	{
+		M.AskTopic(Discharge, AtWalk);
+		const int AtWalkN = M.UnhearStuckOnceTopics(WalkStage);
+		const bool bStillHeard = M.IsHeard("sand.discharge");
+		const int AtStageN = M.UnhearStuckOnceTopics(DischargeStage);
+		CHECK(AtWalkN == 0 && bStillHeard && AtStageN == 1 && !M.IsHeard("sand.discharge") && M.TopicOffered(Discharge, AtDischarge),
+			"a discharge heard while the quest lagged is said again once the quest is at its stage (%d %d %d)", AtWalkN, bStillHeard ? 1 : 0, AtStageN);
+	}
 	// the curfew
 	const FOutcome Cf = M.Run(Board, Day(11, 23.5f), Ask);
 	CHECK(Cf.bClosed && Cf.Line.rfind("city.san.curfew.", 0) == 0, "after 23 the duty nurse sends him to bed (%s)", Cf.Line.c_str());

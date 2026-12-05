@@ -2248,6 +2248,30 @@ namespace LyudCity
 			}
 			return Out;
 		}
+		/** After a load: a "once" topic offered only at one quest stage ("quest": "<quest>.<stage>") that is heard while its quest
+		 *  is still at that stage was heard before the gate existed, while the quest lagged (sand.discharge with all nine stamps):
+		 *  hearing it at its stage moves the quest on, so it is unheard again to be said once more. Returns how many. */
+		int UnhearStuckOnceTopics(const std::set<std::string>& QuestsNow)
+		{
+			int N = 0;
+			for (const FTopic& T : Topics)
+			{
+				const std::string& Q = T.When.Quest;
+				if (!T.bOnce || Q.empty() || Q[0] == '!' || Q.find('.') == std::string::npos
+					|| (Q.size() >= 5 && Q.compare(Q.size() - 5, 5, ".done") == 0)
+					|| !FLine::HasName(&QuestsNow, Q) || Heard.erase(T.Id) == 0)
+				{
+					continue;
+				}
+				++N;
+				const std::string Page = "topic:" + T.Id + "|";
+				for (auto It = OnceShown.begin(); It != OnceShown.end();)
+				{
+					It = It->compare(0, Page.size(), Page) == 0 ? OnceShown.erase(It) : std::next(It);
+				}
+			}
+			return N;
+		}
 		/** Developer mode: every topic unheard again (and its "once" lines shown again). */
 		void ForgetTopics()
 		{

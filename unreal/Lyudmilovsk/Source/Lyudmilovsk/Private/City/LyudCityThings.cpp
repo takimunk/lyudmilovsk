@@ -487,6 +487,7 @@ void ULyudCityThings::ApplySaved()
 		Cups->LoadState(In);
 	}
 	bPayCollections = true;
+	bUnhearStuckTopics = true;
 }
 
 void ULyudCityThings::StartOver()
@@ -1711,6 +1712,17 @@ void ULyudCityThings::Tick(float DeltaTime)
 	if (Model->Things.empty())
 	{
 		return;
+	}
+	// an old save: a once topic heard while its quest lagged behind (before the "quest" gate) would leave the quest stuck;
+	// looked at on the first tick after the load, when ULyudQuests has its saved stages whatever the order of restoring
+	if (bUnhearStuckTopics)
+	{
+		bUnhearStuckTopics = false;
+		const LyudCity::FWhen QuestsNow = LyudCityThingsImpl::When(World);
+		if (QuestsNow.Quests)
+		{
+			Model->UnhearStuckOnceTopics(*QuestsNow.Quests);
+		}
 	}
 	if (bPayCollections && UGameplayStatics::GetPlayerPawn(World, 0))
 	{

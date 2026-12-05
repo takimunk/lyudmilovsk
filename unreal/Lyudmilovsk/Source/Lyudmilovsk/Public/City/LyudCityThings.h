@@ -408,6 +408,9 @@ private:
 	void AnnounceStamps(const TArray<FString>& Stamps);
 	/** A save was loaded: its complete sets are looked over at the next tick (a set completed before rewards existed pays then). */
 	bool bPayCollections = false;
+	/** A save was loaded: a once topic heard while its quest lagged at the stage it moves is unheard at the next tick
+	 *  (FModel::UnhearStuckOnceTopics). */
+	bool bUnhearStuckTopics = false;
 	void FillRef(int32 Thing, FCityThingRef& Out) const;
 	/** The holds of townsfolk whose holder is gone are let go (a few times a second). */
 	void DropDeadHolds();
