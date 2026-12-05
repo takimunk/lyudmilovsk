@@ -1498,6 +1498,34 @@ void AProceduralPlant::SetActorHiddenInGame(bool bNewHidden)
 	}
 }
 
+namespace
+{
+	/** The frame the shared re-shaping budget was last spent in, and how much of it, ms. */
+	uint64 ShapeBudgetFrame = 0;
+	double ShapeBudgetUsedMs = 0.0;
+}
+
+bool AProceduralPlant::ShapeBudgetLeft()
+{
+	if (ShapeBudgetFrame != GFrameCounter)
+	{
+		ShapeBudgetFrame = GFrameCounter;
+		ShapeBudgetUsedMs = 0.0;
+	}
+	// (one always runs: the first of a frame finds nothing spent)
+	return ShapeBudgetUsedMs <= CVarPlantShapeBudget.GetValueOnGameThread();
+}
+
+void AProceduralPlant::SpendShapeBudget(double Ms)
+{
+	if (ShapeBudgetFrame != GFrameCounter)
+	{
+		ShapeBudgetFrame = GFrameCounter;
+		ShapeBudgetUsedMs = 0.0;
+	}
+	ShapeBudgetUsedMs += Ms;
+}
+
 void AProceduralPlant::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -1538,14 +1566,7 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 		return;
 	}
 	// every live plant shares a re-shaping budget a frame; past it, a plant tries again next frame (SinceUpdate stays due)
-	static uint64 BudgetFrame = 0;
-	static double BudgetUsedMs = 0.0;
-	if (BudgetFrame != GFrameCounter)
-	{
-		BudgetFrame = GFrameCounter;
-		BudgetUsedMs = 0.0;
-	}
-	if (BudgetUsedMs > CVarPlantShapeBudget.GetValueOnGameThread())
+	if (!ShapeBudgetLeft())
 	{
 		return;
 	}
@@ -1587,7 +1608,7 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 		const double T0 = FPlatformTime::Seconds();
 		Apply(Age, Day, bSummary, bWoodDue);
 		const double Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
-		BudgetUsedMs += Ms;
+		SpendShapeBudget(Ms);
 		if (Ms > 50.0)
 		{
 			const FString Why = FString::Printf(TEXT("summary %d/%d age %.4f/%.4f/%.4f day %.3f/%.3f litter %d wood %d bake %d"), bWasSummary ? 1 : 0, bWasShownSummary ? 1 : 0, WasAge, WasShownAge, WasWoodAge, WasDay, WasShownDay, bWasLitterDirty ? 1 : 0, bWoodDue ? 1 : 0, bWasNewBake ? 1 : 0);

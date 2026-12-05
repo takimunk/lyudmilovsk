@@ -32,6 +32,13 @@ public:
 	AProceduralPlant();
 	virtual ~AProceduralPlant() override;
 
+	/**
+	 * The frame's re-shaping budget every live plant shares (lyud.Plants.ShapeBudgetMs): whether any is left this frame, and
+	 * spending some. A forest swapping a baked tree for a live plant builds it in the frame, and spends from it too.
+	 */
+	static bool ShapeBudgetLeft();
+	static void SpendShapeBudget(double Ms);
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Plant", meta = (GetOptions = "GetSpeciesNames"))
 	FName Species = TEXT("PyramidalPoplar");
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Plant") int32 Seed = 1;
