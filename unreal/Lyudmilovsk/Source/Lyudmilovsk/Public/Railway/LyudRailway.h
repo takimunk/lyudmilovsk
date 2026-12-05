@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudRailway.generated.h"
 
 namespace LyudRail { class FRun; }
@@ -45,7 +46,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FLyudTrainEvent, FName, Event, in
  * (NextDoorsOpen), sit on its seats (ALyudTrain::GetSeat) for the ride and get off at the other halt.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudRailwaySubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudRailwaySubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

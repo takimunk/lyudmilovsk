@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Scalability.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudBenchmark.generated.h"
 
 class ACameraActor;
@@ -36,7 +37,7 @@ class ACameraActor;
  * forests' instanced components after the bake.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudBenchmark : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudBenchmark : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "ForestFloor.generated.h"
 
 class UHierarchicalInstancedStaticMeshComponent;
@@ -219,7 +220,7 @@ private:
 
 /** Spawns one AForestFloor into a game world that has forests (none placed by hand). */
 UCLASS()
-class LYUDMILOVSK_API ULyudForestFloorSubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudForestFloorSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

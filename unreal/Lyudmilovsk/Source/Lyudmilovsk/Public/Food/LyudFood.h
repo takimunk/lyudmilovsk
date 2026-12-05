@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Food/LyudHandUse.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudFood.generated.h"
 
 class UStaticMesh;
@@ -74,7 +75,7 @@ private:
  * food_swallow, food_wrap). Console: lyud.Food.Hold <item> (gives one and puts it in the hand).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudFoodSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudFoodSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

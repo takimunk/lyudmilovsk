@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudSunGlare.generated.h"
 
 class ALyudSky;
@@ -33,7 +34,7 @@ class UTexture2D;
  * lyud.Sun.Glare 0 (or the Settings page) turns it all off: the star as drawn, no flashes, no blinks.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudSunGlare : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudSunGlare : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

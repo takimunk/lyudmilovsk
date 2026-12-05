@@ -7,6 +7,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudKite.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -104,7 +105,7 @@ private:
  * stunt kite, LyudKite::AutoSteer.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudKiteFlying : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudKiteFlying : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

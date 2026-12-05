@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudQuestDirector.generated.h"
 
 class ALyudGoodsItem;
@@ -27,7 +28,7 @@ class UAudioComponent;
  * E is polled and never consumed. Console: Quest.Scenes (what is staged now), Quest.Say <person key> <line key>...
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudQuestDirector : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudQuestDirector : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

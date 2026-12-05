@@ -7,6 +7,7 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudFishing.generated.h"
 
 namespace LyudFishing { class FSession; }
@@ -237,7 +238,7 @@ private:
  * lyud.Fish.Hook <Species> (one on the line now), lyud.Fish.Log. Log lines "FISHING ..." for tests.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudFishing : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudFishing : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

@@ -4,6 +4,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
 #include "UI/LyudQuests.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudGameScreen.generated.h"
 
 class ALyudDiaryBook;
@@ -42,7 +43,7 @@ enum class ELyudScreenTab : uint8
  * mouse button is held.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudGameScreen : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudGameScreen : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

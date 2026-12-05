@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "CorvidLife.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -23,7 +24,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FCorvidLifeEvent, int32, BirdId, 
  * simulation); lyud.Birds.Corvids 0 leaves the corvids living like the other birds (it switches while running, for A/B).
  */
 UCLASS()
-class LYUDMILOVSK_API UCorvidLifeSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API UCorvidLifeSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

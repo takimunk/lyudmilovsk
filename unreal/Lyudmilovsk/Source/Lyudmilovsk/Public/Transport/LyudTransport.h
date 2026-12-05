@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudTransport.generated.h"
 
 namespace LyudTransport { class FNetwork; class FStationLife; }
@@ -77,7 +78,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FLyudTransportEvent, FName, Event,
  * exit (E) shows the diagram with the cabins live. lyud.Transport 0 turns it all off.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudTransportSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudTransportSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

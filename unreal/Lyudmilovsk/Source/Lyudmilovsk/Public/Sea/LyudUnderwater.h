@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudUnderwater.generated.h"
 
 class ALyudSea;
@@ -58,7 +59,7 @@ public:
  * lyud.SeaLife.Debug 1 prints the state every second, lyud.Current.Speed forces the current (m/s, along the coast).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudUnderwaterSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudUnderwaterSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

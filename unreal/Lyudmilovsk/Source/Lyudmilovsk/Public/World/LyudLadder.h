@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Bikes/LyudBikeRider.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudLadder.generated.h"
 
 class ACharacter;
@@ -154,7 +155,7 @@ private:
 
 /** Interactive ladders: the prompt and E for the one the player looks at (polled, never consumed). */
 UCLASS()
-class LYUDMILOVSK_API ULyudLadderSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudLadderSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

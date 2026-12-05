@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudBeachHire.generated.h"
 
 class AActor;
@@ -28,7 +29,7 @@ class UStaticMeshComponent;
  * lyud.Beach.Sit; developer mode: interiors.beach_set.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudBeachHire : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudBeachHire : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

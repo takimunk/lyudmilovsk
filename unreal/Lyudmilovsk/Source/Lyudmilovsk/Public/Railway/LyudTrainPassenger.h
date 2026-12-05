@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudTrainPassenger.generated.h"
 
 namespace LyudTicket { struct FModel; }
@@ -25,7 +26,7 @@ class UMaterialInstanceDynamic;
  * Console: lyud.Rail.Conductor (the conductor to the hero now), lyud.Rail.Passenger (state). Dev action rail.conductor.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudTrainPassenger : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudTrainPassenger : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

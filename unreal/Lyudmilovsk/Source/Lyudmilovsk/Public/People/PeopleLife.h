@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include <vector>
+#include "World/LyudFrontEnd.h"
 #include "PeopleLife.generated.h"
 
 namespace LyudPeople { class FWorld; class FManners; struct FPerson; }
@@ -113,7 +114,7 @@ enum class EPeopleGatherMode : uint8 { Mingle, Watch, Sit, Fair };
  * Starts by itself in Lvl_Scene01; lyud.People 0 turns it off (the club as it was).
  */
 UCLASS()
-class LYUDMILOVSK_API UPeopleLifeSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API UPeopleLifeSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

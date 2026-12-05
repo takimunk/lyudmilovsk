@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudMusic.generated.h"
 
 class AActor;
@@ -37,7 +38,7 @@ namespace LyudMusic { class FModel; struct FFacts; }
  * lyud.Music.GiveRecords, lyud.Music.Request (a request for tonight), lyud.Music.Stop. Developer mode: group "music".
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudMusic : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudMusic : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 

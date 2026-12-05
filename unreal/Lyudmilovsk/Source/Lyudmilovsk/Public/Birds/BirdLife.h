@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Birds/BirdNests.h"
+#include "World/LyudFrontEnd.h"
 #include "BirdLife.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -87,7 +88,7 @@ struct LYUDMILOVSK_API FBirdBeast
  * Starts by itself in Lvl_Scene01 (or any map with lyud.Birds.AnyMap 1); lyud.Birds 0 turns it off.
  */
 UCLASS()
-class LYUDMILOVSK_API UBirdLifeSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API UBirdLifeSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

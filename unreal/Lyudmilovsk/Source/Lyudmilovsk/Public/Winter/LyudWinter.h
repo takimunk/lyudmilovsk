@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudWinter.generated.h"
 
 class ALyudSea;
@@ -69,7 +70,7 @@ struct LYUDMILOVSK_API FLyudWinterNow
  * the weather's); lyud.Winter.Debug 1 prints the state; lyud.Winter.Report logs it.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudWinterSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudWinterSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

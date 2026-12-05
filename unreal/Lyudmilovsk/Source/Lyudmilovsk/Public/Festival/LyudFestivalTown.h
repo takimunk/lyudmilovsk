@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudFestivalTown.generated.h"
 
 class AProceduralForest;
@@ -86,7 +87,7 @@ private:
  * Console: lyud.Fluff 0 off; lyud.Fluff.Amount 0..1 forces the amount (negative: the season's); lyud.Fluff.Report.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudPoplarFluffSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudPoplarFluffSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

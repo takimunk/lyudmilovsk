@@ -19,6 +19,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Widgets/Text/STextBlock.h"
+#include "World/LyudFrontEnd.h"
 
 
 namespace LyudMenuStyle
@@ -193,7 +194,8 @@ TSharedRef<SWidget> SLyudGameMenu::MakeMain()
 		[
 			MakeButton(LyudText::Get(TEXT("ui.menu.new_game")), [this, O]
 			{
-				if (bStartup)
+				// at start-up over the built town New game only closes the menu; on the front end it opens the town
+				if (bStartup && !(O.IsValid() && LyudWorld::IsFrontEnd(O->GetWorld())))
 				{
 					if (O.IsValid()) { O->Close(); }
 				}

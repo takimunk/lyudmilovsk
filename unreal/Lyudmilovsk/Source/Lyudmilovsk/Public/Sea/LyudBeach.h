@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudBeach.generated.h"
 
 class AActor;
@@ -90,7 +91,7 @@ public:
  * lyud.Beach.Race, lyud.Beach.Storm <0..1|-1>, lyud.Beach.Reset.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudBeach : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudBeach : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

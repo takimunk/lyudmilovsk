@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudSunActivity.generated.h"
 
 class UMaterialInstanceDynamic;
@@ -18,7 +19,7 @@ namespace LyudSunActivity { struct FState; }
  * lyud.Sun.ForceFlare <peak> (a flare now), lyud.Sun.Debug 1 (the state on screen).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudSunActivity : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudSunActivity : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 
@@ -37,7 +38,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Sky|Sun") int32 GetLimbProminences() const { return LimbProms; }
 	UFUNCTION(BlueprintPure, Category = "Sky|Sun") FString GetDebugLine() const;
 
-	virtual bool ShouldCreateSubsystem(UObject* Outer) const override { return true; }
+	virtual bool ShouldCreateSubsystem(UObject* Outer) const override { return !LyudWorld::IsFrontEndOuter(Outer); }
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 
 private:

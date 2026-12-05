@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "TreeBakeCache.generated.h"
 
 class UMaterialInstanceDynamic;
@@ -50,7 +51,7 @@ struct FTreeBaked
  * new one is ready.
  */
 UCLASS()
-class LYUDMILOVSK_API UTreeBakeCache : public UTickableWorldSubsystem
+class LYUDMILOVSK_API UTreeBakeCache : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

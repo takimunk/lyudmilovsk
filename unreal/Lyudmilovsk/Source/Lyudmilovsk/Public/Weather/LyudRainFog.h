@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudRainFog.generated.h"
 
 class UDecalComponent;
@@ -142,7 +143,7 @@ private:
 
 /** Spawns the rain and fog effects into an outdoor world (one that has ALyudSky) and gives the weather they draw. */
 UCLASS()
-class LYUDMILOVSK_API ULyudRainFogSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudRainFogSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

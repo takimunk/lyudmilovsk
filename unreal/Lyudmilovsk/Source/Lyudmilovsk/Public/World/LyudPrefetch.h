@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudPrefetch.generated.h"
 
 /**
@@ -14,7 +15,7 @@
  * lyud.Prefetch 0 always answers yes (the old synchronous loads, A/B).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudPrefetch : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudPrefetch : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

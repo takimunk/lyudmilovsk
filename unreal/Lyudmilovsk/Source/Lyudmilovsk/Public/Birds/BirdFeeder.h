@@ -5,6 +5,7 @@
 #include "LyudSave.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "BirdFeeder.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -89,7 +90,7 @@ struct FBirdFeederState
  * lyud.Feeder.Age <hours> (as if the feed went in that long ago), lyud.Feeder.Report.
  */
 UCLASS()
-class LYUDMILOVSK_API UBirdFeederSubsystem : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API UBirdFeederSubsystem : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 

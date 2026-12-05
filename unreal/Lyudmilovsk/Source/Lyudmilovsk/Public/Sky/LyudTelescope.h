@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudTelescope.generated.h"
 
 class ACameraActor;
@@ -71,7 +72,7 @@ public:
  * lyud.Scope.Dof <0|1> (the depth of field), lyud.Scope.Debug 1 (the state on the log every second).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudTelescope : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudTelescope : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

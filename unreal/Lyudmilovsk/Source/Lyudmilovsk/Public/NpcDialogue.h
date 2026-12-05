@@ -5,6 +5,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "NpcDialogue.generated.h"
 
 class APlayerController;
@@ -211,7 +212,7 @@ private:
 
 /** Spawns the ANpcTalkDirector when a game world starts. */
 UCLASS()
-class LYUDMILOVSK_API UNpcTalkSpawner : public UWorldSubsystem
+class LYUDMILOVSK_API UNpcTalkSpawner : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

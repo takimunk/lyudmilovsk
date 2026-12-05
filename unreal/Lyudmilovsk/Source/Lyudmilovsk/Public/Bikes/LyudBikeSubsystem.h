@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudBikeSubsystem.generated.h"
 
 class ALyudBike;
@@ -16,7 +17,7 @@ class ANpcBody;
  * where the life put it otherwise. Bikes save themselves (ALyudBike is ILyudSaveable). lyud.Bikes 0 spawns none.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudBikeSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudBikeSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudGrade.generated.h"
 
 class ALyudSky;
@@ -23,7 +24,7 @@ class UPostProcessComponent;
  * the grade's inputs and outputs.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudGradeSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudGradeSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

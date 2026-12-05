@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudNavStrip.generated.h"
 
 /**
@@ -11,7 +12,7 @@
  * differently. lyud.NavStrip 0 keeps it (A/B; takes effect for worlds started after).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudNavStripSubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudNavStripSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

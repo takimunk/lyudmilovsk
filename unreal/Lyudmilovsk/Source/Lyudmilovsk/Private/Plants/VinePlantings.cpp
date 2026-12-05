@@ -54,7 +54,7 @@ namespace
 bool UVinePlantings::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && World->IsGameWorld();
+	return World && !LyudWorld::IsFrontEnd(World) && World->IsGameWorld();
 }
 
 void UVinePlantings::OnWorldBeginPlay(UWorld& InWorld)

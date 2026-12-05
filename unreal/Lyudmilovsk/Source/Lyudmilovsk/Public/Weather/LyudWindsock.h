@@ -7,6 +7,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudWindsock.generated.h"
 
 class UStaticMeshComponent;
@@ -87,7 +88,7 @@ private:
  *     ULyudWindTells::Remove(T);
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudWindTells : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudWindTells : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudCityDress.generated.h"
 
 class ALyudCityBuilding;
@@ -59,7 +60,7 @@ struct LYUDMILOVSK_API FLyudDressWhen
  * Console: lyud.City.Dress 1 (auto) | 0 (all hidden) | 2 (all shown); lyud.City.Dress.Report.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudCityDress : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudCityDress : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

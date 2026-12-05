@@ -234,7 +234,7 @@ bool ALyudWires::Build()
 bool ULyudWiresSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
+	return World && !LyudWorld::IsFrontEnd(World) && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
 }
 
 void ULyudWiresSubsystem::OnWorldBeginPlay(UWorld& InWorld)

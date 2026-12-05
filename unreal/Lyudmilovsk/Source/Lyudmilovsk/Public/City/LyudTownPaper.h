@@ -4,6 +4,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "LyudSave.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudTownPaper.generated.h"
 
 namespace LyudPaper { class FPaper; struct FIssue; struct FFacts; }
@@ -26,7 +27,7 @@ namespace LyudPaper { class FPaper; struct FIssue; struct FFacts; }
  * Console: lyud.Paper.Print [days] (today's issue, or the next N days set ahead, to the log), lyud.Paper.Reset.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudTownPaper : public UWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudTownPaper : public ULyudTownSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 

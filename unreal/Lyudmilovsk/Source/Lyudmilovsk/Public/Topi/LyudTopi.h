@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudTopi.generated.h"
 
 class UMaterialInstanceDynamic;
@@ -128,7 +129,7 @@ private:
 
 /** Puts Topi into any game world that has the open sky. */
 UCLASS()
-class LYUDMILOVSK_API ULyudTopiSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudTopiSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

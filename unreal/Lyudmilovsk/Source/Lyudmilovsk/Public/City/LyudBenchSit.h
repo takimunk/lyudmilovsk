@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudBenchSit.generated.h"
 
 class AActor;
@@ -19,7 +20,7 @@ class USceneComponent;
  * Steps aside for the city things' prompts and the NPC talk. Console: lyud.Bench.Sit (the nearest bench seat within 30 m).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudBenchSit : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudBenchSit : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

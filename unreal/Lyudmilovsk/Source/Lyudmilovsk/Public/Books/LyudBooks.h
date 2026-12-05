@@ -4,6 +4,7 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudBooks.generated.h"
 
 class SWidget;
@@ -182,7 +183,7 @@ private:
  * moves it on the time it takes to read it (seated on a bench in the park, the afternoon goes by).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudBookScreen : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudBookScreen : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

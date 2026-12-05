@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudKitchen.generated.h"
 
 class APlayerController;
@@ -27,7 +28,7 @@ namespace LyudKitchen { struct FPot; }
  * Console: lyud.Kitchen.Info, lyud.Kitchen.Open, lyud.Kitchen.Cook <recipe>, lyud.Kitchen.Finish, lyud.Kitchen.Kit.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudKitchen : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudKitchen : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

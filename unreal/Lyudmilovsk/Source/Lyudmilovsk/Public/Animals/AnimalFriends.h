@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "AnimalFriends.generated.h"
 
 class AHeroCharacter;
@@ -92,7 +93,7 @@ public:
  * lyud.Pets.Friends. lyud.Pets 0 turns the player's side off.
  */
 UCLASS()
-class LYUDMILOVSK_API UAnimalFriendSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API UAnimalFriendSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

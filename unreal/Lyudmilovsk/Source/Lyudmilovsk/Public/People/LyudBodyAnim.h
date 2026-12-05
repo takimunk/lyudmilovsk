@@ -5,6 +5,7 @@
 #include "Animation/AnimInstanceProxy.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Bikes/LyudBikeRider.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudBodyAnim.generated.h"
 
 class UAnimSequence;
@@ -306,7 +307,7 @@ private:
  * body: their clip through ULyudBodyAnimInstance, so they blink, look about and can speak too.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudFaceSubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudFaceSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

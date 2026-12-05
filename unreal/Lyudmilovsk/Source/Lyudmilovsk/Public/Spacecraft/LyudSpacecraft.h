@@ -5,6 +5,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "LyudSave.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudSpacecraft.generated.h"
 
 class ACharacter;
@@ -281,7 +282,7 @@ public:
  * .Phase <id>, .Fast <x>, .Reset, .Record [n], .Look <big|left|right|back>, .SwimOut.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudSpaceflightSubsystem : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudSpaceflightSubsystem : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 

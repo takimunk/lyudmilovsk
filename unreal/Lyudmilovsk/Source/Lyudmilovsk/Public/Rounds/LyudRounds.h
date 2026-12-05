@@ -4,6 +4,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudRounds.generated.h"
 
 class AActor;
@@ -38,7 +39,7 @@ struct FLyudRoundMark
  * rounds were done, the totals. Console lyud.Rounds paper|post|end|status; developer mode group "rounds".
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudRounds : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudRounds : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

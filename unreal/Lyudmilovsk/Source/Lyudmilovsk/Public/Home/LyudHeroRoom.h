@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudHeroRoom.generated.h"
 
 class AActor;
@@ -45,7 +46,7 @@ namespace LyudHome { class FModel; }
  * lyud.Home.Light. Developer mode: group "home"; the teleport is the interiors' "city.p_home".
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudHeroRoom : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudHeroRoom : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 

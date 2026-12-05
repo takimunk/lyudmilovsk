@@ -4,6 +4,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudShipBand.generated.h"
 
 class AActor;
@@ -26,7 +27,7 @@ namespace LyudBand { class FPlayer; struct FBook; }
  * Developer mode: band.play_next.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudShipBand : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudShipBand : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

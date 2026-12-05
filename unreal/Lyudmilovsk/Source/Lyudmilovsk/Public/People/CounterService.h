@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "CounterService.generated.h"
 
 class AHeroCharacter;
@@ -26,7 +27,7 @@ class AHeroCharacter;
  * Console: lyud.Counter status | crowd [n]. Developer mode: "counters" (crowd, status).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudCounterService : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudCounterService : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

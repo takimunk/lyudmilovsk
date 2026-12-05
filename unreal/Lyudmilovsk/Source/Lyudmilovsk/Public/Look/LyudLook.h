@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudLook.generated.h"
 
 class AHeroCharacter;
@@ -31,7 +32,7 @@ namespace LyudLook { struct FState; }
  * Console: lyud.Look.Info, lyud.Look.Cut <cut>, lyud.Look.Wear <item>, lyud.Look.Open <barber|clothes|fitting>.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudLook : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudLook : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

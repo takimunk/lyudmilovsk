@@ -185,7 +185,7 @@ UBirdLifeSubsystem* UBirdLifeSubsystem::Get(const UObject* WorldContext)
 bool UBirdLifeSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
+	return World && !LyudWorld::IsFrontEnd(World) && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
 }
 
 TStatId UBirdLifeSubsystem::GetStatId() const

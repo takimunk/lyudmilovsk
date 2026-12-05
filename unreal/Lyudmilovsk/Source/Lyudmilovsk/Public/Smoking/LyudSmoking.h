@@ -4,6 +4,7 @@
 #include "Food/LyudHandUse.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudSmoking.generated.h"
 
 class ACigaretteButt;
@@ -45,7 +46,7 @@ public:
  * Log lines "SMOKE ..." for tests.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudSmoking : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudSmoking : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

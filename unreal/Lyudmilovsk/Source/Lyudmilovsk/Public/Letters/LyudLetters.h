@@ -6,6 +6,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudLetters.generated.h"
 
 class AHeroCharacter;
@@ -57,7 +58,7 @@ private:
  * is), lyud.Letters.Post <to> [picture] (a card without the chooser), lyud.Letters.KnowAll. Developer mode: group "letters".
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudLetters : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudLetters : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 

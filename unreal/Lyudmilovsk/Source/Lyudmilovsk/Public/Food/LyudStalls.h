@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudStalls.generated.h"
 
 class AStaticMeshActor;
@@ -14,7 +15,7 @@ class AStaticMeshActor;
  * saved in the level: a scene rebuild doesn't have to know them. Their signs are in the player's language.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudStallSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudStallSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
