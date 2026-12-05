@@ -104,6 +104,13 @@ void UAnimalCollarComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 		bHaveState = false;
 		return;
 	}
+	// the cord and the tag cast a shadow when the body does (the body's goes off with the distance: the tag's little
+	// shadow went on hanging under a dog that cast none)
+	if (Cord->CastShadow != Body->CastShadow)
+	{
+		Cord->SetCastShadow(Body->CastShadow);
+		Tag->SetCastShadow(Body->CastShadow);
+	}
 	JingleCooldown = FMath::Max(0.f, JingleCooldown - DeltaTime);
 	const FTransform& X = Cord->GetComponentTransform();
 	const float Scale = (float)X.GetScale3D().X;
