@@ -1146,7 +1146,13 @@ namespace LyudAnimals
 			A.Speed = 0.f;
 			A.Vel = V3();
 			A.YawRate = 0.f;
-			A.Yaw = T < 1.f ? FrYaw(Player.Lap - A.WaitPos) : Player.SeatYaw + FrPi * 0.5f;
+			// it turns across the lap in the second half of the hop (it swung a quarter turn in the frame it landed)
+			const float Hop = FrYaw(Player.Lap - A.WaitPos), Across = Player.SeatYaw + FrPi * 0.5f;
+			const float K = FrClamp01((T - 0.4f) / 0.6f);
+			float Turn = std::fmod(Across - Hop, 2.f * FrPi);
+			Turn = Turn > FrPi ? Turn - 2.f * FrPi : (Turn < -FrPi ? Turn + 2.f * FrPi : Turn);
+			A.Yaw = Hop + Turn * (K * K * (3.f - 2.f * K));
+			A.Yaw = A.Yaw > FrPi ? A.Yaw - 2.f * FrPi : (A.Yaw < -FrPi ? A.Yaw + 2.f * FrPi : A.Yaw);
 			A.bLook = false;
 			return true;
 		}

@@ -56,7 +56,8 @@ grid, with local avoidance of each other and the player's feet.
 **Meeting each other.** Packmates greet (nose to nose) and play: a play bow, then they chase each other round, the
 chaser and the chased swapping. Strangers stare; close up the one less sure of itself (bolder, nearer its home) gives
 way, or there's a hiss (cats) or a bark and a growl (dogs). A dog that doesn't know a cat may go for it: the cat runs
-for the nearest tree away from the dog (or a cellar window) and climbs it; the dog barks under the tree and leaves; the
+for the nearest tree away from the dog (or a cellar window) and climbs it (a leap onto the trunk first, facing it: it
+stopped up to 0.8 m short and went up into the air beside the tree); the dog barks under the tree and leaves; the
 cat comes down when the dog is gone and washes. With no tree near, a bold cat stands its ground side on, back arched,
 and hisses: a bold dog barks back from a distance, the rest give way. Nobody gets hurt.
 
@@ -105,7 +106,7 @@ ticking, white spotting from the belly up, a laika's pale mask and saddle, a she
 colour; `M_AnimalFur` shows a texel of the tiling strand map where its strand reaches the shell (two-sided, masked,
 roots darker). LODs: shells (12-15) up close, half as many, 3, none.
 
-Clips (in place, 30 fps; locomotion clips are one stride, played at speed / their stride speed): Idle, Walk, Trot, Run
+Clips (in place, 30 fps; locomotion clips are one stride, played at speed / their stride speed, the speed being the ground the body really covers through its springs, a turn on the spot counted as steps; below 3-6 cm/s it stands): Idle, Walk, Trot, Run
 (a rotary gallop for dogs, a half-bound for cats), Watch, Sniff, Eat, Sit, Rest (a cat's loaf, a dog's sphinx), Sleep
 (curled on the side, nose to tail), Groom (a cat washing, a dog scratching), and for cats Stalk, Crouch, Pounce, Hiss,
 Climb, Perch, Rub; for dogs Bark, PlayBow, Play, Beg. On top, `UAnimalAnimInstance` turns the head to what the animal
@@ -258,7 +259,7 @@ side is `ULyudPets`.
 |---|---|
 | **Ten households with a dog** | The owner has two duties, `walk_dog` 7:00 to 7:33 and `walk_dog_late` 19:00 to 19:36 (two activities: a person's duty lasts till the end of the last duty of the same activity, so one id would run the morning into the evening; `"on_time": 1` ends them at the duty's hour however long the way there took). `ULyudPets` reads the owner's activity every tick and calls `FWorld::OwnerWalk(Dog, bOut, Feet, Vel, Hand)`. On the leash (`EPet::Leash`) the dog keeps at the owner's left heel, stops to sniff (the owner's wander pauses are when it gets to), greets another dog that comes within reach (both sniff, tails going, then are led on), sits when the owner stands long. `LeashHold` keeps it within `LeashLen` (2.4 m) and, when the straight line to the owner is not walkable (a corner taken), brings it to the nearest point of the owner's trail that sees the owner: the leash is never stretched through a wall. Home again, the dog is `Indoors` (not drawn, not in the hash). |
 | **The leash** | One engine cylinder stretched from the owner's `hand_l` to the dog's collar height, no shadow, no collision, out of Lumen, moved only while a dog is out and near. |
-| **Fourteen flats with a cat** | Flats with a west window from `city_plan.json` (the window's place 0.14 m out of the wall is the sill). By the clock: `Sill` by day (it sits and watches, turns its head after birds and the hero), `Door` at feeding time (7:30 to 8:15 and 18:00 to 18:45: it waits at the entrance and goes in with whoever comes), else `Indoors`. A sill cat cannot be reached; a door cat can be stroked like any cat. |
+| **Fourteen flats with a cat** | Flats with a west window from `city_plan.json` (the window's place 0.14 m out of the wall is the sill). By the clock: `Sill` by day (it sits and watches facing out, turns its head after birds and the hero; lying down it turns along the ledge), `Door` at feeding time (7:30 to 8:15 and 18:00 to 18:45: it waits at the entrance and goes in with whoever comes), else `Indoors`. A sill cat cannot be reached; a door cat can be stroked like any cat. |
 | **The lady with the bowls** | Nina Korneeva (`pets.json` `lady`) has duties `feed_cats` 7:54 to 8:21 and `feed_cats_late` 18:24 to 18:51 at `S-CAT-FEEDERS`. With her in the town `FWorld::bFeedByPerson` is set and the feeders no longer fill by themselves at eight: `ULyudPets::TickLady` calls `PutFood` when she stands by one and she calls the cats (`cat_call`). In `tools/animalsim` the old clock still fills them. |
 | **Hedgehogs** | Six spots (the yards, the park's orchard corner). Out from April to October, from half an hour before sunset for four and a half hours (`FWorld::HedgehogsOut`, `Month`): they shuffle about their spot, stop and sniff, curl up when the hero or a dog comes within 2.6 m (4.5 m when he runs) and uncurl a while after he has gone. A cat that sees one comes up, sniffs, gets the spines (a `Hiss` event) and trots off. Drawn as two static meshes swapped by state, `SM_Prop_hedgehog` and `SM_Prop_hedgehog_ball` (`blender/animals/hedgehog.py`: about 3 000 triangles each, no UV overlap, checked by the script; `unreal/scripts/import_props.sh hedgehog hedgehog_ball`). |
 | **Words** | `tools/barks/lines/16_pets.txt`: owners talk to the dog on the walk, about it to the hero, the lady calls the cats, people remark on a sill cat and on a hedgehog (events `pet_talk`, `cat_call`, `cat_sill`, `hedgehog`). The pets' names are `animal.pet.<id>.name` in `Localization/pets/`. |

@@ -427,8 +427,13 @@ namespace LyudAnimals
 		A.Path.clear();
 		if (A.Pet == EPet::Sill)
 		{
+			// sitting and watching it faces out; lying down it turns along the ledge (the sill is 0.14 m deep in front of
+			// the glass: a loaf or a curl facing out had its back half in the window), each cat to its own side
 			A.Pos = A.SillPos;
-			A.Yaw = A.SillYaw;
+			const bool bLying = A.Act == EAct::Rest || A.Act == EAct::Sleep;
+			const float Want = PtWrap(A.SillYaw + (bLying ? ((A.Id & 1) ? 1.f : -1.f) * 1.5708f : 0.f));
+			const float Off = PtWrap(Want - A.Yaw);
+			A.Yaw = std::fabs(Off) > 2.5f ? Want : PtWrap(A.Yaw + PtClamp(Off, -2.f * Dt, 2.f * Dt));
 		}
 		else if (A.Pet == EPet::Indoors)
 		{

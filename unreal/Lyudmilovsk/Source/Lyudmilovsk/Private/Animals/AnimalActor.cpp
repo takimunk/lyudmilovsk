@@ -554,13 +554,17 @@ void AAnimalActor::SetActivity(EAnimalActivity Activity, float SpeedCms)
 	}
 	bPounceDone = false;
 	const bool bChanged = Activity != Act;
+	// lying down and getting up take a moment: curled asleep to standing in 0.3 s was a snap (a sleeping cat woken, a
+	// dog lying down at the door)
+	auto Lying = [](EAnimalActivity X) { return X == EAnimalActivity::Sleep || X == EAnimalActivity::Rest || X == EAnimalActivity::Lap; };
+	const float Blend = bChanged && (Lying(Act) || Lying(Activity)) && Activity != EAnimalActivity::Flee ? 0.7f : 0.3f;
 	Act = Activity;
 	Speed = SpeedCms;
 	if (bChanged && Activity == EAnimalActivity::Pounce)
 	{
 		PlayingClip = NAME_None;      // restart the one-shot
 	}
-	UpdateClip(bChanged ? 0.3f : 0.25f);
+	UpdateClip(bChanged ? Blend : 0.25f);
 }
 
 FName AAnimalActor::ClipFor(EAnimalActivity A) const
@@ -602,8 +606,15 @@ void AAnimalActor::UpdateClip(float BlendTime)
 	FName Want;
 	float Rate = 1.f;
 	bool bLoop = true;
-	const float S = Speed / FMath::Max(Size, 0.3f);    // a kitten's stride is shorter
-	if (IsMovingActivity(Act) && Speed > 8.f)
+	// the gait goes by the ground the body really covers (the spring's speed, a turn on the spot counted as steps), not
+	// by the life's speed alone: walking on the spot against a wall it stands, and a slow creep is a slow walk instead
+	// of an Idle sliding along (lyud.Anim.Smooth 0: the life's speed, as it was)
+	const bool bReal = LyudMotion::Smooth() && bPlaced;
+	const float S = (bReal ? GaitSpeed : Speed) / FMath::Max(Size, 0.3f);    // a kitten's stride is shorter
+	const bool bWasGait = PlayingClip == TEXT("Walk") || PlayingClip == TEXT("Trot") || PlayingClip == TEXT("Run")
+		|| PlayingClip == TEXT("Stalk") || PlayingClip == TEXT("Rub");
+	const bool bGait = bReal ? S > (bWasGait ? 3.f : 6.f) : Speed > 8.f;
+	if (IsMovingActivity(Act) && bGait)
 	{
 		// the gait by speed (hysteresis round the switch points), at a rate that keeps the feet planted
 		const float* W = ClipSpeeds.Find(TEXT("Walk"));
@@ -641,7 +652,8 @@ void AAnimalActor::UpdateClip(float BlendTime)
 				Rate = S / Ws;
 			}
 		}
-		Rate = FMath::Clamp(Rate, 0.35f, 2.2f);
+		// (the old floor of 0.35 slid the feet below a third of the stride speed: 20 cm/s for a cat, 43 for a big dog)
+		Rate = FMath::Clamp(Rate, bReal ? 0.05f : 0.35f, 2.2f);
 	}
 	else
 	{
@@ -679,6 +691,7 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 	const float Dt = GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f;
 	if (!LyudMotion::Smooth() || !bPlaced || Dt <= 0.f || FVector::DistSquared(ShownPos, Location) > 400.0 * 400.0)
 	{
+		const bool bFresh = !bPlaced;
 		bPlaced = true;
 		ShownPos = Location;
 		ShownVel = FVector::ZeroVector;
@@ -686,6 +699,11 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 		ShownPitch = PitchDeg;
 		ShownRoll = RollDeg;
 		YawVel = PitchVel = RollVel = 0.f;
+		if (bFresh)
+		{
+			GaitSpeed = Speed;      // a body shown anew: the life's speed till its own is known
+			GaitVel = 0.f;
+		}
 		SetActorLocationAndRotation(Location, FRotator(PitchDeg, YawDeg, RollDeg));
 		return;
 	}
@@ -700,6 +718,11 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 	ShownYaw = FRotator::NormalizeAxis(LyudMotion::DampAngle(ShownYaw, YawDeg, YawVel, bFar ? 0.3f : 0.05f, Dt));
 	ShownPitch = LyudMotion::Damp(ShownPitch, PitchDeg, PitchVel, 0.22f, Dt);
 	ShownRoll = LyudMotion::Damp(ShownRoll, RollDeg, RollVel, 0.22f, Dt);
+	// the gait's speed: the ground covered, plus a turn on the spot as the steps of the legs round the middle (a cat
+	// turning round on the spot steps round instead of skating in Idle), eased so a step of its life is not a stutter
+	const float Arm = (IsCat() ? 12.f : 22.f) * FMath::Max(Size, 0.3f);
+	const float Covered = (float)FlatVel.Size() + FMath::Abs(YawVel) * (UE_PI / 180.f) * Arm;
+	GaitSpeed = FMath::Max(0.f, LyudMotion::Damp(GaitSpeed, Covered, GaitVel, 0.12f, Dt));
 	SetActorLocationAndRotation(ShownPos, FRotator(ShownPitch, ShownYaw, ShownRoll));
 }
 
@@ -710,6 +733,7 @@ void AAnimalActor::ResetMotion()
 	bPounceDone = false;
 	bLookActive = false;
 	LookWeight = 0.f;
+	LookShownVel = FVector::ZeroVector;
 	JawPulse = JawHold = 0.f;
 	JawTrain = 0;
 	Pant = 0.f;
@@ -769,18 +793,43 @@ void AAnimalActor::Tick(float DeltaSeconds)
 	{
 		return;
 	}
+	if (!Body->WasRecentlyRendered(0.25f))
+	{
+		// off screen its pose does not tick (OnlyTickPoseWhenRendered), so a change of clip made meanwhile would fade in
+		// only when it comes into view (a cat seen walking off while still half curled from its sleep): unseen, the fades
+		// are done at once
+		for (FAnimalClipLayer& L : A->Layers)
+		{
+			L.Weight = L.Target;
+		}
+	}
 	if (Act == EAnimalActivity::Pounce && A->LeadProgress() >= 1.f)
 	{
 		SetActivity(EAnimalActivity::Groom);
 		bPounceDone = true;
 	}
 	FAnimalOverlay& O = A->Over;
-	// the head: it eases onto the target and off it
-	LookWeight = FMath::FInterpTo(LookWeight, bLookActive ? 1.f : 0.f, DeltaSeconds, 4.f);
+	// the head: it eases onto the target and off it. The point it looks at follows a new target through a spring (the
+	// head turned from one thing to the next instead of snapping across at once), and a target going round behind it is
+	// let go: the neck's reach is clamped at 110 deg either side, so a target crossing straight behind threw the head
+	// from one shoulder to the other in a frame
+	if (!LyudMotion::Smooth() || LookWeight <= 1e-3f || DeltaSeconds <= 0.f)
+	{
+		LookShown = LookWorld;
+		LookShownVel = FVector::ZeroVector;
+	}
+	else
+	{
+		LookShown = LyudMotion::Damp(LookShown, LookWorld, LookShownVel, 0.12f, DeltaSeconds);
+	}
+	const FVector LookLocal = Body->GetComponentTransform().InverseTransformPosition(LookShown);
+	const float LookYaw = FMath::Abs(FMath::RadiansToDegrees(FMath::Atan2((float)LookLocal.Y, (float)LookLocal.X)));
+	const float Reach = 1.f - FMath::Clamp((LookYaw - 115.f) / 35.f, 0.f, 1.f);
+	LookWeight = FMath::FInterpTo(LookWeight, bLookActive ? Reach : 0.f, DeltaSeconds, 4.f);
 	O.LookWeight = LookWeight;
 	if (LookWeight > 1e-3f)
 	{
-		O.Look = Body->GetComponentTransform().InverseTransformPosition(LookWorld);
+		O.Look = LookLocal;
 	}
 	TickEyes(DeltaSeconds);
 	// the mouth
@@ -818,7 +867,7 @@ void AAnimalActor::Tick(float DeltaSeconds)
 		Amp = bWag ? (Friendly * 4.f + Excite * 10.f) * (1.f - Fear) : 0.f;
 		Hz = 1.2f + Excite * 2.6f;
 	}
-	WagPhase += DeltaSeconds * Hz * 6.2832f;
+	WagPhase = FMath::Fmod(WagPhase + DeltaSeconds * Hz * UE_TWO_PI, UE_TWO_PI);     // kept small: no float steps after hours
 	O.WagDeg = FMath::FInterpTo(O.WagDeg, Amp, DeltaSeconds, 3.f);
 	O.WagPhase = WagPhase;
 	O.EarsBackDeg = FMath::FInterpTo(O.EarsBackDeg, Fear * 55.f - (Act == EAnimalActivity::Watch ? 8.f : 0.f), DeltaSeconds, 5.f);

@@ -1059,10 +1059,13 @@ void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 I
 {
 	const FAnimal& A = World.Animals[Id];
 	const V3 P = World.RenderPos(A);
-	// the body follows the ground's slope a little (pitch along its heading, roll across), not when up a tree
+	// the body follows the ground's slope a little (pitch along its heading, roll across), not when up a tree, and only
+	// on the ground the slope is read from (the walk grid's): on a window sill, a floor indoors, a bridge or a step the
+	// grid's ground is somewhere else and its slope tipped a cat sitting on a level sill. Asleep too: curled on a
+	// slope, a level body sank into the ground uphill and floated over it downhill
 	float Pitch = 0.f, Roll = 0.f;
 	const bool bOwnPose = A.Act == EAct::Lap || A.Act == EAct::RollOver || A.Act == EAct::Swim;
-	if (A.Up <= 0.f && A.Act != EAct::Sleep && !bOwnPose)
+	if (A.Up <= 0.f && !bOwnPose && A.Pet != EPet::Sill && std::fabs(P.Z - World.GroundZ(P.X, P.Y)) < 0.2f)
 	{
 		const float C = std::cos(A.Yaw), Sn = std::sin(A.Yaw);
 		const float L = A.Kind == EKind::Cat ? 0.22f : 0.38f;
@@ -1088,7 +1091,11 @@ void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 I
 			Pitch += 3.f * Ease;
 		}
 	}
-	Body->Place(At, FMath::RadiansToDegrees(A.Yaw), -Pitch, Roll, A.Tier >= 2);
+	// Pitch and Roll above are worked out right-handed (the sim's +90 deg side, Zl, taken as its left; a positive roll
+	// lowering the right): in the engine's rotator a positive pitch raises the nose and a positive roll lowers the right
+	// side, which is the sim's left. Passed as -Pitch, Roll the body tipped nose down going uphill, rolled its uphill side
+	// down, leaned away from the stroking hand and rolled its back to it
+	Body->Place(At, FMath::RadiansToDegrees(A.Yaw), Pitch, -Roll, A.Tier >= 2);
 	Body->SetActivity((EAnimalActivity)(uint8)A.Act, A.Speed * 100.f);
 	if (A.bLook)
 	{

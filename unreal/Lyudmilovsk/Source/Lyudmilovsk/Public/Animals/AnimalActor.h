@@ -93,10 +93,14 @@ private:
 	/** The pounce clip has played out (Tick turned it to grooming): its life still saying Pounce does not start it again. */
 	bool bPounceDone = false;
 	float Speed = 0.f;
+	/** cm/s the body really covers (Place's springs, a turn on the spot included), eased: what the gait goes by. */
+	float GaitSpeed = 0.f, GaitVel = 0.f;
 	FName PlayingClip;
 	bool bLookActive = false;
 	FVector LookWorld = FVector::ZeroVector;
 	float LookWeight = 0.f;
+	/** The point the head turns to: follows LookWorld through a spring. */
+	FVector LookShown = FVector::ZeroVector, LookShownVel = FVector::ZeroVector;
 	float Excite = 0.f, Fear = 0.f, Friendly = 0.5f;
 	float JawPulse = 0.f, JawHold = 0.f;
 	int32 JawTrain = 0;                // more barks to come in this call (a glad call is two or three)
