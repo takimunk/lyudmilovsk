@@ -546,7 +546,6 @@
     -3575.0
    ],
    "chair_yaw": 88.0,
-   "chair_height": 0.45,
    "host_chair": "",
    "table": ""
   },
@@ -566,7 +565,6 @@
     -1115.0
    ],
    "chair_yaw": -13.8,
-   "chair_height": 0.45,
    "host_chair": "",
    "table": ""
   },
@@ -586,7 +584,6 @@
     -1455.0
    ],
    "chair_yaw": -5.8,
-   "chair_height": 0.45,
    "host_chair": "",
    "table": ""
   },
@@ -606,7 +603,6 @@
     -755.0
    ],
    "chair_yaw": -2.4,
-   "chair_height": 0.45,
    "host_chair": "",
    "table": ""
   },
@@ -626,7 +622,6 @@
     -2888.0
    ],
    "chair_yaw": -3.0,
-   "chair_height": 0.45,
    "host_chair": "",
    "table": ""
   },
@@ -646,7 +641,6 @@
     -3575.0
    ],
    "chair_yaw": -179.9,
-   "chair_height": 0.45,
    "host_chair": "P-T1H3/studio_stool",
    "host_chair_ue": [
     2298.1,
@@ -673,7 +667,6 @@
     -2155.0
    ],
    "chair_yaw": 175.4,
-   "chair_height": 0.45,
    "host_chair": "P-T3H1/studio_stool",
    "host_chair_ue": [
     -35664.3,
@@ -700,7 +693,6 @@
     -3575.0
    ],
    "chair_yaw": -98.4,
-   "chair_height": 0.45,
    "host_chair": "P-T1H5/home_dining_chair_head",
    "host_chair_ue": [
     -818.9,
@@ -727,7 +719,6 @@
     -2642.0
    ],
    "chair_yaw": 174.5,
-   "chair_height": 0.45,
    "host_chair": "",
    "table": ""
   },
@@ -747,7 +738,6 @@
     -1222.0
    ],
    "chair_yaw": 174.3,
-   "chair_height": 0.45,
    "host_chair": "",
    "table": ""
   }
