@@ -135,7 +135,8 @@ the voice of a line is found by its key.
   people say nothing; kept in the save as the flag `remark.<id>`. News takes a moment to go round: a remark is ready once
   the hero has been out of its reach (1.5 × `within_m`) while its stage holds, so nobody comments on a deed the second it is
   done beside them (`"at_once": true` for the one who speaks as the stage begins). Not through a wall, one voice at a
-  time, and a talk (E) cuts a remark short.
+  time, and a talk (E) cuts a remark short. The flag is set once its last line is begun: a remark cut short earlier (a
+  talk, the person out of sight, a quest reaction of theirs) is said again after the hero has been away and comes near.
 - `"diary": "<string key>"` on a remark or on a listener's reaction: the hero's diary (J) gets that line when it is heard
   (a reaction's once, the first time; `"note"` in this file is only the author's comment). Keys `journal.heard.<id>`, the hero's own voice, first person, not voiced.
 - Anything else a scene needs to say: `ULyudQuestDirector::Say(person, lines)`.
@@ -304,7 +305,8 @@ greeting (`ULyudFriends::OpenTalk`), at most eight lines in all:
 | `...<stage>.if.<word>.<n>` | once, instead of the plain lines, while the word holds: `rain` `snow` `fog` `cold` `warm` `wet` `night` `low` `cloudy` `clear` `day` `morning` (5-12) `afternoon` (12-17) `evening` (17-23) (`ULyudTownTalkSubsystem::NowHolds`, the first in that order wins). It counts as the first talk too, so it must carry the errand |
 | `line.<resident>.<quest>.done.<n>` | once, after the quest is done |
 
-What was said is kept as quest flags `tcq.<resident>.<quest>.<stage>[.if.<word>]`. Remarks (`quest_scenes.json`) take a
+What was said is kept as quest flags `tcq.<resident>.<quest>.<stage>[.if.<word>]`, set as the last of a group's lines
+that fit is on the page: lines past the eighth, or a talk left before they were shown, are said on the next talk. Remarks (`quest_scenes.json`) take a
 resident's key as `person` like a story person's. A dev block reaches a resident with `"exec": ["Quest.GoToPerson <key>"]`.
 
 **Findable.** A resident is a good quest person only if their day brings them to one place at known hours on most days,
