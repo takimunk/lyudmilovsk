@@ -630,6 +630,15 @@ the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`
   motion blur, brightness and FOV set, clamped and put back, with `GFXTEST check` lines.
 - `tools/bench_mem.sh [levels]`: memory (footprint, texture pool, Lumen / VSM / distance-field resources) and frame
   times per level at one spot. See [benchmark.md](benchmark.md), "Memory per level".
+- `unreal/scripts/check_low_firstframe.sh [worktree] [--from-epic]` (on the Mac, in a real 1280x720 window for ~30 s):
+  that a Low stored by the page applies before the first frame (`ApplyBeforeFirstFrame` at `OnPostEngineInit`). It
+  backs up `Saved/Config/MacEditor/GameUserSettings.ini`, writes `[Lyudmilovsk.Graphics] Levels=0,...` with
+  `Auto=False` and `[ScalabilityGroups] sg.*=0` (`--from-epic`: `sg.*=3`, so the engine starts at Epic and the log must
+  say "the player's levels applied before the first map"), runs the game through the queue and the watchdog without
+  `-RenderOffscreen`/`-unattended` (an offscreen run is not `Interactive()` and skips the stored levels), and after 20 s
+  (`WAIT=`) logs `r.DumpRenderTargetPoolMemory` and `lyud.Gfx` (`unreal/scripts/low_firstframe_probe.py`) and quits.
+  PASS: applied (or already matched) and no `Lumen.` target in the pool; prints the pool's total. The ini is put back
+  in any case.
 
 ## Open (2026-12-05)
 
