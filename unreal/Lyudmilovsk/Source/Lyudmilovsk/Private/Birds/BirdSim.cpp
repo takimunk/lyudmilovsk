@@ -4,6 +4,7 @@
 #include "BirdHabit.h"
 #include "BirdMurmur.h"
 #include "BirdNest.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,9 +19,9 @@ namespace LyudBirds
 	{
 		constexpr float Pi = 3.14159265f;
 
-		float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
-		float Smooth(float T) { T = Clamp(T, 0.f, 1.f); return T * T * (3.f - 2.f * T); }
-		float Lerp(float A, float B, float T) { return A + (B - A) * T; }
+		using LyudModelMath::F::Clamp;
+		using LyudModelMath::F::Smooth;
+		using LyudModelMath::F::Lerp;
 
 		/** Wing beats a second from body mass (Pennycuick 1996: ~ m^-1/3). */
 		float WingbeatHz(const FSpecies& S) { return S.Wingbeat > 0.f ? S.Wingbeat : Clamp(3.6f * std::pow(S.Mass, -0.32f), 2.5f, 16.f); }

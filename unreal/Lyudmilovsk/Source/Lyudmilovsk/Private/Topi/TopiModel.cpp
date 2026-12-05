@@ -1,4 +1,5 @@
 #include "TopiModel.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -14,7 +15,7 @@ namespace LyudTopi
 			T = Clamp01(T);
 			return T * T * (3.0 - 2.0 * T);
 		}
-		double Lerp(double A, double B, double T) { return A + (B - A) * T; }
+		using LyudModelMath::D::Lerp;
 
 		double Hash01(int64_t I, int64_t J, uint32_t Seed)
 		{

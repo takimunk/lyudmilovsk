@@ -1,5 +1,6 @@
 // The crow family's minds, tasks and the things they carry (BirdCorvid.h, docs/corvids.md).
 #include "BirdCorvid.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,8 +13,8 @@ namespace LyudBirds
 	{
 		constexpr float Pi = 3.14159265f;
 
-		float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
-		float Smooth(float T) { T = Clamp(T, 0.f, 1.f); return T * T * (3.f - 2.f * T); }
+		using LyudModelMath::F::Clamp;
+		using LyudModelMath::F::Smooth;
 		constexpr uint32_t Bit(EItem K) { return 1u << (uint32_t)K; }
 
 		const FItemKind Kinds[NumItems] = {
@@ -72,15 +73,7 @@ namespace LyudBirds
 		/** A hard surface a shell breaks on. */
 		bool IsHard(EHabitat H) { return H == EHabitat::Street || H == EHabitat::Roof || H == EHabitat::Tower || H == EHabitat::Cliff; }
 
-		uint32_t Hash(uint32_t X)
-		{
-			X ^= X >> 16;
-			X *= 0x7feb352du;
-			X ^= X >> 15;
-			X *= 0x846ca68bu;
-			X ^= X >> 16;
-			return X;
-		}
+		using LyudModelMath::U32::Hash;
 	}
 
 	const char* ItemName(EItem K)

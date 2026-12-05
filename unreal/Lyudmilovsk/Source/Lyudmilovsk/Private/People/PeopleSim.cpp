@@ -1,4 +1,5 @@
 #include "PeopleSim.h"
+#include "../Common/LyudModelMath.h"
 
 #include <cstring>
 #include <algorithm>
@@ -18,7 +19,7 @@ namespace LyudPeople
 		/** How much each need grows by itself per hour awake (Tired: per hour awake; while asleep it is the sleep's). */
 		const float Grow[NumNeeds] = { 0.17f, 0.062f, 0.08f, 0.09f, 0.035f, 0.035f, 0.05f };
 
-		float Clamp01(float V) { return V < 0.f ? 0.f : (V > 1.f ? 1.f : V); }
+		using LyudModelMath::F::Clamp01;
 
 		std::string ReadFile(const std::string& Path)
 		{

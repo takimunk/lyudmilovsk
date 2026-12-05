@@ -1,4 +1,5 @@
 #include "TelescopeModel.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -30,13 +31,9 @@ namespace LyudScope
 			return A > 180.0 ? A - 360.0 : A;
 		}
 
-		double Clamp01(double X) { return X < 0.0 ? 0.0 : (X > 1.0 ? 1.0 : X); }
+		using LyudModelMath::D::Clamp01;
 
-		double Smooth(double A, double B, double X)
-		{
-			const double T = Clamp01((X - A) / (B - A));
-			return T * T * (3.0 - 2.0 * T);
-		}
+		using LyudModelMath::D::Smooth;
 
 		uint32_t Hash(uint32_t A, uint32_t B, uint32_t C)
 		{

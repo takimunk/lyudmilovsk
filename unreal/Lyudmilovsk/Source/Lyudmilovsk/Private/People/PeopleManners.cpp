@@ -1,4 +1,5 @@
 #include "PeopleManners.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -24,7 +25,7 @@ namespace LyudPeople
 		constexpr int NumHabits = (int)(sizeof(HabitNames) / sizeof(HabitNames[0]));
 		const char* NoticeNames[(int)ENoticeEvent::Num] = { "", "hero_runs", "hero_close", "hero_lamp", "hero_sneaks", "hero_rides", "hero_fishes", "hero_swims", "hero_sits" };
 
-		float Clamp01(float V) { return V < 0.f ? 0.f : (V > 1.f ? 1.f : V); }
+		using LyudModelMath::F::Clamp01;
 
 		bool Among(const std::vector<std::string>& V, const std::string& S)
 		{

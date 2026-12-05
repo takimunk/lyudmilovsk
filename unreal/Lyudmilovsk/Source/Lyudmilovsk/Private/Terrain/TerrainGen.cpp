@@ -1,4 +1,5 @@
 #include "TerrainGen.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,13 +13,13 @@ const char* const LayerNames[NumLayers] = {"Grass", "Meadow", "Dirt", "Mud", "Sa
 
 namespace
 {
-	inline float Clamp01(float V) { return V < 0.f ? 0.f : (V > 1.f ? 1.f : V); }
+	using LyudModelMath::F::Clamp01;
 	inline float Smooth(float E0, float E1, float V)
 	{
 		const float T = Clamp01((V - E0) / (E1 - E0));
 		return T * T * (3.f - 2.f * T);
 	}
-	inline float Lerp(float A, float B, float T) { return A + (B - A) * T; }
+	using LyudModelMath::F::Lerp;
 
 	/** Perlin gradient noise, -1..1, seeded; std::mt19937 is the same on every platform. */
 	struct FNoise
