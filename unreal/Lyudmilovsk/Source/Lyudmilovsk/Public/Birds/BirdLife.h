@@ -456,6 +456,10 @@ private:
 	TArray<int32> Keep;
 	TArray<float> NowPx;
 	TArray<int32> PopIds;
+	/** Per bird this frame: 0 no entry in Bodies, 1 an entry whose actor is gone, 2 a body; the loops over every bird ask
+	 *  this array, not the map. */
+	TArray<uint8> BodyMark;
+	void MarkBodies(int32 NumBirds);
 
 	void Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransform>& Arr, int32& Shown, TArray<FTransform>& Sent, float& Idle, float Dt);
 	void DriveBody(AActor* Body, const LyudBirds::FWorld& World, int32 Id);

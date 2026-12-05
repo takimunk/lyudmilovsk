@@ -2139,6 +2139,7 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 	// the reach's easing factor depends only on the frame's time, so it is worked out once here and not for each of
 	// the ~1000 birds below
 	const float Ease = FMath::Exp(Dt * 0.2f);
+	MarkBodies(NumBirds);
 	for (const FBird& B : World.Birds)
 	{
 		if (B.Act == EAct::Claimed && BodyOf(B.Id))
@@ -2179,7 +2180,7 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 			continue;            // too small to see, or a cormorant under water (a gull pecking at the tide's edge is not)
 		}
 		Why[B.Id] = 0;
-		const bool bHadBody = BodyOf(B.Id) != nullptr;
+		const bool bHadBody = BodyMark[B.Id] == 2;     // (as BodyOf: a body that is still there)
 		if (MaxBodies > 0 && Young >= 1.f && (Dist < (bHadBody ? BodyOut : BodyIn) || B.Act == EAct::Approach || B.Act == EAct::Eat))
 		{
 			Near.Emplace(B.Act == EAct::Approach || B.Act == EAct::Eat ? -1000.f : Dist - (bHadBody ? BodyHold : 0.f), B.Id);
@@ -2281,12 +2282,15 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		}
 	}
 	BodiesLastFrame = Bodies.Num();
+	// the bodies made and let go above
+	MarkBodies(NumBirds);
 	// a bird with a body is not drawn instanced as well, except the frame or two its new body needs to show posed
 	NowPx.Init(0.f, NumBirds);
 	for (const FItem& I : Items)
 	{
-		const uint64* Born = BodyBorn.Find(I.Id);
-		const bool bBodyReady = Bodies.Contains(I.Id) && (!Born || GFrameCounter > *Born + (bSteady ? 1 : 0));
+		const bool bHasBody = BodyMark[I.Id] != 0;
+		const uint64* Born = bHasBody ? BodyBorn.Find(I.Id) : nullptr;
+		const bool bBodyReady = bHasBody && (!Born || GFrameCounter > *Born + (bSteady ? 1 : 0));
 		NowPx[I.Id] = I.Px;
 		if (!bBodyReady)
 		{
@@ -2371,6 +2375,19 @@ FString ABirdLifeRenderer::Describe() const
 		}
 	}
 	return Out.Left(600);
+}
+
+void ABirdLifeRenderer::MarkBodies(int32 NumBirds)
+{
+	// a dozen bodies or so against ~1000 birds: two lookups in the map per drawn bird were most of the frame's map work
+	BodyMark.Init(0, NumBirds);
+	for (const TPair<int32, TObjectPtr<AActor>>& Body : Bodies)
+	{
+		if (BodyMark.IsValidIndex(Body.Key))
+		{
+			BodyMark[Body.Key] = Body.Value ? 2 : 1;
+		}
+	}
 }
 
 AActor* ABirdLifeRenderer::BodyOf(int32 Id) const
