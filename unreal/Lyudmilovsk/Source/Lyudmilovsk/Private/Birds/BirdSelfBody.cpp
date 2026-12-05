@@ -702,7 +702,9 @@ void UBirdSelfBody::ApplyPose(const FBirdBodyPose& Pose, float Time)
 	{
 		return;
 	}
-	TArray<FTransform> Out;
+	// Reset then SetNum starts every entry from the identity again, as a fresh array did, without a new allocation.
+	TArray<FTransform>& Out = PoseScratch;
+	Out.Reset();
 	Out.SetNum(Flight->GetInstanceCount());
 	PoseWing(-1, Pose, Time, Out);
 	PoseWing(1, Pose, Time, Out);
