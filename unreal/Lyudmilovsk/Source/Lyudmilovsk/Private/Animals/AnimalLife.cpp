@@ -1088,7 +1088,11 @@ void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 I
 			Pitch += 3.f * Ease;
 		}
 	}
-	Body->Place(At, FMath::RadiansToDegrees(A.Yaw), -Pitch, Roll, A.Tier >= 2);
+	// Pitch and Roll above are worked out right-handed (the sim's +90 deg side, Zl, taken as its left; a positive roll
+	// lowering the right): in the engine's rotator a positive pitch raises the nose and a positive roll lowers the right
+	// side, which is the sim's left. Passed as -Pitch, Roll the body tipped nose down going uphill, rolled its uphill side
+	// down, leaned away from the stroking hand and rolled its back to it
+	Body->Place(At, FMath::RadiansToDegrees(A.Yaw), Pitch, -Roll, A.Tier >= 2);
 	Body->SetActivity((EAnimalActivity)(uint8)A.Act, A.Speed * 100.f);
 	if (A.bLook)
 	{
