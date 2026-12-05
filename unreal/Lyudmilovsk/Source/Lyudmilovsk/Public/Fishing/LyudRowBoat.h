@@ -82,4 +82,13 @@ private:
 	/** Its hull's box swept along each move (the pier's piles, a boulder stop it). */
 	bool Blocked(const FVector2D& From, const FVector2D& To, float AtYaw) const;
 	uint64 PromptKey = 0;
+	/** The rower's hands on the oars' looms (UHeroAnimInstance::Seat), each blended in and out; the right one leaves its oar
+	 *  while that hand has something else (a rod, a bottle, food), the left one while it holds a stunt kite's handle. The
+	 *  hero is seated by the hull as it was last frame (he is placed after the boat moves): PrevHull maps the hull onto his
+	 *  mesh. Off (and the pose cleared) once he is out. */
+	void HandsOnOars(float DeltaTime);
+	float OarHand[2] = { 0.f, 0.f };
+	FTransform PrevHull = FTransform::Identity;
+	bool bPrevHull = false;
+	TWeakObjectPtr<AHeroCharacter> OarHandsOn;
 };

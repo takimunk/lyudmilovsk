@@ -11,7 +11,9 @@
 #include "Fishing/LyudFishing.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "HeroAnimInstance.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
@@ -531,6 +533,73 @@ void ALyudRowBoat::Oars(float DeltaTime)
 	}
 }
 
+void ALyudRowBoat::HandsOnOars(float DeltaTime)
+{
+	AHeroCharacter* H = bAboard ? Rower.Get() : nullptr;
+	if (!H || OarPivot.Num() != 2 || !OarPivot[0] || !OarPivot[1] || !Hull)
+	{
+		// out of the boat: the arms are the animation's again (the oars stay where they were)
+		if (AHeroCharacter* Was = OarHandsOn.Get())
+		{
+			if (UHeroAnimInstance* Anim = Cast<UHeroAnimInstance>(Was->GetMesh()->GetAnimInstance()))
+			{
+				Anim->Seat = FBikeRiderPose();
+			}
+		}
+		OarHandsOn.Reset();
+		OarHand[0] = OarHand[1] = 0.f;
+		bPrevHull = false;
+		return;
+	}
+	UHeroAnimInstance* Anim = Cast<UHeroAnimInstance>(H->GetMesh()->GetAnimInstance());
+	if (!Anim)
+	{
+		return;
+	}
+	OarHandsOn = H;
+	const FTransform HullNow = Hull->GetComponentTransform();
+	if (!bPrevHull)
+	{
+		PrevHull = HullNow;
+		bPrevHull = true;
+	}
+	// the mesh where the hero was seated last frame, in that frame's hull: the same place in this frame's hull
+	const FTransform MeshInHull = H->GetMesh()->GetComponentTransform().GetRelativeTransform(PrevHull);
+	PrevHull = HullNow;
+
+	// a hand that has something else to do leaves its oar (the right: a rod, a bottle, food, the diary; the left: a stunt
+	// kite's handle in the fist), or the oar's grip pulled it off what it held
+	const UHeroReachComponent* Reach = H->FindReach();
+	const bool bRightBusy = Reach && (Reach->IsBusy() || Reach->IsHolding() || Reach->HasOverrideHold() || Reach->HoldWeight() > 0.f);
+	const bool bLeftBusy = Reach && Reach->GetPose().LeftFist > 0.f;
+	OarHand[0] = FMath::FInterpConstantTo(OarHand[0], bLeftBusy ? 0.f : 1.f, DeltaTime, bLeftBusy ? 4.f : 2.f);
+	OarHand[1] = FMath::FInterpConstantTo(OarHand[1], bRightBusy ? 0.f : 1.f, DeltaTime, bRightBusy ? 4.f : 2.f);
+
+	auto ToMesh = [&MeshInHull](const FVector& HullLocal) { return MeshInHull.InverseTransformPosition(HullLocal); };
+	auto DirToMesh = [&MeshInHull](const FVector& HullLocal) { return MeshInHull.InverseTransformVectorNoScale(HullLocal).GetSafeNormal(); };
+	FBikeRiderPose P;
+	P.Weight = 1.f;
+	P.Fwd = DirToMesh(FVector::ForwardVector);
+	P.Up = DirToMesh(FVector::UpVector);
+	P.Left = DirToMesh(-FVector::RightVector);
+	for (int32 Side = 0; Side < 2; Side++)
+	{
+		// the loom a hand's width in from its end (the shaft is 230 cm along the pivot's Y, its inboard end 60 cm in from
+		// the rowlock), overhand: the palm down on it, the fingers over its far side
+		const float S = Side ? 1.f : -1.f;
+		const FTransform Pivot = OarPivot[Side]->GetRelativeTransform();
+		FBikeRiderPose::FHand& Hd = P.Hands[Side];
+		Hd.Grip = ToMesh(Pivot.TransformPosition(FVector(0.f, -S * 46.f, 0.f)));
+		Hd.Axis = DirToMesh(Pivot.TransformVectorNoScale(FVector::RightVector));
+		Hd.Radius = 1.8f;
+		Hd.PalmNormal = (-P.Up - P.Fwd * 0.25f).GetSafeNormal();
+		Hd.FingerDir = (P.Fwd - P.Up * 0.25f).GetSafeNormal();
+		Hd.Weight = FMath::SmoothStep(0.f, 1.f, OarHand[Side]);
+		Hd.Close = 1.f;
+	}
+	Anim->Seat = P;
+}
+
 void ALyudRowBoat::Prompt(AHeroCharacter* Hero)
 {
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
@@ -608,6 +677,10 @@ void ALyudRowBoat::Tick(float DeltaTime)
 		bLeaving = false;
 		UE_LOG(LogTemp, Display, TEXT("FISHING boat left at %s"), *GetActorLocation().ToCompactString());
 	}
+	if (!bAboard)
+	{
+		HandsOnOars(DeltaTime);
+	}
 	// far from the hero and nobody in it: lies still (no sampling of the sea)
 	const bool bNearHero = Hero && FVector::Dist2D(Hero->GetActorLocation(), GetActorLocation()) < 15000.f;
 	if (!bAboard && !bNearHero)
@@ -646,6 +719,10 @@ void ALyudRowBoat::Tick(float DeltaTime)
 	const float Pitch = FMath::RadiansToDegrees(FMath::Atan2(ZB - ZS, 2.f * BoatHalfLen * 0.8f)) * 0.7f;
 	const float Roll = FMath::RadiansToDegrees(FMath::Atan2(ZR - ZL, 2.f * BoatHalfBeam)) * 0.6f - Turn * 0.08f;
 	SetActorLocationAndRotation(FVector(Pos, Z), FRotator(Pitch, Yaw, -Roll));
+	if (bAboard)
+	{
+		HandsOnOars(DeltaTime);
+	}
 	// E close by gets in (read, not consumed: the key stays everyone's)
 	APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
 	if (!bAboard && PC && !PC->IsMoveInputIgnored() && ANpcTalkDirector::UsePressed(PC))
