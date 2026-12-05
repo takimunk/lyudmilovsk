@@ -25,10 +25,12 @@ import json
 import math
 import os
 import sys
-import wave
 
 import numpy as np
 from scipy import signal
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from food_sounds import write_pcm16_rounded  # noqa: E402  (the repo's shared WAV writer)
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 RATE = 48000
@@ -39,15 +41,10 @@ def write(name, x, seed, params, loop=False, peak_db=-3.0):
     x = x - np.mean(x)
     peak = np.max(np.abs(x)) or 1.0
     x = x / peak * (10 ** (peak_db / 20.0))
-    pcm = np.clip(np.round(x * 32767), -32768, 32767).astype("<i2")
     out = os.path.join(ROOT, "audio", "sfx", "winter")
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, name + ".wav")
-    with wave.open(path, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(RATE)
-        w.writeframes(pcm.tobytes())
+    pcm = write_pcm16_rounded(path, x)
     rms = math.sqrt(float(np.mean((pcm / 32768.0) ** 2))) or 1e-9
     side = {"name": name, "asset": "/Game/Audio/Winter/S_%s" % name, "pool": name.rsplit("_", 1)[0],
             "file": os.path.relpath(path, ROOT), "generator": "tools/winter_play/sounds.py", "seed": seed,

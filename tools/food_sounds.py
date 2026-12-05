@@ -178,6 +178,18 @@ def write_pcm16(path, x, rate=RATE):
         w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
 
 
+def write_pcm16_rounded(path, x, rate=RATE):
+    """write_pcm16's rounding sibling: x * 32767 rounded to nearest (np.round, halves to even), then clipped to the
+    int16 range (so x below -1 can reach -32768), mono (n,) or interleaved (n, ch). Returns the int16 samples written."""
+    pcm = np.clip(np.round(np.asarray(x) * 32767), -32768, 32767).astype("<i2")
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1 if pcm.ndim == 1 else pcm.shape[1])
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(pcm.tobytes())
+    return pcm
+
+
 def write(path, x):
     x = x - np.mean(x)
     pk = np.max(np.abs(x)) or 1.0

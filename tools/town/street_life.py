@@ -173,7 +173,6 @@ def yard_benches(a):
 def yard_layout(a):
     """Where a yard's things go (its clear disc of 10 m: the games use the middle): the washing line across the far side
     from the benches (two posts 5 m apart, 6.5 m out), the domino table near the benches' end, toward the middle."""
-    f = yard_frame(a)
     benches = yard_benches(a)
     # the side the benches are on: their mean in the yard's frame
     c, yaw = a["c"], a.get("yaw", 0.0)

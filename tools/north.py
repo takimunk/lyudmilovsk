@@ -739,7 +739,6 @@ def _dressing():
 
     # driftwood: stranded on the dry bars (the big trunks at the bars' heads, in the lower river); boulders: on the
     # gravel and in the shallows, most under the south bluff that sheds them
-    xs = R.line()[0]
     tries = 0
     drift = stones = 0
     while tries < 6000 and (drift < 44 or stones < 70):

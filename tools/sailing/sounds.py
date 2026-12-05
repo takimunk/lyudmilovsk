@@ -36,6 +36,9 @@ import zlib
 import numpy as np
 from scipy import signal
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from food_sounds import write_pcm16_rounded  # noqa: E402  (the repo's shared WAV writer)
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 OUT = os.path.join(ROOT, "audio", "sfx", "sailing")
 GEN = "tools/sailing/sounds.py"
@@ -1626,14 +1629,9 @@ def write(entry, k, x, params):
     name = "%s_%02d" % (pool, k + 1)
     seed = seed_of(pool, k)
     x = finish(x, entry["loop"], entry["peak"])
-    pcm = np.clip(np.round(x * 32767), -32768, 32767).astype("<i2")
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, name + ".wav")
-    with wave.open(path, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(RATE)
-        w.writeframes(pcm.tobytes())
+    pcm = write_pcm16_rounded(path, x)
     rms = math.sqrt(float(np.mean((pcm / 32768.0) ** 2))) or 1e-9
     with open(path, "rb") as f:
         sha = hashlib.sha256(f.read()).hexdigest()

@@ -440,7 +440,6 @@ def clean_aozora(raw: str, part_title: str | None = None) -> str:
     out = []
     if part_title:
         out.append("# " + part_title)
-    para_break = False
     for l in lines[start:end]:
         l = l.rstrip()
         head = re.search(r"［＃「(.+?)」は(大|中|小)見出し］", l)
@@ -453,11 +452,9 @@ def clean_aozora(raw: str, part_title: str | None = None) -> str:
             out.append("# " + re.sub(r"《[^》]*》|｜", "", head.group(1)))
             continue
         if not l.strip():
-            para_break = True
             continue
         out.append(l.strip("　 ") if l.startswith("　") else l)
-        para_break = False
-    # every line of an Aozora text is a paragraph (verse lines too): one per paragraph, a heading on its own
+        # every line of an Aozora text is a paragraph (verse lines too): one per paragraph, a heading on its own
     text = "\n\n".join(x for x in out if x)
     return text.strip() + "\n"
 
