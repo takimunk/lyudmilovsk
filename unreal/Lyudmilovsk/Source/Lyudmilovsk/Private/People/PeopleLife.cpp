@@ -2914,6 +2914,7 @@ void ANpcBody::SetShown(bool bShow)
 
 void ANpcBody::UseCrowdUpdateRate()
 {
+	bCrowdRatePending = false;
 	if (!LyudMotion::Smooth())
 	{
 		return;
@@ -2925,6 +2926,12 @@ void ANpcBody::UseCrowdUpdateRate()
 		// (the engine's own thresholds drop to every third from ~8 m: a street of people moving in jerks)
 		Rate->BaseVisibleDistanceFactorThesholds = { 0.05f, 0.022f };
 		Rate->MaxEvalRateForInterpolation = 4;
+	}
+	else
+	{
+		// turned on after the mesh registered (the station hall's, the yard's kids, the cable car's riders, the townsfolk):
+		// the parameters come later, and these distances would never be given them. Drive tries again next frame.
+		bCrowdRatePending = true;
 	}
 }
 
@@ -3114,6 +3121,10 @@ void ANpcBody::PlayVaried(FName InRole, std::initializer_list<FName> Variants, f
 
 void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int32 Transit, float Speed, float SeatHeight, float DeltaTime, bool bSnap)
 {
+	if (bCrowdRatePending)
+	{
+		UseCrowdUpdateRate();
+	}
 	const bool bSmooth = LyudMotion::Smooth();
 	FVector Location = InLocation;
 	// the seat clips stand 30 cm in front of the seat's point (SitDown's first frame, StandUp's last; life_anims.py), which

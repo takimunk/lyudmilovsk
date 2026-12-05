@@ -517,7 +517,9 @@ public:
 	 *  but its tick was still run every frame for every body kept hidden). */
 	void SetShown(bool bShow);
 	/** Under lyud.Anim.Smooth: the townsfolk's animation update rate (posed every frame within ~20 m, every second frame to
-	 *  ~45 m, every third beyond, the frames between interpolated). Without it, nothing changes. */
+	 *  ~45 m, every third beyond, the frames between interpolated). Without it, nothing changes. On a body already
+	 *  registered the mesh may not have its update rate parameters yet: then Drive / DriveBike try again each frame until
+	 *  it has them. */
 	void UseCrowdUpdateRate();
 	/** Body size against the clips' body (pelvis height / the clips'). */
 	float GetBodyScale() const { return BodyScale; }
@@ -569,6 +571,9 @@ private:
 	float FacingVel = 0.f;
 	float RecentSpeed = 0.f;
 	bool bShownValid = false;
+	/** UseCrowdUpdateRate found no update rate parameters on the mesh yet (turned on after it registered): tried again
+	 *  by Drive and DriveBike until they are there. */
+	bool bCrowdRatePending = false;
 	/** Body size against the body the shared clips are baked on (Guy_a: pelvis height / 93.7 cm). */
 	float BodyScale = 1.f;
 	/** Standing, looking and talking take turns among a few clips (a nod, folded arms) so nobody loops one gesture. */
