@@ -276,6 +276,7 @@ void ALyudCampfire::SetPrompt(bool bOn)
 	}
 	bPrompt = bOn;
 	bPromptLit = bLit;
+	PromptLanguage = LyudText::Language();
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->SetPrompt(this, bOn ? LyudText::Get(bLit ? TEXT("ui.north.fire_out") : TEXT("ui.north.fire_light")) : FText::GetEmpty());
@@ -304,10 +305,11 @@ void ALyudCampfire::UpdatePrompt()
 	{
 		bShow = false;
 	}
-	if (bShow && bPrompt && bPromptLit != bLit)
+	if (bShow && bPrompt && (bPromptLit != bLit || PromptLanguage != LyudText::Language()))
 	{
-		// the words follow the fire (lit / out) while the prompt stays up
+		// the words follow the fire (lit / out) and the language while the prompt stays up
 		bPromptLit = bLit;
+		PromptLanguage = LyudText::Language();
 		if (ULyudInventoryUI* Ui = ULyudInventoryUI::Get(this))
 		{
 			Ui->SetPrompt(this, LyudText::Get(bLit ? TEXT("ui.north.fire_out") : TEXT("ui.north.fire_light")));

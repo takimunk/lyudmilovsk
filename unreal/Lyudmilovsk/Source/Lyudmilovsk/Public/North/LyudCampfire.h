@@ -84,6 +84,8 @@ private:
 	bool bHeroLit = false;
 	bool bPrompt = false;
 	bool bPromptLit = false;
+	/** The language the prompt's words were put up in (a language switch rewrites them). */
+	FString PromptLanguage;
 	bool bFireShown = false;
 	bool bBuilt = false;
 };

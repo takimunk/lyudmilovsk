@@ -438,11 +438,13 @@ void ALyudNorthSpring::Tick(float DeltaTime)
 
 void ALyudNorthSpring::SetPrompt(int32 Mode)
 {
-	if (Mode == Prompted)
+	// the same words in the same language: nothing to do (a language switch while it is up puts them up again)
+	if (Mode == Prompted && (Mode == 0 || PromptLanguage == LyudText::Language()))
 	{
 		return;
 	}
 	Prompted = Mode;
+	PromptLanguage = LyudText::Language();
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->SetPrompt(this, Mode == 1 ? LyudText::Get(TEXT("ui.north.spring_sit"))
