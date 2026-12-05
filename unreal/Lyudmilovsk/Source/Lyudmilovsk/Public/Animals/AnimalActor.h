@@ -99,6 +99,8 @@ private:
 	bool bLookActive = false;
 	FVector LookWorld = FVector::ZeroVector;
 	float LookWeight = 0.f;
+	/** The point the head turns to: follows LookWorld through a spring. */
+	FVector LookShown = FVector::ZeroVector, LookShownVel = FVector::ZeroVector;
 	float Excite = 0.f, Fear = 0.f, Friendly = 0.5f;
 	float JawPulse = 0.f, JawHold = 0.f;
 	int32 JawTrain = 0;                // more barks to come in this call (a glad call is two or three)

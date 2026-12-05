@@ -729,6 +729,7 @@ void AAnimalActor::ResetMotion()
 	bPounceDone = false;
 	bLookActive = false;
 	LookWeight = 0.f;
+	LookShownVel = FVector::ZeroVector;
 	JawPulse = JawHold = 0.f;
 	JawTrain = 0;
 	Pant = 0.f;
@@ -794,12 +795,27 @@ void AAnimalActor::Tick(float DeltaSeconds)
 		bPounceDone = true;
 	}
 	FAnimalOverlay& O = A->Over;
-	// the head: it eases onto the target and off it
-	LookWeight = FMath::FInterpTo(LookWeight, bLookActive ? 1.f : 0.f, DeltaSeconds, 4.f);
+	// the head: it eases onto the target and off it. The point it looks at follows a new target through a spring (the
+	// head turned from one thing to the next instead of snapping across at once), and a target going round behind it is
+	// let go: the neck's reach is clamped at 110 deg either side, so a target crossing straight behind threw the head
+	// from one shoulder to the other in a frame
+	if (!LyudMotion::Smooth() || LookWeight <= 1e-3f || DeltaSeconds <= 0.f)
+	{
+		LookShown = LookWorld;
+		LookShownVel = FVector::ZeroVector;
+	}
+	else
+	{
+		LookShown = LyudMotion::Damp(LookShown, LookWorld, LookShownVel, 0.12f, DeltaSeconds);
+	}
+	const FVector LookLocal = Body->GetComponentTransform().InverseTransformPosition(LookShown);
+	const float LookYaw = FMath::Abs(FMath::RadiansToDegrees(FMath::Atan2((float)LookLocal.Y, (float)LookLocal.X)));
+	const float Reach = 1.f - FMath::Clamp((LookYaw - 115.f) / 35.f, 0.f, 1.f);
+	LookWeight = FMath::FInterpTo(LookWeight, bLookActive ? Reach : 0.f, DeltaSeconds, 4.f);
 	O.LookWeight = LookWeight;
 	if (LookWeight > 1e-3f)
 	{
-		O.Look = Body->GetComponentTransform().InverseTransformPosition(LookWorld);
+		O.Look = LookLocal;
 	}
 	TickEyes(DeltaSeconds);
 	// the mouth
@@ -837,7 +853,7 @@ void AAnimalActor::Tick(float DeltaSeconds)
 		Amp = bWag ? (Friendly * 4.f + Excite * 10.f) * (1.f - Fear) : 0.f;
 		Hz = 1.2f + Excite * 2.6f;
 	}
-	WagPhase += DeltaSeconds * Hz * 6.2832f;
+	WagPhase = FMath::Fmod(WagPhase + DeltaSeconds * Hz * UE_TWO_PI, UE_TWO_PI);     // kept small: no float steps after hours
 	O.WagDeg = FMath::FInterpTo(O.WagDeg, Amp, DeltaSeconds, 3.f);
 	O.WagPhase = WagPhase;
 	O.EarsBackDeg = FMath::FInterpTo(O.EarsBackDeg, Fear * 55.f - (Act == EAnimalActivity::Watch ? 8.f : 0.f), DeltaSeconds, 5.f);
