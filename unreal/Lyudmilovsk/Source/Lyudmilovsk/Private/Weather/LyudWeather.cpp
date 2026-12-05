@@ -20,20 +20,20 @@ namespace
 	TAutoConsoleVariable<float> CVarTemp(TEXT("lyud.Weather.Temp"), -100.f, TEXT("Force the air temperature, C (below -99: the calendar's)."));
 	TAutoConsoleVariable<float> CVarThunder(TEXT("lyud.Weather.Thunder"), -1.f, TEXT("Force how stormy it is 0..1 (lightning ~2 x this per minute; negative: the calendar's)."));
 	TAutoConsoleVariable<float> CVarSnow(TEXT("lyud.Weather.Snow"), -1.f, TEXT("Force the snow share of the precipitation 0..1 (negative: from the temperature)."));
-	TAutoConsoleVariable<float> CVarKp(TEXT("lyud.Weather.Kp"), -1.f, TEXT("Force the geomagnetic Kp 0..9 (aurora from ~5.3; negative: the calendar's)."));
+	TAutoConsoleVariable<float> CVarWeatherKp(TEXT("lyud.Weather.Kp"), -1.f, TEXT("Force the geomagnetic Kp 0..9 (aurora from ~5.3; negative: the calendar's)."));
 	TAutoConsoleVariable<float> CVarSnowDepth(TEXT("lyud.Weather.SnowDepth"), -1.f, TEXT("Force the level snow depth, cm (negative: the season's)."));
 	TAutoConsoleVariable<float> CVarSeaIce(TEXT("lyud.Weather.SeaIce"), -1.f, TEXT("Force the sea ice thickness, cm (negative: the season's)."));
 	TAutoConsoleVariable<float> CVarLens(TEXT("lyud.Weather.Lenticular"), -1.f, TEXT("Force the lenticular clouds 0..1 (negative: the calendar's)."));
 	TAutoConsoleVariable<float> CVarBlend(TEXT("lyud.Weather.BlendSeconds"), 20.f, TEXT("A jump of the clock (a load, the calendar moved) eases the weather in over this many seconds (0 = at once)."));
 	TAutoConsoleVariable<float> CVarPresetBlend(TEXT("lyud.Weather.PresetBlend"), 0.f, TEXT("A forced value or preset eases in over this many seconds (0 = at once; e.g. 60 to watch a change of weather)."));
-	TAutoConsoleVariable<int32> CVarDebug(TEXT("lyud.Weather.Debug"), 0, TEXT("1: print the weather on screen; 2: every field."));
+	TAutoConsoleVariable<int32> CVarWeatherDebug(TEXT("lyud.Weather.Debug"), 0, TEXT("1: print the weather on screen; 2: every field."));
 
 	/** The forced episode type (Count = none) and the preset's name. */
 	LyudWeather::ERegime ForcedRegime = LyudWeather::ERegime::Count;
 	double ForcedSince = 0.0;
-	FString PresetName;
+	FString WeatherPresetName;
 
-	void SetCVar(const TCHAR* Name, float V)
+	void WeatherSetCVar(const TCHAR* Name, float V)
 	{
 		if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(Name))
 		{
@@ -43,28 +43,28 @@ namespace
 
 	void ClearForces()
 	{
-		SetCVar(TEXT("lyud.Weather.Rain"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Cloud"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Fog"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Temp"), -100.f);
-		SetCVar(TEXT("lyud.Weather.Thunder"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Snow"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Kp"), -1.f);
-		SetCVar(TEXT("lyud.Weather.SnowDepth"), -1.f);
-		SetCVar(TEXT("lyud.Weather.SeaIce"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Lenticular"), -1.f);
-		if (!PresetName.IsEmpty())
+		WeatherSetCVar(TEXT("lyud.Weather.Rain"), -1.f);
+		WeatherSetCVar(TEXT("lyud.Weather.Cloud"), -1.f);
+		WeatherSetCVar(TEXT("lyud.Weather.Fog"), -1.f);
+		WeatherSetCVar(TEXT("lyud.Weather.Temp"), -100.f);
+		WeatherSetCVar(TEXT("lyud.Weather.Thunder"), -1.f);
+		WeatherSetCVar(TEXT("lyud.Weather.Snow"), -1.f);
+		WeatherSetCVar(TEXT("lyud.Weather.Kp"), -1.f);
+		WeatherSetCVar(TEXT("lyud.Weather.SnowDepth"), -1.f);
+		WeatherSetCVar(TEXT("lyud.Weather.SeaIce"), -1.f);
+		WeatherSetCVar(TEXT("lyud.Weather.Lenticular"), -1.f);
+		if (!WeatherPresetName.IsEmpty())
 		{
 			// presets may set the wind too
-			SetCVar(TEXT("lyud.Wind.Speed"), -1.f);
-			SetCVar(TEXT("lyud.Wind.From"), -1.f);
+			WeatherSetCVar(TEXT("lyud.Wind.Speed"), -1.f);
+			WeatherSetCVar(TEXT("lyud.Wind.From"), -1.f);
 		}
 		ForcedRegime = LyudWeather::ERegime::Count;
 		LyudWeather::SetHourShift(0.0);
-		PresetName.Reset();
+		WeatherPresetName.Reset();
 	}
 
-	FAutoConsoleCommandWithWorldAndArgs StrikeCommand(TEXT("lyud.Weather.Strike"),
+	FAutoConsoleCommandWithWorldAndArgs WeatherStrikeCommand(TEXT("lyud.Weather.Strike"),
 		TEXT("Lightning now: lyud.Weather.Strike [distance m, default 1500]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
@@ -125,7 +125,7 @@ namespace
 		return O;
 	}
 
-	FLyudWeatherState ToUnreal(const LyudWeather::FWeatherState& S)
+	FLyudWeatherState WeatherToUnreal(const LyudWeather::FWeatherState& S)
 	{
 		FLyudWeatherState O;
 		O.Regime = ELyudWeatherRegime(S.Regime);
@@ -187,7 +187,7 @@ namespace
 	}
 
 	/** SmoothStep that also runs downhill (A > B); FMath's does not. */
-	float Smooth(float A, float B, float X)
+	float WeatherSmooth(float A, float B, float X)
 	{
 		const float T = FMath::Clamp((X - A) / (B - A), 0.f, 1.f);
 		return T * T * (3.f - 2.f * T);
@@ -203,7 +203,7 @@ namespace
 		const float Fog = CVarFog.GetValueOnGameThread();
 		const float Thunder = CVarThunder.GetValueOnGameThread();
 		const float Snow = CVarSnow.GetValueOnGameThread();
-		const float Kp = CVarKp.GetValueOnGameThread();
+		const float Kp = CVarWeatherKp.GetValueOnGameThread();
 		const float Depth = CVarSnowDepth.GetValueOnGameThread();
 		const float Ice = CVarSeaIce.GetValueOnGameThread();
 		const float Lens = CVarLens.GetValueOnGameThread();
@@ -213,7 +213,7 @@ namespace
 			S.TempC = Temp;
 			S.DewPointC = Temp - Spread;
 			S.FreezingLevelM = FMath::Max(0.f, Temp * 150.f);
-			S.SnowFraction = Smooth(1.6f, -0.3f, Temp - Spread / 3.f);
+			S.SnowFraction = WeatherSmooth(1.6f, -0.3f, Temp - Spread / 3.f);
 		}
 		if (Snow >= 0.f)
 		{
@@ -254,7 +254,7 @@ namespace
 		if (Rain >= 0.f || Temp > -99.f || Snow >= 0.f || Thunder >= 0.f)
 		{
 			const float R = S.PrecipRate;
-			S.SnowfallCmPerHour = R * S.SnowFraction * (1.f + Smooth(0.f, -10.f, S.TempC));
+			S.SnowfallCmPerHour = R * S.SnowFraction * (1.f + WeatherSmooth(0.f, -10.f, S.TempC));
 			if (R < 0.03f) S.Precip = EPrecip::None;
 			else if (S.SnowFraction > 0.75f) S.Precip = EPrecip::Snow;
 			else if (S.SnowFraction > 0.25f) S.Precip = EPrecip::Sleet;
@@ -360,7 +360,7 @@ namespace
 	{
 		const float V[] = { CVarRain.GetValueOnGameThread(), CVarCloud.GetValueOnGameThread(), CVarFog.GetValueOnGameThread(),
 			CVarTemp.GetValueOnGameThread(), CVarThunder.GetValueOnGameThread(), CVarSnow.GetValueOnGameThread(),
-			CVarKp.GetValueOnGameThread(), CVarSnowDepth.GetValueOnGameThread(), CVarSeaIce.GetValueOnGameThread(),
+			CVarWeatherKp.GetValueOnGameThread(), CVarSnowDepth.GetValueOnGameThread(), CVarSeaIce.GetValueOnGameThread(),
 			CVarLens.GetValueOnGameThread(), float(LyudWeather::GetHourShift()) };
 		return FCrc::MemCrc32(V, sizeof(V));
 	}
@@ -383,9 +383,9 @@ namespace
 				S.Low.BaseM, S.Low.TopM, S.Low.Density, S.Mid.BaseM, S.Mid.TopM, S.Mid.Density, S.High.BaseM, S.High.Density,
 				S.SnowWaterMm, S.SnowDensity, S.SnowAgeDays, S.Melt, S.Frost, S.Glaze, S.GroundFrostCm, S.FreezingDegreeDays, S.SeaIceCover);
 			Out += FString::Printf(TEXT("\n  halo %.2f rainbow %.2f noctilucent %.2f waterspout %.2f"), S.Halo, S.Rainbow, S.Noctilucent, S.Waterspout);
-			if (!PresetName.IsEmpty())
+			if (!WeatherPresetName.IsEmpty())
 			{
-				Out += TEXT("\n  forced: ") + PresetName;
+				Out += TEXT("\n  forced: ") + WeatherPresetName;
 			}
 		}
 		return Out;
@@ -520,7 +520,7 @@ const LyudWeather::FWeatherState& ULyudWeatherSubsystem::GetModelState() const
 
 FLyudWeatherState ULyudWeatherSubsystem::GetState() const
 {
-	return ToUnreal(GetModelState());
+	return WeatherToUnreal(GetModelState());
 }
 
 FLyudWeatherState ULyudWeatherSubsystem::GetStateAt(const FDateTime& When) const
@@ -529,7 +529,7 @@ FLyudWeatherState ULyudWeatherSubsystem::GetStateAt(const FDateTime& When) const
 	const double Hours = LyudWeather::HoursSince2000(When.GetYear(), When.GetMonth(), When.GetDay(), When.GetTimeOfDay().GetTotalHours());
 	// a separate season so the game's one keeps stepping forward
 	LyudWeather::FSeason Other;
-	return ToUnreal(LyudWeather::Full(Hours, *Chain, Other));
+	return WeatherToUnreal(LyudWeather::Full(Hours, *Chain, Other));
 }
 
 FLyudSkyWeather ULyudWeatherSubsystem::GetSky() const
@@ -565,7 +565,7 @@ bool ULyudWeatherSubsystem::SetPreset(const FString& InName)
 	// a few forced values
 	ERegime Regime = ERegime::Count;
 	TFunction<void()> Values;
-	auto Set = [](const TCHAR* N, float V) { SetCVar(N, V); };
+	auto Set = [](const TCHAR* N, float V) { WeatherSetCVar(N, V); };
 	if (Name.StartsWith(TEXT("regime:")))
 	{
 		Regime = ParseRegime(TCHAR_TO_UTF8(*Name.Mid(7)));
@@ -629,7 +629,7 @@ bool ULyudWeatherSubsystem::SetPreset(const FString& InName)
 	{
 		Values();
 	}
-	PresetName = Name;
+	WeatherPresetName = Name;
 	CachedHours = -1e9;
 	UE_LOG(LogLyudWeather, Log, TEXT("weather preset %s (shift %.0f h)"), *Name, GetHourShift());
 	return true;
@@ -704,7 +704,7 @@ void ULyudWeatherSubsystem::Tick(float DeltaTime)
 	{
 		NextStrike = FMath::FRandRange(3.f, 20.f);
 	}
-	const int32 Debug = CVarDebug.GetValueOnGameThread();
+	const int32 Debug = CVarWeatherDebug.GetValueOnGameThread();
 	if (Debug > 0 && GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(int32(0x57EA7), 0.f, FColor::Cyan, Describe(S, Debug > 1));

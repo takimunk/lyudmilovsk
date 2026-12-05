@@ -89,21 +89,21 @@ static TAutoConsoleVariable<int32> CVarBirdsSteady(TEXT("lyud.Birds.Steady"), 1,
 
 namespace
 {
-	FVector ToUE(const V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
-	V3 FromUE(const FVector& V) { return V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
+	FVector BirdLifeToUE(const V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
+	V3 BirdLifeFromUE(const FVector& V) { return V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
 
 	EBirdActivity ToActivity(EAct A) { return (EBirdActivity)(uint8)A; }
 
 	/** Our species row (the ecology), and the species thread's (size, wingbeat, months). */
-	const FBirdSpecies* Row(int32 Species)
+	const FBirdSpecies* BirdLifeRow(int32 Species)
 	{
 		return UBirdSpeciesLibrary::Find(FName(SpeciesTable()[Species].Id.c_str()));
 	}
 
-	float DayHour(const FDateTime& T) { return T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f; }
+	float BirdLifeDayHour(const FDateTime& T) { return T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f; }
 
 	/** Sunrise and sunset (local clock, hours) at the game's place on a date (ALyudSky's latitude and longitude, UTC+2). */
-	void SunTimes(const FDateTime& Day, float& Rise, float& Set)
+	void BirdLifeSunTimes(const FDateTime& Day, float& Rise, float& Set)
 	{
 		Rise = 7.f;
 		Set = 17.f;
@@ -125,7 +125,7 @@ namespace
 		}
 	}
 
-	bool IsConifer(FName Species)
+	bool BirdLifeIsConifer(FName Species)
 	{
 		static const FName Names[] = { TEXT("ScotsPine"), TEXT("NorwaySpruce"), TEXT("DunePine"), TEXT("Juniper"), TEXT("SiberianDwarfPine") };
 		for (const FName& N : Names)
@@ -261,9 +261,9 @@ bool UBirdLifeSubsystem::Start()
 		const bool bTree = Site.Kind == EHabitat::Broadleaf || Site.Kind == EHabitat::Conifer || Site.Kind == EHabitat::Garden;
 		FBirdPerches::FPerch Out;
 		bool bUnknown = false;
-		if (Perches->FindNear(World, ToUE(Spot), bTree ? FMath::Max(150.f, Site.Radius * 60.f) : 120.f, bTree, Out, &bUnknown))
+		if (Perches->FindNear(World, BirdLifeToUE(Spot), bTree ? FMath::Max(150.f, Site.Radius * 60.f) : 120.f, bTree, Out, &bUnknown))
 		{
-			Spot = FromUE(Out.Point);
+			Spot = BirdLifeFromUE(Out.Point);
 			return 1;
 		}
 		return bUnknown ? -1 : 0;
@@ -274,7 +274,7 @@ bool UBirdLifeSubsystem::Start()
 	S.Opt.Focus = V3(0.f, 12.f, 0.f);
 	if (const APawn* Pawn = UGameplayStatics::GetPlayerPawn(World, 0))
 	{
-		S.Opt.Focus = FromUE(Pawn->GetActorLocation());
+		S.Opt.Focus = BirdLifeFromUE(Pawn->GetActorLocation());
 	}
 	S.Opt.FocusShare = 0.2f;
 	S.Probe = [World](float X, float Y, float& Z)
@@ -301,7 +301,7 @@ bool UBirdLifeSubsystem::Start()
 		{
 			Q.AddIgnoredActor(Pawn);
 		}
-		return !World->LineTraceSingleByChannel(Hit, ToUE(From), ToUE(To), ECC_Visibility, Q);
+		return !World->LineTraceSingleByChannel(Hit, BirdLifeToUE(From), BirdLifeToUE(To), ECC_Visibility, Q);
 	};
 	UpdateClock();
 	S.Populate();
@@ -328,7 +328,7 @@ void UBirdLifeSubsystem::FillSpeciesFromTable()
 	for (int32 I = 0; I < (int32)SpeciesTable().size(); I++)
 	{
 		FSpecies& Sp = MutableSpeciesTable()[I];
-		if (const FBirdSpecies* R = Row(I))
+		if (const FBirdSpecies* R = BirdLifeRow(I))
 		{
 			Sp.Length = R->LengthM();
 			Sp.Mass = R->MassG * 0.001f;
@@ -345,7 +345,7 @@ void UBirdLifeSubsystem::FillSpeciesFromTable()
 			// a rare species kept to one corner of the map (species.json "range", map metres)
 			if (R->RangeR > 0.f)
 			{
-				const V3 At = FromUE(ULyudQuests::Frame().ToWorld(R->RangeAt));
+				const V3 At = BirdLifeFromUE(ULyudQuests::Frame().ToWorld(R->RangeAt));
 				Sp.bRanged = true;
 				Sp.RangeX = At.X;
 				Sp.RangeY = At.Y;
@@ -476,7 +476,7 @@ void UBirdLifeSubsystem::AddDoorFlock()
 	{
 		At = Hit.ImpactPoint;
 	}
-	const int32 First = Sim->AddFlock(Sp, FromUE(At), Count, 1.1f);
+	const int32 First = Sim->AddFlock(Sp, BirdLifeFromUE(At), Count, 1.1f);
 	UE_LOG(LogTemp, Display, TEXT("BirdLife: %d pigeons by the club's door (ids %d..%d) at %s"), Count, First, First + Count - 1, *At.ToString());
 }
 
@@ -530,7 +530,7 @@ int32 UBirdLifeSubsystem::SpawnBird(FName Species, FVector Location)
 	{
 		return -1;
 	}
-	const int32 Id = Sim->AddBird(Sp, FromUE(Location));
+	const int32 Id = Sim->AddBird(Sp, BirdLifeFromUE(Location));
 	UE_LOG(LogTemp, Display, TEXT("BirdLife: bird %d, a %s, at %s"), Id, *Species.ToString(), *Location.ToString());
 	return Id;
 }
@@ -602,8 +602,8 @@ void UBirdLifeSubsystem::AddRealTrees()
 			return;
 		}
 		FSite Site;
-		const V3 P = FromUE(Base);
-		Site.Kind = IsConifer(Species) ? EHabitat::Conifer : (NearStreet(P.X, P.Y) ? EHabitat::Garden : EHabitat::Broadleaf);
+		const V3 P = BirdLifeFromUE(Base);
+		Site.Kind = BirdLifeIsConifer(Species) ? EHabitat::Conifer : (NearStreet(P.X, P.Y) ? EHabitat::Garden : EHabitat::Broadleaf);
 		const float Low = Sum.CrownBaseHeight, High = Sum.Height;
 		Site.A = P + V3(0.f, 0.f, (Low + (High - Low) * 0.6f) * Scale);
 		Site.B = Site.A;
@@ -654,7 +654,7 @@ void UBirdLifeSubsystem::UpdateClock()
 	FWorld& S = *Sim;
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	const float Was = S.Hour;
-	S.Hour = DayHour(Now);
+	S.Hour = BirdLifeDayHour(Now);
 	float Jump = FMath::Abs(S.Hour - Was);
 	Jump = FMath::Min(Jump, 24.f - Jump);
 	const bool bJumped = bClockSeen && Jump > 0.25f;
@@ -663,7 +663,7 @@ void UBirdLifeSubsystem::UpdateClock()
 	if (Day != SunDay)
 	{
 		SunDay = Day;
-		SunTimes(Now, S.Sunrise, S.Sunset);
+		BirdLifeSunTimes(Now, S.Sunrise, S.Sunset);
 		S.DayOfYear = UGameCalendar::DayOfYear(Now);
 		S.Year = Now.GetYear();
 	}
@@ -688,8 +688,8 @@ void UBirdLifeSubsystem::UpdatePlayer(float DeltaTime)
 	}
 	const ACharacter* Char = Cast<ACharacter>(Pawn);
 	const float Half = Pawn->GetSimpleCollisionHalfHeight();
-	P.Feet = FromUE(Pawn->GetActorLocation() - FVector(0.0, 0.0, Half));
-	P.Vel = FromUE(Pawn->GetVelocity());
+	P.Feet = BirdLifeFromUE(Pawn->GetActorLocation() - FVector(0.0, 0.0, Half));
+	P.Vel = BirdLifeFromUE(Pawn->GetVelocity());
 	P.bCrouched = Char && Char->bIsCrouched;
 	// the hero's own eyes and look, never the camera's (a side camera, a camera flight or a cut is not the hero turning)
 	FVector Eye = Pawn->GetPawnViewLocation();
@@ -698,7 +698,7 @@ void UBirdLifeSubsystem::UpdatePlayer(float DeltaTime)
 		Eye = Hero->EyeLocation();
 	}
 	const FRotator View = Pawn->GetControlRotation();
-	P.Eye = FromUE(Eye);
+	P.Eye = BirdLifeFromUE(Eye);
 	// a scripted run (lyud.Birds.TestRun): the birds see the player run, whatever the pawn does
 	if (TestRunUntil > World->GetTimeSeconds())
 	{
@@ -708,12 +708,12 @@ void UBirdLifeSubsystem::UpdatePlayer(float DeltaTime)
 		{
 			TestRunFeet += Dir * TestRunSpeed * DeltaTime;
 		}
-		P.Feet = FromUE(TestRunFeet);
-		P.Eye = FromUE(TestRunFeet + FVector(0.0, 0.0, 165.0));
-		P.Vel = To.Size2D() > 50.0 ? FromUE(Dir * TestRunSpeed) : V3();
+		P.Feet = BirdLifeFromUE(TestRunFeet);
+		P.Eye = BirdLifeFromUE(TestRunFeet + FVector(0.0, 0.0, 165.0));
+		P.Vel = To.Size2D() > 50.0 ? BirdLifeFromUE(Dir * TestRunSpeed) : V3();
 		P.bCrouched = false;
 	}
-	P.Facing = FromUE(View.Vector() * 100.0);
+	P.Facing = BirdLifeFromUE(View.Vector() * 100.0);
 	// how fast the view turns (deg/s), smoothed a little so a single jerky frame doesn't count
 	if (DeltaTime > 0.f)
 	{
@@ -747,10 +747,10 @@ void UBirdLifeSubsystem::UpdatePlayer(float DeltaTime)
 		LyudBirdFeeds::LikeTable(Held, P.OfferLike);
 		FeedLiked = Held;
 	}
-	P.Palm = FromUE(LastPalm);
+	P.Palm = BirdLifeFromUE(LastPalm);
 	P.HandSpeed = HandSpeed;
 	// LOD and drawing follow the real camera; perception the hero's eyes (the bird near the hero thinks every frame too)
-	S.Camera = PC && PC->PlayerCameraManager ? FromUE(PC->PlayerCameraManager->GetCameraLocation()) : P.Eye;
+	S.Camera = PC && PC->PlayerCameraManager ? BirdLifeFromUE(PC->PlayerCameraManager->GetCameraLocation()) : P.Eye;
 	// the player is a bird: also one no bird of this life stands for (a loaded game, a friend called back that has
 	// gone away, Bird.Become), or every bird fled from it as from a person walking through the air
 	P.bClaimedBird = Pawn->IsA(ABirdPawn::StaticClass());
@@ -898,11 +898,11 @@ void UBirdLifeSubsystem::Tick(float DeltaTime)
 	WatchHabits(DeltaTime);
 	if (Renderer)
 	{
-		Renderer->Draw(S, ToUE(S.Camera), 1.f);
+		Renderer->Draw(S, BirdLifeToUE(S.Camera), 1.f);
 	}
 	if (NestRenderer)
 	{
-		NestRenderer->Draw(S, ToUE(S.Camera), DeltaTime);
+		NestRenderer->Draw(S, BirdLifeToUE(S.Camera), DeltaTime);
 	}
 	SaveTimer -= DeltaTime;
 	if (SaveTimer <= 0.f)
@@ -921,7 +921,7 @@ void UBirdLifeSubsystem::SetBeasts(const TArray<FBirdBeast>& Beasts)
 	Sim->Beasts.clear();
 	for (const FBirdBeast& B : Beasts)
 	{
-		Sim->Beasts.push_back(FBeast{ FromUE(B.Location), FromUE(B.Velocity), B.bCat, B.bStalking });
+		Sim->Beasts.push_back(FBeast{ BirdLifeFromUE(B.Location), BirdLifeFromUE(B.Velocity), B.bCat, B.bStalking });
 	}
 }
 
@@ -963,7 +963,7 @@ void UBirdLifeSubsystem::DispatchEvents()
 			OnBirdCall.Broadcast(E.Bird);
 			{
 				const FName VoiceId(LyudBirds::VoiceName(E.Voice));
-				if (const FBirdSpecies* Sp = Row(S.Birds[E.Bird].Species))
+				if (const FBirdSpecies* Sp = BirdLifeRow(S.Birds[E.Bird].Species))
 				{
 					LastVoice.Add(Sp->Id, TPair<FName, double>(VoiceId, GetWorld()->GetTimeSeconds()));
 				}
@@ -1081,7 +1081,7 @@ void UBirdLifeSubsystem::LoadBrookPools()
 			const double Z = (*Sample)[2]->AsNumber(), Half = (*Sample)[3]->AsNumber();
 			if (LyudBirds::FHabits::IsPool((float)Z, (float)Half, Sim->MeanSeaZ))
 			{
-				H->Pools.push_back(FromUE(ULyudQuests::Frame().ToWorld(FVector2D((*Sample)[0]->AsNumber(), (*Sample)[1]->AsNumber()), Z * 100.0)));
+				H->Pools.push_back(BirdLifeFromUE(ULyudQuests::Frame().ToWorld(FVector2D((*Sample)[0]->AsNumber(), (*Sample)[1]->AsNumber()), Z * 100.0)));
 			}
 		}
 	}
@@ -1095,7 +1095,7 @@ void UBirdLifeSubsystem::SetHabitWaters(const TArray<FVector>& Waters)
 		H->Waters.clear();
 		for (const FVector& P : Waters)
 		{
-			H->Waters.push_back(FromUE(P));
+			H->Waters.push_back(BirdLifeFromUE(P));
 		}
 	}
 }
@@ -1108,13 +1108,13 @@ void UBirdLifeSubsystem::AddMorsel(int32 MorselId, FVector Location, bool bFish)
 		{
 			if (M.Id == MorselId)
 			{
-				M.Pos = FromUE(Location);
+				M.Pos = BirdLifeFromUE(Location);
 				return;
 			}
 		}
 		if (H->Morsels.size() < 32)
 		{
-			H->Morsels.push_back(LyudBirds::FMorsel{ MorselId, FromUE(Location), (uint8)(bFish ? 1 : 0) });
+			H->Morsels.push_back(LyudBirds::FMorsel{ MorselId, BirdLifeFromUE(Location), (uint8)(bFish ? 1 : 0) });
 		}
 	}
 }
@@ -1160,14 +1160,14 @@ void UBirdLifeSubsystem::WatchHabits(float DeltaTime)
 			continue;
 		}
 		const FBird& B = S.Birds[R.Bird];
-		const FBirdSpecies* Sp = Row(B.Species);
+		const FBirdSpecies* Sp = BirdLifeRow(B.Species);
 		const FName Habit(LyudBirds::HabitName(R.Habit));
 		if (!Sp || Book->FindHabit(Habit))
 		{
 			continue;
 		}
 		// in view: with the naked eye a few steps off (farther for a big bird), through the binoculars across the square
-		const FVector At = ToUE(S.RenderPos(B));
+		const FVector At = BirdLifeToUE(S.RenderPos(B));
 		const FVector To = At - Eye;
 		const float Dist = To.Size();
 		const float Far = bGlass ? 25000.f : 1200.f + 5000.f * SpeciesTable()[B.Species].Length;
@@ -1312,7 +1312,7 @@ void UBirdLifeSubsystem::PlayCall(int32 Id, uint8 Voice)
 	{
 		return;
 	}
-	const FBirdSpecies* R = Row(B.Species);
+	const FBirdSpecies* R = BirdLifeRow(B.Species);
 	if (!R || R->Calls.Num() == 0)
 	{
 		return;
@@ -1374,7 +1374,7 @@ void UBirdLifeSubsystem::PlayCall(int32 Id, uint8 Voice)
 	case LyudBirds::EVoice::Chatter: Loud *= 0.7f; PitchLo = 0.9f; PitchHi = 1.15f; break;    // a jumble
 	default: break;
 	}
-	UGameplayStatics::PlaySoundAtLocation(this, Sound, ToUE(B.Pos), Loud, FMath::FRandRange(PitchLo, PitchHi), 0.f, Attenuation);
+	UGameplayStatics::PlaySoundAtLocation(this, Sound, BirdLifeToUE(B.Pos), Loud, FMath::FRandRange(PitchLo, PitchHi), 0.f, Attenuation);
 	SoundsThisSecond++;
 	CallsPlayed++;
 }
@@ -1468,7 +1468,7 @@ int32 UBirdLifeSubsystem::AddFeedPile(FVector Location, FName Feed, float Handfu
 	}
 	float Like[64];
 	LyudBirdFeeds::LikeTable(Feed, Like);
-	return Sim->AddPile(FromUE(Location), Handfuls, Like);
+	return Sim->AddPile(BirdLifeFromUE(Location), Handfuls, Like);
 }
 
 FString UBirdLifeSubsystem::PerchAudit(float Radius)
@@ -1494,11 +1494,11 @@ FString UBirdLifeSubsystem::PerchAudit(float Radius)
 	}
 	for (const FBird& B : S.Birds)
 	{
-		if (B.bGone || IsAirborne(B.Act) || B.Act == EAct::Claimed || B.Act == EAct::Eat || B.Act == EAct::Swim || (ToUE(B.Pos) - ToUE(S.Camera)).Size() > Radius)
+		if (B.bGone || IsAirborne(B.Act) || B.Act == EAct::Claimed || B.Act == EAct::Eat || B.Act == EAct::Swim || (BirdLifeToUE(B.Pos) - BirdLifeToUE(S.Camera)).Size() > Radius)
 		{
 			continue;
 		}
-		const FVector P = ToUE(B.Pos);
+		const FVector P = BirdLifeToUE(B.Pos);
 		const bool bGround = B.Site < 0 || IsGroundHabitat(S.Sites[B.Site].Kind);
 		bool bOk;
 		if (bGround)
@@ -1561,7 +1561,7 @@ void UBirdLifeSubsystem::UpdateBodies(float DeltaTime)
 	// the people walking about near the camera (their bodies), the nearest few: flying birds swerve round them
 	FWorld& S = *Sim;
 	S.Bodies.clear();
-	const FVector Cam = ToUE(S.Camera);
+	const FVector Cam = BirdLifeToUE(S.Camera);
 	for (TActorIterator<ANpcBody> It(GetWorld()); It; ++It)
 	{
 		if (It->IsHidden() || FVector::DistSquared2D(It->GetActorLocation(), Cam) > FMath::Square(8000.0))
@@ -1569,7 +1569,7 @@ void UBirdLifeSubsystem::UpdateBodies(float DeltaTime)
 			continue;
 		}
 		FBody Body;
-		Body.Feet = FromUE(It->GetActorLocation());
+		Body.Feet = BirdLifeFromUE(It->GetActorLocation());
 		S.Bodies.push_back(Body);
 		if (S.Bodies.size() >= 24)
 		{
@@ -1592,7 +1592,7 @@ bool UBirdLifeSubsystem::SummonBird(int32 Id, FVector PalmLocation)
 	{
 		return false;
 	}
-	const V3 Palm = FromUE(PalmLocation);
+	const V3 Palm = BirdLifeFromUE(PalmLocation);
 	if (Sim->Summoned == Id)
 	{
 		Sim->SummonPalm = Palm;
@@ -1605,7 +1605,7 @@ bool UBirdLifeSubsystem::SummonBird(int32 Id, FVector PalmLocation)
 		Back = -FRotator(0.f, PC->GetControlRotation().Yaw, 0.f).Vector();
 	}
 	const FVector Entry = PalmLocation + Back.RotateAngleAxis(FMath::FRandRange(-50.f, 50.f), FVector::UpVector) * 4500.f + FVector(0.f, 0.f, 1800.f);
-	if (!Sim->Summon(Id, Palm, FromUE(Entry), 80.f))
+	if (!Sim->Summon(Id, Palm, BirdLifeFromUE(Entry), 80.f))
 	{
 		return false;
 	}
@@ -1638,9 +1638,9 @@ bool UBirdLifeSubsystem::GetBird(int32 Id, FBirdLifeInfo& Out) const
 	const FBird& B = Sim->Birds[Id];
 	Out.Id = Id;
 	Out.SpeciesId = FName(SpeciesTable()[B.Species].Id.c_str());
-	Out.Location = ToUE(Sim->RenderPos(B));
-	Out.Velocity = ToUE(B.Vel);
-	Out.HeadDirection = B.bLook ? (ToUE(B.Look) - Out.Location).GetSafeNormal() : FVector(FMath::Cos(B.Yaw), FMath::Sin(B.Yaw), 0.0);
+	Out.Location = BirdLifeToUE(Sim->RenderPos(B));
+	Out.Velocity = BirdLifeToUE(B.Vel);
+	Out.HeadDirection = B.bLook ? (BirdLifeToUE(B.Look) - Out.Location).GetSafeNormal() : FVector(FMath::Cos(B.Yaw), FMath::Sin(B.Yaw), 0.0);
 	Out.Activity = ToActivity(B.Act);
 	Out.Alertness = FMath::Clamp(B.Alert, 0.f, 1.f);
 	Out.Trust = B.Trust;
@@ -1659,7 +1659,7 @@ TArray<int32> UBirdLifeSubsystem::FindBirdsNear(FVector Location, float Radius) 
 		return Out;
 	}
 	std::vector<int> Ids;
-	const V3 P = FromUE(Location);
+	const V3 P = BirdLifeFromUE(Location);
 	Sim->Near(P, Radius * 0.01f, Ids);
 	for (int I : Ids)
 	{
@@ -1690,7 +1690,7 @@ void UBirdLifeSubsystem::SetClaimedBirdLocation(int32 Id, FVector Location, FVec
 {
 	if (Sim)
 	{
-		Sim->SetClaimedPos(Id, FromUE(Location), FromUE(Velocity));
+		Sim->SetClaimedPos(Id, BirdLifeFromUE(Location), BirdLifeFromUE(Velocity));
 	}
 }
 
@@ -1706,7 +1706,7 @@ void UBirdLifeSubsystem::Scare(FVector Location, float Radius, float Strength)
 {
 	if (Sim)
 	{
-		Sim->Scare(FromUE(Location), Radius * 0.01f, Strength);
+		Sim->Scare(BirdLifeFromUE(Location), Radius * 0.01f, Strength);
 	}
 }
 
@@ -2137,7 +2137,7 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 			continue;            // a cygnet, a gull chick: the nests draw it (the chick kit)
 		}
 		const float Young = Nests && Nests->YoungOf(B.Id) >= 0 ? Nests->BodyScale(World, B.Id) : 1.f;
-		const FVector P = ToUE(World.RenderPos(B));
+		const FVector P = BirdLifeToUE(World.RenderPos(B));
 		const float Dist = (float)FVector::Dist(P, Camera) * 0.01f;
 		// fades (shrinks) over the last fifth of its range, and is done before the sim stops moving it (FarDist)
 		float Limit = S.Length * DrawLengths * R;
@@ -2291,7 +2291,7 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		const FBird& B = World.Birds[Id];
 		PopLog.Add(FString::Printf(TEXT("%s#%d %s->%s act%d tier%d %.0fm %.1fpx->%.1fpx"), UTF8_TO_TCHAR(SpeciesTable()[B.Species].Id.c_str()), Id,
 			Whys[FMath::Min<int32>(LastWhy[Id], 5)], Whys[FMath::Min<int32>(Why[Id], 5)], (int32)B.Act, B.Tier,
-			(float)FVector::Dist(ToUE(World.RenderPos(B)), Camera) * 0.01f, LastPx[Id], NowPx[Id]));
+			(float)FVector::Dist(BirdLifeToUE(World.RenderPos(B)), Camera) * 0.01f, LastPx[Id], NowPx[Id]));
 		if (PopLog.Num() > 12)
 		{
 			PopLog.RemoveAt(0);
@@ -2354,7 +2354,7 @@ AActor* ABirdLifeRenderer::EnsureBody(const FWorld& World, int32 Id)
 	FActorSpawnParameters P;
 	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	P.ObjectFlags |= RF_Transient;
-	const FTransform At(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw), 0.f), ToUE(World.RenderPos(B)));
+	const FTransform At(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw), 0.f), BirdLifeToUE(World.RenderPos(B)));
 	ABirdActor* Body = GetWorld()->SpawnActorDeferred<ABirdActor>(ABirdActor::StaticClass(), At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 	if (Body)
 	{
@@ -2422,7 +2422,7 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 	{
 		Pitch = FMath::RadiansToDegrees(FMath::Atan2(B.Vel.Z, FMath::Max(B.Vel.Len2D(), 0.1f))) * 0.6f;
 	}
-	Bird->Place(ToUE(World.RenderPos(B)), FMath::RadiansToDegrees(B.Yaw), Pitch, IsAirborne(B.Act));
+	Bird->Place(BirdLifeToUE(World.RenderPos(B)), FMath::RadiansToDegrees(B.Yaw), Pitch, IsAirborne(B.Act));
 	// a new state (or a new peck) only when the bird starts it: the body plays its own clips in between
 	float& Started = BodyActs.FindOrAdd(Id);
 	const float Key = (float)(uint8)B.Act * 1000.f + B.ActLen;
@@ -2435,8 +2435,8 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 			Bird->SetState(Want);
 		}
 	}
-	Bird->SetVelocity(ToUE(B.Vel));
-	Bird->SetLookTarget(ToUE(B.Look), B.bLook);
+	Bird->SetVelocity(BirdLifeToUE(B.Vel));
+	Bird->SetLookTarget(BirdLifeToUE(B.Look), B.bLook);
 }
 
 // ------------------------------------------------------------------ the player's feeders
@@ -2447,7 +2447,7 @@ int32 UBirdLifeSubsystem::AddFeeder(FVector Tray, float Radius)
 	{
 		return -1;
 	}
-	const V3 At = FromUE(Tray);
+	const V3 At = BirdLifeFromUE(Tray);
 	return Sim->AddFeeder(At, Radius * 0.01f, Sim->KindsAround(At));
 }
 
@@ -2523,7 +2523,7 @@ namespace
 		Out.SpeciesId = FName(SpeciesTable()[Nest.Species].Id.c_str());
 		Out.Kind = FName(NestName(K.Nest));
 		Out.Stage = FName(StageName(Nest.State.Stage));
-		Out.Location = ToUE(Nest.Pos);
+		Out.Location = BirdLifeToUE(Nest.Pos);
 		Out.Yaw = FMath::RadiansToDegrees(Nest.Yaw);
 		Out.Progress = Nest.State.Progress;
 		Out.Eggs = Nest.State.Eggs;
@@ -2545,7 +2545,7 @@ TArray<FBirdNestInfo> UBirdLifeSubsystem::GetNestsNear(FVector Location, float R
 	}
 	for (const FNest& Nest : N->Nests)
 	{
-		if (FVector::Dist(ToUE(Nest.Pos), Location) < Radius)
+		if (FVector::Dist(BirdLifeToUE(Nest.Pos), Location) < Radius)
 		{
 			FillNestInfo(Nest, Out.AddDefaulted_GetRef());
 		}
@@ -2574,7 +2574,7 @@ int32 UBirdLifeSubsystem::FindNest(FName Species, FVector Location) const
 	{
 		for (const FNest& Nest : N->Nests)
 		{
-			const double D = FVector::DistSquared(ToUE(Nest.Pos), Location);
+			const double D = FVector::DistSquared(BirdLifeToUE(Nest.Pos), Location);
 			if (FName(SpeciesTable()[Nest.Species].Id.c_str()) == Species && D < BestD)
 			{
 				BestD = D;

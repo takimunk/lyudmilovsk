@@ -40,9 +40,9 @@ namespace
 	TAutoConsoleVariable<int32> CVarHeroDebugBones(TEXT("lyud.HeroDebugBones"), 0, TEXT("Draws the hero's leg bones over the body (checks of the crouch and the skin)"));
 	const FName EyeL(TEXT("eye_l"));
 	const FName EyeR(TEXT("eye_r"));
-	const FName HeadBone(TEXT("head"));
+	const FName HeroCharacterHeadBone(TEXT("head"));
 	/** Murmuration's near plane: your own hands and chest are a few centimetres from the eye. */
-	constexpr float NearClip = 4.f;
+	constexpr float HeroCharacterNearClip = 4.f;
 
 	float Wrap180(float A)
 	{
@@ -112,16 +112,16 @@ void AHeroCharacter::BeginPlay()
 	if (USkeletalMesh* Mesh = BodyMesh.LoadSynchronous())
 	{
 		GetMesh()->SetSkeletalMesh(Mesh);
-		GetMesh()->HideBoneByName(HeadBone, PBO_None);
+		GetMesh()->HideBoneByName(HeroCharacterHeadBone, PBO_None);
 		ShadowBody->Follow(GetMesh());
 	}
 	else
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Hero: %s not found (import it with unreal/scripts/import_hero.sh)"), *BodyMesh.ToString());
 	}
-	if (GEngine && !FMath::IsNearlyEqual(GNearClippingPlane, NearClip))
+	if (GEngine && !FMath::IsNearlyEqual(GNearClippingPlane, HeroCharacterNearClip))
 	{
-		GEngine->Exec(GetWorld(), *FString::Printf(TEXT("r.SetNearClipPlane %g"), NearClip));
+		GEngine->Exec(GetWorld(), *FString::Printf(TEXT("r.SetNearClipPlane %g"), HeroCharacterNearClip));
 	}
 	BodyYaw = GetActorRotation().Yaw;
 }
@@ -593,7 +593,7 @@ void AHeroCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 	if ((Behind > 0.f) != bHeadShown && GetMesh()->GetSkeletalMeshAsset())
 	{
 		bHeadShown = Behind > 0.f;
-		bHeadShown ? GetMesh()->UnHideBoneByName(HeadBone) : GetMesh()->HideBoneByName(HeadBone, PBO_None);
+		bHeadShown ? GetMesh()->UnHideBoneByName(HeroCharacterHeadBone) : GetMesh()->HideBoneByName(HeroCharacterHeadBone, PBO_None);
 	}
 	if (Behind > 0.f)
 	{
@@ -676,14 +676,14 @@ static FAutoConsoleCommandWithWorldAndArgs GHeroSideCam(TEXT("Hero.SideCam"),
 		{
 			if (Body)
 			{
-				Body->HideBoneByName(HeadBone, PBO_None);
+				Body->HideBoneByName(HeroCharacterHeadBone, PBO_None);
 			}
 			PC->SetViewTarget(Pawn);
 			return;
 		}
 		if (Body)
 		{
-			Body->UnHideBoneByName(HeadBone);
+			Body->UnHideBoneByName(HeroCharacterHeadBone);
 		}
 		const float R = Args.Num() > 0 ? FCString::Atof(*Args[0]) : 200.f;
 		const float F = Args.Num() > 1 ? FCString::Atof(*Args[1]) : 120.f;

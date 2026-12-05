@@ -24,7 +24,7 @@ namespace
 	/** Seconds the shapes take to ease to a new genus or cover (about 63 percent of the way). */
 	constexpr float EaseSeconds = 6.f;
 
-	FVector4f Ease(const FVector4f& From, const FVector4f& To, float K)
+	FVector4f CloudsEase(const FVector4f& From, const FVector4f& To, float K)
 	{
 		return From + (To - From) * K;
 	}
@@ -379,11 +379,11 @@ void ULyudCloudSubsystem::Apply(ALyudSky* Sky, float Dt)
 		const bool bFresh = S.A.X < 0.01f;
 		const float KS = bFresh ? 1.f : K;
 		const float Cover = S.A.X + (T.A.X - S.A.X) * K;
-		S.A = Ease(S.A, T.A, KS);
+		S.A = CloudsEase(S.A, T.A, KS);
 		S.A.X = Cover;
-		S.B = Ease(S.B, T.B, KS);
-		S.C = Ease(S.C, T.C, KS);
-		S.E = Ease(S.E, T.E, KS);
+		S.B = CloudsEase(S.B, T.B, KS);
+		S.C = CloudsEase(S.C, T.C, KS);
+		S.E = CloudsEase(S.E, T.E, KS);
 	}
 
 	// the high layer on the dome: fibres (Ci), grain (Cc), veil (Cs) and the halo in a veil
@@ -402,14 +402,14 @@ void ULyudCloudSubsystem::Apply(ALyudSky* Sky, float Dt)
 		HighA = FVector4f(HighA.X, HA.Y, HA.Z, 0.f);
 	}
 	const float HighCover = HighA.X + (HA.X - HighA.X) * K;
-	HighA = Ease(HighA, HA, K);
+	HighA = CloudsEase(HighA, HA, K);
 	HighA.X = HighCover;
-	HighB = Ease(HighB, HB, K);
+	HighB = CloudsEase(HighB, HB, K);
 
 	const bool bLens = Target.Lenticular > 0.f || Mid.Type == G::AltocumulusLenticular;
 	const FVector4f LT = bLens ? FVector4f(FMath::Clamp(FMath::Max(Target.Lenticular, Mid.Type == G::AltocumulusLenticular ? Mid.Cover : 0.f), 0.f, 1.f),
 		Mid.BaseM > 0.f ? Mid.BaseM * 1e-3f : 3.5f, Mid.TopM > 0.f ? Mid.TopM * 1e-3f : 4.5f, 4.f) : FVector4f(0.f, LensA.Y, LensA.Z, 4.f);
-	LensA = (LensA.X < 0.01f || bSnap) ? FVector4f(LensA.X + (LT.X - LensA.X) * K, LT.Y, LT.Z, LT.W) : Ease(LensA, LT, K);
+	LensA = (LensA.X < 0.01f || bSnap) ? FVector4f(LensA.X + (LT.X - LensA.X) * K, LT.Y, LT.Z, LT.W) : CloudsEase(LensA, LT, K);
 	bSnap = false;
 
 	// drift: the low clouds with the wind a kilometre up (faster than at the ground and veered), the middle between

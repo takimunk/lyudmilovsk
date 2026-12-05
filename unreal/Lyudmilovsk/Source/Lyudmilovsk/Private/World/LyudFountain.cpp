@@ -34,7 +34,7 @@ namespace
 	const TCHAR* StreamPath = TEXT("/Game/Academgorodok/Fountain/M_FountainStream.M_FountainStream");
 	const TCHAR* DropsPath = TEXT("/Game/Academgorodok/Fountain/M_FountainDrops.M_FountainDrops");
 	const TCHAR* LeavesPath = TEXT("/Game/Academgorodok/Fountain/M_FountainLeaves.M_FountainLeaves");
-	constexpr float G = 9.81f;               // m/s2
+	constexpr float FountainG = 9.81f;               // m/s2
 	constexpr float HearCm = 5000.f;         // the sound plays within this of the camera
 	constexpr float FrostC = -0.5f;          // an air frost: the fountain is turned off for the winter
 
@@ -115,7 +115,7 @@ namespace
 	FVector Radial(float A) { return FVector(FMath::Cos(A), FMath::Sin(A), 0.f); }
 
 	/** A flat ring at height Z (m over the foot) from R0 to R1 (m), UV0 = metres from the axis; normal up. */
-	void Disc(FPartMesh& M, float Z, float R0, float R1, int32 NR, int32 NA)
+	void FountainDisc(FPartMesh& M, float Z, float R0, float R1, int32 NR, int32 NA)
 	{
 		const int32 Base = M.Pos.Num();
 		for (int32 I = 0; I <= NR; I++)
@@ -143,18 +143,18 @@ namespace
 	 * Z1, in NV steps of its flow time. UV0 = (strands round: U * Strands, the flow time s since the nozzle + T0),
 	 * UV1 = (0..1 along the sheet, sheet kind). The material moves its streaks with the water: pattern(V - time).
 	 */
-	void Sheet(FPartMesh& M, float R0, float Z0, float Vr, float Vz, float Z1, float T0, int32 NA, int32 NV, float Strands, float Kind)
+	void FountainSheet(FPartMesh& M, float R0, float Z0, float Vr, float Vz, float Z1, float T0, int32 NA, int32 NV, float Strands, float Kind)
 	{
 		// time to fall from Z0 to Z1: Z0 + Vz t - g t^2 / 2 = Z1
-		const float TEnd = (Vz + FMath::Sqrt(Vz * Vz + 2.f * G * (Z0 - Z1))) / G;
+		const float TEnd = (Vz + FMath::Sqrt(Vz * Vz + 2.f * FountainG * (Z0 - Z1))) / FountainG;
 		const int32 Base = M.Pos.Num();
 		for (int32 I = 0; I <= NV; I++)
 		{
 			// denser steps near the start where the curve bends most
 			const float K = float(I) / NV;
 			const float T = TEnd * K;
-			const float R = R0 + Vr * T, Z = Z0 + Vz * T - 0.5f * G * T * T;
-			const FVector2D Vel(Vr, Vz - G * T);
+			const float R = R0 + Vr * T, Z = Z0 + Vz * T - 0.5f * FountainG * T * T;
+			const FVector2D Vel(Vr, Vz - FountainG * T);
 			// normal of the sheet in the (r, z) plane, to the outside of the fall
 			const FVector2D N2(-Vel.Y, Vel.X);
 			for (int32 J = 0; J <= NA; J++)
@@ -180,13 +180,13 @@ namespace
 	/** The rising jet: a thin column from the nozzle (Z0, speed V0 up) to its top; the same UVs as Sheet. */
 	void Column(FPartMesh& M, float Z0, float V0, float R, int32 NA, int32 NV)
 	{
-		const float TTop = V0 / G;
+		const float TTop = V0 / FountainG;
 		const int32 Base = M.Pos.Num();
 		for (int32 I = 0; I <= NV; I++)
 		{
 			const float K = float(I) / NV;
 			const float T = TTop * K;
-			const float Z = Z0 + V0 * T - 0.5f * G * T * T;
+			const float Z = Z0 + V0 * T - 0.5f * FountainG * T * T;
 			// it swells a little as it slows
 			const float Rr = R * (1.f + 0.6f * K * K);
 			for (int32 J = 0; J <= NA; J++)
@@ -224,9 +224,9 @@ namespace
 	}
 
 	/** Time for a drop at height Z0 going up at Vz to come down to Z1. */
-	float FallTime(float Z0, float Vz, float Z1) { return (Vz + FMath::Sqrt(FMath::Max(Vz * Vz + 2.f * G * (Z0 - Z1), 0.f))) / G; }
+	float FallTime(float Z0, float Vz, float Z1) { return (Vz + FMath::Sqrt(FMath::Max(Vz * Vz + 2.f * FountainG * (Z0 - Z1), 0.f))) / FountainG; }
 
-	double HoursOf(const FDateTime& T)
+	double FountainHoursOf(const FDateTime& T)
 	{
 		return LyudWeather::HoursSince2000(T.GetYear(), T.GetMonth(), T.GetDay(), T.GetTimeOfDay().GetTotalHours());
 	}
@@ -311,17 +311,17 @@ bool ALyudFountain::Build(TSharedPtr<FJsonObject> Doc, bool bAcadem)
 
 	// the flows (m, m/s): the jet rises ~34 cm over the fleur, opens at its top into a bell falling into the upper
 	// bowl clear of the fleur's petals; the bowl spills over its lip in a veil landing ~12 cm out in the lower basin
-	const float JetV = 2.58f * FS, TopZ = NozzleZ + JetV * JetV / (2.f * G), BellVr = 0.6f * FS, VeilVr = 0.35f * FS, VeilVz = -0.04f * FS;
+	const float JetV = 2.58f * FS, TopZ = NozzleZ + JetV * JetV / (2.f * FountainG), BellVr = 0.6f * FS, VeilVr = 0.35f * FS, VeilVz = -0.04f * FS;
 	const float BellLandR = 0.012f + BellVr * FallTime(TopZ, 0.f, UpZ);
 	const float VeilT = FallTime(LipZ, VeilVz, LowZ);
 	const float VeilLandR = LipR + VeilVr * VeilT;
 
 	FPartMesh Lower, Upper, Flow, Spray, Dry;
-	Disc(Lower, LowZ, StemR - 0.01f, LowR, FMath::Clamp(FMath::RoundToInt(LowR * 3.f), 14, 26), FMath::Clamp(FMath::RoundToInt(LowR * 18.f), 72, 160));   // ~8k triangles at most
-	Disc(Upper, UpZ, NeckR - 0.01f, UpR, 6, 40);
+	FountainDisc(Lower, LowZ, StemR - 0.01f, LowR, FMath::Clamp(FMath::RoundToInt(LowR * 3.f), 14, 26), FMath::Clamp(FMath::RoundToInt(LowR * 18.f), 72, 160));   // ~8k triangles at most
+	FountainDisc(Upper, UpZ, NeckR - 0.01f, UpR, 6, 40);
 	Column(Flow, NozzleZ - 0.01f, JetV, 0.009f, 8, 10);
-	Sheet(Flow, 0.012f, TopZ, BellVr, 0.f, UpZ - 0.005f, JetV / G, 48, 14, 22.f, 1.f);
-	Sheet(Flow, LipR, LipZ, VeilVr, VeilVz, LowZ - 0.005f, 0.f, 96, 12, 56.f, 2.f);
+	FountainSheet(Flow, 0.012f, TopZ, BellVr, 0.f, UpZ - 0.005f, JetV / FountainG, 48, 14, 22.f, 1.f);
+	FountainSheet(Flow, LipR, LipZ, VeilVr, VeilVz, LowZ - 0.005f, 0.f, 96, 12, 56.f, 2.f);
 
 	FRandomStream Rng(4113);
 	// the veil's landing: a crown of splashes all round, and drops off its broken strands
@@ -342,7 +342,7 @@ bool ALyudFountain::Build(TSharedPtr<FJsonObject> Doc, bool bAcadem)
 		const float Z0 = LipZ - Rng.FRandRange(0.05f, 0.35f);
 		const float T0 = FallTime(LipZ, VeilVz, Z0);
 		const FVector P = Rd * (LipR + VeilVr * T0) + FVector(0.f, 0.f, Z0);
-		const float Vz = VeilVz - G * T0;
+		const float Vz = VeilVz - FountainG * T0;
 		const FVector V = Rd * (VeilVr + Rng.FRandRange(0.f, 0.25f) * FS) + FVector(0.f, 0.f, Vz);
 		const float Life = FallTime(Z0, Vz, LowZ);
 		Drop(Spray, P, V, Life, Life * Rng.FRandRange(1.5f, 3.f), Rng.FRand(), Rng.FRandRange(0.0015f, 0.003f) * DS);
@@ -368,8 +368,8 @@ bool ALyudFountain::Build(TSharedPtr<FJsonObject> Doc, bool bAcadem)
 		Drop(Spray, P, Rd * Vh + FVector(0.f, 0.f, Vz), Life, Life * Rng.FRandRange(1.3f, 2.5f), Rng.FRand(), Rng.FRandRange(0.0015f, 0.0028f) * DS);
 	}
 	// drained: the autumn's leaves on both floors
-	Disc(Dry, LowFloor + 0.004f, StemR + 0.005f, FMath::Max(0.6f, LowR - 0.25f), 4, FMath::Clamp(FMath::RoundToInt(LowR * 18.f), 48, 160));
-	Disc(Dry, UpFloor + 0.004f, NeckR + 0.004f, FMath::Max(0.22f, UpR - 0.07f), 2, 24);
+	FountainDisc(Dry, LowFloor + 0.004f, StemR + 0.005f, FMath::Max(0.6f, LowR - 0.25f), 4, FMath::Clamp(FMath::RoundToInt(LowR * 18.f), 48, 160));
+	FountainDisc(Dry, UpFloor + 0.004f, NeckR + 0.004f, FMath::Max(0.22f, UpR - 0.07f), 2, 24);
 
 	const float Yaw = Doc->HasField(TEXT("yaw")) ? (float)Doc->GetNumberField(TEXT("yaw")) : 0.f;
 	LowerWater = MakePart(Lower.Build(this, TEXT("FountainLowerWater")), TEXT("FountainLowerWater"), WaterPath, false, 15000.f,
@@ -467,13 +467,13 @@ bool ALyudFountain::ScanFrost(int32 Year, int32 Budget)
 	if (!S)
 	{
 		S = &GFrostScans.Add(Year);
-		S->ScannedTo = HoursOf(FDateTime(Year, 9, 1));
+		S->ScannedTo = FountainHoursOf(FDateTime(Year, 9, 1));
 	}
 	if (S->bDone)
 	{
 		return true;
 	}
-	const double End = HoursOf(FDateTime(Year, 12, 1));
+	const double End = FountainHoursOf(FDateTime(Year, 12, 1));
 	for (int32 N = 0; S->ScannedTo < End && (Budget <= 0 || N < Budget); S->ScannedTo += 1.0, N++)
 	{
 		if (LyudWeather::Instant(S->ScannedTo, Chain).TempC < FrostC)
@@ -509,7 +509,7 @@ bool ALyudFountain::InSeason(const FDateTime& When, bool& bKnown)
 	// autumn: running until the first frost; the search goes on a slice per tick, so an answer may wait a few ticks
 	ScanFrost(Y, FrostHoursPerTick);
 	const FFrostScan& S = GFrostScans.FindChecked(Y);
-	const double H = HoursOf(When);
+	const double H = FountainHoursOf(When);
 	if (S.FrostHours >= 0.0)
 	{
 		return H < S.FrostHours;

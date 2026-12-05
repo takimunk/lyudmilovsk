@@ -11,7 +11,7 @@
 
 namespace
 {
-	constexpr float Gravity = 980.f;            // cm/s2
+	constexpr float AnimalCollarGravity = 980.f;            // cm/s2
 	constexpr float SubStep = 1.f / 240.f;
 	constexpr float AirDamp = 1.6f;              // 1/s: the swing dies down in a few seconds
 	constexpr float Restitution = 0.1f;          // brass on fur: a soft knock, hardly a bounce
@@ -156,7 +156,7 @@ void UAnimalCollarComponent::Step(const FVector& NewPivot, const FVector& Chest,
 	PivotSpeed = FMath::Lerp(PivotSpeed, float(PivotVel.Size()), 1.f - FMath::Exp(-Dt / 0.15f));
 	// free flight of the tag for a moment: gravity, the air holding back its swing relative to the neck
 	const FVector Prev = Com;
-	FVector V = ComVel + FVector(0, 0, -Gravity * Dt);
+	FVector V = ComVel + FVector(0, 0, -AnimalCollarGravity * Dt);
 	V = PivotVel + (V - PivotVel) * FMath::Exp(-AirDamp * Dt);
 	const FVector Free = Com + V * Dt;
 	// then the ring holds it at its length from the pivot, and the chest stops it
@@ -205,12 +205,12 @@ void UAnimalCollarComponent::Step(const FVector& NewPivot, const FVector& Chest,
 	// a jerk on the ring (the head tossed, a bounce of the trot): the ring rattles on the knot
 	const float Jerk = (NewV - V).Size() / Dt;
 	// (only while she moves: the pose of a dog lying or sitting is updated in steps, which would read as jerks)
-	if (Jerk > 3.5f * Gravity && !bHit && PivotSpeed > 35.f)
+	if (Jerk > 3.5f * AnimalCollarGravity && !bHit && PivotSpeed > 35.f)
 	{
 		RestlessTime += Dt;
 		if (RestlessTime > 0.02f)
 		{
-			Jingle(FMath::GetMappedRangeValueClamped(FVector2f(3.5f * Gravity, 9.f * Gravity), FVector2f(0.1f, 0.5f), Jerk));
+			Jingle(FMath::GetMappedRangeValueClamped(FVector2f(3.5f * AnimalCollarGravity, 9.f * AnimalCollarGravity), FVector2f(0.1f, 0.5f), Jerk));
 			RestlessTime = 0.f;
 		}
 	}

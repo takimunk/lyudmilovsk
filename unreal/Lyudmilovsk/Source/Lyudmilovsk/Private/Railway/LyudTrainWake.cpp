@@ -14,7 +14,7 @@ namespace
 {
 constexpr int32 MaxDrops = 420;
 constexpr int32 MaxFoam = 520;
-constexpr float Gravity = 980.f;
+constexpr float TrainWakeGravity = 980.f;
 }
 
 ULyudTrainWake::ULyudTrainWake()
@@ -226,7 +226,7 @@ void ULyudTrainWake::Feed(const TArray<FVector>& Wheels, const FVector& Velocity
 	for (int32 I = Drops.Num() - 1; I >= 0; I--)
 	{
 		FDrop& D = Drops[I];
-		D.V.Z -= Gravity * Dt;
+		D.V.Z -= TrainWakeGravity * Dt;
 		D.V *= 1.f - 0.6f * Dt;
 		D.P += D.V * Dt;
 		D.Life -= Dt;

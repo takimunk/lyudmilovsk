@@ -24,7 +24,7 @@
 
 namespace
 {
-	const TCHAR* AllClips[] = { TEXT("Idle"), TEXT("Walk"), TEXT("Trot"), TEXT("Run"), TEXT("Stalk"), TEXT("Watch"), TEXT("Sniff"), TEXT("Eat"),
+	const TCHAR* AnimalActorAllClips[] = { TEXT("Idle"), TEXT("Walk"), TEXT("Trot"), TEXT("Run"), TEXT("Stalk"), TEXT("Watch"), TEXT("Sniff"), TEXT("Eat"),
 		TEXT("Sit"), TEXT("Rest"), TEXT("Sleep"), TEXT("Groom"), TEXT("Crouch"), TEXT("Pounce"), TEXT("Hiss"), TEXT("Climb"), TEXT("Perch"),
 		TEXT("Rub"), TEXT("Bark"), TEXT("PlayBow"), TEXT("Play"), TEXT("Beg") };
 
@@ -296,7 +296,7 @@ bool AAnimalActor::SetBreed(FName InBreed, int32 InCoat)
 	Body->SetAnimInstanceClass(UAnimalAnimInstance::StaticClass());
 	Body->SetRelativeScale3D(FVector(Size));
 	Clips.Reset();
-	for (const TCHAR* C : AllClips)
+	for (const TCHAR* C : AnimalActorAllClips)
 	{
 		if (UAnimSequence* Seq = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("%s/Anims/A_%s_%s.A_%s_%s"), *R, *InBreed.ToString(), C, *InBreed.ToString(), C)))
 		{

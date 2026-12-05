@@ -15,12 +15,12 @@
 
 namespace
 {
-	constexpr float Cell = 2000.f;
-	FIntPoint CellOf(const FVector& P) { return FIntPoint(FMath::FloorToInt(P.X / Cell), FMath::FloorToInt(P.Y / Cell)); }
+	constexpr float BirdPerchesCell = 2000.f;
+	FIntPoint CellOf(const FVector& P) { return FIntPoint(FMath::FloorToInt(P.X / BirdPerchesCell), FMath::FloorToInt(P.Y / BirdPerchesCell)); }
 	/** A tree's base rounded to 10 cm: a forest tree and the live plant standing in for it share it. */
 	FIntVector BaseKey(const FVector& P) { return FIntVector(FMath::RoundToInt(P.X / 10.f), FMath::RoundToInt(P.Y / 10.f), FMath::RoundToInt(P.Z / 10.f)); }
 
-	float DistToSegment(const FVector& P, const FVector& A, const FVector& B, float& OutT)
+	float BirdPerchesDistToSegment(const FVector& P, const FVector& A, const FVector& B, float& OutT)
 	{
 		const FVector AB = B - A;
 		const float L2 = AB.SizeSquared();
@@ -229,7 +229,7 @@ bool FBirdPerches::Find(UWorld* World, const FVector& From, const FVector& Dir, 
 
 	// the trees near and ahead: their crowns first (cheap), then the branches of the few best
 	const FIntPoint C0 = CellOf(From);
-	const int32 R = FMath::CeilToInt(MaxDist / Cell) + 1;
+	const int32 R = FMath::CeilToInt(MaxDist / BirdPerchesCell) + 1;
 	TArray<TPair<float, int32>> Near;
 	for (int32 Y = C0.Y - R; Y <= C0.Y + R; Y++)
 	{
@@ -321,13 +321,13 @@ bool FBirdPerches::Find(UWorld* World, const FVector& From, const FVector& Dir, 
 		for (const FSeg& S : Branches(World, Trees[C.Tree]))
 		{
 			float U = 0.f;
-			const float DBody = DistToSegment(BodyAt, FVector(S.A), FVector(S.B), U) - FMath::Lerp(S.RA, S.RB, U);
+			const float DBody = BirdPerchesDistToSegment(BodyAt, FVector(S.A), FVector(S.B), U) - FMath::Lerp(S.RA, S.RB, U);
 			if (DBody < BodyRadius * 1.1f)
 			{
 				bClear = false;
 				break;
 			}
-			const float DFeet = DistToSegment(C.Feet + FVector(0, 0, 1.f), FVector(S.A), FVector(S.B), U) - FMath::Lerp(S.RA, S.RB, U);
+			const float DFeet = BirdPerchesDistToSegment(C.Feet + FVector(0, 0, 1.f), FVector(S.A), FVector(S.B), U) - FMath::Lerp(S.RA, S.RB, U);
 			if (DFeet < 0.f)
 			{
 				bClear = false;
@@ -466,7 +466,7 @@ bool FBirdPerches::FindNear(UWorld* World, const FVector& At, float MaxDist, boo
 						const FVector Along = (B - A).GetSafeNormal();
 						if (FMath::Abs(Along.Z) > 0.45f) continue;
 						float U = 0.f;
-						const float D = DistToSegment(At, A, B, U);
+						const float D = BirdPerchesDistToSegment(At, A, B, U);
 						if (D >= Near.D) continue;
 						const FVector Axis = A + (B - A) * U;
 						const FVector Up = (FVector::UpVector - Along * Along.Z).GetSafeNormal();
@@ -488,8 +488,8 @@ bool FBirdPerches::FindNear(UWorld* World, const FVector& At, float MaxDist, boo
 			for (const FSeg& S : Branches(World, Trees[C.Tree]))
 			{
 				float U = 0.f;
-				if (DistToSegment(BodyAt, FVector(S.A), FVector(S.B), U) - FMath::Lerp(S.RA, S.RB, U) < BodyRadius
-					|| DistToSegment(C.Feet + FVector(0, 0, 1.f), FVector(S.A), FVector(S.B), U) - FMath::Lerp(S.RA, S.RB, U) < 0.f)
+				if (BirdPerchesDistToSegment(BodyAt, FVector(S.A), FVector(S.B), U) - FMath::Lerp(S.RA, S.RB, U) < BodyRadius
+					|| BirdPerchesDistToSegment(C.Feet + FVector(0, 0, 1.f), FVector(S.A), FVector(S.B), U) - FMath::Lerp(S.RA, S.RB, U) < 0.f)
 				{
 					bClear = false;
 					break;

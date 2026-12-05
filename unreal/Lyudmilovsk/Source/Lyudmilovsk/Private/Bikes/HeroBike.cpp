@@ -32,7 +32,7 @@ namespace
 	constexpr float AirDrag = 0.00011f;
 	/** The steering: most the bars turn standing, the sideways grip a turn may ask of the tyres (cm/s2), the wheelbase. */
 	constexpr float MaxSteer = 32.f;
-	constexpr float Grip = 420.f;
+	constexpr float HeroBikeGrip = 420.f;
 	constexpr float Wheelbase = 100.f;
 	constexpr float MountSeconds = 1.7f;
 	constexpr float DismountSeconds = 1.4f;
@@ -496,7 +496,7 @@ void UHeroBikeComponent::Ride(float DeltaSeconds)
 
 	// steering: less of the bars the faster it goes (the tyres' grip), the bars come back by themselves
 	const float V2 = FMath::Max(Speed * Speed, 1.f);
-	const float Limit = FMath::Min(MaxSteer, FMath::RadiansToDegrees(FMath::Atan(Wheelbase * Grip / V2)));
+	const float Limit = FMath::Min(MaxSteer, FMath::RadiansToDegrees(FMath::Atan(Wheelbase * HeroBikeGrip / V2)));
 	const float WantSteer = SteerIn * Limit;
 	Steer = FMath::FInterpConstantTo(Steer, WantSteer, DeltaSeconds, SteerIn != 0.f ? 70.f : 50.f);
 	const float YawRate = Speed * FMath::Tan(FMath::DegreesToRadians(Steer)) / Wheelbase;       // rad/s

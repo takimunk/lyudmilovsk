@@ -42,7 +42,7 @@ namespace LyudPeople
 		/** 0 .. 1 */
 		float Unit(uint32_t H) { return (float)(H >> 8) / 16777216.f; }
 
-		float YawTo(const V3& From, const V3& To)
+		float PeopleDaysYawTo(const V3& From, const V3& To)
 		{
 			return std::atan2(To.Y - From.Y, To.X - From.X) * 57.29578f;
 		}
@@ -744,8 +744,8 @@ namespace LyudPeople
 					A.MeetAgainAt = B.MeetAgainAt = Time + 600.0;
 					A.Speed = B.Speed = 0.f;
 					A.Pose = B.Pose = EPose::Talk;
-					A.Yaw = YawTo(A.Pos, B.Pos);
-					B.Yaw = YawTo(B.Pos, A.Pos);
+					A.Yaw = PeopleDaysYawTo(A.Pos, B.Pos);
+					B.Yaw = PeopleDaysYawTo(B.Pos, A.Pos);
 					Meets++;
 					Emit(EEvent::StreetMeet, A, B.Id);
 				}
@@ -792,7 +792,7 @@ namespace LyudPeople
 		P.DoorFor = std::min(8.f, BestD / std::max(0.6f, People[(size_t)Best].WalkSpeed) + 2.f);
 		P.Speed = 0.f;
 		P.Pose = EPose::Stand;
-		P.Yaw = YawTo(P.Pos, People[(size_t)Best].Pos);
+		P.Yaw = PeopleDaysYawTo(P.Pos, People[(size_t)Best].Pos);
 		Holds++;
 		Emit(EEvent::DoorHold, P, Best);
 	}

@@ -52,15 +52,15 @@ namespace
 	}
 
 	/** The order the ten are taken in: the front row from its middle out, then the back row. */
-	const int32 Order[SmokingKit::PerPack][2] = { { 0, 2 }, { 0, 1 }, { 0, 3 }, { 0, 0 }, { 0, 4 }, { 1, 2 }, { 1, 1 }, { 1, 3 }, { 1, 0 }, { 1, 4 } };
+	const int32 SmokingKitOrder[SmokingKit::PerPack][2] = { { 0, 2 }, { 0, 1 }, { 0, 3 }, { 0, 0 }, { 0, 4 }, { 1, 2 }, { 1, 1 }, { 1, 3 }, { 1, 0 }, { 1, 4 } };
 }
 
 FVector SmokingKit::Slot(int32 Index)
 {
 	// as build_smoking.py lays them (Blender y is UE -y): rows from the front, columns across
 	constexpr float Pitch = 0.8f, Wall = 0.05f, Gap = 0.025f, Collar = 0.04f;
-	const int32 Row = Order[FMath::Clamp(Index, 0, PerPack - 1)][0];
-	const int32 Col = Order[FMath::Clamp(Index, 0, PerPack - 1)][1];
+	const int32 Row = SmokingKitOrder[FMath::Clamp(Index, 0, PerPack - 1)][0];
+	const int32 Col = SmokingKitOrder[FMath::Clamp(Index, 0, PerPack - 1)][1];
 	const float X = PackD / 2.f - Wall - Collar - Gap - Pitch * (Row + 0.5f);
 	const float Y = -(-PackW / 2.f + Wall + Collar + Gap + Pitch * (Col + 0.5f));
 	return FVector(X, Y, Wall + 0.005f);

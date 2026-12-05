@@ -41,11 +41,11 @@ struct FAnimalTagView
 namespace
 {
 	// the people's labels' colours (NpcDialogue.cpp)
-	const FLinearColor Warm(1.f, 0.78f, 0.45f);
-	const FLinearColor Paper(0.96f, 0.94f, 0.9f);
-	const FLinearColor Shade(0.f, 0.f, 0.f, 0.62f);
+	const FLinearColor AnimalNameTagsWarm(1.f, 0.78f, 0.45f);
+	const FLinearColor AnimalNameTagsPaper(0.96f, 0.94f, 0.9f);
+	const FLinearColor AnimalNameTagsShade(0.f, 0.f, 0.f, 0.62f);
 
-	const FSlateBrush* Flat()
+	const FSlateBrush* AnimalNameTagsFlat()
 	{
 		static FSlateColorBrush Brush(FLinearColor::White);
 		return &Brush;
@@ -77,15 +77,15 @@ namespace
 				const FVector2D Anchor = L.Pixel * Scale;
 				const FVector2D TopLeft(Anchor.X - Box.X * 0.5f - Pad.X, Anchor.Y - Box.Y - Pad.Y * 2);
 				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(Box + Pad * 2, FSlateLayoutTransform(TopLeft)),
-					Flat(), ESlateDrawEffect::None, Shade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
+					AnimalNameTagsFlat(), ESlateDrawEffect::None, AnimalNameTagsShade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
 				float Y = TopLeft.Y + Pad.Y;
 				FSlateDrawElement::MakeText(Out, Layer + 1, Geometry.ToPaintGeometry(NameSize, FSlateLayoutTransform(FVector2D(Anchor.X - NameSize.X * 0.5f, Y))),
-					L.Name, NameFont, ESlateDrawEffect::None, Warm * FLinearColor(1, 1, 1, L.Alpha));
+					L.Name, NameFont, ESlateDrawEffect::None, AnimalNameTagsWarm * FLinearColor(1, 1, 1, L.Alpha));
 				if (L.bTarget)
 				{
 					Y += NameSize.Y;
 					FSlateDrawElement::MakeText(Out, Layer + 1, Geometry.ToPaintGeometry(HintSize, FSlateLayoutTransform(FVector2D(Anchor.X - HintSize.X * 0.5f, Y))),
-						Hint, HintFont, ESlateDrawEffect::None, Paper * FLinearColor(1, 1, 1, L.Alpha));
+						Hint, HintFont, ESlateDrawEffect::None, AnimalNameTagsPaper * FLinearColor(1, 1, 1, L.Alpha));
 				}
 			}
 			return Layer + 1;

@@ -30,7 +30,7 @@ namespace
 		return H ^ (H >> 15);
 	}
 
-	struct FRng
+	struct FSeabedRng
 	{
 		uint32 S;
 		float F() { S = S * 1664525u + 1013904223u; return float(S >> 8) / 16777216.f; }
@@ -38,7 +38,7 @@ namespace
 	};
 
 	/** Smooth 0..1 noise over the ground (patches of meadow, the stones where the terrain has no mask). */
-	float Patch(double X, double Y, double Cell, uint32 Seed)
+	float SeabedPatch(double X, double Y, double Cell, uint32 Seed)
 	{
 		const double U = X / Cell, V = Y / Cell;
 		const int32 IX = FMath::FloorToInt(U), IY = FMath::FloorToInt(V);
@@ -74,7 +74,7 @@ namespace
 		/** How far the current bends it (the alga material's Flex). */
 		float Flex;
 	};
-	const FKindLook Looks[] = {
+	const FKindLook SeabedLooks[] = {
 		{ TEXT("Eelgrass"), TEXT("Eelgrass"), FLinearColor::White, 0.45f, false, 2200.f, 1.3f },
 		{ TEXT("Bladderwrack"), TEXT("Bladderwrack"), FLinearColor::White, 0.4f, false, 3200.f, 0.6f },
 		{ TEXT("Furcellaria"), TEXT("Furcellaria"), FLinearColor::White, 0.55f, false, 2600.f, 0.35f },
@@ -125,7 +125,7 @@ namespace
 {
 	/** The Europa hatch on the bed (world cm; world_map.EUROPA_HATCH, Content/Europa/europa.json): nothing grows, lies or
 	 * settles within KeepClear of it. */
-	const FVector2D Hatch(57300.0, 10790.0);
+	const FVector2D SeabedHatch(57300.0, 10790.0);
 	constexpr double KeepClear = 400.0;
 	/** The traced ground kept (ULyudSeabedComponent::BedCache): pruned to round the eye over the first, never over the second
 	 *  (~28 bytes an entry: about 1 MB and 3 MB). */
@@ -135,17 +135,17 @@ namespace
 
 void ULyudSeabedComponent::HabitatAt(double X, double Y, float Depth, float& Sand, float& Stone, float& Weed)
 {
-	if (FVector2D::DistSquared(FVector2D(X, Y), Hatch) < KeepClear * KeepClear)
+	if (FVector2D::DistSquared(FVector2D(X, Y), SeabedHatch) < KeepClear * KeepClear)
 	{
 		Sand = Stone = Weed = 0.f;
 		return;
 	}
 	const ULyudTerrainMask* M = Mask();
 	// stones: the terrain's reefs and boulder fields; without a mask (an old build) patches of noise as before
-	Stone = M ? M->GetSeaStone(FVector(X, Y, 0.0)) : FMath::Clamp((Patch(X * 0.01, Y * 0.01, 24.0, 5) - 0.6f) * 4.f, 0.f, 1.f) * FMath::SmoothStep(1.f, 3.f, Depth);
+	Stone = M ? M->GetSeaStone(FVector(X, Y, 0.0)) : FMath::Clamp((SeabedPatch(X * 0.01, Y * 0.01, 24.0, 5) - 0.6f) * 4.f, 0.f, 1.f) * FMath::SmoothStep(1.f, 3.f, Depth);
 	Sand = 1.f - Stone;
 	// eelgrass meadows on sand 1.5-7.5 m; wrack on the stones in the first metres
-	const float Meadow = FMath::SmoothStep(0.42f, 0.55f, Patch(X * 0.01, Y * 0.01, 17.0, 9)) * FMath::SmoothStep(1.5f, 2.2f, Depth) * (1.f - FMath::SmoothStep(6.5f, 7.5f, Depth));
+	const float Meadow = FMath::SmoothStep(0.42f, 0.55f, SeabedPatch(X * 0.01, Y * 0.01, 17.0, 9)) * FMath::SmoothStep(1.5f, 2.2f, Depth) * (1.f - FMath::SmoothStep(6.5f, 7.5f, Depth));
 	Weed = FMath::Max(Meadow * Sand, Stone * (1.f - FMath::SmoothStep(4.f, 7.f, Depth)) * 0.8f);
 }
 
@@ -163,16 +163,16 @@ void ULyudSeabedComponent::EnsureComponents()
 	{
 		for (int32 V = 0; V < Variants; V++)
 		{
-			UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(Owner, *FString::Printf(TEXT("Seabed_%s_%d"), Looks[K].Name, V), RF_Transient);
+			UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(Owner, *FString::Printf(TEXT("Seabed_%s_%d"), SeabedLooks[K].Name, V), RF_Transient);
 			C->SetupAttachment(this);
 			C->SetMobility(EComponentMobility::Movable);
 			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			C->SetCastShadow(Looks[K].bShadow);
+			C->SetCastShadow(SeabedLooks[K].bShadow);
 			C->SetGenerateOverlapEvents(false);
 			C->bAffectDistanceFieldLighting = false;
 			// the jellies move every frame and the weed's material sways it: out of the Lumen scene
-			C->bAffectDynamicIndirectLighting = Looks[K].bShadow;
-			C->SetCullDistances(0, int32(Looks[K].Cull));
+			C->bAffectDynamicIndirectLighting = SeabedLooks[K].bShadow;
+			C->SetCullDistances(0, int32(SeabedLooks[K].Cull));
 			UStaticMesh* Mesh = nullptr;
 			if (K == Boulder) Mesh = LyudSeaLife::Boulder();
 			else if (K == ReefRock) Mesh = LyudSeaLife::ReefRock(V);
@@ -187,8 +187,8 @@ void ULyudSeabedComponent::EnsureComponents()
 				if (Base)
 				{
 					UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Base, C);
-					M->SetVectorParameterValue(TEXT("Tint"), Looks[K].Tint);
-					M->SetScalarParameterValue(TEXT("Roughness"), Looks[K].Roughness);
+					M->SetVectorParameterValue(TEXT("Tint"), SeabedLooks[K].Tint);
+					M->SetScalarParameterValue(TEXT("Roughness"), SeabedLooks[K].Roughness);
 					C->SetMaterial(0, M);
 				}
 			}
@@ -204,7 +204,7 @@ void ULyudSeabedComponent::UpdatePlants(bool bForce)
 	const float Day = DayNow(GetWorld(), &SkyRef);
 	for (int32 K = 0; K < NumKinds; K++)
 	{
-		const FPlantSpecies* S = Looks[K].Species ? PlantSpeciesLibrary::Find(FName(Looks[K].Species)) : nullptr;
+		const FPlantSpecies* S = SeabedLooks[K].Species ? PlantSpeciesLibrary::Find(FName(SeabedLooks[K].Species)) : nullptr;
 		if (!S || !AlgaMaterial)
 		{
 			continue;
@@ -230,7 +230,7 @@ void ULyudSeabedComponent::UpdatePlants(bool bForce)
 				continue;
 			}
 			// regrown in place (the old mesh is reused, not leaked)
-			PlantMeshes[I] = PlantHerbs::BuildMesh(this, PlantMeshes[I], FName(*FString::Printf(TEXT("SM_Alga_%s_%d"), Looks[K].Name, V)), G);
+			PlantMeshes[I] = PlantHerbs::BuildMesh(this, PlantMeshes[I], FName(*FString::Printf(TEXT("SM_Alga_%s_%d"), SeabedLooks[K].Name, V)), G);
 			C->SetStaticMesh(PlantMeshes[I]);
 			for (int32 Slot = 0; Slot < PlantHerbs::NumSlots; Slot++)
 			{
@@ -242,8 +242,8 @@ void ULyudSeabedComponent::UpdatePlants(bool bForce)
 				M->SetScalarParameterValue(TEXT("TipBrown"), Slot == PlantHerbs::Leaves ? St.Wither : 0.f);
 				M->SetScalarParameterValue(TEXT("Translucent"), S->Herb.Alga.Translucent);
 				M->SetScalarParameterValue(TEXT("HeightRef"), FMath::Max(H * 100.f, 5.f));
-				M->SetScalarParameterValue(TEXT("Flex"), Looks[K].Flex * (Slot == PlantHerbs::Stems ? 0.3f : 1.f));
-				M->SetScalarParameterValue(TEXT("Roughness"), Looks[K].Roughness);
+				M->SetScalarParameterValue(TEXT("Flex"), SeabedLooks[K].Flex * (Slot == PlantHerbs::Stems ? 0.3f : 1.f));
+				M->SetScalarParameterValue(TEXT("Roughness"), SeabedLooks[K].Roughness);
 				C->SetMaterial(Slot, M);
 			}
 		}
@@ -298,7 +298,7 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 	// the season thins what grows (the plant state's share of fronds)
 	auto Present = [&](int32 K)
 	{
-		const FPlantSpecies* S = Looks[K].Species ? PlantSpeciesLibrary::Find(FName(Looks[K].Species)) : nullptr;
+		const FPlantSpecies* S = SeabedLooks[K].Species ? PlantSpeciesLibrary::Find(FName(SeabedLooks[K].Species)) : nullptr;
 		return S ? PlantHerbs::State(*S, 1u, 5.f, DayNow(GetWorld(), &SkyRef)).Present : 1.f;
 	};
 	const float CladoNow = Present(Cladophora), LettuceNow = Present(SeaLettuce), EelNow = Present(Eelgrass);
@@ -322,10 +322,10 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 			{
 				continue;
 			}
-			FRng R{ TileHash(X, Y, 77) };
+			FSeabedRng R{ TileHash(X, Y, 77) };
 			auto Place = [&](double PX, double PY, float& OutZ, float& OutDepth) -> bool
 			{
-				if (FVector2D::DistSquared(FVector2D(PX, PY), Hatch) < FMath::Square(KeepClear + 150.0)) return false;
+				if (FVector2D::DistSquared(FVector2D(PX, PY), SeabedHatch) < FMath::Square(KeepClear + 150.0)) return false;
 				bool bOk;
 				OutZ = GroundZ(PX, PY, bOk);
 				OutDepth = (SeaZ - OutZ) * 0.01f;
@@ -474,7 +474,7 @@ void ULyudSeabedComponent::UpdateJellies(const FVector& Eye, float Dt)
 	const int32 Want = (Day > 165.f && Day < 320.f) ? FMath::Max(Jellyfish, 0) : 0;
 	const float SeaZ = Sea->SeaLevel();
 	const float Box = FMath::Min(AppliedRadius, 1100.f);
-	FRng R{ uint32(Clock * 1000.0) + 13u };
+	FSeabedRng R{ uint32(Clock * 1000.0) + 13u };
 	auto Column = [&](const FVector2D& XY, float& Lo, float& Hi) -> bool
 	{
 		const float D = Sea->DepthAt(FVector(XY, 0.0));
@@ -625,7 +625,7 @@ void ULyudSeabedComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		{
 			for (int32 V = 0; V < Variants; V++)
 			{
-				Mesh(K, V)->SetCullDistances(0, int32(FMath::Min(Looks[K].Cull, Rad * 1.2f)));
+				Mesh(K, V)->SetCullDistances(0, int32(FMath::Min(SeabedLooks[K].Cull, Rad * 1.2f)));
 			}
 		}
 		Rebuild(Eye);
@@ -674,7 +674,7 @@ FString ULyudSeabedComponent::GetDebugReport() const
 	{
 		int32 N = 0;
 		for (int32 V = 0; V < Variants; V++) N += Mesh(K, V) ? Mesh(K, V)->GetInstanceCount() : 0;
-		S += FString::Printf(TEXT(" %s %d"), Looks[K].Name, N);
+		S += FString::Printf(TEXT(" %s %d"), SeabedLooks[K].Name, N);
 	}
 	return S;
 }

@@ -18,7 +18,7 @@ namespace LyudPeople
 		/** How much each need grows by itself per hour awake (Tired: per hour awake; while asleep it is the sleep's). */
 		const float Grow[NumNeeds] = { 0.17f, 0.062f, 0.08f, 0.09f, 0.035f, 0.035f, 0.05f };
 
-		float Clamp01(float V) { return V < 0.f ? 0.f : (V > 1.f ? 1.f : V); }
+		float PeopleSimClamp01(float V) { return V < 0.f ? 0.f : (V > 1.f ? 1.f : V); }
 
 		std::string ReadFile(const std::string& Path)
 		{
@@ -58,7 +58,7 @@ namespace LyudPeople
 			}
 		}
 
-		float YawTo(const V3& From, const V3& To)
+		float PeopleSimYawTo(const V3& From, const V3& To)
 		{
 			return std::atan2(To.Y - From.Y, To.X - From.X) * 57.29578f;
 		}
@@ -4029,7 +4029,7 @@ namespace LyudPeople
 			{
 				V -= 0.9f * H;
 			}
-			P.N[N] = Clamp01(V);
+			P.N[N] = PeopleSimClamp01(V);
 		}
 	}
 
@@ -4159,7 +4159,7 @@ namespace LyudPeople
 			if (For > 0.f && bStill)
 			{
 				P.Speed = 0.f;
-				P.Yaw = YawTo(P.Pos, Q->Pos);
+				P.Yaw = PeopleSimYawTo(P.Pos, Q->Pos);
 				P.Pose = P.DoorFor > 0.f ? EPose::Stand : EPose::Talk;
 				return;
 			}
@@ -4199,7 +4199,7 @@ namespace LyudPeople
 			const float L = bLine ? D.Len() : D.Len2D();
 			if (L > 0.01f)
 			{
-				P.Yaw = YawTo(P.Pos, W.P);
+				P.Yaw = PeopleSimYawTo(P.Pos, W.P);
 			}
 			P.bIndoors = bIn;
 			if (L <= Budget)
@@ -4425,7 +4425,7 @@ namespace LyudPeople
 		{
 			// a holiday: face the stage (or the fireworks over the sea) if there is one, else the spot's way
 			const FGathering* G = GatheringAt(Sl.Place);
-			P.Yaw = G && G->bFace ? YawTo(P.Pos, G->Face) : Sl.Yaw;
+			P.Yaw = G && G->bFace ? PeopleSimYawTo(P.Pos, G->Face) : Sl.Yaw;
 		}
 	}
 
@@ -4707,7 +4707,7 @@ namespace LyudPeople
 		const float T = Seg > 1e-4f ? (S - Pl.LoopS[I]) / Seg : 0.f;
 		if (OutYaw)
 		{
-			*OutYaw = YawTo(A, B);
+			*OutYaw = PeopleSimYawTo(A, B);
 		}
 		return A + (B - A) * T;
 	}
@@ -4789,7 +4789,7 @@ namespace LyudPeople
 					P.Pose = EPose::Talk;
 					if ((Q.Pos - P.Pos).Len2D() > 0.05f)
 					{
-						P.Yaw = YawTo(P.Pos, Q.Pos);
+						P.Yaw = PeopleSimYawTo(P.Pos, Q.Pos);
 					}
 				}
 			}
@@ -5047,7 +5047,7 @@ namespace LyudPeople
 		V3 At = Sl.Pos + (Sl.SnowTo - Sl.Pos) * P.SweepT;
 		At.Z = GroundAt(At);
 		P.Pos = At;
-		P.Yaw = YawTo(Sl.Pos, Sl.SnowTo);
+		P.Yaw = PeopleSimYawTo(Sl.Pos, Sl.SnowTo);
 		P.Pose = EPose::Shovel;
 		P.Speed = Pace;
 		if (P.SweepT >= 1.f || P.SweepT - P.SweepSent > 0.04f)
@@ -5159,7 +5159,7 @@ namespace LyudPeople
 					Sl.SnowJob = Jb.Job;
 					Sl.Pos = Sl.Approach = Jb.From;
 					Sl.SnowTo = Jb.To;
-					Sl.Yaw = YawTo(Jb.From, Jb.To);
+					Sl.Yaw = PeopleSimYawTo(Jb.From, Jb.To);
 					J++;
 					break;
 				}
@@ -5249,8 +5249,8 @@ namespace LyudPeople
 				{
 					Q.Pose = EPose::Talk;
 				}
-				P.Yaw = YawTo(P.Pos, Q.Pos);
-				Q.Yaw = YawTo(Q.Pos, P.Pos);
+				P.Yaw = PeopleSimYawTo(P.Pos, Q.Pos);
+				Q.Yaw = PeopleSimYawTo(Q.Pos, P.Pos);
 				Emit(EEvent::TalkStart, P, Q.Id);
 			}
 		}
@@ -5650,7 +5650,7 @@ namespace LyudPeople
 						const float L = D.Len();
 						if (L > 0.01f)
 						{
-							P.Yaw = YawTo(P.Pos, P.Path[P.PathI].P);
+							P.Yaw = PeopleSimYawTo(P.Pos, P.Path[P.PathI].P);
 						}
 						if (L <= Budget)
 						{
@@ -5698,7 +5698,7 @@ namespace LyudPeople
 						else if (P.Partner >= 0)
 						{
 							P.Pose = EPose::Talk;
-							P.Yaw = YawTo(P.Pos, People[P.Partner].Pos);
+							P.Yaw = PeopleSimYawTo(P.Pos, People[P.Partner].Pos);
 						}
 						else
 						{
@@ -5733,7 +5733,7 @@ namespace LyudPeople
 					const int Kid = ChildToMind(P);
 					if (Kid >= 0 && (People[(size_t)Kid].Pos - P.Pos).Len2D() > 1.f)
 					{
-						P.Yaw = YawTo(P.Pos, People[(size_t)Kid].Pos);
+						P.Yaw = PeopleSimYawTo(P.Pos, People[(size_t)Kid].Pos);
 					}
 				}
 				break;
@@ -5832,9 +5832,9 @@ namespace LyudPeople
 			{
 				Awake += 24.f;
 			}
-			P.N[(int)ENeed::Tired] = Clamp01(Awake * 0.055f);
+			P.N[(int)ENeed::Tired] = PeopleSimClamp01(Awake * 0.055f);
 			const float SinceMeal = std::fmod(Awake + 24.f, 5.f);
-			P.N[(int)ENeed::Hunger] = Clamp01(0.1f + SinceMeal * 0.15f);
+			P.N[(int)ENeed::Hunger] = PeopleSimClamp01(0.1f + SinceMeal * 0.15f);
 			if (P.Home >= 0)
 			{
 				P.Pos = Places[P.Home].Portal;

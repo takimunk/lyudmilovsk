@@ -94,7 +94,7 @@ namespace
 		return Out;
 	}
 
-	FVector Vec(const TSharedPtr<FJsonObject>& O, const TCHAR* Key)
+	FVector StationHallVec(const TSharedPtr<FJsonObject>& O, const TCHAR* Key)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
 		FVector V = FVector::ZeroVector;
@@ -207,7 +207,7 @@ void ALyudStationHall::Setup(ALyudCableway* InWay, int32 InStation, const FStrin
 			UPointLightComponent* L = NewObject<UPointLightComponent>(this);
 			L->SetupAttachment(RootComponent);
 			L->SetMobility(EComponentMobility::Movable);
-			L->SetRelativeLocation(Vec(O, TEXT("at")));
+			L->SetRelativeLocation(StationHallVec(O, TEXT("at")));
 			L->SetIntensityUnits(ELightUnits::Lumens);
 			L->SetIntensity(O->HasField(TEXT("lumens")) ? O->GetNumberField(TEXT("lumens")) : 800.f);
 			L->SetAttenuationRadius(O->HasField(TEXT("radius")) ? O->GetNumberField(TEXT("radius")) : 600.f);
@@ -218,7 +218,7 @@ void ALyudStationHall::Setup(ALyudCableway* InWay, int32 InStation, const FStrin
 			L->SetVisibility(false);
 			L->RegisterComponent();
 			Lights.Add(L);
-			Sum += Vec(O, TEXT("at"));
+			Sum += StationHallVec(O, TEXT("at"));
 		}
 	}
 	Middle = C.TransformPosition(Lights.Num() ? FVector(Sum.X / Lights.Num(), Sum.Y / Lights.Num(), 150.f) : FVector(0, 0, 150.f));
@@ -233,7 +233,7 @@ void ALyudStationHall::Setup(ALyudCableway* InWay, int32 InStation, const FStrin
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			FSlot S;
-			S.At = C.TransformPosition(Vec(O, TEXT("at")));
+			S.At = C.TransformPosition(StationHallVec(O, TEXT("at")));
 			S.Yaw = C.Rotator().Yaw + O->GetNumberField(TEXT("yaw"));
 			if (bSeat)
 			{
@@ -259,7 +259,7 @@ void ALyudStationHall::Setup(ALyudCableway* InWay, int32 InStation, const FStrin
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			FPerson P;
 			P.Role = FName(*O->GetStringField(TEXT("role")));
-			P.At = C.TransformPosition(Vec(O, TEXT("at")));
+			P.At = C.TransformPosition(StationHallVec(O, TEXT("at")));
 			P.Yaw = C.Rotator().Yaw + O->GetNumberField(TEXT("yaw"));
 			P.Pose = (uint8)(P.Role == TEXT("attendant") ? EPersonPose::Look : EPersonPose::Stand);
 			StaffPlan.Add(P);
@@ -268,7 +268,7 @@ void ALyudStationHall::Setup(ALyudCableway* InWay, int32 InStation, const FStrin
 	const TSharedPtr<FJsonObject>* Counter = nullptr;
 	if (Hall->TryGetObjectField(TEXT("counter"), Counter))
 	{
-		CounterAt = C.TransformPosition(Vec(*Counter, TEXT("at")));
+		CounterAt = C.TransformPosition(StationHallVec(*Counter, TEXT("at")));
 		(*Counter)->TryGetStringField(TEXT("shop"), Shop);
 	}
 	// the models (halls.py: away townsfolk, each with a pool model to fall back on)

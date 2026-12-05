@@ -15,9 +15,9 @@ namespace
 {
 	TAutoConsoleVariable<int32> CVarGrade(TEXT("lyud.Grade"), 1, TEXT("0: no seasonal/weather colour grade outdoors (A/B)."));
 	TAutoConsoleVariable<float> CVarStrength(TEXT("lyud.Grade.Strength"), 1.f, TEXT("Scales the seasonal/weather colour grade (1 = as designed; it is meant to go unnoticed)."));
-	TAutoConsoleVariable<int32> CVarDebug(TEXT("lyud.Grade.Debug"), 0, TEXT("1: print the colour grade's inputs on screen."));
+	TAutoConsoleVariable<int32> CVarGradeDebug(TEXT("lyud.Grade.Debug"), 0, TEXT("1: print the colour grade's inputs on screen."));
 
-	float Smooth(float A, float B, float X)
+	float GradeSmooth(float A, float B, float X)
 	{
 		const float T = FMath::Clamp((X - A) / (B - A), 0.f, 1.f);
 		return T * T * (3.f - 2.f * T);
@@ -109,20 +109,20 @@ void ULyudGradeSubsystem::Tick(float DeltaTime)
 	const float SunAlt = float(LyudWeather::SunElevationDeg(Hours, C));
 	const double Doy = LyudWeather::DayOfYearOf(Hours);
 	// 1 in mid-winter .. 0 in mid-summer, the snow on the ground adding to the winter's look
-	const float Winter = FMath::Clamp(float(0.5 + 0.5 * FMath::Cos(2.0 * PI * (Doy - C.ColdestDay) / 365.25)) + 0.3f * Smooth(2.f, 20.f, W.SnowDepthCm), 0.f, 1.f);
+	const float Winter = FMath::Clamp(float(0.5 + 0.5 * FMath::Cos(2.0 * PI * (Doy - C.ColdestDay) / 365.25)) + 0.3f * GradeSmooth(2.f, 20.f, W.SnowDepthCm), 0.f, 1.f);
 	const float Summer = 1.f - Winter;
 
 	// the times of day: dusk and night (the blue hour first), the day, the low golden sun
-	const float Dark = 1.f - Smooth(-8.f, 4.f, SunAlt);
-	const float Day = Smooth(2.f, 20.f, SunAlt);
-	const float GoldenSun = Smooth(-1.f, 4.f, SunAlt) * Smooth(16.f, 7.f, SunAlt);
-	const float Clear = 1.f - Smooth(0.5f, 0.95f, W.CloudCover);
-	const float Rain = Smooth(0.1f, 3.f, W.PrecipRate);
+	const float Dark = 1.f - GradeSmooth(-8.f, 4.f, SunAlt);
+	const float Day = GradeSmooth(2.f, 20.f, SunAlt);
+	const float GoldenSun = GradeSmooth(-1.f, 4.f, SunAlt) * GradeSmooth(16.f, 7.f, SunAlt);
+	const float Clear = 1.f - GradeSmooth(0.5f, 0.95f, W.CloudCover);
+	const float Rain = GradeSmooth(0.1f, 3.f, W.PrecipRate);
 
 	WinterNight = Winter * Dark;
 	SummerDay = Summer * Day * (1.f - 0.6f * W.CloudCover);
 	Golden = Summer * GoldenSun * Clear;
-	Grey = FMath::Clamp(Smooth(0.6f, 1.f, W.CloudCover) * Day * 0.7f + Rain * 0.5f, 0.f, 1.f);
+	Grey = FMath::Clamp(GradeSmooth(0.6f, 1.f, W.CloudCover) * Day * 0.7f + Rain * 0.5f, 0.f, 1.f);
 	Haze = W.Fog;
 
 	const float K = CVarGrade.GetValueOnGameThread() > 0 ? FMath::Max(CVarStrength.GetValueOnGameThread(), 0.f) : 0.f;
@@ -155,10 +155,10 @@ void ULyudGradeSubsystem::Tick(float DeltaTime)
 	// when humid, more in mist and rain; eased
 	{
 		const float Humid = FMath::Pow(FMath::Clamp(W.Humidity, 0.f, 1.f), 4.f);
-		const float Want = K > 0.f ? 0.85f + 0.1f * Summer + 0.35f * Humid + 1.2f * Smooth(20000.f, 3000.f, W.VisibilityM) : 1.f;
+		const float Want = K > 0.f ? 0.85f + 0.1f * Summer + 0.35f * Humid + 1.2f * GradeSmooth(20000.f, 3000.f, W.VisibilityM) : 1.f;
 		HazeScale = HazeScale < 0.f ? Want : FMath::FInterpTo(HazeScale, Want, DeltaTime, 0.2f);
 	}
-	if (CVarDebug.GetValueOnGameThread() > 0 && GEngine)
+	if (CVarGradeDebug.GetValueOnGameThread() > 0 && GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(int32(0x6AADE), 0.f, FColor::Orange, DebugReport());
 	}

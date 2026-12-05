@@ -27,8 +27,8 @@ namespace
 	const float PlanterTop = 50.f;          // furniture.py PLANTER_TOP
 
 	// as LyudStationBuild.cpp's: side K of the tower (core frame) and the corner after it
-	FVector SideOut(int32 K) { return FRotator(0.f, (K & 3) * 90.f, 0.f).Vector(); }
-	FVector CornerAt(int32 K, float R, float Z) { return (SideOut(K) + SideOut(K + 1)) * R + FVector(0, 0, Z); }
+	FVector StationFurnishSideOut(int32 K) { return FRotator(0.f, (K & 3) * 90.f, 0.f).Vector(); }
+	FVector StationFurnishCornerAt(int32 K, float R, float Z) { return (StationFurnishSideOut(K) + StationFurnishSideOut(K + 1)) * R + FVector(0, 0, Z); }
 
 	FVector JsonVec(const TSharedPtr<FJsonObject>& O, const TCHAR* Key)
 	{
@@ -238,13 +238,13 @@ void ALyudCableway::DressCore(int32 S, const TSharedPtr<FJsonObject>& V)
 	for (float Z = 160.f; Z < Top - 100.f; Z += 450.f, K++)
 	{
 		const int32 Sd = K & 3;
-		const FVector Out = SideOut(Sd);
+		const FVector Out = StationFurnishSideOut(Sd);
 		const FRotator Face(0.f, Sd * 90.f + 180.f, 0.f);
 		const FVector P = Out * (WallR - 8.f) + FVector(0, 0, Z + 150.f);
 		Furniture(TEXT("Poster"), FTransform(Face, P) * B.Core, K);
-		const FVector Cn = CornerAt(Sd, (bRound ? WallR * 0.7071f : WallR) - 14.f, Z + 230.f);
+		const FVector Cn = StationFurnishCornerAt(Sd, (bRound ? WallR * 0.7071f : WallR) - 14.f, Z + 230.f);
 		Furniture(TEXT("Sconce"), FTransform(FRotator(0.f, Sd * 90.f + 45.f + 180.f, 0.f), Cn) * B.Core);
-		Lamp(B.Core.TransformPosition(CornerAt(Sd, (bRound ? WallR * 0.7071f : WallR) - 60.f, Z + 220.f)), 2600.f, 650.f);
+		Lamp(B.Core.TransformPosition(StationFurnishCornerAt(Sd, (bRound ? WallR * 0.7071f : WallR) - 60.f, Z + 220.f)), 2600.f, 650.f);
 	}
 }
 

@@ -41,7 +41,7 @@ namespace
 	};
 	TSharedPtr<FDoorTest> GDoorTest;
 
-	void Check(bool bOk, const FString& What)
+	void DoorTestCheck(bool bOk, const FString& What)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("DOORTEST %s %s"), bOk ? TEXT("PASS") : TEXT("FAIL"), *What);
 		if (!bOk && GDoorTest)
@@ -194,20 +194,20 @@ static FAutoConsoleCommandWithWorld GDoorSelfTest(TEXT("Door.SelfTest"),
 			for (const TCHAR* Tag : Tags)
 			{
 				ALyudDoorBase* D = Door(Tag);
-				Check(D && D->IsFullyClosed(), FString::Printf(TEXT("%s is there and starts closed"), Tag));
+				DoorTestCheck(D && D->IsFullyClosed(), FString::Printf(TEXT("%s is there and starts closed"), Tag));
 				if (D)
 				{
-					Check(D->GetClearWidth() >= MinDoorClearWidth && D->GetClearHeight() >= MinDoorClearHeight,
+					DoorTestCheck(D->GetClearWidth() >= MinDoorClearWidth && D->GetClearHeight() >= MinDoorClearHeight,
 						FString::Printf(TEXT("%s clear %.0f x %.0f >= %.0f x %.0f"), Tag, D->GetClearWidth(), D->GetClearHeight(), MinDoorClearWidth, MinDoorClearHeight));
 				}
 			}
 			const ALyudDoor* Std = Cast<ALyudDoor>(Door(TEXT("DoorTest_Std")));
 			const ALyudDoor* Dbl = Cast<ALyudDoor>(Door(TEXT("DoorTest_Double")));
-			Check(Std && FMath::IsNearlyEqual(Std->ActualClearWidth, StandardDoorClearWidth) && FMath::IsNearlyEqual(Std->HoleWidth, StandardDoorClearWidth + 2.f * DoorLiningThickness + DoorLeafThickness),
+			DoorTestCheck(Std && FMath::IsNearlyEqual(Std->ActualClearWidth, StandardDoorClearWidth) && FMath::IsNearlyEqual(Std->HoleWidth, StandardDoorClearWidth + 2.f * DoorLiningThickness + DoorLeafThickness),
 				TEXT("standard door: clear 110, hole = clear + linings + leaf"));
-			Check(Dbl && FMath::IsNearlyEqual(Dbl->ActualClearWidth, DoubleDoorClearWidth) && FMath::IsNearlyEqual(Dbl->ActualClearHeight, DoubleDoorClearHeight), TEXT("double door: clear 150 x 230"));
+			DoorTestCheck(Dbl && FMath::IsNearlyEqual(Dbl->ActualClearWidth, DoubleDoorClearWidth) && FMath::IsNearlyEqual(Dbl->ActualClearHeight, DoubleDoorClearHeight), TEXT("double door: clear 150 x 230"));
 			const ALyudDoor* Small = Cast<ALyudDoor>(Door(TEXT("DoorTest_SmallHole")));
-			Check(Small && Small->bBelowStandard, TEXT("a door fitted to a 110 cm hole is flagged below the standard"));
+			DoorTestCheck(Small && Small->bBelowStandard, TEXT("a door fitted to a 110 cm hole is flagged below the standard"));
 		} });
 		T.Steps.Add({ 0.2f, [W, Door]()
 		{
@@ -218,12 +218,12 @@ static FAutoConsoleCommandWithWorld GDoorSelfTest(TEXT("Door.SelfTest"),
 			Params.AddIgnoredActor(UGameplayStatics::GetPlayerPawn(W(), 0));
 			const FVector C = D->GetPassageCenter() + FVector(0.f, 0.f, 100.f);
 			const bool bHit = W()->SweepSingleByChannel(Hit, C - D->GetPassageNormal() * 150.f, C + D->GetPassageNormal() * 150.f, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(25.f), Params);
-			Check(bHit && Hit.GetActor() == D, TEXT("the shut leaf blocks a pawn"));
+			DoorTestCheck(bHit && Hit.GetActor() == D, TEXT("the shut leaf blocks a pawn"));
 			PlaceHero(W(), FVector(-170.f, -600.f, 0.f), 0.f);
 		} });
 		T.Steps.Add({ 1.0f, [&T, W, Door, Shot]()
 		{
-			Check(ULyudDoorSubsystem::Get(W())->DoorInView() == Door(TEXT("DoorTest_Std")), TEXT("looking at the standard door from 1.7 m: it is the one in view"));
+			DoorTestCheck(ULyudDoorSubsystem::Get(W())->DoorInView() == Door(TEXT("DoorTest_Std")), TEXT("looking at the standard door from 1.7 m: it is the one in view"));
 			Shot(TEXT("door_std_closed"));
 		} });
 		T.Steps.Add({ 0.5f, [&T, W]()
@@ -235,9 +235,9 @@ static FAutoConsoleCommandWithWorld GDoorSelfTest(TEXT("Door.SelfTest"),
 		T.Steps.Add({ 2.5f, [&T, W, Door, Shot]()
 		{
 			ALyudDoorBase* D = Door(TEXT("DoorTest_Std"));
-			Check(D->IsPassable(), FString::Printf(TEXT("E opened it (openness %.2f)"), D->GetOpenness()));
-			Check(Door(TEXT("DoorTest_Wide"))->IsFullyClosed(), TEXT("E opened only the door in view"));
-			Check(StandardBodyFits(W(), D), TEXT("standard door: a 108 x 210 body fits through, leaf open"));
+			DoorTestCheck(D->IsPassable(), FString::Printf(TEXT("E opened it (openness %.2f)"), D->GetOpenness()));
+			DoorTestCheck(Door(TEXT("DoorTest_Wide"))->IsFullyClosed(), TEXT("E opened only the door in view"));
+			DoorTestCheck(StandardBodyFits(W(), D), TEXT("standard door: a 108 x 210 body fits through, leaf open"));
 			Shot(TEXT("door_std_open"));
 			T.HeroWalk = FVector(260.f, -600.f, 0.f);
 			T.bHeroWalk = true;
@@ -245,7 +245,7 @@ static FAutoConsoleCommandWithWorld GDoorSelfTest(TEXT("Door.SelfTest"),
 		T.Steps.Add({ 4.f, [&T, W, Door, Hero]()
 		{
 			T.bHeroWalk = false;
-			Check(Hero()->GetActorLocation().X > 200.f, FString::Printf(TEXT("the hero walked through (x %.0f)"), Hero()->GetActorLocation().X));
+			DoorTestCheck(Hero()->GetActorLocation().X > 200.f, FString::Printf(TEXT("the hero walked through (x %.0f)"), Hero()->GetActorLocation().X));
 			// 2 m back: out of the leaf's sweep, the doorway within reach of E
 			PlaceHero(W(), FVector(200.f, -600.f, 0.f), 180.f);
 		} });
@@ -257,15 +257,15 @@ static FAutoConsoleCommandWithWorld GDoorSelfTest(TEXT("Door.SelfTest"),
 		T.Steps.Add({ 1.5f, [W, Door]()
 		{
 			ALyudDoorBase* D = Door(TEXT("DoorTest_Std"));
-			Check(D->IsFullyClosed(), FString::Printf(TEXT("E from the other side shut it (openness %.2f)"), D->GetOpenness()));
+			DoorTestCheck(D->IsFullyClosed(), FString::Printf(TEXT("E from the other side shut it (openness %.2f)"), D->GetOpenness()));
 			// open the others for the fit checks
 			Door(TEXT("DoorTest_Wide"))->Open();
 			Door(TEXT("DoorTest_Double"))->Open();
 		} });
 		T.Steps.Add({ 1.5f, [W, Door]()
 		{
-			Check(StandardBodyFits(W(), Door(TEXT("DoorTest_Wide"))), TEXT("wide door: the standard body fits through"));
-			Check(StandardBodyFits(W(), Door(TEXT("DoorTest_Double"))), TEXT("double door: the standard body fits through"));
+			DoorTestCheck(StandardBodyFits(W(), Door(TEXT("DoorTest_Wide"))), TEXT("wide door: the standard body fits through"));
+			DoorTestCheck(StandardBodyFits(W(), Door(TEXT("DoorTest_Double"))), TEXT("double door: the standard body fits through"));
 			Door(TEXT("DoorTest_Wide"))->Close();
 			Door(TEXT("DoorTest_Double"))->Close();
 			// someone in the sweep: an open door waits before shutting
@@ -280,14 +280,14 @@ static FAutoConsoleCommandWithWorld GDoorSelfTest(TEXT("Door.SelfTest"),
 		T.Steps.Add({ 1.5f, [W, Door]()
 		{
 			ALyudDoorBase* D = Door(TEXT("DoorTest_Std"));
-			Check(D->GetOpenness() > 0.99f, FString::Printf(TEXT("it does not shut on the hero standing in its sweep (openness %.2f)"), D->GetOpenness()));
+			DoorTestCheck(D->GetOpenness() > 0.99f, FString::Printf(TEXT("it does not shut on the hero standing in its sweep (openness %.2f)"), D->GetOpenness()));
 			PlaceHero(W(), FVector(-300.f, -600.f, 0.f), 0.f);
 		} });
 		T.Steps.Add({ 1.5f, [Door]()
 		{
 			ALyudDoorBase* D = Door(TEXT("DoorTest_Std"));
-			Check(D->IsFullyClosed(), FString::Printf(TEXT("then shuts once the hero stepped out (openness %.2f)"), D->GetOpenness()));
-			Check(Door(TEXT("DoorTest_Wide"))->IsFullyClosed() && Door(TEXT("DoorTest_Double"))->IsFullyClosed(), TEXT("wide and double shut again"));
+			DoorTestCheck(D->IsFullyClosed(), FString::Printf(TEXT("then shuts once the hero stepped out (openness %.2f)"), D->GetOpenness()));
+			DoorTestCheck(Door(TEXT("DoorTest_Wide"))->IsFullyClosed() && Door(TEXT("DoorTest_Double"))->IsFullyClosed(), TEXT("wide and double shut again"));
 		} });
 		// NPCs: one plans with the door API through the wide door, one just walks into the double door from the swing side
 		T.Steps.Add({ 0.2f, [W]()
@@ -298,7 +298,7 @@ static FAutoConsoleCommandWithWorld GDoorSelfTest(TEXT("Door.SelfTest"),
 		} });
 		T.Steps.Add({ 2.f, [Door, Shot]()
 		{
-			Check(Door(TEXT("DoorTest_Wide"))->IsOpen(), TEXT("the wide door opens for the NPC coming to it"));
+			DoorTestCheck(Door(TEXT("DoorTest_Wide"))->IsOpen(), TEXT("the wide door opens for the NPC coming to it"));
 			Shot(TEXT("door_npc"));
 		} });
 		T.Steps.Add({ 8.f, [&T, Door]()
@@ -306,15 +306,15 @@ static FAutoConsoleCommandWithWorld GDoorSelfTest(TEXT("Door.SelfTest"),
 			const ACharacter* A = T.Walkers[0].Body.Get();
 			const ACharacter* B = T.Walkers[1].Body.Get();
 			const ACharacter* L = T.Walkers[2].Body.Get();
-			Check(A && A->GetActorLocation().X > 300.f, FString::Printf(TEXT("the NPC using the door API went through the wide door (x %.0f)"), A ? A->GetActorLocation().X : 0.f));
-			Check(B && B->GetActorLocation().X < -300.f, FString::Printf(TEXT("the NPC that just walks went through the double door from the swing side (x %.0f)"), B ? B->GetActorLocation().X : 0.f));
-			Check(L && L->GetActorLocation().X < 0.f, FString::Printf(TEXT("nobody gets through the locked door (x %.0f)"), L ? L->GetActorLocation().X : 0.f));
-			Check(Door(TEXT("DoorTest_Locked"))->IsFullyClosed(), TEXT("the locked door stayed shut"));
+			DoorTestCheck(A && A->GetActorLocation().X > 300.f, FString::Printf(TEXT("the NPC using the door API went through the wide door (x %.0f)"), A ? A->GetActorLocation().X : 0.f));
+			DoorTestCheck(B && B->GetActorLocation().X < -300.f, FString::Printf(TEXT("the NPC that just walks went through the double door from the swing side (x %.0f)"), B ? B->GetActorLocation().X : 0.f));
+			DoorTestCheck(L && L->GetActorLocation().X < 0.f, FString::Printf(TEXT("nobody gets through the locked door (x %.0f)"), L ? L->GetActorLocation().X : 0.f));
+			DoorTestCheck(Door(TEXT("DoorTest_Locked"))->IsFullyClosed(), TEXT("the locked door stayed shut"));
 		} });
 		T.Steps.Add({ 4.f, [Door]()
 		{
-			Check(Door(TEXT("DoorTest_Wide"))->IsFullyClosed(), FString::Printf(TEXT("the wide door shut behind the NPC (openness %.2f)"), Door(TEXT("DoorTest_Wide"))->GetOpenness()));
-			Check(Door(TEXT("DoorTest_Double"))->IsFullyClosed(), FString::Printf(TEXT("the double door shut behind the NPC (openness %.2f)"), Door(TEXT("DoorTest_Double"))->GetOpenness()));
+			DoorTestCheck(Door(TEXT("DoorTest_Wide"))->IsFullyClosed(), FString::Printf(TEXT("the wide door shut behind the NPC (openness %.2f)"), Door(TEXT("DoorTest_Wide"))->GetOpenness()));
+			DoorTestCheck(Door(TEXT("DoorTest_Double"))->IsFullyClosed(), FString::Printf(TEXT("the double door shut behind the NPC (openness %.2f)"), Door(TEXT("DoorTest_Double"))->GetOpenness()));
 		} });
 		T.Steps.Add({ 0.2f, [&T, W]()
 		{
@@ -335,7 +335,7 @@ static FAutoConsoleCommandWithWorld GDoorSelfTest(TEXT("Door.SelfTest"),
 		} });
 		T.Steps.Add({ 1.5f, [&T, W, Door]()
 		{
-			Check(Door(TEXT("DoorTest_Locked"))->IsFullyClosed(), TEXT("E does not open a locked door"));
+			DoorTestCheck(Door(TEXT("DoorTest_Locked"))->IsFullyClosed(), TEXT("E does not open a locked door"));
 			// the state the save/load check expects (test_doors.py): standard open, wide shut, double open, locked locked
 			Door(TEXT("DoorTest_Std"))->Open();
 			Door(TEXT("DoorTest_Double"))->Open();
@@ -386,8 +386,8 @@ static FAutoConsoleCommandWithWorld GDoorCheckSaved(TEXT("Door.CheckSaved"),
 		const ALyudDoorBase* Wide = Is(TEXT("DoorTest_Wide"));
 		const ALyudDoorBase* Dbl = Is(TEXT("DoorTest_Double"));
 		const ALyudDoorBase* Locked = Is(TEXT("DoorTest_Locked"));
-		Check(Std && Std->IsPassable(), TEXT("loaded: the standard door is open again, leaf at rest open"));
-		Check(Wide && Wide->IsFullyClosed(), TEXT("loaded: the wide door is shut again"));
-		Check(Dbl && Dbl->IsPassable(), TEXT("loaded: the double door is open again"));
-		Check(Locked && Locked->bLocked && Locked->IsFullyClosed(), TEXT("loaded: the locked door is still locked and shut"));
+		DoorTestCheck(Std && Std->IsPassable(), TEXT("loaded: the standard door is open again, leaf at rest open"));
+		DoorTestCheck(Wide && Wide->IsFullyClosed(), TEXT("loaded: the wide door is shut again"));
+		DoorTestCheck(Dbl && Dbl->IsPassable(), TEXT("loaded: the double door is open again"));
+		DoorTestCheck(Locked && Locked->bLocked && Locked->IsFullyClosed(), TEXT("loaded: the locked door is still locked and shut"));
 	}));

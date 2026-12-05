@@ -8,7 +8,7 @@ namespace LyudWeather
 {
 	namespace
 	{
-		constexpr double Pi = 3.14159265358979323846;
+		constexpr double WindModelPi = 3.14159265358979323846;
 
 		/** 32-bit integer hash to 0..1; the HLSL mirror uses the same constants (tools/sea/sea_hlsl.py). */
 		float Hash(uint32_t X, uint32_t Y, uint32_t Z, uint32_t Seed)
@@ -21,10 +21,10 @@ namespace LyudWeather
 		}
 
 		double Quintic(double T) { return T * T * T * (T * (T * 6.0 - 15.0) + 10.0); }
-		double Clamp(double V, double A, double B) { return std::min(std::max(V, A), B); }
-		double SmoothStep(double A, double B, double X)
+		double WindModelClamp(double V, double A, double B) { return std::min(std::max(V, A), B); }
+		double WindModelSmoothStep(double A, double B, double X)
 		{
-			const double T = Clamp((X - A) / (B - A), 0.0, 1.0);
+			const double T = WindModelClamp((X - A) / (B - A), 0.0, 1.0);
 			return T * T * (3.0 - 2.0 * T);
 		}
 		uint32_t Wrap(int64_t I, int Period) { return uint32_t(((I % Period) + Period) % Period); }
@@ -32,14 +32,14 @@ namespace LyudWeather
 		/** Bearing (compass, degrees) -> world unit vector pointing that way (north +Y, east -X). */
 		void BearingToWorld(double Deg, float& X, float& Y)
 		{
-			const double R = Deg * Pi / 180.0;
+			const double R = Deg * WindModelPi / 180.0;
 			X = float(-std::sin(R));
 			Y = float(std::cos(R));
 		}
 
 		double WorldToBearing(double X, double Y)
 		{
-			double D = std::atan2(-X, Y) * 180.0 / Pi;
+			double D = std::atan2(-X, Y) * 180.0 / WindModelPi;
 			return D < 0.0 ? D + 360.0 : D;
 		}
 	}
@@ -85,10 +85,10 @@ namespace LyudWeather
 		const double Days = Hours / 24.0;
 		const double HourOfDay = Hours - std::floor(Days) * 24.0;
 		const double DayOfYear = std::fmod(Days, 365.2425) + 1.0;
-		const double Decl = -23.44 * std::cos(2.0 * Pi * (DayOfYear + 10.0) / 365.25) * Pi / 180.0;
-		const double Lat = P.LatitudeDeg * Pi / 180.0;
-		const double CosH = Clamp(-std::tan(Lat) * std::tan(Decl), -1.0, 1.0);
-		const double HalfDay = std::acos(CosH) / Pi * 12.0;
+		const double Decl = -23.44 * std::cos(2.0 * WindModelPi * (DayOfYear + 10.0) / 365.25) * WindModelPi / 180.0;
+		const double Lat = P.LatitudeDeg * WindModelPi / 180.0;
+		const double CosH = WindModelClamp(-std::tan(Lat) * std::tan(Decl), -1.0, 1.0);
+		const double HalfDay = std::acos(CosH) / WindModelPi * 12.0;
 		const double Noon = 12.0 + P.UtcOffsetHours - P.LongitudeDeg / 15.0;
 		const double Rise = Noon - HalfDay, Set = Noon + HalfDay;
 		// the air is stirred from an hour after sunrise until a little before sunset, most a couple of hours after noon
@@ -97,10 +97,10 @@ namespace LyudWeather
 		{
 			return 0.f;
 		}
-		const double Shape = std::sin(Pi * std::pow(X, 1.25));
+		const double Shape = std::sin(WindModelPi * std::pow(X, 1.25));
 		// a low winter sun stirs the air less than a high summer one
-		const double NoonElevation = 90.0 - P.LatitudeDeg + Decl * 180.0 / Pi;
-		return float(Shape * Clamp(NoonElevation / 45.0, 0.4, 1.0));
+		const double NoonElevation = 90.0 - P.LatitudeDeg + Decl * 180.0 / WindModelPi;
+		return float(Shape * WindModelClamp(NoonElevation / 45.0, 0.4, 1.0));
 	}
 
 	FWindState Regime(double Hours, const FWindParams& P)
@@ -114,13 +114,13 @@ namespace LyudWeather
 		// so that calm days and gales both come up instead of everything hovering near the median
 		const double SpeedN = 0.75 * SmoothNoise1(Hours / 22.0, Seed + 2) + 0.45 * SmoothNoise1(Hours / 6.0, Seed + 3);
 		const double Spread = (SpeedN < 0.0 ? -1.0 : 1.0) * std::pow(std::fabs(SpeedN), 0.7) * 1.6;
-		double Weather = Clamp(P.MedianSpeed * std::exp(P.SpeedLogSigma * Spread), P.MinSpeed, P.MaxSpeed);
+		double Weather = WindModelClamp(P.MedianSpeed * std::exp(P.SpeedLogSigma * Spread), P.MinSpeed, P.MaxSpeed);
 		if (P.bSynoptic)
 		{
 			float SynFrom = 0.f, SynSpeed = 0.f;
 			SynopticWind(Hours, SharedChain(), SynFrom, SynSpeed);
 			From = SynFrom;
-			Weather = Clamp(SynSpeed * P.MedianSpeed / 6.5, P.MinSpeed, P.MaxSpeed);
+			Weather = WindModelClamp(SynSpeed * P.MedianSpeed / 6.5, P.MinSpeed, P.MaxSpeed);
 		}
 		S.Weather = float(Weather);
 		S.Day = DayFactor(Hours, P);
@@ -128,11 +128,11 @@ namespace LyudWeather
 		float WX, WY;
 		BearingToWorld(From + 180.0, WX, WY);
 		// at night the air settles; on a quiet night it goes almost still (the ground cools and the wind lifts off it)
-		const double Night = 0.3 + (P.NightFactor - 0.3) * SmoothStep(1.5, 5.5, Weather);
+		const double Night = 0.3 + (P.NightFactor - 0.3) * WindModelSmoothStep(1.5, 5.5, Weather);
 		const double Mean = Weather * (Night + (1.0 - Night) * S.Day);
 		double VX = WX * Mean, VY = WY * Mean;
 		// the sea breeze: only felt when the weather itself is quiet
-		const double Breeze = P.SeaBreeze * S.Day * (1.0 - SmoothStep(2.5, 7.0, Weather));
+		const double Breeze = P.SeaBreeze * S.Day * (1.0 - WindModelSmoothStep(2.5, 7.0, Weather));
 		float BX, BY;
 		BearingToWorld(P.SeaBearingDeg + 180.0, BX, BY);
 		VX += BX * Breeze;
@@ -207,6 +207,6 @@ namespace LyudWeather
 	{
 		const double Z0 = bOverWater ? 0.0002 : 0.05;
 		const double Z = std::max(double(HeightAboveGroundM), 0.3);
-		return float(Clamp(std::log(Z / Z0) / std::log(10.0 / Z0), 0.0, 1.6));
+		return float(WindModelClamp(std::log(Z / Z0) / std::log(10.0 / Z0), 0.0, 1.6));
 	}
 }

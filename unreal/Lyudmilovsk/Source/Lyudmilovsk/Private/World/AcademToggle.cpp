@@ -95,7 +95,7 @@ namespace
 	const FName LampTag(TEXT("AcademLamp"));
 	const FName LitTag(TEXT("AcademLit"));
 	const float NearLampCm = 650.f;
-	bool bNight = false;
+	bool bAcademToggleNight = false;
 
 	// The room lamps cast shadows as placed (no light through the partitions): at night up to ~25 of them burn within
 	// their 40 m draw distance. A/B for that cost, off by default so the look is the level's.
@@ -267,7 +267,7 @@ namespace
 			if (ALyudSky* Sky = Cache.Sky.Get())
 			{
 				const float Alt = Sky->SunAltitude();
-				bNight = bNight ? Alt < 3.f : Alt < 0.5f;     // a little hysteresis round sunset
+				bAcademToggleNight = bAcademToggleNight ? Alt < 3.f : Alt < 0.5f;     // a little hysteresis round sunset
 			}
 			const APlayerController* PC = World->GetFirstPlayerController();
 			const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
@@ -281,7 +281,7 @@ namespace
 					continue;
 				}
 				const double EyeDistSq = FVector::DistSquared(A->GetActorLocation(), Eye);
-				const bool bWant = IsOn() && ((bNight && Lamp.bLit) || EyeDistSq < NearLampCm * NearLampCm);
+				const bool bWant = IsOn() && ((bAcademToggleNight && Lamp.bLit) || EyeDistSq < NearLampCm * NearLampCm);
 				const bool bShadow = ShadowCm <= 0.0 || EyeDistSq < ShadowCm * ShadowCm;
 				for (const TWeakObjectPtr<ULightComponent>& Weak : Lamp.Lights)
 				{

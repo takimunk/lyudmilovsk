@@ -23,7 +23,7 @@ namespace
 	constexpr float PoleTopW = 16.f, PoleTopD = 14.f;
 	constexpr float ArmLen = 190.f, ArmT = 6.3f;            // steel angle 63 x 63
 	constexpr float WireR = 0.55f;                          // aluminium conductor, ~11 mm across
-	const float Phases[] = { -75.f, -25.f, 25.f, 75.f };
+	const float WiresPhases[] = { -75.f, -25.f, 25.f, 75.f };
 
 	FVector V(const TArray<TSharedPtr<FJsonValue>>& A) { return FVector(A[0]->AsNumber(), A[1]->AsNumber(), A[2]->AsNumber()) * 100.0; }
 
@@ -162,7 +162,7 @@ bool ALyudWires::Build()
 		{
 			P.Rod(TEXT("steel"), ArmC + Across * (S * 55.f), Base + FVector(0.f, 0.f, 60.f + ArmZ - 55.f) + Dir * (PoleTopD * 0.5f + 1.f), 1.4f, 6, true, false);
 		}
-		for (const float Ph : Phases)
+		for (const float Ph : WiresPhases)
 		{
 			Insulator(P, ArmC + Across * Ph + FVector(0.f, 0.f, ArmT * 0.5f));
 		}

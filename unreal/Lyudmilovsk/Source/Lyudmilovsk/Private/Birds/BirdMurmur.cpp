@@ -9,27 +9,27 @@ namespace LyudBirds
 {
 	namespace
 	{
-		constexpr float Pi = 3.14159265f;
-		constexpr float Mass = 0.08f;          // kg, a starling
+		constexpr float BirdMurmurPi = 3.14159265f;
+		constexpr float BirdMurmurMass = 0.08f;          // kg, a starling
 		constexpr float Grav = 9.81f;
-		constexpr float H = 1.f / 25.f;        // s, the flock's step
-		constexpr float V0 = 11.f;             // m/s cruise
+		constexpr float BirdMurmurH = 1.f / 25.f;        // s, the flock's step
+		constexpr float BirdMurmurV0 = 11.f;             // m/s cruise
 		// StarDisplay's social weights (Hildenbrandt et al. 2010), as in Murmuration
-		constexpr int K = 7;
-		constexpr int KWide = 10;
+		constexpr int BirdMurmurK = 7;
+		constexpr int BirdMurmurKWide = 10;
 		constexpr float Separation = 1.f, Alignment = 0.5f, Cohesion = 1.f;
-		constexpr float HardRadius = 0.2f, Sigma = 1.37f, BlindAngle = 90.f, MaxRange = 25.f, SpeedAlign = 1.f;
+		constexpr float HardRadius = 0.2f, BirdMurmurSigma = 1.37f, BlindAngle = 90.f, BirdMurmurMaxRange = 25.f, SpeedAlign = 1.f;
 		constexpr float EscapeContagion = 40.f;
-		constexpr float MaxBank = 60.f * Pi / 180.f, MaxLift = 2.f, RollRate = 6.f, Noise = 0.01f;
+		constexpr float BirdMurmurMaxBank = 60.f * BirdMurmurPi / 180.f, MaxLift = 2.f, RollRate = 6.f, BirdMurmurNoise = 0.01f;
 		constexpr float InformedFraction = 0.12f, LeaderWeight = 0.2f, FollowShare = 0.25f;
 		constexpr float RoamR = 170.f;         // m round the roost the flock wanders
-		constexpr float Cell = 2.f;
+		constexpr float BirdMurmurCell = 2.f;
 		constexpr int HBits = 14, HSize = 1 << HBits, HMask = HSize - 1;
 
-		float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
+		float BirdMurmurClamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
 		float Hyp3(float A, float B, float C) { return std::sqrt(A * A + B * B + C * C); }
-		float Smooth(float A, float B, float X) { const float T = Clamp((X - A) / (B - A), 0.f, 1.f); return T * T * (3.f - 2.f * T); }
-		uint32_t Hash(int X, int Y, int Z) { return ((uint32_t)X * 73856093u ^ (uint32_t)Y * 19349663u ^ (uint32_t)Z * 83492791u) & HMask; }
+		float BirdMurmurSmooth(float A, float B, float X) { const float T = BirdMurmurClamp((X - A) / (B - A), 0.f, 1.f); return T * T * (3.f - 2.f * T); }
+		uint32_t BirdMurmurHash(int X, int Y, int Z) { return ((uint32_t)X * 73856093u ^ (uint32_t)Y * 19349663u ^ (uint32_t)Z * 83492791u) & HMask; }
 		float HashRnd(uint32_t A, uint32_t B)
 		{
 			uint32_t Hh = A * 0x9E3779B1u ^ (B + 0x7F4A7C15u) * 0x85EBCA77u;
@@ -132,7 +132,7 @@ namespace LyudBirds
 		FBird& B = W.Birds[Id];
 		if (B.Vel.Len() < 4.f)
 		{
-			B.Vel = (Centre() - B.Pos).Norm() * V0;
+			B.Vel = (Centre() - B.Pos).Norm() * BirdMurmurV0;
 		}
 		Add(W, Id);
 	}
@@ -141,11 +141,11 @@ namespace LyudBirds
 	{
 		FBird& B = W.Birds[Id];
 		// a ball round the flock, all heading the same way
-		const float A = W.Rand(B.Rng) * 2.f * Pi, R = 25.f * std::cbrt(W.Rand(B.Rng));
+		const float A = W.Rand(B.Rng) * 2.f * BirdMurmurPi, R = 25.f * std::cbrt(W.Rand(B.Rng));
 		const float E = (W.Rand(B.Rng) - 0.5f) * 0.6f;
 		const V3 Ce = Centre();
 		B.Pos = Ce + V3(std::cos(A) * R, std::sin(A) * R, E * R);
-		B.Vel = V3(std::cos(GoalT + 1.f), std::sin(GoalT + 1.f), 0.f) * V0;
+		B.Vel = V3(std::cos(GoalT + 1.f), std::sin(GoalT + 1.f), 0.f) * BirdMurmurV0;
 		B.Yaw = std::atan2(B.Vel.Y, B.Vel.X);
 		Add(W, Id);
 		bFormed = true;
@@ -191,7 +191,7 @@ namespace LyudBirds
 		const bool bLate = Hm > DescendMinutes;
 		for (int Try = 0; Try < 24; Try++)
 		{
-			const float A = Rnd() * 2.f * Pi, R = (bLate ? 60.f : RoamR) * std::sqrt(Rnd());
+			const float A = Rnd() * 2.f * BirdMurmurPi, R = (bLate ? 60.f : RoamR) * std::sqrt(Rnd());
 			V3 P = RoostC + V3(std::cos(A) * R, std::sin(A) * R, 0.f);
 			if (W.Offshore(P.X, P.Y) > MaxOff * 0.3f)
 			{
@@ -265,13 +265,13 @@ namespace LyudBirds
 		}
 		Acc += Dt;
 		int Steps = 0;
-		while (Acc >= H && Steps < 8)
+		while (Acc >= BirdMurmurH && Steps < 8)
 		{
-			Sub(W, H, Hm);
-			Acc -= H;
+			Sub(W, BirdMurmurH, Hm);
+			Acc -= BirdMurmurH;
 			Steps++;
 		}
-		Acc = std::min(Acc, H);
+		Acc = std::min(Acc, BirdMurmurH);
 	}
 
 	// --- social forces (StarDisplay, as Murmuration's StarlingFlock.cpp) -----------------------------------------
@@ -288,7 +288,7 @@ namespace LyudBirds
 		for (int I = 0; I < N; I++)
 		{
 			const V3& P = W.Birds[M[I].Id].Pos;
-			const uint32_t Hh = Hash((int)std::floor(P.X / Cell), (int)std::floor(P.Y / Cell), (int)std::floor(P.Z / Cell));
+			const uint32_t Hh = BirdMurmurHash((int)std::floor(P.X / BirdMurmurCell), (int)std::floor(P.Y / BirdMurmurCell), (int)std::floor(P.Z / BirdMurmurCell));
 			CellOf[I] = (int)Hh;
 			BucketStart[Hh + 1]++;
 		}
@@ -315,10 +315,10 @@ namespace LyudBirds
 		const float X = B.Pos.X, Y = B.Pos.Y, Z = B.Pos.Z;
 		const float Sp = B.Vel.Len() + 1e-6f;
 		const float Fx = B.Vel.X / Sp, Fy = B.Vel.Y / Sp, Fz = B.Vel.Z / Sp;
-		const int Cx = (int)std::floor(X / Cell), Cy = (int)std::floor(Y / Cell), Cz = (int)std::floor(Z / Cell);
-		const float Edge = std::min({ X - Cx * Cell, (Cx + 1) * Cell - X, Y - Cy * Cell, (Cy + 1) * Cell - Y, Z - Cz * Cell, (Cz + 1) * Cell - Z });
-		const int MaxR = std::min(8, (int)std::ceil(MaxRange / Cell));
-		const float Range2 = MaxRange * MaxRange;
+		const int Cx = (int)std::floor(X / BirdMurmurCell), Cy = (int)std::floor(Y / BirdMurmurCell), Cz = (int)std::floor(Z / BirdMurmurCell);
+		const float Edge = std::min({ X - Cx * BirdMurmurCell, (Cx + 1) * BirdMurmurCell - X, Y - Cy * BirdMurmurCell, (Cy + 1) * BirdMurmurCell - Y, Z - Cz * BirdMurmurCell, (Cz + 1) * BirdMurmurCell - Z });
+		const int MaxR = std::min(8, (int)std::ceil(BirdMurmurMaxRange / BirdMurmurCell));
+		const float Range2 = BirdMurmurMaxRange * BirdMurmurMaxRange;
 		int N = 0;
 		for (int R = 0; R <= MaxR; R++)
 		{
@@ -330,7 +330,7 @@ namespace LyudBirds
 					const int Step = bShell ? 1 : std::max(1, 2 * R);
 					for (int DZ = -R; DZ <= R; DZ += Step)
 					{
-						const uint32_t Hh = Hash(Cx + DX, Cy + DY, Cz + DZ);
+						const uint32_t Hh = BirdMurmurHash(Cx + DX, Cy + DY, Cz + DZ);
 						for (int S = BucketStart[Hh]; S < BucketStart[Hh + 1]; S++)
 						{
 							const float DDX = SX[S] - X, DDY = SY[S] - Y, DDZ = SZ[S] - Z;
@@ -364,7 +364,7 @@ namespace LyudBirds
 					}
 				}
 			}
-			const float Reach = R * Cell + Edge;
+			const float Reach = R * BirdMurmurCell + Edge;
 			if (N == Kn && ND2[Kn - 1] <= Reach * Reach)
 			{
 				break;
@@ -376,12 +376,12 @@ namespace LyudBirds
 	/** One bird's social steering. Out: ax ay az, copy an escape (1/0), its direction xyz, follow the descent (1/0). */
 	void FMurmuration::Solve(const FWorld& W, int I, float Rdt, float Hm, float* Out) const
 	{
-		const float CosBlind = -std::cos(BlindAngle * 0.5f * Pi / 180.f);
-		const float Ws = Separation / Mass, Wa = Alignment / Mass, Wc = Cohesion / Mass;
-		const float Sig2 = Sigma * Sigma;
-		int NIdx[KWide];
-		float ND2[KWide];
-		unsigned char NVis[KWide];
+		const float CosBlind = -std::cos(BlindAngle * 0.5f * BirdMurmurPi / 180.f);
+		const float Ws = Separation / BirdMurmurMass, Wa = Alignment / BirdMurmurMass, Wc = Cohesion / BirdMurmurMass;
+		const float Sig2 = BirdMurmurSigma * BirdMurmurSigma;
+		int NIdx[BirdMurmurKWide];
+		float ND2[BirdMurmurKWide];
+		unsigned char NVis[BirdMurmurKWide];
 		for (int Q = 0; Q < 8; Q++)
 		{
 			Out[Q] = 0.f;
@@ -390,14 +390,14 @@ namespace LyudBirds
 		const FBird& B = W.Birds[F.Id];
 		const float Sp = B.Vel.Len() + 1e-3f;
 		const V3 Fw = B.Vel * (1.f / Sp);
-		const int NCount = Knn(W, I, KWide, CosBlind, NIdx, ND2, NVis);
+		const int NCount = Knn(W, I, BirdMurmurKWide, CosBlind, NIdx, ND2, NVis);
 		// the descent comes in waves: a bird follows descending neighbours (DownShare of those it flies with); late on,
 		// everybody goes
 		const auto Descent = [&](float DownShare)
 		{
 			if (Hm > DescendMinutes)
 			{
-				const float Late = Smooth(DescendMinutes, SpeciesTable()[SpeciesIdx].RoostMinutes - 6.f, Hm);
+				const float Late = BirdMurmurSmooth(DescendMinutes, SpeciesTable()[SpeciesIdx].RoostMinutes - 6.f, Hm);
 				const bool bNear = (B.Pos - RoostC).Len2D() < RoamR + 60.f;
 				if (bNear && HashRnd((uint32_t)F.Id + 7919u, Tick) < Rdt * (0.004f + 0.05f * Late + 2.f * DownShare))
 				{
@@ -426,7 +426,7 @@ namespace LyudBirds
 			const FBird& O = W.Birds[M[J].Id];
 			const float D = std::sqrt(ND2[Q]);
 			const V3 Dir = (O.Pos - B.Pos) * (1.f / D);
-			if (Q < K)
+			if (Q < BirdMurmurK)
 			{
 				const float E = D <= HardRadius ? 1.f : std::exp(-(D - HardRadius) * (D - HardRadius) / Sig2);
 				Sep -= Dir * E;
@@ -439,7 +439,7 @@ namespace LyudBirds
 			}
 			U += Dir;
 			NVisAll++;
-			if (NSoc >= K)
+			if (NSoc >= BirdMurmurK)
 			{
 				continue;
 			}
@@ -593,7 +593,7 @@ namespace LyudBirds
 		}
 
 		const float MaxOff = W.Opt.MurmurOffshore;
-		const float LeadA = LeaderWeight / Mass, FollowA = LeadA * FollowShare, ImpA = 2.f * LeaderWeight / Mass;
+		const float LeadA = LeaderWeight / BirdMurmurMass, FollowA = LeadA * FollowShare, ImpA = 2.f * LeaderWeight / BirdMurmurMass;
 		const float Pull = 10.f + 0.3f * std::sqrt((float)std::max(Fly, 1));
 		const float Wing = Sp.Wingbeat > 0.f ? Sp.Wingbeat : 12.f;
 		for (int I = N - 1; I >= 0; I--)
@@ -617,7 +617,7 @@ namespace LyudBirds
 					Remove(I);
 					continue;
 				}
-				const float Want = std::min(V0, 2.f + DL * 0.35f);
+				const float Want = std::min(BirdMurmurV0, 2.f + DL * 0.35f);
 				V3 Dv = To * (Want / DL) - B.Vel;
 				const float Acc_ = 12.f * Hh;
 				if (Dv.Len() > Acc_)
@@ -660,7 +660,7 @@ namespace LyudBirds
 				{
 					D = D * (1.f / Dist);
 					const float Away = -(D.X * Fw.X + D.Y * Fw.Y);
-					const float S = (0.02f / Mass) * 2.f * Gain * (0.5f + 0.5f * Away);
+					const float S = (0.02f / BirdMurmurMass) * 2.f * Gain * (0.5f + 0.5f * Away);
 					V3 L = D - Fw * D.Dot(Fw);
 					if (L.Len() < 0.2f)
 					{
@@ -675,7 +675,7 @@ namespace LyudBirds
 			{
 				const V3 G = Goal - B.Pos;
 				const float GH = G.Len2D() + 1e-3f;
-				const float Gy = Clamp(G.Z / std::max(GH, 20.f), -0.25f, 0.25f);
+				const float Gy = BirdMurmurClamp(G.Z / std::max(GH, 20.f), -0.25f, 0.25f);
 				V3 Want(G.X / GH, G.Y / GH, Gy);
 				Want = Want.Norm();
 				A += (Want - Fw) * LeadA;
@@ -712,15 +712,15 @@ namespace LyudBirds
 			}
 			// height: the flock's band with the bird's own offset, firmly over roofs and crowns
 			const float Alt = std::max(AltWant + F.AltN * 4.f, Ground + 6.f);
-			A.Z += Clamp((0.01f / Mass) * (Alt - B.Pos.Z), -2.f, 2.f) - 0.3f * B.Vel.Z;
+			A.Z += BirdMurmurClamp((0.01f / BirdMurmurMass) * (Alt - B.Pos.Z), -2.f, 2.f) - 0.3f * B.Vel.Z;
 			float Urgency = 0.f;
 			const float Top = W.TopZ(B.Pos.X, B.Pos.Y) + 8.f;
 			if (B.Pos.Z < Top)
 			{
 				A.Z += std::min(8.f, (Top - B.Pos.Z) * 0.8f) + std::max(0.f, -B.Vel.Z) * 1.5f;
-				Urgency = Clamp((Top - B.Pos.Z) / 8.f, 0.f, 1.f);
+				Urgency = BirdMurmurClamp((Top - B.Pos.Z) / 8.f, 0.f, 1.f);
 			}
-			A += V3(Rnd() - 0.5f, Rnd() - 0.5f, (Rnd() - 0.5f) * 0.5f) * (1.15f * Noise / Mass);
+			A += V3(Rnd() - 0.5f, Rnd() - 0.5f, (Rnd() - 0.5f) * 0.5f) * (1.15f * BirdMurmurNoise / BirdMurmurMass);
 
 			// the falcon: roll away from its path, sideways and down
 			if (!F.bEscape && F.Refractory <= 0.f)
@@ -753,7 +753,7 @@ namespace LyudBirds
 				const float Hd = 1.5f + std::max(0.f, -B.Vel.Z) * 0.7f;
 				if (Clr < Hd)
 				{
-					Urgency = std::max(Urgency, Clamp(1.f - Clr / Hd, 0.f, 1.5f));
+					Urgency = std::max(Urgency, BirdMurmurClamp(1.f - Clr / Hd, 0.f, 1.5f));
 					const float U1 = std::min(1.f, Urgency);
 					A.Z += U1 * U1 * 25.f + U1 * std::max(0.f, -B.Vel.Z) * 5.f;
 				}
@@ -778,15 +778,15 @@ namespace LyudBirds
 			const float EscRoll = F.bEscape ? 1.6f : 1.f;
 			const float Urg = std::min(1.f, Urgency);
 			float Target = std::atan2(-(Lv.X * RX + Lv.Y * RY), std::max(Lv.Dot(U0), 0.25f * Grav));
-			const float Lim = MaxBank * EscRoll * (1.f - 0.75f * Urg);
-			Target = Clamp(Target, -Lim, Lim);
-			const float RollI = RollRate * Hh * Clamp(1.f + 0.3f * F.RollN, 0.4f, 1.8f) * (1.f + Urg);
+			const float Lim = BirdMurmurMaxBank * EscRoll * (1.f - 0.75f * Urg);
+			Target = BirdMurmurClamp(Target, -Lim, Lim);
+			const float RollI = RollRate * Hh * BirdMurmurClamp(1.f + 0.3f * F.RollN, 0.4f, 1.8f) * (1.f + Urg);
 			F.Bank += (Target - F.Bank) * std::min(1.f, RollI * EscRoll * 1.5f);
 			const float CB = std::cos(F.Bank), SB = std::sin(F.Bank);
 			const V3 Yb(-RX * SB + U0.X * CB, -RY * SB + U0.Y * CB, U0.Z * CB);
 			const float LNeed = Lv.Dot(Yb);
-			const float LMax = Grav * (MaxLift * EscRoll + 2.f * Urg) * (Speed / V0) * (Speed / V0);
-			float L = Clamp(LNeed, 0.f, LMax);
+			const float LMax = Grav * (MaxLift * EscRoll + 2.f * Urg) * (Speed / BirdMurmurV0) * (Speed / BirdMurmurV0);
+			float L = BirdMurmurClamp(LNeed, 0.f, LMax);
 			// well over the flock's band a bird carries no more lift than its way down asks for. Banked to its limit (the
 			// flock passing far below pulls it hard sideways) the lift along its tilted back was more than that, and a bird
 			// thrown up over the scarp hung there and crept higher for the rest of the evening, hundreds of metres up.
@@ -794,9 +794,9 @@ namespace LyudBirds
 			{
 				L = std::min(L, std::max(0.f, Lv.Z) / Yb.Z);
 			}
-			const float Own = V0 * Clamp(1.f + 0.07f * F.SpeedN + 0.05f * F.Mood, 0.6f, 1.5f);
-			const float Vt = F.bEscape ? std::max(Own, V0) * 1.3f : Own;
-			const float Af = (Vt - Speed) / 1.f + Clamp(Fpar, -4.f, 4.f);
+			const float Own = BirdMurmurV0 * BirdMurmurClamp(1.f + 0.07f * F.SpeedN + 0.05f * F.Mood, 0.6f, 1.5f);
+			const float Vt = F.bEscape ? std::max(Own, BirdMurmurV0) * 1.3f : Own;
+			const float Af = (Vt - Speed) / 1.f + BirdMurmurClamp(Fpar, -4.f, 4.f);
 			V3 Nv = B.Vel + (Fw * Af + Yb * L - V3(0.f, 0.f, Grav)) * Hh;
 			// no climb steeper than 60 degrees. Pulled straight up (over the scarp behind the reed) at its lowest speed a bird
 			// had no gravity across its path and nothing to turn with, the speed floor below gave back what gravity took,
@@ -810,7 +810,7 @@ namespace LyudBirds
 			const float NS = Nv.Len();
 			if (NS < 7.5f || NS > 22.f)
 			{
-				Nv = Nv * (Clamp(NS, 7.5f, 22.f) / (NS + 1e-6f));
+				Nv = Nv * (BirdMurmurClamp(NS, 7.5f, 22.f) / (NS + 1e-6f));
 			}
 			// the bounds are firm: a bird near the edge of the coastal strip, or far from the roost, turns back to it hard
 			const float Off = W.Offshore(B.Pos.X, B.Pos.Y);

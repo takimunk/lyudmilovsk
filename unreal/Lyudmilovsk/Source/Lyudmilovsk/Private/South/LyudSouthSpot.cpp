@@ -24,7 +24,7 @@ namespace
 	/** A viewer lets go when the looker has stepped this far beyond its reach, cm. */
 	constexpr float ViewerLetGo = 70.f;
 
-	bool ClaimNearest(const ALyudSouthSpot* Spot, float Dist)
+	bool SouthSpotClaimNearest(const ALyudSouthSpot* Spot, float Dist)
 	{
 		if (GSpotFrame != GFrameCounter)
 		{
@@ -243,7 +243,7 @@ void ALyudSouthSpot::Tick(float DeltaTime)
 		return;
 	}
 	const bool bClose = Dist < Reach && FMath::Abs(Feet.Z - Here.Z) < 160.0;
-	const bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && ClaimNearest(this, Dist);
+	const bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && SouthSpotClaimNearest(this, Dist);
 	SetPrompt(bMine ? 1 : 0);
 	if (bMine && ANpcTalkDirector::UsePressed(PC))
 	{

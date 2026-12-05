@@ -76,7 +76,7 @@ namespace
 		return Out;
 	}
 
-	const TMap<FString, FString>& Table(const FString& Lang)
+	const TMap<FString, FString>& TextTable(const FString& Lang)
 	{
 		if (TMap<FString, FString>* T = Tables().Find(Lang))
 		{
@@ -198,10 +198,10 @@ namespace LyudText
 
 	FText Get(const FString& Key, const TArray<FStringFormatArg>& Args)
 	{
-		const FString* Found = Table(Language()).Find(Key);
+		const FString* Found = TextTable(Language()).Find(Key);
 		if (!Found)
 		{
-			Found = Table(TEXT("ru")).Find(Key);
+			Found = TextTable(TEXT("ru")).Find(Key);
 		}
 		if (!Found)
 		{

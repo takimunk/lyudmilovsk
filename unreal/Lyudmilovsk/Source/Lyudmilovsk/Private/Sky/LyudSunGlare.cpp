@@ -37,7 +37,7 @@ namespace
 	TAutoConsoleVariable<int32> CVarFreezeAtShut(TEXT("lyud.Sun.Glare.FreezeAtShut"), 0, TEXT("1: lyud.Sun.Glare.Freeze 1 is set when a blink shuts the eyes (screenshots of the blink)."));
 	TAutoConsoleVariable<float> CVarBloom(TEXT("lyud.Sun.Glare.Bloom"), 2.5f,
 		TEXT("The outdoor bloom this many times stronger while the unadapted star is in sight."));
-	TAutoConsoleVariable<float> CVarHalo(TEXT("lyud.Sun.Glare.Halo"), 1.f, TEXT("The glow in the eye round the unadapted star and the veil over the view (0 = none)."));
+	TAutoConsoleVariable<float> CVarSunGlareHalo(TEXT("lyud.Sun.Glare.Halo"), 1.f, TEXT("The glow in the eye round the unadapted star and the veil over the view (0 = none)."));
 	TAutoConsoleVariable<float> CVarAfter(TEXT("lyud.Sun.Glare.Afterimage"), 1.f, TEXT("The afterimages' strength (0 = none)."));
 	TAutoConsoleVariable<int32> CVarBlink(TEXT("lyud.Sun.Glare.Blink"), 1, TEXT("The hero squints and blinks at the sun (0: never)."));
 	TAutoConsoleVariable<int32> CVarVoice(TEXT("lyud.Sun.Glare.Voice"), 1, TEXT("The hero says \"ай\" when the sun blinds him (0: silent)."));
@@ -47,7 +47,7 @@ namespace
 	TAutoConsoleVariable<float> CVarOwEvery(TEXT("lyud.Sun.Glare.OwEvery"), 20.f, TEXT("At most one \"ай\" in this many seconds."));
 	TAutoConsoleVariable<float> CVarTraceKm(TEXT("lyud.Sun.Glare.TraceKm"), 30.f, TEXT("How far the traces toward the star look for land, trees and buildings in front of it, km."));
 	TAutoConsoleVariable<float> CVarForceAdapt(TEXT("lyud.Sun.Glare.Adapt"), -1.f, TEXT("Holds the adaptation at this 0..1 when >= 0 (tests, tuning)."));
-	TAutoConsoleVariable<int32> CVarFreeze(TEXT("lyud.Sun.Glare.Freeze"), 0, TEXT("1: the eye's state and the retina stop changing (screenshots of a blink or an afterimage)."));
+	TAutoConsoleVariable<int32> CVarSunGlareFreeze(TEXT("lyud.Sun.Glare.Freeze"), 0, TEXT("1: the eye's state and the retina stop changing (screenshots of a blink or an afterimage)."));
 	TAutoConsoleVariable<float> CVarFlashStep(TEXT("lyud.Sun.Glare.FlashStep"), 0.5f, TEXT("A flash blind's whiteout keeps this share of itself with each blink."));
 	FAutoConsoleCommandWithWorldAndArgs CmdFlash(TEXT("lyud.Sun.Glare.FlashBlind"), TEXT("Blinded by a sudden light: lyud.Sun.Glare.FlashBlind [strength 0..1] (tests)."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
@@ -57,7 +57,7 @@ namespace
 				G->BeginFlashBlind(Args.Num() > 0 ? FCString::Atof(*Args[0]) : 1.f);
 			}
 		}));
-	TAutoConsoleVariable<int32> CVarDebug(TEXT("lyud.Sun.Glare.Debug"), 0, TEXT("1: the glare state on screen (GLARE line)."));
+	TAutoConsoleVariable<int32> CVarSunGlareDebug(TEXT("lyud.Sun.Glare.Debug"), 0, TEXT("1: the glare state on screen (GLARE line)."));
 
 	FAutoConsoleCommandWithWorld CmdGlareReset(TEXT("lyud.Sun.Glare.Reset"), TEXT("A fresh eye: no adaptation, no stare, no afterimages (tests)."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
@@ -69,8 +69,8 @@ namespace
 		}));
 
 	/** The retina map's cells (16:9; other aspects stretch it). */
-	constexpr int32 GW = 192;
-	constexpr int32 GH = 108;
+	constexpr int32 SunGlareGW = 192;
+	constexpr int32 SunGlareGH = 108;
 	/** Hits per trace round: the centre and four points on the disk. */
 	constexpr int32 Rays = 5;
 	constexpr float TraceEvery = 0.1f;
@@ -79,7 +79,7 @@ namespace
 	constexpr float BlinkClose = 0.07f, BlinkShut = 0.06f, BlinkOpen = 0.16f;
 	constexpr float FlinchSeconds = 0.4f, FlinchDeg = -1.6f;
 
-	float Smooth(float A, float B, float X)
+	float SunGlareSmooth(float A, float B, float X)
 	{
 		const float T = FMath::Clamp((X - A) / (B - A), 0.f, 1.f);
 		return T * T * (3.f - 2.f * T);
@@ -90,7 +90,7 @@ namespace
 	{
 		const float H = FMath::Max(AltDeg, 0.f);
 		const float Am = 1.f / (FMath::Sin(FMath::DegreesToRadians(H)) + 0.50572f * FMath::Pow(H + 6.07995f, -1.6364f));
-		const float Sink = Smooth(-6.f, 0.5f, AltDeg);
+		const float Sink = SunGlareSmooth(-6.f, 0.5f, AltDeg);
 		return FLinearColor(FMath::Exp(-0.07f * (Am - 1.f)) * Sink, FMath::Exp(-0.14f * (Am - 1.f)) * Sink, FMath::Exp(-0.30f * (Am - 1.f)) * Sink);
 	}
 
@@ -281,20 +281,20 @@ void ULyudSunGlare::MakeTextures()
 	{
 		return;
 	}
-	Fast.SetNumZeroed(GW * GH);
-	Bleach.SetNumZeroed(GW * GH);
+	Fast.SetNumZeroed(SunGlareGW * SunGlareGH);
+	Bleach.SetNumZeroed(SunGlareGW * SunGlareGH);
 	for (TArray<FColor>& U : Upload)
 	{
-		U.SetNumZeroed(GW * GH);
+		U.SetNumZeroed(SunGlareGW * SunGlareGH);
 	}
-	RetinaTex = MakeStatic(GW, GH, TEXT("T_SunGlareRetina"), [](float, float) { return FLinearColor(0.f, 0.f, 0.f, 0.f); });
+	RetinaTex = MakeStatic(SunGlareGW, SunGlareGH, TEXT("T_SunGlareRetina"), [](float, float) { return FLinearColor(0.f, 0.f, 0.f, 0.f); });
 	// premultiplied: white x coverage, tinted by the paint's colour
 	auto LidPixel = [](float U, float V)
 	{
 		const float Edge = LidEdge(U);
-		const float A = 1.f - Smooth(Edge - 0.05f, Edge, V);
+		const float A = 1.f - SunGlareSmooth(Edge - 0.05f, Edge, V);
 		// a darker band of lashes just above the edge
-		const float Lash = 1.f - 0.35f * Smooth(Edge - 0.12f, Edge - 0.04f, V) * (1.f - Smooth(Edge - 0.04f, Edge, V));
+		const float Lash = 1.f - 0.35f * SunGlareSmooth(Edge - 0.12f, Edge - 0.04f, V) * (1.f - SunGlareSmooth(Edge - 0.04f, Edge, V));
 		const float C = A * Lash;
 		return FLinearColor(C, C, C, A);
 	};
@@ -305,7 +305,7 @@ void ULyudSunGlare::MakeTextures()
 	{
 		const float R = FMath::Sqrt(FMath::Square(2.f * U - 1.f) + FMath::Square(2.f * V - 1.f));
 		const float I = (0.55f * FMath::Exp(-R * R / 0.015f) + 0.3f / (1.f + FMath::Square(R / 0.1f)) + 0.08f / (1.f + FMath::Square(R / 0.35f)))
-			* (1.f - Smooth(0.6f, 1.f, R));
+			* (1.f - SunGlareSmooth(0.6f, 1.f, R));
 		const float L = FMath::Min(I, 1.f);
 		return FLinearColor(L, L, L, 0.f);
 	});
@@ -346,7 +346,7 @@ void ULyudSunGlare::Tick(float DeltaTime)
 		Paint = FPaint();
 		return;
 	}
-	if (CVarFreeze.GetValueOnGameThread() == 0)
+	if (CVarSunGlareFreeze.GetValueOnGameThread() == 0)
 	{
 		Time += Dt;
 		UpdateEye(Dt);
@@ -356,14 +356,14 @@ void ULyudSunGlare::Tick(float DeltaTime)
 
 	ALyudSky* S = Sky.Get();
 	const float Alt = S->SunAltitude();
-	const float AltShape = S->IsSpaceView() ? 1.f : FMath::Lerp(FMath::Clamp(CVarHorizonGain.GetValueOnGameThread(), 0.f, 1.f), 1.f, Smooth(3.f, 20.f, Alt));
-	const float LowDisk = S->IsSpaceView() ? 1.f : FMath::Lerp(FMath::Clamp(CVarHorizonDisk.GetValueOnGameThread(), 0.05f, 1.f), 1.f, Smooth(1.f, 15.f, Alt));
-	const float Fresh = 1.f - Smooth(0.f, 1.f, Adapt);
+	const float AltShape = S->IsSpaceView() ? 1.f : FMath::Lerp(FMath::Clamp(CVarHorizonGain.GetValueOnGameThread(), 0.f, 1.f), 1.f, SunGlareSmooth(3.f, 20.f, Alt));
+	const float LowDisk = S->IsSpaceView() ? 1.f : FMath::Lerp(FMath::Clamp(CVarHorizonDisk.GetValueOnGameThread(), 0.05f, 1.f), 1.f, SunGlareSmooth(1.f, 15.f, Alt));
+	const float Fresh = 1.f - SunGlareSmooth(0.f, 1.f, Adapt);
 	const float Gain = LowDisk * (1.f + (FMath::Max(CVarGain.GetValueOnGameThread(), 1.f) - 1.f) * AltShape * Fresh);
 	const float BloomK = 1.f + (FMath::Max(CVarBloom.GetValueOnGameThread(), 1.f) - 1.f) * Fresh * FMath::Clamp(InEye * 1.5f, 0.f, 1.f);
 	S->SetGlare(Gain, BloomK);
 
-	const float HaloK = FMath::Max(CVarHalo.GetValueOnGameThread(), 0.f);
+	const float HaloK = FMath::Max(CVarSunGlareHalo.GetValueOnGameThread(), 0.f);
 	Paint.SunUV = SunUV;
 	Paint.SunRadiusUV = SunRadiusUV;
 	Paint.SunTint = SunTint;
@@ -372,12 +372,12 @@ void ULyudSunGlare::Tick(float DeltaTime)
 	Paint.Lids = Lids;
 	Paint.Flash = Flash;
 	// the lids are dark; shut, facing a bright sun, the light through them is red
-	const float Through = FMath::Clamp(InEye * (0.3f + 0.7f * Fresh) + Flash, 0.f, 1.f) * Smooth(0.8f, 1.f, Lids);
+	const float Through = FMath::Clamp(InEye * (0.3f + 0.7f * Fresh) + Flash, 0.f, 1.f) * SunGlareSmooth(0.8f, 1.f, Lids);
 	Paint.LidTint = FLinearColor(0.012f + 0.1f * Through, 0.006f + 0.012f * Through, 0.005f + 0.005f * Through, 1.f);
 	Paint.bRetina = bRetinaLive;
 	Paint.Wobble = FVector2f(0.0018f * FMath::Sin(Time * 1.7f) + 0.0007f * FMath::Sin(Time * 4.1f), 0.0014f * FMath::Cos(Time * 1.3f)) * FMath::Clamp(MaxBleach * 2.f, 0.f, 1.f);
 
-	if (CVarDebug.GetValueOnGameThread() > 0 && GEngine)
+	if (CVarSunGlareDebug.GetValueOnGameThread() > 0 && GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(int32(0x5A11), 0.f, FColor::Yellow, GetDebugLine());
 	}
@@ -431,7 +431,7 @@ bool ULyudSunGlare::Look(float DeltaTime)
 		Edge = Out;
 	}
 	bSunOnScreen = Edge < 0.f;
-	const float OnScreen = Fwd > 0.05f ? 1.f - Smooth(-0.02f, 0.2f, Edge) : 0.f;
+	const float OnScreen = Fwd > 0.05f ? 1.f - SunGlareSmooth(-0.02f, 0.2f, Edge) : 0.f;
 
 	// what the land, the trees, the buildings let through: a few traces a few times a second, only near the view
 	if (OnScreen > 0.f || GazeDeg < 70.f)
@@ -471,9 +471,9 @@ bool ULyudSunGlare::Look(float DeltaTime)
 	const float Weather = S->IsSpaceView() ? 1.f : S->GetOvercastSunScale() * FMath::Pow(S->GetSunHazeThrough(), 0.6f);
 	Bright = FMath::Clamp(FMath::Pow(TrY, 0.6f) * Weather, 0.f, 1.f);
 	InEye = Bright * Visible * OnScreen;
-	InGaze = InEye * (1.f - Smooth(RadDeg * 0.6f, RadDeg + 14.f, GazeDeg));
+	InGaze = InEye * (1.f - SunGlareSmooth(RadDeg * 0.6f, RadDeg + 14.f, GazeDeg));
 	// its colour as the eye takes it: the red dwarf's (1, .26, .055) through the air, blown toward white when bright
-	const float Gain = FMath::Max(CVarGain.GetValueOnGameThread(), 1.f) * (1.f - Smooth(0.f, 1.f, Adapt)) + Smooth(0.f, 1.f, Adapt);
+	const float Gain = FMath::Max(CVarGain.GetValueOnGameThread(), 1.f) * (1.f - SunGlareSmooth(0.f, 1.f, Adapt)) + SunGlareSmooth(0.f, 1.f, Adapt);
 	FLinearColor C = FLinearColor(1.f * Tr.R, 0.26f * Tr.G, 0.055f * Tr.B) * (Gain * 3.f / FMath::Max(TrY, 0.05f) * FMath::Pow(TrY, 0.6f));
 	if (const ULyudSunset* Sunset = ULyudSunset::Get(this); Sunset && !S->IsSpaceView())
 	{
@@ -552,7 +552,7 @@ void ULyudSunGlare::UpdateEye(float Dt)
 		Flash = FMath::Max(Flash - Dt * 0.25f, 0.f);
 	}
 	// squinting into the light: more the longer it lasts, gone as the eye adapts
-	const float Want = bBlinks ? FMath::Max3(Smooth(0.5f, StareSec, Stare) * Smooth(0.1f, 0.4f, InGaze) * (1.f - Adapt), 0.35f * Smooth(0.3f, 0.9f, InGaze) * (1.f - Adapt), 0.75f * FMath::Min(Flash, 1.f)) : 0.f;
+	const float Want = bBlinks ? FMath::Max3(SunGlareSmooth(0.5f, StareSec, Stare) * SunGlareSmooth(0.1f, 0.4f, InGaze) * (1.f - Adapt), 0.35f * SunGlareSmooth(0.3f, 0.9f, InGaze) * (1.f - Adapt), 0.75f * FMath::Min(Flash, 1.f)) : 0.f;
 	Squint = FMath::FInterpTo(Squint, Want, Dt, 5.f);
 	float Blink = 0.f;
 	if (BlinkT >= 0.f)
@@ -577,7 +577,7 @@ void ULyudSunGlare::UpdateEye(float Dt)
 	Lids = FMath::Max(Squint * 0.42f, FMath::Clamp(Blink, 0.f, 1.f));
 	if (Blink >= 0.999f && CVarFreezeAtShut.GetValueOnGameThread() > 0)
 	{
-		CVarFreeze->Set(1, ECVF_SetByConsole);
+		CVarSunGlareFreeze->Set(1, ECVF_SetByConsole);
 	}
 
 	// the flinch with the "ай": the head dips and comes back (the pitch put on is all taken off again)
@@ -642,15 +642,15 @@ void ULyudSunGlare::UpdateRetina(float Dt)
 	float MB = 0.f, MF = 0.f;
 	const FLinearColor Tint = SunTint;
 	FColor* Out = Upload[UploadIndex].GetData();
-	for (int32 J = 0; J < GH; J++)
+	for (int32 J = 0; J < SunGlareGH; J++)
 	{
-		const float V = (J + 0.5f) / GH;
-		for (int32 I = 0; I < GW; I++)
+		const float V = (J + 0.5f) / SunGlareGH;
+		for (int32 I = 0; I < SunGlareGW; I++)
 		{
-			const int32 K = J * GW + I;
-			const float U = (I + 0.5f) / GW;
+			const int32 K = J * SunGlareGW + I;
+			const float U = (I + 0.5f) / SunGlareGW;
 			const float D = FMath::Sqrt(FMath::Square(U - SunUV.X) + FMath::Square((V - SunUV.Y) / Aspect)) / R;
-			const float Disk = Expo > 0.f ? 1.f - Smooth(0.6f, 1.25f, D) : 0.f;
+			const float Disk = Expo > 0.f ? 1.f - SunGlareSmooth(0.6f, 1.25f, D) : 0.f;
 			const float E = Expo * Disk;
 			float& F = Fast[K];
 			float& B = Bleach[K];
@@ -672,12 +672,12 @@ void ULyudSunGlare::UpdateRetina(float Dt)
 			MB = FMath::Max(MB, B);
 			MF = FMath::Max(MF, F);
 			// nothing over the star itself where it shines now (unless the lids are over it)
-			const float Here = (1.f - Smooth(1.05f, 1.5f, D)) * Visible * (1.f - Lids) * (Expo > 0.f ? 1.f : 0.f);
+			const float Here = (1.f - SunGlareSmooth(1.05f, 1.5f, D)) * Visible * (1.f - Lids) * (Expo > 0.f ? 1.f : 0.f);
 			const float Pos = FMath::Max(F - E, 0.f) * (1.f - Here) * KAfter;
 			const float Neg = B * (1.f - Here) * (1.f - FMath::Min(Pos * 1.5f, 1.f)) * KAfter;
 			// the bleached spot shows dark in the complementary colours: violet in the middle, green-teal round it
 			const float A = FMath::Clamp(Neg * 0.85f, 0.f, 0.62f);
-			const float Mid = Smooth(0.12f, 0.55f, B);
+			const float Mid = SunGlareSmooth(0.12f, 0.55f, B);
 			const FLinearColor Comp = FMath::Lerp(FLinearColor(0.05f, 0.2f, 0.13f), FLinearColor(0.16f, 0.07f, 0.26f), Mid);
 			const FLinearColor C = Comp * A + Tint * FMath::Min(Pos * 0.9f, 1.f);
 			FColor P = FLinearColor(FMath::Min(C.R, 1.f), FMath::Min(C.G, 1.f), FMath::Min(C.B, 1.f), 1.f).ToFColor(true);
@@ -702,12 +702,12 @@ void ULyudSunGlare::UploadRetina()
 		return;
 	}
 	NextUpload = Now + UploadEvery;
-	static const FUpdateTextureRegion2D Region(0, 0, 0, 0, GW, GH);
-	RetinaTex->UpdateTextureRegions(0, 1, &Region, GW * sizeof(FColor), sizeof(FColor), (uint8*)Upload[UploadIndex].GetData(),
+	static const FUpdateTextureRegion2D Region(0, 0, 0, 0, SunGlareGW, SunGlareGH);
+	RetinaTex->UpdateTextureRegions(0, 1, &Region, SunGlareGW * sizeof(FColor), sizeof(FColor), (uint8*)Upload[UploadIndex].GetData(),
 		[](uint8*, const FUpdateTextureRegion2D*) {});
 	// the next frame fills the next buffer; the render thread still reads this one
 	const int32 Next = (UploadIndex + 1) % UE_ARRAY_COUNT(Upload);
-	FMemory::Memcpy(Upload[Next].GetData(), Upload[UploadIndex].GetData(), GW * GH * sizeof(FColor));
+	FMemory::Memcpy(Upload[Next].GetData(), Upload[UploadIndex].GetData(), SunGlareGW * SunGlareGH * sizeof(FColor));
 	UploadIndex = Next;
 	if (MaxBleach < 1e-3f && MaxFast < 1e-3f)
 	{

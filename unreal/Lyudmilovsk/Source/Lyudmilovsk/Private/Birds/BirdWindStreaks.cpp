@@ -11,7 +11,7 @@ const FName UBirdWindStreaks::MaterialPath(TEXT("/Game/Birds/Flight/M_WindStreak
 namespace
 {
 	constexpr int32 NumStreaks = 90;
-	constexpr float Radius = 2200.f;   // cm round the camera
+	constexpr float BirdWindStreaksRadius = 2200.f;   // cm round the camera
 
 	/** A card 1 cm long along +X, 1 cm wide, both faces; U along it. */
 	UStaticMesh* CardMesh(UObject* Outer, UMaterialInterface* Material)
@@ -85,9 +85,9 @@ void UBirdWindStreaks::Respawn(FStreak& S, const FVector& CamLoc, const FVector&
 {
 	// anywhere round the camera, more of them upwind (they drift toward it)
 	const FVector Up = AirMs.SizeSquared() > 0.01f ? -AirMs.GetSafeNormal() : FVector::ZeroVector;
-	FVector R = Rng.GetUnitVector() * Radius * FMath::Pow(Rng.FRand(), 0.5f);
+	FVector R = Rng.GetUnitVector() * BirdWindStreaksRadius * FMath::Pow(Rng.FRand(), 0.5f);
 	R.Z *= 0.5f;
-	S.Pos = CamLoc + R + Up * Radius * 0.4f * Rng.FRand();
+	S.Pos = CamLoc + R + Up * BirdWindStreaksRadius * 0.4f * Rng.FRand();
 	S.Life = Rng.FRandRange(2.f, 3.8f);
 	S.Age = bAnyAge ? Rng.FRand() * S.Life : 0.f;
 	S.Len = Rng.FRandRange(0.6f, 1.4f);
@@ -115,7 +115,7 @@ void UBirdWindStreaks::UpdateStreaks(const FVector& CamLoc, const FVector& AirMs
 		FStreak& S = Streaks[I];
 		S.Age += Dt;
 		S.Pos += AirMs * 100.f * Dt;
-		if (S.Age > S.Life || FVector::DistSquared(S.Pos, CamLoc) > FMath::Square(Radius * 1.4f) || S.Life <= 0.f)
+		if (S.Age > S.Life || FVector::DistSquared(S.Pos, CamLoc) > FMath::Square(BirdWindStreaksRadius * 1.4f) || S.Life <= 0.f)
 		{
 			Respawn(S, CamLoc, AirMs, S.Life <= 1.f && S.Age == 0.f);
 		}

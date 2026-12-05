@@ -13,11 +13,11 @@ namespace LyudBirds
 {
 	namespace
 	{
-		constexpr float Pi = 3.14159265f;
+		constexpr float BirdNestPi = 3.14159265f;
 
-		float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
+		float BirdNestClamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
 
-		uint32_t Hash(uint32_t X)
+		uint32_t BirdNestHash(uint32_t X)
 		{
 			X ^= X >> 16;
 			X *= 0x7feb352du;
@@ -28,12 +28,12 @@ namespace LyudBirds
 		}
 		float Unit(uint32_t& S)
 		{
-			S = Hash(S + 0x9e3779b9u);
+			S = BirdNestHash(S + 0x9e3779b9u);
 			return (float)(S & 0xffffff) / 16777216.f;
 		}
 
 		/** "Meadow 1, Beach .2" -> weights per habitat (as BirdEcology's). */
-		void Prefs(float (&Out)[NumHabitats], const char* Spec)
+		void BirdNestPrefs(float (&Out)[NumHabitats], const char* Spec)
 		{
 			for (float& V : Out)
 			{
@@ -74,9 +74,9 @@ namespace LyudBirds
 
 		using N = ENest;
 		using M = EMaterial;
-		constexpr EWho Fe = EWho::Female, Bo = EWho::Both;
+		constexpr EWho BirdNestFe = EWho::Female, BirdNestBo = EWho::Both;
 
-		struct FDef
+		struct FBirdNestDef
 		{
 			const char* Id;
 			ENest Nest;
@@ -98,53 +98,53 @@ namespace LyudBirds
 		// south-east Baltic (Kaliningrad/Lithuania atlases, BWP), clutches, incubation and nestling periods from BWP and Cramp,
 		// nest survival per day from Mayfield-style figures (open cups of thrushes ~0.94-0.96, holes ~0.97-0.98, big birds ~0.99).
 		// clang-format off
-		const FDef Defs[] = {
+		const FBirdNestDef BirdNestDefs[] = {
 			// id                nest          material      where                                            hmin hmax  r      col   space colR  csz per  layF layU last  bld cmin cmax ivl  inc  nst  dep  br  build sits  prec   reuse  surv   feed  mat   def  sing
-			{ "Rook",            N::Platform,  M::Sticks,    "Broadleaf 1, Conifer .4",                       12, 25,  0.30f, true,  2.f,  45.f, 30, 6,   80, 100, 120,  14, 3, 5,  1.f, 17,  32,  30, 1,  Bo,   Fe,   false, true,  0.985f, 15.f, 150.f, 0.3f, 0.f },
-			{ "HoodedCrow",      N::Platform,  M::Sticks,    "Conifer 1, Broadleaf .8, Tower .2",              6, 18,  0.30f, false, 300.f, 0.f,  1, 1,   92, 110, 140,  12, 4, 5,  1.f, 19,  30,  30, 1,  Bo,   Fe,   false, true,  0.985f, 15.f, 150.f, 0.6f, 0.f },
-			{ "CarrionCrow",     N::Platform,  M::Sticks,    "Conifer 1, Broadleaf .8",                        6, 18,  0.30f, false, 300.f, 0.f,  1, 1,   92, 110, 140,  12, 4, 5,  1.f, 19,  30,  30, 1,  Bo,   Fe,   false, true,  0.985f, 15.f, 150.f, 0.6f, 0.f },
-			{ "Jackdaw",         N::Cavity,    M::Twigs,     "Tower 1, Roof .8, Broadleaf .6",                 3, 12,  0.20f, true,  3.f,  80.f, 15, 4,  105, 120, 140,  10, 4, 5,  1.f, 18,  32,  28, 1,  Bo,   Fe,   false, true,  0.985f, 10.f, 100.f, 0.4f, 0.f },
-			{ "Magpie",          N::Dome,      M::Sticks,    "Broadleaf 1, Garden 1, Conifer .4",              3, 10,  0.35f, false, 150.f, 0.f,  1, 1,   95, 115, 140,  21, 5, 7,  1.f, 18,  27,  30, 1,  Bo,   Fe,   false, true,  0.98f,  10.f, 100.f, 0.7f, 0.f },
-			{ "Raven",           N::Platform,  M::Sticks,    "Cliff 1, Conifer .8, Tower .3",                 10, 25,  0.45f, false, 1500.f,0.f,  1, 1,   55,  75, 100,  14, 4, 6, 1.5f, 21,  40,  40, 1,  Bo,   Fe,   false, true,  0.99f,  20.f, 200.f, 0.5f, 0.f },
-			{ "Jay",             N::Cup,       M::Twigs,     "Broadleaf 1, Conifer .8",                        2,  6,  0.14f, false, 200.f, 0.f,  1, 1,  120, 140, 165,   8, 4, 6,  1.f, 16,  21,  21, 1,  Bo,   Fe,   false, false, 0.97f,   8.f,  60.f, 0.3f, 0.5f },
-			{ "Nutcracker",      N::Cup,       M::Twigs,     "Conifer 1",                                      4, 10,  0.15f, false, 300.f, 0.f,  1, 1,   75,  95, 110,  10, 3, 4,  1.f, 18,  23,  30, 1,  Bo,   Bo,   false, false, 0.98f,  10.f,  80.f, 0.2f, 0.3f },
-			{ "FeralPigeon",     N::Platform,  M::Twigs,     "Roof 1, Tower 1, Cliff .5",                      0,  0,  0.12f, true,  1.5f, 40.f, 20, 8,   32, 300, 320,   4, 2, 2,  2.f, 18,  30,  10, 4,  Bo,   Bo,   false, true,  0.975f, 60.f,  60.f, 0.0f, 0.5f },
-			{ "WoodPigeon",      N::Platform,  M::Twigs,     "Broadleaf 1, Conifer 1, Garden .8",              2, 10,  0.13f, false, 60.f,  0.f,  1, 1,  105, 135, 245,   4, 2, 2,  2.f, 17,  30,   7, 3,  Bo,   Bo,   false, false, 0.96f,  60.f,  50.f, 0.0f, 0.6f },
-			{ "HerringGull",     N::Scrape,    M::Grass,     "Roof 1, Beach .6, Meadow .3",                    0,  0,  0.25f, true,  5.f, 120.f, 30, 8,  120, 140, 155,   6, 2, 3,  2.f, 30,   4,  50, 1,  Bo,   Bo,   true,  false, 0.98f,  40.f,  30.f, 1.0f, 0.f },
-			{ "BlackHeadedGull", N::Mound,     M::Reed,      "Reed 1, Beach .3",                               0,  0,  0.20f, true,  2.f,  60.f, 40, 10, 110, 130, 150,   5, 2, 3, 1.5f, 24,   3,  35, 1,  Bo,   Bo,   true,  false, 0.97f,  30.f,  30.f, 1.0f, 0.f },
-			{ "CommonGull",      N::Scrape,    M::Grass,     "Roof 1, Beach .8, Meadow .4",                    0,  0,  0.20f, true,  6.f, 100.f, 25, 8,  125, 145, 160,   5, 2, 3,  2.f, 25,   3,  40, 1,  Bo,   Bo,   true,  false, 0.97f,  40.f,  30.f, 1.0f, 0.f },
-			{ "GreatTit",        N::Cavity,    M::Moss,      "Broadleaf 1, Garden 1, Conifer .5",            1.5f, 5,  0.07f, false, 60.f,  0.f,  1, 1,  110, 125, 175,   7, 7, 10, 1.f, 14,  19,  14, 2,  Fe,   Fe,   false, true,  0.97f,  1.5f, 40.f, 0.4f, 2.f },
-			{ "BlueTit",         N::Cavity,    M::Moss,      "Broadleaf 1, Garden 1",                        1.5f, 5,  0.06f, false, 50.f,  0.f,  1, 1,  108, 122, 160,   7, 8, 11, 1.f, 14,  19,  14, 1,  Fe,   Fe,   false, true,  0.97f,  1.5f, 40.f, 0.4f, 2.f },
-			{ "Goldfinch",       N::Cup,       M::Grass,     "Garden 1, Broadleaf .8",                         2,  8,  0.05f, false, 30.f,  0.f,  1, 1,  130, 160, 200,   6, 4, 6,  1.f, 12,  14,  14, 2,  Fe,   Fe,   false, false, 0.96f,   6.f, 30.f, 0.3f, 1.5f },
-			{ "Chaffinch",       N::Cup,       M::Moss,      "Broadleaf 1, Conifer 1, Garden .8",              2,  8, 0.055f, false, 50.f,  0.f,  1, 1,  120, 140, 170,   6, 4, 5,  1.f, 12,  14,  14, 1,  Fe,   Fe,   false, false, 0.955f,  3.f, 30.f, 0.5f, 3.f },
-			{ "Bullfinch",       N::Cup,       M::Twigs,     "Conifer 1, Garden .6, Broadleaf .5",             1,  4,  0.06f, false, 80.f,  0.f,  1, 1,  130, 150, 200,   6, 4, 5,  1.f, 13,  15,  15, 2,  Fe,   Fe,   false, false, 0.96f,   8.f, 30.f, 0.3f, 0.5f },
-			{ "HouseSparrow",    N::Eave,      M::Grass,     "Roof 1, Garden .4",                              0,  0,  0.12f, true,  3.f,  40.f, 10, 3,  110, 125, 220,   5, 4, 5,  1.f, 12,  15,  10, 3,  Bo,   Bo,   false, true,  0.975f,  2.f, 30.f, 0.4f, 2.f },
-			{ "TreeSparrow",     N::Cavity,    M::Grass,     "Garden 1, Broadleaf .8, Roof .3",              1.5f, 5,  0.07f, true,  4.f,  60.f, 10, 2,  115, 130, 200,   5, 5, 6,  1.f, 12,  15,  10, 2,  Bo,   Bo,   false, true,  0.975f,  2.f, 30.f, 0.3f, 1.5f },
-			{ "Starling",        N::Cavity,    M::Grass,     "Garden 1, Roof .8, Broadleaf .8",                3,  6,  0.09f, true,  8.f, 120.f, 12, 2,  108, 122, 160,   6, 4, 6,  1.f, 12,  21,  14, 1,  Bo,   Bo,   false, true,  0.98f,  2.5f, 60.f, 0.4f, 3.f },
-			{ "SongThrush",      N::Cup,       M::Mud,       "Conifer 1, Broadleaf .8, Garden .6",             1,  4,  0.08f, false, 70.f,  0.f,  1, 1,  100, 120, 190,   7, 4, 5,  1.f, 13,  13,  18, 2,  Fe,   Fe,   false, false, 0.95f,   5.f, 30.f, 0.5f, 3.f },
-			{ "Fieldfare",       N::Cup,       M::Grass,     "Broadleaf 1, Conifer .8, Garden .5",             2,  8,  0.09f, true,  15.f,120.f,  8, 2,  118, 140, 175,   6, 5, 6,  1.f, 12,  13,  16, 1,  Fe,   Fe,   false, false, 0.95f,   5.f, 40.f, 1.0f, 1.f },
-			{ "Blackbird",       N::Cup,       M::Grass,     "Garden 1, Broadleaf .8, Conifer .6",             1,  4,  0.09f, false, 50.f,  0.f,  1, 1,   95, 115, 200,   7, 3, 5,  1.f, 13,  13,  18, 3,  Fe,   Fe,   false, false, 0.94f,   5.f, 30.f, 0.6f, 3.f },
-			{ "Robin",           N::Cup,       M::Moss,      "ForestFloor 1, Garden .8, Broadleaf .6",         0, 1.5f,0.06f, false, 60.f,  0.f,  1, 1,  110, 130, 190,   5, 4, 6,  1.f, 13,  14,  16, 2,  Fe,   Fe,   false, false, 0.95f,   4.f, 25.f, 0.5f, 3.f },
-			{ "WhiteWagtail",    N::Eave,      M::Grass,     "Roof 1, Cliff .6, Street .4",                    0,  0,  0.07f, false, 80.f,  0.f,  1, 1,  120, 140, 190,   6, 5, 6,  1.f, 12,  14,  10, 2,  Bo,   Fe,   false, false, 0.96f,   3.f, 30.f, 0.6f, 1.5f },
-			{ "CommonSwift",     N::Eave,      M::Feathers,  "Tower 1, Roof 1",                                0,  0,  0.06f, true,  2.f,  40.f, 15, 6,  145, 158, 170,   6, 2, 3,  2.f, 20,  42,   0, 1,  Bo,   Bo,   false, true,  0.985f, 30.f,  0.f, 0.0f, 1.f },
-			{ "BarnSwallow",     N::MudCup,    M::Mud,       "Roof 1, Tower .3",                               0,  0,  0.07f, false, 6.f,   0.f,  1, 2,  135, 155, 205,   9, 4, 5,  1.f, 15,  20,   7, 2,  Bo,   Fe,   false, true,  0.975f,  2.f, 60.f, 0.6f, 2.f },
-			{ "SandMartin",      N::Burrow,    M::None,      "Cliff 1",                                        0,  0,  0.04f, true,  0.4f, 30.f, 40, 30, 135, 150, 190,   9, 4, 5,  1.f, 14,  20,   7, 2,  Bo,   Bo,   false, true,  0.98f,   2.f,  0.f, 0.2f, 0.f },
-			{ "Cormorant",       N::Platform,  M::Sticks,    "Conifer 1, Broadleaf 1, Cliff .5",               8, 20,  0.35f, true,  2.f,  60.f, 25, 6,   95, 115, 140,  10, 3, 4,  2.f, 29,  50,  30, 1,  Bo,   Bo,   false, true,  0.985f, 60.f, 150.f, 0.2f, 0.f },
-			{ "MuteSwan",        N::Mound,     M::Reed,      "Reed 1",                                         0,  0,  0.90f, false, 600.f, 0.f,  1, 1,  100, 115, 130,  14, 5, 7,  2.f, 36,   1, 140, 1,  Bo,   Fe,   true,  true,  0.985f,  0.f, 15.f, 1.0f, 0.f },
-			{ "Sparrowhawk",     N::Platform,  M::Twigs,     "Conifer 1, Broadleaf .4",                        6, 14,  0.30f, false, 800.f, 0.f,  1, 1,  120, 140, 155,  14, 4, 5,  2.f, 33,  28,  25, 1,  Fe,   Fe,   false, false, 0.985f, 60.f, 100.f, 0.5f, 0.f },
-			{ "Peregrine",       N::Scrape,    M::None,      "Tower 1, Cliff 1",                               0,  0,  0.30f, false, 2000.f,0.f,  1, 1,   85, 105, 120,   0, 3, 4,  2.f, 31,  39,  40, 1,  Bo,   Bo,   false, true,  0.99f,  90.f,  0.f, 1.0f, 0.f },
-			{ "WhiteTailedEagle",N::Platform,  M::Sticks,    "Conifer 1, Broadleaf .6",                       15, 25,  0.80f, false, 3000.f,0.f,  1, 1,   65,  85,  95,  30, 1, 2,  3.f, 38,  75,  40, 1,  Bo,   Bo,   false, true,  0.99f, 180.f, 300.f, 0.2f, 0.f },
-			{ "GoldenEagle",     N::Platform,  M::Sticks,    "Cliff 1, Conifer .8",                           10, 20,  0.70f, false, 4000.f,0.f,  1, 1,   70,  90, 100,  30, 2, 2,  3.f, 43,  75,  60, 1,  Bo,   Fe,   false, true,  0.99f, 180.f, 300.f, 0.2f, 0.f },
-			{ "CommonBuzzard",   N::Platform,  M::Sticks,    "Broadleaf 1, Conifer 1",                        10, 18,  0.40f, false, 1000.f,0.f,  1, 1,  100, 120, 135,  20, 2, 3,  3.f, 34,  50,  40, 1,  Bo,   Fe,   false, true,  0.985f, 90.f, 150.f, 0.4f, 0.f },
-			{ "GreyHeron",       N::Platform,  M::Sticks,    "Conifer 1, Broadleaf 1",                        15, 25,  0.50f, true,  4.f,  80.f, 15, 4,   70, 100, 130,  10, 3, 5,  2.f, 26,  50,  20, 1,  Bo,   Bo,   false, true,  0.985f,120.f, 150.f, 0.2f, 0.f },
+			{ "Rook",            N::Platform,  M::Sticks,    "Broadleaf 1, Conifer .4",                       12, 25,  0.30f, true,  2.f,  45.f, 30, 6,   80, 100, 120,  14, 3, 5,  1.f, 17,  32,  30, 1,  BirdNestBo,   BirdNestFe,   false, true,  0.985f, 15.f, 150.f, 0.3f, 0.f },
+			{ "HoodedCrow",      N::Platform,  M::Sticks,    "Conifer 1, Broadleaf .8, Tower .2",              6, 18,  0.30f, false, 300.f, 0.f,  1, 1,   92, 110, 140,  12, 4, 5,  1.f, 19,  30,  30, 1,  BirdNestBo,   BirdNestFe,   false, true,  0.985f, 15.f, 150.f, 0.6f, 0.f },
+			{ "CarrionCrow",     N::Platform,  M::Sticks,    "Conifer 1, Broadleaf .8",                        6, 18,  0.30f, false, 300.f, 0.f,  1, 1,   92, 110, 140,  12, 4, 5,  1.f, 19,  30,  30, 1,  BirdNestBo,   BirdNestFe,   false, true,  0.985f, 15.f, 150.f, 0.6f, 0.f },
+			{ "Jackdaw",         N::Cavity,    M::Twigs,     "Tower 1, Roof .8, Broadleaf .6",                 3, 12,  0.20f, true,  3.f,  80.f, 15, 4,  105, 120, 140,  10, 4, 5,  1.f, 18,  32,  28, 1,  BirdNestBo,   BirdNestFe,   false, true,  0.985f, 10.f, 100.f, 0.4f, 0.f },
+			{ "Magpie",          N::Dome,      M::Sticks,    "Broadleaf 1, Garden 1, Conifer .4",              3, 10,  0.35f, false, 150.f, 0.f,  1, 1,   95, 115, 140,  21, 5, 7,  1.f, 18,  27,  30, 1,  BirdNestBo,   BirdNestFe,   false, true,  0.98f,  10.f, 100.f, 0.7f, 0.f },
+			{ "Raven",           N::Platform,  M::Sticks,    "Cliff 1, Conifer .8, Tower .3",                 10, 25,  0.45f, false, 1500.f,0.f,  1, 1,   55,  75, 100,  14, 4, 6, 1.5f, 21,  40,  40, 1,  BirdNestBo,   BirdNestFe,   false, true,  0.99f,  20.f, 200.f, 0.5f, 0.f },
+			{ "Jay",             N::Cup,       M::Twigs,     "Broadleaf 1, Conifer .8",                        2,  6,  0.14f, false, 200.f, 0.f,  1, 1,  120, 140, 165,   8, 4, 6,  1.f, 16,  21,  21, 1,  BirdNestBo,   BirdNestFe,   false, false, 0.97f,   8.f,  60.f, 0.3f, 0.5f },
+			{ "Nutcracker",      N::Cup,       M::Twigs,     "Conifer 1",                                      4, 10,  0.15f, false, 300.f, 0.f,  1, 1,   75,  95, 110,  10, 3, 4,  1.f, 18,  23,  30, 1,  BirdNestBo,   BirdNestBo,   false, false, 0.98f,  10.f,  80.f, 0.2f, 0.3f },
+			{ "FeralPigeon",     N::Platform,  M::Twigs,     "Roof 1, Tower 1, Cliff .5",                      0,  0,  0.12f, true,  1.5f, 40.f, 20, 8,   32, 300, 320,   4, 2, 2,  2.f, 18,  30,  10, 4,  BirdNestBo,   BirdNestBo,   false, true,  0.975f, 60.f,  60.f, 0.0f, 0.5f },
+			{ "WoodPigeon",      N::Platform,  M::Twigs,     "Broadleaf 1, Conifer 1, Garden .8",              2, 10,  0.13f, false, 60.f,  0.f,  1, 1,  105, 135, 245,   4, 2, 2,  2.f, 17,  30,   7, 3,  BirdNestBo,   BirdNestBo,   false, false, 0.96f,  60.f,  50.f, 0.0f, 0.6f },
+			{ "HerringGull",     N::Scrape,    M::Grass,     "Roof 1, Beach .6, Meadow .3",                    0,  0,  0.25f, true,  5.f, 120.f, 30, 8,  120, 140, 155,   6, 2, 3,  2.f, 30,   4,  50, 1,  BirdNestBo,   BirdNestBo,   true,  false, 0.98f,  40.f,  30.f, 1.0f, 0.f },
+			{ "BlackHeadedGull", N::Mound,     M::Reed,      "Reed 1, Beach .3",                               0,  0,  0.20f, true,  2.f,  60.f, 40, 10, 110, 130, 150,   5, 2, 3, 1.5f, 24,   3,  35, 1,  BirdNestBo,   BirdNestBo,   true,  false, 0.97f,  30.f,  30.f, 1.0f, 0.f },
+			{ "CommonGull",      N::Scrape,    M::Grass,     "Roof 1, Beach .8, Meadow .4",                    0,  0,  0.20f, true,  6.f, 100.f, 25, 8,  125, 145, 160,   5, 2, 3,  2.f, 25,   3,  40, 1,  BirdNestBo,   BirdNestBo,   true,  false, 0.97f,  40.f,  30.f, 1.0f, 0.f },
+			{ "GreatTit",        N::Cavity,    M::Moss,      "Broadleaf 1, Garden 1, Conifer .5",            1.5f, 5,  0.07f, false, 60.f,  0.f,  1, 1,  110, 125, 175,   7, 7, 10, 1.f, 14,  19,  14, 2,  BirdNestFe,   BirdNestFe,   false, true,  0.97f,  1.5f, 40.f, 0.4f, 2.f },
+			{ "BlueTit",         N::Cavity,    M::Moss,      "Broadleaf 1, Garden 1",                        1.5f, 5,  0.06f, false, 50.f,  0.f,  1, 1,  108, 122, 160,   7, 8, 11, 1.f, 14,  19,  14, 1,  BirdNestFe,   BirdNestFe,   false, true,  0.97f,  1.5f, 40.f, 0.4f, 2.f },
+			{ "Goldfinch",       N::Cup,       M::Grass,     "Garden 1, Broadleaf .8",                         2,  8,  0.05f, false, 30.f,  0.f,  1, 1,  130, 160, 200,   6, 4, 6,  1.f, 12,  14,  14, 2,  BirdNestFe,   BirdNestFe,   false, false, 0.96f,   6.f, 30.f, 0.3f, 1.5f },
+			{ "Chaffinch",       N::Cup,       M::Moss,      "Broadleaf 1, Conifer 1, Garden .8",              2,  8, 0.055f, false, 50.f,  0.f,  1, 1,  120, 140, 170,   6, 4, 5,  1.f, 12,  14,  14, 1,  BirdNestFe,   BirdNestFe,   false, false, 0.955f,  3.f, 30.f, 0.5f, 3.f },
+			{ "Bullfinch",       N::Cup,       M::Twigs,     "Conifer 1, Garden .6, Broadleaf .5",             1,  4,  0.06f, false, 80.f,  0.f,  1, 1,  130, 150, 200,   6, 4, 5,  1.f, 13,  15,  15, 2,  BirdNestFe,   BirdNestFe,   false, false, 0.96f,   8.f, 30.f, 0.3f, 0.5f },
+			{ "HouseSparrow",    N::Eave,      M::Grass,     "Roof 1, Garden .4",                              0,  0,  0.12f, true,  3.f,  40.f, 10, 3,  110, 125, 220,   5, 4, 5,  1.f, 12,  15,  10, 3,  BirdNestBo,   BirdNestBo,   false, true,  0.975f,  2.f, 30.f, 0.4f, 2.f },
+			{ "TreeSparrow",     N::Cavity,    M::Grass,     "Garden 1, Broadleaf .8, Roof .3",              1.5f, 5,  0.07f, true,  4.f,  60.f, 10, 2,  115, 130, 200,   5, 5, 6,  1.f, 12,  15,  10, 2,  BirdNestBo,   BirdNestBo,   false, true,  0.975f,  2.f, 30.f, 0.3f, 1.5f },
+			{ "Starling",        N::Cavity,    M::Grass,     "Garden 1, Roof .8, Broadleaf .8",                3,  6,  0.09f, true,  8.f, 120.f, 12, 2,  108, 122, 160,   6, 4, 6,  1.f, 12,  21,  14, 1,  BirdNestBo,   BirdNestBo,   false, true,  0.98f,  2.5f, 60.f, 0.4f, 3.f },
+			{ "SongThrush",      N::Cup,       M::Mud,       "Conifer 1, Broadleaf .8, Garden .6",             1,  4,  0.08f, false, 70.f,  0.f,  1, 1,  100, 120, 190,   7, 4, 5,  1.f, 13,  13,  18, 2,  BirdNestFe,   BirdNestFe,   false, false, 0.95f,   5.f, 30.f, 0.5f, 3.f },
+			{ "Fieldfare",       N::Cup,       M::Grass,     "Broadleaf 1, Conifer .8, Garden .5",             2,  8,  0.09f, true,  15.f,120.f,  8, 2,  118, 140, 175,   6, 5, 6,  1.f, 12,  13,  16, 1,  BirdNestFe,   BirdNestFe,   false, false, 0.95f,   5.f, 40.f, 1.0f, 1.f },
+			{ "Blackbird",       N::Cup,       M::Grass,     "Garden 1, Broadleaf .8, Conifer .6",             1,  4,  0.09f, false, 50.f,  0.f,  1, 1,   95, 115, 200,   7, 3, 5,  1.f, 13,  13,  18, 3,  BirdNestFe,   BirdNestFe,   false, false, 0.94f,   5.f, 30.f, 0.6f, 3.f },
+			{ "Robin",           N::Cup,       M::Moss,      "ForestFloor 1, Garden .8, Broadleaf .6",         0, 1.5f,0.06f, false, 60.f,  0.f,  1, 1,  110, 130, 190,   5, 4, 6,  1.f, 13,  14,  16, 2,  BirdNestFe,   BirdNestFe,   false, false, 0.95f,   4.f, 25.f, 0.5f, 3.f },
+			{ "WhiteWagtail",    N::Eave,      M::Grass,     "Roof 1, Cliff .6, Street .4",                    0,  0,  0.07f, false, 80.f,  0.f,  1, 1,  120, 140, 190,   6, 5, 6,  1.f, 12,  14,  10, 2,  BirdNestBo,   BirdNestFe,   false, false, 0.96f,   3.f, 30.f, 0.6f, 1.5f },
+			{ "CommonSwift",     N::Eave,      M::Feathers,  "Tower 1, Roof 1",                                0,  0,  0.06f, true,  2.f,  40.f, 15, 6,  145, 158, 170,   6, 2, 3,  2.f, 20,  42,   0, 1,  BirdNestBo,   BirdNestBo,   false, true,  0.985f, 30.f,  0.f, 0.0f, 1.f },
+			{ "BarnSwallow",     N::MudCup,    M::Mud,       "Roof 1, Tower .3",                               0,  0,  0.07f, false, 6.f,   0.f,  1, 2,  135, 155, 205,   9, 4, 5,  1.f, 15,  20,   7, 2,  BirdNestBo,   BirdNestFe,   false, true,  0.975f,  2.f, 60.f, 0.6f, 2.f },
+			{ "SandMartin",      N::Burrow,    M::None,      "Cliff 1",                                        0,  0,  0.04f, true,  0.4f, 30.f, 40, 30, 135, 150, 190,   9, 4, 5,  1.f, 14,  20,   7, 2,  BirdNestBo,   BirdNestBo,   false, true,  0.98f,   2.f,  0.f, 0.2f, 0.f },
+			{ "Cormorant",       N::Platform,  M::Sticks,    "Conifer 1, Broadleaf 1, Cliff .5",               8, 20,  0.35f, true,  2.f,  60.f, 25, 6,   95, 115, 140,  10, 3, 4,  2.f, 29,  50,  30, 1,  BirdNestBo,   BirdNestBo,   false, true,  0.985f, 60.f, 150.f, 0.2f, 0.f },
+			{ "MuteSwan",        N::Mound,     M::Reed,      "Reed 1",                                         0,  0,  0.90f, false, 600.f, 0.f,  1, 1,  100, 115, 130,  14, 5, 7,  2.f, 36,   1, 140, 1,  BirdNestBo,   BirdNestFe,   true,  true,  0.985f,  0.f, 15.f, 1.0f, 0.f },
+			{ "Sparrowhawk",     N::Platform,  M::Twigs,     "Conifer 1, Broadleaf .4",                        6, 14,  0.30f, false, 800.f, 0.f,  1, 1,  120, 140, 155,  14, 4, 5,  2.f, 33,  28,  25, 1,  BirdNestFe,   BirdNestFe,   false, false, 0.985f, 60.f, 100.f, 0.5f, 0.f },
+			{ "Peregrine",       N::Scrape,    M::None,      "Tower 1, Cliff 1",                               0,  0,  0.30f, false, 2000.f,0.f,  1, 1,   85, 105, 120,   0, 3, 4,  2.f, 31,  39,  40, 1,  BirdNestBo,   BirdNestBo,   false, true,  0.99f,  90.f,  0.f, 1.0f, 0.f },
+			{ "WhiteTailedEagle",N::Platform,  M::Sticks,    "Conifer 1, Broadleaf .6",                       15, 25,  0.80f, false, 3000.f,0.f,  1, 1,   65,  85,  95,  30, 1, 2,  3.f, 38,  75,  40, 1,  BirdNestBo,   BirdNestBo,   false, true,  0.99f, 180.f, 300.f, 0.2f, 0.f },
+			{ "GoldenEagle",     N::Platform,  M::Sticks,    "Cliff 1, Conifer .8",                           10, 20,  0.70f, false, 4000.f,0.f,  1, 1,   70,  90, 100,  30, 2, 2,  3.f, 43,  75,  60, 1,  BirdNestBo,   BirdNestFe,   false, true,  0.99f, 180.f, 300.f, 0.2f, 0.f },
+			{ "CommonBuzzard",   N::Platform,  M::Sticks,    "Broadleaf 1, Conifer 1",                        10, 18,  0.40f, false, 1000.f,0.f,  1, 1,  100, 120, 135,  20, 2, 3,  3.f, 34,  50,  40, 1,  BirdNestBo,   BirdNestFe,   false, true,  0.985f, 90.f, 150.f, 0.4f, 0.f },
+			{ "GreyHeron",       N::Platform,  M::Sticks,    "Conifer 1, Broadleaf 1",                        15, 25,  0.50f, true,  4.f,  80.f, 15, 4,   70, 100, 130,  10, 3, 5,  2.f, 26,  50,  20, 1,  BirdNestBo,   BirdNestBo,   false, true,  0.985f,120.f, 150.f, 0.2f, 0.f },
 			// not here in the breeding season: Waxwing (the taiga), BlackBrowedAlbatross (the South Atlantic)
 		};
 		// clang-format on
 
-		std::vector<FBreedKind> MakeTable()
+		std::vector<FBreedKind> BirdNestMakeTable()
 		{
 			std::vector<FBreedKind> Out;
-			for (const FDef& D : Defs)
+			for (const FBirdNestDef& D : BirdNestDefs)
 			{
 				FBreedKind K;
 				K.Id = D.Id;
@@ -194,7 +194,7 @@ namespace LyudBirds
 				for (const FBreedKind& K : BreedTable())
 				{
 					FWhere W;
-					Prefs(W.W, K.Where);
+					BirdNestPrefs(W.W, K.Where);
 					Out.push_back(W);
 				}
 				return Out;
@@ -225,7 +225,7 @@ namespace LyudBirds
 
 	const std::vector<FBreedKind>& BreedTable()
 	{
-		static std::vector<FBreedKind> T = MakeTable();
+		static std::vector<FBreedKind> T = BirdNestMakeTable();
 		return T;
 	}
 
@@ -305,9 +305,9 @@ namespace LyudBirds
 		{
 			return;
 		}
-		uint32_t R = Hash(Nest.Seed * 2654435761u + (uint32_t)InYear * 40503u) | 1u;
+		uint32_t R = BirdNestHash(Nest.Seed * 2654435761u + (uint32_t)InYear * 40503u) | 1u;
 		// a colony keeps to one calendar (its pairs lay within a week or so of each other)
-		uint32_t RC = Hash((uint32_t)(Nest.Colony + 1) * 977u + (uint32_t)InYear * 131u + (uint32_t)Nest.Kind * 7u) | 1u;
+		uint32_t RC = BirdNestHash((uint32_t)(Nest.Colony + 1) * 977u + (uint32_t)InYear * 131u + (uint32_t)Nest.Kind * 7u) | 1u;
 		const float Span = (float)(K.LayUntil - K.LayFrom);
 		float Lay = K.bColonial && Nest.Colony >= 0
 			? K.LayFrom + Span * (0.2f + 0.6f * Unit(RC)) + (Unit(R) - 0.5f) * std::min(10.f, Span * 0.4f)
@@ -374,7 +374,7 @@ namespace LyudBirds
 		if (bBuiltBefore && (K.bReuse || Day < 110.f))
 		{
 			St.Stage = EStage::Old;
-			St.Progress = K.bReuse ? 1.f : Clamp((110.f - Day) / 80.f, 0.3f, 1.f);   // last year's cup falls apart over the spring
+			St.Progress = K.bReuse ? 1.f : BirdNestClamp((110.f - Day) / 80.f, 0.3f, 1.f);   // last year's cup falls apart over the spring
 		}
 		for (int I = 0; I < (int)Nest.Plan.size(); I++)
 		{
@@ -397,7 +397,7 @@ namespace LyudBirds
 			{
 				St.Stage = EStage::Build;
 				const bool bNew = !K.bReuse || (InYear == Nest.FirstYear && I == 0);
-				const float T = Clamp((Day - A.Build) / std::max(0.5f, A.Lay - 1.f - A.Build), 0.f, 1.f);
+				const float T = BirdNestClamp((Day - A.Build) / std::max(0.5f, A.Lay - 1.f - A.Build), 0.f, 1.f);
 				St.Progress = bNew ? T : 0.7f + 0.3f * T;
 				St.bPairHere = true;
 				continue;
@@ -413,7 +413,7 @@ namespace LyudBirds
 			{
 				St.Stage = EStage::Chicks;
 				St.Age = Day - A.Hatch;
-				const float T = Clamp(St.Age / std::max(1.f, (float)K.NestlingDays), 0.f, 1.f);
+				const float T = BirdNestClamp(St.Age / std::max(1.f, (float)K.NestlingDays), 0.f, 1.f);
 				St.Chicks = std::max(A.Fledglings, (int)std::lround(A.Clutch + (A.Fledglings - A.Clutch) * T));
 				St.bPairHere = true;
 				continue;
@@ -448,7 +448,7 @@ namespace LyudBirds
 		}
 		const float From = (float)(K->LayFrom - K->BuildDays - 20), Until = (float)(K->LayLast + K->IncubDays + K->NestlingDays);
 		const float D = W.DayOfYear;
-		return Clamp(std::min((D - From) / 10.f, (Until - D) / 10.f), 0.f, 1.f);
+		return BirdNestClamp(std::min((D - From) / 10.f, (Until - D) / 10.f), 0.f, 1.f);
 	}
 
 	bool FNesting::DownyYoung(int Bird) const
@@ -477,10 +477,10 @@ namespace LyudBirds
 		{
 			// downy young the size of a fist growing to nearly the parents' size as they fledge (swans by ~4 months, gulls ~6 weeks)
 			const float Grow = K.Id == std::string("MuteSwan") ? 130.f : 40.f;
-			return Clamp(0.3f + 0.7f * Age / Grow, 0.3f, 0.97f);
+			return BirdNestClamp(0.3f + 0.7f * Age / Grow, 0.3f, 0.97f);
 		}
 		(void)W;
-		return Clamp(0.85f + 0.15f * (Age - K.NestlingDays) / std::max(1.f, (float)K.DependDays), 0.85f, 1.f);
+		return BirdNestClamp(0.85f + 0.15f * (Age - K.NestlingDays) / std::max(1.f, (float)K.DependDays), 0.85f, 1.f);
 	}
 
 	// --- setting up: sites, pairs, colonies ---------------------------------------------------------
@@ -706,12 +706,12 @@ namespace LyudBirds
 				Nest.Colony = Col;
 				Nest.Male = P.first;
 				Nest.Female = P.second;
-				Nest.Seed = Hash((uint32_t)Nest.Id * 7919u + (uint32_t)KI * 104729u + W.Opt.Seed) | 1u;
+				Nest.Seed = BirdNestHash((uint32_t)Nest.Id * 7919u + (uint32_t)KI * 104729u + W.Opt.Seed) | 1u;
 				uint32_t NR = Nest.Seed;
 				Nest.FirstYear = K.bReuse ? Year - 1 - (int)(Unit(NR) * 4.f) : Year;
 				const FSite& Site = W.Sites[Pick];
 				const float Ground = W.GroundZ(Site.A.X, Site.A.Y);
-				Nest.Yaw = Unit(NR) * 2.f * Pi;
+				Nest.Yaw = Unit(NR) * 2.f * BirdNestPi;
 				if (IsTree(Site.Kind))
 				{
 					// in a crown: platforms near the trunk, cups out on the side branches; holes and boxes on the trunk, below the crown
@@ -719,8 +719,8 @@ namespace LyudBirds
 					const float Out = K.Nest == ENest::Cavity ? 0.f : Site.Radius * (K.Nest == ENest::Platform ? 0.25f : 0.55f) * Unit(NR);
 					Nest.Pos = Site.A + V3(std::cos(Nest.Yaw) * Out, std::sin(Nest.Yaw) * Out, 0.f);
 					const float Low = Site.A.Z - Site.Radius * 0.9f, High = Site.A.Z + Site.Radius * 0.6f;
-					Nest.Pos.Z = K.Nest == ENest::Cavity ? Clamp(Ground + H, Ground + 1.2f, std::max(Ground + 1.3f, Low))
-						: Clamp(Ground + H, std::min(Low, High - 0.5f), High);
+					Nest.Pos.Z = K.Nest == ENest::Cavity ? BirdNestClamp(Ground + H, Ground + 1.2f, std::max(Ground + 1.3f, Low))
+						: BirdNestClamp(Ground + H, std::min(Low, High - 0.5f), High);
 					if (K.Nest == ENest::Cavity)
 					{
 						Nest.Pos += V3(std::cos(Nest.Yaw), std::sin(Nest.Yaw), 0.f) * 0.15f;    // the box on the trunk's side
@@ -745,7 +745,7 @@ namespace LyudBirds
 					if (Along.Len2D() > 0.1f)
 					{
 						const V3 A = Along.Norm();
-						Nest.Yaw = std::atan2(A.X, -A.Y) + (Unit(NR) < 0.5f ? Pi : 0.f);
+						Nest.Yaw = std::atan2(A.X, -A.Y) + (Unit(NR) < 0.5f ? BirdNestPi : 0.f);
 					}
 					if (K.Nest == ENest::Eave || K.Nest == ENest::MudCup || K.Nest == ENest::Cavity)
 					{
@@ -784,7 +784,7 @@ namespace LyudBirds
 			B.Species = W.Groups[0].Species;
 			B.Group = 0;
 			B.bGone = true;
-			B.Rng = Hash((uint32_t)B.Id * 31337u) | 1u;
+			B.Rng = BirdNestHash((uint32_t)B.Id * 31337u) | 1u;
 			B.Pos = B.Spot = W.Groups[0].Home + V3(0.f, 0.f, 0.f);      // (somewhere real while away)
 			B.Pos.Z = B.Spot.Z = W.GroundZ(B.Pos.X, B.Pos.Y) + 1.f;
 			W.Birds.push_back(B);
@@ -1239,7 +1239,7 @@ namespace LyudBirds
 	int FNesting::FoodSite(FWorld& W, const FBird& B, const FNest& Nest) const
 	{
 		const FSpecies& S = SpeciesTable()[B.Species];
-		const float Range = Clamp(S.HomeRange * 0.3f, 40.f, 500.f);
+		const float Range = BirdNestClamp(S.HomeRange * 0.3f, 40.f, 500.f);
 		int Best = -1;
 		float BestScore = -1e9f;
 		uint32_t R = B.Rng ^ 0x5a5au;
@@ -1629,7 +1629,7 @@ namespace LyudBirds
 		case EDuty::Sit:
 			R.Step = 1;
 			B.Pos = B.Spot;
-			B.Yaw = IsHidden(K.Nest) ? Nest.Yaw + Pi : W.Rand(B.Rng) * 2.f * Pi;
+			B.Yaw = IsHidden(K.Nest) ? Nest.Yaw + BirdNestPi : W.Rand(B.Rng) * 2.f * BirdNestPi;
 			W.SetAct(B, Daytime(W, SpeciesTable()[B.Species]) ? EAct::Perch : EAct::Sleep, 20.f + W.Rand(B.Rng) * 40.f);
 			return true;
 		case EDuty::Gather:
@@ -1768,13 +1768,13 @@ namespace LyudBirds
 		}
 		const int GI = W.Birds[Parent].Group;
 		FGroup& G = W.Groups[GI];
-		uint32_t R = Hash(Nest.Seed + (uint32_t)LastDay * 17u) | 1u;
+		uint32_t R = BirdNestHash(Nest.Seed + (uint32_t)LastDay * 17u) | 1u;
 		for (int I = 0; I < Num && !Pool.empty(); I++)
 		{
 			const int Id = Pool.back();
 			Pool.pop_back();
 			FBird& B = W.Birds[Id];
-			const uint32_t Seed = Hash((uint32_t)Id * 2654435761u + Nest.Seed) | 1u;
+			const uint32_t Seed = BirdNestHash((uint32_t)Id * 2654435761u + Nest.Seed) | 1u;
 			B = FBird();
 			B.Id = Id;
 			B.Species = Nest.Species;
@@ -1784,7 +1784,7 @@ namespace LyudBirds
 			B.Boldness = 0.8f + 0.3f * Unit(R);
 			// out round the nest: on the twigs about it, on the ground below (thrushes leave before they fly well), on the water
 			const FSite& Site = W.Sites[Nest.Site];
-			const float A = Unit(R) * 2.f * Pi, Dd = K.bPrecocial ? 0.4f + Unit(R) * 1.2f : 0.6f + Unit(R) * 3.f;
+			const float A = Unit(R) * 2.f * BirdNestPi, Dd = K.bPrecocial ? 0.4f + Unit(R) * 1.2f : 0.6f + Unit(R) * 3.f;
 			B.Pos = Nest.Pos + V3(std::cos(A) * Dd, std::sin(A) * Dd, 0.f);
 			if (K.bPrecocial || IsGroundHabitat(Site.Kind))
 			{
@@ -1800,7 +1800,7 @@ namespace LyudBirds
 			}
 			B.Spot = B.Pos;
 			B.Site = Nest.Site;
-			B.Yaw = Unit(R) * 2.f * Pi;
+			B.Yaw = Unit(R) * 2.f * BirdNestPi;
 			B.Act = EAct::Perch;
 			B.ActLen = 2.f + Unit(R) * 4.f;
 			B.ThinkTimer = Unit(R);
@@ -1859,7 +1859,7 @@ namespace LyudBirds
 				return false;
 			}
 			const FBird& P = W.Birds[Mum];
-			const float A = P.Yaw + Pi + ((float)R.Index - 2.f) * 0.45f;
+			const float A = P.Yaw + BirdNestPi + ((float)R.Index - 2.f) * 0.45f;
 			const float Behind = 0.6f + 0.25f * (float)R.Index + S.Length * 0.4f;
 			V3 Goal = P.Pos + V3(std::cos(A) * Behind, std::sin(A) * Behind, 0.f);
 			if (IsAirborne(P.Act))

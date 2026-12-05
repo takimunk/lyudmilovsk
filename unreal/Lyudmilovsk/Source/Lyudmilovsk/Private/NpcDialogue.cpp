@@ -388,11 +388,11 @@ struct FNpcTalkView
 
 namespace
 {
-	const FLinearColor Warm(1.f, 0.78f, 0.45f);
-	const FLinearColor Paper(0.96f, 0.94f, 0.9f);
-	const FLinearColor Shade(0.f, 0.f, 0.f, 0.62f);
+	const FLinearColor NpcDialogueWarm(1.f, 0.78f, 0.45f);
+	const FLinearColor NpcDialoguePaper(0.96f, 0.94f, 0.9f);
+	const FLinearColor NpcDialogueShade(0.f, 0.f, 0.f, 0.62f);
 
-	const FSlateBrush* Flat()
+	const FSlateBrush* NpcDialogueFlat()
 	{
 		static FSlateColorBrush Brush(FLinearColor::White);
 		return &Brush;
@@ -422,14 +422,14 @@ namespace
 			for (const FNpcTalkView::FLabel& L : View->Labels)
 			{
 				TArray<TTuple<FText, FSlateFontInfo, FLinearColor>> Rows;
-				Rows.Emplace(L.Name, NameFont, Warm);
+				Rows.Emplace(L.Name, NameFont, NpcDialogueWarm);
 				if (!L.Role.IsEmpty())
 				{
-					Rows.Emplace(L.Role, RoleFont, Paper * FLinearColor(1, 1, 1, 0.8f));
+					Rows.Emplace(L.Role, RoleFont, NpcDialoguePaper * FLinearColor(1, 1, 1, 0.8f));
 				}
 				if (L.bTarget)
 				{
-					Rows.Emplace(HintText, HintFont, Paper);
+					Rows.Emplace(HintText, HintFont, NpcDialoguePaper);
 				}
 				FVector2D Box(0, 0);
 				TArray<FVector2D> Sizes;
@@ -444,7 +444,7 @@ namespace
 				// the label sits above the head point
 				FVector2D TopLeft(Anchor.X - Box.X * 0.5f - Pad.X, Anchor.Y - Box.Y - Pad.Y * 2);
 				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(Box + Pad * 2, FSlateLayoutTransform(TopLeft)),
-					Flat(), ESlateDrawEffect::None, Shade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
+					NpcDialogueFlat(), ESlateDrawEffect::None, NpcDialogueShade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
 				float Y = TopLeft.Y + Pad.Y;
 				for (int32 i = 0; i < Rows.Num(); ++i)
 				{
@@ -473,7 +473,7 @@ namespace
 				SNew(SBox).WidthOverride(780)
 				.Visibility_Lambda([View] { return View->bTalking ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 				[
-					SNew(SBorder).BorderImage(Flat()).BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.025f, 0.78f))
+					SNew(SBorder).BorderImage(NpcDialogueFlat()).BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.025f, 0.78f))
 					.Padding(FMargin(22, 14))
 					[
 						SNew(SVerticalBox)
@@ -481,18 +481,18 @@ namespace
 						[
 							SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
 							.Text_Lambda([View] { return View->Speaker; })
-							.ColorAndOpacity_Lambda([View] { return FSlateColor(View->bHeroSpeaks ? Paper * 0.75f : Warm); })
+							.ColorAndOpacity_Lambda([View] { return FSlateColor(View->bHeroSpeaks ? NpcDialoguePaper * 0.75f : NpcDialogueWarm); })
 						]
 						+ SVerticalBox::Slot().AutoHeight()
 						[
 							SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 17)).AutoWrapText(true)
-							.ColorAndOpacity(Paper)
+							.ColorAndOpacity(NpcDialoguePaper)
 							.Text_Lambda([View] { return View->Text; })
 						]
 						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 8, 0, 0)
 						[
 							SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 11))
-							.ColorAndOpacity(Paper * FLinearColor(1, 1, 1, 0.55f))
+							.ColorAndOpacity(NpcDialoguePaper * FLinearColor(1, 1, 1, 0.55f))
 							.Text_Lambda([View] { return View->Hint; })
 						]
 					]

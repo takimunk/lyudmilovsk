@@ -53,14 +53,14 @@ namespace
 {
 	const float PanelReach = 220.f;
 
-	FString Key(const std::string& S)
+	FString TransportKey(const std::string& S)
 	{
 		return FString(UTF8_TO_TCHAR(S.c_str()));
 	}
 
-	FLinearColor LineColor(const LT::FLine& L)
+	FLinearColor TransportLineColor(const LT::FLine& L)
 	{
-		return FLinearColor(FColor::FromHex(Key(L.Color)));
+		return FLinearColor(FColor::FromHex(TransportKey(L.Color)));
 	}
 
 	ULyudTransportSubsystem* ForConsole()
@@ -78,7 +78,7 @@ namespace
 		return nullptr;
 	}
 
-	FAutoConsoleCommand CmdReport(TEXT("Transport.Report"), TEXT("Prints every cabin of the cable car and the trips."),
+	FAutoConsoleCommand TransportCmdReport(TEXT("Transport.Report"), TEXT("Prints every cabin of the cable car and the trips."),
 		FConsoleCommandDelegate::CreateLambda([]()
 		{
 			if (ULyudTransportSubsystem* T = ForConsole())
@@ -280,7 +280,7 @@ bool ULyudTransportSubsystem::Start(UWorld& World)
 	{
 		const LT::FCabin& C = Net->Cabins[I];
 		ALyudCabin* A = World.SpawnActor<ALyudCabin>(ALyudCabin::StaticClass(), FTransform::Identity, SP);
-		A->Setup(Cableway, I, C.Number, LyudText::Get(Key(C.Name)), LineColor(Net->Lines[C.Line]));
+		A->Setup(Cableway, I, C.Number, LyudText::Get(TransportKey(C.Name)), TransportLineColor(Net->Lines[C.Line]));
 		Cabins.Add(A);
 	}
 	StartLife();
@@ -336,7 +336,7 @@ int32 ULyudTransportSubsystem::FindStation(FName Id) const
 
 FText ULyudTransportSubsystem::StationName(int32 Station) const
 {
-	return Net && SimValid(Net->Stations, Station) ? LyudText::Get(Key(Net->Stations[Station].Name)) : FText::GetEmpty();
+	return Net && SimValid(Net->Stations, Station) ? LyudText::Get(TransportKey(Net->Stations[Station].Name)) : FText::GetEmpty();
 }
 
 TArray<FLyudTransitStation> ULyudTransportSubsystem::GetStations() const
@@ -350,13 +350,13 @@ TArray<FLyudTransitStation> ULyudTransportSubsystem::GetStations() const
 	{
 		const LT::FStation& St = Net->Stations[S];
 		FLyudTransitStation& O = Out.AddDefaulted_GetRef();
-		O.Id = FName(Key(St.Id));
-		O.NameKey = Key(St.Name);
+		O.Id = FName(TransportKey(St.Id));
+		O.NameKey = TransportKey(St.Name);
 		O.MapAt = FVector2D(St.X, St.Y);
 		O.Schema = FVector2D(St.SchemaX, St.SchemaY);
 		for (const LT::FLevel& Lv : St.Levels)
 		{
-			O.Lines.Add(FName(Key(Net->Lines[Lv.Line].Id)));
+			O.Lines.Add(FName(TransportKey(Net->Lines[Lv.Line].Id)));
 		}
 		O.Entrance = Cableway && Cableway->Built.IsValidIndex(S) ? Cableway->Built[S].Entrance : MapToWorld(St.CoreX, St.CoreY, St.CoreGround);
 	}
@@ -373,10 +373,10 @@ TArray<FLyudTransitLine> ULyudTransportSubsystem::GetLines() const
 	for (const LT::FLine& L : Net->Lines)
 	{
 		FLyudTransitLine& O = Out.AddDefaulted_GetRef();
-		O.Id = FName(Key(L.Id));
-		O.NameKey = Key(L.Name);
+		O.Id = FName(TransportKey(L.Id));
+		O.NameKey = TransportKey(L.Name);
 		O.Number = L.Number;
-		O.Color = LineColor(L);
+		O.Color = TransportLineColor(L);
 		O.Depot = L.Depot;
 		for (int32 S : L.Stations)
 		{
@@ -410,9 +410,9 @@ TArray<FLyudTransitCabin> ULyudTransportSubsystem::GetCabins() const
 	{
 		const LT::FCabin& C = Net->Cabins[I];
 		FLyudTransitCabin& O = Out.AddDefaulted_GetRef();
-		O.Id = FName(Key(C.Id));
+		O.Id = FName(TransportKey(C.Id));
 		O.Number = C.Number;
-		O.NameKey = Key(C.Name);
+		O.NameKey = TransportKey(C.Name);
 		O.Line = C.Line;
 		const LT::V3 P = Net->CabinAt(I);
 		O.MapAt = FVector2D(P.X, P.Y);
@@ -849,8 +849,8 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 					continue;       // no model to show them by: not tried again every frame
 				}
 				// their own face: the model the town shows them by, else their pool model
-				const FString Key = UTF8_TO_TCHAR(Life->Riders[Rider].Key.c_str());
-				const int32 Pid = People ? People->FindPerson(Key) : -1;
+				const FString TransportKey = UTF8_TO_TCHAR(Life->Riders[Rider].Key.c_str());
+				const int32 Pid = People ? People->FindPerson(TransportKey) : -1;
 				FString Model = Pid >= 0 ? People->ShownModel(Pid) : FString();
 				if (Model.IsEmpty())
 				{
@@ -1227,21 +1227,21 @@ void ULyudTransportSubsystem::HandleEvents()
 				const int32 Next = Net->NextStation(E.Cabin);
 				if (Next >= 0)
 				{
-					Announce(E.Cabin, FName(*FString::Printf(TEXT("next_%s"), *Key(Net->Stations[Next].Id))), Next);
+					Announce(E.Cabin, FName(*FString::Printf(TEXT("next_%s"), *TransportKey(Net->Stations[Next].Id))), Next);
 					if (SimValid(Net->Stations, E.Station))
 					{
-						ViewWhat = FName(*FString::Printf(TEXT("view_%s_%s"), *Key(Net->Stations[E.Station].Id), *Key(Net->Stations[Next].Id)));
+						ViewWhat = FName(*FString::Printf(TEXT("view_%s_%s"), *TransportKey(Net->Stations[E.Station].Id), *TransportKey(Net->Stations[Next].Id)));
 						ViewTimer = 20.f;
 						// the view's line (in 20 s) and the arrival's below start loading in the background now:
 						// Announce's LoadVoice read each on the spot, a hitch on the ride
 						LyudText::WarmVoice(this, FString::Printf(TEXT("line.transport.%s.1"), *ViewWhat.ToString()));
 					}
-					LyudText::WarmVoice(this, FString::Printf(TEXT("line.transport.arrive_%s.1"), *Key(Net->Stations[Next].Id)));
+					LyudText::WarmVoice(this, FString::Printf(TEXT("line.transport.arrive_%s.1"), *TransportKey(Net->Stations[Next].Id)));
 				}
 			}
 			else if (E.Kind == LT::EEvent::Arrive && SimValid(Net->Stations, E.Station))
 			{
-				Announce(E.Cabin, FName(*FString::Printf(TEXT("arrive_%s"), *Key(Net->Stations[E.Station].Id))), E.Station);
+				Announce(E.Cabin, FName(*FString::Printf(TEXT("arrive_%s"), *TransportKey(Net->Stations[E.Station].Id))), E.Station);
 			}
 		}
 		// a person's trip is over: on along their way from the station
@@ -1325,7 +1325,7 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 			const int32 Dest = Net->Destination(In);
 			if (ULyudGameScreen* GS = ULyudGameScreen::Get(this))
 			{
-				GS->Toast(LyudText::Get(TEXT("transport.cabin.welcome"), { FStringFormatArg(LyudText::Get(Key(C.Name)).ToString()),
+				GS->Toast(LyudText::Get(TEXT("transport.cabin.welcome"), { FStringFormatArg(LyudText::Get(TransportKey(C.Name)).ToString()),
 					FStringFormatArg(Dest >= 0 ? StationName(Dest).ToString() : FString()) }));
 			}
 		}
@@ -1444,7 +1444,7 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 			{
 			case PDoor:
 				PromptText = LyudText::Get(Want.Z ? TEXT("transport.prompt.cabin_shut") : TEXT("transport.prompt.cabin_open"),
-					{ FStringFormatArg(LyudText::Get(Key(Net->Cabins[Want.Y].Name)).ToString()) });
+					{ FStringFormatArg(LyudText::Get(TransportKey(Net->Cabins[Want.Y].Name)).ToString()) });
 				break;
 			case PSeatUp: PromptText = LyudText::Get(TEXT("transport.prompt.seat_up")); break;
 			case PSeatSit: PromptText = LyudText::Get(TEXT("transport.prompt.seat_sit")); break;
@@ -1452,7 +1452,7 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 			case PCall: PromptText = LyudText::Get(TEXT("transport.prompt.call")); break;
 			case PBoard: PromptText = LyudText::Get(TEXT("transport.prompt.board")); break;
 			case PRide:
-				PromptText = LyudText::Get(TEXT("transport.prompt.ride"), { FStringFormatArg(LyudText::Get(Key(Net->Cabins[Want.Y].Name)).ToString()),
+				PromptText = LyudText::Get(TEXT("transport.prompt.ride"), { FStringFormatArg(LyudText::Get(TransportKey(Net->Cabins[Want.Y].Name)).ToString()),
 					FStringFormatArg(Want.Z >= 0 ? StationName(Want.Z).ToString() : LyudText::Get(TEXT("transport.cabin.idle")).ToString()) });
 				break;
 			default: PromptText = FText::GetEmpty(); break;

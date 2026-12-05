@@ -136,7 +136,7 @@ namespace
 	}
 	float SegLen() { return (ALyudFishingRod::Length - ButtFront) / ALyudFishingRod::Segments; }
 
-	void NoLumen(UPrimitiveComponent* C)
+	void FishingRodNoLumen(UPrimitiveComponent* C)
 	{
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetGenerateOverlapEvents(false);
@@ -160,7 +160,7 @@ UStaticMeshComponent* ALyudFishingRod::Part(const TCHAR* Name, UStaticMesh* Mesh
 {
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this, Name, RF_Transient);
 	C->SetupAttachment(Parent);
-	NoLumen(C);
+	FishingRodNoLumen(C);
 	C->SetStaticMesh(Mesh);
 	C->SetCastShadow(true);
 	if (UMaterialInstanceDynamic* M = Paint(Tint))
@@ -220,7 +220,7 @@ void ALyudFishingRod::BuildStandIns()
 	Part(TEXT("Spool"), Spool, Reel, Steel);
 	ReelHandle = NewObject<UStaticMeshComponent>(this, TEXT("ReelHandleAxle"), RF_Transient);
 	ReelHandle->SetupAttachment(Reel);
-	NoLumen(ReelHandle);
+	FishingRodNoLumen(ReelHandle);
 	ReelHandle->SetRelativeLocation(FVector(-0.8f, -2.4f, 0.f));
 	ReelHandle->RegisterComponent();
 	UStaticMesh* Arm = RodLathe(this, TEXT("SM_ReelArm"), { { 0.f, 0.f }, { 0.f, 0.3f }, { 5.f, 0.25f }, { 5.f, 0.f } }, 8);
@@ -256,7 +256,7 @@ void ALyudFishingRod::BuildStandIns()
 	// the line: thin pieces, moved in place every frame
 	Line = NewObject<UInstancedStaticMeshComponent>(this, TEXT("Line"), RF_Transient);
 	Line->SetupAttachment(Root);
-	NoLumen(Line);
+	FishingRodNoLumen(Line);
 	Line->SetUsingAbsoluteLocation(true);
 	Line->SetUsingAbsoluteRotation(true);
 	Line->SetUsingAbsoluteScale(true);
@@ -275,7 +275,7 @@ void ALyudFishingRod::BuildStandIns()
 	// the float: a white body, a red top and its antenna; it stands up along +X turned to +Z
 	Float = NewObject<UStaticMeshComponent>(this, TEXT("FloatRoot"), RF_Transient);
 	Float->SetupAttachment(Root);
-	NoLumen(Float);
+	FishingRodNoLumen(Float);
 	Float->SetUsingAbsoluteLocation(true);
 	Float->SetUsingAbsoluteRotation(true);
 	Float->RegisterComponent();
@@ -289,7 +289,7 @@ void ALyudFishingRod::BuildStandIns()
 	// the spoon: a curved silver leaf, its hook behind
 	Spoon = NewObject<UStaticMeshComponent>(this, TEXT("SpoonRoot"), RF_Transient);
 	Spoon->SetupAttachment(Root);
-	NoLumen(Spoon);
+	FishingRodNoLumen(Spoon);
 	Spoon->SetUsingAbsoluteLocation(true);
 	Spoon->SetUsingAbsoluteRotation(true);
 	Spoon->RegisterComponent();
@@ -308,7 +308,7 @@ void ALyudFishingRod::BuildStandIns()
 	// the fish on the hook: one instance of its species' swimming mesh
 	Fish = NewObject<UInstancedStaticMeshComponent>(this, TEXT("HookedFish"), RF_Transient);
 	Fish->SetupAttachment(Root);
-	NoLumen(Fish);
+	FishingRodNoLumen(Fish);
 	Fish->SetUsingAbsoluteLocation(true);
 	Fish->SetUsingAbsoluteRotation(true);
 	Fish->SetUsingAbsoluteScale(true);

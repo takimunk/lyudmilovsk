@@ -11,12 +11,12 @@
 
 namespace
 {
-	TAutoConsoleVariable<float> CVarWindSpeed(TEXT("lyud.Bird.WindSpeed"), -1.f, TEXT("Wind for the player bird, m/s; below 0 the world's (ULyudWindSubsystem)."));
-	TAutoConsoleVariable<float> CVarWindFrom(TEXT("lyud.Bird.WindFrom"), 247.5f, TEXT("Compass bearing the wind blows from, degrees (247.5 = west-south-west)."));
+	TAutoConsoleVariable<float> CVarBirdAirWindSpeed(TEXT("lyud.Bird.WindSpeed"), -1.f, TEXT("Wind for the player bird, m/s; below 0 the world's (ULyudWindSubsystem)."));
+	TAutoConsoleVariable<float> CVarBirdAirWindFrom(TEXT("lyud.Bird.WindFrom"), 247.5f, TEXT("Compass bearing the wind blows from, degrees (247.5 = west-south-west)."));
 	TAutoConsoleVariable<float> CVarThermals(TEXT("lyud.Bird.Thermals"), 1.f, TEXT("Thermal strength scale for the player bird (0 = none)."));
 
 	/** Deterministic 0..1 noise from a cell. */
-	float Hash(int32 X, int32 Y, int32 K)
+	float BirdAirHash(int32 X, int32 Y, int32 K)
 	{
 		uint32 H = (uint32)X * 73856093u ^ (uint32)Y * 19349663u ^ (uint32)K * 83492791u;
 		H ^= H >> 13; H *= 0x5bd1e995u; H ^= H >> 15;
@@ -83,7 +83,7 @@ FBirdAir::FSample FBirdAir::Sample(const FVector& PosCm, float Dt)
 	FVector Dir;
 	float Speed;
 	const ULyudWindSubsystem* World_Wind = World.IsValid() ? ULyudWindSubsystem::Get(World.Get()) : nullptr;
-	if (World_Wind && CVarWindSpeed.GetValueOnGameThread() < 0.f)
+	if (World_Wind && CVarBirdAirWindSpeed.GetValueOnGameThread() < 0.f)
 	{
 		const FLyudWindSample W = World_Wind->GetWindAt(PosCm, FMath::Max(10.f, (PosCm.Z - CacheGround) / 100.f), CacheGround <= WaterZ() + 1.f);
 		Speed = W.Speed;
@@ -91,11 +91,11 @@ FBirdAir::FSample FBirdAir::Sample(const FVector& PosCm, float Dt)
 	}
 	else
 	{
-		const float From = FMath::DegreesToRadians(CVarWindFrom.GetValueOnGameThread() + 180.f);
+		const float From = FMath::DegreesToRadians(CVarBirdAirWindFrom.GetValueOnGameThread() + 180.f);
 		// compass to world: north = +Y, east = -X (ALyudSky)
 		Dir = FVector(-FMath::Sin(From), FMath::Cos(From), 0.f);
 		const float Gust = 1.f + 0.22f * FMath::Sin(Clock * 0.37) + 0.12f * FMath::Sin(Clock * 1.13 + 1.7);
-		Speed = (CVarWindSpeed.GetValueOnGameThread() < 0.f ? 3.5f : CVarWindSpeed.GetValueOnGameThread()) * Gust;
+		Speed = (CVarBirdAirWindSpeed.GetValueOnGameThread() < 0.f ? 3.5f : CVarBirdAirWindSpeed.GetValueOnGameThread()) * Gust;
 	}
 	// over the ground the wind drops off (a bird near the grass is in calm air)
 	CacheAge += Dt;
@@ -145,10 +145,10 @@ FBirdAir::FSample FBirdAir::Sample(const FVector& PosCm, float Dt)
 		{
 			for (int32 X = CX - 1; X <= CX + 1; X++)
 			{
-				if (Hash(X, Y, 0) < 0.35f) continue;
-				const FVector2D C((X + Hash(X, Y, 1)) * Cell, (Y + Hash(X, Y, 2)) * Cell);
-				const float R = 3500.f + 2500.f * Hash(X, Y, 3);
-				const float W = (0.8f + 1.6f * Hash(X, Y, 4)) * FMath::Exp(-FVector2D::DistSquared(Q, C) / (R * R));
+				if (BirdAirHash(X, Y, 0) < 0.35f) continue;
+				const FVector2D C((X + BirdAirHash(X, Y, 1)) * Cell, (Y + BirdAirHash(X, Y, 2)) * Cell);
+				const float R = 3500.f + 2500.f * BirdAirHash(X, Y, 3);
+				const float W = (0.8f + 1.6f * BirdAirHash(X, Y, 4)) * FMath::Exp(-FVector2D::DistSquared(Q, C) / (R * R));
 				Best = FMath::Max(Best, W);
 			}
 		}
@@ -157,7 +157,7 @@ FBirdAir::FSample FBirdAir::Sample(const FVector& PosCm, float Dt)
 	S.Updraft = S.Ridge + S.Thermal;
 	// gusts: the wind's own gust spread, stirred more over land (trees, roofs, the cliff edge) and in the lowest
 	// tens of metres, plus the bubbling edge of a thermal
-	const float Gustiness = World_Wind && CVarWindSpeed.GetValueOnGameThread() < 0.f ? World_Wind->GetGustiness() : 0.25f;
+	const float Gustiness = World_Wind && CVarBirdAirWindSpeed.GetValueOnGameThread() < 0.f ? World_Wind->GetGustiness() : 0.25f;
 	const bool bLand = CacheGround > WaterZ() + 100.f;
 	const float Low = 1.f - 0.4f * FMath::SmoothStep(20.f, 120.f, Agl);
 	S.Turbulence = Speed * Gustiness * (bLand ? 0.6f : 0.4f) * Low + 0.25f * S.Thermal;
@@ -170,7 +170,7 @@ FBirdAir::FSample FBirdAir::Sample(const FVector& PosCm, float Dt)
 	//  - the one thing taken from the local wind is its turbulence where that is the rougher: the tumbling behind solid
 	//    ground (the rotor in the cliff's lee) and over woods and roofs, which this class never had. It can only add to
 	//    the gusts above, and by a bounded amount.
-	if (World_Wind && CVarWindSpeed.GetValueOnGameThread() < 0.f && World_Wind->IsReliefReady())
+	if (World_Wind && CVarBirdAirWindSpeed.GetValueOnGameThread() < 0.f && World_Wind->IsReliefReady())
 	{
 		const float Rotor = World_Wind->GetLocalWind(PosCm).Turbulence;
 		S.Turbulence = FMath::Max(S.Turbulence, FMath::Min(Rotor, S.Turbulence + 1.2f));

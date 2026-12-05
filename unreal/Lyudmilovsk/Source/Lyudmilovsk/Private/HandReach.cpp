@@ -4,16 +4,16 @@
 
 namespace
 {
-	const FName Pelvis(TEXT("pelvis"));
+	const FName HandReachPelvis(TEXT("pelvis"));
 	const FName UpperArm(TEXT("upperarm_r"));
 	const FName LowerArm(TEXT("lowerarm_r"));
-	const FName Hand(TEXT("hand_r"));
+	const FName HandReachHand(TEXT("hand_r"));
 	const FName Thumb[] = { TEXT("thumb_01_r"), TEXT("thumb_02_r"), TEXT("thumb_03_r") };
 	const FName Pinky(TEXT("pinky_01_r"));
 	/** From the bones to the skin of the hero's palm and fingers, cm (SK_Hero's MakeHuman hand). */
-	constexpr float PalmSkin = 1.7f;
-	constexpr float FingerSkin = 0.9f;
-	const FName Middle[] = { TEXT("middle_01_r"), TEXT("middle_02_r"), TEXT("middle_03_r") };
+	constexpr float HandReachPalmSkin = 1.7f;
+	constexpr float HandReachFingerSkin = 0.9f;
+	const FName HandReachMiddle[] = { TEXT("middle_01_r"), TEXT("middle_02_r"), TEXT("middle_03_r") };
 
 	/** The fingers: bones from the knuckle out and how far each joint folds at a full closure (degrees). */
 	struct FFingerDef { TArray<FName, TInlineAllocator<3>> Bones; TArray<float, TInlineAllocator<3>> MaxFold; float TipLength; };
@@ -49,7 +49,7 @@ namespace
 		const FName upperarm_r(TEXT("upperarm_r"));
 	}
 
-	FCompactPoseBoneIndex Find(const FBoneContainer& Bones, FName Name)
+	FCompactPoseBoneIndex HandReachFind(const FBoneContainer& Bones, FName Name)
 	{
 		const int32 MeshIndex = Bones.GetPoseBoneIndexForBoneName(Name);
 		return MeshIndex == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex));
@@ -112,8 +112,8 @@ namespace
 		FCompactPoseBoneIndex Upper, Lower, Wrist, MiddleKnuckle, ThumbBase, PinkyBase;
 
 		explicit FHand(const FBoneContainer& Bones)
-			: Upper(Find(Bones, UpperArm)), Lower(Find(Bones, LowerArm)), Wrist(Find(Bones, Hand))
-			, MiddleKnuckle(Find(Bones, Middle[0])), ThumbBase(Find(Bones, Thumb[0])), PinkyBase(Find(Bones, Pinky))
+			: Upper(HandReachFind(Bones, UpperArm)), Lower(HandReachFind(Bones, LowerArm)), Wrist(HandReachFind(Bones, HandReachHand))
+			, MiddleKnuckle(HandReachFind(Bones, HandReachMiddle[0])), ThumbBase(HandReachFind(Bones, Thumb[0])), PinkyBase(HandReachFind(Bones, Pinky))
 		{
 		}
 		bool IsValid() const { return Upper.IsValid() && Lower.IsValid() && Wrist.IsValid() && MiddleKnuckle.IsValid() && ThumbBase.IsValid() && PinkyBase.IsValid(); }
@@ -269,7 +269,7 @@ namespace HandReach
 		// relaxed hand). Judging it by where the palm faces in the animation flipped with the clip, and then
 		// the hand turned its back to the item and the fingers folded the wrong way.
 		FPalmFrame F = PalmOf(Pose, H, 1.f);
-		const FCompactPoseBoneIndex ThumbTip = Find(Pose.GetBoneContainer(), Thumb[2]);
+		const FCompactPoseBoneIndex ThumbTip = HandReachFind(Pose.GetBoneContainer(), Thumb[2]);
 		const FVector Tip = ThumbTip.IsValid() ? Loc(Pose, ThumbTip) : Loc(Pose, H.ThumbBase);
 		if (FVector::DotProduct(Tip - F.Palm, F.PalmNormal) < 0.f)
 		{
@@ -287,7 +287,7 @@ namespace HandReach
 		}
 		const FBoneContainer& Bones = Pose.GetBoneContainer();
 		const FHand H(Bones);
-		const FCompactPoseBoneIndex Spine[] = { Find(Bones, BoneName::spine_01), Find(Bones, BoneName::spine_02), Find(Bones, BoneName::spine_03) };
+		const FCompactPoseBoneIndex Spine[] = { HandReachFind(Bones, BoneName::spine_01), HandReachFind(Bones, BoneName::spine_02), HandReachFind(Bones, BoneName::spine_03) };
 		if (!H.IsValid() || !Spine[0].IsValid() || !Spine[1].IsValid() || !Spine[2].IsValid())
 		{
 			return;
@@ -300,7 +300,7 @@ namespace HandReach
 		const FVector Pivot = Loc(Pose, Spine[0]);
 		const float PalmReach = 0.6f * (float)(Loc(Pose, H.MiddleKnuckle) - Loc(Pose, H.Wrist)).Size();
 		const FVector WristTarget = Reach.Palm - Reach.FingerDir * PalmReach;
-		const FCompactPoseBoneIndex HeadBone = Find(Bones, BoneName::head);
+		const FCompactPoseBoneIndex HeadBone = HandReachFind(Bones, BoneName::head);
 		const FVector Head = HeadBone.IsValid() ? Loc(Pose, HeadBone) : Shoulder + FVector(0.f, 0.f, 20.f);
 		constexpr float MaxLeanDeg = 100.f, HeadClear = 10.f;
 		float Best = MaxLeanDeg, BestDist = TNumericLimits<float>::Max();
@@ -329,8 +329,8 @@ namespace HandReach
 		}
 		// a hinge at the hips takes most of it (the thighs turned back so the legs stay where they stand,
 		// down to the floor), the back the rest, spread over the spine bones about their own joints
-		const FCompactPoseBoneIndex Pel = Find(Bones, Pelvis);
-		const FCompactPoseBoneIndex Thighs[] = { Find(Bones, BoneName::thigh_l), Find(Bones, BoneName::thigh_r) };
+		const FCompactPoseBoneIndex Pel = HandReachFind(Bones, HandReachPelvis);
+		const FCompactPoseBoneIndex Thighs[] = { HandReachFind(Bones, BoneName::thigh_l), HandReachFind(Bones, BoneName::thigh_r) };
 		float Back = Lean;
 		if (Pel.IsValid() && Thighs[0].IsValid() && Thighs[1].IsValid())
 		{
@@ -360,12 +360,12 @@ namespace HandReach
 			return;
 		}
 		const FBoneContainer& Bones = Pose.GetBoneContainer();
-		const FCompactPoseBoneIndex Pel = Find(Bones, Pelvis);
-		const FCompactPoseBoneIndex Spine1 = Find(Bones, BoneName::spine_01);
+		const FCompactPoseBoneIndex Pel = HandReachFind(Bones, HandReachPelvis);
+		const FCompactPoseBoneIndex Spine1 = HandReachFind(Bones, BoneName::spine_01);
 		struct FLeg { FCompactPoseBoneIndex Thigh, Calf, Foot; float Side; };
 		const FLeg Legs[] = {
-			{ Find(Bones, BoneName::thigh_l), Find(Bones, BoneName::calf_l), Find(Bones, BoneName::foot_l), 1.f },
-			{ Find(Bones, BoneName::thigh_r), Find(Bones, BoneName::calf_r), Find(Bones, BoneName::foot_r), -1.f },
+			{ HandReachFind(Bones, BoneName::thigh_l), HandReachFind(Bones, BoneName::calf_l), HandReachFind(Bones, BoneName::foot_l), 1.f },
+			{ HandReachFind(Bones, BoneName::thigh_r), HandReachFind(Bones, BoneName::calf_r), HandReachFind(Bones, BoneName::foot_r), -1.f },
 		};
 		if (!Pel.IsValid())
 		{
@@ -409,15 +409,15 @@ namespace HandReach
 			return;
 		}
 		const FBoneContainer& Bones = Pose.GetBoneContainer();
-		const FCompactPoseBoneIndex Pel = Find(Bones, Pelvis);
+		const FCompactPoseBoneIndex Pel = HandReachFind(Bones, HandReachPelvis);
 		struct FLimb { FCompactPoseBoneIndex A, B, C; float Side; };
 		const FLimb Legs[] = {
-			{ Find(Bones, BoneName::thigh_l), Find(Bones, BoneName::calf_l), Find(Bones, BoneName::foot_l), 1.f },
-			{ Find(Bones, BoneName::thigh_r), Find(Bones, BoneName::calf_r), Find(Bones, BoneName::foot_r), -1.f },
+			{ HandReachFind(Bones, BoneName::thigh_l), HandReachFind(Bones, BoneName::calf_l), HandReachFind(Bones, BoneName::foot_l), 1.f },
+			{ HandReachFind(Bones, BoneName::thigh_r), HandReachFind(Bones, BoneName::calf_r), HandReachFind(Bones, BoneName::foot_r), -1.f },
 		};
 		const FLimb Arms[] = {
-			{ Find(Bones, BoneName::upperarm_l), Find(Bones, BoneName::lowerarm_l), Find(Bones, BoneName::hand_l), 1.f },
-			{ Find(Bones, BoneName::upperarm_r), Find(Bones, BoneName::lowerarm_r), Find(Bones, BoneName::hand_r), -1.f },
+			{ HandReachFind(Bones, BoneName::upperarm_l), HandReachFind(Bones, BoneName::lowerarm_l), HandReachFind(Bones, BoneName::hand_l), 1.f },
+			{ HandReachFind(Bones, BoneName::upperarm_r), HandReachFind(Bones, BoneName::lowerarm_r), HandReachFind(Bones, BoneName::hand_r), -1.f },
 		};
 		if (!Pel.IsValid())
 		{
@@ -458,8 +458,8 @@ namespace HandReach
 			}
 			const FVector Knee = Loc(Pose, Legs[I].B), Thigh = Loc(Pose, Legs[I].A);
 			const FVector Rest = FMath::Lerp(Thigh, Knee, 0.62f) + FVector(3.f * Arm.Side, 0.f, 11.f);
-			const FTransform Hand = ComponentSpace(Pose, Arm.C);
-			TwoBoneIK(Pose, Arm.A, Arm.B, Arm.C, FMath::Lerp(Hand.GetLocation(), Rest, A), FVector(Arm.Side, -0.6f, -0.2f).GetSafeNormal());
+			const FTransform HandReachHand = ComponentSpace(Pose, Arm.C);
+			TwoBoneIK(Pose, Arm.A, Arm.B, Arm.C, FMath::Lerp(HandReachHand.GetLocation(), Rest, A), FVector(Arm.Side, -0.6f, -0.2f).GetSafeNormal());
 		}
 	}
 
@@ -492,7 +492,7 @@ namespace HandReach
 		// skin on the item's surface, never in it (else the hand sinks into the bottle)
 		if (Reach.bHasShape && !Reach.Shape.IsEmpty())
 		{
-			const float D = DistanceToShape(Reach.Shape, Palm + Pn * PalmSkin);
+			const float D = DistanceToShape(Reach.Shape, Palm + Pn * HandReachPalmSkin);
 			if (D < 0.f)
 			{
 				Palm -= Pn * (-D);
@@ -503,7 +503,7 @@ namespace HandReach
 		const float PalmReach = 0.6f * (float)(Loc(Pose, H.MiddleKnuckle) - Loc(Pose, H.Wrist)).Size();
 		const FVector Wrist = Palm - Fd * PalmReach;
 		const FVector Shoulder = Loc(Pose, H.Upper);
-		FVector Outward = Loc(Pose, H.Upper) - Loc(Pose, Find(Bones, Pelvis));
+		FVector Outward = Loc(Pose, H.Upper) - Loc(Pose, HandReachFind(Bones, HandReachPelvis));
 		Outward.Z = 0.f;
 		const FVector Pole = Outward.GetSafeNormal() * 0.8f + FVector(0.f, 0.f, -1.f) + (Wrist - Shoulder).GetSafeNormal() * -0.2f;
 		TwoBoneIK(Pose, H.Upper, H.Lower, H.Wrist, Wrist, Pole);
@@ -525,7 +525,7 @@ namespace HandReach
 			TArray<FCompactPoseBoneIndex, TInlineAllocator<3>> Idx;
 			for (FName N : F.Bones)
 			{
-				Idx.Add(Find(Bones, N));
+				Idx.Add(HandReachFind(Bones, N));
 				if (!Idx.Last().IsValid())
 				{
 					return;
@@ -550,7 +550,7 @@ namespace HandReach
 						// along each bone, not only at the joints: a ~3 cm bone steps over a thin board (a book's cover) between them
 						for (const float S : { 0.25f, 0.5f, 0.75f, 1.f })
 						{
-							bTouch |= DistanceToShape(Reach.Shape, FMath::Lerp(Pts[K - 1], Pts[K], S)) <= FingerSkin;   // the bone line is FingerSkin inside the finger's skin
+							bTouch |= DistanceToShape(Reach.Shape, FMath::Lerp(Pts[K - 1], Pts[K], S)) <= HandReachFingerSkin;   // the bone line is FingerSkin inside the finger's skin
 						}
 					}
 					if (bTouch)

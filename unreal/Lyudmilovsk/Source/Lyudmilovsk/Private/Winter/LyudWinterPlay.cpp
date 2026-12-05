@@ -2123,6 +2123,6 @@ namespace
 		[](UWorld* W) { if (ULyudWinterPlay* S = WinterPlayOf(W)) S->StartFightNow(); });
 	LyudDev::FAutoAction GDevHeat(TEXT("winter.heat"), TEXT("winter"), TEXT("dev.action.winter.heat"),
 		[](UWorld* W) { if (ULyudWinterPlay* S = WinterPlayOf(W)) S->HeatUp(); });
-	LyudDev::FAutoAction GDevReport(TEXT("winter.report"), TEXT("winter"), TEXT("dev.action.winter.report"),
+	LyudDev::FAutoAction GWinterPlayDevReport(TEXT("winter.report"), TEXT("winter"), TEXT("dev.action.winter.report"),
 		[](UWorld* W) { if (ULyudWinterPlay* S = WinterPlayOf(W)) UE_LOG(LogLyudWinterPlay, Display, TEXT("%s"), *S->Report()); });
 }

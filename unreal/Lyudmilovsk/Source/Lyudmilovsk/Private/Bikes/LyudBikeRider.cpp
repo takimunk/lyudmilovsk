@@ -6,8 +6,8 @@
 namespace
 {
 	/** From the bones to the skin of the palm and the fingers, and from the ball of the foot's bone to the shoe's sole, cm. */
-	constexpr float PalmSkin = 1.7f;
-	constexpr float FingerSkin = 0.9f;
+	constexpr float BikeRiderPalmSkin = 1.7f;
+	constexpr float BikeRiderFingerSkin = 0.9f;
 	constexpr float BallOverSole = 4.f;
 
 	FCompactPoseBoneIndex BikeFind(const FBoneContainer& Bones, const FString& Name)
@@ -169,7 +169,7 @@ namespace LyudBikeRider
 					const FVector Sh = BikeLoc(Pose, Shoulders[S]);
 					const float Arm = (float)((BikeLoc(Pose, Elbows[S]) - Sh).Size() + (BikeLoc(Pose, Wrists[S]) - BikeLoc(Pose, Elbows[S])).Size());
 					const FBikeRiderPose::FHand& H = R.Hands[S];
-					const FVector WristAt = H.Grip - H.PalmNormal.GetSafeNormal() * (H.Radius + PalmSkin) - H.FingerDir.GetSafeNormal() * 5.f;
+					const FVector WristAt = H.Grip - H.PalmNormal.GetSafeNormal() * (H.Radius + BikeRiderPalmSkin) - H.FingerDir.GetSafeNormal() * 5.f;
 					const FVector ShNow = Pivot + Tip.RotateVector(Sh - Pivot);
 					Err += FMath::Max(0.f, (float)(WristAt - ShNow).Size() - 0.9f * Arm);
 				}
@@ -301,7 +301,7 @@ namespace LyudBikeRider
 			// wanted: the palm's skin on the bar, the fingers across it
 			FVector Fd = H.FingerDir.GetSafeNormal();
 			FVector Pn = (H.PalmNormal - Fd * FVector::DotProduct(H.PalmNormal, Fd)).GetSafeNormal(UE_SMALL_NUMBER, -R.Up);
-			const FVector PalmAt = H.Grip - Pn * (H.Radius + PalmSkin);
+			const FVector PalmAt = H.Grip - Pn * (H.Radius + BikeRiderPalmSkin);
 			const float PalmReach = 0.6f * (float)(BikeLoc(Pose, Knuckle) - BikeLoc(Pose, Wrist)).Size();
 			const FVector WristAt = FMath::Lerp(Palm0 - Fd0 * PalmReach, PalmAt - Fd * PalmReach, HW);
 			const FVector Shoulder = BikeLoc(Pose, Upper);
@@ -346,7 +346,7 @@ namespace LyudBikeRider
 					{
 						for (const float U : { 0.33f, 0.66f, 1.f })
 						{
-							bTouch |= CapsuleDistance(FMath::Lerp(Pts[K - 1], Pts[K], U), H.Grip, Axis, 7.f, H.Radius) <= FingerSkin;
+							bTouch |= CapsuleDistance(FMath::Lerp(Pts[K - 1], Pts[K], U), H.Grip, Axis, 7.f, H.Radius) <= BikeRiderFingerSkin;
 						}
 					}
 					if (bTouch)

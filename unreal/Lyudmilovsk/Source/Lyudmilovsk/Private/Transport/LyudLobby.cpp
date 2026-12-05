@@ -52,7 +52,7 @@ namespace
 		return FLinearColor(0.5f, 0.5f, 0.5f);
 	}
 
-	UMaterialInstanceDynamic* Paint(UObject* Outer, const FLinearColor& Color, float Rough, float Metal)
+	UMaterialInstanceDynamic* LobbyPaint(UObject* Outer, const FLinearColor& Color, float Rough, float Metal)
 	{
 		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Transport/Materials/M_TR_Paint.M_TR_Paint"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		if (!Base)
@@ -123,13 +123,13 @@ void ALyudCableway::LobbyMaterials(UStaticMeshComponent* C, const FLinearColor& 
 	for (int32 I = 0; I < Slots.Num(); I++)
 	{
 		const FString N = Slots[I].ToString();
-		if (N == TEXT("TR_Skin")) C->SetMaterial(I, Paint(this, Skin, 0.35f, 0.f));
-		else if (N == TEXT("TR_Brass")) C->SetMaterial(I, Paint(this, FLinearColor(0.7f, 0.45f, 0.14f), 0.3f, 0.9f));
-		else if (N == TEXT("TR_Wood")) C->SetMaterial(I, Paint(this, FLinearColor(0.2f, 0.1f, 0.045f), 0.65f, 0.f));
+		if (N == TEXT("TR_Skin")) C->SetMaterial(I, LobbyPaint(this, Skin, 0.35f, 0.f));
+		else if (N == TEXT("TR_Brass")) C->SetMaterial(I, LobbyPaint(this, FLinearColor(0.7f, 0.45f, 0.14f), 0.3f, 0.9f));
+		else if (N == TEXT("TR_Wood")) C->SetMaterial(I, LobbyPaint(this, FLinearColor(0.2f, 0.1f, 0.045f), 0.65f, 0.f));
 		else if (N == TEXT("TR_Glow_Amber")) C->SetMaterial(I, Glow(this, FLinearColor(1.f, 0.5f, 0.08f), 3.f));
 		else if (N == TEXT("TR_Glow_Fire")) C->SetMaterial(I, Glow(this, FLinearColor(1.f, 0.28f, 0.04f), 6.f));
 		else if (N == TEXT("TR_Glow_Aqua")) C->SetMaterial(I, Glow(this, FLinearColor(0.25f, 0.65f, 1.f), 1.4f));
-		else if (N == TEXT("TR_Fish")) C->SetMaterial(I, Paint(this, FLinearColor(0.5f, 0.55f, 0.5f), 0.3f, 0.3f));
+		else if (N == TEXT("TR_Fish")) C->SetMaterial(I, LobbyPaint(this, FLinearColor(0.5f, 0.55f, 0.5f), 0.3f, 0.3f));
 	}
 }
 
@@ -310,7 +310,7 @@ bool ALyudCableway::LobbyItem(int32 S, const FString& Item, const TSharedPtr<FJs
 				break;
 			}
 			const int32 Slot = SlotIndex(F, TEXT("TR_Fish"));
-			UMaterialInstanceDynamic* M = Paint(this, Tints[I % 3], 0.3f, 0.3f);
+			UMaterialInstanceDynamic* M = LobbyPaint(this, Tints[I % 3], 0.3f, 0.3f);
 			if (Slot != INDEX_NONE)
 			{
 				F->SetMaterial(Slot, M);

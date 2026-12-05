@@ -53,7 +53,7 @@ namespace
 
 	const TCHAR* PlanetLine = TEXT("line.hero.europa_planet.1");
 	const TCHAR* MusicPath = TEXT("/Game/Audio/Music/MU_europa_1.MU_europa_1");
-	const TCHAR* Meshes = TEXT("/Game/Europa/Meshes/");
+	const TCHAR* EuropaMeshFolder = TEXT("/Game/Europa/Meshes/");
 	/** The ground's meshes (unreal/scripts/import_moon.py). */
 	const TCHAR* MoonMeshes = TEXT("/Game/Europa/Moon/");
 
@@ -86,7 +86,7 @@ namespace
 		}
 	};
 
-	TSharedPtr<FJsonObject> ReadJson(const FString& Rel)
+	TSharedPtr<FJsonObject> EuropaReadJson(const FString& Rel)
 	{
 		FString Text;
 		TSharedPtr<FJsonObject> Root;
@@ -97,7 +97,7 @@ namespace
 		return Root;
 	}
 
-	FVector Vec(const TSharedPtr<FJsonObject>& O, const FString& Field, const FVector& Default)
+	FVector EuropaVec(const TSharedPtr<FJsonObject>& O, const FString& Field, const FVector& Default)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
 		if (O && O->TryGetArrayField(Field, A) && A->Num() >= 3)
@@ -115,16 +115,16 @@ namespace
 			return K;
 		}
 		K.bLoaded = true;
-		const TSharedPtr<FJsonObject> J = ReadJson(TEXT("Europa/kit.json"));
+		const TSharedPtr<FJsonObject> J = EuropaReadJson(TEXT("Europa/kit.json"));
 		if (!J)
 		{
 			UE_LOG(LogTemp, Warning, TEXT("Europa: no Content/Europa/kit.json, using built-in measures"));
 			return K;
 		}
-		K.SeaHinge = Vec(J, TEXT("sea_hinge"), K.SeaHinge);
-		K.InnerHinge = Vec(J, TEXT("inner_hinge"), K.InnerHinge);
-		K.EuropaShaft = Vec(J, TEXT("europa_shaft"), K.EuropaShaft);
-		K.RoomCenter = Vec(J, TEXT("room_center"), K.RoomCenter);
+		K.SeaHinge = EuropaVec(J, TEXT("sea_hinge"), K.SeaHinge);
+		K.InnerHinge = EuropaVec(J, TEXT("inner_hinge"), K.InnerHinge);
+		K.EuropaShaft = EuropaVec(J, TEXT("europa_shaft"), K.EuropaShaft);
+		K.RoomCenter = EuropaVec(J, TEXT("room_center"), K.RoomCenter);
 		K.EuropaTop = J->GetNumberField(TEXT("europa_top"));
 		K.ShaftBBottom = J->GetNumberField(TEXT("shaft_b_bottom"));
 		K.Floor = J->GetNumberField(TEXT("floor"));
@@ -135,10 +135,10 @@ namespace
 		K.LadderOffset = J->GetNumberField(TEXT("ladder_offset"));
 		if (const TSharedPtr<FJsonObject>* C = nullptr; J->TryGetObjectField(TEXT("console"), C))
 		{
-			K.ConsoleAt = Vec(*C, TEXT("at"), K.ConsoleAt);
+			K.ConsoleAt = EuropaVec(*C, TEXT("at"), K.ConsoleAt);
 			K.ConsoleYaw = (*C)->GetNumberField(TEXT("yaw"));
 			// the screen's centre is in the console's own frame (metres x 100, Blender's Y): turn it into the hatch frame
-			const FVector S = Vec(*C, TEXT("screen"), FVector(30, 0, 100));
+			const FVector S = EuropaVec(*C, TEXT("screen"), FVector(30, 0, 100));
 			K.Screen = K.ConsoleAt + FRotator(0.f, K.ConsoleYaw, 0.f).RotateVector(FVector(S.X, -S.Y, S.Z));
 		}
 		const TArray<TSharedPtr<FJsonValue>>* L = nullptr;
@@ -153,7 +153,7 @@ namespace
 		return K;
 	}
 
-	UStaticMesh* Mesh(const TCHAR* Name, const TCHAR* Folder = Meshes)
+	UStaticMesh* Mesh(const TCHAR* Name, const TCHAR* Folder = EuropaMeshFolder)
 	{
 		const FString Path = FString(Folder) + Name + TEXT(".") + Name;
 		UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *Path);
@@ -164,7 +164,7 @@ namespace
 		return M;
 	}
 
-	UStaticMeshComponent* MakeMesh(AActor* Owner, const TCHAR* Name, USceneComponent* Parent)
+	UStaticMeshComponent* EuropaMakeMesh(AActor* Owner, const TCHAR* Name, USceneComponent* Parent)
 	{
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Owner, Name);
 		C->SetupAttachment(Parent);
@@ -337,11 +337,11 @@ void ALyudAirlock::Build()
 {
 	const FKitData& K = KitData();
 	USceneComponent* Root = GetRootComponent();
-	Collar = MakeMesh(this, TEXT("Collar"), Root);
+	Collar = EuropaMakeMesh(this, TEXT("Collar"), Root);
 	Collar->SetStaticMesh(Mesh(TEXT("SM_EU_Collar")));
 	// outdoors on the bed: the sun's channel too
 	Collar->SetLightingChannels(true, true, false);
-	Room = MakeMesh(this, TEXT("Room"), Root);
+	Room = EuropaMakeMesh(this, TEXT("Room"), Root);
 	Room->SetStaticMesh(Mesh(TEXT("SM_EU_Airlock")));
 	Quiet(Room);
 
@@ -351,7 +351,7 @@ void ALyudAirlock::Build()
 		Lid.Pivot->SetupAttachment(Root);
 		Lid.Pivot->SetRelativeLocation(Hinge);
 		Lid.Pivot->RegisterComponent();
-		Lid.Mesh = MakeMesh(this, Name, Lid.Pivot);
+		Lid.Mesh = EuropaMakeMesh(this, Name, Lid.Pivot);
 		Lid.Mesh->SetStaticMesh(Mesh(TEXT("SM_EU_Lid")));
 		if (bFlip)
 		{
@@ -367,7 +367,7 @@ void ALyudAirlock::Build()
 	SeaLid.Mesh->SetLightingChannels(true, true, false);
 	MakeLid(InnerLid, TEXT("InnerLid"), K.InnerHinge, true);
 
-	Console = MakeMesh(this, TEXT("Console"), Root);
+	Console = EuropaMakeMesh(this, TEXT("Console"), Root);
 	Console->SetStaticMesh(Mesh(TEXT("SM_EU_Console")));
 	Console->SetRelativeLocationAndRotation(K.ConsoleAt, FRotator(0.f, K.ConsoleYaw, 0.f));
 	Quiet(Console);
@@ -379,7 +379,7 @@ void ALyudAirlock::Build()
 		}
 	}
 
-	Water = MakeMesh(this, TEXT("Water"), Root);
+	Water = EuropaMakeMesh(this, TEXT("Water"), Root);
 	Water->SetStaticMesh(Mesh(TEXT("SM_EU_Water")));
 	Water->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Water->SetCastShadow(false);
@@ -776,7 +776,7 @@ void ALyudEuropaSite::BeginPlay()
 	USceneComponent* Root = GetRootComponent();
 	// the ground (~130 MB of Nanite meshes) is made when it is first needed (EnsureGround): the subsystem loads it in
 	// the background while the player is in the airlock
-	Collar = MakeMesh(this, TEXT("Collar"), Root);
+	Collar = EuropaMakeMesh(this, TEXT("Collar"), Root);
 	Collar->SetStaticMesh(Mesh(TEXT("SM_EU_Collar")));
 	// the sea's collar, its concrete and crust iced over
 	if (UMaterialInterface* Crust = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Europa/Materials/MI_EU_ice_crust.MI_EU_ice_crust")))
@@ -791,7 +791,7 @@ void ALyudEuropaSite::BeginPlay()
 		}
 	}
 	Collar->SetLightingChannels(false, true, true);
-	Shaft = MakeMesh(this, TEXT("Shaft"), Root);
+	Shaft = EuropaMakeMesh(this, TEXT("Shaft"), Root);
 	Shaft->SetStaticMesh(Mesh(TEXT("SM_EU_ShaftB")));
 	Quiet(Shaft);
 	// the shaft's ladder (the same as the kit's: rungs every 30 cm from 25 cm over its floor, on its +X side)
@@ -801,7 +801,7 @@ void ALyudEuropaSite::BeginPlay()
 	Lid.Pivot->SetupAttachment(Root);
 	Lid.Pivot->SetRelativeLocation(K.SeaHinge);
 	Lid.Pivot->RegisterComponent();
-	Lid.Mesh = MakeMesh(this, TEXT("Lid"), Lid.Pivot);
+	Lid.Mesh = EuropaMakeMesh(this, TEXT("Lid"), Lid.Pivot);
 	Lid.Mesh->SetStaticMesh(Mesh(TEXT("SM_EU_Lid")));
 	Lid.Mesh->SetLightingChannels(false, true, true);
 	Lid.Snap(false);
@@ -817,14 +817,14 @@ void ALyudEuropaSite::BeginPlay()
 	ShaftLight->RegisterComponent();
 
 	// the planet, its air, and the stars round the whole site
-	Planet = MakeMesh(this, TEXT("Planet"), Root);
+	Planet = EuropaMakeMesh(this, TEXT("Planet"), Root);
 	Planet->SetStaticMesh(Mesh(TEXT("SM_EU_Planet")));
 	Planet->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Planet->SetCastShadow(false);
 	Quiet(Planet);
 	Planet->bNeverDistanceCull = true;
 	PlanetMID = Planet->CreateDynamicMaterialInstance(0);
-	PlanetAir = MakeMesh(this, TEXT("PlanetAir"), Root);
+	PlanetAir = EuropaMakeMesh(this, TEXT("PlanetAir"), Root);
 	PlanetAir->SetStaticMesh(Mesh(TEXT("SM_EU_Planet")));
 	PlanetAir->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	PlanetAir->SetCastShadow(false);
@@ -839,7 +839,7 @@ void ALyudEuropaSite::BeginPlay()
 	{
 		PlanetAir->SetVisibility(false);
 	}
-	Stars = MakeMesh(this, TEXT("Stars"), Root);
+	Stars = EuropaMakeMesh(this, TEXT("Stars"), Root);
 	Stars->SetStaticMesh(Mesh(TEXT("SM_EU_Planet")));
 	Stars->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Stars->SetCastShadow(false);
@@ -873,7 +873,7 @@ void ALyudEuropaSite::EnsureGround()
 void ALyudEuropaSite::BuildGround()
 {
 	USceneComponent* Root = GetRootComponent();
-	const TSharedPtr<FJsonObject> J = ReadJson(TEXT("Europa/moon.json"));
+	const TSharedPtr<FJsonObject> J = EuropaReadJson(TEXT("Europa/moon.json"));
 	auto Outdoor = [](UStaticMeshComponent* C)
 	{
 		// the star's light (channel 1) and the planet's (channel 2)
@@ -883,11 +883,11 @@ void ALyudEuropaSite::BuildGround()
 	{
 		// the old ice disc and blocks
 		UE_LOG(LogTemp, Warning, TEXT("Europa: no Content/Europa/moon.json (tools/europa/moon_terrain.py), the old ice disc"));
-		Ground = MakeMesh(this, TEXT("Ground"), Root);
+		Ground = EuropaMakeMesh(this, TEXT("Ground"), Root);
 		Ground->SetStaticMesh(Mesh(TEXT("SM_EU_Ground")));
 		Outdoor(Ground);
 		Quiet(Ground);
-		Blocks = MakeMesh(this, TEXT("Blocks"), Root);
+		Blocks = EuropaMakeMesh(this, TEXT("Blocks"), Root);
 		Blocks->SetStaticMesh(Mesh(TEXT("SM_EU_IceBlocks")));
 		Outdoor(Blocks);
 		Quiet(Blocks);
@@ -916,7 +916,7 @@ void ALyudEuropaSite::BuildGround()
 		{
 			continue;
 		}
-		UStaticMeshComponent* C = MakeMesh(this, *N, Root);
+		UStaticMeshComponent* C = EuropaMakeMesh(this, *N, Root);
 		C->SetStaticMesh(SM);
 		// the ground stands still: the sun's shadows and Lumen's distance fields keep it (only far skyline casts none)
 		C->SetMobility(EComponentMobility::Movable);
@@ -935,7 +935,7 @@ void ALyudEuropaSite::BuildGround()
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			FLead L;
-			const FVector C = Vec(O, TEXT("centre_cm"), FVector::ZeroVector);
+			const FVector C = EuropaVec(O, TEXT("centre_cm"), FVector::ZeroVector);
 			const TArray<TSharedPtr<FJsonValue>>& St = O->GetArrayField(TEXT("strike"));
 			L.Centre = FVector2D(C.X, C.Y);
 			L.Strike = FVector2D(St[0]->AsNumber(), St[1]->AsNumber());
@@ -945,7 +945,7 @@ void ALyudEuropaSite::BuildGround()
 			Leads.Add(L);
 			if (UStaticMesh* SM = Mesh(*O->GetStringField(TEXT("name")), MoonMeshes))
 			{
-				UStaticMeshComponent* M = MakeMesh(this, *O->GetStringField(TEXT("name")), Root);
+				UStaticMeshComponent* M = EuropaMakeMesh(this, *O->GetStringField(TEXT("name")), Root);
 				M->SetStaticMesh(SM);
 				M->SetCastShadow(false);
 				Quiet(M);
@@ -1171,15 +1171,15 @@ bool ULyudEuropaSubsystem::TrySpawn()
 	{
 		return false;
 	}
-	const TSharedPtr<FJsonObject> J = ReadJson(TEXT("Europa/europa.json"));
+	const TSharedPtr<FJsonObject> J = EuropaReadJson(TEXT("Europa/europa.json"));
 	if (!J)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Europa: no Content/Europa/europa.json"));
 		return false;
 	}
 	bSpawned = true;
-	FVector Hatch = Vec(J, TEXT("hatch_cm"), FVector::ZeroVector);
-	SiteOrigin = Vec(J, TEXT("europa_origin_cm"), FVector(0, -8.0e6, 5.0e5));
+	FVector Hatch = EuropaVec(J, TEXT("hatch_cm"), FVector::ZeroVector);
+	SiteOrigin = EuropaVec(J, TEXT("europa_origin_cm"), FVector(0, -8.0e6, 5.0e5));
 	GravityScale = J->GetNumberField(TEXT("gravity"));
 	SpaceRadius = J->GetNumberField(TEXT("space_radius_cm"));
 	WalkRadius = J->GetNumberField(TEXT("walk_radius_cm"));

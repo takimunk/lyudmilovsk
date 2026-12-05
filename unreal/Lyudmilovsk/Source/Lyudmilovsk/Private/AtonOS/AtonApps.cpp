@@ -31,17 +31,17 @@ namespace
 	/** ui.* text in the current language. */
 	FString L(const TCHAR* Key, const TArray<FStringFormatArg>& Args = {}) { return LyudText::Get(Key, Args).ToString(); }
 
-	TSharedRef<SWidget> Label(const FString& Text, int32 Size = 15, FLinearColor Color = AtonStyle::Ink, bool bBold = false)
+	TSharedRef<SWidget> AtonAppsLabel(const FString& Text, int32 Size = 15, FLinearColor Color = AtonStyle::Ink, bool bBold = false)
 	{
 		return SNew(STextBlock).Text(T(Text)).Font(AtonStyle::Font(Size, bBold)).ColorAndOpacity(Color).AutoWrapText(true);
 	}
 
-	TSharedRef<SWidget> Panel(const FLinearColor& Color, const TSharedRef<SWidget>& Content, FMargin Padding = FMargin(0))
+	TSharedRef<SWidget> AtonAppsPanel(const FLinearColor& Color, const TSharedRef<SWidget>& Content, FMargin Padding = FMargin(0))
 	{
 		return SNew(SBorder).BorderImage(AtonStyle::Flat()).BorderBackgroundColor(Color).Padding(Padding)[Content];
 	}
 
-	TSharedRef<SWidget> Button(const FString& Text, TFunction<void()> OnClick, int32 Size = 14)
+	TSharedRef<SWidget> AtonAppsButton(const FString& Text, TFunction<void()> OnClick, int32 Size = 14)
 	{
 		return SNew(SButton)
 			.ButtonStyle(&AtonStyle::Button())
@@ -54,7 +54,7 @@ namespace
 	}
 
 	/** A full-width row in a list; highlighted when selected. */
-	TSharedRef<SWidget> Row(const FString& Text, TFunction<void()> OnClick, TFunction<bool()> IsSelected = nullptr, bool bBold = false)
+	TSharedRef<SWidget> AtonAppsRow(const FString& Text, TFunction<void()> OnClick, TFunction<bool()> IsSelected = nullptr, bool bBold = false)
 	{
 		return SNew(SBorder)
 			.BorderImage(AtonStyle::Flat())
@@ -73,7 +73,7 @@ namespace
 
 	TSharedRef<SWidget> Divider(const FLinearColor& Color = AtonStyle::PaperLine)
 	{
-		return SNew(SBox).HeightOverride(1)[Panel(Color, SNullWidget::NullWidget)];
+		return SNew(SBox).HeightOverride(1)[AtonAppsPanel(Color, SNullWidget::NullWidget)];
 	}
 }
 
@@ -153,11 +153,11 @@ public:
 			[
 				SNew(SBox).WidthOverride(200)
 				[
-					Panel(AtonStyle::C(0xE9, 0xE5, 0xD8),
+					AtonAppsPanel(AtonStyle::C(0xE9, 0xE5, 0xD8),
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight().Padding(8)
 						[
-							Button(L(TEXT("ui.aton.notes.new")), [this] { CreateNote(); })
+							AtonAppsButton(L(TEXT("ui.aton.notes.new")), [this] { CreateNote(); })
 						]
 						+ SVerticalBox::Slot().FillHeight(1)
 						[
@@ -165,14 +165,14 @@ public:
 						]
 						+ SVerticalBox::Slot().AutoHeight().Padding(8)
 						[
-							Button(L(TEXT("ui.aton.notes.delete")), [this] { DeleteNote(); })
+							AtonAppsButton(L(TEXT("ui.aton.notes.delete")), [this] { DeleteNote(); })
 						])
 				]
 			]
-			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(1)[Panel(AtonStyle::PaperLine, SNullWidget::NullWidget)]]
+			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(1)[AtonAppsPanel(AtonStyle::PaperLine, SNullWidget::NullWidget)]]
 			+ SHorizontalBox::Slot().FillWidth(1)
 			[
-				Panel(AtonStyle::Paper,
+				AtonAppsPanel(AtonStyle::Paper,
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().FillWidth(1).Padding(16, 12, 6, 12)
 					[
@@ -285,7 +285,7 @@ private:
 			const FString File = Shown[i];
 			List->AddSlot().AutoHeight()
 			[
-				Row(AtonApps::NoteTitle(Dir, File), [this, File] { Select(File); }, [this, File] { return Current == File; })
+				AtonAppsRow(AtonApps::NoteTitle(Dir, File), [this, File] { Select(File); }, [this, File] { return Current == File; })
 			];
 		}
 	}
@@ -311,7 +311,7 @@ public:
 	{
 		ChildSlot
 		[
-			Panel(AtonStyle::Paper,
+			AtonAppsPanel(AtonStyle::Paper,
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().FillHeight(1).Padding(8)
 				[
@@ -320,7 +320,7 @@ public:
 				+ SVerticalBox::Slot().AutoHeight()[Divider()]
 				+ SVerticalBox::Slot().AutoHeight().Padding(10).HAlign(HAlign_Right)
 				[
-					Button(L(TEXT("ui.aton.trash.empty_all")), [this]
+					AtonAppsButton(L(TEXT("ui.aton.trash.empty_all")), [this]
 					{
 						for (const FString& F : AtonApps::ListNotes(AtonApps::TrashDir()))
 						{
@@ -354,7 +354,7 @@ private:
 		List->ClearChildren();
 		if (Shown.Num() == 0)
 		{
-			List->AddSlot().AutoHeight().Padding(10)[Label(L(TEXT("ui.aton.trash.is_empty")), 15, AtonStyle::InkSoft)];
+			List->AddSlot().AutoHeight().Padding(10)[AtonAppsLabel(L(TEXT("ui.aton.trash.is_empty")), 15, AtonStyle::InkSoft)];
 			return;
 		}
 		for (const FString& File : Shown)
@@ -364,11 +364,11 @@ private:
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(6, 0)
 				[
-					Label(AtonApps::NoteTitle(Dir, File), 14)
+					AtonAppsLabel(AtonApps::NoteTitle(Dir, File), 14)
 				]
 				+ SHorizontalBox::Slot().AutoWidth()
 				[
-					Button(L(TEXT("ui.aton.trash.restore")), [this, File]
+					AtonAppsButton(L(TEXT("ui.aton.trash.restore")), [this, File]
 					{
 						const FString Notes = AtonApps::NotesDir();
 						FString Target = File;
@@ -547,13 +547,13 @@ public:
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()
 			[
-				Panel(AtonStyle::C(0xE9, 0xE5, 0xD8),
+				AtonAppsPanel(AtonStyle::C(0xE9, 0xE5, 0xD8),
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)[Button(L(TEXT("ui.aton.web.back")), [this] { Back(); }, 13)]
-					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(L(TEXT("ui.aton.web.home")), [this] { Navigate(HomePage); }, 13)]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)[AtonAppsButton(L(TEXT("ui.aton.web.back")), [this] { Back(); }, 13)]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[AtonAppsButton(L(TEXT("ui.aton.web.home")), [this] { Navigate(HomePage); }, 13)]
 					+ SHorizontalBox::Slot().FillWidth(1)
 					[
-						Panel(AtonStyle::White,
+						AtonAppsPanel(AtonStyle::White,
 							SAssignNew(AddressBar, SEditableText)
 							.Style(&AtonStyle::EditText(false))
 							.SelectAllTextWhenFocused(true)
@@ -571,7 +571,7 @@ public:
 			+ SVerticalBox::Slot().AutoHeight()[Divider()]
 			+ SVerticalBox::Slot().FillHeight(1)
 			[
-				Panel(AtonStyle::Paper, SAssignNew(Page, SScrollBox))
+				AtonAppsPanel(AtonStyle::Paper, SAssignNew(Page, SScrollBox))
 			]
 		];
 		Navigate(HomePage);
@@ -676,11 +676,11 @@ private:
 	{
 		if (Line.StartsWith(TEXT("## ")))
 		{
-			return SNew(SBox).Padding(FMargin(0, 8, 0, 0))[Label(Line.RightChop(3), 17, AtonStyle::Ink, true)];
+			return SNew(SBox).Padding(FMargin(0, 8, 0, 0))[AtonAppsLabel(Line.RightChop(3), 17, AtonStyle::Ink, true)];
 		}
 		if (Line.StartsWith(TEXT("# ")))
 		{
-			return SNew(SBox).Padding(FMargin(0, 12, 0, 2))[Label(Line.RightChop(2), 24, AtonStyle::Ink, true)];
+			return SNew(SBox).Padding(FMargin(0, 12, 0, 2))[AtonAppsLabel(Line.RightChop(2), 24, AtonStyle::Ink, true)];
 		}
 		if (Line == TEXT("---"))
 		{
@@ -692,8 +692,8 @@ private:
 			TSharedRef<SWidget> Bar = SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().FillWidth(1)
 				[
-					Panel(AtonStyle::Ink,
-						Panel(AtonStyle::White,
+					AtonAppsPanel(AtonStyle::Ink,
+						AtonAppsPanel(AtonStyle::White,
 							SAssignNew(Box, SEditableText)
 							.Style(&AtonStyle::EditText(false))
 							.HintText(LyudText::Get(TEXT("ui.aton.web.search.hint")))
@@ -709,7 +709,7 @@ private:
 				]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)
 				[
-					Button(L(TEXT("ui.aton.web.search.go")), [this, Box] { Navigate(SearchPage + TEXT("?q=") + Box->GetText().ToString().TrimStartAndEnd()); })
+					AtonAppsButton(L(TEXT("ui.aton.web.search.go")), [this, Box] { Navigate(SearchPage + TEXT("?q=") + Box->GetText().ToString().TrimStartAndEnd()); })
 				];
 			return SNew(SBox).Padding(FMargin(0, 8)).MaxDesiredWidth(520)[Bar];
 		}
@@ -734,7 +734,7 @@ private:
 		{
 			return SNew(SBox).HeightOverride(6);
 		}
-		return Label(Line, 15);
+		return AtonAppsLabel(Line, 15);
 	}
 
 	TArray<FString> History;
@@ -755,7 +755,7 @@ public:
 		Shell = InShell;
 		ChildSlot
 		[
-			Panel(AtonStyle::Console,
+			AtonAppsPanel(AtonStyle::Console,
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().FillHeight(1)
 				[
@@ -999,12 +999,12 @@ public:
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
-				SNew(SBox).WidthOverride(200)[Panel(AtonStyle::C(0xE9, 0xE5, 0xD8), SNew(SScrollBox) + SScrollBox::Slot()[List])]
+				SNew(SBox).WidthOverride(200)[AtonAppsPanel(AtonStyle::C(0xE9, 0xE5, 0xD8), SNew(SScrollBox) + SScrollBox::Slot()[List])]
 			]
-			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(1)[Panel(AtonStyle::PaperLine, SNullWidget::NullWidget)]]
+			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(1)[AtonAppsPanel(AtonStyle::PaperLine, SNullWidget::NullWidget)]]
 			+ SHorizontalBox::Slot().FillWidth(1)
 			[
-				Panel(AtonStyle::Paper, SNew(SScrollBox) + SScrollBox::Slot().Padding(18, 14)[SAssignNew(Body, SVerticalBox)])
+				AtonAppsPanel(AtonStyle::Paper, SNew(SScrollBox) + SScrollBox::Slot().Padding(18, 14)[SAssignNew(Body, SVerticalBox)])
 			]
 		];
 		Show(0);
@@ -1017,10 +1017,10 @@ private:
 		Read[i] = true;
 		const FLetter& L = Letters[i];
 		Body->ClearChildren();
-		Body->AddSlot().AutoHeight()[Label(L.Subject, 20, AtonStyle::Ink, true)];
-		Body->AddSlot().AutoHeight().Padding(0, 4, 0, 0)[Label(::L(TEXT("ui.aton.mail.from_line"), { FStringFormatArg(L.From), FStringFormatArg(L.Date) }), 13, AtonStyle::InkSoft)];
+		Body->AddSlot().AutoHeight()[AtonAppsLabel(L.Subject, 20, AtonStyle::Ink, true)];
+		Body->AddSlot().AutoHeight().Padding(0, 4, 0, 0)[AtonAppsLabel(::L(TEXT("ui.aton.mail.from_line"), { FStringFormatArg(L.From), FStringFormatArg(L.Date) }), 13, AtonStyle::InkSoft)];
 		Body->AddSlot().AutoHeight().Padding(0, 10)[Divider()];
-		Body->AddSlot().AutoHeight()[Label(L.Body, 15)];
+		Body->AddSlot().AutoHeight()[AtonAppsLabel(L.Body, 15)];
 	}
 
 	TArray<FLetter> Letters;
@@ -1072,11 +1072,11 @@ public:
 
 		ChildSlot
 		[
-			Panel(AtonStyle::C(0xE9, 0xE5, 0xD8),
+			AtonAppsPanel(AtonStyle::C(0xE9, 0xE5, 0xD8),
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().Padding(3, 3, 3, 8)
 				[
-					Panel(AtonStyle::C(0xC8, 0xD4, 0xB4),
+					AtonAppsPanel(AtonStyle::C(0xC8, 0xD4, 0xB4),
 						SNew(STextBlock)
 						.Justification(ETextJustify::Right)
 						.Font(AtonStyle::Mono(26))
@@ -1209,13 +1209,13 @@ public:
 		Shell = InShell;
 		ChildSlot
 		[
-			Panel(AtonStyle::Paper,
+			AtonAppsPanel(AtonStyle::Paper,
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()
 				[
-					Panel(AtonStyle::C(0xE9, 0xE5, 0xD8),
+					AtonAppsPanel(AtonStyle::C(0xE9, 0xE5, 0xD8),
 						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 0)[Button(L(TEXT("ui.aton.files.up")), [this] { Open(TEXT("")); }, 13)]
+						+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 0)[AtonAppsButton(L(TEXT("ui.aton.files.up")), [this] { Open(TEXT("")); }, 13)]
 						+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
 						[
 							SNew(STextBlock).Font(AtonStyle::Mono(14)).ColorAndOpacity(AtonStyle::Ink)
@@ -1240,7 +1240,7 @@ public:
 private:
 	void Add(const FString& Name, TFunction<void()> OnClick)
 	{
-		List->AddSlot().AutoHeight()[Row(Name, OnClick)];
+		List->AddSlot().AutoHeight()[AtonAppsRow(Name, OnClick)];
 	}
 
 	void Open(const FString& InFolder)
@@ -1295,14 +1295,14 @@ public:
 	{
 		ChildSlot
 		[
-			Panel(AtonStyle::Paper,
+			AtonAppsPanel(AtonStyle::Paper,
 				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Label(L(TEXT("ui.aton.os")), 34, AtonStyle::Ink, true)]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4)[Label(L(TEXT("ui.aton.about.version")), 15, AtonStyle::InkSoft)]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[AtonAppsLabel(L(TEXT("ui.aton.os")), 34, AtonStyle::Ink, true)]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4)[AtonAppsLabel(L(TEXT("ui.aton.about.version")), 15, AtonStyle::InkSoft)]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12)[Divider()]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Label(L(TEXT("ui.aton.about.memory")), 14)]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Label(L(TEXT("ui.aton.about.user")), 14)]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 14, 0, 0)[Label(L(TEXT("ui.aton.about.copyright")), 13, AtonStyle::InkSoft)],
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[AtonAppsLabel(L(TEXT("ui.aton.about.memory")), 14)]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[AtonAppsLabel(L(TEXT("ui.aton.about.user")), 14)]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 14, 0, 0)[AtonAppsLabel(L(TEXT("ui.aton.about.copyright")), 13, AtonStyle::InkSoft)],
 				FMargin(20, 18))
 		];
 	}
@@ -1328,7 +1328,7 @@ public:
 			SNew(SOverlay)
 			+ SOverlay::Slot()
 			[
-				Panel(AtonStyle::C(0x09, 0x08, 0x06), SNullWidget::NullWidget)
+				AtonAppsPanel(AtonStyle::C(0x09, 0x08, 0x06), SNullWidget::NullWidget)
 			]
 			+ SOverlay::Slot()
 			[

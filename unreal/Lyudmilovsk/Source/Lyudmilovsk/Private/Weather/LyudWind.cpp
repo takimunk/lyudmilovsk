@@ -27,8 +27,8 @@
 
 namespace
 {
-	TAutoConsoleVariable<float> CVarWindSpeed(TEXT("lyud.Wind.Speed"), -1.f, TEXT("Force the mean wind speed, m/s at 10 m (negative: the calendar's weather)."));
-	TAutoConsoleVariable<float> CVarWindFrom(TEXT("lyud.Wind.From"), -1.f, TEXT("Force the bearing the wind comes from, degrees (270 = off the sea; negative: the calendar's)."));
+	TAutoConsoleVariable<float> CVarWindWindSpeed(TEXT("lyud.Wind.Speed"), -1.f, TEXT("Force the mean wind speed, m/s at 10 m (negative: the calendar's weather)."));
+	TAutoConsoleVariable<float> CVarWindWindFrom(TEXT("lyud.Wind.From"), -1.f, TEXT("Force the bearing the wind comes from, degrees (270 = off the sea; negative: the calendar's)."));
 	TAutoConsoleVariable<float> CVarWindGust(TEXT("lyud.Wind.Gustiness"), -1.f, TEXT("Force the gust spread, share of the mean (negative: the calendar's)."));
 	TAutoConsoleVariable<int32> CVarWindDebug(TEXT("lyud.Wind.Debug"), 0, TEXT("1: print the wind on screen; 2: also draw the local wind round the camera (arrows coloured by exposure, ticks of rising and sinking air)."));
 	TAutoConsoleVariable<int32> CVarWindShifts(TEXT("lyud.Wind.Shifts"), 1, TEXT("1: the direction swings a few degrees every several minutes and the area breathes; 0: the weather's steady wind."));
@@ -36,7 +36,7 @@ namespace
 	TAutoConsoleVariable<float> CVarWindReliefBudget(TEXT("lyud.Wind.ReliefBudgetMs"), 0.6f,
 		TEXT("At the start of play the wind's relief grid is read from the land for at most this many ms a frame (it always reads a few cells)."));
 
-	const TCHAR* CollectionPath = TEXT("/Game/Weather/MPC_LyudWeather.MPC_LyudWeather");
+	const TCHAR* WindCollectionPath = TEXT("/Game/Weather/MPC_LyudWeather.MPC_LyudWeather");
 
 	/** The relief grid: the cell (m), the sea round the land (m), and the most cells it may have (two floats each). */
 	constexpr double ReliefCellM = 16.0;
@@ -67,7 +67,7 @@ namespace
 	}
 
 	/** Compass bearing the wind comes from -> world unit vector it blows toward (north +Y, east -X). */
-	FVector Toward(float FromDeg)
+	FVector WindToward(float FromDeg)
 	{
 		const float R = FMath::DegreesToRadians(FromDeg + 180.f);
 		return FVector(-FMath::Sin(R), FMath::Cos(R), 0.f);
@@ -165,7 +165,7 @@ namespace
 
 	bool DevWindIs(float Speed, float FromDeg)
 	{
-		return FMath::IsNearlyEqual(CVarWindSpeed.GetValueOnGameThread(), Speed, 0.01f) && FMath::IsNearlyEqual(CVarWindFrom.GetValueOnGameThread(), FromDeg, 0.01f);
+		return FMath::IsNearlyEqual(CVarWindWindSpeed.GetValueOnGameThread(), Speed, 0.01f) && FMath::IsNearlyEqual(CVarWindWindFrom.GetValueOnGameThread(), FromDeg, 0.01f);
 	}
 
 	void LogWindReport(UWorld* World)
@@ -224,7 +224,7 @@ namespace
 
 	// Developer mode (F7, Actions): the winds a kite, a dinghy and the tell-tales want to be tried in.
 	LyudDev::FAutoAction GDevWindCalendar(TEXT("wind.calendar"), TEXT("wind"), TEXT("dev.action.wind.calendar"),
-		[](UWorld* W) { DevWind(-1.f, -1.f); }, [](UWorld* W) { return CVarWindSpeed.GetValueOnGameThread() < 0.f && CVarWindFrom.GetValueOnGameThread() < 0.f; });
+		[](UWorld* W) { DevWind(-1.f, -1.f); }, [](UWorld* W) { return CVarWindWindSpeed.GetValueOnGameThread() < 0.f && CVarWindWindFrom.GetValueOnGameThread() < 0.f; });
 	LyudDev::FAutoAction GDevWindCalm(TEXT("wind.calm"), TEXT("wind"), TEXT("dev.action.wind.calm"),
 		[](UWorld* W) { DevWind(0.6f, 270.f); }, [](UWorld* W) { return DevWindIs(0.6f, 270.f); });
 	LyudDev::FAutoAction GDevWindKite(TEXT("wind.kite"), TEXT("wind"), TEXT("dev.action.wind.kite"),
@@ -286,8 +286,8 @@ double ULyudWindSubsystem::NowHours() const
 const ULyudWindSubsystem::FState& ULyudWindSubsystem::State() const
 {
 	const double Hours = NowHours();
-	const float ForceSpeed = CVarWindSpeed.GetValueOnGameThread();
-	const float ForceFrom = CVarWindFrom.GetValueOnGameThread();
+	const float ForceSpeed = CVarWindWindSpeed.GetValueOnGameThread();
+	const float ForceFrom = CVarWindWindFrom.GetValueOnGameThread();
 	const float ForceGust = CVarWindGust.GetValueOnGameThread();
 	const int32 ShiftsOn = CVarWindShifts.GetValueOnGameThread() != 0 ? 1 : 0;
 	// a second of game time changes nothing worth recomputing in the weather; forced values apply at once
@@ -319,7 +319,7 @@ const ULyudWindSubsystem::FState& ULyudWindSubsystem::State() const
 		// a forced wind is one the sea has been in for hours; the waves do not follow the swing of a few minutes
 		const float SeaSpeed = ForceSpeed >= 0.f ? ForceSpeed : SeaWind.Speed;
 		const float SeaFrom = ForceFrom >= 0.f ? C.SteadyFromDeg : SeaWind.FromDeg;
-		C.Sea = Toward(SeaFrom) * SeaSpeed;
+		C.Sea = WindToward(SeaFrom) * SeaSpeed;
 	}
 	// The slow swing rides on the weather's wind and is worked out for the very moment, every frame the clock has
 	// moved: the calendar runs at real time (UGameCalendar::TimeScale 1), a swing takes minutes, so between two frames
@@ -335,7 +335,7 @@ const ULyudWindSubsystem::FState& ULyudWindSubsystem::State() const
 		R.Hours = Hours;
 		R.FromDeg = C.SteadyFromDeg;
 		R.Speed = C.SteadySpeed;
-		const FVector To = Toward(C.SteadyFromDeg);
+		const FVector To = WindToward(C.SteadyFromDeg);
 		R.DirX = float(To.X);
 		R.DirY = float(To.Y);
 		R.Gustiness = C.Gustiness;
@@ -356,7 +356,7 @@ const ULyudWindSubsystem::FState& ULyudWindSubsystem::State() const
 		C.Shift.PeriodMinutes = Sh.PeriodMin;
 		C.Shift.NextTurnMinutes = Sh.NextTurnMin;
 	}
-	C.Mean = Toward(C.FromDeg) * C.Speed;
+	C.Mean = WindToward(C.FromDeg) * C.Speed;
 	return C;
 }
 
@@ -365,7 +365,7 @@ void ULyudWindSubsystem::FillWindState(const FState& S, LyudWeather::FWindState&
 	Out.Hours = S.Hours;
 	Out.FromDeg = S.FromDeg;
 	Out.Speed = S.Speed;
-	const FVector To = Toward(S.FromDeg);
+	const FVector To = WindToward(S.FromDeg);
 	Out.DirX = float(To.X);
 	Out.DirY = float(To.Y);
 	Out.Gustiness = S.Gustiness;
@@ -554,7 +554,7 @@ FLyudWindOutlook ULyudWindSubsystem::GetOutlook(float SpanHours) const
 	Out.Force = O.Force;
 	Out.ForceMax = O.ForceMax;
 	// a forced wind holds for as long as it is forced
-	if (CVarWindSpeed.GetValueOnGameThread() >= 0.f)
+	if (CVarWindWindSpeed.GetValueOnGameThread() >= 0.f)
 	{
 		Out.MinSpeed = Out.MaxSpeed = Out.MeanSpeed = S.SteadySpeed;
 		Out.GustSpeed = GustSpeedOf(S.SteadySpeed, S.Gustiness);
@@ -562,7 +562,7 @@ FLyudWindOutlook ULyudWindSubsystem::GetOutlook(float SpanHours) const
 		Out.Force = BeaufortOf(Out.MeanSpeed);
 		Out.ForceMax = BeaufortOf(Out.GustSpeed);
 	}
-	if (CVarWindFrom.GetValueOnGameThread() >= 0.f)
+	if (CVarWindWindFrom.GetValueOnGameThread() >= 0.f)
 	{
 		Out.FromDegrees = S.SteadyFromDeg;
 		Out.TurnDegrees = 0.f;
@@ -572,7 +572,7 @@ FLyudWindOutlook ULyudWindSubsystem::GetOutlook(float SpanHours) const
 
 float ULyudWindSubsystem::HoursUntilWind(float MinSpeed, float MaxSpeed, float HoldHours, bool bDaylight) const
 {
-	const float Forced = CVarWindSpeed.GetValueOnGameThread();
+	const float Forced = CVarWindWindSpeed.GetValueOnGameThread();
 	if (Forced >= 0.f)
 	{
 		return Forced >= MinSpeed && Forced <= MaxSpeed ? 0.f : -1.f;
@@ -790,7 +790,7 @@ void ULyudWindSubsystem::Tick(float DeltaTime)
 	if (!bCollectionLooked)
 	{
 		bCollectionLooked = true;
-		Collection = LoadObject<UMaterialParameterCollection>(nullptr, CollectionPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		Collection = LoadObject<UMaterialParameterCollection>(nullptr, WindCollectionPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	}
 	if (Collection)
 	{

@@ -42,7 +42,7 @@ namespace
 	TWeakObjectPtr<const ALyudSouthUse> GUseBest;
 	TWeakObjectPtr<const ALyudSouthUse> GUseWinner;
 
-	bool ClaimNearest(const ALyudSouthUse* Spot, float Dist)
+	bool SouthUsesClaimNearest(const ALyudSouthUse* Spot, float Dist)
 	{
 		if (GUseFrame != GFrameCounter)
 		{
@@ -336,7 +336,7 @@ void ALyudSouthUse::Tick(float DeltaTime)
 		return;
 	}
 	const bool bClose = Dist < Reach && FMath::Abs(Feet.Z - Here.Z) < 160.0;
-	const bool bMine = bClose && !bScreen && StandAt <= 0.0 && !H->IsSeated() && !H->IsOnBike() && ClaimNearest(this, Dist);
+	const bool bMine = bClose && !bScreen && StandAt <= 0.0 && !H->IsSeated() && !H->IsOnBike() && SouthUsesClaimNearest(this, Dist);
 	const TCHAR* Key = nullptr;
 	if (bMine)
 	{

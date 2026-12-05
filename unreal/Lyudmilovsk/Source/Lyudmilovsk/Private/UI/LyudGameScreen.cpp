@@ -61,7 +61,7 @@ namespace
 		}
 	}
 
-	float Ease(float T)
+	float GameScreenEase(float T)
 	{
 		return FMath::SmoothStep(0.f, 1.f, FMath::Clamp(T, 0.f, 1.f));
 	}
@@ -72,7 +72,7 @@ namespace
 	FBookKey ShutKey(float Dist) { return { FVector(Dist + 5.f, -6.5f, -4.f), FRotator(-6.f, 180.f + 16.f, 4.f) }; }
 	FBookKey OpenKey(float Dist) { return { FVector(Dist, 0.f, 0.f), FRotator(0.f, 180.f, 0.f) }; }
 
-	FBookKey Blend(const FBookKey& A, const FBookKey& B, float T)
+	FBookKey GameScreenBlend(const FBookKey& A, const FBookKey& B, float T)
 	{
 		return { FMath::Lerp(A.Pos, B.Pos, T), FQuat::Slerp(A.Rot.Quaternion(), B.Rot.Quaternion(), T).Rotator() };
 	}
@@ -400,23 +400,23 @@ void ULyudGameScreen::PlaceBook(float DeltaTime)
 	switch (Phase)
 	{
 	case EPhase::TakeOut:
-		K = Blend(HipKey(), ShutKey(Dist), Ease(T));
+		K = GameScreenBlend(HipKey(), ShutKey(Dist), GameScreenEase(T));
 		Cover = 180.f;
-		Pitch = FMath::Lerp(PitchBefore, PitchRead, Ease(T * 1.4f));
+		Pitch = FMath::Lerp(PitchBefore, PitchRead, GameScreenEase(T * 1.4f));
 		break;
 	case EPhase::Opening:
 		// it falls open: quick at first, settling flat
-		K = Blend(ShutKey(Dist), OpenKey(Dist), Ease(T));
+		K = GameScreenBlend(ShutKey(Dist), OpenKey(Dist), GameScreenEase(T));
 		Cover = 180.f * (1.f - FMath::Sin(FMath::Clamp(T, 0.f, 1.f) * HALF_PI));
 		break;
 	case EPhase::Closing:
-		K = Blend(OpenKey(Dist), ShutKey(Dist), Ease(T));
-		Cover = 180.f * Ease(T);
+		K = GameScreenBlend(OpenKey(Dist), ShutKey(Dist), GameScreenEase(T));
+		Cover = 180.f * GameScreenEase(T);
 		break;
 	case EPhase::PutAway:
-		K = Blend(ShutKey(Dist), HipKey(), Ease(T));
+		K = GameScreenBlend(ShutKey(Dist), HipKey(), GameScreenEase(T));
 		Cover = 180.f;
-		Pitch = FMath::Lerp(PitchRead, PitchBefore, Ease(T));
+		Pitch = FMath::Lerp(PitchRead, PitchBefore, GameScreenEase(T));
 		break;
 	default:
 		break;
@@ -497,7 +497,7 @@ void ULyudGameScreen::UpdateDiary(float DeltaTime)
 	}
 	if (Screen)
 	{
-		Screen->SetAlpha(Phase == EPhase::FadeIn ? Ease(T) : Phase == EPhase::Reading ? 1.f : Phase == EPhase::FadeOut ? 1.f - Ease(T) : 0.f);
+		Screen->SetAlpha(Phase == EPhase::FadeIn ? GameScreenEase(T) : Phase == EPhase::Reading ? 1.f : Phase == EPhase::FadeOut ? 1.f - GameScreenEase(T) : 0.f);
 	}
 	if (T < 1.f || Phase == EPhase::Reading)
 	{

@@ -61,7 +61,7 @@ namespace
 	using PlantModel::SmoothStep;
 	namespace FFM = ForestFloorMeshes;
 
-	constexpr float TreeCell = 1000.f;
+	constexpr float ForestFloorTreeCell = 1000.f;
 	constexpr int32 LitterN = 128;
 	constexpr float LitterCell = 150.f;
 	/** The floor keeps this far (cm) from anything built: paving, yards, buildings, stations, roofs. */
@@ -117,7 +117,7 @@ namespace
 		return GClasses.Add(C);
 	}
 
-	float Patch(uint32 Seed, float X, float Y, float ScaleCm)
+	float ForestFloorPatch(uint32 Seed, float X, float Y, float ScaleCm)
 	{
 		// smooth 2D value noise 0..1 on a grid of ScaleCm
 		const float U = X / ScaleCm, V = Y / ScaleCm;
@@ -416,8 +416,8 @@ void AForestFloor::BeginDestroy()
 template <typename FFn>
 void AForestFloor::ForTreesNear(const FVector& At, float Radius, FFn&& Fn) const
 {
-	const int32 X0 = FMath::FloorToInt((At.X - Radius) / TreeCell), X1 = FMath::FloorToInt((At.X + Radius) / TreeCell);
-	const int32 Y0 = FMath::FloorToInt((At.Y - Radius) / TreeCell), Y1 = FMath::FloorToInt((At.Y + Radius) / TreeCell);
+	const int32 X0 = FMath::FloorToInt((At.X - Radius) / ForestFloorTreeCell), X1 = FMath::FloorToInt((At.X + Radius) / ForestFloorTreeCell);
+	const int32 Y0 = FMath::FloorToInt((At.Y - Radius) / ForestFloorTreeCell), Y1 = FMath::FloorToInt((At.Y + Radius) / ForestFloorTreeCell);
 	const float R2 = Radius * Radius;
 	for (int32 Y = Y0; Y <= Y1; Y++)
 	{
@@ -452,7 +452,7 @@ void AForestFloor::BuildTreeIndex()
 		T.Class = (uint8)FMath::Min(C, 255);
 		T.Crown = FMath::Clamp(T.Height * (GClasses[C].bConifer ? 0.18f : 0.26f), 120.f, 650.f);
 		T.bWild = bWild;
-		TreeGrid.FindOrAdd(FIntPoint(FMath::FloorToInt(At.X / TreeCell), FMath::FloorToInt(At.Y / TreeCell))).Add(T);
+		TreeGrid.FindOrAdd(FIntPoint(FMath::FloorToInt(At.X / ForestFloorTreeCell), FMath::FloorToInt(At.Y / ForestFloorTreeCell))).Add(T);
 		TreeCount++;
 	};
 	for (TActorIterator<AProceduralForest> It(GetWorld()); It; ++It)
@@ -1266,13 +1266,13 @@ void AForestFloor::LayCell(const FIntPoint& C, FCell& Cell, int32 Band)
 		const uint32 Ps = HashCombineFast((uint32)Seed, GetTypeHash(Nm));
 		auto Want = [&](float X, float Y) -> float
 		{
-			const float P = Patch(Ps, X, Y, 900.f) * 0.7f + Patch(Ps + 1, X, Y, 300.f) * 0.3f;
+			const float P = ForestFloorPatch(Ps, X, Y, 900.f) * 0.7f + ForestFloorPatch(Ps + 1, X, Y, 300.f) * 0.3f;
 			switch (WantKind)
 			{
 			case EWant::Bilberry: return (Pine + Spruce * 1.1f + Birch * 0.4f) * SmoothStep(0.38f, 0.62f, P) * Canopy;
 			case EWant::Lingonberry: return Pine * (1.f - Spruce) * SmoothStep(0.45f, 0.7f, P) * Canopy;
-			case EWant::Heather: return Pine * Light * SmoothStep(0.5f, 0.72f, Patch(Ps, X, Y, 1500.f)) * (1.f - Wet);
-			case EWant::Bracken: return (Birch + Broad + Pine * 0.4f) * Light * SmoothStep(0.55f, 0.75f, Patch(Ps, X, Y, 2000.f));
+			case EWant::Heather: return Pine * Light * SmoothStep(0.5f, 0.72f, ForestFloorPatch(Ps, X, Y, 1500.f)) * (1.f - Wet);
+			case EWant::Bracken: return (Birch + Broad + Pine * 0.4f) * Light * SmoothStep(0.55f, 0.75f, ForestFloorPatch(Ps, X, Y, 2000.f));
 			case EWant::BucklerFern: return (Spruce + Broad * 0.5f) * (0.3f + Wet) * SmoothStep(0.45f, 0.7f, P);
 			case EWant::WoodSorrel: return (Spruce + Broad * 0.3f) * SmoothStep(0.4f, 0.65f, P);
 			case EWant::FeatherMoss: return (Pine * 0.7f + Spruce + Birch * 0.2f) * (0.25f + 0.75f * SmoothStep(0.3f, 0.6f, P)) * Canopy * 0.5f;

@@ -14,13 +14,13 @@ using namespace LyudBirds;
 
 namespace
 {
-	FVector ToUE(const V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
-	V3 FromUE(const FVector& V) { return V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
+	FVector BirdNestsToUE(const V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
+	V3 BirdNestsFromUE(const FVector& V) { return V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
 
 	/** The kits are built facing +X (blender/birds/nests/README.md), as Unreal's forward. */
 	constexpr float KitYaw = 0.f;
 
-	uint32 Mix(uint32 H, const FTransform& X)
+	uint32 BirdNestsMix(uint32 H, const FTransform& X)
 	{
 		const FVector L = X.GetLocation(), S = X.GetScale3D();
 		const FRotator R = X.Rotator();
@@ -137,7 +137,7 @@ void ABirdNestRenderer::Commit(FDrawSet& S, TArray<FTransform>& Want, bool bForc
 	uint32 H = (uint32)Want.Num();
 	for (const FTransform& X : Want)
 	{
-		H = Mix(H, X);
+		H = BirdNestsMix(H, X);
 	}
 	if (H == S.Hash && !bForce)
 	{
@@ -202,7 +202,7 @@ void ABirdNestRenderer::Place(FWorld& World, int32 NestId)
 	UWorld* UW = GetWorld();
 	const FBreedKind& K = BreedTable()[Nest.Kind];
 	const FSite& Site = World.Sites[Nest.Site];
-	const FVector At = ToUE(Nest.Pos);
+	const FVector At = BirdNestsToUE(Nest.Pos);
 	const FVector Fwd(FMath::Cos(Nest.Yaw), FMath::Sin(Nest.Yaw), 0.0);
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdNest), false);
 	if (const APawn* Pawn = UGameplayStatics::GetPlayerPawn(UW, 0))
@@ -255,13 +255,13 @@ void ABirdNestRenderer::Place(FWorld& World, int32 NestId)
 			if (bTrunk)
 			{
 				const FVector Dir = BestDir.IsNearlyZero() ? Fwd : BestDir;
-				Nest.Pos = FromUE(BestP + Dir * BestR);
+				Nest.Pos = BirdNestsFromUE(BestP + Dir * BestR);
 				Nest.Yaw = FMath::Atan2((float)Dir.Y, (float)Dir.X);
 				Nest.DrawScale = FMath::Clamp(BestR / 17.f, 0.45f, 1.2f);     // the tree hole's bark patch is cut for a 17 cm trunk
 			}
 			else
 			{
-				Nest.Pos = FromUE(BestP + FVector(0.0, 0.0, BestR * 0.8f));
+				Nest.Pos = BirdNestsFromUE(BestP + FVector(0.0, 0.0, BestR * 0.8f));
 			}
 		}
 		else if (bTrunk)
@@ -270,7 +270,7 @@ void ABirdNestRenderer::Place(FWorld& World, int32 NestId)
 			FHitResult Ground;
 			if (UW->LineTraceSingleByChannel(Ground, At + FVector(0.0, 0.0, 300.0), At - FVector(0.0, 0.0, 1500.0), ECC_Visibility, Q))
 			{
-				Nest.Pos = FromUE(Ground.ImpactPoint + FVector(0.0, 0.0, 350.0) + Fwd * 5.0);
+				Nest.Pos = BirdNestsFromUE(Ground.ImpactPoint + FVector(0.0, 0.0, 350.0) + Fwd * 5.0);
 				Nest.bOnPole = true;
 				PlacedOn[2]++;
 			}
@@ -296,7 +296,7 @@ void ABirdNestRenderer::Place(FWorld& World, int32 NestId)
 			if (UW->LineTraceSingleByChannel(Hit, At + D * 300.0, At - D * 50.0, ECC_Visibility, Q) && Hit.Distance < Best)
 			{
 				Best = Hit.Distance;
-				Nest.Pos = FromUE(Hit.ImpactPoint + Hit.ImpactNormal * (K.Nest == ENest::Cavity ? 0.0 : 1.0));
+				Nest.Pos = BirdNestsFromUE(Hit.ImpactPoint + Hit.ImpactNormal * (K.Nest == ENest::Cavity ? 0.0 : 1.0));
 				Nest.Yaw = FMath::Atan2((float)Hit.ImpactNormal.Y, (float)Hit.ImpactNormal.X);
 			}
 		}
@@ -313,7 +313,7 @@ void ABirdNestRenderer::Place(FWorld& World, int32 NestId)
 			const FVector P = At + FVector(FMath::Cos(Ang), FMath::Sin(Ang), 0.0) * (Ring * 150.0);
 			if (UW->LineTraceSingleByChannel(Hit, P + FVector(0.0, 0.0, 300.0), P - FVector(0.0, 0.0, 800.0), ECC_Visibility, Q) && Hit.ImpactNormal.Z > 0.75)
 			{
-				Nest.Pos = FromUE(Hit.ImpactPoint);
+				Nest.Pos = BirdNestsFromUE(Hit.ImpactPoint);
 				bFound = true;
 			}
 		}
@@ -326,7 +326,7 @@ void ABirdNestRenderer::BuildStatic(FWorld& World, const FVector& Camera)
 	FNesting& N = *World.Nesting();
 	TMap<FName, TArray<FTransform>> Want;
 	Broods.Reset();
-	const V3 Cam = FromUE(Camera);
+	const V3 Cam = BirdNestsFromUE(Camera);
 	int32 Placements = 0;
 	auto Add = [&](FName Mesh, const FTransform& X)
 	{
@@ -363,7 +363,7 @@ void ABirdNestRenderer::BuildStatic(FWorld& World, const FVector& Camera)
 		const FSpecies& S = SpeciesTable()[Nest.Species];
 		const FName Id(S.Id.c_str());
 		const FRotator Rot(0.f, FMath::RadiansToDegrees(Nest.Yaw) + KitYaw, 0.f);
-		const FVector At = ToUE(Nest.Pos);
+		const FVector At = BirdNestsToUE(Nest.Pos);
 		// (a tree hole's bark patch: only a narrow rim round the hole, so the trunk's own bark shows round it)
 		const FTransform NestXf(Rot, At, Mesh_IsTreeHole(K, S, World.Sites[Nest.Site].Kind)
 			? FVector(Nest.DrawScale, Nest.DrawScale * 0.45f, Nest.DrawScale * 0.45f) : FVector(Nest.DrawScale));
@@ -536,7 +536,7 @@ void ABirdNestRenderer::AnimateBroods(FWorld& World, const FVector& Camera, floa
 	for (FBrood& Br : Broods)
 	{
 		const FNest& Nest = N.Nests[Br.Nest];
-		if (FVector::Dist(ToUE(Nest.Pos), Camera) > 2500.0)
+		if (FVector::Dist(BirdNestsToUE(Nest.Pos), Camera) > 2500.0)
 		{
 			continue;
 		}
@@ -594,7 +594,7 @@ void ABirdNestRenderer::DrawMovers(FWorld& World, const FVector& Camera)
 {
 	FNesting& N = *World.Nesting();
 	TMap<FName, TArray<FTransform>> Want;
-	const V3 Cam = FromUE(Camera);
+	const V3 Cam = BirdNestsFromUE(Camera);
 	// the mesh names made once (this runs every frame: a Printf and an FName per carrying bird or chick was the cost)
 	static const FName MatMeshes[] = { NAME_None, FName(TEXT("SM_NestMat_Twigs")), FName(TEXT("SM_NestMat_Twigs")), FName(TEXT("SM_NestMat_Grass")),
 		FName(TEXT("SM_NestMat_Moss")), FName(TEXT("SM_NestMat_Mud")), FName(TEXT("SM_NestMat_Reed")), FName(TEXT("SM_NestMat_Feathers")) };
@@ -627,7 +627,7 @@ void ABirdNestRenderer::DrawMovers(FWorld& World, const FVector& Camera)
 			}
 			if (SetFor(Mesh, true))
 			{
-				Want.FindOrAdd(Mesh).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw) + KitYaw, 0.f), ToUE(World.RenderPos(B))));
+				Want.FindOrAdd(Mesh).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw) + KitYaw, 0.f), BirdNestsToUE(World.RenderPos(B))));
 			}
 			continue;
 		}
@@ -640,7 +640,7 @@ void ABirdNestRenderer::DrawMovers(FWorld& World, const FVector& Camera)
 			{
 				const V3 Fwd(FMath::Cos(B.Yaw), FMath::Sin(B.Yaw), 0.f);
 				const V3 P = World.RenderPos(B) + Fwd * (S.Length * 0.5f) + V3(0.f, 0.f, IsAirborne(B.Act) ? 0.f : S.Length * 0.3f);
-				Want.FindOrAdd(Mesh).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw), 0.f), ToUE(P), FVector(S.Length / 0.2f)));
+				Want.FindOrAdd(Mesh).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw), 0.f), BirdNestsToUE(P), FVector(S.Length / 0.2f)));
 			}
 		}
 	}
