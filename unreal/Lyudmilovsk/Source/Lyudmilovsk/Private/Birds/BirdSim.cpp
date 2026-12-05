@@ -1577,7 +1577,8 @@ namespace LyudBirds
 		OutYaw = std::atan2(N.Y, N.X);
 		if (Site.Kind == EHabitat::Tower || Site.Kind == EHabitat::Roof)
 		{
-			return P - N * 0.12f - V3(0.f, 0.f, 0.8f);   // under the ledge, on the outside of the wall
+			// under the ledge, on the outside of the wall: the feet a few cm off it (the body is drawn upright, belly to the wall)
+			return P - N * 0.05f - V3(0.f, 0.f, 0.8f);
 		}
 		return P;
 	}
