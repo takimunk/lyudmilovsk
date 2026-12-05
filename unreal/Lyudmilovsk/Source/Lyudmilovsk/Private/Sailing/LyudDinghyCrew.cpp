@@ -695,6 +695,7 @@ void ALyudDinghy::FImpl::HeroHands(ALyudDinghy& D, float DeltaTime)
 		}
 		HeroHandsOn.Reset();
 		HeroHand[0] = HeroHand[1] = 0.f;
+		HeroBoardHand[0] = HeroBoardHand[1] = 0.f;
 		return;
 	}
 	HeroHandsOn = H;
@@ -731,11 +732,110 @@ void ALyudDinghy::FImpl::HeroHands(ALyudDinghy& D, float DeltaTime)
 	HeroHand[0] = FMath::FInterpConstantTo(HeroHand[0], bFree && !bLeftBusy ? 1.f : 0.f, DeltaTime, bLeftBusy || !bFree ? 4.f : 2.f);
 	HeroHand[1] = FMath::FInterpConstantTo(HeroHand[1], bFree && !bRightBusy ? 1.f : 0.f, DeltaTime, bRightBusy || !bFree ? 4.f : 2.f);
 
+	// the shoulders and the arms' length, in the mesh's space as the last pose left them (the seat's arm IK does not move
+	// the shoulders): a target past the arm's reach is brought in along the line from the shoulder, so the hand stays on
+	// what it grips instead of the arm locking straight with the hand short of it (or the wrist bent off it)
+	USkeletalMeshComponent* HeroMesh = H->GetMesh();
+	static const FName UpperN[2] = { TEXT("upperarm_l"), TEXT("upperarm_r") }, LowerN[2] = { TEXT("lowerarm_l"), TEXT("lowerarm_r") },
+		WristN[2] = { TEXT("hand_l"), TEXT("hand_r") };
+	FVector Shoulder[2];
+	float ArmLen[2] = { 0.f, 0.f };
+	for (int32 I = 0; I < 2; I++)
+	{
+		Shoulder[I] = FVector::ZeroVector;
+		if (HeroMesh->GetBoneIndex(UpperN[I]) != INDEX_NONE && HeroMesh->GetBoneIndex(LowerN[I]) != INDEX_NONE && HeroMesh->GetBoneIndex(WristN[I]) != INDEX_NONE)
+		{
+			Shoulder[I] = HeroMesh->GetSocketTransform(UpperN[I], RTS_Component).GetLocation();
+			const FVector Elbow = HeroMesh->GetSocketTransform(LowerN[I], RTS_Component).GetLocation();
+			const FVector Wrist = HeroMesh->GetSocketTransform(WristN[I], RTS_Component).GetLocation();
+			ArmLen[I] = float(FVector::Dist(Shoulder[I], Elbow) + FVector::Dist(Elbow, Wrist));
+		}
+	}
+	auto InReach = [&Shoulder, &ArmLen](int32 I, const FVector& Grip)
+	{
+		if (ArmLen[I] <= 1.f)
+		{
+			return Grip;
+		}
+		// (the palm's middle is a little past the wrist: 0.97 of shoulder-to-wrist leaves the elbow a hair of bend)
+		const FVector D = Grip - Shoulder[I];
+		const float Max = 0.97f * ArmLen[I] + 6.f;
+		const double Len = D.Size();
+		return Len > Max ? Shoulder[I] + D * (Max / Len) : Grip;
+	};
+
+	// in the water by a capsized boat (on her side, or righting her): both hands on the centreboard's end, which sticks out
+	// of the bottom toward him, when it is out of the hull and within his arms' reach in front of him; else they stay off
+	// (turtled, the board up in its case, or out of reach: the hands are not put on nothing)
+	FVector BoardGrip[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	FVector BoardEdge = FVector::ForwardVector, BoardPalm = -FVector::UpVector, BoardFingers = FVector::UpVector;
+	bool bBoardGrip = false;
+	const bool bOverNow = (B.State == LyudSail::EState::Capsized || B.State == LyudSail::EState::Righting) && CapsizeAlpha >= 0.95f;
+	if (bOverNow && Board && Board->GetStaticMesh() && Board->IsVisible() && ArmLen[0] > 1.f && ArmLen[1] > 1.f)
+	{
+		const FBoxSphereBounds Local = Board->GetStaticMesh()->GetBounds();
+		const FTransform BoardW = Board->GetComponentTransform();
+		// the board's lowest point in its own frame (it hangs down from where it leaves the case), and in the hull's
+		const FVector TipL(Local.Origin.X, Local.Origin.Y, Local.Origin.Z - Local.BoxExtent.Z);
+		const FVector TipH = HullW.InverseTransformPosition(BoardW.TransformPosition(TipL));
+		// out of the hull by enough to hold (a daggerboard drawn up into its case is not)
+		if (TipH.Z < -Def.HullDraft - 15.f)
+		{
+			const FVector Tip = Point(TipH);
+			const FVector Chord = MeshW.InverseTransformVectorNoScale(BoardW.TransformVectorNoScale(FVector::XAxisVector)).GetSafeNormal(1e-4f, FVector::YAxisVector);
+			const FVector Down = MeshW.InverseTransformVectorNoScale(BoardW.TransformVectorNoScale(-FVector::ZAxisVector)).GetSafeNormal(1e-4f, FVector::ZAxisVector);
+			const float Half = FMath::Min(10.f, 0.6f * float(Local.BoxExtent.X));
+			const FVector Chest = (Shoulder[0] + Shoulder[1]) * 0.5;
+			// his front in the mesh's space (the actor's forward)
+			const FVector Front = MeshW.InverseTransformVectorNoScale(ActorW.GetRotation().GetForwardVector()).GetSafeNormal();
+			bBoardGrip = true;
+			for (int32 I = 0; I < 2; I++)
+			{
+				// each hand to the end of the edge nearer its own shoulder
+				const float Sign = FVector::DotProduct(Shoulder[I] - Shoulder[1 - I], Chord) >= 0.f ? 1.f : -1.f;
+				BoardGrip[I] = Tip + Chord * (Sign * Half) - Down * 1.f;
+				bBoardGrip &= FVector::Dist(BoardGrip[I], Shoulder[I]) < 0.97f * ArmLen[I] + 6.f;
+			}
+			bBoardGrip &= FVector::DotProduct(Tip - Chest, Front) > 0.f;
+			BoardEdge = Chord;
+			// the palms over the edge from his side, the fingers curling round it away from him
+			BoardPalm = (Tip - Chest - Chord * FVector::DotProduct(Tip - Chest, Chord)).GetSafeNormal(1e-4f, Front);
+			BoardFingers = (Down - BoardPalm * FVector::DotProduct(Down, BoardPalm)).GetSafeNormal(1e-4f, FVector::ZAxisVector);
+		}
+	}
+	HeroBoardHand[0] = FMath::FInterpConstantTo(HeroBoardHand[0], bBoardGrip && !bLeftBusy ? 1.f : 0.f, DeltaTime, 3.f);
+	HeroBoardHand[1] = FMath::FInterpConstantTo(HeroBoardHand[1], bBoardGrip && !bRightBusy ? 1.f : 0.f, DeltaTime, 3.f);
+
 	FBikeRiderPose P;
-	P.Weight = HeroHand[0] > 0.f || HeroHand[1] > 0.f ? 1.f : 0.f;
+	P.Weight = HeroHand[0] > 0.f || HeroHand[1] > 0.f || HeroBoardHand[0] > 0.f || HeroBoardHand[1] > 0.f ? 1.f : 0.f;
 	P.Fwd = Way(FVector::ForwardVector);
 	P.Up = Way(FVector::UpVector);
 	P.Left = Way(-FVector::RightVector);
+	if (HeroBoardHand[0] > 0.f || HeroBoardHand[1] > 0.f)
+	{
+		// (the deck's grips are off the whole time she is over: CapsizeAlpha > 0 there)
+		for (int32 I = 0; I < 2; I++)
+		{
+			FBikeRiderPose::FHand& Hd = P.Hands[I];
+			// last frame's grip kept while the hand lets go (the board out of reach a moment): it eases off where it was
+			if (bBoardGrip)
+			{
+				HeroBoardAt[I] = BoardGrip[I];
+				HeroBoardWays[I][0] = BoardEdge;
+				HeroBoardWays[I][1] = BoardPalm;
+				HeroBoardWays[I][2] = BoardFingers;
+			}
+			Hd.Grip = HeroBoardAt[I];
+			Hd.Axis = HeroBoardWays[I][0];
+			Hd.Radius = 1.2f;
+			Hd.PalmNormal = HeroBoardWays[I][1];
+			Hd.FingerDir = HeroBoardWays[I][2];
+			Hd.Weight = FMath::SmoothStep(0.f, 1.f, HeroBoardHand[I]);
+			Hd.Close = 1.f;
+		}
+		Anim->Seat = P;
+		return;
+	}
 	// on the starboard deck (facing to port) the aft hand is the left one: the tiller in it, the sheet in the right
 	const int32 TillerIdx = Side < 0.f ? 1 : 0;
 	const int32 SheetIdx = 1 - TillerIdx;
@@ -759,7 +859,9 @@ void ALyudDinghy::FImpl::HeroHands(ALyudDinghy& D, float DeltaTime)
 		const FVector G = Def.SheetGrip * Def.ClipScale;
 		const FVector Hand = Def.BodyOrigin + FVector(G.Y, float(SitSide) * G.X, G.Z);
 		FBikeRiderPose::FHand& Hd = P.Hands[SheetIdx];
-		Hd.Grip = Point(Hand);
+		// (the tail runs on from the block: held a little short of its drawn end when that is past the arm's reach, hiked
+		// out, so the arm is never locked straight with the fist off the rope)
+		Hd.Grip = InReach(SheetIdx, Point(Hand));
 		Hd.Axis = Way((Hand - Def.SheetBlock).GetSafeNormal(1e-3f, FVector::UpVector));
 		Hd.Radius = 0.5f;
 		Hd.PalmNormal = Way(FromClip(Rest.SheetPalm));

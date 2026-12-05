@@ -759,6 +759,7 @@ void ALyudDinghy::FImpl::HeroFrame(ALyudDinghy& D, float DeltaTime)
 	// capsized: in the water by the centreboard (the hull's bottom is on the side away from the mast), on the board to right her
 	CapsizeAlpha = FMath::FInterpConstantTo(CapsizeAlpha, DinghyOver(B.State) ? 1.f : 0.f, DeltaTime, 1.6f);
 	FVector Seat = OnDeck;
+	float SeatYaw = FaceYaw;
 	if (CapsizeAlpha > 0.f)
 	{
 		const FVector Right(-FMath::Sin(DrawYaw), FMath::Cos(DrawYaw), 0.f);
@@ -767,9 +768,12 @@ void ALyudDinghy::FImpl::HeroFrame(ALyudDinghy& D, float DeltaTime)
 		const FVector InWater = FVector(DrawPos.X, DrawPos.Y, SurfaceZ - 95.f + Lift) + Right * (Bottom * (0.5f * Def.Beam + 55.f))
 			+ FVector(FMath::Cos(DrawYaw), FMath::Sin(DrawYaw), 0.f) * Def.Board.X;
 		Seat = FMath::Lerp(OnDeck, InWater, FMath::SmoothStep(0.f, 1.f, CapsizeAlpha));
+		// in the water he turns to face her bottom and the board (both hands go onto its end: HeroHands); he faced out
+		// over the water away from her, as on the deck
+		SeatYaw = FMath::Lerp(FaceYaw, -90.f * Bottom, FMath::SmoothStep(0.f, 1.f, CapsizeAlpha));
 	}
 	const float BoatYawDeg = FMath::RadiansToDegrees(DrawYaw);
-	HeroSeat->SetWorldLocationAndRotation(Seat, FRotator(0.f, BoatYawDeg + FaceYaw, 0.f));
+	HeroSeat->SetWorldLocationAndRotation(Seat, FRotator(0.f, BoatYawDeg + SeatYaw, 0.f));
 
 	// the view: a third of the heel, capped, turned to wherever he looks (looking abeam it is a pitch); the tumble of a capsize
 	if (ULyudSailCamera* View = Cam.Get())
