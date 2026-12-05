@@ -145,6 +145,14 @@ void ULyudStartupQueue::LogStats()
 	{
 		UE_LOG(LogTemp, Display, TEXT("Startup: no builder reported at begin play (none built then, or lyud.Startup.Defer 0)"));
 	}
+	// which builders the level holds at all: a level built without the plants (import_world.py) reports none above
+	int32 NGrass = 0, NForest = 0;
+	if (UWorld* World = GetWorld())
+	{
+		for (TActorIterator<AProceduralGrass> It(World); It; ++It) NGrass++;
+		for (TActorIterator<AProceduralForest> It(World); It; ++It) NForest++;
+	}
+	UE_LOG(LogTemp, Display, TEXT("Startup: the world holds %d grass patches (herb ones included) and %d forests"), NGrass, NForest);
 	for (const FKindStat& S : Stats)
 	{
 		UE_LOG(LogTemp, Display, TEXT("Startup: %d %s built at begin play in %.0f ms; %d deferred, built in %.0f ms over the next frames"),

@@ -290,6 +290,17 @@ level actor's `BeginPlay`. `file:line` as above.
    about 1 600 actor walks in the first frame. Now each list is collected once and reused while the frame and the world's actor
    count stay the same. A destroyed actor's slot in `ULevel::Actors` is nulled, so within a frame the count changes only
    with a spawn. Outside a game world (the editor's preview) each builder still collects its own.
+4. **Mac cold start, 2026-12-05: nothing reported.** The log said `0 jobs deferred`, `no builder reported at begin play` and
+   `ground cleared under 14 boxes: 0 grass patches, 0 forests`. Nothing is baked into the saved level, so there is no other
+   build path: the tufts' components are transient (`Plants/ProceduralGrass.cpp:85`), `AProceduralForest::Trees` is
+   not a `UPROPERTY` (`Public/Plants/ProceduralForest.h:176`), and `OnConstruction` builds only in an `Editor` world
+   (`Plants/ProceduralGrass.cpp:600`, `Plants/ProceduralForest.cpp:423`). Every non-herb patch's `BeginPlay` either defers or
+   calls `NoteSync` (`Plants/ProceduralGrass.cpp:619-646`), and every forest calls `NoteSync` (`Plants/ProceduralForest.cpp:433-441`).
+   Forests are never deferred, so a silent `forests` line means no plant actor began play at all. The likely cause is that
+   that machine's `Lvl_Scene01` (built locally, `Content/Scene01/` is git-ignored) has no grass or forest actors:
+   `import_world.py` places them (`:127-158`), so the level may be older than they are, or that step failed. The deferral is
+   not moot, it is just unmeasured there. `LogStats` now also logs `Startup: the world holds N grass patches ... and M
+   forests`. If both are 0, rebuild the level with `unreal/scripts/build_scene01.sh` and measure again.
    Also: the grass's `Samples`/`Near`/`Far` arrays are reserved up front, and the forest's per-tree `Score` array is inline
    (no heap allocation per tree, ~100k of them).
 
