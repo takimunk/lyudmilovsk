@@ -476,6 +476,10 @@ void ALyudDinghy::FImpl::AfterStep(ALyudDinghy& D, float DeltaTime, bool bSteppe
 		HeroFrame(D, DeltaTime);
 		FillHud(D, DeltaTime);
 	}
+	if (D.bHeroAboard || HeroHandsOn.IsValid())
+	{
+		HeroHands(D, DeltaTime);
+	}
 	if (StepEvents != 0)
 	{
 		D.OnSailEvents.Broadcast(D, StepEvents);
@@ -652,6 +656,8 @@ void ALyudDinghy::HeroGone(bool bStandHim)
 	}
 	I.ApplyAssists(*this);
 	I.Move = FVector2D::ZeroVector;
+	// his hands off the tiller and the sheet (bHeroAboard is down: this clears the Seat pose)
+	I.HeroHands(*this, 0.f);
 	I.Hero.Reset();
 	if (bStandHim && H && H->IsSeated())
 	{
