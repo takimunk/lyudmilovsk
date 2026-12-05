@@ -290,6 +290,7 @@ namespace LyudAnimals
 		// from the sill to the door and back it goes through the flat: in at the window, out at the door a while later
 		// (it vanished off the sill and was at the door in the same frame)
 		const bool bThrough = (A.Pet == EPet::Sill && Want == EPet::Door) || (A.Pet == EPet::Door && Want == EPet::Sill);
+		const bool bToDoor = bThrough && A.Pet == EPet::Sill;     // crossing the flat to ask at the door: not fed on the way
 		if (bThrough || (A.Pet == EPet::Indoors && A.PetTime < 0.f))
 		{
 			Want = EPet::Indoors;
@@ -319,8 +320,11 @@ namespace LyudAnimals
 			else
 			{
 				A.Pos = A.DoorPos;
-				A.Hunger = 0.1f;        // fed
-				A.Meals++;
+				if (!bToDoor)
+				{
+					A.Hunger = 0.1f;        // fed
+					A.Meals++;
+				}
 				SetAct(A, EAct::Rest, 1e9f);
 			}
 			if (bThrough)
