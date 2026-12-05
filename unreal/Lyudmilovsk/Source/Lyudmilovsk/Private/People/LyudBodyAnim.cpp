@@ -1267,7 +1267,18 @@ void ULyudBodyAnimInstance::MakeEyes(USkeletalMeshComponent* Mesh)
 		C->SetupAttachment(Mesh, TEXT("head"));
 		C->SetRelativeTransform(InMesh.GetRelativeTransform(HeadRef));
 		C->RegisterComponent();
-		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(EyeMat, C);
+		// the body's own instance for this slot, made once: reused when the eyes are made again (the instance initialised
+		// anew, a pooled body handed out again), every parameter below set again, the gaze rewritten (SentEye was reset)
+		if (EyeMIDSlots.Num() < 4)
+		{
+			EyeMIDSlots.SetNum(4);
+		}
+		UMaterialInstanceDynamic* M = EyeMIDSlots[K];
+		if (!IsValid(M) || M->Parent != EyeMat)
+		{
+			M = UMaterialInstanceDynamic::Create(EyeMat, this);
+			EyeMIDSlots[K] = M;
+		}
 		M->SetVectorParameterValue(TEXT("Size"), FLinearColor(Dim.X, Dim.Y, Dim.Z, bSocket ? 1.f : 0.f));
 		M->SetVectorParameterValue(TEXT("IrisColor"), Iris);
 		M->SetScalarParameterValue(TEXT("IrisR"), 0.49f * Size[S].R);
