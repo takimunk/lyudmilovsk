@@ -35,6 +35,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Sky/LyudRareSky.h"
 #include "Sky/LyudSky.h"
+#include "Spacecraft/LyudSpacecraft.h"
 #include "Sound/SoundBase.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudUIStyle.h"
@@ -1328,6 +1329,19 @@ void ULyudEuropaSubsystem::Tick(float DeltaTime)
 	if (bThere != bOnEuropa)
 	{
 		SetOnEuropa(bThere);
+	}
+	// home with Europa's weight still on him: the craft keeps his weight while he floats on his feet in flight, and
+	// gives back the one it took (Europa's) when that ends, after Europa had given him his own. Off Europa he never weighs
+	// Europa's (unless he floats in the craft: its own weight then)
+	if (!bOnEuropa && Climb.Num() == 0)
+	{
+		UCharacterMovementComponent* Move = Hero->GetCharacterMovement();
+		const ULyudSpaceflightSubsystem* Flight = ULyudSpaceflightSubsystem::Get(this);
+		const bool bCraftFloat = Flight && Flight->IsHeroAboard() && !Flight->IsHeroSeated() && Flight->IsFlying();
+		if (Move && !bCraftFloat && FMath::IsNearlyEqual(Move->GravityScale, GravityScale, 1.e-4f) && !FMath::IsNearlyEqual(SavedGravity, GravityScale, 1.e-4f))
+		{
+			Move->GravityScale = SavedGravity;
+		}
 	}
 	// home by another way with the lock left dry (the craft's splash-down off the beach, a developer teleport): its sea
 	// hatch only gives with the sea on both sides, and only its computer inside floods it, so it would stay shut for good.

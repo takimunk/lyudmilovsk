@@ -60,16 +60,14 @@ void AConveyorBelt::Tick(float DeltaSeconds)
 		return;
 	}
 
-	TArray<AActor*> Overlapping;
-	Zone->GetOverlappingActors(Overlapping, ACharacter::StaticClass());
-
+	// read straight from the zone's overlaps (no list allocated every frame while someone stands in the zone)
 	TArray<ACharacter*, TInlineAllocator<4>> Riders;
-	for (AActor* Actor : Overlapping)
+	for (const FOverlapInfo& Info : Zone->GetOverlapInfos())
 	{
-		ACharacter* Character = Cast<ACharacter>(Actor);
-		if (Character && Character->GetCharacterMovement() && Character->GetCharacterMovement()->IsMovingOnGround())
+		ACharacter* Character = Cast<ACharacter>(Info.OverlapInfo.GetActor());
+		if (IsValid(Character) && Character->GetCharacterMovement() && Character->GetCharacterMovement()->IsMovingOnGround())
 		{
-			Riders.Add(Character);
+			Riders.AddUnique(Character);
 		}
 	}
 
