@@ -700,8 +700,10 @@ void ALyudSky::UpdateSkyFog()
 {
 	UWorld* World = GetWorld();
 	UExponentialHeightFogComponent* F = HeightFog.Get();
-	if (!F && World)
+	// a level with no height fog: look again only every few seconds, not walk the actors each frame
+	if (!F && World && World->GetTimeSeconds() >= NextHeightFogSearch)
 	{
+		NextHeightFogSearch = World->GetTimeSeconds() + 3.0;
 		if (TActorIterator<AExponentialHeightFog> It(World); It)
 		{
 			F = It->GetComponent();
