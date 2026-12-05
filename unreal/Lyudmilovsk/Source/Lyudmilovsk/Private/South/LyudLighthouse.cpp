@@ -2,6 +2,7 @@
 
 #include "City/SLyudCityPage.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -274,6 +275,9 @@ ALyudLighthouse::ALyudLighthouse()
 		C->SetMobility(EComponentMobility::Movable);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetCastShadow(false);
+		// outdoors: the sun lights channel 1 only, the default lights channel 0
+		C->LightingChannels.bChannel0 = true;
+		C->LightingChannels.bChannel1 = true;
 		// a moving mesh stays out of Lumen and the distance fields (docs/perf_checklist.md)
 		C->bAffectDistanceFieldLighting = false;
 		C->bAffectDynamicIndirectLighting = false;
@@ -302,6 +306,9 @@ ALyudLighthouse::ALyudLighthouse()
 	Spot->SetVolumetricScatteringIntensity(0.f);
 	Spot->SetAffectTranslucentLighting(false);
 	Spot->bAffectsWorld = true;
+	// an outdoor light: the coast's meshes take the sun on channel 1, so the beam lights channels 0 and 1
+	Spot->LightingChannels.bChannel0 = true;
+	Spot->LightingChannels.bChannel1 = true;
 	Spot->SetVisibility(false);
 }
 
@@ -608,7 +615,12 @@ void ALyudLighthouseStair::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const bool bScreen = UI && UI->IsOpen();
 	float Dist = 0.f;
-	const bool bMine = LhNear(H, GetActorLocation(), Reach, Dist) && !bScreen && !H->IsSeated() && !H->IsOnBike() && LhClaimNearest(this, Dist);
+	bool bMine = LhNear(H, GetActorLocation(), Reach, Dist) && !bScreen && !H->IsSeated() && !H->IsOnBike() && LhClaimNearest(this, Dist);
+	// a door in view takes E: no offer then, or one press opens it and climbs too
+	if (const ULyudDoorSubsystem* Doors = bMine ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
+	{
+		bMine = false;
+	}
 	SetPrompt(!bMine ? nullptr : (!bUp ? TEXT("ui.lh.down") : (IsOpen() ? TEXT("ui.lh.up") : TEXT("ui.lh.locked"))));
 	if (bMine && ANpcTalkDirector::UsePressed(PC))
 	{
@@ -758,6 +770,11 @@ void ALyudLighthouseLog::ShowPage(int32 Index)
 		Page = SNew(SLyudCityPage);
 		Viewport->AddViewportWidgetContent(Page.ToSharedRef(), 61);
 		Page->SetScreen(false);
+		// the log holds the screen while it is up: a door or another offer in view no longer takes the E that turns it
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			UI->SetExternalScreen(this);
+		}
 	}
 	FText Title, Body;
 	PageText(Index, Title, Body);
@@ -783,6 +800,10 @@ void ALyudLighthouseLog::ClosePage()
 		Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
 	}
 	Page.Reset();
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	{
+		UI->SetExternalScreen(nullptr);
+	}
 }
 
 void ALyudLighthouseLog::Tick(float DeltaTime)
@@ -802,7 +823,10 @@ void ALyudLighthouseLog::Tick(float DeltaTime)
 	const bool bClose = LhNear(H, GetActorLocation(), Reach, Dist);
 	if (PageIndex >= 0)
 	{
-		if (!bClose || bScreen)
+		// (the log's own hold is not another screen; Esc shuts it too)
+		const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(this);
+		const bool bOther = (GameScreen && GameScreen->IsOpen()) || (UI && UI->IsShopOpen());
+		if (!bClose || bOther || PC->WasInputKeyJustPressed(EKeys::Escape))
 		{
 			ClosePage();
 			return;
@@ -814,7 +838,11 @@ void ALyudLighthouseLog::Tick(float DeltaTime)
 		}
 		return;
 	}
-	const bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && LhClaimNearest(this, Dist);
+	bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && LhClaimNearest(this, Dist);
+	if (const ULyudDoorSubsystem* Doors = bMine ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
+	{
+		bMine = false;
+	}
 	SetPrompt(bMine ? TEXT("ui.lh.log") : nullptr);
 	if (bMine && ANpcTalkDirector::UsePressed(PC))
 	{

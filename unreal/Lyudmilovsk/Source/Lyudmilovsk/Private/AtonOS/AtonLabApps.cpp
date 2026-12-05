@@ -274,7 +274,22 @@ namespace AtonLabUI
 			const AtonLab::FLabState& S = StateOf(Shell);
 			if (S.bStaff != bShownStaff || (int32)S.Read.size() != ShownRead)
 			{
+				const bool bLoggedOut = bShownStaff && !S.bStaff;
 				RebuildList();
+				// a staff letter left open must not stay readable after the logout
+				if (bLoggedOut && !Selected.empty())
+				{
+					bool bGuestLetter = false;
+					for (const AtonLab::FLabLetter* Letter : S.Visible(Letters(), "guest"))
+					{
+						bGuestLetter = bGuestLetter || Letter->Id == Selected;
+					}
+					if (!bGuestLetter)
+					{
+						Selected.clear();
+						Body->ClearChildren();
+					}
+				}
 			}
 		}
 

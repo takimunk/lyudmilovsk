@@ -1190,7 +1190,8 @@ void ULyudInventoryUI::OpenShop(const FText& Title, const TArray<FLyudShopGood>&
 bool ULyudInventoryUI::BuyShopGood(int32 Index)
 {
 	ULyudInventory* Inv = ULyudInventory::Get(GetWorld());
-	if (!Inv || !bShop || !ShopGoods.IsValidIndex(Index) || !Inv->Spend(ShopGoods[Index].Price))
+	// a good of no units (a data slip) takes no money: Add would give nothing for it
+	if (!Inv || !bShop || !ShopGoods.IsValidIndex(Index) || ShopGoods[Index].Count < 1 || !Inv->Spend(ShopGoods[Index].Price))
 	{
 		return false;
 	}
@@ -1295,23 +1296,43 @@ UTexture2D* ULyudInventoryUI::IconTexture(FName Id)
 
 const FSlateBrush* ULyudInventoryUI::IconBrush(FName Id)
 {
+	// the icons carry words (/Inventory/Localized/<lang>/): the language was switched in the settings, so every brush handed
+	// out so far is refilled in place (widgets keep pointers to them) with the new language's picture
+	auto FillBrush = [this](FName ItemId, FSlateBrush& Target)
+	{
+		if (UTexture2D* Tex = LyudText::LoadTexture(TEXT("Inventory"), FString(TEXT("T_Icon_")) + ItemId.ToString()))
+		{
+			Icons.Add(ItemId, Tex);
+			Target.SetResourceObject(Tex);
+			Target.TintColor = FSlateColor(FLinearColor::White);
+			Target.DrawAs = ESlateBrushDrawType::Image;
+		}
+		else
+		{
+			Icons.Remove(ItemId);
+			Target.SetResourceObject(nullptr);
+			Target.TintColor = FLinearColor(0.3f, 0.3f, 0.35f, 1.f);
+			Target.DrawAs = ESlateBrushDrawType::Box;
+		}
+	};
+	if (IconLanguage != LyudText::Language())
+	{
+		IconLanguage = LyudText::Language();
+		for (const TPair<FName, TSharedPtr<FSlateBrush>>& Pair : Brushes)
+		{
+			if (Pair.Value)
+			{
+				FillBrush(Pair.Key, *Pair.Value);
+			}
+		}
+	}
 	if (const TSharedPtr<FSlateBrush>* B = Brushes.Find(Id))
 	{
 		return B->Get();
 	}
 	TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
 	Brush->ImageSize = FVector2D(80.f, 80.f);
-	UTexture2D* Tex = LyudText::LoadTexture(TEXT("Inventory"), FString(TEXT("T_Icon_")) + Id.ToString());
-	if (Tex)
-	{
-		Icons.Add(Id, Tex);
-		Brush->SetResourceObject(Tex);
-	}
-	else
-	{
-		Brush->TintColor = FLinearColor(0.3f, 0.3f, 0.35f, 1.f);
-		Brush->DrawAs = ESlateBrushDrawType::Box;
-	}
+	FillBrush(Id, *Brush);
 	Brushes.Add(Id, Brush);
 	return Brush.Get();
 }

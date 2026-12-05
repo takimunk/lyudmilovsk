@@ -97,9 +97,13 @@ static FString ReadNote(const FString& Dir, const FString& File)
 	return Text;
 }
 
+/** Bumped whenever this file writes, moves or deletes a note, so open windows list the disk only after a change. */
+static uint32 GAtonNotesStamp = 1;
+
 static void WriteNote(const FString& Dir, const FString& File, const FString& Text)
 {
 	FFileHelper::SaveStringToFile(Text, *(Dir / File), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	++GAtonNotesStamp;
 }
 
 FString AtonApps::NoteTitle(const FString& Dir, const FString& File)
@@ -187,7 +191,10 @@ public:
 		];
 
 		const TArray<FString> Notes = AtonApps::ListNotes(Dir);
-		Select(Notes.Last());
+		if (Notes.Num() > 0)
+		{
+			Select(Notes.Last());
+		}
 	}
 
 	virtual TSharedPtr<SWidget> FocusTarget() const override { return Editor; }
@@ -204,9 +211,10 @@ public:
 	{
 		SAtonProgram::Tick(G, Time, Delta);
 		// Notes can come back from the trash while this window is open.
-		if (Time - LastPoll > 1.0)
+		if (Time - LastPoll > 1.0 && SeenStamp != GAtonNotesStamp)
 		{
 			LastPoll = Time;
+			SeenStamp = GAtonNotesStamp;
 			if (AtonApps::ListNotes(Dir) != Shown)
 			{
 				RebuildList();
@@ -260,6 +268,7 @@ private:
 			Target = FString::Printf(TEXT("%s_%lld.txt"), *FPaths::GetBaseFilename(Current), FDateTime::Now().ToUnixTimestamp());
 		}
 		IFileManager::Get().Move(*(Trash / Target), *(Dir / Current));
+		++GAtonNotesStamp;
 		TArray<FString> Notes = AtonApps::ListNotes(Dir);
 		if (Notes.Num() == 0)
 		{
@@ -295,6 +304,7 @@ private:
 	TArray<FString> Shown;
 	bool bLoading = false;
 	double LastPoll = 0.0;
+	uint32 SeenStamp = 0;
 	TSharedPtr<SVerticalBox> List;
 	TSharedPtr<SMultiLineEditableText> Editor;
 };
@@ -326,6 +336,7 @@ public:
 						{
 							IFileManager::Get().Delete(*(AtonApps::TrashDir() / F));
 						}
+						++GAtonNotesStamp;
 						Rebuild();
 					})
 				])
@@ -336,9 +347,10 @@ public:
 	virtual void Tick(const FGeometry& G, const double Time, const float Delta) override
 	{
 		SAtonProgram::Tick(G, Time, Delta);
-		if (Time - LastPoll > 1.0)
+		if (Time - LastPoll > 1.0 && SeenStamp != GAtonNotesStamp)
 		{
 			LastPoll = Time;
+			SeenStamp = GAtonNotesStamp;
 			if (AtonApps::ListNotes(AtonApps::TrashDir()) != Shown)
 			{
 				Rebuild();
@@ -377,6 +389,7 @@ private:
 							Target = NewNoteFile(Notes);
 						}
 						IFileManager::Get().Move(*(Notes / Target), *(AtonApps::TrashDir() / File));
+						++GAtonNotesStamp;
 						Rebuild();
 					}, 13)
 				]
@@ -386,6 +399,7 @@ private:
 
 	TArray<FString> Shown;
 	double LastPoll = 0.0;
+	uint32 SeenStamp = 0;
 	TSharedPtr<SVerticalBox> List;
 };
 

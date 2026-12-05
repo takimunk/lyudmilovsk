@@ -308,6 +308,8 @@ void ULyudBeachBook::Reset()
 	CastleWork = CastleWorn = 0.f;
 	PickDay = 0;
 	Picked.Reset();
+	SearchDay = 0;
+	Searched.Reset();
 	bCastleHelped = bCastlePaperFlag = false;
 	SwimWins = SoldRoubles = 0;
 }
@@ -1250,14 +1252,15 @@ void ULyudBeach::Search()
 		return;
 	}
 	const int32 Day = LyudBeachImpl::DayOf(UGameCalendar::NowIn(GetWorld()));
-	if (Day != TriesDay)
+	// kept in the book: a load does not give a picked-over spot its stones again (nor take back the day's searching)
+	if (Day != Book->SearchDay)
 	{
-		TriesDay = Day;
-		Tries.Reset();
+		Book->SearchDay = Day;
+		Book->Searched.Reset();
 	}
 	// a spot is three metres of shingle; seven stones and it is picked over for the day
 	const int32 CellX = FMath::FloorToInt32(Shore.Feet.X / 300.f), CellY = FMath::FloorToInt32(Shore.Feet.Y / 300.f);
-	int32& Try = Tries.FindOrAdd((static_cast<uint64>(static_cast<uint32>(CellX)) << 32) | static_cast<uint32>(CellY));
+	int32& Try = Book->Searched.FindOrAdd(static_cast<int64>((static_cast<uint64>(static_cast<uint32>(CellX)) << 32) | static_cast<uint32>(CellY)));
 	if (Try >= 7)
 	{
 		Say(LyudText::Get(TEXT("beach.search.empty")));

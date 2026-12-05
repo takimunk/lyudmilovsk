@@ -158,7 +158,9 @@ bool SLyudBookReader::AtEnd() const
 
 int32 SLyudBookReader::Turn(int32 Spreads)
 {
-	if (!Layout.IsValid() || Spreads == 0 || bContents)
+	// a new layout is on its way (the type size, the window): it opens at WantOffset, so a turn of the old one now
+	// would be undone a moment later (and its reading time counted for pages that jump back)
+	if (!Layout.IsValid() || Spreads == 0 || bContents || bLayingOut)
 	{
 		return 0;
 	}

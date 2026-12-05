@@ -123,6 +123,8 @@ private:
 	void TickTrade();
 
 	bool bTradePrompt = false;
+	/** The language the trade prompt was shown in. */
+	FString PromptLanguage;
 	bool bAway = false;
 
 	EState State = EState::Seated;

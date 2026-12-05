@@ -14,6 +14,9 @@
 #include "Serialization/JsonSerializer.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
+#include "Engine/World.h"
+#include "Railway/LyudTrain.h"
+#include "Transport/LyudCableway.h"
 #include "World/LyudPrefetch.h"
 
 namespace
@@ -188,6 +191,9 @@ ALyudBike::ALyudBike()
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
 		C->SetCachedMaxDrawDistance(9000.f);
+		// outdoors the sun lights channel 1 (ALyudSky), indoors (the entrances' lobbies) the lamps channel 0
+		C->LightingChannels.bChannel0 = true;
+		C->LightingChannels.bChannel1 = true;
 		return C;
 	};
 	Frame = Part(TEXT("Frame"), Lean);
@@ -565,9 +571,22 @@ void ALyudBike::RiderPose(const USkeletalMeshComponent* Mesh, const FLyudBikeRid
 
 void ALyudBike::OnGameSaving_Implementation()
 {
-	// a bike someone rides is saved standing where it is now
+	// a bike someone rides is saved standing where it is now; led by the hero in a cabin, a station's lift or a train's
+	// car it keeps the place it was taken from (saved there it would hang in the air where that floor was)
 	if (Holder.IsValid() && Holder->IsA<APawn>())
 	{
+		FHitResult Under;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(BikeSaveFloor), false, this);
+		Q.AddIgnoredActor(Holder.Get());
+		const FVector At = Root->GetComponentLocation();
+		if (GetWorld() && GetWorld()->LineTraceSingleByChannel(Under, At + FVector(0.f, 0.f, 70.f), At - FVector(0.f, 0.f, 260.f), ECC_Visibility, Q))
+		{
+			const AActor* Floor = Under.GetActor();
+			if (Floor && (Floor->IsA<ALyudCabin>() || Floor->IsA<ALyudStationLift>() || Floor->IsA<ALyudTrain>()))
+			{
+				return;
+			}
+		}
 		ParkedAt = Root->GetComponentLocation();
 		ParkedYaw = Root->GetComponentRotation().Yaw;
 		ParkedLean = 0.f;

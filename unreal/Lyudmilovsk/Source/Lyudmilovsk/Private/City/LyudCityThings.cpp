@@ -2643,7 +2643,30 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 		}
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: game beat %s %d:%d round %d"), UTF8_TO_TCHAR(LyudCity::GameBeatName(G.Beat)), G.Score, G.OppScore, G.Round);
 	}
-	UpdateGamePanel(bBeat);
+	// the language switched mid-game: the keys and the texts again in the new words (no beat, so no sound)
+	static FString GameLang;
+	const bool bRelang = LyudText::Language() != GameLang;
+	if (bRelang)
+	{
+		GameLang = LyudText::Language();
+		// the title and the opponent's name again, as StartGame builds them
+		const LyudCity::FRegular* R = Model->RegularOf(G);
+		const FText Title = LyudText::Get(LyudCityThingsImpl::Str(D->Title));
+		GameOpponent = R ? LyudText::Get(LyudCityThingsImpl::Str(R->Name)) : FText::GetEmpty();
+		GameTitle = R ? LyudText::Get(TEXT("city.game.title_vs"), { FStringFormatArg(Title.ToString()), FStringFormatArg(GameOpponent.ToString()) }) : Title;
+		if (Cups && R && CupMatchCup >= 0 && Cups->Def(CupMatchCup))
+		{
+			const LyudCity::FWhen CupNow = LyudCityThingsImpl::When(World);
+			GameTitle = LyudText::Get(TEXT("city.cup.game_title"), { FStringFormatArg(LyudText::Get(LyudCityThingsImpl::Str(Cups->TitleOn(CupMatchCup, CupMatchDay, &CupNow))).ToString()),
+				FStringFormatArg(LyudText::Get(FString::Printf(TEXT("city.cup.rname.%d"), CupMatchRound)).ToString()), FStringFormatArg(GameOpponent.ToString()) });
+		}
+		if (GamePanel.IsValid())
+		{
+			GamePanel->SetTitle(GameTitle);
+			GamePanel->SetKeys(LyudText::Get(LyudCityThingsImpl::Str(D->Keys.empty() ? std::string("city.game.title") : D->Keys)));
+		}
+	}
+	UpdateGamePanel(bBeat || bRelang);
 	if (G.bOver && G.Clock >= G.Wait)
 	{
 		FinishGame();
@@ -3134,7 +3157,20 @@ void ULyudCityThings::TickProcedure(AHeroCharacter* Hero, APlayerController* PC,
 		}
 		UE_LOG(LogLyudCity, Verbose, TEXT("CityThings: procedure step %d beat %d score %.2f/%d"), G.Step, (int32)G.Beat, G.Score, G.Scored);
 	}
-	UpdateProcPanel(bBeat, bHeld);
+	// the language switched mid-procedure: the title and the texts again in the new words (no beat, so no fade or jump)
+	static FString ProcLang;
+	const bool bRelang = LyudText::Language() != ProcLang;
+	if (bRelang)
+	{
+		ProcLang = LyudText::Language();
+		const LyudCity::FProcDef* Def = Model->ProcDef(G.Def);
+		if (Def && ProcPanel.IsValid())
+		{
+			ProcTitle = LyudText::Get(LyudCityThingsImpl::Str(Def->Title.empty() ? std::string("city.proc.title") : Def->Title));
+			ProcPanel->SetTitle(ProcTitle);
+		}
+	}
+	UpdateProcPanel(bBeat || bRelang, bHeld);
 	if (G.bOver && G.Clock >= G.Wait)
 	{
 		FinishProcedure();
@@ -4052,6 +4088,13 @@ void ULyudCityThings::TickBook(AHeroCharacter* Hero, APlayerController* PC, bool
 	{
 		CloseBook();
 		return;
+	}
+	// the language switched under an open text: the page again in the new words (the title, the page line, the keys)
+	static FString BookLang;
+	if (LyudText::Language() != BookLang)
+	{
+		BookLang = LyudText::Language();
+		ShowBookPage();
 	}
 	if (bTalk || GFrameCounter == BookFrame)
 	{

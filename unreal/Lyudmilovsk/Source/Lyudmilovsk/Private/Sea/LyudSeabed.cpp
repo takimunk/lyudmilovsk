@@ -173,6 +173,8 @@ void ULyudSeabedComponent::EnsureComponents()
 			// the jellies move every frame and the weed's material sways it: out of the Lumen scene
 			C->bAffectDynamicIndirectLighting = Looks[K].bShadow;
 			C->SetCullDistances(0, int32(Looks[K].Cull));
+			// the sun and moon light channel 1 only (LyudSky): outdoor meshes are 0 + 1, or the bed got no sun at all
+			C->LightingChannels.bChannel1 = true;
 			UStaticMesh* Mesh = nullptr;
 			if (K == Boulder) Mesh = LyudSeaLife::Boulder();
 			else if (K == ReefRock) Mesh = LyudSeaLife::ReefRock(V);

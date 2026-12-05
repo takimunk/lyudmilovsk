@@ -264,6 +264,8 @@ UInstancedStaticMeshComponent* ALyudSeaLife::SpeciesMesh(int32 Species)
 	// tiny things (mysids, amphipods, crabs) are not seen past a dozen metres anyway
 	C->SetCullDistances(0, S.Length < 0.04f ? 1200 : 4500);
 	C->SetNumCustomDataFloats(3);
+	// the sun and moon light channel 1 only (LyudSky): outdoor meshes are 0 + 1, or the fish got no sun at all
+	C->LightingChannels.bChannel1 = true;
 	MeshLength[Species] = (Mesh && Body) ? S.Length : LyudSeaLife::FishLength;
 	if (Mesh && Body)
 	{
@@ -546,6 +548,7 @@ void ULyudUnderwaterSubsystem::Tick(float DeltaTime)
 		L->Motes->SetCastShadow(false);
 		L->Motes->bAffectDynamicIndirectLighting = false;
 		L->Motes->bAffectDistanceFieldLighting = false;
+		L->Motes->LightingChannels.bChannel1 = true;
 		// the quads are moved to the eye in the material: never cull the mesh by its seed box
 		L->Motes->SetBoundsScale(1.0e4f);
 		if (UMaterialInterface* M = LoadIfThere<UMaterialInterface>(TEXT("/Game/Sea/Underwater/M_LyudSuspended.M_LyudSuspended")))

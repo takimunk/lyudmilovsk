@@ -20,6 +20,7 @@
 #include "Sea/LyudSea.h"
 #include "Sky/LyudSky.h"
 #include "Sky/LyudSunset.h"
+#include "Sky/LyudTelescope.h"
 #include "Sound/SoundBase.h"
 #include "TextureResource.h"
 #include "UI/LyudGameScreen.h"
@@ -323,7 +324,9 @@ void ULyudSunGlare::Tick(float DeltaTime)
 	const bool bOn = CVarGlare.GetValueOnGameThread() > 0;
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	const ULyudGameScreen* Screen = ULyudGameScreen::Get(World);
-	const bool bHold = UGameplayStatics::IsGamePaused(World) || (Menu && Menu->IsOpen()) || (Screen && Screen->IsOpen());
+	// the telescope draws its own sun (the filter's dim disk, or its own white-out): no glare, blinks or "ай" in the eyepiece
+	const ULyudTelescope* Scope = ULyudTelescope::Get(World);
+	const bool bHold = UGameplayStatics::IsGamePaused(World) || (Menu && Menu->IsOpen()) || (Screen && Screen->IsOpen()) || (Scope && Scope->IsLooking());
 	if (!bOn)
 	{
 		if (ALyudSky* S = Sky.Get())

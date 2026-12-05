@@ -257,6 +257,9 @@ void ULyudSwimComponent::BeginPlay()
 			SubtitleFor = 0.f;
 			MeterAlpha = 0.f;
 			EnterUnderUntil = 0.0;
+			// a fall before the load is not a plunge into the water the save put him in (he went under with a dive)
+			bWasFalling = false;
+			FallSpeed = 0.f;
 		});
 	}
 }

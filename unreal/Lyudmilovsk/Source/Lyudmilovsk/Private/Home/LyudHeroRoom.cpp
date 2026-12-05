@@ -710,6 +710,13 @@ void ULyudHeroRoom::RefreshPlant()
 		PlantActor->bSnapToGround = false;
 		PlantActor->Pot = EPlantPot::None;
 		UGameplayStatics::FinishSpawningActor(PlantActor, Where);
+		// indoors: the plant system lights its plants for the outside sun too (channel 1), which would shine through the
+		// club's roof onto it; in the room only the interior lights (channel 0) reach it
+		TInlineComponentArray<UPrimitiveComponent*> Parts(PlantActor);
+		for (UPrimitiveComponent* Part : Parts)
+		{
+			Part->SetLightingChannels(true, false, false);
+		}
 	}
 	PlantActor->SetDevTime(Age, -1.f);
 	// left dry too long its leaves hang (the plant system's withered look, where the species has one; the words say it anyway)

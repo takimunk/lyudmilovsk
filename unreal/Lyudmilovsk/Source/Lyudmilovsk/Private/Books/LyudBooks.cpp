@@ -132,6 +132,8 @@ FString ULyudBooks::PathOf(const FLyudBookInfo& Book)
 void ULyudBooks::Load()
 {
 	bLoaded = true;
+	// read for this language even when the shelf turns out empty (Catalog reads again only when the language changes)
+	SortedFor = LyudText::Language();
 	Books.Reset();
 	ByKey.Reset();
 	const FString Path = FPaths::ProjectContentDir() / TEXT("Books/books.json");
@@ -248,7 +250,8 @@ const TArray<FLyudBookInfo>& ULyudBooks::Catalog()
 	}
 	else if (SortedFor != LyudText::Language())
 	{
-		SortForLanguage();
+		// read again, not only sorted: the credits lines (the last page) are worded in the UI's language when read
+		Load();
 	}
 	return Books;
 }

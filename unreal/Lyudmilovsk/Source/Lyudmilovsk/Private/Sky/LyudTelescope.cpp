@@ -1273,6 +1273,13 @@ void ULyudTelescope::Tick(float DeltaTime)
 		End();
 		return;
 	}
+	// the key line was resolved at Begin: a language switch in the pause menu over the eyepiece re-reads it
+	static FString KeysLanguage;
+	if (KeysLanguage != LyudText::Language())
+	{
+		KeysLanguage = LyudText::Language();
+		View->Keys = LyudText::Get(TEXT("scope.keys"));
+	}
 	// the pause menu over the eyepiece: its keys and mouse are the menu's, not the tube's (E there would step back, W / S turn eyepieces)
 	if (const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>(); Menu && Menu->IsOpen())
 	{

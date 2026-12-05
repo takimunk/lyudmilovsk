@@ -1142,9 +1142,16 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 	}
 	const bool bCardFirst = Best == 1 && bFront && FrontDoor && !FrontDoor->HasCard();
 	const int32 Shown = Best == 0 && Usual != NAME_None ? 10 : Best == 1 && bCardFirst ? 11 : Best;
+	// a language switch (the menu) rewrites the prompt too: the shown key alone doesn't change
+	static FString PromptLangSeen;
+	if (Prompted >= 0 && PromptLangSeen != LyudText::Language())
+	{
+		Prompted = -2;      // differs from any Shown (-1 included): set again below, or cleared
+	}
 	if (Shown != Prompted && UI)
 	{
 		Prompted = Shown;
+		PromptLangSeen = LyudText::Language();
 		FText Text = FText::GetEmpty();
 		switch (Shown)
 		{

@@ -154,11 +154,15 @@ bool ULyudReading::CanReadHere(FText* Why, float* Bright, bool bWhileOpen) const
 
 void ULyudReading::SetPrompt(int32 What)
 {
-	if (What == PromptShown)
+	// the line is made again when the language changes under it (else it stays in the old one until it goes)
+	static FString ShownLang;
+	const FString& Lang = LyudText::Language();
+	if (What == PromptShown && (What == 0 || ShownLang == Lang))
 	{
 		return;
 	}
 	PromptShown = What;
+	ShownLang = Lang;
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->SetPrompt(this, What == 1 ? LyudText::Get(TEXT("reading.prompt.read")) : What == 2 ? LyudText::Get(TEXT("reading.club.join")) : FText::GetEmpty());

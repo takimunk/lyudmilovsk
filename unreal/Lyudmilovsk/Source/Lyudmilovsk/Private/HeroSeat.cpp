@@ -16,6 +16,7 @@
 #include "MovieSceneSequencePlaybackSettings.h"
 #include "World/LyudPrefetch.h"
 #include "Birds/BirdFlightSubsystem.h"
+#include "Doors/LyudDoor.h"
 
 AHeroSeat::AHeroSeat()
 {
@@ -81,7 +82,9 @@ void AHeroSeat::OnInteract()
 {
 	// not while a trade or game screen is up: E there belongs to the screen
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
-	if (bInRange && !bSitting && !(UI && UI->IsOpen()))
+	// a door in view takes E (the door listens for the same key): the chair steps aside
+	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
+	if (bInRange && !bSitting && !(UI && UI->IsOpen()) && !(Doors && Doors->DoorInView()))
 	{
 		StartSit(GetWorld()->GetFirstPlayerController());
 	}
@@ -97,7 +100,8 @@ void AHeroSeat::Tick(float DeltaSeconds)
 	// a bird flying through the box is not the hero: no sit offer (and the prompt clears)
 	bInRange = Pawn && !UBirdFlightSubsystem::IsBird(this) && Trigger->Bounds.GetBox().IsInside(Pawn->GetActorLocation());
 	// the prompt line the other interactables use (it goes under the game screen and the menu)
-	const bool bPrompt = bInRange && !bSitting;
+	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
+	const bool bPrompt = bInRange && !bSitting && !(Doors && Doors->DoorInView());
 	if (bPrompt || bPromptShown)
 	{
 		// set every frame while up, so a language switch shows at once

@@ -149,7 +149,9 @@ void ALyudDoorBase::OnGameLoaded_Implementation()
 	// with nobody where they rest, or a body inside a leaf is shoved out of it, through the wall at worst
 	const bool bBodyInSweep = SomeoneInSweep();
 	Openness = (bOpen || bBodyInSweep) ? 1.f : 0.f;
-	PassageHolders.Reset();
+	// the holders are kept: the subsystem's agents still hold this door and let go of it themselves once they no longer
+	// want it (Tick drops a dead one); cleared here, the door shut in the face of an NPC still walking through, then
+	// opened again for him at once (a slam and an open sound)
 	bWaitingToClose = bOpen && bOpenedForPassage && bCloseBehindNpcs;
 	ApplyOpenness(Openness);
 	SetLeavesBlockPawns(!bBodyInSweep);
@@ -331,8 +333,10 @@ bool ALyudDoorBase::PlayerCanUse(const APawn* Pawn, const FVector& Eye, const FV
 		Best = Hit;
 		bHit = true;
 	}
-	// ... or the leaves where they are now (an open leaf against the wall)
-	TArray<UPrimitiveComponent*> Leaves;
+	// ... or the leaves where they are now (an open leaf against the wall). (A kept list, game thread only: DoorInView runs
+	// many times a frame, from every E offer's prompt, and a fresh array per near door was a heap allocation each time.)
+	static TArray<UPrimitiveComponent*> Leaves;
+	Leaves.Reset();
 	GetLeafPrimitives(Leaves);
 	for (const UPrimitiveComponent* Leaf : Leaves)
 	{
@@ -455,6 +459,56 @@ void ALyudDoorBase::Tick(float DeltaSeconds)
 
 // ------------------------------------------------------------------ ALyudDoor
 
+namespace
+{
+	void MatchWallLighting(ALyudDoor* Door)
+	{
+		// the sun lights channel 1 only (ALyudSky): a door lit like the wall it stands in. A door in an outdoor building's wall
+		// (channels 0 + 1, which also casts the sun's shadow indoors) takes 0 + 1, or it stands dark in a sunlit facade; a door
+		// in the club or another channel-0 building stays on channel 0 (the sun would light it through walls that cast no sun
+		// shadow). The wall is felt beside the casing on both sides, then above; nothing at all round it: open air.
+		UWorld* World = Door->GetWorld();
+		if (!World)
+		{
+			return;
+		}
+		const FTransform& T = Door->GetActorTransform();
+		const float Half = Door->WallThickness * 0.5f;
+		const float Side = Door->HoleWidth * 0.5f + (Door->bBuildFrame ? Door->CasingWidth : 0.f) + 15.f;
+		const float Mid = Door->HoleHeight * 0.5f;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(LyudDoorWall), true, Door);
+		bool bAny = false;
+		bool bOutdoor = false;
+		const FVector Probes[3][2] = {
+			{ FVector(Half + 60.f, Side, Mid), FVector(-Half - 60.f, Side, Mid) },
+			{ FVector(Half + 60.f, -Side, Mid), FVector(-Half - 60.f, -Side, Mid) },
+			{ FVector(Half + 20.f, 0.f, Door->HoleHeight + 20.f), FVector(Half + 20.f, 0.f, Door->HoleHeight + 3000.f) },
+		};
+		for (const FVector(&P)[2] : Probes)
+		{
+			FHitResult Hit;
+			if (World->LineTraceSingleByObjectType(Hit, T.TransformPosition(P[0]), T.TransformPosition(P[1]), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
+			{
+				bAny = true;
+				const UPrimitiveComponent* Wall = Hit.GetComponent();
+				if (Wall && Wall->LightingChannels.bChannel1)
+				{
+					bOutdoor = true;
+					break;
+				}
+			}
+		}
+		if (bOutdoor || !bAny)
+		{
+			TInlineComponentArray<UPrimitiveComponent*> Prims(Door);
+			for (UPrimitiveComponent* P : Prims)
+			{
+				P->SetLightingChannels(true, true, P->LightingChannels.bChannel2);
+			}
+		}
+	}
+}
+
 ALyudDoor::ALyudDoor()
 {
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -527,6 +581,7 @@ void ALyudDoor::BeginPlay()
 	// materials are made here; the frame and leaves were laid out and saved by the editor
 	ComputeSizes();
 	ApplyLooks();
+	MatchWallLighting(this);
 	Super::BeginPlay();
 }
 

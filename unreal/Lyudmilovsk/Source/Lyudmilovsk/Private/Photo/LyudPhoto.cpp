@@ -677,7 +677,9 @@ void ULyudPhoto::EnsureOverlay()
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
-					SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f, 0.85f)).Text(LyudText::Get(TEXT("ui.photo.dark.hint")))
+					// read as it is drawn: the overlay outlives a change of the language
+					SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f, 0.85f))
+					.Text_Lambda([Self] { return Self.IsValid() && Self->InDarkroom() ? LyudText::Get(TEXT("ui.photo.dark.hint")) : FText::GetEmpty(); })
 				]
 			]
 		];
@@ -737,7 +739,8 @@ void ULyudPhoto::Tick(float DeltaTime)
 
 	if (Album.IsValid())
 	{
-		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q))
+		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q)
+			|| PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
 			CloseAlbum();
 		}
@@ -745,7 +748,14 @@ void ULyudPhoto::Tick(float DeltaTime)
 		{
 			const int32 Step = (PC->WasInputKeyJustPressed(EKeys::D) || PC->WasInputKeyJustPressed(EKeys::Right) ? 1 : 0)
 				- (PC->WasInputKeyJustPressed(EKeys::A) || PC->WasInputKeyJustPressed(EKeys::Left) ? 1 : 0);
-			if (Step != 0)
+			// the page's words are baked in when it is built: a change of the language builds it again
+			static FString AlbumLang;
+			const bool bLangChanged = AlbumLang != LyudText::Language();
+			if (bLangChanged)
+			{
+				AlbumLang = LyudText::Language();
+			}
+			if (Step != 0 || bLangChanged)
 			{
 				// ShowAlbumPage holds the page to what there is
 				AlbumPage = FMath::Max(0, AlbumPage + Step);

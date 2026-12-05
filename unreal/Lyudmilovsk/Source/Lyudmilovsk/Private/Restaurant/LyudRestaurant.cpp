@@ -1378,7 +1378,8 @@ void ALyudRestaurant::SetPrompt(const FString& Key, const TArray<FStringFormatAr
 	{
 		return;
 	}
-	FString Full = Key;
+	// the language is part of the line: after a switch the same key is shown again in the new one
+	FString Full = Key.IsEmpty() ? FString() : LyudText::Language() + TEXT("|") + Key;
 	for (const FStringFormatArg& A : Args)
 	{
 		Full += TEXT("|") + (A.Type == FStringFormatArg::String ? A.StringValue : FString::FromInt((int32)A.IntValue));
@@ -1684,6 +1685,15 @@ void ALyudRestaurant::OnGameSaving_Implementation()
 			SavedRefund += O.Paid;
 		}
 	}
+	// served on his table and not eaten up yet: the load takes the table away, so what is left of it is given back too
+	for (const ALyudRestDish* D : HeroDishes)
+	{
+		const FOrder* O = D && !D->IsEmpty() ? FindOrder(D->OrderId) : nullptr;
+		if (O && !O->bGuest && O->State == FOrder::EState::Served)
+		{
+			SavedRefund += FMath::RoundToInt(O->Paid * FMath::Clamp(D->GetLeft(), 0.f, 1.f));
+		}
+	}
 }
 
 void ALyudRestaurant::OnGameLoaded_Implementation()
@@ -1901,7 +1911,9 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	{
 		const FTable& T = Tables[HeroTableIx];
 		AwayFor = FVector::Dist2D(H->GetActorLocation(), ToWorld(T.At)) > 400.f ? AwayFor + DeltaTime : 0.f;
-		if (AwayFor > TableResetS && PendingCount() == 0)
+		// not while a paid dish of his still stands there uneaten (it would go with the money he paid for it)
+		if (AwayFor > TableResetS && PendingCount() == 0
+			&& !HeroDishes.ContainsByPredicate([](const ALyudRestDish* D) { return D && !D->IsEmpty() && !D->GetDef().bFree; }))
 		{
 			UE_LOG(LogTemp, Display, TEXT("RESTTEST table %s laid again"), *T.Id.ToString());
 			ResetHeroTable();
@@ -1966,6 +1978,14 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	const AStaticMeshActor* Card = Tables[HeroTableIx].MenuCard.Get();
 	const bool bCard = !Dish && Card && Looked(Card->GetActorLocation(), 0.94f);
 	const bool bBill = !Dish && !bCard && BillFolder && Looked(BillFolder->GetActorLocation(), 0.94f);
+	// a language switch: the remembered dish / tab line was built in the old one, build it again
+	static FString PromptLanguage;
+	if (PromptLanguage != LyudText::Language())
+	{
+		PromptLanguage = LyudText::Language();
+		PromptDish = nullptr;
+		PromptTab = -1;
+	}
 	if (Dish)
 	{
 		// the line is built only when another dish comes under the look (not its name and arguments every frame)

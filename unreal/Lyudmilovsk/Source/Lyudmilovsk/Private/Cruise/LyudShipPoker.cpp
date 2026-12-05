@@ -149,7 +149,9 @@ void ULyudShipPoker::AfterLoad()
 void ULyudShipPoker::BeforeSave()
 {
 	const bool bOnTable = Stage == EStage::Play && !bSettled && bRoubles && Table->NumSeats() > 0;
-	SavedStake = bOnTable ? FMath::Max(0, Table->Seats[0].Stack) : 0;
+	// a hand in play does not outlive the load either: what he had put into its pot is his again
+	const int32 InPot = bOnTable && LyudPokerImpl::HandInPlay(*Table) && Table->Seats[0].bIn ? Table->Seats[0].Total : 0;
+	SavedStake = bOnTable ? FMath::Max(0, Table->Seats[0].Stack + InPot) : 0;
 }
 
 void ULyudShipPoker::Drop(bool bPay)
@@ -435,6 +437,19 @@ void ULyudShipPoker::Tick(float DeltaTime)
 	{
 		Close();
 		return;
+	}
+	// the rules lines and the dealer's word are built in Open: a language switch (F10 over the panel) rebuilds them here
+	static FString PanelLanguage;
+	if (PanelLanguage != LyudText::Language())
+	{
+		PanelLanguage = LyudText::Language();
+		Shown->Help.Reset();
+		for (int32 I = 0; I < LyudPokerImpl::HelpLines; ++I)
+		{
+			Shown->Help.Add(LyudText::Get(FString::Printf(TEXT("poker.help.%d"), I)));
+		}
+		Shown->DealerWord = LyudText::Get(TEXT("poker.dealer"));
+		Refresh();
 	}
 	if (OpenedFrame != GFrameCounter)
 	{

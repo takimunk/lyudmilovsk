@@ -843,8 +843,9 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 		const FNpc& Npc = People[TalkingIndex];
 		const bool bOwner = Cast<ABoothOwner>(Npc.Actor.Get()) != nullptr;
 		const APawn* Pawn = PC->GetPawn();
+		// the owner: also when he has turned from his window back to his seat (standing at the zone's edge he does)
 		const bool bGone = !IsThere(Npc) || (bOwner
-			? !(Pawn && Cast<ABoothOwner>(Npc.Actor.Get())->CallZone->Bounds.GetBox().ExpandBy(40.f).IsInside(Pawn->GetActorLocation()))
+			? !(Pawn && Cast<ABoothOwner>(Npc.Actor.Get())->IsAtWindow() && Cast<ABoothOwner>(Npc.Actor.Get())->CallZone->Bounds.GetBox().ExpandBy(40.f).IsInside(Pawn->GetActorLocation()))
 			: FVector::Dist(HeadOf(Npc), CamLoc) > TalkRange + 120.f);
 		if (bGone)
 		{

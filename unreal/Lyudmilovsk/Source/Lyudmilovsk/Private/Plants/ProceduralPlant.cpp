@@ -1237,11 +1237,13 @@ void AProceduralPlant::OnInteract()
 	Grab.Front = Fruit->GetActorForwardVector();
 	// the hand reaches down, the fingers close on it, it goes into the pocket (the reach destroys it there)
 	TWeakObjectPtr<AProceduralPlant> Self(this);
-	if (!Reach->Take(Grab, [Self, Item]()
+	TWeakObjectPtr<UHeroReachComponent> WeakReach(Reach);
+	if (!Reach->Take(Grab, [Self, WeakReach, Item]()
 		{
-			if (!Self.IsValid()) return;
-			Self->FruitPicked++;
-			if (ULyudInventory* Inv = ULyudInventory::Get(Self.Get()))
+			// the tree may be gone by now (a forest's live plant swapped back to its bake): the fruit is still pocketed
+			if (Self.IsValid()) Self->FruitPicked++;
+			const UObject* Context = Self.IsValid() ? static_cast<const UObject*>(Self.Get()) : WeakReach.Get();
+			if (ULyudInventory* Inv = Context ? ULyudInventory::Get(Context) : nullptr)
 			{
 				Inv->Add(Item);
 			}
@@ -1301,6 +1303,16 @@ void AProceduralPlant::BeginPlay()
 		{
 			// the trunk goes into the soil a little; a pot stands on it
 			SetActorLocation(Hit.ImpactPoint - FVector(0, 0, PotKind() != EPlantPot::None ? 0 : 3));
+		}
+	}
+	if (GetSpecies().bIndoor)
+	{
+		// a house plant stands indoors (a room, a station's hall): only the interior lights (channel 0) reach it; with the
+		// outdoor sun's channel 1 too it was lit through the roof
+		TInlineComponentArray<UPrimitiveComponent*> Parts(this);
+		for (UPrimitiveComponent* Part : Parts)
+		{
+			Part->SetLightingChannels(true, false, false);
 		}
 	}
 	if (bAllowPick && GetSpecies().FruitSize > 0.f)

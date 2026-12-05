@@ -194,9 +194,11 @@ void ABoothOwner::TickTrade()
 		return;
 	}
 	// (once, not a new text every frame: again only if another prompt took the slot)
-	if (!bTradePrompt || UI->GetPromptOwner() != this)
+	// (and again when the language was switched, or the old words would stay)
+	if (!bTradePrompt || UI->GetPromptOwner() != this || PromptLanguage != LyudText::Language())
 	{
 		UI->SetPrompt(this, LyudText::Get(TEXT("ui.shop.prompt")));
+		PromptLanguage = LyudText::Language();
 	}
 	bTradePrompt = true;
 	if (PC->WasInputKeyJustPressed(EKeys::T))

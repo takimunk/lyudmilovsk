@@ -539,6 +539,16 @@ void ULyudRounds::TickDoors()
 	APlayerController* PC = World->GetFirstPlayerController();
 	AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
+	// a language switch: the line showing is said again in the new language (the codes alone never changed)
+	static FString PromptLang;
+	if (PromptLang != LyudText::Language())
+	{
+		PromptLang = LyudText::Language();
+		if (Prompted != -2)
+		{
+			Prompted = -1;
+		}
+	}
 	if (!Hero || Hero->IsHidden() || (UI && UI->IsOpen()))
 	{
 		SetPrompt(-2, FText::GetEmpty());

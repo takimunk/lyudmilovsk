@@ -523,7 +523,20 @@ int32 SLyudCabinPlate::OnPaint(const FPaintArgs& Args, const FGeometry& G, const
 	// the number in big stencil figures, the name beside it in italics, a dot of the line's colour
 	P.Text(LayerId, FString::Printf(TEXT("%02d"), Number), FVector2D(10.f * U, 80.f * U), LyudUI::Font(FMath::RoundToInt(92 * U), "Bold"), Ink);
 	P.Disc(LayerId, FVector2D(190.f * U, 80.f * U), 12.f * U, Color);
-	P.Text(LayerId, Name.ToString(), FVector2D(214.f * U, 84.f * U), LyudUI::Font(FMath::RoundToInt(50 * U), "Italic"), Ink);
+	// the name in the player's language now (a language switch after the cabin was made), by the cabin's number
+	FString NameNow = Name.ToString();
+	if (const LyudTransport::FNetwork* N = Net())
+	{
+		for (const LyudTransport::FCabin& C : N->Cabins)
+		{
+			if (C.Number == Number && !C.Name.empty())
+			{
+				NameNow = LyudText::Get(Key(C.Name)).ToString();
+				break;
+			}
+		}
+	}
+	P.Text(LayerId, NameNow, FVector2D(214.f * U, 84.f * U), LyudUI::Font(FMath::RoundToInt(50 * U), "Italic"), Ink);
 	return LayerId + 1;
 }
 

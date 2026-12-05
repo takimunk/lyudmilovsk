@@ -119,6 +119,7 @@ public:
 		TWeakObjectPtr<ULyudWinterPlay> W = InArgs._Owner;
 		SetVisibility(EVisibility::HitTestInvisible);
 		ColdText = LyudText::Get(TEXT("winter.hud.cold"));
+		TextLanguage = LyudText::Language();
 		auto Bar = [W](bool bHeat)
 		{
 			return SNew(SBox).WidthOverride(220.f).HeightOverride(8.f)
@@ -140,6 +141,13 @@ public:
 					if (!W.IsValid())
 					{
 						return FText();
+					}
+					if (LyudText::Language() != TextLanguage)
+					{
+						// the language was switched while the HUD shows: both labels are looked up again
+						TextLanguage = LyudText::Language();
+						ColdText = LyudText::Get(TEXT("winter.hud.cold"));
+						HeatRounds = -1;
 					}
 					if (!bHeat)
 					{
@@ -193,6 +201,7 @@ private:
 	/** The labels' words (the heat's with the rounds it was made for). */
 	FText ColdText, HeatText;
 	int32 HeatRounds = -1;
+	FString TextLanguage;
 };
 
 // ------------------------------------------------------------------ life
@@ -449,10 +458,13 @@ void ULyudWinterPlay::SetPrompt(const FText& Text)
 void ULyudWinterPlay::SetPromptKey(const TCHAR* Key, int32 Arg)
 {
 	// a held prompt is asked for every frame: its words are looked up (and formatted) only when the key or its number changes
-	if (bPrompt && PromptKey == Key && PromptArg == Arg)
+	// ...or when the language was switched (kept here, not in the header)
+	static FString PromptLanguage;
+	if (bPrompt && PromptKey == Key && PromptArg == Arg && LyudText::Language() == PromptLanguage)
 	{
 		return;
 	}
+	PromptLanguage = LyudText::Language();
 	SetPrompt(Arg != MIN_int32 ? LyudText::Get(Key, { FString::FromInt(Arg) }) : LyudText::Get(Key));
 	PromptKey = bPrompt ? Key : nullptr;
 	PromptArg = Arg;
@@ -2025,6 +2037,15 @@ void ULyudWinterPlay::TickSnowman(AHeroCharacter* Hero, float Dt)
 		}
 		const bool bOnto = Near >= 0 && NearD < RollR * 100.0 + 45.0 && M->Save.Snowmen[(size_t)Near].Balls > 0 && M->Save.Snowmen[(size_t)Near].Balls < 3;
 		const bool bFits = bOnto && CanLift(P, RollR, M->Save.Snowmen[(size_t)Near].R[M->Save.Snowmen[(size_t)Near].Balls - 1]);
+		// a door in view takes E: the ball is not left (in the doorway) by the press that opens the door
+		if (const ULyudDoorSubsystem* RollDoors = ULyudDoorSubsystem::Get(this))
+		{
+			if (RollDoors->DoorInView())
+			{
+				SetPrompt(FText());
+				return;
+			}
+		}
 		SetPromptKey(bOnto ? (bFits ? TEXT("winter.snowman.prompt_lift") : TEXT("winter.snowman.prompt_too_big")) : TEXT("winter.snowman.prompt_leave"),
 			FMath::RoundToInt(RollR * 200.f));
 		if (!bUse)

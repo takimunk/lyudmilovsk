@@ -47,6 +47,13 @@ namespace
 	{
 		return S == LyudSail::EState::Capsized || S == LyudSail::EState::Turtled || S == LyudSail::EState::Righting;
 	}
+
+	/** The key legend shown on boarding (looked up again by the HUD on a language switch). */
+	FText DinghyKeysWord()
+	{
+		return LyudSailHud::Word(TEXT("ui.sail.hud.keys"),
+			TEXT("A / D helm   W / S sheet in / out (wheel: fine)   Q / E lean in / out   Z / X board up / down   LMB let the sheet fly   Alt bail   Space right the boat / step out"));
+	}
 }
 
 // ------------------------------------------------------------------ the actor
@@ -604,8 +611,7 @@ bool ALyudDinghy::Board(AHeroCharacter* InHero, bool bCheckReach)
 	{
 		I.Cam = Cast<ULyudSailCamera>(PC->PlayerCameraManager->AddNewCameraModifier(ULyudSailCamera::StaticClass()));
 	}
-	I.Hud.Keys = LyudSailHud::Word(TEXT("ui.sail.hud.keys"),
-		TEXT("A / D helm   W / S sheet in / out (wheel: fine)   Q / E lean in / out   Z / X board up / down   LMB let the sheet fly   Alt bail   Space right the boat / step out"));
+	I.Hud.Keys = DinghyKeysWord();
 	I.Hud.KeysLeft = 16.f;
 	I.Hud.Hint = FText::GetEmpty();
 	I.Hud.HintLeft = 0.f;
@@ -822,7 +828,19 @@ void ALyudDinghy::FImpl::FillHud(ALyudDinghy& D, float DeltaTime)
 	const LyudSail::FOutputs& O = B.Out;
 	FLyudSailHudData& H = Hud;
 	const int32 Point = FMath::Clamp(int32(O.Point), 0, 5);
-	if (Point != H.Point || H.PointName.IsEmpty())
+	// a language switch while aboard puts the point of sail and the key legend up again in the new one
+	static FString HudLang;
+	bool bNewLang = false;
+	if (HudLang != LyudText::Language())
+	{
+		HudLang = LyudText::Language();
+		bNewLang = true;
+		if (H.KeysLeft > 0.f)
+		{
+			H.Keys = DinghyKeysWord();
+		}
+	}
+	if (Point != H.Point || H.PointName.IsEmpty() || bNewLang)
 	{
 		H.PointName = LyudSailHud::Word(PointKeys[Point], PointEnglish[Point]);
 	}
