@@ -920,8 +920,10 @@ Content, quests, people
   counts is the engine's rule, not checked.
 - The walk tree aboard is hand-made: people walk straight legs, cut between dining tables and pass through cabin doors the model
   keeps shut. Гиви stays behind the bar until 01:00, so at the poker table he is a voice, not a body. A town record resettled
-  mid-voyage comes back through the stay's usual slot, not the pier. The bark events `cruise_cast_off`, `cruise_island`,
-  `cruise_home` have lines but no code calls `SayEvent` for them. The twins' town records move the town's dice a little even out
+  mid-voyage comes back through the stay's usual slot, not the pier. The bark events `cruise_cast_off` (`departure`), `cruise_island`
+  (every `isl_*` event) and `cruise_home` (`arrival`) are said by ULyudCruise::FireEvent with the hero aboard, once, when the event
+  has just begun (not when a load finds it on): the nearest of the people within 25 m of him who are awake, up to four tried (the
+  lines want `job = cruise_passenger`). The twins' town records move the town's dice a little even out
   of season (the checks' thresholds hold; the rule is not found).
 - At the Far Light the passengers' duty `cruise_isl_lighthouse` still follows the old one-hour window (Saturday 16:33-17:30 at the
   rails) and nobody goes ashore. Several content lines still say the ship goes round the light, and the keeper's name and household
