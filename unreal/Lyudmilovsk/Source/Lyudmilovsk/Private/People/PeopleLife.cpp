@@ -2480,6 +2480,12 @@ ANpcBody::ANpcBody()
 	PusherPole = C;
 	Part(C, TEXT("PusherBar"), CylMesh.Object);
 	PusherBar = C;
+	// the pole and the bar ride on the left hand's socket (PlacePusher): placed in the world from the last pose's hands
+	// the bar trailed the fingers by a frame of the push; their size stays absolute (set as lengths each frame)
+	PusherPole->SetUsingAbsoluteLocation(false);
+	PusherPole->SetUsingAbsoluteRotation(false);
+	PusherBar->SetUsingAbsoluteLocation(false);
+	PusherBar->SetUsingAbsoluteRotation(false);
 	Part(C, TEXT("MannerProp"), nullptr);
 	MannerProp = C;
 	// rides on the hand's socket (PlaceMannerProp): placed from the last pose's bones in the world it trailed the hand by a
@@ -2783,6 +2789,15 @@ void ANpcBody::PlacePusher(bool bShow)
 		C->SetWorldScale3D(FVector(Diameter / 100.f, Diameter / 100.f, FMath::Max(D.Size(), 1.0) / 100.f));
 		C->SetVisibility(true);
 	};
+	// relative to the left hand's socket as the last pose left it, so this frame's pose carries the grip with the hands
+	static const FName HandL(TEXT("hand_l"));
+	for (UStaticMeshComponent* C : { PusherPole, PusherBar })
+	{
+		if (C->GetAttachParent() != Mesh || C->GetAttachSocketName() != HandL)
+		{
+			C->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, HandL);
+		}
+	}
 	Rod(PusherPole, Grip, BladeAt + FVector(0.f, 0.f, 8.f), 3.4f);
 	Rod(PusherBar, Grip - Side * 28.f, Grip + Side * 28.f, 3.0f);
 	// the blade: 75 cm wide, 34 cm high, tipped back a little, its lower edge 1 cm over the ground

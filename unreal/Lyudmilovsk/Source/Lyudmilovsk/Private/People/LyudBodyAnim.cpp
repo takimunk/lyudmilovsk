@@ -825,6 +825,13 @@ void ULyudBodyAnimInstance::UpdateGamepad(USkeletalMeshComponent* Mesh)
 		const FVector Up = FVector::CrossProduct(Across, Fwd).GetSafeNormal();
 		// the mesh: length along X, far edge +Y (glTF -Z -> UE +Y), top +Z
 		const FMatrix M = FRotationMatrix::MakeFromXZ(Across, Up.Z >= 0.f ? Up : -Up);
+		// on the right hand's socket, placed relative to it as the last pose left it: the bone carries it in the frame
+		// the pose is made (set in the world from the last pose's sockets it trailed the thumbs by a frame); its scale stays
+		static const FName HandR(TEXT("hand_r"));
+		if (Gamepad->GetAttachParent() != Mesh || Gamepad->GetAttachSocketName() != HandR)
+		{
+			Gamepad->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, HandR);
+		}
 		Gamepad->SetWorldLocationAndRotation(Mid + (Up.Z >= 0.f ? Up : -Up) * 2.f, M.ToQuat());
 	}
 }
