@@ -141,6 +141,10 @@ void ULyudStartupQueue::NoteSync(const TCHAR* Kind, double Ms)
 void ULyudStartupQueue::LogStats()
 {
 	bLogged = true;
+	if (Stats.IsEmpty())
+	{
+		UE_LOG(LogTemp, Display, TEXT("Startup: no builder reported at begin play (none built then, or lyud.Startup.Defer 0)"));
+	}
 	for (const FKindStat& S : Stats)
 	{
 		UE_LOG(LogTemp, Display, TEXT("Startup: %d %s built at begin play in %.0f ms; %d deferred, built in %.0f ms over the next frames"),
@@ -152,9 +156,25 @@ void ULyudStartupQueue::LogStats()
 
 void ULyudStartupQueue::Tick(float DeltaTime)
 {
+	if (!bStartupOver)
+	{
+		// the level's actors may begin play in a later frame than OnWorldBeginPlay (a match start): wait for them
+		const UWorld* World = GetWorld();
+		if (!World || !World->HasBegunPlay())
+		{
+			return;
+		}
+		bStartupOver = true;
+		if (BeginPlayFrame == MAX_uint64)
+		{
+			BeginPlayTime = FPlatformTime::Seconds();
+		}
+		UE_LOG(LogTemp, Display, TEXT("Startup queue: actors began play %llu frames after the world (%d jobs deferred)"),
+			BeginPlayFrame == MAX_uint64 ? 0ull : (unsigned long long)(GFrameCounter - BeginPlayFrame), Jobs.Num());
+	}
 	if (Jobs.IsEmpty())
 	{
-		if (!bLogged && BeginPlayFrame != MAX_uint64 && GFrameCounter != BeginPlayFrame)
+		if (!bLogged)
 		{
 			LogStats();
 			Jobs.Empty(); // the queue's memory back: nothing is deferred after the first frame

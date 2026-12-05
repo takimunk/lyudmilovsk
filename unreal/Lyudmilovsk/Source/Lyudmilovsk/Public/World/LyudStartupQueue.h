@@ -36,10 +36,12 @@ public:
 	/** The start menu pauses the world: the deferred work goes on behind it. */
 	virtual bool IsTickableWhenPaused() const override { return true; }
 
-	/** True only in the frame the world begins play (lyud.Startup.Defer on): work asked for now may wait. */
+	/** True only while the level's actors begin play (lyud.Startup.Defer on): work asked for now may wait. */
 	bool CanDefer() const;
-	/** The frame the world begins play (subsystems' OnWorldBeginPlay, every level actor's BeginPlay). */
-	bool IsBeginPlayFrame() const { return GFrameCounter == BeginPlayFrame; }
+	/** The level's actors are beginning play: from the queue's creation until its first tick after the world has begun play
+	 *  (UWorld::HasBegunPlay, set once every level actor's BeginPlay ran). Not a GFrameCounter match with OnWorldBeginPlay:
+	 *  on a cold -game start the actors' BeginPlay did not land in that frame, so nothing was deferred or counted. */
+	bool IsBeginPlayFrame() const { return !bStartupOver; }
 	/** Where the player starts: the pending save's player (a Continue or Load), else the player's pawn, else a player start.
 	 *  False when none is known (then nothing should be deferred). */
 	bool GetFocus(FVector& Out) const;
@@ -91,6 +93,7 @@ private:
 	double WorkMs = 0.0;
 	double BeginPlayTime = 0.0;
 	bool bLogged = false;
+	bool bStartupOver = false;
 	FQueryCache GrassQuery;
 	FQueryCache ForestQuery;
 };
