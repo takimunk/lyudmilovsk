@@ -37,6 +37,13 @@ static TAutoConsoleVariable<int32> CVarForestCastShadows(TEXT("lyud.Forest.Shado
  * draw fewer kinds; neighbours look more alike (each tree still has its own turn and size). Read when a forest lays out its
  * trees, so a change of level takes effect at the next start of the world (relaying every forest out at once would stall).
  */
+/**
+ * A forest kind's bake without its nearest LOD(s): LOD 0 (every leaf and twig) is most of a kind's triangles, and at Low
+ * it is drawn only within ~32 m (45 m / r.StaticMeshLODDistanceScale 1.4); from 1 a tree that near shows LOD 1 (a sixth
+ * of the leaves, larger, the twigs gone). Read when a forest makes a kind's group (its start), like Variants.
+ */
+static TAutoConsoleVariable<int32> CVarForestBakeFirstLod(TEXT("lyud.Forest.BakeFirstLod"), 0,
+	TEXT("Forest trees bake from this LOD (0 all four; 1 without LOD 0: less memory, sparser crowns near the camera); read when a forest lays out its trees, so from the next start (graphics levels: Foliage)."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarForestVariants(TEXT("lyud.Forest.Variants"), 0,
 	TEXT("At most this many seeds per species in every forest (0: each forest's own Variants, 3); read when a forest lays out its trees, so from the next start (graphics levels: Foliage)."), ECVF_Scalability);
 static TAutoConsoleVariable<float> CVarForestWindDistance(TEXT("lyud.Forest.WindDistance"), 0.f,
@@ -105,6 +112,8 @@ int32 AProceduralForest::GroupFor(FName Species, uint32 BakeSeed, float Age)
 	G.Species = Species;
 	G.BakeSeed = BakeSeed;
 	G.Age = Age;
+	const UWorld* World = GetWorld();
+	G.FirstLod = World && World->IsGameWorld() ? FMath::Clamp(CVarForestBakeFirstLod.GetValueOnGameThread(), 0, 2) : 0;
 	UInstancedStaticMeshComponent* NewComp = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
 	G.Comp = NewComp;
 	G.Comp->SetMobility(EComponentMobility::Movable);
@@ -336,7 +345,7 @@ void AProceduralForest::SyncBakes(float Day)
 	if (!Cache) return;
 	for (FGroup& G : Groups)
 	{
-		const FTreeBaked* B = Cache->Request(G.Species, G.BakeSeed, G.Age, Day, RebakeDays, LodDistances * 0.01);
+		const FTreeBaked* B = Cache->Request(G.Species, G.BakeSeed, G.Age, Day, RebakeDays, LodDistances * 0.01, G.FirstLod);
 		if (!B || B->Version == G.Version || !B->Mesh || !G.Comp.IsValid()) continue;
 		G.Comp->SetStaticMesh(B->Mesh);
 		G.Comp->SetMaterial(0, B->Wood);

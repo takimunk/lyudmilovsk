@@ -150,6 +150,8 @@ private:
 		TArray<int32> TreeIds;
 		/** The version of the shared bake the component shows now (-1: none yet). */
 		int32 Version = -1;
+		/** The bake's first LOD (lyud.Forest.BakeFirstLod when the group was made). */
+		int32 FirstLod = 0;
 		bool bInstancesAdded = false;
 	};
 
