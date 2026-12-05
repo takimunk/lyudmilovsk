@@ -25,6 +25,7 @@ staff (Content/City/city_plan.json), the item table and the strings, and proves 
 """
 import collections
 import json
+import math
 import os
 import re
 import sys
@@ -64,8 +65,10 @@ def warn(m):
 
 
 def hours_set(h):
-    a, b = int(h[0]), int(h[1])
-    if a == b:
+    # whole hours a window touches: the game compares the hour as a float (LyudCity::InHours), so [15, 15.6] is the
+    # first 36 minutes of hour 15, not an empty window
+    a, b = int(math.floor(h[0])), int(math.ceil(h[1]))
+    if h[0] == h[1]:
         return set()
     if (a, b) == (0, 24):
         return set(range(24))
