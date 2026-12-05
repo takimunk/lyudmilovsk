@@ -1327,10 +1327,14 @@ namespace LyudTransport
 					}
 					// round a bend (the end station's wheel, a sheave) no faster than a gentle sideways pull allows, slowing
 					// before it
+					// Each sample's far end is the next sample's near end, so the heading found there is kept for it: half
+					// the rope look-ups of this loop, which ran for every moving cabin every step and was most of Step's
+					// time. (The near end is now C.S + Ah reached as (C.S + Ah - 2) + 2, the same point but for the lowest bit.)
+					V3 D1;
+					L.At(C.S, &D1);
 					for (float Ah = 0.f; Ah <= 48.f; Ah += 2.f)
 					{
-						V3 D0, D1;
-						L.At(C.S + Ah, &D0);
+						const V3 D0 = D1;
 						L.At(C.S + Ah + 2.f, &D1);
 						const float Cos = std::max(-1.f, std::min(1.f, D0.X * D1.X + D0.Y * D1.Y + D0.Z * D1.Z));
 						const float K = std::acos(Cos) / 2.f;          // 1/m
