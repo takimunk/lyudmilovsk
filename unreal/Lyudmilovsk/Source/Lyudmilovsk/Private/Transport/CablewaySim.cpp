@@ -1490,6 +1490,15 @@ namespace LyudTransport
 	static const float WaveSpeed = 70.f;       // m/s along the rope
 	static const float Damping = 0.08f;
 
+	// Sets a rope motion value that has decayed below anything visible to exactly zero (see StepMotion).
+	static inline void FlushTiny(float& V)
+	{
+		if (std::fabs(V) < 1e-30f)
+		{
+			V = 0.f;
+		}
+	}
+
 	void FNetwork::StepMotion(float Dt, const V3& Wind)
 	{
 		Dt = std::min(Dt, 0.05f);
@@ -1533,6 +1542,16 @@ namespace LyudTransport
 			const float W1 = 3.14159265f * WaveSpeed / Len;
 			M.Vh += (W1 * W1 * (TargetH - M.Qh) - 2.f * Damping * W1 * M.Vh) * Dt;
 			M.Qh += M.Vh * Dt;
+			// A span with no cabin and no wind rings down towards zero forever, and most of its values end up as
+			// denormal floats, which x86 handles many times slower (the whole step went from ~3 to ~14 us). Anything
+			// below 1e-30 m is never visible, so it is flushed to zero; the results differ only in the lowest bits.
+			for (int K = 0; K < 2; K++)
+			{
+				FlushTiny(M.Qv[K]);
+				FlushTiny(M.Vv[K]);
+			}
+			FlushTiny(M.Qh);
+			FlushTiny(M.Vh);
 		}
 		// the cabins swing on their hangers: back when they speed up, forward when they slow, sideways in the wind
 		const float G = 9.81f, Arm = 3.6f;
