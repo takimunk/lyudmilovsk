@@ -4,6 +4,7 @@
     python3 tools/books/fetch_books.py resolve [ids...]   # canon.txt -> catalog.json (which text of each work, per language)
     python3 tools/books/fetch_books.py fetch [ids...]     # catalog.json -> unreal/Lyudmilovsk/Content/Books/<lang>/<id>.txt + books.json
     python3 tools/books/fetch_books.py report             # what the catalog has, per language
+    python3 tools/books/fetch_books.py check              # offline: the licence rule and the pins hold in catalog.json
 
 Only the catalog (sources, creators, licences) is committed; the texts are downloaded on every machine that builds the game
 (Content/Books is in .gitignore) and packaged as plain files (DirectoriesToAlwaysStageAsNonUFS, Config/DefaultGame.ini). pins.json picks editions by hand.
@@ -343,11 +344,61 @@ def _year(date: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
-def resolve_ja(w: dict) -> dict | None:
-    rows = aozora_rows()
+def _aozora_works() -> dict[str, list[dict]]:
     works: dict[str, list[dict]] = {}
-    for r in rows:
+    for r in aozora_rows():
         works.setdefault(r["作品ID"], []).append(r)
+    return works
+
+
+def _aozora_entry(parts: list[tuple[str, list[dict]]], pinned: bool = False) -> dict:
+    """catalog.json's ja text: the parts (work id, title, zip and the zip's encoding as Aozora lists it), creators, licence."""
+    head = parts[0][1]
+    creators = []
+    for r in head:
+        if r["役割フラグ"] in ("著者", "翻訳者"):
+            creators.append({"name": r["姓"] + r["名"], "died": _year(r["没年月日"]),
+                             "role": "author" if r["役割フラグ"] == "著者" else "translator"})
+    out = {
+        "source": "aozora",
+        "aozora": [{"work": wid, "title": rs[0]["作品名"] + (" " + rs[0]["副題"] if rs[0]["副題"] else ""),
+                    "zip": rs[0]["テキストファイルURL"], "encoding": rs[0].get("テキストファイル符号化方式", "")}
+                   for wid, rs in parts],
+        "creators": creators, "license": "Public domain (Aozora Bunko, 著作権なし)",
+        "url": head[0]["図書カードURL"],
+    }
+    if pinned:
+        out["pinned"] = True
+    return out
+
+
+def pinned_ja(w: dict, pin: dict) -> dict | None:
+    """pins.json's {"ja": {"aozora": ["004328"]}}: those Aozora works, in that order, under the same licence rule."""
+    works = _aozora_works()
+    parts = []
+    for wid in pin["aozora"]:
+        rs = works.get(wid)
+        if not rs:
+            print(f"pin {w['id']}: Aozora work {wid} is not in the catalogue, skipped", flush=True)
+            return None
+        if rs[0]["作品著作権フラグ"] != "なし" or not rs[0]["テキストファイルURL"].endswith(".zip"):
+            print(f"pin {w['id']}: Aozora work {wid} is not 著作権なし or has no zip, skipped", flush=True)
+            return None
+        people = [r for r in rs if r["役割フラグ"] in ("著者", "翻訳者")]
+        for r in people:
+            d = _year(r["没年月日"])
+            if (d is None and r["役割フラグ"] == "翻訳者") or (d is not None and d > LAST_DEATH):
+                print(f"pin {w['id']}: {r['姓']}{r['名']} died {d or '?'}, after {LAST_DEATH} or unknown, skipped", flush=True)
+                return None
+        parts.append((wid, rs))
+    return _aozora_entry(parts, pinned=True) if parts else None
+
+
+def resolve_ja(w: dict) -> dict | None:
+    pin = pins().get(w["id"], {}).get("ja")
+    if pin:
+        return pinned_ja(w, pin)
+    works = _aozora_works()
     want_t = norm(w["title"]["ja"])
     want_a = w["author"]["ja"]
     a_tokens = [norm(t) for t in re.split(r"[・＝、\s]", want_a) if len(t) >= 2] or [norm(want_a)]
@@ -389,22 +440,10 @@ def resolve_ja(w: dict) -> dict | None:
         parts.sort(key=lambda f: int(f[0]))
         if len(parts) > 80:
             return None
-    head = parts[0][1]
-    creators = []
-    for r in head:
-        if r["役割フラグ"] in ("著者", "翻訳者"):
-            creators.append({"name": r["姓"] + r["名"], "died": _year(r["没年月日"]),
-                             "role": "author" if r["役割フラグ"] == "著者" else "translator"})
-    return {
-        "source": "aozora",
-        "aozora": [{"work": wid, "title": rs[0]["作品名"] + (" " + rs[0]["副題"] if rs[0]["副題"] else ""),
-                    "zip": rs[0]["テキストファイルURL"]} for wid, rs in parts],
-        "creators": creators, "license": "Public domain (Aozora Bunko, 著作権なし)",
-        "url": head[0]["図書カードURL"],
-    }
+    return _aozora_entry(parts)
 
 
-def aozora_text(zip_url: str) -> str | None:
+def aozora_text(zip_url: str, encoding: str = "") -> str | None:
     data = get(zip_url, binary=True, delay=0.5)
     if not data:
         return None
@@ -413,7 +452,9 @@ def aozora_text(zip_url: str) -> str | None:
         if not names:
             return None
         raw = z.read(names[0])
-    for enc in ("cp932", "shift_jis", "utf-8"):
+    # Aozora's zips are Shift_JIS ("ShiftJIS" in its catalogue; cp932 covers the Windows extras it uses); a few newer ones UTF-8
+    order = ("utf-8", "cp932", "shift_jis") if encoding.replace("-", "").upper() == "UTF8" else ("cp932", "shift_jis", "utf-8")
+    for enc in order:
         try:
             return raw.decode(enc)
         except UnicodeDecodeError:
@@ -808,6 +849,44 @@ def cmd_report():
     print(f"works {len(cat['works'])}, with any text {any_}: " + ", ".join(f"{l} {n[l]}" for l in LANGS))
 
 
+def cmd_check() -> int:
+    """Offline: every text in catalog.json keeps the licence rule, names its source, and every ja pin is in the catalogue."""
+    cat = json.loads(CATALOG.read_text(encoding="utf-8"))
+    canon_ids = {w["id"] for w in read_canon()}
+    errors = []
+    for wid, e in sorted(cat["works"].items()):
+        if wid not in canon_ids:
+            errors.append(f"{wid}: not in canon.txt")
+        for lang, t in e.get("texts", {}).items():
+            if lang not in LANGS:
+                errors.append(f"{lang}/{wid}: unknown language")
+            if not t.get("url") or not t.get("license"):  # creators may be empty: an anonymous work (arabian_nights)
+                errors.append(f"{lang}/{wid}: no url or licence")
+            for c in t.get("creators", []):
+                if c.get("died") is not None and c["died"] > LAST_DEATH:
+                    errors.append(f"{lang}/{wid}: {c['name']} died {c['died']}, after {LAST_DEATH}")
+            if t.get("source") == "aozora":
+                if any(c["role"] == "translator" and c.get("died") is None for c in t["creators"]):
+                    errors.append(f"{lang}/{wid}: an Aozora translator with no death year")
+                for part in t.get("aozora", []):
+                    if not part.get("zip", "").startswith("https://www.aozora.gr.jp/cards/") or not part["zip"].endswith(".zip"):
+                        errors.append(f"{lang}/{wid}: Aozora part {part.get('work')} has no pinned zip URL")
+    for wid, pin in pins().items():
+        if wid.startswith("_"):
+            continue
+        for lang in pin:
+            t = cat["works"].get(wid, {}).get("texts", {}).get(lang)
+            if not t:
+                errors.append(f"{lang}/{wid}: pinned in pins.json but missing from catalog.json (run resolve {wid} --lang {lang})")
+            elif lang == "ja" and [p["work"] for p in t.get("aozora", [])] != pin[lang]["aozora"]:
+                errors.append(f"ja/{wid}: catalog.json's Aozora works differ from pins.json (run resolve {wid} --lang ja)")
+    for line in errors:
+        print("ERROR", line)
+    cmd_report()
+    print(f"check: {len(errors)} errors")
+    return 1 if errors else 0
+
+
 # --------------------------------------------------------------------------------------------------------------- fetch
 
 
@@ -840,7 +919,7 @@ def fetch_one(wid: str, lang: str, t: dict) -> tuple[str | None, str]:
         parts = []
         multi = len(t["aozora"]) > 1
         for p in t["aozora"]:
-            raw = aozora_text(p["zip"])
+            raw = aozora_text(p["zip"], p.get("encoding", ""))
             if raw:
                 parts.append(clean_aozora(raw, p["title"] if multi else None))
         return ("\n\n".join(parts) if parts else None), "aozora"
@@ -903,7 +982,7 @@ def cmd_fetch(ids: list[str], langs: list[str], out: Path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("resolve", "fetch", "report"))
+    ap.add_argument("cmd", choices=("resolve", "fetch", "report", "check"))
     ap.add_argument("ids", nargs="*")
     ap.add_argument("--lang", default=",".join(LANGS), help="ru,en,ja")
     ap.add_argument("--out", default=str(OUT))
@@ -913,6 +992,8 @@ def main():
         cmd_resolve(a.ids, langs)
     elif a.cmd == "fetch":
         cmd_fetch(a.ids, langs, Path(a.out))
+    elif a.cmd == "check":
+        sys.exit(cmd_check())
     else:
         cmd_report()
 
