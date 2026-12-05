@@ -87,6 +87,12 @@ public:
 		ChildSlot
 		[
 			SNew(SOverlay)
+			// the radio's words stay under the inventory, the map, the diary or another system's screen, not over them
+			.Visibility_Lambda([W]()
+			{
+				const ULyudInventoryUI* UI = W.IsValid() ? ULyudInventoryUI::Get(W.Get()) : nullptr;
+				return UI && UI->IsOpen() ? EVisibility::Collapsed : EVisibility::HitTestInvisible;
+			})
 			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0, 0, 0, 96))
 			[
 				SNew(SBox).WidthOverride(780.f)
@@ -863,9 +869,10 @@ void ULyudMusic::TickRadio(const FVector& Hero, float DeltaTime)
 		if (Id != CaptionId)
 		{
 			CaptionId = Id;
-			Caption = CaptionText(*Air.Cap);
 			ShowSubtitle(true);
 		}
+		// made again on every look (four times a second): a language switched mid-caption shows in the new language at once
+		Caption = CaptionText(*Air.Cap);
 		CaptionFor = (float)FMath::Max(0.5, Air.Cap->Start + Air.Cap->Dur - Sec);
 		if (Air.Cap->bHeroRequest && HeardRequestDay != (int64)Today())
 		{

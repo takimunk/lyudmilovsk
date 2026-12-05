@@ -23,6 +23,7 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Landscape.h"
+#include "LyudGameMenu.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "Misc/PackageName.h"
@@ -1360,7 +1361,11 @@ void ULyudEuropaSubsystem::Tick(float DeltaTime)
 	}
 	UpdateAction(*Hero, *PC);
 	const ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(this);
-	if (ANpcTalkDirector::UsePressed(PC) && !Action.IsEmpty() && !(ScreenUI && ScreenUI->IsOpen()))
+	// (nor under the game menu or a game screen: E there must not open a hatch or start a climb behind it)
+	const ULyudGameMenuSubsystem* GameMenu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
+	const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(this);
+	if (ANpcTalkDirector::UsePressed(PC) && !Action.IsEmpty() && !(ScreenUI && ScreenUI->IsOpen())
+		&& !(GameMenu && GameMenu->IsOpen()) && !(GameScreen && GameScreen->IsOpen()))
 	{
 		// polled, never consumed: E belongs to several things at once
 		Use();
@@ -1431,10 +1436,21 @@ void ULyudEuropaSubsystem::UpdateAction(ACharacter& Hero, APlayerController& PC)
 			}
 		}
 	}
+	// the craft's own E (aboard it, or at its hatch) wins: one E does one thing
+	if (!Now.IsEmpty())
+	{
+		const ULyudSpaceflightSubsystem* Flight = ULyudSpaceflightSubsystem::Get(this);
+		if (Flight && (Flight->IsHeroAboard() || !Flight->CurrentAction().IsEmpty()))
+		{
+			Now.Reset();
+		}
+	}
 	Action = Now;
-	if (Action != ShownPrompt)
+	// (and again in the new language when the settings change it under the same prompt)
+	if (Action != ShownPrompt || (!Action.IsEmpty() && PromptLanguage != LyudText::Language()))
 	{
 		ShownPrompt = Action;
+		PromptLanguage = LyudText::Language();
 		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 		{
 			UI->SetPrompt(this, Action.IsEmpty() ? FText::GetEmpty() : LyudText::Get(TEXT("ui.europa.") + Action));

@@ -1049,10 +1049,13 @@ FVector ALyudTrain::GetDoorPoint(int32 Door) const
 
 bool ALyudTrain::IsInside(const FVector& Location) const
 {
-	for (const FCar& C : Cars)
+	for (int32 C = 0; C < Cars.Num(); C++)
 	{
-		const FVector L = C.Root->GetComponentTransform().InverseTransformPosition(Location);
-		if (FMath::Abs(L.X) < CarLength * 50.0 && FMath::Abs(L.Y) < 140.0 && L.Z > 90.0 && L.Z < 420.0)
+		const FVector L = Cars[C].Root->GetComponentTransform().InverseTransformPosition(Location);
+		// the car, or its half of a gangway toward a coupled neighbour (as CarryPlayer): walking from car to car is no
+		// getting off (the passenger's ride ended there, the punched ticket with it, and the conductor fined him)
+		const double Reach = CarLength * 50.0 + ((L.X < 0.0 ? C + 1 < Cars.Num() : C > 0) ? CarGap * 50.0 + 5.0 : 0.0);
+		if (FMath::Abs(L.X) < Reach && FMath::Abs(L.Y) < 140.0 && L.Z > 90.0 && L.Z < 420.0)
 		{
 			return true;
 		}

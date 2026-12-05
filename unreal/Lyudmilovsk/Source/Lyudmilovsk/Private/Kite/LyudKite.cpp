@@ -761,6 +761,12 @@ void ULyudKiteFlying::OnWorldBeginPlay(UWorld& InWorld)
 					RemoveCaught(I, true);
 				}
 			}
+			// the kite in his hand comes back on its reel: a load near where he stood (no jump of 30 m for TickHero to see)
+			// with the same kite equipped kept the old game's flight up in the air
+			if (HeroKite.IsValid())
+			{
+				PutAway();
+			}
 		};
 		Saves->OnAfterLoad.AddWeakLambda(this, [DropOwnCaught](ULyudSaveGame*) { DropOwnCaught(); });
 		Saves->OnNewGame.AddWeakLambda(this, [DropOwnCaught]() { DropOwnCaught(); });

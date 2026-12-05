@@ -373,11 +373,8 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 		{
 			Say(Title(), LyudText::Get(TEXT("rail.announce.next"), { FStringFormatArg(StopName(Next).ToString()) }), 5.f);
 		}
-		bPunchedThisRide = bPunchedThisRide && bCheckedThisRide;
-		if (!bPunchedThisRide)
-		{
-			PunchedTrain = -1;
-		}
+		// a punched ticket holds for the whole stay aboard (one ride): it is not taken away because the conductor missed a
+		// stretch (still walking out from the last check when the train left), or the next check wanted a new ticket
 		bCheckedThisRide = false;
 		if (Model && Walk == EWalk::None)
 		{

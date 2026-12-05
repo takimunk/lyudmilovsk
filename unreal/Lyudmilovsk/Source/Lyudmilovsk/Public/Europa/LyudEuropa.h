@@ -332,6 +332,7 @@ private:
 	// E and the prompt
 	FString Action;
 	FString ShownPrompt;
+	FString PromptLanguage;
 	void UpdateAction(ACharacter& Hero, APlayerController& PC);
 
 	// the scripted climb

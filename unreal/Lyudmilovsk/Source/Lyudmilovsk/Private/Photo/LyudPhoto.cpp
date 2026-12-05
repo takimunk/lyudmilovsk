@@ -677,7 +677,9 @@ void ULyudPhoto::EnsureOverlay()
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
-					SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f, 0.85f)).Text(LyudText::Get(TEXT("ui.photo.dark.hint")))
+					// read as it is drawn: the overlay outlives a change of the language
+					SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f, 0.85f))
+					.Text_Lambda([Self] { return Self.IsValid() && Self->InDarkroom() ? LyudText::Get(TEXT("ui.photo.dark.hint")) : FText::GetEmpty(); })
 				]
 			]
 		];
@@ -737,7 +739,8 @@ void ULyudPhoto::Tick(float DeltaTime)
 
 	if (Album.IsValid())
 	{
-		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q))
+		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q)
+			|| PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
 			CloseAlbum();
 		}
