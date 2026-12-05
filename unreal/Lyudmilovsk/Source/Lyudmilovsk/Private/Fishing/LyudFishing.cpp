@@ -1637,16 +1637,17 @@ void ULyudFishing::UpdateGullMorsel(float DeltaTime)
 	if (Birds->LastSnatched() == GullMorsel)
 	{
 		// the gull got it: the fish is gone from the pocket (it is still in the log: it was caught)
-		UE_LOG(LogTemp, Display, TEXT("FISHING gull snatched %s"), *GullFish.ToString());
-		if (ULyudInventory* Inv = ULyudInventory::Get(this))
+		// only if it is still in the pocket (eaten, sold or let go meanwhile: nothing else of the bag goes)
+		ULyudInventory* GullInv = ULyudInventory::Get(this);
+		if (GullInv && GullInv->Remove(GullFish))
 		{
-			Inv->Remove(GullFish);
+			UE_LOG(LogTemp, Display, TEXT("FISHING gull snatched %s"), *GullFish.ToString());
+			if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
+			{
+				Screen->Toast(LyudText::Get(TEXT("ui.fish.gull_snatch"), { FStringFormatArg(FishName(GullSpecies).ToString()) }));
+			}
+			ULyudQuests::Notify(this, TEXT("gull_snatch"), GullFish.ToString());
 		}
-		if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
-		{
-			Screen->Toast(LyudText::Get(TEXT("ui.fish.gull_snatch"), { FStringFormatArg(FishName(GullSpecies).ToString()) }));
-		}
-		ULyudQuests::Notify(this, TEXT("gull_snatch"), GullFish.ToString());
 		GullMorsel = -1;
 		return;
 	}

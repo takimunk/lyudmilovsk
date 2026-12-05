@@ -166,7 +166,13 @@ void ALyudSkyEvents::Tick(float DeltaSeconds)
 	if (!PairNow.IsEmpty() && bDark && bClear && Sky->IsPlayerOutdoors() && SEInView(Look, PairDir, 25.f))
 	{
 		PairWatched += DeltaSeconds;
-		if (PairWatched > 3.f && Once(TEXT("eye_conj_") + PairNow + TEXT("_") + FString::FromInt(UGameCalendar::NowIn(World).GetYear())))
+		// asked once a look (as the satellite's): not a string built and the log searched every frame after
+		const bool bPairLooked = PairWatched > 3.f;
+		if (bPairLooked)
+		{
+			PairWatched = -1000.f;
+		}
+		if (bPairLooked && Once(TEXT("eye_conj_") + PairNow + TEXT("_") + FString::FromInt(UGameCalendar::NowIn(World).GetYear())))
 		{
 			FString A, B;
 			PairNow.Split(TEXT("_"), &A, &B);
