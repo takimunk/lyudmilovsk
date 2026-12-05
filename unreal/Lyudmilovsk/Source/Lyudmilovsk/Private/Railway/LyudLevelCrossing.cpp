@@ -269,32 +269,49 @@ void ALyudLevelCrossing::UpdateFrom(const LyudRail::FRun& Run, double Now, float
 	if (Bell && bWarning)
 	{
 		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-		Bell->SetVolumeMultiplier(Scape ? FMath::Lerp(0.06f, 1.f, Scape->GetOutdoors()) : 1.f);
+		const float Volume = Scape ? FMath::Lerp(0.06f, 1.f, Scape->GetOutdoors()) : 1.f;
+		// a command to the audio thread: only when it moved (the listener going in or out), not every frame of the warning
+		if (FMath::Abs(Volume - BellVolume) > 0.004f)
+		{
+			BellVolume = Volume;
+			Bell->SetVolumeMultiplier(Volume);
+		}
 	}
 	// the barriers come down 5 s into the warning (8 s to fall), go up as soon as it ends (6 s)
 	const float Target = bWarning && WarnTime > 5.f ? 1.f : 0.f;
 	Barrier = FMath::FInterpConstantTo(Barrier, Target, DeltaSeconds, Target > Barrier ? 1.f / 8.f : 1.f / 6.f);
 	const float E = Barrier * Barrier * (3.f - 2.f * Barrier);
-	for (int32 I = 0; I < Arms.Num(); I++)
+	// standing up (or down) the arms keep their place: no transform update (and child bounds/render push) every frame
+	if (E != AppliedArm)
 	{
-		if (Arms[I])
+		AppliedArm = E;
+		for (int32 I = 0; I < Arms.Num(); I++)
 		{
-			Arms[I]->SetRelativeRotation(FQuat::Slerp(ArmUp[I], ArmDown[I], E));
+			if (Arms[I])
+			{
+				Arms[I]->SetRelativeRotation(FQuat::Slerp(ArmUp[I], ArmDown[I], E));
+			}
 		}
 	}
-	// the lamps blink in turn, ~50 times a minute each
+	// the lamps blink in turn, ~50 times a minute each; parameters and lights are sent only when a lamp flips
 	const bool bA = bWarning && FMath::Frac(WarnTime * 0.85f) < 0.5f;
 	const bool bB = bWarning && !bA;
-	for (UMaterialInstanceDynamic* M : LampsA)
+	const int32 LampState = (bA ? 1 : 0) | (bB ? 2 : 0) | (bWarning ? 4 : 0);
+	if (LampState != AppliedLamps)
 	{
-		M->SetScalarParameterValue(TEXT("Intensity"), bA ? 60.f : 0.f);
-	}
-	for (UMaterialInstanceDynamic* M : LampsB)
-	{
-		M->SetScalarParameterValue(TEXT("Intensity"), bB ? 60.f : 0.f);
-	}
-	for (UPointLightComponent* G : Glows)
-	{
-		G->SetIntensity(bWarning ? 600.f : 0.f);
+		AppliedLamps = LampState;
+		static const FName IntensityName(TEXT("Intensity"));
+		for (UMaterialInstanceDynamic* M : LampsA)
+		{
+			M->SetScalarParameterValue(IntensityName, bA ? 60.f : 0.f);
+		}
+		for (UMaterialInstanceDynamic* M : LampsB)
+		{
+			M->SetScalarParameterValue(IntensityName, bB ? 60.f : 0.f);
+		}
+		for (UPointLightComponent* G : Glows)
+		{
+			G->SetIntensity(bWarning ? 600.f : 0.f);
+		}
 	}
 }

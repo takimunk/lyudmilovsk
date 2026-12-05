@@ -1,4 +1,5 @@
 #include "Topi/LyudTopiProps.h"
+#include "../World/LyudDrawDistance.h"
 
 #include "TopiModel.h"
 #include "Topi/LyudTopi.h"
@@ -187,6 +188,10 @@ UStaticMeshComponent* ULyudTopiProps::Spawn(UStaticMesh* Mesh, const FVector& At
 	C->SetCollisionProfileName(bCollide ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
 	C->SetCastShadow(true);
 	C->LightingChannels.bChannel1 = true;          // the outdoor sun
+	// The warning signs, the path's stakes and the towels on the bank take the out-of-door prop rule
+	// (World/LyudDrawDistance.h: 150..250 m by their size, 60..100 m on Low) instead of being tested and drawn from anywhere
+	// on the map; the Ural (about 7 m long) is larger than the rule's limit and keeps none, it is the landmark of the bank.
+	LyudDraw::Apply(C, LyudDraw::PropCm(LyudDraw::RadiusCm(Mesh)));
 	C->SetupAttachment(Anchor);
 	C->SetRelativeTransform(FTransform(Rotation, At).GetRelativeTransform(Anchor->GetComponentTransform()));
 	C->RegisterComponent();

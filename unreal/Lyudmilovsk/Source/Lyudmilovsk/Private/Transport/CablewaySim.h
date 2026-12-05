@@ -151,6 +151,9 @@ namespace LyudTransport
 		float S0 = 0.f, S1 = 0.f;
 		float Qv[2] = { 0.f, 0.f }, Vv[2] = { 0.f, 0.f };
 		float Qh = 0.f, Vh = 0.f;
+		// the rope's heading (X, Y of the unit tangent) at the span's middle, where the wind across it is taken: the
+		// geometry never changes after Load, so it is found once there instead of a search of the loop per span per step
+		float MidDirX = 1.f, MidDirY = 0.f;
 	};
 
 	enum class ERiderState : uint8_t { Waiting, Riding, Done, Cancelled };

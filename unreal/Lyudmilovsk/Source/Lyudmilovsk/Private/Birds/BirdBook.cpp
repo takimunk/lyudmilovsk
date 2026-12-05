@@ -276,37 +276,75 @@ FText ULyudBirdBook::SpeciesName(FName Species)
 	return LyudText::Get(FString::Printf(TEXT("bird.%s.name"), *Snake(Species.ToString())));
 }
 
+namespace
+{
+	/**
+	 * A drawing's brush and texture. The texture is rooted with a raw pointer, not TStrongObjectPtr: a static strong pointer
+	 * is released after the UObject system has shut down at exit (the same fix as LyudDiaryStyle's Keep()). It is rooted
+	 * only while the diary is out (ULyudBirdBook::ReleaseDrawings unroots it); the brush outlives it, so the pointers handed
+	 * to the pages never dangle. bMissing marks a name with no asset, so that it is not looked for again.
+	 */
+	struct FBirdDrawing { TSharedPtr<FSlateBrush> Brush; UTexture2D* Tex = nullptr; bool bMissing = false; };
+
+	TMap<FString, FBirdDrawing>& BirdDrawings()
+	{
+		// bounded: ~35 species x 2
+		static TMap<FString, FBirdDrawing> Cache;
+		return Cache;
+	}
+}
+
 const FSlateBrush* ULyudBirdBook::Drawing(FName Species, bool bFemale)
 {
 	// the female's own drawing where the species has one, else the species' (the male's)
-	// textures rooted with raw pointers, not TStrongObjectPtr: a static strong pointer is released after the UObject
-	// system has shut down at exit (the same fix as LyudDiaryStyle's Keep()); bounded, ~35 species x 2
-	struct FDrawing { TSharedPtr<FSlateBrush> Brush; UTexture2D* Tex = nullptr; };
-	static TMap<FString, FDrawing> Cache;
+	TMap<FString, FBirdDrawing>& Cache = BirdDrawings();
 	const FString Base = Species.IsNone() ? FString(TEXT("Unknown")) : Species.ToString();
 	for (const FString& Name : { bFemale ? Base + TEXT("_f") : Base, Base })
 	{
-		if (FDrawing* D = Cache.Find(Name))
+		FBirdDrawing& D = Cache.FindOrAdd(Name);
+		if (D.bMissing)
 		{
-			if (D->Brush)
-			{
-				return D->Brush.Get();
-			}
 			continue;
 		}
-		FDrawing& D = Cache.Add(Name);
+		if (D.Brush && D.Tex)
+		{
+			return D.Brush.Get();
+		}
+		// the first time, or again after the diary was put away and the texture let go
 		const FString Asset = TEXT("T_Bird_") + Name;
 		if (UTexture2D* T = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/UI/Diary/Birds/%s.%s"), *Asset, *Asset), nullptr, LOAD_NoWarn | LOAD_Quiet))
 		{
 			T->AddToRoot();
 			D.Tex = T;
-			D.Brush = MakeShared<FSlateBrush>();
+			if (!D.Brush)
+			{
+				D.Brush = MakeShared<FSlateBrush>();
+			}
 			D.Brush->SetResourceObject(T);
 			D.Brush->ImageSize = FVector2D(T->GetSizeX(), T->GetSizeY());
 			return D.Brush.Get();
 		}
+		D.bMissing = true;
 	}
 	return nullptr;
+}
+
+void ULyudBirdBook::ReleaseDrawings()
+{
+	for (TPair<FString, FBirdDrawing>& Pair : BirdDrawings())
+	{
+		FBirdDrawing& D = Pair.Value;
+		if (D.Tex)
+		{
+			// the brush forgets it first, so nothing still holding the brush can reach a collected texture
+			if (D.Brush)
+			{
+				D.Brush->SetResourceObject(nullptr);
+			}
+			D.Tex->RemoveFromRoot();
+			D.Tex = nullptr;
+		}
+	}
 }
 
 // --- dev commands ---

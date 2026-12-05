@@ -80,6 +80,28 @@ namespace
 		C->bVisibleInReflectionCaptures = false;
 		C->bVisibleInRealTimeSkyCaptures = false;
 	}
+
+	/** The dome's, the bolt's and the optics' parameter names, made once (a TEXT name is hashed into an FName on each call). */
+	struct FLyudRareSkyParamNames
+	{
+		FName Flash = TEXT("Flash");
+		FName Bolt = TEXT("Bolt");
+		FName BoltLook = TEXT("BoltLook");
+		FName AurA = TEXT("AurA");
+		FName AurB = TEXT("AurB");
+		FName AurC = TEXT("AurC");
+		FName NlcA = TEXT("NlcA");
+		FName Flare = TEXT("Flare");
+		FName Light = TEXT("Light");
+		FName LightColor = TEXT("LightColor");
+		FName Halo = TEXT("Halo");
+		FName Rainbow = TEXT("Rainbow");
+	};
+	const FLyudRareSkyParamNames& LyudRareSkyNames()
+	{
+		static const FLyudRareSkyParamNames N;
+		return N;
+	}
 }
 
 ALyudRareSky::ALyudRareSky()
@@ -238,7 +260,7 @@ void ALyudRareSky::UpdateLightning(float DeltaSeconds, const FVector& Camera)
 		BoltDome->SetVisibility(false);
 		if (SkyMID)
 		{
-			SkyMID->SetVectorParameterValue(TEXT("Flash"), FLinearColor(0.f, 0.f, 1.f, 0.f));
+			SkyMID->SetVectorParameterValue(LyudRareSkyNames().Flash, FLinearColor(0.f, 0.f, 1.f, 0.f));
 		}
 		return;
 	}
@@ -256,15 +278,15 @@ void ALyudRareSky::UpdateLightning(float DeltaSeconds, const FVector& Camera)
 	if (SkyMID)
 	{
 		const FVector Dir = (S.Ground + FVector(0, 0, CloudBase) - Camera).GetSafeNormal();
-		SkyMID->SetVectorParameterValue(TEXT("Flash"), FLinearColor(float(Dir.X), float(Dir.Y), float(Dir.Z), Flash * SkyFlashGain));
+		SkyMID->SetVectorParameterValue(LyudRareSkyNames().Flash, FLinearColor(float(Dir.X), float(Dir.Y), float(Dir.Z), Flash * SkyFlashGain));
 	}
 	if (BoltMID && S.bGround)
 	{
 		const float H = float(FVector::Dist2D(Camera, S.Ground));
 		BoltDome->SetWorldLocation(Camera);
 		BoltDome->SetWorldScale3D(FVector(FMath::Max(H * 0.92f, 3000.f) / SphereRadius));
-		BoltMID->SetVectorParameterValue(TEXT("Bolt"), FLinearColor(float(S.Ground.X), float(S.Ground.Y), float(S.Ground.Z), S.Seed));
-		BoltMID->SetVectorParameterValue(TEXT("BoltLook"), FLinearColor(CloudBase, BestBolt * BoltGain, 1.f, BestLeader));
+		BoltMID->SetVectorParameterValue(LyudRareSkyNames().Bolt, FLinearColor(float(S.Ground.X), float(S.Ground.Y), float(S.Ground.Z), S.Seed));
+		BoltMID->SetVectorParameterValue(LyudRareSkyNames().BoltLook, FLinearColor(CloudBase, BestBolt * BoltGain, 1.f, BestLeader));
 		BoltDome->SetVisibility(BestBolt > 0.002f);
 	}
 	else
@@ -347,11 +369,11 @@ void ALyudRareSky::Tick(float DeltaSeconds)
 	{
 		const LyudRareSky::FAurora& A = S.Aurora;
 		const FVector MagN = Sky->BearingDirection(LyudRareSky::FSite().PoleBearingDeg);
-		M->SetVectorParameterValue(TEXT("AurA"), FLinearColor(A.Visible * AuroraGain, A.EdgeKm, A.SpreadKm, A.Activity));
-		M->SetVectorParameterValue(TEXT("AurB"), FLinearColor(A.Pulsate, A.Red, A.Fringe, A.LowerKm));
-		M->SetVectorParameterValue(TEXT("AurC"), FLinearColor(float(MagN.X), float(MagN.Y), A.Seed, AuroraFolding));
-		M->SetVectorParameterValue(TEXT("NlcA"), FLinearColor(S.Noctilucent * NoctilucentGain, float(FMath::Fmod(FMath::FloorToDouble(In.Hours / 24.0) * 0.731, 50.0)), 0.f, 0.f));
-		M->SetVectorParameterValue(TEXT("Flare"), FLinearColor(S.Flare.Lat, S.Flare.Lon, S.Flare.Strength, S.Flare.Peak));
+		M->SetVectorParameterValue(LyudRareSkyNames().AurA, FLinearColor(A.Visible * AuroraGain, A.EdgeKm, A.SpreadKm, A.Activity));
+		M->SetVectorParameterValue(LyudRareSkyNames().AurB, FLinearColor(A.Pulsate, A.Red, A.Fringe, A.LowerKm));
+		M->SetVectorParameterValue(LyudRareSkyNames().AurC, FLinearColor(float(MagN.X), float(MagN.Y), A.Seed, AuroraFolding));
+		M->SetVectorParameterValue(LyudRareSkyNames().NlcA, FLinearColor(S.Noctilucent * NoctilucentGain, float(FMath::Fmod(FMath::FloorToDouble(In.Hours / 24.0) * 0.731, 50.0)), 0.f, 0.f));
+		M->SetVectorParameterValue(LyudRareSkyNames().Flare, FLinearColor(S.Flare.Lat, S.Flare.Lon, S.Flare.Strength, S.Flare.Peak));
 	}
 	Sky->FlareBoost = S.Flare.Strength;
 
@@ -369,10 +391,10 @@ void ALyudRareSky::Tick(float DeltaSeconds)
 		// the light's brightness: the sun's at the day exposure; Europa's (the phase dims it fast) at the night one
 		const float Lum = bMoon ? Sky->FullMoonIlluminance * FMath::Pow(Sky->MoonLitFraction(), 2.5f) / FMath::Max(Sky->SunIlluminance, 1e-3f) * 4.f : 1.f;
 		const FLinearColor Tr = Transmittance(AltDeg);
-		OpticsMID->SetVectorParameterValue(TEXT("Light"), FLinearColor(float(L.X), float(L.Y), float(L.Z), FMath::DegreesToRadians(RadiusDeg * OpticsDiskScale * (CVarOpticsSharp.GetValueOnGameThread() ? 0.1f : 1.f))));
-		OpticsMID->SetVectorParameterValue(TEXT("LightColor"), Tr * (Lum * OpticsGain));
-		OpticsMID->SetVectorParameterValue(TEXT("Halo"), FLinearColor(S.Halo.Strength, S.Halo.SunDogs, S.Halo.Pillar, S.Halo.Ring46));
-		OpticsMID->SetVectorParameterValue(TEXT("Rainbow"), FLinearColor(S.Rainbow.Strength, S.Rainbow.Rain, float(FMath::Fmod(FMath::FloorToDouble(In.Hours * 3.0) * 1.37, 60.0)), 0.f));
+		OpticsMID->SetVectorParameterValue(LyudRareSkyNames().Light, FLinearColor(float(L.X), float(L.Y), float(L.Z), FMath::DegreesToRadians(RadiusDeg * OpticsDiskScale * (CVarOpticsSharp.GetValueOnGameThread() ? 0.1f : 1.f))));
+		OpticsMID->SetVectorParameterValue(LyudRareSkyNames().LightColor, Tr * (Lum * OpticsGain));
+		OpticsMID->SetVectorParameterValue(LyudRareSkyNames().Halo, FLinearColor(S.Halo.Strength, S.Halo.SunDogs, S.Halo.Pillar, S.Halo.Ring46));
+		OpticsMID->SetVectorParameterValue(LyudRareSkyNames().Rainbow, FLinearColor(S.Rainbow.Strength, S.Rainbow.Rain, float(FMath::Fmod(FMath::FloorToDouble(In.Hours * 3.0) * 1.37, 60.0)), 0.f));
 	}
 
 	UpdateLightning(DeltaSeconds, Camera);

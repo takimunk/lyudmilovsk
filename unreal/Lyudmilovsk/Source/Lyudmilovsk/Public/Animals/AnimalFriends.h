@@ -67,6 +67,8 @@ public:
 	static FText DisplayName(const FLyudAnimalFriend& F);
 	/** The portrait for the diary (/Game/UI/Diary/Friends/T_Friend_<Breed>); null when there is none. */
 	static const FSlateBrush* Portrait(FName Breed);
+	/** Lets the portraits' textures go when the diary is put away, like ULyudBirdBook::ReleaseDrawings. */
+	static void ReleasePortraits();
 
 	DECLARE_MULTICAST_DELEGATE(FChanged);
 	FChanged OnChanged;

@@ -13,6 +13,7 @@
 #include "Plants/GameCalendar.h"
 #include "Weather/LyudWeather.h"
 #include "World/LyudCityBuilding.h"
+#include "LyudDrawDistance.h"
 
 namespace
 {
@@ -178,6 +179,11 @@ namespace
 				C->SetCanEverAffectNavigation(false);
 				C->SetAffectDistanceFieldLighting(false);
 				C->LightingChannels = B->Detail ? B->Detail->LightingChannels : C->LightingChannels;
+				// A set is a few small things in a room (a cup, a coat rail, the umbrellas by the door) that nobody sees
+				// through a window from across the street, yet without a draw distance every shown set was tested and,
+				// in the frustum, drawn with its shadow from anywhere in town. The interior rule (World/LyudDrawDistance.h)
+				// gives 40 m to a cup and 80 m to a wall of drawings, 16..32 m on Low: still the far side of the largest room.
+				LyudDraw::Apply(C, LyudDraw::InteriorCm(LyudDraw::RadiusCm(B->DressMeshes[I], (float)B->GetActorScale3D().GetMax())));
 				C->SetupAttachment(B->GetRootComponent());
 				C->RegisterComponent();
 				B->DressComps[I] = C;

@@ -383,9 +383,16 @@ void ULyudLetters::FillFacts(LyudLetters::FFacts& Out) const
 
 void ULyudLetters::StepPost()
 {
+	// what grows with play time is let go once a day, while no chooser or letter holds an index into the model
+	const LyudLetters::FTime T = Now();
+	if (Mode == EMode::None && T.Day != CompactedDay)
+	{
+		CompactedDay = T.Day;
+		Model->Compact(T.Day);
+	}
 	LyudLetters::FFacts Facts;
 	FillFacts(Facts);
-	const LyudLetters::FEvents E = Model->Step(Now(), Facts);
+	const LyudLetters::FEvents E = Model->Step(T, Facts);
 	for (const std::string& To : E.Delivered)
 	{
 		UE_LOG(LogLyudLetters, Display, TEXT("Letters: a card was carried to %s"), *LyudStr::Str(To));
@@ -750,7 +757,7 @@ void ULyudLetters::TickPeople(const AHeroCharacter* Hero)
 		{
 			continue;
 		}
-		const FString Line = ThanksLines[LyudLetters::FModel::Roll(To, (int32)Model->Cards.size()) % ThanksLines.Num()];
+		const FString Line = ThanksLines[LyudLetters::FModel::Roll(To, Model->CardsSent()) % ThanksLines.Num()];
 		if (Talk->SayLine(Speaker, Line, Id))
 		{
 			Model->NoteThanked(To);

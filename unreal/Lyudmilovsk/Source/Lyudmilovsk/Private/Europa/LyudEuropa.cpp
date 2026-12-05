@@ -44,6 +44,7 @@
 #include "Sound/SoundBase.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudUIStyle.h"
+#include "UI/LyudUIText.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SOverlay.h"
@@ -234,7 +235,7 @@ public:
 				[
 					SNew(STextBlock).Font(Font(18)).Justification(ETextJustify::Center).AutoWrapText(true)
 					.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.7f))
-					.Text_Lambda([]() { return LyudText::Get(PlanetLine); })
+					.Text_Lambda([Line = MakeShared<LyudUIText::FKeyedText>(), Key = FString(PlanetLine)]() { return Line->Get(Key); })
 					.ColorAndOpacity_Lambda([W]() { return FSlateColor(Bright.CopyWithNewOpacity(W.IsValid() ? W->SubtitleAlpha : 0.f)); })
 				]
 			]
@@ -451,6 +452,8 @@ void ALyudAirlock::SetSeaLidOpen(bool bOpen)
 		return;
 	}
 	SeaLid.bOpen = bOpen;
+	// the lid swings in Tick, which sleeps while the airlock is idle
+	SetActorTickEnabled(true);
 	Sound(bOpen ? TEXT("hatch_open") : TEXT("hatch_close"), Kit(FVector(0, 0, 10)));
 }
 
@@ -466,6 +469,7 @@ void ALyudAirlock::SetInnerLidOpen(bool bOpen, bool bSnap)
 		return;
 	}
 	InnerLid.bOpen = bOpen;
+	SetActorTickEnabled(true);
 	Sound(bOpen ? TEXT("hatch_open") : TEXT("hatch_close"), Kit(KitData().InnerHinge));
 }
 
@@ -505,6 +509,8 @@ bool ALyudAirlock::PressButton(FString& OutRefusal)
 		}
 	}
 	UpdateDryZone();
+	// the water moves in Tick, which sleeps while the airlock is idle
+	SetActorTickEnabled(true);
 	UE_LOG(LogTemp, Display, TEXT("EUROPA airlock %s"), State == ELyudAirlockState::Draining ? TEXT("draining") : TEXT("filling"));
 	return true;
 }
@@ -534,8 +540,8 @@ void ALyudAirlock::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	const float Fast = CVarEuropaFast.GetValueOnGameThread() > 0 ? 5.f : 1.f;
 	const float Dt = DeltaSeconds * Fast;
-	SeaLid.Update(Dt, LidSeconds);
-	InnerLid.Update(Dt, LidSeconds);
+	const bool bSeaLidMoving = SeaLid.Update(Dt, LidSeconds);
+	const bool bInnerLidMoving = InnerLid.Update(Dt, LidSeconds);
 	if (State == ELyudAirlockState::Draining || State == ELyudAirlockState::Filling)
 	{
 		const bool bDrain = State == ELyudAirlockState::Draining;
@@ -554,6 +560,13 @@ void ALyudAirlock::Tick(float DeltaSeconds)
 		}
 	}
 	UpdateLook();
+	// Full or dry with both lids still, nothing above changes from frame to frame: the water is 0 or 1 (its disc hidden,
+	// the screen shown, no underwater look), so the tick sleeps until a lid is told to move or a cycle starts
+	// (SetSeaLidOpen, SetInnerLidOpen, PressButton wake it). Loads and BeginPlay snap the lids and draw the look themselves.
+	if (!bSeaLidMoving && !bInnerLidMoving && (State == ELyudAirlockState::Dry || State == ELyudAirlockState::Flooded))
+	{
+		SetActorTickEnabled(false);
+	}
 }
 
 void ALyudAirlock::UpdateLook()

@@ -103,6 +103,12 @@ void ULyudBooks::Initialize(FSubsystemCollectionBase& Collection)
 						BorrowDays.Add(K, Today());
 					}
 				}
+				// a save from before Return dropped the librarian's marks: those of books given back are dead weight
+				OverdueNoticed.RemoveAll([this](const FString& Mark)
+				{
+					FString Key, Day;
+					return !Mark.Split(TEXT("@"), &Key, &Day, ESearchCase::CaseSensitive, ESearchDir::FromEnd) || !BorrowedKeys.Contains(Key);
+				});
 			}
 			SyncPocket();
 		});
@@ -284,6 +290,9 @@ bool ULyudBooks::Return(const FString& Key)
 		return false;
 	}
 	BorrowDays.Remove(Key);
+	// the librarian's marks are looked up only for a book on loan (a new loan of it gets a mark of its new day)
+	const FString Prefix = Key + TEXT("@");
+	OverdueNoticed.RemoveAll([&Prefix](const FString& Mark) { return Mark.StartsWith(Prefix); });
 	SyncPocket();
 	UE_LOG(LogLyudBooks, Display, TEXT("Books: returned %s (%d on loan)"), *Key, BorrowedKeys.Num());
 	return true;

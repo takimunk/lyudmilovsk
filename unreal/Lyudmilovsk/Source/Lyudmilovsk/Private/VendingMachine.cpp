@@ -378,6 +378,8 @@ void AVendingMachine::Buy()
 	UE_LOG(LogTemp, Warning, TEXT("VENDING bought %s for %d, rubles left %d"), *Sold.ToString(), PriceOf(Flavor), Inv->Rubles);
 	State = EState::Dispensing;
 	Clock = 0.f;
+	// the slide out of the flap is animated per frame
+	SetActorTickInterval(0.f);
 }
 
 FVector AVendingMachine::TrayRestFor(const AActor* Item) const
@@ -398,8 +400,15 @@ void AVendingMachine::Tick(float DeltaSeconds)
 	UWorld* World = GetWorld();
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	// idle and the player far off (most machines, most of the time): nothing to show or hide, skip the rest
-	if (Hero && State == EState::Idle && !bPromptShown
-		&& FVector::DistSquared2D(Hero->GetActorLocation(), GetActorTransform().TransformPosition(FlapLocal)) > FMath::Square(UseDistance + 100.f))
+	const double HeroDistSq = Hero ? FVector::DistSquared2D(Hero->GetActorLocation(), GetActorTransform().TransformPosition(FlapLocal)) : 0.0;
+	// 10 m past that, look in only four times a second: the hero cannot run 10 m in a quarter second, so the per-frame
+	// tick is back before he can reach the machine (buying, which starts the dispense, also puts it back at once)
+	const float Want = Hero && State == EState::Idle && !bPromptShown && HeroDistSq > FMath::Square(UseDistance + 1100.f) ? 0.25f : 0.f;
+	if (PrimaryActorTick.TickInterval != Want)
+	{
+		SetActorTickInterval(Want);
+	}
+	if (Hero && State == EState::Idle && !bPromptShown && HeroDistSq > FMath::Square(UseDistance + 100.f))
 	{
 		return;
 	}

@@ -608,7 +608,12 @@ void ABirdNestRenderer::AnimateBroods(FWorld& World, const FVector& Camera, floa
 void ABirdNestRenderer::DrawMovers(FWorld& World, const FVector& Camera)
 {
 	FNesting& N = *World.Nesting();
-	TMap<FName, TArray<FTransform>> Want;
+	// emptied, not dropped: the arrays keep their room for the next frame
+	TMap<FName, TArray<FTransform>>& Want = MoverWant;
+	for (TPair<FName, TArray<FTransform>>& W : Want)
+	{
+		W.Value.Reset();
+	}
 	const V3 Cam = LyudSimUnits::FromUE<LyudBirds::V3>(Camera);
 	// the mesh names made once (this runs every frame: a Printf and an FName per carrying bird or chick was the cost)
 	static const FName MatMeshes[] = { NAME_None, FName(TEXT("SM_NestMat_Twigs")), FName(TEXT("SM_NestMat_Twigs")), FName(TEXT("SM_NestMat_Grass")),
@@ -666,7 +671,7 @@ void ABirdNestRenderer::DrawMovers(FWorld& World, const FVector& Camera)
 			continue;
 		}
 		TArray<FTransform>* W = Want.Find(P.Key);
-		if (!W && P.Value.Xf.Num() == 0)
+		if ((!W || W->Num() == 0) && P.Value.Xf.Num() == 0)
 		{
 			continue;            // nothing to show, nothing shown
 		}

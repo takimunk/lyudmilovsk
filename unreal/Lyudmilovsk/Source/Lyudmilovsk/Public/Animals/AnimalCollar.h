@@ -48,6 +48,10 @@ public:
 	/** The tag's swing off straight down, degrees (tests, the debug line). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Collar") float SwingDeg = 0.f;
 
+	/** Far off (her body's renderer: past 50 m) the tag just hangs with the neck, as off screen: the small brass tag is
+	 *  about a pixel there (and culled past 30 m below Cinematic), and its clink is heard to 15 m. */
+	void SetFar(bool bInFar) { bFar = bInFar; }
+
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void OnComponentDestroyed(bool bDestroyingHierarchy) override;
 
@@ -58,6 +62,7 @@ private:
 	FAnimalCollarSpec Spec;
 
 	bool bHaveState = false;
+	bool bFar = false;
 	FVector Pivot = FVector::ZeroVector;       // world, last step
 	FVector PivotVel = FVector::ZeroVector;
 	FVector Com = FVector::ZeroVector;         // the tag's centre of mass, world

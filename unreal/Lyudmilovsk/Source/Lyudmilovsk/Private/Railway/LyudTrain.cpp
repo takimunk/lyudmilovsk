@@ -452,7 +452,14 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 	for (int32 C = 0; C < Cars.Num(); C++)
 	{
 		const double Off = (double(Cars.Num() - 1) * 0.5 - C) * (CarLength + CarGap);
+		const double WasS = Cars[C].S;
 		Cars[C].S = Info.S + Off;
+		if (bShow && bCarsPlaced && !bJustShown && Cars[C].S == WasS)
+		{
+			// standing (a halt's dwell, laid up): already there, no two line lookups and ~35 child transforms a car
+			Old.Add(Cars[C].Root->GetComponentTransform());
+			continue;
+		}
 		if (bShow)
 		{
 			const FTransform T = CarFrame(Cars[C].S);
@@ -461,6 +468,7 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 			Cars[C].Root->SetWorldTransform(T, false, nullptr, bJustShown ? ETeleportType::TeleportPhysics : ETeleportType::None);
 		}
 	}
+	bCarsPlaced |= bShow;
 	if (!bShow)
 	{
 		// gone into the tunnel or the haze: its loops stop with it (they kept playing from the tunnel's end, under the
@@ -479,8 +487,17 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 	UpdateDoors(DeltaSeconds);
 	UpdateLights();
 	UpdateSound(DeltaSeconds, Prev);
-	// the wheels in the water (wake and spray)
-	if (Wake)
+	// the wheels in the water (wake and spray). Standing, or far past what the wake, the hiss and the gulls (600 m) ask
+	// of it, with nothing of it left to draw: no line lookups and sea samples for each of the train's wheels every frame
+	bool bWakeRests = false;
+	if (Wake && Wake->IsIdle() && Cars.Num() > 0 && Cars[Cars.Num() / 2].Root)
+	{
+		const APlayerCameraManager* WakeCam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+		const FVector CamAt = WakeCam ? WakeCam->GetCameraLocation() : FVector::ZeroVector;
+		bWakeRests = FMath::Abs(Info.Speed) < 0.1f
+			|| FVector::DistSquared(Cars[Cars.Num() / 2].Root->GetComponentLocation(), CamAt) > FMath::Square(90000.0);
+	}
+	if (Wake && !bWakeRests)
 	{
 		TArray<FVector>& Pts = WakeWheels;
 		Pts.Reset();
@@ -642,11 +659,22 @@ void ALyudTrain::UpdateLights()
 	const float Alt = S ? S->SunAltitude() : 20.f;
 	const float Dark = FMath::Clamp((4.f - Alt) / 8.f, 0.f, 1.f);       // 0 day .. 1 night
 	const float Dusk = FMath::Clamp((12.f - Alt) / 14.f, 0.f, 1.f);
+	const int32 LeadCar = Info.Dir >= 0 ? 0 : Cars.Num() - 1;
+	// a hundredth of the twilight is about a one per cent step of the lamps' brightness, too small to see; the full day
+	// and night values (0 and 1) are always reached exactly
+	auto Near = [](float Now, float Was) { return Now == Was || (FMath::Abs(Now - Was) < 0.01f && Now > 0.f && Now < 1.f); };
+	if (LeadCar == LitLead && CarMats.Num() == LitCars && Near(Dusk, LitDusk) && Near(Dark, LitDark))
+	{
+		return;
+	}
+	LitDusk = Dusk;
+	LitDark = Dark;
+	LitLead = LeadCar;
+	LitCars = CarMats.Num();
 	for (UPointLightComponent* L : CabinLights)
 	{
 		L->SetIntensity(150.f + 520.f * Dusk + 600.f * Dark);
 	}
-	const int32 LeadCar = Info.Dir >= 0 ? 0 : Cars.Num() - 1;
 	for (int32 C = 0; C < CarMats.Num(); C++)
 	{
 		const bool bLead = C == LeadCar;
@@ -687,23 +715,58 @@ void ALyudTrain::UpdateSound(float DeltaSeconds, const FLyudTrainInfo& Prev)
 			Through = FMath::Lerp(0.06f, 1.f, Scape->GetOutdoors());
 		}
 	}
+	// each setter sends a command to the audio thread: only when the value moved enough to be heard (standing at a
+	// halt or running at line speed, nothing moves)
+	auto Send = [](UAudioComponent* A, float Volume, float Pitch, float& SentVolume, float& SentPitch)
+	{
+		if (FMath::Abs(Volume - SentVolume) > 0.004f)
+		{
+			SentVolume = Volume;
+			A->SetVolumeMultiplier(Volume);
+		}
+		if (FMath::Abs(Pitch - SentPitch) > 0.002f)
+		{
+			SentPitch = Pitch;
+			A->SetPitchMultiplier(Pitch);
+		}
+	};
 	if (Motor)
 	{
-		if (!Motor->IsPlaying() && Info.bInService)
+		// out of service it was at volume 0 and kept playing: stopped instead
+		if (!Info.bInService)
 		{
-			Motor->Play();
+			if (Motor->IsPlaying())
+			{
+				Motor->Stop();
+			}
 		}
-		Motor->SetPitchMultiplier(0.45f + Speed / 16.f * 1.25f);
-		Motor->SetVolumeMultiplier(Through * (Info.bInService ? 0.12f + 0.5f * FMath::Min(1.f, Speed / 8.f) : 0.f));
+		else
+		{
+			Send(Motor, Through * (0.12f + 0.5f * FMath::Min(1.f, Speed / 8.f)), 0.45f + Speed / 16.f * 1.25f, SentMotorVolume, SentMotorPitch);
+			if (!Motor->IsPlaying())
+			{
+				Motor->Play();
+			}
+		}
 	}
 	if (Wheels)
 	{
-		if (!Wheels->IsPlaying() && Info.bInService)
+		// the rolling is silent standing still (a halt's dwell, the depot): stopped there, started again as it moves off
+		if (Speed < 0.02f)
 		{
-			Wheels->Play();
+			if (Wheels->IsPlaying())
+			{
+				Wheels->Stop();
+			}
 		}
-		Wheels->SetPitchMultiplier(0.7f + Speed / 16.f * 0.5f);
-		Wheels->SetVolumeMultiplier(Through * FMath::Min(1.f, Speed / 10.f) * 0.8f);
+		else if (Wheels->IsPlaying() || (Info.bInService && Speed > 0.05f))
+		{
+			Send(Wheels, Through * FMath::Min(1.f, Speed / 10.f) * 0.8f, 0.7f + Speed / 16.f * 0.5f, SentWheelsVolume, SentWheelsPitch);
+			if (!Wheels->IsPlaying())
+			{
+				Wheels->Play();
+			}
+		}
 	}
 	// ta-tan: each bogie over a rail joint
 	if (Speed > 0.5f)
@@ -918,7 +981,23 @@ int32 ALyudTrain::SeatInView() const
 	}
 	const FVector Eye = Cam->GetCameraLocation(), Look = Cam->GetCameraRotation().Vector();
 	const FVector Feet = Hero->GetActorLocation();
-	TArray<FVector> Taken;
+	auto InReach = [&](const FVector& Cushion)
+	{
+		return FVector::Dist2D(Cushion, Feet) <= 140.0 && FMath::Abs(Cushion.Z - Feet.Z) <= 150.0;
+	};
+	// The prompt asks this about seven times a second the whole ride, mostly with the player standing in a gangway or
+	// a vestibule away from the benches. The walk over all the town's bodies below (and its array) is only worth doing
+	// when some seat is within reach at all.
+	bool bAnyInReach = false;
+	for (int32 I = 0; I < Seats.Num() && !bAnyInReach; I++)
+	{
+		bAnyInReach = InReach(SeatWorld(I).TransformPosition(FVector(-24.0, 0.0, SeatHeight)));
+	}
+	if (!bAnyInReach)
+	{
+		return -1;
+	}
+	TArray<FVector, TInlineAllocator<64>> Taken;
 	for (TActorIterator<ANpcBody> It(GetWorld()); It; ++It)
 	{
 		if (!It->IsHidden())
@@ -932,7 +1011,7 @@ int32 ALyudTrain::SeatInView() const
 	{
 		const FTransform T = SeatWorld(I);
 		const FVector Cushion = T.TransformPosition(FVector(-24.0, 0.0, SeatHeight));
-		if (FVector::Dist2D(Cushion, Feet) > 140.0 || FMath::Abs(Cushion.Z - Feet.Z) > 150.0)
+		if (!InReach(Cushion))
 		{
 			continue;
 		}

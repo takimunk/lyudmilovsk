@@ -400,8 +400,16 @@ void ULyudPets::TickDogs(float DeltaTime, const FVector& Camera)
 		FVector Hand = At + FVector(0.0, 0.0, LyudPetsImpl::HandUp);
 		if (Body)
 		{
-			if (const USkeletalMeshComponent* Mesh = Body->FindComponentByClass<USkeletalMeshComponent>())
+			const USkeletalMeshComponent* Mesh = D.MeshBody.Get() == Body ? D.BodyMesh.Get() : nullptr;
+			if (!Mesh)
 			{
+				Mesh = Body->FindComponentByClass<USkeletalMeshComponent>();
+				D.MeshBody = Body;
+				D.BodyMesh = Mesh;
+			}
+			if (Mesh)
+			{
+				// (made once: a name built from text is hashed and looked up, for every dog out each frame)
 				static const FName HandL(TEXT("hand_l")), KnuckleL(TEXT("middle_01_l"));
 				if (Mesh->GetBoneIndex(HandL) != INDEX_NONE)
 				{

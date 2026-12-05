@@ -512,7 +512,23 @@ FText ULyudInventory::ItemDescription(FName Id)
 
 const FLyudItemDef* ULyudInventory::FindDef(FName Id)
 {
-	return AllDefs().FindByPredicate([Id](const FLyudItemDef& D) { return D.Id == Id; });
+	// by id in a map made once with the table (~250 items; asked every frame by the food, the feeder, the hand-held things,
+	// SlotOf for each worn thing): the first of a duplicated id wins, as the walk over the table had it
+	static const TMap<FName, int32> Index = []()
+	{
+		TMap<FName, int32> Out;
+		const TArray<FLyudItemDef>& Defs = AllDefs();
+		for (int32 I = 0; I < Defs.Num(); ++I)
+		{
+			if (!Out.Contains(Defs[I].Id))
+			{
+				Out.Add(Defs[I].Id, I);
+			}
+		}
+		return Out;
+	}();
+	const int32* I = Index.Find(Id);
+	return I ? &AllDefs()[*I] : nullptr;
 }
 
 // ------------------------------------------------------------------ the pocket
@@ -757,7 +773,15 @@ public:
 		];
 	}
 
-	void SetText(const FText& T) { Label->SetText(T); }
+	void SetText(const FText& T)
+	{
+		// Many prompts are handed over again every frame while the hero stands in reach, each time a freshly built FText:
+		// keep the current one when the words are the same, so the label is not re-measured and re-laid out every frame.
+		if (!Label->GetText().ToString().Equals(T.ToString(), ESearchCase::CaseSensitive))
+		{
+			Label->SetText(T);
+		}
+	}
 
 private:
 	TSharedPtr<STextBlock> Label;

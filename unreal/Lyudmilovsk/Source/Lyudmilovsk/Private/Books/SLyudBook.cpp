@@ -765,7 +765,16 @@ FText SLyudBookCatalog::StatusText() const
 	{
 		return FText::GetEmpty();
 	}
-	return LyudText::Get(TEXT("ui.books.on_loan"), { FStringFormatArg(B->Borrowed().Num()), FStringFormatArg(ULyudBooks::MaxBorrowed) });
+	// formatted only when the count or the language changes
+	const int32 N = B->Borrowed().Num();
+	const FString* Lang = &LyudText::Language();
+	if (N != StatusCount || Lang != StatusLanguage)
+	{
+		StatusCount = N;
+		StatusLanguage = Lang;
+		StatusShown = LyudText::Get(TEXT("ui.books.on_loan"), { FStringFormatArg(N), FStringFormatArg(ULyudBooks::MaxBorrowed) });
+	}
+	return StatusShown;
 }
 
 void SLyudBookCatalog::Refill()

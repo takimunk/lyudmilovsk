@@ -144,7 +144,7 @@ public:
 	/** The day each book on loan was taken (DayOf). */
 	UPROPERTY(SaveGame)
 	TMap<FString, int32> BorrowDays;
-	/** Loans the librarian has written about already ("<key>@<day taken>"). */
+	/** Loans the librarian has written about already ("<key>@<day taken>"); a book's marks go when it is returned. */
 	UPROPERTY(SaveGame)
 	TArray<FString> OverdueNoticed;
 	UPROPERTY(SaveGame)

@@ -153,6 +153,8 @@ private:
 		/** The version of the shared bake the component shows now (-1: none yet). */
 		int32 Version = -1;
 		bool bInstancesAdded = false;
+		/** Its species has something to do with it (Interactive), looked up once rather than per tree per tick. */
+		bool bInteractive = false;
 	};
 
 	float CurrentDay() const;
@@ -173,6 +175,15 @@ private:
 	FBox TreeBounds = FBox(ForceInit);
 	int32 LiveCount = 0;
 	int32 Applied = 0;
+	/** UpdateLive's list of trees to swap in, kept between ticks so the walk allocates nothing. */
+	TArray<TPair<double, int32>> WantedScratch;
+	/** The last full walk of UpdateLive: where the camera was, when, and what it left (settled: nothing to do until something changes). */
+	FVector WalkCamera = FVector::ZeroVector;
+	double WalkTime = -1.0;
+	int32 WalkApplied = -1;
+	int32 WalkLive = -1;
+	int32 WalkMaxLive = -1;
+	bool bWalkSettled = false;
 	/** What ApplyQuality last put on the components. */
 	float AppliedDraw = -1.f;
 	int32 AppliedShadows = -1;

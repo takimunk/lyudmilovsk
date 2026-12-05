@@ -10,6 +10,7 @@
 #include "StaticMeshAttributes.h"
 #include "StaticMeshResources.h"
 #include "TextureResource.h"
+#include "UObject/Package.h"
 
 namespace
 {
@@ -194,6 +195,34 @@ namespace
 
 	// --- textures
 
+	/** The next mip level down of a W x H level: box-filtered (normals renormalised). */
+	TArray<FColor> NextMip(const TArray<FColor>& Pixels, int32 W, int32 H, bool bNormal)
+	{
+		const int32 W2 = FMath::Max(W / 2, 1), H2 = FMath::Max(H / 2, 1);
+		TArray<FColor> Next;
+		Next.SetNumUninitialized(W2 * H2);
+		for (int32 Y = 0; Y < H2; Y++)
+		{
+			for (int32 X = 0; X < W2; X++)
+			{
+				FVector4f Sum(0, 0, 0, 0);
+				for (int32 K = 0; K < 4; K++)
+				{
+					const FColor& C = Pixels[FMath::Min(Y * 2 + K / 2, H - 1) * W + FMath::Min(X * 2 + K % 2, W - 1)];
+					Sum += FVector4f(C.R, C.G, C.B, C.A);
+				}
+				Sum *= 0.25f;
+				if (bNormal)
+				{
+					const FVector3f Nn = FVector3f(Sum.X / 127.5f - 1.f, Sum.Y / 127.5f - 1.f, Sum.Z / 127.5f - 1.f).GetSafeNormal();
+					Sum = FVector4f((Nn.X + 1.f) * 127.5f, (Nn.Y + 1.f) * 127.5f, (Nn.Z + 1.f) * 127.5f, 255.f);
+				}
+				Next[Y * W2 + X] = FColor((uint8)FMath::RoundToInt(Sum.X), (uint8)FMath::RoundToInt(Sum.Y), (uint8)FMath::RoundToInt(Sum.Z), (uint8)FMath::RoundToInt(Sum.W));
+			}
+		}
+		return Next;
+	}
+
 	UTexture2D* MakeTexture(UObject* Outer, int32 W, int32 H, TArray<FColor> Pixels, bool bSRGB, bool bNormal)
 	{
 		UTexture2D* T = UTexture2D::CreateTransient(W, H, PF_B8G8R8A8);
@@ -211,35 +240,65 @@ namespace
 			FMemory::Memcpy(Data, Pixels.GetData(), (SIZE_T)W * H * 4);
 			Mip->BulkData.Unlock();
 			if (W == 1 && H == 1) break;
-			// box-filter the next level down (normals renormalised)
-			const int32 W2 = FMath::Max(W / 2, 1), H2 = FMath::Max(H / 2, 1);
-			TArray<FColor> Next;
-			Next.SetNumUninitialized(W2 * H2);
-			for (int32 Y = 0; Y < H2; Y++)
-			{
-				for (int32 X = 0; X < W2; X++)
-				{
-					FVector4f Sum(0, 0, 0, 0);
-					for (int32 K = 0; K < 4; K++)
-					{
-						const FColor& C = Pixels[FMath::Min(Y * 2 + K / 2, H - 1) * W + FMath::Min(X * 2 + K % 2, W - 1)];
-						Sum += FVector4f(C.R, C.G, C.B, C.A);
-					}
-					Sum *= 0.25f;
-					if (bNormal)
-					{
-						const FVector3f Nn = FVector3f(Sum.X / 127.5f - 1.f, Sum.Y / 127.5f - 1.f, Sum.Z / 127.5f - 1.f).GetSafeNormal();
-						Sum = FVector4f((Nn.X + 1.f) * 127.5f, (Nn.Y + 1.f) * 127.5f, (Nn.Z + 1.f) * 127.5f, 255.f);
-					}
-					Next[Y * W2 + X] = FColor((uint8)FMath::RoundToInt(Sum.X), (uint8)FMath::RoundToInt(Sum.Y), (uint8)FMath::RoundToInt(Sum.Z), (uint8)FMath::RoundToInt(Sum.W));
-				}
-			}
-			Pixels = MoveTemp(Next);
-			W = W2;
-			H = H2;
+			Pixels = NextMip(Pixels, W, H, bNormal);
+			W = FMath::Max(W / 2, 1);
+			H = FMath::Max(H / 2, 1);
 		}
+		// The mips' bulk data stays in memory after the upload: a transient texture cannot be reloaded from disk, so the
+		// engine keeps its CPU copy (as large as the texture on the GPU) for when the resource is made again. Marking it
+		// BULKDATA_SingleUse before UpdateResource would let the first upload discard it, but any later UpdateResource
+		// (an engine-side texture refresh, the editor) would then find no pixels; that is left alone until it can be tried
+		// in the engine, and sharing the textures per species (SharedLeafDetail, the bake cache) is what keeps them few.
 		T->UpdateResource();
 		return T;
+	}
+
+	/**
+	 * Refills a texture MakeTexture made (same size, colour, non-normal) with new pixels in place: every mip's CPU copy is
+	 * rewritten (so a later UpdateResource shows the new pixels) and every mip is uploaded over the live GPU texture, as
+	 * the city's window lights do. False, touching nothing, when T doesn't fit; the caller then makes a new texture.
+	 */
+	bool RefillTexture(UTexture2D* T, int32 W, int32 H, const TArray<FColor>& Level0)
+	{
+		FTexturePlatformData* PD = T ? T->GetPlatformData() : nullptr;
+		if (!PD || !T->GetResource() || T->GetSizeX() != W || T->GetSizeY() != H || Level0.Num() != W * H)
+		{
+			return false;
+		}
+		int32 Levels = 1;
+		for (int32 Lw = W, Lh = H; Lw > 1 || Lh > 1; Lw = FMath::Max(Lw / 2, 1), Lh = FMath::Max(Lh / 2, 1)) Levels++;
+		if (PD->Mips.Num() != Levels)
+		{
+			return false;
+		}
+		TArray<FColor> Pixels = Level0;
+		for (int32 Level = 0; Level < Levels; Level++)
+		{
+			const int32 Bytes = W * H * 4;
+			FTexture2DMipMap& Mip = PD->Mips[Level];
+			if (void* Data = Mip.BulkData.Lock(LOCK_READ_WRITE))
+			{
+				FMemory::Memcpy(Data, Pixels.GetData(), Bytes);
+			}
+			Mip.BulkData.Unlock();
+			// the copy outlives the render command
+			uint8* Copy = new uint8[Bytes];
+			FMemory::Memcpy(Copy, Pixels.GetData(), Bytes);
+			FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, W, H);
+			T->UpdateTextureRegions(Level, 1, Region, W * 4, 4, Copy,
+				[](uint8* SrcData, const FUpdateTextureRegion2D* Regions)
+				{
+					delete[] SrcData;
+					delete Regions;
+				});
+			if (Level + 1 < Levels)
+			{
+				Pixels = NextMip(Pixels, W, H, false);
+				W = FMath::Max(W / 2, 1);
+				H = FMath::Max(H / 2, 1);
+			}
+		}
+		return true;
 	}
 
 	/** Value noise that tiles with period (Px, Py) lattice cells over the unit square. */
@@ -662,7 +721,13 @@ static UStaticMesh* BuildWoodImpl(UObject* Outer, UStaticMesh* Mesh, const TArra
 			File.Append(Mask);
 			FFileHelper::SaveArrayToFile(File, *FString::Printf(TEXT("%s/mask_%u.pgm"), *Dump, Seed));
 		}
-		*OutScarMask = MakeTexture(Outer, MaskSize, MaskSize, MoveTemp(Px), true, false);
+		// a plant rebuilding its wood (every growth step of a time-lapse, a forest swap) refills the mask it already has
+		// instead of making a new 1024² texture (and CPU copy) each time for the GC to find
+		UTexture2D* Existing = *OutScarMask;
+		if (!Existing || !Existing->SRGB || !RefillTexture(Existing, MaskSize, MaskSize, Px))
+		{
+			*OutScarMask = MakeTexture(Outer, MaskSize, MaskSize, MoveTemp(Px), true, false);
+		}
 	}
 	if (OutData)
 	{
@@ -1303,7 +1368,10 @@ namespace
 		TVertexInstanceAttributesRef<float> VSign = Attr.GetVertexInstanceBinormalSigns();
 		TVertexInstanceAttributesRef<FVector2f> VUV = Attr.GetVertexInstanceUVs();
 		TVertexInstanceAttributesRef<FVector4f> VCol = Attr.GetVertexInstanceColors();
-		VUV.SetNumChannels(2);
+		// one UV channel: on a baked tree UV 1 is all zeros (its wood has no scar mask, BuildWoodImpl gets no OutScarMask), and
+		// the only plant material that reads UV 1, M_PlantBark, samples ScarMask with it, which the bake never sets (engine
+		// Black), so the shader reading UV 0 there instead draws the same; 4 bytes less on every vertex of every kind
+		VUV.SetNumChannels(1);
 		const FMeshData* Parts[4] = { &Wood, &Leaf, &Card, &Bloom };
 		const TCHAR* Slots[4] = { TEXT("Wood"), TEXT("Leaf"), TEXT("Card"), TEXT("Bloom") };
 		for (int32 Part = 0; Part < 4; Part++)
@@ -1328,7 +1396,6 @@ namespace
 				VTan[VI] = T;
 				VSign[VI] = 1.f;
 				VUV.Set(VI, 0, D.UV[I]);
-				VUV.Set(VI, 1, D.UV1[I]);
 				VCol[VI] = D.Col[I];
 				Inst.Add(VI);
 			}
@@ -1446,6 +1513,8 @@ PlantMeshes::FTreeBake PlantMeshes::FinishTreeBake(UObject* Outer, const FPlantS
 	Params.bBuildSimpleCollision = false;
 	Params.bCommitMeshDescription = false;
 	Params.bFastBuild = true;
+	// nothing reads a baked tree's vertices on the CPU (no collision, no queries): the vertex and index data live on the GPU only
+	Params.bAllowCpuAccess = false;
 	// all four LODs, or the far ones only (Prep.FirstLod): the mesh's LOD L is LOD L + First of the four
 	const int32 First = FMath::Clamp(Prep.FirstLod, 0, 3);
 	TArray<const FMeshDescription*> Descriptions;
@@ -1490,4 +1559,20 @@ PlantMeshes::FTreeBake PlantMeshes::BuildTreeBake(UObject* Outer, const FPlantSp
 UTexture2D* PlantMeshes::MakeTextureFromPixels(UObject* Outer, int32 W, int32 H, TArray<FColor> Pixels, bool bSRGB)
 {
 	return MakeTexture(Outer, W, H, MoveTemp(Pixels), bSRGB, false);
+}
+
+UTexture2D* PlantMeshes::SharedLeafDetail(const FPlantSpecies& S)
+{
+	// keyed by the species' name: a library species' leaf shape never changes, so the painting does not depend on who asks
+	static TMap<FName, TWeakObjectPtr<UTexture2D>> Shared;
+	if (UTexture2D* Found = Shared.FindRef(S.Name).Get())
+	{
+		return Found;
+	}
+	// rooted: a 256 px texture per species, and held only by its users it was collected with the last of them (the forest
+	// floor's and the vines' kinds come and go with the camera) and painted again on the next pass
+	UTexture2D* Made = BuildLeafDetail(GetTransientPackage(), S.Leaf);
+	if (Made) Made->AddToRoot();
+	Shared.Add(S.Name, Made);
+	return Made;
 }

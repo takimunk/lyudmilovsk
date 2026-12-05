@@ -189,6 +189,9 @@ ALyudDinerDish::ALyudDinerDish()
 		// small and moving when held: out of Lumen (docs/benchmark.md)
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
+		// A plate or a cup on a table is tiny decor: not tested or drawn past 40 m (16 m on Low, r.ViewDistanceScale
+		// 0.4), farther than across the hall; every part alike, so the food never floats without its plate.
+		C->SetCullDistance(4000.f);
 		return C;
 	};
 	Vessel = Part(TEXT("Vessel"));

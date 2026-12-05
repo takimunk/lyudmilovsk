@@ -86,10 +86,23 @@ static TAutoConsoleVariable<int32> CVarPeople(TEXT("lyud.People"), 1,
 	TEXT("The people's life (UPeopleLifeSubsystem): 1 on, 0 off (the club's people stay at their stations as placed)."));
 static TAutoConsoleVariable<float> CVarPeopleDraw(TEXT("lyud.People.DrawDistance"), 150.f,
 	TEXT("People outdoors are drawn within this many metres of the camera (indoors within 40 m; graphics levels: View distance)."), ECVF_Scalability);
+// the graphics levels (Config/DefaultScalability.ini, View distance) set both: every townsperson drawn is a skinned body with
+// its clothes and materials, held in a pool per look, so their number is what the town's crowd costs in memory and in the
+// render thread's work, whatever the resolution
 static TAutoConsoleVariable<int32> CVarPeopleTownBodies(TEXT("lyud.People.TownBodies"), 48,
-	TEXT("At most this many townsfolk are drawn at once, the nearest to the camera (docs/town_life.md); the rest live unseen."));
+	TEXT("At most this many townsfolk are drawn at once, the nearest to the camera (docs/town_life.md); the rest live unseen (graphics levels: View distance)."), ECVF_Scalability);
+// a body handed back by a townsperson waits, hidden, for the next one of its look to come near: enough are kept for the
+// crowd's edge to change hands without spawning, not every body a crowd ever needed
+static TAutoConsoleVariable<int32> CVarPeopleParkedBodies(TEXT("lyud.People.ParkedBodies"), 24,
+	TEXT("Hard ceiling of hidden townsfolk bodies kept for reuse; past it the longest parked is destroyed at once, two every quarter second (lyud.People.SpareBodies: how many are kept past 10 s)."), ECVF_Default);
+// the warm spares: past this many parked bodies the longest parked go after a short wait, so a parked body's mesh and
+// textures (TEXTUREGROUP_Character) are freed instead of held by the pool for minutes; ParkedBodies stays the hard ceiling
+static TAutoConsoleVariable<int32> CVarPeopleSpareBodies(TEXT("lyud.People.SpareBodies"), 8,
+	TEXT("Hidden townsfolk bodies kept loaded for reuse; past it the longest parked (for over 10 s) is destroyed, its model and textures freed (lyud.People.ParkedBodies: the hard ceiling)."), ECVF_Default);
+static TAutoConsoleVariable<float> CVarPeopleParkedMinutes(TEXT("lyud.People.ParkedMinutes"), 3.f,
+	TEXT("A hidden townsfolk body unused for this many minutes is destroyed, unless it is one of the last two of its look."), ECVF_Default);
 static TAutoConsoleVariable<float> CVarPeopleTownDraw(TEXT("lyud.People.TownDrawDistance"), 110.f,
-	TEXT("Townsfolk are drawn within this many metres of the camera (the story's people: lyud.People.DrawDistance)."));
+	TEXT("Townsfolk are drawn within this many metres of the camera (the story's people: lyud.People.DrawDistance; graphics levels: View distance)."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarPeopleAnyMap(TEXT("lyud.People.AnyMap"), 0,
 	TEXT("1: run the people's life in any game map (the town's data), not only Lvl_Scene01."));
 
@@ -301,7 +314,7 @@ void UPeopleLifeSubsystem::Stop()
 	}
 	TownBodies.Reset();
 	TownPool.Reset();
-	OwnParked.Reset();
+	Parked.Reset();
 	TownNear.Reset();
 	Manners.Reset();
 	if (PropLoad.IsValid())
@@ -324,6 +337,7 @@ void UPeopleLifeSubsystem::Stop()
 	ClubActors.Reset();
 	ClubSlotActors.Reset();
 	GroundCache.Reset();
+	DriveOwed.Reset();
 	for (AActor* Stray : StrayActors)
 	{
 		ShowPlaced(Stray, true);
@@ -489,7 +503,7 @@ void UPeopleLifeSubsystem::PresentTrainRider(int32 Id, const FVector& Cam, float
 			Body = BodyFor(Id);
 			if (Body)
 			{
-				Body->SetActorHiddenInGame(false);
+				Body->SetShown(true);
 				Body->SetManner(0, 0, 0.f, -1.f, false, nullptr, nullptr);      // no frozen manner prop on the train (Present)
 				Body->Drive(At, T.Rotator().Yaw, EPersonPose::Sit, 0, 0.f, ALyudTrain::SeatHeight, DeltaTime, true);
 			}
@@ -504,7 +518,7 @@ void UPeopleLifeSubsystem::PresentTrainRider(int32 Id, const FVector& Cam, float
 	}
 	else if (Body)
 	{
-		Body->SetActorHiddenInGame(true);
+		Body->SetShown(false);
 	}
 }
 
@@ -956,8 +970,18 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 				while (Free->Num() > 0)
 				{
 					ANpcBody* Pooled = Free->Pop(EAllowShrinking::No);
+					// no longer parked (the newest are taken most often: looked for from the end)
+					for (int32 K = Parked.Num() - 1; K >= 0; K--)
+					{
+						if (Parked[K].Body.Get() == Pooled)
+						{
+							Parked.RemoveAt(K, 1, EAllowShrinking::No);
+							break;
+						}
+					}
 					if (IsValid(Pooled))
 					{
+						Pooled->Mesh->SetComponentTickEnabled(true);
 						Pooled->ResetForNewPerson();
 						Pooled->ForgetPose();
 						Bodies[Id] = Pooled;
@@ -1005,17 +1029,15 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 			// many of them about: cheaper animation far off, out of Lumen's scene (perf checklist: moving meshes)
 			Body->Tags.Add(TEXT("Townsfolk"));
 			Body->Mesh->bEnableUpdateRateOptimizations = true;
-			if (FAnimUpdateRateParameters* Rate = LyudMotion::Smooth() ? Body->Mesh->AnimUpdateRateParams : nullptr)
-			{
-				// every frame within ~20 m, every second one to ~45 m, every third beyond, the frames between interpolated
-				// (the engine's own thresholds drop to every third from ~8 m: a street of people moving in jerks)
-				Rate->BaseVisibleDistanceFactorThesholds = { 0.05f, 0.022f };
-				Rate->MaxEvalRateForInterpolation = 4;
-			}
 			Body->Mesh->bAffectDynamicIndirectLighting = false;
 			Body->Mesh->bAffectDistanceFieldLighting = false;
 			TownBodies.Add(Body);
 		}
+		// The story's people walking about the town too: with the thresholds of UseCrowdUpdateRate a body is posed every
+		// frame wherever its face can be made out, and the club's regulars and anyone talked to stand well inside that; their
+		// poses across a square were worked out every frame all the same. (Not with the engine's own thresholds, without
+		// lyud.Anim.Smooth: those go to every third frame from ~8 m.)
+		Body->UseCrowdUpdateRate();
 #if LYUD_HAS_DOORS
 		// doors open in front of them and shut behind them
 		if (ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this))
@@ -1046,6 +1068,12 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		TownPickTimer = 0.25f;
 		PickTownBodies(Cam, FMath::Min(Draw, CVarPeopleTownDraw.GetValueOnGameThread() * 100.f));
 	}
+	ParkedTrimTimer -= DeltaTime;
+	if (ParkedTrimTimer <= 0.f)
+	{
+		// soon again while there is more to do (two at most a pass: no frame destroys a crowd's worth of bodies)
+		ParkedTrimTimer = TrimParked() ? 0.25f : 2.f;
+	}
 	PlacedShown.Reset();
 	// manners (docs/town_manners.md): whoever is drawn by Drive below keeps or picks theirs
 	LP::FManners* Mn = Manners.Get();
@@ -1070,6 +1098,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		}
 		MNow.SkyShow = SkyShow;
 	}
+	PresentFrame++;
 	bool bOwnerHere = false;
 	// looked up once a frame, not for every person drawn
 	ULyudBikeSubsystem* BikeSys = ULyudBikeSubsystem::Get(this);
@@ -1078,24 +1107,25 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		const LP::FSlot* Sl = P.Slot >= 0 ? &S.Slots[P.Slot] : nullptr;
 		const bool bAtSlot = P.State == LP::EState::Doing || P.State == LP::EState::Settling;
 		// the owner at his booth: the scene's ABoothOwner (window, trade)
-		if (P.Key == "owner" && Owner && Sl && Sl->Kind == "booth" && bAtSlot)
+		// (the cheap tests first: the strings are compared for the few at a slot, not for each of the town's people every frame)
+		if (Owner && Sl && bAtSlot && P.Key == "owner" && Sl->Kind == "booth")
 		{
 			bOwnerHere = true;
 			if (P.Id < Bodies.Num() && Bodies[P.Id])
 			{
-				Bodies[P.Id]->SetActorHiddenInGame(true);
+				Bodies[P.Id]->SetShown(false);
 			}
 			continue;
 		}
 		// at their own station: the scene's own actor of them sits there
-		if (Sl && Sl->Kind == "club_seat" && P.State == LP::EState::Doing && Sl->Tag == P.ClubSeat)
+		if (Sl && P.State == LP::EState::Doing && Sl->Kind == "club_seat" && Sl->Tag == P.ClubSeat)
 		{
 			if (AActor* Club = ClubSlotActors.IsValidIndex(P.Slot) ? ClubSlotActors[P.Slot].Get() : nullptr)
 			{
 				PlacedShown.Add(Club);
 				if (P.Id < Bodies.Num() && Bodies[P.Id])
 				{
-					Bodies[P.Id]->SetActorHiddenInGame(true);
+					Bodies[P.Id]->SetShown(false);
 				}
 				continue;
 			}
@@ -1106,7 +1136,11 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			PresentTrainRider(P.Id, Cam, Draw, DeltaTime);
 			continue;
 		}
-		TrainSeats.Remove(P.Id);
+		// (a seat on a train is only held while somebody rides one: no hash lookup for everybody else every frame)
+		if (TrainSeats.Num() > 0)
+		{
+			TrainSeats.Remove(P.Id);
+		}
 		// riding the cable car: on its platform waiting, or seated in a cabin (ULyudTransportSubsystem places them)
 		if (P.State == LP::EState::Riding && P.bRideExternal && Transport)
 		{
@@ -1124,7 +1158,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			if (Body)
 			{
 				const bool bWasHidden = Body->IsHidden();
-				Body->SetActorHiddenInGame(!bShowRider);
+				Body->SetShown(bShowRider);
 				if (bShowRider)
 				{
 					// no manner while carried (none is told here): not the last one's prop and gesture frozen at its moment
@@ -1152,7 +1186,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			continue;
 		}
 		const bool bWasHidden = Body->IsHidden();
-		Body->SetActorHiddenInGame(!bShow);
+		Body->SetShown(bShow);
 		if (!bShow)
 		{
 			continue;
@@ -1198,7 +1232,12 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			// the lower of the two
 			const bool bOnSeat = Sl && P.State != LP::EState::Going && P.Pose != LP::EPose::Stand && P.Pose != LP::EPose::Walk
 				&& P.Pose != LP::EPose::Talk && P.Pose != LP::EPose::Look;
-			if (!G.At.Equals(Loc, 0.5f) || G.Age > (bOnSeat ? 3.f : 0.25f))
+			// Within 25 m every step a walker takes is traced again, as before. Further off the ground found is kept until they
+			// have gone 15 cm from where it was traced (a walker's few frames): a kerb's edge there is met a moment late, and
+			// the body's own height spring (Drive) smooths it in the same way, where a few centimetres are under a pixel. A
+			// street of walkers traced every frame each was most of this loop's cost.
+			const float Moved = Dist < 2500.f ? 0.5f : 15.f;
+			if (!G.At.Equals(Loc, Moved) || G.Age > (bOnSeat ? 3.f : 0.25f))
 			{
 				FHitResult Hit;
 				FCollisionQueryParams Q(SCENE_QUERY_STAT(PeopleGround), false);
@@ -1281,7 +1320,22 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				}
 			}
 			Yaw = PresentChess(P, Body, At, SeatH, Yaw);
-			Body->Drive(At, Yaw, (EPersonPose)(uint8)P.Pose, Transit, P.Speed * 100.f, SeatH, DeltaTime, bWasHidden);
+			// Past 50 m a body is driven every third frame (a third of the people each frame, by their id), with the time it is
+			// owed: placing the actor moves its mesh and every part hung on it, and the clips, the gesture and the prop in the
+			// hand are told again. There the engine already works out the pose every third frame (the townsfolk's update rate,
+			// BodyFor), so the walk keeps its speed and its springs their time, and a step of a few centimetres is under a
+			// pixel. Nearer, and the frame a body appears, it is driven every frame as before.
+			if (DriveOwed.Num() <= P.Id)
+			{
+				DriveOwed.SetNumZeroed(P.Id + 1);
+			}
+			float& Owed = DriveOwed[P.Id];
+			Owed = bWasHidden ? DeltaTime : Owed + DeltaTime;
+			if (bWasHidden || Dist < 5000.f || (PresentFrame + (uint32)P.Id) % 3u == 0u || Owed > 0.25f)
+			{
+				Body->Drive(At, Yaw, (EPersonPose)(uint8)P.Pose, Transit, P.Speed * 100.f, SeatH, Owed, bWasHidden);
+				Owed = 0.f;
+			}
 		}
 	}
 	UpdateManners(DeltaTime);
@@ -1595,7 +1649,7 @@ void UPeopleLifeSubsystem::ReleaseBody(int32 Id)
 		// kept, hidden, never handed to another person of the same look
 		if (!Body->IsHidden())
 		{
-			Body->SetActorHiddenInGame(true);
+			Body->SetShown(false);
 			if (Manners)
 			{
 				Manners->Release(Id, MannerClock);
@@ -1609,38 +1663,80 @@ void UPeopleLifeSubsystem::ReleaseBody(int32 Id)
 		Manners->Release(Id, MannerClock);
 	}
 	Body->SetPutDown(nullptr, FVector::ZeroVector, FRotator::ZeroRotator);
-	const bool bOwnLook = ShownModels.IsValidIndex(Id) && Sim && Id < (int32)Sim->People.size() && ShownModels[Id] != UTF8_TO_TCHAR(Sim->People[Id].Mesh.c_str());
 	Body->SetActorHiddenInGame(true);
+	// parked, its mesh doesn't tick at all till BodyFor hands it out again: hidden it already worked out no pose
+	// (OnlyTickPoseWhenRendered), but its tick was still scheduled every frame for each body in the pool
+	Body->Mesh->SetComponentTickEnabled(false);
 	TownPool.FindOrAdd(Body->MeshName).Add(Body);
-	if (!bOwnLook)
+	// a look of their own nobody else wears goes the same way: only they can take the body back, and in a crowd the
+	// nearest ones change all the time, so the longest parked of all go first, not the one just handed back
+	// (TrimParked, from Present, keeps their number down a little later: a step indoors and back out again finds the
+	// whole crowd's bodies still parked)
+	Parked.Add({ TWeakObjectPtr<ANpcBody>(Body), GetWorld()->GetRealTimeSeconds() });
+}
+
+bool UPeopleLifeSubsystem::TrimParked()
+{
+	const double Now = GetWorld()->GetRealTimeSeconds();
+	// over the hard ceiling (lyud.People.ParkedBodies): the longest parked go first, however recently; over the spares
+	// (lyud.People.SpareBodies): the longest parked go once parked for 10 s (a body handed back a moment ago is the
+	// likeliest to be wanted again). A destroyed body lets go of its mesh: a look of its own is freed with its textures
+	// (BodyFor gave its prefetch up), a shared look stays held by the prefetch for the next of that look.
+	const int32 Ceiling = FMath::Max(0, CVarPeopleParkedBodies.GetValueOnGameThread());
+	const int32 Spares = FMath::Clamp(CVarPeopleSpareBodies.GetValueOnGameThread(), 0, Ceiling);
+	int32 Gone = 0;
+	while (Gone < 2 && Parked.Num() > 0
+		&& (Parked.Num() > Ceiling || (Parked.Num() > Spares && Now - Parked[0].Since >= 10.0)))
 	{
-		return;
+		Gone += DestroyParked(0) ? 1 : 0;
 	}
-	// a look of their own nobody else wears: only they can take the body back, so just the last few of these are kept
-	// (in a crowd the nearest ones change all the time: no spawning and destroying a body on each change), the oldest goes
-	const int32 MaxOwnParked = 32;
-	OwnParked.Remove(TWeakObjectPtr<ANpcBody>(Body));
-	OwnParked.Add(TWeakObjectPtr<ANpcBody>(Body));
-	while (OwnParked.Num() > MaxOwnParked)
+	if (Gone > 0)
 	{
-		ANpcBody* Old = OwnParked[0].Get();
-		OwnParked.RemoveAt(0);
-		if (!Old)
+		return true;
+	}
+	// a body parked a long while beyond the last two of its look (kept for the next of that look to come near without a
+	// spawn): what is left of a crowd that has gone
+	const int32 Reserve = 2;
+	const double MaxAge = FMath::Max(0.f, CVarPeopleParkedMinutes.GetValueOnGameThread()) * 60.0;
+	for (int32 I = 0; I < Parked.Num(); I++)
+	{
+		if (Now - Parked[I].Since < MaxAge)
 		{
-			continue;
+			break;      // the longest parked first: the rest are newer
 		}
-		const FString OldModel = Old->MeshName;
-		TArray<TObjectPtr<ANpcBody>>* Free = TownPool.Find(OldModel);
-		if (Free && Free->Remove(Old) > 0)      // still parked: not taken back since
+		ANpcBody* Old = Parked[I].Body.Get();
+		const TArray<TObjectPtr<ANpcBody>>* Free = Old ? TownPool.Find(Old->MeshName) : nullptr;
+		if (!Old || !Free || !Free->Contains(Old))
 		{
-			if (Free->Num() == 0)
-			{
-				TownPool.Remove(OldModel);
-			}
-			TownBodies.RemoveSwap(Old, EAllowShrinking::No);
-			Old->Destroy();
+			// no longer parked: only forgotten
+			Parked.RemoveAt(I--, 1, EAllowShrinking::No);
+		}
+		else if (Free->Num() > Reserve)
+		{
+			return DestroyParked(I);
 		}
 	}
+	return false;
+}
+
+bool UPeopleLifeSubsystem::DestroyParked(int32 Index)
+{
+	ANpcBody* Old = Parked[Index].Body.Get();
+	Parked.RemoveAt(Index, 1, EAllowShrinking::No);
+	if (!Old)
+	{
+		return false;
+	}
+	// still in its look's pool (BodyFor forgets a body it takes back here): nobody else holds it, Bodies[] and the
+	// manners let go of it when it was parked, and TownBodies is what kept it from GC
+	TArray<TObjectPtr<ANpcBody>>* Free = TownPool.Find(Old->MeshName);
+	if (Free && Free->Remove(Old) > 0)
+	{
+		TownBodies.RemoveSwap(Old, EAllowShrinking::No);
+		Old->Destroy();
+		return true;
+	}
+	return false;
 }
 
 void UPeopleLifeSubsystem::BindLights()
@@ -1893,7 +1989,7 @@ void UPeopleLifeSubsystem::SetPresentedExternally(int32 Id, bool bExternal)
 	Sim->People[Id].bExternal = bExternal;
 	if (bExternal && Id < Bodies.Num() && Bodies[Id])
 	{
-		Bodies[Id]->SetActorHiddenInGame(true);
+		Bodies[Id]->SetShown(false);
 	}
 }
 
@@ -2050,21 +2146,35 @@ bool UPeopleLifeSubsystem::GetPerson(int32 Id, FPersonInfo& Out) const
 		Out.Needs.Add(FName(LP::NeedName((LP::ENeed)N)), P.N[N]);
 	}
 	Out.Partner = P.Partner;
-	Out.Actor = nullptr;
+	Out.Actor = GetPersonActor(Id);
+	return true;
+}
+
+AActor* UPeopleLifeSubsystem::GetPersonActor(int32 Id) const
+{
+	if (!Sim || Id < 0 || Id >= (int32)Sim->People.size())
+	{
+		return nullptr;
+	}
+	const LP::FWorld& S = *Sim;
+	const LP::FPerson& P = S.People[Id];
 	if (P.Key == "owner" && Owner && !Owner->IsAway())
 	{
-		Out.Actor = Owner;
+		return Owner;
 	}
-	else if (P.Slot >= 0 && S.Slots[P.Slot].Tag == P.ClubSeat && ClubActors.Contains(UTF8_TO_TCHAR(P.ClubSeat.c_str()))
-		&& !ClubActors[UTF8_TO_TCHAR(P.ClubSeat.c_str())]->IsHidden())
+	if (P.Slot >= 0 && S.Slots[P.Slot].Tag == P.ClubSeat)
 	{
-		Out.Actor = ClubActors[UTF8_TO_TCHAR(P.ClubSeat.c_str())];
+		const TObjectPtr<AActor>* Seat = ClubActors.Find(UTF8_TO_TCHAR(P.ClubSeat.c_str()));
+		if (Seat && *Seat && !(*Seat)->IsHidden())
+		{
+			return *Seat;
+		}
 	}
-	else if (Id < Bodies.Num() && Bodies[Id] && !Bodies[Id]->IsHidden())
+	if (Id < Bodies.Num() && Bodies[Id] && !Bodies[Id]->IsHidden())
 	{
-		Out.Actor = Bodies[Id];
+		return Bodies[Id];
 	}
-	return true;
+	return nullptr;
 }
 
 bool UPeopleLifeSubsystem::Order(int32 Id, const FString& Activity, const FString& PlaceId)
@@ -2505,6 +2615,27 @@ void UPeopleLifeSubsystem::ForceManner(FName Manner)
 
 // --- a body -------------------------------------------------------------------------------------------
 
+namespace
+{
+	/** The clip and bone names a body asks for as it is driven, made once. An FName made from text hashes it and looks it up in
+	 *  the engine's name table; Drive asked for several of them every frame for every body drawn (a stand alone made four, a
+	 *  talk six). */
+	struct FNpcNames
+	{
+		const FName Walk{ TEXT("Walk") }, Run{ TEXT("Run") }, Push{ TEXT("Push") }, SitDown{ TEXT("SitDown") }, StandUp{ TEXT("StandUp") },
+			LieDown{ TEXT("LieDown") }, GetUp{ TEXT("GetUp") }, Talk{ TEXT("Talk") }, Nod{ TEXT("Nod") }, FoldArms{ TEXT("FoldArms") },
+			Look{ TEXT("Look") }, StandIdle{ TEXT("StandIdle") }, Sit{ TEXT("Sit") }, SitIdle{ TEXT("SitIdle") }, SitTalk{ TEXT("SitTalk") },
+			Computer{ TEXT("Computer") }, Stand{ TEXT("Stand") }, Eat{ TEXT("Eat") }, Read{ TEXT("Read") }, Sleep{ TEXT("Sleep") },
+			HandL{ TEXT("hand_l") }, HandR{ TEXT("hand_r") }, Head{ TEXT("head") };
+	};
+
+	const FNpcNames& NpcNames()
+	{
+		static const FNpcNames Names;
+		return Names;
+	}
+}
+
 ANpcBody::ANpcBody()
 {
 	PrimaryActorTick.bCanEverTick = false;
@@ -2581,6 +2712,17 @@ ANpcBody::ANpcBody()
 	PosePropBase = PoseProp->GetRelativeScale3D();
 	Part(C, TEXT("PutDown"), nullptr);
 	PutDown = C;
+	// Draw distances for what a body carries or sets down, once, here (the engine scales them by r.ViewDistanceScale,
+	// Low 0.4): the things in the hands (a book, a cup, a paper) and the chess board on the bench are a few pixels past
+	// 60 m (24 m on Low); the snow pusher and a painter's easel are street-prop sized, 150 m (60 m on Low); the blanket over
+	// a sleeper is in a bedroom, so it takes the interior 80 m (32 m on Low). The body itself keeps none.
+	MannerProp->SetCullDistance(6000.f);
+	PutDown->SetCullDistance(6000.f);
+	MannerStand->SetCullDistance(15000.f);
+	PusherBlade->SetCullDistance(15000.f);
+	PusherPole->SetCullDistance(15000.f);
+	PusherBar->SetCullDistance(15000.f);
+	Blanket->SetCullDistance(8000.f);
 }
 
 void ANpcBody::SetPutDown(UStaticMesh* InMesh, const FVector& Where, const FRotator& Rot)
@@ -2820,8 +2962,8 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 	{
 		MannerStand->SetVisibility(bStand);
 	}
-	static const FName HandRName(TEXT("hand_r"));
-	const bool bHand = MannerProp->GetStaticMesh() != nullptr && Mesh->GetBoneIndex(HandRName) != INDEX_NONE;
+	using FB = FLyudBodyBones;
+	const bool bHand = MannerProp->GetStaticMesh() != nullptr && Bones.Has(Mesh, FB::HandR);
 	const bool bProp = bShow && bHand;
 	if (!bHand && MannerProp->IsVisible())
 	{
@@ -2834,16 +2976,16 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 		return;
 	}
 	// the hands as the last pose left them: where each grips (the middle of the palm), which way its fingers run, where
-	// its thumb is and what its palm faces
-	static const FName HandN[2] = { TEXT("hand_l"), TEXT("hand_r") }, KnuckleN[2] = { TEXT("middle_01_l"), TEXT("middle_01_r") },
-		ThumbN[2] = { TEXT("thumb_01_l"), TEXT("thumb_01_r") }, PinkyN[2] = { TEXT("pinky_01_l"), TEXT("pinky_01_r") };
+	// its thumb is and what its palm faces (the bones by the indices found once per mesh, not eight names a frame)
+	static const FB::EBone HandN[2] = { FB::HandL, FB::HandR }, KnuckleN[2] = { FB::MiddleL, FB::MiddleR },
+		ThumbN[2] = { FB::ThumbL, FB::ThumbR }, PinkyN[2] = { FB::PinkyL, FB::PinkyR };
 	const float S = BodyScale;
 	FVector At[2], Fingers[2], ThumbWay[2], Palm[2];
 	for (int32 I = 0; I < 2; I++)
 	{
-		const FVector H = Mesh->GetBoneLocation(HandN[I]);
-		Fingers[I] = (Mesh->GetBoneLocation(KnuckleN[I]) - H).GetSafeNormal();
-		ThumbWay[I] = (Mesh->GetBoneLocation(ThumbN[I]) - Mesh->GetBoneLocation(PinkyN[I])).GetSafeNormal();
+		const FVector H = Bones.Bone(Mesh, HandN[I]);
+		Fingers[I] = (Bones.Bone(Mesh, KnuckleN[I]) - H).GetSafeNormal();
+		ThumbWay[I] = (Bones.Bone(Mesh, ThumbN[I]) - Bones.Bone(Mesh, PinkyN[I])).GetSafeNormal();
 		Palm[I] = FVector::CrossProduct(Fingers[I], ThumbWay[I]).GetSafeNormal() * (I == 1 ? 1.f : -1.f);
 		At[I] = H + Fingers[I] * (7.f * S) + Palm[I] * (2.5f * S);
 	}
@@ -2866,8 +3008,7 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 	{
 		Loc = (At[0] + At[1]) * 0.5;
 		const FVector Across = (At[0] - At[1]).GetSafeNormal(UE_SMALL_NUMBER, Q.GetAxisX());
-		static const FName HeadName(TEXT("head"));
-		FVector Face = Mesh->GetBoneLocation(HeadName) + Up * 8.f - Loc;
+		FVector Face = Bones.Bone(Mesh, FB::Head) + Up * 8.f - Loc;
 		if ((LyudPeople::EProp)MannerPropKind == LyudPeople::EProp::Newspaper)
 		{
 			// a newspaper stands up before the eyes (only tipped back a little), not lying in the hands like a tray
@@ -3119,8 +3260,7 @@ void ANpcBody::PlacePusher(bool bShow)
 	{
 		return;
 	}
-	static const FName HandLName(TEXT("hand_l")), HandRName(TEXT("hand_r"));
-	if (!bShow || Mesh->GetBoneIndex(HandLName) == INDEX_NONE)
+	if (!bShow || !Bones.Has(Mesh, FLyudBodyBones::HandL))
 	{
 		PusherBlade->SetVisibility(false);
 		PusherPole->SetVisibility(false);
@@ -3142,7 +3282,7 @@ void ANpcBody::PlacePusher(bool bShow)
 		Tint(PusherBar, FLinearColor(0.32f, 0.2f, 0.1f));
 	}
 	// the cross bar between the hands, the pole from it down to the blade on the ground ~1.1 m ahead of the feet
-	const FVector L = Mesh->GetBoneLocation(HandLName), R = Mesh->GetBoneLocation(HandRName);
+	const FVector L = Bones.Bone(Mesh, FLyudBodyBones::HandL), R = Bones.Bone(Mesh, FLyudBodyBones::HandR);
 	const FVector Grip = (L + R) * 0.5;
 	const FVector Fwd = FRotator(0.f, Facing, 0.f).Vector();
 	const FVector Side = FVector::CrossProduct(FVector::UpVector, Fwd);
@@ -3170,6 +3310,38 @@ void ANpcBody::PlacePusher(bool bShow)
 	PusherBlade->SetWorldLocationAndRotation(BladeAt, FRotationMatrix::MakeFromXZ(Fwd, FVector::UpVector).Rotator() + FRotator(-12.f, 0.f, 0.f));
 	PusherBlade->SetWorldScale3D(FVector(0.025f, 0.75f, 0.34f));
 	PusherBlade->SetVisibility(true);
+}
+
+void ANpcBody::SetShown(bool bShow)
+{
+	SetActorHiddenInGame(!bShow);
+	if (Mesh->IsComponentTickEnabled() != bShow)
+	{
+		Mesh->SetComponentTickEnabled(bShow);
+	}
+}
+
+void ANpcBody::UseCrowdUpdateRate()
+{
+	bCrowdRatePending = false;
+	if (!LyudMotion::Smooth())
+	{
+		return;
+	}
+	Mesh->bEnableUpdateRateOptimizations = true;
+	if (FAnimUpdateRateParameters* Rate = Mesh->AnimUpdateRateParams)
+	{
+		// every frame within ~20 m, every second one to ~45 m, every third beyond, the frames between interpolated
+		// (the engine's own thresholds drop to every third from ~8 m: a street of people moving in jerks)
+		Rate->BaseVisibleDistanceFactorThesholds = { 0.05f, 0.022f };
+		Rate->MaxEvalRateForInterpolation = 4;
+	}
+	else
+	{
+		// turned on after the mesh registered (the station hall's, the yard's kids, the cable car's riders, the townsfolk):
+		// the parameters come later, and these distances would never be given them. Drive tries again next frame.
+		bCrowdRatePending = true;
+	}
 }
 
 bool ANpcBody::IsModelReady(const UObject* WorldContext, const FString& Model)
@@ -3364,6 +3536,10 @@ void ANpcBody::PlayVaried(FName InRole, std::initializer_list<FName> Variants, f
 
 void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int32 Transit, float Speed, float SeatHeight, float DeltaTime, bool bSnap)
 {
+	if (bCrowdRatePending)
+	{
+		UseCrowdUpdateRate();
+	}
 	const bool bSmooth = LyudMotion::Smooth();
 	// ForgetPose's first frame is over once a Drive has placed the body (at a computer no clip is started to take it)
 	bPoseFresh &= !bPlaced;
@@ -3567,8 +3743,7 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	{
 		// the legs go by what the body really does: walking where the life stands a moment (getting their breath, waiting
 		// for one of theirs) they stand; standing where the body still glides its last half-step in, they finish it
-		static const FName NameWalk(TEXT("Walk")), NameRun(TEXT("Run"));
-		const bool bWasGait = Playing == NameWalk || Playing == NameRun;
+		const bool bWasGait = Playing == NpcNames().Walk || Playing == NpcNames().Run;
 		const bool bMoving = GaitSpeed > (bWasGait ? 9.f : 18.f) * S;
 		const bool bStandPose = Pose == EPersonPose::Stand || Pose == EPersonPose::Look || Pose == EPersonPose::Talk;
 		if (Pose == EPersonPose::Walk ? !bMoving : (bFeet && bStandPose && bMoving && bWasGait))

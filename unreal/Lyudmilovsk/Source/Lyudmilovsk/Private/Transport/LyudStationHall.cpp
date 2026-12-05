@@ -3,6 +3,7 @@
 
 #include "Transport/LyudStationHall.h"
 #include "LyudJson.h"
+#include "../World/LyudDrawDistance.h"
 
 #include "Transport/LyudCableway.h"
 #include "Transport/LyudTransport.h"
@@ -28,6 +29,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/WidgetComponent.h"
+#include "UI/LyudWidgetComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -530,6 +532,9 @@ bool ALyudStationHall::SpawnPerson(FPerson& P)
 	}
 	B->Tags.Add(TEXT("StationHall"));
 	B->Mesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	// its people stand until the camera is 50 m off (PeopleOff), seen across the hall and through its glass: posed every
+	// frame within ~20 m, as the townsfolk are
+	B->UseCrowdUpdateRate();
 	B->Drive(P.At, P.Yaw, (EPersonPose)P.Pose, 0, 0.f, P.SeatHeight, 0.f, true);
 	P.Body = B;
 	Bodies.Add(B);
@@ -1409,6 +1414,10 @@ UStaticMeshComponent* ALyudStationHall::PropBox(const FVector& At, const FRotato
 	}
 	C->SetCastShadow(SizeCm.GetMax() > 40.f);
 	C->bAffectDistanceFieldLighting = false;
+	// The hall's small props (the ticket punch, the timetable board, the lost-property shelf) are seen only inside it, so
+	// they take the interior draw distance (World/LyudDrawDistance.h: 40..80 m, 16..32 m on Low) from the cube's sphere
+	// at their size, instead of being tested and drawn from anywhere in town.
+	LyudDraw::Apply(C, LyudDraw::InteriorCm(LyudDraw::RadiusCm(Cube, (float)SizeCm.GetMax() / 100.f)));
 	C->RegisterComponent();
 	Props.Add(C);
 	return C;
@@ -1553,7 +1562,8 @@ void ALyudStationHall::BuildFrontDoor()
 	{
 		const int32 SunLine = Tr->GetNet()->FindLine("sun");
 		BoardAt = Desk->At + Fwd * 30.f + FVector(0, 0, 238.f);
-		Board = NewObject<UWidgetComponent>(this, TEXT("FlapBoard"));
+		// a ULyudWidgetComponent: its 1200x560 render target (2.7 MB) goes back while the player is out of the hall
+		Board = NewObject<ULyudWidgetComponent>(this, TEXT("FlapBoard"));
 		Board->SetupAttachment(RootComponent);
 		Board->SetMobility(EComponentMobility::Movable);
 		Board->SetWidgetSpace(EWidgetSpace::World);
@@ -1842,11 +1852,8 @@ void ALyudStationHall::TickFront(float DeltaTime, const FVector& Cam, const FVec
 	if (Board && FlapBoard.IsValid())
 	{
 		const bool bNear = FVector::Dist(Cam, BoardAt) < LyudHallFront::BoardNear;
-		if (Board->IsVisible() != bNear)
-		{
-			Board->SetVisibility(bNear);
-			Board->SetTickMode(bNear ? ETickMode::Enabled : ETickMode::Disabled);
-		}
+		// every tick, near or not: while it stays hidden this is what frees its render target (ULyudWidgetComponent)
+		ULyudWidgetComponent::Show(Board, bNear);
 		if (bNear)
 		{
 			Board->SetRedrawTime(FlapBoard->IsFlipping() ? 0.f : 1.f);

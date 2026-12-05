@@ -6,6 +6,7 @@
 
 #include "Transport/LyudCableway.h"
 #include "LyudJson.h"
+#include "../World/LyudDrawDistance.h"
 #include "Misc/ScopeExit.h"
 
 #include "Components/PointLightComponent.h"
@@ -72,7 +73,7 @@ namespace
 	}
 
 	/** The lobby props that move every frame (and whatever hangs on them) out of Lumen's cards and the distance fields
-	 * (perf checklist: movers out of Lumen); once, at build. */
+	 * (perf checklist: movers out of Lumen), and out of navigation; once, at build. */
 	void MoversOutOfLumen(TArray<ALyudCableway::FLobbyAnim>& Anims)
 	{
 		TArray<USceneComponent*> Parts;
@@ -92,7 +93,14 @@ namespace
 			for (USceneComponent* Sc : Parts)
 			{
 				UPrimitiveComponent* P = Cast<UPrimitiveComponent>(Sc);
-				if (P && (P->bAffectDynamicIndirectLighting || P->bAffectDistanceFieldLighting))
+				if (!P)
+				{
+					continue;
+				}
+				// Every move of a primitive that can affect navigation updates its entry in the navigation octree, even
+				// with no collision; a turning chandelier or lens never shapes the walkable floor, so it opts out.
+				P->SetCanEverAffectNavigation(false);
+				if (P->bAffectDynamicIndirectLighting || P->bAffectDistanceFieldLighting)
 				{
 					P->bAffectDynamicIndirectLighting = false;
 					P->bAffectDistanceFieldLighting = false;
@@ -131,6 +139,14 @@ UStaticMeshComponent* ALyudCableway::LobbyMesh(const TCHAR* Name, const FTransfo
 	C->SetMobility(EComponentMobility::Movable);
 	C->SetStaticMesh(M);
 	C->SetCollisionEnabled(bCollide ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	// The lobby's things (the coffee bar, the stove, the aquarium and its fish, the chandelier, the pendulum) stand inside a
+	// station hall: from beyond 80 m (32 m on Low) nobody makes them out through its glass, so they take the interior draw
+	// distance (World/LyudDrawDistance.h) instead of being tested and drawn from across the map. The beacon's lens keeps
+	// none: it turns in the lantern at the top, and its beams are seen from the sea.
+	if (FCString::Strcmp(Name, TEXT("BeaconLens")) != 0)
+	{
+		LyudDraw::Apply(C, LyudDraw::InteriorCm(LyudDraw::RadiusCm(M, (float)At.GetScale3D().GetAbsMax())));
+	}
 	C->SetupAttachment(Parent ? Parent : static_cast<USceneComponent*>(RootComponent));
 	C->RegisterComponent();
 	if (Parent)

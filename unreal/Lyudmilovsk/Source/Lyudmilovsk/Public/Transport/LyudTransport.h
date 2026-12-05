@@ -94,6 +94,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Transport") TArray<FLyudTransitStation> GetStations() const;
 	UFUNCTION(BlueprintCallable, Category = "Transport") TArray<FLyudTransitLine> GetLines() const;
 	UFUNCTION(BlueprintCallable, Category = "Transport") TArray<FLyudTransitCabin> GetCabins() const;
+	/** Where the cabins out on the lines are (map metres), into Out (reset): the map's dots, without GetCabins' names and states. */
+	void CabinMapDots(TArray<FVector2D>& Out) const;
 	UFUNCTION(BlueprintPure, Category = "Transport") int32 FindStation(FName Id) const;
 	UFUNCTION(BlueprintCallable, Category = "Transport") FText StationName(int32 Station) const;
 
@@ -172,6 +174,9 @@ private:
 	/** The line about the view from the player's cabin (line.transport.view_<from>_<to>), said a while after it leaves. */
 	float ViewTimer = -1.f;
 	FName ViewWhat;
+	/** The station whose "next" line is loading for the player's standing cabin (-1: none); see WarmNextAnnouncement. */
+	int32 WarmedNext = -1;
+	void WarmNextAnnouncement();
 	/** The station life's riders aboard cabins near the player: their bodies (network rider id -> body). */
 	TMap<int32, TWeakObjectPtr<AActor>> LifeBodies;
 	TSet<int32> LifeSeen;
@@ -191,6 +196,10 @@ private:
 	TWeakObjectPtr<AActor> GlassKid;        // that child (the "kid" words are theirs)
 	UPROPERTY(Transient) TObjectPtr<ALyudCableway> Cableway;
 	UPROPERTY(Transient) TArray<TObjectPtr<ALyudCabin>> Cabins;
+	/** Seconds each cabin has gone undriven: far ones are moved a few times a second, not every frame. */
+	TArray<float> CabinUndriven;
+	/** The depot slot each cabin was last put in (-1: not parked there): a parked cabin is placed once, not every frame. */
+	TArray<int32> CabinParked;
 	TSharedPtr<SLyudTransitScreen> Screen;
 	int32 ScreenStation = -1;
 	int32 RidingCabin = -1;

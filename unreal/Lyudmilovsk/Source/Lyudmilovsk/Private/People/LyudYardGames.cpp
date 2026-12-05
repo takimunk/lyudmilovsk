@@ -927,6 +927,8 @@ void ULyudYardGames::Present(float DeltaTime)
 					continue;
 				}
 				ANpcBody::ReleaseModel(this, ModelName);      // the body holds it now
+				// drawn to 150 m across the yards: posed every frame within ~20 m, as the townsfolk are
+				Body->UseCrowdUpdateRate();
 				Life->SetPresentedExternally(K.Id, true);
 				FShown New;
 				New.Body = Body;

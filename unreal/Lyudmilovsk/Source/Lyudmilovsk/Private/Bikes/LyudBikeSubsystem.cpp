@@ -551,6 +551,10 @@ void ULyudBikeSubsystem::PresentPerson(int32 PersonId, ANpcBody* Body, float Del
 // --- ANpcBody on a bike (declared in PeopleLife.h) ---
 void ANpcBody::DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVector& Ground, float Yaw, float Speed, float DeltaTime)
 {
+	if (bCrowdRatePending)
+	{
+		UseCrowdUpdateRate();
+	}
 	ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance());
 	if (!Bike)
 	{
@@ -574,12 +578,14 @@ void ANpcBody::DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVect
 	PlaceMannerProp(false);
 	PlacePoseProp(0);      // nor the book or spoon of a pose the life left them in (a clock jump off a bench onto the bike)
 	ReachUntil = -1.f;
+	// the clips' names made once: from text each was hashed and looked up in the name table per rider every frame
+	static const FName SitIdleClip(TEXT("SitIdle")), StandIdleClip(TEXT("StandIdle")), WalkClip(TEXT("Walk"));
 	const bool bOnIt = Ride.Act == ELyudBikeAct::Ride || Ride.Act == ELyudBikeAct::Mount || Ride.Act == ELyudBikeAct::Dismount;
 	if (bOnIt)
 	{
 		// the body hangs on the bike's ground frame (it leans with it); the targets put it on the saddle
 		SetActorTransform(FTransform(FRotator(0.f, -90.f, 0.f)) * Bike->GroundFrame());
-		Play(Ride.Act == ELyudBikeAct::Ride ? FName(TEXT("SitIdle")) : FName(TEXT("StandIdle")), true);
+		Play(Ride.Act == ELyudBikeAct::Ride ? SitIdleClip : StandIdleClip, true);
 	}
 	else
 	{
@@ -589,14 +595,14 @@ void ANpcBody::DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVect
 			// the walk clip's name is looked at once per body (ANpcBody::SharedWalk), not made into a string every frame
 			if (SharedWalk < 0)
 			{
-				if (const UAnimSequence* W = Clip(TEXT("Walk"))) SharedWalk = W->GetName().StartsWith(TEXT("A_Human")) ? 1 : 0;
+				if (const UAnimSequence* W = Clip(WalkClip)) SharedWalk = W->GetName().StartsWith(TEXT("A_Human")) ? 1 : 0;
 			}
 			const bool bShared = SharedWalk == 1;
-			Play(TEXT("Walk"), true, FMath::Clamp(Speed / (bShared ? 93.f * BodyScale : 75.f), 0.3f, 2.5f));
+			Play(WalkClip, true, FMath::Clamp(Speed / (bShared ? 93.f * BodyScale : 75.f), 0.3f, 2.5f));
 		}
 		else
 		{
-			Play(TEXT("StandIdle"), true);
+			Play(StandIdleClip, true);
 		}
 	}
 	if (Anim)
@@ -623,12 +629,16 @@ namespace
 
 	ACameraActor* BikeCam(UWorld* World)
 	{
-		if (!GBikeCam.IsValid())
+		// one per world: a camera left in another world (the editor's, another PIE client's) is not used from this one
+		if (World && (!GBikeCam.IsValid() || GBikeCam->GetWorld() != World))
 		{
 			FActorSpawnParameters P;
 			P.ObjectFlags |= RF_Transient;
 			GBikeCam = World->SpawnActor<ACameraActor>(FVector::ZeroVector, FRotator::ZeroRotator, P);
-			GBikeCam->GetCameraComponent()->bConstrainAspectRatio = false;
+			if (GBikeCam.IsValid())
+			{
+				GBikeCam->GetCameraComponent()->bConstrainAspectRatio = false;
+			}
 		}
 		return GBikeCam.Get();
 	}
@@ -805,7 +815,8 @@ static FAutoConsoleCommandWithWorldAndArgs GBikeNpc(TEXT("Bike.NpcRide"),
 
 void ULyudBikeSubsystem::FollowCamera()
 {
-	if (AActor* T = GBikeCamFollow.Get(); T && GBikeCam.IsValid())
+	// only this world's camera after this world's target (the statics are shared by every world)
+	if (AActor* T = GBikeCamFollow.Get(); T && GBikeCam.IsValid() && GBikeCam->GetWorld() == GetWorld() && T->GetWorld() == GetWorld())
 	{
 		const float Yaw = (float)T->GetActorRotation().Yaw + (T->IsA<ALyudBike>() ? 0.f : 90.f);
 		const FVector Target = T->GetActorLocation() + FVector(0.f, 0.f, T->IsA<ALyudBike>() ? 55.f : 90.f);

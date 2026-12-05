@@ -575,6 +575,9 @@ void ULyudFestivalSubsystem::Update()
 		HeroLanternsTonight = 0;       // three a night, also while a market or a fair of many days keeps a festival on
 		QuestStarted.Reset();
 		SavedHeroEvents.RemoveAll([this](const FString& M) { return !M.StartsWith(HeroDay); });
+		// every mark of HeroEvents begins with a day's key: the day before's can never match again, and keeping them would
+		// grow the set by every festival day of a long session
+		HeroEvents.Reset();
 	}
 
 	// public holiday
@@ -2852,7 +2855,9 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 
 void ALyudFestivalDecor::SetLights(float Night, bool bInParty)
 {
-	if (FMath::Abs(Night - LightLevel) > 0.02f)
+	// steps of a fiftieth while the light fades, but full day (0) and night (1) are always reached exactly: stopping a
+	// hair short of 0 kept every decoration's point light lit (the renderer only skips a black one) all day long
+	if (FMath::Abs(Night - LightLevel) > 0.02f || (Night != LightLevel && (Night <= 0.f || Night >= 1.f)))
 	{
 		LightLevel = Night;
 		for (int32 I = 0; I < Glows.Num(); I++)
@@ -3086,8 +3091,8 @@ void ALyudFireworks::Tick(float DeltaTime)
 		// opens fast, slows in the air, droops
 		const float Open = 1.f - FMath::Exp(-T / 0.32f);
 		const float Scale = FMath::Max(0.02f, S.Radius * Open / 100.f);
-		Burst->SetWorldLocation(S.Burst - FVector(0.f, 0.f, 120.f * T * T));
-		Burst->SetWorldScale3D(FVector(Scale));
+		// placed and scaled in one transform update (two moved its 110 streaks' bounds and render transform twice)
+		Burst->SetWorldTransform(FTransform(Burst->GetComponentQuat(), S.Burst - FVector(0.f, 0.f, 120.f * T * T), FVector(Scale)));
 		Burst->SetVisibility(true);
 		const float Fade = FMath::Square(1.f - T / S.Life);
 		static const FName BurstIntensity(TEXT("Intensity"));
@@ -3619,6 +3624,10 @@ void ALyudFirecrackers::Setup(const FVector& At, const FVector& Facing, double I
 	PC->SetCastShadow(false);
 	PC->bAffectDistanceFieldLighting = false;
 	PC->LightingChannels.bChannel1 = true;     // the outdoor sun and the sparks' flash
+	// The two poles and their strings of crackers are a 4 m street thing: drawn to 200 m (80 m on Low, r.ViewDistanceScale
+	// 0.4), as the town's other street props, instead of from anywhere on the map. The sparks below get 150 m: 36 cm
+	// of glow is a pixel or two beyond that even at night.
+	PC->SetCullDistance(20000.f);
 	PC->SetupAttachment(RootComponent);
 	PC->RegisterComponent();
 	UStaticMesh* SparkMesh = S.Build(this, TEXT("FirecrackerSpark"), Slots);
@@ -3631,6 +3640,7 @@ void ALyudFirecrackers::Setup(const FVector& At, const FVector& Facing, double I
 		C->SetStaticMesh(SparkMesh);
 		Lightweight(C);
 		C->SetMaterial(0, SG);
+		C->SetCullDistance(15000.f);
 		C->SetupAttachment(RootComponent);
 		C->SetRelativeScale3D(FVector(0.001f));     // visible always, out of sight by scale till it pops
 		C->RegisterComponent();
@@ -3747,6 +3757,8 @@ void ALyudColorPowder::Setup(const FVector& At, float InRadius, double InEndsAt)
 		M->SetScalarParameterValue(TEXT("Roughness"), 1.f);
 		M->SetScalarParameterValue(TEXT("Metallic"), 0.f);
 		C->SetMaterial(0, M);
+		// A puff of powder is a metre or two of colour over the crowd: drawn to 150 m (60 m on Low), not across the map.
+		C->SetCullDistance(15000.f);
 		C->SetupAttachment(RootComponent);
 		C->SetVisibility(false);
 		C->RegisterComponent();

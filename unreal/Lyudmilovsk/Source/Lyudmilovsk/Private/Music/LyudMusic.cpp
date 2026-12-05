@@ -419,7 +419,24 @@ USoundBase* ULyudMusic::Cue(int32 Track)
 		return *Found;
 	}
 	const FString Name = TEXT("MU_") + LyudStr::Str(Model->Tracks[(size_t)Track].Cue);
-	USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/Music/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	const FString Path = FString::Printf(TEXT("/Game/Audio/Music/%s.%s"), *Name, *Name);
+	USoundBase* S = LoadObject<USoundBase>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	// the background load of this record (the show's next one, below) held it until the world ends: from here the cache
+	// and the audio component playing it hold it
+	ULyudPrefetch::Release(this, Path);
+	// only the records on the radio and the disc player now stay held: the cache kept every track ever heard (a whole
+	// evening of radio is all of them, megabytes each) for the rest of the session. A record let go loads again from
+	// disk if it comes round, and the next one is prefetched in the background anyway
+	const USoundBase* OnRadio = Radio ? Radio->Sound.Get() : nullptr;
+	const USoundBase* OnDisc = Disc ? Disc->Sound.Get() : nullptr;
+	for (auto It = CueCache.CreateIterator(); It; ++It)
+	{
+		const USoundBase* Held = It.Value().Get();
+		if (Held && Held != OnRadio && Held != OnDisc)
+		{
+			It.RemoveCurrent();
+		}
+	}
 	CueCache.Add(Track, S);
 	return S;
 }
@@ -811,7 +828,20 @@ void ULyudMusic::TickRadio(const FVector& Hero, float DeltaTime)
 		// a jump of the clock (a sleep, a sit with the minutes passing) puts the record out of step: start it again where it is
 		const double WorldNow = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 		const bool bOutOfStep = RadioTrack == P.Track && FMath::Abs(RadioOffsetAtPlay + (WorldNow - RadioPlayedAt) - Offset) > 3.0;
-		if (bMoved || bRadioStatic || RadioTrack != P.Track || RadioStart != P.Start || !Radio->IsPlaying() || bOutOfStep)
+		const bool bRestart = bMoved || bRadioStatic || RadioTrack != P.Track || RadioStart != P.Start || !Radio->IsPlaying() || bOutOfStep;
+		// a record not in memory yet (walking up to a radio, the show's first record, a jump of the clock past the
+		// prefetched one) loads in the background first: Cue's LoadObject read it on the spot, megabytes, a hitch. Asked
+		// again a quarter second later, it then starts where the show is by then (Offset is worked out from the clock)
+		auto CueReady = [this](int32 Track)
+		{
+			if (CueCache.Contains(Track) || Track < 0 || Track >= (int32)Model->Tracks.size())
+			{
+				return true;
+			}
+			const FString Name = TEXT("MU_") + Str(Model->Tracks[(size_t)Track].Cue);
+			return ULyudPrefetch::Ready(this, FString::Printf(TEXT("/Game/Audio/Music/%s.%s"), *Name, *Name));
+		};
+		if (bRestart && CueReady(P.Track))
 		{
 			if (USoundBase* S = Cue(P.Track))
 			{
@@ -841,7 +871,7 @@ void ULyudMusic::TickRadio(const FVector& Hero, float DeltaTime)
 				ULyudPrefetch::Ready(this, FString::Printf(TEXT("/Game/Audio/Music/%s.%s"), *UpName, *UpName));
 			}
 		}
-		else
+		else if (!bRestart)
 		{
 			Radio->SetVolumeMultiplier(Level * P.Volume);
 		}

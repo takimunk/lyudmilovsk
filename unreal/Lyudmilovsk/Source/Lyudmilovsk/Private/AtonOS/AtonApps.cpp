@@ -8,6 +8,7 @@
 #include "Algo/AnyOf.h"
 #include "Algo/Find.h"
 #include "LyudText.h"
+#include "UI/LyudUIText.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
@@ -1351,7 +1352,7 @@ public:
 				.Font(AtonStyle::Mono(16))
 				.ColorAndOpacity(AtonStyle::C(0xD8, 0xC9, 0xA3))
 				.Visibility_Lambda([this] { return bLoaded ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
-				.Text_Lambda([this] { return LyudText::Get(bFailed ? TEXT("ui.aton.chosen.offline") : TEXT("ui.aton.chosen.loading")); })
+				.Text_Lambda([this, Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(bFailed ? TEXT("ui.aton.chosen.offline") : TEXT("ui.aton.chosen.loading")); })
 			]
 		];
 	}

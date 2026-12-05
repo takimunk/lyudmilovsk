@@ -12,6 +12,7 @@
 #pragma once
 
 #include <cmath>
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -151,9 +152,15 @@ namespace LyudBirds
 		float RangeX = 0.f, RangeY = 0.f, RangeR = 0.f;
 	};
 
-	const std::vector<FSpecies>& SpeciesTable();
 	/** The same table, for the game to fill in sizes and months from Content/BirdsData/species.json before Populate. */
 	std::vector<FSpecies>& MutableSpeciesTable();
+	/** Inline (tens of millions of calls a game hour, each one a call into BirdEcology.cpp before): the table is made once
+	 *  and never moves, so a reference to it is kept here. */
+	inline const std::vector<FSpecies>& SpeciesTable()
+	{
+		static const std::vector<FSpecies>& Table = MutableSpeciesTable();
+		return Table;
+	}
 	int FindSpecies(const std::string& Id);
 
 	/** What the weather has a bird doing (FBird::Weather; docs/bird_life.md "Weather"). */
@@ -575,7 +582,7 @@ namespace LyudBirds
 	private:
 		struct FGrid { int NX = 0, NY = 0; float X0 = 0, Y0 = 0, Cell = 8; std::vector<int16_t> Ground, Top; } Grid;
 		// spatial hash of birds, rebuilt each step
-		std::vector<int> CellHead, CellNext;
+		std::vector<int> CellHead, CellNext, CellOf;   // CellOf: the cell each bird went in (-1 none), to empty only those
 		float HashCell = 16.f;
 		int HashNX = 0, HashNY = 0;
 		float HashX0 = 0.f, HashY0 = 0.f;
@@ -601,7 +608,33 @@ namespace LyudBirds
 		int PerchBudget = 0;        // Perch checks left this step (they trace and read tree skeletons in the game)
 
 		void BuildHash();
-		void ForNear(const V3& P, float R, const std::function<void(int)>& Fn) const;
+		/** Fn(I) for every bird I in the hash within R (3D) of P. A template in the header, as AnimalSim's: through a
+		 *  std::function each bird met was an indirect call and a lambda holding several references went to the heap. */
+		template <typename FFn>
+		void ForNear(const V3& P, float R, FFn&& Fn) const
+		{
+			if (R <= 0.f || CellHead.empty())
+			{
+				return;
+			}
+			const int X0 = std::max(0, (int)((P.X - R - HashX0) / HashCell)), X1 = std::min(HashNX - 1, (int)((P.X + R - HashX0) / HashCell));
+			const int Y0 = std::max(0, (int)((P.Y - R - HashY0) / HashCell)), Y1 = std::min(HashNY - 1, (int)((P.Y + R - HashY0) / HashCell));
+			const float R2 = R * R;
+			for (int CY = Y0; CY <= Y1; CY++)
+			{
+				for (int CX = X0; CX <= X1; CX++)
+				{
+					for (int I = CellHead[(size_t)CY * HashNX + CX]; I >= 0; I = CellNext[I])
+					{
+						const V3 D = Birds[I].Pos - P;
+						if (D.Dot(D) <= R2)
+						{
+							Fn(I);
+						}
+					}
+				}
+			}
+		}
 		void UpdateTiers();
 		void Think(FBird& B, float Dt);
 		void Move(FBird& B, float Dt);

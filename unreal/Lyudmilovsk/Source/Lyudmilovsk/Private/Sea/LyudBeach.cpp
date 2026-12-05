@@ -1,4 +1,5 @@
 #include "Sea/LyudBeach.h"
+#include "../World/LyudDrawDistance.h"
 
 #include "Audio/LyudSoundscape.h"
 #include "BeachModel.h"
@@ -494,6 +495,19 @@ void ULyudBeach::MakeProps()
 	CastleMeshes.Add(AddShape(CastleRoot, Cube, Sand, FVector(0.f, -30.f, 8.f), FVector(0.6f, 0.07f, 0.16f)));
 	CastleMeshes.Add(AddShape(CastleRoot, Cylinder, Wood, FVector(0.f, 0.f, 53.f), FVector(0.012f, 0.012f, 0.24f)));
 	CastleMeshes.Add(AddShape(CastleRoot, Cube, Red, FVector(5.f, 0.f, 61.f), FVector(0.1f, 0.006f, 0.06f)));
+	// Draw distances, once (still hidden, so nothing is remade on the render thread): a stone or a shell on the sand is
+	// lost to the eye past 40 m (16 m on Low, r.ViewDistanceScale 0.4), the castle, a metre across, past 120 m (48 m on
+	// Low). Every piece of the castle gets the same distance so it never comes apart at the edge of sight. The swim's posts
+	// and buoys and the swimmers' caps keep none: they are watched across the water.
+	LyudDraw::Apply(StoneMesh.Get(), 4000.f);
+	for (UStaticMeshComponent* Find : FindMeshes)
+	{
+		LyudDraw::Apply(Find, 4000.f);
+	}
+	for (UStaticMeshComponent* Piece : CastleMeshes)
+	{
+		LyudDraw::Apply(Piece, 12000.f);
+	}
 
 	// the summer visitors' swimming caps in the buoy swim (white, yellow, blue rubber caps; moved only while a swim is on)
 	for (const FLinearColor Cap : { FLinearColor(0.85f, 0.85f, 0.82f), FLinearColor(0.85f, 0.65f, 0.05f), FLinearColor(0.08f, 0.25f, 0.65f) })
@@ -661,13 +675,18 @@ void ULyudBeach::Tick(float DeltaTime)
 		const FVector Eye = Hero->GetActorLocation();
 		for (int32 I = 0; I < Posts.Num() && I * 2 + 1 < BuoyMeshes.Num(); ++I)
 		{
-			if (Posts[I].bPlaced && FVector::DistSquared2D(Eye, Posts[I].Buoy) < FMath::Square(25000.f) && BuoyMeshes[I * 2])
+			FPost& Post = Posts[I];
+			if (Post.bPlaced && FVector::DistSquared2D(Eye, Post.Buoy) < FMath::Square(25000.f) && BuoyMeshes[I * 2])
 			{
-				bool bOk = false;
-				const float Ground = Sea->GroundZ(Posts[I].Buoy.X, Posts[I].Buoy.Y, bOk);
-				const float Z = FMath::Max(Sea->SurfaceZ(Posts[I].Buoy), bOk ? Ground + 25.f : -1.e9f);
-				BuoyMeshes[I * 2]->SetWorldLocation(FVector(Posts[I].Buoy.X, Posts[I].Buoy.Y, Z));
-				BuoyMeshes[I * 2 + 1]->SetWorldLocation(FVector(Posts[I].Buoy.X, Posts[I].Buoy.Y, Z + 45.f));
+				// the bed does not move: one trace for it, not one a frame
+				if (!Post.bBuoyGround && (Post.BuoyGroundRetry -= DeltaTime) <= 0.f)
+				{
+					Post.BuoyGroundRetry = 1.f;
+					Post.BuoyGroundZ = Sea->GroundZ(Post.Buoy.X, Post.Buoy.Y, Post.bBuoyGround);
+				}
+				const float Z = FMath::Max(Sea->SurfaceZ(Post.Buoy), Post.bBuoyGround ? Post.BuoyGroundZ + 25.f : -1.e9f);
+				BuoyMeshes[I * 2]->SetWorldLocation(FVector(Post.Buoy.X, Post.Buoy.Y, Z));
+				BuoyMeshes[I * 2 + 1]->SetWorldLocation(FVector(Post.Buoy.X, Post.Buoy.Y, Z + 45.f));
 			}
 		}
 	}

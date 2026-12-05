@@ -15,7 +15,8 @@ namespace PlantMeshes
 	 * The tree's wood as one mesh: a tapered tube along every branch, its UVs in bark tiles (U around,
 	 * V along). Rebuilds Mesh in place when given one. Vertex colour: R dark base, G young twig, B how
 	 * much it sways. Species with bark Scars also get OutScarMask: the tree's own marks (chevrons over
-	 * branches, shed-branch eyes, lenticels) in an atlas the mesh maps with UV channel 1.
+	 * branches, shed-branch eyes, lenticels) in an atlas the mesh maps with UV channel 1. A mask already in
+	 * *OutScarMask (from the previous build) is refilled in place when it fits, else replaced by a new one.
 	 */
 	UStaticMesh* BuildWood(UObject* Outer, UStaticMesh* Mesh, const TArray<FPlantSkeleton::FTube>& Tubes, const FPlantBark& Bark, float Age = 0.f,
 	                       uint32 Seed = 0, UTexture2D** OutScarMask = nullptr);
@@ -95,4 +96,10 @@ namespace PlantMeshes
 
 	/** Veins and margin of the species' leaf blade, a greyscale multiplier on the leaf colour. */
 	UTexture2D* BuildLeafDetail(UObject* Outer, const FPlantLeafShape& Leaf);
+	/**
+	 * The leaf detail of a species of the plant library, painted once and shared by everything that draws its leaves (bed
+	 * herbs, grass patches' herbs, the forest floor's leaves). It lives in the transient package, kept alive by the materials
+	 * that use it; with the last of them gone it is collected and painted again on the next call.
+	 */
+	UTexture2D* SharedLeafDetail(const FPlantSpecies& Species);
 }

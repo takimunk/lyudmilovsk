@@ -146,26 +146,64 @@ FText ULyudAnimalFriends::DisplayName(const FLyudAnimalFriend& F)
 	return LyudText::Get(F.bCat ? (F.bFemale ? TEXT("animal.kind.cat_f") : TEXT("animal.kind.cat_m")) : (F.bFemale ? TEXT("animal.kind.dog_f") : TEXT("animal.kind.dog_m")));
 }
 
+namespace
+{
+	/** A portrait's brush and texture, rooted only while the diary is out, like the bird drawings (ULyudBirdBook::Drawing). */
+	struct FFriendPortrait { TSharedPtr<FSlateBrush> Brush; UTexture2D* Tex = nullptr; bool bMissing = false; };
+
+	TMap<FName, FFriendPortrait>& FriendPortraits()
+	{
+		// five breeds at most
+		static TMap<FName, FFriendPortrait> Cache;
+		return Cache;
+	}
+}
+
 const FSlateBrush* ULyudAnimalFriends::Portrait(FName Breed)
 {
-	// rooted with raw pointers like the bird drawings (ULyudBirdBook::Drawing): five breeds at most
-	struct FDrawing { TSharedPtr<FSlateBrush> Brush; UTexture2D* Tex = nullptr; };
-	static TMap<FName, FDrawing> Cache;
-	if (const FDrawing* D = Cache.Find(Breed))
+	FFriendPortrait& D = FriendPortraits().FindOrAdd(Breed);
+	if (D.bMissing)
 	{
-		return D->Brush.Get();
+		return nullptr;
 	}
-	FDrawing& D = Cache.Add(Breed);
+	if (D.Brush && D.Tex)
+	{
+		return D.Brush.Get();
+	}
+	// the first time, or again after the diary was put away and the texture let go
 	const FString Asset = TEXT("T_Friend_") + Breed.ToString();
 	if (UTexture2D* T = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/UI/Diary/Friends/%s.%s"), *Asset, *Asset), nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
 		T->AddToRoot();
 		D.Tex = T;
-		D.Brush = MakeShared<FSlateBrush>();
+		if (!D.Brush)
+		{
+			D.Brush = MakeShared<FSlateBrush>();
+		}
 		D.Brush->SetResourceObject(T);
 		D.Brush->ImageSize = FVector2D(T->GetSizeX(), T->GetSizeY());
+		return D.Brush.Get();
 	}
-	return D.Brush.Get();
+	D.bMissing = true;
+	return nullptr;
+}
+
+void ULyudAnimalFriends::ReleasePortraits()
+{
+	for (TPair<FName, FFriendPortrait>& Pair : FriendPortraits())
+	{
+		FFriendPortrait& D = Pair.Value;
+		if (D.Tex)
+		{
+			// the brush forgets it first, so nothing still holding the brush can reach a collected texture
+			if (D.Brush)
+			{
+				D.Brush->SetResourceObject(nullptr);
+			}
+			D.Tex->RemoveFromRoot();
+			D.Tex = nullptr;
+		}
+	}
 }
 
 // --- what they like to eat -------------------------------------------------------------------------------

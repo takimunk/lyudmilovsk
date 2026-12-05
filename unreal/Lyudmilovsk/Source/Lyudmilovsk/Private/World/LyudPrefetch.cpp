@@ -4,11 +4,16 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformProperties.h"
+#include "HAL/PlatformTime.h"
 #include "Misc/PackageName.h"
 #include "UObject/UObjectGlobals.h"
 
 static TAutoConsoleVariable<int32> CVarPrefetch(TEXT("lyud.Prefetch"), 1,
 	TEXT("1: people, animals and birds load their bodies in the background before they show (no hitches); 0: load them on the spot."));
+
+static TAutoConsoleVariable<float> CVarPrefetchForgetFolder(TEXT("lyud.Prefetch.ForgetFolderMinutes"), 10.f,
+	TEXT("A prefetched body folder (a bird species, an animal breed) nobody asked for in this many minutes is let go: the ")
+	TEXT("garbage collector frees what no body holds, and the next body loads it in the background again. 0: held until the world ends (old)."));
 
 bool ULyudPrefetch::DoesSupportWorldType(const EWorldType::Type WorldType) const
 {
@@ -20,6 +25,7 @@ void ULyudPrefetch::Deinitialize()
 	Held.Reset();
 	Loading.Reset();
 	Missing.Reset();
+	Singles.Reset();
 	Folders.Reset();
 	Super::Deinitialize();
 }
@@ -36,7 +42,9 @@ bool ULyudPrefetch::Ready(const UObject* WorldContext, const FString& ObjectPath
 	{
 		return true;
 	}
-	return Self->ReadyPackage(FName(FPackageName::ObjectPathToPackageName(ObjectPath)), ObjectPath);
+	const FName Package(FPackageName::ObjectPathToPackageName(ObjectPath));
+	Self->Singles.Add(Package);
+	return Self->ReadyPackage(Package, ObjectPath);
 }
 
 bool ULyudPrefetch::ReadyPackage(FName Package, const FString& ObjectPath)
@@ -84,6 +92,7 @@ void ULyudPrefetch::Release(const UObject* WorldContext, const FString& ObjectPa
 	if (UObject* Asset = Self ? FindObject<UObject>(nullptr, *ObjectPath) : nullptr)
 	{
 		Self->Held.RemoveSwap(Asset, EAllowShrinking::No);
+		Self->Singles.Remove(FName(FPackageName::ObjectPathToPackageName(ObjectPath)));
 	}
 }
 
@@ -107,7 +116,7 @@ void ULyudPrefetch::ReleaseFolder(const UObject* WorldContext, const FString& Fo
 	Self->Folders.Remove(Key);
 }
 
-bool ULyudPrefetch::FolderReady(const UObject* WorldContext, const FString& Folder, const TCHAR* Skip)
+bool ULyudPrefetch::FolderReady(const UObject* WorldContext, const FString& Folder, const TCHAR* Skip, bool bLetGo)
 {
 	if (CVarPrefetch.GetValueOnGameThread() == 0)
 	{
@@ -119,6 +128,8 @@ bool ULyudPrefetch::FolderReady(const UObject* WorldContext, const FString& Fold
 	{
 		return true;
 	}
+	const double Now = FPlatformTime::Seconds();
+	Self->ForgetOldFolders(Now);
 	const FString Key = Skip ? Folder + TEXT("|") + Skip : Folder;
 	FFolder* Entry = Self->Folders.Find(Key);
 	if (!Entry)
@@ -146,6 +157,8 @@ bool ULyudPrefetch::FolderReady(const UObject* WorldContext, const FString& Fold
 			}
 		}
 	}
+	Entry->AskedAt = Now;
+	Entry->bKeep |= !bLetGo;
 	if (Entry->bReady)
 	{
 		return true;
@@ -168,4 +181,55 @@ bool ULyudPrefetch::FolderReady(const UObject* WorldContext, const FString& Fold
 		Entry->bReady = true;
 	}
 	return bAll;
+}
+
+void ULyudPrefetch::ForgetOldFolders(double Now)
+{
+	// every bird species and animal breed the player ever came near stayed loaded to the end (meshes, clips, coats, calls;
+	// docs/perfhunt/plants.md PL-17). A folder FolderReady hasn't been asked for in a while has no body waiting on it: the
+	// bodies made from it hold their own mesh, clips and materials (ABirdActor, AAnimalActor load them all when made)
+	const float Minutes = CVarPrefetchForgetFolder.GetValueOnGameThread();
+	if (Minutes <= 0.f || Now - SweptAt < 30.0)
+	{
+		return;
+	}
+	SweptAt = Now;
+	TArray<FString> Old;
+	for (const TPair<FString, FFolder>& F : Folders)
+	{
+		if (F.Value.bReady && !F.Value.bKeep && Now - F.Value.AskedAt > Minutes * 60.0)
+		{
+			Old.Add(F.Key);
+		}
+	}
+	if (Old.IsEmpty())
+	{
+		return;
+	}
+	// what a folder still kept (a species' calls inside its body's folder) or a single Ready holds stays held
+	TSet<FString> Kept;
+	for (const TPair<FString, FFolder>& F : Folders)
+	{
+		if (!Old.Contains(F.Key))
+		{
+			Kept.Append(F.Value.Paths);
+		}
+	}
+	for (const FString& Key : Old)
+	{
+		const FFolder& Entry = Folders[Key];
+		for (int32 I = 0; I < Entry.Paths.Num(); ++I)
+		{
+			if (Kept.Contains(Entry.Paths[I]) || Singles.Contains(Entry.Packages[I]))
+			{
+				continue;
+			}
+			if (UObject* Asset = FindObject<UObject>(nullptr, *Entry.Paths[I]))
+			{
+				Held.RemoveSwap(Asset, EAllowShrinking::No);
+			}
+		}
+		UE_LOG(LogTemp, Log, TEXT("Prefetch: let go of %s (not asked for in %.0f min)"), *Key, Minutes);
+		Folders.Remove(Key);
+	}
 }

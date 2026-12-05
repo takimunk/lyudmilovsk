@@ -32,6 +32,15 @@ static TAutoConsoleVariable<float> CVarForestDistanceScale(TEXT("lyud.Forest.Dis
 	TEXT("Forest trees are drawn out to the forest's CullDistance x this (graphics levels: Foliage)."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarForestCastShadows(TEXT("lyud.Forest.Shadows"), 1,
 	TEXT("Forest trees cast shadows (1) or not (0) (graphics levels: Foliage)."), ECVF_Scalability);
+/**
+ * The baked kinds are what a forest holds in memory (a grown tree's 4-LOD bake is tens of MB, and the world's forests share
+ * ~40 kinds of species x age x seed), and each kind is one instanced component per forest, drawn and shadowed on its
+ * own: draw calls the render thread issues whatever the resolution. Fewer seeds per species at the lower levels bake and
+ * draw fewer kinds; neighbours look more alike (each tree still has its own turn and size). Read when a forest lays out its
+ * trees, so a change of level takes effect at the next start of the world (relaying every forest out at once would stall).
+ */
+static TAutoConsoleVariable<int32> CVarForestVariants(TEXT("lyud.Forest.Variants"), 0,
+	TEXT("At most this many seeds per species in every forest (0: each forest's own Variants, 3); read when a forest lays out its trees, so from the next start (graphics levels: Foliage)."), ECVF_Scalability);
 static TAutoConsoleVariable<float> CVarForestWindDistance(TEXT("lyud.Forest.WindDistance"), 0.f,
 	TEXT("Forest trees farther than this many metres stand still: no wind in their vertices, and the virtual shadow map keeps their shadows cached (0: wind everywhere; graphics levels: Foliage)."), ECVF_Scalability);
 
@@ -98,6 +107,7 @@ int32 AProceduralForest::GroupFor(FName Species, uint32 BakeSeed, float Age)
 	G.Species = Species;
 	G.BakeSeed = BakeSeed;
 	G.Age = Age;
+	G.bInteractive = Interactive(Species);
 	UInstancedStaticMeshComponent* NewComp = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
 	G.Comp = NewComp;
 	G.Comp->SetMobility(EComponentMobility::Movable);
@@ -197,6 +207,13 @@ bool AProceduralForest::ApplyQuality(bool bForce)
 
 void AProceduralForest::AddTree(FName Species, FVector Location, float Age, int32 Variant, float Yaw, float Scale)
 {
+	// the graphics level's cap on seeds per species (only in a game: the editor's preview shows the forest as authored)
+	const int32 MaxVariants = CVarForestVariants.GetValueOnGameThread();
+	const UWorld* World = GetWorld();
+	if (MaxVariants > 0 && World && World->IsGameWorld())
+	{
+		Variant = FMath::Abs(Variant) % MaxVariants;
+	}
 	FTree T;
 	T.Species = Species;
 	T.BakeSeed = BakeSeedFor(Species, Variant);
@@ -223,6 +240,8 @@ void AProceduralForest::Clear()
 	Groups.Reset();
 	Trees.Reset();
 	TreeBounds = FBox(ForceInit);
+	// a new set of trees: the next UpdateLive walks them whatever the last walk found
+	bWalkSettled = false;
 }
 
 void AProceduralForest::Scatter()
@@ -423,7 +442,22 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 		LastCameraTime = GetWorld()->GetTimeSeconds();
 		return;
 	}
-	TArray<TPair<double, int32>> Wanted;
+	const int32 MaxNow = CVarForestMaxLive.GetValueOnGameThread() >= 0 ? CVarForestMaxLive.GetValueOnGameThread() : MaxLive;
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (bWalkSettled && Applied == WalkApplied && LiveCount == WalkLive && MaxNow == WalkMaxLive && Now - WalkTime < 2.0
+		&& FVector::DistSquared(Camera, WalkCamera) < FMath::Square(50.0))
+	{
+		// the last walk over the trees left nothing to do (every wanted plant built, or the cap reached), and neither the camera
+		// (by half a metre: a swap a few cm sooner or later does not show), the bakes nor the cap have changed since: its answer
+		// stands. A player standing or looking round in a wood walked thousands of trees four times a second for nothing.
+		// (Walked anyway every 2 s, for a live plant destroyed by something else.)
+		LastCamera = Camera;
+		LastCameraTime = Now;
+		return;
+	}
+	// a member, so the walk four times a second allocates nothing
+	TArray<TPair<double, int32>>& Wanted = WantedScratch;
+	Wanted.Reset();
 	for (int32 I = 0; I < Trees.Num(); I++)
 	{
 		FTree& T = Trees[I];
@@ -441,13 +475,12 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 				SetHidden(T, false);
 			}
 		}
-		else if (D2 < Near2 && Above < LiveMaxHeight && (!bLiveOnlyInteractive || Interactive(T.Species)) && Groups[T.Group].Version >= 0 && T.Instance != INDEX_NONE)
+		else if (D2 < Near2 && Above < LiveMaxHeight && (!bLiveOnlyInteractive || Groups[T.Group].bInteractive) && Groups[T.Group].Version >= 0 && T.Instance != INDEX_NONE)
 		{
 			Wanted.Emplace(D2, I);
 		}
 	}
 	Wanted.Sort([](const TPair<double, int32>& A, const TPair<double, int32>& B) { return A.Key < B.Key; });
-	const int32 MaxNow = CVarForestMaxLive.GetValueOnGameThread() >= 0 ? CVarForestMaxLive.GetValueOnGameThread() : MaxLive;
 	if (LiveCount > MaxNow)
 	{
 		// a lighter graphics level allows fewer live plants: the farthest go back to their bakes now (once per change)
@@ -470,8 +503,12 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 			SetHidden(T, false);
 		}
 	}
+	// until the end of this walk shows it left nothing to do, the next tick walks again
+	bWalkSettled = false;
+	WalkCamera = Camera;
+	WalkTime = Now;
+	WalkMaxLive = MaxNow;
 	// a camera that is flying or running past does not need a plant built under it
-	const double Now = GetWorld()->GetTimeSeconds();
 	double Speed = 0.0;
 	if (LastCameraTime >= 0.0 && Now > LastCameraTime)
 	{
@@ -500,6 +537,10 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 		// a live plant builds its skeleton, wood and leaves in this tick: a few at most per tick, the nearest first
 		if (Built >= LivePerTick || LiveBuiltInFrame >= LivePerTick) break;
 		if (LiveCount >= MaxNow) break;
+		// the plants' shared re-shaping budget: a swap (tens of ms) waits for a frame where the live plants and the other
+		// forests have not already spent it, instead of stacking on their re-shapes; the walk stays unsettled, so the next
+		// tick tries again
+		if (!AProceduralPlant::ShapeBudgetLeft()) break;
 		FTree& T = Trees[W.Value];
 		FActorSpawnParameters Params;
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -518,13 +559,19 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 			P->SharedBarkNormal = Normal;
 			P->SharedLeafDetail = Detail;
 		}
+		const double SpawnStart = FPlatformTime::Seconds();
 		P->FinishSpawning(T.Xf);
+		AProceduralPlant::SpendShapeBudget((FPlatformTime::Seconds() - SpawnStart) * 1000.0);
 		Built++;
 		LiveBuiltInFrame++;
 		T.Live = P;
 		LiveCount++;
 		SetHidden(T, true);
 	}
+	// settled: every wanted plant built (none left waiting for the next tick), or no room for more under the cap
+	bWalkSettled = Built == Wanted.Num() || LiveCount >= MaxNow;
+	WalkApplied = Applied;
+	WalkLive = LiveCount;
 }
 
 void AProceduralForest::Tick(float DeltaSeconds)

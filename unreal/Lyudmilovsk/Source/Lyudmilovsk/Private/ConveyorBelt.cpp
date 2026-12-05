@@ -44,9 +44,8 @@ void AConveyorBelt::BeginPlay()
 	}
 	if (MotorSound)
 	{
+		// started by Tick when the belt moves, stopped when it halts: it played at volume 0 from BeginPlay for good
 		Motor->SetSound(MotorSound);
-		Motor->SetVolumeMultiplier(0.f);
-		Motor->Play();
 	}
 }
 
@@ -107,11 +106,23 @@ void AConveyorBelt::Tick(float DeltaSeconds)
 	{
 		Material->SetScalarParameterValue(OffsetName, Offset);
 	}
-	if (Motor->IsPlaying())
+	if (Speed == 0.f)
+	{
+		// halted: the hum was at volume 0 already
+		if (Motor->IsPlaying())
+		{
+			Motor->Stop();
+		}
+	}
+	else if (MotorSound)
 	{
 		const float Load = FMath::Abs(Speed) / MaxSpeed;
 		Motor->SetVolumeMultiplier(0.6f * Load);
 		Motor->SetPitchMultiplier(0.8f + 0.6f * Load);
+		if (!Motor->IsPlaying())
+		{
+			Motor->Play();
+		}
 	}
 	bIdleWritten = Speed == 0.f;
 }

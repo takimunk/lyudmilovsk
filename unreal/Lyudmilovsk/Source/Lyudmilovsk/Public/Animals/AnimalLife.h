@@ -250,7 +250,12 @@ private:
 	UPROPERTY(Transient) TMap<int32, TObjectPtr<AAnimalActor>> Bodies;
 	UPROPERTY(Transient) TArray<TObjectPtr<AAnimalActor>> Spare;
 
-	void Drive(AAnimalActor* Body, const LyudAnimals::FWorld& World, int32 Id);
+	/** Past 50 m a body is driven every third frame (Draw): the time each animal's body is owed since it was last
+	 *  driven, by the animal's id, and the frame count that spreads them over the three frames. */
+	TArray<float> DriveOwed;
+	uint32 DrawFrame = 0;
+
+	void Drive(AAnimalActor* Body, const LyudAnimals::FWorld& World, int32 Id, float Dt);
 
 	/** What the hero's dog carries in her mouth (FAnimal::Carry: a stick, a cone, a shell, a ball, a mitten), on her jaw;
 	 *  let go, it eases down to the ground (at his feet for a gift) and lies there a while. Made when she picks it up. */

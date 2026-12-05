@@ -2,6 +2,7 @@
 #include "LyudStr.h"
 
 #include "Home/HomeModel.h"
+#include "../World/LyudDrawDistance.h"
 #include "Audio/LyudSoundscape.h"
 #include "City/CityKit.h"
 #include "City/LyudCityThings.h"
@@ -230,6 +231,10 @@ void ULyudHeroRoom::BuildRoom()
 		else
 		{
 			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			// The furniture is seen only from inside the room and through its windows from the yard, so it takes the
+			// interior draw distance (World/LyudDrawDistance.h: at most 80 m, 32 m on Low) instead of being tested and
+			// drawn from anywhere in town. The shell keeps none: it is the building's face.
+			LyudDraw::Apply(C, LyudDraw::InteriorCm(LyudDraw::RadiusCm(Meshes[I])));
 		}
 		C->SetupAttachment(Root);
 		C->RegisterComponent();

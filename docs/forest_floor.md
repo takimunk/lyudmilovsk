@@ -66,7 +66,7 @@ Parameters (added to `/Game/Weather/MPC_LyudWeather`: a landscape material may r
 ## Console
 
 `lyud.ForestFloor 0` hides it all (and the ground's litter). `lyud.ForestFloor.Guard 0` drops the site guard, `-1` also ignores the terrain mask (the old placement on a ground built before its forest channel: any landscape among any trees); both lay out again, tests only. `lyud.ForestFloor.Density` (next layout),
-`lyud.ForestFloor.Shadows 0`, `lyud.ForestFloor.Debug 1`, `lyud.ForestFloor.Wet / Rime / Dry` force the weather (negative:
+`lyud.ForestFloor.Shadows 0` (no piece casts a shadow; the graphics levels set it, off at Low, docs/graphics.md), `lyud.ForestFloor.Debug 1`, `lyud.ForestFloor.Wet / Rime / Dry` force the weather (negative:
 the weather's).
 
 ## Performance

@@ -240,6 +240,8 @@ namespace LyudFish
 		std::vector<float> Diet;
 		/** Prey candidates by grid cell (key, index into All), sorted; rebuilt each step for the ambush checks. */
 		std::vector<std::pair<uint64_t, uint32_t>> PreyGrid;
+		/** The radix sort's second buffer for PreyGrid (kept, like PreyGrid, so a step allocates nothing once grown). */
+		std::vector<std::pair<uint64_t, uint32_t>> PreyGridSwap;
 		static constexpr float PreyCell = 1.f;
 		std::vector<FEaten> Events;
 		uint32_t Rng = 12345;

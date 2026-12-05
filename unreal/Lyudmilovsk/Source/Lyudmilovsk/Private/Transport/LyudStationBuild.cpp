@@ -23,6 +23,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/WidgetComponent.h"
+#include "UI/LyudWidgetComponent.h"
 #include "Doors/LyudDoor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -199,7 +200,9 @@ UStaticMeshComponent* ALyudCableway::KitMesh(const FLyudMeshKit& K, const FTrans
 
 UWidgetComponent* ALyudCableway::Widget(int32 S, const TSharedRef<SWidget>& Slate, const FTransform& At, const FVector2D& Draw, float Scale, bool bOpaque)
 {
-	UWidgetComponent* Wc = NewObject<UWidgetComponent>(this);
+	// a ULyudWidgetComponent: UpdateBoards hides a far station's signs, boards and diagram, and after a while hidden they
+	// give their render targets back (about 15 MB a station), to be drawn again the frame they are shown
+	ULyudWidgetComponent* Wc = NewObject<ULyudWidgetComponent>(this);
 	Wc->SetupAttachment(RootComponent);
 	Wc->SetWidgetSpace(EWidgetSpace::World);
 	Wc->SetDrawSize(Draw);
@@ -211,8 +214,9 @@ UWidgetComponent* ALyudCableway::Widget(int32 S, const TSharedRef<SWidget>& Slat
 	Wc->SetWorldScale3D(FVector(Scale));
 	Wc->SetSlateWidget(Slate);
 	// the widget renderer repaints the whole tree on every draw, whatever the Slate widget's own timer says: signs and labels
-	// change only with the language, so a slow redraw; the live boards and diagrams set their own rate below
-	Wc->SetRedrawTime(5.f);
+	// change only with the language, so a slow redraw; the live boards and diagrams set their own rate below. Their component
+	// then looks at that redraw clock once a second, not every frame (a still sign's tick does nothing else)
+	Wc->SetRedraw(5.f, 1.f);
 	AddInstanceComponent(Wc);
 	if (Built.IsValidIndex(S))
 	{
@@ -572,8 +576,8 @@ void ALyudCableway::BuildStation(const LyudTransport::FNetwork& Net, int32 S)
 			const FTransform BoardAt(FRotator(0.f, 180.f, 0.f), FVector(0.f, 0.f, 290.f));
 			UWidgetComponent* Bw = Widget(S, SNew(SLyudStationBoard).Station(S).Line(L), BoardAt * Sp * F, FVector2D(900.f, 360.f), 0.27f, true);
 			Bw->SetTwoSided(true);
-			// SLyudStationBoard repaints once a second
-			Bw->SetRedrawTime(1.f);
+			// SLyudStationBoard repaints once a second: a live board, so its component ticks every frame again
+			ULyudWidgetComponent::SetRedraw(Bw, 1.f);
 		}
 	}
 }
@@ -1195,9 +1199,9 @@ void ALyudCableway::PlaceVestibule(const LyudTransport::FNetwork& Net, int32 S)
 				// a free-standing enamel stele with the live diagram on its face
 				K.BoxIn(TEXT("tx_enamel"), T, FVector(-10.f, 0.f, 120.f), FVector(16.f, 270.f, 240.f), true, TEXT("tx_amber"));
 				const FTransform At = FTransform(FRotator::ZeroRotator, FVector(-1.f, 0.f, 150.f)) * T * C;
-				// the live diagram's own repaint rate (SLyudTransitDiagram: 0.25 s)
-				Widget(S, SNew(SLyudTransitDiagram).bLive(true).bBoard(false).From(S), At,
-					FVector2D(1600.f, 900.f), 0.15f, true)->SetRedrawTime(0.25f);
+				// the live diagram's own repaint rate (SLyudTransitDiagram: 0.25 s), ticking every frame again
+				ULyudWidgetComponent::SetRedraw(Widget(S, SNew(SLyudTransitDiagram).bLive(true).bBoard(false).From(S), At,
+					FVector2D(1600.f, 900.f), 0.15f, true), 0.25f);
 				VestBoards.Add(FTransform(C.TransformPosition(T.TransformPosition(FVector(110.f, 0.f, 100.f)))));
 				VestBoardStation.Add(S);
 			}

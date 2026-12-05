@@ -15,6 +15,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/WidgetComponent.h"
+#include "UI/LyudWidgetComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -429,6 +430,25 @@ TArray<FLyudTransitCabin> ULyudTransportSubsystem::GetCabins() const
 		O.Destination = Net->Destination(I);
 	}
 	return Out;
+}
+
+void ULyudTransportSubsystem::CabinMapDots(TArray<FVector2D>& Out) const
+{
+	Out.Reset();
+	if (!Net)
+	{
+		return;
+	}
+	for (int32 I = 0; I < SimNum(Net->Cabins); I++)
+	{
+		const LT::FCabin& C = Net->Cabins[I];
+		if (C.State == LT::ECabinState::Depot || C.Line < 0 || C.Line >= SimNum(Net->Lines))
+		{
+			continue;
+		}
+		const LT::V3 P = Net->CabinAt(I);
+		Out.Add(FVector2D(P.X, P.Y));
+	}
 }
 
 bool ULyudTransportSubsystem::CallCabin(int32 From, int32 To)
@@ -923,6 +943,8 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				}
 				ANpcBody::ReleaseModel(this, Model);      // the body holds it now
 				Body->Tags.Add(TEXT("StationLife"));
+				// seated in a cabin seen mostly from the ground below or the next pylon: posed every frame only within ~20 m
+				Body->UseCrowdUpdateRate();
 				Slot = Body;
 				PresentPerson(Pid, true);
 				Body->Drive(T.GetLocation(), T.Rotator().Yaw, EPersonPose::Sit, 0, 0.f, 44.f, 0.f, true);
@@ -1027,6 +1049,7 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 			Announce(RidingCabin, ViewWhat, -1);
 		}
 	}
+	WarmNextAnnouncement();
 	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
 	for (int32 I = 0; I < Cabins.Num() && I < SimNum(Net->Cabins); I++)
 	{
@@ -1036,7 +1059,16 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		{
 			continue;
 		}
-		if (C.State == LT::ECabinState::Depot)
+		if (CabinParked.Num() != Cabins.Num()) CabinParked.Init(-1, Cabins.Num());
+		if (C.State != LT::ECabinState::Depot)
+		{
+			CabinParked[I] = -1;
+		}
+		if (C.State == LT::ECabinState::Depot && CabinParked[I] == C.DepotSlot)
+		{
+			// standing in its depot slot since it was put there: nothing to move (all night, every parked cabin)
+		}
+		else if (C.State == LT::ECabinState::Depot)
 		{
 			// parked in a row on the depot's storage rail
 			const LT::FLine& Ln = Net->Lines[C.Line];
@@ -1048,14 +1080,26 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 				const FTransform& Dep = B->DepotAt.IsValidIndex(K) ? B->DepotAt[K] : B->Decks[K];
 				const FVector Grip = Dep.TransformPosition(FVector(200.f + 560.f * C.DepotSlot, 0.f, ALyudCabin::GripOverFloor()));
 				A->Drive(Grip, Dep.GetRotation().Vector(), 0.f, 0.f);
+				// (marked only once it was put there: with no depot deck to stand on it is tried again next frame)
+				CabinParked[I] = C.DepotSlot;
 			}
 		}
 		else
 		{
+			// a cabin far from the view moves 20 (beyond 300 m) or 10 (beyond 1.5 km) times a second: a few cm a step at
+			// cable speed, a few hundredths of a pixel there. Each move carries its meshes, widgets, lamp and seats (every
+			// cabin of every line, every frame, wherever the player was)
+			if (CabinUndriven.Num() != Cabins.Num()) CabinUndriven.Init(0.f, Cabins.Num());
+			const double ViewDistSq = FVector::DistSquared(A->GetActorLocation(), View);
+			const float Every = I == RidingCabin || ViewDistSq < FMath::Square(30000.0) ? 0.f : ViewDistSq < FMath::Square(150000.0) ? 0.05f : 0.1f;
+			CabinUndriven[I] += DeltaTime;
+			if (CabinUndriven[I] < Every) continue;
+			const float DriveDt = CabinUndriven[I];
+			CabinUndriven[I] = 0.f;
 			LT::V3 D;
 			const LT::V3 P = Net->CabinAt(I, &D);
 			const FTransform Before = A->GetActorTransform();
-			A->Drive(MapToWorld(P.X, P.Y, P.Z), FVector(D.X, D.Y, D.Z), C.Door, DeltaTime,
+			A->Drive(MapToWorld(P.X, P.Y, P.Z), FVector(D.X, D.Y, D.Z), C.Door, DriveDt,
 				FMath::RadiansToDegrees(C.Pitch), FMath::RadiansToDegrees(C.Roll));
 			// the player aboard goes with it (unless the character's own moving base already carries them)
 			if (I == RidingCabin)
@@ -1069,6 +1113,7 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		if (bHum && !A->Hum && Sound)
 		{
 			A->Hum = Sound->AttachLoop(TEXT("cabin_motor"), A->GetRootComponent(), 0.6f);
+			A->HumPitch = -1.f;
 		}
 		else if (!bHum && A->Hum)
 		{
@@ -1076,21 +1121,21 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 			A->Hum->DestroyComponent();
 			A->Hum = nullptr;
 		}
-		if (A->Hum)
+		// a command to the audio thread: only when the speed moved it (it runs at line speed between stations)
+		if (A->Hum && FMath::Abs(0.8f + 0.04f * C.Speed - A->HumPitch) > 0.002f)
 		{
-			A->Hum->SetPitchMultiplier(0.8f + 0.04f * C.Speed);
+			A->HumPitch = 0.8f + 0.04f * C.Speed;
+			A->Hum->SetPitchMultiplier(A->HumPitch);
 		}
 		A->Lamp->SetVisibility(Dist < 8000.f);
 		// the cabin's widgets draw into render targets: the inside board and posters only near or aboard, the hull plates
 		// within 300 m (a few pixels further), like UpdateBoards does for the stations' boards
 		{
+			// Show also frees a widget's render target once it has stayed hidden for a while (ULyudWidgetComponent), so
+			// it is called every frame, hidden or not
 			auto ShowWidget = [](UWidgetComponent* W, bool bOn)
 			{
-				if (W && W->IsVisible() != bOn)
-				{
-					W->SetVisibility(bOn);
-					W->SetTickMode(bOn ? ETickMode::Enabled : ETickMode::Disabled);
-				}
+				ULyudWidgetComponent::Show(W, bOn);
 			};
 			const bool bInsideNear = I == RidingCabin || Dist < 6000.f;
 			ShowWidget(A->Board, bInsideNear);
@@ -1126,15 +1171,22 @@ int32 ULyudTransportSubsystem::FreeSeatNear(int32 Cabin, const FVector& P) const
 	{
 		return -1;
 	}
+	// the seats others sit on, found in one pass over the riders (it runs every frame the player stands in a cabin,
+	// and the riders are the whole stations' day: four passes, one per seat, were four times the walk)
+	uint32 TakenMask = 0;
+	for (const LT::FRider& R : Net->Riders)
+	{
+		const int32 S = R.Seat % 4;
+		if (S >= 0 && R.Who != LT::PlayerId && R.State == LT::ERiderState::Riding && R.Cabin == Cabin)
+		{
+			TakenMask |= 1u << S;
+		}
+	}
 	int32 Best = -1;
 	float BestD = 95.f;
 	for (int32 K = 0; K < 4; K++)
 	{
-		bool bTaken = false;
-		for (const LT::FRider& R : Net->Riders)
-		{
-			bTaken |= R.Who != LT::PlayerId && R.State == LT::ERiderState::Riding && R.Cabin == Cabin && R.Seat % 4 == K;
-		}
+		const bool bTaken = (TakenMask & (1u << K)) != 0;
 		const float D = FVector::Dist2D(Cabins[Cabin]->Seat(K).GetLocation(), P);
 		if (!bTaken && D < BestD)
 		{
@@ -1293,6 +1345,12 @@ void ULyudTransportSubsystem::HandleEvents()
 				if (Next >= 0)
 				{
 					Announce(E.Cabin, FName(*FString::Printf(TEXT("next_%s"), *LyudStr::Str(Net->Stations[Next].Id))), Next);
+					// Announce let go of that line once playing; another warmed for a stop it didn't leave for is let go too
+					if (WarmedNext >= 0 && WarmedNext != Next && SimValid(Net->Stations, WarmedNext))
+					{
+						LyudText::CoolVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *LyudStr::Str(Net->Stations[WarmedNext].Id)));
+					}
+					WarmedNext = -1;
 					if (SimValid(Net->Stations, E.Station))
 					{
 						ViewWhat = FName(*FString::Printf(TEXT("view_%s_%s"), *LyudStr::Str(Net->Stations[E.Station].Id), *LyudStr::Str(Net->Stations[Next].Id)));
@@ -1330,6 +1388,53 @@ void ULyudTransportSubsystem::HandleEvents()
 	}
 }
 
+void ULyudTransportSubsystem::WarmNextAnnouncement()
+{
+	// "Next: <station>" is said the moment the player's cabin departs: LoadVoice read it synchronously right then, a
+	// hitch as the cabin pulled out. While it stands, the stop it will leave for (the nearest target ahead other than
+	// the one it stands at, what NextStation answers once it has left) is loaded in the background; a stop that changes
+	// (a rider got in for a nearer one) lets go of the old one.
+	int32 Want = -1;
+	if (RidingCabin >= 0 && SimValid(Net->Cabins, RidingCabin) && Net->Cabins[RidingCabin].State != LT::ECabinState::Moving)
+	{
+		const LT::FCabin& C = Net->Cabins[RidingCabin];
+		const LT::FLine& L = Net->Lines[C.Line];
+		int32 Best = -1;
+		float BestD = 1e30f;
+		for (const int T : C.Targets)
+		{
+			if (T == C.AtStop)
+			{
+				continue;
+			}
+			const float D = L.Ahead(C.S, L.Stops[T].S);
+			if (D < BestD)
+			{
+				BestD = D;
+				Best = T;
+			}
+		}
+		if (Best < 0 && C.bToDepot)
+		{
+			Best = L.DepotStop;
+		}
+		Want = Best >= 0 ? L.Stops[Best].Station : -1;
+	}
+	if (Want == WarmedNext || (Want < 0 && RidingCabin >= 0))
+	{
+		return;     // the same stop, or moving (its line was said at the departure) / nowhere to go aboard
+	}
+	if (WarmedNext >= 0 && SimValid(Net->Stations, WarmedNext))
+	{
+		LyudText::CoolVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *Key(Net->Stations[WarmedNext].Id)));
+	}
+	WarmedNext = Want;
+	if (Want >= 0 && SimValid(Net->Stations, Want))
+	{
+		LyudText::WarmVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *Key(Net->Stations[Want].Id)));
+	}
+}
+
 void ULyudTransportSubsystem::Announce(int32 Cabin, FName What, int32 Station)
 {
 	// the voice (line.transport.<what>) and the same words as a note on the screen
@@ -1338,6 +1443,8 @@ void ULyudTransportSubsystem::Announce(int32 Cabin, FName What, int32 Station)
 	{
 		Sound->PlayVoiceAt(LyudText::LoadVoice(LineKey), Cabins[Cabin]->GetActorLocation() + FVector(0, 0, 180.f), 0.9f);
 	}
+	// warmed a stop ahead (the view and the arrival): the playing voice holds it from here
+	LyudText::CoolVoice(this, LineKey);
 	if (ULyudGameScreen* GS = ULyudGameScreen::Get(this))
 	{
 		GS->Toast(LyudText::Get(LineKey));

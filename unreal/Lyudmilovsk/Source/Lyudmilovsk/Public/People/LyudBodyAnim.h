@@ -5,6 +5,7 @@
 #include "Animation/AnimInstanceProxy.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Bikes/LyudBikeRider.h"
+#include "People/LyudBodyBones.h"
 #include "LyudBodyAnim.generated.h"
 
 class UAnimSequence;
@@ -239,6 +240,8 @@ private:
 	float FistNow[2] = { 0.f, 0.f };
 	void UpdateGesture(float Dt);
 	bool bFace = false;
+	/** The head, the feet and the hands as the mesh's bone indices (the look, the feet's traces, the gamepad every frame). */
+	FLyudBodyBones Bones;
 	bool bEyesShut = false;
 	bool bChatter = false;
 	FRandomStream Rng;
@@ -259,9 +262,17 @@ private:
 	float SaccadeAt = 0.f;
 	FVector2D Head = FVector2D::ZeroVector;        // smoothed head yaw, pitch
 	FVector2D Eye = FVector2D::ZeroVector;         // smoothed eye yaw, pitch
+	/** The gaze (yaw, pitch in degrees) last written to the eyeball instances. Every write re-uploads both instances'
+	 *  uniform buffers on the render thread, so a gaze that has settled within a hundredth of a degree is not written again. */
+	FVector2D SentEye = FVector2D(1e6, 1e6);
 	// the eyeballs behind the cut openings: balls L, R, then the dark sockets behind them; their instances of M_HumanEyeball
 	UPROPERTY(Transient) TArray<TObjectPtr<class UStaticMeshComponent>> Eyeballs;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> EyeMIDs;
+	/** The four instances of M_HumanEyeball this body's eyes draw with (balls L, R, sockets L, R), kept across DropProps:
+	 *  each time the instance is initialised again (a pooled body re-registered, a new mesh) MakeEyes puts the same four
+	 *  on the new eyeball components instead of making four more. Outered to this anim instance, not to the components
+	 *  (which DropProps destroys), so a body holds at most four whatever happens to its eyes. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> EyeMIDSlots;
 	bool bEyesMade = false;
 	float EyeYaw[2] = { 0.f, 0.f };                // each ball's turn (Blender's sense, deg)
 	void MakeEyes(USkeletalMeshComponent* Mesh);

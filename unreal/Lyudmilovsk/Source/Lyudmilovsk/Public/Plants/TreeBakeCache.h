@@ -29,8 +29,13 @@ struct FTreeBaked
 	TObjectPtr<UMaterialInstanceDynamic> Wood, Leaf, Card, Bloom;
 	/** The day of the year it was baked for. */
 	float Day = -1000.f;
-	/** Counts up every time the mesh is replaced by a newer bake; a user of it compares. */
+	/**
+	 * Changes every time the mesh is replaced by a newer bake; a user of it compares. Unique across kinds and evictions (a
+	 * kind dropped and baked again never repeats a number a user still holds).
+	 */
 	int32 Version = 0;
+	/** When it was last asked for (FPlatformTime seconds): a kind nobody asks for is let go. */
+	double LastAsked = 0.0;
 	/** By LOD of the four (0 for a LOD the mesh was made without). */
 	int32 Triangles[4] = {};
 };
@@ -58,6 +63,13 @@ public:
 	 * from beyond the distance where those would show; the rest switch at the same distances.
 	 */
 	const FTreeBaked* Request(FName Species, uint32 Seed, float Age, float Day, float RebakeDays, const FVector& LodDistances, int32 FirstLod = 0);
+	/** Marks a kind as still in use without asking for a newer bake (a user that only asks again when its date moves). */
+	void Touch(FName Species, uint32 Seed, float Age, int32 FirstLod = 0);
+	/**
+	 * A user stopped drawing this mesh (it swapped to another kind: an age rounded to the next year, a graphics level's
+	 * FirstLod): its kind is let go soon after unless somebody asks for it again meanwhile, not a whole eviction delay later.
+	 */
+	void NoLongerDrawn(const UStaticMesh* Mesh);
 	/** The textures made for a species (null until one of its kinds has been finished). */
 	bool GetSpeciesTextures(FName Species, UTexture2D*& Albedo, UTexture2D*& Normal, UTexture2D*& LeafDetail) const;
 	/**
@@ -80,6 +92,10 @@ public:
 	int32 MaxWorkers = 3;
 	/** A bake more than this many days away from the date asked for is redone urgently. */
 	float UrgentDays = 45.f;
+	/** Kinds dropped so far because nobody asked for them (a tree grew a year older, a forest went away, the date moved). */
+	int32 NumEvicted() const { return Evicted; }
+	/** Let-go kinds taken back because a component still drew them when they were asked for again (no rebake). */
+	int32 NumRevived() const { return Revived; }
 
 private:
 	struct FJob;
@@ -88,12 +104,28 @@ private:
 		TObjectPtr<UTexture2D> Albedo, Normal, Detail, Card, Bloom;
 	};
 	FSpeciesAssets& AssetsFor(const FPlantSpecies& S);
+	/**
+	 * A kind let go by EvictUnused, held only weakly: a forest group or a plant's far tree that still draws its mesh keeps
+	 * it (and its MIDs) alive by its own references, and it is taken back as it is when asked for again.
+	 */
+	struct FLetGo
+	{
+		TWeakObjectPtr<UStaticMesh> Mesh;
+		TWeakObjectPtr<UMaterialInstanceDynamic> Wood, Leaf, Card, Bloom;
+		float Day = -1000.f;
+		int32 Version = 0;
+		int32 Triangles[4] = {};
+		FVector Lods = FVector::ZeroVector;
+	};
+	/** The kind held now, else a let-go one that is still alive taken back into Baked; null when neither. */
+	FTreeBaked* FindOrRevive(const FTreeBakeKey& Key);
 	void Finish(FJob& Job);
 	void Launch(const TSharedPtr<FJob>& Job);
 
-	// not reflected: everything it points to is kept alive through KeepAlive
+	// not reflected: everything it points to is kept alive through KeepAlive (LetGo only weakly, on purpose)
 	TMap<FTreeBakeKey, FTreeBaked> Baked;
 	TMap<FTreeBakeKey, FVector> LodsOf;
+	TMap<FTreeBakeKey, FLetGo> LetGo;
 	TArray<TSharedPtr<FJob>> Wanted;
 	TArray<TSharedPtr<FJob>> Finished;
 	TSet<FTreeBakeKey> Queued;
@@ -105,6 +137,11 @@ private:
 	double NextFinishTime = 0.0;
 	double PrepareMs = 0.0, FinishMs = 0.0, WorstFinishMs = 0.0;
 	int32 Done = 0;
+	int32 Evicted = 0;
+	int32 Revived = 0;
+	int32 NextVersion = 1;
+	double NextEvictCheck = 0.0;
+	void EvictUnused(double Now);
 	int64 TotalTris[4] = {};
 	UPROPERTY(Transient) TArray<TObjectPtr<UObject>> KeepAlive;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInterface> BarkMaterial;

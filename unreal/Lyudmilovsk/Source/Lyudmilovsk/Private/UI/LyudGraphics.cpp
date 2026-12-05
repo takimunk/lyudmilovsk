@@ -2,6 +2,7 @@
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "CoreGlobals.h"
+#include "DynamicRHI.h"
 #include "DeviceProfiles/DeviceProfile.h"
 #include "DeviceProfiles/DeviceProfileManager.h"
 #include "Engine/Engine.h"
@@ -17,6 +18,7 @@
 #include "Misc/Optional.h"
 #include "Misc/Parse.h"
 #include "RHIGlobals.h"
+#include "RHIStats.h"
 #include "Scalability.h"
 #include "UObject/UObjectIterator.h"
 #include "UnrealClient.h"
@@ -675,15 +677,36 @@ namespace LyudGraphics
 			// anything else: the engine's quick CPU and GPU test (the thresholds of [ScalabilitySettings])
 			const Scalability::FQualityLevels Q = Scalability::BenchmarkQualityLevels();
 			Level = FMath::Min3(Q.ShadowQuality, Q.GlobalIlluminationQuality, Q.PostProcessQuality);
+			// the test times a few shaders and knows nothing of video memory: a fast card with little of it passes for Epic
+			// and then pages textures, Lumen's surface cache and the virtual shadow map over the bus. Cap by the card's own
+			// memory (reported a little under its size: an 8 GB card ~8150 MB): under 5 GB (2-4 GB cards) Low, under
+			// 7 GB (6 GB) Medium, under 11 GB (8 GB) High. An integrated GPU (Intel, AMD APUs) shares the system's memory
+			// and reports a small or no dedicated part: it gets Low, which runs without Lumen.
+			FTextureMemoryStats Mem;
+			RHIGetTextureMemoryStats(Mem);
+			const int64 VideoMB = Mem.DedicatedVideoMemory / (1024 * 1024);
+			if (GRHIDeviceIsIntegrated)
+			{
+				Level = 0;
+			}
+			else if (VideoMB > 0)
+			{
+				Level = FMath::Min(Level, VideoMB < 5000 ? 0 : VideoMB < 7000 ? 1 : VideoMB < 11000 ? 2 : 3);
+			}
+			UE_LOG(LogTemp, Log, TEXT("Graphics: Auto: level %d (benchmark: shadows %d, GI %d, post %d), %lld MB video memory%s"),
+				Level, Q.ShadowQuality, Q.GlobalIlluminationQuality, Q.PostProcessQuality, VideoMB,
+				GRHIDeviceIsIntegrated ? TEXT(", integrated") : TEXT(""));
 		}
-		// the world holds ~13-20 GB (the forests' baked trees): less memory, lighter levels
-		if (MemoryGB > 0 && MemoryGB < 16)
+		// the world's footprint is ~17-19 GB on the M5 Max (2026-12-04: Low 17.3, Medium 17.7, High 18.2, Epic 19.0 GB), and a
+		// machine that has to swap stutters at any level: 16 GB and less get Low, the level that holds the fewest bodies and
+		// baked trees, and anything under 24 GB (the 18 GB Macs) at most Medium. TotalPhysicalGB is rounded up: 16 for 16 GB.
+		if (MemoryGB > 0 && MemoryGB <= 16)
 		{
-			Level = FMath::Min(Level, 1);
+			Level = 0;
 		}
 		else if (MemoryGB > 0 && MemoryGB < 24)
 		{
-			Level = FMath::Min(Level, 2);
+			Level = FMath::Min(Level, 1);
 		}
 #endif
 		return FMath::Clamp(Level, 0, 3);
@@ -731,6 +754,19 @@ namespace LyudGraphics
 		if (bWorldIsPIE && bPlayer)
 		{
 			TakeEditorSnapshot();
+		}
+		else if (!bWorldIsPIE && bPlayer && FParse::Param(FCommandLine::Get(), TEXT("LyudSafe")))
+		{
+			// safe mode for a machine the stored or detected levels crash or crawl on: Low everywhere (no Lumen, the fewest
+			// bodies and baked trees, half-resolution shadows) at Auto resolution, stored as the player's preset, so the next
+			// start without the flag stays at Low until the player picks Auto or a level on the page. The RHI is the
+			// engine's to choose before any game code: -dx11 or -sm5 go next to it on such a machine (docs/graphics.md)
+			S.bAuto = false;
+			S.bStored = true;
+			SetAllLevels(0);
+			S.Resolution = 0;
+			Store();
+			UE_LOG(LogTemp, Warning, TEXT("Graphics: -LyudSafe: Low at every group, stored as the player's preset"));
 		}
 		else if (!bWorldIsPIE && S.bAuto && bPlayer && GConfig)
 		{

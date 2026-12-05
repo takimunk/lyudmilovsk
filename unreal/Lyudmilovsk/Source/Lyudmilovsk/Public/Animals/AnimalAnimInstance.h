@@ -69,6 +69,9 @@ struct FAnimalAnimProxy : public FAnimInstanceProxy
 	int32 BoneIdx[NumBones] = {};
 	const FBoneContainer* BonesFor = nullptr;
 	uint16 BonesSerial = 0;
+	/** The head's forward, side and up axes in its own frame (its reference pose's component-space turn undone), with
+	 *  BoneIdx: the look, the jaw and each ear walked the head's chain to the root for them on every evaluation. */
+	FVector HeadFwd0 = FVector::XAxisVector, HeadSide0 = FVector::YAxisVector, HeadUp0 = FVector::ZAxisVector;
 };
 
 UCLASS(Transient, NotBlueprintable)

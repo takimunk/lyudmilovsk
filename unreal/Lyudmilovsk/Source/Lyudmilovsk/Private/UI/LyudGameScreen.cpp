@@ -337,6 +337,13 @@ void ULyudGameScreen::Finish()
 		}
 	}
 	Screen.Reset();
+	if (bWas)
+	{
+		// the pages are gone: the bird drawings and friends' portraits they showed need not stay in memory until the next
+		// opening (the pages load them again then)
+		ULyudBirdBook::ReleaseDrawings();
+		ULyudAnimalFriends::ReleasePortraits();
+	}
 	if (Book)
 	{
 		if (UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(GetWorld()))
@@ -673,8 +680,10 @@ void ULyudGameScreen::UpdateWear(float DeltaTime)
 	const ULyudInventoryUI* ScreensUI = ULyudInventoryUI::Get(World);
 	const bool bFree = Hero && !IsOpen() && !(ScreensUI && ScreensUI->IsOpen()) && !(Menu && Menu->IsOpen()) && !UGameplayStatics::IsGamePaused(World);
 
+	// the worn things' ids are made once: this runs every frame, and an FName from text is hashed each time it is made
+	static const FName HeadLampId(TEXT("head_lamp")), BinocularsId(TEXT("binoculars"));
 	// the head lamp: a warm narrow beam from the forehead along the view
-	const bool bLampWorn = Hero && Inv->IsWorn(TEXT("head_lamp"));
+	const bool bLampWorn = Hero && Inv->IsWorn(HeadLampId);
 	if (bLampWorn && bFree && PC->WasInputKeyJustPressed(EKeys::L))
 	{
 		bLampOn = !bLampOn;
@@ -719,7 +728,7 @@ void ULyudGameScreen::UpdateWear(float DeltaTime)
 	// (and not with the hands on a bicycle's bars, a ladder's rungs or in the water: they hold the binoculars up; seated on a
 	// bench, in a cabin or a boat they work)
 	const bool bHandsFree = Hero && !Hero->IsHandTaken();
-	const bool bLook = bFree && !PC->IsMoveInputIgnored() && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (bHandsFree && Inv->IsWorn(TEXT("binoculars")) && ((bRmb && !bRmbTaken) || CVarBinoculars.GetValueOnGameThread() != 0)));
+	const bool bLook = bFree && !PC->IsMoveInputIgnored() && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (bHandsFree && Inv->IsWorn(BinocularsId) && ((bRmb && !bRmbTaken) || CVarBinoculars.GetValueOnGameThread() != 0)));
 	const float Before = Binoculars;
 	Binoculars = FMath::FInterpConstantTo(Binoculars, bLook ? 1.f : 0.f, DeltaTime, 3.5f);
 	if (Binoculars > 0.f)

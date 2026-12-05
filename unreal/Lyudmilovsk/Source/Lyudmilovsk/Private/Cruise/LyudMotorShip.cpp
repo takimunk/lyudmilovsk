@@ -391,11 +391,17 @@ void ALyudMotorShip::Tick(float DeltaSeconds)
 	}
 	// seen from the shore two kilometres off a lamp must not be smaller than a pixel
 	const float LampScale = FMath::Max(0.5f, float(FVector::Dist(Origin, Cam)) * 0.000011f);
-	for (UStaticMeshComponent* L : Lamps)
+	// rescaled only once the distance has moved it by 2 % (or a lamp just lit): not a transform update per lamp every frame
+	if (FMath::Abs(LampScale - LampScaleSet) > 0.02f * LampScaleSet || LampGlow != LampScaleGlow)
 	{
-		if (L->IsVisible())
+		LampScaleSet = LampScale;
+		LampScaleGlow = LampGlow;
+		for (UStaticMeshComponent* L : Lamps)
 		{
-			L->SetRelativeScale3D(FVector(LampScale));
+			if (L->IsVisible())
+			{
+				L->SetRelativeScale3D(FVector(LampScale));
+			}
 		}
 	}
 }

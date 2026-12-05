@@ -231,4 +231,16 @@ namespace LyudText
 			ULyudPrefetch::Ready(WorldContext, FString::Printf(TEXT("/Game/Voice/ru/V_%s.V_%s"), *Name, *Name));
 		}
 	}
+
+	void CoolVoice(const UObject* WorldContext, const FString& Key, const FString* InLanguage)
+	{
+		// ULyudPrefetch held every warmed line until the world ended: an evening of talk kept hundreds of voices in memory
+		const FString Name = Key.Replace(TEXT("."), TEXT("_"));
+		const FString Lang = InLanguage ? *InLanguage : Language();
+		ULyudPrefetch::Release(WorldContext, FString::Printf(TEXT("/Game/Voice/%s/V_%s.V_%s"), *Lang, *Name, *Name));
+		if (Lang != TEXT("ru"))
+		{
+			ULyudPrefetch::Release(WorldContext, FString::Printf(TEXT("/Game/Voice/ru/V_%s.V_%s"), *Name, *Name));
+		}
+	}
 }

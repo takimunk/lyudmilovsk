@@ -199,7 +199,7 @@ private:
 	void TickHero(float DeltaTime);
 	/** Seconds the hero has spent watching each show now running (festival.phase.show). */
 	TMap<FName, float> Watched;
-	/** Quest events already sent this festival day ("day|event|target"). */
+	/** Quest events already sent this festival day ("day|event|target"); emptied when the day changes. */
 	TSet<FString> HeroEvents;
 	/** Today's date key for the hero's events (set by Update, so the frame's code builds no strings), and the
 	 *  venue visits / shows watched already sent today (by festival.phase / festival.phase.show). */

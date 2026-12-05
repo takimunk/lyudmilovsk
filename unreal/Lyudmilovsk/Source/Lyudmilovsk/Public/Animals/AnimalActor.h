@@ -70,12 +70,19 @@ public:
 	void Vocalize(FName Sound);
 
 	UFUNCTION(BlueprintPure, Category = "Animal")
-	bool IsCat() const { return Breed == TEXT("Cat"); }
+	bool IsCat() const
+	{
+		// made once: an FName against text is a case-blind string compare, on each of the few calls per body a frame; two
+		// names compare as numbers
+		static const FName CatBreed(TEXT("Cat"));
+		return Breed == CatBreed;
+	}
 
 	/** Where its life has it this frame (the renderer, every frame): with lyud.Anim.Smooth the body follows through
 	 *  springs (LyudMotion.h): the height and the lie on the slope ease (a kerb, bumpy ground), far off (bFar: its life
-	 *  moves it in steps of a fraction of a second) the place and the heading too. ResetPlace: the next one is a jump. */
-	void Place(const FVector& Location, float YawDeg, float PitchDeg, float RollDeg, bool bFar);
+	 *  moves it in steps of a fraction of a second) the place and the heading too. ResetPlace: the next one is a jump.
+	 *  Dt: the time since it was last placed (below zero: this frame's). */
+	void Place(const FVector& Location, float YawDeg, float PitchDeg, float RollDeg, bool bFar, float Dt = -1.f);
 	void ResetPlace() { bPlaced = false; }
 	/** In the water or wading after the player (the renderer, every frame): coming out of it a dog shakes itself dry, a
 	 *  roll of the body to and fro for 0.8 s (lyud.Anim.Smooth only). */
@@ -84,6 +91,13 @@ public:
 	 *  clips' blend, the head's turn, the mouth, the panting): the new clip starts whole instead of fading in from the old
 	 *  animal's last pose. */
 	void ResetMotion();
+	/** Far off the pose is worked out less often (the townsfolk's update rate, scaled to its size): after the mesh or
+	 *  Size changes. */
+	void FitAnimRate();
+	/** Far off (the renderer: past 50 m) the tick that eases the tail, the jaw, the ears, the look and the eyes runs 20
+	 *  times a second, the rate the engine works the pose out at there (FitAnimRate: every third frame at 60 Hz); its
+	 *  easing takes the time since its last tick. Near: every frame. A collar's tag stops swinging and just hangs. */
+	void SetFarTick(bool bFar);
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
@@ -139,6 +153,11 @@ private:
 	FVector PaintedNInHead[2] = { FVector::ForwardVector, FVector::ForwardVector };
 	float PaintedR[2] = { 1.f, 1.f };
 	FVector PaintShift[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	/** What the eyes' material instances were last given. Each write re-uploads the instance's uniform buffer on the
+	 *  render thread (the painted eyes: every body material), so a gaze that has not moved, or an animal nobody sees,
+	 *  is not written again. */
+	FVector SentGaze[2] = { FVector(1e6), FVector(1e6) };
+	FVector SentShift[2] = { FVector(1e6), FVector(1e6) };
 	void UpdateEyes();
 	void TickEyes(float DeltaSeconds);
 

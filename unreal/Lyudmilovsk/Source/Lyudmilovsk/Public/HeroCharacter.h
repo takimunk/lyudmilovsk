@@ -221,4 +221,11 @@ private:
 	mutable int32 ClimberScanCount = -1;
 	mutable int32 BikeScanCount = -1;
 	mutable int32 ReachScanCount = -1;
+	/** EyeLocation's bones (eye_l, eye_r) as mesh bone indices, found once per body mesh: it is asked a few dozen times a
+	 *  frame (the camera, the hand, the prompts of everything near), each time two socket searches and three name lookups.
+	 *  INDEX_NONE while the mesh has no eyes or has sockets of those names (then the sockets are asked, as before). */
+	mutable TWeakObjectPtr<const USkeletalMesh> EyeBonesMesh;
+	mutable int32 EyeBoneL = INDEX_NONE;
+	mutable int32 EyeBoneR = INDEX_NONE;
+	mutable bool bEyeSockets = false;
 };

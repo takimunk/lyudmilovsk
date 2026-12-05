@@ -9,6 +9,7 @@
 #include "LyudText.h"
 #include "UI/LyudGraphics.h"
 #include "UI/LyudSettings.h"
+#include "UI/LyudUIText.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
@@ -21,6 +22,36 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Widgets/Text/STextBlock.h"
 
+
+// named: unity builds merge the anonymous namespaces of neighbouring files
+namespace LyudMenuText
+{
+	/** A line made again only when the values it shows (Key) or the language change: the menu's Text_Lambdas are asked
+	 *  every frame it is up, and a new FText each time is formatted and laid out again. */
+	template <typename KeyType>
+	struct TMemo
+	{
+		template <typename MakeType>
+		FText Get(const KeyType& Key, MakeType&& Make)
+		{
+			const FString* Lang = &LyudText::Language();
+			if (!bSet || Lang != Language || !(Key == Shown))
+			{
+				bSet = true;
+				Language = Lang;
+				Shown = Key;
+				Text = Make();
+			}
+			return Text;
+		}
+
+	private:
+		bool bSet = false;
+		const FString* Language = nullptr;
+		KeyType Shown{};
+		FText Text;
+	};
+}
 
 namespace LyudMenuStyle
 {
@@ -295,7 +326,11 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			+ SHorizontalBox::Slot().FillWidth(0.12f).VAlign(VAlign_Center)
 			[
 				SNew(STextBlock).Font(LyudUI::Font(15)).ColorAndOpacity(Dim).Justification(ETextJustify::Right)
-				.Text_Lambda([Which] { return FText::AsPercent(LyudSettings::Volume(Which)); })
+				.Text_Lambda([Which, Memo = MakeShared<LyudMenuText::TMemo<float>>()]
+				{
+					const float V = LyudSettings::Volume(Which);
+					return Memo->Get(V, [V] { return FText::AsPercent(V); });
+				})
 			]
 		];
 	}
@@ -309,7 +344,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 		.OnClicked_Lambda([] { LyudSettings::SetHudShown(!LyudSettings::HudShown()); return FReply::Handled(); })
 		[
 			SNew(STextBlock).Font(LyudUI::Font(18)).ColorAndOpacity(Text)
-			.Text_Lambda([] { return LyudText::Get(LyudSettings::HudShown() ? TEXT("ui.settings.hud_on") : TEXT("ui.settings.hud_off")); })
+			.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::HudShown() ? TEXT("ui.settings.hud_on") : TEXT("ui.settings.hud_off")); })
 		]
 	];
 	// the sun's glare, blinks and afterimages on or off (flashes)
@@ -321,7 +356,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 		.OnClicked_Lambda([] { LyudSettings::SetSunGlareOn(!LyudSettings::SunGlareOn()); return FReply::Handled(); })
 		[
 			SNew(STextBlock).Font(LyudUI::Font(18)).ColorAndOpacity(Text)
-			.Text_Lambda([] { return LyudText::Get(LyudSettings::SunGlareOn() ? TEXT("ui.settings.sun_glare_on") : TEXT("ui.settings.sun_glare_off")); })
+			.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::SunGlareOn() ? TEXT("ui.settings.sun_glare_on") : TEXT("ui.settings.sun_glare_off")); })
 		]
 	];
 #if PLATFORM_MAC
@@ -333,7 +368,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 		.HAlign(HAlign_Center)
 		.OnClicked_Lambda([] { LyudSettings::SetHeadSteerOn(!LyudSettings::HeadSteerOn()); return FReply::Handled(); })
 		[
-			SNew(STextBlock).Font(Font(18)).ColorAndOpacity(Text)
+			SNew(STextBlock).Font(LyudUI::Font(18)).ColorAndOpacity(Text)
 			.Text_Lambda([] { return LyudText::Get(LyudSettings::HeadSteerOn() ? TEXT("ui.settings.head_steer_on") : TEXT("ui.settings.head_steer_off")); })
 		]
 	];
@@ -342,7 +377,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 	// comfort: the view's sway aboard the motor ship and its shake in the spacecraft cabin (motion sickness)
 	Box->AddSlot().AutoHeight().Padding(0.f, 14.f, 0.f, 4.f)
 	[
-		SNew(STextBlock).Text(LyudText::Get(TEXT("ui.settings.comfort"))).Font(Font(14)).ColorAndOpacity(Dim)
+		SNew(STextBlock).Text(LyudText::Get(TEXT("ui.settings.comfort"))).Font(LyudUI::Font(14)).ColorAndOpacity(Dim)
 	];
 	Box->AddSlot().AutoHeight()
 	[
@@ -360,7 +395,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 	// play: the diary's pace, the bird's controls on screen, help at the dinghy's helm
 	Box->AddSlot().AutoHeight().Padding(0.f, 12.f, 0.f, 4.f)
 	[
-		SNew(STextBlock).Text(LyudText::Get(TEXT("ui.settings.play"))).Font(Font(14)).ColorAndOpacity(Dim)
+		SNew(STextBlock).Text(LyudText::Get(TEXT("ui.settings.play"))).Font(LyudUI::Font(14)).ColorAndOpacity(Dim)
 	];
 	Box->AddSlot().AutoHeight()
 	[
@@ -391,7 +426,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[MakeButton(LyudText::Get(TEXT("ui.menu.back")), [this] { Back(); })];
 }
 
-TSharedRef<SWidget> SLyudGameMenu::MakeCycler(const FText& Label, TFunction<FText()> Value, TFunction<void(int32)> Step, TAttribute<EVisibility> Visible)
+TSharedRef<SWidget> SLyudGameMenu::MakeCycler(const FText& Label, TFunction<int32()> State, TFunction<FText()> Value, TFunction<void(int32)> Step, TAttribute<EVisibility> Visible)
 {
 	using namespace LyudMenuStyle;
 	auto ArrowButton = [Step](const TCHAR* Key, int32 Dir) -> TSharedRef<SWidget>
@@ -417,7 +452,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeCycler(const FText& Label, TFunction<FTex
 			+ SHorizontalBox::Slot().FillWidth(0.5f).VAlign(VAlign_Center).Padding(6.f, 0.f)
 			[
 				SNew(STextBlock).Font(LyudUI::Font(15)).ColorAndOpacity(Text).Justification(ETextJustify::Center)
-				.Text_Lambda([Value] { return Value(); })
+				.Text_Lambda([State, Value, Memo = MakeShared<LyudMenuText::TMemo<int32>>()] { return Memo->Get(State(), Value); })
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ArrowButton(TEXT("ui.gfx.next"), 1)]
 		];
@@ -461,6 +496,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 	Rows->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.gfx.preset")),
+			[] { return LyudGraphics::Preset() * 2 + (LyudGraphics::IsAuto() ? 1 : 0); },
 			[]
 			{
 				const int32 P = LyudGraphics::Preset();
@@ -511,6 +547,8 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 	Rows->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.gfx.resolution")),
+			// a fixed share, or Auto with the share it comes to now (negative)
+			[] { const int32 R = LyudGraphics::Resolution(); return R > 0 ? R : -1 - FMath::RoundToInt(LyudGraphics::ScreenPercentage()); },
 			[]
 			{
 				const int32 R = LyudGraphics::Resolution();
@@ -529,6 +567,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 	Rows->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.gfx.fps")),
+			[] { return LyudGraphics::FrameLimit(); },
 			[]
 			{
 				const int32 F = LyudGraphics::FrameLimit();
@@ -543,18 +582,19 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 	];
 	Rows->AddSlot().AutoHeight()
 	[
-		MakeCycler(LyudText::Get(TEXT("ui.gfx.vsync")), [] { return OnOff(LyudGraphics::VSync()); }, [](int32) { LyudGraphics::SetVSync(!LyudGraphics::VSync()); })
+		MakeCycler(LyudText::Get(TEXT("ui.gfx.vsync")), [] { return LyudGraphics::VSync() ? 1 : 0; }, [] { return OnOff(LyudGraphics::VSync()); }, [](int32) { LyudGraphics::SetVSync(!LyudGraphics::VSync()); })
 	];
 	Rows->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.gfx.window")),
+			[] { return LyudGraphics::Fullscreen() ? 1 : 0; },
 			[] { return LyudText::Get(LyudGraphics::Fullscreen() ? TEXT("ui.gfx.window.full") : TEXT("ui.gfx.window.windowed")); },
 			[](int32) { LyudGraphics::SetFullscreen(!LyudGraphics::Fullscreen()); },
 			LyudGraphics::CanSetWindowMode() ? EVisibility::Visible : EVisibility::Collapsed)
 	];
 	Rows->AddSlot().AutoHeight()
 	[
-		MakeCycler(LyudText::Get(TEXT("ui.gfx.power")), [] { return OnOff(LyudGraphics::PowerSaving()); }, [](int32) { LyudGraphics::SetPowerSaving(!LyudGraphics::PowerSaving()); })
+		MakeCycler(LyudText::Get(TEXT("ui.gfx.power")), [] { return LyudGraphics::PowerSaving() ? 1 : 0; }, [] { return OnOff(LyudGraphics::PowerSaving()); }, [](int32) { LyudGraphics::SetPowerSaving(!LyudGraphics::PowerSaving()); })
 	];
 
 	// each group on its own
@@ -568,6 +608,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 		Rows->AddSlot().AutoHeight()
 		[
 			MakeCycler(LyudText::Get(FString(TEXT("ui.gfx.group.")) + LyudGraphics::GroupName(G)),
+				[G] { return LyudGraphics::GroupLevel(G); },
 				[G] { return LevelName(LyudGraphics::GroupLevel(G)); },
 				[G](int32 Dir) { LyudGraphics::SetGroupLevel(G, FMath::Clamp(LyudGraphics::GroupLevel(G) + Dir, 0, LyudGraphics::NumLevels - 1)); })
 		];
@@ -577,11 +618,16 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 	Rows->AddSlot().AutoHeight().Padding(0.f, 10.f, 0.f, 0.f)
 	[
 		SNew(STextBlock).Font(LyudUI::Font(13)).ColorAndOpacity(Dim).AutoWrapText(true)
-		.Text_Lambda([]
+		.Text_Lambda([Memo = MakeShared<LyudMenuText::TMemo<FIntRect>>()]
 		{
+			// asked every frame: formatted only when the window or the share changes
 			const FIntPoint Out = LyudGraphics::OutputSize();
 			const float Share = LyudGraphics::ScreenPercentage() / 100.f;
-			return LyudText::Get(TEXT("ui.gfx.render_now"), { FStringFormatArg(FMath::RoundToInt(Out.X * Share)), FStringFormatArg(FMath::RoundToInt(Out.Y * Share)), FStringFormatArg(Out.X), FStringFormatArg(Out.Y) });
+			const FIntRect Key(FMath::RoundToInt(Out.X * Share), FMath::RoundToInt(Out.Y * Share), Out.X, Out.Y);
+			return Memo->Get(Key, [&Key]
+			{
+				return LyudText::Get(TEXT("ui.gfx.render_now"), { FStringFormatArg(Key.Min.X), FStringFormatArg(Key.Min.Y), FStringFormatArg(Key.Max.X), FStringFormatArg(Key.Max.Y) });
+			});
 		})
 	];
 	Rows->AddSlot().AutoHeight()
@@ -737,7 +783,7 @@ void SLyudGameMenu::RebuildSlots()
 					})
 					[
 						SNew(STextBlock)
-						.Text_Lambda([this, Slot] { return ArmedDelete == Slot ? LyudText::Get(TEXT("ui.menu.delete_sure")) : LyudText::Get(TEXT("ui.menu.delete")); })
+						.Text_Lambda([this, Slot, Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(ArmedDelete == Slot ? TEXT("ui.menu.delete_sure") : TEXT("ui.menu.delete")); })
 						.Font(LyudUI::Font(14))
 						.ColorAndOpacity(Dim)
 					]

@@ -586,7 +586,9 @@ void ULyudWindowLights::UpdateLamps()
 	// the lit lamps in reach, nearest first (buildings out of reach are skipped by their bounds)
 	struct FCand { float D; ALyudCityBuilding* B; int32 Lamp; };   // D: distance, cm (held lamps less LampKeep)
 	TArray<FCand, TInlineAllocator<128>> Cands;
-	TSet<TPair<const ALyudCityBuilding*, int32>> Held;
+	// a member reset each update rather than a local set: a fresh TSet allocated its hash on every call, twice a second
+	TSet<TPair<const ALyudCityBuilding*, int32>>& Held = HeldScratch;
+	Held.Reset();
 	for (const FLampRef& R : PoolLamp)
 	{
 		if (R.Lamp >= 0 && R.B.IsValid())

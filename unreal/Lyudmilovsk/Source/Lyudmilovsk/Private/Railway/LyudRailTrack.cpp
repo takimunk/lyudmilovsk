@@ -596,7 +596,9 @@ void ALyudRailTrack::Tick(float DeltaSeconds)
 	const ALyudSky* S = Cast<ALyudSky>(Sky.Get());
 	const float Alt = S ? S->SunAltitude() : 20.f;
 	const float On = FMath::Clamp((3.f - Alt) / 4.f, 0.f, 1.f);
-	if (FMath::Abs(On - LampOn) < 0.01f)
+	// steps of a hundredth while the lamps fade, but full day (0) and night (1) are always reached exactly: stopping a
+	// hair short of 0 left every halt's point light switched on, at a few lumens, all day long
+	if (On == LampOn || (FMath::Abs(On - LampOn) < 0.01f && On > 0.f && On < 1.f))
 	{
 		return;
 	}

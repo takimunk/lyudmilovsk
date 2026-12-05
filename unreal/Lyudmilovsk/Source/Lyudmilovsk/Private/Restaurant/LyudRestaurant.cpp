@@ -486,6 +486,9 @@ ALyudRestDish::ALyudRestDish()
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
 		C->SetCanEverAffectNavigation(false);
+		// A plate or a cup on a table is tiny decor: not tested or drawn past 40 m (16 m on Low, r.ViewDistanceScale
+		// 0.4), farther than across the hall; every part alike, so the food never floats without its plate.
+		C->SetCullDistance(4000.f);
 		return C;
 	};
 	Vessel = Part(TEXT("Vessel"));
@@ -1341,6 +1344,17 @@ void ALyudRestaurant::Toast(const FText& Text) const
 	{
 		Screen->Toast(Text);
 	}
+}
+
+void ALyudRestaurant::SetPrompt(const TCHAR* Key)
+{
+	// TickHero asks for the same plain line every frame (a chair by him, the card or "stand up" in view): compared with the
+	// line up now as it is, so no FString is built for it until the line really changes
+	if (Prompted == Key)
+	{
+		return;
+	}
+	SetPrompt(FString(Key));
 }
 
 void ALyudRestaurant::SetPrompt(const FString& Key, const TArray<FStringFormatArg>& Args)

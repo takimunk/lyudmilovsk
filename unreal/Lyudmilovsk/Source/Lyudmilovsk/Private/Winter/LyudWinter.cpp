@@ -121,6 +121,7 @@ namespace
 		FCollisionQueryParams Params(SCENE_QUERY_STAT(LyudWinterCover), true);
 		World->LineTraceMultiByObjectType(Hits, FVector(X, Y, ZTop), FVector(X, Y, ZBottom), Objects, Params);
 		Hits.Sort([](const FHitResult& A, const FHitResult& B) { return A.Distance < B.Distance; });
+		static const FName SeaBedTag(TEXT("LyudSeaBed"));   // built once, not per hit / component
 		for (const FHitResult& H : Hits)
 		{
 			const AActor* A = H.GetActor();
@@ -131,7 +132,7 @@ namespace
 			{
 				continue;
 			}
-			const bool bGround = A->IsA<ALandscapeProxy>() || (C->ComponentHasTag(TEXT("LyudSeaBed")) && !GWinterBank.Contains(TWeakObjectPtr<const UPrimitiveComponent>(C)));
+			const bool bGround = A->IsA<ALandscapeProxy>() || (C->ComponentHasTag(SeaBedTag) && !GWinterBank.Contains(TWeakObjectPtr<const UPrimitiveComponent>(C)));
 			if (OutTop == LyudWinter::FCover::NoGround && C->IsVisible() && !WinterIsPlant(A))
 			{
 				OutTop = float(H.ImpactPoint.Z);
@@ -551,9 +552,10 @@ void ULyudWinterSubsystem::StartBuild()
 	// the ice's grid: the landscape and the sea out past the island (the small LyudSeaBed pieces; the bank is a lead along the line)
 	double IceMaxX = S.LandBox.Max.X;
 	GWinterBank.Reset();
+	static const FName SeaBedTag(TEXT("LyudSeaBed"));   // built once, not per hit / component
 	for (TObjectIterator<UPrimitiveComponent> It; It; ++It)
 	{
-		if (It->GetWorld() == World && It->ComponentHasTag(TEXT("LyudSeaBed")) && It->IsRegistered())
+		if (It->GetWorld() == World && It->ComponentHasTag(SeaBedTag) && It->IsRegistered())
 		{
 			const FBox B = It->Bounds.GetBox();
 			if (B.GetSize().X < 200000.0 && B.GetSize().Y < 200000.0)
@@ -1324,8 +1326,19 @@ void ULyudWinterSubsystem::StepNear(float DeltaTime)
 				UKismetMaterialLibrary::SetVectorParameterValue(GetWorld(), Collection, TEXT("NearRect"), FLinearColor(0.f, 0.f, 0.f, 400.f));
 			}
 		}
+		// the snow gone for a while (the thaw, a summer): its prints have nothing left to press, so the actor goes with
+		// its 1200 x 1200 trail, its 140 000 vertex mesh and its targets (EndPlay); the next snow spawns a new one below.
+		// Not while only the camera is missing (a cut, a load): the prints in the snow must still be there after it.
+		constexpr float NearReleaseSeconds = 120.f;
+		NearIdle = bSnow ? 0.f : NearIdle + DeltaTime;
+		if (NearSnow && NearIdle > NearReleaseSeconds)
+		{
+			NearSnow->Destroy();
+			NearSnow = nullptr;
+		}
 		return;
 	}
+	NearIdle = 0.f;
 	if (!NearSnow)
 	{
 		FActorSpawnParameters P;

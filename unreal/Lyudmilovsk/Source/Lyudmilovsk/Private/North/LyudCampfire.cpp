@@ -49,8 +49,8 @@ void ALyudCampfire::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	SetPrompt(false);
 	if (Crackle)
 	{
-		Crackle->bAutoDestroy = true;
-		Crackle->FadeOut(0.5f, 0.f);
+		// faded and destroyed, or destroyed at once if it is not playing (a FadeOut that never runs left it behind)
+		ULyudSoundscapeSubsystem::ReleaseLoop(Crackle, 0.5f);
 		Crackle = nullptr;
 	}
 	Super::EndPlay(EndPlayReason);
@@ -229,8 +229,8 @@ void ALyudCampfire::SetAwake(bool bInAwake, bool bInNear)
 	}
 	if (!bNear && Crackle)
 	{
-		Crackle->bAutoDestroy = true;
-		Crackle->FadeOut(1.f, 0.f);
+		// faded and destroyed, or destroyed at once if it is not playing (a FadeOut that never runs left it behind)
+		ULyudSoundscapeSubsystem::ReleaseLoop(Crackle, 1.f);
 		Crackle = nullptr;
 	}
 }

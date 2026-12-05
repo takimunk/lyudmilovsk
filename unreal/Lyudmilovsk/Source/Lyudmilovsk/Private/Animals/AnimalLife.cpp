@@ -466,7 +466,8 @@ void UAnimalLifeSubsystem::LinkBirds(float DeltaTime)
 		S.ScaredBirds.clear();
 		return;
 	}
-	// (kept between frames: refilled every tick, not allocated every tick)
+	// Kept from frame to frame and emptied, not made anew: the list was a heap allocation every frame. (One list for
+	// the game thread, which alone ticks this; the bird life copies it into its own.)
 	static TArray<FBirdBeast> Beasts;
 	Beasts.Reset();
 	for (const FAnimal& A : S.Animals)
@@ -1190,6 +1191,8 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 	{
 		Want.SetNum(Max);
 	}
+	DrawFrame++;
+	const float Dt = GetWorld()->GetDeltaSeconds();
 	// Want is at most lyud.Animals.Bodies long (20): a look along it, not a set built every frame
 	for (auto It = Bodies.CreateIterator(); It; ++It)
 	{
@@ -1210,7 +1213,7 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 		const int32 Id = W.Value;
 		const FAnimal& A = World.Animals[Id];
 		AAnimalActor* Body = BodyOf(Id);
-		const bool bFresh = !Body;
+		const bool bNew = !Body;
 		if (!Body)
 		{
 			const FName Breed = BreedName(A);     // a name-table lookup: only for a body being given out
@@ -1241,7 +1244,8 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 			if (!Body)
 			{
 				// the breed's mesh, clips and coats loaded in the background first (made on the spot they stall the frame)
-				if (!ULyudPrefetch::FolderReady(this, FString::Printf(TEXT("/Game/Animals/%s"), *Breed.ToString())))
+				// (let go after a while without new bodies: each AAnimalActor holds its mesh, clips and coat)
+				if (!ULyudPrefetch::FolderReady(this, FString::Printf(TEXT("/Game/Animals/%s"), *Breed.ToString()), nullptr, true))
 				{
 					continue;
 				}
@@ -1272,10 +1276,28 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 				Body->SetActivity((EAnimalActivity)(uint8)A.Act, A.Speed * 100.f);
 			}
 			Body->Body->SetRelativeScale3D(FVector(A.Size));
+			Body->FitAnimRate();
 			Bodies.Add(Id, Body);
 		}
-		Drive(Body, World, Id);
-		if (bFresh)
+		// Past 50 m a body is driven every third frame (a third of the animals each frame, by their id), with the time it
+		// is owed: placing the actor moves its mesh, its collar and its eyeballs, and the clip, the look and the mood are
+		// told again. There the engine already works out the pose every second or third frame (FitAnimRate), the far
+		// springs (Place) ease over a third of a second and keep their time, and a step of a few centimetres is under a
+		// pixel (about 9 cm at 50 m): one running would go further than 10 cm between two drives, so it is driven every
+		// frame. Nearer, and the frame a body is handed out, it is driven every frame as before.
+		if (DriveOwed.Num() <= Id)
+		{
+			DriveOwed.SetNumZeroed(Id + 1);
+		}
+		float& Owed = DriveOwed[Id];
+		Owed = bNew ? Dt : Owed + Dt;
+		if (bNew || W.Key < 5000.f || (DrawFrame + (uint32)Id) % 3u == 0u || Owed > 0.25f || A.Speed * Owed > 0.1f)
+		{
+			Drive(Body, World, Id, Owed);
+			Owed = 0.f;
+		}
+		Body->SetFarTick(W.Key >= 5000.f);
+		if (bNew)
 		{
 			// posed now: a skeletal mesh that only ticks its pose when rendered showed its first frame in the bind pose (a
 			// new body) or in the last animal's last pose (a spare one)
@@ -1287,7 +1309,7 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 	DrawGift(World);
 }
 
-void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 Id)
+void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 Id, float Dt)
 {
 	const FAnimal& A = World.Animals[Id];
 	const V3 P = World.RenderPos(A);
@@ -1328,7 +1350,7 @@ void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 I
 	// lowering the right): in the engine's rotator a positive pitch raises the nose and a positive roll lowers the right
 	// side, which is the sim's left. Passed as -Pitch, Roll the body tipped nose down going uphill, rolled its uphill side
 	// down, leaned away from the stroking hand and rolled its back to it
-	Body->Place(At, FMath::RadiansToDegrees(A.Yaw), Pitch, -Roll, A.Tier >= 2);
+	Body->Place(At, FMath::RadiansToDegrees(A.Yaw), Pitch, -Roll, A.Tier >= 2, Dt);
 	Body->SetActivity((EAnimalActivity)(uint8)A.Act, A.Speed * 100.f);
 	// (a dog out of the water after the player shakes itself: AnimalFriendSim.cpp leaves that to the body)
 	Body->SetWet(A.Kind == EKind::Dog && (A.Act == EAct::Swim || A.Friend == EFriend::SwimAfter));

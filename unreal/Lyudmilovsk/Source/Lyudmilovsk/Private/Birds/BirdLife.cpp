@@ -1394,7 +1394,8 @@ void UBirdLifeSubsystem::PlayCall(int32 Id, uint8 Voice)
 		return;
 	}
 	TArray<USoundBase*>* Found = Sounds.Find(R->Id);
-	if (!Found && !ULyudPrefetch::FolderReady(this, FString::Printf(TEXT("/Game/Birds/%s/Sounds"), *R->Id.ToString())))
+	// (let go after a while: SoundRefs holds the calls loaded below)
+	if (!Found && !ULyudPrefetch::FolderReady(this, FString::Printf(TEXT("/Game/Birds/%s/Sounds"), *R->Id.ToString()), nullptr, true))
 	{
 		return;   // loading in the background; the next call is heard
 	}
@@ -1865,7 +1866,7 @@ FString UBirdLifeSubsystem::Report() const
 	}
 	return FString::Printf(TEXT("BirdLife: %s; calls played %d, sounds loaded %d; drawn %d (%s), bodies %d; pops %d, body spawns %d releases %d"), UTF8_TO_TCHAR(Sim->Report().c_str()), CallsPlayed, SoundRefs.Num(),
 		Renderer ? Renderer->DrawnLastFrame : 0, Renderer ? *Renderer->Describe() : TEXT(""), Renderer ? Renderer->BodiesLastFrame : 0,
-		Renderer ? Renderer->Pops : 0, Renderer ? Renderer->BodySpawns : 0, Renderer ? Renderer->BodyReleases : 0) + (NestRenderer ? TEXT("; ") + NestRenderer->Describe() : FString()) + (Renderer && Renderer->PopLog.Num() ? TEXT(" (last pops: ") + FString::Join(Renderer->PopLog, TEXT("; ")) + TEXT(")") : TEXT(""));
+		Renderer ? Renderer->Pops : 0, Renderer ? Renderer->BodySpawns : 0, Renderer ? Renderer->BodyReleases : 0) + (NestRenderer ? TEXT("; ") + NestRenderer->Describe() : FString()) + (Renderer && Renderer->PopLog.Num() ? TEXT(" (last pops: ") + Renderer->PopLogText() + TEXT(")") : TEXT(""));
 }
 
 void UBirdLifeSubsystem::DumpDay(float StartHour, float Hours, const FString& OutCsv)
@@ -2069,7 +2070,10 @@ void ABirdLifeRenderer::Setup(const FWorld& World)
 		const int32 Sets = D.bOwnMeshes && R && R->bFemalePlumage ? 2 : 1;
 		D.Xf.SetNum(NumPoses * Sets);
 		D.Shown.Init(0, NumPoses * Sets);
+		D.Ids.SetNum(NumPoses * Sets);
 		D.Sent.SetNum(NumPoses * Sets);
+		D.Owner.SetNum(NumPoses * Sets);
+		D.Free.SetNum(NumPoses * Sets);
 		D.Idle.Init(0.f, NumPoses * Sets);
 		// a plumage material asked for once per species, not once per pose (most do not exist: each miss is a package
 		// lookup)
@@ -2095,7 +2099,11 @@ void ABirdLifeRenderer::Setup(const FWorld& World)
 				ISM->SetupAttachment(RootComponent);
 				ISM->SetMobility(EComponentMobility::Movable);
 				ISM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-				ISM->SetCastShadow(Length > 0.3f);
+				// Only a perched, pecking or sleeping bird casts a shadow from here. Every bird within 25 m is a body with
+				// its own shadow, so these are the farther ones, kept at least a pixel or so wide (enlarged up to three
+				// times). A flying one's shadow falls metres away from it, a few pixels that move every frame and make the
+				// virtual shadow map re-render the pages under it every frame; a sitting bird stays put and stays cached.
+				ISM->SetCastShadow(Length > 0.3f && P <= 2);
 				ISM->bDisableCollision = true;
 				ISM->SetCanEverAffectNavigation(false);
 				ISM->LightingChannels.bChannel1 = true;     // Scene 01's outdoor sun and moon light channel 1 only
@@ -2149,14 +2157,18 @@ void ABirdLifeRenderer::Setup(const FWorld& World)
 	}
 }
 
-void ABirdLifeRenderer::Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransform>& Arr, int32& Shown, TArray<FTransform>& Sent, float& Idle, float Dt)
+void ABirdLifeRenderer::Release(UInstancedStaticMeshComponent* ISM, FSpeciesDraw& D, int32 P, int32 Key, float Dt)
 {
-	static const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
-	const int32 Want = Arr.Num();
-	int32 Have = ISM->GetInstanceCount();
-	// the count only grows below (no churn when a lone bird's beat moves it between poses), so after a murmuration a
-	// starling pose kept ~1500 zero-scale instances for the rest of the session. A pose that has wanted far fewer than
-	// it has for 15 s gives them back: one rebuild, after which it holds what it wants plus the usual margin
+	TArray<int32>& Owner = D.Owner[P];
+	TArray<int32>& Free = D.Free[P];
+	TArray<FTransform>& Sent = D.Sent[P];
+	const int32 Want = D.Xf[P].Num();
+	const int32 Have = ISM ? ISM->GetInstanceCount() : 0;
+	// the count only grows (no churn when a lone bird's beat moves it between poses), so after a murmuration a starling
+	// pose kept ~1500 zero-scale instances for the rest of the session. A pose that has wanted far fewer than it has for
+	// 15 s gives them back: one rebuild, after which its birds take instances from the start again (Sync appends them),
+	// so this is also what packs a pose whose few birds hold instances scattered through it
+	float& Idle = D.Idle[P];
 	if (Have > 64 && Want * 4 + 16 < Have)
 	{
 		Idle += Dt;
@@ -2165,54 +2177,137 @@ void ABirdLifeRenderer::Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransfo
 	{
 		Idle = 0.f;
 	}
-	if (Idle > 15.f)
+	// (and the bookkeeping out of step with the component, which nothing else should do to it: start the pose afresh)
+	if (Idle > 15.f || (ISM && Sent.Num() != Have) || Owner.Num() != Sent.Num())
 	{
 		Idle = 0.f;
-		ISM->ClearInstances();
-		Have = 0;
-		Shown = 0;
+		for (const int32 Id : Owner)
+		{
+			if (SlotComp.IsValidIndex(Id) && SlotComp[Id] == Key)
+			{
+				SlotComp[Id] = -1;
+			}
+		}
+		if (ISM && Have > 0)
+		{
+			ISM->ClearInstances();
+		}
+		Owner.Reset();
+		Free.Reset();
 		Sent.Reset();
+		D.Shown[P] = 0;
+		return;
 	}
+	if (D.Shown[P] == 0)
+	{
+		return;              // no bird held an instance here
+	}
+	// a bird not drawn in this pose this frame (it changed pose, took a body, went out of range) lets its instance go;
+	// Sync hides it this frame unless a bird new to the pose takes it in the same frame. Freed from the end, so the
+	// lowest freed instance is the next one taken.
+	for (int32 J = Owner.Num() - 1; J >= 0; J--)
+	{
+		const int32 Id = Owner[J];
+		if (Id >= 0 && !(DrawnIn.IsValidIndex(Id) && DrawnIn[Id] == Key))
+		{
+			Owner[J] = -1;
+			Free.Add(J);
+			if (SlotComp.IsValidIndex(Id) && SlotComp[Id] == Key)
+			{
+				SlotComp[Id] = -1;
+			}
+		}
+	}
+}
+
+void ABirdLifeRenderer::Sync(UInstancedStaticMeshComponent* ISM, FSpeciesDraw& D, int32 P, int32 Key)
+{
+	static const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
+	const TArray<FTransform>& Arr = D.Xf[P];
+	const TArray<int32>& Ids = D.Ids[P];
+	TArray<int32>& Owner = D.Owner[P];
+	TArray<int32>& Free = D.Free[P];
+	TArray<FTransform>& Sent = D.Sent[P];
+	const int32 Want = Arr.Num();
 	// no bird in this pose now nor at the last sync: its instances are hidden already, and rewriting them
 	// every frame would make the renderer update the component for nothing
-	const bool bNothing = Want == 0 && Shown == 0;
-	const int32 Prev = Shown;
-	Shown = Want;
-	if ((Have == 0 && Want == 0) || bNothing)
+	const int32 Prev = D.Shown[P];
+	D.Shown[P] = Want;
+	if (Want == 0 && Prev == 0)
 	{
 		return;
 	}
-	// the same birds exactly where the last sync put them (a flock asleep, perched birds with the camera still or near):
-	// nothing to send, and a component that is not written to is not updated by the renderer
-	if (Want == Prev && Want == Sent.Num())
+	// an instance for each bird new to the pose: a free one, or new ones at the end (with a margin, so a flock landing
+	// one by one does not grow the component one by one)
+	int32 Need = 0;
+	for (const int32 Id : Ids)
 	{
-		bool bSame = true;
-		for (int32 J = 0; J < Want && bSame; J++)
+		Need += SlotComp[Id] != Key ? 1 : 0;
+	}
+	if (Need > Free.Num())
+	{
+		const int32 Have = Sent.Num();
+		const int32 Add = Need - Free.Num() + FMath::Max(8, Want / 4);
+		BatchXf.Reset();
+		for (int32 K = 0; K < Add; K++)
 		{
-			bSame = Arr[J].GetTranslation() == Sent[J].GetTranslation() && Arr[J].GetRotation() == Sent[J].GetRotation()
-				&& Arr[J].GetScale3D() == Sent[J].GetScale3D();
+			BatchXf.Add(Hidden);
+			Owner.Add(-1);
+			Sent.Add(Hidden);
 		}
-		if (bSame)
+		ISM->AddInstances(BatchXf, false);
+		for (int32 J = Have + Add - 1; J >= Have; J--)
 		{
-			return;
+			Free.Add(J);
 		}
 	}
-	Sent.Reset();
-	Sent.Append(Arr);
-	if (Want > Have)
+	for (const int32 Id : Ids)
 	{
-		TArray<FTransform> Extra;
-		Extra.Init(Hidden, Want - Have + FMath::Max(8, Want / 4));
-		ISM->AddInstances(Extra, false);
+		if (SlotComp[Id] != Key)
+		{
+			const int32 J = Free.Last();
+			Free.RemoveAt(Free.Num() - 1, 1, EAllowShrinking::No);
+			Owner[J] = Id;
+			SlotComp[Id] = Key;
+			SlotInst[Id] = J;
+		}
 	}
-	// only up to the last sync's count: the instances past it are hidden already (the count only grows, so after one
-	// murmuration a single starling would otherwise resend ~1500 hidden instances per pose every frame)
-	Arr.SetNum(FMath::Min(FMath::Max(Want, Prev), ISM->GetInstanceCount()), EAllowShrinking::No);
-	for (int32 J = Want; J < Arr.Num(); J++)
+	// only the instances that changed are sent: a perched flock where one bird pecks writes that bird's instance in the
+	// peck pose and hides its perch instance, and the rest of either pose is not touched (a batch marks every instance
+	// it is given as changed, so the renderer re-uploads them and the shadow-casting sitting poses invalidate their
+	// cached shadow pages under each one). A bird leaving the pose is hidden in the same frame it shows in its new one.
+	DirtySlots.Reset();
+	int32 Lo = MAX_int32, Hi = -1;
+	for (int32 J = 0; J < Sent.Num(); J++)
 	{
-		Arr[J] = Hidden;
+		const int32 Id = Owner[J];
+		const FTransform& X = Id >= 0 ? Arr[DrawnAt[Id]] : Hidden;
+		FTransform& Was = Sent[J];
+		if (!(X.GetTranslation() == Was.GetTranslation() && X.GetRotation() == Was.GetRotation() && X.GetScale3D() == Was.GetScale3D()))
+		{
+			Was = X;
+			DirtySlots.Add(J);
+			Lo = FMath::Min(Lo, J);
+			Hi = J;
+		}
 	}
-	ISM->BatchUpdateInstancesTransforms(0, Arr, false, false, true);
+	if (DirtySlots.Num() == 0)
+	{
+		return;              // the same birds exactly where the last sync put them (a flock asleep, perched birds)
+	}
+	// a few changed instances among many: each on its own; most of a stretch (a flying flock's wingbeat): that
+	// stretch in one batch
+	if (DirtySlots.Num() * 4 <= Hi - Lo + 1)
+	{
+		for (const int32 J : DirtySlots)
+		{
+			ISM->UpdateInstanceTransform(J, Sent[J], false, false, true);
+		}
+		return;
+	}
+	BatchXf.Reset();
+	BatchXf.Append(Sent.GetData() + Lo, Hi - Lo + 1);
+	ISM->BatchUpdateInstancesTransforms(Lo, BatchXf, false, false, true);
 }
 
 void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float PixelScale)
@@ -2224,8 +2319,30 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		{
 			X.Reset();
 		}
+		for (TArray<int32>& X : D.Ids)
+		{
+			X.Reset();
+		}
 	}
 	const int32 NumBirds = (int32)World.Birds.size();
+	if (SlotComp.Num() != NumBirds)
+	{
+		// (a bird past the new count, if the birds were made again fewer, lets its instance go in Release: never drawn)
+		const int32 Old = FMath::Min(SlotComp.Num(), NumBirds);
+		SlotComp.SetNum(NumBirds);
+		SlotInst.SetNum(NumBirds);
+		for (int32 Id = Old; Id < NumBirds; Id++)
+		{
+			SlotComp[Id] = -1;
+			SlotInst[Id] = -1;
+		}
+	}
+	DrawnIn.SetNumUninitialized(NumBirds, EAllowShrinking::No);
+	DrawnAt.SetNumUninitialized(NumBirds, EAllowShrinking::No);
+	for (int32 Id = 0; Id < NumBirds; Id++)
+	{
+		DrawnIn[Id] = -1;
+	}
 	if (Reach.Num() != NumBirds)
 	{
 		Reach.Init(1.f, NumBirds);
@@ -2248,6 +2365,10 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 	Why.SetNumZeroed(NumBirds);
 	DrawnLastFrame = 0;
 	DrawCamera = Camera;
+	// the reach's easing factor depends only on the frame's time, so it is worked out once here and not for each of
+	// the ~1000 birds below
+	const float Ease = FMath::Exp(Dt * 0.2f);
+	MarkBodies(NumBirds);
 	for (const FBird& B : World.Birds)
 	{
 		if (B.Act == EAct::Claimed && BodyOf(B.Id))
@@ -2260,7 +2381,6 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		// ~40 m/s), so a bird leaving the flock far off fades instead of vanishing
 		float& R = Reach[B.Id];
 		const float WantReach = bMurmur ? 8.f : 1.f;
-		const float Ease = FMath::Exp(Dt * 0.2f);
 		R = bSteady ? (WantReach > R ? FMath::Min(WantReach, R * Ease) : FMath::Max(WantReach, R / Ease)) : WantReach;
 		Why[B.Id] = B.bGone ? 1 : (B.Act == EAct::Claimed ? 3 : 2);
 		if (B.bGone || (B.Tier > 2 && R < 1.5f) || B.Act == EAct::Claimed)
@@ -2289,7 +2409,7 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 			continue;            // too small to see, or a cormorant under water (a gull pecking at the tide's edge is not)
 		}
 		Why[B.Id] = 0;
-		const bool bHadBody = BodyOf(B.Id) != nullptr;
+		const bool bHadBody = BodyMark[B.Id] == 2;     // (as BodyOf: a body that is still there)
 		if (MaxBodies > 0 && Young >= 1.f && (Dist < (bHadBody ? BodyOut : BodyIn) || B.Act == EAct::Approach || B.Act == EAct::Eat))
 		{
 			Near.Emplace(B.Act == EAct::Approach || B.Act == EAct::Eat ? -1000.f : Dist - (bHadBody ? BodyHold : 0.f), B.Id);
@@ -2383,7 +2503,8 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		}
 		// a new body waits (drawn instanced meanwhile) until its species' mesh, clips, plumage and calls are loaded in the
 		// background: made on the spot it stalls the frame
-		if (!BodyOf(Id) && !ULyudPrefetch::FolderReady(this, Species[World.Birds[Id].Species].Folder, TEXT("_Hero")))
+		// (the species' set is let go after a while without new bodies: each ABirdActor holds its mesh, clips and plumage)
+		if (!BodyOf(Id) && !ULyudPrefetch::FolderReady(this, Species[World.Birds[Id].Species].Folder, TEXT("_Hero"), true))
 		{
 			continue;
 		}
@@ -2409,16 +2530,22 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		}
 	}
 	BodiesLastFrame = Bodies.Num();
+	// the bodies made and let go above
+	MarkBodies(NumBirds);
 	// a bird with a body is not drawn instanced as well, except the frame or two its new body needs to show posed
 	NowPx.Init(0.f, NumBirds);
 	for (const FItem& I : Items)
 	{
-		const uint64* Born = BodyBorn.Find(I.Id);
-		const bool bBodyReady = Bodies.Contains(I.Id) && (!Born || GFrameCounter > *Born + (bSteady ? 1 : 0));
+		const bool bHasBody = BodyMark[I.Id] != 0;
+		const uint64* Born = bHasBody ? BodyBorn.Find(I.Id) : nullptr;
+		const bool bBodyReady = bHasBody && (!Born || GFrameCounter > *Born + (bSteady ? 1 : 0));
 		NowPx[I.Id] = I.Px;
 		if (!bBodyReady)
 		{
-			Species[I.Species].Xf[I.Slot].Add(I.Xf);
+			FSpeciesDraw& D = Species[I.Species];
+			DrawnIn[I.Id] = I.Species * 2 * NumPoses + I.Slot;
+			DrawnAt[I.Id] = D.Xf[I.Slot].Add(I.Xf);
+			D.Ids[I.Slot].Add(I.Id);
 			DrawnLastFrame++;
 		}
 	}
@@ -2443,31 +2570,54 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 	for (int32 K = FMath::Max(0, PopIds.Num() - 12); K < PopIds.Num(); K++)
 	{
 		const int32 Id = PopIds[K];
-		static const TCHAR* const Whys[] = { TEXT("drawn"), TEXT("gone"), TEXT("tier"), TEXT("claimed"), TEXT("range"), TEXT("underwater") };
 		const FBird& B = World.Birds[Id];
-		PopLog.Add(FString::Printf(TEXT("%s#%d %s->%s act%d tier%d %.0fm %.1fpx->%.1fpx"), UTF8_TO_TCHAR(SpeciesTable()[B.Species].Id.c_str()), Id,
-			Whys[FMath::Min<int32>(LastWhy[Id], 5)], Whys[FMath::Min<int32>(Why[Id], 5)], (int32)B.Act, B.Tier,
-			(float)FVector::Dist(LyudSimUnits::ToUE(World.RenderPos(B)), Camera) * 0.01f, LastPx[Id], NowPx[Id]));
-		if (PopLog.Num() > 12)
+		if (PopLog.Num() >= 12)
 		{
-			PopLog.RemoveAt(0);
+			PopLog.RemoveAt(0, 1, EAllowShrinking::No);
 		}
+		PopLog.Add({ Id, (int32)B.Species, (int32)B.Act, (int32)B.Tier, LastWhy[Id], Why[Id],
+			(float)FVector::Dist(LyudSimUnits::ToUE(World.RenderPos(B)), Camera) * 0.01f, LastPx[Id], NowPx[Id] });
 	}
 	for (int32 Id = 0; Id < NumBirds; Id++)
 	{
 		LastPx[Id] = NowPx[Id];
 		LastWhy[Id] = Why[Id];
 	}
-	for (FSpeciesDraw& D : Species)
+	// every pose lets go of the birds that left it before any pose takes a free instance for a bird that came: a bird
+	// moving from one pose to another holds no instance in either in between, and the bookkeeping per bird stays one
+	// instance in one pose
+	for (int32 Si = 0; Si < Species.Num(); Si++)
 	{
+		FSpeciesDraw& D = Species[Si];
+		for (int32 P = 0; P < D.Poses.Num(); P++)
+		{
+			Release(D.Poses[P].Get(), D, P, Si * 2 * NumPoses + P, Dt);
+		}
+	}
+	for (int32 Si = 0; Si < Species.Num(); Si++)
+	{
+		FSpeciesDraw& D = Species[Si];
 		for (int32 P = 0; P < D.Poses.Num(); P++)
 		{
 			if (UInstancedStaticMeshComponent* ISM = D.Poses[P].Get())
 			{
-				Sync(ISM, D.Xf[P], D.Shown[P], D.Sent[P], D.Idle[P], Dt);
+				Sync(ISM, D, P, Si * 2 * NumPoses + P);
 			}
 		}
 	}
+}
+
+FString ABirdLifeRenderer::PopLogText() const
+{
+	static const TCHAR* const Whys[] = { TEXT("drawn"), TEXT("gone"), TEXT("tier"), TEXT("claimed"), TEXT("range"), TEXT("underwater") };
+	FString Out;
+	for (const FPop& P : PopLog)
+	{
+		Out += FString::Printf(TEXT("%s%s#%d %s->%s act%d tier%d %.0fm %.1fpx->%.1fpx"), Out.IsEmpty() ? TEXT("") : TEXT("; "),
+			UTF8_TO_TCHAR(SpeciesTable()[P.Species].Id.c_str()), P.Id, Whys[FMath::Min<int32>(P.From, 5)], Whys[FMath::Min<int32>(P.To, 5)],
+			P.Act, P.Tier, P.Dist, P.FromPx, P.ToPx);
+	}
+	return Out;
 }
 
 FString ABirdLifeRenderer::Describe() const
@@ -2488,6 +2638,19 @@ FString ABirdLifeRenderer::Describe() const
 		}
 	}
 	return Out.Left(600);
+}
+
+void ABirdLifeRenderer::MarkBodies(int32 NumBirds)
+{
+	// a dozen bodies or so against ~1000 birds: two lookups in the map per drawn bird were most of the frame's map work
+	BodyMark.Init(0, NumBirds);
+	for (const TPair<int32, TObjectPtr<AActor>>& Body : Bodies)
+	{
+		if (BodyMark.IsValidIndex(Body.Key))
+		{
+			BodyMark[Body.Key] = Body.Value ? 2 : 1;
+		}
+	}
 }
 
 AActor* ABirdLifeRenderer::BodyOf(int32 Id) const
@@ -2538,7 +2701,7 @@ bool ABirdLifeRenderer::BodyLoaded(const FWorld& World, int32 Id) const
 		return true;
 	}
 	const FSpeciesDraw& D = Species[World.Birds[Id].Species];
-	return BodyOf(Id) || !D.bHasBody || ULyudPrefetch::FolderReady(this, D.Folder, TEXT("_Hero"));
+	return BodyOf(Id) || !D.bHasBody || ULyudPrefetch::FolderReady(this, D.Folder, TEXT("_Hero"), true);
 }
 
 void ABirdLifeRenderer::ReleaseBody(int32 Id)
@@ -2970,6 +3133,10 @@ static FAutoConsoleCommandWithWorldAndArgs GBirdsViewFromCmd(TEXT("lyud.Birds.Vi
 			FActorSpawnParameters P;
 			P.ObjectFlags |= RF_Transient;
 			Cam = World->SpawnActor<ACameraActor>(At, Rot, P);
+			if (!Cam.IsValid())
+			{
+				return;
+			}
 		}
 		Cam->SetActorLocationAndRotation(At, Rot);
 		Cam->GetCameraComponent()->SetFieldOfView(Args.Num() > 5 ? FCString::Atof(*Args[5]) : 60.f);

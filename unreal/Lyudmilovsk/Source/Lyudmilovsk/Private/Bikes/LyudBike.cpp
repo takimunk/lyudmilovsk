@@ -348,25 +348,37 @@ void ALyudBike::Roll(float DeltaSeconds, float InSpeed, float SteerDeg, bool bPe
 		MakeSounds();
 	}
 	const float Mps = FMath::Abs(Speed) / 100.f;
+	// the parameters go to the audio thread only while a loop plays (each setter is a command there); a stood bike's
+	// tyre loop stops instead of playing on at volume 0.001, and its sound is swapped only when the ground changes (it
+	// was set again every frame while the bike stood)
 	if (TyreSound)
 	{
-		if (bLoose != bLooseNow || !TyreSound->IsPlaying())
+		const bool bSwap = bLoose != bLooseNow;
+		if (bSwap)
 		{
 			bLooseNow = bLoose;
 			TyreSound->SetSound(bLoose ? TyreGravel : TyreAsphalt);
-			if (Mps > 0.2f)
-			{
-				TyreSound->Play(FMath::FRand() * 2.f);
-			}
 		}
-		TyreSound->SetVolumeMultiplier(FMath::Clamp(Mps / 7.f, 0.f, 1.f) * (bLoose ? 0.9f : 0.6f) + 0.001f);
-		TyreSound->SetPitchMultiplier(0.8f + FMath::Clamp(Mps / 12.f, 0.f, 0.6f));
+		if (Mps > 0.2f && (bSwap || !TyreSound->IsPlaying()))
+		{
+			TyreSound->Play(FMath::FRand() * 2.f);
+		}
+		else if (Mps < 0.05f && TyreSound->IsPlaying())
+		{
+			TyreSound->Stop();
+		}
+		if (TyreSound->IsPlaying())
+		{
+			TyreSound->SetVolumeMultiplier(FMath::Clamp(Mps / 7.f, 0.f, 1.f) * (bLoose ? 0.9f : 0.6f) + 0.001f);
+			TyreSound->SetPitchMultiplier(0.8f + FMath::Clamp(Mps / 12.f, 0.f, 0.6f));
+		}
 	}
 	if (FreeSound)
 	{
 		const bool bTick = !bPedal && Mps > 0.4f;
 		if (bTick && !FreeSound->IsPlaying())
 		{
+			FreeSound->SetVolumeMultiplier(0.45f);
 			FreeSound->Play();
 		}
 		else if (!bTick && FreeSound->IsPlaying())
@@ -374,8 +386,10 @@ void ALyudBike::Roll(float DeltaSeconds, float InSpeed, float SteerDeg, bool bPe
 			FreeSound->FadeOut(0.15f, 0.f);
 		}
 		// the loop was made at a wheel turning 1.5 times a second
-		FreeSound->SetPitchMultiplier(FMath::Clamp(Mps / (2.f * PI * G.WheelRadius / 100.f) / 1.5f, 0.35f, 2.5f));
-		FreeSound->SetVolumeMultiplier(0.45f);
+		if (bTick)
+		{
+			FreeSound->SetPitchMultiplier(FMath::Clamp(Mps / (2.f * PI * G.WheelRadius / 100.f) / 1.5f, 0.35f, 2.5f));
+		}
 	}
 	if (ChainSound)
 	{
@@ -388,8 +402,11 @@ void ALyudBike::Roll(float DeltaSeconds, float InSpeed, float SteerDeg, bool bPe
 		{
 			ChainSound->FadeOut(0.2f, 0.f);
 		}
-		ChainSound->SetPitchMultiplier(FMath::Clamp(0.7f + Mps / 12.f, 0.7f, 1.4f));
-		ChainSound->SetVolumeMultiplier(FMath::Clamp(Mps / 6.f, 0.1f, 0.6f));
+		if (bRun)
+		{
+			ChainSound->SetPitchMultiplier(FMath::Clamp(0.7f + Mps / 12.f, 0.7f, 1.4f));
+			ChainSound->SetVolumeMultiplier(FMath::Clamp(Mps / 6.f, 0.1f, 0.6f));
+		}
 	}
 	BrakeCooldown -= DeltaSeconds;
 	if (bBraking && Mps > 2.f && BrakeCooldown <= 0.f && BrakeSound)
@@ -477,7 +494,9 @@ void ALyudBike::RiderPose(const USkeletalMeshComponent* Mesh, const FLyudBikeRid
 
 	// the hands on the bar's tops either side of the stem (as the bars are turned now): palms on top, fingers round the front
 	const FTransform SteerW = SteerPart->GetComponentTransform();
-	const FVector SteerPivot = G.Pivot(TEXT("SM_Bike_Steer"));
+	// (the part's name made once: RiderPose is asked for every rider every frame)
+	static const FName SteerName(TEXT("SM_Bike_Steer"));
+	const FVector SteerPivot = G.Pivot(SteerName);
 	const FVector BarAxis = M.InverseTransformVectorNoScale(SteerW.TransformVectorNoScale(FVector::YAxisVector)).GetSafeNormal();
 	const FVector BarFwd = M.InverseTransformVectorNoScale(SteerW.TransformVectorNoScale(FVector::XAxisVector)).GetSafeNormal();
 	for (int32 Side = 0; Side < 2; ++Side)

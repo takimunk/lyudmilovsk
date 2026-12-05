@@ -13,9 +13,10 @@ set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="$ROOT/unreal/Lyudmilovsk/Source/Lyudmilovsk"
 OUT="$ROOT/Saved/PlantSim"
-mkdir -p "$OUT/inc/Engine" "$OUT/inc/PhysicsEngine"
+mkdir -p "$OUT/inc/Engine" "$OUT/inc/PhysicsEngine" "$OUT/inc/UObject"
 for H in PlantSpecies.generated.h PlantModel.generated.h GrassSpecies.generated.h Engine/StaticMesh.h Engine/World.h \
-	Engine/Texture2D.h MeshDescription.h PhysicsEngine/BodySetup.h StaticMeshAttributes.h StaticMeshResources.h; do
+	Engine/Texture2D.h MeshDescription.h PhysicsEngine/BodySetup.h StaticMeshAttributes.h StaticMeshResources.h \
+	UObject/Package.h; do
 	cp "$ROOT/tools/plantsim/shim/Empty.h" "$OUT/inc/$H"
 done
 # the herb builder without its meshes and textures (Unreal objects): PlantHerb.cpp down to its marker line

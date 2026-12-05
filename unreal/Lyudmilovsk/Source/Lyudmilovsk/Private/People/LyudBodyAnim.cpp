@@ -1,4 +1,5 @@
 #include "People/LyudBodyAnim.h"
+#include "People/LyudBodyBones.h"
 #include "BodyGestures.h"
 #include "LyudMotion.h"
 
@@ -128,6 +129,8 @@ namespace
 	const FName BlinkL(TEXT("eyeBlinkLeft")), BlinkR(TEXT("eyeBlinkRight")), JawOpen(TEXT("jawOpen")),
 		MouthFunnel(TEXT("mouthFunnel")), MouthSmile(TEXT("mouthSmile")), BrowUp(TEXT("browUp"));
 	const FName NamePcGamepad(TEXT("PC_Gamepad")), NamePcType(TEXT("PC_Type")), NamePcGame(TEXT("PC_Game")), NamePcScroll(TEXT("PC_Scroll"));
+	// the eyeball material's gaze, set for every person in view whose eyes move (made once, not each time from text)
+	const FName NameGaze(TEXT("Gaze"));
 
 	// FLyudBodyAnimProxy::BoneIdx's order: the legs and the arms (left, right; upper, lower, end), then the trunk and head
 	enum EBodyBone
@@ -158,6 +161,55 @@ const TArray<FName>& FaceCurveNames()
 {
 	static const TArray<FName> Names = { BlinkL, BlinkR, JawOpen, MouthFunnel, MouthSmile, BrowUp };
 	return Names;
+}
+
+// --- the game thread's bones ------------------------------------------------------------------------------
+
+FName FLyudBodyBones::Name(EBone B)
+{
+	static const FName Names[Num] = { TEXT("head"), TEXT("foot_l"), TEXT("foot_r"), TEXT("hand_l"), TEXT("hand_r"), TEXT("middle_01_l"),
+		TEXT("middle_01_r"), TEXT("thumb_01_l"), TEXT("thumb_01_r"), TEXT("pinky_01_l"), TEXT("pinky_01_r") };
+	return Names[B];
+}
+
+void FLyudBodyBones::Refresh(const USkeletalMeshComponent* Mesh)
+{
+	const USkeletalMesh* Asset = Mesh ? Mesh->GetSkeletalMeshAsset() : nullptr;
+	if (bFound && For.Get() == Asset)
+	{
+		return;
+	}
+	bFound = Asset != nullptr;
+	For = Asset;
+	SocketMask = 0;
+	for (int32 B = 0; B < Num; B++)
+	{
+		Index[B] = Asset ? Mesh->GetBoneIndex(Name((EBone)B)) : INDEX_NONE;
+		if (Asset && Asset->FindSocket(Name((EBone)B)))
+		{
+			SocketMask |= 1u << B;
+		}
+	}
+}
+
+FVector FLyudBodyBones::Bone(const USkeletalMeshComponent* Mesh, EBone B)
+{
+	Refresh(Mesh);
+	return Index[B] == INDEX_NONE ? FVector::ZeroVector : Mesh->GetBoneTransform(Index[B]).GetLocation();
+}
+
+FVector FLyudBodyBones::Socket(const USkeletalMeshComponent* Mesh, EBone B)
+{
+	Refresh(Mesh);
+	if (!Mesh)
+	{
+		return FVector::ZeroVector;
+	}
+	if (SocketMask & (1u << B))
+	{
+		return Mesh->GetSocketLocation(Name(B));
+	}
+	return Index[B] == INDEX_NONE ? Mesh->GetComponentLocation() : Mesh->GetBoneTransform(Index[B]).GetLocation();
 }
 
 // --- the worker side ------------------------------------------------------------------------------------
@@ -578,6 +630,8 @@ void ULyudBodyAnimInstance::DropProps()
 	}
 	Eyeballs.Reset();
 	EyeMIDs.Reset();
+	// the new eyeballs' instances start without a gaze: the first one is always written
+	SentEye = FVector2D(1e6, 1e6);
 	bEyesMade = false;
 	if (bDestroy && IsValid(Gamepad))
 	{
@@ -889,8 +943,9 @@ void ULyudBodyAnimInstance::UpdateGamepad(USkeletalMeshComponent* Mesh)
 	if (bShow)
 	{
 		// between the palms, its length from the right hand to the left, the sticks up toward the face
-		const FVector L = Mesh->GetSocketLocation(TEXT("hand_l")), R = Mesh->GetSocketLocation(TEXT("hand_r"));
-		const FVector Ml = Mesh->GetSocketLocation(TEXT("middle_01_l")), Mr = Mesh->GetSocketLocation(TEXT("middle_01_r"));
+		using B = FLyudBodyBones;
+		const FVector L = Bones.Socket(Mesh, B::HandL), R = Bones.Socket(Mesh, B::HandR);
+		const FVector Ml = Bones.Socket(Mesh, B::MiddleL), Mr = Bones.Socket(Mesh, B::MiddleR);
 		const FVector Mid = (L + R + Ml + Mr) * 0.25f;
 		const FVector Across = (L - R).GetSafeNormal();
 		const FVector Fwd = ((Ml + Mr) * 0.5f - (L + R) * 0.5f).GetSafeNormal();
@@ -985,12 +1040,11 @@ void ULyudBodyAnimInstance::UpdateBody(USkeletalMeshComponent* Mesh, float Dt)
 				Q.AddIgnoredActor(Player);
 			}
 		}
-		static const FName Feet[2] = { TEXT("foot_l"), TEXT("foot_r") };
 		for (int32 S = 0; S < 2; S++)
 		{
 			if (bTrace)
 			{
-				const FVector F = Mesh->GetSocketLocation(Feet[S]);
+				const FVector F = Bones.Socket(Mesh, S == 0 ? FLyudBodyBones::FootL : FLyudBodyBones::FootR);
 				FHitResult Hit;
 				float Off = 0.f;
 				FVector N = FVector::UpVector;
@@ -1166,7 +1220,8 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 	// where the attention goes: the candidate (the player) for 2-6 s at a time, 3-8 s elsewhere, while they are in
 	// front within 70 deg; otherwise an idle look about every 3-8 s
 	const FTransform C = Mesh->GetComponentTransform();
-	const FVector HeadAt = Mesh->GetSocketLocation(TEXT("head"));
+	// (the bone's index found once per mesh: by name it was a socket search and a lookup in the mesh's bones for every body every frame)
+	const FVector HeadAt = Bones.Socket(Mesh, FLyudBodyBones::Head);
 	FVector2D Want = FVector2D::ZeroVector;
 	float HeadShare = 0.55f;
 	bool bTarget = false;
@@ -1231,13 +1286,21 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 	{
 		E = FVector2D(CVarEyeYaw.GetValueOnGameThread(), CVarEyePitch.GetValueOnGameThread());
 	}
+	// The eyes ease toward their target and settle there between saccades. Once they are still (well under a visible
+	// step: a hundredth of a degree turns a 1 cm eyeball by two microns), the same gaze is not sent to the render thread
+	// again, for every person in view.
+	if (FMath::Abs(E.X - SentEye.X) < 0.01f && FMath::Abs(E.Y - SentEye.Y) < 0.01f)
+	{
+		return;
+	}
+	SentEye = E;
 	const float Y = FMath::DegreesToRadians(E.X), Pt = FMath::DegreesToRadians(E.Y);
 	const FVector D(FMath::Sin(Y) * FMath::Cos(Pt), FMath::Cos(Y) * FMath::Cos(Pt), FMath::Sin(Pt));
 	for (int32 I = 0; I < 2; I++)
 	{
 		const FRotator R(0.f, 90.f - EyeYaw[I], 0.f);
 		const FVector L = R.UnrotateVector(D);
-		EyeMIDs[I]->SetVectorParameterValue(TEXT("Gaze"), FLinearColor(L.X, L.Y, L.Z, 0.f));
+		EyeMIDs[I]->SetVectorParameterValue(NameGaze, FLinearColor(L.X, L.Y, L.Z, 0.f));
 	}
 }
 
@@ -1290,10 +1353,25 @@ void ULyudBodyAnimInstance::MakeEyes(USkeletalMeshComponent* Mesh)
 		// they move with the head every frame: out of the distance fields and Lumen (perf checklist); a few cm, unshadowed
 		C->bAffectDistanceFieldLighting = false;
 		C->bAffectDynamicIndirectLighting = false;
+		// An eyeball is under a pixel well before 60 m (24 m on Low, which scales draw distances by 0.4: a little over a pixel
+		// there), the distance the things in a body's hands go at (ANpcBody): past it the two draws of each face are culled,
+		// for the whole street of people drawn out to 110 m.
+		C->SetCullDistance(6000.f);
 		C->SetupAttachment(Mesh, TEXT("head"));
 		C->SetRelativeTransform(InMesh.GetRelativeTransform(HeadRef));
 		C->RegisterComponent();
-		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(EyeMat, C);
+		// the body's own instance for this slot, made once: reused when the eyes are made again (the instance initialised
+		// anew, a pooled body handed out again), every parameter below set again, the gaze rewritten (SentEye was reset)
+		if (EyeMIDSlots.Num() < 4)
+		{
+			EyeMIDSlots.SetNum(4);
+		}
+		UMaterialInstanceDynamic* M = EyeMIDSlots[K];
+		if (!IsValid(M) || M->Parent != EyeMat)
+		{
+			M = UMaterialInstanceDynamic::Create(EyeMat, this);
+			EyeMIDSlots[K] = M;
+		}
 		M->SetVectorParameterValue(TEXT("Size"), FLinearColor(Dim.X, Dim.Y, Dim.Z, bSocket ? 1.f : 0.f));
 		M->SetVectorParameterValue(TEXT("IrisColor"), Iris);
 		M->SetScalarParameterValue(TEXT("IrisR"), 0.49f * Size[S].R);

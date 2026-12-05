@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "People/LyudBodyBones.h"
 #include <vector>
 #include "PeopleLife.generated.h"
 
@@ -145,6 +146,9 @@ public:
 	int32 FindActivity(const FString& Id) const;
 	/** The body drawn for Id now (null: not drawn, hidden, or the level's own actor), for things they hold (a child's kite). */
 	AActor* GetShownBody(int32 Id) const;
+	/** The actor GetPerson gives as FPersonInfo::Actor (the owner's call zone, a club seat's own actor, else the drawn body;
+	 *  null: none shown), without the strings GetPerson builds: for per-frame looks (somebody speaking). */
+	AActor* GetPersonActor(int32 Id) const;
 
 	/** A cheap read for per-frame checks (no strings built, unlike GetPerson): the person's activity index (-1 none), whether
 	 *  they are at it ("doing"), their pose and where they are (cm). False if there is no such person. */
@@ -352,8 +356,18 @@ private:
 	// the town: pooled bodies for the townsfolk (nearest first, lyud.People.TownBodies), the window lights
 	/** Free townsfolk bodies by model, to be given to whoever of that look comes near. */
 	TMap<FString, TArray<TObjectPtr<ANpcBody>>> TownPool;
-	/** The parked bodies of townsfolk with a look of their own, oldest first: only so many are kept (ReleaseBody). */
-	TArray<TWeakObjectPtr<ANpcBody>> OwnParked;
+	/** Every parked body in TownPool, the longest parked first, with the world's real time it was parked at. Only so many
+	 *  are kept (lyud.People.SpareBodies after 10 s parked, lyud.People.ParkedBodies at once), and one parked longer than
+	 *  lyud.People.ParkedMinutes goes unless its look is down to its last few (TrimParked): a crowd met once no longer
+	 *  leaves its bodies, their meshes and textures behind for good. */
+	struct FParkedBody { TWeakObjectPtr<ANpcBody> Body; double Since = 0.0; };
+	TArray<FParkedBody> Parked;
+	float ParkedTrimTimer = 0.f;
+	/** Destroys up to two of the longest parked bodies over the caps, else one parked too long beyond its look's reserve.
+	 *  True if it destroyed one (there may be more to do). */
+	bool TrimParked();
+	/** Forgets Parked[Index] and destroys its body if it is still parked; true if it did. */
+	bool DestroyParked(int32 Index);
 	/** Townsfolk allowed a body now (the nearest drawn ones), refreshed a few times a second. */
 	TBitArray<> TownAllowed;
 	TArray<TPair<float, int32>> TownNear;
@@ -431,6 +445,10 @@ private:
 	 *  while they stand still on it (a short while), traced again when they move. */
 	struct FGroundCache { FVector At = FVector(FLT_MAX); float Z = 0.f; float Age = 0.f; bool bHit = false; };
 	TArray<FGroundCache> GroundCache;
+	/** Past 50 m a body is driven every third frame (Present): the time each person's body is owed since it was last driven,
+	 *  and the frame count that spreads them over the three frames. */
+	TArray<float> DriveOwed;
+	uint32 PresentFrame = 0;
 	/** Placed human actors that are a second copy of somebody (their model, not at that person's station): hidden while the life runs. */
 	UPROPERTY(Transient) TArray<TObjectPtr<AActor>> StrayActors;
 	/** The one registry of who is shown by what: the model per person id ("" none) and the person per model. */
@@ -503,6 +521,14 @@ public:
 	/** On a bicycle, getting on or off it, or leading it by the bars (ULyudBikeSubsystem::PresentPerson does this instead of
 	 *  Drive while the person has their bike in hand); a null Bike lets go of it. Ground: the feet's point, cm. */
 	void DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVector& Ground, float Yaw, float Speed, float DeltaTime);
+	/** Shows or hides the body; hidden, its mesh doesn't tick either (it worked out no pose hidden, OnlyTickPoseWhenRendered,
+	 *  but its tick was still run every frame for every body kept hidden). */
+	void SetShown(bool bShow);
+	/** Under lyud.Anim.Smooth: the townsfolk's animation update rate (posed every frame within ~20 m, every second frame to
+	 *  ~45 m, every third beyond, the frames between interpolated). Without it, nothing changes. On a body already
+	 *  registered the mesh may not have its update rate parameters yet: then Drive / DriveBike try again each frame until
+	 *  it has them. */
+	void UseCrowdUpdateRate();
 	/** Body size against the clips' body (pelvis height / the clips'). */
 	float GetBodyScale() const { return BodyScale; }
 	/** Moves the mouth for Seconds whatever the pose: a line said over the head (ULyudTownTalkSubsystem, docs/town_talk.md). */
@@ -561,6 +587,8 @@ private:
 	FName Playing;
 	/** Set by ForgetPose: the next clip starts with no blend, the manner prop waits a frame for the new pose's bones. */
 	bool bPoseFresh = false;
+	/** The hands, fingers and head as the mesh's bone indices (the prop in the hands and the snow pusher every frame). */
+	FLyudBodyBones Bones;
 	bool bOnBike = false;
 	float Facing = 0.f;
 	bool bPlaced = false;
@@ -576,6 +604,9 @@ private:
 	float FacingVel = 0.f;
 	float RecentSpeed = 0.f;
 	bool bShownValid = false;
+	/** UseCrowdUpdateRate found no update rate parameters on the mesh yet (turned on after it registered): tried again
+	 *  by Drive and DriveBike until they are there. */
+	bool bCrowdRatePending = false;
 	/** Body size against the body the shared clips are baked on (Guy_a: pelvis height / 93.7 cm). */
 	float BodyScale = 1.f;
 	/** Standing, looking and talking take turns among a few clips (a nod, folded arms) so nobody loops one gesture. */

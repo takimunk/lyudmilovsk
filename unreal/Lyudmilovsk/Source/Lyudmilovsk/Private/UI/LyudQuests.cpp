@@ -28,6 +28,8 @@ namespace
 		TArray<FLyudMapPlace> Places;
 		TArray<FLyudMapTrail> Trails;
 		FLyudMapFrame Frame;
+		/** Quests' index by id (FindDef: StageId is asked per remark, HandleEvent per active quest; ~200 quests). */
+		TMap<FName, int32> QuestIndex;
 	};
 
 	FQuestData& Data()
@@ -58,6 +60,16 @@ namespace
 		FLyudQuestObjective Out;
 		Out.Id = *O->GetStringField(TEXT("id"));
 		Out.Event = *O->GetStringField(TEXT("event"));
+		// "a|b": the alternatives split here once, not out of the name's text on every event for every objective
+		TArray<FString> Alts;
+		O->GetStringField(TEXT("event")).ParseIntoArray(Alts, TEXT("|"));
+		if (Alts.Num() > 1)
+		{
+			for (const FString& Alt : Alts)
+			{
+				Out.EventAlts.Add(*Alt);
+			}
+		}
 		O->TryGetStringField(TEXT("target"), Out.Target);
 		O->TryGetNumberField(TEXT("need"), Out.Need);
 		Out.Need = FMath::Max(1, Out.Need);
@@ -194,19 +206,21 @@ namespace
 				}
 			}
 		}
+		// the first of a duplicated id wins, as FindByPredicate had it
+		for (int32 QI = 0; QI < D.Quests.Num(); ++QI)
+		{
+			if (!D.QuestIndex.Contains(D.Quests[QI].Id))
+			{
+				D.QuestIndex.Add(D.Quests[QI].Id, QI);
+			}
+		}
 		UE_LOG(LogTemp, Log, TEXT("LyudQuests: %d quests, %d places, %d trails"), D.Quests.Num(), D.Places.Num(), D.Trails.Num());
 	}
 
-	/** An objective's event may list alternatives: "leave_computer|walk". */
-	bool EventMatches(FName Want, FName Got)
+	/** An objective's event may list alternatives: "leave_computer|walk" (split at load: EventAlts). */
+	bool EventMatches(const FLyudQuestObjective& Want, FName Got)
 	{
-		if (Want == Got)
-		{
-			return true;
-		}
-		TArray<FString> Alts;
-		Want.ToString().ParseIntoArray(Alts, TEXT("|"));
-		return Alts.Num() > 1 && Alts.Contains(Got.ToString());
+		return Want.Event == Got || (Want.EventAlts.Num() > 1 && Want.EventAlts.Contains(Got));
 	}
 
 	bool TargetMatches(const FString& Want, const FString& Got)
@@ -236,7 +250,7 @@ namespace
 		{
 			for (const FLyudQuestObjective& O : Def.Stages[Earlier].Objectives)
 			{
-				if (O.Event != TEXT("have") && EventMatches(O.Event, Event) && TargetMatches(O.Target, Target))
+				if (O.Event != TEXT("have") && EventMatches(O, Event) && TargetMatches(O.Target, Target))
 				{
 					return true;
 				}
@@ -254,7 +268,10 @@ const TArray<FLyudQuestDef>& ULyudQuests::Defs()
 
 const FLyudQuestDef* ULyudQuests::FindDef(FName Quest)
 {
-	return Defs().FindByPredicate([Quest](const FLyudQuestDef& D) { return D.Id == Quest; });
+	Load();
+	const FQuestData& D = Data();
+	const int32* Index = D.QuestIndex.Find(Quest);
+	return Index ? &D.Quests[*Index] : nullptr;
 }
 
 const TArray<FLyudMapPlace>& ULyudQuests::Places()
@@ -684,7 +701,7 @@ void ULyudQuests::HandleEvent(FName Event, const FString& Target, int32 N)
 				}
 				const bool bWanted = Def->Stages[Later].Objectives.ContainsByPredicate([&E](const FLyudQuestObjective& O)
 				{
-					return O.Event != TEXT("have") && EventMatches(O.Event, E.Get<0>()) && TargetMatches(O.Target, E.Get<1>());
+					return O.Event != TEXT("have") && EventMatches(O, E.Get<0>()) && TargetMatches(O.Target, E.Get<1>());
 				});
 				if (bWanted && !WaitedForBefore(*Def, Progress[QI].Stage, E.Get<0>(), E.Get<1>()))
 				{
@@ -719,7 +736,7 @@ void ULyudQuests::HandleEvent(FName Event, const FString& Target, int32 N)
 				// was counted by BeginStage already, and would count the same item a second time; so would a late "use" take
 				// away an item BeginStage never saw. A "get" reported without an item, by a test or the console, still adds.)
 				const ULyudInventory* HavePocket = bHave && !O.Target.Contains(TEXT("*")) && ULyudInventory::FindDef(*O.Target) ? ULyudInventory::Get(GetGameInstance()->GetWorld()) : nullptr;
-				if ((EventMatches(O.Event, E.Get<0>()) || (bHave && E.Get<0>() == TEXT("get"))) && TargetMatches(O.Target, E.Get<1>()))
+				if ((EventMatches(O, E.Get<0>()) || (bHave && E.Get<0>() == TEXT("get"))) && TargetMatches(O.Target, E.Get<1>()))
 				{
 					const int32 InPocket = HavePocket ? HavePocket->Count(*O.Target) : 0;
 					C = InPocket > 0 ? InPocket : C + E.Get<2>();
@@ -836,7 +853,9 @@ FName ULyudQuests::StageId(FName Quest) const
 	}
 	if (P->State == ELyudQuestState::Done)
 	{
-		return TEXT("done");
+		// made once: asked for every remark each second
+		static const FName Done(TEXT("done"));
+		return Done;
 	}
 	return Def->Stages.IsValidIndex(P->Stage) ? Def->Stages[P->Stage].Id : NAME_None;
 }

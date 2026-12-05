@@ -178,4 +178,8 @@ private:
 	TSharedRef<ITableRow> MakeRow(TSharedPtr<FString> Key, const TSharedRef<STableViewBase>& Owner);
 	TSharedRef<SWidget> LangButton(const FString& Lang, const FText& Label);
 	FText StatusText() const;
+	/** The on-loan line as last made, with the count and language it was made for (asked every frame the catalog is up). */
+	mutable FText StatusShown;
+	mutable int32 StatusCount = -1;
+	mutable const FString* StatusLanguage = nullptr;
 };

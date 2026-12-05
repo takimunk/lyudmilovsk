@@ -749,9 +749,95 @@ namespace LyudLetters
 		PenAnswerArrive = Now.Day - 1;
 	}
 
+	void FModel::Compact(int Today)
+	{
+		// delivered cards beyond the newest CardsKept (on the way ones always stay: Step still carries them)
+		int Delivered = 0;
+		for (const FCard& C : Cards)
+		{
+			Delivered += C.bDelivered ? 1 : 0;
+		}
+		if (Delivered > CardsKept)
+		{
+			int Drop = Delivered - CardsKept;
+			std::vector<FCard> Kept;
+			Kept.reserve(Cards.size());
+			for (FCard& C : Cards)
+			{
+				if (Drop > 0 && C.bDelivered)
+				{
+					--Drop;
+					++CardsDropped;
+					continue;
+				}
+				Kept.push_back(std::move(C));
+			}
+			Cards = std::move(Kept);
+		}
+		// read letters: the newest ReadLettersKept stay whatever their age, then any that came within LetterKeepDays
+		int ReadSeen = 0;
+		std::vector<bool> Keep(Letters.size(), true);
+		bool bAny = false;
+		for (size_t I = Letters.size(); I-- > 0;)
+		{
+			const FLetter& L = Letters[I];
+			if (!L.bArrived || !L.bRead)
+			{
+				continue;
+			}
+			if (++ReadSeen <= ReadLettersKept || L.Kind == "pen" || Today - L.Arrive <= LetterKeepDays)
+			{
+				continue;
+			}
+			Keep[I] = false;
+			bAny = true;
+		}
+		if (bAny)
+		{
+			std::vector<FLetter> Kept;
+			Kept.reserve(Letters.size());
+			for (size_t I = 0; I < Letters.size(); ++I)
+			{
+				if (Keep[I])
+				{
+					Kept.push_back(std::move(Letters[I]));
+				}
+			}
+			Letters = std::move(Kept);
+		}
+		// a thanks mark counts only for the latest card to each ("<to>:<n>" with n the cards they have got)
+		for (auto It = Thanked.begin(); It != Thanked.end();)
+		{
+			const size_t Colon = It->rfind(':');
+			const auto G = Colon == std::string::npos ? Got.end() : Got.find(It->substr(0, Colon));
+			if (G != Got.end() && ToInt(It->substr(Colon + 1), -1) < G->second)
+			{
+				It = Thanked.erase(It);
+			}
+			else
+			{
+				++It;
+			}
+		}
+		// a holiday's invitation mark ("invite:<festival>@<day>") is looked up only in the days before that day
+		for (auto It = Done.begin(); It != Done.end();)
+		{
+			const size_t At = It->rfind('@');
+			if (It->rfind("invite:", 0) == 0 && At != std::string::npos && ToInt(It->substr(At + 1), Today) < Today - 1)
+			{
+				It = Done.erase(It);
+			}
+			else
+			{
+				++It;
+			}
+		}
+	}
+
 	void FModel::Reset()
 	{
 		FirstDay = -1;
+		CardsDropped = 0;
 		Cards.clear();
 		Letters.clear();
 		Got.clear();
@@ -772,6 +858,7 @@ namespace LyudLetters
 	{
 		Out.clear();
 		Out["first"] = std::to_string(FirstDay);
+		Out["cards.dropped"] = std::to_string(CardsDropped);
 		for (size_t I = 0; I < Cards.size(); ++I)
 		{
 			const FCard& C = Cards[I];
@@ -811,6 +898,7 @@ namespace LyudLetters
 			return It == In.end() ? std::string() : It->second;
 		};
 		FirstDay = ToInt(Get("first"), -1);
+		CardsDropped = ToInt(Get("cards.dropped"), 0);     // older saves: none let go yet
 		for (int I = 0;; ++I)
 		{
 			const auto It = In.find("card." + std::to_string(I));

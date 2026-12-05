@@ -117,6 +117,7 @@ namespace
 		bOutGround = false;
 		bool bAny = false;
 		World->LineTraceMultiByObjectType(Hits, FVector(X, Y, TopZ), FVector(X, Y, BottomZ), FCollisionObjectQueryParams(ECC_WorldStatic), Params);
+		static const FName SeaBedTag(TEXT("LyudSeaBed"));   // built once, not per hit / component
 		for (const FHitResult& H : Hits)
 		{
 			const float Z = float(H.ImpactPoint.Z);
@@ -127,7 +128,7 @@ namespace
 			}
 			const AActor* Actor = H.GetActor();
 			const UPrimitiveComponent* Comp = H.GetComponent();
-			if ((Actor && Actor->IsA<ALandscapeProxy>()) || (Comp && Comp->ComponentHasTag(TEXT("LyudSeaBed"))))
+			if ((Actor && Actor->IsA<ALandscapeProxy>()) || (Comp && Comp->ComponentHasTag(SeaBedTag)))
 			{
 				if (!bOutGround || Z > OutGround)
 				{
@@ -222,6 +223,18 @@ namespace
 		[](UWorld* W) { LyudCVar::SetFloat(TEXT("lyud.Wind.Debug"), CVarWindDebug.GetValueOnGameThread() >= 2 ? 0.f : 2.f); },
 		[](UWorld* W) { return CVarWindDebug.GetValueOnGameThread() >= 2; });
 	LyudDev::FAutoAction GDevWindReport(TEXT("wind.report"), TEXT("wind"), TEXT("dev.action.wind.report"), [](UWorld* W) { LogWindReport(W); });
+
+	/** The collection's wind parameter names, made once (a TEXT name is hashed into an FName on each call). */
+	struct FLyudWindParamNames
+	{
+		FName Wind = TEXT("Wind");
+		FName WindDrift = TEXT("WindDrift");
+	};
+	const FLyudWindParamNames& LyudWindNames()
+	{
+		static const FLyudWindParamNames N;
+		return N;
+	}
 }
 
 ULyudWindSubsystem* ULyudWindSubsystem::Get(const UObject* WorldContext)
@@ -778,8 +791,8 @@ void ULyudWindSubsystem::Tick(float DeltaTime)
 	if (Collection)
 	{
 		const FVector Dir = S.Mean.GetSafeNormal2D(UE_SMALL_NUMBER, FVector(0.0, 1.0, 0.0));
-		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("Wind"), FLinearColor(Dir.X, Dir.Y, S.Speed, S.Gustiness));
-		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("WindDrift"), FLinearColor(DriftX, DriftY, GustClock, S.Day));
+		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, LyudWindNames().Wind, FLinearColor(Dir.X, Dir.Y, S.Speed, S.Gustiness));
+		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, LyudWindNames().WindDrift, FLinearColor(DriftX, DriftY, GustClock, S.Day));
 	}
 	const int32 Debug = CVarWindDebug.GetValueOnGameThread();
 	if (Debug && GEngine)

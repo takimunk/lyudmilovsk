@@ -40,15 +40,20 @@ What the game changes against the engine's levels (everything else is the engine
 | View distance: static mesh LODs (x `r.StaticMeshLODDistanceScale`) | 1.4 | 1.2 | 1 | 1 | 1 |
 | birds moving as animated bodies, drawn to (bird lengths) | 4, 400 | 8, 550 | 12, 700 | 12, 700 | 12, 700 |
 | people drawn to (m); cats and dogs as bodies, drawn to (m) | 80; 8, 60 | 110; 12, 85 | 150; 20, 110 | same | same |
+| townsfolk drawn at once, to (m) (each a skinned body with clothes: memory and render thread) | 20, 60 | 32, 85 | 48, 110 | same | same |
 | Shadows | the sun's VSM at half resolution, hard (engine: no shadows) | 70%, soft | engine | engine | engine |
 | Global illumination | no Lumen, distance field AO (engine: no AO, sky dimmed) | engine (Lumen) | engine | Lumen at the engine's High | engine |
 | Reflections | screen-space, quality 1 (engine: sky only) | engine | engine | Lumen at the engine's High | engine |
 | Textures | one mip down (engine: MipBias 16, the smallest mips) | engine | engine | engine | engine |
+| texture streaming pool, MB (`r.Streaming.PoolSize`; engine 400 / 600 / 800 / 1000 / 3000) | 400 | 500 | 600 | 700 | 1200 |
 | Effects: clouds' ray-march samples | 0.5 | 0.7 | 0.85 | 1 | 1 |
 | sea (0 phone, 1 medium, 2 desktop), fish, motes in the water | 0, 0.5, off | 1, 0.75, on | the platform's (2), 1, on | same | same |
 | Post process | engine | light shafts on | engine | engine | engine |
 | Plants: grass tufts, forest floor, live plants' shaping ms a frame | 0.4, 0.5, 1.5 | 0.65, 0.75, 2 | 0.85, 1, 3 | 1, 1, 3 | 1, 1, 3 |
+| forest floor's logs, stumps, boulders, branches, roots cast shadows | no | yes | yes | yes | yes |
+| lone trees seen baked only from afar (town maples past 35 m): their bake starts at LOD (less memory; 2 casts no shadow) | 2 | 1 | 1 | 1 | 1 |
 | forest: fruit trees made live near the camera; wind out to (m) | 3; 30 | 5; 42 | 8; 64 | 10; 120 | 10; everywhere |
+| forest: seeds per species (baked kinds in memory, instanced components drawn), from the next start | 1 | 2 | 3 (the forest's) | 3 | 3 |
 | Auto resolution of a 1080p window | 50% | 58% | 67% | 75% | 100% |
 
 - Material quality stays High and detail mode Epic at every level: the game's materials have no quality switches,
@@ -57,6 +62,9 @@ What the game changes against the engine's levels (everything else is the engine
 - A level change reaches the game's plants without a stall: one forest and one grass patch a frame take it (one
   waiting for its frame does nothing else), a lighter level sends the farthest live plants back to their bakes at
   once, and a View distance change resends the world's instanced meshes 20000 instances a frame.
+- `lyud.Forest.Variants` is read when a forest lays out its trees (its start), so a change of level reaches the forests'
+  seeds at the next start of the world: laying every forest out again at once would freeze the game for seconds. The
+  townsfolk's pools only grow: a lower level draws fewer at once, but bodies a higher level spawned stay parked, hidden.
 - `r.ViewDistanceScale` (the engine's 0.4 / 0.6 / 0.8 / 1 / 10) also scales every draw distance: the forests' 500 m
   becomes 200 m at Low, 300 at Medium, 400 at High, 5 km at Cinematic. The wind distances in the table already
   include it (`lyud.Forest.WindDistance` 75 / 70 / 80 / 120 / 0 x the scale). Trees past the wind distance stand
@@ -101,8 +109,13 @@ A new install, or settings that came from another machine (`DetectedGpu` differs
 | Apple M Pro | High; Epic from the M4 Pro on |
 | Apple M (plain) | Medium; High from the M5 on |
 | other desktops | the engine's quick CPU and GPU test (`Scalability::BenchmarkQualityLevels`), the lowest of shadows, GI, post process |
+| other desktops: by the GPU's own memory (the test knows nothing of it) | under 5 GB (2-4 GB cards) Low, under 7 GB (6 GB) at most Medium, under 11 GB (8 GB) at most High |
+| other desktops: an integrated GPU (Intel, AMD APUs; it shares the system's memory) | Low (no Lumen) |
 | iOS, Android | what the device profile chose, group by group (no memory cap) |
-| desktops under 24 GB of memory / under 16 GB | at most High / at most Medium (the world holds 13-20 GB) |
+| desktops under 24 GB of memory / 16 GB and less | at most Medium / Low (the world holds ~17-19 GB; Low holds the fewest townsfolk bodies and baked forest kinds) |
+
+The log says what Auto saw off a Mac: `Graphics: Auto: level N (benchmark: shadows .., GI .., post ..), M MB video
+memory[, integrated]`. Auto runs again only when the GPU's name changes, so a machine that picked before keeps its levels.
 
 ## Render resolution and TSR's history
 
@@ -168,6 +181,56 @@ it only while it wants less than the level's and gives it back to the scalabilit
 - No MetalFX upscaler and no async compute on Metal in 5.8; hardware ray tracing is compiled in but off
   (`r.RayTracing=0`). TSR is the upscaler.
 
+## Texture streaming and memory
+
+Mac memreports (2026-12-04, Epic, 36 GB M-series) from minute 1 to minute 19 of play: Texture2D 454 -> 655 MB, of it
+the streamer's cached mips 236 -> 447 MB and `TEXTUREGROUP_Character` 211 -> 355 MB; the Metal buffer heap 6.7 ->
+10.3 GB virtual with ~5 GB of it unused and never given back (~1.7 GB of slack already right after an Epic start).
+
+- **Cached mips** are mips no view wants any more. The streamer keeps them while the pool has room and drops them
+  first when wanted mips need it, so the pool size (`r.Streaming.PoolSize`, scalability-flagged, set per Texture level
+  in `DefaultScalability.ini`) is the cap on them. The engine's pools left 400-800 MB of room to fill; the game's
+  (table above) leave the ~210 MB the rest needed more than twice over. Too small shows as blurry textures and
+  "TEXTURE STREAMING POOL OVER BUDGET" in `stat streaming`.
+- `r.Streaming.PoolSizeForMeshes` stays -1 (mesh LOD streaming shares the texture pool) and
+  `r.Streaming.LimitPoolSizeToVRAM` stays 0: on Apple silicon the GPU's memory is the unified memory, so the limit
+  would change nothing there, and the pools fit a 2 GB discrete card elsewhere.
+- `r.Streaming.DropMips 1` (a debug switch: drop cached mips even when the pool has room) shows from the console how
+  much of the pool cached mips hold and whether anything goes blurry without them; not set in any ini.
+- The Metal heap's slack is not the texture pool's: it is the Metal RHI's own buffer/heap allocator, which keeps freed
+  memory for reuse. No setting for it is committed: none of the candidate names below could be confirmed for UE 5.8.
+
+To try on the Mac (memory, not committed):
+
+- `stat streaming` and `memreport -full` at each Texture level at minute 1 and minute 19: the cached mips must stop
+  at the new pools, and `stat streaming` must not report the pool over budget at Epic or High.
+- `DumpCVars rhi.Metal` and `DumpCVars mtl` in the console (or a search of `Engine/Source/Runtime/Apple/MetalRHI` for
+  `TAutoConsoleVariable` / `FAutoConsoleVariableRef`): list the Metal RHI's real knobs of 5.8 for its buffer pool and
+  heaps (names on the lines of a heap/buffer pool size, a purge or a "release unused" switch) before any goes in an ini.
+  Each candidate goes in `[SystemSettings]` of `Config/Mac/MacEngine.ini` only after a memreport shows the heap's
+  unused part shrinking without hitches.
+- `TEXTUREGROUP_Character` growing 211 -> 355 MB: the townsfolk's pools only grow (see above), so the people's textures
+  stay resident with their parked bodies; a `LODGroup`/max size for the characters' textures, or a cap on parked
+  bodies, may do more than the pool.
+
+## Old and weak hardware
+
+Only Macs have run the game; this is what keeps other machines starting (DefaultEngine.ini, `LyudGraphics.cpp`).
+
+| platform | shaders cooked | a GPU without the first |
+|---|---|---|
+| Windows | DX12 SM6; D3D11 SM5 | the engine starts D3D11 (or `-dx11` on the command line); SM5 runs without Nanite and virtual shadow maps where the driver lacks 64-bit atomics: the meshes' fallbacks and ordinary shadow maps |
+| Linux | Vulkan SM6, Vulkan SM5 | Vulkan SM5 (`-sm5` forces it). Until 2026-12-04 SM6 only: no shaders for an older GPU or Mesa, no start |
+| Mac | Metal SM6 | none: a Mac whose GPU lacks Metal SM6 (older Intel Macs) does not start; left so, the game is made for Apple silicon |
+
+Hardware ray tracing is off (`r.RayTracing` is never turned on); Lumen is software (mesh distance fields), and Low
+runs without Lumen at all.
+
+**Safe mode**: `-LyudSafe` on the game's command line sets Low at every group with Auto resolution and stores it as
+the player's preset, so a machine that crashes or crawls at what Auto picked (or what came over from another machine)
+gets in; the next start without the flag stays at Low until the page changes it. The RHI is chosen by the engine
+before any game code, so on such a machine add `-dx11` (Windows) or `-sm5` (Linux) next to it.
+
 ## Console
 
 | command | what |
@@ -183,10 +246,11 @@ it only while it wants less than the level's and gives it back to the scalabilit
 
 `scalability N` and `sg.<Group>Quality N` work as in any Unreal game; the page shows its stored settings, which
 the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`, `lyud.Birds.DrawDistance`,
-`lyud.People.DrawDistance`, `lyud.Animals.Bodies`, `lyud.Animals.DrawDistance`, `lyud.Sky.CloudSamples`,
-`lyud.Sea.Quality`, `lyud.SeaLife.Density`, `lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`,
-`lyud.Plants.ShapeBudgetMs`, `lyud.Forest.MaxLive`, `lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`,
-`lyud.Forest.Shadows`.
+`lyud.People.DrawDistance`, `lyud.People.TownBodies`, `lyud.People.TownDrawDistance`, `lyud.Animals.Bodies`,
+`lyud.Animals.DrawDistance`, `lyud.Sky.CloudSamples`, `lyud.Sea.Quality`, `lyud.SeaLife.Density`,
+`lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.ForestFloor.Shadows`,
+`lyud.Plants.ShapeBudgetMs`, `lyud.Plants.FarBakeFirstLod`, `lyud.Forest.MaxLive`, `lyud.Forest.WindDistance`,
+`lyud.Forest.DistanceScale`, `lyud.Forest.Shadows`, `lyud.Forest.Variants`.
 
 ## Measuring
 

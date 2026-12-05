@@ -244,6 +244,35 @@ static void TestCellarWindow()
 	CHECK(bOut, "it came out again later");
 }
 
+static void TestGroundProbe()
+{
+	std::printf("the ground probe near the camera: a cat lying still is traced twice a second, not every frame\n");
+	FWorld W = Empty();
+	const int Cat = W.AddAnimal(EKind::Cat, 0, 0, V3(0.f, 0.f, 0.f));
+	W.Animals[Cat].Act = EAct::Sleep;
+	W.Animals[Cat].ActLen = 600.f;
+	W.Animals[Cat].Tired = 1.f;
+	int Calls = 0;
+	float Ground = 0.3f;
+	W.Probe = [&](float, float, float& Z) { Calls++; Z = Ground; return true; };
+	float H = 17.5f;
+	float ZAt1 = 0.f;
+	bool bStill = true;
+	Run(W, 2.f, 1.f / 60.f, H, [&](float T)
+	{
+		bStill &= W.Animals[Cat].Act == EAct::Sleep;
+		if (T >= 1.f && Ground != 0.5f)
+		{
+			ZAt1 = W.Animals[Cat].Pos.Z;
+			Ground = 0.5f;          // something moved in under it
+		}
+	});
+	CHECK(bStill, "it slept through (%s)", W.Describe(Cat).c_str());
+	CHECK(Calls <= 6, "%d probes in 120 frames", Calls);
+	CHECK(std::abs(ZAt1 - 0.3f) < 1e-4f, "on the probed ground (%.3f)", ZAt1);
+	CHECK(std::abs(W.Animals[Cat].Pos.Z - 0.5f) < 1e-4f, "a changed ground is taken within half a second (%.3f)", W.Animals[Cat].Pos.Z);
+}
+
 static void TestHissStandoff()
 {
 	std::printf("no tree near: a bold cat stands its ground and hisses, the dog stops\n");
@@ -2249,6 +2278,7 @@ int main(int Argc, char** Argv)
 	{
 		TestChaseAndTree();
 		TestCellarWindow();
+		TestGroundProbe();
 		TestHissStandoff();
 		TestStalk();
 		TestPlayer();

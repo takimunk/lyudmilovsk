@@ -32,6 +32,13 @@ public:
 	AProceduralPlant();
 	virtual ~AProceduralPlant() override;
 
+	/**
+	 * The frame's re-shaping budget every live plant shares (lyud.Plants.ShapeBudgetMs): whether any is left this frame, and
+	 * spending some. A forest swapping a baked tree for a live plant builds it in the frame, and spends from it too.
+	 */
+	static bool ShapeBudgetLeft();
+	static void SpendShapeBudget(double Ms);
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Plant", meta = (GetOptions = "GetSpeciesNames"))
 	FName Species = TEXT("PyramidalPoplar");
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Plant") int32 Seed = 1;
@@ -139,6 +146,8 @@ public:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
+	/** Hidden, it ticks seldom (IdleTickInterval); shown again, it takes its usual rate at once. */
+	virtual void SetActorHiddenInGame(bool bNewHidden) override;
 
 private:
 	// a forest hands its live plant the fruit picked from it before (PickedFruit) and takes it back when it goes
@@ -188,6 +197,10 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Plant") TObjectPtr<UStaticMeshComponent> SummaryTrunk;
 	UPROPERTY(VisibleAnywhere, Category = "Plant") TObjectPtr<UStaticMeshComponent> SummaryCrown;
 	UPROPERTY(VisibleAnywhere, Category = "Plant") TObjectPtr<UCapsuleComponent> TrunkCollision;
+	/** The radius and half height last given to TrunkCollision (SetTrunkCapsule): below 0 before the first. */
+	FVector2f TrunkCapsuleShown = FVector2f(-1.f, -1.f);
+	/** Sizes TrunkCollision and stands it on the ground, only when the size has changed. */
+	void SetTrunkCapsule(float Radius, float HalfHeight);
 
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> CrownEllipsoid;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> CrownCone;
@@ -247,6 +260,11 @@ private:
 	void DropFruit(const FPendingFruit& P);
 	/** Ticks every frame only while something moves (leaves or fruit falling, fruit near the player); else once per UpdateInterval. */
 	void UpdateTickRate();
+	/**
+	 * The least tick interval while nothing moves (0: UpdateInterval): longer while it is hidden, or far from the camera
+	 * and drawn as its bake, where nothing it does shows from tick to tick.
+	 */
+	float IdleTickInterval() const;
 
 	struct FFallingLeaf
 	{
@@ -262,6 +280,8 @@ private:
 	float ReleaseRate = 0.f, ReleaseAcc = 0.f;
 	/** Leaves that have landed since the litter was last laid out (it includes them from then on). */
 	TArray<FTransform> Landed[FPlantSeason::NumBuckets];
+	/** TickFallingLeaves' lists of the leaves in the air and on the ground per bucket, kept while leaves fall. */
+	TArray<FTransform> AirScratch[FPlantSeason::NumBuckets];
 	double LastDropTime = -1.0;
 	bool bLitterDirty = false;
 	bool bLandedChanged = false;
@@ -284,4 +304,9 @@ private:
 	float ShownDay = -1.f;
 	bool bShownSummary = false;
 	float SinceUpdate = 0.f;
+	/**
+	 * Its re-shape was due but the frame's shared budget was spent (ShapeBudgetLeft): it ticks at UpdateInterval until one
+	 * runs, not at IdleTickInterval's 2 s, so a far tree waiting to swap to a new bake does not hold the old kind for many seconds more.
+	 */
+	bool bShapeWaitingForBudget = false;
 };

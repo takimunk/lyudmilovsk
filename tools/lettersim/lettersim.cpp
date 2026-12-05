@@ -405,6 +405,44 @@ int main(int Argc, char** Argv)
 		Check(E2.Arrived.empty(), "and none comes twice");
 	}
 
+	// --- a year of a card a day, every letter read: Compact keeps the record bounded and nothing comes twice
+	{
+		FModel M;
+		M.Data = Data;
+		FFacts Facts;
+		std::set<std::string> SeenIds;
+		int Posted = 0, Twice = 0;
+		for (int D = 0; D < 365; ++D)
+		{
+			M.Compact(Tue + D);
+			if (M.PostCard({ Tue + D, 9 * 60 }, "t_resident_" + std::to_string(D % 7), "starlings", "sea", "day", "adult")) ++Posted;
+			const FEvents E = M.Step({ Tue + D, 12 * 60 }, Facts);
+			for (const int I : E.Arrived)
+			{
+				Twice += SeenIds.insert(M.Letters[(size_t)I].Id).second ? 0 : 1;
+				M.MarkRead(I, Tue + D);
+			}
+			for (const std::string& To : M.WantsToThank(Tue + D)) M.NoteThanked(To);
+		}
+		Check(Posted == 365 && M.CardsSent() == Posted, "every card counted after compacting (" + std::to_string(M.CardsSent()) + ")");
+		Check((int)M.Cards.size() <= FModel::CardsKept + 4, "the delivered cards kept are bounded (" + std::to_string(M.Cards.size()) + ")");
+		Check(M.Letters.size() <= 200, "the letters kept are bounded (" + std::to_string(M.Letters.size()) + " of " + std::to_string(SeenIds.size()) + ")");
+		Check(SeenIds.size() > M.Letters.size(), "old read letters were let go");
+		Check(Twice == 0, "no letter came twice after compacting (" + std::to_string(Twice) + ")");
+		M.Compact(Tue + 365);
+		Check(M.Thanked.size() <= 7, "one thanks mark per person at most (" + std::to_string(M.Thanked.size()) + ")");
+		std::map<std::string, std::string> A, B;
+		M.Save(A);
+		FModel M2;
+		M2.Data = Data;
+		M2.LoadState(A);
+		M2.Save(B);
+		Check(A == B && M2.CardsSent() == Posted, "a compacted record saves and loads the same");
+		A.erase("cards.dropped");
+		M2.LoadState(A);
+		Check(M2.CardsDropped == 0 && (int)M2.Cards.size() == (int)M.Cards.size(), "a save from before compacting loads (nothing let go)");
+	}
+
 	std::printf("lettersim: %s (%d failures)\n", Failures ? "FAIL" : "ok", Failures);
 	return Failures;
 }

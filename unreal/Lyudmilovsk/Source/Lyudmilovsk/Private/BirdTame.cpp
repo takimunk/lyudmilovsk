@@ -131,17 +131,19 @@ namespace
 	 *  middle on the bones), world; false without the bones. */
 	bool HandPalm(const USkeletalMeshComponent* Body, const FVector& Normal, const FVector& Finger, FTransform& Out)
 	{
-		if (!Body || Body->GetBoneIndex(TEXT("hand_r")) == INDEX_NONE || Body->GetBoneIndex(TEXT("middle_01_r")) == INDEX_NONE)
+		// the names are made once: a call to a bird asks this every frame while the palm is held out
+		static const FName HandR(TEXT("hand_r")), Middle1R(TEXT("middle_01_r")), Thumb1R(TEXT("thumb_01_r")), Pinky1R(TEXT("pinky_01_r")), Thumb3R(TEXT("thumb_03_r"));
+		if (!Body || Body->GetBoneIndex(HandR) == INDEX_NONE || Body->GetBoneIndex(Middle1R) == INDEX_NONE)
 		{
 			return false;
 		}
-		const FVector Wrist = Body->GetBoneLocation(TEXT("hand_r")), Knuckle = Body->GetBoneLocation(TEXT("middle_01_r"));
+		const FVector Wrist = Body->GetBoneLocation(HandR), Knuckle = Body->GetBoneLocation(Middle1R);
 		const FVector Fd = (Knuckle - Wrist).GetSafeNormal(UE_SMALL_NUMBER, Finger);
-		FVector Across = Body->GetBoneLocation(TEXT("thumb_01_r")) - Body->GetBoneLocation(TEXT("pinky_01_r"));
+		FVector Across = Body->GetBoneLocation(Thumb1R) - Body->GetBoneLocation(Pinky1R);
 		FVector Pn = FVector::CrossProduct(Across, Fd).GetSafeNormal(UE_SMALL_NUMBER, Normal);
 		// out of the palm is the side the thumb tip is on (as HandReach measures it), whatever way the hand is turned now
 		const FVector Palm = Wrist + (Knuckle - Wrist) * 0.6f;
-		if (Body->GetBoneIndex(TEXT("thumb_03_r")) != INDEX_NONE && FVector::DotProduct(Body->GetBoneLocation(TEXT("thumb_03_r")) - Palm, Pn) < 0.f)
+		if (Body->GetBoneIndex(Thumb3R) != INDEX_NONE && FVector::DotProduct(Body->GetBoneLocation(Thumb3R) - Palm, Pn) < 0.f)
 		{
 			Pn = -Pn;
 		}
@@ -762,11 +764,15 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 
 	// what the hand shows: the bag while carried, the handful while held out
 	// (they are fixed on the hand where its palm is when they appear)
-	FTransform PalmNow;
-	const bool bPalmUp = HandPalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), PalmNow) && PalmNow.GetUnitAxis(EAxis::Z).Z > 0.5f;
 	const bool bShowBag = bCarry && Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.95f;
-	// the seeds as soon as the palm, coming out, is turned up
-	const bool bShowSeeds = bOffer && Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.5f && (Handful || bPalmUp);
+	// the seeds as soon as the palm, coming out, is turned up. The palm's bones are read only when that is the question:
+	// this runs every frame the hero is about, and the hand is held out with seeds only now and then
+	auto PalmUp = [&]()
+	{
+		FTransform PalmNow;
+		return HandPalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), PalmNow) && PalmNow.GetUnitAxis(EAxis::Z).Z > 0.5f;
+	};
+	const bool bShowSeeds = bOffer && Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.5f && (Handful || PalmUp());
 	if (bShowBag && !Bag)
 	{
 		Bag = World->SpawnActor<ABirdFeedBag>(Reach->HoldPalm(), FRotator::ZeroRotator, Params);

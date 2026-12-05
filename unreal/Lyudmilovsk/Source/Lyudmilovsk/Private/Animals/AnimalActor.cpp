@@ -178,6 +178,23 @@ namespace
 			return false;
 		}
 	}
+
+	/** The clip names SetActivity and the body's tick ask for. They are made once: an FName built from text hashes it
+	 *  and looks it up in the name table, and UpdateClip ran through a dozen of them per body twice a frame. */
+	struct FClipNames
+	{
+		FName Idle = TEXT("Idle"), Walk = TEXT("Walk"), Trot = TEXT("Trot"), Run = TEXT("Run"), Stalk = TEXT("Stalk");
+		FName Watch = TEXT("Watch"), Sniff = TEXT("Sniff"), Eat = TEXT("Eat"), Sit = TEXT("Sit"), Rest = TEXT("Rest");
+		FName Sleep = TEXT("Sleep"), Groom = TEXT("Groom"), Crouch = TEXT("Crouch"), Pounce = TEXT("Pounce"), Hiss = TEXT("Hiss");
+		FName Climb = TEXT("Climb"), Perch = TEXT("Perch"), Rub = TEXT("Rub"), Bark = TEXT("Bark"), PlayBow = TEXT("PlayBow");
+		FName Play = TEXT("Play"), Beg = TEXT("Beg"), SniffHand = TEXT("SniffHand"), Petted = TEXT("Petted"), RollOver = TEXT("RollOver");
+	};
+
+	const FClipNames& ClipNames()
+	{
+		static const FClipNames Names;
+		return Names;
+	}
 }
 
 static void SpawnAnimalCmd(const TArray<FString>& Args, UWorld* World)
@@ -247,6 +264,9 @@ AAnimalActor::AAnimalActor()
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Body->SetAnimInstanceClass(UAnimalAnimInstance::StaticClass());
 	Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	// On before the mesh registers, so that it is given its update rate parameters; FitAnimRate sets them (or turns
+	// this off again without lyud.Anim.Smooth).
+	Body->bEnableUpdateRateOptimizations = true;
 	Body->bCastDynamicShadow = true;
 	Body->SetCanEverAffectNavigation(false);
 	// Scene 01's lights: the club's on channel 0, the outdoor sun and moon on channel 1 only
@@ -311,9 +331,47 @@ bool AAnimalActor::SetBreed(FName InBreed, int32 InCoat)
 	ApplyCoat();
 	UpdateCollar();
 	UpdateEyes();
+	FitAnimRate();
 	PlayingClip = NAME_None;
 	UpdateClip(0.f);
 	return true;
+}
+
+void AAnimalActor::FitAnimRate()
+{
+	USkeletalMesh* SK = Body ? Body->GetSkeletalMeshAsset() : nullptr;
+	FAnimUpdateRateParameters* Rate = SK && LyudMotion::Smooth() ? Body->AnimUpdateRateParams : nullptr;
+	if (!Rate)
+	{
+		// without lyud.Anim.Smooth the engine's own thresholds would go to every third frame from a few metres: posed
+		// every frame, as before
+		if (Body)
+		{
+			Body->bEnableUpdateRateOptimizations = false;
+		}
+		return;
+	}
+	Body->bEnableUpdateRateOptimizations = true;
+	// The townsfolk's thresholds (PeopleLife.cpp BodyFor: every frame within ~20 m, every second one to ~45 m, every
+	// third beyond, the frames between interpolated), made for a body a metre round. The engine compares them with the
+	// square of the bounds' radius on screen, so a cat half that size would reach them at half the distance: they are
+	// scaled by the square of its radius to a person's, never above a person's, to keep the same distances.
+	const float K = FMath::Clamp(SK->GetBounds().SphereRadius * Size / 100.f, 0.1f, 1.f);
+	Rate->BaseVisibleDistanceFactorThesholds = { 0.05f * K * K, 0.022f * K * K };
+	Rate->MaxEvalRateForInterpolation = 4;
+}
+
+void AAnimalActor::SetFarTick(bool bFar)
+{
+	const float Want = bFar ? 0.05f : 0.f;
+	if (PrimaryActorTick.TickInterval != Want)
+	{
+		SetActorTickInterval(Want);
+	}
+	if (Collar)
+	{
+		Collar->SetFar(bFar);
+	}
 }
 
 void AAnimalActor::UpdateCollar()
@@ -349,6 +407,8 @@ void AAnimalActor::UpdateEyes()
 	Eyeballs.Reset();
 	EyeMIDs.Reset();
 	BodyMIDs.Reset();
+	// the new instances start without a gaze: the first one is always written
+	SentGaze[0] = SentGaze[1] = SentShift[0] = SentShift[1] = FVector(1e6);
 	const FBreedData* D = Breeds().Find(Breed);
 	USkeletalMesh* SK = Body ? Body->GetSkeletalMeshAsset() : nullptr;
 	if (D && D->PaintedAt.Num() == 2 && SK && SK->GetRefSkeleton().FindBoneIndex(TEXT("head")) != INDEX_NONE)
@@ -423,6 +483,9 @@ void AAnimalActor::UpdateEyes()
 		C->bAffectDistanceFieldLighting = false;
 		C->bAffectDynamicIndirectLighting = false;
 		C->SetLightingChannels(true, true, false);       // the sun is channel 1, as on the body
+		// a dog's eyeball, a couple of centimetres, is under a pixel well before 50 m (20 m on Low, which scales draw
+		// distances by 0.4: about a pixel there): past it its two draws are culled, as the townsfolk's (60 m for theirs)
+		C->SetCullDistance(5000.f);
 		C->SetupAttachment(Body, TEXT("head"));
 		C->SetRelativeTransform(InMesh.GetRelativeTransform(HeadRef));
 		C->RegisterComponent();
@@ -445,10 +508,18 @@ void AAnimalActor::TickEyes(float DeltaSeconds)
 		return;
 	}
 	EyeClock += DeltaSeconds;
+	// The material instances are only written for an animal on screen, and only when the value moved visibly.
+	const bool bSeen = Body->WasRecentlyRendered(0.2f);
 	if (EyeClock >= EyeSaccadeAt)
 	{
 		EyeSaccadeAt = EyeClock + Rng.FRandRange(0.4f, 2.5f);
 		EyeSaccade = FVector2D(Rng.FRandRange(-5.f, 5.f), Rng.FRandRange(-3.f, 3.f));
+	}
+	// Out of sight the gaze is not worked out at all (the head's socket transform and the eye maths per body a frame):
+	// seen again, it eases from where it was to where she looks in about a tenth of a second, as after a saccade.
+	if (!bSeen)
+	{
+		return;
 	}
 	if (BodyMIDs.Num() > 0)
 	{
@@ -478,11 +549,17 @@ void AAnimalActor::TickEyes(float DeltaSeconds)
 			T = T.GetSafeNormal() * Off * PaintedR[S] * 0.25f;
 			PaintShift[S] = FMath::Lerp(PaintShift[S], T, FMath::Min(1.f, DeltaSeconds * 20.f));
 		}
-		static const FName EyeLShiftName(TEXT("EyeL_Shift")), EyeRShiftName(TEXT("EyeR_Shift"));
-		for (UMaterialInstanceDynamic* M : BodyMIDs)
+		// (a thousandth of a centimetre is far under a pixel on an iris a centimetre wide)
+		if (!PaintShift[0].Equals(SentShift[0], 1e-3f) || !PaintShift[1].Equals(SentShift[1], 1e-3f))
 		{
-			M->SetVectorParameterValue(EyeLShiftName, FLinearColor(PaintShift[0].X, PaintShift[0].Y, PaintShift[0].Z, 0.f));
-			M->SetVectorParameterValue(EyeRShiftName, FLinearColor(PaintShift[1].X, PaintShift[1].Y, PaintShift[1].Z, 0.f));
+			static const FName EyeLShiftName(TEXT("EyeL_Shift")), EyeRShiftName(TEXT("EyeR_Shift"));
+			SentShift[0] = PaintShift[0];
+			SentShift[1] = PaintShift[1];
+			for (UMaterialInstanceDynamic* M : BodyMIDs)
+			{
+				M->SetVectorParameterValue(EyeLShiftName, FLinearColor(PaintShift[0].X, PaintShift[0].Y, PaintShift[0].Z, 0.f));
+				M->SetVectorParameterValue(EyeRShiftName, FLinearColor(PaintShift[1].X, PaintShift[1].Y, PaintShift[1].Z, 0.f));
+			}
 		}
 		return;
 	}
@@ -504,8 +581,13 @@ void AAnimalActor::TickEyes(float DeltaSeconds)
 		Rot.Yaw = FMath::Clamp(FRotator::NormalizeAxis(Rot.Yaw + EyeSaccade.X), -35.f, 35.f);
 		Rot.Pitch = FMath::Clamp(FRotator::NormalizeAxis(Rot.Pitch + EyeSaccade.Y), -20.f, 20.f);
 		EyeGaze[S] = FMath::Lerp(EyeGaze[S], Rot.Vector(), FMath::Min(1.f, DeltaSeconds * 20.f));
-		static const FName GazeName(TEXT("Gaze"));
-		EyeMIDs[S]->SetVectorParameterValue(GazeName, FLinearColor(EyeGaze[S].X, EyeGaze[S].Y, EyeGaze[S].Z, 0.f));
+		// (a unit vector moved by 1e-4 is a turn of under a hundredth of a degree)
+		if (!EyeGaze[S].Equals(SentGaze[S], 1e-4f))
+		{
+			static const FName GazeName(TEXT("Gaze"));
+			SentGaze[S] = EyeGaze[S];
+			EyeMIDs[S]->SetVectorParameterValue(GazeName, FLinearColor(EyeGaze[S].X, EyeGaze[S].Y, EyeGaze[S].Z, 0.f));
+		}
 	}
 }
 
@@ -573,34 +655,31 @@ void AAnimalActor::SetActivity(EAnimalActivity Activity, float SpeedCms)
 
 FName AAnimalActor::ClipFor(EAnimalActivity A) const
 {
+	const FClipNames& N = ClipNames();
 	const bool bCat = IsCat();
-	static const FName SleepN(TEXT("Sleep")), RestN(TEXT("Rest")), SitN(TEXT("Sit")), GroomN(TEXT("Groom")), EatN(TEXT("Eat")),
-		WatchN(TEXT("Watch")), SniffN(TEXT("Sniff")), BegN(TEXT("Beg")), CrouchN(TEXT("Crouch")), PlayBowN(TEXT("PlayBow")),
-		PounceN(TEXT("Pounce")), PlayN(TEXT("Play")), HissN(TEXT("Hiss")), BarkN(TEXT("Bark")), ClimbN(TEXT("Climb")), IdleN(TEXT("Idle")),
-		PerchN(TEXT("Perch")), SniffHandN(TEXT("SniffHand")), PettedN(TEXT("Petted")), RollOverN(TEXT("RollOver"));
 	switch (A)
 	{
-	case EAnimalActivity::Sleep: return SleepN;
-	case EAnimalActivity::Rest: return RestN;
-	case EAnimalActivity::Sit: return SitN;
-	case EAnimalActivity::Groom: return GroomN;
-	case EAnimalActivity::Eat: return EatN;
-	case EAnimalActivity::Watch: return WatchN;
-	case EAnimalActivity::Greet: return SniffN;
-	case EAnimalActivity::Beg: return bCat ? SitN : BegN;
-	case EAnimalActivity::PlayBow: return bCat ? CrouchN : PlayBowN;
-	case EAnimalActivity::Crouch: return bCat ? CrouchN : PlayBowN;
-	case EAnimalActivity::Pounce: return bCat ? PounceN : PlayN;
-	case EAnimalActivity::Hiss: return bCat ? HissN : BarkN;
-	case EAnimalActivity::Bark: return bCat ? WatchN : BarkN;
-	case EAnimalActivity::Climb: return bCat ? ClimbN : IdleN;
-	case EAnimalActivity::Perch: return bCat ? PerchN : RestN;
+	case EAnimalActivity::Sleep: return N.Sleep;
+	case EAnimalActivity::Rest: return N.Rest;
+	case EAnimalActivity::Sit: return N.Sit;
+	case EAnimalActivity::Groom: return N.Groom;
+	case EAnimalActivity::Eat: return N.Eat;
+	case EAnimalActivity::Watch: return N.Watch;
+	case EAnimalActivity::Greet: return N.Sniff;
+	case EAnimalActivity::Beg: return bCat ? N.Sit : N.Beg;
+	case EAnimalActivity::PlayBow: return bCat ? N.Crouch : N.PlayBow;
+	case EAnimalActivity::Crouch: return bCat ? N.Crouch : N.PlayBow;
+	case EAnimalActivity::Pounce: return bCat ? N.Pounce : N.Play;
+	case EAnimalActivity::Hiss: return bCat ? N.Hiss : N.Bark;
+	case EAnimalActivity::Bark: return bCat ? N.Watch : N.Bark;
+	case EAnimalActivity::Climb: return bCat ? N.Climb : N.Idle;
+	case EAnimalActivity::Perch: return bCat ? N.Perch : N.Rest;
 	// with a friend (the stroke's lean and the roll onto the side are the renderer's; own clips can take these names later)
-	case EAnimalActivity::SniffHand: return Clip(SniffHandN) ? SniffHandN : SniffN;
-	case EAnimalActivity::Petted: return Clip(PettedN) ? PettedN : SitN;
-	case EAnimalActivity::RollOver: return Clip(RollOverN) ? RollOverN : RestN;
-	case EAnimalActivity::Lap: return SleepN;
-	default: return IdleN;
+	case EAnimalActivity::SniffHand: return Clip(N.SniffHand) ? N.SniffHand : N.Sniff;
+	case EAnimalActivity::Petted: return Clip(N.Petted) ? N.Petted : N.Sit;
+	case EAnimalActivity::RollOver: return Clip(N.RollOver) ? N.RollOver : N.Rest;
+	case EAnimalActivity::Lap: return N.Sleep;
+	default: return N.Idle;
 	}
 }
 
@@ -611,8 +690,7 @@ void AAnimalActor::UpdateClip(float BlendTime)
 	{
 		return;
 	}
-	static const FName WalkN(TEXT("Walk")), TrotN(TEXT("Trot")), RunN(TEXT("Run")), StalkN(TEXT("Stalk")), RubN(TEXT("Rub")),
-		PlayN(TEXT("Play")), SniffN(TEXT("Sniff")), IdleN(TEXT("Idle")), CrouchN(TEXT("Crouch"));
+	const FClipNames& N = ClipNames();
 	FName Want;
 	float Rate = 1.f;
 	bool bLoop = true;
@@ -627,45 +705,45 @@ void AAnimalActor::UpdateClip(float BlendTime)
 	if (IsMovingActivity(Act) && bGait)
 	{
 		// the gait by speed (hysteresis round the switch points), at a rate that keeps the feet planted
-		const float* W = ClipSpeeds.Find(WalkN);
-		const float* T = ClipSpeeds.Find(TrotN);
-		const float* R = ClipSpeeds.Find(RunN);
-		const float* St = ClipSpeeds.Find(StalkN);
+		const float* W = ClipSpeeds.Find(N.Walk);
+		const float* T = ClipSpeeds.Find(N.Trot);
+		const float* R = ClipSpeeds.Find(N.Run);
+		const float* St = ClipSpeeds.Find(N.Stalk);
 		const float Ws = W ? *W : 60.f, Ts = T ? *T : 150.f, Rs = R ? *R : 400.f;
-		if (Act == EAnimalActivity::Stalk && St && Clip(StalkN))
+		if (Act == EAnimalActivity::Stalk && St && Clip(N.Stalk))
 		{
-			Want = StalkN;
+			Want = N.Stalk;
 			Rate = S / *St;
 		}
 		else if (bReal && Act == EAnimalActivity::Swim)
 		{
 			// paddling is the walk's stride whatever the pace (a small dog or a pup keeping up in the sea broke into a trot
 			// in the water) (lyud.Anim.Smooth 0: by speed, as it was)
-			Want = WalkN;
+			Want = N.Walk;
 			Rate = FMath::Max(S / Ws, 0.6f);     // never slower than treading water (below)
 		}
-		else if (Act == EAnimalActivity::Rub && Clip(RubN))
+		else if (Act == EAnimalActivity::Rub && Clip(N.Rub))
 		{
-			Want = RubN;
+			Want = N.Rub;
 			Rate = FMath::Clamp(S / (Ws * 0.5f), 0.5f, 1.5f);
 		}
 		else
 		{
 			const float Up1 = (Ws + Ts) * 0.5f, Up2 = (Ts + Rs) * 0.5f;
-			const bool bWas = PlayingClip == TrotN || PlayingClip == RunN;
-			if (S > Up2 * (PlayingClip == RunN ? 0.9f : 1.05f))
+			const bool bWas = PlayingClip == N.Trot || PlayingClip == N.Run;
+			if (S > Up2 * (PlayingClip == N.Run ? 0.9f : 1.05f))
 			{
-				Want = RunN;
+				Want = N.Run;
 				Rate = S / Rs;
 			}
 			else if (S > Up1 * (bWas ? 0.9f : 1.05f))
 			{
-				Want = TrotN;
+				Want = N.Trot;
 				Rate = S / Ts;
 			}
 			else
 			{
-				Want = WalkN;
+				Want = N.Walk;
 				Rate = S / Ws;
 			}
 		}
@@ -681,22 +759,22 @@ void AAnimalActor::UpdateClip(float BlendTime)
 		// a still play act for a dog bounces on the spot; stopped mid-walk: stands
 		if (IsMovingActivity(Act))
 		{
-			Want = Act == EAnimalActivity::Play && !IsCat() ? PlayN : (Act == EAnimalActivity::Sniff ? SniffN : IdleN);
+			Want = Act == EAnimalActivity::Play && !IsCat() ? N.Play : (Act == EAnimalActivity::Sniff ? N.Sniff : N.Idle);
 			// a cat rubbing the legs it stands at (its life keeps it on the spot: 6-14 s of Idle with a purr) rubs in place
 			// (lyud.Anim.Smooth 0: Idle, as it was)
-			if (bReal && Act == EAnimalActivity::Rub && Clip(RubN))
+			if (bReal && Act == EAnimalActivity::Rub && Clip(N.Rub))
 			{
-				Want = RubN;
+				Want = N.Rub;
 			}
 			// a stalking cat held up stays low (it stood up tall in Idle between creeps); a dog afloat beside the swimmer
 			// treads water (it hung still in the sea, legs straight down in Idle) (lyud.Anim.Smooth 0: Idle, as it was)
 			else if (bReal && Act == EAnimalActivity::Stalk && IsCat())
 			{
-				Want = CrouchN;
+				Want = N.Crouch;
 			}
 			else if (bReal && Act == EAnimalActivity::Swim)
 			{
-				Want = WalkN;
+				Want = N.Walk;
 				Rate = 0.6f;
 			}
 		}
@@ -704,7 +782,7 @@ void AAnimalActor::UpdateClip(float BlendTime)
 	UAnimSequence* Seq = Clip(Want);
 	if (!Seq)
 	{
-		Want = IdleN;
+		Want = N.Idle;
 		Seq = Clip(Want);
 		if (!Seq)
 		{
@@ -722,9 +800,9 @@ void AAnimalActor::UpdateClip(float BlendTime)
 	}
 }
 
-void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, float RollDeg, bool bFar)
+void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, float RollDeg, bool bFar, float InDt)
 {
-	const float Dt = GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f;
+	const float Dt = InDt >= 0.f ? InDt : (GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f);
 	const bool bFar4m = FVector::DistSquared(ShownPos, Location) > 400.0 * 400.0;
 	if (LyudMotion::Smooth() && bPlaced && Dt <= 0.f && !bFar4m)
 	{
@@ -967,8 +1045,6 @@ void AAnimalActor::Tick(float DeltaSeconds)
 	O.WagDeg = FMath::FInterpTo(O.WagDeg, Amp, DeltaSeconds, 3.f);
 	O.WagPhase = WagPhase;
 	O.EarsBackDeg = FMath::FInterpTo(O.EarsBackDeg, Fear * 55.f - (Act == EAnimalActivity::Watch ? 8.f : 0.f), DeltaSeconds, 5.f);
-	if (IsMovingActivity(Act))
-	{
-		UpdateClip(0.25f);
-	}
+	// (The gait is not picked again here: UpdateClip reads only the activity, the speed and the size, and SetActivity,
+	// the one way they change, picks it the moment they do. Asked again each tick it found the same clip at the same rate.)
 }

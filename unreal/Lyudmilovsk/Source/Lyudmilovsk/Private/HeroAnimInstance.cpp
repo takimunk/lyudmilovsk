@@ -37,7 +37,8 @@ namespace
 
 	/** Shares of the look carried by the spine, neck and head (Murmuration's first-person body):
 	 *  pitch up, twist (yaw), and the forward flex at full look-down (degrees). */
-	struct FLookShare { FName Bone; float Up; float Twist; float FlexDeg; };
+	struct FLookShare { const TCHAR* Bone; float Up; float Twist; float FlexDeg; };
+	/** In the order of FHeroAnimProxy's bones: share K is bone HB_Spine1 + K. */
 	const FLookShare LookShares[] = {
 		{ TEXT("spine_01"), 0.04f, 0.125f, 1.25f },
 		{ TEXT("spine_02"), 0.04f, 0.125f, 1.25f },
@@ -45,16 +46,36 @@ namespace
 		{ TEXT("neck_01"), 0.45f, 0.45f, 14.f },
 		{ TEXT("head"), 0.f, 0.f, 5.f },
 	};
+	static_assert(UE_ARRAY_COUNT(LookShares) == FHeroAnimProxy::HB_Head + 1, "LookShares must match FHeroAnimProxy's first bones (HB_Spine1 .. HB_Head)");
+
+	FCompactPoseBoneIndex HeroFindBone(const FBoneContainer& Bones, const TCHAR* Name)
+	{
+		const int32 M = Bones.GetPoseBoneIndexForBoneName(Name);
+		return M == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(M));
+	}
+}
+
+void FHeroAnimProxy::CacheBoneIndices(const FBoneContainer& Bones)
+{
+	if (BonesFor == &Bones && BonesSerial == Bones.GetSerialNumber() && BonesSerial != 0)
+	{
+		return;
+	}
+	BonesFor = &Bones;
+	BonesSerial = Bones.GetSerialNumber();
+	for (int32 K = 0; K <= HB_Head; ++K)
+	{
+		BoneIdx[HB_Spine1 + K] = HeroFindBone(Bones, LookShares[K].Bone).GetInt();
+	}
+	BoneIdx[HB_Pelvis] = HeroFindBone(Bones, TEXT("pelvis")).GetInt();
+	BoneIdx[HB_UpperL] = HeroFindBone(Bones, TEXT("upperarm_l")).GetInt();
+	BoneIdx[HB_UpperL + 1] = HeroFindBone(Bones, TEXT("upperarm_r")).GetInt();
+	BoneIdx[HB_HandL] = HeroFindBone(Bones, TEXT("hand_l")).GetInt();
+	BoneIdx[HB_HandL + 1] = HeroFindBone(Bones, TEXT("hand_r")).GetInt();
 }
 
 void FHeroAnimProxy::KeepHandsOutsideClothes(FCompactPose& Pose)
 {
-	const FBoneContainer& Bones = Pose.GetBoneContainer();
-	auto Find = [&](const FName Name)
-	{
-		const int32 M = Bones.GetPoseBoneIndexForBoneName(Name);
-		return M == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(M));
-	};
 	auto CS = [&](FCompactPoseBoneIndex B)
 	{
 		FTransform T = Pose[B];
@@ -64,10 +85,8 @@ void FHeroAnimProxy::KeepHandsOutsideClothes(FCompactPose& Pose)
 		}
 		return T;
 	};
-	// made once: this runs every evaluation
-	static const FName PelvisName(TEXT("pelvis")), ChestName(TEXT("spine_03"));
-	static const FName UpperNames[] = { TEXT("upperarm_l"), TEXT("upperarm_r") }, HandNames[] = { TEXT("hand_l"), TEXT("hand_r") };
-	const FCompactPoseBoneIndex Pelvis = Find(PelvisName), Chest = Find(ChestName);
+	// the bones were found once for this bone container (CacheBoneIndices, before the evaluation's work)
+	const FCompactPoseBoneIndex Pelvis = Bone(HB_Pelvis), Chest = Bone(HB_Spine3);
 	if (!Pelvis.IsValid() || !Chest.IsValid())
 	{
 		return;
@@ -75,8 +94,8 @@ void FHeroAnimProxy::KeepHandsOutsideClothes(FCompactPose& Pose)
 	const float ZLow = (float)CS(Pelvis).GetLocation().Z - 25.f, ZHigh = (float)CS(Chest).GetLocation().Z + 15.f;
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
-		const FCompactPoseBoneIndex Upper = Find(UpperNames[Side]);
-		const FCompactPoseBoneIndex Hand = Find(HandNames[Side]);
+		const FCompactPoseBoneIndex Upper = Bone(HB_UpperL + Side);
+		const FCompactPoseBoneIndex Hand = Bone(HB_HandL + Side);
 		if (!Upper.IsValid() || !Hand.IsValid())
 		{
 			continue;
@@ -108,12 +127,8 @@ void FHeroAnimProxy::KeepHandsOutsideClothes(FCompactPose& Pose)
 void FHeroAnimProxy::PlaceSwimmer(FCompactPose& Pose)
 {
 	const FBoneContainer& Bones = Pose.GetBoneContainer();
-	const int32 HeadMesh = Bones.GetPoseBoneIndexForBoneName(TEXT("head"));
-	if (HeadMesh == INDEX_NONE)
-	{
-		return;
-	}
-	const FCompactPoseBoneIndex Head = Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(HeadMesh));
+	// found once for this bone container (CacheBoneIndices), not an FName made from text on every swimming frame
+	const FCompactPoseBoneIndex Head = Bone(HB_Head);
 	if (!Head.IsValid())
 	{
 		return;
@@ -207,6 +222,7 @@ bool FHeroAnimProxy::Evaluate(FPoseContext& Output)
 		Output.ResetToRefPose();
 		return true;
 	}
+	CacheBoneIndices(Output.Pose.GetBoneContainer());
 
 	// idle, walk and jog by speed, the two nearest of 8 directions by the direction of travel; every
 	// clip is played by distance over its own stride, so the planted foot doesn't slip
@@ -327,15 +343,11 @@ bool FHeroAnimProxy::Evaluate(FPoseContext& Output)
 	CS.InitPose(Output.Pose);
 	FQuat ParentCS = FQuat::Identity;
 	bool bFirst = true;
-	for (const FLookShare& S : LookShares)
+	for (int32 K = 0; K <= HB_Head; ++K)
 	{
-		const int32 MeshIndex = Bones.GetPoseBoneIndexForBoneName(S.Bone);
-		if (MeshIndex == INDEX_NONE)
-		{
-			break;
-		}
-		const FCompactPoseBoneIndex B = Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex));
-		if (B == INDEX_NONE)
+		const FLookShare& S = LookShares[K];
+		const FCompactPoseBoneIndex B = Bone(HB_Spine1 + K);
+		if (!B.IsValid())
 		{
 			break;
 		}

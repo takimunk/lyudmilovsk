@@ -1802,10 +1802,11 @@ TSharedRef<SWidget> SLyudDiarySpread::MapNote()
 			[
 				SNew(SBox).Padding(FMargin(4, 0))
 				[
-					SNew(STextBlock).Font(Hand(26.f, true)).ColorAndOpacity(Ink).AutoWrapText(true).Text_Lambda([WeakOwner]()
+					SNew(STextBlock).Font(Hand(26.f, true)).ColorAndOpacity(Ink).AutoWrapText(true).Text_Lambda([WeakOwner, Words = MakeShared<LyudUIText::FKeyedText>()]()
 					{
+						// asked every frame: a new FText only when the switch flips (a new one re-lays the wrapped line out)
 						const ULyudBirdGuide* G = ULyudBirdGuide::Get(WeakOwner.Get());
-						return LyudText::Get(G && G->bMapLayer ? TEXT("ui.diary.birds_on") : TEXT("ui.diary.birds_off"));
+						return Words->Get(G && G->bMapLayer ? TEXT("ui.diary.birds_on") : TEXT("ui.diary.birds_off"));
 					})
 				]
 			]
