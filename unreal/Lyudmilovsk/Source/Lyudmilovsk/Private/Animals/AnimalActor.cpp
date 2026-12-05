@@ -859,8 +859,6 @@ void AAnimalActor::Tick(float DeltaSeconds)
 	O.WagDeg = FMath::FInterpTo(O.WagDeg, Amp, DeltaSeconds, 3.f);
 	O.WagPhase = WagPhase;
 	O.EarsBackDeg = FMath::FInterpTo(O.EarsBackDeg, Fear * 55.f - (Act == EAnimalActivity::Watch ? 8.f : 0.f), DeltaSeconds, 5.f);
-	if (IsMovingActivity(Act))
-	{
-		UpdateClip(0.25f);
-	}
+	// (The gait is not picked again here: UpdateClip reads only the activity, the speed and the size, and SetActivity,
+	// the one way they change, picks it the moment they do. Asked again each tick it found the same clip at the same rate.)
 }
