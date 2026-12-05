@@ -1124,5 +1124,665 @@
   "ru": "расспроси продавца рыбной лавки",
   "en": "ask the fishmonger",
   "ja": "魚屋に聞く"
+ },
+ "city.coll.book_club.faust.hint": {
+  "ru": "январь: дочитать книгу месяца, клуб по четвергам 18:30",
+  "en": "January: finish the month's book, the Thursday club at 18:30",
+  "ja": "1月：今月の本を読み終え、木曜18:30の会へ"
+ },
+ "city.coll.book_club.queen_of_spades.hint": {
+  "ru": "февраль: дочитать книгу месяца, клуб по четвергам 18:30",
+  "en": "February: finish the month's book, the Thursday club at 18:30",
+  "ja": "2月：今月の本を読み終え、木曜18:30の会へ"
+ },
+ "city.coll.book_club.ibsen_doll.hint": {
+  "ru": "март: дочитать книгу месяца, клуб по четвергам 18:30",
+  "en": "March: finish the month's book, the Thursday club at 18:30",
+  "ja": "3月：今月の本を読み終え、木曜18:30の会へ"
+ },
+ "city.coll.book_club.time_machine.hint": {
+  "ru": "апрель: дочитать книгу месяца, клуб по четвергам 18:30",
+  "en": "April: finish the month's book, the Thursday club at 18:30",
+  "ja": "4月：今月の本を読み終え、木曜18:30の会へ"
+ },
+ "city.coll.book_club.two_cities.hint": {
+  "ru": "май: дочитать книгу месяца, клуб по четвергам 18:30",
+  "en": "May: finish the month's book, the Thursday club at 18:30",
+  "ja": "5月：今月の本を読み終え、木曜18:30の会へ"
+ },
+ "city.coll.book_club.white_nights.hint": {
+  "ru": "июнь: дочитать книгу месяца, клуб по четвергам 18:30",
+  "en": "June: finish the month's book, the Thursday club at 18:30",
+  "ja": "6月：今月の本を読み終え、木曜18:30の会へ"
+ },
+ "city.coll.book_club.twenty_thousand.hint": {
+  "ru": "июль: дочитать книгу месяца, клуб по четвергам 18:30",
+  "en": "July: finish the month's book, the Thursday club at 18:30",
+  "ja": "7月：今月の本を読み終え、木曜18:30の会へ"
+ },
+ "city.coll.book_club.invisible_man.hint": {
+  "ru": "август: дочитать книгу месяца, клуб по четвергам 18:30",
+  "en": "August: finish the month's book, the Thursday club at 18:30",
+  "ja": "8月：今月の本を読み終え、木曜18:30の会へ"
+ },
+ "city.coll.book_club.rubaiyat.hint": {
+  "ru": "сентябрь: дочитать книгу месяца, клуб по четвергам 18:30",
+  "en": "September: finish the month's book, the Thursday club at 18:30",
+  "ja": "9月：今月の本を読み終え、木曜18:30の会へ"
+ },
+ "city.coll.book_club.little_princess.hint": {
+  "ru": "октябрь: дочитать книгу месяца, клуб по четвергам 18:30",
+  "en": "October: finish the month's book, the Thursday club at 18:30",
+  "ja": "10月：今月の本を読み終え、木曜18:30の会へ"
+ },
+ "city.coll.book_club.dead_souls.hint": {
+  "ru": "ноябрь: дочитать книгу месяца, клуб по четвергам 18:30",
+  "en": "November: finish the month's book, the Thursday club at 18:30",
+  "ja": "11月：今月の本を読み終え、木曜18:30の会へ"
+ },
+ "city.coll.book_club.christmas_carol.hint": {
+  "ru": "декабрь: дочитать книгу месяца, клуб по четвергам 18:30",
+  "en": "December: finish the month's book, the Thursday club at 18:30",
+  "ja": "12月：今月の本を読み終え、木曜18:30の会へ"
+ },
+ "city.coll.capsule_towers.house_log.hint": {
+  "ru": "лобби капсульной башни: тетрадь вахты, до конца",
+  "en": "the capsule tower lobby: the duty book, to the end",
+  "ja": "カプセルタワーのロビー：当直ノートを最後まで"
+ },
+ "city.coll.capsule_towers.bridge_7.hint": {
+  "ru": "капсульная башня: лифт до середины, глянуть вниз",
+  "en": "the capsule tower: lift to the middle, look down",
+  "ja": "カプセルタワー：中ほどまでエレベーター、下を見る"
+ },
+ "city.coll.capsule_towers.bridge_top.hint": {
+  "ru": "капсульная башня: лифт до самого верха, глянуть вниз",
+  "en": "the capsule tower: lift right to the top, look down",
+  "ja": "カプセルタワー：最上階までエレベーター、下を見る"
+ },
+ "city.coll.capsule_towers.singh_tapes.hint": {
+  "ru": "капсула смотрителя первой башни: катушки, до конца",
+  "en": "the first tower caretaker's capsule: the reels, to the end",
+  "ja": "一つ目の塔の管理人のカプセル：リールを最後まで"
+ },
+ "city.coll.capsule_towers.singh_tea.hint": {
+  "ru": "капсула смотрителя: откидной столик, термос, две чашки",
+  "en": "the caretaker's capsule: a fold-down table, a flask, two cups",
+  "ja": "管理人のカプセル：折りたたみ机、魔法瓶と二つの湯のみ"
+ },
+ "city.coll.capsule_towers.kravets_tapes.hint": {
+  "ru": "вторая башня, капсула студентки у входа: магнитофон",
+  "en": "the second tower, the student's capsule by the door: the recorder",
+  "ja": "二つ目の塔、入口脇の学生のカプセル：テープレコーダー"
+ },
+ "city.coll.capsule_towers.kravets_tea.hint": {
+  "ru": "вторая башня, капсула у входа: печенье «к экзамену»",
+  "en": "the second tower, the capsule by the door: exam biscuits",
+  "ja": "二つ目の塔、入口脇のカプセル：「試験用」ビスケット"
+ },
+ "city.coll.commune_corners.chess.hint": {
+  "ru": "зал дома-коммуны: подсесть к пенсионерам за доску",
+  "en": "the commune house hall: join the pensioners at the board",
+  "ja": "共同住宅のホール：年金生活者の盤の前に座る"
+ },
+ "city.coll.commune_corners.tv.hint": {
+  "ru": "зал дома-коммуны: посидеть у экрана, утром гимнастика",
+  "en": "the commune house hall: sit by the screen, exercises at dawn",
+  "ja": "共同住宅のホール：画面の前に座る、朝は体操"
+ },
+ "city.coll.commune_corners.sewing.hint": {
+  "ru": "зал дома-коммуны: уголок починки, подшить брюки",
+  "en": "the commune house hall: the mending corner, hem some trousers",
+  "ja": "共同住宅のホール：繕いの隅でズボンの裾上げ"
+ },
+ "city.coll.commune_corners.tea.hint": {
+  "ru": "зал дома-коммуны, 7–22: кипяток в кружку «ОБЩАЯ»",
+  "en": "the commune house hall, 7–22: hot water in the SHARED mug",
+  "ja": "共同住宅のホール、7〜22時：「共用」マグにお湯"
+ },
+ "city.coll.commune_corners.wash.hint": {
+  "ru": "прачечная дома-коммуны: загрузить бельё, нажать рычаг",
+  "en": "the commune house laundry: load the wash, pull the lever",
+  "ja": "共同住宅の洗濯室：洗濯物を入れてレバーを引く"
+ },
+ "city.coll.commune_corners.dominoes.hint": {
+  "ru": "зал дома-коммуны: сесть за стол, где стучат костяшки",
+  "en": "the commune house hall: sit where the tiles clack",
+  "ja": "共同住宅のホール：牌の音がする卓に座る"
+ },
+ "city.coll.commune_corners.diary.hint": {
+  "ru": "книжный уголок дома-коммуны: кто что взял почитать",
+  "en": "the commune house book nook: who borrowed what",
+  "ja": "共同住宅の本棚の隅：誰が何を借りたか"
+ },
+ "city.coll.commune_corners.bread.hint": {
+  "ru": "столовая дома-коммуны, пн–сб 8–19: даровая буханка",
+  "en": "the commune house canteen, Mon–Sat 8–19: a free loaf",
+  "ja": "共同住宅の食堂、月〜土8〜19時：無料のパン"
+ },
+ "city.coll.cube_homes.a_fridge.hint": {
+  "ru": "куб Хокона и Гены: кухня, спор о горшке у плиты",
+  "en": "Hokon and Gena's cube: the kitchen, a row about a pot",
+  "ja": "ホーコンとゲナの立方体：台所、コンロの鉢の言い争い"
+ },
+ "city.coll.cube_homes.a_sky.hint": {
+  "ru": "куб Хокона и Гены: наверху смотреть, как идут облака",
+  "en": "Hokon and Gena's cube: up top, watch the clouds go by",
+  "ja": "ホーコンとゲナの立方体：上で雲の流れを見る"
+ },
+ "city.coll.cube_homes.a_postcards.hint": {
+  "ru": "куб Хокона и Гены: полка в гостиной, вид Бергена",
+  "en": "Hokon and Gena's cube: the living-room shelf, Bergen views",
+  "ja": "ホーコンとゲナの立方体：居間の棚、ベルゲンの景色"
+ },
+ "city.coll.cube_homes.a_diary.hint": {
+  "ru": "куб Хокона и Гены: теплица наверху, перец по дням",
+  "en": "Hokon and Gena's cube: the greenhouse up top, peppers by day",
+  "ja": "ホーコンとゲナの立方体：上の温室、唐辛子の記録"
+ },
+ "city.coll.cube_homes.b_fridge.hint": {
+  "ru": "куб Дубовиков: кухня, где лифт зовут «пещерой»",
+  "en": "the Duboviks' cube: the kitchen where the lift is a 'cave'",
+  "ja": "ドゥボヴィク家の立方体：エレベーターが「洞窟」の台所"
+ },
+ "city.coll.cube_homes.b_sky.hint": {
+  "ru": "куб Дубовиков: наверху, стекло над подушкой",
+  "en": "the Duboviks' cube: up top, the glass over the pillow",
+  "ja": "ドゥボヴィク家の立方体：上、枕の上のガラス"
+ },
+ "city.coll.cube_homes.b_chest.hint": {
+  "ru": "куб Дубовиков, наверху: коробка, «гостям — по две»",
+  "en": "the Duboviks' cube, up top: a tin, 'two each for guests'",
+  "ja": "ドゥボヴィク家の立方体の上：「お客に二つずつ」の箱"
+ },
+ "city.coll.cube_homes.b_ledger.hint": {
+  "ru": "куб Дубовиков: полка в гостиной, записи с рыбалки",
+  "en": "the Duboviks' cube: the living-room shelf, fishing notes",
+  "ja": "ドゥボヴィク家の立方体：居間の棚、釣りの記録"
+ },
+ "city.coll.cube_homes.b_nights.hint": {
+  "ru": "куб Дубовиков: полка в гостиной, записи о ночном небе",
+  "en": "the Duboviks' cube: the living-room shelf, night-sky notes",
+  "ja": "ドゥボヴィク家の立方体：居間の棚、夜空の記録"
+ },
+ "city.coll.cube_homes.b_mette.hint": {
+  "ru": "куб Дубовиков: теплица наверху, «1. Не топать»",
+  "en": "the Duboviks' cube: the greenhouse up top, '1. No stamping'",
+  "ja": "ドゥボヴィク家の立方体：上の温室、「1. 足音禁止」"
+ },
+ "city.coll.kiosks.P-KIOSK1.hint": {
+  "ru": "газеты на набережной, у домов-кубов, 8–22",
+  "en": "newspapers on the embankment by the cube houses, 8–22",
+  "ja": "立方体の家のそば、海岸通りの新聞、8〜22時"
+ },
+ "city.coll.kiosks.P-KIOSK2.hint": {
+  "ru": "мороженое на набережной, недалеко от ресторана",
+  "en": "ice cream on the embankment, not far from the restaurant",
+  "ja": "レストランの近く、海岸通りのアイス"
+ },
+ "city.coll.kiosks.P-KIOSK3.hint": {
+  "ru": "табак на набережной, между рестораном и вышкой",
+  "en": "tobacco on the embankment, between restaurant and lifeguard tower",
+  "ja": "レストランと監視塔の間、海岸通りのたばこ"
+ },
+ "city.coll.kiosks.P-KIOSK4.hint": {
+  "ru": "цветы на набережной, в двух шагах от кафе",
+  "en": "flowers on the embankment, a step from the café",
+  "ja": "カフェのすぐそば、海岸通りの花"
+ },
+ "city.coll.kiosks.P-KIOSK5.hint": {
+  "ru": "справки о канатке у второй вышки, рядом ярмарка",
+  "en": "cable-car advice by the second tower, near the fair",
+  "ja": "第二監視塔のそば、市の隣のロープウェイ案内"
+ },
+ "city.coll.kiosks.P-KIOSK6.hint": {
+  "ru": "часовщик на набережной, у морских бассейнов",
+  "en": "a watchmaker on the embankment, by the tidal pools",
+  "ja": "潮だまりプールのそば、海岸通りの時計屋"
+ },
+ "city.coll.okafor_radio.log.hint": {
+  "ru": "радиостудия в кластере капсул: у ключа, до конца",
+  "en": "the radio studio in the capsule cluster: by the key, to the end",
+  "ja": "カプセル群の無線室：電鍵のそばのものを最後まで"
+ },
+ "city.coll.okafor_radio.qsl_tiksi.hint": {
+  "ru": "стена радиостудии, смотри не раз: олень на льду",
+  "en": "the radio studio wall, look more than once: a reindeer on ice",
+  "ja": "無線室の壁、何度も見る：氷の上のトナカイ"
+ },
+ "city.coll.okafor_radio.qsl_valparaiso.hint": {
+  "ru": "стена радиостудии, смотри не раз: пальма и пароход",
+  "en": "the radio studio wall, look more than once: a palm and a steamer",
+  "ja": "無線室の壁、何度も見る：ヤシと汽船"
+ },
+ "city.coll.okafor_radio.qsl_ladoga.hint": {
+  "ru": "стена радиостудии: печать пароходства и пятно чая",
+  "en": "the radio studio wall: a shipping-line seal and a tea stain",
+  "ja": "無線室の壁：船会社の印と紅茶の染み"
+ },
+ "city.coll.okafor_radio.qsl_reykjavik.hint": {
+  "ru": "стена радиостудии: сияние зелёным карандашом",
+  "en": "the radio studio wall: an aurora in green pencil",
+  "ja": "無線室の壁：緑の鉛筆のオーロラ"
+ },
+ "city.coll.okafor_radio.qsl_kyoto.hint": {
+  "ru": "стена радиостудии, смотри не раз: ветка клёна",
+  "en": "the radio studio wall, look more than once: a maple twig",
+  "ja": "無線室の壁、何度も見る：もみじの枝"
+ },
+ "city.coll.okafor_radio.morse.hint": {
+  "ru": "радиостудия: отстучать сигнал пять раз из пяти",
+  "en": "the radio studio: tap out the signal five times out of five",
+  "ja": "無線室：信号を5回中5回打つ"
+ },
+ "city.coll.okafor_radio.tea.hint": {
+  "ru": "радиостудия: эмалированный чайник на плите",
+  "en": "the radio studio: the enamel kettle on the stove",
+  "ja": "無線室：コンロの上のほうろうのやかん"
+ },
+ "city.coll.reading.cm_diary.hint": {
+  "ru": "дом-коммуна: книжный уголок в зале, прочесть до конца",
+  "en": "the commune house hall: the book nook's notebook, to the end",
+  "ja": "共同住宅のホール：本棚の隅のノートを最後まで"
+ },
+ "city.coll.reading.cm_charter.hint": {
+  "ru": "дом-коммуна: прочесть до конца со скамьи домкома",
+  "en": "the commune house: read it through on the committee bench",
+  "ja": "共同住宅：住民委員会のベンチで最後まで読む"
+ },
+ "city.coll.reading.rcb_ledger.hint": {
+  "ru": "лавка углового дома на 4-й террасе, пн–сб 9–20",
+  "en": "the corner block's shop on terrace 4, Mon–Sat 9–20",
+  "ja": "第4テラスの角の建物の店、月〜土9〜20時"
+ },
+ "city.coll.reading.rcb_serial.hint": {
+  "ru": "угловой дом, 4-я терраса: журнал на скамье прачечной",
+  "en": "the corner block, terrace 4: a magazine on the laundry bench",
+  "ja": "第4テラスの角の建物：洗濯室のベンチの雑誌"
+ },
+ "city.coll.reading.pu_fish_log.hint": {
+  "ru": "набережная, где пахнет морем: на стене, пн–сб 7–15",
+  "en": "the promenade, where it smells of the sea: on the wall, Mon–Sat 7–15",
+  "ja": "海の匂いのする遊歩道の店：壁に、月〜土7〜15時"
+ },
+ "city.coll.reading.pu_cafe_mugs.hint": {
+  "ru": "набережная: полка в кафе, где завтракают рыбаки, 8–21",
+  "en": "the promenade: a shelf in the fishermen's breakfast café, 8–21",
+  "ja": "遊歩道：漁師が朝食をとるカフェの棚、8〜21時"
+ },
+ "city.coll.reading.pu_rental_log.hint": {
+  "ru": "набережная: на верёвочке там, где дают лодки, 9–20",
+  "en": "the promenade: on a string where they hire out boats, 9–20",
+  "ja": "遊歩道：ボートを貸す店でひもに吊るして、9〜20時"
+ },
+ "city.coll.reading.pu_barber_book.hint": {
+  "ru": "набережная: на стойке там, где стригут, вт–вс 9–20",
+  "en": "the promenade: on the counter where they cut hair, Tue–Sun 9–20",
+  "ja": "遊歩道：髪を切る店のカウンター、火〜日9〜20時"
+ },
+ "city.coll.reading.pu_photo_album.hint": {
+  "ru": "набережная: на пюпитре у фотографа, вт–сб 10–19",
+  "en": "the promenade: on the photographer's stand, Tue–Sat 10–19",
+  "ja": "遊歩道：写真屋の書見台、火〜土10〜19時"
+ },
+ "city.coll.reading.pu_dumpling_jar.hint": {
+  "ru": "набережная: у кассы там, где лепят пельмени, 10–21",
+  "en": "the promenade: by the till where they make dumplings, 10–21",
+  "ja": "遊歩道：ペリメニの店のレジ脇、10〜21時"
+ },
+ "city.coll.reading.pu_pasty_thanks.hint": {
+  "ru": "набережная: над кассой там, где жарят чебуреки",
+  "en": "the promenade: above the till where they fry pasties",
+  "ja": "遊歩道：チェブレキを揚げる店のレジの上"
+ },
+ "city.coll.reading.pu_pasty_treaty.hint": {
+  "ru": "набережная: в рамке на стене чебуречной, 10–21",
+  "en": "the promenade: framed on the pasty bar's wall, 10–21",
+  "ja": "遊歩道：チェブレキ屋の壁の額の中、10〜21時"
+ },
+ "city.coll.reading.pu_bakery_orders.hint": {
+  "ru": "набережная: на хлебном прилавке, с 5 утра до 19",
+  "en": "the promenade: on the bread counter, 5 a.m. to 19",
+  "ja": "遊歩道：パン屋のカウンター、朝5時〜19時"
+ },
+ "city.coll.reading.pu_souvenir_cards.hint": {
+  "ru": "набережная: вертушка в лавке с янтарём, 10–20",
+  "en": "the promenade: the spinner in the amber shop, 10–20",
+  "ja": "遊歩道：琥珀の店の回転ラック、10〜20時"
+ },
+ "city.coll.reading.pu_workshop_ledger.hint": {
+  "ru": "набережная: на прилавке у мастера, пн–сб 9–18",
+  "en": "the promenade: on the repairman's counter, Mon–Sat 9–18",
+  "ja": "遊歩道：修理屋のカウンター、月〜土9〜18時"
+ },
+ "city.coll.reading.pu_books_dictionary.hint": {
+  "ru": "набережная: тяжёлый том на пюпитре книжного лотка",
+  "en": "the promenade: a heavy tome on the book stall's stand",
+  "ja": "遊歩道：古本屋の書見台の分厚い本"
+ },
+ "city.coll.shelves.kids.hint": {
+  "ru": "детская полка: библиотека, поликлиника, «Волна»",
+  "en": "a children's shelf: the library, the clinic, the Wave",
+  "ja": "子どもの棚：図書館、診療所、「波」"
+ },
+ "city.coll.shelves.garden.hint": {
+  "ru": "про посадки: книги и хозтовары в «Волне», библиотека",
+  "en": "about planting: the Wave's book and hardware shops, the library",
+  "ja": "植物の本：「波」の本屋と金物屋、図書館"
+ },
+ "city.coll.shelves.poetry.hint": {
+  "ru": "тонкий сборник: зал дома-коммуны, библиотека, «Шестерня»",
+  "en": "a slim volume: the commune hall, the library, the Cog",
+  "ja": "薄い詩集：共同住宅のホール、図書館、「歯車」"
+ },
+ "city.coll.shelves.cooking.hint": {
+  "ru": "поваренная: булочная в «Волне», библиотека, «Своды»",
+  "en": "a cookbook: the Wave's bakery, the library, the Vaults",
+  "ja": "料理の本：「波」のパン屋、図書館、「ヴォールト」"
+ },
+ "city.coll.staff.beer.hint": {
+  "ru": "набережная, с 14: спроси у стойки, кто лучший в дартс",
+  "en": "the promenade, from 14: ask at the bar who's best at darts",
+  "ja": "遊歩道、14時から：カウンターでダーツの名手を尋ねる"
+ },
+ "city.coll.staff.fish.hint": {
+  "ru": "набережная, пн–сб 7–15: спроси, что сегодня свежее",
+  "en": "the promenade, Mon–Sat 7–15: ask what's fresh today",
+  "ja": "遊歩道、月〜土7〜15時：今日の新鮮なものを尋ねる"
+ },
+ "city.coll.staff.books.hint": {
+  "ru": "набережная, 10–19: спроси продавца о редких книгах",
+  "en": "the promenade, 10–19: ask the seller for something rare",
+  "ja": "遊歩道、10〜19時：珍しい本はないか尋ねる"
+ },
+ "city.coll.staff.pasty.hint": {
+  "ru": "набережная, 10–21: спроси, в чём секрет теста",
+  "en": "the promenade, 10–21: ask what the secret is",
+  "ja": "遊歩道、10〜21時：おいしさの秘密を尋ねる"
+ },
+ "city.coll.staff.photo.hint": {
+  "ru": "набережная, вт–сб 10–19: спроси, когда готов портрет",
+  "en": "the promenade, Tue–Sat 10–19: ask when the portrait is ready",
+  "ja": "遊歩道、火〜土10〜19時：肖像写真の仕上がりを尋ねる"
+ },
+ "city.coll.staff.bakery.hint": {
+  "ru": "набережная, с 7 утра: спроси, когда хлеб горячий",
+  "en": "the promenade, from 7 a.m.: ask when the bread is hot",
+  "ja": "遊歩道、朝7時から：焼きたての時間を尋ねる"
+ },
+ "city.coll.staff.rental.hint": {
+  "ru": "набережная, 9–20: спроси, можно ли взять лодку",
+  "en": "the promenade, 9–20: ask if you can take a boat",
+  "ja": "遊歩道、9〜20時：ボートを借りられるか尋ねる"
+ },
+ "city.coll.staff.seagull.hint": {
+  "ru": "кафе на набережной, 8–21: спроси, какой столик лучший",
+  "en": "the promenade café, 8–21: ask which table is best",
+  "ja": "遊歩道のカフェ、8〜21時：一番の席を尋ねる"
+ },
+ "city.coll.staff.souvenir.hint": {
+  "ru": "набережная, 10–20: спроси, настоящий ли янтарь",
+  "en": "the promenade, 10–20: ask if the amber is real",
+  "ja": "遊歩道、10〜20時：本物の琥珀か尋ねる"
+ },
+ "city.coll.staff.dumplings.hint": {
+  "ru": "набережная, 11–21: спроси, сколько штук в порции",
+  "en": "the promenade, 11–21: ask how many come in a portion",
+  "ja": "遊歩道、11〜21時：一皿に何個か尋ねる"
+ },
+ "city.coll.t1h2_garden.notice.hint": {
+  "ru": "двор под сваями дома с решёткой: что пишут жильцы",
+  "en": "the yard under the lattice house's stilts: the residents' notes",
+  "ja": "格子の家の高床下の庭：住人たちの貼り紙"
+ },
+ "city.coll.t1h2_garden.post.hint": {
+  "ru": "двор под сваями: заглянуть, кому что пришло",
+  "en": "the yard under the stilts: peek at who got what",
+  "ja": "高床下の庭：誰に何が届いたかのぞく"
+ },
+ "city.coll.t1h2_garden.tap.hint": {
+  "ru": "двор под сваями: набрать «балтийской» воды",
+  "en": "the yard under the stilts: draw some 'Baltic' water",
+  "ja": "高床下の庭：「バルト海の」水をくむ"
+ },
+ "city.coll.t1h2_garden.bike.hint": {
+  "ru": "двор под сваями, у крайнего столба: «не угнан — ждёт»",
+  "en": "the yard under the stilts, by the end post: 'not stolen, waiting'",
+  "ja": "高床下の庭、端の柱：「盗難じゃない、待ってる」"
+ },
+ "city.coll.t1h2_garden.pots.hint": {
+  "ru": "двор под сваями: прочесть бирку на зелени в горшках",
+  "en": "the yard under the stilts: read a tag on the potted greens",
+  "ja": "高床下の庭：鉢植えの札を読む"
+ },
+ "city.coll.t1h2_garden.tree.hint": {
+  "ru": "двор под сваями: бирка на деревце, «выше свай не пойдёт»",
+  "en": "the yard under the stilts: a tag on a sapling, 'no higher'",
+  "ja": "高床下の庭：若木の札「柱より高くならない」"
+ },
+ "city.coll.t1h2_garden.view.hint": {
+  "ru": "дом с решёткой: вдаль с галереи лестницы",
+  "en": "the lattice house: gaze out from a stair gallery",
+  "ja": "格子の家：階段の回廊から遠くを眺める"
+ },
+ "city.coll.t1h2_holm.charts.hint": {
+  "ru": "квартира штурмана в доме с решёткой: склониться над столом",
+  "en": "the navigator's flat in the lattice house: lean over the table",
+  "ja": "格子の家の航海士の部屋：机にかがみこむ"
+ },
+ "city.coll.t1h2_holm.sextant.hint": {
+  "ru": "квартира штурмана: латунь в футляре, лови утреннее солнце",
+  "en": "the navigator's flat: brass in a case, catch the morning sun",
+  "ja": "航海士の部屋：箱の中の真鍮、朝日を捉える"
+ },
+ "city.coll.t1h2_holm.compass.hint": {
+  "ru": "квартира штурмана: стрелка под крышкой смотрит на лоции",
+  "en": "the navigator's flat: a needle under a lid, eyeing the pilots",
+  "ja": "航海士の部屋：蓋の下の針が水路誌を向く"
+ },
+ "city.coll.t1h2_holm.barometer.hint": {
+  "ru": "квартира штурмана: постучать по стрелке «Переменно»",
+  "en": "the navigator's flat: tap the needle stuck on 'Change'",
+  "ja": "航海士の部屋：「変わりやすい」の針をたたく"
+ },
+ "city.coll.t1h2_holm.kettle.hint": {
+  "ru": "квартира штурмана: «Кому надо — наливайте. В. С.»",
+  "en": "the navigator's flat: 'Help yourselves. V. S.'",
+  "ja": "航海士の部屋：「ご自由にどうぞ。V.S.」"
+ },
+ "city.coll.t1h2_holm.postcards.hint": {
+  "ru": "квартира штурмана: стопка с шахматными ходами, до конца",
+  "en": "the navigator's flat: a stack of chess moves, to the end",
+  "ja": "航海士の部屋：チェスの手が書かれた束を最後まで"
+ },
+ "city.coll.t1h2_holm.log.hint": {
+  "ru": "квартира штурмана: черновик карандашом, до конца",
+  "en": "the navigator's flat: the pencil draft, to the end",
+  "ja": "航海士の部屋：鉛筆の下書きを最後まで"
+ },
+ "city.coll.t1h2_holm.shadow.hint": {
+  "ru": "квартира штурмана: ромбы света на полу",
+  "en": "the navigator's flat: diamonds of light on the floor",
+  "ja": "航海士の部屋：床に落ちるひし形の光"
+ },
+ "city.coll.t3_canyon.tap.hint": {
+  "ru": "лестничный каньон дома-кубиков: красная ручка внизу",
+  "en": "the stair canyon of the stacked boxes: a red handle below",
+  "ja": "積み箱の家の階段峡谷：下の赤い取っ手"
+ },
+ "city.coll.t3_canyon.cat.hint": {
+  "ru": "каньон дома-кубиков: кое-кто ждёт у миски",
+  "en": "the stacked boxes' canyon: someone waiting by a bowl",
+  "ja": "積み箱の家の峡谷：お皿のそばで待つ誰か"
+ },
+ "city.coll.t3_canyon.view.hint": {
+  "ru": "каньон дома-кубиков: глянуть вдоль лестниц в окуляры",
+  "en": "the stacked boxes' canyon: look down the stairs through lenses",
+  "ja": "積み箱の家の峡谷：レンズ越しに階段を見通す"
+ },
+ "city.coll.t3_canyon.hopscotch.hint": {
+  "ru": "каньон дома-кубиков: попрыгать по меловым клеткам",
+  "en": "the stacked boxes' canyon: hop along the chalk squares",
+  "ja": "積み箱の家の峡谷：チョークのマス目を跳ぶ"
+ },
+ "city.coll.t3_canyon.swap.hint": {
+  "ru": "площадка каньона: «возьми одно, оставь одно»",
+  "en": "a canyon landing: 'take one, leave one'",
+  "ja": "峡谷の踊り場：「一つ取って、一つ置く」"
+ },
+ "city.coll.t3_canyon.pigeons.hint": {
+  "ru": "площадка каньона: три важных птицы-домоуправа",
+  "en": "a canyon landing: three birds strutting like caretakers",
+  "ja": "峡谷の踊り場：管理人ぶった三羽の鳥"
+ },
+ "city.coll.t3_canyon.laundry.hint": {
+  "ru": "каньон дома-кубиков: взглянуть вверх, на верёвку",
+  "en": "the stacked boxes' canyon: look up at the line",
+  "ja": "積み箱の家の峡谷：上のロープを見上げる"
+ },
+ "city.coll.t3_garden.tomato.hint": {
+  "ru": "сад Агаты на крыше: полить двенадцать кустов на колышках",
+  "en": "Agata's roof garden: water twelve staked bushes",
+  "ja": "アガタの屋上庭園：支柱の12株に水やり"
+ },
+ "city.coll.t3_garden.herbs.hint": {
+  "ru": "сад Агаты на крыше: полить мяту, шалфей и «Нино»",
+  "en": "Agata's roof garden: water the mint, sage and 'Nino'",
+  "ja": "アガタの屋上庭園：ミント、セージと「ニノ」に水やり"
+ },
+ "city.coll.t3_garden.sunflower.hint": {
+  "ru": "сад Агаты: полить высоких, что смотрят на восток",
+  "en": "Agata's garden: water the tall ones facing east",
+  "ja": "アガタの庭：東を向く背の高い花に水やり"
+ },
+ "city.coll.t3_garden.apple.hint": {
+  "ru": "сад Агаты: подобрать упавший плод под деревцем в кадке",
+  "en": "Agata's garden: pick up the windfall under the tub tree",
+  "ja": "アガタの庭：鉢植えの木の下の落ちた実を拾う"
+ },
+ "city.coll.t3_garden.seedlings.hint": {
+  "ru": "сад Агаты: приподнять стекло над ящиком",
+  "en": "Agata's garden: lift the glass over the box",
+  "ja": "アガタの庭：箱のガラスを持ち上げる"
+ },
+ "city.coll.t3_garden.notebook.hint": {
+  "ru": "квартира Агаты: «Семена, которые не уехали», до конца",
+  "en": "Agata's flat: 'Seeds that didn't leave', to the end",
+  "ja": "アガタの部屋：「旅立たなかった種」を最後まで"
+ },
+ "city.coll.t3_garden.letters.hint": {
+  "ru": "квартира Агаты: разобрать конверты с семенами, до конца",
+  "en": "Agata's flat: sort the seed envelopes, to the end",
+  "ja": "アガタの部屋：種の入った封筒を最後まで"
+ },
+ "city.coll.wall_stamps.cafe.hint": {
+  "ru": "набережная: где рыбаки пьют утренний кофе, 8–21",
+  "en": "the promenade: where fishermen take their morning coffee, 8–21",
+  "ja": "遊歩道：漁師が朝のコーヒーを飲む店、8〜21時"
+ },
+ "city.coll.wall_stamps.fish.hint": {
+  "ru": "набережная: у прилавка с селёдкой, пн–сб 7–15",
+  "en": "the promenade: at the herring counter, Mon–Sat 7–15",
+  "ja": "遊歩道：ニシンの並ぶカウンター、月〜土7〜15時"
+ },
+ "city.coll.wall_stamps.rental.hint": {
+  "ru": "набережная: где дают лодки и велосипеды, 9–20",
+  "en": "the promenade: where they hire out boats and bikes, 9–20",
+  "ja": "遊歩道：ボートと自転車を貸す店、9〜20時"
+ },
+ "city.coll.wall_stamps.workshop.hint": {
+  "ru": "набережная: у мастера, что чинит всё, пн–сб 9–18",
+  "en": "the promenade: at the fix-anything man's, Mon–Sat 9–18",
+  "ja": "遊歩道：何でも直す職人の店、月〜土9〜18時"
+ },
+ "city.coll.wall_stamps.dumpling.hint": {
+  "ru": "набережная: где лепят и варят в бульоне, 10–21",
+  "en": "the promenade: where they fold and boil them in broth, 10–21",
+  "ja": "遊歩道：包んでスープで茹でる店、10〜21時"
+ },
+ "city.coll.wall_stamps.souvenir.hint": {
+  "ru": "набережная: среди янтаря и открыток, 10–20",
+  "en": "the promenade: among the amber and the postcards, 10–20",
+  "ja": "遊歩道：琥珀と絵はがきの店、10〜20時"
+ },
+ "city.coll.wall_stamps.bakery.hint": {
+  "ru": "набережная: у хлебного прилавка, с 5 утра до 19",
+  "en": "the promenade: at the bread counter, 5 a.m. to 19",
+  "ja": "遊歩道：パンのカウンター、朝5時〜19時"
+ },
+ "city.coll.wall_stamps.photo.hint": {
+  "ru": "набережная: где снимают портреты, вт–сб 10–19",
+  "en": "the promenade: where they take portraits, Tue–Sat 10–19",
+  "ja": "遊歩道：肖像写真を撮る店、火〜土10〜19時"
+ },
+ "city.coll.wall_stamps.barber.hint": {
+  "ru": "набережная: где стригут и бреют, вт–вс 9–20",
+  "en": "the promenade: where they cut and shave, Tue–Sun 9–20",
+  "ja": "遊歩道：散髪と髭剃りの店、火〜日9〜20時"
+ },
+ "city.coll.wall_stamps.books.hint": {
+  "ru": "набережная: среди уценённых книг, 10–19",
+  "en": "the promenade: among the cut-price books, 10–19",
+  "ja": "遊歩道：値下げ本の並ぶ店、10〜19時"
+ },
+ "city.coll.wall_stamps.beer.hint": {
+  "ru": "набережная: у стойки с дартсом, с 14 до полуночи",
+  "en": "the promenade: at the bar with the darts, 14 till midnight",
+  "ja": "遊歩道：ダーツのあるカウンター、14時〜深夜0時"
+ },
+ "city.coll.wall_stamps.pasty.hint": {
+  "ru": "набережная: где жарят хрустящие пирожки, 10–21",
+  "en": "the promenade: where crisp pasties are fried, 10–21",
+  "ja": "遊歩道：パリッとした揚げ餃子の店、10〜21時"
+ },
+ "city.coll.wave_arcade.shooter.hint": {
+  "ru": "проход «Волны», 9–22: победить за автоматом с перископом",
+  "en": "the Wave's passage, 9–22: win at the periscope cabinet",
+  "ja": "「波」の通路、9〜22時：潜望鏡の筐体で勝つ"
+ },
+ "city.coll.wave_arcade.racer.hint": {
+  "ru": "проход «Волны», 9–22: обогнать чужой круг за рулём",
+  "en": "the Wave's passage, 9–22: beat the lap at the wheel",
+  "ja": "「波」の通路、9〜22時：ハンドルで他人のラップに勝つ"
+ },
+ "city.coll.wave_arcade.pinball.hint": {
+  "ru": "проход «Волны», 9–22: выиграть шариком, не раскачивая",
+  "en": "the Wave's passage, 9–22: win with the ball, no tilting",
+  "ja": "「波」の通路、9〜22時：揺らさずにボールで勝つ"
+ },
+ "city.coll.wave_arcade.board.hint": {
+  "ru": "проход «Волны», 9–22: прочесть, кто лучше всех играет",
+  "en": "the Wave's passage, 9–22: read who plays best",
+  "ja": "「波」の通路、9〜22時：誰が一番かを読む"
+ },
+ "city.coll.wave_arcade.note.hint": {
+  "ru": "проход «Волны», 9–22: бумажка на сломанном автомате",
+  "en": "the Wave's passage, 9–22: a note on the broken cabinet",
+  "ja": "「波」の通路、9〜22時：壊れた筐体の貼り紙"
+ },
+ "city.coll.wave_arcade.tokens.hint": {
+  "ru": "проход «Волны», 9–22: опустить рубль в щель",
+  "en": "the Wave's passage, 9–22: drop a rouble in the slot",
+  "ja": "「波」の通路、9〜22時：硬貨投入口に1ルーブル"
+ },
+ "city.coll.wave_shops.coins.hint": {
+  "ru": "«Волна», окошко сбережений: пересчитать мелочь",
+  "en": "the Wave, the savings window: count the small change",
+  "ja": "「波」の貯金窓口：小銭を数える"
+ },
+ "city.coll.wave_shops.metre.hint": {
+  "ru": "«Волна», ткани: отмерить ровно на раскройном столе",
+  "en": "the Wave, the fabric shop: measure true on the cutting table",
+  "ja": "「波」の生地屋：裁断台で正確に測る"
+ },
+ "city.coll.wave_shops.remnants.hint": {
+  "ru": "«Волна», ткани: порыться в корзине у прилавка",
+  "en": "the Wave, the fabric shop: rummage in the basket",
+  "ja": "「波」の生地屋：かごの中をあさる"
+ },
+ "city.coll.wave_shops.ledger.hint": {
+  "ru": "«Волна», пекарня: книга заказов, до конца",
+  "en": "the Wave, the bakery: the order book, to the end",
+  "ja": "「波」のパン屋：注文帳を最後まで"
  }
 }
