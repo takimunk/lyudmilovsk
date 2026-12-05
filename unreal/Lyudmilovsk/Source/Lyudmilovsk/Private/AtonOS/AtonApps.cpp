@@ -1310,7 +1310,11 @@ public:
 
 // ---------------------------------------------------------------- Chosen (the sword-duel game, a web app)
 
+#if UE_BUILD_SHIPPING
+FString AtonApps::ChosenLocalURL;
+#else
 FString AtonApps::ChosenLocalURL = TEXT("http://localhost:8787/");
+#endif
 FString AtonApps::ChosenURL = TEXT("https://chosen.stickies.fun/");
 
 class SAtonChosen : public SAtonProgram

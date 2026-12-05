@@ -47,6 +47,8 @@ Result on the audited tree (before the config fixes: 36 cook/stage problems; aft
 
 - `--names-only`: 298 paths fine, **0 problems**. No letter-case mismatch anywhere between the code and the disk.
 - default: 29 problems, all `MISSING`: content that an import script makes and that was never committed (next section).
+  On 2026-12-05: 63, all `MISSING` (the later features added more import-made content: `Audio/North`, `Audio/Winter`,
+  `South/Meshes`, `Spacecraft/Music`, ...); run without `--names-only` for the current list.
 - what the script cannot see: names that come from data at run time (a species id, a dish, a sign). Spot-checked by
   hand: `BirdsData/species.json` ids against `Content/Birds/*`, `AnimalsData/animal_bodies.json` against
   `Content/Animals/*`, `PeopleData/people.json` models against `Content/Characters/Humans/*`: all match in case.
@@ -71,6 +73,17 @@ Run it before every cook, and add it to whatever CI the project gets (`--names-o
   `TargetAllowList: ["Editor"]`, like `ModelingToolsEditorMode`. The editor (and its `-game`) is unchanged.
 - **Build.cs**: `AssetRegistry` named as a dependency (`LyudRestaurant.cpp:15` includes
   `AssetRegistry/AssetRegistryModule.h`; it built through the editor target's transitive modules only).
+
+Added 2026-12-05 (the check had 31 problems after the folders of later features): staged `AtonOS Cruise Garden Home
+Reading South Spacecraft Topi` (the lab terminals and mail, the cruise and its seascape, the garden, the hero's room,
+the reading list, the lighthouse and the brook, the spacecraft's kit and records, Topi's `topi_edge.tbl`); cooked
+`/Game/Cinema Cruise Festival Sailing South Spacecraft Topi`. The check now also knows `.tbl .fcv .mp4` and the two
+engine textures every cook has (`WhiteSquareTexture`, `DefaultNormal`). `--names-only`: 471 fine, 0 problems.
+
+Listing folders at run time: `LyudText.cpp:93` lists `Localization/*` for the generated string tables,
+`Dev/LyudDev.cpp:140` lists `Dev/teleports/*.json`, `AtonOS/AtonApps.cpp:88` lists the notes under `Saved/`. Loose
+NonUFS files can be listed on desktops; **verify** on Android (NonUFS files there sit in the OBB). Moving
+`Localization` to UFS (the pak's own index can be listed everywhere) removes the doubt.
 
 Not changed, on purpose:
 
@@ -212,20 +225,20 @@ Ordered by how soon they bite. `file:line` is relative to `unreal/Lyudmilovsk/So
 | B2 | Content that is not in git has to be made on the cooking machine; the hero's mesh is a hard cook error without it. | table above; `HeroCharacter.cpp:56-63` |
 | B3 | `Lvl_Scene01` and the two `*_built.json` exist only after `build_scene01.sh`; no fallback in a game target. | `Transport/LyudTransport.cpp:231-248`, `Railway/LyudRailway.cpp:91-106` |
 | B4 | Material usage flags: the code-built and instanced meshes (24 run-time mesh builders, instanced kits, skeletal people with morph targets, Nanite, the volumetric cloud) use materials made by import scripts. The scripts set the flags they know of; anything the editor had to add at run time is grey in a package. | pipeline step 5 |
-| B5 | In Shipping the hero's computer first tries `http://localhost:8787/` (a developer's local build of Chosen) and only on a load error goes to the public site: a slow start of the app for every player, and whatever a player's own machine serves on that port is shown inside the game. | `AtonComputer.cpp:68`, `AtonOS/AtonApps.cpp:1309,1320,1332` |
+| B5 | *Fixed 2026-12-05 (F1).* In Shipping the hero's computer first tries `http://localhost:8787/` (a developer's local build of Chosen) and only on a load error goes to the public site: a slow start of the app for every player, and whatever a player's own machine serves on that port is shown inside the game. | `AtonComputer.cpp:68`, `AtonOS/AtonApps.cpp:1309,1320,1332` |
 
 ### Windows
 
 | # | Blocker | Where |
 | --- | --- | --- |
-| W1 | The three simulations open their data with `std::ifstream(std::string)` on a UTF-8 path. On Windows a narrow path is read in the ANSI code page: with the game installed under a non-ASCII folder (`C:\Игры\`, a Cyrillic or Japanese user name) the files do not open: no people, no birds, no animals. | `People/PeopleSim.cpp:24` (called from `:128-142`), `Birds/BirdSim.cpp:123,181`, `Animals/AnimalSim.cpp:97,132`; the paths come from `People/PeopleLife.cpp:192-194`, `Birds/BirdLife.cpp:190-191`, `Animals/AnimalLife.cpp:197-198` |
+| W1 | *Fixed 2026-12-05 (F2).* The three simulations opened their data with `std::ifstream(std::string)` on a UTF-8 path. On Windows a narrow path is read in the ANSI code page: with the game installed under a non-ASCII folder (`C:\Игры\`, a Cyrillic or Japanese user name) the files do not open: no people, no birds, no animals. | `People/PeopleSim.cpp:24` (called from `:128-142`), `Birds/BirdSim.cpp:123,181`, `Animals/AnimalSim.cpp:97,132`; the paths come from `People/PeopleLife.cpp:192-194`, `Birds/BirdLife.cpp:190-191`, `Animals/AnimalLife.cpp:197-198` |
 | W2 | `Birds/HeadTracker.cpp` (AirPods head tracking) is `#if PLATFORM_MAC` throughout: no head tracking elsewhere. Not a failure, a missing feature. | `Birds/HeadTracker.cpp:8-110` |
 
 ### Linux
 
 | # | Blocker | Where |
 | --- | --- | --- |
-| L1 | Loose files are case-sensitive. The check finds no mismatch today; keep it in CI. | `tools/check_package_paths.py` |
+| L1 | Loose files are case-sensitive. The check finds no mismatch today (2026-12-05: 471 literals, plus every `%s` pattern and the 49 `/Game/` paths inside `Content/*.json`, checked by hand against the disk: none); keep it in CI. | `tools/check_package_paths.py` |
 | L2 | CEF (`SWebBrowser`) on Linux needs the engine's Linux CEF build and its libraries on the player's machine. | `AtonOS/AtonApps.cpp:1331` |
 
 ### iOS and Android
@@ -234,7 +247,7 @@ Not close. Listed so nobody is surprised:
 
 | # | Blocker | Where |
 | --- | --- | --- |
-| M1 | `std::ifstream` cannot read staged content at all: on Android the files are inside the APK/OBB, on iOS `FPaths::ConvertRelativePathToFull` is not a real file-system path. People, birds and animals do not start. Same fix as W1. | as W1 |
+| M1 | *Fixed 2026-12-05 (F2): the simulations read through `FFileHelper`.* `std::ifstream` cannot read staged content at all: on Android the files are inside the APK/OBB, on iOS `FPaths::ConvertRelativePathToFull` is not a real file-system path. People, birds and animals do not start. Same fix as W1. | as W1 |
 | M2 | No `[/Script/IOSRuntimeSettings.IOSRuntimeSettings]` / `[/Script/AndroidRuntimeSettings.AndroidRuntimeSettings]` in `Config/DefaultEngine.ini`: no bundle id, no minimum OS, no desktop-renderer switch. The project is Lumen + virtual shadow maps + SM6 (`DefaultEngine.ini:21-26,57-63`); the mobile renderer has neither. Only `Config/IOS/IOSScalability.ini` and `Config/Android/AndroidScalability.ini` exist. | `Config/DefaultEngine.ini` |
 | M3 | No touch controls: `DefaultTouchInterface=None` (`Config/DefaultInput.ini`), and play is keyboard and mouse (next section). `Content/Input/Touch/UI_TouchSimple` exists and is not used. | `Config/DefaultInput.ini` |
 | M4 | The hero's computer writes notes with `IFileManager` under `ProjectSavedDir` (fine) and opens web pages (`SWebBrowser`: a native web view on mobile; App Transport Security refuses the `http://localhost` URL of B5). | `AtonOS/AtonApps.cpp:81-101,1309` |
@@ -244,7 +257,7 @@ Not close. Listed so nobody is surprised:
 
 The audit could not edit C++ outside the config. Each of these is small.
 
-**F1 (B5). No localhost in Shipping.** `AtonComputer.cpp:68`
+**F1 (B5). No localhost in Shipping.** *Status 2026-12-05: done as written below.* `AtonComputer.cpp:68`
 
 ```cpp
 	AtonApps::ChosenLocalURL = ChosenLocalURL;
@@ -301,16 +314,22 @@ Verify: host suites unchanged (run `bash tools/birdsim/run.sh`, `tools/animalsim
 before and after: same counts); in the game the three `...Life:` start lines of the log are the same as before.
 After it, the three data folders no longer have to be NonUFS.
 
-*Status 2026-12-05: people done, birds and animals not.* Done a little differently from the plan above: instead of a
-by-text `Load`, `LyudPeople::FWorld` and `LyudAnimals::FWorld` got a `ReadFileFn` hook (`std::function<bool(path,
-out)>`; null keeps `std::ifstream`, so the host suites are unchanged: `tools/peoplesim/run.sh test` passes). The
-animal walk grid (`animal_world.bin`) is now read whole and parsed from memory, so the same hook serves it.
-`People/PeopleLife.cpp` `NewSimWorld` sets an `FFileHelper::LoadFileToArray` reader with the same full paths, and the
-people's `Load` hands it to its walk grid. `Birds/BirdLife.cpp` and `Animals/AnimalLife.cpp` still read with
-`std::ifstream` (set `ReadFileFn` on their worlds the same way; birds need the hook added to `BirdSim`), so
-`BirdsData` and `AnimalsData` must stay NonUFS until then; `PeopleData` no longer needs to be.
+*Status 2026-12-05: done for all three.* Done a little differently from the plan above: instead of a by-text `Load`,
+`LyudPeople::FWorld`, `LyudAnimals::FWorld` and `LyudBirds::FWorld` got a `ReadFileFn` hook (`std::function<bool(path,
+out)>`; null keeps `std::ifstream`, so the host suites are unchanged: `tools/peoplesim`, `animalsim`, `birdsim` `run.sh
+test` give the same results as before). The animal walk grid (`animal_world.bin`) and the birds' ground grid
+(`bird_world.bin`) are read whole and parsed from memory. The game side is one header, `World/LyudSimFiles.h`:
+`LyudSimFiles::Read` (`FFileHelper::LoadFileToArray`, any thread) and `LyudSimFiles::ContentDir(TEXT("BirdsData"))`
+(`FPaths::ProjectContentDir() / Folder`, left relative: no `ConvertRelativePathToFull`, which is not a real path on
+iOS/Android). `People/PeopleLife.cpp` (`NewSimWorld`, `SimDirs`), `Birds/BirdLife.cpp` (`Start`) and
+`Animals/AnimalLife.cpp` (`Start`) set it. One behaviour change: a truncated `bird_world.bin` now gives no ground grid (as
+a missing one does) instead of a grid with a zeroed tail. No game code opens a file with `std::` any more:
+`Terrain/TerrainGen.cpp` (`fopen`) runs only from the editor-only terrain import, `Winter/SnowModel.cpp` `FCover::Save/Load`
+only from tools. `PeopleData`, `BirdsData`, `AnimalsData` no longer have to be NonUFS (M5).
 
-**F3 (optional, Mac Shipping). No shell from a shipped game.** `Birds/HeadTracker.cpp:64-78` runs
+**F3 (optional, Mac Shipping). No shell from a shipped game.** *Status 2026-12-05: the shell part done: in Shipping the
+build-from-`tools/` block is compiled out (state "no helper"); a helper already in `Saved/HeadTracker` is still opened.
+How the helper ships is still open.* `Birds/HeadTracker.cpp:64-78` runs
 `/bin/sh ../../tools/headtracker/build.sh` when the helper app is not in `Saved/HeadTracker`. In a package the
 script does not exist, so it is a no-op that sets the state to "no helper"; a sandboxed (App Store) build may not
 start processes at all. Wrap the `if (!bBuilding) { ... }` block in `#if !UE_BUILD_SHIPPING`, and decide how the

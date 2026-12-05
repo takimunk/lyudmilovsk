@@ -63,6 +63,11 @@ void FHeadTracker::Launch()
 	}
 	if (!bBuilding)
 	{
+#if UE_BUILD_SHIPPING
+		// a shipped game has no tools/ next to it and must not start a shell (a sandboxed build may not): no helper
+		// unless it was put in Saved/HeadTracker (docs/packaging.md F3)
+		LastState = TEXT("no helper");
+#else
 		// first use on this Mac: build the helper from tools/headtracker (a few seconds), then start it
 		const FString Script = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("../../tools/headtracker/build.sh"));
 		if (FPaths::FileExists(Script))
@@ -75,6 +80,7 @@ void FHeadTracker::Launch()
 		{
 			LastState = TEXT("no helper");
 		}
+#endif
 		bBuilding = true;
 	}
 #endif
