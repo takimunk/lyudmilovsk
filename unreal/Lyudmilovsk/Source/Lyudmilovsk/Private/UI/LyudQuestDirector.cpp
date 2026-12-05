@@ -161,6 +161,7 @@ void ULyudQuestDirector::Load()
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			FRemark R;
 			R.Id = FName(*O->GetStringField(TEXT("id")));
+			R.Flag = FName(*(TEXT("remark.") + R.Id.ToString()));
 			R.Person = O->GetStringField(TEXT("person"));
 			R.Quest = FName(*O->GetStringField(TEXT("quest")));
 			R.Stages = QuestDirectorLocal::Names(O, TEXT("stages"));
@@ -490,8 +491,7 @@ void ULyudQuestDirector::TickRemarks(const APawn* Pawn)
 	const FVector HeroAt = Hero->GetActorLocation();
 	for (const FRemark& R : Remarks)
 	{
-		const FName Flag(*(TEXT("remark.") + R.Id.ToString()));
-		if (Quests->HasFlag(Flag))
+		if (Quests->HasFlag(R.Flag))
 		{
 			continue;
 		}
@@ -548,7 +548,7 @@ void ULyudQuestDirector::TickRemarks(const APawn* Pawn)
 		// one at a time; said once, kept with the save
 		if (Say(R.Person, R.Lines, &HeroAt))
 		{
-			Quests->SetFlag(Flag);
+			Quests->SetFlag(R.Flag);
 			if (!R.Note.IsEmpty())
 			{
 				Quests->AddNote(R.Note);
@@ -792,7 +792,7 @@ FString ULyudQuestDirector::Report() const
 		const APawn* HeroPawn = UGameplayStatics::GetPlayerPawn(this, 0);
 		for (const FRemark& R : Remarks)
 		{
-			const bool bSaid = Quests->HasFlag(FName(*(TEXT("remark.") + R.Id.ToString())));
+			const bool bSaid = Quests->HasFlag(R.Flag);
 			const bool bStage = R.Stages.Contains(Quests->StageId(R.Quest));
 			// why a waiting remark is not said yet: how far, drawn or not, armed or not, in sight or not
 			FString Why;
