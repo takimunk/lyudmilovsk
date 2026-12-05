@@ -346,6 +346,11 @@ void UHeroBikeComponent::UpdateKeys()
 	default:
 		break;
 	}
+	// no line over an open screen or while something else holds the hero (a cutscene): its keys don't answer there
+	if (!bFree)
+	{
+		Prompt = FText::GetEmpty();
+	}
 	if (UI && !(IsOnBike() && Act != ELyudBikeAct::Ride))
 	{
 		UI->SetPrompt(this, Prompt);

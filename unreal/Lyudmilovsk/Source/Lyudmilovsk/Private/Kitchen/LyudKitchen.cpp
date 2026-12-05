@@ -730,6 +730,32 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 		bAwayWarned = true;
 		Toast(LyudText::Get(TEXT("ui.cook.away"), { FStringFormatArg(Name) }));
 	}
+	// the prompt line follows the pot's state every tick: a language changed in the settings, or a line cleared while he was
+	// out of the hero (Tick without a hero), comes back right instead of staying stale until the pot's next event
+	FText Want;
+	switch (Pot->State)
+	{
+	case LyudKitchen::EPot::Cooking:
+		Want = Pot->OpenStep >= 0 && Pot->OpenStep < static_cast<int>(R.Steps.size())
+			? LyudText::Get(TEXT("ui.cook.step.") + KStr(R.Steps[(size_t)Pot->OpenStep].What))
+			: LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(Name) });
+		break;
+	case LyudKitchen::EPot::Ready:
+		Want = LyudText::Get(TEXT("ui.cook.ready"));
+		break;
+	case LyudKitchen::EPot::Over:
+		Want = LyudText::Get(TEXT("ui.cook.over"));
+		break;
+	case LyudKitchen::EPot::Burnt:
+		Want = LyudText::Get(TEXT("ui.cook.burnt"));
+		break;
+	default:
+		break;
+	}
+	if (!Page)
+	{
+		SetPrompt(Want);
+	}
 }
 
 void ULyudKitchen::TakeOffNow()

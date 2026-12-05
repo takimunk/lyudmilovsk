@@ -209,6 +209,8 @@ private:
 	/** Festivals whose quest was told to start today (the "festival" event, sent once when its day begins). */
 	TSet<FName> QuestStarted;
 	int32 PromptKind = 0;
+	/** The language the shown prompt was built in (a switch rebuilds it). */
+	FString PromptLanguage;
 	TWeakObjectPtr<class ANpcTalkDirector> TalkDirector;
 	bool HeroWished = false;
 	int32 HeroLanternsTonight = 0;

@@ -1448,8 +1448,10 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	// the E prompt: 0 none, 1 a sky lantern, 2 a floating lantern, 3 a wish on the bamboo (text built only on a change)
 	auto Prompt = [&](int32 Kind)
 	{
-		if (Kind != PromptKind && UI)
+		// built again on a change, or when the language was switched while it shows
+		if (UI && (Kind != PromptKind || (Kind != 0 && PromptLanguage != LyudText::Language())))
 		{
+			PromptLanguage = LyudText::Language();
 			FText Text;
 			if (Kind == 1) Text = LyudText::Get(TEXT("ui.festival.lantern_prompt"), { FStringFormatArg(30) });
 			else if (Kind == 2) Text = LyudText::Get(TEXT("ui.festival.water_lantern_prompt"), { FStringFormatArg(20) });
