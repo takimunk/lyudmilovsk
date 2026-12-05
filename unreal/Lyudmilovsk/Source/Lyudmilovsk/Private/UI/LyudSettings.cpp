@@ -31,6 +31,40 @@ namespace
 	}
 }
 
+// named: unity builds merge the anonymous namespaces of neighbouring files
+namespace LyudSettingsTune
+{
+	/** An ETune's console variable, its ini key and its default (the variable's own, for when it is not registered). */
+	struct FTuneVar
+	{
+		const TCHAR* CVarName;
+		const TCHAR* IniKey;
+		float Default;
+	};
+
+	const FTuneVar TuneVars[] =
+	{
+		{ TEXT("lyud.Cruise.Sway"), TEXT("ShipSway"), 0.5f },
+		{ TEXT("lyud.Flight.Shake"), TEXT("CabinShake"), 1.f },
+		{ TEXT("lyud.Diary.Speed"), TEXT("DiarySpeed"), 1.f },
+		{ TEXT("lyud.Bird.HintSeconds"), TEXT("BirdHints"), 12.f },
+		{ TEXT("lyud.Sail.Easy"), TEXT("SailHelp"), 1.f },
+	};
+	static_assert(static_cast<int32>(UE_ARRAY_COUNT(TuneVars)) == static_cast<int32>(LyudSettings::ETune::Count), "one TuneVars entry per ETune");
+
+	const FTuneVar& TuneVar(LyudSettings::ETune Which)
+	{
+		return TuneVars[FMath::Clamp(static_cast<int32>(Which), 0, static_cast<int32>(LyudSettings::ETune::Count) - 1)];
+	}
+
+	/** Whole numbers as "2" (lyud.Sail.Easy is an int32 variable), the rest as "0.25". */
+	FString TuneString(float TuneValue)
+	{
+		const int32 Whole = FMath::RoundToInt(TuneValue);
+		return FMath::IsNearlyEqual(TuneValue, static_cast<float>(Whole)) ? FString::FromInt(Whole) : FString::SanitizeFloat(TuneValue);
+	}
+}
+
 namespace LyudSettings
 {
 	void ApplySaved(UWorld*)
@@ -57,6 +91,13 @@ namespace LyudSettings
 		if (GConfig->GetString(Section, TEXT("HeadSteer"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
 		{
 			SetCVar(TEXT("lyud.Bird.HeadSteer"), Value);
+		}
+		for (const LyudSettingsTune::FTuneVar& TuneEntry : LyudSettingsTune::TuneVars)
+		{
+			if (GConfig->GetString(Section, TuneEntry.IniKey, Value, GGameUserSettingsIni) && !Value.IsEmpty())
+			{
+				SetCVar(TuneEntry.CVarName, Value);
+			}
 		}
 	}
 
@@ -101,6 +142,55 @@ namespace LyudSettings
 	{
 		SetCVar(TEXT("lyud.Bird.HeadSteer"), bOn ? TEXT("1") : TEXT("0"));
 		Store(TEXT("HeadSteer"), bOn ? TEXT("1") : TEXT("0"));
+	}
+
+	float Tune(ETune Which)
+	{
+		const LyudSettingsTune::FTuneVar& TuneEntry = LyudSettingsTune::TuneVar(Which);
+		const IConsoleVariable* Found = IConsoleManager::Get().FindConsoleVariable(TuneEntry.CVarName);
+		return Found ? Found->GetFloat() : TuneEntry.Default;
+	}
+
+	void SetTune(ETune Which, float NewValue)
+	{
+		const LyudSettingsTune::FTuneVar& TuneEntry = LyudSettingsTune::TuneVar(Which);
+		const FString Stored = LyudSettingsTune::TuneString(NewValue);
+		SetCVar(TuneEntry.CVarName, Stored);
+		Store(TuneEntry.IniKey, Stored);
+	}
+
+	const TArray<float>& TuneSteps(ETune Which)
+	{
+		// ShipSway, CabinShake, DiarySpeed, BirdHints, SailHelp
+		static const TArray<float> TuneStepLists[] =
+		{
+			{ 0.f, 0.25f, 0.5f, 0.75f, 1.f },
+			{ 0.f, 0.25f, 0.5f, 0.75f, 1.f },
+			{ 0.75f, 1.f, 1.5f, 2.f, 3.f },
+			{ 4.f, 8.f, 12.f, 30.f, 60.f },
+			{ 0.f, 1.f, 2.f },
+		};
+		static_assert(static_cast<int32>(UE_ARRAY_COUNT(TuneStepLists)) == static_cast<int32>(ETune::Count), "one step list per ETune");
+		return TuneStepLists[FMath::Clamp(static_cast<int32>(Which), 0, static_cast<int32>(ETune::Count) - 1)];
+	}
+
+	void StepTune(ETune Which, int32 Dir)
+	{
+		const TArray<float>& Options = TuneSteps(Which);
+		const float Now = Tune(Which);
+		int32 Nearest = 0;
+		for (int32 I = 1; I < Options.Num(); ++I)
+		{
+			if (FMath::Abs(Options[I] - Now) < FMath::Abs(Options[Nearest] - Now))
+			{
+				Nearest = I;
+			}
+		}
+		const int32 Next = FMath::Clamp(Nearest + Dir, 0, Options.Num() - 1);
+		if (Next != Nearest || !FMath::IsNearlyEqual(Options[Next], Now))
+		{
+			SetTune(Which, Options[Next]);
+		}
 	}
 
 	float Volume(EVolume Which)
