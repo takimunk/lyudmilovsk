@@ -1426,12 +1426,12 @@ void ULyudTransportSubsystem::WarmNextAnnouncement()
 	}
 	if (WarmedNext >= 0 && SimValid(Net->Stations, WarmedNext))
 	{
-		LyudText::CoolVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *Key(Net->Stations[WarmedNext].Id)));
+		LyudText::CoolVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *LyudStr::Str(Net->Stations[WarmedNext].Id)));
 	}
 	WarmedNext = Want;
 	if (Want >= 0 && SimValid(Net->Stations, Want))
 	{
-		LyudText::WarmVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *Key(Net->Stations[Want].Id)));
+		LyudText::WarmVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *LyudStr::Str(Net->Stations[Want].Id)));
 	}
 }
 

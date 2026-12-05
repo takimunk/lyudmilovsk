@@ -413,7 +413,7 @@ FVector UAnimalFriendSubsystem::BodyTopOf(int32 Id, FVector& Along) const
 	const int32 MidBone = Mesh ? Mesh->GetBoneIndex(Mid) : INDEX_NONE;
 	if (!SK || MidBone == INDEX_NONE)
 	{
-		return SimToUE(A.Pos) + FVector(0.0, 0.0, bCat ? 16.0 : 30.0);
+		return LyudSimUnits::ToUE(A.Pos) + FVector(0.0, 0.0, bCat ? 16.0 : 30.0);
 	}
 	if (Mesh->GetBoneIndex(Back) != INDEX_NONE && Mesh->GetBoneIndex(Front) != INDEX_NONE)
 	{

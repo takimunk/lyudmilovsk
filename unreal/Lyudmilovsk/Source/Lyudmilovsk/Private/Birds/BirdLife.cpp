@@ -272,7 +272,7 @@ bool UBirdLifeSubsystem::Start()
 		bool bUnknown = false;
 		if (Perches->FindNear(World, LyudSimUnits::ToUE(Spot), bTree ? FMath::Max(150.f, Site.Radius * 60.f) : 120.f, bTree, Out, &bUnknown))
 		{
-			Spot = FromUE(Out.Point);
+			Spot = LyudSimUnits::FromUE<LyudBirds::V3>(Out.Point);
 			if (Renderer)
 			{
 				Renderer->NoteBranch(B.Id, Out.Axis, Out.Dir, Out.bBranch ? Out.Radius : 0.f);
@@ -771,7 +771,7 @@ void UBirdLifeSubsystem::UpdatePlayer(float DeltaTime)
 	}
 	// the palm where it is now (a bird on it stands on the hand, not 0.1 s behind it); the hand's speed is read from the
 	// smoothed points (SetOffer)
-	P.Palm = FromUE(bOffer && !PalmNow.IsZero() ? PalmNow : LastPalm);
+	P.Palm = LyudSimUnits::FromUE<LyudBirds::V3>(bOffer && !PalmNow.IsZero() ? PalmNow : LastPalm);
 	P.HandSpeed = HandSpeed;
 	// LOD and drawing follow the real camera; perception the hero's eyes (the bird near the hero thinks every frame too)
 	S.Camera = PC && PC->PlayerCameraManager ? LyudSimUnits::FromUE<LyudBirds::V3>(PC->PlayerCameraManager->GetCameraLocation()) : P.Eye;
@@ -932,7 +932,7 @@ void UBirdLifeSubsystem::Tick(float DeltaTime)
 			{
 				continue;
 			}
-			const FVector P = ToUE(B.Pos);
+			const FVector P = LyudSimUnits::ToUE(B.Pos);
 			FHitResult Hit;
 			if (!FBirdPerches::TraceStill(GetWorld(), Hit, P + FVector(0, 0, 30.f), P - FVector(0, 0, 40.f), Q))
 			{
@@ -959,7 +959,7 @@ void UBirdLifeSubsystem::Tick(float DeltaTime)
 	if (Renderer)
 	{
 		Renderer->Sea = Sea;
-		Renderer->Draw(S, ToUE(S.Camera), 1.f);
+		Renderer->Draw(S, LyudSimUnits::ToUE(S.Camera), 1.f);
 	}
 	if (NestRenderer)
 	{
@@ -1546,7 +1546,7 @@ void UBirdLifeSubsystem::SetPalmNow(FVector PalmLocation)
 	PalmNow = PalmLocation;
 	if (Sim && bOffer)
 	{
-		Sim->Player.Palm = FromUE(PalmLocation);
+		Sim->Player.Palm = LyudSimUnits::FromUE<LyudBirds::V3>(PalmLocation);
 		if (Sim->Approacher >= 0 && Sim->Approacher != Sim->Summoned)
 		{
 			PinPalmBody(Sim->Approacher, PalmLocation);
@@ -1570,10 +1570,10 @@ void UBirdLifeSubsystem::PinPalmBody(int32 Id, const FVector& Palm)
 		return;
 	}
 	// on the hand: the sim's place and the body both, this frame (the bird life may have drawn it before the hand moved)
-	B.Pos = FromUE(Palm);
+	B.Pos = LyudSimUnits::FromUE<LyudBirds::V3>(Palm);
 	// and it turns with the hand (it kept its heading in the world: the hero turned and the bird on the palm ended up
 	// side-on or with its tail to him); the body's Place eases the turn
-	const FVector Arm = Palm - ToUE(Sim->Player.Eye);
+	const FVector Arm = Palm - LyudSimUnits::ToUE(Sim->Player.Eye);
 	if (Arm.SizeSquared2D() > 25.0)
 	{
 		const float HandYaw = FMath::Atan2((float)Arm.Y, (float)Arm.X);
@@ -2732,7 +2732,7 @@ void ABirdLifeRenderer::NoteBranch(int32 Id, const FVector& Axis, const FVector&
 
 FVector ABirdLifeRenderer::DrawPos(const FWorld& World, const FBird& B) const
 {
-	FVector P = ToUE(World.RenderPos(B));
+	FVector P = LyudSimUnits::ToUE(World.RenderPos(B));
 	const ALyudSea* S = Sea.Get();
 	if (!S || IsAirborne(B.Act) || B.Site < 0 || B.Site >= (int32)World.Sites.size() || World.Sites[B.Site].Kind != EHabitat::Sea
 		|| FMath::Abs(B.Pos.Z - World.SeaZ) > 0.3f)
@@ -2890,9 +2890,9 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 			Species[B.Species].HipCm = Bird->GetHipCm();   // the instances afloat sit as deep
 		}
 	}
-	Bird->SetVelocity(ToUE(B.Vel));
+	Bird->SetVelocity(LyudSimUnits::ToUE(B.Vel));
 	Bird->SetGroundPhase(B.Phase);
-	Bird->SetLookTarget(ToUE(B.Look), B.bLook);
+	Bird->SetLookTarget(LyudSimUnits::ToUE(B.Look), B.bLook);
 }
 
 // ------------------------------------------------------------------ the player's feeders

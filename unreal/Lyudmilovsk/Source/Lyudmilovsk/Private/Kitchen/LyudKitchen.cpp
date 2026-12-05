@@ -650,12 +650,12 @@ bool ULyudKitchen::Start(int32 Recipe, uint8 Heat, int32, const FVector& At)
 			// a recipe of one kind (the spring's smelt, the autumn's herring): those fish, their weight out of the bag too
 			for (int32 K = 0; K < N.Count; ++K)
 			{
-				TakeFish(FName(*KStr(N.Item)));
+				TakeFish(FName(*LyudStr::Str(N.Item)));
 			}
 		}
 		else
 		{
-			const FName Item = FName(*KStr(N.Item));
+			const FName Item = FName(*LyudStr::Str(N.Item));
 			if (Inv->Remove(Item, N.Count))
 			{
 				for (int32 K = 0; K < N.Count; ++K)
@@ -747,7 +747,7 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	{
 	case LyudKitchen::EPot::Cooking:
 		Want = Pot->OpenStep >= 0 && Pot->OpenStep < static_cast<int>(R.Steps.size())
-			? LyudText::Get(TEXT("ui.cook.step.") + KStr(R.Steps[(size_t)Pot->OpenStep].What))
+			? LyudText::Get(TEXT("ui.cook.step.") + LyudStr::Str(R.Steps[(size_t)Pot->OpenStep].What))
 			: LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(Name) });
 		break;
 	case LyudKitchen::EPot::Ready:

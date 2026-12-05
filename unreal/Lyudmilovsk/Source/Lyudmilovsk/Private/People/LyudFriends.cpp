@@ -1194,7 +1194,7 @@ void ULyudFriends::GiveChosen(int32 Entry)
 	const FName Item = GiftItems[Entry];
 	// a second gift on one day is turned down ("keep it, tomorrow"): it stays in his bag and is not written down as given
 	const int32 Day = Today();
-	const LyudFriends::FBond* Before = Model->Find(Std(GiftKey));
+	const LyudFriends::FBond* Before = Model->Find(LyudStr::Std(GiftKey));
 	const bool bAgain = Before && Before->GiftDay == Day;
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	if (!bAgain && (!Inv || !Inv->Remove(Item, 1)))
@@ -1207,7 +1207,7 @@ void ULyudFriends::GiveChosen(int32 Entry)
 	const LyudFriends::EGift G = Model->Give(LyudStr::Std(GiftKey), LyudStr::Std(Item.ToString()), Who, Day, &Added);
 	// a new present is remembered afresh in the next days (TickNear, friend_gift)
 	GiftSaid.Remove(GiftKey);
-	const FString Word = Str(LyudFriends::GiftWord(G));
+	const FString Word = LyudStr::Str(LyudFriends::GiftWord(G));
 	const int32 Lines = G == LyudFriends::EGift::Again ? 3 : (G == LyudFriends::EGift::Plain ? 4 : 5);
 	const FString LineKey = FString::Printf(TEXT("line.friends.gift.%s.%d"), *Word, FMath::RandRange(1, Lines));
 	ULyudQuests* Quests = bAgain ? nullptr : ULyudQuests::Get(this);

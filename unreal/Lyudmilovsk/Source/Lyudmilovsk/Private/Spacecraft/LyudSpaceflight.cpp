@@ -1896,7 +1896,7 @@ void ULyudSpaceflightSubsystem::FImpl::Restore(ULyudSpaceflightSubsystem& O)
 	// (the model as a fresh world has it, on its pad: the planet's turn onto the site's sky is taken from it below)
 	const bool bPadState = !Flight.Flying() && !Flight.CapsuleAfloat();
 	const LyudFlight::FState PadState = Flight.State();
-	const bool bSave = !O.SavedFlight.IsEmpty() && Flight.Load(ScStd(O.SavedFlight));
+	const bool bSave = !O.SavedFlight.IsEmpty() && Flight.Load(LyudStr::Std(O.SavedFlight));
 	if (!bSave)
 	{
 		Flight.DevReset();
@@ -1907,7 +1907,7 @@ void ULyudSpaceflightSubsystem::FImpl::Restore(ULyudSpaceflightSubsystem& O)
 		if (Move.bOn)
 		{
 			// caught halfway through the hatch: what StartMove held is let go (as GoCraft does)
-			if (ACharacter* MoveHero = ScPlayerHero(O.GetWorld()))
+			if (ACharacter* MoveHero = LyudPlayer::FirstCharacter(O.GetWorld()))
 			{
 				MoveHero->SetActorEnableCollision(true);
 				MoveHero->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
@@ -1997,7 +1997,7 @@ void ULyudSpaceflightSubsystem::FImpl::Restore(ULyudSpaceflightSubsystem& O)
 		SetAboard(O, true);
 		// on his feet in the middle: afloat the capsule's drift and bob are not those of the save, and the saved spot may
 		// now be in its wall or outside it
-		if (ACharacter* Standing = bBuilt ? ScPlayerHero(O.GetWorld()) : nullptr)
+		if (ACharacter* Standing = bBuilt ? LyudPlayer::FirstCharacter(O.GetWorld()) : nullptr)
 		{
 			SetFeet(*Standing, O.Cabin->StandPoint());
 		}

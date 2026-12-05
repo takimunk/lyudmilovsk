@@ -1641,7 +1641,7 @@ void ULyudEuropaSubsystem::TickClimb(ACharacter& Hero, float DeltaTime)
 
 void ULyudEuropaSubsystem::StopClimb()
 {
-	ACharacter* Hero = Climb.Num() > 0 ? PlayerHero(GetWorld()) : nullptr;
+	ACharacter* Hero = Climb.Num() > 0 ? LyudPlayer::FirstCharacter(GetWorld()) : nullptr;
 	if (Hero)
 	{
 		ClimbDone = nullptr;

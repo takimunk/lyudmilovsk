@@ -838,7 +838,7 @@ void ULyudMusic::TickRadio(const FVector& Hero, float DeltaTime)
 			{
 				return true;
 			}
-			const FString Name = TEXT("MU_") + Str(Model->Tracks[(size_t)Track].Cue);
+			const FString Name = TEXT("MU_") + LyudStr::Str(Model->Tracks[(size_t)Track].Cue);
 			return ULyudPrefetch::Ready(this, FString::Printf(TEXT("/Game/Audio/Music/%s.%s"), *Name, *Name));
 		};
 		if (bRestart && CueReady(P.Track))
@@ -1111,13 +1111,13 @@ bool ULyudMusic::ProgrammePage(FText& Out) const
 			ShowKey = std::string("music.radio.prog.") + LyudMusic::KindName(Seg.Kind);
 		}
 		Body += TEXT("\n") + LyudText::Get(TEXT("music.radio.prog.line"),
-			{ FStringFormatArg(Str(LyudMusic::FModel::Clock(Seg.AtMin * 60.0))), FStringFormatArg(LyudText::Get(Str(ShowKey)).ToString()) }).ToString();
+			{ FStringFormatArg(LyudStr::Str(LyudMusic::FModel::Clock(Seg.AtMin * 60.0))), FStringFormatArg(LyudText::Get(LyudStr::Str(ShowKey)).ToString()) }).ToString();
 	}
 	// the hero's own request, read tonight (posted on an earlier day: the show the day after the card went in)
 	if (Model->Request.Valid() && Model->Request.PostedDay < Today() && Model->Request.Track >= 0 && Model->Request.Track < (int)Model->Tracks.size())
 	{
 		Body += TEXT("\n\n") + LyudText::Get(TEXT("music.radio.prog.mine"),
-			{ FStringFormatArg(LyudText::Get(Str(Model->Tracks[(size_t)Model->Request.Track].Title)).ToString()) }).ToString();
+			{ FStringFormatArg(LyudText::Get(LyudStr::Str(Model->Tracks[(size_t)Model->Request.Track].Title)).ToString()) }).ToString();
 	}
 	Out = FText::FromString(Body);
 	return true;

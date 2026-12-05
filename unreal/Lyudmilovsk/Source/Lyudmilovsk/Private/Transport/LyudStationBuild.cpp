@@ -1901,7 +1901,7 @@ void ALyudStationLift::Tick(float DeltaTime)
 		{
 			// standing in the cab a moment: the doors close and it goes to the next stop up (from the top: the ground);
 			// not while the hero still stands in the doorway (the leaves would shut into their body)
-			const FVector DoorOut = DoorSides.IsValidIndex(Here) ? SideOut(DoorSides[Here]) : FVector::ZeroVector;
+			const FVector DoorOut = DoorSides.IsValidIndex(Here) ? LyudStationSides::SideOut(DoorSides[Here]) : FVector::ZeroVector;
 			const bool bInDoorway = FVector2D::DotProduct(FVector2D(Local.X, Local.Y), FVector2D(DoorOut.X, DoorOut.Y)) > HalfIn - 40.f;
 			Stand = bInDoorway ? 0.f : Stand + DeltaTime;
 			if (Stand > 1.5f)

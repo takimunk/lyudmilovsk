@@ -208,7 +208,7 @@ void UAnimalLifeSubsystem::InstallCallbacks()
 		{
 			Q.AddIgnoredActor(Flight->GetHero());
 		}
-		return !World->LineTraceSingleByChannel(Hit, ToUE(From), ToUE(To), ECC_Visibility, Q);
+		return !World->LineTraceSingleByChannel(Hit, LyudSimUnits::ToUE(From), LyudSimUnits::ToUE(To), ECC_Visibility, Q);
 	};
 }
 
@@ -414,7 +414,7 @@ void UAnimalLifeSubsystem::UpdatePlayer()
 	P.Feet = LyudSimUnits::FromUE<LyudAnimals::V3>(Pawn->GetActorLocation() - FVector(0.0, 0.0, Half));
 	P.Vel = LyudSimUnits::FromUE<LyudAnimals::V3>(Pawn->GetVelocity());
 	P.bCrouched = Char && Char->bIsCrouched;
-	P.Eye = PC && !bAsBird ? FromUE(CamLoc) : P.Feet + V3(0.f, 0.f, 1.6f);
+	P.Eye = PC && !bAsBird ? LyudSimUnits::FromUE<LyudAnimals::V3>(CamLoc) : P.Feet + V3(0.f, 0.f, 1.6f);
 	const FVector F = bAsBird ? Pawn->GetActorForwardVector() : CamRot.Vector();
 	P.Facing = V3((float)F.X, (float)F.Y, (float)F.Z);
 	if (!PC)
@@ -433,13 +433,13 @@ void UAnimalLifeSubsystem::UpdatePlayer()
 		const FVector Fwd = Seat.GetUnitAxis(EAxis::X);
 		// (the lap is the thighs' top, 15 cm over the cushion: a fixed 57 cm, right on a 42 cm bench, floated a cat over the
 		// lap of a low deck chair and sank it into a high stool's sitter)
-		P.Lap = FromUE(Seat.GetLocation() - Fwd * 16.0 + FVector(0.0, 0.0, (double)Hero->GetSeatZ() + 15.0));
+		P.Lap = LyudSimUnits::FromUE<LyudAnimals::V3>(Seat.GetLocation() - Fwd * 16.0 + FVector(0.0, 0.0, (double)Hero->GetSeatZ() + 15.0));
 		const ULyudCityThings* Things = ULyudCityThings::Get(World);
 		if (Things && Things->IsLyingOnThing())
 		{
 			// lying on a bed (his body hidden, the bed's frame 40 cm out from its middle): a lap cat curls up on the bed's
 			// surface beside him, a hand in from the edge, instead of on a sitter's lap, floating at the edge
-			P.Lap = FromUE(Seat.GetLocation() - Fwd * 22.0 + FVector(0.0, 0.0, (double)Hero->GetSeatZ()));
+			P.Lap = LyudSimUnits::FromUE<LyudAnimals::V3>(Seat.GetLocation() - Fwd * 22.0 + FVector(0.0, 0.0, (double)Hero->GetSeatZ()));
 		}
 		P.SeatYaw = FMath::DegreesToRadians((float)Fwd.Rotation().Yaw);
 		P.Feet = LyudSimUnits::FromUE<LyudAnimals::V3>(Seat.GetLocation() + Fwd * 12.0);
@@ -1108,7 +1108,7 @@ void AAnimalLifeRenderer::DrawGift(const FWorld& World)
 		FVector To = GiftFrom;
 		if (Dog && Dog->Moment == EMoment::Give && World.Player.bPresent)
 		{
-			const FVector Feet = ToUE(World.Player.Feet);
+			const FVector Feet = LyudSimUnits::ToUE(World.Player.Feet);
 			const FVector2D Off(GiftFrom.X - Feet.X, GiftFrom.Y - Feet.Y);
 			const float Keep = 45.f;    // cm in front of his feet
 			if (Off.Size() > Keep)
@@ -1146,7 +1146,7 @@ void AAnimalLifeRenderer::DrawGift(const FWorld& World)
 	At.Z = FMath::Lerp(GiftFrom.Z, GiftTo.Z, (double)(T * T));
 	Gift->SetActorLocation(At);
 	// it lies there a while (he has it at his feet to look at), gone once he is well off or after a minute
-	const bool bFar = World.Player.bPresent && FVector::DistSquared(ToUE(World.Player.Feet), GiftTo) > 2500.0 * 2500.0;
+	const bool bFar = World.Player.bPresent && FVector::DistSquared(LyudSimUnits::ToUE(World.Player.Feet), GiftTo) > 2500.0 * 2500.0;
 	if (GiftT > 60.f || bFar)
 	{
 		DropGiftActor();
@@ -1176,7 +1176,7 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 		{
 			continue;       // a cat gone in at a cellar window (AnimalSim.cpp, Flee)
 		}
-		const float D = (float)FVector::Dist(ToUE(World.RenderPos(A)), Camera);
+		const float D = (float)FVector::Dist(LyudSimUnits::ToUE(World.RenderPos(A)), Camera);
 		// one that has a body keeps it a little farther and ranks a little nearer: no body blinking off and on at the
 		// draw distance, nor two animals at the cap's edge trading one body back and forth in view
 		const bool bHas = Bodies.Contains(A.Id);

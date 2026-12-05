@@ -647,7 +647,7 @@ void ABirdNestRenderer::DrawMovers(FWorld& World, const FVector& Camera)
 			}
 			if (SetFor(Mesh, true))
 			{
-				Want.FindOrAdd(MoverKey(Mesh)).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw) + KitYaw, 0.f), ToUE(World.RenderPos(B))));
+				Want.FindOrAdd(MoverKey(Mesh)).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw) + KitYaw, 0.f), LyudSimUnits::ToUE(World.RenderPos(B))));
 			}
 			continue;
 		}
@@ -660,7 +660,7 @@ void ABirdNestRenderer::DrawMovers(FWorld& World, const FVector& Camera)
 			{
 				const V3 Fwd(FMath::Cos(B.Yaw), FMath::Sin(B.Yaw), 0.f);
 				const V3 P = World.RenderPos(B) + Fwd * (S.Length * 0.5f) + V3(0.f, 0.f, IsAirborne(B.Act) ? 0.f : S.Length * 0.3f);
-				Want.FindOrAdd(MoverKey(Mesh)).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw), 0.f), ToUE(P), FVector(S.Length / 0.2f)));
+				Want.FindOrAdd(MoverKey(Mesh)).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw), 0.f), LyudSimUnits::ToUE(P), FVector(S.Length / 0.2f)));
 			}
 		}
 	}
