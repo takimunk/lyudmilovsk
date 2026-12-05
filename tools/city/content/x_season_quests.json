@@ -1,0 +1,78 @@
+{
+ "_doc": "A small quest for the seasonal places no quest stage sent the player to (tools/city/quest_coverage.py; docs/quests.md \"The season quest\"): the subbotnik's bucket of lime (P-STREET-SUBBOTNIK, the third Saturday of April, 9-13), the brass band on a summer Sunday (P-PROM-BAND, June to August, 15-17) and the yard keeper's rake by the leaf piles (P-STREET-LEAVES, 20 September to 15 November, mornings). It begins when the hero takes the paper (its front page announces the subbotnik); each stage is `no_skip` so the year goes in its order. Words: strings/x_season_quests.json.",
+ "quests": [
+  {
+   "id": "yard_seasons",
+   "kind": "side",
+   "start_on": {
+    "event": "do",
+    "target": "take_daily_paper"
+   },
+   "stages": [
+    {
+     "id": "lime",
+     "no_skip": true,
+     "dev": {
+      "tp": "street.yard",
+      "time": "10:00",
+      "exec": [
+       "lyud.Street.Date 04-18",
+       "lyud.City.Weekday sat",
+       "lyud.Street.Force subbotnik 1"
+      ]
+     },
+     "objectives": [
+      {
+       "id": "whitewash",
+       "event": "do",
+       "target": "street_whitewash"
+      }
+     ]
+    },
+    {
+     "id": "band",
+     "no_skip": true,
+     "dev": {
+      "tp": "promenade.band",
+      "time": "15:05",
+      "exec": [
+       "lyud.Street.Date 07-15",
+       "lyud.City.Weekday sun",
+       "lyud.Street.Force prom_band 1"
+      ]
+     },
+     "objectives": [
+      {
+       "id": "listen",
+       "event": "do",
+       "target": "pev_band_listen"
+      }
+     ]
+    },
+    {
+     "id": "leaves",
+     "no_skip": true,
+     "dev": {
+      "tp": "street.yard",
+      "time": "09:00",
+      "exec": [
+       "lyud.Street.Date 10-12",
+       "lyud.Street.Force leaf_raking 1",
+       "lyud.Street.Force leaf_piles 1"
+      ]
+     },
+     "objectives": [
+      {
+       "id": "rake",
+       "event": "do",
+       "target": "street_rake"
+      }
+     ],
+     "reward": {
+      "rubles": 10
+     }
+    }
+   ]
+  }
+ ]
+}

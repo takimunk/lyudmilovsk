@@ -1,0 +1,48 @@
+{
+ "_doc": "The season quest (x_season_quests.json): quest.<id>.title|desc|done, quest.<id>.<stage>.log, quest.<id>.<objective>.obj.",
+ "quest.yard_seasons.title": {
+  "ru": "Круглый год во дворе",
+  "en": "A year in the yard",
+  "ja": "中庭の一年"
+ },
+ "quest.yard_seasons.desc": {
+  "ru": "На первой полосе газеты: в третью субботу апреля во всех дворах субботник. Известь и кисти у дворника, чай после.",
+  "en": "On the paper's front page: the third Saturday of April is subbotnik day in every yard. Lime and brushes from the yard keeper, tea afterwards.",
+  "ja": "新聞の一面に、四月の第三土曜日はどの中庭でも清掃奉仕の日とある。石灰と刷毛は管理人のところ、終わったらお茶。"
+ },
+ "quest.yard_seasons.lime.log": {
+  "ru": "Субботник бывает один день в году: третья суббота апреля, с девяти до часу. Ведро извести стоит во дворе у деревьев: побелить стволы.",
+  "en": "The subbotnik is one day a year: the third Saturday of April, from nine to one. The bucket of lime stands in the yard by the trees: whitewash the trunks.",
+  "ja": "清掃奉仕は年に一度、四月の第三土曜日の九時から一時まで。中庭の木のそばに石灰のバケツがある。幹を白く塗ろう。"
+ },
+ "quest.yard_seasons.band.log": {
+  "ru": "Соседний ствол белил сосед с третьего этажа. Летом по воскресеньям он играет на трубе в духовом оркестре на набережной, в три часа. Звал послушать: «Садись на тёплые плиты, к детям, только не опаздывай».",
+  "en": "The neighbour from the third floor whitewashed the next trunk. On summer Sundays he plays the trumpet in the brass band on the promenade, at three. He asked me to come and listen: \"Sit on the warm slabs with the kids, just don't be late.\"",
+  "ja": "隣の幹を塗っていたのは三階の隣人だった。夏の日曜の三時に、海岸通りのブラスバンドでトランペットを吹いているという。「子どもたちと一緒に暖かい石畳に座って聞きに来いよ。遅れるなよ」"
+ },
+ "quest.yard_seasons.leaves.log": {
+  "ru": "Сосед доиграл и махнул трубой со сцены. Потом сказал: осенью, с двадцатого сентября, дворник по утрам сгребает листья, и лишние грабли у него всегда найдутся. Закончить год там же, где начали.",
+  "en": "The neighbour finished the programme and waved his trumpet from the stage. Then he said: in autumn, from the twentieth of September, the yard keeper rakes leaves in the mornings, and he always has a spare rake. Finish the year where it began.",
+  "ja": "隣人は演奏を終えて、舞台からトランペットを振った。それから言った。秋、九月二十日からは管理人が朝に落ち葉を掃き集めていて、熊手はいつも一本余っている。一年は始めた場所で締めくくろう。"
+ },
+ "quest.yard_seasons.whitewash.obj": {
+  "ru": "Побелить стволы на субботнике (апрель)",
+  "en": "Whitewash the trunks at the subbotnik (April)",
+  "ja": "清掃奉仕で幹を白く塗る（四月）"
+ },
+ "quest.yard_seasons.listen.obj": {
+  "ru": "Послушать духовой оркестр (летнее воскресенье, 15:00)",
+  "en": "Listen to the brass band (a summer Sunday, 15:00)",
+  "ja": "ブラスバンドを聴く（夏の日曜、15時）"
+ },
+ "quest.yard_seasons.rake.obj": {
+  "ru": "Сгрести листья во дворе (осень, утро)",
+  "en": "Rake the leaves in the yard (autumn, morning)",
+  "ja": "中庭の落ち葉を掃き集める（秋の朝）"
+ },
+ "quest.yard_seasons.done": {
+  "ru": "Дворник забрал грабли и сказал, что весной снова ждёт с кистью. Белые стволы за лето посерели, листья лежат в куче, а в голове всё играет марш. Вот и год во дворе.",
+  "en": "The yard keeper took the rake back and said he'd expect me with a brush again in spring. The white trunks have greyed over the summer, the leaves lie in a heap, and a march is still playing in my head. That's a year in the yard.",
+  "ja": "管理人は熊手を受け取り、春にはまた刷毛を持って来いと言った。白い幹は夏の間に灰色になり、落ち葉は山になり、頭の中ではまだ行進曲が鳴っている。これで中庭の一年だ。"
+ }
+}
