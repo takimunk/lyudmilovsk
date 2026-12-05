@@ -307,7 +307,8 @@ public:
 	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
-	virtual bool IsTickable() const override { return bStarted || bWantStart; }
+	/** Always in a game world: without the life (another map, lyud.People 0) Tick still runs ShadeBodies four times a second. */
+	virtual bool IsTickable() const override { return true; }
 
 private:
 	TPimplPtr<LyudPeople::FWorld> Sim;
@@ -362,7 +363,8 @@ private:
 	TBitArray<> TownAllowed;
 	TArray<TPair<float, int32>> TownNear;
 	float TownPickTimer = 0.f;
-	/** Bodies cast shadows only near the camera (lyud.People.ShadowDistance; with TownPickTimer, on a crossing only). */
+	/** Bodies and what is on them cast shadows only near the camera (lyud.People.ShadowDistance; with TownPickTimer, in
+	 *  Present or, the life not running, in Tick; hidden bodies skipped; on a crossing only). */
 	void ShadeBodies(const FVector& Cam);
 	/** lyud.Anim.RateScale the bodies were last given (LyudMotion::ApplyAnimRate); a change reaches every body. */
 	float AppliedAnimRate = -1.f;
@@ -536,6 +538,12 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> PutDown;
 	/** Shows InMesh at Where (world, its foot) turned Rot; null hides it. Cheap when nothing changed. */
 	void SetPutDown(class UStaticMesh* InMesh, const FVector& Where, const FRotator& Rot);
+	/** lyud.People.ShadowDistance (UPeopleLifeSubsystem::ShadeBodies): the body and the primitives attached to its mesh
+	 *  cast shadows (near) or not (far); a component's flag changes only where it differs. */
+	void ApplyShadowNear(bool bNear);
+	bool IsShadowNear() const { return bShadowNear; }
+	/** Shown again: the shadow decided for where it is before it is drawn. */
+	virtual void SetActorHiddenInGame(bool bNewHidden) override;
 	/** The night watchman's torch beam: made the first time this body holds a torch (one or two in the town), no shadows. */
 	UPROPERTY(Transient) TObjectPtr<class USpotLightComponent> TorchLight;
 
@@ -551,6 +559,7 @@ private:
 	FName WorkStyle = TEXT("Office");
 	FName Playing;
 	bool bOnBike = false;
+	bool bShadowNear = true;
 	float Facing = 0.f;
 	bool bPlaced = false;
 	/** lyud.Anim.Smooth (LyudMotion.h): where the body is shown, following where its life has it through a spring (so a
