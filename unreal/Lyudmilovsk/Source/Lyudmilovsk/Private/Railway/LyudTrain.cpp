@@ -456,7 +456,7 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 	// the wheels in the water (wake and spray). Standing, or far past what the wake, the hiss and the gulls (600 m) ask
 	// of it, with nothing of it left to draw: no line lookups and sea samples for each of the train's wheels every frame
 	bool bWakeRests = false;
-	if (Wake && Wake->IsIdle())
+	if (Wake && Wake->IsIdle() && Cars.Num() > 0 && Cars[Cars.Num() / 2].Root)
 	{
 		const APlayerCameraManager* WakeCam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 		const FVector CamAt = WakeCam ? WakeCam->GetCameraLocation() : FVector::ZeroVector;
