@@ -172,4 +172,11 @@ private:
 	void SetPrompted(bool bOn);
 	FHeroHoldPose PoseNow(float Push) const;
 	FVector MouthPoint() const;
+	/** The thing's scale (food shrinks as it is eaten): what the hold's shapes and InPalmNow are made for. InPalm and Shape
+	 *  are a whole one's (scale 1); a smaller one keeps its place on the palm and the fingers close on its real size. */
+	float ShapeScale = 1.f;
+	void RefreshShape(const AActor* A);
+	FTransform InPalmNow() const;
+	/** The palm's frame on the hand bone when the thing was attached (it is put back on the palm when it shrinks). */
+	FTransform PalmInHand = FTransform::Identity;
 };
