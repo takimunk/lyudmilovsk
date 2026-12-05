@@ -60,6 +60,8 @@ namespace
 	TAutoConsoleVariable<float> CVarWinterLowWater(TEXT("lyud.Winter.LowWater"), 70.f, TEXT("How far the sea goes down over the winter, cm (the island railway's rails 30 cm under high water stand dry)."));
 	TAutoConsoleVariable<float> CVarWinterLowWaterForce(TEXT("lyud.Winter.LowWaterNow"), -1.f, TEXT("Force how far into the winter's low water 0..1 (negative: by the calendar)."));
 	TAutoConsoleVariable<int32> CVarWinterDebug(TEXT("lyud.Winter.Debug"), 0, TEXT("1: print the winter on screen."));
+	TAutoConsoleVariable<float> CVarWinterReleaseSeconds(TEXT("lyud.Winter.ReleaseSeconds"), 600.f,
+		TEXT("Seconds (real time) the built winter stands unused from April to October, no snow on the ground, no ice, no snowfall, before its grids (~0.35 GB over the map) and targets are let go; the next snow or ice reads the world again. 0: kept for the session."));
 	TAutoConsoleVariable<int32> CVarWinterTraceMs(TEXT("lyud.Winter.TraceMs"), 6, TEXT("Milliseconds a frame for reading the world for the snow when winter first comes."));
 
 	FAutoConsoleCommandWithWorld WinterReportCommand(TEXT("lyud.Winter.Report"), TEXT("Logs the winter's state."),
@@ -506,6 +508,7 @@ void ULyudWinterSubsystem::Tick(float DeltaTime)
 	Wade(DeltaTime);
 	StepNear(DeltaTime);
 	StepFlakes(DeltaTime);
+	StepRelease(DeltaTime, bWanted);
 	SweepTimer -= DeltaTime;
 	// only while the snow decal shows (it is what the sweep keeps off the movers): not all spring and summer after a
 	// winter; the timer keeps running down, so the first sweep comes the frame the snow is back
@@ -668,6 +671,8 @@ void ULyudWinterSubsystem::StepCover()
 	{
 		return;
 	}
+	std::vector<int32>().swap(S.Refine);
+	S.RefineAt = 0;
 	// the rest on a worker: the shelter of every cell, the paths, the ice's distances
 	S.Phase = LyudWinter::EPhase::Building;
 	S.bJobDone = false;
@@ -703,7 +708,9 @@ void ULyudWinterSubsystem::StepCover()
 		}
 		LyudWinter::FWinterState& S = *SP;
 		const double T0 = FPlatformTime::Seconds();
-		S.Field.Open = S.OpenFine;
+		// the 1 m roof read becomes the field's own (13 MB a copy over the whole map: not kept twice for the winter)
+		S.Field.Open.swap(S.OpenFine);
+		std::vector<uint8_t>().swap(S.OpenFine);
 		S.Basis.Build(S.Cover, WinterParallelRows);
 		const double T1 = FPlatformTime::Seconds();
 		// the paths: the walk grid's paved cells (2 m), read at 1 m where at least half paved, never under a roof
@@ -876,6 +883,8 @@ void ULyudWinterSubsystem::StepCover()
 				                                                                  : S.Cover.GroundAt(S.Ice.X0 + X * S.Ice.Cell, S.Ice.Y0 + Y * S.Ice.Cell);
 			}
 		}
+		// the off-landscape bed is in the ice's grid now
+		std::vector<float>().swap(S.IceBedTraced);
 		S.Note = FString::Printf(TEXT("shelter %.0f ms, paths %.0f ms (%d patches)"), (T1 - T0) * 1e3, (T2 - T1) * 1e3, int32(S.Paths.Patches.size()));
 		S.bJobDone = true;
 	});
@@ -944,6 +953,8 @@ void ULyudWinterSubsystem::StepSnow(float DeltaTime)
 	if (S.bFactorReady)
 	{
 		S.Field.Factor.swap(S.NewFactor);
+		// the factor it replaced (the 2 m grid's floats, ~14 MB) is not kept for the next one
+		std::vector<float>().swap(S.NewFactor);
 		S.bFactorReady = false;
 		bFull = true;
 	}
@@ -1124,6 +1135,7 @@ void ULyudWinterSubsystem::StepIce(float DeltaTime)
 	{
 		S.bIceReady = false;
 		S.Ice.Dist.swap(S.NextIceDist);
+		std::vector<float>().swap(S.NextIceDist);
 		S.Ice.BuiltSeaZ = S.NextIceSeaZ;
 		UploadIce();
 		S.bIceUploaded = true;
@@ -1338,6 +1350,79 @@ void ULyudWinterSubsystem::StepNear(float DeltaTime)
 	}
 	NearSnow->SetActorHiddenInGame(false);
 	NearSnow->Drive(*this, Cam, DeltaTime);
+}
+
+void ULyudWinterSubsystem::StepRelease(float DeltaTime, bool bWanted)
+{
+	// Once built (the first snow or ice of the session), the winter kept every grid of the map until the world ended:
+	// the cover, shelter and drift factor at 2 m, the field and the paths at 1 m, the ice at 3 m (~0.35 GB over the
+	// 2.6 x 5.2 km landscape) and its three targets at full size, all through spring and summer. Out of season (April to
+	// October by the calendar) with nothing of the winter left to show and no job running, they go after a while; the
+	// next snow or ice builds them again from the world, as the first winter of a session does.
+	LyudWinter::FWinterState& S = *State;
+	const float After = CVarWinterReleaseSeconds.GetValueOnGameThread();
+	bool bIdle = After > 0.f && S.Phase == LyudWinter::EPhase::Ready && !bWanted && Now.SnowfallCmPerHour <= 0.02f && Now.BlowingSnow <= 0.f
+		&& !NearSnow && (!Ice || Ice->IsHidden()) && !S.bFactorBusy && !S.bIceBusy;
+	if (bIdle)
+	{
+		const int32 Month = UGameCalendar::NowIn(GetWorld()).GetMonth();
+		bIdle = Month >= 4 && Month <= 10;
+	}
+	BuiltIdle = bIdle ? BuiltIdle + DeltaTime : 0.f;
+	if (bIdle && BuiltIdle >= After)
+	{
+		BuiltIdle = 0.f;
+		ReleaseBuilt();
+	}
+}
+
+void ULyudWinterSubsystem::ReleaseBuilt()
+{
+	LyudWinter::FWinterState& S = *State;
+	if (S.Job.IsValid())
+	{
+		S.Job.Wait();
+		S.Job.Reset();
+	}
+	if (S.IceJob.IsValid())
+	{
+		S.IceJob.Wait();
+		S.IceJob.Reset();
+	}
+	// the grids go; the weather's history (drift rose, transport, canopy) and the ice's parameters stay in the state
+	S.Cover = LyudWinter::FCover();
+	S.Basis = LyudWinter::FDriftBasis();
+	S.Field = LyudWinter::FSnowField();
+	S.Paths = LyudWinter::FSnowPaths();
+	S.Ice = LyudWinter::FIceMask();
+	std::vector<int32>().swap(S.Refine);
+	std::vector<uint8_t>().swap(S.OpenFine);
+	std::vector<float>().swap(S.IceBedTraced);
+	std::vector<float>().swap(S.NewFactor);
+	std::vector<float>().swap(S.NextIceDist);
+	S.TraceRow = 0;
+	S.IceTraceRow = 0;
+	S.RefineAt = 0;
+	S.bJobDone = false;
+	S.bFactorReady = false;
+	S.bIceReady = false;
+	S.bIceUploaded = false;
+	S.FactorT = -1.f;
+	S.ComposedLevel = -1.f;
+	S.PathHours = -1.0;
+	S.bPathsSettled = false;
+	S.Phase = LyudWinter::EPhase::Idle;
+	// the targets are assets the ground, decal and ice materials keep loaded all year; nothing samples them with the
+	// winter not ready (UpdateCollection's SnowB.y and Ice.z are 0), and FinishBuild sizes them again
+	for (UTextureRenderTarget2D* RT : { DepthRT.Get(), CoverRT.Get(), IceRT.Get() })
+	{
+		if (RT)
+		{
+			RT->ResizeTarget(1, 1);
+		}
+	}
+	UpdateCollection();
+	UE_LOG(LogTemp, Log, TEXT("LyudWinter: out of season, the winter's grids and targets let go (built again at the next snow or ice)"));
 }
 
 void ULyudWinterSubsystem::StepFlakes(float DeltaTime)

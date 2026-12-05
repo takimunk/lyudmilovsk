@@ -152,6 +152,9 @@ private:
 	float SweepTimer = 0.f;
 	/** Out of season (no snow, ice, snowfall or flakes showing): the step runs at 4 Hz with the time gathered here. */
 	float QuietDt = 0.f;
+	/** Seconds the built winter (the map's snow and ice grids, ~0.35 GB) has stood unused out of season: past
+	 *  lyud.Winter.ReleaseSeconds it is let go (ReleaseBuilt), and the next snow or ice reads the world again. */
+	float BuiltIdle = 0.f;
 	/** SetIceHole's holes (centres, cm), and whether the tiles must be laid again for a change. */
 	TMap<FName, FVector> IceHoles;
 	bool bIceHolesChanged = false;
@@ -173,6 +176,8 @@ private:
 	void Wade(float DeltaTime);
 	void StepNear(float DeltaTime);
 	void StepFlakes(float DeltaTime);
+	void StepRelease(float DeltaTime, bool bWanted);
+	void ReleaseBuilt();
 	void KeepOffDecals();
 	bool CameraLocation(FVector& Out) const;
 };
