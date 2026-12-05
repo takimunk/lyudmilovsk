@@ -28,6 +28,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Tasks/Task.h"
+#include <atomic>
 
 namespace
 {
@@ -119,6 +120,9 @@ namespace
 	{
 		TMap<FString, FLipSync> Table;
 		double Ms = 0.0;
+		/** Set last by the worker, with release order: the game thread reads Table only after an acquire load of it (as
+		 *  FPeopleSimLoad::bDone; FTask::IsCompleted alone promises no ordering of the worker's writes). */
+		std::atomic<bool> bDone{ false };
 	};
 	struct FLipSyncPending
 	{
@@ -148,7 +152,7 @@ namespace
 		// prefetched at world start (docs/startup.md finding 5): take it, waiting if the worker is not done yet
 		if (FLipSyncPending* Pending = LipSyncPending().Find(Lang))
 		{
-			if (!Pending->Task.IsCompleted())
+			if (!(Pending->Job.IsValid() && Pending->Job->bDone.load(std::memory_order_acquire)))
 			{
 				const double T0 = FPlatformTime::Seconds();
 				Pending->Task.Wait();
@@ -156,13 +160,15 @@ namespace
 			}
 			TSharedPtr<FLipSyncJob, ESPMode::ThreadSafe> Job = MoveTemp(Pending->Job);
 			LipSyncPending().Remove(Lang);
-			UE_LOG(LogTemp, Display, TEXT("LipSync: %s table parsed on a worker in %.0f ms, %d lines"), *Lang, Job.IsValid() ? Job->Ms : 0.0,
-				Job.IsValid() ? Job->Table.Num() : 0);
 			TMap<FString, FLipSync>& Out = Cache.Add(Lang);
-			if (Job.IsValid())
+			if (!Job.IsValid() || !Job->bDone.load(std::memory_order_acquire))
 			{
-				Out = MoveTemp(Job->Table);
+				ParseLipSync(LipSyncPath(Lang), Out);    // not expected after Wait: parsed here rather than read half-written
+				return Out;
 			}
+			UE_LOG(LogTemp, Display, TEXT("LipSync: %s table parsed on a worker in %.0f ms, %d lines"), *Lang, Job->Ms,
+				Job->Table.Num());
+			Out = MoveTemp(Job->Table);
 			return Out;
 		}
 		TMap<FString, FLipSync>& Out = Cache.Add(Lang);
@@ -677,6 +683,7 @@ void ULyudBodyAnimInstance::PrefetchLipSync()
 		const double T0 = FPlatformTime::Seconds();
 		ParseLipSync(Path, Job->Table);
 		Job->Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
+		Job->bDone.store(true, std::memory_order_release);
 	});
 }
 
