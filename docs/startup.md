@@ -60,4 +60,88 @@ Smaller, worth a look when profiling:
 
 ## Changed here
 
-Nothing. Every fix above touches a system's own start order or threading and needs a profile before and after.
+Nothing in code. Every fix above touches a system's own start order or threading and needs a profile before and after.
+Finding 1 has a design below, not an implementation: no variant was safe to ship without running the game.
+
+## Finding 1: Continue at start-up without a second world build (design, 2026-12-05)
+
+### What the code does today
+
+- The save system lives on the GameInstance (`ULyudSaveSubsystem`, `LyudSave.h:140-210`): `Pending` (the slot being
+  loaded), `ClockBase`, `bPendingNewGame`, `bTravelling`, `bMainMenuShown`, and weak pointers to registered save objects.
+  Everything else (the calendar, every sim, every built thing) is in the world and dies with it.
+- `ULyudGameMenuSubsystem::OnWorldBeginPlay` (`LyudGameMenu.cpp:51`) calls `NotifyWorldBeginPlay`, then opens the main
+  menu once per run (`:90-104`) and pauses the world (`Open`, `:157`). World subsystems run `OnWorldBeginPlay` before the
+  actors' `BeginPlay`, in the same frame, so the menu opens after nothing but is shown after everything is built.
+- Continue (`GameMenu/SLyudGameMenu.cpp:185`) and Load (`:671`) call `LoadSlot` (`LyudSave.cpp:187-198`): `Pending = Save`,
+  `OpenLevel(Save->Map)`. In the new world `NotifyWorldBeginPlay` (`:239-269`) sets the clock and the "Calendar" record
+  **before** the builders run (so plants, sky, weather, birds are built for the save's date), and `ApplyPending` (`:271`)
+  restores the player, the actors by name, the registered objects, and fires `OnAfterLoad` (19 listeners) on the next tick.
+- New game at start-up only closes the menu (`SLyudGameMenu.cpp:196-199`). From the pause menu it is `NewGame`
+  (`LyudSave.cpp:201-212`): a reload with `bPendingNewGame`, which fires `OnNewGame` (17 listeners: `StartOver`, `Reset`).
+- Why `OpenLevel`: there is no comment, and the history is squashed (`git log -S OpenLevel` finds only a merge). It is the
+  usual "load = fresh world + restore" pattern. Every restore path is written for a fresh world (docs/perfhunt/r2_save.md).
+
+### Rejected: apply the save in place in the pristine start-up world
+
+The world behind the start menu is paused from its first frame (no ticks, timers or sims have run), so it looks safe.
+It is not, because the world was built for the **new game's date**, not the save's:
+- `UGameCalendar` is used by 85 files and has no "date changed" event. Systems read the date once while building in
+  `BeginPlay`/`OnWorldBeginPlay`: bird population and bird ids (`Birds/BirdSim.cpp:628-700`, see SV-6: trust would land on
+  other birds), winter (`Winter/LyudWinter.cpp:256`), festivals, plants, the sky, the weather.
+  `NotifyWorldBeginPlay` exists to avoid exactly this (SV-7).
+- Making this safe means an audit of every calendar reader plus a "rebuild for date" path in each one, and that is more
+  work than a front end.
+
+### Chosen design: a front end on an empty map, only when there is something to continue
+
+The first world is the engine's empty `/Engine/Maps/Entry` (it ships with the engine, and `ServerDefaultMap` in
+`Config/DefaultEngine.ini:15` already points at it). The start menu opens there, and `Lvl_Scene01` is opened once, after
+the choice. Players with no saves keep today's path (the menu over the built town, and New game is instant).
+
+1. `LyudSave.h` / `LyudSave.cpp`: add `virtual void Initialize(FSubsystemCollectionBase&) override` to
+   `ULyudSaveSubsystem`. It runs in `UGameInstance::Init`, before `StartGameInstance` opens the default map. If
+   `!GIsEditor`, `lyud.MainMenuOnStart` wants the menu (move the cvar out of `LyudGameMenu.cpp:23` into a shared header),
+   and `LoadIndex()->Slots.Num() > 0`, then remember `TownMap = UGameMapsSettings::GetGameDefaultMap()` and call
+   `UGameMapsSettings::SetGameDefaultMap(TEXT("/Engine/Maps/Entry"))` (`GameMapsSettings.h`; a map given on the command
+   line, as every test script does, still wins in `StartGameInstance`). Add `bool IsFrontEnd(const UWorld*)` (map ==
+   `/Engine/Maps/Entry` and `bFrontEndActive`).
+2. `LyudSave.cpp:201` `NewGame()`: open `TownMap` when `IsFrontEnd(World)`, otherwise `MapOf(World)` as today.
+3. `SLyudGameMenu.cpp:196`: at start-up, New game calls `Saves()->NewGame()` when on the front end, and `Close()` otherwise.
+   Continue and Load need no change: `LoadSlot` already opens `Save->Map`.
+4. `LyudGameMenu.cpp`: on the front end, never open the pause menu (`HandleKey` `:257` returns false when the main menu is not
+   open), and hide the on-screen menu button. Optionally add a backdrop image under the menu (the world is black).
+5. Gate the world subsystems that do not check the map yet. Each should return early from `OnWorldBeginPlay` when
+   `IsFrontEnd` is true. They are (`Private/`): AtonComputer.cpp:204, NpcDialogue.cpp:973, BirdTame.cpp:262,
+   Topi/LyudTopi.cpp:1080, Kitchen/LyudKitchen.cpp:121, LyudInventory.cpp:1011, Plants/ForestFloor.cpp:315,
+   Plants/VinePlantings.cpp:60, Music/LyudMusic.cpp:115, Music/LyudInstruments.cpp:114, Railway/LyudTrainPassenger.cpp:115,
+   Cruise/LyudShipPoker.cpp:77, Food/LyudFood.cpp:207, Sea/LyudBeach.cpp:322, Sea/LyudSea.cpp:1303, Food/LyudStalls.cpp:26,
+   Cruise/LyudCruiseScenery.cpp:111, Animals/AnimalFriends.cpp:333, Plants/PlantDevTool.cpp:603,
+   People/LyudTownRumours.cpp:62, People/LyudBodyAnim.cpp:1281, Birds/BirdFlightSubsystem.cpp:910, Birds/CorvidLife.cpp:74,
+   UI/LyudQuestDirector.cpp:185, Photo/LyudPhoto.cpp:384, People/LyudFriends.cpp:87, Birds/BirdFeeder.cpp:366,
+   People/TownTalk.cpp:370, People/CounterTrade.cpp:25, Look/LyudLook.cpp:113, Fishing/LyudFishing.cpp:606,
+   UI/LyudGameScreen.cpp:87, City/LyudCinema.cpp:67, Kite/LyudKite.cpp:744, Sky/LyudSunGlare.cpp:233,
+   Home/LyudHeroRoom.cpp:114, North/LyudNorth.cpp:174, Audio/LyudSoundscape.cpp:154, Rounds/LyudRounds.cpp:112,
+   Transport/LyudFrontDoor.cpp:60, Sailing/LyudSailing.cpp:152, South/LyudSouthUses.cpp:370, South/LyudLighthouse.cpp:831,
+   City/LyudTownPaper.cpp:87, Winter/LyudWinter.cpp:256, Letters/LyudLetters.cpp:189, Winter/LyudWinterPlay.cpp:206,
+   Sky/LyudRareSky.cpp:387, Garden/LyudGarden.cpp:114. Do not gate `LyudGameMenu`, `GameCalendar` or `LyudGraphics`.
+   Regenerate the list with: `grep -rln "::OnWorldBeginPlay" Private` minus the files that already check `Lvl_Scene01`.
+   Also check the subsystems that build in `Initialize`/`PostInitialize`, and the hero pawn (`BP_FirstPersonGameMode`
+   spawns it at the origin of the empty map; it is frozen by the pause, but its C++ components still run `BeginPlay`).
+   Subsystems that run `RegisterSaveObject` or bind `OnNewGame` on the front end are harmless: the weak pointers die with
+   that world, and the town world registers again.
+6. `Config/DefaultGame.ini:9`: `+MapsToCook=(FilePath="/Engine/Maps/Entry")`, so a packaged build has the map.
+7. The clock: the front end is paused from its first frame, so `NotifyWorldEnding` adds about 0 s to `ClockBase`. New game
+   resets it (`bPendingNewGame`), and Continue sets it from the save (`ApplyPending`).
+
+Mid-game Load and New game from the pause menu do not change: they run in the town, where `IsFrontEnd` is false.
+
+### Test on the Mac (packaged, or `-game` without a map argument)
+
+- No saves, fresh start: the menu appears over the town as before; New game closes it at once.
+- With a save, fresh start: a black menu (no town log lines like `... built in N ms` before the choice). Continue: one
+  town build, the player is at the saved spot, the date, quests and inventory match. Load (pick an older slot): the same.
+  New game: one town build, the clock at 0, no quest progress.
+- Mid-game: Esc, Load a slot: a reload as today, and the state is restored. Esc, New game: a reload as today.
+- Tests: `unreal/scripts/test_*.sh` pass a map and `lyud.MainMenuOnStart=0`, so they keep the town path.
+
