@@ -14,6 +14,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/WidgetComponent.h"
+#include "UI/LyudWidgetComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -1048,13 +1049,11 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		// the cabin's widgets draw into render targets: the inside board and posters only near or aboard, the hull plates
 		// within 300 m (a few pixels further), like UpdateBoards does for the stations' boards
 		{
+			// Show also frees a widget's render target once it has stayed hidden for a while (ULyudWidgetComponent), so
+			// it is called every frame, hidden or not
 			auto ShowWidget = [](UWidgetComponent* W, bool bOn)
 			{
-				if (W && W->IsVisible() != bOn)
-				{
-					W->SetVisibility(bOn);
-					W->SetTickMode(bOn ? ETickMode::Enabled : ETickMode::Disabled);
-				}
+				ULyudWidgetComponent::Show(W, bOn);
 			};
 			const bool bInsideNear = I == RidingCabin || Dist < 6000.f;
 			ShowWidget(A->Board, bInsideNear);

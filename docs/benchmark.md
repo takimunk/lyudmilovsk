@@ -83,6 +83,29 @@ game time, number of trees and bake time. `screen_percentage` is the render reso
   events); add `-csvGpuStats` for per-pass GPU timings. Open with the engine's CSVTools (`PerfReportTool`).
 - Unreal Insights: `EXTRA="-trace=default,gpu -tracefile=$PWD/bench.utrace"`, open in UnrealInsights.
 
+## Memory per level
+
+`tools/bench_mem.sh [levels]` (default `0,3`; any of 0 Low .. 4 Cinematic) measures what each graphics level holds, so
+weak-hardware work can be checked: per level one offscreen `-game` run (exclusive in the queue, the watchdog and
+`ue_quiet_args.sh` as everywhere), `lyud.Gfx.Preset <level>`, the hero put at the bench route's terrace
+(`SPOT="Dev.TpMap 0 30 -90"`, any `Dev.Tp <id>` works), `SETTLE=60` s for streaming to settle, then
+`unreal/scripts/mem_probe.py` logs `lyud.Gfx`, `r.Streaming.PoolSize`, `rhi.DumpMemory`, `rhi.DumpResourceMemory all`,
+`r.DumpRenderTargetPoolMemory` and writes `memreport -full`, and hands over to `lyud.Bench <level>` on the terrace
+segment for frame and GPU times (`BENCH=0`: quit instead). Meanwhile the script samples the process every `SAMPLE=5` s
+from outside: `footprint` (or `vmmap --summary`) and `ps` RSS on macOS, `VmRSS` / `VmHWM` on Linux.
+
+Results: `bench/results/<machine>/mem/<date>_<commit>[_<label>]/`: `L<n>.json` (everything parsed), `summary.md` (one
+row per level: settled and peak footprint, textures in memory, the pool's cvar, Lumen / VSM / distance-field / Nanite
+GPU resources by name, frame ms standing and on the terrace, GPU ms), the raw `L<n>.memreport.gz`, `L<n>.samples.csv`,
+`L<n>.bench.json`, `L<n>.probe.json` and the probe's part of the log. Compare runs:
+`python3 tools/mem_report.py bench/results/<machine>/mem/*/L0.json`. A variant: `SETUP="r.Streaming.PoolSize 800"
+LABEL=pool800 tools/bench_mem.sh 0`.
+
+- "settled" is the sample at the capture, "peak" the whole run with loading (the forests' bake peaks above the
+  settled value). Offscreen draws 1280x720 (see above): GPU memory at a real window's size is higher.
+- The parses of `memreport` and `rhi.DumpResourceMemory` follow UE 5.x's text and are best effort: a `-` in the table
+  means the line was not found; the raw files are kept to check by eye.
+
 ## Other platforms
 
 The command-line switches are the game's, so any build can run it:

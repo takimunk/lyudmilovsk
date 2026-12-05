@@ -12,6 +12,7 @@
 // Frame: Unreal world metres (UE cm / 100), Z up, yaw 0 = +X.
 #pragma once
 
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -31,8 +32,9 @@ namespace LyudAnimals
 		V3& operator-=(const V3& B) { X -= B.X; Y -= B.Y; Z -= B.Z; return *this; }
 		V3& operator*=(float S) { X *= S; Y *= S; Z *= S; return *this; }
 		float Dot(const V3& B) const { return X * B.X + Y * B.Y + Z * B.Z; }
-		float Len() const;
-		float Len2D() const;
+		// (in the header so they inline: the people's slot choice measures thousands of distances a step)
+		float Len() const { return std::sqrt(X * X + Y * Y + Z * Z); }
+		float Len2D() const { return std::sqrt(X * X + Y * Y); }
 		V3 Norm() const;
 		V3 Flat() const { return { X, Y, 0.f }; }
 	};

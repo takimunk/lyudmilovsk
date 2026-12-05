@@ -319,7 +319,10 @@ the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`
   `clouds05` `grass085` `floor075` `sea1` `birds8` `shafts0`. See [benchmark.md](benchmark.md).
 - `-LyudBenchShots` in `EXTRA=` takes a screenshot per segment: compare the levels' looks.
 - `unreal/scripts/test_graphics.py`: the page in Russian, English and Japanese and the `lyud.Gfx.*` commands in an
-  offscreen game, a screenshot of the page at each step (`lyud.Menu graphics` opens it) and a `GFXTEST` line per command.
+  offscreen game, a screenshot of the page at each step (`lyud.Menu graphics` opens it) and a `GFXTEST` line per command;
+  motion blur, brightness and FOV set, clamped and put back, with `GFXTEST check` lines.
+- `tools/bench_mem.sh [levels]`: memory (footprint, texture pool, Lumen / VSM / distance-field resources) and frame
+  times per level at one spot. See [benchmark.md](benchmark.md), "Memory per level".
 
 Still to do, once the Mac can run Unreal again (the Metal Toolchain is missing):
 
