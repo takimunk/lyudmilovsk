@@ -484,7 +484,12 @@ void ALyudRainFx::UpdateRoofMap(const FVector& Camera)
 	{
 		bFilling = false;
 	}
-	for (int32 K = 0; K < FMath::Min(Budget, TracesPerFrame / 4); ++K)
+	// the slow refresh: a sweep of the whole map a second while rain falls or the ground shows wet; dry, only the open
+	// sky reads the map (the fog's and the sounds' outdoors, eased over half a second and more), and a sweep every four
+	// seconds keeps it: 16 traces a frame instead of 64 (the new edges and a fresh map are traced in full as ever)
+	const bool bWetShown = Smoothed[0] > 0.01f || Smoothed[2] > 0.01f || Drops->IsVisible() || Splashes->IsVisible() || WetDecal->IsVisible();
+	const int32 Refresh = bWetShown ? TracesPerFrame / 4 : FMath::Max(TracesPerFrame / 16, 1);
+	for (int32 K = 0; K < FMath::Min(Budget, Refresh); ++K)
 	{
 		Cursor = (Cursor + 1) % (N * N);
 		TraceCell(Cursor);
