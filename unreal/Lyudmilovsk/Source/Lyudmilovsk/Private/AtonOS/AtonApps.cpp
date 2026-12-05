@@ -1,4 +1,5 @@
 #include "AtonApps.h"
+#include "AtonWidgets.h"
 
 #include "AtonLabApps.h"
 #include "AtonStyle.h"
@@ -7,6 +8,7 @@
 #include "Algo/AnyOf.h"
 #include "Algo/Find.h"
 #include "LyudText.h"
+#include "UI/LyudUIText.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
@@ -31,30 +33,8 @@ namespace
 	/** ui.* text in the current language. */
 	FString L(const TCHAR* Key, const TArray<FStringFormatArg>& Args = {}) { return LyudText::Get(Key, Args).ToString(); }
 
-	TSharedRef<SWidget> AtonAppsLabel(const FString& Text, int32 Size = 15, FLinearColor Color = AtonStyle::Ink, bool bBold = false)
-	{
-		return SNew(STextBlock).Text(T(Text)).Font(AtonStyle::Font(Size, bBold)).ColorAndOpacity(Color).AutoWrapText(true);
-	}
-
-	TSharedRef<SWidget> AtonAppsPanel(const FLinearColor& Color, const TSharedRef<SWidget>& Content, FMargin Padding = FMargin(0))
-	{
-		return SNew(SBorder).BorderImage(AtonStyle::Flat()).BorderBackgroundColor(Color).Padding(Padding)[Content];
-	}
-
-	TSharedRef<SWidget> AtonAppsButton(const FString& Text, TFunction<void()> OnClick, int32 Size = 14)
-	{
-		return SNew(SButton)
-			.ButtonStyle(&AtonStyle::Button())
-			.ContentPadding(FMargin(10, 4))
-			.HAlign(HAlign_Center)
-			.OnClicked_Lambda([OnClick] { OnClick(); return FReply::Handled(); })
-			[
-				SNew(STextBlock).Text(T(Text)).Font(AtonStyle::Font(Size)).ColorAndOpacity(AtonStyle::Ink)
-			];
-	}
-
 	/** A full-width row in a list; highlighted when selected. */
-	TSharedRef<SWidget> AtonAppsRow(const FString& Text, TFunction<void()> OnClick, TFunction<bool()> IsSelected = nullptr, bool bBold = false)
+	TSharedRef<SWidget> Row(const FString& Text, TFunction<void()> OnClick, TFunction<bool()> IsSelected = nullptr, bool bBold = false)
 	{
 		return SNew(SBorder)
 			.BorderImage(AtonStyle::Flat())
@@ -71,10 +51,6 @@ namespace
 			];
 	}
 
-	TSharedRef<SWidget> Divider(const FLinearColor& Color = AtonStyle::PaperLine)
-	{
-		return SNew(SBox).HeightOverride(1)[AtonAppsPanel(Color, SNullWidget::NullWidget)];
-	}
 }
 
 // ---------------------------------------------------------------- notes on disk
@@ -97,9 +73,13 @@ static FString ReadNote(const FString& Dir, const FString& File)
 	return Text;
 }
 
+/** Bumped whenever this file writes, moves or deletes a note, so open windows list the disk only after a change. */
+static uint32 GAtonNotesStamp = 1;
+
 static void WriteNote(const FString& Dir, const FString& File, const FString& Text)
 {
 	FFileHelper::SaveStringToFile(Text, *(Dir / File), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	++GAtonNotesStamp;
 }
 
 FString AtonApps::NoteTitle(const FString& Dir, const FString& File)
@@ -153,11 +133,11 @@ public:
 			[
 				SNew(SBox).WidthOverride(200)
 				[
-					AtonAppsPanel(AtonStyle::C(0xE9, 0xE5, 0xD8),
+					AtonWidgets::Panel(AtonStyle::C(0xE9, 0xE5, 0xD8),
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight().Padding(8)
 						[
-							AtonAppsButton(L(TEXT("ui.aton.notes.new")), [this] { CreateNote(); })
+							AtonWidgets::Button(L(TEXT("ui.aton.notes.new")), [this] { CreateNote(); })
 						]
 						+ SVerticalBox::Slot().FillHeight(1)
 						[
@@ -165,14 +145,14 @@ public:
 						]
 						+ SVerticalBox::Slot().AutoHeight().Padding(8)
 						[
-							AtonAppsButton(L(TEXT("ui.aton.notes.delete")), [this] { DeleteNote(); })
+							AtonWidgets::Button(L(TEXT("ui.aton.notes.delete")), [this] { DeleteNote(); })
 						])
 				]
 			]
-			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(1)[AtonAppsPanel(AtonStyle::PaperLine, SNullWidget::NullWidget)]]
+			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(1)[AtonWidgets::Panel(AtonStyle::PaperLine, SNullWidget::NullWidget)]]
 			+ SHorizontalBox::Slot().FillWidth(1)
 			[
-				AtonAppsPanel(AtonStyle::Paper,
+				AtonWidgets::Panel(AtonStyle::Paper,
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().FillWidth(1).Padding(16, 12, 6, 12)
 					[
@@ -187,7 +167,10 @@ public:
 		];
 
 		const TArray<FString> Notes = AtonApps::ListNotes(Dir);
-		Select(Notes.Last());
+		if (Notes.Num() > 0)
+		{
+			Select(Notes.Last());
+		}
 	}
 
 	virtual TSharedPtr<SWidget> FocusTarget() const override { return Editor; }
@@ -204,9 +187,10 @@ public:
 	{
 		SAtonProgram::Tick(G, Time, Delta);
 		// Notes can come back from the trash while this window is open.
-		if (Time - LastPoll > 1.0)
+		if (Time - LastPoll > 1.0 && SeenStamp != GAtonNotesStamp)
 		{
 			LastPoll = Time;
+			SeenStamp = GAtonNotesStamp;
 			if (AtonApps::ListNotes(Dir) != Shown)
 			{
 				RebuildList();
@@ -260,6 +244,7 @@ private:
 			Target = FString::Printf(TEXT("%s_%lld.txt"), *FPaths::GetBaseFilename(Current), FDateTime::Now().ToUnixTimestamp());
 		}
 		IFileManager::Get().Move(*(Trash / Target), *(Dir / Current));
+		++GAtonNotesStamp;
 		TArray<FString> Notes = AtonApps::ListNotes(Dir);
 		if (Notes.Num() == 0)
 		{
@@ -285,7 +270,7 @@ private:
 			const FString File = Shown[i];
 			List->AddSlot().AutoHeight()
 			[
-				AtonAppsRow(AtonApps::NoteTitle(Dir, File), [this, File] { Select(File); }, [this, File] { return Current == File; })
+				Row(AtonApps::NoteTitle(Dir, File), [this, File] { Select(File); }, [this, File] { return Current == File; })
 			];
 		}
 	}
@@ -295,6 +280,7 @@ private:
 	TArray<FString> Shown;
 	bool bLoading = false;
 	double LastPoll = 0.0;
+	uint32 SeenStamp = 0;
 	TSharedPtr<SVerticalBox> List;
 	TSharedPtr<SMultiLineEditableText> Editor;
 };
@@ -311,21 +297,22 @@ public:
 	{
 		ChildSlot
 		[
-			AtonAppsPanel(AtonStyle::Paper,
+			AtonWidgets::Panel(AtonStyle::Paper,
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().FillHeight(1).Padding(8)
 				[
 					SNew(SScrollBox) + SScrollBox::Slot()[SAssignNew(List, SVerticalBox)]
 				]
-				+ SVerticalBox::Slot().AutoHeight()[Divider()]
+				+ SVerticalBox::Slot().AutoHeight()[AtonWidgets::Divider()]
 				+ SVerticalBox::Slot().AutoHeight().Padding(10).HAlign(HAlign_Right)
 				[
-					AtonAppsButton(L(TEXT("ui.aton.trash.empty_all")), [this]
+					AtonWidgets::Button(L(TEXT("ui.aton.trash.empty_all")), [this]
 					{
 						for (const FString& F : AtonApps::ListNotes(AtonApps::TrashDir()))
 						{
 							IFileManager::Get().Delete(*(AtonApps::TrashDir() / F));
 						}
+						++GAtonNotesStamp;
 						Rebuild();
 					})
 				])
@@ -336,9 +323,10 @@ public:
 	virtual void Tick(const FGeometry& G, const double Time, const float Delta) override
 	{
 		SAtonProgram::Tick(G, Time, Delta);
-		if (Time - LastPoll > 1.0)
+		if (Time - LastPoll > 1.0 && SeenStamp != GAtonNotesStamp)
 		{
 			LastPoll = Time;
+			SeenStamp = GAtonNotesStamp;
 			if (AtonApps::ListNotes(AtonApps::TrashDir()) != Shown)
 			{
 				Rebuild();
@@ -354,7 +342,7 @@ private:
 		List->ClearChildren();
 		if (Shown.Num() == 0)
 		{
-			List->AddSlot().AutoHeight().Padding(10)[AtonAppsLabel(L(TEXT("ui.aton.trash.is_empty")), 15, AtonStyle::InkSoft)];
+			List->AddSlot().AutoHeight().Padding(10)[AtonWidgets::Label(L(TEXT("ui.aton.trash.is_empty")), 15, AtonStyle::InkSoft)];
 			return;
 		}
 		for (const FString& File : Shown)
@@ -364,11 +352,11 @@ private:
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(6, 0)
 				[
-					AtonAppsLabel(AtonApps::NoteTitle(Dir, File), 14)
+					AtonWidgets::Label(AtonApps::NoteTitle(Dir, File), 14)
 				]
 				+ SHorizontalBox::Slot().AutoWidth()
 				[
-					AtonAppsButton(L(TEXT("ui.aton.trash.restore")), [this, File]
+					AtonWidgets::Button(L(TEXT("ui.aton.trash.restore")), [this, File]
 					{
 						const FString Notes = AtonApps::NotesDir();
 						FString Target = File;
@@ -377,6 +365,7 @@ private:
 							Target = NewNoteFile(Notes);
 						}
 						IFileManager::Get().Move(*(Notes / Target), *(AtonApps::TrashDir() / File));
+						++GAtonNotesStamp;
 						Rebuild();
 					}, 13)
 				]
@@ -386,6 +375,7 @@ private:
 
 	TArray<FString> Shown;
 	double LastPoll = 0.0;
+	uint32 SeenStamp = 0;
 	TSharedPtr<SVerticalBox> List;
 };
 
@@ -547,13 +537,13 @@ public:
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()
 			[
-				AtonAppsPanel(AtonStyle::C(0xE9, 0xE5, 0xD8),
+				AtonWidgets::Panel(AtonStyle::C(0xE9, 0xE5, 0xD8),
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)[AtonAppsButton(L(TEXT("ui.aton.web.back")), [this] { Back(); }, 13)]
-					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[AtonAppsButton(L(TEXT("ui.aton.web.home")), [this] { Navigate(HomePage); }, 13)]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)[AtonWidgets::Button(L(TEXT("ui.aton.web.back")), [this] { Back(); }, 13)]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[AtonWidgets::Button(L(TEXT("ui.aton.web.home")), [this] { Navigate(HomePage); }, 13)]
 					+ SHorizontalBox::Slot().FillWidth(1)
 					[
-						AtonAppsPanel(AtonStyle::White,
+						AtonWidgets::Panel(AtonStyle::White,
 							SAssignNew(AddressBar, SEditableText)
 							.Style(&AtonStyle::EditText(false))
 							.SelectAllTextWhenFocused(true)
@@ -568,10 +558,10 @@ public:
 					],
 					FMargin(8))
 			]
-			+ SVerticalBox::Slot().AutoHeight()[Divider()]
+			+ SVerticalBox::Slot().AutoHeight()[AtonWidgets::Divider()]
 			+ SVerticalBox::Slot().FillHeight(1)
 			[
-				AtonAppsPanel(AtonStyle::Paper, SAssignNew(Page, SScrollBox))
+				AtonWidgets::Panel(AtonStyle::Paper, SAssignNew(Page, SScrollBox))
 			]
 		];
 		Navigate(HomePage);
@@ -676,15 +666,15 @@ private:
 	{
 		if (Line.StartsWith(TEXT("## ")))
 		{
-			return SNew(SBox).Padding(FMargin(0, 8, 0, 0))[AtonAppsLabel(Line.RightChop(3), 17, AtonStyle::Ink, true)];
+			return SNew(SBox).Padding(FMargin(0, 8, 0, 0))[AtonWidgets::Label(Line.RightChop(3), 17, AtonStyle::Ink, true)];
 		}
 		if (Line.StartsWith(TEXT("# ")))
 		{
-			return SNew(SBox).Padding(FMargin(0, 12, 0, 2))[AtonAppsLabel(Line.RightChop(2), 24, AtonStyle::Ink, true)];
+			return SNew(SBox).Padding(FMargin(0, 12, 0, 2))[AtonWidgets::Label(Line.RightChop(2), 24, AtonStyle::Ink, true)];
 		}
 		if (Line == TEXT("---"))
 		{
-			return SNew(SBox).Padding(FMargin(0, 6))[Divider()];
+			return SNew(SBox).Padding(FMargin(0, 6))[AtonWidgets::Divider()];
 		}
 		if (Line == TEXT("?search"))
 		{
@@ -692,8 +682,8 @@ private:
 			TSharedRef<SWidget> Bar = SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().FillWidth(1)
 				[
-					AtonAppsPanel(AtonStyle::Ink,
-						AtonAppsPanel(AtonStyle::White,
+					AtonWidgets::Panel(AtonStyle::Ink,
+						AtonWidgets::Panel(AtonStyle::White,
 							SAssignNew(Box, SEditableText)
 							.Style(&AtonStyle::EditText(false))
 							.HintText(LyudText::Get(TEXT("ui.aton.web.search.hint")))
@@ -709,7 +699,7 @@ private:
 				]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)
 				[
-					AtonAppsButton(L(TEXT("ui.aton.web.search.go")), [this, Box] { Navigate(SearchPage + TEXT("?q=") + Box->GetText().ToString().TrimStartAndEnd()); })
+					AtonWidgets::Button(L(TEXT("ui.aton.web.search.go")), [this, Box] { Navigate(SearchPage + TEXT("?q=") + Box->GetText().ToString().TrimStartAndEnd()); })
 				];
 			return SNew(SBox).Padding(FMargin(0, 8)).MaxDesiredWidth(520)[Bar];
 		}
@@ -734,7 +724,7 @@ private:
 		{
 			return SNew(SBox).HeightOverride(6);
 		}
-		return AtonAppsLabel(Line, 15);
+		return AtonWidgets::Label(Line, 15);
 	}
 
 	TArray<FString> History;
@@ -755,7 +745,7 @@ public:
 		Shell = InShell;
 		ChildSlot
 		[
-			AtonAppsPanel(AtonStyle::Console,
+			AtonWidgets::Panel(AtonStyle::Console,
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().FillHeight(1)
 				[
@@ -999,12 +989,12 @@ public:
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
-				SNew(SBox).WidthOverride(200)[AtonAppsPanel(AtonStyle::C(0xE9, 0xE5, 0xD8), SNew(SScrollBox) + SScrollBox::Slot()[List])]
+				SNew(SBox).WidthOverride(200)[AtonWidgets::Panel(AtonStyle::C(0xE9, 0xE5, 0xD8), SNew(SScrollBox) + SScrollBox::Slot()[List])]
 			]
-			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(1)[AtonAppsPanel(AtonStyle::PaperLine, SNullWidget::NullWidget)]]
+			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(1)[AtonWidgets::Panel(AtonStyle::PaperLine, SNullWidget::NullWidget)]]
 			+ SHorizontalBox::Slot().FillWidth(1)
 			[
-				AtonAppsPanel(AtonStyle::Paper, SNew(SScrollBox) + SScrollBox::Slot().Padding(18, 14)[SAssignNew(Body, SVerticalBox)])
+				AtonWidgets::Panel(AtonStyle::Paper, SNew(SScrollBox) + SScrollBox::Slot().Padding(18, 14)[SAssignNew(Body, SVerticalBox)])
 			]
 		];
 		Show(0);
@@ -1017,10 +1007,10 @@ private:
 		Read[i] = true;
 		const FLetter& L = Letters[i];
 		Body->ClearChildren();
-		Body->AddSlot().AutoHeight()[AtonAppsLabel(L.Subject, 20, AtonStyle::Ink, true)];
-		Body->AddSlot().AutoHeight().Padding(0, 4, 0, 0)[AtonAppsLabel(::L(TEXT("ui.aton.mail.from_line"), { FStringFormatArg(L.From), FStringFormatArg(L.Date) }), 13, AtonStyle::InkSoft)];
-		Body->AddSlot().AutoHeight().Padding(0, 10)[Divider()];
-		Body->AddSlot().AutoHeight()[AtonAppsLabel(L.Body, 15)];
+		Body->AddSlot().AutoHeight()[AtonWidgets::Label(L.Subject, 20, AtonStyle::Ink, true)];
+		Body->AddSlot().AutoHeight().Padding(0, 4, 0, 0)[AtonWidgets::Label(::L(TEXT("ui.aton.mail.from_line"), { FStringFormatArg(L.From), FStringFormatArg(L.Date) }), 13, AtonStyle::InkSoft)];
+		Body->AddSlot().AutoHeight().Padding(0, 10)[AtonWidgets::Divider()];
+		Body->AddSlot().AutoHeight()[AtonWidgets::Label(L.Body, 15)];
 	}
 
 	TArray<FLetter> Letters;
@@ -1072,11 +1062,11 @@ public:
 
 		ChildSlot
 		[
-			AtonAppsPanel(AtonStyle::C(0xE9, 0xE5, 0xD8),
+			AtonWidgets::Panel(AtonStyle::C(0xE9, 0xE5, 0xD8),
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().Padding(3, 3, 3, 8)
 				[
-					AtonAppsPanel(AtonStyle::C(0xC8, 0xD4, 0xB4),
+					AtonWidgets::Panel(AtonStyle::C(0xC8, 0xD4, 0xB4),
 						SNew(STextBlock)
 						.Justification(ETextJustify::Right)
 						.Font(AtonStyle::Mono(26))
@@ -1209,13 +1199,13 @@ public:
 		Shell = InShell;
 		ChildSlot
 		[
-			AtonAppsPanel(AtonStyle::Paper,
+			AtonWidgets::Panel(AtonStyle::Paper,
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()
 				[
-					AtonAppsPanel(AtonStyle::C(0xE9, 0xE5, 0xD8),
+					AtonWidgets::Panel(AtonStyle::C(0xE9, 0xE5, 0xD8),
 						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 0)[AtonAppsButton(L(TEXT("ui.aton.files.up")), [this] { Open(TEXT("")); }, 13)]
+						+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 0)[AtonWidgets::Button(L(TEXT("ui.aton.files.up")), [this] { Open(TEXT("")); }, 13)]
 						+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
 						[
 							SNew(STextBlock).Font(AtonStyle::Mono(14)).ColorAndOpacity(AtonStyle::Ink)
@@ -1223,12 +1213,12 @@ public:
 						],
 						FMargin(8))
 				]
-				+ SVerticalBox::Slot().AutoHeight()[Divider()]
+				+ SVerticalBox::Slot().AutoHeight()[AtonWidgets::Divider()]
 				+ SVerticalBox::Slot().FillHeight(1).Padding(8)
 				[
 					SNew(SScrollBox) + SScrollBox::Slot()[SAssignNew(List, SVerticalBox)]
 				]
-				+ SVerticalBox::Slot().AutoHeight()[Divider()]
+				+ SVerticalBox::Slot().AutoHeight()[AtonWidgets::Divider()]
 				+ SVerticalBox::Slot().AutoHeight().Padding(12, 6)
 				[
 					SNew(STextBlock).Font(AtonStyle::Font(13)).ColorAndOpacity(AtonStyle::InkSoft).Text_Lambda([this] { return T(Status); })
@@ -1240,7 +1230,7 @@ public:
 private:
 	void Add(const FString& Name, TFunction<void()> OnClick)
 	{
-		List->AddSlot().AutoHeight()[AtonAppsRow(Name, OnClick)];
+		List->AddSlot().AutoHeight()[Row(Name, OnClick)];
 	}
 
 	void Open(const FString& InFolder)
@@ -1295,14 +1285,14 @@ public:
 	{
 		ChildSlot
 		[
-			AtonAppsPanel(AtonStyle::Paper,
+			AtonWidgets::Panel(AtonStyle::Paper,
 				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[AtonAppsLabel(L(TEXT("ui.aton.os")), 34, AtonStyle::Ink, true)]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4)[AtonAppsLabel(L(TEXT("ui.aton.about.version")), 15, AtonStyle::InkSoft)]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12)[Divider()]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[AtonAppsLabel(L(TEXT("ui.aton.about.memory")), 14)]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[AtonAppsLabel(L(TEXT("ui.aton.about.user")), 14)]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 14, 0, 0)[AtonAppsLabel(L(TEXT("ui.aton.about.copyright")), 13, AtonStyle::InkSoft)],
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[AtonWidgets::Label(L(TEXT("ui.aton.os")), 34, AtonStyle::Ink, true)]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4)[AtonWidgets::Label(L(TEXT("ui.aton.about.version")), 15, AtonStyle::InkSoft)]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12)[AtonWidgets::Divider()]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[AtonWidgets::Label(L(TEXT("ui.aton.about.memory")), 14)]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[AtonWidgets::Label(L(TEXT("ui.aton.about.user")), 14)]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 14, 0, 0)[AtonWidgets::Label(L(TEXT("ui.aton.about.copyright")), 13, AtonStyle::InkSoft)],
 				FMargin(20, 18))
 		];
 	}
@@ -1310,7 +1300,11 @@ public:
 
 // ---------------------------------------------------------------- Chosen (the sword-duel game, a web app)
 
+#if UE_BUILD_SHIPPING
+FString AtonApps::ChosenLocalURL;
+#else
 FString AtonApps::ChosenLocalURL = TEXT("http://localhost:8787/");
+#endif
 FString AtonApps::ChosenURL = TEXT("https://chosen.stickies.fun/");
 
 class SAtonChosen : public SAtonProgram
@@ -1328,7 +1322,7 @@ public:
 			SNew(SOverlay)
 			+ SOverlay::Slot()
 			[
-				AtonAppsPanel(AtonStyle::C(0x09, 0x08, 0x06), SNullWidget::NullWidget)
+				AtonWidgets::Panel(AtonStyle::C(0x09, 0x08, 0x06), SNullWidget::NullWidget)
 			]
 			+ SOverlay::Slot()
 			[
@@ -1362,7 +1356,7 @@ public:
 				.Font(AtonStyle::Mono(16))
 				.ColorAndOpacity(AtonStyle::C(0xD8, 0xC9, 0xA3))
 				.Visibility_Lambda([this] { return bLoaded ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
-				.Text_Lambda([this] { return LyudText::Get(bFailed ? TEXT("ui.aton.chosen.offline") : TEXT("ui.aton.chosen.loading")); })
+				.Text_Lambda([this, Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(bFailed ? TEXT("ui.aton.chosen.offline") : TEXT("ui.aton.chosen.loading")); })
 			]
 		];
 	}

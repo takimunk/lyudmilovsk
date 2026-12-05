@@ -1,4 +1,7 @@
 #include "People/PeopleLife.h"
+#include "LyudSimUnits.h"
+#include "LyudMath.h"
+#include "Birds/BirdLife.h"
 #include "World/LyudPrefetch.h"
 #include "LyudMotion.h"
 #include "People/LyudBodyAnim.h"
@@ -16,6 +19,7 @@
 #include "Engine/StreamableManager.h"
 #include "GameFramework/Character.h"
 #include "Misc/FileHelper.h"
+#include "Tasks/Task.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "BoothOwner.h"
@@ -39,6 +43,8 @@
 #include "UObject/UObjectIterator.h"
 #include "NpcDialogue.h"
 #include "LyudText.h"
+#include "World/LyudSimFiles.h"
+#include <atomic>
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Plants/GameCalendar.h"
 #include "City/LyudCityThings.h"
@@ -83,44 +89,40 @@ static TAutoConsoleVariable<int32> CVarPeople(TEXT("lyud.People"), 1,
 	TEXT("The people's life (UPeopleLifeSubsystem): 1 on, 0 off (the club's people stay at their stations as placed)."));
 static TAutoConsoleVariable<float> CVarPeopleDraw(TEXT("lyud.People.DrawDistance"), 150.f,
 	TEXT("People outdoors are drawn within this many metres of the camera (indoors within 40 m; graphics levels: View distance)."), ECVF_Scalability);
+// the graphics levels (Config/DefaultScalability.ini, View distance) set both: every townsperson drawn is a skinned body with
+// its clothes and materials, held in a pool per look, so their number is what the town's crowd costs in memory and in the
+// render thread's work, whatever the resolution
 static TAutoConsoleVariable<int32> CVarPeopleTownBodies(TEXT("lyud.People.TownBodies"), 48,
-	TEXT("At most this many townsfolk are drawn at once, the nearest to the camera (docs/town_life.md); the rest live unseen."));
+	TEXT("At most this many townsfolk are drawn at once, the nearest to the camera (docs/town_life.md); the rest live unseen (graphics levels: View distance)."), ECVF_Scalability);
+// a body handed back by a townsperson waits, hidden, for the next one of its look to come near: enough are kept for the
+// crowd's edge to change hands without spawning, not every body a crowd ever needed
+static TAutoConsoleVariable<int32> CVarPeopleParkedBodies(TEXT("lyud.People.ParkedBodies"), 24,
+	TEXT("Hard ceiling of hidden townsfolk bodies kept for reuse; past it the longest parked is destroyed at once, two every quarter second (lyud.People.SpareBodies: how many are kept past 10 s)."), ECVF_Default);
+// the warm spares: past this many parked bodies the longest parked go after a short wait, so a parked body's mesh and
+// textures (TEXTUREGROUP_Character) are freed instead of held by the pool for minutes; ParkedBodies stays the hard ceiling
+static TAutoConsoleVariable<int32> CVarPeopleSpareBodies(TEXT("lyud.People.SpareBodies"), 8,
+	TEXT("Hidden townsfolk bodies kept loaded for reuse; past it the longest parked (for over 10 s) is destroyed, its model and textures freed (lyud.People.ParkedBodies: the hard ceiling)."), ECVF_Default);
+static TAutoConsoleVariable<float> CVarPeopleParkedMinutes(TEXT("lyud.People.ParkedMinutes"), 3.f,
+	TEXT("A hidden townsfolk body unused for this many minutes is destroyed, unless it is one of the last two of its look."), ECVF_Default);
 static TAutoConsoleVariable<float> CVarPeopleTownDraw(TEXT("lyud.People.TownDrawDistance"), 110.f,
-	TEXT("Townsfolk are drawn within this many metres of the camera (the story's people: lyud.People.DrawDistance)."));
+	TEXT("Townsfolk are drawn within this many metres of the camera (the story's people: lyud.People.DrawDistance; graphics levels: View distance)."), ECVF_Scalability);
+// graphics levels (Config/DefaultScalability.ini, Shadows): a skinned body moves every frame, so in the virtual shadow
+// map its pages are drawn again every frame it is in them (draw commands on the render thread, the shadow pass on the
+// GPU); a far one's shadow is a few pixels of a few pixels' person
+static TAutoConsoleVariable<float> CVarPeopleShadowDistance(TEXT("lyud.People.ShadowDistance"), 0.f,
+	TEXT("People's bodies (every ANpcBody: townsfolk, the named, passengers, guests) cast shadows only within this many metres of ")
+	TEXT("the camera (off past it + 10%, checked four times a second, changed only on a crossing). 0: all of them (graphics levels: Shadows; Low 30, Medium 50)."),
+	ECVF_Scalability);
+/** lyud.People.ShadowDistance in cm (0: everybody casts). */
+static float LyudPeopleShadowCm()
+{
+	return FMath::Max(0.f, CVarPeopleShadowDistance.GetValueOnGameThread()) * 100.f;
+}
 static TAutoConsoleVariable<int32> CVarPeopleAnyMap(TEXT("lyud.People.AnyMap"), 0,
 	TEXT("1: run the people's life in any game map (the town's data), not only Lvl_Scene01."));
 
 namespace PeopleLifeLocal
 {
-	FVector PeopleToUE(const LP::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
-	LP::V3 PeopleFromUE(const FVector& V) { return LP::V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
-	float PeopleDayHour(const FDateTime& T) { return T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f; }
-
-	/** Sunrise and sunset (local clock), and the sun's bearing at sunset as a UE yaw: north +Y, east -X. */
-	void PeopleSunTimes(const FDateTime& Day, float& Rise, float& Set, float& SetYaw)
-	{
-		Rise = 7.f;
-		Set = 17.f;
-		SetYaw = 30.f;
-		const FDateTime Midnight(Day.GetYear(), Day.GetMonth(), Day.GetDay());
-		double Prev = -90.0;
-		for (int32 M = 0; M <= 24 * 60; M += 4)
-		{
-			const FDateTime Utc = Midnight + FTimespan::FromMinutes(M) - FTimespan::FromHours(2);
-			const FSkyPosition Sun = LyudEphemeris::Sun(Utc, 54.96, 20.40);
-			if (Prev < -0.83 && Sun.AltitudeDeg >= -0.83)
-			{
-				Rise = M / 60.f;
-			}
-			if (Prev >= -0.83 && Sun.AltitudeDeg < -0.83 && M > 0)
-			{
-				Set = M / 60.f;
-				const double A = FMath::DegreesToRadians(Sun.AzimuthDeg);
-				SetYaw = FMath::RadiansToDegrees(FMath::Atan2(FMath::Cos(A), -FMath::Sin(A)));
-			}
-			Prev = Sun.AltitudeDeg;
-		}
-	}
 
 	/** A person's model: /Game/Characters/Humans/<Model>/SK_<Model>. */
 	FString PeopleModelPath(const FString& Model)
@@ -156,6 +158,45 @@ namespace PeopleLifeLocal
 
 using namespace PeopleLifeLocal;
 
+/** The bodies' clip names, made once (ANpcBody::Drive asks for them every frame for every body). */
+namespace PeopleClip
+{
+	static const FName Walk(TEXT("Walk")), Run(TEXT("Run")), Push(TEXT("Push")), SitDown(TEXT("SitDown")), StandUp(TEXT("StandUp")),
+		LieDown(TEXT("LieDown")), GetUp(TEXT("GetUp")), Talk(TEXT("Talk")), Nod(TEXT("Nod")), FoldArms(TEXT("FoldArms")), Look(TEXT("Look")),
+		StandIdle(TEXT("StandIdle")), Stand(TEXT("Stand")), Sit(TEXT("Sit")), SitIdle(TEXT("SitIdle")), SitTalk(TEXT("SitTalk")),
+		Computer(TEXT("Computer")), Eat(TEXT("Eat")), Read(TEXT("Read")), Sleep(TEXT("Sleep"));
+}
+
+/** The people's data parsed off the game thread: plain C++ only (LyudPeople::FWorld, std::string), no UObject, no config,
+ *  no calendar. bDone is set last, with release order, by the task. */
+struct FPeopleSimLoad
+{
+	std::atomic<bool> bDone{ false };
+	bool bOk = false;
+	double Ms = 0.0;
+	TPimplPtr<LP::FWorld> World;
+};
+
+namespace PeopleLifeLocal
+{
+	/** Content/PeopleData and Content/AnimalsData as UTF-8 paths for LyudSimFiles::Read (on the game thread). */
+	void SimDirs(std::string& Dir, std::string& Animals)
+	{
+		Dir = LyudSimFiles::ContentDir(TEXT("PeopleData"));
+		Animals = LyudSimFiles::ContentDir(TEXT("AnimalsData"));
+	}
+
+	/** A fresh life with the game's options and file reader: FFileHelper (pak files, Unicode paths, docs/packaging.md F2)
+	 *  instead of the sim's std::ifstream. Safe on any thread. */
+	TPimplPtr<LP::FWorld> NewSimWorld()
+	{
+		TPimplPtr<LP::FWorld> W = MakePimpl<LP::FWorld>();
+		W->Opt.SettleBatch = 24;       // the townsfolk placed over some forty frames after a load or a clock jump (a decision each: 120 a frame was a 24 ms frame)
+		W->ReadFileFn = &LyudSimFiles::Read;
+		return W;
+	}
+}
+
 // --- the subsystem ------------------------------------------------------------------------------------
 
 UPeopleLifeSubsystem::UPeopleLifeSubsystem() = default;
@@ -170,7 +211,7 @@ UPeopleLifeSubsystem* UPeopleLifeSubsystem::Get(const UObject* WorldContext)
 bool UPeopleLifeSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
+	return World && !LyudWorld::IsFrontEnd(World) && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
 }
 
 TStatId UPeopleLifeSubsystem::GetStatId() const
@@ -187,6 +228,13 @@ void UPeopleLifeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		return;
 	}
+	// the data parses while the rest of the world builds and StartDelay runs out (docs/startup.md finding 4)
+	if (CVarPeople.GetValueOnGameThread() != 0)
+	{
+		LaunchSimLoad();
+	}
+	// and the voice lines' lip-sync table, used at the first spoken line (finding 5)
+	ULyudBodyAnimInstance::PrefetchLipSync();
 	// registered now so a load restores Homes and Memory before the life starts
 	if (ULyudSaveSubsystem* Save = ULyudSaveSubsystem::Get(&InWorld))
 	{
@@ -205,20 +253,74 @@ void UPeopleLifeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 void UPeopleLifeSubsystem::Deinitialize()
 {
+	// the save subsystem outlives the level: the old world's hooks must not fire into the next one
+	if (ULyudSaveSubsystem* Save = ULyudSaveSubsystem::Get(this))
+	{
+		Save->OnAfterLoad.RemoveAll(this);
+		Save->OnBeforeSave.RemoveAll(this);
+	}
 	Stop();
+	// a parse still under way finishes on its own (the task holds the job and its FWorld, not this) and is dropped
+	SimLoad.Reset();
+	SimLoadTask = UE::Tasks::FTask();
 	Super::Deinitialize();
+}
+
+void UPeopleLifeSubsystem::LaunchSimLoad()
+{
+	if (SimLoad.IsValid())
+	{
+		return;
+	}
+	TSharedPtr<FPeopleSimLoad, ESPMode::ThreadSafe> Job = MakeShared<FPeopleSimLoad, ESPMode::ThreadSafe>();
+	Job->World = NewSimWorld();
+	std::string Dir, Animals;
+	SimDirs(Dir, Animals);
+	SimLoad = Job;
+	// only the file reads and the parse into the job's own FWorld: nothing of this subsystem, no UObject
+	SimLoadTask = UE::Tasks::Launch(UE_SOURCE_LOCATION, [Job, PeopleDir = MoveTemp(Dir), AnimalsDir = MoveTemp(Animals)]()
+	{
+		const double T0 = FPlatformTime::Seconds();
+		Job->bOk = Job->World->Load(PeopleDir, AnimalsDir);
+		Job->Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
+		Job->bDone.store(true, std::memory_order_release);
+	});
 }
 
 bool UPeopleLifeSubsystem::Start()
 {
-	TPimplPtr<LP::FWorld> W = MakePimpl<LP::FWorld>();
-	W->Opt.SettleBatch = 24;       // the townsfolk placed over some forty frames after a load or a clock jump (a decision each: 120 a frame was a 24 ms frame)
-	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("PeopleData"));
-	const FString Animals = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("AnimalsData"));
-	if (!W->Load(TCHAR_TO_UTF8(*Dir), TCHAR_TO_UTF8(*Animals)))
+	TPimplPtr<LP::FWorld> W;
+	if (TSharedPtr<FPeopleSimLoad, ESPMode::ThreadSafe> Job = MoveTemp(SimLoad))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("PeopleLife: %s"), UTF8_TO_TCHAR(W->LastError.c_str()));
-		return false;
+		SimLoad.Reset();
+		if (!Job->bDone.load(std::memory_order_acquire))
+		{
+			const double T0 = FPlatformTime::Seconds();
+			SimLoadTask.Wait();
+			UE_LOG(LogTemp, Display, TEXT("PeopleLife: waited %.1f ms for the data parse"), (FPlatformTime::Seconds() - T0) * 1000.0);
+		}
+		SimLoadTask = UE::Tasks::FTask();
+		// (Wait returns once the task has run; this acquire pairs with the task's release of bDone and orders its writes)
+		const bool bReady = Job->bDone.load(std::memory_order_acquire);
+		ensureMsgf(bReady, TEXT("PeopleLife: the data parse is not done after Wait"));
+		UE_LOG(LogTemp, Display, TEXT("PeopleLife: data parsed on a worker in %.0f ms"), Job->Ms);
+		W = MoveTemp(Job->World);
+		if (!Job->bOk)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("PeopleLife: %s"), UTF8_TO_TCHAR(W->LastError.c_str()));
+			return false;
+		}
+	}
+	else
+	{
+		W = NewSimWorld();
+		std::string Dir, Animals;
+		SimDirs(Dir, Animals);
+		if (!W->Load(Dir, Animals))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("PeopleLife: %s"), UTF8_TO_TCHAR(W->LastError.c_str()));
+			return false;
+		}
 	}
 	Sim = MoveTemp(W);
 	FlatIndex.Reset();
@@ -312,7 +414,7 @@ void UPeopleLifeSubsystem::Stop()
 	}
 	TownBodies.Reset();
 	TownPool.Reset();
-	OwnParked.Reset();
+	Parked.Reset();
 	TownNear.Reset();
 	Manners.Reset();
 	if (PropLoad.IsValid())
@@ -335,6 +437,7 @@ void UPeopleLifeSubsystem::Stop()
 	ClubActors.Reset();
 	ClubSlotActors.Reset();
 	GroundCache.Reset();
+	DriveOwed.Reset();
 	for (AActor* Stray : StrayActors)
 	{
 		ShowPlaced(Stray, true);
@@ -437,7 +540,7 @@ void UPeopleLifeSubsystem::UpdateRailway()
 	bRailSynced = true;
 	for (int32 Stop = 0; Stop < R->NumStops(); Stop++)
 	{
-		// the life's frame is Unreal metres (world cm / 100: people_places.json "frame": "unreal_metres", PeopleToUE),
+		// the life's frame is Unreal metres (world cm / 100: people_places.json "frame": "unreal_metres", LyudSimUnits::ToUE),
 		// not the map's metres (those are 7.9 m off in Y: the portal face)
 		const FVector Foot = R->GetStopEntrance(Stop) / 100.0;
 		std::vector<LP::V3> Board;
@@ -500,16 +603,22 @@ void UPeopleLifeSubsystem::PresentTrainRider(int32 Id, const FVector& Cam, float
 			Body = BodyFor(Id);
 			if (Body)
 			{
-				Body->SetActorHiddenInGame(false);
+				Body->SetShown(true);
+				Body->SetManner(0, 0, 0.f, -1.f, false, nullptr, nullptr);      // no frozen manner prop on the train (Present)
 				Body->Drive(At, T.Rotator().Yaw, EPersonPose::Sit, 0, 0.f, ALyudTrain::SeatHeight, DeltaTime, true);
 			}
 			return;
 		}
 	}
 #endif
-	if (Body)
+	if (Body && Id < (int32)Sim->People.size() && Sim->People[Id].bTown)
 	{
-		Body->SetActorHiddenInGame(true);
+		// a townsperson's body back to the pool while the train is out of sight, not held hidden the whole ride
+		ReleaseBody(Id);
+	}
+	else if (Body)
+	{
+		Body->SetShown(false);
 	}
 }
 
@@ -601,7 +710,7 @@ void UPeopleLifeSubsystem::BindWinter()
 			return;
 		}
 		TArray<int32> Patches;
-		W->FindDirtyPatches(PeopleToUE(Near), 25000.f, Max, 4.f, Patches);
+		W->FindDirtyPatches(LyudSimUnits::ToUE(Near), 25000.f, Max, 4.f, Patches);
 		for (const int32 P : Patches)
 		{
 			FVector A, B;
@@ -609,8 +718,8 @@ void UPeopleLifeSubsystem::BindWinter()
 			{
 				LP::FWorld::FSnowJob J;
 				J.Job = P;
-				J.From = PeopleFromUE(A);
-				J.To = PeopleFromUE(B);
+				J.From = LyudSimUnits::FromUE<LyudPeople::V3>(A);
+				J.To = LyudSimUnits::FromUE<LyudPeople::V3>(B);
 				J.Cm = W->GetPatchSnow(P);
 				Out.push_back(J);
 			}
@@ -646,7 +755,7 @@ bool UPeopleLifeSubsystem::UpdateClock(bool bFirst)
 	LP::FWorld& S = *Sim;
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	const double Seconds = (Now - GetDefault<UGameCalendar>()->StartDate).GetTotalSeconds();
-	S.Hour = PeopleDayHour(Now);
+	S.Hour = LyudMath::DayHour(Now);
 	S.Weekday = (int)Now.GetDayOfWeek();     // Monday = 0
 	S.Week = (int)FMath::FloorToDouble((Now - FDateTime(2001, 1, 1)).GetTotalDays() / 7.0);     // 1 January 2001 was a Monday: who is on a stay now
 	S.Time = Seconds;
@@ -654,7 +763,7 @@ bool UPeopleLifeSubsystem::UpdateClock(bool bFirst)
 	if (Day != SunDay)
 	{
 		SunDay = Day;
-		PeopleSunTimes(Now, S.Sunrise, S.Sunset, S.SunYaw);
+		LyudEphemeris::TownSunTimes(Now, S.Sunrise, S.Sunset, &S.SunYaw);
 	}
 	S.bSunUp = S.Hour > S.Sunrise && S.Hour < S.Sunset;
 	// in the rain people hurry along outdoors
@@ -726,7 +835,7 @@ void UPeopleLifeSubsystem::BindClub()
 				break;
 			}
 		}
-		const FVector Chair = PeopleToUE(Sl.Pos);
+		const FVector Chair = LyudSimUnits::ToUE(Sl.Pos);
 		AActor* Best = nullptr;
 		double BestD = 150.0;
 		for (const FPlacedPerson& A : Placed)
@@ -961,8 +1070,20 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 				while (Free->Num() > 0)
 				{
 					ANpcBody* Pooled = Free->Pop(EAllowShrinking::No);
+					// no longer parked (the newest are taken most often: looked for from the end)
+					for (int32 K = Parked.Num() - 1; K >= 0; K--)
+					{
+						if (Parked[K].Body.Get() == Pooled)
+						{
+							Parked.RemoveAt(K, 1, EAllowShrinking::No);
+							break;
+						}
+					}
 					if (IsValid(Pooled))
 					{
+						Pooled->Mesh->SetComponentTickEnabled(true);
+						Pooled->ResetForNewPerson();
+						Pooled->ForgetPose();
 						Bodies[Id] = Pooled;
 						return Pooled;
 					}
@@ -979,7 +1100,7 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 		FActorSpawnParameters SP;
 		SP.ObjectFlags |= RF_Transient;
 		SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		ANpcBody* Body = GetWorld()->SpawnActor<ANpcBody>(PeopleToUE(P.Pos), FRotator(0.f, P.Yaw, 0.f), SP);
+		ANpcBody* Body = GetWorld()->SpawnActor<ANpcBody>(LyudSimUnits::ToUE(P.Pos), FRotator(0.f, P.Yaw, 0.f), SP);
 		if (!Body)
 		{
 			return nullptr;
@@ -1007,17 +1128,20 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 		{
 			// many of them about: cheaper animation far off, out of Lumen's scene (perf checklist: moving meshes)
 			Body->Tags.Add(TEXT("Townsfolk"));
-			Body->Mesh->bEnableUpdateRateOptimizations = true;
-			if (FAnimUpdateRateParameters* Rate = LyudMotion::Smooth() ? Body->Mesh->AnimUpdateRateParams : nullptr)
-			{
-				// every frame within ~20 m, every second one to ~45 m, every third beyond, the frames between interpolated
-				// (the engine's own thresholds drop to every third from ~8 m: a street of people moving in jerks)
-				Rate->BaseVisibleDistanceFactorThesholds = { 0.05f, 0.022f };
-				Rate->MaxEvalRateForInterpolation = 4;
-			}
+			// every frame within ~20 m, every second one to ~45 m, every third beyond (x lyud.Anim.RateScale: half those
+			// at Low), the frames between interpolated (LyudMotion::ApplyAnimRate)
+			LyudMotion::ApplyAnimRate(Body->Mesh, true);
 			Body->Mesh->bAffectDynamicIndirectLighting = false;
 			Body->Mesh->bAffectDistanceFieldLighting = false;
 			TownBodies.Add(Body);
+		}
+		else
+		{
+			// the named: under lyud.Anim.Smooth by distance as the townsfolk (the story's people walking about the town
+			// too: with those bands a body is posed every frame wherever its face can be made out, and the club's regulars
+			// and anyone talked to stand well inside that). Without it, every frame at High and up and by distance at the
+			// lower levels (lyud.Anim.RateScale): the engine's own bands go to every third frame from ~8 m
+			LyudMotion::ApplyAnimRate(Body->Mesh, LyudMotion::Smooth());
 		}
 #if LYUD_HAS_DOORS
 		// doors open in front of them and shut behind them
@@ -1043,11 +1167,38 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		PC->GetPlayerViewPoint(Cam, CamRot);
 	}
 	const float Draw = CVarPeopleDraw.GetValueOnGameThread() * 100.f;
+	// a level change (lyud.Anim.RateScale): the bodies there are take the new animation rates; new ones take them as made
+	const float RateScale = LyudMotion::AnimRateScale();
+	if (RateScale != AppliedAnimRate)
+	{
+		AppliedAnimRate = RateScale;
+		for (ANpcBody* Body : Bodies)
+		{
+			if (Body && !Body->ActorHasTag(TEXT("Townsfolk")))
+			{
+				LyudMotion::ApplyAnimRate(Body->Mesh, LyudMotion::Smooth());
+			}
+		}
+		for (ANpcBody* Body : TownBodies)
+		{
+			if (Body)
+			{
+				LyudMotion::ApplyAnimRate(Body->Mesh, true);
+			}
+		}
+	}
 	TownPickTimer -= DeltaTime;
 	if (TownPickTimer <= 0.f)
 	{
 		TownPickTimer = 0.25f;
 		PickTownBodies(Cam, FMath::Min(Draw, CVarPeopleTownDraw.GetValueOnGameThread() * 100.f));
+		ShadeBodies(Cam);
+	}
+	ParkedTrimTimer -= DeltaTime;
+	if (ParkedTrimTimer <= 0.f)
+	{
+		// soon again while there is more to do (two at most a pass: no frame destroys a crowd's worth of bodies)
+		ParkedTrimTimer = TrimParked() ? 0.25f : 2.f;
 	}
 	PlacedShown.Reset();
 	// manners (docs/town_manners.md): whoever is drawn by Drive below keeps or picks theirs
@@ -1069,9 +1220,11 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		{
 			SkyShowTimer = 1.f;
 			RefreshSkyShow(MNow.Cloud, S.bSunUp);
+			RefreshMorsels(Cam);
 		}
 		MNow.SkyShow = SkyShow;
 	}
+	PresentFrame++;
 	bool bOwnerHere = false;
 	// looked up once a frame, not for every person drawn
 	ULyudBikeSubsystem* BikeSys = ULyudBikeSubsystem::Get(this);
@@ -1080,24 +1233,25 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		const LP::FSlot* Sl = P.Slot >= 0 ? &S.Slots[P.Slot] : nullptr;
 		const bool bAtSlot = P.State == LP::EState::Doing || P.State == LP::EState::Settling;
 		// the owner at his booth: the scene's ABoothOwner (window, trade)
-		if (P.Key == "owner" && Owner && Sl && Sl->Kind == "booth" && bAtSlot)
+		// (the cheap tests first: the strings are compared for the few at a slot, not for each of the town's people every frame)
+		if (Owner && Sl && bAtSlot && P.Key == "owner" && Sl->Kind == "booth")
 		{
 			bOwnerHere = true;
 			if (P.Id < Bodies.Num() && Bodies[P.Id])
 			{
-				Bodies[P.Id]->SetActorHiddenInGame(true);
+				Bodies[P.Id]->SetShown(false);
 			}
 			continue;
 		}
 		// at their own station: the scene's own actor of them sits there
-		if (Sl && Sl->Kind == "club_seat" && P.State == LP::EState::Doing && Sl->Tag == P.ClubSeat)
+		if (Sl && P.State == LP::EState::Doing && Sl->Kind == "club_seat" && Sl->Tag == P.ClubSeat)
 		{
 			if (AActor* Club = ClubSlotActors.IsValidIndex(P.Slot) ? ClubSlotActors[P.Slot].Get() : nullptr)
 			{
 				PlacedShown.Add(Club);
 				if (P.Id < Bodies.Num() && Bodies[P.Id])
 				{
-					Bodies[P.Id]->SetActorHiddenInGame(true);
+					Bodies[P.Id]->SetShown(false);
 				}
 				continue;
 			}
@@ -1108,7 +1262,11 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			PresentTrainRider(P.Id, Cam, Draw, DeltaTime);
 			continue;
 		}
-		TrainSeats.Remove(P.Id);
+		// (a seat on a train is only held while somebody rides one: no hash lookup for everybody else every frame)
+		if (TrainSeats.Num() > 0)
+		{
+			TrainSeats.Remove(P.Id);
+		}
 		// riding the cable car: on its platform waiting, or seated in a cabin (ULyudTransportSubsystem places them)
 		if (P.State == LP::EState::Riding && P.bRideExternal && Transport)
 		{
@@ -1116,20 +1274,28 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			float RideYaw = 0.f;
 			bool bSeated = false;
 			const bool bShowRider = Transport->RiderPose(P.Id, RideAt, RideYaw, bSeated) && FVector::Dist(RideAt, Cam) < Draw;
+			if (P.bTown && !bShowRider)
+			{
+				// a townsperson out of sight in the cabin: the body back to the pool, not held hidden the whole ride
+				ReleaseBody(P.Id);
+				continue;
+			}
 			ANpcBody* Body = bShowRider ? BodyFor(P.Id) : (P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr);
 			if (Body)
 			{
 				const bool bWasHidden = Body->IsHidden();
-				Body->SetActorHiddenInGame(!bShowRider);
+				Body->SetShown(bShowRider);
 				if (bShowRider)
 				{
+					// no manner while carried (none is told here): not the last one's prop and gesture frozen at its moment
+					Body->SetManner(0, 0, 0.f, -1.f, false, nullptr, nullptr);
 					Body->Drive(RideAt, RideYaw, bSeated ? EPersonPose::Sit : EPersonPose::Stand, 0, 0.f, bSeated ? 44.f : 0.f, DeltaTime,
 						bWasHidden || bSeated || LyudMotion::Smooth());      // (what carries them moves: no spring behind it)
 				}
 			}
 			continue;
 		}
-		const FVector Loc = PeopleToUE(P.Pos);
+		const FVector Loc = LyudSimUnits::ToUE(P.Pos);
 		const float Dist = FVector::Dist(Loc, Cam);
 		// inside a town building (a shell: no rooms to walk), drawn by somebody else's actor (a waiter at the restaurant),
 		// or a townsperson not among the nearest few: not drawn
@@ -1146,7 +1312,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			continue;
 		}
 		const bool bWasHidden = Body->IsHidden();
-		Body->SetActorHiddenInGame(!bShow);
+		Body->SetShown(bShow);
 		if (!bShow)
 		{
 			continue;
@@ -1190,9 +1356,14 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			// on a seat or a bed the trace from above finds the seat itself (they were then lifted the seat's height
 			// again: sitting in the air over a bench): the ground is looked for a step in front of it and a step behind,
 			// the lower of the two
-			const bool bOnSeat = LyudMotion::Smooth() && Sl && P.State != LP::EState::Going && P.Pose != LP::EPose::Stand && P.Pose != LP::EPose::Walk
+			const bool bOnSeat = Sl && P.State != LP::EState::Going && P.Pose != LP::EPose::Stand && P.Pose != LP::EPose::Walk
 				&& P.Pose != LP::EPose::Talk && P.Pose != LP::EPose::Look;
-			if (!G.At.Equals(Loc, 0.5f) || G.Age > (bOnSeat ? 3.f : 0.25f))
+			// Within 25 m every step a walker takes is traced again, as before. Further off the ground found is kept until they
+			// have gone 15 cm from where it was traced (a walker's few frames): a kerb's edge there is met a moment late, and
+			// the body's own height spring (Drive) smooths it in the same way, where a few centimetres are under a pixel. A
+			// street of walkers traced every frame each was most of this loop's cost.
+			const float Moved = Dist < 2500.f ? 0.5f : 15.f;
+			if (!G.At.Equals(Loc, Moved) || G.Age > (bOnSeat ? 3.f : 0.25f))
 			{
 				FHitResult Hit;
 				FCollisionQueryParams Q(SCENE_QUERY_STAT(PeopleGround), false);
@@ -1244,6 +1415,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				const bool bNoEnd = (Def && Def->bForce) || Mn->Forced != LP::EManner::Num;
 				Body->SetManner((uint8)St.Cur, (uint8)Prop, MNow.Clock - St.Start, bNoEnd ? -1.f : St.Until - MNow.Clock, Mn->Personas[P.Id].bLeftHanded,
 					PropMeshes.IsValidIndex(Prop) ? PropMeshes[Prop].Get() : nullptr, St.Cur == LP::EManner::Paint ? EaselMesh.Get() : (St.Cur == LP::EManner::Mop ? BucketMesh.Get() : nullptr));
+				Body->SetPoseProps(PropMeshes.IsValidIndex((int32)LP::EProp::Book) ? PropMeshes[(int32)LP::EProp::Book].Get() : nullptr, SpoonMesh.Get());
 				// what they noticed: the head goes there; a child (or anybody run at) turns round to look
 				if (St.LookAt >= -1 && MNow.Clock < St.LookUntil)
 				{
@@ -1251,7 +1423,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 					bool bTarget = false;
 					if (St.LookAt >= 0 && St.LookAt < (int32)S.People.size())
 					{
-						Target = PeopleToUE(S.People[St.LookAt].Pos) + FVector(0.f, 0.f, 150.f);
+						Target = LyudSimUnits::ToUE(S.People[St.LookAt].Pos) + FVector(0.f, 0.f, 150.f);
 						bTarget = true;
 					}
 					else if (const APawn* Pawn = UGameplayStatics::GetPlayerPawn(World, 0))
@@ -1274,7 +1446,22 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				}
 			}
 			Yaw = PresentChess(P, Body, At, SeatH, Yaw);
-			Body->Drive(At, Yaw, (EPersonPose)(uint8)P.Pose, Transit, P.Speed * 100.f, SeatH, DeltaTime, bWasHidden);
+			// Past 50 m a body is driven every third frame (a third of the people each frame, by their id), with the time it is
+			// owed: placing the actor moves its mesh and every part hung on it, and the clips, the gesture and the prop in the
+			// hand are told again. There the engine already works out the pose every third frame (the townsfolk's update rate,
+			// BodyFor), so the walk keeps its speed and its springs their time, and a step of a few centimetres is under a
+			// pixel. Nearer, and the frame a body appears, it is driven every frame as before.
+			if (DriveOwed.Num() <= P.Id)
+			{
+				DriveOwed.SetNumZeroed(P.Id + 1);
+			}
+			float& Owed = DriveOwed[P.Id];
+			Owed = bWasHidden ? DeltaTime : Owed + DeltaTime;
+			if (bWasHidden || Dist < 5000.f || (PresentFrame + (uint32)P.Id) % 3u == 0u || Owed > 0.25f)
+			{
+				Body->Drive(At, Yaw, (EPersonPose)(uint8)P.Pose, Transit, P.Speed * 100.f, SeatH, Owed, bWasHidden);
+				Owed = 0.f;
+			}
 		}
 	}
 	UpdateManners(DeltaTime);
@@ -1336,8 +1523,19 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 void UPeopleLifeSubsystem::DispatchEvents()
 {
 	LP::FWorld& S = *Sim;
-	const std::vector<LP::FEvent> Events = S.Events;
-	S.Events.clear();
+	// taken out of the life (not copied each frame); any a handler adds meanwhile stay for the next frame
+	std::vector<LP::FEvent> Events;
+	Events.swap(S.Events);
+	static const FName WaveName(TEXT("wave")), NodName(TEXT("nod")), WarmthName(TEXT("warmth"));
+	static const TArray<FName> PeopleEventFNames = []
+	{
+		TArray<FName> Names;
+		for (const TCHAR* N : PeopleEventNames)
+		{
+			Names.Add(FName(N));
+		}
+		return Names;
+	}();
 	for (const LP::FEvent& E : Events)
 	{
 		if (E.Kind == LP::EEvent::Ride && E.Person >= 0 && E.Person < (int)S.People.size() && S.People[E.Person].bTrain)
@@ -1350,19 +1548,42 @@ void UPeopleLifeSubsystem::DispatchEvents()
 		// thanks to whoever holds a door (only those drawn: ReactManner)
 		if (E.Kind == LP::EEvent::StreetNod)
 		{
-			ReactManner(E.Person, GetTrait(E.Person, TEXT("warmth")) > 0.6f ? FName(TEXT("wave")) : FName(TEXT("nod")), 2.2f);
-			ReactManner(E.Other, TEXT("nod"), 1.8f);
+			ReactManner(E.Person, GetTrait(E.Person, WarmthName) > 0.6f ? WaveName : NodName, 2.2f);
+			ReactManner(E.Other, NodName, 1.8f);
 		}
 		else if (E.Kind == LP::EEvent::DoorHold)
 		{
-			ReactManner(E.Other, TEXT("nod"), 1.8f);
+			ReactManner(E.Other, NodName, 1.8f);
 		}
-		OnPersonEvent.Broadcast(E.Person, FName(PeopleEventNames[(int)E.Kind]), E.Other);
+		OnPersonEvent.Broadcast(E.Person, PeopleEventFNames[(int)E.Kind], E.Other);
+	}
+	// the buffer goes back to the life to be filled again without a new allocation (unless handlers added events meanwhile)
+	if (Sim && &*Sim == &S && S.Events.empty())
+	{
+		Events.clear();
+		Events.swap(S.Events);
 	}
 }
 
 void UPeopleLifeSubsystem::Tick(float DeltaTime)
 {
+	// lyud.People.ShadowDistance holds in any game map with bodies (the trains', the diner's, a yacht's crew), the life
+	// running here or not: without it, the same quarter-second pass on its own (Present does it while the life runs)
+	if (!bStarted)
+	{
+		TownPickTimer -= DeltaTime;
+		if (TownPickTimer <= 0.f)
+		{
+			TownPickTimer = 0.25f;
+			FVector Cam;
+			FRotator CamRot;
+			if (const APlayerController* PC = UGameplayStatics::GetPlayerController(GetWorld(), 0))
+			{
+				PC->GetPlayerViewPoint(Cam, CamRot);
+				ShadeBodies(Cam);
+			}
+		}
+	}
 	if (CVarPeople.GetValueOnGameThread() == 0)
 	{
 		if (bStarted)
@@ -1405,7 +1626,7 @@ void UPeopleLifeSubsystem::Tick(float DeltaTime)
 		const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 		if (PC && PC->PlayerCameraManager)
 		{
-			S.UpdateSnowSlots(PeopleFromUE(PC->PlayerCameraManager->GetCameraLocation()));
+			S.UpdateSnowSlots(LyudSimUnits::FromUE<LyudPeople::V3>(PC->PlayerCameraManager->GetCameraLocation()));
 		}
 	}
 	if (bJumped)
@@ -1502,6 +1723,33 @@ void UPeopleLifeSubsystem::UpdateThingHolds(bool bReleaseAll)
 
 // --- the town ------------------------------------------------------------------------------------------
 
+void UPeopleLifeSubsystem::ShadeBodies(const FVector& Cam)
+{
+	// every body in the world, whoever made it (the life, the trains, the diner, the guests...): a few dozen, a class
+	// iterator four times a second; a level change (0 = all) and a new body are seen to within a quarter second. A hidden
+	// body (parked, away) is left as it is: it draws no shadow anyway, and ANpcBody::SetActorHiddenInGame decides afresh
+	// as it is shown, so it never casts for a moment far off nor misses its shadow near
+	const float Near = LyudPeopleShadowCm();
+	const double On2 = FMath::Square((double)Near);
+	const double Off2 = FMath::Square((double)Near * 1.1);
+	for (TActorIterator<ANpcBody> It(GetWorld()); It; ++It)
+	{
+		ANpcBody* Body = *It;
+		USkeletalMeshComponent* M = Body->Mesh;
+		if (!M || Body->IsHidden() || !M->IsVisible())
+		{
+			continue;
+		}
+		bool bShadow = true;
+		if (Near > 0.f)
+		{
+			const double D2 = FVector::DistSquared(Cam, M->GetComponentLocation());
+			bShadow = Body->IsShadowNear() ? D2 < Off2 : D2 < On2;
+		}
+		Body->ApplyShadowNear(bShadow);
+	}
+}
+
 void UPeopleLifeSubsystem::PickTownBodies(const FVector& Cam, float Draw)
 {
 	// the nearest townsfolk out and about get a body (lyud.People.TownBodies of them); a few times a second, no allocations
@@ -1518,7 +1766,7 @@ void UPeopleLifeSubsystem::PickTownBodies(const FVector& Cam, float Draw)
 		{
 			continue;
 		}
-		const FVector At = PeopleToUE(P.Pos);
+		const FVector At = LyudSimUnits::ToUE(P.Pos);
 		float D = FVector::Dist(At, Cam);
 		// whoever has a body keeps it a little longer (no flicker of bodies passed back and forth in a crowd)
 		const ANpcBody* Has = P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr;
@@ -1571,7 +1819,7 @@ void UPeopleLifeSubsystem::ReleaseBody(int32 Id)
 		// kept, hidden, never handed to another person of the same look
 		if (!Body->IsHidden())
 		{
-			Body->SetActorHiddenInGame(true);
+			Body->SetShown(false);
 			if (Manners)
 			{
 				Manners->Release(Id, MannerClock);
@@ -1585,38 +1833,80 @@ void UPeopleLifeSubsystem::ReleaseBody(int32 Id)
 		Manners->Release(Id, MannerClock);
 	}
 	Body->SetPutDown(nullptr, FVector::ZeroVector, FRotator::ZeroRotator);
-	const bool bOwnLook = ShownModels.IsValidIndex(Id) && Sim && Id < (int32)Sim->People.size() && ShownModels[Id] != UTF8_TO_TCHAR(Sim->People[Id].Mesh.c_str());
 	Body->SetActorHiddenInGame(true);
+	// parked, its mesh doesn't tick at all till BodyFor hands it out again: hidden it already worked out no pose
+	// (OnlyTickPoseWhenRendered), but its tick was still scheduled every frame for each body in the pool
+	Body->Mesh->SetComponentTickEnabled(false);
 	TownPool.FindOrAdd(Body->MeshName).Add(Body);
-	if (!bOwnLook)
+	// a look of their own nobody else wears goes the same way: only they can take the body back, and in a crowd the
+	// nearest ones change all the time, so the longest parked of all go first, not the one just handed back
+	// (TrimParked, from Present, keeps their number down a little later: a step indoors and back out again finds the
+	// whole crowd's bodies still parked)
+	Parked.Add({ TWeakObjectPtr<ANpcBody>(Body), GetWorld()->GetRealTimeSeconds() });
+}
+
+bool UPeopleLifeSubsystem::TrimParked()
+{
+	const double Now = GetWorld()->GetRealTimeSeconds();
+	// over the hard ceiling (lyud.People.ParkedBodies): the longest parked go first, however recently; over the spares
+	// (lyud.People.SpareBodies): the longest parked go once parked for 10 s (a body handed back a moment ago is the
+	// likeliest to be wanted again). A destroyed body lets go of its mesh: a look of its own is freed with its textures
+	// (BodyFor gave its prefetch up), a shared look stays held by the prefetch for the next of that look.
+	const int32 Ceiling = FMath::Max(0, CVarPeopleParkedBodies.GetValueOnGameThread());
+	const int32 Spares = FMath::Clamp(CVarPeopleSpareBodies.GetValueOnGameThread(), 0, Ceiling);
+	int32 Gone = 0;
+	while (Gone < 2 && Parked.Num() > 0
+		&& (Parked.Num() > Ceiling || (Parked.Num() > Spares && Now - Parked[0].Since >= 10.0)))
 	{
-		return;
+		Gone += DestroyParked(0) ? 1 : 0;
 	}
-	// a look of their own nobody else wears: only they can take the body back, so just the last few of these are kept
-	// (in a crowd the nearest ones change all the time: no spawning and destroying a body on each change), the oldest goes
-	const int32 MaxOwnParked = 32;
-	OwnParked.Remove(TWeakObjectPtr<ANpcBody>(Body));
-	OwnParked.Add(TWeakObjectPtr<ANpcBody>(Body));
-	while (OwnParked.Num() > MaxOwnParked)
+	if (Gone > 0)
 	{
-		ANpcBody* Old = OwnParked[0].Get();
-		OwnParked.RemoveAt(0);
-		if (!Old)
+		return true;
+	}
+	// a body parked a long while beyond the last two of its look (kept for the next of that look to come near without a
+	// spawn): what is left of a crowd that has gone
+	const int32 Reserve = 2;
+	const double MaxAge = FMath::Max(0.f, CVarPeopleParkedMinutes.GetValueOnGameThread()) * 60.0;
+	for (int32 I = 0; I < Parked.Num(); I++)
+	{
+		if (Now - Parked[I].Since < MaxAge)
 		{
-			continue;
+			break;      // the longest parked first: the rest are newer
 		}
-		const FString OldModel = Old->MeshName;
-		TArray<TObjectPtr<ANpcBody>>* Free = TownPool.Find(OldModel);
-		if (Free && Free->Remove(Old) > 0)      // still parked: not taken back since
+		ANpcBody* Old = Parked[I].Body.Get();
+		const TArray<TObjectPtr<ANpcBody>>* Free = Old ? TownPool.Find(Old->MeshName) : nullptr;
+		if (!Old || !Free || !Free->Contains(Old))
 		{
-			if (Free->Num() == 0)
-			{
-				TownPool.Remove(OldModel);
-			}
-			TownBodies.RemoveSwap(Old, EAllowShrinking::No);
-			Old->Destroy();
+			// no longer parked: only forgotten
+			Parked.RemoveAt(I--, 1, EAllowShrinking::No);
+		}
+		else if (Free->Num() > Reserve)
+		{
+			return DestroyParked(I);
 		}
 	}
+	return false;
+}
+
+bool UPeopleLifeSubsystem::DestroyParked(int32 Index)
+{
+	ANpcBody* Old = Parked[Index].Body.Get();
+	Parked.RemoveAt(Index, 1, EAllowShrinking::No);
+	if (!Old)
+	{
+		return false;
+	}
+	// still in its look's pool (BodyFor forgets a body it takes back here): nobody else holds it, Bodies[] and the
+	// manners let go of it when it was parked, and TownBodies is what kept it from GC
+	TArray<TObjectPtr<ANpcBody>>* Free = TownPool.Find(Old->MeshName);
+	if (Free && Free->Remove(Old) > 0)
+	{
+		TownBodies.RemoveSwap(Old, EAllowShrinking::No);
+		Old->Destroy();
+		return true;
+	}
+	return false;
 }
 
 void UPeopleLifeSubsystem::BindLights()
@@ -1758,7 +2048,7 @@ void UPeopleLifeSubsystem::SetGathering(FName Id, FName PlaceOrKind, float FromH
 	}
 	const bool bFace = !FacePoint.IsNearlyZero();
 	Sim->SetGathering(TCHAR_TO_UTF8(*Id.ToString()), TCHAR_TO_UTF8(*PlaceOrKind.ToString()), FromHour, ToHour, Pull, (LP::EGatherMode)(uint8)Mode,
-		bFace, PeopleFromUE(FacePoint));
+		bFace, LyudSimUnits::FromUE<LyudPeople::V3>(FacePoint));
 	UE_LOG(LogTemp, Display, TEXT("PeopleLife: gathering %s at %s %.2f-%.2f pull %.2f"), *Id.ToString(), *PlaceOrKind.ToString(), FromHour, ToHour, Pull);
 }
 
@@ -1830,7 +2120,7 @@ void UPeopleLifeSubsystem::ApplyWanted()
 	{
 		const FWantedGathering& W = G.Value;
 		S.SetGathering(TCHAR_TO_UTF8(*G.Key.ToString()), TCHAR_TO_UTF8(*W.PlaceOrKind.ToString()), W.From, W.To, W.Pull, (LP::EGatherMode)(uint8)W.Mode,
-			!W.Face.IsNearlyZero(), PeopleFromUE(W.Face));
+			!W.Face.IsNearlyZero(), LyudSimUnits::FromUE<LyudPeople::V3>(W.Face));
 	}
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	if (WantedStayUpUntil > Now.GetTicks())
@@ -1869,7 +2159,7 @@ void UPeopleLifeSubsystem::SetPresentedExternally(int32 Id, bool bExternal)
 	Sim->People[Id].bExternal = bExternal;
 	if (bExternal && Id < Bodies.Num() && Bodies[Id])
 	{
-		Bodies[Id]->SetActorHiddenInGame(true);
+		Bodies[Id]->SetShown(false);
 	}
 }
 
@@ -1904,7 +2194,7 @@ void UPeopleLifeSubsystem::UpdateSailing()
 	}
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	const LyudSail::FSchoolDate Date(Now.GetYear(), Now.GetMonth(), Now.GetDay());
-	LP::SailPeople::Apply(*Sim, LP::SailPeople::ProgramsAt(*SailParams, Date, PeopleLifeLocal::PeopleDayHour(Now), Sim->bDayOff, LP::SailPeople::ReadConds(*Sim)));
+	LP::SailPeople::Apply(*Sim, LP::SailPeople::ProgramsAt(*SailParams, Date, LyudMath::DayHour(Now), Sim->bDayOff, LP::SailPeople::ReadConds(*Sim)));
 }
 
 void UPeopleLifeSubsystem::GetSailors(TArray<FLyudSailorNow>& Out) const
@@ -1994,7 +2284,7 @@ bool UPeopleLifeSubsystem::GetActivityState(int32 Id, int32& Activity, bool& bDo
 	Activity = P.Activity;
 	bDoing = P.State == LP::EState::Doing;
 	Pose = (EPersonPose)(uint8)P.Pose;
-	Location = PeopleToUE(P.Pos);
+	Location = LyudSimUnits::ToUE(P.Pos);
 	return true;
 }
 
@@ -2018,7 +2308,7 @@ bool UPeopleLifeSubsystem::GetPerson(int32 Id, FPersonInfo& Out) const
 	Out.Place = P.Place >= 0 ? FString(UTF8_TO_TCHAR(S.Places[P.Place].Id.c_str())) : FString();
 	Out.State = UTF8_TO_TCHAR(LP::StateName(P.State));
 	Out.Pose = (EPersonPose)(uint8)P.Pose;
-	Out.Location = PeopleToUE(P.Pos);
+	Out.Location = LyudSimUnits::ToUE(P.Pos);
 	Out.Yaw = P.Yaw;
 	Out.Needs.Reset();
 	for (int32 N = 0; N < LP::NumNeeds; N++)
@@ -2026,21 +2316,35 @@ bool UPeopleLifeSubsystem::GetPerson(int32 Id, FPersonInfo& Out) const
 		Out.Needs.Add(FName(LP::NeedName((LP::ENeed)N)), P.N[N]);
 	}
 	Out.Partner = P.Partner;
-	Out.Actor = nullptr;
+	Out.Actor = GetPersonActor(Id);
+	return true;
+}
+
+AActor* UPeopleLifeSubsystem::GetPersonActor(int32 Id) const
+{
+	if (!Sim || Id < 0 || Id >= (int32)Sim->People.size())
+	{
+		return nullptr;
+	}
+	const LP::FWorld& S = *Sim;
+	const LP::FPerson& P = S.People[Id];
 	if (P.Key == "owner" && Owner && !Owner->IsAway())
 	{
-		Out.Actor = Owner;
+		return Owner;
 	}
-	else if (P.Slot >= 0 && S.Slots[P.Slot].Tag == P.ClubSeat && ClubActors.Contains(UTF8_TO_TCHAR(P.ClubSeat.c_str()))
-		&& !ClubActors[UTF8_TO_TCHAR(P.ClubSeat.c_str())]->IsHidden())
+	if (P.Slot >= 0 && S.Slots[P.Slot].Tag == P.ClubSeat)
 	{
-		Out.Actor = ClubActors[UTF8_TO_TCHAR(P.ClubSeat.c_str())];
+		const TObjectPtr<AActor>* Seat = ClubActors.Find(UTF8_TO_TCHAR(P.ClubSeat.c_str()));
+		if (Seat && *Seat && !(*Seat)->IsHidden())
+		{
+			return *Seat;
+		}
 	}
-	else if (Id < Bodies.Num() && Bodies[Id] && !Bodies[Id]->IsHidden())
+	if (Id < Bodies.Num() && Bodies[Id] && !Bodies[Id]->IsHidden())
 	{
-		Out.Actor = Bodies[Id];
+		return Bodies[Id];
 	}
-	return true;
+	return nullptr;
 }
 
 bool UPeopleLifeSubsystem::Order(int32 Id, const FString& Activity, const FString& PlaceId)
@@ -2050,7 +2354,7 @@ bool UPeopleLifeSubsystem::Order(int32 Id, const FString& Activity, const FStrin
 
 bool UPeopleLifeSubsystem::SitBeside(int32 Id, const FVector& Where, float MaxCm, float Minutes)
 {
-	return Sim && Sim->OrderBeside(Id, PeopleFromUE(Where), MaxCm * 0.01f, Minutes);
+	return Sim && Sim->OrderBeside(Id, LyudSimUnits::FromUE<LyudPeople::V3>(Where), MaxCm * 0.01f, Minutes);
 }
 
 bool UPeopleLifeSubsystem::SetHome(const FString& Household, const FString& FlatId)
@@ -2147,6 +2451,11 @@ void UPeopleLifeSubsystem::LoadManners()
 	Want(TEXT("easel"));
 	Want(TEXT("bucket"));
 	Want(TEXT("chess"));
+	// the spoon of the life's Eat clip (the meal's own, Food/LyudBite)
+	if (FPackageName::DoesPackageExist(TEXT("/Game/Food/Meshes/SM_Spoon")))
+	{
+		Paths.Add(FSoftObjectPath(TEXT("/Game/Food/Meshes/SM_Spoon.SM_Spoon")));
+	}
 	if (Paths.Num() == 0)
 	{
 		return;
@@ -2171,6 +2480,7 @@ void UPeopleLifeSubsystem::LoadManners()
 		EaselMesh = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_easel.SM_Prop_easel"));
 		BucketMesh = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_bucket.SM_Prop_bucket"));
 		ChessMesh = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_chess.SM_Prop_chess"));
+		SpoonMesh = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Food/Meshes/SM_Spoon.SM_Spoon"));
 		UE_LOG(LogTemp, Display, TEXT("PeopleLife: %d of %d manner props"), Got, (int32)LP::EProp::Num - 1);
 	}));
 }
@@ -2195,7 +2505,7 @@ float UPeopleLifeSubsystem::PresentChess(const LP::FPerson& P, ANpcBody* Body, c
 	const LP::FPerson* O = P.PlanWith >= 0 && P.PlanWith < (int32)S.People.size() ? &S.People[(size_t)P.PlanWith] : nullptr;
 	if (O && O->Activity == ChessAct && O->State == LP::EState::Doing && O->Place == P.Place)
 	{
-		FVector Other = PeopleToUE(O->Pos);
+		FVector Other = LyudSimUnits::ToUE(O->Pos);
 		Other.Z = At.Z;
 		const FVector Way = Other - At;
 		if (Way.SizeSquared2D() < FMath::Square(170.f))
@@ -2241,15 +2551,16 @@ void UPeopleLifeSubsystem::UpdateManners(float DeltaTime)
 		LP::FHeroNow Hero;
 		if (const APawn* Pawn = UGameplayStatics::GetPlayerPawn(World, 0))
 		{
-			Hero.bThere = !Pawn->IsHidden();
+			// (a bird the player flies is not the boy: nobody minds it as they mind him)
+			Hero.bThere = !Pawn->IsHidden() && Pawn->IsA<AHeroCharacter>();
 			FVector Feet = Pawn->GetActorLocation();
 			if (const ACharacter* Ch = Cast<ACharacter>(Pawn))
 			{
 				Feet.Z -= Ch->GetSimpleCollisionHalfHeight();
 				Hero.bCrouch = Ch->bIsCrouched;
 			}
-			Hero.Pos = PeopleFromUE(Feet);
-			Hero.Vel = PeopleFromUE(Pawn->GetVelocity());
+			Hero.Pos = LyudSimUnits::FromUE<LyudPeople::V3>(Feet);
+			Hero.Vel = LyudSimUnits::FromUE<LyudPeople::V3>(Pawn->GetVelocity());
 			const ULyudGameScreen* Screen = ULyudGameScreen::Get(World);
 			Hero.bLamp = Screen && Screen->IsHeadLampOn();
 			const UHeroBikeComponent* HeroBike = Pawn->FindComponentByClass<UHeroBikeComponent>();
@@ -2331,6 +2642,55 @@ void UPeopleLifeSubsystem::SetSkyShow(FName What, float Strength, float Seconds)
 	SkyShowTimer = 0.f;
 }
 
+void UPeopleLifeSubsystem::RefreshMorsels(const FVector& Cam)
+{
+	// an ice cream eaten outdoors near the player is food a herring gull may snatch (the bird habit gull_snatch,
+	// docs/bird_habits.md): offered while it is in the hand, taken back when it is finished or the eater goes out of reach
+	UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this);
+	if (!Birds || !Sim || !Manners)
+	{
+		return;
+	}
+	constexpr int32 MorselBase = 0x50450000;
+	TSet<int32> Now;
+	for (const LP::FPerson& P : Sim->People)
+	{
+		const LP::FMannerState* St = Manners->StateOf(P.Id);
+		ANpcBody* Body = P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr;
+		if (!St || St->Cur != LP::EManner::IceCream || P.bIndoors || !Body || Body->IsHidden())
+		{
+			continue;
+		}
+		const FVector Hand = Body->GetActorLocation() + FVector(0.f, 0.f, 40.f);
+		if (FVector::DistSquared(Hand, Cam) > FMath::Square(6000.f))
+		{
+			continue;
+		}
+		Now.Add(P.Id);
+		Birds->AddMorsel(MorselBase + P.Id, Hand, false);
+	}
+	const int32 Snatched = Birds->LastSnatched() - MorselBase;
+	for (const int32 Id : MorselPeople)
+	{
+		if (!Now.Contains(Id) || Id == Snatched)
+		{
+			Birds->RemoveMorsel(MorselBase + Id);
+			Now.Remove(Id);
+		}
+	}
+	if (Snatched >= 0 && MorselPeople.Contains(Snatched) && Snatched != LastMorselSnatched)
+	{
+		// the gull got it: the ice cream is gone from the hand
+		LastMorselSnatched = Snatched;
+		UE_LOG(LogTemp, Display, TEXT("PEOPLE gull snatched the ice cream of person %d"), Snatched);
+		if (Snatched < (int32)Manners->States.size())
+		{
+			Manners->States[Snatched].Until = MannerClock;
+		}
+	}
+	MorselPeople = MoveTemp(Now);
+}
+
 void UPeopleLifeSubsystem::RefreshSkyShow(float Cloud, bool bSunUp)
 {
 	static const FName Aurora(TEXT("aurora")), Rainbow(TEXT("rainbow"));
@@ -2405,12 +2765,13 @@ void UPeopleLifeSubsystem::NoteMet(int32 Id)
 	{
 		return;
 	}
-	const int32 Day = (int32)FMath::FloorToDouble(Sim->Time / 86400.0);
-	int32& Last = MetDay.FindOrAdd(Id, MIN_int32);
+	const int32 Day = Sim->DayIndex();      // the calendar's day (Time counts from the start date's 16:00, not from midnight)
+	const FString Key = UTF8_TO_TCHAR(Sim->People[Id].Key.c_str());
+	int32& Last = MetDay.FindOrAdd(Key, MIN_int32);
 	if (Last != Day)
 	{
 		Last = Day;
-		MetHero.FindOrAdd(UTF8_TO_TCHAR(Sim->People[Id].Key.c_str()))++;
+		MetHero.FindOrAdd(Key)++;
 	}
 }
 
@@ -2423,6 +2784,27 @@ void UPeopleLifeSubsystem::ForceManner(FName Manner)
 }
 
 // --- a body -------------------------------------------------------------------------------------------
+
+namespace
+{
+	/** The clip and bone names a body asks for as it is driven, made once. An FName made from text hashes it and looks it up in
+	 *  the engine's name table; Drive asked for several of them every frame for every body drawn (a stand alone made four, a
+	 *  talk six). */
+	struct FNpcNames
+	{
+		const FName Walk{ TEXT("Walk") }, Run{ TEXT("Run") }, Push{ TEXT("Push") }, SitDown{ TEXT("SitDown") }, StandUp{ TEXT("StandUp") },
+			LieDown{ TEXT("LieDown") }, GetUp{ TEXT("GetUp") }, Talk{ TEXT("Talk") }, Nod{ TEXT("Nod") }, FoldArms{ TEXT("FoldArms") },
+			Look{ TEXT("Look") }, StandIdle{ TEXT("StandIdle") }, Sit{ TEXT("Sit") }, SitIdle{ TEXT("SitIdle") }, SitTalk{ TEXT("SitTalk") },
+			Computer{ TEXT("Computer") }, Stand{ TEXT("Stand") }, Eat{ TEXT("Eat") }, Read{ TEXT("Read") }, Sleep{ TEXT("Sleep") },
+			HandL{ TEXT("hand_l") }, HandR{ TEXT("hand_r") }, Head{ TEXT("head") };
+	};
+
+	const FNpcNames& NpcNames()
+	{
+		static const FNpcNames Names;
+		return Names;
+	}
+}
 
 ANpcBody::ANpcBody()
 {
@@ -2476,12 +2858,98 @@ ANpcBody::ANpcBody()
 	PusherPole = C;
 	Part(C, TEXT("PusherBar"), CylMesh.Object);
 	PusherBar = C;
+	// the pole and the bar ride on the left hand's socket (PlacePusher): placed in the world from the last pose's hands
+	// the bar trailed the fingers by a frame of the push; their size stays absolute (set as lengths each frame)
+	PusherPole->SetUsingAbsoluteLocation(false);
+	PusherPole->SetUsingAbsoluteRotation(false);
+	PusherBar->SetUsingAbsoluteLocation(false);
+	PusherBar->SetUsingAbsoluteRotation(false);
 	Part(C, TEXT("MannerProp"), nullptr);
 	MannerProp = C;
+	// rides on the hand's socket (PlaceMannerProp): placed from the last pose's bones in the world it trailed the hand by a
+	// frame of the gesture (a cup coming up to the lips was a frame behind the fingers); its size stays its own
+	MannerProp->SetUsingAbsoluteLocation(false);
+	MannerProp->SetUsingAbsoluteRotation(false);
 	Part(C, TEXT("MannerStand"), nullptr);
 	MannerStand = C;
+	Part(C, TEXT("PoseProp"), nullptr);
+	PoseProp = C;
+	// on a hand's socket (PlacePoseProp), its size its own
+	PoseProp->SetUsingAbsoluteLocation(false);
+	PoseProp->SetUsingAbsoluteRotation(false);
+	// their own size is the base the fade scales from (FadeProp)
+	MannerPropBase = MannerProp->GetRelativeScale3D();
+	PosePropBase = PoseProp->GetRelativeScale3D();
 	Part(C, TEXT("PutDown"), nullptr);
 	PutDown = C;
+	// Draw distances for what a body carries or sets down, once, here (the engine scales them by r.ViewDistanceScale,
+	// Low 0.4): the things in the hands (a book, a cup, a paper) and the chess board on the bench are a few pixels past
+	// 60 m (24 m on Low); the snow pusher and a painter's easel are street-prop sized, 150 m (60 m on Low); the blanket over
+	// a sleeper is in a bedroom, so it takes the interior 80 m (32 m on Low). The body itself keeps none.
+	MannerProp->SetCullDistance(6000.f);
+	PutDown->SetCullDistance(6000.f);
+	MannerStand->SetCullDistance(15000.f);
+	PusherBlade->SetCullDistance(15000.f);
+	PusherPole->SetCullDistance(15000.f);
+	PusherBar->SetCullDistance(15000.f);
+	Blanket->SetCullDistance(8000.f);
+}
+
+void ANpcBody::ApplyShadowNear(bool bNear)
+{
+	// the body, and every primitive on its mesh: what the body systems put in the hands or by them (the hand prop, the
+	// easel, the chess board, the pusher, the blanket, the gamepad, a life jacket...). Only a child that casts is put out,
+	// and marked, so only the marked are put back: a child that never cast (the eyeballs) stays so. Changed on a mismatch
+	// only: a crossing, or a child made since (a gamepad picked up far off) - otherwise compares, no render-state change
+	static const FName Marked(TEXT("LyudShadowFar"));
+	bShadowNear = bNear;
+	if (Mesh->CastShadow != bNear)
+	{
+		Mesh->SetCastShadow(bNear);
+	}
+	for (const TObjectPtr<USceneComponent>& Child : Mesh->GetAttachChildren())
+	{
+		UPrimitiveComponent* P = Cast<UPrimitiveComponent>(Child.Get());
+		if (!P)
+		{
+			continue;
+		}
+		if (!bNear)
+		{
+			if (P->CastShadow)
+			{
+				P->ComponentTags.AddUnique(Marked);
+				P->SetCastShadow(false);
+			}
+		}
+		else if (!P->CastShadow && P->ComponentTags.Contains(Marked))
+		{
+			P->ComponentTags.RemoveSingleSwap(Marked);
+			P->SetCastShadow(true);
+		}
+	}
+}
+
+void ANpcBody::SetActorHiddenInGame(bool bNewHidden)
+{
+	// shown again (parked, away, out of a train): its shadow decided now, before the scene gets it back, so a body shown
+	// far off doesn't cast for the quarter second till ShadeBodies and one shown near casts at once (no hysteresis here)
+	if (!bNewHidden && IsHidden() && Mesh)
+	{
+		bool bNear = true;
+		const float Near = LyudPeopleShadowCm();
+		const UWorld* World = GetWorld();
+		const APlayerController* PC = World && World->IsGameWorld() ? UGameplayStatics::GetPlayerController(World, 0) : nullptr;
+		if (Near > 0.f && PC)
+		{
+			FVector Cam;
+			FRotator CamRot;
+			PC->GetPlayerViewPoint(Cam, CamRot);
+			bNear = FVector::DistSquared(Cam, Mesh->GetComponentLocation()) < FMath::Square((double)Near);
+		}
+		ApplyShadowNear(bNear);
+	}
+	Super::SetActorHiddenInGame(bNewHidden);
 }
 
 void ANpcBody::SetPutDown(UStaticMesh* InMesh, const FVector& Where, const FRotator& Rot)
@@ -2510,6 +2978,10 @@ void ANpcBody::SetPutDown(UStaticMesh* InMesh, const FVector& Where, const FRota
 
 void ANpcBody::SetManner(uint8 InManner, uint8 InProp, float Since, float Left, bool bLeftHanded, UStaticMesh* PropMesh, UStaticMesh* StandMesh)
 {
+	if (Manner != InManner)
+	{
+		SurfaceNextAt = -1.f;      // another manner (a new instrument, a new table): its surface traced again
+	}
 	Manner = InManner;
 	MannerPropKind = InProp;
 	MannerSince = Since;
@@ -2518,6 +2990,7 @@ void ANpcBody::SetManner(uint8 InManner, uint8 InProp, float Since, float Left, 
 	if (MannerProp->GetStaticMesh() != PropMesh)
 	{
 		MannerProp->SetStaticMesh(PropMesh);
+		MannerPropFade = 0.f;                                  // another thing in the hand: it grows in afresh
 	}
 	if (MannerStand->GetStaticMesh() != StandMesh)
 	{
@@ -2548,12 +3021,37 @@ void ANpcBody::LookAtNothing()
 	}
 }
 
+void ANpcBody::ForgetPose()
+{
+	// (a train rider snaps every frame, so Drive's bSnap can't say this: only a body handed on does)
+	Playing = NAME_None;
+	Role = NAME_None;
+	bPlaced = false;
+	bShownValid = false;
+	SkateLean = 0.f;
+	ChatterUntil = 0.f;
+	bPoseFresh = true;
+	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
+	{
+		Anim->ForgetComputer();
+	}
+}
+
 bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 {
 	using LyudPeople::EManner;
 	const EManner M = Manner < (uint8)EManner::Num ? (EManner)Manner : EManner::None;
+	// the step the hand props fade by (PlaceMannerProp, then Drive's PlacePoseProp)
+	PropDt = FMath::Clamp(Clock - PropFadeClock, 0.f, 0.1f);
+	PropFadeClock = Clock;
 	const bool bCan = M != EManner::None && Transit == 0 && Pose != EPersonPose::Hidden && Pose != EPersonPose::Sleep && Pose != EPersonPose::Computer
 		&& Pose != EPersonPose::Work && Pose != EPersonPose::Shovel && Pose != EPersonPose::Skate && Pose != EPersonPose::Walrus;
+	// the yacht school's hold their prop in the right hand (their clips are made so): always, not only once their own clip
+	// plays, or a left-handed one's prop jumps from hand to hand as they stop and set off, and the gesture works the other hand
+	if (M >= EManner::SailRig)
+	{
+		bMannerLeft = false;
+	}
 	FLyudGesturePose G;
 	if (bCan)
 	{
@@ -2564,26 +3062,106 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 		B.Scale = BodyScale;
 		B.Seed = Seed;
 		LyudGesture::Eval(M, MannerSince, MannerLeft, B, G);
+		if (B.bSeated && (M == EManner::Piano || M == EManner::Dominoes))
+		{
+			HandsOnSurface(M == EManner::Piano, G);
+		}
+	}
+	// a hand put out to set something down on the counter (ReachTo): the free hand, over whatever the manner does with it
+	// (not with both hands on a prop: a paper, a spade would be left in the air)
+	const bool bPropHeld = bCan && MannerProp->GetStaticMesh() != nullptr;
+	const LyudGesture::EHold Hold = bPropHeld ? LyudGesture::HoldOf((LyudPeople::EProp)MannerPropKind) : LyudGesture::EHold::Upright;
+	const bool bBothHands = bPropHeld && (Hold == LyudGesture::EHold::TwoHands || Hold == LyudGesture::EHold::Shaft || Hold == LyudGesture::EHold::Pointing);
+	if (Clock < ReachUntil && !bBothHands && Transit == 0 && Pose != EPersonPose::Hidden && Pose != EPersonPose::Sleep && Pose != EPersonPose::Walk
+		&& Pose != EPersonPose::Read && Pose != EPersonPose::Eat && Pose != EPersonPose::Computer)
+	{
+		static const FName PelvisName(TEXT("pelvis"));
+		const bool bPropRight = bPropHeld && !bMannerLeft;
+		const int32 S = bPropRight ? 0 : 1;
+		if (Mesh->GetBoneIndex(PelvisName) != INDEX_NONE)
+		{
+			// mesh space (it faces +Y, its left +X), from the pelvis, a grown-up's cm (the worker scales it back)
+			const FTransform C = Mesh->GetComponentTransform();
+			const FVector Pelvis = C.InverseTransformPosition(Mesh->GetBoneLocation(PelvisName));
+			const FVector At = C.InverseTransformPosition(ReachAt);
+			FVector Fd = At - Pelvis;
+			Fd.Z = 0.f;
+			Fd = Fd.GetSafeNormal(UE_SMALL_NUMBER, FVector::YAxisVector);
+			FLyudArmGoal& A = G.Arm[S];
+			A.Weight = 1.f;
+			A.Anchor = 0;
+			A.Offset = (At - Pelvis) / FMath::Max(G.Scale, 0.3f);      // (the worker multiplies it by G.Scale: 1 with no manner)
+			// palm down to set a thing down, palm up and a little in to take one from a hand or hold it out
+			A.Fingers = (Fd - FVector(0.f, 0.f, bReachPalmUp ? 0.1f : 0.35f)).GetSafeNormal();
+			A.Palm = bReachPalmUp ? FVector(0.f, 0.f, 1.f) : FVector(0.f, 0.f, -1.f);
+			// (something in it: the fingers closed round it, a pinch on a ticket's edge)
+			A.Curl = Clock < ReachGripUntil ? 0.6f : (bReachPalmUp ? 0.25f : 0.35f);
+			G.Fist[S] = 0.f;
+		}
 	}
 	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 	{
 		Anim->SetGesture(G);
 	}
-	// a clip of the manner's own: standing (a seated one on the chair); the yacht school's hold their prop in the right hand
+	// a clip of the manner's own: standing (a seated one on the chair)
 	const bool bClipPose = Pose == EPersonPose::Stand || Pose == EPersonPose::Look || (Pose == EPersonPose::Sit && LyudGesture::ClipSeated(M));
 	const FName Own = bCan && bClipPose ? LyudGesture::ClipFor(M) : NAME_None;
 	const bool bOwn = !Own.IsNone() && Clip(Own) != nullptr;
-	if (bOwn && M >= EManner::SailRig)
-	{
-		bMannerLeft = false;
-	}
-	PlaceMannerProp(bCan);
+	// (a body just handed on still has the last wearer's pose in its bones this frame: the prop waits for the new one)
+	PlaceMannerProp(bCan && !bPoseFresh);
 	if (bOwn)
 	{
 		Play(Own, true);
 		return true;
 	}
 	return false;
+}
+
+void ANpcBody::HandsOnSurface(bool bPiano, FLyudGesturePose& G)
+{
+	// the gesture's hands sit at a fixed height from the chest (BodyGestures.cpp: the keys 23 cm under spine_03, a slapped
+	// tile 19 cm): a lower piano, a higher stool or a taller body put the fingers through the keys or over them. The top
+	// under the main hand's resting goal is traced once a second; the goals are moved up or down onto it (a tile lifted
+	// over the table stays lifted: only a sunk one is raised)
+	static const FName ChestName(TEXT("spine_03"));
+	if (Mesh->GetBoneIndex(ChestName) == INDEX_NONE)
+	{
+		return;
+	}
+	const FTransform C = Mesh->GetComponentTransform();
+	const float Sc = FMath::Max(G.Scale, 0.3f);
+	const FVector Rest = Mesh->GetBoneLocation(ChestName) + C.TransformVector(FVector(0.f, bPiano ? 37.f : 42.f, bPiano ? -23.f : -19.f) * Sc);
+	if (Clock >= SurfaceNextAt)
+	{
+		SurfaceNextAt = Clock + 1.f;
+		bSurface = false;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(LyudNpcKeys), false, this);
+		FHitResult Hit;
+		if (GetWorld() && GetWorld()->LineTraceSingleByChannel(Hit, Rest + FVector(0.f, 0.f, 18.f), Rest - FVector(0.f, 0.f, 22.f), ECC_Visibility, Q)
+			&& Hit.ImpactNormal.Z > 0.7f && !Hit.bStartPenetrating)
+		{
+			bSurface = true;
+			SurfaceZ = (float)Hit.ImpactPoint.Z;
+		}
+	}
+	if (!bSurface)
+	{
+		return;
+	}
+	// the palm's middle 3 cm over the top (the fingers curled down onto it)
+	float Dz = FMath::Clamp(SurfaceZ + 3.f * Sc - (float)Rest.Z, -10.f, 10.f);
+	if (!bPiano)
+	{
+		Dz = FMath::Max(Dz, 0.f);
+	}
+	const float DzMesh = (float)C.InverseTransformVector(FVector(0.f, 0.f, Dz)).Z / Sc;
+	for (int32 S = 0; S < 2; S++)
+	{
+		if (G.Arm[S].Weight > 0.f)
+		{
+			G.Arm[S].Offset.Z += DzMesh;
+		}
+	}
 }
 
 void ANpcBody::PlaceMannerProp(bool bShow)
@@ -2611,27 +3189,30 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 	{
 		MannerStand->SetVisibility(bStand);
 	}
-	const bool bProp = bShow && MannerProp->GetStaticMesh() != nullptr && Mesh->GetBoneIndex(TEXT("hand_r")) != INDEX_NONE;
-	if (MannerProp->IsVisible() != bProp)
+	using FB = FLyudBodyBones;
+	const bool bHand = MannerProp->GetStaticMesh() != nullptr && Bones.Has(Mesh, FB::HandR);
+	const bool bProp = bShow && bHand;
+	if (!bHand && MannerProp->IsVisible())
 	{
-		MannerProp->SetVisibility(bProp);
+		MannerProp->SetVisibility(false);
 	}
-	if (!bProp)
+	// sitting down, standing up, the manner over: shrinks away on the hand's socket (scaled in again when wanted)
+	if (!FadeProp(MannerProp, MannerPropFade, MannerPropBase, bProp))
 	{
 		PlaceTorchLight(false, FVector::ZeroVector, FRotator::ZeroRotator);
 		return;
 	}
 	// the hands as the last pose left them: where each grips (the middle of the palm), which way its fingers run, where
-	// its thumb is and what its palm faces
-	static const FName HandN[2] = { TEXT("hand_l"), TEXT("hand_r") }, KnuckleN[2] = { TEXT("middle_01_l"), TEXT("middle_01_r") },
-		ThumbN[2] = { TEXT("thumb_01_l"), TEXT("thumb_01_r") }, PinkyN[2] = { TEXT("pinky_01_l"), TEXT("pinky_01_r") };
+	// its thumb is and what its palm faces (the bones by the indices found once per mesh, not eight names a frame)
+	static const FB::EBone HandN[2] = { FB::HandL, FB::HandR }, KnuckleN[2] = { FB::MiddleL, FB::MiddleR },
+		ThumbN[2] = { FB::ThumbL, FB::ThumbR }, PinkyN[2] = { FB::PinkyL, FB::PinkyR };
 	const float S = BodyScale;
 	FVector At[2], Fingers[2], ThumbWay[2], Palm[2];
 	for (int32 I = 0; I < 2; I++)
 	{
-		const FVector H = Mesh->GetBoneLocation(HandN[I]);
-		Fingers[I] = (Mesh->GetBoneLocation(KnuckleN[I]) - H).GetSafeNormal();
-		ThumbWay[I] = (Mesh->GetBoneLocation(ThumbN[I]) - Mesh->GetBoneLocation(PinkyN[I])).GetSafeNormal();
+		const FVector H = Bones.Bone(Mesh, HandN[I]);
+		Fingers[I] = (Bones.Bone(Mesh, KnuckleN[I]) - H).GetSafeNormal();
+		ThumbWay[I] = (Bones.Bone(Mesh, ThumbN[I]) - Bones.Bone(Mesh, PinkyN[I])).GetSafeNormal();
 		Palm[I] = FVector::CrossProduct(Fingers[I], ThumbWay[I]).GetSafeNormal() * (I == 1 ? 1.f : -1.f);
 		At[I] = H + Fingers[I] * (7.f * S) + Palm[I] * (2.5f * S);
 	}
@@ -2654,7 +3235,7 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 	{
 		Loc = (At[0] + At[1]) * 0.5;
 		const FVector Across = (At[0] - At[1]).GetSafeNormal(UE_SMALL_NUMBER, Q.GetAxisX());
-		FVector Face = Mesh->GetBoneLocation(TEXT("head")) + Up * 8.f - Loc;
+		FVector Face = Bones.Bone(Mesh, FB::Head) + Up * 8.f - Loc;
 		if ((LyudPeople::EProp)MannerPropKind == LyudPeople::EProp::Newspaper)
 		{
 			// a newspaper stands up before the eyes (only tipped back a little), not lying in the hands like a tray
@@ -2670,8 +3251,15 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 			Rot = FRotationMatrix::MakeFromXZ((Fingers[M] * 0.5f + Fwd * 0.7f - Up * 0.45f).GetSafeNormal(), Up).Rotator();
 			break;
 		}
-		Rot = FRotationMatrix::MakeFromXZ((Fwd * 0.85f + Up * 0.5f).GetSafeNormal(), Up).Rotator();
+	{
+		// a rod: from the main hand on through the other one when that hand is on it (the angler's), else up and ahead
+		const FVector Ahead = (Fwd * 0.85f + Up * 0.5f).GetSafeNormal();
+		const FVector ToOther = At[1 - M] - At[M];
+		const float Len = (float)ToOther.Size();
+		const FVector Along = Len > 8.f * S && Len < 45.f * S && FVector::DotProduct(ToOther / Len, Ahead) > 0.6f ? ToOther / Len : Ahead;
+		Rot = FRotationMatrix::MakeFromXZ(Along, Up).Rotator();
 		break;
+	}
 	case EHold::Shaft:
 		// a spade: its handle's top in the main hand, the shaft down through the other hand to the blade
 		Rot = FRotationMatrix::MakeFromXZ((At[1 - M] - At[M]).GetSafeNormal(UE_SMALL_NUMBER, (Fwd * 0.5f - Up * 0.85f).GetSafeNormal()), Fwd).Rotator();
@@ -2679,8 +3267,182 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 	default:
 		break;
 	}
+	// on the main hand's socket, so the hand's bone carries it in the frame the pose is made: placed (relative to the socket as
+	// the last pose left it) where it sits in that pose
+	if (MannerProp->GetAttachParent() != Mesh || MannerProp->GetAttachSocketName() != FB::Name(HandN[M]))
+	{
+		MannerProp->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, FB::Name(HandN[M]));
+	}
 	MannerProp->SetWorldLocationAndRotation(Loc, Rot);
 	PlaceTorchLight((LyudPeople::EProp)MannerPropKind == LyudPeople::EProp::Torch, Loc, Rot);
+}
+
+void ANpcBody::SetPoseProps(UStaticMesh* InBook, UStaticMesh* InSpoon)
+{
+	PoseBook = InBook;
+	PoseSpoon = InSpoon;
+}
+
+void ANpcBody::PlacePoseProp(int32 Which)
+{
+	static const FName HandN[2] = { TEXT("hand_l"), TEXT("hand_r") }, KnuckleN[2] = { TEXT("middle_01_l"), TEXT("middle_01_r") },
+		ThumbN[2] = { TEXT("thumb_01_l"), TEXT("thumb_01_r") }, PinkyN[2] = { TEXT("pinky_01_l"), TEXT("pinky_01_r") };
+	UStaticMesh* Want = Which == 1 ? PoseBook.Get() : (Which == 2 ? PoseSpoon.Get() : nullptr);
+	const bool bShow = Want && Mesh->GetBoneIndex(HandN[0]) != INDEX_NONE && Mesh->GetBoneIndex(HandN[1]) != INDEX_NONE
+		&& Mesh->GetBoneIndex(KnuckleN[1]) != INDEX_NONE;
+	if (!bShow)
+	{
+		// the last book or spoon shrinks away on the hand's socket (at once with no hand bones or no mesh to show)
+		const bool bCanFade = PoseProp->GetStaticMesh() != nullptr && Mesh->GetBoneIndex(HandN[1]) != INDEX_NONE;
+		if (!bCanFade && PoseProp->IsVisible())
+		{
+			PoseProp->SetVisibility(false);
+		}
+		FadeProp(PoseProp, PosePropFade, PosePropBase, false);
+		return;
+	}
+	if (PoseProp->GetStaticMesh() != Want)
+	{
+		PoseProp->SetStaticMesh(Want);
+		PosePropFade = 0.f;
+	}
+	FadeProp(PoseProp, PosePropFade, PosePropBase, true);
+	// the hands as the last pose left them (as PlaceMannerProp): the palm's middle, the fingers' way, the thumb's side
+	const float S = BodyScale;
+	FVector At[2], Fingers[2], ThumbWay[2], Palm[2];
+	for (int32 I = 0; I < 2; I++)
+	{
+		const FVector H = Mesh->GetBoneLocation(HandN[I]);
+		Fingers[I] = (Mesh->GetBoneLocation(KnuckleN[I]) - H).GetSafeNormal();
+		ThumbWay[I] = (Mesh->GetBoneLocation(ThumbN[I]) - Mesh->GetBoneLocation(PinkyN[I])).GetSafeNormal();
+		Palm[I] = FVector::CrossProduct(Fingers[I], ThumbWay[I]).GetSafeNormal() * (I == 1 ? 1.f : -1.f);
+		At[I] = H + Fingers[I] * (7.f * S) + Palm[I] * (2.5f * S);
+	}
+	FVector Loc;
+	FRotator Rot;
+	if (Which == 1)
+	{
+		// the open book at the chest between the palms, its face up to the eyes (the reader manner's two-handed hold)
+		Loc = (At[0] + At[1]) * 0.5;
+		const FVector Across = (At[0] - At[1]).GetSafeNormal(UE_SMALL_NUMBER, GetActorQuat().GetAxisX());
+		static const FName HeadN(TEXT("head"));
+		const FVector Face = Mesh->GetBoneLocation(HeadN) + FVector(0.f, 0.f, 8.f) - Loc;
+		Rot = FRotationMatrix::MakeFromXZ(Across, Face).Rotator();
+	}
+	else
+	{
+		// the spoon as the hero's meal holds it: the handle across the palm toward the thumb (its +X to the bowl), the
+		// fingers closing over it (+Z)
+		const FVector Along = (ThumbWay[1] * 0.85f + Fingers[1] * 0.3f).GetSafeNormal();
+		Loc = At[1] + Along * (5.f * S) + Palm[1] * (0.5f * S);
+		Rot = FRotationMatrix::MakeFromXZ(Along, Fingers[1]).Rotator();
+	}
+	// on the hand's socket (the book's: the right hand, as the manners'), placed relative to it as the last pose left it
+	if (PoseProp->GetAttachParent() != Mesh || PoseProp->GetAttachSocketName() != HandN[1])
+	{
+		PoseProp->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, HandN[1]);
+	}
+	PoseProp->SetWorldLocationAndRotation(Loc, Rot);
+}
+
+bool ANpcBody::FadeProp(UStaticMeshComponent* C, float& Fade, const FVector& Base, bool bWant)
+{
+	static constexpr float PropFadeTime = 0.25f;
+	if (!C)
+	{
+		return false;
+	}
+	if (bWant)
+	{
+		if (!C->IsVisible())
+		{
+			Fade = 0.f;
+			C->SetVisibility(true);
+		}
+		Fade = FMath::Min(Fade + PropDt / PropFadeTime, 1.f);
+	}
+	else
+	{
+		if (!C->IsVisible())
+		{
+			Fade = 0.f;
+			return false;
+		}
+		Fade = FMath::Max(Fade - PropDt / PropFadeTime, 0.f);
+		if (Fade <= 0.f)
+		{
+			C->SetVisibility(false);
+		}
+	}
+	// (absolute scale: the relative one is the world size; a sliver, not zero, at the ends)
+	const FVector Want = C->IsVisible() ? Base * FMath::Max(FMath::SmoothStep(0.f, 1.f, Fade), 0.02f) : Base;
+	if (!C->GetRelativeScale3D().Equals(Want, 1e-3f))
+	{
+		C->SetRelativeScale3D(Want);
+	}
+	return bWant;
+}
+
+void ANpcBody::ReachTo(const FVector& Where, float Seconds, bool bPalmUp)
+{
+	bReachPalmUp = bPalmUp;
+	ReachAt = Where;
+	ReachUntil = Clock + FMath::Max(Seconds, 0.f);
+}
+
+void ANpcBody::ReachToward(const FVector& Other, float Seconds)
+{
+	static const FName PelvisName(TEXT("pelvis"));
+	if (IsHidden() || Mesh->GetBoneIndex(PelvisName) == INDEX_NONE || FVector::Dist2D(GetActorLocation(), Other) > 260.0)
+	{
+		return;
+	}
+	const FVector From = Mesh->GetBoneLocation(PelvisName);
+	FVector To = Other - From;
+	To.Z = 0.0;
+	ReachTo(From + To.GetSafeNormal() * FMath::Min(To.Size() * 0.5, 45.0 * BodyScale) + FVector(0.0, 0.0, 18.0 * BodyScale), Seconds, true);
+}
+
+FName ANpcBody::ReachHandBone() const
+{
+	// as DriveManner picks the reaching hand: the free one, the left when the right holds the manner's prop
+	static const FName HandL(TEXT("hand_l")), HandR(TEXT("hand_r"));
+	const bool bPropRight = MannerProp && MannerProp->IsVisible() && MannerProp->GetStaticMesh() != nullptr && !bMannerLeft;
+	return bPropRight ? HandL : HandR;
+}
+
+void ANpcBody::ResetForNewPerson()
+{
+	ReachUntil = -1.f;
+	ReachGripUntil = -1.f;
+	bSurface = false;
+	SurfaceNextAt = -1.f;
+	Manner = 0;
+	MannerPropKind = 0;
+	MannerSince = 0.f;
+	MannerLeft = -1.f;
+	bStandPlaced = false;
+	MannerPropFade = 0.f;
+	PosePropFade = 0.f;
+	for (UStaticMeshComponent* C : { MannerProp.Get(), MannerStand.Get(), PoseProp.Get(), Blanket.Get() })
+	{
+		if (C && C->IsVisible())
+		{
+			C->SetVisibility(false);
+		}
+	}
+	bBlanket = false;
+	StillAsleep = 0.f;
+	PlacePusher(false);
+	PlaceTorchLight(false, FVector::ZeroVector, FRotator::ZeroRotator);
+	SetPutDown(nullptr, FVector::ZeroVector, FRotator::ZeroRotator);
+	bShownValid = false;
+	bLookGiven = false;
+	ChatterUntil = 0.f;
+	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
+	{
+		Anim->ResetForNewPerson();
+	}
 }
 
 void ANpcBody::PlaceTorchLight(bool bOn, const FVector& Loc, const FRotator& Rot)
@@ -2725,7 +3487,7 @@ void ANpcBody::PlacePusher(bool bShow)
 	{
 		return;
 	}
-	if (!bShow || Mesh->GetBoneIndex(TEXT("hand_l")) == INDEX_NONE)
+	if (!bShow || !Bones.Has(Mesh, FLyudBodyBones::HandL))
 	{
 		PusherBlade->SetVisibility(false);
 		PusherPole->SetVisibility(false);
@@ -2747,7 +3509,7 @@ void ANpcBody::PlacePusher(bool bShow)
 		Tint(PusherBar, FLinearColor(0.32f, 0.2f, 0.1f));
 	}
 	// the cross bar between the hands, the pole from it down to the blade on the ground ~1.1 m ahead of the feet
-	const FVector L = Mesh->GetBoneLocation(TEXT("hand_l")), R = Mesh->GetBoneLocation(TEXT("hand_r"));
+	const FVector L = Bones.Bone(Mesh, FLyudBodyBones::HandL), R = Bones.Bone(Mesh, FLyudBodyBones::HandR);
 	const FVector Grip = (L + R) * 0.5;
 	const FVector Fwd = FRotator(0.f, Facing, 0.f).Vector();
 	const FVector Side = FVector::CrossProduct(FVector::UpVector, Fwd);
@@ -2760,12 +3522,52 @@ void ANpcBody::PlacePusher(bool bShow)
 		C->SetWorldScale3D(FVector(Diameter / 100.f, Diameter / 100.f, FMath::Max(D.Size(), 1.0) / 100.f));
 		C->SetVisibility(true);
 	};
+	// relative to the left hand's socket as the last pose left it, so this frame's pose carries the grip with the hands
+	static const FName HandL(TEXT("hand_l"));
+	for (UStaticMeshComponent* C : { PusherPole, PusherBar })
+	{
+		if (C->GetAttachParent() != Mesh || C->GetAttachSocketName() != HandL)
+		{
+			C->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, HandL);
+		}
+	}
 	Rod(PusherPole, Grip, BladeAt + FVector(0.f, 0.f, 8.f), 3.4f);
 	Rod(PusherBar, Grip - Side * 28.f, Grip + Side * 28.f, 3.0f);
 	// the blade: 75 cm wide, 34 cm high, tipped back a little, its lower edge 1 cm over the ground
 	PusherBlade->SetWorldLocationAndRotation(BladeAt, FRotationMatrix::MakeFromXZ(Fwd, FVector::UpVector).Rotator() + FRotator(-12.f, 0.f, 0.f));
 	PusherBlade->SetWorldScale3D(FVector(0.025f, 0.75f, 0.34f));
 	PusherBlade->SetVisibility(true);
+}
+
+void ANpcBody::SetShown(bool bShow)
+{
+	SetActorHiddenInGame(!bShow);
+	if (Mesh->IsComponentTickEnabled() != bShow)
+	{
+		Mesh->SetComponentTickEnabled(bShow);
+	}
+}
+
+void ANpcBody::UseCrowdUpdateRate()
+{
+	bCrowdRatePending = false;
+	if (!LyudMotion::Smooth())
+	{
+		return;
+	}
+	if (Mesh->AnimUpdateRateParams)
+	{
+		// the townsfolk's bands (every frame within ~20 m, every second one to ~45 m, every third beyond, interpolated
+		// between; the engine's own drop to every third from ~8 m), shrunk below High by lyud.Anim.RateScale
+		LyudMotion::ApplyAnimRate(Mesh, true);
+	}
+	else
+	{
+		// turned on after the mesh registered (the station hall's, the yard's kids, the cable car's riders, the townsfolk):
+		// the parameters come later, and these distances would never be given them. Drive tries again next frame.
+		Mesh->bEnableUpdateRateOptimizations = true;
+		bCrowdRatePending = true;
+	}
 }
 
 bool ANpcBody::IsModelReady(const UObject* WorldContext, const FString& Model)
@@ -2883,10 +3685,10 @@ void ANpcBody::Play(FName Name, bool bLoop, float Rate, float BlendTime)
 				float Start = 0.f;
 				if (bLoop)
 				{
-					const bool bGait = Name == TEXT("Walk") || Name == TEXT("Run");
-					const bool bFromGait = Was == TEXT("Walk") || Was == TEXT("Run");
+					const bool bGait = Name == PeopleClip::Walk || Name == PeopleClip::Run;
+					const bool bFromGait = Was == PeopleClip::Walk || Was == PeopleClip::Run;
 					const float Phase = bGait && bFromGait && Was != Name
-						? Anim->CurrentClipPhase() + (Name == TEXT("Run") ? -0.156f : 0.156f)
+						? Anim->CurrentClipPhase() + (Name == PeopleClip::Run ? -0.156f : 0.156f)
 						: GetUniqueID() * 0.6180339f;
 					Start = FMath::Frac(Phase) * A->GetPlayLength();
 				}
@@ -2906,6 +3708,12 @@ void ANpcBody::Play(FName Name, bool bLoop, float Rate, float BlendTime)
 						const bool bStop = (Was == Quick[0] || Was == Quick[1]) && Name != Quick[0] && Name != Quick[1];
 						BlendTime = bStop ? 0.4f : (bQuick ? 0.3f : 0.7f);
 					}
+				}
+				if (bPoseFresh)
+				{
+					// a body just handed to somebody new: their clip at once, not a blend out of the last wearer's
+					BlendTime = 0.f;
+					bPoseFresh = false;
 				}
 				Anim->PlayClip(A, bLoop, Rate, BlendTime, Start);
 			}
@@ -2954,14 +3762,20 @@ void ANpcBody::PlayVaried(FName InRole, std::initializer_list<FName> Variants, f
 
 void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int32 Transit, float Speed, float SeatHeight, float DeltaTime, bool bSnap)
 {
+	if (bCrowdRatePending)
+	{
+		UseCrowdUpdateRate();
+	}
 	const bool bSmooth = LyudMotion::Smooth();
+	// ForgetPose's first frame is over once a Drive has placed the body (at a computer no clip is started to take it)
+	bPoseFresh &= !bPlaced;
 	FVector Location = InLocation;
 	// the seat clips stand 30 cm in front of the seat's point (SitDown's first frame, StandUp's last; life_anims.py), which
 	// is where the life has them arrive and leave from (a slot's approach)
 	const float LeadCm = 30.f * BodyScale;
 	// the life has them at the seat while the body is still finishing its last step up to it: the step is finished first
 	// (the sit-down clip then starts a moment late and is cut that much short at its seated end)
-	if (bSmooth && Transit == 1 && !bSnap && bPlaced && bShownValid && (Playing == TEXT("Walk") || Playing == TEXT("Run")))
+	if (bSmooth && Transit == 1 && !bSnap && bPlaced && bShownValid && (Playing == PeopleClip::Walk || Playing == PeopleClip::Run))
 	{
 		const FVector Front = Location + FRotator(0.f, Yaw, 0.f).Vector() * LeadCm;
 		if (FVector::DistSquared2D(ShownPos, Front) > FMath::Square(9.f * BodyScale) && FVector::DistSquared2D(ShownPos, Front) < 150.0 * 150.0)
@@ -3124,14 +3938,22 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		Anim->SetOnFeet(Transit == 0 && (Pose == EPersonPose::Walk || Pose == EPersonPose::Stand || Pose == EPersonPose::Look
 			|| Pose == EPersonPose::Talk || Pose == EPersonPose::Shovel || Pose == EPersonPose::Skate));
 	}
-	PlacePusher(Transit == 0 && Pose == EPersonPose::Shovel && Clip(TEXT("Push")) != nullptr);
+	PlacePusher(Transit == 0 && Pose == EPersonPose::Shovel && Clip(PeopleClip::Push) != nullptr);
 	const bool bMannerClip = DriveManner(Pose, Transit, Speed);
+	// the life's own reading and eating clips: the book in both hands, the spoon in the right (they held nothing), unless a
+	// manner has put its own thing in the hands
+	// (only while that clip is really the one played: an owner-skeleton body falls back to the seated idle for both, and
+	// held a book or a spoon in hands resting on its knees; the asset's name, no string built)
+	static const FName RealRead(TEXT("A_Human_Read")), RealEat(TEXT("A_Human_Eat"));
+	const UAnimSequence* PoseClip = Pose == EPersonPose::Read ? Clip(PeopleClip::Read) : (Pose == EPersonPose::Eat ? Clip(PeopleClip::Eat) : nullptr);
+	const bool bRealPoseClip = PoseClip && PoseClip->GetFName() == (Pose == EPersonPose::Read ? RealRead : RealEat);
+	PlacePoseProp(Transit != 0 || MannerProp->IsVisible() || !bRealPoseClip ? 0 : (Pose == EPersonPose::Read ? 1 : 2));
 	switch (Transit)
 	{
-	case 1: Play(TEXT("SitDown"), false); return;
-	case 2: Play(TEXT("StandUp"), false); return;
-	case 3: Play(TEXT("LieDown"), false); return;
-	case 4: Play(TEXT("GetUp"), false); return;
+	case 1: Play(PeopleClip::SitDown, false); return;
+	case 2: Play(PeopleClip::StandUp, false); return;
+	case 3: Play(PeopleClip::LieDown, false); return;
+	case 4: Play(PeopleClip::GetUp, false); return;
 	default: break;
 	}
 	ULyudBodyAnimInstance* Legs = bSmooth ? Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()) : nullptr;
@@ -3147,8 +3969,7 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	{
 		// the legs go by what the body really does: walking where the life stands a moment (getting their breath, waiting
 		// for one of theirs) they stand; standing where the body still glides its last half-step in, they finish it
-		static const FName NameWalk(TEXT("Walk")), NameRun(TEXT("Run"));
-		const bool bWasGait = Playing == NameWalk || Playing == NameRun;
+		const bool bWasGait = Playing == NpcNames().Walk || Playing == NpcNames().Run;
 		const bool bMoving = GaitSpeed > (bWasGait ? 9.f : 18.f) * S;
 		const bool bStandPose = Pose == EPersonPose::Stand || Pose == EPersonPose::Look || Pose == EPersonPose::Talk;
 		if (Pose == EPersonPose::Walk ? !bMoving : (bFeet && bStandPose && bMoving && bWasGait))
@@ -3165,11 +3986,11 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		if (SharedWalk < 0)
 		{
 			// decided once the clip is there (it may come with the body's prefetch a little later)
-			if (const UAnimSequence* W = Clip(TEXT("Walk"))) SharedWalk = W->GetName().StartsWith(TEXT("A_Human")) ? 1 : 0;
+			if (const UAnimSequence* W = Clip(PeopleClip::Walk)) SharedWalk = W->GetName().StartsWith(TEXT("A_Human")) ? 1 : 0;
 		}
 		const bool bShared = SharedWalk == 1;
 		// a run (UAL Jog_Fwd_Loop, ~2.6 m/s at rate 1) from ~1.9 m/s, back to the walk under ~1.6 (a body's size scales both)
-		const bool bRun = Clip(TEXT("Run")) && GaitSpeed > (Playing == TEXT("Run") ? 160.f : 190.f) * S;
+		const bool bRun = Clip(PeopleClip::Run) && GaitSpeed > (Playing == PeopleClip::Run ? 160.f : 190.f) * S;
 		if (bSmooth)
 		{
 			// the speed is the steps' length times their rate: quicker, a person does both in about equal parts (never
@@ -3181,7 +4002,7 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 			float Rate = FMath::Clamp(FMath::Sqrt(FMath::Max(Ratio, 0.f)), bRun ? 0.85f : 0.8f, bRun ? 1.25f : 1.3f);
 			const float Stride = FMath::Clamp(Ratio / Rate, 0.4f, 1.3f);
 			Rate = FMath::Clamp(Ratio / Stride, 0.3f, 2.2f);
-			Play(bRun ? TEXT("Run") : TEXT("Walk"), true, Rate);
+			Play(bRun ? PeopleClip::Run : PeopleClip::Walk, true, Rate);
 			if (Legs)
 			{
 				Legs->SetStride(Stride);
@@ -3189,35 +4010,35 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		}
 		else if (bRun)
 		{
-			Play(TEXT("Run"), true, FMath::Clamp(Speed / (260.f * S), 0.6f, 1.6f));
+			Play(PeopleClip::Run, true, FMath::Clamp(Speed / (260.f * S), 0.6f, 1.6f));
 		}
 		else
 		{
-			Play(TEXT("Walk"), true, FMath::Clamp(Speed / (bShared ? 93.f * S : 75.f), 0.3f, 2.5f));
+			Play(PeopleClip::Walk, true, FMath::Clamp(Speed / (bShared ? 93.f * S : 75.f), 0.3f, 2.5f));
 		}
 		break;
 	}
-	case EPersonPose::Talk: PlayVaried(TEXT("Talk"), { TEXT("Talk"), TEXT("Talk"), TEXT("Nod"), TEXT("Talk"), TEXT("FoldArms") }); break;
-	case EPersonPose::Look: PlayVaried(TEXT("Look"), { TEXT("StandIdle"), TEXT("StandIdle"), TEXT("FoldArms") }, 0.8f); break;
-	case EPersonPose::Sit: PlayVaried(TEXT("Sit"), { TEXT("SitIdle"), TEXT("SitIdle"), TEXT("SitTalk") }); break;
+	case EPersonPose::Talk: PlayVaried(PeopleClip::Talk, { PeopleClip::Talk, PeopleClip::Talk, PeopleClip::Nod, PeopleClip::Talk, PeopleClip::FoldArms }); break;
+	case EPersonPose::Look: PlayVaried(PeopleClip::Look, { PeopleClip::StandIdle, PeopleClip::StandIdle, PeopleClip::FoldArms }, 0.8f); break;
+	case EPersonPose::Sit: PlayVaried(PeopleClip::Sit, { PeopleClip::SitIdle, PeopleClip::SitIdle, PeopleClip::SitTalk }); break;
 	case EPersonPose::Computer:
 		if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 		{
 			Anim->SetComputer(ComputerStyle);
-			Playing = TEXT("Computer");
+			Playing = PeopleClip::Computer;
 			break;
 		}
-		Play(TEXT("Computer"), true);
+		Play(PeopleClip::Computer, true);
 		break;
 	case EPersonPose::Shovel:
 		// pushing the scraper (UAL Push_Loop's legs, blender/humans/push_clip.py's arms): 0.36 m/s at rate 1
-		if (Clip(TEXT("Push")))
+		if (Clip(PeopleClip::Push))
 		{
-			Play(TEXT("Push"), true, FMath::Clamp(Speed / (36.f * S), 0.5f, 1.6f));
+			Play(PeopleClip::Push, true, FMath::Clamp(Speed / (36.f * S), 0.5f, 1.6f));
 		}
 		else
 		{
-			Play(TEXT("Walk"), true, 0.4f);
+			Play(PeopleClip::Walk, true, 0.4f);
 		}
 		break;
 	case EPersonPose::Skate:
@@ -3228,32 +4049,32 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		{
 			if (SharedWalk < 0)
 			{
-				if (const UAnimSequence* W = Clip(TEXT("Walk"))) SharedWalk = W->GetName().StartsWith(TEXT("A_Human")) ? 1 : 0;
+				if (const UAnimSequence* W = Clip(PeopleClip::Walk)) SharedWalk = W->GetName().StartsWith(TEXT("A_Human")) ? 1 : 0;
 			}
-			Play(TEXT("Walk"), true, FMath::Clamp(Speed / ((SharedWalk == 1 ? 93.f * S : 75.f) * 3.f), 0.3f, 1.6f));
+			Play(PeopleClip::Walk, true, FMath::Clamp(Speed / ((SharedWalk == 1 ? 93.f * S : 75.f) * 3.f), 0.3f, 1.6f));
 		}
 		else
 		{
-			PlayVaried(TEXT("Stand"), { TEXT("StandIdle"), TEXT("StandIdle"), TEXT("FoldArms") });
+			PlayVaried(PeopleClip::Stand, { PeopleClip::StandIdle, PeopleClip::StandIdle, PeopleClip::FoldArms });
 		}
 		break;
 	case EPersonPose::Walrus:
 		// in the water to the shoulders (Location lowered above): the idle, standing still
-		Play(TEXT("StandIdle"), true);
+		Play(PeopleClip::StandIdle, true);
 		break;
-	case EPersonPose::Eat: Play(TEXT("Eat"), true); break;
-	case EPersonPose::Read: Play(TEXT("Read"), true); break;
-	case EPersonPose::Sleep: Play(TEXT("Sleep"), true); break;
+	case EPersonPose::Eat: Play(PeopleClip::Eat, true); break;
+	case EPersonPose::Read: Play(PeopleClip::Read, true); break;
+	case EPersonPose::Sleep: Play(PeopleClip::Sleep, true); break;
 	case EPersonPose::Work:
 		if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 		{
 			Anim->SetComputer(WorkStyle);
-			Playing = TEXT("Computer");
+			Playing = PeopleClip::Computer;
 			break;
 		}
-		Play(TEXT("Computer"), true);
+		Play(PeopleClip::Computer, true);
 		break;
-	default: PlayVaried(TEXT("Stand"), { TEXT("StandIdle"), TEXT("StandIdle"), TEXT("FoldArms") }); break;
+	default: PlayVaried(PeopleClip::Stand, { PeopleClip::StandIdle, PeopleClip::StandIdle, PeopleClip::FoldArms }); break;
 	}
 }
 
@@ -3377,13 +4198,17 @@ void ANpcBody::BuildBlanket()
 	}
 	// a fresh mesh every time (the old one goes to GC): rebuilding a mesh that is drawn flushes the renderer and hitches
 	{
-		BlanketMesh = NewObject<UStaticMesh>(this);
+		// never saved or copied into a PIE world, as every runtime-built mesh here
+		BlanketMesh = NewObject<UStaticMesh>(this, NAME_None, RF_Transient | RF_DuplicateTransient | RF_TextExportTransient);
 		// looked up per blanket, never kept in a static: after a load opens the level again the old pointer was freed (crash)
 		UMaterialInterface* Linen = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Academgorodok/Materials/MI_AC_FLinen.MI_AC_FLinen"));
 		BlanketMesh->GetStaticMaterials().Add(FStaticMaterial(Linen ? Linen : UMaterial::GetDefaultMaterial(MD_Surface)));
 	}
 	UStaticMesh::FBuildMeshDescriptionsParams Params;
+	Params.bMarkPackageDirty = false;
 	Params.bBuildSimpleCollision = false;
+	// the default commits a copy of the description into the mesh (editor builds), one more for every blanket made
+	Params.bCommitMeshDescription = false;
 	Params.bFastBuild = true;
 	BlanketMesh->BuildFromMeshDescriptions({ &MD }, Params);
 	Blanket->SetStaticMesh(BlanketMesh);

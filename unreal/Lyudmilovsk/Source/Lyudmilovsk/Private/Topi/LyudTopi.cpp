@@ -1,4 +1,5 @@
 #include "Topi/LyudTopi.h"
+#include "LyudMath.h"
 
 #include "TopiModel.h"
 #include "Topi/LyudTopiMind.h"
@@ -162,11 +163,6 @@ namespace
 		return Data;
 	}
 
-	float TopiSmooth(float T)
-	{
-		T = FMath::Clamp(T, 0.f, 1.f);
-		return T * T * (3.f - 2.f * T);
-	}
 }
 
 struct ALyudTopi::FState
@@ -692,6 +688,17 @@ void ALyudTopi::FinishBuilt(double BudgetMs)
 			const double D2 = DX * DX + DY * DY;
 			if (Chunk.GrassNext < 4 && Chunk.bShown && Time - Chunk.ShownAt > 2.0 && D2 < Reach * Reach)
 			{
+				// the async cook can take longer than 2 s: until the chunk's own collision answers a probe at the quarter's
+				// middle, wait (traced too early, the tufts landed on the ground under the sand)
+				const int32 NextQ = Chunk.GrassNext;
+				const double PX = (Chunk.IX + 0.25 + 0.5 * (NextQ & 1)) * Size, PY = (Chunk.IY + 0.25 + 0.5 * (NextQ >> 1)) * Size;
+				const FVector Probe = ToWorld(PX, PY, Model().Height(PX, PY));
+				FHitResult ProbeHit;
+				if (!Chunk.Mesh.IsValid() || !Chunk.Mesh->LineTraceComponent(ProbeHit, Probe + FVector(0.0, 0.0, 5000.0),
+					Probe - FVector(0.0, 0.0, 5000.0), FCollisionQueryParams(SCENE_QUERY_STAT(TopiGrassProbe), true)))
+				{
+					continue;
+				}
 				GrowGrass(Key, Chunk.GrassNext++);
 				break;
 			}
@@ -830,7 +837,7 @@ void ALyudTopi::BuildRiver()
 			const double Down = Reach - S * Step;
 			FVector2D Side;
 			const FVector2D Mid = Stream(Down, Side);
-			const float K = TopiSmooth(float(S) / 60.f) * (1.f - TopiSmooth(float(S - Steps + 60) / 60.f));
+			const float K = LyudMath::Smooth01(float(S) / 60.f) * (1.f - LyudMath::Smooth01(float(S - Steps + 60) / 60.f));
 			for (int32 A = 0; A < Across; ++A)
 			{
 				const double W = -1.0 + 2.0 * A / (Across - 1);
@@ -868,7 +875,7 @@ void ALyudTopi::BuildRiver()
 			const double Down = Reach - S * GStep;
 			FVector2D Side;
 			const FVector2D Mid = Stream(Down, Side);
-			const float K = TopiSmooth(float(S) / 30.f) * (1.f - TopiSmooth(float(S - GSteps + 30) / 30.f));
+			const float K = LyudMath::Smooth01(float(S) / 30.f) * (1.f - LyudMath::Smooth01(float(S - GSteps + 30) / 30.f));
 			for (int32 H = 0; H < 3; ++H)
 			{
 				V.Add(Local(Mid.X, Mid.Y, LyudTopi::RiverZ + Heights[H]));
@@ -994,7 +1001,7 @@ void ALyudTopi::UpdateLook(float DeltaSeconds, const FVector& Eye)
 		}
 		if (State->Sky.IsValid())
 		{
-			Target = TopiSmooth((-1.5f - State->Sky->SunAltitude()) / 5.5f);
+			Target = LyudMath::Smooth01((-1.5f - State->Sky->SunAltitude()) / 5.5f);
 		}
 	}
 	NightNow = Pinned >= 0.f ? Target : FMath::FInterpConstantTo(NightNow, Target, DeltaSeconds, 0.5f);

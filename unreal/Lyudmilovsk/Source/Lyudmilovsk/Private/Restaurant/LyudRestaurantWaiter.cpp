@@ -407,9 +407,26 @@ void ALyudRestaurant::PoseWaiter(float DeltaTime, bool bWalking)
 		FVector Palm = FVector::UpVector;
 		FVector Finger = (Right * -S * 0.6f + Fwd * 0.5f).GetSafeNormal();
 		float Radius = 0.9f;
-		if (Side == 1 && Waiter == EWaiter::SetDown && OnTray.Num() > 0 && OnTray[0])
+		// the dish in the right hand: the one being set down, or the empty plate being cleared (as Collect picks it)
+		const ALyudRestDish* HandDish = nullptr;
+		if (Side == 1 && Waiter == EWaiter::SetDown && OnTray.Num() > 0)
 		{
-			const ALyudRestDish* D = OnTray[0];
+			HandDish = OnTray[0];
+		}
+		else if (Side == 1 && Waiter == EWaiter::Collect)
+		{
+			for (const ALyudRestDish* Hd : HeroDishes)
+			{
+				if (Hd && Hd->IsEmpty() && !Hd->IsEating())
+				{
+					HandDish = Hd;
+					break;
+				}
+			}
+		}
+		if (HandDish)
+		{
+			const ALyudRestDish* D = HandDish;
 			const FVector C = D->GetActorLocation() + FVector(0.f, 0.f, D->BottomZ());
 			const FVector Toward = (WaiterPos - C).GetSafeNormal2D();
 			Grip = C + Toward * D->Radius() + FVector(0.f, 0.f, 1.f);
@@ -417,6 +434,19 @@ void ALyudRestaurant::PoseWaiter(float DeltaTime, bool bWalking)
 			Palm = -Toward;
 			Finger = (-Toward * 0.4f + FVector(0, 0, -0.9f)).GetSafeNormal();
 			Radius = 0.7f;
+		}
+		else if (Side == 1 && Waiter == EWaiter::SetDown && Job == EJob::Bill && BillFolder && OnTray.Num() == 0)
+		{
+			// the bill's folder pinched at its near edge from above, the fingers over it
+			const UStaticMeshComponent* FC = BillFolder->GetStaticMeshComponent();
+			const FVector C = FC ? FC->Bounds.Origin : BillFolder->GetActorLocation();
+			const float Half = FC ? (float)FMath::Min(FC->Bounds.BoxExtent.X, FC->Bounds.BoxExtent.Y) : 8.f;
+			const FVector Toward = (WaiterPos - C).GetSafeNormal2D();
+			Grip = C + Toward * Half + FVector(0.f, 0.f, 0.5f);
+			Axis = FVector::CrossProduct(Toward, FVector::UpVector).GetSafeNormal();
+			Palm = FVector(0.f, 0.f, -1.f);
+			Finger = (-Toward * 0.8f + FVector(0, 0, -0.3f)).GetSafeNormal();
+			Radius = 0.4f;
 		}
 		H.Weight = 1.f;
 		H.Grip = CS.InverseTransformPosition(Grip);
@@ -585,6 +615,10 @@ void ALyudRestaurant::TickWaiter(float DeltaTime)
 			{
 				SetFrom = OnTray[0]->GetActorTransform();
 			}
+			else if (BillFolder)
+			{
+				SetFrom = BillFolder->GetActorTransform();
+			}
 		}
 		break;
 	case EWaiter::SetDown:
@@ -611,12 +645,18 @@ void ALyudRestaurant::TickWaiter(float DeltaTime)
 				PlanPath(WaiterHome);
 				break;
 			}
+			// the folder from the tray to its place in the right hand, in an arc as a dish (it sat on the tray and then
+			// jumped onto the table with the hands still at the tray)
+			const FTable& Tb = Tables[HeroTableIx];
+			const int32 Seat = HeroSeatIx >= 0 ? HeroSeatIx : Tb.Seats[0];
+			FTransform At = PlaceTransform(Seat, 2, *FindDish(Menu()[0].Id));
+			At.AddToTranslation(FVector(0, 0, 0.3f));
+			const float BillA = FMath::SmoothStep(0.f, 1.f, FMath::Clamp(WaiterT / LyudRestWaiter::SetSeconds, 0.f, 1.f));
+			FVector BillP = FMath::Lerp(SetFrom.GetLocation(), At.GetLocation(), BillA);
+			BillP.Z += FMath::Sin(BillA * PI) * 6.f;
+			BillFolder->SetActorLocationAndRotation(BillP, FQuat::Slerp(SetFrom.GetRotation(), At.GetRotation(), BillA));
 			if (WaiterT >= LyudRestWaiter::SetSeconds)
 			{
-				const FTable& Tb = Tables[HeroTableIx];
-				const int32 Seat = HeroSeatIx >= 0 ? HeroSeatIx : Tb.Seats[0];
-				FTransform At = PlaceTransform(Seat, 2, *FindDish(Menu()[0].Id));
-				At.AddToTranslation(FVector(0, 0, 0.3f));
 				BillFolder->SetActorTransform(At);
 				bBillServed = true;
 				Effect(TEXT("rest_coins"), At.GetLocation(), 0.6f);
@@ -717,7 +757,12 @@ void ALyudRestaurant::TickWaiter(float DeltaTime)
 	}
 	case EWaiter::Collect:
 	{
-		// the empty plates onto the tray, one at a time
+		// the empty plates onto the tray, one at a time, facing the table (as setting down)
+		if (Tables.IsValidIndex(JobTable))
+		{
+			const FVector ToTable = ToWorld(Tables[JobTable].At) - WaiterPos;
+			WaiterYaw = FMath::FixedTurn(WaiterYaw, FMath::RadiansToDegrees(FMath::Atan2(ToTable.Y, ToTable.X)), 300.f * DeltaTime);
+		}
 		ALyudRestDish* Empty = nullptr;
 		for (ALyudRestDish* D : HeroDishes)
 		{
@@ -726,6 +771,18 @@ void ALyudRestaurant::TickWaiter(float DeltaTime)
 				Empty = D;
 				break;
 			}
+		}
+		if (Empty)
+		{
+			// lifted off the table onto the tray in the right hand, in an arc (it jumped from the table onto the tray with both
+			// hands at the tray's rim)
+			const FTransform From = Empty->RestTransform();
+			const FTransform TrayT = TrayWorld();
+			const FVector To = TrayT.TransformPosition(FVector(0.f, 0.f, 1.2f - Empty->BottomZ()));
+			const float LiftA = FMath::SmoothStep(0.f, 1.f, FMath::Clamp(WaiterT / (LyudRestWaiter::SetSeconds * 0.8f), 0.f, 1.f));
+			FVector P = FMath::Lerp(From.GetLocation(), To, LiftA);
+			P.Z += FMath::Sin(LiftA * PI) * 6.f;
+			Empty->SetActorLocationAndRotation(P, FQuat::Slerp(From.GetRotation(), TrayT.GetRotation(), LiftA));
 		}
 		if (WaiterT >= LyudRestWaiter::SetSeconds * 0.8f)
 		{

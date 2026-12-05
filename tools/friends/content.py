@@ -160,6 +160,18 @@ GIFTS = [
     ("dish_herring_potatoes", ["sea", "elder", "adult"]),
     ("dish_draniki", ["kid", "teen", "elder", "warm"]),
     ("dish_carrot_salad", ["kid", "tidy", "elder"]),
+    # things with no other use (tools/city/item_sinks_audit.py): a cake of soap; what the crows and jays bring the hero
+    # (docs/corvids.md): a button for a needlewoman, an old coin for a boy or a collector, a hazelnut for a bird feeder;
+    # the magpie's treasures for a child's secret box (a bottle cap for the game of caps, a ring that fits no finger but a
+    # child's, a sweet's foil smoothed flat), a pine cone for a child's crafts or a painter's still life
+    ("soap", ["tidy", "elder"]),
+    ("find_button", ["knitter", "tidy"]),
+    ("find_coin", ["kid", "curious"]),
+    ("find_hazelnut", ["feeder", "kid"]),
+    ("find_bottlecap", ["kid", "teen"]),
+    ("find_ring", ["kid", "warm"]),
+    ("find_foil", ["kid", "artist"]),
+    ("find_pinecone", ["kid", "artist"]),
 ]
 
 # --- tea at home: the ten open-home owners (their homes: tools/city/content/strings/homes.json) ----------------------

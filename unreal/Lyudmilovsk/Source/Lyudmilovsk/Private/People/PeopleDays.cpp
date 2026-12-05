@@ -49,8 +49,8 @@ namespace LyudPeople
 
 		bool InHoursOf(float From, float To, float H)
 		{
-			From = std::fmod(From + 48.f, 24.f);
-			To = std::fmod(To + 48.f, 24.f);
+			From = FWorld::Wrap24(From + 48.f);
+			To = FWorld::Wrap24(To + 48.f);
 			return From <= To ? (H >= From && H < To) : (H >= From || H < To);
 		}
 

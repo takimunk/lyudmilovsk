@@ -152,7 +152,14 @@ void ALyudTrain::Setup(ULyudRailwaySubsystem* InRailway, int32 InIndex)
 	{
 		Sounds.Add(N, RailSound(N));
 	}
+	// hidden until Place shows it, its floors off with it: bWasVisible was left true, so a train out on the line at the
+	// start (a game loaded on the ride, a session begun mid-run) stayed invisible, floors solid, until its next tunnel
 	SetActorHiddenInGame(true);
+	for (UBoxComponent* B : Floors)
+	{
+		B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+	bWasVisible = false;
 }
 
 void ALyudTrain::BuildCar(int32 C)
@@ -339,6 +346,25 @@ void ALyudTrain::BuildCar(int32 C)
 			Box(FVector((Edges[K] + Edges[K + 1]) * 0.5, Side * 137.0, 260.0), FVector((Edges[K + 1] - Edges[K]) * 0.5, 4.0, 140.0));
 		}
 	}
+	// the doorways' shut leaves: a box each, solid while the doors are shut (UpdateDoors), so nobody walks out of a
+	// moving car through them into the sea (the leaves are meshes without collision)
+	for (FDoor& D : Doors)
+	{
+		if (D.Car != C)
+		{
+			continue;
+		}
+		UBoxComponent* G = NewObject<UBoxComponent>(this);
+		G->SetupAttachment(Root);
+		G->SetBoxExtent(FVector(60.0, 4.0, 140.0));
+		G->SetCollisionProfileName(UCollisionProfile::BlockAllDynamic_ProfileName);
+		G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		G->SetCanEverAffectNavigation(false);
+		G->RegisterComponent();
+		G->SetRelativeLocation(FVector(D.X * 100.0, D.Side * 137.0, 260.0));
+		AddInstanceComponent(G);
+		D.Gate = G;
+	}
 	for (int32 E = -1; E <= 1; E += 2)
 	{
 		// the end toward a neighbouring car (car C couples to C + 1 at -X and to C - 1 at +X) has the gangway's door:
@@ -409,6 +435,14 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 		{
 			B->SetCollisionEnabled(bShow ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 		}
+		for (const FDoor& D : Doors)
+		{
+			if (UBoxComponent* G = D.Gate.Get())
+			{
+				const bool bShut = D.Side >= 0 || DoorOpen < 0.5f;
+				G->SetCollisionEnabled(bShow && bShut ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+			}
+		}
 		bWasVisible = bShow;
 	}
 	// the cars along the line (car 0 leads outbound); hidden (nobody aboard), only where they are along it: moving ~35
@@ -418,7 +452,14 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 	for (int32 C = 0; C < Cars.Num(); C++)
 	{
 		const double Off = (double(Cars.Num() - 1) * 0.5 - C) * (CarLength + CarGap);
+		const double WasS = Cars[C].S;
 		Cars[C].S = Info.S + Off;
+		if (bShow && bCarsPlaced && !bJustShown && Cars[C].S == WasS)
+		{
+			// standing (a halt's dwell, laid up): already there, no two line lookups and ~35 child transforms a car
+			Old.Add(Cars[C].Root->GetComponentTransform());
+			continue;
+		}
 		if (bShow)
 		{
 			const FTransform T = CarFrame(Cars[C].S);
@@ -427,6 +468,7 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 			Cars[C].Root->SetWorldTransform(T, false, nullptr, bJustShown ? ETeleportType::TeleportPhysics : ETeleportType::None);
 		}
 	}
+	bCarsPlaced |= bShow;
 	if (!bShow)
 	{
 		// gone into the tunnel or the haze: its loops stop with it (they kept playing from the tunnel's end, under the
@@ -445,8 +487,17 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 	UpdateDoors(DeltaSeconds);
 	UpdateLights();
 	UpdateSound(DeltaSeconds, Prev);
-	// the wheels in the water (wake and spray)
-	if (Wake)
+	// the wheels in the water (wake and spray). Standing, or far past what the wake, the hiss and the gulls (600 m) ask
+	// of it, with nothing of it left to draw: no line lookups and sea samples for each of the train's wheels every frame
+	bool bWakeRests = false;
+	if (Wake && Wake->IsIdle() && Cars.Num() > 0 && Cars[Cars.Num() / 2].Root)
+	{
+		const APlayerCameraManager* WakeCam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+		const FVector CamAt = WakeCam ? WakeCam->GetCameraLocation() : FVector::ZeroVector;
+		bWakeRests = FMath::Abs(Info.Speed) < 0.1f
+			|| FVector::DistSquared(Cars[Cars.Num() / 2].Root->GetComponentLocation(), CamAt) > FMath::Square(90000.0);
+	}
+	if (Wake && !bWakeRests)
 	{
 		TArray<FVector>& Pts = WakeWheels;
 		Pts.Reset();
@@ -574,6 +625,14 @@ void ALyudTrain::UpdateDoors(float DeltaSeconds)
 	{
 		const float Open = D.Side < 0 ? E : 0.f;
 		const double Hw = 1.40 - 0.03;
+		if (UBoxComponent* G = D.Gate.Get())
+		{
+			const ECollisionEnabled::Type Want = Open < 0.5f ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision;
+			if (G->GetCollisionEnabled() != Want)
+			{
+				G->SetCollisionEnabled(Want);
+			}
+		}
 		if (UStaticMeshComponent* A = D.LeafA.Get())
 		{
 			A->SetRelativeLocation(FVector((D.X - LeafX - 0.60 * Open) * 100.0, D.Side * Hw * 100.0, 115.0));
@@ -583,7 +642,7 @@ void ALyudTrain::UpdateDoors(float DeltaSeconds)
 			B->SetRelativeLocation(FVector((D.X + LeafX + 0.60 * Open) * 100.0, D.Side * Hw * 100.0, 115.0));
 		}
 	}
-	// the doorway's collision: the side wall boxes leave the openings free already; shut leaves block nothing yet
+	// the doorway's collision: the side wall boxes leave the openings free, each doorway's Gate (BuildCar) shuts it
 }
 
 void ALyudTrain::UpdateLights()
@@ -600,11 +659,22 @@ void ALyudTrain::UpdateLights()
 	const float Alt = S ? S->SunAltitude() : 20.f;
 	const float Dark = FMath::Clamp((4.f - Alt) / 8.f, 0.f, 1.f);       // 0 day .. 1 night
 	const float Dusk = FMath::Clamp((12.f - Alt) / 14.f, 0.f, 1.f);
+	const int32 LeadCar = Info.Dir >= 0 ? 0 : Cars.Num() - 1;
+	// a hundredth of the twilight is about a one per cent step of the lamps' brightness, too small to see; the full day
+	// and night values (0 and 1) are always reached exactly
+	auto Near = [](float Now, float Was) { return Now == Was || (FMath::Abs(Now - Was) < 0.01f && Now > 0.f && Now < 1.f); };
+	if (LeadCar == LitLead && CarMats.Num() == LitCars && Near(Dusk, LitDusk) && Near(Dark, LitDark))
+	{
+		return;
+	}
+	LitDusk = Dusk;
+	LitDark = Dark;
+	LitLead = LeadCar;
+	LitCars = CarMats.Num();
 	for (UPointLightComponent* L : CabinLights)
 	{
 		L->SetIntensity(150.f + 520.f * Dusk + 600.f * Dark);
 	}
-	const int32 LeadCar = Info.Dir >= 0 ? 0 : Cars.Num() - 1;
 	for (int32 C = 0; C < CarMats.Num(); C++)
 	{
 		const bool bLead = C == LeadCar;
@@ -645,23 +715,58 @@ void ALyudTrain::UpdateSound(float DeltaSeconds, const FLyudTrainInfo& Prev)
 			Through = FMath::Lerp(0.06f, 1.f, Scape->GetOutdoors());
 		}
 	}
+	// each setter sends a command to the audio thread: only when the value moved enough to be heard (standing at a
+	// halt or running at line speed, nothing moves)
+	auto Send = [](UAudioComponent* A, float Volume, float Pitch, float& SentVolume, float& SentPitch)
+	{
+		if (FMath::Abs(Volume - SentVolume) > 0.004f)
+		{
+			SentVolume = Volume;
+			A->SetVolumeMultiplier(Volume);
+		}
+		if (FMath::Abs(Pitch - SentPitch) > 0.002f)
+		{
+			SentPitch = Pitch;
+			A->SetPitchMultiplier(Pitch);
+		}
+	};
 	if (Motor)
 	{
-		if (!Motor->IsPlaying() && Info.bInService)
+		// out of service it was at volume 0 and kept playing: stopped instead
+		if (!Info.bInService)
 		{
-			Motor->Play();
+			if (Motor->IsPlaying())
+			{
+				Motor->Stop();
+			}
 		}
-		Motor->SetPitchMultiplier(0.45f + Speed / 16.f * 1.25f);
-		Motor->SetVolumeMultiplier(Through * (Info.bInService ? 0.12f + 0.5f * FMath::Min(1.f, Speed / 8.f) : 0.f));
+		else
+		{
+			Send(Motor, Through * (0.12f + 0.5f * FMath::Min(1.f, Speed / 8.f)), 0.45f + Speed / 16.f * 1.25f, SentMotorVolume, SentMotorPitch);
+			if (!Motor->IsPlaying())
+			{
+				Motor->Play();
+			}
+		}
 	}
 	if (Wheels)
 	{
-		if (!Wheels->IsPlaying() && Info.bInService)
+		// the rolling is silent standing still (a halt's dwell, the depot): stopped there, started again as it moves off
+		if (Speed < 0.02f)
 		{
-			Wheels->Play();
+			if (Wheels->IsPlaying())
+			{
+				Wheels->Stop();
+			}
 		}
-		Wheels->SetPitchMultiplier(0.7f + Speed / 16.f * 0.5f);
-		Wheels->SetVolumeMultiplier(Through * FMath::Min(1.f, Speed / 10.f) * 0.8f);
+		else if (Wheels->IsPlaying() || (Info.bInService && Speed > 0.05f))
+		{
+			Send(Wheels, Through * FMath::Min(1.f, Speed / 10.f) * 0.8f, 0.7f + Speed / 16.f * 0.5f, SentWheelsVolume, SentWheelsPitch);
+			if (!Wheels->IsPlaying())
+			{
+				Wheels->Play();
+			}
+		}
 	}
 	// ta-tan: each bogie over a rail joint
 	if (Speed > 0.5f)
@@ -876,7 +981,23 @@ int32 ALyudTrain::SeatInView() const
 	}
 	const FVector Eye = Cam->GetCameraLocation(), Look = Cam->GetCameraRotation().Vector();
 	const FVector Feet = Hero->GetActorLocation();
-	TArray<FVector> Taken;
+	auto InReach = [&](const FVector& Cushion)
+	{
+		return FVector::Dist2D(Cushion, Feet) <= 140.0 && FMath::Abs(Cushion.Z - Feet.Z) <= 150.0;
+	};
+	// The prompt asks this about seven times a second the whole ride, mostly with the player standing in a gangway or
+	// a vestibule away from the benches. The walk over all the town's bodies below (and its array) is only worth doing
+	// when some seat is within reach at all.
+	bool bAnyInReach = false;
+	for (int32 I = 0; I < Seats.Num() && !bAnyInReach; I++)
+	{
+		bAnyInReach = InReach(SeatWorld(I).TransformPosition(FVector(-24.0, 0.0, SeatHeight)));
+	}
+	if (!bAnyInReach)
+	{
+		return -1;
+	}
+	TArray<FVector, TInlineAllocator<64>> Taken;
 	for (TActorIterator<ANpcBody> It(GetWorld()); It; ++It)
 	{
 		if (!It->IsHidden())
@@ -890,7 +1011,7 @@ int32 ALyudTrain::SeatInView() const
 	{
 		const FTransform T = SeatWorld(I);
 		const FVector Cushion = T.TransformPosition(FVector(-24.0, 0.0, SeatHeight));
-		if (FVector::Dist2D(Cushion, Feet) > 140.0 || FMath::Abs(Cushion.Z - Feet.Z) > 150.0)
+		if (!InReach(Cushion))
 		{
 			continue;
 		}
@@ -925,6 +1046,11 @@ void ALyudTrain::OnUse()
 {
 	// a press that moves a talk on does not also sit him down or stand him up
 	if (!ANpcTalkDirector::UsePressed(GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, true))
+	{
+		return;
+	}
+	// nor under a page (the game screen, a shop, a reading): that E is the page's
+	if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this); UI && UI->IsOpen())
 	{
 		return;
 	}
@@ -1002,10 +1128,13 @@ FVector ALyudTrain::GetDoorPoint(int32 Door) const
 
 bool ALyudTrain::IsInside(const FVector& Location) const
 {
-	for (const FCar& C : Cars)
+	for (int32 C = 0; C < Cars.Num(); C++)
 	{
-		const FVector L = C.Root->GetComponentTransform().InverseTransformPosition(Location);
-		if (FMath::Abs(L.X) < CarLength * 50.0 && FMath::Abs(L.Y) < 140.0 && L.Z > 90.0 && L.Z < 420.0)
+		const FVector L = Cars[C].Root->GetComponentTransform().InverseTransformPosition(Location);
+		// the car, or its half of a gangway toward a coupled neighbour (as CarryPlayer): walking from car to car is no
+		// getting off (the passenger's ride ended there, the punched ticket with it, and the conductor fined him)
+		const double Reach = CarLength * 50.0 + ((L.X < 0.0 ? C + 1 < Cars.Num() : C > 0) ? CarGap * 50.0 + 5.0 : 0.0);
+		if (FMath::Abs(L.X) < Reach && FMath::Abs(L.Y) < 140.0 && L.Z > 90.0 && L.Z < 420.0)
 		{
 			return true;
 		}

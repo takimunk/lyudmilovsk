@@ -962,8 +962,19 @@ void UBirdFlightSubsystem::OnAfterLoad(ULyudSaveGame* Save)
 	{
 		QuitIn = 2.f;
 	}
-	if (!Save->ReadObject(SaveKey, this) || !bSavedAsBird)
+	if (!Save->ReadObject(SaveKey, this))
 	{
+		return;
+	}
+	if (!bSavedAsBird)
+	{
+		// loaded as the hero with a befriended bird: he can call it back (R) as before the save; the hero and his
+		// controller were known only from a flight in this session, so after a load R called nothing
+		if (APlayerController* PC = FirstPC(GetWorld()); PC && !LastSpecies.IsNone() && !Bird.IsValid())
+		{
+			Player = PC;
+			Hero = PC->GetPawn();
+		}
 		return;
 	}
 	if (APlayerController* PC = FirstPC(GetWorld()))
@@ -1127,6 +1138,7 @@ void UBirdFlightSubsystem::TickHero(float Dt)
 	APlayerController* PC = Player.Get();
 	if (Bird.IsValid() || !PC || LastSpecies.IsNone() || !Hero.IsValid() || PC->GetPawn() != Hero.Get())
 	{
+		bRecallArmed = false;
 		return;
 	}
 	// the hero again, with a befriended bird somewhere: in the water, swim ashore; ashore, hold R to call it
@@ -1159,8 +1171,10 @@ void UBirdFlightSubsystem::TickHero(float Dt)
 	const ULyudInventoryUI* Screen = ULyudInventoryUI::Get(this);
 	const ULyudGameMenuSubsystem* GameMenu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
 	const bool bHandFree = !(Screen && Screen->IsOpen()) && !(GameMenu && GameMenu->IsOpen()) && !PC->IsMoveInputIgnored()
-		&& !Hero->IsHidden() && !(HeroBody && HeroBody->IsOnBike());
-	const bool bR = bHandFree && PC->IsInputKeyDown(EKeys::R);
+		&& !Hero->IsHidden() && !(HeroBody && (HeroBody->IsOnBike() || HeroBody->IsLeadingBike()));
+	const bool bRDown = PC->IsInputKeyDown(EKeys::R);
+	bRecallArmed = bRecallArmed || !bRDown;
+	const bool bR = bRecallArmed && bHandFree && bRDown;
 	RecallHeld = bR ? RecallHeld + Dt : 0.f;
 	if (HintShowT > 0.f || bR)
 	{
@@ -1191,22 +1205,37 @@ bool UBirdFlightSubsystem::RecallBird()
 	FName Sp = LastSpecies;
 	int32 Id = -1;
 #if LYUD_HAS_BIRDLIFE
-	if (UBirdLifeSubsystem* Life = GetWorld()->GetSubsystem<UBirdLifeSubsystem>(); Life && LastClaimId >= 0)
+	UBirdLifeSubsystem* Life = GetWorld()->GetSubsystem<UBirdLifeSubsystem>();
+	if (Life && LastClaimId >= 0)
 	{
 		FBirdLifeInfo Info;
-		if (Life->GetBird(LastClaimId, Info))
+		// (the id from a save: in another season it may be another bird, never one of another species)
+		if (Life->GetBird(LastClaimId, Info) && (LastSpecies.IsNone() || Info.SpeciesId == LastSpecies))
 		{
 			Life->ClaimBird(LastClaimId);
 			Sp = Info.SpeciesId;
 			Id = LastClaimId;
+			bOurFemale = Info.bFemale;
 		}
 	}
 #endif
 	if (!BecomeSpecies(PC, Sp, Hand, Yaw.Yaw, FVector::ZeroVector, true, Shown))
 	{
+#if LYUD_HAS_BIRDLIFE
+		// not flown after all: the bird goes back to its life (claimed, it stayed hidden and the birds took the hero for a bird)
+		if (Life && Id >= 0)
+		{
+			Life->ReleaseBird(Id);
+		}
+#endif
 		return false;
 	}
 	ClaimedId = Id;
+	// its own body seen from outside is spawned anew: the same sex as when it was befriended
+	if (ABirdPawn* BP = Bird.Get(); BP && BP->GetOutsideBody() && Id >= 0)
+	{
+		BP->GetOutsideBody()->SetSex(bOurFemale ? EBirdSex::Female : EBirdSex::Male);
+	}
 	UE_LOG(LogTemp, Warning, TEXT("BIRD called back: %s"), *Sp.ToString());
 	return true;
 }

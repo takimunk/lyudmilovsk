@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "BirdTame.generated.h"
 
 class ABirdFeedBag;
@@ -24,7 +25,7 @@ struct FSlateBrush;
  * The words are string-table keys (ui.tame.*, ui.held.*); the bird's name is bird.<species_snake>.name.
  */
 UCLASS()
-class LYUDMILOVSK_API UBirdTameSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API UBirdTameSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -131,6 +132,8 @@ private:
 	EPhase Phase = EPhase::Idle;
 	float PhaseTime = 0.f;
 	int32 Focus = -1;
+	/** The feed the bird on the palm is eating (taken from the pocket when it is done, whatever the hand holds by then). */
+	FName EatFeed;
 	FVector OfferAt = FVector::ZeroVector;
 	FVector BirdOfferAt = FVector::ZeroVector;
 	float SayLeft = 0.f;

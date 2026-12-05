@@ -2,10 +2,13 @@
 // docs/transport.md "Halls v3".
 
 #include "Transport/LyudStationHall.h"
+#include "LyudJson.h"
+#include "../World/LyudDrawDistance.h"
 
 #include "Transport/LyudCableway.h"
 #include "Transport/LyudTransport.h"
 #include "Transport/LyudFrontDoor.h"
+#include "Doors/LyudDoor.h"
 #include "Audio/LyudSoundscape.h"
 #include "FrontDoor.h"
 #include "SLyudFrontDoorWidgets.h"
@@ -18,6 +21,7 @@
 #include "UI/LyudGameScreen.h"
 #include "HeroCharacter.h"
 #include "LyudInventory.h"
+#include "NpcDialogue.h"
 #include "LyudText.h"
 
 #include "Camera/PlayerCameraManager.h"
@@ -25,6 +29,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/WidgetComponent.h"
+#include "UI/LyudWidgetComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -92,20 +97,6 @@ namespace
 			}
 		}
 		return Out;
-	}
-
-	FVector StationHallVec(const TSharedPtr<FJsonObject>& O, const TCHAR* Key)
-	{
-		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
-		FVector V = FVector::ZeroVector;
-		if (O.IsValid() && O->TryGetArrayField(Key, A))
-		{
-			for (int32 I = 0; I < A->Num() && I < 3; I++)
-			{
-				V[I] = (*A)[I]->AsNumber();
-			}
-		}
-		return V;
 	}
 
 	FString ModelPath(const FString& Model)
@@ -207,7 +198,7 @@ void ALyudStationHall::Setup(ALyudCableway* InWay, int32 InStation, const FStrin
 			UPointLightComponent* L = NewObject<UPointLightComponent>(this);
 			L->SetupAttachment(RootComponent);
 			L->SetMobility(EComponentMobility::Movable);
-			L->SetRelativeLocation(StationHallVec(O, TEXT("at")));
+			L->SetRelativeLocation(LyudJson::Vec3Upto(O, TEXT("at")));
 			L->SetIntensityUnits(ELightUnits::Lumens);
 			L->SetIntensity(O->HasField(TEXT("lumens")) ? O->GetNumberField(TEXT("lumens")) : 800.f);
 			L->SetAttenuationRadius(O->HasField(TEXT("radius")) ? O->GetNumberField(TEXT("radius")) : 600.f);
@@ -218,7 +209,7 @@ void ALyudStationHall::Setup(ALyudCableway* InWay, int32 InStation, const FStrin
 			L->SetVisibility(false);
 			L->RegisterComponent();
 			Lights.Add(L);
-			Sum += StationHallVec(O, TEXT("at"));
+			Sum += LyudJson::Vec3Upto(O, TEXT("at"));
 		}
 	}
 	Middle = C.TransformPosition(Lights.Num() ? FVector(Sum.X / Lights.Num(), Sum.Y / Lights.Num(), 150.f) : FVector(0, 0, 150.f));
@@ -233,7 +224,7 @@ void ALyudStationHall::Setup(ALyudCableway* InWay, int32 InStation, const FStrin
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			FSlot S;
-			S.At = C.TransformPosition(StationHallVec(O, TEXT("at")));
+			S.At = C.TransformPosition(LyudJson::Vec3Upto(O, TEXT("at")));
 			S.Yaw = C.Rotator().Yaw + O->GetNumberField(TEXT("yaw"));
 			if (bSeat)
 			{
@@ -259,7 +250,7 @@ void ALyudStationHall::Setup(ALyudCableway* InWay, int32 InStation, const FStrin
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			FPerson P;
 			P.Role = FName(*O->GetStringField(TEXT("role")));
-			P.At = C.TransformPosition(StationHallVec(O, TEXT("at")));
+			P.At = C.TransformPosition(LyudJson::Vec3Upto(O, TEXT("at")));
 			P.Yaw = C.Rotator().Yaw + O->GetNumberField(TEXT("yaw"));
 			P.Pose = (uint8)(P.Role == TEXT("attendant") ? EPersonPose::Look : EPersonPose::Stand);
 			StaffPlan.Add(P);
@@ -268,7 +259,7 @@ void ALyudStationHall::Setup(ALyudCableway* InWay, int32 InStation, const FStrin
 	const TSharedPtr<FJsonObject>* Counter = nullptr;
 	if (Hall->TryGetObjectField(TEXT("counter"), Counter))
 	{
-		CounterAt = C.TransformPosition(StationHallVec(*Counter, TEXT("at")));
+		CounterAt = C.TransformPosition(LyudJson::Vec3Upto(*Counter, TEXT("at")));
 		(*Counter)->TryGetStringField(TEXT("shop"), Shop);
 	}
 	// the models (halls.py: away townsfolk, each with a pool model to fall back on)
@@ -541,6 +532,9 @@ bool ALyudStationHall::SpawnPerson(FPerson& P)
 	}
 	B->Tags.Add(TEXT("StationHall"));
 	B->Mesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	// its people stand until the camera is 50 m off (PeopleOff), seen across the hall and through its glass: posed every
+	// frame within ~20 m, as the townsfolk are
+	B->UseCrowdUpdateRate();
 	B->Drive(P.At, P.Yaw, (EPersonPose)P.Pose, 0, 0.f, P.SeatHeight, 0.f, true);
 	P.Body = B;
 	Bodies.Add(B);
@@ -1108,6 +1102,16 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 			}
 		}
 	}
+	// the vestibule's door in view takes E (ULyudDoorSubsystem): the staff and the desk behind it step aside, or one press
+	// both swung the door and opened the map or stamped the card
+	if (Best >= 0)
+	{
+		if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this); Doors && Doors->DoorInView())
+		{
+			Best = -1;
+			BestP = nullptr;
+		}
+	}
 	// the barista's prompt names his usual; the attendant's is the card's until he has one
 	FName Usual = NAME_None;
 	int32 UsualPrice = 0;
@@ -1130,9 +1134,16 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 	}
 	const bool bCardFirst = Best == 1 && bFront && FrontDoor && !FrontDoor->HasCard();
 	const int32 Shown = Best == 0 && Usual != NAME_None ? 10 : Best == 1 && bCardFirst ? 11 : Best;
+	// a language switch (the menu) rewrites the prompt too: the shown key alone doesn't change
+	static FString PromptLangSeen;
+	if (Prompted >= 0 && PromptLangSeen != LyudText::Language())
+	{
+		Prompted = -2;      // differs from any Shown (-1 included): set again below, or cleared
+	}
 	if (Shown != Prompted && UI)
 	{
 		Prompted = Shown;
+		PromptLangSeen = LyudText::Language();
 		FText Text = FText::GetEmpty();
 		switch (Shown)
 		{
@@ -1154,6 +1165,7 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 	{
 		return;
 	}
+	// E below as the talk's asks (only a talk going on holds it: the staff in front of him must not hold every press)
 	auto Done = [&]()
 	{
 		Prompted = -1;
@@ -1185,7 +1197,7 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 			BestP->Pose = (uint8)EPersonPose::Work;
 		}
 	}
-	else if (Best == 0 && Usual != NAME_None && PC->WasInputKeyJustPressed(EKeys::E))
+	else if (Best == 0 && Usual != NAME_None && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		FrontDoor->BuyUsual(CounterKey, Usual, UsualPrice, BestP->Body.Get(), BestP->Pid);
 		if (BestP->Body.IsValid())
@@ -1196,7 +1208,7 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		}
 		Done();
 	}
-	else if (Best == 1 && PC->WasInputKeyJustPressed(EKeys::E))
+	else if (Best == 1 && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		if (bCardFirst)
 		{
@@ -1215,19 +1227,19 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		}
 		Done();
 	}
-	else if (Best == 2 && PC->WasInputKeyJustPressed(EKeys::E))
+	else if (Best == 2 && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		FrontDoor->Punch(Station, PunchAt);
 		Done();
 	}
-	else if (Best == 3 && PC->WasInputKeyJustPressed(EKeys::E))
+	else if (Best == 3 && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		// the attendant (when on shift) says whose it is; without them he takes it all the same
 		FrontDoor->TakeFromShelf(Attendant ? Attendant->Body.Get() : nullptr, Attendant ? Attendant->Pid : -1);
 		ShelfShown = -1;
 		Done();
 	}
-	else if (Best == 4 && PC->WasInputKeyJustPressed(EKeys::E) && Clock > BellQuiet)
+	else if (Best == 4 && ANpcTalkDirector::UsePressed(PC, true) && Clock > BellQuiet)
 	{
 		// nobody comes: the hall opens in the morning
 		BellQuiet = Clock + 2.5f;
@@ -1402,6 +1414,10 @@ UStaticMeshComponent* ALyudStationHall::PropBox(const FVector& At, const FRotato
 	}
 	C->SetCastShadow(SizeCm.GetMax() > 40.f);
 	C->bAffectDistanceFieldLighting = false;
+	// The hall's small props (the ticket punch, the timetable board, the lost-property shelf) are seen only inside it, so
+	// they take the interior draw distance (World/LyudDrawDistance.h: 40..80 m, 16..32 m on Low) from the cube's sphere
+	// at their size, instead of being tested and drawn from anywhere in town.
+	LyudDraw::Apply(C, LyudDraw::InteriorCm(LyudDraw::RadiusCm(Cube, (float)SizeCm.GetMax() / 100.f)));
 	C->RegisterComponent();
 	Props.Add(C);
 	return C;
@@ -1546,7 +1562,8 @@ void ALyudStationHall::BuildFrontDoor()
 	{
 		const int32 SunLine = Tr->GetNet()->FindLine("sun");
 		BoardAt = Desk->At + Fwd * 30.f + FVector(0, 0, 238.f);
-		Board = NewObject<UWidgetComponent>(this, TEXT("FlapBoard"));
+		// a ULyudWidgetComponent: its 1200x560 render target (2.7 MB) goes back while the player is out of the hall
+		Board = NewObject<ULyudWidgetComponent>(this, TEXT("FlapBoard"));
 		Board->SetupAttachment(RootComponent);
 		Board->SetMobility(EComponentMobility::Movable);
 		Board->SetWidgetSpace(EWidgetSpace::World);
@@ -1835,11 +1852,8 @@ void ALyudStationHall::TickFront(float DeltaTime, const FVector& Cam, const FVec
 	if (Board && FlapBoard.IsValid())
 	{
 		const bool bNear = FVector::Dist(Cam, BoardAt) < LyudHallFront::BoardNear;
-		if (Board->IsVisible() != bNear)
-		{
-			Board->SetVisibility(bNear);
-			Board->SetTickMode(bNear ? ETickMode::Enabled : ETickMode::Disabled);
-		}
+		// every tick, near or not: while it stays hidden this is what frees its render target (ULyudWidgetComponent)
+		ULyudWidgetComponent::Show(Board, bNear);
 		if (bNear)
 		{
 			Board->SetRedrawTime(FlapBoard->IsFlipping() ? 0.f : 1.f);

@@ -1,4 +1,5 @@
 #include "Bikes/LyudBikeSubsystem.h"
+#include "LyudSimUnits.h"
 
 #include "Bikes/HeroBike.h"
 #include "Bikes/LyudBike.h"
@@ -26,10 +27,7 @@ namespace
 
 	namespace LPB = LyudPeople;
 
-	FVector BikePeopleToUE(const LPB::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
-	LPB::V3 BikePeopleFromUE(const FVector& V) { return LPB::V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
-
-	FVector BikeSubsystemJsonVec(const TArray<TSharedPtr<FJsonValue>>& A)
+	FVector BikeJsonVec(const TArray<TSharedPtr<FJsonValue>>& A)
 	{
 		return FVector(A.Num() > 0 ? A[0]->AsNumber() : 0.0, A.Num() > 1 ? A[1]->AsNumber() : 0.0, A.Num() > 2 ? A[2]->AsNumber() : 0.0);
 	}
@@ -140,7 +138,7 @@ void ULyudBikeSubsystem::SpawnFromData()
 	TArray<FLinearColor> Paints;
 	for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("paints")))
 	{
-		const FVector C = BikeSubsystemJsonVec(V->AsArray());
+		const FVector C = BikeJsonVec(V->AsArray());
 		Paints.Add(FLinearColor(FColor((uint8)C.X, (uint8)C.Y, (uint8)C.Z)));
 	}
 	if (Paints.Num() == 0)
@@ -152,7 +150,7 @@ void ULyudBikeSubsystem::SpawnFromData()
 	for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("bikes")))
 	{
 		const TSharedPtr<FJsonObject> O = V->AsObject();
-		FVector At = BikeSubsystemJsonVec(O->GetArrayField(TEXT("at"))) * 100.0;
+		FVector At = BikeJsonVec(O->GetArrayField(TEXT("at"))) * 100.0;
 		// the ground: the highest level surface under the point, from high above (the valley is ~36 m below the club)
 		float Z = 0.f;
 		bool bGround = false;
@@ -211,7 +209,7 @@ void ULyudBikeSubsystem::SpawnFromData()
 		const TArray<TSharedPtr<FJsonValue>>& Path = Floors[0]->AsObject()->GetArrayField(TEXT("path"));
 		if (Path.Num() >= 4)
 		{
-			Lobbies.Add(S->GetStringField(TEXT("id")), { BikeSubsystemJsonVec(*Street) * 100.0, BikeSubsystemJsonVec(Path[3]->AsArray()) * 100.0 });
+			Lobbies.Add(S->GetStringField(TEXT("id")), { BikeJsonVec(*Street) * 100.0, BikeJsonVec(Path[3]->AsArray()) * 100.0 });
 		}
 	}
 	for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("entrances")))
@@ -302,7 +300,7 @@ void ULyudBikeSubsystem::HeroHas(ALyudBike* Bike, bool bHas)
 	LPB::FWorld* S = Life && Life->IsRunning() ? Life->GetSim() : nullptr;
 	if (S && I != INDEX_NONE && SimIndex[I] >= 0)
 	{
-		S->SetBikeHeld(SimIndex[I], bHas, BikePeopleFromUE(Bike->ParkedAt), Bike->ParkedYaw);
+		S->SetBikeHeld(SimIndex[I], bHas, LyudSimUnits::FromUE<LyudPeople::V3>(Bike->ParkedAt), Bike->ParkedYaw);
 		// back in its own place in the entrance: it lives there again
 		if (!bHas && Homes[I].bValid && FVector::Dist2D(Bike->ParkedAt, Homes[I].Ground) < 80.f)
 		{
@@ -342,7 +340,7 @@ void ULyudBikeSubsystem::BindPeople()
 				// a bike the hero left somewhere else (a loaded game) stands there for its owner too
 				if (Bikes[I]->bMoved)
 				{
-					S->SetBikeHeld(SimIndex[I], false, BikePeopleFromUE(Bikes[I]->ParkedAt), Bikes[I]->ParkedYaw);
+					S->SetBikeHeld(SimIndex[I], false, LyudSimUnits::FromUE<LyudPeople::V3>(Bikes[I]->ParkedAt), Bikes[I]->ParkedYaw);
 				}
 			}
 		}
@@ -395,7 +393,7 @@ void ULyudBikeSubsystem::SyncParked()
 		}
 		// standing where the life has it: its place in the entrance, or wherever its rider left it
 		const bool bHome = (SB.Pos - SB.Home).Len() < 0.05f && Homes[I].bValid;
-		const FVector Want = bHome ? Homes[I].Ground : BikePeopleToUE(SB.Pos);
+		const FVector Want = bHome ? Homes[I].Ground : LyudSimUnits::ToUE(SB.Pos);
 		if (FVector::Dist2D(B->ParkedAt, Want) > 5.f)
 		{
 			FVector G = Want;
@@ -497,7 +495,7 @@ void ULyudBikeSubsystem::PresentPerson(int32 PersonId, ANpcBody* Body, float Del
 		return;
 	}
 	// the body's ground point (PeopleLife traced it) and heading, eased; the lean from the turn
-	const FVector Feet = BikePeopleToUE(P.Pos);
+	const FVector Feet = LyudSimUnits::ToUE(P.Pos);
 	FVector At = Feet;
 	float Z = 0.f;
 	if (!P.bIndoors && TraceGround(Feet, Z))
@@ -553,6 +551,10 @@ void ULyudBikeSubsystem::PresentPerson(int32 PersonId, ANpcBody* Body, float Del
 // --- ANpcBody on a bike (declared in PeopleLife.h) ---
 void ANpcBody::DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVector& Ground, float Yaw, float Speed, float DeltaTime)
 {
+	if (bCrowdRatePending)
+	{
+		UseCrowdUpdateRate();
+	}
 	ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance());
 	if (!Bike)
 	{
@@ -574,12 +576,16 @@ void ANpcBody::DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVect
 		Anim->SetGesture(FLyudGesturePose());
 	}
 	PlaceMannerProp(false);
+	PlacePoseProp(0);      // nor the book or spoon of a pose the life left them in (a clock jump off a bench onto the bike)
+	ReachUntil = -1.f;
+	// the clips' names made once: from text each was hashed and looked up in the name table per rider every frame
+	static const FName SitIdleClip(TEXT("SitIdle")), StandIdleClip(TEXT("StandIdle")), WalkClip(TEXT("Walk"));
 	const bool bOnIt = Ride.Act == ELyudBikeAct::Ride || Ride.Act == ELyudBikeAct::Mount || Ride.Act == ELyudBikeAct::Dismount;
 	if (bOnIt)
 	{
 		// the body hangs on the bike's ground frame (it leans with it); the targets put it on the saddle
 		SetActorTransform(FTransform(FRotator(0.f, -90.f, 0.f)) * Bike->GroundFrame());
-		Play(Ride.Act == ELyudBikeAct::Ride ? FName(TEXT("SitIdle")) : FName(TEXT("StandIdle")), true);
+		Play(Ride.Act == ELyudBikeAct::Ride ? SitIdleClip : StandIdleClip, true);
 	}
 	else
 	{
@@ -589,14 +595,14 @@ void ANpcBody::DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVect
 			// the walk clip's name is looked at once per body (ANpcBody::SharedWalk), not made into a string every frame
 			if (SharedWalk < 0)
 			{
-				if (const UAnimSequence* W = Clip(TEXT("Walk"))) SharedWalk = W->GetName().StartsWith(TEXT("A_Human")) ? 1 : 0;
+				if (const UAnimSequence* W = Clip(WalkClip)) SharedWalk = W->GetName().StartsWith(TEXT("A_Human")) ? 1 : 0;
 			}
 			const bool bShared = SharedWalk == 1;
-			Play(TEXT("Walk"), true, FMath::Clamp(Speed / (bShared ? 93.f * BodyScale : 75.f), 0.3f, 2.5f));
+			Play(WalkClip, true, FMath::Clamp(Speed / (bShared ? 93.f * BodyScale : 75.f), 0.3f, 2.5f));
 		}
 		else
 		{
-			Play(TEXT("StandIdle"), true);
+			Play(StandIdleClip, true);
 		}
 	}
 	if (Anim)
@@ -623,12 +629,16 @@ namespace
 
 	ACameraActor* BikeCam(UWorld* World)
 	{
-		if (!GBikeCam.IsValid())
+		// one per world: a camera left in another world (the editor's, another PIE client's) is not used from this one
+		if (World && (!GBikeCam.IsValid() || GBikeCam->GetWorld() != World))
 		{
 			FActorSpawnParameters P;
 			P.ObjectFlags |= RF_Transient;
 			GBikeCam = World->SpawnActor<ACameraActor>(FVector::ZeroVector, FRotator::ZeroRotator, P);
-			GBikeCam->GetCameraComponent()->bConstrainAspectRatio = false;
+			if (GBikeCam.IsValid())
+			{
+				GBikeCam->GetCameraComponent()->bConstrainAspectRatio = false;
+			}
 		}
 		return GBikeCam.Get();
 	}
@@ -805,7 +815,8 @@ static FAutoConsoleCommandWithWorldAndArgs GBikeNpc(TEXT("Bike.NpcRide"),
 
 void ULyudBikeSubsystem::FollowCamera()
 {
-	if (AActor* T = GBikeCamFollow.Get(); T && GBikeCam.IsValid())
+	// only this world's camera after this world's target (the statics are shared by every world)
+	if (AActor* T = GBikeCamFollow.Get(); T && GBikeCam.IsValid() && GBikeCam->GetWorld() == GetWorld() && T->GetWorld() == GetWorld())
 	{
 		const float Yaw = (float)T->GetActorRotation().Yaw + (T->IsA<ALyudBike>() ? 0.f : 90.f);
 		const FVector Target = T->GetActorLocation() + FVector(0.f, 0.f, T->IsA<ALyudBike>() ? 55.f : 90.f);

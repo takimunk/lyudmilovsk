@@ -6,6 +6,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "HeroCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "Plants/GameCalendar.h"
 #include "Plants/ProceduralForest.h"
@@ -13,6 +14,7 @@
 #include "Serialization/MemoryWriter.h"
 #include "Serialization/ObjectAndNameAsStringProxyArchive.h"
 #include "TimerManager.h"
+#include "World/LyudFrontEnd.h"
 
 static const TCHAR* IndexSlot = TEXT("lyud_index");
 
@@ -69,6 +71,22 @@ ULyudSaveSubsystem* ULyudSaveSubsystem::Get(const UObject* WorldContext)
 	return GI ? GI->GetSubsystem<ULyudSaveSubsystem>() : nullptr;
 }
 
+void ULyudSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	// the slot index lists slots whose files may be gone: the front end only for a save that is really there
+	bool bHasSaves = false;
+	for (const FLyudSlotInfo& Info : LoadIndex()->Slots)
+	{
+		if (UGameplayStatics::DoesSaveGameExist(Info.Slot, 0))
+		{
+			bHasSaves = true;
+			break;
+		}
+	}
+	LyudWorld::StartFrontEnd(bHasSaves);
+}
+
 double ULyudSaveSubsystem::GetGameTimeSeconds() const
 {
 	const UWorld* World = GetGameInstance()->GetWorld();
@@ -104,7 +122,8 @@ TArray<FLyudSlotInfo> ULyudSaveSubsystem::GetSlots() const
 FString ULyudSaveSubsystem::SaveToSlot(const FString& Title, const FString& InSlot)
 {
 	UWorld* World = GetGameInstance()->GetWorld();
-	if (!World || bTravelling)
+	// nothing to save on the start-up front end (an empty map)
+	if (!World || bTravelling || LyudWorld::IsFrontEnd(World))
 	{
 		return FString();
 	}
@@ -134,6 +153,12 @@ FString ULyudSaveSubsystem::SaveToSlot(const FString& Title, const FString& InSl
 		{
 			Save->bHasPlayer = true;
 			Save->PlayerTransform = Pawn->GetActorTransform();
+			// seated or on a bike: where he would stand getting up, not in the furniture or over the saddle (the live hero
+			// stays put). Before OnBeforeSave: a listener that puts him somewhere else (the cable car's station) still wins
+			if (const AHeroCharacter* Hero = Cast<AHeroCharacter>(Pawn))
+			{
+				Save->PlayerTransform.SetLocation(Hero->GetStandUpSpot());
+			}
 		}
 	}
 	int32 ActorsSeen = 0;
@@ -205,10 +230,12 @@ void ULyudSaveSubsystem::NewGame()
 	{
 		return;
 	}
+	// from the start-up front end the town is opened, the first time
+	const FString Map = LyudWorld::IsFrontEnd(World) && !LyudWorld::TownMap().IsEmpty() ? LyudWorld::TownMap() : MapOf(World);
 	Pending = nullptr;
 	bPendingNewGame = true;
 	bTravelling = true;
-	UGameplayStatics::OpenLevel(GetGameInstance(), FName(*MapOf(World)));
+	UGameplayStatics::OpenLevel(GetGameInstance(), FName(*Map));
 }
 
 void ULyudSaveSubsystem::DeleteSlot(const FString& Slot)
@@ -238,6 +265,15 @@ void ULyudSaveSubsystem::NotifyWorldEnding(UWorld& World)
 void ULyudSaveSubsystem::NotifyWorldBeginPlay(UWorld& World)
 {
 	bTravelling = false;
+	if (LyudWorld::IsFrontEnd(&World))
+	{
+		// the front end has its game mode by now: the project's default map and game mode are back for everything later
+		LyudWorld::RestoreDefaults();
+	}
+	else
+	{
+		LyudWorld::EndFrontEnd();
+	}
 	if (bPendingNewGame)
 	{
 		bPendingNewGame = false;
@@ -266,6 +302,16 @@ void ULyudSaveSubsystem::NotifyWorldBeginPlay(UWorld& World)
 		// After every actor's BeginPlay, so loaded state is not overwritten by start-up defaults.
 		World.GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateUObject(this, &ULyudSaveSubsystem::ApplyPending, TWeakObjectPtr<UWorld>(&World)));
 	}
+}
+
+bool ULyudSaveSubsystem::GetPendingPlayerLocation(const UWorld& World, FVector& Out) const
+{
+	if (!Pending || !Pending->bHasPlayer || Pending->PlayerTransform.ContainsNaN() || MapOf(&World) != Pending->Map)
+	{
+		return false;
+	}
+	Out = Pending->PlayerTransform.GetLocation();
+	return true;
 }
 
 void ULyudSaveSubsystem::ApplyPending(TWeakObjectPtr<UWorld> WeakWorld)

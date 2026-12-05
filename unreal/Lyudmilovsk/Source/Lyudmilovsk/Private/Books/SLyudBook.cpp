@@ -158,7 +158,9 @@ bool SLyudBookReader::AtEnd() const
 
 int32 SLyudBookReader::Turn(int32 Spreads)
 {
-	if (!Layout.IsValid() || Spreads == 0 || bContents)
+	// a new layout is on its way (the type size, the window): it opens at WantOffset, so a turn of the old one now
+	// would be undone a moment later (and its reading time counted for pages that jump back)
+	if (!Layout.IsValid() || Spreads == 0 || bContents || bLayingOut)
 	{
 		return 0;
 	}
@@ -763,7 +765,16 @@ FText SLyudBookCatalog::StatusText() const
 	{
 		return FText::GetEmpty();
 	}
-	return LyudText::Get(TEXT("ui.books.on_loan"), { FStringFormatArg(B->Borrowed().Num()), FStringFormatArg(ULyudBooks::MaxBorrowed) });
+	// formatted only when the count or the language changes
+	const int32 N = B->Borrowed().Num();
+	const FString* Lang = &LyudText::Language();
+	if (N != StatusCount || Lang != StatusLanguage)
+	{
+		StatusCount = N;
+		StatusLanguage = Lang;
+		StatusShown = LyudText::Get(TEXT("ui.books.on_loan"), { FStringFormatArg(N), FStringFormatArg(ULyudBooks::MaxBorrowed) });
+	}
+	return StatusShown;
 }
 
 void SLyudBookCatalog::Refill()
@@ -805,9 +816,21 @@ void SLyudBookCatalog::Refill()
 		}
 		if (bAtDesk)
 		{
+			// the shelf of the UI's own language also holds the club books that have no open translation into it (three have
+			// no Japanese one): their English (else Russian) text, with a note that it counts for the club all the same
+			const ULyudReading* Reading = ULyudReading::Get(B);
+			const bool bOwnShelf = !LangFilter.IsEmpty() && LangFilter == LyudText::Language();
+			auto OnShelf = [this, Reading, bOwnShelf](const FLyudBookInfo& Bk)
+			{
+				if (LangFilter.IsEmpty() || Bk.Lang == LangFilter)
+				{
+					return true;
+				}
+				return bOwnShelf && Reading && Reading->IsClubBook(Bk.Work) && Reading->StandInKey(Bk.Work, LangFilter) == Bk.Key;
+			};
 			for (const FLyudBookInfo& Bk : B->Catalog())
 			{
-				if (!B->IsBorrowed(Bk.Key) && (LangFilter.IsEmpty() || Bk.Lang == LangFilter) && Match(Bk))
+				if (!B->IsBorrowed(Bk.Key) && OnShelf(Bk) && Match(Bk))
 				{
 					Rows.Add(MakeShared<FString>(Bk.Key));
 				}
@@ -880,6 +903,10 @@ TSharedRef<ITableRow> SLyudBookCatalog::MakeRow(TSharedPtr<FString> Key, const T
 		Sub += FString::Printf(TEXT(", %d"), FMath::Abs(Bk->Year));
 	}
 	const bool bOtherLang = Bk->Lang != LyudText::Language();
+	// a club book lent in another language because the UI's has no open translation: say so, and that it still counts
+	const ULyudReading* Reading = bOtherLang ? ULyudReading::Get(B) : nullptr;
+	const FText StandInTag = Reading && Reading->StandInKey(Bk->Work, LyudText::Language()) == BookKey
+		? Reading->StandInNote(Bk->Work, true) : FText::GetEmpty();
 	const FText Title = FText::FromString(bOtherLang && Bk->TitleOwn() != Bk->TitleNow() ? Bk->TitleNow() + TEXT("  ·  ") + Bk->TitleOwn() : Bk->TitleNow());
 	return SNew(STableRow<TSharedPtr<FString>>, Owner).Padding(FMargin(4.f, 3.f))
 	[
@@ -903,6 +930,11 @@ TSharedRef<ITableRow> SLyudBookCatalog::MakeRow(TSharedPtr<FString> Key, const T
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 					SNew(STextBlock).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Body).Text(FText::FromString(Sub))
+				]
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(STextBlock).Font(LyudUI::Font(12)).ColorAndOpacity(LyudUI::Good).Text(StandInTag)
+					.Visibility(StandInTag.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible)
 				]
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0)

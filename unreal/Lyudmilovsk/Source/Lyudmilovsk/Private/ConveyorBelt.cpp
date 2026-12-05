@@ -44,9 +44,8 @@ void AConveyorBelt::BeginPlay()
 	}
 	if (MotorSound)
 	{
+		// started by Tick when the belt moves, stopped when it halts: it played at volume 0 from BeginPlay for good
 		Motor->SetSound(MotorSound);
-		Motor->SetVolumeMultiplier(0.f);
-		Motor->Play();
 	}
 }
 
@@ -60,16 +59,14 @@ void AConveyorBelt::Tick(float DeltaSeconds)
 		return;
 	}
 
-	TArray<AActor*> Overlapping;
-	Zone->GetOverlappingActors(Overlapping, ACharacter::StaticClass());
-
+	// read straight from the zone's overlaps (no list allocated every frame while someone stands in the zone)
 	TArray<ACharacter*, TInlineAllocator<4>> Riders;
-	for (AActor* Actor : Overlapping)
+	for (const FOverlapInfo& Info : Zone->GetOverlapInfos())
 	{
-		ACharacter* Character = Cast<ACharacter>(Actor);
-		if (Character && Character->GetCharacterMovement() && Character->GetCharacterMovement()->IsMovingOnGround())
+		ACharacter* Character = Cast<ACharacter>(Info.OverlapInfo.GetActor());
+		if (IsValid(Character) && Character->GetCharacterMovement() && Character->GetCharacterMovement()->IsMovingOnGround())
 		{
-			Riders.Add(Character);
+			Riders.AddUnique(Character);
 		}
 	}
 
@@ -109,11 +106,23 @@ void AConveyorBelt::Tick(float DeltaSeconds)
 	{
 		Material->SetScalarParameterValue(OffsetName, Offset);
 	}
-	if (Motor->IsPlaying())
+	if (Speed == 0.f)
+	{
+		// halted: the hum was at volume 0 already
+		if (Motor->IsPlaying())
+		{
+			Motor->Stop();
+		}
+	}
+	else if (MotorSound)
 	{
 		const float Load = FMath::Abs(Speed) / MaxSpeed;
 		Motor->SetVolumeMultiplier(0.6f * Load);
 		Motor->SetPitchMultiplier(0.8f + 0.6f * Load);
+		if (!Motor->IsPlaying())
+		{
+			Motor->Play();
+		}
 	}
 	bIdleWritten = Speed == 0.f;
 }

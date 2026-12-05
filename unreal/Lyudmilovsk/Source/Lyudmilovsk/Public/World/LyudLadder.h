@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Bikes/LyudBikeRider.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudLadder.generated.h"
 
 class ACharacter;
@@ -49,8 +50,6 @@ public:
 	/** A rung's height over the floor (any index: below 0 and past the top are where they would be), cm, ladder frame. */
 	float RungZ(int32 Index) const { return FirstRungZ + Index * RungSpacing; }
 	float TopRungZ() const { return RungZ(RungCount - 1); }
-	/** A rung's middle, Across cm along it (+ toward the climber's right), world. */
-	FVector RungWorld(int32 Index, float Across = 0.f) const;
 	/** A point of the ladder's frame in the world. */
 	FVector ToWorld(const FVector& Local) const { return GetComponentTransform().TransformPosition(Local); }
 	FVector FromWorld(const FVector& World) const { return GetComponentTransform().InverseTransformPosition(World); }
@@ -154,7 +153,7 @@ private:
 
 /** Interactive ladders: the prompt and E for the one the player looks at (polled, never consumed). */
 UCLASS()
-class LYUDMILOVSK_API ULyudLadderSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudLadderSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

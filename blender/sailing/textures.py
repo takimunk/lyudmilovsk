@@ -14,7 +14,6 @@
 
   python3 blender/sailing/textures.py           (build_all.py runs it first)
 """
-import json
 import math
 import os
 import random

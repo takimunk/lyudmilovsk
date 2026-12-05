@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "AnimalLife.generated.h"
 
 namespace LyudAnimals { class FWorld; }
@@ -94,7 +95,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FAnimalLifeEvent, int32, AnimalId, 
  * Starts by itself in Lvl_Scene01 (or any map with lyud.Animals.AnyMap 1); lyud.Animals 0 turns it off.
  */
 UCLASS()
-class LYUDMILOVSK_API UAnimalLifeSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API UAnimalLifeSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -210,9 +211,10 @@ private:
 	bool bClockSeen = false;
 	float PreyTimer = 0.f;
 	float SaveTimer = 0.f;
+	/** Animals the save's memory was given to (the townsfolk's pets join after the start: ULyudPets). */
+	int32 Remembered = 0;
 	struct FSightCache { double Time = -1.0; bool bClear = true; };
 	TMap<uint64, FSightCache> Sight;
-	TMap<int32, double> ProbeTime;
 	bool bHandSet = false;
 	bool bHandOffer = false;
 	FVector HandPalm = FVector::ZeroVector;
@@ -242,10 +244,29 @@ public:
 	AAnimalActor* BodyOf(int32 Id) const;
 
 	int32 BodiesLastFrame = 0;
+	/** lyud.Anim.RateScale the bodies were last given (LyudMotion::ApplyAnimRate). */
+	float AppliedAnimRate = -1.f;
+
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
 	UPROPERTY(Transient) TMap<int32, TObjectPtr<AAnimalActor>> Bodies;
 	UPROPERTY(Transient) TArray<TObjectPtr<AAnimalActor>> Spare;
 
-	void Drive(AAnimalActor* Body, const LyudAnimals::FWorld& World, int32 Id);
+	/** Past 50 m a body is driven every third frame (Draw): the time each animal's body is owed since it was last
+	 *  driven, by the animal's id, and the frame count that spreads them over the three frames. */
+	TArray<float> DriveOwed;
+	uint32 DrawFrame = 0;
+
+	void Drive(AAnimalActor* Body, const LyudAnimals::FWorld& World, int32 Id, float Dt);
+
+	/** What the hero's dog carries in her mouth (FAnimal::Carry: a stick, a cone, a shell, a ball, a mitten), on her jaw;
+	 *  let go, it eases down to the ground (at his feet for a gift) and lies there a while. Made when she picks it up. */
+	UPROPERTY(Transient) TObjectPtr<AActor> Gift;
+	int32 GiftKind = -1;
+	bool bGiftDropped = false;
+	float GiftT = 0.f;              // s since it was let go
+	FVector GiftFrom = FVector::ZeroVector, GiftTo = FVector::ZeroVector;
+	void DrawGift(const LyudAnimals::FWorld& World);
+	void DropGiftActor();
 };

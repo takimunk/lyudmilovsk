@@ -21,13 +21,27 @@ have lines that residents wait in.
   - the plain lines.
 - **The handover.** When the shop shuts, `ULyudFoodSubsystem` hands over what he bought. Each item is now put on the
   counter: halfway between him and the server, at most 55 cm from his feet, about a metre up, with items side by side
-  (`ULyudCounterService::HandoverPoint`). His hand then reaches for it (`UHeroReachComponent::Take`). If nobody served
-  him, the old point in front of his eyes is used.
+  (`ULyudCounterService::HandoverPoint`; the height is the counter's traced top, the item stands on it by its bottom).
+  A town body serving him puts a free hand out to the spot first (`ANpcBody::ReachTo`, palm down); the item appears under
+  it 0.45 s later. His hand then reaches for it (`UHeroReachComponent::Take`). If nobody served him, the old point in
+  front of his eyes is used. A city act that gives an item (a ticket, a book) has the staff member on shift put a hand
+  out toward him, palm up (`ANpcBody::ReachToward`); so does the conductor punching a ticket and a friend taking a gift.
+- **Hand to hand** (`ULyudHandOff`, `Public/People/LyudHandOff.h`; only the look, the bag and the quests change at once as
+  before):
+  - a city act that gives a thing and the conductor's punched ticket: the thing (its world look,
+    `ULyudInventoryUI::SpawnHeld`) appears in the giver's free hand (`ANpcBody::ReachHandBone`, fingers closed on it:
+    `GripReach`), the hand goes out to him and his hand takes it (`UHeroReachComponent::Take`); it leaves their palm as his
+    fingers close;
+  - a friend's gift and a quest's `bring <item>@<Npc>`: his right hand holds it out (an `Offer` hold), their hand comes for
+    it, it passes over in 0.3 s and is gone from their hand 1.5 s later;
+  - a thing with no world look, or a giver not drawn or over 2.6 m off, is not shown; one hand-off runs at a time.
 - **Money.** A toast counts it: «Итого 7 руб. С 10 руб. — сдача 3 руб.» or «Итого 5 руб., без сдачи.».
   - The note is the smallest one of the time that covers the total and fits his purse: 1, 3, 5, 10, 25, 50 or 100.
   - If one note is exactly the price, or none fits, he counts the money out and gets no change.
   - The rules are in `Private/People/CounterModel.h` and are checked by `tools/countersim/run.sh`.
 - **After paying.** The server points at the counter and says `counter_give`. A friend says it with his nickname.
+  With change due, the server's hand puts the coins (up to 3, `SM_CorvidItem_Coin`) on the counter beside his things for
+  3.5 s (`ULyudHandOff::ShowChange`).
 
 ## The lines (the people's life)
 

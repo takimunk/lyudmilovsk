@@ -1,5 +1,6 @@
 // The cable-car metro's boards and route diagram (SLyudTransitWidgets.h).
 #include "SLyudTransitWidgets.h"
+#include "LyudStr.h"
 
 #include "CablewaySim.h"
 #include "TransportStd.h"
@@ -59,20 +60,72 @@ namespace
 		return T ? T->GetNet() : nullptr;
 	}
 
-	FLinearColor TransitWidgetsLineColor(const LyudTransport::FLine& L)
+	FLinearColor LineColor(const LyudTransport::FLine& L)
 	{
 		return FLinearColor(FColor::FromHex(FString(UTF8_TO_TCHAR(L.Color.c_str()))));
 	}
 
-	FString TransitWidgetsKey(const std::string& S)
+	/** The stations' and lines' names and the fixed words, looked up once per network and language: the full-screen
+	 *  diagram paints every frame it is open and asked the strings for each of them every time (game thread only). */
+	struct FNetWords
 	{
-		return FString(UTF8_TO_TCHAR(S.c_str()));
+		const LyudTransport::FNetwork* Net = nullptr;
+		const FString* Language = nullptr;
+		TArray<FString> Stations;
+		TArray<FString> Lines;
+		TMap<const void*, FString> Fixed;   // a TEXT literal's address (no GetTypeHash for TCHAR pointers)
+	};
+
+	FNetWords& NetWords()
+	{
+		static FNetWords W;
+		const LyudTransport::FNetwork* N = Net();
+		const FString* Lang = &LyudText::Language();
+		if (N != W.Net || Lang != W.Language || (N && (W.Stations.Num() != SimNum(N->Stations) || W.Lines.Num() != SimNum(N->Lines))))
+		{
+			W.Net = N;
+			W.Language = Lang;
+			W.Stations.Reset();
+			W.Lines.Reset();
+			W.Fixed.Reset();
+			if (N)
+			{
+				for (const LyudTransport::FStation& St : N->Stations)
+				{
+					W.Stations.Add(LyudText::Get(LyudStr::Str(St.Name)).ToString());
+				}
+				for (const LyudTransport::FLine& Ln : N->Lines)
+				{
+					W.Lines.Add(LyudText::Get(LyudStr::Str(Ln.Name)).ToString());
+				}
+			}
+		}
+		return W;
 	}
 
-	FString StationName(int32 S)
+	const FString& StationName(int32 S)
 	{
-		const LyudTransport::FNetwork* N = Net();
-		return N && SimValid(N->Stations, S) ? LyudText::Get(TransitWidgetsKey(N->Stations[S].Name)).ToString() : FString();
+		static const FString None;
+		const FNetWords& W = NetWords();
+		return W.Stations.IsValidIndex(S) ? W.Stations[S] : None;
+	}
+
+	const FString& LineName(int32 L)
+	{
+		static const FString None;
+		const FNetWords& W = NetWords();
+		return W.Lines.IsValidIndex(L) ? W.Lines[L] : None;
+	}
+
+	/** A fixed word by its key (a TEXT literal: the pointer is the map's key). */
+	const FString& Word(const TCHAR* K)
+	{
+		FNetWords& W = NetWords();
+		if (const FString* Found = W.Fixed.Find(K))
+		{
+			return *Found;
+		}
+		return W.Fixed.Add(K, LyudText::Get(K).ToString());
 	}
 
 	struct FPainter
@@ -120,7 +173,7 @@ namespace
 		/** A line's badge: a disc in its colour with its number. */
 		void Badge(int32 Layer, const FVector2D& C, float R, const LyudTransport::FLine& L) const
 		{
-			Disc(Layer, C, R, TransitWidgetsLineColor(L));
+			Disc(Layer, C, R, LineColor(L));
 			Text(Layer + 1, FString::FromInt(L.Number), C, LyudUI::Font(FMath::RoundToInt(R * 1.1f), "Bold"), FLinearColor::White, 0.5f);
 		}
 	};
@@ -183,8 +236,8 @@ int32 SLyudTransitDiagram::OnPaint(const FPaintArgs& Args, const FGeometry& G, c
 	P.Rect(LayerId, FVector2D::ZeroVector, Size, Paper, 18.f * U);
 	P.Rect(LayerId + 1, FVector2D(0, 0), FVector2D(Size.X, 10.f * U), FLinearColor(0.86f, 0.42f, 0.08f));
 	P.Rect(LayerId + 1, FVector2D(0, Size.Y - 10.f * U), FVector2D(Size.X, 10.f * U), FLinearColor(0.86f, 0.42f, 0.08f));
-	P.Text(LayerId + 2, LyudText::Get(TEXT("transport.diagram.title")).ToString(), FVector2D(Size.X * 0.5, 62.f * U), LyudUI::Font(FMath::RoundToInt(44 * U), "Bold"), Ink, 0.5f);
-	P.Text(LayerId + 2, LyudText::Get(TEXT("transport.diagram.subtitle")).ToString(), FVector2D(Size.X * 0.5, 112.f * U), LyudUI::Font(FMath::RoundToInt(22 * U), "Italic"),
+	P.Text(LayerId + 2, Word(TEXT("transport.diagram.title")), FVector2D(Size.X * 0.5, 62.f * U), LyudUI::Font(FMath::RoundToInt(44 * U), "Bold"), Ink, 0.5f);
+	P.Text(LayerId + 2, Word(TEXT("transport.diagram.subtitle")), FVector2D(Size.X * 0.5, 112.f * U), LyudUI::Font(FMath::RoundToInt(22 * U), "Italic"),
 		Ink * 0.8f, 0.5f);
 	const LyudTransport::FNetwork* N = Net();
 	if (!N)
@@ -203,7 +256,7 @@ int32 SLyudTransitDiagram::OnPaint(const FPaintArgs& Args, const FGeometry& G, c
 			Pts.Add(At(S));
 		}
 		P.Lines(LayerId + 3, Pts, Ink * 0.25f + FLinearColor(0, 0, 0, 0.75f), 22.f * U);
-		P.Lines(LayerId + 4, Pts, TransitWidgetsLineColor(Ln), 16.f * U);
+		P.Lines(LayerId + 4, Pts, LineColor(Ln), 16.f * U);
 		// the depot: a little hatched square past the end station
 		if (Ln.Depot >= 0)
 		{
@@ -213,9 +266,9 @@ int32 SLyudTransitDiagram::OnPaint(const FPaintArgs& Args, const FGeometry& G, c
 			{
 				Home += C.Line == L && C.State == LyudTransport::ECabinState::Depot;
 			}
-			const FString S = LyudText::Get(TEXT("transport.diagram.depot")).ToString() + (bLive ? FString::Printf(TEXT(" · %d"), Home) : FString());
+			const FString S = Word(TEXT("transport.diagram.depot")) + (bLive ? FString::Printf(TEXT(" · %d"), Home) : FString());
 			// above and right of the station, clear of its name
-			P.Rect(LayerId + 4, D + FVector2D(22.f, -52.f) * U, FVector2D(20.f, 20.f) * U, TransitWidgetsLineColor(Ln) * 0.6f, 3.f * U);
+			P.Rect(LayerId + 4, D + FVector2D(22.f, -52.f) * U, FVector2D(20.f, 20.f) * U, LineColor(Ln) * 0.6f, 3.f * U);
 			P.Text(LayerId + 5, S, D + FVector2D(50.f, -42.f) * U, LyudUI::Font(FMath::RoundToInt(17 * U), "Italic"), Ink * 0.8f);
 		}
 	}
@@ -303,7 +356,7 @@ int32 SLyudTransitDiagram::OnPaint(const FPaintArgs& Args, const FGeometry& G, c
 			const FVector2D T = bAcross ? C - FVector2D(0.f, R + 70.f * U) : C + FVector2D(0.f, R + 16.f * U);
 			TArray<FVector2D> Tri = { T, T + FVector2D(-12.f, 20.f) * U, T + FVector2D(12.f, 20.f) * U, T };
 			P.Lines(LayerId + 12, Tri, FLinearColor(0.85f, 0.1f, 0.05f), 5.f * U);
-			const FString HereS = LyudText::Get(bBoard ? TEXT("transport.diagram.here_club") : TEXT("transport.diagram.here")).ToString();
+			const FString& HereS = Word(bBoard ? TEXT("transport.diagram.here_club") : TEXT("transport.diagram.here"));
 			P.Text(LayerId + 12, HereS, T + FVector2D(0.f, 40.f * U), LyudUI::Font(FMath::RoundToInt(19 * U), "Bold"), FLinearColor(0.75f, 0.08f, 0.04f), 0.5f);
 		}
 		if (S == Hover && Active())
@@ -319,7 +372,7 @@ int32 SLyudTransitDiagram::OnPaint(const FPaintArgs& Args, const FGeometry& G, c
 				const float Wait = N->Eta(S, L, -1, bCalled);
 				const FString W = LyudText::Get(bCalled ? TEXT("transport.wait.called") : TEXT("transport.wait.on_call"),
 					{ FStringFormatArg(LyudTransit::WaitText(Wait).ToString()) }).ToString();
-				P.Text(LayerId + 12, W, NameAt + FVector2D(0.f, (34.f + 28.f * Row++) * U), LyudUI::Font(FMath::RoundToInt(19 * U), "Italic"), TransitWidgetsLineColor(N->Lines[L]) * 0.8f,
+				P.Text(LayerId + 12, W, NameAt + FVector2D(0.f, (34.f + 28.f * Row++) * U), LyudUI::Font(FMath::RoundToInt(19 * U), "Italic"), LineColor(N->Lines[L]) * 0.8f,
 					NameAlign);
 			}
 		}
@@ -330,7 +383,7 @@ int32 SLyudTransitDiagram::OnPaint(const FPaintArgs& Args, const FGeometry& G, c
 	{
 		const FVector2D C(X + 22.f * U, Size.Y - 58.f * U);
 		P.Badge(LayerId + 13, C, 20.f * U, N->Lines[L]);
-		const FString Name = LyudText::Get(TransitWidgetsKey(N->Lines[L].Name)).ToString();
+		const FString& Name = LineName(L);
 		P.Text(LayerId + 13, Name, C + FVector2D(32.f * U, 0.f), LyudUI::Font(FMath::RoundToInt(22 * U)), Ink);
 		X += 64.f * U + P.TextSize(Name, LyudUI::Font(FMath::RoundToInt(22 * U))).X + 40.f * U;
 	}
@@ -340,7 +393,7 @@ int32 SLyudTransitDiagram::OnPaint(const FPaintArgs& Args, const FGeometry& G, c
 		const FVector2D C(X + 20.f * U, Size.Y - 58.f * U);
 		P.Disc(LayerId + 13, C, 9.f * U, Ink);
 		P.Disc(LayerId + 14, C, 6.f * U, FLinearColor(1.f, 0.85f, 0.4f));
-		P.Text(LayerId + 14, LyudText::Get(TEXT("transport.diagram.cabins")).ToString(), C + FVector2D(20.f * U, 0.f), LyudUI::Font(FMath::RoundToInt(20 * U), "Italic"), Ink);
+		P.Text(LayerId + 14, Word(TEXT("transport.diagram.cabins")), C + FVector2D(20.f * U, 0.f), LyudUI::Font(FMath::RoundToInt(20 * U), "Italic"), Ink);
 	}
 	return LayerId + 15;
 }
@@ -395,7 +448,7 @@ int32 SLyudStationBoard::OnPaint(const FPaintArgs& Args, const FGeometry& G, con
 	const FLinearColor Amber(1.f, 0.72f, 0.3f);
 	P.Badge(LayerId + 2, FVector2D(60.f, 62.f) * U, 30.f * U, Ln);
 	P.Text(LayerId + 2, StationName(Station), FVector2D(108.f * U, 62.f * U), LyudUI::Font(FMath::RoundToInt(44 * U), "Bold"), FLinearColor(0.98f, 0.93f, 0.82f));
-	P.Text(LayerId + 2, LyudText::Get(TransitWidgetsKey(Ln.Name)).ToString(), FVector2D(Size.X - 34.f * U, 62.f * U), LyudUI::Font(FMath::RoundToInt(24 * U), "Italic"), TransitWidgetsLineColor(Ln), 1.f);
+	P.Text(LayerId + 2, LineName(Line), FVector2D(Size.X - 34.f * U, 62.f * U), LyudUI::Font(FMath::RoundToInt(24 * U), "Italic"), LineColor(Ln), 1.f);
 	// a row for each way: towards the line's last stop (dir 0) and its first (dir 1)
 	int32 Row = 0;
 	for (int32 Dir = 0; Dir < 2; Dir++)
@@ -486,7 +539,7 @@ int32 SLyudCabinBoard::OnPaint(const FPaintArgs& Args, const FGeometry& G, const
 	}
 	const LyudTransport::FCabin& C = N->Cabins[Cabin];
 	const LyudTransport::FLine& Ln = N->Lines[C.Line];
-	P.Rect(LayerId + 1, FVector2D::ZeroVector, FVector2D(14.f * U, Size.Y), TransitWidgetsLineColor(Ln));
+	P.Rect(LayerId + 1, FVector2D::ZeroVector, FVector2D(14.f * U, Size.Y), LineColor(Ln));
 	const FLinearColor Amber(1.f, 0.72f, 0.3f);
 	FString A, B;
 	const int32 Dest = N->Destination(Cabin), Next = N->NextStation(Cabin);
@@ -523,7 +576,20 @@ int32 SLyudCabinPlate::OnPaint(const FPaintArgs& Args, const FGeometry& G, const
 	// the number in big stencil figures, the name beside it in italics, a dot of the line's colour
 	P.Text(LayerId, FString::Printf(TEXT("%02d"), Number), FVector2D(10.f * U, 80.f * U), LyudUI::Font(FMath::RoundToInt(92 * U), "Bold"), Ink);
 	P.Disc(LayerId, FVector2D(190.f * U, 80.f * U), 12.f * U, Color);
-	P.Text(LayerId, Name.ToString(), FVector2D(214.f * U, 84.f * U), LyudUI::Font(FMath::RoundToInt(50 * U), "Italic"), Ink);
+	// the name in the player's language now (a language switch after the cabin was made), by the cabin's number
+	FString NameNow = Name.ToString();
+	if (const LyudTransport::FNetwork* N = Net())
+	{
+		for (const LyudTransport::FCabin& C : N->Cabins)
+		{
+			if (C.Number == Number && !C.Name.empty())
+			{
+				NameNow = LyudText::Get(LyudStr::Str(C.Name)).ToString();
+				break;
+			}
+		}
+	}
+	P.Text(LayerId, NameNow, FVector2D(214.f * U, 84.f * U), LyudUI::Font(FMath::RoundToInt(50 * U), "Italic"), Ink);
 	return LayerId + 1;
 }
 
@@ -532,6 +598,7 @@ int32 SLyudCabinPlate::OnPaint(const FPaintArgs& Args, const FGeometry& G, const
 void SLyudTransitScreen::Construct(const FArguments& InArgs)
 {
 	From = InArgs._From;
+	Caption = InArgs._Caption;
 	ChildSlot
 	[
 		SNew(SOverlay)
@@ -568,6 +635,12 @@ void SLyudTransitScreen::Construct(const FArguments& InArgs)
 					[
 						SNew(STextBlock).Font(LyudUI::Font(22)).ColorAndOpacity(LyudUI::Text).Text(FText::FromString(TEXT("\u2715")))
 					]
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(8.f, 0.f, 8.f, 10.f)
+				[
+					// the optional caption (OpenDiagram's): on the panel itself, so no HUD note dims under the shade
+					SNew(STextBlock).Font(LyudUI::Font(18, "Italic")).ColorAndOpacity(LyudUI::Body).Text(Caption).AutoWrapText(true)
+					.Visibility(Caption.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible)
 				]
 				+ SVerticalBox::Slot().AutoHeight()
 				[

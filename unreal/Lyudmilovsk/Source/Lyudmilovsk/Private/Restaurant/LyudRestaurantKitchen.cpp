@@ -14,6 +14,8 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/Pawn.h"
 #include "People/LyudBodyAnim.h"
 #include "People/PeopleLife.h"
 
@@ -103,6 +105,17 @@ void ALyudRestaurant::SetLoops(bool bOpenNow, bool bCooking)
 			SoundSpots.Add(C);
 		}
 	}
+	// the loops have the near attenuation (gone by ~83 m): they played all the opening hours wherever the hero was
+	if (const APlayerController* PC = GetWorld()->GetFirstPlayerController(); PC && PC->GetPawn())
+	{
+		const FVector Hero = PC->GetPawn()->GetActorLocation();
+		double Best = TNumericLimits<double>::Max();
+		for (const USceneComponent* C : SoundSpots)
+		{
+			Best = FMath::Min(Best, FVector::DistSquared(Hero, C->GetComponentLocation()));
+		}
+		bLoopsNear = Best < FMath::Square(bLoopsNear ? 10000.0 : 9000.0);
+	}
 	auto Loop = [&](TObjectPtr<UAudioComponent>& A, bool bOn, FName Pool, int32 Spot, float Volume)
 	{
 		if (bOn && !A)
@@ -112,15 +125,15 @@ void ALyudRestaurant::SetLoops(bool bOpenNow, bool bCooking)
 		else if (!bOn && A)
 		{
 			// gone once faded (not left behind as a stopped component)
-			A->bAutoDestroy = true;
-			A->FadeOut(1.5f, 0.f);
+			ULyudSoundscapeSubsystem::ReleaseLoop(A, 1.5f);
 			A = nullptr;
 		}
 	};
-	Loop(RoomLoop, bOpenNow, TEXT("rest_room"), 0, 0.45f);
-	Loop(MusicLoop, bOpenNow, TEXT("rest_music"), 1, 0.3f);
-	Loop(KitchenLoop, bOpenNow, TEXT("rest_kitchen"), 2, 0.45f);
-	Loop(SizzleLoop, bOpenNow && bCooking, TEXT("rest_sizzle"), 3, 0.5f);
+	const bool bHeard = bOpenNow && bLoopsNear;
+	Loop(RoomLoop, bHeard, TEXT("rest_room"), 0, 0.45f);
+	Loop(MusicLoop, bHeard, TEXT("rest_music"), 1, 0.3f);
+	Loop(KitchenLoop, bHeard, TEXT("rest_kitchen"), 2, 0.45f);
+	Loop(SizzleLoop, bHeard && bCooking, TEXT("rest_sizzle"), 3, 0.5f);
 }
 
 void ALyudRestaurant::ReleaseCook()

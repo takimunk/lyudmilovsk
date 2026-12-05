@@ -104,7 +104,8 @@ the first sixteen.
 | Flounder (sand), turbot (sand and gravel) | lie flat, glide off a few metres when you come close |
 | Broadnosed pipefish | stands head up in the eelgrass, May-October |
 
-Bottom fish are settled per 6 m cell from a hash (the same fish in the same place every visit); roamers come in from beyond
+Bottom fish are settled per 6 m cell from a hash (the same fish in the same place every visit; one whose spot the ebb
+leaves dry hides in the sand until the flood is back over it); roamers come in from beyond
 13 m (out of sight) and leave beyond 31 m. Meshes: Blender (`blender/fish/build_fish.py`, a parametric generator, one
 species file each in `blender/fish/species/`), imported by `unreal/scripts/import_fish.sh` to `/Game/Sea/Fish/SM_<Id>`,
 `T_<Id>_D`; a species without a mesh swims as the old code-built fish. `M_LyudFish` / `M_LyudFishFin` bend them with

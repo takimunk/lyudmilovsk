@@ -1,4 +1,5 @@
 #include "Plants/PlantMeshes.h"
+#include "LyudMath.h"
 #include "Engine/World.h"
 
 #include "Engine/StaticMesh.h"
@@ -9,13 +10,14 @@
 #include "StaticMeshAttributes.h"
 #include "StaticMeshResources.h"
 #include "TextureResource.h"
+#include "UObject/Package.h"
 
 namespace
 {
 	using PlantModel::Hash01;
-	constexpr float PlantMeshesGoldenAngle = 2.39996323f;
+	constexpr float GoldenAngle = 2.39996323f;
 
-	struct FPlantMeshesMeshData
+	struct FMeshData
 	{
 		TArray<FVector3f> Pos, Nrm, Tan;
 		TArray<FVector2f> UV, UV1;
@@ -30,7 +32,7 @@ namespace
 		}
 	};
 
-	UStaticMesh* PlantMeshesBuildMesh(UObject* Outer, UStaticMesh* Mesh, FName Name, const FPlantMeshesMeshData& D)
+	UStaticMesh* BuildMesh(UObject* Outer, UStaticMesh* Mesh, FName Name, const FMeshData& D)
 	{
 		FMeshDescription MD;
 		FStaticMeshAttributes Attr(MD);
@@ -102,7 +104,7 @@ namespace
 		return Mesh;
 	}
 
-	FVector3f PlantMeshesAnyPerp(const FVector3f& D)
+	FVector3f AnyPerp(const FVector3f& D)
 	{
 		return FVector3f::CrossProduct(FMath::Abs(D.Z) < 0.9f ? FVector3f::UpVector : FVector3f::XAxisVector, D).GetSafeNormal();
 	}
@@ -110,9 +112,9 @@ namespace
 	// --- leaves
 
 	/** A blade in leaf space (m): base at the origin, midrib along +Y, facing +Z. */
-	void BuildBlade(const FPlantLeafShape& L, float Length, FPlantMeshesMeshData& Out, const FTransform3f& Xf, bool bSimple = false)
+	void BuildBlade(const FPlantLeafShape& L, float Length, FMeshData& Out, const FTransform3f& Xf, bool bSimple = false)
 	{
-		FPlantMeshesMeshData B;
+		FMeshData B;
 		const float W = L.Width * Length;
 		if (L.Form == EPlantLeafForm::Palmate)
 		{
@@ -193,6 +195,34 @@ namespace
 
 	// --- textures
 
+	/** The next mip level down of a W x H level: box-filtered (normals renormalised). */
+	TArray<FColor> NextMip(const TArray<FColor>& Pixels, int32 W, int32 H, bool bNormal)
+	{
+		const int32 W2 = FMath::Max(W / 2, 1), H2 = FMath::Max(H / 2, 1);
+		TArray<FColor> Next;
+		Next.SetNumUninitialized(W2 * H2);
+		for (int32 Y = 0; Y < H2; Y++)
+		{
+			for (int32 X = 0; X < W2; X++)
+			{
+				FVector4f Sum(0, 0, 0, 0);
+				for (int32 K = 0; K < 4; K++)
+				{
+					const FColor& C = Pixels[FMath::Min(Y * 2 + K / 2, H - 1) * W + FMath::Min(X * 2 + K % 2, W - 1)];
+					Sum += FVector4f(C.R, C.G, C.B, C.A);
+				}
+				Sum *= 0.25f;
+				if (bNormal)
+				{
+					const FVector3f Nn = FVector3f(Sum.X / 127.5f - 1.f, Sum.Y / 127.5f - 1.f, Sum.Z / 127.5f - 1.f).GetSafeNormal();
+					Sum = FVector4f((Nn.X + 1.f) * 127.5f, (Nn.Y + 1.f) * 127.5f, (Nn.Z + 1.f) * 127.5f, 255.f);
+				}
+				Next[Y * W2 + X] = FColor((uint8)FMath::RoundToInt(Sum.X), (uint8)FMath::RoundToInt(Sum.Y), (uint8)FMath::RoundToInt(Sum.Z), (uint8)FMath::RoundToInt(Sum.W));
+			}
+		}
+		return Next;
+	}
+
 	UTexture2D* MakeTexture(UObject* Outer, int32 W, int32 H, TArray<FColor> Pixels, bool bSRGB, bool bNormal)
 	{
 		UTexture2D* T = UTexture2D::CreateTransient(W, H, PF_B8G8R8A8);
@@ -210,39 +240,69 @@ namespace
 			FMemory::Memcpy(Data, Pixels.GetData(), (SIZE_T)W * H * 4);
 			Mip->BulkData.Unlock();
 			if (W == 1 && H == 1) break;
-			// box-filter the next level down (normals renormalised)
-			const int32 W2 = FMath::Max(W / 2, 1), H2 = FMath::Max(H / 2, 1);
-			TArray<FColor> Next;
-			Next.SetNumUninitialized(W2 * H2);
-			for (int32 Y = 0; Y < H2; Y++)
-			{
-				for (int32 X = 0; X < W2; X++)
-				{
-					FVector4f Sum(0, 0, 0, 0);
-					for (int32 K = 0; K < 4; K++)
-					{
-						const FColor& C = Pixels[FMath::Min(Y * 2 + K / 2, H - 1) * W + FMath::Min(X * 2 + K % 2, W - 1)];
-						Sum += FVector4f(C.R, C.G, C.B, C.A);
-					}
-					Sum *= 0.25f;
-					if (bNormal)
-					{
-						const FVector3f Nn = FVector3f(Sum.X / 127.5f - 1.f, Sum.Y / 127.5f - 1.f, Sum.Z / 127.5f - 1.f).GetSafeNormal();
-						Sum = FVector4f((Nn.X + 1.f) * 127.5f, (Nn.Y + 1.f) * 127.5f, (Nn.Z + 1.f) * 127.5f, 255.f);
-					}
-					Next[Y * W2 + X] = FColor((uint8)FMath::RoundToInt(Sum.X), (uint8)FMath::RoundToInt(Sum.Y), (uint8)FMath::RoundToInt(Sum.Z), (uint8)FMath::RoundToInt(Sum.W));
-				}
-			}
-			Pixels = MoveTemp(Next);
-			W = W2;
-			H = H2;
+			Pixels = NextMip(Pixels, W, H, bNormal);
+			W = FMath::Max(W / 2, 1);
+			H = FMath::Max(H / 2, 1);
 		}
+		// The mips' bulk data stays in memory after the upload: a transient texture cannot be reloaded from disk, so the
+		// engine keeps its CPU copy (as large as the texture on the GPU) for when the resource is made again. Marking it
+		// BULKDATA_SingleUse before UpdateResource would let the first upload discard it, but any later UpdateResource
+		// (an engine-side texture refresh, the editor) would then find no pixels; that is left alone until it can be tried
+		// in the engine, and sharing the textures per species (SharedLeafDetail, the bake cache) is what keeps them few.
 		T->UpdateResource();
 		return T;
 	}
 
+	/**
+	 * Refills a texture MakeTexture made (same size, colour, non-normal) with new pixels in place: every mip's CPU copy is
+	 * rewritten (so a later UpdateResource shows the new pixels) and every mip is uploaded over the live GPU texture, as
+	 * the city's window lights do. False, touching nothing, when T doesn't fit; the caller then makes a new texture.
+	 */
+	bool RefillTexture(UTexture2D* T, int32 W, int32 H, const TArray<FColor>& Level0)
+	{
+		FTexturePlatformData* PD = T ? T->GetPlatformData() : nullptr;
+		if (!PD || !T->GetResource() || T->GetSizeX() != W || T->GetSizeY() != H || Level0.Num() != W * H)
+		{
+			return false;
+		}
+		int32 Levels = 1;
+		for (int32 Lw = W, Lh = H; Lw > 1 || Lh > 1; Lw = FMath::Max(Lw / 2, 1), Lh = FMath::Max(Lh / 2, 1)) Levels++;
+		if (PD->Mips.Num() != Levels)
+		{
+			return false;
+		}
+		TArray<FColor> Pixels = Level0;
+		for (int32 Level = 0; Level < Levels; Level++)
+		{
+			const int32 Bytes = W * H * 4;
+			FTexture2DMipMap& Mip = PD->Mips[Level];
+			if (void* Data = Mip.BulkData.Lock(LOCK_READ_WRITE))
+			{
+				FMemory::Memcpy(Data, Pixels.GetData(), Bytes);
+			}
+			Mip.BulkData.Unlock();
+			// the copy outlives the render command
+			uint8* Copy = new uint8[Bytes];
+			FMemory::Memcpy(Copy, Pixels.GetData(), Bytes);
+			FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, W, H);
+			T->UpdateTextureRegions(Level, 1, Region, W * 4, 4, Copy,
+				[](uint8* SrcData, const FUpdateTextureRegion2D* Regions)
+				{
+					delete[] SrcData;
+					delete Regions;
+				});
+			if (Level + 1 < Levels)
+			{
+				Pixels = NextMip(Pixels, W, H, false);
+				W = FMath::Max(W / 2, 1);
+				H = FMath::Max(H / 2, 1);
+			}
+		}
+		return true;
+	}
+
 	/** Value noise that tiles with period (Px, Py) lattice cells over the unit square. */
-	float PlantMeshesNoise(uint32 Seed, float U, float V, int32 Px, int32 Py)
+	float Noise(uint32 Seed, float U, float V, int32 Px, int32 Py)
 	{
 		const float X = U * Px, Y = V * Py;
 		const int32 X0 = FMath::FloorToInt(X), Y0 = FMath::FloorToInt(Y);
@@ -257,7 +317,7 @@ namespace
 		float Sum = 0.f, Amp = 1.f, Total = 0.f;
 		for (int32 O = 0; O < Octaves; O++)
 		{
-			Sum += Amp * PlantMeshesNoise(Seed + O * 7919u, U, V, Px << O, Py << O);
+			Sum += Amp * Noise(Seed + O * 7919u, U, V, Px << O, Py << O);
 			Total += Amp;
 			Amp *= 0.5f;
 		}
@@ -284,12 +344,6 @@ namespace
 		return (F2 - F1) * Cx;
 	}
 
-	float PlantMeshesSmooth(float E0, float E1, float X)
-	{
-		const float T = FMath::Clamp((X - E0) / (E1 - E0), 0.f, 1.f);
-		return T * T * (3.f - 2.f * T);
-	}
-
 	/** Bark relief 0 (furrow bottom) .. 1 (ridge top) at (U around, V along). */
 	float BarkHeight(const FPlantBark& B, uint32 Seed, float U, float V, float& OutFlake)
 	{
@@ -304,13 +358,13 @@ namespace
 		case EPlantBarkPattern::Blocks:
 		{
 			// ridges: noise stretched along the trunk, so its crests run lengthwise and braid
-			const float R = 0.65f * PlantMeshesNoise(Seed + 3, U + Warp, V, 9, 2) + 0.35f * PlantMeshesNoise(Seed + 4, U + Warp * 2.f, V, 18, 3);
-			float H = PlantMeshesSmooth(0.32f, 0.62f, R);
+			const float R = 0.65f * Noise(Seed + 3, U + Warp, V, 9, 2) + 0.35f * Noise(Seed + 4, U + Warp * 2.f, V, 18, 3);
+			float H = LyudMath::SmoothRange(0.32f, 0.62f, R);
 			if (B.Pattern == EPlantBarkPattern::Blocks)
 			{
 				// cracks across the ridges
-				const float C = FMath::Abs(PlantMeshesNoise(Seed + 5, U + Warp * 0.35f, V + Warp * 0.35f, 5, 9) - 0.5f);
-				H *= 0.3f + 0.7f * PlantMeshesSmooth(0.015f, 0.07f, C);
+				const float C = FMath::Abs(Noise(Seed + 5, U + Warp * 0.35f, V + Warp * 0.35f, 5, 9) - 0.5f);
+				H *= 0.3f + 0.7f * LyudMath::SmoothRange(0.015f, 0.07f, C);
 			}
 			return FMath::Clamp(H * Macro * (0.85f + 0.15f * Fine) + 0.1f * (Fine - 0.5f), 0.f, 1.f);
 		}
@@ -320,18 +374,18 @@ namespace
 			// edges, and some already flaked off, baring the smoother, warmer bark under them
 			float Cell = 0.f;
 			const float E = Voronoi(Seed + 6, U + Warp * 1.2f, V + Warp, 7, 7, B.TileHeight / B.TileWidth * 0.6f, Cell);
-			const float Crack = PlantMeshesSmooth(0.f, 0.06f, E);
+			const float Crack = LyudMath::SmoothRange(0.f, 0.06f, E);
 			if (Cell < B.FlakeChance)
 			{
 				OutFlake = Crack;
 				return FMath::Clamp(0.25f + 0.1f * Fine, 0.f, 1.f) * Crack;
 			}
-			const float Cup = 0.55f + 0.3f * Cell + 0.15f * (1.f - PlantMeshesSmooth(0.06f, 0.3f, E));
+			const float Cup = 0.55f + 0.3f * Cell + 0.15f * (1.f - LyudMath::SmoothRange(0.06f, 0.3f, E));
 			return FMath::Clamp(Cup * Crack * (0.88f + 0.12f * Macro) + 0.22f * (Fine - 0.5f), 0.f, 1.f);
 		}
 		default:
 		{
-			const float Grain = PlantMeshesNoise(Seed + 7, U + Warp, V, 22, 2);
+			const float Grain = Noise(Seed + 7, U + Warp, V, 22, 2);
 			// lenticels: short horizontal dashes
 			const float Lx = U * 40.f, Ly = V * 70.f;
 			const bool bDash = Hash01(Seed + 8, FMath::FloorToInt(Lx) % 40, FMath::FloorToInt(Ly) % 70) < 0.06f && FMath::Abs(FMath::Frac(Ly) - 0.5f) < 0.18f;
@@ -365,11 +419,11 @@ namespace
 			for (int32 X = 0; X < W; X++)
 			{
 				const float U = (X + 0.5f) / W, V = (Y + 0.5f) / H;
-				const float Streak = 0.6f * PlantMeshesNoise(Seed + 21, U, V, 3, 70) + 0.4f * PlantMeshesNoise(Seed + 22, U, V, 6, 200);
-				const float Blot = PlantMeshesNoise(Seed + 23, U, V, 2, 4);
+				const float Streak = 0.6f * Noise(Seed + 21, U, V, 3, 70) + 0.4f * Noise(Seed + 22, U, V, 6, 200);
+				const float Blot = Noise(Seed + 23, U, V, 2, 4);
 				const int32 I = At(X, Y);
 				Tone[I] = 0.94f + 0.16f * (Streak - 0.5f) + 0.08f * (Blot - 0.5f);
-				Hgt[I] = 0.72f + 0.14f * (Streak - 0.5f) + 0.06f * (PlantMeshesNoise(Seed + 24, U, V, 24, 48) - 0.5f);
+				Hgt[I] = 0.72f + 0.14f * (Streak - 0.5f) + 0.06f * (Noise(Seed + 24, U, V, 24, 48) - 0.5f);
 			}
 		}
 		const int32 Curls = FMath::RoundToInt(TW * TH * 70.f);
@@ -382,7 +436,7 @@ namespace
 			{
 				const float T = X / Half;
 				const int32 Y = FMath::RoundToInt(Cy + Bend * T * T + X * 0.03f * (Hash01(Seed, K, 0, 35) - 0.5f));
-				const float Fall = 1.f - PlantMeshesSmooth(0.5f, 1.f, FMath::Abs(T));
+				const float Fall = 1.f - LyudMath::SmoothRange(0.5f, 1.f, FMath::Abs(T));
 				for (int32 Dy = 0; Dy < 2; Dy++)
 				{
 					const int32 I = At(FMath::RoundToInt(Cx) + X, Y + Dy);
@@ -405,9 +459,9 @@ namespace
 					const int32 Px = FMath::RoundToInt(Cx) + X, Py = FMath::RoundToInt(Cy) + Y;
 					const float U = (float)(((Px % W) + W) % W) / W, V = (float)(((Py % H) + H) % H) / H;
 					// the edge is torn: noise squeezed along the trunk, and ragged rows
-					const float Tear = (PlantMeshesNoise(Seed + Salt, U, V, 24, 160) - 0.5f) * Rough + (Hash01(Seed, ((Py % H) + H) % H, Salt, 36) - 0.5f) * 0.25f * Rough;
+					const float Tear = (Noise(Seed + Salt, U, V, 24, 160) - 0.5f) * Rough + (Hash01(Seed, ((Py % H) + H) % H, Salt, 36) - 0.5f) * 0.25f * Rough;
 					const float D = (Dx > 1.f ? Dx * Dx : Dx) + FMath::Abs(Dy) + Tear;
-					const float V1 = Strength * (1.f - PlantMeshesSmooth(0.82f, 1.06f, D));
+					const float V1 = Strength * (1.f - LyudMath::SmoothRange(0.82f, 1.06f, D));
 					if (V1 <= 0.f) continue;
 					const int32 I = At(Px, Py);
 					Black[I] = FMath::Max(Black[I], V1);
@@ -483,9 +537,9 @@ namespace
 	}
 }
 
-static UStaticMesh* BuildWoodImpl(UObject* Outer, UStaticMesh* Mesh, const TArray<FPlantSkeleton::FTube>& Tubes, const FPlantBark& Bark, float Age, uint32 Seed, UTexture2D** OutScarMask, FPlantMeshesMeshData* OutData)
+static UStaticMesh* BuildWoodImpl(UObject* Outer, UStaticMesh* Mesh, const TArray<FPlantSkeleton::FTube>& Tubes, const FPlantBark& Bark, float Age, uint32 Seed, UTexture2D** OutScarMask, FMeshData* OutData)
 {
-	FPlantMeshesMeshData D;
+	FMeshData D;
 	const float DarkBase = FMath::Min(Bark.DarkBaseRate * Age, Bark.DarkBaseMax);
 
 	// --- the mark mask's atlas: one patch per trunk and limb, sized by its bark area, shelf-packed
@@ -556,7 +610,7 @@ static UStaticMesh* BuildWoodImpl(UObject* Outer, UStaticMesh* Mesh, const TArra
 		TArray<FVector3f> Dirs, Nfs, Bfs;
 		TArray<float> Arc;
 		FVector3f Dir = (T.P[1] - T.P[0]).GetSafeNormal(UE_SMALL_NUMBER, FVector3f::UpVector);
-		FVector3f Nf = PlantMeshesAnyPerp(Dir);
+		FVector3f Nf = AnyPerp(Dir);
 		float Sum = 0.f;
 		for (int32 I = 0; I < N; I++)
 		{
@@ -564,7 +618,7 @@ static UStaticMesh* BuildWoodImpl(UObject* Outer, UStaticMesh* Mesh, const TArra
 			{
 				Sum += FVector3f::Dist(T.P[I], T.P[I - 1]);
 				Dir = (T.P[FMath::Min(I + 1, N - 1)] - T.P[I - 1]).GetSafeNormal(UE_SMALL_NUMBER, Dir);
-				Nf = (Nf - Dir * FVector3f::DotProduct(Nf, Dir)).GetSafeNormal(UE_SMALL_NUMBER, PlantMeshesAnyPerp(Dir));
+				Nf = (Nf - Dir * FVector3f::DotProduct(Nf, Dir)).GetSafeNormal(UE_SMALL_NUMBER, AnyPerp(Dir));
 			}
 			Dirs.Add(Dir); Nfs.Add(Nf); Bfs.Add(FVector3f::CrossProduct(Dir, Nf)); Arc.Add(Sum);
 		}
@@ -584,7 +638,7 @@ static UStaticMesh* BuildWoodImpl(UObject* Outer, UStaticMesh* Mesh, const TArra
 				if (DarkBase > 0.f && T.Order <= 1)
 				{
 					// black tongues run up the trunk between white ones, with a ragged edge
-					const float Edge = DarkBase * (0.35f + 1.1f * PlantMeshesNoise(17 + T.Key, (float)S / Sides, T.P[I].Z * 0.15f, 7, 1) * PlantMeshesNoise(18 + T.Key, (float)S / Sides, 0.5f, Sides, 1));
+					const float Edge = DarkBase * (0.35f + 1.1f * Noise(17 + T.Key, (float)S / Sides, T.P[I].Z * 0.15f, 7, 1) * Noise(18 + T.Key, (float)S / Sides, 0.5f, Sides, 1));
 					Dark = FMath::Clamp((Edge - T.P[I].Z) / 0.09f, 0.f, 1.f);
 				}
 				const float Twig = Bark.TwigRadius > 0.f ? FMath::Clamp((Bark.TwigRadius - T.R[I]) / (0.5f * Bark.TwigRadius), 0.f, 1.f) : 0.f;
@@ -638,8 +692,8 @@ static UStaticMesh* BuildWoodImpl(UObject* Outer, UStaticMesh* Mesh, const TArra
 					const float Crest = 1.3f - 0.65f * Ax;
 					// a bold black brow, thickest over the branch, filled in underneath toward the branch
 					const float Band = 0.55f - 0.08f * Ax;
-					float Val = (1.f - PlantMeshesSmooth(Band * 0.55f, Band, FMath::Abs(Ly - Crest))) * (1.f - PlantMeshesSmooth(2.6f, 3.4f, Ax));
-					if (Ly < Crest && Ly > Crest - 1.1f && Ax < 1.6f) Val = FMath::Max(Val, 0.9f * (1.f - PlantMeshesSmooth(1.f, 1.6f, Ax)));
+					float Val = (1.f - LyudMath::SmoothRange(Band * 0.55f, Band, FMath::Abs(Ly - Crest))) * (1.f - LyudMath::SmoothRange(2.6f, 3.4f, Ax));
+					if (Ly < Crest && Ly > Crest - 1.1f && Ax < 1.6f) Val = FMath::Max(Val, 0.9f * (1.f - LyudMath::SmoothRange(1.f, 1.6f, Ax)));
 					if (J.bShed && FMath::Square(Lx / 1.6f) + FMath::Square(Ly / 0.9f) < 1.f) Val = 1.f;
 					PaintTexel(Mask, MaskSize, Rect, FMath::RoundToInt(Cx) + X, FMath::RoundToInt(Cy) + Y, Val * Strength);
 				}
@@ -667,14 +721,20 @@ static UStaticMesh* BuildWoodImpl(UObject* Outer, UStaticMesh* Mesh, const TArra
 			File.Append(Mask);
 			FFileHelper::SaveArrayToFile(File, *FString::Printf(TEXT("%s/mask_%u.pgm"), *Dump, Seed));
 		}
-		*OutScarMask = MakeTexture(Outer, MaskSize, MaskSize, MoveTemp(Px), true, false);
+		// a plant rebuilding its wood (every growth step of a time-lapse, a forest swap) refills the mask it already has
+		// instead of making a new 1024² texture (and CPU copy) each time for the GC to find
+		UTexture2D* Existing = *OutScarMask;
+		if (!Existing || !Existing->SRGB || !RefillTexture(Existing, MaskSize, MaskSize, Px))
+		{
+			*OutScarMask = MakeTexture(Outer, MaskSize, MaskSize, MoveTemp(Px), true, false);
+		}
 	}
 	if (OutData)
 	{
 		*OutData = MoveTemp(D);
 		return nullptr;
 	}
-	return PlantMeshesBuildMesh(Outer, Mesh, TEXT("SM_PlantWood"), D);
+	return BuildMesh(Outer, Mesh, TEXT("SM_PlantWood"), D);
 }
 
 UStaticMesh* PlantMeshes::BuildWood(UObject* Outer, UStaticMesh* Mesh, const TArray<FPlantSkeleton::FTube>& Tubes, const FPlantBark& Bark, float Age, uint32 Seed, UTexture2D** OutScarMask)
@@ -682,7 +742,7 @@ UStaticMesh* PlantMeshes::BuildWood(UObject* Outer, UStaticMesh* Mesh, const TAr
 	return BuildWoodImpl(Outer, Mesh, Tubes, Bark, Age, Seed, OutScarMask, nullptr);
 }
 
-static void LeafClusterData(const FPlantSpecies& S, FPlantMeshesMeshData& D, bool bSimple = false)
+static void LeafClusterData(const FPlantSpecies& S, FMeshData& D, bool bSimple = false)
 {
 	const FPlantLeafShape& L = S.Leaf;
 	const int32 Count = FMath::Max(L.PerCluster, 1);
@@ -693,7 +753,7 @@ static void LeafClusterData(const FPlantSpecies& S, FPlantMeshesMeshData& D, boo
 		const int32 Cards = FMath::Clamp(L.Cards, 1, 8);
 		for (int32 I = 0; I < Cards; I++)
 		{
-			const float Phi = I * PlantMeshesGoldenAngle * 2.f + Hash01(77, I, 1) * 0.5f;
+			const float Phi = I * GoldenAngle * 2.f + Hash01(77, I, 1) * 0.5f;
 			const float Theta = FMath::DegreesToRadians(25.f + 70.f * Hash01(77, I, 2));
 			const FVector3f Dir(FMath::Cos(Phi) * FMath::Sin(Theta), FMath::Sin(Phi) * FMath::Sin(Theta), FMath::Cos(Theta));
 			const FVector3f Side = FVector3f::CrossProduct(Dir, FVector3f::UpVector).GetSafeNormal(UE_SMALL_NUMBER, FVector3f::XAxisVector);
@@ -715,7 +775,7 @@ static void LeafClusterData(const FPlantSpecies& S, FPlantMeshesMeshData& D, boo
 	}
 	for (int32 I = 0; I < Count; I++)
 	{
-		const float Phi = I * PlantMeshesGoldenAngle + Hash01(77, I, 1) * 0.5f;
+		const float Phi = I * GoldenAngle + Hash01(77, I, 1) * 0.5f;
 		const FVector3f Out(FMath::Cos(Phi), FMath::Sin(Phi), 0.f);
 		const FVector3f Node = Out * (S.LeafClusterSize * 0.1f * (0.5f + Hash01(77, I, 2))) + FVector3f(0.f, 0.f, ((I + 0.5f) / Count - 0.5f) * S.LeafClusterSize * 0.25f);
 		const float Length = L.Length * (0.8f + 0.4f * Hash01(77, I, 3));
@@ -735,9 +795,9 @@ static void LeafClusterData(const FPlantSpecies& S, FPlantMeshesMeshData& D, boo
 
 UStaticMesh* PlantMeshes::BuildLeafCluster(UObject* Outer, const FPlantSpecies& S)
 {
-	FPlantMeshesMeshData D;
+	FMeshData D;
 	LeafClusterData(S, D);
-	return PlantMeshesBuildMesh(Outer, nullptr, *FString::Printf(TEXT("SM_Leaves_%s"), *S.Name.ToString()), D);
+	return BuildMesh(Outer, nullptr, *FString::Printf(TEXT("SM_Leaves_%s"), *S.Name.ToString()), D);
 }
 
 /** Triangles of one blossom instance (for the cap on how many a tree carries). */
@@ -756,7 +816,7 @@ int32 PlantMeshes::BlossomTriangles(const FPlantBlossom& B)
 namespace
 {
 	/** A tube of rings (t along its length 0..1, radius factor) round the axis Dir from Base, bent sideways by Bend: catkins and cones. */
-	void BlossomTube(FPlantMeshesMeshData& D, const FVector3f& Base, const FVector3f& Dir, float Length, float Radius, float Bend, const float (&Ts)[6], const float (&Rs)[6], int32 Rings, int32 Sides)
+	void BlossomTube(FMeshData& D, const FVector3f& Base, const FVector3f& Dir, float Length, float Radius, float Bend, const float (&Ts)[6], const float (&Rs)[6], int32 Rings, int32 Sides)
 	{
 		const FVector3f Side = FVector3f::CrossProduct(Dir, FMath::Abs(Dir.Z) < 0.9f ? FVector3f::UpVector : FVector3f::XAxisVector).GetSafeNormal(UE_SMALL_NUMBER, FVector3f::XAxisVector);
 		const FVector3f Up2 = FVector3f::CrossProduct(Dir, Side).GetSafeNormal();
@@ -784,7 +844,7 @@ namespace
 	}
 
 	/** One open flower at C looking along N (cm): Petals rounded petals cupped a little, a centre and a stalk back to the origin. */
-	void BlossomFlower(FPlantMeshesMeshData& D, const FVector3f& C, const FVector3f& N, float Diameter, int32 Petals, uint32 Seed)
+	void BlossomFlower(FMeshData& D, const FVector3f& C, const FVector3f& N, float Diameter, int32 Petals, uint32 Seed)
 	{
 		const FVector3f A0 = FVector3f::CrossProduct(N, FMath::Abs(N.Z) < 0.9f ? FVector3f::UpVector : FVector3f::XAxisVector).GetSafeNormal(UE_SMALL_NUMBER, FVector3f::XAxisVector);
 		const FVector3f A1 = FVector3f::CrossProduct(N, A0);
@@ -817,7 +877,7 @@ namespace
 	}
 }
 
-static void BlossomClusterData(const FPlantBlossom& B, FPlantMeshesMeshData& D)
+static void BlossomClusterData(const FPlantBlossom& B, FMeshData& D)
 {
 	const int32 N = FMath::Max(B.PerCluster, 1);
 	const float Size = B.Size * 100.f;
@@ -830,7 +890,7 @@ static void BlossomClusterData(const FPlantBlossom& B, FPlantMeshesMeshData& D)
 		const float Rs[6] = { 0.2f, 0.7f, 1.f, 1.f, 0.7f, 0.f };
 		for (int32 I = 0; I < N; I++)
 		{
-			const float Phi = I * PlantMeshesGoldenAngle + Hash01(78, I, 1) * 0.6f;
+			const float Phi = I * GoldenAngle + Hash01(78, I, 1) * 0.6f;
 			const float Tilt = (N > 1 ? 0.12f + 0.28f * Hash01(78, I, 2) : 0.f);
 			const FVector3f Dir(FMath::Sin(Tilt) * FMath::Cos(Phi), FMath::Sin(Tilt) * FMath::Sin(Phi), -FMath::Cos(Tilt));
 			const float Len = Size * (0.8f + 0.4f * Hash01(78, I, 3));
@@ -845,7 +905,7 @@ static void BlossomClusterData(const FPlantBlossom& B, FPlantMeshesMeshData& D)
 		for (int32 I = 0; I < N; I++)
 		{
 			// a rosette of upright ovoids round the shoot (one cone stands straight)
-			const float Phi = I * PlantMeshesGoldenAngle;
+			const float Phi = I * GoldenAngle;
 			const float Tilt = N > 1 ? FMath::DegreesToRadians(8.f + 50.f * FMath::Sqrt((I + 0.5f) / N)) : 0.f;
 			const FVector3f Dir(FMath::Sin(Tilt) * FMath::Cos(Phi), FMath::Sin(Tilt) * FMath::Sin(Phi), FMath::Cos(Tilt));
 			const float Len = Size * (0.85f + 0.3f * Hash01(78, I, 3));
@@ -860,7 +920,7 @@ static void BlossomClusterData(const FPlantBlossom& B, FPlantMeshesMeshData& D)
 		for (int32 I = 0; I < N; I++)
 		{
 			const float Rad = N > 1 ? R * FMath::Sqrt((I + 0.5f) / N) : 0.f;
-			const float Ang = I * PlantMeshesGoldenAngle;
+			const float Ang = I * GoldenAngle;
 			const float Lift = Size * 0.7f + 0.5f * Size * (1.f - FMath::Square(Rad / FMath::Max(R, 0.01f)));
 			const FVector3f C(Rad * FMath::Cos(Ang), Rad * FMath::Sin(Ang), Lift);
 			const FVector3f Nrm = (FVector3f(C.X * 0.6f, C.Y * 0.6f, 1.f)).GetSafeNormal();
@@ -883,9 +943,9 @@ static void BlossomClusterData(const FPlantBlossom& B, FPlantMeshesMeshData& D)
 
 UStaticMesh* PlantMeshes::BuildBlossom(UObject* Outer, const FPlantSpecies& S)
 {
-	FPlantMeshesMeshData D;
+	FMeshData D;
 	BlossomClusterData(S.Blossom, D);
-	return PlantMeshesBuildMesh(Outer, nullptr, *FString::Printf(TEXT("SM_Blossom_%s"), *S.Name.ToString()), D);
+	return BuildMesh(Outer, nullptr, *FString::Printf(TEXT("SM_Blossom_%s"), *S.Name.ToString()), D);
 }
 
 UTexture2D* PlantMeshes::BuildBlossomAtlas(UObject* Outer, const FPlantBlossom& B)
@@ -900,7 +960,7 @@ UTexture2D* PlantMeshes::BuildBlossomAtlas(UObject* Outer, const FPlantBlossom& 
 		for (int32 X = 0; X < W; X++)
 		{
 			const float U = (X + 0.5f) / W, V = (Y + 0.5f) / H;
-			const float PlantMeshesNoise = Hash01(91, X, Y, 1);
+			const float Noise = Hash01(91, X, Y, 1);
 			FLinearColor C;
 			if (U < 0.5f)
 			{
@@ -910,7 +970,7 @@ UTexture2D* PlantMeshes::BuildBlossomAtlas(UObject* Outer, const FPlantBlossom& 
 					const float Base = FMath::SmoothStep(0.f, 0.5f, V);
 					C = FMath::Lerp(B.CentreColour * 0.7f + FLinearColor(0.05f, 0.1f, 0.02f), B.FreshColour, Base);
 					// a few veins, and a little uneven
-					C *= 0.93f + 0.07f * FMath::Cos(Lu * 2.f * PI * 4.f) * (0.4f + 0.6f * V) + 0.04f * (PlantMeshesNoise - 0.5f);
+					C *= 0.93f + 0.07f * FMath::Cos(Lu * 2.f * PI * 4.f) * (0.4f + 0.6f * V) + 0.04f * (Noise - 0.5f);
 				}
 				else
 				{
@@ -918,17 +978,17 @@ UTexture2D* PlantMeshes::BuildBlossomAtlas(UObject* Outer, const FPlantBlossom& 
 					const float Gx = Lu * 5.f, Gy = V * 12.f;
 					const float Fx = FMath::Frac(Gx + 0.5f * FMath::FloorToFloat(Gy)) - 0.5f, Fy = FMath::Frac(Gy) - 0.5f;
 					const float Scale = FMath::Clamp(1.f - 1.6f * (FMath::Square(Fx) + 0.5f * FMath::Square(Fy)), 0.f, 1.f);
-					const float G = 0.55f + 0.45f * Scale + 0.08f * (PlantMeshesNoise - 0.5f);
+					const float G = 0.55f + 0.45f * Scale + 0.08f * (Noise - 0.5f);
 					C = FLinearColor(G, G, G);
 				}
 			}
 			else if (V < 0.5f)
 			{
-				C = bFlower ? B.CentreColour * (0.8f + 0.4f * PlantMeshesNoise) : FLinearColor::White;
+				C = bFlower ? B.CentreColour * (0.8f + 0.4f * Noise) : FLinearColor::White;
 			}
 			else
 			{
-				C = FLinearColor(0.1f, 0.17f, 0.04f) * (0.8f + 0.4f * PlantMeshesNoise);
+				C = FLinearColor(0.1f, 0.17f, 0.04f) * (0.8f + 0.4f * Noise);
 			}
 			Px[Y * W + X] = C.ToFColor(true);
 		}
@@ -1125,12 +1185,12 @@ UTexture2D* PlantMeshes::BuildLeafDetail(UObject* Outer, const FPlantLeafShape& 
 
 UStaticMesh* PlantMeshes::BuildSingleLeaf(UObject* Outer, const FPlantSpecies& S)
 {
-	FPlantMeshesMeshData D;
+	FMeshData D;
 	FPlantLeafShape L = S.Leaf;
 	L.Fold *= 0.5f;
 	// centred on the blade, so it spins about its middle as it falls
 	BuildBlade(L, L.Length, D, FTransform3f(FVector3f(0.f, -0.5f * L.Length, 0.f)));
-	return PlantMeshesBuildMesh(Outer, nullptr, *FString::Printf(TEXT("SM_Leaf_%s"), *S.Name.ToString()), D);
+	return BuildMesh(Outer, nullptr, *FString::Printf(TEXT("SM_Leaf_%s"), *S.Name.ToString()), D);
 }
 
 UStaticMesh* PlantMeshes::BuildFruit(UObject* Outer, const FPlantSpecies& S)
@@ -1138,7 +1198,7 @@ UStaticMesh* PlantMeshes::BuildFruit(UObject* Outer, const FPlantSpecies& S)
 	// an apple: 100 units across (scaled like the engine sphere), broad shoulders, a dimple at the
 	// stalk and at the eye, a short stalk; UV u around, v from the stalk (0) to the eye (1); the
 	// stalk is at v < 0 (the material browns it)
-	FPlantMeshesMeshData D;
+	FMeshData D;
 	constexpr int32 Around = 20, Down = 14;
 	const bool bApple = S.FruitBlush > 0.f;
 	auto Radius = [&](float Th) { return 50.f * FMath::Sin(Th) * (bApple ? 1.f - 0.08f * FMath::Cos(Th) : 1.f); };
@@ -1201,7 +1261,7 @@ UStaticMesh* PlantMeshes::BuildFruit(UObject* Outer, const FPlantSpecies& S)
 		D.Tris.Add(FIntVector3(A, C, B));
 		D.Tris.Add(FIntVector3(B, C, E));
 	}
-	return PlantMeshesBuildMesh(Outer, nullptr, *FString::Printf(TEXT("SM_Fruit_%s"), *S.Name.ToString()), D);
+	return BuildMesh(Outer, nullptr, *FString::Printf(TEXT("SM_Fruit_%s"), *S.Name.ToString()), D);
 }
 
 UTexture2D* PlantMeshes::BuildFruitDetail(UObject* Outer)
@@ -1228,14 +1288,14 @@ UTexture2D* PlantMeshes::BuildFruitDetail(UObject* Outer)
 
 UStaticMesh* PlantMeshes::BuildGrassTuft(UObject* Outer, const FGrassSpecies& G)
 {
-	FPlantMeshesMeshData D;
+	FMeshData D;
 	// a short blade needs fewer rows: a carpet of them is many thousands of tufts
 	const int32 Rows = G.Height < 0.3f ? 3 : 5;
 	const int32 Count = FMath::Clamp(G.Blades, 3, 40);
 	for (int32 B = 0; B < Count; B++)
 	{
 		// where it stands in the tuft, which way it leans, how long, how far it arches, how it twists
-		const float Around = B * PlantMeshesGoldenAngle;
+		const float Around = B * GoldenAngle;
 		const float R0 = G.TuftRadius * FMath::Sqrt((B + 0.5f) / Count) * (0.6f + 0.4f * Hash01(5, B, 1));
 		const float Heading = Around + (Hash01(5, B, 2) - 0.5f) * 1.4f;
 		const float Len = G.Height * (0.55f + 0.45f * Hash01(5, B, 3));
@@ -1292,13 +1352,13 @@ UStaticMesh* PlantMeshes::BuildGrassTuft(UObject* Outer, const FGrassSpecies& G)
 		const int32 Last = Base + 2 * (Rows - 2);
 		Tri(Last, Last + 1, Last + 2);
 	}
-	return PlantMeshesBuildMesh(Outer, nullptr, *FString::Printf(TEXT("SM_Grass_%s"), *G.Name.ToString()), D);
+	return BuildMesh(Outer, nullptr, *FString::Printf(TEXT("SM_Grass_%s"), *G.Name.ToString()), D);
 }
 
 namespace
 {
 	/** The data of one LOD as two sections, wood and leaves, in a mesh description. */
-	void FillTreeLod(FMeshDescription& MD, const FPlantMeshesMeshData& Wood, const FPlantMeshesMeshData& Leaf, const FPlantMeshesMeshData& Card, const FPlantMeshesMeshData& Bloom)
+	void FillTreeLod(FMeshDescription& MD, const FMeshData& Wood, const FMeshData& Leaf, const FMeshData& Card, const FMeshData& Bloom)
 	{
 		FStaticMeshAttributes Attr(MD);
 		Attr.Register();
@@ -1308,12 +1368,15 @@ namespace
 		TVertexInstanceAttributesRef<float> VSign = Attr.GetVertexInstanceBinormalSigns();
 		TVertexInstanceAttributesRef<FVector2f> VUV = Attr.GetVertexInstanceUVs();
 		TVertexInstanceAttributesRef<FVector4f> VCol = Attr.GetVertexInstanceColors();
-		VUV.SetNumChannels(2);
-		const FPlantMeshesMeshData* Parts[4] = { &Wood, &Leaf, &Card, &Bloom };
+		// one UV channel: on a baked tree UV 1 is all zeros (its wood has no scar mask, BuildWoodImpl gets no OutScarMask), and
+		// the only plant material that reads UV 1, M_PlantBark, samples ScarMask with it, which the bake never sets (engine
+		// Black), so the shader reading UV 0 there instead draws the same; 4 bytes less on every vertex of every kind
+		VUV.SetNumChannels(1);
+		const FMeshData* Parts[4] = { &Wood, &Leaf, &Card, &Bloom };
 		const TCHAR* Slots[4] = { TEXT("Wood"), TEXT("Leaf"), TEXT("Card"), TEXT("Bloom") };
 		for (int32 Part = 0; Part < 4; Part++)
 		{
-			const FPlantMeshesMeshData& D = *Parts[Part];
+			const FMeshData& D = *Parts[Part];
 			const FPolygonGroupID PG = MD.CreatePolygonGroup();
 			Attr.GetPolygonGroupMaterialSlotNames()[PG] = Slots[Part];
 			TArray<FVertexInstanceID> Inst;
@@ -1333,7 +1396,6 @@ namespace
 				VTan[VI] = T;
 				VSign[VI] = 1.f;
 				VUV.Set(VI, 0, D.UV[I]);
-				VUV.Set(VI, 1, D.UV1[I]);
 				VCol[VI] = D.Col[I];
 				Inst.Add(VI);
 			}
@@ -1355,7 +1417,7 @@ PlantMeshes::FTreePrep PlantMeshes::PrepareTreeBake(const FPlantSpecies& S, uint
 	Skeleton.Build(S, Seed);
 	FPlantSkeleton::FInstances Out;
 	Skeleton.Evaluate(Age, PlantModel::Season(S, Seed, Day), Out);
-	FPlantMeshesMeshData Cluster, Simple, CardCluster, BloomCluster;
+	FMeshData Cluster, Simple, CardCluster, BloomCluster;
 	if (S.Blossom.Form != EPlantBlossomForm::None) BlossomClusterData(S.Blossom, BloomCluster);
 	LeafClusterData(S, Cluster);
 	LeafClusterData(S, Simple, true);
@@ -1382,7 +1444,7 @@ PlantMeshes::FTreePrep PlantMeshes::PrepareTreeBake(const FPlantSpecies& S, uint
 		{
 			if (T.Order <= Lods[L].MaxOrder) Tubes.Add(T);
 		}
-		FPlantMeshesMeshData Wood, Leaf, Card, Bloom;
+		FMeshData Wood, Leaf, Card, Bloom;
 		// the flowers only on the two nearest LODs, thinned and larger in the second (and not at all on the far ones)
 		if (L < 2 && !BloomCluster.Pos.IsEmpty())
 		{
@@ -1412,9 +1474,9 @@ PlantMeshes::FTreePrep PlantMeshes::PrepareTreeBake(const FPlantSpecies& S, uint
 				if (Count++ % Lods[L].Stride != 0) continue;
 				FTransform Xf = Xf0;
 				Xf.SetScale3D(Xf.GetScale3D() * Lods[L].Scale);
-				FPlantMeshesMeshData& Dst = L >= 2 ? Card : Leaf;
+				FMeshData& Dst = L >= 2 ? Card : Leaf;
 				const int32 Base = Dst.Pos.Num();
-				const FPlantMeshesMeshData& Src = L >= 2 ? CardCluster : (bNeedle ? Cluster : Simple);
+				const FMeshData& Src = L >= 2 ? CardCluster : (bNeedle ? Cluster : Simple);
 				for (int32 V = 0; V < Src.Pos.Num(); V++)
 				{
 					Dst.Add(FVector3f(Xf.TransformPosition(FVector(Src.Pos[V]))), FVector3f(Xf.TransformVectorNoScale(FVector(Src.Nrm[V]))),
@@ -1451,6 +1513,8 @@ PlantMeshes::FTreeBake PlantMeshes::FinishTreeBake(UObject* Outer, const FPlantS
 	Params.bBuildSimpleCollision = false;
 	Params.bCommitMeshDescription = false;
 	Params.bFastBuild = true;
+	// nothing reads a baked tree's vertices on the CPU (no collision, no queries): the vertex and index data live on the GPU only
+	Params.bAllowCpuAccess = false;
 	// all four LODs, or the far ones only (Prep.FirstLod): the mesh's LOD L is LOD L + First of the four
 	const int32 First = FMath::Clamp(Prep.FirstLod, 0, 3);
 	TArray<const FMeshDescription*> Descriptions;
@@ -1495,4 +1559,20 @@ PlantMeshes::FTreeBake PlantMeshes::BuildTreeBake(UObject* Outer, const FPlantSp
 UTexture2D* PlantMeshes::MakeTextureFromPixels(UObject* Outer, int32 W, int32 H, TArray<FColor> Pixels, bool bSRGB)
 {
 	return MakeTexture(Outer, W, H, MoveTemp(Pixels), bSRGB, false);
+}
+
+UTexture2D* PlantMeshes::SharedLeafDetail(const FPlantSpecies& S)
+{
+	// keyed by the species' name: a library species' leaf shape never changes, so the painting does not depend on who asks
+	static TMap<FName, TWeakObjectPtr<UTexture2D>> Shared;
+	if (UTexture2D* Found = Shared.FindRef(S.Name).Get())
+	{
+		return Found;
+	}
+	// rooted: a 256 px texture per species, and held only by its users it was collected with the last of them (the forest
+	// floor's and the vines' kinds come and go with the camera) and painted again on the next pass
+	UTexture2D* Made = BuildLeafDetail(GetTransientPackage(), S.Leaf);
+	if (Made) Made->AddToRoot();
+	Shared.Add(S.Name, Made);
+	return Made;
 }

@@ -100,7 +100,7 @@ bool ULyudShipSwayCamera::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutP
 bool ULyudCruiseScenery::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
+	return World && !LyudWorld::IsFrontEnd(World) && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
 }
 
 TStatId ULyudCruiseScenery::GetStatId() const
@@ -410,6 +410,12 @@ void ULyudCruiseScenery::ComeAboard()
 	if (const ULyudCruise* Cruise = ULyudCruise::Get(this))
 	{
 		LastPhase = uint8(Cruise->View().Phase);
+		// he comes aboard behind a fade or a load: the water already runs at her speed (the islands do at once)
+		SmoothSpeed = Cruise->View().SpeedMS;
+	}
+	if (IsValid(Wake))
+	{
+		Wake->SetVisibility(true, true);
 	}
 }
 
@@ -481,6 +487,11 @@ void ULyudCruiseScenery::GoAshore()
 	if (Seascape)
 	{
 		Seascape->HideAll();
+	}
+	if (IsValid(Wake))
+	{
+		// fed only aboard: its foam would stay frozen round the stage ship (between voyages, laid up)
+		Wake->SetVisibility(false, true);
 	}
 	StopSounds();
 	DropGulls();
@@ -602,6 +613,11 @@ void ULyudCruiseScenery::MakeSounds()
 		Seascape->AddInstanceComponent(A);
 		return A;
 	};
+	// new components: nothing sent to them yet
+	for (float* Sent : SentLoop)
+	{
+		Sent[0] = Sent[1] = -1.f;
+	}
 	Hum = Loop(TEXT("ship_hum"), TEXT("ShipHum"), HumAtten);
 	Wash = Loop(TEXT("ship_wash"), TEXT("ShipWash"), DeckAtten);
 	Rigging = Loop(TEXT("ship_rigging"), TEXT("ShipRigging"), DeckAtten);
@@ -640,17 +656,28 @@ void ULyudCruiseScenery::UpdateSounds(const FLyudCruiseView& View, const FTransf
 	}
 	const float K = FMath::Clamp(SmoothSpeed / LyudSeascape::WakeFullSpeed, 0.f, 1.f);
 	const bool bAnchored = View.Phase == ELyudCruisePhase::Anchored;
-	auto Drive = [](UAudioComponent* A, const FVector& At, float Volume, float Pitch)
+	// each setter sends a command to the audio thread: the volume and pitch only when they moved enough to be heard
+	// (at a steady speed and sea they stand still for minutes)
+	auto Drive = [this](UAudioComponent* A, const FVector& At, float Volume, float Pitch)
 	{
 		if (!A)
 		{
 			return;
 		}
+		float* Sent = SentLoop[A == Hum ? 0 : A == Wash ? 1 : A == Rigging ? 2 : 3];
 		if (Volume > 0.01f)
 		{
 			A->SetWorldLocation(At);
-			A->SetVolumeMultiplier(Volume);
-			A->SetPitchMultiplier(Pitch);
+			if (FMath::Abs(Volume - Sent[0]) > 0.004f)
+			{
+				Sent[0] = Volume;
+				A->SetVolumeMultiplier(Volume);
+			}
+			if (FMath::Abs(Pitch - Sent[1]) > 0.002f)
+			{
+				Sent[1] = Pitch;
+				A->SetPitchMultiplier(Pitch);
+			}
 			if (!A->IsPlaying())
 			{
 				A->Play();

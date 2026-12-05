@@ -63,10 +63,14 @@ A bird held sharp in the middle of the field for 1.5 s is met as through the bin
 
 Daisuke Girma (`t_girma_daisuke`) sells fruit at the market in the mornings and draws sunspots at home. At the fruit
 stall, 7 to 13 (`buy_market_fruit` topics in talk.json): `market.sky` (what is up tonight; starts the quest),
-`market.log` (what else to look at; lines that follow the stamps), `market.moons` (offered with `sky/jupiter_four`).
+`market.log` (what else to look at; lines that follow the stamps), `market.moons` (offered with `sky/jupiter_four` at the quest's `show` stage only: a stamp from before the quest no longer offers its thanks and pay during the nights; F7 jump to `show` gives the stamp at the market).
 
 Quest `jupiter_moons` «Четыре луны Юпитера» (tools/city/content/x_telescope.json): find the moons (`observe
-jupiter_night`), three more nights (`observe jupiter_next`: a new night that is not the log's first), show the drawings (`ask market.moons`); 40 roubles and two apples.
+jupiter_night`), three more nights (`observe jupiter_next`: a new night that is not the first since the quest began), show the drawings (`ask market.moons`); 40 roubles and two apples.
+While the quest runs its nights are counted from its start (`ULyudSkyLog::JupiterQuestNights`): the diary's "nights drawn",
+`jupiter_next` and the stamp `sky/jupiter_four` go by them, so nights drawn before Daisuke asked do not bring the stamp and
+his "four nights" talk after the quest's second night. Jupiter is up from about 02:00 from the game's start (20 October
+2026, `tools/telescopesim/run.sh night 2026 10 20`: 9 degrees at 02:00, 41 at 06:00), so the quest never waits on the season.
 
 ## Console and developer mode
 

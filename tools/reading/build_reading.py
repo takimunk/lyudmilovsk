@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "town"))
 import content as C  # noqa: E402
 import town_activities as TA  # noqa: E402
 
-CONTENT = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content")
+CONTENT = TA.CONTENT
 OUT_JSON = os.path.join(CONTENT, "Reading", "reading.json")
 OUT_STR = os.path.join(CONTENT, "Localization", "reading", "strings_%s.json")
 CATALOG = os.path.join(ROOT, "tools", "books", "catalog.json")
@@ -36,7 +36,7 @@ LANGS = ("ru", "en", "ja")
 OD = collections.OrderedDict
 
 PLACE_ID = "P-LIBRARY-CLUB"
-# a duty of the five members (Thursday, 18:10-20:00), kept only while the game has the condition book_club on (ULyudBookClub:
+# a duty of the five members (Thursday, 18:10-20:00), kept only while the game has the condition book_club on (ULyudReading:
 # not on a festival day; a public holiday skips it by "holiday": "off"); never chosen in free time
 ACT_ROW = ('{"id": "book_club", "places": ["book_club"], "slots": ["club_seat"], "pose": "sit", "minutes": [100, 110], '
            '"when": "book_club", "holiday": "off", "free": 0, "meets": {"social": 0.9, "mind": 0.9, "fun": 0.4}, "talk": 1}')

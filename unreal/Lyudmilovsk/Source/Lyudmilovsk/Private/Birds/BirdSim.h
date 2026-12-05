@@ -11,6 +11,8 @@
 // Frame: Unreal world metres (UE cm / 100), Z up.
 #pragma once
 
+#include <cmath>
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -150,9 +152,15 @@ namespace LyudBirds
 		float RangeX = 0.f, RangeY = 0.f, RangeR = 0.f;
 	};
 
-	const std::vector<FSpecies>& SpeciesTable();
 	/** The same table, for the game to fill in sizes and months from Content/BirdsData/species.json before Populate. */
 	std::vector<FSpecies>& MutableSpeciesTable();
+	/** Inline (tens of millions of calls a game hour, each one a call into BirdEcology.cpp before): the table is made once
+	 *  and never moves, so a reference to it is kept here. */
+	inline const std::vector<FSpecies>& SpeciesTable()
+	{
+		static const std::vector<FSpecies>& Table = MutableSpeciesTable();
+		return Table;
+	}
 	int FindSpecies(const std::string& Id);
 
 	/** What the weather has a bird doing (FBird::Weather; docs/bird_life.md "Weather"). */
@@ -177,6 +185,19 @@ namespace LyudBirds
 		int TopDominance = 0;       // the strongest species there now
 		V3 Center() const { return (A + B) * 0.5f; }
 	};
+
+	/** FBird::Phase runs from 0 to this and comes round (a clock that grew for hours lost its float precision: a hop's or
+	 *  a peck's place in it went in steps). Everything that reads it is periodic over it: frac(Phase), frac(Phase x a
+	 *  multiple of 1/PhaseWrap), sin(Phase x 2 pi n / PhaseWrap). */
+	constexpr float PhaseWrap = 600.f;
+	inline void AdvancePhase(float& Phase, float By)
+	{
+		Phase += By;
+		if (Phase >= PhaseWrap || Phase < 0.f)
+		{
+			Phase -= PhaseWrap * std::floor(Phase / PhaseWrap);
+		}
+	}
 
 	struct FBird
 	{
@@ -219,6 +240,7 @@ namespace LyudBirds
 		uint8_t Tier = 3;           // LOD: 0 near .. 3 far
 		bool bNoticed = false, bTurned = false, bWatching = false, bAte = false;
 		bool bGone = false;         // away (migrated); not drawn
+		bool bFlushDue = false;     // a flush scheduled that goes ahead when Delay runs out, however the alert eases meanwhile
 		bool bFemale = false;       // half of each species (its own seed), for the female plumage and size
 		uint32_t Rng = 1;
 		float LeaveDay = 1e9f;      // a straggler leaves on this day of the year (migration)
@@ -483,7 +505,10 @@ namespace LyudBirds
 		int TierCount[4] = {};
 		std::string LastError;
 
-		/** Reads bird_habitats.json and bird_world.bin from Dir. */
+		/** Reads a whole file into Out, false if it cannot be opened. Null: std::ifstream (tools/birdsim). The game sets an
+		 *  FFileHelper reader (pak files, Unicode paths: docs/packaging.md F2). Called from LoadHabitats only, on its thread. */
+		std::function<bool(const std::string& Path, std::string& Out)> ReadFileFn;
+		/** Reads bird_habitats.json and bird_world.bin from Dir (through ReadFileFn when set). */
 		bool LoadHabitats(const std::string& Dir);
 		/** Sites with this flag are dropped (the game replaces guessed trees with real ones before Populate). */
 		void RemoveSites(uint8_t Flag);
@@ -560,7 +585,7 @@ namespace LyudBirds
 	private:
 		struct FGrid { int NX = 0, NY = 0; float X0 = 0, Y0 = 0, Cell = 8; std::vector<int16_t> Ground, Top; } Grid;
 		// spatial hash of birds, rebuilt each step
-		std::vector<int> CellHead, CellNext;
+		std::vector<int> CellHead, CellNext, CellOf;   // CellOf: the cell each bird went in (-1 none), to empty only those
 		float HashCell = 16.f;
 		int HashNX = 0, HashNY = 0;
 		float HashX0 = 0.f, HashY0 = 0.f;
@@ -586,7 +611,33 @@ namespace LyudBirds
 		int PerchBudget = 0;        // Perch checks left this step (they trace and read tree skeletons in the game)
 
 		void BuildHash();
-		void ForNear(const V3& P, float R, const std::function<void(int)>& Fn) const;
+		/** Fn(I) for every bird I in the hash within R (3D) of P. A template in the header, as AnimalSim's: through a
+		 *  std::function each bird met was an indirect call and a lambda holding several references went to the heap. */
+		template <typename FFn>
+		void ForNear(const V3& P, float R, FFn&& Fn) const
+		{
+			if (R <= 0.f || CellHead.empty())
+			{
+				return;
+			}
+			const int X0 = std::max(0, (int)((P.X - R - HashX0) / HashCell)), X1 = std::min(HashNX - 1, (int)((P.X + R - HashX0) / HashCell));
+			const int Y0 = std::max(0, (int)((P.Y - R - HashY0) / HashCell)), Y1 = std::min(HashNY - 1, (int)((P.Y + R - HashY0) / HashCell));
+			const float R2 = R * R;
+			for (int CY = Y0; CY <= Y1; CY++)
+			{
+				for (int CX = X0; CX <= X1; CX++)
+				{
+					for (int I = CellHead[(size_t)CY * HashNX + CX]; I >= 0; I = CellNext[I])
+					{
+						const V3 D = Birds[I].Pos - P;
+						if (D.Dot(D) <= R2)
+						{
+							Fn(I);
+						}
+					}
+				}
+			}
+		}
 		void UpdateTiers();
 		void Think(FBird& B, float Dt);
 		void Move(FBird& B, float Dt);
@@ -618,6 +669,8 @@ namespace LyudBirds
 		void Flush(FBird& B, const V3& From, int Cause);
 		void Settle(FBird& B);
 		void Cling(FBird& B, const FSite& Site);
+		/** Where Cling puts a bird whose spot is Spot on Site, and the way it faces there (the wall). */
+		V3 ClingPoint(const V3& Spot, const FSite& Site, float& OutYaw) const;
 		void Emit(EEvent E, const FBird& B)
 		{
 			if (E == EEvent::Call || E == EEvent::Song)

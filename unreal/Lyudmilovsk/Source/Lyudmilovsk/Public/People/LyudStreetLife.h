@@ -10,6 +10,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudStreetLife.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -31,7 +32,7 @@ public:
 };
 
 UCLASS()
-class LYUDMILOVSK_API ULyudStreetLife : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudStreetLife : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

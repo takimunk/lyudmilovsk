@@ -1,8 +1,10 @@
 #include "World/LyudLadder.h"
+#include "LyudPlayer.h"
 
 #include "NpcDialogue.h"
 #include "Audio/LyudSoundscape.h"
 #include "Components/CapsuleComponent.h"
+#include "Doors/LyudDoor.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -21,17 +23,11 @@ namespace
 	TAutoConsoleVariable<float> CVarLadderAuto(TEXT("lyud.Ladder.AutoClimb"), 0.f,
 		TEXT("Tests: while the player is on a ladder, climb as if W (1) or S (-1) were held."));
 
-	ACharacter* LadderHero(UWorld* W)
-	{
-		APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
-		return PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
-	}
-
 	FAutoConsoleCommandWithWorldAndArgs LadderSpawnCmd(TEXT("lyud.Ladder.Spawn"),
 		TEXT("lyud.Ladder.Spawn [rungs] [cm ahead]: a free-standing ladder in front of the player, facing them (tests)."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* W)
 		{
-			ACharacter* Hero = LadderHero(W);
+			ACharacter* Hero = LyudPlayer::FirstCharacter(W);
 			if (!Hero)
 			{
 				return;
@@ -56,7 +52,7 @@ namespace
 	FAutoConsoleCommandWithWorld LadderGrabCmd(TEXT("lyud.Ladder.Grab"), TEXT("The player takes hold of the nearest interactive ladder (tests)."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* W)
 		{
-			ACharacter* Hero = LadderHero(W);
+			ACharacter* Hero = LyudPlayer::FirstCharacter(W);
 			ULyudLadderSubsystem* S = W ? W->GetSubsystem<ULyudLadderSubsystem>() : nullptr;
 			ULyudLadderComponent* Best = S ? S->Nearest(Hero ? Hero->GetActorLocation() : FVector::ZeroVector) : nullptr;
 			if (Hero && Best)
@@ -69,7 +65,7 @@ namespace
 	FAutoConsoleCommandWithWorld LadderReportCmd(TEXT("lyud.Ladder.Report"), TEXT("Logs the player's climb (LADDER ...)."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* W)
 		{
-			ACharacter* Hero = LadderHero(W);
+			ACharacter* Hero = LyudPlayer::FirstCharacter(W);
 			const ULyudLadderClimber* C = ULyudLadderClimber::Get(Hero, false);
 			UE_LOG(LogTemp, Display, TEXT("LADDER report: on %d player %d feet %.1f weight %.2f hero %s"), C && C->IsOnLadder() ? 1 : 0,
 				C && C->IsPlayerClimbing() ? 1 : 0, C ? C->GetFeetZ() : -1.f, C ? C->GetWeight() : 0.f,
@@ -90,12 +86,6 @@ namespace
 }
 
 // ------------------------------------------------------------------ the ladder
-
-FVector ULyudLadderComponent::RungWorld(int32 Index, float Across) const
-{
-	// the climber faces -X: their right is the frame's -Y
-	return ToWorld(FVector(0.f, -Across, RungZ(Index)));
-}
 
 FVector ULyudLadderComponent::Facing() const
 {
@@ -573,7 +563,9 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 	ULyudLadderClimber* Climber = ULyudLadderClimber::Get(Hero, false);
 	if (Climber && Climber->IsPlayerClimbing())
 	{
-		if (PC->WasInputKeyJustPressed(EKeys::SpaceBar))
+		// (not under an open screen: Space there belongs to the screen)
+		const ULyudInventoryUI* ClimbUI = ULyudInventoryUI::Get(this);
+		if (PC->WasInputKeyJustPressed(EKeys::SpaceBar) && !(ClimbUI && ClimbUI->IsOpen()))
 		{
 			Climber->LetGo();
 		}
@@ -604,6 +596,18 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 		{
 			continue;
 		}
+		// cheap reject before the inverse transform: the local box below fits in a sphere about the ladder's origin
+		{
+			const FVector S = L->GetComponentScale();
+			const float Scale = FMath::Max(FMath::Abs(float(S.X)), FMath::Max(FMath::Abs(float(S.Y)), FMath::Abs(float(S.Z))));
+			const float Up = FMath::Max(20.f, L->TopRungZ() + 220.f);
+			const float Side = L->HalfWidth + 50.f;
+			const float Reach = (140.f * 140.f + Side * Side + Up * Up) * Scale * Scale;
+			if (FVector::DistSquared(Eye, L->GetComponentLocation()) > Reach)
+			{
+				continue;
+			}
+		}
 		const FVector Local = L->FromWorld(Eye);
 		if (Local.X < -10.f || Local.X > 140.f || Local.Z < -20.f || Local.Z > L->TopRungZ() + 220.f || FMath::Abs(Local.Y) > L->HalfWidth + 50.f)
 		{
@@ -619,6 +623,14 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 			Best = L;
 		}
 	}
+	// a door in view takes E: the ladder steps aside (its prompt and its grab)
+	if (Best)
+	{
+		if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this); Doors && Doors->DoorInView())
+		{
+			Best = nullptr;
+		}
+	}
 	const bool bShow = Best != nullptr;
 	if (bShow != bPrompt)
 	{
@@ -628,7 +640,9 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 			UI->SetPrompt(this, bShow ? LyudText::Get(TEXT("ui.ladder.climb")) : FText::GetEmpty());
 		}
 	}
-	if (Best && ANpcTalkDirector::UsePressed(PC))
+	// not while a trade or game screen is up (E there belongs to the screen), as the doors
+	const ULyudInventoryUI* OpenUI = ULyudInventoryUI::Get(this);
+	if (Best && ANpcTalkDirector::UsePressed(PC) && !(OpenUI && OpenUI->IsOpen()))
 	{
 		ULyudLadderClimber::Get(Hero)->GrabByPlayer(Best);
 	}

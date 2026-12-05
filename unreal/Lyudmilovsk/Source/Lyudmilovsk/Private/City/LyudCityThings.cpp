@@ -43,15 +43,19 @@
 #include "LyudText.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/ScopeExit.h"
 #include "NpcDialogue.h"
 #include "Sound/SoundBase.h"
 #include "People/CounterService.h"
+#include "People/LyudHandOff.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
 #include "Sky/LyudTelescope.h"
 #include "Plants/GameCalendar.h"
 #include "Sailing/LyudSailing.h"
 #include "Tasks/Task.h"
+#include "TimerManager.h"
+#include "Transport/LyudTransport.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #include "Weather/LyudWeather.h"
@@ -180,6 +184,30 @@ namespace LyudCityThingsImpl
 		{
 			W.Rumours = &Rumours->KindsGoingRound();
 		}
+		// where the quests are: the lines' "quest" condition (a topic that moves a quest, offered only at its stage)
+		if (const ULyudQuests* Quests = ULyudQuests::Get(World))
+		{
+			static std::set<std::string> QuestsNow;
+			QuestsNow.clear();
+			for (const FLyudQuestProgress& P : Quests->Progress)
+			{
+				const std::string Id(TCHAR_TO_UTF8(*P.Quest.ToString().ToLower()));
+				if (P.State == ELyudQuestState::Active)
+				{
+					QuestsNow.insert(Id);
+					const FName Stage = Quests->StageId(P.Quest);
+					if (!Stage.IsNone())
+					{
+						QuestsNow.insert(Id + "." + TCHAR_TO_UTF8(*Stage.ToString().ToLower()));
+					}
+				}
+				else if (P.State == ELyudQuestState::Done)
+				{
+					QuestsNow.insert(Id + ".done");
+				}
+			}
+			W.Quests = &QuestsNow;
+		}
 		return W;
 	}
 
@@ -242,6 +270,14 @@ namespace LyudCityThingsImpl
 	FString HourText(int32 Hour)
 	{
 		return FString::Printf(TEXT("%02d:00"), ((Hour % 24) + 24) % 24);
+	}
+
+	/** Another screen came up over ours (the game screen, a shop): our own hold of the screen (SyncScreenHold) is not one. */
+	bool OtherScreenUp(const UObject* WorldContext)
+	{
+		const ULyudInventoryUI* UI = ULyudInventoryUI::Get(WorldContext);
+		const ULyudGameScreen* Screen = ULyudGameScreen::Get(WorldContext);
+		return (UI && UI->IsShopOpen()) || (Screen && Screen->IsOpen());
 	}
 }
 
@@ -316,6 +352,8 @@ void ULyudCityThings::Deinitialize()
 	bBookAdded = false;
 	SleepHour = -1;
 	bSleeping = false;
+	SleepPaidAct = -1;     // no refund on the way out (a load may already have set the money)
+	SleepPaid = 0;
 	EndTalk();
 	EndLiftChoice();
 	EndLift();
@@ -334,6 +372,7 @@ void ULyudCityThings::Deinitialize()
 	UnblockMove();
 	SetPrompted(-1);
 	ClosePage();
+	SyncScreenHold();
 	// a parse still under way finishes on its own (it holds its own data) and is dropped
 	Loading.Reset();
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
@@ -449,6 +488,7 @@ void ULyudCityThings::ApplySaved()
 		Cups->LoadState(In);
 	}
 	bPayCollections = true;
+	bUnhearStuckTopics = true;
 }
 
 void ULyudCityThings::StartOver()
@@ -702,6 +742,35 @@ void ULyudCityThings::ClosePage()
 	Page.Reset();
 }
 
+void ULyudCityThings::SyncScreenHold()
+{
+	// a page, a show, a game, a book, a talk or a chooser up holds the screen: Esc is its own (not the pause menu's) and a door
+	// or another offer in view no longer takes the E it reads. Not the cinema's newsreel (ULyudCinema holds it), a procedure
+	// (its end runs the act, which may open a shop or another system's screen this same frame), lying or a lift ride.
+	const bool bUp = !bShowHeld && !IsInProc() && (Page.IsValid() || ShowThing >= 0 || IsPlayingGame() || IsReading() || IsTalking() || IsChoosingSleep());
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (!UI)
+	{
+		bScreenHeld = false;
+		return;
+	}
+	if (bUp && bScreenHeld && !UI->IsOpen())
+	{
+		UI->SetExternalScreen(this);     // a screen that came and went over ours let go of the hold on its way out: ours again
+	}
+	if (bUp == bScreenHeld)
+	{
+		return;
+	}
+	bScreenHeld = bUp;
+	// (a friend's tea or talk opened over our page took the hold over: it lets go itself when it shuts)
+	const ULyudFriends* Friends = ULyudFriends::Get(this);
+	if (bUp || !(Friends && Friends->HasModeUp()))
+	{
+		UI->SetExternalScreen(bUp ? this : nullptr);
+	}
+}
+
 void ULyudCityThings::JumpMinutes(int32 Minutes, bool bBlockMove)
 {
 	UWorld* World = GetWorld();
@@ -802,9 +871,14 @@ bool ULyudCityThings::Sit(int32 Thing, AHeroCharacter* Hero, bool bLie)
 	}
 	const double Height = (double)HeightM * 100.0;
 	const double FloorZ = LyudCityThingsImpl::FloorUnder(World, Hero, At, Height);
-	if (ULyudHandUse* Hand = ULyudHandUse::Get(this))
+	// what is in the hand (a cigarette, a bun) stays there: he sits down with it and goes on with it seated (put away, an
+	// equipped food came straight back into the hand from the pocket, and a cigarette was gone); lying down it goes away
+	if (bLie)
 	{
-		Hand->PutAway();
+		if (ULyudHandUse* Hand = ULyudHandUse::Get(this))
+		{
+			Hand->PutAway();
+		}
 	}
 	// the seat's frame: the floor under the cushion's front edge, X the way the sitter faces (the way the thing faces)
 	const FRotator Facing(0.0, (double)SeatYaw, 0.0);
@@ -942,6 +1016,21 @@ void ULyudCityThings::EndLie(bool bStandUp)
 	LyingOn = -1;
 	LieUntil = 0.0;
 	bLieAutoStand = false;
+	if (SleepPaid > 0)
+	{
+		// up from a paid bed before the hour was chosen (the chooser left, the bed let go): the money and the day's use back
+		if (ULyudInventory* Inv = ULyudInventory::Get(this))
+		{
+			Inv->Earn(SleepPaid);
+		}
+		if (Model && World)
+		{
+			Model->Uncount(SleepPaidAct, LyudCityThingsImpl::When(World).Day);
+		}
+		UE_LOG(LogLyudCity, Display, TEXT("CityThings: left the paid bed unslept: %d back"), SleepPaid);
+	}
+	SleepPaidAct = -1;
+	SleepPaid = 0;
 	if (SleepHour >= 0 || bSleeping)
 	{
 		SleepHour = -1;
@@ -1056,6 +1145,14 @@ void ULyudCityThings::ReleaseHeldShow(bool bGoOn)
 	bShowHeld = false;
 	const int32 Thing = HeldThing;
 	HeldThing = -1;
+	if (!bGoOn)
+	{
+		// left with E (the cinema may tick before this in the frame): that press must not run the hall seat's session again
+		if (const UWorld* World = GetWorld())
+		{
+			RefusedUntil = FMath::Max(RefusedUntil, World->GetTimeSeconds() + 0.05);
+		}
+	}
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(GetWorld(), 0));
 	// the feature only for one still in his seat (a seated session) or still in the hall
 	if (bGoOn && Thing >= 0 && Thing < NumThings() && (!bHeldSeated || (Hero && Hero->IsSeated())))
@@ -1087,7 +1184,7 @@ void ULyudCityThings::TickShow(AHeroCharacter* Hero, APlayerController* PC, bool
 	UWorld* World = GetWorld();
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	// over when he gets up (a seated show), walks off (a standing one), stops being the hero, or a screen comes up
-	if (!World || !Hero || !PC || !UI || UI->IsOpen() || (bShowSeated && !Hero->IsSeated())
+	if (!World || !Hero || !PC || !UI || LyudCityThingsImpl::OtherScreenUp(World) || (bShowSeated && !Hero->IsSeated())
 		|| (!bShowSeated && FVector::Dist(Hero->GetActorLocation(), PageFrom) > LyudCityThingsImpl::PageWalkAway))
 	{
 		EndShow();
@@ -1233,12 +1330,40 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		Refuse(LyudText::Get(TEXT("city.act.no_money"), { FStringFormatArg(O.Price) }));
 		return;
 	}
+	bool bGiven = false;
+	FName GivenItem;
 	for (const std::pair<std::string, int>& G : O.Give)
 	{
 		const FName Item = LyudCityThingsImpl::Name(G.first);
 		if (Inv && ULyudInventory::FindDef(Item))
 		{
 			Inv->Add(Item, G.second);
+			bGiven = true;
+			GivenItem = GivenItem.IsNone() ? Item : GivenItem;
+		}
+	}
+	// what the staff give him (a ticket, a book) is handed across: the one on shift at the counter puts a hand out toward
+	// him (it went into his bag while their hands hung at their sides)
+	const LyudCity::FAct* GiveAct = bGiven ? Model->ActOf(Thing) : nullptr;
+	const UPeopleLifeSubsystem* GiveLife = GiveAct && !GiveAct->NeedsStaff.empty() ? UPeopleLifeSubsystem::Get(this) : nullptr;
+	const APawn* GiveTo = GiveLife ? UGameplayStatics::GetPlayerPawn(this, 0) : nullptr;
+	if (GiveLife && GiveTo)
+	{
+		const LyudCity::FThing& GT = Model->Things[Thing];
+		const FName Role = GiveAct->NeedsStaff == "*" ? FName() : LyudCityThingsImpl::Name(GiveAct->NeedsStaff);
+		for (const int32 Person : GiveLife->StaffOnShift(LyudCityThingsImpl::Name(GT.Plot), Role))
+		{
+			ANpcBody* Staff = Cast<ANpcBody>(GiveLife->GetShownBody(Person));
+			if (Staff && !Staff->IsHidden() && FVector::Dist2D(Staff->GetActorLocation(), GiveTo->GetActorLocation()) < 260.0)
+			{
+				Staff->ReachToward(GiveTo->GetActorLocation(), 1.1f);
+				// and the thing itself in that hand, for his hand to take (only the look: it is in his bag already)
+				if (ULyudHandOff* HandOff = ULyudHandOff::Get(this))
+				{
+					HandOff->NpcGives(Staff, GivenItem);
+				}
+				break;
+			}
 		}
 	}
 	if (O.Pay > 0 && Inv)
@@ -1368,7 +1493,25 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 			return;
 		}
 	}
-	if (!O.Screen.empty())
+	const bool bDiagram = O.Screen == "diagram";
+	if (bDiagram && !O.bClosed)
+	{
+		// the cable car's route diagram on a wall (kiosk 5, docs/transport.md): the real one (Transport.Diagram), only to look
+		// at (no station of the hero's, so no cabin to call from it); the act's line is the diagram's caption, over its
+		// shade (a HUD note would sit dimmed under it), its minutes do not pass.
+		// A shut kiosk's diagram (or no cable car) gives the plain page with its words.
+		if (ULyudTransportSubsystem* DiagramTransit = ULyudTransportSubsystem::Get(this))
+		{
+			ClosePage();
+			SetPrompted(-1);
+			DiagramTransit->OpenDiagram(-1, O.Line.empty() ? FText::GetEmpty() : LineText(LyudCityThingsImpl::Str(O.Line)));
+			if (DiagramTransit->IsDiagramOpen())
+			{
+				return;
+			}
+		}
+	}
+	if (!O.Screen.empty() && !bDiagram)
 	{
 		// a show: seated on the thing itself when it is a seat (a cinema's hall seat), else where he is (a sofa, standing)
 		bool bSeated = bFromSeat && Hero && Hero->IsSeated();
@@ -1426,6 +1569,11 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		// a "sleep" bed: down onto the pillow, then the hour he wakes at is chosen (its line comes when he is up)
 		BeginLie(Thing, false, false);
 		BeginSleepChoice(Thing, O.Act, O.Line.empty() ? FString() : LyudCityThingsImpl::Str(O.Line), Title);
+		if (SleepHour >= 0 && O.Price > 0)
+		{
+			SleepPaidAct = O.Act;     // backing out of the chooser gives them back (EndLie)
+			SleepPaid = O.Price;
+		}
 		return;
 	}
 	const bool bFade = O.Minutes > 0 && O.bFade && PC && PC->PlayerCameraManager;
@@ -1584,6 +1732,17 @@ void ULyudCityThings::Tick(float DeltaTime)
 	{
 		return;
 	}
+	// an old save: a once topic heard while its quest lagged behind (before the "quest" gate) would leave the quest stuck;
+	// looked at on the first tick after the load, when ULyudQuests has its saved stages whatever the order of restoring
+	if (bUnhearStuckTopics)
+	{
+		bUnhearStuckTopics = false;
+		const LyudCity::FWhen QuestsNow = LyudCityThingsImpl::When(World);
+		if (QuestsNow.Quests)
+		{
+			Model->UnhearStuckOnceTopics(*QuestsNow.Quests);
+		}
+	}
 	if (bPayCollections && UGameplayStatics::GetPlayerPawn(World, 0))
 	{
 		bPayCollections = false;
@@ -1616,6 +1775,9 @@ void ULyudCityThings::Tick(float DeltaTime)
 		}
 	}
 	TickJump(DeltaTime);
+	// whatever this frame opened or shut, the screen's hold follows it before the tick is out
+	SyncScreenHold();
+	ON_SCOPE_EXIT { SyncScreenHold(); };
 	if (bShowLabels)
 	{
 		LabelClock -= DeltaTime;
@@ -1772,7 +1934,7 @@ void ULyudCityThings::Tick(float DeltaTime)
 	}
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	// a page shuts when the hero walks off, stops being the hero or a screen comes up
-	if (Page && (!Hero || !UI || UI->IsOpen() || FVector::Dist(Hero->GetActorLocation(), PageFrom) > LyudCityThingsImpl::PageWalkAway))
+	if (Page && (!Hero || !UI || LyudCityThingsImpl::OtherScreenUp(World) || FVector::Dist(Hero->GetActorLocation(), PageFrom) > LyudCityThingsImpl::PageWalkAway))
 	{
 		ClosePage();
 	}
@@ -2011,9 +2173,33 @@ void ULyudCityThings::CollectionViews(TArray<FCollectionView>& Out) const
 		V.Reward = Row.Of->Reward.Any() ? LyudText::Get(LyudCityThingsImpl::Str(Row.Of->Reward.Name)) : FText::GetEmpty();
 		V.Got = Row.Got;
 		V.bRewarded = Row.bRewarded;
-		for (const bool bHas : Row.Slots)
+		const int32 PieceCount = (int32)Row.Slots.size();
+		for (int32 PieceAt = 0; PieceAt < PieceCount; ++PieceAt)
 		{
+			const bool bHas = Row.Slots[(size_t)PieceAt];
 			V.Slots.Add(bHas);
+			// found: its name; not yet: its clue, else where the thing that gives it stands, else "? — no. n of m"
+			const size_t PieceIdx = (size_t)PieceAt;
+			const std::string NameKey = PieceIdx < Row.Of->Names.size() ? Row.Of->Names[PieceIdx] : std::string();
+			const std::string HintKey = PieceIdx < Row.Of->Hints.size() ? Row.Of->Hints[PieceIdx] : std::string();
+			const std::string WherePlot = PieceIdx < Row.Of->Where.size() ? Row.Of->Where[PieceIdx] : std::string();
+			if (bHas)
+			{
+				V.Labels.Add(!NameKey.empty() ? LyudText::Get(LyudCityThingsImpl::Str(NameKey))
+					: FText::FromString(PieceIdx < Row.Of->Pieces.size() ? LyudCityThingsImpl::Str(Row.Of->Pieces[PieceIdx]) : FString()));
+			}
+			else if (!HintKey.empty())
+			{
+				V.Labels.Add(LyudText::Get(TEXT("city.coll.page.clue"), { FStringFormatArg(LyudText::Get(LyudCityThingsImpl::Str(HintKey)).ToString()) }));
+			}
+			else if (!WherePlot.empty())
+			{
+				V.Labels.Add(LyudText::Get(TEXT("city.coll.page.where"), { FStringFormatArg(PlotName(LyudCityThingsImpl::Str(WherePlot))) }));
+			}
+			else
+			{
+				V.Labels.Add(LyudText::Get(TEXT("city.coll.page.nth"), { FStringFormatArg(PieceAt + 1), FStringFormatArg(PieceCount) }));
+			}
 		}
 		if (Row.bRewarded && !Row.Of->Reward.Free.empty())
 		{
@@ -2080,6 +2266,13 @@ bool ULyudCityThings::EditCollections(const FString& Verb, const FString& Set)
 		const bool bGranted = Model->GrantSet(Which);
 		PayCollections();
 		return bGranted;
+	}
+	if (Verb == TEXT("stamp"))
+	{
+		// one piece ("sky/jupiter_four"), as an act's line gives it (a quest stage jump's dev block)
+		const bool bGiven = GiveStamp(Set);
+		PayCollections();
+		return bGiven;
 	}
 	if (Verb == TEXT("clear") && (Which == "*" || Model->FindCollection(Which)))
 	{
@@ -2346,7 +2539,8 @@ bool ULyudCityThings::IsPlayingGame() const
 
 bool ULyudCityThings::HasModeUp() const
 {
-	return Page.IsValid() || ShowThing >= 0 || IsPlayingGame() || IsInProc() || IsReading() || IsTalking() || IsUsingLift() || IsChoosingSleep() || LyingOn >= 0;
+	// (bShowHeld: a cinema session's newsreel has the hall and the E: ULyudCinema)
+	return Page.IsValid() || ShowThing >= 0 || bShowHeld || IsPlayingGame() || IsInProc() || IsReading() || IsTalking() || IsUsingLift() || IsChoosingSleep() || LyingOn >= 0;
 }
 
 void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated)
@@ -2429,9 +2623,19 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 	UWorld* World = GetWorld();
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	// over without a result when he walks off, gets up, stops being the hero or a screen comes up
-	if (!World || !Model || !Playing.IsValid() || !Hero || !PC || !UI || UI->IsOpen() || (bGameSeated && !Hero->IsSeated())
+	if (!World || !Model || !Playing.IsValid() || !Hero || !PC || !UI || LyudCityThingsImpl::OtherScreenUp(World) || (bGameSeated && !Hero->IsSeated())
 		|| (!bGameSeated && FVector::Dist(Hero->GetActorLocation(), GameFrom) > LyudCityThingsImpl::PageWalkAway))
 	{
+		// (already decided, only the pause before the result left: the result stands, its prize and the cup's round with it)
+		if (World && Model && Playing.IsValid() && Playing->bOver)
+		{
+			FinishGame();
+			if (LyudCityThingsImpl::OtherScreenUp(World))
+			{
+				ClosePage();     // no result page over the screen that came up (it would take the screen's hold from it)
+			}
+			return;
+		}
 		EndGame(false);
 		return;
 	}
@@ -2444,6 +2648,11 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 	}
 	if (GFrameCounter != GameFrame && PC->WasInputKeyJustPressed(EKeys::Escape))
 	{
+		if (G.bOver)
+		{
+			FinishGame();     // Esc in the pause before the result skips the pause, it does not throw the result away
+			return;
+		}
 		EndGame(false);
 		return;
 	}
@@ -2477,7 +2686,30 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 		}
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: game beat %s %d:%d round %d"), UTF8_TO_TCHAR(LyudCity::GameBeatName(G.Beat)), G.Score, G.OppScore, G.Round);
 	}
-	UpdateGamePanel(bBeat);
+	// the language switched mid-game: the keys and the texts again in the new words (no beat, so no sound)
+	static FString GameLang;
+	const bool bRelang = LyudText::Language() != GameLang;
+	if (bRelang)
+	{
+		GameLang = LyudText::Language();
+		// the title and the opponent's name again, as StartGame builds them
+		const LyudCity::FRegular* R = Model->RegularOf(G);
+		const FText Title = LyudText::Get(LyudCityThingsImpl::Str(D->Title));
+		GameOpponent = R ? LyudText::Get(LyudCityThingsImpl::Str(R->Name)) : FText::GetEmpty();
+		GameTitle = R ? LyudText::Get(TEXT("city.game.title_vs"), { FStringFormatArg(Title.ToString()), FStringFormatArg(GameOpponent.ToString()) }) : Title;
+		if (Cups && R && CupMatchCup >= 0 && Cups->Def(CupMatchCup))
+		{
+			const LyudCity::FWhen CupNow = LyudCityThingsImpl::When(World);
+			GameTitle = LyudText::Get(TEXT("city.cup.game_title"), { FStringFormatArg(LyudText::Get(LyudCityThingsImpl::Str(Cups->TitleOn(CupMatchCup, CupMatchDay, &CupNow))).ToString()),
+				FStringFormatArg(LyudText::Get(FString::Printf(TEXT("city.cup.rname.%d"), CupMatchRound)).ToString()), FStringFormatArg(GameOpponent.ToString()) });
+		}
+		if (GamePanel.IsValid())
+		{
+			GamePanel->SetTitle(GameTitle);
+			GamePanel->SetKeys(LyudText::Get(LyudCityThingsImpl::Str(D->Keys.empty() ? std::string("city.game.title") : D->Keys)));
+		}
+	}
+	UpdateGamePanel(bBeat || bRelang);
 	if (G.bOver && G.Clock >= G.Wait)
 	{
 		FinishGame();
@@ -2968,7 +3200,20 @@ void ULyudCityThings::TickProcedure(AHeroCharacter* Hero, APlayerController* PC,
 		}
 		UE_LOG(LogLyudCity, Verbose, TEXT("CityThings: procedure step %d beat %d score %.2f/%d"), G.Step, (int32)G.Beat, G.Score, G.Scored);
 	}
-	UpdateProcPanel(bBeat, bHeld);
+	// the language switched mid-procedure: the title and the texts again in the new words (no beat, so no fade or jump)
+	static FString ProcLang;
+	const bool bRelang = LyudText::Language() != ProcLang;
+	if (bRelang)
+	{
+		ProcLang = LyudText::Language();
+		const LyudCity::FProcDef* Def = Model->ProcDef(G.Def);
+		if (Def && ProcPanel.IsValid())
+		{
+			ProcTitle = LyudText::Get(LyudCityThingsImpl::Str(Def->Title.empty() ? std::string("city.proc.title") : Def->Title));
+			ProcPanel->SetTitle(ProcTitle);
+		}
+	}
+	UpdateProcPanel(bBeat || bRelang, bHeld);
 	if (G.bOver && G.Clock >= G.Wait)
 	{
 		FinishProcedure();
@@ -3195,30 +3440,46 @@ void ULyudCityThings::QuitProc()
 	EndProcedure(false);
 }
 
+namespace LyudCityThingsImpl
+{
+	/** A regular's games in the current language ("chess, draughts"). */
+	FString RegularPlaysText(const LyudCity::FRegular& R)
+	{
+		const FString Sep = LyudText::Get(TEXT("city.game.list_sep")).ToString();
+		FString Plays;
+		for (const std::string& W : R.Plays)
+		{
+			Plays += (Plays.IsEmpty() ? FString() : Sep) + LyudText::Get(TEXT("city.game.vs.") + Str(W)).ToString();
+		}
+		return Plays;
+	}
+
+	/** A regular's line of the regulars' page: the name, the style, the games. */
+	FString RegularPageLine(const LyudCity::FRegular& R)
+	{
+		return LyudText::Get(TEXT("city.game.regulars.line"), { FStringFormatArg(LyudText::Get(Str(R.Name)).ToString()),
+			FStringFormatArg(LyudText::Get(TEXT("city.game.style.") + Str(R.Style)).ToString()), FStringFormatArg(RegularPlaysText(R)) }).ToString();
+	}
+}
+
 void ULyudCityThings::ShowRegulars(bool bPage)
 {
 	if (!Model)
 	{
 		return;
 	}
-	const FString Sep = LyudText::Get(TEXT("city.game.list_sep")).ToString();
 	FString Body;
 	for (const LyudCity::FRegular& R : Model->Regulars)
 	{
-		FString Plays, Plots;
-		for (const std::string& W : R.Plays)
-		{
-			Plays += (Plays.IsEmpty() ? FString() : Sep) + LyudText::Get(TEXT("city.game.vs.") + LyudCityThingsImpl::Str(W)).ToString();
-		}
+		FString Plots;
 		for (const std::string& P : R.Plots)
 		{
 			Plots += (Plots.IsEmpty() ? FString() : FString(TEXT(" "))) + LyudCityThingsImpl::Str(P);
 		}
 		const FString Name = LyudText::Get(LyudCityThingsImpl::Str(R.Name)).ToString();
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: regular %s (%s): %s, skill %.2f, plays %s, at %s"), *LyudCityThingsImpl::Str(R.Id), *Name,
-			*LyudCityThingsImpl::Str(R.Style), R.Skill, *Plays, Plots.IsEmpty() ? TEXT("anywhere") : *Plots);
-		Body += (Body.IsEmpty() ? FString() : FString(TEXT("\n"))) + LyudText::Get(TEXT("city.game.regulars.line"), { FStringFormatArg(Name),
-			FStringFormatArg(LyudText::Get(TEXT("city.game.style.") + LyudCityThingsImpl::Str(R.Style)).ToString()), FStringFormatArg(Plays) }).ToString();
+			*LyudCityThingsImpl::Str(R.Style), R.Skill, *LyudCityThingsImpl::RegularPlaysText(R), Plots.IsEmpty() ? TEXT("anywhere") : *Plots);
+		Body += (Body.IsEmpty() ? FString() : FString(TEXT("\n"))) + LyudCityThingsImpl::RegularPageLine(R);
 	}
 	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 	if (!bPage || !Pawn || NumThings() == 0 || ShowAt >= 0 || IsPlayingGame() || Body.IsEmpty())
@@ -3471,7 +3732,12 @@ void ULyudCityThings::ResetHeroState()
 	SleepHour = -1;
 	SleepThing = -1;
 	bSleeping = false;
+	SleepPaidAct = -1;     // the load brought back its own money and counts
+	SleepPaid = 0;
 	EndGame(false);
+	// a procedure's bed is let go below with the other seats (EndLie(false), then up where the save had him): EndProcedure's
+	// own EndLie(true) would stand him up beside the sanatorium's bed after a load elsewhere
+	bProcLying = false;
 	EndProcedure(false);
 	EndShow();
 	ClosePage();
@@ -3521,6 +3787,8 @@ void ULyudCityThings::BeginSleepChoice(int32 Thing, int32 Act, const FString& Li
 	SleepLine = LineKey;
 	SleepTitle = Title;
 	bSleeping = false;
+	SleepPaidAct = -1;
+	SleepPaid = 0;
 	PageFrame = GFrameCounter;
 	HookSeatKeys(Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)));
 	SetPrompted(-1);
@@ -3561,7 +3829,7 @@ void ULyudCityThings::TickSleepChoice(AHeroCharacter* Hero, APlayerController* P
 	}
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
-	if ((UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || bTalk || GFrameCounter == PageFrame)
+	if ((UI && LyudCityThingsImpl::OtherScreenUp(World)) || (Menu && Menu->IsOpen()) || bTalk || GFrameCounter == PageFrame)
 	{
 		return;     // the keys are another screen's now; the chooser waits
 	}
@@ -3610,6 +3878,8 @@ void ULyudCityThings::EndSleepChoice(bool bSleep)
 	{
 		Minutes = 1;     // the clock reached the hour while he chose: he only closes his eyes
 	}
+	SleepPaidAct = -1;     // slept: the night is paid for
+	SleepPaid = 0;
 	bSleeping = true;
 	bLieAutoStand = true;
 	LieUntil = 0.0;
@@ -3676,10 +3946,21 @@ void ULyudCityThings::OpenBook(int32 Text, int32 Thing, bool bSeated)
 	}
 	// a text the game sets itself (the town paper, its archive: docs/town_paper.md) shows those pages; its own are the fallback
 	BookGenPages.Reset();
+	bool bFreshIssue = false;     // today's paper opened the first time: the page left in an older issue is not its page
 	if (T->Gen.rfind("cup:", 0) == 0)
 	{
 		TArray<FText> Gen;
 		if (CupPages(LyudCityThingsImpl::Str(T->Gen), Gen) && Gen.Num() > 0)
+		{
+			BookGenPages = MoveTemp(Gen);
+			BookPages.Init(FString(), BookGenPages.Num());
+		}
+	}
+	else if (T->Gen.rfind("regulars:", 0) == 0)
+	{
+		// a club's own regulars (docs/city_interiors.md "Mini-games"): who plays there, how, and what
+		TArray<FText> Gen;
+		if (RegularsPages(LyudCityThingsImpl::Str(T->Gen), Gen) && Gen.Num() > 0)
 		{
 			BookGenPages = MoveTemp(Gen);
 			BookPages.Init(FString(), BookGenPages.Num());
@@ -3705,6 +3986,7 @@ void ULyudCityThings::OpenBook(int32 Text, int32 Thing, bool bSeated)
 			{
 				BookGenPages = MoveTemp(Gen);
 				BookPages.Init(FString(), BookGenPages.Num());
+				bFreshIssue = Paper->OpenedIssue(LyudCityThingsImpl::Str(T->Gen));
 			}
 		}
 	}
@@ -3744,7 +4026,7 @@ void ULyudCityThings::OpenBook(int32 Text, int32 Thing, bool bSeated)
 	SetPrompted(-1);
 	// where it was left (a turn of 0: remembered; a one-page text is read at once)
 	const int32 Num = BookPages.Num();
-	const LyudCity::FPageTurn Turn = Model->TurnPage(Text, Model->OpenPage(Text, Num), 0, Num, std::string(TCHAR_TO_UTF8(*BookPlot)));
+	const LyudCity::FPageTurn Turn = Model->TurnPage(Text, bFreshIssue ? 0 : Model->OpenPage(Text, Num), 0, Num, std::string(TCHAR_TO_UTF8(*BookPlot)));
 	BookPage = Turn.Page;
 	ShowBookPage();
 	JumpMinutes(T->Minutes, false);
@@ -3771,7 +4053,7 @@ void ULyudCityThings::ShowBookPage()
 	{
 		CupSheetRead(LyudCityThingsImpl::Str(T->Gen));
 	}
-	else if (bGen && bLast && T->Gen.rfind("sail:", 0) != 0)
+	else if (bGen && bLast && T->Gen.rfind("sail:", 0) != 0 && T->Gen.rfind("regulars:", 0) != 0)
 	{
 		if (ULyudTownPaper* Paper = ULyudTownPaper::Get(this))
 		{
@@ -3869,12 +4151,19 @@ void ULyudCityThings::TickBook(AHeroCharacter* Hero, APlayerController* PC, bool
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudGameMenuSubsystem* Menu = World ? World->GetSubsystem<ULyudGameMenuSubsystem>() : nullptr;
 	// shut by a step or Space on the seat, getting up, walking off, another screen, not being the hero
-	if (!World || !Hero || !PC || !UI || UI->IsOpen() || (Menu && Menu->IsOpen()) || bCloseBookAsked
+	if (!World || !Hero || !PC || !UI || LyudCityThingsImpl::OtherScreenUp(World) || (Menu && Menu->IsOpen()) || bCloseBookAsked
 		|| (bBookSeated && !Hero->IsSeated())
 		|| (!bBookSeated && FVector::Dist(Hero->GetActorLocation(), BookFrom) > LyudCityThingsImpl::PageWalkAway))
 	{
 		CloseBook();
 		return;
+	}
+	// the language switched under an open text: the page again in the new words (the title, the page line, the keys)
+	static FString BookLang;
+	if (LyudText::Language() != BookLang)
+	{
+		BookLang = LyudText::Language();
+		ShowBookPage();
 	}
 	if (bTalk || GFrameCounter == BookFrame)
 	{
@@ -4013,6 +4302,73 @@ void ULyudCityThings::ShowReadList(bool bPage)
 	PageFrame = GFrameCounter;
 	ShowPage(PageTitle, FText::FromString(Body), false);
 	SetPrompted(-1);
+}
+
+void ULyudCityThings::ReadViews(TArray<FMemoryRow>& Out, int32& OutRead, int32& OutAll) const
+{
+	Out.Reset();
+	OutRead = 0;
+	OutAll = 0;
+	if (!Model)
+	{
+		return;
+	}
+	OutRead = Model->CountRead();
+	OutAll = (int32)Model->Texts.size();
+	// per place the titles read there (in the order the texts are declared, as ReadListBody), then the texts begun
+	const std::map<std::string, std::string>& MemReadAt = Model->GetReadAt();
+	const std::map<std::string, int>& MemBookAt = Model->GetBookAt();
+	TArray<FString> MemPlots;
+	TArray<TArray<FString>> MemTitles;
+	TArray<FString> MemBegun;
+	for (const LyudCity::FReadText& T : Model->Texts)
+	{
+		const FString MemName = LyudText::Get(LyudCityThingsImpl::Str(T.Title)).ToString();
+		const std::map<std::string, std::string>::const_iterator ReadIt = MemReadAt.find(T.Id);
+		if (ReadIt == MemReadAt.end())
+		{
+			const std::map<std::string, int>::const_iterator LeftIt = MemBookAt.find(T.Id);
+			if (LeftIt != MemBookAt.end())
+			{
+				// the page he left it on, when the text's pages are its own (a generated paper's are counted at opening)
+				const int32 MemNumPages = (int32)T.Pages.size();
+				MemBegun.Add(T.Gen.empty() && MemNumPages > 1
+					? LyudText::Get(TEXT("city.mem.read.page"), { FStringFormatArg(MemName), FStringFormatArg(FMath::Clamp(LeftIt->second + 1, 1, MemNumPages)), FStringFormatArg(MemNumPages) }).ToString()
+					: MemName);
+			}
+			continue;
+		}
+		const FString MemPlot = LyudCityThingsImpl::Str(ReadIt->second);
+		int32 MemRow = MemPlots.Find(MemPlot);
+		if (MemRow == INDEX_NONE)
+		{
+			MemRow = MemPlots.Add(MemPlot);
+			MemTitles.AddDefaulted();
+		}
+		MemTitles[MemRow].Add(MemName);
+	}
+	// a long list goes on in another row under the same head (a row never outgrows a diary page)
+	const FString MemSep = LyudText::Get(TEXT("city.read.list.sep")).ToString();
+	auto AddRows = [&Out, &MemSep](const FText& MemRowHead, const TArray<FString>& MemRowItems)
+	{
+		constexpr int32 MemPerRow = 10;
+		for (int32 First = 0; First < MemRowItems.Num(); First += MemPerRow)
+		{
+			FString MemBody;
+			for (int32 K = First; K < FMath::Min(First + MemPerRow, MemRowItems.Num()); ++K)
+			{
+				MemBody += (K == First ? FString() : MemSep) + MemRowItems[K];
+			}
+			FMemoryRow& R = Out.AddDefaulted_GetRef();
+			R.Head = MemRowHead;
+			R.Body = FText::FromString(MemBody);
+		}
+	};
+	for (int32 MemRow = 0; MemRow < MemPlots.Num(); ++MemRow)
+	{
+		AddRows(FText::FromString(PlotName(MemPlots[MemRow])), MemTitles[MemRow]);
+	}
+	AddRows(LyudText::Get(TEXT("city.mem.read.begun")), MemBegun);
 }
 
 void ULyudCityThings::SetAllRead(bool bRead)
@@ -4228,7 +4584,7 @@ void ULyudCityThings::TickLiftChoice(AHeroCharacter* Hero, APlayerController* PC
 {
 	UWorld* World = GetWorld();
 	const ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr;
-	if (!World || !Model || !Hero || !PC || !Page || !Model->IsLift(LiftThing) || (UI && UI->IsOpen()))
+	if (!World || !Model || !Hero || !PC || !Page || !Model->IsLift(LiftThing) || (UI && LyudCityThingsImpl::OtherScreenUp(World)))
 	{
 		EndLiftChoice();
 		return;
@@ -4520,7 +4876,16 @@ void ULyudCityThings::ChooseTalk(int32 Entry)
 		const FString Shop = TalkShop;
 		const FString Title = TalkShopTitle;
 		EndTalk();
-		OpenShopOf(Shop, Title);
+		// the talk held the screen: let go of it, and the shop opens next frame (letting go shuts any opening this one)
+		ClosePage();
+		SyncScreenHold();
+		World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this, Shop, Title]
+		{
+			if (!HasModeUp())
+			{
+				OpenShopOf(Shop, Title);
+			}
+		}));
 		return;
 	}
 	if (!TalkTopics.IsValidIndex(Entry - ShopEntries))
@@ -4561,7 +4926,7 @@ void ULyudCityThings::TickTalk(AHeroCharacter* Hero, APlayerController* PC, bool
 {
 	UWorld* World = GetWorld();
 	const ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr;
-	if (!World || !Model || !Hero || !PC || !Page || (UI && UI->IsOpen())
+	if (!World || !Model || !Hero || !PC || !Page || (UI && LyudCityThingsImpl::OtherScreenUp(World))
 		|| (!bTalkAnywhere && FVector::Dist(Hero->GetActorLocation(), TalkFrom) > LyudCityThingsImpl::PageWalkAway))
 	{
 		EndTalk();
@@ -4753,6 +5118,100 @@ void ULyudCityThings::ShowHeardTopics(bool bPage)
 	PageFrame = GFrameCounter;
 	ShowPage(PageTitle, LyudText::Get(TEXT("city.talk.heard.body"), { FStringFormatArg(Heard), FStringFormatArg(All) }), false);
 	SetPrompted(-1);
+}
+
+void ULyudCityThings::HeardViews(TArray<FMemoryRow>& Out, int32& OutHeard, int32& OutAll) const
+{
+	Out.Reset();
+	OutHeard = 0;
+	OutAll = 0;
+	if (!Model)
+	{
+		return;
+	}
+	const int32 MemNumTopics = (int32)Model->Topics.size();
+	OutAll = MemNumTopics;
+	OutHeard = (int32)Model->GetHeard().size();
+	if (OutHeard == 0)
+	{
+		return;
+	}
+	// where each heard topic is told: -2 the talk of the town (every counter), an index into MemPlots (the plot of the first
+	// thing that offers it), -1 nowhere found
+	TArray<int32> MemGroup;
+	MemGroup.Init(-1, MemNumTopics);
+	for (const int TopicIndex : Model->Everywhere)
+	{
+		if (TopicIndex >= 0 && TopicIndex < MemNumTopics)
+		{
+			MemGroup[TopicIndex] = -2;
+		}
+	}
+	TArray<FString> MemPlots;
+	const int32 MemNumThings = (int32)Model->Things.size();
+	for (int32 ThingIndex = 0; ThingIndex < MemNumThings; ++ThingIndex)
+	{
+		const LyudCity::FAct* MemAct = Model->ActOf(ThingIndex);
+		const std::vector<int>* MemLists[2] = { MemAct ? &MemAct->Topics : nullptr, &Model->Things[(size_t)ThingIndex].Topics };
+		for (const std::vector<int>* MemList : MemLists)
+		{
+			if (!MemList)
+			{
+				continue;
+			}
+			for (const int TopicIndex : *MemList)
+			{
+				if (TopicIndex < 0 || TopicIndex >= MemNumTopics || MemGroup[TopicIndex] != -1 || !Model->IsHeard(Model->Topics[(size_t)TopicIndex].Id))
+				{
+					continue;
+				}
+				const FString MemPlot = LyudCityThingsImpl::Str(Model->Things[(size_t)ThingIndex].Plot);
+				int32 MemAt = MemPlots.Find(MemPlot);
+				if (MemAt == INDEX_NONE)
+				{
+					MemAt = MemPlots.Add(MemPlot);
+				}
+				MemGroup[TopicIndex] = MemAt;
+			}
+		}
+	}
+	// the titles in the order the topics are declared: the town's, each place's, the rest
+	TArray<FString> MemTown, MemElse;
+	TArray<TArray<FString>> MemAtPlot;
+	MemAtPlot.SetNum(MemPlots.Num());
+	for (int32 TopicIndex = 0; TopicIndex < MemNumTopics; ++TopicIndex)
+	{
+		const LyudCity::FTopic& T = Model->Topics[(size_t)TopicIndex];
+		if (!Model->IsHeard(T.Id))
+		{
+			continue;
+		}
+		const FString MemName = LyudText::Get(LyudCityThingsImpl::Str(T.Title)).ToString();
+		const int32 G = MemGroup[TopicIndex];
+		(G == -2 ? MemTown : G >= 0 ? MemAtPlot[G] : MemElse).Add(MemName);
+	}
+	const FString MemSep = LyudText::Get(TEXT("city.read.list.sep")).ToString();
+	auto AddRows = [&Out, &MemSep](const FText& MemRowHead, const TArray<FString>& MemRowItems)
+	{
+		constexpr int32 MemPerRow = 10;
+		for (int32 First = 0; First < MemRowItems.Num(); First += MemPerRow)
+		{
+			FString MemBody;
+			for (int32 K = First; K < FMath::Min(First + MemPerRow, MemRowItems.Num()); ++K)
+			{
+				MemBody += (K == First ? FString() : MemSep) + MemRowItems[K];
+			}
+			FMemoryRow& R = Out.AddDefaulted_GetRef();
+			R.Head = MemRowHead;
+			R.Body = FText::FromString(MemBody);
+		}
+	};
+	AddRows(LyudText::Get(TEXT("city.mem.heard.town")), MemTown);
+	for (int32 MemAt = 0; MemAt < MemPlots.Num(); ++MemAt)
+	{
+		AddRows(FText::FromString(PlotName(MemPlots[MemAt])), MemAtPlot[MemAt]);
+	}
+	AddRows(LyudText::Get(TEXT("city.read.list.somewhere")), MemElse);
 }
 
 void ULyudCityThings::ForgetTopics()
@@ -5037,6 +5496,44 @@ bool ULyudCityThings::CupPages(const FString& Gen, TArray<FText>& Out) const
 	return Out.Num() > 0;
 }
 
+bool ULyudCityThings::RegularsPages(const FString& Gen, TArray<FText>& Out) const
+{
+	// the regulars found at one plot (their "plots"; those found anywhere are left out): a few to a page
+	constexpr int32 LinesPerPage = 8;
+	if (!Model || !Gen.StartsWith(TEXT("regulars:")))
+	{
+		return false;
+	}
+	const std::string WantPlot(TCHAR_TO_UTF8(*Gen.Mid(9)));
+	FString Body;
+	int32 Lines = 0;
+	for (const LyudCity::FRegular& R : Model->Regulars)
+	{
+		bool bHere = false;
+		for (const std::string& P : R.Plots)
+		{
+			bHere = bHere || P == WantPlot;
+		}
+		if (!bHere)
+		{
+			continue;
+		}
+		if (Lines == LinesPerPage)
+		{
+			Out.Add(FText::FromString(Body));
+			Body.Reset();
+			Lines = 0;
+		}
+		Body += (Body.IsEmpty() ? FString() : FString(TEXT("\n"))) + LyudCityThingsImpl::RegularPageLine(R);
+		++Lines;
+	}
+	if (!Body.IsEmpty())
+	{
+		Out.Add(FText::FromString(Body));
+	}
+	return Out.Num() > 0;
+}
+
 void ULyudCityThings::CupSheetRead(const FString& Gen)
 {
 	const UWorld* World = GetWorld();
@@ -5178,7 +5675,7 @@ static FAutoConsoleCommandWithWorldAndArgs GCityWeekday(TEXT("lyud.City.Weekday"
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GCityCollections(TEXT("lyud.City.Collections"),
-	TEXT("lyud.City.Collections [grant|clear <set|*>]: the collections of the town's things (stamps: films seen, records heard, kiosks visited...) to the log and the page; grant or clear a set"),
+	TEXT("lyud.City.Collections [grant|clear <set|*> | stamp <set/piece>]: the collections of the town's things (stamps: films seen, records heard, kiosks visited...) to the log and the page; grant or clear a set, give one stamp"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		ULyudCityThings* Things = ULyudCityThings::Get(World);
@@ -5188,7 +5685,7 @@ static FAutoConsoleCommandWithWorldAndArgs GCityCollections(TEXT("lyud.City.Coll
 		}
 		if (Args.Num() >= 1 && !Things->EditCollections(Args[0], Args.Num() >= 2 ? Args[1] : FString(TEXT("*"))))
 		{
-			UE_LOG(LogLyudCity, Warning, TEXT("lyud.City.Collections: %s %s: no such verb or set (grant|clear <set|*>)"), *Args[0], Args.Num() >= 2 ? *Args[1] : TEXT("*"));
+			UE_LOG(LogLyudCity, Warning, TEXT("lyud.City.Collections: %s %s: no such verb or set, or a stamp the hero has (grant|clear <set|*> | stamp <set/piece>)"), *Args[0], Args.Num() >= 2 ? *Args[1] : TEXT("*"));
 		}
 		Things->ShowCollections(true);
 	}));

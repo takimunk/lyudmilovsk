@@ -7,7 +7,8 @@ It complements tools/check_quest_talk.py (syntax, keys, known words): this one s
 ([Id] section of Content/Dialogue/npc_dialogue.txt) it enumerates the states of the quests that person has talk for (and
 the quests named by their conditions): inactive, each stage, done; the pocket (the items of have:/no: conditions and of
 `bring` objectives to them), the flags of flag: conditions, the sun (day, low, night, cloudy) and whether the first
-conversation has been held. In each state that the quests' rules allow, it presses E repeatedly with
+conversation has been held, and whether each talk or bring objective of a stage with more than one objective is already
+met (a talk objective done no longer moves the quest: ULyudQuests::TalkMoves). In each state that the quests' rules allow, it presses E repeatedly with
 UNpcDialogueSubsystem::StartTalk's selection and counting rules (NpcDialogue.cpp) and ULyudQuests::TalkStage
 (UI/LyudQuests.cpp) and records which talk entries and line keys were ever said.
 
@@ -41,7 +42,6 @@ import glob
 import itertools
 import json
 import os
-import re
 import sys
 
 SUN = ("day", "low", "night", "cloudy")
@@ -148,6 +148,12 @@ def parse_dialogue(path):
 
 # ------------------------------------------------------------------ the quests (ULyudQuests)
 
+def event_matches(want, got):
+    # ULyudQuests EventMatches: "a|b" alternatives
+    want, got = lc(want), lc(got)
+    return want == got or (len(want.split("|")) > 1 and got in want.split("|"))
+
+
 def target_matches(want, got):
     if not want:
         return True
@@ -242,6 +248,10 @@ class Sim:
                     out.append((oi, lc(item), max(1, int(o.get("need", 1)))))
         return out
 
+    def talk_objs(self, q, k):
+        return [oi for oi, o in enumerate(self.qs.stages(q)[k].get("objectives", []))
+                if event_matches(o.get("event"), "talk") and target_matches(o.get("target", ""), self.pid)]
+
     def talk_stage(self, q, st, pocket, met):
         if st[0] == "D":
             return "done"
@@ -255,6 +265,21 @@ class Sim:
         if self.qs.talk_start_by(q, self.pid):
             return self.qs.stage_ids(q)[0]
         return None
+
+    def talk_moves(self, q, st, pocket, met):
+        # ULyudQuests::TalkMoves: this talk begins the quest, counts for a talk objective of its stage, or hands over a bring
+        if st is None or st[0] == "I":
+            return self.qs.talk_start_by(q, self.pid)
+        if st[0] != "A":
+            return False
+        k = st[1]
+        for oi in self.talk_objs(q, k):
+            if not met.get((q, oi)):   # a talk objective already done no longer moves the quest
+                return True
+        for oi, item, need in self.bring_objs(q, k):
+            if not met.get((q, oi)) and pocket.get(item, 0) >= need:
+                return True
+        return False
 
     def cond_holds(self, cond, sun, assign, pocket, flags):
         if ":" not in cond:
@@ -277,6 +302,7 @@ class Sim:
         counts = collections.Counter()
         counts[lc(self.pid)] = held0
         stage_of = {q: self.talk_stage(q, st, pocket, met) for q, st in assign.items()}
+        moves = {q: self.talk_moves(q, st, pocket, met) for q, st in assign.items()}
         holds = [all(self.cond_holds(c, sun, assign, pocket, flags) for c in t.when) for t in p.talks]
 
         def count_key(t):
@@ -301,11 +327,14 @@ class Sim:
                 return len(t.again) == 0 and n > 0 and (len(t.when) > 0 or t.is_done())
 
             chosen = None
-            for pas in (0, 1):
+            # live stages first (those this talk moves on before those that only wait), asides and after-talks last
+            for pas in (0, 1, 2):
                 if chosen:
                     break
                 for t in p.talks:
-                    if (pas == 0) != (not t.aside and not t.is_done()):
+                    if (pas < 2) != (not t.aside and not t.is_done()):
+                        continue
+                    if pas == 0 and not moves.get(lc(t.quest), False):
                         continue
                     stage = stage_of.get(lc(t.quest))
                     if stage_in(t, stage) and t.lines and not spent(t) and holds[t.index]:
@@ -371,8 +400,9 @@ class Sim:
             talk_need = 0
             ok = True
             for oi, o in enumerate(objs):
-                if o.get("event") == "talk" and target_matches(o.get("target", ""), self.pid):
-                    talk_need = max(talk_need, max(1, int(o.get("need", 1))))
+                if event_matches(o.get("event"), "talk") and target_matches(o.get("target", ""), self.pid):
+                    if not met.get((q, oi)):
+                        talk_need = max(talk_need, max(1, int(o.get("need", 1))))
                 elif oi in brings:
                     item, need = brings[oi]
                     if not met.get((q, oi)) and pocket.get(item, 0) < need:
@@ -411,6 +441,10 @@ class Sim:
                 for oi, item, need in self.bring_objs(q, k):
                     levels[item] |= {need, need - 1}
                     bring_slots.append((q, k, oi))
+                # a talk objective of a stage with others can be done while the stage waits for the rest
+                if len(s.get("objectives", [])) > 1:
+                    for oi in self.talk_objs(q, k):
+                        bring_slots.append((q, k, oi))
                 for o in s.get("objectives", []):
                     if o.get("event") == "have" and lc(o.get("target")) in levels:
                         need = max(1, int(o.get("need", 1)))
@@ -445,6 +479,7 @@ class Sim:
                 for pv in itertools.product(*[sorted(levels[i]) for i in items]):
                     pocket = dict(zip(items, pv))
                     stage_sig = tuple(self.talk_stage(q, assign[q], pocket, met) for q in rel)
+                    moves_sig = tuple(self.talk_moves(q, assign[q], pocket, met) for q in rel)
                     for q, s in zip(rel, stage_sig):
                         if s is not None:
                             stages_seen[q].add(s)
@@ -455,7 +490,7 @@ class Sim:
                         for sun in SUN:
                             hold_sig = tuple(all(self.cond_holds(c, sun, assign, pocket, fl) for c in t.when) for t in p.talks)
                             for held0 in (0, 1):
-                                sig = (stage_sig, hold_sig, held0, limit, have_ok, sun)
+                                sig = (stage_sig, moves_sig, hold_sig, held0, limit, have_ok, sun)
                                 if sig in sig_done:
                                     continue
                                 sig_done.add(sig)

@@ -5,6 +5,7 @@
 #include "LyudSave.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "AtonLab.generated.h"
 
 class UCameraComponent;
@@ -31,8 +32,6 @@ public:
 	UPROPERTY(VisibleAnywhere, Category = "ATON OS")
 	FName TerminalId;
 
-	/** Where the hero's eyes are taken to: in front of the screen. */
-	FVector ViewPoint() const;
 	/** The middle of the screen, world. */
 	FVector ScreenPoint() const;
 
@@ -63,7 +62,7 @@ private:
  * club computer), lyud.Aton.Lab login|logout|reset|state, lyud.Aton.Use (sit down to the nearest terminal) / lyud.Aton.Leave.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudAtonLab : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudAtonLab : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 
@@ -89,6 +88,7 @@ public:
 	const TArray<TObjectPtr<ALyudLabTerminal>>& GetTerminals() const { return Terminals; }
 
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(ULyudAtonLab, STATGROUP_Tickables); }
 	virtual bool IsTickable() const override { return Terminals.Num() > 0; }

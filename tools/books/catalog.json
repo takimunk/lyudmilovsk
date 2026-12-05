@@ -1903,6 +1903,32 @@
      "title_src": "A Christmas Carol",
      "url": "https://www.gutenberg.org/ebooks/19337"
     },
+    "ja": {
+     "aozora": [
+      {
+       "encoding": "ShiftJIS",
+       "title": "クリスマス・カロル",
+       "work": "004328",
+       "zip": "https://www.aozora.gr.jp/cards/000914/files/4328_ruby_7734.zip"
+      }
+     ],
+     "creators": [
+      {
+       "died": 1870,
+       "name": "ディケンズチャールズ",
+       "role": "author"
+      },
+      {
+       "died": 1949,
+       "name": "森田草平",
+       "role": "translator"
+      }
+     ],
+     "license": "Public domain (Aozora Bunko, 著作権なし)",
+     "pinned": true,
+     "source": "aozora",
+     "url": "https://www.aozora.gr.jp/cards/000914/card4328.html"
+    },
     "ru": {
      "creators": [
       {
@@ -10579,6 +10605,32 @@
      "source": "gutenberg",
      "title_src": "The Queen Of Spades",
      "url": "https://www.gutenberg.org/ebooks/23058"
+    },
+    "ja": {
+     "aozora": [
+      {
+       "encoding": "ShiftJIS",
+       "title": "世界怪談名作集 03 スペードの女王",
+       "work": "042305",
+       "zip": "https://www.aozora.gr.jp/cards/001088/files/42305_ruby_16496.zip"
+      }
+     ],
+     "creators": [
+      {
+       "died": 1939,
+       "name": "岡本綺堂",
+       "role": "translator"
+      },
+      {
+       "died": 1837,
+       "name": "プーシキンアレクサンドル・セルゲーヴィチ",
+       "role": "author"
+      }
+     ],
+     "license": "Public domain (Aozora Bunko, 著作権なし)",
+     "pinned": true,
+     "source": "aozora",
+     "url": "https://www.aozora.gr.jp/cards/001088/card42305.html"
     },
     "ru": {
      "creators": [

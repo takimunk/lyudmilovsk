@@ -184,6 +184,21 @@ namespace LyudSail
 			return 0.0;
 		}
 		FSchoolV2 N = D > 1e-4 ? (Pa - Pb) * (1.0 / D) : FSchoolV2(1.0, 0.0);
+		if (D <= 1e-4)
+		{
+			// the keel crosses the pier's line: out square to the pier on her own side (a fixed +X slid her along it, still
+			// inside, a frame after a frame)
+			const FSchoolV2 Axis = O.B - O.A, Off = FSchoolV2(A.X, A.Y) - Pb;
+			if (Axis.Len() > 1e-3)
+			{
+				N = Axis.Norm().Left();
+				N = N.Dot(Off) < 0.0 ? N * -1.0 : N;
+			}
+			else if (Off.Len() > 1e-4)
+			{
+				N = Off.Norm();
+			}
+		}
 		A.X += N.X * Over; A.Y += N.Y * Over;
 		const double Closing = -(A.VX * N.X + A.VY * N.Y);
 		if (Closing > 0.0)

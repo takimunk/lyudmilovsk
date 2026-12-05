@@ -1,11 +1,13 @@
 // The bicycle rounds: the morning papers to the doorsteps of a terrace, the post's parcels to the flats (docs/rounds.md).
 
 #include "Rounds/LyudRounds.h"
+#include "LyudJson.h"
 
 #include "Bikes/HeroBike.h"
 #include "City/LyudCityThings.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
@@ -25,6 +27,7 @@
 #include "Misc/Paths.h"
 #include "NpcDialogue.h"
 #include "People/PeopleLife.h"
+#include "Photo/LyudPhoto.h"
 #include "Plants/GameCalendar.h"
 #include "Rounds/RoundsModel.h"
 #include "Serialization/JsonReader.h"
@@ -80,16 +83,6 @@ namespace LyudRoundsImpl
 		}
 		S.Yaw = O->GetNumberField(TEXT("yaw"));
 		return S;
-	}
-
-	FVector ReadVec(const TSharedPtr<FJsonObject>& O, const TCHAR* Field)
-	{
-		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
-		if (O.IsValid() && O->TryGetArrayField(Field, A) && A->Num() == 3)
-		{
-			return FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber());
-		}
-		return FVector::ZeroVector;
 	}
 
 	/** How near the hero must be: to take the bundle or ring (cm), and to see a door's prompt for a throw. */
@@ -287,7 +280,7 @@ bool ULyudRounds::LoadData()
 	{
 		return false;
 	}
-	D.Bundle = ReadVec(Paper, TEXT("bundle"));
+	D.Bundle = LyudJson::Vec3Exact(Paper, TEXT("bundle"));
 	D.PaperFrom = Paper->GetNumberField(TEXT("from"));
 	D.PaperUntil = Paper->GetNumberField(TEXT("until"));
 	D.PaperDeadline = Paper->GetNumberField(TEXT("deadline"));
@@ -522,9 +515,10 @@ void ULyudRounds::Tick(float DeltaTime)
 		return;
 	}
 	TickFlights(DeltaTime);
-	if (IsActive() && RoundHour() > Round->Deadline + 1.0)
+	if (IsActive() && (RoundHour() > Round->Deadline + 1.0 || Today() < RoundDay))
 	{
-		Finish(false);  // an hour past the deadline: the round is over, paid for what was done
+		// an hour past the deadline (or the clock set back before the round's day): the round is over, paid for what was done
+		Finish(false);
 	}
 	TickDoors();
 }
@@ -536,6 +530,16 @@ void ULyudRounds::TickDoors()
 	APlayerController* PC = World->GetFirstPlayerController();
 	AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
+	// a language switch: the line showing is said again in the new language (the codes alone never changed)
+	static FString PromptLang;
+	if (PromptLang != LyudText::Language())
+	{
+		PromptLang = LyudText::Language();
+		if (Prompted != -2)
+		{
+			Prompted = -1;
+		}
+	}
 	if (!Hero || Hero->IsHidden() || (UI && UI->IsOpen()))
 	{
 		SetPrompt(-2, FText::GetEmpty());
@@ -545,6 +549,12 @@ void ULyudRounds::TickDoors()
 	auto Near = [&HeroAt](const FVector& P, double R) { return FVector::Dist2D(HeroAt, P) < R && FMath::Abs(HeroAt.Z - P.Z) < 300.0; };
 	const double H = HourNow();
 	const int32 Day = Today();
+	// a door in view takes E (it would open with the same press): the bundle, the postman and the bell step aside
+	auto DoorTakesE = [World]
+	{
+		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
+		return Doors && Doors->DoorInView() != nullptr;
+	};
 
 	// a door rung: the wait, then whoever is in opens
 	if (RingingEntry >= 0)
@@ -562,6 +572,11 @@ void ULyudRounds::TickDoors()
 		// the bundle on the kiosk's step, the postman's door
 		if (Near(Data->Bundle, ReachCm) && PaperDay != Day && H >= Data->PaperFrom && H <= Data->PaperUntil)
 		{
+			if (DoorTakesE())
+			{
+				SetPrompt(-2, FText::GetEmpty());
+				return;
+			}
 			if (Prompted != -10)
 			{
 				SetPrompt(-10, LyudText::Get(TEXT("rounds.prompt.bundle")));
@@ -575,6 +590,11 @@ void ULyudRounds::TickDoors()
 		const int32 Weekday = (int32)UGameCalendar::NowIn(World).GetDayOfWeek() + 1;
 		if (Near(At(Data->PostmanDoor), ReachCm) && PostDay != Day && H >= Data->PostFrom && H <= Data->PostUntil && Data->PostDays.Contains(Weekday))
 		{
+			if (DoorTakesE())
+			{
+				SetPrompt(-2, FText::GetEmpty());
+				return;
+			}
 			if (Prompted != -11)
 			{
 				SetPrompt(-11, LyudText::Get(TEXT("rounds.prompt.postman")));
@@ -603,8 +623,10 @@ void ULyudRounds::TickDoors()
 	LyudRounds::FRound& R = *Round;
 	if (R.Kind == LyudRounds::EKind::Paper)
 	{
-		// the papers: the left button throws (not with a rod, a kite or a cigarette in hand, nor as a bird)
-		const bool bHandsFree = !ULyudFishing::HasHand(this) && !ULyudKiteFlying::HasHand(this) && !ULyudSmoking::HasHand(this);
+		// the papers: the left button throws (not with a rod, a kite or a cigarette in hand, nor as a bird; nor with the film
+		// camera at the eye, where the left button is the shutter's)
+		const bool bHandsFree = !ULyudFishing::HasHand(this) && !ULyudKiteFlying::HasHand(this) && !ULyudSmoking::HasHand(this)
+			&& !ULyudPhoto::IsUp(this);
 		const ULyudInventory* Inv = ULyudInventory::Get(this);
 		const bool bEmptyHand = !Inv || Inv->EquippedItem().IsNone();
 		if (R.Papers > 0 && bHandsFree && bEmptyHand && !PC->IsLookInputIgnored() && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
@@ -653,6 +675,11 @@ void ULyudRounds::TickDoors()
 		if (!Near(At(S), ReachCm))
 		{
 			continue;
+		}
+		if (DoorTakesE())
+		{
+			SetPrompt(-2, FText::GetEmpty());
+			return;
 		}
 		// who lives here is looked up only when the prompt is first said and when the bell is pressed, not every frame at the door
 		const bool bPressed = ANpcTalkDirector::UsePressed(PC);

@@ -137,6 +137,12 @@ void SLyudSailHud::Construct(const FArguments&, ALyudDinghy* InBoat)
 {
 	Boat = InBoat;
 	SetVisibility(EVisibility::HitTestInvisible);
+	RefreshWords();
+}
+
+void SLyudSailHud::RefreshWords() const
+{
+	WordsLanguage = LyudText::Language();
 	WordHeel = LyudSailHud::Word(TEXT("ui.sail.hud.heel"), TEXT("Heel"));
 	WordSheet = LyudSailHud::Word(TEXT("ui.sail.hud.sheet"), TEXT("Sheet"));
 	WordBoard = LyudSailHud::Word(TEXT("ui.sail.hud.board"), TEXT("Board"));
@@ -178,6 +184,10 @@ int32 SLyudSailHud::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	if (!Data || Data->bHidden || Mode <= 0)
 	{
 		return Layer;
+	}
+	if (WordsLanguage != LyudText::Language())
+	{
+		RefreshWords();   // the language was switched mid-sail
 	}
 	const FLyudSailHudData& H = *Data;
 	const FVector2D Size = FVector2D(Geo.GetLocalSize());

@@ -79,13 +79,6 @@
      "k": "city.xcl.aq.3",
      "h": [
       17,
-      21
-     ]
-    },
-    {
-     "k": "city.xcl.aq.4",
-     "h": [
-      21,
       8
      ]
     },
@@ -112,7 +105,8 @@
      "k": "city.xcl.aqx.2",
      "weather": "rain"
     }
-   ]
+   ],
+   "closed": "clinic_aquarium_closed"
   },
   "clinic_aquarium_water": {
    "prompt": "city.xcl.p.water",
@@ -977,19 +971,16 @@
    "lines": [
     {
      "k": "city.xcl.pad.1",
-     "d": "mon-wed"
+     "d": "mon-wed,sun"
     },
     {
      "k": "city.xcl.pad.2",
      "d": "thu-sat"
-    },
-    {
-     "k": "city.xcl.pad.3",
-     "d": "sun"
     }
    ],
    "minutes": 1,
-   "rotate": "daily"
+   "rotate": "daily",
+   "closed": "clinic_pad_closed"
   },
   "clinic_eye_game": {
    "prompt": "city.xcl.p.eyetest",
@@ -1405,7 +1396,7 @@
      "k": "city.xcl3.toss.1",
      "h": [
       6,
-      21
+      6
      ]
     },
     {
@@ -1413,13 +1404,6 @@
      "h": [
       6,
       21
-     ]
-    },
-    {
-     "k": "city.xcl3.toss.3",
-     "h": [
-      21,
-      6
      ]
     }
    ],
@@ -1454,7 +1438,8 @@
       "k": "city.xcl3.toss.draw"
      }
     ]
-   }
+   },
+   "closed": "clinic_bagtoss_closed"
   },
   "clinic_drawings": {
    "prompt": "city.act.look.prompt",
@@ -1542,6 +1527,87 @@
       20,
       7
      ]
+    }
+   ]
+  },
+  "clinic_pad_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.xcl.pad.3",
+     "d": "sun"
+    },
+    {
+     "k": "city.xcl.closed_any.1",
+     "h": [
+      20,
+      8
+     ]
+    },
+    {
+     "k": "city.xcl.closed_any.2",
+     "d": "sun"
+    },
+    {
+     "k": "city.xcl.closed_any.3"
+    }
+   ]
+  },
+  "clinic_aquarium_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.xcl.aq.4",
+     "h": [
+      21,
+      8
+     ]
+    },
+    {
+     "k": "city.xcl.closed_any.1",
+     "h": [
+      20,
+      8
+     ]
+    },
+    {
+     "k": "city.xcl.closed_any.2",
+     "d": "sun"
+    },
+    {
+     "k": "city.xcl.closed_any.3"
+    }
+   ]
+  },
+  "clinic_bagtoss_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.xcl3.toss.3",
+     "h": [
+      21,
+      6
+     ]
+    },
+    {
+     "k": "city.xcl.closed_any.1",
+     "h": [
+      20,
+      8
+     ]
+    },
+    {
+     "k": "city.xcl.closed_any.2",
+     "d": "sun"
+    },
+    {
+     "k": "city.xcl.closed_any.3"
     }
    ]
   }
@@ -2034,12 +2100,9 @@
      {
       "k": "city.xcl3.rota.1b",
       "d": "thu-sat"
-     },
-     {
-      "k": "city.xcl3.rota.1c",
-      "d": "sun"
      }
     ],
+    "city.xcl3.rota.1c",
     "city.xcl3.rota.2"
    ]
   },

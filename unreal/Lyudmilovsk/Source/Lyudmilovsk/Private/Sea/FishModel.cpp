@@ -1,4 +1,5 @@
 #include "FishModel.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cstring>
@@ -7,17 +8,8 @@ namespace LyudFish
 {
 namespace
 {
-	constexpr uint16_t AllYear = 0xFFF;
-	constexpr uint16_t M(int A, int B)   // months A..B (1-based, wrapping)
-	{
-		uint16_t R = 0;
-		for (int I = A;; I = I % 12 + 1)
-		{
-			R |= uint16_t(1u << (I - 1));
-			if (I == B) break;
-		}
-		return R;
-	}
+	using LyudModelMath::Months::AllYear;
+	using LyudModelMath::Months::M;
 
 	// Baltic fish of the Sambian coast's shallow sea (brackish, ~7 psu), their numbers and ways. Behaviour notes:
 	// herring and sprat in autumn come close inshore in big schools; sand eels school over clean sand and bury in it
@@ -110,12 +102,8 @@ namespace
 	/** Eels and eelpout lie in the stones by day and go about at night. */
 	inline bool NightRoamer(const FSpecies& Sp) { return Sp.Way == EWay::Lurker && Sp.Night >= Sp.Day + 0.5f; }
 
-	inline float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
-	inline float Smooth(float E0, float E1, float V)
-	{
-		const float T = Clamp((V - E0) / (E1 - E0), 0.f, 1.f);
-		return T * T * (3.f - 2.f * T);
-	}
+	using LyudModelMath::F::Clamp;
+	using LyudModelMath::FEdge::Smooth;
 	inline uint32_t Hash(uint32_t A, uint32_t B, uint32_t C)
 	{
 		uint32_t H = A * 0x8da6b343u ^ B * 0xd8163841u ^ C * 0xcb1ab31fu;
@@ -304,6 +292,7 @@ void FSim::Settle(const FEnv& Env, const FV& Eye, const FClock& Clock)
 					F.Phase = float(FishSeed % 628) * 0.01f;
 					F.Slot = F.Pos;   // a nest keeper's nest
 					if (BuriesByDay(Sp) && Clock.Daylight > 0.6f) { F.bHidden = true; F.Timer = 10.f + float(FishSeed % 5000) * 0.01f; }
+					F.Id = NewId();
 					All.push_back(F);
 				}
 			}
@@ -377,6 +366,7 @@ void FSim::SpawnGroup(int S, const FEnv& Env, const FV& Eye, const FClock& Clock
 			F.Yaw = G.Heading;
 			F.Seed = Hash(uint32_t(Gi), uint32_t(I), uint32_t(Time * 10.0));
 			F.Phase = Rand() * 6.28f;
+			F.Id = NewId();
 			All.push_back(F);
 		}
 		Groups[Gi].Members = std::max(N, 1);
@@ -817,7 +807,15 @@ void FSim::StepFish(FFish& F, float Dt, const FEnv& Env, const FV& Eye)
 
 	// bottom fish: rest, now and then a hop to a spot nearby, a dart away when the diver comes close
 	float Bz = F.Pos.Z;
-	Env.Bed(F.Pos.X, F.Pos.Y, Bz);
+	if (!Env.Bed(F.Pos.X, F.Pos.Y, Bz))
+	{
+		// the ebb has left its spot dry (settled at high water; the springs drop metres): gone into the wet sand, never
+		// lying on the dry flat; out again once the flood is back over it
+		F.bHidden = true;
+		F.State = 0;   // at rest
+		F.Timer = std::max(F.Timer, 5.f);
+		return;
+	}
 	const FV FromEye = F.Pos - Eye;
 	const float DE = FromEye.Len();
 	F.Timer -= Dt;
@@ -984,9 +982,11 @@ void FSim::Step(float Dt, const FEnv& Env, const FV& Eye, const FClock& Clock)
 		Settle(Env, Eye, Clock);
 	}
 	Roam(Env, Eye, Clock, Dt);
+	// the fish keep off the diver's body (the reach and the settling stay round the eye)
+	const FV Avoid = bDiver ? Diver : Eye;
 	for (int G = 0; G < int(Groups.size()); ++G)
-		if (Groups[G].bAlive) StepGroup(G, Dt, Env, Eye);
-	for (FFish& F : All) StepFish(F, Dt, Env, Eye);
+		if (Groups[G].bAlive) StepGroup(G, Dt, Env, Avoid);
+	for (FFish& F : All) StepFish(F, Dt, Env, Avoid);
 	// the small hunters snap at what comes by: each fish looks every 16th step (staggered by its seed), through a grid
 	// of the fish small enough to be anyone's prey (sorted cell keys; the vector is kept, no allocations once grown)
 	PreyGrid.clear();
@@ -996,7 +996,26 @@ void FSim::Step(float Dt, const FEnv& Env, const FV& Eye, const FClock& Clock)
 		if (F.bHidden || F.Len > 0.3f) continue;
 		PreyGrid.push_back({ uint64_t(uint32_t(int(std::floor(F.Pos.X / PreyCell)))) << 32 | uint32_t(int(std::floor(F.Pos.Y / PreyCell))), I });
 	}
-	std::sort(PreyGrid.begin(), PreyGrid.end());
+	// sorted by key with a byte-wise radix sort (stable, so the fish of a cell keep their rising index, the order a sort
+	// of the pairs gave): std::sort was half the step's cost at a busy spot. Most of the key's eight bytes are the same
+	// for every fish near the eye (the cells span a few dozen metres), and a pass over such a byte is skipped.
+	{
+		const size_t N = PreyGrid.size();
+		uint32_t Count[8][256];
+		std::memset(Count, 0, sizeof(Count));
+		for (const auto& E : PreyGrid)
+			for (int B = 0; B < 8; ++B) ++Count[B][(E.first >> (8 * B)) & 0xff];
+		PreyGridSwap.resize(N);
+		for (int B = 0; B < 8 && N > 1; ++B)
+		{
+			if (Count[B][(PreyGrid[0].first >> (8 * B)) & 0xff] == N) continue;
+			uint32_t Start[256];
+			uint32_t Sum = 0;
+			for (int D = 0; D < 256; ++D) { Start[D] = Sum; Sum += Count[B][D]; }
+			for (const auto& E : PreyGrid) PreyGridSwap[Start[(E.first >> (8 * B)) & 0xff]++] = E;
+			PreyGrid.swap(PreyGridSwap);
+		}
+	}
 	for (FFish& F : All)
 	{
 		F.Fed = std::max(0.f, F.Fed - Dt);

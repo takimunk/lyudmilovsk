@@ -120,7 +120,6 @@ RUGR, RUGB, MIR, GLASS, PAPER = "AC_FRugRed", "AC_FRugBlue", "AC_FMirror", "AC_F
 BLACK, CANVAS, OILC = "AC_FBlackLacquer", "AC_FCanvas", "AC_FOilcloth"
 BOOKS = [BBROWN, BBROWN, BRED, BRED, BBLUE, BBLUE, BGREEN, BCREAM]
 
-CURTAIN_MATS = {CURG, CURW, LACE}          # materials of the curtain part (exempt from window zones)
 
 # --- clear-zone rules ----------------------------------------------------------------------------------
 DOOR_BOX_D = 1.2         # depth of the clear box in front of a door

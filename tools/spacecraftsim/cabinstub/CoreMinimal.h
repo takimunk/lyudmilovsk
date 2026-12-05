@@ -188,7 +188,9 @@ struct FMath
 	static double Asin(double A) { return A; }
 	template <typename T> static T DegreesToRadians(T A) { return A; }
 	template <typename T> static T RadiansToDegrees(T A) { return A; }
+	static float SmoothStep(float A, float, float X) { return X < A ? 0.f : X; }
 };
+struct FDateTime { int32 GetHour() const { return 0; } int32 GetMinute() const { return 0; } int32 GetSecond() const { return 0; } };
 // ---- objects
 struct UClass {};
 struct UObject { FString GetName() const { return FString(); } };

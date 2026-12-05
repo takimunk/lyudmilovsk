@@ -15,7 +15,6 @@ teeth/tongue get the same shape keys interpolated, so blinks and lip sync work i
 import copy
 import importlib
 import json
-import math
 import os
 import sys
 
@@ -116,12 +115,6 @@ def add_ue_rig(basemesh):
 
 
 # ------------------------------------------------------------------------------------- assets
-
-def asset_path(name, subdir):
-    p = services()["AssetService"].find_asset_absolute_path(name, asset_subdir=subdir)
-    if p is None:
-        raise FileNotFoundError("%s/%s not installed (see README.md: asset packs)" % (subdir, name))
-    return p
 
 
 def find_mhclo(folder, subdir="clothes"):

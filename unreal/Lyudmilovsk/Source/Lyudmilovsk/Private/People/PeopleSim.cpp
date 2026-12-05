@@ -1,4 +1,5 @@
 #include "PeopleSim.h"
+#include "../Common/LyudModelMath.h"
 
 #include <cstring>
 #include <algorithm>
@@ -18,9 +19,9 @@ namespace LyudPeople
 		/** How much each need grows by itself per hour awake (Tired: per hour awake; while asleep it is the sleep's). */
 		const float Grow[NumNeeds] = { 0.17f, 0.062f, 0.08f, 0.09f, 0.035f, 0.035f, 0.05f };
 
-		float PeopleSimClamp01(float V) { return V < 0.f ? 0.f : (V > 1.f ? 1.f : V); }
+		using LyudModelMath::F::Clamp01;
 
-		std::string ReadFile(const std::string& Path)
+		std::string ReadFileStd(const std::string& Path)
 		{
 			std::ifstream F(Path, std::ios::binary);
 			if (!F)
@@ -58,7 +59,7 @@ namespace LyudPeople
 			}
 		}
 
-		float PeopleSimYawTo(const V3& From, const V3& To)
+		float YawTo(const V3& From, const V3& To)
 		{
 			return std::atan2(To.Y - From.Y, To.X - From.X) * 57.29578f;
 		}
@@ -131,8 +132,19 @@ namespace LyudPeople
 
 	bool FWorld::Load(const std::string& Dir, const std::string& AnimalsDir)
 	{
+		// whole files, through ReadFileFn when the host gave one (the game: FFileHelper), else std::ifstream
+		auto ReadFile = [this](const std::string& Path) -> std::string
+		{
+			if (!ReadFileFn)
+			{
+				return ReadFileStd(Path);
+			}
+			std::string Out;
+			return ReadFileFn(Path, Out) ? Out : std::string();
+		};
 		if (!AnimalsDir.empty())
 		{
+			Ground.ReadFileFn = ReadFileFn;
 			bHasGround = Ground.Load(AnimalsDir);
 			if (!bHasGround)
 			{
@@ -1876,12 +1888,26 @@ namespace LyudPeople
 				}
 			}
 			A.bK = true;
-			A.PlaceIdx.clear();
-			for (int PiIdx = 0; PiIdx < (int)Places.size(); PiIdx++)
+			const auto Flags = [](const std::vector<int>& Ks, std::vector<uint8_t>& On)
 			{
-				if (Has(A.Places, Places[PiIdx].Kind))
+				On.clear();
+				for (const int K : Ks)
 				{
-					A.PlaceIdx.push_back(PiIdx);
+					if (K >= (int)On.size())
+					{
+						On.resize((size_t)K + 1, 0);
+					}
+					On[(size_t)K] = 1;
+				}
+			};
+			Flags(A.SlotK, A.SlotKOn);
+			Flags(A.PlaceK, A.PlaceKOn);
+			A.PlaceIdx.clear();
+			for (int Pi = 0; Pi < (int)Places.size(); Pi++)
+			{
+				if (Has(A.Places, Places[Pi].Kind))
+				{
+					A.PlaceIdx.push_back(Pi);
 				}
 			}
 			// the one far island (4 or beyond: the motor ship) all of its places are on, -1 otherwise (Score)
@@ -1889,9 +1915,9 @@ namespace LyudPeople
 			if (!A.bHome && !A.PlaceIdx.empty() && Places[(size_t)A.PlaceIdx[0]].Island >= 4)
 			{
 				A.FarIsland = Places[(size_t)A.PlaceIdx[0]].Island;
-				for (const int PiIdx : A.PlaceIdx)
+				for (const int Pi : A.PlaceIdx)
 				{
-					A.FarIsland = Places[(size_t)PiIdx].Island == A.FarIsland ? A.FarIsland : -1;
+					A.FarIsland = Places[(size_t)Pi].Island == A.FarIsland ? A.FarIsland : -1;
 				}
 			}
 		}
@@ -2406,8 +2432,8 @@ namespace LyudPeople
 		{
 			return true;
 		}
-		From = std::fmod(From + 48.f, 24.f);
-		To = std::fmod(To + 48.f, 24.f);
+		From = Wrap24(From + 48.f);
+		To = Wrap24(To + 48.f);
 		if (From <= To)
 		{
 			return H >= From && H < To;
@@ -2500,7 +2526,7 @@ namespace LyudPeople
 			// a weekday duty that started yesterday evening (a night shift) counts for yesterday; the early setting-off
 			// before midnight for a shift from just after it counts for tomorrow
 			int Day = Weekday;
-			const float EarlyW = std::fmod(Early + 48.f, 24.f), ToW = std::fmod(D.To + 48.f, 24.f);
+			const float EarlyW = Wrap24(Early + 48.f), ToW = Wrap24(D.To + 48.f);
 			if (D.To - Early < 24.f && EarlyW > ToW)
 			{
 				if (Hour < ToW && Early >= 0.f)
@@ -2551,7 +2577,7 @@ namespace LyudPeople
 		const bool bK = A.bK && Sl.K >= 0 && Pl.K >= 0;
 		if (bK)
 		{
-			if (!A.SlotK.empty() && std::find(A.SlotK.begin(), A.SlotK.end(), Sl.K) == A.SlotK.end())
+			if (!A.SlotK.empty() && !A.HasSlotK(Sl.K))
 			{
 				return false;
 			}
@@ -2598,7 +2624,7 @@ namespace LyudPeople
 		}
 		else if (bK)
 		{
-			bPlace = (A.bHome && Sl.Place == P.Home) || std::find(A.PlaceK.begin(), A.PlaceK.end(), Pl.K) != A.PlaceK.end();
+			bPlace = (A.bHome && Sl.Place == P.Home) || A.HasPlaceK(Pl.K);
 		}
 		else
 		{
@@ -2697,16 +2723,16 @@ namespace LyudPeople
 		}
 		else
 		{
-			for (int PiIdx = 0; PiIdx < (int)Places.size(); PiIdx++)
+			for (int Pi = 0; Pi < (int)Places.size(); Pi++)
 			{
 				bool bKind = false;
 				for (const std::string& K : A.Places)
 				{
-					bKind |= K == "home" ? PiIdx == P.Home : K == Places[PiIdx].Kind;
+					bKind |= K == "home" ? Pi == P.Home : K == Places[Pi].Kind;
 				}
 				if (bKind)
 				{
-					Cand.push_back(PiIdx);
+					Cand.push_back(Pi);
 				}
 			}
 		}
@@ -2762,14 +2788,35 @@ namespace LyudPeople
 		const int MindPlace = MindKid >= 0 ? People[(size_t)MindKid].Place : -1;
 		// (one day in five they feel like somewhere else than their own spots: another bench, another cafe)
 		const bool bElsewhere = bDays && ((uint32_t)(P.Id * 2654435761u) ^ (uint32_t)(TodayDay * 97u + 13u) * 2246822519u) % 5u == 0u;
-		for (const int PiIdx : Cand)
+		// (the half hour the variety below changes with: the same for every slot, worked out once)
+		const uint32_t HalfHour = (uint32_t)(Time / 1800.0);
+		for (const int Pi : Cand)
 		{
-			const FPlace& Pl = Places[PiIdx];
+			const FPlace& Pl = Places[Pi];
+			// what depends on the place alone (the weather's pull, how fond they are of it) is the same for each of its slots:
+			// worked out once here, not per slot (this loop runs for thousands of slots a step through Interrupt's rescoring)
+			const bool bPull = Pl.Pull >= 0 && Pi != P.Home && !A.bGather && !A.bStaff;
+			// (the product stays in the slot's own expression below, as it was: a compiler that fuses a multiply into the
+			// subtraction (arm64) then rounds exactly as before)
+			const float Pull = bPull ? WeatherPull(Pi) : 0.f;
+			float Fondness = 0.f;
+			bool bFond = false;
+			if (Opt.OwnSpots > 0.f && Pi != P.Home && !A.bGather && !A.bStaff && Pl.Kind != "club" && !bElsewhere)
+			{
+				uint32_t Own = ((uint32_t)Pi * 2246822519u) ^ ((uint32_t)P.Id * 3266489917u) ^ 0x9e3779b9u;
+				Own |= 1u;
+				const float Fond = Rand(Own);
+				if (Fond > 0.88f)
+				{
+					bFond = true;
+					Fondness = Opt.OwnSpots * (Fond - 0.88f) / 0.12f;
+				}
+			}
 			// somebody they know already there (a friend on the bench, at the cafe's table): they'd rather sit with them
 			float Company = 0.f;
 			const FSlot* FriendAt = nullptr;
 			// (out of doors, and at a cafe's or a restaurant's tables)
-			if (bCompany && !P.FriendIds.empty() && PiIdx != P.Home && (!Pl.bIndoor || Pl.Kind == "cafe" || Pl.Kind == "restaurant"))
+			if (bCompany && !P.FriendIds.empty() && Pi != P.Home && (!Pl.bIndoor || Pl.Kind == "cafe" || Pl.Kind == "restaurant"))
 			{
 				for (const int S : Pl.Slots)
 				{
@@ -2796,7 +2843,7 @@ namespace LyudPeople
 					// and of that place's seats, one by the friend (up to 15 m of walking's worth)
 					Score += std::min(15.f, (Sl.Approach - FriendAt->Approach).Len2D());
 				}
-				if (bOuting && PiIdx == MeetAt)
+				if (bOuting && Pi == MeetAt)
 				{
 					// where the household goes, where the friend waits: by them if they are there
 					Score = (MeetBy ? (Sl.Approach - MeetBy->Approach).Len2D() : Score) - 3000.f;
@@ -2807,7 +2854,7 @@ namespace LyudPeople
 					// (a child still on the way out: by where they are going)
 					const FPerson& Kid = People[(size_t)MindKid];
 					const V3& KidAt = Kid.State == EState::Going && Kid.Slot >= 0 ? Slots[(size_t)Kid.Slot].Approach : Kid.Pos;
-					Score = (Sl.Approach - KidAt).Len2D() - (PiIdx == MindPlace ? 200.f : 0.f);
+					Score = (Sl.Approach - KidAt).Len2D() - (Pi == MindPlace ? 200.f : 0.f);
 				}
 				if (Pl.Island != Island)
 				{
@@ -2832,24 +2879,18 @@ namespace LyudPeople
 					}
 				}
 				// the weather's pull: a roof in the rain, the ice-cream kiosk in the heat (weather_pull.json)
-				if (Pl.Pull >= 0 && PiIdx != P.Home && !A.bGather && !A.bStaff)
+				if (bPull)
 				{
-					Score -= WeatherPull(PiIdx) * Opt.PullMeters;
+					Score -= Pull * Opt.PullMeters;
 				}
 				// a little variety among equal spots
-				uint32_t H = (uint32_t)(S * 2654435761u) ^ (uint32_t)(P.Id * 40503u) ^ (uint32_t)(Time / 1800.0);
+				uint32_t H = (uint32_t)(S * 2654435761u) ^ (uint32_t)(P.Id * 40503u) ^ HalfHour;
 				Score += Rand(H) * 25.f;
 				// and spots of their own: everybody has a few places out of the many (their bench, their cafe, their stretch of
-				// the promenade) they go a little out of their way for, the same ones every day
-				if (Opt.OwnSpots > 0.f && PiIdx != P.Home && !A.bGather && !A.bStaff && Pl.Kind != "club" && !bElsewhere)
+				// the promenade) they go a little out of their way for, the same ones every day (Fondness, above)
+				if (bFond)
 				{
-					uint32_t Own = ((uint32_t)PiIdx * 2246822519u) ^ ((uint32_t)P.Id * 3266489917u) ^ 0x9e3779b9u;
-					Own |= 1u;
-					const float Fond = Rand(Own);
-					if (Fond > 0.88f)
-					{
-						Score -= Opt.OwnSpots * (Fond - 0.88f) / 0.12f;
-					}
+					Score -= Fondness;
 				}
 				if (Score < BestScore)
 				{
@@ -3975,61 +4016,60 @@ namespace LyudPeople
 		const float H = Dt / HourS;
 		const FActivity* A = P.Activity >= 0 && (P.State == EState::Doing || P.State == EState::Away) ? &Activities[P.Activity] : nullptr;
 		const bool bAsleep = A && A->Pose == EPose::Sleep && P.State == EState::Doing;
+		// how fast each need grows for them now: worked out need by need first, then applied in one plain loop (this runs
+		// for everybody every step; a chain of "which need is this" tests inside the loop cost more than the arithmetic)
+		float G[NumNeeds];
 		for (int N = 0; N < NumNeeds; N++)
 		{
-			float G = Grow[N];
-			if (N == (int)ENeed::Tired)
+			G[N] = Grow[N];
+		}
+		G[(int)ENeed::Tired] = bAsleep ? 0.f : (P.bChild ? 0.072f : 0.062f);
+		if (bAsleep)
+		{
+			G[(int)ENeed::Hunger] *= 0.3f;
+		}
+		G[(int)ENeed::Social] *= 0.5f + P.Social;
+		G[(int)ENeed::Fun] *= 0.6f + 0.8f * P.Gamer;
+		G[(int)ENeed::Nature] *= 0.5f + P.NatureLove;
+		G[(int)ENeed::Mind] *= 0.3f + 1.2f * P.Studious;
+		{
+			// people miss the sun by day; it is enough to be out under it
+			float& Sun = G[(int)ENeed::Sun];
+			Sun = bSunUp ? Sun * (0.4f + 1.2f * P.SunLove) : 0.f;
+			if (bSunUp && !P.bIndoors && P.State != EState::Away && P.State != EState::Riding)
 			{
-				G = bAsleep ? 0.f : (P.bChild ? 0.072f : 0.062f);
+				Sun -= 0.35f;
 			}
-			else if (N == (int)ENeed::Hunger && bAsleep)
+		}
+		if (bAsleep)
+		{
+			for (int N = 0; N < NumNeeds; N++)
 			{
-				G *= 0.3f;
-			}
-			else if (N == (int)ENeed::Social)
-			{
-				G *= 0.5f + P.Social;
-			}
-			else if (N == (int)ENeed::Fun)
-			{
-				G *= 0.6f + 0.8f * P.Gamer;
-			}
-			else if (N == (int)ENeed::Nature)
-			{
-				G *= 0.5f + P.NatureLove;
-			}
-			else if (N == (int)ENeed::Mind)
-			{
-				G *= 0.3f + 1.2f * P.Studious;
-			}
-			else if (N == (int)ENeed::Sun)
-			{
-				// people miss the sun by day; it is enough to be out under it
-				G = bSunUp ? G * (0.4f + 1.2f * P.SunLove) : 0.f;
-				if (bSunUp && !P.bIndoors && P.State != EState::Away && P.State != EState::Riding)
+				if (N != (int)ENeed::Hunger && N != (int)ENeed::Tired)
 				{
-					G -= 0.35f;
+					G[N] *= 0.2f;
 				}
 			}
-			if (bAsleep && N != (int)ENeed::Hunger && N != (int)ENeed::Tired)
-			{
-				G *= 0.2f;
-			}
-			float V = P.N[N] + G * H;
+		}
+		const bool bFreshWay = !P.bIndoors && P.State == EState::Going;
+		const bool bPartner = P.Partner >= 0;
+		for (int N = 0; N < NumNeeds; N++)
+		{
+			float V = P.N[N] + G[N] * H;
 			if (A)
 			{
 				V -= A->Need[N] * H;
 				V += A->Cost[N] * H;
 			}
-			if (N == (int)ENeed::Nature && !P.bIndoors && P.State == EState::Going)
+			if (N == (int)ENeed::Nature && bFreshWay)
 			{
 				V -= 0.15f * H;     // the way there is fresh air too
 			}
-			if (N == (int)ENeed::Social && P.Partner >= 0)
+			if (N == (int)ENeed::Social && bPartner)
 			{
 				V -= 0.9f * H;
 			}
-			P.N[N] = PeopleSimClamp01(V);
+			P.N[N] = Clamp01(V);
 		}
 	}
 
@@ -4159,7 +4199,7 @@ namespace LyudPeople
 			if (For > 0.f && bStill)
 			{
 				P.Speed = 0.f;
-				P.Yaw = PeopleSimYawTo(P.Pos, Q->Pos);
+				P.Yaw = YawTo(P.Pos, Q->Pos);
 				P.Pose = P.DoorFor > 0.f ? EPose::Stand : EPose::Talk;
 				return;
 			}
@@ -4199,7 +4239,7 @@ namespace LyudPeople
 			const float L = bLine ? D.Len() : D.Len2D();
 			if (L > 0.01f)
 			{
-				P.Yaw = PeopleSimYawTo(P.Pos, W.P);
+				P.Yaw = YawTo(P.Pos, W.P);
 			}
 			P.bIndoors = bIn;
 			if (L <= Budget)
@@ -4425,7 +4465,7 @@ namespace LyudPeople
 		{
 			// a holiday: face the stage (or the fireworks over the sea) if there is one, else the spot's way
 			const FGathering* G = GatheringAt(Sl.Place);
-			P.Yaw = G && G->bFace ? PeopleSimYawTo(P.Pos, G->Face) : Sl.Yaw;
+			P.Yaw = G && G->bFace ? YawTo(P.Pos, G->Face) : Sl.Yaw;
 		}
 	}
 
@@ -4707,7 +4747,7 @@ namespace LyudPeople
 		const float T = Seg > 1e-4f ? (S - Pl.LoopS[I]) / Seg : 0.f;
 		if (OutYaw)
 		{
-			*OutYaw = PeopleSimYawTo(A, B);
+			*OutYaw = YawTo(A, B);
 		}
 		return A + (B - A) * T;
 	}
@@ -4762,8 +4802,8 @@ namespace LyudPeople
 	void FWorld::Skate(FPerson& P, float Dt)
 	{
 		const FActivity& A = Activities[(size_t)P.Activity];
-		const int PiIdx = Slots[(size_t)P.Slot].Place;
-		const FPlace& Pl = Places[(size_t)PiIdx];
+		const int Pi = Slots[(size_t)P.Slot].Place;
+		const FPlace& Pl = Places[(size_t)Pi];
 		const float L = Pl.LoopLen;
 		if (Pl.Loop.size() < 3 || L < 1.f)
 		{
@@ -4789,7 +4829,7 @@ namespace LyudPeople
 					P.Pose = EPose::Talk;
 					if ((Q.Pos - P.Pos).Len2D() > 0.05f)
 					{
-						P.Yaw = PeopleSimYawTo(P.Pos, Q.Pos);
+						P.Yaw = YawTo(P.Pos, Q.Pos);
 					}
 				}
 			}
@@ -4826,7 +4866,7 @@ namespace LyudPeople
 		// gliding round
 		const FPerson* With = P.SkateWith >= 0 && P.SkateWith < (int)People.size() ? &People[(size_t)P.SkateWith] : nullptr;
 		if (With && (With->Activity != P.Activity || With->State != EState::Doing || With->LoopAt < 0.f || With->bLoopStop || With->Slot < 0
-			|| Slots[(size_t)With->Slot].Place != PiIdx))
+			|| Slots[(size_t)With->Slot].Place != Pi))
 		{
 			// the one they skated with stops: they stop too, at the next free slot (theirs, if there's room for two)
 			With = nullptr;
@@ -5047,7 +5087,7 @@ namespace LyudPeople
 		V3 At = Sl.Pos + (Sl.SnowTo - Sl.Pos) * P.SweepT;
 		At.Z = GroundAt(At);
 		P.Pos = At;
-		P.Yaw = PeopleSimYawTo(Sl.Pos, Sl.SnowTo);
+		P.Yaw = YawTo(Sl.Pos, Sl.SnowTo);
 		P.Pose = EPose::Shovel;
 		P.Speed = Pace;
 		if (P.SweepT >= 1.f || P.SweepT - P.SweepSent > 0.04f)
@@ -5076,34 +5116,34 @@ namespace LyudPeople
 		{
 			return;
 		}
-		int PiIdx = FindPlace("snow_jobs");
-		if (PiIdx < 0)
+		int Pi = FindPlace("snow_jobs");
+		if (Pi < 0)
 		{
 			// one outdoor place whose slots stand for the stretches of path that want clearing now
 			FPlace Pl;
 			Pl.Id = "snow_jobs";
 			Pl.Kind = "snow";
 			Pl.Portal = Near;
-			PiIdx = (int)Places.size();
+			Pi = (int)Places.size();
 			Places.push_back(Pl);
 			for (int K = 0; K < 6; K++)
 			{
 				FSlot Sl;
 				Sl.Kind = "shovel";
 				Sl.K = KindId(Sl.Kind);
-				Sl.Place = PiIdx;
+				Sl.Place = Pi;
 				Sl.Pos = Sl.Approach = Sl.SnowTo = Near;
-				Places[PiIdx].Slots.push_back((int)Slots.size());
+				Places[Pi].Slots.push_back((int)Slots.size());
 				Slots.push_back(Sl);
 			}
 			// the index stays whole (Index ran before this place was there): its kind, the activities that go to it.
 			// Without this every choice of every person looked over all the places by name from here on
-			Places[PiIdx].K = KindId(Places[PiIdx].Kind);
+			Places[Pi].K = KindId(Places[Pi].Kind);
 			for (FActivity& A : Activities)
 			{
-				if (Has(A.Places, Places[PiIdx].Kind))
+				if (Has(A.Places, Places[Pi].Kind))
 				{
-					A.PlaceIdx.push_back(PiIdx);
+					A.PlaceIdx.push_back(Pi);
 				}
 			}
 			if (FlatLit.size() == Indexed)
@@ -5115,7 +5155,7 @@ namespace LyudPeople
 				Indexed = Places.size();
 			}
 		}
-		FPlace& Pl = Places[PiIdx];
+		FPlace& Pl = Places[Pi];
 		std::vector<int> Held, Free;
 		for (const int S : Pl.Slots)
 		{
@@ -5159,7 +5199,7 @@ namespace LyudPeople
 					Sl.SnowJob = Jb.Job;
 					Sl.Pos = Sl.Approach = Jb.From;
 					Sl.SnowTo = Jb.To;
-					Sl.Yaw = PeopleSimYawTo(Jb.From, Jb.To);
+					Sl.Yaw = YawTo(Jb.From, Jb.To);
 					J++;
 					break;
 				}
@@ -5249,8 +5289,8 @@ namespace LyudPeople
 				{
 					Q.Pose = EPose::Talk;
 				}
-				P.Yaw = PeopleSimYawTo(P.Pos, Q.Pos);
-				Q.Yaw = PeopleSimYawTo(Q.Pos, P.Pos);
+				P.Yaw = YawTo(P.Pos, Q.Pos);
+				Q.Yaw = YawTo(Q.Pos, P.Pos);
 				Emit(EEvent::TalkStart, P, Q.Id);
 			}
 		}
@@ -5650,7 +5690,7 @@ namespace LyudPeople
 						const float L = D.Len();
 						if (L > 0.01f)
 						{
-							P.Yaw = PeopleSimYawTo(P.Pos, P.Path[P.PathI].P);
+							P.Yaw = YawTo(P.Pos, P.Path[P.PathI].P);
 						}
 						if (L <= Budget)
 						{
@@ -5698,7 +5738,7 @@ namespace LyudPeople
 						else if (P.Partner >= 0)
 						{
 							P.Pose = EPose::Talk;
-							P.Yaw = PeopleSimYawTo(P.Pos, People[P.Partner].Pos);
+							P.Yaw = YawTo(P.Pos, People[P.Partner].Pos);
 						}
 						else
 						{
@@ -5733,7 +5773,7 @@ namespace LyudPeople
 					const int Kid = ChildToMind(P);
 					if (Kid >= 0 && (People[(size_t)Kid].Pos - P.Pos).Len2D() > 1.f)
 					{
-						P.Yaw = PeopleSimYawTo(P.Pos, People[(size_t)Kid].Pos);
+						P.Yaw = YawTo(P.Pos, People[(size_t)Kid].Pos);
 					}
 				}
 				break;
@@ -5832,9 +5872,9 @@ namespace LyudPeople
 			{
 				Awake += 24.f;
 			}
-			P.N[(int)ENeed::Tired] = PeopleSimClamp01(Awake * 0.055f);
+			P.N[(int)ENeed::Tired] = Clamp01(Awake * 0.055f);
 			const float SinceMeal = std::fmod(Awake + 24.f, 5.f);
-			P.N[(int)ENeed::Hunger] = PeopleSimClamp01(0.1f + SinceMeal * 0.15f);
+			P.N[(int)ENeed::Hunger] = Clamp01(0.1f + SinceMeal * 0.15f);
 			if (P.Home >= 0)
 			{
 				P.Pos = Places[P.Home].Portal;

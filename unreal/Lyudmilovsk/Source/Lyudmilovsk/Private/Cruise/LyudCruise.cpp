@@ -1,4 +1,5 @@
 #include "Cruise/LyudCruise.h"
+#include "LyudStr.h"
 
 #include "CruiseModel.h"
 #include "City/LyudCityThings.h"
@@ -9,6 +10,7 @@
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "People/PeopleLife.h"
+#include "People/TownTalk.h"
 #include "Plants/GameCalendar.h"
 #include "Sea/LyudSwim.h"
 #include "UI/LyudQuests.h"
@@ -165,8 +167,6 @@ namespace LyudCruiseImpl
 	/** Round the stage this far (cm) is "by the ship": the stage is far out at sea, nothing else is there. */
 	constexpr double NearCm = 40000.0;
 
-	static FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
-
 	static bool ReadVector(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, FVector& Out)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
@@ -176,6 +176,70 @@ namespace LyudCruiseImpl
 		}
 		Out = FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber());
 		return true;
+	}
+
+	/** The town's bark event a programme event raises among the passengers about the hero (docs/ship.md "People",
+	 *  tools/barks/lines/18_cruise.txt): she casts off, an island comes alongside, she anchors back on the roads. None: none. */
+	static FName CruiseBarkEventFor(const FString& InEventId)
+	{
+		if (InEventId == TEXT("departure"))
+		{
+			return FName(TEXT("cruise_cast_off"));
+		}
+		if (InEventId.StartsWith(TEXT("isl_")))
+		{
+			return FName(TEXT("cruise_island"));
+		}
+		if (InEventId == TEXT("arrival"))
+		{
+			return FName(TEXT("cruise_home"));
+		}
+		return NAME_None;
+	}
+	/** A passenger this close to the hero (cm) may say it; the nearest few are tried (the lines want job = cruise_passenger). */
+	constexpr double CruiseBarkNearCm = 2500.0;
+	constexpr int32 CruiseBarkTries = 4;
+
+	/** Once, when the event begins with the hero aboard: one passenger near him says the moment's line (the town talk's own
+	 *  pauses and repeats apply). A walk over the people once per event, never per frame. */
+	static void CruiseBarkNear(const UObject* InContext, FName InBarkEvent)
+	{
+		UPeopleLifeSubsystem* BarkLife = UPeopleLifeSubsystem::Get(InContext);
+		ULyudTownTalkSubsystem* BarkTalk = ULyudTownTalkSubsystem::Get(InContext);
+		const APawn* BarkHero = InContext ? UGameplayStatics::GetPlayerPawn(InContext, 0) : nullptr;
+		if (InBarkEvent.IsNone() || !BarkLife || !BarkLife->IsRunning() || !BarkTalk || !BarkHero)
+		{
+			return;
+		}
+		const FVector BarkHeroAt = BarkHero->GetActorLocation();
+		TArray<TPair<double, int32>, TInlineAllocator<32>> BarkNear;
+		const int32 BarkNum = BarkLife->NumPeople();
+		for (int32 BarkId = 0; BarkId < BarkNum; ++BarkId)
+		{
+			int32 BarkAct = -1;
+			bool bBarkDoing = false;
+			EPersonPose BarkPose = EPersonPose::Stand;
+			FVector BarkAt;
+			if (!BarkLife->GetActivityState(BarkId, BarkAct, bBarkDoing, BarkPose, BarkAt) || BarkPose == EPersonPose::Sleep)
+			{
+				continue;
+			}
+			const double BarkD2 = FVector::DistSquared(BarkAt, BarkHeroAt);
+			if (BarkD2 < FMath::Square(CruiseBarkNearCm))
+			{
+				BarkNear.Emplace(BarkD2, BarkId);
+			}
+		}
+		BarkNear.Sort([](const TPair<double, int32>& BarkA, const TPair<double, int32>& BarkB) { return BarkA.Key < BarkB.Key; });
+		for (int32 BarkIx = 0; BarkIx < BarkNear.Num() && BarkIx < CruiseBarkTries; ++BarkIx)
+		{
+			const int32 BarkPerson = BarkNear[BarkIx].Value;
+			AActor* BarkBody = BarkLife->GetShownBody(BarkPerson);
+			if (BarkBody && BarkTalk->SayEvent(BarkBody, InBarkEvent, BarkPerson))
+			{
+				return;
+			}
+		}
 	}
 
 	static const TCHAR* PhaseName(ELyudCruisePhase P)
@@ -202,6 +266,8 @@ struct ULyudCruise::FWork
 	TArray<FName> EventIds;
 	TArray<FString> EventTexts;
 	TArray<FString> AnnounceKeys;
+	/** The town's bark event each programme event raises (LyudCruiseImpl::CruiseBarkEventFor; None: none). */
+	TArray<FName> BarkEvents;
 	TArray<FName> TicketItems;
 
 	// the programme as last seen
@@ -224,6 +290,8 @@ struct ULyudCruise::FWork
 	float AwayFor = 0.f;
 	float AtShipFor = 0.f;
 	bool bArrivalSeen = false;
+	/** He came aboard without a ticket during a voyage (the purser's line): put ashore with the rest when it is over. */
+	bool bStowaway = false;
 
 	// the landing at the Far Light: the rock's building (found lazily), whether it is shown, the bosun's warnings said
 	TWeakObjectPtr<ALyudCityBuilding> Rock;
@@ -277,7 +345,7 @@ bool ULyudCruise::IsHeroAboard(const UObject* WorldContext)
 bool ULyudCruise::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
+	return World && !LyudWorld::IsFrontEnd(World) && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
 }
 
 TStatId ULyudCruise::GetStatId() const
@@ -347,7 +415,7 @@ bool ULyudCruise::Start()
 	LyudCruise::FModel& Model = Work->Model;
 	if (!Model.Load(std::string(TCHAR_TO_UTF8(*Text))))
 	{
-		UE_LOG(LogLyudCruise, Error, TEXT("CRUISE off: %s"), *LyudCruiseImpl::Str(Model.LastError));
+		UE_LOG(LogLyudCruise, Error, TEXT("CRUISE off: %s"), *LyudStr::Str(Model.LastError));
 		return false;
 	}
 	if (Model.Events.size() > 64)
@@ -466,16 +534,17 @@ bool ULyudCruise::Start()
 	// the names
 	for (const std::string& F : Model.FlagNames)
 	{
-		Work->FlagNames.Add(FName(*LyudCruiseImpl::Str(F)));
+		Work->FlagNames.Add(FName(*LyudStr::Str(F)));
 	}
 	TSet<FName> JumpsMade;
 	for (const LyudCruise::FEvent& E : Model.Events)
 	{
-		const FString Id = LyudCruiseImpl::Str(E.Id);
+		const FString Id = LyudStr::Str(E.Id);
 		const FName IdName(*Id);
 		Work->EventIds.Add(IdName);
 		Work->EventTexts.Add(Id);
-		Work->AnnounceKeys.Add(LyudCruiseImpl::Str(E.Announce));
+		Work->AnnounceKeys.Add(LyudStr::Str(E.Announce));
+		Work->BarkEvents.Add(LyudCruiseImpl::CruiseBarkEventFor(Id));
 		if (!JumpsMade.Contains(IdName))
 		{
 			// a developer's jump to every event of the programme (the name keys come with the strings of tools/ship/cruise.py)
@@ -496,7 +565,7 @@ bool ULyudCruise::Start()
 	}
 	for (const LyudCruise::FTicket& K : Model.Tickets)
 	{
-		Work->TicketItems.Add(FName(*LyudCruiseImpl::Str(K.Item)));
+		Work->TicketItems.Add(FName(*LyudStr::Str(K.Item)));
 	}
 	Work->Bits.assign(Model.FlagNames.size(), 0);
 	Work->Sent.assign(Model.FlagNames.size(), 0);
@@ -558,6 +627,21 @@ void ULyudCruise::Step(double Now)
 
 	const bool bOn = St.Phase != LyudCruise::EPhase::Laid && St.Phase != LyudCruise::EPhase::Port;
 	uint64 Bits = 0;
+	// a long step forward in the same voyage aboard (a berth's sleep to 9:00, past the landing): the quests still hear of every
+	// event passed (ship_voyage waits for breakfast2, breakfast3, diplomas), without the radio or OnCruiseEvent
+	if (bAboard && Work->bSeenOn && Work->SeenVoyage == St.Voyage && St.Tv - Work->SeenTv > LyudCruiseImpl::FlowSec)
+	{
+		const int32 Num = (int32)Model.Events.size();
+		for (int32 I = 0; I < Num; ++I)
+		{
+			const LyudCruise::FEvent& E = Model.Events[(size_t)I];
+			const bool bNow = bOn && St.Tv >= E.T0 && St.Tv < E.T1;
+			if (!bNow && E.T0 > Work->SeenTv && E.T0 <= St.Tv)
+			{
+				ULyudQuests::Notify(this, TEXT("cruise_event"), Work->EventTexts[I]);
+			}
+		}
+	}
 	if (bOn)
 	{
 		// the voyage going on (a frame, a sleep, an act's minutes): every event whose beginning was passed, in its order;
@@ -610,6 +694,12 @@ void ULyudCruise::FireEvent(int32 Index, bool bAnnounce)
 		L.Speaker = LyudText::Get(TEXT("cruise.speaker.radio"));
 		L.Line = LyudText::Get(Work->AnnounceKeys[Index]);
 		L.Seconds = FMath::Clamp(L.Line.ToString().Len() * 0.07f, 6.f, 14.f);
+	}
+	// a passenger near him remarks on it (cruise_cast_off, cruise_island, cruise_home): only when it has just begun, not when a
+	// load or a long jump finds it on
+	if (bAnnounce && Work->BarkEvents.IsValidIndex(Index))
+	{
+		LyudCruiseImpl::CruiseBarkNear(this, Work->BarkEvents[Index]);
 	}
 }
 
@@ -819,6 +909,10 @@ void ULyudCruise::Poll(float DeltaTime)
 		{
 			Work->bArrivalSeen = false;
 		}
+		if (!bNear || bAboard)
+		{
+			Work->bStowaway = false;
+		}
 		const LyudCruise::FHero H = HeroState();
 		// the landing at the Far Light: on the rock he is neither overboard nor gone ashore
 		const bool bOnRock = Model.AshoreStop >= 0 && FVector::DistSquared2D(At, RockWorld()) < FMath::Square(LyudCruiseImpl::RockCm) && !bAtShip;
@@ -863,6 +957,14 @@ void ULyudCruise::Poll(float DeltaTime)
 				FinishAshore(Now);
 			}
 		}
+		else if (Work->OverFor >= 2.f && !bAboard)
+		{
+			// no passenger (a stowaway, a visit between voyages): fished out and taken ashore by the launch; the gangway is
+			// shut outside the landing, so back on the aft deck he would have no way off the ship at all
+			Work->OverFor = 0.f;
+			BeginMove(1, LyudCruiseImpl::LaunchGate, PierFallback, PierFallbackYaw, true, TEXT("cruise.speaker.bosun"), TEXT("cruise.say.overboard"));
+			UE_LOG(LogLyudCruise, Log, TEXT("CRUISE man overboard (no passenger): ashore"));
+		}
 		else if (Work->OverFor >= 2.f)
 		{
 			// man overboard: two seconds in the water and he is on the aft deck again, wet and told off
@@ -886,6 +988,13 @@ void ULyudCruise::Poll(float DeltaTime)
 				Say(LyudText::Get(TEXT("cruise.speaker.bosun")), LyudText::Get(TEXT("cruise.say.ashore_early")), 7.f);
 			}
 		}
+		else if (!bAboard && Work->bStowaway && bAtShip && (Seen.Phase == ELyudCruisePhase::Port || Seen.Phase == ELyudCruisePhase::Laid))
+		{
+			// the voyage he stowed away on is over: the last launch takes him too
+			Work->bStowaway = false;
+			BeginMove(1, LyudCruiseImpl::LaunchGate, PierFallback, PierFallbackYaw, true, TEXT("cruise.speaker.bosun"), TEXT("cruise.say.ashore_over"));
+			UE_LOG(LogLyudCruise, Log, TEXT("CRUISE the stowaway put ashore"));
+		}
 		else if (!bAboard && bAtShip && Work->AtShipFor > 0.5f && !Work->bArrivalSeen)
 		{
 			// he came up the gangway (or a developer put him aboard): with a ticket he is a passenger from here
@@ -898,6 +1007,7 @@ void ULyudCruise::Poll(float DeltaTime)
 			}
 			else if (bVoyage)
 			{
+				Work->bStowaway = true;
 				Say(LyudText::Get(TEXT("cruise.speaker.purser")), LyudText::Get(TEXT("cruise.say.stowaway")), 7.f);
 			}
 		}
@@ -1114,6 +1224,7 @@ void ULyudCruise::OnSaveLoaded(ULyudSaveGame* Save)
 	Work->AwayFor = 0.f;
 	Work->AtShipFor = 0.f;
 	Work->bArrivalSeen = bAboard;
+	Work->bStowaway = false;
 	Work->MoveKind = 0;
 	Work->Queue.Reset();
 	Work->ResendClock = LyudCruiseImpl::ResendEvery;

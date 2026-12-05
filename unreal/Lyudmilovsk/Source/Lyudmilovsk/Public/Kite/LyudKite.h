@@ -7,6 +7,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudKite.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -104,7 +105,7 @@ private:
  * stunt kite, LyudKite::AutoSteer.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudKiteFlying : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudKiteFlying : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -267,6 +268,8 @@ private:
 	bool bStampBox = false;
 	bool bStampCalm = false;
 	bool bStampDragon = false;
+	/** The kite out now has been up a while since it was last on its reel (wound in whole after that: "kite landed"). */
+	bool bFlewSinceWound = false;
 	int32 ForcedReel = 0;
 	bool bForced = false;
 	float ForcedSteer = 0.f;
@@ -286,6 +289,11 @@ private:
 	TArray<FCaught> Caught;
 	/** The caught kite whose line the hero holds (-1 none), and the one he stands by. */
 	int32 HeldLine = -1;
+	/** The hero's right hand is closed on that line's end (this set the hold, and clears only its own). */
+	bool bLineHold = false;
+	/** Whose hand that is: the hold is cleared on it even when the player pawn is no longer the hero (turned into a bird
+	 *  with the line in his fist, the hold stayed on him after). */
+	TWeakObjectPtr<class UHeroReachComponent> LineHoldReach;
 	float TugIn = 0.f;
 	bool bRescuePrompt = false;
 

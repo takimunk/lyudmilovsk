@@ -47,6 +47,13 @@ namespace
 	{
 		return S == LyudSail::EState::Capsized || S == LyudSail::EState::Turtled || S == LyudSail::EState::Righting;
 	}
+
+	/** The key legend shown on boarding (looked up again by the HUD on a language switch). */
+	FText DinghyKeysWord()
+	{
+		return LyudSailHud::Word(TEXT("ui.sail.hud.keys"),
+			TEXT("A / D helm   W / S sheet in / out (wheel: fine)   Q / E lean in / out   Z / X board up / down   LMB let the sheet fly   Alt bail   Space right the boat / step out"));
+	}
 }
 
 // ------------------------------------------------------------------ the actor
@@ -300,11 +307,6 @@ void ALyudDinghy::SetCrew(int32 Slot, FName PersonKey, float AgeYears, bool bLif
 	Impl->CrewSet(*this, Slot, PersonKey, AgeYears, bLifeJacket);
 }
 
-FName ALyudDinghy::GetCrew(int32 Slot) const
-{
-	return Slot >= 0 && Slot <= 1 ? Impl->Crew[Slot].Key : FName();
-}
-
 void ALyudDinghy::SetAssist(bool bAutoSheet, bool bAutoHike, bool bNoCapsize)
 {
 	FImpl& I = *Impl;
@@ -476,6 +478,10 @@ void ALyudDinghy::FImpl::AfterStep(ALyudDinghy& D, float DeltaTime, bool bSteppe
 		HeroFrame(D, DeltaTime);
 		FillHud(D, DeltaTime);
 	}
+	if (D.bHeroAboard || HeroHandsOn.IsValid())
+	{
+		HeroHands(D, DeltaTime);
+	}
 	if (StepEvents != 0)
 	{
 		D.OnSailEvents.Broadcast(D, StepEvents);
@@ -538,7 +544,8 @@ bool ALyudDinghy::Board(AHeroCharacter* InHero, bool bCheckReach)
 	{
 		return false;
 	}
-	if (ALyudDinghy* Other = GDinghyHeroBoat.Get(); Other && Other != this && Other->bHeroAboard)
+	// only a boat of this world: the static is shared by every world (another PIE client's hero keeps his own boat)
+	if (ALyudDinghy* Other = GDinghyHeroBoat.Get(); Other && Other != this && Other->bHeroAboard && Other->GetWorld() == GetWorld())
 	{
 		Other->HeroGone(false);
 	}
@@ -600,8 +607,7 @@ bool ALyudDinghy::Board(AHeroCharacter* InHero, bool bCheckReach)
 	{
 		I.Cam = Cast<ULyudSailCamera>(PC->PlayerCameraManager->AddNewCameraModifier(ULyudSailCamera::StaticClass()));
 	}
-	I.Hud.Keys = LyudSailHud::Word(TEXT("ui.sail.hud.keys"),
-		TEXT("A / D helm   W / S sheet in / out (wheel: fine)   Q / E lean in / out   Z / X board up / down   LMB let the sheet fly   Alt bail   Space right the boat / step out"));
+	I.Hud.Keys = DinghyKeysWord();
 	I.Hud.KeysLeft = 16.f;
 	I.Hud.Hint = FText::GetEmpty();
 	I.Hud.HintLeft = 0.f;
@@ -652,6 +658,8 @@ void ALyudDinghy::HeroGone(bool bStandHim)
 	}
 	I.ApplyAssists(*this);
 	I.Move = FVector2D::ZeroVector;
+	// his hands off the tiller and the sheet (bHeroAboard is down: this clears the Seat pose)
+	I.HeroHands(*this, 0.f);
 	I.Hero.Reset();
 	if (bStandHim && H && H->IsSeated())
 	{
@@ -660,12 +668,23 @@ void ALyudDinghy::HeroGone(bool bStandHim)
 	UE_LOG(LogLyudSailBoat, Display, TEXT("SAIL hero out of the boat at %s"), *GetActorLocation().ToCompactString());
 }
 
+/** A screen over the game (the diary, the menu, a trade): no tiller, sheet or HUD under it. */
+static bool DinghyScreenUp(const ALyudDinghy& D)
+{
+	const ULyudGameScreen* Screen = ULyudGameScreen::Get(&D);
+	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(&D);
+	const UWorld* World = D.GetWorld();
+	const ULyudGameMenuSubsystem* Menu = World ? World->GetSubsystem<ULyudGameMenuSubsystem>() : nullptr;
+	return (Screen && Screen->IsOpen()) || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen());
+}
+
 LyudSail::FControls ALyudDinghy::FImpl::HeroControls(ALyudDinghy& D, float DeltaTime)
 {
 	LyudSail::FControls C = Last;
 	const AHeroCharacter* H = Hero.Get();
 	const APlayerController* PC = H ? Cast<APlayerController>(H->GetController()) : nullptr;
-	const bool bInput = PC && !PC->IsMoveInputIgnored() && !Hud.bHidden;
+	// (a screen, not the HUD switched off: with lyud.Hud 0 she still answers the helm)
+	const bool bInput = PC && !PC->IsMoveInputIgnored() && !DinghyScreenUp(D);
 	// the move keys held this frame (Enhanced Input calls the seat's hook only while one is down)
 	const FVector2D In = bInput && MoveFrame + 1 >= GFrameCounter ? Move : FVector2D::ZeroVector;
 	const int32 Easy = CVarDinghyEasy.GetValueOnGameThread();
@@ -713,8 +732,10 @@ LyudSail::FControls ALyudDinghy::FImpl::HeroControls(ALyudDinghy& D, float Delta
 	}
 	if (Easy >= 1)
 	{
-		// the board minds the depth by itself: all the way in a metre of water, half in half a metre, up in less
-		BoardWant = Env.Depth > 1.0 ? 1.f : (Env.Depth > 0.5 ? 0.5f : 0.f);
+		// the board minds the depth by itself: as deep as the water leaves a hand's room under it (the helmsmen's rule;
+		// a fixed half board in half a metre put the cadet and the luch aground, and easy mode held it there)
+		const LyudSail::FBoatDef& Bd = LyudSail::Def(B.Class);
+		BoardWant = FMath::Clamp(float((Env.Depth - Bd.HullDraft - 0.15) / Bd.BoardLen), 0.f, 1.f);
 	}
 	C.Rudder = Tiller01;
 	C.Sheet = bDump ? 1.0 : double(SheetWant);
@@ -742,17 +763,23 @@ void ALyudDinghy::FImpl::HeroFrame(ALyudDinghy& D, float DeltaTime)
 	// capsized: in the water by the centreboard (the hull's bottom is on the side away from the mast), on the board to right her
 	CapsizeAlpha = FMath::FInterpConstantTo(CapsizeAlpha, DinghyOver(B.State) ? 1.f : 0.f, DeltaTime, 1.6f);
 	FVector Seat = OnDeck;
+	float SeatYaw = FaceYaw;
 	if (CapsizeAlpha > 0.f)
 	{
 		const FVector Right(-FMath::Sin(DrawYaw), FMath::Cos(DrawYaw), 0.f);
 		const float Bottom = O.Heel >= 0.0 ? -1.f : 1.f;
 		const float Lift = B.State == LyudSail::EState::Righting ? 45.f + 40.f * float(O.Righting) : 0.f;
-		const FVector InWater = FVector(DrawPos.X, DrawPos.Y, SurfaceZ - 95.f + Lift) + Right * (Bottom * (0.5f * Def.Beam + 55.f))
+		// (in the shallows he stands on the bottom, not in the sand)
+		const float WaterZ = FMath::Max(SurfaceZ - 95.f, BedZ + 80.f) + Lift;
+		const FVector InWater = FVector(DrawPos.X, DrawPos.Y, WaterZ) + Right * (Bottom * (0.5f * Def.Beam + 55.f))
 			+ FVector(FMath::Cos(DrawYaw), FMath::Sin(DrawYaw), 0.f) * Def.Board.X;
 		Seat = FMath::Lerp(OnDeck, InWater, FMath::SmoothStep(0.f, 1.f, CapsizeAlpha));
+		// in the water he turns to face her bottom and the board (both hands go onto its end: HeroHands); he faced out
+		// over the water away from her, as on the deck
+		SeatYaw = FMath::Lerp(FaceYaw, -90.f * Bottom, FMath::SmoothStep(0.f, 1.f, CapsizeAlpha));
 	}
 	const float BoatYawDeg = FMath::RadiansToDegrees(DrawYaw);
-	HeroSeat->SetWorldLocationAndRotation(Seat, FRotator(0.f, BoatYawDeg + FaceYaw, 0.f));
+	HeroSeat->SetWorldLocationAndRotation(Seat, FRotator(0.f, BoatYawDeg + SeatYaw, 0.f));
 
 	// the view: a third of the heel, capped, turned to wherever he looks (looking abeam it is a pitch); the tumble of a capsize
 	if (ULyudSailCamera* View = Cam.Get())
@@ -797,7 +824,19 @@ void ALyudDinghy::FImpl::FillHud(ALyudDinghy& D, float DeltaTime)
 	const LyudSail::FOutputs& O = B.Out;
 	FLyudSailHudData& H = Hud;
 	const int32 Point = FMath::Clamp(int32(O.Point), 0, 5);
-	if (Point != H.Point || H.PointName.IsEmpty())
+	// a language switch while aboard puts the point of sail and the key legend up again in the new one
+	static FString HudLang;
+	bool bNewLang = false;
+	if (HudLang != LyudText::Language())
+	{
+		HudLang = LyudText::Language();
+		bNewLang = true;
+		if (H.KeysLeft > 0.f)
+		{
+			H.Keys = DinghyKeysWord();
+		}
+	}
+	if (Point != H.Point || H.PointName.IsEmpty() || bNewLang)
 	{
 		H.PointName = LyudSailHud::Word(PointKeys[Point], PointEnglish[Point]);
 	}
@@ -838,12 +877,8 @@ void ALyudDinghy::FImpl::FillHud(ALyudDinghy& D, float DeltaTime)
 		H.MarkBearingRad = float(LyudSail::WrapAngle(FMath::Atan2(DY, DX) - B.Yaw));
 	}
 	// nothing over a screen (the diary, the menu, a trade) or with the HUD off
-	const ULyudGameScreen* Screen = ULyudGameScreen::Get(&D);
-	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(&D);
-	const UWorld* World = D.GetWorld();
-	const ULyudGameMenuSubsystem* Menu = World ? World->GetSubsystem<ULyudGameMenuSubsystem>() : nullptr;
 	static IConsoleVariable* HudVar = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Hud"));
-	H.bHidden = (Screen && Screen->IsOpen()) || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || (HudVar && HudVar->GetInt() == 0);
+	H.bHidden = DinghyScreenUp(D) || (HudVar && HudVar->GetInt() == 0);
 	if (CVarDinghyDebug.GetValueOnGameThread() != 0)
 	{
 		H.Debug = FString::Printf(TEXT("%s  %s  v %.2f (polar %.2f) sog %.2f lee %.1f  heel %.1f pitch %.1f  twa %.0f tws %.1f  awa %.0f aws %.1f  boom %.0f sheet %.2f ideal %.2f trim %+.2f luff %.2f load %.0f N (%.2f) helm %+.2f  board %.2f hike %+.2f water %.2f plane %.2f  depth %.1f hs %.2f  advice %s"),

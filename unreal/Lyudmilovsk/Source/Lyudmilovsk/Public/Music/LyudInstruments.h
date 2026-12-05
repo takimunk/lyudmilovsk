@@ -4,6 +4,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudInstruments.generated.h"
 
 class SWidget;
@@ -31,7 +32,7 @@ namespace LyudTunes { struct FTune; struct FRhythm; }
  * (hero_sing_<tune>). Console: lyud.Instr piano|guitar|close|learn <id|all>|play <id>|auto <id>|list.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudInstruments : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudInstruments : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

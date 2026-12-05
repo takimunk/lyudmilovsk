@@ -1704,10 +1704,6 @@ def books_more2(B):
         kit.books_stack(B, 0.9 + dx, 1.1 + (0.08 if k % 2 else -0.08), t["top"], 25.0 * k - 20, n=3 + k % 2, seed=50 + k)
 
 
-def _noop(B):
-    pass
-
-
 DEEP2 = {"photo": photo_more2, "barber": barber_more2, "rental": rental_more2, "workshop": workshop_more2,
          "souvenirs": souvenirs_more2, "books": books_more2}
 

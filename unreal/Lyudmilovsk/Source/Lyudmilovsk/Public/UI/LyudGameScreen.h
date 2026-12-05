@@ -4,6 +4,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
 #include "UI/LyudQuests.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudGameScreen.generated.h"
 
 class ALyudDiaryBook;
@@ -42,7 +43,7 @@ enum class ELyudScreenTab : uint8
  * mouse button is held.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudGameScreen : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudGameScreen : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -134,6 +135,9 @@ private:
 	bool bWasBird = false;
 	bool bLampOn = true;
 	float Binoculars = 0.f;
+	/** The right button is held from a press a hand's thing took (the cigarette put out): no binoculars till it is let go. */
+	bool bRmbTaken = false;
+	bool bHadHandRmb = false;
 	TWeakObjectPtr<const UObject> Viewer;
 	float NormalFov = 0.f;
 	/** Seconds after the level starts in which item notes stay quiet (the starting pocket, a load). */

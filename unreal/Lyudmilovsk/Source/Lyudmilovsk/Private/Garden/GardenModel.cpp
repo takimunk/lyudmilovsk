@@ -1,6 +1,7 @@
 #include "GardenModel.h"
 
 #include "../People/MiniJson.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +12,7 @@ namespace LyudGarden
 {
 	namespace
 	{
-		float Clamp01(float V) { return V < 0.f ? 0.f : (V > 1.f ? 1.f : V); }
+		using LyudModelMath::F::Clamp01;
 		float Lerp(float A, float B, float K) { return A + (B - A) * K; }
 
 		/** How fast a crop grows at warmth T: 0 at Base, 1 from Best to Hot, back to 0 at Hot + 8. */

@@ -23,6 +23,7 @@
 #include "HeroShadowMesh.h"
 #include "LyudInventory.h"
 #include "Sea/LyudSwim.h"
+#include "UI/LyudGraphics.h"
 #include "World/LyudLadder.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -220,6 +221,16 @@ bool AHeroCharacter::IsLeadingBike() const
 {
 	const UHeroBikeComponent* B = FindBike();
 	return B && B->IsLeading();
+}
+
+bool AHeroCharacter::IsHandTaken() const
+{
+	if (IsOnBike() || IsLeadingBike() || (Swim && Swim->IsSwimming()))
+	{
+		return true;
+	}
+	const ULyudLadderClimber* Climber = FindCachedComponent(this, ClimberCache, ClimberScanCount);
+	return Climber && Climber->IsOnLadder();
 }
 
 void AHeroCharacter::OnJumpPressed()
@@ -536,19 +547,54 @@ void AHeroCharacter::StandUp()
 	{
 		return;
 	}
-	const FTransform W = SeatWorld();
-	const USceneComponent* B = SeatBase.Get();
-	const FVector Floor = SeatExit.IsSet() && B ? B->GetComponentTransform().TransformPosition(*SeatExit) : W.TransformPosition(StandOffset);
+	// a step forward off the cushion (or out to the seat's exit), standing on the floor
+	const FVector At = GetStandUpSpot();
 	SeatBase.Reset();
 	bSeatHeld = false;
 	SeatMove = nullptr;
 	SeatLeave = nullptr;
 	SeatExit.Reset();
-	// a step forward off the cushion (or out to the seat's exit), standing on the floor
-	const FVector At = Floor + FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.f);
 	GetCapsuleComponent()->SetCollisionEnabled(SeatedCollision);
 	SetActorLocation(At, false, nullptr, ETeleportType::TeleportPhysics);
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+}
+
+FVector AHeroCharacter::GetStandUpSpot() const
+{
+	const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	if (IsSeated())
+	{
+		const FTransform W = SeatWorld();
+		const USceneComponent* B = SeatBase.Get();
+		const FVector Floor = SeatExit.IsSet() && B ? B->GetComponentTransform().TransformPosition(*SeatExit) : W.TransformPosition(StandOffset);
+		return Floor + FVector(0.f, 0.f, Half + 2.f);
+	}
+	const UHeroBikeComponent* BikeComp = FindBike();
+	if (BikeComp && BikeComp->IsOnBike())
+	{
+		// as UHeroBikeComponent::Release stands him: on the bike's left (its right if the left is a wall); on it, the body
+		// stands over the bike's ground point facing its way
+		const FRotator R(0.f, GetActorRotation().Yaw, 0.f);
+		const FVector Off(-6.f, -40.f, 0.f);
+		const FVector Here = GetActorLocation() + FVector(0.f, 0.f, 2.f);
+		const FVector Left = Here + R.RotateVector(Off);
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(HeroStandUpSpot), false, this);
+		if (const AActor* Ridden = BikeComp->GetBike())
+		{
+			Q.AddIgnoredActor(Ridden);
+		}
+		const FCollisionShape Shape = FCollisionShape::MakeCapsule(GetCapsuleComponent()->GetScaledCapsuleRadius(), Half);
+		if (const UWorld* World = GetWorld(); World && World->OverlapBlockingTestByChannel(Left, FQuat::Identity, ECC_Pawn, Shape, Q))
+		{
+			const FVector Right = Here + R.RotateVector(Off * FVector(1.f, -1.f, 1.f));
+			if (!World->OverlapBlockingTestByChannel(Right, FQuat::Identity, ECC_Pawn, Shape, Q))
+			{
+				return Right;
+			}
+		}
+		return Left;
+	}
+	return GetActorLocation();
 }
 
 FTransform AHeroCharacter::SeatWorld() const
@@ -569,11 +615,28 @@ void AHeroCharacter::KeepSeated()
 FVector AHeroCharacter::EyeLocation() const
 {
 	const USkeletalMeshComponent* Body = GetMesh();
-	if (Body && Body->GetSkeletalMeshAsset() && Body->GetBoneIndex(EyeL) != INDEX_NONE)
+	const USkeletalMesh* Asset = Body ? Body->GetSkeletalMeshAsset() : nullptr;
+	if (!Asset)
+	{
+		return GetActorLocation() + FVector(0.f, 0.f, 70.f);
+	}
+	if (EyeBonesMesh.Get() != Asset)
+	{
+		EyeBonesMesh = Asset;
+		EyeBoneL = Body->GetBoneIndex(EyeL);
+		EyeBoneR = Body->GetBoneIndex(EyeR);
+		// a socket of the same name would win over the bone in GetSocketLocation: such a mesh keeps asking by name
+		bEyeSockets = Asset->FindSocket(EyeL) != nullptr || Asset->FindSocket(EyeR) != nullptr;
+	}
+	if (EyeBoneL == INDEX_NONE)
+	{
+		return GetActorLocation() + FVector(0.f, 0.f, 70.f);
+	}
+	if (bEyeSockets || EyeBoneR == INDEX_NONE)
 	{
 		return 0.5f * (Body->GetSocketLocation(EyeL) + Body->GetSocketLocation(EyeR));
 	}
-	return GetActorLocation() + FVector(0.f, 0.f, 70.f);
+	return 0.5f * (Body->GetBoneTransform(EyeBoneL).GetLocation() + Body->GetBoneTransform(EyeBoneR).GetLocation());
 }
 
 FVector AHeroCharacter::StandingEyeLocation() const
@@ -601,7 +664,8 @@ void AHeroCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 	}
 	const float Down = -Wrap180(OutResult.Rotation.Pitch);
 	ViewZoom = FMath::FInterpTo(ViewZoom, ViewZoomTarget, DeltaTime, 2.f);
-	OutResult.FOV = (Fov + FovLookDownExtra * FMath::SmoothStep(40.f, 80.f, Down)) * ViewZoom;
+	// the player's field of view from the Graphics page, else the hero's own (tests and the benchmark keep the hero's)
+	OutResult.FOV = (LyudGraphics::HeroFov(Fov) + FovLookDownExtra * FMath::SmoothStep(40.f, 80.f, Down)) * ViewZoom;
 }
 
 // --- dev commands for headless checks (offscreen -game runs): reach for a test item, sit down ---
@@ -690,8 +754,9 @@ static FAutoConsoleCommandWithWorldAndArgs GHeroSideCam(TEXT("Hero.SideCam"),
 		const float U = Args.Num() > 2 ? FCString::Atof(*Args[2]) : 30.f;
 		const FVector Target = Pawn->GetActorLocation() + Pawn->GetActorForwardVector() * 30.f;
 		const FVector At = Pawn->GetActorLocation() + Pawn->GetActorRightVector() * R + Pawn->GetActorForwardVector() * F + FVector(0.f, 0.f, U);
-		// placed once (later calls just look through it again), unless asked to follow the hero
-		if (!GHeroSideCamera.IsValid())
+		// placed once per world (later calls just look through it again), unless asked to follow the hero; a camera left in
+		// another world (the editor's, another PIE client's) is not looked through from this one
+		if (!GHeroSideCamera.IsValid() || GHeroSideCamera->GetWorld() != World)
 		{
 			GHeroSideCamera = World->SpawnActor<ACameraActor>(At, (Target - At).Rotation());
 		}
@@ -699,7 +764,10 @@ static FAutoConsoleCommandWithWorldAndArgs GHeroSideCam(TEXT("Hero.SideCam"),
 		{
 			GHeroSideCamera->SetActorLocationAndRotation(At, (Target - At).Rotation());
 		}
-		PC->SetViewTarget(GHeroSideCamera.Get());
+		if (GHeroSideCamera.IsValid())
+		{
+			PC->SetViewTarget(GHeroSideCamera.Get());
+		}
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GHeroTestDrink(TEXT("Hero.TestDrink"),

@@ -1,4 +1,5 @@
 #include "Birds/BirdNests.h"
+#include "LyudSimUnits.h"
 
 #include "BirdNest.h"
 #include "BirdPerches.h"
@@ -8,19 +9,19 @@
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/PackageName.h"
+#include "Sea/LyudSea.h"
+#include "GameFramework/PhysicsVolume.h"
 #include "World/LyudPrefetch.h"
 
 using namespace LyudBirds;
 
 namespace
 {
-	FVector BirdNestsToUE(const LyudBirds::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
-	LyudBirds::V3 BirdNestsFromUE(const FVector& V) { return LyudBirds::V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
 
 	/** The kits are built facing +X (blender/birds/nests/README.md), as Unreal's forward. */
 	constexpr float KitYaw = 0.f;
 
-	uint32 BirdNestsMix(uint32 H, const FTransform& X)
+	uint32 Mix(uint32 H, const FTransform& X)
 	{
 		const FVector L = X.GetLocation(), S = X.GetScale3D();
 		const FRotator R = X.Rotator();
@@ -76,6 +77,10 @@ namespace
 
 	/** How far off a nest is drawn: its size on screen (a tit's box ~35 m, a rook's nest ~150 m, an eagle's 400 m). */
 	float NestRange(const FBreedKind& K) { return FMath::Clamp(K.NestRadius * 2.f * 250.f, 30.f, 400.f); }
+
+	/** A mover set's key (DrawMovers' young out of the nest): the same chick mesh is drawn in a nest by BuildStatic, and one
+	 *  set shared by both was drawn by whichever made it first (a gull colony's downy young or its nest chicks vanished). */
+	FName MoverKey(FName Mesh) { return FName(Mesh, Mesh.GetNumber() + 100000); }
 }
 
 ABirdNestRenderer::ABirdNestRenderer()
@@ -89,7 +94,8 @@ ABirdNestRenderer::~ABirdNestRenderer() = default;
 
 ABirdNestRenderer::FDrawSet* ABirdNestRenderer::SetFor(FName Mesh, bool bMover)
 {
-	if (FDrawSet* S = Sets.Find(Mesh))
+	const FName Key = bMover ? MoverKey(Mesh) : Mesh;
+	if (FDrawSet* S = Sets.Find(Key))
 	{
 		return S;
 	}
@@ -113,7 +119,7 @@ ABirdNestRenderer::FDrawSet* ABirdNestRenderer::SetFor(FName Mesh, bool bMover)
 		Missing.Add(Mesh);
 		return nullptr;
 	}
-	UInstancedStaticMeshComponent* ISM = NewObject<UInstancedStaticMeshComponent>(this, *FString::Printf(TEXT("ISM_%s"), *Mesh.ToString()));
+	UInstancedStaticMeshComponent* ISM = NewObject<UInstancedStaticMeshComponent>(this, *FString::Printf(TEXT("ISM_%s"), *Key.ToString()));
 	ISM->SetupAttachment(RootComponent);
 	ISM->SetMobility(EComponentMobility::Movable);
 	ISM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -126,7 +132,7 @@ ABirdNestRenderer::FDrawSet* ABirdNestRenderer::SetFor(FName Mesh, bool bMover)
 	ISM->SetCastShadow(true);
 	ISM->SetStaticMesh(SM);
 	ISM->RegisterComponent();
-	FDrawSet& S = Sets.Add(Mesh);
+	FDrawSet& S = Sets.Add(Key);
 	S.ISM = ISM;
 	S.bMover = bMover;
 	return &S;
@@ -137,7 +143,7 @@ void ABirdNestRenderer::Commit(FDrawSet& S, TArray<FTransform>& Want, bool bForc
 	uint32 H = (uint32)Want.Num();
 	for (const FTransform& X : Want)
 	{
-		H = BirdNestsMix(H, X);
+		H = Mix(H, X);
 	}
 	if (H == S.Hash && !bForce)
 	{
@@ -172,7 +178,7 @@ void ABirdNestRenderer::OnFeed(int32 Nest)
 	LastFeed.Add(Nest, GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
 }
 
-void ABirdNestRenderer::Draw(LyudBirds::FWorld& World, const FVector& Camera, float DeltaTime)
+void ABirdNestRenderer::Draw(FWorld& World, const FVector& Camera, float DeltaTime)
 {
 	SetActorLocation(FVector::ZeroVector);
 	if (!World.Nesting())
@@ -189,7 +195,7 @@ void ABirdNestRenderer::Draw(LyudBirds::FWorld& World, const FVector& Camera, fl
 	DrawMovers(World, Camera);
 }
 
-void ABirdNestRenderer::Place(LyudBirds::FWorld& World, int32 NestId)
+void ABirdNestRenderer::Place(FWorld& World, int32 NestId)
 {
 	FNesting& N = *World.Nesting();
 	FNest& Nest = N.Nests[NestId];
@@ -202,12 +208,18 @@ void ABirdNestRenderer::Place(LyudBirds::FWorld& World, int32 NestId)
 	UWorld* UW = GetWorld();
 	const FBreedKind& K = BreedTable()[Nest.Kind];
 	const FSite& Site = World.Sites[Nest.Site];
-	const FVector At = BirdNestsToUE(Nest.Pos);
+	const FVector At = LyudSimUnits::ToUE(Nest.Pos);
 	const FVector Fwd(FMath::Cos(Nest.Yaw), FMath::Sin(Nest.Yaw), 0.0);
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdNest), false);
 	if (const APawn* Pawn = UGameplayStatics::GetPlayerPawn(UW, 0))
 	{
 		Q.AddIgnoredActor(Pawn);
+	}
+	// the water's surface is no ground (a beach nest set on it floated at low tide); movers are passed through (TraceStill)
+	if (ALyudSea* Sea = ALyudSea::Get(UW))
+	{
+		Q.AddIgnoredActor(Sea);
+		if (AActor* Vol = Sea->GetWaterVolume()) Q.AddIgnoredActor(Vol);
 	}
 	FHitResult Hit;
 	if (IsTreeSite(Site.Kind))
@@ -255,22 +267,22 @@ void ABirdNestRenderer::Place(LyudBirds::FWorld& World, int32 NestId)
 			if (bTrunk)
 			{
 				const FVector Dir = BestDir.IsNearlyZero() ? Fwd : BestDir;
-				Nest.Pos = BirdNestsFromUE(BestP + Dir * BestR);
+				Nest.Pos = LyudSimUnits::FromUE<LyudBirds::V3>(BestP + Dir * BestR);
 				Nest.Yaw = FMath::Atan2((float)Dir.Y, (float)Dir.X);
 				Nest.DrawScale = FMath::Clamp(BestR / 17.f, 0.45f, 1.2f);     // the tree hole's bark patch is cut for a 17 cm trunk
 			}
 			else
 			{
-				Nest.Pos = BirdNestsFromUE(BestP + FVector(0.0, 0.0, BestR * 0.8f));
+				Nest.Pos = LyudSimUnits::FromUE<LyudBirds::V3>(BestP + FVector(0.0, 0.0, BestR * 0.8f));
 			}
 		}
 		else if (bTrunk)
 		{
 			// no trunk to hang the box on (a yard, a young tree): a pole of its own, the box ~3.5 m up
 			FHitResult Ground;
-			if (UW->LineTraceSingleByChannel(Ground, At + FVector(0.0, 0.0, 300.0), At - FVector(0.0, 0.0, 1500.0), ECC_Visibility, Q))
+			if (FBirdPerches::TraceStill(UW, Ground, At + FVector(0.0, 0.0, 300.0), At - FVector(0.0, 0.0, 1500.0), Q))
 			{
-				Nest.Pos = BirdNestsFromUE(Ground.ImpactPoint + FVector(0.0, 0.0, 350.0) + Fwd * 5.0);
+				Nest.Pos = LyudSimUnits::FromUE<LyudBirds::V3>(Ground.ImpactPoint + FVector(0.0, 0.0, 350.0) + Fwd * 5.0);
 				Nest.bOnPole = true;
 				PlacedOn[2]++;
 			}
@@ -293,10 +305,10 @@ void ABirdNestRenderer::Place(LyudBirds::FWorld& World, int32 NestId)
 		for (int32 Side = 0; Side < 2; Side++)
 		{
 			const FVector D = Side ? -Fwd : Fwd;
-			if (UW->LineTraceSingleByChannel(Hit, At + D * 300.0, At - D * 50.0, ECC_Visibility, Q) && Hit.Distance < Best)
+			if (FBirdPerches::TraceStill(UW, Hit, At + D * 300.0, At - D * 50.0, Q) && Hit.Distance < Best)
 			{
 				Best = Hit.Distance;
-				Nest.Pos = BirdNestsFromUE(Hit.ImpactPoint + Hit.ImpactNormal * (K.Nest == ENest::Cavity ? 0.0 : 1.0));
+				Nest.Pos = LyudSimUnits::FromUE<LyudBirds::V3>(Hit.ImpactPoint + Hit.ImpactNormal * (K.Nest == ENest::Cavity ? 0.0 : 1.0));
 				Nest.Yaw = FMath::Atan2((float)Hit.ImpactNormal.Y, (float)Hit.ImpactNormal.X);
 			}
 		}
@@ -311,9 +323,9 @@ void ABirdNestRenderer::Place(LyudBirds::FWorld& World, int32 NestId)
 		{
 			const float Ang = Pt * PI / 4.f + Ring * 0.3f;
 			const FVector P = At + FVector(FMath::Cos(Ang), FMath::Sin(Ang), 0.0) * (Ring * 150.0);
-			if (UW->LineTraceSingleByChannel(Hit, P + FVector(0.0, 0.0, 300.0), P - FVector(0.0, 0.0, 800.0), ECC_Visibility, Q) && Hit.ImpactNormal.Z > 0.75)
+			if (FBirdPerches::TraceStill(UW, Hit, P + FVector(0.0, 0.0, 300.0), P - FVector(0.0, 0.0, 800.0), Q) && Hit.ImpactNormal.Z > 0.75)
 			{
-				Nest.Pos = BirdNestsFromUE(Hit.ImpactPoint);
+				Nest.Pos = LyudSimUnits::FromUE<LyudBirds::V3>(Hit.ImpactPoint);
 				bFound = true;
 			}
 		}
@@ -321,12 +333,12 @@ void ABirdNestRenderer::Place(LyudBirds::FWorld& World, int32 NestId)
 	PlacedOn[bFound ? 2 : 3]++;
 }
 
-void ABirdNestRenderer::BuildStatic(LyudBirds::FWorld& World, const FVector& Camera)
+void ABirdNestRenderer::BuildStatic(FWorld& World, const FVector& Camera)
 {
 	FNesting& N = *World.Nesting();
 	TMap<FName, TArray<FTransform>> Want;
 	Broods.Reset();
-	const LyudBirds::V3 Cam = BirdNestsFromUE(Camera);
+	const V3 Cam = LyudSimUnits::FromUE<LyudBirds::V3>(Camera);
 	int32 Placements = 0;
 	auto Add = [&](FName Mesh, const FTransform& X)
 	{
@@ -363,7 +375,7 @@ void ABirdNestRenderer::BuildStatic(LyudBirds::FWorld& World, const FVector& Cam
 		const FSpecies& S = SpeciesTable()[Nest.Species];
 		const FName Id(S.Id.c_str());
 		const FRotator Rot(0.f, FMath::RadiansToDegrees(Nest.Yaw) + KitYaw, 0.f);
-		const FVector At = BirdNestsToUE(Nest.Pos);
+		const FVector At = LyudSimUnits::ToUE(Nest.Pos);
 		// (a tree hole's bark patch: only a narrow rim round the hole, so the trunk's own bark shows round it)
 		const FTransform NestXf(Rot, At, Mesh_IsTreeHole(K, S, World.Sites[Nest.Site].Kind)
 			? FVector(Nest.DrawScale, Nest.DrawScale * 0.45f, Nest.DrawScale * 0.45f) : FVector(Nest.DrawScale));
@@ -528,7 +540,7 @@ void ABirdNestRenderer::BuildStatic(LyudBirds::FWorld& World, const FVector& Cam
 	InstancesLastUpdate = Total;
 }
 
-void ABirdNestRenderer::AnimateBroods(LyudBirds::FWorld& World, const FVector& Camera, float DeltaTime)
+void ABirdNestRenderer::AnimateBroods(FWorld& World, const FVector& Camera, float DeltaTime)
 {
 	FNesting& N = *World.Nesting();
 	const double Now = GetWorld()->GetTimeSeconds();
@@ -536,7 +548,7 @@ void ABirdNestRenderer::AnimateBroods(LyudBirds::FWorld& World, const FVector& C
 	for (FBrood& Br : Broods)
 	{
 		const FNest& Nest = N.Nests[Br.Nest];
-		if (FVector::Dist(BirdNestsToUE(Nest.Pos), Camera) > 2500.0)
+		if (FVector::Dist(LyudSimUnits::ToUE(Nest.Pos), Camera) > 2500.0)
 		{
 			continue;
 		}
@@ -557,19 +569,22 @@ void ABirdNestRenderer::AnimateBroods(LyudBirds::FWorld& World, const FVector& C
 			}
 		}
 		const bool bAll = bParent || (Fed && Now - *Fed < 5.0);
-		Br.Phase += DeltaTime;
+		// the brood's clock comes round every 6 minutes (it grew for the whole session and lost its precision: the bobs went
+		// in steps); its sways turn a whole number of times over that
+		constexpr float Turn = 2.f * PI / 360.f;
+		Br.Phase = FMath::Fmod(Br.Phase + DeltaTime, 360.f);
 		const bool bPeek = Br.Count == 1 && Rest->Xf[Br.First].GetScale3D().IsNearlyZero() && Beg->Xf[Br.First].GetScale3D().IsNearlyZero();
 		for (int32 I = 0; I < Br.Count; I++)
 		{
-			const float Own = FMath::Sin(Br.Phase * 0.35f + I * 2.1f);
+			const float Own = FMath::Sin(Br.Phase * (20.f * Turn) + I * 2.1f);
 			const bool bGape = bAll || Own > 0.97f;
 			FTransform B = Br.Base[I];
 			if (bGape)
 			{
 				// the neck up and swaying, quick little bobs
-				const float T = Br.Phase * 11.f + I * 1.7f;
+				const float T = Br.Phase * (630.f * Turn) + I * 1.7f;
 				B.AddToTranslation(FVector(0.0, 0.0, FMath::Abs(FMath::Sin(T)) * 0.8));
-				B.ConcatenateRotation(FRotator(0.f, FMath::Sin(T * 0.37f) * 12.f, 0.f).Quaternion());
+				B.ConcatenateRotation(FRotator(0.f, FMath::Sin(Br.Phase * (233.f * Turn) + I * 0.63f) * 12.f, 0.f).Quaternion());
 			}
 			const int32 Idx = Br.First + I;
 			const FTransform RestX = bGape || (bPeek && !bGape) ? Hidden : Br.Base[I];
@@ -590,18 +605,23 @@ void ABirdNestRenderer::AnimateBroods(LyudBirds::FWorld& World, const FVector& C
 	// wanted, not what is shown, so a brood's sets are not rebuilt just because a chick gaped
 }
 
-void ABirdNestRenderer::DrawMovers(LyudBirds::FWorld& World, const FVector& Camera)
+void ABirdNestRenderer::DrawMovers(FWorld& World, const FVector& Camera)
 {
 	FNesting& N = *World.Nesting();
-	TMap<FName, TArray<FTransform>> Want;
-	const LyudBirds::V3 Cam = BirdNestsFromUE(Camera);
+	// emptied, not dropped: the arrays keep their room for the next frame
+	TMap<FName, TArray<FTransform>>& Want = MoverWant;
+	for (TPair<FName, TArray<FTransform>>& W : Want)
+	{
+		W.Value.Reset();
+	}
+	const V3 Cam = LyudSimUnits::FromUE<LyudBirds::V3>(Camera);
 	// the mesh names made once (this runs every frame: a Printf and an FName per carrying bird or chick was the cost)
 	static const FName MatMeshes[] = { NAME_None, FName(TEXT("SM_NestMat_Twigs")), FName(TEXT("SM_NestMat_Twigs")), FName(TEXT("SM_NestMat_Grass")),
 		FName(TEXT("SM_NestMat_Moss")), FName(TEXT("SM_NestMat_Mud")), FName(TEXT("SM_NestMat_Reed")), FName(TEXT("SM_NestMat_Feathers")) };
 	static TMap<int32, FName> ChickMeshes;     // by species, age and gape
 	for (const FBird& B : World.Birds)
 	{
-		if (B.bGone || B.Act == LyudBirds::EAct::Claimed)
+		if (B.bGone || B.Act == EAct::Claimed)
 		{
 			continue;
 		}
@@ -618,7 +638,7 @@ void ABirdNestRenderer::DrawMovers(LyudBirds::FWorld& World, const FVector& Came
 			const FBreedKind& K = BreedTable()[Nest.Kind];
 			const float Down = FCStringAnsi::Strcmp(K.Id, "MuteSwan") == 0 ? 70.f : 25.f;
 			const int32 AgeIdx = Nest.State.Age < Down * 0.25f ? 0 : (Nest.State.Age < Down * 0.65f ? 1 : 2);
-			const bool bBeg = B.Act == LyudBirds::EAct::Peck;
+			const bool bBeg = B.Act == EAct::Peck;
 			FName& Mesh = ChickMeshes.FindOrAdd(B.Species * 8 + AgeIdx * 2 + (bBeg ? 1 : 0));
 			if (Mesh.IsNone())
 			{
@@ -627,7 +647,7 @@ void ABirdNestRenderer::DrawMovers(LyudBirds::FWorld& World, const FVector& Came
 			}
 			if (SetFor(Mesh, true))
 			{
-				Want.FindOrAdd(Mesh).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw) + KitYaw, 0.f), BirdNestsToUE(World.RenderPos(B))));
+				Want.FindOrAdd(MoverKey(Mesh)).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw) + KitYaw, 0.f), LyudSimUnits::ToUE(World.RenderPos(B))));
 			}
 			continue;
 		}
@@ -638,9 +658,9 @@ void ABirdNestRenderer::DrawMovers(LyudBirds::FWorld& World, const FVector& Came
 			const FName Mesh = MatMeshes[(int32)M];
 			if (SetFor(Mesh, true))
 			{
-				const LyudBirds::V3 Fwd(FMath::Cos(B.Yaw), FMath::Sin(B.Yaw), 0.f);
-				const LyudBirds::V3 P = World.RenderPos(B) + Fwd * (S.Length * 0.5f) + LyudBirds::V3(0.f, 0.f, IsAirborne(B.Act) ? 0.f : S.Length * 0.3f);
-				Want.FindOrAdd(Mesh).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw), 0.f), BirdNestsToUE(P), FVector(S.Length / 0.2f)));
+				const V3 Fwd(FMath::Cos(B.Yaw), FMath::Sin(B.Yaw), 0.f);
+				const V3 P = World.RenderPos(B) + Fwd * (S.Length * 0.5f) + V3(0.f, 0.f, IsAirborne(B.Act) ? 0.f : S.Length * 0.3f);
+				Want.FindOrAdd(MoverKey(Mesh)).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw), 0.f), LyudSimUnits::ToUE(P), FVector(S.Length / 0.2f)));
 			}
 		}
 	}
@@ -651,7 +671,7 @@ void ABirdNestRenderer::DrawMovers(LyudBirds::FWorld& World, const FVector& Came
 			continue;
 		}
 		TArray<FTransform>* W = Want.Find(P.Key);
-		if (!W && P.Value.Xf.Num() == 0)
+		if ((!W || W->Num() == 0) && P.Value.Xf.Num() == 0)
 		{
 			continue;            // nothing to show, nothing shown
 		}

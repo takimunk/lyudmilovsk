@@ -10,6 +10,7 @@
 #include "GameMenu/SLyudGameMenu.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "UI/LyudGraphics.h"
@@ -19,6 +20,7 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SViewport.h"
 #include "Widgets/Text/STextBlock.h"
+#include "World/LyudFrontEnd.h"
 
 static TAutoConsoleVariable<int32> CVarMainMenuOnStart(
 	TEXT("lyud.MainMenuOnStart"), -1,
@@ -69,8 +71,10 @@ void ULyudGameMenuSubsystem::OnWorldBeginPlay(UWorld& World)
 	Input = MakeShared<FLyudMenuInput>(this);
 	FSlateApplication::Get().RegisterInputPreProcessor(Input);
 
+	// the start-up front end (an empty map, no game to pause): only the main menu, no pause menu and no button for it
+	const bool bFrontEnd = LyudWorld::IsFrontEnd(&World);
 	const int32 ButtonMode = CVarMenuButton.GetValueOnGameThread();
-	if (ButtonMode == 1 || (ButtonMode < 0 && (PLATFORM_IOS || PLATFORM_ANDROID)))
+	if (!bFrontEnd && (ButtonMode == 1 || (ButtonMode < 0 && (PLATFORM_IOS || PLATFORM_ANDROID))))
 	{
 		TWeakObjectPtr<ULyudGameMenuSubsystem> Self(this);
 		MenuButton = SNew(SBox)
@@ -89,7 +93,7 @@ void ULyudGameMenuSubsystem::OnWorldBeginPlay(UWorld& World)
 
 	const int32 MainMode = CVarMainMenuOnStart.GetValueOnGameThread();
 	const bool bWantMain = MainMode == 1 || (MainMode < 0 && !GIsEditor);
-	if (Saves && !Saves->bMainMenuShown && bWantMain)
+	if (Saves && (bFrontEnd || (!Saves->bMainMenuShown && bWantMain)))
 	{
 		Saves->bMainMenuShown = true;
 		Open(true);
@@ -148,6 +152,11 @@ void ULyudGameMenuSubsystem::Open(bool bMain)
 	{
 		return;
 	}
+	// the front end has no game under the menu: always its main page (lyud.Menu pause|settings land here too)
+	if (LyudWorld::IsFrontEnd(World))
+	{
+		bMain = true;
+	}
 	if (!bOpen)
 	{
 		bOpen = true;
@@ -174,7 +183,8 @@ void ULyudGameMenuSubsystem::Open(bool bMain)
 void ULyudGameMenuSubsystem::Close()
 {
 	UWorld* World = GetWorld();
-	if (!bOpen || !World)
+	// the front end's menu stays until New game, Continue or Load opens the town: under it is only a black, empty map
+	if (!bOpen || !World || LyudWorld::IsFrontEnd(World))
 	{
 		return;
 	}
@@ -193,7 +203,7 @@ void ULyudGameMenuSubsystem::Close()
 void ULyudGameMenuSubsystem::RestoreGameInput()
 {
 	UWorld* World = GetWorld();
-	APlayerController* PC = World->GetFirstPlayerController();
+	APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
 	if (!PC)
 	{
 		return;
@@ -281,7 +291,7 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 		}
 		return true;
 	}
-	if (!GameHasFocus())
+	if (!GameHasFocus() || LyudWorld::IsFrontEnd(World))
 	{
 		return false;
 	}
@@ -293,6 +303,15 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 	// Esc first closes the ATON OS start menu, if it is open.
 	if (bEsc)
 	{
+		// A page is up (the game screen, a shop, the transit diagram, a book, the restaurant's card...): Esc is its "close",
+		// read by the page itself; taken here it opened the menu over the page instead. F10 still opens the menu.
+		if (Key == EKeys::Escape)
+		{
+			if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World); UI && UI->IsOpen())
+			{
+				return false;
+			}
+		}
 		for (TActorIterator<AAtonComputer> It(World); It; ++It)
 		{
 			if (It->IsActive() && It->IsOSMenuOpen())

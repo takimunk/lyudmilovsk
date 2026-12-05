@@ -31,6 +31,7 @@ public:
 	void ClampLoaded();
 
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Deinitialize() override;
 
 	UFUNCTION(BlueprintCallable, Category = "Calendar") FDateTime Now() const;
 	/** 1 = 1 January 00:00; fractional. */

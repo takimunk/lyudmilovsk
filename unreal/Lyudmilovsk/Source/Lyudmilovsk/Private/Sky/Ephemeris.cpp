@@ -195,3 +195,34 @@ double LyudEphemeris::SiderealDeg(const FDateTime& Utc, double LongitudeDeg)
 {
 	return SiderealTime(DayNumber(Utc), LongitudeDeg, Utc);
 }
+
+void LyudEphemeris::TownSunTimes(const FDateTime& Day, float& OutRise, float& OutSet, float* OutSetYaw)
+{
+	OutRise = 7.f;
+	OutSet = 17.f;
+	if (OutSetYaw)
+	{
+		*OutSetYaw = 30.f;
+	}
+	const FDateTime Midnight(Day.GetYear(), Day.GetMonth(), Day.GetDay());
+	double Prev = -90.0;
+	for (int32 M = 0; M <= 24 * 60; M += 4)
+	{
+		const FDateTime Utc = Midnight + FTimespan::FromMinutes(M) - FTimespan::FromHours(2);
+		const FSkyPosition S = Sun(Utc, 54.96, 20.40);
+		if (Prev < -0.83 && S.AltitudeDeg >= -0.83)
+		{
+			OutRise = M / 60.f;
+		}
+		if (Prev >= -0.83 && S.AltitudeDeg < -0.83 && M > 0)
+		{
+			OutSet = M / 60.f;
+			if (OutSetYaw)
+			{
+				const double A = FMath::DegreesToRadians(S.AzimuthDeg);
+				*OutSetYaw = FMath::RadiansToDegrees(FMath::Atan2(FMath::Cos(A), -FMath::Sin(A)));
+			}
+		}
+		Prev = S.AltitudeDeg;
+	}
+}

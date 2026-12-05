@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudTransport.generated.h"
 
 namespace LyudTransport { class FNetwork; class FStationLife; }
@@ -77,7 +78,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FLyudTransportEvent, FName, Event,
  * exit (E) shows the diagram with the cabins live. lyud.Transport 0 turns it all off.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudTransportSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudTransportSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -94,6 +95,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Transport") TArray<FLyudTransitStation> GetStations() const;
 	UFUNCTION(BlueprintCallable, Category = "Transport") TArray<FLyudTransitLine> GetLines() const;
 	UFUNCTION(BlueprintCallable, Category = "Transport") TArray<FLyudTransitCabin> GetCabins() const;
+	/** Where the cabins out on the lines are (map metres), into Out (reset): the map's dots, without GetCabins' names and states. */
+	void CabinMapDots(TArray<FVector2D>& Out) const;
 	UFUNCTION(BlueprintPure, Category = "Transport") int32 FindStation(FName Id) const;
 	UFUNCTION(BlueprintCallable, Category = "Transport") FText StationName(int32 Station) const;
 
@@ -108,8 +111,9 @@ public:
 	/** The player's trip: from, to (-1 none). */
 	UFUNCTION(BlueprintPure, Category = "Transport") bool PlayerTrip(int32& From, int32& To) const;
 
-	/** Opens the route diagram full screen; FromStation >= 0: the call panel of that station (pick where to go). */
-	UFUNCTION(BlueprintCallable, Category = "Transport") void OpenDiagram(int32 FromStation = -1);
+	/** Opens the route diagram full screen; FromStation >= 0: the call panel of that station (pick where to go). Caption:
+	 *  an optional line shown on the diagram's panel over the map (kiosk 5's wall diagram); it closes with the screen. */
+	UFUNCTION(BlueprintCallable, Category = "Transport") void OpenDiagram(int32 FromStation = -1, const FText& Caption = FText::GetEmpty());
 	UFUNCTION(BlueprintCallable, Category = "Transport") void CloseDiagram();
 	UFUNCTION(BlueprintPure, Category = "Transport") bool IsDiagramOpen() const { return Screen.IsValid(); }
 
@@ -171,6 +175,9 @@ private:
 	/** The line about the view from the player's cabin (line.transport.view_<from>_<to>), said a while after it leaves. */
 	float ViewTimer = -1.f;
 	FName ViewWhat;
+	/** The station whose "next" line is loading for the player's standing cabin (-1: none); see WarmNextAnnouncement. */
+	int32 WarmedNext = -1;
+	void WarmNextAnnouncement();
 	/** The station life's riders aboard cabins near the player: their bodies (network rider id -> body). */
 	TMap<int32, TWeakObjectPtr<AActor>> LifeBodies;
 	TSet<int32> LifeSeen;
@@ -190,9 +197,16 @@ private:
 	TWeakObjectPtr<AActor> GlassKid;        // that child (the "kid" words are theirs)
 	UPROPERTY(Transient) TObjectPtr<ALyudCableway> Cableway;
 	UPROPERTY(Transient) TArray<TObjectPtr<ALyudCabin>> Cabins;
+	/** Seconds each cabin has gone undriven: far ones are moved a few times a second, not every frame. */
+	TArray<float> CabinUndriven;
+	/** The depot slot each cabin was last put in (-1: not parked there): a parked cabin is placed once, not every frame. */
+	TArray<int32> CabinParked;
 	TSharedPtr<SLyudTransitScreen> Screen;
 	int32 ScreenStation = -1;
 	int32 RidingCabin = -1;
+	/** A save made aboard a cabin on the rope: the player is written on a platform of its line (the cabins are not saved and
+	 *  start again from their depots, so the place in the cabin would be in the air). */
+	void OnBeforeSave(class ULyudSaveGame* Save);
 	/** The player's capsule passes through the stations and pylons while their cabin moves (the cabin's walls keep them in;
 	 *  a platform end or a wheel housing the cabin's body sweeps over would otherwise push them out through it). */
 	bool bRiderIgnoresWay = false;

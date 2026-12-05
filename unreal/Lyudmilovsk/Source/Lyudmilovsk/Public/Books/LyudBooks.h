@@ -4,6 +4,7 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudBooks.generated.h"
 
 class SWidget;
@@ -144,7 +145,7 @@ public:
 	/** The day each book on loan was taken (DayOf). */
 	UPROPERTY(SaveGame)
 	TMap<FString, int32> BorrowDays;
-	/** Loans the librarian has written about already ("<key>@<day taken>"). */
+	/** Loans the librarian has written about already ("<key>@<day taken>"); a book's marks go when it is returned. */
 	UPROPERTY(SaveGame)
 	TArray<FString> OverdueNoticed;
 	UPROPERTY(SaveGame)
@@ -157,6 +158,9 @@ public:
 	int32 TodayDay = -1;
 	UPROPERTY(SaveGame)
 	TMap<FString, int32> TodayChars;
+	/** The book and day of the last diary line about reading (one a book a day; saved, so a load the same day writes no second one). */
+	UPROPERTY(SaveGame)
+	TMap<FString, int32> NotedDay;
 	/** The book club: the months he joined the talk ("YYYY-MM"). */
 	UPROPERTY(SaveGame)
 	TArray<FString> ClubMonths;
@@ -182,7 +186,7 @@ private:
  * moves it on the time it takes to read it (seated on a bench in the park, the afternoon goes by).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudBookScreen : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudBookScreen : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -224,6 +228,4 @@ private:
 	double PendingSeconds = 0.0;
 	/** Characters read forward since the book was opened (the diary's line when it shuts). */
 	int32 SessionChars = 0;
-	/** The book and day of the last diary line about reading (one a book a day). */
-	TMap<FString, int32> NotedDay;
 };

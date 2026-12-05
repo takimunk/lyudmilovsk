@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudTrainPassenger.generated.h"
 
 namespace LyudTicket { struct FModel; }
@@ -25,7 +26,7 @@ class UMaterialInstanceDynamic;
  * Console: lyud.Rail.Conductor (the conductor to the hero now), lyud.Rail.Passenger (state). Dev action rail.conductor.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudTrainPassenger : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudTrainPassenger : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -48,6 +49,8 @@ public:
 	/** Rides without a ticket so far (each one makes the next check stricter), and tickets punched. Saved. */
 	UPROPERTY(SaveGame) int32 Offences = 0;
 	UPROPERTY(SaveGame) int32 Punched = 0;
+	/** The train whose ride the hero's ticket is punched for (-1 none): saved, so a load mid-ride is not punched twice. */
+	UPROPERTY(SaveGame) int32 PunchedTrain = -1;
 
 private:
 	bool LoadModel();

@@ -136,7 +136,6 @@ def weathered(img, rng_seed=3, amount=14):
     """Light grain and stains over a painted board so it is not a flat print."""
     import random
     r = random.Random(rng_seed)
-    px = img.load()
     w, h = img.size
     d = ImageDraw.Draw(img, "RGBA")
     for _ in range(int(w * h / 2500)):
@@ -229,10 +228,6 @@ def board_reserve(lang):
 
 # ---- camp board --------------------------------------------------------------------------------------------------
 
-def paper_sheet(img, box, angle=0.0, color=(238, 232, 214)):
-    x0, y0, x1, y1 = box
-    sheet = Image.new("RGBA", (x1 - x0, y1 - y0), color + (255,))
-    return sheet
 
 
 def board_camp(lang):

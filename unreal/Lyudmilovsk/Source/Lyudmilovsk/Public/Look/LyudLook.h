@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudLook.generated.h"
 
 class AHeroCharacter;
@@ -31,7 +32,7 @@ namespace LyudLook { struct FState; }
  * Console: lyud.Look.Info, lyud.Look.Cut <cut>, lyud.Look.Wear <item>, lyud.Look.Open <barber|clothes|fitting>.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudLook : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudLook : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -130,6 +131,8 @@ private:
 	TArray<FName> PageItems;
 	uint64 PageFrame = 0;
 	TWeakObjectPtr<APlayerController> MoveBlockedBy;
+	/** The page has the inventory UI's external screen (nothing else of the town's opens over it). */
+	bool bScreenHeld = false;
 	FDelegateHandle OpenHandle;
 
 	// a word a resident is about to add after the greeting

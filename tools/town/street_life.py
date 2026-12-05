@@ -44,7 +44,6 @@ ROOT = TA.ROOT
 CONTENT = TA.CONTENT
 PUBLIC = os.path.join(CONTENT, "City", "public_spaces.json")
 YARDS = os.path.join(CONTENT, "PeopleData", "yard_games.json")
-YARD_SPOTS = os.path.join(CONTENT, "PeopleData", "yard_spots.json")
 PROPS = os.path.join(CONTENT, "City", "street_props.json")
 EXTRA = os.path.join(ROOT, "tools", "city", "extra_places.json")
 TELEPORTS = os.path.join(CONTENT, "Dev", "teleports", "street.json")
@@ -73,6 +72,9 @@ ACTIVITIES_ROWS = [
 ACT_IDS = [json.loads(r)["id"] for r in ACTIVITIES_ROWS]
 # the likes this script gives (a share of those who would anyway)
 OWN_LIKES = ("granny_bench", "yard_dominoes", "buy_kvass", "buy_icecream")
+# likes of activities the game never had, left in townsfolk.json by an older town_life.py (PeopleSim matches likes by
+# activity id, so they only weighed nothing): dropped here, since a fresh town_life.py run would reshuffle the town
+DEAD_LIKES = ("play_town_club",)
 
 ROLE = {
     "kvass": {"ru": ("продавец кваса", "продавщица кваса"), "en": ("kvass seller", "kvass seller"), "ja": ("クワス売り", "クワス売り")},
@@ -92,16 +94,13 @@ SWEEP_FROM, SWEEP_TO = 600.0, 1200.0
 # the milk round: the first doors of the post round (the houses on the terraces), before the postwoman's
 
 
-def load(p):
-    return TA.load(p)
+load = TA.load
 
 
-def dump(d):
-    return TA.dump(d)
+dump = TA.dump
 
 
-def r2(v):
-    return [round(v[0], 2), round(v[1], 2), round(v[2], 2)]
+r2 = TA.r2
 
 
 def rot(yaw, x, y):
@@ -175,7 +174,6 @@ def yard_benches(a):
 def yard_layout(a):
     """Where a yard's things go (its clear disc of 10 m: the games use the middle): the washing line across the far side
     from the benches (two posts 5 m apart, 6.5 m out), the domino table near the benches' end, toward the middle."""
-    f = yard_frame(a)
     benches = yard_benches(a)
     # the side the benches are on: their mean in the yard's frame
     c, yaw = a["c"], a.get("yaw", 0.0)
@@ -308,7 +306,7 @@ def duty(act, place, hours, days, role=None):
 
 def strip_own(p):
     p["duties"] = [d for d in p.get("duties", []) if d.get("activity") not in ACT_IDS]
-    for k in OWN_LIKES:
+    for k in OWN_LIKES + DEAD_LIKES:
         p.get("likes", {}).pop(k, None)
 
 
@@ -572,10 +570,6 @@ def build():
         tp("dominoes", at_local(table, side, -3.0, 0.0), side, "19:00"),
     ])]))
     return out, jobs, laundress, new
-
-
-def check_town_places_tp(path):
-    return path
 
 
 def main():

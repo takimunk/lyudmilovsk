@@ -2,6 +2,11 @@
 
 #include "NpcDialogue.h"
 #include "CharacterStandard.h"
+#include "City/LyudBenchSit.h"
+#include "City/LyudCityThings.h"
+#include "Birds/BirdFlightSubsystem.h"
+#include "HeroCharacter.h"
+#include "World/LyudLadder.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -64,6 +69,44 @@ namespace
 		}
 		return 35.f;
 	}
+
+	/** The player's body in a doorway: the pawn, but while the player flies as a bird the hero, who stands where he was
+	 *  left (a door must not close through him; the small bird slips by either way). */
+	const APawn* DoorPlayerBody(const UObject* Ctx)
+	{
+		const UBirdFlightSubsystem* Flight = UBirdFlightSubsystem::Get(Ctx);
+		if (Flight && Flight->GetBird() && Flight->GetHero())
+		{
+			return Flight->GetHero();
+		}
+		return UGameplayStatics::GetPlayerPawn(Ctx, 0);
+	}
+
+	/** Is the hero on his feet and free, so that E may go to a door? Not under a screen, the menu or a reach (CanOpen); not
+	 *  as a bird or hidden; not seated, on a bike, on a ladder or a bench; not in a mode that holds the move keys (cooking, the
+	 *  telescope, a letter...) or in one of the town's modes that leave the screen free (a procedure, a lift, lying down). */
+	bool HeroFreeForDoor(const UObject* Ctx, const APlayerController* PC)
+	{
+		const AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
+		if (!Hero || Hero->IsHidden() || PC->IsMoveInputIgnored() || Hero->IsSeated() || Hero->IsOnBike())
+		{
+			return false;
+		}
+		if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(Ctx); UI && !UI->CanOpen(true))
+		{
+			return false;
+		}
+		if (const ULyudLadderClimber* Climber = Hero->FindComponentByClass<ULyudLadderClimber>(); Climber && Climber->IsOnLadder())
+		{
+			return false;
+		}
+		if (const ULyudBenchSit* Bench = ULyudBenchSit::Get(Ctx); Bench && Bench->IsOnBench())
+		{
+			return false;
+		}
+		const ULyudCityThings* City = ULyudCityThings::Get(Ctx);
+		return !(City && City->HasModeUp());
+	}
 }
 
 // ------------------------------------------------------------------ ALyudDoorBase
@@ -101,11 +144,17 @@ void ALyudDoorBase::EndPlay(const EEndPlayReason::Type Reason)
 
 void ALyudDoorBase::OnGameLoaded_Implementation()
 {
-	Openness = bOpen ? 1.f : 0.f;
-	PassageHolders.Reset();
-	bWaitingToClose = bOpen && bOpenedForPassage;
+	// (the player is already back on his saved spot): a door saved while it waited to shut on somebody in its sweep comes
+	// back still open and shuts once they are out, as it would have, not snapped shut onto them; and the leaves block only
+	// with nobody where they rest, or a body inside a leaf is shoved out of it, through the wall at worst
+	const bool bBodyInSweep = SomeoneInSweep();
+	Openness = (bOpen || bBodyInSweep) ? 1.f : 0.f;
+	// the holders are kept: the subsystem's agents still hold this door and let go of it themselves once they no longer
+	// want it (Tick drops a dead one); cleared here, the door shut in the face of an NPC still walking through, then
+	// opened again for him at once (a slam and an open sound)
+	bWaitingToClose = bOpen && bOpenedForPassage && bCloseBehindNpcs;
 	ApplyOpenness(Openness);
-	SetLeavesBlockPawns(true);
+	SetLeavesBlockPawns(!bBodyInSweep);
 	UpdateTick();
 }
 
@@ -284,8 +333,10 @@ bool ALyudDoorBase::PlayerCanUse(const APawn* Pawn, const FVector& Eye, const FV
 		Best = Hit;
 		bHit = true;
 	}
-	// ... or the leaves where they are now (an open leaf against the wall)
-	TArray<UPrimitiveComponent*> Leaves;
+	// ... or the leaves where they are now (an open leaf against the wall). (A kept list, game thread only: DoorInView runs
+	// many times a frame, from every E offer's prompt, and a fresh array per near door was a heap allocation each time.)
+	static TArray<UPrimitiveComponent*> Leaves;
+	Leaves.Reset();
 	GetLeafPrimitives(Leaves);
 	for (const UPrimitiveComponent* Leaf : Leaves)
 	{
@@ -349,7 +400,8 @@ void ALyudDoorBase::Play(USoundBase* Sound) const
 void ALyudDoorBase::UpdateTick()
 {
 	const float Target = bOpen ? 1.f : 0.f;
-	SetActorTickEnabled(!FMath::IsNearlyEqual(Openness, Target) || bWaitingToClose);
+	// (leaves at rest that don't block yet: somebody stood where they came to rest, Tick blocks them once he is out)
+	SetActorTickEnabled(!FMath::IsNearlyEqual(Openness, Target) || bWaitingToClose || !bLeavesBlock);
 }
 
 void ALyudDoorBase::Tick(float DeltaSeconds)
@@ -384,7 +436,9 @@ void ALyudDoorBase::Tick(float DeltaSeconds)
 		ApplyOpenness(Openness);
 		if (Openness == Target)
 		{
-			SetLeavesBlockPawns(true);
+			// a leaf that swung open onto somebody standing beside the doorway must not start to block inside him (he
+			// would be shoved out of it, through the wall at worst): it blocks once the sweep is clear (below)
+			SetLeavesBlockPawns(!SomeoneInSweep());
 			if (bOpen)
 			{
 				OnOpened.Broadcast(this, nullptr);
@@ -396,10 +450,64 @@ void ALyudDoorBase::Tick(float DeltaSeconds)
 			}
 		}
 	}
+	else if (!bLeavesBlock && !SomeoneInSweep())
+	{
+		SetLeavesBlockPawns(true);
+	}
 	UpdateTick();
 }
 
 // ------------------------------------------------------------------ ALyudDoor
+
+namespace
+{
+	void MatchWallLighting(ALyudDoor* Door)
+	{
+		// the sun lights channel 1 only (ALyudSky): a door lit like the wall it stands in. A door in an outdoor building's wall
+		// (channels 0 + 1, which also casts the sun's shadow indoors) takes 0 + 1, or it stands dark in a sunlit facade; a door
+		// in the club or another channel-0 building stays on channel 0 (the sun would light it through walls that cast no sun
+		// shadow). The wall is felt beside the casing on both sides, then above; nothing at all round it: open air.
+		UWorld* World = Door->GetWorld();
+		if (!World)
+		{
+			return;
+		}
+		const FTransform& T = Door->GetActorTransform();
+		const float Half = Door->WallThickness * 0.5f;
+		const float Side = Door->HoleWidth * 0.5f + (Door->bBuildFrame ? Door->CasingWidth : 0.f) + 15.f;
+		const float Mid = Door->HoleHeight * 0.5f;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(LyudDoorWall), true, Door);
+		bool bAny = false;
+		bool bOutdoor = false;
+		const FVector Probes[3][2] = {
+			{ FVector(Half + 60.f, Side, Mid), FVector(-Half - 60.f, Side, Mid) },
+			{ FVector(Half + 60.f, -Side, Mid), FVector(-Half - 60.f, -Side, Mid) },
+			{ FVector(Half + 20.f, 0.f, Door->HoleHeight + 20.f), FVector(Half + 20.f, 0.f, Door->HoleHeight + 3000.f) },
+		};
+		for (const FVector(&P)[2] : Probes)
+		{
+			FHitResult Hit;
+			if (World->LineTraceSingleByObjectType(Hit, T.TransformPosition(P[0]), T.TransformPosition(P[1]), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
+			{
+				bAny = true;
+				const UPrimitiveComponent* Wall = Hit.GetComponent();
+				if (Wall && Wall->LightingChannels.bChannel1)
+				{
+					bOutdoor = true;
+					break;
+				}
+			}
+		}
+		if (bOutdoor || !bAny)
+		{
+			TInlineComponentArray<UPrimitiveComponent*> Prims(Door);
+			for (UPrimitiveComponent* P : Prims)
+			{
+				P->SetLightingChannels(true, true, P->LightingChannels.bChannel2);
+			}
+		}
+	}
+}
 
 ALyudDoor::ALyudDoor()
 {
@@ -473,6 +581,7 @@ void ALyudDoor::BeginPlay()
 	// materials are made here; the frame and leaves were laid out and saved by the editor
 	ComputeSizes();
 	ApplyLooks();
+	MatchWallLighting(this);
 	Super::BeginPlay();
 }
 
@@ -751,7 +860,9 @@ ALyudDoorBase* ULyudDoorSubsystem::DoorInView() const
 {
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
-	if (!Pawn)
+	// the door takes E only when the hero is free to use it: while he is busy (a standing procedure, a lift, seated, a bird)
+	// no door is in view, so E stays with what holds him and the others don't step aside for a door that won't open
+	if (!Pawn || !HeroFreeForDoor(this, PC))
 	{
 		return nullptr;
 	}
@@ -786,7 +897,7 @@ bool ULyudDoorSubsystem::PlayerInteract()
 
 void ULyudDoorSubsystem::GetBodies(TArray<TPair<FVector, float>>& Out) const
 {
-	if (const APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0))
+	if (const APawn* Player = DoorPlayerBody(this))
 	{
 		Out.Add({ Player->GetActorLocation(), BodyRadius(Player) });
 	}
@@ -802,7 +913,7 @@ void ULyudDoorSubsystem::GetBodies(TArray<TPair<FVector, float>>& Out) const
 
 bool ULyudDoorSubsystem::AnyBody(TFunctionRef<bool(const FVector& At, float Radius)> Visit) const
 {
-	if (const APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0))
+	if (const APawn* Player = DoorPlayerBody(this))
 	{
 		if (Visit(Player->GetActorLocation(), BodyRadius(Player)))
 		{
@@ -827,9 +938,8 @@ void ULyudDoorSubsystem::Tick(float DeltaTime)
 {
 	if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
 	{
-		// polled, never consumed: E belongs to several things at once; not while a trade or game screen is up
-		const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
-		if (ANpcTalkDirector::UsePressed(PC) && !(UI && UI->IsOpen()))
+		// polled, never consumed: E belongs to several things at once; not while a screen is up or the hero is busy (DoorInView)
+		if (ANpcTalkDirector::UsePressed(PC))
 		{
 			PlayerInteract();
 		}
@@ -956,6 +1066,11 @@ void ULyudDoorSubsystem::UpdateAgents(float DeltaTime)
 			if (bWants && !bHolding)
 			{
 				A.Holding.Add(Door);
+				Door->RequestPassage(Actor);
+			}
+			else if (bWants && bHolding && !Door->IsOpen())
+			{
+				// shut on a body that holds it (the player's E, or it was locked when asked): asked again, or it waits there forever
 				Door->RequestPassage(Actor);
 			}
 			else if (!bWants && bHolding)

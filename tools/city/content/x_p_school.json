@@ -104,7 +104,7 @@
    "minutes": 2,
    "lines": [
     {
-     "d": "mon",
+     "d": "mon,sat-sun",
      "k": "city.sch.tt.1"
     },
     {
@@ -122,19 +122,16 @@
     {
      "d": "fri",
      "k": "city.sch.tt.5"
-    },
-    {
-     "d": "sat-sun",
-     "k": "city.sch.tt.6"
     }
-   ]
+   ],
+   "closed": "school_timetable_closed"
   },
   "school_menu_day": {
    "like": "look_misc",
    "minutes": 2,
    "lines": [
     {
-     "d": "mon",
+     "d": "mon,sat-sun",
      "k": "city.sch.menu.1"
     },
     {
@@ -152,12 +149,9 @@
     {
      "d": "fri",
      "k": "city.sch.menu.5"
-    },
-    {
-     "d": "sat-sun",
-     "k": "city.sch.menu.6"
     }
-   ]
+   ],
+   "closed": "school_menu_day_closed"
   },
   "school_tea": {
    "prompt": "city.sch.p.tea",
@@ -181,18 +175,12 @@
     {
      "h": [
       12,
-      14
-     ],
-     "k": "city.sch.tea.2"
-    },
-    {
-     "h": [
-      14,
       10
      ],
-     "k": "city.sch.tea.3"
+     "k": "city.sch.tea.2"
     }
-   ]
+   ],
+   "closed": "school_tea_closed"
   },
   "school_return_tray": {
    "prompt": "city.sch.p.tray",
@@ -283,16 +271,9 @@
     {
      "h": [
       15,
-      20
-     ],
-     "k": "city.sch.coats.2"
-    },
-    {
-     "h": [
-      20,
       8
      ],
-     "k": "city.sch.coats.3"
+     "k": "city.sch.coats.2"
     },
     {
      "k": "city.sch.coats.4",
@@ -303,7 +284,8 @@
      "after": 9,
      "before": 11
     }
-   ]
+   ],
+   "closed": "school_coats_closed"
   },
   "school_globe": {
    "prompt": "city.sch.p.globe",
@@ -359,7 +341,7 @@
    "sound": "chalk",
    "lines": [
     {
-     "d": "tue",
+     "d": "tue,sat-sun",
      "k": "city.sch.bbio.1"
     },
     {
@@ -369,12 +351,9 @@
     {
      "d": "mon,wed,thu",
      "k": "city.sch.bbio.3"
-    },
-    {
-     "d": "sat-sun",
-     "k": "city.sch.bbio.4"
     }
-   ]
+   ],
+   "closed": "school_bio_board_closed"
   },
   "school_music_board": {
    "prompt": "city.sch.p.board",
@@ -402,7 +381,6 @@
    "minutes": 1,
    "lines": [
     {
-     "d": "mon-fri",
      "h": [
       8,
       15
@@ -410,25 +388,14 @@
      "k": "city.sch.score.1"
     },
     {
-     "d": "mon-fri",
      "h": [
       15,
-      20
-     ],
-     "k": "city.sch.score.2"
-    },
-    {
-     "d": "sat-sun",
-     "k": "city.sch.score.3"
-    },
-    {
-     "h": [
-      20,
       8
      ],
-     "k": "city.sch.score.4"
+     "k": "city.sch.score.2"
     }
-   ]
+   ],
+   "closed": "school_scoreboard_closed"
   },
   "gym_bag_search": {
    "prompt": "city.sch.p.bag",
@@ -444,7 +411,6 @@
    "target": "track",
    "lines": [
     {
-     "d": "mon-fri",
      "h": [
       8,
       15
@@ -453,25 +419,14 @@
      "collect": "school_subjects/pe"
     },
     {
-     "d": "mon-fri",
      "h": [
       15,
-      19
-     ],
-     "k": "city.sch.run.2"
-    },
-    {
-     "d": "sat-sun",
-     "k": "city.sch.run.3"
-    },
-    {
-     "h": [
-      19,
       8
      ],
-     "k": "city.sch.run.4"
+     "k": "city.sch.run.2"
     }
-   ]
+   ],
+   "closed": "school_gym_run_closed"
   },
   "school_recital": {
    "prompt": "city.sch.p.stage",
@@ -852,7 +807,7 @@
    "lines": [
     {
      "k": "city.sch.clubs.1",
-     "d": "mon"
+     "d": "mon,sat-sun"
     },
     {
      "k": "city.sch.clubs.2",
@@ -869,12 +824,9 @@
     {
      "k": "city.sch.clubs.5",
      "d": "fri"
-    },
-    {
-     "k": "city.sch.clubs.6",
-     "d": "sat-sun"
     }
-   ]
+   ],
+   "closed": "school_clubs_board_closed"
   },
   "school_watchman": {
    "prompt": "city.act.ask.prompt",
@@ -1532,7 +1484,7 @@
    "lines": [
     {
      "k": "city.sch.y.rota.1",
-     "d": "mon"
+     "d": "mon,sat-sun"
     },
     {
      "k": "city.sch.y.rota.2",
@@ -1549,12 +1501,9 @@
     {
      "k": "city.sch.y.rota.5",
      "d": "fri"
-    },
-    {
-     "k": "city.sch.y.rota.6",
-     "d": "sat-sun"
     }
-   ]
+   ],
+   "closed": "school_staff_rota_closed"
   },
   "school_staff_pigeonholes": {
    "prompt": "city.sch.p.pigeon",
@@ -1629,10 +1578,6 @@
       15
      ],
      "d": "mon-fri"
-    },
-    {
-     "k": "city.sch.y.vault.3",
-     "d": "sat-sun"
     }
    ],
    "game": {
@@ -1658,7 +1603,8 @@
      }
     ],
     "collect": "school_games/vault"
-   }
+   },
+   "closed": "school_gym_vault_closed"
   },
   "school_gym_records": {
    "prompt": "city.sch.p.records",
@@ -1669,15 +1615,11 @@
     },
     {
      "k": "city.sch.y.rec.2",
-     "d": "mon"
+     "d": "mon,sat-sun"
     },
     {
      "k": "city.sch.y.rec.3",
      "d": "fri"
-    },
-    {
-     "k": "city.sch.y.rec.4",
-     "d": "sat-sun"
     },
     {
      "k": "city.sch.y.rec.5",
@@ -1686,7 +1628,8 @@
       2
      ]
     }
-   ]
+   ],
+   "closed": "school_gym_records_closed"
   },
   "school_canteen_drawings": {
    "prompt": "city.sch.p.drawings",
@@ -1719,16 +1662,9 @@
    "minutes": 1,
    "lines": [
     {
-     "k": "city.sch.y.dish.5",
-     "h": [
-      17,
-      7
-     ]
-    },
-    {
      "k": "city.sch.y.dish.1",
      "h": [
-      7,
+      17,
       10
      ]
     },
@@ -1737,25 +1673,44 @@
      "h": [
       10,
       12
-     ],
-     "d": "mon-fri"
+     ]
     },
     {
      "k": "city.sch.y.dish.3",
      "h": [
       12,
       14
-     ],
-     "d": "mon-fri"
+     ]
     },
     {
      "k": "city.sch.y.dish.4",
      "h": [
       14,
       17
-     ],
-     "d": "mon-fri"
+     ]
+    }
+   ],
+   "closed": "school_canteen_dishes_closed"
+  },
+  "school_bio_board_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "d": "sat-sun",
+     "k": "city.sch.bbio.4"
     },
+    {
+     "k": "city.sch.closed.craft.1"
+    }
+   ]
+  },
+  "school_canteen_dishes_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
     {
      "k": "city.sch.y.dish.6",
      "h": [
@@ -1763,6 +1718,176 @@
       17
      ],
      "d": "sat-sun"
+    },
+    {
+     "k": "city.sch.y.dish.5",
+     "h": [
+      17,
+      7
+     ]
+    },
+    {
+     "k": "city.sch.closed.board.*"
+    }
+   ]
+  },
+  "school_clubs_board_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.sch.clubs.6",
+     "d": "sat-sun"
+    },
+    {
+     "k": "city.sch.closed.board.*"
+    }
+   ]
+  },
+  "school_gym_records_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.sch.y.rec.4",
+     "d": "sat-sun"
+    },
+    {
+     "k": "city.sch.closed.board.*"
+    }
+   ]
+  },
+  "school_gym_run_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "d": "sat-sun",
+     "k": "city.sch.run.3"
+    },
+    {
+     "h": [
+      19,
+      8
+     ],
+     "k": "city.sch.run.4"
+    },
+    {
+     "k": "city.sch.closed.sport.*"
+    }
+   ]
+  },
+  "school_gym_vault_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.sch.y.vault.3",
+     "d": "sat-sun"
+    },
+    {
+     "k": "city.sch.closed.sport.*"
+    }
+   ]
+  },
+  "school_menu_day_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "d": "sat-sun",
+     "k": "city.sch.menu.6"
+    },
+    {
+     "k": "city.sch.closed.board.*"
+    }
+   ]
+  },
+  "school_scoreboard_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "d": "sat-sun",
+     "k": "city.sch.score.3"
+    },
+    {
+     "h": [
+      20,
+      8
+     ],
+     "k": "city.sch.score.4"
+    },
+    {
+     "k": "city.sch.closed.machine.*"
+    }
+   ]
+  },
+  "school_staff_rota_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.sch.y.rota.6",
+     "d": "sat-sun"
+    },
+    {
+     "k": "city.sch.closed.board.*"
+    }
+   ]
+  },
+  "school_timetable_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "d": "sat-sun",
+     "k": "city.sch.tt.6"
+    },
+    {
+     "k": "city.sch.closed.board.*"
+    }
+   ]
+  },
+  "school_coats_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "h": [
+      20,
+      8
+     ],
+     "k": "city.sch.coats.3"
+    },
+    {
+     "k": "city.sch.closed.board.*"
+    }
+   ]
+  },
+  "school_tea_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "h": [
+      14,
+      10
+     ],
+     "k": "city.sch.tea.3"
+    },
+    {
+     "k": "city.sch.closed.take.1"
     }
    ]
   }

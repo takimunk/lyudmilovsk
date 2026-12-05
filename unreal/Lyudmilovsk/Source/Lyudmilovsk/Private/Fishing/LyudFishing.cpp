@@ -1,4 +1,7 @@
 #include "Fishing/LyudFishing.h"
+#include "Food/LyudBite.h"
+#include "LyudMath.h"
+#include "LyudAnimMath.h"
 #include "Kitchen/LyudKitchen.h"
 
 #include "../Sea/EcoModel.h"
@@ -19,6 +22,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
+#include "Birds/BirdLife.h"
 #include "LyudText.h"
 #include "Plants/GameCalendar.h"
 #include "Sea/LyudEcosystem.h"
@@ -26,7 +30,9 @@
 #include "Sea/LyudSwim.h"
 #include "Sea/LyudUnderwater.h"
 #include "Sky/LyudSky.h"
+#include "Transport/LyudTransport.h"
 #include "Weather/LyudWeather.h"
+#include "World/LyudLadder.h"
 #include "UI/LyudGameScreen.h"
 
 namespace LyudF = LyudFishing;
@@ -37,27 +43,6 @@ const FName ULyudFishingState::DinerFishId(TEXT("diner_fish"));
 namespace
 {
 	TAutoConsoleVariable<int32> CVarFishing(TEXT("lyud.Fishing"), 1, TEXT("The fishing rod's mouse buttons (0: the rod comes out but does nothing)."));
-
-	float FishEase(float T) { return FMath::SmoothStep(0.f, 1.f, FMath::Clamp(T, 0.f, 1.f)); }
-
-	/** The right palm's frame from the hand's bones (as ULyudHandUse's): X the fingers, Z out of the palm, world. */
-	bool FishBonePalm(const USkeletalMeshComponent* Body, const FVector& Normal, const FVector& Finger, FTransform& Out)
-	{
-		if (!Body || Body->GetBoneIndex(TEXT("hand_r")) == INDEX_NONE || Body->GetBoneIndex(TEXT("middle_01_r")) == INDEX_NONE)
-		{
-			return false;
-		}
-		const FVector Wrist = Body->GetBoneLocation(TEXT("hand_r")), Knuckle = Body->GetBoneLocation(TEXT("middle_01_r"));
-		const FVector Fd = (Knuckle - Wrist).GetSafeNormal(UE_SMALL_NUMBER, Finger);
-		const FVector Across = Body->GetBoneLocation(TEXT("thumb_01_r")) - Body->GetBoneLocation(TEXT("pinky_01_r"));
-		FVector Pn = FVector::CrossProduct(Across, Fd).GetSafeNormal(UE_SMALL_NUMBER, Normal);
-		if (FVector::DotProduct(Pn, Normal) < 0.f)
-		{
-			Pn = -Pn;
-		}
-		Out = FTransform(FRotationMatrix::MakeFromZX(Pn, Fd).ToQuat(), Wrist + (Knuckle - Wrist) * 0.6f);
-		return true;
-	}
 
 	/**
 	 * The rod in the palm: a hammer grip on the reel seat, the reel's foot between the middle and ring fingers. The rod runs
@@ -864,7 +849,7 @@ void ULyudFishing::PutAway()
 	}
 	if (UHeroReachComponent* Reach = Holder ? UHeroReachComponent::Get(Holder) : nullptr)
 	{
-		Reach->ClearOverrideHold();
+		Reach->ClearOverrideHold(this);
 	}
 	HeldBy.Reset();
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
@@ -979,18 +964,34 @@ void ULyudFishing::Kitchens(float DeltaTime, APawn* Hero, APlayerController* PC)
 	ULyudKitchen* Cooking = ULyudKitchen::Get(this);
 	int32 VegRoubles = 0;
 	const int32 Veg = bOpen && Cooking ? Cooking->VegOffer(&VegRoubles) : 0;
-	if (bOpen && (N > 0 || Veg > 0) && PC->WasInputKeyJustPressed(EKeys::Y) && !PC->IsMoveInputIgnored())
+	if (bOpen && (N > 0 || Veg > 0) && PC->WasInputKeyJustPressed(EKeys::Y) && !PC->IsMoveInputIgnored() && !UI->IsOpen())
 	{
 		const int32 Got = N > 0 ? State->SellToKitchen(this, K.Id, K.PerDay) : 0;
 		const int32 VegGot = Veg > 0 ? Cooking->SellVeg() : 0;
-		UI->SetPrompt(State, N > 0 ? LyudText::Get(TEXT("ui.fish.kitchen_sold"), { FStringFormatArg(N), FStringFormatArg(Got + VegGot) })
+		// each line names its own count and its own roubles (the fish line once said N fish for the fish's and the
+		// vegetables' money together); with both, the vegetables' line is told as a toast
+		UI->SetPrompt(State, N > 0 ? LyudText::Get(TEXT("ui.fish.kitchen_sold"), { FStringFormatArg(N), FStringFormatArg(Got) })
 			: LyudText::Get(TEXT("ui.cook.kitchen_sold_veg"), { FStringFormatArg(Veg), FStringFormatArg(VegGot) }));
+		if (N > 0 && VegGot > 0)
+		{
+			if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
+			{
+				Screen->Toast(LyudText::Get(TEXT("ui.cook.kitchen_sold_veg"), { FStringFormatArg(Veg), FStringFormatArg(VegGot) }));
+			}
+		}
 		KitchenKey = 1;
 		return;
 	}
 	// rebuilt only when what it says changes
 	const uint64 Key = 2 | (uint64(bOpen) << 2) | (uint64(N) << 3) | (uint64(FMath::Min(Held, 255)) << 11) | (uint64(Roubles + VegRoubles) << 20)
 		| (uint64(FMath::Min(Veg, 255)) << 44);
+	static FString KitchenLang;
+	if (KitchenLang != LyudText::Language())
+	{
+		// a language switch: the offer is put up again in the new one
+		KitchenLang = LyudText::Language();
+		if (KitchenKey != 1) KitchenKey = 0;
+	}
 	if (Key == KitchenKey || KitchenKey == 1)
 	{
 		// the "sold" line stays until the hero steps away and back
@@ -1075,7 +1076,7 @@ FHeroHoldPose ULyudFishing::PoseNow(float DeltaTime)
 	case LyudF::EState::Charging:
 	{
 		// the rod goes back over the shoulder as the swing builds
-		const float C = FishEase(Session->Charge());
+		const float C = LyudMath::Ease(Session->Charge());
 		TPos = FMath::Lerp(FVector(38.f, 20.f, -26.f), FVector(12.f, 26.f, 2.f), C);
 		TElev = FMath::Lerp(40.f, 105.f, C);
 		Rate = 14.f;
@@ -1093,7 +1094,7 @@ FHeroHoldPose ULyudFishing::PoseNow(float DeltaTime)
 	}
 	case LyudF::EState::Flying:
 		TPos = FVector(52.f, 18.f, -22.f);
-		TElev = FMath::Lerp(12.f, 24.f, FishEase(T / 0.8f));
+		TElev = FMath::Lerp(12.f, 24.f, LyudMath::Ease(T / 0.8f));
 		break;
 	case LyudF::EState::Waiting:
 	case LyudF::EState::Nibbling:
@@ -1301,6 +1302,25 @@ void ULyudFishing::Caught()
 	{
 		Under->TakeFish(Species, HookPos, 1500.f);
 	}
+	// a small fish lies by the feet a while (the bucket, the planks): a herring gull nearby may come down for it
+	if (F.Grams <= 350.f)
+	{
+		if (UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this))
+		{
+			static int32 NextMorsel = 0x46490000;
+			if (GullMorsel >= 0)
+			{
+				Birds->RemoveMorsel(GullMorsel);
+			}
+			GullMorsel = ++NextMorsel;
+			GullMorselLeft = 25.f;
+			GullFish = FishItem(F.Species);
+			GullSpecies = Species;
+			const APawn* Hero = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+			const FVector At = Hero ? Hero->GetActorLocation() + Hero->GetActorForwardVector() * 60.f - FVector(0.f, 0.f, Hero->GetSimpleCollisionHalfHeight() - 10.f) : HookPos;
+			Birds->AddMorsel(GullMorsel, At, true);
+		}
+	}
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	const bool bNew = State && State->Record(Species, F.Grams, ShowCm, Now);
 	if (State)
@@ -1407,6 +1427,14 @@ void ULyudFishing::Prompt()
 	const uint64 Key = uint64(St) | (uint64(SayLeft > 0.f) << 8) | (uint64(Session->GetBait() + 1) << 9) | (uint64(Session->IsBaited()) << 17)
 		| (uint64(bRunHint) << 18) | (uint64(St == LyudF::EState::Fighting && !bRunHint ? FMath::RoundToInt(Session->Tension() * 20.f) : 0) << 19)
 		| (uint64(SayCount) << 32);
+	// a language switch puts the line up again in the new one (the key alone never changed)
+	static FString FishPromptLang;
+	if (FishPromptLang != LyudText::Language())
+	{
+		FishPromptLang = LyudText::Language();
+		PromptKey = ~0ull;
+		LastPrompt = FText::GetEmpty();
+	}
 	if (Key == PromptKey)
 	{
 		return;
@@ -1556,7 +1584,7 @@ void ULyudFishing::Draw(float DeltaTime)
 	case LyudF::EState::Landing:
 	{
 		// out of the water up to the tip
-		const float W = FishEase(Session->Time() / 0.9f);
+		const float W = LyudMath::Ease(Session->Time() / 0.9f);
 		const FVector From = OnWater(Along(Session->Side()), 10.f);
 		EndPos = FMath::Lerp(From, Tip - FVector(0.f, 0.f, 75.f), W);
 		bFish = true;
@@ -1602,8 +1630,47 @@ void ULyudFishing::Draw(float DeltaTime)
 	}
 }
 
+void ULyudFishing::UpdateGullMorsel(float DeltaTime)
+{
+	if (GullMorsel < 0)
+	{
+		return;
+	}
+	UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this);
+	if (!Birds)
+	{
+		GullMorsel = -1;
+		return;
+	}
+	if (Birds->LastSnatched() == GullMorsel)
+	{
+		// the gull got it: the fish is gone from the pocket (it is still in the log: it was caught)
+		// only if it is still in the pocket (eaten, sold or let go meanwhile: nothing else of the bag goes)
+		ULyudInventory* GullInv = ULyudInventory::Get(this);
+		if (GullInv && GullInv->Remove(GullFish))
+		{
+			UE_LOG(LogTemp, Display, TEXT("FISHING gull snatched %s"), *GullFish.ToString());
+			if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
+			{
+				Screen->Toast(LyudText::Get(TEXT("ui.fish.gull_snatch"), { FStringFormatArg(FishName(GullSpecies).ToString()) }));
+			}
+			ULyudQuests::Notify(this, TEXT("gull_snatch"), GullFish.ToString());
+		}
+		GullMorsel = -1;
+		return;
+	}
+	GullMorselLeft -= DeltaTime;
+	if (GullMorselLeft <= 0.f)
+	{
+		// put away in the bag: no gull goes for it now
+		Birds->RemoveMorsel(GullMorsel);
+		GullMorsel = -1;
+	}
+}
+
 void ULyudFishing::Tick(float DeltaTime)
 {
+	UpdateGullMorsel(DeltaTime);
 	UWorld* World = GetWorld();
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
@@ -1616,6 +1683,15 @@ void ULyudFishing::Tick(float DeltaTime)
 		if (Session && Rod.IsValid())
 		{
 			PutAway();
+		}
+		// nor the "need a rod" word (its countdown below is not reached from here)
+		if (NeedRodLeft > 0.f)
+		{
+			NeedRodLeft = 0.f;
+			if (!Rod.IsValid())
+			{
+				if (ULyudInventoryUI* RodUI = ULyudInventoryUI::Get(World)) { RodUI->SetPrompt(this, FText::GetEmpty()); }
+			}
 		}
 		// a kitchen door's line does not stay on the screen either (Kitchens is not reached from here)
 		if (KitchenKey != 0)
@@ -1688,13 +1764,18 @@ void ULyudFishing::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	const bool bScreen = Screen && Screen->IsOpen();
-	const ULyudSwimComponent* Swim = Hero->FindComponentByClass<ULyudSwimComponent>();
-	const bool bSwimming = Swim && Swim->IsSwimming();
-	const bool bBusy = bScreen || Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bSwimming;
+	// the hand on a bike's bars, a ladder's rungs, in the water (IsHandTaken) or in a cable-car cabin: the rod waits hidden,
+	// the line wound in (it rode on the bar)
+	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(World);
+	// ... or a meal at a table eats with the hand (its spoon or cup is in it): the rod waits the same way
+	const ULyudBiteSubsystem* Meal = ULyudBiteSubsystem::Get(World);
+	const bool bHandTaken = Hero->IsHandTaken() || (Cable && Cable->IsSeated()) || (Meal && Meal->IsEating());
+	const bool bBusy = bScreen || Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bHandTaken;
 	if (bBusy)
 	{
-		// a swing held when the screen came up is dropped (it would cast by itself after); in the water everything is wound in
-		if (Session->State() == LyudF::EState::Charging || (bSwimming && Session->State() != LyudF::EState::Idle))
+		// a swing held when the screen came up is dropped (it would cast by itself after); in the water, on the bars, a ladder
+		// or in a cabin everything is wound in (no line left out from a rod that is not in the hand)
+		if (Session->State() == LyudF::EState::Charging || (bHandTaken && Session->State() != LyudF::EState::Idle))
 		{
 			Session->Reset();
 			bFlying = false;
@@ -1706,7 +1787,7 @@ void ULyudFishing::Tick(float DeltaTime)
 		}
 		if (!bScreen && !Reach->IsBusy())
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 		HoldTime = 0.f;
 		bWaitUp = true;
@@ -1797,15 +1878,22 @@ void ULyudFishing::Tick(float DeltaTime)
 	}
 
 	// the hand: exactly in the look's frame each frame; the rod rides on the hand bone once it is up
-	Reach->SetOverrideHold(PoseNow(DeltaTime));
+	Reach->SetOverrideHold(PoseNow(DeltaTime), this);
 	HoldTime += DeltaTime;
 	if (!bAttached && Reach->HoldWeight() > 0.6f)
 	{
 		FTransform Palm;
-		if (FishBonePalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm))
+		if (LyudAnimMath::RightPalmFromBones(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm))
 		{
 			R->SetActorTransform(RodInPalm() * Palm);
 			R->AttachToComponent(Hero->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));
+			// lit as the hand is (the sky sets the hero's channels only on going in or out: taken outdoors it missed the sun)
+			const FLightingChannels& Lit = Hero->GetMesh()->LightingChannels;
+			TInlineComponentArray<UPrimitiveComponent*> Prims(R);
+			for (UPrimitiveComponent* P : Prims)
+			{
+				P->SetLightingChannels(Lit.bChannel0, Lit.bChannel1, Lit.bChannel2);
+			}
 			bAttached = true;
 		}
 	}

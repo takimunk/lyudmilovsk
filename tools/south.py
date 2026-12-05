@@ -35,14 +35,10 @@ OUT_TELEPORTS = os.path.join(CONTENT, "Dev", "teleports", "south.json")
 BOX = (-720.0, 190.0, -110.0, 372.0)        # x0, x1, y0, y1
 
 
-def _smooth(t):
-    t = min(1.0, max(0.0, t))
-    return t * t * (3 - 2 * t)
+_smooth = W._smooth
 
 
-def _ramp(d, r, soft):
-    """1 within r, falling to 0 over soft metres."""
-    return min(1.0, max(0.0, (r + soft - d) / soft))
+_ramp = W._ramp
 
 
 def _smax(a, b, k):

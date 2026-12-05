@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "LyudSave.h"
 #include "LyudDiner.generated.h"
 
 class ALyudDiner;
@@ -114,7 +115,7 @@ private:
  * lyud.Diner.Sit <seat>|-1 (sit on a seat / get up), lyud.Diner.Use (what E does at a seat), lyud.Diner.Seats.
  */
 UCLASS()
-class LYUDMILOVSK_API ALyudDiner : public AActor
+class LYUDMILOVSK_API ALyudDiner : public AActor, public ILyudSaveable
 {
 	GENERATED_BODY()
 
@@ -156,6 +157,13 @@ public:
 	virtual void Tick(float DeltaTime) override;
 
 	static constexpr int32 CoffeePrice = 8;
+
+	/** The save keeps what the hero paid for and didn't get to eat (on order, untouched on the counter, a coffee being poured):
+	 *  on loading it is given back, as the restaurant does (the visit itself isn't kept). */
+	virtual void OnGameSaving_Implementation() override;
+	virtual void OnGameLoaded_Implementation() override;
+	UPROPERTY(SaveGame)
+	int32 SavedRefund = 0;
 
 private:
 	struct FServing

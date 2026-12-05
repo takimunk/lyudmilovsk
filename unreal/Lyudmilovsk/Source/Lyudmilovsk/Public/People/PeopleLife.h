@@ -4,8 +4,13 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "Tasks/Task.h"
+#include "People/LyudBodyBones.h"
 #include <vector>
+#include "World/LyudFrontEnd.h"
 #include "PeopleLife.generated.h"
+
+struct FLyudGesturePose;
 
 namespace LyudPeople { class FWorld; class FManners; struct FPerson; }
 namespace LyudSail { struct FSchoolParams; }
@@ -14,6 +19,7 @@ class ANpcBody;
 class ALyudBike;
 class USkeletalMeshComponent;
 struct FLyudBikeRide;
+struct FPeopleSimLoad;
 
 /** How someone looks now (the simulation's poses, Private/People/PeopleSim.h EPose, in the same order). */
 UENUM(BlueprintType)
@@ -113,7 +119,7 @@ enum class EPeopleGatherMode : uint8 { Mingle, Watch, Sit, Fair };
  * Starts by itself in Lvl_Scene01; lyud.People 0 turns it off (the club as it was).
  */
 UCLASS()
-class LYUDMILOVSK_API UPeopleLifeSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API UPeopleLifeSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -143,6 +149,9 @@ public:
 	int32 FindActivity(const FString& Id) const;
 	/** The body drawn for Id now (null: not drawn, hidden, or the level's own actor), for things they hold (a child's kite). */
 	AActor* GetShownBody(int32 Id) const;
+	/** The actor GetPerson gives as FPersonInfo::Actor (the owner's call zone, a club seat's own actor, else the drawn body;
+	 *  null: none shown), without the strings GetPerson builds: for per-frame looks (somebody speaking). */
+	AActor* GetPersonActor(int32 Id) const;
 
 	/** A cheap read for per-frame checks (no strings built, unlike GetPerson): the person's activity index (-1 none), whether
 	 *  they are at it ("doing"), their pose and where they are (cm). False if there is no such person. */
@@ -305,7 +314,8 @@ public:
 	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
-	virtual bool IsTickable() const override { return bStarted || bWantStart; }
+	/** Always in a game world: without the life (another map, lyud.People 0) Tick still runs ShadeBodies four times a second. */
+	virtual bool IsTickable() const override { return true; }
 
 private:
 	TPimplPtr<LyudPeople::FWorld> Sim;
@@ -315,6 +325,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> EaselMesh;
 	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> BucketMesh;     // the cleaner's bucket by them while they mop
 	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> ChessMesh;      // the folding board on the bench at chess_bench
+	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> SpoonMesh;      // in the hand of the Eat clip (ANpcBody::SetPoseProps)
 	/** chess_bench's index in the life's activities (LoadManners; -1: none). */
 	int32 ChessAct = -1;
 	/** The board on the bench between two chess players (or beside one alone), each turned a little to the other: the
@@ -333,8 +344,12 @@ private:
 	TWeakObjectPtr<class ALyudRareSky> RareSky;
 	int32 RareSkySeek = 0;
 	void RefreshSkyShow(float Cloud, bool bSunUp);
-	/** Person -> the game day they last met the player on (NoteMet counts a day once). */
-	TMap<int32, int32> MetDay;
+	/** Ice creams eaten outdoors near the player offered to the gulls (UBirdLifeSubsystem::AddMorsel), once a second. */
+	void RefreshMorsels(const FVector& Cam);
+	TSet<int32> MorselPeople;
+	int32 LastMorselSnatched = -1;
+	/** Person's key -> the game day they last met the player on (NoteMet counts a day once). Saved, so a reload the same day is not a second day. */
+	UPROPERTY(SaveGame) TMap<FString, int32> MetDay;
 	void LoadManners();
 	void UpdateManners(float DeltaTime);
 	/** A strike (ULyudWeatherSubsystem::OnLightning): when its thunder reaches the camera people out of doors start
@@ -345,12 +360,27 @@ private:
 	// the town: pooled bodies for the townsfolk (nearest first, lyud.People.TownBodies), the window lights
 	/** Free townsfolk bodies by model, to be given to whoever of that look comes near. */
 	TMap<FString, TArray<TObjectPtr<ANpcBody>>> TownPool;
-	/** The parked bodies of townsfolk with a look of their own, oldest first: only so many are kept (ReleaseBody). */
-	TArray<TWeakObjectPtr<ANpcBody>> OwnParked;
+	/** Every parked body in TownPool, the longest parked first, with the world's real time it was parked at. Only so many
+	 *  are kept (lyud.People.SpareBodies after 10 s parked, lyud.People.ParkedBodies at once), and one parked longer than
+	 *  lyud.People.ParkedMinutes goes unless its look is down to its last few (TrimParked): a crowd met once no longer
+	 *  leaves its bodies, their meshes and textures behind for good. */
+	struct FParkedBody { TWeakObjectPtr<ANpcBody> Body; double Since = 0.0; };
+	TArray<FParkedBody> Parked;
+	float ParkedTrimTimer = 0.f;
+	/** Destroys up to two of the longest parked bodies over the caps, else one parked too long beyond its look's reserve.
+	 *  True if it destroyed one (there may be more to do). */
+	bool TrimParked();
+	/** Forgets Parked[Index] and destroys its body if it is still parked; true if it did. */
+	bool DestroyParked(int32 Index);
 	/** Townsfolk allowed a body now (the nearest drawn ones), refreshed a few times a second. */
 	TBitArray<> TownAllowed;
 	TArray<TPair<float, int32>> TownNear;
 	float TownPickTimer = 0.f;
+	/** Bodies and what is on them cast shadows only near the camera (lyud.People.ShadowDistance; with TownPickTimer, in
+	 *  Present or, the life not running, in Tick; hidden bodies skipped; on a crossing only). */
+	void ShadeBodies(const FVector& Cam);
+	/** lyud.Anim.RateScale the bodies were last given (LyudMotion::ApplyAnimRate); a change reaches every body. */
+	float AppliedAnimRate = -1.f;
 	void PickTownBodies(const FVector& Cam, float Draw);
 	void ReleaseBody(int32 Id);
 	/** Lights: every couple of seconds the flats that changed are told to the window lights (the buildings' and the walls'). */
@@ -387,6 +417,12 @@ private:
 	bool bStarted = false;
 	bool bLoaded = false;
 	float StartDelay = 0.f;
+	/** The people's data read and parsed on a worker from OnWorldBeginPlay (docs/startup.md finding 4): the job owns its
+	 *  FWorld until Start takes it (waiting for the task if it is not done). Dropped unfinished at Deinitialize: the task
+	 *  holds the job, never this. Only the first Start uses it; a later one (lyud.People 0 then 1) loads as before. */
+	TSharedPtr<FPeopleSimLoad, ESPMode::ThreadSafe> SimLoad;
+	UE::Tasks::FTask SimLoadTask;
+	void LaunchSimLoad();
 	double LastSeconds = 0.0;
 	bool bClockSeen = false;
 	int32 SunDay = -1;
@@ -424,6 +460,10 @@ private:
 	 *  while they stand still on it (a short while), traced again when they move. */
 	struct FGroundCache { FVector At = FVector(FLT_MAX); float Z = 0.f; float Age = 0.f; bool bHit = false; };
 	TArray<FGroundCache> GroundCache;
+	/** Past 50 m a body is driven every third frame (Present): the time each person's body is owed since it was last driven,
+	 *  and the frame count that spreads them over the three frames. */
+	TArray<float> DriveOwed;
+	uint32 PresentFrame = 0;
 	/** Placed human actors that are a second copy of somebody (their model, not at that person's station): hidden while the life runs. */
 	UPROPERTY(Transient) TArray<TObjectPtr<AActor>> StrayActors;
 	/** The one registry of who is shown by what: the model per person id ("" none) and the person per model. */
@@ -496,6 +536,14 @@ public:
 	/** On a bicycle, getting on or off it, or leading it by the bars (ULyudBikeSubsystem::PresentPerson does this instead of
 	 *  Drive while the person has their bike in hand); a null Bike lets go of it. Ground: the feet's point, cm. */
 	void DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVector& Ground, float Yaw, float Speed, float DeltaTime);
+	/** Shows or hides the body; hidden, its mesh doesn't tick either (it worked out no pose hidden, OnlyTickPoseWhenRendered,
+	 *  but its tick was still run every frame for every body kept hidden). */
+	void SetShown(bool bShow);
+	/** Under lyud.Anim.Smooth: the townsfolk's animation update rate (posed every frame within ~20 m, every second frame to
+	 *  ~45 m, every third beyond, the frames between interpolated). Without it, nothing changes. On a body already
+	 *  registered the mesh may not have its update rate parameters yet: then Drive / DriveBike try again each frame until
+	 *  it has them. */
+	void UseCrowdUpdateRate();
 	/** Body size against the clips' body (pelvis height / the clips'). */
 	float GetBodyScale() const { return BodyScale; }
 	/** Moves the mouth for Seconds whatever the pose: a line said over the head (ULyudTownTalkSubsystem, docs/town_talk.md). */
@@ -507,14 +555,43 @@ public:
 	/** What they look at for the next Seconds (somebody passing, the player running by), then nothing in particular again. */
 	void LookAtPoint(const FVector& Where, float Seconds);
 	void LookAtNothing();
+	/** What the life's own clips hold (the subsystem with SetManner): the book of Read, the spoon of Eat (null: none
+	 *  loaded; the hands stay empty). */
+	void SetPoseProps(class UStaticMesh* InBook, class UStaticMesh* InSpoon);
+	/** Given to another person from the town's body pool: nothing of the last one's left in the hands or before them (the
+	 *  manner's prop, the pose's book or spoon, the easel where it was put, the pusher, the torch's beam, the blanket), no
+	 *  gesture, desk hands or look of theirs carried over, and the body shown where the new one is, not glided there. */
+	void ResetForNewPerson();
+	/** Puts a free hand (not the one with the manner's prop) out to Where (world cm), palm down, for Seconds and back: setting
+	 *  something down on a counter for the player (ULyudCounterService::ServerHandsOver). */
+	void ReachTo(const FVector& Where, float Seconds, bool bPalmUp = false);
+	/** A hand put out toward somebody standing at Other (world cm) to take or give something: a forearm's length out at the
+	 *  waist, never past halfway to them; nothing when they are over 2.6 m off. */
+	void ReachToward(const FVector& Other, float Seconds);
+	/** The hand ReachTo puts out now (hand_r, or hand_l when the right one holds the manner's prop): a thing handed across
+	 *  goes on its palm (ULyudHandOff). */
+	FName ReachHandBone() const;
+	/** The reaching hand's fingers close on something in it (a ticket, a gift) for the next Seconds, not an open palm. */
+	void GripReach(float Seconds) { ReachGripUntil = Clock + FMath::Max(Seconds, 0.f); }
+	/** A pooled body handed to somebody new (UPeopleLifeSubsystem::BodyFor): their first frame starts in their own clip, not
+	 *  blending from the last wearer's, and no prop is put by the last wearer's hands. */
+	void ForgetPose();
 
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerProp;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerStand;
+	/** The book in the hands of the Read clip, the spoon in the right hand of the Eat clip (no manner's prop then). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> PoseProp;
 	/** A thing they put down by them for the whole activity, not a manner's (the chess board on the bench). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> PutDown;
 	/** Shows InMesh at Where (world, its foot) turned Rot; null hides it. Cheap when nothing changed. */
 	void SetPutDown(class UStaticMesh* InMesh, const FVector& Where, const FRotator& Rot);
+	/** lyud.People.ShadowDistance (UPeopleLifeSubsystem::ShadeBodies): the body and the primitives attached to its mesh
+	 *  cast shadows (near) or not (far); a component's flag changes only where it differs. */
+	void ApplyShadowNear(bool bNear);
+	bool IsShadowNear() const { return bShadowNear; }
+	/** Shown again: the shadow decided for where it is before it is drawn. */
+	virtual void SetActorHiddenInGame(bool bNewHidden) override;
 	/** The night watchman's torch beam: made the first time this body holds a torch (one or two in the town), no shadows. */
 	UPROPERTY(Transient) TObjectPtr<class USpotLightComponent> TorchLight;
 
@@ -529,7 +606,12 @@ private:
 	FName ComputerStyle = TEXT("Gamer");
 	FName WorkStyle = TEXT("Office");
 	FName Playing;
+	/** Set by ForgetPose: the next clip starts with no blend, the manner prop waits a frame for the new pose's bones. */
+	bool bPoseFresh = false;
+	/** The hands, fingers and head as the mesh's bone indices (the prop in the hands and the snow pusher every frame). */
+	FLyudBodyBones Bones;
 	bool bOnBike = false;
+	bool bShadowNear = true;
 	float Facing = 0.f;
 	bool bPlaced = false;
 	/** lyud.Anim.Smooth (LyudMotion.h): where the body is shown, following where its life has it through a spring (so a
@@ -544,6 +626,9 @@ private:
 	float FacingVel = 0.f;
 	float RecentSpeed = 0.f;
 	bool bShownValid = false;
+	/** UseCrowdUpdateRate found no update rate parameters on the mesh yet (turned on after it registered): tried again
+	 *  by Drive and DriveBike until they are there. */
+	bool bCrowdRatePending = false;
 	/** Body size against the body the shared clips are baked on (Guy_a: pelvis height / 93.7 cm). */
 	float BodyScale = 1.f;
 	/** Standing, looking and talking take turns among a few clips (a nod, folded arms) so nobody loops one gesture. */
@@ -565,6 +650,17 @@ private:
 	/** On skates (EPersonPose::Skate): how far into the glide's forward lean they are, 0..1 (eased in and out). */
 	float SkateLean = 0.f;
 
+	/** The keys or the table top under a pianist's or a domino player's hands (world z), traced now and then (Clock). */
+	float SurfaceZ = 0.f;
+	float SurfaceNextAt = -1.f;
+	bool bSurface = false;
+	/** The gesture's hands brought onto that surface (not through it, not over it). */
+	void HandsOnSurface(bool bPiano, FLyudGesturePose& G);
+	/** ReachTo: where (world cm) and until when (Clock). */
+	FVector ReachAt = FVector::ZeroVector;
+	float ReachUntil = -1.f;
+	bool bReachPalmUp = false;
+	float ReachGripUntil = -1.f;
 	uint8 Manner = 0, MannerPropKind = 0;
 	float MannerSince = 0.f, MannerLeft = -1.f;
 	bool bMannerLeft = false;
@@ -574,6 +670,16 @@ private:
 	 *  its own was played for it. Then the prop into the hands. */
 	bool DriveManner(EPersonPose Pose, int32 Transit, float Speed);
 	void PlaceMannerProp(bool bShow);
+	/** The pose's own prop on its hand's socket: 0 none, 1 the book (Read), 2 the spoon (Eat). */
+	void PlacePoseProp(int32 Which);
+	TWeakObjectPtr<class UStaticMesh> PoseBook, PoseSpoon;
+	/** The hand props scale in and out over PropFadeTime (sitting down, standing up) instead of popping: 0..1 each, from
+	 *  their own scale (taken when the body is made); PropDt is the Clock step since the last DriveManner. */
+	float MannerPropFade = 0.f, PosePropFade = 0.f, PropDt = 0.f, PropFadeClock = 0.f;
+	FVector MannerPropBase = FVector::OneVector, PosePropBase = FVector::OneVector;
+	/** Moves a hand prop's fade toward bWant; shows it, scales it, hides it at 0. False when it is not to be placed now
+	 *  (hidden, or fading out on its socket where the last placing left it). */
+	bool FadeProp(class UStaticMeshComponent* C, float& Fade, const FVector& Base, bool bWant);
 	void PlaceTorchLight(bool bOn, const FVector& Loc, const FRotator& Rot);
 	class UAnimSequence* Clip(FName Name);
 	/** Lays the pusher between the hands and the ground ahead (or hides it). */

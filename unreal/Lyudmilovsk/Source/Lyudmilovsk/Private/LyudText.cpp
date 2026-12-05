@@ -6,6 +6,9 @@
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/CoreDelegates.h"
+#include "Misc/DelayedAutoRegister.h"
+#include "Tasks/Task.h"
 #include "Misc/ScopeLock.h"
 #include "World/LyudPrefetch.h"
 
@@ -17,13 +20,7 @@ static TAutoConsoleVariable<FString> CVarLanguage(
 
 namespace
 {
-	TMap<FString, TMap<FString, FString>>& Tables()
-	{
-		static TMap<FString, TMap<FString, FString>> T;
-		return T;
-	}
-
-	/** The tiny subset of JSON the string tables use: one flat object of string values. */
+	/** The tiny subset of JSON the string tables use: one flat object of string values. Pure: also runs on workers. */
 	TMap<FString, FString> ParseFlat(const FString& Json)
 	{
 		TMap<FString, FString> Out;
@@ -76,36 +73,166 @@ namespace
 		return Out;
 	}
 
-	const TMap<FString, FString>& TextTable(const FString& Lang)
+	/**
+	 * One language's table being read, on a worker or (if nobody started one) on the game thread. The job owns everything it
+	 * touches: the worker writes only into it, and the game thread reads it only after the task has completed (docs/startup.md
+	 * finding 5). Signature lists every file the table is made of with its size and time: a re-check at level start (Reload) whose
+	 * files have not changed keeps the parsed table instead of parsing 3.5 MB again.
+	 */
+	struct FTableJob
 	{
-		if (TMap<FString, FString>* T = Tables().Find(Lang))
-		{
-			return *T;
-		}
-		const FString Dir = FPaths::ProjectContentDir() / TEXT("Localization");
-		const FString File = FString::Printf(TEXT("strings_%s.json"), *Lang);
-		FString Text;
-		FFileHelper::LoadFileToString(Text, *(Dir / File));
-		TMap<FString, FString> Out = ParseFlat(Text);
-		// generated tables (the townsfolk's names and roles, tools/town/town_life.py) live in subfolders and are merged in;
-		// hand-written keys win
+		// in
+		FString Dir;              // Content/Localization, resolved on the game thread
+		FString Lang;
+		FString PrevSignature;    // empty: parse whatever the files say
+		// out
+		FString Signature;
+		bool bUnchanged = false;  // the files match PrevSignature: Table is empty and the cached table stays
+		TMap<FString, FString> Table;
+		int32 Files = 0;
+		double Ms = 0.0;
+	};
+
+	void RunTableJob(FTableJob& Job)
+	{
+		const double T0 = FPlatformTime::Seconds();
+		IFileManager& FM = IFileManager::Get();
+		const FString File = FString::Printf(TEXT("strings_%s.json"), *Job.Lang);
+		// generated tables (the townsfolk's names and roles, tools/town/town_life.py) live in subfolders and are merged in
 		TArray<FString> Subs;
-		IFileManager::Get().FindFiles(Subs, *(Dir / TEXT("*")), false, true);
+		FM.FindFiles(Subs, *(Job.Dir / TEXT("*")), false, true);
+		TArray<FString> Paths;
+		Paths.Add(Job.Dir / File);
 		for (const FString& Sub : Subs)
 		{
-			FString More;
-			if (FFileHelper::LoadFileToString(More, *(Dir / Sub / File)))
+			Paths.Add(Job.Dir / Sub / File);
+		}
+		for (const FString& Path : Paths)
+		{
+			const FFileStatData Stat = FM.GetStatData(*Path);
+			if (Stat.bIsValid && !Stat.bIsDirectory)
 			{
+				Job.Signature += FString::Printf(TEXT("%s|%lld|%lld;"), *Path, Stat.FileSize, Stat.ModificationTime.GetTicks());
+			}
+		}
+		if (!Job.PrevSignature.IsEmpty() && Job.Signature == Job.PrevSignature)
+		{
+			Job.bUnchanged = true;
+			Job.Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
+			return;
+		}
+		// same reads and merge order as before: the main table first, then each subfolder's; hand-written keys win
+		FString Text;
+		if (FFileHelper::LoadFileToString(Text, *Paths[0]))
+		{
+			++Job.Files;
+		}
+		Job.Table = ParseFlat(Text);
+		for (int32 P = 1; P < Paths.Num(); ++P)
+		{
+			FString More;
+			if (FFileHelper::LoadFileToString(More, *Paths[P]))
+			{
+				++Job.Files;
 				for (const TPair<FString, FString>& KV : ParseFlat(More))
 				{
-					if (!Out.Contains(KV.Key))
+					if (!Job.Table.Contains(KV.Key))
 					{
-						Out.Add(KV.Key, KV.Value);
+						Job.Table.Add(KV.Key, KV.Value);
 					}
 				}
 			}
 		}
-		return Tables().Add(Lang, MoveTemp(Out));
+		Job.Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
+	}
+
+	struct FCachedTable
+	{
+		FString Signature;
+		TMap<FString, FString> Table;
+	};
+	struct FPendingTable
+	{
+		UE::Tasks::FTask Task;
+		TSharedPtr<FTableJob, ESPMode::ThreadSafe> Job;
+	};
+
+	/** Game thread only, both (as the one table map was): the finished tables by language, and the ones still on a worker. */
+	TMap<FString, FCachedTable>& Tables()
+	{
+		static TMap<FString, FCachedTable> T;
+		return T;
+	}
+	TMap<FString, FPendingTable>& PendingTables()
+	{
+		static TMap<FString, FPendingTable> P;
+		return P;
+	}
+
+	FString LocalizationDir()
+	{
+		return FPaths::ProjectContentDir() / TEXT("Localization");
+	}
+
+	/** Starts reading Lang on a worker unless it is already being read; PrevSignature non-empty: re-check a cached table. */
+	void StartTableJob(const FString& Lang, const FString& PrevSignature)
+	{
+		if (PendingTables().Contains(Lang))
+		{
+			return;
+		}
+		TSharedPtr<FTableJob, ESPMode::ThreadSafe> Job = MakeShared<FTableJob, ESPMode::ThreadSafe>();
+		Job->Dir = LocalizationDir();
+		Job->Lang = Lang;
+		Job->PrevSignature = PrevSignature;
+		FPendingTable& Pending = PendingTables().Add(Lang);
+		Pending.Job = Job;
+		Pending.Task = UE::Tasks::Launch(UE_SOURCE_LOCATION, [Job]() { RunTableJob(*Job); });
+	}
+
+	const TMap<FString, FString>& Table(const FString& Lang)
+	{
+		// a read started earlier (at engine init, a level start or a language change): take it, waiting if the worker is not done.
+		// A pending re-check is taken before the cached table is used, so an edited file shows from the first Get, as before.
+		if (FPendingTable* Pending = PendingTables().Find(Lang))
+		{
+			if (!Pending->Task.IsCompleted())
+			{
+				const double T0 = FPlatformTime::Seconds();
+				Pending->Task.Wait();
+				UE_LOG(LogTemp, Display, TEXT("LyudText: waited %.1f ms for the %s table"), (FPlatformTime::Seconds() - T0) * 1000.0, *Lang);
+			}
+			TSharedPtr<FTableJob, ESPMode::ThreadSafe> Job = MoveTemp(Pending->Job);
+			PendingTables().Remove(Lang);
+			FCachedTable& Cached = Tables().FindOrAdd(Lang);
+			if (Job.IsValid() && Job->bUnchanged)
+			{
+				UE_LOG(LogTemp, Verbose, TEXT("LyudText: %s table unchanged on disk (checked on a worker in %.1f ms)"), *Lang, Job->Ms);
+			}
+			else if (Job.IsValid())
+			{
+				UE_LOG(LogTemp, Display, TEXT("LyudText: %s table parsed on a worker in %.0f ms, %d files, %d keys"), *Lang, Job->Ms, Job->Files,
+					Job->Table.Num());
+				Cached.Signature = MoveTemp(Job->Signature);
+				Cached.Table = MoveTemp(Job->Table);
+			}
+			return Cached.Table;
+		}
+		if (const FCachedTable* Cached = Tables().Find(Lang))
+		{
+			return Cached->Table;
+		}
+		// nobody asked for it ahead (a language set from the console): read it here, as before
+		FTableJob Job;
+		Job.Dir = LocalizationDir();
+		Job.Lang = Lang;
+		RunTableJob(Job);
+		UE_LOG(LogTemp, Display, TEXT("LyudText: %s table parsed on the game thread in %.0f ms, %d files, %d keys"), *Lang, Job.Ms, Job.Files,
+			Job.Table.Num());
+		FCachedTable& Out = Tables().Add(Lang);
+		Out.Signature = MoveTemp(Job.Signature);
+		Out.Table = MoveTemp(Job.Table);
+		return Out.Table;
 	}
 }
 
@@ -190,18 +317,42 @@ namespace LyudText
 		return *GLanguage.load();
 	}
 
+	void Prefetch()
+	{
+		if (!IsInGameThread())
+		{
+			return;
+		}
+		// the current language and Russian, its fallback for a key it lacks
+		const FString Lang = Language();
+		const FString Langs[2] = { Lang, FString(TEXT("ru")) };
+		for (int32 I = 0; I < (Lang == TEXT("ru") ? 1 : 2); ++I)
+		{
+			if (!Tables().Contains(Langs[I]))
+			{
+				StartTableJob(Langs[I], FString());
+			}
+		}
+	}
+
 	void Reload()
 	{
-		Tables().Reset();
 		Missing().Reset();
+		// every table already read is re-checked on a worker (re-parsed only if one of its files changed); one still being read
+		// stays as it is. Language switches keep working: the new language is not cached, so Prefetch starts it.
+		for (const TPair<FString, FCachedTable>& KV : Tables())
+		{
+			StartTableJob(KV.Key, KV.Value.Signature.IsEmpty() ? FString(TEXT("-")) : KV.Value.Signature);
+		}
+		Prefetch();
 	}
 
 	FText Get(const FString& Key, const TArray<FStringFormatArg>& Args)
 	{
-		const FString* Found = TextTable(Language()).Find(Key);
+		const FString* Found = Table(Language()).Find(Key);
 		if (!Found)
 		{
-			Found = TextTable(TEXT("ru")).Find(Key);
+			Found = Table(TEXT("ru")).Find(Key);
 		}
 		if (!Found)
 		{
@@ -231,4 +382,36 @@ namespace LyudText
 			ULyudPrefetch::Ready(WorldContext, FString::Printf(TEXT("/Game/Voice/ru/V_%s.V_%s"), *Name, *Name));
 		}
 	}
+
+	void CoolVoice(const UObject* WorldContext, const FString& Key, const FString* InLanguage)
+	{
+		// ULyudPrefetch held every warmed line until the world ended: an evening of talk kept hundreds of voices in memory
+		const FString Name = Key.Replace(TEXT("."), TEXT("_"));
+		const FString Lang = InLanguage ? *InLanguage : Language();
+		ULyudPrefetch::Release(WorldContext, FString::Printf(TEXT("/Game/Voice/%s/V_%s.V_%s"), *Lang, *Name, *Name));
+		if (Lang != TEXT("ru"))
+		{
+			ULyudPrefetch::Release(WorldContext, FString::Printf(TEXT("/Game/Voice/ru/V_%s.V_%s"), *Name, *Name));
+		}
+	}
+}
+
+namespace
+{
+	/** The engine is up: start reading the tables before the first map loads (the language from the ini or the command line, and
+	 *  Russian; a saved language set later at the first level start is started by LyudSettings::ApplySaved).
+	 *  OnPostEngineInit, not EDelayedRegisterRunPhase::EndOfEngineInit: a packaged game browses to its default map in
+	 *  GEngine->Start(), which FEngineLoop::Init runs after OnPostEngineInit and before EndOfEngineInit, so EndOfEngineInit
+	 *  came after the first level had already asked for its words. The binding itself is made at StartOfEnginePreInit (or at
+	 *  once when the module DLL loads later, in the editor): FCoreDelegates is not safe to touch from a static constructor. */
+	FDelayedAutoRegisterHelper GPrefetchAtEngineInit(EDelayedRegisterRunPhase::StartOfEnginePreInit, []()
+	{
+		FCoreDelegates::OnPostEngineInit.AddLambda([]()
+		{
+			if (IsInGameThread() && !IsRunningCommandlet())     // not for the cook
+			{
+				LyudText::Prefetch();
+			}
+		});
+	});
 }

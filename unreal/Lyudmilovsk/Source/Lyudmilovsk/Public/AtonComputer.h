@@ -4,6 +4,7 @@
 #include "Components/WidgetComponent.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "AtonComputer.generated.h"
 
 class AHeroSeat;
@@ -121,7 +122,7 @@ private:
 
 /** Spawns the AtonComputer in front of the HeroSeat when a level has a seat but no computer. */
 UCLASS()
-class LYUDMILOVSK_API UAtonOSSubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API UAtonOSSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

@@ -31,5 +31,8 @@ protected:
 private:
 	TWeakObjectPtr<ABirdPawn> Pawn;
 	TArray<FText> Hints;
-	FText Returning, AirPods, EnergyLabel;
+	FText Returning, AirPods, EnergyLabel, HintTitle, Danger;
+	/** The note last shown and its words: a note stays up for seconds, so it is looked up when it changes, not every paint. */
+	mutable FString NoteKey;
+	mutable FText NoteText;
 };

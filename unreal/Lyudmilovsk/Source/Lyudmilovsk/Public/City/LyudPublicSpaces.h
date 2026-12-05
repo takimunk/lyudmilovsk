@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "LyudSave.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudPublicSpaces.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -77,6 +78,12 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Cascade;
 	UPROPERTY(Transient) TArray<TObjectPtr<class ALyudFountain>> Fountains;
 	TArray<TPair<float, int32>> NearLamps;
+	/** The lamp (an index into LampHeads) each pooled light shows, INDEX_NONE when free: lamps keep their light. */
+	TArray<int32> PoolLamp;
+	/** Scratch for UpdatePool, one per lamp: 1 wanted and not lit yet, 2 lit by the light it had. Zero between calls. */
+	TArray<uint8> LampWant;
+	/** lyud.City.StreetLights at the last pool update: a change re-picks the lamps even with the camera still. */
+	int32 PoolUse = -1;
 	TWeakObjectPtr<AProceduralForest> Forest;
 	TWeakObjectPtr<ALyudFairRides> Rides;
 	TArray<TWeakObjectPtr<AProceduralPlant>> Plants;
@@ -99,6 +106,7 @@ private:
 	void UpdateNight(bool bForce);
 	void UpdateSeason(bool bForce);
 	void UpdatePool();
+	static float LampBaseIntensity(FName Kind);
 };
 
 /**
@@ -191,7 +199,7 @@ struct FLyudPublicSpot
  *   S->Release(Bench, this);
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudPublicSpotsSubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudPublicSpotsSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

@@ -141,6 +141,11 @@ public:
 	TArray<float> HallTimer;
 	TArray<bool> CabinNear;
 	int32 HallLine = 0;
+	/** Each station's room loop (FurnishVestibule) by station index: it plays only while the viewer is within its reach. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UAudioComponent>> HallLoops;
+	/** The language the halls' three announcements were asked to load in the background for (held, they come round again
+	 *  and again; a new language warms its own voices). */
+	const FString* HallVoicesLanguage = nullptr;
 
 private:
 	UPROPERTY(Transient) TObjectPtr<ULyudTransportSubsystem> Transport;
@@ -274,7 +279,6 @@ public:
 	void Setup(ALyudCableway* Way, int32 Index, int32 Number, const FText& Name, const FLinearColor& LineColor);
 	/** Grip on the rope at G (world), heading Dir; Door 0..1; the board's text. */
 	void Drive(const FVector& Grip, const FVector& Dir, float Door, float DeltaTime, float PitchDeg = 0.f, float RollDeg = 0.f);
-	void SetBoard(const FText& Line1, const FText& Line2);
 	/** The rope's height over the cabin's floor (kit.json cabin.grip; network.json rope_over_deck matches it). */
 	static float GripOverFloor();
 	/** Is P inside (the cabin's own volume)? */
@@ -298,6 +302,8 @@ public:
 	UPROPERTY(Transient) TArray<TObjectPtr<UWidgetComponent>> Plates;
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "Cabin") TArray<TObjectPtr<UWidgetComponent>> Posters;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Hum;
+	/** The pitch last sent to Hum (ULyudTransportSubsystem sends it only when the cabin's speed changes it). */
+	float HumPitch = -1.f;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> InsideParts;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Hanger;
 	UPROPERTY(Transient) TObjectPtr<UBoxComponent> Gate;
@@ -305,7 +311,6 @@ public:
 	int32 Index = -1;
 	/** 0 shut .. 1 open. */
 	UPROPERTY(BlueprintReadOnly, Category = "Cabin") float Door = 0.f;
-	FText BoardA, BoardB;
 	bool bVisibleNear = true;
 
 	static constexpr float Length = 380.f;      // cm, along the rope (the kit's egg is 3.9 x 2.2 m)

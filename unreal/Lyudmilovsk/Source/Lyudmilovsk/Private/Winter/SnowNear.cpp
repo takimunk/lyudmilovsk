@@ -54,7 +54,12 @@ namespace
 	float SnowNearGroundAt(const UWorld* World, double X, double Y, double Z, bool& bOk, float& OutTop)
 	{
 		OutTop = -1e9f;
-		TArray<FHitResult> Hits;
+		// Cells are traced a few dozen per frame and a whole window on a recentre, so the game thread reuses one hit
+		// list instead of allocating a fresh one for every cell. Any other thread keeps its own local list.
+		static TArray<FHitResult> GameThreadHits;
+		TArray<FHitResult> LocalHits;
+		TArray<FHitResult>& Hits = IsInGameThread() ? GameThreadHits : LocalHits;
+		Hits.Reset();
 		World->LineTraceMultiByObjectType(Hits, FVector(X, Y, Z + 8000.0), FVector(X, Y, Z - 8000.0), FCollisionObjectQueryParams(ECC_WorldStatic),
 			FCollisionQueryParams(SCENE_QUERY_STAT(LyudSnowNear), true));
 		Hits.Sort([](const FHitResult& A, const FHitResult& B) { return A.Distance < B.Distance; });
@@ -108,6 +113,21 @@ ALyudSnowNear::ALyudSnowNear()
 	RawTop.SetNumZeroed(GroundN * GroundN);
 	RawOk.SetNumZeroed(GroundN * GroundN);
 	TrailUsed.SetNumZeroed(TrailTiles * TrailTiles);
+}
+
+void ALyudSnowNear::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// the targets are assets that M_SnowNear and M_Ground keep loaded all year: left at 1200 x 1200 they would hold their
+	// memory through the summer after this actor is gone (nothing samples them then: NearRect is cleared when it hides)
+	if (GroundRT)
+	{
+		GroundRT->ResizeTarget(1, 1);
+	}
+	if (TrailRT)
+	{
+		TrailRT->ResizeTarget(1, 1);
+	}
+	Super::EndPlay(EndPlayReason);
 }
 
 int32 ALyudSnowNear::Wrap(double V) const
@@ -686,10 +706,17 @@ void ALyudSnowNear::Drive(ULyudWinterSubsystem& Winter, const FVector& Camera, f
 		}
 	}
 	const double R2 = FMath::Square(HalfCm);
+	// only on the snow itself, as for the hero: not a rider in a cabin or a car over it (a trail of prints followed the
+	// cable car along the ground), nor somebody on a bridge or a balcony
+	auto OnSnow = [&Winter](const FVector& L)
+	{
+		float Surf;
+		return Winter.GetSnowDepthAt(L) > 2.f && Winter.GetSnowSurfaceAt(L, Surf) && L.Z < Surf + LyudWinter::RoofMinCm;
+	};
 	for (TActorIterator<ANpcBody> It(World); It; ++It)
 	{
 		const FVector L = It->GetActorLocation();
-		if (!It->IsHidden() && FVector::DistSquared2D(L, FVector(C, 0.0)) < R2 && Winter.GetSnowDepthAt(L) > 2.f)
+		if (!It->IsHidden() && FVector::DistSquared2D(L, FVector(C, 0.0)) < R2 && OnSnow(L))
 		{
 			Walk(*It, L, FVector::ZeroVector, 68.f, 10.f, 14.f, 6.f, Winter.GetSnowDepthAt(L) * 0.01f, false);
 		}
@@ -697,7 +724,7 @@ void ALyudSnowNear::Drive(ULyudWinterSubsystem& Winter, const FVector& Camera, f
 	for (TActorIterator<AAnimalActor> It(World); It; ++It)
 	{
 		const FVector L = It->GetActorLocation();
-		if (!It->IsHidden() && FVector::DistSquared2D(L, FVector(C, 0.0)) < R2 && Winter.GetSnowDepthAt(L) > 2.f)
+		if (!It->IsHidden() && FVector::DistSquared2D(L, FVector(C, 0.0)) < R2 && OnSnow(L))
 		{
 			Walk(*It, L, FVector::ZeroVector, 26.f, 5.f, 4.5f, 3.5f, Winter.GetSnowDepthAt(L) * 0.01f, false);
 		}

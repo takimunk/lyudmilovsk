@@ -18,6 +18,7 @@
 #include "Sea/LyudSea.h"
 #include "Sound/SoundBase.h"
 #include "UI/LyudUIStyle.h"
+#include "UI/LyudUIText.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -106,7 +107,7 @@ public:
 				[
 					SNew(STextBlock).Font(Font(18)).Justification(ETextJustify::Center).AutoWrapText(true)
 					.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.7f))
-					.Text_Lambda([W]() { return W.IsValid() && !W->GetSubtitleKey().IsEmpty() ? LyudText::Get(W->GetSubtitleKey()) : FText::GetEmpty(); })
+					.Text_Lambda([W, Line = MakeShared<LyudUIText::FKeyedText>()]() { return W.IsValid() ? Line->Get(W->GetSubtitleKey()) : FText::GetEmpty(); })
 					.ColorAndOpacity_Lambda([W]() { return FSlateColor(Bright.CopyWithNewOpacity(W.IsValid() ? W->GetSubtitleAlpha() : 0.f)); })
 				]
 			]
@@ -238,10 +239,38 @@ void ULyudSwimComponent::BeginPlay()
 		B->Reset();
 		B->ResetFor = GetWorld();
 	}
+	// a load puts him where the save had him with a full breath: the air, the choking and a realisation half way through
+	// (it would set the breath free in a game where it was not) belong to the game left behind
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			Air = 1.f;
+			TimeUnder = 0.f;
+			bChoking = false;
+			bLastStraw = false;
+			ChokeTime = 0.f;
+			bRealising = false;
+			RealiseTime = 0.f;
+			bLineStarted = false;
+			SubtitleKey.Reset();
+			SubtitleAlpha = 0.f;
+			SubtitleFor = 0.f;
+			MeterAlpha = 0.f;
+			EnterUnderUntil = 0.0;
+			// a fall before the load is not a plunge into the water the save put him in (he went under with a dive)
+			bWasFalling = false;
+			FallSpeed = 0.f;
+		});
+	}
 }
 
 void ULyudSwimComponent::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		Saves->OnAfterLoad.RemoveAll(this);
+	}
 	ShowHud(false);
 	if (ALyudSea* Sea = ALyudSea::Get(this))
 	{
@@ -680,6 +709,7 @@ void ULyudSwimComponent::UpdateRealise(ACharacter& C, float DeltaTime)
 		{
 			S->PlayVoiceAt(Voice, Eye, 1.f);
 		}
+		LyudText::CoolVoice(this, RealiseLine);
 		SubtitleKey = RealiseLine;
 		SubtitleFor = Voice ? FMath::Max(3.f, Voice->GetDuration() + 0.8f) : 5.5f;
 		OnBreathFree.Broadcast();

@@ -1,4 +1,5 @@
 #include "City/LyudCinema.h"
+#include "LyudStr.h"
 
 #include "CinemaModel.h"
 #include "City/SLyudCityPage.h"
@@ -51,7 +52,6 @@ namespace LyudCinemaImpl
 	constexpr float PortholeCm = 14.f;        // the beam's mouth at the booth
 	constexpr float LooseWalkAway = 3000.f;   // a run he is not seated for ends when he wanders off this far
 
-	FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 	FVector Vec(const double P[3]) { return FVector(P[0], P[1], P[2]); }
 }
 
@@ -109,7 +109,7 @@ bool ULyudCinema::LoadModel()
 	TPimplPtr<LyudFilm::FModel> M = MakePimpl<LyudFilm::FModel>();
 	if (!M->Load(std::string(TCHAR_TO_UTF8(*Text))))
 	{
-		UE_LOG(LogLyudCinema, Warning, TEXT("Cinema: %s"), *LyudCinemaImpl::Str(M->LastError));
+		UE_LOG(LogLyudCinema, Warning, TEXT("Cinema: %s"), *LyudStr::Str(M->LastError));
 		return false;
 	}
 	Model = MoveTemp(M);
@@ -126,7 +126,7 @@ bool ULyudCinema::LoadModel()
 FString ULyudCinema::FilmPath(int32 Film) const
 {
 	return Model && Film >= 0 && Film < (int32)Model->Films.size()
-		? FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / LyudCinemaImpl::FilmsDir / (LyudCinemaImpl::Str(Model->Films[(size_t)Film].Id) + TEXT(".mp4")))
+		? FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / LyudCinemaImpl::FilmsDir / (LyudStr::Str(Model->Films[(size_t)Film].Id) + TEXT(".mp4")))
 		: FString();
 }
 
@@ -221,11 +221,18 @@ bool ULyudCinema::PlayLoose(FName FilmId)
 bool ULyudCinema::StartFilms(int32 Cinema, const TArray<int32>& Films, bool bSeated, bool bLoose)
 {
 	UWorld* World = GetWorld();
-	if (!World)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
+	if (!World || (UI && UI->IsOpen()))
 	{
-		return false;
+		return false;     // another screen is up (a console start): it would hold the keys the run reads
 	}
 	Running = Cinema;
+	// the run holds the screen: E and Esc leave it (Esc no longer opens the pause menu over the hall), a door or another
+	// offer in view does not take them too; let go in Stop
+	if (UI)
+	{
+		UI->SetExternalScreen(this);
+	}
 	Queue = Films;
 	QueueAt = 0;
 	bSeatedRun = bSeated;
@@ -238,7 +245,7 @@ bool ULyudCinema::StartFilms(int32 Cinema, const TArray<int32>& Films, bool bSea
 	if (ULyudWindowLights* Lights = ULyudWindowLights::Get(World))
 	{
 		const int32 N = Lights->SwitchLampsNear(LyudCinemaImpl::Vec(C.Hall), (float)C.HallRadius, LyudCinemaImpl::LampFloorCm, false);
-		UE_LOG(LogLyudCinema, Display, TEXT("Cinema: %d lamps out in %s"), N, *LyudCinemaImpl::Str(C.Plot));
+		UE_LOG(LogLyudCinema, Display, TEXT("Cinema: %d lamps out in %s"), N, *LyudStr::Str(C.Plot));
 	}
 	if (!Player)
 	{
@@ -399,8 +406,8 @@ void ULyudCinema::StartCard()
 		BeamMID->SetScalarParameterValue(TEXT("Intensity"), 0.35f);
 	}
 	ShowCaption(LyudText::Get(TEXT("city.film.title")), LyudText::Get(TEXT("city.film.card"), {
-		FStringFormatArg(LyudText::Get(LyudCinemaImpl::Str(F.Title)).ToString()),
-		FStringFormatArg(LyudText::Get(LyudCinemaImpl::Str(F.Maker)).ToString()),
+		FStringFormatArg(LyudText::Get(LyudStr::Str(F.Title)).ToString()),
+		FStringFormatArg(LyudText::Get(LyudStr::Str(F.Maker)).ToString()),
 		FStringFormatArg(FString::FromInt(F.Year)) }));
 }
 
@@ -435,7 +442,7 @@ void ULyudCinema::EndFilm(bool bWatched)
 {
 	if (QueueAt >= 0 && QueueAt < Queue.Num() && bWatched)
 	{
-		const FName Id(*LyudCinemaImpl::Str(Model->Films[(size_t)Queue[QueueAt]].Id));
+		const FName Id(*LyudStr::Str(Model->Films[(size_t)Queue[QueueAt]].Id));
 		// every film watched to its end (quests, the diary's day: docs/diary.md)
 		ULyudQuests::Notify(this, TEXT("film_watched"), Id.ToString());
 		if (!SeenFilms.Contains(Id))
@@ -444,7 +451,7 @@ void ULyudCinema::EndFilm(bool bWatched)
 			int32 Seen = 0;
 			for (const LyudFilm::FFilm& F : Model->Films)
 			{
-				Seen += SeenFilms.Contains(FName(*LyudCinemaImpl::Str(F.Id))) ? 1 : 0;
+				Seen += SeenFilms.Contains(FName(*LyudStr::Str(F.Id))) ? 1 : 0;
 			}
 			if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
 			{
@@ -481,6 +488,11 @@ void ULyudCinema::Stop(bool bFinished)
 		Lights->ClearSwitched();
 	}
 	UE_LOG(LogLyudCinema, Display, TEXT("Cinema: the newsreel %s"), bFinished ? TEXT("is over") : TEXT("left"));
+	// let go of the screen before the city's things take the hall back (the feature's page holds it next)
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	{
+		UI->SetExternalScreen(nullptr);
+	}
 	if (!bLooseRun)
 	{
 		if (ULyudCityThings* Things = ULyudCityThings::Get(this))
@@ -534,8 +546,10 @@ void ULyudCinema::Tick(float DeltaTime)
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
+	const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(World);
 	const bool bKey = PC && GFrameCounter != StartFrame && (PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::Escape));
-	if (!Hero || !PC || bKey || (UI && UI->IsOpen()) || (bSeatedRun && !Hero->IsSeated())
+	// (the run's own hold of the screen is not "a screen up": only the game screen or a shop over it)
+	if (!Hero || !PC || bKey || (UI && UI->IsShopOpen()) || (GameScreen && GameScreen->IsOpen()) || (bSeatedRun && !Hero->IsSeated())
 		|| (!bSeatedRun && FVector::Dist(Hero->GetActorLocation(), StartAt) > LyudCinemaImpl::LooseWalkAway))
 	{
 		Stop(false);
@@ -559,11 +573,11 @@ void ULyudCinema::Tick(float DeltaTime)
 		{
 			Phase = EPhase::Playing;
 			LastProgress = Now;
-			UE_LOG(LogLyudCinema, Display, TEXT("Cinema: %s, %.0f s"), *LyudCinemaImpl::Str(F.Id), Duration);
+			UE_LOG(LogLyudCinema, Display, TEXT("Cinema: %s, %.0f s"), *LyudStr::Str(F.Id), Duration);
 		}
 		else if (Now - PhaseStart > LyudCinemaImpl::OpenTimeout)
 		{
-			UE_LOG(LogLyudCinema, Warning, TEXT("Cinema: %s did not start in %.0f s: skipped"), *LyudCinemaImpl::Str(F.Id), LyudCinemaImpl::OpenTimeout);
+			UE_LOG(LogLyudCinema, Warning, TEXT("Cinema: %s did not start in %.0f s: skipped"), *LyudStr::Str(F.Id), LyudCinemaImpl::OpenTimeout);
 			EndFilm(false);
 		}
 		return;
@@ -586,13 +600,16 @@ void ULyudCinema::Tick(float DeltaTime)
 		PlayedShare = Share;
 	}
 	const int32 Line = LyudFilm::FModel::LectorAt(F, Share, LyudFilm::FModel::HoldShare((float)Duration, LyudCinemaImpl::LineSeconds));
-	if (Line != Caption)
+	// (a language switched in the menu mid-film redraws the line on screen too)
+	static FString CaptionLang;
+	if (Line != Caption || (Line >= 0 && CaptionLang != LyudText::Language()))
 	{
 		Caption = Line;
+		CaptionLang = LyudText::Language();
 		if (Line >= 0)
 		{
-			ShowCaption(LyudText::Get(LyudCinemaImpl::Str(F.Title)), LyudText::Get(TEXT("city.film.lector"),
-				{ FStringFormatArg(LyudText::Get(LyudCinemaImpl::Str(F.Lector[(size_t)Line].Key)).ToString()) }));
+			ShowCaption(LyudText::Get(LyudStr::Str(F.Title)), LyudText::Get(TEXT("city.film.lector"),
+				{ FStringFormatArg(LyudText::Get(LyudStr::Str(F.Lector[(size_t)Line].Key)).ToString()) }));
 		}
 		else
 		{
@@ -616,15 +633,15 @@ FString ULyudCinema::Status()
 	for (int32 I = 0; I < (int32)Model->Films.size(); ++I)
 	{
 		const LyudFilm::FFilm& F = Model->Films[(size_t)I];
-		S += FString::Printf(TEXT("  %-20s %d  %s%s\n"), *LyudCinemaImpl::Str(F.Id), F.Year,
+		S += FString::Printf(TEXT("  %-20s %d  %s%s\n"), *LyudStr::Str(F.Id), F.Year,
 			IFileManager::Get().FileExists(*FilmPath(I)) ? TEXT("fetched") : TEXT("MISSING"),
-			SeenFilms.Contains(FName(*LyudCinemaImpl::Str(F.Id))) ? TEXT(", seen") : TEXT(""));
+			SeenFilms.Contains(FName(*LyudStr::Str(F.Id))) ? TEXT(", seen") : TEXT(""));
 	}
 	const TArray<int32> Day = TodaysFilms(0);
 	S += TEXT("  today:");
 	for (int32 I : Day)
 	{
-		S += TEXT(" ") + LyudCinemaImpl::Str(Model->Films[(size_t)I].Id);
+		S += TEXT(" ") + LyudStr::Str(Model->Films[(size_t)I].Id);
 	}
 	return S;
 }

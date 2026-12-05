@@ -116,6 +116,9 @@ namespace LyudCity
 		/** The kinds of the rumours about the hero going round now (ULyudTownRumours, docs/town_rumours.md): the lines' "rumour"
 		 *  condition. Null: none known (a "rumour" line then fails, a "!kind" line holds). */
 		const std::vector<std::string>* Rumours = nullptr;
+		/** Where the quests are now (ULyudQuests): "<quest>" while it is on, "<quest>.<stage>" for its stage, "<quest>.done"
+		 *  once finished: the lines' "quest" condition. Null: none known (a "quest" line then fails, a "!..." line holds). */
+		const std::set<std::string>* Quests = nullptr;
 	};
 
 	/** Is Hour inside [Open, Close)? Close below Open runs past midnight; Close - Open >= 24 is always. */
@@ -205,6 +208,9 @@ namespace LyudCity
 		/** "flag": names of the game's flags (FModel::SetFlag: the cruise's "cruise_aboard", "cruise_ev_dinner1"...) that must
 		 *  all be set; "!name": must not be set (empty: no condition). */
 		std::vector<std::string> Flags;
+		/** "quest": "<quest>" (on), "<quest>.<stage>" (on at that stage), "<quest>.done" (finished); "!...": not so (empty: no
+		 *  condition). A topic that moves a quest on is offered only at the stage it moves (a stamp got before the quest began). */
+		std::string Quest;
 
 		bool IsFestive() const { return Festival == EFestivalCond::Any || Festival == EFestivalCond::Ids; }
 
@@ -277,6 +283,10 @@ namespace LyudCity
 				return false;
 			}
 			if (!Heard.empty() && !HasName(HeardSet, Heard))
+			{
+				return false;
+			}
+			if (!Quest.empty() && !HasName(W.Quests, Quest))
 			{
 				return false;
 			}
@@ -387,6 +397,11 @@ namespace LyudCity
 		std::string Id;
 		std::string Title;
 		std::vector<std::string> Pieces;
+		/** Per piece (docs/city_interiors.md "Piece names"): its name's key; the key of its clue, if it has one; the plot of
+		 *  the thing that gives it ("" none). Each as long as Pieces, or empty. */
+		std::vector<std::string> Names;
+		std::vector<std::string> Hints;
+		std::vector<std::string> Where;
 		FReward Reward;
 	};
 	/** A collection as the diary's page shows it: its slots in the data's order (filled or empty) and what it gave. */
@@ -1554,6 +1569,21 @@ namespace LyudCity
 						C.Pieces.push_back(P.Str);
 					}
 				}
+				// the pieces' names, clues and places, kept in step with the pieces ("" where the data has none)
+				for (const char* PerPiece : { "names", "hints", "where" })
+				{
+					std::vector<std::string>& Into = PerPiece[0] == 'n' ? C.Names : PerPiece[0] == 'h' ? C.Hints : C.Where;
+					const LyudJson::FValue& List = Field.second[PerPiece];
+					if (List.Items.empty())
+					{
+						continue;
+					}
+					for (size_t PieceAt = 0; PieceAt < C.Pieces.size(); ++PieceAt)
+					{
+						const LyudJson::FValue* Item = PieceAt < List.Items.size() ? &List.Items[PieceAt] : nullptr;
+						Into.push_back(Item && Item->Type == LyudJson::FValue::String ? Item->Str : std::string());
+					}
+				}
 				const LyudJson::FValue& Rw = Field.second["reward"];
 				C.Reward.Name = Rw["name"].S();
 				C.Reward.Note = Rw["note"].S();
@@ -2238,6 +2268,30 @@ namespace LyudCity
 			}
 			return Out;
 		}
+		/** After a load: a "once" topic offered only at one quest stage ("quest": "<quest>.<stage>") that is heard while its quest
+		 *  is still at that stage was heard before the gate existed, while the quest lagged (sand.discharge with all nine stamps):
+		 *  hearing it at its stage moves the quest on, so it is unheard again to be said once more. Returns how many. */
+		int UnhearStuckOnceTopics(const std::set<std::string>& QuestsNow)
+		{
+			int N = 0;
+			for (const FTopic& T : Topics)
+			{
+				const std::string& Q = T.When.Quest;
+				if (!T.bOnce || Q.empty() || Q[0] == '!' || Q.find('.') == std::string::npos
+					|| (Q.size() >= 5 && Q.compare(Q.size() - 5, 5, ".done") == 0)
+					|| !FLine::HasName(&QuestsNow, Q) || Heard.erase(T.Id) == 0)
+				{
+					continue;
+				}
+				++N;
+				const std::string Page = "topic:" + T.Id + "|";
+				for (auto It = OnceShown.begin(); It != OnceShown.end();)
+				{
+					It = It->compare(0, Page.size(), Page) == 0 ? OnceShown.erase(It) : std::next(It);
+				}
+			}
+			return N;
+		}
 		/** Developer mode: every topic unheard again (and its "once" lines shown again). */
 		void ForgetTopics()
 		{
@@ -2726,8 +2780,8 @@ namespace LyudCity
 		}
 
 		/** Is this act a screen show (a film, a play, the TV: the page in the screen style, its line as subtitles)? */
-		/** A show to watch from a seat (a telescope's "scope..." is looked into, not watched). */
-		static bool IsScreen(const FAct& A) { return !A.Screen.empty() && A.Screen.rfind("scope", 0) != 0; }
+		/** A show to watch from a seat (a telescope's "scope..." is looked into, the cable car's "diagram" looked at, not watched). */
+		static bool IsScreen(const FAct& A) { return !A.Screen.empty() && A.Screen.rfind("scope", 0) != 0 && A.Screen != "diagram"; }
 		/** Does the hero sit on the thing itself (a seat, a bed, or anything with a seat height: the cinema's hall seats)? */
 		static bool IsSeatThing(const FThing& T) { return T.Kind == "seat" || T.Kind == "bed" || T.Props.count("height") > 0; }
 
@@ -3011,6 +3065,8 @@ namespace LyudCity
 		bool IsRead(const std::string& TextId) const { return ReadAt.count(TextId) > 0; }
 		/** The texts read to the end: text id -> the plot (where). */
 		const std::map<std::string, std::string>& GetReadAt() const { return ReadAt; }
+		/** The page each text opened was left on (text id -> page, from 0): the diary's «Прочитанное» shows the ones begun. */
+		const std::map<std::string, int>& GetBookAt() const { return BookAt; }
 		int CountRead() const
 		{
 			int N = 0;
@@ -3792,6 +3848,25 @@ namespace LyudCity
 		}
 		/** Developer mode: today's counts start over. */
 		void ResetToday() { Today.clear(); }
+		/** A run taken back (a paid bed left before the hour was chosen): its use today and in all no longer count. */
+		void Uncount(int Act, long long Day)
+		{
+			if (Act < 0 || Act >= (int)Acts.size())
+			{
+				return;
+			}
+			const std::string& Id = Acts[(size_t)Act].Id;
+			const auto ItToday = Today.find(Id);
+			if (Day == CountDay && ItToday != Today.end() && ItToday->second > 0)
+			{
+				ItToday->second -= 1;
+			}
+			const auto ItUses = Uses.find(Id);
+			if (ItUses != Uses.end() && ItUses->second > 0)
+			{
+				ItUses->second -= 1;
+			}
+		}
 		/** A new game: nothing used, nothing read. */
 		void ResetState()
 		{
@@ -4871,6 +4946,7 @@ namespace LyudCity
 			Line.Heard = L["heard"].S();
 			Line.Stay = L["stay"].S();
 			Line.Rumour = L["rumour"].S();
+			Line.Quest = L["quest"].S();
 			FLine::ReadFlags(L["flag"], Line.Flags);
 		}
 

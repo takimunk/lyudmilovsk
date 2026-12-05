@@ -1,4 +1,5 @@
 #include "Plants/ProceduralPlant.h"
+#include "World/LyudDrawDistance.h"
 #include "NpcDialogue.h"
 #include "Winter/LyudWinter.h"
 
@@ -23,23 +24,86 @@
 #include "Plants/TreeBakeCache.h"
 #include "StaticMeshResources.h"
 #include "UObject/ConstructorHelpers.h"
+#include "UObject/Package.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/ScopeExit.h"
+
+/**
+ * A plant whose bake only shows from at least this far is baked without LOD 0. LOD 0 shows nearer than 15 m (to the naked
+ * eye), so any lone tree that turns into its bake beyond that never draws it, and LOD 0 is most of a bake (a grown maple's
+ * 4-LOD bake is ~30 MB): the town's 98 street maples (summary at 35 m) held 2.5 GB of bakes, mostly LOD 0 nobody saw, at every
+ * graphics level (memreport 2026-12-04, Low: 17.3 GB footprint). Through the binoculars (up to x4.2) a tree 35-63 m away may
+ * show its LOD 1 where LOD 0 would have been picked; 100 m here gives the old behaviour.
+ */
+static TAutoConsoleVariable<float> CVarPlantFarOnlyBakeM(TEXT("lyud.Plants.FarOnlyBakeM"), 30.f,
+	TEXT("A lone plant whose bake shows only beyond this many metres is baked without LOD 0 (100 = old behaviour, memory heavy)."), ECVF_Default);
+
+/**
+ * The nearest LOD such a far-only bake keeps: 1 (the default) drops LOD 0 only; 2 (graphics levels: Foliage, Low) drops LOD 1
+ * too, the bigger part of what is left (branches to the first order, a third of LOD 0's leaf clusters, against LOD 2's
+ * cards). The bake's LOD 1 shows from the summary distance (35 m for the town's trees) to 55 m, at Low's
+ * r.StaticMeshLODDistanceScale 1.4 only to 39 m, so at Low LOD 2 takes those few metres; LOD 2 and 3 cast no shadow (from
+ * the bake's LOD 2 on, PlantMeshes), so these trees' shadows end at the summary distance too: shadow draws the render thread
+ * saves with the memory. Read when a plant asks for its bake: a change of level reaches each tree at its next re-shape.
+ */
+static TAutoConsoleVariable<int32> CVarPlantFarBakeFirstLod(TEXT("lyud.Plants.FarBakeFirstLod"), 1,
+	TEXT("A lone plant baked without its near LODs (lyud.Plants.FarOnlyBakeM) keeps LOD 1 (1) or starts at LOD 2 (2; less memory, no shadow beyond its summary distance). Graphics levels: Foliage."), ECVF_Scalability);
 
 static TAutoConsoleVariable<float> CVarPlantShapeBudget(TEXT("lyud.Plants.ShapeBudgetMs"), 3.f,
 	TEXT("Milliseconds a frame the live plants spend re-shaping (one always runs); the rest wait for the next frames. Running past a garden turned dozens from their bake to the full shape in one frame: a freeze of a minute. Graphics levels: Foliage."), ECVF_Scalability);
 
 namespace
 {
-	/** A herb's leaf texture and flower atlas depend on its species only: painted once and shared by every plant of the
-	 *  species (each plant's own UPROPERTY keeps it alive; the entry goes stale with the last of them and is painted again). */
-	TMap<FName, TWeakObjectPtr<UTexture2D>> GHerbLeafTextures;
-	TMap<FName, TWeakObjectPtr<UTexture2D>> GHerbFlowerAtlases;
-	/** The veins of a plain-leaved herb's blade (a species with no leaf texture of its own): shared the same way; the plant's
-	 *  leaf material keeps it alive. */
-	TMap<FName, TWeakObjectPtr<UTexture2D>> GHerbLeafDetails;
-	/** The fruit skin's noise and dots are the same for every tree: painted once, kept alive by each plant's own UPROPERTY. */
+	/**
+	 * The fruit skin's noise and dots are the same for every tree: painted once in the transient package and rooted (a
+	 * 128 px texture), not built inside the first plant that asked and lost with it, then painted again by the next one.
+	 */
 	TWeakObjectPtr<UTexture2D> GFruitDetail;
+
+	/**
+	 * A tree's leaf cluster, single falling leaf, fruit, blossom cluster and blossom atlas depend on its species only (none
+	 * takes the seed): every plant built its own before, the town's 98 street maples 98 identical copies of each. Built
+	 * once per species in the transient package (no plant's lifetime pins it) and shared. Rooted for the whole game: they are
+	 * small (a few hundred triangles, a 256 px atlas, one set per species of the library), and when only the plants kept them
+	 * alive, the last live tree of a species going (a forest's live trees come and go with the camera) let the garbage
+	 * collector take them and the next one built them again, every time the route passed that way.
+	 */
+	TMap<FName, TWeakObjectPtr<UStaticMesh>> GLeafClusters;
+	TMap<FName, TWeakObjectPtr<UStaticMesh>> GSingleLeaves;
+	TMap<FName, TWeakObjectPtr<UStaticMesh>> GFruits;
+	TMap<FName, TWeakObjectPtr<UStaticMesh>> GBlossoms;
+	TMap<FName, TWeakObjectPtr<UTexture2D>> GBlossomAtlases;
+
+	template <typename T, typename FBuild>
+	T* SharedBySpecies(TMap<FName, TWeakObjectPtr<T>>& Cache, FName Species, FBuild Build)
+	{
+		if (T* Found = Cache.FindRef(Species).Get())
+		{
+			return Found;
+		}
+		T* Made = Build(GetTransientPackage());
+		if (Made)
+		{
+			Made->AddToRoot();
+		}
+		Cache.Add(Species, Made);
+		return Made;
+	}
+
+	/**
+	 * The distance beyond which a lone tree stands still, cm: the forests' own (lyud.Forest.WindDistance, per graphics
+	 * level), so a street tree and a forest tree at the same range look alike. A swaying tree that casts a shadow
+	 * invalidates its virtual shadow map pages every frame; a still one is drawn into the cache once. Looked up once
+	 * (FindConsoleVariable builds a string); 0 when the knob is missing or 0 (wind everywhere, as before).
+	 */
+	int32 TreeWindDistance()
+	{
+		static IConsoleVariable* const Knob = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Forest.WindDistance"));
+		return Knob ? FMath::Max(0, FMath::RoundToInt(Knob->GetFloat() * 100.f)) : 0;
+	}
+
+	/** A bed plant, pot or hedge flutters only this near, cm: a quarter-strength leaf flutter is sub-pixel well before it. */
+	constexpr int32 HerbWindDistance = 3000;
 
 	/**
 	 * A herb's state: by its age and the day, or pinned to a growth (AProceduralPlant::SetGrowth, Growth >= 0); withered:
@@ -80,21 +144,23 @@ namespace
 
 	void SetInstances(UInstancedStaticMeshComponent* ISM, const TArray<FTransform>& T)
 	{
+		// ClearInstances resends the component's render state even when it holds nothing: a far tree's every re-shape emptied
+		// its ten empty leaf, litter, fruit and bloom components again (and a herb's tree parts)
+		if (T.IsEmpty() && ISM->GetInstanceCount() == 0)
+		{
+			return;
+		}
 		ISM->ClearInstances();
 		if (!T.IsEmpty())
 		{
 			ISM->AddInstances(T, false, false, false);
+			// those with an end cull (the blossoms) drop out whole beyond it
+			LyudDraw::FitInstanced(ISM);
 		}
 	}
 
 	/** Camera distances where a lone plant's far bake drops to its LOD 1, 2 and 3, m. */
 	const FVector FarBakeLods(15.0, 55.0, 150.0);
-	/**
-	 * A plant whose bake only shows from at least this far (cm) is baked without LOD 0. LOD 0 shows nearer than 15 m, or
-	 * while the tree fills 0.9 of the view; through the hero's strongest zoom (x0.3 of a 90 degree view: 4.2 times nearer)
-	 * and for the widest crown (a 21 m sphere) that is under 100 m.
-	 */
-	constexpr float FarOnlyBakeDistance = 10000.f;
 
 	int32 NumTriangles(const UStaticMesh* Mesh)
 	{
@@ -150,6 +216,9 @@ AProceduralPlant::AProceduralPlant()
 		LitterComponents.Add(Litter);
 		UInstancedStaticMeshComponent* Air = MakeInstanced(this, *FString::Printf(TEXT("Falling%d"), K), RootComponent);
 		Air->SetCastShadow(false);
+		// the falling leaves move every frame: out of the distance fields and Lumen's scene (perf checklist)
+		Air->bAffectDistanceFieldLighting = false;
+		Air->bAffectDynamicIndirectLighting = false;
 		FallingComponents.Add(Air);
 	}
 
@@ -339,8 +408,8 @@ int32 AProceduralPlant::FarBakeFirstLod() const
 	// of MB for a grown tree, held once per lone tree for the whole game) never shows and is not made. A tree drawn baked
 	// at any distance (forced, a species that prefers its bake, a preview's ShowAt) has all four, as in the editor.
 	const UWorld* World = GetWorld();
-	const bool bFarOnly = World && World->IsGameWorld() && !bForceSummary && !bFullBake && !GetSpecies().bPreferBake && SummaryDistance >= FarOnlyBakeDistance;
-	return bFarOnly ? 1 : 0;
+	const bool bFarOnly = World && World->IsGameWorld() && !bForceSummary && !bFullBake && !GetSpecies().bPreferBake && SummaryDistance >= 100.f * CVarPlantFarOnlyBakeM.GetValueOnGameThread();
+	return bFarOnly ? FMath::Clamp(CVarPlantFarBakeFirstLod.GetValueOnGameThread(), 1, 2) : 0;
 }
 
 void AProceduralPlant::EnsureMeshes()
@@ -406,27 +475,31 @@ void AProceduralPlant::EnsureMeshes()
 		BarkAlbedo = Albedo;
 		BarkNormal = Normal;
 		LeafDetail = Detail ? Detail : PlantMeshes::BuildLeafDetail(this, S.Leaf);
-		LeafMesh = PlantMeshes::BuildLeafCluster(this, S);
+		LeafMesh = SharedBySpecies(GLeafClusters, S.Name, [&S](UObject* Outer) { return PlantMeshes::BuildLeafCluster(Outer, S); });
 		SummaryCrown->SetStaticMesh(S.bConicalCrown && CrownCone ? CrownCone.Get() : CrownEllipsoid.Get());
-		SingleLeafMesh = PlantMeshes::BuildSingleLeaf(this, S);
+		SingleLeafMesh = SharedBySpecies(GSingleLeaves, S.Name, [&S](UObject* Outer) { return PlantMeshes::BuildSingleLeaf(Outer, S); });
 		if (!FruitDetail)
 		{
 			FruitDetail = GFruitDetail.Get();
 			if (!FruitDetail)
 			{
-				FruitDetail = PlantMeshes::BuildFruitDetail(this);
+				FruitDetail = PlantMeshes::BuildFruitDetail(GetTransientPackage());
+				if (FruitDetail)
+				{
+					FruitDetail->AddToRoot();
+				}
 				GFruitDetail = FruitDetail.Get();
 			}
 		}
 		if (S.FruitSize > 0.f)
 		{
-			FruitMesh = PlantMeshes::BuildFruit(this, S);
+			FruitMesh = SharedBySpecies(GFruits, S.Name, [&S](UObject* Outer) { return PlantMeshes::BuildFruit(Outer, S); });
 			FruitComponent->SetStaticMesh(FruitMesh);
 		}
 		if (S.Blossom.Form != EPlantBlossomForm::None)
 		{
-			BloomMesh = PlantMeshes::BuildBlossom(this, S);
-			BloomAtlas = PlantMeshes::BuildBlossomAtlas(this, S.Blossom);
+			BloomMesh = SharedBySpecies(GBlossoms, S.Name, [&S](UObject* Outer) { return PlantMeshes::BuildBlossom(Outer, S); });
+			BloomAtlas = SharedBySpecies(GBlossomAtlases, S.Name, [&S](UObject* Outer) { return PlantMeshes::BuildBlossomAtlas(Outer, S.Blossom); });
 			BloomComponent->SetStaticMesh(BloomMesh);
 			// a flower is a pixel or two beyond ~1000 of its own sizes: not drawn past that
 			const FPlantBlossom& Bl = S.Blossom;
@@ -506,30 +579,10 @@ void AProceduralPlant::ApplyHerb(float Age, float Day)
 		PendingDrops.Reset();
 		Skeleton = FPlantSkeleton();
 		LeafMesh = nullptr;
-		UTexture2D* SharedLeaf = GHerbLeafTextures.FindRef(S.Name).Get();
-		if (!SharedLeaf)
-		{
-			SharedLeaf = PlantHerbs::BuildLeafTexture(this, S);          // null for a species with plain leaves
-			if (SharedLeaf)
-			{
-				GHerbLeafTextures.Add(S.Name, SharedLeaf);
-			}
-		}
-		HerbLeafTexture = SharedLeaf;
-		UTexture2D* SharedFlower = nullptr;
-		if (S.Herb.Flower != EPlantFlowerForm::None)
-		{
-			SharedFlower = GHerbFlowerAtlases.FindRef(S.Name).Get();
-			if (!SharedFlower)
-			{
-				SharedFlower = PlantHerbs::BuildFlowerAtlas(this, S);
-				if (SharedFlower)
-				{
-					GHerbFlowerAtlases.Add(S.Name, SharedFlower);
-				}
-			}
-		}
-		HerbFlowerAtlas = SharedFlower;
+		// a herb's leaf texture and flower atlas depend on its species only: painted once and shared with every bed plant,
+		// grass patch and forest floor kind of the species (each plant's own UPROPERTY keeps them alive)
+		HerbLeafTexture = PlantHerbs::SharedLeafTexture(S);          // null for a species with plain leaves
+		HerbFlowerAtlas = S.Herb.Flower != EPlantFlowerForm::None ? PlantHerbs::SharedFlowerAtlas(S) : nullptr;
 		HerbMaterials.Reset();
 		for (int32 K = 0; K < PlantHerbs::NumSlots; K++)
 		{
@@ -543,12 +596,7 @@ void AProceduralPlant::ApplyHerb(float Age, float Day)
 		if (!LeafVeins)
 		{
 			// plain leaves: the blade's veins, one texture per species (every bed plant painted its own before)
-			LeafVeins = GHerbLeafDetails.FindRef(S.Name).Get();
-			if (!LeafVeins)
-			{
-				LeafVeins = PlantMeshes::BuildLeafDetail(this, S.Leaf);
-				GHerbLeafDetails.Add(S.Name, LeafVeins);
-			}
+			LeafVeins = PlantMeshes::SharedLeafDetail(S);
 		}
 		HerbMaterials[PlantHerbs::Leaves]->SetTextureParameterValue(TEXT("LeafDetail"), LeafVeins);
 		HerbMaterials[PlantHerbs::Stems]->SetVectorParameterValue(TEXT("Color"), S.Herb.StemColour);
@@ -566,6 +614,8 @@ void AProceduralPlant::ApplyHerb(float Age, float Day)
 		Herb->SetCullDistance(Cull);
 		Herb->LDMaxDrawDistance = Cull;
 		Herb->SetCastShadow(true);
+		// its flutter would redraw its virtual shadow map pages every frame out to its cull distance (a hedge: forever)
+		Herb->SetWorldPositionOffsetDisableDistance(HerbWindDistance);
 		BuiltSpecies = Species;
 		BuiltSeed = Seed;
 		HerbKey = 0;
@@ -616,12 +666,25 @@ void AProceduralPlant::ApplyHerb(float Age, float Day)
 	if (bPot || bHedge)
 	{
 		const float HalfH = FMath::Max(0.5f * ((bPot ? PlantHerbs::PotSoilZ(D) : 0.f) + LastHeight * 100.f), 0.5f * D);
-		TrunkCollision->SetCapsuleSize(0.5f * D, HalfH);
-		TrunkCollision->SetRelativeLocation(FVector(0, 0, HalfH));
+		SetTrunkCapsule(0.5f * D, HalfH);
 	}
 	ShownAge = Age;
 	ShownDay = Day;
 	bShownSummary = false;
+}
+
+void AProceduralPlant::SetTrunkCapsule(float Radius, float HalfHeight)
+{
+	// SetCapsuleSize rebuilds the body setup, rescales the physics body, tests overlaps and resends the render state whatever
+	// the values: every re-shape of every plant did it, though a tree's trunk changes size only as it grows (far trees, herbs
+	// and pots re-shaped with the same size nearly always)
+	const FVector2f Want(Radius, HalfHeight);
+	if (Want != TrunkCapsuleShown)
+	{
+		TrunkCapsuleShown = Want;
+		TrunkCollision->SetCapsuleSize(Radius, HalfHeight);
+	}
+	TrunkCollision->SetRelativeLocation(FVector(0, 0, HalfHeight));
 }
 
 void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
@@ -634,6 +697,18 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 	}
 	Herb->SetVisibility(false);
 	EnsureMeshes();
+	// the graphics level's wind distance for every swaying part (checked at each re-shape, never per frame; the setter is
+	// called only when the value differs, so the components are resent once per change of level)
+	{
+		const int32 Wind = TreeWindDistance();
+		if (FarTree->WorldPositionOffsetDisableDistance != Wind)
+		{
+			FarTree->SetWorldPositionOffsetDisableDistance(Wind);
+			Wood->SetWorldPositionOffsetDisableDistance(Wind);
+			BloomComponent->SetWorldPositionOffsetDisableDistance(Wind);
+			for (UInstancedStaticMeshComponent* L : LeafComponents) L->SetWorldPositionOffsetDisableDistance(Wind);
+		}
+	}
 	const FPlantSpecies& S = GetSpecies();
 	const FPlantSeason Season = PlantModel::Season(S, (uint32)Seed, Day);
 	const FPlantSummary Sum = PlantModel::Summary(S, (uint32)Seed, Age, Day);
@@ -703,6 +778,15 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 		LastBloom = 0;
 		if (Far->Version != FarVersion || FarTree->GetStaticMesh() != Far->Mesh)
 		{
+			// the kind drawn till now (another age or FirstLod) may have no other user: the cache lets it go soon unless asked
+			UStaticMesh* Before = FarTree->GetStaticMesh();
+			if (Before && Before != Far->Mesh)
+			{
+				if (UTreeBakeCache* Cache = GetWorld() ? GetWorld()->GetSubsystem<UTreeBakeCache>() : nullptr)
+				{
+					Cache->NoLongerDrawn(Before);
+				}
+			}
 			FarTree->SetStaticMesh(Far->Mesh);
 			FarTree->SetMaterial(0, Far->Wood);
 			FarTree->SetMaterial(1, Far->Leaf);
@@ -758,7 +842,8 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 		LastReach = Out.Reach;
 		if (bWood || WoodAge < 0.f)
 		{
-			UTexture2D* Marks = nullptr;
+			// the plant's mask so far: BuildWood refills it in place rather than making a new one
+			UTexture2D* Marks = ScarMask;
 			WoodMesh = PlantMeshes::BuildWood(this, WoodMesh, Out.Tubes, S.Bark, Age, (uint32)Seed, &Marks);
 			if (Marks)
 			{
@@ -778,8 +863,7 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 	if (S.CrownBox.X > 0.f) R = FMath::Max(R, 45.f * FMath::Min(S.CrownBox.X, S.CrownBox.Y) * FMath::Clamp(Sum.Height / FMath::Max(S.CrownBox.Z, 0.1f), 0.2f, 1.f));
 	if (PotKind() != EPlantPot::None) R = FMath::Max(R, 0.5f * PotSize());
 	const float HalfH = FMath::Clamp(Sum.Height * 50.f, R, 150.f);
-	TrunkCollision->SetCapsuleSize(R, HalfH);
-	TrunkCollision->SetRelativeLocation(FVector(0, 0, HalfH));
+	SetTrunkCapsule(R, HalfH);
 
 	ShownAge = Age;
 	ShownDay = Day;
@@ -890,7 +974,7 @@ void AProceduralPlant::DropFruit(const FPendingFruit& P)
 	HangingKeys.RemoveAt(At);
 	HangingXf.RemoveAt(At);
 	HangingData.RemoveAt(At * N, N);
-	DrawHangingFruit();
+	// the hanging fruit is redrawn once after the frame's drops (Tick), not once per fruit
 	FActorSpawnParameters Sp;
 	Sp.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	AFallenFruit* Fruit = GetWorld()->SpawnActor<AFallenFruit>(World.GetLocation(), World.Rotator(), Sp);
@@ -1010,9 +1094,11 @@ void AProceduralPlant::TickFallingLeaves(float DeltaSeconds)
 		return;
 	}
 	bLandedChanged = false;
-	TArray<FTransform> Air[FPlantSeason::NumBuckets];
+	// members, emptied (not freed) every frame while leaves fall: the lists were allocated anew each frame of a leaf fall
+	TArray<FTransform>* Air = AirScratch;
 	for (int32 K = 0; K < FPlantSeason::NumBuckets; K++)
 	{
+		Air[K].Reset();
 		Air[K].Reserve(Falling.Num() + Landed[K].Num() + 32);
 	}
 	for (int32 I = Falling.Num() - 1; I >= 0; I--)
@@ -1059,6 +1145,14 @@ void AProceduralPlant::TickFallingLeaves(float DeltaSeconds)
 		else
 		{
 			SetInstances(ISM, Air[K]);
+		}
+	}
+	if (Falling.IsEmpty() && PendingDrops.IsEmpty())
+	{
+		// the fall is over: the memory goes back rather than stay with each of the town's trees until the next one
+		for (int32 K = 0; K < FPlantSeason::NumBuckets; K++)
+		{
+			Air[K].Empty();
 		}
 	}
 }
@@ -1213,6 +1307,11 @@ void AProceduralPlant::OnInteract()
 	{
 		return;
 	}
+	// not while a trade or game screen is up: E there belongs to the screen
+	if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this); UI && UI->IsOpen())
+	{
+		return;
+	}
 	const FName Item = GetSpecies().FruitItem;
 	AFallenFruit* Fruit = Item.IsNone() ? nullptr : AimedFruit();
 	UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(this);
@@ -1232,11 +1331,13 @@ void AProceduralPlant::OnInteract()
 	Grab.Front = Fruit->GetActorForwardVector();
 	// the hand reaches down, the fingers close on it, it goes into the pocket (the reach destroys it there)
 	TWeakObjectPtr<AProceduralPlant> Self(this);
-	if (!Reach->Take(Grab, [Self, Item]()
+	TWeakObjectPtr<UHeroReachComponent> WeakReach(Reach);
+	if (!Reach->Take(Grab, [Self, WeakReach, Item]()
 		{
-			if (!Self.IsValid()) return;
-			Self->FruitPicked++;
-			if (ULyudInventory* Inv = ULyudInventory::Get(Self.Get()))
+			// the tree may be gone by now (a forest's live plant swapped back to its bake): the fruit is still pocketed
+			if (Self.IsValid()) Self->FruitPicked++;
+			const UObject* Context = Self.IsValid() ? static_cast<const UObject*>(Self.Get()) : WeakReach.Get();
+			if (ULyudInventory* Inv = Context ? ULyudInventory::Get(Context) : nullptr)
 			{
 				Inv->Add(Item);
 			}
@@ -1298,6 +1399,16 @@ void AProceduralPlant::BeginPlay()
 			SetActorLocation(Hit.ImpactPoint - FVector(0, 0, PotKind() != EPlantPot::None ? 0 : 3));
 		}
 	}
+	if (GetSpecies().bIndoor)
+	{
+		// a house plant stands indoors (a room, a station's hall): only the interior lights (channel 0) reach it; with the
+		// outdoor sun's channel 1 too it was lit through the roof
+		TInlineComponentArray<UPrimitiveComponent*> Parts(this);
+		for (UPrimitiveComponent* Part : Parts)
+		{
+			Part->SetLightingChannels(true, false, false);
+		}
+	}
 	if (bAllowPick && GetSpecies().FruitSize > 0.f)
 	{
 		if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
@@ -1317,6 +1428,15 @@ void AProceduralPlant::BeginPlay()
 void AProceduralPlant::EndPlay(const EEndPlayReason::Type Reason)
 {
 	ClearFallenFruit();
+	// a plant gone while its "[E] pick" line was up (a garden re-sown, a pot emptied): the line goes with it
+	if (bPickPrompt)
+	{
+		bPickPrompt = false;
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+		}
+	}
 	Super::EndPlay(Reason);
 }
 
@@ -1347,11 +1467,101 @@ void AProceduralPlant::UpdateTickRate()
 	}
 	// a herb pinned by a garden (SetGrowth) has nothing to do in its tick: seldom
 	const bool bPinnedHerb = PinnedGrowth >= 0.f && DevAge < 0.f && DevDay < 0.f && IsHerb();
-	const float Want = bPinnedHerb ? FMath::Max(UpdateInterval, 5.f) : (bEveryFrame ? 0.f : UpdateInterval);
+	float Want = bPinnedHerb ? FMath::Max(UpdateInterval, 5.f) : (bEveryFrame ? 0.f : UpdateInterval);
+	if (!bEveryFrame && !bPinnedHerb)
+	{
+		Want = FMath::Max(Want, IdleTickInterval());
+	}
 	if (PrimaryActorTick.TickInterval != Want)
 	{
 		PrimaryActorTick.UpdateTickIntervalAndCoolDown(Want);
 	}
+}
+
+float AProceduralPlant::IdleTickInterval() const
+{
+	// a time-lapse or a developer's date moves it on visibly from tick to tick: it keeps UpdateInterval
+	if ((bDemoGrowth && GetAge() < DemoTargetAge) || DemoDaysPerSecond != 0.f || DevAge >= 0.f || DevDay >= 0.f || bLitterDirty)
+	{
+		return 0.f;
+	}
+	// its re-shape is due and was put off by the frame's shared budget: it tries again at UpdateInterval, as before the idle
+	// rate. With the 2 s idle interval a far tree that missed the budget (Low's 1.5 ms, spent first by the forests' live swaps
+	// and the other plants) waited 2 s for its next try, and again and again: after an age rounded to the next year the
+	// new kinds were baked and held while every waiting tree still drew, and so kept alive, its old kind.
+	if (bShapeWaitingForBudget)
+	{
+		return 0.f;
+	}
+	// hidden (the town's plants while the town is not shown): nothing of it is seen, and SetActorHiddenInGame wakes it when it shows
+	if (IsHidden())
+	{
+		return 5.f;
+	}
+	const UWorld* World = GetWorld();
+	const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	if (!PC || !PC->PlayerCameraManager)
+	{
+		return 0.f;
+	}
+	const double Dist = FVector::Dist(PC->PlayerCameraManager->GetCameraLocation(), GetActorLocation());
+	if (IsHerb())
+	{
+		// a herb changes by the day (its mesh is rebuilt only when its state does): from 30 m on a check every 2 s is as good
+		return Dist > 3000.0 ? 2.f : 0.f;
+	}
+	if (!bShownSummary)
+	{
+		// drawn in full, or far and still waiting for its bake (taken over at the first tick it is ready): every UpdateInterval
+		return 0.f;
+	}
+	// drawn as its bake: a far tree's only change is the slow calendar, until the camera comes within SummaryDistance. It
+	// looks again before a camera at 30 m/s could have crossed the gap, at most every 2 s. The town's ~450 plants each
+	// ticked five times a second for that, nearly all of them far away.
+	if (bForceSummary || GetSpecies().bPreferBake)
+	{
+		return 2.f;
+	}
+	return FMath::Clamp((float)((Dist - SummaryDistance) / 3000.0), 0.f, 2.f);
+}
+
+void AProceduralPlant::SetActorHiddenInGame(bool bNewHidden)
+{
+	const bool bWasHidden = IsHidden();
+	Super::SetActorHiddenInGame(bNewHidden);
+	if (bWasHidden && !bNewHidden)
+	{
+		// shown again: back to its usual rate now, not after the rest of a hidden plant's long interval
+		UpdateTickRate();
+	}
+}
+
+namespace
+{
+	/** The frame the shared re-shaping budget was last spent in, and how much of it, ms. */
+	uint64 ShapeBudgetFrame = 0;
+	double ShapeBudgetUsedMs = 0.0;
+}
+
+bool AProceduralPlant::ShapeBudgetLeft()
+{
+	if (ShapeBudgetFrame != GFrameCounter)
+	{
+		ShapeBudgetFrame = GFrameCounter;
+		ShapeBudgetUsedMs = 0.0;
+	}
+	// (one always runs: the first of a frame finds nothing spent)
+	return ShapeBudgetUsedMs <= CVarPlantShapeBudget.GetValueOnGameThread();
+}
+
+void AProceduralPlant::SpendShapeBudget(double Ms)
+{
+	if (ShapeBudgetFrame != GFrameCounter)
+	{
+		ShapeBudgetFrame = GFrameCounter;
+		ShapeBudgetUsedMs = 0.0;
+	}
+	ShapeBudgetUsedMs += Ms;
 }
 
 void AProceduralPlant::Tick(float DeltaSeconds)
@@ -1367,7 +1577,8 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 	// "[E] pick up the apple" while one lies in reach and in view
 	if (!GroundFruit.IsEmpty() || bPickPrompt)
 	{
-		const bool bAimed = bAllowPick && !GetSpecies().FruitItem.IsNone() && AimedFruit() != nullptr;
+		// (only the hero picks: a bird the player has become gets no "pick up" line it cannot use)
+		const bool bAimed = bAllowPick && !GetSpecies().FruitItem.IsNone() && UHeroReachComponent::GetForPlayer(this) && AimedFruit() != nullptr;
 		if (bAimed != bPickPrompt)
 		{
 			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
@@ -1379,12 +1590,19 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 		}
 	}
 	FruitReleaseAcc += FruitReleaseRate * DeltaSeconds;
+	bool bDropped = false;
 	while (FruitReleaseAcc >= 1.f && !PendingFruit.IsEmpty())
 	{
 		FruitReleaseAcc -= 1.f;
 		const FPendingFruit P = PendingFruit[0];
 		PendingFruit.RemoveAt(0);
 		DropFruit(P);
+		bDropped = true;
+	}
+	if (bDropped)
+	{
+		// one rebuild of the tree's fruit instances for all of this frame's drops (each drop rebuilt them before)
+		DrawHangingFruit();
 	}
 	SinceUpdate += DeltaSeconds;
 	SinceWood += DeltaSeconds;
@@ -1394,17 +1612,13 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 		return;
 	}
 	// every live plant shares a re-shaping budget a frame; past it, a plant tries again next frame (SinceUpdate stays due)
-	static uint64 BudgetFrame = 0;
-	static double BudgetUsedMs = 0.0;
-	if (BudgetFrame != GFrameCounter)
+	if (!ShapeBudgetLeft())
 	{
-		BudgetFrame = GFrameCounter;
-		BudgetUsedMs = 0.0;
-	}
-	if (BudgetUsedMs > CVarPlantShapeBudget.GetValueOnGameThread())
-	{
+		// (UpdateTickRate, on the way out, keeps it at UpdateInterval while it waits: see IdleTickInterval)
+		bShapeWaitingForBudget = true;
 		return;
 	}
+	bShapeWaitingForBudget = false;
 	SinceUpdate = 0.f;
 	const float Age = GetAge(), Day = CurrentDay();
 	bool bSummary = WantsSummary();
@@ -1443,7 +1657,7 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 		const double T0 = FPlatformTime::Seconds();
 		Apply(Age, Day, bSummary, bWoodDue);
 		const double Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
-		BudgetUsedMs += Ms;
+		SpendShapeBudget(Ms);
 		if (Ms > 50.0)
 		{
 			const FString Why = FString::Printf(TEXT("summary %d/%d age %.4f/%.4f/%.4f day %.3f/%.3f litter %d wood %d bake %d"), bWasSummary ? 1 : 0, bWasShownSummary ? 1 : 0, WasAge, WasShownAge, WasWoodAge, WasDay, WasShownDay, bWasLitterDirty ? 1 : 0, bWoodDue ? 1 : 0, bWasNewBake ? 1 : 0);

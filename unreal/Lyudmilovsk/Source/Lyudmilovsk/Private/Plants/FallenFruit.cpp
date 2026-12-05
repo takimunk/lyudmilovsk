@@ -17,6 +17,8 @@ AFallenFruit::AFallenFruit()
 	Body->SetLinearDamping(0.6f);
 	Body->SetAngularDamping(1.5f);
 	Body->CanCharacterStepUpOn = ECB_No;
+	// a few cm ball dropping metres from a crown moves farther than its size in a frame: without CCD it could pass through the ground
+	Body->BodyInstance.bUseCCD = true;
 
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	Mesh->SetupAttachment(Body);
@@ -24,6 +26,13 @@ AFallenFruit::AFallenFruit()
 	Mesh->SetCanEverAffectNavigation(false);
 	Mesh->LightingChannels.bChannel0 = true;
 	Mesh->LightingChannels.bChannel1 = true;
+	// An apple or a plum in the grass is lost to the eye past 40 m (16 m on Low, r.ViewDistanceScale 0.4), and an orchard
+	// drops dozens of them, so none is tested or drawn beyond that. Set once, here.
+	Mesh->SetCullDistance(4000.f);
+	// It rolls under physics when it drops: a few centimetres that bounce no light worth having and would make the
+	// distance fields and Lumen's scene update under it every frame it moves (perf checklist: movers out of both).
+	Mesh->bAffectDistanceFieldLighting = false;
+	Mesh->bAffectDynamicIndirectLighting = false;
 	SetCanBeDamaged(false);
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = false;

@@ -2,6 +2,7 @@
 // listening, clapping and (by a bonfire) singing along (docs/instruments.md).
 
 #include "Music/LyudInstruments.h"
+#include "LyudStr.h"
 
 #include "Audio/LyudSoundscape.h"
 #include "City/LyudCityThings.h"
@@ -13,6 +14,7 @@
 #include "EngineUtils.h"
 #include "Festival/LyudFestival.h"
 #include "GameFramework/PlayerController.h"
+#include "HeroCharacter.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
@@ -70,8 +72,6 @@ namespace LyudInstrImpl
 		static const FKey D[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
 		return D[FMath::Clamp(I, 0, 8)];
 	}
-
-	FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 
 	/** The act id without a staff variant's "@role". */
 	FString BareAct(const FString& Act)
@@ -176,7 +176,7 @@ void ULyudInstruments::LoadTunes()
 	const std::vector<LyudTunes::FTune> Parsed = LyudTunes::Parse(std::string(TCHAR_TO_UTF8(*Text)), Errors);
 	for (const std::string& E : Errors)
 	{
-		UE_LOG(LogLyudInstr, Warning, TEXT("Instruments: tunes.txt: %s"), *LyudInstrImpl::Str(E));
+		UE_LOG(LogLyudInstr, Warning, TEXT("Instruments: tunes.txt: %s"), *LyudStr::Str(E));
 	}
 	Book->Tunes.Reset();
 	Book->Tunes.Reserve((int32)Parsed.size());
@@ -191,7 +191,7 @@ int32 ULyudInstruments::NumTunes() const { return Book->Tunes.Num(); }
 
 FString ULyudInstruments::TuneId(int32 Index) const
 {
-	return Book->Tunes.IsValidIndex(Index) ? LyudInstrImpl::Str(Book->Tunes[Index].Id) : FString();
+	return Book->Tunes.IsValidIndex(Index) ? LyudStr::Str(Book->Tunes[Index].Id) : FString();
 }
 
 int32 ULyudInstruments::FindTune(const FString& Id) const
@@ -214,7 +214,7 @@ void ULyudInstruments::AfterLoad()
 	{
 		if (T.bStart)
 		{
-			Learned.AddUnique(LyudInstrImpl::Str(T.Id));
+			Learned.AddUnique(LyudStr::Str(T.Id));
 		}
 	}
 	if (Book->Tunes.Num() > 0)
@@ -251,6 +251,11 @@ bool ULyudInstruments::Open(bool bGuitar)
 	}
 	const ULyudInventory* Inv = ULyudInventory::Get(World);
 	if (bGuitar && (!Inv || Inv->Count(GuitarItem) <= 0))
+	{
+		return false;
+	}
+	// the guitar takes both hands: not on a bicycle's bars, a ladder's rungs or swimming (seated anywhere it plays)
+	if (const AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)); bGuitar && Hero && Hero->IsHandTaken())
 	{
 		return false;
 	}
@@ -323,6 +328,12 @@ void ULyudInstruments::Close()
 		Synth->NoteOff(M);
 	}
 	Down.Reset();
+	// a tune's held notes and chords let go now (their times are only read while open: else they ring on for a minute)
+	for (const TPair<double, int32>& Off : NoteOffs)
+	{
+		Synth->NoteOff(Off.Value);
+	}
+	NoteOffs.Reset();
 	if (UWorld* World = GetWorld())
 	{
 		if (UGameViewportClient* Viewport = World->GetGameViewport())
@@ -367,8 +378,10 @@ const LyudTunes::FRhythm* ULyudInstruments::Rhythm() const { return GameTune >= 
 
 double ULyudInstruments::MusicClock() const
 {
+	// the game's clock: it stands still under the pause menu (which pauses the world, and with it this tick and the
+	// voice) and a long hitch counts for at most a frame's limit, so notes are not judged missed while nobody could play
 	const UWorld* World = GetWorld();
-	return World ? World->GetRealTimeSeconds() : 0.0;
+	return World ? World->GetTimeSeconds() : 0.0;
 }
 
 bool ULyudInstruments::CanPlay(int32 Index) const
@@ -398,7 +411,7 @@ void ULyudInstruments::RefreshKnown()
 	KnownIx.SetNum(Book->Tunes.Num());
 	for (int32 I = 0; I < Book->Tunes.Num(); ++I)
 	{
-		KnownIx[I] = Learned.Contains(LyudInstrImpl::Str(Book->Tunes[I].Id));
+		KnownIx[I] = Learned.Contains(LyudStr::Str(Book->Tunes[I].Id));
 	}
 }
 
@@ -424,7 +437,7 @@ void ULyudInstruments::Tick(float DeltaTime)
 	}
 	if (Menu && Menu->IsOpen())
 	{
-		// the pause menu is over us: a tune can't wait under it (its clock is the real one)
+		// the menu is over us without the world paused (its keys are not ours): the tune stops
 		StopTune();
 		return;
 	}
@@ -982,7 +995,7 @@ bool ULyudInstruments::OnCityAct(const FCityActInfo& Info, FText& Line)
 		{
 			continue;
 		}
-		const FString Id = LyudInstrImpl::Str(T.Id);
+		const FString Id = LyudStr::Str(T.Id);
 		if (Learned.Contains(Id))
 		{
 			continue;

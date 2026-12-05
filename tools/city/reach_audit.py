@@ -33,7 +33,7 @@ import math
 import os
 import struct
 import sys
-from collections import defaultdict, deque
+from collections import defaultdict
 
 import numpy as np
 
@@ -113,7 +113,6 @@ class Grid:
         ch = iy1 - iy0 + 1
         cnt = cw * ch
         cells, zs, ups = [], [], []
-        CH = 200000
         order = np.arange(len(T))
         start = 0
         csum = np.cumsum(cnt)
@@ -236,7 +235,6 @@ class Grid:
 
     def _components(self):
         n = len(self.n_cell)
-        parent = np.arange(n)
         walk = self.n_walk
         ix, iy = self.n_cell // self.ny, self.n_cell % self.ny
         edges = []
@@ -400,11 +398,9 @@ def arrival_nodes(G, t):
 
 # ------------------------------------------------------------------ main
 def main(argv):
-    verbose = "-v" in argv
     only = [a for a in argv if not a.startswith("-")]
     plan = json.load(open(os.path.join(CONTENT, "city_plan.json")))
     inter = json.load(open(os.path.join(CONTENT, "interiors.json")))
-    pf = plan["portal_face_y"] / 100.0
     places = {}
     for p in plan["plots"]:
         if p.get("building"):
@@ -507,7 +503,6 @@ def main(argv):
                                                              ",".join("%.2f" % v for v in t["pos"]), msg)
                     (warns if code in ("los", "y") else errors).append(line)
                     report[nm].append((code, fid, msg))
-        n_err = sum(1 for c, _, _ in report[nm] if c != "los")
         print("%-40s %4d things  %d problems" % (nm, sum(len(by_plot.get(p, [])) for p in groups[nm]), len(report[nm])), flush=True)
     print()
     for w in warns:

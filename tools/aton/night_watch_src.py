@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # Scratch generator of the lab adventure «Ночная вахта»: writes Content/AtonOS/adventure.json and tools/aton/strings/adventure.json.
-import json, sys, collections
+import json, collections
 import os
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 S = collections.OrderedDict()

@@ -5,7 +5,6 @@ head lamp and the binoculars, walks out of the door, and takes a screenshot of e
       -dpcvars=lyud.MainMenuOnStart=0 -abslog=<log> "-ExecCmds=py unreal/scripts/test_ui.py"
 Screenshots land in Saved/Screenshots (shot showui).
 """
-import os
 
 import unreal
 

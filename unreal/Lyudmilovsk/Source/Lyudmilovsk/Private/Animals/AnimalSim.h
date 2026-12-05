@@ -12,6 +12,7 @@
 // Frame: Unreal world metres (UE cm / 100), Z up, yaw 0 = +X.
 #pragma once
 
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -31,8 +32,9 @@ namespace LyudAnimals
 		V3& operator-=(const V3& B) { X -= B.X; Y -= B.Y; Z -= B.Z; return *this; }
 		V3& operator*=(float S) { X *= S; Y *= S; Z *= S; return *this; }
 		float Dot(const V3& B) const { return X * B.X + Y * B.Y + Z * B.Z; }
-		float Len() const;
-		float Len2D() const;
+		// (in the header so they inline: the people's slot choice measures thousands of distances a step)
+		float Len() const { return std::sqrt(X * X + Y * Y + Z * Z); }
+		float Len2D() const { return std::sqrt(X * X + Y * Y); }
 		V3 Norm() const;
 		V3 Flat() const { return { X, Y, 0.f }; }
 	};
@@ -287,6 +289,7 @@ namespace LyudAnimals
 		int Dog = -1;
 		bool bOut = false;
 		V3 Owner, Vel, Hand;        // the owner's feet, velocity and the hand that holds the leash
+		float Heading = 0.f;        // the way the owner last walked (a standing owner keeps it: the heel stays put)
 		std::vector<V3> Trail;      // where the owner has just walked (newest last): the dog's way round a corner
 		float Sniff = 0.f;          // s left of a sniff stop
 		float NextSniff = 6.f;      // s to the next one
@@ -324,6 +327,8 @@ namespace LyudAnimals
 		float Up = 0.f;             // m above the ground (a cat up a tree)
 		float UpFrom = 0.f, UpTo = 0.f;   // a climb: from and to (m above the ground)
 		int Refuge = -1;            // the tree it is up (or going to)
+		int Cellar = -1;            // the cellar window (place) it went in at: drawn hidden till it moves off (Move)
+		bool bInCellar = false;     // fled in at a cellar window: sits just inside, not drawn (till its next act)
 		bool bChaser = false;       // play: chasing (true) or being chased
 		V3 Center;                  // play: the spot they play round; flee: where the danger was
 		int Meals = 0;              // portions eaten today (debug)
@@ -359,6 +364,11 @@ namespace LyudAnimals
 		float Phase = 0.f;          // gait phase (drawing)
 
 		uint8_t Tier = 3;
+		/** ZAt's last ground probe (the game's line trace, near the camera): where, what it found, when. One that has not
+		 *  moved is given the same ground for half a second instead of a trace every frame (most lie, sit or stand). */
+		mutable float ProbeX = 1e9f, ProbeY = 1e9f, ProbeZ = 0.f;
+		mutable double ProbeAt = -1e9;
+		mutable bool bProbeHit = false;
 		float ThinkTimer = 0.f;
 		float BarkTimer = 0.f;
 		float HappyBark = 0.f;      // s left of barking back gladly at the player (Hail)
@@ -381,6 +391,9 @@ namespace LyudAnimals
 		float Still = 0.f;          // s at heel with the player standing
 		float Repath = 0.f;
 		float PurrTimer = 0.f;
+		float HopLeft = 0.f;        // s left of a hop down off the lap (Move flies it from HopFrom to HopTo in an arc)
+		V3 HopFrom, HopTo;
+		float HopYaw = 0.f;         // the way it faced when its hop up onto the lap began
 
 		// pets (AnimalPetsSim.cpp)
 		EPet Pet = EPet::None;
@@ -453,7 +466,8 @@ namespace LyudAnimals
 		std::vector<int> ScaredBirds;
 		FPlayer Player;
 		FSightFn Sight;
-		/** Exact ground height at (X, Y) from the wrapper (a line trace); false = use the grid. */
+		/** Exact ground height at (X, Y) from the wrapper (a line trace); false = use the grid. Z comes in as the ground the
+		 *  animal last stood on (a hint: the trace starts a step above it, so a bench or a table over it is not its ground). */
 		std::function<bool(float X, float Y, float& Z)> Probe;
 		V3 Camera;
 		double Time = 0.0;              // s of simulation
@@ -464,6 +478,9 @@ namespace LyudAnimals
 		/** Ground height where there is no grid (a test level). */
 		float NoGridZ = 0.f;
 
+		/** Reads a whole file into Out, false if it cannot be opened. Null: std::ifstream (the host suites). The game sets an
+		 *  FFileHelper reader (pak files, Unicode paths: docs/packaging.md F2). Called from Load only, on Load's thread. */
+		std::function<bool(const std::string& Path, std::string& Out)> ReadFileFn;
 		/** Reads animal_world.bin and animal_places.json from Dir. */
 		bool Load(const std::string& Dir);
 		void AddPlace(const FPlace& P) { Places.push_back(P); }
@@ -535,6 +552,8 @@ namespace LyudAnimals
 		int AddHedgehog(const V3& Home, float Range = 16.f);
 		/** The calendar's month 1..12 (the wrapper sets it): hedgehogs sleep from November to March. */
 		int Month = 7;
+		/** The calendar's day number (days since 0001-01-01, turning at midnight; the wrapper sets it): Maru's gift of the day. */
+		int CalendarDay = 0;
 		bool HedgehogsOut() const;
 		// --- yard cats and the townsfolk ---
 		/** The cat likes that resident: it sees them home when they pass (FavouriteHome). */
@@ -576,6 +595,14 @@ namespace LyudAnimals
 		float BedHour = 22.5f, UpHour = 6.f;
 		/** How far from the shore a dog swims after the player, m. */
 		float SwimReach = 30.f;
+		/** How far a swimming dog's feet are under the surface, m: its back at the water, by its body's height (Maru's 0.61 m
+		 *  model 0.34 m; a small mutt or a pup sank head and all at 0.34). */
+		static float SwimSink(const FAnimal& A)
+		{
+			static const float H[] = { 0.67f, 0.67f, 0.44f, 0.61f };     // laika, shepherd, mutt, Maru (animal_bodies.json)
+			const float Height = A.Kind == EKind::Cat ? 0.28f : H[A.Breed < 4 ? A.Breed : 0];
+			return 0.557f * Height * A.Size;
+		}
 		/** Tests: a walk grid of NX x NY cells of Cell m from (X0, Y0), all grass at height Z; then SetGround. */
 		void MakeGrid(int NX, int NY, float X0, float Y0, float Cell, float Z);
 		void SetGround(float X, float Y, EGround Kind, float Z);
@@ -613,6 +640,9 @@ namespace LyudAnimals
 		};
 		mutable FPathScratch PathScratch;
 		std::vector<int> CellHead, CellNext;
+		/** The cell each animal went into at the last BuildHash (-1: none): the next one empties only those cells, not
+		 *  the whole town's table (tens of thousands of cells written every frame for a few hundred animals). */
+		std::vector<int> CellOf;
 		float HashCell = 12.f;
 		int HashNX = 0, HashNY = 0;
 		float HashX0 = 0.f, HashY0 = 0.f;
@@ -625,7 +655,37 @@ namespace LyudAnimals
 		void AddFam(int A, int B, float D);
 		void BuildCoarse();
 		void BuildHash();
-		void ForNear(const V3& P, float R, const std::function<void(int)>& Fn) const;
+		/** Fn(I) for every animal I in the hash within R (2D) of P. A template in the header: through a std::function a
+		 *  lambda holding more than a few references was copied to the heap on every call (several per thinking animal a
+		 *  frame), and each animal it met was an indirect call. */
+		template <typename FFn>
+		void ForNear(const V3& P, float R, FFn&& Fn) const
+		{
+			if (CellHead.empty())
+			{
+				return;
+			}
+			auto Cl = [](float V, float A, float B) { return V < A ? A : (V > B ? B : V); };
+			const int X0 = (int)Cl((P.X - R - HashX0) / HashCell, 0.f, HashNX - 1.f);
+			const int X1 = (int)Cl((P.X + R - HashX0) / HashCell, 0.f, HashNX - 1.f);
+			const int Y0 = (int)Cl((P.Y - R - HashY0) / HashCell, 0.f, HashNY - 1.f);
+			const int Y1 = (int)Cl((P.Y + R - HashY0) / HashCell, 0.f, HashNY - 1.f);
+			const float R2 = R * R;
+			for (int CY = Y0; CY <= Y1; CY++)
+			{
+				for (int CX = X0; CX <= X1; CX++)
+				{
+					for (int I = CellHead[(size_t)CY * HashNX + CX]; I >= 0; I = CellNext[I])
+					{
+						const V3 D = Animals[I].Pos - P;
+						if (D.X * D.X + D.Y * D.Y <= R2)
+						{
+							Fn(I);
+						}
+					}
+				}
+			}
+		}
 		void UpdateTiers();
 		void UpdatePlaces(float Dt);
 		void UpdateNeeds(FAnimal& A, float Dt);
@@ -642,6 +702,7 @@ namespace LyudAnimals
 		void GoTo(FAnimal& A, const V3& To, EAct Gait, EGoal Goal, int Place = -1);
 		bool LineWalkable(const V3& A, const V3& B) const;
 		V3 FreeSpot(const V3& Near, float R, uint32_t& Rng) const;
+		V3 EatStand(const FAnimal& A, const V3& Food, uint32_t& Rng) const;
 		int PickPlace(const FAnimal& A, EGoal Goal) const;
 		float PlaceScore(const FAnimal& A, const FPlace& P, EGoal Goal) const;
 		void StartFlee(FAnimal& A, const V3& From, int Cause);
@@ -653,6 +714,8 @@ namespace LyudAnimals
 		float GaitSpeed(const FAnimal& A, EAct Gait) const;
 		void PlaceAtStart(FAnimal& A);
 		int NearestRefuge(const V3& P, float MaxD, const V3& AwayFrom) const;
+		/** A cellar window place's window: in the wall behind it (the place is ~1.4 m out in front, facing out). */
+		V3 CellarWindow(int Place) const;
 		// friendship (AnimalFriendSim.cpp)
 		void FriendNeeds(FAnimal& A, float Dt);
 		bool FriendThink(FAnimal& A, float Dt);
@@ -676,6 +739,11 @@ namespace LyudAnimals
 		FLeash* LeashFor(int Dog);
 		bool Steer(FAnimal& A, const V3& To, float Speed, float Dt, bool bAnyGround = false);
 		bool PlayerOnGround() const;
+		/** PlayerOnGround held for a moment before it changes (FriendStep): what Maru's heel and wait go by. On a door's
+		 *  threshold the raw one flickered (the walk grid's edge under his feet) and she went to wait and back to heel
+		 *  every few frames, jittering in the doorway. */
+		bool bPlayerGround = true;
+		float PlayerGroundFlip = 0.f;
 		V3 Route(FAnimal& A, const V3& To, float Dt, bool& bNoWay);
 		V3 PlayerLastOk;            // where the player last stood on ground the animals can walk
 		bool bPlayerOk = false;

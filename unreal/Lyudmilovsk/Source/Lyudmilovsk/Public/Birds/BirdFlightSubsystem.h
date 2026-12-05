@@ -4,6 +4,7 @@
 #include "Camera/CameraTypes.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Birds/BirdPawn.h"
+#include "World/LyudFrontEnd.h"
 #include "BirdFlightSubsystem.generated.h"
 
 class ABirdPawn;
@@ -25,7 +26,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnBirdFlightChanged, APawn* /*Hero*/);
  * Bird.Hero <x> <y> (the hero to a map point outdoors, standing on the ground, metres as world_map.py).
  */
 UCLASS()
-class LYUDMILOVSK_API UBirdFlightSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API UBirdFlightSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -106,9 +107,11 @@ private:
 
 	// the befriended bird, for calling it back once you are the hero again
 	UPROPERTY(SaveGame) FName LastSpecies;
-	int32 LastClaimId = -1;
-	bool bOurFemale = false;
+	UPROPERTY(SaveGame) int32 LastClaimId = -1;
+	UPROPERTY(SaveGame) bool bOurFemale = false;
 	float RecallHeld = 0.f, HintShowT = 0.f;
+	/** R let go once since the player became the hero again (an R still held from the flight calls nothing). */
+	bool bRecallArmed = false;
 	TSharedPtr<class SWidget> HeroHint;
 	TSharedPtr<class STextBlock> HeroHintText;
 

@@ -29,7 +29,6 @@
 #include "Plants/PlantSpecies.h"
 #include "Plants/ForestCover.h"
 #include "Plants/ProceduralForest.h"
-#include "Plants/ProceduralGrass.h"
 #include "Plants/ProceduralPlant.h"
 #include "Plants/TreeBakeCache.h"
 #include "RenderingThread.h"
@@ -47,7 +46,9 @@
 static TAutoConsoleVariable<int32> CVarFloor(TEXT("lyud.ForestFloor"), 1, TEXT("0 hides the forest floor's ground cover, litter and debris (AForestFloor)."));
 static TAutoConsoleVariable<float> CVarFloorDensity(TEXT("lyud.ForestFloor.Density"), 1.f,
 	TEXT("Multiplies the forest floor's density (applied at the next layout; graphics levels: Foliage). 0.5 for a slow machine."), ECVF_Scalability);
-static TAutoConsoleVariable<int32> CVarFloorShadows(TEXT("lyud.ForestFloor.Shadows"), 1, TEXT("0: no forest floor piece casts a shadow (logs, stumps, boulders, branches, roots do by default)."));
+// the graphics levels (Config/DefaultScalability.ini, Foliage) set it: off at Low. Every shadow-casting kind is a hierarchical
+// instanced component the renderer walks once more for each shadow view, and most of the floor lies in the trees' shade anyway
+static TAutoConsoleVariable<int32> CVarFloorShadows(TEXT("lyud.ForestFloor.Shadows"), 1, TEXT("0: no forest floor piece casts a shadow (logs, stumps, boulders, branches, roots do by default; graphics levels: Foliage)."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarFloorDebug(TEXT("lyud.ForestFloor.Debug"), 0, TEXT("1: print the forest floor's state on screen."));
 static TAutoConsoleVariable<float> CVarFloorWet(TEXT("lyud.ForestFloor.Wet"), -1.f, TEXT("Force the forest floor's wetness 0..1 (negative: the weather's)."));
 static TAutoConsoleVariable<float> CVarFloorRime(TEXT("lyud.ForestFloor.Rime"), -1.f, TEXT("Force rime on the litter and the moss 0..1 (negative: the weather's)."));
@@ -654,12 +655,6 @@ float AForestFloor::SiteSoft(double X, double Y) const
 	return SmoothStep(KeepOffBuilt * 0.004f, KeepOffBuilt * 0.01f, (float)SiteClear[I]);
 }
 
-float AForestFloor::SnowDepthAt(const FVector& At) const
-{
-	const ULyudWinterSubsystem* W = ULyudWinterSubsystem::Get(this);
-	return W && W->IsReady() ? W->GetSnowDepthAt(At) : 0.f;
-}
-
 FForestLitter AForestFloor::LitterFrom(const FVector& At, float Day) const
 {
 	FForestLitter L;
@@ -952,11 +947,12 @@ void AForestFloor::BuildKind(FKind& K)
 				M->SetScalarParameterValue(TEXT("HeightRef"), FMath::Max(S->Herb.Height * 100.f, 10.f));
 				K.MIDs.Add(M);
 			}
-			UTexture2D* Leaf = PlantHerbs::BuildLeafTexture(this, *S);
-			K.MIDs[PlantHerbs::Leaves]->SetTextureParameterValue(TEXT("LeafDetail"), Leaf ? Leaf : PlantMeshes::BuildLeafDetail(this, S->Leaf));
+			// painted once per species and shared with the bed plants and grass patches of it; the materials keep them alive
+			UTexture2D* Leaf = PlantHerbs::SharedLeafTexture(*S);
+			K.MIDs[PlantHerbs::Leaves]->SetTextureParameterValue(TEXT("LeafDetail"), Leaf ? Leaf : PlantMeshes::SharedLeafDetail(*S));
 			if (S->Herb.Flower != EPlantFlowerForm::None)
 			{
-				K.MIDs[PlantHerbs::Flowers]->SetTextureParameterValue(TEXT("LeafDetail"), PlantHerbs::BuildFlowerAtlas(this, *S));
+				K.MIDs[PlantHerbs::Flowers]->SetTextureParameterValue(TEXT("LeafDetail"), PlantHerbs::SharedFlowerAtlas(*S));
 			}
 			K.MIDs[PlantHerbs::Stems]->SetVectorParameterValue(TEXT("Color"), S->Herb.StemColour);
 		}
@@ -976,7 +972,16 @@ void AForestFloor::BuildKind(FKind& K)
 		if (!S) break;
 		K.Mesh = PlantMeshes::BuildSingleLeaf(this, *S);
 		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(K.Type == EKindType::Falling ? FallingMaterial : PlantMaterial, this);
-		M->SetTextureParameterValue(TEXT("LeafDetail"), PlantMeshes::BuildLeafDetail(this, S->Leaf));
+		// the species' leaf detail from the tree bake cache when its trees have been baked, else the shared one: the lying
+		// and the falling kind of a species (and every species' trees) painted their own copy before
+		UTexture2D* Detail = nullptr;
+		UTexture2D *BarkAlbedo = nullptr, *BarkNormal = nullptr;
+		UTreeBakeCache* Cache = GetWorld() ? GetWorld()->GetSubsystem<UTreeBakeCache>() : nullptr;
+		if (!Cache || !Cache->GetSpeciesTextures(S->Name, BarkAlbedo, BarkNormal, Detail) || !Detail)
+		{
+			Detail = PlantMeshes::SharedLeafDetail(*S);
+		}
+		M->SetTextureParameterValue(TEXT("LeafDetail"), Detail);
 		M->SetScalarParameterValue(TEXT("SwayAmp"), 0.f);
 		M->SetScalarParameterValue(TEXT("Loose"), 1.f);
 		M->SetVectorParameterValue(TEXT("Color"), S->AutumnLeafColour);
@@ -1314,8 +1319,11 @@ void AForestFloor::CommitKind(int32 Index)
 	}
 	const ULyudWinterSubsystem* Winter = ULyudWinterSubsystem::Get(this);
 	const bool bSnow = Winter && Winter->IsReady() && Winter->GetNow().LevelCm > 0.5f;
-	TArray<FTransform> Xfs;
-	TArray<float> Custom;
+	// members, so a commit allocates nothing once the biggest kind has been sent (thousands of transforms, every relayout)
+	TArray<FTransform>& Xfs = CommitXfs;
+	TArray<float>& Custom = CommitCustom;
+	Xfs.Reset();
+	Custom.Reset();
 	const float Reach2 = FMath::Square(K.Cull + Margin);
 	if (K.Type == EKindType::Falling)
 	{
@@ -1361,6 +1369,14 @@ void AForestFloor::CommitKind(int32 Index)
 				Custom.Add(It.Custom1);
 			}
 		}
+	}
+	if (Xfs.IsEmpty() && C->GetInstanceCount() == 0)
+	{
+		// nothing before and nothing now (the falling leaves out of autumn, a kind with none round here, all of it under the
+		// snow): ClearInstances would resend the empty component's render state at every relayout
+		K.Instances = 0;
+		K.CommittedAt = Centre;
+		return;
 	}
 	C->ClearInstances();
 	if (!Xfs.IsEmpty())
@@ -1573,10 +1589,17 @@ void AForestFloor::UpdateWeather(float DeltaSeconds)
 	if (CVarFloorDry.GetValueOnGameThread() >= 0.f) Target[2] = CVarFloorDry.GetValueOnGameThread();
 	const float K = DeltaSeconds <= 0.f ? 1.f : 1.f - FMath::Exp(-DeltaSeconds / 3.f);
 	for (int32 I = 0; I < 6; I++) Weather[I] += (Target[I] - Weather[I]) * K;
-	if (Collection)
+	// the weather eases towards its target and creeps on by ever smaller steps once there: sent to the collection only when a
+	// value has moved by a thousandth since it was last sent (unseen on any surface). Every frame, each send found the
+	// collection's instance and parameter by name and resent the whole collection to the render thread.
+	bool bMoved = false;
+	for (int32 I = 0; I < 6; I++) bMoved |= FMath::Abs(Weather[I] - SentWeather[I]) >= 0.001f;
+	if (Collection && bMoved)
 	{
-		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("FloorWeather"), FLinearColor(Weather[0], Weather[1], Weather[2], Weather[3]));
-		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("FloorSnow"), FLinearColor(Weather[4], Weather[5], 0.f, 0.f));
+		static const FName FloorWeatherName(TEXT("FloorWeather")), FloorSnowName(TEXT("FloorSnow"));
+		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, FloorWeatherName, FLinearColor(Weather[0], Weather[1], Weather[2], Weather[3]));
+		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, FloorSnowName, FLinearColor(Weather[4], Weather[5], 0.f, 0.f));
+		for (int32 I = 0; I < 6; I++) SentWeather[I] = Weather[I];
 	}
 }
 
@@ -1664,6 +1687,8 @@ void AForestFloor::ResetLayout()
 	for (UHierarchicalInstancedStaticMeshComponent* C : Comps) C->DestroyComponent();
 	Comps.Reset();
 	KeepAlive.Reset();
+	CommitXfs.Empty();
+	CommitCustom.Empty();
 	Centre = FVector(1e12);
 	LitterCentre = FVector2D(1e12, 1e12);
 	LitterRow = -1;
@@ -1705,6 +1730,20 @@ void AForestFloor::Tick(float DeltaSeconds)
 	}
 	if (TreeCount == 0) return;
 	EnsureKinds();
+	// a change of the graphics level's floor shadows: one pass over the kinds (SetCastShadow resends a component only when
+	// its value changes), never per frame otherwise
+	const int32 Shadows = CVarFloorShadows.GetValueOnGameThread() > 0 ? 1 : 0;
+	if (Shadows != ShadowsShown)
+	{
+		ShadowsShown = Shadows;
+		for (const FKind* K : Kinds)
+		{
+			if (Comps.IsValidIndex(K->Comp) && Comps[K->Comp])
+			{
+				Comps[K->Comp]->SetCastShadow(K->bShadow && Shadows != 0);
+			}
+		}
+	}
 	FVector Camera;
 	if (!CameraLocation(Camera)) return;
 	const float Day = CurrentDay();
@@ -1716,6 +1755,15 @@ void AForestFloor::Tick(float DeltaSeconds)
 		// the herbs' season and the grass's colours when the day has moved; the seedlings' bakes until they come
 		bool bWaiting = false;
 		for (const FKind* K : Kinds) bWaiting |= K->Type == EKindType::Seedling && K->BakeVersion < 0;
+		// the seedlings ask for their bakes only when the day moves (over an hour of play at the normal pace): tell the cache
+		// they are still drawn, or it lets them go as unused and bakes them again at the next ask
+		if (UTreeBakeCache* Cache = GetWorld()->GetSubsystem<UTreeBakeCache>())
+		{
+			for (const FKind* K : Kinds)
+			{
+				if (K->Type == EKindType::Seedling) Cache->Touch(K->Species, K->VariantSeed, K->Age);
+			}
+		}
 		if (FMath::Abs(Day - ShownDay) > 0.05f || bWaiting) UpdateSeason(Day, false);
 		// the fallen leaves and the falling ones follow the season every few days of it
 		if (FMath::Abs(Day - LaidDay) > 3.f)

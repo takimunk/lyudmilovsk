@@ -77,6 +77,13 @@ namespace PlantHerbs
 	bool LeafTextureCarriesColour(const FPlantSpecies& S);
 	/** Four colour variants of the species' petals and their centre, side by side. */
 	UTexture2D* BuildFlowerAtlas(UObject* Outer, const FPlantSpecies& S);
+	/**
+	 * BuildLeafTexture and BuildFlowerAtlas painted once per species and shared by every bed plant, grass patch and forest
+	 * floor kind that draws it (they depend on the species only). They live in the transient package, kept alive by the
+	 * materials that use them; with the last of those gone they are collected and painted again on the next call.
+	 */
+	UTexture2D* SharedLeafTexture(const FPlantSpecies& S);
+	UTexture2D* SharedFlowerAtlas(const FPlantSpecies& S);
 
 	/** A flower pot Diameter cm across at the rim: section 0 the pot, 1 the soil; the soil's top is at PotSoilZ. */
 	UStaticMesh* BuildPot(UObject* Outer, float Diameter);

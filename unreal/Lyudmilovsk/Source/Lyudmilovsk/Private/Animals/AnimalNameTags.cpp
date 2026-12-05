@@ -1,9 +1,11 @@
 #include "Animals/AnimalNameTags.h"
+#include "LyudSlate.h"
 
 #include "AnimalSim.h"
 #include "Animals/AnimalActor.h"
 #include "Animals/AnimalFriends.h"
 #include "Animals/AnimalLife.h"
+#include "Birds/BirdFlightSubsystem.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InputComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -20,6 +22,7 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudText.h"
+#include "NpcDialogue.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/SLeafWidget.h"
@@ -36,20 +39,28 @@ struct FAnimalTagView
 	};
 	FVector2D ViewportSize = FVector2D(1, 1);
 	TArray<FLabel> Labels;
+
+	/** An animal's label as last built: rebuilt only when her name, her name's key or the language changes. */
+	struct FNameCache
+	{
+		std::string Name;
+		std::string NameKey;
+		const FString* Language = nullptr;
+		FText Text;
+	};
+	TMap<int32, FNameCache> Names;
+
+	/** The call hint under the target's name, kept per language for the same reason. */
+	const FString* HintLanguage = nullptr;
+	FText Hint;
 };
 
 namespace
 {
 	// the people's labels' colours (NpcDialogue.cpp)
-	const FLinearColor AnimalNameTagsWarm(1.f, 0.78f, 0.45f);
-	const FLinearColor AnimalNameTagsPaper(0.96f, 0.94f, 0.9f);
-	const FLinearColor AnimalNameTagsShade(0.f, 0.f, 0.f, 0.62f);
-
-	const FSlateBrush* AnimalNameTagsFlat()
-	{
-		static FSlateColorBrush Brush(FLinearColor::White);
-		return &Brush;
-	}
+	const FLinearColor Warm(1.f, 0.78f, 0.45f);
+	const FLinearColor Paper(0.96f, 0.94f, 0.9f);
+	const FLinearColor Shade(0.f, 0.f, 0.f, 0.62f);
 
 	class SAnimalTags : public SLeafWidget
 	{
@@ -63,10 +74,21 @@ namespace
 		virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
 			int32 Layer, const FWidgetStyle&, bool) const override
 		{
+			// The overlay stays in the viewport all game; most frames no animal is near enough to be named.
+			if (View->Labels.IsEmpty())
+			{
+				return Layer;
+			}
 			const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
 			const FSlateFontInfo NameFont = FCoreStyle::GetDefaultFontStyle("Bold", 15);
 			const FSlateFontInfo HintFont = FCoreStyle::GetDefaultFontStyle("Bold", 12);
-			const FText Hint = LyudText::Get(TEXT("ui.animal.call"));
+			const FString* Lang = &LyudText::Language();
+			if (View->HintLanguage != Lang)
+			{
+				View->HintLanguage = Lang;
+				View->Hint = LyudText::Get(TEXT("ui.animal.call"));
+			}
+			const FText& Hint = View->Hint;
 			const FVector2D Scale = Geometry.GetLocalSize() / View->ViewportSize;
 			for (const FAnimalTagView::FLabel& L : View->Labels)
 			{
@@ -77,15 +99,15 @@ namespace
 				const FVector2D Anchor = L.Pixel * Scale;
 				const FVector2D TopLeft(Anchor.X - Box.X * 0.5f - Pad.X, Anchor.Y - Box.Y - Pad.Y * 2);
 				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(Box + Pad * 2, FSlateLayoutTransform(TopLeft)),
-					AnimalNameTagsFlat(), ESlateDrawEffect::None, AnimalNameTagsShade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
+					LyudSlate::Flat(), ESlateDrawEffect::None, Shade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
 				float Y = TopLeft.Y + Pad.Y;
 				FSlateDrawElement::MakeText(Out, Layer + 1, Geometry.ToPaintGeometry(NameSize, FSlateLayoutTransform(FVector2D(Anchor.X - NameSize.X * 0.5f, Y))),
-					L.Name, NameFont, ESlateDrawEffect::None, AnimalNameTagsWarm * FLinearColor(1, 1, 1, L.Alpha));
+					L.Name, NameFont, ESlateDrawEffect::None, Warm * FLinearColor(1, 1, 1, L.Alpha));
 				if (L.bTarget)
 				{
 					Y += NameSize.Y;
 					FSlateDrawElement::MakeText(Out, Layer + 1, Geometry.ToPaintGeometry(HintSize, FSlateLayoutTransform(FVector2D(Anchor.X - HintSize.X * 0.5f, Y))),
-						Hint, HintFont, ESlateDrawEffect::None, AnimalNameTagsPaper * FLinearColor(1, 1, 1, L.Alpha));
+						Hint, HintFont, ESlateDrawEffect::None, Paper * FLinearColor(1, 1, 1, L.Alpha));
 				}
 			}
 			return Layer + 1;
@@ -145,6 +167,10 @@ bool AAnimalNameTags::PlayerBusy() const
 	{
 		return true;
 	}
+	if (UBirdFlightSubsystem::IsBird(this))     // as a bird E is the peck
+	{
+		return true;
+	}
 	if (const UAnimalFriendSubsystem* Friends = UAnimalFriendSubsystem::Get(this))
 	{
 		if (Friends->TakesE())      // E there is the hand held out, a stroke, "come along"
@@ -197,26 +223,27 @@ void AAnimalNameTags::Tick(float DeltaSeconds)
 		{
 			continue;
 		}
-		// not drawn: too far (asked first, without strings: GetAnimal builds its name, breed and text every call)
-		if (!Life->BodyOf(A.Id))
+		// not drawn: too far (asked first, without strings: GetAnimal builds her name, breed and text every call)
+		AAnimalActor* Body = Life->BodyOf(A.Id);
+		if (!Body)
 		{
 			continue;
 		}
-		FAnimalInfo Info;
-		if (!Life->GetAnimal(A.Id, Info) || !Info.Actor)
+		// over her head; GetAnimal (strings and all) only for a body without a head bone, which needs her sim position
+		static const FName HeadBone(TEXT("head"));
+		FVector Head;
+		if (Body->Body && Body->Body->GetBoneIndex(HeadBone) != INDEX_NONE)
 		{
-			continue;      // not drawn: too far
+			Head = Body->Body->GetBoneLocation(HeadBone) + FVector(0, 0, 28.f);
 		}
-		// over her head
-		const AAnimalActor* Body = Cast<AAnimalActor>(Info.Actor);
-		FVector Head = Info.Location + FVector(0, 0, 70.f);
-		if (Body && Body->Body)
+		else
 		{
-			const FName HeadBone(TEXT("head"));
-			if (Body->Body->GetBoneIndex(HeadBone) != INDEX_NONE)
+			FAnimalInfo Info;
+			if (!Life->GetAnimal(A.Id, Info))
 			{
-				Head = Body->Body->GetBoneLocation(HeadBone) + FVector(0, 0, 28.f);
+				continue;
 			}
+			Head = Info.Location + FVector(0, 0, 70.f);
 		}
 		const float Dist = (float)FVector::Dist(Head, Cam);
 		if (Dist > LabelRange || FVector::DotProduct(Head - Cam, Dir) <= 0.f)
@@ -224,7 +251,7 @@ void AAnimalNameTags::Tick(float DeltaSeconds)
 			continue;
 		}
 		FHitResult Hit;
-		FCollisionQueryParams Q(SCENE_QUERY_STAT(AnimalTagSight), false, Info.Actor);
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(AnimalTagSight), false, Body);
 		if (const APawn* Pawn = PC->GetPawn())
 		{
 			Q.AddIgnoredActor(Pawn);
@@ -241,7 +268,18 @@ void AAnimalNameTags::Tick(float DeltaSeconds)
 		FAnimalTagView::FLabel& L = View->Labels.AddDefaulted_GetRef();
 		L.Id = A.Id;
 		L.Pixel = Pixel;
-		L.Name = FText::FromString(Info.Name);
+		// the same words GetAnimal gives her (her own name, else her name's key), built again only when they change
+		const FString* Lang = &LyudText::Language();
+		FAnimalTagView::FNameCache& Cached = View->Names.FindOrAdd(A.Id);
+		if (Cached.Language != Lang || Cached.Name != A.Name || Cached.NameKey != A.NameKey)
+		{
+			Cached.Language = Lang;
+			Cached.Name = A.Name;
+			Cached.NameKey = A.NameKey;
+			Cached.Text = FText::FromString(!A.Name.empty() ? FString(UTF8_TO_TCHAR(A.Name.c_str()))
+				: (!A.NameKey.empty() ? LyudText::Get(FString(UTF8_TO_TCHAR(A.NameKey.c_str()))).ToString() : FString()));
+		}
+		L.Name = Cached.Text;
 		L.Alpha = FMath::Clamp((LabelRange - Dist) / 500.f, 0.f, 1.f);
 		const float Dot = (float)FVector::DotProduct((Head - Cam).GetSafeNormal(), Dir);
 		if (!bBusy && Dist < CallRange && Dot > BestDot)
@@ -259,7 +297,8 @@ void AAnimalNameTags::Tick(float DeltaSeconds)
 
 void AAnimalNameTags::Call()
 {
-	if (Target < 0 || CallCooldown > 0.f || PlayerBusy())
+	// (the same press is not also the next line of a talk with somebody of the town)
+	if (Target < 0 || CallCooldown > 0.f || PlayerBusy() || !ANpcTalkDirector::UsePressed(UGameplayStatics::GetPlayerController(this, 0)))
 	{
 		return;
 	}

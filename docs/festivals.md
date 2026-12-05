@@ -41,7 +41,7 @@ the data.
 | children_day | День защиты детей | 1 June | balloons, games and kites in the park; the yacht school's children's Optimist regatta off the pier 11–14:30 |
 | tanabata | Танабата (Japan) | 7 July | wish bamboo on the promenade (the hero ties a wish), stars at night |
 | toro_nagashi | Торо-нагаси (Japan, Obon) | 15 August | floating lanterns from the beach at dusk (the hero sets one afloat, 20 ₽) |
-| mid_autumn | Праздник середины осени (China, Vietnam) | the full moon from 8 Sep | lanterns on the square, watching the moon from the promenade |
+| mid_autumn | Праздник середины осени (China, Vietnam) | the full moon from 8 Sep | lanterns on the square, then sitting out on the promenade benches over tea and mooncakes, watching the moon |
 | halloween | Хэллоуин (Ireland, USA) | 31 October | carved pumpkins on the square and promenade, costumes |
 | dia_de_muertos | День мёртвых (Mexico) | 1–2 November | marigolds and candles in the park |
 | diwali | Дивали (India) | the day before the new moon from 18 Oct (India's date) | lamps and marigolds on the promenade, firecrackers, fireworks |

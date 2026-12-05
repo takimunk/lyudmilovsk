@@ -19,7 +19,7 @@ namespace
 
 	// ------------------------------------------------------------------ meshes built in code
 
-	struct FBirdSelfBodyMeshData
+	struct FMeshData
 	{
 		TArray<FVector3f> Pos, Nrm;
 		TArray<FVector2f> UV;
@@ -32,7 +32,7 @@ namespace
 		}
 	};
 
-	UStaticMesh* BirdSelfBodyMakeMesh(UObject* Outer, const TCHAR* Name, const FBirdSelfBodyMeshData& D, UMaterialInterface* Material)
+	UStaticMesh* MakeMesh(UObject* Outer, const TCHAR* Name, const FMeshData& D, UMaterialInterface* Material)
 	{
 		FMeshDescription MD;
 		FStaticMeshAttributes Attr(MD);
@@ -93,7 +93,7 @@ namespace
 	}
 
 	/** Unreal's front face is clockwise seen from the normal's side: (B - A) x (C - A) points against N. */
-	void BirdSelfBodyQuad(FBirdSelfBodyMeshData& D, int32 A, int32 B, int32 C, int32 E)
+	void Quad(FMeshData& D, int32 A, int32 B, int32 C, int32 E)
 	{
 		D.Tri.Add(FIntVector3(A, C, B));
 		D.Tri.Add(FIntVector3(A, E, C));
@@ -106,7 +106,7 @@ namespace
 	 */
 	UStaticMesh* FeatherMesh(UObject* Outer, UMaterialInterface* Material)
 	{
-		FBirdSelfBodyMeshData D;
+		FMeshData D;
 		constexpr int32 NU = 14, NV = 7;
 		constexpr float Shaft = 0.42f;
 		auto Width = [](float U)
@@ -136,16 +136,16 @@ namespace
 			for (int32 J = 0; J < NV; J++)
 			{
 				const int32 A = I * (NV + 1) + J;
-				BirdSelfBodyQuad(D, A, A + NV + 1, A + NV + 2, A + 1);
+				Quad(D, A, A + NV + 1, A + NV + 2, A + 1);
 			}
 		}
-		return BirdSelfBodyMakeMesh(Outer, TEXT("SM_SelfFeather"), D, Material);
+		return MakeMesh(Outer, TEXT("SM_SelfFeather"), D, Material);
 	}
 
 	/** An ellipsoid (semi-axes R), coloured Top above and Bottom below, closed. */
 	UStaticMesh* EllipsoidMesh(UObject* Outer, const TCHAR* Name, const FVector3f& R, const FLinearColor& Top, const FLinearColor& Bottom, UMaterialInterface* Material)
 	{
-		FBirdSelfBodyMeshData D;
+		FMeshData D;
 		constexpr int32 NA = 16, NB = 12;
 		for (int32 I = 0; I <= NB; I++)
 		{
@@ -165,17 +165,17 @@ namespace
 			for (int32 J = 0; J < NA; J++)
 			{
 				const int32 A = I * (NA + 1) + J;
-				BirdSelfBodyQuad(D, A, A + 1, A + NA + 2, A + NA + 1);
+				Quad(D, A, A + 1, A + NA + 2, A + NA + 1);
 			}
 		}
-		return BirdSelfBodyMakeMesh(Outer, Name, D, Material);
+		return MakeMesh(Outer, Name, D, Material);
 	}
 
 	/** The beak: upper and lower mandible as one wedge along +X from the base, Len long, Depth deep at
 	 *  the base, tip pulled down by Hook; Base colour at the root, Tip colour at the point. */
 	UStaticMesh* BeakMesh(UObject* Outer, float Len, float Depth, float Hook, const FLinearColor& Base, const FLinearColor& Tip, UMaterialInterface* Material)
 	{
-		FBirdSelfBodyMeshData D;
+		FMeshData D;
 		constexpr int32 NU = 10, NA = 18;
 		for (int32 I = 0; I <= NU; I++)
 		{
@@ -197,16 +197,16 @@ namespace
 			for (int32 J = 0; J < NA; J++)
 			{
 				const int32 A = I * (NA + 1) + J;
-				BirdSelfBodyQuad(D, A, A + NA + 1, A + NA + 2, A + 1);
+				Quad(D, A, A + NA + 1, A + NA + 2, A + 1);
 			}
 		}
-		return BirdSelfBodyMakeMesh(Outer, TEXT("SM_SelfBeak"), D, Material);
+		return MakeMesh(Outer, TEXT("SM_SelfBeak"), D, Material);
 	}
 
 	/** A tapered rod along +X, 1 long, radius 0.5 at the root and 0.35 at the end (legs and toes). */
 	UStaticMesh* RodMesh(UObject* Outer, const FLinearColor& Col, UMaterialInterface* Material)
 	{
-		FBirdSelfBodyMeshData D;
+		FMeshData D;
 		constexpr int32 NA = 6;
 		for (int32 I = 0; I <= 1; I++)
 		{
@@ -219,9 +219,9 @@ namespace
 		}
 		for (int32 J = 0; J < NA; J++)
 		{
-			BirdSelfBodyQuad(D, J, NA + 1 + J, NA + 2 + J, J + 1);
+			Quad(D, J, NA + 1 + J, NA + 2 + J, J + 1);
 		}
-		return BirdSelfBodyMakeMesh(Outer, TEXT("SM_SelfRod"), D, Material);
+		return MakeMesh(Outer, TEXT("SM_SelfRod"), D, Material);
 	}
 
 	FVector Dir2(float ThetaDeg, int8 Side)
@@ -267,7 +267,7 @@ UBirdSelfBody::UBirdSelfBody()
 namespace
 {
 	/** M_BirdBody painted: Mode 0 a shell (Top above, Bottom below), 1 a beak (root to tip), 2 one colour. */
-	UMaterialInterface* BirdSelfBodyPaint(UObject* Outer, UMaterialInterface* Base, const FLinearColor& Top, const FLinearColor& Bottom, float Mode, float Roughness = 0.6f, float Specular = 0.1f)
+	UMaterialInterface* Paint(UObject* Outer, UMaterialInterface* Base, const FLinearColor& Top, const FLinearColor& Bottom, float Mode, float Roughness = 0.6f, float Specular = 0.1f)
 	{
 		if (!Base)
 		{
@@ -299,7 +299,10 @@ UStaticMeshComponent* UBirdSelfBody::AddPart(UStaticMesh* Mesh, USceneComponent*
 
 void UBirdSelfBody::Build(FName SpeciesId, float LengthCm, float WingspanCm, USceneComponent* Head)
 {
-	const BirdLook::FLook& Look = BirdLook::Get(SpeciesId);
+	const FLook& Look = BirdLook::Get(SpeciesId);
+	// new parts and a new feather material: shown and lit afresh at the next ask
+	ShownState = -1;
+	SkyFillShown = -1.f;
 	Wing = Look.Wing;
 	TailShape = Look.TailShape;
 	FeatherMaterial = LoadObject<UMaterialInterface>(nullptr, *FeatherMaterialPath.ToString());
@@ -357,7 +360,7 @@ void UBirdSelfBody::Build(FName SpeciesId, float LengthCm, float WingspanCm, USc
 		C->SetStaticMesh(Feather);
 		if (FeatherMID) C->SetMaterial(0, FeatherMID);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		C->NumCustomDataFloats = BirdLook::FPaint::NumFloats;
+		C->NumCustomDataFloats = FPaint::NumFloats;
 		// rewritten every frame: out of the Lumen scene, or Lumen recaptures it every frame
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
@@ -369,22 +372,22 @@ void UBirdSelfBody::Build(FName SpeciesId, float LengthCm, float WingspanCm, USc
 
 	// --- the body under the feathers, the head (shown from outside), the beak on the head
 	Shell = AddPart(EllipsoidMesh(this, TEXT("SM_SelfShell"), FVector3f(A * 0.88f, HalfW * 0.84f, HalfH * 0.84f), Look.Back.Paint.Base, Look.Breast.Paint.Base, BodyMaterial), this, TEXT("Shell"));
-	Shell->SetMaterial(0, BirdSelfBodyPaint(this, BodyMaterial, Look.Back.Paint.Base, Look.Breast.Paint.Base, 0.f, 0.95f, 0.08f));
+	Shell->SetMaterial(0, Paint(this, BodyMaterial, Look.Back.Paint.Base, Look.Breast.Paint.Base, 0.f, 0.95f, 0.08f));
 	if (Head)
 	{
 		UStaticMeshComponent* HeadShell = AddPart(EllipsoidMesh(this, TEXT("SM_SelfHead"), FVector3f(HeadR * 1.1f, HeadR * 0.85f, HeadR * 0.9f), Look.Back.Paint.Base, Look.Breast.Paint.Base, BodyMaterial), Head, TEXT("HeadShell"));
 		HeadShell->SetRelativeLocation(HeadCentre - Eye);
-		HeadShell->SetMaterial(0, BirdSelfBodyPaint(this, BodyMaterial, Look.Back.Paint.Base, Look.Breast.Paint.Base, 0.f, 0.95f, 0.08f));
+		HeadShell->SetMaterial(0, Paint(this, BodyMaterial, Look.Back.Paint.Base, Look.Breast.Paint.Base, 0.f, 0.95f, 0.08f));
 		HeadShell->ComponentTags.Add(TEXT("BirdHead"));
 		Beak = AddPart(BeakMesh(this, Look.BeakCm, Look.BeakCm * Look.BeakDepth, Look.BeakHook, Look.BeakBase, Look.Beak, BodyMaterial), Head, TEXT("Beak"));
-		Beak->SetMaterial(0, BirdSelfBodyPaint(this, BodyMaterial, Look.BeakBase, Look.Beak, 1.f, 0.35f, 0.35f));
+		Beak->SetMaterial(0, Paint(this, BodyMaterial, Look.BeakBase, Look.Beak, 1.f, 0.35f, 0.35f));
 		// below the eye line, so it sits at the bottom of the view like a bird's own beak
 		Beak->SetRelativeLocationAndRotation(HeadCentre - Eye + FVector(HeadR * 0.75f, 0.f, -HeadR * 0.55f), FRotator(-24.f, 0.f, 0.f));
 	}
 
 	// --- legs: tarsus and four toes each side
 	UStaticMesh* Rod = RodMesh(this, Look.Legs, BodyMaterial);
-	UMaterialInterface* LegPaint = BirdSelfBodyPaint(this, BodyMaterial, Look.Legs, Look.Legs, 2.f, 0.55f);
+	UMaterialInterface* LegPaint = Paint(this, BodyMaterial, Look.Legs, Look.Legs, 2.f, 0.55f);
 	LegRest.Reset();
 	for (int8 Side : { (int8)-1, (int8)1 })
 	{
@@ -400,19 +403,19 @@ void UBirdSelfBody::Build(FName SpeciesId, float LengthCm, float WingspanCm, USc
 	}
 }
 
-void UBirdSelfBody::BuildFeathers(const BirdLook::FLook& Look)
+void UBirdSelfBody::BuildFeathers(const FLook& Look)
 {
 	Feathers.Reset();
 	TArray<float> Data;
-	Data.SetNumZeroed(BirdLook::FPaint::NumFloats);
-	auto Add = [&](FFeather::EGroup Group, int8 Side, int32 Index, int32 Count, float Len, float Width, float Along, float Layer, const BirdLook::FPaint& BirdSelfBodyPaint)
+	Data.SetNumZeroed(FPaint::NumFloats);
+	auto Add = [&](FFeather::EGroup Group, int8 Side, int32 Index, int32 Count, float Len, float Width, float Along, float Layer, const FPaint& Paint)
 	{
 		FFeather F;
 		F.Group = Group; F.Side = Side; F.Index = Index; F.Count = Count;
 		F.Length = Len; F.Width = Width; F.Along = Along; F.Layer = Layer;
 		F.Phase = FMath::FRand() * 2.f * PI;
 		F.Instance = Flight->AddInstance(FTransform::Identity);
-		BirdSelfBodyPaint.Write(Data.GetData());
+		Paint.Write(Data.GetData());
 		Flight->SetCustomData(F.Instance, Data);
 		Feathers.Add(F);
 	};
@@ -467,15 +470,15 @@ void UBirdSelfBody::BuildFeathers(const BirdLook::FLook& Look)
 		const float Len = TailLen * TailProfile(TailShape, M, bStreamer);
 		// the centre pair on top, the outer ones under them
 		const int32 Outer = FMath::Abs(K - 5.5f) > 4.f ? 1 : 0;
-		const BirdLook::FPaint& BirdSelfBodyPaint = Outer ? Look.Tail.Outer : Look.Tail.Paint;
-		Add(FFeather::Tail, 0, K, 12, Len, TailLen * (bStreamer ? 0.07f : 0.27f), K / 11.f, (1.f - M) * Lay * 4.f, BirdSelfBodyPaint);
+		const FPaint& Paint = Outer ? Look.Tail.Outer : Look.Tail.Paint;
+		Add(FFeather::Tail, 0, K, 12, Len, TailLen * (bStreamer ? 0.07f : 0.27f), K / 11.f, (1.f - M) * Lay * 4.f, Paint);
 	}
 }
 
-void UBirdSelfBody::BuildBodyFeathers(const BirdLook::FLook& Look)
+void UBirdSelfBody::BuildBodyFeathers(const FLook& Look)
 {
 	TArray<float> Data;
-	Data.SetNumZeroed(BirdLook::FPaint::NumFloats);
+	Data.SetNumZeroed(FPaint::NumFloats);
 	const float A = L * 0.5f;
 	constexpr int32 NU = 11, NV = 14;
 	for (int32 I = 0; I < NU; I++)
@@ -504,6 +507,12 @@ void UBirdSelfBody::BuildBodyFeathers(const BirdLook::FLook& Look)
 
 void UBirdSelfBody::SetShown(bool bShown, bool bWithHead)
 {
+	const int8 Want = (bShown ? 1 : 0) | (bWithHead ? 2 : 0);
+	if (Want == ShownState)
+	{
+		return;
+	}
+	ShownState = Want;
 	TArray<USceneComponent*> Children;
 	GetChildrenComponents(true, Children);
 	for (USceneComponent* C : Children)
@@ -512,6 +521,7 @@ void UBirdSelfBody::SetShown(bool bShown, bool bWithHead)
 	}
 	if (Beak)
 	{
+		static const FName HeadTag(TEXT("BirdHead"));
 		TArray<USceneComponent*> HeadParts;
 		if (USceneComponent* Head = Beak->GetAttachParent())
 		{
@@ -521,7 +531,7 @@ void UBirdSelfBody::SetShown(bool bShown, bool bWithHead)
 		{
 			// the beak always shows; the head only from outside (the camera is inside it)
 			if (C == Beak) C->SetVisibility(bShown);
-			else if (C->ComponentHasTag(TEXT("BirdHead"))) C->SetVisibility(bShown && bWithHead);
+			else if (C->ComponentHasTag(HeadTag)) C->SetVisibility(bShown && bWithHead);
 		}
 	}
 }
@@ -692,7 +702,9 @@ void UBirdSelfBody::ApplyPose(const FBirdBodyPose& Pose, float Time)
 	{
 		return;
 	}
-	TArray<FTransform> Out;
+	// Reset then SetNum starts every entry from the identity again, as a fresh array did, without a new allocation.
+	TArray<FTransform>& Out = PoseScratch;
+	Out.Reset();
 	Out.SetNum(Flight->GetInstanceCount());
 	PoseWing(-1, Pose, Time, Out);
 	PoseWing(1, Pose, Time, Out);
@@ -739,8 +751,10 @@ FVector UBirdSelfBody::Squeeze(const FVector& Local) const
 
 void UBirdSelfBody::SetSkyFill(float Amount)
 {
-	if (FeatherMID)
+	if (FeatherMID && Amount != SkyFillShown)
 	{
-		FeatherMID->SetScalarParameterValue(TEXT("SkyFill"), Amount);
+		static const FName SkyFillName(TEXT("SkyFill"));
+		SkyFillShown = Amount;
+		FeatherMID->SetScalarParameterValue(SkyFillName, Amount);
 	}
 }

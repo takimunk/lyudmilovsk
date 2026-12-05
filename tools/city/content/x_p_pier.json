@@ -304,7 +304,7 @@
     {
      "k": "city.px.clockwork.2",
      "h": [
-      18,
+      17,
       21
      ]
     },
@@ -312,7 +312,7 @@
      "k": "city.px.clockwork.3",
      "h": [
       21,
-      6
+      9
      ]
     }
    ],
@@ -865,7 +865,7 @@
    "needs_staff": "lighthouse_keeper",
    "minutes": 2,
    "sound": "stamp_thump",
-   "closed": "city.px.desk.closed",
+   "closed": "px_desk_closed",
    "lines": [
     {
      "k": "city.px.desk.1",
@@ -878,13 +878,6 @@
      "k": "city.px.desk.2",
      "h": [
       0,
-      7
-     ]
-    },
-    {
-     "k": "city.px.desk.3",
-     "h": [
-      7,
       18
      ]
     }
@@ -1194,6 +1187,23 @@
     {
      "k": "city.px.bp.late",
      "after": 6
+    }
+   ]
+  },
+  "px_desk_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.px.desk.3",
+     "h": [
+      7,
+      18
+     ]
+    },
+    {
+     "k": "city.px.desk.closed"
     }
    ]
   }

@@ -52,6 +52,8 @@ struct FLyudQuestObjective
 {
 	FName Id;
 	FName Event;
+	/** An Event listing alternatives ("leave_computer|walk"): them, split once at load (empty: a single event). */
+	TArray<FName> EventAlts;
 	FString Target;
 	int32 Need = 1;
 	FName Place;
@@ -212,6 +214,12 @@ public:
 	 * a quest that this very talk begins (start_on talk <Npc>) counts as on its first stage. Ask before reporting the talk.
 	 */
 	FName TalkStage(FName Quest, const FString& Npc) const;
+	/**
+	 * Would a talk with Npc now move the quest on: begin it (start_on talk <Npc>), count for a talk objective of its
+	 * stage, or hand over what a bring to Npc waits for (the pocket holds it)? The dialogue says such a quest's lines before
+	 * another quest's lines for a stage that only waits (a hint), so the talk that finishes a step carries that step's words.
+	 */
+	bool TalkMoves(FName Quest, const FString& Npc) const;
 	/** Is the hero inside a place's radius now (map.json)? */
 	bool IsInside(FName Place) const { return Inside.Contains(Place); }
 	TArray<FName> InsidePlaces() const { return Inside.Array(); }
@@ -227,8 +235,9 @@ public:
 	/** Developer mode (LyudDev::PlayThrough): a stage jumped to with everything already in the pocket moves on, as it would in play. */
 	void DevSettle(FName Quest) { Settle(Quest); OnChanged.Broadcast(); }
 
-	/** The hero is at P (world cm): finds places and reports reach events. Called by the game screen every few frames. */
-	void UpdatePosition(const UObject* WorldContext, const FVector& P);
+	/** The hero is at P (world cm): finds places and reports reach events. Called by the game screen every few frames.
+	 *  bOnFoot false (the player is a bird): places and reach still count, the footpaths are not inked as walked. */
+	void UpdatePosition(const UObject* WorldContext, const FVector& P, bool bOnFoot = true);
 
 	const FLyudQuestProgress* FindProgress(FName Quest) const;
 	ELyudQuestState State(FName Quest) const;

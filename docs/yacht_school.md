@@ -1276,7 +1276,7 @@ Who calls the functions:
 - **Festival voices**: 12 more lines in `17_festival_voices.txt`.
 - **New weather words**: `windy` (the area's mean wind 8 m/s or more) and `calm` (under 1.5 m/s). They come from
   `ULyudWindSubsystem::GetMeanSpeed` through `LyudBarks::WindWords(float MeanWindMs, std::vector<std::string>& Out)`,
-  which `ULyudTownTalk` calls after `WeatherWords`.
+  which `ULyudTownTalkSubsystem` calls after `WeatherWords`.
 - **Rumours** (`tools/rumours/rumours.py`, 19 kinds now). Each kind has paper and ask-in-shop lines and a letter
   postscript:
 
@@ -1392,7 +1392,8 @@ Mode 2 adds the gauges: heel (green to red), sheet with a green mark where the s
 flaps), board, water aboard. Middle of the screen: the tutor's hint (each advice at most once in 20 s, after it has
 held 1.5 s), "Shallow water" with the depth, the capsize line with the righting bar. Top left: the school's task
 panel; top middle: the countdown, large and pulsing in its last ten seconds. Bottom left: the key map for 16 s after
-boarding. `lyud.Sail.Debug 1` prints the model's numbers. Hidden with `lyud.Hud 0` and under any screen.
+boarding. `lyud.Sail.Debug 1` prints the model's numbers. Hidden with `lyud.Hud 0` and under any screen; the helm and the sheet are deaf
+under a screen only (with the HUD off she still sails).
 
 ### Levels of detail
 
@@ -1554,7 +1555,8 @@ Beyond 1.5 km (and the hero's boat ashore) nothing is stepped: a session on the 
    table pays (4 - place) x the larger of the entry fee and the hire fee (the rules have no prize money: see "Open
    issues").
 8. **Night sail**: with the head coach's leave (`lyud.Sail.Night 1`, `SetNightLeave`, or rank helm2) the hire works
-   after dusk in a steady 1 to 6 m/s; three minutes out past the corridor's end send the quest event `sail night`.
+   after dusk in a steady 1 to 6 m/s, hired until 23:00 (not between midnight and sunrise); the recall sounds from 23:30
+   until sunrise. Three minutes out past the corridor's end send the quest event `sail night`.
 
 Everything the rules say happened goes through one place, `Emit(FSchoolEvents)`: stamps
 (`ULyudCityThings::GiveStamp("sailing/<piece>")`, each id written out in `LyudSailing.cpp` for `interiors.py`), quest
@@ -1763,10 +1765,10 @@ Twelve, all in `LyudInventory.cpp` (block "the yacht school"), words `item.<id>.
 |---|---|---|---|
 | `sail_card` | the member's card | keepsake | given by the engine on joining |
 | `life_jacket` | life jacket | wear, outer slot | the rail (`Act("jacket")`), returned there |
-| `sail_gloves` | sailing gloves | misc | the bosun's bench, the sports shop |
+| `sail_gloves` | sailing gloves | misc | the bosun's bench, the sports shop (quest `sail_dry_kit`) |
 | `knot_cord` | a metre of cord | misc | the bosun's bench (quest `sail_knots_town`) |
-| `bailer` | bailer | misc | the bosun's bench |
-| `sail_book` | «Школа яхтенного рулевого» | misc | the bosun's bench (the same text lies on the classroom desk) |
+| `bailer` | bailer | misc | the bosun's bench (quest `sail_dry_kit`) |
+| `sail_book` | «Школа яхтенного рулевого» | misc | the bosun's bench (the same text lies on the classroom desk; quest `sail_theory`) |
 | `sail_pennant` | the school pennant | keepsake | the reward of the full stamp set |
 | `brass_screws`, `yacht_varnish` | for the bosun's boat | misc | the hardware shop (quest `sail_bosun_boat`) |
 | `lucky_whistle` | a child's whistle | quest | found on the slip (quest `sail_brave`) |

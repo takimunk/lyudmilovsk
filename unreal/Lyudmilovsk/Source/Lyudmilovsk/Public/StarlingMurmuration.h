@@ -265,6 +265,11 @@ private:
 	/** How many instances each pose component (then the perched one) showed last frame: the parked ones past it are
 	 *  already at zero scale and are not sent again. */
 	int32 ShownCount[NumPoses + 1] = {};
+	/** The wing beat as drawn, per bird: it follows the flock's phase by how far that moved, times the beat's rate on screen
+	 *  (slower for a bird held at its least size), and wraps at a whole beat, so it never jumps when the rate changes or the
+	 *  flock's phase wraps. WingSeen is the flock's phase last frame; WingFor the flock they belong to. */
+	TArray<float> WingPhase, WingSeen;
+	const FStarlingFlock* WingFor = nullptr;
 	float ClockTimer = 0.f;
 	float ViewerTimer = 0.f;
 	bool bFeeding = false;

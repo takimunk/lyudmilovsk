@@ -4,6 +4,7 @@
 #include "BirdHabit.h"
 #include "BirdMurmur.h"
 #include "BirdNest.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -16,14 +17,14 @@ namespace LyudBirds
 {
 	namespace
 	{
-		constexpr float BirdSimPi = 3.14159265f;
+		constexpr float Pi = 3.14159265f;
 
-		float BirdSimClamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
-		float BirdSimSmooth(float T) { T = BirdSimClamp(T, 0.f, 1.f); return T * T * (3.f - 2.f * T); }
-		float Lerp(float A, float B, float T) { return A + (B - A) * T; }
+		using LyudModelMath::F::Clamp;
+		using LyudModelMath::F::Smooth;
+		using LyudModelMath::F::Lerp;
 
 		/** Wing beats a second from body mass (Pennycuick 1996: ~ m^-1/3). */
-		float WingbeatHz(const FSpecies& S) { return S.Wingbeat > 0.f ? S.Wingbeat : BirdSimClamp(3.6f * std::pow(S.Mass, -0.32f), 2.5f, 16.f); }
+		float WingbeatHz(const FSpecies& S) { return S.Wingbeat > 0.f ? S.Wingbeat : Clamp(3.6f * std::pow(S.Mass, -0.32f), 2.5f, 16.f); }
 
 		bool IsSmall(const FSpecies& S) { return S.Length < 0.3f; }
 		bool IsAerial(const FSpecies& S) { return S.Flight == EFlight::Aerial; }
@@ -47,7 +48,7 @@ namespace LyudBirds
 		{
 			const V3 AB = Site.B - Site.A;
 			const float L2 = AB.X * AB.X + AB.Y * AB.Y;
-			const float T = L2 > 1e-6f ? BirdSimClamp(((P.X - Site.A.X) * AB.X + (P.Y - Site.A.Y) * AB.Y) / L2, 0.f, 1.f) : 0.f;
+			const float T = L2 > 1e-6f ? Clamp(((P.X - Site.A.X) * AB.X + (P.Y - Site.A.Y) * AB.Y) / L2, 0.f, 1.f) : 0.f;
 			const V3 C = Site.A + AB * T;
 			const V3 D = (P - C).Flat();
 			const float L = D.Len2D();
@@ -72,9 +73,9 @@ namespace LyudBirds
 		const float W = Wind.Len2D();
 		if (S.WindLimit > 28.f)
 		{
-			return BirdSimClamp((W - 3.f) / 5.f, 0.f, 3.f);
+			return Clamp((W - 3.f) / 5.f, 0.f, 3.f);
 		}
-		return 1.f + BirdSimClamp(W / 5.f, 0.f, 3.f);
+		return 1.f + Clamp(W / 5.f, 0.f, 3.f);
 	}
 
 	int FWorld::ShelterNear(const FBird& B) const
@@ -105,7 +106,7 @@ namespace LyudBirds
 
 	float FWorld::Becalmed(const FSpecies& S) const
 	{
-		return S.WindLimit > 28.f ? 1.f - BirdSimClamp(SoarWind(S), 0.f, 1.f) : 0.f;
+		return S.WindLimit > 28.f ? 1.f - Clamp(SoarWind(S), 0.f, 1.f) : 0.f;
 	}
 
 	float FWorld::WindStress(const FSpecies& S) const
@@ -123,8 +124,8 @@ namespace LyudBirds
 		bool IsOpenSky(EHabitat H) { return IsExposed(H) || H == EHabitat::Street; }
 		float AngleDiff(float A, float B)
 		{
-			float D = std::fmod(A - B + BirdSimPi, 2.f * BirdSimPi);
-			return (D < 0.f ? D + 2.f * BirdSimPi : D) - BirdSimPi;
+			float D = std::fmod(A - B + Pi, 2.f * Pi);
+			return (D < 0.f ? D + 2.f * Pi : D) - Pi;
 		}
 	}
 
@@ -135,7 +136,7 @@ namespace LyudBirds
 		{
 			return 0.f;
 		}
-		return BirdSimSmooth((Rain - 0.5f) / 3.5f) * (S.Length < 0.3f ? 1.f : (S.Length < 0.6f ? 0.6f : 0.3f));
+		return Smooth((Rain - 0.5f) / 3.5f) * (S.Length < 0.3f ? 1.f : (S.Length < 0.6f ? 0.6f : 0.3f));
 	}
 
 	float FWorld::GustAt(const FBird& B) const
@@ -161,7 +162,8 @@ namespace LyudBirds
 	bool FWorld::FacesWind(const FBird& B) const
 	{
 		return B.Site >= 0 && Wind.Len2D() > 5.f && IsExposed(Sites[B.Site].Kind) && Sites[B.Site].Kind != EHabitat::Sea
-			&& !B.bNoticed && !B.bWatching && B.Alert < 0.2f && !(Sites[B.Site].Flags & SiteFeeder);
+			&& !B.bNoticed && !B.bWatching && B.Alert < 0.2f && !(Sites[B.Site].Flags & SiteFeeder)
+			&& !SpeciesTable()[B.Species].bClings;     // a swift on a wall faces the wall, whatever the wind
 	}
 
 	V3 FWorld::CliffOut(const FSite& Site) const
@@ -170,7 +172,7 @@ namespace LyudBirds
 		V3 Out;
 		for (int K = 0; K < 16; K++)
 		{
-			const float A = K * BirdSimPi / 8.f;
+			const float A = K * Pi / 8.f;
 			const V3 D(std::cos(A), std::sin(A), 0.f);
 			// (the drop on that side, near and a little further out)
 			Out += D * (C.Z - std::max(GroundZ(C.X + D.X * 12.f, C.Y + D.Y * 12.f), SeaZ) + 0.5f * (C.Z - std::max(GroundZ(C.X + D.X * 30.f, C.Y + D.Y * 30.f), SeaZ)));
@@ -184,7 +186,7 @@ namespace LyudBirds
 		{
 			return 0.f;
 		}
-		return BirdSimClamp((-Wind.Flat().Dot(CliffOut(Site)) - 4.f) / 5.f, 0.f, 1.f);
+		return Clamp((-Wind.Flat().Dot(CliffOut(Site)) - 4.f) / 5.f, 0.f, 1.f);
 	}
 
 	int FWorld::RidgeNear(const V3& P, float R) const
@@ -248,15 +250,29 @@ namespace LyudBirds
 
 	bool FWorld::LoadHabitats(const std::string& Dir)
 	{
-		std::ifstream F(Dir + "/bird_habitats.json", std::ios::binary);
-		if (!F)
+		// whole files, through ReadFileFn when the host gave one (the game: FFileHelper), else std::ifstream
+		auto Read = [this](const std::string& Path, std::string& Out) -> bool
+		{
+			if (ReadFileFn)
+			{
+				return ReadFileFn(Path, Out);
+			}
+			std::ifstream F(Path, std::ios::binary);
+			if (!F)
+			{
+				return false;
+			}
+			std::stringstream SS;
+			SS << F.rdbuf();
+			Out = SS.str();
+			return true;
+		};
+		std::string Text;
+		if (!Read(Dir + "/bird_habitats.json", Text))
 		{
 			LastError = "no " + Dir + "/bird_habitats.json";
 			return false;
 		}
-		std::stringstream SS;
-		SS << F.rdbuf();
-		const std::string Text = SS.str();
 		const size_t At = Text.find("\"sites\"");
 		if (At == std::string::npos)
 		{
@@ -297,7 +313,7 @@ namespace LyudBirds
 				P++;
 			}
 			FSite S;
-			S.Kind = (EHabitat)BirdSimClamp(V[0], 0.f, NumHabitats - 1.f);
+			S.Kind = (EHabitat)Clamp(V[0], 0.f, NumHabitats - 1.f);
 			S.A = { V[1], V[2], V[3] };
 			S.B = { V[4], V[5], V[6] };
 			S.Radius = V[7];
@@ -306,27 +322,29 @@ namespace LyudBirds
 			Sites.push_back(S);
 		}
 
-		std::ifstream G(Dir + "/bird_world.bin", std::ios::binary);
-		if (G)
+		std::string Bin;
+		if (Read(Dir + "/bird_world.bin", Bin) && Bin.size() >= 24)
 		{
-			char Magic[4];
+			char Magic[4] = {};
 			int32_t NX = 0, NY = 0;
-			float H[3];
-			G.read(Magic, 4);
-			G.read((char*)&NX, 4);
-			G.read((char*)&NY, 4);
-			G.read((char*)H, 12);
-			if (std::memcmp(Magic, "BWG1", 4) == 0 && NX > 0 && NY > 0 && NX * NY < 4000000)
+			float H[3] = {};
+			std::memcpy(Magic, Bin.data(), 4);
+			std::memcpy(&NX, Bin.data() + 4, 4);
+			std::memcpy(&NY, Bin.data() + 8, 4);
+			std::memcpy(H, Bin.data() + 12, 12);
+			const size_t N = (size_t)(NX > 0 ? NX : 0) * (size_t)(NY > 0 ? NY : 0);
+			// a short file leaves no grid, as a missing one does (std::ifstream used to leave the tail zeroed)
+			if (std::memcmp(Magic, "BWG1", 4) == 0 && NX > 0 && NY > 0 && N < 4000000 && Bin.size() >= 24 + N * 4)
 			{
 				Grid.NX = NX;
 				Grid.NY = NY;
 				Grid.X0 = H[0];
 				Grid.Y0 = H[1];
 				Grid.Cell = H[2];
-				Grid.Ground.resize((size_t)NX * NY);
-				Grid.Top.resize((size_t)NX * NY);
-				G.read((char*)Grid.Ground.data(), Grid.Ground.size() * 2);
-				G.read((char*)Grid.Top.data(), Grid.Top.size() * 2);
+				Grid.Ground.resize(N);
+				Grid.Top.resize(N);
+				std::memcpy(Grid.Ground.data(), Bin.data() + 24, N * 2);
+				std::memcpy(Grid.Top.data(), Bin.data() + 24 + N * 2, N * 2);
 			}
 		}
 		if (Grid.NX == 0)
@@ -379,7 +397,7 @@ namespace LyudBirds
 		V3 P = Site.A + (Site.B - Site.A) * T;
 		if (Site.Radius > 0.f)
 		{
-			const float A = Rand(Rng) * 2.f * BirdSimPi, R = Site.Radius * std::sqrt(Rand(Rng));
+			const float A = Rand(Rng) * 2.f * Pi, R = Site.Radius * std::sqrt(Rand(Rng));
 			P.X += std::cos(A) * R;
 			P.Y += std::sin(A) * R;
 			if (Site.Flags & SiteFeeder)
@@ -438,13 +456,13 @@ namespace LyudBirds
 		{
 			// the tide: low water lays bare the wet sand (waders, gulls, crows and wagtails go down to it to feed), high
 			// water covers it (nobody stands about on what's left of it either); the brook's fan on the beach the same
-			const float Low = BirdSimClamp((MeanSeaZ - SeaZ) / 0.6f, 0.f, 1.f), High = BirdSimClamp((SeaZ - MeanSeaZ) / 0.6f, 0.f, 1.f);
+			const float Low = Clamp((MeanSeaZ - SeaZ) / 0.6f, 0.f, 1.f), High = Clamp((SeaZ - MeanSeaZ) / 0.6f, 0.f, 1.f);
 			W *= (1.f - 0.85f * High) * (S.bTidal && (Plan == 1 || Plan == 5) ? 1.f + 2.5f * Low : 1.f);
 		}
 		else if (Kind == EHabitat::Brook && Plan == 1)
 		{
 			// the brook at first light: fish and insects near the surface and nobody about yet (the heron's hour in the bends)
-			const float Dawn = BirdSimSmooth((Hour - Sunrise + 0.5f) / 0.5f) * (1.f - BirdSimSmooth((Hour - Sunrise - 1.5f) / 1.f));
+			const float Dawn = Smooth((Hour - Sunrise + 0.5f) / 0.5f) * (1.f - Smooth((Hour - Sunrise - 1.5f) / 1.f));
 			W *= 1.f + 1.5f * Dawn;
 		}
 		return W;
@@ -470,12 +488,12 @@ namespace LyudBirds
 		// (in a gale a bird that can't cope with it only goes short hops)
 		// (and with no wind to soar on the albatross only paddles and makes short low hops: not across the bay)
 		const float Range = (Plan == 3 ? 700.f : (Plan == 2 ? S.HomeRange * 2.f : S.HomeRange))
-			/ (Soars(S) ? 1.f + 9.f * Becalmed(S) : 1.f + 3.f * BirdSimSmooth((WindStress(S) - 0.7f) / 0.6f));
+			/ (Soars(S) ? 1.f + 9.f * Becalmed(S) : 1.f + 3.f * Smooth((WindStress(S) - 0.7f) / 0.6f));
 		if (D > Range * 1.5f)
 		{
 			return 0.f;
 		}
-		W *= 1.f - 0.8f * BirdSimSmooth(D / Range);
+		W *= 1.f - 0.8f * Smooth(D / Range);
 		// the next place is usually not far from this one (short hops, not trips across the map)
 		if (G.Site >= 0 && Plan != 2 && Plan != 3)
 		{
@@ -487,7 +505,7 @@ namespace LyudBirds
 		{
 			return 0.f;            // the brook's edge holds a few birds (and its mouth a small flock): a big flock goes elsewhere
 		}
-		const float Free = 1.f - BirdSimClamp((float)(Site.Occupants + Size) / (float)(Site.Capacity + Size), 0.f, 1.f) * 0.8f;
+		const float Free = 1.f - Clamp((float)(Site.Occupants + Size) / (float)(Site.Capacity + Size), 0.f, 1.f) * 0.8f;
 		W *= Free;
 		if (Site.TopDominance > S.Dominance + 10 && Site.Occupants > 0)
 		{
@@ -507,12 +525,12 @@ namespace LyudBirds
 		const float Stress = WindStress(S);
 		if (Stress > 0.6f && !Soars(S) && S.Flight != EFlight::Soar)
 		{
-			const float K = BirdSimSmooth((Stress - 0.6f) / 0.6f);
+			const float K = Smooth((Stress - 0.6f) / 0.6f);
 			W *= IsExposed(Site.Kind) ? 1.f - 0.92f * K : 1.f + 0.8f * K;
 		}
 		else if (Soars(S) && (Site.Kind == EHabitat::Cliff || Site.Kind == EHabitat::Sea || Site.Kind == EHabitat::Beach || Site.Kind == EHabitat::Mouth))
 		{
-			W *= 1.f + 0.5f * BirdSimClamp(Wind.Len2D() / 10.f, 0.f, 1.f);
+			W *= 1.f + 0.5f * Clamp(Wind.Len2D() / 10.f, 0.f, 1.f);
 		}
 		if (Avoided(G, C))
 		{
@@ -625,13 +643,13 @@ namespace LyudBirds
 		{
 			return 0.f;            // out of the group's range: they never come across it
 		}
-		float W = 1.6f * Like * F.Ready * (1.f - 0.6f * BirdSimSmooth(D / S.HomeRange));
+		float W = 1.6f * Like * F.Ready * (1.f - 0.6f * Smooth(D / S.HomeRange));
 		const int Size = (int)G.Members.size();
 		if (Site.Occupants + Size > Site.Capacity + 2)
 		{
 			return 0.f;            // a tray holds a few birds: a big flock (or one more on a full tray) feeds elsewhere
 		}
-		W *= 1.f - BirdSimClamp((float)(Site.Occupants + Size) / (float)(Site.Capacity + Size), 0.f, 1.f) * 0.8f;
+		W *= 1.f - Clamp((float)(Site.Occupants + Size) / (float)(Site.Capacity + Size), 0.f, 1.f) * 0.8f;
 		if (Site.TopDominance > S.Dominance + 10 && Site.Occupants > 0)
 		{
 			W *= 0.25f;
@@ -704,7 +722,12 @@ namespace LyudBirds
 		{
 			if (B.Site == F.Site && !B.bGone && B.Act != EAct::Claimed && B.Act != EAct::Approach && B.Act != EAct::Eat)
 			{
-				Flush(B, Sites[F.Site].A + V3(0.f, 0.f, -1.f), -1);
+				// each goes up after its own moment (they all lifted off the tray in the same frame)
+				B.Alert = std::max(B.Alert, 1.2f);
+				B.FlyFrom = Sites[F.Site].A + V3(0.f, 0.f, -1.f);
+				B.Target = -1;
+				B.Delay = 0.05f + Rand(B.Rng) * 0.3f;
+				B.bFlushDue = true;                  // its alert eases over the delay (0.35 s): it still goes
 			}
 		}
 	}
@@ -900,7 +923,7 @@ namespace LyudBirds
 					{
 						// the stragglers leave one by one over their days
 						const float K = ((float)(Created - Count - Size + M) + 0.5f + (Rand(B.Rng) - 0.5f) * 0.8f) / (float)std::max(Created, 1);
-						B.LeaveDay = S.LeaveFrom + (S.LeaveUntil - S.LeaveFrom) * BirdSimClamp(K, 0.f, 1.f);
+						B.LeaveDay = S.LeaveFrom + (S.LeaveUntil - S.LeaveFrom) * Clamp(K, 0.f, 1.f);
 					}
 					B.Trust = S.Tameness > 0.7f && S.Population > 60 ? 0.1f : 0.f;   // town pigeons and sparrows know people
 					G.Members.push_back(B.Id);
@@ -1077,7 +1100,7 @@ namespace LyudBirds
 			B.Boldness = Count > 1 ? 0.7f + 0.6f * Rand(B.Rng) : 1.f;
 			B.Hunger = 0.6f + 0.3f * Rand(B.Rng);
 			B.bFemale = Rand(B.Rng) < 0.5f;
-			B.Yaw = Rand(B.Rng) * 2.f * BirdSimPi;
+			B.Yaw = Rand(B.Rng) * 2.f * Pi;
 			B.Phase = Rand(B.Rng) * 10.f;
 			B.CallTimer = 3.f + Rand(B.Rng) * 20.f;
 			SetAct(B, EAct::Peck, 0.5f + Rand(B.Rng) * 1.5f);
@@ -1140,6 +1163,7 @@ namespace LyudBirds
 			{
 				FBird& B = Birds[Id];
 				B.Delay = 0.f;
+				B.bFlushDue = false;
 				B.Target = -1;
 				B.Alert = 0.f;
 				B.bNoticed = B.bWatching = false;
@@ -1185,7 +1209,7 @@ namespace LyudBirds
 		}
 		B.Spot = SpotFor(B, B.Site);
 		B.Pos = B.Spot;
-		B.Yaw = Rand(B.Rng) * 2.f * BirdSimPi;
+		B.Yaw = Rand(B.Rng) * 2.f * Pi;
 		Settle(B);
 		if (Plan == 4 && Murm)
 		{
@@ -1242,7 +1266,7 @@ namespace LyudBirds
 		auto Bell = [](float X, float C, float W) { const float D = (X - C) / W; return std::exp(-D * D); };
 		// hungry after the night, again before it; a rest at midday
 		Forage = 0.5f + 0.45f * Bell(T, 0.08f, 0.15f) + 0.4f * Bell(T, 0.85f, 0.12f) - 0.55f * S.MiddayRest * Bell(T, 0.5f, 0.17f);
-		Forage = BirdSimClamp(Forage, 0.08f, 0.97f);
+		Forage = Clamp(Forage, 0.08f, 0.97f);
 		Plan = 1;
 		// the midday bath (and a long preen after it), for those that do
 		uint32_t H = (uint32_t)(G ? G - Groups.data() : 0) * 2654435761u ^ (uint32_t)(Time / 900.0) * 40503u;
@@ -1397,7 +1421,7 @@ namespace LyudBirds
 			G.Plan = NewPlan;
 			// stay longer when it is good; aerial feeders keep moving over their beat
 			G.StayTimer = (NewPlan == 1 ? 120.f + 300.f * Rand(R) : 200.f + 500.f * Rand(R)) * (IsAerial(S) ? 0.7f : 1.f) * (NewPlan == 5 ? 0.4f : 1.f)
-				* (1.f + 2.f * BirdSimSmooth(WindStress(S) - 0.7f))          // in a gale they sit tight
+				* (1.f + 2.f * Smooth(WindStress(S) - 0.7f))          // in a gale they sit tight
 				* (1.f + 5.f * Becalmed(S));                          // and the albatross in a calm: it stays on the water
 
 			if (Site >= 0 && (Site != G.Site || bScattered))
@@ -1446,6 +1470,7 @@ namespace LyudBirds
 				continue;
 			}
 			B.Delay = Rand(B.Rng) * 1.5f;
+			B.bFlushDue = false;
 			B.Site = -1;
 			B.Spot = C + V3((Rand(B.Rng) - 0.5f) * 60.f, (Rand(B.Rng) - 0.5f) * 60.f, 0.f);
 			B.Spot.Z = std::max(GroundZ(B.Spot.X, B.Spot.Y), SeaZ) + 45.f;
@@ -1473,6 +1498,7 @@ namespace LyudBirds
 				}
 				B.Site = RoostSpotSite(G, B);   // a reedbed: its own stems, anywhere in the bed
 				B.Delay = Rand(B.Rng) * (S.FlockMax > 4 ? 1.5f : 0.6f);
+				B.bFlushDue = false;
 				B.Spot = SpotFor(B, B.Site);
 				B.Target = -2;
 				continue;
@@ -1483,6 +1509,7 @@ namespace LyudBirds
 			}
 			// the flock leaves together, a bird at a time over a second or two
 			B.Delay = Rand(B.Rng) * (S.FlockMax > 4 ? 1.5f : 0.6f);
+			B.bFlushDue = false;
 			B.Site = Site;
 			B.Spot = SpotFor(B, Site);
 			B.Target = -2;            // -2: fly to Spot when Delay runs out
@@ -1553,6 +1580,14 @@ namespace LyudBirds
 	/** A swift on a wall: just below the ledge or on the cliff face, body against the side where the wall rises, facing it. */
 	void FWorld::Cling(FBird& B, const FSite& Site)
 	{
+		float Yaw = B.Yaw;
+		B.Spot = ClingPoint(B.Spot, Site, Yaw);
+		B.Pos = B.Spot;
+		B.Yaw = Yaw;
+	}
+
+	V3 FWorld::ClingPoint(const V3& Spot, const FSite& Site, float& OutYaw) const
+	{
 		V3 Along = (Site.B - Site.A).Flat();
 		if (Along.Len2D() < 0.1f)
 		{
@@ -1560,17 +1595,18 @@ namespace LyudBirds
 		}
 		Along = Along.Norm();
 		V3 N(-Along.Y, Along.X, 0.f);
-		const V3 P = B.Spot;
+		const V3 P = Spot;
 		if (TopZ(P.X - N.X * 4.f, P.Y - N.Y * 4.f) > TopZ(P.X + N.X * 4.f, P.Y + N.Y * 4.f))
 		{
 			N = N * -1.f;          // N points at the wall
 		}
+		OutYaw = std::atan2(N.Y, N.X);
 		if (Site.Kind == EHabitat::Tower || Site.Kind == EHabitat::Roof)
 		{
-			B.Spot = P - N * 0.12f - V3(0.f, 0.f, 0.8f);   // under the ledge, on the outside of the wall
+			// under the ledge, on the outside of the wall: the feet a few cm off it (the body is drawn upright, belly to the wall)
+			return P - N * 0.05f - V3(0.f, 0.f, 0.8f);
 		}
-		B.Pos = B.Spot;
-		B.Yaw = std::atan2(N.Y, N.X);
+		return P;
 	}
 
 	/** Arrived on a site: what it does there. */
@@ -1633,7 +1669,7 @@ namespace LyudBirds
 		{
 			// a row on the wire: everybody faces the same way, across it
 			const V3 Along = (Site.B - Site.A).Flat().Norm();
-			B.Yaw = std::atan2(Along.Y, Along.X) + ((G.Slot0 & 1) ? 0.5f : -0.5f) * BirdSimPi + (Rand(B.Rng) - 0.5f) * 0.3f;
+			B.Yaw = std::atan2(Along.Y, Along.X) + ((G.Slot0 & 1) ? 0.5f : -0.5f) * Pi + (Rand(B.Rng) - 0.5f) * 0.3f;
 		}
 		if (G.Plan == 2 && InRoost(G, B.Site))
 		{
@@ -1710,6 +1746,34 @@ namespace LyudBirds
 			Away = V3(std::cos(B.Yaw), std::sin(B.Yaw), 0.f);
 		}
 		Away = Away.Norm();
+		// the way it springs off: straight away unless a wall or a roof stands there (it flew into the house it sat
+		// against, the hero coming up from the street); then the clearer of the ways half or fully to the side, still
+		// away from him. Nothing clear (in a tree's crown everything round is canopy): away, and steeper up
+		V3 Out = Away;
+		bool bOutClear = true;
+		{
+			const auto Clear = [&](const V3& D)
+			{
+				const float Over = B.Pos.Z + 0.3f;
+				return TopZ(B.Pos.X + D.X * 2.f, B.Pos.Y + D.Y * 2.f) <= Over && TopZ(B.Pos.X + D.X * 4.f, B.Pos.Y + D.Y * 4.f) <= Over + 1.f;
+			};
+			if (!Clear(Away))
+			{
+				bOutClear = false;
+				const float Side = Rand(B.Rng) < 0.5f ? 1.f : -1.f;
+				const float Turns[4] = { 0.785f * Side, -0.785f * Side, 1.571f * Side, -1.571f * Side };
+				for (const float T : Turns)
+				{
+					const V3 D(Away.X * std::cos(T) - Away.Y * std::sin(T), Away.X * std::sin(T) + Away.Y * std::cos(T), 0.f);
+					if (Clear(D))
+					{
+						Out = D;
+						bOutClear = true;
+						break;
+					}
+				}
+			}
+		}
 		int Cover = -1;
 		if (IsSmall(S) && !IsAerial(S))
 		{
@@ -1745,8 +1809,8 @@ namespace LyudBirds
 		else
 		{
 			const float Dist = (S.Length > 0.3f ? 80.f : 40.f) + Rand(B.Rng) * 80.f;
-			const float Turn = (Rand(B.Rng) - 0.5f) * 0.8f;
-			const V3 Dir(Away.X * std::cos(Turn) - Away.Y * std::sin(Turn), Away.X * std::sin(Turn) + Away.Y * std::cos(Turn), 0.f);
+			const float Turn = (Rand(B.Rng) - 0.5f) * (Out.Dot(Away) > 0.9f ? 0.8f : 0.f);   // (turned aside by a wall: no further toward him)
+			const V3 Dir(Out.X * std::cos(Turn) - Out.Y * std::sin(Turn), Out.X * std::sin(Turn) + Out.Y * std::cos(Turn), 0.f);
 			B.Spot = B.Pos + Dir * Dist;
 			B.Spot.Z = std::max(TopZ(B.Spot.X, B.Spot.Y), SeaZ) + S.FlightClearance + 6.f;
 			B.Site = -1;
@@ -1755,9 +1819,9 @@ namespace LyudBirds
 		SetAct(B, EAct::Flee, 0.f);
 		if (!bWasAir)
 		{
-			B.Vel = Away * (S.Cruise * 0.5f) + V3(0.f, 0.f, 3.5f);
+			B.Vel = Out * (S.Cruise * 0.5f) + V3(0.f, 0.f, bOutClear ? 3.5f : 5.f);
 		}
-		B.Yaw = std::atan2(Away.Y, Away.X);
+		B.Yaw = std::atan2(Out.Y, Out.X);
 		B.Target = Cause;
 		B.bLook = false;
 		B.bWatching = false;
@@ -1804,7 +1868,7 @@ namespace LyudBirds
 			float K = 1.4f;
 			if (B.Group != From.Group)
 			{
-				K = (B.Species == From.Species ? 0.9f : 0.6f) * BirdSimClamp(0.8f + (S.Length - T.Length) * 2.f, 0.5f, 1.4f);
+				K = (B.Species == From.Species ? 0.9f : 0.6f) * Clamp(0.8f + (S.Length - T.Length) * 2.f, 0.5f, 1.4f);
 			}
 			const float D = (B.Pos - From.Pos).Len();
 			const float Add = Strength * K * (B.Group == From.Group ? 1.f : 1.f - D / (Radius * 1.2f));
@@ -1814,6 +1878,7 @@ namespace LyudBirds
 			if (B.Alert >= 1.f && B.Delay <= 0.f)
 			{
 				B.Delay = 0.08f + Rand(B.Rng) * 0.25f + D * 0.015f;   // the wave spreads through the flock
+				B.bFlushDue = false;
 				B.FlyFrom = Danger;
 				B.Target = -3;
 			}
@@ -1833,6 +1898,7 @@ namespace LyudBirds
 			if (B.Alert >= 1.f)
 			{
 				B.Delay = 0.05f + Rand(B.Rng) * 0.2f;
+				B.bFlushDue = false;
 				B.FlyFrom = P;
 				B.Target = -3;
 			}
@@ -1892,7 +1958,7 @@ namespace LyudBirds
 		{
 			const V3 Head = B.bLook ? (B.Look - B.Pos).Norm() : V3(std::cos(B.Yaw), std::sin(B.Yaw), 0.f);
 			const float Cos = Head.Dot((Body - B.Pos).Norm());
-			bSeen = Cos > std::cos(S.Fov * 0.5f * BirdSimPi / 180.f);
+			bSeen = Cos > std::cos(S.Fov * 0.5f * Pi / 180.f);
 			if (bSeen && B.Tier == 0 && Sight)
 			{
 				// near birds think every frame: the trace is kept for 0.15 s (too short to see a lag in their reactions)
@@ -1910,7 +1976,7 @@ namespace LyudBirds
 		if (Dist < 30.f)
 		{
 			// (one that came for the feed has made up its mind about the person: it settles twice as fast)
-			B.Habituation = BirdSimClamp(B.Habituation + Dt * (Speed < 0.3f && Jerk <= 0.f ? (B.Lure != -2 ? 1.f / 6.f : 1.f / 8.f) : -(Speed / 1.5f + Jerk * 2.f)), 0.f, 1.f);
+			B.Habituation = Clamp(B.Habituation + Dt * (Speed < 0.3f && Jerk <= 0.f ? (B.Lure != -2 ? 1.f / 6.f : 1.f / 8.f) : -(Speed / 1.5f + Jerk * 2.f)), 0.f, 1.f);
 		}
 		float Target = 0.f;
 		float D = 0.f;
@@ -1921,14 +1987,14 @@ namespace LyudBirds
 			// it notices the player well before it minds them; unease grows from AlertDist in to D
 			const float Notice = std::min(std::max(D * 2.6f, S.FleeDistance * 1.6f) + 2.f, bSeen ? S.SightRange : Hearing);
 			const float AlertDist = std::min(D * 2.5f + 1.5f, Notice);
-			Target = Dist >= AlertDist ? 0.f : BirdSimClamp((AlertDist - Dist) / std::max(AlertDist - D, 0.5f), 0.f, 1.3f);
+			Target = Dist >= AlertDist ? 0.f : Clamp((AlertDist - Dist) / std::max(AlertDist - D, 0.5f), 0.f, 1.3f);
 			bPerceived = Dist < Notice * (B.bNoticed ? 1.4f : 1.f);
 		}
 		B.Unseen = bPerceived ? 0.f : B.Unseen + Dt;
 		if (B.Act == EAct::Approach || B.Act == EAct::Eat)
 		{
 			// at the hand it only minds sudden moves
-			Target = BirdSimClamp((D - 0.6f) * 0.8f, 0.f, 1.3f);
+			Target = Clamp((D - 0.6f) * 0.8f, 0.f, 1.3f);
 		}
 		if (Target > B.Alert)
 		{
@@ -1943,7 +2009,7 @@ namespace LyudBirds
 		const float PalmDist = (B.Pos - Player.Palm).Len();
 		if (B.bNoticed && Player.bOffer && PalmDist < 16.f && B.Alert < 0.6f && Dist > 0.f)
 		{
-			const float Calm = BirdSimClamp(1.f - (D / std::max(S.FleeDistance, 0.5f) - 0.3f), 0.f, 1.f);
+			const float Calm = Clamp(1.f - (D / std::max(S.FleeDistance, 0.5f) - 0.3f), 0.f, 1.f);
 			// food it likes wins it over faster; food it doesn't eat hardly at all
 			const float Like = 0.15f + 0.85f * (B.Species < 64 ? Player.OfferLike[B.Species] : 1.f);
 			B.Trust = std::min(1.f, B.Trust + Dt * 0.05f * (0.2f + 0.8f * B.Habituation) * S.Tameness * (0.5f + 0.5f * B.Boldness) * (1.f - B.Alert) * Calm * (PalmDist < 8.f ? 1.4f : 1.f) * Like);
@@ -2052,6 +2118,7 @@ namespace LyudBirds
 		else if (B.Alert >= 1.f && !bOnFoot && B.Delay <= 0.f && B.Act != EAct::Flee)
 		{
 			B.Delay = 0.05f + Rand(B.Rng) * 0.2f;
+			B.bFlushDue = false;
 			B.FlyFrom = Body;
 			B.Target = -1;
 		}
@@ -2176,7 +2243,7 @@ namespace LyudBirds
 				}
 			}
 			const float FleeD = std::max(0.8f, S.FleeDistance * K) / B.Boldness;
-			const float A = BirdSimClamp((FleeD * 2.f - Dist) / FleeD, 0.f, 1.3f);
+			const float A = Clamp((FleeD * 2.f - Dist) / FleeD, 0.f, 1.3f);
 			if (A > Worst)
 			{
 				Worst = A;
@@ -2218,6 +2285,7 @@ namespace LyudBirds
 		if (B.Alert >= 1.f && B.Delay <= 0.f && B.Act != EAct::Flee)
 		{
 			B.Delay = 0.04f + Rand(B.Rng) * 0.15f;
+			B.bFlushDue = false;
 			B.FlyFrom = From;
 			B.Target = -4;
 		}
@@ -2626,7 +2694,7 @@ namespace LyudBirds
 			{
 				return;
 			}
-			const V3 Axis(Feet.X, Feet.Y, BirdSimClamp(Ahead.Z, Feet.Z, Feet.Z + Height));
+			const V3 Axis(Feet.X, Feet.Y, Clamp(Ahead.Z, Feet.Z, Feet.Z + Height));
 			V3 Off = Ahead - Axis;
 			float D = Off.Len();
 			if (D >= R)
@@ -2647,7 +2715,7 @@ namespace LyudBirds
 			const float In = Want.Dot(N);
 			if (In < 0.f)
 			{
-				Want -= N * (In * BirdSimSmooth(K * 2.f));
+				Want -= N * (In * Smooth(K * 2.f));
 			}
 			Want += N * (Strength * K);
 		};
@@ -2846,7 +2914,24 @@ namespace LyudBirds
 			HashNX = (int)(W / HashCell) + 1;
 			HashNY = (int)(H / HashCell) + 1;
 		}
-		CellHead.assign((size_t)HashNX * HashNY, -1);
+		// empty the table: whole only when its size changed (the first build), else just the cells the last build
+		// filled (every other cell is still -1): ~40 000 cells written every step for ~1000 birds otherwise
+		const size_t NCells = (size_t)HashNX * HashNY;
+		if (CellHead.size() != NCells)
+		{
+			CellHead.assign(NCells, -1);
+		}
+		else
+		{
+			for (const int C : CellOf)
+			{
+				if (C >= 0)
+				{
+					CellHead[(size_t)C] = -1;
+				}
+			}
+		}
+		CellOf.assign(Birds.size(), -1);
 		CellNext.assign(Birds.size(), -1);
 		for (int I = 0; I < (int)Birds.size(); I++)
 		{
@@ -2860,34 +2945,11 @@ namespace LyudBirds
 			{
 				continue;
 			}
-			int& Head = CellHead[(size_t)CY * HashNX + CX];
+			const int C = CY * HashNX + CX;
+			int& Head = CellHead[(size_t)C];
 			CellNext[I] = Head;
 			Head = I;
-		}
-	}
-
-	void FWorld::ForNear(const V3& P, float R, const std::function<void(int)>& Fn) const
-	{
-		if (R <= 0.f || CellHead.empty())
-		{
-			return;
-		}
-		const int X0 = std::max(0, (int)((P.X - R - HashX0) / HashCell)), X1 = std::min(HashNX - 1, (int)((P.X + R - HashX0) / HashCell));
-		const int Y0 = std::max(0, (int)((P.Y - R - HashY0) / HashCell)), Y1 = std::min(HashNY - 1, (int)((P.Y + R - HashY0) / HashCell));
-		const float R2 = R * R;
-		for (int CY = Y0; CY <= Y1; CY++)
-		{
-			for (int CX = X0; CX <= X1; CX++)
-			{
-				for (int I = CellHead[(size_t)CY * HashNX + CX]; I >= 0; I = CellNext[I])
-				{
-					const V3 D = Birds[I].Pos - P;
-					if (D.Dot(D) <= R2)
-					{
-						Fn(I);
-					}
-				}
-			}
+			CellOf[I] = C;
 		}
 	}
 
@@ -2917,7 +2979,7 @@ namespace LyudBirds
 
 	void FWorld::Step(float Dt)
 	{
-		Dt = BirdSimClamp(Dt, 0.f, 0.25f);
+		Dt = Clamp(Dt, 0.f, 0.25f);
 		Time += Dt;
 		if (Corv)
 		{
@@ -2989,6 +3051,8 @@ namespace LyudBirds
 				B.Delay -= Dt;
 				if (B.Delay <= 0.f)
 				{
+					const bool bDue = B.bFlushDue;
+					B.bFlushDue = false;
 					if (B.Target == -2 && B.Site >= 0)
 					{
 						const V3 Spot = B.Spot;
@@ -3000,7 +3064,7 @@ namespace LyudBirds
 						FlyTo(B, -1, Spot);
 						B.Target = -6;
 					}
-					else if (B.Alert >= 1.f)
+					else if (B.Alert >= 1.f || bDue)
 					{
 						Flush(B, B.FlyFrom, B.Target);
 					}
@@ -3097,9 +3161,11 @@ namespace LyudBirds
 						FlyTo(B, -1, V3(B.Pos.X, B.Pos.Y, Probe && Probe(B.Pos.X, B.Pos.Y, Z) ? Z : std::max(GroundZ(B.Pos.X, B.Pos.Y), SeaZ)));
 					}
 				}
-				else if ((P - B.Pos).Len() < 0.5f)
+				else if ((P - B.Pos).Len() < std::min(0.5f, std::max(0.03f, 0.004f * (B.Pos - Camera).Len())))
 				{
-					B.Pos = B.Spot = P;           // a step along the branch
+					// a step along the branch, put there at once only while too small to see jump (about 2 px: half a metre
+					// was a body jumping a hand's breadth or more a few metres off); farther it hops over (below)
+					B.Pos = B.Spot = P;
 					B.bSpotChecked = true;
 				}
 				else
@@ -3173,7 +3239,7 @@ namespace LyudBirds
 			B.bNoticed = B.bWatching = false;
 		}
 		B.Wary = std::max(0.f, B.Wary - Dt);
-		B.Hunger = BirdSimClamp(B.Hunger + Dt * (B.Act == EAct::Peck || B.Act == EAct::Eat || B.Act == EAct::Hawk ? -0.004f : 0.0012f), 0.f, 1.f);
+		B.Hunger = Clamp(B.Hunger + Dt * (B.Act == EAct::Peck || B.Act == EAct::Eat || B.Act == EAct::Hawk ? -0.004f : 0.0012f), 0.f, 1.f);
 
 		// voices (BirdVoice.cpp): what a call means follows what the bird is doing; only near the player
 		if (B.Tier <= 1 && B.Act != EAct::Sleep)
@@ -3384,7 +3450,7 @@ namespace LyudBirds
 				// a new turn of its beat over the site
 				const FGroup& G = Groups[B.Group];
 				const V3 C = B.Site >= 0 ? Sites[B.Site].Center() : B.Pos;
-				const float A = Rand(B.Rng) * 2.f * BirdSimPi, R = 15.f + Rand(B.Rng) * (S.Id == "CommonSwift" ? 90.f : 45.f);
+				const float A = Rand(B.Rng) * 2.f * Pi, R = 15.f + Rand(B.Rng) * (S.Id == "CommonSwift" ? 90.f : 45.f);
 				V3 P = C + V3(std::cos(A) * R, std::sin(A) * R, 0.f);
 				P.Z = std::max(GroundZ(P.X, P.Y), SeaZ) + S.HawkAlt * (0.4f + 1.2f * Rand(B.Rng));
 				P.Z = std::max(P.Z, TopZ(P.X, P.Y) + 3.f);
@@ -3481,7 +3547,7 @@ namespace LyudBirds
 	void FWorld::Move(FBird& B, float Dt)
 	{
 		const FSpecies& S = SpeciesTable()[B.Species];
-		B.Phase += Dt * (IsAirborne(B.Act) ? WingbeatHz(S) : 2.f);
+		AdvancePhase(B.Phase, Dt * (IsAirborne(B.Act) ? WingbeatHz(S) : 2.f));
 		switch (B.Act)
 		{
 		case EAct::Forage:
@@ -3547,15 +3613,15 @@ namespace LyudBirds
 				if (At.Kind == EHabitat::Wire)
 				{
 					const V3 Along = (At.B - At.A).Flat().Norm();
-					const float Across = std::atan2(Along.Y, Along.X) + 0.5f * BirdSimPi;
-					Want = std::cos(AngleDiff(Across, Want)) >= 0.f ? Across : Across + BirdSimPi;
+					const float Across = std::atan2(Along.Y, Along.X) + 0.5f * Pi;
+					Want = std::cos(AngleDiff(Across, Want)) >= 0.f ? Across : Across + Pi;
 				}
 				else
 				{
 					Want += (((B.Id * 37) % 21) - 10) * 0.025f;
 				}
 				const float Off = AngleDiff(Want, B.Yaw);
-				B.Yaw += BirdSimClamp(Off, -1.5f * Dt, 1.5f * Dt);
+				B.Yaw += Clamp(Off, -1.5f * Dt, 1.5f * Dt);
 			}
 			if (S.Id == "Cormorant" && B.Pos.Z < SeaZ - 0.5f)
 			{
@@ -3572,6 +3638,13 @@ namespace LyudBirds
 		{
 			// in the air: steer toward the goal over the obstacles, land on the spot
 			V3 Goal = B.Spot;
+			if (S.bClings && B.Site >= 0 && B.Act == EAct::Land && !IsGroundHabitat(Sites[B.Site].Kind))
+			{
+				// a swift comes in to where it will cling, under the ledge (Settle put it there from the ledge's top: 80 cm down
+				// in one frame)
+				float Yaw;
+				Goal = ClingPoint(B.Spot, Sites[B.Site], Yaw);
+			}
 			float Speed = S.Cruise;
 			bool bLanding = true;
 			if (B.Act == EAct::Approach)
@@ -3588,7 +3661,7 @@ namespace LyudBirds
 			}
 			else if (B.Act == EAct::Hawk)
 			{
-				Speed = S.Cruise * (0.8f + 0.4f * std::sin(B.Phase * 0.07f));
+				Speed = S.Cruise * (0.8f + 0.4f * std::sin(B.Phase * (7.f * 6.2831853f / PhaseWrap)));
 				bLanding = false;
 			}
 			else if (B.Act == EAct::Soar)
@@ -3607,7 +3680,7 @@ namespace LyudBirds
 					Goal = B.FlyFrom + Along * (std::sin(Ph) * 50.f) + Out * (std::sin(Ph * 2.3f + B.Id) * 2.5f) + V3(0.f, 0.f, std::sin(Ph * 1.7f) * 2.f);
 					Goal.Z = std::max(Goal.Z, std::max(GroundZ(Goal.X, Goal.Y), SeaZ) + 4.f);     // (the rim is no straight line: over a headland on its beat)
 					// from the beach under the cliff it climbs out in front of the face and comes in to the rim at its height
-					Goal += Out * BirdSimClamp((Goal.Z - B.Pos.Z - 3.f) * 1.2f, 0.f, 45.f);
+					Goal += Out * Clamp((Goal.Z - B.Pos.Z - 3.f) * 1.2f, 0.f, 45.f);
 					Speed = std::max(2.f, std::min(S.Cruise * 0.8f, (Goal - B.Pos).Len() * 0.8f));
 				}
 			}
@@ -3663,7 +3736,7 @@ namespace LyudBirds
 			const float Floor = std::max({ TopZ(B.Pos.X, B.Pos.Y), TopZ(Ahead.X, Ahead.Y), SeaZ });
 			// in a strong wind a bird keeps low, under the worst of it: hedge-hopping, a gull skimming the waves
 			const float Stress = WindStress(S);
-			const float Clearance = Lerp(S.FlightClearance, std::min(S.FlightClearance, 2.f), BirdSimSmooth((Stress - 0.4f) / 0.6f));
+			const float Clearance = Lerp(S.FlightClearance, std::min(S.FlightClearance, 2.f), Smooth((Stress - 0.4f) / 0.6f));
 			float WantZ = Goal.Z;
 			if (bLanding || B.Act == EAct::Approach)
 			{
@@ -3691,7 +3764,7 @@ namespace LyudBirds
 				WantZ = std::min(WantZ, Floor + 1.f);
 			}
 			V3 Want = V3(To.X, To.Y, 0.f).Norm() * Speed;
-			Want.Z = BirdSimClamp((WantZ - B.Pos.Z) * 1.2f, -5.f, 4.f);
+			Want.Z = Clamp((WantZ - B.Pos.Z) * 1.2f, -5.f, 4.f);
 			if (bLanding && Dist < 3.f)
 			{
 				Want = To * (Speed / std::max(Dist, 0.05f));
@@ -3705,8 +3778,8 @@ namespace LyudBirds
 			{
 				// (the height that counts is over whatever the wind blows across: the ground, the sea, a wood's canopy)
 				const float Agl = std::max(0.f, B.Pos.Z - Floor);
-				const float Expo = 0.35f + 0.65f * BirdSimSmooth(Agl / 10.f) + 0.1f * BirdSimSmooth((Agl - 10.f) / 60.f);
-				const float Toss = BirdSimClamp(0.1f / std::cbrt(std::max(S.Mass, 0.005f)), 0.08f, 0.5f) * Gustiness * WindNow * Expo;
+				const float Expo = 0.35f + 0.65f * Smooth(Agl / 10.f) + 0.1f * Smooth((Agl - 10.f) / 60.f);
+				const float Toss = Clamp(0.1f / std::cbrt(std::max(S.Mass, 0.005f)), 0.08f, 0.5f) * Gustiness * WindNow * Expo;
 				const float T = (float)Time, Q = (float)B.Id;
 				const V3 Gust(std::sin(T * 1.3f + Q * 1.7f) + 0.5f * std::sin(T * 3.1f + Q), std::cos(T * 1.1f + Q * 2.3f) + 0.5f * std::sin(T * 2.7f + Q * 0.7f), 0.4f * std::sin(T * 1.9f + Q * 3.1f));
 				const V3 W = V3(Wind.X, Wind.Y, 0.f) * Expo;
@@ -3718,7 +3791,7 @@ namespace LyudBirds
 					const V3 Cross = W - D * Along;
 					const float Cross2 = Cross.X * Cross.X + Cross.Y * Cross.Y;
 					// into a headwind it works harder, up to flat out
-					const float AirMax = Lerp(Sp, std::max(Sp, S.Sprint), BirdSimClamp(-Along / std::max(Sp, 1.f), 0.f, 1.f));
+					const float AirMax = Lerp(Sp, std::max(Sp, S.Sprint), Clamp(-Along / std::max(Sp, 1.f), 0.f, 1.f));
 					V3 Ground;
 					if (AirMax * AirMax > Cross2)
 					{
@@ -3800,8 +3873,9 @@ namespace LyudBirds
 			{
 				SetAct(B, EAct::Fly, 0.f);
 			}
-			if (B.Act == EAct::Fly && bLanding && Dist < 4.f)
+			if ((B.Act == EAct::Fly || (B.Act == EAct::Flee && B.Site >= 0)) && bLanding && Dist < 4.f)
 			{
+				// (a dive into cover comes in to land too: it went from flapping flat out to sitting in one frame)
 				SetAct(B, EAct::Land, 0.f);
 			}
 			if (bLanding && Dist < std::max(0.08f, Speed * Dt * 1.2f))

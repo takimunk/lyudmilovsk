@@ -154,6 +154,8 @@ namespace LyudFish
 		FV Slot, Goal;
 		uint32_t Seed = 1;
 		uint64_t Cell = 0;
+		/** This fish's own number while it lives here (never 0, never reused soon): the drawing keeps it on one instance. */
+		uint32_t Id = 0;
 	};
 
 	/**
@@ -174,6 +176,10 @@ namespace LyudFish
 		/** Multiplies every species' numbers. */
 		float Density = 1.f;
 		uint32_t Seed = 7;
+		/** Where the diver's body is, when it is not at the eye (a third-person camera behind the swimmer): the fish
+		 *  keep off it instead of off the eye. */
+		bool bDiver = false;
+		FV Diver;
 
 		void Step(float Dt, const FEnv& Env, const FV& Eye, const FClock& Clock);
 		void Clear();
@@ -234,10 +240,14 @@ namespace LyudFish
 		std::vector<float> Diet;
 		/** Prey candidates by grid cell (key, index into All), sorted; rebuilt each step for the ambush checks. */
 		std::vector<std::pair<uint64_t, uint32_t>> PreyGrid;
+		/** The radix sort's second buffer for PreyGrid (kept, like PreyGrid, so a step allocates nothing once grown). */
+		std::vector<std::pair<uint64_t, uint32_t>> PreyGridSwap;
 		static constexpr float PreyCell = 1.f;
 		std::vector<FEaten> Events;
 		uint32_t Rng = 12345;
 		uint32_t Frame = 0;
+		uint32_t NextId = 0;
+		uint32_t NewId() { if (++NextId == 0) ++NextId; return NextId; }
 		double Time = 0.0;
 		float SettleTimer = 0.f;
 		/** The clock of this step: 0 night .. 1 day, and the month. */

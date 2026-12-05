@@ -186,6 +186,10 @@ ABottleItem::ABottleItem()
 		// carried in the hand, it moves every frame: out of Lumen and distance-field lighting
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
+		// A 25 cm bottle (a dozen of them stand in every vending machine) is a few pixels at 40 m, so it is not tested or
+		// drawn beyond that: 16 m on Low (r.ViewDistanceScale 0.4), where it is still about 8 pixels tall. In the hand it is
+		// always near. Set here, once, for every part alike, so the bottle never loses its cap before its glass.
+		C->SetCullDistance(4000.f);
 		return C;
 	};
 	Glass = Make(TEXT("Glass"));

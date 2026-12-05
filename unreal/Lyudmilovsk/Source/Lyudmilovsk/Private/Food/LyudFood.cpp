@@ -1,4 +1,5 @@
 #include "Food/LyudFood.h"
+#include "Food/LyudBite.h"
 
 #include "UI/LyudQuests.h"
 #include "Audio/LyudSoundscape.h"
@@ -15,6 +16,7 @@
 #include "LyudGoodsItem.h"
 #include "LyudInventory.h"
 #include "People/CounterService.h"
+#include "People/PeopleLife.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
@@ -233,7 +235,17 @@ void ULyudFoodSubsystem::OnBought(FName Id, int32)
 
 void ULyudFoodSubsystem::HandOver(FName Id, const FVector& Where)
 {
-	HandOvers.Add({ Id, Where });
+	HandOver(Id, Where, nullptr);
+}
+
+void ULyudFoodSubsystem::HandOver(FName Id, const FVector& Where, AActor* Giver)
+{
+	FHandOver H;
+	H.Id = Id;
+	H.Where = Where;
+	H.Giver = Giver;
+	H.bByGiver = Giver != nullptr;
+	HandOvers.Add(H);
 }
 
 FVector ULyudFoodSubsystem::MouthLocation() const
@@ -349,7 +361,10 @@ bool ULyudFoodSubsystem::HoldFromPocket(FName Id)
 		I->Started.Remove(Id);
 		const FLyudItemDef* D = ULyudInventory::FindDef(Id);
 		I->Equip(FName());
-		I->Remove(Id);
+		if (!I->Remove(Id))
+		{
+			return;      // gone from the pocket meanwhile (given away, sold): no "eat" and no empty bottle out of nothing
+		}
 		// eaten to the end from the hand ("use" is sent for anything that leaves the pocket)
 		ULyudQuests::Notify(S, TEXT("eat"), Id.ToString());
 		if (D && !D->Leaves.IsNone())
@@ -414,7 +429,10 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 		}
 		Holding = NAME_None;
 	}
-	if (bFood && Holding.IsNone() && !UI->IsOpen() && !UHeroReachComponent::Get(Hero)->IsBusy())
+	// (not while a meal at a table is eaten: its start put the food away, and taken out again at once the hand's Hold ended
+	// the meal it had just begun)
+	const ULyudBiteSubsystem* Meal = ULyudBiteSubsystem::Get(World);
+	if (bFood && Holding.IsNone() && !UI->IsOpen() && !UHeroReachComponent::Get(Hero)->IsBusy() && !(Meal && Meal->IsEating()))
 	{
 		if (!HoldFromPocket(Equipped))
 		{
@@ -431,12 +449,15 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 		const ULyudCounterService* Counter = ULyudCounterService::Get(this);
 		for (int32 I = 0; I < FMath::Min(Bought.Num(), 3); ++I)
 		{
-			// on the counter between him and the one who served him (docs/counters.md), else just before him
+			// on the counter between him and the one who served him (docs/counters.md), put there by their hand; else just
+			// before him
 			FVector Where;
-			if (!Counter || !Counter->HandoverPoint(I, Where))
+			if (Counter && Counter->HandoverPoint(I, Where))
 			{
-				Where = Hero->EyeLocation() + Yaw.RotateVector(FVector(52.f, 4.f - 6.f * I, -42.f));
+				HandOver(Bought[I], Where, Counter->GetServerBody());
+				continue;
 			}
+			Where = Hero->EyeLocation() + Yaw.RotateVector(FVector(52.f, 4.f - 6.f * I, -42.f));
 			HandOver(Bought[I], Where);
 		}
 		Bought.Reset();
@@ -447,7 +468,25 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 		Bought.Reset();
 	}
 	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
-	if (HandOvers.Num() > 0 && !Reach->IsBusy() && !UI->IsOpen())
+	bool bStage = HandOvers.Num() > 0 && !Reach->IsBusy() && !UI->IsOpen();
+	if (bStage && HandOvers[0].bByGiver)
+	{
+		// the one serving him puts it down: their hand goes out to the counter first, and the thing is there under it as it
+		// arrives (it popped onto the bare counter while their hands hung at their sides)
+		FHandOver& First = HandOvers[0];
+		ANpcBody* Giver = Cast<ANpcBody>(First.Giver.Get());
+		if (First.ReadyAt < 0.0)
+		{
+			const bool bNear = Giver && !Giver->IsHidden() && FVector::DistSquared2D(Giver->GetActorLocation(), First.Where) < 95.0 * 95.0;
+			if (bNear)
+			{
+				Giver->ReachTo(First.Where, 1.1f);
+			}
+			First.ReadyAt = World->GetTimeSeconds() + (bNear ? 0.45 : 0.0);
+		}
+		bStage = World->GetTimeSeconds() >= First.ReadyAt;
+	}
+	if (bStage)
 	{
 		const FHandOver H = HandOvers[0];
 		HandOvers.RemoveAt(0);
@@ -466,6 +505,15 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 				Staged->Destroy();
 			}
 			Look = UI->SpawnHeld(H.Id, H.Where);
+		}
+		if (Look && H.bByGiver)
+		{
+			// on the counter's top, not sunk into it to its middle or floating over it
+			const FBox Box = Look->GetComponentsBoundingBox(true);
+			if (Box.IsValid)
+			{
+				Look->AddActorWorldOffset(FVector(0.0, 0.0, H.Where.Z - Box.Min.Z));
+			}
 		}
 		if (Look)
 		{

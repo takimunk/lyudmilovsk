@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudCityThings.generated.h"
 
 class AActor;
@@ -127,7 +128,7 @@ struct FCityActInfo
  * list | all | clear.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudCityThings : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudCityThings : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 
@@ -182,7 +183,8 @@ public:
 
 	/** Logs every collection ("films: 3 of 12"); with bPage also shows them on the page (closed by E or walking off). */
 	void ShowCollections(bool bPage);
-	/** Developer mode: "grant" or "clear" a set ("*": all); false for an unknown verb or set. */
+	/** Developer mode: "grant" or "clear" a set ("*": all), or "stamp" one piece ("set/piece"); false for an unknown verb or set
+	 *  (or a stamp the hero has or the data lacks). */
 	bool EditCollections(const FString& Verb, const FString& Set);
 	/** Is every collection complete (the developer toggle's light)? */
 	bool AreCollectionsComplete() const;
@@ -194,6 +196,9 @@ public:
 		FText Reward;
 		/** Its slots in the data's order: filled or empty. */
 		TArray<bool> Slots;
+		/** Beside each slot (docs/city_interiors.md "Piece names"): the piece's name once he has it, else its hint (its clue,
+		 *  where to look, or which of how many it is). */
+		TArray<FText> Labels;
 		int32 Got = 0;
 		bool bRewarded = false;
 		/** Days left of a reward that makes a good free (0: none, or over). */
@@ -201,6 +206,18 @@ public:
 	};
 	/** Every collection for the diary: the paid ones first, then the ones begun (the fullest first), then the rest. */
 	void CollectionViews(TArray<FCollectionView>& Out) const;
+	/** A line of the diary's «Прочитанное» / «Услышанное» pages: where (or which texts) and what was read or heard there. */
+	struct FMemoryRow
+	{
+		FText Head;
+		FText Body;
+	};
+	/** The diary's «Прочитанное»: per place the titles read to the end there (as ShowReadList), then the texts begun and left
+	 *  with the page reached; how many read of how many. Allocates (asked when the diary is built, not every frame). */
+	void ReadViews(TArray<FMemoryRow>& Out, int32& OutRead, int32& OutAll) const;
+	/** The diary's «Услышанное»: the topics heard (as ShowHeardTopics), the talk of the town first, then by the place whose
+	 *  counter tells them; how many heard of how many. Allocates (asked when the diary is built). */
+	void HeardViews(TArray<FMemoryRow>& Out, int32& OutHeard, int32& OutAll) const;
 	/** Is the hero on that stay today (docs/city_interiors.md "Stays": the sanatorium's voucher, the rental's beach set)? */
 	bool IsOnStay(const FString& Id) const;
 	/** Puts him on a stay for so many days from today (added to the days left; 0 ends it): the console's and developer mode's hire. */
@@ -226,6 +243,9 @@ public:
 	bool IsPlayingGame() const;
 	/** Logs the regulars (name, style, games, where); with bPage also on the page. */
 	void ShowRegulars(bool bPage);
+	/** The pages of a text with "gen": "regulars:<plot>" (the regulars found at that plot) in the current language; false
+	 *  when none is. */
+	bool RegularsPages(const FString& Gen, TArray<FText>& Out) const;
 
 	// --- procedures (docs/sanatorium_procedures.md): an act with a "proc" is played as a short hands-on scene first
 
@@ -381,6 +401,8 @@ private:
 	void Run(int32 Thing, bool bFromConsole, bool bFromSeat = false);
 	void ShowPage(const FText& Title, const FText& Body, bool bMore);
 	void ClosePage();
+	/** Holds the screen (ULyudInventoryUI::SetExternalScreen) while a page, a show, a game, a book, a talk or a chooser of ours is up. */
+	void SyncScreenHold();
 	void Refuse(const FText& Why);
 	bool Sit(int32 Thing, AHeroCharacter* Hero, bool bLie);
 	/** Game minutes pass: a few (the people's life steps through them) over the next frames, more at once (it resettles). */
@@ -405,6 +427,9 @@ private:
 	void AnnounceStamps(const TArray<FString>& Stamps);
 	/** A save was loaded: its complete sets are looked over at the next tick (a set completed before rewards existed pays then). */
 	bool bPayCollections = false;
+	/** A save was loaded: a once topic heard while its quest lagged at the stage it moves is unheard at the next tick
+	 *  (FModel::UnhearStuckOnceTopics). */
+	bool bUnhearStuckTopics = false;
 	void FillRef(int32 Thing, FCityThingRef& Out) const;
 	/** The holds of townsfolk whose holder is gone are let go (a few times a second). */
 	void DropDeadHolds();
@@ -594,6 +619,8 @@ private:
 	bool bShowSeated = false;
 	// a session's show waiting for the cinema's newsreel (ReleaseHeldShow)
 	bool bShowHeld = false;
+	// SyncScreenHold: ours is the external screen
+	bool bScreenHeld = false;
 	int32 HeldThing = -1;
 	FText HeldTitle;
 	FText HeldLine;
@@ -659,6 +686,9 @@ private:
 	FString SleepLine;
 	FText SleepTitle;
 	bool bSleeping = false;
+	/** A paid bed's act and the roubles it took (Run), given back with its day's use when the chooser is left without sleep. */
+	int32 SleepPaidAct = -1;
+	int32 SleepPaid = 0;
 
 	/** The reading view (made once, collapsed while no text is open): the text (-1 none), its thing (-1: the console), the
 	 *  pages now (line keys), the page shown, where the hero stood, the frame it opened (its own E must not turn it), the plot it

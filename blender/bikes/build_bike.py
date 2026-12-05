@@ -52,10 +52,8 @@ TOP_Z = BB_Z + SEAT_TUBE_CC * SEAT_DIR.z                      # horizontal top t
 _Q = AXLE_F - HEAD_FWD * RAKE
 HEAD_X = _Q.x + HEAD_DIR.x * ((TOP_Z - _Q.z) / HEAD_DIR.z)    # where the top tube meets the head tube axis
 HEAD_J = V((HEAD_X, 0.0, TOP_Z))
-HEAD_LEN = 0.150
 P_TOP = HEAD_J + HEAD_DIR * 0.045       # head tube top end (on the axis)
 P_LOW = HEAD_J - HEAD_DIR * 0.105       # head tube lower end = steering pivot (crown race)
-SEAT_TOP_PT = BB + SEAT_DIR * SADDLE_H  # saddle top centre
 Y_CHAIN = -0.0510               # the chain plane (big ring, middle cog) -- right = -Y
 COG_TEETH = [14, 16, 18, 21, 24, 28]   # outermost (smallest) first
 COG_DY = 0.0050                 # spacing
@@ -674,16 +672,6 @@ def band(m, a, b, r, n=12, mat="Bike_Accent"):
     ph = math.pi / n
     rb = r / math.cos(math.pi / n) + 0.0006
     m.cyl(a, b, rb, n, mat, phase=ph)
-
-
-def tube_at(a, b, t):
-    return a + (b - a) * t
-
-
-def stay_y(x, side, x0=-0.025, x1=-0.392, y0=0.0245, y1=0.0682):
-    return side * lerp(y0, y1, (x - x0) / (x1 - x0))
-
-
 
 
 def build_frame():

@@ -1,4 +1,6 @@
 #include "Audio/LyudSoundscape.h"
+#include "LyudMath.h"
+#include "Sky/LyudSkyFind.h"
 
 #include "Animals/AnimalLife.h"
 #include "AudioMixerBlueprintLibrary.h"
@@ -18,9 +20,14 @@
 #include "Animation/SkeletalMeshActor.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudAmbienceSynth.h"
+#include "Dom/JsonObject.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Plants/GameCalendar.h"
 #include "Plants/ProceduralForest.h"
 #include "Plants/ProceduralPlant.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "Sea/LyudSea.h"
 #include "Sky/LyudSky.h"
 #include "Sound/SoundAttenuation.h"
@@ -39,7 +46,7 @@ namespace
 	TAutoConsoleVariable<int32> CVarMusic(TEXT("lyud.Music"), 1, TEXT("1: ambient music between silences; 0: none."));
 	TAutoConsoleVariable<float> CVarMusicGap(TEXT("lyud.Music.Gap"), 1.f, TEXT("Scale on the silences between music cues (0.1 = almost back to back)."));
 	TAutoConsoleVariable<FString> CVarMusicMood(TEXT("lyud.Music.Mood"), TEXT(""), TEXT("Force the music's mood (club, dawn, day, dusk, night, rain, storm, snow, sea, flight); empty = by the moment."));
-	TAutoConsoleVariable<int32> CVarSoundscapeDebug(TEXT("lyud.Sound.Debug"), 0, TEXT("1: print what the soundscape hears on screen."));
+	TAutoConsoleVariable<int32> CVarDebug(TEXT("lyud.Sound.Debug"), 0, TEXT("1: print what the soundscape hears on screen."));
 	TAutoConsoleVariable<int32> CVarSteps(TEXT("lyud.Sound.Steps"), 1, TEXT("1: the player's footsteps outdoors (snow, slush, puddles, ice, earth); 0: none."));
 	TAutoConsoleVariable<float> CVarUmbrella(TEXT("lyud.Sound.Umbrella"), -1.f, TEXT("Force an umbrella over the listener 0..1 (rain drums on it); -1 = as SetUmbrella says."));
 	TAutoConsoleVariable<float> CVarWindows(TEXT("lyud.Sound.Windows"), -1.f, TEXT("Force windows near the listener indoors 0..1 (rain ticks on the glass); -1 = as SetNearWindows says."));
@@ -93,14 +100,8 @@ namespace
 	}
 
 	/** 0 at A .. 1 at B, either way round (UE's FMath::SmoothStep is 0 for any X under A, so it can't go downhill). */
-	float SoundscapeSmooth(float A, float B, float X)
-	{
-		const float T = FMath::Clamp((X - A) / (B - A), 0.f, 1.f);
-		return T * T * (3.f - 2.f * T);
-	}
-
 	const TCHAR* Conifers[] = { TEXT("ScotsPine"), TEXT("DunePine"), TEXT("NorwaySpruce"), TEXT("Juniper"), TEXT("SiberianDwarfPine") };
-	bool SoundscapeIsConifer(FName Species)
+	bool IsConifer(FName Species)
 	{
 		for (const TCHAR* C : Conifers)
 		{
@@ -118,13 +119,8 @@ namespace
 		return S.Contains(TEXT("Aspen")) || S.Contains(TEXT("Poplar")) ? 1.6f : 1.f;
 	}
 
-	constexpr float SoundscapeTreeCell = 2000.f;   // cm
+	constexpr float TreeCell = 2000.f;   // cm
 
-	ALyudSky* FindSky(UWorld* World)
-	{
-		TActorIterator<ALyudSky> It(World);
-		return It ? *It : nullptr;
-	}
 }
 
 ULyudSoundscapeSubsystem* ULyudSoundscapeSubsystem::Get(const UObject* WorldContext)
@@ -262,6 +258,7 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		}
 		return S;
 	};
+	LoadAliases();
 	// pools: /Game/Audio/<group>/S_<id>_<nn>, the ids of audio/sounds.json
 	static const TCHAR* Groups[][2] = {
 		{ TEXT("Animals"), TEXT("dog_bark_big") }, { TEXT("Animals"), TEXT("dog_bark_medium") }, { TEXT("Animals"), TEXT("dog_bark_laika") },
@@ -299,6 +296,16 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		{ TEXT("City"), TEXT("wood_creak") },
 		// the Rassvet's newsreel (ULyudCinema): the hall laughing at a silent comedy
 		{ TEXT("City"), TEXT("cinema_laugh") },
+		// the station's departure board flapping (ALyudStationHall; audio/sounds.json "board_flap": plays once made)
+		{ TEXT("City"), TEXT("board_flap") },
+		// Europa (ALyudAirlock, ULyudEuropaSubsystem) and every ladder's grip (ULyudLadderComponent::GripSound): their
+		// PlayEffect pools; the assets were imported but never pooled, so they played nothing
+		{ TEXT("Europa"), TEXT("hatch_open") }, { TEXT("Europa"), TEXT("hatch_close") }, { TEXT("Europa"), TEXT("airlock_beep") },
+		{ TEXT("Europa"), TEXT("airlock_fill") }, { TEXT("Europa"), TEXT("airlock_drain") }, { TEXT("Europa"), TEXT("europa_step") },
+		{ TEXT("Europa"), TEXT("europa_breath") }, { TEXT("Europa"), TEXT("ladder_step") },
+		// stand-ins for the town's acts (tools/city/content/talk.json "sound_alias"): a bike's freewheel, a rail joint's clack,
+		// the level crossing's electric bell (the bike and the train load their own copies by path)
+		{ TEXT("Bikes"), TEXT("freewheel") }, { TEXT("Railway"), TEXT("joint") }, { TEXT("Railway"), TEXT("xing_bell") },
 		// the diary (ULyudGameScreen: taken out, opened, a page turned, shut)
 		{ TEXT("Diary"), TEXT("diary_take") }, { TEXT("Diary"), TEXT("diary_open") }, { TEXT("Diary"), TEXT("diary_close") },
 		{ TEXT("Diary"), TEXT("diary_page") }, { TEXT("Diary"), TEXT("diary_pages") },
@@ -426,6 +433,55 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 	}
 }
 
+void ULyudSoundscapeSubsystem::LoadAliases()
+{
+	if (bSoundAliasesRead)
+	{
+		return;
+	}
+	bSoundAliasesRead = true;
+	// {"<id the code names>": "<pool that plays for it>", "_doc": ..}: the C++ ids with no sound yet (the town's acts have
+	// their own list, tools/city/content/talk.json "sound_alias", applied by interiors.py)
+	const FString AliasFile = FPaths::ProjectContentDir() / TEXT("City/sound_alias.json");
+	FString AliasText;
+	TSharedPtr<FJsonObject> AliasRoot;
+	if (!FFileHelper::LoadFileToString(AliasText, *AliasFile) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(AliasText), AliasRoot) || !AliasRoot.IsValid())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Soundscape: can't read %s: no stand-ins for the sounds not made yet"), *AliasFile);
+		return;
+	}
+	for (const TPair<FString, TSharedPtr<FJsonValue>>& AliasPair : AliasRoot->Values)
+	{
+		FString AliasTo;
+		if (!AliasPair.Key.StartsWith(TEXT("_")) && AliasPair.Value.IsValid() && AliasPair.Value->TryGetString(AliasTo))
+		{
+			SoundAliases.Add(FName(*AliasPair.Key), FName(*AliasTo));
+		}
+	}
+}
+
+USoundBase* ULyudSoundscapeSubsystem::LoadOrStandIn(const FString& Path)
+{
+	if (USoundBase* OwnSound = LoadObject<USoundBase>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		return OwnSound;
+	}
+	LoadAliases();
+	// the id the path names: .../Festival/S_cheer_01.S_cheer_01 -> cheer, .../Music/MU_festival_2.MU_festival_2 -> MU_festival
+	FString AssetId = FPaths::GetBaseFilename(Path);
+	int32 LastUnder = INDEX_NONE;
+	if (AssetId.FindLastChar(TCHAR('_'), LastUnder) && LastUnder > 0 && AssetId.Mid(LastUnder + 1).IsNumeric())
+	{
+		AssetId = AssetId.Left(LastUnder);
+	}
+	if (AssetId.StartsWith(TEXT("S_"), ESearchCase::CaseSensitive))
+	{
+		AssetId = AssetId.Mid(2);
+	}
+	// Pick plays the id's own pool, else its stand-in's
+	return Pick(FName(*AssetId));
+}
+
 void ULyudSoundscapeSubsystem::LoadPool(const TCHAR* Group, FName Id)
 {
 	FPool& P = Pools.FindOrAdd(Id);
@@ -464,7 +520,13 @@ USoundBase* ULyudSoundscapeSubsystem::Pick(FName Pool)
 	FPool* P = Pools.Find(Pool);
 	if (!P || P->Sounds.Num() == 0)
 	{
-		return nullptr;
+		// a sound not made yet: the pool that stands in for it (Content/City/sound_alias.json; one step, never a chain)
+		const FName* StandIn = SoundAliases.Find(Pool);
+		P = StandIn ? Pools.Find(*StandIn) : nullptr;
+		if (!P || P->Sounds.Num() == 0)
+		{
+			return nullptr;
+		}
 	}
 	// never the same take twice in a row
 	int32 I = FMath::RandRange(0, P->Sounds.Num() - 1);
@@ -537,7 +599,7 @@ float ULyudSoundscapeSubsystem::PanOf(const FVector& Where) const
 
 float ULyudSoundscapeSubsystem::SunAltitude() const
 {
-	if (const ALyudSky* Sky = FindSky(GetWorld()))
+	if (const ALyudSky* Sky = LyudSkyFind::FirstSky(GetWorld()))
 	{
 		return Sky->SunAltitude();
 	}
@@ -574,8 +636,8 @@ void ULyudSoundscapeSubsystem::BuildTreeGrid()
 	TreeGrid.Reset();
 	auto Add = [this](FName Species, const FVector& L, float Weight)
 	{
-		FTreeCell& C = TreeGrid.FindOrAdd(FIntPoint(FMath::FloorToInt(L.X / SoundscapeTreeCell), FMath::FloorToInt(L.Y / SoundscapeTreeCell)));
-		if (SoundscapeIsConifer(Species))
+		FTreeCell& C = TreeGrid.FindOrAdd(FIntPoint(FMath::FloorToInt(L.X / TreeCell), FMath::FloorToInt(L.Y / TreeCell)));
+		if (IsConifer(Species))
 		{
 			C.Conifer += Weight;
 		}
@@ -605,14 +667,14 @@ void ULyudSoundscapeSubsystem::UpdateTrees()
 	}
 	// crowns within ~35 m, the near ones weigh most
 	float L = 0.f, C = 0.f;
-	const FIntPoint Me(FMath::FloorToInt(Listener.X / SoundscapeTreeCell), FMath::FloorToInt(Listener.Y / SoundscapeTreeCell));
+	const FIntPoint Me(FMath::FloorToInt(Listener.X / TreeCell), FMath::FloorToInt(Listener.Y / TreeCell));
 	for (int32 DY = -2; DY <= 2; DY++)
 	{
 		for (int32 DX = -2; DX <= 2; DX++)
 		{
 			if (const FTreeCell* Cell = TreeGrid.Find(Me + FIntPoint(DX, DY)))
 			{
-				const FVector Centre((Me.X + DX + 0.5f) * SoundscapeTreeCell, (Me.Y + DY + 0.5f) * SoundscapeTreeCell, Listener.Z);
+				const FVector Centre((Me.X + DX + 0.5f) * TreeCell, (Me.Y + DY + 0.5f) * TreeCell, Listener.Z);
 				const float D = float(FVector::Dist2D(Centre, Listener)) / 100.f;
 				const float W = 1.f / (1.f + FMath::Square(D / 15.f));
 				L += Cell->Leafy * W;
@@ -625,8 +687,8 @@ void ULyudSoundscapeSubsystem::UpdateTrees()
 	Conifer = FMath::Clamp(C / 6.f, 0.f, 1.f);
 	// the season: leaves open in May, dry from September, mostly down by mid-November
 	const float Doy = DayOfYear();
-	LeafSeason = SoundscapeSmooth(120.f, 145.f, Doy) * (1.f - 0.85f * SoundscapeSmooth(295.f, 320.f, Doy));
-	LeafDry = SoundscapeSmooth(240.f, 300.f, Doy);
+	LeafSeason = LyudMath::SmoothRange(120.f, 145.f, Doy) * (1.f - 0.85f * LyudMath::SmoothRange(295.f, 320.f, Doy));
+	LeafDry = LyudMath::SmoothRange(240.f, 300.f, Doy);
 }
 
 void ULyudSoundscapeSubsystem::UpdateSurf()
@@ -686,7 +748,7 @@ void ULyudSoundscapeSubsystem::UpdateBed()
 	// indoors: the sky's own test (the pawn under open sky), eased; without a sky there is no outside to hear
 	bool bOutdoorsNow = false;
 	bool bHaveSky = false;
-	if (const ALyudSky* Sky = FindSky(World))
+	if (const ALyudSky* Sky = LyudSkyFind::FirstSky(World))
 	{
 		bHaveSky = true;
 		bOutdoorsNow = Sky->IsPlayerOutdoors();
@@ -784,7 +846,7 @@ void ULyudSoundscapeSubsystem::UpdateBed()
 	// field crickets: summer nights (and late evenings) in the warm
 	const float Doy = DayOfYear();
 	const float Sun = SunAltitude();
-	P.Crickets = SoundscapeSmooth(155.f, 175.f, Doy) * (1.f - SoundscapeSmooth(245.f, 265.f, Doy)) * SoundscapeSmooth(2.f, -6.f, Sun) * (1.f - FMath::Clamp(P.Rain, 0.f, 1.f));
+	P.Crickets = LyudMath::SmoothRange(155.f, 175.f, Doy) * (1.f - LyudMath::SmoothRange(245.f, 265.f, Doy)) * LyudMath::SmoothRange(2.f, -6.f, Sun) * (1.f - FMath::Clamp(P.Rain, 0.f, 1.f));
 
 	if (Bed)
 	{
@@ -813,11 +875,11 @@ void ULyudSoundscapeSubsystem::UpdateWeatherVoices(LyudAudio::FAmbienceParams& P
 	P.SnowDensity = S.SnowDensity;
 	P.Fog = S.Fog;
 	P.Wet = S.Wet;
-	P.Puddles = S.TempC > 0.f && S.SnowDepthCm < 1.f ? 0.6f * SoundscapeSmooth(0.5f, 0.9f, S.Wet) : 0.f;
+	P.Puddles = S.TempC > 0.f && S.SnowDepthCm < 1.f ? 0.6f * LyudMath::SmoothRange(0.5f, 0.9f, S.Wet) : 0.f;
 	P.Melt = S.Melt;
 	P.Glaze = S.Glaze * Trunks * Through;
 	// the trees drip in fog and for a while after rain, not while it still pours and not frozen
-	const float AfterRain = S.Wet * S.Wet * (1.f - SoundscapeSmooth(0.05f, 0.6f, S.PrecipRate));
+	const float AfterRain = S.Wet * S.Wet * (1.f - LyudMath::SmoothRange(0.05f, 0.6f, S.PrecipRate));
 	P.Drip = (S.TempC > 0.5f ? 1.f : 0.f) * Trees * FMath::Max(AfterRain, 0.8f * S.Fog) * Through;
 
 	// the sea ice: from the shore out (the beach the surf would break on), its swell, the night's cooling
@@ -884,7 +946,7 @@ void ULyudSoundscapeSubsystem::UpdateWeatherVoices(LyudAudio::FAmbienceParams& P
 	}
 	if (bHaveLighthouse)
 	{
-		P.FogSignal = SoundscapeSmooth(2500.f, 1200.f, S.VisibilityM);
+		P.FogSignal = LyudMath::SmoothRange(2500.f, 1200.f, S.VisibilityM);
 		P.FogSignalDistance = float(FVector::Dist(Lighthouse, Listener)) / 100.f;
 		P.FogSignalPan = PanOf(Lighthouse);
 	}
@@ -1048,7 +1110,20 @@ void ULyudSoundscapeSubsystem::OnAnimalEvent(int32 AnimalId, FName Event)
 void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 {
 	FarTimer -= DeltaTime;
-	if (FarTimer > 0.f || bVacuum || CVarSound.GetValueOnGameThread() <= 0)
+	if (bVacuum || CVarSound.GetValueOnGameThread() <= 0)
+	{
+		// the town's murmur is a loop: left as it was, it went on on Europa (and under lyud.Sound 0)
+		if (FarTimer <= 0.f)
+		{
+			FarTimer = 1.f;
+			if (TownLoop && TownLoop->IsPlaying())
+			{
+				TownLoop->FadeOut(0.8f, 0.f);
+			}
+		}
+		return;
+	}
+	if (FarTimer > 0.f)
 	{
 		return;
 	}
@@ -1088,36 +1163,40 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 	{
 		return Listener + Dir.RotateAngleAxis(FMath::FRandRange(-SwingDeg, SwingDeg), FVector::UpVector) * 30000.f + FVector(0, 0, 500.f);
 	};
-	if (bHaveShore && SeaDist < 2500.f && Due(TEXT("ship_horn_far"), 0.12f * SoundscapeSmooth(2500.f, 600.f, SeaDist)))
+	if (bHaveShore && SeaDist < 2500.f && Due(TEXT("ship_horn_far"), 0.12f * LyudMath::SmoothRange(2500.f, 600.f, SeaDist)))
 	{
 		PlayAt(TEXT("ship_horn_far"), FarPoint(SeaDir, 40.f), 0.55f * Vol, FarAttenuation, 0.03f);
 	}
-	if (bHaveShore && SeaDist < 3000.f && Due(TEXT("foghorn_far"), 0.5f * SoundscapeSmooth(0.4f, 0.8f, W.Fog)))
+	if (bHaveShore && SeaDist < 3000.f && Due(TEXT("foghorn_far"), 0.5f * LyudMath::SmoothRange(0.4f, 0.8f, W.Fog)))
 	{
 		PlayAt(TEXT("foghorn_far"), FarPoint(SeaDir, 20.f), 0.6f * Vol, FarAttenuation, 0.f);
 	}
-	if (bHaveShore && SeaDist < 400.f && Due(TEXT("buoy_bell"), 0.8f * SoundscapeSmooth(0.15f, 0.6f, SurfHeight) * SoundscapeSmooth(400.f, 80.f, SeaDist)))
+	if (bHaveShore && SeaDist < 400.f && Due(TEXT("buoy_bell"), 0.8f * LyudMath::SmoothRange(0.15f, 0.6f, SurfHeight) * LyudMath::SmoothRange(400.f, 80.f, SeaDist)))
 	{
 		PlayAt(TEXT("buoy_bell"), FarPoint(SeaDir, 30.f), 0.35f * Vol, FarAttenuation, 0.02f);
 	}
 	// dogs answering each other across the valley at night, away from the sea
 	const FVector Inland = bHaveShore ? -SeaDir : FVector(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f), 0.f).GetSafeNormal();
-	if (Due(TEXT("dog_bark_far"), 0.7f * SoundscapeSmooth(0.f, -8.f, Sun) * Out * (1.f - SoundscapeSmooth(1.f, 5.f, W.Rain))))
+	if (Due(TEXT("dog_bark_far"), 0.7f * LyudMath::SmoothRange(0.f, -8.f, Sun) * Out * (1.f - LyudMath::SmoothRange(1.f, 5.f, W.Rain))))
 	{
 		PlayAt(TEXT("dog_bark_far"), FarPoint(Inland, 70.f), 0.4f, FarAttenuation, 0.06f);
 	}
 	// the town's murmur by day, outdoors, away from the surf
 	if (TownLoop && TownLoop->GetSound())
 	{
-		const float Day = SoundscapeSmooth(-4.f, 10.f, Sun);
-		const float Target = MasterVolume * EffectsVolume * 0.18f * Day * Out * SoundscapeSmooth(80.f, 400.f, SeaDist) * (CVarSound.GetValueOnGameThread() > 0 ? 1.f : 0.f);
+		const float Day = LyudMath::SmoothRange(-4.f, 10.f, Sun);
+		const float Target = MasterVolume * EffectsVolume * 0.18f * Day * Out * LyudMath::SmoothRange(80.f, 400.f, SeaDist) * (CVarSound.GetValueOnGameThread() > 0 ? 1.f : 0.f);
 		if (Target > 0.01f && !TownLoop->IsPlaying())
 		{
 			TownLoop->FadeIn(4.f, Target);
 		}
 		else if (Target <= 0.01f && TownLoop->IsPlaying())
 		{
-			TownLoop->FadeOut(4.f, 0.f);
+			// once: a fade started again every second from where it got to never reaches its end, so never stops
+			if (TownLoop->GetPlayState() != EAudioComponentPlayState::FadingOut)
+			{
+				TownLoop->FadeOut(4.f, 0.f);
+			}
 		}
 		else if (TownLoop->IsPlaying())
 		{
@@ -1208,14 +1287,17 @@ void ULyudSoundscapeSubsystem::UpdateClub()
 	// the club's room tone: fans and monitors, where its people are
 	if (RoomTone && RoomTone->GetSound())
 	{
-		const float Target = bOn ? MasterVolume * AmbienceVolume * 0.5f * Inside * SoundscapeSmooth(60.f, 15.f, Nearest) : 0.f;
+		const float Target = bOn ? MasterVolume * AmbienceVolume * 0.5f * Inside * LyudMath::SmoothRange(60.f, 15.f, Nearest) : 0.f;
 		if (Target > 0.01f && !RoomTone->IsPlaying())
 		{
 			RoomTone->FadeIn(2.f, Target);
 		}
 		else if (Target <= 0.01f && RoomTone->IsPlaying())
 		{
-			RoomTone->FadeOut(2.f, 0.f);
+			if (RoomTone->GetPlayState() != EAudioComponentPlayState::FadingOut)
+			{
+				RoomTone->FadeOut(2.f, 0.f);
+			}
 		}
 		else if (RoomTone->IsPlaying())
 		{
@@ -1312,7 +1394,8 @@ void ULyudSoundscapeSubsystem::UpdateMusic()
 	Mood = NewMood;
 	if (!bOn)
 	{
-		if (Cur->IsPlaying())
+		// once: restarted every half second the fade never ends, and the held cue never stops
+		if (Cur->IsPlaying() && Cur->GetPlayState() != EAudioComponentPlayState::FadingOut)
 		{
 			Cur->FadeOut(2.f, 0.f);
 		}
@@ -1430,7 +1513,7 @@ void ULyudSoundscapeSubsystem::Tick(float DeltaTime)
 		UpdateClub();
 		UpdateMusic();
 	}
-	if (CVarSoundscapeDebug.GetValueOnGameThread() > 0 && GEngine)
+	if (CVarDebug.GetValueOnGameThread() > 0 && GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(int32(0x50D5C), 0.f, FColor::Emerald, DebugReport());
 	}

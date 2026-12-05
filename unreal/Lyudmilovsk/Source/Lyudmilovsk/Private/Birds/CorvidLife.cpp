@@ -1,4 +1,5 @@
 #include "Birds/CorvidLife.h"
+#include "LyudSimUnits.h"
 
 #include "Cruise/LyudCruise.h"
 #include "NpcDialogue.h"
@@ -17,9 +18,12 @@
 #include "GameFramework/PlayerController.h"
 #include "HeroCharacter.h"
 #include "HeroReachComponent.h"
+#include "Transport/LyudTransport.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
+#include "LyudGameMenu.h"
 #include "LyudInventory.h"
+#include "Doors/LyudDoor.h"
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "UI/LyudGameScreen.h"
@@ -34,8 +38,6 @@ static TAutoConsoleVariable<float> CVarCorvidItemsDistance(TEXT("lyud.Corvids.It
 
 namespace
 {
-	FVector CorvidLifeToUE(const LyudBirds::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
-	LyudBirds::V3 CorvidLifeFromUE(const FVector& V) { return LyudBirds::V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
 
 	/** A placeholder's size (cm) per item kind, until /Game/Birds/Items is imported. */
 	const FVector PlaceholderSize[NumItems] = {
@@ -45,7 +47,7 @@ namespace
 	};
 
 	/** The species' name in the player's language (bird.<key>.name). */
-	FText SpeciesName(const LyudBirds::FWorld& W, int32 Bird)
+	FText SpeciesName(const FWorld& W, int32 Bird)
 	{
 		const FName Id(SpeciesTable()[W.Birds[Bird].Species].Id.c_str());
 		const FBirdSpecies* R = UBirdSpeciesLibrary::Find(Id);
@@ -84,6 +86,12 @@ void UCorvidLifeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 void UCorvidLifeSubsystem::Deinitialize()
 {
+	// the save subsystem outlives the level: its hooks go with this world
+	if (ULyudSaveSubsystem* Save = GetWorld() ? ULyudSaveSubsystem::Get(GetWorld()) : nullptr)
+	{
+		Save->OnAfterLoad.RemoveAll(this);
+		Save->OnBeforeSave.RemoveAll(this);
+	}
 	if (ULyudInventoryUI* UI = GetWorld() ? ULyudInventoryUI::Get(GetWorld()) : nullptr)
 	{
 		UI->SetPrompt(this, FText());
@@ -91,7 +99,7 @@ void UCorvidLifeSubsystem::Deinitialize()
 	Super::Deinitialize();
 }
 
-LyudBirds::FWorld* UCorvidLifeSubsystem::Sim() const
+FWorld* UCorvidLifeSubsystem::Sim() const
 {
 	const UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this);
 	return Birds && Birds->IsRunning() ? Birds->GetSim() : nullptr;
@@ -99,13 +107,13 @@ LyudBirds::FWorld* UCorvidLifeSubsystem::Sim() const
 
 FCorvids* UCorvidLifeSubsystem::Corvids() const
 {
-	const LyudBirds::FWorld* W = Sim();
+	const FWorld* W = Sim();
 	return W ? W->Corvids() : nullptr;
 }
 
 void UCorvidLifeSubsystem::Tick(float DeltaTime)
 {
-	LyudBirds::FWorld* W = Sim();
+	FWorld* W = Sim();
 	FCorvids* C = W ? W->Corvids() : nullptr;
 	const UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this);
 	if (!C || !Birds)
@@ -116,6 +124,12 @@ void UCorvidLifeSubsystem::Tick(float DeltaTime)
 			Renderer = nullptr;
 		}
 		SimStart = -1;
+		// the bird life went away under a find's offer: its line does not stay up
+		if (Prompted >= 0)
+		{
+			Prompted = -1;
+			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this)) { UI->SetPrompt(this, FText()); }
+		}
 		return;
 	}
 	if (SimStart != Birds->GetStartCount())
@@ -138,7 +152,7 @@ void UCorvidLifeSubsystem::Tick(float DeltaTime)
 	{
 		if (CVarCorvidItems.GetValueOnGameThread() != 0)
 		{
-			Renderer->Draw(*W, CorvidLifeToUE(W->Camera));
+			Renderer->Draw(*W, LyudSimUnits::ToUE(W->Camera));
 		}
 		else
 		{
@@ -197,7 +211,7 @@ void UCorvidLifeSubsystem::SyncFeelings(bool bToSave)
 /** The corvids' events: the feed a magpie snatched leaves the pocket, presents and scolding get a word on the HUD. */
 void UCorvidLifeSubsystem::Dispatch()
 {
-	LyudBirds::FWorld& W = *Sim();
+	FWorld& W = *Sim();
 	FCorvids& C = *W.Corvids();
 	const std::vector<FCorvidEvent> Events = C.Events;       // (handlers may call back in)
 	C.Events.clear();
@@ -262,7 +276,7 @@ void UCorvidLifeSubsystem::Dispatch()
 /** E picks up the find in front of the hero (a present, an acorn, a shell, a store they watched being dug in); G throws feed. */
 void UCorvidLifeSubsystem::UpdatePlayer()
 {
-	LyudBirds::FWorld& W = *Sim();
+	FWorld& W = *Sim();
 	FCorvids& C = *W.Corvids();
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
@@ -270,14 +284,23 @@ void UCorvidLifeSubsystem::UpdatePlayer()
 	int32 Best = -1;
 	if (Hero && PC && UI && !UI->IsOpen() && !W.Player.bClaimedBird)
 	{
-		Best = Pickable();
+		// a door in view takes E: the find beside it is not offered (one press opened the door and took the find)
+		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(GetWorld());
+		Best = Doors && Doors->DoorInView() ? -1 : Pickable();
 		if (Best >= 0 && ANpcTalkDirector::UsePressed(PC))
 		{
 			Take(Best);
 			Best = -1;
 		}
 		// not aboard the motor ship: there G at the stern rail is for the gulls (ULyudCruiseScenery), no pile on the deck
-		if (PC->WasInputKeyJustPressed(EKeys::G) && !ULyudCruise::IsHeroAboard(this))
+		// nor under a page that only holds the hero still, nor the game menu (the keys other G/R uses ask the same)
+		const ULyudGameMenuSubsystem* GameMenu = GetWorld() ? GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>() : nullptr;
+		// nor with the hands on a bicycle's bars, a ladder's rungs or in the water, nor out of a cable-car cabin's window
+		const AHeroCharacter* HeroCh = Cast<AHeroCharacter>(Hero);
+		const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(this);
+		const bool bHandsFree = !(HeroCh && HeroCh->IsHandTaken()) && !(Cable && Cable->IsSeated());
+		if (bHandsFree && PC->WasInputKeyJustPressed(EKeys::G) && !ULyudCruise::IsHeroAboard(this) && !PC->IsMoveInputIgnored()
+			&& !(GameMenu && GameMenu->IsOpen()))
 		{
 			ThrowFeed(true);
 		}
@@ -301,7 +324,7 @@ void UCorvidLifeSubsystem::UpdatePlayer()
 /** The find in front of the hero within reach (looked at), -1 if none. */
 int32 UCorvidLifeSubsystem::Pickable() const
 {
-	const LyudBirds::FWorld* W = Sim();
+	const FWorld* W = Sim();
 	const FCorvids* C = W ? W->Corvids() : nullptr;
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	ACharacter* Hero = Cast<ACharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
@@ -311,7 +334,7 @@ int32 UCorvidLifeSubsystem::Pickable() const
 	}
 	const FVector Loc = Hero->GetActorLocation();
 	const float Half = Hero->GetCapsuleComponent() ? Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
-	const LyudBirds::V3 Feet = CorvidLifeFromUE(Loc - FVector(0.0, 0.0, Half));
+	const V3 Feet = LyudSimUnits::FromUE<LyudBirds::V3>(Loc - FVector(0.0, 0.0, Half));
 	FVector Eye;
 	FRotator View;
 	PC->GetPlayerViewPoint(Eye, View);
@@ -325,7 +348,7 @@ int32 UCorvidLifeSubsystem::Pickable() const
 		{
 			continue;
 		}
-		const float Dot = (float)FVector::DotProduct(View.Vector(), (CorvidLifeToUE(C->Items[I].Pos) - Eye).GetSafeNormal());
+		const float Dot = (float)FVector::DotProduct(View.Vector(), (LyudSimUnits::ToUE(C->Items[I].Pos) - Eye).GetSafeNormal());
 		if (Dot > BestDot)
 		{
 			BestDot = Dot;
@@ -350,7 +373,7 @@ FName UCorvidLifeSubsystem::TakeNearest()
 TArray<int32> UCorvidLifeSubsystem::GetCarriers(FVector Location, float Radius) const
 {
 	TArray<int32> Out;
-	const LyudBirds::FWorld* W = Sim();
+	const FWorld* W = Sim();
 	const FCorvids* C = W ? W->Corvids() : nullptr;
 	if (!C)
 	{
@@ -358,18 +381,18 @@ TArray<int32> UCorvidLifeSubsystem::GetCarriers(FVector Location, float Radius) 
 	}
 	for (int32 Id = 0; Id < (int32)C->Minds.size(); Id++)
 	{
-		if (C->Minds[Id].Kind >= 0 && C->Minds[Id].Held >= 0 && FVector::Dist(CorvidLifeToUE(W->Birds[Id].Pos), Location) < Radius)
+		if (C->Minds[Id].Kind >= 0 && C->Minds[Id].Held >= 0 && FVector::Dist(LyudSimUnits::ToUE(W->Birds[Id].Pos), Location) < Radius)
 		{
 			Out.Add(Id);
 		}
 	}
-	Out.Sort([W, &Location](int32 A, int32 B) { return FVector::DistSquared(CorvidLifeToUE(W->Birds[A].Pos), Location) < FVector::DistSquared(CorvidLifeToUE(W->Birds[B].Pos), Location); });
+	Out.Sort([W, &Location](int32 A, int32 B) { return FVector::DistSquared(LyudSimUnits::ToUE(W->Birds[A].Pos), Location) < FVector::DistSquared(LyudSimUnits::ToUE(W->Birds[B].Pos), Location); });
 	return Out;
 }
 
 FString UCorvidLifeSubsystem::DescribeCorvid(int32 BirdId) const
 {
-	const LyudBirds::FWorld* W = Sim();
+	const FWorld* W = Sim();
 	const FCorvids* C = W ? W->Corvids() : nullptr;
 	const FCorvid* M = C ? C->Mind(BirdId) : nullptr;
 	if (!M)
@@ -380,12 +403,12 @@ FString UCorvidLifeSubsystem::DescribeCorvid(int32 BirdId) const
 	const float PlayerD = W->Player.bPresent ? (B.Pos - W->Player.Feet).Len() : -1.f;
 	return FString::Printf(TEXT("%s step %d holds %s bond %.2f grudge %.2f; %s alert %.2f tier %d plan %d player %.0f m cool %.1f"),
 		UTF8_TO_TCHAR(TaskName(M->Task)), M->Step, M->Held >= 0 ? UTF8_TO_TCHAR(ItemName(C->Items[M->Held].Kind)) : TEXT("-"), M->Bond,
-		M->Grudge, UTF8_TO_TCHAR(LyudBirds::ActName(B.Act)), B.Alert, (int32)B.Tier, (int32)W->Groups[B.Group].Plan, PlayerD, M->Cooldown);
+		M->Grudge, UTF8_TO_TCHAR(ActName(B.Act)), B.Alert, (int32)B.Tier, (int32)W->Groups[B.Group].Plan, PlayerD, M->Cooldown);
 }
 
 void UCorvidLifeSubsystem::Take(int32 Item)
 {
-	LyudBirds::FWorld& W = *Sim();
+	FWorld& W = *Sim();
 	FCorvids& C = *W.Corvids();
 	const FItem It = C.Items[Item];
 	const FName Id = FindItemId((int32)It.Kind);
@@ -403,7 +426,7 @@ void UCorvidLifeSubsystem::Take(int32 Item)
 	{
 		FActorSpawnParameters P;
 		P.ObjectFlags |= RF_Transient;
-		AStaticMeshActor* A = GetWorld()->SpawnActor<AStaticMeshActor>(CorvidLifeToUE(It.Pos), FRotator(0.f, FMath::RadiansToDegrees(It.Yaw), 0.f), P);
+		AStaticMeshActor* A = GetWorld()->SpawnActor<AStaticMeshActor>(LyudSimUnits::ToUE(It.Pos), FRotator(0.f, FMath::RadiansToDegrees(It.Yaw), 0.f), P);
 		if (A)
 		{
 			A->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
@@ -439,7 +462,7 @@ void UCorvidLifeSubsystem::Take(int32 Item)
 
 bool UCorvidLifeSubsystem::ThrowFeed(bool bFromInventory)
 {
-	LyudBirds::FWorld* W = Sim();
+	FWorld* W = Sim();
 	FCorvids* C = W ? W->Corvids() : nullptr;
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	if (!W || !PC)
@@ -471,7 +494,7 @@ bool UCorvidLifeSubsystem::ThrowFeed(bool bFromInventory)
 	}
 	if (C)
 	{
-		C->PlayerDrop(*W, EItem::FeedPile, CorvidLifeFromUE(At));      // (the crows' own heap of it, which they find and take)
+		C->PlayerDrop(*W, EItem::FeedPile, LyudSimUnits::FromUE<LyudBirds::V3>(At));      // (the crows' own heap of it, which they find and take)
 	}
 	if (UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this))
 	{
@@ -484,7 +507,7 @@ bool UCorvidLifeSubsystem::ThrowFeed(bool bFromInventory)
 
 int32 UCorvidLifeSubsystem::SpawnItem(FName Kind, FVector Location)
 {
-	LyudBirds::FWorld* W = Sim();
+	FWorld* W = Sim();
 	FCorvids* C = W ? W->Corvids() : nullptr;
 	if (!C)
 	{
@@ -494,7 +517,7 @@ int32 UCorvidLifeSubsystem::SpawnItem(FName Kind, FVector Location)
 	{
 		if (Kind == FName(ItemName((EItem)K)))
 		{
-			return (EItem)K == EItem::Fish ? C->WashUp(*W, CorvidLifeFromUE(Location)) : C->Spawn(*W, (EItem)K, CorvidLifeFromUE(Location));
+			return (EItem)K == EItem::Fish ? C->WashUp(*W, LyudSimUnits::FromUE<LyudBirds::V3>(Location)) : C->Spawn(*W, (EItem)K, LyudSimUnits::FromUE<LyudBirds::V3>(Location));
 		}
 	}
 	return -1;
@@ -522,7 +545,7 @@ FName UCorvidLifeSubsystem::FindItemId(int32 Kind)
 
 void UCorvidLifeSubsystem::SetFeelings(FVector Location, float Radius, float Bond, float Grudge)
 {
-	LyudBirds::FWorld* W = Sim();
+	FWorld* W = Sim();
 	FCorvids* C = W ? W->Corvids() : nullptr;
 	if (!C)
 	{
@@ -530,7 +553,7 @@ void UCorvidLifeSubsystem::SetFeelings(FVector Location, float Radius, float Bon
 	}
 	for (int32 Id = 0; Id < (int32)C->Minds.size(); Id++)
 	{
-		if (C->Minds[Id].Kind >= 0 && (CorvidLifeToUE(W->Birds[Id].Pos) - Location).Size() < Radius)
+		if (C->Minds[Id].Kind >= 0 && (LyudSimUnits::ToUE(W->Birds[Id].Pos) - Location).Size() < Radius)
 		{
 			C->Minds[Id].Bond = Bond;
 			C->Minds[Id].Grudge = Grudge;
@@ -541,7 +564,7 @@ void UCorvidLifeSubsystem::SetFeelings(FVector Location, float Radius, float Bon
 
 FString UCorvidLifeSubsystem::Report() const
 {
-	const LyudBirds::FWorld* W = Sim();
+	const FWorld* W = Sim();
 	const FCorvids* C = W ? W->Corvids() : nullptr;
 	if (!C)
 	{
@@ -663,7 +686,7 @@ void ACorvidItemsRenderer::Setup()
 	}
 }
 
-void ACorvidItemsRenderer::Draw(const LyudBirds::FWorld& World, const FVector& Camera)
+void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
 {
 	SetActorHiddenInGame(false);
 	const FCorvids* C = World.Corvids();
@@ -677,35 +700,38 @@ void ACorvidItemsRenderer::Draw(const LyudBirds::FWorld& World, const FVector& C
 		A.Reset();
 	}
 	const UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this);
+	const float Dt = FMath::Clamp(GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f, 0.f, 0.25f);
 	for (const FItem& It : C->Items)
 	{
-		if (It.State != EItemState::Ground && It.State != EItemState::Carried && It.State != EItemState::Falling)
+		// hidden in the ground (cached) from the bill: drawn on for a moment, eased down to its spot and pushed in (it
+		// vanished from the bill in one frame), only if it was drawn up to now
+		const double Burying = It.State == EItemState::Cached ? World.Time - It.Since : 1e9;
+		if (It.State != EItemState::Ground && It.State != EItemState::Carried && It.State != EItemState::Falling
+			&& !(Burying < 0.5 && Shown.Contains(It.Id) && Shown[It.Id].Frame + 2 >= GFrameCounter))
 		{
 			continue;
 		}
-		FVector P = CorvidLifeToUE(It.Pos);
+		FVector P = LyudSimUnits::ToUE(It.Pos);
 		if (FVector::DistSquared(P, Camera) > FMath::Square(It.Kind == EItem::Fish ? Far * 2.f : Far))
 		{
 			continue;
 		}
 		FRotator R(0.f, FMath::RadiansToDegrees(It.Yaw), 0.f);
 		FVector Scale = PlaceholderScale[(int32)It.Kind];
+		bool bOnBody = false;
 		if (It.State == EItemState::Carried && It.Holder >= 0 && Birds)
 		{
-			// in the bill of a near body: just past the jaw bone, along the bill
+			// in the bill of a near body: on its beak socket (just past the jaw bone without one), along the bill
 			FBirdLifeInfo Info;
 			if (Birds->GetBird(It.Holder, Info))
 			{
 				if (const ABirdActor* Body = Cast<ABirdActor>(Info.Actor))
 				{
-					const FVector Jaw = Body->GetBoneWorld(TEXT("jaw"));
-					const FVector Head = Body->GetBoneWorld(TEXT("head"));
-					if (!Jaw.IsZero() && !Head.IsZero())
+					FVector Bill;
+					if (Body->GetBillHold(P, Bill))
 					{
-						const FVector Bill = (Jaw - Head).GetSafeNormal();
-						const float Len = SpeciesTable()[World.Birds[It.Holder].Species].Length * 100.f;
-						P = Jaw + Bill * (Len * 0.07f);
 						R = Bill.Rotation() + FRotator(0.f, 90.f, 0.f);    // held across the bill
+						bOnBody = true;
 					}
 				}
 			}
@@ -713,6 +739,67 @@ void ACorvidItemsRenderer::Draw(const LyudBirds::FWorld& World, const FVector& C
 		else if (It.State == EItemState::Falling)
 		{
 			R.Pitch = (float)FMath::Fmod(World.Time * 400.0 + It.Id * 37, 360.0);    // tumbling down
+		}
+		// let go (put down, dropped), picked up, or its bird's body coming or going: drawn on from where it was and eased
+		// to where its life has it (it jumped from the bill to the ground under the bird's breast or to where its life
+		// holds it ahead of the body, and turned flat in one frame)
+		FShown* Sh = Shown.Find(It.Id);
+		if (Sh && Sh->Frame + 2 < GFrameCounter)
+		{
+			Shown.Remove(It.Id);       // not drawn for a while (out of range, or a new item under an old number)
+			Sh = nullptr;
+		}
+		if (!Sh && It.State == EItemState::Carried && LooseFrame.IsValidIndex(It.Id) && LooseFrame[It.Id] + 2 >= GFrameCounter
+			&& FVector::DistSquared(LooseAt[It.Id], P) < 100.0 * 100.0)
+		{
+			// just picked up: drawn on from where it lay (the life has already put it in the bill; a new item under the
+			// number of one that lay far off is not)
+			Sh = &Shown.Add(It.Id, FShown{ LooseAt[It.Id], LooseRot[It.Id], FVector::ZeroVector, FQuat::Identity, (uint8)EItemState::Ground, false, GFrameCounter });
+		}
+		if (Sh || It.State == EItemState::Carried)
+		{
+			const FQuat Q = R.Quaternion();
+			if (!Sh)
+			{
+				Sh = &Shown.Add(It.Id, FShown{ P, Q, FVector::ZeroVector, FQuat::Identity, (uint8)It.State, bOnBody, GFrameCounter });
+			}
+			else if (Sh->State != (uint8)It.State || Sh->bOnBody != bOnBody)
+			{
+				Sh->Off = Sh->At - P;
+				Sh->RotOff = Sh->Rot * Q.Inverse();
+				Sh->State = (uint8)It.State;
+				Sh->bOnBody = bOnBody;
+			}
+			const float Ease = FMath::Exp(-Dt * 10.f);
+			Sh->Off *= Ease;
+			Sh->RotOff = FQuat::Slerp(FQuat::Identity, Sh->RotOff, Ease);
+			P += Sh->Off;
+			const FQuat Shown_ = Sh->RotOff * Q;
+			R = Shown_.Rotator();
+			Sh->At = P;
+			Sh->Rot = Shown_;
+			Sh->Frame = GFrameCounter;
+			if (It.State != EItemState::Carried && It.State != EItemState::Cached && Sh->Off.SizeSquared() < 0.01 && Sh->RotOff.AngularDistance(FQuat::Identity) < 0.01f)
+			{
+				Shown.Remove(It.Id);   // settled where its life has it
+			}
+		}
+		if (It.State != EItemState::Carried && It.Id >= 0)
+		{
+			// where a loose one is drawn, for the frame a bird picks it up
+			if (LooseFrame.Num() <= It.Id)
+			{
+				LooseAt.SetNumZeroed(It.Id + 1);
+				LooseRot.SetNumZeroed(It.Id + 1);
+				LooseFrame.SetNumZeroed(It.Id + 1);
+			}
+			LooseAt[It.Id] = P;
+			LooseRot[It.Id] = R.Quaternion();
+			LooseFrame[It.Id] = GFrameCounter;
+		}
+		if (It.State == EItemState::Cached)
+		{
+			Scale *= FMath::Clamp(1.f - (float)Burying / 0.5f, 0.05f, 1.f);
 		}
 		if (It.Kind == EItem::FeedPile || It.Kind == EItem::Fish)
 		{
@@ -723,6 +810,16 @@ void ACorvidItemsRenderer::Draw(const LyudBirds::FWorld& World, const FVector& C
 			Scale *= 0.35f;          // a beakful
 		}
 		Xf[(int32)It.Kind].Add(FTransform(R, P, Scale));
+	}
+	if (Shown.Num() > 32)
+	{
+		for (auto It = Shown.CreateIterator(); It; ++It)
+		{
+			if (It.Value().Frame + 2 < GFrameCounter)
+			{
+				It.RemoveCurrent();    // items gone from its life
+			}
+		}
 	}
 	static const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 	int32 Drawn = 0;
@@ -750,13 +847,16 @@ void ACorvidItemsRenderer::Draw(const LyudBirds::FWorld& World, const FVector& C
 			Extra.Init(Hidden, Want.Num() - Have + 8);
 			ISM->AddInstances(Extra, false);
 		}
-		TArray<FTransform> All = Want;
-		All.SetNum(ISM->GetInstanceCount());
-		for (int32 I = Want.Num(); I < All.Num(); I++)
+		// the spare instances hidden on the end of this frame's own list (it is emptied at the start of the next Draw, and
+		// Last has its copy already): a carried item moves every frame, and a fresh copy of the list each time was an
+		// allocation a frame
+		const int32 NumWanted = Want.Num();
+		Want.SetNum(ISM->GetInstanceCount(), EAllowShrinking::No);
+		for (int32 I = NumWanted; I < Want.Num(); I++)
 		{
-			All[I] = Hidden;
+			Want[I] = Hidden;
 		}
-		ISM->BatchUpdateInstancesTransforms(0, All, true, false, true);
+		ISM->BatchUpdateInstancesTransforms(0, Want, true, false, true);
 	}
 	DrawnLastFrame = Drawn;
 }

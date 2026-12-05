@@ -1,4 +1,6 @@
 #include "Weather/LyudWind.h"
+#include "LyudCVar.h"
+#include "LyudPlayer.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "CollisionQueryParams.h"
@@ -85,17 +87,6 @@ namespace
 		return Speed * (1.f + 2.2f * Gustiness * 0.8f);
 	}
 
-	bool WindCameraAt(const UWorld* World, FVector& Out)
-	{
-		const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
-		if (PC && PC->PlayerCameraManager)
-		{
-			Out = PC->PlayerCameraManager->GetCameraLocation();
-			return true;
-		}
-		return false;
-	}
-
 	FLyudLocalWind ToLocalWind(const LyudWeather::FLocalWind& L)
 	{
 		FLyudLocalWind Out;
@@ -126,6 +117,7 @@ namespace
 		bOutGround = false;
 		bool bAny = false;
 		World->LineTraceMultiByObjectType(Hits, FVector(X, Y, TopZ), FVector(X, Y, BottomZ), FCollisionObjectQueryParams(ECC_WorldStatic), Params);
+		static const FName SeaBedTag(TEXT("LyudSeaBed"));   // built once, not per hit / component
 		for (const FHitResult& H : Hits)
 		{
 			const float Z = float(H.ImpactPoint.Z);
@@ -136,7 +128,7 @@ namespace
 			}
 			const AActor* Actor = H.GetActor();
 			const UPrimitiveComponent* Comp = H.GetComponent();
-			if ((Actor && Actor->IsA<ALandscapeProxy>()) || (Comp && Comp->ComponentHasTag(TEXT("LyudSeaBed"))))
+			if ((Actor && Actor->IsA<ALandscapeProxy>()) || (Comp && Comp->ComponentHasTag(SeaBedTag)))
 			{
 				if (!bOutGround || Z > OutGround)
 				{
@@ -148,19 +140,11 @@ namespace
 		return bAny;
 	}
 
-	void SetWindCVar(const TCHAR* Name, float V)
-	{
-		if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(Name))
-		{
-			C->Set(V, ECVF_SetByConsole);
-		}
-	}
-
 	/** A forced wind for the developer panel: Speed m/s from FromDeg; negative = the calendar's. */
 	void DevWind(float Speed, float FromDeg)
 	{
-		SetWindCVar(TEXT("lyud.Wind.Speed"), Speed);
-		SetWindCVar(TEXT("lyud.Wind.From"), FromDeg);
+		LyudCVar::SetFloat(TEXT("lyud.Wind.Speed"), Speed);
+		LyudCVar::SetFloat(TEXT("lyud.Wind.From"), FromDeg);
 	}
 
 	bool DevWindIs(float Speed, float FromDeg)
@@ -178,7 +162,7 @@ namespace
 		UE_LOG(LogTemp, Display, TEXT("WIND %s"), *Wind->DebugReport());
 		UE_LOG(LogTemp, Display, TEXT("WIND words: %s"), *Wind->DescribeWind().ToString());
 		FVector Cam;
-		if (WindCameraAt(World, Cam))
+		if (LyudPlayer::CameraLocation(World, Cam))
 		{
 			const FLyudLocalWind L = Wind->GetLocalWind(Cam);
 			UE_LOG(LogTemp, Display, TEXT("WIND at the camera (%.0f, %.0f, %.0f): %.1f m/s from %.0f deg, gust x%.2f, exposure %.2f, shelter %.2f, updraft %+.2f m/s, turbulence %.2f m/s, %.1f m over %s, fetch %.0f m, relief %s"),
@@ -236,9 +220,21 @@ namespace
 	LyudDev::FAutoAction GDevWindOffshore(TEXT("wind.offshore"), TEXT("wind"), TEXT("dev.action.wind.offshore"),
 		[](UWorld* W) { DevWind(7.f, 90.f); }, [](UWorld* W) { return DevWindIs(7.f, 90.f); });
 	LyudDev::FAutoAction GDevWindArrows(TEXT("wind.arrows"), TEXT("wind"), TEXT("dev.action.wind.arrows"),
-		[](UWorld* W) { SetWindCVar(TEXT("lyud.Wind.Debug"), CVarWindDebug.GetValueOnGameThread() >= 2 ? 0.f : 2.f); },
+		[](UWorld* W) { LyudCVar::SetFloat(TEXT("lyud.Wind.Debug"), CVarWindDebug.GetValueOnGameThread() >= 2 ? 0.f : 2.f); },
 		[](UWorld* W) { return CVarWindDebug.GetValueOnGameThread() >= 2; });
 	LyudDev::FAutoAction GDevWindReport(TEXT("wind.report"), TEXT("wind"), TEXT("dev.action.wind.report"), [](UWorld* W) { LogWindReport(W); });
+
+	/** The collection's wind parameter names, made once (a TEXT name is hashed into an FName on each call). */
+	struct FLyudWindParamNames
+	{
+		FName Wind = TEXT("Wind");
+		FName WindDrift = TEXT("WindDrift");
+	};
+	const FLyudWindParamNames& LyudWindNames()
+	{
+		static const FLyudWindParamNames N;
+		return N;
+	}
 }
 
 ULyudWindSubsystem* ULyudWindSubsystem::Get(const UObject* WorldContext)
@@ -725,7 +721,7 @@ void ULyudWindSubsystem::DrawDebugArrows() const
 {
 	const UWorld* World = GetWorld();
 	FVector Cam;
-	if (!WindCameraAt(World, Cam))
+	if (!LyudPlayer::CameraLocation(World, Cam))
 	{
 		return;
 	}
@@ -795,8 +791,8 @@ void ULyudWindSubsystem::Tick(float DeltaTime)
 	if (Collection)
 	{
 		const FVector Dir = S.Mean.GetSafeNormal2D(UE_SMALL_NUMBER, FVector(0.0, 1.0, 0.0));
-		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("Wind"), FLinearColor(Dir.X, Dir.Y, S.Speed, S.Gustiness));
-		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("WindDrift"), FLinearColor(DriftX, DriftY, GustClock, S.Day));
+		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, LyudWindNames().Wind, FLinearColor(Dir.X, Dir.Y, S.Speed, S.Gustiness));
+		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, LyudWindNames().WindDrift, FLinearColor(DriftX, DriftY, GustClock, S.Day));
 	}
 	const int32 Debug = CVarWindDebug.GetValueOnGameThread();
 	if (Debug && GEngine)

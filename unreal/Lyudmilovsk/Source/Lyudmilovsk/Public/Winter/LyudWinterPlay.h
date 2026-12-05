@@ -6,6 +6,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudWinterPlay.generated.h"
 
 class AActor;
@@ -74,7 +75,7 @@ public:
  * venik, hat, towel, carrot, coal). Developer mode: group "winter".
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudWinterPlay : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudWinterPlay : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 
@@ -225,7 +226,6 @@ private:
 	int32 Rolling = -1;            // the snowman whose next ball is being rolled (-1: none)
 	float RollR = 0.f;
 	FVector RollAt = FVector::ZeroVector;
-	FRotator RollSpin = FRotator::ZeroRotator;
 	bool bSpeedHeld = false;
 	FText FightLine;
 	float FightLineT = 0.f;

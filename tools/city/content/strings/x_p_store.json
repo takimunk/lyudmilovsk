@@ -595,16 +595,6 @@
   "en": "In the department store you don't have to buy anything, but you can't help noticing it. A window, a fitting room, records: I'll try to be a proper customer and spend nothing.",
   "ja": "百貨店では何も買わなくていいが、何も気づかずにいるのは難しい。ウィンドウ、試着室、レコード。本物のお客さんになって、一銭も使わずに過ごしてみよう。"
  },
- "quest.store_fitting.window.log": {
-  "ru": "Начну с витрины: утром там обычно кто-то работает, а днём она просто красивая.",
-  "en": "I'll start with the window: in the morning someone usually works there, and by day it's simply pretty.",
-  "ja": "まずウィンドウから。朝は誰かが作業していて、昼はただきれいなだけだ。"
- },
- "quest.store_fitting.look.obj": {
-  "ru": "Заглянуть в витрину снаружи или изнутри",
-  "en": "Peek into the shop window from outside or inside",
-  "ja": "ショーウィンドウを外か中からのぞく"
- },
  "quest.store_fitting.fit.log": {
   "ru": "Наверху, в отделе одежды, есть примерочная с занавеской. Примерю хоть что-нибудь.",
   "en": "Upstairs in the clothes department there's a fitting room with a curtain. I'll try something on, anything.",

@@ -242,7 +242,12 @@ within 160 m every 0.12 s, within 500 m every 0.5 s and move in 0.1 s steps, bey
 steps. Positions in between are extrapolated for drawing. Drawn: instanced static poses (one component per
 species and pose), each bird only within `lyud.Birds.DrawDistance` of its own lengths (700; the graphics levels'
 View distance scales it), kept at least ~1.2 px. The nearest 12 birds within 25 m become the species thread's
-animated `ABirdActor` bodies when the species has a skeletal mesh. (The feed branch of 2026-11-01 also drew far
+animated `ABirdActor` bodies when the species has a skeletal mesh. Of the ~500 pose components (species x pose x
+plumage) most are empty at any moment: each is registered hidden and `ABirdLifeRenderer::Sync` shows it when its
+first bird comes and hides it after 2 s without one (toggled only on the change; a hidden component is out of the
+scene: no frustum or occlusion test, no main or shadow-view pass, so no CastShadow toggle is needed). Spare
+instances are parked at zero scale at one of the pose's birds, not at the world origin, so a pose's bounds cover
+its birds only. A pose that wants far fewer instances than it holds for 15 s gives the spare ones back. (The feed branch of 2026-11-01 also drew far
 birds as cheap silhouettes with a "Birds in the distance" setting; that part was left out when it was merged on
 2026-11-27, because main's renderer and graphics settings had moved on: redo it against them, with a bench.)
 

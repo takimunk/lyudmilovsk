@@ -1,4 +1,5 @@
 #include "Animals/AnimalAnimInstance.h"
+#include "LyudAnimMath.h"
 
 #include "AnimationRuntime.h"
 #include "Animation/AnimSequence.h"
@@ -114,7 +115,8 @@ void UAnimalAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 			Layers.RemoveAt(i);
 		}
 	}
-	Over.Time += DeltaSeconds;
+	// the panting's clock (sin 14 t) wrapped every seven breaths: a float counting up for hours moves in visible steps
+	Over.Time = FMath::Fmod(Over.Time + DeltaSeconds, UE_PI);
 }
 
 void FAnimalAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds)
@@ -134,7 +136,7 @@ void FAnimalAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float DeltaSecon
 
 namespace
 {
-	FCompactPoseBoneIndex AnimalAnimInstanceFindBone(const FBoneContainer& Bones, const FName& Name)
+	FCompactPoseBoneIndex FindBone(const FBoneContainer& Bones, const FName& Name)
 	{
 		const int32 M = Bones.GetPoseBoneIndexForBoneName(Name);
 		return M == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(M));
@@ -152,17 +154,7 @@ namespace
 		return Names[I];
 	}
 
-	FQuat AnimalAnimInstanceRefCS(const FBoneContainer& Bones, FCompactPoseBoneIndex B)
-	{
-		FQuat Q = FQuat::Identity;
-		for (FCompactPoseBoneIndex I = B; I.IsValid(); I = Bones.GetParentBoneIndex(I))
-		{
-			Q = Bones.GetRefPoseTransform(I).GetRotation() * Q;
-		}
-		return Q;
-	}
-
-	void AnimalAnimInstanceRotateCS(FCSPose<FCompactPose>& CS, FCompactPoseBoneIndex B, const FQuat& Delta)
+	void RotateCS(FCSPose<FCompactPose>& CS, FCompactPoseBoneIndex B, const FQuat& Delta)
 	{
 		if (!B.IsValid())
 		{
@@ -226,8 +218,13 @@ bool FAnimalAnimProxy::Evaluate(FPoseContext& Output)
 		BonesSerial = Bones.GetSerialNumber();
 		for (int32 I = 0; I < AB_Num; I++)
 		{
-			BoneIdx[I] = AnimalAnimInstanceFindBone(Bones, AnimalBoneName(I)).GetInt();
+			BoneIdx[I] = FindBone(Bones, AnimalBoneName(I)).GetInt();
 		}
+		const FCompactPoseBoneIndex HeadBone(BoneIdx[AB_Head]);
+		const FQuat HeadRefInv = HeadBone.IsValid() ? LyudAnimMath::RefCS(Bones, HeadBone).Inverse() : FQuat::Identity;
+		HeadFwd0 = HeadRefInv.RotateVector(FVector::XAxisVector);
+		HeadSide0 = HeadRefInv.RotateVector(FVector::YAxisVector);
+		HeadUp0 = HeadRefInv.RotateVector(FVector::ZAxisVector);
 	}
 	const FCompactPoseBoneIndex Head(BoneIdx[AB_Head]), Neck1(BoneIdx[AB_Neck1]), Neck2(BoneIdx[AB_Neck2]), Jaw(BoneIdx[AB_Jaw]);
 	if (!Head.IsValid())
@@ -247,14 +244,14 @@ bool FAnimalAnimProxy::Evaluate(FPoseContext& Output)
 				break;
 			}
 			const float A = Over.WagDeg * FMath::Sin(Over.WagPhase - K * 0.45f) * (0.6f + 0.1f * K);
-			AnimalAnimInstanceRotateCS(CS, T, FQuat(FVector::UpVector, FMath::DegreesToRadians(A)));
+			RotateCS(CS, T, FQuat(FVector::UpVector, FMath::DegreesToRadians(A)));
 		}
 	}
 	// the head to the look target: the neck takes a third, the head the rest, within the reach of a cat's or dog's neck
 	if (Over.LookWeight > 1e-3f)
 	{
 		const FTransform HeadCS = CS.GetComponentSpaceTransform(Head);
-		const FVector Fwd0 = AnimalAnimInstanceRefCS(Bones, Head).Inverse().RotateVector(FVector::XAxisVector);
+		const FVector& Fwd0 = HeadFwd0;
 		const FVector Cur = HeadCS.GetRotation().RotateVector(Fwd0).GetSafeNormal();
 		FVector Want = (Over.Look - HeadCS.GetLocation()).GetSafeNormal();
 		if (!Want.IsNearlyZero())
@@ -262,10 +259,10 @@ bool FAnimalAnimProxy::Evaluate(FPoseContext& Output)
 			const FRotator R = Want.Rotation();
 			Want = FRotator(FMath::Clamp(R.Pitch, -55.f, 45.f), FMath::Clamp(FRotator::NormalizeAxis(R.Yaw), -110.f, 110.f), 0.f).Vector();
 			const FQuat Full = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenNormals(Cur, Want), FMath::Clamp(Over.LookWeight, 0.f, 1.f));
-			AnimalAnimInstanceRotateCS(CS, Neck1, FQuat::Slerp(FQuat::Identity, Full, 0.2f));
-			AnimalAnimInstanceRotateCS(CS, Neck2, FQuat::Slerp(FQuat::Identity, Full, 0.2f));
+			RotateCS(CS, Neck1, FQuat::Slerp(FQuat::Identity, Full, 0.2f));
+			RotateCS(CS, Neck2, FQuat::Slerp(FQuat::Identity, Full, 0.2f));
 			const FVector Cur2 = CS.GetComponentSpaceTransform(Head).GetRotation().RotateVector(Fwd0).GetSafeNormal();
-			AnimalAnimInstanceRotateCS(CS, Head, FQuat::FindBetweenNormals(Cur2, Full.RotateVector(Cur)));
+			RotateCS(CS, Head, FQuat::FindBetweenNormals(Cur2, Full.RotateVector(Cur)));
 		}
 	}
 	// the jaw opens about the head's side axis; panting adds a slow open-close
@@ -273,14 +270,15 @@ bool FAnimalAnimProxy::Evaluate(FPoseContext& Output)
 	if (Jaw.IsValid() && JawOpen > 0.01f)
 	{
 		const FQuat HeadQ = CS.GetComponentSpaceTransform(Head).GetRotation();
-		const FVector Side = HeadQ.RotateVector(AnimalAnimInstanceRefCS(Bones, Head).Inverse().RotateVector(FVector::YAxisVector));
-		AnimalAnimInstanceRotateCS(CS, Jaw, FQuat(Side, FMath::DegreesToRadians(JawOpen * 26.f)));
+		const FVector Side = HeadQ.RotateVector(HeadSide0);
+		RotateCS(CS, Jaw, FQuat(Side, FMath::DegreesToRadians(JawOpen * 26.f)));
 	}
 	// ears back (fear, a hiss) or forward (interest), about the head's side axis, a little outward
 	if (FMath::Abs(Over.EarsBackDeg) > 0.5f)
 	{
 		const FQuat HeadQ = CS.GetComponentSpaceTransform(Head).GetRotation();
-		const FQuat HeadRef = AnimalAnimInstanceRefCS(Bones, Head);
+		const FVector Side = HeadQ.RotateVector(HeadSide0);
+		const FVector Up = HeadQ.RotateVector(HeadUp0);
 		for (int32 Ear = AB_EarL; Ear <= AB_EarR; Ear++)
 		{
 			const FCompactPoseBoneIndex E(BoneIdx[Ear]);
@@ -289,9 +287,7 @@ bool FAnimalAnimProxy::Evaluate(FPoseContext& Output)
 				continue;
 			}
 			const bool bLeft = Ear == AB_EarL;
-			const FVector Side = HeadQ.RotateVector(HeadRef.Inverse().RotateVector(FVector::YAxisVector));
-			const FVector Up = HeadQ.RotateVector(HeadRef.Inverse().RotateVector(FVector::ZAxisVector));
-			AnimalAnimInstanceRotateCS(CS, E, FQuat(Up, FMath::DegreesToRadians(Over.EarsBackDeg * 0.4f * (bLeft ? -1.f : 1.f))) * FQuat(Side, FMath::DegreesToRadians(-Over.EarsBackDeg)));
+			RotateCS(CS, E, FQuat(Up, FMath::DegreesToRadians(Over.EarsBackDeg * 0.4f * (bLeft ? -1.f : 1.f))) * FQuat(Side, FMath::DegreesToRadians(-Over.EarsBackDeg)));
 		}
 	}
 	FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(CS), Output.Pose);

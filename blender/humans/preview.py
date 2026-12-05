@@ -1,5 +1,4 @@
 """Quick EEVEE turntable-style stills of a character for review (renders/humans/*.png)."""
-import math
 
 import bpy
 from mathutils import Vector

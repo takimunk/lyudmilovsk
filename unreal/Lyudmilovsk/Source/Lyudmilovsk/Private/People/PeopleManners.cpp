@@ -1,4 +1,5 @@
 #include "PeopleManners.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -24,7 +25,7 @@ namespace LyudPeople
 		constexpr int NumHabits = (int)(sizeof(HabitNames) / sizeof(HabitNames[0]));
 		const char* NoticeNames[(int)ENoticeEvent::Num] = { "", "hero_runs", "hero_close", "hero_lamp", "hero_sneaks", "hero_rides", "hero_fishes", "hero_swims", "hero_sits" };
 
-		float PeopleMannersClamp01(float V) { return V < 0.f ? 0.f : (V > 1.f ? 1.f : V); }
+		using LyudModelMath::F::Clamp01;
 
 		bool Among(const std::vector<std::string>& V, const std::string& S)
 		{
@@ -177,10 +178,10 @@ namespace LyudPeople
 		const bool bKid = P.Age < 12, bTeen = P.Age >= 12 && P.Age < 18, bAdult = P.Age >= 18;
 		const std::string& Job = P.Occupation;
 		FPersona O;
-		O.Warmth = PeopleMannersClamp01(0.22f + 0.5f * P.Social + (R() - 0.5f) * 0.5f + (P.Age >= 60 ? 0.08f : 0.f) + (bTeen ? -0.08f : 0.f));
-		O.Nerve = PeopleMannersClamp01(0.5f + (R() - 0.5f) * 0.8f + (P.Active - 0.5f) * 0.3f - (P.Age > 65 ? 0.12f : 0.f) + (bKid ? 0.15f : 0.f));
-		O.Curiosity = PeopleMannersClamp01(0.28f + (R() - 0.5f) * 0.6f + (bKid ? 0.35f : (bTeen ? 0.1f : 0.f)) + P.Studious * 0.2f);
-		O.Tidy = PeopleMannersClamp01(0.5f + (R() - 0.5f) * 0.7f + (P.Studious - 0.5f) * 0.3f + (P.Age > 50 ? 0.1f : 0.f) - (bTeen ? 0.15f : 0.f));
+		O.Warmth = Clamp01(0.22f + 0.5f * P.Social + (R() - 0.5f) * 0.5f + (P.Age >= 60 ? 0.08f : 0.f) + (bTeen ? -0.08f : 0.f));
+		O.Nerve = Clamp01(0.5f + (R() - 0.5f) * 0.8f + (P.Active - 0.5f) * 0.3f - (P.Age > 65 ? 0.12f : 0.f) + (bKid ? 0.15f : 0.f));
+		O.Curiosity = Clamp01(0.28f + (R() - 0.5f) * 0.6f + (bKid ? 0.35f : (bTeen ? 0.1f : 0.f)) + P.Studious * 0.2f);
+		O.Tidy = Clamp01(0.5f + (R() - 0.5f) * 0.7f + (P.Studious - 0.5f) * 0.3f + (P.Age > 50 ? 0.1f : 0.f) - (bTeen ? 0.15f : 0.f));
 		O.bLeftHanded = R() < 0.1f;
 		auto Roll = [&R, &O](uint32_t Habit, float Chance)
 		{
@@ -628,16 +629,16 @@ namespace LyudPeople
 			// the four nearest places of its kinds on their side of the water
 			int Near[4] = { -1, -1, -1, -1 };
 			float NearD[4] = { 1e30f, 1e30f, 1e30f, 1e30f };
-			for (int PiIdx = 0; PiIdx < (int)W.Places.size(); PiIdx++)
+			for (int Pi = 0; Pi < (int)W.Places.size(); Pi++)
 			{
-				const FPlace& Pl = W.Places[(size_t)PiIdx];
+				const FPlace& Pl = W.Places[(size_t)Pi];
 				if (Pl.Island != W.Places[(size_t)First.Home].Island || std::find(A.Places.begin(), A.Places.end(), Pl.Kind) == A.Places.end()
 					|| Room(A, Pl) < (int)House.second.size())
 				{
 					continue;
 				}
 				float D = (Pl.Portal - HomeAt).Len2D();
-				int Put = PiIdx;
+				int Put = Pi;
 				for (int K = 0; K < 4; K++)
 				{
 					if (D < NearD[K])
@@ -754,16 +755,16 @@ namespace LyudPeople
 				const V3 Mid = (W.Places[(size_t)P.Home].Portal + W.Places[(size_t)F.Home].Portal) * 0.5f;
 				int Near[3] = { -1, -1, -1 };
 				float NearD[3] = { 1e30f, 1e30f, 1e30f };
-				for (int PiIdx = 0; PiIdx < (int)W.Places.size(); PiIdx++)
+				for (int Pi = 0; Pi < (int)W.Places.size(); Pi++)
 				{
-					const FPlace& Pl = W.Places[(size_t)PiIdx];
+					const FPlace& Pl = W.Places[(size_t)Pi];
 					if (Pl.Island != W.Places[(size_t)P.Home].Island || std::find(A.Places.begin(), A.Places.end(), Pl.Kind) == A.Places.end()
 						|| Room(A, Pl) < 2)
 					{
 						continue;
 					}
 					float Dist = (Pl.Portal - Mid).Len2D();
-					int Put = PiIdx;
+					int Put = Pi;
 					for (int K = 0; K < 3; K++)
 					{
 						if (Dist < NearD[K])

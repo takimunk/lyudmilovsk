@@ -24,6 +24,7 @@ staff (Content/City/city_plan.json), the item table and the strings, and proves 
   for more than the pieces.
 """
 import collections
+import math
 import json
 import os
 import re
@@ -64,7 +65,10 @@ def warn(m):
 
 
 def hours_set(h):
-    a, b = int(h[0]), int(h[1])
+    # fractional hours ([15, 15.6]: the band's first 36 minutes) cover the hours they touch
+    a, b = int(math.floor(float(h[0]))), int(math.ceil(float(h[1])))
+    if float(h[0]) == float(h[1]):
+        return set()
     if a == b:
         return set()
     if (a, b) == (0, 24):
@@ -72,6 +76,23 @@ def hours_set(h):
     if a < b:
         return set(range(a, b))
     return set(range(a, 24)) | set(range(0, b))
+
+
+def shift_roles():
+    """{place id: the roles somebody has a staff duty of there} from the people's life (Content/PeopleData: the town's and the
+    story's people with activities.json, the motor ship's with ship_activities.json; the activities marked "staff"): what
+    UPeopleLifeSubsystem::StaffOnShift can ever find at a plot."""
+    pd = os.path.join(I.CONTENT, "PeopleData")
+    out = collections.defaultdict(set)
+    for acts_file, folk_files in (("activities.json", ("townsfolk.json", "people.json")), ("ship_activities.json", ("ship_people.json",))):
+        acts = json.load(open(os.path.join(pd, acts_file), encoding="utf-8"))["activities"]
+        staff_acts = {a["id"] for a in acts if a.get("staff")}
+        for name in folk_files:
+            for p in json.load(open(os.path.join(pd, name), encoding="utf-8"))["people"]:
+                for d in p.get("duties") or []:
+                    if d.get("place") and d.get("activity") in staff_acts:
+                        out[d["place"]].add(d.get("role") or "")
+    return out
 
 
 def week(t, act):
@@ -107,6 +128,8 @@ def main():
     things, acts, shops = data["things"], data["acts"], data["shops"]
     topics, texts, colls, regulars = data["topics"], data["texts"], data["collections"], data["regulars"]
     quests = [q for q in qfile["quests"] if q.get("from") == "tools/city/interiors.py"]
+    if not I.CONTENT_EXTRA["places"]:
+        I.load_content()  # the content files' own places (the yacht school's boathouse) and their staff
     staff_of = {pl["id"]: {r[0] for r in pl["staff"]} for pl in I.places(plan)}
 
     def staffed(t):
@@ -114,7 +137,6 @@ def main():
         return ns in ("", "*") or ns in staff_of.get(t["plot"], ())
 
     live = [t for t in things if staffed(t) and week(t, acts[t["act"]])]
-    live_ids = {t["id"] for t in live}
     by_target = collections.defaultdict(list)
     for t in live:
         by_target[acts[t["act"]]["target"]].append(t)
@@ -157,10 +179,26 @@ def main():
                     return True
         return False
 
-    # ---- topics: where they are asked
+    # ---- topics: where they are asked. The game offers a counter's talk only while somebody of its act's needs_staff ("" or
+    # "*": anybody) is on shift at the plot (FModel::TalkRole/TalkReady, UPeopleLifeSubsystem::StaffOnShift), also at an
+    # "@open" counter that sells without staff: the plan's staff hints or the people's duties at a place of the plot's id
+    talk_staff = shift_roles()
+    for pid, roles in staff_of.items():
+        talk_staff[pid] |= roles
+
+    def talks(t):
+        ns = acts[t["act"]]["needs_staff"]
+        roles = talk_staff.get(t["plot"], set())
+        return bool(roles) if ns in ("", "*") else ns in roles
+
     topic_at = collections.defaultdict(list)
+    no_talk = collections.defaultdict(list)
     for t in live:
         a = acts[t["act"]]
+        if not talks(t):
+            for tp in list(a.get("topics") or []) + list(t.get("topics") or []):
+                no_talk[tp].append(t)
+            continue
         for tp in list(a.get("topics") or []) + list(t.get("topics") or []):  # the game offers both (FModel::TopicsNow)
             topic_at[tp].append(t)
     heard_ok = {}
@@ -278,7 +316,7 @@ def main():
         for tx in (a.get("read") or {}).get("texts", []):
             if tx in read_ok and texts[tx].get("collect"):
                 add_stamp(texts[tx]["collect"], {}, ws, "text " + tx)
-        for tp in list(a.get("topics") or []) + list(t.get("topics") or []):  # the game offers both (FModel::TopicsNow)
+        for tp in (list(a.get("topics") or []) + list(t.get("topics") or [])) if talks(t) else []:  # both (FModel::TopicsNow)
             if topics.get(tp, {}).get("collect"):
                 add_stamp(topics[tp]["collect"], topics[tp], ws, "topic " + tp)
     pieces_given = {s for s, *_ in stamp_sources}
@@ -341,7 +379,6 @@ def main():
                     err("topic %s: %s asks for %s of %s, which has %d pieces" % (tid, c.get("k"), n, s, tot))
 
     # ---- quests
-    ev_reason = {}
     n_steps = 0
 
     def maker_things(ev, tgt):
@@ -395,7 +432,6 @@ def main():
         earlier = set()
         if so:
             earlier.add((sev, stg))
-        start_plot = stg if sev == "visit" else None
         for n, st in enumerate(q["stages"]):
             if "quest.%s.%s.log" % (qid, st["id"]) not in strings:
                 err("quest %s: stage %s has no journal line" % (qid, st["id"]))
@@ -440,6 +476,9 @@ def main():
                 elif ev == "ask":
                     if tgt not in topics:
                         err("%s: no such topic" % where)
+                    elif not topic_at.get(tgt) and no_talk.get(tgt):
+                        err("%s: the topic is only on counters nobody works at, so their talk is never offered: %s"
+                            % (where, ", ".join(t["id"] for t in no_talk[tgt][:3])))
                     elif not topic_at.get(tgt):
                         err("%s: the topic is on no open, staffed counter" % where)
                     elif not topic_reach(tgt):
@@ -503,7 +542,7 @@ def main():
         stg_list = q["stages"]
         for n, st in enumerate(stg_list):
             for o in st["objectives"]:
-                if o["event"] != "have":
+                if o["event"] != "have" or st.get("no_skip"):  # no_skip: later steps never jump over it (LyudQuests.cpp)
                     continue
                 for m in range(n + 1, len(stg_list)):
                     if not any(x["event"] != "have" for x in stg_list[m]["objectives"]):

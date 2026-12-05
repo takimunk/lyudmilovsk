@@ -239,11 +239,6 @@
   "en": "Rain runs off the deck's edges and hangs in a fringe above the street. It is crowded under the umbrellas below.",
   "ja": "雨がデッキの縁から流れ落ち、通りの上に房になって垂れている。下は傘の下で混み合っている。"
  },
- "city.cu.p.sky": {
-  "ru": "E — посмотреть в стекло над кроватью",
-  "en": "E — look up through the glass over the bed",
-  "ja": "E：ベッドの上のガラスを見上げる"
- },
  "city.cu.sky.d1": {
   "ru": "Скошенное стекло над кроватью занимает почти весь скат. Облака идут по нему, как по экрану.",
   "en": "The sloping glass over the bed takes up most of the slope. Clouds cross it as if on a screen.",

@@ -9,8 +9,6 @@ made in code per grass; vertex colour R = how far up the blade, G = a random per
 
   UnrealEditor-Cmd Lyudmilovsk.uproject -run=pythonscript -script=<this file>
 """
-import os
-import sys
 
 import unreal
 

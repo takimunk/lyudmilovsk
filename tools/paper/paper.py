@@ -46,7 +46,7 @@ CINEMA = ["city.rassvet.poster.%s" % d for d in ("mon", "tue", "wed", "thu", "fr
 # the newsreel of real old films before every session (tools/films/films.py writes these strings, docs/cinema.md)
 NEWSREEL = ["film.programme.%s" % d for d in ("mon", "tue", "wed", "thu", "fri", "sat", "sun", "fest")]
 BOARDS = {   # board -> (title ru/en/ja, the board's undated lines, its festival lines)
-    "lost": (("Доска объявлений", "Notice board", "掲示板"), ["city.look.lost.%d" % i for i in range(1, 6)], ["city.fest.lost.1"]),
+    "lost": (("Доска объявлений", "Notice board", "掲示板"), ["city.look.lost.%d" % i for i in range(1, 11)], ["city.fest.lost.1"]),
     "club": (("Клубная доска", "Club notice board", "クラブの掲示板"), ["city.look.club.%d" % i for i in range(1, 6)], ["city.fest.club.1"]),
     "health": (("Доска здоровья", "Health board", "健康の掲示板"), ["city.look.health.%d" % i for i in range(1, 6)], ["city.fest.health.1"]),
     "school": (("Стенгазета", "Wall newspaper", "壁新聞"), ["city.look.wallpaper.%d" % i for i in range(1, 6)], ["city.fest.wallpaper.1"]),
@@ -160,7 +160,6 @@ def notices():
     texts = collections.OrderedDict()
     strings = collections.OrderedDict()
     strings["_doc"] = "Words of the boards' dated notices; written by tools/paper/paper.py from tools/paper/strings_src.py NOTICES. Never edit by hand."
-    acts = collections.OrderedDict()
     for board, (title, base, fest) in BOARDS.items():
         tkey = "city.notices.%s.title" % board
         strings[tkey] = dict(zip(LANGS, title))

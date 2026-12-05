@@ -3,10 +3,12 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudTelescope.generated.h"
 
 class ACameraActor;
 class ALyudSky;
+class ALyudRareSky;
 class SWidget;
 class UTexture2D;
 struct FLyudEyepieceView;
@@ -41,6 +43,9 @@ public:
 	UPROPERTY(SaveGame) int32 SeenBits = 0;
 	UPROPERTY(SaveGame) int32 JupiterNights = 0;
 	UPROPERTY(SaveGame) int32 LastJupiterNight = -1000000;
+	/** The nights the moons were drawn on since the quest "Four moons of Jupiter" began (its stages and the diary count
+	 *  these, not the nights drawn before he was asked); 0 while it has not begun. */
+	UPROPERTY(SaveGame) int32 JupiterQuestNights = 0;
 	UPROPERTY(SaveGame) TArray<FLyudSkySight> Sights;
 
 	bool HasSeen(FName Sight) const;
@@ -71,7 +76,7 @@ public:
  * lyud.Scope.Dof <0|1> (the depth of field), lyud.Scope.Debug 1 (the state on the log every second).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudTelescope : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudTelescope : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -155,6 +160,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> DotTexture;
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Pictures[5];
 	TWeakObjectPtr<ALyudSky> Sky;
+	/** The rare sky actor, found once and kept: UpdateSkyView runs every frame while the hero looks through the eyepiece. */
+	TWeakObjectPtr<ALyudRareSky> RareSky;
 	TWeakObjectPtr<APlayerController> LockedPC;
 	TSharedPtr<SWidget> Widget;
 	TSharedPtr<FLyudEyepieceView> View;

@@ -4,6 +4,7 @@
 #include "LyudSave.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudPhoto.generated.h"
 
 class APlayerController;
@@ -44,7 +45,7 @@ namespace PhotoContest
  * Console: lyud.Photo.Contest, lyud.Photo.Wall, lyud.Photo.Raise 0|1, lyud.Photo.Shoot, lyud.Photo.Develop (every film, at once), lyud.Photo.Album, lyud.Photo.State.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudPhoto : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudPhoto : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 

@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 
 class UWorld;
+struct FHitResult;
+struct FCollisionQueryParams;
 
 /**
  * Where the player bird can land when it is pulled to a perch (hold Q, "the landing magnet"): a real branch of a
@@ -48,6 +50,10 @@ public:
 
 	/** Keeps the branches of at most Max trees (the ones asked about last); the rest are rebuilt when needed. */
 	void TrimCache(int32 Max);
+
+	/** A trace down for a wild bird's feet that passes through things that move on (a cable-car cabin, the train, a boat,
+	 *  a bike, a person): a bird set down on one would sit in the air once it has gone. */
+	static bool TraceStill(UWorld* World, FHitResult& Hit, const FVector& From, const FVector& To, FCollisionQueryParams Q);
 
 	/** The branches (cm) of every tree within Radius of At, for tests: Fn(A, B, RadiusA, RadiusB). */
 	void ForEachBranch(UWorld* World, const FVector& At, float Radius, TFunctionRef<void(const FVector&, const FVector&, float, float)> Fn);

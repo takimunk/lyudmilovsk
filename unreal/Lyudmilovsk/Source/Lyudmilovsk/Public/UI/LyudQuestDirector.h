@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudQuestDirector.generated.h"
 
 class ALyudGoodsItem;
@@ -27,7 +28,7 @@ class UAudioComponent;
  * E is polled and never consumed. Console: Quest.Scenes (what is staged now), Quest.Say <person key> <line key>...
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudQuestDirector : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudQuestDirector : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -59,6 +60,8 @@ private:
 	struct FPickup
 	{
 		FName Id;
+		/** pickup.<id>: the quests' flag once it is taken (made at load). */
+		FName Flag;
 		FName Item;
 		FName Quest;
 		TArray<FName> Stages;
@@ -67,7 +70,9 @@ private:
 		float DropCm = 150.f;
 		float Yaw = 0.f;
 		TWeakObjectPtr<ALyudGoodsItem> Actor;
+		/** The hand is on its way to it (Reach->Take); the arm that took it, to see a reach cut short without its callback. */
 		bool bTaking = false;
+		TWeakObjectPtr<class UHeroReachComponent> TakingReach;
 	};
 
 	struct FReaction
@@ -95,6 +100,8 @@ private:
 	struct FRemark
 	{
 		FName Id;
+		/** remark.<id>: the quests' flag once it is said (made at load, not from text every frame). */
+		FName Flag;
 		FString Person;
 		FName Quest;
 		TArray<FName> Stages;
@@ -115,6 +122,9 @@ private:
 		bool bLook = false;
 		FVector LookAt = FVector::ZeroVector;
 		TWeakObjectPtr<UAudioComponent> Voice;
+		/** A remark's lines (none: any other speech): marked said, its diary note written, once the last line is begun. */
+		FName Remark;
+		FString Note;
 	};
 
 	void Load();
@@ -124,6 +134,8 @@ private:
 	void TickRemarks(const class APawn* Pawn);
 	void TickSpeech();
 	void DropPickup(FPickup& P);
+	/** A speech ends (Spoken: its last line was begun): a remark is marked said, else it waits until the hero comes near again. */
+	void EndSpeech(const FSpeech& S, bool bSpoken);
 	AActor* PersonActor(int32 PersonId) const;
 
 	TArray<FPickup> Pickups;
@@ -134,6 +146,8 @@ private:
 	TArray<FSpeech> Speeches;
 	/** Birds on the hero's feeders at the last look (bird life ids): a visit is told once, when a bird comes down. */
 	TSet<int32> OnTrays;
+	/** The next look's birds, filled in place and swapped with OnTrays (no new set each second by a feeder). */
+	TSet<int32> TraysScratch;
 	bool bStarted = false;
 	bool bPrompt = false;
 	/** The pickup the prompt is written for (not rewritten every frame). */
@@ -141,5 +155,9 @@ private:
 	/** E is the talk's while the hero faces somebody or is talking. */
 	TWeakObjectPtr<class ANpcTalkDirector> TalkDirector;
 	float SlowTimer = 0.f;
+	/** The listeners' lines are warmed (the hero is a bird), in this language: done again only when that changes or a line
+	 *  was said. */
+	bool bListenersWarm = false;
+	FString ListenersWarmLanguage;
 	FDelegateHandle CallHandle;
 };

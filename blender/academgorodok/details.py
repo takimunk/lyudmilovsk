@@ -39,8 +39,6 @@ SHARP_ANGLE = math.radians(35.0)
 EAVES_MODILLION_Y = 0.06    # face of the cornice core under the soffit
 EAVES_MODILLION_Z = 0.12    # top of the bed moulding = bottom of the modillions
 EAVES_SOFFIT_Z = 0.34       # underside of the soffit = top of the modillions
-EAVES_OVERHANG = 1.03
-MODILLION_SPACING = 0.6
 
 
 # --------------------------------------------------------------------------------------------
@@ -120,22 +118,6 @@ def _spiral(cx, cz, r0, r1, a0, turns, n, cw=False):
         a = a0 + s * turns * 2 * math.pi * t
         r = r0 + (r1 - r0) * t
         out.append((cx + r * math.cos(a), cz + r * math.sin(a)))
-    return out
-
-
-def _resample(pts, step):
-    """Resample an open 2D/3D polyline to roughly uniform spacing."""
-    out = [pts[0]]
-    acc = 0.0
-    for i in range(1, len(pts)):
-        a, b = Vector(pts[i - 1]), Vector(pts[i])
-        seg = (b - a).length
-        if seg < 1e-9:
-            continue
-        acc += seg
-        if acc >= step or i == len(pts) - 1:
-            out.append(pts[i])
-            acc = 0.0
     return out
 
 

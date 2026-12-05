@@ -70,7 +70,6 @@ WALL_DEPTH = 8.0
 W1_RAMP_START = 7.9
 W1_RAMP = 0.4
 W1_DEPTH = 9.5
-SEAWALL_H = W.BEACH_TOP
 
 
 def wall_depth(i):
@@ -156,9 +155,7 @@ def height(x, y, natural):
     return natural + (z - natural) * m
 
 
-def _smoothstep(t):
-    t = min(1.0, max(0.0, t))
-    return t * t * (3 - 2 * t)
+_smoothstep = W._smooth
 
 
 TREE_FRONT = 12.0      # the street trees stand this far in front of a wall's face
@@ -554,7 +551,7 @@ def wall_bays(i):
                     "lower": lower, "upper": upper})
     full = [b for b in out if b["mask"] >= 0.999]
     if full:
-        a_first, a_last = full[0]["arc"], full[-1]["arc"]
+        a_first = full[0]["arc"]
     if i < 0:                                           # the seawall: steps down to the sand
         for b in full:
             if (b["arc"] - a_first) % SEA_STEPS_EVERY < bay * 0.99:
@@ -586,7 +583,6 @@ def wall_bays(i):
         if b["kind"] != "blank":
             continue
         for p in pl:
-            px, py = p["map"][0], p["map"][1]
             # the plot's footprint near the face: in the terrace frame, plots are boxes in (s, y)
             ws = W.inland(b["mid"][0], b["mid"][1])
             if abs(p["s"] - ws) < p["d"] / 2 + 4.0 and abs(p["y_along"] - b["mid"][1]) < p["w"] / 2 + 3.0:
@@ -947,7 +943,6 @@ def plot_png(out, data):
     d.polygon([px(*W.academ_to_map(u, v)) for u, v in ((ax0, ay0), (ax1, ay0), (ax1, ay1), (ax0, ay1))],
               outline=(30, 30, 30), fill=(215, 190, 150))
     d.text(px(*W.academ_to_map(0, 0)), "ACADEMGORODOK", fill=(0, 0, 0))
-    pr = [p for p in data["plots"] if p["id"] == "P-PIER"][0]
     d.line([px(*to_map(SEAWALL_S, 905.0)), px(*to_map(-140.0, 905.0))], fill=(120, 90, 60), width=12)
     for s in data["stairs"]:
         d.line([px(*s["bottom"][:2]), px(*s["top"][:2])], fill=(255, 255, 255), width=2)

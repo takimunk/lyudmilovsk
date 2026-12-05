@@ -212,7 +212,7 @@ by the words agent: `tools/gen_voice.py` `VOICED_SUBS` needs `"spacecraft"` (pai
 `flight_landed` in `tools/daylog/content.py`. Quest events fired: `ULyudQuests::Notify("flight", "launched")` and
 `("flight", "landed")`; no quest uses them yet.
 
-Unity builds: the file's helpers are in `namespace LyudFlightImpl` with `Sc` prefixes (`ScReadJson`, `ScPlayerHero`...)
+Unity builds: the file's helpers are in `namespace LyudFlightImpl` with `Sc` prefixes (`ScVec`, `ScMesh`...)
 because `LyudEuropa.cpp` has the same helpers unprefixed in its anonymous namespace.
 
 ## Console and developer mode
@@ -300,7 +300,7 @@ default hour (the test now stands on the star's side).
 
 ## Per-frame cost
 
-- Hero elsewhere (asleep): one `PlayerHero` lookup, two subsystem lookups, one `IsInside` test of the airlock. No
+- Hero elsewhere (asleep): one `LyudPlayer::FirstCharacter` lookup, two subsystem lookups, one `IsInside` test of the airlock. No
   actor of the feature ticks, nothing is loaded.
 - Awake: `Advance` + `State()` (the model; `FState` carries a `std::string` record id, which allocates once a tick
   while a long-named record is on the platter: the one known per-frame allocation, besides the `FString` that

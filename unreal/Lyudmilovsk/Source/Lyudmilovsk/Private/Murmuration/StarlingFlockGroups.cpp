@@ -272,8 +272,13 @@ void FStarlingFlock::StepRegime(float Dt)
 	{
 		float Base, Swing;
 		AutoGather(Base, Swing);
-		GatherNow = FMath::Clamp(Base + Swing * GWander, 0.f, 1.f);
+		const float GatherWant = FMath::Clamp(Base + Swing * GWander, 0.f, 1.f);
+		// eased (~5 s) across the day's steps: the base jumps between activities (0.15 to 0.3 as the gathering begins, 0.8
+		// to 0.88 as the display does), and the pull and the flow with it jolted the whole cloud in one step; at once
+		// after a jump of the clock
+		GatherNow = bGatherAtOnce ? GatherWant : GatherNow + (GatherWant - GatherNow) * FMath::Min(1.f, Dt / 5.f);
 	}
+	bGatherAtOnce = false;
 
 	RegimeT -= Dt;
 	if (RegimeT > 0.f) return;

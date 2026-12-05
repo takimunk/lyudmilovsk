@@ -5,7 +5,7 @@
 /**
  * The player's settings (the menu's Settings page): the language, the HUD, the sound volumes. Kept per machine, not per save,
  * in GameUserSettings.ini ([Lyudmilovsk.Settings]); applied once when the game starts. Every setting is also a console variable
- * (lyud.Language, lyud.Hud), so -ExecCmds and the console still override them for a run.
+ * (lyud.Language, lyud.Hud, lyud.Cruise.Sway, ...), so -ExecCmds and the console still override them for a run.
  */
 namespace LyudSettings
 {
@@ -18,6 +18,25 @@ namespace LyudSettings
 	/** The sun's glare, blinks and afterimages (lyud.Sun.Glare; off for players sensitive to flashes). */
 	bool SunGlareOn();
 	void SetSunGlareOn(bool bOn);
+	/** Flying as a bird, tilting the head in AirPods banks the bird (lyud.Bird.HeadSteer; Mac only: FHeadTracker). */
+	bool HeadSteerOn();
+	void SetHeadSteerOn(bool bOn);
+
+	/**
+	 * Comfort and play: console variables the Settings page steps through a few values of, stored like the toggles.
+	 * ShipSway lyud.Cruise.Sway (the view's roll aboard the motor ship), CabinShake lyud.Flight.Shake (the spacecraft cabin),
+	 * DiarySpeed lyud.Diary.Speed (taking the diary out and opening it), BirdHints lyud.Bird.HintSeconds (the bird's controls
+	 * on screen), SailHelp lyud.Sail.Easy (help at the dinghy's helm 0..2).
+	 */
+	enum class ETune : uint8 { ShipSway, CabinShake, DiarySpeed, BirdHints, SailHelp, Count };
+	/** The variable's value now (its default if it is not registered). */
+	float Tune(ETune Which);
+	/** Sets, applies and stores the value. */
+	void SetTune(ETune Which, float Value);
+	/** The values the page steps through, ascending, the variable's default among them. */
+	const TArray<float>& TuneSteps(ETune Which);
+	/** Steps the value Dir places up or down TuneSteps (from the nearest one), stopping at the ends. */
+	void StepTune(ETune Which, int32 Dir);
 
 	/** The sound volumes 0..1 (ULyudSoundscapeSubsystem::SetVolumes), stored and handed to every new world's soundscape. */
 	enum class EVolume : uint8 { Master, Ambience, Music, Effects, Count };

@@ -295,7 +295,6 @@ def ellipsoid(m, mat, c, r, h, seg=8, rings=5, axis=None):
 
 
 # --- pots -----------------------------------------------------------------------------------------------
-POT_STYLES = ("terracotta", "glazed_white", "glazed_green", "glazed_brown", "enamel", "tub")
 
 
 def pot(m, style, r, h, seg=12):

@@ -1,13 +1,16 @@
 #include "UI/LyudGameScreen.h"
+#include "LyudMath.h"
 #include "Kite/LyudKite.h"
 
 #include "Dev/LyudDev.h"
 
 #include "Camera/PlayerCameraManager.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -24,6 +27,7 @@
 #include "Birds/BirdBook.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Fishing/LyudFishing.h"
+#include "Food/LyudBite.h"
 #include "HeroReachComponent.h"
 #include "Photo/LyudPhoto.h"
 #include "Slate/WidgetRenderer.h"
@@ -40,6 +44,19 @@ namespace
 	TAutoConsoleVariable<int32> CVarBinoculars(TEXT("lyud.BinocularsHold"), 0, TEXT("Holds the binoculars up as if the right mouse button were down (headless checks)."));
 
 	const float BinocularsZoom = 5.f;
+
+	/** A text box has the keys (the dev panel's search, a name being typed): its letters reach the game's input too, and
+	 *  must not take the diary out. */
+	bool TypingInTextBox()
+	{
+		if (!FSlateApplication::IsInitialized())
+		{
+			return false;
+		}
+		const TSharedPtr<SWidget> Focused = FSlateApplication::Get().GetKeyboardFocusedWidget();
+		const FName Type = Focused ? Focused->GetType() : NAME_None;
+		return Type == TEXT("SEditableText") || Type == TEXT("SMultiLineEditableText");
+	}
 
 	TAutoConsoleVariable<float> CVarDiarySpeed(TEXT("lyud.Diary.Speed"), 1.f, TEXT("How fast the hero takes the diary out, opens it and puts it away (2 = twice as fast)."));
 	TAutoConsoleVariable<float> CVarDiaryHeight(TEXT("lyud.Diary.Height"), 0.84f, TEXT("How much of the screen's height the open diary's pages take."));
@@ -61,18 +78,13 @@ namespace
 		}
 	}
 
-	float GameScreenEase(float T)
-	{
-		return FMath::SmoothStep(0.f, 1.f, FMath::Clamp(T, 0.f, 1.f));
-	}
-
 	/** The book in the eyes' frame (forward, right, up; cm) at the three keys of its way: at the hip, shut in front, open. */
 	struct FBookKey { FVector Pos; FRotator Rot; };
 	FBookKey HipKey() { return { FVector(24.f, 34.f, -56.f), FRotator(-10.f, 180.f + 75.f, 30.f) }; }
 	FBookKey ShutKey(float Dist) { return { FVector(Dist + 5.f, -6.5f, -4.f), FRotator(-6.f, 180.f + 16.f, 4.f) }; }
 	FBookKey OpenKey(float Dist) { return { FVector(Dist, 0.f, 0.f), FRotator(0.f, 180.f, 0.f) }; }
 
-	FBookKey GameScreenBlend(const FBookKey& A, const FBookKey& B, float T)
+	FBookKey Blend(const FBookKey& A, const FBookKey& B, float T)
 	{
 		return { FMath::Lerp(A.Pos, B.Pos, T), FQuat::Slerp(A.Rot.Quaternion(), B.Rot.Quaternion(), T).Rotator() };
 	}
@@ -213,7 +225,13 @@ void ULyudGameScreen::Open(ELyudScreenTab InTab)
 
 	APlayerController* PC = World->GetFirstPlayerController();
 	AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
-	bWithBook = Hero && !Hero->IsHidden();
+	// at a meal the right hand has the fork, the spoon, the cup or the piece (ULyudBiteSubsystem's override, set every frame):
+	// the diary opens as pages without the book in the hand, or the two fought over the hand frame by frame (the fork left
+	// hanging in the air or the book held by nothing)
+	const ULyudBiteSubsystem* Meal = ULyudBiteSubsystem::Get(World);
+	// (and with the hands on a bicycle's bars, a ladder's rungs or in the water: those arm poses come after the hold, the book
+	// floated in front of a hand that stayed on the bar)
+	bWithBook = Hero && !Hero->IsHidden() && !Hero->IsHandTaken() && !(Meal && Meal->IsEating());
 	if (bWithBook)
 	{
 		if (!Book)
@@ -229,6 +247,15 @@ void ULyudGameScreen::Open(ELyudScreenTab InTab)
 			if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
 			{
 				Reach->AddTickPrerequisiteActor(Book);
+			}
+		}
+		// lit as his hand is (the sky sets only what is attached to him when he goes in or out: outdoors the cover missed the sun)
+		if (const USkeletalMeshComponent* Body = Hero->GetMesh())
+		{
+			TInlineComponentArray<UPrimitiveComponent*> Prims(Book.Get());
+			for (UPrimitiveComponent* P : Prims)
+			{
+				P->SetLightingChannels(Body->LightingChannels.bChannel0, Body->LightingChannels.bChannel1, Body->LightingChannels.bChannel2);
 			}
 		}
 		Book->SetCover(180.f);
@@ -255,6 +282,18 @@ void ULyudGameScreen::Close()
 	{
 		return;
 	}
+	// shut before it was open (Esc right after Tab): it goes back the way it came from where it is now; the fade-out
+	// from here showed the pages at full strength for a moment and snapped the book wide open before shutting it
+	const float PhaseLen = PhaseLength(Phase, bWithBook);
+	const float Done = PhaseLen > 0.f ? FMath::Clamp(PhaseTime / PhaseLen, 0.f, 1.f) : 1.f;
+	if (bWithBook && Book && (Phase == EPhase::TakeOut || Phase == EPhase::Opening))
+	{
+		const EPhase Back = Phase == EPhase::TakeOut ? EPhase::PutAway : EPhase::Closing;
+		SetPhase(Back);
+		PhaseTime = (1.f - Done) * PhaseLength(Back, true);
+		return;
+	}
+	const float FadeFrom = Phase == EPhase::FadeIn ? 1.f - Done : 0.f;
 	if (Book && Screen)
 	{
 		// the book shows the pages as they are now while it shuts
@@ -263,6 +302,8 @@ void ULyudGameScreen::Close()
 		Book->SetTabs(Screen->TabsOnLeft());
 	}
 	SetPhase(EPhase::FadeOut);
+	// (half faded in: it fades out from as far as it got)
+	PhaseTime = FadeFrom * PhaseLength(EPhase::FadeOut, bWithBook);
 }
 
 void ULyudGameScreen::CloseThen(TFunction<void()> Then)
@@ -292,10 +333,17 @@ void ULyudGameScreen::Finish()
 		}
 		if (UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(World))
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 	}
 	Screen.Reset();
+	if (bWas)
+	{
+		// the pages are gone: the bird drawings and friends' portraits they showed need not stay in memory until the next
+		// opening (the pages load them again then)
+		ULyudBirdBook::ReleaseDrawings();
+		ULyudAnimalFriends::ReleasePortraits();
+	}
 	if (Book)
 	{
 		if (UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(GetWorld()))
@@ -400,23 +448,23 @@ void ULyudGameScreen::PlaceBook(float DeltaTime)
 	switch (Phase)
 	{
 	case EPhase::TakeOut:
-		K = GameScreenBlend(HipKey(), ShutKey(Dist), GameScreenEase(T));
+		K = Blend(HipKey(), ShutKey(Dist), LyudMath::Ease(T));
 		Cover = 180.f;
-		Pitch = FMath::Lerp(PitchBefore, PitchRead, GameScreenEase(T * 1.4f));
+		Pitch = FMath::Lerp(PitchBefore, PitchRead, LyudMath::Ease(T * 1.4f));
 		break;
 	case EPhase::Opening:
 		// it falls open: quick at first, settling flat
-		K = GameScreenBlend(ShutKey(Dist), OpenKey(Dist), GameScreenEase(T));
+		K = Blend(ShutKey(Dist), OpenKey(Dist), LyudMath::Ease(T));
 		Cover = 180.f * (1.f - FMath::Sin(FMath::Clamp(T, 0.f, 1.f) * HALF_PI));
 		break;
 	case EPhase::Closing:
-		K = GameScreenBlend(OpenKey(Dist), ShutKey(Dist), GameScreenEase(T));
-		Cover = 180.f * GameScreenEase(T);
+		K = Blend(OpenKey(Dist), ShutKey(Dist), LyudMath::Ease(T));
+		Cover = 180.f * LyudMath::Ease(T);
 		break;
 	case EPhase::PutAway:
-		K = GameScreenBlend(ShutKey(Dist), HipKey(), GameScreenEase(T));
+		K = Blend(ShutKey(Dist), HipKey(), LyudMath::Ease(T));
 		Cover = 180.f;
-		Pitch = FMath::Lerp(PitchRead, PitchBefore, GameScreenEase(T));
+		Pitch = FMath::Lerp(PitchRead, PitchBefore, LyudMath::Ease(T));
 		break;
 	default:
 		break;
@@ -447,11 +495,11 @@ void ULyudGameScreen::PlaceBook(float DeltaTime)
 		H.Shape = Book->Shape().Transformed(PalmFrame.Inverse());
 		if (Phase == EPhase::PutAway && T > 0.7f)
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 		else
 		{
-			Reach->SetOverrideHold(H);
+			Reach->SetOverrideHold(H, this, EHeroHoldPriority::Book);
 		}
 	}
 
@@ -497,7 +545,7 @@ void ULyudGameScreen::UpdateDiary(float DeltaTime)
 	}
 	if (Screen)
 	{
-		Screen->SetAlpha(Phase == EPhase::FadeIn ? GameScreenEase(T) : Phase == EPhase::Reading ? 1.f : Phase == EPhase::FadeOut ? 1.f - GameScreenEase(T) : 0.f);
+		Screen->SetAlpha(Phase == EPhase::FadeIn ? LyudMath::Ease(T) : Phase == EPhase::Reading ? 1.f : Phase == EPhase::FadeOut ? 1.f - LyudMath::Ease(T) : 0.f);
 	}
 	if (T < 1.f || Phase == EPhase::Reading)
 	{
@@ -632,8 +680,10 @@ void ULyudGameScreen::UpdateWear(float DeltaTime)
 	const ULyudInventoryUI* ScreensUI = ULyudInventoryUI::Get(World);
 	const bool bFree = Hero && !IsOpen() && !(ScreensUI && ScreensUI->IsOpen()) && !(Menu && Menu->IsOpen()) && !UGameplayStatics::IsGamePaused(World);
 
+	// the worn things' ids are made once: this runs every frame, and an FName from text is hashed each time it is made
+	static const FName HeadLampId(TEXT("head_lamp")), BinocularsId(TEXT("binoculars"));
 	// the head lamp: a warm narrow beam from the forehead along the view
-	const bool bLampWorn = Hero && Inv->IsWorn(TEXT("head_lamp"));
+	const bool bLampWorn = Hero && Inv->IsWorn(HeadLampId);
 	if (bLampWorn && bFree && PC->WasInputKeyJustPressed(EKeys::L))
 	{
 		bLampOn = !bLampOn;
@@ -668,7 +718,17 @@ void ULyudGameScreen::UpdateWear(float DeltaTime)
 	// the binoculars: held to the eyes while the right mouse button is down
 	// (not while a cigarette is in the hand: its right button puts it out, ULyudSmoking)
 	// (nor with the film camera at the eye: both turn the view's angle, ULyudPhoto; or a lookout's fixed viewer holds the same view up: HoldViewer)
-	const bool bLook = bFree && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (Inv->IsWorn(TEXT("binoculars")) && ((PC->IsInputKeyDown(EKeys::RightMouseButton) && !ULyudSmoking::HasHand(this) && !ULyudFishing::HasHand(this) && !ULyudKiteFlying::HasHand(this)) || CVarBinoculars.GetValueOnGameThread() != 0)));
+	// (a press that one of them took, e.g. putting the cigarette out, stays theirs until it is let go: the binoculars want a fresh one;
+	// the frame before counts too, as the hand may already be empty by the time this runs)
+	const bool bHandRmb = ULyudSmoking::HasHand(this) || ULyudFishing::HasHand(this) || ULyudKiteFlying::HasHand(this);
+	const bool bRmb = PC->IsInputKeyDown(EKeys::RightMouseButton);
+	bRmbTaken = bRmb && (bRmbTaken || bHandRmb || bHadHandRmb);
+	bHadHandRmb = bHandRmb;
+	// (nor under a page or a scripted move that holds the walk without holding the screen: a city book read standing, a talk, a climb)
+	// (and not with the hands on a bicycle's bars, a ladder's rungs or in the water: they hold the binoculars up; seated on a
+	// bench, in a cabin or a boat they work)
+	const bool bHandsFree = Hero && !Hero->IsHandTaken();
+	const bool bLook = bFree && !PC->IsMoveInputIgnored() && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (bHandsFree && Inv->IsWorn(BinocularsId) && ((bRmb && !bRmbTaken) || CVarBinoculars.GetValueOnGameThread() != 0)));
 	const float Before = Binoculars;
 	Binoculars = FMath::FInterpConstantTo(Binoculars, bLook ? 1.f : 0.f, DeltaTime, 3.5f);
 	if (Binoculars > 0.f)
@@ -738,7 +798,8 @@ void ULyudGameScreen::Tick(float DeltaTime)
 			// the key of the section that is open shuts the diary; another one turns to its section
 			const int32 To = Screen->SpreadFor(Want);
 			const bool bHere = Screen->SpreadAt(Screen->CurrentSpread()).Section == Screen->SpreadAt(To).Section;
-			if (bHere && Phase == EPhase::Reading && !Screen->IsTurning())
+			// (also while it is still coming out, as Esc does: a second tap of the key put it away only once it was open)
+			if (bHere && Phase < EPhase::FadeOut && !Screen->IsTurning())
 			{
 				Close();
 			}
@@ -755,8 +816,12 @@ void ULyudGameScreen::Tick(float DeltaTime)
 	else if (bKey)
 	{
 		// the journal and the map open as a bird too; the inventory needs the hero's hands
+		// (not while another system holds the walk: a seat's cutscene, a scripted move, a time jump, a naming box that is
+		// being typed in; nor under a camera fade)
 		const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
-		if (UI && UI->CanOpen(Want == ELyudScreenTab::Inventory))
+		const APlayerCameraManager* FadeCam = PC->PlayerCameraManager.Get();
+		const bool bFading = FadeCam && FadeCam->bEnableFading && FadeCam->FadeAmount > 0.01f;
+		if (UI && UI->CanOpen(Want == ELyudScreenTab::Inventory) && !PC->IsMoveInputIgnored() && !bFading && !TypingInTextBox())
 		{
 			Open(Want);
 		}
@@ -791,7 +856,7 @@ void ULyudGameScreen::Tick(float DeltaTime)
 			PlaceTimer = 0.25f;
 			if (ULyudQuests* Q = ULyudQuests::Get(World))
 			{
-				Q->UpdatePosition(World, Pawn->GetActorLocation());
+				Q->UpdatePosition(World, Pawn->GetActorLocation(), !bBird);
 			}
 		}
 	}

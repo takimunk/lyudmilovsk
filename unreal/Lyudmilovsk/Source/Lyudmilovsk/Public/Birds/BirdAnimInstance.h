@@ -91,9 +91,13 @@ struct FBirdAnimProxy : public FAnimInstanceProxy
 
 	virtual void PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds) override;
 	virtual bool Evaluate(FPoseContext& Output) override;
-	void ApplyWingsLocal(FCompactPose& Pose) const;
+	void ApplyWingsLocal(FCompactPose& Pose);
 	void ApplyWingsCS(FCSPose<FCompactPose>& CS) const;
 	void ApplyGrip(FCSPose<FCompactPose>& CS) const;
+	/** Samples FoldSeq's and TuckSeq's first frames into FoldLocal / TuckLocal when the clips or the bones changed. */
+	void RefreshRest(const FCompactPose& Pose);
+	/** The weather's and the water's pose (local): the torso puffed, the wings pressed to the fold, the legs tucked. */
+	void ApplyRestLocal(FCompactPose& Pose);
 
 	TArray<FBirdClipLayer, TInlineAllocator<4>> Layers;
 	FBirdLook Look;
@@ -104,9 +108,39 @@ struct FBirdAnimProxy : public FAnimInstanceProxy
 	float StreamerScale = 1.f;
 	FBirdWingPose Wings;
 	FBirdGrip Grip;
+	/** 0..1, eased by the actor: fluffed up (the torso's feathers puffed out), the head drawn down into the shoulders and
+	 *  the wings pressed to the fold (rain, cold), and the legs tucked up under a bird afloat. */
+	float Puff = 0.f;
+	float Duck = 0.f;
+	float Swim = 0.f;
+	/** How far the whole pose sits below the actor (mesh units, cm): a bird afloat down to its water line, bobbing. */
+	float Sink = 0.f;
 	/** Where the folded wings and the lowered legs come from (Idle) and the tucked legs (Glide), sampled at 0. */
 	UAnimSequence* FoldSeq = nullptr;
 	UAnimSequence* TuckSeq = nullptr;
+	/** FoldSeq's and TuckSeq's first frames, local per compact bone: sampled again only when the clips or the bone container
+	 *  (a LOD change) change, not on every evaluation. Compared by address only. */
+	TArray<FTransform> FoldLocal, TuckLocal;
+	const FBoneContainer* RestFor = nullptr;
+	uint16 RestSerial = 0;
+	const UAnimSequence* RestFold = nullptr;
+	const UAnimSequence* RestTuck = nullptr;
+	/** Looked up with the rest poses (compact indices): the wing bones the weather presses to the fold, the leg bones a bird
+	 *  afloat tucks, the torso and the bones hung on it (ApplyRestLocal runs on every standing body in the frost). */
+	TArray<int32> PressBones, TuckBones, BodyKids;
+	int32 BodyBone = INDEX_NONE;
+	FVector BodyCentre = FVector::ZeroVector;   // the torso's middle in the body bone's space (the puff swells round it)
+
+	/** The bones the wings, the tail, the feet and the head work on (body, neck, head, tail, then each side's arm, primaries,
+	 *  secondaries, legs, toe tips and tail feathers) as compact pose indices, worked out once per bone container (its serial
+	 *  number changes with the LOD's bones): a flying bird otherwise made ~150 names and bone lookups per evaluation. */
+	static constexpr int32 SideBones = 55;
+	static constexpr int32 NumCachedBones = 4 + 2 * SideBones;
+	int32 BoneIdx[NumCachedBones] = {};
+	const FBoneContainer* BonesFor = nullptr;
+	uint16 BonesSerial = 0;
+	void CacheBoneIndices(const FBoneContainer& Bones);
+	FCompactPoseBoneIndex Bone(int32 I) const { return FCompactPoseBoneIndex(BoneIdx[I]); }
 };
 
 UCLASS(Transient, NotBlueprintable)
@@ -133,6 +167,10 @@ public:
 	float StreamerScale = 1.f;
 	FBirdWingPose Wings;
 	FBirdGrip Grip;
+	float Puff = 0.f;
+	float Duck = 0.f;
+	float Swim = 0.f;
+	float Sink = 0.f;
 	UPROPERTY(Transient) TObjectPtr<UAnimSequence> FoldSeq;
 	UPROPERTY(Transient) TObjectPtr<UAnimSequence> TuckSeq;
 

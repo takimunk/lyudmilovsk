@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "../People/MiniJson.h"
+#include "../Common/LyudModelMath.h"
 
 namespace LyudWinterPlay
 {
@@ -45,8 +46,8 @@ namespace LyudWinterPlay
 		double Len2D() const { return std::sqrt(X * X + Y * Y); }
 	};
 
-	inline double Clamp(double V, double A, double B) { return V < A ? A : (V > B ? B : V); }
-	inline double Lerp(double A, double B, double T) { return A + (B - A) * T; }
+	using LyudModelMath::D::Clamp;
+	using LyudModelMath::D::Lerp;
 
 	/** A small deterministic random stream (xorshift32). */
 	struct FRng

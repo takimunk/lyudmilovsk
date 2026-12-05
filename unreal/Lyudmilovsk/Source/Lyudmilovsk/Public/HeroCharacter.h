@@ -86,6 +86,11 @@ public:
 	/** Gets up and steps off the seat, forward (or onto the seat's exit). */
 	void StandUp();
 	bool IsSeated() const { return SeatBase.IsValid(); }
+	/** The cushion's height over the seat frame's floor (cm; a bed's surface when lying on one). */
+	float GetSeatZ() const { return SeatZ; }
+	/** Where his body (the capsule's middle) would stand if he got up now: off the seat as StandUp puts him, beside the
+	 *  bike as getting off it does, else where he is. The save keeps this, not the cushion or the saddle. */
+	FVector GetStandUpSpot() const;
 	/** While seated, the seat's own use of the move keys (a rowing boat's oars: W/S row, A/D turn) instead of a step getting up,
 	 *  and its say on Space getting up (false: not here, the hero stays seated). Cleared when the hero gets up. */
 	TFunction<void(const FVector2D&)> SeatMove;
@@ -93,6 +98,9 @@ public:
 	/** On a bicycle (getting on, riding, getting off: UHeroBikeComponent moves the body), or leading one by the bars. */
 	bool IsOnBike() const;
 	bool IsLeadingBike() const;
+	/** The right hand belongs to something else's own pose: the bars of a bike ridden or led, a ladder's rungs, the strokes in
+	 *  the water. A thing held there would ride on the bar or the rung (the arm poses win over a hold): it is put away or hidden. */
+	bool IsHandTaken() const;
 	/** The bike / reach component if the hero has one (FindComponentByClass, remembered: the hero asks several times a frame). */
 	UHeroBikeComponent* FindBike() const;
 	UHeroReachComponent* FindReach() const;
@@ -209,6 +217,15 @@ private:
 	/** FindBike / FindReach: what was found, and how many components the hero had when it last looked (a new one: look again). */
 	mutable TWeakObjectPtr<UHeroBikeComponent> BikeCache;
 	mutable TWeakObjectPtr<UHeroReachComponent> ReachCache;
+	mutable TWeakObjectPtr<class ULyudLadderClimber> ClimberCache;
+	mutable int32 ClimberScanCount = -1;
 	mutable int32 BikeScanCount = -1;
 	mutable int32 ReachScanCount = -1;
+	/** EyeLocation's bones (eye_l, eye_r) as mesh bone indices, found once per body mesh: it is asked a few dozen times a
+	 *  frame (the camera, the hand, the prompts of everything near), each time two socket searches and three name lookups.
+	 *  INDEX_NONE while the mesh has no eyes or has sockets of those names (then the sockets are asked, as before). */
+	mutable TWeakObjectPtr<const USkeletalMesh> EyeBonesMesh;
+	mutable int32 EyeBoneL = INDEX_NONE;
+	mutable int32 EyeBoneR = INDEX_NONE;
+	mutable bool bEyeSockets = false;
 };

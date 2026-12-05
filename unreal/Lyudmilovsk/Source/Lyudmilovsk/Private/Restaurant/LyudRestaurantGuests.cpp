@@ -270,7 +270,9 @@ void ALyudRestaurant::TickGuests(float DeltaTime)
 		// the building's frame -> the world: forward to the table, the sitter's right
 		const FVector Fwd = (ToWorld(S.At + FVector(FMath::Cos(A), FMath::Sin(A), 0.f)) - ToWorld(S.At)).GetSafeNormal();
 		const FVector Right = FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal();
-		const FVector Head = Body->Mesh->GetBoneLocation(TEXT("head"));
+		// (the bone's name made once: from text it was hashed and looked up in the name table per guest every frame)
+		static const FName HeadBone(TEXT("head"));
+		const FVector Head = Body->Mesh->GetBoneLocation(HeadBone);
 		const FTransform CS = Body->Mesh->GetComponentTransform();
 		FBikeRiderPose Pose;
 		Pose.Weight = 1.f;

@@ -1,4 +1,5 @@
 #include "NpcDialogue.h"
+#include "LyudSlate.h"
 #include "UI/LyudQuests.h"
 
 #include "Birds/BirdPawn.h"
@@ -16,6 +17,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "HeroCharacter.h"
 #include "HeroSeat.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
@@ -289,12 +291,18 @@ TArray<FNpcLine> UNpcDialogueSubsystem::StartTalk(FName Id, FName SunState)
 			// a variant without .again lines is a word for the moment, said once: then the plain talk and its hints go on
 			return T.Again.Num() == 0 && Said > 0 && (T.When.Num() > 0 || T.Stages.Contains(DoneStage));
 		};
-		// the talk of a quest's live stage first, wherever it is written; asides and after-talks second
-		for (int32 Pass = 0; Pass < 2 && !QuestTalk; ++Pass)
+		// the talk of a quest's live stage first, wherever it is written; asides and after-talks last. Of the live ones, a
+		// quest that this very talk moves on (ULyudQuests::TalkMoves: its ask, its "tell", the thing handed over) comes
+		// before one whose stage only waits for something else: a hint said there instead left the step done unheard
+		for (int32 Pass = 0; Pass < 3 && !QuestTalk; ++Pass)
 		{
 			for (const FNpcQuestTalk& T : Npc->QuestTalks)
 			{
-				if ((Pass == 0) != (!T.bAside && !T.Stages.Contains(DoneStage)))
+				if ((Pass < 2) != (!T.bAside && !T.Stages.Contains(DoneStage)))
+				{
+					continue;
+				}
+				if (Pass == 0 && !Quests->TalkMoves(T.Quest, Id.ToString()))
 				{
 					continue;
 				}
@@ -379,6 +387,19 @@ struct FNpcTalkView
 	FVector2D ViewportSize = FVector2D(1, 1);
 	TArray<FLabel> Labels;
 
+	/** A person's name and role as last looked up: labels are filled every frame, the words change only with the language. */
+	struct FWords
+	{
+		const FString* Language = nullptr;
+		FText Name;
+		FText Role;
+	};
+	TMap<FName, FWords> Words;
+
+	/** The talk hint under the target's label, kept per language for the same reason. */
+	const FString* HintLanguage = nullptr;
+	FText HintText;
+
 	bool bTalking = false;
 	FText Speaker;
 	bool bHeroSpeaks = false;
@@ -388,15 +409,9 @@ struct FNpcTalkView
 
 namespace
 {
-	const FLinearColor NpcDialogueWarm(1.f, 0.78f, 0.45f);
-	const FLinearColor NpcDialoguePaper(0.96f, 0.94f, 0.9f);
-	const FLinearColor NpcDialogueShade(0.f, 0.f, 0.f, 0.62f);
-
-	const FSlateBrush* NpcDialogueFlat()
-	{
-		static FSlateColorBrush Brush(FLinearColor::White);
-		return &Brush;
-	}
+	const FLinearColor Warm(1.f, 0.78f, 0.45f);
+	const FLinearColor Paper(0.96f, 0.94f, 0.9f);
+	const FLinearColor Shade(0.f, 0.f, 0.f, 0.62f);
 
 	/** Names over the heads: drawn where the director projected them. */
 	class SNpcLabels : public SLeafWidget
@@ -412,27 +427,39 @@ namespace
 		virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
 			int32 Layer, const FWidgetStyle&, bool) const override
 		{
+			// The overlay stays in the viewport all game; most frames nobody is near enough to be named.
+			if (View->Labels.IsEmpty())
+			{
+				return Layer;
+			}
 			const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
 			const FSlateFontInfo NameFont = FCoreStyle::GetDefaultFontStyle("Bold", 15);
 			const FSlateFontInfo RoleFont = FCoreStyle::GetDefaultFontStyle("Regular", 11);
 			const FSlateFontInfo HintFont = FCoreStyle::GetDefaultFontStyle("Bold", 12);
-			const FText HintText = LyudText::Get(TEXT("ui.talk.prompt"));
+			const FString* Lang = &LyudText::Language();
+			if (View->HintLanguage != Lang)
+			{
+				View->HintLanguage = Lang;
+				View->HintText = LyudText::Get(TEXT("ui.talk.prompt"));
+			}
+			const FText& HintText = View->HintText;
 			const FVector2D Scale = Geometry.GetLocalSize() / View->ViewportSize;
 
 			for (const FNpcTalkView::FLabel& L : View->Labels)
 			{
-				TArray<TTuple<FText, FSlateFontInfo, FLinearColor>> Rows;
-				Rows.Emplace(L.Name, NameFont, NpcDialogueWarm);
+				// at most three rows (name, role, hint): kept on the stack, not allocated per label per frame
+				TArray<TTuple<FText, FSlateFontInfo, FLinearColor>, TInlineAllocator<3>> Rows;
+				Rows.Emplace(L.Name, NameFont, Warm);
 				if (!L.Role.IsEmpty())
 				{
-					Rows.Emplace(L.Role, RoleFont, NpcDialoguePaper * FLinearColor(1, 1, 1, 0.8f));
+					Rows.Emplace(L.Role, RoleFont, Paper * FLinearColor(1, 1, 1, 0.8f));
 				}
 				if (L.bTarget)
 				{
-					Rows.Emplace(HintText, HintFont, NpcDialoguePaper);
+					Rows.Emplace(HintText, HintFont, Paper);
 				}
 				FVector2D Box(0, 0);
-				TArray<FVector2D> Sizes;
+				TArray<FVector2D, TInlineAllocator<3>> Sizes;
 				for (const auto& R : Rows)
 				{
 					Sizes.Add(Measure->Measure(R.Get<0>(), R.Get<1>()));
@@ -444,7 +471,7 @@ namespace
 				// the label sits above the head point
 				FVector2D TopLeft(Anchor.X - Box.X * 0.5f - Pad.X, Anchor.Y - Box.Y - Pad.Y * 2);
 				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(Box + Pad * 2, FSlateLayoutTransform(TopLeft)),
-					NpcDialogueFlat(), ESlateDrawEffect::None, NpcDialogueShade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
+					LyudSlate::Flat(), ESlateDrawEffect::None, Shade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
 				float Y = TopLeft.Y + Pad.Y;
 				for (int32 i = 0; i < Rows.Num(); ++i)
 				{
@@ -473,7 +500,7 @@ namespace
 				SNew(SBox).WidthOverride(780)
 				.Visibility_Lambda([View] { return View->bTalking ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 				[
-					SNew(SBorder).BorderImage(NpcDialogueFlat()).BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.025f, 0.78f))
+					SNew(SBorder).BorderImage(LyudSlate::Flat()).BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.025f, 0.78f))
 					.Padding(FMargin(22, 14))
 					[
 						SNew(SVerticalBox)
@@ -481,18 +508,18 @@ namespace
 						[
 							SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
 							.Text_Lambda([View] { return View->Speaker; })
-							.ColorAndOpacity_Lambda([View] { return FSlateColor(View->bHeroSpeaks ? NpcDialoguePaper * 0.75f : NpcDialogueWarm); })
+							.ColorAndOpacity_Lambda([View] { return FSlateColor(View->bHeroSpeaks ? Paper * 0.75f : Warm); })
 						]
 						+ SVerticalBox::Slot().AutoHeight()
 						[
 							SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 17)).AutoWrapText(true)
-							.ColorAndOpacity(NpcDialoguePaper)
+							.ColorAndOpacity(Paper)
 							.Text_Lambda([View] { return View->Text; })
 						]
 						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 8, 0, 0)
 						[
 							SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 11))
-							.ColorAndOpacity(NpcDialoguePaper * FLinearColor(1, 1, 1, 0.55f))
+							.ColorAndOpacity(Paper * FLinearColor(1, 1, 1, 0.55f))
 							.Text_Lambda([View] { return View->Hint; })
 						]
 					]
@@ -685,13 +712,13 @@ bool ANpcTalkDirector::InSight(const FVector& From, const FVector& To, const AAc
 	return false;
 }
 
-bool ANpcTalkDirector::CanTalkTo(const FNpc& Npc, const FVector& CamLoc, const FVector& CamDir) const
+bool ANpcTalkDirector::CanTalkTo(const FNpc& Npc, const FVector& Head, const FVector& CamLoc, const FVector& CamDir) const
 {
 	if (!IsThere(Npc))
 	{
 		return false;
 	}
-	const FVector To = HeadOf(Npc) - CamLoc;
+	const FVector To = Head - CamLoc;
 	if (FMath::RadiansToDegrees(FMath::Acos(FVector::DotProduct(To.GetSafeNormal(), CamDir))) > TalkAngle)
 	{
 		return false;
@@ -703,6 +730,21 @@ bool ANpcTalkDirector::CanTalkTo(const FNpc& Npc, const FVector& CamLoc, const F
 		return Pawn && Owner->CallZone->Bounds.GetBox().IsInside(Pawn->GetActorLocation()) && Owner->IsAtWindow();
 	}
 	return To.Size() <= TalkRange;
+}
+
+/**
+ * No new talk starts now (a talk going on is not cut short by the seat or the bike): seated or on a bicycle, E is the
+ * seat's or the bike's (getting up, getting off; UsePressed(PC, true) lets someone merely in front of him not hold it,
+ * and a talk started by the same press would keep him there); under an open page or screen nobody is talked to.
+ */
+static bool NoNewTalk(const UObject* WorldContext, const APawn* Pawn)
+{
+	if (const AHeroCharacter* Hero = Cast<AHeroCharacter>(Pawn); Hero && (Hero->IsSeated() || Hero->IsOnBike()))
+	{
+		return true;
+	}
+	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(WorldContext);
+	return UI && UI->IsOpen();
 }
 
 bool ANpcTalkDirector::PlayerBusy() const
@@ -752,14 +794,55 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 	const FVector CamLoc = PC->PlayerCameraManager->GetCameraLocation();
 	const FVector CamDir = PC->PlayerCameraManager->GetCameraRotation().Vector();
 
-	// the one in front of you, closest to the middle of the screen
-	float BestDot = -1.f;
+	// a page or a screen came up over the talk: it ends (E would move it on unseen behind the page)
+	const bool bNoNewTalk = NoNewTalk(this, PC->GetPawn());
+	if (TalkingIndex != INDEX_NONE)
+	{
+		const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+		if (UI && UI->IsOpen())
+		{
+			Close();
+		}
+	}
+
+	// Everyone the people's life has walking about town is on the list. A person whose whole body (its bounds, with a
+	// margin for the label's lift over the head) lies farther from the camera than any label or talk reaches is passed
+	// over without the head bone being looked up; the owner talks through his window from wherever his zone puts him,
+	// the one being talked to may have walked off, so those two are always looked at.
+	const double Now = GetWorld()->GetTimeSeconds();
+	const float Reach = FMath::Max(LabelRange, TalkRange) + 40.f;
+	Looks.SetNum(People.Num());
 	for (int32 i = 0; i < People.Num(); ++i)
 	{
-		if (People[i].Actor.IsValid() && CanTalkTo(People[i], CamLoc, CamDir) && InSight(CamLoc, HeadOf(People[i]), People[i].Actor.Get()))
+		const FNpc& Npc = People[i];
+		FLook& Look = Looks[i];
+		Look.bNear = false;
+		if (!IsThere(Npc))
 		{
-			const float Dot = FVector::DotProduct((HeadOf(People[i]) - CamLoc).GetSafeNormal(), CamDir);
-			if (Dot > BestDot)
+			continue;
+		}
+		const USkeletalMeshComponent* Mesh = Npc.Mesh.Get();
+		const bool bAlways = i == TalkingIndex || Cast<ABoothOwner>(Npc.Actor.Get()) != nullptr;
+		if (!bAlways && FVector::Dist(Mesh->Bounds.Origin, CamLoc) - Mesh->Bounds.SphereRadius > Reach)
+		{
+			continue;
+		}
+		Look.bNear = true;
+		Look.Head = HeadOf(Npc);
+	}
+
+	// the one in front of you, closest to the middle of the screen (asked every frame: E reads it the frame it is pressed)
+	float BestDot = -1.f;
+	for (int32 i = 0; i < People.Num() && !bNoNewTalk; ++i)
+	{
+		FNpc& Npc = People[i];
+		const FVector& Head = Looks[i].Head;
+		if (Looks[i].bNear && CanTalkTo(Npc, Head, CamLoc, CamDir))
+		{
+			Npc.bSight = InSight(CamLoc, Head, Npc.Actor.Get());
+			Npc.SightAt = Now;
+			const float Dot = FVector::DotProduct((Head - CamLoc).GetSafeNormal(), CamDir);
+			if (Npc.bSight && Dot > BestDot)
 			{
 				BestDot = Dot;
 				TargetIndex = i;
@@ -769,21 +852,30 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 
 	for (int32 i = 0; i < People.Num(); ++i)
 	{
-		const FNpc& Npc = People[i];
-		if (!IsThere(Npc))
+		FNpc& Npc = People[i];
+		if (!Looks[i].bNear)
 		{
 			continue;
 		}
-		const FVector Head = HeadOf(Npc);
+		const FVector Head = Looks[i].Head;
 		const float Dist = FVector::Dist(Head, CamLoc);
 		const bool bTalking = i == TalkingIndex;
 		if ((Dist > LabelRange && !bTalking) || FVector::DotProduct(Head - CamLoc, CamDir) <= 0.f)
 		{
 			continue;
 		}
-		if (!bTalking && i != TargetIndex && !InSight(CamLoc, Head, Npc.Actor.Get()))
+		if (!bTalking && i != TargetIndex)
 		{
-			continue;
+			// a name label coming or going a tenth of a second late is not seen; a trace per person in reach every frame is
+			if (Now - Npc.SightAt >= 0.1 || Now < Npc.SightAt)
+			{
+				Npc.bSight = InSight(CamLoc, Head, Npc.Actor.Get());
+				Npc.SightAt = Now;
+			}
+			if (!Npc.bSight)
+			{
+				continue;
+			}
 		}
 		FVector2D Pixel;
 		if (!PC->ProjectWorldLocationToScreen(Head, Pixel, true))
@@ -793,8 +885,15 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 		const FNpcLines* Info = D->Find(Npc.Id);
 		FNpcTalkView::FLabel& L = View->Labels.AddDefaulted_GetRef();
 		L.Pixel = Pixel;
-		L.Name = LyudText::Get(Info->NameKey);
-		L.Role = LyudText::Get(Info->RoleKey);
+		FNpcTalkView::FWords& Words = View->Words.FindOrAdd(Npc.Id);
+		if (const FString* Lang = &LyudText::Language(); Words.Language != Lang)
+		{
+			Words.Language = Lang;
+			Words.Name = LyudText::Get(Info->NameKey);
+			Words.Role = LyudText::Get(Info->RoleKey);
+		}
+		L.Name = Words.Name;
+		L.Role = Words.Role;
 		L.bTarget = i == TargetIndex && TalkingIndex == INDEX_NONE;
 		L.Alpha = FMath::Clamp((LabelRange - Dist) / 120.f, 0.f, 1.f);
 		if (bTalking || L.bTarget)
@@ -810,8 +909,9 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 		const FNpc& Npc = People[TalkingIndex];
 		const bool bOwner = Cast<ABoothOwner>(Npc.Actor.Get()) != nullptr;
 		const APawn* Pawn = PC->GetPawn();
+		// the owner: also when he has turned from his window back to his seat (standing at the zone's edge he does)
 		const bool bGone = !IsThere(Npc) || (bOwner
-			? !(Pawn && Cast<ABoothOwner>(Npc.Actor.Get())->CallZone->Bounds.GetBox().ExpandBy(40.f).IsInside(Pawn->GetActorLocation()))
+			? !(Pawn && Cast<ABoothOwner>(Npc.Actor.Get())->IsAtWindow() && Cast<ABoothOwner>(Npc.Actor.Get())->CallZone->Bounds.GetBox().ExpandBy(40.f).IsInside(Pawn->GetActorLocation()))
 			: FVector::Dist(HeadOf(Npc), CamLoc) > TalkRange + 120.f);
 		if (bGone)
 		{
@@ -850,7 +950,7 @@ void ANpcTalkDirector::Interact()
 		}
 		return;
 	}
-	if (TargetIndex == INDEX_NONE || PlayerBusy())
+	if (TargetIndex == INDEX_NONE || PlayerBusy() || NoNewTalk(this, UGameplayStatics::GetPlayerPawn(this, 0)))
 	{
 		return;
 	}
@@ -915,6 +1015,8 @@ void ANpcTalkDirector::ShowLine()
 	if (USoundBase* Sound = LyudText::LoadVoice(Lines[LineIndex].Key))
 	{
 		Voice = UGameplayStatics::SpawnSound2D(this, Sound);
+		// warmed when the talk began: the sound component holds it from here
+		LyudText::CoolVoice(this, Lines[LineIndex].Key);
 		// the person's lips move with the line (tools/lipsync.py curves, People/LyudBodyAnim.h)
 		if (!Lines[LineIndex].bHero && People.IsValidIndex(TalkingIndex))
 		{

@@ -1,5 +1,6 @@
 #include "City/LyudPublicSpaces.h"
 
+#include "World/LyudDrawDistance.h"
 #include "CityKit.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -15,6 +16,8 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Plants/GameCalendar.h"
+#include "Plants/PlantModel.h"
+#include "Plants/PlantSpecies.h"
 #include "Plants/ProceduralForest.h"
 #include "Plants/ProceduralPlant.h"
 #include "Serialization/JsonReader.h"
@@ -319,6 +322,17 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 		}
 	}
 	Lap(TEXT("hi3d"));
+	// each prop set is spread over the town, and the engine measures a component's draw distance from its bounds' middle:
+	// with the plain cull distance as the component's, a set vanished whole wherever the town's middle was beyond it
+	// (60 m at Low). The fitted distance adds the set's radius, so a set goes only when its nearest prop does.
+	for (FGroup& G : Groups)
+	{
+		LyudDraw::FitInstanced(G.Comp.Get());
+	}
+	for (UInstancedStaticMeshComponent* C : Hi3dSets)
+	{
+		LyudDraw::FitInstanced(C);
+	}
 	// fountain stones built from their profiles (the water is ALyudFountain's, from the same numbers)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Fs = nullptr;
@@ -595,11 +609,26 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 				F->bSnapToGround = false;
 				F->Mix.Reset();
 				F->Variants = 3;
+				// every tree of the plan has an age of its own (a street's maples 18-40 years, to a tenth): 129 baked kinds for
+				// 138 trees, ~27 MB each for a grown maple (memreport 2026-12-04: 2.5 GB in the maples alone). The bake is
+				// taken at the nearest five years and the tree scaled to its own height, so the street keeps its mixed
+				// heights from ~30 kinds; the crown's shape differs from its true age's by a few percent at most
 				for (const TSharedPtr<FJsonValue>& V : *Ts)
 				{
 					const TSharedPtr<FJsonObject> T = V->AsObject();
-					F->AddTree(FName(*T->GetStringField(TEXT("species"))), VecField(T, TEXT("at")), T->GetNumberField(TEXT("age")),
-						(int32)T->GetNumberField(TEXT("variant")), T->GetNumberField(TEXT("yaw")), 1.f);
+					const FName Species(*T->GetStringField(TEXT("species")));
+					const float Age = (float)T->GetNumberField(TEXT("age"));
+					float BakeAge = Age, Scale = 1.f;
+					if (const FPlantSpecies* S = PlantSpeciesLibrary::Find(Species))
+					{
+						BakeAge = FMath::Max(5.f, 5.f * FMath::RoundToFloat(Age / 5.f));
+						const float HBake = PlantModel::Height(*S, BakeAge);
+						if (HBake > 0.1f)
+						{
+							Scale = FMath::Clamp(PlantModel::Height(*S, Age) / HBake, 0.7f, 1.3f);
+						}
+					}
+					F->AddTree(Species, VecField(T, TEXT("at")), BakeAge, (int32)T->GetNumberField(TEXT("variant")), T->GetNumberField(TEXT("yaw")), Scale);
 				}
 				F->Tags.Add(TEXT("City"));
 				F->FinishSpawning(FTransform());
@@ -643,6 +672,7 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 	{
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
 		{
+			CheckTimer = 0.f;     // night and season at the loaded hour on the next tick, not up to 2 s later
 			PlantRecords.Reset();
 			TSet<FName> Grown;
 			for (const TWeakObjectPtr<AProceduralPlant>& Pw : Plants)
@@ -683,6 +713,11 @@ void ALyudPublicSpaces::EndPlay(const EEndPlayReason::Type Reason)
 	if (ALyudFairRides* R = Rides.Get()) R->Destroy();
 	for (const TWeakObjectPtr<AProceduralPlant>& P : Plants) if (P.IsValid()) P->Destroy();
 	Plants.Reset();
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		Saves->OnAfterLoad.RemoveAll(this);
+		Saves->OnBeforeSave.RemoveAll(this);
+	}
 	Super::EndPlay(Reason);
 }
 
@@ -755,10 +790,9 @@ void ALyudPublicSpaces::UpdatePool()
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	if (!PC || !PC->PlayerCameraManager) return;
 	const FVector Cam = PC->PlayerCameraManager->GetCameraLocation();
-	static int32 LastUse = -1;
 	const int32 UseNow = CVarCityStreetLights.GetValueOnGameThread();
-	if (UseNow == LastUse && FVector::DistSquared(Cam, LastPoolCam) < 150.f * 150.f) return;     // moved less than 1.5 m: same lamps
-	LastUse = UseNow;
+	if (UseNow == PoolUse && FVector::DistSquared(Cam, LastPoolCam) < 150.f * 150.f) return;     // moved less than 1.5 m: same lamps
+	PoolUse = UseNow;
 	LastPoolCam = Cam;
 	// the nearest lamp heads (a partial selection over ~150: cheap at 4 Hz)
 	TArray<TPair<float, int32>>& Near = NearLamps;      // kept between calls: no allocation at 4 Hz
@@ -769,25 +803,63 @@ void ALyudPublicSpaces::UpdatePool()
 		if (D < 9000.f * 9000.f) Near.Emplace(D, I);
 	}
 	Near.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key; });
-	const int32 Use = FMath::Clamp(CVarCityStreetLights.GetValueOnGameThread(), 0, Pool.Num());
+	const int32 Use = FMath::Clamp(UseNow, 0, Pool.Num());
+	const int32 Lit = FMath::Min(Use, Near.Num());
+	// Each lamp keeps the pooled light it already has while it stays among the nearest, and only the lamps that newly
+	// joined the set take the lights that were freed. Handing the K-th light to the K-th nearest lamp lit the same lamps,
+	// but it moved nearly every light whenever the order shuffled (each move re-sends the light to the renderer). A light
+	// hidden elsewhere (dawn, lyud.City.Show 0, the glow at zero) counts as free.
+	if (PoolLamp.Num() != Pool.Num())
+	{
+		PoolLamp.Init(INDEX_NONE, Pool.Num());
+	}
+	if (LampWant.Num() != LampHeads.Num())
+	{
+		LampWant.Init(0, LampHeads.Num());
+	}
+	for (int32 K = 0; K < Lit; K++)
+	{
+		LampWant[Near[K].Value] = 1;     // wanted, not yet lit
+	}
 	for (int32 K = 0; K < Pool.Num(); K++)
 	{
-		UPointLightComponent* L = Pool[K];
-		if (K < Near.Num() && K < Use)
+		const int32 I = PoolLamp[K];
+		if (I != INDEX_NONE && Pool[K]->IsVisible() && LampWant.IsValidIndex(I) && LampWant[I] == 1)
 		{
-			const int32 I = Near[K].Value;
-			const FName Kind = LampKinds[I];
-			const bool bPark = Kind == TEXT("lamp_park");
-			L->SetWorldLocation(LampHeads[I] - FVector(0, 0, bPark ? 8.f : 0.f));
-			L->SetIntensity((bPark ? 1100.f : (Kind == TEXT("stage") || Kind == TEXT("carousel") ? 2600.f : 1800.f)) * Glow);
-			L->SetAttenuationRadius(bPark ? 1100.f : 1500.f);
-			L->SetVisibility(true);
+			LampWant[I] = 2;     // lit by its old light: stays where it is, only its brightness follows the glow
+			Pool[K]->SetIntensity(LampBaseIntensity(LampKinds[I]) * Glow);
 		}
 		else
 		{
-			L->SetVisibility(false);
+			PoolLamp[K] = INDEX_NONE;
 		}
 	}
+	int32 Free = 0;
+	for (int32 K = 0; K < Lit; K++)
+	{
+		const int32 I = Near[K].Value;
+		if (LampWant[I] == 1)
+		{
+			while (PoolLamp[Free] != INDEX_NONE) Free++;     // there are as many free lights as lamps waiting (Lit <= Pool)
+			UPointLightComponent* L = Pool[Free];
+			PoolLamp[Free] = I;
+			const bool bPark = LampKinds[I] == TEXT("lamp_park");
+			L->SetWorldLocation(LampHeads[I] - FVector(0, 0, bPark ? 8.f : 0.f));
+			L->SetIntensity(LampBaseIntensity(LampKinds[I]) * Glow);
+			L->SetAttenuationRadius(bPark ? 1100.f : 1500.f);
+			L->SetVisibility(true);
+		}
+		LampWant[I] = 0;
+	}
+	for (int32 K = 0; K < Pool.Num(); K++)
+	{
+		if (PoolLamp[K] == INDEX_NONE) Pool[K]->SetVisibility(false);
+	}
+}
+
+float ALyudPublicSpaces::LampBaseIntensity(const FName Kind)
+{
+	return Kind == TEXT("lamp_park") ? 1100.f : (Kind == TEXT("stage") || Kind == TEXT("carousel") ? 2600.f : 1800.f);
 }
 
 void ALyudPublicSpaces::Tick(float DeltaSeconds)
@@ -1108,7 +1180,7 @@ ULyudPublicSpotsSubsystem* ULyudPublicSpotsSubsystem::Get(const UObject* WorldCo
 bool ULyudPublicSpotsSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
+	return World && !LyudWorld::IsFrontEnd(World) && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
 }
 
 void ULyudPublicSpotsSubsystem::Initialize(FSubsystemCollectionBase& Collection)

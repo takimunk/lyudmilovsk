@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudWinter.generated.h"
 
 class ALyudSea;
@@ -69,7 +70,7 @@ struct LYUDMILOVSK_API FLyudWinterNow
  * the weather's); lyud.Winter.Debug 1 prints the state; lyud.Winter.Report logs it.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudWinterSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudWinterSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -143,6 +144,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UDecalComponent> Decal;
 	UPROPERTY(Transient) TObjectPtr<class ALyudSeaIce> Ice;
 	UPROPERTY(Transient) TObjectPtr<class ALyudSnowNear> NearSnow;
+	/** Seconds the ground has had no snow to press with the near snow hidden: past NearReleaseSeconds it is let go. */
+	float NearIdle = 0.f;
 	UPROPERTY(Transient) TObjectPtr<class ALyudSnowFx> Flakes;
 	TWeakObjectPtr<ALyudSea> Sea;
 	float SeaWindScale = -1.f;
@@ -150,6 +153,9 @@ private:
 	float SweepTimer = 0.f;
 	/** Out of season (no snow, ice, snowfall or flakes showing): the step runs at 4 Hz with the time gathered here. */
 	float QuietDt = 0.f;
+	/** Seconds the built winter (the map's snow and ice grids, ~0.35 GB) has stood unused out of season: past
+	 *  lyud.Winter.ReleaseSeconds it is let go (ReleaseBuilt), and the next snow or ice reads the world again. */
+	float BuiltIdle = 0.f;
 	/** SetIceHole's holes (centres, cm), and whether the tiles must be laid again for a change. */
 	TMap<FName, FVector> IceHoles;
 	bool bIceHolesChanged = false;
@@ -171,6 +177,8 @@ private:
 	void Wade(float DeltaTime);
 	void StepNear(float DeltaTime);
 	void StepFlakes(float DeltaTime);
+	void StepRelease(float DeltaTime, bool bWanted);
+	void ReleaseBuilt();
 	void KeepOffDecals();
 	bool CameraLocation(FVector& Out) const;
 };
@@ -221,6 +229,8 @@ class LYUDMILOVSK_API ALyudSnowNear : public AActor
 
 public:
 	ALyudSnowNear();
+	/** Shrinks the trail and ground render targets back to a texel: the next near snow sizes them again in BuildMesh. */
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Snow") TObjectPtr<UStaticMeshComponent> Surface;
 

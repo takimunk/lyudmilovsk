@@ -110,6 +110,15 @@ so nobody goes there; letters home are a line at the kiosk, not the post office;
 (`city.san.tg.*`, `tf.*`) are still told at the two tables whoever sits there now; `SM_Prop_suitcase` is not built or
 imported (Mac).
 
+## The commune canteens' cooks
+
+`tools/town/commune_canteens.py`, an add-on of the same kind (`--check`; `town_life.py` runs it last of the town's add-ons):
+the commune houses' canteen counters (`P-T2H2`, `P-T3H3`) sell without staff, but their cook's topics and the quests
+`own_supper` and `kitchen_recipes` need somebody on shift at the plot (docs/kitchen.md). It adds a shell workplace of each
+plot's id (kind `canteen`, role `cook`, the activity row `work_canteen` before the sailing school's rows) and makes two of
+the town's jobless (homemaker or unemployed, 25-60, not a bed keeper, not riding the cable car near the shift) the cooks of
+each, 8-13:30 and 13:30-19 Mon-Sat, with their job in the town strings; chosen once, they keep it while the town is the same.
+
 ## The new activities
 
 Item 26 of `docs/interactives_backlog.md`: the town uses what the evening of 2026-11-20 added. The places, the activity
@@ -311,7 +320,9 @@ Not done: no post office building; guests in a shell flat are not seen; the cake
 ## In the game
 
 - `lyud.People.TownBodies` (48): at most this many townsfolk are drawn, the nearest to the camera, from a pool per model
-  (bodies are reused, not spawned and destroyed). `lyud.People.TownDrawDistance` (110 m).
+  (bodies are reused, not spawned and destroyed). `lyud.People.TownDrawDistance` (110 m). Both are on the graphics levels
+  (View distance, docs/graphics.md): 20 and 60 m at Low, 32 and 85 m at Medium, 48 and 110 m from High on. A pool only
+  grows: a lower level draws fewer at once, but the bodies a higher one spawned stay parked (hidden) until the world ends.
 - The nearest get a body, those who have one keep it a little longer (no flicker in a crowd), and a townsperson never
   shows near the story person whose model they borrow.
 - After a load or a clock jump the townsfolk are placed 120 a step (no long frame); snapped sleepers have no bedside lamp.

@@ -3,7 +3,6 @@ KINDS at the bottom lists them (collision class and variants).  Everything: metr
 ground under the middle.  A hiker's camp in Kamchatka-like country: slightly worn, 1990s-2000s gear, no brand logos.
 """
 import math
-import os
 import random
 
 from mathutils import Matrix, Vector

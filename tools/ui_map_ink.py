@@ -101,7 +101,6 @@ def main(out_png):
     # --- washes
     wash(beach & ~sea, OCHRE, 0.18, 2)
     forest_mask = np.zeros((h, w), bool)
-    cell = 40.0
     tiles = W.forests()
     yy = W.SHEET_Y_MAX - (np.arange(h) + 0.5) * U.PX
     xx = W.X_MAX - (np.arange(w) + 0.5) * U.PX

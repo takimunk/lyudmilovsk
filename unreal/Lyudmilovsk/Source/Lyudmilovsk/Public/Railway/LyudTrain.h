@@ -18,7 +18,7 @@ class USoundBase;
 class UMaterialInterface;
 
 /**
- * One train of the sea railway: two old cream-and-green cars of a Showa-era local line (blender/railway/train.py,
+ * One train of the sea railway: two old cream-and-green cars of a Showa-era local line (blender/railway/rail_kit.py,
  * /Game/Railway/Meshes/rail_kit): round headlights, a pantograph on the wire, long benches along the walls, warm
  * lamps in the windows at night. ULyudRailwaySubsystem moves it by the timetable; it bends its two cars along the
  * line, opens its doors at the stops (both sides' leaves slide), sings its motor and clacks over the joints, pushes a
@@ -93,6 +93,13 @@ private:
 	float PromptTimer = 0.f;
 	bool bPromptShown = false;
 	void UpdateLights();
+	/** What the lamps were last set for: twilight's dusk and dark (0..1), the lead car and how many cars had them.
+	 *  Every glow written re-uploads its material instance on the render thread, so they are set again only after a
+	 *  visible change (the sun moves the twilight slowly; by day and night nothing changes at all). */
+	float LitDusk = -1.f;
+	float LitDark = -1.f;
+	int32 LitLead = -1;
+	int32 LitCars = -1;
 	void UpdateDoors(float DeltaSeconds);
 	void UpdateSound(float DeltaSeconds, const FLyudTrainInfo& Prev);
 	void UpdateGulls(float DeltaSeconds);
@@ -104,7 +111,7 @@ private:
 	TArray<FCar> Cars;
 	UPROPERTY(Transient) TArray<TObjectPtr<USceneComponent>> CarRoots;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Bodies;
-	struct FDoor { int32 Car = 0; double X = 0.0; int32 Side = 1; TWeakObjectPtr<UStaticMeshComponent> LeafA, LeafB; };
+	struct FDoor { int32 Car = 0; double X = 0.0; int32 Side = 1; TWeakObjectPtr<UStaticMeshComponent> LeafA, LeafB; TWeakObjectPtr<UBoxComponent> Gate; };
 	TArray<FDoor> Doors;
 	float DoorOpen = 0.f;          // 0 shut .. 1 open
 	bool bDoorsInit = true;
@@ -125,6 +132,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<class USoundAttenuation> HornAtten;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Motor;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Wheels;
+	/** The volume and pitch last sent to Motor and Wheels: each setter is a command to the audio thread, sent only when it moved. */
+	float SentMotorVolume = -1.f, SentMotorPitch = -1.f, SentWheelsVolume = -1.f, SentWheelsPitch = -1.f;
 	UPROPERTY(Transient) TObjectPtr<ULyudTrainWake> Wake;
 	UPROPERTY(Transient) TArray<TObjectPtr<UBoxComponent>> Floors;
 	struct FGull { TWeakObjectPtr<class ABirdActor> Bird; FVector Vel = FVector::ZeroVector; FVector Offset = FVector::ZeroVector; float Phase = 0.f; float NextCall = 5.f; bool bFlap = false; };
@@ -133,6 +142,8 @@ private:
 	TWeakObjectPtr<AActor> Sky;
 	double LastS = 0.0;
 	bool bWasVisible = true;
+	/** The cars were put on the line once (Place skips a car whose S has not moved since only after that). */
+	bool bCarsPlaced = false;
 	// Place's per-frame scratch (Reset, not reallocated): the cars' transforms before the move, the wheels for the wake
 	TArray<FTransform> OldCars;
 	TArray<FVector> WakeWheels;

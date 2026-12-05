@@ -15,6 +15,8 @@
 #include "LevelSequencePlayer.h"
 #include "MovieSceneSequencePlaybackSettings.h"
 #include "World/LyudPrefetch.h"
+#include "Birds/BirdFlightSubsystem.h"
+#include "Doors/LyudDoor.h"
 
 AHeroSeat::AHeroSeat()
 {
@@ -78,7 +80,11 @@ void AHeroSeat::BeginPlay()
 
 void AHeroSeat::OnInteract()
 {
-	if (bInRange && !bSitting)
+	// not while a trade or game screen is up: E there belongs to the screen
+	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	// a door in view takes E (the door listens for the same key): the chair steps aside
+	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
+	if (bInRange && !bSitting && !(UI && UI->IsOpen()) && !(Doors && Doors->DoorInView()))
 	{
 		StartSit(GetWorld()->GetFirstPlayerController());
 	}
@@ -91,9 +97,11 @@ void AHeroSeat::Tick(float DeltaSeconds)
 	// Polling the trigger box is robust against teleports and missed overlap events.
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
-	bInRange = Pawn && Trigger->Bounds.GetBox().IsInside(Pawn->GetActorLocation());
+	// a bird flying through the box is not the hero: no sit offer (and the prompt clears)
+	bInRange = Pawn && !UBirdFlightSubsystem::IsBird(this) && Trigger->Bounds.GetBox().IsInside(Pawn->GetActorLocation());
 	// the prompt line the other interactables use (it goes under the game screen and the menu)
-	const bool bPrompt = bInRange && !bSitting;
+	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
+	const bool bPrompt = bInRange && !bSitting && !(Doors && Doors->DoorInView());
 	if (bPrompt || bPromptShown)
 	{
 		// set every frame while up, so a language switch shows at once
@@ -102,6 +110,15 @@ void AHeroSeat::Tick(float DeltaSeconds)
 			UI->SetPrompt(this, bPrompt ? LyudText::Get(PromptKey) : FText::GetEmpty());
 			bPromptShown = bPrompt;
 		}
+	}
+	// Far from the seat nothing here can change: the box test stays false and there is no prompt to keep up. Look in four
+	// times a second then; 10 m of margin is more than the hero covers in a quarter second running, so the frame-rate
+	// polling is back before he reaches the box. (A teleport straight into the box sees the prompt at most 0.25 s late.)
+	const bool bFar = !bPromptShown && (!Pawn || Trigger->Bounds.GetBox().ComputeSquaredDistanceToPoint(Pawn->GetActorLocation()) > FMath::Square(1000.0));
+	const float Want = bFar ? 0.25f : 0.f;
+	if (PrimaryActorTick.TickInterval != Want)
+	{
+		SetActorTickInterval(Want);
 	}
 }
 

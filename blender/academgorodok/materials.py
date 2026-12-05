@@ -55,7 +55,6 @@ SLOTS = {
 GRIME_COLOUR = (0.055, 0.05, 0.042)    # linear: sooty grey-brown
 GRIME_MULT = tuple(c / 0.25 for c in GRIME_COLOUR)   # multiplier on the base colour where the mask is 1
 GRIME_TILE_M = 4.0
-GLASS_SPECULAR = 0.5                   # Principled specular (F0 4 %)
 
 DEFAULT_TILE = {"plaster_ochre": 2.0, "roof_steel": 1.2, "asphalt": 2.0, "concrete": 2.0}
 

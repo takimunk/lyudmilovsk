@@ -650,7 +650,7 @@
     {
      "k": "city.mk.herbs.4",
      "h": [
-      18,
+      17,
       6
      ]
     },
@@ -1177,7 +1177,7 @@
     {
      "k": "city.mk.tea.3",
      "h": [
-      18,
+      17,
       6
      ]
     },
@@ -1384,7 +1384,7 @@
    "prompt": "city.mk.cuts.prompt",
    "minutes": 2,
    "collect": "market_rows/cuts",
-   "closed": "city.mk.closed.watch.*",
+   "closed": "mk_cuts_closed",
    "lines": [
     "city.mk.cuts.1",
     {
@@ -1398,13 +1398,6 @@
      "k": "city.mk.cuts.3",
      "h": [
       12,
-      21
-     ]
-    },
-    {
-     "k": "city.mk.cuts.4",
-     "h": [
-      21,
       6
      ]
     }
@@ -1556,6 +1549,23 @@
     {
      "k": "city.mk.tickets.5",
      "d": "sat"
+    }
+   ]
+  },
+  "mk_cuts_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.mk.cuts.4",
+     "h": [
+      21,
+      6
+     ]
+    },
+    {
+     "k": "city.mk.closed.watch.*"
     }
    ]
   }

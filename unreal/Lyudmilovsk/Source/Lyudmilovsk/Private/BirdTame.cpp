@@ -1,6 +1,8 @@
 #include "BirdTame.h"
 
+#include "Transport/LyudTransport.h"
 #include "BirdFeedItem.h"
+#include "Animals/AnimalFriends.h"
 #include "Birds/BirdBook.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Containers/Ticker.h"
@@ -127,19 +129,21 @@ namespace
 {
 	/** The right palm's frame from the hand's bones (X the fingers, Z out of the palm the way Normal points, origin the palm's
 	 *  middle on the bones), world; false without the bones. */
-	bool BirdTameHandPalm(const USkeletalMeshComponent* Body, const FVector& Normal, const FVector& Finger, FTransform& Out)
+	bool HandPalm(const USkeletalMeshComponent* Body, const FVector& Normal, const FVector& Finger, FTransform& Out)
 	{
-		if (!Body || Body->GetBoneIndex(TEXT("hand_r")) == INDEX_NONE || Body->GetBoneIndex(TEXT("middle_01_r")) == INDEX_NONE)
+		// the names are made once: a call to a bird asks this every frame while the palm is held out
+		static const FName HandR(TEXT("hand_r")), Middle1R(TEXT("middle_01_r")), Thumb1R(TEXT("thumb_01_r")), Pinky1R(TEXT("pinky_01_r")), Thumb3R(TEXT("thumb_03_r"));
+		if (!Body || Body->GetBoneIndex(HandR) == INDEX_NONE || Body->GetBoneIndex(Middle1R) == INDEX_NONE)
 		{
 			return false;
 		}
-		const FVector Wrist = Body->GetBoneLocation(TEXT("hand_r")), Knuckle = Body->GetBoneLocation(TEXT("middle_01_r"));
+		const FVector Wrist = Body->GetBoneLocation(HandR), Knuckle = Body->GetBoneLocation(Middle1R);
 		const FVector Fd = (Knuckle - Wrist).GetSafeNormal(UE_SMALL_NUMBER, Finger);
-		FVector Across = Body->GetBoneLocation(TEXT("thumb_01_r")) - Body->GetBoneLocation(TEXT("pinky_01_r"));
+		FVector Across = Body->GetBoneLocation(Thumb1R) - Body->GetBoneLocation(Pinky1R);
 		FVector Pn = FVector::CrossProduct(Across, Fd).GetSafeNormal(UE_SMALL_NUMBER, Normal);
 		// out of the palm is the side the thumb tip is on (as HandReach measures it), whatever way the hand is turned now
 		const FVector Palm = Wrist + (Knuckle - Wrist) * 0.6f;
-		if (Body->GetBoneIndex(TEXT("thumb_03_r")) != INDEX_NONE && FVector::DotProduct(Body->GetBoneLocation(TEXT("thumb_03_r")) - Palm, Pn) < 0.f)
+		if (Body->GetBoneIndex(Thumb3R) != INDEX_NONE && FVector::DotProduct(Body->GetBoneLocation(Thumb3R) - Palm, Pn) < 0.f)
 		{
 			Pn = -Pn;
 		}
@@ -347,6 +351,13 @@ void UBirdTameSubsystem::UnbindBirds()
 	}
 #endif
 	bBound = false;
+#if LYUD_HAS_BIRDFLIGHT
+	if (UBirdFlightSubsystem* Flight = UBirdFlightSubsystem::Get(this))
+	{
+		Flight->OnReturnedToHero.RemoveAll(this);
+	}
+	bFlightBound = false;
+#endif
 }
 
 void UBirdTameSubsystem::TellBirds(bool bOn)
@@ -361,6 +372,11 @@ void UBirdTameSubsystem::TellBirds(bool bOn)
 	{
 		// every frame while the palm is out: the birds read the hand's speed from the successive points
 		Life->SetOffer(BirdOfferAt.IsZero() ? OfferAt : BirdOfferAt, HeldFeed(), bOn);
+		if (bOn)
+		{
+			// a bird standing on the palm stands on the hand itself (the smoothed point above is only for the hand's speed)
+			Life->SetPalmNow(OfferAt);
+		}
 	}
 #endif
 	if (bOn != bTold)
@@ -549,6 +565,7 @@ void UBirdTameSubsystem::HandleEat(int32 BirdId)
 	Focus = BirdId;
 	Phase = EPhase::Eating;
 	PhaseTime = 0.f;
+	EatFeed = HeldFeed();
 	Say(TEXT("ui.tame.eat"), BirdId);
 }
 
@@ -575,7 +592,7 @@ void UBirdTameSubsystem::HandleReturnedToHero(APawn* Pawn)
 		Hero->SetViewZoom(1.f);
 		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
 		{
-			Reach->ClearHold();
+			Reach->ClearHold(this);
 		}
 	}
 	Phase = EPhase::Idle;
@@ -591,8 +608,10 @@ void UBirdTameSubsystem::Eaten()
 	const int32 Bird = Focus;
 	if (ULyudInventory* Inv = ULyudInventory::Get(this); Inv && !bCalled)
 	{
-		Inv->Remove(HeldFeed());
+		// the handful it ate, even if the feed was put away from the hand (Tab) while it pecked
+		Inv->Remove(EatFeed.IsNone() ? HeldFeed() : EatFeed);
 	}
+	EatFeed = NAME_None;
 #if LYUD_HAS_BIRDLIFE
 	if (const UBirdLifeSubsystem* Life = UBirdLifeSubsystem::Get(this))
 	{
@@ -645,7 +664,7 @@ bool UBirdTameSubsystem::IsOffering() const
 {
 	const AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 	const UHeroReachComponent* Reach = Hero ? Hero->FindComponentByClass<UHeroReachComponent>() : nullptr;
-	return bWantOffer && Handful && Reach && Reach->IsHolding() && Reach->HoldWeight() > 0.95f && !Reach->IsBusy();
+	return bWantOffer && Handful && Reach && Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.95f && !Reach->IsBusy();
 }
 
 FName UBirdTameSubsystem::HeldFeed() const
@@ -716,32 +735,44 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-	// a move of the hand (buying a drink, drinking) takes it over; the feed waits in the pocket meanwhile
-	const bool bFree = !Reach->IsBusy() && !Reach->HasOverrideHold();
-	const bool bOffer = bEquipped && bWantOffer && bFree;
-	const bool bCarry = bEquipped && !bWantOffer && bFree;
+	// a move of the hand (buying a drink, drinking) takes it over; the feed waits in the pocket meanwhile (and while the hand is
+	// on a bike's bars, a ladder's rungs or swimming: the bag rode on the bar, the seeds sat on the rung)
+	// ... and while another system keeps the hand's hold (a snagged kite's line in the fist): one thing in the hand at a time
+	const bool bFree = !Reach->IsBusy() && !Reach->HasOverrideHold() && !Hero->IsHandTaken() && !Reach->HoldTakenByOther(this) && !Hero->IsHidden();
+	// in a cable-car cabin the bag may be carried, but no palm is held out to birds through its walls
+	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(GetWorld());
+	const bool bInCabin = Cable && Cable->IsSeated();
+	const bool bOffer = bEquipped && bWantOffer && bFree && !bInCabin;
+	const bool bCarry = bEquipped && (!bWantOffer || bInCabin) && bFree;
+	// made once: the carry pose holds an array (the bag's shape), and this runs every frame the feed is out
+	static const FHeroHoldPose OfferHold = OfferPose();
+	static const FHeroHoldPose CarryHold = CarryPose();
 	if (bOffer)
 	{
-		Reach->SetHold(OfferPose());
+		Reach->SetHold(OfferHold, this, EHeroHoldPriority::Offer);
 	}
 	else if (bCarry)
 	{
-		Reach->SetHold(CarryPose());
+		Reach->SetHold(CarryHold, this, EHeroHoldPriority::Carry);
 	}
 	else if (bOwnHold)
 	{
 		// only its own hold: the kite's reel is held through the same component and was let go here every frame
-		Reach->ClearHold();
+		Reach->ClearHold(this);
 	}
 	bOwnHold = bOffer || bCarry;
 
 	// what the hand shows: the bag while carried, the handful while held out
 	// (they are fixed on the hand where its palm is when they appear)
-	FTransform PalmNow;
-	const bool bPalmUp = BirdTameHandPalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), PalmNow) && PalmNow.GetUnitAxis(EAxis::Z).Z > 0.5f;
-	const bool bShowBag = bCarry && Reach->IsHolding() && Reach->HoldWeight() > 0.95f;
-	// the seeds as soon as the palm, coming out, is turned up
-	const bool bShowSeeds = bOffer && Reach->IsHolding() && Reach->HoldWeight() > 0.5f && (Handful || bPalmUp);
+	const bool bShowBag = bCarry && Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.95f;
+	// the seeds as soon as the palm, coming out, is turned up. The palm's bones are read only when that is the question:
+	// this runs every frame the hero is about, and the hand is held out with seeds only now and then
+	auto PalmUp = [&]()
+	{
+		FTransform PalmNow;
+		return HandPalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), PalmNow) && PalmNow.GetUnitAxis(EAxis::Z).Z > 0.5f;
+	};
+	const bool bShowSeeds = bOffer && Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.5f && (Handful || PalmUp());
 	if (bShowBag && !Bag)
 	{
 		Bag = World->SpawnActor<ABirdFeedBag>(Reach->HoldPalm(), FRotator::ZeroRotator, Params);
@@ -775,7 +806,7 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 	auto AttachToPalm = [Body, N, F](AActor* Item, const FVector& Offset, bool bAcross)
 	{
 		FTransform PalmXf;
-		if (!Item || Item->GetAttachParentActor() || !BirdTameHandPalm(Body, N, F, PalmXf))
+		if (!Item || Item->GetAttachParentActor() || !HandPalm(Body, N, F, PalmXf))
 		{
 			return;
 		}
@@ -969,7 +1000,7 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 			Reset();
 			if (AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
 			{
-				UHeroReachComponent::Get(Hero)->ClearHold();
+				UHeroReachComponent::Get(Hero)->ClearHold(this);
 			}
 		}
 		UpdateHud(nullptr);
@@ -981,6 +1012,12 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 	{
 		// flying as the bird (or sitting at the computer): the hero's hand waits as it was
 		UpdateHud(nullptr);
+		// (but a word said to the hero does not stay on the screen: its countdown below is skipped here)
+		if (SayLeft > 0.f)
+		{
+			SayLeft = 0.f;
+			if (ULyudInventoryUI* SayUI = ULyudInventoryUI::Get(this)) { SayUI->SetPrompt(this, FText::GetEmpty()); }
+		}
 		return;
 	}
 	if (Phase == EPhase::Bird)
@@ -992,11 +1029,14 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	const bool bInUI = (UI && UI->IsOpen()) || (Menu && Menu->IsOpen());
+	// F at a cat or a dog with a treat for it is the animal's: the seeds are not pulled out of the pocket with it
+	const UAnimalFriendSubsystem* AnimalFriends = UAnimalFriendSubsystem::Get(this);
 	if (!bInUI && !PC->IsMoveInputIgnored() && PC->WasInputKeyJustPressed(EKeys::F) && Phase == EPhase::Calling)
 	{
 		CancelSummon(TEXT("ui.tame.summon_stop"));
 	}
-	else if (!bInUI && !PC->IsMoveInputIgnored() && PC->WasInputKeyJustPressed(EKeys::F) && Phase == EPhase::Idle)
+	else if (!bInUI && !PC->IsMoveInputIgnored() && PC->WasInputKeyJustPressed(EKeys::F) && Phase == EPhase::Idle
+		&& (bWantOffer || !(AnimalFriends && AnimalFriends->TakesF())))
 	{
 		SetOffering(!bWantOffer);
 	}
@@ -1102,7 +1142,7 @@ void UBirdTameSubsystem::CancelSummon(const TCHAR* SayKey)
 		Hero->SetViewZoom(1.f);
 		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
 		{
-			Reach->ClearHold();
+			Reach->ClearHold(this);
 		}
 	}
 	if (SayKey)
@@ -1119,15 +1159,17 @@ void UBirdTameSubsystem::UpdateCall(AHeroCharacter* Hero, float DeltaTime)
 		return;
 	}
 	// the empty palm held out, as with the seeds; a move of the hand (a drink) gives up the call
-	if (Reach->IsBusy() || Reach->HasOverrideHold())
+	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(GetWorld());
+	if (Reach->IsBusy() || Reach->HasOverrideHold() || Reach->HoldTakenByOther(this) || Hero->IsHandTaken() || Hero->IsHidden() || (Cable && Cable->IsSeated()))
 	{
 		CancelSummon(TEXT("ui.tame.summon_stop"));
 		return;
 	}
-	Reach->SetHold(OfferPose());
+	static const FHeroHoldPose CallHold = OfferPose();
+	Reach->SetHold(CallHold, this, EHeroHoldPriority::Offer);
 	bOwnHold = true;
 	FTransform PalmNow;
-	if (Reach->IsHolding() && Reach->HoldWeight() > 0.5f && BirdTameHandPalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), PalmNow))
+	if (Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.5f && HandPalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), PalmNow))
 	{
 		// where the bird's feet go: on the skin of the palm
 		OfferAt = PalmNow.TransformPosition(FVector(0.f, 0.f, 1.2f));
@@ -1350,7 +1392,7 @@ namespace
 	};
 	TSharedPtr<FTameTest> GTameTest;
 
-	void BirdTameCheck(bool bOk, const FString& What)
+	void Check(bool bOk, const FString& What)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("TAMETEST %s %s"), bOk ? TEXT("PASS") : TEXT("FAIL"), *What);
 		if (!bOk && GTameTest)
@@ -1377,35 +1419,35 @@ static FAutoConsoleCommandWithWorld GTameSelfTest(TEXT("Tame.SelfTest"),
 			Run(TEXT("lyud.StartFeed 0"));
 			Inv()->Reset();
 			Run(TEXT("lyud.StartFeed 5"));
-			BirdTameCheck(!Tame()->SetOffering(true), TEXT("no feed: the palm stays in"));
+			Check(!Tame()->SetOffering(true), TEXT("no feed: the palm stays in"));
 			Run(TEXT("Vending.Buy 5"));
 		} });
 		T.Steps.Add({ 6.f, [Inv]()
 		{
-			BirdTameCheck(Inv()->Count(UBirdTameSubsystem::FeedId) == 5, FString::Printf(TEXT("bought a bag: 5 handfuls (%d)"), Inv()->Count(UBirdTameSubsystem::FeedId)));
-			BirdTameCheck(Inv()->Rubles == 85, FString::Printf(TEXT("paid 15 roubles (%d left)"), Inv()->Rubles));
+			Check(Inv()->Count(UBirdTameSubsystem::FeedId) == 5, FString::Printf(TEXT("bought a bag: 5 handfuls (%d)"), Inv()->Count(UBirdTameSubsystem::FeedId)));
+			Check(Inv()->Rubles == 85, FString::Printf(TEXT("paid 15 roubles (%d left)"), Inv()->Rubles));
 			Inv()->Equip(UBirdTameSubsystem::FeedId);
-			BirdTameCheck(Inv()->EquippedItem() == UBirdTameSubsystem::FeedId, TEXT("equipped from the inventory"));
+			Check(Inv()->EquippedItem() == UBirdTameSubsystem::FeedId, TEXT("equipped from the inventory"));
 		} });
 		T.Steps.Add({ 1.5f, [Hero, &T]()
 		{
 			const UHeroReachComponent* R = Hero()->FindComponentByClass<UHeroReachComponent>();
-			BirdTameCheck(R && R->IsHolding() && R->HoldWeight() > 0.99f && !R->IsBusy(), TEXT("the bag is carried at the hip (hold, nothing locked)"));
+			Check(R && R->IsHolding() && R->HoldWeight() > 0.99f && !R->IsBusy(), TEXT("the bag is carried at the hip (hold, nothing locked)"));
 			T.EyeStanding = Hero()->EyeLocation().Z - (Hero()->GetActorLocation().Z - Hero()->GetSimpleCollisionHalfHeight());
 			Hero()->SetCrouchToggled(true);
 		} });
 		T.Steps.Add({ 1.5f, [Hero, Tame, &T]()
 		{
 			const float Eye = Hero()->EyeLocation().Z - (Hero()->GetActorLocation().Z - Hero()->GetSimpleCollisionHalfHeight());
-			BirdTameCheck(Hero()->bIsCrouched && Hero()->GetCrouchAlpha() > 0.99f, TEXT("C crouches"));
-			BirdTameCheck(T.EyeStanding - Eye > 30.f, FString::Printf(TEXT("the eyes went down %.0f cm"), T.EyeStanding - Eye));
-			BirdTameCheck(Hero()->GetCharacterMovement()->MaxWalkSpeedCrouched <= 110.f, TEXT("crouched speed is a creep"));
-			BirdTameCheck(Tame()->SetOffering(true), TEXT("F with feed: the palm goes out"));
+			Check(Hero()->bIsCrouched && Hero()->GetCrouchAlpha() > 0.99f, TEXT("C crouches"));
+			Check(T.EyeStanding - Eye > 30.f, FString::Printf(TEXT("the eyes went down %.0f cm"), T.EyeStanding - Eye));
+			Check(Hero()->GetCharacterMovement()->MaxWalkSpeedCrouched <= 110.f, TEXT("crouched speed is a creep"));
+			Check(Tame()->SetOffering(true), TEXT("F with feed: the palm goes out"));
 		} });
 		T.Steps.Add({ 1.5f, [Hero, Tame]()
 		{
 			UBirdTameSubsystem* S = Tame();
-			BirdTameCheck(S->IsOffering(), TEXT("offering once the hand is out"));
+			Check(S->IsOffering(), TEXT("offering once the hand is out"));
 			// out in front of the body (the crouch leans the head forward over the shoulders, so not measured from the eyes),
 			// below the eyes, palm up
 			const FVector Eye = Hero()->EyeLocation();
@@ -1414,22 +1456,22 @@ static FAutoConsoleCommandWithWorld GTameSelfTest(TEXT("Tame.SelfTest"),
 			const FVector Body = Yaw.UnrotateVector(At - Hero()->GetActorLocation());
 			const float Below = float(Eye.Z - At.Z);
 			const UHeroReachComponent* R = Hero()->FindComponentByClass<UHeroReachComponent>();
-			BirdTameCheck(Body.X > 40.f && Body.X < 90.f && Below > 5.f && Below < 70.f && FMath::Abs(Body.Y) < 35.f && R && R->HoldNormal().Z > 0.8f,
+			Check(Body.X > 40.f && Body.X < 90.f && Below > 5.f && Below < 70.f && FMath::Abs(Body.Y) < 35.f && R && R->HoldNormal().Z > 0.8f,
 				FString::Printf(TEXT("the palm is out in front of the body, below the eyes, up (fwd %.0f right %.0f, %.0f below the eyes, normal z %.2f)"),
 					Body.X, Body.Y, Below, R ? R->HoldNormal().Z : 0.f));
 			FVector Palm;
-			BirdTameCheck(PalmFromBones(Hero(), Palm) && FVector::Dist(Palm, At) < 6.f, FString::Printf(TEXT("the seeds lie on the hand (%.1f cm off the palm)"), FVector::Dist(Palm, At)));
+			Check(PalmFromBones(Hero(), Palm) && FVector::Dist(Palm, At) < 6.f, FString::Printf(TEXT("the seeds lie on the hand (%.1f cm off the palm)"), FVector::Dist(Palm, At)));
 			S->SetOffering(false);
 		} });
 		T.Steps.Add({ 1.5f, [Hero, Tame, Run]()
 		{
-			BirdTameCheck(!Tame()->IsOffering(), TEXT("F again: the palm comes back"));
+			Check(!Tame()->IsOffering(), TEXT("F again: the palm comes back"));
 			Run(TEXT("lyud.Tame 0"));
 		} });
 		T.Steps.Add({ 1.f, [Hero, Run]()
 		{
 			const UHeroReachComponent* R = Hero()->FindComponentByClass<UHeroReachComponent>();
-			BirdTameCheck(R && !R->IsHolding(), TEXT("lyud.Tame 0: the hand is free"));
+			Check(R && !R->IsHolding(), TEXT("lyud.Tame 0: the hand is free"));
 			Run(TEXT("lyud.Tame 1"));
 			Hero()->SetCrouchToggled(false);
 		} });

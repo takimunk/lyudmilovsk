@@ -4,6 +4,7 @@
 #include "City/LyudCityThings.h"
 #include "City/LyudPublicSpaces.h"
 #include "Components/SceneComponent.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/World.h"
 #include "Food/LyudHandUse.h"
 #include "GameFramework/PlayerController.h"
@@ -13,6 +14,7 @@
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "NpcDialogue.h"
+#include "World/LyudLadder.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudBench, Log, All);
 
@@ -143,10 +145,8 @@ bool ULyudBenchSit::SitOn(int32 Seat, AHeroCharacter* Hero)
 		Anchor->SetRootComponent(AnchorRoot);
 		AnchorRoot->RegisterComponent();
 	}
-	if (ULyudHandUse* Hand = ULyudHandUse::Get(this))
-	{
-		Hand->PutAway();
-	}
+	// what is in the hand (a cigarette, a bun) stays there: he sits down with it and goes on with it seated (put away, an
+	// equipped food came straight back into the hand from the pocket, and a cigarette was gone)
 	const FRotator Facing(0.f, S.Yaw, 0.f);
 	// the seat's frame: the ground under the cushion's front edge, X the way the sitter faces
 	const FVector Front = FVector(S.At.X, S.At.Y, S.At.Z - S.Height) + Facing.Vector() * 18.f;
@@ -181,7 +181,11 @@ void ULyudBenchSit::Release()
 
 void ULyudBenchSit::SetPrompt(int32 What)
 {
-	if (What == PromptShown)
+	// a language switch puts the prompt up again in the new one (the offer alone never changed)
+	static FString BenchPromptLang;
+	const bool bLangChanged = BenchPromptLang != LyudText::Language();
+	BenchPromptLang = LyudText::Language();
+	if (What == PromptShown && !bLangChanged)
 	{
 		return;
 	}
@@ -260,7 +264,9 @@ void ULyudBenchSit::Tick(float DeltaTime)
 		}
 		return;
 	}
-	if (Hero->IsSeated())
+	// on a ladder (or stepping off it) the hero's movement is held by the climb: no bench taken from the rungs
+	const ULyudLadderClimber* Climber = ULyudLadderClimber::Get(Hero, false);
+	if (Hero->IsSeated() || (Climber && Climber->IsComponentTickEnabled()))
 	{
 		SetPrompt(0);
 		return;
@@ -278,6 +284,11 @@ void ULyudBenchSit::Tick(float DeltaTime)
 	{
 		NextSearch = Now + 0.2;
 		Offered = FindSeat(Hero, PC->GetControlRotation().Vector(), LyudBenchImpl::Reach, true);
+		// a door in view takes E (ULyudDoorSubsystem polls it): no seat offered then, or one press opens it and sits him down
+		if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World); Offered >= 0 && Doors && Doors->DoorInView())
+		{
+			Offered = -1;
+		}
 	}
 	SetPrompt(Offered >= 0 ? 1 : 0);
 	if (Offered >= 0 && ANpcTalkDirector::UsePressed(PC))

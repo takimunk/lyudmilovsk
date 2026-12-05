@@ -4,6 +4,7 @@
 
 #include "FestivalParts.h"
 #include "../Transport/LyudMeshKit.h"
+#include "../World/LyudJsonCache.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dev/LyudDev.h"
@@ -11,7 +12,6 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
-#include "Festival/LyudFestival.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -43,19 +43,6 @@ namespace
 	constexpr float FluffBoxXY = 3200.f, FluffBoxZ = 1600.f;
 	// m/s: the least wind the kites get on the beach (a sea breeze, onshore when the day is calm)
 	constexpr float KiteBreeze = 3.5f;
-
-	float TownRand(uint32& S)
-	{
-		S ^= S << 13;
-		S ^= S >> 17;
-		S ^= S << 5;
-		return (S & 0xFFFFFF) / float(0x1000000);
-	}
-
-	FVector TownHang(const FVector& A, const FVector& B, float Sag, float T)
-	{
-		return A + (B - A) * T - FVector(0.f, 0.f, 4.f * Sag * T * (1.f - T));
-	}
 
 	TSharedPtr<FJsonObject> TownJson(const FString& ContentFile)
 	{
@@ -94,19 +81,19 @@ namespace
 		FVector Prev = A;
 		for (int32 I = 1; I <= N; I++)
 		{
-			const FVector P = TownHang(A, B, Sag, float(I) / N);
+			const FVector P = LyudFestParts::Hang(A, B, Sag, float(I) / N);
 			Rope.Rod(TEXT("rope"), Prev, P, 0.7f, 3, false, false);
 			Prev = P;
 		}
 		// a pennant every 46 cm, 26 wide and 36 long, colours in a run that starts anywhere
 		const int32 NF = FMath::FloorToInt(Len / 46.f);
-		const int32 First = int32(TownRand(Rng) * 6.f);
+		const int32 First = int32(LyudFestParts::Rand01(Rng) * 6.f);
 		for (int32 I = 1; I < NF; I++)
 		{
 			const float T0 = (I - 0.28f) / NF, T1 = (I + 0.28f) / NF;
-			const FVector P0 = TownHang(A, B, Sag, T0), P1 = TownHang(A, B, Sag, T1);
+			const FVector P0 = LyudFestParts::Hang(A, B, Sag, T0), P1 = LyudFestParts::Hang(A, B, Sag, T1);
 			const FVector Tip = (P0 + P1) * 0.5 - FVector(0.f, 0.f, 36.f);
-			Cloth.Pennant(P0, P1, Tip, LyudFestParts::ClothPalette[(First + I) % UE_ARRAY_COUNT(LyudFestParts::ClothPalette)], TownRand(Rng));
+			Cloth.Pennant(P0, P1, Tip, LyudFestParts::ClothPalette[(First + I) % UE_ARRAY_COUNT(LyudFestParts::ClothPalette)], LyudFestParts::Rand01(Rng));
 			OutPennants++;
 		}
 	}
@@ -124,7 +111,8 @@ ALyudStreetBunting::ALyudStreetBunting()
 void ALyudStreetBunting::Build(uint32 Seed)
 {
 	const double T0 = FPlatformTime::Seconds();
-	const TSharedPtr<FJsonObject> Plan = TownJson(TEXT("City/city_plan.json"));
+	// shared with the city windows, the fishing places, the festivals and the dev panel: parsed once a run, read-only
+	const TSharedPtr<FJsonObject> Plan = LyudJsonCache::Get(TEXT("City/city_plan.json"));
 	if (!Plan.IsValid())
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Festivals: no city plan, no street bunting"));
@@ -452,15 +440,15 @@ void ALyudKites::Setup(const FVector& At, const FVector& InSeaDir, float Radius,
 	for (int32 I = 0; I < Count; I++)
 	{
 		FKite K;
-		FVector P = At + Along * ((I - (Count - 1) * 0.5f) * FMath::Max(Radius, 1500.f) * 0.22f + (TownRand(Rng) - 0.5f) * 300.f) + SeaDir * (TownRand(Rng) - 0.3f) * 700.f;
+		FVector P = At + Along * ((I - (Count - 1) * 0.5f) * FMath::Max(Radius, 1500.f) * 0.22f + (LyudFestParts::Rand01(Rng) - 0.5f) * 300.f) + SeaDir * (LyudFestParts::Rand01(Rng) - 0.3f) * 700.f;
 		FHitResult Hit;
-		if (GetWorld()->LineTraceSingleByChannel(Hit, P + FVector(0.f, 0.f, 1500.f), P - FVector(0.f, 0.f, 3000.f), ECC_WorldStatic, Q))
+		if (GetWorld()->LineTraceSingleByObjectType(Hit, P + FVector(0.f, 0.f, 1500.f), P - FVector(0.f, 0.f, 3000.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
 		{
 			P = Hit.ImpactPoint;
 		}
 		K.Hand = P + FVector(0.f, 0.f, 140.f);
-		K.Line = 2600.f + TownRand(Rng) * 3800.f;
-		K.Phase = TownRand(Rng) * 6.28f;
+		K.Line = 2600.f + LyudFestParts::Rand01(Rng) * 3800.f;
+		K.Phase = LyudFestParts::Rand01(Rng) * 6.28f;
 		K.At = K.Hand;
 		Kites.Add(K);
 		UStaticMeshComponent* Body = NewObject<UStaticMeshComponent>(this);
@@ -566,7 +554,7 @@ ULyudPoplarFluffSubsystem* ULyudPoplarFluffSubsystem::Get(const UObject* WorldCo
 bool ULyudPoplarFluffSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
+	return World && !LyudWorld::IsFrontEnd(World) && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
 }
 
 TStatId ULyudPoplarFluffSubsystem::GetStatId() const
@@ -698,10 +686,10 @@ void ULyudPoplarFluffSubsystem::MakeMesh()
 	uint32 Rng = 20260613u;
 	for (int32 I = 0; I < Count; I++)
 	{
-		const FVector Seed3(TownRand(Rng), TownRand(Rng), TownRand(Rng));
+		const FVector Seed3(LyudFestParts::Rand01(Rng), LyudFestParts::Rand01(Rng), LyudFestParts::Rand01(Rng));
 		// most are small, a few are clumps
-		const float Size = TownRand(Rng) < 0.08f ? 5.f + 3.f * TownRand(Rng) : 1.5f + 2.2f * TownRand(Rng);
-		const float Phase = TownRand(Rng), Threshold = (I + TownRand(Rng)) / Count;
+		const float Size = LyudFestParts::Rand01(Rng) < 0.08f ? 5.f + 3.f * LyudFestParts::Rand01(Rng) : 1.5f + 2.2f * LyudFestParts::Rand01(Rng);
+		const float Phase = LyudFestParts::Rand01(Rng), Threshold = (I + LyudFestParts::Rand01(Rng)) / Count;
 		const FVector P = (Seed3 - FVector(0.5)) * Box;
 		int32 Corner[4];
 		const FVector2f Cs[4] = { FVector2f(-1.f, -1.f), FVector2f(1.f, -1.f), FVector2f(1.f, 1.f), FVector2f(-1.f, 1.f) };

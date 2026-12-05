@@ -33,11 +33,6 @@ def prism_x(name, outline, x0, x1, material, parent, r=0.0, tile=0.3):
     return P._make(name, bm, material, parent, tile, 40)
 
 
-def pad_buttons(n, root, cx, cy, z, size, mat_, spacing, labels_mat=None):
-    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        P.cylinder(n + "_Btn", size, 0.004, (cx + dx * spacing, cy + dy * spacing, z), mat_, root, seg=14, bevel=0.0006)
-
-
 def dpad(n, root, cx, cy, z, s, mat_):
     P.rbox(n + "_DPadH", (s, s * 0.34, 0.004), (cx, cy, z), mat_, root, r=0.001)
     P.rbox(n + "_DPadV", (s * 0.34, s, 0.004), (cx, cy, z), mat_, root, r=0.001)

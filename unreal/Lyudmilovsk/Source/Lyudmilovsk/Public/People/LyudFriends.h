@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudFriends.generated.h"
 
 class AActor;
@@ -41,7 +42,7 @@ namespace LyudTownChat { struct FData; struct FTalk; }
  * (a talk with the nearest townsperson or key, whatever they are doing), lyud.Friends.TalkReport. Developer mode: "friends".
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudFriends : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudFriends : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 
@@ -175,6 +176,8 @@ private:
 	bool bSavedPending = false;
 
 	float StepClock = 0.f;
+	/** Each host's home quest as a name (none: no quest, or one an earlier host has), made once for StepQuests. */
+	TArray<FName> HostQuests;
 	float NearClock = 0.f;
 	float OfferClock = 0.f;
 	float BenchClock = 0.f;
@@ -182,9 +185,10 @@ private:
 	float TeaChairClock = 0.f;
 	/** Person ids by key, looked up once (the life's ids don't change in a session). */
 	mutable TMap<FString, int32> PersonIds;
-	/** Who waved first today / mentioned his card (keys; refreshed each day). */
+	/** Who waved first today / mentioned his card / remembered his present (keys; refreshed each day). */
 	TSet<FString> WavedToday;
 	TSet<FString> CardSaid;
+	TSet<FString> GiftSaid;
 	int32 NearDay = -1;
 	/** The friend on the bench beside him (-1 none), when they sat down, how many lines since. */
 	int32 BenchFriend = -1;
@@ -227,6 +231,8 @@ private:
 	bool bTalkForced = false;
 	TArray<FString> TalkOpeners;
 	int32 TalkOpener = 0;
+	/** The "said" flags (tcq.*) of a quest's opener lines, set once the last of them that fits is on the page (Key: its index in TalkOpeners). */
+	TArray<TPair<int32, FName>> TalkOpenerFlags;
 	float TalkHold = 0.f;
 	/** Tea: the host, the topics asked, the answer shown, whether anything was said. */
 	FString TeaHost;

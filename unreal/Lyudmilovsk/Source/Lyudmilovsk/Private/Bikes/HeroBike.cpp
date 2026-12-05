@@ -3,6 +3,7 @@
 #include "NpcDialogue.h"
 #include "Bikes/LyudBikeSubsystem.h"
 #include "CollisionQueryParams.h"
+#include "Doors/LyudDoor.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
@@ -15,6 +16,7 @@
 #include "HeroReachComponent.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
+#include "Photo/LyudPhoto.h"
 #include "Railway/LyudTrain.h"
 #include "Sea/LyudSea.h"
 #include "Transport/LyudCableway.h"
@@ -98,6 +100,22 @@ ALyudBike* UHeroBikeComponent::BikeInView() const
 	FVector Eye;
 	FRotator View;
 	PC->GetPlayerViewPoint(Eye, View);
+	// This is asked every frame the hero walks about. The view ray reaches 260 cm, and a bike's body lies within about
+	// 1.3 m of its origin, so with no bike's origin within 4 m of the eye neither the ray nor the search by the feet
+	// can find one: the trace is skipped on almost every frame instead of being cast for nothing.
+	bool bAnyNear = false;
+	for (const ALyudBike* B : Bikes->GetBikes())
+	{
+		if (B && FVector::DistSquared(B->GetActorLocation(), Eye) < FMath::Square(400.f))
+		{
+			bAnyNear = true;
+			break;
+		}
+	}
+	if (!bAnyNear)
+	{
+		return nullptr;
+	}
 	// the bike the view ray meets within reach, else the nearest one close in front of the feet (looking down at it)
 	FHitResult Hit;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BikeView), false, H);
@@ -227,7 +245,8 @@ bool UHeroBikeComponent::Lead(ALyudBike* Which)
 
 void UHeroBikeComponent::LetGo()
 {
-	if (Act == ELyudBikeAct::Lead)
+	// not on a cabin's, a lift's or a car's floor: parked there it would hang in the air where the floor was once it left
+	if (Act == ELyudBikeAct::Lead && !OnCarryingFloor(Ground, Bike.Get()))
 	{
 		Release(false);
 	}
@@ -279,12 +298,16 @@ void UHeroBikeComponent::UpdateKeys()
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld());
 	if (!PC)
 	{
+		// the player left the hero (flies as a bird): the bike line must not stay up
+		if (UI) { UI->SetPrompt(this, FText::GetEmpty()); }
 		return;
 	}
 	const bool bFree = !PC->IsMoveInputIgnored() && !(UI && UI->IsOpen());
 	const UHeroReachComponent* Reach = UHeroReachComponent::Get(H);
-	const bool bBusy = (Reach && Reach->IsBusy()) || H->IsSeated() || H->IsHidden();
-	const bool bE = bFree && ANpcTalkDirector::UsePressed(PC, true);
+	// (nor with the film camera at the eye: R there winds the film on, ULyudPhoto)
+	const bool bBusy = (Reach && Reach->IsBusy()) || H->IsSeated() || H->IsHidden() || ULyudPhoto::IsUp(PC);
+	// on his feet a person in front of him holds E (only a talk going on does once he rides), and a door in view takes it
+	const bool bE = bFree && ANpcTalkDirector::UsePressed(PC, IsOnBike());
 	const bool bR = bFree && PC->WasInputKeyJustPressed(EKeys::R);
 	FText Prompt;
 	switch (Act)
@@ -294,27 +317,36 @@ void UHeroBikeComponent::UpdateKeys()
 		{
 			if (ALyudBike* B = BikeInView())
 			{
-				Prompt = LyudText::Get(TEXT("ui.bike.prompt"));
-				if (bE)
+				const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
+				if (!(Doors && Doors->DoorInView()))
 				{
-					Mount(B);
-				}
-				else if (bR)
-				{
-					Lead(B);
+					Prompt = LyudText::Get(TEXT("ui.bike.prompt"));
+					if (bE)
+					{
+						Mount(B);
+					}
+					else if (bR)
+					{
+						Lead(B);
+					}
 				}
 			}
 		}
 		break;
 	case ELyudBikeAct::Lead:
-		Prompt = LyudText::Get(TEXT("ui.bike.prompt_lead"));
-		if (bE)
+		// not while sat down (a cabin's seat), reaching, or with the film camera up (R winds the film on there)
+		if (!bBusy)
 		{
-			Mount(Bike.Get());
-		}
-		else if (bR)
-		{
-			LetGo();
+			Prompt = LyudText::Get(TEXT("ui.bike.prompt_lead"));
+			const ULyudDoorSubsystem* Doors = bE ? ULyudDoorSubsystem::Get(this) : nullptr;
+			if (bE && !(Doors && Doors->DoorInView()))
+			{
+				Mount(Bike.Get());
+			}
+			else if (bR)
+			{
+				LetGo();
+			}
 		}
 		break;
 	case ELyudBikeAct::Ride:
@@ -329,6 +361,11 @@ void UHeroBikeComponent::UpdateKeys()
 		break;
 	default:
 		break;
+	}
+	// no line over an open screen or while something else holds the hero (a cutscene): its keys don't answer there
+	if (!bFree)
+	{
+		Prompt = FText::GetEmpty();
 	}
 	if (UI && !(IsOnBike() && Act != ELyudBikeAct::Ride))
 	{
@@ -379,6 +416,13 @@ void UHeroBikeComponent::HeroTick(float DeltaSeconds)
 		break;
 	case ELyudBikeAct::Lead:
 	{
+		// sat down somewhere (a bench, the rowing boat): the bike is let go where it stands, not carried along over the water; in a
+		// cabin, a lift or a train's car it stays by him as before (parked there, the floor would leave from under it)
+		if (H->IsSeated() && !OnCarryingFloor(Ground, Bike.Get()))
+		{
+			LetGo();
+			break;
+		}
 		// the bike on the hero's right, the bars a step ahead, heading the way he walks
 		const FVector Vel = H->GetVelocity();
 		const float V = (float)Vel.Size2D();
@@ -444,13 +488,14 @@ bool UHeroBikeComponent::GroundAt(const FVector& At, float& OutZ, bool& bOutLoos
 	OutZ = (float)Hit.ImpactPoint.Z;
 	// the town's landscape is earth, grass and gravel; paths, roads, floors and decks are hard
 	const UPrimitiveComponent* C = Hit.GetComponent();
-	// the class's name is looked at once per class, not made into a string on every trace
-	static const UClass* LastClass = nullptr;
+	// the class's name is looked at once per class, not made into a string on every trace (weak: a collected Blueprint
+	// class's address can be reused by another class, which a raw pointer would take for the old one)
+	static TWeakObjectPtr<const UClass> LastClass;
 	static bool bLastLoose = false;
-	if (C && C->GetClass() != LastClass)
+	if (C && C->GetClass() != LastClass.Get())
 	{
 		LastClass = C->GetClass();
-		bLastLoose = LastClass->GetName().Contains(TEXT("Landscape"));
+		bLastLoose = C->GetClass()->GetName().Contains(TEXT("Landscape"));
 	}
 	bOutLoose = C && bLastLoose;
 	return true;

@@ -1,4 +1,5 @@
 #include "LyudGoodsItem.h"
+#include "LyudPrimitive.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Components/PrimitiveComponent.h"
@@ -19,16 +20,6 @@ ALyudGoodsItem::ALyudGoodsItem()
 	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	SetRootComponent(Root);
 	Root->SetMobility(EComponentMobility::Movable);
-}
-
-namespace
-{
-	UMaterialInterface* BasicShapeMaterial()
-	{
-		// kept alive by the shared instances made from it
-		static UMaterialInterface* Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-		return Basic;
-	}
 }
 
 UMaterialInstanceDynamic* ALyudGoodsItem::SharedMaterial(UMaterialInterface* Base, const FLinearColor& Color, UTexture* Label)
@@ -86,7 +77,7 @@ UStaticMeshComponent* ALyudGoodsItem::Part(UStaticMesh* Mesh, const FVector& Loc
 	// carried in the hand, it moves every frame: out of Lumen and distance-field lighting
 	C->bAffectDynamicIndirectLighting = false;
 	C->bAffectDistanceFieldLighting = false;
-	if (UMaterialInstanceDynamic* MID = SharedMaterial(BasicShapeMaterial(), Color))
+	if (UMaterialInstanceDynamic* MID = SharedMaterial(LyudPrimitive::BasicShapeMaterial(), Color))
 	{
 		C->SetMaterial(0, MID);
 	}

@@ -38,7 +38,7 @@ import town_activities as TA     # noqa: E402  (its places and rows stay last)
 import town_night as TN           # noqa: E402  (its places and rows stay after ours, before town_activities')
 import town_pets as PETS          # noqa: E402  (its place and rows stay after ours, before town_night's)
 
-CONTENT = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content")
+CONTENT = TA.CONTENT
 FOLK = os.path.join(CONTENT, "PeopleData", "townsfolk.json")
 PLACES = os.path.join(CONTENT, "PeopleData", "town_places.json")
 ACTIVITIES = os.path.join(CONTENT, "PeopleData", "activities.json")
@@ -81,13 +81,10 @@ WALK_STEP = 16.0
 BROOK_R = 70.0
 
 
-def load(path):
-    with open(path, encoding="utf-8") as f:
-        return json.load(f, object_pairs_hook=OD)
+load = TA.load
 
 
-def dump(d):
-    return json.dumps(d, ensure_ascii=False, indent=1) + "\n"
+dump = TA.dump
 
 
 class Coast:
@@ -340,7 +337,7 @@ def build():
                    and p not in fishers and p not in keeper, "birds:")
     for p in fishers:
         p.setdefault("likes", OD())["mend_nets"] = 2.9
-        p["likes"]["boats_evening"] = 2.7
+        p["likes"]["boats_evening"] = 3.4      # an evening at the boats then scores about as a bench or the shore do: every other evening or so (2.7: never in a week)
     for p in keeper:
         p.setdefault("likes", OD())["tend_hives"] = 4.2      # the hives first on a warm morning (a coin toss against a bench at 3.6: peoplesim town)
     for p in birders:

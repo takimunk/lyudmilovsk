@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudRainFog.generated.h"
 
 class UDecalComponent;
@@ -142,7 +143,7 @@ private:
 
 /** Spawns the rain and fog effects into an outdoor world (one that has ALyudSky) and gives the weather they draw. */
 UCLASS()
-class LYUDMILOVSK_API ULyudRainFogSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudRainFogSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -160,6 +161,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Weather") FString DebugReport() const;
 
 	virtual void Tick(float DeltaTime) override;
+	/** Tick only looks for the sky once: after that it returns at once for the rest of the world's life. */
+	virtual bool IsTickable() const override { return !bLooked; }
 	virtual TStatId GetStatId() const override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 

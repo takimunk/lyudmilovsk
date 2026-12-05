@@ -263,7 +263,6 @@ def build_spots(s):
         slots.append(slot("sail_podium_crowd", p, yaw("podium") + 180.0, cap=4))
     for q in pt["paint_trestle"]["slots"]:
         slots.append(slot("sail_trestle", q["pos"], q["yaw"], cap=2))
-    bdo = at("boat_door")
     for k in range(3):
         p = [bdoor[0] + 1.2 * (k - 1), bdoor[1] - 2.0, bdoor[2]]
         slots.append(slot("sail_boatdoor", p, yaw("boat_door") + 180.0, cap=2, reach=via_boat_door(p)))
@@ -447,7 +446,6 @@ def build():
     s = load(SAILING)
     fd = load(FOLK)
     people = fd["people"]
-    by_key = {p["key"]: p for p in people}
     # what this script wrote last time comes off first (the staff's old jobs back, our duties gone): then the same pick again
     strings = {lang: load(STRINGS % lang) for lang in LANGS}
     for p in people:

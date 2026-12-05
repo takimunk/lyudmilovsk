@@ -3,6 +3,7 @@
 // Nothing here runs on a clock but the offer on the prompt line (LyudFriends.cpp TickOffer) and, while a talk is up, a
 // look four times a second at whether they are still there.
 #include "People/LyudFriends.h"
+#include "LyudStr.h"
 
 #include "Friends.h"
 #include "PeopleSim.h"
@@ -32,13 +33,6 @@ namespace LyudFriendsTalkImpl
 	/** A quest's own lines for a resident shown before the talk: this many at most. */
 	constexpr int32 MaxOpeners = 8;
 
-	FString TStr(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
-	std::string TStd(const FString& S)
-	{
-		const FTCHARToUTF8 Conv(*S);
-		return std::string(Conv.Get(), (size_t)Conv.Length());
-	}
-
 	const TCHAR* RefuseName(int32 R)
 	{
 		switch ((LyudTownChat::ERefuse)R)
@@ -65,9 +59,9 @@ void ULyudFriends::LoadTalk()
 		return;
 	}
 	std::string Error;
-	if (!TalkData->Load(LyudFriendsTalkImpl::TStd(Text), Error))
+	if (!TalkData->Load(LyudStr::Std(Text), Error))
 	{
-		UE_LOG(LogLyudFriendsTalk, Warning, TEXT("Town chat: %s"), *LyudFriendsTalkImpl::TStr(Error));
+		UE_LOG(LogLyudFriendsTalk, Warning, TEXT("Town chat: %s"), *LyudStr::Str(Error));
 		return;
 	}
 	bTalkLoaded = true;
@@ -90,7 +84,7 @@ bool ULyudFriends::TalkMayGift() const
 {
 	// a gift is for somebody he knows (they greeted him at least once), as it was on the prompt line
 	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
-	return Life && Model && TalkPerson >= 0 && (Life->GetMet(TalkPerson) > 0 || Model->Level(LyudFriendsTalkImpl::TStd(TalkKey)) >= 1);
+	return Life && Model && TalkPerson >= 0 && (Life->GetMet(TalkPerson) > 0 || Model->Level(LyudStr::Std(TalkKey)) >= 1);
 }
 
 bool ULyudFriends::TalkLine(const FString& Event, int32 Other, FText& Out)
@@ -104,7 +98,7 @@ bool ULyudFriends::TalkLine(const FString& Event, int32 Other, FText& Out)
 	// {0} the nickname they gave him ("neighbour" till they did), {1} what the town says he did, {2}..{7} the given name of
 	// the one they speak of in the six cases (Russian; the other languages have the name as it is in all six)
 	const FString Nick = NickOf(TalkPerson);
-	const FString NameId = Other >= 0 ? LyudFriendsTalkImpl::TStr(LyudTownChat::NameId(LyudFriendsTalkImpl::TStd(KeyOf(Other)))) : FString();
+	const FString NameId = Other >= 0 ? LyudStr::Str(LyudTownChat::NameId(LyudStr::Std(KeyOf(Other)))) : FString();
 	static const TCHAR* const Forms[] = { TEXT("nom"), TEXT("gen"), TEXT("dat"), TEXT("acc"), TEXT("ins"), TEXT("pre") };
 	TArray<FStringFormatArg> Args;
 	Args.Reserve(8);
@@ -163,7 +157,7 @@ bool ULyudFriends::OpenTalk(int32 PersonId, bool bForce)
 	TalkKey = KeyOf(PersonId);
 	bTalkForced = bForce;
 	TalkSaid = FText::GetEmpty();
-	if (!TalkLine(LyudFriendsTalkImpl::TStr(TalkNow->Hello), -1, TalkLineText) && TalkNow->Topics.empty())
+	if (!TalkLine(LyudStr::Str(TalkNow->Hello), -1, TalkLineText) && TalkNow->Topics.empty())
 	{
 		TalkPerson = -1;
 		TalkKey.Reset();
@@ -180,6 +174,7 @@ bool ULyudFriends::OpenTalk(int32 PersonId, bool bForce)
 	// the day; ULyudTownTalkSubsystem::NowHolds) is said once instead while its word holds; later talks on a stage say its
 	// .again lines when it has some. What was said is kept as flags (tcq.<key>.<quest>.<stage>[.if.<word>]).
 	TalkOpeners.Reset();
+	TalkOpenerFlags.Reset();
 	TalkOpener = 0;
 	if (ULyudQuests* Quests = ULyudQuests::Get(this))
 	{
@@ -188,28 +183,35 @@ bool ULyudFriends::OpenTalk(int32 PersonId, bool bForce)
 		const auto Has = [](const FString& Key) { return LyudText::Get(Key).ToString() != Key; };
 		for (const FLyudQuestDef& Def : ULyudQuests::Defs())
 		{
-			FName Stage = Quests->TalkStage(Def.Id, TalkKey);
+			const FName Stage = Quests->TalkStage(Def.Id, TalkKey);
 			const FString Base = FString::Printf(TEXT("line.%s.%s."), *TalkKey, *Def.Id.ToString());
-			if (Stage.IsNone() && Quests->State(Def.Id) == ELyudQuestState::Done && Has(Base + TEXT("done.1"))
-				&& !Quests->HasFlag(FName(*FString::Printf(TEXT("tcq.%s.%s.done"), *TalkKey, *Def.Id.ToString()))))
+			// a finished quest is "done" (TalkStage): its lines are said once, then they stand in nobody's way (they would
+			// otherwise come back on every talk and fill the openers before a live stage's lines)
+			if (Stage == FName(TEXT("done")) && Quests->HasFlag(FName(*FString::Printf(TEXT("tcq.%s.%s.done"), *TalkKey, *Def.Id.ToString()))))
 			{
-				Stage = FName(TEXT("done"));
+				continue;
 			}
 			if (Stage.IsNone() || !Has(Base + Stage.ToString() + TEXT(".1")))
 			{
 				continue;
 			}
+			// the openers are full (MaxOpeners): this quest's lines wait for the next talk, nothing is marked said
+			if (TalkOpeners.Num() >= LyudFriendsTalkImpl::MaxOpeners)
+			{
+				break;
+			}
 			const FString Said = FString::Printf(TEXT("tcq.%s.%s.%s"), *TalkKey, *Def.Id.ToString(), *Stage.ToString());
 			FString Lines = Base + Stage.ToString();
+			FName VariantSaid;
 			if (Town)
 			{
 				for (const TCHAR* Word : Words)
 				{
 					const FString Variant = Lines + TEXT(".if.") + Word;
-					const FName VariantSaid(*(Said + TEXT(".if.") + Word));
-					if (Has(Variant + TEXT(".1")) && !Quests->HasFlag(VariantSaid) && Town->NowHolds(Word))
+					const FName VariantFlag(*(Said + TEXT(".if.") + Word));
+					if (Has(Variant + TEXT(".1")) && !Quests->HasFlag(VariantFlag) && Town->NowHolds(Word))
 					{
-						Quests->SetFlag(VariantSaid);
+						VariantSaid = VariantFlag;
 						Lines = Variant;
 						break;
 					}
@@ -219,7 +221,6 @@ bool ULyudFriends::OpenTalk(int32 PersonId, bool bForce)
 			{
 				Lines += TEXT(".again");
 			}
-			Quests->SetFlag(FName(*Said));
 			for (int32 N = 1; TalkOpeners.Num() < LyudFriendsTalkImpl::MaxOpeners; ++N)
 			{
 				const FString Key = FString::Printf(TEXT("%s.%d"), *Lines, N);
@@ -228,6 +229,16 @@ bool ULyudFriends::OpenTalk(int32 PersonId, bool bForce)
 					break;
 				}
 				TalkOpeners.Add(Key);
+			}
+			// said once the last of these lines is on the page (ShowTalk): a talk cut short before it says them next time
+			const int32 Last = TalkOpeners.Num() - 1;
+			if (Last >= 0)
+			{
+				TalkOpenerFlags.Emplace(Last, FName(*Said));
+				if (!VariantSaid.IsNone())
+				{
+					TalkOpenerFlags.Emplace(Last, VariantSaid);
+				}
 			}
 		}
 	}
@@ -262,6 +273,17 @@ void ULyudFriends::ShowTalk()
 		const FString Nick = NickOf(TalkPerson);
 		Body = TalkOpeners.IsValidIndex(TalkOpener) ? LyudText::Get(TalkOpeners[TalkOpener],
 			{ FStringFormatArg(Nick.IsEmpty() ? LyudText::Get(TEXT("friends.nick.neighbour")).ToString() : Nick) }).ToString() : FString();
+		// a quest's opener lines all shown: they are said (kept with the save)
+		if (ULyudQuests* Quests = ULyudQuests::Get(this))
+		{
+			for (const TPair<int32, FName>& F : TalkOpenerFlags)
+			{
+				if (F.Key == TalkOpener)
+				{
+					Quests->SetFlag(F.Value);
+				}
+			}
+		}
 	}
 	else
 	{
@@ -292,7 +314,7 @@ void ULyudFriends::ShowTalk()
 		{
 			const int32 Ix = TalkEntries[E];
 			const FString Title = Ix < 0 ? LyudText::Get(TEXT("townchat.gift")).ToString()
-				: LyudText::Get(LyudFriendsTalkImpl::TStr(TalkNow->Topics[(size_t)Ix].Title)).ToString();
+				: LyudText::Get(LyudStr::Str(TalkNow->Topics[(size_t)Ix].Title)).ToString();
 			Body += FString::Printf(TEXT("\n%s%s"), E == TalkSel ? TEXT("> ") : TEXT("  "),
 				*LyudText::Get(TEXT("townchat.entry"), { FStringFormatArg(E + 1), FStringFormatArg(Title) }).ToString());
 		}
@@ -304,7 +326,7 @@ void ULyudFriends::ShowTalk()
 		Body += TEXT("\n");
 		for (int32 N = 1; Ask && N <= Ask->Answers; ++N)
 		{
-			const FString Answer = LyudText::Get(FString::Printf(TEXT("townchat.ask.%s.a%d"), *LyudFriendsTalkImpl::TStr(Ask->Id), N)).ToString();
+			const FString Answer = LyudText::Get(FString::Printf(TEXT("townchat.ask.%s.a%d"), *LyudStr::Str(Ask->Id), N)).ToString();
 			Body += TEXT("\n") + LyudText::Get(TEXT("townchat.entry"), { FStringFormatArg(N), FStringFormatArg(Answer) }).ToString();
 		}
 		Keys = LyudText::Get(TEXT("townchat.keys_ask"));
@@ -460,18 +482,18 @@ void ULyudFriends::TalkChoose(int32 Entry)
 	const LyudTownChat::FTopic& Topic = TalkNow->Topics[(size_t)Ix];
 	TalkAsked[Ix] = true;
 	FText Line;
-	if (!TalkLine(LyudFriendsTalkImpl::TStr(Topic.Event), Topic.Other, Line))
+	if (!TalkLine(LyudStr::Str(Topic.Event), Topic.Other, Line))
 	{
 		ShowTalk();     // the moment for that line has passed (the hour turned): the topic is simply gone
 		return;
 	}
-	TalkSaid = LyudText::Get(LyudFriendsTalkImpl::TStr(Topic.Title));
+	TalkSaid = LyudText::Get(LyudStr::Str(Topic.Title));
 	TalkLineText = Line;
 	TalkSel = 0;
 	// the first thing heard in a talk is the talk: the bond grows a little, once a day (docs/friends.md)
 	if (++TalkHeard == 1 && Model && !TalkKey.IsEmpty())
 	{
-		const std::string Key = LyudFriendsTalkImpl::TStd(TalkKey);
+		const std::string Key = LyudStr::Std(TalkKey);
 		const int32 Added = Model->Chatted(Key, Today());
 		const LyudFriends::FBond* B = Model->Find(Key);
 		if (Added > 0 && B && B->Chats == 1)
@@ -495,7 +517,7 @@ void ULyudFriends::TalkNext()
 	if (TalkNow && TalkNow->Ask >= 0 && TalkNow->Ask < (int)TalkData->Asks.size())
 	{
 		FText Line;
-		if (TalkLine(TEXT("tc_ask_") + LyudFriendsTalkImpl::TStr(TalkData->Asks[(size_t)TalkNow->Ask].Id), -1, Line))
+		if (TalkLine(TEXT("tc_ask_") + LyudStr::Str(TalkData->Asks[(size_t)TalkNow->Ask].Id), -1, Line))
 		{
 			TalkSaid = FText::GetEmpty();
 			TalkLineText = Line;
@@ -511,14 +533,14 @@ void ULyudFriends::TalkAnswer(int32 Answer)
 	{
 		return;
 	}
-	const FString Id = LyudFriendsTalkImpl::TStr(TalkData->Asks[(size_t)TalkNow->Ask].Id);
+	const FString Id = LyudStr::Str(TalkData->Asks[(size_t)TalkNow->Ask].Id);
 	TalkSaid = LyudText::Get(FString::Printf(TEXT("townchat.ask.%s.a%d"), *Id, Answer));
 	FText Line;
 	TalkLineText = TalkLine(FString::Printf(TEXT("tc_reply_%s_%d"), *Id, Answer), -1, Line) ? Line : FText::GetEmpty();
 	// he answered them: a little more (within the day's cap)
 	if (Model && !TalkKey.IsEmpty())
 	{
-		Grew(TalkKey, Model->ChatAnswered(LyudFriendsTalkImpl::TStd(TalkKey), Today()));
+		Grew(TalkKey, Model->ChatAnswered(LyudStr::Std(TalkKey), Today()));
 	}
 	TalkStep = ETalkStep::Menu;
 	ShowTalk();
@@ -527,7 +549,7 @@ void ULyudFriends::TalkAnswer(int32 Answer)
 void ULyudFriends::TalkBye()
 {
 	FText Line;
-	if (!TalkNow || !TalkLine(LyudFriendsTalkImpl::TStr(TalkNow->Bye), -1, Line))
+	if (!TalkNow || !TalkLine(LyudStr::Str(TalkNow->Bye), -1, Line))
 	{
 		EndMode();
 		return;
@@ -553,6 +575,7 @@ void ULyudFriends::EndTalk()
 	TalkPerson = -1;
 	TalkKey.Reset();
 	TalkOpeners.Reset();
+	TalkOpenerFlags.Reset();
 	TalkEntries.Reset();
 	TalkAsked.Reset();
 	TalkSaid = FText::GetEmpty();
@@ -589,15 +612,15 @@ FString ULyudFriends::DevTalkReport()
 	LyudTownChat::FTalk Would;
 	if (Town->ChatBuild(Id, *TalkData, Would))
 	{
-		Out += FString::Printf(TEXT("\n  greeting %s, goodbye %s"), *LyudFriendsTalkImpl::TStr(Would.Hello), *LyudFriendsTalkImpl::TStr(Would.Bye));
+		Out += FString::Printf(TEXT("\n  greeting %s, goodbye %s"), *LyudStr::Str(Would.Hello), *LyudStr::Str(Would.Bye));
 		for (const LyudTownChat::FTopic& T : Would.Topics)
 		{
-			Out += FString::Printf(TEXT("\n  %s: %s -> %s%s"), *LyudFriendsTalkImpl::TStr(T.Id), *LyudText::Get(LyudFriendsTalkImpl::TStr(T.Title)).ToString(),
-				*LyudFriendsTalkImpl::TStr(T.Event), T.Other >= 0 ? *(TEXT(" about ") + KeyOf(T.Other)) : TEXT(""));
+			Out += FString::Printf(TEXT("\n  %s: %s -> %s%s"), *LyudStr::Str(T.Id), *LyudText::Get(LyudStr::Str(T.Title)).ToString(),
+				*LyudStr::Str(T.Event), T.Other >= 0 ? *(TEXT(" about ") + KeyOf(T.Other)) : TEXT(""));
 		}
 		if (Would.Ask >= 0 && Would.Ask < (int)TalkData->Asks.size())
 		{
-			Out += FString::Printf(TEXT("\n  asks back after %d: %s"), Would.AskAfter, *LyudFriendsTalkImpl::TStr(TalkData->Asks[(size_t)Would.Ask].Id));
+			Out += FString::Printf(TEXT("\n  asks back after %d: %s"), Would.AskAfter, *LyudStr::Str(TalkData->Asks[(size_t)Would.Ask].Id));
 		}
 	}
 	return Out;

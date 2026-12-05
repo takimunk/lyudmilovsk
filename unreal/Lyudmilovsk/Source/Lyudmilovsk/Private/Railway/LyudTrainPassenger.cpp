@@ -1,4 +1,5 @@
 #include "Railway/LyudTrainPassenger.h"
+#include "LyudStr.h"
 
 #include "RailTicketModel.h"
 #include "../City/CityKit.h"
@@ -9,14 +10,16 @@
 #include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
+#include "NpcDialogue.h"
 #include "People/PeopleLife.h"
+#include "People/LyudHandOff.h"
 #include "Plants/GameCalendar.h"
 #include "Railway/LyudRailway.h"
 #include "Railway/LyudTrain.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
-#include "World/LyudPrefetch.h"
 
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
@@ -58,6 +61,7 @@ namespace LyudPassengerImpl
 		}
 		if (Body)
 		{
+			ANpcBody::ReleaseModel(Ctx, ModelName);      // the body holds it now
 			Body->Tags.Add(TEXT("NoTalk"));
 		}
 		return Body;
@@ -76,8 +80,7 @@ namespace LyudPassengerImpl
 	constexpr float BoxBackCm = 45.f;        // the box against the platform's railing (as the nameboard)
 	constexpr double BoxAlongM = -4.5;       // metres along the line from the halt's middle (between the board and the shelter)
 
-	FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
-	FText Key(const std::string& S) { return LyudText::Get(Str(S)); }
+	FText Key(const std::string& S) { return LyudText::Get(LyudStr::Str(S)); }
 
 	/** The ticket box: a post, a green cabinet with a cream face, the coin slot and the ticket's mouth, a little roof, an amber
 	 *  lamp on top (glows from UV2, the material's Glow). Front +X, origin on the deck, metres. */
@@ -154,7 +157,7 @@ bool ULyudTrainPassenger::LoadModel()
 	TPimplPtr<LyudTicket::FModel> M = MakePimpl<LyudTicket::FModel>();
 	if (!M->Load(std::string(TCHAR_TO_UTF8(*Text))))
 	{
-		UE_LOG(LogLyudPassenger, Warning, TEXT("Passenger: %s"), *LyudPassengerImpl::Str(M->LastError));
+		UE_LOG(LogLyudPassenger, Warning, TEXT("Passenger: %s"), *LyudStr::Str(M->LastError));
 		return false;
 	}
 	Model = MoveTemp(M);
@@ -256,7 +259,8 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 		const bool bHave = Inv && Inv->Count(LyudPassengerImpl::Ticket) > 0;
 		UI->SetPrompt(this, Near >= 0 ? LyudText::Get(bHave ? TEXT("rail.ticket.have") : TEXT("rail.ticket.prompt"), { FStringFormatArg(Fare) }) : FText::GetEmpty());
 	}
-	if (Near >= 0 && PC->WasInputKeyJustPressed(EKeys::E))
+	// a press that moves a talk on (somebody waiting on the platform) does not also buy a ticket
+	if (Near >= 0 && ANpcTalkDirector::UsePressed(PC))
 	{
 		ULyudGameScreen* Screen = ULyudGameScreen::Get(this);
 		if (!Inv->Spend(Fare))
@@ -334,8 +338,14 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 		}
 		RideTrain = In;
 		LastStop = -2;
-		bPunchedThisRide = false;
-		bCheckedThisRide = false;
+		bPunchedThisRide = In >= 0 && In == PunchedTrain;   // still punched for the train he was in when the game was saved
+		if (!bPunchedThisRide)
+		{
+			PunchedTrain = -1;
+		}
+		// punched (a game saved on the ride and loaded) counts as checked on this stretch: else the next departure took the
+		// punch away and the conductor wanted a new ticket for the ride he had paid
+		bCheckedThisRide = bPunchedThisRide;
 		ConductorAt = -1.0;
 	}
 	if (RideTrain < 0)
@@ -364,7 +374,8 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 		{
 			Say(Title(), LyudText::Get(TEXT("rail.announce.next"), { FStringFormatArg(StopName(Next).ToString()) }), 5.f);
 		}
-		bPunchedThisRide = bPunchedThisRide && bCheckedThisRide;
+		// a punched ticket holds for the whole stay aboard (one ride): it is not taken away because the conductor missed a
+		// stretch (still walking out from the last check when the train left), or the next check wanted a new ticket
 		bCheckedThisRide = false;
 		if (Model && Walk == EWalk::None)
 		{
@@ -434,10 +445,10 @@ void ULyudTrainPassenger::StartConductor()
 	Conductor = Model->ConductorOn((long long)(UGameCalendar::NowIn(World).GetDate().GetTicks() / ETimespan::TicksPerDay));
 	Walk = EWalk::Coming;
 	// the body: a shared crowd look, only once its model is loaded (a body made on the spot stalls the frame)
-	const FString ModelName = Conductor >= 0 ? LyudPassengerImpl::Str(Model->Conductors[(size_t)Conductor].Model) : FString();
+	const FString ModelName = Conductor >= 0 ? LyudStr::Str(Model->Conductors[(size_t)Conductor].Model) : FString();
 	Body = LyudPassengerImpl::ConductorBody(this, World, ModelName, Hero->GetActorLocation());
 	UE_LOG(LogLyudPassenger, Display, TEXT("Passenger: conductor %s down the car (%.0f -> %.0f cm)%s"),
-		Conductor >= 0 ? *LyudPassengerImpl::Str(Model->Conductors[(size_t)Conductor].Id) : TEXT("?"), WalkFrom, WalkTo, Body ? TEXT("") : TEXT(", no body (a voice)"));
+		Conductor >= 0 ? *LyudStr::Str(Model->Conductors[(size_t)Conductor].Id) : TEXT("?"), WalkFrom, WalkTo, Body ? TEXT("") : TEXT(", no body (a voice)"));
 }
 
 void ULyudTrainPassenger::EndConductor()
@@ -511,10 +522,23 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 		{
 			Inv->Add(LyudPassengerImpl::TicketPunched, 1);
 			bPunchedThisRide = true;
+			PunchedTrain = RideTrain;
 			++Punched;
 			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 			{
 				Sound->PlayEffect(TEXT("ticket_punch"), Hero->GetActorLocation(), 0.8f);
+			}
+			// the conductor's hand goes out for the ticket as it is punched (the hands hung at his sides while the punch
+			// clicked), toward the hero at waist height, halfway between them but no further than his forearm (ReachToward:
+			// nothing past 2.6 m)
+			if (Body && !Body->IsHidden())
+			{
+				Body->ReachToward(Hero->GetActorLocation(), 1.3f);
+				// the punched ticket in that hand, given back: his hand takes it (it is in his bag already)
+				if (ULyudHandOff* HandOff = ULyudHandOff::Get(this))
+				{
+					HandOff->NpcGives(Body.Get(), LyudPassengerImpl::TicketPunched);
+				}
 			}
 		}
 		if (LyudTicket::FModel::IsOffence(Res.Verdict))
@@ -522,7 +546,7 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 			++Offences;
 		}
 		bCheckedThisRide = true;
-		const FText Line = Res.Verdict == LyudTicket::EVerdict::Fine ? LyudText::Get(LyudPassengerImpl::Str(Res.Line), { FStringFormatArg(Res.Fine) })
+		const FText Line = Res.Verdict == LyudTicket::EVerdict::Fine ? LyudText::Get(LyudStr::Str(Res.Line), { FStringFormatArg(Res.Fine) })
 			: LyudPassengerImpl::Key(Res.Line);
 		Say(LyudPassengerImpl::Key(C.Name), Line, (float)LyudPassengerImpl::AnswerSeconds);
 		if (Body)
@@ -553,7 +577,7 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 	if (!Body && Walk != EWalk::Leaving)
 	{
 		// its model was still loading when the walk began: made as soon as it is in memory
-		Body = LyudPassengerImpl::ConductorBody(this, World, LyudPassengerImpl::Str(C.Model), Hero->GetActorLocation());
+		Body = LyudPassengerImpl::ConductorBody(this, World, LyudStr::Str(C.Model), Hero->GetActorLocation());
 	}
 	if (Body)
 	{

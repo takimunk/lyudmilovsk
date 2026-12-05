@@ -1,4 +1,5 @@
 #include "City/LyudBeachHire.h"
+#include "../World/LyudDrawDistance.h"
 
 #include "City/LyudBenchSit.h"
 #include "City/LyudCityThings.h"
@@ -7,6 +8,7 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Food/LyudHandUse.h"
@@ -16,6 +18,7 @@
 #include "HeroCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
+#include "LyudSave.h"
 #include "LyudText.h"
 #include "Materials/MaterialInterface.h"
 #include "NpcDialogue.h"
@@ -49,9 +52,22 @@ ULyudBeachHire* ULyudBeachHire::Get(const UObject* WorldContext)
 	return World ? World->GetSubsystem<ULyudBeachHire>() : nullptr;
 }
 
+void ULyudBeachHire::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
+	{
+		Saves->RegisterSaveObject(TEXT("BeachHire"), this);
+	}
+}
+
 void ULyudBeachHire::Deinitialize()
 {
 	SetPrompt(0);
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
+	{
+		Saves->UnregisterSaveObject(TEXT("BeachHire"));
+	}
 	Super::Deinitialize();
 }
 
@@ -107,7 +123,11 @@ bool ULyudBeachHire::IsSunny() const
 
 void ULyudBeachHire::SetPrompt(int32 What)
 {
-	if (What == PromptShown)
+	// a language switch puts the prompt up again in the new one (the offer alone never changed)
+	static FString HirePromptLang;
+	const bool bLangChanged = HirePromptLang != LyudText::Language();
+	HirePromptLang = LyudText::Language();
+	if (What == PromptShown && !bLangChanged)
 	{
 		return;
 	}
@@ -181,6 +201,10 @@ bool ULyudBeachHire::EnsureSet()
 	// the set's +X is the way the sitter looks; the kit's lounger has its back rest at its own +X, so it is turned round
 	ChairComp = Part(TEXT("Chair"), ChairMesh, FVector::ZeroVector, 180.f);
 	ParasolComp = Part(TEXT("Parasol"), ParasolMesh, FVector(-20.f, LyudBeachImpl::ParasolAside, 0.f), 0.f);
+	// The hired lounger and parasol take the out-of-door prop rule (World/LyudDrawDistance.h, 150..250 m by their size,
+	// 60..100 m on Low), as far as the beach's own loungers are seen; set once, the set is only moved after this.
+	LyudDraw::Apply(ChairComp.Get(), LyudDraw::PropCm(LyudDraw::RadiusCm(ChairMesh.Get())));
+	LyudDraw::Apply(ParasolComp.Get(), LyudDraw::PropCm(LyudDraw::RadiusCm(ParasolMesh.Get())));
 	return true;
 }
 
@@ -216,10 +240,8 @@ bool ULyudBeachHire::SitInChair(AHeroCharacter* Hero)
 	{
 		return false;
 	}
-	if (ULyudHandUse* Hand = ULyudHandUse::Get(this))
-	{
-		Hand->PutAway();
-	}
+	// what is in the hand (a cigarette, a bun) stays there: he sits down with it and goes on with it seated (put away, an
+	// equipped food came straight back into the hand from the pocket, and a cigarette was gone)
 	// the seat's frame is the set's own (it never moves while he sits): the sand under the cushion a hand in front of his
 	// hips, which are by the back rest (the turned lounger's back starts 45 cm behind the set's origin, his legs lie forward)
 	Hero->SitOn(SetRoot, FTransform(FRotator::ZeroRotator, FVector(-7.f, 0.f, 0.f)), LyudBeachImpl::SeatHeight);
@@ -348,6 +370,11 @@ void ULyudBeachHire::Tick(float DeltaTime)
 		else if (StillSince >= 0.0 && Now - StillSince >= LyudBeachImpl::StillFor && (!bSetStands || ToSet > LyudBeachImpl::MoveBeyond) && IsOnBeach(Hero))
 		{
 			Offer = bSetStands ? 3 : 1;
+		}
+		// a door in view takes E (ULyudDoorSubsystem polls it): one press would open it and set the chair up too
+		if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World); Offer != 0 && Doors && Doors->DoorInView())
+		{
+			Offer = 0;
 		}
 	}
 	SetPrompt(Offer);

@@ -224,7 +224,8 @@ arrives through the gate, `ULyudCruise` takes one ticket (the best class in the 
 `cabin_key`, starts the stays `cruise` and `cruise_<class>` (3 days when boarded on Friday) and the purser greets him.
 His berths need the stay `cruise` and his class flag (acts `ship_berth_hold|std|lux`); any other berth says «чужая
 каюта». A teleport aboard with a ticket during a voyage counts as boarding (half a second later); without one he is a
-stowaway (a line, nothing else).
+stowaway: the purser's line, and when the voyage is over (the ship on the roads again) the last launch puts him ashore
+at the launch gate like the passengers.
 
 **Stays.** `cruise` (all aboard), `cruise_<class>`, and `cruise_bridge` for one day: the wheelhouse things (`ship_helm`,
 `ship_telegraph`, `ship_chart`, `ship_radar`, `ship_binnacle`, `ship_wing`, voice pipes, flag locker, whistle,
@@ -239,7 +240,9 @@ back, ends the stays and counts the voyage as sailed (also by `lyud.Cruise.Ashor
 puts him ashore after 5 s. If `P-PIER/launch_gate` is missing the fallback is map (311.3, 905.0) dropped onto the ground.
 
 **Man overboard.** Feet 30 cm under the waterline, or swimming outside the hull's outline (`cruise.json` `hull.plan_cm`),
-for 2 s: a fade, and he is back on the aft deck with a line. A hero standing on something above the water outside the
+for 2 s: a fade, and he is back on the aft deck with a line. A hero who is no passenger (a stowaway, a visit between
+voyages) is taken ashore to the launch gate instead: the gangway is shut outside the landing, so the aft deck would leave
+him no way off. A hero standing on something above the water outside the
 outline is left alone. Not judged while he is on the Far Light's rock (its own rule above).
 
 ## What to do aboard
@@ -667,7 +670,7 @@ Stamps (collection `poker`): `poker/ship_albert` ... `poker/ship_lev` (beat each
   `birds`/`colony`, `long`/`anchorage`), `NumShown()`, `SetRealRock(bool)`. `ALyudMotorShip::Horn(int32 Blasts)`.
 - `ALyudSea`: `SetSurfaceDrift(FVector2D cm/s)`, `SetTideHold(Owner, bHold, BlendSeconds)`, `IsTideHeld()`,
   `TrueTideOffsetCm()`, `SetCalmFootprint(...)`, `ClearCalmFootprint()`, `CalmAt`, `SetSeaStateCap(HsM)`, `SetDryZone`.
-  `ULyudSoundscape::SetOpenSea(bool)`.
+  `ULyudSoundscapeSubsystem::SetOpenSea(bool)`.
 - `ULyudShipBand::Get(World)`: `IsPlaying()`, `CurrentTuneId()`, `CurrentTuneKey()`, `CurrentSet()`, `CurrentNumber()` (-1 in a
   pause: the moment for applause), `PlayTest`, `PlayNext`, `StopTest`.
 - People: `UPeopleLifeSubsystem::SetCondition("cruise_season", ...)` every 2 s; counters ask `StaffOnShift("P-SHIP", role)`.
@@ -829,6 +832,16 @@ Never seen in the engine: all of it. Compiled: none of the Unreal code (only the
 Everything below is what is known to be missing, unverified or soft.
 
 The ship and the rock
+- **Cruise UI strings with no screen** (`tools/ship/cruise.py`, `Content/Localization/ship/`): 15 `cruise.ui.*` keys are
+  generated in three languages but no C++ reads them; no widget, Slate panel or formatter for them exists (checked
+  `Private/Cruise/*`, `Private/UI/*`, `SLyudMapView`). They were written for a status/HUD line and the town map, fed by
+  ULyudCruise's API: `cruise.ui.next` ({0} event name, {1} minutes: `SecondsToNextEvent`) and `cruise.ui.next_none` for a
+  "next on the programme" readout (the programme board or the purser's desk); `cruise.ui.at_sea` for a HUD/diary line while
+  `IsHeroAboard`; `cruise.ui.phase.laid|port|boarding|underway|circling|anchored|landing` for `View().Phase`
+  (ELyudCruisePhase, same order); `cruise.ui.class.hold|std|lux` for `HeroClass()` on a ticket/cabin readout;
+  `cruise.ui.map.roads` and `cruise.ui.map.farlight` for map labels at the roads anchorage and the Far Light. Nothing is
+  wired: the programme board (`ship_programme`) and the timetable (`ship_timetable`) read fixed texts. A screen for them is
+  to be built, or the keys dropped.
 - Collision of the thin rail bars, the stairs under the character mover, lamp brightness, the window cards at night,
   texel density, the furnished rooms' fit, lying and sitting cameras, NPC use of the spots: unchecked in the engine.
   Interiors were reviewed only in Blender previews with smudged stand-in textures (the repo's textures and atlas cells are
@@ -920,8 +933,10 @@ Content, quests, people
   counts is the engine's rule, not checked.
 - The walk tree aboard is hand-made: people walk straight legs, cut between dining tables and pass through cabin doors the model
   keeps shut. Гиви stays behind the bar until 01:00, so at the poker table he is a voice, not a body. A town record resettled
-  mid-voyage comes back through the stay's usual slot, not the pier. The bark events `cruise_cast_off`, `cruise_island`,
-  `cruise_home` have lines but no code calls `SayEvent` for them. The twins' town records move the town's dice a little even out
+  mid-voyage comes back through the stay's usual slot, not the pier. The bark events `cruise_cast_off` (`departure`), `cruise_island`
+  (every `isl_*` event) and `cruise_home` (`arrival`) are said by ULyudCruise::FireEvent with the hero aboard, once, when the event
+  has just begun (not when a load finds it on): the nearest of the people within 25 m of him who are awake, up to four tried (the
+  lines want `job = cruise_passenger`). The twins' town records move the town's dice a little even out
   of season (the checks' thresholds hold; the rule is not found).
 - At the Far Light the passengers' duty `cruise_isl_lighthouse` still follows the old one-hour window (Saturday 16:33-17:30 at the
   rails) and nobody goes ashore. Several content lines still say the ship goes round the light, and the keeper's name and household

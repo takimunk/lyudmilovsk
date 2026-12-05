@@ -1,4 +1,5 @@
 #include "Kitchen/LyudKitchen.h"
+#include "LyudStr.h"
 
 #include "KitchenModel.h"
 #include "Audio/LyudSoundscape.h"
@@ -8,6 +9,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Fishing/LyudFishing.h"
+#include "Fishing/FishingModel.h"
 #include "GameFramework/PlayerController.h"
 #include "Garden/LyudGarden.h"
 #include "HAL/IConsoleManager.h"
@@ -40,9 +42,6 @@ namespace LyudKitchenImpl
 	constexpr float AwayCm = 900.f;
 	/** The fire's sound is played again this often while the pot is on (s). */
 	constexpr float SoundEvery = 3.5f;
-
-	std::string KStd(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
-	FString KStr(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 
 	/** The town's things that are stoves: the act (without its "@role"), the fire, the kitchen's hours, opened by its own act. */
 	struct FStoveAct
@@ -84,12 +83,12 @@ namespace LyudKitchenImpl
 
 	FText RecipeName(const LyudKitchen::FRecipe& R)
 	{
-		return LyudText::Get(TEXT("ui.cook.recipe.") + KStr(R.Id));
+		return LyudText::Get(TEXT("ui.cook.recipe.") + LyudStr::Str(R.Id));
 	}
 
 	FString CookNeedName(const std::string& Item)
 	{
-		return Item == LyudKitchen::AnyFish ? LyudText::Get(TEXT("ui.cook.fish")).ToString() : ULyudInventory::ItemName(FName(*KStr(Item))).ToString().ToLower();
+		return Item == LyudKitchen::AnyFish ? LyudText::Get(TEXT("ui.cook.fish")).ToString() : ULyudInventory::ItemName(FName(*LyudStr::Str(Item))).ToString().ToLower();
 	}
 
 	FString CookNeedList(const std::vector<LyudKitchen::FNeed>& Needs)
@@ -125,7 +124,7 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
 	{
 		Saves->RegisterSaveObject(TEXT("Kitchen"), this);
-		Saves->OnNewGame.AddWeakLambda(this, [this]()
+		NewGameHandle = Saves->OnNewGame.AddWeakLambda(this, [this]()
 		{
 			ClosePage();
 			if (Pot)
@@ -134,6 +133,45 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 			}
 			CookedBits = Dishes = Burnt = VegTaken = VegRoubles = 0;
 			VegDay = -1;
+			PotBackItems.Reset();
+			PotBackSpecies.Reset();
+			PotBackGrams.Reset();
+		});
+		// the pot is not saved: what went into it is (a burnt pot's is gone), and comes back to the pockets after a load. On
+		// OnAfterLoad, not OnGameLoaded: the pockets (inventory, the fish's weights) are read in by then, whatever the order.
+		BeforeSaveHandle = Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			if (!Pot || !Pot->Busy() || Pot->State == LyudKitchen::EPot::Burnt)
+			{
+				PotBackItems.Reset();
+				PotBackSpecies.Reset();
+				PotBackGrams.Reset();
+			}
+		});
+		AfterLoadHandle = Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			ULyudInventory* Inv = ULyudInventory::Get(this);
+			ULyudFishingState* Fish = ULyudFishingState::Get(this);
+			for (int32 I = 0; Inv && I < PotBackItems.Num(); ++I)
+			{
+				if (PotBackItems[I].IsNone())
+				{
+					continue;
+				}
+				Inv->Add(PotBackItems[I], 1);
+				const FName Species = PotBackSpecies.IsValidIndex(I) ? PotBackSpecies[I] : NAME_None;
+				if (Fish && !Species.IsNone() && PotBackGrams.IsValidIndex(I) && PotBackGrams[I] > 0.f)
+				{
+					Fish->Pocket(Species, PotBackGrams[I]);
+				}
+			}
+			if (Inv && PotBackItems.Num() > 0)
+			{
+				UE_LOG(LogLyudKitchen, Display, TEXT("KITCHEN the pot left on the fire at saving: %d things back in the pockets"), PotBackItems.Num());
+			}
+			PotBackItems.Reset();
+			PotBackSpecies.Reset();
+			PotBackGrams.Reset();
 		});
 	}
 	if (ULyudCityThings* Things = ULyudCityThings::Get(&InWorld))
@@ -150,6 +188,12 @@ void ULyudKitchen::Deinitialize()
 	if (ULyudCityThings* Things = ULyudCityThings::Get(this))
 	{
 		Things->OnOpen.Remove(OpenHandle);
+	}
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		Saves->OnNewGame.Remove(NewGameHandle);
+		Saves->OnBeforeSave.Remove(BeforeSaveHandle);
+		Saves->OnAfterLoad.Remove(AfterLoadHandle);
 	}
 	bBegun = false;
 	Super::Deinitialize();
@@ -226,8 +270,14 @@ int32 ULyudKitchen::Held(const FString& Item) const
 {
 	if (Item == UTF8_TO_TCHAR(LyudKitchen::AnyFish))
 	{
-		const ULyudFishingState* Fish = ULyudFishingState::Get(this);
-		return Fish && !Fish->BiggestHeld(this).IsNone() ? FMath::Max(1, Fish->FishHeld(this)) : 0;
+		// every caught fish in the pocket, as Start takes them (BiggestHeld over all kinds), not only those the Gastronom buys
+		const ULyudInventory* Pocket = ULyudInventory::Get(this);
+		int32 N = 0;
+		for (int32 C = 0; Pocket && C < LyudFishing::NumCatchable(); ++C)
+		{
+			N += Pocket->Count(FName(ANSI_TO_TCHAR(LyudFishing::ItemOf(LyudFishing::Catchable(C).Id).c_str())));
+		}
+		return N;
 	}
 	const ULyudInventory* Inv = ULyudInventory::Get(this);
 	return Inv ? Inv->Count(FName(*Item)) : 0;
@@ -241,7 +291,7 @@ bool ULyudKitchen::KnowsRecipe(int32 Recipe) const
 		return false;
 	}
 	const ULyudCityThings* Things = ULyudCityThings::Get(this);
-	return LyudKitchen::Knows(All[(size_t)Recipe], [Things](const std::string& Stamp) { return Things && Things->HasStamp(KStr(Stamp)); });
+	return LyudKitchen::Knows(All[(size_t)Recipe], [Things](const std::string& Stamp) { return Things && Things->HasStamp(LyudStr::Str(Stamp)); });
 }
 
 void ULyudKitchen::SetPrompt(const FText& Text)
@@ -304,8 +354,8 @@ void ULyudKitchen::Tick(float DeltaTime)
 		}
 		// said once an approach, and only when there is something to cook: the stove's own prompt line stays the thing's
 		if (NearSpot >= 0 && !bHinted && !Pot->Busy() && SpotOpen(Spots[NearSpot])
-			&& LyudKitchen::AnyToCook(static_cast<LyudKitchen::EHeat>(Spots[NearSpot].Heat), [this](const std::string& Item) { return Held(KStr(Item)); },
-				[Things = ULyudCityThings::Get(this)](const std::string& Stamp) { return Things && Things->HasStamp(KStr(Stamp)); }))
+			&& LyudKitchen::AnyToCook(static_cast<LyudKitchen::EHeat>(Spots[NearSpot].Heat), [this](const std::string& Item) { return Held(LyudStr::Str(Item)); },
+				[Things = ULyudCityThings::Get(this)](const std::string& Stamp) { return Things && Things->HasStamp(LyudStr::Str(Stamp)); }))
 		{
 			bHinted = true;
 			Toast(LyudText::Get(Spots[NearSpot].Heat ? TEXT("ui.cook.hint") : TEXT("ui.cook.hint_plate")));
@@ -352,6 +402,16 @@ void ULyudKitchen::Tick(float DeltaTime)
 	}
 }
 
+bool ULyudKitchen::ClaimsY() const
+{
+	if (Page.IsValid() || NearSpot >= 0)
+	{
+		return true;
+	}
+	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+	return Pot && Pot->Busy() && Pawn && FVector::Dist2D(Pawn->GetActorLocation(), PotAt) <= PotReach;
+}
+
 // --- the recipes' page --------------------------------------------------------------------------------------------------
 
 void ULyudKitchen::OnCityOpen(FName Screen, int32)
@@ -378,7 +438,7 @@ void ULyudKitchen::OpenPage(int32 Spot, uint8 Heat)
 	{
 		return;
 	}
-	const LyudKitchen::FPockets Pockets = [this](const std::string& Item) { return Held(KStr(Item)); };
+	const LyudKitchen::FPockets Pockets = [this](const std::string& Item) { return Held(LyudStr::Str(Item)); };
 	FString Body;
 	int32 Line = 0;
 	int32 Unknown = 0;
@@ -438,6 +498,11 @@ void ULyudKitchen::OpenPage(int32 Spot, uint8 Heat)
 		PC->SetIgnoreMoveInput(true);
 		MoveBlockedBy = PC;
 	}
+	// the page's keys are its own: E under it must not run the stove's (or the counter's) town thing again
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	{
+		UI->SetExternalScreen(this);
+	}
 }
 
 void ULyudKitchen::ClosePage()
@@ -450,6 +515,10 @@ void ULyudKitchen::ClosePage()
 			Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
 		}
 		Page.Reset();
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			UI->SetExternalScreen(nullptr);
+		}
 	}
 	if (APlayerController* PC = MoveBlockedBy.Get())
 	{
@@ -462,10 +531,21 @@ void ULyudKitchen::ClosePage()
 void ULyudKitchen::TickPage(APlayerController* PC)
 {
 	UWorld* World = GetWorld();
-	const ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr;
-	if (!World || !PC || (UI && UI->IsOpen()))
+	// the inventory UI counts this page as its external screen: only the game screen (diary, pockets) closes it
+	const ULyudGameScreen* GameScreen = World ? ULyudGameScreen::Get(World) : nullptr;
+	if (!World || !PC || (GameScreen && GameScreen->IsOpen()))
 	{
 		ClosePage();
+		return;
+	}
+	// the page's words are baked in when it is built: a change of the language (from the menu, under it) builds it again;
+	// OpenPage keeps the widget, the move block and the screen hold it already has
+	static FString PageLang;
+	const bool bLangChanged = !PageLang.IsEmpty() && PageLang != LyudText::Language();
+	PageLang = LyudText::Language();
+	if (bLangChanged)
+	{
+		OpenPage(PageSpot, PageHeat);
 		return;
 	}
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
@@ -517,7 +597,7 @@ bool ULyudKitchen::Start(int32 Recipe, uint8 Heat, int32, const FVector& At)
 	{
 		return false;
 	}
-	const std::vector<LyudKitchen::FNeed> Lack = LyudKitchen::Missing(R, [this](const std::string& Item) { return Held(KStr(Item)); });
+	const std::vector<LyudKitchen::FNeed> Lack = LyudKitchen::Missing(R, [this](const std::string& Item) { return Held(LyudStr::Str(Item)); });
 	if (!Lack.empty())
 	{
 		Toast(LyudText::Get(TEXT("ui.cook.lack"), { FStringFormatArg(CookNeedList(Lack)) }));
@@ -527,6 +607,34 @@ bool ULyudKitchen::Start(int32 Recipe, uint8 Heat, int32, const FVector& At)
 	const ULyudGarden* Garden = ULyudGarden::Get(this);
 	PotBerries = Garden ? Garden->HarvestQuality(TEXT("strawberries")) : 2;
 	ULyudFishingState* Fish = ULyudFishingState::Get(this);
+	// what goes in is noted (PotBack*), to be given back if the game is saved with it on the fire and loaded
+	PotBackItems.Reset();
+	PotBackSpecies.Reset();
+	PotBackGrams.Reset();
+	const auto TakeFish = [this, Inv, Fish](FName Item)
+	{
+		const int32 Had = Inv->Count(Item);
+		const TMap<FName, float> Before = Fish->BagGrams;
+		const float Grams = Fish->TakeOne(this, Item);
+		if (Item.IsNone() || Inv->Count(Item) >= Had)
+		{
+			return;
+		}
+		// its species: the one whose weight in the bag went down
+		FName Species;
+		for (const TPair<FName, float>& B : Before)
+		{
+			const float* Now = Fish->BagGrams.Find(B.Key);
+			if (!Now || *Now < B.Value - 0.001f)
+			{
+				Species = B.Key;
+				break;
+			}
+		}
+		PotBackItems.Add(Item);
+		PotBackSpecies.Add(Species);
+		PotBackGrams.Add(Grams);
+	};
 	for (const LyudKitchen::FNeed& N : R.Needs)
 	{
 		if (N.Item == LyudKitchen::AnyFish)
@@ -534,7 +642,7 @@ bool ULyudKitchen::Start(int32 Recipe, uint8 Heat, int32, const FVector& At)
 			// the biggest fish of the catch goes into the pot (its weight leaves the bag with it)
 			for (int32 K = 0; Fish && K < N.Count; ++K)
 			{
-				Fish->TakeOne(this, Fish->BiggestHeld(this));
+				TakeFish(Fish->BiggestHeld(this));
 			}
 		}
 		else if (N.Item.rfind("fish_", 0) == 0 && Fish)
@@ -542,12 +650,21 @@ bool ULyudKitchen::Start(int32 Recipe, uint8 Heat, int32, const FVector& At)
 			// a recipe of one kind (the spring's smelt, the autumn's herring): those fish, their weight out of the bag too
 			for (int32 K = 0; K < N.Count; ++K)
 			{
-				Fish->TakeOne(this, FName(*KStr(N.Item)));
+				TakeFish(FName(*LyudStr::Str(N.Item)));
 			}
 		}
 		else
 		{
-			Inv->Remove(FName(*KStr(N.Item)), N.Count);
+			const FName Item = FName(*LyudStr::Str(N.Item));
+			if (Inv->Remove(Item, N.Count))
+			{
+				for (int32 K = 0; K < N.Count; ++K)
+				{
+					PotBackItems.Add(Item);
+					PotBackSpecies.Add(NAME_None);
+					PotBackGrams.Add(0.f);
+				}
+			}
 		}
 	}
 	LyudKitchen::Begin(*Pot, Recipe, static_cast<LyudKitchen::EHeat>(Heat));
@@ -557,7 +674,7 @@ bool ULyudKitchen::Start(int32 Recipe, uint8 Heat, int32, const FVector& At)
 	const FString Name = RecipeName(R).ToString();
 	Toast(LyudText::Get(R.Sound.empty() ? TEXT("ui.cook.begun_cold") : TEXT("ui.cook.begun"), { FStringFormatArg(Name) }));
 	SetPrompt(LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(Name) }));
-	UE_LOG(LogLyudKitchen, Display, TEXT("KITCHEN on the fire: %s"), *KStr(R.Id));
+	UE_LOG(LogLyudKitchen, Display, TEXT("KITCHEN on the fire: %s"), *LyudStr::Str(R.Id));
 	return true;
 }
 
@@ -568,7 +685,9 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 		return;
 	}
 	const LyudKitchen::FRecipe& R = LyudKitchen::Recipes()[(size_t)Pot->Recipe];
-	const FString Name = RecipeName(R).ToString();
+	// The dish's name is wanted only when the pot speaks (a missed step, the hero walking off), not every frame it cooks:
+	// it is made then, not copied into a new string every tick.
+	auto DishName = [&R]() { return RecipeName(R).ToString(); };
 	const float Dist = FVector::Dist2D(Hero->GetActorLocation(), PotAt);
 	// the fire's sound, while it is on the fire (a pool the soundscape does not have plays nothing)
 	if (!R.Sound.empty() && Pot->State != LyudKitchen::EPot::Burnt)
@@ -579,7 +698,7 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 			SoundIn = SoundEvery;
 			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 			{
-				Sound->PlayEffect(FName(*KStr(R.Sound)), PotAt, 0.8f);
+				Sound->PlayEffect(FName(*LyudStr::Str(R.Sound)), PotAt, 0.8f);
 			}
 		}
 	}
@@ -588,11 +707,11 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	switch (Event)
 	{
 	case LyudKitchen::EPotEvent::StepOpened:
-		Line = LyudText::Get(TEXT("ui.cook.step.") + KStr(R.Steps[(size_t)Pot->OpenStep].What));
+		Line = LyudText::Get(TEXT("ui.cook.step.") + LyudStr::Str(R.Steps[(size_t)Pot->OpenStep].What));
 		break;
 	case LyudKitchen::EPotEvent::StepMissed:
 		Toast(LyudText::Get(TEXT("ui.cook.missed")));
-		SetPrompt(LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(Name) }));
+		SetPrompt(LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(DishName()) }));
 		break;
 	case LyudKitchen::EPotEvent::Ready:
 		Line = LyudText::Get(TEXT("ui.cook.ready"));
@@ -619,7 +738,33 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	if (Dist > AwayCm && !bAwayWarned && (Pot->OpenStep >= 0 || LyudKitchen::CanTakeOff(*Pot)))
 	{
 		bAwayWarned = true;
-		Toast(LyudText::Get(TEXT("ui.cook.away"), { FStringFormatArg(Name) }));
+		Toast(LyudText::Get(TEXT("ui.cook.away"), { FStringFormatArg(DishName()) }));
+	}
+	// the prompt line follows the pot's state every tick: a language changed in the settings, or a line cleared while he was
+	// out of the hero (Tick without a hero), comes back right instead of staying stale until the pot's next event
+	FText Want;
+	switch (Pot->State)
+	{
+	case LyudKitchen::EPot::Cooking:
+		Want = Pot->OpenStep >= 0 && Pot->OpenStep < static_cast<int>(R.Steps.size())
+			? LyudText::Get(TEXT("ui.cook.step.") + LyudStr::Str(R.Steps[(size_t)Pot->OpenStep].What))
+			: LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(DishName()) });
+		break;
+	case LyudKitchen::EPot::Ready:
+		Want = LyudText::Get(TEXT("ui.cook.ready"));
+		break;
+	case LyudKitchen::EPot::Over:
+		Want = LyudText::Get(TEXT("ui.cook.over"));
+		break;
+	case LyudKitchen::EPot::Burnt:
+		Want = LyudText::Get(TEXT("ui.cook.burnt"));
+		break;
+	default:
+		break;
+	}
+	if (!Page)
+	{
+		SetPrompt(Want);
 	}
 }
 
@@ -629,10 +774,13 @@ void ULyudKitchen::TakeOffNow()
 	const LyudKitchen::FRecipe& R = LyudKitchen::Recipes()[(size_t)Recipe];
 	const FString Name = RecipeName(R).ToString();
 	const LyudKitchen::FResult Out = LyudKitchen::TakeOff(*Pot);
+	PotBackItems.Reset();
+	PotBackSpecies.Reset();
+	PotBackGrams.Reset();
 	SetPrompt(FText::GetEmpty());
 	ULyudCityThings* Things = ULyudCityThings::Get(this);
 	ULyudQuests* Quests = ULyudQuests::Get(this);
-	UE_LOG(LogLyudKitchen, Display, TEXT("KITCHEN off the fire: %s quality %d x%d"), *KStr(R.Id), Out.Quality, Out.Count);
+	UE_LOG(LogLyudKitchen, Display, TEXT("KITCHEN off the fire: %s quality %d x%d"), *LyudStr::Str(R.Id), Out.Quality, Out.Count);
 	if (!Out.bOk)
 	{
 		Toast(LyudText::Get(TEXT("ui.cook.result.0")));
@@ -648,7 +796,7 @@ void ULyudKitchen::TakeOffNow()
 	}
 	if (ULyudInventory* Inv = ULyudInventory::Get(this))
 	{
-		Inv->Add(FName(*KStr(Out.Dish)), Out.Count);
+		Inv->Add(FName(*LyudStr::Str(Out.Dish)), Out.Count);
 	}
 	Toast(LyudText::Get(FString::Printf(TEXT("ui.cook.result.%d"), FMath::Clamp(Out.Quality, 1, 3)), { FStringFormatArg(Name), FStringFormatArg(Out.Count) }));
 	const int32 AllBits = (1 << static_cast<int32>(LyudKitchen::Recipes().size())) - 1;
@@ -664,7 +812,7 @@ void ULyudKitchen::TakeOffNow()
 	}
 	if (Things)
 	{
-		Things->GiveStamp(TEXT("cook/") + KStr(R.Id));
+		Things->GiveStamp(TEXT("cook/") + LyudStr::Str(R.Id));
 		if (Out.Quality >= 3)
 		{
 			Things->GiveStamp(TEXT("cook/fine"));
@@ -685,7 +833,7 @@ void ULyudKitchen::TakeOffNow()
 		ULyudQuests::Notify(this, TEXT("cook"), TEXT("more"));
 	}
 	ULyudQuests::Notify(this, TEXT("cook"), TEXT("dish"));
-	ULyudQuests::Notify(this, TEXT("cook"), KStr(R.Id));
+	ULyudQuests::Notify(this, TEXT("cook"), LyudStr::Str(R.Id));
 	// a recipe the town taught him (quest "kitchen_recipes": cook what people showed him)
 	if (!R.Learn.empty())
 	{
@@ -700,7 +848,7 @@ int32 ULyudKitchen::VegOffer(int32* OutRoubles) const
 	const int32 Left = LyudKitchen::VegPerDay - (VegDay == Today() ? VegTaken : 0);
 	int Roubles = 0;
 	int32 Things = 0;
-	for (const LyudKitchen::FVegPick& P : LyudKitchen::VegOffer([this](const std::string& Item) { return Held(KStr(Item)); }, Left, Roubles))
+	for (const LyudKitchen::FVegPick& P : LyudKitchen::VegOffer([this](const std::string& Item) { return Held(LyudStr::Str(Item)); }, Left, Roubles))
 	{
 		Things += P.Count;
 	}
@@ -726,9 +874,9 @@ int32 ULyudKitchen::SellVeg()
 	}
 	int Roubles = 0;
 	int32 Got = 0;
-	for (const LyudKitchen::FVegPick& P : LyudKitchen::VegOffer([this](const std::string& Item) { return Held(KStr(Item)); }, LyudKitchen::VegPerDay - VegTaken, Roubles))
+	for (const LyudKitchen::FVegPick& P : LyudKitchen::VegOffer([this](const std::string& Item) { return Held(LyudStr::Str(Item)); }, LyudKitchen::VegPerDay - VegTaken, Roubles))
 	{
-		if (Inv->Remove(FName(*KStr(P.Item)), P.Count))
+		if (Inv->Remove(FName(*LyudStr::Str(P.Item)), P.Count))
 		{
 			Got += P.Roubles;
 			VegTaken += P.Count;
@@ -762,7 +910,7 @@ FString ULyudKitchen::Report() const
 		Spots.Num(), NearSpot, Dishes, CookedBits, Burnt, VegDay == Today() ? VegTaken : 0, VegRoubles);
 	if (Pot && Pot->Busy())
 	{
-		Out += FString::Printf(TEXT("; on the fire %s %.1f s state %d hit %d missed %d"), *KStr(LyudKitchen::Recipes()[(size_t)Pot->Recipe].Id), Pot->T,
+		Out += FString::Printf(TEXT("; on the fire %s %.1f s state %d hit %d missed %d"), *LyudStr::Str(LyudKitchen::Recipes()[(size_t)Pot->Recipe].Id), Pot->T,
 			static_cast<int32>(Pot->State), Pot->Hit, Pot->Missed);
 	}
 	return Out;
@@ -776,7 +924,7 @@ void ULyudKitchen::DevOpen()
 bool ULyudKitchen::DevCook(const FString& Recipe)
 {
 	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
-	return Pawn && Start(LyudKitchen::FindRecipe(KStd(Recipe)), 1, -1, Pawn->GetActorLocation());
+	return Pawn && Start(LyudKitchen::FindRecipe(LyudStr::Std(Recipe)), 1, -1, Pawn->GetActorLocation());
 }
 
 void ULyudKitchen::DevFinish()
@@ -790,9 +938,9 @@ void ULyudKitchen::DevFinish()
 		const std::vector<LyudKitchen::FRecipe>& All = LyudKitchen::Recipes();
 		for (size_t R = 0; R < All.size() && !Pot->Busy(); ++R)
 		{
-			if (LyudKitchen::Missing(All[R], [this](const std::string& Item) { return Held(KStr(Item)); }).empty())
+			if (LyudKitchen::Missing(All[R], [this](const std::string& Item) { return Held(LyudStr::Str(Item)); }).empty())
 			{
-				DevCook(KStr(All[R].Id));
+				DevCook(LyudStr::Str(All[R].Id));
 			}
 		}
 	}
@@ -851,7 +999,7 @@ void ULyudKitchen::DevKit()
 		{
 			if (!R.Learn.empty())
 			{
-				Things->GiveStamp(KStr(R.Learn));
+				Things->GiveStamp(LyudStr::Str(R.Learn));
 			}
 		}
 	}

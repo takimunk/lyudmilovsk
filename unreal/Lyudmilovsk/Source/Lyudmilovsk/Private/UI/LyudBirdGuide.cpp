@@ -166,15 +166,36 @@ public:
 	void Construct(const FArguments& InArgs)
 	{
 		Screen = InArgs._Screen;
-		static const FSlateRoundedBoxBrush Page(GuidePaper, 8.f, FLinearColor(0.3f, 0.36f, 0.3f), 2.f);
-		static const FSlateRoundedBoxBrush Frame(FLinearColor(0.f, 0.f, 0.f, 0.f), 2.f, GuideInk, 2.f);
-		Legend = SNew(SVerticalBox);
-		RebuildLegend();
+		BuildPage();
 		RegisterActiveTimer(0.5f, FWidgetActiveTimerDelegate::CreateLambda([this](double, float)
 		{
+			// the language changed in the menu (F10 over the open guide): the printed headings follow it, not only the list
+			if (PageLanguage != LyudText::Language())
+			{
+				BuildPage();
+			}
 			RebuildLegend();
 			return EActiveTimerReturnType::Continue;
 		}));
+	}
+
+private:
+	TWeakObjectPtr<ULyudGameScreen> Screen;
+	TSharedPtr<SVerticalBox> Legend;
+	/** What the legend shows now (language and rows), to rebuild it only when that changes. */
+	FString LegendShown;
+	bool bLegendBuilt = false;
+	/** The language the page's headings were printed in. */
+	FString PageLanguage;
+
+	void BuildPage()
+	{
+		PageLanguage = LyudText::Language();
+		static const FSlateRoundedBoxBrush Page(GuidePaper, 8.f, FLinearColor(0.3f, 0.36f, 0.3f), 2.f);
+		static const FSlateRoundedBoxBrush Frame(FLinearColor(0.f, 0.f, 0.f, 0.f), 2.f, GuideInk, 2.f);
+		Legend = SNew(SVerticalBox);
+		bLegendBuilt = false;
+		RebuildLegend();
 		const int32 R = FMath::RoundToInt(ULyudBirdGuide::Radius());
 		ChildSlot
 		[
@@ -225,13 +246,6 @@ public:
 			]
 		];
 	}
-
-private:
-	TWeakObjectPtr<ULyudGameScreen> Screen;
-	TSharedPtr<SVerticalBox> Legend;
-	/** What the legend shows now (language and rows), to rebuild it only when that changes. */
-	FString LegendShown;
-	bool bLegendBuilt = false;
 
 	void RebuildLegend()
 	{
@@ -379,6 +393,11 @@ void ULyudBirdGuideScreen::Open()
 	Viewport->AddViewportWidgetContent(Page.ToSharedRef(), 65);
 	OpenedFrame = GFrameCounter;
 	Lock(true);
+	// the guide's keys are its own: E under it must not run the town's thing the hero stands at
+	if (ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(World))
+	{
+		ScreenUI->SetExternalScreen(this);
+	}
 }
 
 void ULyudBirdGuideScreen::Close()
@@ -395,6 +414,10 @@ void ULyudBirdGuideScreen::Close()
 		}
 	}
 	Page.Reset();
+	if (ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(GetWorld()))
+	{
+		ScreenUI->SetExternalScreen(nullptr);
+	}
 	Lock(false);
 }
 
@@ -420,8 +443,11 @@ void ULyudBirdGuideScreen::Tick(float)
 	}
 	if (bB && !UGameplayStatics::IsGamePaused(World))
 	{
+		// (nor while another system holds the walk: a seat's cutscene, a scripted move, a naming box being typed in; nor
+		// while the hand is busy or another page shut on this very key)
 		const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
-		if (!(Menu && Menu->IsOpen()))
+		const ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(World);
+		if (!(Menu && Menu->IsOpen()) && ScreenUI && ScreenUI->CanOpen(false) && !PC->IsMoveInputIgnored())
 		{
 			Open();
 		}

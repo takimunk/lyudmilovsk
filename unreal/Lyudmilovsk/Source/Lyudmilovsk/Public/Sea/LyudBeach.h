@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudBeach.generated.h"
 
 class AActor;
@@ -62,6 +63,9 @@ public:
 	/** The day (days since 2000) the picked cells are of, and the cells of the waterline already emptied that day. */
 	UPROPERTY(SaveGame) int32 PickDay = 0;
 	UPROPERTY(SaveGame) TArray<int32> Picked;
+	/** The day the shingle's spots were searched for flat stones, and how many stones each spot (cell key) has given that day. */
+	UPROPERTY(SaveGame) int32 SearchDay = 0;
+	UPROPERTY(SaveGame) TMap<int64, int32> Searched;
 
 	/** A new game: an empty book. */
 	void Reset();
@@ -90,7 +94,7 @@ public:
  * lyud.Beach.Race, lyud.Beach.Storm <0..1|-1>, lyud.Beach.Reset.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudBeach : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudBeach : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -110,6 +114,8 @@ public:
 	bool CastleHere(float Work);
 	bool RaceNow();
 	void SetStorm(float Score) { StormOverride = Score; FindsKey = 0; }
+	/** Whether G is the stone skip's now (at the waterline facing the water with a stone, or the arm swinging): other G uses give way. */
+	bool TakesG() const;
 
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override
@@ -138,6 +144,11 @@ private:
 		FVector At = FVector::ZeroVector;
 		FVector Buoy = FVector::ZeroVector;
 		bool bPlaced = false;
+		/** The bed under the buoy (a long complex multi-trace, the same every frame): found once, looked for again
+		 *  at most once a second while it is not. */
+		float BuoyGroundZ = 0.f;
+		bool bBuoyGround = false;
+		float BuoyGroundRetry = 0.f;
 	};
 
 	void SlowTick(AHeroCharacter& Hero, ALyudSea& Sea, float Dt);
@@ -187,8 +198,6 @@ private:
 	float EHeld = 0.f;
 	bool bBuilding = false;
 	float SearchLeft = -1.f;
-	TMap<uint64, int32> Tries;
-	int32 TriesDay = 0;
 
 	// the throw
 	bool bSwinging = false;

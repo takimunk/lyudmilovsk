@@ -264,49 +264,6 @@ def join(name, objs, coll):
     return obj
 
 
-def stone_mat(name, base, alt, axes, brick_w, row_h):
-    """Procedural stone blocks; `axes` picks which object coords feed the pattern."""
-    m = bpy.data.materials.get(name)
-    if m:
-        return m
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    nt = m.node_tree
-    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-    bsdf.inputs["Roughness"].default_value = 0.9
-    coord = nt.nodes.new("ShaderNodeTexCoord")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    comb = nt.nodes.new("ShaderNodeCombineXYZ")
-    nt.links.new(coord.outputs["Object"], sep.inputs[0])
-    nt.links.new(sep.outputs[axes[0]], comb.inputs[0])
-    nt.links.new(sep.outputs[axes[1]], comb.inputs[1])
-    brick = nt.nodes.new("ShaderNodeTexBrick")
-    brick.inputs["Color1"].default_value = (*base, 1)
-    brick.inputs["Color2"].default_value = (*alt, 1)
-    brick.inputs["Mortar"].default_value = (0.08, 0.06, 0.045, 1)
-    brick.inputs["Scale"].default_value = 1.0
-    brick.inputs["Mortar Size"].default_value = 0.012
-    brick.inputs["Brick Width"].default_value = brick_w
-    brick.inputs["Row Height"].default_value = row_h
-    brick.offset = 0.5
-    nt.links.new(comb.outputs[0], brick.inputs["Vector"])
-    noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 3.0
-    nt.links.new(coord.outputs["Object"], noise.inputs["Vector"])
-    mix = nt.nodes.new("ShaderNodeMix")
-    mix.data_type = "RGBA"
-    mix.blend_type = "MULTIPLY"
-    mix.inputs["Factor"].default_value = 0.35
-    nt.links.new(brick.outputs["Color"], mix.inputs["A"])
-    nt.links.new(noise.outputs["Color"], mix.inputs["B"])
-    nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
-    bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.4
-    nt.links.new(brick.outputs["Fac"], bump.inputs["Height"])
-    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
-    return m
-
-
 def _link(obj, parent, coll):
     (coll or bpy.context.scene.collection).objects.link(obj)
     if parent:

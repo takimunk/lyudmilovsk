@@ -133,10 +133,9 @@ def render_one(path, name):
 
 def sheet(paths):
     try:
-        from PIL import Image  # noqa: F401
+        from PIL import Image, ImageDraw
     except ImportError:
         return
-    from PIL import Image, ImageDraw
     w, h = 480, 320
     cols = 4
     rows = (len(paths) + cols - 1) // cols

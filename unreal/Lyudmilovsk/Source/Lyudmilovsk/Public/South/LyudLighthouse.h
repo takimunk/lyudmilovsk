@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "North/LyudNorth.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudLighthouse.generated.h"
 
 class AHeroCharacter;
@@ -161,7 +162,7 @@ private:
  * lyud.Lighthouse.Log [days back] (prints a page), lyud.Lighthouse.Goto base|gallery.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudLighthouseSubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudLighthouseSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

@@ -7,6 +7,7 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudFishing.generated.h"
 
 namespace LyudFishing { class FSession; }
@@ -237,7 +238,7 @@ private:
  * lyud.Fish.Hook <Species> (one on the line now), lyud.Fish.Log. Log lines "FISHING ..." for tests.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudFishing : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudFishing : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -355,6 +356,12 @@ private:
 	float ShowLeft = -1.f;
 	float ShowGrams = 0.f, ShowCm = 0.f;
 	FName ShowSpecies;
+	/** A small fish just landed lies by the hero's feet for a while, where a herring gull may snatch it (the bird habit
+	 *  gull_snatch, UBirdLifeSubsystem::AddMorsel): its morsel id (-1: none), how long it lies there, its item. */
+	int32 GullMorsel = -1;
+	float GullMorselLeft = 0.f;
+	FName GullFish, GullSpecies;
+	void UpdateGullMorsel(float DeltaTime);
 	float FishWriggle = 0.f;
 	FVector EndPos = FVector::ZeroVector;
 	FName ForcedHook;

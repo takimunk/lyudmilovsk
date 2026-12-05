@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudFishBook.generated.h"
 
 class SWidget;
@@ -14,7 +15,7 @@ class SWidget;
  * Console: lyud.Fish.Book [close] (gives the book if missing).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudFishBookScreen : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudFishBookScreen : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudGarden.generated.h"
 
 class AActor;
@@ -34,7 +35,7 @@ namespace LyudWeather { class FChain; class FSeason; }
  * Developer mode: "garden".
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudGarden : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudGarden : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 

@@ -64,11 +64,6 @@
   "en": "Someone has put a radio on a windowsill. Whitewashing goes faster to a march.",
   "ja": "誰かが窓辺でラジオをつけた。行進曲だと塗るのが速くなる。"
  },
- "city.street.whitewash.done": {
-  "ru": "Сегодня я уже побелил своё. Дальше справятся без меня.",
-  "en": "I've done my share of whitewashing today. They'll manage the rest without me.",
-  "ja": "今日の分はもう塗った。あとはみんなでやってくれる。"
- },
  "city.street.rake.prompt": {
   "ru": "E — помочь сгрести листья",
   "en": "E — help rake the leaves",
@@ -88,16 +83,6 @@
   "ru": "Клён сбросил всё за одну ночь. Под листьями нашлась чья-то варежка.",
   "en": "The maple dropped everything in one night. Under the leaves there's somebody's mitten.",
   "ja": "カエデが一晩で葉を全部落とした。落ち葉の下から誰かの手袋が出てきた。"
- },
- "city.street.rake.done": {
-  "ru": "Двор и так чистый. Грабли отдыхают у стены.",
-  "en": "The yard is clean already. The rake is resting against the wall.",
-  "ja": "中庭はもうきれい。熊手は壁にもたれて休んでる。"
- },
- "city.street.dominoes.prompt": {
-  "ru": "E — сесть забить козла",
-  "en": "E — sit in for a game of dominoes",
-  "ja": "E：座ってドミノに入る"
  },
  "city.street.dominoes.1": {
   "ru": "Костяшки щёлкают по фанере. «Рыба!» — и все смеются, хотя проиграл я.",

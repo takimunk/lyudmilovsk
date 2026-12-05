@@ -14,7 +14,6 @@ What the game relies on (and so what is checked):
  - PeopleSim walks the town on town_places' levels and stairs (bottom on the lower terrace, top on the upper).
  - city_mesh.py / import_city.py build the walls, stairs and buildings where the plan says.
 """
-import glob
 import json
 import math
 import os

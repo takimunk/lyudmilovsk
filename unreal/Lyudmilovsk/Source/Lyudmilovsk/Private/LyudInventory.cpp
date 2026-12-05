@@ -471,11 +471,22 @@ namespace
 			D.Add(I);
 		}
 		// finds: what the crows, jackdaws and jays drop, hide or bring the player (UCorvidLifeSubsystem, docs/corvids.md)
-		for (const TCHAR* Find : { TEXT("find_acorn"), TEXT("find_hazelnut"), TEXT("find_walnut"), TEXT("find_pinecone"), TEXT("find_mussel"),
-			TEXT("find_bottlecap"), TEXT("find_foil"), TEXT("find_ring"), TEXT("find_button"), TEXT("find_coin"), TEXT("find_key"), TEXT("find_seaglass") })
+		for (const TCHAR* Find : { TEXT("find_pinecone"), TEXT("find_bottlecap"), TEXT("find_foil"), TEXT("find_ring"),
+			TEXT("find_button"), TEXT("find_coin"), TEXT("find_key"), TEXT("find_seaglass") })
 		{
 			FLyudItemDef I;
 			I.Id = Find;
+			I.Radius = 1.5f;
+			D.Add(I);
+		}
+		// the edible finds are a bird's feed: held in the hand, offered on the palm (F) or thrown down (G), one find a handful
+		// (who likes them: Content/BirdsData/feeds.json; a gift of a few, so feeding stays as it was, docs/bird_taming.md)
+		for (const TCHAR* FindFeed : { TEXT("find_acorn"), TEXT("find_hazelnut"), TEXT("find_walnut"), TEXT("find_mussel") })
+		{
+			FLyudItemDef I;
+			I.Id = FindFeed;
+			I.Kind = ELyudItemKind::Feed;
+			I.Slot = ELyudEquipSlot::Hand;
 			I.Radius = 1.5f;
 			D.Add(I);
 		}
@@ -501,7 +512,23 @@ FText ULyudInventory::ItemDescription(FName Id)
 
 const FLyudItemDef* ULyudInventory::FindDef(FName Id)
 {
-	return AllDefs().FindByPredicate([Id](const FLyudItemDef& D) { return D.Id == Id; });
+	// by id in a map made once with the table (~250 items; asked every frame by the food, the feeder, the hand-held things,
+	// SlotOf for each worn thing): the first of a duplicated id wins, as the walk over the table had it
+	static const TMap<FName, int32> Index = []()
+	{
+		TMap<FName, int32> Out;
+		const TArray<FLyudItemDef>& Defs = AllDefs();
+		for (int32 I = 0; I < Defs.Num(); ++I)
+		{
+			if (!Out.Contains(Defs[I].Id))
+			{
+				Out.Add(Defs[I].Id, I);
+			}
+		}
+		return Out;
+	}();
+	const int32* I = Index.Find(Id);
+	return I ? &AllDefs()[*I] : nullptr;
 }
 
 // ------------------------------------------------------------------ the pocket
@@ -551,18 +578,21 @@ void ULyudInventory::Reset()
 	OnChanged.Broadcast();
 }
 
-void ULyudInventory::Add(FName Id, int32 N)
+void ULyudInventory::Add(FName Id, int32 N, bool bReport)
 {
 	if (N > 0)
 	{
 		Counts.FindOrAdd(Id) += N;
 		OnChanged.Broadcast();
 		OnAdded.Broadcast(Id, N);
-		ULyudQuests::Notify(this, TEXT("get"), Id.ToString(), N);
+		if (bReport)
+		{
+			ULyudQuests::Notify(this, TEXT("get"), Id.ToString(), N);
+		}
 	}
 }
 
-bool ULyudInventory::Remove(FName Id, int32 N)
+bool ULyudInventory::Remove(FName Id, int32 N, bool bReport)
 {
 	int32* C = Counts.Find(Id);
 	if (!C || *C < N)
@@ -581,7 +611,10 @@ bool ULyudInventory::Remove(FName Id, int32 N)
 		Worn.Remove(Id);
 	}
 	OnChanged.Broadcast();
-	ULyudQuests::Notify(this, TEXT("use"), Id.ToString(), N);
+	if (bReport)
+	{
+		ULyudQuests::Notify(this, TEXT("use"), Id.ToString(), N);
+	}
 	return true;
 }
 
@@ -740,7 +773,15 @@ public:
 		];
 	}
 
-	void SetText(const FText& T) { Label->SetText(T); }
+	void SetText(const FText& T)
+	{
+		// Many prompts are handed over again every frame while the hero stands in reach, each time a freshly built FText:
+		// keep the current one when the words are the same, so the label is not re-measured and re-laid out every frame.
+		if (!Label->GetText().ToString().Equals(T.ToString(), ESearchCase::CaseSensitive))
+		{
+			Label->SetText(T);
+		}
+	}
 
 private:
 	TSharedPtr<STextBlock> Label;
@@ -1184,7 +1225,8 @@ void ULyudInventoryUI::OpenShop(const FText& Title, const TArray<FLyudShopGood>&
 bool ULyudInventoryUI::BuyShopGood(int32 Index)
 {
 	ULyudInventory* Inv = ULyudInventory::Get(GetWorld());
-	if (!Inv || !bShop || !ShopGoods.IsValidIndex(Index) || !Inv->Spend(ShopGoods[Index].Price))
+	// a good of no units (a data slip) takes no money: Add would give nothing for it
+	if (!Inv || !bShop || !ShopGoods.IsValidIndex(Index) || ShopGoods[Index].Count < 1 || !Inv->Spend(ShopGoods[Index].Price))
 	{
 		return false;
 	}
@@ -1262,7 +1304,8 @@ void ULyudInventoryUI::SetPrompt(const UObject* Key, const FText& Text)
 	}
 	if (Text.IsEmpty())
 	{
-		if (PromptKey.Get() == Key && Prompt)
+		// The owner, or an owner that was destroyed without clearing its line (stale key).
+		if ((PromptKey.Get() == Key || PromptKey.IsStale()) && Prompt)
 		{
 			Viewport->RemoveViewportWidgetContent(Prompt.ToSharedRef());
 			Prompt.Reset();
@@ -1288,23 +1331,43 @@ UTexture2D* ULyudInventoryUI::IconTexture(FName Id)
 
 const FSlateBrush* ULyudInventoryUI::IconBrush(FName Id)
 {
+	// the icons carry words (/Inventory/Localized/<lang>/): the language was switched in the settings, so every brush handed
+	// out so far is refilled in place (widgets keep pointers to them) with the new language's picture
+	auto FillBrush = [this](FName ItemId, FSlateBrush& Target)
+	{
+		if (UTexture2D* Tex = LyudText::LoadTexture(TEXT("Inventory"), FString(TEXT("T_Icon_")) + ItemId.ToString()))
+		{
+			Icons.Add(ItemId, Tex);
+			Target.SetResourceObject(Tex);
+			Target.TintColor = FSlateColor(FLinearColor::White);
+			Target.DrawAs = ESlateBrushDrawType::Image;
+		}
+		else
+		{
+			Icons.Remove(ItemId);
+			Target.SetResourceObject(nullptr);
+			Target.TintColor = FLinearColor(0.3f, 0.3f, 0.35f, 1.f);
+			Target.DrawAs = ESlateBrushDrawType::Box;
+		}
+	};
+	if (IconLanguage != LyudText::Language())
+	{
+		IconLanguage = LyudText::Language();
+		for (const TPair<FName, TSharedPtr<FSlateBrush>>& Pair : Brushes)
+		{
+			if (Pair.Value)
+			{
+				FillBrush(Pair.Key, *Pair.Value);
+			}
+		}
+	}
 	if (const TSharedPtr<FSlateBrush>* B = Brushes.Find(Id))
 	{
 		return B->Get();
 	}
 	TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
 	Brush->ImageSize = FVector2D(80.f, 80.f);
-	UTexture2D* Tex = LyudText::LoadTexture(TEXT("Inventory"), FString(TEXT("T_Icon_")) + Id.ToString());
-	if (Tex)
-	{
-		Icons.Add(Id, Tex);
-		Brush->SetResourceObject(Tex);
-	}
-	else
-	{
-		Brush->TintColor = FLinearColor(0.3f, 0.3f, 0.35f, 1.f);
-		Brush->DrawAs = ESlateBrushDrawType::Box;
-	}
+	FillBrush(Id, *Brush);
 	Brushes.Add(Id, Brush);
 	return Brush.Get();
 }
@@ -1444,9 +1507,9 @@ void ULyudInventoryUI::Use(FName Id)
 		{
 			R->Stow([Self, Id, Leaves]()
 			{
-				if (ULyudInventory* I = Self.IsValid() ? ULyudInventory::Get(Self.Get()) : nullptr)
+				// gone from the pocket meanwhile (given away, sold): no "eat" and no empty bottle out of nothing
+				if (ULyudInventory* I = Self.IsValid() ? ULyudInventory::Get(Self.Get()) : nullptr; I && I->Remove(Id))
 				{
-					I->Remove(Id);
 					// drunk or eaten to the end ("use" is sent for anything that leaves the pocket, a thing handed over too)
 					ULyudQuests::Notify(I, TEXT("eat"), Id.ToString());
 					if (!Leaves.IsNone())
@@ -1457,17 +1520,23 @@ void ULyudInventoryUI::Use(FName Id)
 			});
 		}
 	};
-	bUsing = true;
+	bool bStarted = false;
 	if (Def->Kind == ELyudItemKind::Drink)
 	{
-		Reach->Drink(Item, 4.5f,
+		bStarted = Reach->Drink(Item, 4.5f,
 			[WeakHeld](float Left) { if (ABottleItem* B = Cast<ABottleItem>(WeakHeld.Get())) { B->SetLevel(Left); } },
 			Consumed);
 	}
 	else
 	{
 		const FVector Scale0 = Held->GetActorScale3D();
-		Reach->Eat(Item, 3, [WeakHeld, Scale0](float Left) { if (AActor* A = WeakHeld.Get()) { A->SetActorScale3D(Scale0 * FMath::Lerp(0.55f, 1.f, Left)); } }, Consumed);
+		bStarted = Reach->Eat(Item, 3, [WeakHeld, Scale0](float Left) { if (AActor* A = WeakHeld.Get()) { A->SetActorScale3D(Scale0 * FMath::Lerp(0.55f, 1.f, Left)); } }, Consumed);
+	}
+	bUsing = bStarted;
+	if (!bStarted)
+	{
+		// the hand never took it: no bottle left hanging in the air in front of the hero
+		Held->Destroy();
 	}
 }
 

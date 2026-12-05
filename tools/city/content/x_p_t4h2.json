@@ -32,26 +32,20 @@
      "k": "city.rcb.abacus.3",
      "h": [
       17,
-      20
-     ]
-    },
-    {
-     "k": "city.rcb.abacus.4",
-     "h": [
-      20,
       9
      ]
     }
    ],
    "sound": "ring_clink",
-   "minutes": 2
+   "minutes": 2,
+   "closed": "rcb_abacus_closed"
   },
   "rcb_goods_day": {
    "prompt": "city.rcb.goods_day.prompt",
    "lines": [
     {
      "k": "city.rcb.goods_day.1",
-     "d": "mon"
+     "d": "mon,sun"
     },
     {
      "k": "city.rcb.goods_day.2",
@@ -72,13 +66,10 @@
     {
      "k": "city.rcb.goods_day.6",
      "d": "sat"
-    },
-    {
-     "k": "city.rcb.goods_day.7",
-     "d": "sun"
     }
    ],
-   "minutes": 1
+   "minutes": 1,
+   "closed": "rcb_goods_day_closed"
   },
   "rcb_bread": {
    "prompt": "city.rcb.bread.prompt",
@@ -101,18 +92,12 @@
      "k": "city.rcb.bread.3",
      "h": [
       16,
-      20
-     ]
-    },
-    {
-     "k": "city.rcb.bread.4",
-     "h": [
-      20,
       9
      ]
     }
    ],
-   "minutes": 2
+   "minutes": 2,
+   "closed": "rcb_bread_closed"
   },
   "rcb_deposit": {
    "prompt": "city.rcb.deposit.prompt",
@@ -152,19 +137,13 @@
      "k": "city.rcb.radio.4",
      "h": [
       17,
-      20
-     ]
-    },
-    {
-     "k": "city.rcb.radio.5",
-     "h": [
-      20,
       9
      ]
     }
    ],
    "sound": "radio_tune",
-   "minutes": 2
+   "minutes": 2,
+   "closed": "rcb_radio_closed"
   },
   "rcb_wash": {
    "prompt": "city.rcb.wash.prompt",
@@ -187,13 +166,6 @@
      "k": "city.rcb.wash.3",
      "h": [
       18,
-      22
-     ]
-    },
-    {
-     "k": "city.rcb.wash.4",
-     "h": [
-      22,
       7
      ]
     }
@@ -201,7 +173,8 @@
    "price": 3,
    "minutes": 40,
    "fade": true,
-   "sound": "washer_hum"
+   "sound": "washer_hum",
+   "closed": "rcb_wash_closed"
   },
   "rcb_fold": {
    "prompt": "city.rcb.fold.prompt",
@@ -550,7 +523,7 @@
     {
      "k": "city.rcb.shelf.dairy.3",
      "h": [
-      20,
+      19,
       9
      ]
     }
@@ -579,7 +552,7 @@
     {
      "k": "city.rcb.shelf.bakery.3",
      "h": [
-      20,
+      19,
       9
      ]
     }
@@ -608,7 +581,7 @@
     {
      "k": "city.rcb.shelf.hardware.3",
      "h": [
-      20,
+      19,
       9
      ]
     }
@@ -637,7 +610,7 @@
     {
      "k": "city.rcb.shelf.drinks.3",
      "h": [
-      20,
+      19,
       9
      ]
     }
@@ -681,17 +654,11 @@
      "k": "city.rcb.soap.1",
      "h": [
       7,
-      22
-     ]
-    },
-    {
-     "k": "city.rcb.soap.2",
-     "h": [
-      22,
       7
      ]
     }
-   ]
+   ],
+   "closed": "rcb_soap_closed"
   },
   "rcb_dryer": {
    "like": "look_misc",
@@ -916,6 +883,105 @@
       19,
       6
      ]
+    }
+   ]
+  },
+  "rcb_goods_day_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.rcb.goods_day.7",
+     "d": "sun"
+    },
+    {
+     "k": "city.rcb.closed.dark"
+    }
+   ]
+  },
+  "rcb_abacus_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.rcb.abacus.4",
+     "h": [
+      20,
+      9
+     ]
+    },
+    {
+     "k": "city.rcb.closed.dark"
+    }
+   ]
+  },
+  "rcb_bread_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.rcb.bread.4",
+     "h": [
+      20,
+      9
+     ]
+    },
+    {
+     "k": "city.rcb.closed.dark"
+    }
+   ]
+  },
+  "rcb_radio_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.rcb.radio.5",
+     "h": [
+      20,
+      9
+     ]
+    },
+    {
+     "k": "city.rcb.closed.machine"
+    }
+   ]
+  },
+  "rcb_soap_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.rcb.soap.2",
+     "h": [
+      22,
+      7
+     ]
+    },
+    {
+     "k": "city.rcb.closed.dark"
+    }
+   ]
+  },
+  "rcb_wash_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.rcb.wash.4",
+     "h": [
+      22,
+      7
+     ]
+    },
+    {
+     "k": "city.rcb.closed.machine"
     }
    ]
   }

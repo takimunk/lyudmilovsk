@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudFestival.generated.h"
 
 namespace LyudFest { class FCalendar; }
@@ -71,7 +72,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FLyudFestivalEvent, FName, Festival
  * Saved: which triggers fired when. Console: lyud.Festival.List / Report / Go <id> [phase] / Fire <trigger>; lyud.Festivals 0 off.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudFestivalSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudFestivalSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -124,6 +125,12 @@ public:
 	UPROPERTY(SaveGame) TArray<FString> FiredTriggers;
 	/** Saved: the days whose "today" note was shown (YYYY-MM-DD|id), so a reload doesn't repeat it. */
 	UPROPERTY(SaveGame) TArray<FString> Announced;
+	/** Saved: the hero's festival day (YYYY-MM-DD) with his Tanabata wish tied and lanterns let go that night, so a reload gives neither again. */
+	UPROPERTY(SaveGame) FString SavedHeroDay;
+	UPROPERTY(SaveGame) bool bSavedWished = false;
+	UPROPERTY(SaveGame) int32 SavedLanterns = 0;
+	/** Saved: today's hero events already sent ("day|event|target": the quest's start, visits, shows watched), so a reload doesn't send them again. */
+	UPROPERTY(SaveGame) TArray<FString> SavedHeroEvents;
 
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
@@ -193,7 +200,7 @@ private:
 	void TickHero(float DeltaTime);
 	/** Seconds the hero has spent watching each show now running (festival.phase.show). */
 	TMap<FName, float> Watched;
-	/** Quest events already sent this festival day ("day|event|target"). */
+	/** Quest events already sent this festival day ("day|event|target"); emptied when the day changes. */
 	TSet<FString> HeroEvents;
 	/** Today's date key for the hero's events (set by Update, so the frame's code builds no strings), and the
 	 *  venue visits / shows watched already sent today (by festival.phase / festival.phase.show). */
@@ -203,6 +210,8 @@ private:
 	/** Festivals whose quest was told to start today (the "festival" event, sent once when its day begins). */
 	TSet<FName> QuestStarted;
 	int32 PromptKind = 0;
+	/** The language the shown prompt was built in (a switch rebuilds it). */
+	FString PromptLanguage;
 	TWeakObjectPtr<class ANpcTalkDirector> TalkDirector;
 	bool HeroWished = false;
 	int32 HeroLanternsTonight = 0;
@@ -361,12 +370,21 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	/** How many have fallen so far (the hero's wish: the first one he sees). */
 	int32 NumFallen() const { return Fallen; }
+	/** Where the last one started, and which way it ran (world). */
+	FVector LastFrom() const { return From; }
+	FVector LastDir() const { return Dir; }
+	/** The real sky's shower (ALyudSkyEvents, docs/sky_events.md): until InEndsAt, one every MeanGap seconds on average,
+	 *  streaking away from the radiant (a world unit vector; zero: the festival's north-east). Keeps the streak's mesh. */
+	void Configure(double InEndsAt, const FVector& InRadiant, float InMeanGap);
 
 private:
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Streak;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Glow;
 	double EndsAt = 0.0;
 	float Next = 3.f, T = -1.f, Life = 0.8f;
+	/** The festival's: one every 4-26 s from the north-east. */
+	FVector Radiant = FVector(-0.5f, 0.6f, 0.6f).GetSafeNormal();
+	float MeanGap = 15.f;
 	FVector From, Dir;
 	float Length = 0.f;
 	int32 Fallen = 0;

@@ -1,5 +1,6 @@
 #include "UI/LyudQuests.h"
 #include "People/LyudTownRumours.h"
+#include "People/LyudHandOff.h"
 #include "UI/LyudDayLog.h"
 
 #include "Dev/LyudDev.h"
@@ -27,6 +28,8 @@ namespace
 		TArray<FLyudMapPlace> Places;
 		TArray<FLyudMapTrail> Trails;
 		FLyudMapFrame Frame;
+		/** Quests' index by id (FindDef: StageId is asked per remark, HandleEvent per active quest; ~200 quests). */
+		TMap<FName, int32> QuestIndex;
 	};
 
 	FQuestData& Data()
@@ -57,6 +60,16 @@ namespace
 		FLyudQuestObjective Out;
 		Out.Id = *O->GetStringField(TEXT("id"));
 		Out.Event = *O->GetStringField(TEXT("event"));
+		// "a|b": the alternatives split here once, not out of the name's text on every event for every objective
+		TArray<FString> Alts;
+		O->GetStringField(TEXT("event")).ParseIntoArray(Alts, TEXT("|"));
+		if (Alts.Num() > 1)
+		{
+			for (const FString& Alt : Alts)
+			{
+				Out.EventAlts.Add(*Alt);
+			}
+		}
 		O->TryGetStringField(TEXT("target"), Out.Target);
 		O->TryGetNumberField(TEXT("need"), Out.Need);
 		Out.Need = FMath::Max(1, Out.Need);
@@ -193,19 +206,21 @@ namespace
 				}
 			}
 		}
+		// the first of a duplicated id wins, as FindByPredicate had it
+		for (int32 QI = 0; QI < D.Quests.Num(); ++QI)
+		{
+			if (!D.QuestIndex.Contains(D.Quests[QI].Id))
+			{
+				D.QuestIndex.Add(D.Quests[QI].Id, QI);
+			}
+		}
 		UE_LOG(LogTemp, Log, TEXT("LyudQuests: %d quests, %d places, %d trails"), D.Quests.Num(), D.Places.Num(), D.Trails.Num());
 	}
 
-	/** An objective's event may list alternatives: "leave_computer|walk". */
-	bool EventMatches(FName Want, FName Got)
+	/** An objective's event may list alternatives: "leave_computer|walk" (split at load: EventAlts). */
+	bool EventMatches(const FLyudQuestObjective& Want, FName Got)
 	{
-		if (Want == Got)
-		{
-			return true;
-		}
-		TArray<FString> Alts;
-		Want.ToString().ParseIntoArray(Alts, TEXT("|"));
-		return Alts.Num() > 1 && Alts.Contains(Got.ToString());
+		return Want.Event == Got || (Want.EventAlts.Num() > 1 && Want.EventAlts.Contains(Got));
 	}
 
 	bool TargetMatches(const FString& Want, const FString& Got)
@@ -235,7 +250,7 @@ namespace
 		{
 			for (const FLyudQuestObjective& O : Def.Stages[Earlier].Objectives)
 			{
-				if (O.Event != TEXT("have") && EventMatches(O.Event, Event) && TargetMatches(O.Target, Target))
+				if (O.Event != TEXT("have") && EventMatches(O, Event) && TargetMatches(O.Target, Target))
 				{
 					return true;
 				}
@@ -253,7 +268,10 @@ const TArray<FLyudQuestDef>& ULyudQuests::Defs()
 
 const FLyudQuestDef* ULyudQuests::FindDef(FName Quest)
 {
-	return Defs().FindByPredicate([Quest](const FLyudQuestDef& D) { return D.Id == Quest; });
+	Load();
+	const FQuestData& D = Data();
+	const int32* Index = D.QuestIndex.Find(Quest);
+	return Index ? &D.Quests[*Index] : nullptr;
 }
 
 const TArray<FLyudMapPlace>& ULyudQuests::Places()
@@ -343,6 +361,10 @@ void ULyudQuests::Initialize(FSubsystemCollectionBase& Collection)
 		Saves->RegisterSaveObject(TEXT("Quests"), this);
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
 		{
+			// the places the hero stood in belong to the session left, not to the save: kept, a "reach" stage begun after
+			// the load counted a place he is no longer at (BeginStage), and the place he loads into was never reported
+			// (he was "already inside"). Cleared, the next position update reports where he really stands.
+			Inside.Reset();
 			// the save may be older than quests.json: keep each active quest on a real stage with one count per objective
 			for (FLyudQuestProgress& P : Progress)
 			{
@@ -353,6 +375,33 @@ void ULyudQuests::Initialize(FSubsystemCollectionBase& Collection)
 				}
 				P.Stage = FMath::Clamp(P.Stage, 0, Def->Stages.Num() - 1);
 				P.Counts.SetNumZeroed(Def->Stages[P.Stage].Objectives.Num());
+			}
+			// ...and a quest that a stage already finished in the save begins ("start" in its reward) but that the save has
+			// never seen (the start list grew with the data after the save: tq2_ukha after first_catch) is begun now; else
+			// nothing in play ever begins it. Collected first: Start adds records to Progress. No reward is paid again.
+			TArray<FName> Owed;
+			for (const FLyudQuestProgress& P : Progress)
+			{
+				const FLyudQuestDef* Def = FindDef(P.Quest);
+				if (!Def || P.State == ELyudQuestState::Inactive)
+				{
+					continue;
+				}
+				const int32 Finished = P.State == ELyudQuestState::Done ? Def->Stages.Num() : FMath::Min(P.Stage, Def->Stages.Num());
+				for (int32 SI = 0; SI < Finished; ++SI)
+				{
+					for (const FName& Q : Def->Stages[SI].StartQuests)
+					{
+						Owed.AddUnique(Q);
+					}
+				}
+			}
+			for (const FName& Q : Owed)
+			{
+				if (State(Q) == ELyudQuestState::Inactive && Start(Q))
+				{
+					UE_LOG(LogTemp, Log, TEXT("LyudQuests: %s begun after the load (a reward in the save begins it; the save predates that)"), *Q.ToString());
+				}
 			}
 			OnChanged.Broadcast();
 		});
@@ -603,22 +652,24 @@ void ULyudQuests::HandleEvent(FName Event, const FString& Target, int32 N)
 		const TTuple<FName, FString, int32> E = Queue[0];
 		Queue.RemoveAt(0);
 		UE_LOG(LogTemp, Log, TEXT("LyudQuests: event %s %s x%d"), *E.Get<0>().ToString(), *E.Get<1>(), E.Get<2>());
-		// quests that start on this event
-		for (const FLyudQuestDef& D : Defs())
-		{
-			if (!D.StartEvent.IsNone() && D.StartEvent == E.Get<0>() && TargetMatches(D.StartTarget, E.Get<1>()) && State(D.Id) == ELyudQuestState::Inactive)
-			{
-				bChanged |= Start(D.Id);
-			}
-		}
 		// a quest that a reward begins while this event is handled does not hear the event that paid the reward
-		// (the talk that ends one quest is not also the first talk of the next)
+		// (the talk that ends one quest is not also the first talk of the next). Taken before the quests that start on it
+		// begin: one of those may finish its first stage at once (Settle) and its reward begin yet another.
 		TSet<FName> Live;
 		for (const FLyudQuestProgress& QP : Progress)
 		{
 			if (QP.State == ELyudQuestState::Active)
 			{
 				Live.Add(QP.Quest);
+			}
+		}
+		// quests that start on this event (they do hear it: a talk that begins a quest is its first stage's talk too)
+		for (const FLyudQuestDef& D : Defs())
+		{
+			if (!D.StartEvent.IsNone() && D.StartEvent == E.Get<0>() && TargetMatches(D.StartTarget, E.Get<1>()) && State(D.Id) == ELyudQuestState::Inactive && Start(D.Id))
+			{
+				bChanged = true;
+				Live.Add(D.Id);
 			}
 		}
 		// the active ones' objectives (by index: a finished stage may add quests to Progress)
@@ -650,7 +701,7 @@ void ULyudQuests::HandleEvent(FName Event, const FString& Target, int32 N)
 				}
 				const bool bWanted = Def->Stages[Later].Objectives.ContainsByPredicate([&E](const FLyudQuestObjective& O)
 				{
-					return O.Event != TEXT("have") && EventMatches(O.Event, E.Get<0>()) && TargetMatches(O.Target, E.Get<1>());
+					return O.Event != TEXT("have") && EventMatches(O, E.Get<0>()) && TargetMatches(O.Target, E.Get<1>());
 				});
 				if (bWanted && !WaitedForBefore(*Def, Progress[QI].Stage, E.Get<0>(), E.Get<1>()))
 				{
@@ -685,7 +736,7 @@ void ULyudQuests::HandleEvent(FName Event, const FString& Target, int32 N)
 				// was counted by BeginStage already, and would count the same item a second time; so would a late "use" take
 				// away an item BeginStage never saw. A "get" reported without an item, by a test or the console, still adds.)
 				const ULyudInventory* HavePocket = bHave && !O.Target.Contains(TEXT("*")) && ULyudInventory::FindDef(*O.Target) ? ULyudInventory::Get(GetGameInstance()->GetWorld()) : nullptr;
-				if ((EventMatches(O.Event, E.Get<0>()) || (bHave && E.Get<0>() == TEXT("get"))) && TargetMatches(O.Target, E.Get<1>()))
+				if ((EventMatches(O, E.Get<0>()) || (bHave && E.Get<0>() == TEXT("get"))) && TargetMatches(O.Target, E.Get<1>()))
 				{
 					const int32 InPocket = HavePocket ? HavePocket->Count(*O.Target) : 0;
 					C = InPocket > 0 ? InPocket : C + E.Get<2>();
@@ -704,6 +755,11 @@ void ULyudQuests::HandleEvent(FName Event, const FString& Target, int32 N)
 					if (O.Target.Split(TEXT("@"), &BringItem, &BringTo) && BringTo == E.Get<1>() && Pocket && Pocket->Count(*BringItem) >= O.Need)
 					{
 						Pocket->Remove(*BringItem, O.Need);      // (its "use" event waits in the queue)
+						// shown: his hand holds it out to the one he talks to and it passes into theirs (only the look)
+						if (ULyudHandOff* HandOff = ULyudHandOff::Get(GetGameInstance()->GetWorld()))
+						{
+							HandOff->HeroGives(nullptr, FName(*BringItem));
+						}
 						C = O.Need;
 						bChanged = true;
 					}
@@ -797,7 +853,9 @@ FName ULyudQuests::StageId(FName Quest) const
 	}
 	if (P->State == ELyudQuestState::Done)
 	{
-		return TEXT("done");
+		// made once: asked for every remark each second
+		static const FName Done(TEXT("done"));
+		return Done;
 	}
 	return Def->Stages.IsValidIndex(P->Stage) ? Def->Stages[P->Stage].Id : NAME_None;
 }
@@ -828,6 +886,42 @@ FName ULyudQuests::TalkStage(FName Quest, const FString& Npc) const
 		return Def->Stages[0].Id;
 	}
 	return NAME_None;
+}
+
+bool ULyudQuests::TalkMoves(FName Quest, const FString& Npc) const
+{
+	const FLyudQuestDef* Def = FindDef(Quest);
+	if (!Def || Def->Stages.IsEmpty())
+	{
+		return false;
+	}
+	if (State(Quest) == ELyudQuestState::Inactive)
+	{
+		// as HandleEvent begins quests: the start event itself, no alternatives
+		return Def->StartEvent == TEXT("talk") && TargetMatches(Def->StartTarget, Npc);
+	}
+	const ULyudInventory* Pocket = nullptr;
+	for (const TPair<const FLyudQuestObjective*, int32>& O : CurrentObjectives(Quest))
+	{
+		if (O.Value >= O.Key->Need)
+		{
+			continue;
+		}
+		if (EventMatches(*O.Key, FName(TEXT("talk"))) && TargetMatches(O.Key->Target, Npc))
+		{
+			return true;
+		}
+		FString BringItem, BringTo;
+		if (O.Key->Event == TEXT("bring") && O.Key->Target.Split(TEXT("@"), &BringItem, &BringTo) && BringTo == Npc)
+		{
+			Pocket = Pocket ? Pocket : ULyudInventory::Get(GetGameInstance()->GetWorld());
+			if (Pocket && Pocket->Count(*BringItem) >= O.Key->Need)
+			{
+				return true;
+			}
+		}
+	}
+	return false;
 }
 
 void ULyudQuests::DevJump(FName Quest, int32 Stage)
@@ -863,11 +957,13 @@ void ULyudQuests::DevForget(FName Quest)
 	OnChanged.Broadcast();
 }
 
-void ULyudQuests::UpdatePosition(const UObject* WorldContext, const FVector& P)
+void ULyudQuests::UpdatePosition(const UObject* WorldContext, const FVector& P, bool bOnFoot)
 {
 	const FVector2D M = Frame().FromWorld(P);
-	// the footpaths walked: each point passed within TrailReach is inked on the map (a cheap box test per trail first)
-	for (const FLyudMapTrail& T : Trails())
+	// the footpaths walked: each point passed within TrailReach is inked on the map (a cheap box test per trail first); a bird
+	// flying over a path has not walked it
+	static const TArray<FLyudMapTrail> NoTrails;
+	for (const FLyudMapTrail& T : bOnFoot ? Trails() : NoTrails)
 	{
 		FBox2D Box(T.Pts);
 		if (!Box.ExpandBy(TrailReach).IsInside(M))

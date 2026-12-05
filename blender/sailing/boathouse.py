@@ -146,20 +146,6 @@ def slab_xz(m, poly, y0, y1, s_front, s_back, s_edges="CT_Concrete"):
         m.face([a[i], b[i], b[j], a[j]], s)
 
 
-def slab_yz(m, poly, x0, x1, s_front, s_back, s_edges="CT_Concrete"):
-    """A prism of a polygon [(y, z)] (counter-clockwise with y right, z up as seen from +X) between x1 (front, faces +X)
-    and x0."""
-    a = [m.bm.verts.new((x1, y, z)) for y, z in poly]
-    b = [m.bm.verts.new((x0, y, z)) for y, z in poly]
-    m.face(a, s_front)
-    m.face(b[::-1], s_back)
-    n = len(poly)
-    for i in range(n):
-        j = (i + 1) % n
-        s = s_edges[i] if isinstance(s_edges, (list, tuple)) else s_edges
-        m.face([a[i], b[i], b[j], a[j]], s)
-
-
 def rail_run(m, pts, h=1.05, slot="CT_SteelWhite", post_step=1.1, rails=(0.38, 0.72)):
     """A steel railing along a polyline on its floor: posts, a top rail and intermediate rails."""
     pts = [Vector(p) for p in pts]

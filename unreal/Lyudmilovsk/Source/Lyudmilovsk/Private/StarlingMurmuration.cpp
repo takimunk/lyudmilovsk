@@ -11,6 +11,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Birds/BirdPerches.h"
 #include "Murmuration/StarlingFlock.h"
 #include "Murmuration/StarlingMesh.h"
 #include "Plants/GameCalendar.h"
@@ -216,7 +217,7 @@ void AStarlingMurmuration::SampleGround()
 /** The ground (or sea, 0) under sim (x, z), sim metres; the player is not ground. */
 float AStarlingMurmuration::ProbeGround(float X, float Z) const
 {
-	const UWorld* World = GetWorld();
+	UWorld* World = GetWorld();
 	if (!World)
 	{
 		return 0.f;
@@ -228,7 +229,9 @@ float AStarlingMurmuration::ProbeGround(float X, float Z) const
 		Q.AddIgnoredActor(Pawn);
 	}
 	FHitResult Hit;
-	if (World->LineTraceSingleByChannel(Hit, T.TransformPositionNoScale(ToLocal(X, 300.f, Z)), T.TransformPositionNoScale(ToLocal(X, -20.f, Z)), ECC_Visibility, Q))
+	// through what moves on (a ship, the train, a cabin, a boat, a bike, a person): the heightfield and the roost's
+	// sleeping spots taken off one would leave land in the sea and birds asleep in the air once it has gone
+	if (FBirdPerches::TraceStill(World, Hit, T.TransformPositionNoScale(ToLocal(X, 300.f, Z)), T.TransformPositionNoScale(ToLocal(X, -20.f, Z)), Q))
 	{
 		return FMath::Max(0.f, (float)T.InverseTransformPositionNoScale(Hit.ImpactPoint).Z / 100.f);
 	}
@@ -371,7 +374,7 @@ void AStarlingMurmuration::FeedViewer(const FVector& Feet, const FVector& Veloci
 TArray<FVector3f> AStarlingMurmuration::MakeLureSpots(const FVector& Feet) const
 {
 	TArray<FVector3f> Spots;
-	const UWorld* World = GetWorld();
+	UWorld* World = GetWorld();
 	if (!World)
 	{
 		return Spots;
@@ -389,7 +392,8 @@ TArray<FVector3f> AStarlingMurmuration::MakeLureSpots(const FVector& Feet) const
 		const float A = K * 2.39996f + FMath::FRandRange(-0.2f, 0.2f);
 		const FVector At = Feet + FVector(FMath::Cos(A) * R, FMath::Sin(A) * R, 0.f);
 		FHitResult Hit;
-		if (!World->LineTraceSingleByChannel(Hit, At + FVector(0.f, 0.f, 150.f), At - FVector(0.f, 0.f, 300.f), ECC_Visibility, Q))
+		// not on a bike, a boat or a person standing by: the bird would stand in the air once it moved off
+		if (!FBirdPerches::TraceStill(World, Hit, At + FVector(0.f, 0.f, 150.f), At - FVector(0.f, 0.f, 300.f), Q))
 		{
 			continue;
 		}
@@ -454,8 +458,26 @@ void AStarlingMurmuration::UpdateInstances(float Ahead)
 		Arr.Reset();
 	}
 	PerchedTransforms.Reset();
+	if (WingFor != &F || WingPhase.Num() != F.Count)
+	{
+		// a new flock: start each drawn beat where its own phase is (allocates only here)
+		WingFor = &F;
+		WingPhase.SetNumUninitialized(F.Count);
+		WingSeen.SetNumUninitialized(F.Count);
+		for (int32 I = 0; I < F.Count; I++)
+		{
+			WingSeen[I] = F.FlapPhase[I];
+			WingPhase[I] = FMath::Fmod(F.FlapPhase[I], 2.f * PI);
+		}
+	}
 	for (int32 I = 0; I < F.Count; I++)
 	{
+		// how far the flock's beat moved since last frame: its phase wraps at 1000 beats (back by 2000 pi); a jump of more
+		// than a few beats (a bird re-placed, a headless run) is taken as no move at all
+		float Moved = F.FlapPhase[I] - WingSeen[I];
+		WingSeen[I] = F.FlapPhase[I];
+		if (Moved < 0.f) Moved += 2000.f * PI;
+		if (Moved > 6.f * PI) Moved = 0.f;
 		const uint8 St = F.State[I];
 		if (St == FStarlingFlock::Away)
 		{
@@ -475,7 +497,12 @@ void AStarlingMurmuration::UpdateInstances(float Ahead)
 			PerchedTransforms.Add(BirdTransform(At, F.Vx[I], F.Vy[I], F.Vz[I], 0.f, Grow, 1.f));
 			continue;
 		}
-		const float Beat = FMath::Sin(F.FlapPhase[I] + Ahead * 2.f * PI * 12.5f) * F.FlapAmp[I] / PoseAmp;
+		// a bird held at its least size on screen beats 0.4 as fast: 12-14 Hz stepped through the poses at 30-60 fps
+		// strobed (the far cloud's wings froze or crawled in step); eased in over the first half of growing (it switched at
+		// the size limit, and the pose jumped), and only the drawn phase's speed changes, so the beat runs on unbroken
+		const float Rate = FMath::Lerp(1.f, 0.4f, FMath::SmoothStep(1.f, 1.5f, Grow));
+		WingPhase[I] = FMath::Fmod(WingPhase[I] + Moved * Rate, 2.f * PI);
+		const float Beat = FMath::Sin(WingPhase[I] + Ahead * 2.f * PI * 12.5f * Rate) * F.FlapAmp[I] / PoseAmp;
 		PoseTransforms[PoseOf(Beat, NumPoses)].Add(BirdTransform(At, F.Vx[I], F.Vy[I], F.Vz[I], F.Bank[I], Grow, Thick));
 	}
 	for (int32 K = 0; K < NumPoses; K++)

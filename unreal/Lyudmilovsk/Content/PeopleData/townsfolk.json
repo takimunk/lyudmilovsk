@@ -11,8 +11,8 @@
    "household": "t_p-t1h2_3-02",
    "home": "P-T1H2/3-02",
    "chronotype": "lark",
-   "wake": 4.84,
-   "bed": 21.4,
+   "wake": 7.5,
+   "bed": 0.0,
    "spread": 0.64,
    "duties": [
     {
@@ -24,11 +24,22 @@
       17.0
      ],
      "days": [
-      2,
-      3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "restaurant",
+     "role": "waiter",
+     "hours": [
+      11.0,
+      23.0
+     ],
+     "days": [
+      2,
+      3
      ]
     }
    ],
@@ -126,11 +137,22 @@
       17.0
      ],
      "days": [
-      2,
-      3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "restaurant",
+     "role": "cook",
+     "hours": [
+      11.0,
+      23.0
+     ],
+     "days": [
+      2,
+      3
      ]
     }
    ],
@@ -496,8 +518,8 @@
    "household": "t_p-serpentine_7-25",
    "home": "P-SERPENTINE/7-25",
    "chronotype": "usual",
-   "wake": 8.0,
-   "bed": 22.6,
+   "wake": 5.25,
+   "bed": 21.75,
    "spread": 0.51,
    "duties": [
     {
@@ -509,12 +531,23 @@
       18.0
      ],
      "days": [
-      0,
-      1,
       2,
       3,
       4,
       5
+     ]
+    },
+    {
+     "activity": "work_office",
+     "place": "P-SCHOOL",
+     "role": "janitor",
+     "hours": [
+      6.0,
+      18.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -581,7 +614,7 @@
     "yard_dominoes": 0.8,
     "buy_kvass": 0.4,
     "mend_nets": 2.9,
-    "boats_evening": 2.7
+    "boats_evening": 3.4
    },
    "body": "Town/R_sorokin_gennady"
   },
@@ -746,7 +779,6 @@
    "likes": {
     "night_walk": 0.57,
     "play_club": 0.31,
-    "play_town_club": 0.74,
     "eat_out": 0.79,
     "sea_air": 0.73
    },
@@ -782,7 +814,6 @@
    "occupation": "unemployed",
    "likes": {
     "play_club": 0.59,
-    "play_town_club": 0.74,
     "coffee": 0.56,
     "swim_look": 0.65
    },
@@ -884,7 +915,6 @@
    "occupation": "researcher",
    "likes": {
     "play_club": 0.74,
-    "play_town_club": 0.72,
     "fish_shore": 0.61,
     "fair_visit": 0.7
    },
@@ -975,7 +1005,6 @@
    "likes": {
     "night_walk": 0.04,
     "play_club": 0.44,
-    "play_town_club": 0.74,
     "read_library": 0.49,
     "sea_air": 0.7
    },
@@ -1028,7 +1057,6 @@
    "occupation": "pupil",
    "likes": {
     "play_club": 0.26,
-    "play_town_club": 0.63,
     "fair_visit": 0.56,
     "stroll": 0.79
    },
@@ -1197,7 +1225,6 @@
    "likes": {
     "dance_evening": 2.2,
     "play_club": 0.46,
-    "play_town_club": 0.33,
     "swim_look": 0.67,
     "eat_out": 0.51,
     "buy_kvass": 0.4
@@ -1659,7 +1686,6 @@
    "occupation": "away",
    "likes": {
     "play_club": 0.47,
-    "play_town_club": 0.59,
     "coffee": 0.38,
     "read_library": 0.59
    },
@@ -1795,7 +1821,6 @@
    "occupation": "writer",
    "likes": {
     "play_club": 0.83,
-    "play_town_club": 0.6,
     "fair_visit": 0.68,
     "coffee": 0.7,
     "stroll": 0.85
@@ -1823,6 +1848,8 @@
       10.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -1839,6 +1866,8 @@
       20.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -2038,7 +2067,6 @@
    "occupation": "student",
    "likes": {
     "play_club": 0.41,
-    "play_town_club": 0.6,
     "swim_look": 0.28,
     "sea_air": 0.37
    },
@@ -2178,7 +2206,6 @@
    "likes": {
     "night_walk": 0.58,
     "play_club": 0.73,
-    "play_town_club": 0.32,
     "eat_out": 0.29,
     "sea_air": 0.36,
     "buy_kvass": 0.4
@@ -2257,6 +2284,8 @@
       19.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -2524,6 +2553,8 @@
      "days": [
       0,
       1,
+      2,
+      3,
       4,
       5,
       6
@@ -2699,7 +2730,6 @@
    "likes": {
     "night_walk": 0.57,
     "play_club": 0.31,
-    "play_town_club": 0.31,
     "stroll": 0.58,
     "fair_visit": 0.46
    },
@@ -2752,7 +2782,6 @@
    "likes": {
     "night_walk": 0.42,
     "play_club": 0.47,
-    "play_town_club": 0.31,
     "coffee": 0.48,
     "read_library": 0.52
    },
@@ -2805,7 +2834,6 @@
    "occupation": "pupil",
    "likes": {
     "play_club": 0.26,
-    "play_town_club": 0.52,
     "fair_visit": 0.52,
     "fish_shore": 0.31
    },
@@ -2882,6 +2910,8 @@
       14.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -2909,7 +2939,6 @@
    "likes": {
     "watch_sunrise": 1.06,
     "play_club": 0.63,
-    "play_town_club": 0.76,
     "stroll": 0.3,
     "fair_visit": 0.46,
     "play_piano": 1.75
@@ -3150,7 +3179,6 @@
    "likes": {
     "watch_sunrise": 0.52,
     "play_club": 0.4,
-    "play_town_club": 0.87,
     "eat_out": 0.76,
     "shop_town": 0.39,
     "buy_kvass": 0.4
@@ -3346,6 +3374,7 @@
       15.0
      ],
      "days": [
+      1,
       2,
       3,
       4,
@@ -3371,7 +3400,6 @@
    "occupation": "butcher",
    "likes": {
     "play_club": 0.61,
-    "play_town_club": 0.68,
     "stroll": 0.68,
     "fair_visit": 0.27
    },
@@ -3516,6 +3544,8 @@
       8.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -3532,6 +3562,8 @@
       15.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -3691,6 +3723,18 @@
    "spread": 0.87,
    "duties": [
     {
+     "activity": "open_shutters",
+     "place": "S-FRONT-W1-U24",
+     "hours": [
+      9.75,
+      10.0
+     ],
+     "days": [
+      0,
+      1
+     ]
+    },
+    {
      "activity": "work_town",
      "place": "W1-U24",
      "role": "cook",
@@ -3699,13 +3743,24 @@
       21.0
      ],
      "days": [
-      0,
-      1,
       2,
       3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U24",
+     "role": "cook",
+     "hours": [
+      10.0,
+      21.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -3838,6 +3893,8 @@
       8.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -4291,7 +4348,6 @@
    "occupation": "away",
    "likes": {
     "play_club": 0.88,
-    "play_town_club": 0.67,
     "read_library": 0.35,
     "coffee": 0.53
    },
@@ -4715,12 +4771,23 @@
       22.0
      ],
      "days": [
-      1,
       2,
       3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "restaurant",
+     "role": "manager",
+     "hours": [
+      10.0,
+      22.0
+     ],
+     "days": [
+      1
      ]
     }
    ],
@@ -4970,7 +5037,6 @@
    "occupation": "musician",
    "likes": {
     "play_club": 0.64,
-    "play_town_club": 0.27,
     "swim_look": 0.45,
     "eat_out": 0.7
    },
@@ -5023,7 +5089,6 @@
    "occupation": "pupil",
    "likes": {
     "play_club": 0.56,
-    "play_town_club": 0.76,
     "fish_shore": 0.56,
     "swim_look": 0.71,
     "buy_kvass": 0.4
@@ -5104,6 +5169,8 @@
       21.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -5130,7 +5197,6 @@
    "occupation": "waiter",
    "likes": {
     "play_club": 0.22,
-    "play_town_club": 0.61,
     "swim_look": 0.21,
     "coffee": 0.55
    },
@@ -5158,6 +5224,8 @@
       21.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -5792,7 +5860,6 @@
    "occupation": "pupil",
    "likes": {
     "play_club": 0.26,
-    "play_town_club": 0.31,
     "fair_visit": 0.77,
     "read_library": 0.58
    },
@@ -5829,7 +5896,6 @@
    "likes": {
     "watch_sunrise": 0.83,
     "play_club": 0.69,
-    "play_town_club": 0.87,
     "eat_out": 0.39,
     "swim_look": 0.61,
     "stroll": 0.85
@@ -6459,7 +6525,6 @@
    "likes": {
     "night_walk": 1.02,
     "play_club": 0.71,
-    "play_town_club": 0.62,
     "fish_shore": 0.62,
     "coffee": 0.36,
     "stroll": 0.47
@@ -6822,7 +6887,6 @@
    "occupation": "student",
    "likes": {
     "play_club": 0.77,
-    "play_town_club": 0.22,
     "sea_air": 0.75,
     "fish_shore": 0.4,
     "watch_starlings": 2.4
@@ -6851,6 +6915,8 @@
       13.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -6874,7 +6940,6 @@
    "likes": {
     "night_walk": 1.53,
     "play_club": 0.4,
-    "play_town_club": 0.45,
     "read_library": 0.78,
     "sea_air": 0.75
    },
@@ -6977,7 +7042,6 @@
    "likes": {
     "night_walk": 0.35,
     "play_club": 0.3,
-    "play_town_club": 0.54,
     "swim_look": 0.32,
     "fish_shore": 0.52
    },
@@ -7094,6 +7158,17 @@
    "spread": 0.51,
    "duties": [
     {
+     "activity": "open_shutters",
+     "place": "S-FRONT-W1-U09",
+     "hours": [
+      8.75,
+      9.0
+     ],
+     "days": [
+      1
+     ]
+    },
+    {
      "activity": "work_town",
      "place": "W1-U09",
      "role": "barber",
@@ -7102,10 +7177,21 @@
       20.0
      ],
      "days": [
-      1,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U09",
+     "role": "barber",
+     "hours": [
+      9.0,
+      20.0
+     ],
+     "days": [
+      1
      ]
     }
    ],
@@ -7514,6 +7600,8 @@
       1.5
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -7625,7 +7713,6 @@
    "occupation": "programmer",
    "likes": {
     "play_club": 0.23,
-    "play_town_club": 0.89,
     "eat_out": 0.3,
     "read_library": 0.54
    },
@@ -7810,7 +7897,6 @@
    "likes": {
     "watch_sunrise": 1.01,
     "play_club": 0.84,
-    "play_town_club": 0.68,
     "fish_shore": 0.5,
     "stroll": 0.29
    },
@@ -7926,6 +8012,8 @@
       18.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -8428,7 +8516,6 @@
    "likes": {
     "night_walk": 0.22,
     "play_club": 0.59,
-    "play_town_club": 0.43,
     "eat_out": 0.49,
     "fair_visit": 0.36
    },
@@ -8609,6 +8696,8 @@
       21.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -8746,7 +8835,6 @@
    "likes": {
     "night_walk": 0.5,
     "play_club": 0.3,
-    "play_town_club": 0.82,
     "coffee": 0.68,
     "fish_shore": 0.74
    },
@@ -8852,6 +8940,8 @@
       13.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -8996,7 +9086,6 @@
    "occupation": "fishmonger",
    "likes": {
     "play_club": 0.74,
-    "play_town_club": 0.72,
     "coffee": 0.48,
     "read_library": 0.69
    },
@@ -9050,7 +9139,6 @@
    "likes": {
     "night_walk": 1.32,
     "play_club": 0.84,
-    "play_town_club": 0.81,
     "stroll": 0.73,
     "fair_visit": 0.65
    },
@@ -9581,7 +9669,6 @@
    "occupation": "writer",
    "likes": {
     "play_club": 0.63,
-    "play_town_club": 0.7,
     "fair_visit": 0.74,
     "fish_shore": 0.68,
     "stroll": 0.53
@@ -9763,7 +9850,6 @@
    "likes": {
     "dance_evening": 2.2,
     "play_club": 0.45,
-    "play_town_club": 0.24,
     "eat_out": 0.35,
     "shop_town": 0.48
    },
@@ -10090,7 +10176,6 @@
    "occupation": "pupil",
    "likes": {
     "play_club": 0.53,
-    "play_town_club": 0.2,
     "coffee": 0.41,
     "swim_look": 0.28
    },
@@ -10118,6 +10203,8 @@
       18.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -10516,6 +10603,8 @@
       14.5
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -10555,7 +10644,6 @@
    "occupation": "barista",
    "likes": {
     "play_club": 0.84,
-    "play_town_club": 0.58,
     "fair_visit": 0.74,
     "fish_shore": 0.32
    },
@@ -10583,6 +10671,8 @@
       19.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -10692,6 +10782,8 @@
       14.5
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -10718,7 +10810,6 @@
    "likes": {
     "night_walk": 1.5,
     "play_club": 0.7,
-    "play_town_club": 0.28,
     "swim_look": 0.75,
     "fish_shore": 0.46
    },
@@ -11042,7 +11133,6 @@
    "likes": {
     "night_walk": 0.36,
     "play_club": 0.73,
-    "play_town_club": 0.52,
     "shop_town": 0.44,
     "fish_shore": 0.48
    },
@@ -11614,7 +11704,6 @@
    "likes": {
     "watch_sunrise": 0.62,
     "play_club": 0.28,
-    "play_town_club": 0.26,
     "sea_air": 0.27,
     "fair_visit": 0.56
    },
@@ -11718,7 +11807,6 @@
    "occupation": "pupil",
    "likes": {
     "play_club": 0.78,
-    "play_town_club": 0.69,
     "coffee": 0.76,
     "stroll": 0.71
    },
@@ -11868,6 +11956,18 @@
    "spread": 0.62,
    "duties": [
     {
+     "activity": "open_shutters",
+     "place": "S-FRONT-W1-U03",
+     "hours": [
+      8.75,
+      9.0
+     ],
+     "days": [
+      0,
+      1
+     ]
+    },
+    {
      "activity": "work_town",
      "place": "W1-U03",
      "role": "renter",
@@ -11876,13 +11976,24 @@
       20.0
      ],
      "days": [
-      0,
-      1,
       2,
       3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U03",
+     "role": "renter",
+     "hours": [
+      9.0,
+      20.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -12004,7 +12115,6 @@
    "occupation": "clerk",
    "likes": {
     "play_club": 0.39,
-    "play_town_club": 0.86,
     "coffee": 0.39,
     "stroll": 0.45
    },
@@ -12054,7 +12164,6 @@
    "likes": {
     "night_walk": 0.6,
     "play_club": 0.83,
-    "play_town_club": 0.87,
     "sea_air": 0.54,
     "swim_look": 0.59
    },
@@ -12301,7 +12410,6 @@
    "occupation": "artist",
    "likes": {
     "play_club": 0.86,
-    "play_town_club": 0.76,
     "stroll": 0.69,
     "swim_look": 0.8
    },
@@ -12402,7 +12510,6 @@
    "occupation": "pupil",
    "likes": {
     "play_club": 0.86,
-    "play_town_club": 0.36,
     "fair_visit": 0.34,
     "eat_out": 0.49
    },
@@ -12743,13 +12850,24 @@
       21.0
      ],
      "days": [
-      0,
-      1,
       2,
       3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U17",
+     "role": "cook",
+     "hours": [
+      10.0,
+      21.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -13014,6 +13132,8 @@
       8.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -13030,6 +13150,8 @@
       15.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -13118,13 +13240,24 @@
       21.0
      ],
      "days": [
-      0,
-      1,
       2,
       3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U12",
+     "role": "seller",
+     "hours": [
+      10.0,
+      21.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -13145,7 +13278,6 @@
    "occupation": "seller",
    "likes": {
     "play_club": 0.9,
-    "play_town_club": 0.63,
     "sea_air": 0.63,
     "stroll": 0.5
    },
@@ -13179,7 +13311,6 @@
    "occupation": "musician",
    "likes": {
     "play_club": 0.23,
-    "play_town_club": 0.23,
     "sea_air": 0.53,
     "stroll": 0.29
    },
@@ -13454,6 +13585,18 @@
    "spread": 0.77,
    "duties": [
     {
+     "activity": "open_shutters",
+     "place": "S-FRONT-W1-U27",
+     "hours": [
+      8.75,
+      9.0
+     ],
+     "days": [
+      0,
+      1
+     ]
+    },
+    {
      "activity": "work_town",
      "place": "W1-U27",
      "role": "renter",
@@ -13462,13 +13605,24 @@
       20.0
      ],
      "days": [
-      0,
-      1,
       2,
       3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U27",
+     "role": "renter",
+     "hours": [
+      9.0,
+      20.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -13678,7 +13832,6 @@
    "occupation": "seller",
    "likes": {
     "play_club": 0.58,
-    "play_town_club": 0.46,
     "coffee": 0.21,
     "shop_town": 0.32
    },
@@ -13728,7 +13881,6 @@
    "likes": {
     "watch_sunrise": 0.5,
     "play_club": 0.73,
-    "play_town_club": 0.48,
     "shop_town": 0.78,
     "read_library": 0.76
    },
@@ -13834,7 +13986,6 @@
    "likes": {
     "night_walk": 0.52,
     "play_club": 0.71,
-    "play_town_club": 0.88,
     "sea_air": 0.75,
     "swim_look": 0.53
    },
@@ -13936,7 +14087,6 @@
    "occupation": "away",
    "likes": {
     "play_club": 0.45,
-    "play_town_club": 0.2,
     "sea_air": 0.56,
     "eat_out": 0.28
    },
@@ -14089,7 +14239,6 @@
    "likes": {
     "night_walk": 0.25,
     "play_club": 0.27,
-    "play_town_club": 0.5,
     "stroll": 0.7,
     "sea_air": 0.32,
     "play_piano": 1.75
@@ -14584,11 +14733,22 @@
       14.5
      ],
      "days": [
-      2,
-      3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "P-STORE",
+     "role": "cashier",
+     "hours": [
+      9.0,
+      20.0
+     ],
+     "days": [
+      2,
+      3
      ]
     }
    ],
@@ -15080,7 +15240,6 @@
    "occupation": "programmer",
    "likes": {
     "play_club": 0.62,
-    "play_town_club": 0.75,
     "coffee": 0.56,
     "swim_look": 0.36
    },
@@ -15133,7 +15292,6 @@
    "occupation": "researcher",
    "likes": {
     "play_club": 0.67,
-    "play_town_club": 0.36,
     "fish_shore": 0.25,
     "shop_town": 0.44
    },
@@ -15392,6 +15550,8 @@
      "days": [
       0,
       1,
+      2,
+      3,
       4,
       5,
       6
@@ -15519,6 +15679,8 @@
       23.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -15607,8 +15769,8 @@
    "household": "t_w5-d097",
    "home": "W5-D097",
    "chronotype": "night",
-   "wake": 12.06,
-   "bed": 3.82,
+   "wake": 6.25,
+   "bed": 22.75,
    "spread": 0.65,
    "duties": [
     {
@@ -15620,13 +15782,24 @@
       19.0
      ],
      "days": [
-      0,
-      1,
       2,
       3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U31",
+     "role": "seller",
+     "hours": [
+      7.0,
+      19.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -15759,6 +15932,8 @@
       8.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -15775,6 +15950,8 @@
       15.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -15941,8 +16118,8 @@
    "household": "t_w5-d057",
    "home": "W5-D057",
    "chronotype": "usual",
-   "wake": 7.18,
-   "bed": 23.81,
+   "wake": 6.25,
+   "bed": 22.75,
    "spread": 0.57,
    "duties": [
     {
@@ -15954,13 +16131,24 @@
       19.0
      ],
      "days": [
-      0,
-      1,
       2,
       3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U07",
+     "role": "seller",
+     "hours": [
+      7.0,
+      19.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -15980,7 +16168,6 @@
    "occupation": "seller",
    "likes": {
     "play_club": 0.58,
-    "play_town_club": 0.76,
     "stroll": 0.38,
     "fish_shore": 0.57
    },
@@ -16032,7 +16219,6 @@
    "occupation": "away",
    "likes": {
     "play_club": 0.48,
-    "play_town_club": 0.22,
     "shop_town": 0.74,
     "fish_shore": 0.7
    },
@@ -16627,7 +16813,6 @@
    "likes": {
     "night_walk": 0.52,
     "play_club": 0.28,
-    "play_town_club": 0.63,
     "stroll": 0.55,
     "fair_visit": 0.23
    },
@@ -16664,7 +16849,6 @@
    "occupation": "musician",
    "likes": {
     "play_club": 0.36,
-    "play_town_club": 0.28,
     "stroll": 0.61,
     "fish_shore": 0.77
    },
@@ -16944,7 +17128,6 @@
    "likes": {
     "watch_sunrise": 0.63,
     "play_club": 0.57,
-    "play_town_club": 0.63,
     "read_library": 0.26,
     "eat_out": 0.7
    },
@@ -17010,6 +17193,8 @@
      "days": [
       0,
       1,
+      2,
+      3,
       4,
       5
      ]
@@ -17131,7 +17316,6 @@
    "occupation": "away",
    "likes": {
     "play_club": 0.55,
-    "play_town_club": 0.48,
     "eat_out": 0.75,
     "coffee": 0.28
    },
@@ -17235,7 +17419,6 @@
    "occupation": "pupil",
    "likes": {
     "play_club": 0.79,
-    "play_town_club": 0.71,
     "swim_look": 0.4,
     "fair_visit": 0.2
    },
@@ -17313,6 +17496,8 @@
       18.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -17435,7 +17620,6 @@
    "likes": {
     "watch_sunrise": 0.55,
     "play_club": 0.81,
-    "play_town_club": 0.78,
     "swim_look": 0.69,
     "shop_town": 0.22
    },
@@ -17814,7 +17998,6 @@
    "occupation": "away",
    "likes": {
     "play_club": 0.63,
-    "play_town_club": 0.46,
     "stroll": 0.24,
     "read_library": 0.56
    },
@@ -17841,6 +18024,8 @@
       10.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -17857,6 +18042,8 @@
       20.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -17913,7 +18100,6 @@
    "occupation": "programmer",
    "likes": {
     "play_club": 0.29,
-    "play_town_club": 0.46,
     "eat_out": 0.58,
     "coffee": 0.8
    },
@@ -18358,7 +18544,6 @@
    "likes": {
     "watch_sunrise": 1.03,
     "play_club": 0.34,
-    "play_town_club": 0.86,
     "coffee": 0.38,
     "read_library": 0.75,
     "buy_kvass": 0.4
@@ -18572,10 +18757,21 @@
    "household": "t_p-t3h1_0-01",
    "home": "P-T3H1/0-01",
    "chronotype": "night",
-   "wake": 12.53,
-   "bed": 4.5,
+   "wake": 8.25,
+   "bed": 0.75,
    "spread": 0.65,
    "duties": [
+    {
+     "activity": "open_shutters",
+     "place": "S-FRONT-W1-U21",
+     "hours": [
+      8.75,
+      9.0
+     ],
+     "days": [
+      1
+     ]
+    },
     {
      "activity": "work_town",
      "place": "W1-U21",
@@ -18585,10 +18781,21 @@
       20.0
      ],
      "days": [
-      1,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U21",
+     "role": "barber",
+     "hours": [
+      9.0,
+      20.0
+     ],
+     "days": [
+      1
      ]
     }
    ],
@@ -18682,6 +18889,8 @@
       13.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -19004,7 +19213,6 @@
    "likes": {
     "watch_sunrise": 0.88,
     "play_club": 0.79,
-    "play_town_club": 0.28,
     "fair_visit": 0.35,
     "swim_look": 0.52
    },
@@ -19649,7 +19857,6 @@
    "occupation": "clerk",
    "likes": {
     "play_club": 0.28,
-    "play_town_club": 0.4,
     "swim_look": 0.37,
     "eat_out": 0.2
    },
@@ -19702,7 +19909,6 @@
    "likes": {
     "night_walk": 0.48,
     "play_club": 0.7,
-    "play_town_club": 0.57,
     "shop_town": 0.5,
     "fish_shore": 0.68
    },
@@ -19840,7 +20046,6 @@
    "likes": {
     "night_walk": 1.1,
     "play_club": 0.65,
-    "play_town_club": 0.39,
     "read_library": 0.43,
     "sea_air": 0.38
    },
@@ -19981,7 +20186,6 @@
    "occupation": "station_barista",
    "likes": {
     "play_club": 0.82,
-    "play_town_club": 0.71,
     "read_library": 0.34,
     "fish_shore": 0.21
    },
@@ -20050,7 +20254,25 @@
    "wake": 6.92,
    "bed": 22.74,
    "spread": 0.98,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "work_canteen",
+     "place": "P-T2H2",
+     "role": "cook",
+     "hours": [
+      8.0,
+      13.5
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   ],
    "friends": [
     "t_henderson_liis",
     "t_hrytsenko_rodel",
@@ -20066,10 +20288,9 @@
     "sun": 0.45
    },
    "walk_speed": 1.35,
-   "occupation": "unemployed",
+   "occupation": "cook",
    "likes": {
     "play_club": 0.72,
-    "play_town_club": 0.71,
     "sea_air": 0.53,
     "fair_visit": 0.64
    },
@@ -20112,11 +20333,22 @@
       14.5
      ],
      "days": [
-      2,
-      3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U21",
+     "role": "barber",
+     "hours": [
+      9.0,
+      20.0
+     ],
+     "days": [
+      2,
+      3
      ]
     }
    ],
@@ -20546,6 +20778,8 @@
       19.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -20927,7 +21161,6 @@
    "occupation": "pupil",
    "likes": {
     "play_club": 0.41,
-    "play_town_club": 0.31,
     "eat_out": 0.37,
     "sea_air": 0.38
    },
@@ -21380,6 +21613,8 @@
      "days": [
       0,
       1,
+      2,
+      3,
       4,
       5,
       6
@@ -21401,7 +21636,6 @@
    "occupation": "lifeguard",
    "likes": {
     "play_club": 0.7,
-    "play_town_club": 0.76,
     "eat_out": 0.77,
     "stroll": 0.25
    },
@@ -21467,6 +21701,8 @@
       21.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -21786,11 +22022,22 @@
       14.5
      ],
      "days": [
-      2,
-      3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U09",
+     "role": "barber",
+     "hours": [
+      9.0,
+      20.0
+     ],
+     "days": [
+      2,
+      3
      ]
     }
    ],
@@ -21811,7 +22058,6 @@
    "likes": {
     "watch_sunrise": 0.42,
     "play_club": 0.38,
-    "play_town_club": 0.54,
     "shop_town": 0.62,
     "swim_look": 0.63
    },
@@ -21863,7 +22109,6 @@
    "likes": {
     "watch_sunrise": 0.77,
     "play_club": 0.89,
-    "play_town_club": 0.76,
     "sea_air": 0.37,
     "fair_visit": 0.27
    },
@@ -22048,7 +22293,6 @@
    "occupation": "pupil",
    "likes": {
     "play_club": 0.6,
-    "play_town_club": 0.77,
     "coffee": 0.62,
     "shop_town": 0.44
    },
@@ -22076,6 +22320,8 @@
       14.5
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -22100,7 +22346,6 @@
    "occupation": "barista",
    "likes": {
     "play_club": 0.45,
-    "play_town_club": 0.24,
     "eat_out": 0.62,
     "sea_air": 0.77
    },
@@ -22217,6 +22462,8 @@
       15.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -22256,7 +22503,6 @@
    "occupation": "seller",
    "likes": {
     "play_club": 0.75,
-    "play_town_club": 0.62,
     "coffee": 0.32,
     "sea_air": 0.57
    },
@@ -22309,7 +22555,6 @@
    "likes": {
     "watch_sunrise": 1.21,
     "play_club": 0.66,
-    "play_town_club": 0.37,
     "swim_look": 0.39,
     "stroll": 0.23
    },
@@ -22458,7 +22703,6 @@
    "occupation": "student",
    "likes": {
     "play_club": 0.8,
-    "play_town_club": 0.64,
     "eat_out": 0.7,
     "shop_town": 0.49
    },
@@ -22478,6 +22722,18 @@
    "spread": 0.8,
    "duties": [
     {
+     "activity": "open_shutters",
+     "place": "S-FRONT-W1-U15",
+     "hours": [
+      8.75,
+      9.0
+     ],
+     "days": [
+      0,
+      1
+     ]
+    },
+    {
      "activity": "work_town",
      "place": "W1-U15",
      "role": "renter",
@@ -22486,13 +22742,24 @@
       20.0
      ],
      "days": [
-      0,
-      1,
       2,
       3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U15",
+     "role": "renter",
+     "hours": [
+      9.0,
+      20.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -22525,8 +22792,8 @@
    "household": "t_p-t5h1_1-01",
    "home": "P-T5H1/1-01",
    "chronotype": "usual",
-   "wake": 8.08,
-   "bed": 23.73,
+   "wake": 6.25,
+   "bed": 22.75,
    "spread": 0.47,
    "duties": [
     {
@@ -22538,13 +22805,24 @@
       19.0
      ],
      "days": [
-      0,
-      1,
       2,
       3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U19",
+     "role": "seller",
+     "hours": [
+      7.0,
+      19.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -22735,7 +23013,6 @@
    "likes": {
     "watch_sunrise": 0.87,
     "play_club": 0.78,
-    "play_town_club": 0.8,
     "stroll": 0.46,
     "fish_shore": 0.62
    },
@@ -22857,6 +23134,18 @@
    "spread": 0.62,
    "duties": [
     {
+     "activity": "open_shutters",
+     "place": "S-FRONT-W1-U12",
+     "hours": [
+      9.75,
+      10.0
+     ],
+     "days": [
+      0,
+      1
+     ]
+    },
+    {
      "activity": "work_town",
      "place": "W1-U12",
      "role": "cook",
@@ -22865,13 +23154,24 @@
       21.0
      ],
      "days": [
-      0,
-      1,
       2,
       3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U12",
+     "role": "cook",
+     "hours": [
+      10.0,
+      21.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -23433,7 +23733,6 @@
    "likes": {
     "night_walk": 0.26,
     "play_club": 0.65,
-    "play_town_club": 0.56,
     "coffee": 0.38,
     "eat_out": 0.63
    },
@@ -23494,10 +23793,21 @@
       14.0
      ],
      "days": [
-      2,
-      3,
       4,
       5
+     ]
+    },
+    {
+     "activity": "work_office",
+     "place": "P-CLINIC",
+     "role": "nurse",
+     "hours": [
+      8.0,
+      20.0
+     ],
+     "days": [
+      2,
+      3
      ]
     }
    ],
@@ -23753,7 +24063,6 @@
    "likes": {
     "night_walk": 0.22,
     "play_club": 0.4,
-    "play_town_club": 0.22,
     "stroll": 0.65,
     "eat_out": 0.72
    },
@@ -24277,7 +24586,6 @@
    "likes": {
     "night_walk": 0.36,
     "play_club": 0.3,
-    "play_town_club": 0.49,
     "shop_town": 0.21,
     "sea_air": 0.72
    },
@@ -24313,7 +24621,6 @@
    "likes": {
     "watch_sunrise": 0.99,
     "play_club": 0.23,
-    "play_town_club": 0.86,
     "swim_look": 0.67,
     "read_library": 0.23,
     "stroll": 0.63
@@ -24443,7 +24750,6 @@
    "occupation": "dance_teacher",
    "likes": {
     "play_club": 0.57,
-    "play_town_club": 0.8,
     "swim_look": 0.48,
     "read_library": 0.73
    },
@@ -24470,6 +24776,8 @@
       10.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -24486,6 +24794,8 @@
       20.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -24591,6 +24901,8 @@
       18.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -24868,7 +25180,25 @@
    "wake": 6.77,
    "bed": 22.66,
    "spread": 0.9,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "work_canteen",
+     "place": "P-T2H2",
+     "role": "cook",
+     "hours": [
+      13.5,
+      19.0
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   ],
    "friends": [
     "t_castillo_imogen",
     "t_kask_aram",
@@ -24884,10 +25214,9 @@
     "sun": 0.3
    },
    "walk_speed": 1.3,
-   "occupation": "homemaker",
+   "occupation": "cook",
    "likes": {
     "play_club": 0.74,
-    "play_town_club": 0.33,
     "coffee": 0.32,
     "swim_look": 0.37
    },
@@ -24965,6 +25294,8 @@
       10.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -25192,7 +25523,6 @@
    "likes": {
     "watch_sunrise": 1.15,
     "play_club": 0.41,
-    "play_town_club": 0.52,
     "fair_visit": 0.67,
     "swim_look": 0.52
    },
@@ -25295,7 +25625,6 @@
    "occupation": "station_attendant",
    "likes": {
     "play_club": 0.66,
-    "play_town_club": 0.72,
     "read_library": 0.34,
     "eat_out": 0.43
    },
@@ -25397,7 +25726,6 @@
    "occupation": "researcher",
    "likes": {
     "play_club": 0.5,
-    "play_town_club": 0.2,
     "read_library": 0.57,
     "fair_visit": 0.77
    },
@@ -25692,6 +26020,8 @@
       14.5
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -25983,7 +26313,7 @@
     "eat_out": 0.22,
     "fair_visit": 0.76,
     "mend_nets": 2.9,
-    "boats_evening": 2.7
+    "boats_evening": 3.4
    },
    "body": "Town/R_demir_jukka"
   },
@@ -26777,7 +27107,6 @@
    "likes": {
     "night_walk": 0.59,
     "play_club": 0.23,
-    "play_town_club": 0.41,
     "read_library": 0.36,
     "fair_visit": 0.36
    },
@@ -26876,7 +27205,6 @@
    "likes": {
     "watch_sunrise": 1.12,
     "play_club": 0.55,
-    "play_town_club": 0.25,
     "coffee": 0.23,
     "swim_look": 0.62
    },
@@ -27010,7 +27338,6 @@
    "occupation": "teacher",
    "likes": {
     "play_club": 0.64,
-    "play_town_club": 0.22,
     "sea_air": 0.42,
     "stroll": 0.59
    },
@@ -27285,7 +27612,6 @@
    "likes": {
     "night_walk": 1.3,
     "play_club": 0.65,
-    "play_town_club": 0.59,
     "coffee": 0.34,
     "sea_air": 0.63
    },
@@ -27388,7 +27714,6 @@
    "likes": {
     "dance_evening": 2.2,
     "play_club": 0.53,
-    "play_town_club": 0.85,
     "coffee": 0.71,
     "stroll": 0.28
    },
@@ -27798,7 +28123,6 @@
    "occupation": "artist",
    "likes": {
     "play_club": 0.86,
-    "play_town_club": 0.39,
     "fish_shore": 0.8,
     "eat_out": 0.36,
     "stroll": 0.45
@@ -27852,7 +28176,6 @@
    "likes": {
     "watch_sunrise": 0.73,
     "play_club": 0.25,
-    "play_town_club": 0.43,
     "fair_visit": 0.66,
     "fish_shore": 0.41
    },
@@ -27996,7 +28319,6 @@
    "occupation": "caretaker",
    "likes": {
     "play_club": 0.34,
-    "play_town_club": 0.44,
     "coffee": 0.38,
     "read_library": 0.24
    },
@@ -28230,7 +28552,6 @@
    "occupation": "student",
    "likes": {
     "play_club": 0.55,
-    "play_town_club": 0.41,
     "fish_shore": 0.78,
     "swim_look": 0.71
    },
@@ -28455,7 +28776,6 @@
    "occupation": "programmer",
    "likes": {
     "play_club": 0.5,
-    "play_town_club": 0.69,
     "fish_shore": 0.72,
     "sea_air": 0.36,
     "buy_icecream": 0.4
@@ -28492,7 +28812,6 @@
    "likes": {
     "watch_sunrise": 0.42,
     "play_club": 0.21,
-    "play_town_club": 0.31,
     "read_library": 0.44,
     "fair_visit": 0.65,
     "stroll": 0.77,
@@ -28582,7 +28901,6 @@
    "occupation": "pupil",
    "likes": {
     "play_club": 0.51,
-    "play_town_club": 0.47,
     "coffee": 0.64,
     "stroll": 0.31
    },
@@ -28727,7 +29045,6 @@
    "occupation": "station_barista",
    "likes": {
     "play_club": 0.45,
-    "play_town_club": 0.61,
     "sea_air": 0.35,
     "read_library": 0.22
    },
@@ -29211,7 +29528,7 @@
     "read_library": 0.26,
     "yard_dominoes": 0.86,
     "mend_nets": 2.9,
-    "boats_evening": 2.7
+    "boats_evening": 3.4
    },
    "body": "Town/R_le_duc"
   },
@@ -29237,6 +29554,8 @@
       21.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -30053,7 +30372,6 @@
    "occupation": "researcher",
    "likes": {
     "play_club": 0.66,
-    "play_town_club": 0.44,
     "fish_shore": 0.38,
     "shop_town": 0.26
    },
@@ -30153,7 +30471,6 @@
    "occupation": "student",
    "likes": {
     "play_club": 0.32,
-    "play_town_club": 0.85,
     "sea_air": 0.69,
     "coffee": 0.35
    },
@@ -30228,7 +30545,6 @@
    "occupation": "artist",
    "likes": {
     "play_club": 0.71,
-    "play_town_club": 0.26,
     "swim_look": 0.65,
     "coffee": 0.4,
     "stroll": 0.53
@@ -30489,7 +30805,6 @@
    "likes": {
     "night_walk": 0.4,
     "play_club": 0.25,
-    "play_town_club": 0.81,
     "coffee": 0.57,
     "sea_air": 0.8
    },
@@ -30541,7 +30856,6 @@
    "likes": {
     "night_walk": 0.41,
     "play_club": 0.58,
-    "play_town_club": 0.47,
     "swim_look": 0.74,
     "eat_out": 0.7
    },
@@ -30658,7 +30972,6 @@
    "occupation": "cook",
    "likes": {
     "play_club": 0.34,
-    "play_town_club": 0.58,
     "swim_look": 0.68,
     "stroll": 0.38
    },
@@ -30709,7 +31022,6 @@
    "occupation": "pupil",
    "likes": {
     "play_club": 0.48,
-    "play_town_club": 0.89,
     "fair_visit": 0.2,
     "sea_air": 0.33
    },
@@ -31018,7 +31330,6 @@
    "likes": {
     "night_walk": 0.18,
     "play_club": 0.43,
-    "play_town_club": 0.43,
     "shop_town": 0.47,
     "swim_look": 0.38,
     "stroll": 0.61
@@ -31132,7 +31443,6 @@
    "occupation": "homemaker",
    "likes": {
     "play_club": 0.21,
-    "play_town_club": 0.23,
     "read_library": 0.29,
     "eat_out": 0.23
    },
@@ -31208,6 +31518,8 @@
       18.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -31231,7 +31543,6 @@
    "likes": {
     "night_walk": 0.26,
     "play_club": 0.34,
-    "play_town_club": 0.71,
     "eat_out": 0.34,
     "coffee": 0.8
    },
@@ -31891,13 +32202,24 @@
       21.0
      ],
      "days": [
-      0,
-      1,
       2,
       3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U24",
+     "role": "seller",
+     "hours": [
+      10.0,
+      21.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -32117,7 +32439,6 @@
    "likes": {
     "watch_sunrise": 0.92,
     "play_club": 0.56,
-    "play_town_club": 0.6,
     "coffee": 0.49,
     "swim_look": 0.22
    },
@@ -32270,7 +32591,6 @@
    "likes": {
     "watch_sunrise": 1.22,
     "play_club": 0.6,
-    "play_town_club": 0.6,
     "fair_visit": 0.8,
     "sea_air": 0.46
    },
@@ -32325,7 +32645,6 @@
    "likes": {
     "night_walk": 0.24,
     "play_club": 0.44,
-    "play_town_club": 0.46,
     "sea_air": 0.47,
     "swim_look": 0.51
    },
@@ -32485,7 +32804,6 @@
    "occupation": "writer",
    "likes": {
     "play_club": 0.82,
-    "play_town_club": 0.79,
     "shop_town": 0.44,
     "swim_look": 0.29,
     "stroll": 0.67
@@ -32571,7 +32889,6 @@
    "likes": {
     "night_walk": 0.15,
     "play_club": 0.26,
-    "play_town_club": 0.74,
     "swim_look": 0.27,
     "stroll": 0.68
    },
@@ -32845,7 +33162,6 @@
    "likes": {
     "watch_sunrise": 1.06,
     "play_club": 0.48,
-    "play_town_club": 0.7,
     "stroll": 0.8,
     "shop_town": 0.32
    },
@@ -33601,6 +33917,8 @@
      "days": [
       0,
       1,
+      2,
+      3,
       4,
       5,
       6
@@ -33625,7 +33943,6 @@
    "occupation": "barista",
    "likes": {
     "play_club": 0.55,
-    "play_town_club": 0.49,
     "shop_town": 0.79,
     "fish_shore": 0.63
    },
@@ -33653,6 +33970,8 @@
       19.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -33940,7 +34259,6 @@
    "occupation": "station_attendant",
    "likes": {
     "play_club": 0.52,
-    "play_town_club": 0.4,
     "fair_visit": 0.73,
     "swim_look": 0.39
    },
@@ -34190,7 +34508,6 @@
    "likes": {
     "night_walk": 0.39,
     "play_club": 0.72,
-    "play_town_club": 0.75,
     "eat_out": 0.56,
     "stroll": 0.3
    },
@@ -34387,7 +34704,6 @@
    "occupation": "homemaker",
    "likes": {
     "play_club": 0.83,
-    "play_town_club": 0.29,
     "fair_visit": 0.47,
     "stroll": 0.38
    },
@@ -34576,7 +34892,6 @@
    "likes": {
     "night_walk": 0.13,
     "play_club": 0.71,
-    "play_town_club": 0.54,
     "fish_shore": 0.79,
     "read_library": 0.72
    },
@@ -34604,6 +34919,8 @@
       18.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -34768,6 +35085,8 @@
       8.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -34784,6 +35103,8 @@
       15.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -34992,7 +35313,6 @@
    "occupation": "vendor",
    "likes": {
     "play_club": 0.43,
-    "play_town_club": 0.38,
     "eat_out": 0.42,
     "stroll": 0.28
    },
@@ -35047,7 +35367,6 @@
    "occupation": "seller",
    "likes": {
     "play_club": 0.33,
-    "play_town_club": 0.63,
     "stroll": 0.24,
     "coffee": 0.4
    },
@@ -35284,7 +35603,6 @@
    "likes": {
     "dance_evening": 2.2,
     "play_club": 0.69,
-    "play_town_club": 0.85,
     "stroll": 0.59,
     "read_library": 0.67
    },
@@ -35371,7 +35689,6 @@
    "occupation": "away",
    "likes": {
     "play_club": 0.59,
-    "play_town_club": 0.44,
     "coffee": 0.78,
     "fair_visit": 0.73
    },
@@ -35973,7 +36290,6 @@
    "likes": {
     "watch_sunrise": 0.76,
     "play_club": 0.21,
-    "play_town_club": 0.5,
     "fair_visit": 0.38,
     "swim_look": 0.39
    },
@@ -36151,11 +36467,22 @@
       20.0
      ],
      "days": [
-      0,
-      1,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "P-STORE",
+     "role": "cashier",
+     "hours": [
+      9.0,
+      20.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -36255,6 +36582,8 @@
      "days": [
       0,
       1,
+      2,
+      3,
       4,
       5,
       6
@@ -36343,7 +36672,6 @@
    "likes": {
     "watch_sunrise": 0.41,
     "play_club": 0.5,
-    "play_town_club": 0.26,
     "fair_visit": 0.21,
     "swim_look": 0.77,
     "buy_icecream": 0.4
@@ -36379,7 +36707,6 @@
    "likes": {
     "night_walk": 0.02,
     "play_club": 0.9,
-    "play_town_club": 0.35,
     "fair_visit": 0.5,
     "read_library": 0.39
    },
@@ -36457,6 +36784,8 @@
       14.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -36498,7 +36827,7 @@
    "household": "t_p-t5h1_3-03",
    "home": "P-T5H1/3-03",
    "chronotype": "owl",
-   "wake": 10.17,
+   "wake": 9.25,
    "bed": 1.62,
    "spread": 0.77,
    "duties": [
@@ -36511,13 +36840,24 @@
       21.0
      ],
      "days": [
-      0,
-      1,
       2,
       3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U05",
+     "role": "cook",
+     "hours": [
+      10.0,
+      21.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -37117,7 +37457,6 @@
    "occupation": "programmer",
    "likes": {
     "play_club": 0.24,
-    "play_town_club": 0.38,
     "coffee": 0.47,
     "shop_town": 0.74
    },
@@ -37293,7 +37632,6 @@
    "occupation": "writer",
    "likes": {
     "play_club": 0.88,
-    "play_town_club": 0.74,
     "coffee": 0.75,
     "swim_look": 0.57,
     "stroll": 0.6
@@ -37515,7 +37853,6 @@
    "likes": {
     "night_walk": 0.06,
     "play_club": 0.4,
-    "play_town_club": 0.73,
     "fair_visit": 0.57,
     "coffee": 0.62
    },
@@ -38057,7 +38394,6 @@
    "occupation": "away",
    "likes": {
     "play_club": 0.31,
-    "play_town_club": 0.76,
     "read_library": 0.61,
     "stroll": 0.27
    },
@@ -38075,7 +38411,25 @@
    "wake": 9.41,
    "bed": 1.22,
    "spread": 0.53,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "work_canteen",
+     "place": "P-T3H3",
+     "role": "cook",
+     "hours": [
+      13.5,
+      19.0
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   ],
    "friends": [
     "t_ostrovsky_tatiana"
    ],
@@ -38088,7 +38442,7 @@
     "sun": 0.31
    },
    "walk_speed": 1.38,
-   "occupation": "homemaker",
+   "occupation": "cook",
    "likes": {
     "night_walk": 0.05,
     "eat_out": 0.29,
@@ -38139,7 +38493,6 @@
    "likes": {
     "night_walk": 0.38,
     "play_club": 0.62,
-    "play_town_club": 0.2,
     "eat_out": 0.24,
     "fair_visit": 0.67
    },
@@ -38454,7 +38807,6 @@
    "occupation": "writer",
    "likes": {
     "play_club": 0.89,
-    "play_town_club": 0.37,
     "read_library": 0.56,
     "eat_out": 0.72,
     "stroll": 0.65
@@ -38626,13 +38978,24 @@
       21.0
      ],
      "days": [
-      0,
-      1,
       2,
       3,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "W1-U29",
+     "role": "cook",
+     "hours": [
+      10.0,
+      21.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -38678,6 +39041,8 @@
       18.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -38720,7 +39085,25 @@
    "wake": 4.61,
    "bed": 20.61,
    "spread": 0.36,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "work_canteen",
+     "place": "P-T3H3",
+     "role": "cook",
+     "hours": [
+      8.0,
+      13.5
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   ],
    "friends": [
     "t_sharma_ruta",
     "t_toth_zhanar",
@@ -38735,11 +39118,10 @@
     "sun": 0.82
    },
    "walk_speed": 1.31,
-   "occupation": "unemployed",
+   "occupation": "cook",
    "likes": {
     "watch_sunrise": 0.8,
     "play_club": 0.54,
-    "play_town_club": 0.76,
     "swim_look": 0.38,
     "stroll": 0.57,
     "buy_icecream": 0.4
@@ -38821,6 +39203,8 @@
       23.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -38934,7 +39318,6 @@
    "likes": {
     "night_walk": 0.24,
     "play_club": 0.49,
-    "play_town_club": 0.3,
     "coffee": 0.34,
     "fish_shore": 0.7
    },
@@ -39124,7 +39507,6 @@
    "likes": {
     "watch_sunrise": 0.68,
     "play_club": 0.56,
-    "play_town_club": 0.83,
     "stroll": 0.76,
     "eat_out": 0.59,
     "play_piano": 1.75
@@ -39301,7 +39683,6 @@
    "likes": {
     "watch_sunrise": 0.48,
     "play_club": 0.46,
-    "play_town_club": 0.65,
     "swim_look": 0.62,
     "fish_shore": 0.24
    },
@@ -39329,6 +39710,8 @@
       15.5
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -39404,7 +39787,6 @@
    "likes": {
     "night_walk": 1.12,
     "play_club": 0.48,
-    "play_town_club": 0.29,
     "coffee": 0.74,
     "stroll": 0.69
    },
@@ -39459,7 +39841,6 @@
    "likes": {
     "night_walk": 0.51,
     "play_club": 0.32,
-    "play_town_club": 0.34,
     "coffee": 0.37,
     "fish_shore": 0.68
    },
@@ -39786,7 +40167,6 @@
    "likes": {
     "night_walk": 0.51,
     "play_club": 0.51,
-    "play_town_club": 0.6,
     "fair_visit": 0.75,
     "sea_air": 0.65
    },
@@ -40089,7 +40469,6 @@
    "occupation": "programmer",
    "likes": {
     "play_club": 0.38,
-    "play_town_club": 0.88,
     "stroll": 0.56,
     "eat_out": 0.31
    },
@@ -40192,7 +40571,6 @@
    "likes": {
     "night_walk": 0.42,
     "play_club": 0.61,
-    "play_town_club": 0.64,
     "eat_out": 0.3,
     "fish_shore": 0.69
    },
@@ -40348,7 +40726,6 @@
    "occupation": "station_barista",
    "likes": {
     "play_club": 0.89,
-    "play_town_club": 0.44,
     "stroll": 0.53,
     "read_library": 0.22
    },
@@ -40376,11 +40753,22 @@
       23.0
      ],
      "days": [
-      0,
-      1,
       4,
       5,
       6
+     ]
+    },
+    {
+     "activity": "work_town",
+     "place": "restaurant",
+     "role": "cook",
+     "hours": [
+      11.0,
+      23.0
+     ],
+     "days": [
+      0,
+      1
      ]
     }
    ],
@@ -40400,7 +40788,6 @@
    "likes": {
     "night_walk": 0.38,
     "play_club": 0.88,
-    "play_town_club": 0.42,
     "fair_visit": 0.58,
     "fish_shore": 0.52
    },
@@ -40589,7 +40976,6 @@
    "likes": {
     "night_walk": 0.39,
     "play_club": 0.67,
-    "play_town_club": 0.73,
     "stroll": 0.48,
     "eat_out": 0.28
    },
@@ -40626,7 +41012,6 @@
    "occupation": "musician",
    "likes": {
     "play_club": 0.34,
-    "play_town_club": 0.51,
     "coffee": 0.61,
     "stroll": 0.71
    },
@@ -40656,6 +41041,8 @@
      "days": [
       0,
       1,
+      2,
+      3,
       4,
       5,
       6
@@ -40681,7 +41068,6 @@
    "likes": {
     "watch_sunrise": 0.64,
     "play_club": 0.77,
-    "play_town_club": 0.72,
     "coffee": 0.22,
     "sea_air": 0.74
    },
@@ -40783,7 +41169,6 @@
    "likes": {
     "watch_sunrise": 1.23,
     "play_club": 0.5,
-    "play_town_club": 0.61,
     "shop_town": 0.26,
     "read_library": 0.22
    },
@@ -41016,7 +41401,6 @@
    "occupation": "writer",
    "likes": {
     "play_club": 0.39,
-    "play_town_club": 0.22,
     "sea_air": 0.5,
     "read_library": 0.53,
     "stroll": 0.87
@@ -41347,6 +41731,8 @@
       8.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -41363,6 +41749,8 @@
       15.0
      ],
      "days": [
+      0,
+      1,
       2,
       3,
       4,
@@ -41387,7 +41775,6 @@
    "occupation": "seller",
    "likes": {
     "play_club": 0.67,
-    "play_town_club": 0.59,
     "eat_out": 0.76,
     "fish_shore": 0.66
    },
@@ -41531,7 +41918,6 @@
    "likes": {
     "night_walk": 0.45,
     "play_club": 0.68,
-    "play_town_club": 0.44,
     "shop_town": 0.48,
     "fish_shore": 0.48
    },
@@ -41729,7 +42115,6 @@
    "likes": {
     "watch_sunrise": 1.28,
     "play_club": 0.84,
-    "play_town_club": 0.75,
     "shop_town": 0.67,
     "sea_air": 0.59,
     "stroll": 0.55

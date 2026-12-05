@@ -1,4 +1,5 @@
 #include "Dev/LyudDev.h"
+#include "../World/LyudJsonCache.h"
 
 #include "Components/CapsuleComponent.h"
 #include "Containers/Ticker.h"
@@ -21,7 +22,9 @@
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformApplicationMisc.h"
 #include "HeroCharacter.h"
+#include "AtonLab.h"
 #include "Bikes/HeroBike.h"
+#include "Europa/LyudEuropa.h"
 #include "Birds/BirdPawn.h"
 #include "World/LyudLadder.h"
 #include "Kismet/GameplayStatics.h"
@@ -223,9 +226,15 @@ namespace LyudDev
 		/** The city's plots (at their front, facing the building), squares and parks, and the promenade's shops (at the door). */
 		void ReadCityPlan(TMap<FName, FTeleport>& Out)
 		{
-			const TSharedPtr<FJsonObject> Root = ReadJsonFile(FPaths::ProjectContentDir() / TEXT("City") / TEXT("city_plan.json"));
+			// the shared parse (also the city windows', the festival town's, the fishing places' and the festivals'): read-only
+			LyudJsonCache::EResult Got = LyudJsonCache::EResult::Ok;
+			const TSharedPtr<FJsonObject> Root = LyudJsonCache::Get(TEXT("City/city_plan.json"), &Got);
 			if (!Root)
 			{
+				if (Got == LyudJsonCache::EResult::BadJson)
+				{
+					UE_LOG(LogTemp, Warning, TEXT("DEV %s does not parse"), *(FPaths::ProjectContentDir() / TEXT("City") / TEXT("city_plan.json")));
+				}
 				return;
 			}
 			const FString NameField = LyudText::Language() == TEXT("ru") ? TEXT("name_ru") : TEXT("name_en");
@@ -437,6 +446,14 @@ namespace LyudDev
 #endif
 	}
 
+	void RunConsole(UWorld* World, const TCHAR* Cmd)
+	{
+		if (GEngine && World)
+		{
+			GEngine->Exec(World, Cmd);
+		}
+	}
+
 	void AddAction(const FAction& Action) { Reg().Actions.Add(Action.Id, Action); }
 	void AddTeleport(const FTeleport& Teleport) { Reg().Code.Add(Teleport.Id, Teleport); }
 	void AddQuestSetup(FName Quest, FName Stage, FRun Run) { Reg().Setups.FindOrAdd(StageKey(Quest, Stage)).Add(MoveTemp(Run)); }
@@ -537,6 +554,22 @@ namespace LyudDev
 			if (ULyudLadderClimber* Climber = Hero->FindComponentByClass<ULyudLadderClimber>(); Climber && Climber->IsOnLadder())
 			{
 				Climber->LetGo();
+			}
+		}
+		// the Europa kit's scripted climb (no collision, no movement mode) ends where he is, or it drags him back to its rungs
+		if (ULyudEuropaSubsystem* Europa = ULyudEuropaSubsystem::Get(World))
+		{
+			Europa->StopClimb();
+		}
+		// at a lab terminal the view stays on its screen and the OS keeps the keys: he gets up first, or he lands seeing the lab
+		if (const ULyudAtonLab* LabNet = ULyudAtonLab::Get(World))
+		{
+			for (ALyudLabTerminal* LabTerminal : LabNet->GetTerminals())
+			{
+				if (LabTerminal && LabTerminal->IsActive())
+				{
+					LabTerminal->StopUsing();
+				}
 			}
 		}
 		// At.Z is where the feet go (the capsule's middle is half its height above)
@@ -847,6 +880,7 @@ namespace LyudDev
 	{
 		Reg().bFilesRead = false;
 		Reg().bBookmarksRead = false;
+		LyudJsonCache::Invalidate();     // the city plan may have been rebuilt (tools/city_plan.py)
 		ULyudQuests::ReloadData();
 	}
 
@@ -884,14 +918,6 @@ namespace LyudDevBuiltins
 	{
 		APlayerController* PC = World ? UGameplayStatics::GetPlayerController(World, 0) : nullptr;
 		return PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
-	}
-
-	void Exec(UWorld* World, const TCHAR* Cmd)
-	{
-		if (GEngine && World)
-		{
-			GEngine->Exec(World, Cmd);
-		}
 	}
 
 	/** Free flight through walls: W/S along the view (up and down with it), Space up, C down; the hero's own speed ×6. */
@@ -1104,7 +1130,7 @@ namespace LyudDevBuiltins
 	FAutoAction GFastAction(TEXT("move.fast"), TEXT("move"), TEXT("dev.action.move.fast"),
 		[](UWorld* W) { SetFast(W, !IsFast(W)); }, [](UWorld* W) { return IsFast(W); });
 	FAutoAction GReturnAction(TEXT("move.bird_return"), TEXT("move"), TEXT("dev.action.move.bird_return"),
-		[](UWorld* W) { Exec(W, TEXT("Bird.Return now")); });
+		[](UWorld* W) { LyudDev::RunConsole(W, TEXT("Bird.Return now")); });
 	FAutoAction GBookmarkAction(TEXT("move.bookmark"), TEXT("move"), TEXT("dev.action.move.bookmark"),
 		[](UWorld* W) { AddBookmark(W, FString()); });
 	FAutoAction GWhereAction(TEXT("move.where"), TEXT("move"), TEXT("dev.action.move.where"),
@@ -1142,7 +1168,7 @@ namespace LyudDevBuiltins
 	FAutoAction GMoney(TEXT("pocket.money"), TEXT("pocket"), TEXT("dev.action.pocket.money"),
 		[](UWorld* W) { if (ULyudInventory* I = ULyudInventory::Get(W)) I->Earn(1000); });
 	FAutoAction GFeed(TEXT("pocket.feed"), TEXT("pocket"), TEXT("dev.action.pocket.feed"),
-		[](UWorld* W) { Exec(W, TEXT("Tame.Give 20")); });
+		[](UWorld* W) { LyudDev::RunConsole(W, TEXT("Tame.Give 20")); });
 	FAutoAction GAll(TEXT("pocket.all"), TEXT("pocket"), TEXT("dev.action.pocket.all"),
 		[](UWorld* W)
 		{
@@ -1173,20 +1199,20 @@ namespace LyudDevBuiltins
 			}
 		});
 	FAutoAction GQuestsReset(TEXT("quests.reset"), TEXT("quests"), TEXT("dev.action.quests.reset"),
-		[](UWorld* W) { Exec(W, TEXT("Quest.Reset")); });
+		[](UWorld* W) { LyudDev::RunConsole(W, TEXT("Quest.Reset")); });
 	FAutoAction GReload(TEXT("quests.reload"), TEXT("quests"), TEXT("dev.action.quests.reload"),
 		[](UWorld*) { Reload(); });
 
-	FAutoAction GSave(TEXT("game.save"), TEXT("game"), TEXT("dev.action.game.save"), [](UWorld* W) { Exec(W, TEXT("lyud.Save Dev")); });
-	FAutoAction GLoad(TEXT("game.load"), TEXT("game"), TEXT("dev.action.game.load"), [](UWorld* W) { Exec(W, TEXT("lyud.Load 0")); });
+	FAutoAction GSave(TEXT("game.save"), TEXT("game"), TEXT("dev.action.game.save"), [](UWorld* W) { LyudDev::RunConsole(W, TEXT("lyud.Save Dev")); });
+	FAutoAction GLoad(TEXT("game.load"), TEXT("game"), TEXT("dev.action.game.load"), [](UWorld* W) { LyudDev::RunConsole(W, TEXT("lyud.Load 0")); });
 	FAutoAction GStatsAction(TEXT("game.stats"), TEXT("game"), TEXT("dev.action.game.stats"),
-		[](UWorld* W) { GStats = !GStats; Exec(W, TEXT("stat fps")); Exec(W, TEXT("stat unit")); }, [](UWorld*) { return GStats; });
+		[](UWorld* W) { GStats = !GStats; LyudDev::RunConsole(W, TEXT("stat fps")); LyudDev::RunConsole(W, TEXT("stat unit")); }, [](UWorld*) { return GStats; });
 	FAutoAction GOverlayAction(TEXT("game.overlay"), TEXT("game"), TEXT("dev.action.game.overlay"),
 		[](UWorld* W) { SetOverlay(W, !IsOverlay(W)); }, [](UWorld* W) { return IsOverlay(W); });
-	FAutoAction GBreath(TEXT("game.breath"), TEXT("game"), TEXT("dev.action.game.breath"), [](UWorld* W) { Exec(W, TEXT("lyud.Swim.Free")); });
+	FAutoAction GBreath(TEXT("game.breath"), TEXT("game"), TEXT("dev.action.game.breath"), [](UWorld* W) { LyudDev::RunConsole(W, TEXT("lyud.Swim.Free")); });
 
-	FAutoAction GHatch(TEXT("europa.hatch"), TEXT("europa"), TEXT("dev.action.europa.hatch"), [](UWorld* W) { Exec(W, TEXT("lyud.Europa.GoHatch")); });
-	FAutoAction GEuropa(TEXT("europa.go"), TEXT("europa"), TEXT("dev.action.europa.go"), [](UWorld* W) { Exec(W, TEXT("lyud.Europa.GoEuropa")); });
+	FAutoAction GHatch(TEXT("europa.hatch"), TEXT("europa"), TEXT("dev.action.europa.hatch"), [](UWorld* W) { LyudDev::RunConsole(W, TEXT("lyud.Europa.GoHatch")); });
+	FAutoAction GEuropa(TEXT("europa.go"), TEXT("europa"), TEXT("dev.action.europa.go"), [](UWorld* W) { LyudDev::RunConsole(W, TEXT("lyud.Europa.GoEuropa")); });
 
 	// ---- console: everything the panel does, for tests and for typing ------------------------------------------------
 

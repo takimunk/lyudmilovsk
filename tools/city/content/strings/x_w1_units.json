@@ -2265,11 +2265,6 @@
   "en": "The little table by the wall is kept for one regular: a \"reserved\" card and yesterday's tea in a glass. If you sit, nobody will shoo you away, they will only ask what mood you are in.",
   "ja": "壁際の小さなテーブルは常連ひとりのために取ってある。「予約席」のカードと、昨日のお茶が入ったグラス。座っても追い払われはしない、ただ今日の気分を聞かれるだけだ。"
  },
- "city.pu.pu_dumpling_week.title": {
-  "ru": "Начинки недели",
-  "en": "The week's fillings",
-  "ja": "今週の具"
- },
  "city.pu.pu_dumpling_week.1": {
   "ru": "Понедельник: говядина с луком. «Тяжёлый день берём лёгким фаршем», дописано мелом пониже.",
   "en": "Monday: beef and onion. Below, in chalk: \"A heavy day gets a light filling.\"",
@@ -2474,11 +2469,6 @@
   "ru": "На рейке под потолком висят семь копчёных рыб, шестая чуть светлее остальных: «та, что с характером».",
   "en": "Seven smoked fish hang on the rail under the ceiling, the sixth a little paler than the others: \"the one with character.\"",
   "ja": "天井の下のレールには七匹の燻製魚。六匹目だけほかより少し色が薄い。「個性のあるやつ」だそうだ。"
- },
- "city.pu.pu_fish_catch.prompt": {
-  "ru": "E — прочитать улов",
-  "en": "E — read the catch",
-  "ja": "E：漁獲を読む"
  },
  "city.pu.pu_fish_catch.1": {
   "ru": "Мелом: «Туман. Лодки не вышли. Улова нет, есть вчерашний, он честный». Рядом нарисован маяк с лучом в никуда.",

@@ -276,10 +276,6 @@ def _europa_png(path):
     return out
 
 
-def _unused():
-    return _TEX[key]
-
-
 def to_python(code):
     """One custom node's HLSL (the subset) as Python source that leaves its value in _ret."""
     src = re.sub(r"//[^\n]*", "", code)

@@ -1,6 +1,7 @@
 """A plain-Python copy of the quest state machine in ULyudQuests (Private/UI/LyudQuests.cpp).
 
-Every rule cites the C++ lines of main (d2db630) it mirrors. A tree's own LyudQuests.cpp may carry extra rules (the
+Every rule cites the C++ lines of main (d2db630) it mirrors (later rules: the side-quest talk/bring no-skip, WaitedForBefore,
+the Live set, the queued "settle" and Start's Settle, by their function names). A tree's own LyudQuests.cpp may carry extra rules (the
 ornithologist branch: no skip-ahead on talk, "bring <item>@<Npc>", bare "*" targets, finishing a stage met as it begins);
 Rules.detect() reads the source and switches each one on only where that tree has it, so the same simulator runs on any branch.
 
@@ -15,7 +16,8 @@ class Rules:
     """Which variant of the engine a tree has."""
 
     def __init__(self, talk_no_skip=False, bring=False, star_any=False, chain_met=False, have_pocket=False, queued_rewards=False,
-                 track_after_starts=False):
+                 track_after_starts=False, side_talk_no_skip=False, waited_before=False, live_set=False, settle_queue=False,
+                 start_settle=False):
         self.talk_no_skip = talk_no_skip  # skip-ahead never on a talk event
         self.bring = bring                # "bring <item>@<Npc>" objectives, met by a talk with the item in the pocket
         self.star_any = star_any          # a bare "*" target matches anything (main: FString::StartsWith("") is false)
@@ -23,6 +25,11 @@ class Rules:
         self.have_pocket = have_pocket    # a have objective reads the pocket on get/use (a reward item is not counted twice)
         self.queued_rewards = queued_rewards  # FinishStage outside an event queues its rewards' events (no re-entry)
         self.track_after_starts = track_after_starts  # the tracked quest is chosen after the reward's quests have started
+        self.side_talk_no_skip = side_talk_no_skip  # a side quest's talk/bring stage is never jumped over by skip-ahead
+        self.waited_before = waited_before  # no skip-ahead on an event the current stage or an earlier one waits for too
+        self.live_set = live_set            # a quest begun by a reward while an event is handled does not hear that event
+        self.settle_queue = settle_queue    # BeginStage queues "settle" for a stage met as it begins (any event finishes it)
+        self.start_settle = start_settle    # Start finishes the stages met as they begin at once (Settle)
 
     @staticmethod
     def detect(cpp_text):
@@ -34,10 +41,16 @@ class Rules:
             have_pocket=bool(re.search(r'\bHavePocket\b', cpp_text)),
             queued_rewards=bool(re.search(r'\bbOutsideEvent\b', cpp_text)),
             track_after_starts=bool(re.search(r'chosen after the quests this stage starts', cpp_text)),
+            side_talk_no_skip=bool(re.search(r'!Def->bMain\s*&&\s*Def->Stages\[Later - 1\]\.Objectives\.ContainsByPredicate', cpp_text)),
+            waited_before=bool(re.search(r'!WaitedForBefore\(', cpp_text)),
+            live_set=bool(re.search(r'!Live\.Contains\(', cpp_text)),
+            settle_queue=bool(re.search(r'Queue\.Emplace\(FName\(TEXT\("settle"\)\)', cpp_text)),
+            start_settle=bool(re.search(r'BeginStage\(P, \*Def\);\s*//[^\n]*\n\s*Settle\(Quest\);', cpp_text)),
         )
 
     def names(self):
-        return [n for n in ('talk_no_skip', 'bring', 'star_any', 'chain_met', 'have_pocket', 'queued_rewards', 'track_after_starts') if getattr(self, n)]
+        return [n for n in ('talk_no_skip', 'bring', 'star_any', 'chain_met', 'have_pocket', 'queued_rewards', 'track_after_starts',
+                            'side_talk_no_skip', 'waited_before', 'live_set', 'settle_queue', 'start_settle') if getattr(self, n)]
 
 
 def low(s):
@@ -63,6 +76,15 @@ def target_matches(want, got, rules):
             return rules.star_any
         return low(got).startswith(low(prefix))
     return low(want) == low(got)
+
+
+def waited_for_before(d, stage, event, target, rules):
+    """LyudQuests.cpp WaitedForBefore: the stage the quest is on, or one before it, waits for this same event."""
+    for earlier in range(0, min(stage + 1, len(d.stages))):
+        for o in d.stages[earlier].objectives:
+            if o.event != 'have' and event_matches(o.event, event) and target_matches(o.target, target, rules):
+                return True
+    return False
 
 
 class Objective:
@@ -193,7 +215,23 @@ class Sim:
             self.tracked = d.id
         self.trace.append(('start', d.id))
         self.begin_stage(p, d)
+        if self.rules.start_settle:
+            self.settle(d.id)
+            # started from outside an event with its first stage met: the queued settle runs now
+            if not self.handling and self.queue:
+                self.handle_event('settle', '', 0)
         return True
+
+    def settle(self, quest):
+        """ULyudQuests::Settle: finishes the stages the quest stands on that are met already."""
+        d = self.find_def(quest)
+        if not d:
+            return
+        for _ in range(len(d.stages) + 1):
+            p = self.find_progress(quest)
+            if not p or p.state != ACTIVE or not (0 <= p.stage < len(d.stages)) or not self.stage_met(p, d):
+                return
+            self.finish_stage(p, d, 'met')
 
     def begin_stage(self, p, d):
         # LyudQuests.cpp:376-404
@@ -208,6 +246,8 @@ class Sim:
                 p.counts[i] = self.count(o.target)  # Inv->Count(*O.Target): literal, no '*' or '|'
             elif o.event == 'reach' and low(o.target) in self.inside:
                 p.counts[i] = o.need
+        if self.rules.settle_queue and self.stage_met(p, d):
+            self.queue.append(('settle', '', 0))
 
     def finish_stage(self, p, d, how):
         # LyudQuests.cpp:406-452
@@ -273,16 +313,20 @@ class Sim:
             while self.queue:
                 ev, tgt, num = self.queue.pop(0)
                 self.trace.append(('event', ev, tgt, num))
+                # the Live set: quests active before this event (and those it starts) hear it; a quest a reward begins
+                # while it is handled does not
+                live = {low(x.quest) for x in self.progress if x.state == ACTIVE} if self.rules.live_set else None
                 # quests that start on this event (:468-475): StartEvent == Event, no alternatives
                 for d in self.defs:
                     if d.start_event and low(d.start_event) == low(ev) and target_matches(d.start_target, tgt, self.rules) \
                             and self.state(d.id) == INACTIVE:
-                        self.start(d.id)
+                        if self.start(d.id) and live is not None:
+                            live.add(low(d.id))
                 qi = 0
                 while qi < len(self.progress):  # by index: a finished stage may add quests (:476-477)
                     p = self.progress[qi]
                     qi += 1
-                    if p.state != ACTIVE:
+                    if p.state != ACTIVE or (live is not None and low(p.quest) not in live):
                         continue
                     d = self.find_def(p.quest)
                     if not d or not (0 <= p.stage < len(d.stages)):
@@ -290,10 +334,15 @@ class Sim:
                     # skip-ahead (:488-505): a later stage wants this event -> the stages before it are done
                     if not (self.rules.talk_no_skip and low(ev) == 'talk'):
                         for later in range(p.stage + 1, len(d.stages)):
+                            # a side quest's conversation (talk/bring) is never jumped over
+                            if self.rules.side_talk_no_skip and not d.main and any(
+                                    o.event in ('talk', 'bring') for o in d.stages[later - 1].objectives):
+                                break
                             if d.stages[later - 1].no_skip:
                                 break
                             if any(o.event != 'have' and event_matches(o.event, ev) and target_matches(o.target, tgt, self.rules)
-                                   for o in d.stages[later].objectives):
+                                   for o in d.stages[later].objectives) and not (
+                                    self.rules.waited_before and waited_for_before(d, p.stage, ev, tgt, self.rules)):
                                 self.trace.append(('skip', d.id, p.stage, later, ev, tgt))
                                 while p.state == ACTIVE and p.stage < later:
                                     self.finish_stage(p, d, 'skip')
@@ -320,7 +369,9 @@ class Sim:
                         all_met &= p.counts[i] >= o.need
                     if all_met:
                         self.finish_stage(p, d, 'objectives')
-                        if self.rules.chain_met:
+                        if self.rules.start_settle:
+                            self.settle(d.id)
+                        elif self.rules.chain_met:
                             while p.state == ACTIVE and 0 <= p.stage < len(d.stages) and self.stage_met(p, d):
                                 self.finish_stage(p, d, 'met')
         finally:

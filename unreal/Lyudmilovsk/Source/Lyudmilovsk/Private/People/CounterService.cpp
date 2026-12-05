@@ -1,4 +1,5 @@
 #include "People/CounterService.h"
+#include "LyudSimUnits.h"
 
 #include "CounterModel.h"
 #include "PeopleSim.h"
@@ -9,6 +10,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
+#include "People/LyudHandOff.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
 #include "UI/LyudGameScreen.h"
@@ -23,7 +25,6 @@ namespace LyudCounterServiceImpl
 	/** One buffer for the lines' states (game thread only): no allocation after the first look. */
 	std::vector<int> GLine;
 
-	FVector ToUE(const LyudPeople::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
 	LyudPeople::V3 ToSim(const FVector& V) { return LyudPeople::V3((float)(V.X / 100.0), (float)(V.Y / 100.0), (float)(V.Z / 100.0)); }
 
 	FVector FeetOf(const AHeroCharacter* Hero)
@@ -210,7 +211,7 @@ int32 ULyudCounterService::FindServer(const FVector& Near, float MaxCm, AActor*&
 		{
 			continue;
 		}
-		const double D = FVector::DistSquared2D(CounterSvc::ToUE(P.Pos), Near);
+		const double D = FVector::DistSquared2D(LyudSimUnits::ToUE(P.Pos), Near);
 		AActor* Body = D < BestD ? ShownBody(P.Id) : nullptr;
 		if (Body)
 		{
@@ -285,6 +286,14 @@ void ULyudCounterService::TickShop(AHeroCharacter* Hero, float DeltaTime)
 			if (AActor* Body = ServerBody.Get())
 			{
 				Life->ReactManner(Server, TEXT("point"), 1.5f);
+				// the change put on the counter beside what he bought (the side spot), for a moment (ULyudHandOff)
+				const int32 Note = LyudCounter::PayWith(Spent, RublesAtOpen);
+				FVector CoinsAt;
+				ULyudHandOff* HandOff = ULyudHandOff::Get(this);
+				if (HandOff && Note > Spent && HandoverPointFrom(Body, 3, CoinsAt))
+				{
+					HandOff->ShowChange(Body, CoinsAt, Note - Spent);
+				}
 				if (ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this))
 				{
 					Talk->SayEvent(Body, TEXT("counter_give"), Server);
@@ -331,6 +340,15 @@ bool ULyudCounterService::HandoverPointFrom(const AActor* Body, int32 Index, FVe
 	static const double Sideways[] = { 0.0, 14.0, -14.0, 28.0 };
 	// on the counter's top between them (a counter is about a metre high), never past the hero's reach
 	Out = Feet + To * FMath::Min(Dist * 0.5, 55.0) + Side * Sideways[FMath::Clamp(Index, 0, 3)] + FVector(0.0, 0.0, 100.0);
+	// the counter's real top there (a bar is higher, a kiosk's shelf lower): the thing stands on it, not in the air over it
+	// or sunk into it
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(LyudCounterTop), false, Hero);
+	Q.AddIgnoredActor(Body);
+	FHitResult Hit;
+	if (World->LineTraceSingleByChannel(Hit, Out + FVector(0.0, 0.0, 35.0), Out - FVector(0.0, 0.0, 45.0), ECC_Visibility, Q) && Hit.ImpactNormal.Z > 0.7)
+	{
+		Out.Z = Hit.ImpactPoint.Z + 0.5;
+	}
 	return true;
 }
 
@@ -357,8 +375,12 @@ void ULyudCounterService::TickLines(AHeroCharacter* Hero)
 	int32 InLine = -1;
 	for (int32 Q = 0; Q < NumLines; Q++)
 	{
+		if (Sim->Queues[(size_t)Q].empty())
+		{
+			continue;
+		}
 		const LyudPeople::FSlot& Front = Sim->Slots[(size_t)Sim->Queues[(size_t)Q][0]];
-		const bool bNear = FVector::DistSquared(CounterSvc::ToUE(Front.Pos), At) < CounterSvc::LinesNearCm * CounterSvc::LinesNearCm;
+		const bool bNear = FVector::DistSquared(LyudSimUnits::ToUE(Front.Pos), At) < CounterSvc::LinesNearCm * CounterSvc::LinesNearCm;
 		if (!bNear && LastFront[Q] == -1)
 		{
 			continue;
@@ -382,7 +404,7 @@ void ULyudCounterService::TickLines(AHeroCharacter* Hero)
 		{
 			// the front changed: the one on shift calls the next
 			AActor* StaffBody = nullptr;
-			const int32 Staff = FindServer(CounterSvc::ToUE(Front.Pos), 400.f, StaffBody);
+			const int32 Staff = FindServer(LyudSimUnits::ToUE(Front.Pos), 400.f, StaffBody);
 			ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this);
 			if (StaffBody && Talk && Talk->SayEvent(StaffBody, TEXT("queue_next"), Staff))
 			{
@@ -432,8 +454,12 @@ FString ULyudCounterService::Status() const
 		RublesAtOpen, Extras.Num());
 	for (int32 Q = 0; Q < (int32)Sim->Queues.size(); Q++)
 	{
+		if (Sim->Queues[(size_t)Q].empty())
+		{
+			continue;
+		}
 		const LyudPeople::FSlot& Front = Sim->Slots[(size_t)Sim->Queues[(size_t)Q][0]];
-		const double Dist = FVector::Dist(CounterSvc::ToUE(Front.Pos), Hero->GetActorLocation());
+		const double Dist = FVector::Dist(LyudSimUnits::ToUE(Front.Pos), Hero->GetActorLocation());
 		if (Dist > 5000.0)
 		{
 			continue;

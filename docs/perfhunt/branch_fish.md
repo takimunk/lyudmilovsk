@@ -127,7 +127,7 @@ LyudFishing.cpp:1024-1047. Every frame, with any item equipped: `FindBait(TCHAR_
 Fix: compare the FName against the 3 cached bait FNames.
 
 ### Notes, not defects
-- Rod components: all go through NoLumen (no collision, no Lumen or DF), and the line ISM updates 24 instances per frame.
+- Rod components: all go through LyudPrimitive::MovingNoLumen (no collision, no Lumen or DF), and the line ISM updates 24 instances per frame.
   Both are fine.
 - Delegates and timers: the fish book uses weak captures, Close() in Deinitialize, and no timers. ULyudFishing has no
   delegates. The rod is destroyed in Deinitialize and PutAway. No leaks found.

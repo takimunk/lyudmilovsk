@@ -1,4 +1,6 @@
 #include "Garden/LyudGarden.h"
+#include "LyudMath.h"
+#include "LyudStr.h"
 
 #include "GardenModel.h"
 #include "../People/MiniJson.h"
@@ -8,6 +10,7 @@
 #include "City/SLyudCityPage.h"
 #include "Components/StaticMeshComponent.h"
 #include "CollisionQueryParams.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/HitResult.h"
@@ -66,25 +69,13 @@ namespace LyudGardenImpl
 	constexpr float AdviceEvery = 70.f;
 	constexpr int32 PageSize = 9;
 
-	FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
-	std::string Std(const FString& S)
-	{
-		const FTCHARToUTF8 Conv(*S);
-		return std::string(Conv.Get(), (size_t)Conv.Length());
-	}
-	int32 DaysOf(const FDateTime& T) { return (int32)((T.GetDate() - FDateTime(1970, 1, 1)).GetTotalDays()); }
 	FVector V3(const LyudJson::FValue& V) { return FVector(V[(size_t)0].F(), V[(size_t)1].F(), V[(size_t)2].F()); }
-	uint32 Hash(uint32 X)
-	{
-		X ^= X >> 16; X *= 0x7feb352dU; X ^= X >> 15; X *= 0x846ca68bU; X ^= X >> 16;
-		return X;
-	}
 	/** A line key with a number 1..N, not the one said last time when it can help it. */
 	FString Pick(const FString& Base, int32 N, const FString& Last, uint32 Seed)
 	{
 		for (int32 Try = 0; Try < 4; ++Try)
 		{
-			const FString K = FString::Printf(TEXT("%s.%d"), *Base, (int32)(Hash(Seed + Try * 7919u) % (uint32)FMath::Max(1, N)) + 1);
+			const FString K = FString::Printf(TEXT("%s.%d"), *Base, (int32)(LyudMath::Hash32(Seed + Try * 7919u) % (uint32)FMath::Max(1, N)) + 1);
 			if (K != Last)
 			{
 				return K;
@@ -135,6 +126,7 @@ void ULyudGarden::OnWorldBeginPlay(UWorld& InWorld)
 			ContestDay = -1;
 			ContestQuality = 0;
 			JamJars = 0;
+			FairDay = -1;
 			Harvested.Reset();
 			SeedsGiven.Reset();
 			ShowCells();
@@ -154,6 +146,11 @@ void ULyudGarden::Deinitialize()
 		}
 	}
 	ClearSite();
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: no hook into a world that is gone
+		Saves->OnNewGame.RemoveAll(this);
+	}
 	Super::Deinitialize();
 }
 
@@ -167,10 +164,10 @@ void ULyudGarden::Load()
 		return;
 	}
 	std::string Error;
-	const std::string Json = LyudGardenImpl::Std(Text);
+	const std::string Json = LyudStr::Std(Text);
 	if (!Model->Data.Load(Json, Error))
 	{
-		UE_LOG(LogLyudGarden, Warning, TEXT("Garden: %s"), *LyudGardenImpl::Str(Error));
+		UE_LOG(LogLyudGarden, Warning, TEXT("Garden: %s"), *LyudStr::Str(Error));
 		return;
 	}
 	Model->Init();
@@ -180,7 +177,7 @@ void ULyudGarden::Load()
 		return;
 	}
 	const LyudJson::FValue& SiteV = Root["site"];
-	SiteAt = LyudGardenImpl::V3(SiteV["ue"]);
+	SiteAt = V3(SiteV["ue"]);
 	SiteYaw = SiteV["yaw"].F();
 	SiteSize = FVector2D(SiteV["size"][(size_t)0].F(14.f), SiteV["size"][(size_t)1].F(26.f));
 	BedSize = FVector2D(Root["bed_size"][(size_t)0].F(1.2f), Root["bed_size"][(size_t)1].F(3.6f));
@@ -190,17 +187,17 @@ void ULyudGarden::Load()
 	for (const LyudJson::FValue& B : Root["beds"].Items)
 	{
 		FBedPlace P;
-		P.Id = LyudGardenImpl::Str(B["id"].S());
-		P.Keeper = LyudGardenImpl::Str(B["keeper"].S());
-		P.At = LyudGardenImpl::V3(B["ue"]);
+		P.Id = LyudStr::Str(B["id"].S());
+		P.Keeper = LyudStr::Str(B["keeper"].S());
+		P.At = V3(B["ue"]);
 		P.Yaw = B["yaw"].F();
 		for (const LyudJson::FValue& C : B["cells"].Items)
 		{
-			P.Cells.Add(LyudGardenImpl::V3(C));
+			P.Cells.Add(V3(C));
 		}
 		for (const LyudJson::FValue& C : B["crops"].Items)
 		{
-			P.Crops.Add(LyudGardenImpl::Str(C.S()));
+			P.Crops.Add(LyudStr::Str(C.S()));
 		}
 		if (P.Keeper == TEXT("hero"))
 		{
@@ -210,12 +207,12 @@ void ULyudGarden::Load()
 	}
 	for (const LyudJson::FValue& P : Root["props"].Items)
 	{
-		Props.Add(LyudGardenImpl::Str(P["id"].S()), LyudGardenImpl::V3(P["ue"]));
-		PropYaw.Add(LyudGardenImpl::Str(P["id"].S()), P["yaw"].F());
+		Props.Add(LyudStr::Str(P["id"].S()), V3(P["ue"]));
+		PropYaw.Add(LyudStr::Str(P["id"].S()), P["yaw"].F());
 	}
 	const LyudJson::FValue& N = Root["neighbour"];
-	NeighbourKey = LyudGardenImpl::Str(N["person"].S());
-	NeighbourStand = LyudGardenImpl::V3(N["stand"]);
+	NeighbourKey = LyudStr::Str(N["person"].S());
+	NeighbourStand = V3(N["stand"]);
 	NeighbourYaw = N["stand_yaw"].F();
 	NeighbourHours = FVector2D(N["hours"][(size_t)0].F(7.f), N["hours"][(size_t)1].F(10.5f));
 	static const TCHAR* const DayNames[] = { TEXT("mon"), TEXT("tue"), TEXT("wed"), TEXT("thu"), TEXT("fri"), TEXT("sat"), TEXT("sun") };
@@ -223,13 +220,13 @@ void ULyudGarden::Load()
 	{
 		for (int32 I = 0; I < 7; ++I)
 		{
-			if (LyudGardenImpl::Str(D.S()) == DayNames[I])
+			if (LyudStr::Str(D.S()) == DayNames[I])
 			{
 				NeighbourDays.Add(I);
 			}
 		}
 	}
-	MarketAt = LyudGardenImpl::V3(Root["market"]["ue"]);
+	MarketAt = V3(Root["market"]["ue"]);
 	MarketHours = FIntPoint(Root["market"]["hours"][(size_t)0].I(7), Root["market"]["hours"][(size_t)1].I(18));
 	for (const auto& KV : Root["sell"].Fields)
 	{
@@ -238,7 +235,7 @@ void ULyudGarden::Load()
 		{
 			Prices.Add(P.I());
 		}
-		SellPrices.Add(LyudGardenImpl::Str(KV.first), Prices);
+		SellPrices.Add(LyudStr::Str(KV.first), Prices);
 	}
 	const LyudJson::FValue& J = Root["jam"];
 	JamNeed = J["strawberries"].I(6);
@@ -249,7 +246,7 @@ void ULyudGarden::Load()
 	{
 		Prizes.Add(P.I());
 	}
-	FairFestival = LyudGardenImpl::Str(Root["fair"]["festival"].S());
+	FairFestival = LyudStr::Str(Root["fair"]["festival"].S());
 	FairPrizes.Reset();
 	for (const LyudJson::FValue& P : Root["fair"]["prize"].Items)
 	{
@@ -281,7 +278,7 @@ void ULyudGarden::OnGameSaving_Implementation()
 	Saved.Reset();
 	for (const std::pair<const std::string, std::string>& KV : Out)
 	{
-		Saved.Add(LyudGardenImpl::Str(KV.first), LyudGardenImpl::Str(KV.second));
+		Saved.Add(LyudStr::Str(KV.first), LyudStr::Str(KV.second));
 	}
 	Saved.Add(TEXT("g.contest"), FString::Printf(TEXT("%d|%d"), ContestDay, ContestQuality));
 	Saved.Add(TEXT("g.jars"), FString::FromInt(JamJars));
@@ -304,7 +301,7 @@ void ULyudGarden::OnGameLoaded_Implementation()
 	std::map<std::string, std::string> In;
 	for (const TPair<FString, FString>& KV : Saved)
 	{
-		In[LyudGardenImpl::Std(KV.Key)] = LyudGardenImpl::Std(KV.Value);
+		In[LyudStr::Std(KV.Key)] = LyudStr::Std(KV.Value);
 	}
 	Model->LoadState(In);
 	ContestDay = -1;
@@ -352,7 +349,7 @@ double ULyudGarden::NowHours() const
 
 int32 ULyudGarden::Today() const
 {
-	return LyudGardenImpl::DaysOf(UGameCalendar::NowIn(GetWorld()));
+	return LyudMath::DaysOf(UGameCalendar::NowIn(GetWorld()));
 }
 
 void ULyudGarden::StepModel()
@@ -395,7 +392,7 @@ void ULyudGarden::StepModel()
 		{
 			continue;
 		}
-		const FText Crop = LyudText::Get(TEXT("garden.crop.") + LyudGardenImpl::Str(C.Crop));
+		const FText Crop = LyudText::Get(TEXT("garden.crop.") + LyudStr::Str(C.Crop));
 		if (C.State == LyudGarden::ECell::Dead)
 		{
 			Toast(LyudText::Get(TEXT("garden.toast.dead"), { FStringFormatArg(Crop.ToString()) }));
@@ -858,18 +855,18 @@ void ULyudGarden::ShowPlants(bool bShowNear)
 				const LyudGarden::FCrop* Crop = Model->Data.Crop(C.Crop);
 				if (Crop && C.State != LyudGarden::ECell::Grass && C.State != LyudGarden::ECell::Dug && LyudGarden::Stage(C) >= 1)
 				{
-					Species = LyudGardenImpl::Str(Crop->Species);
+					Species = LyudStr::Str(Crop->Species);
 					Growth = C.State == LyudGarden::ECell::Growing || C.State == LyudGarden::ECell::Dead ? C.Growth : 1.f;
 					bDead = C.State == LyudGarden::ECell::Dead || C.State == LyudGarden::ECell::Spoilt;
 				}
 			}
 			else if (bShowNear && P.Crops.IsValidIndex(I))
 			{
-				const LyudGarden::FCrop* Crop = Model->Data.Crop(LyudGardenImpl::Std(P.Crops[I]));
+				const LyudGarden::FCrop* Crop = Model->Data.Crop(LyudStr::Std(P.Crops[I]));
 				Growth = Crop ? LyudGarden::NeighbourGrowth(Crop->Id, Day) : -1.f;
 				if (Crop && Growth >= 0.08f)
 				{
-					Species = LyudGardenImpl::Str(Crop->Species);
+					Species = LyudStr::Str(Crop->Species);
 				}
 			}
 			ShowPlant(Slot, Species, P.Cells[I] + FVector(0, 0, SoilTop), Growth, bDead);
@@ -938,7 +935,9 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 	const ULyudFriends* Friends = World ? ULyudFriends::Get(World) : nullptr;
 	const bool bCalm = Hero && UI && UI->CanOpen(true) && !Hero->IsOnBike() && !(City && City->HasModeUp())
 		&& !(Letters && (Letters->IsOffering() || Letters->HasModeUp())) && !(Friends && (Friends->IsOffering() || Friends->HasModeUp()));
-	if (!bCalm)
+	// a door in view takes E: the bed, the board, the barrel and the scales step aside
+	const ULyudDoorSubsystem* Doors = World ? ULyudDoorSubsystem::Get(World) : nullptr;
+	if (!bCalm || (Doors && Doors->DoorInView()))
 	{
 		SetPrompt(EPrompt::None, FText::GetEmpty());
 		return;
@@ -952,7 +951,8 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 		return FVector::Dist2D(At, Hero->GetActorLocation()) < Reach && FVector::DotProduct(To.GetSafeNormal(), Dir) > PropCone;
 	};
 	auto Has = [Inv](const TCHAR* Item) { return Inv && Inv->Count(FName(Item)) > 0; };
-	const FText NeighbourName = LyudText::Get(TEXT("npc.") + NeighbourKey + TEXT(".name"));
+	// Only the jam prompt names the neighbour: build the key and look it up there, not on every prompt pass.
+	auto NeighbourName = [this] { return LyudText::Get(TEXT("npc.") + NeighbourKey + TEXT(".name")); };
 
 	// the market's control scales: the harvest handed in, the jar for the contest
 	if (FVector::Dist2D(Hero->GetActorLocation(), MarketAt) < 1500.0)
@@ -998,7 +998,7 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 		}
 		if (Inv && Inv->Count(TEXT("strawberries")) >= JamNeed && JamJars == 0)
 		{
-			SetPrompt(EPrompt::Neighbour, LyudText::Get(TEXT("garden.prompt.jam_ask"), { FStringFormatArg(NeighbourName.ToString()) }));
+			SetPrompt(EPrompt::Neighbour, LyudText::Get(TEXT("garden.prompt.jam_ask"), { FStringFormatArg(NeighbourName().ToString()) }));
 			return;
 		}
 	}
@@ -1034,7 +1034,7 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 	float Coldest, Hottest;
 	Soon(Coldest, Hottest);
 	const LyudGarden::FCell& C = Model->Bed.Cells[(size_t)Cell];
-	const FString Crop = LyudText::Get(TEXT("garden.crop.") + LyudGardenImpl::Str(C.Crop)).ToString();
+	const FString Crop = LyudText::Get(TEXT("garden.crop.") + LyudStr::Str(C.Crop)).ToString();
 	const TCHAR* Key = nullptr;
 	switch (Model->Need(Cell, Coldest, Hottest))
 	{
@@ -1044,7 +1044,7 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 		bool bAny = false;
 		for (const LyudGarden::FCrop& K : Model->Data.Crops)
 		{
-			bAny |= Inv && Inv->Count(FName(*LyudGardenImpl::Str(K.Seed))) > 0;
+			bAny |= Inv && Inv->Count(FName(*LyudStr::Str(K.Seed))) > 0;
 		}
 		Key = bAny ? TEXT("garden.prompt.sow") : TEXT("garden.prompt.no_seeds");
 		break;
@@ -1100,7 +1100,7 @@ int32 ULyudGarden::SellValue(int32* Things) const
 		{
 			continue;
 		}
-		const int32 Q = FMath::Clamp(Model->LastQuality(LyudGardenImpl::Std(KV.Key)), 1, 3);
+		const int32 Q = FMath::Clamp(Model->LastQuality(LyudStr::Std(KV.Key)), 1, 3);
 		Sum += Count * KV.Value[Q - 1];
 		N += Count;
 	}
@@ -1197,7 +1197,7 @@ void ULyudGarden::Act(APlayerController* PC)
 				const int32 Count = Inv->Count(FName(*KV.Key));
 				if (Count > 0)
 				{
-					Best = FMath::Max(Best, FMath::Clamp(Model->LastQuality(LyudGardenImpl::Std(KV.Key)), 1, 3));
+					Best = FMath::Max(Best, FMath::Clamp(Model->LastQuality(LyudStr::Std(KV.Key)), 1, 3));
 					++Kinds;
 					Inv->Remove(FName(*KV.Key), Count);
 				}
@@ -1246,7 +1246,7 @@ void ULyudGarden::ActCell(int32 Cell)
 	float Coldest, Hottest;
 	Soon(Coldest, Hottest);
 	const LyudGarden::FCell& C = Model->Bed.Cells[(size_t)Cell];
-	const FString Crop = LyudText::Get(TEXT("garden.crop.") + LyudGardenImpl::Str(C.Crop)).ToString();
+	const FString Crop = LyudText::Get(TEXT("garden.crop.") + LyudStr::Str(C.Crop)).ToString();
 	bool bDone = false;
 	switch (Model->Need(Cell, Coldest, Hottest))
 	{
@@ -1298,14 +1298,14 @@ void ULyudGarden::ActCell(int32 Cell)
 		LyudGarden::FHarvest H;
 		if (Model->Pick(Cell, H))
 		{
-			const FName Item(*LyudGardenImpl::Str(H.Item));
+			const FName Item(*LyudStr::Str(H.Item));
 			Inv->Add(Item, H.Count);
 			Toast(LyudText::Get(TEXT("garden.toast.picked"), { FStringFormatArg(ULyudInventory::ItemName(Item).ToString()), FStringFormatArg(H.Count) }));
-			ULyudQuests::Notify(this, TEXT("get"), LyudGardenImpl::Str(H.Item), H.Count);
+			// (Inv->Add reports "get" itself: a second one here counted every harvest twice in the diary's day and the quests)
 			ULyudQuests::Notify(this, TEXT("do"), TEXT("garden_pick"));
-			if (!Harvested.Contains(LyudGardenImpl::Str(H.Item)))
+			if (!Harvested.Contains(LyudStr::Str(H.Item)))
 			{
-				Harvested.Add(LyudGardenImpl::Str(H.Item));
+				Harvested.Add(LyudStr::Str(H.Item));
 				Note(TEXT("garden.diary.first_harvest"), { ULyudInventory::ItemName(Item).ToString() });
 			}
 			bDone = true;
@@ -1355,9 +1355,9 @@ void ULyudGarden::OpenSow(int32 Cell)
 	{
 		for (const LyudGarden::FCrop& K : Model->Data.Crops)
 		{
-			const FName Item(*LyudGardenImpl::Str(K.Seed));
+			const FName Item(*LyudStr::Str(K.Seed));
 			const int32 N = Inv->Count(Item);
-			if (N > 0 && SowItems.Num() < LyudGardenImpl::PageSize)
+			if (N > 0 && SowItems.Num() < PageSize)
 			{
 				SowItems.Add(Item);
 				Body += FString::Printf(TEXT("%d. %s (%d)\n"), SowItems.Num(), *ULyudInventory::ItemName(Item).ToString(), N);
@@ -1385,30 +1385,50 @@ void ULyudGarden::OpenSow(int32 Cell)
 		PC->SetIgnoreMoveInput(true);
 		MoveBlockedBy = PC;
 	}
+	// the page's keys are its own: E under it must not run the town thing (or a talk) beneath
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	{
+		UI->SetExternalScreen(this);
+	}
 	PageFrame = GFrameCounter;
 }
 
 void ULyudGarden::TickSow(APlayerController* PC)
 {
 	UWorld* World = GetWorld();
-	const ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr;
-	if (!World || !PC || (UI && UI->IsOpen()))
+	// the inventory UI counts this page as its external screen: only the game screen (diary, pockets) closes it
+	const ULyudGameScreen* GameScreen = World ? ULyudGameScreen::Get(World) : nullptr;
+	if (!World || !PC || (GameScreen && GameScreen->IsOpen()))
 	{
 		CloseSow();
 		return;
+	}
+	// a language switched in the menu redraws the open page (the notice or the seeds) in the new one
+	static FString SowPageLang;
+	if (SowPageLang != LyudText::Language())
+	{
+		const bool bFirst = SowPageLang.IsEmpty();
+		SowPageLang = LyudText::Language();
+		if (!bFirst && Page)
+		{
+			OpenSow(SowCell);
+			return;
+		}
 	}
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	if ((Menu && Menu->IsOpen()) || GFrameCounter == PageFrame)
 	{
 		return;
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || (SowCell < 0 && PC->WasInputKeyJustPressed(EKeys::E)))
+	// Tab (the diary, which does not open over the page) leaves it at once, as the letters' page does
+	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Tab)
+		|| (SowCell < 0 && PC->WasInputKeyJustPressed(EKeys::E)))
 	{
 		CloseSow();
 		return;
 	}
 	static const FKey Digits[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
-	for (int32 I = 0; I < SowItems.Num() && I < LyudGardenImpl::PageSize; ++I)
+	for (int32 I = 0; I < SowItems.Num() && I < PageSize; ++I)
 	{
 		if (!PC->WasInputKeyJustPressed(Digits[I]))
 		{
@@ -1417,11 +1437,11 @@ void ULyudGarden::TickSow(APlayerController* PC)
 		ULyudInventory* Inv = ULyudInventory::Get(World);
 		const int32 Cell = SowCell;
 		const FName Item = SowItems[I];
-		if (Inv && Inv->Count(Item) > 0 && Model->Sow(Cell, LyudGardenImpl::Std(Item.ToString()), NowHours()) && Inv->Remove(Item))
+		if (Inv && Inv->Count(Item) > 0 && Model->Sow(Cell, LyudStr::Std(Item.ToString()), NowHours()) && Inv->Remove(Item))
 		{
-			const FString Crop = LyudText::Get(TEXT("garden.crop.") + LyudGardenImpl::Str(Model->Bed.Cells[(size_t)Cell].Crop)).ToString();
+			const FString Crop = LyudText::Get(TEXT("garden.crop.") + LyudStr::Str(Model->Bed.Cells[(size_t)Cell].Crop)).ToString();
 			Toast(LyudText::Get(TEXT("garden.toast.sown"), { FStringFormatArg(Crop) }));
-			ULyudQuests::Notify(this, TEXT("use"), Item.ToString());
+			// (Inv->Remove reported "use" already: not a second time)
 			ShowCells();
 		}
 		CloseSow();
@@ -1439,6 +1459,10 @@ void ULyudGarden::CloseSow()
 			Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
 		}
 		Page.Reset();
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			UI->SetExternalScreen(nullptr);
+		}
 	}
 	if (APlayerController* PC = MoveBlockedBy.Get())
 	{
@@ -1451,7 +1475,7 @@ void ULyudGarden::CloseSow()
 
 int32 ULyudGarden::HarvestQuality(const FString& Item) const
 {
-	return Model ? FMath::Clamp(Model->LastQuality(LyudGardenImpl::Std(Item)), 1, 3) : 2;
+	return Model ? FMath::Clamp(Model->LastQuality(LyudStr::Std(Item)), 1, 3) : 2;
 }
 
 void ULyudGarden::OwnJam(int32 Quality)
@@ -1576,9 +1600,9 @@ void ULyudGarden::Advise()
 		{
 			for (int32 I = 0; I < (int32)Model->Bed.Cells.size(); ++I)
 			{
-				if (Model->Need(I, Coldest, Hottest) == N && (Hash(Seed) % 3u) != 0u)
+				if (Model->Need(I, Coldest, Hottest) == N && (LyudMath::Hash32(Seed) % 3u) != 0u)
 				{
-					NeighbourSay(Pick(FString(TEXT("line.garden.need.")) + LyudGardenImpl::Str(LyudGarden::NeedWord(N)), 2, LastAdvice, Seed));
+					NeighbourSay(Pick(FString(TEXT("line.garden.need.")) + LyudStr::Str(LyudGarden::NeedWord(N)), 2, LastAdvice, Seed));
 					return;
 				}
 			}
@@ -1610,7 +1634,7 @@ void ULyudGarden::TickContest()
 		return;
 	}
 	// the jury tastes: the better the strawberries were kept, the likelier a place (the honey seller has her own opinions)
-	const float Roll = (float)(Hash((uint32)ContestDay * 2654435761u) % 1000u) / 1000.f;
+	const float Roll = (float)(LyudMath::Hash32((uint32)ContestDay * 2654435761u) % 1000u) / 1000.f;
 	int32 Place = 0;
 	if (ContestQuality >= 3)
 	{
@@ -1659,12 +1683,12 @@ void ULyudGarden::OnFriendGreeted(int32 PersonId, int32 Level)
 	const int32 Day = Today();
 	const int32* Last = SeedsGiven.Find(Info.Key);
 	// a friend gives a packet now and then: at most once a week each, on about one greeting in three
-	if ((Last && Day - *Last < 7) || Hash((uint32)Day * 7919u + (uint32)PersonId) % 3u != 0u)
+	if ((Last && Day - *Last < 7) || LyudMath::Hash32((uint32)Day * 7919u + (uint32)PersonId) % 3u != 0u)
 	{
 		return;
 	}
 	SeedsGiven.Add(Info.Key, Day);
-	const FName Item(Seeds[Hash((uint32)PersonId + (uint32)Day) % UE_ARRAY_COUNT(Seeds)]);
+	const FName Item(Seeds[LyudMath::Hash32((uint32)PersonId + (uint32)Day) % UE_ARRAY_COUNT(Seeds)]);
 	if (ULyudInventory* Inv = ULyudInventory::Get(this))
 	{
 		Inv->Add(Item);
@@ -1693,8 +1717,8 @@ FString ULyudGarden::Report() const
 	{
 		const LyudGarden::FCell& C = Model->Bed.Cells[(size_t)I];
 		S += FString::Printf(TEXT("  %d %-8s %-10s growth %.2f water %.2f weeds %.2f hurt %.2f care %.2f rich %.2f need %s\n"), I,
-			*LyudGardenImpl::Str(LyudGarden::CellWord(C.State)), *LyudGardenImpl::Str(C.Crop), C.Growth, C.Water, C.Weeds, C.Hurt, C.Care, C.Rich,
-			*LyudGardenImpl::Str(LyudGarden::NeedWord(Model->Need(I, Coldest, Hottest))));
+			*LyudStr::Str(LyudGarden::CellWord(C.State)), *LyudStr::Str(C.Crop), C.Growth, C.Water, C.Weeds, C.Hurt, C.Care, C.Rich,
+			*LyudStr::Str(LyudGarden::NeedWord(Model->Need(I, Coldest, Hottest))));
 	}
 	return S;
 }
@@ -1742,7 +1766,7 @@ void ULyudGarden::DevKit()
 		}
 		for (const LyudGarden::FCrop& C : Model->Data.Crops)
 		{
-			Inv->Add(FName(*LyudGardenImpl::Str(C.Seed)), 2);
+			Inv->Add(FName(*LyudStr::Str(C.Seed)), 2);
 		}
 	}
 	ShowCells();

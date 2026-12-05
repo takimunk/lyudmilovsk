@@ -294,10 +294,6 @@ class Builder:
         return o
 
 
-def obj_from_builder(name, b):
-    return b.to_object(name)
-
-
 def apply_mods(o):
     bpy.context.view_layer.objects.active = o
     for m in list(o.modifiers):
@@ -541,7 +537,7 @@ def car_interior():
     moquette benches over louvred heater grilles, varnished end screens and window sills, roller blinds, a luggage
     rack of chrome rods on brackets, straps, globe lamps, caged ceiling fans, hanging posters over the aisle, framed
     cards over the racks, the line's map, the car's plates and the notices. Every print is a thin box a few mm off
-    its surface (never coplanar with it: tools/kit_lint.py checks)."""
+    its surface (never coplanar with it: blender/railway/kit_lint.py checks)."""
     b = Builder()
     yin = HALF_W - SKIN
     # the floor: planks along the car, studded rubber across each doorway (pieces side by side, never overlapping)

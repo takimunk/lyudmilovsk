@@ -6,6 +6,7 @@
 #include "Templates/PimplPtr.h"
 #include <string>
 #include <vector>
+#include "World/LyudFrontEnd.h"
 #include "LyudTownRumours.generated.h"
 
 namespace LyudRumour { class FTown; struct FTies; }
@@ -28,7 +29,7 @@ namespace LyudRumour { class FTown; struct FTies; }
  * Developer mode: rumour.cup, rumour.beat, rumour.status, rumour.clear (group "friends").
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudTownRumours : public UWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudTownRumours : public ULyudTownSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 

@@ -351,9 +351,9 @@
   "ja": "夕方で、読者は少なめ。覚えている曲を全部弾きました。下の閲覧室から拍手が聞こえます。ページをめくる音が、小さな手のひらのように一枚ずつ。"
  },
  "city.xpl.pressA.mon": {
-  "ru": "Подшивка «Городского вестника» за прошлую неделю. Свежего номера нет: по понедельникам типография отдыхает вместе с библиотекой.",
-  "en": "The bound run of the Town Herald for last week. There is no fresh issue: on Mondays the print shop rests together with the library.",
-  "ja": "先週分の「町の便り」の綴じ込み。新しい号はありません。月曜日は印刷所も図書館といっしょにお休みです。"
+  "ru": "Подшивка «Городского вестника» за прошлую неделю. Номера за понедельник нет: по понедельникам типография отдыхает вместе с библиотекой.",
+  "en": "The bound run of the Town Herald for last week. There is no Monday issue: on Mondays the print shop rests together with the library.",
+  "ja": "先週分の「町の便り」の綴じ込み。月曜日の号はありません。月曜日は印刷所も図書館といっしょにお休みです。"
  },
  "city.xpl.pressA.tue": {
   "ru": "«Городской вестник», вторник. На первой полосе канатная дорога, у которой опять новая кабина. Внизу мелко: расписание приливов и жёлтый зонтик, потерянный возле универмага. Нашедшему обещана благодарность.",
@@ -1146,9 +1146,9 @@
   "ja": "望遠鏡をロープウェイに向けた。ゴンドラがのぼっていき、中の誰かは窓の外も見ずに新聞を読んでいる。"
  },
  "city.xpl.scope.3": {
-  "ru": "Ночью в трубе одни огни: маяк, редкие окна, фонарь на пирсе. Маяк мигает, будто проверяет, все ли на месте.",
-  "en": "At night there are only lights in the eyepiece: the lighthouse, a few windows, a lamp on the pier. The lighthouse blinks, as if checking everyone's still there.",
-  "ja": "夜、望遠鏡に見えるのは灯りだけ。灯台、まばらな窓、桟橋の街灯。灯台は、みんないるか確かめるように点滅している。"
+  "ru": "Под вечер в трубе одни огни: маяк, редкие окна, фонарь на пирсе. Маяк мигает, будто проверяет, все ли на месте.",
+  "en": "Toward evening there are only lights in the eyepiece: the lighthouse, a few windows, a lamp on the pier. The lighthouse blinks, as if checking everyone's still there.",
+  "ja": "夕方になると、筒の中は明かりだけ。灯台、まばらな窓、桟橋の街灯。灯台は、みんなそろっているか確かめるみたいに瞬く。"
  },
  "city.xpl.scope.4": {
   "ru": "Поймал в трубу Луну. Она заняла всё стекло, и стало видно, какая она неровная. Издалека она в этом не признаётся.",

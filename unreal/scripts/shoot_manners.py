@@ -187,7 +187,6 @@ def s_census(w):
     alls = all_bodies(w)
     vis = [a for a in alls if a.root_component and a.root_component.is_visible()]
     log("all NpcBody objects anywhere: %d" % len([a for a in unreal.ObjectIterator(unreal.NpcBody)]))
-    dup = 0
     try:
         log("instances: %s" % (l.instance_report(),))
     except Exception as e:  # noqa: BLE001

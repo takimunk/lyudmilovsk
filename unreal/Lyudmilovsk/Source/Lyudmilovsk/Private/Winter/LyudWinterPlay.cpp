@@ -1,4 +1,5 @@
 #include "Winter/LyudWinterPlay.h"
+#include "LyudStr.h"
 
 #include "WinterPlayModel.h"
 #include "WinterPlayState.h"
@@ -13,6 +14,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
@@ -22,6 +24,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
@@ -33,6 +36,7 @@
 #include "NpcDialogue.h"
 #include "People/PeopleLife.h"
 #include "Plants/GameCalendar.h"
+#include "Sea/LyudBeach.h"
 #include "Sea/LyudSwim.h"
 #include "Sound/SoundBase.h"
 #include "UI/LyudGameScreen.h"
@@ -56,11 +60,9 @@ using namespace LyudWinterPlay;
 
 namespace LyudWinterPlayImpl
 {
-	FString Str(const std::string& S) { return UTF8_TO_TCHAR(S.c_str()); }
-	std::string Std(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
 	/** Unreal metres (the model, the json) to world cm and back. */
-	FVector Cm(const LyudWinterPlay::V3& M) { return FVector(M.X * 100.0, M.Y * 100.0, M.Z * 100.0); }
-	LyudWinterPlay::V3 Metres(const FVector& C) { return LyudWinterPlay::V3(C.X / 100.0, C.Y / 100.0, C.Z / 100.0); }
+	FVector Cm(const V3& M) { return FVector(M.X * 100.0, M.Y * 100.0, M.Z * 100.0); }
+	V3 Metres(const FVector& C) { return V3(C.X / 100.0, C.Y / 100.0, C.Z / 100.0); }
 
 	TAutoConsoleVariable<int32> CVarWinterPlay(TEXT("lyud.WinterPlay"), 1, TEXT("Winter play (skating, the banya, snowballs, snowmen): 0 off."));
 
@@ -116,6 +118,7 @@ public:
 		TWeakObjectPtr<ULyudWinterPlay> W = InArgs._Owner;
 		SetVisibility(EVisibility::HitTestInvisible);
 		ColdText = LyudText::Get(TEXT("winter.hud.cold"));
+		TextLanguage = LyudText::Language();
 		auto Bar = [W](bool bHeat)
 		{
 			return SNew(SBox).WidthOverride(220.f).HeightOverride(8.f)
@@ -137,6 +140,13 @@ public:
 					if (!W.IsValid())
 					{
 						return FText();
+					}
+					if (LyudText::Language() != TextLanguage)
+					{
+						// the language was switched while the HUD shows: both labels are looked up again
+						TextLanguage = LyudText::Language();
+						ColdText = LyudText::Get(TEXT("winter.hud.cold"));
+						HeatRounds = -1;
 					}
 					if (!bHeat)
 					{
@@ -190,6 +200,7 @@ private:
 	/** The labels' words (the heat's with the rounds it was made for). */
 	FText ColdText, HeatText;
 	int32 HeatRounds = -1;
+	FString TextLanguage;
 };
 
 // ------------------------------------------------------------------ life
@@ -230,9 +241,9 @@ bool ULyudWinterPlay::LoadData()
 		return false;
 	}
 	std::string Error;
-	if (!M->P.Load(LyudWinterPlayImpl::Std(Text), Error))
+	if (!M->P.Load(LyudStr::Std(Text), Error))
 	{
-		UE_LOG(LogLyudWinterPlay, Warning, TEXT("WinterPlay: %s: %s"), *Path, *LyudWinterPlayImpl::Str(Error));
+		UE_LOG(LogLyudWinterPlay, Warning, TEXT("WinterPlay: %s: %s"), *Path, *LyudStr::Str(Error));
 		return false;
 	}
 	return true;
@@ -280,6 +291,11 @@ void ULyudWinterPlay::Deinitialize()
 	{
 		UI->SetPrompt(this, FText());
 	}
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: no hook into a world that is gone
+		Saves->OnNewGame.RemoveAll(this);
+	}
 	Super::Deinitialize();
 }
 
@@ -293,7 +309,7 @@ void ULyudWinterPlay::OnGameSaving_Implementation()
 	M->Save.BestGlideM = M->Skater.BestGlideM;
 	M->Save.SkatedM = SkatedM;
 	M->Save.Rounds = M->Body.Rounds;      // today's (RefreshFacts starts them again on a new day)
-	Saved = LyudWinterPlayImpl::Str(M->Save.Save());
+	Saved = LyudStr::Str(M->Save.Save());
 }
 
 void ULyudWinterPlay::OnGameLoaded_Implementation()
@@ -303,7 +319,7 @@ void ULyudWinterPlay::OnGameLoaded_Implementation()
 		return;
 	}
 	FSaved In;
-	if (!Saved.IsEmpty() && In.Load(LyudWinterPlayImpl::Std(Saved)))
+	if (!Saved.IsEmpty() && In.Load(LyudStr::Std(Saved)))
 	{
 		M->Save = In;
 	}
@@ -331,9 +347,22 @@ void ULyudWinterPlay::OnGameLoaded_Implementation()
 	// through the fade) and whose walls are solid: out onto the porch, as when he leaves
 	UWorld* World = GetWorld();
 	AHeroCharacter* Hero = World ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;
+	// a ball being rolled when the save was loaded: gone, and his slow walk with it
+	if (RollPart)
+	{
+		RollPart->SetVisibility(false);
+	}
+	if (bSpeedHeld)
+	{
+		if (Hero)
+		{
+			Hero->SetSpeedScale(1.f);
+		}
+		bSpeedHeld = false;
+	}
 	if (Hero && !Hero->IsSeated())
 	{
-		const LyudWinterPlay::FParams& P = M->P;
+		const FParams& P = M->P;
 		const FRotator Turn(0.f, (float)P.BanyaYaw, 0.f);
 		const FVector Local = Turn.UnrotateVector(Hero->GetActorLocation() - Cm(P.BanyaAt));
 		if (FMath::Abs(Local.X) < P.BanyaSize[0] * 50.0 && FMath::Abs(Local.Y) < P.BanyaSize[1] * 50.0 && FMath::Abs(Local.Z) < 500.0)
@@ -393,13 +422,13 @@ void ULyudWinterPlay::SayOne(const FString& Prefix, int32 Count)
 
 void ULyudWinterPlay::Stamp(const FString& Piece)
 {
-	if (!M->P.HasPiece(LyudWinterPlayImpl::Std(Piece)))
+	if (!M->P.HasPiece(LyudStr::Std(Piece)))
 	{
 		return;
 	}
 	if (ULyudCityThings* City = ULyudCityThings::Get(this))
 	{
-		City->GiveStamp(LyudWinterPlayImpl::Str(M->P.StampSet) + TEXT("/") + Piece);
+		City->GiveStamp(LyudStr::Str(M->P.StampSet) + TEXT("/") + Piece);
 	}
 }
 
@@ -428,10 +457,13 @@ void ULyudWinterPlay::SetPrompt(const FText& Text)
 void ULyudWinterPlay::SetPromptKey(const TCHAR* Key, int32 Arg)
 {
 	// a held prompt is asked for every frame: its words are looked up (and formatted) only when the key or its number changes
-	if (bPrompt && PromptKey == Key && PromptArg == Arg)
+	// ...or when the language was switched (kept here, not in the header)
+	static FString PromptLanguage;
+	if (bPrompt && PromptKey == Key && PromptArg == Arg && LyudText::Language() == PromptLanguage)
 	{
 		return;
 	}
+	PromptLanguage = LyudText::Language();
 	SetPrompt(Arg != MIN_int32 ? LyudText::Get(Key, { FString::FromInt(Arg) }) : LyudText::Get(Key));
 	PromptKey = bPrompt ? Key : nullptr;
 	PromptArg = Arg;
@@ -468,7 +500,7 @@ UStaticMeshComponent* ULyudWinterPlay::MakePart(UStaticMesh* Mesh, const FString
 
 FVector ULyudWinterPlay::BanyaPoint(const double* Local) const
 {
-	const LyudWinterPlay::FParams& P = M->P;
+	const FParams& P = M->P;
 	const FVector L(Local[0] * 100.0, Local[1] * 100.0, Local[2] * 100.0);
 	return Cm(P.BanyaAt) + FRotator(0.f, (float)P.BanyaYaw, 0.f).RotateVector(L);
 }
@@ -605,6 +637,7 @@ void ULyudWinterPlay::Tick(float DeltaTime)
 	Splat = FMath::Max(0.f, Splat - Dt * 0.7f);
 	if (!Hero)
 	{
+		SetPrompt(FText());     // a bird is flown: the banya's or the snowman's line does not stay on the screen
 		return;
 	}
 	TickRink(Hero, Dt);
@@ -679,6 +712,8 @@ void ULyudWinterPlay::RefreshFacts(bool bForce)
 	if (HourTimer >= 0.25f)
 	{
 		bool bChanged = false;
+		// the snow under a snowman deepens or thaws: shown again on it (ShowSnowman puts its foot on the snow as it is now)
+		const ULyudWinterSubsystem* SnowSub = ULyudWinterSubsystem::Get(this);
 		for (int32 K = (int32)M->Save.Snowmen.size() - 1; K >= 0; K--)
 		{
 			FSnowman& Sm = M->Save.Snowmen[(size_t)K];
@@ -690,6 +725,10 @@ void ULyudWinterPlay::RefreshFacts(bool bForce)
 				bChanged = true;
 			}
 			else if (Sm.Balls != Was || Sm.Slump - Slump > 0.05)
+			{
+				bChanged = true;
+			}
+			else if (float SnowZ = 0.f; SnowSub && SnowSub->GetSnowSurfaceAt(Cm(Sm.At), SnowZ) && FMath::Abs(SnowZ - Sm.At.Z * 100.0) > 3.0)
 			{
 				bChanged = true;
 			}
@@ -1060,6 +1099,21 @@ void ULyudWinterPlay::TickBanya(AHeroCharacter* Hero, float Dt)
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	VenikT = FMath::Max(0.f, VenikT - Dt);
+	if (bInSteam && Pending == 0 && !Hero->IsSeated())
+	{
+		// stood up off the shelf by something else (a teleport, another seat): out of the steam room's state; still inside the
+		// banya (whose door never opens), out onto the porch as when he leaves
+		const FRotator Turn(0.f, (float)M->P.BanyaYaw, 0.f);
+		const FVector Local = Turn.UnrotateVector(Hero->GetActorLocation() - Cm(M->P.BanyaAt));
+		if (FMath::Abs(Local.X) < M->P.BanyaSize[0] * 50.0 && FMath::Abs(Local.Y) < M->P.BanyaSize[1] * 50.0 && FMath::Abs(Local.Z) < 500.0)
+		{
+			ExitBanya(false);
+		}
+		bInSteam = false;
+		bExitAsked = false;
+		bFaint = false;
+		SetPrompt(FText());
+	}
 	if (bInSteam)
 	{
 		const bool bVenik = bVenikThisVisit || (Inv && Inv->Count(TEXT("birch_venik")) > 0);
@@ -1119,7 +1173,9 @@ void ULyudWinterPlay::TickBanya(AHeroCharacter* Hero, float Dt)
 	}
 	// this near the door the snow's code leaves the prompt alone (TickSnowman), so the door's prompt, or the steam room's
 	// he has just come out of, is taken down here when it no longer holds
-	if (Hero->IsSeated() || Pending != 0 || (UI && UI->IsOpen()))
+	// (a ball being rolled keeps E and the prompt for itself: one press must not both leave the ball and pay at the door; on a
+	// bicycle no seat takes him, so nothing is sold)
+	if (Hero->IsSeated() || Hero->IsOnBike() || Pending != 0 || Rolling >= 0 || (UI && UI->IsOpen()))
 	{
 		if (Rolling < 0)
 		{
@@ -1154,10 +1210,10 @@ void ULyudWinterPlay::TickBanya(AHeroCharacter* Hero, float Dt)
 	if (PC->WasInputKeyJustPressed(EKeys::T) && UI)
 	{
 		TArray<FLyudShopGood> Goods;
-		for (const LyudWinterPlay::FParams::FGood& G : M->P.BanyaShop)
+		for (const FParams::FGood& G : M->P.BanyaShop)
 		{
 			FLyudShopGood Gd;
-			Gd.Item = FName(*LyudWinterPlayImpl::Str(G.Item));
+			Gd.Item = FName(*LyudStr::Str(G.Item));
 			Gd.Price = G.Price;
 			Gd.Count = G.Count;
 			Goods.Add(Gd);
@@ -1167,6 +1223,11 @@ void ULyudWinterPlay::TickBanya(AHeroCharacter* Hero, float Dt)
 	}
 	if (ANpcTalkDirector::UsePressed(PC))
 	{
+		// no shelf (the banya was not built): no money taken for a seat that is not there
+		if (!ShelfSeat)
+		{
+			return;
+		}
 		if (!Inv || !Inv->Spend(M->P.BanyaPrice))
 		{
 			Say(TEXT("winter.banya.no_money"), { FString::FromInt(M->P.BanyaPrice) });
@@ -1188,7 +1249,7 @@ void ULyudWinterPlay::EnterBanya(AHeroCharacter* Hero)
 	{
 		return;
 	}
-	const LyudWinterPlay::FParams& P = M->P;
+	const FParams& P = M->P;
 	if (Hero->IsSeated())
 	{
 		Hero->StandUp();
@@ -1199,6 +1260,15 @@ void ULyudWinterPlay::EnterBanya(AHeroCharacter* Hero)
 	}
 	// up on the upper shelf, facing the stove; the move keys stay on the shelf, Space asks to go out
 	Hero->SitOn(ShelfSeat, FTransform::Identity, (float)P.Shelf[2] * 100.f);
+	if (!Hero->IsSeated())
+	{
+		// no seat took him (the door is paid at before the fade): the money back, no steam room without the shelf
+		if (ULyudInventory* Inv = ULyudInventory::Get(this))
+		{
+			Inv->Earn(P.BanyaPrice);
+		}
+		return;
+	}
 	Hero->SeatMove = [](const FVector2D&) {};
 	TWeakObjectPtr<ULyudWinterPlay> Self(this);
 	Hero->SeatLeave = [Self]()
@@ -1230,7 +1300,7 @@ void ULyudWinterPlay::ExitBanya(bool bFainted)
 	{
 		return;
 	}
-	const LyudWinterPlay::FParams& P = M->P;
+	const FParams& P = M->P;
 	if (bInSteam)
 	{
 		Hero->SeatLeave = nullptr;
@@ -1301,8 +1371,8 @@ void ULyudWinterPlay::ExitBanya(bool bFainted)
 
 void ULyudWinterPlay::TickBody(AHeroCharacter* Hero, float Dt)
 {
-	LyudWinterPlay::FBody& B = M->Body;
-	const LyudWinterPlay::FParams& P = M->P;
+	FBody& B = M->Body;
+	const FParams& P = M->P;
 	const ULyudSwimComponent* Swim = Hero->FindComponentByClass<ULyudSwimComponent>();
 	const bool bSwimming = Swim && Swim->IsSwimming();
 	const FVector L = Hero->GetActorLocation();
@@ -1522,8 +1592,14 @@ void ULyudWinterPlay::TickSnow(AHeroCharacter* Hero, float Dt)
 		// G is the bird feed's throw while feed is in the hand
 		const FLyudItemDef* Def = Inv ? ULyudInventory::FindDef(Inv->EquippedItem()) : nullptr;
 		const bool bFeed = Def && Def->Kind == ELyudItemKind::Feed;
+		// and the stone skip's at the waterline facing the water with a stone (one press, not a skip and a scoop)
+		const ULyudBeach* Beach = ULyudBeach::Get(this);
 		const UCharacterMovementComponent* Move = Hero->GetCharacterMovement();
-		if (!bFeed && Move && Move->IsMovingOnGround() && Rolling < 0)
+		// and the snowball is made and thrown by the right hand: not while it holds something (a rod, a reel, a bottle, food,
+		// the diary) or is on a bike's bars or a ladder (the ball flew from a hand that had a bottle in it)
+		const UHeroReachComponent* Reach = Hero->FindReach();
+		const bool bHandFree = !Hero->IsHandTaken() && !(Reach && (Reach->IsBusy() || Reach->HoldWeight() > 0.f));
+		if (!bFeed && bHandFree && !(Beach && Beach->TakesG()) && Move && Move->IsMovingOnGround() && Rolling < 0)
 		{
 			if (PacksAt(Feet) > 0.05f)
 			{
@@ -1578,7 +1654,7 @@ void ULyudWinterPlay::Throw(const FVector& From, const FVector& Vel, int32 Owner
 	}
 	FBall B;
 	B.Pos = Metres(From);
-	B.Vel = LyudWinterPlay::V3(Vel.X / 100.0, Vel.Y / 100.0, Vel.Z / 100.0);
+	B.Vel = V3(Vel.X / 100.0, Vel.Y / 100.0, Vel.Z / 100.0);
 	B.Owner = Owner;
 	M->Balls.push_back(B);
 }
@@ -1644,16 +1720,24 @@ void ULyudWinterPlay::TickBalls(AHeroCharacter* Hero, float Dt)
 	}
 	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
 	const FVector HeroAt = Hero->GetActorLocation();
-	const LyudWinterPlay::FParams& P = M->P;
+	const FParams& P = M->P;
+	// the hit tests on him and on the children come before the world's: a wall or a fence between the ball and its mark
+	// keeps it off (it bursts on the wall below)
+	auto Clear = [this, Hero](const FVector& From, const FVector& To)
+	{
+		FHitResult Wall;
+		FCollisionQueryParams WQ(SCENE_QUERY_STAT(WinterPlayBallWall), false, Hero);
+		return !GetWorld()->LineTraceSingleByObjectType(Wall, From, To, FCollisionObjectQueryParams(ECC_WorldStatic), WQ);
+	};
 	for (FBall& B : M->Balls)
 	{
-		const LyudWinterPlay::V3 Prev = B.Pos;
+		const V3 Prev = B.Pos;
 		StepBall(B, P, Dt);
 		const FVector A = Cm(Prev), Bc = Cm(B.Pos);
 		// what it hits: the hero (a child's ball), a child (his), else the world
 		if (B.Owner >= 0)
 		{
-			if (PassDistance(Prev, B.Pos, Metres(HeroAt + FVector(0.0, 0.0, 30.0))) < 0.5)
+			if (PassDistance(Prev, B.Pos, Metres(HeroAt + FVector(0.0, 0.0, 30.0))) < 0.5 && Clear(A, HeroAt + FVector(0.0, 0.0, 30.0)))
 			{
 				B.bDone = true;
 				Splat = 1.f;
@@ -1678,7 +1762,7 @@ void ULyudWinterPlay::TickBalls(AHeroCharacter* Hero, float Dt)
 				{
 					continue;
 				}
-				if (PassDistance(Prev, B.Pos, Metres(At + FVector(0.0, 0.0, 90.0))) < P.HitM)
+				if (PassDistance(Prev, B.Pos, Metres(At + FVector(0.0, 0.0, 90.0))) < P.HitM && Clear(A, At + FVector(0.0, 0.0, 90.0)))
 				{
 					B.bDone = true;
 					M->Fight.HeroHits++;
@@ -1821,7 +1905,7 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 	{
 		return;
 	}
-	const LyudWinterPlay::FParams& P = M->P;
+	const FParams& P = M->P;
 	const FVector HeroAt = Hero->GetActorLocation();
 	const FVector HeroVel = Hero->GetVelocity();
 	// children who wandered off or went indoors drop out
@@ -1856,14 +1940,15 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 		bool bDoing = false;
 		EPersonPose Pose = EPersonPose::Hidden;
 		FVector At;
-		if (!People->GetActivityState(Id, Act, bDoing, Pose, At) || FVector::Dist(At, HeroAt) > P.FightRadius * 100.0)
+		// not at him in the steam room or through a fade (the hit test on him comes before the walls': it would splat him inside)
+		if (bInSteam || Pending != 0 || !People->GetActivityState(Id, Act, bDoing, Pose, At) || FVector::Dist(At, HeroAt) > P.FightRadius * 100.0)
 		{
 			continue;
 		}
-		const LyudWinterPlay::V3 From = Metres(At + FVector(0.0, 0.0, 115.0));
-		const LyudWinterPlay::V3 Target = Metres(HeroAt + FVector(0.0, 0.0, 20.0));
+		const V3 From = Metres(At + FVector(0.0, 0.0, 115.0));
+		const V3 Target = Metres(HeroAt + FVector(0.0, 0.0, 20.0));
 		const double Dist = (Target - From).Len();
-		LyudWinterPlay::V3 Vel;
+		V3 Vel;
 		Aim(From, Target, Metres(HeroVel), P.KidSpeed, P.Gravity, FFight::ErrorFor(P, Dist), &F.Rng, Vel);
 		Throw(Cm(From), Cm(Vel), Id);
 		People->ReactManner(Id, TEXT("point"), 0.7f);
@@ -1877,10 +1962,11 @@ void ULyudWinterPlay::TickSnowman(AHeroCharacter* Hero, float Dt)
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudWinterSubsystem* Winter = ULyudWinterSubsystem::Get(this);
-	const LyudWinterPlay::FParams& P = M->P;
-	if (!PC || !Winter || bInSteam || bOnIce || Pending != 0 || (UI && UI->IsOpen()) || Hero->IsSeated())
+	const FParams& P = M->P;
+	if (!PC || !Winter || bInSteam || bOnIce || Pending != 0 || (UI && UI->IsOpen()) || Hero->IsSeated() || Hero->IsOnBike())
 	{
-		if (Rolling >= 0 && (bInSteam || bOnIce || Hero->IsSeated()))
+		// a ball being rolled is left when he sits, steps on the ice or gets on a bike (and its slow walk with it)
+		if (Rolling >= 0 && (bInSteam || bOnIce || Hero->IsSeated() || Hero->IsOnBike()))
 		{
 			Rolling = -1;
 			if (RollPart) RollPart->SetVisibility(false);
@@ -1950,6 +2036,15 @@ void ULyudWinterPlay::TickSnowman(AHeroCharacter* Hero, float Dt)
 		}
 		const bool bOnto = Near >= 0 && NearD < RollR * 100.0 + 45.0 && M->Save.Snowmen[(size_t)Near].Balls > 0 && M->Save.Snowmen[(size_t)Near].Balls < 3;
 		const bool bFits = bOnto && CanLift(P, RollR, M->Save.Snowmen[(size_t)Near].R[M->Save.Snowmen[(size_t)Near].Balls - 1]);
+		// a door in view takes E: the ball is not left (in the doorway) by the press that opens the door
+		if (const ULyudDoorSubsystem* RollDoors = ULyudDoorSubsystem::Get(this))
+		{
+			if (RollDoors->DoorInView())
+			{
+				SetPrompt(FText());
+				return;
+			}
+		}
 		SetPromptKey(bOnto ? (bFits ? TEXT("winter.snowman.prompt_lift") : TEXT("winter.snowman.prompt_too_big")) : TEXT("winter.snowman.prompt_leave"),
 			FMath::RoundToInt(RollR * 200.f));
 		if (!bUse)
@@ -2009,9 +2104,21 @@ void ULyudWinterPlay::TickSnowman(AHeroCharacter* Hero, float Dt)
 	{
 		return;
 	}
+	// a door in view takes E (a ball started or a snowman dressed with the same press as the door): the offers step aside
+	// (asked only where an offer would show)
+	auto DoorTakesE = [this]()
+	{
+		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
+		return Doors && Doors->DoorInView();
+	};
 	// a snowman to dress: twig arms (always to hand), a carrot nose, coal eyes
 	if (Near >= 0 && NearD < 110.0 && M->Save.Snowmen[(size_t)Near].Done() && !M->Save.Snowmen[(size_t)Near].Dressed())
 	{
+		if (DoorTakesE())
+		{
+			SetPrompt(FText());
+			return;
+		}
 		FSnowman& Sm = M->Save.Snowmen[(size_t)Near];
 		const bool bCarrot = Inv && Inv->Count(TEXT("carrot")) > 0, bCoal = Inv && Inv->Count(TEXT("coal")) > 0;
 		const TCHAR* Key = !Sm.bArms ? TEXT("winter.snowman.prompt_arms") : (!Sm.bNose && bCarrot ? TEXT("winter.snowman.prompt_nose")
@@ -2040,6 +2147,11 @@ void ULyudWinterPlay::TickSnowman(AHeroCharacter* Hero, float Dt)
 	// crouched on snow that packs: start a ball
 	if (Hero->GetCrouchAlpha() > 0.6f && Winter->GetSnowDepthAt(Feet) >= (float)P.ManMinCm && PacksAt(Feet) > 0.05f)
 	{
+		if (DoorTakesE())
+		{
+			SetPrompt(FText());
+			return;
+		}
 		SetPromptKey(TEXT("winter.snowman.prompt_start"));
 		if (bUse)
 		{
@@ -2123,6 +2235,6 @@ namespace
 		[](UWorld* W) { if (ULyudWinterPlay* S = WinterPlayOf(W)) S->StartFightNow(); });
 	LyudDev::FAutoAction GDevHeat(TEXT("winter.heat"), TEXT("winter"), TEXT("dev.action.winter.heat"),
 		[](UWorld* W) { if (ULyudWinterPlay* S = WinterPlayOf(W)) S->HeatUp(); });
-	LyudDev::FAutoAction GWinterPlayDevReport(TEXT("winter.report"), TEXT("winter"), TEXT("dev.action.winter.report"),
+	LyudDev::FAutoAction GDevReport(TEXT("winter.report"), TEXT("winter"), TEXT("dev.action.winter.report"),
 		[](UWorld* W) { if (ULyudWinterPlay* S = WinterPlayOf(W)) UE_LOG(LogLyudWinterPlay, Display, TEXT("%s"), *S->Report()); });
 }

@@ -1,4 +1,4 @@
-// The people's life outside the engine: behaviour checks and a day on the real map (CSV for render_people.py).
+// The people's life outside the engine: behaviour checks and a day on the real map (CSV).
 //   tools/peoplesim/run.sh test
 //   tools/peoplesim/run.sh town | week          the town: a day and a night | a week of invariants (town_week.h)
 //   tools/peoplesim/run.sh winter               winter play on the town (winter_people.h; also part of test)

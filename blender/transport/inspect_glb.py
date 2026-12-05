@@ -1,7 +1,7 @@
 """Blender: bounding box, triangle count and three workbench views of a .glb (to see how a generated model sits).
   Blender -b -P blender/transport/inspect_glb.py -- in.glb out_prefix
 """
-import sys, math
+import sys
 import bpy
 from mathutils import Vector
 argv = sys.argv[sys.argv.index("--") + 1:]

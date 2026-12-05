@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "CorvidLife.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -23,7 +24,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FCorvidLifeEvent, int32, BirdId, 
  * simulation); lyud.Birds.Corvids 0 leaves the corvids living like the other birds (it switches while running, for A/B).
  */
 UCLASS()
-class LYUDMILOVSK_API UCorvidLifeSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API UCorvidLifeSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -118,4 +119,12 @@ private:
 	TArray<TArray<FTransform>> Last;
 	/** Placeholder scale per kind when the item mesh isn't imported (an engine sphere of that size). */
 	TArray<FVector> PlaceholderScale;
+	/** Per item that is or was just carried: where it was drawn, how it is offset from where its life has it now (eased
+	 *  away), and what it was drawn from, so a release, a pick-up or a body taking over the bird is not a jump. */
+	struct FShown { FVector At; FQuat Rot; FVector Off; FQuat RotOff; uint8 State; bool bOnBody; uint64 Frame; };
+	TMap<int32, FShown> Shown;
+	/** Per item number: where a loose (not carried) item was last drawn and the frame, so a pick-up is drawn on from there. */
+	TArray<FVector> LooseAt;
+	TArray<FQuat> LooseRot;
+	TArray<uint64> LooseFrame;
 };

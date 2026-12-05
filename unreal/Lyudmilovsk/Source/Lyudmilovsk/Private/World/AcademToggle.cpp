@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "Engine/Level.h"
 #include "EngineUtils.h"
 #include "GameFramework/Actor.h"
 #include "HAL/IConsoleManager.h"
@@ -26,6 +27,28 @@ namespace
 	// Academ actors that were ticking when lyud.Academ 0 hid them
 	TSet<TWeakObjectPtr<AActor>> TickingBeforeHide;
 
+	void ApplyToActor(AActor* A, bool bOn)
+	{
+		if (A && A->ActorHasTag(AcademTag))
+		{
+			A->SetActorHiddenInGame(!bOn);
+			A->SetActorEnableCollision(bOn);
+			if (!bOn)
+			{
+				// remember who was ticking, so showing again does not wake actors that keep their tick off
+				if (A->IsActorTickEnabled())
+				{
+					TickingBeforeHide.Add(TWeakObjectPtr<AActor>(A));
+				}
+				A->SetActorTickEnabled(false);
+			}
+			else if (TickingBeforeHide.Remove(TWeakObjectPtr<AActor>(A)) > 0)
+			{
+				A->SetActorTickEnabled(true);
+			}
+		}
+	}
+
 	void ApplyToWorld(UWorld* World, bool bOn)
 	{
 		if (!World || !World->IsGameWorld())
@@ -34,24 +57,7 @@ namespace
 		}
 		for (TActorIterator<AActor> It(World); It; ++It)
 		{
-			if (It->ActorHasTag(AcademTag))
-			{
-				It->SetActorHiddenInGame(!bOn);
-				It->SetActorEnableCollision(bOn);
-				if (!bOn)
-				{
-					// remember who was ticking, so showing again does not wake actors that keep their tick off
-					if (It->IsActorTickEnabled())
-					{
-						TickingBeforeHide.Add(TWeakObjectPtr<AActor>(*It));
-					}
-					It->SetActorTickEnabled(false);
-				}
-				else if (TickingBeforeHide.Remove(TWeakObjectPtr<AActor>(*It)) > 0)
-				{
-					It->SetActorTickEnabled(true);
-				}
-			}
+			ApplyToActor(*It, bOn);
 		}
 		if (bOn)
 		{
@@ -98,10 +104,12 @@ namespace
 	bool bAcademToggleNight = false;
 
 	// The room lamps cast shadows as placed (no light through the partitions): at night up to ~25 of them burn within
-	// their 40 m draw distance. A/B for that cost, off by default so the look is the level's.
+	// their 40 m draw distance, each a point light's six virtual shadow map faces drawn and sampled. The graphics levels
+	// (Shadows) keep them only near the player below High (Low 8 m, Medium 15 m: the room one stands in and its
+	// neighbours); High and up 0, the level's look.
 	TAutoConsoleVariable<float> CVarAcademLampShadowCm(TEXT("lyud.Academ.LampShadowCm"), 0.f,
-		TEXT("Academgorodok room lamps: 0 = every lamp casts shadows as placed; N > 0 = only the lamps within N cm of the player (e.g. 1500), the farther ones light without shadows."),
-		ECVF_Default);
+		TEXT("Academgorodok room lamps: 0 = every lamp casts shadows as placed; N > 0 = only the lamps within N cm of the player (e.g. 1500), the farther ones light without shadows (graphics levels: Shadows)."),
+		ECVF_Scalability);
 	// the lamps the level made shadow-casting (so the switch above never gives a shadow to a lamp that had none)
 	TSet<TWeakObjectPtr<ULightComponent>> ShadowLamps;
 
@@ -109,41 +117,46 @@ namespace
 	// /Game/Academgorodok/Localized/<lang>/T_Sign_<name> of the player's language (tools/make_academ_signs.py).
 	FString SignLanguage;
 
+	void ApplySignsTo(AActor* A)
+	{
+		if (!A || !A->ActorHasTag(AcademTag))
+		{
+			return;
+		}
+		TInlineComponentArray<UStaticMeshComponent*> Meshes(A);
+		for (UStaticMeshComponent* C : Meshes)
+		{
+			const TArray<FName> Slots = C->GetMaterialSlotNames();
+			for (const FName& Slot : Slots)
+			{
+				const FString S = Slot.ToString();
+				if (!S.StartsWith(TEXT("AC_Sign_")))
+				{
+					continue;
+				}
+				UTexture2D* Tex = LyudText::LoadTexture(TEXT("Academgorodok"), TEXT("T_Sign_") + S.Mid(8));
+				const int32 Index = C->GetMaterialIndex(Slot);
+				UMaterialInterface* Base = C->GetMaterial(Index);
+				if (!Tex || !Base)
+				{
+					continue;
+				}
+				UMaterialInstanceDynamic* MID = Cast<UMaterialInstanceDynamic>(Base);
+				if (!MID)
+				{
+					MID = UMaterialInstanceDynamic::Create(Base, C);
+					C->SetMaterial(Index, MID);
+				}
+				MID->SetTextureParameterValue(TEXT("Image"), Tex);
+			}
+		}
+	}
+
 	void ApplySigns(UWorld* World)
 	{
 		for (TActorIterator<AActor> It(World); It; ++It)
 		{
-			if (!It->ActorHasTag(AcademTag))
-			{
-				continue;
-			}
-			TInlineComponentArray<UStaticMeshComponent*> Meshes(*It);
-			for (UStaticMeshComponent* C : Meshes)
-			{
-				const TArray<FName> Slots = C->GetMaterialSlotNames();
-				for (const FName& Slot : Slots)
-				{
-					const FString S = Slot.ToString();
-					if (!S.StartsWith(TEXT("AC_Sign_")))
-					{
-						continue;
-					}
-					UTexture2D* Tex = LyudText::LoadTexture(TEXT("Academgorodok"), TEXT("T_Sign_") + S.Mid(8));
-					const int32 Index = C->GetMaterialIndex(Slot);
-					UMaterialInterface* Base = C->GetMaterial(Index);
-					if (!Tex || !Base)
-					{
-						continue;
-					}
-					UMaterialInstanceDynamic* MID = Cast<UMaterialInstanceDynamic>(Base);
-					if (!MID)
-					{
-						MID = UMaterialInstanceDynamic::Create(Base, C);
-						C->SetMaterial(Index, MID);
-					}
-					MID->SetTextureParameterValue(TEXT("Image"), Tex);
-				}
-			}
+			ApplySignsTo(*It);
 		}
 	}
 
@@ -227,11 +240,28 @@ namespace
 		if (!bLevelHook)
 		{
 			bLevelHook = true;
-			FWorldDelegates::LevelAddedToWorld.AddLambda([](ULevel*, UWorld*)
+			FWorldDelegates::LevelAddedToWorld.AddLambda([](ULevel* Level, UWorld* World)
 			{
 				for (FLampCache& Stale : LampCaches)
 				{
 					Stale.bStale = true;
+				}
+				// a streamed-in level's Academ actors: hidden if lyud.Academ is 0, their signs in the current language
+				// (the full passes above run only on a cvar change, a new map or a language change)
+				if (Level && World && World->IsGameWorld())
+				{
+					const bool bSigns = !SignLanguage.IsEmpty();
+					for (AActor* A : Level->Actors)
+					{
+						if (!IsOn())
+						{
+							ApplyToActor(A, false);
+						}
+						if (bSigns)
+						{
+							ApplySignsTo(A);
+						}
+					}
 				}
 			});
 			// a value set before the level loads (-dpcvars) applies once the map is there

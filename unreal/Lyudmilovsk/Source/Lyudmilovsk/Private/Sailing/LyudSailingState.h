@@ -115,6 +115,7 @@ struct FLyudSailingState
 	std::map<long long, LyudSail::FSchoolGo> Decisions;    // the decisions themselves (for SchoolMustRecall)
 	long long ResolvedDay = -1;             // the last race day closed with SchoolResolveDay (saved)
 	long long HeroInDay = -1;               // a loaded game: the day the hero had entered the regatta of
+	long long PrizesInDay = -1;             // a loaded game: the day whose prizes were already given
 	std::string SignalShown = "?";          // the mast's flags as hoisted, joined
 	std::string SignalState;
 	int32 ForcedSeason = -1;                // lyud.Sail.Season: -1 the calendar, 0 laid up, 1 open

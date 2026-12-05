@@ -8,6 +8,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudSailing.generated.h"
 
 class AActor;
@@ -55,7 +56,7 @@ namespace LyudSail { struct FRaceCourse; struct FSchoolEvents; struct FSchoolV2;
  * group "sailing".
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudSailing : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudSailing : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

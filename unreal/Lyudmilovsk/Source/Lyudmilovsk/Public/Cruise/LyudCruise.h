@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudCruise.generated.h"
 
 class SLyudCityPage;
@@ -64,7 +65,7 @@ struct FLyudCruiseView
  * lyud.Cruise.Jump <event id>, lyud.Cruise.Ashore, lyud.Cruise.BridgePass. Developer mode: group "cruise".
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudCruise : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudCruise : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

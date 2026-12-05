@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudBeachHire.generated.h"
 
 class AActor;
@@ -21,20 +22,21 @@ class UStaticMeshComponent;
  * "E — sit in the deck chair" (AHeroCharacter::SitOn; any step or Space gets him up). Twelve metres away from it the first
  * prompt comes back and moves the set to him. A while in it on a clear day between nine and seven is a sunbath: the quest
  * event "do sunbathe", a toast and a diary note, once a day. When the hire is over the attendant has taken the set back
- * (it goes; a toast if he is near). Nothing is saved: after a load the set is folded in his hands again while the hire holds.
+ * (it goes; a toast if he is near). Only the sunbath's day is saved: after a load the set is folded in his hands again while the hire holds.
  *
  * The meshes are the public spaces' kit's own lounger and umbrella (CityKit::BuildProp, /Game/City/M_CityProp), built once.
  * Steps aside for the town things' prompts, the benches and open screens. Console: lyud.Beach.Hire [days], lyud.Beach.Set,
  * lyud.Beach.Sit; developer mode: interiors.beach_set.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudBeachHire : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudBeachHire : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
 public:
 	static ULyudBeachHire* Get(const UObject* WorldContext);
 
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(ULyudBeachHire, STATGROUP_Tickables); }
@@ -76,8 +78,10 @@ private:
 	int32 Offer = 0;
 	double NextLook = 0.0;
 	double StillSince = -1.0;
-	/** Seated in the sun since (world seconds; < 0: not), and the game day the sunbath was last counted. */
+	/** Seated in the sun since (world seconds; < 0: not), and the game day the sunbath was last counted (saved, "BeachHire":
+	 *  a load the same day does not count it, its note and quest event, a second time). */
 	double SunSince = -1.0;
+	UPROPERTY(SaveGame)
 	int64 SunDay = -1;
 
 	void ReadSand();

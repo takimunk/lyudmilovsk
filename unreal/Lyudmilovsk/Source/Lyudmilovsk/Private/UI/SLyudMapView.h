@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Widgets/SLeafWidget.h"
 #include "Rounds/LyudRounds.h"
+#include "Transport/LyudTransport.h"
 
 class ULyudGameScreen;
 struct FSlateBrush;
@@ -47,6 +48,7 @@ public:
 	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual void OnMouseLeave(const FPointerEvent& MouseEvent) override;
+	virtual void OnMouseCaptureLost(const FCaptureLostEvent& CaptureLostEvent) override { bDragging = false; }
 
 private:
 	FVector2D ToScreen(const FVector2D& Map, const FVector2D& Size) const;
@@ -56,7 +58,24 @@ private:
 	void DrawBirds(FSlateWindowElementList& Out, int32 LayerId, const FGeometry& G, const FVector2D& Size, const FLinearColor& Fade) const;
 	bool ShowsBirds() const;
 
+	/** The words the paint draws, looked up once per language (the strings were asked for every name on every paint). */
+	void ForgetWordsIfLanguageChanged() const;
+	const FString& PlaceWords(FName Place) const;
+	const FString& KeyWords(const FString& Key) const;
+
 	TWeakObjectPtr<ULyudGameScreen> Owner;
+	mutable const FString* WordsLanguage = nullptr;
+	mutable TMap<FName, FString> PlaceNames;
+	mutable TMap<FString, FString> KeyNames;
+	mutable int32 ScaleMetres = -1;
+	mutable FString ScaleWords;
+	/** The cable car's lines and stations as built, read once per network (they were copied, FNames and all, every paint);
+	 *  the cabins' dots are refilled each paint into a kept array. */
+	mutable const void* TransitNet = nullptr;
+	mutable TArray<FLyudTransitLine> TransitLines;
+	mutable TArray<FLyudTransitStation> TransitStations;
+	mutable TArray<FVector2D> CabinDots;
+	mutable TArray<FVector2D> TransitWay;
 	/** The bicycle round's doors, filled each paint (kept to spare the allocation). */
 	mutable TArray<FLyudRoundMark> RoundMarks;
 	TSharedPtr<FSlateBrush> MapBrush;

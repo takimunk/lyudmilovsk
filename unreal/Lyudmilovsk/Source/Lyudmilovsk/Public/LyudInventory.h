@@ -4,6 +4,7 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudInventory.generated.h"
 
 class SWidget;
@@ -130,8 +131,10 @@ public:
 	static FText ItemDescription(FName Id);
 	static const TArray<FLyudItemDef>& AllDefs();
 
-	void Add(FName Id, int32 Count = 1);
-	bool Remove(FName Id, int32 Count = 1);
+	/** bReport false: no "get" / "use" for the quests (the thing only moves between the pocket and a plate or the hand,
+	 *  it was got or used already: the diner's order and its hand-held dish). */
+	void Add(FName Id, int32 Count = 1, bool bReport = true);
+	bool Remove(FName Id, int32 Count = 1, bool bReport = true);
 	int32 Count(FName Id) const;
 	bool Spend(int32 Amount);
 	/** Put the item in the hand (it must be held); NAME_None empties the hand. */
@@ -170,7 +173,7 @@ public:
  * eats a key another system wants (E, F, F7, F10).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudInventoryUI : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudInventoryUI : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -261,5 +264,7 @@ private:
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UTexture2D>> Icons;
 	TMap<FName, TSharedPtr<FSlateBrush>> Brushes;
+	/** The language the icons were loaded in (a switch refills them). */
+	FString IconLanguage;
 	TSharedPtr<FSlateBrush> BlankBrush;
 };

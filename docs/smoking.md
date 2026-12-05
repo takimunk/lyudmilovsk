@@ -12,7 +12,7 @@ fingers). Then:
 
 | | unlit | lit |
 |---|---|---|
-| LMB click | lit: to the lips, left there; the hand fetches the lighter, the flame to the tip (click, flame, the ember catches), the lighter back, the hand takes the cigarette (a first breath of smoke) | to the lips and down, nothing smoked |
+| LMB click | lit: to the lips, the fingers keep it there; the left hand brings the lighter up from the pocket, the flame to the tip (click, flame, the ember catches), the lighter back down, the right hand comes down with it (a first breath of smoke) | to the lips and down, nothing smoked |
 | LMB hold | the same as a click | a drag: the ember brightens (emissive + a faint light), the paper burns down, a hiss; let go: a breath of smoke out of the mouth, bigger the longer the drag |
 | LMB held > 3.2 s (`lyud.Smoke.CoughAfter`) | | the hero coughs (his voice, three bursts of smoke, the view jolts), the hand comes down and the button must be let go |
 | RMB or Q | back into the pack | put out and flicked away: the butt flies, lands on whatever is there, smokes for a few seconds |
@@ -24,11 +24,14 @@ not the binoculars'.
 ## How it is built
 
 - **Hand**: everything rides on the food thread's `ULyudHandUse` (`Public/Food/LyudHandUse.h`): the pack, the cigarette and the
-  lighter are each a `FLyudHandThing` (palm grip `InPalm`, `Carry` and `Mouth` poses, the point that goes to the lips). The
-  one-handed lighting is a chain of those: the cigarette at the lips is swapped for a copy the lips hold (placed every frame
-  exactly where the hand had it, `MouthInLook`), the lighter's mouth point is chosen so its flame lands under the tip
-  (`MouthPointFor`), and the hand comes back for the cigarette with `bHiddenTillLips`. Four small additions to `ULyudHandUse`
-  for this: `bHiddenTillLips`, `Edit()` (poses and `Left` changed on the way), `Interrupt()` (the cough), `LipsInLook()`.
+  cigarette are each a `FLyudHandThing` (palm grip `InPalm`, `Carry` and `Mouth` poses, the point that goes to the lips). The
+  cigarette sits between straight index and middle fingers, the ring and little ones tucked in (`FHeroHoldPose::OuterCurl`,
+  not a fist). Lighting: `ULyudHandUse::PinAtLips` keeps the cigarette at the lips in the right fingers while the lighter
+  rides on `hand_l`, the left arm sent by `UHeroReachComponent::SetLeftHold` (`HandReach::ApplyLeftArm`) so the flame lands
+  under the tip (`LighterHandPose`, from `MouthInLook`). It stops (the lighter away, the cigarette as it was) if the cigarette
+  goes, a screen takes the hand down or the hands go to a bicycle, a ladder or the water; the cigarette in the lips (from the
+  pack) is hidden there too, and no pack is taken out then. Additions to `ULyudHandUse` for this: `bHiddenTillLips`, `Edit()`
+  (poses and `Left` changed on the way), `Interrupt()` (the cough), `LipsInLook()`, `PinAtLips()`.
 - **State**: `ULyudSmoking` (world subsystem, `Private/Smoking/LyudSmoking.cpp`) runs the steps; the hero's packs are the
   inventory item `cigarettes` (one per pack; the open pack's share left in `ULyudInventory::Started`, so it is saved with the
   pocket). `ULyudSmokingState` (game instance, save key `Smoking`) remembers that the terrace's pack was taken. A cigarette in the

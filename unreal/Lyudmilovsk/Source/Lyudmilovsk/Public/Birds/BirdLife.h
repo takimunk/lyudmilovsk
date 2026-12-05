@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Birds/BirdNests.h"
+#include "World/LyudFrontEnd.h"
 #include "BirdLife.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -87,7 +88,7 @@ struct LYUDMILOVSK_API FBirdBeast
  * Starts by itself in Lvl_Scene01 (or any map with lyud.Birds.AnyMap 1); lyud.Birds 0 turns it off.
  */
 UCLASS()
-class LYUDMILOVSK_API UBirdLifeSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API UBirdLifeSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -103,6 +104,9 @@ public:
 	/** Food held out in the hand: call every frame while it is (palm, world cm), and once with bOn false when it goes. */
 	UFUNCTION(BlueprintCallable, Category = "Birds")
 	void SetOffer(FVector PalmLocation, FName Food, bool bOn);
+	/** Where the palm is this very frame (SetOffer's point may be smoothed for the hand's speed): a bird standing on the
+	 *  palm stands here, rigidly on the hand, and its body is moved there at once (whichever subsystem ticked first). */
+	void SetPalmNow(FVector PalmLocation);
 
 	/**
 	 * A handful of feed (an item in Content/BirdsData/feeds.json) thrown on the ground at Location (cm, G): birds round about
@@ -231,6 +235,9 @@ public:
 	void AddMorsel(int32 MorselId, FVector Location, bool bFish);
 	UFUNCTION(BlueprintCallable, Category = "Birds")
 	void ClearMorsels();
+	/** Takes one morsel off the list (eaten, pocketed, gone): no gull goes for it after. */
+	UFUNCTION(BlueprintCallable, Category = "Birds")
+	void RemoveMorsel(int32 MorselId);
 	/** The morsel the last gull_snatch beat took (-1 none yet). */
 	UFUNCTION(BlueprintPure, Category = "Birds")
 	int32 LastSnatched() const { return LastSnatchedMorsel; }
@@ -318,6 +325,14 @@ private:
 	FRotator LastView = FRotator::ZeroRotator;
 	float TurnRate = 0.f;
 	FVector LastPalm = FVector::ZeroVector;
+	/** SetPalmNow's point (zero: none, LastPalm is used). */
+	FVector PalmNow = FVector::ZeroVector;
+	/** The bird standing on the palm (-1 none) and the hand's heading round the eye it last turned with (radians). */
+	int32 PalmYawBird = -1;
+	float PalmYaw = 0.f;
+	uint64 PalmYawFrame = 0;
+	/** Puts the body of bird Id, if it stands on a palm (EAct::Eat), at Palm now. */
+	void PinPalmBody(int32 Id, const FVector& Palm);
 	double LastOfferTime = -1.0;
 	bool bOffer = false;
 	float HandSpeed = 0.f;
@@ -389,6 +404,9 @@ public:
 	/** Whether a body for this bird can be made now without loading on the spot (its species' assets are in). */
 	bool BodyLoaded(const LyudBirds::FWorld& World, int32 Id) const;
 	void ReleaseBody(int32 Id);
+	/** The real branch the bird's perch check put it on (cm: a point on the branch's axis, its direction and radius), so
+	 *  its body's toes close round it; Radius <= 0 forgets it (a roof, the ground). */
+	void NoteBranch(int32 Id, const FVector& Axis, const FVector& Dir, float Radius);
 
 	int32 DrawnLastFrame = 0;
 	int32 BodiesLastFrame = 0;
@@ -396,8 +414,17 @@ public:
 	int32 Pops = 0;
 	int32 BodySpawns = 0;
 	int32 BodyReleases = 0;
-	/** The last few pops (species#id, why it went or came, distance, size before and after) for the report. */
-	TArray<FString> PopLog;
+	/** The last few pops (species#id, why it went or came, distance, size before and after) for the report: kept as
+	 *  numbers and written out only when the report asks (PopLogText), since a murmuration easing its reach pops a dozen
+	 *  a frame. */
+	struct FPop
+	{
+		int32 Id = 0, Species = 0, Act = 0, Tier = 0;
+		uint8 From = 0, To = 0;
+		float Dist = 0.f, FromPx = 0.f, ToPx = 0.f;
+	};
+	TArray<FPop> PopLog;
+	FString PopLogText() const;
 
 	static constexpr int32 NumPoses = 7;   // Perch, Peck, Sleep, Flap0, Flap1, Flap2, Glide
 
@@ -408,12 +435,22 @@ private:
 		 *  Weak: this struct is not reflected, so the GC would not null a destroyed component here. */
 		TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Poses;
 		TArray<TArray<FTransform>> Xf;
-		/** Per pose, the instances shown at the last sync (0: all already hidden, nothing to send). */
+		/** Per pose this frame, the bird of each entry of Xf. */
+		TArray<TArray<int32>> Ids;
+		/** Per pose, the birds shown at the last sync (0: all its instances already hidden, nothing to send). */
 		TArray<int32> Shown;
-		/** Per pose, the transforms sent at the last sync: a pose whose birds have not moved is not sent again. */
+		/** Per pose, what each instance of the component holds now (as many as it has instances): a slot whose bird has
+		 *  not moved is not sent again, a free one holds the hidden (zero-scale) transform. */
 		TArray<TArray<FTransform>> Sent;
+		/** Per pose, the bird each instance belongs to (-1: free), and the free instances (the next one taken is the
+		 *  last). A bird keeps its instance while it stays in the pose, so one bird starting to peck does not shift every
+		 *  later bird of the pose by one instance. */
+		TArray<TArray<int32>> Owner;
+		TArray<TArray<int32>> Free;
 		/** Per pose, seconds it has wanted far fewer instances than it has (Sync gives the spare ones back after a while). */
 		TArray<float> Idle;
+		/** Per pose, seconds it has had no bird while still visible (Sync hides it after a while). */
+		TArray<float> Empty;
 		/** Size relative to the mesh (placeholder meshes are a 21.5 cm starling). */
 		float Scale = 1.f;
 		/** Origin of the flight poses above the feet, cm. */
@@ -421,6 +458,8 @@ private:
 		bool bOwnMeshes = false;
 		bool bHasBody = false;
 		float FemaleScale = 1.f;
+		/** The hips' height over the feet of its body's bind pose (cm, from ABirdActor::GetHipCm once a body was made). */
+		float HipCm = 0.f;
 		/** /Game/Birds/<Id>, for the body prefetch check (not formatted per candidate per frame). */
 		FString Folder;
 	};
@@ -429,14 +468,20 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
 	UPROPERTY(Transient) TMap<int32, TObjectPtr<AActor>> Bodies;
 	UClass* BodyClass = nullptr;
-	/** Per body: the act it was last told (so clips are not restarted every frame). */
-	TMap<int32, float> BodyActs;
-	TArray<int32> Promoted;
+	/** Per body: the act, its length and the habit it was last told (so clips are not restarted every frame). */
+	TMap<int32, uint64> BodyActs;
 	/** Per body: the frame it was made (its instance stays drawn until the body has rendered posed). */
 	TMap<int32, uint64> BodyBorn;
+	/** Per bird: the branch its last checked perch is on (NoteBranch). */
+	struct FBranchGrip { FVector Axis; FVector Dir; float Radius; };
+	TMap<int32, FBranchGrip> Branches;
 	/** Per bird: its draw range in units of the usual one (eases to 8 in a murmuration), and its size on screen last frame. */
 	TArray<float> Reach;
 	TArray<float> LastPx;
+	/** Per bird: where its instance's wings are in the beat (0..1), run on by a rate that changes with the distance without a
+	 *  jump; and the frame's length smoothed (the body's beat is capped by the frame rate as TickFlight caps it). */
+	TArray<float> WingAt;
+	float FrameDt = 1.f / 60.f;
 	/** Per bird this frame: why it wasn't drawn (0 drawn, 1 gone, 2 tier, 3 claimed, 4 out of range, 5 under water). */
 	TArray<uint8> Why;
 	TArray<uint8> LastWhy;
@@ -447,7 +492,34 @@ private:
 	TArray<int32> Keep;
 	TArray<float> NowPx;
 	TArray<int32> PopIds;
+	/** Per bird this frame: 0 no entry in Bodies, 1 an entry whose actor is gone, 2 a body; the loops over every bird ask
+	 *  this array, not the map. */
+	TArray<uint8> BodyMark;
+	void MarkBodies(int32 NumBirds);
 
-	void Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransform>& Arr, int32& Shown, TArray<FTransform>& Sent, float& Idle, float Dt);
+	/** Per bird: the pose component it holds an instance in (species * 2 * NumPoses + pose, -1: none) and that instance;
+	 *  this frame, the component it is drawn in (-1: not drawn) and its entry in that pose's Xf. */
+	TArray<int32> SlotComp;
+	TArray<int32> SlotInst;
+	TArray<int32> DrawnIn;
+	TArray<int32> DrawnAt;
+	/** Sync's scratch (kept for its capacity). */
+	TArray<FTransform> BatchXf;
+	TArray<int32> DirtySlots;
+
+	/** First pass over every pose: gives back a pose's spare instances after a while, frees the instances of the birds
+	 *  that left it. All poses go through this before any takes a free instance in Sync. */
+	void Release(UInstancedStaticMeshComponent* ISM, FSpeciesDraw& D, int32 P, int32 Key, float Dt);
+	/** Second pass: an instance for each bird new to the pose, then only the instances that changed are sent; the
+	 *  component shown while the pose has a bird and hidden once it has been empty a while (Dt). */
+	void Sync(UInstancedStaticMeshComponent* ISM, FSpeciesDraw& D, int32 P, int32 Key, float Dt);
 	void DriveBody(AActor* Body, const LyudBirds::FWorld& World, int32 Id);
+	/** Where bird B is drawn (cm): its life's place, and on the sea near the camera up and down with the waves. */
+	FVector DrawPos(const LyudBirds::FWorld& World, const LyudBirds::FBird& B) const;
+	/** Draw's camera (DrawPos fades the waves out with the distance from it). */
+	FVector DrawCamera = FVector::ZeroVector;
+
+public:
+	/** The sea the floating birds ride (the bird life's, set before each Draw). */
+	TWeakObjectPtr<class ALyudSea> Sea;
 };

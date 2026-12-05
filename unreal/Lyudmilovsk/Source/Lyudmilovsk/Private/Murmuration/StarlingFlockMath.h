@@ -12,6 +12,7 @@ namespace StarlingFlockMath
 	constexpr float BAND_RATE = 2.5f;
 	constexpr float MAX_TURN = PI / 3.f; // leaders steer at most this far off the flock's heading
 	constexpr float HOP_T = 0.2f; // s
+	constexpr float TakeOffEase = 0.3f; // s: off the roost, the hard floor's clearance comes in over this (Launch)
 
 	FORCEINLINE float Hyp2(float A, float B) { return FMath::Sqrt(A * A + B * B); }
 	FORCEINLINE float Hyp3(float A, float B, float C) { return FMath::Sqrt(A * A + B * B + C * C); }

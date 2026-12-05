@@ -65,7 +65,12 @@ void AAtonComputer::BeginPlay()
 		Seat = TActorIterator<AHeroSeat>(GetWorld()) ? *TActorIterator<AHeroSeat>(GetWorld()) : nullptr;
 	}
 
+#if UE_BUILD_SHIPPING
+	// a developer's local build of Chosen (tools/chosen_local.sh) is never tried in a shipped game (docs/packaging.md F1)
+	AtonApps::ChosenLocalURL.Reset();
+#else
 	AtonApps::ChosenLocalURL = ChosenLocalURL;
+#endif
 	AtonApps::ChosenURL = ChosenURL;
 
 	MakeDesktop();
@@ -129,9 +134,19 @@ void AAtonComputer::EndPlay(const EEndPlayReason::Type Reason)
 void AAtonComputer::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	if (bActive || WatchedPlayer.IsValid() || !Seat || !bUseSeat)
+	if (bActive || !Seat || !bUseSeat)
 	{
 		return;
+	}
+	// A sit already handed over (or left) stays spent while its sequence actor lives: it is paused on its last frame, and
+	// taking that for a fresh sit-down switched the computer on again right after "leave". A new sit spawns a new actor.
+	if (const ULevelSequencePlayer* Watched = WatchedPlayer.Get())
+	{
+		if (IsValid(Watched->GetTypedOuter<ALevelSequenceActor>()))
+		{
+			return;
+		}
+		WatchedPlayer.Reset();
 	}
 	// Hand-off: the seat spawns a sequence actor for its sit-down cutscene; when that finishes, the OS takes over.
 	const ULevelSequence* Sit = Seat->SitSequence.Get();
@@ -197,8 +212,12 @@ void AAtonComputer::Deactivate()
 		PC->SetInputMode(FInputModeGameOnly());
 	}
 	ActivePC.Reset();
-	// A later sit-down binds the sequence again.
-	WatchedPlayer.Reset();
+	// The sit that brought him here no longer hands over (a reversed replay finishing would fire it); WatchedPlayer is
+	// kept so Tick does not take its paused last frame for a new sit. A later sit-down's new actor is bound again.
+	if (ULevelSequencePlayer* Watched = WatchedPlayer.Get())
+	{
+		Watched->OnFinished.RemoveDynamic(this, &AAtonComputer::OnSitFinished);
+	}
 }
 
 void UAtonOSSubsystem::OnWorldBeginPlay(UWorld& World)

@@ -192,9 +192,24 @@ namespace LyudFestParts
 		C->SetVisibleInRayTracing(false);
 		C->SetGenerateOverlapEvents(false);
 		C->SetCanEverAffectNavigation(false);
+		C->LightingChannels.bChannel1 = true;      // the outdoor sun (ALyudSky lights channel 1 only)
 		C->SetCachedMaxDrawDistance(DrawDistance);
 		// far off the cloth stands still: the vertex shader's work is for what can be seen moving
 		C->WorldPositionOffsetDisableDistance = 15000;
 	}
 
+	/** A xorshift step: advances the seed S, returns [0, 1). The dressing's scatter, the same every time for one seed. */
+	inline float Rand01(uint32& S)
+	{
+		S ^= S << 13;
+		S ^= S >> 17;
+		S ^= S << 5;
+		return (S & 0xFFFFFF) / float(0x1000000);
+	}
+
+	/** Points along a hanging line from A to B with a sag in the middle. */
+	inline FVector Hang(const FVector& A, const FVector& B, float Sag, float T)
+	{
+		return A + (B - A) * T - FVector(0.f, 0.f, 4.f * Sag * T * (1.f - T));
+	}
 }

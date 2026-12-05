@@ -145,6 +145,9 @@ class LYUDMILOVSK_API ULyudSaveSubsystem : public UGameInstanceSubsystem
 public:
 	static ULyudSaveSubsystem* Get(const UObject* WorldContext);
 
+	/** Before the first map opens: with saves on disk, may switch the start-up front end on (World/LyudFrontEnd.h). */
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+
 	/** Seconds of play since the new game began: runs while the game is unpaused, saved and restored with the slot. */
 	UFUNCTION(BlueprintPure, Category = "Save")
 	double GetGameTimeSeconds() const;
@@ -164,7 +167,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Save")
 	void DeleteSlot(const FString& Slot);
 
-	/** Reopens the current level fresh, with the clock at zero. */
+	/** Reopens the current level fresh, with the clock at zero (from the start-up front end: opens the town). */
 	UFUNCTION(BlueprintCallable, Category = "Save")
 	void NewGame();
 
@@ -190,6 +193,10 @@ public:
 
 	/** A level reload for a load or a new game is under way. */
 	bool IsTravelling() const { return bTravelling; }
+
+	/** A Continue or Load into this world that has not been applied yet: where its player will stand (ULyudStartupQueue builds
+	 *  near there first). False when no save is pending for World's map or it has no player. */
+	bool GetPendingPlayerLocation(const UWorld& World, FVector& Out) const;
 
 private:
 	ULyudSlotIndex* LoadIndex() const;

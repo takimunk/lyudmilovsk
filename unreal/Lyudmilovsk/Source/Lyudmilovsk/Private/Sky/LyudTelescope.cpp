@@ -20,6 +20,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
+#include "LyudGameMenu.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
@@ -97,6 +98,10 @@ struct FLyudEyepieceView
 	FText Hint;
 	FText Power;
 	FText Keys;
+	/** What Hint and Power were made for (the hint's index, the eyepiece's power, the language): made again only on a change. */
+	int32 HintFor = -1;
+	int32 PowerFor = -1;
+	const FString* HintLanguage = nullptr;
 };
 
 namespace LyudScopeImpl
@@ -441,6 +446,7 @@ void ULyudSkyLog::Reset()
 	SeenBits = 0;
 	JupiterNights = 0;
 	LastJupiterNight = -1000000;
+	JupiterQuestNights = 0;
 	Sights.Reset();
 }
 
@@ -933,12 +939,28 @@ void ULyudTelescope::Noted(int32 SightIndex, bool bFirst, bool bNewNight)
 	UE_LOG(LogLyudScope, Display, TEXT("SCOPE seen %s first=%d night=%d (%d sights, %d Jupiter nights)"), *Id, bFirst ? 1 : 0, bNewNight ? 1 : 0,
 		Log->NumSeen(), Log->JupiterNights);
 	ULyudQuests* Quests = ULyudQuests::Get(this);
+	// the quest's nights are counted from its start (two nights drawn before he was asked gave the stamp and the "four
+	// nights" talk after the quest's second night, and the diary's "nights drawn: 3" on its first)
+	static const FName JupiterQuest(TEXT("jupiter_moons"));
+	const bool bQuestOn = Quests && Quests->State(JupiterQuest) == ELyudQuestState::Active;
+	if (Sight == LyudScope::ESight::JupiterMoons && bNewNight && bQuestOn)
+	{
+		// a quest already past its first night with no count of its own (a save from before the count, a stage jumped to
+		// in developer mode): its nights so far from its own progress, so this night is not taken for its first
+		const FLyudQuestProgress* QP = Quests->FindProgress(JupiterQuest);
+		if (QP && QP->Stage > 0 && Log->JupiterQuestNights == 0)
+		{
+			Log->JupiterQuestNights = QP->Stage == 1 && QP->Counts.Num() > 0 ? 1 + QP->Counts[0] : 4;
+		}
+		++Log->JupiterQuestNights;
+	}
+	const int32 Nights = bQuestOn ? Log->JupiterQuestNights : Log->JupiterNights;
 	TArray<FString> Args;
 	if (Sight == LyudScope::ESight::JupiterMoons && Sky.IsValid())
 	{
 		const LyudScope::FSky Now = LyudScope::Sky(LyudEphemeris::DayNumber(Sky->ShownUtc()), Sky->LatitudeDeg, Sky->LongitudeDeg);
 		Args.Add(UTF8_TO_TCHAR(LyudScope::MoonsDiagram(Now.Of(LyudScope::EBody::Jupiter)).c_str()));
-		Args.Add(FString::FromInt(Log->JupiterNights));
+		Args.Add(FString::FromInt(Nights));
 	}
 	if (bFirst)
 	{
@@ -959,15 +981,17 @@ void ULyudTelescope::Noted(int32 SightIndex, bool bFirst, bool bNewNight)
 	if (bNewNight)
 	{
 		// a night after the first is "jupiter_next" too, told first: the quest's stage "nights" counts those, its stage "find" the
-		// plain "jupiter_night" (one event for both stages would let the first night skip a stage)
-		if (Log->JupiterNights >= 2)
+		// plain "jupiter_night" (one event for both stages would let the first night skip a stage). The first is the quest's
+		// own first night while it runs.
+		if (Nights >= 2)
 		{
 			ULyudQuests::Notify(this, TEXT("observe"), TEXT("jupiter_next"));
 		}
 		ULyudQuests::Notify(this, TEXT("observe"), TEXT("jupiter_night"));
-		if (Log->JupiterNights >= 4)
+		if (Nights >= 4)
 		{
-			// the fourth night's drawing: the stamp the quest "Four moons of Jupiter" is told of at the market
+			// the fourth night's drawing: the stamp the quest "Four moons of Jupiter" is told of at the market (its "four
+			// nights" talk waits for it), the quest's fourth night while it runs
 			if (ULyudCityThings* Things = ULyudCityThings::Get(this))
 			{
 				Things->GiveStamp(TEXT("sky/jupiter_four"));
@@ -1027,9 +1051,15 @@ void ULyudTelescope::UpdateSkyView()
 		Cover = Weather->GetState().CloudCover;
 	}
 	Look.CloudCover = Cover;
-	if (TActorIterator<ALyudRareSky> It(World); It)
+	// The actor iterator walks the world and allocates, so the rare sky is looked for only while none is known.
+	if (!RareSky.IsValid())
 	{
-		const FLyudRareSkyNow Rare = It->GetNow();
+		TActorIterator<ALyudRareSky> It(World);
+		RareSky = It ? *It : nullptr;
+	}
+	if (const ALyudRareSky* Found = RareSky.Get())
+	{
+		const FLyudRareSkyNow Rare = Found->GetNow();
 		Look.Aurora = Rare.Aurora;
 		Look.Noctilucent = Rare.Noctilucent;
 	}
@@ -1168,8 +1198,21 @@ void ULyudTelescope::UpdateSkyView()
 	static const TCHAR* Hints[5] = { TEXT(""), TEXT("scope.hint.focus"), TEXT("scope.hint.power"), TEXT("scope.hint.bright"), TEXT("scope.hint.cloud") };
 	const int32 Hint = Target.Sight == Sc::ESight::Num || Target.Hint == 2 ? FMath::Clamp(Target.Hint, 0, 4) : 0;
 	const bool bPowerLeft = EyepieceIndex < MaxEyepiece;
-	View->Hint = Hint == 0 || (Hint == 2 && !bPowerLeft) ? FText::GetEmpty() : LyudText::Get(Hints[Hint]);
-	View->Power = FText::FromString(FString::Printf(TEXT("×%d"), Sc::Eyepiece(EyepieceIndex).Power));
+	// every frame at the eyepiece: the words are looked up and printed only when they change
+	const int32 HintNow = Hint == 0 || (Hint == 2 && !bPowerLeft) ? 0 : Hint;
+	const FString* Lang = &LyudText::Language();
+	if (HintNow != View->HintFor || Lang != View->HintLanguage)
+	{
+		View->HintFor = HintNow;
+		View->HintLanguage = Lang;
+		View->Hint = HintNow == 0 ? FText::GetEmpty() : LyudText::Get(Hints[HintNow]);
+	}
+	const int32 PowerNow = Sc::Eyepiece(EyepieceIndex).Power;
+	if (PowerNow != View->PowerFor)
+	{
+		View->PowerFor = PowerNow;
+		View->Power = FText::FromString(FString::Printf(TEXT("×%d"), PowerNow));
+	}
 }
 
 void ULyudTelescope::UpdateBirds(float DeltaTime)
@@ -1251,6 +1294,19 @@ void ULyudTelescope::Tick(float DeltaTime)
 	if (!World || !PC || !PC->GetPawn() || !Camera || !View.IsValid())
 	{
 		End();
+		return;
+	}
+	// the key line was resolved at Begin: a language switch in the pause menu over the eyepiece re-reads it
+	static FString KeysLanguage;
+	if (KeysLanguage != LyudText::Language())
+	{
+		KeysLanguage = LyudText::Language();
+		View->Keys = LyudText::Get(TEXT("scope.keys"));
+	}
+	// the pause menu over the eyepiece: its keys and mouse are the menu's, not the tube's (E there would step back, W / S turn eyepieces)
+	if (const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>(); Menu && Menu->IsOpen())
+	{
+		UpdateCamera(DeltaTime);
 		return;
 	}
 	// E or Esc: step back (not the press that began the look)

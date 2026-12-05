@@ -14,15 +14,15 @@
  "topic_sets": {
   "photo_grandpa": [
    {"id": "repair.grandpa", "k": "city.ask.repair.grandpa", "lines": ["city.ask.repair.grandpa.1", "city.ask.repair.grandpa.2", "city.ask.repair.grandpa.3"], "gives": {"collect": "staff/repair"}},
-   {"id": "repair.grandpa.done", "k": "city.ask.repair.grandpa.done", "lines": ["city.ask.repair.grandpa.done.1"], "heard": "repair.grandpa", "gives": {"collect": "staff/repair"}}
+   {"id": "repair.grandpa.done", "k": "city.ask.repair.grandpa.done", "lines": ["city.ask.repair.grandpa.done.1"], "quest": "grandpa_portrait.show", "gives": {"collect": "staff/repair"}}
   ],
   "photo_pier": [
    {"id": "keeper.pier", "k": "city.ask.keeper.pier", "lines": ["city.ask.keeper.pier.1", "city.ask.keeper.pier.2", "city.ask.keeper.pier.3"], "gives": {"collect": "staff/keeper"}},
-   {"id": "keeper.pier.done", "k": "city.ask.keeper.pier.done", "lines": ["city.ask.keeper.pier.done.1"], "heard": "keeper.pier", "gives": {"collect": "staff/keeper"}}
+   {"id": "keeper.pier.done", "k": "city.ask.keeper.pier.done", "lines": ["city.ask.keeper.pier.done.1"], "quest": "old_pier.show", "gives": {"collect": "staff/keeper"}}
   ],
   "photo_maru": [
    {"id": "cog.cl.maru", "k": "city.ask.cog.cl.maru", "lines": ["city.ask.cog.cl.maru.1", "city.ask.cog.cl.maru.2", "city.ask.cog.cl.maru.3"], "gives": {"collect": "staff/cloak"}},
-   {"id": "cog.cl.maru.done", "k": "city.ask.cog.cl.maru.done", "lines": ["city.ask.cog.cl.maru.done.1"], "heard": "cog.cl.maru", "gives": {"collect": "staff/cloak"}}
+   {"id": "cog.cl.maru.done", "k": "city.ask.cog.cl.maru.done", "lines": ["city.ask.cog.cl.maru.done.1"], "quest": "maru_wall.show", "gives": {"collect": "staff/cloak"}}
   ]
  },
  "collections": {
@@ -42,7 +42,8 @@
    "fest_tanabata", "fest_toro_nagashi", "fest_mid_autumn", "fest_halloween", "fest_dia_de_muertos", "fest_diwali",
    "fest_loy_krathong", "fest_christmas", "fest_sun_day", "fest_city_day", "fest_kite_day", "fest_cat_day",
    "fest_book_day", "fest_amber_morning", "fish", "maru",
-   "fest_science_day", "fest_old_new_year", "fest_neptune_day"]}
+   "fest_science_day", "fest_old_new_year", "fest_neptune_day",
+   "fest_sail_opening", "fest_sail_cup", "fest_sail_closing"]}
  },
  "quests": [
   {"id": "city_portrait", "kind": "side", "start_on": {"event": "ask", "target": "photo.city"}, "stages": [

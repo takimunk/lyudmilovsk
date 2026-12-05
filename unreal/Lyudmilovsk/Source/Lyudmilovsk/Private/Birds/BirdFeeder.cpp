@@ -9,6 +9,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -534,7 +535,10 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	const ULyudGameMenuSubsystem* Menu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
-	const int32 At = PC && UI && Inv && !UI->IsOpen() && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored() ? FeederInReach() : -1;
+	// a door in view takes E: the feeder beside it steps aside (else one press opened the door and filled or took the feeder)
+	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(GetWorld());
+	const int32 At = PC && UI && Inv && !UI->IsOpen() && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored()
+		&& !(Doors && Doors->DoorInView()) ? FeederInReach() : -1;
 	if (At < 0)
 	{
 		if (bPrompt && UI)
@@ -644,7 +648,8 @@ int32 UBirdFeederSubsystem::PlaceAt(const FVector& Location, float Yaw)
 int32 UBirdFeederSubsystem::Fill(int32 Index, FName Feed, int32 Count)
 {
 	ULyudInventory* Inv = ULyudInventory::Get(this);
-	if (!Inv || !States.IsValidIndex(Index))
+	// none of it in the pocket: nothing happens (the feed already in the feeder is not thrown out for nothing)
+	if (!Inv || !States.IsValidIndex(Index) || Feed.IsNone() || Inv->Count(Feed) <= 0)
 	{
 		return 0;
 	}
@@ -668,13 +673,14 @@ int32 UBirdFeederSubsystem::Fill(int32 Index, FName Feed, int32 Count)
 		Actors[Index]->ShowFeed(S.Feed, S.Handfuls);
 	}
 	UE_LOG(LogTemp, Display, TEXT("Feeder: %d gets %d of %s (%.1f)"), Index, N, *Feed.ToString(), S.Handfuls);
-	if (ULyudQuests* Quests = ULyudQuests::Get(this))
+	// reported as every game event is (ULyudQuests::Notify): the quests, the diary's day and the town's rumours hear it
+	ULyudQuests::Notify(this, TEXT("feeder_fill"), Feed.ToString(), N);
+	if (const ULyudQuests* Quests = ULyudQuests::Get(this))
 	{
-		Quests->HandleEvent(TEXT("feeder_fill"), Feed.ToString(), N);
 		// and where: "feed_rowan@rowan_grove" for a quest that wants the feeder in a certain place
 		for (const FName& Place : Quests->InsidePlaces())
 		{
-			Quests->HandleEvent(TEXT("feeder_fill_at"), Feed.ToString() + TEXT("@") + Place.ToString(), N);
+			ULyudQuests::Notify(this, TEXT("feeder_fill_at"), Feed.ToString() + TEXT("@") + Place.ToString(), N);
 		}
 	}
 	return N;
@@ -829,7 +835,8 @@ static FAutoConsoleCommandWithWorldAndArgs GFeederCamCmd(TEXT("lyud.Feeder.Cam")
 		const float Round = Args.Num() > 3 ? FCString::Atof(*Args[3]) : 40.f;
 		const FVector Tray = A->TrayLocation() + FVector(0.f, 0.f, 4.f);
 		const FVector At = Tray + FRotator(0.f, A->GetActorRotation().Yaw + Round, 0.f).Vector() * Dist + FVector(0.f, 0.f, Up);
-		if (!GFeederCamera.IsValid())
+		// one per world: a camera left in another world (the editor's, another PIE client's) is not looked through from this one
+		if (!GFeederCamera.IsValid() || GFeederCamera->GetWorld() != World)
 		{
 			FActorSpawnParameters P;
 			P.ObjectFlags |= RF_Transient;

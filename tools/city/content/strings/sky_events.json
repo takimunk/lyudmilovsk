@@ -1,0 +1,158 @@
+{
+ "_doc": "The real night sky seen with the naked eye (docs/sky_events.md, ALyudSkyEvents): the diary's lines (journal.sky.eye_*; eye_shower takes {0} the shower and {1} how many were counted, eye_tonight {0} the shower, eye_conjunction {0} and {1} the planets), the HUD notes (sky.eye.say.*), the showers' and planets' names, the collection \"night_sky\" and the quest \"Falling stars\" (quest.falling_stars.*).",
+ "journal.sky.eye_meteor": {
+  "ru": "Видел падающую звезду. Короткая белая черта — и нет её. Желание загадать не успел.",
+  "en": "Saw a shooting star. A short white stroke and it was gone. Too quick to make a wish.",
+  "ja": "流れ星を見た。白い線がすっと走って、もう消えた。願いごとは間に合わなかった。"
+ },
+ "journal.sky.eye_shower": {
+  "ru": "Ночь {0}: насчитал {1} падающих звёзд, и все будто вылетают из одной точки неба.",
+  "en": "The night of the {0}: counted {1} shooting stars, all as if flying out of one point in the sky.",
+  "ja": "{0}の夜：流れ星を{1}個数えた。みんな空の一点から飛び出してくるみたいだ。"
+ },
+ "journal.sky.eye_tonight": {
+  "ru": "Сегодня ночью {0}. Если небо будет ясное, стоит не спать и выйти подальше от фонарей.",
+  "en": "Tonight is the {0}. If the sky stays clear, it is worth staying up and getting away from the street lamps.",
+  "ja": "今夜は{0}。晴れていたら、起きていて街灯から離れたところへ行く価値がある。"
+ },
+ "journal.sky.eye_satellite.mir": {
+  "ru": "По небу ползла яркая звезда, ровно, не мигая, и погасла посреди неба. Станция «Мир» уходит в тень Земли.",
+  "en": "A bright star crawled across the sky, steady, not blinking, and went out in the middle of the sky. The Mir station going into the earth's shadow.",
+  "ja": "明るい星が空をすべっていった。まばたきもせず一定に。そして空のまんなかで消えた。ステーション「ミール」が地球の影に入ったんだ。"
+ },
+ "journal.sky.eye_satellite.meteor": {
+  "ru": "Слабая звёздочка шла с юга на север, прямо через полюс. Метеоспутник: с него снимают облака для прогноза.",
+  "en": "A faint little star went from south to north, right over the pole. A weather satellite: they photograph the clouds from it for the forecast.",
+  "ja": "かすかな星が南から北へ、極の上をまっすぐ横切った。気象衛星だ。天気予報のために雲を撮っている。"
+ },
+ "journal.sky.eye_satellite.zarya": {
+  "ru": "Еле видная точка медленно прошла между звёзд. Если бы не двигалась, не заметил бы. Маленький спутник.",
+  "en": "A barely visible dot passed slowly between the stars. If it had not moved I would never have noticed it. A small satellite.",
+  "ja": "やっと見えるほどの点が、星のあいだをゆっくり通った。動いていなければ気づかなかった。小さな人工衛星だ。"
+ },
+ "journal.sky.eye_conjunction": {
+  "ru": "{0} и {1} стоят на небе рядом, почти касаются. На самом деле между ними сотни миллионов километров.",
+  "en": "{0} and {1} stand side by side in the sky, nearly touching. In truth hundreds of millions of kilometres lie between them.",
+  "ja": "{0}と{1}が空で並んでいる。ほとんど触れそうだ。ほんとうは何億キロも離れているのに。"
+ },
+ "sky.eye.say.meteor": {
+  "ru": "Падающая звезда!",
+  "en": "A shooting star!",
+  "ja": "流れ星だ！"
+ },
+ "sky.eye.say.shower": {
+  "ru": "Звездопад: они летят из одной точки.",
+  "en": "A meteor shower: they all fly from one point.",
+  "ja": "流星群だ。みんな一点から飛んでくる。"
+ },
+ "sky.eye.say.satellite": {
+  "ru": "Звезда движется. Спутник.",
+  "en": "A star that moves. A satellite.",
+  "ja": "動く星。人工衛星だ。"
+ },
+ "sky.eye.say.conjunction": {
+  "ru": "Две планеты рядом.",
+  "en": "Two planets side by side.",
+  "ja": "二つの惑星が並んでいる。"
+ },
+ "sky.eye.shower.quadrantids": {
+  "ru": "Квадрантиды",
+  "en": "Quadrantids",
+  "ja": "しぶんぎ座流星群"
+ },
+ "sky.eye.shower.lyrids": {
+  "ru": "Лириды",
+  "en": "Lyrids",
+  "ja": "こと座流星群"
+ },
+ "sky.eye.shower.eta_aquariids": {
+  "ru": "эта-Аквариды",
+  "en": "Eta Aquariids",
+  "ja": "みずがめ座η流星群"
+ },
+ "sky.eye.shower.perseids": {
+  "ru": "Персеиды",
+  "en": "Perseids",
+  "ja": "ペルセウス座流星群"
+ },
+ "sky.eye.shower.orionids": {
+  "ru": "Ориониды",
+  "en": "Orionids",
+  "ja": "オリオン座流星群"
+ },
+ "sky.eye.shower.leonids": {
+  "ru": "Леониды",
+  "en": "Leonids",
+  "ja": "しし座流星群"
+ },
+ "sky.eye.shower.geminids": {
+  "ru": "Геминиды",
+  "en": "Geminids",
+  "ja": "ふたご座流星群"
+ },
+ "sky.eye.shower.ursids": {
+  "ru": "Урсиды",
+  "en": "Ursids",
+  "ja": "こぐま座流星群"
+ },
+ "sky.eye.planet.venus": {
+  "ru": "Венера",
+  "en": "Venus",
+  "ja": "金星"
+ },
+ "sky.eye.planet.mars": {
+  "ru": "Марс",
+  "en": "Mars",
+  "ja": "火星"
+ },
+ "sky.eye.planet.jupiter": {
+  "ru": "Юпитер",
+  "en": "Jupiter",
+  "ja": "木星"
+ },
+ "sky.eye.planet.saturn": {
+  "ru": "Сатурн",
+  "en": "Saturn",
+  "ja": "土星"
+ },
+ "city.coll.night_sky.title": {
+  "ru": "Ночное небо",
+  "en": "The night sky",
+  "ja": "夜空"
+ },
+ "quest.falling_stars.title": {
+  "ru": "Падающие звёзды",
+  "en": "Falling stars",
+  "ja": "流れ星"
+ },
+ "quest.falling_stars.desc": {
+  "ru": "Одна звезда упала прямо у меня на глазах. Говорят, в ясную ночь их можно насчитать десятки, если долго смотреть вверх.",
+  "en": "A star fell right before my eyes. They say on a clear night you can count dozens if you look up long enough.",
+  "ja": "目の前で星がひとつ流れた。晴れた夜にずっと上を見ていれば、何十個も数えられるらしい。"
+ },
+ "quest.falling_stars.count.log": {
+  "ru": "Выходить ночью туда, где темно, и смотреть вверх.",
+  "en": "Go out at night where it is dark and look up.",
+  "ja": "夜、暗いところへ出て、上を見る。"
+ },
+ "quest.falling_stars.stars.obj": {
+  "ru": "Увидеть падающие звёзды",
+  "en": "See shooting stars",
+  "ja": "流れ星を見る"
+ },
+ "quest.falling_stars.slow.log": {
+  "ru": "Среди звёзд бывают и такие, что не падают, а медленно ползут. Найти такую в сумерках.",
+  "en": "Among the stars there are some that do not fall but crawl slowly. Find one at dusk.",
+  "ja": "星のなかには、流れずにゆっくり動くものもある。夕暮れにそれを見つけよう。"
+ },
+ "quest.falling_stars.sat.obj": {
+  "ru": "Проследить за спутником",
+  "en": "Follow a satellite",
+  "ja": "人工衛星を目で追う"
+ },
+ "quest.falling_stars.done": {
+  "ru": "Десять падающих звёзд и один спутник. Небо по ночам, оказывается, совсем не неподвижное.",
+  "en": "Ten shooting stars and one satellite. The night sky, it turns out, is not still at all.",
+  "ja": "流れ星十個と人工衛星ひとつ。夜空は、ちっとも止まっていなかった。"
+ }
+}

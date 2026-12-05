@@ -568,17 +568,11 @@
      "k": "city.un.ttv.3",
      "h": [
       18,
-      23
-     ]
-    },
-    {
-     "k": "city.un.ttv.4",
-     "h": [
-      23,
       6
      ]
     }
-   ]
+   ],
+   "closed": "un_t_tv_closed"
   },
   "un_t_radio": {
    "prompt": "city.do.radio.prompt",
@@ -588,7 +582,7 @@
     {
      "k": "city.un.tradio.1",
      "h": [
-      5,
+      0,
       10
      ]
     },
@@ -605,15 +599,9 @@
       18,
       24
      ]
-    },
-    {
-     "k": "city.un.tradio.4",
-     "h": [
-      0,
-      5
-     ]
     }
-   ]
+   ],
+   "closed": "un_t_radio_closed"
   },
   "un_t_tea": {
    "prompt": "city.un.p.tea",
@@ -645,13 +633,6 @@
      "k": "city.un.ttea.3",
      "h": [
       20,
-      22
-     ]
-    },
-    {
-     "k": "city.un.closed.flat",
-     "h": [
-      22,
       9
      ]
     }
@@ -781,7 +762,7 @@
      "k": "city.un.pool.2",
      "h": [
       8,
-      21
+      8
      ]
     },
     {
@@ -789,13 +770,6 @@
      "h": [
       12,
       15
-     ]
-    },
-    {
-     "k": "city.un.closed.pool",
-     "h": [
-      21,
-      8
      ]
     }
    ],
@@ -930,7 +904,7 @@
      "k": "city.un.sand.1",
      "h": [
       8,
-      20
+      8
      ]
     },
     {
@@ -938,13 +912,6 @@
      "h": [
       8,
       20
-     ]
-    },
-    {
-     "k": "city.un.closed.sand",
-     "h": [
-      20,
-      8
      ]
     }
    ],
@@ -1005,6 +972,40 @@
    "lines": [
     "city.un.roofchess.1",
     "city.un.roofchess.2"
+   ]
+  },
+  "un_t_radio_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.un.tradio.4",
+     "h": [
+      0,
+      5
+     ]
+    },
+    {
+     "k": "city.un.closed.flat"
+    }
+   ]
+  },
+  "un_t_tv_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.un.ttv.4",
+     "h": [
+      23,
+      6
+     ]
+    },
+    {
+     "k": "city.un.closed.flat"
+    }
    ]
   }
  },
@@ -1158,7 +1159,7 @@
     9,
     22
    ],
-   "closed": "city.un.closed.flat"
+   "closed": "un_t_tv_closed"
   },
   "P-UNITE/tul_radio": {
    "act": "un_t_radio",
@@ -1166,7 +1167,7 @@
     9,
     22
    ],
-   "closed": "city.un.closed.flat"
+   "closed": "un_t_radio_closed"
   },
   "P-UNITE/tul_samovar": {
    "act": "un_t_tea",

@@ -1,6 +1,7 @@
 // The drawn dinghy: its parts at their pivots, the meshes (imported, or built here while they are not), the levels of
 // detail, the parts moved by the model's outputs, the wake. docs/yacht_school.md "Engine: the boats".
 #include "LyudDinghyImpl.h"
+#include "LyudPrimitive.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
@@ -48,7 +49,7 @@ namespace LyudSailKit
 		return Classes[FMath::Clamp(BoatClass, 0, 2)];
 	}
 
-	void NoLumen(UPrimitiveComponent* C)
+	void DinghyNoLumen(UPrimitiveComponent* C)
 	{
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetGenerateOverlapEvents(false);
@@ -57,6 +58,9 @@ namespace LyudSailKit
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
 		C->SetCanEverAffectNavigation(false);
+		// outdoors: the sun and the moon light channel 1 only (ALyudSky); channel 0 keeps the default lights. A boat laid up
+		// in the hall is put back on channel 0 alone by the fleet (LyudSailingFleet: LightIndoors)
+		C->SetLightingChannels(true, true, C->LightingChannels.bChannel2);
 	}
 
 	// ---------------------------------------------------------------- assets, loaded once and rooted
@@ -431,7 +435,7 @@ namespace LyudSailKit
 	{
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Actor, Name, RF_Transient);
 		C->SetupAttachment(Parent);
-		NoLumen(C);
+		DinghyNoLumen(C);
 		C->SetCastShadow(true);
 		C->RegisterComponent();
 		Keep.Add(C);
@@ -457,7 +461,7 @@ namespace LyudSailKit
 		}
 		UInstancedStaticMeshComponent* I = NewObject<UInstancedStaticMeshComponent>(Actor, TEXT("Wake"), RF_Transient);
 		I->SetupAttachment(Parent);
-		NoLumen(I);
+		DinghyNoLumen(I);
 		I->SetCastShadow(false);
 		I->SetUsingAbsoluteLocation(true);
 		I->SetUsingAbsoluteRotation(true);

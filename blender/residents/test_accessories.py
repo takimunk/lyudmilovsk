@@ -209,10 +209,6 @@ def place(specs):
         sp["arm"].location.x = sp["x"]
 
 
-def head_pos(spec):
-    return spec["bm"].matrix_world.translation, spec["arm"].location.x, A_FIT[spec["name"]].c
-
-
 A_FIT = {}
 
 
@@ -238,13 +234,6 @@ def pose_walk(arm):
     rot_world(arm, "head", "Z", -16)
     rot_world(arm, "neck_01", "X", 8)
     rot_world(arm, "jaw", "X", -10)
-    bpy.context.view_layer.update()
-
-
-def clear_pose(arm):
-    for pb in arm.pose.bones:
-        pb.rotation_mode = "QUATERNION"
-        pb.rotation_quaternion = (1, 0, 0, 0)
     bpy.context.view_layer.update()
 
 

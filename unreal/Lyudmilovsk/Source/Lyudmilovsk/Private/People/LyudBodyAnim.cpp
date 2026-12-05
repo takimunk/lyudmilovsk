@@ -1,4 +1,5 @@
 #include "People/LyudBodyAnim.h"
+#include "People/LyudBodyBones.h"
 #include "BodyGestures.h"
 #include "LyudMotion.h"
 
@@ -27,6 +28,8 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Tasks/Task.h"
+#include <atomic>
 
 namespace
 {
@@ -68,28 +71,29 @@ namespace
 		TArray<uint8> Jaw, Funnel, Smile;
 	};
 
-	const TMap<FString, FLipSync>& LipSyncFor(const FString& Lang)
+	FString LipSyncPath(const FString& Lang)
 	{
-		static TMap<FString, TMap<FString, FLipSync>> Cache;
-		if (const TMap<FString, FLipSync>* Found = Cache.Find(Lang))
-		{
-			return *Found;
-		}
-		TMap<FString, FLipSync>& Out = Cache.Add(Lang);
+		return FPaths::ProjectContentDir() / FString::Printf(TEXT("Dialogue/lipsync_%s.json"), *Lang);
+	}
+
+	/** Reads and parses one language's table into Out (left empty when the file is missing or bad). Plain data only, so
+	 *  it may run on a worker (ULyudBodyAnimInstance::PrefetchLipSync). */
+	void ParseLipSync(const FString& Path, TMap<FString, FLipSync>& Out)
+	{
 		FString Text;
-		if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / FString::Printf(TEXT("Dialogue/lipsync_%s.json"), *Lang))))
+		if (!FFileHelper::LoadFileToString(Text, *Path))
 		{
-			return Out;
+			return;
 		}
 		TSharedPtr<FJsonObject> Root;
 		if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid())
 		{
-			return Out;
+			return;
 		}
 		const TSharedPtr<FJsonObject>* Lines;
 		if (!Root->TryGetObjectField(TEXT("lines"), Lines))
 		{
-			return Out;
+			return;
 		}
 		auto Decode = [](const FString& S, TArray<uint8>& To)
 		{
@@ -110,6 +114,66 @@ namespace
 				Decode(L->GetStringField(TEXT("smile")), S.Smile);
 			}
 		}
+	}
+
+	/** A table being parsed on a worker: the task holds the job (never the other way round), the game thread the task. */
+	struct FLipSyncJob
+	{
+		TMap<FString, FLipSync> Table;
+		double Ms = 0.0;
+		/** Set last by the worker, with release order: the game thread reads Table only after an acquire load of it (as
+		 *  FPeopleSimLoad::bDone; FTask::IsCompleted alone promises no ordering of the worker's writes). */
+		std::atomic<bool> bDone{ false };
+	};
+	struct FLipSyncPending
+	{
+		UE::Tasks::FTask Task;
+		TSharedPtr<FLipSyncJob, ESPMode::ThreadSafe> Job;
+	};
+
+	/** Game thread only, both: the finished tables by language, the ones still on a worker. */
+	TMap<FString, TMap<FString, FLipSync>>& LipSyncCache()
+	{
+		static TMap<FString, TMap<FString, FLipSync>> Cache;
+		return Cache;
+	}
+	TMap<FString, FLipSyncPending>& LipSyncPending()
+	{
+		static TMap<FString, FLipSyncPending> Pending;
+		return Pending;
+	}
+
+	const TMap<FString, FLipSync>& LipSyncFor(const FString& Lang)
+	{
+		TMap<FString, TMap<FString, FLipSync>>& Cache = LipSyncCache();
+		if (const TMap<FString, FLipSync>* Found = Cache.Find(Lang))
+		{
+			return *Found;
+		}
+		// prefetched at world start (docs/startup.md finding 5): take it, waiting if the worker is not done yet
+		if (FLipSyncPending* Pending = LipSyncPending().Find(Lang))
+		{
+			if (!(Pending->Job.IsValid() && Pending->Job->bDone.load(std::memory_order_acquire)))
+			{
+				const double T0 = FPlatformTime::Seconds();
+				Pending->Task.Wait();
+				UE_LOG(LogTemp, Display, TEXT("LipSync: waited %.1f ms for the %s table"), (FPlatformTime::Seconds() - T0) * 1000.0, *Lang);
+			}
+			TSharedPtr<FLipSyncJob, ESPMode::ThreadSafe> Job = MoveTemp(Pending->Job);
+			LipSyncPending().Remove(Lang);
+			TMap<FString, FLipSync>& Out = Cache.Add(Lang);
+			if (!Job.IsValid() || !Job->bDone.load(std::memory_order_acquire))
+			{
+				ParseLipSync(LipSyncPath(Lang), Out);    // not expected after Wait: parsed here rather than read half-written
+				return Out;
+			}
+			UE_LOG(LogTemp, Display, TEXT("LipSync: %s table parsed on a worker in %.0f ms, %d lines"), *Lang, Job->Ms,
+				Job->Table.Num());
+			Out = MoveTemp(Job->Table);
+			return Out;
+		}
+		TMap<FString, FLipSync>& Out = Cache.Add(Lang);
+		ParseLipSync(LipSyncPath(Lang), Out);
 		return Out;
 	}
 
@@ -128,13 +192,15 @@ namespace
 	const FName BlinkL(TEXT("eyeBlinkLeft")), BlinkR(TEXT("eyeBlinkRight")), JawOpen(TEXT("jawOpen")),
 		MouthFunnel(TEXT("mouthFunnel")), MouthSmile(TEXT("mouthSmile")), BrowUp(TEXT("browUp"));
 	const FName NamePcGamepad(TEXT("PC_Gamepad")), NamePcType(TEXT("PC_Type")), NamePcGame(TEXT("PC_Game")), NamePcScroll(TEXT("PC_Scroll"));
+	// the eyeball material's gaze, set for every person in view whose eyes move (made once, not each time from text)
+	const FName NameGaze(TEXT("Gaze"));
 
 	// FLyudBodyAnimProxy::BoneIdx's order: the legs and the arms (left, right; upper, lower, end), then the trunk and head
 	enum EBodyBone
 	{
 		BB_Pelvis, BB_ThighL, BB_CalfL, BB_FootL, BB_ThighR, BB_CalfR, BB_FootR,
 		BB_UpperarmL, BB_LowerarmL, BB_HandL, BB_UpperarmR, BB_LowerarmR, BB_HandR,
-		BB_Spine1, BB_Spine2, BB_Spine3, BB_Head, BB_ClavicleL, BB_ClavicleR, BB_Neck, BB_Num
+		BB_Spine1, BB_Spine2, BB_Spine3, BB_Head, BB_ClavicleL, BB_ClavicleR, BB_Neck, BB_MiddleTipL, BB_MiddleTipR, BB_Num
 	};
 	static_assert(BB_Num == FLyudBodyAnimProxy::NumBones, "FLyudBodyAnimProxy::NumBones");
 
@@ -143,7 +209,7 @@ namespace
 		static const FName Names[BB_Num] = { TEXT("pelvis"), TEXT("thigh_l"), TEXT("calf_l"), TEXT("foot_l"), TEXT("thigh_r"),
 			TEXT("calf_r"), TEXT("foot_r"), TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), TEXT("upperarm_r"),
 			TEXT("lowerarm_r"), TEXT("hand_r"), TEXT("spine_01"), TEXT("spine_02"), TEXT("spine_03"), TEXT("head"),
-			TEXT("clavicle_l"), TEXT("clavicle_r"), TEXT("neck_01") };
+			TEXT("clavicle_l"), TEXT("clavicle_r"), TEXT("neck_01"), TEXT("middle_03_l"), TEXT("middle_03_r") };
 		return Names[I];
 	}
 }
@@ -152,12 +218,68 @@ static TAutoConsoleVariable<int32> CVarFaceLog(TEXT("lyud.Face.Log"), 0, TEXT("1
 static TAutoConsoleVariable<int32> CVarEyeFix(TEXT("lyud.Face.EyeFix"), 0, TEXT("1: every eyeball looks at lyud.Face.EyeYaw/EyePitch (tests)."));
 static TAutoConsoleVariable<float> CVarEyeYaw(TEXT("lyud.Face.EyeYaw"), 0.f, TEXT("Degrees toward the person's left (lyud.Face.EyeFix)."));
 static TAutoConsoleVariable<float> CVarEyePitch(TEXT("lyud.Face.EyePitch"), 0.f, TEXT("Degrees up (lyud.Face.EyeFix)."));
+// graphics levels (Config/DefaultScalability.ini, View distance): every face with real eyes is four movable primitives on
+// the head bone (two balls, two dark sockets), moved with the head each time the pose is: past this distance the balls
+// go (an eye is about a pixel there at Low's resolution) and the sockets, which cover the cut openings, stay
+static TAutoConsoleVariable<float> CVarEyeDistance(TEXT("lyud.People.EyeDistance"), 0.f,
+	TEXT("Past this many metres from the camera a face's eyeballs are hidden and only the dark sockets behind the eye openings ")
+	TEXT("are drawn (half the face's eye primitives; no gaze writes). 0: always drawn (graphics levels: View distance; Low 12, Medium 20)."),
+	ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarEyesShut(TEXT("lyud.Face.Shut"), 0, TEXT("1: every face keeps its eyes shut (tests)."));
 
 const TArray<FName>& FaceCurveNames()
 {
 	static const TArray<FName> Names = { BlinkL, BlinkR, JawOpen, MouthFunnel, MouthSmile, BrowUp };
 	return Names;
+}
+
+// --- the game thread's bones ------------------------------------------------------------------------------
+
+FName FLyudBodyBones::Name(EBone B)
+{
+	static const FName Names[Num] = { TEXT("head"), TEXT("foot_l"), TEXT("foot_r"), TEXT("hand_l"), TEXT("hand_r"), TEXT("middle_01_l"),
+		TEXT("middle_01_r"), TEXT("thumb_01_l"), TEXT("thumb_01_r"), TEXT("pinky_01_l"), TEXT("pinky_01_r") };
+	return Names[B];
+}
+
+void FLyudBodyBones::Refresh(const USkeletalMeshComponent* Mesh)
+{
+	const USkeletalMesh* Asset = Mesh ? Mesh->GetSkeletalMeshAsset() : nullptr;
+	if (bFound && For.Get() == Asset)
+	{
+		return;
+	}
+	bFound = Asset != nullptr;
+	For = Asset;
+	SocketMask = 0;
+	for (int32 B = 0; B < Num; B++)
+	{
+		Index[B] = Asset ? Mesh->GetBoneIndex(Name((EBone)B)) : INDEX_NONE;
+		if (Asset && Asset->FindSocket(Name((EBone)B)))
+		{
+			SocketMask |= 1u << B;
+		}
+	}
+}
+
+FVector FLyudBodyBones::Bone(const USkeletalMeshComponent* Mesh, EBone B)
+{
+	Refresh(Mesh);
+	return Index[B] == INDEX_NONE ? FVector::ZeroVector : Mesh->GetBoneTransform(Index[B]).GetLocation();
+}
+
+FVector FLyudBodyBones::Socket(const USkeletalMeshComponent* Mesh, EBone B)
+{
+	Refresh(Mesh);
+	if (!Mesh)
+	{
+		return FVector::ZeroVector;
+	}
+	if (SocketMask & (1u << B))
+	{
+		return Mesh->GetSocketLocation(Name(B));
+	}
+	return Index[B] == INDEX_NONE ? Mesh->GetComponentLocation() : Mesh->GetBoneTransform(Index[B]).GetLocation();
 }
 
 // --- the worker side ------------------------------------------------------------------------------------
@@ -452,6 +574,32 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 			CS.SetComponentSpaceTransform(A, Up);
 			CS.SetComponentSpaceTransform(Bi, Lo);
 			CS.SetComponentSpaceTransform(C, Ha);
+			// the wrist on the desk keeps the clip's turn of the hand: a hand typing with its fingers down had them sunk
+			// into the desk's top. The hand tips up at the wrist until the middle finger's last joint is on the top
+			const FCompactPoseBoneIndex Tip = Bone(BB_MiddleTipL + S);
+			if (bDeskTop[S] && Tip.IsValid())
+			{
+				const FVector HandAt = Ha.GetLocation();
+				const FVector TipAt = CS.GetComponentSpaceTransform(Tip).GetLocation();
+				const FVector Fd = TipAt - HandAt;
+				const float L = (float)Fd.Size();
+				const float Floor = DeskTopZ[S] + 1.2f;
+				if (L > 2.f && TipAt.Z < Floor)
+				{
+					const FVector Axis = FVector::CrossProduct(Fd / L, FVector::UpVector);
+					if (Axis.SizeSquared() > 1e-4f)
+					{
+						const float Lift = FMath::Min((Floor - (float)TipAt.Z) * HandIKAlpha, L);
+						const float Ang = FMath::Min(FMath::Asin(FMath::Clamp(Lift / L, 0.f, 1.f)), FMath::DegreesToRadians(30.f));
+						// (the finger's bones are in the cache now, read for TipAt: set safely, so they turn with the hand
+						// instead of staying where they were, sunk, as the rest of the hand tips up)
+						FTransform H = CS.GetComponentSpaceTransform(C);
+						H.SetRotation(FQuat(Axis.GetSafeNormal(), Ang) * H.GetRotation());
+						const FBoneTransform Tipped(C, H);
+						CS.SafeSetCSBoneTransforms(TConstArrayView<FBoneTransform>(&Tipped, 1));
+					}
+				}
+			}
 		}
 	}
 	// breathing: the chest lifts and opens, the shoulders rise a little, the head keeps still
@@ -552,6 +700,9 @@ void ULyudBodyAnimInstance::DropProps()
 	}
 	Eyeballs.Reset();
 	EyeMIDs.Reset();
+	bBallsShown = true;
+	// the new eyeballs' instances start without a gaze: the first one is always written
+	SentEye = FVector2D(1e6, 1e6);
 	bEyesMade = false;
 	if (bDestroy && IsValid(Gamepad))
 	{
@@ -601,6 +752,27 @@ void ULyudBodyAnimInstance::SetLookCandidate(const FVector& Where, bool bValid)
 	bCandidateGiven = true;
 }
 
+void ULyudBodyAnimInstance::PrefetchLipSync()
+{
+	check(IsInGameThread());
+	const FString Lang = LyudText::Language();
+	if (LipSyncCache().Contains(Lang) || LipSyncPending().Contains(Lang))
+	{
+		return;
+	}
+	TSharedPtr<FLipSyncJob, ESPMode::ThreadSafe> Job = MakeShared<FLipSyncJob, ESPMode::ThreadSafe>();
+	FLipSyncPending& Pending = LipSyncPending().Add(Lang);
+	Pending.Job = Job;
+	// the worker reads the file and fills the job's own table; the language's other tables are not touched
+	Pending.Task = UE::Tasks::Launch(UE_SOURCE_LOCATION, [Job, Path = LipSyncPath(Lang)]()
+	{
+		const double T0 = FPlatformTime::Seconds();
+		ParseLipSync(Path, Job->Table);
+		Job->Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
+		Job->bDone.store(true, std::memory_order_release);
+	});
+}
+
 bool ULyudBodyAnimInstance::Speak(const FString& LineKey)
 {
 	const FLipSync* S = LipSyncFor(LyudText::Language()).Find(LineKey);
@@ -621,6 +793,40 @@ bool ULyudBodyAnimInstance::Speak(const FString& LineKey)
 	AttendUntil = Clock + 4.f;
 	bAttending = bCandidate;
 	return true;
+}
+
+void ULyudBodyAnimInstance::ResetForNewPerson()
+{
+	GestureWant = FLyudGesturePose();
+	GestureNow = FLyudGesturePose();
+	BikePose = FBikeRiderPose();       // a cook's pan grip, a rider's bars: the next person's hands are their own
+	ForgetComputer();
+	for (int32 S = 0; S < 2; S++)
+	{
+		FistUntil[S] = -1.f;
+		FistNow[S] = 0.f;
+		HandOff[S] = FVector::ZeroVector;
+		bDeskHit[S] = false;
+		DeskAge[S] = 1e9f;
+		FootOff[S] = 0.f;
+		FootNor[S] = FVector::UpVector;
+	}
+	HandAlpha = 0.f;
+	FootTraceAge = 1e9f;
+	bHasLast = false;
+	Vel = FVector::ZeroVector;
+	Accel = FVector::ZeroVector;
+	YawRate = 0.f;
+	Lean = FVector2D::ZeroVector;
+	Exertion = 0.f;
+	bCandidateGiven = false;
+	bAttending = false;
+	SpeakStart = -1.f;
+	bChatter = false;
+	FLyudBodyAnimProxy& P = GetProxyOnGameThread<FLyudBodyAnimProxy>();
+	P.HandIKAlpha = 0.f;
+	P.HandOffset[0] = P.HandOffset[1] = FVector::ZeroVector;
+	P.bDeskTop[0] = P.bDeskTop[1] = false;
 }
 
 void ULyudBodyAnimInstance::StopSpeaking()
@@ -674,6 +880,11 @@ void ULyudBodyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		FMemory::Memcpy(P.FaceCurves, Morph, sizeof(Morph));
 		P.bFaceCurves = true;
 	}
+	else if (SpeakStart >= 0.f)
+	{
+		// no face to move, but the line still has to end: UpdateLook keeps a speaker's head on the listener while it lasts
+		UpdateMouth(Mesh, DeltaSeconds);
+	}
 }
 
 FName ULyudBodyAnimInstance::StyleOfClip(const FString& Clip)
@@ -699,6 +910,18 @@ FName ULyudBodyAnimInstance::StyleOfClip(const FString& Clip)
 		return TEXT("Idle");
 	}
 	return TEXT("Gamer");                                    // KeyboardMouse, Stream
+}
+
+void ULyudBodyAnimInstance::ForgetComputer()
+{
+	// the last one's style and clip: else UpdateGamepad still saw PC_Gamepad playing and gave the next one a gamepad
+	PcStyle = NAME_None;
+	PcClip = NAME_None;
+	PcUntil = 0.f;
+	if (Gamepad && Gamepad->IsVisible())
+	{
+		Gamepad->SetVisibility(false);  // shown again only by the gamepad loop playing (UpdateGamepad)
+	}
 }
 
 void ULyudBodyAnimInstance::SetComputer(FName Style)
@@ -812,14 +1035,22 @@ void ULyudBodyAnimInstance::UpdateGamepad(USkeletalMeshComponent* Mesh)
 	if (bShow)
 	{
 		// between the palms, its length from the right hand to the left, the sticks up toward the face
-		const FVector L = Mesh->GetSocketLocation(TEXT("hand_l")), R = Mesh->GetSocketLocation(TEXT("hand_r"));
-		const FVector Ml = Mesh->GetSocketLocation(TEXT("middle_01_l")), Mr = Mesh->GetSocketLocation(TEXT("middle_01_r"));
+		using B = FLyudBodyBones;
+		const FVector L = Bones.Socket(Mesh, B::HandL), R = Bones.Socket(Mesh, B::HandR);
+		const FVector Ml = Bones.Socket(Mesh, B::MiddleL), Mr = Bones.Socket(Mesh, B::MiddleR);
 		const FVector Mid = (L + R + Ml + Mr) * 0.25f;
 		const FVector Across = (L - R).GetSafeNormal();
 		const FVector Fwd = ((Ml + Mr) * 0.5f - (L + R) * 0.5f).GetSafeNormal();
 		const FVector Up = FVector::CrossProduct(Across, Fwd).GetSafeNormal();
 		// the mesh: length along X, far edge +Y (glTF -Z -> UE +Y), top +Z
 		const FMatrix M = FRotationMatrix::MakeFromXZ(Across, Up.Z >= 0.f ? Up : -Up);
+		// on the right hand's socket, placed relative to it as the last pose left it: the bone carries it in the frame
+		// the pose is made (set in the world from the last pose's sockets it trailed the thumbs by a frame); its scale stays
+		static const FName HandR(TEXT("hand_r"));
+		if (Gamepad->GetAttachParent() != Mesh || Gamepad->GetAttachSocketName() != HandR)
+		{
+			Gamepad->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, HandR);
+		}
 		Gamepad->SetWorldLocationAndRotation(Mid + (Up.Z >= 0.f ? Up : -Up) * 2.f, M.ToQuat());
 	}
 }
@@ -901,12 +1132,11 @@ void ULyudBodyAnimInstance::UpdateBody(USkeletalMeshComponent* Mesh, float Dt)
 				Q.AddIgnoredActor(Player);
 			}
 		}
-		static const FName Feet[2] = { TEXT("foot_l"), TEXT("foot_r") };
 		for (int32 S = 0; S < 2; S++)
 		{
 			if (bTrace)
 			{
-				const FVector F = Mesh->GetSocketLocation(Feet[S]);
+				const FVector F = Bones.Socket(Mesh, S == 0 ? FLyudBodyBones::FootL : FLyudBodyBones::FootR);
 				FHitResult Hit;
 				float Off = 0.f;
 				FVector N = FVector::UpVector;
@@ -938,6 +1168,7 @@ void ULyudBodyAnimInstance::UpdateBody(USkeletalMeshComponent* Mesh, float Dt)
 	// at a computer with the hands on the desk: the surface under each hand
 	const bool bDeskHands = PcClip == NamePcType || PcClip == NamePcGame || PcClip == NamePcScroll;
 	HandAlpha += ((bDeskHands ? 1.f : 0.f) - HandAlpha) * FMath::Min(1.f, Dt * 3.f);
+	P.bDeskTop[0] = P.bDeskTop[1] = false;
 	if (HandAlpha > 0.01f && GetWorld())
 	{
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(LyudHands), false, Mesh->GetOwner());
@@ -983,6 +1214,8 @@ void ULyudBodyAnimInstance::UpdateBody(USkeletalMeshComponent* Mesh, float Dt)
 				// in the mesh's own (scaled) space: a child's body is a scaled grown-up's
 				Off = C.InverseTransformPosition(World) - Clip;
 				Off.Z = FMath::Clamp((float)Off.Z, -12.f, 10.f);
+				P.DeskTopZ[S] = (float)C.InverseTransformPosition(FVector(World.X, World.Y, DeskZ[S])).Z;
+				P.bDeskTop[S] = true;
 			}
 			HandOff[S] += (Off - HandOff[S]) * FMath::Min(1.f, Dt * 4.f);
 			P.HandOffset[S] = HandOff[S];
@@ -1036,6 +1269,12 @@ void ULyudBodyAnimInstance::UpdateGesture(float Dt)
 	GestureNow.Jaw += (GestureWant.Jaw - GestureNow.Jaw) * FMath::Min(1.f, Dt * 8.f);
 	GestureNow.bEyesShut = GestureWant.bEyesShut;
 	GestureNow.Scale = GestureWant.Scale;
+	// a hand closed round what it holds (HoldInFist) closes and opens over a fraction of a second, not in a frame
+	for (int32 S = 0; S < 2; S++)
+	{
+		FistNow[S] += ((Clock < FistUntil[S] ? 1.f : 0.f) - FistNow[S]) * FMath::Min(1.f, Dt * 6.f);
+		GestureNow.Fist[S] = FistNow[S] > 0.01f ? FistNow[S] : 0.f;
+	}
 	FLyudBodyAnimProxy& P = GetProxyOnGameThread<FLyudBodyAnimProxy>();
 	P.Gesture = GestureNow;
 }
@@ -1073,7 +1312,8 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 	// where the attention goes: the candidate (the player) for 2-6 s at a time, 3-8 s elsewhere, while they are in
 	// front within 70 deg; otherwise an idle look about every 3-8 s
 	const FTransform C = Mesh->GetComponentTransform();
-	const FVector HeadAt = Mesh->GetSocketLocation(TEXT("head"));
+	// (the bone's index found once per mesh: by name it was a socket search and a lookup in the mesh's bones for every body every frame)
+	const FVector HeadAt = Bones.Socket(Mesh, FLyudBodyBones::Head);
 	FVector2D Want = FVector2D::ZeroVector;
 	float HeadShare = 0.55f;
 	bool bTarget = false;
@@ -1131,6 +1371,39 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 	{
 		return;
 	}
+	// far from the camera the balls go and the sockets fill the openings (lyud.People.EyeDistance); back within it they
+	// come back with the gaze written anew. Visibility only on a crossing: a render state change then, never per frame
+	const float EyeCm = CVarEyeDistance.GetValueOnGameThread() * 100.f;
+	bool bBalls = true;
+	if (EyeCm > 0.f)
+	{
+		if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+		{
+			// binoculars and the camera's zoom narrow the view: the eyes stay out to that much farther
+			const float Zoom = 90.f / FMath::Clamp(Cam->GetFOVAngle(), 5.f, 90.f);
+			const float Reach = (bBallsShown ? EyeCm * 1.15f : EyeCm) * Zoom;
+			bBalls = FVector::DistSquared(Cam->GetCameraLocation(), HeadAt) < FMath::Square(Reach);
+		}
+	}
+	// a SetVisibility(true, true) on the body (UPeopleLifeSubsystem::ShowPlaced, ABoothOwner::SetAway) shows the attached
+	// balls again behind this flag's back: hidden balls found drawn are hidden again (else they'd stay, gaze frozen)
+	const bool bStrayBalls = !bBallsShown && Eyeballs.Num() > 0 && IsValid(Eyeballs[0]) && Eyeballs[0]->GetVisibleFlag();
+	if (bBalls != bBallsShown || bStrayBalls)
+	{
+		bBallsShown = bBalls;
+		for (int32 K = 0; K < Eyeballs.Num() && K < 2; K++)
+		{
+			if (IsValid(Eyeballs[K]))
+			{
+				Eyeballs[K]->SetVisibility(bBalls);
+			}
+		}
+		SentEye = FVector2D(1e6, 1e6);
+	}
+	if (!bBallsShown)
+	{
+		return;
+	}
 	// the gaze in mesh space (+Y forward, +X the character's left), then in each ball's frame (X forward, turned by
 	// EyeYaw; Y across, Z up); Eye.X turns toward the character's left
 	FVector2D E = Eye;
@@ -1138,13 +1411,21 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 	{
 		E = FVector2D(CVarEyeYaw.GetValueOnGameThread(), CVarEyePitch.GetValueOnGameThread());
 	}
+	// The eyes ease toward their target and settle there between saccades. Once they are still (well under a visible
+	// step: a hundredth of a degree turns a 1 cm eyeball by two microns), the same gaze is not sent to the render thread
+	// again, for every person in view.
+	if (FMath::Abs(E.X - SentEye.X) < 0.01f && FMath::Abs(E.Y - SentEye.Y) < 0.01f)
+	{
+		return;
+	}
+	SentEye = E;
 	const float Y = FMath::DegreesToRadians(E.X), Pt = FMath::DegreesToRadians(E.Y);
 	const FVector D(FMath::Sin(Y) * FMath::Cos(Pt), FMath::Cos(Y) * FMath::Cos(Pt), FMath::Sin(Pt));
 	for (int32 I = 0; I < 2; I++)
 	{
 		const FRotator R(0.f, 90.f - EyeYaw[I], 0.f);
 		const FVector L = R.UnrotateVector(D);
-		EyeMIDs[I]->SetVectorParameterValue(TEXT("Gaze"), FLinearColor(L.X, L.Y, L.Z, 0.f));
+		EyeMIDs[I]->SetVectorParameterValue(NameGaze, FLinearColor(L.X, L.Y, L.Z, 0.f));
 	}
 }
 
@@ -1197,10 +1478,25 @@ void ULyudBodyAnimInstance::MakeEyes(USkeletalMeshComponent* Mesh)
 		// they move with the head every frame: out of the distance fields and Lumen (perf checklist); a few cm, unshadowed
 		C->bAffectDistanceFieldLighting = false;
 		C->bAffectDynamicIndirectLighting = false;
+		// An eyeball is under a pixel well before 60 m (24 m on Low, which scales draw distances by 0.4: a little over a pixel
+		// there), the distance the things in a body's hands go at (ANpcBody): past it the two draws of each face are culled,
+		// for the whole street of people drawn out to 110 m.
+		C->SetCullDistance(6000.f);
 		C->SetupAttachment(Mesh, TEXT("head"));
 		C->SetRelativeTransform(InMesh.GetRelativeTransform(HeadRef));
 		C->RegisterComponent();
-		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(EyeMat, C);
+		// the body's own instance for this slot, made once: reused when the eyes are made again (the instance initialised
+		// anew, a pooled body handed out again), every parameter below set again, the gaze rewritten (SentEye was reset)
+		if (EyeMIDSlots.Num() < 4)
+		{
+			EyeMIDSlots.SetNum(4);
+		}
+		UMaterialInstanceDynamic* M = EyeMIDSlots[K];
+		if (!IsValid(M) || M->Parent != EyeMat)
+		{
+			M = UMaterialInstanceDynamic::Create(EyeMat, this);
+			EyeMIDSlots[K] = M;
+		}
 		M->SetVectorParameterValue(TEXT("Size"), FLinearColor(Dim.X, Dim.Y, Dim.Z, bSocket ? 1.f : 0.f));
 		M->SetVectorParameterValue(TEXT("IrisColor"), Iris);
 		M->SetScalarParameterValue(TEXT("IrisR"), 0.49f * Size[S].R);
@@ -1265,7 +1561,7 @@ void ULyudBodyAnimInstance::UpdateMouth(USkeletalMeshComponent* Mesh, float Dt)
 bool ULyudFaceSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && World->IsGameWorld();
+	return World && !LyudWorld::IsFrontEnd(World) && World->IsGameWorld();
 }
 
 void ULyudFaceSubsystem::OnWorldBeginPlay(UWorld& InWorld)

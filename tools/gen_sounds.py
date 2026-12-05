@@ -31,6 +31,8 @@ import wave
 
 import numpy as np
 
+from food_sounds import write_pcm16  # the repo's shared DSP helpers
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MANIFEST = os.path.join(ROOT, "audio", "sounds.json")
 SFX_DIR = os.path.join(ROOT, "audio", "sfx")
@@ -89,12 +91,7 @@ def read_wav(path):
 
 
 def write_wav(path, a):
-    a = np.clip(a, -1, 1)
-    with wave.open(path, "wb") as w:
-        w.setnchannels(a.shape[1])
-        w.setsampwidth(2)
-        w.setframerate(RATE)
-        w.writeframes((a * 32767).astype("<i2").tobytes())
+    write_pcm16(path, a, RATE)
 
 
 def to_wav48(src, dst, channels):

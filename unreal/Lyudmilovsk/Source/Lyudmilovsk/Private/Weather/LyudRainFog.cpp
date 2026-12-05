@@ -1,4 +1,6 @@
 #include "Weather/LyudRainFog.h"
+#include "LyudMath.h"
+#include "LyudPlayer.h"
 
 #include "Components/DecalComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -20,9 +22,13 @@
 #include "StaticMeshAttributes.h"
 #include "MeshDescription.h"
 #include "Plants/ProceduralGrass.h"
+#include "Railway/LyudRailway.h"
+#include "Railway/LyudTrain.h"
 #include "Sea/LyudSea.h"
 #include "Sky/LyudClouds.h"
 #include "Sky/LyudSky.h"
+#include "Transport/LyudCableway.h"
+#include "Transport/LyudTransport.h"
 #include "Weather/LyudWeather.h"
 #include "Weather/LyudWind.h"
 #include "Winter/LyudWinter.h"
@@ -35,26 +41,25 @@ namespace
 	TAutoConsoleVariable<float> CVarFogTop(TEXT("lyud.Weather.FogTop"), -1.f, TEXT("Force the fog layer's depth, m (negative: the weather's)."));
 	TAutoConsoleVariable<float> CVarWet(TEXT("lyud.Weather.Wet"), -1.f, TEXT("Force how wet the ground is 0..1 for the effects (negative: the weather's)."));
 	TAutoConsoleVariable<float> CVarFogDensityScale(TEXT("lyud.Fog.Scale"), 1.f, TEXT("Scale on the fog's density (look tuning)."));
+	TAutoConsoleVariable<float> CVarRoofRefresh(TEXT("lyud.Rain.RoofRefresh"), 1.f,
+		TEXT("Scalability (Effects): share of the roof map's slow refresh a frame (at 1: 64 downward traces while wet, 16 while dry; ")
+		TEXT("0.25 at Low: a full pass in ~8 s instead of ~2 s at 30 fps). Only what moved over the camera's ground (a cabin, a train) ")
+		TEXT("is noticed later; new ground at the map's edges is traced as before."),
+		ECVF_Scalability);
 
 	const TCHAR* DropMaterialPath = TEXT("/Game/Weather/M_RainDrops.M_RainDrops");
 	const TCHAR* SplashMaterialPath = TEXT("/Game/Weather/M_RainSplash.M_RainSplash");
 	const TCHAR* WetMaterialPath = TEXT("/Game/Weather/M_WetGround.M_WetGround");
-	const TCHAR* RainFogCollectionPath = TEXT("/Game/Weather/MPC_LyudWeather.MPC_LyudWeather");
+	const TCHAR* CollectionPath = TEXT("/Game/Weather/MPC_LyudWeather.MPC_LyudWeather");
 
 	constexpr float NoRoof = -1.0e7f;
 
-	float RainFogSmooth(float A, float B, float X)
+	float Smooth(float A, float B, float X)
 	{
 		return FMath::SmoothStep(FMath::Min(A, B), FMath::Max(A, B), X) * (A <= B ? 1.f : -1.f) + (A <= B ? 0.f : 1.f);
 	}
 
-	uint32 RainFogHash(uint32 X)
-	{
-		X ^= X >> 16; X *= 0x7feb352dU; X ^= X >> 15; X *= 0x846ca68bU; X ^= X >> 16;
-		return X;
-	}
-
-	float RainFogRand01(uint32 I, uint32 Salt) { return float(RainFogHash(I * 4u + Salt) & 0xFFFFFF) / float(0x1000000); }
+	float Rand01(uint32 I, uint32 Salt) { return float(LyudMath::Hash32(I * 4u + Salt) & 0xFFFFFF) / float(0x1000000); }
 
 	/** Quads that the vertex shader places: UV0 = corner, UV1 and UV2 = four random numbers per quad. */
 	UStaticMesh* BuildQuads(UObject* Outer, FName Name, int32 Count, float Spread, uint32 Seed)
@@ -77,8 +82,8 @@ namespace
 		for (int32 Q = 0; Q < Count; ++Q)
 		{
 			const uint32 S = Seed * 7919u + uint32(Q);
-			const FVector2f R1(RainFogRand01(S, 0), RainFogRand01(S, 1));
-			const FVector2f R2(RainFogRand01(S, 2), RainFogRand01(S, 3));
+			const FVector2f R1(Rand01(S, 0), Rand01(S, 1));
+			const FVector2f R2(Rand01(S, 2), Rand01(S, 3));
 			// rest positions spread over the box (only the bounds use them; the shader moves every vertex)
 			const FVector3f Rest((R1.X - 0.5f) * Spread, (R1.Y - 0.5f) * Spread, (R2.X - 0.5f) * Spread * 0.5f);
 			FVertexInstanceID VI[4];
@@ -106,17 +111,6 @@ namespace
 		Params.bFastBuild = true;
 		Mesh->BuildFromMeshDescriptions({ &MD }, Params);
 		return Mesh;
-	}
-
-	bool CameraOf(const UWorld* World, FVector& Out)
-	{
-		const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
-		if (PC && PC->PlayerCameraManager)
-		{
-			Out = PC->PlayerCameraManager->GetCameraLocation();
-			return true;
-		}
-		return false;
 	}
 }
 
@@ -158,7 +152,7 @@ FLyudRainFogWeather ULyudRainFogSubsystem::ReadWeather() const
 	W.Wet = S.Wet;
 	// drizzle is its own kind (fine slow drops out of a low deck); a very light rain looks much like it
 	const bool bDrizzle = S.Precip == ELyudPrecipType::Drizzle || S.Precip == ELyudPrecipType::FreezingDrizzle;
-	W.Drizzle = bDrizzle ? 1.f : 1.f - RainFogSmooth(0.15f, 0.6f, S.PrecipRate);
+	W.Drizzle = bDrizzle ? 1.f : 1.f - Smooth(0.15f, 0.6f, S.PrecipRate);
 	// the engine's visibility is the worst of the air, the rain and the fog: a fog lies as a layer on the sea or the
 	// ground (deep for sea fog and frontal mist, a few metres for a radiation fog), with clearer air above it
 	W.VisibilityM = S.VisibilityM;
@@ -298,7 +292,7 @@ void ALyudRainFx::BeginPlay()
 	{
 		Sky = *It;
 	}
-	Collection = LoadObject<UMaterialParameterCollection>(nullptr, RainFogCollectionPath);
+	Collection = LoadObject<UMaterialParameterCollection>(nullptr, CollectionPath);
 	for (TActorIterator<AProceduralGrass> It(GetWorld()); It; ++It)
 	{
 		Meadows.Add({ It->GetActorTransform(), It->HalfExtent });
@@ -484,10 +478,30 @@ void ALyudRainFx::UpdateRoofMap(const FVector& Camera)
 	{
 		bFilling = false;
 	}
-	for (int32 K = 0; K < FMath::Min(Budget, TracesPerFrame / 4); ++K)
+	// the slow refresh: a sweep of the whole map a second while rain falls or the ground shows wet; dry, only the open
+	// sky reads the map (the fog's and the sounds' outdoors, eased over half a second and more), and a sweep every four
+	// seconds keeps it: 16 traces a frame instead of 64 (the new edges and a fresh map are traced in full as ever).
+	// lyud.Rain.RoofRefresh scales either rate down at the lower levels (a line trace of 180 m each).
+	const bool bWetShown = Smoothed[0] > 0.01f || Smoothed[2] > 0.01f || Drops->IsVisible() || Splashes->IsVisible() || WetDecal->IsVisible();
+	const int32 RefreshBase = bWetShown ? TracesPerFrame / 4 : FMath::Max(TracesPerFrame / 16, 1);
+	const float RefreshShare = FMath::Clamp(CVarRoofRefresh.GetValueOnGameThread(), 0.f, 1.f);
+	const int32 Refresh = RefreshShare > 0.f ? FMath::Max(1, FMath::RoundToInt(float(RefreshBase) * RefreshShare)) : 0;
+	for (int32 K = 0; K < FMath::Min(Budget, Refresh); ++K)
 	{
 		Cursor = (Cursor + 1) % (N * N);
 		TraceCell(Cursor);
+	}
+	// the cells right round the camera every frame: a roof that moves with it (the cable car's cabin, a train) was
+	// traced where it no longer is, and the rain fell through it onto the seats
+	{
+		const int32 HX = FMath::FloorToInt(Camera.X / RoofCellSize) - Origin.X, HY = FMath::FloorToInt(Camera.Y / RoofCellSize) - Origin.Y;
+		for (int32 Y = FMath::Max(0, HY - 2); Y <= FMath::Min(N - 1, HY + 2); ++Y)
+		{
+			for (int32 X = FMath::Max(0, HX - 2); X <= FMath::Min(N - 1, HX + 2); ++X)
+			{
+				TraceCell(Y * N + X);
+			}
+		}
 	}
 
 	// open sky around the camera: the share of the nearby cells whose top is below the eye
@@ -535,7 +549,7 @@ float ALyudRainFx::SkyLuminance(const FLyudRainFogWeather& W) const
 		SunAlt = S->SunAltitude();
 		SunLux = S->SunIlluminance;
 	}
-	const float Day = RainFogSmooth(-7.f, 8.f, SunAlt);
+	const float Day = Smooth(-7.f, 8.f, SunAlt);
 	const float Sin = FMath::Max(FMath::Sin(FMath::DegreesToRadians(FMath::Max(SunAlt, 0.f))), 0.15f);
 	// under the clouds: as much as the decks let through (ULyudCloudSubsystem), so the fog over the sea is no brighter
 	// than the deck's underside; without it, a guess from the cloud cover
@@ -557,11 +571,40 @@ void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& C
 	const float SnowGround = ULyudWinterSubsystem::SnowOnGround(GetWorld(), 0.f);
 	const float Rate = Smoothed[0], Drizzle = Smoothed[1], Wet = Smoothed[2] * (1.f - SnowGround);
 	const float Light = SkyLuminance(W);
+	// the cable car's cabin and a train's cars keep no collision on their shells, so the roof traces miss them and the
+	// drops fell through onto the seats: inside one they go at once, and ease back in when he steps out (the snow's
+	// flakes do the same, ULyudWinterSubsystem). Smoothed[3]: how much he is aboard, 1 inside
+	// (M_WetGround wets anything above the traced top, so the floor and the benches took puddles and rings too)
+	bool bAboard = false;
+	if (bOn && (Rate > 0.02f || Wet > 0.02f))
+	{
+		if (const ULyudTransportSubsystem* Transport = ULyudTransportSubsystem::Get(this))
+		{
+			for (const ALyudCabin* Cabin : Transport->GetCabinActors())
+			{
+				if (Cabin && Cabin->Contains(Camera))
+				{
+					bAboard = true;
+					break;
+				}
+			}
+		}
+		if (const ULyudRailwaySubsystem* Railway = bAboard ? nullptr : ULyudRailwaySubsystem::Get(this))
+		{
+			for (int32 Ti = 0; Ti < Railway->NumTrains() && !bAboard; ++Ti)
+			{
+				const ALyudTrain* Train = Railway->GetTrain(Ti);
+				bAboard = Train && Train->IsInside(Camera);
+			}
+		}
+	}
+	Smoothed[3] = bAboard ? 1.f : Smoothed[3] - Smoothed[3] * K;
+	const float Outside = Smoothed[3] < 0.001f ? 1.f : 1.f - Smoothed[3];
 
-	const bool bDrops = bOn && Rate > 0.02f && OpenSky > 0.001f && DropMID && bRoofUploaded;
+	const bool bDrops = bOn && Rate > 0.02f && OpenSky > 0.001f && DropMID && bRoofUploaded && Outside > 0.001f;
 	Drops->SetVisibility(bDrops);
 	Splashes->SetVisibility(bDrops && SplashMID && Drizzle < 0.9f && SnowGround < 0.5f);
-	WetDecal->SetVisibility(bOn && Wet > 0.02f && WetMID && bRoofUploaded && OpenSky > 0.001f);
+	WetDecal->SetVisibility(bOn && Wet > 0.02f && WetMID && bRoofUploaded && OpenSky > 0.001f && Outside > 0.001f);
 
 	const FLinearColor RoofP(Origin.X * RoofCellSize, Origin.Y * RoofCellSize, RoofCellSize, RoofCells);
 	// hidden parts keep their old parameters: set again the frame they show (this same call), not every dry frame
@@ -577,11 +620,11 @@ void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& C
 		DropMID->SetVectorParameterValue(WindName, FLinearColor(W.Wind.X, W.Wind.Y, FMath::Lerp(0.022f, 0.012f, Drizzle), FMath::Lerp(0.16f, 0.06f, Drizzle)));
 		DropMID->SetVectorParameterValue(RoofPName, RoofP);
 		DropMID->SetScalarParameterValue(LightName, Light);
-		DropMID->SetScalarParameterValue(AlphaName, FMath::Lerp(0.8f, 0.4f, Drizzle) * RainFogSmooth(0.02f, 0.3f, Rate));
+		DropMID->SetScalarParameterValue(AlphaName, FMath::Lerp(0.8f, 0.4f, Drizzle) * Smooth(0.02f, 0.3f, Rate) * Outside);
 	}
 	if (SplashMID && Splashes->IsVisible())
 	{
-		const float Density = FMath::Clamp(FMath::Pow(Rate / 12.f, 0.7f), 0.f, 1.f) * (1.f - Drizzle);
+		const float Density = FMath::Clamp(FMath::Pow(Rate / 12.f, 0.7f), 0.f, 1.f) * (1.f - Drizzle) * Outside;
 		SplashMID->SetVectorParameterValue(BoxName, FLinearColor(SplashBox, Density, 0.45f, 0.7f));
 		SplashMID->SetVectorParameterValue(RoofPName, RoofP);
 		SplashMID->SetScalarParameterValue(LightName, Light);
@@ -589,7 +632,7 @@ void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& C
 	if (WetMID && WetDecal->IsVisible())
 	{
 		// puddles come after the ground is soaked; rings on them while it rains
-		WetMID->SetVectorParameterValue(WetName, FLinearColor(Wet, RainFogSmooth(0.45f, 0.95f, Wet), FMath::Clamp(Rate / 8.f, 0.f, 1.f) * (1.f - 0.7f * Drizzle), 0.f));
+		WetMID->SetVectorParameterValue(WetName, FLinearColor(Wet * Outside, Smooth(0.45f, 0.95f, Wet) * Outside, FMath::Clamp(Rate / 8.f, 0.f, 1.f) * (1.f - 0.7f * Drizzle) * Outside, 0.f));
 		WetMID->SetVectorParameterValue(RoofPName, RoofP);
 	}
 	// the sea draws its own rings (M_LyudSea reads Rain from the collection)
@@ -612,7 +655,7 @@ void ALyudRainFx::UpdateFog(const FLyudRainFogWeather& W, float DeltaSeconds)
 	}
 	const bool bOn = CVarFogFx.GetValueOnGameThread() > 0;
 	// outdoors (open sky around) the weather's fog; in the club and the tunnels the level's own
-	const float Target = bOn ? RainFogSmooth(0.03f, 0.25f, OpenSky) : 0.f;
+	const float Target = bOn ? Smooth(0.03f, 0.25f, OpenSky) : 0.f;
 	FogWeight += (Target - FogWeight) * (1.f - FMath::Exp(-DeltaSeconds / 1.2f));
 	if (!bOn && FogWeight < 0.001f)
 	{
@@ -627,23 +670,51 @@ void ALyudRainFx::UpdateFog(const FLyudRainFogWeather& W, float DeltaSeconds)
 	// the haze thins with height over ~600 m (falloff per 1000 cm: 1000 / scale height in cm)
 	const float HazeFalloff = 1000.f / 60000.f;
 	const float FogExt = W.Fog > 0.001f ? 3.912f / FMath::Max(W.FogVisibilityM, 20.f) : 0.f;
-	const float FogDensity = FogExt * 10.f * Scale * RainFogSmooth(0.f, 0.15f, W.Fog);
+	const float FogDensity = FogExt * 10.f * Scale * Smooth(0.f, 0.15f, W.Fog);
 	// the layer is about even up to its top: full density at half its depth, thinning fast above
 	const float FogFalloff = 1000.f / FMath::Max(W.FogTopM * 100.f * 0.35f, 150.f);
 	// the component's height is its own Z: both layers are put relative to the sea (or the valley's floor)
 	const float Base = (SeaZ > NoRoof ? SeaZ : 0.f) + (W.FogBaseM + 0.5f * W.FogTopM) * 100.f;
 	const float A = FogWeight;
-	C->SetFogDensity(FMath::Lerp(FogBase.Density, HazeDensity, A));
-	C->SetFogHeightFalloff(FMath::Lerp(FogBase.Falloff, HazeFalloff, A));
-	C->SetStartDistance(FMath::Lerp(FogBase.Start, 0.f, A));
-	C->SetSecondFogDensity(FMath::Lerp(FogBase.Second, FogDensity, A));
-	C->SetSecondFogHeightFalloff(FMath::Lerp(FogBase.SecondFalloff, FogFalloff, A));
-	C->SetSecondFogHeightOffset(FMath::Lerp(FogBase.SecondHeight, Base - FogBase.ZOffset, A));
+	// each of the fog's setters re-creates its render state on any change, and the light, the weight and the weather
+	// drift a hair every frame: a value is sent only once it has moved by a thousandth of itself (as ALyudSky does
+	// with the atmosphere), far below a visible step
+	auto Moved = [](float Now, float Want, float Floor) { return !FMath::IsNearlyEqual(Now, Want, FMath::Max(FMath::Abs(Want) * 1e-3f, Floor)); };
+	if (const float V = FMath::Lerp(FogBase.Density, HazeDensity, A); Moved(C->FogDensity, V, 1e-7f))
+	{
+		C->SetFogDensity(V);
+	}
+	if (const float V = FMath::Lerp(FogBase.Falloff, HazeFalloff, A); Moved(C->FogHeightFalloff, V, 1e-7f))
+	{
+		C->SetFogHeightFalloff(V);
+	}
+	if (const float V = FMath::Lerp(FogBase.Start, 0.f, A); Moved(C->StartDistance, V, 1.f))
+	{
+		C->SetStartDistance(V);
+	}
+	if (const float V = FMath::Lerp(FogBase.Second, FogDensity, A); Moved(C->SecondFogData.FogDensity, V, 1e-7f))
+	{
+		C->SetSecondFogDensity(V);
+	}
+	if (const float V = FMath::Lerp(FogBase.SecondFalloff, FogFalloff, A); Moved(C->SecondFogData.FogHeightFalloff, V, 1e-7f))
+	{
+		C->SetSecondFogHeightFalloff(V);
+	}
+	if (const float V = FMath::Lerp(FogBase.SecondHeight, Base - FogBase.ZOffset, A); Moved(C->SecondFogData.FogHeightOffset, V, 1.f))
+	{
+		C->SetSecondFogHeightOffset(V);
+	}
 	// the haze's colour: the sky's light, a little blue in the clean air, grey in the wet
 	FLinearColor Tint = FMath::Lerp(FLinearColor(0.6f, 0.7f, 0.88f), FLinearColor(0.7f, 0.74f, 0.78f), FMath::Max(W.Cloud, W.Fog));
 	// thick snow in the air scatters white
 	Tint = FMath::Lerp(Tint, FLinearColor(0.86f, 0.88f, 0.9f), W.Snow * FMath::SmoothStep(400.f, 40.f, W.VisibilityM));
-	C->SetFogInscatteringColor(FMath::Lerp(FogBase.Inscatter, Tint * Light, A));
+	const FLinearColor In = FMath::Lerp(FogBase.Inscatter, Tint * Light, A);
+	const FLinearColor& Was = C->FogInscatteringLuminance;
+	const float InTol = FMath::Max(FMath::Max3(In.R, In.G, In.B) * 1e-3f, 1e-6f);
+	if (!FMath::IsNearlyEqual(Was.R, In.R, InTol) || !FMath::IsNearlyEqual(Was.G, In.G, InTol) || !FMath::IsNearlyEqual(Was.B, In.B, InTol))
+	{
+		C->SetFogInscatteringColor(In);
+	}
 	// the haze lies over the star dome too (the horizon sinks into it); ALyudSky draws the star behind it
 }
 
@@ -652,17 +723,27 @@ void ALyudRainFx::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	UWorld* World = GetWorld();
 	FVector Camera;
-	if (!World || !CameraOf(World, Camera))
+	if (!World || !LyudPlayer::CameraLocation(World, Camera))
 	{
 		return;
 	}
-	// the decal is attached at no offset: it follows with the actor, its top well above the camera
-	SetActorLocation(Camera);
+	// the decal is attached at no offset: it follows with the actor, its top well above the camera. With the drops,
+	// splashes and decal all hidden (no rain showing) nothing needs moving: the hidden meshes' and decal's transforms
+	// are not updated each frame, only once they show again (below, the frame UpdateMaterials turns one on)
+	const bool bWasShown = Drops->IsVisible() || Splashes->IsVisible() || WetDecal->IsVisible();
+	if (bWasShown)
+	{
+		SetActorLocation(Camera);
+	}
 	UpdateRoofMap(Camera);
 	OpenSky += (OpenSkyRaw - OpenSky) * (1.f - FMath::Exp(-DeltaSeconds / 0.5f));
 	const ULyudRainFogSubsystem* Sub = ULyudRainFogSubsystem::Get(this);
 	const FLyudRainFogWeather W = Sub ? Sub->ReadWeather() : FLyudRainFogWeather();
 	UpdateMaterials(W, Camera, DeltaSeconds);
+	if (!bWasShown && (Drops->IsVisible() || Splashes->IsVisible() || WetDecal->IsVisible()))
+	{
+		SetActorLocation(Camera);
+	}
 	UpdateFog(W, DeltaSeconds);
 	if (CVarRainDebug.GetValueOnGameThread() > 0 && GEngine && Sub)
 	{

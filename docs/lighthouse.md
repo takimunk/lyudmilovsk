@@ -64,8 +64,8 @@ duties, every day:
 
 | Activity | When | Where |
 |---|---|---|
-| `lamp_out` | sunrise +0 to +0.5 h | the tower (hidden) |
-| `weather_obs_8` | 8:00 to 8:12 | the weather screen |
+| `lamp_out` | sunrise +0 to +0.25 h | the tower (hidden) |
+| `weather_obs_8` | 8:00 to 8:27 | the weather screen |
 | `lens_polish` | 9:00 to 10:45 | the tower |
 | `weather_obs_14` | 14:00 to 14:12 | the weather screen |
 | `lamp_light` | sunset -0.5 to +0.5 h | the tower |
@@ -74,6 +74,11 @@ duties, every day:
 
 Sun-tied duties (`"sun": "set" | "rise"`, hours as offsets) are new in `PeopleSim`: `FWorld::SyncSunDuties` turns them into
 clock hours whenever the day's sunrise or sunset changes. Between duties he sits on the bench by the fence.
+
+The morning reading may be taken till 8:27: when sunrise falls near eight (October, March) he puts the lamp
+out, draws the lantern's curtains and comes down to the screen after it; when sunrise is later (December) he reads first
+and goes up after. (With 8:00..8:12 and half an hour at the lamp, a sunrise between about 7:10 and 8:10 lost the 08 reading.)
+In summer the sun is up before he is (wake 6:15): the lamp's light follows the ephemeris (above) and `lamp_out` is not kept.
 
 ## The quest
 

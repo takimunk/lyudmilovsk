@@ -2,6 +2,7 @@
 
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Food/LyudHandUse.h"
@@ -16,29 +17,47 @@
 namespace
 {
 	/** Of the spots in reach the nearest has the prompt: the one that asked with the least distance last frame. */
-	uint64 GSpotFrame = 0;
-	float GSpotBestDist = 0.f;
-	TWeakObjectPtr<const ALyudSouthSpot> GSpotBest;
-	TWeakObjectPtr<const ALyudSouthSpot> GSpotWinner;
+	/** Kept per world: two worlds ticking in one frame (PIE clients) must not take each other's nearest spot. */
+	struct FSpotClaim
+	{
+		uint64 Frame = 0;
+		float BestDist = 0.f;
+		TWeakObjectPtr<const ALyudSouthSpot> Best;
+		TWeakObjectPtr<const ALyudSouthSpot> Winner;
+	};
+	TMap<TWeakObjectPtr<const UWorld>, FSpotClaim> GSpotClaims;
 
 	/** A viewer lets go when the looker has stepped this far beyond its reach, cm. */
 	constexpr float ViewerLetGo = 70.f;
 
-	bool SouthSpotClaimNearest(const ALyudSouthSpot* Spot, float Dist)
+	bool ClaimNearest(const ALyudSouthSpot* Spot, float Dist)
 	{
-		if (GSpotFrame != GFrameCounter)
+		const UWorld* World = Spot ? Spot->GetWorld() : nullptr;
+		if (!GSpotClaims.Contains(World))
+		{
+			// a world gone (PIE ended, map changed) leaves no entry behind
+			for (auto It = GSpotClaims.CreateIterator(); It; ++It)
+			{
+				if (!It->Key.IsValid())
+				{
+					It.RemoveCurrent();
+				}
+			}
+		}
+		FSpotClaim& C = GSpotClaims.FindOrAdd(World);
+		if (C.Frame != GFrameCounter)
 		{
 			// a frame nobody asked in has no winner
-			GSpotWinner = GSpotFrame + 1 == GFrameCounter ? GSpotBest : nullptr;
-			GSpotBest = nullptr;
-			GSpotFrame = GFrameCounter;
+			C.Winner = C.Frame + 1 == GFrameCounter ? C.Best : nullptr;
+			C.Best = nullptr;
+			C.Frame = GFrameCounter;
 		}
-		if (!GSpotBest.IsValid() || Dist < GSpotBestDist)
+		if (!C.Best.IsValid() || Dist < C.BestDist)
 		{
-			GSpotBest = Spot;
-			GSpotBestDist = Dist;
+			C.Best = Spot;
+			C.BestDist = Dist;
 		}
-		return GSpotWinner.Get() == Spot;
+		return C.Winner.Get() == Spot;
 	}
 
 	FAutoConsoleCommandWithWorldAndArgs GSouthSitCmd(TEXT("lyud.South.Sit"),
@@ -243,7 +262,12 @@ void ALyudSouthSpot::Tick(float DeltaTime)
 		return;
 	}
 	const bool bClose = Dist < Reach && FMath::Abs(Feet.Z - Here.Z) < 160.0;
-	const bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && SouthSpotClaimNearest(this, Dist);
+	bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && ClaimNearest(this, Dist);
+	// a door in view takes E (the bird hide's): no seat offered then, or one press opens it and sits him down
+	if (const ULyudDoorSubsystem* Doors = bMine ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
+	{
+		bMine = false;
+	}
 	SetPrompt(bMine ? 1 : 0);
 	if (bMine && ANpcTalkDirector::UsePressed(PC))
 	{

@@ -76,6 +76,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Bird")
 	void SetVelocity(FVector WorldVelocity) { Velocity = WorldVelocity; }
 
+	/** Its life's hop clock (one hop per unit, every frame while it is driven): the Hop clip is played on it, one hop of the
+	 *  clip per lunge of the body. Without it (the player's bird) Hop and Walk play at speed / StrideCm. */
+	void SetGroundPhase(float Phase) { GroundPhase = Phase; GroundPhaseAge = 0.f; }
+
+	/** Coming in to land (its life, every frame of its Land): metres still to the spot. The Land clip then goes by the
+	 *  distance (the glide, the flare a metre out, the feet put down on the spot) instead of the clock, however long the last
+	 *  metres take: by the clock it was over 0.7 s in and the bird came down the last metre or two standing in the air. */
+	void SetLandingDistance(float Metres) { LandLeft = Metres; }
+	/** Down on the spot: a Land still playing plays its settle (quickly), then Next; in any other state Next at once. */
+	void LandThen(EBirdState Next);
+
 	/** Aim the head at a world point (bActive false lets it go back to the clip's own head). */
 	UFUNCTION(BlueprintCallable, Category = "Bird")
 	void SetLookTarget(FVector WorldPoint, bool bActive = true);
@@ -116,10 +127,25 @@ public:
 	/** Perched on a branch: the toes close round it (a point on its axis, its direction, its radius; world, cm).
 	 *  bOn false lets go. The actor's origin (between the feet) should be on top of the branch. */
 	UFUNCTION(BlueprintCallable, Category = "Bird")
-	void SetGrip(bool bOn, FVector AxisPoint, FVector Direction, float Radius);
+	void SetGrip(bool bOn, FVector AxisPoint, FVector Direction, float Radius, float Amount = 1.f);
+
+	/** What the weather has it doing (bird life's EWeathering, or the cold): Puff 0..1 fluffed up, the wings pressed to
+	 *  the fold; Duck 0..1 the head drawn down into the shoulders. Eased in and out by the body, shown while it stands. */
+	void SetWeathering(float Puff, float Duck) { PuffWant = FMath::Clamp(Puff, 0.f, 1.f); DuckWant = FMath::Clamp(Duck, 0.f, 1.f); }
+
+	/** Afloat: the legs tucked up, the body down to its water line (FloatDepth x the hip's height above the feet; the
+	 *  actor's origin on the water), a gentle paddling bob by its speed. Eased in and out (out of the water up the shore). */
+	void SetSwim(bool bOn, float FloatDepth = 0.8f) { bSwimWant = bOn; SwimDepth = FMath::Clamp(FloatDepth, 0.f, 1.5f); }
+
+	/** The hips' height over the feet in the bind pose (mesh units, cm). */
+	float GetHipCm() const { return HipCm; }
 
 	/** Where a foot bone is now (world), e.g. "toes_L", "toetip_R"; zero if there is no such bone. */
 	FVector GetBoneWorld(FName Bone) const;
+
+	/** Where something held in the bill sits (world) and the way the bill points: the mesh's "beak" socket if it has one,
+	 *  else just past the jaw bone along head-to-jaw. False without the bones. */
+	bool GetBillHold(FVector& OutAt, FVector& OutAlong) const;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Bird")
 	float ViewSweepDeg = 45.f;
@@ -157,6 +183,10 @@ private:
 	EBirdState State = EBirdState::Perch;
 	EBirdState Resume = EBirdState::Perch;
 	FVector Velocity = FVector::ZeroVector;
+	float GroundPhase = 0.f;
+	float GroundPhaseAge = 1e3f;
+	/** SetLandingDistance's metres (below 0: the Land clip plays by the clock). */
+	float LandLeft = -1.f;
 	bool bLookActive = false;
 	FVector LookWorld = FVector::ZeroVector;
 	FVector LookShown = FVector::ZeroVector;   // component space, where the head is pointed now
@@ -170,6 +200,12 @@ private:
 	bool bGrip = false;
 	FVector GripPoint = FVector::ZeroVector, GripDir = FVector::YAxisVector;
 	float GripRadius = 1.f;
+	float GripAmount = 1.f;                      // how far the toes close (1 round the branch; less: partly, a guess)
+	float PuffWant = 0.f, DuckWant = 0.f, PuffShown = 0.f, DuckShown = 0.f;   // SetWeathering, eased (linear, shown smoothstepped)
+	bool bSwimWant = false;
+	float SwimDepth = 0.8f, SwimShown = 0.f, PaddlePhase = 0.f;
+	float HipCm = 0.f;                           // the hips above the feet in the bind pose (mesh units), from SetSpecies
+	void TickRest(UBirdAnimInstance* A, float DeltaSeconds);
 	float WingPoseAge = 1e3f;
 	void ApplyMorph();
 	float InFlap = 1.f, InFold = 0.f, InBank = 0.f, InPitch = 0.f;
@@ -178,6 +214,16 @@ private:
 	bool bFlightBurst = true;
 	float StateTime = 0.f;
 	FRandomStream Rng;
+	/** Eating from the palm (Eat, as long as its life eats): bouts of pecks, a look up to swallow, now and then a glance
+	 *  aside, entered with a moment looking down at the seeds. EatBeat: 0 pecking, 1 the look down before a bout, 2 the
+	 *  look up, 3 the glance. EatPause: s left of a beat that is not a peck. */
+	uint8 EatBeat = 0;
+	int32 EatPecks = 0;
+	float EatPause = 0.f;
+	bool bEatGaze = false;
+	FVector EatGaze = FVector::ZeroVector;        // the head's target then, in the actor's frame (cm)
+	void EatStart(uint8 Beat, float BlendTime);
+	void EatNext();
 
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<UAnimSequence>> Clips;
 

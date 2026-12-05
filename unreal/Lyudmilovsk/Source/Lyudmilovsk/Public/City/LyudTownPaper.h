@@ -4,6 +4,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "LyudSave.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudTownPaper.generated.h"
 
 namespace LyudPaper { class FPaper; struct FIssue; struct FFacts; }
@@ -26,7 +27,7 @@ namespace LyudPaper { class FPaper; struct FIssue; struct FFacts; }
  * Console: lyud.Paper.Print [days] (today's issue, or the next N days set ahead, to the log), lyud.Paper.Reset.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudTownPaper : public UWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudTownPaper : public ULyudTownSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 
@@ -48,6 +49,9 @@ public:
 	bool Pages(const FString& Gen, TArray<FText>& Out);
 	/** The reading view reached the last page of a generated text: today's issue is read (its mark in the archive). */
 	void FinishedReading(const FString& Gen);
+	/** The reading view opens a generated text: true when it is today's issue opened for the first time (the page left in an
+	 *  older issue is not its page: it opens at the front). */
+	bool OpenedIssue(const FString& Gen);
 
 	/** Today's issue as plain text in the current language (the console, tests). */
 	FString IssueText(int32 DaysAhead = 0);
@@ -61,6 +65,8 @@ public:
 	/** Kept issues, each packed by LyudPaper::FPaper::Pack (keys and arguments, oldest first), and the days read. */
 	UPROPERTY(SaveGame) TArray<FString> SavedIssues;
 	UPROPERTY(SaveGame) TArray<int32> ReadDays;
+	/** The day of the issue last opened in the reading view (-1 none): its read mark, even past midnight mid-page. */
+	UPROPERTY(SaveGame) int32 OpenedDay = -1;
 
 private:
 	bool EnsureData();

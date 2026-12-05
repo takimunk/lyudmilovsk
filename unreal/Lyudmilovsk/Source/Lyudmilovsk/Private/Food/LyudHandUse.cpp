@@ -1,4 +1,6 @@
 #include "Food/LyudHandUse.h"
+#include "LyudMath.h"
+#include "LyudAnimMath.h"
 
 #include "Components/PrimitiveComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -27,32 +29,7 @@ namespace
 
 	TAutoConsoleVariable<int32> CVarHandDebug(TEXT("lyud.HandUse.Debug"), 0, TEXT("1: log how far the thing at the lips is from them (HANDUSE debug)."));
 
-	float HandUseEase(float T)
-	{
-		return FMath::SmoothStep(0.f, 1.f, FMath::Clamp(T, 0.f, 1.f));
-	}
-
-	/** The right palm's frame from the hand's bones (as BirdTame's HandPalm): X the fingers, Z out of the palm, world. */
-	bool BonePalm(const USkeletalMeshComponent* Body, const FVector& Normal, const FVector& Finger, FTransform& Out)
-	{
-		if (!Body || Body->GetBoneIndex(TEXT("hand_r")) == INDEX_NONE || Body->GetBoneIndex(TEXT("middle_01_r")) == INDEX_NONE)
-		{
-			return false;
-		}
-		const FVector Wrist = Body->GetBoneLocation(TEXT("hand_r")), Knuckle = Body->GetBoneLocation(TEXT("middle_01_r"));
-		const FVector Fd = (Knuckle - Wrist).GetSafeNormal(UE_SMALL_NUMBER, Finger);
-		const FVector Across = Body->GetBoneLocation(TEXT("thumb_01_r")) - Body->GetBoneLocation(TEXT("pinky_01_r"));
-		FVector Pn = FVector::CrossProduct(Across, Fd).GetSafeNormal(UE_SMALL_NUMBER, Normal);
-		// out of the palm is the way the hold asked for (a closed fist hides the thumb tip, so it can't tell)
-		if (FVector::DotProduct(Pn, Normal) < 0.f)
-		{
-			Pn = -Pn;
-		}
-		Out = FTransform(FRotationMatrix::MakeFromZX(Pn, Fd).ToQuat(), Wrist + (Knuckle - Wrist) * 0.6f);
-		return true;
-	}
-
-	FHeroHoldPose HandUseBlend(const FHeroHoldPose& A, const FHeroHoldPose& B, float T)
+	FHeroHoldPose Blend(const FHeroHoldPose& A, const FHeroHoldPose& B, float T)
 	{
 		FHeroHoldPose P = A;
 		P.Pos = FMath::Lerp(A.Pos, B.Pos, T);
@@ -63,6 +40,11 @@ namespace
 		P.PalmNormal = Q.GetAxisZ();
 		P.Curl = FMath::Lerp(A.Curl, B.Curl, T);
 		P.PitchFollow = FMath::Lerp(A.PitchFollow, B.PitchFollow, T);
+		// the ring and little fingers' own closing (a cigarette's V), from the pose that has one to the one that has not
+		if (A.OuterCurl >= 0.f || B.OuterCurl >= 0.f)
+		{
+			P.OuterCurl = FMath::Lerp(A.OuterCurl >= 0.f ? A.OuterCurl : A.Curl, B.OuterCurl >= 0.f ? B.OuterCurl : B.Curl, T);
+		}
 		return P;
 	}
 }
@@ -104,7 +86,7 @@ bool ULyudHandUse::Hold(FLyudHandThing InThing)
 	Phase = EPhase::Carry;
 	AtLips = 0.f;
 	PhaseTime = PressTime = SteadyTime = HoldTime = 0.f;
-	bWasDown = bClickQueued = bClickDown = bAttached = bWaitUp = bReachedLips = false;
+	bWasDown = bClickQueued = bClickDown = bAttached = bWaitUp = bReachedLips = bPinLips = false;
 	// the fingers close on its shape (in the palm's frame); without one, on its visible parts' bounds
 	if (Thing.Shape.IsEmpty())
 	{
@@ -127,8 +109,7 @@ bool ULyudHandUse::Hold(FLyudHandThing InThing)
 			Thing.Shape.Prims.Add(Pr);
 		}
 	}
-	Thing.Carry.Shape = Thing.Shape.Transformed(Thing.InPalm);
-	Thing.Mouth.Shape = Thing.Carry.Shape;
+	RefreshShape(Thing.Actor.Get());
 	// hidden until the hand, coming up, has it
 	SetHidden(true);
 	if (UPrimitiveComponent* Prim = Cast<UPrimitiveComponent>(Thing.Actor->GetRootComponent()))
@@ -156,7 +137,7 @@ void ULyudHandUse::Drop(bool bUsedUp)
 	Phase = EPhase::Carry;
 	// a scripted press was for this thing (the smoking's steps hold the button for the pack, the cigarette, the lighter): it does
 	// not stay down for whatever comes into the hand next
-	bForced = bClickQueued = bClickDown = false;
+	bForced = bClickQueued = bClickDown = bPinLips = false;
 	SetPrompted(false);
 	if (AActor* A = Was.Actor.Get())
 	{
@@ -168,7 +149,7 @@ void ULyudHandUse::Drop(bool bUsedUp)
 	{
 		if (UHeroReachComponent* Reach = Hero->FindReach())
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 	}
 	HandHero.Reset();
@@ -214,6 +195,26 @@ FVector ULyudHandUse::MouthPoint() const
 	return FMath::Lerp(Thing.MouthEmpty, Thing.MouthFull, FMath::Clamp(Thing.Left, 0.f, 1.f));
 }
 
+FTransform ULyudHandUse::InPalmNow() const
+{
+	return FTransform(Thing.InPalm.GetRotation(), Thing.InPalm.GetTranslation() * ShapeScale, Thing.InPalm.GetScale3D() * ShapeScale);
+}
+
+void ULyudHandUse::RefreshShape(const AActor* A)
+{
+	ShapeScale = A ? FMath::Max((float)A->GetActorScale3D().X, 0.01f) : 1.f;
+	FReachShape Scaled = Thing.Shape;
+	for (FReachPrim& Pr : Scaled.Prims)
+	{
+		Pr.Xf.SetTranslation(Pr.Xf.GetTranslation() * ShapeScale);
+		Pr.Radius *= ShapeScale;
+		Pr.HalfLength *= ShapeScale;
+		Pr.Extent *= ShapeScale;
+	}
+	Thing.Carry.Shape = Scaled.Transformed(InPalmNow());
+	Thing.Mouth.Shape = Thing.Carry.Shape;
+}
+
 FVector ULyudHandUse::LipsLocation() const
 {
 	return Lips;
@@ -222,6 +223,19 @@ FVector ULyudHandUse::LipsLocation() const
 FVector ULyudHandUse::LipsInLook()
 {
 	return LipsPos;
+}
+
+void ULyudHandUse::PinAtLips(bool bPin)
+{
+	if (bPinLips == bPin)
+	{
+		return;
+	}
+	bPinLips = bPin;
+	if (!bPin)
+	{
+		Interrupt();
+	}
 }
 
 void ULyudHandUse::Interrupt()
@@ -244,9 +258,9 @@ FHeroHoldPose ULyudHandUse::PoseNow(float Push) const
 	FHeroHoldPose AtMouth = Thing.Mouth;
 	AtMouth.PitchFollow = 0.f;
 	const FQuat Q = FRotationMatrix::MakeFromXZ(AtMouth.FingerDir, AtMouth.PalmNormal).ToQuat();
-	AtMouth.Pos = LipsPos - FVector(Push, 0.f, 0.f) - Q.RotateVector(Thing.InPalm.TransformPosition(MouthPoint()));
+	AtMouth.Pos = LipsPos - FVector(Push, 0.f, 0.f) - Q.RotateVector(InPalmNow().TransformPosition(MouthPoint()));
 	// the way there arcs a little low and out, so the thing doesn't come up through the chin
-	FHeroHoldPose P = HandUseBlend(Thing.Carry, AtMouth, HandUseEase(AtLips));
+	FHeroHoldPose P = Blend(Thing.Carry, AtMouth, LyudMath::Ease(AtLips));
 	P.Pos += FVector(0.f, 4.f, -5.f) * FMath::Sin(PI * FMath::Clamp(AtLips, 0.f, 1.f));
 	P.Shape = Thing.Carry.Shape;
 	P.BlendTime = Thing.Carry.BlendTime;
@@ -307,6 +321,11 @@ void ULyudHandUse::Tick(float DeltaTime)
 		return;
 	}
 	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+	if (!Reach)
+	{
+		Drop(false);
+		return;
+	}
 	// the diary takes the hand: the thing goes back in the pocket
 	ULyudGameScreen* Screen = ULyudGameScreen::Get(World);
 	if (Screen && Screen->IsOpen())
@@ -319,17 +338,7 @@ void ULyudHandUse::Tick(float DeltaTime)
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	// ... and the hand taken by something else: the bars of a bicycle, a ladder's rungs, the strokes in the water (the arm's own
 	// poses win there, the thing would ride on the bar or the rung and be "eaten" from it)
-	const int32 NumComponents = Hero->GetComponents().Num();
-	if (RivalsOf.Get() != Hero || NumComponents != RivalsScanCount)
-	{
-		RivalsOf = Hero;
-		RivalsScanCount = NumComponents;
-		ClimberCache = Hero->FindComponentByClass<ULyudLadderClimber>();
-		SwimCache = Hero->FindComponentByClass<ULyudSwimComponent>();
-	}
-	const ULyudLadderClimber* Climber = ClimberCache.Get();
-	const ULyudSwimComponent* Swim = SwimCache.Get();
-	const bool bHandTaken = Hero->IsOnBike() || (Climber && Climber->IsOnLadder()) || (Swim && Swim->IsSwimming());
+	const bool bHandTaken = Hero->IsHandTaken();
 	const bool bBusy = Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bHandTaken;
 	if (bBusy)
 	{
@@ -346,7 +355,7 @@ void ULyudHandUse::Tick(float DeltaTime)
 		bWasDown = false;
 		if (!Reach->IsBusy())
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 		return;
 	}
@@ -396,6 +405,10 @@ void ULyudHandUse::Tick(float DeltaTime)
 		break;
 	case EPhase::Use:
 		AtLips = 1.f;
+		if (bPinLips)
+		{
+			break;        // held there (the other hand lights it)
+		}
 		if (PhaseTime >= (Kind == ELyudMouthUse::Big ? Thing.BigAtLips : Thing.SmallAtLips))
 		{
 			if (Thing.Left <= 0.f)
@@ -411,7 +424,7 @@ void ULyudHandUse::Tick(float DeltaTime)
 	case EPhase::Steady:
 		AtLips = 1.f;
 		SteadyTime += DeltaTime;
-		if (!bDown)
+		if (!bDown && !bPinLips)
 		{
 			Phase = EPhase::FromLips;
 			PhaseTime = 0.f;
@@ -429,7 +442,7 @@ void ULyudHandUse::Tick(float DeltaTime)
 		break;
 	case EPhase::FromLips:
 		AtLips = FMath::Max(0.f, AtLips - DeltaTime / FMath::Max(Thing.FromMouth, 0.05f));
-		if (bPressed)
+		if (bPressed || bPinLips)
 		{
 			// back up again from where it is
 			Phase = EPhase::ToLips;
@@ -448,10 +461,10 @@ void ULyudHandUse::Tick(float DeltaTime)
 	{
 		const float Dur = Kind == ELyudMouthUse::Big ? Thing.BigAtLips : Thing.SmallAtLips;
 		const float T = PhaseTime / FMath::Max(Dur, 0.05f);
-		Push = Thing.Push * (T < 0.3f ? HandUseEase(T / 0.3f) : 1.f - HandUseEase((T - 0.3f) / 0.7f));
+		Push = Thing.Push * (T < 0.3f ? LyudMath::Ease(T / 0.3f) : 1.f - LyudMath::Ease((T - 0.3f) / 0.7f));
 		if (Kind == ELyudMouthUse::Big)
 		{
-			Push -= 1.5f * HandUseEase((T - 0.45f) / 0.55f);
+			Push -= 1.5f * LyudMath::Ease((T - 0.45f) / 0.55f);
 		}
 	}
 	else if (Phase == EPhase::Steady)
@@ -464,16 +477,38 @@ void ULyudHandUse::Tick(float DeltaTime)
 		Thing.OnAtLips(DeltaTime);
 	}
 
-	Reach->SetOverrideHold(PoseNow(Push));
+	// eaten smaller (the bites scale it down about its middle): back onto the palm, the fingers closing on what is left
+	// (it hung off the palm in the air, the fingers round its whole size, and came into the hand whole again)
+	const float Scale = (float)A->GetActorScale3D().X;
+	if (FMath::Abs(Scale - ShapeScale) > 0.005f * ShapeScale)
+	{
+		RefreshShape(A);
+		if (bAttached)
+		{
+			const FTransform Socket = Hero->GetMesh()->GetSocketTransform(TEXT("hand_r"));
+			A->SetActorTransform(InPalmNow() * PalmInHand * FTransform(Socket.GetRotation(), Socket.GetLocation()));
+		}
+	}
+	Reach->SetOverrideHold(PoseNow(Push), this);
 	HoldTime += DeltaTime;
 	// the thing rides on the hand once the hand is up: placed where its palm really is, then attached to the bone
 	if (!bAttached && Reach->HoldWeight() > 0.6f)
 	{
 		FTransform Palm;
-		if (BonePalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm))
+		if (LyudAnimMath::RightPalmFromBones(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm))
 		{
-			A->SetActorTransform(Thing.InPalm * Palm);
+			// (at its own scale: a whole transform here set a half-eaten one back to full size till the next bite)
+			A->SetActorTransform(InPalmNow() * Palm);
 			A->AttachToComponent(Hero->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));
+			const FTransform Socket = Hero->GetMesh()->GetSocketTransform(TEXT("hand_r"));
+			PalmInHand = Palm.GetRelativeTransform(FTransform(Socket.GetRotation(), Socket.GetLocation()));
+			// lit as the hand is (the sky sets the hero's channels only on going in or out: taken outdoors it missed the sun)
+			const FLightingChannels& Lit = Hero->GetMesh()->LightingChannels;
+			TInlineComponentArray<UPrimitiveComponent*> Prims(A);
+			for (UPrimitiveComponent* P : Prims)
+			{
+				P->SetLightingChannels(Lit.bChannel0, Lit.bChannel1, Lit.bChannel2);
+			}
 			bAttached = true;
 		}
 	}
@@ -490,7 +525,7 @@ void ULyudHandUse::Tick(float DeltaTime)
 		const FTransform Frame(FRotator(0.f, P ? P->GetControlRotation().Yaw : 0.f, 0.f), Hero->EyeLocation());
 		const FVector Want = Frame.TransformPosition(LipsPos);
 		FTransform Palm;
-		BonePalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm);
+		LyudAnimMath::RightPalmFromBones(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm);
 		UE_LOG(LogTemp, Display, TEXT("HANDUSE debug lips miss %.1f (%s local) palm miss %.1f w %.2f"), (Lips - Want).Size(),
 			*Frame.InverseTransformVector(Lips - Want).ToString(), (Palm.GetLocation() - Reach->HoldPalm()).Size(), Reach->HoldWeight());
 	}

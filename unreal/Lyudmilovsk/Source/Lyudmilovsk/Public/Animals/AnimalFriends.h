@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "AnimalFriends.generated.h"
 
 class AHeroCharacter;
@@ -67,6 +68,8 @@ public:
 	static FText DisplayName(const FLyudAnimalFriend& F);
 	/** The portrait for the diary (/Game/UI/Diary/Friends/T_Friend_<Breed>); null when there is none. */
 	static const FSlateBrush* Portrait(FName Breed);
+	/** Lets the portraits' textures go when the diary is put away, like ULyudBirdBook::ReleaseDrawings. */
+	static void ReleasePortraits();
 
 	DECLARE_MULTICAST_DELEGATE(FChanged);
 	FChanged OnChanged;
@@ -90,7 +93,7 @@ public:
  * lyud.Pets.Friends. lyud.Pets 0 turns the player's side off.
  */
 UCLASS()
-class LYUDMILOVSK_API UAnimalFriendSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API UAnimalFriendSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -106,6 +109,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Animals|Friends") int32 GetTarget() const { return Target; }
 	/** E belongs to this subsystem now (the name tags' own "[E] call" keeps out of the way). */
 	bool TakesE() const { return EAction != EKeyAction::None && EAction != EKeyAction::CrouchHint; }
+	/** F belongs to this subsystem now (a treat for the animal, the cat on the lap): the bird feed doesn't come out with it. */
+	bool TakesF() const { return FAction != EKeyAction::None; }
 
 	/** What E and F do, by name (console, tests, developer mode): hand, stroke, feed, walk, home. Id -1: the target, else the
 	 *  nearest animal. False if it could not. Also crouch and stand (the hero's C, for headless checks). */
@@ -146,6 +151,16 @@ private:
 	bool bHandHeld = false;
 	FName FoodItem;
 	UPROPERTY(Transient) TObjectPtr<AActor> FoodActor;
+	/** The treat stays in the hand once it got there (it vanished the moment the hand began to come down): shown from the
+	 *  hold's 0.97 on, hidden when the animal has eaten it (bFoodTaken). A hand that ends without the animal taking it puts
+	 *  the treat on the hand's bone (LoweringFood) until the hand is most of the way down. */
+	bool bFoodShown = false;
+	bool bFoodTaken = false;
+	UPROPERTY(Transient) TObjectPtr<AActor> LoweringFood;
+	float LoweringLeft = 0.f;
+	void TickLoweringFood(const AHeroCharacter* Hero, float DeltaTime);
+	/** A stroke's hand going from the head to a rolled-over one's belly and back: 0 the head, 1 the belly, eased. */
+	float RollBlend = 0.f;
 
 	FName Treat;            // the best treat in the pocket for the target's kind
 	float TreatLikes = 0.f;
@@ -169,6 +184,9 @@ private:
 	void TickHand(AHeroCharacter& Hero, const APlayerController& PC, float DeltaTime);
 	void TickWalk(const AHeroCharacter& Hero);
 	FVector HeadOf(int32 Id) const;
+	/** The top of the drawn body over its middle (a rolled-over one: the belly) and the spine's direction (back to front,
+	 *  flat): the body's spine bones and its girth from the bind pose; without a drawn body the life's place and a height. */
+	FVector BodyTopOf(int32 Id, FVector& Along) const;
 	bool InSight(const AHeroCharacter& Hero, int32 Id) const;
 	void CloseNaming(bool bKeep, const FString& Name);
 	FString QuestTarget(int32 Id) const;

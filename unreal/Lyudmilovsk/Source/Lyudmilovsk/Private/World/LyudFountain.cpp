@@ -384,6 +384,15 @@ bool ALyudFountain::Build(TSharedPtr<FJsonObject> Doc, bool bAcadem)
 	Drops->SetBoundsScale(3.f);
 	Leaves = MakePart(Dry.Build(this, TEXT("FountainLeaves")), TEXT("FountainLeaves"), LeavesPath, false, 6000.f,
 		[Yaw](UMaterialInstanceDynamic* M) { M->SetScalarParameterValue(TEXT("Seed"), Yaw); });
+	// drained (bRunning's default) until the season is known: not the water and the dry leaves at once (in autumn the
+	// frost search can take a few seconds of ticks)
+	for (UStaticMeshComponent* C : { LowerWater.Get(), UpperWater.Get(), Streams.Get(), Drops.Get() })
+	{
+		if (C)
+		{
+			C->SetVisibility(false);
+		}
+	}
 
 	Sound = NewObject<ULyudFountainSynth>(this, TEXT("FountainSound"));
 	Sound->bAutoActivate = false;
@@ -641,7 +650,7 @@ void ALyudFountain::Tick(float DeltaSeconds)
 bool ULyudFountainSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
+	return World && !LyudWorld::IsFrontEnd(World) && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
 }
 
 void ULyudFountainSubsystem::OnWorldBeginPlay(UWorld& InWorld)
@@ -657,6 +666,13 @@ void ULyudFountainSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		if (F->Build())
 		{
+			// spawned after the map's lyud.Academ 0 pass (AcademToggle): hidden like the rest of the Academgorodok
+			static IConsoleVariable* AcademOn = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Academ"));
+			if (AcademOn && AcademOn->GetInt() == 0)
+			{
+				F->SetActorHiddenInGame(true);
+				F->SetActorEnableCollision(false);
+			}
 			Fountain = F;
 			All.Add(F);
 		}

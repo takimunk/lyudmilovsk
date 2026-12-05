@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudCinema.generated.h"
 
 namespace LyudFilm { struct FModel; }
@@ -33,7 +34,7 @@ class UProceduralMeshComponent;
  * lyud.Cinema.Stop. Dev action cinema.play.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudCinema : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudCinema : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

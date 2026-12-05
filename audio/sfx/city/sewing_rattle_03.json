@@ -1,0 +1,11 @@
+{
+ "id": "sewing_rattle",
+ "kind": "sfx",
+ "file": "audio/sfx/city/sewing_rattle_03.wav",
+ "generator": "tools/festival_sounds.py",
+ "seed": 6903,
+ "seconds": 3.5,
+ "sha256": "fe7c412280a40e5a81fdde9bc42e8f4669b5d40f1574b3b9da304437586ad428",
+ "loop": false,
+ "license": "Procedural (tools/festival_sounds.py); released by the project under CC BY 4.0."
+}

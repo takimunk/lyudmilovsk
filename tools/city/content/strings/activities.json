@@ -74,10 +74,6 @@
  "city.do.arcade.4": {"ru": "Играл в «Вратаря», пока за спиной не собралась очередь из трёх мальчишек. Уступил. Они играли хуже.", "en": "I played \"Goalkeeper\" until three boys were queuing behind me. Gave way. They played worse.", "ja": "「ゴールキーパー」で遊んでいたら、後ろに三人並んでいた。ゆずった。みんな僕より下手だった。"},
 
  "city.do.jukebox.prompt": {"ru": "E — поставить пластинку", "en": "E — pick a record", "ja": "E：曲を選ぶ"},
- "city.do.jukebox.1": {"ru": "Нажал «Б-7», а заиграла «А-3». Автомат знает лучше. Песня про чайку, которая не вернулась.", "en": "I pressed B7 and A3 started playing. The machine knows best. A song about a gull who didn't come back.", "ja": "B-7を押したらA-3が鳴った。機械のほうがよくわかっている。帰ってこなかったカモメの歌。"},
- "city.do.jukebox.2": {"ru": "Пластинка шипит, как море на гальке. Женский голос поёт про лето, которое «ещё не кончилось, но уже вспоминается».", "en": "The record hisses like sea on shingle. A woman sings of a summer that \"isn't over yet but is already remembered\".", "ja": "レコードは砂利浜の波みたいにさあさあ鳴る。女の人が「まだ終わっていないのに、もう思い出になる夏」を歌う。"},
- "city.do.jukebox.3": {"ru": "Поставил фокстрот. Две старушки у окна встали и прошлись по кругу, а потом сели, как ни в чём не бывало.", "en": "I put on a foxtrot. Two old ladies by the window got up and went once round the floor, then sat down as if nothing had happened.", "ja": "フォックストロットをかけた。窓ぎわのおばあさんふたりが立ち上がってひと回りして、何事もなかったように座った。"},
- "city.do.jukebox.4": {"ru": "Музыкальный автомат проглотил монету и задумался. Через минуту заиграл марш, громко и не к месту.", "en": "The jukebox swallowed the coin and pondered. A minute later it played a march, loud and out of place.", "ja": "ジュークボックスはコインをのみこんで考えこんだ。一分後、場ちがいなマーチを大音量で鳴らした。"},
 
  "city.do.record_player.prompt": {"ru": "E — послушать пластинку", "en": "E — listen to a record", "ja": "E：レコードを聴く"},
  "city.do.record_player.1": {"ru": "Опустил иглу. Сначала треск, потом скрипка, потом снова треск — как будто музыка пробивается сквозь дождь.", "en": "I lowered the needle. Crackle first, then a violin, then crackle again, as if the music were coming through rain.", "ja": "針を落とした。まずぱちぱち、それからバイオリン、またぱちぱち。音楽が雨の向こうから届くみたいだ。"},

@@ -1,4 +1,5 @@
 #include "AtonLabApps.h"
+#include "AtonWidgets.h"
 
 #include "AtonApps.h"
 #include "AtonLab.h"
@@ -13,7 +14,6 @@
 #include "LyudText.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
-#include "Plants/GameCalendar.h"
 #include "Sky/LyudSky.h"
 #include "Weather/LyudWeather.h"
 #include "Widgets/Input/SButton.h"
@@ -37,36 +37,9 @@ namespace AtonLabUI
 	/** The text of a key the plain models name (UTF-8). */
 	FString LK(const std::string& Key) { return L(FString(UTF8_TO_TCHAR(Key.c_str()))); }
 
-	TSharedRef<SWidget> Label(const FString& Text, int32 Size = 15, FLinearColor Color = AtonStyle::Ink, bool bBold = false)
-	{
-		return SNew(STextBlock).Text(T(Text)).Font(AtonStyle::Font(Size, bBold)).ColorAndOpacity(Color).AutoWrapText(true);
-	}
-
 	TSharedRef<SWidget> MonoLabel(const FString& Text, int32 Size = 15, FLinearColor Color = AtonStyle::Green)
 	{
 		return SNew(STextBlock).Text(T(Text)).Font(AtonStyle::Mono(Size)).ColorAndOpacity(Color).AutoWrapText(true);
-	}
-
-	TSharedRef<SWidget> Panel(const FLinearColor& Color, const TSharedRef<SWidget>& Content, FMargin Padding = FMargin(0))
-	{
-		return SNew(SBorder).BorderImage(AtonStyle::Flat()).BorderBackgroundColor(Color).Padding(Padding)[Content];
-	}
-
-	TSharedRef<SWidget> Button(const FString& Text, TFunction<void()> OnClick, int32 Size = 14)
-	{
-		return SNew(SButton)
-			.ButtonStyle(&AtonStyle::Button())
-			.ContentPadding(FMargin(10, 4))
-			.HAlign(HAlign_Center)
-			.OnClicked_Lambda([OnClick] { OnClick(); return FReply::Handled(); })
-			[
-				SNew(STextBlock).Text(T(Text)).Font(AtonStyle::Font(Size)).ColorAndOpacity(AtonStyle::Ink)
-			];
-	}
-
-	TSharedRef<SWidget> Divider(const FLinearColor& Color = AtonStyle::PaperLine)
-	{
-		return SNew(SBox).HeightOverride(1)[Panel(Color, SNullWidget::NullWidget)];
 	}
 
 	const FLinearColor Side = AtonStyle::C(0xE9, 0xE5, 0xD8);
@@ -132,7 +105,7 @@ namespace AtonLabUI
 			Shell = InShell;
 			ChildSlot
 			[
-				Panel(AtonStyle::Paper, SAssignNew(Body, SVerticalBox), FMargin(22, 16))
+				AtonWidgets::Panel(AtonStyle::Paper, SAssignNew(Body, SVerticalBox), FMargin(22, 16))
 			];
 			Rebuild();
 		}
@@ -156,31 +129,31 @@ namespace AtonLabUI
 			bShownStaff = S.bStaff;
 			Password.Reset();
 			Body->ClearChildren();
-			Body->AddSlot().AutoHeight()[Label(L(TEXT("ui.aton.lab.session.title")), 22, AtonStyle::Ink, true)];
-			Body->AddSlot().AutoHeight().Padding(0, 2, 0, 0)[Label(L(TEXT("ui.aton.lab.session.net")), 13, AtonStyle::InkSoft)];
-			Body->AddSlot().AutoHeight().Padding(0, 10)[Divider()];
+			Body->AddSlot().AutoHeight()[AtonWidgets::Label(L(TEXT("ui.aton.lab.session.title")), 22, AtonStyle::Ink, true)];
+			Body->AddSlot().AutoHeight().Padding(0, 2, 0, 0)[AtonWidgets::Label(L(TEXT("ui.aton.lab.session.net")), 13, AtonStyle::InkSoft)];
+			Body->AddSlot().AutoHeight().Padding(0, 10)[AtonWidgets::Divider()];
 			if (S.bStaff)
 			{
-				Body->AddSlot().AutoHeight()[Label(L(TEXT("ui.aton.lab.session.user_staff")), 16, AtonStyle::Ink, true)];
-				Body->AddSlot().AutoHeight().Padding(0, 8)[Label(L(TEXT("ui.aton.lab.session.open_staff")), 14)];
+				Body->AddSlot().AutoHeight()[AtonWidgets::Label(L(TEXT("ui.aton.lab.session.user_staff")), 16, AtonStyle::Ink, true)];
+				Body->AddSlot().AutoHeight().Padding(0, 8)[AtonWidgets::Label(L(TEXT("ui.aton.lab.session.open_staff")), 14)];
 				Body->AddSlot().AutoHeight().Padding(0, 10, 0, 0).HAlign(HAlign_Left)
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(L(TEXT("ui.aton.lab.session.to_mail")), [this] { Shell->OpenApp(AtonApps::LabMail); })]
-					+ SHorizontalBox::Slot().AutoWidth()[Button(L(TEXT("ui.aton.lab.session.logout")), [this] { StateOf(Shell).bStaff = false; Rebuild(); })]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[AtonWidgets::Button(L(TEXT("ui.aton.lab.session.to_mail")), [this] { Shell->OpenApp(AtonApps::LabMail); })]
+					+ SHorizontalBox::Slot().AutoWidth()[AtonWidgets::Button(L(TEXT("ui.aton.lab.session.logout")), [this] { StateOf(Shell).bStaff = false; Rebuild(); })]
 				];
 				return;
 			}
-			Body->AddSlot().AutoHeight()[Label(L(TEXT("ui.aton.lab.session.user_guest")), 16, AtonStyle::Ink, true)];
-			Body->AddSlot().AutoHeight().Padding(0, 8)[Label(L(TEXT("ui.aton.lab.session.open_guest")), 14)];
-			Body->AddSlot().AutoHeight().Padding(0, 10, 0, 4)[Label(L(TEXT("ui.aton.lab.session.password")), 14, AtonStyle::InkSoft)];
+			Body->AddSlot().AutoHeight()[AtonWidgets::Label(L(TEXT("ui.aton.lab.session.user_guest")), 16, AtonStyle::Ink, true)];
+			Body->AddSlot().AutoHeight().Padding(0, 8)[AtonWidgets::Label(L(TEXT("ui.aton.lab.session.open_guest")), 14)];
+			Body->AddSlot().AutoHeight().Padding(0, 10, 0, 4)[AtonWidgets::Label(L(TEXT("ui.aton.lab.session.password")), 14, AtonStyle::InkSoft)];
 			Body->AddSlot().AutoHeight()
 			[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().FillWidth(1)
 				[
-					Panel(AtonStyle::Ink,
-						Panel(AtonStyle::White,
+					AtonWidgets::Panel(AtonStyle::Ink,
+						AtonWidgets::Panel(AtonStyle::White,
 							SAssignNew(Password, SEditableText)
 							.Style(&AtonStyle::EditText(false))
 							.IsPassword(true)
@@ -197,7 +170,7 @@ namespace AtonLabUI
 				]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)
 				[
-					Button(L(TEXT("ui.aton.lab.session.login")), [this] { if (Password.IsValid()) { TryLogin(Password->GetText().ToString()); } })
+					AtonWidgets::Button(L(TEXT("ui.aton.lab.session.login")), [this] { if (Password.IsValid()) { TryLogin(Password->GetText().ToString()); } })
 				]
 			];
 			Body->AddSlot().AutoHeight().Padding(0, 8, 0, 0)
@@ -252,12 +225,12 @@ namespace AtonLabUI
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth()
 				[
-					SNew(SBox).WidthOverride(230)[Panel(Side, SNew(SScrollBox) + SScrollBox::Slot()[SAssignNew(List, SVerticalBox)])]
+					SNew(SBox).WidthOverride(230)[AtonWidgets::Panel(Side, SNew(SScrollBox) + SScrollBox::Slot()[SAssignNew(List, SVerticalBox)])]
 				]
-				+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(1)[Panel(AtonStyle::PaperLine, SNullWidget::NullWidget)]]
+				+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(1)[AtonWidgets::Panel(AtonStyle::PaperLine, SNullWidget::NullWidget)]]
 				+ SHorizontalBox::Slot().FillWidth(1)
 				[
-					Panel(AtonStyle::Paper, SAssignNew(BodyScroll, SScrollBox) + SScrollBox::Slot().Padding(18, 14)[SAssignNew(Body, SVerticalBox)])
+					AtonWidgets::Panel(AtonStyle::Paper, SAssignNew(BodyScroll, SScrollBox) + SScrollBox::Slot().Padding(18, 14)[SAssignNew(Body, SVerticalBox)])
 				]
 			];
 			RebuildList();
@@ -274,7 +247,22 @@ namespace AtonLabUI
 			const AtonLab::FLabState& S = StateOf(Shell);
 			if (S.bStaff != bShownStaff || (int32)S.Read.size() != ShownRead)
 			{
+				const bool bLoggedOut = bShownStaff && !S.bStaff;
 				RebuildList();
+				// a staff letter left open must not stay readable after the logout
+				if (bLoggedOut && !Selected.empty())
+				{
+					bool bGuestLetter = false;
+					for (const AtonLab::FLabLetter* Letter : S.Visible(Letters(), "guest"))
+					{
+						bGuestLetter = bGuestLetter || Letter->Id == Selected;
+					}
+					if (!bGuestLetter)
+					{
+						Selected.clear();
+						Body->ClearChildren();
+					}
+				}
 			}
 		}
 
@@ -295,11 +283,11 @@ namespace AtonLabUI
 				const bool bStaffBox = FCStringAnsi::Strcmp(Box, "staff") == 0;
 				List->AddSlot().AutoHeight().Padding(10, 10, 10, 4)
 				[
-					Label(L(bStaffBox ? TEXT("ui.aton.lab.mail.box_staff") : TEXT("ui.aton.lab.mail.box_guest")), 12, AtonStyle::InkSoft, true)
+					AtonWidgets::Label(L(bStaffBox ? TEXT("ui.aton.lab.mail.box_staff") : TEXT("ui.aton.lab.mail.box_guest")), 12, AtonStyle::InkSoft, true)
 				];
 				if (bStaffBox && !S.bStaff)
 				{
-					List->AddSlot().AutoHeight().Padding(10, 2)[Label(L(TEXT("ui.aton.lab.mail.locked")), 13, AtonStyle::InkSoft)];
+					List->AddSlot().AutoHeight().Padding(10, 2)[AtonWidgets::Label(L(TEXT("ui.aton.lab.mail.locked")), 13, AtonStyle::InkSoft)];
 					continue;
 				}
 				for (const AtonLab::FLabLetter* Letter : S.Visible(Letters(), Box))
@@ -342,14 +330,14 @@ namespace AtonLabUI
 			Selected = Id;
 			const bool bNew = S.Read.insert(Id).second;
 			Body->ClearChildren();
-			Body->AddSlot().AutoHeight()[Label(Part(Id, TEXT("subject")), 20, AtonStyle::Ink, true)];
+			Body->AddSlot().AutoHeight()[AtonWidgets::Label(Part(Id, TEXT("subject")), 20, AtonStyle::Ink, true)];
 			Body->AddSlot().AutoHeight().Padding(0, 4, 0, 0)
 			[
-				Label(L(TEXT("ui.aton.mail.from_line"), { FStringFormatArg(Part(Id, TEXT("from"))), FStringFormatArg(Part(Id, TEXT("date"))) }), 13, AtonStyle::InkSoft)
+				AtonWidgets::Label(L(TEXT("ui.aton.mail.from_line"), { FStringFormatArg(Part(Id, TEXT("from"))), FStringFormatArg(Part(Id, TEXT("date"))) }), 13, AtonStyle::InkSoft)
 			];
-			Body->AddSlot().AutoHeight()[Label(L(TEXT("ui.aton.lab.mail.to_line"), { FStringFormatArg(Part(Id, TEXT("to"))) }), 13, AtonStyle::InkSoft)];
-			Body->AddSlot().AutoHeight().Padding(0, 10)[Divider()];
-			Body->AddSlot().AutoHeight()[Label(Part(Id, TEXT("body")), 15)];
+			Body->AddSlot().AutoHeight()[AtonWidgets::Label(L(TEXT("ui.aton.lab.mail.to_line"), { FStringFormatArg(Part(Id, TEXT("to"))) }), 13, AtonStyle::InkSoft)];
+			Body->AddSlot().AutoHeight().Padding(0, 10)[AtonWidgets::Divider()];
+			Body->AddSlot().AutoHeight()[AtonWidgets::Label(Part(Id, TEXT("body")), 15)];
 			BodyScroll->ScrollToStart();
 			if (bNew)
 			{
@@ -384,7 +372,7 @@ namespace AtonLabUI
 			Shell = InShell;
 			ChildSlot
 			[
-				Panel(AtonStyle::Console,
+				AtonWidgets::Panel(AtonStyle::Console,
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().FillHeight(1)
 					[
@@ -658,18 +646,18 @@ namespace AtonLabUI
 					.BorderBackgroundColor_Lambda([this, N] { return Level == N ? AtonStyle::Ink : FLinearColor::Transparent; })
 					.Padding(2)
 					[
-						Button(FString::FromInt(N), [this, N] { Level = N; StateOf(Shell).ChessLevel = N; }, 14)
+						AtonWidgets::Button(FString::FromInt(N), [this, N] { Level = N; StateOf(Shell).ChessLevel = N; }, 14)
 					]
 				];
 			}
 
 			ChildSlot
 			[
-				Panel(Side,
+				AtonWidgets::Panel(Side,
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)
 					[
-						Panel(AtonStyle::Ink, Board, FMargin(2))
+						AtonWidgets::Panel(AtonStyle::Ink, Board, FMargin(2))
 					]
 					+ SHorizontalBox::Slot().FillWidth(1).Padding(12, 0, 0, 0)
 					[
@@ -679,17 +667,17 @@ namespace AtonLabUI
 							SNew(STextBlock).Font(AtonStyle::Font(15, true)).ColorAndOpacity(AtonStyle::Ink).AutoWrapText(true)
 							.Text_Lambda([this] { return StatusText(); })
 						]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 2)[Label(L(TEXT("ui.aton.chess.level")), 13, AtonStyle::InkSoft)]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 2)[AtonWidgets::Label(L(TEXT("ui.aton.chess.level")), 13, AtonStyle::InkSoft)]
 						+ SVerticalBox::Slot().AutoHeight()[Levels]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
 						[
 							SNew(STextBlock).Font(AtonStyle::Font(13)).ColorAndOpacity(AtonStyle::InkSoft).AutoWrapText(true)
 							.Text_Lambda([this] { return ScoreText(); })
 						]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0, 8)[Divider(AtonStyle::BarDim)]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 8)[AtonWidgets::Divider(AtonStyle::BarDim)]
 						+ SVerticalBox::Slot().FillHeight(1)
 						[
-							Panel(AtonStyle::Paper,
+							AtonWidgets::Panel(AtonStyle::Paper,
 								SAssignNew(SheetScroll, SScrollBox)
 								+ SScrollBox::Slot().Padding(8, 6)
 								[
@@ -700,8 +688,8 @@ namespace AtonLabUI
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
 						[
 							SNew(SHorizontalBox)
-							+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)[Button(L(TEXT("ui.aton.chess.new")), [this] { NewGame(); }, 13)]
-							+ SHorizontalBox::Slot().AutoWidth()[Button(L(TEXT("ui.aton.chess.undo")), [this] { TakeBack(); }, 13)]
+							+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)[AtonWidgets::Button(L(TEXT("ui.aton.chess.new")), [this] { NewGame(); }, 13)]
+							+ SHorizontalBox::Slot().AutoWidth()[AtonWidgets::Button(L(TEXT("ui.aton.chess.undo")), [this] { TakeBack(); }, 13)]
 						]
 					],
 					FMargin(10))
@@ -991,7 +979,7 @@ namespace AtonLabUI
 		{
 			ChildSlot
 			[
-				Panel(Back, SNew(SScrollBox) + SScrollBox::Slot().Padding(18, 12)[SAssignNew(Rows, SVerticalBox)])
+				AtonWidgets::Panel(Back, SNew(SScrollBox) + SScrollBox::Slot().Padding(18, 12)[SAssignNew(Rows, SVerticalBox)])
 			];
 		}
 
@@ -1016,22 +1004,22 @@ namespace AtonLabUI
 			{
 				if (R.Kind == 1)
 				{
-					Rows->AddSlot().AutoHeight().Padding(0, 10, 0, 4)[Label(R.Name, 17, AtonStyle::Ink, true)];
-					Rows->AddSlot().AutoHeight().Padding(0, 0, 0, 4)[Divider()];
+					Rows->AddSlot().AutoHeight().Padding(0, 10, 0, 4)[AtonWidgets::Label(R.Name, 17, AtonStyle::Ink, true)];
+					Rows->AddSlot().AutoHeight().Padding(0, 0, 0, 4)[AtonWidgets::Divider()];
 				}
 				else if (R.Kind == 2)
 				{
-					Rows->AddSlot().AutoHeight().Padding(0, 2)[Label(R.Name, 14, AtonStyle::InkSoft)];
+					Rows->AddSlot().AutoHeight().Padding(0, 2)[AtonWidgets::Label(R.Name, 14, AtonStyle::InkSoft)];
 				}
 				else
 				{
 					TSharedRef<SHorizontalBox> Line = SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().FillWidth(0.42f).VAlign(VAlign_Center)[Label(R.Name, 14, AtonStyle::InkSoft)]
-						+ SHorizontalBox::Slot().FillWidth(0.58f).VAlign(VAlign_Center)[Label(R.Value, 15)];
+						+ SHorizontalBox::Slot().FillWidth(0.42f).VAlign(VAlign_Center)[AtonWidgets::Label(R.Name, 14, AtonStyle::InkSoft)]
+						+ SHorizontalBox::Slot().FillWidth(0.58f).VAlign(VAlign_Center)[AtonWidgets::Label(R.Value, 15)];
 					if (R.Kind == 3 && R.OnButton)
 					{
 						const TFunction<void()> Do = R.OnButton;
-						Line->AddSlot().AutoWidth().Padding(8, 0, 0, 0)[Button(R.ButtonText, [this, Do] { Do(); Refresh(); }, 13)];
+						Line->AddSlot().AutoWidth().Padding(8, 0, 0, 0)[AtonWidgets::Button(R.ButtonText, [this, Do] { Do(); Refresh(); }, 13)];
 					}
 					Rows->AddSlot().AutoHeight().Padding(0, 3)[Line];
 				}

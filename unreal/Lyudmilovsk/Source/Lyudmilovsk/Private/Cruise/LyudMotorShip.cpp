@@ -84,6 +84,7 @@ void ALyudMotorShip::MakeStandIn()
 	C->SetMobility(EComponentMobility::Movable);
 	C->SetStaticMesh(StandIn);
 	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->LightingChannels.bChannel1 = true;      // the outdoor sun
 	C->bAffectDynamicIndirectLighting = false;
 	C->bAffectDistanceFieldLighting = false;
 	if (UMaterialInterface* Paint = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Transport/Materials/M_TR_Paint.M_TR_Paint"), nullptr, LOAD_NoWarn | LOAD_Quiet))
@@ -161,6 +162,9 @@ bool ALyudMotorShip::Dress()
 		C->SetGenerateOverlapEvents(false);
 		C->SetCanEverAffectNavigation(false);
 		C->SetCastShadow(Src == Stage->Shell.Get());
+		// as the building's own (outdoor: channels 0 + 1, the sun is on 1 only)
+		C->LightingChannels = Src->LightingChannels;
+		C->LightingChannels.bChannel1 = true;
 		// she swings and sails: out of the Lumen scene and the distance fields
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
@@ -228,6 +232,11 @@ void ALyudMotorShip::Show(bool bOn)
 			C->SetVisibility(false);
 		}
 		LampGlow = -1.f;
+	}
+	// her wake is fed only while she is shown: hidden with her, or its foam would stay frozen on the water
+	if (Wake)
+	{
+		Wake->SetVisibility(bOn, true);
 	}
 	// nothing to do while she is away or laid up: look twice a second
 	SetActorTickInterval(bOn ? 0.f : 0.5f);
@@ -382,11 +391,17 @@ void ALyudMotorShip::Tick(float DeltaSeconds)
 	}
 	// seen from the shore two kilometres off a lamp must not be smaller than a pixel
 	const float LampScale = FMath::Max(0.5f, float(FVector::Dist(Origin, Cam)) * 0.000011f);
-	for (UStaticMeshComponent* L : Lamps)
+	// rescaled only once the distance has moved it by 2 % (or a lamp just lit): not a transform update per lamp every frame
+	if (FMath::Abs(LampScale - LampScaleSet) > 0.02f * LampScaleSet || LampGlow != LampScaleGlow)
 	{
-		if (L->IsVisible())
+		LampScaleSet = LampScale;
+		LampScaleGlow = LampGlow;
+		for (UStaticMeshComponent* L : Lamps)
 		{
-			L->SetRelativeScale3D(FVector(LampScale));
+			if (L->IsVisible())
+			{
+				L->SetRelativeScale3D(FVector(LampScale));
+			}
 		}
 	}
 }

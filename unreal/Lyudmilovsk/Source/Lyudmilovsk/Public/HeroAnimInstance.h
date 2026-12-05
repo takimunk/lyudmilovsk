@@ -75,6 +75,7 @@ struct FHeroAnimProxy : public FAnimInstanceProxy
 	FBikeRiderPose Bike;
 	FBikeRiderPose Ladder;
 	FBikeRiderPose Table;
+	FBikeRiderPose Seat;
 	/** How far the hips go down in a full crouch, cm. */
 	static constexpr float CrouchDrop = 34.f;
 
@@ -83,6 +84,17 @@ struct FHeroAnimProxy : public FAnimInstanceProxy
 	static constexpr float ClothesHalfDepth = 20.f;
 	/** Swings each arm out from the shoulder just enough that the hand stays outside the clothes. */
 	void KeepHandsOutsideClothes(FCompactPose& Pose);
+
+	/** The bones the look, the clothes and the swimmer work on, in this order: spine_01, spine_02, spine_03, neck_01, head
+	 *  (the look's shares, LookShares in the .cpp), pelvis, upperarm_l, upperarm_r, hand_l, hand_r. Kept as compact pose
+	 *  indices, worked out once per bone container (its serial number changes with the LOD's bones), not looked up by name
+	 *  a dozen times per evaluation. */
+	static constexpr int32 HB_Spine1 = 0, HB_Spine3 = 2, HB_Head = 4, HB_Pelvis = 5, HB_UpperL = 6, HB_HandL = 8, HB_Num = 10;
+	int32 BoneIdx[HB_Num] = {};
+	const FBoneContainer* BonesFor = nullptr;
+	uint16 BonesSerial = 0;
+	void CacheBoneIndices(const FBoneContainer& Bones);
+	FCompactPoseBoneIndex Bone(int32 I) const { return FCompactPoseBoneIndex(BoneIdx[I]); }
 };
 
 UCLASS(Transient, NotBlueprintable)
@@ -111,6 +123,10 @@ public:
 	/** Seated at a table (ALyudRestaurant every frame while eating): the left hand on a knife; only Hands are used, Weight 0 leaves
 	 *  the body alone. */
 	FBikeRiderPose Table;
+
+	/** Seated where the seat's own handles take the hands (a rowing boat's oars: ALyudRowBoat; a dinghy's tiller and mainsheet: ALyudDinghy; every frame while aboard);
+	 *  only Hands and the axes are used, Weight 0 leaves the arms alone. */
+	FBikeRiderPose Seat;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequence> Idle;

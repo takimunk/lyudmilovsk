@@ -6,6 +6,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudLetters.generated.h"
 
 class AHeroCharacter;
@@ -57,7 +58,7 @@ private:
  * is), lyud.Letters.Post <to> [picture] (a card without the chooser), lyud.Letters.KnowAll. Developer mode: group "letters".
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudLetters : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudLetters : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 
@@ -189,6 +190,8 @@ private:
 	/** The unread count the mailbox's prompt was last said with (0 for a street box or none). */
 	int32 OfferedUnread = 0;
 	float StepClock = 0.f;
+	/** The calendar day the model was last compacted (LyudLetters::FModel::Compact: once a day, with no letter open). */
+	int32 CompactedDay = -1;
 	float PickClock = 0.f;
 	float PeopleClock = 0.f;
 	float PlaceClock = 0.f;

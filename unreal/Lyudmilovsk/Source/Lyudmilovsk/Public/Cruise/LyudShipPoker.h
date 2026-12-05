@@ -4,6 +4,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudShipPoker.generated.h"
 
 class SLyudPokerPanel;
@@ -32,7 +33,7 @@ namespace LyudPoker { struct FTable; struct FRecord; }
  * Console: lyud.Poker open | force | close | report, lyud.Poker.Quest sharp | off. Developer mode: group "cruise".
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudShipPoker : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudShipPoker : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

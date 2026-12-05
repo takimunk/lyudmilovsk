@@ -1,8 +1,10 @@
 #include "Bikes/LyudBikeRider.h"
+#include "LyudAnimMath.h"
 
 #include "BonePose.h"
 
-// The same small pose tools as HandReach.cpp (component space by walking up the parents), kept apart so either can change.
+// The same small pose tools as HandReach.cpp, kept apart so either can change; the walk up the parents to component space
+// is the shared LyudAnimMath::ComponentSpace.
 namespace
 {
 	/** From the bones to the skin of the palm and the fingers, and from the ball of the foot's bone to the shoe's sole, cm. */
@@ -10,20 +12,63 @@ namespace
 	constexpr float BikeRiderFingerSkin = 0.9f;
 	constexpr float BallOverSole = 4.f;
 
-	FCompactPoseBoneIndex BikeFind(const FBoneContainer& Bones, const FString& Name)
+	/**
+	 * Every bone name the rider's body and hands ask for, made once. ApplyBody and ApplyArms run on every evaluation while
+	 * the hero rides, leads a bike, climbs a ladder or eats at a table (worker threads); they used to put ~50 names together
+	 * as strings there (a heap string and an FName hashed from text each), now they only look the names up.
+	 * Side 0 is the left, 1 the right.
+	 */
+	struct FRiderNames
 	{
-		const int32 MeshIndex = Bones.GetPoseBoneIndexForBoneName(FName(*Name));
-		return MeshIndex == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex));
+		FName Pelvis, Spine[3], Neck, Head;
+		FName Upper[2], Lower[2], Hand[2];
+		FName Thigh[2], Calf[2], Foot[2], Ball[2];
+		/** index, middle, ring, pinky; joints _01 .. _03. */
+		FName Finger[4][3][2];
+		FName Thumb[3][2];
+
+		FRiderNames()
+		{
+			Pelvis = TEXT("pelvis");
+			Spine[0] = TEXT("spine_01");
+			Spine[1] = TEXT("spine_02");
+			Spine[2] = TEXT("spine_03");
+			Neck = TEXT("neck_01");
+			Head = TEXT("head");
+			const TCHAR* Sides[] = { TEXT("l"), TEXT("r") };
+			const TCHAR* Fingers[] = { TEXT("index"), TEXT("middle"), TEXT("ring"), TEXT("pinky") };
+			for (int32 S = 0; S < 2; ++S)
+			{
+				Upper[S] = FName(*FString::Printf(TEXT("upperarm_%s"), Sides[S]));
+				Lower[S] = FName(*FString::Printf(TEXT("lowerarm_%s"), Sides[S]));
+				Hand[S] = FName(*FString::Printf(TEXT("hand_%s"), Sides[S]));
+				Thigh[S] = FName(*FString::Printf(TEXT("thigh_%s"), Sides[S]));
+				Calf[S] = FName(*FString::Printf(TEXT("calf_%s"), Sides[S]));
+				Foot[S] = FName(*FString::Printf(TEXT("foot_%s"), Sides[S]));
+				Ball[S] = FName(*FString::Printf(TEXT("ball_%s"), Sides[S]));
+				for (int32 J = 0; J < 3; ++J)
+				{
+					for (int32 F = 0; F < 4; ++F)
+					{
+						Finger[F][J][S] = FName(*FString::Printf(TEXT("%s_0%d_%s"), Fingers[F], J + 1, Sides[S]));
+					}
+					Thumb[J][S] = FName(*FString::Printf(TEXT("thumb_0%d_%s"), J + 1, Sides[S]));
+				}
+			}
+		}
+	};
+
+	/** Made on first use (a thread-safe function-local static: the first evaluation may be on any worker). */
+	const FRiderNames& RiderNames()
+	{
+		static const FRiderNames Names;
+		return Names;
 	}
 
-	FTransform BikeCS(const FCompactPose& P, FCompactPoseBoneIndex B)
+	FCompactPoseBoneIndex BikeFind(const FBoneContainer& Bones, const FName Name)
 	{
-		FTransform T = P[B];
-		for (FCompactPoseBoneIndex Up = P.GetParentBoneIndex(B); Up.IsValid(); Up = P.GetParentBoneIndex(Up))
-		{
-			T = T * P[Up];
-		}
-		return T;
+		const int32 MeshIndex = Bones.GetPoseBoneIndexForBoneName(Name);
+		return MeshIndex == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex));
 	}
 
 	/** The bone in the skeleton's reference pose (the T or A pose the meshes were rigged in: feet flat, toes forward). */
@@ -41,7 +86,7 @@ namespace
 	void BikeSetCS(FCompactPose& P, FCompactPoseBoneIndex B, const FTransform& CS)
 	{
 		const FCompactPoseBoneIndex Up = P.GetParentBoneIndex(B);
-		P[B] = Up.IsValid() ? CS.GetRelativeTransform(BikeCS(P, Up)) : CS;
+		P[B] = Up.IsValid() ? CS.GetRelativeTransform(LyudAnimMath::ComponentSpace(P, Up)) : CS;
 		P[B].NormalizeRotation();
 	}
 
@@ -51,14 +96,14 @@ namespace
 		{
 			return;
 		}
-		FTransform CS = BikeCS(P, B);
+		FTransform CS = LyudAnimMath::ComponentSpace(P, B);
 		CS.SetRotation((Delta * CS.GetRotation()).GetNormalized());
 		BikeSetCS(P, B, CS);
 	}
 
 	FVector BikeLoc(const FCompactPose& P, FCompactPoseBoneIndex B)
 	{
-		return BikeCS(P, B).GetLocation();
+		return LyudAnimMath::ComponentSpace(P, B).GetLocation();
 	}
 
 	void BikeTwoBoneIK(FCompactPose& P, FCompactPoseBoneIndex A, FCompactPoseBoneIndex B, FCompactPoseBoneIndex C, const FVector& Target, const FVector& Pole)
@@ -129,8 +174,9 @@ namespace LyudBikeRider
 			return;
 		}
 		const FBoneContainer& Bones = Pose.GetBoneContainer();
-		const FCompactPoseBoneIndex Pel = BikeFind(Bones, TEXT("pelvis"));
-		const FCompactPoseBoneIndex Spine[] = { BikeFind(Bones, TEXT("spine_01")), BikeFind(Bones, TEXT("spine_02")), BikeFind(Bones, TEXT("spine_03")) };
+		const FRiderNames& N = RiderNames();
+		const FCompactPoseBoneIndex Pel = BikeFind(Bones, N.Pelvis);
+		const FCompactPoseBoneIndex Spine[] = { BikeFind(Bones, N.Spine[0]), BikeFind(Bones, N.Spine[1]), BikeFind(Bones, N.Spine[2]) };
 		if (!Pel.IsValid() || !Spine[0].IsValid())
 		{
 			return;
@@ -141,7 +187,7 @@ namespace LyudBikeRider
 		const float PW = W * FMath::Clamp(R.PelvisWeight, 0.f, 1.f);
 		if (PW > 0.f)
 		{
-			FTransform P = BikeCS(Pose, Pel);
+			FTransform P = LyudAnimMath::ComponentSpace(Pose, Pel);
 			P.SetLocation(FMath::Lerp(P.GetLocation(), R.Pelvis, PW));
 			BikeSetCS(Pose, Pel, P);
 		}
@@ -151,9 +197,9 @@ namespace LyudBikeRider
 		float Lean = R.TorsoPitch;
 		if (R.bAutoLean)
 		{
-			const FCompactPoseBoneIndex Shoulders[] = { BikeFind(Bones, TEXT("upperarm_l")), BikeFind(Bones, TEXT("upperarm_r")) };
-			const FCompactPoseBoneIndex Elbows[] = { BikeFind(Bones, TEXT("lowerarm_l")), BikeFind(Bones, TEXT("lowerarm_r")) };
-			const FCompactPoseBoneIndex Wrists[] = { BikeFind(Bones, TEXT("hand_l")), BikeFind(Bones, TEXT("hand_r")) };
+			const FCompactPoseBoneIndex Shoulders[] = { BikeFind(Bones, N.Upper[0]), BikeFind(Bones, N.Upper[1]) };
+			const FCompactPoseBoneIndex Elbows[] = { BikeFind(Bones, N.Lower[0]), BikeFind(Bones, N.Lower[1]) };
+			const FCompactPoseBoneIndex Wrists[] = { BikeFind(Bones, N.Hand[0]), BikeFind(Bones, N.Hand[1]) };
 			const FVector Pivot = BikeLoc(Pose, Pel);
 			float Best = Lean, BestErr = TNumericLimits<float>::Max();
 			for (float A = R.TorsoPitch; A <= 75.f; A += 1.5f)
@@ -198,11 +244,10 @@ namespace LyudBikeRider
 		}
 		// the neck and head come back up to look ahead over the bars
 		const float Back = FMath::Clamp(R.HeadUp, 0.f, 1.f) * Lean;
-		BikeTurn(Pose, BikeFind(Bones, TEXT("neck_01")), FQuat(Left, FMath::DegreesToRadians(0.55f * Back)));
-		BikeTurn(Pose, BikeFind(Bones, TEXT("head")), FQuat(Left, FMath::DegreesToRadians(0.45f * Back)));
+		BikeTurn(Pose, BikeFind(Bones, N.Neck), FQuat(Left, FMath::DegreesToRadians(0.55f * Back)));
+		BikeTurn(Pose, BikeFind(Bones, N.Head), FQuat(Left, FMath::DegreesToRadians(0.45f * Back)));
 
 		// the legs: the ball of each foot onto its target, the foot turned to the pedal (toes along Toes, the sole on it)
-		const TCHAR* Sides[] = { TEXT("l"), TEXT("r") };
 		for (int32 S = 0; S < 2; ++S)
 		{
 			const FBikeRiderPose::FFoot& F = R.Feet[S];
@@ -211,10 +256,10 @@ namespace LyudBikeRider
 			{
 				continue;
 			}
-			const FCompactPoseBoneIndex Thigh = BikeFind(Bones, FString::Printf(TEXT("thigh_%s"), Sides[S]));
-			const FCompactPoseBoneIndex Calf = BikeFind(Bones, FString::Printf(TEXT("calf_%s"), Sides[S]));
-			const FCompactPoseBoneIndex Foot = BikeFind(Bones, FString::Printf(TEXT("foot_%s"), Sides[S]));
-			const FCompactPoseBoneIndex Ball = BikeFind(Bones, FString::Printf(TEXT("ball_%s"), Sides[S]));
+			const FCompactPoseBoneIndex Thigh = BikeFind(Bones, N.Thigh[S]);
+			const FCompactPoseBoneIndex Calf = BikeFind(Bones, N.Calf[S]);
+			const FCompactPoseBoneIndex Foot = BikeFind(Bones, N.Foot[S]);
+			const FCompactPoseBoneIndex Ball = BikeFind(Bones, N.Ball[S]);
 			if (!Thigh.IsValid() || !Calf.IsValid() || !Foot.IsValid())
 			{
 				continue;
@@ -247,9 +292,9 @@ namespace LyudBikeRider
 					break;
 				}
 			}
-			const FTransform Cur = BikeCS(Pose, Foot);
+			const FTransform Cur = LyudAnimMath::ComponentSpace(Pose, Foot);
 			BikeTwoBoneIK(Pose, Thigh, Calf, Foot, FMath::Lerp(Cur.GetLocation(), Ankle, FW), F.Pole);
-			FTransform NewFoot = BikeCS(Pose, Foot);
+			FTransform NewFoot = LyudAnimMath::ComponentSpace(Pose, Foot);
 			NewFoot.SetRotation(FQuat::Slerp(Cur.GetRotation(), FootRot, FW).GetNormalized());
 			BikeSetCS(Pose, Foot, NewFoot);
 		}
@@ -263,8 +308,8 @@ namespace LyudBikeRider
 			return;
 		}
 		const FBoneContainer& Bones = Pose.GetBoneContainer();
-		const FCompactPoseBoneIndex Pel = BikeFind(Bones, TEXT("pelvis"));
-		const TCHAR* Sides[] = { TEXT("l"), TEXT("r") };
+		const FRiderNames& N = RiderNames();
+		const FCompactPoseBoneIndex Pel = BikeFind(Bones, N.Pelvis);
 		for (int32 S = 0; S < 2; ++S)
 		{
 			const FBikeRiderPose::FHand& H = R.Hands[S];
@@ -273,9 +318,9 @@ namespace LyudBikeRider
 			{
 				continue;
 			}
-			auto Bone = [&](const TCHAR* Name) { return BikeFind(Bones, FString::Printf(TEXT("%s_%s"), Name, Sides[S])); };
-			const FCompactPoseBoneIndex Upper = Bone(TEXT("upperarm")), Lower = Bone(TEXT("lowerarm")), Wrist = Bone(TEXT("hand"));
-			const FCompactPoseBoneIndex Knuckle = Bone(TEXT("middle_01")), ThumbBase = Bone(TEXT("thumb_01")), PinkyBase = Bone(TEXT("pinky_01"));
+			const FCompactPoseBoneIndex Upper = BikeFind(Bones, N.Upper[S]), Lower = BikeFind(Bones, N.Lower[S]), Wrist = BikeFind(Bones, N.Hand[S]);
+			const FCompactPoseBoneIndex Knuckle = BikeFind(Bones, N.Finger[1][0][S]), ThumbBase = BikeFind(Bones, N.Thumb[0][S]);
+			const FCompactPoseBoneIndex PinkyBase = BikeFind(Bones, N.Finger[3][0][S]);
 			if (!Upper.IsValid() || !Lower.IsValid() || !Wrist.IsValid() || !Knuckle.IsValid() || !ThumbBase.IsValid() || !PinkyBase.IsValid())
 			{
 				continue;
@@ -288,7 +333,7 @@ namespace LyudBikeRider
 				FVector Across = BikeLoc(Pose, ThumbBase) - BikeLoc(Pose, PinkyBase);
 				Across = (Across - OutFd * FVector::DotProduct(Across, OutFd)).GetSafeNormal();
 				OutPn = FVector::CrossProduct(Across, OutFd);
-				const FCompactPoseBoneIndex ThumbTip = Bone(TEXT("thumb_03"));
+				const FCompactPoseBoneIndex ThumbTip = BikeFind(Bones, N.Thumb[2][S]);
 				const FVector Tip = ThumbTip.IsValid() ? BikeLoc(Pose, ThumbTip) : BikeLoc(Pose, ThumbBase);
 				OutPalm = Wr + OutFd * (0.6f * (float)(Kn - Wr).Size());
 				if (FVector::DotProduct(Tip - OutPalm, OutPn) < 0.f)
@@ -362,12 +407,12 @@ namespace LyudBikeRider
 				}
 			};
 			const FVector TowardPalm = Palm2 + Pn2 * 6.f;
-			for (const TCHAR* Name : { TEXT("index"), TEXT("middle"), TEXT("ring"), TEXT("pinky") })
+			for (int32 FI = 0; FI < 4; ++FI)
 			{
 				FBikeFinger F;
 				for (int32 J = 1; J <= 3; ++J)
 				{
-					const FCompactPoseBoneIndex B = BikeFind(Bones, FString::Printf(TEXT("%s_0%d_%s"), Name, J, Sides[S]));
+					const FCompactPoseBoneIndex B = BikeFind(Bones, N.Finger[FI][J - 1][S]);
 					if (!B.IsValid())
 					{
 						break;
@@ -390,7 +435,7 @@ namespace LyudBikeRider
 			FBikeFinger Th;
 			for (int32 J = 1; J <= 3; ++J)
 			{
-				const FCompactPoseBoneIndex B = Bone(*FString::Printf(TEXT("thumb_0%d"), J));
+				const FCompactPoseBoneIndex B = BikeFind(Bones, N.Thumb[J - 1][S]);
 				if (B.IsValid())
 				{
 					Th.Bones.Add(B);

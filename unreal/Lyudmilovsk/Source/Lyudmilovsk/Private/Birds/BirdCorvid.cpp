@@ -1,5 +1,6 @@
 // The crow family's minds, tasks and the things they carry (BirdCorvid.h, docs/corvids.md).
 #include "BirdCorvid.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -10,13 +11,13 @@ namespace LyudBirds
 {
 	namespace
 	{
-		constexpr float BirdCorvidPi = 3.14159265f;
+		constexpr float Pi = 3.14159265f;
 
-		float BirdCorvidClamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
-		float BirdCorvidSmooth(float T) { T = BirdCorvidClamp(T, 0.f, 1.f); return T * T * (3.f - 2.f * T); }
+		using LyudModelMath::F::Clamp;
+		using LyudModelMath::F::Smooth;
 		constexpr uint32_t Bit(EItem K) { return 1u << (uint32_t)K; }
 
-		const FItemKind BirdCorvidKinds[NumItems] = {
+		const FItemKind Kinds[NumItems] = {
 			//  food   hard   big    shiny  cache  stick
 			{ 0.15f, false, false, false, true,  false },   // Acorn
 			{ 0.20f, false, false, false, true,  false },   // Hazelnut
@@ -40,7 +41,7 @@ namespace LyudBirds
 		// and carcasses, Marzluff on crows' faces and grudges, Cristol & Switzer on crows dropping shells, Bossema on jays' acorns)
 		const uint32_t Nuts = Bit(EItem::Acorn) | Bit(EItem::Hazelnut) | Bit(EItem::Walnut);
 		// clang-format off
-		const FCorvidKind BirdCorvidTable[] = {
+		const FCorvidKind Table[] = {
 			// id             hoard play  steal shiny clever soc  gift  crack tease  far    pecks out where it feeds
 			{ "Rook",         0.3f, 0.4f, 0.3f, 0.1f, 0.5f,  1.0f, 0.25f,0.5f, 0.1f,  40.f, Bit(EItem::Walnut) | Bit(EItem::Acorn) },
 			{ "HoodedCrow",   0.5f, 0.5f, 0.7f, 0.4f, 0.8f,  0.5f, 0.6f, 1.0f, 0.5f,  50.f, Bit(EItem::Mussel) | Bit(EItem::Walnut) | Bit(EItem::Crust) },
@@ -52,7 +53,7 @@ namespace LyudBirds
 			{ "Nutcracker",   1.0f, 0.1f, 0.2f, 0.0f, 0.5f,  0.2f, 0.15f,0.0f, 0.0f, 300.f, Bit(EItem::Hazelnut) | Bit(EItem::PineCone) | Nuts },
 		};
 		// clang-format on
-		constexpr int NumKinds = sizeof(BirdCorvidTable) / sizeof(BirdCorvidTable[0]);
+		constexpr int NumKinds = sizeof(Table) / sizeof(Table[0]);
 
 		/** Where an item grows or turns up (the habitats a bird pecks it out of, and the world puts it out in). */
 		bool GrowsIn(EItem K, EHabitat H)
@@ -72,15 +73,7 @@ namespace LyudBirds
 		/** A hard surface a shell breaks on. */
 		bool IsHard(EHabitat H) { return H == EHabitat::Street || H == EHabitat::Roof || H == EHabitat::Tower || H == EHabitat::Cliff; }
 
-		uint32_t BirdCorvidHash(uint32_t X)
-		{
-			X ^= X >> 16;
-			X *= 0x7feb352du;
-			X ^= X >> 15;
-			X *= 0x846ca68bu;
-			X ^= X >> 16;
-			return X;
-		}
+		using LyudModelMath::U32::Hash;
 	}
 
 	const char* ItemName(EItem K)
@@ -90,7 +83,7 @@ namespace LyudBirds
 		return (int)K < NumItems ? Names[(int)K] : "?";
 	}
 
-	const FItemKind& ItemKind(EItem K) { return BirdCorvidKinds[(int)K < NumItems ? (int)K : 0]; }
+	const FItemKind& ItemKind(EItem K) { return Kinds[(int)K < NumItems ? (int)K : 0]; }
 
 	const char* TaskName(ETask T)
 	{
@@ -109,7 +102,7 @@ namespace LyudBirds
 	{
 		for (int K = 0; K < NumKinds; K++)
 		{
-			if (S.Id == BirdCorvidTable[K].Id)
+			if (S.Id == Table[K].Id)
 			{
 				return K;
 			}
@@ -117,7 +110,7 @@ namespace LyudBirds
 		return -1;
 	}
 
-	const FCorvidKind& FCorvids::Kind(int K) { return BirdCorvidTable[K >= 0 && K < NumKinds ? K : 0]; }
+	const FCorvidKind& FCorvids::Kind(int K) { return Table[K >= 0 && K < NumKinds ? K : 0]; }
 
 	// --- bookkeeping ----------------------------------------------------------------------------------
 
@@ -190,7 +183,7 @@ namespace LyudBirds
 		It.Kind = Kind;
 		It.State = State;
 		It.Pos = P;
-		It.Yaw = (float)(BirdCorvidHash((uint32_t)Id * 31u + (uint32_t)W.Time) % 6283) / 1000.f;
+		It.Yaw = (float)(Hash((uint32_t)Id * 31u + (uint32_t)W.Time) % 6283) / 1000.f;
 		It.Since = W.Time;
 		return Id;
 	}
@@ -285,7 +278,7 @@ namespace LyudBirds
 	float FCorvids::Season(const FWorld& W, EItem K) const
 	{
 		// the window of the year when it lies about (day of year), soft at the ends
-		auto Window = [&](float A, float B) { return BirdCorvidSmooth((W.DayOfYear - A) / 15.f) * BirdCorvidSmooth((B - W.DayOfYear) / 15.f); };
+		auto Window = [&](float A, float B) { return Smooth((W.DayOfYear - A) / 15.f) * Smooth((B - W.DayOfYear) / 15.f); };
 		switch (K)
 		{
 		case EItem::Acorn: return Window(245.f, 340.f);
@@ -345,7 +338,7 @@ namespace LyudBirds
 			{
 				continue;
 			}
-			const uint32_t H = BirdCorvidHash((uint32_t)S * 2654435761u + 977u);
+			const uint32_t H = Hash((uint32_t)S * 2654435761u + 977u);
 			const int Pick = (int)(H % 100);
 			EItem K = EItem::Num;
 			int Max = 1;
@@ -387,7 +380,7 @@ namespace LyudBirds
 			V3 P = W.SpotOn(Site, R);
 			if (!IsGroundHabitat(Site.Kind))
 			{
-				const float A = W.Rand(R) * 2.f * BirdCorvidPi, D = 0.5f + W.Rand(R) * 3.f;
+				const float A = W.Rand(R) * 2.f * Pi, D = 0.5f + W.Rand(R) * 3.f;
 				P += V3(std::cos(A) * D, std::sin(A) * D, 0.f);
 			}
 			P = GroundAt(W, P.X, P.Y);
@@ -468,8 +461,8 @@ namespace LyudBirds
 							}
 						}
 						const bool bHard = Site >= 0 && Best < 6.f && IsHard(W.Sites[Site].Kind);
-						const float P = (bHard ? (It.Kind == EItem::Mussel ? 0.45f : 0.3f) : 0.04f) * BirdCorvidClamp(Speed / 12.f, 0.3f, 1.3f);
-						uint32_t R = BirdCorvidHash((uint32_t)It.Id * 7919u + (uint32_t)(W.Time * 100.0)) | 1u;
+						const float P = (bHard ? (It.Kind == EItem::Mussel ? 0.45f : 0.3f) : 0.04f) * Clamp(Speed / 12.f, 0.3f, 1.3f);
+						uint32_t R = Hash((uint32_t)It.Id * 7919u + (uint32_t)(W.Time * 100.0)) | 1u;
 						if (W.Rand(R) < P)
 						{
 							It.Flags |= ItemCracked;
@@ -504,7 +497,7 @@ namespace LyudBirds
 		FishTimer -= Dt;
 		if (FishTimer <= 0.f)
 		{
-			uint32_t R = BirdCorvidHash((uint32_t)(W.Time * 13.0)) | 1u;
+			uint32_t R = Hash((uint32_t)(W.Time * 13.0)) | 1u;
 			FishTimer = 1200.f + W.Rand(R) * 1500.f;
 			std::vector<int> Beach;
 			for (int S = 0; S < (int)W.Sites.size(); S++)
@@ -548,7 +541,7 @@ namespace LyudBirds
 				Remove(W, It.Id);      // (kept a while so its owner finds the hole empty)
 			}
 		}
-		const float Autumn = BirdCorvidSmooth((W.DayOfYear - 225.f) / 20.f) * BirdCorvidSmooth((340.f - W.DayOfYear) / 20.f);
+		const float Autumn = Smooth((W.DayOfYear - 225.f) / 20.f) * Smooth((340.f - W.DayOfYear) / 20.f);
 		for (int Id = 0; Id < (int)Minds.size(); Id++)
 		{
 			FCorvid& C = Minds[Id];
@@ -557,13 +550,13 @@ namespace LyudBirds
 				continue;
 			}
 			FBird& B = W.Birds[Id];
-			const FCorvidKind& K = BirdCorvidTable[C.Kind];
+			const FCorvidKind& K = Table[C.Kind];
 			// the urge to hoard is an autumn thing (jays bury thousands of acorns in October), the rest of the year a whim
-			C.Hoard = BirdCorvidClamp(C.Hoard + Dt * 0.004f * K.Hoard * (0.25f + 0.75f * Autumn), 0.f, 1.f);
+			C.Hoard = Clamp(C.Hoard + Dt * 0.004f * K.Hoard * (0.25f + 0.75f * Autumn), 0.f, 1.f);
 			const bool bMateNear = C.Mate >= 0 && (W.Birds[C.Mate].Pos - B.Pos).Len() < 20.f;
-			C.Social = BirdCorvidClamp(C.Social + Dt * 0.003f * K.Social * (bMateNear ? 1.f : 0.3f), 0.f, 1.f);
+			C.Social = Clamp(C.Social + Dt * 0.003f * K.Social * (bMateNear ? 1.f : 0.3f), 0.f, 1.f);
 			// play comes when it is fed and nothing threatens (young ravens play most)
-			C.Play = BirdCorvidClamp(C.Play + Dt * 0.003f * K.Play * (B.Hunger < 0.5f && B.Alert < 0.2f ? 1.f : 0.2f), 0.f, 1.f);
+			C.Play = Clamp(C.Play + Dt * 0.003f * K.Play * (B.Hunger < 0.5f && B.Alert < 0.2f ? 1.f : 0.2f), 0.f, 1.f);
 			// crows remember a face for years; here a grudge fades over game days, a bond more slowly still
 			C.Grudge = std::max(0.f, C.Grudge - Dt * 0.00002f);
 			C.Bond = std::max(0.f, C.Bond - Dt * 0.00001f);
@@ -737,7 +730,7 @@ namespace LyudBirds
 	/** What to do with what it just picked up. */
 	void FCorvids::AfterPick(FWorld& W, FBird& B, FCorvid& C)
 	{
-		const FCorvidKind& K = BirdCorvidTable[C.Kind];
+		const FCorvidKind& K = Table[C.Kind];
 		if (C.Held < 0)
 		{
 			End(W, B, C);
@@ -791,10 +784,10 @@ namespace LyudBirds
 	 *  from here, within the group's range. */
 	bool FCorvids::CacheSpot(FWorld& W, const FBird& B, const FCorvid& C, V3& Out, float MinD) const
 	{
-		const FCorvidKind& K = BirdCorvidTable[C.Kind];
+		const FCorvidKind& K = Table[C.Kind];
 		const FGroup& G = W.Groups[B.Group];
 		const FSpecies& S = SpeciesTable()[B.Species];
-		uint32_t R = B.Rng ^ BirdCorvidHash((uint32_t)(W.Time * 10.0));
+		uint32_t R = B.Rng ^ Hash((uint32_t)(W.Time * 10.0));
 		float Best = -1e9f;
 		for (int Try = 0; Try < 24; Try++)
 		{
@@ -827,7 +820,7 @@ namespace LyudBirds
 		if (Best <= -1e8f)
 		{
 			// a test level, or nothing near: a few metres off on the same ground
-			const float A = W.Rand(R) * 2.f * BirdCorvidPi, D = std::max(MinD, 8.f) + W.Rand(R) * 10.f;
+			const float A = W.Rand(R) * 2.f * Pi, D = std::max(MinD, 8.f) + W.Rand(R) * 10.f;
 			Out = B.Pos + V3(std::cos(A) * D, std::sin(A) * D, 0.f);
 		}
 		Out = GroundAt(W, Out.X, Out.Y);
@@ -899,7 +892,7 @@ namespace LyudBirds
 				return;
 			}
 			const FBird& O = W.Birds[I];
-			if (O.bGone || O.Act == EAct::Sleep || O.Act == EAct::Claimed || BirdCorvidTable[Minds[I].Kind].Clever < 0.3f || I == Minds[B.Id].Mate)
+			if (O.bGone || O.Act == EAct::Sleep || O.Act == EAct::Claimed || Table[Minds[I].Kind].Clever < 0.3f || I == Minds[B.Id].Mate)
 			{
 				return;
 			}
@@ -950,7 +943,7 @@ namespace LyudBirds
 				return;
 			}
 			FCorvid& O = Minds[I];
-			const float K = BirdCorvidTable[O.Kind].Social * (W.Birds[I].Species == From.Species ? 1.f : 0.5f);
+			const float K = Table[O.Kind].Social * (W.Birds[I].Species == From.Species ? 1.f : 0.5f);
 			if (Grudge > O.Grudge)
 			{
 				O.Grudge = std::min(Grudge * 0.75f, O.Grudge + 0.06f * K);
@@ -966,7 +959,7 @@ namespace LyudBirds
 
 	void FCorvids::Choose(FWorld& W, FBird& B, FCorvid& C)
 	{
-		const FCorvidKind& K = BirdCorvidTable[C.Kind];
+		const FCorvidKind& K = Table[C.Kind];
 		const FSpecies& S = SpeciesTable()[B.Species];
 		const FGroup& G = W.Groups[B.Group];
 		const FPlayer& P = W.Player;
@@ -1149,7 +1142,7 @@ namespace LyudBirds
 		const float Wind = W.Wind.Len2D();
 		if (K.Play > 0.35f && Wind > 7.f && G.Plan != 1 && W.WindStress(S) < 0.9f)
 		{
-			Offer(ETask::Play, C.Play * K.Play * BirdCorvidClamp((Wind - 6.f) / 6.f, 0.f, 1.f) * 1.1f);
+			Offer(ETask::Play, C.Play * K.Play * Clamp((Wind - 6.f) / 6.f, 0.f, 1.f) * 1.1f);
 		}
 
 		if (Best == ETask::None)
@@ -1337,7 +1330,7 @@ namespace LyudBirds
 			if (!It || It->State != EItemState::Ground)
 			{
 				// someone was quicker: if a bird carries it off, a bold one gives chase
-				if (It && It->State == EItemState::Carried && It->Holder >= 0 && S.bKlepto && W.Rand(B.Rng) < BirdCorvidTable[C.Kind].Steal)
+				if (It && It->State == EItemState::Carried && It->Holder >= 0 && S.bKlepto && W.Rand(B.Rng) < Table[C.Kind].Steal)
 				{
 					C.Other = It->Holder;
 					C.Task = ETask::Steal;
@@ -1402,7 +1395,7 @@ namespace LyudBirds
 				{
 					if (!bAir && B.Act != EAct::Forage)
 					{
-						const float A = W.Rand(B.Rng) * 2.f * BirdCorvidPi;
+						const float A = W.Rand(B.Rng) * 2.f * Pi;
 						GoTo(W, B, It->Pos + V3(std::cos(A), std::sin(A), 0.f) * (0.15f + 0.25f * W.Rand(B.Rng)));
 					}
 					return true;
@@ -1416,7 +1409,7 @@ namespace LyudBirds
 				It->Food -= Bite;
 				B.Hunger = std::max(0.f, B.Hunger - Bite * ItemKind(It->Kind).Food * 1.5f);
 				// a jay or nutcracker fills its throat pouch and flies off to hide it
-				if (BirdCorvidTable[C.Kind].Hoard > 0.8f && C.Hoard > 0.3f && W.Rand(B.Rng) < Dt * 0.15f)
+				if (Table[C.Kind].Hoard > 0.8f && C.Hoard > 0.3f && W.Rand(B.Rng) < Dt * 0.15f)
 				{
 					const int Id = NewItem(W, EItem::FeedPile, B.Pos, EItemState::Ground);
 					if (Id >= 0)
@@ -1820,7 +1813,7 @@ namespace LyudBirds
 				else
 				{
 					// on the ground, a few hops from them
-					const float A = W.Rand(B.Rng) * 2.f * BirdCorvidPi;
+					const float A = W.Rand(B.Rng) * 2.f * Pi;
 					GoTo(W, B, GroundAt(W, P.Feet.X + std::cos(A) * 7.f, P.Feet.Y + std::sin(A) * 7.f));
 				}
 				C.Step = 1;
@@ -1947,7 +1940,7 @@ namespace LyudBirds
 						continue;
 					}
 					FCorvid& O = Minds[Id];
-					if (O.Play > 0.25f && W.Rand(B.Rng) < BirdCorvidTable[O.Kind].Social)
+					if (O.Play > 0.25f && W.Rand(B.Rng) < Table[O.Kind].Social)
 					{
 						FBird& OB = W.Birds[Id];
 						Start(W, OB, O, ETask::Play, C.TaskLen * (0.7f + 0.5f * W.Rand(OB.Rng)));
@@ -2055,7 +2048,7 @@ namespace LyudBirds
 			if (C.Step == 0)
 			{
 				// to the ring round it (a raven calls the others in: young ravens yell at a carcass)
-				const float A = W.Rand(B.Rng) * 2.f * BirdCorvidPi, R = 2.f + W.Rand(B.Rng) * 2.f;
+				const float A = W.Rand(B.Rng) * 2.f * Pi, R = 2.f + W.Rand(B.Rng) * 2.f;
 				GoTo(W, B, GroundAt(W, It->Pos.X + std::cos(A) * R, It->Pos.Y + std::sin(A) * R));
 				C.Step = 1;
 				if (S.Id == "Raven")
@@ -2120,7 +2113,7 @@ namespace LyudBirds
 			}
 			B.Look = It->Pos;
 			B.bLook = true;
-			if (W.Rand(B.Rng) < Dt * 0.05f * (0.3f + BirdCorvidTable[C.Kind].Steal) * B.Boldness)
+			if (W.Rand(B.Rng) < Dt * 0.05f * (0.3f + Table[C.Kind].Steal) * B.Boldness)
 			{
 				C.Step = 3;
 				C.Tries = 0;
@@ -2151,7 +2144,7 @@ namespace LyudBirds
 			{
 				// watched by a clever neighbour: off to another place (up to twice), else dig it in
 				int Seen[3];
-				if (Watched(W, B, Seen) && BirdCorvidTable[C.Kind].Clever > 0.5f && C.Tries < 2)
+				if (Watched(W, B, Seen) && Table[C.Kind].Clever > 0.5f && C.Tries < 2)
 				{
 					C.Tries++;
 					V3 Spot;

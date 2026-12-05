@@ -20,6 +20,8 @@ variant() {
         wind250)       echo "lyud.Forest.WindDistance 250" ;;
         fdist70)       echo "lyud.Forest.DistanceScale 0.7" ;;
         noforestshadow) echo "lyud.Forest.Shadows 0" ;;
+        fshadow0)      echo "lyud.Forest.ShadowDistance 0" ;;
+        fshadow120)    echo "lyud.Forest.ShadowDistance 120" ;;
         nolive)        echo "lyud.Forest.MaxLive 0" ;;
         vsmbias10)     echo "r.Shadow.Virtual.ResolutionLodBiasDirectional -1;r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving -1" ;;
         vsmbias05)     echo "r.Shadow.Virtual.ResolutionLodBiasDirectional -0.5;r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving -0.5" ;;

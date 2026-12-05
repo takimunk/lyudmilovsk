@@ -246,7 +246,8 @@ talk
 - town.cruise_chat_table.3 | Мы ведь живём через двор. А разговорились только тут. | We live across the yard from each other. And only got talking here. | うちは中庭をはさんだお向かいでしょう。話すのはここが初めてだ。
 - town.cruise_chat_table.4 | Значит, надо было сначала уплыть. | So we had to sail away first. | まず船出しなきゃいけなかったんですね。
 
-## --- the moments the ship's programme may call out (ULyudTownTalkSubsystem::SayEvent; nobody calls them yet)
+## --- the moments the ship's programme calls out (ULyudCruise::FireEvent: departure, every isl_* event, arrival; a passenger
+## --- near the hero aboard says one, once, when the event has just begun)
 [cruise_ev_cast_off]
 on = cruise_cast_off
 job = cruise_passenger

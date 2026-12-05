@@ -5,8 +5,11 @@
 // new cab (ALyudStationLift::Setup). docs/transport.md "Furnishing".
 
 #include "Transport/LyudCableway.h"
+#include "LyudStationSides.h"
 #include "Transport/LyudStationHall.h"
+#include "Transport/LyudTransport.h"
 
+#include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -25,10 +28,6 @@ using namespace LyudTransportKit;
 namespace
 {
 	const float PlanterTop = 50.f;          // furniture.py PLANTER_TOP
-
-	// as LyudStationBuild.cpp's: side K of the tower (core frame) and the corner after it
-	FVector StationFurnishSideOut(int32 K) { return FRotator(0.f, (K & 3) * 90.f, 0.f).Vector(); }
-	FVector StationFurnishCornerAt(int32 K, float R, float Z) { return (StationFurnishSideOut(K) + StationFurnishSideOut(K + 1)) * R + FVector(0, 0, Z); }
 
 	FVector JsonVec(const TSharedPtr<FJsonObject>& O, const TCHAR* Key)
 	{
@@ -138,7 +137,15 @@ void ALyudCableway::FurnishVestibule(int32 S, const TSharedPtr<FJsonObject>& V, 
 		Spot->RegisterComponent();
 		Spot->SetWorldLocation(C.TransformPosition(JsonVec(V->GetObjectField(TEXT("room")), TEXT("centre")) + FVector(0, 0, 220.f)));
 		AddInstanceComponent(Spot);
-		Sound->AttachLoop(TEXT("station_hall"), Spot, 0.5f);
+		if (UAudioComponent* Loop = Sound->AttachLoop(TEXT("station_hall"), Spot, 0.5f))
+		{
+			// kept, so UpdateHallSound plays it only near: all seven played for good wherever the player was
+			if (HallLoops.Num() <= S)
+			{
+				HallLoops.SetNum(S + 1);
+			}
+			HallLoops[S] = Loop;
+		}
 	}
 	int32 N = 0;
 	// halls v3: the dressed hall (ALyudStationHall) replaces the planters, benches, lamps, posters and egg chairs; the
@@ -238,13 +245,13 @@ void ALyudCableway::DressCore(int32 S, const TSharedPtr<FJsonObject>& V)
 	for (float Z = 160.f; Z < Top - 100.f; Z += 450.f, K++)
 	{
 		const int32 Sd = K & 3;
-		const FVector Out = StationFurnishSideOut(Sd);
+		const FVector Out = LyudStationSides::SideOut(Sd);
 		const FRotator Face(0.f, Sd * 90.f + 180.f, 0.f);
 		const FVector P = Out * (WallR - 8.f) + FVector(0, 0, Z + 150.f);
 		Furniture(TEXT("Poster"), FTransform(Face, P) * B.Core, K);
-		const FVector Cn = StationFurnishCornerAt(Sd, (bRound ? WallR * 0.7071f : WallR) - 14.f, Z + 230.f);
+		const FVector Cn = LyudStationSides::CornerAt(Sd, (bRound ? WallR * 0.7071f : WallR) - 14.f, Z + 230.f);
 		Furniture(TEXT("Sconce"), FTransform(FRotator(0.f, Sd * 90.f + 45.f + 180.f, 0.f), Cn) * B.Core);
-		Lamp(B.Core.TransformPosition(StationFurnishCornerAt(Sd, (bRound ? WallR * 0.7071f : WallR) - 60.f, Z + 220.f)), 2600.f, 650.f);
+		Lamp(B.Core.TransformPosition(LyudStationSides::CornerAt(Sd, (bRound ? WallR * 0.7071f : WallR) - 60.f, Z + 220.f)), 2600.f, 650.f);
 	}
 }
 
@@ -257,11 +264,58 @@ void ALyudCableway::UpdateHallSound(const FVector& Viewer, float DeltaTime)
 	}
 	HallTimer.SetNum(Built.Num());
 	CabinNear.SetNum(Built.Num());
-	// where the cabins are: one actor walk a frame, not one per station
-	TArray<FVector, TInlineAllocator<32>> CabinAt;
-	for (TActorIterator<ALyudCabin> It(GetWorld()); It; ++It)
+	// the rooms' loops have the near attenuation (full to 3 m, gone by ~83 m): started within 90 m, stopped past 100 m
+	for (UAudioComponent* Loop : HallLoops)
 	{
-		CabinAt.Add(It->GetActorLocation());
+		if (!IsValid(Loop))
+		{
+			continue;
+		}
+		const double D2 = FVector::DistSquared(Viewer, Loop->GetComponentLocation());
+		if (Loop->IsPlaying())
+		{
+			if (D2 > FMath::Square(10000.0))
+			{
+				Loop->Stop();
+			}
+		}
+		else if (D2 < FMath::Square(9000.0))
+		{
+			Loop->Play();
+		}
+	}
+	// the announcements below were read synchronously the first time each was said (and again after a collection):
+	// loaded in the background now and held, like the coughs (they are said again and again)
+	// (again after a switch of language: WarmVoice loads the current language's voice; Language() hands out one interned
+	// string per language, so its address tells a switch)
+	// (the old language's are let go first, by its own paths: CoolVoice with the current language would let go of the new
+	// ones, and the Russian fallback both hold is warmed again right after)
+	if (HallVoicesLanguage != &LyudText::Language())
+	{
+		const FString* OldLanguage = HallVoicesLanguage;
+		HallVoicesLanguage = &LyudText::Language();
+		for (const TCHAR* Key : { TEXT("line.transport.hall_cabin.1"), TEXT("line.transport.hall_lift.1"), TEXT("line.transport.hall_welcome.1") })
+		{
+			if (OldLanguage)
+			{
+				LyudText::CoolVoice(this, Key, OldLanguage);
+			}
+			LyudText::WarmVoice(this, Key);
+		}
+	}
+	// where the cabins are, once a frame (not once per station). The transport subsystem spawned every cabin and keeps
+	// them in a list, so they are read from it: an actor iterator gathered all the world's cabins into a fresh array
+	// first, every frame.
+	TArray<FVector, TInlineAllocator<32>> CabinAt;
+	if (Transport)
+	{
+		for (const ALyudCabin* A : Transport->GetCabinActors())
+		{
+			if (IsValid(A))
+			{
+				CabinAt.Add(A->GetActorLocation());
+			}
+		}
 	}
 	for (int32 S = 0; S < Built.Num(); S++)
 	{

@@ -1,4 +1,5 @@
 #include "World/LyudCityWindows.h"
+#include "LyudJsonCache.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -67,10 +68,10 @@ ALyudCityWindows::ALyudCityWindows()
 
 bool ALyudCityWindows::Build()
 {
-	FString Text;
 	const FString Path = FPaths::ProjectContentDir() / TEXT("City/city_plan.json");
-	TSharedPtr<FJsonObject> Doc;
-	if (!FFileHelper::LoadFileToString(Text, *Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Doc) || !Doc)
+	// shared with the festival town, the fishing places, the festivals and the dev panel: parsed once a run, read-only
+	const TSharedPtr<FJsonObject> Doc = LyudJsonCache::Get(TEXT("City/city_plan.json"));
+	if (!Doc)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("CITY windows: no %s"), *Path);
 		return false;
@@ -233,7 +234,8 @@ void ALyudCityWindows::Refresh(bool bForceRebuild)
 	const UWorld* World = GetWorld();
 	// the sky's shown time (the calendar plus lyud.SkyHourOffset), so the windows and the sun agree
 	FDateTime Now = UGameCalendar::NowIn(World);
-	float SunAlt = -10.f;
+	// no sky in the level: a rough day from the calendar's hour (not night all day long)
+	float SunAlt = (Now.GetHour() >= 7 && Now.GetHour() < 20) ? 10.f : -10.f;
 	TActorIterator<ALyudSky> It(GetWorld());
 	if (It)
 	{
@@ -372,20 +374,10 @@ void ALyudCityWindows::UseSchedule()
 	Refresh();
 }
 
-int32 ALyudCityWindows::NumLit() const
-{
-	int32 N = 0;
-	for (const FWindow& W : Windows)
-	{
-		N += W.bLit ? 1 : 0;
-	}
-	return N;
-}
-
 bool ULyudCityWindowsSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
+	return World && !LyudWorld::IsFrontEnd(World) && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
 }
 
 void ULyudCityWindowsSubsystem::OnWorldBeginPlay(UWorld& InWorld)

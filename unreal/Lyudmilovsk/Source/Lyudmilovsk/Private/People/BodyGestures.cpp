@@ -560,12 +560,33 @@ namespace LyudGesture
 			TurnDeg(Pose, N.Key, Y, -G.HeadRoll * N.Value);
 		}
 		const int32 Anchors[3] = { B.Pelvis, B.Spine[2], B.Head };
+		// the fingers close toward the palm, knuckle by knuckle; the thumb comes across
+		auto CloseFingers = [&Pose, &B](int32 S, float Amount)
+		{
+			FVector Fd, Pn;
+			if (Amount > 0.02f && PalmFrame(Pose, B, S, Fd, Pn))
+			{
+				const FVector Axis = FVector::CrossProduct(Fd, Pn).GetSafeNormal();
+				static const float Bend[3] = { 50.f, 60.f, 35.f };
+				for (int32 F = 0; F < 12; F++)
+				{
+					TurnDeg(Pose, B.Finger[S][F], Axis, Bend[F % 3] * Amount);
+				}
+				for (int32 J = 0; J < 3; J++)
+				{
+					TurnDeg(Pose, B.Thumb[S][J], Fd, (S == 0 ? -1.f : 1.f) * 14.f * Amount);
+				}
+			}
+		};
 		for (int32 S = 0; S < 2; S++)
 		{
 			const FLyudArmGoal& A = G.Arm[S];
 			const int32 AnchorBone = Anchors[FMath::Min<int32>(A.Anchor, 2)];
+			const float Fist = FMath::Clamp(G.Fist[S], 0.f, 1.f);
 			if (A.Weight < 0.003f || B.Arm[S][0] == INDEX_NONE || B.Arm[S][1] == INDEX_NONE || B.Arm[S][2] == INDEX_NONE || AnchorBone == INDEX_NONE)
 			{
+				// no goal for this arm: only a hand holding something in the clip's swing closes on it (a leash)
+				CloseFingers(S, Fist);
 				continue;
 			}
 			const float W = FMath::Clamp(A.Weight, 0.f, 1.f);
@@ -598,20 +619,7 @@ namespace LyudGesture
 			const FVector WantPn = (A.Palm - WantFd * FVector::DotProduct(A.Palm, WantFd)).GetSafeNormal(UE_SMALL_NUMBER, PnTurned);
 			const float Roll = W * FMath::Atan2((float)FVector::DotProduct(FVector::CrossProduct(PnTurned, WantPn), WantFd), (float)FVector::DotProduct(PnTurned, WantPn));
 			TurnCS(Pose, Ha, FQuat(WantFd, Roll) * Q1);
-			// the fingers close toward the palm, knuckle by knuckle; the thumb comes across
-			if (A.Curl * W > 0.02f && PalmFrame(Pose, B, S, Fd, Pn))
-			{
-				const FVector Axis = FVector::CrossProduct(Fd, Pn).GetSafeNormal();
-				static const float Bend[3] = { 50.f, 60.f, 35.f };
-				for (int32 F = 0; F < 12; F++)
-				{
-					TurnDeg(Pose, B.Finger[S][F], Axis, Bend[F % 3] * A.Curl * W);
-				}
-				for (int32 J = 0; J < 3; J++)
-				{
-					TurnDeg(Pose, B.Thumb[S][J], Fd, (S == 0 ? -1.f : 1.f) * 14.f * A.Curl * W);
-				}
-			}
+			CloseFingers(S, FMath::Max(A.Curl * W, Fist));
 		}
 	}
 }

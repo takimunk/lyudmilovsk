@@ -3,12 +3,14 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudPets.generated.h"
 
 class AActor;
 class UMaterialInstanceDynamic;
 class UStaticMesh;
 class UStaticMeshComponent;
+class USkeletalMeshComponent;
 
 /**
  * Animals that live with the town's people (docs/animals.md "With people", backlog item 46). The behaviour is the animals'
@@ -28,18 +30,19 @@ class UStaticMeshComponent;
  *    cats beg at the market's fish stalls while a fishmonger stands there (a scrap now and then, or a "shoo"), cleaners and
  *    the watchman send a cat out of their way, and the flats' cats keep their sills by the weather (FWorld::Weather).
  *
- * Nothing is saved: the pets are made from pets.json after the animals' life has started, at the end of its list, so the
+ * Only Maru's journal days and cooldowns are saved ("Pets"): the pets are made from pets.json after the animals' life has started, at the end of its list, so the
  * strays' ids (and the friendships saved by them) stay as they were. Console: lyud.Pets.Report, lyud.Pets.Walk <n> (the
  * n-th owner goes out with the dog now), lyud.Pets.Hedgehogs (they come out now, wherever the clock is).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudPets : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudPets : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
 public:
 	static ULyudPets* Get(const UObject* WorldContext);
 
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(ULyudPets, STATGROUP_Tickables); }
@@ -62,9 +65,13 @@ private:
 		int32 Animal = -1;
 		int32 Person = -1;
 		FVector LastAt = FVector::ZeroVector;
+		FVector Vel = FVector::ZeroVector;     // the owner's velocity, eased (the town's life may step them unevenly)
 		bool bOut = false;
 		double NextTalk = 0.0;
 		int32 AskedDay = -1;        // the day the owner last said no
+		// the owner's shown body and its skeletal mesh, as last found (TickDogs: not a component search per dog per tick)
+		TWeakObjectPtr<const AActor> MeshBody;
+		TWeakObjectPtr<const USkeletalMeshComponent> BodyMesh;
 	};
 	struct FCat
 	{
@@ -96,8 +103,12 @@ private:
 	/** Cleaners and the watchman, and the activities at which they send a cat out of the way. */
 	TArray<int32> Shooers;
 	TArray<int32> ShooActs;
-	/** The journal's lines about Maru's moments: the day each was last written. */
-	TMap<FString, int32> MaruNoted;
+	/** The journal's lines about Maru's moments: the day each was last written (saved: once a day survives a load). */
+	UPROPERTY(SaveGame) TMap<FString, int32> MaruNoted;
+	/** Maru's wait-up and gift cooldowns (s left, FAnimal::NoWait/NoGift), copied at save and given back to her after a load. */
+	UPROPERTY(SaveGame) float MaruNoWait = 0.f;
+	UPROPERTY(SaveGame) float MaruNoGift = 0.f;
+	bool bMaruRestore = false;
 	double NextTownCats = 0.0;
 	double NextShooSay = 0.0;
 	TArray<FDog> Dogs;
@@ -116,6 +127,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<AActor> Holder;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Leashes;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Hogs;
+	/** Each hedgehog's waddle, 0..1: eased in and out as it starts and stops shuffling. */
+	TArray<float> HogWaddle;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> HogMesh;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> HogBall;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> Cylinder;

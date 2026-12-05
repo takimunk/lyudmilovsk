@@ -75,20 +75,10 @@
   "en": "{0} of {1}",
   "ja": "{1}回中{0}回"
  },
- "city.proc.status.step": {
-  "ru": "Шаг {0} из {1}",
-  "en": "Step {0} of {1}",
-  "ja": "{1}段階中{0}"
- },
  "city.proc.walked": {
   "ru": "Ушёл с процедуры, не дождавшись конца. В книжке ничего не отметили.",
   "en": "I walked out before the end. Nothing was marked in the book.",
   "ja": "最後まで待たずに出てきた。手帳には何もつかなかった。"
- },
- "city.proc.result": {
-  "ru": "Итог",
-  "en": "How it went",
-  "ja": "結果"
  },
  "city.san.p.pump.title": {
   "ru": "Бювет: минеральная вода",

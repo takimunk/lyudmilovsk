@@ -81,21 +81,21 @@
     {
      "k": "city.cafe.tel.n1",
      "h": [
-      21,
+      20,
       6
      ]
     },
     {
      "k": "city.cafe.tel.n2",
      "h": [
-      21,
+      20,
       6
      ]
     },
     {
      "k": "city.cafe.tel.n3",
      "h": [
-      21,
+      20,
       6
      ]
     }
@@ -146,7 +146,7 @@
      "k": "city.cafe.esp.e1",
      "h": [
       17,
-      21
+      8
      ]
     },
     {
@@ -155,15 +155,9 @@
       17,
       21
      ]
-    },
-    {
-     "k": "city.cafe.esp.n",
-     "h": [
-      21,
-      8
-     ]
     }
-   ]
+   ],
+   "closed": "tarelka_espresso_closed"
   },
   "tarelka_ledge": {
    "prompt": "city.act.look_out.prompt",
@@ -386,7 +380,7 @@
    "lines": [
     {
      "k": "city.cafe.cook.mon",
-     "d": "mon"
+     "d": "mon,sun"
     },
     {
      "k": "city.cafe.cook.tue",
@@ -407,12 +401,9 @@
     {
      "k": "city.cafe.cook.sat",
      "d": "sat"
-    },
-    {
-     "k": "city.cafe.cook.sun",
-     "d": "sun"
     }
-   ]
+   ],
+   "closed": "ask_cook_closed"
   },
   "tarelka_crate": {
    "like": "read_misc",
@@ -564,6 +555,37 @@
     {
      "k": "city.cafe.painting.5",
      "once": true
+    }
+   ]
+  },
+  "ask_cook_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.cafe.cook.sun",
+     "d": "sun"
+    },
+    {
+     "k": "city.closed.cafe.bar"
+    }
+   ]
+  },
+  "tarelka_espresso_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.cafe.esp.n",
+     "h": [
+      21,
+      8
+     ]
+    },
+    {
+     "k": "city.closed.cafe.machine"
     }
    ]
   }
@@ -1070,11 +1092,11 @@
    },
    {
     "id": "cafe.ck.kefir",
+    "quest": "cafe_kefir.bring",
     "k": "city.ask.cafe.ck.kefir",
     "lines": [
      "city.ask.cafe.ck.kefir.1"
     ],
-    "heard": "cafe.ck.sour",
     "gives": {
      "collect": "staff/tarelka"
     }

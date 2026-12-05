@@ -1,4 +1,5 @@
 #include "Sea/LyudBeach.h"
+#include "../World/LyudDrawDistance.h"
 
 #include "Audio/LyudSoundscape.h"
 #include "BeachModel.h"
@@ -17,12 +18,14 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "NpcDialogue.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
 #include "Plants/GameCalendar.h"
@@ -32,7 +35,6 @@
 #include "Sea/Tide.h"
 #include "Sky/LyudSky.h"
 #include "Styling/CoreStyle.h"
-#include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #include "UI/LyudUIStyle.h"
 #include "Weather/LyudWeather.h"
@@ -306,6 +308,8 @@ void ULyudBeachBook::Reset()
 	CastleWork = CastleWorn = 0.f;
 	PickDay = 0;
 	Picked.Reset();
+	SearchDay = 0;
+	Searched.Reset();
 	bCastleHelped = bCastlePaperFlag = false;
 	SwimWins = SoldRoubles = 0;
 }
@@ -491,6 +495,19 @@ void ULyudBeach::MakeProps()
 	CastleMeshes.Add(AddShape(CastleRoot, Cube, Sand, FVector(0.f, -30.f, 8.f), FVector(0.6f, 0.07f, 0.16f)));
 	CastleMeshes.Add(AddShape(CastleRoot, Cylinder, Wood, FVector(0.f, 0.f, 53.f), FVector(0.012f, 0.012f, 0.24f)));
 	CastleMeshes.Add(AddShape(CastleRoot, Cube, Red, FVector(5.f, 0.f, 61.f), FVector(0.1f, 0.006f, 0.06f)));
+	// Draw distances, once (still hidden, so nothing is remade on the render thread): a stone or a shell on the sand is
+	// lost to the eye past 40 m (16 m on Low, r.ViewDistanceScale 0.4), the castle, a metre across, past 120 m (48 m on
+	// Low). Every piece of the castle gets the same distance so it never comes apart at the edge of sight. The swim's posts
+	// and buoys and the swimmers' caps keep none: they are watched across the water.
+	LyudDraw::Apply(StoneMesh.Get(), 4000.f);
+	for (UStaticMeshComponent* Find : FindMeshes)
+	{
+		LyudDraw::Apply(Find, 4000.f);
+	}
+	for (UStaticMeshComponent* Piece : CastleMeshes)
+	{
+		LyudDraw::Apply(Piece, 12000.f);
+	}
 
 	// the summer visitors' swimming caps in the buoy swim (white, yellow, blue rubber caps; moved only while a swim is on)
 	for (const FLinearColor Cap : { FLinearColor(0.85f, 0.85f, 0.82f), FLinearColor(0.85f, 0.65f, 0.05f), FLinearColor(0.08f, 0.25f, 0.65f) })
@@ -614,6 +631,12 @@ void ULyudBeach::Tick(float DeltaTime)
 	ALyudSea* Sea = SeaActor.Get();
 	if (!Hero || !Sea || !Sea->IsDepthReady())
 	{
+		// a bird is flown off the sand: the beach's line ("throw", "pick up") does not stay on the screen
+		if (!LastPrompt.IsEmpty())
+		{
+			LastPrompt = FText::GetEmpty();
+			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this)) { UI->SetPrompt(this, FText::GetEmpty()); }
+		}
 		return;
 	}
 	if (SayLeft > 0.f && (SayLeft -= DeltaTime) <= 0.f && Hud.IsValid())
@@ -632,7 +655,8 @@ void ULyudBeach::Tick(float DeltaTime)
 	{
 		UpdateStone(*Sea, DeltaTime);
 	}
-	if (NearSouvenir >= 0 && Offer > 0 && !PC->IsMoveInputIgnored() && PC->WasInputKeyJustPressed(EKeys::Y))
+	const ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(this);
+	if (NearSouvenir >= 0 && Offer > 0 && !PC->IsMoveInputIgnored() && !(ScreenUI && ScreenUI->IsOpen()) && PC->WasInputKeyJustPressed(EKeys::Y))
 	{
 		Sell();
 	}
@@ -651,13 +675,18 @@ void ULyudBeach::Tick(float DeltaTime)
 		const FVector Eye = Hero->GetActorLocation();
 		for (int32 I = 0; I < Posts.Num() && I * 2 + 1 < BuoyMeshes.Num(); ++I)
 		{
-			if (Posts[I].bPlaced && FVector::DistSquared2D(Eye, Posts[I].Buoy) < FMath::Square(25000.f) && BuoyMeshes[I * 2])
+			FPost& Post = Posts[I];
+			if (Post.bPlaced && FVector::DistSquared2D(Eye, Post.Buoy) < FMath::Square(25000.f) && BuoyMeshes[I * 2])
 			{
-				bool bOk = false;
-				const float Ground = Sea->GroundZ(Posts[I].Buoy.X, Posts[I].Buoy.Y, bOk);
-				const float Z = FMath::Max(Sea->SurfaceZ(Posts[I].Buoy), bOk ? Ground + 25.f : -1.e9f);
-				BuoyMeshes[I * 2]->SetWorldLocation(FVector(Posts[I].Buoy.X, Posts[I].Buoy.Y, Z));
-				BuoyMeshes[I * 2 + 1]->SetWorldLocation(FVector(Posts[I].Buoy.X, Posts[I].Buoy.Y, Z + 45.f));
+				// the bed does not move: one trace for it, not one a frame
+				if (!Post.bBuoyGround && (Post.BuoyGroundRetry -= DeltaTime) <= 0.f)
+				{
+					Post.BuoyGroundRetry = 1.f;
+					Post.BuoyGroundZ = Sea->GroundZ(Post.Buoy.X, Post.Buoy.Y, Post.bBuoyGround);
+				}
+				const float Z = FMath::Max(Sea->SurfaceZ(Post.Buoy), Post.bBuoyGround ? Post.BuoyGroundZ + 25.f : -1.e9f);
+				BuoyMeshes[I * 2]->SetWorldLocation(FVector(Post.Buoy.X, Post.Buoy.Y, Z));
+				BuoyMeshes[I * 2 + 1]->SetWorldLocation(FVector(Post.Buoy.X, Post.Buoy.Y, Z + 45.f));
 			}
 		}
 	}
@@ -1241,14 +1270,15 @@ void ULyudBeach::Search()
 		return;
 	}
 	const int32 Day = LyudBeachImpl::DayOf(UGameCalendar::NowIn(GetWorld()));
-	if (Day != TriesDay)
+	// kept in the book: a load does not give a picked-over spot its stones again (nor take back the day's searching)
+	if (Day != Book->SearchDay)
 	{
-		TriesDay = Day;
-		Tries.Reset();
+		Book->SearchDay = Day;
+		Book->Searched.Reset();
 	}
 	// a spot is three metres of shingle; seven stones and it is picked over for the day
 	const int32 CellX = FMath::FloorToInt32(Shore.Feet.X / 300.f), CellY = FMath::FloorToInt32(Shore.Feet.Y / 300.f);
-	int32& Try = Tries.FindOrAdd((static_cast<uint64>(static_cast<uint32>(CellX)) << 32) | static_cast<uint32>(CellY));
+	int32& Try = Book->Searched.FindOrAdd(static_cast<int64>((static_cast<uint64>(static_cast<uint32>(CellX)) << 32) | static_cast<uint32>(CellY)));
 	if (Try >= 7)
 	{
 		Say(LyudText::Get(TEXT("beach.search.empty")));
@@ -1502,6 +1532,22 @@ void ULyudBeach::Pick(int32 Index)
 
 // ------------------------------------------------------------------ the keys
 
+namespace LyudBeachImpl
+{
+	/** The stone is skipped by the right hand: not while it holds something (a bottle, food, a rod, a reel, the diary). */
+	bool StoneHandFreeOf(const AHeroCharacter& Hero)
+	{
+		const UHeroReachComponent* Reach = Hero.FindReach();
+		return !Hero.IsHandTaken() && !(Reach && (Reach->IsBusy() || Reach->HoldWeight() > 0.f));
+	}
+}
+
+bool ULyudBeach::TakesG() const
+{
+	const ULyudBeachBook* Book = ULyudBeachBook::Get(this);
+	return bSwinging || (Book && Shore.bOnSand && Shore.bWaterAhead && !bFlying && Book->Stones.Num() > 0);
+}
+
 void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerController& PC, float Dt)
 {
 	ULyudBeachBook* Book = ULyudBeachBook::Get(this);
@@ -1515,6 +1561,8 @@ void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerControl
 		return;
 	}
 	const bool bCanAct = Shore.bOnSand;
+	const ULyudInventoryUI* KeysUI = ULyudInventoryUI::Get(this);
+	const bool bScreenUp = KeysUI && KeysUI->IsOpen();     // a page or a screen up: its keys, not the shore's
 	const float ToCastle = Book->bCastle ? FVector::Dist(Book->CastleAt, Shore.Feet) : 1.e9f;
 	const bool bAtCastle = Book->bCastle && ToCastle < LyudBeachImpl::CastleReachCm && Book->CastleWork < LyudBeach::CastleStages;
 
@@ -1540,7 +1588,8 @@ void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerControl
 			}
 		}
 	}
-	else if (bCanAct && Shore.bWaterAhead && !bFlying && Book->Stones.Num() > 0 && PC.WasInputKeyJustPressed(EKeys::G))
+	else if (bCanAct && !bScreenUp && Shore.bWaterAhead && !bFlying && Book->Stones.Num() > 0 && PC.WasInputKeyJustPressed(EKeys::G)
+		&& LyudBeachImpl::StoneHandFreeOf(Hero))
 	{
 		bSwinging = true;
 		SwingHeld = 0.f;
@@ -1558,7 +1607,8 @@ void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerControl
 		}
 		return;
 	}
-	if (PC.WasInputKeyJustPressed(EKeys::E) && bCanAct)
+	// (E shared with the people about: not while one is being talked to)
+	if (bCanAct && !bScreenUp && ANpcTalkDirector::UsePressed(&PC))
 	{
 		if (NearFind >= 0)
 		{

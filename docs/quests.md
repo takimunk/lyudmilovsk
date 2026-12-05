@@ -34,6 +34,8 @@ rest (the speakers are in `localization/voice.json`); `tools/check_localization.
 - A stage is done when all its objectives are; the next begins, or the quest ends. `need` counts (default 1); `place`
   (a `map.json` place) puts the marker on the map.
 - A quest begins by `auto_start`, by `start_on` (an event), by another stage's `reward.start`, or `Quest.Start`.
+  A save made before a quest was added to a `reward.start` list begins it on load when the save has already finished
+  that stage (no reward is paid again), so a chain grown later still reaches old saves.
 - An event that a **later** stage waits for finishes the stages before it: steps done out of order never leave a quest
   stuck. Two limits: a `talk` never skips ahead ("ask, do, come back and tell" quests talk to the same person twice),
   and in a side quest nothing skips over a stage that has a `talk` or `bring` objective (what is said there is the
@@ -54,10 +56,10 @@ rest (the speakers are in `localization/voice.json`); `tools/check_localization.
 | `talk <Npc>` | a conversation starts (`<Npc>` = the dialogue id, the body's name: `Owner`, `Sorokin_oleg`) | `UNpcDialogueSubsystem` |
 | `talk <resident key>` | a talk with a townsperson opens (`t_sokolov_ilya`, the keys of townsfolk.json; docs/town_talk.md "A talk"). Their quest lines are strings `line.<resident key>.<quest>.<stage>.<n>`, not npc_dialogue.txt sections | `ULyudFriends` |
 | `leave_computer`, `walk` | the hero got up; took his first steps | the club computer, the game screen |
-| `reach <place>` | came within a place's radius (as the hero or as a bird) | `ULyudQuests::UpdatePosition` |
+| `reach <place>` | came within a place's radius (as the hero or as a bird; the map's footpaths are inked as walked on foot only) | `ULyudQuests::UpdatePosition` |
 | `get`, `use`, `wear <item>`; `have <item>` | pocket changes; `have` counts what is in the pocket | `ULyudInventory` |
 | `bring <item>@<Npc>` | a talk with that person while the pocket holds `need` of the item: they are taken | `ULyudQuests` (on `talk`) |
-| `eat <item>` | food or drink finished: a diner's dish to the last bite, food from the hand, a bottle (`use` is sent for anything that leaves the pocket, a dish that is ordered too) | `ULyudBiteSubsystem`, `ULyudFoodSubsystem` |
+| `eat <item>` | food or drink finished: a diner's dish to the last bite, food from the hand, a bottle (`use` is sent for anything that leaves the pocket; a diner dish sends `get` once when bought and `use` once with its `eat`: the order, the plate and the hand move it silently) | `ULyudBiteSubsystem`, `ULyudFoodSubsystem` |
 | `fish_caught <fish item>` | a fish landed on the rod | `ULyudFishing` |
 | `kite <what>` | the hero's kite: `flown` (20 s in the air), `high` (30 m over the hand), `landed`, `helper_launch`, `loop`, `eight`, `low_pass` (a stunt kite's), `rescue` (a caught kite got down); docs/kites.md "Quests" | `ULyudKiteFlying` |
 | `photo <place \| maru \| resident key>` | a film was developed (at the photo studio or by the hero in a darkroom) with a frame taken at that map place, or with a sharp frame of the dog Maru (`maru`) or of that resident (the people sim's key, `FPersonInfo::Key`: `t_liepa_klaus`); the town's quests check the target against `map.json`, `maru` and the keys of `PeopleData/people.json` and `townsfolk.json` (`interiors.py` `photo_subjects`, `quest_audit.py`, questsim). A quest that ends by showing the print (`ask <topic>.done`) puts `"no_skip": true` on its photo stage, or the showing would jump over it (questsim checks this) | the film camera (`Private/Photo/LyudPhoto.cpp`) |
@@ -97,7 +99,10 @@ the voice of a line is found by its key.
   apart from the plain talk (its own first time, its own `.again`). A variant without `.again` lines is a word for the
   moment: said once, then the plain talk and its hints go on. It needs a plain line of the same stage to stand in for,
   and it must carry whatever the plain talk tells the player to do.
-- A quest's live stage always comes before asides and after-talks, wherever they are written in the section. A variant
+- A quest's live stage always comes before asides and after-talks, wherever they are written in the section, and of
+  the live ones a quest that this very talk moves on (it begins the quest, its stage waits for a `talk` with this person,
+  or a `bring` to them is in the pocket: `ULyudQuests::TalkMoves`) comes before one whose stage only waits for something
+  else (`owner_supper`'s "buy" hint no longer hides `tq2_whiteear`'s ask). A variant
   that holds for ever (`done:<quest>`) needs its own `.again` lines if the plain talk has some (the checker says so). Sun
   conditions: `low` is sunrise and the hour and a half before sunset too; on 20 October `night` begins about 17:50, so a
   `night` variant is only heard from people who are still out then.
@@ -130,7 +135,8 @@ the voice of a line is found by its key.
   people say nothing; kept in the save as the flag `remark.<id>`. News takes a moment to go round: a remark is ready once
   the hero has been out of its reach (1.5 × `within_m`) while its stage holds, so nobody comments on a deed the second it is
   done beside them (`"at_once": true` for the one who speaks as the stage begins). Not through a wall, one voice at a
-  time, and a talk (E) cuts a remark short.
+  time, and a talk (E) cuts a remark short. The flag is set once its last line is begun: a remark cut short earlier (a
+  talk, the person out of sight, a quest reaction of theirs) is said again after the hero has been away and comes near.
 - `"diary": "<string key>"` on a remark or on a listener's reaction: the hero's diary (J) gets that line when it is heard
   (a reaction's once, the first time; `"note"` in this file is only the author's comment). Keys `journal.heard.<id>`, the hero's own voice, first person, not voiced.
 - Anything else a scene needs to say: `ULyudQuestDirector::Say(person, lines)`.
@@ -269,7 +275,7 @@ What writing them showed:
   pocket be handed over by that same talk (chain_met, then `bring`); so the ukha waits for a fresh `cook ukha` (Lange has a
   line for a bowl already in the pocket). The jam keeps `have` (the neighbour's jar is fair): a jar already carried is taken
   by the talk that ends `tq2_whiteear`, without the jam's lines.
-- **Three quests share the owner.** If two of his are on a talk stage at once, the first written (`tq2_whiteear`, then
+- **Three quests share the owner.** If two of his are on a talk stage at once (both moved on by the talk), the first written (`tq2_whiteear`, then
   `tq2_jam`, then `tq2_plant`; `owner_supper` before them all) is said and the other's talk passes unheard; every journal
   entry after a talk repeats the whole errand. Nika (`tq_request`, which her first talk begins) and Zotov (`overdue_journal`,
   `tq_log`) the same.
@@ -285,6 +291,65 @@ What writing them showed:
 Not checked in the engine: written and proven with the offline tools only (`check_quest_talk.py`, `quest_talk_reach.py`,
 questsim, `check_devdata.py`, `quest_audit.py`).
 
+## The coast quests
+
+Three small sequels that send the hero to the Aton coast (docs/south.md), whose places no quest used. Each is begun by the
+reward of a story person's quest the player already finishes, and the talk that pays that reward now ends with the ask (one
+line added to it), so the request is heard, not only read. Data and words only: no new item, event or code.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `aya_coast` «Вода для акварели» | `painter_views` (Aya) | reach `devils_stone` + `old_orchard` + `spring_ravine` (`no_skip`); `have water` (an empty bottle filled at the spring); `bring water@Nishimura_aya` | the spring trail | 30 rubles, a postcard |
+| `sorokin_falcon` «Сапсан над камышами» | `autumn_count` (Sorokin) | reach `coast_bunker` + `cliff_lookout` (`no_skip`: where the peregrine perches by day); reach `bird_hide` (at sunset, by the journal); tell Sorokin | the cliff walk, the hide | 20 rubles, 5 mealworms |
+| `lange_mouth` «Рыба у устья» | `tq2_ukha` (Lange) | reach `cliff_stair`; reach `brook_mouth` (`no_skip`, so a fish caught elsewhere does not count); `fish_caught *`; tell Lange | the stair, the mouth | 30 rubles, 10 worms |
+
+The `no_skip` stages keep the walk honest: water carried from the pump room, a fish from the pier or a pass by the hide on
+the way to town would otherwise jump over the places. Dev blocks land on the south's teleports (`Dev/teleports/south.json`)
+or go to the person. Not checked in the engine: proven with `check_quest_talk.py`, `quest_talk_reach.py`, questsim,
+`check_devdata.py`; the new lines are not voiced yet.
+
+## The promenade quests
+
+`tools/city/quest_coverage.py` lists the town places and map places no quest stage sends the player to, richest first (a
+`do` at one of the place's things, a `visit`, a `reach`/`photo`, a talk or `bring` to someone who works there; an act found
+at more than four places, like sitting or the clock, covers nothing). The promenade's barber's, dumpling bars, beer bars,
+souvenir shops and kiosk 3 at the bus stop had 14 to 17 things each and no quest. Four content-file quests
+(`tools/city/content/x_prom_quests.json`, words in `strings/x_prom_quests.json`, merged by `interiors.py`) use them. Each
+begins on a board or rack read in the place, sends the player to a second place where it fits, and ends at a staff
+counter (`needs_staff`: the barber, the cook, the bartender, the seller). Dev blocks are written by `interiors.py`.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `prom_good_news` «Стрижка за новость» | `do pu_barber_book` (the appointment book: "free to anyone who brings good news") | `do take_daily_paper` (`no_skip`); `have daily_paper` + `do pu_barber_chat` (`no_skip`); `do haircut` | a kiosk's paper rack, the barber's | 40 rubles (the haircut back) |
+| `prom_double_cream` «Двойная сметана» | `do pu_dumpling_jar` (the tips jar's note: five out of five gets double sour cream) | `do pu_dumpling_rolling` (`no_skip`); `win pu_dumpling_toss` (`no_skip`); `do pu_dumpling_chat` | a dumpling bar | 10 rubles, a portion of pelmeni |
+| `prom_recount` «Перепроверка» | `do pu_beer_league` (the league board: the fishermen want a recount) | `do pu_fish_chat` + `have dried_fish` (`no_skip`); `have dried_fish` + `do pu_beer_chat` | a fish shop (7-15, Mon-Sat), a beer bar (from 14) | 15 rubles, a Baikal |
+| `prom_postcard` «Открытка на вертушку» | `do pu_souvenir_spinner` (the rack of guests' postcards: none from Lyudmilovsk) | `have postcard` + `do xk3_stamp` (`no_skip`: the "Matches" stamp at kiosk 3 is the postmark); `have postcard` + `do pu_souvenir_chat` | kiosk 3, a souvenir shop | 10 rubles, a badge |
+
+The `no_skip` stages stop the last step (the haircut, the cook, the bartender, the seller) from jumping over the errand.
+Still uncovered after them: the hero's room (`P-HOME`, its own mechanics), the promenade board and light, the soda
+machines, the street carts, and the map places with no quest yet (`alley`, `europa_hatch`, `mayak_station`, ...).
+
+### The small quests
+
+Three more content-file quests (`tools/city/content/x_small_quests.json`, words in `strings/x_small_quests.json`) for the
+hero's room, the promenade poster and light, and the street carts. A soda machine's acts stand at six places, so
+quest_coverage counts them as generic and the machines stay "uncovered"; the soda round sends the player to them anyway.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `room_settle` «Обжиться» | `do myroom_map` (the coast map, the only thing on the walls) | `do myroom_place`; `do hot_plate` + `do myroom_pot`; `do record_player` + `do myroom_switch` | the hero's room | 10 rubles, a postcard |
+| `soda_round` «Сироп по расписанию» | `do soda_plain` (an old man at the machine: the syrup changes daily) | `do pev_poster` (`no_skip`: the pencilled syrup days); `do soda_syrup` ×3 (`no_skip`); `do pev_light` | the promenade poster, any soda machines, the evening light | 10 rubles |
+| `street_hot_day` «Жаркий день» | `do buy_street_kvass` (the barrel's vendor: take her friend at the cart a mug) | `do buy_street_kvass` + `have kvass` (`no_skip`); `have kvass` + `do buy_street_icecream` (`no_skip`); `do street_dominoes` | the kvass barrel, the ice-cream cart (hot days), the yard's domino table (evenings) | 6 rubles, an eskimo |
+
+### The season quest
+
+One content-file quest (`tools/city/content/x_season_quests.json`, words in `strings/x_season_quests.json`) for the
+seasonal places: each stage waits for its season (`no_skip`, so the year goes in order).
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `yard_seasons` «Круглый год во дворе» | `do take_daily_paper` (the front page announces the subbotnik) | `do street_whitewash` (the third Saturday of April, 9-13); `do pev_band_listen` (a summer Sunday, 15-17); `do street_rake` (20 September to 15 November, mornings) | the subbotnik, the brass band, the leaf piles | 10 rubles |
+
 ## Townsfolk as quest people
 
 Since the town's talk (docs/town_talk.md "A talk"), any of the ~900 townsfolk can give a quest or take part in one: E on a
@@ -299,7 +364,8 @@ greeting (`ULyudFriends::OpenTalk`), at most eight lines in all:
 | `...<stage>.if.<word>.<n>` | once, instead of the plain lines, while the word holds: `rain` `snow` `fog` `cold` `warm` `wet` `night` `low` `cloudy` `clear` `day` `morning` (5-12) `afternoon` (12-17) `evening` (17-23) (`ULyudTownTalkSubsystem::NowHolds`, the first in that order wins). It counts as the first talk too, so it must carry the errand |
 | `line.<resident>.<quest>.done.<n>` | once, after the quest is done |
 
-What was said is kept as quest flags `tcq.<resident>.<quest>.<stage>[.if.<word>]`. Remarks (`quest_scenes.json`) take a
+What was said is kept as quest flags `tcq.<resident>.<quest>.<stage>[.if.<word>]`, set as the last of a group's lines
+that fit is on the page: lines past the eighth, or a talk left before they were shown, are said on the next talk. Remarks (`quest_scenes.json`) take a
 resident's key as `person` like a story person's. A dev block reaches a resident with `"exec": ["Quest.GoToPerson <key>"]`.
 
 **Findable.** A resident is a good quest person only if their day brings them to one place at known hours on most days,

@@ -1,0 +1,200 @@
+{
+ "_doc": "The promenade's small quests (docs/quests.md \"The promenade quests\"): the barber's, the dumpling bars, the beer bars, the souvenir shops and kiosk 3 at the bus stop were rich places no quest stage sent the player to (tools/city/quest_coverage.py). Each begins on a board or rack read in the place (do <act>), sends the player to a second place where it fits, and ends at the staff's counter (needs_staff). Words: strings/x_prom_quests.json.",
+ "quests": [
+  {
+   "id": "prom_good_news",
+   "kind": "side",
+   "start_on": {
+    "event": "do",
+    "target": "pu_barber_book"
+   },
+   "stages": [
+    {
+     "id": "paper",
+     "no_skip": true,
+     "objectives": [
+      {
+       "id": "take",
+       "event": "do",
+       "target": "take_daily_paper"
+      }
+     ]
+    },
+    {
+     "id": "news",
+     "no_skip": true,
+     "objectives": [
+      {
+       "id": "paper",
+       "event": "have",
+       "target": "daily_paper"
+      },
+      {
+       "id": "tell",
+       "event": "do",
+       "target": "pu_barber_chat"
+      }
+     ]
+    },
+    {
+     "id": "chair",
+     "objectives": [
+      {
+       "id": "cut",
+       "event": "do",
+       "target": "haircut"
+      }
+     ],
+     "reward": {
+      "rubles": 40
+     }
+    }
+   ]
+  },
+  {
+   "id": "prom_double_cream",
+   "kind": "side",
+   "start_on": {
+    "event": "do",
+    "target": "pu_dumpling_jar"
+   },
+   "stages": [
+    {
+     "id": "pinch",
+     "no_skip": true,
+     "objectives": [
+      {
+       "id": "pinch",
+       "event": "do",
+       "target": "pu_dumpling_rolling"
+      }
+     ]
+    },
+    {
+     "id": "toss",
+     "no_skip": true,
+     "dev": {
+      "time": "11:00"
+     },
+     "objectives": [
+      {
+       "id": "five",
+       "event": "win",
+       "target": "pu_dumpling_toss"
+      }
+     ]
+    },
+    {
+     "id": "claim",
+     "objectives": [
+      {
+       "id": "cook",
+       "event": "do",
+       "target": "pu_dumpling_chat"
+      }
+     ],
+     "reward": {
+      "rubles": 10,
+      "items": {
+       "pelmeni_portion": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "prom_recount",
+   "kind": "side",
+   "start_on": {
+    "event": "do",
+    "target": "pu_beer_league"
+   },
+   "stages": [
+    {
+     "id": "fish",
+     "no_skip": true,
+     "objectives": [
+      {
+       "id": "monger",
+       "event": "do",
+       "target": "pu_fish_chat"
+      },
+      {
+       "id": "roach",
+       "event": "have",
+       "target": "dried_fish"
+      }
+     ]
+    },
+    {
+     "id": "back",
+     "objectives": [
+      {
+       "id": "roach2",
+       "event": "have",
+       "target": "dried_fish"
+      },
+      {
+       "id": "bar",
+       "event": "do",
+       "target": "pu_beer_chat"
+      }
+     ],
+     "reward": {
+      "rubles": 15,
+      "items": {
+       "drink_baikal": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "prom_postcard",
+   "kind": "side",
+   "start_on": {
+    "event": "do",
+    "target": "pu_souvenir_spinner"
+   },
+   "stages": [
+    {
+     "id": "card",
+     "no_skip": true,
+     "objectives": [
+      {
+       "id": "card",
+       "event": "have",
+       "target": "postcard"
+      },
+      {
+       "id": "stamp",
+       "event": "do",
+       "target": "xk3_stamp"
+      }
+     ]
+    },
+    {
+     "id": "rack",
+     "objectives": [
+      {
+       "id": "card2",
+       "event": "have",
+       "target": "postcard"
+      },
+      {
+       "id": "seller",
+       "event": "do",
+       "target": "pu_souvenir_chat"
+      }
+     ],
+     "reward": {
+      "rubles": 10,
+      "items": {
+       "badge": 1
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudFountain.generated.h"
 
 class UMaterialInstanceDynamic;
@@ -84,7 +85,7 @@ private:
 
 /** Puts the fountain's water in when the outdoor map starts (lyud.Fountain 0: not at all). */
 UCLASS()
-class LYUDMILOVSK_API ULyudFountainSubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudFountainSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

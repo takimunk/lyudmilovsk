@@ -1,9 +1,11 @@
 #include "Photo/LyudPhoto.h"
+#include "LyudPlayer.h"
 
 #include "Animals/AnimalLife.h"
 #include "Audio/LyudSoundscape.h"
 #include "Birds/BirdBook.h"
 #include "Birds/BirdLife.h"
+#include "Birds/BirdSpecies.h"
 #include "Camera/PlayerCameraManager.h"
 #include "City/LyudCityThings.h"
 #include "Components/SceneCaptureComponent2D.h"
@@ -39,6 +41,7 @@
 #include "Sky/LyudSky.h"
 #include "Sky/LyudSunset.h"
 #include "Sea/LyudSea.h"
+#include "Sea/LyudSwim.h"
 #include "Styling/CoreStyle.h"
 #include "TextureResource.h"
 #include "UI/LyudDiaryStyle.h"
@@ -68,6 +71,16 @@ namespace LyudPhotoDetail
 	constexpr float ShutterSeconds = 0.35f;
 	/** Subjects further than this are dots on a 50 mm frame, cm. */
 	constexpr float BirdReach = 2500.f, AnimalReach = 3000.f, PersonReach = 1500.f;
+	/** A bird fills the same share of the frame at a distance that grows with its wings: BirdReach holds for a
+	 * BirdReachSpanCm bird (a pigeon) and smaller; an eagle or a swan still reads as a bird up to BirdReachMaxScale times as far. */
+	constexpr float BirdReachSpanCm = 60.f, BirdReachMaxScale = 4.f;
+
+	float BirdReachFor(FName SpeciesId)
+	{
+		const FBirdSpecies* PhotoBirdRow = UBirdSpeciesLibrary::Find(SpeciesId);
+		const float PhotoBirdScale = PhotoBirdRow ? FMath::Clamp(PhotoBirdRow->WingspanCm / BirdReachSpanCm, 1.f, BirdReachMaxScale) : 1.f;
+		return BirdReach * PhotoBirdScale;
+	}
 	/** People this near know they are being photographed. */
 	constexpr float PoseReach = 800.f;
 	constexpr int32 AlbumPerPage = 4;
@@ -95,16 +108,6 @@ namespace LyudPhotoDetail
 	FString Wide(const std::string& Text)
 	{
 		return FString(UTF8_TO_TCHAR(Text.c_str()));
-	}
-
-	AHeroCharacter* HeroOf(const UWorld* World, APlayerController** OutPC = nullptr)
-	{
-		APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
-		if (OutPC)
-		{
-			*OutPC = PC;
-		}
-		return PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
 	}
 
 	/** The finder: the world dimmed round the bright frame lines, the frame's corners, the dark of the shutter. */
@@ -135,6 +138,7 @@ namespace LyudPhotoDetail
 			const float FrameW = FMath::Min(FrameH * 1.5f, Size.X * 0.94f);
 			const FVector2f A((Size.X - FrameW) * 0.5f, (Size.Y - FrameH) * 0.5f);
 			const FVector2f B(A.X + FrameW, A.Y + FrameH);
+			// Looked up per paint, not cached in a static: FCoreStyle::SetStyle / a style reset can replace the set and free its brushes.
 			const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
 			const FLinearColor Dim(0.f, 0.f, 0.f, 0.62f * K);
 			auto Box = [&](const FVector2f& At, const FVector2f& BoxSize, const FLinearColor& Color, int32 OnLayer)
@@ -437,6 +441,11 @@ void ULyudPhoto::Deinitialize()
 		Capture->DestroyComponent();
 		Capture = nullptr;
 	}
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: no hook into a world that is gone
+		Saves->OnNewGame.RemoveAll(this);
+	}
 	Super::Deinitialize();
 }
 
@@ -639,10 +648,23 @@ void ULyudPhoto::EnsureOverlay()
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
 					SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 26)).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f))
-					.Text_Lambda([Self]
+					.Text_Lambda([Self, Cache = MakeShared<LyudPhotoDetail::FFinderTextCache>()]
 					{
-						return Self.IsValid() && Self->InDarkroom()
-							? LyudText::Get(FString::Printf(TEXT("ui.photo.dark.bath.%d"), Self->DarkroomBath())) : FText::GetEmpty();
+						if (!Self.IsValid() || !Self->InDarkroom())
+						{
+							return FText::GetEmpty();
+						}
+						// The bath changes a few times a session: build its key and look it up only when it (or the language) does.
+						const int32 Bath = Self->DarkroomBath();
+						const FString& Lang = LyudText::Language();
+						if (!Cache->bValid || Cache->FocusKey != Bath || Cache->Lang != Lang)
+						{
+							Cache->Text = LyudText::Get(FString::Printf(TEXT("ui.photo.dark.bath.%d"), Bath));
+							Cache->bValid = true;
+							Cache->FocusKey = Bath;
+							Cache->Lang = Lang;
+						}
+						return Cache->Text;
 					})
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 14)
@@ -671,7 +693,9 @@ void ULyudPhoto::EnsureOverlay()
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
-					SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f, 0.85f)).Text(LyudText::Get(TEXT("ui.photo.dark.hint")))
+					// read as it is drawn: the overlay outlives a change of the language
+					SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f, 0.85f))
+					.Text_Lambda([Self] { return Self.IsValid() && Self->InDarkroom() ? LyudText::Get(TEXT("ui.photo.dark.hint")) : FText::GetEmpty(); })
 				]
 			]
 		];
@@ -723,7 +747,7 @@ void ULyudPhoto::Tick(float DeltaTime)
 {
 	UWorld* World = GetWorld();
 	APlayerController* PC = nullptr;
-	AHeroCharacter* Hero = LyudPhotoDetail::HeroOf(World, &PC);
+	AHeroCharacter* Hero = LyudPlayer::FirstHero(World, &PC);
 	if (!PC)
 	{
 		return;
@@ -731,7 +755,8 @@ void ULyudPhoto::Tick(float DeltaTime)
 
 	if (Album.IsValid())
 	{
-		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q))
+		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q)
+			|| PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
 			CloseAlbum();
 		}
@@ -739,7 +764,14 @@ void ULyudPhoto::Tick(float DeltaTime)
 		{
 			const int32 Step = (PC->WasInputKeyJustPressed(EKeys::D) || PC->WasInputKeyJustPressed(EKeys::Right) ? 1 : 0)
 				- (PC->WasInputKeyJustPressed(EKeys::A) || PC->WasInputKeyJustPressed(EKeys::Left) ? 1 : 0);
-			if (Step != 0)
+			// the page's words are baked in when it is built: a change of the language builds it again
+			static FString AlbumLang;
+			const bool bLangChanged = AlbumLang != LyudText::Language();
+			if (bLangChanged)
+			{
+				AlbumLang = LyudText::Language();
+			}
+			if (Step != 0 || bLangChanged)
 			{
 				// ShowAlbumPage holds the page to what there is
 				AlbumPage = FMath::Max(0, AlbumPage + Step);
@@ -779,7 +811,11 @@ void ULyudPhoto::Tick(float DeltaTime)
 
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const bool bFree = Hero && !(UI && UI->IsOpen()) && !UGameplayStatics::IsGamePaused(World);
-	if (!bFree)
+	// on a bicycle or leading one (the hands on the bars), on a ladder's rungs or in the water the camera stays down (asked only
+	// while it is up or V goes); seated (a bench, a cabin, a boat) it works
+	const bool bAskBody = Hero && (bRaised || PC->WasInputKeyJustPressed(EKeys::V));
+	const bool bBodyBusy = bAskBody && Hero->IsHandTaken();
+	if (!bFree || bBodyBusy)
 	{
 		bRaised = false;
 	}
@@ -862,7 +898,7 @@ bool ULyudPhoto::Shoot()
 {
 	UWorld* World = GetWorld();
 	APlayerController* PC = nullptr;
-	AHeroCharacter* Hero = LyudPhotoDetail::HeroOf(World, &PC);
+	AHeroCharacter* Hero = LyudPlayer::FirstHero(World, &PC);
 	if (!Hero || !PC || !PC->PlayerCameraManager || !bRaised || Raise < 0.9f || Dark > 0.f)
 	{
 		return false;
@@ -956,15 +992,24 @@ void ULyudPhoto::LookThrough(const AHeroCharacter& Hero, const FVector& Eye, con
 	// birds
 	if (const UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this))
 	{
-		int32 Looked = 0;
-		for (const int32 Id : Birds->FindBirdsNear(Eye, LyudPhotoDetail::BirdReach))
+		int32 Looked = 0, Scanned = 0;
+		for (const int32 Id : Birds->FindBirdsNear(Eye, LyudPhotoDetail::BirdReach * LyudPhotoDetail::BirdReachMaxScale))
 		{
 			FBirdLifeInfo Info;
+			if (++Scanned > 600)
+			{
+				break;
+			}
+			// small birds beyond their own reach are dots: skipped before they use up the looks
+			if (!Birds->GetBird(Id, Info) || FVector::DistSquared(Info.Location, Eye) > FMath::Square(LyudPhotoDetail::BirdReachFor(Info.SpeciesId)))
+			{
+				continue;
+			}
 			if (++Looked > 60)
 			{
 				break;
 			}
-			if (Birds->GetBird(Id, Info) && InFrame(Info.Location, Dist) && Seen(Info.Location))
+			if (InFrame(Info.Location, Dist) && Seen(Info.Location))
 			{
 				Add(TEXT("bird:") + Info.SpeciesId.ToString(), PhotoModel::Sharpness(FocusM, Dist / 100.f, HeroSpeed, float(Info.Velocity.Size()) / 100.f), Dist, true);
 			}
@@ -1230,7 +1275,7 @@ void ULyudPhoto::HandOut(const PhotoModel::FDeveloped& Got)
 			Things->GiveStamp(LyudPhotoDetail::Wide(Stamp));
 		}
 	}
-	const AHeroCharacter* Hero = LyudPhotoDetail::HeroOf(World);
+	const AHeroCharacter* Hero = LyudPlayer::FirstHero(World);
 	if (ULyudBirdBook* Book = ULyudBirdBook::Get(this))
 	{
 		for (const std::string& Species : Got.Birds)

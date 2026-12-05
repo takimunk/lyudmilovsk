@@ -113,6 +113,11 @@ private:
 	TSharedRef<SWidget> MakeMenuBar();
 	TSharedRef<SWidget> MakeIcons();
 	TSharedRef<SWidget> MakeSystemMenu();
+	/** The menu bar clock's minute of the day (0..1439), the number Clock() prints. */
+	int32 ClockMinutes() const;
+	/** The menu bar clock's words and the minute they show: the bar asks every frame, the words change once a minute. */
+	mutable int32 ShownClockMinute = -1;
+	mutable FText ShownClock;
 
 	FVector2D ScreenSize;
 	FName ProfileName;
@@ -128,4 +133,6 @@ private:
 	/** Programs to focus once they are on screen (Slate cannot focus a widget before its first paint). */
 	TWeakPtr<SWidget> PendingFocus;
 	int32 PendingFocusFrames = 0;
+	/** Frames a pending focus waited for the keyboard to be the OS's. */
+	int32 PendingFocusTries = 0;
 };

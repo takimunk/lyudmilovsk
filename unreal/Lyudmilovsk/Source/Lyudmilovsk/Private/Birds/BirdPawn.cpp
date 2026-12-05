@@ -1,4 +1,6 @@
 #include "Birds/BirdPawn.h"
+#include "LyudSimUnits.h"
+#include "LyudMath.h"
 
 #include "BirdAir.h"
 #include "BirdBio.h"
@@ -33,6 +35,7 @@
 #include "InputActionValue.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
+#include "LyudInventory.h"
 #include "Sound/SoundBase.h"
 
 #if __has_include("Animals/AnimalLife.h")
@@ -46,7 +49,7 @@ namespace
 {
 	TAutoConsoleVariable<int32> CVarHeadSteer(TEXT("lyud.Bird.HeadSteer"), 0, TEXT("1: tilting your head (AirPods) banks the bird."));
 	TAutoConsoleVariable<int32> CVarChase(TEXT("lyud.Bird.ChaseCam"), 0, TEXT("1: watch the player bird from behind (recordings, checks)."));
-	TAutoConsoleVariable<int32> CVarBirdPawnFreeze(TEXT("lyud.Bird.Freeze"), 0, TEXT("1: the player bird holds still in the air, wings and tail still move (pictures)."));
+	TAutoConsoleVariable<int32> CVarFreeze(TEXT("lyud.Bird.Freeze"), 0, TEXT("1: the player bird holds still in the air, wings and tail still move (pictures)."));
 	TAutoConsoleVariable<float> CVarChaseYaw(TEXT("lyud.Bird.ChaseYaw"), 0.f, TEXT("Chase camera: degrees round the bird from behind."));
 	TAutoConsoleVariable<float> CVarChasePitch(TEXT("lyud.Bird.ChasePitch"), 12.f, TEXT("Chase camera: degrees above the bird."));
 	TAutoConsoleVariable<float> CVarChaseDist(TEXT("lyud.Bird.ChaseDist"), 1.f, TEXT("Chase camera: distance scale."));
@@ -66,7 +69,7 @@ namespace
 	constexpr double PairWindow = 0.07;
 	/** A button held this long pulls its wing in. */
 	constexpr float TuckAfter = 0.18f;
-	constexpr float BirdPawnNearClip = 0.3f;
+	constexpr float NearClip = 0.3f;
 
 	BirdFlight::EStyle StyleOf(EBirdFlightStyle S)
 	{
@@ -80,9 +83,7 @@ namespace
 		default: return BirdFlight::EStyle::Flapping;
 		}
 	}
-	FVector BirdPawnToCm(const BirdFlight::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
-	BirdFlight::V3 BirdPawnToM(const FVector& V) { return BirdFlight::V3(V.X / 100.0, V.Y / 100.0, V.Z / 100.0); }
-	float BirdPawnEase(float T) { T = FMath::Clamp(T, 0.f, 1.f); return T * T * (3.f - 2.f * T); }
+	BirdFlight::V3 ToM(const FVector& V) { return BirdFlight::V3(V.X / 100.0, V.Y / 100.0, V.Z / 100.0); }
 }
 
 ABirdPawn::ABirdPawn()
@@ -191,7 +192,7 @@ void ABirdPawn::Setup(FName InSpecies, const FVector& Location, float Yaw, const
 
 	BodyRot = FRotator(0.f, Yaw, 0.f);
 	*Flight = BirdFlight::FState();
-	Flight->Vel = BirdPawnToM(VelocityCm);
+	Flight->Vel = ToM(VelocityCm);
 	if (bStanding)
 	{
 		Mode = EBirdMode::Ground;
@@ -205,7 +206,7 @@ void ABirdPawn::Setup(FName InSpecies, const FVector& Location, float Yaw, const
 		Mode = EBirdMode::Air;
 		SetActorLocation(Location);
 	}
-	Flight->Pos = BirdPawnToM(GetActorLocation());
+	Flight->Pos = ToM(GetActorLocation());
 	UpdateBody(0.f);
 	UpdateHead(FBirdControls(), 0.f);
 }
@@ -242,7 +243,7 @@ void ABirdPawn::SkipArrival()
 			bDescendFirst = false;
 			TakeOff();
 			const FVector Fwd = FRotator(0.f, BodyRot.Yaw, 0.f).Vector();
-			Flight->Vel = BirdPawnToM((Fwd * 1.3f + FVector(0, 0, 0.6f)) * 100.f);
+			Flight->Vel = ToM((Fwd * 1.3f + FVector(0, 0, 0.6f)) * 100.f);
 			TakeoffAssist = 0.25f;
 			bAutoDescend = true;
 		}
@@ -324,7 +325,7 @@ bool ABirdPawn::IsHeadTracked() const
 
 FVector ABirdPawn::GetVelocityCm() const
 {
-	return Mode == EBirdMode::Swimming ? SwimVel : BirdPawnToCm(Mode == EBirdMode::Air ? Flight->Ground : BirdFlight::V3());
+	return Mode == EBirdMode::Swimming ? SwimVel : LyudSimUnits::ToUE(Mode == EBirdMode::Air ? Flight->Ground : BirdFlight::V3());
 }
 
 float ABirdPawn::GetAirspeed() const
@@ -345,6 +346,12 @@ void ABirdPawn::ReadControls(float Dt, FBirdControls& C)
 		Script.Peck = Script.Call = false;
 		LookDeg = Script.Look;
 		Script.Look = FVector2D::ZeroVector;
+		MouseLook = FVector2D::ZeroVector;
+	}
+	else if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this); PC && UI && UI->IsOpen())
+	{
+		// the diary (K, J, M) or a page held open over the flight: its clicks and keys are the page's, not the wings',
+		// R's or E's (a click on a page flapped a wing, R on it ended the flight); the bird glides on meanwhile
 		MouseLook = FVector2D::ZeroVector;
 	}
 	else if (PC)
@@ -748,7 +755,7 @@ void ABirdPawn::StepAir(const FBirdControls& InC, float Dt)
 		BirdFlight::Step(P, In, Wind, *Flight, Dt / N);
 		In.ClickL = In.ClickR = false;
 	}
-	if (CVarBirdPawnFreeze.GetValueOnGameThread())
+	if (CVarFreeze.GetValueOnGameThread())
 	{
 		// posing for pictures: the wings and tail move, the bird stays where it is
 		Flight->Pos = Before.Pos;
@@ -774,12 +781,12 @@ void ABirdPawn::StepAir(const FBirdControls& InC, float Dt)
 
 	// move with the collision sphere; land on what is under or ahead, bounce off the rest
 	FHitResult Hit;
-	const FVector Delta = BirdPawnToCm(Flight->Ground) * Dt;
+	const FVector Delta = LyudSimUnits::ToUE(Flight->Ground) * Dt;
 	SetActorLocation(Loc + Delta, true, &Hit, ETeleportType::None);
 	if (Hit.bBlockingHit)
 	{
 		const FVector Nrm = Hit.ImpactNormal;
-		const FVector V = BirdPawnToCm(Flight->Vel) / 100.f;
+		const FVector V = LyudSimUnits::ToUE(Flight->Vel) / 100.f;
 		const float Into = -FVector::DotProduct(V, Nrm);
 		const float Speed = V.Size();
 		if (Hit.bStartPenetrating)
@@ -795,7 +802,7 @@ void ABirdPawn::StepAir(const FBirdControls& InC, float Dt)
 		{
 			// too fast into something: knocked out of the sky
 			FVector Out = V - Nrm * (1.4f * FVector::DotProduct(V, Nrm));
-			Flight->Vel = BirdPawnToM(Out * 30.f);
+			Flight->Vel = ToM(Out * 30.f);
 			Stun = 2.f;
 			Ruffle = 1.f;
 			Jolt = 1.f;
@@ -806,7 +813,7 @@ void ABirdPawn::StepAir(const FBirdControls& InC, float Dt)
 			// a knock: bounce off, lose most of the speed, a moment's daze
 			FVector Out = V - Nrm * (1.4f * FVector::DotProduct(V, Nrm));
 			Out *= 0.45f;
-			Flight->Vel = BirdPawnToM(Out * 100.f);
+			Flight->Vel = ToM(Out * 100.f);
 			Stun = FMath::Clamp(Into / 8.f, 0.25f, 0.8f);
 			Ruffle = 1.f;
 			Jolt = FMath::Clamp(Into / 6.f, 0.3f, 1.f);
@@ -850,14 +857,15 @@ void ABirdPawn::StepAir(const FBirdControls& InC, float Dt)
 		FHitResult Ground;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdStuck), false, this);
 	IgnoreWater(Q);
-		if (GetWorld()->LineTraceSingleByChannel(Ground, GetActorLocation(), GetActorLocation() - FVector(0, 0, Body->StandHeight() + 20.f), ECC_Visibility, Q))
+		// (through a cabin, the train, a boat or a person under it: set down on one, the bird stood in the air once it moved on)
+		if (FBirdPerches::TraceStill(GetWorld(), Ground, GetActorLocation(), GetActorLocation() - FVector(0, 0, Body->StandHeight() + 20.f), Q))
 		{
 			StuckTime = 0.f;
 			Land(Ground.ImpactPoint, Ground.ImpactNormal);
 			return;
 		}
 	}
-	Flight->Pos = BirdPawnToM(GetActorLocation());
+	Flight->Pos = ToM(GetActorLocation());
 }
 
 void ABirdPawn::FindLandingSpot(float InFlare)
@@ -868,18 +876,17 @@ void ABirdPawn::FindLandingSpot(float InFlare)
 		return;
 	}
 	const FVector Start = GetActorLocation();
-	const FVector V = BirdPawnToCm(Flight->Ground);
+	const FVector V = LyudSimUnits::ToUE(Flight->Ground);
 	const float Speed = V.Size();
 	const FVector Dir = Speed > 30.f ? V / Speed : BodyRot.Vector();
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdLanding), false, this);
 	IgnoreWater(Q);
 	FHitResult Hit;
-	// along the path, then a little below it
+	// along the path, then a little below it (never onto something that moves on: a cabin, the train, a boat, a person)
 	const float Reach = FMath::Clamp(Speed * 1.2f, 300.f, 1500.f);
 	for (const FVector& D : { Dir, (Dir + FVector(0, 0, -0.6f)).GetSafeNormal(), FVector(0, 0, -1) })
 	{
-		if (GetWorld()->SweepSingleByChannel(Hit, Start, Start + D * Reach, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(Collision->GetScaledSphereRadius()), Q)
-			&& Hit.ImpactNormal.Z > 0.6f)
+		if (FBirdPerches::TraceStill(GetWorld(), Hit, Start, Start + D * Reach, Q) && Hit.ImpactNormal.Z > 0.6f)
 		{
 			LandingSpot = Hit.ImpactPoint;
 			bLandingSpot = true;
@@ -915,8 +922,8 @@ void ABirdPawn::TakeOff()
 	bAnchored = false;
 	bHopping = false;
 	// a jump with the legs, then beats
-	Flight->Vel = BirdPawnToM((Fwd * 0.9f + FVector(0, 0, 1.8f)) * 100.f);
-	Flight->Pos = BirdPawnToM(GetActorLocation() + FVector(0, 0, 1.f));
+	Flight->Vel = ToM((Fwd * 0.9f + FVector(0, 0, 1.8f)) * 100.f);
+	Flight->Pos = ToM(GetActorLocation() + FVector(0, 0, 1.f));
 	SetActorLocation(GetActorLocation() + FVector(0, 0, 1.f));
 	TakeoffAssist = 0.6f;
 	AssistClock = 0.f;
@@ -943,6 +950,7 @@ void ABirdPawn::StepGround(const FBirdControls& C, float Dt)
 	const float Stride = FMath::Max(Row ? Row->StrideCm : 5.f, 3.f);
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdGround), false, this);
 	IgnoreWater(Q);
+	const FVector FeetBefore = Feet;
 
 	if (!Move.IsNearlyZero())
 	{
@@ -1005,8 +1013,8 @@ void ABirdPawn::StepGround(const FBirdControls& C, float Dt)
 		else if (!bHopping && Feet.Z > WaterZ(Feet) + 1.f)
 		{
 			Mode = EBirdMode::Air;
-			Flight->Vel = BirdPawnToM(Move * 50.f);
-			Flight->Pos = BirdPawnToM(GetActorLocation());
+			Flight->Vel = ToM(Move * 50.f);
+			Flight->Pos = ToM(GetActorLocation());
 			return;
 		}
 		if (Feet.Z < WaterZ(Feet))
@@ -1014,9 +1022,24 @@ void ABirdPawn::StepGround(const FBirdControls& C, float Dt)
 			Feet.Z = WaterZ(Feet);
 			bHopping = false;
 		}
+		// walked out past the shallows: the feet were held on the sea's surface and the bird walked on across the open
+		// sea; a swimmer swims from here, a land bird stays at the water's edge
+		if (Feet.Z <= WaterZ(Feet) + 1.f && IsWaterBelow(Feet))
+		{
+			if (bSwims)
+			{
+				EnterSwim(Feet);
+				return;
+			}
+			if (!IsWaterBelow(FeetBefore))
+			{
+				Feet = FeetBefore;
+				HopVel.X = HopVel.Y = 0.f;
+			}
+		}
 	}
 	SetActorLocation(Feet + FVector(0, 0, Body->StandHeight()));
-	Flight->Pos = BirdPawnToM(GetActorLocation());
+	Flight->Pos = ToM(GetActorLocation());
 }
 
 // ------------------------------------------------------------------ body and head
@@ -1066,11 +1089,6 @@ void ABirdPawn::UpdateBody(float Dt)
 	Pose.TailFan = FMath::Clamp(FMath::Max3(Flare, FMath::Abs((float)S.Bank) * 0.5f, Slow * 0.7f), 0.f, 1.f) * (1.f - Fold);
 	Pose.Ruffle = Ruffle;
 	Body->ApplyPose(Pose, Time);
-}
-
-float ABirdPawn::TrackedBlend() const
-{
-	return TrackWeight;
 }
 
 void ABirdPawn::UpdateHead(const FBirdControls& C, float Dt)
@@ -1159,7 +1177,7 @@ FMinimalViewInfo ABirdPawn::BirdView() const
 	const float Speed = Mode == EBirdMode::Air ? BirdFlight::Speed(*Flight) : 0.f;
 	V.FOV = CVarFov.GetValueOnGameThread() + CVarSpeedFov.GetValueOnGameThread() * FMath::Clamp((float)((Speed - Params->Cruise) / FMath::Max(1.0, Params->MaxSpeed - Params->Cruise)), 0.f, 1.f)
 		+ CVarTurnFov.GetValueOnGameThread() * LookWiden;
-	V.PerspectiveNearClipPlane = BirdPawnNearClip;
+	V.PerspectiveNearClipPlane = NearClip;
 	if (bFirstPersonBody && OutsideBody && bInsideView)
 	{
 		// the eye exactly where the head bone has it this frame (the camera updates after the body's pose)
@@ -1191,7 +1209,36 @@ FMinimalViewInfo ABirdPawn::ChaseView() const
 void ABirdPawn::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 {
 	const bool bChase = CVarChase.GetValueOnGameThread() != 0;
-	const FMinimalViewInfo Bird = bChase ? ChaseView() : BirdView();
+	FMinimalViewInfo Bird = bChase ? ChaseView() : BirdView();
+	if (UWorld* W = GetWorld(); W && !bChase)
+	{
+		// the eye sits ahead of and above the body's collision sphere: face to a wall, or the neck stretched up under an
+		// eave on a perch, the camera went into it and looked through; it stays on this side (people are looked past)
+		FCollisionQueryParams EyeQ(SCENE_QUERY_STAT(BirdEye), false, this);
+		if (OutsideBody)
+		{
+			EyeQ.AddIgnoredActor(OutsideBody.Get());
+		}
+		IgnoreWater(EyeQ);
+		for (int32 K = 0; K < 3; K++)
+		{
+			FHitResult Wall;
+			if (!W->SweepSingleByChannel(Wall, GetActorLocation(), Bird.Location, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(1.f), EyeQ))
+			{
+				break;
+			}
+			if (const APawn* InWay = Cast<APawn>(Wall.GetActor()))
+			{
+				EyeQ.AddIgnoredActor(InWay);
+				continue;
+			}
+			if (!Wall.bStartPenetrating)
+			{
+				Bird.Location = Wall.Location;
+			}
+			break;
+		}
+	}
 	OutResult = Bird;
 	float Inside = bChase ? 0.f : 1.f;
 	if (Mode == EBirdMode::Arriving || Mode == EBirdMode::Leaving)
@@ -1200,13 +1247,13 @@ void ABirdPawn::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 		const FMinimalViewInfo& A = TransFrom;
 		const FMinimalViewInfo& B = bIn ? Bird : TransTo;
 		const float T = FMath::Clamp(TransT / TransDur, 0.f, 1.f);
-		const float E = BirdPawnEase(T);
+		const float E = LyudMath::Smooth01(T);
 		// an arc: up over the ground in proportion to the distance, so a long way back never cuts through a hill
 		const float Dist = FVector::Dist(A.Location, B.Location);
 		const FVector Mid = (A.Location + B.Location) * 0.5f + FVector(0, 0, FMath::Min(Dist * 0.22f, 4000.f) + 10.f);
 		const FVector P = FMath::Lerp(FMath::Lerp(A.Location, Mid, E), FMath::Lerp(Mid, B.Location, E), E);
 		// the view turns early and settles: the eye finds the target first
-		const float R = BirdPawnEase(FMath::Clamp(T * 1.35f, 0.f, 1.f));
+		const float R = LyudMath::Smooth01(FMath::Clamp(T * 1.35f, 0.f, 1.f));
 		OutResult.Location = P;
 		// yaw and pitch turn separately, so the horizon stays level all the way (a quaternion slerp between
 		// two views rolls through a Dutch tilt)
@@ -1214,7 +1261,7 @@ void ABirdPawn::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 		                              A.Rotation.Yaw + FRotator::NormalizeAxis(B.Rotation.Yaw - A.Rotation.Yaw) * R,
 		                              FMath::Lerp(FRotator::NormalizeAxis(A.Rotation.Roll), FRotator::NormalizeAxis(B.Rotation.Roll), R));
 		OutResult.FOV = FMath::Lerp(A.FOV, B.FOV, E);
-		OutResult.PerspectiveNearClipPlane = FMath::Lerp(bIn ? 4.f : BirdPawnNearClip, bIn ? BirdPawnNearClip : 4.f, E);
+		OutResult.PerspectiveNearClipPlane = FMath::Lerp(bIn ? 4.f : NearClip, bIn ? NearClip : 4.f, E);
 		const float ToEye = FVector::Dist(P, Head->GetComponentLocation());
 		Inside = ToEye < Body->BodyRadius() * 2.5f ? 1.f : 0.f;
 	}
@@ -1387,7 +1434,7 @@ bool ABirdPawn::IsWaterBelow(const FVector& At) const
 void ABirdPawn::EnterSwim(const FVector& At)
 {
 	Mode = EBirdMode::Swimming;
-	SwimVel = BirdPawnToCm(Flight->Vel) * FVector(0.25f, 0.25f, 0.f);
+	SwimVel = LyudSimUnits::ToUE(Flight->Vel) * FVector(0.25f, 0.25f, 0.f);
 	Flight->Vel = BirdFlight::V3();
 	Flight->BurstL = Flight->BurstR = 0;
 	Flare = 0.f;
@@ -1408,7 +1455,7 @@ void ABirdPawn::StepSwim(const FBirdControls& C, float Dt)
 		TakeOff();
 		TakeoffAssist = 0.6f + RunUp;
 		const FVector Fwd = FRotator(0.f, BodyRot.Yaw, 0.f).Vector();
-		Flight->Vel = BirdPawnToM((Fwd * (RunUp > 0.f ? 1.5f : 1.f) + FVector(0, 0, RunUp > 0.f ? 0.3f : 1.6f)) * 100.f);
+		Flight->Vel = ToM((Fwd * (RunUp > 0.f ? 1.5f : 1.f) + FVector(0, 0, RunUp > 0.f ? 0.3f : 1.6f)) * 100.f);
 		return;
 	}
 	const FRotator Aim = Controller ? Controller->GetControlRotation() : BodyRot;
@@ -1434,7 +1481,7 @@ void ABirdPawn::StepSwim(const FBirdControls& C, float Dt)
 		return;
 	}
 	SetActorLocation(Feet + FVector(0, 0, Body->StandHeight() * 0.35f));
-	Flight->Pos = BirdPawnToM(GetActorLocation());
+	Flight->Pos = ToM(GetActorLocation());
 }
 
 void ABirdPawn::SetFate(EBirdFate F)
@@ -1546,5 +1593,5 @@ void ABirdPawn::DevTeleport(const FVector& At)
 	}
 	Flight->Vel = BirdFlight::V3();
 	SetActorLocation(At, false, nullptr, ETeleportType::TeleportPhysics);
-	Flight->Pos = BirdPawnToM(GetActorLocation());
+	Flight->Pos = ToM(GetActorLocation());
 }

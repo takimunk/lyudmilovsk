@@ -3,6 +3,7 @@
 // Content/Localization/reading (tools/reading/build_reading.py).
 
 #include "Books/LyudReading.h"
+#include "LyudStr.h"
 
 #include "Books/LyudBooks.h"
 #include "Books/ReadingModel.h"
@@ -10,6 +11,7 @@
 #include "City/LyudCityThings.h"
 #include "City/LyudPublicSpaces.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Festival/LyudFestival.h"
@@ -37,8 +39,6 @@ DEFINE_LOG_CATEGORY_STATIC(LogLyudReading, Log, All);
 
 namespace LyudReadingImpl
 {
-	FString Str(const std::string& S) { return UTF8_TO_TCHAR(S.c_str()); }
-	std::string Std(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
 	FString WorkOf(const FString& Key)
 	{
 		FString Lang, Work;
@@ -85,9 +85,9 @@ void ULyudReading::LoadData()
 	FString Json;
 	const FString Path = FPaths::ProjectContentDir() / TEXT("Reading/reading.json");
 	std::string Error;
-	if (!FFileHelper::LoadFileToString(Json, *Path) || !LyudReading::LoadClub(LyudReadingImpl::Std(Json), Club->D, Error))
+	if (!FFileHelper::LoadFileToString(Json, *Path) || !LyudReading::LoadClub(LyudStr::Std(Json), Club->D, Error))
 	{
-		UE_LOG(LogLyudReading, Warning, TEXT("Reading: %s: %s (python3 tools/reading/build_reading.py)"), *Path, *LyudReadingImpl::Str(Error));
+		UE_LOG(LogLyudReading, Warning, TEXT("Reading: %s: %s (python3 tools/reading/build_reading.py)"), *Path, *LyudStr::Str(Error));
 		Club.Reset();
 		return;
 	}
@@ -153,11 +153,15 @@ bool ULyudReading::CanReadHere(FText* Why, float* Bright, bool bWhileOpen) const
 
 void ULyudReading::SetPrompt(int32 What)
 {
-	if (What == PromptShown)
+	// the line is made again when the language changes under it (else it stays in the old one until it goes)
+	static FString ShownLang;
+	const FString& Lang = LyudText::Language();
+	if (What == PromptShown && (What == 0 || ShownLang == Lang))
 	{
 		return;
 	}
 	PromptShown = What;
+	ShownLang = Lang;
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->SetPrompt(this, What == 1 ? LyudText::Get(TEXT("reading.prompt.read")) : What == 2 ? LyudText::Get(TEXT("reading.club.join")) : FText::GetEmpty());
@@ -256,7 +260,7 @@ void ULyudReading::TickSeated(AHeroCharacter* Hero, APlayerController* PC)
 
 FString ULyudReading::ClubBook(const FDateTime& When) const
 {
-	return Club ? LyudReadingImpl::Str(Club->BookOf(When.GetMonth())) : FString();
+	return Club ? LyudStr::Str(Club->BookOf(When.GetMonth())) : FString();
 }
 
 bool ULyudReading::ClubSitsNow() const
@@ -328,7 +332,7 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 	TArray<TPair<int32, AActor*>, TInlineAllocator<8>> Seated;
 	for (const LyudReading::FMember& M : Club->D.Members)
 	{
-		const int32 Id = People->FindPerson(LyudReadingImpl::Str(M.Key));
+		const int32 Id = People->FindPerson(LyudStr::Str(M.Key));
 		if (!Sim || Id < 0 || Id >= (int32)Sim->People.size())
 		{
 			continue;
@@ -363,7 +367,7 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 		for (int32 Try = 0; Try < Club->NumLines(); ++Try, ++Turn)
 		{
 			const LyudReading::FMember* M = Club->MemberOf(Club->SpeakerRole(Turn));
-			const int32 Id = M ? People->FindPerson(LyudReadingImpl::Str(M->Key)) : -1;
+			const int32 Id = M ? People->FindPerson(LyudStr::Str(M->Key)) : -1;
 			const TPair<int32, AActor*>* Who = Seated.FindByPredicate([Id](const TPair<int32, AActor*>& S) { return S.Key == Id; });
 			if (Who)
 			{
@@ -401,7 +405,9 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 	const FString Month = FString::Printf(TEXT("%04d-%02d"), Now.GetYear(), Now.GetMonth());
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudBookScreen* Screen = ULyudBookScreen::Get(World);
-	const bool bFree = !(UI && UI->IsOpen()) && !(Screen && Screen->IsOpen());
+	// a door in view takes the E: the club's offer steps aside (else one press opened the door and joined the talk)
+	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
+	const bool bFree = !(UI && UI->IsOpen()) && !(Screen && Screen->IsOpen()) && !(Doors && Doors->DoorInView());
 	if (Books && bFree && HeroLine < 0 && !Books->ClubMonths.Contains(Month) && HeroReadThisMonth(Work))
 	{
 		SetPrompt(2);
@@ -416,7 +422,7 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 			{
 				// the librarian (else whoever is there) asks him in
 				const LyudReading::FMember* Lib = Club->MemberOf("librarian");
-				const int32 LibId = Lib ? People->FindPerson(LyudReadingImpl::Str(Lib->Key)) : -1;
+				const int32 LibId = Lib ? People->FindPerson(LyudStr::Str(Lib->Key)) : -1;
 				const TPair<int32, AActor*>* Who = Seated.FindByPredicate([LibId](const TPair<int32, AActor*>& S) { return S.Key == LibId; });
 				Talk->SayLine(Who ? Who->Value : Seated[0].Value, TEXT("line.town.bookclub_welcome"), Who ? LibId : Seated[0].Key);
 			}
@@ -478,11 +484,11 @@ void ULyudReading::StepSlow()
 	}
 	for (FLyudBookAdvice& A : Books->Advice)
 	{
-		if (A.bAnswered || Today < A.Day + Club->ReplyDelay(LyudReadingImpl::Std(A.Work), LyudReadingImpl::Std(A.Friend)))
+		if (A.bAnswered || Today < A.Day + Club->ReplyDelay(LyudStr::Std(A.Work), LyudStr::Std(A.Friend)))
 		{
 			continue;
 		}
-		const int32 N = Club->Opinion(LyudReadingImpl::Std(A.Work), LyudReadingImpl::Std(A.Friend));
+		const int32 N = Club->Opinion(LyudStr::Std(A.Work), LyudStr::Std(A.Friend));
 		if (Letters->PostTownLetter(FString::Printf(TEXT("book_advice_%s_%s"), *A.Friend, *A.Work), A.Friend,
 			FString::Printf(TEXT("reading.friend.opinion.%d"), N), { LyudReadingImpl::TitleArg(A.Work) }))
 		{
@@ -493,8 +499,54 @@ void ULyudReading::StepSlow()
 
 // ------------------------------------------------------------------------------------------------ advice, the paper
 
+bool ULyudReading::IsClubBook(const FString& Work) const
+{
+	return Club && Club->IsClubBook(LyudStr::Std(Work));
+}
+
+FString ULyudReading::StandInKey(const FString& Work, const FString& Lang) const
+{
+	ULyudBooks* Books = ULyudBooks::Get(GetWorld());
+	if (!Books)
+	{
+		return FString();
+	}
+	return LyudStr::Str(LyudReading::FClub::StandInBy(LyudStr::Std(Work), LyudStr::Std(Lang),
+		[Books](const std::string& Key) { return Books->Find(LyudStr::Str(Key)) != nullptr; }));
+}
+
+FText ULyudReading::StandInNote(const FString& Work, bool bShort) const
+{
+	if (!IsClubBook(Work))
+	{
+		return FText::GetEmpty();
+	}
+	const FString& UiLang = LyudText::Language();
+	const FString Key = StandInKey(Work, UiLang);
+	FString KeyLang, KeyWork;
+	if (Key.IsEmpty() || !Key.Split(TEXT("/"), &KeyLang, &KeyWork) || KeyLang == UiLang)
+	{
+		return FText::GetEmpty();
+	}
+	const FString LangIn = LyudText::Get(TEXT("reading.lang_in.") + KeyLang).ToString();
+	return LyudText::Get(bShort ? TEXT("reading.desk.stand_in_short") : TEXT("reading.desk.stand_in"), { FStringFormatArg(LangIn) });
+}
+
 FText ULyudReading::Advice() const
 {
+	FString Pick;
+	const FText Line = AdviceLine(Pick);
+	const FText StandInLine = Pick.IsEmpty() ? FText::GetEmpty() : StandInNote(Pick);
+	if (StandInLine.IsEmpty())
+	{
+		return Line;
+	}
+	return LyudText::Get(TEXT("reading.desk.two_lines"), { FStringFormatArg(Line.ToString()), FStringFormatArg(StandInLine.ToString()) });
+}
+
+FText ULyudReading::AdviceLine(FString& OutWork) const
+{
+	OutWork.Reset();
 	ULyudBooks* Books = ULyudBooks::Get(GetWorld());
 	if (!Books || !Club)
 	{
@@ -503,28 +555,29 @@ FText ULyudReading::Advice() const
 	std::set<std::string> Available;
 	for (const FLyudBookInfo& B : Books->Catalog())
 	{
-		Available.insert(LyudReadingImpl::Std(B.Work));
+		Available.insert(LyudStr::Std(B.Work));
 	}
 	std::vector<std::string> Finished;
 	for (const FString& W : Books->FinishedWorks())
 	{
-		Finished.push_back(LyudReadingImpl::Std(W));
+		Finished.push_back(LyudStr::Std(W));
 	}
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
-	const FString Pick = LyudReadingImpl::Str(Club->Recommend(Finished, Available, Now.GetMonth()));
+	const FString Pick = LyudStr::Str(Club->Recommend(Finished, Available, Now.GetMonth()));
 	if (Pick.IsEmpty())
 	{
 		return FText::GetEmpty();
 	}
+	OutWork = Pick;
 	// why: the book he liked that leads to it, else the club's month, else a first pick
 	for (const std::string& F : Finished)
 	{
 		for (const auto& P : Club->D.Pairs)
 		{
-			if (P.first == F && LyudReadingImpl::Str(P.second) == Pick)
+			if (P.first == F && LyudStr::Str(P.second) == Pick)
 			{
 				return LyudText::Get(TEXT("reading.desk.advice"), { FStringFormatArg(LyudReadingImpl::Title(Pick).ToString()),
-					FStringFormatArg(LyudReadingImpl::Author(Pick).ToString()), FStringFormatArg(LyudReadingImpl::Title(LyudReadingImpl::Str(F)).ToString()) });
+					FStringFormatArg(LyudReadingImpl::Author(Pick).ToString()), FStringFormatArg(LyudReadingImpl::Title(LyudStr::Str(F)).ToString()) });
 			}
 		}
 	}
@@ -592,7 +645,7 @@ void ULyudReading::PaperLines(const FDateTime& Date, TArray<TPair<FString, TArra
 	}
 	if (Date.GetDay() > FDateTime::DaysInMonth(Date.GetYear(), Date.GetMonth()) - 7)
 	{
-		const FString Next = LyudReadingImpl::Str(Club->BookOf(Date.GetMonth() % 12 + 1));
+		const FString Next = LyudStr::Str(Club->BookOf(Date.GetMonth() % 12 + 1));
 		Out.Emplace(TEXT("reading.paper.next"), TArray<FString>{ LyudReadingImpl::TitleArg(Next), LyudReadingImpl::AuthorArg(Next) });
 	}
 }
@@ -620,11 +673,12 @@ void ULyudReading::DevFinishMonthBook()
 	{
 		return;
 	}
-	const FString Key = (Books->Find(LyudText::Language() + TEXT("/") + Work) ? LyudText::Language() : FString(TEXT("en"))) + TEXT("/") + Work;
-	if (!Books->Find(Key))
+	// the text the desk lends in the UI's language (a stand-in for a club book with no translation into it)
+	const FString Key = StandInKey(Work, LyudText::Language());
+	if (Key.IsEmpty())
 	{
 		// the texts are not fetched on this machine: mark the work read all the same
-		Books->FinishedKeys.AddUnique(Key);
+		Books->FinishedKeys.AddUnique(TEXT("en/") + Work);
 		return;
 	}
 	Books->MarkFinished(Key);

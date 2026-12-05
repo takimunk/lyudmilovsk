@@ -99,7 +99,8 @@ def build():
             e[field] = tid
             e[field + "_ue"] = [round(v, 1) for v in t["ue"]]
             e[field + "_yaw"] = round(float(t.get("yaw", 0.0)), 1)
-            e[field + "_height"] = float(t.get("props", {}).get("height", 0.45))
+            if field == "host_chair":     # the guest's chair height is read by nobody (Friends.cpp: host_chair_height)
+                e[field + "_height"] = float(t.get("props", {}).get("height", 0.45))
         e["table"] = ""
         hosts.append(e)
     if len(hosts) != 10:

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "CounterService.generated.h"
 
 class AHeroCharacter;
@@ -26,7 +27,7 @@ class AHeroCharacter;
  * Console: lyud.Counter status | crowd [n]. Developer mode: "counters" (crowd, status).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudCounterService : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudCounterService : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -43,6 +44,8 @@ public:
 	bool HandoverPointFrom(const AActor* ServerBody, int32 Index, FVector& Out) const;
 	/** Somebody greeted him with this body (ULyudCityThings::Greet, a hall's barista): no second hello when the shop opens. */
 	void NoteGreeted(const AActor* Body);
+	/** Who serves him now (null: nobody): their hand puts what he bought on the counter. */
+	AActor* GetServerBody() const { return ServerBody.Get(); }
 
 	/** A body drawn outside the people's life (PersonId: who they are in it, -1 nobody); bServer: they serve at a counter. */
 	void RegisterBody(AActor* Body, int32 PersonId, bool bServer);

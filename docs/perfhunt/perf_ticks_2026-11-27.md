@@ -143,3 +143,23 @@ Rough per-frame estimates from the work in the bodies (not measured: no engine h
 The large many-instance populations (plants, doors, station halls, curtains, south spots, festival actors, north actors)
 were already gated by interval, tick enable/disable or distance before tonight's branch; tonight's fixes take the
 remaining all-the-time per-frame tickers (lifts, vines, still signs, the diner) off the frame.
+
+## Follow-up, 2026-12-05 (branch perf-1204-tick2): idle ticks
+
+A pass over every `bCanEverTick = true`, every widget component and every tickable subsystem without `IsTickable`, for
+ticks that run but do nothing most of the time. Nothing ticks while paused that should not (only ULyudGraphics and
+ULyudSunGlare are tickable when paused: settings and the overlay clear under the menu).
+
+| class | change | ticks saved |
+|---|---|---|
+| ULyudWidgetComponent (station signs and kiosk labels from ALyudCableway::Widget, cabin posters, 2 hull plates per cabin) | `SetRedraw(5, 1)`: once drawn, the component ticks once a second (its 5 s redraw was all it did); live boards/diagrams stay per frame | up to ~30 per frame near the cable car -> ~1 a second each |
+| ULyudRainFogSubsystem, ULyudTopiSubsystem | `IsTickable` false once the one-time sky look is done | 2 tickables, always |
+| ULyudNorthSubsystem | `IsTickable` = bLoaded (a level without the North) | 1 tickable in such levels |
+| AHeroSeat | 0.25 s interval while the hero is 10 m+ from its box and no prompt is up | 1 per frame -> 4 a second |
+| ALyudAirlock | tick disabled while full/dry with both lids still; SetSeaLidOpen, SetInnerLidOpen and PressButton wake it | 1 per frame -> 0 idle |
+| AVendingMachine | 0.25 s interval while idle and the hero 10 m past the use range; buying resets it | 1 per machine per frame -> 4 a second |
+| ALightFlicker | 0.25 s interval 10 m past ActiveRange; tick off when no live bulb exists | 1 per frame -> 4 a second (or 0) |
+
+Left alone: the Aton computer's screen component (hardware input, 0.5 s clock redraw), the cable car's live boards (1 s /
+0.25 s / 0.5 s redraws), ANpcTalkDirector and AAnimalNameTags (per-frame visible output), engine components whose default
+tick could not be checked without the engine source (audio and synth components).

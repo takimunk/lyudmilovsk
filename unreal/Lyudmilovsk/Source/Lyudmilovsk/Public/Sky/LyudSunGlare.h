@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudSunGlare.generated.h"
 
 class ALyudSky;
@@ -33,7 +34,7 @@ class UTexture2D;
  * lyud.Sun.Glare 0 (or the Settings page) turns it all off: the star as drawn, no flashes, no blinks.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudSunGlare : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudSunGlare : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -121,6 +122,10 @@ private:
 	bool bRetinaLive = false;
 	float MaxBleach = 0.f;
 	float MaxFast = 0.f;
+	/** Cells (inclusive, empty while X0 > X1) holding all of the map's non-zero cells, and those the last fill of an
+	 *  upload buffer wrote: everything outside them is zero in the map and in the buffer. */
+	int32 LiveX0 = 0, LiveY0 = 0, LiveX1 = -1, LiveY1 = -1;
+	int32 FillX0 = 0, FillY0 = 0, FillX1 = -1, FillY1 = -1;
 
 	// the view and the star in it
 	FVector2f SunUV = FVector2f(0.5f, 0.5f);

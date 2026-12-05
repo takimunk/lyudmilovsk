@@ -126,6 +126,11 @@ void ULyudTrainWake::EnsureParts()
 	}
 }
 
+bool ULyudTrainWake::IsIdle() const
+{
+	return Drops.Num() == 0 && Foam.Num() == 0 && DropUsed == 0 && FoamUsed == 0 && TrailUsed == 0 && !(Hiss && Hiss->IsPlaying());
+}
+
 void ULyudTrainWake::Feed(const TArray<FVector>& Wheels, const FVector& Velocity, float DeltaSeconds)
 {
 	EnsureParts();

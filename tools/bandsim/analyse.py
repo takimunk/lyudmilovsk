@@ -179,7 +179,7 @@ def main(folder):
             print("FAIL the drums are late")
             bad += 1
     # the grid: every written onset as a fraction of its beat, by instrument: the off-beats show the swing ratio
-    meter, swing = int(bars[0]["meter"]), float(bars[0]["swing"])
+    swing = float(bars[0]["swing"])
     starts = [float(b["start"]) for b in bars]
     spb = [float(b["spb0"]) for b in bars]
     for inst in ("reed", "bass", "piano", "drums"):

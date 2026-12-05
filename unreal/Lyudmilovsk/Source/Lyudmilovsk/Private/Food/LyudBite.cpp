@@ -1,4 +1,5 @@
 #include "Food/LyudBite.h"
+#include "LyudPlayer.h"
 
 #include "Food/LyudHandUse.h"
 
@@ -25,11 +26,6 @@ namespace LyudBite
 	const FVector RestPos(36.f, 11.f, -30.f);
 	const FVector MouthPos(15.f, 2.5f, -8.f);
 
-	AHeroCharacter* Hero(const UWorld* World)
-	{
-		return Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
-	}
-
 	/** A utensil (or the fingers) brings a load from the dish to the mouth; Hand and Cup bring the dish itself. */
 	bool HasLoad(ELyudUtensil U)
 	{
@@ -55,7 +51,7 @@ ULyudBiteSubsystem* ULyudBiteSubsystem::Get(const UObject* WorldContext)
 
 bool ULyudBiteSubsystem::BeginMeal(const FLyudMeal& InMeal)
 {
-	AHeroCharacter* Hero = LyudBite::Hero(GetWorld());
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
 	if (!Reach || Reach->IsBusy() || !InMeal.Dish.IsValid() || InMeal.Amount <= 0.f)
 	{
@@ -120,7 +116,7 @@ void ULyudBiteSubsystem::Deinitialize()
 
 FTransform ULyudBiteSubsystem::YawFrame() const
 {
-	const AHeroCharacter* Hero = LyudBite::Hero(GetWorld());
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	const APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
 	if (!Hero || !PC)
 	{
@@ -203,7 +199,7 @@ void ULyudBiteSubsystem::StartPhase(EPhase P, float)
 void ULyudBiteSubsystem::Tick(float DeltaTime)
 {
 	UWorld* World = GetWorld();
-	AHeroCharacter* Hero = LyudBite::Hero(World);
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(World);
 	APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
 	if (!Hero || !PC || !Meal.Dish.IsValid())
 	{
@@ -343,15 +339,18 @@ void ULyudBiteSubsystem::ReachMouth()
 	OnBite.Broadcast(Meal.Item, Size, Meal.Amount);
 	if (Meal.Amount <= 0.f)
 	{
-		ULyudQuests::Notify(this, TEXT("use"), Meal.Item.ToString());
-		// "use" is also sent when a dish is ordered (it leaves the pocket for the table): "eat" is the plate emptied
+		// "use" once per dish: where the order took it out of the pocket (the diner) that was its "use"; "eat" is the plate emptied
+		if (Meal.bReportUse)
+		{
+			ULyudQuests::Notify(this, TEXT("use"), Meal.Item.ToString());
+		}
 		ULyudQuests::Notify(this, TEXT("eat"), Meal.Item.ToString());
 	}
 }
 
 void ULyudBiteSubsystem::PoseHand(float)
 {
-	AHeroCharacter* Hero = LyudBite::Hero(GetWorld());
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
 	if (!Reach)
 	{
@@ -431,7 +430,7 @@ void ULyudBiteSubsystem::PoseHand(float)
 	H.BlendTime = 0.2f;
 	const FTransform PalmFrame(FRotationMatrix::MakeFromXZ(Finger, Normal).ToQuat(), Palm);
 	H.Shape = Shape.Transformed(PalmFrame.Inverse());
-	Reach->SetOverrideHold(H);
+	Reach->SetOverrideHold(H, this);
 }
 
 void ULyudBiteSubsystem::SpawnUtensil()
@@ -505,7 +504,7 @@ void ULyudBiteSubsystem::Finish(bool bEaten)
 	{
 		if (UHeroReachComponent* Reach = Hero->FindReach())
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 	}
 	MealHero.Reset();

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudWires.generated.h"
 
 class UMaterialInterface;
@@ -40,7 +41,7 @@ private:
 
 /** Puts the power lines up when the outdoor map starts (lyud.Wires 0: not at all). */
 UCLASS()
-class LYUDMILOVSK_API ULyudWiresSubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudWiresSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

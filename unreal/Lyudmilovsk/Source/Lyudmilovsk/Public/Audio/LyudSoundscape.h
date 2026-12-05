@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudSoundscape.generated.h"
 
 class UAudioComponent;
@@ -34,7 +35,7 @@ namespace LyudWeather { struct FWeatherState; }
  * lyud.Music.Mood <name> forces the mood, lyud.Sound.Debug 1 prints the state on screen.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudSoundscapeSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudSoundscapeSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -73,6 +74,10 @@ public:
 	void LoadPool(const TCHAR* Group, FName Id);
 	/** Empties a pool and lets its sounds go (stop the loops that use it first). */
 	void UnloadPool(FName Id);
+	/** A sound by its /Game/Audio path, for a feature that loads its own (the festival's shows, the North river); when that
+	 *  asset isn't there, a take of the stand-in Content/City/sound_alias.json gives the id the path names (S_<id>_NN -> <id>,
+	 *  Music/MU_<name>_<n> -> MU_<name>), as PlayEffect does for a pool with no sound; null when neither is there. */
+	USoundBase* LoadOrStandIn(const FString& Path);
 	/** A spoken line (LyudText::LoadVoice) at Where, at the effects volume (the cable car's announcements). */
 	UFUNCTION(BlueprintCallable, Category = "Sound") void PlayVoiceAt(USoundBase* Voice, const FVector& Where, float Volume = 1.f);
 	/** An umbrella over the player 0..1 (rain drums on it; equipment calls this). */
@@ -126,6 +131,11 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<USoundBase>> CueRefs;
 	/** The sounds of the lazy pools (LoadPool): kept for the GC until UnloadPool. */
 	UPROPERTY(Transient) TArray<TObjectPtr<USoundBase>> LazyRefs;
+	/** Content/City/sound_alias.json: a sound id the code names that has no pool or no sound yet -> the existing pool that
+	 *  stands in for it (Pick, LoadOrStandIn; docs/sound_backlog.md). Read once (LoadAliases), never per frame. */
+	TMap<FName, FName> SoundAliases;
+	bool bSoundAliasesRead = false;
+	void LoadAliases();
 
 	// what the bed hears, refreshed at a few Hz
 	FVector Listener = FVector::ZeroVector;

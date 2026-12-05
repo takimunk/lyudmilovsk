@@ -1,9 +1,11 @@
 #include "South/LyudSouthUses.h"
+#include "LyudPlayer.h"
 
 #include "City/SLyudCityPage.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -42,7 +44,7 @@ namespace
 	TWeakObjectPtr<const ALyudSouthUse> GUseBest;
 	TWeakObjectPtr<const ALyudSouthUse> GUseWinner;
 
-	bool SouthUsesClaimNearest(const ALyudSouthUse* Spot, float Dist)
+	bool ClaimNearest(const ALyudSouthUse* Spot, float Dist)
 	{
 		if (GUseFrame != GFrameCounter)
 		{
@@ -58,19 +60,13 @@ namespace
 		return GUseWinner.Get() == Spot;
 	}
 
-	AHeroCharacter* HeroOf(UWorld* World, APlayerController*& OutPC)
-	{
-		OutPC = World ? World->GetFirstPlayerController() : nullptr;
-		return OutPC ? Cast<AHeroCharacter>(OutPC->GetPawn()) : nullptr;
-	}
-
 	FAutoConsoleCommandWithWorldAndArgs GSouthUseCmd(TEXT("lyud.South.Use"),
 		TEXT("lyud.South.Use [id]: goes to the Aton coast's spot (spring_1, fountain_1, read_trail, read_reeds, read_stele, read_view; "
 			 "the nearest without an id) and uses it once; logs a SOUTH line"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			APlayerController* PC = nullptr;
-			AHeroCharacter* H = HeroOf(World, PC);
+			AHeroCharacter* H = LyudPlayer::FirstHero(World, &PC);
 			const ULyudSouthUses* Uses = ULyudSouthUses::Get(World);
 			if (!H || !Uses)
 			{
@@ -256,6 +252,11 @@ void ALyudSouthUse::ShowPage(int32 Index)
 		Page = SNew(SLyudCityPage);
 		Viewport->AddViewportWidgetContent(Page.ToSharedRef(), 61);
 		Page->SetScreen(false);
+		// the page holds the screen while it is up: a door or another offer in view no longer takes the E that turns it
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			UI->SetExternalScreen(this);
+		}
 	}
 	FString Body;
 	for (const FString& Key : Pages[Index])
@@ -286,6 +287,10 @@ void ALyudSouthUse::ClosePage()
 		Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
 	}
 	Page.Reset();
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	{
+		UI->SetExternalScreen(nullptr);
+	}
 }
 
 void ALyudSouthUse::Tick(float DeltaTime)
@@ -307,7 +312,7 @@ void ALyudSouthUse::Tick(float DeltaTime)
 		}
 	}
 	APlayerController* PC = nullptr;
-	AHeroCharacter* H = HeroOf(World, PC);
+	AHeroCharacter* H = LyudPlayer::FirstHero(World, &PC);
 	if (!PC || !H)
 	{
 		SetPrompt(nullptr);
@@ -322,8 +327,10 @@ void ALyudSouthUse::Tick(float DeltaTime)
 	const float Dist = float(FVector::Dist2D(Feet, Here));
 	if (PageIndex >= 0)
 	{
-		// reading: E turns the page, a step away or the inventory shuts it
-		if (bScreen || Dist > Reach + PageLetGo)
+		// reading: E turns the page, a step away, Esc or the inventory shuts it (the page's own hold is not another screen)
+		const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(this);
+		const bool bOther = (GameScreen && GameScreen->IsOpen()) || (UI && UI->IsShopOpen());
+		if (bOther || Dist > Reach + PageLetGo || PC->WasInputKeyJustPressed(EKeys::Escape))
 		{
 			ClosePage();
 			return;
@@ -336,7 +343,12 @@ void ALyudSouthUse::Tick(float DeltaTime)
 		return;
 	}
 	const bool bClose = Dist < Reach && FMath::Abs(Feet.Z - Here.Z) < 160.0;
-	const bool bMine = bClose && !bScreen && StandAt <= 0.0 && !H->IsSeated() && !H->IsOnBike() && SouthUsesClaimNearest(this, Dist);
+	bool bMine = bClose && !bScreen && StandAt <= 0.0 && !H->IsSeated() && !H->IsOnBike() && ClaimNearest(this, Dist);
+	// a door in view takes E: no offer then, or one press opens it and drinks or reads too
+	if (const ULyudDoorSubsystem* Doors = bMine ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
+	{
+		bMine = false;
+	}
 	const TCHAR* Key = nullptr;
 	if (bMine)
 	{

@@ -18,6 +18,9 @@ import math
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from interiors import local_to_world, world_yaw  # noqa: E402  (the building frame; main() is guarded)
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CONTENT = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content")
 LAYOUT = os.path.join(CONTENT, "City", "public_spaces.json")
@@ -159,12 +162,6 @@ def plot(plan, pid):
     return [f[0], f[1] + plan["portal_face_y"] / 100.0, f[2]], p["yaw"], p.get("building")
 
 
-def local_to_world(front, yaw, local):
-    a = math.radians(yaw)
-    x, y, z = local
-    return [front[0] + x * math.sin(a) - y * math.cos(a), front[1] - x * math.cos(a) - y * math.sin(a), front[2] + z]
-
-
 def place_outdoor(L, plan, P, obs, placed, errors):
     pid = P["prop"]
     r = radius(pid)
@@ -240,11 +237,6 @@ def inside_poly(pt, poly):
         if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
             c = not c
     return c
-
-
-def world_yaw(plot_yaw, local_yaw):
-    w = (plot_yaw - local_yaw) % 360.0
-    return round(w - 360.0 if w > 180.0 else w, 1)
 
 
 def place_floor(plan, I, errors):

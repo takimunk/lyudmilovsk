@@ -4,6 +4,7 @@
 // change (the cracks when the winter or the thickness band changes). Lengths here are metres in each mesh's own frame.
 
 #include "Winter/LyudWinterPlay.h"
+#include "Winter/LyudWinter.h"
 
 #include "WinterPlayModel.h"
 #include "WinterPlayState.h"
@@ -18,9 +19,11 @@
 #include "Materials/MaterialInterface.h"
 #include "World/LyudLadder.h"
 
+using namespace LyudWinterPlay;
+
 namespace
 {
-	FVector Cm3(const LyudWinterPlay::V3& M) { return FVector(M.X * 100.0, M.Y * 100.0, M.Z * 100.0); }
+	FVector Cm3(const V3& M) { return FVector(M.X * 100.0, M.Y * 100.0, M.Z * 100.0); }
 
 	CityKit::FSkin Sk(uint8 R, uint8 G, uint8 B, float Rough, CityKit::EPattern Pattern = CityKit::EPattern::None, float Tile = 0.f, float Glow = 0.f)
 	{
@@ -161,7 +164,7 @@ void ULyudWinterPlay::Build()
 void ULyudWinterPlay::BuildBanya()
 {
 	using namespace CityKit;
-	const LyudWinterPlay::FParams& P = M->P;
+	const FParams& P = M->P;
 	const float HX = (float)P.BanyaSize[0] * 0.5f, HY = (float)P.BanyaSize[1] * 0.5f, H = (float)P.BanyaSize[2];
 	const float DoorY = (float)P.Door[1], DoorW = 0.8f, DoorH = 1.75f;
 	const float PartX = (float)(P.SteamC[0] + P.SteamHalf[0]) + 0.06f;       // the partition between the steam room and the dressing room
@@ -374,7 +377,7 @@ void ULyudWinterPlay::BuildBanya()
 void ULyudWinterPlay::BuildHole()
 {
 	using namespace CityKit;
-	const LyudWinterPlay::FParams& P = M->P;
+	const FParams& P = M->P;
 	UWorld* World = GetWorld();
 	const FVector Hole = Cm3(P.HoleAt);
 	// the hole's things ride the ice's top (TickHole moves this root with the tide); hidden until the sea is frozen
@@ -480,7 +483,7 @@ void ULyudWinterPlay::BuildCracks()
 	{
 		return;
 	}
-	const LyudWinterPlay::FParams& P = M->P;
+	const FParams& P = M->P;
 	UStaticMesh* Old = CrackPart ? CrackPart->GetStaticMesh() : nullptr;
 	if (M->Cracks.empty())
 	{
@@ -496,7 +499,7 @@ void ULyudWinterPlay::BuildCracks()
 	const FSkin Core = Sk(54, 70, 84, 0.08f), Edge = Sk(214, 230, 238, 0.35f);
 	const float Z = 0.016f;
 	int32 Seed = CracksWinter * 131 + CracksCount;
-	for (const LyudWinterPlay::FCrack& Cr : M->Cracks)
+	for (const FCrack& Cr : M->Cracks)
 	{
 		const FVector2D A(Cr.A.X, Cr.A.Y), B(Cr.B.X, Cr.B.Y);
 		const FVector2D Dir = (B - A).GetSafeNormal(), Side(-Dir.Y, Dir.X);
@@ -566,7 +569,7 @@ void ULyudWinterPlay::BuildCracks()
 void ULyudWinterPlay::BuildBallMeshes()
 {
 	using namespace CityKit;
-	const LyudWinterPlay::FParams& P = M->P;
+	const FParams& P = M->P;
 	const FSkin Snow = Sk(240, 244, 248, 0.8f), Packed = Sk(226, 232, 238, 0.7f);
 	// a snowball, a crumb of a burst, the unit ball (1 m radius: the rolled ball and the snowmen's, scaled), a carrot, a coal
 	// eye, a twig arm; the skate blade
@@ -693,9 +696,35 @@ void ULyudWinterPlay::ShowSnowman(int32 Index)
 		ManParts.Add(MakePart(ArmMesh, FString::Printf(TEXT("Snowman%d_ArmR"), N), false, FTransform::Identity, 6000.f));
 		ManSlices.Add(TPair<int32, int32>(First, PerMan));
 	}
-	const LyudWinterPlay::FSnowman& Sm = M->Save.Snowmen[(size_t)Index];
+	FSnowman& Sm = M->Save.Snowmen[(size_t)Index];
 	const int32 First = ManSlices[Index].Key;
 	auto Part = [this, First](int32 I) -> UStaticMeshComponent* { return ManParts.IsValidIndex(First + I) ? ManParts[First + I].Get() : nullptr; };
+	// the snow under it comes and goes (a snowfall, the thaw): its foot on the snow as it is now, not at the height it was made
+	// at (the saved height follows); before the snow is ready it stays where it was saved
+	const ULyudWinterSubsystem* SnowSub = ULyudWinterSubsystem::Get(this);
+	if (SnowSub && SnowSub->IsReady())
+	{
+		const FVector Was = Cm3(Sm.At);
+		float SnowZ = 0.f;
+		if (SnowSub->GetSnowSurfaceAt(Was, SnowZ))
+		{
+			Sm.At.Z = SnowZ / 100.0;
+		}
+		else if (UWorld* World = GetWorld())
+		{
+			// off the snow's map: the ground under it (static things only, not a person standing there, nor its own ball)
+			FHitResult Hit;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(WinterPlayManFoot), false);
+			if (UStaticMeshComponent* Bottom = Part(0))
+			{
+				Q.AddIgnoredComponent(Bottom);
+			}
+			if (World->LineTraceSingleByObjectType(Hit, Was + FVector(0.0, 0.0, 200.0), Was - FVector(0.0, 0.0, 400.0), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
+			{
+				Sm.At.Z = (Hit.ImpactPoint.Z + SnowSub->GetSnowDepthAt(Was)) / 100.0;
+			}
+		}
+	}
 	const FVector Foot = Cm3(Sm.At);
 	const FRotator Face(0.f, (float)Sm.Yaw, 0.f);
 	const FVector Fwd = Face.Vector(), Right = FRotator(0.f, (float)Sm.Yaw + 90.f, 0.f).Vector();

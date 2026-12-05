@@ -2,6 +2,7 @@
 
 #include "BirdFeedItem.h"
 #include "BottleItem.h"
+#include "Doors/LyudDoor.h"
 #include "LyudGoodsItem.h"
 #include "Dom/JsonObject.h"
 #include "HAL/FileManager.h"
@@ -342,6 +343,9 @@ void AVendingMachine::Buy()
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	const FVector Start = GetActorTransform().TransformPosition(FlapLocal - FVector(10.f, 0.f, 0.f));
 	const FName Sold = Slots[Flavor].Item;
+	// the goods go into the pocket as soon as they are paid for: the tray and the hand only show it (a save, a cut-short reach or
+	// the level ending during those few seconds must not keep the money without the item)
+	Inv->Add(Sold, Slots[Flavor].Count);
 	if (!FlavorOf(Sold).IsNone())
 	{
 		ABottleItem* B = World->SpawnActor<ABottleItem>(Start, FRotator::ZeroRotator, Params);
@@ -374,6 +378,8 @@ void AVendingMachine::Buy()
 	UE_LOG(LogTemp, Warning, TEXT("VENDING bought %s for %d, rubles left %d"), *Sold.ToString(), PriceOf(Flavor), Inv->Rubles);
 	State = EState::Dispensing;
 	Clock = 0.f;
+	// the slide out of the flap is animated per frame
+	SetActorTickInterval(0.f);
 }
 
 FVector AVendingMachine::TrayRestFor(const AActor* Item) const
@@ -394,8 +400,15 @@ void AVendingMachine::Tick(float DeltaSeconds)
 	UWorld* World = GetWorld();
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	// idle and the player far off (most machines, most of the time): nothing to show or hide, skip the rest
-	if (Hero && State == EState::Idle && !bPromptShown
-		&& FVector::DistSquared2D(Hero->GetActorLocation(), GetActorTransform().TransformPosition(FlapLocal)) > FMath::Square(UseDistance + 100.f))
+	const double HeroDistSq = Hero ? FVector::DistSquared2D(Hero->GetActorLocation(), GetActorTransform().TransformPosition(FlapLocal)) : 0.0;
+	// 10 m past that, look in only four times a second: the hero cannot run 10 m in a quarter second, so the per-frame
+	// tick is back before he can reach the machine (buying, which starts the dispense, also puts it back at once)
+	const float Want = Hero && State == EState::Idle && !bPromptShown && HeroDistSq > FMath::Square(UseDistance + 1100.f) ? 0.25f : 0.f;
+	if (PrimaryActorTick.TickInterval != Want)
+	{
+		SetActorTickInterval(Want);
+	}
+	if (Hero && State == EState::Idle && !bPromptShown && HeroDistSq > FMath::Square(UseDistance + 100.f))
 	{
 		return;
 	}
@@ -403,6 +416,12 @@ void AVendingMachine::Tick(float DeltaSeconds)
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	if (!Hero || !PC || !UI)
 	{
+		// the player turned into a bird (or let go of the hero) in front of the machine: its line does not fly with him
+		if (bPromptShown && UI)
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+			bPromptShown = false;
+		}
 		return;
 	}
 
@@ -424,8 +443,6 @@ void AVendingMachine::Tick(float DeltaSeconds)
 		{
 			State = EState::Taking;
 			UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
-			const FName ItemId = Slots[Flavor].Item;
-			const int32 Count = Slots[Flavor].Count;
 			FReachItem Reachable;
 			if (const ABottleItem* B = Cast<ABottleItem>(Goods.Get()))
 			{
@@ -441,24 +458,16 @@ void AVendingMachine::Tick(float DeltaSeconds)
 			}
 			// the hand's steps outlive a machine torn down mid-reach (level end): hold it weakly
 			TWeakObjectPtr<AVendingMachine> Self(this);
-			if (!Goods || !Reach || !Reach->Take(Reachable, [Self, ItemId, Count]()
+			// (the item is already in the pocket since Buy: the hand only carries it there)
+			if (!Goods || !Reach || !Reach->Take(Reachable, [Self]()
 			{
-				AVendingMachine* Me = Self.Get();
-				if (ULyudInventory* Inv = Me ? ULyudInventory::Get(Me) : nullptr)
-				{
-					Inv->Add(ItemId, Count);
-				}
-				if (Me)
+				if (AVendingMachine* Me = Self.Get())
 				{
 					Me->State = EState::Idle;
 				}
 			}))
 			{
-				// the hand is busy: the player gets it anyway
-				if (ULyudInventory* Inv = ULyudInventory::Get(this))
-				{
-					Inv->Add(ItemId, Count);
-				}
+				// the hand is busy: the bought thing is in the pocket already, just clear the tray
 				if (Goods)
 				{
 					Goods->Destroy();
@@ -472,6 +481,14 @@ void AVendingMachine::Tick(float DeltaSeconds)
 	}
 	if (State == EState::Taking)
 	{
+		// the hand's move was cut short (another reach took over, the hero became a bird): its stow never calls back, so the
+		// machine does not stay waiting for it for good
+		Clock += DeltaSeconds;
+		const UHeroReachComponent* Taker = Hero->FindReach();
+		if (Clock > DispenseTime + 2.f && !(Taker && Taker->IsBusy()))
+		{
+			State = EState::Idle;
+		}
 		UI->SetPrompt(this, FText::GetEmpty());
 		bPromptShown = false;
 		return;
@@ -486,7 +503,11 @@ void AVendingMachine::Tick(float DeltaSeconds)
 	const bool bLooking = FVector::DotProduct(PC->GetControlRotation().Vector(), ToMachine) > 0.55f;
 	const bool bNear = Flat < UseDistance && Flat > 35.f && FMath::Abs((Hero->GetActorLocation() - Flap).Z) < 130.f;
 	UHeroReachComponent* Reach = Hero->FindReach();
-	const bool bFree = !UI->IsOpen() && !(Reach && Reach->IsBusy()) && !Hero->IsHidden();
+	// (not from the bicycle or leading it: E there is the bike's, getting off or on, and the hands are on the bars)
+	// (and a door in view takes E: one press must not both open it and pay)
+	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
+	const bool bFree = !UI->IsOpen() && !(Reach && Reach->IsBusy()) && !Hero->IsHidden() && !Hero->IsOnBike() && !Hero->IsLeadingBike()
+		&& !(Doors && Doors->DoorInView());
 	if (bNear && bFront && bLooking && bFree)
 	{
 		const FKey Keys[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
@@ -510,8 +531,11 @@ void AVendingMachine::Tick(float DeltaSeconds)
 		}
 		UI->SetPrompt(this, PromptCache);
 		bPromptShown = true;
-		if (ANpcTalkDirector::UsePressed(PC) && Inv && Inv->Rubles >= PriceOf(Flavor))
+		// one press buys at one machine (two side by side may both be looked at)
+		static uint64 LastBuyFrame = 0;
+		if (LastBuyFrame != GFrameCounter && ANpcTalkDirector::UsePressed(PC) && Inv && Inv->Rubles >= PriceOf(Flavor))
 		{
+			LastBuyFrame = GFrameCounter;
 			Buy();
 		}
 	}

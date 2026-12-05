@@ -201,7 +201,6 @@ def floor_border(n, S):
 
 
 def formica(n, S):
-    tile = 0.6
     base = hexc("#e5dabf")
     patch = 0.035 * noise(n, S + 1, 7) + 0.02 * noise(n, S + 2, 18) + 0.012 * noise(n, S + 3, 60)
     f1, f2, _ = worley(n, 7, S + 4)
@@ -224,7 +223,6 @@ def formica(n, S):
 
 
 def mahogany(n, S):
-    tile = 1.2
     Yc = (np.arange(n) + 0.5) / n
     Yc = Yc[:, None]
     warp = noise(n, S + 1, 60, ax=22.0) * 0.5 + 0.7 * noise(n, S + 2, 14, ax=9.0)
@@ -246,7 +244,6 @@ def mahogany(n, S):
 
 
 def vinyl_red(n, S):
-    tile = 0.25
     f1, f2, cid = worley(n, 100, S)
     edge = f2 - f1
     bump = sstep(0.0, 0.4, edge)
@@ -263,7 +260,6 @@ def vinyl_red(n, S):
 
 
 def steel_brushed(n, S):
-    tile = 0.5
     s1 = noise(n, S + 1, 420, ax=60.0, flo=0)       # long, fine streaks
     s2 = noise(n, S + 2, 180, ax=24.0)
     s3 = noise(n, S + 3, 40, ax=6.0)
@@ -278,7 +274,6 @@ def steel_brushed(n, S):
 
 
 def aluminum_ribbed(n, S):
-    tile = 0.05
     Y = (np.arange(n) + 0.5) / n
     p = (Y * 25.0) % 1.0                               # 25 ribs, 2 mm each
     q = np.clip(1 - ((p - 0.5) / 0.42) ** 2, 0, 1)
@@ -293,7 +288,6 @@ def aluminum_ribbed(n, S):
 
 
 def enamel(n, S, hexcol, name):
-    tile = 1.0
     peel = noise(n, S + 1, 150, s=4, flo=25)
     peel2 = noise(n, S + 2, 40, s=3)
     h = 0.000025 * peel + 0.00003 * peel2
@@ -390,7 +384,6 @@ def brick(n, S):
     cov = cov_mask(d, jw / 2, px)
     inner = sstep(jw / 2, jw / 2 + 0.004, d)
     base = hexc("#7b3b2d")
-    warm = np.array([1.0, 0.0, -0.2])
     col = base * (1 + 0.14 * tvar)[..., None] * (1 + 0.06 * tvar2[..., None] * np.array([0.3, 1.0, 1.4]))
     surf = noise(n, S + 1, 150, s=3) * 0.5 + noise(n, S + 2, 40) * 0.5
     col = col * (1 + 0.08 * surf + 0.05 * noise(n, S + 3, 6))[..., None]
@@ -407,7 +400,6 @@ def brick(n, S):
 
 
 def concrete(n, S):
-    tile = 1.0
     base = hexc("#8f8b83") * 1.05
     big = noise(n, S + 1, 5) * 0.5 + noise(n, S + 2, 14) * 0.5
     mid = noise(n, S + 3, 60)
@@ -429,7 +421,6 @@ def concrete(n, S):
 
 
 def plaster(n, S):
-    tile = 1.0
     sw = noise(n, S + 1, 30, ax=0.7) * 0.6 + noise(n, S + 2, 10, ay=0.5) * 0.4
     fine = noise(n, S + 3, 160, s=2.5)
     patch = noise(n, S + 4, 5)

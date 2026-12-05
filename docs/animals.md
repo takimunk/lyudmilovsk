@@ -48,15 +48,21 @@ resting; dogs ~12 h, most of it at night), play (kittens and pups a lot), compan
 roam, sniff, look at things). Cats are out at dawn and dusk and about at night; dogs in the mornings and evenings.
 Every few seconds (more often near the camera) an animal weighs its options: sleep (where it sleeps: cellar, hatch,
 doorstep, a sunny wall by day; the pack at its den or on a warm hatch at night), eat (the feeders at 8:00 and 18:30,
-the shop's scraps at 9:30, 14:00 and 20:00, bins now and then, the beach; cats come to wait before the bowl is filled),
+the shop's scraps at 9:30, 14:00 and 20:00, bins now and then, the beach; cats come to wait before the bowl is filled;
+at a bowl or the scraps it walks right up, its head's reach off, on the side it comes from, and turns to face it: `EatStand`),
 bask, roam, visit a friend, play, hunt (cats), rest. Pack dogs follow their leader's errand. Paths: A* on an 8 m grid
 (cats prefer yards and the bases of walls, dogs streets and paths), pulled straight, steered round obstacles on the 2 m
-grid, with local avoidance of each other and the player's feet.
+grid, with local avoidance of each other and the player's feet. Nothing stops dead: a flight, a chase or a game runs
+out to its path's end and pulls up past it (18 m/s2 over 3 m/s, then 12 for a cat, 9 for a dog), a call (E) brakes the
+dog as it turns, and the friends', the hero's dog's and the town cats' stops (`Stay`) glide a step or two on along
+the heading.
 
 **Meeting each other.** Packmates greet (nose to nose) and play: a play bow, then they chase each other round, the
 chaser and the chased swapping. Strangers stare; close up the one less sure of itself (bolder, nearer its home) gives
 way, or there's a hiss (cats) or a bark and a growl (dogs). A dog that doesn't know a cat may go for it: the cat runs
-for the nearest tree away from the dog (or a cellar window) and climbs it; the dog barks under the tree and leaves; the
+for the nearest tree away from the dog (or a cellar window: it runs on from the window's place, 1.4 m out, into the
+window in the wall and is hidden there, `FAnimal::Cellar`, till it comes out at the place) and climbs it (a leap onto the trunk first, facing it: it
+stopped up to 0.8 m short and went up into the air beside the tree); the dog barks under the tree and leaves; the
 cat comes down when the dog is gone and washes. With no tree near, a bold cat stands its ground side on, back arched,
 and hisses: a bold dog barks back from a distance, the rest give way. Nobody gets hurt.
 
@@ -105,7 +111,7 @@ ticking, white spotting from the belly up, a laika's pale mask and saddle, a she
 colour; `M_AnimalFur` shows a texel of the tiling strand map where its strand reaches the shell (two-sided, masked,
 roots darker). LODs: shells (12-15) up close, half as many, 3, none.
 
-Clips (in place, 30 fps; locomotion clips are one stride, played at speed / their stride speed): Idle, Walk, Trot, Run
+Clips (in place, 30 fps; locomotion clips are one stride, played at speed / their stride speed, the speed being the ground the body really covers through its springs, a turn on the spot counted as steps; below 3-6 cm/s it stands; a jump of over 40 degrees in its life's yaw while it all but stands, as `Arrive` lays it down facing out from its wall, is turned on the spot in about 0.3 s instead of the near spring's 0.05 s): Idle, Walk, Trot, Run
 (a rotary gallop for dogs, a half-bound for cats), Watch, Sniff, Eat, Sit, Rest (a cat's loaf, a dog's sphinx), Sleep
 (curled on the side, nose to tail), Groom (a cat washing, a dog scratching), and for cats Stalk, Crouch, Pounce, Hiss,
 Climb, Perch, Rub; for dogs Bark, PlayBow, Play, Beg. On top, `UAnimalAnimInstance` turns the head to what the animal
@@ -115,7 +121,9 @@ friendly and excited it is, a cat's lashing when worked up).
 ## LOD and cost
 
 Animals within 50 m of the camera think every 0.15 s and see with line-of-sight traces, within 160 m every 0.5 s, within
-450 m every 2 s moving in 0.25 s steps, beyond that every 5 s in 1 s steps. Outside the engine a day of the 63 animals
+450 m every 2 s moving in 0.25 s steps, beyond that every 5 s in 1 s steps. Near ones stand on the ground read by a line
+trace (`FWorld::Probe`) from 0.35 m over the ground they last stood on (a step up a frame: stairs, kerbs; not a bench or
+a table over them), from 1.2 m over the walk grid when that finds nothing. Outside the engine a day of the 63 animals
 costs 0.008 ms a step. Drawn: the nearest 20 (lyud.Animals.Bodies) within 110 m (cats) or 176 m (dogs) as AAnimalActor
 bodies from a reused pool; shadows only within 50 m; no instanced far animals (they're a few pixels).
 
@@ -199,7 +207,10 @@ it), from up to 6 m, crouched or not. The table is `TreatTable` in `AnimalFriend
 fish, the diner's and the restaurant's fish, every `fish_<species>` caught on the rod; milk and cheese less), meat for
 dogs (sandwich, cheburek, pelmeni, steak, shashlik, burger; cheese and pies less; bread a little). It comes, sniffs,
 eats it off the palm (`Eat`, `Ate`: the item leaves the pocket then) or leaves what its kind does not eat (`HandRefuse`:
-a dog does not eat chocolate). A treat grows the bond by up to 0.19 (less on a full stomach). F stays the birds' key
+a dog does not eat chocolate). The treat shows once the hand is there (the hold's 0.97) and stays on the palm until it
+is eaten; a hand that ends without that takes it down on `hand_r` and puts it away under 0.4 of the hold. A stroke on a
+rolled-over animal lies on the drawn belly (`BodyTopOf`: `spine_02` plus 0.38 of its bind-pose height), easing from the
+head as it rolls. A treat grows the bond by up to 0.19 (less on a full stomach). F stays the birds' key
 while bird feed is in the hand.
 
 **A friend** is an animal with `Bond >= 0.5` (`FWorld::FriendBond`, `UAnimalLifeSubsystem::IsFriend`; event
@@ -212,12 +223,20 @@ speed, up to a run), sits when he stands and lies down on a long stop, and catch
 out of sight when he is suddenly far away (a cable car, a train) or was out of reach for 5 s. One dog at a time. At a
 door it may not go through (the walk grid's blocked cells: every building) it sits down at the last walkable spot he
 stood on, lies down after a while (`WaitDoor`), and is up at his heel when he comes out. In the water it paddles
-beside him with its back at the surface (`Swim`) up to 30 m from where it went in, then swims back and waits on the
-shore, whining once. When he sits on a bench it sits beside it. At half past ten in the evening it goes home by itself
+beside him with its back at the surface (`Swim`; its feet `FWorld::SwimSink` under, 0.56 of its body's height, so a
+small dog or a pup floats higher; afloat once the water is over its back, on its feet again 6 cm shallower, never under
+the bottom) up to 30 m from where it went in, then swims back and waits on the shore, whining once. Out of the water a dog shakes itself dry (a 0.8 s roll of the body about its middle, `AAnimalActor::SetWet`, lyud.Anim.Smooth only). When he sits on a bench it sits beside it. A seat that rides or is up off the ground (a train's
+car, a boat moving off) and standing more than 1.4 m over the walk grid's ground (a cable car's cabin) count as a door
+(`FWorld::PlayerOnGround`): it waits where he got in. Heel and wait go by that held for 0.3 s (`bPlayerGround`: on a
+threshold his feet on the walk grid's edge flipped her every frame); a seat that rides sends her at once. A clock jump
+(sleep) resettles the strays; `PlaceAtStart` also ends a hop down off the lap still in the air. At half past ten in the evening it goes home by itself
 and will not set off again before six. E on it again sends it home (`WalkEnd`).
 
 **A friend cat never follows.** It comes when he sits on a bench within its range (30 m at most), jumps onto his lap
-and sleeps there, purring (`Lap`, `LapUp`); F strokes it there; it hops down when he gets up. One cat at a time.
+and sleeps there, purring (`Lap`, `LapUp`; on his thighs, 15 cm over the seat's cushion, `AHeroCharacter::GetSeatZ`); F strokes it there; it hops down when he gets up, a 0.45 s leap in an arc
+(`FAnimal::HopLeft`, flown in `FriendMove`). One cat at a time; never onto a seat that rides. With him lying in bed
+(he still counts as seated, his body hidden) it curls up on the bed's surface beside him, 22 cm in from the edge
+(`UAnimalLifeSubsystem` reads `ULyudCityThings::IsLyingOnThing` and the hero's `GetSeatZ`).
 
 **The name.** Maru keeps hers. A nameless friend gets one in the diary: its card's "give a name" link shuts the diary
 and opens a small box to type it in (`BeginNaming`, at most 18 letters); the name tag over its head shows it from then
@@ -235,7 +254,8 @@ station, send her home. A resident near the hero and the dog says something abou
 `dog_walk`, `tools/barks/lines/13_animal_friends.txt`), at most once in a couple of minutes.
 
 **Clips.** The animations thread owns the animals' clips. The friendship acts use what there is (`SniffHand`: Sniff,
-`Petted`: Sit, `RollOver`: Rest turned onto its side by the renderer, `Lap`: Sleep, `Swim`: the walk and trot gaits)
+`Petted`: Sit, `RollOver`: Rest turned onto its side by the renderer, `Lap`: Sleep, `Swim`: the walk's stride at any
+pace, slow treading water when afloat on the spot; `Rub` on the spot plays Rub in place, a held-up `Stalk` the Crouch)
 and take a clip of their own name as soon as one exists (`AAnimalActor::ClipFor` looks for SniffHand, Petted, RollOver).
 
 **Console and developer mode.** `lyud.Pets.Do hand|stroke|feed|walk|home [id]`, `lyud.Pets.Befriend [id|maru]`,
@@ -256,9 +276,11 @@ side is `ULyudPets`.
 
 | What | How |
 |---|---|
-| **Ten households with a dog** | The owner has two duties, `walk_dog` 7:00 to 7:33 and `walk_dog_late` 19:00 to 19:36 (two activities: a person's duty lasts till the end of the last duty of the same activity, so one id would run the morning into the evening; `"on_time": 1` ends them at the duty's hour however long the way there took). `ULyudPets` reads the owner's activity every tick and calls `FWorld::OwnerWalk(Dog, bOut, Feet, Vel, Hand)`. On the leash (`EPet::Leash`) the dog keeps at the owner's left heel, stops to sniff (the owner's wander pauses are when it gets to), greets another dog that comes within reach (both sniff, tails going, then are led on), sits when the owner stands long. `LeashHold` keeps it within `LeashLen` (2.4 m) and, when the straight line to the owner is not walkable (a corner taken), brings it to the nearest point of the owner's trail that sees the owner: the leash is never stretched through a wall. Home again, the dog is `Indoors` (not drawn, not in the hash). |
+| **Ten households with a dog** | The owner has two duties, `walk_dog` 7:00 to 7:33 and `walk_dog_late` 19:00 to 19:36 (two activities: a person's duty lasts till the end of the last duty of the same activity, so one id would run the morning into the evening; `"on_time": 1` ends them at the duty's hour however long the way there took). `ULyudPets` reads the owner's activity every tick and calls `FWorld::OwnerWalk(Dog, bOut, Feet, Vel, Hand)`. On the leash (`EPet::Leash`) the dog keeps at the owner's left heel, stops to sniff (the owner's wander pauses are when it gets to), greets another dog that comes within reach (both sniff, tails going, then are led on), sits when the owner stands long. A standing owner keeps the way he last walked (`FLeash::Heading`): the dog stops at
+that heel instead of circling him; beside a walking one it keeps his pace (`ULyudPets` eases his velocity over 0.25 s).
+`LeashHold` keeps it within `LeashLen` (2.4 m) and, when the straight line to the owner is not walkable (a corner taken), brings it to the nearest point of the owner's trail that sees the owner: the leash is never stretched through a wall. Home again, the dog is `Indoors` (not drawn, not in the hash). |
 | **The leash** | One engine cylinder stretched from the owner's `hand_l` to the dog's collar height, no shadow, no collision, out of Lumen, moved only while a dog is out and near. |
-| **Fourteen flats with a cat** | Flats with a west window from `city_plan.json` (the window's place 0.14 m out of the wall is the sill). By the clock: `Sill` by day (it sits and watches, turns its head after birds and the hero), `Door` at feeding time (7:30 to 8:15 and 18:00 to 18:45: it waits at the entrance and goes in with whoever comes), else `Indoors`. A sill cat cannot be reached; a door cat can be stroked like any cat. |
+| **Fourteen flats with a cat** | Flats with a west window from `city_plan.json` (the window's place 0.14 m out of the wall is the sill). By the clock: `Sill` by day (it sits and watches facing out, turns its head after birds and the hero; lying down it turns along the ledge), `Door` at feeding time (7:30 to 8:15 and 18:00 to 18:45: it waits at the entrance and goes in with whoever comes), else `Indoors`. A sill cat cannot be reached; a door cat can be stroked like any cat. |
 | **The lady with the bowls** | Nina Korneeva (`pets.json` `lady`) has duties `feed_cats` 7:54 to 8:21 and `feed_cats_late` 18:24 to 18:51 at `S-CAT-FEEDERS`. With her in the town `FWorld::bFeedByPerson` is set and the feeders no longer fill by themselves at eight: `ULyudPets::TickLady` calls `PutFood` when she stands by one and she calls the cats (`cat_call`). In `tools/animalsim` the old clock still fills them. |
 | **Hedgehogs** | Six spots (the yards, the park's orchard corner). Out from April to October, from half an hour before sunset for four and a half hours (`FWorld::HedgehogsOut`, `Month`): they shuffle about their spot, stop and sniff, curl up when the hero or a dog comes within 2.6 m (4.5 m when he runs) and uncurl a while after he has gone. A cat that sees one comes up, sniffs, gets the spines (a `Hiss` event) and trots off. Drawn as two static meshes swapped by state, `SM_Prop_hedgehog` and `SM_Prop_hedgehog_ball` (`blender/animals/hedgehog.py`: about 3 000 triangles each, no UV overlap, checked by the script; `unreal/scripts/import_props.sh hedgehog hedgehog_ball`). |
 | **Words** | `tools/barks/lines/16_pets.txt`: owners talk to the dog on the walk, about it to the hero, the lady calls the cats, people remark on a sill cat and on a hedgehog (events `pet_talk`, `cat_call`, `cat_sill`, `hedgehog`). The pets' names are `animal.pet.<id>.name` in `Localization/pets/`. |
@@ -283,7 +305,7 @@ A polish round on top of "With people" (2026-11-21): the yard cats (nobody's) ha
 | **Sees a resident home** | Twelve residents of 55 and over without a pet, one a building, are each liked by the free yard cat nearest their door (`SetFavourite`). When one walks homeward within 60 m of the door, `FavouriteHome(Cat, Feet, Vel, Door)` is called: a cat that is awake, free and within 30 m falls in behind them (`Tail` event, a meow), keeps 2.2 m back at their pace, sits and looks up when they stop. They go in: it walks up to the door, sits there 18 to 38 s meowing now and then (`SeeIn`), and is its own cat again; not twice within two hours. The resident talks to it (`cat_friend`). |
 | **The fish stalls** | The market's two fishmongers' places are `FWorld::Stalls`, open while a fishmonger stands there. Every 20 s an open stall with fewer than two cats calls the nearest free, awake, hungry (over 0.35) and bold (over 0.35) cat within 90 m: it walks there, sits on the buyers' side (`front` m from the seller), looks up and meows (`Beg`, `BegStall` event). Every 50 to 120 s the seller throws a scrap (`ThrowScrap`: the cat eats there, is fed, and keeps away for three hours; line `cat_scrap`), or less often shoos it (`cat_shoo`). Seven minutes of nothing and it gives up for an hour; the stall shutting sends it off. |
 | **The broom** | The two cleaners and the night watchman at their work (`shooers`, activities `shoo`) call `Shoo(P, 2.2)`: a cat within reach on their side of the wall wakes, trots 14 m off to walkable ground, sits and looks back for five seconds (`Shooed` event). Not a fright: no tree, no hiss, no flight. A cat shooed from a stall keeps off it for ten minutes. |
-| **The sill by the weather** | `FWorld::Weather` (rain, air temperature, sun = clear sky by day, set from `ULyudWeatherSubsystem`): a flat's cat is on its sill only in the dry, and under 8 °C only when the sun is on the glass and it is not freezing; otherwise indoors. A warm sunny sill is slept on, a grey day's is watched from. |
+| **The sill by the weather** | `FWorld::Weather` (rain, air temperature, sun = clear sky by day, set from `ULyudWeatherSubsystem`): a flat's cat is on its sill only in the dry, and under 8 °C only when the sun is on the glass and it is not freezing; otherwise indoors. A warm sunny sill is slept on, a grey day's is watched from. From the sill to the door at feeding time (and back) it goes through the flat: in at the window, out at the door 20 s later. |
 
 A fright, the hero's hand or a dog ends any of these at once (the cat's own reflexes come first). `lyud.Pets.Report`
 counts them. Not seen in the engine yet: the stall's `front` (1.9 m) and its yaw (the fishmonger slot's) want a look
@@ -297,7 +319,7 @@ him once she is his friend (`FAnimal::Moment`, `EMoment`, in `AnimalPetsSim.cpp`
 | Moment | When | What |
 |---|---|---|
 | Waits up | half an hour after sunset till one in the morning, he is more than 60 m from her door | goes to the door, sits, later lies awake looking the way he went, whines now and then (`WaitLate`); he comes within 25 m: she runs to him barking and greets him (`Welcome`); once an evening |
-| A gift | by day, dry, he is within 12 m and not running, bond 0.7 and over, once in 20 hours | trots 7 m off, sniffs about, carries a thing back (`FAnimal::Carry`) and lays it at his feet (`Gift`, Other = `FWorld::EGift`): a stick in spring, a shell in summer, a cone in autumn, a mitten in winter, an old ball every fifth day |
+| A gift | by day, dry, he is within 12 m and not running, bond 0.7 and over, once in 20 hours | trots 7 m off, sniffs about, carries a thing back (`FAnimal::Carry`, drawn in her mouth on the jaw bone: the corvids' stick and cone meshes, the item table's look for the shell, ball and mitten; let go it eases down in 0.35 s and lies a minute) and lays it at his feet (`Gift`, Other = `FWorld::EGift`): a stick in spring, a shell in summer, a cone in autumn, a mitten in winter, an old ball every fifth day |
 | Comfort | a thunderstorm with him within 25 m, or he has sat or crouched still for 40 s | comes to his side, sits pressed against him, then lies with her head up (`Comfort`, `Lean` 1) |
 | Shelter | rain and he is not near | lies under the porch at her door till it stops or he comes (`Shelter`) |
 | Her spot | by day, dry, he is away | `FavouriteSpot`: the warm hatch in winter, a sunny wall in spring and autumn, a bench or lookout in summer; she walks there and lies down |
@@ -310,14 +332,15 @@ Not there yet: the thing she carries is not drawn and is not an item, thunder is
 ## Checks
 
 - `tools/animalsim/run.sh test`: a dog chases a cat up a tree and barks, the cat comes down later; a bold cat without a
-  tree hisses and the dog stops (they never touch); a cat stalks, crouches and pounces at a sparrow; a runner frightens
+  tree hisses and the dog stops (they never touch); a cat stalks, crouches (turning after the hopping bird) and pounces at a sparrow; a runner frightens
   a cat; a friendly dog comes up to a player standing still and begs; a trusting cat rubs a crouching player's legs;
   two pack dogs play (a bow, roles swapping); the real map: animals on walkable ground, a third of the cats at the
   Academgorodok, paths across the town. Friends (`ANIM_ONLY=friends` runs these alone): a cat comes to the hand, is
   stroked, has enough, and a fish makes it a friend; a shy cat keeps off, a dog leaves a sweet and eats a sausage, a
   shout ends it; Maru is stroked into a friend, walks at heel at the hero's pace, sits and lies down when he stops,
   keeps up with a run, rejoins from 300 m; she waits outside a door and lies down there, goes home at half past ten;
-  she swims after him and turns back at 30 m; she sits by his bench and a befriended cat sleeps on his lap; on the
+  she swims after him and turns back at 30 m, and at the depth where she goes afloat a swell does not flip her between
+  paddling and wading; she sits by his bench and a befriended cat sleeps on his lap; on the
   real map she walks 119 m along the spur at heel and goes back to the club's door.
   With people (`ANIM_ONLY=pets`): an owner walks a block and round a corner and the dog keeps within the leash with
   a clear line to him at every step, sniffs, greets another walked dog, goes indoors after; a flat's cat is on the

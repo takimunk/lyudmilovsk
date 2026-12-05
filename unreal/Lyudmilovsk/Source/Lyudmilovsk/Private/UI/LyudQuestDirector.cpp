@@ -86,6 +86,7 @@ void ULyudQuestDirector::Load()
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			FPickup P;
 			P.Id = FName(*O->GetStringField(TEXT("id")));
+			P.Flag = FName(*(TEXT("pickup.") + P.Id.ToString()));
 			P.Item = FName(*O->GetStringField(TEXT("item")));
 			P.Quest = FName(*O->GetStringField(TEXT("quest")));
 			P.Stages = QuestDirectorLocal::Names(O, TEXT("stages"));
@@ -161,6 +162,7 @@ void ULyudQuestDirector::Load()
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			FRemark R;
 			R.Id = FName(*O->GetStringField(TEXT("id")));
+			R.Flag = FName(*(TEXT("remark.") + R.Id.ToString()));
 			R.Person = O->GetStringField(TEXT("person"));
 			R.Quest = FName(*O->GetStringField(TEXT("quest")));
 			R.Stages = QuestDirectorLocal::Names(O, TEXT("stages"));
@@ -217,13 +219,9 @@ void ULyudQuestDirector::Deinitialize()
 
 AActor* ULyudQuestDirector::PersonActor(int32 PersonId) const
 {
+	// (every frame for each voice speaking: the actor alone, not GetPerson's dozen strings and its needs' map)
 	const UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
-	FPersonInfo Info;
-	if (!People || !People->GetPerson(PersonId, Info))
-	{
-		return nullptr;
-	}
-	AActor* A = Info.Actor.Get();
+	AActor* A = People ? People->GetPersonActor(PersonId) : nullptr;
 	return IsValid(A) && !A->IsHidden() ? A : nullptr;
 }
 
@@ -242,19 +240,30 @@ void ULyudQuestDirector::Tick(float DeltaTime)
 		SlowTimer = 1.f;
 		TickFeeders(PC->GetPawn());
 		TickRemarks(PC->GetPawn());
-		// the hero is a bird: the voices of what the listeners may say to it are loaded ahead (in the background)
+		// the hero is a bird: the voices of what the listeners may say to it are loaded ahead (in the background). Once as he
+		// becomes one, in another language, or after a line was said (CoolVoice let it go), not each second: ~150 lines
+		// made into paths and looked for were a millisecond's spike every second of a flight.
 		if (PC->GetPawn() && !PC->GetPawn()->IsA<AHeroCharacter>())
 		{
-			for (const FListener& L : Listeners)
+			if (!bListenersWarm || ListenersWarmLanguage != LyudText::Language())
 			{
-				for (const FReaction& R : L.Reactions)
+				bListenersWarm = true;
+				ListenersWarmLanguage = LyudText::Language();
+				for (const FListener& L : Listeners)
 				{
-					for (const FString& K : R.Lines)
+					for (const FReaction& R : L.Reactions)
 					{
-						LyudText::WarmVoice(this, QuestDirectorLocal::FullKey(K));
+						for (const FString& K : R.Lines)
+						{
+							LyudText::WarmVoice(this, QuestDirectorLocal::FullKey(K));
+						}
 					}
 				}
 			}
+		}
+		else
+		{
+			bListenersWarm = false;
 		}
 	}
 	TickPickups(PC, bSlow);
@@ -310,17 +319,32 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 	{
 		for (FPickup& P : Pickups)
 		{
+			// the reach was cut short before the item was stowed (the hero sat down, became a bird, was moved, a load): its
+			// callback never comes. The arm is idle (or gone) and the flag is still unset: the thing lies out again, a fresh one
+			// (the old actor may hang on in the hand), else nothing would ever offer it again and the quest would wait for good
+			if (P.bTaking && (!P.TakingReach.IsValid() || !P.TakingReach->IsBusy()))
+			{
+				P.bTaking = false;
+				P.TakingReach = nullptr;
+				if (P.Actor.IsValid())
+				{
+					P.Actor->Destroy();
+				}
+				P.Actor = nullptr;
+			}
 			if (P.bTaking)
 			{
 				continue;
 			}
-			const bool bWanted = Hero && !Hero->IsHidden() && P.Stages.Contains(Quests->StageId(P.Quest)) && !Quests->HasFlag(FName(*(TEXT("pickup.") + P.Id.ToString())))
+			const bool bTaken = Quests->HasFlag(P.Flag);
+			const bool bWanted = Hero && !Hero->IsHidden() && P.Stages.Contains(Quests->StageId(P.Quest)) && !bTaken
 				&& Inv->Count(P.Item) == 0 && FVector::Dist(Hero->GetActorLocation(), P.At) < QuestDirectorLocal::PickupSpawnCm;
 			if (bWanted && !P.Actor.IsValid())
 			{
 				DropPickup(P);
 			}
-			else if (!bWanted && P.Actor.IsValid() && (!Hero || FVector::Dist(Hero->GetActorLocation(), P.At) > QuestDirectorLocal::PickupSpawnCm * 1.2f || !P.Stages.Contains(Quests->StageId(P.Quest)) || Inv->Count(P.Item) > 0))
+			// (taken already: a save loaded where it was picked up takes away the one still lying out)
+			else if (!bWanted && P.Actor.IsValid() && (bTaken || !Hero || FVector::Dist(Hero->GetActorLocation(), P.At) > QuestDirectorLocal::PickupSpawnCm * 1.2f || !P.Stages.Contains(Quests->StageId(P.Quest)) || Inv->Count(P.Item) > 0))
 			{
 				P.Actor->Destroy();
 				P.Actor = nullptr;
@@ -383,6 +407,7 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 		const FName Item = At->Item;
 		TWeakObjectPtr<ULyudQuestDirector> Self(this);
 		At->bTaking = true;
+		At->TakingReach = Reach;
 		const bool bReaching = Reach->Take(At->Actor->MakeReachItem(), [Self, PickupId, Item]()
 		{
 			ULyudQuestDirector* Me = Self.Get();
@@ -390,11 +415,15 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 			{
 				return;
 			}
-			if (ULyudQuests* Q = ULyudQuests::Get(Me))
+			// once only: a pickup already taken (its flag set) gives nothing again
+			ULyudQuests* Q = ULyudQuests::Get(Me);
+			const FName Flag(*(TEXT("pickup.") + PickupId.ToString()));
+			const bool bFirst = !Q || !Q->HasFlag(Flag);
+			if (Q)
 			{
-				Q->SetFlag(FName(*(TEXT("pickup.") + PickupId.ToString())));
+				Q->SetFlag(Flag);
 			}
-			if (ULyudInventory* Pocket = ULyudInventory::Get(Me))
+			if (ULyudInventory* Pocket = ULyudInventory::Get(Me); Pocket && bFirst)
 			{
 				Pocket->Add(Item, 1);
 			}
@@ -403,6 +432,7 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 				if (P.Id == PickupId)
 				{
 					P.bTaking = false;
+					P.TakingReach = nullptr;
 					P.Actor = nullptr;
 				}
 			}
@@ -410,6 +440,7 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 		if (!bReaching)
 		{
 			At->bTaking = false;
+			At->TakingReach = nullptr;
 		}
 		UI->SetPrompt(this, FText::GetEmpty());
 		bPrompt = false;
@@ -427,19 +458,32 @@ void ULyudQuestDirector::TickFeeders(const APawn* Pawn)
 		OnTrays.Reset();
 		return;
 	}
-	// does a quest wait for a visitor now
+	// does a quest wait for a visitor now (the active records' current stages read in place: CurrentObjectives per record
+	// looked each one up again and built an array for it, for every quest ever begun, each second by a feeder)
+	static const FName FeederVisit(TEXT("feeder_visit"));
 	bool bQuestWaits = false;
 	if (const ULyudQuests* Quests = ULyudQuests::Get(this))
 	{
 		for (const FLyudQuestProgress& QP : Quests->Progress)
 		{
-			for (const TPair<const FLyudQuestObjective*, int32>& Obj : Quests->CurrentObjectives(QP.Quest))
+			const FLyudQuestDef* Def = QP.State == ELyudQuestState::Active ? ULyudQuests::FindDef(QP.Quest) : nullptr;
+			if (!Def || !Def->Stages.IsValidIndex(QP.Stage))
 			{
-				bQuestWaits |= Obj.Key->Event == TEXT("feeder_visit") && Obj.Value < Obj.Key->Need;
+				continue;
+			}
+			const TArray<FLyudQuestObjective>& Objs = Def->Stages[QP.Stage].Objectives;
+			for (int32 I = 0; I < Objs.Num() && !bQuestWaits; ++I)
+			{
+				bQuestWaits = Objs[I].Event == FeederVisit && (QP.Counts.IsValidIndex(I) ? QP.Counts[I] : 0) < Objs[I].Need;
+			}
+			if (bQuestWaits)
+			{
+				break;
 			}
 		}
 	}
-	TSet<int32> Now;
+	TSet<int32>& Now = TraysScratch;
+	Now.Reset();
 	for (int32 I = 0; I < Feeders->Num(); ++I)
 	{
 		if (FVector::Dist(Pawn->GetActorLocation(), Feeders->State(I).Location) > QuestDirectorLocal::FeederWatchCm)
@@ -462,7 +506,7 @@ void ULyudQuestDirector::TickFeeders(const APawn* Pawn)
 			}
 		}
 	}
-	OnTrays = MoveTemp(Now);
+	Swap(OnTrays, Now);
 }
 
 // ------------------------------------------------------------------ a word in passing
@@ -490,8 +534,7 @@ void ULyudQuestDirector::TickRemarks(const APawn* Pawn)
 	const FVector HeroAt = Hero->GetActorLocation();
 	for (const FRemark& R : Remarks)
 	{
-		const FName Flag(*(TEXT("remark.") + R.Id.ToString()));
-		if (Quests->HasFlag(Flag))
+		if (Quests->HasFlag(R.Flag))
 		{
 			continue;
 		}
@@ -545,14 +588,11 @@ void ULyudQuestDirector::TickRemarks(const APawn* Pawn)
 		{
 			continue;
 		}
-		// one at a time; said once, kept with the save
+		// one at a time; said once (marked when its last line is begun: EndSpeech), kept with the save
 		if (Say(R.Person, R.Lines, &HeroAt))
 		{
-			Quests->SetFlag(Flag);
-			if (!R.Note.IsEmpty())
-			{
-				Quests->AddNote(R.Note);
-			}
+			Speeches.Last().Remark = R.Id;
+			Speeches.Last().Note = R.Note;
 			UE_LOG(LogTemp, Log, TEXT("QuestDirector: remark %s by %s (%.1f m)"), *R.Id.ToString(), *R.Person, D * 0.01f);
 			return;
 		}
@@ -648,6 +688,7 @@ void ULyudQuestDirector::HandleBirdCall(FName Species, const FVector& At, bool b
 					{
 						Speeches[SI].Voice->Stop();
 					}
+					EndSpeech(Speeches[SI], Speeches[SI].Next >= Speeches[SI].Keys.Num());
 					Speeches.RemoveAt(SI);
 				}
 			}
@@ -688,6 +729,30 @@ bool ULyudQuestDirector::Say(const FString& PersonKey, const TArray<FString>& Ke
 	return true;
 }
 
+void ULyudQuestDirector::EndSpeech(const FSpeech& S, bool bSpoken)
+{
+	if (S.Remark.IsNone())
+	{
+		return;
+	}
+	if (!bSpoken)
+	{
+		// cut short (a talk began, they went out of sight): said again once the hero has been away and comes near
+		ArmedRemarks.Remove(S.Remark);
+		return;
+	}
+	ULyudQuests* Quests = ULyudQuests::Get(this);
+	const FName Flag(*(TEXT("remark.") + S.Remark.ToString()));
+	if (Quests && !Quests->HasFlag(Flag))
+	{
+		Quests->SetFlag(Flag);
+		if (!S.Note.IsEmpty())
+		{
+			Quests->AddNote(S.Note);
+		}
+	}
+}
+
 void ULyudQuestDirector::TickSpeech()
 {
 	if (Speeches.Num() == 0)
@@ -709,6 +774,7 @@ void ULyudQuestDirector::TickSpeech()
 			{
 				ULyudBodyAnimInstance::StopLine(Speaker->FindComponentByClass<USkeletalMeshComponent>());
 			}
+			EndSpeech(Cut, Cut.Next >= Cut.Keys.Num());
 		}
 		Speeches.Reset();
 		return;
@@ -725,6 +791,7 @@ void ULyudQuestDirector::TickSpeech()
 			{
 				S.Voice->Stop();
 			}
+			EndSpeech(S, S.Next >= S.Keys.Num());
 			Speeches.RemoveAt(I);
 			continue;
 		}
@@ -748,6 +815,11 @@ void ULyudQuestDirector::TickSpeech()
 			continue;
 		}
 		const FString Key = QuestDirectorLocal::FullKey(S.Keys[S.Next++]);
+		if (S.Next >= S.Keys.Num())
+		{
+			// the last line is begun: the remark is said (a talk that cuts the line now does not bring it back)
+			EndSpeech(S, true);
+		}
 		const FString Words = LyudText::Get(Key).ToString();
 		// up as long as the voice takes, else as long as it takes to read
 		float Seconds = FMath::Clamp(2.2f + 0.06f * (float)Words.Len(), 2.5f, 7.f);
@@ -758,6 +830,10 @@ void ULyudQuestDirector::TickSpeech()
 		if (USoundBase* Sound = LyudText::LoadVoice(Key))
 		{
 			S.Voice = UGameplayStatics::SpawnSound2D(this, Sound);
+			// warmed ahead of the scene: the sound component holds it from here
+			LyudText::CoolVoice(this, Key);
+			// (a listener's line may be the one let go: they are warmed again at the next slow tick while he is a bird)
+			bListenersWarm = false;
 			ULyudBodyAnimInstance::SpeakLine(Mesh, Key);
 			Seconds = FMath::Max(Sound->GetDuration(), 1.f) + 0.45f;
 		}
@@ -790,7 +866,7 @@ FString ULyudQuestDirector::Report() const
 		const APawn* HeroPawn = UGameplayStatics::GetPlayerPawn(this, 0);
 		for (const FRemark& R : Remarks)
 		{
-			const bool bSaid = Quests->HasFlag(FName(*(TEXT("remark.") + R.Id.ToString())));
+			const bool bSaid = Quests->HasFlag(R.Flag);
 			const bool bStage = R.Stages.Contains(Quests->StageId(R.Quest));
 			// why a waiting remark is not said yet: how far, drawn or not, armed or not, in sight or not
 			FString Why;

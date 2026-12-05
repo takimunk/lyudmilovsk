@@ -60,6 +60,25 @@ namespace
 		}
 		return L;
 	}
+
+	/** The cloud and dome materials' per-frame parameter names, made once (a TEXT name is hashed into an FName on each call). */
+	struct FLyudCloudParamNames
+	{
+		FName Lens = TEXT("Lens");
+		FName LensDir = TEXT("LensDir");
+		FName Misc = TEXT("Misc");
+		FName Flash = TEXT("Flash");
+		FName DeckGlow = TEXT("DeckGlow");
+		FName AmbientTint = TEXT("AmbientTint");
+		FName HighA = TEXT("HighA");
+		FName HighB = TEXT("HighB");
+		FName HighD = TEXT("HighD");
+	};
+	const FLyudCloudParamNames& LyudCloudNames()
+	{
+		static const FLyudCloudParamNames N;
+		return N;
+	}
 }
 
 ULyudCloudSubsystem* ULyudCloudSubsystem::Get(const UObject* WorldContext)
@@ -517,8 +536,8 @@ void ULyudCloudSubsystem::Apply(ALyudSky* Sky, float Dt)
 	auto Vec = [](const FVector4f& V) { return FLinearColor(V.X, V.Y, V.Z, V.W); };
 	if (UMaterialInstanceDynamic* CloudMid = Sky->GetCloudMID())
 	{
-		const TCHAR* Names[2][5] = { { TEXT("L0A"), TEXT("L0B"), TEXT("L0C"), TEXT("L0D"), TEXT("L0E") },
-		                             { TEXT("L1A"), TEXT("L1B"), TEXT("L1C"), TEXT("L1D"), TEXT("L1E") } };
+		static const FName Names[2][5] = { { TEXT("L0A"), TEXT("L0B"), TEXT("L0C"), TEXT("L0D"), TEXT("L0E") },
+		                                   { TEXT("L1A"), TEXT("L1B"), TEXT("L1C"), TEXT("L1D"), TEXT("L1E") } };
 		const FVector2D Dirs[2] = { DLow, DMid };
 		for (int32 I = 0; I < 2; ++I)
 		{
@@ -529,26 +548,26 @@ void ULyudCloudSubsystem::Apply(ALyudSky* Sky, float Dt)
 			CloudMid->SetVectorParameterValue(Names[I][3], FLinearColor(float(Drift[I].X), float(Drift[I].Y), float(Dirs[I].X), float(Dirs[I].Y)));
 			CloudMid->SetVectorParameterValue(Names[I][4], Vec(S.E));
 		}
-		CloudMid->SetVectorParameterValue(TEXT("Lens"), Vec(LensA));
-		CloudMid->SetVectorParameterValue(TEXT("LensDir"), FLinearColor(float(DUp.X), float(DUp.Y), 0.f, 0.f));
+		CloudMid->SetVectorParameterValue(LyudCloudNames().Lens, Vec(LensA));
+		CloudMid->SetVectorParameterValue(LyudCloudNames().LensDir, FLinearColor(float(DUp.X), float(DUp.Y), 0.f, 0.f));
 		const float Time = GetWorld() ? float(FMath::Fmod(GetWorld()->GetTimeSeconds(), 100000.0)) : 0.f;
-		CloudMid->SetVectorParameterValue(TEXT("Misc"), FLinearColor(Time, TraceKm, Flicker * 40.f, 0.f));
-		CloudMid->SetVectorParameterValue(TEXT("Flash"), Vec(FlashAt));
+		CloudMid->SetVectorParameterValue(LyudCloudNames().Misc, FLinearColor(Time, TraceKm, Flicker * 40.f, 0.f));
+		CloudMid->SetVectorParameterValue(LyudCloudNames().Flash, Vec(FlashAt));
 		// a closed deck's underside: the diffuse light through it (as ALyudRainFx::SkyLuminance lights the fog under it)
 		const float SunAlt = Sky->SunAltitude();
 		const float Day = FMath::SmoothStep(-7.f, 8.f, SunAlt);
 		const float Sin = FMath::Max(FMath::Sin(FMath::DegreesToRadians(FMath::Max(SunAlt, 0.f))), 0.15f);
 		const float Glow = (Sky->SunIlluminance * Sin / PI * 0.55f * SkyLightThrough * Day + 0.006f) * DeckClosed;
-		CloudMid->SetVectorParameterValue(TEXT("DeckGlow"), Sky->SunColor * Glow);
+		CloudMid->SetVectorParameterValue(LyudCloudNames().DeckGlow, Sky->SunColor * Glow);
 		// the day's sunset tints the clouds in the sky's light (ULyudSunset: the afterglow's hue)
 		const ULyudSunset* SunsetDay = ULyudSunset::Get(this);
-		CloudMid->SetVectorParameterValue(TEXT("AmbientTint"), SunsetDay ? SunsetDay->GetLook().CloudAmbientTint : FLinearColor::White);
+		CloudMid->SetVectorParameterValue(LyudCloudNames().AmbientTint, SunsetDay ? SunsetDay->GetLook().CloudAmbientTint : FLinearColor::White);
 	}
 	if (UMaterialInstanceDynamic* SkyMid = Sky->GetSkyMID())
 	{
-		SkyMid->SetVectorParameterValue(TEXT("HighA"), Sky->IsSpaceView() ? FLinearColor::Transparent : Vec(HighA));
-		SkyMid->SetVectorParameterValue(TEXT("HighB"), Vec(HighB));
-		SkyMid->SetVectorParameterValue(TEXT("HighD"), FLinearColor(float(Drift[2].X), float(Drift[2].Y), float(DUp.X), float(DUp.Y)));
+		SkyMid->SetVectorParameterValue(LyudCloudNames().HighA, Sky->IsSpaceView() ? FLinearColor::Transparent : Vec(HighA));
+		SkyMid->SetVectorParameterValue(LyudCloudNames().HighB, Vec(HighB));
+		SkyMid->SetVectorParameterValue(LyudCloudNames().HighD, FLinearColor(float(Drift[2].X), float(Drift[2].Y), float(DUp.X), float(DUp.Y)));
 	}
 
 	if (CVarCloudDebug.GetValueOnGameThread() > 0)

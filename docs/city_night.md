@@ -75,7 +75,8 @@ becomes the store's night watchman (occupation `guard`, role "сторож / nig
 Each place is a walked round (`"round": 1`) of floor spots in its building, in by the street door (the café's way goes
 up the spiral stair). An indoor round goes from spot to spot by the room's own ways (`FWorld::Wander` uses `Route`
 within the place, not the street grid). At each spot the cleaner mops (manner `mop`: the mop swept side to side, the
-bucket on the floor at their side, `ANpcBody::PlaceMannerProp`); the watchman holds the torch out ahead, its beam a
+bucket on the floor at their side, `ANpcBody::PlaceMannerProp`: every manner's prop rides on the main hand's socket,
+placed relative to it each frame); the watchman holds the torch out ahead, its beam a
 small spot light without shadows (`ANpcBody::PlaceTorchLight`, made the first time a body holds a torch).
 
 The script keeps who has the jobs ("night_job" in townsfolk.json) and puts its places and activity rows before

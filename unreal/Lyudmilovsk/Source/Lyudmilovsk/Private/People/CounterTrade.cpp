@@ -1,6 +1,7 @@
 #include "People/CounterTrade.h"
 
 #include "HeroCharacter.h"
+#include "City/LyudCityThings.h"
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
 #include "Fishing/LyudFishing.h"
@@ -8,6 +9,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
+#include "Kitchen/LyudKitchen.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudText.h"
 #include "Misc/FileHelper.h"
@@ -169,6 +171,15 @@ void ULyudCounterTradeSubsystem::SetPrompted(int32 Counter)
 			Key.Fee = C.CookFee;
 		}
 		Key.Deal = Key.Fish > 0 && Key.Roubles > 0 ? EFishDeal::Sell : (!Key.Biggest.IsNone() ? EFishDeal::Cook : EFishDeal::None);
+		// at a stove (a canteen's counter is one) or by the pot on the fire Y is the kitchen's: one press must not both sell
+		// (or hand over) the fish and open the recipes, which want that fish; the counter's shop (T) stays
+		const ULyudKitchen* Kitchen = ULyudKitchen::Get(this);
+		if (Key.Deal != EFishDeal::None && Kitchen && Kitchen->ClaimsY())
+		{
+			Key.Deal = EFishDeal::None;
+			Key.Fish = Key.Roubles = Key.Fee = 0;
+			Key.Biggest = NAME_None;
+		}
 	}
 	if (Key == PromptedKey)
 	{
@@ -205,8 +216,10 @@ void ULyudCounterTradeSubsystem::Tick(float)
 	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(World, 0);
 	const APlayerController* PC = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
-	// (the boy himself: a bird the player has become buys and sells nothing)
-	if (!PC || !UI || UI->IsOpen() || Pawn->IsHidden() || !Pawn->IsA<AHeroCharacter>())
+	// (the boy himself: a bird the player has become buys and sells nothing; a town mode up, a page, a game, a text being
+	// typed, has the keys: its T or Y must not open the shop or sell the catch)
+	const ULyudCityThings* City = ULyudCityThings::Get(World);
+	if (!PC || !UI || UI->IsOpen() || Pawn->IsHidden() || !Pawn->IsA<AHeroCharacter>() || (City && City->HasModeUp()))
 	{
 		SetPrompted(-1);
 		return;

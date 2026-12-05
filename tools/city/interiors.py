@@ -107,7 +107,10 @@ QUEST_EVENTS += ("stamp",)
 # (a staff talk topic asked about), rumour (a kind of the talk of the town about the hero going round now, "any", "!kind":
 # docs/town_rumours.md)
 LINE_CONDS = ("h", "d", "date", "after", "before", "once", "every", "festival", "weather", "have", "count", "collect", "read", "did",
-              "heard", "pay", "stay", "rumour", "flag")
+              "heard", "pay", "stay", "rumour", "flag", "quest")
+# "quest": where a quest is (ULyudQuests): "<quest>" on, "<quest>.<stage>" on at that stage, "<quest>.done" finished; "!...": not
+# so. A topic whose asking moves a quest on (an "ask" objective) names the stage it moves, so that a stamp or a flag got before
+# the quest began does not offer it at another stage (docs/city_interiors.md "Lines by the day and the hour").
 # "flag": a flag of the game ("name": set, "!name": not set) or a list of them (all must hold): docs/city_interiors.md "Flags".
 # The cruise sets cruise_* (docs/ship.md); a flag nobody sets is off.
 FLAG_RE = r"^!?[a-z][a-z0-9_]*$"
@@ -120,7 +123,7 @@ def flag_ok(v):
 WEATHER = ("rain", "snow", "fog", "cold", "warm", "clear", "wet", "dry")
 # the content sections a content file may have
 SECTIONS = ("acts", "shops", "rules", "defaults", "defaults_by_plot_kind", "quests", "collections", "closed_by", "regulars",
-            "texts", "topics", "topic_sets", "tones", "tone_by", "sound_alias", "stays", "tournaments", "rewards", "dev_points", "places")
+            "texts", "topics", "topic_sets", "tones", "tone_by", "sound_alias", "stays", "tournaments", "rewards", "dev_points", "places", "piece_names")
 # what a complete collection gives (docs/city_interiors.md "A complete set pays"): a reward's fields
 REWARD_FIELDS = ("name", "note", "pay", "item", "count", "item_from", "like", "free", "days")
 # the staff talk (docs/city_interiors.md "Staff talk"): a topic's fields besides its line conditions (when it is offered)
@@ -136,8 +139,9 @@ TEXT_FIELDS = ("title", "kind", "minutes", "pages", "collect", "gen")
 # texts the game sets itself each day (docs/town_paper.md): their pages are only shown while the game cannot set them
 TEXT_GENS = ("town_paper", "paper_archive")
 # ... and the prefixes of the pages other systems set: a tournament's bracket (cup:<id>), the yacht school's timetable and
-# results sheets (sail:timetable, sail:results: ULyudSailing, docs/yacht_school.md part G)
-TEXT_GEN_PREFIXES = ("cup:", "sail:")
+# results sheets (sail:timetable, sail:results: ULyudSailing, docs/yacht_school.md part G), the regulars found at a plot
+# (regulars:<plot>: ULyudCityThings::RegularsPages)
+TEXT_GEN_PREFIXES = ("cup:", "sail:", "regulars:")
 READ_THING_KINDS = ("shelf", "board", "seat", "take")
 ROTATE = ("use", "daily")
 # a seat's or bed's surface over its own floor (m): a bigger "height" was measured from the building's base
@@ -151,7 +155,6 @@ SEAT_SPOT_TAKEN = 0.5
 MAIN_STRINGS = os.path.join(CONTENT, "Localization", "strings_ru.json")
 # the townsfolk's names (npc.<key>.name, written by the town tools; merged by the game at load): a regular may be a resident
 TOWN_STRINGS = os.path.join(CONTENT, "Localization", "town", "strings_ru.json")
-PROP_ORDER = ("topic", "what", "service", "item", "to", "role", "shop")
 MIN_GAP = 0.3
 # rooms that stand on no plot of the plan (the hero's room in the club, docs/hero_room.md): [{"id", "kind", "building", "front"
 # (Unreal metres), "yaw", "name_ru", "name_en"}]; their things, acts and teleports are made like a plot's
@@ -164,12 +167,14 @@ FOOTPRINT_SLACK = 3.0
 
 errors = []
 warnings = []
+SOURCE_ONLY_NAMES = set()  # string keys whose words are copied into dev.tp.* (dev_points names, promenade trade names): the keys themselves ship only if something else uses them
 RULES_USED = set()  # the id rules (<plot|type>/<id glob>) that matched a thing: --check fails on the others
 FESTIVAL_IDS = set()  # PeopleData/festivals.json
 STAMPS_USED = []  # (where, "set/piece") every collect of the content (acts, lines, things): checked against the collections
 DID_USED = []  # (where, target) every "did" line condition: checked against the acts' targets once they are built
 STAY_USED = []  # (where, stay id) every "stay" line condition, act stay and needs_stay: checked against the stays
 HEARD_USED = []  # (where, topic id) every "heard" line condition: checked against the topics
+QUEST_USED = []  # (where, value) every "quest" line condition: checked against the quests and their stages
 ACT_LIFTS = {}  # act id -> {"to"/"floors"/"oneway"} of an act's storey link (docs "Lifts and storey links"), per thing in build_things
 MAX_FLOORS = 9
 # a shop or a talk that needs a role the plot has no staff at all for (the ground-floor shops of a residential block): it
@@ -308,8 +313,8 @@ def item_ids():
     body = src[src.index("MakeDefs()"):src.index("const TArray<FLyudItemDef>& ULyudInventory::AllDefs")]
     ids = set(re.findall(r'\b(?:Good|FeedGood|Drink|Wear|Bait)\(TEXT\("(\w+)"\)', body))
     ids |= set(re.findall(r'\.Id = TEXT\("(\w+)"\)', body))
-    m = re.search(r"for \(const TCHAR\* Find : \{(.*?)\}\)", body, re.S)
-    if m:
+    # the corvids' finds: their loops (`for (const TCHAR* Find : {...})`, the edible ones `FindFeed`)
+    for m in re.finditer(r"for \(const TCHAR\* Find\w* : \{(.*?)\}\)", body, re.S):
         ids |= set(re.findall(r'TEXT\("(\w+)"\)', m.group(1)))
     return ids
 
@@ -342,7 +347,7 @@ def load_strings():
 
 CONTENT_EXTRA = {"places": {}, "collections": {}, "closed_by": {}, "quests": [], "regulars": {}, "texts": {}, "topics": {}, "topic_sets": {},
                  "tones": {}, "tone_by": {}, "sound_alias": {}, "stays": {}, "tournaments": {}, "rewards": {},
-                 "dev_points": {}}
+                 "dev_points": {}, "piece_names": {}}
 
 
 def content_files():
@@ -385,7 +390,7 @@ def load_content():
                               ("tones", CONTENT_EXTRA["tones"]), ("tone_by", CONTENT_EXTRA["tone_by"]),
                               ("sound_alias", CONTENT_EXTRA["sound_alias"]), ("stays", CONTENT_EXTRA["stays"]),
                               ("tournaments", CONTENT_EXTRA["tournaments"]), ("rewards", CONTENT_EXTRA["rewards"]),
-                              ("dev_points", CONTENT_EXTRA["dev_points"]),
+                              ("dev_points", CONTENT_EXTRA["dev_points"]), ("piece_names", CONTENT_EXTRA["piece_names"]),
                               ("places", CONTENT_EXTRA["places"])):
             for k, v in (data.get(section) or {}).items():
                 if k.startswith("_doc"):
@@ -613,6 +618,11 @@ def check_line_conds(where, cond):
                 STAY_USED.append((where, v.lstrip("!")))
             else:
                 err("%s: stay must be a stay id (or \"!id\": not on it)" % where)
+        elif k == "quest":
+            if isinstance(v, str) and re.match(r"^!?[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$", v):
+                QUEST_USED.append((where, v.lstrip("!")))
+            else:
+                err("%s: quest must be \"<quest>\", \"<quest>.<stage>\" or \"<quest>.done\" (\"!...\": not so)" % where)
         elif k == "flag" and not flag_ok(v):
             err("%s: flag must be a flag name, \"!name\" (not set) or a list of them" % where)
         elif k == "rumour":
@@ -1133,7 +1143,7 @@ def build_texts(src, strings):
         rec = {"title": title, "kind": kind, "minutes": minutes, "pages": pages}
         if t.get("gen"):
             if t["gen"] not in TEXT_GENS and not t["gen"].startswith(TEXT_GEN_PREFIXES):
-                err("%s: gen must be one of %s, cup:<tournament> or sail:<sheet>" % (where, ", ".join(TEXT_GENS)))
+                err("%s: gen must be one of %s, cup:<tournament>, sail:<sheet> or regulars:<plot>" % (where, ", ".join(TEXT_GENS)))
             else:
                 rec["gen"] = t["gen"]
         if t.get("collect"):
@@ -1327,11 +1337,24 @@ def playable(reg, sid):
     return sid in reg and reg[sid][1] in ("ok", "file")
 
 
+def sound_aliases():
+    return {k: v for k, v in CONTENT_EXTRA["sound_alias"].items() if not k.startswith("_")}
+
+
+def alias_sound(reg, sid):
+    """A sound id as the game will play it: itself when the soundscape has it, else its sound_alias when that plays."""
+    if sid and not playable(reg, sid):
+        a = sound_aliases().get(sid)
+        if a and playable(reg, a):
+            return a
+    return sid
+
+
 def resolve_sounds(acts, reg):
     """Every act's (and game's) sound: kept when the soundscape has it; else the content's "sound_alias" (an existing sound of
     the same kind: coin -> rest_coins) when there is one; else kept as written (the game plays nothing) and listed. Returns
     {id: [where...]} of the ids that play nothing."""
-    alias = {k: v for k, v in CONTENT_EXTRA["sound_alias"].items() if not k.startswith("_")}
+    alias = sound_aliases()
     for k, v in alias.items():
         if not playable(reg, v):
             err("sound_alias %s -> %s: %s is not a sound the soundscape has" % (k, v, v))
@@ -1358,8 +1381,9 @@ def resolve_sounds(acts, reg):
 def build_tones(plan_places, reg):
     """The room tones: "tones" {"<id>": {"loop": sound id, "volume": 0..1, "shots": [sound ids], "every": [min, max] s,
     "shot_volume": 0..1, "closed": tone id}} and "tone_by" {"<plot id | unit:<variant> | building type | plot kind>": tone id}
-    (first found in that order) -> the tones written (with the loop's asset) and plot -> tone. A sound the soundscape lacks is
-    a warning (the data may wait for it: docs "Room tones" names the missing ones)."""
+    (first found in that order) -> the tones written (with the loop's asset) and plot -> tone. A loop or shot the soundscape
+    lacks goes through "sound_alias" like an act's sound; one with no alias is a warning (the data may wait for it: docs
+    "Room tones" names the missing ones)."""
     src = {k: v for k, v in CONTENT_EXTRA["tones"].items() if not k.startswith("_")}
     out = collections.OrderedDict()
     missing = collections.defaultdict(list)
@@ -1373,7 +1397,7 @@ def build_tones(plan_places, reg):
             if k not in TONE_FIELDS:
                 err("%s: unknown field %s (%s)" % (where, k, ", ".join(TONE_FIELDS)))
         rec = {}
-        loop = t.get("loop", "")
+        loop = alias_sound(reg, t.get("loop", ""))
         if loop:
             if not playable(reg, loop):
                 missing[loop].append(where + " loop")
@@ -1388,6 +1412,7 @@ def build_tones(plan_places, reg):
         if not isinstance(shots, list) or not all(isinstance(x, str) and x for x in shots):
             err("%s: shots is a list of sound ids" % where)
             shots = []
+        shots = [alias_sound(reg, x) for x in shots]
         for x in shots:
             if not playable(reg, x):
                 missing[x].append(where + " shot")
@@ -1929,6 +1954,93 @@ def seat_spot(pl, spots, seat_local, pos):
 
 # ------------------------------------------------------------------ collections
 
+ALL_KEYS = set()  # every key of every table the game merges (LyudText: Content/Localization/strings_ru.json and its subfolders)
+
+
+def load_all_keys(strings):
+    """The keys a piece's name may point at: the hand-written table, every generated table but this script's own, and ours."""
+    ALL_KEYS.clear()
+    for path in [MAIN_STRINGS] + sorted(glob.glob(os.path.join(CONTENT, "Localization", "*", "strings_ru.json"))):
+        if os.path.abspath(os.path.dirname(path)) == os.path.abspath(OUT_STRINGS):
+            continue
+        ALL_KEYS.update(k for k in load(path) if not k.startswith("_"))
+    ALL_KEYS.update(strings)
+
+
+class GivenPieces(set):
+    """The pieces of one set something in town gives, remembering the plot of the first thing seen giving each (the diary's
+    hint for a piece not found yet: where to look)."""
+
+    def __init__(self, sid, at):
+        set.__init__(self)
+        self.sid, self.at = sid, at
+
+    def add(self, piece):
+        if self.at.get("plot") and piece not in self:
+            self.at["first"].setdefault((self.sid, piece), self.at["plot"])
+        set.add(self, piece)
+
+    def update(self, pieces):
+        for piece in pieces:
+            self.add(piece)
+
+
+class GivenSets(dict):
+    def __init__(self):
+        dict.__init__(self)
+        self.at = {"plot": "", "first": {}}
+
+    def __missing__(self, sid):
+        self[sid] = GivenPieces(sid, self.at)
+        return self[sid]
+
+
+# a piece name's sources besides a key pattern (docs/city_interiors.md "Piece names")
+PIECE_SOURCES = ("regular", "text", "plot")
+
+
+def piece_key(spec, sid, piece, regs, text_titles):
+    """A piece's name key from one spec: a source word, or a pattern ({piece}, {snake}: CamelCase as snake_case, {rest}: after
+    the first "_", {tail}: after the last ".")."""
+    if spec == "regular":
+        return ((regs or {}).get(piece) or {}).get("name", "")
+    if spec == "text":
+        return text_titles.get("%s/%s" % (sid, piece), "")
+    if spec == "plot":
+        return "city.plot.%s.name" % piece.lower().replace("-", "_")
+    if not isinstance(spec, str):
+        return ""
+    return spec.replace("{piece}", piece).replace("{snake}", re.sub(r"(?<!^)(?=[A-Z])", "_", piece).lower()) \
+        .replace("{rest}", piece.partition("_")[2] or piece).replace("{tail}", piece.rsplit(".", 1)[-1])
+
+
+def piece_names(sid, pieces, spec, regs, text_titles):
+    """Every piece's name key (docs/city_interiors.md "Piece names"): the set's "piece_names" entry for the piece (it must exist),
+    else its "*" (a source word or a pattern), else city.coll.<set>.<piece>; a piece none of them names is an error."""
+    if spec is not None and not isinstance(spec, (str, dict)):
+        err("piece_names %s: a source word, a pattern or {piece: key, \"*\": ...}" % sid)
+        spec = None
+    out = []
+    for p in pieces:
+        own = spec.get(p) if isinstance(spec, dict) else None
+        fallback = spec.get("*") if isinstance(spec, dict) else spec
+        key = ""
+        if own is not None:
+            key = piece_key(own, sid, p, regs, text_titles)
+            if key not in ALL_KEYS:
+                err("piece_names %s/%s: %s is no string" % (sid, p, key or own))
+                key = ""
+        if not key and fallback:
+            key = piece_key(fallback, sid, p, regs, text_titles)
+            key = key if key in ALL_KEYS else ""
+        if not key:
+            key = "city.coll.%s.%s" % (sid, p) if "city.coll.%s.%s" % (sid, p) in ALL_KEYS else ""
+        if not key:
+            err("collection %s: piece %s has no name (a piece_names entry, or the string city.coll.%s.%s)" % (sid, p, sid, p))
+        out.append(key)
+    return out
+
+
 def given_topic(given, tp):
     """A topic some thing offers gives its stamp (heard the first time) and its lines' stamps."""
     rec = TOPICS.get(tp) or {}
@@ -2076,15 +2188,16 @@ def build_reward(sid, r, strings, items, shops):
     return out
 
 
-def build_collections(src, things, acts, strings, regs=None, texts=None, cups=None, rewards=None, items=(), shops=None):
+def build_collections(src, things, acts, strings, regs=None, texts=None, cups=None, rewards=None, items=(), shops=None, names=None):
     """The collections (docs/city_interiors.md "Collections"): {"<set>": {"title": key, "pieces": [...]}}. Pieces omitted: every
     piece something in town gives. Every stamp named anywhere must be of a declared set (and a declared piece), and every
     declared piece must be given by some thing in town (or the set could never be complete); a set with "by": "code" names
     its pieces itself and the game's code gives them (ULyudCityThings::GiveStamp: the photo album's sets), so nothing in town
     has to."""
-    given = collections.defaultdict(set)
+    given = GivenSets()
     seen_acts = set()
     for t in things:
+        given.at["plot"] = t.get("plot", "")
         if t.get("collect"):
             given[t["collect"].partition("/")[0]].add(t["collect"].partition("/")[2])
         g = acts[t["act"]].get("game") or {}
@@ -2125,10 +2238,15 @@ def build_collections(src, things, acts, strings, regs=None, texts=None, cups=No
                 given[c.partition("/")[0]].update(line_key(l) for l in a["lines"])
             elif c:
                 given[c.partition("/")[0]].add(c.partition("/")[2])
+    given.at["plot"] = ""
     for c in (cups or {}).values():
         for st in (c.get("collect"), c.get("fest_collect")):
             if st:
                 given[st.partition("/")[0]].add(st.partition("/")[2])
+    text_titles = {t["collect"]: t["title"] for t in (texts or {}).values() if t.get("collect") and t.get("title")}
+    for sid in sorted(names or {}):
+        if not sid.startswith("_") and sid not in src:
+            err("piece_names %s: no such collection" % sid)
     out = collections.OrderedDict()
     for sid in sorted(src):
         if sid.startswith("_"):
@@ -2171,6 +2289,17 @@ def build_collections(src, things, acts, strings, regs=None, texts=None, cups=No
         if not pieces:
             err("collection %s: no pieces (nothing in town gives one)" % sid)
         out[sid] = {"title": title, "pieces": pieces}
+        # every piece's name (the diary names what was found) and, for one not found, a hint: its own clue string
+        # (city.coll.<set>.<piece>.hint) or the place of the thing that gives it (never for a set of places)
+        spec = (names or {}).get(sid)
+        out[sid]["names"] = piece_names(sid, pieces, spec, regs, text_titles)
+        hints = ["city.coll.%s.%s.hint" % (sid, p) if "city.coll.%s.%s.hint" % (sid, p) in ALL_KEYS else "" for p in pieces]
+        if any(hints):
+            out[sid]["hints"] = hints
+        plots = ["" if spec == "plot" else given.at["first"].get((sid, p), "") for p in pieces]
+        plots = [pl if pl and ("city.plot.%s.name" % pl.lower().replace("-", "_") in ALL_KEYS) else "" for pl in plots]
+        if any(plots):
+            out[sid]["where"] = plots
         cup_given = sorted(cid for cid, cup in (cups or {}).items()
                            if sid in ((cup.get("collect") or "").partition("/")[0], (cup.get("fest_collect") or "").partition("/")[0]))
         if c.get("by"):
@@ -2249,6 +2378,7 @@ def build_teleports(plan, things, strings, gen_strings):
                 continue
             strings = dict(strings)
             strings[name_key] = {l: "%s %s" % (strings[tkey][l], pl["id"]) for l in LANGS}
+            SOURCE_ONLY_NAMES.add(tkey)
         if name_key not in strings:
             err("teleport %s: no place name %s" % (pl["id"], name_key))
             continue
@@ -2382,6 +2512,7 @@ def dev_points(points, things, plan, strings, gen_strings):
             tp["time"] = "%02d:00" % ((int(t["hours"][0]) + 1) % 24)
         tps.append(tp)
         gen_strings["dev.tp." + tid] = {l: strings[pt["name"]][l] for l in LANGS}
+        SOURCE_ONLY_NAMES.add(pt["name"])
     return tps
 
 
@@ -2389,8 +2520,9 @@ def quest_dev(quests, things, acts, shops, plan, strings, gen_strings):
     """Developer mode (docs/dev_mode.md): a "dev" block for every stage of our quests, so a jump to the stage lands where it is
     played and when it can be: a teleport in front of a thing that makes the stage's first objective ("city.q.<quest>.<n>"),
     the clock an hour after that thing opens, a weekday it is open (lyud.City.Weekday), the roubles its acts cost
-    (Inventory.Earn) and the items a later step only checks (`have`, `use`). A stage's own "dev" in the content wins, key by
-    key. Returns the teleports to add."""
+    (Inventory.Earn) and the items a later step only checks (`have`, `use`, and what an earlier stage got that this or a later
+    one checks; never the item of a stage that is nothing but `have`: the jump would finish it). A stage's own "dev" in the
+    content wins, key by key. Returns the teleports to add."""
     pf = plan["portal_face_y"] / 100.0
     tps = []
     things_of_plot = collections.defaultdict(list)
@@ -2424,13 +2556,27 @@ def quest_dev(quests, things, acts, shops, plan, strings, gen_strings):
         home = (q.get("start_on") or {}).get("target", "")
         title = "quest.%s.title" % q["id"]
         last_tp = None
+        got_before = {}   # what earlier stages' have/get objectives put in the pocket
         for n, st in enumerate(q["stages"], 1):
             dev = {}
             give, earn, hours, days = {}, 0, None, None
             first = first_have = None
+            # a stage of nothing but have/get is that item's own step: given, the jump would finish it at once
+            own_goal = {o.get("target", "") for o in st["objectives"] if o["event"].split("|")[0] in ("have", "get")} \
+                if all(o["event"].split("|")[0] in ("have", "get") for o in st["objectives"]) else set()
+            # what an earlier stage got that this or a later stage still checks (a jump past the step that got it)
+            for later in q["stages"][n - 1:]:
+                for o in later["objectives"]:
+                    ev, tgt = o["event"].split("|")[0], o.get("target", "")
+                    if ev in ("have", "use") and tgt in got_before and tgt not in own_goal:
+                        give[tgt] = max(give.get(tgt, 0), min(got_before[tgt], int(o.get("need", 1))))
             for o in st["objectives"]:
                 ev, tgt = o["event"].split("|")[0], o.get("target", "")
-                if ev in ("have", "use") and not tgt.endswith("*") and (ev == "use" or n > 1):
+                if ev in ("have", "get") and not tgt.endswith("*"):
+                    got_before[tgt] = max(got_before.get(tgt, 0), int(o.get("need", 1)))
+            for o in st["objectives"]:
+                ev, tgt = o["event"].split("|")[0], o.get("target", "")
+                if ev in ("have", "use") and not tgt.endswith("*") and (ev == "use" or n > 1) and tgt not in own_goal:
                     # a check of the pocket (or using a thing from it) in a later stage: what an earlier stage would have got
                     give[tgt] = max(give.get(tgt, 0), int(o.get("need", 1)))
                     continue
@@ -2590,12 +2736,33 @@ def main():
     n_lifts = build_lifts(things, strings)
     all_plots = all_plot_ids(plan)
     regs = build_regulars(CONTENT_EXTRA["regulars"], strings, all_plots)
+    for tx, t in sorted(texts.items()):
+        g = t.get("gen", "")
+        if g.startswith("regulars:") and not any(g[9:] in r["plots"] for r in regs.values()):
+            err("text %s: gen %s: no regular is found at %s" % (tx, g, g[9:]))
     for aid, a in sorted(acts.items()):
         g = a.get("game")
         if g and g["vs"] and not opponents_at(regs, g["vs"], ""):
             err("act %s: game vs %s: no regular plays it" % (aid, g["vs"]))
     cups = build_tournaments(CONTENT_EXTRA["tournaments"], strings, regs, things, acts, texts, all_plots)
-    colls = build_collections(CONTENT_EXTRA["collections"], things, acts, strings, regs, texts, cups, CONTENT_EXTRA["rewards"], items, shops)
+    load_all_keys(strings)
+    colls = build_collections(CONTENT_EXTRA["collections"], things, acts, strings, regs, texts, cups, CONTENT_EXTRA["rewards"], items, shops,
+                              CONTENT_EXTRA["piece_names"])
+    if "--list-bare" in sys.argv:
+        # the pieces a missing one can only show as «№ N из M» (no clue string, no place): they want a
+        # city.coll.<set>.<piece>.hint (docs/city_interiors.md "Piece names")
+        main_ru = load(MAIN_STRINGS)
+        bare = 0
+        for sid, c in colls.items():
+            hints, where = c.get("hints") or [""] * len(c["pieces"]), c.get("where") or [""] * len(c["pieces"])
+            for i, p in enumerate(c["pieces"]):
+                if not hints[i] and not where[i]:
+                    nk = c["names"][i]
+                    nm = strings.get(nk, {}).get("ru") if isinstance(strings.get(nk), dict) else main_ru.get(nk, nk)
+                    print("%s\t%s\t%d/%d\t%s" % (sid, p, i + 1, len(c["pieces"]), nm or nk))
+                    bare += 1
+        print("bare pieces: %d" % bare)
+        return
     tones, plot_tones, missing_tone_sounds = build_tones(places(plan), reg)
     targets = {a["target"] for a in acts.values()} | set(acts)
     for where, v in DID_USED:
@@ -2619,6 +2786,13 @@ def main():
     map_places = {p["id"] for p in load(MAP)["places"]}
     plot_ids = all_plot_ids(plan)
     check_quests(quests, acts, strings, items, plot_ids, map_places, [q for q in existing if q not in ours])
+    stages_of = {q["id"]: [st["id"] for st in q.get("stages", [])] for q in json.loads(qtext)["quests"] + quests}
+    for where, v in QUEST_USED:
+        qid, _, st = v.partition(".")
+        if qid not in stages_of:
+            err("%s: quest %s is no quest" % (where, qid))
+        elif st and st != "done" and st not in stages_of[qid]:
+            err("%s: quest %s has no stage %s" % (where, qid, st))
     # every quest step a thing must make must have a thing in town that makes it, with its staff on that plot
     staff_of = {pl["id"]: {r[0] for r in pl["staff"]} for pl in places(plan)}
     things_in = collections.Counter(t["plot"] for t in things)
@@ -2711,6 +2885,12 @@ def main():
     tp = collections.OrderedDict([("about", "Written by tools/city/interiors.py: x/y map metres (docs/world_map.md), z world cm (the floor, feet), yaw Unreal degrees."),
                                   ("teleports", teleports)])
     write(OUT_TELEPORTS, dump_things(tp))
+    # a dev point's name key or a promenade trade's name is only the source of a teleport's words (dev.tp.city.*): the game
+    # never asks for it, so it stays out of the table unless the data written here names it too
+    written = dump_things(data) + json.dumps(cups, ensure_ascii=False) + dump_things(tp)
+    for k in SOURCE_ONLY_NAMES:
+        if '"%s"' % k not in written:
+            all_strings.pop(k, None)
     for l in LANGS:
         table = collections.OrderedDict((k, all_strings[k][l]) for k in sorted(all_strings))
         write(os.path.join(OUT_STRINGS, "strings_%s.json" % l), json.dumps(table, ensure_ascii=False, indent=1) + "\n")

@@ -37,7 +37,7 @@ namespace LyudAnimals
 	}
 
 	// how long things take, s
-	static constexpr float SniffLen = 2.4f, StrokeLen = 3.4f, RollLen = 5.f, EatLen = 2.8f, HopLen = 0.5f;
+	static constexpr float SniffLen = 2.4f, StrokeLen = 3.4f, RollLen = 5.f, EatLen = 2.8f, HopLen = 0.5f, HopDownLen = 0.45f;
 	// how near the player must be, m (from their feet to the animal)
 	static constexpr float HandReach = 2.6f, StrokeReach = 1.7f;
 
@@ -82,7 +82,21 @@ namespace LyudAnimals
 
 	bool FWorld::PlayerOnGround() const
 	{
-		return Player.bPresent && !Player.bSwimming && Walkable(Player.Feet.X, Player.Feet.Y);
+		if (!Player.bPresent || Player.bSwimming || !Walkable(Player.Feet.X, Player.Feet.Y))
+		{
+			return false;
+		}
+		// seated, only on a seat that stands on the ground (a bench): one that rides (a train's car, a boat moving off) or is
+		// up off the ground (a car standing at the platform) is gone where she can't follow. Over a walkable street the
+		// dog went to sit by the seat in the car, on the rails under its floor, and stayed sitting there when it left
+		const float Over = std::fabs(Player.Feet.Z - GroundZ(Player.Feet.X, Player.Feet.Y));
+		if (Player.bSeated && (Player.Vel.Len2D() > 0.6f || Over > 0.6f))
+		{
+			return false;
+		}
+		// standing well off the ground she walks (a cable car's cabin over the street, a car at the platform): she ran
+		// along under the cabin as it went and was put by his feet, on the street below him, when she fell behind
+		return Over < 1.4f;
 	}
 
 	void FWorld::AddBond(FAnimal& A, float D)
@@ -448,12 +462,20 @@ namespace LyudAnimals
 
 	// --- every step ---------------------------------------------------------------------------------
 
-	void FWorld::FriendStep(float)
+	void FWorld::FriendStep(float Dt)
 	{
-		if (PlayerOnGround())
+		const bool bGround = PlayerOnGround();
+		if (bGround)
 		{
 			PlayerLastOk = Player.Feet;
 			bPlayerOk = true;
+		}
+		// (a change that holds for 0.3 s; one that flickers back resets the count)
+		PlayerGroundFlip = bGround != bPlayerGround ? PlayerGroundFlip + Dt : 0.f;
+		if (PlayerGroundFlip >= 0.3f || !Player.bPresent)
+		{
+			bPlayerGround = bGround;
+			PlayerGroundFlip = 0.f;
 		}
 		if (Walker >= 0 && (Walker >= (int)Animals.size() || !FrWalking(Animals[Walker].Friend)))
 		{
@@ -484,7 +506,7 @@ namespace LyudAnimals
 		if (A.Friend == EFriend::None)
 		{
 			// a befriended cat comes to the player sitting near its home, and onto their lap
-			if (bCat && Player.bPresent && Player.bSeated && LapCat < 0 && A.Bond >= FriendBond && !FrAway(A) && A.Act != EAct::Eat
+			if (bCat && Player.bPresent && Player.bSeated && PlayerOnGround() && LapCat < 0 && A.Bond >= FriendBond && !FrAway(A) && A.Act != EAct::Eat
 				&& A.PurrTimer <= 0.f && (A.Pos - Player.Lap).Len2D() < 30.f && (Player.Lap - A.HomePos).Len2D() < A.Range + 20.f
 				&& Rand(A.Rng) < std::min(Dt, 1.f) * 0.35f)
 			{
@@ -696,7 +718,7 @@ namespace LyudAnimals
 			}
 			return true;
 		case EFriend::ToLap:
-			if (!Player.bSeated || A.FriendTime > 40.f)
+			if (!Player.bSeated || !PlayerOnGround() || A.FriendTime > 40.f)
 			{
 				FriendEnd(A, EAct::Sit, 4.f);
 				A.PurrTimer = 60.f;         // not again at once
@@ -716,11 +738,15 @@ namespace LyudAnimals
 			}
 			if (!Player.bSeated)
 			{
-				// the player gets up: it hops down beside them, and washes
+				// the player gets up: it hops down beside them, and washes. The hop is a leap in an arc off the lap
+				// (Move flies it): put on the ground at once, the body glided down from the lap in a straight line
 				const V3 Down = FreeSpot(Player.Feet + FrDir(Player.SeatYaw) * 0.5f, 0.6f, A.Rng);
-				A.Pos = V3(Down.X, Down.Y, GroundZ(Down.X, Down.Y));
+				A.HopFrom = A.Pos;
+				A.HopTo = V3(Down.X, Down.Y, GroundZ(Down.X, Down.Y));
+				A.HopLeft = HopDownLen;
 				Emit(EEvent::LapDown, A);
-				FriendEnd(A, EAct::Groom, 5.f);
+				FriendEnd(A, EAct::Stand, HopDownLen + 0.5f);
+				A.Up = std::max(0.f, A.Pos.Z - A.HopTo.Z);
 				A.PurrTimer = 90.f;
 			}
 			return true;
@@ -760,6 +786,32 @@ namespace LyudAnimals
 		{
 			A.Lean += FrClamp(LeanTo - A.Lean, -Dt * 2.f, Dt * 2.5f);
 		}
+		if (A.HopLeft > 0.f)
+		{
+			// the hop down off the lap: a leap in an arc (a little up off the lap, then down onto the ground), turned the
+			// way it goes; then it washes. A flight is ballistic: even across, a parabola up and down
+			A.HopLeft = std::max(0.f, A.HopLeft - Dt);
+			const float T = 1.f - A.HopLeft / HopDownLen;
+			const V3 To(A.HopTo.X, A.HopTo.Y, GroundZ(A.HopTo.X, A.HopTo.Y));
+			const V3 P = A.HopFrom + (To - A.HopFrom) * T;
+			// (the bow over the straight line half a metre more than the drop: it rises 6 to 12 cm off the lap first)
+			const float Bow = std::max(0.f, A.HopFrom.Z - To.Z) + 0.5f;
+			A.Pos = V3(P.X, P.Y, P.Z + Bow * T * (1.f - T));
+			A.Up = A.HopLeft > 0.f ? std::max(0.f, A.Pos.Z - To.Z) : 0.f;
+			A.Speed = 0.f;
+			A.Vel = V3();
+			A.YawRate = 0.f;
+			const V3 D = (To - A.HopFrom).Flat();
+			if (D.Len2D() > 0.05f)
+			{
+				A.Yaw = FrWrap(A.Yaw + FrClamp(FrWrap(FrYaw(D) - A.Yaw), -10.f * Dt, 10.f * Dt));
+			}
+			if (A.HopLeft <= 0.f && A.Act == EAct::Stand)
+			{
+				SetAct(A, EAct::Groom, 5.f);
+			}
+			return true;
+		}
 		if (A.Friend == EFriend::None || A.Friend == EFriend::GoHome || A.Act == EAct::Flee || A.Act == EAct::Climb || A.Act == EAct::Perch)
 		{
 			return false;       // GoHome walks its route like anybody
@@ -770,7 +822,19 @@ namespace LyudAnimals
 		auto Ground = [&]() { A.Up = 0.f; A.Pos.Z = ZAt(A); };
 		auto Stay = [&]()
 		{
-			A.Speed = std::max(0.f, A.Speed - 8.f * Dt);
+			// pulls up over a step or two along its way (the speed ran down where it stood: the body stopped dead from a
+			// trot while its legs ran on)
+			A.Speed = std::max(0.f, A.Speed - (A.Speed > 3.f ? 18.f : 10.f) * Dt);
+			const V3 P = A.Pos + FrDir(A.Yaw) * (A.Speed * Dt);
+			if (A.Speed > 0.f && Walkable(P.X, P.Y))
+			{
+				A.Pos.X = P.X;
+				A.Pos.Y = P.Y;
+			}
+			else
+			{
+				A.Speed = 0.f;
+			}
 			A.Vel = FrDir(A.Yaw) * A.Speed;
 			A.YawRate = 0.f;
 		};
@@ -850,7 +914,8 @@ namespace LyudAnimals
 					return true;
 				}
 			}
-			if (!PlayerOnGround())
+			// (a seat that rides or stands off the ground is no flicker: at once, or she went to sit by it first)
+			if (!bPlayerGround || (Player.bSeated && !PlayerOnGround()))
 			{
 				// gone where she can't (a door, a cabin, the water far out): she waits where they went in
 				A.Friend = EFriend::Wait;
@@ -955,7 +1020,7 @@ namespace LyudAnimals
 		}
 		case EFriend::Wait:
 		{
-			if (PlayerOnGround())
+			if (bPlayerGround && PlayerOnGround())
 			{
 				// out again: up and to them, glad
 				A.Friend = EFriend::Heel;
@@ -1040,8 +1105,12 @@ namespace LyudAnimals
 					return true;
 				}
 			}
-			const float Depth = Player.WaterZ - GroundZ(A.Pos.X, A.Pos.Y);
-			const bool bDeep = Depth > 0.38f;
+			// afloat once the water is over her back (by her size: 0.34 m for every dog put a small one's head under), on her
+			// feet again only 6 cm shallower: on the old line (0.38 m) the swell flipped her between paddling and wading
+			// every frame, each flip a fresh clip blend and a 4 cm step in her height
+			const float Ground0 = GroundZ(A.Pos.X, A.Pos.Y), Sink = SwimSink(A);
+			const float Depth = Player.WaterZ - Ground0;
+			const bool bDeep = Depth > Sink - (A.Act == EAct::Swim ? 0.06f : 0.f);
 			if (bBack && bDry && (To - A.Pos).Len2D() < 1.f)
 			{
 				Stay();
@@ -1062,12 +1131,14 @@ namespace LyudAnimals
 				Steer(A, To, bDeep ? 1.15f : GaitSpeed(A, EAct::Trot), Dt, true);
 			}
 			A.Up = 0.f;
-			A.Pos.Z = bDeep ? Player.WaterZ - 0.34f : GroundZ(A.Pos.X, A.Pos.Y);
+			// (afloat at her back's depth, never under the bottom: the step between wading and swimming is gone)
+			A.Pos.Z = bDeep ? std::max(Ground0, Player.WaterZ - Sink) : Ground0;
 			return true;
 		}
 		case EFriend::BySeat:
 		{
-			if (!Player.bSeated)
+			// got up, or the seat moves off (a boat rowed away from the jetty): at heel again (or waiting, see Heel)
+			if (!Player.bSeated || !PlayerOnGround())
 			{
 				A.Friend = EFriend::Heel;
 				A.FriendTime = 0.f;
@@ -1127,6 +1198,7 @@ namespace LyudAnimals
 				A.Friend = EFriend::OnLap;
 				A.FriendTime = 0.f;
 				A.WaitPos = A.Pos;
+				A.HopYaw = A.Yaw;
 				A.Speed = 0.f;
 				A.Vel = V3();
 				A.PurrTimer = 1.5f;
@@ -1146,7 +1218,17 @@ namespace LyudAnimals
 			A.Speed = 0.f;
 			A.Vel = V3();
 			A.YawRate = 0.f;
-			A.Yaw = T < 1.f ? FrYaw(Player.Lap - A.WaitPos) : Player.SeatYaw + FrPi * 0.5f;
+			// it turns across the lap in the second half of the hop (it swung a quarter turn in the frame it landed)
+			const float Hop = FrYaw(Player.Lap - A.WaitPos), Across = Player.SeatYaw + FrPi * 0.5f;
+			const float K = FrClamp01((T - 0.4f) / 0.6f);
+			float Turn = std::fmod(Across - Hop, 2.f * FrPi);
+			Turn = Turn > FrPi ? Turn - 2.f * FrPi : (Turn < -FrPi ? Turn + 2.f * FrPi : Turn);
+			// and to the lap first, from the way it came (it swung round to face the lap in the first frame of the hop: up
+			// to half a turn when it came up to the spot from behind the bench)
+			const float J = FrClamp01(T / 0.35f);
+			const float Face = FrWrap(Hop - A.HopYaw) * (J * J * (3.f - 2.f * J));
+			A.Yaw = A.HopYaw + Face + Turn * (K * K * (3.f - 2.f * K));
+			A.Yaw = FrWrap(A.Yaw);
 			A.bLook = false;
 			return true;
 		}

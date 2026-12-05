@@ -1,13 +1,18 @@
 #include "Animals/AnimalFriends.h"
+#include "LyudSimUnits.h"
+#include "LyudSlate.h"
 
 #include "AnimalSim.h"
 #include "Animals/AnimalActor.h"
 #include "Animals/AnimalLife.h"
 #include "Animals/LyudPets.h"
+#include "AnimationRuntime.h"
 #include "BirdTame.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -24,6 +29,7 @@
 #include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
+#include "NpcDialogue.h"
 #include "People/TownTalk.h"
 #include "Plants/GameCalendar.h"
 #include "Styling/CoreStyle.h"
@@ -140,26 +146,64 @@ FText ULyudAnimalFriends::DisplayName(const FLyudAnimalFriend& F)
 	return LyudText::Get(F.bCat ? (F.bFemale ? TEXT("animal.kind.cat_f") : TEXT("animal.kind.cat_m")) : (F.bFemale ? TEXT("animal.kind.dog_f") : TEXT("animal.kind.dog_m")));
 }
 
+namespace
+{
+	/** A portrait's brush and texture, rooted only while the diary is out, like the bird drawings (ULyudBirdBook::Drawing). */
+	struct FFriendPortrait { TSharedPtr<FSlateBrush> Brush; UTexture2D* Tex = nullptr; bool bMissing = false; };
+
+	TMap<FName, FFriendPortrait>& FriendPortraits()
+	{
+		// five breeds at most
+		static TMap<FName, FFriendPortrait> Cache;
+		return Cache;
+	}
+}
+
 const FSlateBrush* ULyudAnimalFriends::Portrait(FName Breed)
 {
-	// rooted with raw pointers like the bird drawings (ULyudBirdBook::Drawing): five breeds at most
-	struct FDrawing { TSharedPtr<FSlateBrush> Brush; UTexture2D* Tex = nullptr; };
-	static TMap<FName, FDrawing> Cache;
-	if (const FDrawing* D = Cache.Find(Breed))
+	FFriendPortrait& D = FriendPortraits().FindOrAdd(Breed);
+	if (D.bMissing)
 	{
-		return D->Brush.Get();
+		return nullptr;
 	}
-	FDrawing& D = Cache.Add(Breed);
+	if (D.Brush && D.Tex)
+	{
+		return D.Brush.Get();
+	}
+	// the first time, or again after the diary was put away and the texture let go
 	const FString Asset = TEXT("T_Friend_") + Breed.ToString();
 	if (UTexture2D* T = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/UI/Diary/Friends/%s.%s"), *Asset, *Asset), nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
 		T->AddToRoot();
 		D.Tex = T;
-		D.Brush = MakeShared<FSlateBrush>();
+		if (!D.Brush)
+		{
+			D.Brush = MakeShared<FSlateBrush>();
+		}
 		D.Brush->SetResourceObject(T);
 		D.Brush->ImageSize = FVector2D(T->GetSizeX(), T->GetSizeY());
+		return D.Brush.Get();
 	}
-	return D.Brush.Get();
+	D.bMissing = true;
+	return nullptr;
+}
+
+void ULyudAnimalFriends::ReleasePortraits()
+{
+	for (TPair<FName, FFriendPortrait>& Pair : FriendPortraits())
+	{
+		FFriendPortrait& D = Pair.Value;
+		if (D.Tex)
+		{
+			// the brush forgets it first, so nothing still holding the brush can reach a collected texture
+			if (D.Brush)
+			{
+				D.Brush->SetResourceObject(nullptr);
+			}
+			D.Tex->RemoveFromRoot();
+			D.Tex = nullptr;
+		}
+	}
 }
 
 // --- what they like to eat -------------------------------------------------------------------------------
@@ -235,14 +279,6 @@ namespace
 		return -1.f;
 	}
 
-	FVector SimToUE(const LyudAnimals::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
-
-	const FSlateBrush* FlatBrush()
-	{
-		static FSlateColorBrush Brush(FLinearColor::White);
-		return &Brush;
-	}
-
 	/** The little box a friend's name is typed in. */
 	class SAnimalNamePopup : public SCompoundWidget
 	{
@@ -260,7 +296,7 @@ namespace
 			const FLinearColor Warm(1.f, 0.78f, 0.45f), Paper(0.96f, 0.94f, 0.9f), Shade(0.f, 0.f, 0.f, 0.78f);
 			ChildSlot.HAlign(HAlign_Center).VAlign(VAlign_Center)
 			[
-				SNew(SBorder).BorderImage(FlatBrush()).BorderBackgroundColor(Shade).Padding(FMargin(28.f, 20.f))
+				SNew(SBorder).BorderImage(LyudSlate::Flat()).BorderBackgroundColor(Shade).Padding(FMargin(28.f, 20.f))
 				[
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight()
@@ -278,6 +314,12 @@ namespace
 					]
 				]
 			];
+		}
+
+		/** A click beside the box keeps the keys in it (the game's input is off while it is up: Enter and Esc must still reach it). */
+		virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent&) override
+		{
+			return Box.IsValid() ? FReply::Handled().SetUserFocus(Box.ToSharedRef(), EFocusCause::SetDirectly) : FReply::Handled();
 		}
 
 		TSharedPtr<SEditableTextBox> Box;
@@ -305,6 +347,11 @@ void UAnimalFriendSubsystem::Deinitialize()
 	{
 		FoodActor->Destroy();
 		FoodActor = nullptr;
+	}
+	if (LoweringFood)
+	{
+		LoweringFood->Destroy();
+		LoweringFood = nullptr;
 	}
 	Super::Deinitialize();
 }
@@ -344,7 +391,44 @@ FVector UAnimalFriendSubsystem::HeadOf(int32 Id) const
 		}
 	}
 	const bool bCat = A.Kind == EKind::Cat;
-	return SimToUE(A.Pos) + FVector(FMath::Cos(A.Yaw), FMath::Sin(A.Yaw), 0.0) * (bCat ? 20.0 : 38.0) + FVector(0.0, 0.0, bCat ? 22.0 : 48.0);
+	return LyudSimUnits::ToUE(A.Pos) + FVector(FMath::Cos(A.Yaw), FMath::Sin(A.Yaw), 0.0) * (bCat ? 20.0 : 38.0) + FVector(0.0, 0.0, bCat ? 22.0 : 48.0);
+}
+
+FVector UAnimalFriendSubsystem::BodyTopOf(int32 Id, FVector& Along) const
+{
+	const UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
+	const LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
+	if (!Sim || Id < 0 || Id >= (int32)Sim->Animals.size())
+	{
+		Along = FVector::ForwardVector;
+		return FVector::ZeroVector;
+	}
+	const FAnimal& A = Sim->Animals[Id];
+	const bool bCat = A.Kind == EKind::Cat;
+	Along = FVector(FMath::Cos(A.Yaw), FMath::Sin(A.Yaw), 0.0);
+	const AAnimalActor* Body = Life->BodyOf(Id);
+	const USkeletalMeshComponent* Mesh = Body ? Body->Body.Get() : nullptr;
+	const USkeletalMesh* SK = Mesh ? Mesh->GetSkeletalMeshAsset() : nullptr;
+	static const FName Mid(TEXT("spine_02")), Back(TEXT("pelvis")), Front(TEXT("chest"));
+	const int32 MidBone = Mesh ? Mesh->GetBoneIndex(Mid) : INDEX_NONE;
+	if (!SK || MidBone == INDEX_NONE)
+	{
+		return LyudSimUnits::ToUE(A.Pos) + FVector(0.0, 0.0, bCat ? 16.0 : 30.0);
+	}
+	if (Mesh->GetBoneIndex(Back) != INDEX_NONE && Mesh->GetBoneIndex(Front) != INDEX_NONE)
+	{
+		const FVector Spine = (Mesh->GetBoneLocation(Front) - Mesh->GetBoneLocation(Back)).GetSafeNormal2D();
+		if (!Spine.IsNearlyZero())
+		{
+			Along = Spine;
+		}
+	}
+	// the girth from the bind pose: the spine's joint stands at the back's height there; the belly is ~0.38 of that below it
+	// (cat 21.5 cm -> 8 cm, dog 48 -> 18), and on its back the belly is that far above the joint
+	const int32 RefBone = SK->GetRefSkeleton().FindBoneIndex(Mid);
+	const double RefHeight = RefBone != INDEX_NONE ? FAnimationRuntime::GetComponentSpaceTransformRefPose(SK->GetRefSkeleton(), RefBone).GetLocation().Z : 0.0;
+	const double Girth = RefHeight > 1.0 ? RefHeight * Mesh->GetComponentScale().Z * 0.38 : (bCat ? 8.0 : 18.0);
+	return Mesh->GetBoneLocation(Mid) + FVector(0.0, 0.0, Girth);
 }
 
 bool UAnimalFriendSubsystem::InSight(const AHeroCharacter& Hero, int32 Id) const
@@ -376,7 +460,7 @@ int32 UAnimalFriendSubsystem::Nearest(float Radius, bool bFriendDog) const
 		{
 			continue;
 		}
-		const double D = FVector::DistSquared(SimToUE(A.Pos), Pawn->GetActorLocation());
+		const double D = FVector::DistSquared(LyudSimUnits::ToUE(A.Pos), Pawn->GetActorLocation());
 		if (D < BestD)
 		{
 			BestD = D;
@@ -408,9 +492,9 @@ void UAnimalFriendSubsystem::PickTarget(const AHeroCharacter& Hero, const APlaye
 	float BestScore = -1e9f;
 	for (const FAnimal& A : Sim.Animals)
 	{
-		const FVector P = SimToUE(A.Pos);
+		const FVector P = LyudSimUnits::ToUE(A.Pos);
 		const float D = (float)FVector::Dist2D(P, Feet);
-		if (D > 600.f || FMath::Abs(P.Z - Feet.Z) > 220.0 || A.Up > 0.f)
+		if (D > 600.f || FMath::Abs(P.Z - Feet.Z) > 220.0 || A.Up > 0.f || A.bInCellar || A.Cellar >= 0)
 		{
 			continue;
 		}
@@ -472,7 +556,7 @@ void UAnimalFriendSubsystem::PickActions(const AHeroCharacter& Hero)
 	const bool bFriend = Sim.IsFriend(Target);
 	const bool bGone = A.Act == EAct::Flee || A.Act == EAct::Climb || A.Act == EAct::Perch || A.Act == EAct::Chase || A.Act == EAct::Hiss;
 	const FVector Feet = Hero.GetActorLocation() - FVector(0.0, 0.0, Hero.GetSimpleCollisionHalfHeight());
-	const float D = (float)FVector::Dist2D(SimToUE(A.Pos), Feet);
+	const float D = (float)FVector::Dist2D(LyudSimUnits::ToUE(A.Pos), Feet);
 	if (bGone)
 	{
 		return;
@@ -595,7 +679,8 @@ bool UAnimalFriendSubsystem::StartHand(EHand Mode, int32 Id)
 	UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 	LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
-	if (!Sim || !Hero || Id < 0 || Id >= (int32)Sim->Animals.size() || Hand != EHand::None)
+	// (not with the hands on a bicycle's bars, a ladder's rungs or in the water)
+	if (!Sim || !Hero || Id < 0 || Id >= (int32)Sim->Animals.size() || Hand != EHand::None || Hero->IsHandTaken())
 	{
 		return false;
 	}
@@ -606,11 +691,21 @@ bool UAnimalFriendSubsystem::StartHand(EHand Mode, int32 Id)
 			return false;       // the hand is taking or holding something else
 		}
 	}
+	if (Mode == EHand::Food)
+	{
+		// the pocket is looked through once a second: what it found may have been eaten or sold since
+		const ULyudInventory* Inv = ULyudInventory::Get(this);
+		if (Treat.IsNone() || !Inv || Inv->Count(Treat) <= 0)
+		{
+			TreatTimer = 0.f;
+			return false;
+		}
+	}
 	const FAnimal& A = Sim->Animals[Id];
 	const bool bCat = A.Kind == EKind::Cat;
 	// where the hand will be, told to the animals before they are asked (they come to the palm)
 	const FVector Feet = Hero->GetActorLocation() - FVector(0.0, 0.0, Hero->GetSimpleCollisionHalfHeight());
-	const FVector To = (SimToUE(A.Pos) - Feet).GetSafeNormal2D();
+	const FVector To = (LyudSimUnits::ToUE(A.Pos) - Feet).GetSafeNormal2D();
 	const double Height = Hero->bIsCrouched ? (bCat ? 26.0 : 42.0) : (bCat ? 50.0 : 66.0);
 	Life->SetPlayerHand(true, Feet + To * 52.0 + FVector(0.0, 0.0, Height), Mode == EHand::Food);
 	bool bOk = false;
@@ -655,8 +750,16 @@ bool UAnimalFriendSubsystem::StartHand(EHand Mode, int32 Id)
 	HandAnimal = Id;
 	HandTime = 0.f;
 	bHandHeld = bOk;
+	RollBlend = Sim->Animals[Id].Friend == EFriend::Rolled ? 1.f : 0.f;
+	bFoodShown = false;
+	bFoodTaken = false;
 	if (Mode == EHand::Food)
 	{
+		if (LoweringFood)
+		{
+			LoweringFood->Destroy();
+			LoweringFood = nullptr;
+		}
 		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 		{
 			FoodActor = UI->SpawnHeld(FoodItem, Hero->EyeLocation());
@@ -684,18 +787,37 @@ void UAnimalFriendSubsystem::EndHand()
 		}
 		Life->SetPlayerHand(false);
 	}
-	if (AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	UHeroReachComponent* Reach = Hero ? Hero->FindReach() : nullptr;
+	if (Reach)
 	{
-		if (UHeroReachComponent* Reach = Hero->FindReach())
-		{
-			Reach->ClearOverrideHold();
-		}
+		Reach->ClearOverrideHold(this);
 	}
 	if (FoodActor)
 	{
-		FoodActor->Destroy();
+		// a treat that was in the hand and not eaten goes down with the hand (on its bone) and is put away once the hand
+		// is most of the way down; eaten, or never shown, it goes now
+		if (LoweringFood)
+		{
+			LoweringFood->Destroy();
+			LoweringFood = nullptr;
+		}
+		USkeletalMeshComponent* HeroMesh = Hero ? Hero->GetMesh() : nullptr;
+		static const FName HandBone(TEXT("hand_r"));
+		if (bFoodShown && !bFoodTaken && Reach && HeroMesh && Reach->HoldWeight() > 0.4f && HeroMesh->GetBoneIndex(HandBone) != INDEX_NONE)
+		{
+			FoodActor->AttachToComponent(HeroMesh, FAttachmentTransformRules::KeepWorldTransform, HandBone);
+			LoweringFood = FoodActor;
+			LoweringLeft = 1.5f;
+		}
+		else
+		{
+			FoodActor->Destroy();
+		}
 		FoodActor = nullptr;
 	}
+	bFoodShown = false;
+	bFoodTaken = false;
 	Hand = EHand::None;
 	HandAnimal = -1;
 	FoodItem = NAME_None;
@@ -720,7 +842,9 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	HandTime += DeltaTime;
 	HandLeft -= DeltaTime;
 	// over: the time is up, the animal has gone on to something else, the hero got up from a stroke or walked off
-	bool bOver = HandLeft <= 0.f || Reach->IsBusy();
+	// (or the hands went to a bicycle's bars, a ladder's rungs or the water)
+	// (or another thing took the hand's override: a bun or a cigarette from the pocket, the diary)
+	bool bOver = HandLeft <= 0.f || Reach->IsBusy() || Hero.IsHandTaken() || (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this));
 	if (bHandHeld && HandTime > 0.4f)
 	{
 		switch (Hand)
@@ -739,7 +863,7 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	}
 	// where the palm goes this frame (world)
 	const FVector Feet = Hero.GetActorLocation() - FVector(0.0, 0.0, Hero.GetSimpleCollisionHalfHeight());
-	const FVector At = SimToUE(A.Pos);
+	const FVector At = LyudSimUnits::ToUE(A.Pos);
 	const FVector To = (At - Feet).GetSafeNormal2D();
 	const FVector AFwd(FMath::Cos(A.Yaw), FMath::Sin(A.Yaw), 0.0);
 	FVector Palm, Finger = To, Normal = FVector::DownVector;
@@ -750,10 +874,22 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	case EHand::Stroke:
 	{
 		// on its head, sliding back along the neck and forward again (a rolled-over one: on the belly)
+		// (the belly where the drawn body has it: its spine bones as it rolls, not the life's place and a fixed height; the
+		// hand eases from the head to the belly and back as the roll comes and goes instead of jumping there in a frame)
 		const float Slide = (bCat ? 7.f : 11.f) * (1.f + FMath::Sin(HandTime * 3.1f - 1.57f));
 		const FVector Head = HeadOf(HandAnimal);
-		Palm = A.Friend == EFriend::Rolled ? At + FVector(0.0, 0.0, bCat ? 16.0 : 30.0) + AFwd * (Slide - 8.f)
-			: Head + FVector(0.0, 0.0, bCat ? 5.0 : 7.0) - AFwd * Slide;
+		RollBlend = FMath::FInterpConstantTo(RollBlend, A.Friend == EFriend::Rolled ? 1.f : 0.f, DeltaTime, 1.6f);
+		const FVector OnHead = Head + FVector(0.0, 0.0, bCat ? 5.0 : 7.0) - AFwd * Slide;
+		if (RollBlend > 0.f)
+		{
+			FVector Along;
+			const FVector Belly = BodyTopOf(HandAnimal, Along) + Along * (Slide - 8.f);
+			Palm = FMath::Lerp(OnHead, Belly, (double)FMath::SmoothStep(0.f, 1.f, RollBlend));
+		}
+		else
+		{
+			Palm = OnHead;
+		}
 		Curl = 0.22f;
 		bTellSim = false;
 		break;
@@ -793,11 +929,14 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	Pose.Curl = Curl;
 	Pose.PitchFollow = 0.f;
 	Pose.BlendTime = 0.45f;
-	Reach->SetOverrideHold(Pose);
+	Reach->SetOverrideHold(Pose, this);
 	if (FoodActor)
 	{
 		FoodActor->SetActorLocation(Reach->HoldPalm() + Reach->HoldNormal() * 2.5);
-		FoodActor->SetActorHiddenInGame(Reach->HoldWeight() < 0.6f);
+		// placed where the palm will be (the hold's target): shown once the hand is there (from 0.6 of the blend it lay up
+		// to a hand's length ahead of the fingers, in the air), then kept in the hand until the animal has eaten it
+		bFoodShown |= Reach->HoldWeight() >= 0.97f;
+		FoodActor->SetActorHiddenInGame(!bFoodShown || bFoodTaken);
 	}
 }
 
@@ -810,7 +949,7 @@ void UAnimalFriendSubsystem::TickWalk(const AHeroCharacter& Hero)
 		return;
 	}
 	const FAnimal& A = Sim.Animals[Sim.Walker];
-	const float D = (float)FVector::Dist2D(SimToUE(A.Pos), Hero.GetActorLocation());
+	const float D = (float)FVector::Dist2D(LyudSimUnits::ToUE(A.Pos), Hero.GetActorLocation());
 	if (A.Friend != EFriend::Heel || D > 900.f)
 	{
 		return;
@@ -843,11 +982,28 @@ void UAnimalFriendSubsystem::TickWalk(const AHeroCharacter& Hero)
 	}
 }
 
+void UAnimalFriendSubsystem::TickLoweringFood(const AHeroCharacter* Hero, float DeltaTime)
+{
+	if (!LoweringFood)
+	{
+		return;
+	}
+	LoweringLeft -= DeltaTime;
+	const UHeroReachComponent* Reach = Hero ? Hero->FindReach() : nullptr;
+	// down past 0.4 of the hold (the hand by the hip), a new hold or a reach taking the hand, or the time up: put away
+	if (LoweringLeft <= 0.f || !Reach || Reach->HoldWeight() < 0.4f || Reach->HasOverrideHold() || Reach->IsBusy())
+	{
+		LoweringFood->Destroy();
+		LoweringFood = nullptr;
+	}
+}
+
 void UAnimalFriendSubsystem::Tick(float DeltaTime)
 {
 	UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
 	LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	TickLoweringFood(Hero, DeltaTime);
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	if (SayLeft > 0.f)
@@ -890,7 +1046,12 @@ void UAnimalFriendSubsystem::Tick(float DeltaTime)
 		}
 	}
 	PickActions(*Hero);
-	if (PC->WasInputKeyJustPressed(EKeys::E) && TakesE() && InSight(*Hero, Target))
+	// a door in view takes E (its prompt is up): the hand and "come along" step aside
+	if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this); Doors && Doors->DoorInView())
+	{
+		EAction = EKeyAction::None;
+	}
+	if (ANpcTalkDirector::UsePressed(PC) && TakesE() && InSight(*Hero, Target))
 	{
 		switch (EAction)
 		{
@@ -967,9 +1128,14 @@ void UAnimalFriendSubsystem::OnAnimalEvent(int32 AnimalId, FName Event)
 	}
 	else if (Event == NAte)
 	{
-		// the treat it was given leaves the pocket now
+		// the treat it was given leaves the pocket now (and the hand: it is not carried back down)
 		if (AnimalId == HandAnimal && !FoodItem.IsNone())
 		{
+			bFoodTaken = true;
+			if (FoodActor)
+			{
+				FoodActor->SetActorHiddenInGame(true);
+			}
 			if (ULyudInventory* Inv = ULyudInventory::Get(this))
 			{
 				Inv->Remove(FoodItem, 1);

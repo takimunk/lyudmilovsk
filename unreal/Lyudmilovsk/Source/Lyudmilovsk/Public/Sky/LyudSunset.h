@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudSunset.generated.h"
 
 class ALyudSky;
@@ -43,7 +44,7 @@ struct FLyudSunsetLook
  * lyud.Sunset.Debug 1 (the profile on screen).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudSunset : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudSunset : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 
@@ -58,7 +59,7 @@ public:
 	/** The profile in words (kind, hue, intensity, weather shares), for logs and tests. */
 	UFUNCTION(BlueprintPure, Category = "Sky|Sunset") FString GetDebugLine() const { return DebugLine; }
 
-	virtual bool ShouldCreateSubsystem(UObject* Outer) const override { return true; }
+	virtual bool ShouldCreateSubsystem(UObject* Outer) const override { return !LyudWorld::IsFrontEndOuter(Outer); }
 
 private:
 	void ApplyAtmosphere(USkyAtmosphereComponent* Atmosphere, float RayleighK, float MieAbsK, float MieHeightK, float OzoneK, const FLinearColor& SkyTint, bool bExact);

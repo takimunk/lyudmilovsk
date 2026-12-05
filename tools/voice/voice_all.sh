@@ -1,5 +1,5 @@
 #!/bin/sh
-# Voices every spoken line that has no take yet, in ru/en/ja, and imports them (voice_audit.md, docs/localization.md).
+# Voices every spoken line that has no take yet, in ru/en/ja, and imports them (docs/audits/voice_2026-11-01.md, docs/localization.md).
 #   tools/voice/voice_all.sh            design the missing MiniMax voices, voice the missing lines, import into this checkout
 #   tools/voice/voice_all.sh --cost     only the estimate (free, nothing is sent)
 #   STEPS="voice import" tools/voice/voice_all.sh   skip a step (design | voice | import)

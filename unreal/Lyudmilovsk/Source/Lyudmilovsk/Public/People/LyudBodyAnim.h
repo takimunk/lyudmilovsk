@@ -5,6 +5,8 @@
 #include "Animation/AnimInstanceProxy.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Bikes/LyudBikeRider.h"
+#include "World/LyudFrontEnd.h"
+#include "People/LyudBodyBones.h"
 #include "LyudBodyAnim.generated.h"
 
 class UAnimSequence;
@@ -45,9 +47,12 @@ struct FLyudGesturePose
 	float Jaw = 0.f;                                            // a yawn
 	bool bEyesShut = false;
 	float Scale = 1.f;
+	/** 0..1 per hand (0 left, 1 right): the fingers closed round something held in the clip's own hand (a dog's leash),
+	 *  the arm left where the clip has it. */
+	float Fist[2] = { 0.f, 0.f };
 	bool IsActive() const
 	{
-		return Arm[0].Weight > 0.002f || Arm[1].Weight > 0.002f || FMath::Abs(HeadPitch) + FMath::Abs(HeadYaw) + FMath::Abs(HeadRoll)
+		return Arm[0].Weight > 0.002f || Arm[1].Weight > 0.002f || Fist[0] > 0.02f || Fist[1] > 0.02f || FMath::Abs(HeadPitch) + FMath::Abs(HeadYaw) + FMath::Abs(HeadRoll)
 			+ FMath::Abs(SpinePitch) + FMath::Abs(SpineRoll) > 0.05f;
 	}
 };
@@ -111,6 +116,9 @@ struct FLyudBodyAnimProxy : public FAnimInstanceProxy
 	/** Where the clip itself put each hand at the last evaluation (component space, before any IK): the game side traces
 	 *  the desk from here. */
 	FVector ClipHand[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	/** The desk's top under each hand (component space z, cm) when one was found: the fingers are kept on it, not in it. */
+	float DeskTopZ[2] = { 0.f, 0.f };
+	bool bDeskTop[2] = { false, false };
 	/** On a bicycle or leading one by the bars (ALyudBike::RiderPose): the body bent onto its saddle, pedals and bars. */
 	FBikeRiderPose Bike;
 	/** A manner's gesture on top of everything (ULyudBodyAnimInstance::SetGesture eases it in and out). */
@@ -124,7 +132,7 @@ struct FLyudBodyAnimProxy : public FAnimInstanceProxy
 
 	/** Procedural's bones as compact pose indices, worked out once per bone container (its serial number changes with the
 	 *  LOD's bones): no name lookups per evaluation. */
-	static constexpr int32 NumBones = 20;
+	static constexpr int32 NumBones = 22;
 	int32 BoneIdx[NumBones] = {};
 	const FBoneContainer* BonesFor = nullptr;
 	uint16 BonesSerial = 0;
@@ -187,6 +195,9 @@ public:
 	bool Speak(const FString& LineKey);
 	void StopSpeaking();
 
+	/** Starts parsing the current language's lip-sync table on a worker (game thread; at world start, from
+	 *  UPeopleLifeSubsystem::OnWorldBeginPlay): the first spoken line then takes it, waiting only if it is not done. */
+	static void PrefetchLipSync();
 	/** Lip-sync for whatever shows a person: their mesh's instance if it is ours. */
 	static bool SpeakLine(USkeletalMeshComponent* Mesh, const FString& LineKey);
 	static void StopLine(USkeletalMeshComponent* Mesh);
@@ -197,10 +208,24 @@ public:
 
 	/** A manner's gesture (ANpcBody every frame; a default pose = none): eased toward, so one gesture melts into the next. */
 	void SetGesture(const FLyudGesturePose& Pose) { GestureWant = Pose; }
+	/** The hand (0 left, 1 right) holds something as it swings (a leash): its fingers close round it for the next Seconds;
+	 *  call it every frame it is held, and they open again by themselves when it no longer is. */
+	void HoldInFist(int32 Side, float Seconds = 0.3f)
+	{
+		if (Side == 0 || Side == 1)
+		{
+			FistUntil[Side] = Clock + Seconds;
+		}
+	}
 	/** The steps' length against the walk clip's (ANpcBody works it out from the speed; 1 = as the clip). Eased. */
 	void SetStride(float Scale) { StrideWant = Scale; }
 	/** Looks at the look candidate for Seconds from now (somebody noticed something), not when it happens to. */
 	void Attend(float Seconds) { bAttending = true; AttendUntil = Clock + Seconds; }
+	/** The body is given to somebody else (the town's body pool): no gesture, fist, desk hands, lean or breathlessness
+	 *  of the last person's carried over (an unseen body's update doesn't run, so they would ease out on the new one). */
+	void ResetForNewPerson();
+	/** No computer: the last person's style, clip and gamepad gone (a pooled body, ANpcBody::ForgetPose). */
+	void ForgetComputer();
 
 protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override { return new FLyudBodyAnimProxy(this); }
@@ -214,8 +239,13 @@ private:
 	void DropProps();
 	FBikeRiderPose BikePose;
 	FLyudGesturePose GestureWant, GestureNow;
+	/** HoldInFist: until when each hand holds (Clock), and how far its fingers are closed now. */
+	float FistUntil[2] = { -1.f, -1.f };
+	float FistNow[2] = { 0.f, 0.f };
 	void UpdateGesture(float Dt);
 	bool bFace = false;
+	/** The head, the feet and the hands as the mesh's bone indices (the look, the feet's traces, the gamepad every frame). */
+	FLyudBodyBones Bones;
 	bool bEyesShut = false;
 	bool bChatter = false;
 	FRandomStream Rng;
@@ -236,10 +266,21 @@ private:
 	float SaccadeAt = 0.f;
 	FVector2D Head = FVector2D::ZeroVector;        // smoothed head yaw, pitch
 	FVector2D Eye = FVector2D::ZeroVector;         // smoothed eye yaw, pitch
+	/** The gaze (yaw, pitch in degrees) last written to the eyeball instances. Every write re-uploads both instances'
+	 *  uniform buffers on the render thread, so a gaze that has settled within a hundredth of a degree is not written again. */
+	FVector2D SentEye = FVector2D(1e6, 1e6);
 	// the eyeballs behind the cut openings: balls L, R, then the dark sockets behind them; their instances of M_HumanEyeball
 	UPROPERTY(Transient) TArray<TObjectPtr<class UStaticMeshComponent>> Eyeballs;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> EyeMIDs;
+	/** The four instances of M_HumanEyeball this body's eyes draw with (balls L, R, sockets L, R), kept across DropProps:
+	 *  each time the instance is initialised again (a pooled body re-registered, a new mesh) MakeEyes puts the same four
+	 *  on the new eyeball components instead of making four more. Outered to this anim instance, not to the components
+	 *  (which DropProps destroys), so a body holds at most four whatever happens to its eyes. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> EyeMIDSlots;
 	bool bEyesMade = false;
+	/** The balls (Eyeballs 0, 1) are drawn: past lyud.People.EyeDistance they are hidden (no scene proxies, no gaze writes)
+	 *  and the dark sockets behind them fill the openings; toggled only when the distance crosses (with a margin). */
+	bool bBallsShown = true;
 	float EyeYaw[2] = { 0.f, 0.f };                // each ball's turn (Blender's sense, deg)
 	void MakeEyes(USkeletalMeshComponent* Mesh);
 	// speaking
@@ -303,7 +344,7 @@ private:
  * body: their clip through ULyudBodyAnimInstance, so they blink, look about and can speak too.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudFaceSubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudFaceSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

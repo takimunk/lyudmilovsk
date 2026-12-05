@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "ForestFloor.generated.h"
 
 class UHierarchicalInstancedStaticMeshComponent;
@@ -148,7 +149,6 @@ private:
 	float GroundAt(const FCell& Cell, const FIntPoint& C, float X, float Y, float& OutNormalZ, float& OutFloor) const;
 	FForestLitter LitterFrom(const FVector& At, float Day) const;
 	template <typename FFn> void ForTreesNear(const FVector& At, float Radius, FFn&& Fn) const;
-	float SnowDepthAt(const FVector& At) const;
 	void BuildSites();
 	void ResetLayout();
 	int32 WildTreesNear(float X, float Y, float Radius) const;
@@ -173,6 +173,8 @@ private:
 	FVector2D SiteOrigin = FVector2D::ZeroVector;
 	float SiteCellCm = 200.f;
 	int32 GuardShown = MIN_int32;
+	/** lyud.ForestFloor.Shadows as the components have it (-1: not applied yet); a change of graphics level resets their shadows. */
+	int32 ShadowsShown = -1;
 	int32 TreeCount = 0;
 	int32 ForestTreeSum = -1;
 	double NextTreeCheck = 0.0;
@@ -201,6 +203,11 @@ private:
 	void FinishLitterField();
 	/** Smoothed weather the materials see: wet, rime, dry, rain, snow, leaf fall. */
 	float Weather[6] = {};
+	/** What UpdateWeather last put on the collection (below 0: nothing yet). */
+	float SentWeather[6] = { -1.f, -1.f, -1.f, -1.f, -1.f, -1.f };
+	/** CommitKind's instance transforms and custom data, kept between commits (a kind or two a frame after each relayout). */
+	TArray<FTransform> CommitXfs;
+	TArray<float> CommitCustom;
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> Comps;
 	UPROPERTY(Transient) TArray<TObjectPtr<UObject>> KeepAlive;
@@ -217,7 +224,7 @@ private:
 
 /** Spawns one AForestFloor into a game world that has forests (none placed by hand). */
 UCLASS()
-class LYUDMILOVSK_API ULyudForestFloorSubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudForestFloorSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

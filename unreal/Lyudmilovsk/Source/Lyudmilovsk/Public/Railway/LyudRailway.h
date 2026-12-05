@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudRailway.generated.h"
 
 namespace LyudRail { class FRun; }
@@ -37,7 +38,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FLyudTrainEvent, FName, Event, in
  * water at high tide) to the island halt 2.3 km off, and on to the horizon. One train of two cars runs it by the
  * timetable (Private/Railway/RailRun.h) on the game calendar: out of the tunnel every hour, into the haze, and back.
  *
- * Starts by itself in a level with the outdoor map (Lvl_Scene01; lyud.Railway.AnyMap 1 elsewhere): reads
+ * Starts by itself in a level with the outdoor map (Lvl_Scene01; lyud.Railway 2 elsewhere): reads
  * Content/Railway/railway_built.json (tools/railway.py), builds the track (ALyudRailTrack), the crossing
  * (ALyudLevelCrossing) and the trains (ALyudTrain). lyud.Railway 0 turns it all off.
  *
@@ -45,7 +46,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FLyudTrainEvent, FName, Event, in
  * (NextDoorsOpen), sit on its seats (ALyudTrain::GetSeat) for the ride and get off at the other halt.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudRailwaySubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudRailwaySubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

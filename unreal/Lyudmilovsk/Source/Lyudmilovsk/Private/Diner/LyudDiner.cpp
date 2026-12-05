@@ -1,4 +1,6 @@
 #include "Diner/LyudDiner.h"
+#include "LyudPlayer.h"
+#include "LyudJson.h"
 
 #include "Components/CapsuleComponent.h"
 #include "NpcDialogue.h"
@@ -29,6 +31,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Sky/LyudSky.h"
 #include "Sound/SoundBase.h"
+#include "TimerManager.h"
 #include "UI/LyudGameScreen.h"
 
 namespace LyudDiner
@@ -60,41 +63,10 @@ namespace LyudDiner
 		}
 	}
 
-	AHeroCharacter* Hero(const UWorld* World)
-	{
-		return Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
-	}
-
 	const APlayerController* Controller(const UWorld* World)
 	{
-		const AHeroCharacter* H = Hero(World);
+		const AHeroCharacter* H = LyudPlayer::PawnHero(World);
 		return H ? Cast<APlayerController>(H->GetController()) : nullptr;
-	}
-
-	TSharedPtr<FJsonObject> ReadJson(const FString& Relative)
-	{
-		FString Text;
-		TSharedPtr<FJsonObject> Root;
-		if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / Relative)))
-		{
-			FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root);
-		}
-		return Root;
-	}
-
-	FVector Vec(const TSharedPtr<FJsonObject>& O, const TCHAR* Field)
-	{
-		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
-		if (!O.IsValid() || !O->TryGetArrayField(Field, A) || A->Num() < 2)
-		{
-			return FVector::ZeroVector;
-		}
-		return FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), A->Num() > 2 && (*A)[2]->Type == EJson::Number ? (*A)[2]->AsNumber() : 0.0);
-	}
-
-	FLinearColor Hex(const FString& H)
-	{
-		return H.IsEmpty() ? FLinearColor::Transparent : FLinearColor(FColor::FromHex(H));
 	}
 
 	/** The vessels (design/diner/tableware.json, cm): radius, half height, where the fill starts over the bottom. */
@@ -128,7 +100,7 @@ bool ALyudDiner::FindDishDef(FName Item, FLyudDinerDishDef& Out)
 	if (!bRead)
 	{
 		bRead = true;
-		const TSharedPtr<FJsonObject> Root = LyudDiner::ReadJson(TEXT("Food/food.json"));
+		const TSharedPtr<FJsonObject> Root = LyudJson::ReadContent(TEXT("Food/food.json"));
 		const TSharedPtr<FJsonObject>* Foods = nullptr;
 		if (Root.IsValid() && Root->TryGetObjectField(TEXT("foods"), Foods))
 		{
@@ -147,14 +119,14 @@ bool ALyudDiner::FindDishDef(FName Item, FLyudDinerDishDef& Out)
 				if (O->TryGetStringField(TEXT("dish"), S)) { D.Dish = FName(*S); }
 				if (O->TryGetStringField(TEXT("food"), S)) { D.Food = FName(*S); }
 				if (O->TryGetStringField(TEXT("fill"), S)) { D.Fill = FName(*S); }
-				if (O->TryGetStringField(TEXT("fill_tint"), S)) { D.FillTint = LyudDiner::Hex(S); }
+				if (O->TryGetStringField(TEXT("fill_tint"), S)) { D.FillTint = LyudJson::Hex(S); }
 				const TArray<TSharedPtr<FJsonValue>>* Load = nullptr;
 				if (O->TryGetArrayField(TEXT("load"), Load) && Load->Num() > 0)
 				{
 					D.LoadSmall = FName(*(*Load)[0]->AsString());
 					D.LoadBig = FName(*(*Load)[Load->Num() - 1]->AsString());
 				}
-				const FVector B = LyudDiner::Vec(O, TEXT("bites"));
+				const FVector B = LyudJson::Vec(O, TEXT("bites"));
 				if (B.X > 0.f) { D.SmallBite = B.X; D.BigBite = B.Y; }
 				Defs.Add(D.Item, D);
 			}
@@ -217,6 +189,9 @@ ALyudDinerDish::ALyudDinerDish()
 		// small and moving when held: out of Lumen (docs/benchmark.md)
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
+		// A plate or a cup on a table is tiny decor: not tested or drawn past 40 m (16 m on Low, r.ViewDistanceScale
+		// 0.4), farther than across the hall; every part alike, so the food never floats without its plate.
+		C->SetCullDistance(4000.f);
 		return C;
 	};
 	Vessel = Part(TEXT("Vessel"));
@@ -329,7 +304,8 @@ bool ALyudDinerDish::StartEating()
 		{
 			return false;
 		}
-		Inv->Add(Def.Item);
+		// (no "get": it was got when bought, and the hand eating it to the end reports its one "use" and "eat")
+		Inv->Add(Def.Item, 1, false);
 		if (Left < 1.f)
 		{
 			Inv->Started.Add(Def.Item, Left);
@@ -339,7 +315,7 @@ bool ALyudDinerDish::StartEating()
 			const FLyudItemDef* ID = ULyudInventory::FindDef(Def.Item);
 			UE_LOG(LogTemp, Warning, TEXT("DINERTEST hand: %s not taken (count %d, kind %d, hand %d)"), *Def.Item.ToString(), Inv->Count(Def.Item),
 				ID ? (int32)ID->Kind : -1, ULyudHandUse::Get(this) ? 1 : 0);
-			Inv->Remove(Def.Item);
+			Inv->Remove(Def.Item, 1, false);
 			return false;
 		}
 		Left = 0.f;
@@ -357,6 +333,8 @@ bool ALyudDinerDish::StartEating()
 	M.Amount = Left;
 	M.SmallBite = Def.SmallBite;
 	M.BigBite = Def.BigBite;
+	// the order took it out of the pocket without a "use" (ALyudDiner::OnBought): the plate emptied is its one "use" and "eat"
+	M.bReportUse = true;
 	const LyudDiner::FVesselSize V = LyudDiner::Vessel(Def.Dish);
 	if (IsCup())
 	{
@@ -406,7 +384,7 @@ void ALyudDinerDish::Tick(float DeltaTime)
 		return;
 	}
 	const UWorld* World = GetWorld();
-	const AHeroCharacter* Hero = LyudDiner::Hero(World);
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(World);
 	const APlayerController* PC = LyudDiner::Controller(World);
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudBiteSubsystem* Bite = ULyudBiteSubsystem::Get(this);
@@ -527,7 +505,7 @@ void ALyudDiner::EndPlay(const EEndPlayReason::Type Reason)
 
 void ALyudDiner::LoadLayout()
 {
-	const TSharedPtr<FJsonObject> L = LyudDiner::ReadJson(TEXT("Diner/layout.json"));
+	const TSharedPtr<FJsonObject> L = LyudJson::ReadContent(TEXT("Diner/layout.json"));
 	if (!L.IsValid())
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Diner: Content/Diner/layout.json unreadable"));
@@ -555,8 +533,8 @@ void ALyudDiner::LoadLayout()
 		for (const TSharedPtr<FJsonValue>& V : *Spots)
 		{
 			FServing S;
-			S.Plate = LyudDiner::Vec(V->AsObject(), TEXT("plate"));
-			S.Stool = LyudDiner::Vec(V->AsObject(), TEXT("stool"));
+			S.Plate = LyudJson::Vec(V->AsObject(), TEXT("plate"));
+			S.Stool = LyudJson::Vec(V->AsObject(), TEXT("stool"));
 			Serving.Add(S);
 		}
 	}
@@ -564,10 +542,10 @@ void ALyudDiner::LoadLayout()
 	const TSharedPtr<FJsonObject>* Coffee = nullptr;
 	if (L->TryGetObjectField(TEXT("coffee"), Coffee))
 	{
-		CoffeeTap = LyudDiner::Vec(*Coffee, TEXT("tap"));
-		CoffeeCup = LyudDiner::Vec(*Coffee, TEXT("mug_under_tap"));
-		CoffeeMugs = LyudDiner::Vec(*Coffee, TEXT("mugs"));
-		CoffeeStand = LyudDiner::Vec(*Coffee, TEXT("stand"));
+		CoffeeTap = LyudJson::Vec(*Coffee, TEXT("tap"));
+		CoffeeCup = LyudJson::Vec(*Coffee, TEXT("mug_under_tap"));
+		CoffeeMugs = LyudJson::Vec(*Coffee, TEXT("mugs"));
+		CoffeeStand = LyudJson::Vec(*Coffee, TEXT("stand"));
 	}
 	// the lamps: inside (with the opal globes) while the diner is lit, the one over the door at night too
 	const TArray<TSharedPtr<FJsonValue>>* Lights = nullptr;
@@ -578,10 +556,10 @@ void ALyudDiner::LoadLayout()
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			UPointLightComponent* P = NewObject<UPointLightComponent>(this);
 			P->SetupAttachment(RootComponent);
-			P->SetWorldLocation(ToWorld(LyudDiner::Vec(O, TEXT("at"))));
+			P->SetWorldLocation(ToWorld(LyudJson::Vec(O, TEXT("at"))));
 			P->SetIntensityUnits(ELightUnits::Lumens);
 			P->SetIntensity((float)O->GetNumberField(TEXT("lumens")));
-			P->SetLightColor(LyudDiner::Hex(O->GetStringField(TEXT("colour"))));
+			P->SetLightColor(LyudJson::Hex(O->GetStringField(TEXT("colour"))));
 			P->SetAttenuationRadius(O->GetStringField(TEXT("kind")) == TEXT("outside") ? 700.f : 520.f);
 			P->SetCastShadows(false);
 			P->SetLightingChannels(true, true, false);
@@ -593,7 +571,7 @@ void ALyudDiner::LoadLayout()
 		}
 	}
 	// its waitresses: counters.json rows of the diner's activity
-	const TSharedPtr<FJsonObject> C = LyudDiner::ReadJson(TEXT("PeopleData/counters.json"));
+	const TSharedPtr<FJsonObject> C = LyudJson::ReadContent(TEXT("PeopleData/counters.json"));
 	const TArray<TSharedPtr<FJsonValue>>* Rows = nullptr;
 	if (C.IsValid() && C->TryGetArrayField(TEXT("counters"), Rows))
 	{
@@ -646,7 +624,7 @@ void ALyudDiner::FindParts()
 
 bool ALyudDiner::IsHeroInside() const
 {
-	const AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	if (!Hero)
 	{
 		return false;
@@ -835,18 +813,67 @@ void ALyudDiner::DishGone(ALyudDinerDish* Dish)
 	Dishes.Remove(Dish);
 }
 
+void ALyudDiner::OnGameSaving_Implementation()
+{
+	// what the hero paid for (the counter's prices are the goods' usual ones, the fried fish's the cook's fee, the coffee's
+	// CoffeePrice) and hasn't had yet: on order, or on the counter untouched (a mug being poured too)
+	auto PriceOf = [](FName Item)
+	{
+		if (Item == TEXT("diner_coffee"))
+		{
+			return CoffeePrice;
+		}
+		const FLyudItemDef* ID = ULyudInventory::FindDef(Item);
+		return ID ? ID->Price : 0;
+	};
+	SavedRefund = 0;
+	for (const FPending& P : Pending)
+	{
+		SavedRefund += PriceOf(P.Item);
+	}
+	for (const ALyudDinerDish* D : Dishes)
+	{
+		if (IsValid(D) && D->GetLeft() >= 1.f)
+		{
+			SavedRefund += PriceOf(D->GetItem());
+		}
+	}
+}
+
+void ALyudDiner::OnGameLoaded_Implementation()
+{
+	// the pocket's roubles are restored after the level's actors: refund on the next tick, once (SavedRefund is cleared, and
+	// written afresh by the next save)
+	TWeakObjectPtr<ALyudDiner> Self(this);
+	GetWorldTimerManager().SetTimerForNextTick([Self]()
+	{
+		ALyudDiner* D = Self.Get();
+		if (!D || D->SavedRefund <= 0)
+		{
+			return;
+		}
+		if (ULyudInventory* Inv = ULyudInventory::Get(D))
+		{
+			Inv->Earn(D->SavedRefund);
+		}
+		UE_LOG(LogTemp, Display, TEXT("DINERTEST refund on load: %d"), D->SavedRefund);
+		D->SavedRefund = 0;
+	});
+}
+
 void ALyudDiner::OnBought(FName Item, int32 Count)
 {
 	FLyudDinerDishDef Def;
-	const AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	if (!FindDishDef(Item, Def) || !Hero || FVector::Dist(Hero->GetActorLocation(), GetActorLocation()) > 3000.f)
 	{
 		return;
 	}
-	// not into the pocket: the waitress brings it on a plate in a few seconds
+	// not into the pocket: the waitress brings it on a plate in a few seconds. Bought ("get") is all that happened: no "use"
+	// here, the plate emptied (or the hand-held dish eaten up) reports it, once
 	if (ULyudInventory* Inv = ULyudInventory::Get(this))
 	{
-		Inv->Remove(Item, Count);
+		Inv->Remove(Item, Count, false);
 	}
 	for (int32 I = 0; I < Count; ++I)
 	{
@@ -886,22 +913,23 @@ void ALyudDiner::Tick(float DeltaTime)
 		{
 			Spot = P.Spot;
 		}
-		if (Serving.IsValidIndex(Spot))
+		// (never onto a place that already holds a plate: the one there would lose its place and get another set on it)
+		ALyudDinerDish* D = Serving.IsValidIndex(Spot) && !Serving[Spot].Dish.IsValid()
+			? SpawnDish(P.Item, FTransform(YawToWorld(0.f), ToWorld(Serving[Spot].Plate)), 1.f) : nullptr;
+		if (D)
 		{
-			if (ALyudDinerDish* D = SpawnDish(P.Item, FTransform(YawToWorld(0.f), ToWorld(Serving[Spot].Plate)), 1.f))
+			Serving[Spot].Dish = D;
+			if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
 			{
-				Serving[Spot].Dish = D;
-				if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
-				{
-					Screen->Toast(LyudText::Get(TEXT("ui.diner.served"), { FStringFormatArg(ULyudInventory::ItemName(P.Item).ToString()) }));
-				}
-				UE_LOG(LogTemp, Display, TEXT("DINERTEST served %s at spot %d"), *P.Item.ToString(), Spot);
+				Screen->Toast(LyudText::Get(TEXT("ui.diner.served"), { FStringFormatArg(ULyudInventory::ItemName(P.Item).ToString()) }));
 			}
+			UE_LOG(LogTemp, Display, TEXT("DINERTEST served %s at spot %d"), *P.Item.ToString(), Spot);
 		}
 		else if (ULyudInventory* Inv = ULyudInventory::Get(this))
 		{
-			// every place on the counter is taken: back into the pocket it was bought into (OnBought took it out), not lost
-			Inv->Add(P.Item);
+			// every place on the counter is taken (or the plate couldn't be set down): back into the pocket it was bought
+			// into (OnBought took it out), not lost
+			Inv->Add(P.Item, 1, false);
 			UE_LOG(LogTemp, Display, TEXT("DINERTEST no free place for %s: into the pocket"), *P.Item.ToString());
 		}
 	}
@@ -909,7 +937,7 @@ void ALyudDiner::Tick(float DeltaTime)
 	TickSeats(DeltaTime);
 	// nothing on order, no coffee being poured and the hero not in the room: five looks a second (the urn's prompt and the
 	// hourly state need no more); otherwise every frame (the pour follows the hand)
-	const AHeroCharacter* Near = LyudDiner::Hero(GetWorld());
+	const AHeroCharacter* Near = LyudPlayer::PawnHero(GetWorld());
 	const bool bQuiet = Pending.IsEmpty() && Pour == EPour::None && !bCoffeePrompt
 		&& (!Near || FVector::DistSquared(Near->GetActorLocation(), ToWorld(CoffeeStand)) > FMath::Square(2500.f));
 	const float WantInterval = bQuiet ? 0.2f : 0.f;
@@ -927,7 +955,7 @@ bool ALyudDiner::PourCoffee()
 	{
 		return false;
 	}
-	AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	if (!Reach || Reach->IsBusy() || !Inv)
@@ -970,7 +998,7 @@ bool ALyudDiner::PourCoffee()
 
 void ALyudDiner::PoseHandAt(const FVector& Palm, const FVector& Finger, const FVector& Normal, float Curl, const FReachShape* Shape)
 {
-	AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	const APlayerController* PC = LyudDiner::Controller(GetWorld());
 	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
 	if (!Reach || !PC)
@@ -990,16 +1018,22 @@ void ALyudDiner::PoseHandAt(const FVector& Palm, const FVector& Finger, const FV
 		const FTransform PalmFrame(FRotationMatrix::MakeFromXZ(Finger, Normal).ToQuat(), Palm);
 		H.Shape = Shape->Transformed(PalmFrame.Inverse());
 	}
-	Reach->SetOverrideHold(H);
+	Reach->SetOverrideHold(H, this);
 }
 
 void ALyudDiner::TickCoffee(float DeltaTime)
 {
 	const UWorld* World = GetWorld();
-	AHeroCharacter* Hero = LyudDiner::Hero(World);
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(World);
 	const APlayerController* PC = LyudDiner::Controller(World);
 	if (!Hero || !PC)
 	{
+		// the player flies off as a bird from the urn: the coffee line does not go with him
+		if (bCoffeePrompt)
+		{
+			bCoffeePrompt = false;
+			if (ULyudInventoryUI* GoneUI = ULyudInventoryUI::Get(this)) { GoneUI->SetPrompt(this, FText::GetEmpty()); }
+		}
 		return;
 	}
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
@@ -1015,7 +1049,9 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 		const ULyudBiteSubsystem* Bite = ULyudBiteSubsystem::Get(this);
 		const bool bAt = bOpen && !bWaiting && !(Bite && Bite->IsEating()) && !(UI && UI->IsOpen())
 			&& FVector::Dist2D(Hero->GetActorLocation(), ToWorld(CoffeeStand)) < 140.f
-			&& FVector::DotProduct(PC->GetControlRotation().Vector(), (Urn - Eye).GetSafeNormal()) > 0.75f;
+			&& FVector::DotProduct(PC->GetControlRotation().Vector(), (Urn - Eye).GetSafeNormal()) > 0.75f
+			// a door in view takes E (ULyudDoorSubsystem polls it): or one press would open it and pour a paid coffee too
+			&& !(ULyudDoorSubsystem::Get(this) && ULyudDoorSubsystem::Get(this)->DoorInView());
 		if (bAt != bCoffeePrompt && UI)
 		{
 			UI->SetPrompt(this, bAt ? LyudText::Get(TEXT("ui.diner.coffee_prompt"), { FStringFormatArg(CoffeePrice) }) : FText::GetEmpty());
@@ -1036,16 +1072,23 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
 	if (!Mug || !Reach)
 	{
+		// the mug went before it was poured (it is made ready only at the end of the pour): the coffee paid for comes back
+		if (!Mug)
+		{
+			if (ULyudInventory* Inv = ULyudInventory::Get(this))
+			{
+				Inv->Earn(CoffeePrice);
+			}
+		}
 		Pour = EPour::None;
 		Stream->SetVisibility(false);
 		if (Reach)
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 		return;
 	}
 	PourT += DeltaTime;
-	const FVector Right = YawToWorld(0.f).RotateVector(FVector(0.f, -1.f, 0.f));      // the car's +y in the world
 	const FVector Along = YawToWorld(0.f).RotateVector(FVector(1.f, 0.f, 0.f));       // +x: from the urn toward the hero
 	const float R = Mug->Radius();
 	const float HH = Mug->HalfHeight();
@@ -1123,7 +1166,7 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 	case EPour::Back:
 		if (PourT > 0.2f)
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 			// the mug stands under the tap, full: the left button drinks it (ALyudDinerDish)
 			Mug->SetPoured(1.f);
 			Mug->SetReady(true);
@@ -1160,7 +1203,7 @@ void ALyudDiner::LoadSeats(const TSharedPtr<FJsonObject>& L)
 		const TSharedPtr<FJsonObject> O = V->AsObject();
 		FSeat S;
 		S.Kind = FName(O->GetStringField(TEXT("kind")));
-		S.At = LyudDiner::Vec(O, TEXT("at"));
+		S.At = LyudJson::Vec(O, TEXT("at"));
 		S.Yaw = (float)O->GetNumberField(TEXT("yaw"));
 		const float Foot = O->HasTypedField<EJson::Number>(TEXT("foot_z")) ? (float)O->GetNumberField(TEXT("foot_z")) : 0.f;
 		// a stool's sitter rests his feet on the counter's foot rail: the seat's floor is the rail
@@ -1169,7 +1212,7 @@ void ALyudDiner::LoadSeats(const TSharedPtr<FJsonObject>& L)
 		const TArray<TSharedPtr<FJsonValue>>* Table = nullptr;
 		if (O->TryGetArrayField(TEXT("table"), Table) && Table->Num() >= 3)
 		{
-			const FVector T = LyudDiner::Vec(O, TEXT("table"));
+			const FVector T = LyudJson::Vec(O, TEXT("table"));
 			// a stool's plate is the counter's place in front of it; a booth's is a place of its own on the table
 			int32 Near = -1;
 			for (int32 I = 0; I < Serving.Num(); ++I)
@@ -1220,7 +1263,7 @@ bool ALyudDiner::SeatTaken(int32 Index) const
 int32 ALyudDiner::SeatInView() const
 {
 	// a free seat within reach (1.3 m from the feet) that the view points at
-	const AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	const APlayerController* PC = LyudDiner::Controller(GetWorld());
 	if (!Hero || !PC || Hero->IsSeated() || Seats.Num() == 0 || !IsHeroInside())
 	{
@@ -1249,7 +1292,7 @@ int32 ALyudDiner::SeatInView() const
 
 bool ALyudDiner::SitHero(int32 Index)
 {
-	AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
 	if (!Hero || !PC)
 	{
@@ -1341,17 +1384,24 @@ int32 ALyudDiner::SpotForHero() const
 			return Own;
 		}
 	}
-	const AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	return FreeSpotNear(Hero ? Hero->GetActorLocation() : GetActorLocation());
 }
 
 void ALyudDiner::TickSeats(float DeltaTime)
 {
-	AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	const APlayerController* PC = LyudDiner::Controller(GetWorld());
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	if (!Hero || !PC || Seats.Num() == 0)
 	{
+		// not the hero any more (a bird's flight): neither "sit" nor "stand up" stays on the screen
+		if (UI && (SeatLooked >= 0 || StandPromptFor > 0.f))
+		{
+			UI->SetPrompt(SeatPromptKey, FText::GetEmpty());
+		}
+		SeatLooked = -1;
+		StandPromptFor = 0.f;
 		return;
 	}
 	if (HeroSeat >= 0 && !Hero->IsSeated())
@@ -1376,7 +1426,8 @@ void ALyudDiner::TickSeats(float DeltaTime)
 				UI->SetPrompt(SeatPromptKey, StandPromptFor > 0.f ? LyudText::Get(TEXT("ui.diner.stand")) : FText::GetEmpty());
 			}
 		}
-		if (!bBusy && PC->WasInputKeyJustPressed(EKeys::E))
+		// (not the press that moves a talk on: it doesn't get him up too; someone merely in front of him doesn't keep him seated)
+		if (!bBusy && ANpcTalkDirector::UsePressed(PC, true))
 		{
 			UseSeat();
 		}
@@ -1389,12 +1440,17 @@ void ALyudDiner::TickSeats(float DeltaTime)
 		SeatPollIn = 0.12f;
 		const int32 Was = SeatLooked;
 		SeatLooked = bBusy || Hero->IsOnBike() ? -1 : SeatInView();
+		// a door in view takes E (ULyudDoorSubsystem polls it): no seat offered then, or one press opens it and sits him down
+		if (const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this); SeatLooked >= 0 && DoorSys && DoorSys->DoorInView())
+		{
+			SeatLooked = -1;
+		}
 		if ((SeatLooked >= 0) != (Was >= 0) && UI)
 		{
 			UI->SetPrompt(SeatPromptKey, SeatLooked >= 0 ? LyudText::Get(TEXT("ui.diner.sit")) : FText::GetEmpty());
 		}
 	}
-	if (SeatLooked >= 0 && !bBusy && PC->WasInputKeyJustPressed(EKeys::E))
+	if (SeatLooked >= 0 && !bBusy && ANpcTalkDirector::UsePressed(PC))
 	{
 		UseSeat();
 	}
@@ -1402,7 +1458,7 @@ void ALyudDiner::TickSeats(float DeltaTime)
 
 bool ALyudDiner::UseSeat()
 {
-	const AHeroCharacter* Hero = LyudDiner::Hero(GetWorld());
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->SetPrompt(SeatPromptKey, FText::GetEmpty());
@@ -1490,7 +1546,7 @@ static FAutoConsoleCommandWithWorldAndArgs GDinerOpen(TEXT("lyud.Diner.Open"), T
 static FAutoConsoleCommandWithWorld GDinerEat(TEXT("lyud.Diner.Eat"), TEXT("lyud.Diner.Eat: starts eating the dish nearest the hero (checks without a mouse)"),
 	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
 	{
-		const AHeroCharacter* Hero = LyudDiner::Hero(World);
+		const AHeroCharacter* Hero = LyudPlayer::PawnHero(World);
 		ALyudDinerDish* Best = nullptr;
 		float BestD = 1e9f;
 		for (TActorIterator<ALyudDinerDish> It(World); It && Hero; ++It)

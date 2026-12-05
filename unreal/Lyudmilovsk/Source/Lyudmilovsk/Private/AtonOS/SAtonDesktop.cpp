@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Plants/GameCalendar.h"
+#include "UI/LyudUIText.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
@@ -196,10 +197,11 @@ TSharedRef<SWidget> SAtonDesktop::MakeMenuBar()
 					SNew(STextBlock)
 					.Font(AtonStyle::Font(14))
 					.ColorAndOpacity(AtonStyle::InkSoft)
-					.Text_Lambda([this]
+					.Text_Lambda([this, Words = MakeShared<LyudUIText::FKeyedText>()]
 					{
+						// asked every frame the desktop is up: looked up only when the front window or the language changes
 						const FAtonAppInfo* Info = AtonApps::Find(FrontApp());
-						return Info ? Info->Title() : FText::GetEmpty();
+						return Info && Info->TitleKey ? Words->Get(Info->TitleKey) : FText::GetEmpty();
 					})
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Fill).Padding(0, 0, 14, 0)
@@ -220,7 +222,16 @@ TSharedRef<SWidget> SAtonDesktop::MakeMenuBar()
 					SNew(STextBlock)
 					.Font(AtonStyle::Mono(14))
 					.ColorAndOpacity(AtonStyle::Ink)
-					.Text_Lambda([this] { return FText::FromString(Clock()); })
+					.Text_Lambda([this]
+					{
+						const int32 Minute = ClockMinutes();
+						if (Minute != ShownClockMinute)
+						{
+							ShownClockMinute = Minute;
+							ShownClock = FText::FromString(Clock());
+						}
+						return ShownClock;
+					})
 				]
 			]
 		];
@@ -421,6 +432,7 @@ void SAtonDesktop::OpenApp(FName AppId, const FString& Arg)
 	}
 	PendingFocus = Open->Program->FocusTarget();
 	PendingFocusFrames = 2;
+	PendingFocusTries = 0;
 }
 
 void SAtonDesktop::CloseApp(FName AppId)
@@ -441,6 +453,7 @@ void SAtonDesktop::FocusFrontWindow()
 	TSharedPtr<SWidget> Target = Front ? Front->Program->FocusTarget() : nullptr;
 	PendingFocus = Target.IsValid() ? Target : TSharedPtr<SWidget>(AsShared());
 	PendingFocusFrames = 2;
+	PendingFocusTries = 0;
 }
 
 void SAtonDesktop::Leave()
@@ -448,16 +461,21 @@ void SAtonDesktop::Leave()
 	OnLeave.ExecuteIfBound();
 }
 
-FString SAtonDesktop::Clock() const
+int32 SAtonDesktop::ClockMinutes() const
 {
 	if (ProfileName == AtonApps::ProfileLab)
 	{
 		// the lab's machines keep the town's time
 		const FDateTime Now = UGameCalendar::NowIn(World.Get());
-		return FString::Printf(TEXT("%02d:%02d"), Now.GetHour(), Now.GetMinute());
+		return Now.GetHour() * 60 + Now.GetMinute();
 	}
 	// It was 03:14 when the hero woke up; the clock runs from there.
-	const int32 Minutes = (3 * 60 + 14 + FMath::FloorToInt((FPlatformTime::Seconds() - BootTime) / 60.0)) % (24 * 60);
+	return (3 * 60 + 14 + FMath::FloorToInt((FPlatformTime::Seconds() - BootTime) / 60.0)) % (24 * 60);
+}
+
+FString SAtonDesktop::Clock() const
+{
+	const int32 Minutes = ClockMinutes();
 	return FString::Printf(TEXT("%02d:%02d"), Minutes / 60, Minutes % 60);
 }
 
@@ -466,11 +484,32 @@ void SAtonDesktop::Tick(const FGeometry& AllottedGeometry, const double InCurren
 	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
 	if (PendingFocusFrames > 0 && --PendingFocusFrames == 0)
 	{
-		if (TSharedPtr<SWidget> Target = PendingFocus.Pin())
+		// Only while the keyboard is the OS's (the hero sat down). A screen nobody sits at still repaints as he walks past, and
+		// its boot-time focus took the keyboard off the game: WASD went into a lab terminal's prompt. Kept for a later frame.
+		const TSharedPtr<SWidget> Focused = FSlateApplication::Get().GetUserFocusedWidget(0);
+		// the screen's own window counts as ours (focus falls back to it when a focused field goes away)
+		bool bOurs = !Focused.IsValid() || HasKeyboardFocus() || HasFocusedDescendants();
+		for (TSharedPtr<SWidget> Up = GetParentWidget(); Up.IsValid() && !bOurs; Up = Up->GetParentWidget())
 		{
-			FSlateApplication::Get().SetAllUserFocus(Target, EFocusCause::SetDirectly);
+			bOurs = Up == Focused;
 		}
-		PendingFocus.Reset();
+		if (!bOurs)
+		{
+			// the sit-down's own focus on the desktop may land a frame late
+			PendingFocusFrames = ++PendingFocusTries < 30 ? 1 : 0;
+			if (PendingFocusFrames == 0)
+			{
+				PendingFocus.Reset();
+			}
+		}
+		else
+		{
+			if (TSharedPtr<SWidget> Target = PendingFocus.Pin())
+			{
+				FSlateApplication::Get().SetAllUserFocus(Target, EFocusCause::SetDirectly);
+			}
+			PendingFocus.Reset();
+		}
 	}
 }
 

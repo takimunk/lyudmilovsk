@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "LyudSave.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudEuropa.generated.h"
 
 class ACharacter;
@@ -251,7 +252,7 @@ private:
  * lyud.Europa.Report; lyud.Europa.Fast 1 runs the climbs and the water five times faster (tests).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudEuropaSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudEuropaSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
@@ -267,6 +268,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Europa") bool IsOnEuropa() const { return bOnEuropa; }
 	/** A ladder climb is running. */
 	UFUNCTION(BlueprintPure, Category = "Europa") bool IsClimbing() const { return Climb.Num() > 0; }
+	/** Ends a running climb where the hero is, without its finishing step (a developer teleport moves him off the ladder). */
+	void StopClimb();
 	/** The planet has been seen (the line said; saved). */
 	UFUNCTION(BlueprintPure, Category = "Europa") bool HasSeenPlanet() const;
 	/** What E would do now (open_sea, enter_sea, climb_sea, climb_europa, console, open_europa, enter_europa; empty: nothing). */
@@ -330,6 +333,7 @@ private:
 	// E and the prompt
 	FString Action;
 	FString ShownPrompt;
+	FString PromptLanguage;
 	void UpdateAction(ACharacter& Hero, APlayerController& PC);
 
 	// the scripted climb

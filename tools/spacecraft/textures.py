@@ -77,8 +77,7 @@ smooth = ET.smooth
 _written = {}
 
 
-def srgb(c):
-    return np.array(c, dtype=np.float32)
+srgb = ET.srgb
 
 
 def save(name, arr):

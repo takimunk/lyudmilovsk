@@ -1635,7 +1635,25 @@ static void CourseChecks(const std::string& Path)
 	const FOutcome B = M.Run(Book, Day(11, 16.f), Ask);
 	CHECK(B.Text >= 0 && M.Texts[(size_t)B.Text].Id == "san_course_book", "the card index opens the health-resort book");
 	const int Discharge = M.FindTopic("sand.discharge");
-	CHECK(Discharge >= 0 && M.TopicOffered(Discharge, Day(11, 16.f)), "with nine stamps the doctor offers the discharge");
+	// ...at the quest's discharge stage only (the stamps can run ahead of the quest's stages: a once topic heard then left it stuck)
+	FWhen AtDischarge = Day(11, 16.f), AtWalk = Day(11, 16.f);
+	const std::set<std::string> DischargeStage{"sanatorium_course", "sanatorium_course.discharge"};
+	const std::set<std::string> WalkStage{"sanatorium_course", "sanatorium_course.walk"};
+	AtDischarge.Quests = &DischargeStage;
+	AtWalk.Quests = &WalkStage;
+	CHECK(Discharge >= 0 && M.TopicOffered(Discharge, AtDischarge) && !M.TopicOffered(Discharge, AtWalk),
+		"with nine stamps the doctor offers the discharge at the quest's discharge stage, not before");
+	// an old save: the discharge heard while the quest lagged (before the gate); loaded at the discharge stage it is unheard
+	// again (ULyudCityThings: FModel::UnhearStuckOnceTopics), while at the walk stage it stays heard
+	if (Discharge >= 0)
+	{
+		M.AskTopic(Discharge, AtWalk);
+		const int AtWalkN = M.UnhearStuckOnceTopics(WalkStage);
+		const bool bStillHeard = M.IsHeard("sand.discharge");
+		const int AtStageN = M.UnhearStuckOnceTopics(DischargeStage);
+		CHECK(AtWalkN == 0 && bStillHeard && AtStageN == 1 && !M.IsHeard("sand.discharge") && M.TopicOffered(Discharge, AtDischarge),
+			"a discharge heard while the quest lagged is said again once the quest is at its stage (%d %d %d)", AtWalkN, bStillHeard ? 1 : 0, AtStageN);
+	}
 	// the curfew
 	const FOutcome Cf = M.Run(Board, Day(11, 23.5f), Ask);
 	CHECK(Cf.bClosed && Cf.Line.rfind("city.san.curfew.", 0) == 0, "after 23 the duty nurse sends him to bed (%s)", Cf.Line.c_str());
@@ -2105,9 +2123,10 @@ static void PhotoContestChecks(const std::string& Path)
 			"the club boards: the sea on 1 January, the jury's day on 26 February");
 	}
 	// the three quests' topics: the one that gives the quest is offered at once, the print can be shown only after it
-	struct FQuestTalk { int Thing; const char* Topic; FWhen When; };
-	const FQuestTalk Talks[3] = { { Repair, "repair.grandpa", AtDate(2, 11.f, 300, 115, 87) }, { Keeper, "keeper.pier", AtDate(2, 19.f, 300, 115, 87) },
-		{ Cloak, "cog.cl.maru", AtDate(2, 15.f, 300, 115, 87) } };
+	// (the print's topic goes by the quest's show stage: asking the first one begins it, the developed photo moves it there)
+	struct FQuestTalk { int Thing; const char* Topic; const char* Quest; FWhen When; };
+	const FQuestTalk Talks[3] = { { Repair, "repair.grandpa", "grandpa_portrait", AtDate(2, 11.f, 300, 115, 87) },
+		{ Keeper, "keeper.pier", "old_pier", AtDate(2, 19.f, 300, 115, 87) }, { Cloak, "cog.cl.maru", "maru_wall", AtDate(2, 15.f, 300, 115, 87) } };
 	for (const FQuestTalk& Q : Talks)
 	{
 		const int Give = M.FindTopic(Q.Topic), Done = M.FindTopic(std::string(Q.Topic) + ".done");
@@ -2115,10 +2134,21 @@ static void PhotoContestChecks(const std::string& Path)
 		M.TopicsNow(Q.Thing, Q.When, Now);
 		const bool bGiveFirst = Give >= 0 && Done >= 0 && std::find(Now.begin(), Now.end(), Give) != Now.end() && std::find(Now.begin(), Now.end(), Done) == Now.end();
 		const int Lines = Give >= 0 ? (int)M.AskTopic(Give, Q.When).Lines.size() : 0;
+		// on, but the photo not taken yet (its shot stage): no print to show
+		const std::set<std::string> Shot{Q.Quest, std::string(Q.Quest) + ".shot"};
+		FWhen Before = Q.When;
+		Before.Quests = &Shot;
 		Now.clear();
-		M.TopicsNow(Q.Thing, Q.When, Now);
+		M.TopicsNow(Q.Thing, Before, Now);
+		const bool bNotBefore = Done >= 0 && std::find(Now.begin(), Now.end(), Done) == Now.end();
+		const std::set<std::string> On{Q.Quest, std::string(Q.Quest) + ".show"};
+		FWhen After = Q.When;
+		After.Quests = &On;
+		Now.clear();
+		M.TopicsNow(Q.Thing, After, Now);
 		const bool bDoneAfter = Done >= 0 && std::find(Now.begin(), Now.end(), Done) != Now.end();
-		CHECK(bGiveFirst && Lines == 3 && bDoneAfter, "%s: asked first (3 lines, %d), then \"I have the print\" is offered (%d, %d)", Q.Topic, Lines, bGiveFirst ? 1 : 0, bDoneAfter ? 1 : 0);
+		CHECK(bGiveFirst && Lines == 3 && bNotBefore && bDoneAfter, "%s: asked first (3 lines, %d), \"I have the print\" not at the shot stage (%d), offered at the show stage (%d, %d)",
+			Q.Topic, Lines, bNotBefore ? 1 : 0, bGiveFirst ? 1 : 0, bDoneAfter ? 1 : 0);
 	}
 	M.ResetState();
 }

@@ -131,12 +131,14 @@ private:
 };
 
 /** The full screen: the diagram to pick where to go from a station's call panel (or to look at, from the club's
- *  board), the wait once a cabin is called; Esc closes it. */
+ *  board), the wait once a cabin is called; Esc closes it. Caption: an optional line over the diagram (what the hero
+ *  thinks of a wall's diagram, kiosk 5), gone with the screen when it closes. */
 class SLyudTransitScreen : public SCompoundWidget
 {
 public:
 	SLATE_BEGIN_ARGS(SLyudTransitScreen) : _From(-1) {}
 		SLATE_ARGUMENT(int32, From)
+		SLATE_ARGUMENT(FText, Caption)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
@@ -146,6 +148,7 @@ public:
 private:
 	int32 From = -1;
 	int32 Picked = -1;
+	FText Caption;
 	TSharedPtr<SLyudTransitDiagram> Diagram;
 	void OnPick(int32 Station);
 	FText Footer() const;
