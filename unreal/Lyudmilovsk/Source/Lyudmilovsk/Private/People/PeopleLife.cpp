@@ -106,6 +106,11 @@ static TAutoConsoleVariable<float> CVarPeopleShadowDistance(TEXT("lyud.People.Sh
 	TEXT("People's bodies (every ANpcBody: townsfolk, the named, passengers, guests) cast shadows only within this many metres of ")
 	TEXT("the camera (off past it + 10%, checked four times a second, changed only on a crossing). 0: all of them (graphics levels: Shadows; Low 30, Medium 50)."),
 	ECVF_Scalability);
+/** lyud.People.ShadowDistance in cm (0: everybody casts). */
+static float LyudPeopleShadowCm()
+{
+	return FMath::Max(0.f, CVarPeopleShadowDistance.GetValueOnGameThread()) * 100.f;
+}
 static TAutoConsoleVariable<int32> CVarPeopleAnyMap(TEXT("lyud.People.AnyMap"), 0,
 	TEXT("1: run the people's life in any game map (the town's data), not only Lvl_Scene01."));
 
@@ -1504,6 +1509,23 @@ void UPeopleLifeSubsystem::DispatchEvents()
 
 void UPeopleLifeSubsystem::Tick(float DeltaTime)
 {
+	// lyud.People.ShadowDistance holds in any game map with bodies (the trains', the diner's, a yacht's crew), the life
+	// running here or not: without it, the same quarter-second pass on its own (Present does it while the life runs)
+	if (!bStarted)
+	{
+		TownPickTimer -= DeltaTime;
+		if (TownPickTimer <= 0.f)
+		{
+			TownPickTimer = 0.25f;
+			FVector Cam;
+			FRotator CamRot;
+			if (const APlayerController* PC = UGameplayStatics::GetPlayerController(GetWorld(), 0))
+			{
+				PC->GetPlayerViewPoint(Cam, CamRot);
+				ShadeBodies(Cam);
+			}
+		}
+	}
 	if (CVarPeople.GetValueOnGameThread() == 0)
 	{
 		if (bStarted)
@@ -1646,14 +1668,17 @@ void UPeopleLifeSubsystem::UpdateThingHolds(bool bReleaseAll)
 void UPeopleLifeSubsystem::ShadeBodies(const FVector& Cam)
 {
 	// every body in the world, whoever made it (the life, the trains, the diner, the guests...): a few dozen, a class
-	// iterator four times a second; a level change (0 = all) and a new body are seen to within a quarter second
-	const float Near = FMath::Max(0.f, CVarPeopleShadowDistance.GetValueOnGameThread()) * 100.f;
+	// iterator four times a second; a level change (0 = all) and a new body are seen to within a quarter second. A hidden
+	// body (parked, away) is left as it is: it draws no shadow anyway, and ANpcBody::SetActorHiddenInGame decides afresh
+	// as it is shown, so it never casts for a moment far off nor misses its shadow near
+	const float Near = LyudPeopleShadowCm();
 	const double On2 = FMath::Square((double)Near);
 	const double Off2 = FMath::Square((double)Near * 1.1);
 	for (TActorIterator<ANpcBody> It(GetWorld()); It; ++It)
 	{
-		USkeletalMeshComponent* M = It->Mesh;
-		if (!M)
+		ANpcBody* Body = *It;
+		USkeletalMeshComponent* M = Body->Mesh;
+		if (!M || Body->IsHidden() || !M->IsVisible())
 		{
 			continue;
 		}
@@ -1661,12 +1686,9 @@ void UPeopleLifeSubsystem::ShadeBodies(const FVector& Cam)
 		if (Near > 0.f)
 		{
 			const double D2 = FVector::DistSquared(Cam, M->GetComponentLocation());
-			bShadow = M->CastShadow ? D2 < Off2 : D2 < On2;
+			bShadow = Body->IsShadowNear() ? D2 < Off2 : D2 < On2;
 		}
-		if (M->CastShadow != bShadow)
-		{
-			M->SetCastShadow(bShadow);
-		}
+		Body->ApplyShadowNear(bShadow);
 	}
 }
 
@@ -2699,6 +2721,63 @@ ANpcBody::ANpcBody()
 	PusherPole->SetCullDistance(15000.f);
 	PusherBar->SetCullDistance(15000.f);
 	Blanket->SetCullDistance(8000.f);
+}
+
+void ANpcBody::ApplyShadowNear(bool bNear)
+{
+	// the body, and every primitive on its mesh: what the body systems put in the hands or by them (the hand prop, the
+	// easel, the chess board, the pusher, the blanket, the gamepad, a life jacket...). Only a child that casts is put out,
+	// and marked, so only the marked are put back: a child that never cast (the eyeballs) stays so. Changed on a mismatch
+	// only: a crossing, or a child made since (a gamepad picked up far off) - otherwise compares, no render-state change
+	static const FName Marked(TEXT("LyudShadowFar"));
+	bShadowNear = bNear;
+	if (Mesh->CastShadow != bNear)
+	{
+		Mesh->SetCastShadow(bNear);
+	}
+	for (const TObjectPtr<USceneComponent>& Child : Mesh->GetAttachChildren())
+	{
+		UPrimitiveComponent* P = Cast<UPrimitiveComponent>(Child.Get());
+		if (!P)
+		{
+			continue;
+		}
+		if (!bNear)
+		{
+			if (P->CastShadow)
+			{
+				P->ComponentTags.AddUnique(Marked);
+				P->SetCastShadow(false);
+			}
+		}
+		else if (!P->CastShadow && P->ComponentTags.Contains(Marked))
+		{
+			P->ComponentTags.RemoveSingleSwap(Marked);
+			P->SetCastShadow(true);
+		}
+	}
+}
+
+void ANpcBody::SetActorHiddenInGame(bool bNewHidden)
+{
+	// shown again (parked, away, out of a train): its shadow decided now, before the scene gets it back, so a body shown
+	// far off doesn't cast for the quarter second till ShadeBodies and one shown near casts at once (no hysteresis here)
+	if (!bNewHidden && IsHidden() && Mesh)
+	{
+		bool bNear = true;
+		const float Near = LyudPeopleShadowCm();
+		const UWorld* World = GetWorld();
+		const APlayerController* PC = World && World->IsGameWorld() ? UGameplayStatics::GetPlayerController(World, 0) : nullptr;
+		if (Near > 0.f && PC)
+		{
+			FVector Cam;
+			FRotator CamRot;
+			PC->GetPlayerViewPoint(Cam, CamRot);
+			bNear = FVector::DistSquared(Cam, Mesh->GetComponentLocation()) < FMath::Square((double)Near);
+		}
+		ApplyShadowNear(bNear);
+	}
+	Super::SetActorHiddenInGame(bNewHidden);
 }
 
 void ANpcBody::SetPutDown(UStaticMesh* InMesh, const FVector& Where, const FRotator& Rot)

@@ -135,7 +135,15 @@ What the game changes against the engine's levels (everything else is the engine
   their nearest tier. Added:
   - `lyud.People.ShadowDistance` (Shadows: 30 / 50 / 0 m): every `ANpcBody` (the life's, the trains', the diner's, the
     guests'...) casts a shadow only near the camera, checked four times a second with the townsfolk pick
-    (`UPeopleLifeSubsystem::ShadeBodies`), `SetCastShadow` only on a crossing (10% margin). A moving skinned body
+    (`UPeopleLifeSubsystem::ShadeBodies`), `SetCastShadow` only on a crossing (10% margin). The same decision covers
+    every primitive attached to the body's mesh: the hand prop, the easel, the chess board, the snow pusher, the
+    blanket, the gamepad, a crew's life jacket (`ANpcBody::ApplyShadowNear`; a child that never cast, the eyeballs,
+    is left alone: only the ones it put out carry the `LyudShadowFar` component tag and are put back; a child made
+    while far is put out on the next pass). Hidden bodies (parked, away) are skipped; as one is shown
+    (`ANpcBody::SetActorHiddenInGame`) its shadow is decided for where it stands before the scene gets it back, so a
+    body shown far off never casts for a moment and one shown near casts at once. It runs in any game map: with the
+    life running from its present pass, otherwise (another map, `lyud.People 0`) from the subsystem's own tick, the
+    same 4 Hz pass and nothing else. Between crossings a pass only compares flags. A moving skinned body
     redraws its virtual shadow map pages every frame: with Low's ~20 townsfolk and the named in view, perhaps half of
     them are past 30 m, ~10-20 fewer dynamic shadow casters (render-thread draw commands and GPU shadow raster).
   - `lyud.People.EyeDistance` (View distance: 12 / 20 / 0 m): past it the two balls of a face are hidden (no scene
