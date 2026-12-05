@@ -2570,6 +2570,10 @@ void ANpcBody::SetPutDown(UStaticMesh* InMesh, const FVector& Where, const FRota
 
 void ANpcBody::SetManner(uint8 InManner, uint8 InProp, float Since, float Left, bool bLeftHanded, UStaticMesh* PropMesh, UStaticMesh* StandMesh)
 {
+	if (Manner != InManner)
+	{
+		SurfaceNextAt = -1.f;      // another manner (a new instrument, a new table): its surface traced again
+	}
 	Manner = InManner;
 	MannerPropKind = InProp;
 	MannerSince = Since;
@@ -2630,6 +2634,10 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 		B.Scale = BodyScale;
 		B.Seed = Seed;
 		LyudGesture::Eval(M, MannerSince, MannerLeft, B, G);
+		if (B.bSeated && (M == EManner::Piano || M == EManner::Dominoes))
+		{
+			HandsOnSurface(M == EManner::Piano, G);
+		}
 	}
 	// a hand put out to set something down on the counter (ReachTo): the free hand, over whatever the manner does with it
 	// (not with both hands on a prop: a paper, a spade would be left in the air)
@@ -2676,6 +2684,53 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 		return true;
 	}
 	return false;
+}
+
+void ANpcBody::HandsOnSurface(bool bPiano, FLyudGesturePose& G)
+{
+	// the gesture's hands sit at a fixed height from the chest (BodyGestures.cpp: the keys 23 cm under spine_03, a slapped
+	// tile 19 cm): a lower piano, a higher stool or a taller body put the fingers through the keys or over them. The top
+	// under the main hand's resting goal is traced once a second; the goals are moved up or down onto it (a tile lifted
+	// over the table stays lifted: only a sunk one is raised)
+	static const FName ChestName(TEXT("spine_03"));
+	if (Mesh->GetBoneIndex(ChestName) == INDEX_NONE)
+	{
+		return;
+	}
+	const FTransform C = Mesh->GetComponentTransform();
+	const float Sc = FMath::Max(G.Scale, 0.3f);
+	const FVector Rest = Mesh->GetBoneLocation(ChestName) + C.TransformVector(FVector(0.f, bPiano ? 37.f : 42.f, bPiano ? -23.f : -19.f) * Sc);
+	if (Clock >= SurfaceNextAt)
+	{
+		SurfaceNextAt = Clock + 1.f;
+		bSurface = false;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(LyudNpcKeys), false, this);
+		FHitResult Hit;
+		if (GetWorld() && GetWorld()->LineTraceSingleByChannel(Hit, Rest + FVector(0.f, 0.f, 18.f), Rest - FVector(0.f, 0.f, 22.f), ECC_Visibility, Q)
+			&& Hit.ImpactNormal.Z > 0.7f && !Hit.bStartPenetrating)
+		{
+			bSurface = true;
+			SurfaceZ = (float)Hit.ImpactPoint.Z;
+		}
+	}
+	if (!bSurface)
+	{
+		return;
+	}
+	// the palm's middle 3 cm over the top (the fingers curled down onto it)
+	float Dz = FMath::Clamp(SurfaceZ + 3.f * Sc - (float)Rest.Z, -10.f, 10.f);
+	if (!bPiano)
+	{
+		Dz = FMath::Max(Dz, 0.f);
+	}
+	const float DzMesh = (float)C.InverseTransformVector(FVector(0.f, 0.f, Dz)).Z / Sc;
+	for (int32 S = 0; S < 2; S++)
+	{
+		if (G.Arm[S].Weight > 0.f)
+		{
+			G.Arm[S].Offset.Z += DzMesh;
+		}
+	}
 }
 
 void ANpcBody::PlaceMannerProp(bool bShow)
@@ -2866,6 +2921,8 @@ void ANpcBody::ReachTo(const FVector& Where, float Seconds)
 void ANpcBody::ResetForNewPerson()
 {
 	ReachUntil = -1.f;
+	bSurface = false;
+	SurfaceNextAt = -1.f;
 	Manner = 0;
 	MannerPropKind = 0;
 	MannerSince = 0.f;

@@ -578,6 +578,12 @@ private:
 	/** On skates (EPersonPose::Skate): how far into the glide's forward lean they are, 0..1 (eased in and out). */
 	float SkateLean = 0.f;
 
+	/** The keys or the table top under a pianist's or a domino player's hands (world z), traced now and then (Clock). */
+	float SurfaceZ = 0.f;
+	float SurfaceNextAt = -1.f;
+	bool bSurface = false;
+	/** The gesture's hands brought onto that surface (not through it, not over it). */
+	void HandsOnSurface(bool bPiano, struct FLyudGesturePose& G);
 	/** ReachTo: where (world cm) and until when (Clock). */
 	FVector ReachAt = FVector::ZeroVector;
 	float ReachUntil = -1.f;
