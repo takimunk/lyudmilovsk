@@ -323,6 +323,10 @@ private:
 	FVector LastPalm = FVector::ZeroVector;
 	/** SetPalmNow's point (zero: none, LastPalm is used). */
 	FVector PalmNow = FVector::ZeroVector;
+	/** The bird standing on the palm (-1 none) and the hand's heading round the eye it last turned with (radians). */
+	int32 PalmYawBird = -1;
+	float PalmYaw = 0.f;
+	uint64 PalmYawFrame = 0;
 	/** Puts the body of bird Id, if it stands on a palm (EAct::Eat), at Palm now. */
 	void PinPalmBody(int32 Id, const FVector& Palm);
 	double LastOfferTime = -1.0;

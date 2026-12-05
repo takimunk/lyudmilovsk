@@ -1513,10 +1513,28 @@ void UBirdLifeSubsystem::PinPalmBody(int32 Id, const FVector& Palm)
 	FBird& B = Sim->Birds[Id];
 	if (B.Act != EAct::Eat)
 	{
+		if (PalmYawBird == Id)
+		{
+			PalmYawBird = -1;
+		}
 		return;
 	}
 	// on the hand: the sim's place and the body both, this frame (the bird life may have drawn it before the hand moved)
 	B.Pos = FromUE(Palm);
+	// and it turns with the hand (it kept its heading in the world: the hero turned and the bird on the palm ended up
+	// side-on or with its tail to him); the body's Place eases the turn
+	const FVector Arm = Palm - ToUE(Sim->Player.Eye);
+	if (Arm.SizeSquared2D() > 25.0)
+	{
+		const float HandYaw = FMath::Atan2((float)Arm.Y, (float)Arm.X);
+		if (PalmYawBird == Id && PalmYawFrame + 1 >= GFrameCounter)
+		{
+			B.Yaw = FMath::UnwindRadians(B.Yaw + FMath::UnwindRadians(HandYaw - PalmYaw));
+		}
+		PalmYawBird = Id;
+		PalmYaw = HandYaw;
+		PalmYawFrame = GFrameCounter;
+	}
 	if (AActor* Body = Renderer->BodyOf(Id))
 	{
 		if (!Body->IsHidden())
