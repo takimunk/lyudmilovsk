@@ -1369,19 +1369,25 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 	// off the hands and wait under the coat until the hand is back (they rode on the hand bones, through the book or the
 	// bottle); the line runs from the chest meanwhile. (HoldWeight is the override's then, so it must not take the reel either.)
 	const bool bHandElsewhere = Reach && (Reach->IsBusy() || Reach->HasOverrideHold());
-	if (bHandElsewhere && bAttached)
+	if (bHandElsewhere)
 	{
-		K->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
-		if (UStaticMeshComponent* R = K->GetReel())
+		if (bAttached)
 		{
-			R->SetVisibility(false);
+			K->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+			if (UStaticMeshComponent* L = K->GetLeftHandle())
+			{
+				L->AttachToComponent(K->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
+			}
+			bAttached = false;
 		}
-		if (UStaticMeshComponent* L = K->GetLeftHandle())
+		// (also one taken out with the diary up: not shown floating in front of the chest)
+		for (UStaticMeshComponent* Held : { K->GetReel(), K->GetLeftHandle() })
 		{
-			L->AttachToComponent(K->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
-			L->SetVisibility(false);
+			if (Held && Held->IsVisible())
+			{
+				Held->SetVisibility(false);
+			}
 		}
-		bAttached = false;
 	}
 	if (!bAttached && !bHandElsewhere && Reach && Reach->HoldWeight() > 0.6f)
 	{
