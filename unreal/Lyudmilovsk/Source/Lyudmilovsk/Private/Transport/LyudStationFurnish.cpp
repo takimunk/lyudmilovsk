@@ -8,6 +8,7 @@
 #include "Transport/LyudStationHall.h"
 #include "Transport/LyudTransport.h"
 
+#include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -139,7 +140,15 @@ void ALyudCableway::FurnishVestibule(int32 S, const TSharedPtr<FJsonObject>& V, 
 		Spot->RegisterComponent();
 		Spot->SetWorldLocation(C.TransformPosition(JsonVec(V->GetObjectField(TEXT("room")), TEXT("centre")) + FVector(0, 0, 220.f)));
 		AddInstanceComponent(Spot);
-		Sound->AttachLoop(TEXT("station_hall"), Spot, 0.5f);
+		if (UAudioComponent* Loop = Sound->AttachLoop(TEXT("station_hall"), Spot, 0.5f))
+		{
+			// kept, so UpdateHallSound plays it only near: all seven played for good wherever the player was
+			if (HallLoops.Num() <= S)
+			{
+				HallLoops.SetNum(S + 1);
+			}
+			HallLoops[S] = Loop;
+		}
 	}
 	int32 N = 0;
 	// halls v3: the dressed hall (ALyudStationHall) replaces the planters, benches, lamps, posters and egg chairs; the
@@ -258,6 +267,36 @@ void ALyudCableway::UpdateHallSound(const FVector& Viewer, float DeltaTime)
 	}
 	HallTimer.SetNum(Built.Num());
 	CabinNear.SetNum(Built.Num());
+	// the rooms' loops have the near attenuation (full to 3 m, gone by ~83 m): started within 90 m, stopped past 100 m
+	for (UAudioComponent* Loop : HallLoops)
+	{
+		if (!IsValid(Loop))
+		{
+			continue;
+		}
+		const double D2 = FVector::DistSquared(Viewer, Loop->GetComponentLocation());
+		if (Loop->IsPlaying())
+		{
+			if (D2 > FMath::Square(10000.0))
+			{
+				Loop->Stop();
+			}
+		}
+		else if (D2 < FMath::Square(9000.0))
+		{
+			Loop->Play();
+		}
+	}
+	// the announcements below were read synchronously the first time each was said (and again after a collection):
+	// loaded in the background now and held, like the coughs (they are said again and again)
+	if (!bHallVoicesWarmed)
+	{
+		bHallVoicesWarmed = true;
+		for (const TCHAR* Key : { TEXT("line.transport.hall_cabin.1"), TEXT("line.transport.hall_lift.1"), TEXT("line.transport.hall_welcome.1") })
+		{
+			LyudText::WarmVoice(this, Key);
+		}
+	}
 	// where the cabins are, once a frame (not once per station). The transport subsystem spawned every cabin and keeps
 	// them in a list, so they are read from it: an actor iterator gathered all the world's cabins into a fresh array
 	// first, every frame.

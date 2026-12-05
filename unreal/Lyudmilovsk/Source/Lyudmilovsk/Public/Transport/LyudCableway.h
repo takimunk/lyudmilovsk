@@ -141,6 +141,10 @@ public:
 	TArray<float> HallTimer;
 	TArray<bool> CabinNear;
 	int32 HallLine = 0;
+	/** Each station's room loop (FurnishVestibule) by station index: it plays only while the viewer is within its reach. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UAudioComponent>> HallLoops;
+	/** The halls' three announcements were asked to load in the background (once; held, they come round again and again). */
+	bool bHallVoicesWarmed = false;
 
 private:
 	UPROPERTY(Transient) TObjectPtr<ULyudTransportSubsystem> Transport;
