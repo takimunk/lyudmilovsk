@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "People/LyudBodyBones.h"
 #include <vector>
 #include "PeopleLife.generated.h"
 
@@ -542,6 +543,8 @@ private:
 	FName ComputerStyle = TEXT("Gamer");
 	FName WorkStyle = TEXT("Office");
 	FName Playing;
+	/** The hands, fingers and head as the mesh's bone indices (the prop in the hands and the snow pusher every frame). */
+	FLyudBodyBones Bones;
 	bool bOnBike = false;
 	float Facing = 0.f;
 	bool bPlaced = false;
