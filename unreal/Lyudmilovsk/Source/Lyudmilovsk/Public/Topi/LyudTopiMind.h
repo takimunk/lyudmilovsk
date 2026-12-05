@@ -121,8 +121,9 @@ private:
 	float TurnStartPitch = 0.f;
 	float TurnYaw = 0.f;
 	FVector TurnDir = FVector::ForwardVector;
-	int32 TurnLines = 0;
-	int32 LastTurnLine = 0;
+	// saved: the four lines come in order once in the game, not again after every load
+	UPROPERTY(SaveGame) int32 TurnLines = 0;
+	UPROPERTY(SaveGame) int32 LastTurnLine = 0;
 
 	// the river
 	bool bDissolving = false;

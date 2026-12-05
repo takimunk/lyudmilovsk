@@ -1389,6 +1389,7 @@ namespace LyudAnimals
 		A.Act = Act;
 		A.ActTime = 0.f;
 		A.ActLen = Len;
+		A.bInCellar = false;
 	}
 
 	/** A bowl or the scraps by the shop's door: eaten from one spot, the head down in it (not foraged over an area). */
@@ -2772,6 +2773,7 @@ namespace LyudAnimals
 						A.Path.clear();
 						A.Cellar = A.Refuge;
 						SetAct(A, EAct::Rest, 60.f + Rand(A.Rng) * 120.f);
+						A.bInCellar = true;
 						A.Goal = EGoal::Rest;
 						A.Refuge = -1;
 						return;

@@ -129,6 +129,7 @@ void ULyudTownPaper::Forget()
 	Issues.Reset();
 	SavedIssues.Reset();
 	ReadDays.Reset();
+	OpenedDay = -1;
 }
 
 bool ULyudTownPaper::EnsureData()
@@ -552,13 +553,26 @@ bool ULyudTownPaper::Pages(const FString& Gen, TArray<FText>& Out)
 	return false;
 }
 
+bool ULyudTownPaper::OpenedIssue(const FString& Gen)
+{
+	if (Gen != TEXT("town_paper"))
+	{
+		return false;
+	}
+	const int32 Day = Today();
+	const bool bNew = Day != OpenedDay;
+	OpenedDay = Day;
+	return bNew;
+}
+
 void ULyudTownPaper::FinishedReading(const FString& Gen)
 {
 	if (Gen != TEXT("town_paper"))
 	{
 		return;
 	}
-	const int32 Day = Today();
+	// the issue on the page: the one opened (a page turned past midnight still finishes that day's issue)
+	const int32 Day = OpenedDay >= 0 ? OpenedDay : Today();
 	if (ReadDays.Contains(Day) || !Issues.Contains(Day))
 	{
 		return;
@@ -577,7 +591,8 @@ void ULyudTownPaper::FinishedReading(const FString& Gen)
 
 FString ULyudTownPaper::IssueText(int32 DaysAhead)
 {
-	const LyudPaper::FIssue* I = IssueOf(Today() + FMath::Max(0, DaysAhead));
+	const int32 Day = Today();
+	const LyudPaper::FIssue* I = IssueOf(Day + FMath::Max(0, DaysAhead));
 	if (!I)
 	{
 		return TEXT("(no paper: Content/City/town_paper.json missing)");
@@ -586,6 +601,28 @@ FString ULyudTownPaper::IssueText(int32 DaysAhead)
 	for (const LyudPaper::FPage& P : I->Pages)
 	{
 		Out += TEXT("---\n") + LyudTownPaperImpl::PageText(P).ToString() + TEXT("\n");
+	}
+	// an issue set ahead is only a look: kept, it would come out on its day without that day's news (the deeds, the talk)
+	if (DaysAhead > 0)
+	{
+		TArray<int32> Days;
+		Issues.GetKeys(Days);
+		Days.Sort();
+		for (const int32 D : Days)
+		{
+			if (D > Day)
+			{
+				Issues.Remove(D);
+			}
+		}
+		SavedIssues.Reset();
+		for (const int32 D : Days)
+		{
+			if (D <= Day)
+			{
+				SavedIssues.Add(LyudTownPaperImpl::Str(LyudPaper::FPaper::Pack(*Issues[D])));
+			}
+		}
 	}
 	return Out;
 }

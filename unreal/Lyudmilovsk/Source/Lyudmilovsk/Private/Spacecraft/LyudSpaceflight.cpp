@@ -410,6 +410,7 @@ struct ULyudSpaceflightSubsystem::FImpl
 	uint32 LampMask = 0;
 	bool bLampsKnown = false;
 	double MusicPos = 0.0;
+	FString PromptLanguage;
 
 	void LoadData(ULyudSpaceflightSubsystem& O);
 	void GiveRecords();
@@ -968,6 +969,16 @@ void ULyudSpaceflightSubsystem::FImpl::SetActive(ULyudSpaceflightSubsystem& O, b
 	if (O.Camera)
 	{
 		O.Camera->bOn = false;
+	}
+	// the capsule gone from the sea (the next day, or swum away from) with its dry box still held: TickHero, which lets
+	// it go, does not run any more, and the sea stayed dry round him where the capsule had floated
+	if (DryBox.IsValid)
+	{
+		DryBox = FBox(ForceInit);
+		if (ALyudSea* Sea = ALyudSea::Get(&O))
+		{
+			Sea->SetDryZone(&O, DryBox);
+		}
 	}
 	if (!O.ShownPrompt.IsEmpty())
 	{
@@ -1533,9 +1544,11 @@ void ULyudSpaceflightSubsystem::FImpl::UpdateAction(ULyudSpaceflightSubsystem& O
 		}
 	}
 	O.Action = Now;
-	if (Key != O.ShownPrompt)
+	// (and again in the new language when the settings change it under the same prompt)
+	if (Key != O.ShownPrompt || (!Key.IsEmpty() && PromptLanguage != LyudText::Language()))
 	{
 		O.ShownPrompt = Key;
+		PromptLanguage = LyudText::Language();
 		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(&O))
 		{
 			UI->SetPrompt(&O, Key.IsEmpty() ? FText::GetEmpty() : LyudText::Get(TEXT("ui.flight.") + Key));
@@ -1935,6 +1948,9 @@ void ULyudSpaceflightSubsystem::FImpl::CraftBack(ULyudSpaceflightSubsystem& O)
 void ULyudSpaceflightSubsystem::FImpl::Restore(ULyudSpaceflightSubsystem& O)
 {
 	// a loaded game: the model's own string, then where the hero was
+	// (the model as a fresh world has it, on its pad: the planet's turn onto the site's sky is taken from it below)
+	const bool bPadState = !Flight.Flying() && !Flight.CapsuleAfloat();
+	const LyudFlight::FState PadState = Flight.State();
 	const bool bSave = !O.SavedFlight.IsEmpty() && Flight.Load(ScStd(O.SavedFlight));
 	if (!bSave)
 	{
@@ -1994,7 +2010,17 @@ void ULyudSpaceflightSubsystem::FImpl::Restore(ULyudSpaceflightSubsystem& O)
 	{
 		if (const ALyudSky* SkyNow = ScFindSky(O.GetWorld()))
 		{
-			StarBase = Site->SkyAt(SkyNow->ShownUtc()).StarTurn;
+			const ALyudEuropaSite::FSky SiteSky = Site->SkyAt(SkyNow->ShownUtc());
+			StarBase = SiteSky.StarTurn;
+			if (bFlying && bPadState)
+			{
+				// what TickSky keeps while parked and eases off over the climb: a load in the first half minute had the
+				// model's planet (dead ahead) where the site's sky has it somewhere else, and the eye's night dimming lost
+				PlanetOff = FQuat::FindBetweenNormals(O.PadRotation.Quaternion().RotateVector(FVector(PadState.PlanetDir.X, -PadState.PlanetDir.Y, PadState.PlanetDir.Z)).GetSafeNormal(),
+					SiteSky.Planet.GetSafeNormal());
+				const float SunAlt = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(float(SiteSky.Sun.Z), -1.f, 1.f)));
+				SkyDim = FMath::Pow(2.f, -0.85f * SkyNow->NightExposureEV * (1.f - FMath::SmoothStep(-8.f, 8.f, SunAlt)));
+			}
 		}
 	}
 	if (St.bRealWorld && (bFlying || bAfloat))

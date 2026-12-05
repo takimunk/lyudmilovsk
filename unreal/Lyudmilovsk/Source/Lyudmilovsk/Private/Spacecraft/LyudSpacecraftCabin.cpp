@@ -1596,8 +1596,9 @@ void ALyudSpacecraft::FCabinData::Instruments(ALyudSpacecraft& O, const LyudFlig
 	FeltG = float(S.GLoad);
 	RecordPitch = float(S.Record.Pitch);
 
-	// in the real world (under the canopy from the whiteout's peak, afloat) the sun is channel 0; on Europa and in
-	// space the star is channel 1 and the planet's fill channel 2
+	// in the real world (under the canopy from the whiteout's peak, afloat) the hull is an outdoor mesh: channels 0 + 1
+	// (the town's sun is channel 1, its lamps and the jets' glow 0); on Europa and in space the star is channel 1 and the
+	// planet's fill channel 2
 	const int32 Real = (S.bRealWorld || S.Phase == LyudFlight::EPhase::Afloat) ? 1 : 0;
 	if (Real != RealWorldShown)
 	{
@@ -1606,7 +1607,7 @@ void ALyudSpacecraft::FCabinData::Instruments(ALyudSpacecraft& O, const LyudFlig
 		{
 			if (C)
 			{
-				C->SetLightingChannels(Real != 0, Real == 0, Real == 0);
+				C->SetLightingChannels(Real != 0, true, Real == 0);
 			}
 		}
 		static const int32 Own[3] = { PtFireShell, PtChute, PtDrogue };
@@ -1614,7 +1615,7 @@ void ALyudSpacecraft::FCabinData::Instruments(ALyudSpacecraft& O, const LyudFlig
 		{
 			if (UStaticMeshComponent* C = Cast<UStaticMeshComponent>(O.Parts.IsValidIndex(Part) ? O.Parts[Part].Get() : nullptr))
 			{
-				C->SetLightingChannels(Real != 0, Real == 0, Real == 0);
+				C->SetLightingChannels(Real != 0, true, Real == 0);
 			}
 		}
 	}

@@ -91,7 +91,7 @@ namespace
 	}
 
 	/** The game's moment as the city things read it (LyudCityThings.cpp When): the date, the clock, the holidays, the weather. */
-	LyudCity::FWhen Moment(const UWorld* World)
+	LyudCity::FWhen Moment(const UWorld* World, int32 PrevWeather)
 	{
 		const FDateTime Now = UGameCalendar::NowIn(World);
 		const UGameCalendar* Cal = World ? World->GetSubsystem<UGameCalendar>() : nullptr;
@@ -114,6 +114,17 @@ namespace
 		{
 			const FLyudSkyWeather Sky = Wx->GetSky();
 			W.Weather = LyudCity::WeatherBits(Sky.Cloud, Sky.Rain, Sky.Snow, Sky.Fog, Sky.TempC, Sky.Wet);
+			if (PrevWeather >= 0)
+			{
+				// a little margin round every threshold: a word whose value hovers on its edge keeps what it was, so the
+				// sets do not swap back and forth every check
+				const uint8_t Up = LyudCity::WeatherBits(Sky.Cloud + 0.03f, Sky.Rain + 0.03f, Sky.Snow + 0.05f, Sky.Fog + 0.03f,
+					Sky.TempC + 0.5f, Sky.Wet + 0.03f);
+				const uint8_t Down = LyudCity::WeatherBits(Sky.Cloud - 0.03f, FMath::Max(0.f, Sky.Rain - 0.03f), Sky.Snow - 0.05f,
+					Sky.Fog - 0.03f, Sky.TempC - 0.5f, Sky.Wet - 0.03f);
+				const uint8_t Unsure = (uint8_t)(Up ^ Down);
+				W.Weather = (uint8_t)((W.Weather & ~Unsure) | ((uint8_t)PrevWeather & Unsure));
+			}
 		}
 		return W;
 	}
@@ -415,7 +426,8 @@ void ULyudCityDress::Tick(float DeltaTime)
 		PruneListens();
 	}
 	const int32 Mode = FMath::Clamp(CVarCityDress.GetValueOnGameThread(), 0, 2);
-	const LyudCity::FWhen W = Moment(GetWorld());
+	const LyudCity::FWhen W = Moment(GetWorld(), LastWeather);
+	LastWeather = W.Weather;
 	const uint64 Key = KeyOf(W, Mode);
 	if (Key == LastKey && !bDirty)
 	{

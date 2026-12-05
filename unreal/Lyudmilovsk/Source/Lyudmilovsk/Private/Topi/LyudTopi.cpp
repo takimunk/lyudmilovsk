@@ -692,6 +692,17 @@ void ALyudTopi::FinishBuilt(double BudgetMs)
 			const double D2 = DX * DX + DY * DY;
 			if (Chunk.GrassNext < 4 && Chunk.bShown && Time - Chunk.ShownAt > 2.0 && D2 < Reach * Reach)
 			{
+				// the async cook can take longer than 2 s: until the chunk's own collision answers a probe at the quarter's
+				// middle, wait (traced too early, the tufts landed on the ground under the sand)
+				const int32 NextQ = Chunk.GrassNext;
+				const double PX = (Chunk.IX + 0.25 + 0.5 * (NextQ & 1)) * Size, PY = (Chunk.IY + 0.25 + 0.5 * (NextQ >> 1)) * Size;
+				const FVector Probe = ToWorld(PX, PY, Model().Height(PX, PY));
+				FHitResult ProbeHit;
+				if (!Chunk.Mesh.IsValid() || !Chunk.Mesh->LineTraceComponent(ProbeHit, Probe + FVector(0.0, 0.0, 5000.0),
+					Probe - FVector(0.0, 0.0, 5000.0), FCollisionQueryParams(SCENE_QUERY_STAT(TopiGrassProbe), true)))
+				{
+					continue;
+				}
 				GrowGrass(Key, Chunk.GrassNext++);
 				break;
 			}

@@ -994,9 +994,11 @@ void FSim::Step(float Dt, const FEnv& Env, const FV& Eye, const FClock& Clock)
 		Settle(Env, Eye, Clock);
 	}
 	Roam(Env, Eye, Clock, Dt);
+	// the fish keep off the diver's body (the reach and the settling stay round the eye)
+	const FV Avoid = bDiver ? Diver : Eye;
 	for (int G = 0; G < int(Groups.size()); ++G)
-		if (Groups[G].bAlive) StepGroup(G, Dt, Env, Eye);
-	for (FFish& F : All) StepFish(F, Dt, Env, Eye);
+		if (Groups[G].bAlive) StepGroup(G, Dt, Env, Avoid);
+	for (FFish& F : All) StepFish(F, Dt, Env, Avoid);
 	// the small hunters snap at what comes by: each fish looks every 16th step (staggered by its seed), through a grid
 	// of the fish small enough to be anyone's prey (sorted cell keys; the vector is kept, no allocations once grown)
 	PreyGrid.clear();

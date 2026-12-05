@@ -506,7 +506,7 @@ namespace LyudAnimals
 		if (A.Friend == EFriend::None)
 		{
 			// a befriended cat comes to the player sitting near its home, and onto their lap
-			if (bCat && Player.bSeated && PlayerOnGround() && LapCat < 0 && A.Bond >= FriendBond && !FrAway(A) && A.Act != EAct::Eat
+			if (bCat && Player.bPresent && Player.bSeated && PlayerOnGround() && LapCat < 0 && A.Bond >= FriendBond && !FrAway(A) && A.Act != EAct::Eat
 				&& A.PurrTimer <= 0.f && (A.Pos - Player.Lap).Len2D() < 30.f && (Player.Lap - A.HomePos).Len2D() < A.Range + 20.f
 				&& Rand(A.Rng) < std::min(Dt, 1.f) * 0.35f)
 			{

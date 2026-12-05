@@ -196,7 +196,7 @@ void UAnimalLifeSubsystem::InstallCallbacks()
 		{
 			Q.AddIgnoredActor(Flight->GetHero());
 		}
-		// from a step above the ground it last stood on (Z in): from 1.2 m over the grid a cat under a bench or a table
+		// the static world only (not up onto a passer-by's capsule, a parked bike or a moving cabin), from a step above the ground it last stood on (Z in): from 1.2 m over the grid a cat under a bench or a table
 		// popped up onto its top. A step up of at most StepUp is taken in a frame (stairs, a kerb); started inside
 		// something (a seat's slab at that height, a riser) or finding nothing under it (the hint stale: put back on the
 		// grid's ground, a body given out anew), it reads from over the grid as before
@@ -205,14 +205,15 @@ void UAnimalLifeSubsystem::InstallCallbacks()
 		if (FMath::IsFinite(Last) && Last > G - 1.f && Last < G + 30.f)
 		{
 			const float From = Last + StepUp + 0.03f;
-			if (World->LineTraceSingleByChannel(Hit, FVector(X * 100.0, Y * 100.0, From * 100.0), FVector(X * 100.0, Y * 100.0, (FMath::Min(Last, G) - 2.5f) * 100.0), ECC_Visibility, Q)
+			if (World->LineTraceSingleByObjectType(Hit, FVector(X * 100.0, Y * 100.0, From * 100.0), FVector(X * 100.0, Y * 100.0, (FMath::Min(Last, G) - 2.5f) * 100.0), FCollisionObjectQueryParams(ECC_WorldStatic), Q)
 				&& !Hit.bStartPenetrating)
 			{
 				Z = (float)Hit.ImpactPoint.Z * 0.01f;
 				return true;
 			}
 		}
-		if (World->LineTraceSingleByChannel(Hit, FVector(X * 100.0, Y * 100.0, (G + 1.2f) * 100.0), FVector(X * 100.0, Y * 100.0, (G - 2.5f) * 100.0), ECC_Visibility, Q))
+		if (World->LineTraceSingleByObjectType(Hit, FVector(X * 100.0, Y * 100.0, (G + 1.2f) * 100.0), FVector(X * 100.0, Y * 100.0, (G - 2.5f) * 100.0),
+			FCollisionObjectQueryParams(ECC_WorldStatic), Q))
 		{
 			Z = (float)Hit.ImpactPoint.Z * 0.01f;
 			return true;
@@ -691,6 +692,11 @@ void UAnimalLifeSubsystem::SyncMemory(bool bToSave)
 			A.Bond = 0.f;
 			A.Name.clear();
 		}
+	}
+	// a dog out on a walk that the loaded save does not know as a friend: the walk is over, not a stranger at heel
+	if (!bToSave && Sim->Walker >= 0 && Sim->Walker < Num && Sim->Animals[Sim->Walker].Bond < FWorld::FriendBond)
+	{
+		Sim->EndWalk(false);
 	}
 }
 
@@ -1188,6 +1194,10 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 		if (A.Pet == EPet::Indoors || A.Cellar >= 0)
 		{
 			continue;       // somebody's pet behind its door (AnimalPetsSim.cpp), a cat gone in at a cellar window
+		}
+		if (A.bInCellar)
+		{
+			continue;       // a cat gone in at a cellar window (AnimalSim.cpp, Flee)
 		}
 		const float D = (float)FVector::Dist(ToUE(World.RenderPos(A)), Camera);
 		// one that has a body keeps it a little farther and ranks a little nearer: no body blinking off and on at the

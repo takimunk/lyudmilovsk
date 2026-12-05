@@ -329,6 +329,12 @@ void ULyudInstruments::Close()
 		Synth->NoteOff(M);
 	}
 	Down.Reset();
+	// a tune's held notes and chords let go now (their times are only read while open: else they ring on for a minute)
+	for (const TPair<double, int32>& Off : NoteOffs)
+	{
+		Synth->NoteOff(Off.Value);
+	}
+	NoteOffs.Reset();
 	if (UWorld* World = GetWorld())
 	{
 		if (UGameViewportClient* Viewport = World->GetGameViewport())
@@ -373,8 +379,10 @@ const LyudTunes::FRhythm* ULyudInstruments::Rhythm() const { return GameTune >= 
 
 double ULyudInstruments::MusicClock() const
 {
+	// the game's clock: it stands still under the pause menu (which pauses the world, and with it this tick and the
+	// voice) and a long hitch counts for at most a frame's limit, so notes are not judged missed while nobody could play
 	const UWorld* World = GetWorld();
-	return World ? World->GetRealTimeSeconds() : 0.0;
+	return World ? World->GetTimeSeconds() : 0.0;
 }
 
 bool ULyudInstruments::CanPlay(int32 Index) const
@@ -430,7 +438,7 @@ void ULyudInstruments::Tick(float DeltaTime)
 	}
 	if (Menu && Menu->IsOpen())
 	{
-		// the pause menu is over us: a tune can't wait under it (its clock is the real one)
+		// the menu is over us without the world paused (its keys are not ours): the tune stops
 		StopTune();
 		return;
 	}

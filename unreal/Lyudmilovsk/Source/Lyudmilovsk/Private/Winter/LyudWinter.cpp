@@ -36,6 +36,8 @@
 #include "RenderingThread.h"
 #include "RHICommandList.h"
 #include "Sea/LyudSea.h"
+#include "Sky/LyudSky.h"
+#include "Spacecraft/LyudSpacecraft.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "UObject/ConstructorHelpers.h"
@@ -1381,6 +1383,20 @@ void ULyudWinterSubsystem::StepFlakes(float DeltaTime)
 				const ALyudTrain* Train = Railway->GetTrain(T);
 				bAboard = Train && Train->IsInside(Cam);
 			}
+		}
+	}
+	// no weather on Europa or in space (the sky shows the space view), nor inside the spacecraft's cabin (a moving roof
+	// too: flying, or afloat on the sea)
+	if (!bAboard && (Density > 0.f || (Flakes && Flakes->Flakes && Flakes->Flakes->IsVisible())))
+	{
+		for (TActorIterator<ALyudSky> It(GetWorld()); It && !bAboard; ++It)
+		{
+			bAboard = It->IsSpaceView();
+		}
+		if (const ULyudSpaceflightSubsystem* Flight = bAboard ? nullptr : ULyudSpaceflightSubsystem::Get(this))
+		{
+			const ALyudSpacecraft* Craft = Flight->GetCabin();
+			bAboard = Flight->IsHeroAboard() || (Flight->IsFlying() && !Flight->IsInRealWorld()) || (Craft && Craft->IsInside(Cam));
 		}
 	}
 	if (bAboard)

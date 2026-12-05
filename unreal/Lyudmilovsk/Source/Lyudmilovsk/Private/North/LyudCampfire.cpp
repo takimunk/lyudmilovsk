@@ -146,6 +146,9 @@ void ALyudCampfire::Build()
 	Light->SetLightColor(FLinearColor(1.f, 0.55f, 0.25f));
 	Light->SetAttenuationRadius(1800.f);
 	Light->SetCastShadows(false);
+	// outdoors only, like the sun and the festival's fires: a shadowless light would shine through walls into rooms
+	Light->LightingChannels.bChannel0 = false;
+	Light->LightingChannels.bChannel1 = true;
 	Light->SetRelativeLocation(FVector(0.f, 0.f, 70.f));
 	Light->SetVisibility(false);
 	Light->RegisterComponent();
@@ -249,6 +252,18 @@ void ALyudCampfire::ShowFire(bool bOn)
 		if (!bOn)
 		{
 			Light->SetIntensity(0.f);
+		}
+	}
+	if (!bOn)
+	{
+		// Tick stops stepping the embers once the fire is out: the ones in the air would hang there
+		for (FEmber& Em : Embers)
+		{
+			Em.Life = -1.f;
+		}
+		for (UStaticMeshComponent* C : EmberParts)
+		{
+			C->SetVisibility(false);
 		}
 	}
 }

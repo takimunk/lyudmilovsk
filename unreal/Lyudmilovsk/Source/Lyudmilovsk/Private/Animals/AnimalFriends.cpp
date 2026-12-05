@@ -462,7 +462,7 @@ void UAnimalFriendSubsystem::PickTarget(const AHeroCharacter& Hero, const APlaye
 	{
 		const FVector P = SimToUE(A.Pos);
 		const float D = (float)FVector::Dist2D(P, Feet);
-		if (D > 600.f || FMath::Abs(P.Z - Feet.Z) > 220.0 || A.Up > 0.f)
+		if (D > 600.f || FMath::Abs(P.Z - Feet.Z) > 220.0 || A.Up > 0.f || A.bInCellar)
 		{
 			continue;
 		}

@@ -7,6 +7,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Dev/LyudDev.h"
 #include "Dom/JsonObject.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
@@ -504,7 +505,8 @@ void ULyudAtonLab::SpawnTerminals(UWorld& World)
 
 void ULyudAtonLab::SetPrompt(bool bShow)
 {
-	if (bShow == bPrompt)
+	// set every frame while up (as the hero's chair does), so a language switch shows at once
+	if (!bShow && !bPrompt)
 	{
 		return;
 	}
@@ -529,7 +531,9 @@ void ULyudAtonLab::Tick(float DeltaTime)
 	const AHeroCharacter* Hero = LyudAtonLabDetail::PlayerHero(GetWorld(), &PC);
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	ALyudLabTerminal* Now = nullptr;
-	if (Hero && PC && !(UI && UI->IsOpen()))
+	// a door in view takes E (it would open and the hero sit down by the same press)
+	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(GetWorld());
+	if (Hero && PC && !(UI && UI->IsOpen()) && !Hero->IsHidden() && !(Doors && Doors->DoorInView()))
 	{
 		const FVector Eye = Hero->EyeLocation();
 		const FVector Look = PC->GetControlRotation().Vector();

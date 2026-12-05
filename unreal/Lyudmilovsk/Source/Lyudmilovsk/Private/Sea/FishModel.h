@@ -176,6 +176,10 @@ namespace LyudFish
 		/** Multiplies every species' numbers. */
 		float Density = 1.f;
 		uint32_t Seed = 7;
+		/** Where the diver's body is, when it is not at the eye (a third-person camera behind the swimmer): the fish
+		 *  keep off it instead of off the eye. */
+		bool bDiver = false;
+		FV Diver;
 
 		void Step(float Dt, const FEnv& Env, const FV& Eye, const FClock& Clock);
 		void Clear();

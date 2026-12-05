@@ -3839,6 +3839,7 @@ void ULyudCityThings::OpenBook(int32 Text, int32 Thing, bool bSeated)
 	}
 	// a text the game sets itself (the town paper, its archive: docs/town_paper.md) shows those pages; its own are the fallback
 	BookGenPages.Reset();
+	bool bFreshIssue = false;     // today's paper opened the first time: the page left in an older issue is not its page
 	if (T->Gen.rfind("cup:", 0) == 0)
 	{
 		TArray<FText> Gen;
@@ -3868,6 +3869,7 @@ void ULyudCityThings::OpenBook(int32 Text, int32 Thing, bool bSeated)
 			{
 				BookGenPages = MoveTemp(Gen);
 				BookPages.Init(FString(), BookGenPages.Num());
+				bFreshIssue = Paper->OpenedIssue(LyudCityThingsImpl::Str(T->Gen));
 			}
 		}
 	}
@@ -3907,7 +3909,7 @@ void ULyudCityThings::OpenBook(int32 Text, int32 Thing, bool bSeated)
 	SetPrompted(-1);
 	// where it was left (a turn of 0: remembered; a one-page text is read at once)
 	const int32 Num = BookPages.Num();
-	const LyudCity::FPageTurn Turn = Model->TurnPage(Text, Model->OpenPage(Text, Num), 0, Num, std::string(TCHAR_TO_UTF8(*BookPlot)));
+	const LyudCity::FPageTurn Turn = Model->TurnPage(Text, bFreshIssue ? 0 : Model->OpenPage(Text, Num), 0, Num, std::string(TCHAR_TO_UTF8(*BookPlot)));
 	BookPage = Turn.Page;
 	ShowBookPage();
 	JumpMinutes(T->Minutes, false);
