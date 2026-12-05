@@ -74,8 +74,9 @@ public:
 
 	/** Where its life has it this frame (the renderer, every frame): with lyud.Anim.Smooth the body follows through
 	 *  springs (LyudMotion.h): the height and the lie on the slope ease (a kerb, bumpy ground), far off (bFar: its life
-	 *  moves it in steps of a fraction of a second) the place and the heading too. ResetPlace: the next one is a jump. */
-	void Place(const FVector& Location, float YawDeg, float PitchDeg, float RollDeg, bool bFar);
+	 *  moves it in steps of a fraction of a second) the place and the heading too. ResetPlace: the next one is a jump.
+	 *  Dt: the time since it was last placed (below zero: this frame's). */
+	void Place(const FVector& Location, float YawDeg, float PitchDeg, float RollDeg, bool bFar, float Dt = -1.f);
 	void ResetPlace() { bPlaced = false; }
 	/** Far off the pose is worked out less often (the townsfolk's update rate, scaled to its size): after the mesh or
 	 *  Size changes. */

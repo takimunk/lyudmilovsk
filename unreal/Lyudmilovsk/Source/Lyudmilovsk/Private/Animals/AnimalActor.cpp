@@ -729,9 +729,9 @@ void AAnimalActor::UpdateClip(float BlendTime)
 	}
 }
 
-void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, float RollDeg, bool bFar)
+void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, float RollDeg, bool bFar, float InDt)
 {
-	const float Dt = GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f;
+	const float Dt = InDt >= 0.f ? InDt : (GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f);
 	if (!LyudMotion::Smooth() || !bPlaced || Dt <= 0.f || FVector::DistSquared(ShownPos, Location) > 400.0 * 400.0)
 	{
 		bPlaced = true;

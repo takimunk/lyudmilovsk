@@ -934,6 +934,8 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 	{
 		Want.SetNum(Max);
 	}
+	DrawFrame++;
+	const float Dt = GetWorld()->GetDeltaSeconds();
 	// Want is at most lyud.Animals.Bodies long (20): a look along it, not a set built every frame
 	for (auto It = Bodies.CreateIterator(); It; ++It)
 	{
@@ -954,6 +956,7 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 		const int32 Id = W.Value;
 		const FAnimal& A = World.Animals[Id];
 		AAnimalActor* Body = BodyOf(Id);
+		const bool bNew = !Body;
 		if (!Body)
 		{
 			const FName Breed = BreedName(A);     // a name-table lookup: only for a body being given out
@@ -1019,12 +1022,28 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 			Body->FitAnimRate();
 			Bodies.Add(Id, Body);
 		}
-		Drive(Body, World, Id);
+		// Past 50 m a body is driven every third frame (a third of the animals each frame, by their id), with the time it
+		// is owed: placing the actor moves its mesh, its collar and its eyeballs, and the clip, the look and the mood are
+		// told again. There the engine already works out the pose every second or third frame (FitAnimRate), the far
+		// springs (Place) ease over a third of a second and keep their time, and a step of a few centimetres is under a
+		// pixel (about 9 cm at 50 m): one running would go further than 10 cm between two drives, so it is driven every
+		// frame. Nearer, and the frame a body is handed out, it is driven every frame as before.
+		if (DriveOwed.Num() <= Id)
+		{
+			DriveOwed.SetNumZeroed(Id + 1);
+		}
+		float& Owed = DriveOwed[Id];
+		Owed = bNew ? Dt : Owed + Dt;
+		if (bNew || W.Key < 5000.f || (DrawFrame + (uint32)Id) % 3u == 0u || Owed > 0.25f || A.Speed * Owed > 0.1f)
+		{
+			Drive(Body, World, Id, Owed);
+			Owed = 0.f;
+		}
 	}
 	BodiesLastFrame = Bodies.Num();
 }
 
-void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 Id)
+void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 Id, float Dt)
 {
 	const FAnimal& A = World.Animals[Id];
 	const V3 P = World.RenderPos(A);
@@ -1057,7 +1076,7 @@ void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 I
 			Pitch += 3.f * Ease;
 		}
 	}
-	Body->Place(At, FMath::RadiansToDegrees(A.Yaw), -Pitch, Roll, A.Tier >= 2);
+	Body->Place(At, FMath::RadiansToDegrees(A.Yaw), -Pitch, Roll, A.Tier >= 2, Dt);
 	Body->SetActivity((EAnimalActivity)(uint8)A.Act, A.Speed * 100.f);
 	if (A.bLook)
 	{
