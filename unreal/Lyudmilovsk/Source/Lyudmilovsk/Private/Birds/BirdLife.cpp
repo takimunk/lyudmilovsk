@@ -1938,6 +1938,7 @@ void ABirdLifeRenderer::Setup(const FWorld& World)
 		D.Shown.Init(0, NumPoses * Sets);
 		D.Sent.SetNum(NumPoses * Sets);
 		D.Idle.Init(0.f, NumPoses * Sets);
+		D.Empty.Init(0.f, NumPoses * Sets);
 		// a plumage material asked for once per species, not once per pose (most do not exist: each miss is a package
 		// lookup)
 		TMap<FString, UMaterialInterface*> Plumages;
@@ -1975,6 +1976,10 @@ void ABirdLifeRenderer::Setup(const FWorld& World)
 				ISM->bAffectDynamicIndirectLighting = false;
 				ISM->bAffectDistanceFieldLighting = false;
 				ISM->NumCustomDataFloats = 0;
+				// registered hidden: a pose with no bird is not in the scene at all (no proxy, no frustum or occlusion
+				// test, no main or shadow-view pass); Sync shows it when its first bird comes and hides it again once it
+				// has been empty a while. Most of the ~500 species x pose x plumage components are empty at any moment
+				ISM->SetVisibility(false);
 				UStaticMesh* Mesh = nullptr;
 				if (D.bOwnMeshes)
 				{
@@ -2020,10 +2025,35 @@ void ABirdLifeRenderer::Setup(const FWorld& World)
 	}
 }
 
-void ABirdLifeRenderer::Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransform>& Arr, int32& Shown, TArray<FTransform>& Sent, float& Idle, float Dt)
+void ABirdLifeRenderer::Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransform>& Arr, int32& Shown, TArray<FTransform>& Sent, float& Idle, float& Empty, float Dt)
 {
-	static const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 	const int32 Want = Arr.Num();
+	// Visibility follows whether the pose has any bird, toggled only on the change (each toggle recreates the proxy
+	// once): shown at once when a bird comes, hidden after 2 s without one, so a lone bird beating its wings through
+	// Flap0-2 does not flip three components every beat. A hidden component is out of the scene: no visibility,
+	// occlusion or shadow-view work (and so no shadow either: CastShadow needs no toggle of its own)
+	if (Want > 0)
+	{
+		Empty = 0.f;
+		if (!ISM->GetVisibleFlag())
+		{
+			ISM->SetVisibility(true);
+		}
+	}
+	else if (ISM->GetVisibleFlag())
+	{
+		Empty += Dt;
+		if (Empty > 2.f)
+		{
+			Empty = 0.f;
+			ISM->SetVisibility(false);
+		}
+	}
+	// spare instances are parked at zero scale where a bird of this pose is (or was at the last sync), not at the
+	// world origin: a zero-scale instance still counts as a point in the component's bounds, and parking them at the
+	// origin stretched every pose's bounds from the origin to its birds
+	const FVector Anchor = Want > 0 ? Arr[0].GetTranslation() : (Sent.Num() ? Sent[0].GetTranslation() : FVector::ZeroVector);
+	const FTransform Hidden(FQuat::Identity, Anchor, FVector::ZeroVector);
 	int32 Have = ISM->GetInstanceCount();
 	// the count only grows below (no churn when a lone bird's beat moves it between poses), so after a murmuration a
 	// starling pose kept ~1500 zero-scale instances for the rest of the session. A pose that has wanted far fewer than
@@ -2316,7 +2346,7 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		{
 			if (UInstancedStaticMeshComponent* ISM = D.Poses[P].Get())
 			{
-				Sync(ISM, D.Xf[P], D.Shown[P], D.Sent[P], D.Idle[P], Dt);
+				Sync(ISM, D.Xf[P], D.Shown[P], D.Sent[P], D.Idle[P], D.Empty[P], Dt);
 			}
 		}
 	}
