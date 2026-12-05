@@ -291,11 +291,18 @@ void ALyudCableway::UpdateHallSound(const FVector& Viewer, float DeltaTime)
 	// loaded in the background now and held, like the coughs (they are said again and again)
 	// (again after a switch of language: WarmVoice loads the current language's voice; Language() hands out one interned
 	// string per language, so its address tells a switch)
+	// (the old language's are let go first, by its own paths: CoolVoice with the current language would let go of the new
+	// ones, and the Russian fallback both hold is warmed again right after)
 	if (HallVoicesLanguage != &LyudText::Language())
 	{
+		const FString* OldLanguage = HallVoicesLanguage;
 		HallVoicesLanguage = &LyudText::Language();
 		for (const TCHAR* Key : { TEXT("line.transport.hall_cabin.1"), TEXT("line.transport.hall_lift.1"), TEXT("line.transport.hall_welcome.1") })
 		{
+			if (OldLanguage)
+			{
+				LyudText::CoolVoice(this, Key, OldLanguage);
+			}
 			LyudText::WarmVoice(this, Key);
 		}
 	}
