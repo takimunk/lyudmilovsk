@@ -291,6 +291,65 @@ What writing them showed:
 Not checked in the engine: written and proven with the offline tools only (`check_quest_talk.py`, `quest_talk_reach.py`,
 questsim, `check_devdata.py`, `quest_audit.py`).
 
+## The coast quests
+
+Three small sequels that send the hero to the Aton coast (docs/south.md), whose places no quest used. Each is begun by the
+reward of a story person's quest the player already finishes, and the talk that pays that reward now ends with the ask (one
+line added to it), so the request is heard, not only read. Data and words only: no new item, event or code.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `aya_coast` «Вода для акварели» | `painter_views` (Aya) | reach `devils_stone` + `old_orchard` + `spring_ravine` (`no_skip`); `have water` (an empty bottle filled at the spring); `bring water@Nishimura_aya` | the spring trail | 30 rubles, a postcard |
+| `sorokin_falcon` «Сапсан над камышами» | `autumn_count` (Sorokin) | reach `coast_bunker` + `cliff_lookout` (`no_skip`: where the peregrine perches by day); reach `bird_hide` (at sunset, by the journal); tell Sorokin | the cliff walk, the hide | 20 rubles, 5 mealworms |
+| `lange_mouth` «Рыба у устья» | `tq2_ukha` (Lange) | reach `cliff_stair`; reach `brook_mouth` (`no_skip`, so a fish caught elsewhere does not count); `fish_caught *`; tell Lange | the stair, the mouth | 30 rubles, 10 worms |
+
+The `no_skip` stages keep the walk honest: water carried from the pump room, a fish from the pier or a pass by the hide on
+the way to town would otherwise jump over the places. Dev blocks land on the south's teleports (`Dev/teleports/south.json`)
+or go to the person. Not checked in the engine: proven with `check_quest_talk.py`, `quest_talk_reach.py`, questsim,
+`check_devdata.py`; the new lines are not voiced yet.
+
+## The promenade quests
+
+`tools/city/quest_coverage.py` lists the town places and map places no quest stage sends the player to, richest first (a
+`do` at one of the place's things, a `visit`, a `reach`/`photo`, a talk or `bring` to someone who works there; an act found
+at more than four places, like sitting or the clock, covers nothing). The promenade's barber's, dumpling bars, beer bars,
+souvenir shops and kiosk 3 at the bus stop had 14 to 17 things each and no quest. Four content-file quests
+(`tools/city/content/x_prom_quests.json`, words in `strings/x_prom_quests.json`, merged by `interiors.py`) use them. Each
+begins on a board or rack read in the place, sends the player to a second place where it fits, and ends at a staff
+counter (`needs_staff`: the barber, the cook, the bartender, the seller). Dev blocks are written by `interiors.py`.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `prom_good_news` «Стрижка за новость» | `do pu_barber_book` (the appointment book: "free to anyone who brings good news") | `do take_daily_paper` (`no_skip`); `have daily_paper` + `do pu_barber_chat` (`no_skip`); `do haircut` | a kiosk's paper rack, the barber's | 40 rubles (the haircut back) |
+| `prom_double_cream` «Двойная сметана» | `do pu_dumpling_jar` (the tips jar's note: five out of five gets double sour cream) | `do pu_dumpling_rolling` (`no_skip`); `win pu_dumpling_toss` (`no_skip`); `do pu_dumpling_chat` | a dumpling bar | 10 rubles, a portion of pelmeni |
+| `prom_recount` «Перепроверка» | `do pu_beer_league` (the league board: the fishermen want a recount) | `do pu_fish_chat` + `have dried_fish` (`no_skip`); `have dried_fish` + `do pu_beer_chat` | a fish shop (7-15, Mon-Sat), a beer bar (from 14) | 15 rubles, a Baikal |
+| `prom_postcard` «Открытка на вертушку» | `do pu_souvenir_spinner` (the rack of guests' postcards: none from Lyudmilovsk) | `have postcard` + `do xk3_stamp` (`no_skip`: the "Matches" stamp at kiosk 3 is the postmark); `have postcard` + `do pu_souvenir_chat` | kiosk 3, a souvenir shop | 10 rubles, a badge |
+
+The `no_skip` stages stop the last step (the haircut, the cook, the bartender, the seller) from jumping over the errand.
+Still uncovered after them: the hero's room (`P-HOME`, its own mechanics), the promenade board and light, the soda
+machines, the street carts, and the map places with no quest yet (`alley`, `europa_hatch`, `mayak_station`, ...).
+
+### The small quests
+
+Three more content-file quests (`tools/city/content/x_small_quests.json`, words in `strings/x_small_quests.json`) for the
+hero's room, the promenade poster and light, and the street carts. A soda machine's acts stand at six places, so
+quest_coverage counts them as generic and the machines stay "uncovered"; the soda round sends the player to them anyway.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `room_settle` «Обжиться» | `do myroom_map` (the coast map, the only thing on the walls) | `do myroom_place`; `do hot_plate` + `do myroom_pot`; `do record_player` + `do myroom_switch` | the hero's room | 10 rubles, a postcard |
+| `soda_round` «Сироп по расписанию» | `do soda_plain` (an old man at the machine: the syrup changes daily) | `do pev_poster` (`no_skip`: the pencilled syrup days); `do soda_syrup` ×3 (`no_skip`); `do pev_light` | the promenade poster, any soda machines, the evening light | 10 rubles |
+| `street_hot_day` «Жаркий день» | `do buy_street_kvass` (the barrel's vendor: take her friend at the cart a mug) | `do buy_street_kvass` + `have kvass` (`no_skip`); `have kvass` + `do buy_street_icecream` (`no_skip`); `do street_dominoes` | the kvass barrel, the ice-cream cart (hot days), the yard's domino table (evenings) | 6 rubles, an eskimo |
+
+### The season quest
+
+One content-file quest (`tools/city/content/x_season_quests.json`, words in `strings/x_season_quests.json`) for the
+seasonal places: each stage waits for its season (`no_skip`, so the year goes in order).
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `yard_seasons` «Круглый год во дворе» | `do take_daily_paper` (the front page announces the subbotnik) | `do street_whitewash` (the third Saturday of April, 9-13); `do pev_band_listen` (a summer Sunday, 15-17); `do street_rake` (20 September to 15 November, mornings) | the subbotnik, the brass band, the leaf piles | 10 rubles |
+
 ## Townsfolk as quest people
 
 Since the town's talk (docs/town_talk.md "A talk"), any of the ~900 townsfolk can give a quest or take part in one: E on a

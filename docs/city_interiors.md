@@ -206,7 +206,7 @@ An act is what happens when the hero presses E at a thing:
 | `event`/`target` | reported to the quests: always `do` + the act id |
 | `daily` | how many times a day it gives its reward (0: no limit) |
 | `shop` | opens the trade screen with this stock of `shops` when `needs_staff` is on shift |
-| `screen` | `scope`, `scope_coin`, `scope_sun`: a telescope, the act opens the eyepiece (docs/telescopes.md; its line is the caption, its minutes do not pass, it is never watched from a seat). Otherwise a screen show (`film`, `stage`, `tv`, `slides`): the page in the dark wide style, the line cut into subtitles shown one after another, the minutes passing with them; a sitting show on a thing that is not a seat wants the hero seated first (a seat of the plot within 25 m) and is then offered from the seat |
+| `screen` | `scope`, `scope_coin`, `scope_sun`: a telescope, the act opens the eyepiece (docs/telescopes.md; its line is the caption, its minutes do not pass, it is never watched from a seat). `diagram`: the cable car's real route diagram (`ULyudTransportSubsystem::OpenDiagram`, only to look at: no cabin is called from it; the line is the diagram's caption over the map, the minutes do not pass; kiosk 5's wall diagram). Otherwise a screen show (`film`, `stage`, `tv`, `slides`): the page in the dark wide style, the line cut into subtitles shown one after another, the minutes passing with them; a sitting show on a thing that is not a seat wants the hero seated first (a seat of the plot within 25 m) and is then offered from the seat |
 | `open` | another system's screen opens instead of the act's page (`ULyudCityThings::OnOpen(screen, thing)`; one of `OPEN_SCREENS` in `interiors.py`): `books` (the library's classics, `ULyudBookScreen`), `photo_lab` (the photo studio takes films in and gives prints out), `photo_darkroom` (the hero develops his own film), `photo_contest` (the photo club's monthly contest at its table: hand a print in, hear the result) and `photo_wall` (the wall of the contest's winners; all four `Private/Photo/LyudPhoto.cpp`, docs/photo.md). The act still takes its price, gives its items, plays its sound and reports its event; its line is taken but not shown, its `minutes` do not pass, and a counter's staff talk is not offered |
 | `collect` | a stamp every run gives (`"shelves/birds"`), or `"set/{line}"`: every line it shows is a piece of its own (the line's key: the films of «Рассвет»'s programme, a jukebox's records); an act `like` it inherits it (`"collect": ""` drops it) |
 | `closed` | what things doing this act say while their plot is shut: an act id or a line key (see "Closed") |
@@ -284,11 +284,46 @@ Backlog item 35. The rental units (`promenade_unit:rental`, W1-U03, U15, U27) hi
 
 Checks: `tools/citysim/rentalchecks.h` (prices, once a day, the attendant away, the save, the words in three tables).
 
-**The diary's «Коллекции» pages** come after its «Люди» pages (`SLyudDiarySpread::CollectionsPage`, six sets a page): the
-count of complete sets, then every set with its `n of m`, a box for every piece (ticked when he has it), and its keepsake:
+**The diary's «Коллекции» pages** come after its «Люди» pages (`SLyudDiarySpread::CollectionsPage`): the
+count of complete sets, then every set with its `n of m`, every piece two to a row (a box, ticked when he has it, and its
+label: see "Piece names"), and its keepsake:
 `city.coll.page.reward` once paid, `city.coll.page.promise` before, the days left of a free good. Order
 (`FModel::CollectionRows`): the paid sets (oldest first), the ones begun (the fullest first), the untouched. The console
 page of `lyud.City.Collections` stays as the developer's plain list.
+The pages are measured like «Дни» and «Прочитанное» (`SLyudDiaryScreen::PaginateCollections`): a row is as tall as the
+longer of its two wrapped labels, the keepsake goes after the last row, and a set that does not fit goes on over the page
+under its head again (`city.coll.page.more`: «Кубки клубов (дальше)»), so nothing overflows a page.
+
+### Piece names
+
+Every piece has a name (`interiors.py` writes `"names"`, a key per piece, into each collection; `--check` fails on a piece
+with none). Resolved in this order:
+
+1. the set's entry in a content file's `piece_names` section (`tools/city/content/coll_names.json`): a key for the piece
+   (it must exist), else the entry's `"*"`; a whole-set entry may be a string. Either is a **source word**: `regular` (the
+   regular's name: `chess_wins`, `market_haggles`), `text` (the title of the text whose stamp it is: `reading`), `plot` (the
+   place name `city.plot.<plot>.name`: `kiosks`), or a **key pattern** over the piece id: `{piece}`, `{snake}` (CamelCase as
+   snake_case: `bird.{snake}.name` for `photo_birds`), `{rest}` (after the first `_`: `festival.{rest}.name` for the
+   `fest_*` of `photo_life`, `city.dnc.p.{rest}`), `{tail}` (after the last `.`: the films' line keys). A pattern that names
+   no string falls through, so one pattern and a few exceptions cover a set;
+2. `city.coll.<set>.<piece>` (new words in `tools/city/content/strings/coll_names.json`; a set made by a generator keeps
+   them in the generator's own strings: winter's in `tools/winter_play/strings.json`, the sailing's in `tools/sailing`).
+
+Existing words come first: the birds' species names, the festivals', the records' and the books' titles, the recipes,
+the stations, the regulars and dance partners, the cruise programme, the texts' titles, the poker hands, the planets.
+
+**What the page shows** (`ULyudCityThings::CollectionViews`, the one rule for every set): a piece he has shows its
+**name** in ink. A piece still missing never shows its name, only a **hint** in faint pencil, the first of:
+
+* its own clue, `city.coll.<set>.<piece>.hint` when that string exists (`"hints"` in the data): «? — <clue>»
+  (`city.coll.page.clue`); a clue is written only where one is cheap and keeps the find a find;
+* where to look: the place of the first thing in town that gives it (`"where"`, the plot; only a plot with a place name,
+  never for a set of places such as the kiosks): «? — ищи: Рынок» (`city.coll.page.where`, `ULyudCityThings::PlotName`);
+* which of how many it is (a piece the game's code gives: the photographs, the kites, the telescope): «? — № 5 из 8»
+  (`city.coll.page.nth`), so the found names around it say what kind of thing is missing.
+
+The clues are in `tools/city/content/strings/coll_hints.json`; `python3 interiors.py --list-bare` prints the pieces that
+still fall to the bare number (set, piece, N/M, name).
 
 Checks: `tools/citysim/rewardchecks.h` (each of the sets one stamp short pays nothing and pays itself once at the last;
 the words in three languages; the paper's price over the month; the save; the page's order), `quest_audit.py` (0 errors:
@@ -395,7 +430,11 @@ the day, the uses), so citysim decides every rule. Three types:
 (names from `Content/Localization/town`, only read), ten of them (Giuseppe, Noam, Anahit, Nils, Lars, Ursula, Kenji, Joost,
 Freja, Hiroshi; lines `city.player.<id>.*`). The game picks one of those who play it on that plot or anywhere (else anyone
 who plays it), by the seed. A win `Notify("win", <act target>)` for the quests besides the usual `do`. Result page:
-`<thing>#<result>` keeps its own place in the lines. Words: `strings/games.json`.
+`<thing>#<result>` keeps its own place in the lines. Words: `strings/games.json`. A text with `"gen": "regulars:<plot>"`
+shows the regulars found at that plot (name, style, games; `ULyudCityThings::RegularsPages`, eight to a page; its own pages
+only while none is): the club «Шестерня» has `cog_regulars`, read in turn with the chess ladder on the library shelf
+`stack_r_3` by the chess tables. `--check` fails on a plot no regular is found at. Every regular of the town:
+`interiors.regulars` / `lyud.City.Game regulars` (developer mode).
 
 ### Small jobs
 
@@ -656,7 +695,7 @@ last page the first time reads it: the text's `collect` stamp, the HUD's `city.b
 
 ```
 "texts": {"<id>": {"title": "<key>", "kind": "book|notice|ledger|newspaper", "minutes": 0..30 (2),
-                   "collect": "<set>/<piece>", "gen": "town_paper|paper_archive" (optional),
+                   "collect": "<set>/<piece>", "gen": "town_paper|paper_archive|cup:<id>|sail:<sheet>|regulars:<plot>" (optional),
                    "pages": ["<key>", {"k": "<key>", <line conditions>}, [<alternatives>], ...]}}
 "acts":  {"<act>": {..., "read": {"texts": ["<id>", ...], "rotate": "use|daily"}}}
 "acts":  {"sleep_night": {..., "pose": "lie", "sleep": true}}
@@ -766,6 +805,18 @@ between the place and the thing, and a glb older than its json (stale shell: reb
 ladders, chairs: no collision), ALyudDoor leaves (doorways are open holes), the terrain (flat at z 0) or a real capsule
 sweep, so a `c` it reports is a lead to walk-test, not a proof, and a pass is not one either.
 
+`python3 tools/city/place_reach_audit.py [-v]` (a report, always exit 0; ~20 s, most of it `terrain.tracks()`) asks of
+the places rather than the things: every place with things has a way in (a street entrance in its export, which
+import_city turns into an unlocked ALyudDoor; an open type: kiosk shelter, shell market, fair canopy, lifeguard tower; a
+promenade unit's open doorway; a link from another plot: the ship's launch), some thing of it is open some hour of the
+week with its staff on shift (quest_audit's `shift_roles`), lift and launch links, teleports, quest visits, dwelling doors
+`W#-D###` and plot ids name things that exist, every role of the plan's staff has a duty somewhere in the people's life,
+every map place to find and every named plot is mentioned by some string the hero can meet outside that place (a quest,
+a notice, the paper, a line, a trail name), and every place of `tools/south.py` can be walked to within its found radius
+from the trails, the routed tracks and the beach (a 2 m flood over `world_map.height`, steps up to 44 degrees). 2026-12-05:
+four houses were named nowhere (P-SERPENTINE, P-T2H1, P-T3H1, P-UNITE): the town notice board's own lines
+`city.look.lost.6..9` (`strings/boards.json`, `tools/paper/paper.py` BOARDS) now point to each.
+
 ### Staff talk
 
 At a counter whose act (or thing) has `topics` and whose staff is on shift, E opens a chooser on the page instead of the
@@ -829,6 +880,10 @@ loaded once when the file is adopted (`LoadObject`, a handful).
 "tone_by": {"<plot id>" | "unit:<variant>" | "<building type>" | "<plot kind>": "<tone id>"}     (first match in that order)
 "sound_alias": {"<id an act uses>": "<soundscape id>"}                                           (page_turn -> diary_page ...)
 ```
+
+`sound_alias` covers an act's sound and a tone's loop and shots alike: an id the soundscape cannot play goes to its alias
+while one plays, and wins by itself once its own asset is imported (the stand-ins and what is still silent:
+docs/sound_backlog.md, `tools/city/silent_sounds_audit.py`).
 
 `weather` and `windows` (docs/indoor_weather.md): while open and a weather word holds, that tone plays instead (a full cafe
 in the rain, the keeper's radio in the lighthouse); `windows` is how much of the rain on the glass is heard inside

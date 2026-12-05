@@ -234,6 +234,9 @@ public:
 	void AddMorsel(int32 MorselId, FVector Location, bool bFish);
 	UFUNCTION(BlueprintCallable, Category = "Birds")
 	void ClearMorsels();
+	/** Takes one morsel off the list (eaten, pocketed, gone): no gull goes for it after. */
+	UFUNCTION(BlueprintCallable, Category = "Birds")
+	void RemoveMorsel(int32 MorselId);
 	/** The morsel the last gull_snatch beat took (-1 none yet). */
 	UFUNCTION(BlueprintPure, Category = "Birds")
 	int32 LastSnatched() const { return LastSnatchedMorsel; }

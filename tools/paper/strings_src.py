@@ -1207,3 +1207,27 @@ NOTICES += [
      "The sailing school's winter evenings: Tuesdays, Thursdays and Saturdays 3 to 6, racing rules, knots and sail mending. Bring your own tea; the biscuits are shared.",
      "ヨット学校の冬の夕べ：火・木・土の15〜18時、レースルール、ロープワーク、帆の繕い。お茶は持参、ビスケットはみんなで。"),
 ]
+
+# the astronomy circle at the club: the year's meteor showers on their real dates (ALyudSkyEvents draws them, docs/sky_events.md)
+NOTICES += [
+    ("club", "sky_orionids", ("10-18", "10-22"), None,
+     "Астрокружок: в ночи с 20 по 22 октября — Ориониды, осколки кометы Галлея. Лучше всего после полуночи, подальше от фонарей. Смотреть вверх и ждать.",
+     "The astronomy circle: on the nights of 20 to 22 October, the Orionids, crumbs of Halley's comet. Best after midnight, away from the street lamps. Look up and wait.",
+     "天文サークルより：10月20日から22日の夜はオリオン座流星群、ハレー彗星のかけらです。真夜中すぎ、街灯から離れて。上を見て待ちましょう。"),
+    ("club", "sky_leonids", ("11-14", "11-18"), None,
+     "Астрокружок: 17 ноября — Леониды. Летят быстро, оставляют следы. А перед рассветом 16-го Марс и Юпитер сойдутся почти вплотную, смотрите на восток.",
+     "The astronomy circle: 17 November, the Leonids. Fast, and they leave trails. And before dawn on the 16th Mars and Jupiter come nearly together: look east.",
+     "天文サークルより：11月17日はしし座流星群。速く、尾を残します。16日の夜明け前には火星と木星がほぼ並びます。東の空をどうぞ。"),
+    ("club", "sky_geminids", ("12-10", "12-15"), None,
+     "Астрокружок: 13–14 декабря — Геминиды, лучший звездопад года, до сотни в час. Одеться теплее, взять термос, лечь на скамейку.",
+     "The astronomy circle: 13 to 14 December, the Geminids, the best shower of the year, up to a hundred an hour. Dress warm, bring a flask, lie on a bench.",
+     "天文サークルより：12月13〜14日はふたご座流星群。一年でいちばんの流星群で、一時間に百個ほど。暖かくして、魔法瓶を持って、ベンチに寝ころんで。"),
+    ("club", "sky_quadrantids", ("01-01", "01-04"), None,
+     "Астрокружок: в ночь на 4 января — Квадрантиды. Пик короткий, несколько часов. Кто не спит после праздников, тому и звёзды.",
+     "The astronomy circle: on the night before 4 January, the Quadrantids. The peak is short, a few hours. The stars belong to whoever is still awake after the holidays.",
+     "天文サークルより：1月4日の前夜はしぶんぎ座流星群。ピークは数時間と短め。休み明けにまだ起きている人に、星はごほうびです。"),
+    ("club", "sky_lyrids", ("04-19", "04-23"), None,
+     "Астрокружок: 22 апреля — Лириды. Звездопад скромный, зато первый тёплый. Встречаемся на смотровой у маяка в полночь.",
+     "The astronomy circle: 22 April, the Lyrids. A modest shower, but the first warm one. We meet at the lighthouse lookout at midnight.",
+     "天文サークルより：4月22日はこと座流星群。控えめですが、最初の暖かい流星群です。真夜中に灯台の展望台で集合。"),
+]

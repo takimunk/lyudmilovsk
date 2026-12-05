@@ -527,6 +527,62 @@
     "tidy",
     "elder"
    ]
+  },
+  {
+   "item": "soap",
+   "hints": [
+    "tidy",
+    "elder"
+   ]
+  },
+  {
+   "item": "find_button",
+   "hints": [
+    "knitter",
+    "tidy"
+   ]
+  },
+  {
+   "item": "find_coin",
+   "hints": [
+    "kid",
+    "curious"
+   ]
+  },
+  {
+   "item": "find_hazelnut",
+   "hints": [
+    "feeder",
+    "kid"
+   ]
+  },
+  {
+   "item": "find_bottlecap",
+   "hints": [
+    "kid",
+    "teen"
+   ]
+  },
+  {
+   "item": "find_ring",
+   "hints": [
+    "kid",
+    "warm"
+   ]
+  },
+  {
+   "item": "find_foil",
+   "hints": [
+    "kid",
+    "artist"
+   ]
+  },
+  {
+   "item": "find_pinecone",
+   "hints": [
+    "kid",
+    "artist"
+   ]
   }
  ],
  "hosts": [

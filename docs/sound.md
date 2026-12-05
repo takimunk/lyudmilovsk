@@ -90,6 +90,9 @@ Puddles=1 FogSignal=1"` (tests: forces those inputs). Weather: `lyud.Weather.*`
 
 ## Making and checking
 
+- `python3 tools/city/silent_sounds_audit.py` lists every sound id the game names and whether it plays; what is still
+  silent, and the stand-ins the town's `sound_alias` uses meanwhile: docs/sound_backlog.md. The ids the C++ names have
+  their own stand-ins, `Content/City/sound_alias.json` (`ULyudSoundscapeSubsystem::Pick` and `LoadOrStandIn`, read once).
 - `tools/audiosim/run.sh test` builds the DSP with clang and checks it in seconds (levels, silence, monotony,
   thunder delay, muffling); `run.sh render [scene]` writes `Saved/AudioSim/<scene>.wav`;
   `tools/audiosim/spectrogram.py <wav>` (Blender's python, numpy) draws a spectrogram PNG. Tune the voices there.

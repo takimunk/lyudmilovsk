@@ -71,7 +71,11 @@ the check. Adding a letter: an entry in lab_mail.json and its five keys in mail.
 
 The programs report to the quests as event `do`, targets `aton_login`, `aton_mail_all`, `aton_night_watch` (a new
 ending), `aton_night_watch_best`, `aton_chess_win`, `aton_chess_win_3`, `aton_scope_book`, `aton_scope` (a plate in the
-journal). No quest uses them yet.
+journal). Two side quests use them (hand-written in `Content/UI/quests.json`, words in `Localization/quests/`):
+**lab_duty** «Бумажка с паролем» starts on `reach academ` and points the hero at the terminal: log in as the duty shift
+(the slip in the Bridge House's letter boxes), read all the shift's mail, book a telescope slot, wait for the plate;
+reading all the mail starts **lab_games** «Ночная вахта»: an ending of Night Watch, then its best ending and a chess win
+(both also on the club computer). `tools/questsim` knows these targets from `ULyudAtonLab::Report`'s callers.
 
 ## Developer mode
 

@@ -348,13 +348,20 @@ void ALyudNorthRiver::StartLoop()
 		return;
 	}
 	USoundBase* Sound = LoopSound;
+	if (!Sound && !bWarnedSound)
+	{
+		// once: while the flow loop isn't made, the soundscape's stand-in (Content/City/sound_alias.json "north_river")
+		bWarnedSound = true;
+		if (ULyudSoundscapeSubsystem* RiverSoundscape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			LoopSound = RiverSoundscape->LoadOrStandIn(RiverSoundPath);
+			Sound = LoopSound;
+		}
+		UE_LOG(LogTemp, Warning, TEXT("NORTH river: no %s (tools/north_sounds.py, import_north.sh sounds): %s"), RiverSoundPath,
+			Sound ? TEXT("a stand-in plays") : TEXT("silent"));
+	}
 	if (!Sound)
 	{
-		if (!bWarnedSound)
-		{
-			bWarnedSound = true;
-			UE_LOG(LogTemp, Warning, TEXT("NORTH river: no %s (tools/north_sounds.py, import_north.sh sounds): silent"), RiverSoundPath);
-		}
 		return;
 	}
 	UAudioComponent* A = NewObject<UAudioComponent>(this);

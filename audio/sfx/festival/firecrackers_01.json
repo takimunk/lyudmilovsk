@@ -1,0 +1,11 @@
+{
+ "id": "firecrackers",
+ "kind": "sfx",
+ "file": "audio/sfx/festival/firecrackers_01.wav",
+ "generator": "tools/festival_sounds.py",
+ "seed": 5401,
+ "seconds": 4.39,
+ "sha256": "3d695422e74996a632257205d671206eb2f5e0bfab50beefba03ef499303351b",
+ "loop": false,
+ "license": "Procedural (tools/festival_sounds.py); released by the project under CC BY 4.0."
+}

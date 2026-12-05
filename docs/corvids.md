@@ -96,6 +96,10 @@ the beach, sticks in the wood) and takes back what nobody touched once the camer
 - **E** picks up a find in front of them within reach (a present, an acorn, a shell, a bottle cap...), into the pocket as
   `find_<name>`; and digs up a store they **watched** being made (within 50 m, in view): "[E] Разрыть тайник". If its owner
   sees, it holds a grudge.
+- What becomes of the finds: an acorn, a hazelnut, a walnut and a mussel are bird feed (`ELyudItemKind::Feed`, one find a handful; who
+  likes them: `Content/BirdsData/feeds.json`), so a crow's gift can go back to the birds from the palm (F) or thrown (G);
+  the hazelnut (a feed and a present both), the pine cone, the bottle cap, the foil, the ring, the button and the coin are presents the townsfolk take
+  (`tools/friends/content.py` GIFTS); the key and the sea glass have their quests (`ship_key`, `home_bauer`).
 - **G** with feed in the hand throws a handful 3.5 m ahead; corvids (and their bond) come for it.
 - Holding feed out (F) near a bold corvid may end in a snatch: the hand loses a handful.
 - HUD notes: a snatch, a present, the first scolding in five minutes. Quest events: `corvid_snatch`, `corvid_gift`,

@@ -94,4 +94,7 @@ F7 group "Друзья": befriend the nearest, tea at Тадессе's now, all 
 - Eight hosts have no body in the town's life: their tea is told on the page with the tea things on the table but nobody in
   the other chair. Giving them bodies is the characters skill's work (hi3d models, Dima's approval).
 - The tea things are the shop goods' boxes (`tea`, `gingerbread`), not modelled glasses and a teapot.
-- `on = friend_gift` lines exist but nothing says them yet (the reaction to a gift is the `friends.gift.*` line).
+- `on = friend_gift` is wired (ULyudFriends::TickNear, beside `friend_card`): the day after his gift or the next, once, when he
+  is within 6 m, the friend remembers it (`town.friend_gift.*`, and `town.friend_gift_named.*` with his nickname for a friend or
+  a close one). The thanks on the day itself stay the `friends.gift.*` line. The once is kept for the session only (like the card's):
+  after a load inside those two days it may be said once more.

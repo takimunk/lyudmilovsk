@@ -17,6 +17,8 @@ tools/gen_sounds.py.
 | Thunder: crack and rolling rumble | AmbienceDSP.cpp FAmbience::RenderThunder |
 | Ventilation hum and air | tools/gen_vent_hum.py, tools/gen_vent_air.py |
 | Bird calls (29 species) | tools/birdsim/bird_calls.py |
+| Festival: fireworks, firecrackers, cheer, bonfire, drums, bells, crowd (`sfx/festival`) | tools/festival_sounds.py (seeded; sidecar per wav) |
+| Town acts: table tennis, chalk, pencil, scissors, kettle, rotary dial, projector, music box, sewing machine (`sfx/city`) | tools/festival_sounds.py (seeded; sidecar per wav) |
 
 ## Generated
 

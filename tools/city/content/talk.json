@@ -479,7 +479,7 @@
      {
       "k": "city.ask.repair.watch.3",
       "h": [
-       0,
+       17,
        7
       ]
      }
@@ -528,7 +528,7 @@
      {
       "k": "city.ask.repair.watch.3",
       "h": [
-       0,
+       17,
        7
       ]
      }
@@ -627,7 +627,7 @@
      },
      {
       "k": "city.ask.library.diary.4",
-      "d": "mon"
+      "d": "tue"
      }
     ],
     "gives": {
@@ -3316,6 +3316,50 @@
   "arcade_blip": "console_game_far",
   "pan_sizzle": "rest_sizzle",
   "aquarium_bubbles": "swim_bubbles",
-  "water_bubble": "swim_bubbles"
+  "water_bubble": "swim_bubbles",
+  "_doc_standins": "an id with a pool but no asset yet (docs/sound_backlog.md) -> the nearest sound there is, until its own is made: the id wins by itself once its asset is imported",
+  "air_rifle": "sail_start_clap",
+  "ball_bounce": "sail_bump_plastic",
+  "bicycle_bell": "lift_ding",
+  "bike_whirr": "freewheel",
+  "billiard_click": "rest_clink",
+  "brass_band": "rest_music",
+  "brush_stroke": "venik_swish",
+  "chess_piece": "sail_block_click",
+  "clock_tick": "sail_stopwatch",
+  "dance_square": "rest_music",
+  "dart_thud": "sail_rudder_knock",
+  "drawer_slide": "lift_doors",
+  "dryer_hum": "lift_hum",
+  "fire_crackle": "north_campfire",
+  "hanger_clink": "rest_clink",
+  "mat_thud": "sail_bump_wood",
+  "mic_feedback": "sail_megaphone_squeal",
+  "morse_beep": "radio_pips",
+  "paper_tear": "food_wrap",
+  "ring_clink": "rest_clink",
+  "sack_rustle": "food_wrap",
+  "scale_clunk": "rest_tray",
+  "school_bell": "xing_bell",
+  "scoop": "snow_scoop",
+  "sea_evening": "sail_wave_slap_small",
+  "sheets_rustle": "sail_sail_roll",
+  "slide_click": "sail_cleat_snap",
+  "stage_curtain": "sail_sail_roll",
+  "stamp_thump": "sail_rudder_knock",
+  "steam_hiss": "banya_ladle",
+  "tap_water": "sail_hose",
+  "tape_hiss": "radio_static",
+  "tea_pour": "rest_pour",
+  "ticket_punch": "sail_cleat_snap",
+  "train_clack": "joint",
+  "tv_hiss": "radio_static",
+  "waltz": "rest_music",
+  "washer_hum": "vending_hum",
+  "water_sip": "food_swallow",
+  "wheel_hum": "freewheel",
+  "whistle_short": "sail_whistle_short",
+  "wind_soft": "sail_flag_light",
+  "wood_creak": "sail_mast_creak"
  }
 }

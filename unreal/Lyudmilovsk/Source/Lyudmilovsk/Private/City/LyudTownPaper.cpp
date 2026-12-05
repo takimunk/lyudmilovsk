@@ -17,6 +17,7 @@
 #include "LyudText.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Music/LyudMusic.h"
 #include "Photo/LyudPhoto.h"
 #include "Sailing/LyudSailNews.h"
 #include "Plants/GameCalendar.h"
@@ -513,6 +514,13 @@ bool ULyudTownPaper::Pages(const FString& Gen, TArray<FText>& Out)
 		for (const LyudPaper::FPage& P : I->Pages)
 		{
 			Out.Add(LyudTownPaperImpl::PageText(P));
+		}
+		// the back page: today's programme of the town radio «Волна» (docs/music.md "The programme in the paper")
+		FText PaperProgramme;
+		const ULyudMusic* PaperMusic = Out.Num() > 0 ? ULyudMusic::Get(this) : nullptr;
+		if (PaperMusic && PaperMusic->ProgrammePage(PaperProgramme))
+		{
+			Out.Add(PaperProgramme);
 		}
 		return Out.Num() > 0;
 	}

@@ -5,6 +5,7 @@
 #include "Audio/LyudSoundscape.h"
 #include "Birds/BirdBook.h"
 #include "Birds/BirdLife.h"
+#include "Birds/BirdSpecies.h"
 #include "Camera/PlayerCameraManager.h"
 #include "City/LyudCityThings.h"
 #include "Components/SceneCaptureComponent2D.h"
@@ -70,6 +71,16 @@ namespace LyudPhotoDetail
 	constexpr float ShutterSeconds = 0.35f;
 	/** Subjects further than this are dots on a 50 mm frame, cm. */
 	constexpr float BirdReach = 2500.f, AnimalReach = 3000.f, PersonReach = 1500.f;
+	/** A bird fills the same share of the frame at a distance that grows with its wings: BirdReach holds for a
+	 * BirdReachSpanCm bird (a pigeon) and smaller; an eagle or a swan still reads as a bird up to BirdReachMaxScale times as far. */
+	constexpr float BirdReachSpanCm = 60.f, BirdReachMaxScale = 4.f;
+
+	float BirdReachFor(FName SpeciesId)
+	{
+		const FBirdSpecies* PhotoBirdRow = UBirdSpeciesLibrary::Find(SpeciesId);
+		const float PhotoBirdScale = PhotoBirdRow ? FMath::Clamp(PhotoBirdRow->WingspanCm / BirdReachSpanCm, 1.f, BirdReachMaxScale) : 1.f;
+		return BirdReach * PhotoBirdScale;
+	}
 	/** People this near know they are being photographed. */
 	constexpr float PoseReach = 800.f;
 	constexpr int32 AlbumPerPage = 4;
@@ -967,15 +978,24 @@ void ULyudPhoto::LookThrough(const AHeroCharacter& Hero, const FVector& Eye, con
 	// birds
 	if (const UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this))
 	{
-		int32 Looked = 0;
-		for (const int32 Id : Birds->FindBirdsNear(Eye, LyudPhotoDetail::BirdReach))
+		int32 Looked = 0, Scanned = 0;
+		for (const int32 Id : Birds->FindBirdsNear(Eye, LyudPhotoDetail::BirdReach * LyudPhotoDetail::BirdReachMaxScale))
 		{
 			FBirdLifeInfo Info;
+			if (++Scanned > 600)
+			{
+				break;
+			}
+			// small birds beyond their own reach are dots: skipped before they use up the looks
+			if (!Birds->GetBird(Id, Info) || FVector::DistSquared(Info.Location, Eye) > FMath::Square(LyudPhotoDetail::BirdReachFor(Info.SpeciesId)))
+			{
+				continue;
+			}
 			if (++Looked > 60)
 			{
 				break;
 			}
-			if (Birds->GetBird(Id, Info) && InFrame(Info.Location, Dist) && Seen(Info.Location))
+			if (InFrame(Info.Location, Dist) && Seen(Info.Location))
 			{
 				Add(TEXT("bird:") + Info.SpeciesId.ToString(), PhotoModel::Sharpness(FocusM, Dist / 100.f, HeroSpeed, float(Info.Velocity.Size()) / 100.f), Dist, true);
 			}

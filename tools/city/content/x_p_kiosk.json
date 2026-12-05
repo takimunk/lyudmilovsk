@@ -24,20 +24,14 @@
      "k": "city.xk._bin.5",
      "h": [
       18,
-      23
-     ]
-    },
-    {
-     "k": "city.xk._bin.6",
-     "h": [
-      23,
       6
      ]
     }
    ],
    "like": "look_misc",
    "rotate": "daily",
-   "minutes": 1
+   "minutes": 1,
+   "closed": "xk_bin_closed"
   },
   "xk1_phone": {
    "prompt": "city.xk.1_phone.prompt",
@@ -60,13 +54,6 @@
      "k": "city.xk.1_phone.3",
      "h": [
       19,
-      23
-     ]
-    },
-    {
-     "k": "city.xk.1_phone.4",
-     "h": [
-      23,
       7
      ]
     },
@@ -78,7 +65,8 @@
    "price": 1,
    "minutes": 2,
    "sound": "phone_dial",
-   "like": "tch_call"
+   "like": "tch_call",
+   "closed": "xk1_phone_closed"
   },
   "xk1_crossword": {
    "prompt": "city.act.look.prompt",
@@ -344,13 +332,6 @@
      "k": "city.xk.3_weigh.3",
      "h": [
       18,
-      23
-     ]
-    },
-    {
-     "k": "city.xk.3_weigh.4",
-     "h": [
-      23,
       6
      ]
     }
@@ -358,7 +339,8 @@
    "price": 1,
    "minutes": 1,
    "sound": "scale_clunk",
-   "like": "tch_fortune_scale"
+   "like": "tch_fortune_scale",
+   "closed": "xk3_weigh_closed"
   },
   "xk4_wrap": {
    "prompt": "city.xk.4_wrap.prompt",
@@ -387,13 +369,6 @@
      "k": "city.xk.4_watering.2",
      "h": [
       17,
-      23
-     ]
-    },
-    {
-     "k": "city.xk.4_watering.3",
-     "h": [
-      23,
       6
      ]
     }
@@ -401,7 +376,8 @@
    "minutes": 5,
    "daily": 1,
    "sound": "water_pour",
-   "like": "use_misc"
+   "like": "use_misc",
+   "closed": "xk4_watering_closed"
   },
   "xk4_lilac": {
    "prompt": "city.act.look.prompt",
@@ -442,7 +418,8 @@
    ],
    "like": "look_misc",
    "rotate": "daily",
-   "minutes": 3
+   "minutes": 3,
+   "screen": "diagram"
   },
   "xk5_punch": {
    "prompt": "city.xk.5_punch.prompt",
@@ -560,20 +537,14 @@
      "k": "city.xk.6_radios.4",
      "h": [
       18,
-      23
-     ]
-    },
-    {
-     "k": "city.xk.6_radios.5",
-     "h": [
-      23,
       6
      ]
     }
    ],
    "minutes": 3,
    "sound": "radio_tune",
-   "like": "use_misc"
+   "like": "use_misc",
+   "closed": "xk6_radios_closed"
   },
   "xk6_clocks": {
    "prompt": "city.act.look.prompt",
@@ -1382,6 +1353,91 @@
      ]
     }
    ]
+  },
+  "xk1_phone_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.xk.1_phone.4",
+     "h": [
+      23,
+      7
+     ]
+    },
+    {
+     "k": "city.xk.closed.1.*"
+    }
+   ]
+  },
+  "xk3_weigh_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.xk.3_weigh.4",
+     "h": [
+      23,
+      6
+     ]
+    },
+    {
+     "k": "city.xk.closed.3.*"
+    }
+   ]
+  },
+  "xk4_watering_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.xk.4_watering.3",
+     "h": [
+      23,
+      6
+     ]
+    },
+    {
+     "k": "city.xk.closed.4.*"
+    }
+   ]
+  },
+  "xk6_radios_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.xk.6_radios.5",
+     "h": [
+      23,
+      6
+     ]
+    },
+    {
+     "k": "city.xk.closed.6.*"
+    }
+   ]
+  },
+  "xk_bin_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.xk._bin.6",
+     "h": [
+      23,
+      6
+     ]
+    },
+    {
+     "k": "city.xk.closed.hatch.*"
+    }
+   ]
   }
  },
  "rules": {
@@ -1390,7 +1446,7 @@
   },
   "P-KIOSK1/k1_payphone": {
    "act": "xk1_phone",
-   "closed": "city.xk.closed.1.*"
+   "closed": "xk1_phone_closed"
   },
   "P-KIOSK1/k1_crossword": {
    "act": "xk1_crossword",
@@ -1430,7 +1486,7 @@
   },
   "P-KIOSK3/k3_scales": {
    "act": "xk3_weigh",
-   "closed": "city.xk.closed.3.*"
+   "closed": "xk3_weigh_closed"
   },
   "P-KIOSK4/k4_wrap": {
    "act": "xk4_wrap",
@@ -1438,7 +1494,7 @@
   },
   "P-KIOSK4/k4_watering": {
    "act": "xk4_watering",
-   "closed": "city.xk.closed.4.*"
+   "closed": "xk4_watering_closed"
   },
   "P-KIOSK4/k4_lilac": {
    "act": "xk4_lilac",
@@ -1470,7 +1526,7 @@
   },
   "P-KIOSK6/k6_radios": {
    "act": "xk6_radios",
-   "closed": "city.xk.closed.6.*"
+   "closed": "xk6_radios_closed"
   },
   "P-KIOSK6/k6_clocks": {
    "act": "xk6_clocks",

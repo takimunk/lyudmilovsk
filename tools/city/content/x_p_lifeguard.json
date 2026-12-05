@@ -233,13 +233,6 @@
      "k": "city.do.binoculars_post.*",
      "h": [
       6,
-      21
-     ]
-    },
-    {
-     "k": "city.night.binoculars.*",
-     "h": [
-      21,
       6
      ]
     },
@@ -260,7 +253,8 @@
      ]
     }
    ],
-   "minutes": 5
+   "minutes": 5,
+   "closed": "lg_binoculars_closed"
   },
   "lg_lost_board": {
    "prompt": "city.lg.lost_board.prompt",
@@ -302,7 +296,7 @@
      "k": "city.lg.mega1.1",
      "h": [
       6,
-      10
+      11
      ]
     },
     {
@@ -316,19 +310,13 @@
      "k": "city.lg.mega1.3",
      "h": [
       14,
-      19
-     ]
-    },
-    {
-     "k": "city.lg.mega1.4",
-     "h": [
-      19,
       6
      ]
     }
    ],
    "minutes": 2,
-   "sound": "mic_feedback"
+   "sound": "mic_feedback",
+   "closed": "lg_megaphone_closed"
   },
   "lg1_tide": {
    "prompt": "city.lg.tide.prompt",
@@ -400,19 +388,13 @@
      "k": "city.lg.tea1.2",
      "h": [
       12,
-      19
-     ]
-    },
-    {
-     "k": "city.lg.tea1.3",
-     "h": [
-      19,
       6
      ]
     }
    ],
    "minutes": 5,
-   "needs_staff": "lifeguard"
+   "needs_staff": "lifeguard",
+   "closed": "lg1_tea_closed"
   },
   "lg1_rowboat": {
    "prompt": "city.lg.rowboat.prompt",
@@ -664,13 +646,6 @@
      "k": "city.do.binoculars_post.*",
      "h": [
       6,
-      21
-     ]
-    },
-    {
-     "k": "city.night.binoculars.*",
-     "h": [
-      21,
       6
      ]
     },
@@ -690,7 +665,8 @@
     }
    ],
    "minutes": 5,
-   "target": "lg_binoculars"
+   "target": "lg_binoculars",
+   "closed": "lg2_binoculars_closed"
   },
   "lg2_lost_board": {
    "prompt": "city.lg.lost_board.prompt",
@@ -743,7 +719,7 @@
      "k": "city.lg.mega2.1",
      "h": [
       6,
-      10
+      11
      ]
     },
     {
@@ -757,20 +733,14 @@
      "k": "city.lg.mega2.3",
      "h": [
       14,
-      19
-     ]
-    },
-    {
-     "k": "city.lg.mega2.4",
-     "h": [
-      19,
       6
      ]
     }
    ],
    "minutes": 2,
    "sound": "mic_feedback",
-   "target": "lg_megaphone"
+   "target": "lg_megaphone",
+   "closed": "lg2_megaphone_closed"
   },
   "lg2_tide": {
    "prompt": "city.lg.tide.prompt",
@@ -842,19 +812,13 @@
      "k": "city.lg.tea2.2",
      "h": [
       12,
-      19
-     ]
-    },
-    {
-     "k": "city.lg.tea2.3",
-     "h": [
-      19,
       6
      ]
     }
    ],
    "minutes": 5,
-   "needs_staff": "lifeguard"
+   "needs_staff": "lifeguard",
+   "closed": "lg2_tea_closed"
   },
   "lg2_rowboat": {
    "prompt": "city.lg.rowboat.prompt",
@@ -1643,6 +1607,108 @@
     ],
     "rotate": "use"
    }
+  },
+  "lg1_tea_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.lg.tea1.3",
+     "h": [
+      19,
+      6
+     ]
+    },
+    {
+     "k": "city.lgx.closed.*"
+    }
+   ]
+  },
+  "lg2_tea_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.lg.tea2.3",
+     "h": [
+      19,
+      6
+     ]
+    },
+    {
+     "k": "city.lgx.closed.*"
+    }
+   ]
+  },
+  "lg_binoculars_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.night.binoculars.*",
+     "h": [
+      21,
+      6
+     ]
+    },
+    {
+     "k": "city.lgx.closed.*"
+    }
+   ]
+  },
+  "lg2_binoculars_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.night.binoculars.*",
+     "h": [
+      21,
+      6
+     ]
+    },
+    {
+     "k": "city.lgx.closed.*"
+    }
+   ]
+  },
+  "lg_megaphone_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.lg.mega1.4",
+     "h": [
+      19,
+      6
+     ]
+    },
+    {
+     "k": "city.lgx.closed.*"
+    }
+   ]
+  },
+  "lg2_megaphone_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.lg.mega2.4",
+     "h": [
+      19,
+      6
+     ]
+    },
+    {
+     "k": "city.lgx.closed.*"
+    }
+   ]
   }
  },
  "rules": {

@@ -541,6 +541,7 @@ int32 SLyudCabinPlate::OnPaint(const FPaintArgs& Args, const FGeometry& G, const
 void SLyudTransitScreen::Construct(const FArguments& InArgs)
 {
 	From = InArgs._From;
+	Caption = InArgs._Caption;
 	ChildSlot
 	[
 		SNew(SOverlay)
@@ -577,6 +578,12 @@ void SLyudTransitScreen::Construct(const FArguments& InArgs)
 					[
 						SNew(STextBlock).Font(LyudUI::Font(22)).ColorAndOpacity(LyudUI::Text).Text(FText::FromString(TEXT("\u2715")))
 					]
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(8.f, 0.f, 8.f, 10.f)
+				[
+					// the optional caption (OpenDiagram's): on the panel itself, so no HUD note dims under the shade
+					SNew(STextBlock).Font(LyudUI::Font(18, "Italic")).ColorAndOpacity(LyudUI::Body).Text(Caption).AutoWrapText(true)
+					.Visibility(Caption.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible)
 				]
 				+ SVerticalBox::Slot().AutoHeight()
 				[

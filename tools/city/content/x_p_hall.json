@@ -109,7 +109,7 @@
     {
      "k": "city.xh.mixer.day.*",
      "h": [
-      6,
+      23,
       17
      ]
     },
@@ -130,17 +130,11 @@
      "d": "sat"
     },
     {
-     "k": "city.xh.mixer.night.*",
-     "h": [
-      23,
-      6
-     ]
-    },
-    {
      "k": "city.xh.mixer.rain",
      "weather": "rain"
     }
-   ]
+   ],
+   "closed": "hall_mixer_closed"
   },
   "hall_stage_lights": {
    "prompt": "city.xh.lights.prompt",
@@ -150,7 +144,7 @@
     {
      "k": "city.xh.lights.day.*",
      "h": [
-      6,
+      23,
       17
      ]
     },
@@ -169,15 +163,9 @@
       23
      ],
      "d": "sat"
-    },
-    {
-     "k": "city.xh.lights.night.*",
-     "h": [
-      23,
-      6
-     ]
     }
-   ]
+   ],
+   "closed": "hall_stage_lights_closed"
   },
   "hall_ghost_light": {
    "like": "look_misc",
@@ -257,7 +245,7 @@
     {
      "k": "city.xh.makeup.day.*",
      "h": [
-      6,
+      23,
       17
      ]
     },
@@ -276,15 +264,9 @@
       23
      ],
      "d": "sat"
-    },
-    {
-     "k": "city.xh.makeup.night.*",
-     "h": [
-      23,
-      6
-     ]
     }
-   ]
+   ],
+   "closed": "hall_makeup_closed"
   },
   "hall_rehearsal": {
    "like": "look_misc",
@@ -342,17 +324,9 @@
      "d": "sat",
      "h": [
       19,
-      23
+      6
      ],
      "collect": "hall_evenings/premiere"
-    },
-    {
-     "k": "city.xh.show.sat_late.*",
-     "d": "sat",
-     "h": [
-      23,
-      6
-     ]
     },
     {
      "k": "city.xh.show.wk_day.*",
@@ -367,19 +341,12 @@
      "d": "mon-fri,sun",
      "h": [
       17,
-      23
+      6
      ],
      "collect": "hall_evenings/theatre"
-    },
-    {
-     "k": "city.xh.show.wk_late.*",
-     "d": "mon-fri,sun",
-     "h": [
-      23,
-      6
-     ]
     }
-   ]
+   ],
+   "closed": "hall_premiere_closed"
   },
   "hall_bar_chalk": {
    "like": "look_misc",
@@ -703,7 +670,7 @@
      "d": "tue",
      "h": [
       19,
-      23
+      6
      ],
      "collect": "hall_evenings/lecture"
     },
@@ -718,16 +685,9 @@
       6,
       19
      ]
-    },
-    {
-     "k": "city.xh.lecture.idle.*",
-     "d": "tue",
-     "h": [
-      23,
-      6
-     ]
     }
-   ]
+   ],
+   "closed": "hall_lecture_closed"
   },
   "hall_choir": {
    "like": "choir",
@@ -1128,6 +1088,101 @@
       "city.xh.cook.t3.1",
       "city.xh.cook.t3.2"
      ]
+    }
+   ]
+  },
+  "hall_lecture_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.xh.lecture.idle.*",
+     "d": "tue",
+     "h": [
+      23,
+      6
+     ]
+    },
+    {
+     "k": "city.xh.closed.screen.*"
+    }
+   ]
+  },
+  "hall_makeup_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.xh.makeup.night.*",
+     "h": [
+      23,
+      6
+     ]
+    },
+    {
+     "k": "city.xh.closed.any.*"
+    }
+   ]
+  },
+  "hall_mixer_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.xh.mixer.night.*",
+     "h": [
+      23,
+      6
+     ]
+    },
+    {
+     "k": "city.xh.closed.any.*"
+    }
+   ]
+  },
+  "hall_stage_lights_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.xh.lights.night.*",
+     "h": [
+      23,
+      6
+     ]
+    },
+    {
+     "k": "city.xh.closed.any.*"
+    }
+   ]
+  },
+  "hall_premiere_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.xh.show.sat_late.*",
+     "d": "sat",
+     "h": [
+      23,
+      6
+     ]
+    },
+    {
+     "k": "city.xh.show.wk_late.*",
+     "d": "mon-fri,sun",
+     "h": [
+      23,
+      6
+     ]
+    },
+    {
+     "k": "city.xh.closed.screen.*"
     }
    ]
   }

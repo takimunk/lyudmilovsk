@@ -55,6 +55,7 @@
 #include "Sailing/LyudSailing.h"
 #include "Tasks/Task.h"
 #include "TimerManager.h"
+#include "Transport/LyudTransport.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #include "Weather/LyudWeather.h"
@@ -1492,7 +1493,25 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 			return;
 		}
 	}
-	if (!O.Screen.empty())
+	const bool bDiagram = O.Screen == "diagram";
+	if (bDiagram && !O.bClosed)
+	{
+		// the cable car's route diagram on a wall (kiosk 5, docs/transport.md): the real one (Transport.Diagram), only to look
+		// at (no station of the hero's, so no cabin to call from it); the act's line is the diagram's caption, over its
+		// shade (a HUD note would sit dimmed under it), its minutes do not pass.
+		// A shut kiosk's diagram (or no cable car) gives the plain page with its words.
+		if (ULyudTransportSubsystem* DiagramTransit = ULyudTransportSubsystem::Get(this))
+		{
+			ClosePage();
+			SetPrompted(-1);
+			DiagramTransit->OpenDiagram(-1, O.Line.empty() ? FText::GetEmpty() : LineText(LyudCityThingsImpl::Str(O.Line)));
+			if (DiagramTransit->IsDiagramOpen())
+			{
+				return;
+			}
+		}
+	}
+	if (!O.Screen.empty() && !bDiagram)
 	{
 		// a show: seated on the thing itself when it is a seat (a cinema's hall seat), else where he is (a sofa, standing)
 		bool bSeated = bFromSeat && Hero && Hero->IsSeated();
@@ -2154,9 +2173,33 @@ void ULyudCityThings::CollectionViews(TArray<FCollectionView>& Out) const
 		V.Reward = Row.Of->Reward.Any() ? LyudText::Get(LyudCityThingsImpl::Str(Row.Of->Reward.Name)) : FText::GetEmpty();
 		V.Got = Row.Got;
 		V.bRewarded = Row.bRewarded;
-		for (const bool bHas : Row.Slots)
+		const int32 PieceCount = (int32)Row.Slots.size();
+		for (int32 PieceAt = 0; PieceAt < PieceCount; ++PieceAt)
 		{
+			const bool bHas = Row.Slots[(size_t)PieceAt];
 			V.Slots.Add(bHas);
+			// found: its name; not yet: its clue, else where the thing that gives it stands, else "? — no. n of m"
+			const size_t PieceIdx = (size_t)PieceAt;
+			const std::string NameKey = PieceIdx < Row.Of->Names.size() ? Row.Of->Names[PieceIdx] : std::string();
+			const std::string HintKey = PieceIdx < Row.Of->Hints.size() ? Row.Of->Hints[PieceIdx] : std::string();
+			const std::string WherePlot = PieceIdx < Row.Of->Where.size() ? Row.Of->Where[PieceIdx] : std::string();
+			if (bHas)
+			{
+				V.Labels.Add(!NameKey.empty() ? LyudText::Get(LyudCityThingsImpl::Str(NameKey))
+					: FText::FromString(PieceIdx < Row.Of->Pieces.size() ? LyudCityThingsImpl::Str(Row.Of->Pieces[PieceIdx]) : FString()));
+			}
+			else if (!HintKey.empty())
+			{
+				V.Labels.Add(LyudText::Get(TEXT("city.coll.page.clue"), { FStringFormatArg(LyudText::Get(LyudCityThingsImpl::Str(HintKey)).ToString()) }));
+			}
+			else if (!WherePlot.empty())
+			{
+				V.Labels.Add(LyudText::Get(TEXT("city.coll.page.where"), { FStringFormatArg(PlotName(LyudCityThingsImpl::Str(WherePlot))) }));
+			}
+			else
+			{
+				V.Labels.Add(LyudText::Get(TEXT("city.coll.page.nth"), { FStringFormatArg(PieceAt + 1), FStringFormatArg(PieceCount) }));
+			}
 		}
 		if (Row.bRewarded && !Row.Of->Reward.Free.empty())
 		{
@@ -3397,30 +3440,46 @@ void ULyudCityThings::QuitProc()
 	EndProcedure(false);
 }
 
+namespace LyudCityThingsImpl
+{
+	/** A regular's games in the current language ("chess, draughts"). */
+	FString RegularPlaysText(const LyudCity::FRegular& R)
+	{
+		const FString Sep = LyudText::Get(TEXT("city.game.list_sep")).ToString();
+		FString Plays;
+		for (const std::string& W : R.Plays)
+		{
+			Plays += (Plays.IsEmpty() ? FString() : Sep) + LyudText::Get(TEXT("city.game.vs.") + Str(W)).ToString();
+		}
+		return Plays;
+	}
+
+	/** A regular's line of the regulars' page: the name, the style, the games. */
+	FString RegularPageLine(const LyudCity::FRegular& R)
+	{
+		return LyudText::Get(TEXT("city.game.regulars.line"), { FStringFormatArg(LyudText::Get(Str(R.Name)).ToString()),
+			FStringFormatArg(LyudText::Get(TEXT("city.game.style.") + Str(R.Style)).ToString()), FStringFormatArg(RegularPlaysText(R)) }).ToString();
+	}
+}
+
 void ULyudCityThings::ShowRegulars(bool bPage)
 {
 	if (!Model)
 	{
 		return;
 	}
-	const FString Sep = LyudText::Get(TEXT("city.game.list_sep")).ToString();
 	FString Body;
 	for (const LyudCity::FRegular& R : Model->Regulars)
 	{
-		FString Plays, Plots;
-		for (const std::string& W : R.Plays)
-		{
-			Plays += (Plays.IsEmpty() ? FString() : Sep) + LyudText::Get(TEXT("city.game.vs.") + LyudCityThingsImpl::Str(W)).ToString();
-		}
+		FString Plots;
 		for (const std::string& P : R.Plots)
 		{
 			Plots += (Plots.IsEmpty() ? FString() : FString(TEXT(" "))) + LyudCityThingsImpl::Str(P);
 		}
 		const FString Name = LyudText::Get(LyudCityThingsImpl::Str(R.Name)).ToString();
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: regular %s (%s): %s, skill %.2f, plays %s, at %s"), *LyudCityThingsImpl::Str(R.Id), *Name,
-			*LyudCityThingsImpl::Str(R.Style), R.Skill, *Plays, Plots.IsEmpty() ? TEXT("anywhere") : *Plots);
-		Body += (Body.IsEmpty() ? FString() : FString(TEXT("\n"))) + LyudText::Get(TEXT("city.game.regulars.line"), { FStringFormatArg(Name),
-			FStringFormatArg(LyudText::Get(TEXT("city.game.style.") + LyudCityThingsImpl::Str(R.Style)).ToString()), FStringFormatArg(Plays) }).ToString();
+			*LyudCityThingsImpl::Str(R.Style), R.Skill, *LyudCityThingsImpl::RegularPlaysText(R), Plots.IsEmpty() ? TEXT("anywhere") : *Plots);
+		Body += (Body.IsEmpty() ? FString() : FString(TEXT("\n"))) + LyudCityThingsImpl::RegularPageLine(R);
 	}
 	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 	if (!bPage || !Pawn || NumThings() == 0 || ShowAt >= 0 || IsPlayingGame() || Body.IsEmpty())
@@ -3897,6 +3956,16 @@ void ULyudCityThings::OpenBook(int32 Text, int32 Thing, bool bSeated)
 			BookPages.Init(FString(), BookGenPages.Num());
 		}
 	}
+	else if (T->Gen.rfind("regulars:", 0) == 0)
+	{
+		// a club's own regulars (docs/city_interiors.md "Mini-games"): who plays there, how, and what
+		TArray<FText> Gen;
+		if (RegularsPages(LyudCityThingsImpl::Str(T->Gen), Gen) && Gen.Num() > 0)
+		{
+			BookGenPages = MoveTemp(Gen);
+			BookPages.Init(FString(), BookGenPages.Num());
+		}
+	}
 	else if (T->Gen.rfind("sail:", 0) == 0)
 	{
 		// the yacht school's boards (docs/yacht_school.md): the notice of the week and the last race day's tables
@@ -3984,7 +4053,7 @@ void ULyudCityThings::ShowBookPage()
 	{
 		CupSheetRead(LyudCityThingsImpl::Str(T->Gen));
 	}
-	else if (bGen && bLast && T->Gen.rfind("sail:", 0) != 0)
+	else if (bGen && bLast && T->Gen.rfind("sail:", 0) != 0 && T->Gen.rfind("regulars:", 0) != 0)
 	{
 		if (ULyudTownPaper* Paper = ULyudTownPaper::Get(this))
 		{
@@ -4233,6 +4302,73 @@ void ULyudCityThings::ShowReadList(bool bPage)
 	PageFrame = GFrameCounter;
 	ShowPage(PageTitle, FText::FromString(Body), false);
 	SetPrompted(-1);
+}
+
+void ULyudCityThings::ReadViews(TArray<FMemoryRow>& Out, int32& OutRead, int32& OutAll) const
+{
+	Out.Reset();
+	OutRead = 0;
+	OutAll = 0;
+	if (!Model)
+	{
+		return;
+	}
+	OutRead = Model->CountRead();
+	OutAll = (int32)Model->Texts.size();
+	// per place the titles read there (in the order the texts are declared, as ReadListBody), then the texts begun
+	const std::map<std::string, std::string>& MemReadAt = Model->GetReadAt();
+	const std::map<std::string, int>& MemBookAt = Model->GetBookAt();
+	TArray<FString> MemPlots;
+	TArray<TArray<FString>> MemTitles;
+	TArray<FString> MemBegun;
+	for (const LyudCity::FReadText& T : Model->Texts)
+	{
+		const FString MemName = LyudText::Get(LyudCityThingsImpl::Str(T.Title)).ToString();
+		const std::map<std::string, std::string>::const_iterator ReadIt = MemReadAt.find(T.Id);
+		if (ReadIt == MemReadAt.end())
+		{
+			const std::map<std::string, int>::const_iterator LeftIt = MemBookAt.find(T.Id);
+			if (LeftIt != MemBookAt.end())
+			{
+				// the page he left it on, when the text's pages are its own (a generated paper's are counted at opening)
+				const int32 MemNumPages = (int32)T.Pages.size();
+				MemBegun.Add(T.Gen.empty() && MemNumPages > 1
+					? LyudText::Get(TEXT("city.mem.read.page"), { FStringFormatArg(MemName), FStringFormatArg(FMath::Clamp(LeftIt->second + 1, 1, MemNumPages)), FStringFormatArg(MemNumPages) }).ToString()
+					: MemName);
+			}
+			continue;
+		}
+		const FString MemPlot = LyudCityThingsImpl::Str(ReadIt->second);
+		int32 MemRow = MemPlots.Find(MemPlot);
+		if (MemRow == INDEX_NONE)
+		{
+			MemRow = MemPlots.Add(MemPlot);
+			MemTitles.AddDefaulted();
+		}
+		MemTitles[MemRow].Add(MemName);
+	}
+	// a long list goes on in another row under the same head (a row never outgrows a diary page)
+	const FString MemSep = LyudText::Get(TEXT("city.read.list.sep")).ToString();
+	auto AddRows = [&Out, &MemSep](const FText& MemRowHead, const TArray<FString>& MemRowItems)
+	{
+		constexpr int32 MemPerRow = 10;
+		for (int32 First = 0; First < MemRowItems.Num(); First += MemPerRow)
+		{
+			FString MemBody;
+			for (int32 K = First; K < FMath::Min(First + MemPerRow, MemRowItems.Num()); ++K)
+			{
+				MemBody += (K == First ? FString() : MemSep) + MemRowItems[K];
+			}
+			FMemoryRow& R = Out.AddDefaulted_GetRef();
+			R.Head = MemRowHead;
+			R.Body = FText::FromString(MemBody);
+		}
+	};
+	for (int32 MemRow = 0; MemRow < MemPlots.Num(); ++MemRow)
+	{
+		AddRows(FText::FromString(PlotName(MemPlots[MemRow])), MemTitles[MemRow]);
+	}
+	AddRows(LyudText::Get(TEXT("city.mem.read.begun")), MemBegun);
 }
 
 void ULyudCityThings::SetAllRead(bool bRead)
@@ -4984,6 +5120,100 @@ void ULyudCityThings::ShowHeardTopics(bool bPage)
 	SetPrompted(-1);
 }
 
+void ULyudCityThings::HeardViews(TArray<FMemoryRow>& Out, int32& OutHeard, int32& OutAll) const
+{
+	Out.Reset();
+	OutHeard = 0;
+	OutAll = 0;
+	if (!Model)
+	{
+		return;
+	}
+	const int32 MemNumTopics = (int32)Model->Topics.size();
+	OutAll = MemNumTopics;
+	OutHeard = (int32)Model->GetHeard().size();
+	if (OutHeard == 0)
+	{
+		return;
+	}
+	// where each heard topic is told: -2 the talk of the town (every counter), an index into MemPlots (the plot of the first
+	// thing that offers it), -1 nowhere found
+	TArray<int32> MemGroup;
+	MemGroup.Init(-1, MemNumTopics);
+	for (const int TopicIndex : Model->Everywhere)
+	{
+		if (TopicIndex >= 0 && TopicIndex < MemNumTopics)
+		{
+			MemGroup[TopicIndex] = -2;
+		}
+	}
+	TArray<FString> MemPlots;
+	const int32 MemNumThings = (int32)Model->Things.size();
+	for (int32 ThingIndex = 0; ThingIndex < MemNumThings; ++ThingIndex)
+	{
+		const LyudCity::FAct* MemAct = Model->ActOf(ThingIndex);
+		const std::vector<int>* MemLists[2] = { MemAct ? &MemAct->Topics : nullptr, &Model->Things[(size_t)ThingIndex].Topics };
+		for (const std::vector<int>* MemList : MemLists)
+		{
+			if (!MemList)
+			{
+				continue;
+			}
+			for (const int TopicIndex : *MemList)
+			{
+				if (TopicIndex < 0 || TopicIndex >= MemNumTopics || MemGroup[TopicIndex] != -1 || !Model->IsHeard(Model->Topics[(size_t)TopicIndex].Id))
+				{
+					continue;
+				}
+				const FString MemPlot = LyudCityThingsImpl::Str(Model->Things[(size_t)ThingIndex].Plot);
+				int32 MemAt = MemPlots.Find(MemPlot);
+				if (MemAt == INDEX_NONE)
+				{
+					MemAt = MemPlots.Add(MemPlot);
+				}
+				MemGroup[TopicIndex] = MemAt;
+			}
+		}
+	}
+	// the titles in the order the topics are declared: the town's, each place's, the rest
+	TArray<FString> MemTown, MemElse;
+	TArray<TArray<FString>> MemAtPlot;
+	MemAtPlot.SetNum(MemPlots.Num());
+	for (int32 TopicIndex = 0; TopicIndex < MemNumTopics; ++TopicIndex)
+	{
+		const LyudCity::FTopic& T = Model->Topics[(size_t)TopicIndex];
+		if (!Model->IsHeard(T.Id))
+		{
+			continue;
+		}
+		const FString MemName = LyudText::Get(LyudCityThingsImpl::Str(T.Title)).ToString();
+		const int32 G = MemGroup[TopicIndex];
+		(G == -2 ? MemTown : G >= 0 ? MemAtPlot[G] : MemElse).Add(MemName);
+	}
+	const FString MemSep = LyudText::Get(TEXT("city.read.list.sep")).ToString();
+	auto AddRows = [&Out, &MemSep](const FText& MemRowHead, const TArray<FString>& MemRowItems)
+	{
+		constexpr int32 MemPerRow = 10;
+		for (int32 First = 0; First < MemRowItems.Num(); First += MemPerRow)
+		{
+			FString MemBody;
+			for (int32 K = First; K < FMath::Min(First + MemPerRow, MemRowItems.Num()); ++K)
+			{
+				MemBody += (K == First ? FString() : MemSep) + MemRowItems[K];
+			}
+			FMemoryRow& R = Out.AddDefaulted_GetRef();
+			R.Head = MemRowHead;
+			R.Body = FText::FromString(MemBody);
+		}
+	};
+	AddRows(LyudText::Get(TEXT("city.mem.heard.town")), MemTown);
+	for (int32 MemAt = 0; MemAt < MemPlots.Num(); ++MemAt)
+	{
+		AddRows(FText::FromString(PlotName(MemPlots[MemAt])), MemAtPlot[MemAt]);
+	}
+	AddRows(LyudText::Get(TEXT("city.read.list.somewhere")), MemElse);
+}
+
 void ULyudCityThings::ForgetTopics()
 {
 	if (!Model)
@@ -5261,6 +5491,44 @@ bool ULyudCityThings::CupPages(const FString& Gen, TArray<FText>& Out) const
 			const bool bBreak = !Body.IsEmpty() && (L.Key.rfind("city.cup.round.", 0) == 0 || L.Key.rfind("city.cup.champion", 0) == 0 || L.Key == "city.cup.sheet" || L.Key == "city.cup.signed");
 			Body += (Body.IsEmpty() ? TEXT("") : (bBreak ? TEXT("\n\n") : TEXT("\n"))) + LyudCityThingsImpl::CupLineText(L);
 		}
+		Out.Add(FText::FromString(Body));
+	}
+	return Out.Num() > 0;
+}
+
+bool ULyudCityThings::RegularsPages(const FString& Gen, TArray<FText>& Out) const
+{
+	// the regulars found at one plot (their "plots"; those found anywhere are left out): a few to a page
+	constexpr int32 LinesPerPage = 8;
+	if (!Model || !Gen.StartsWith(TEXT("regulars:")))
+	{
+		return false;
+	}
+	const std::string WantPlot(TCHAR_TO_UTF8(*Gen.Mid(9)));
+	FString Body;
+	int32 Lines = 0;
+	for (const LyudCity::FRegular& R : Model->Regulars)
+	{
+		bool bHere = false;
+		for (const std::string& P : R.Plots)
+		{
+			bHere = bHere || P == WantPlot;
+		}
+		if (!bHere)
+		{
+			continue;
+		}
+		if (Lines == LinesPerPage)
+		{
+			Out.Add(FText::FromString(Body));
+			Body.Reset();
+			Lines = 0;
+		}
+		Body += (Body.IsEmpty() ? FString() : FString(TEXT("\n"))) + LyudCityThingsImpl::RegularPageLine(R);
+		++Lines;
+	}
+	if (!Body.IsEmpty())
+	{
 		Out.Add(FText::FromString(Body));
 	}
 	return Out.Num() > 0;

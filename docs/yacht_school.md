@@ -1765,10 +1765,10 @@ Twelve, all in `LyudInventory.cpp` (block "the yacht school"), words `item.<id>.
 |---|---|---|---|
 | `sail_card` | the member's card | keepsake | given by the engine on joining |
 | `life_jacket` | life jacket | wear, outer slot | the rail (`Act("jacket")`), returned there |
-| `sail_gloves` | sailing gloves | misc | the bosun's bench, the sports shop |
+| `sail_gloves` | sailing gloves | misc | the bosun's bench, the sports shop (quest `sail_dry_kit`) |
 | `knot_cord` | a metre of cord | misc | the bosun's bench (quest `sail_knots_town`) |
-| `bailer` | bailer | misc | the bosun's bench |
-| `sail_book` | «Школа яхтенного рулевого» | misc | the bosun's bench (the same text lies on the classroom desk) |
+| `bailer` | bailer | misc | the bosun's bench (quest `sail_dry_kit`) |
+| `sail_book` | «Школа яхтенного рулевого» | misc | the bosun's bench (the same text lies on the classroom desk; quest `sail_theory`) |
 | `sail_pennant` | the school pennant | keepsake | the reward of the full stamp set |
 | `brass_screws`, `yacht_varnish` | for the bosun's boat | misc | the hardware shop (quest `sail_bosun_boat`) |
 | `lucky_whistle` | a child's whistle | quest | found on the slip (quest `sail_brave`) |

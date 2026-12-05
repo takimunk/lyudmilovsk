@@ -35,6 +35,15 @@ weather (sky, temperature, wind, the tide's next turn from `LyudTide`, one piece
 request show's sixteen listeners' requests. The announcer has no voice yet: TTS through fal costs money (the brief says ask
 Dima first); the words come as subtitles, the call sign and pips are procedural sounds.
 
+### The programme in the paper
+
+The daily town paper (`take_daily_paper`, gen `town_paper`) ends with a back page, today's programme of «Волна»
+(`ULyudMusic::ProgrammePage`, appended by `ULyudTownPaper::Pages`): every segment of the day's schedule from the 06:00
+sign-on to the 01:00 sign-off, its show's name or, for the talk segments, `music.radio.prog.<kind>`; on a holiday the music
+hours read `music.radio.show.festival`, as on the air. When the hero's request card is waiting for tonight's show, a last
+line says so (`music.radio.prog.mine`). Before this the programme was only in the log (`lyud.Music.Program`, dev
+`music.program`). Words: `music.radio.prog.*` in `tools/music/strings.json`.
+
 ## Code and data
 
 | File | What |

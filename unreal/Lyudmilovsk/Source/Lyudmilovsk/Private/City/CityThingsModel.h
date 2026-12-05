@@ -397,6 +397,11 @@ namespace LyudCity
 		std::string Id;
 		std::string Title;
 		std::vector<std::string> Pieces;
+		/** Per piece (docs/city_interiors.md "Piece names"): its name's key; the key of its clue, if it has one; the plot of
+		 *  the thing that gives it ("" none). Each as long as Pieces, or empty. */
+		std::vector<std::string> Names;
+		std::vector<std::string> Hints;
+		std::vector<std::string> Where;
 		FReward Reward;
 	};
 	/** A collection as the diary's page shows it: its slots in the data's order (filled or empty) and what it gave. */
@@ -1562,6 +1567,21 @@ namespace LyudCity
 					if (P.Type == LyudJson::FValue::String && !P.Str.empty())
 					{
 						C.Pieces.push_back(P.Str);
+					}
+				}
+				// the pieces' names, clues and places, kept in step with the pieces ("" where the data has none)
+				for (const char* PerPiece : { "names", "hints", "where" })
+				{
+					std::vector<std::string>& Into = PerPiece[0] == 'n' ? C.Names : PerPiece[0] == 'h' ? C.Hints : C.Where;
+					const LyudJson::FValue& List = Field.second[PerPiece];
+					if (List.Items.empty())
+					{
+						continue;
+					}
+					for (size_t PieceAt = 0; PieceAt < C.Pieces.size(); ++PieceAt)
+					{
+						const LyudJson::FValue* Item = PieceAt < List.Items.size() ? &List.Items[PieceAt] : nullptr;
+						Into.push_back(Item && Item->Type == LyudJson::FValue::String ? Item->Str : std::string());
 					}
 				}
 				const LyudJson::FValue& Rw = Field.second["reward"];
@@ -2760,8 +2780,8 @@ namespace LyudCity
 		}
 
 		/** Is this act a screen show (a film, a play, the TV: the page in the screen style, its line as subtitles)? */
-		/** A show to watch from a seat (a telescope's "scope..." is looked into, not watched). */
-		static bool IsScreen(const FAct& A) { return !A.Screen.empty() && A.Screen.rfind("scope", 0) != 0; }
+		/** A show to watch from a seat (a telescope's "scope..." is looked into, the cable car's "diagram" looked at, not watched). */
+		static bool IsScreen(const FAct& A) { return !A.Screen.empty() && A.Screen.rfind("scope", 0) != 0 && A.Screen != "diagram"; }
 		/** Does the hero sit on the thing itself (a seat, a bed, or anything with a seat height: the cinema's hall seats)? */
 		static bool IsSeatThing(const FThing& T) { return T.Kind == "seat" || T.Kind == "bed" || T.Props.count("height") > 0; }
 
@@ -3045,6 +3065,8 @@ namespace LyudCity
 		bool IsRead(const std::string& TextId) const { return ReadAt.count(TextId) > 0; }
 		/** The texts read to the end: text id -> the plot (where). */
 		const std::map<std::string, std::string>& GetReadAt() const { return ReadAt; }
+		/** The page each text opened was left on (text id -> page, from 0): the diary's «Прочитанное» shows the ones begun. */
+		const std::map<std::string, int>& GetBookAt() const { return BookAt; }
 		int CountRead() const
 		{
 			int N = 0;

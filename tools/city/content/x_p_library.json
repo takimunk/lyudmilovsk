@@ -63,12 +63,8 @@
    "rotate": "daily",
    "lines": [
     {
-     "k": "city.xpl.diary.mon",
-     "d": "mon"
-    },
-    {
      "k": "city.xpl.diary.tue",
-     "d": "tue"
+     "d": "tue,mon"
     },
     {
      "k": "city.xpl.diary.wed",
@@ -104,7 +100,8 @@
       17
      ]
     }
-   ]
+   ],
+   "closed": "library_diary_board_closed"
   },
   "library_returns": {
    "prompt": "city.xpl.returns.prompt",
@@ -355,7 +352,7 @@
    "lines": [
     {
      "k": "city.xpl.pressA.mon",
-     "d": "mon"
+     "d": "mon,tue"
     },
     {
      "k": "city.xpl.pressA.tue",
@@ -652,14 +649,14 @@
     {
      "k": "city.xpl.scope.3",
      "h": [
-      21,
+      19,
       6
      ]
     },
     {
      "k": "city.xpl.scope.4",
      "h": [
-      21,
+      19,
       6
      ]
     },
@@ -674,6 +671,20 @@
    "open": "books",
    "needs_staff": "librarian",
    "sound": "page_turn"
+  },
+  "library_diary_board_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.xpl.diary.mon",
+     "d": "mon"
+    },
+    {
+     "k": "city.xpl.closed.board"
+    }
+   ]
   }
  },
  "rules": {

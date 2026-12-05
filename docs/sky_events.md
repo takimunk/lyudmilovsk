@@ -43,10 +43,31 @@ step (see the end).
 year's best (about 110 an hour before dawn, a thin moon), the Perseids of 2027 have an 84 % moon, Mars and Jupiter stand
 1.2° apart before dawn on 16 November 2026.
 
+## In the game (ALyudSkyEvents)
+
+`Public/Sky/LyudSkyEvents.h`, `Private/Sky/LyudSkyEvents.cpp`; `ULyudSkyEventsSubsystem` spawns one actor in every game
+world with an `ALyudSky`. Every 20 s it asks the model for tonight's sky (the game's moon is Europa: its lit fraction
+and altitude go in as the moon; the weather's cloud cover):
+
+- **Meteors**: while the sun is 12° down and the cloud cover under 0.6, an `ALyudMeteors` of its own runs at
+  `ShowerPerHour + SporadicPerHour` (exponential gaps about the mean), streaking away from the shower's real radiant
+  (`ALyudMeteors::Configure`; the festival's Perseids keep their own actor). A meteor counts when the hero is outdoors
+  and its middle is within 50° of the view: `observe meteor`; the first ever gives `night_sky/meteor` and the diary line,
+  five of one shower in a night `night_sky/shower` and `observe shower`, `observe shower_<id>`.
+- **At dusk** on a night when a shower of ZHR 15 or more runs at half its peak or better, a diary line (once a shower a
+  year) says it is worth staying up: the Orionids are on the game's first night.
+- **Satellites**: whichever of Mir, Meteor and Zarya is `bSeen` is drawn as a small glowing dot 3 km off, followed every
+  frame; four seconds within 20° of the view: `observe satellite`, the first of each a diary line, `night_sky/satellite`.
+- **Planets side by side**: two of Venus, Mars, Jupiter, Saturn within 3°, both 5° up, the sun 6° down; three seconds
+  within 25° of the pair: the diary line (once a pair a year), `night_sky/conjunction`, `observe conjunction`.
+- Once-only things are kept in `ULyudSkyLog::Sights` as `eye_*` (saved with the log).
+- Data: collection `night_sky` and quest `falling_stars` (10 meteors, then a satellite) in
+  `tools/city/content/x_sky_events.json`, words in `tools/city/content/strings/sky_events.json` (regenerate with
+  `python3 tools/city/interiors.py`).
+- Console: `lyud.SkyEvents.Debug 1`, `lyud.SkyEvents.Rate <per hour>` (forces a dark clear sky too),
+  `lyud.SkyEvents.Satellite [mir|meteor|zarya] [seconds]`, `lyud.SkyEvents.Report`.
+
 ## Next (not done)
 
-1. `ALyudSky` or a small subsystem draws meteors at `Meteors().ShowerPerHour + SporadicPerHour`, streaking away from
-   the radiant (the festival's `ALyudMeteors` can serve as the drawing).
-2. The eyepiece (`LyudScope::Draw` for the moon) takes the libration and the real phase.
-3. A satellite as a moving point at dusk from `Where`; a sight for the sky log.
-4. The paper and the diary: tomorrow's shower, tonight's conjunction (`tools/paper/strings_src.py`, `ULyudTelescope`).
+1. The eyepiece (`LyudScope::Draw` for the moon) takes the libration and the real phase.
+2. The paper: tomorrow's shower, tonight's conjunction (`tools/paper/strings_src.py`).

@@ -392,5 +392,20 @@
    ],
    "translator": "Elizur Wright (translator, d. 1885)"
   }
+ },
+ "_note_ja": "ja pins: Aozora Bunko work ids (作品ID, in reading order) where the title or author match misses (クリスマス・カロル for クリスマス・キャロル; スペードの女王 inside 世界怪談名作集). Each must be 著作権なし with every creator dead by 1955; the zip is Shift_JIS (Aozora's テキストファイル符号化方式, kept as 'encoding' in catalog.json). Checked against list_person_all_extended_utf8.csv on 2026-12-05.",
+ "christmas_carol": {
+  "ja": {
+   "aozora": [
+    "004328"
+   ]
+  }
+ },
+ "queen_of_spades": {
+  "ja": {
+   "aozora": [
+    "042305"
+   ]
+  }
  }
 }

@@ -1,0 +1,11 @@
+{
+ "id": "projector_whirr",
+ "kind": "sfx",
+ "file": "audio/sfx/city/projector_whirr_01.wav",
+ "generator": "tools/festival_sounds.py",
+ "seed": 6701,
+ "seconds": 6.0,
+ "sha256": "24b7a62f9ded65101b10c999b8192d70ac0a2f47ac7e81ecb868e079d18f368b",
+ "loop": true,
+ "license": "Procedural (tools/festival_sounds.py); released by the project under CC BY 4.0."
+}

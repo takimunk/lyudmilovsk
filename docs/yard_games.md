@@ -22,7 +22,7 @@ Generated files (rerun `python3 tools/yard/yard_areas.py`; `--check` writes noth
 | File | What |
 |---|---|
 | `Content/PeopleData/yard_games.json` | the play areas for the game model |
-| `Content/PeopleData/yard_spots.json` | people's-life spots: kind `yard` (8 stand slots, capacity 3) and `S-YARD-xx-BENCH` benches of kind `yard_bench` (0.45 m seats; only `read_bench` and `feed_birds` use them, so no duty bound to a `bench` is pulled into a yard) |
+| `Content/PeopleData/yard_spots.json` | people's-life spots: kind `yard` (8 stand slots, capacity 3) and `S-YARD-xx-BENCH` benches of kind `yard_bench` (0.45 m seats; only `sit_bench`, `read_bench` and `feed_birds` use them, none of them a duty's activity, so no duty bound to a `bench` is pulled into a yard; the festivals' "sit" crowd takes them too) |
 | `Content/Localization/yard/strings_{ru,en,ja}.json` | from `tools/yard/strings.json`; `line.*` keys get `.m`/`.f` from `ru_f`/`ja_f` |
 | `Content/Dev/teleports/yard.json` | dev teleports to every area, at 16:30 |
 

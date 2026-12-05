@@ -1,0 +1,11 @@
+{
+ "id": "bells",
+ "kind": "sfx",
+ "file": "audio/sfx/festival/bells_01.wav",
+ "generator": "tools/festival_sounds.py",
+ "seed": 5601,
+ "seconds": 12.0,
+ "sha256": "3971efecdf434c1fbd282e312540b508c3fb5db5921d71dba271184a86bbef8c",
+ "loop": false,
+ "license": "Procedural (tools/festival_sounds.py); released by the project under CC BY 4.0."
+}

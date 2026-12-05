@@ -224,9 +224,21 @@ TSharedRef<SWidget> SLyudGameMenu::MakePause()
 		+ SVerticalBox::Slot().AutoHeight()[MakeButton(LyudText::Get(TEXT("ui.menu.main_menu")), [this] { Show(EScreen::Main); })];
 }
 
+// named: unity builds merge the anonymous namespaces of neighbouring files
+namespace LyudSettingsPage
+{
+	/** A share 0..1 as "50%", nothing as "Off". */
+	FText ShareText(float Share)
+	{
+		const int32 Percent = FMath::RoundToInt(Share * 100.f);
+		return Percent > 0 ? LyudText::Get(TEXT("ui.gfx.percent"), { FStringFormatArg(Percent) }) : LyudText::Get(TEXT("ui.gfx.off"));
+	}
+}
+
 TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 {
 	using namespace LyudMenuStyle;
+	using namespace LyudSettingsPage;
 	// the language: each named in itself, the current one lit
 	TSharedRef<SHorizontalBox> Langs = SNew(SHorizontalBox);
 	for (const TCHAR* Lang : { TEXT("ru"), TEXT("en"), TEXT("ja") })
@@ -312,9 +324,71 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			.Text_Lambda([] { return LyudText::Get(LyudSettings::SunGlareOn() ? TEXT("ui.settings.sun_glare_on") : TEXT("ui.settings.sun_glare_off")); })
 		]
 	];
-	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[MakeButton(LyudText::Get(TEXT("ui.settings.graphics")), [this] { Show(EScreen::Graphics); })];
-	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[MakeButton(LyudText::Get(TEXT("ui.menu.back")), [this] { Back(); })];
-	return Box;
+#if PLATFORM_MAC
+	// flying as a bird: AirPods' head tilt banks the bird (the tracker is a small Mac app, FHeadTracker)
+	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+	[
+		SNew(SButton)
+		.ButtonStyle(&Button())
+		.HAlign(HAlign_Center)
+		.OnClicked_Lambda([] { LyudSettings::SetHeadSteerOn(!LyudSettings::HeadSteerOn()); return FReply::Handled(); })
+		[
+			SNew(STextBlock).Font(Font(18)).ColorAndOpacity(Text)
+			.Text_Lambda([] { return LyudText::Get(LyudSettings::HeadSteerOn() ? TEXT("ui.settings.head_steer_on") : TEXT("ui.settings.head_steer_off")); })
+		]
+	];
+#endif
+
+	// comfort: the view's sway aboard the motor ship and its shake in the spacecraft cabin (motion sickness)
+	Box->AddSlot().AutoHeight().Padding(0.f, 14.f, 0.f, 4.f)
+	[
+		SNew(STextBlock).Text(LyudText::Get(TEXT("ui.settings.comfort"))).Font(Font(14)).ColorAndOpacity(Dim)
+	];
+	Box->AddSlot().AutoHeight()
+	[
+		MakeCycler(LyudText::Get(TEXT("ui.settings.ship_sway")),
+			[] { return ShareText(LyudSettings::Tune(LyudSettings::ETune::ShipSway)); },
+			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::ShipSway, Dir); })
+	];
+	Box->AddSlot().AutoHeight()
+	[
+		MakeCycler(LyudText::Get(TEXT("ui.settings.cabin_shake")),
+			[] { return ShareText(LyudSettings::Tune(LyudSettings::ETune::CabinShake)); },
+			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::CabinShake, Dir); })
+	];
+
+	// play: the diary's pace, the bird's controls on screen, help at the dinghy's helm
+	Box->AddSlot().AutoHeight().Padding(0.f, 12.f, 0.f, 4.f)
+	[
+		SNew(STextBlock).Text(LyudText::Get(TEXT("ui.settings.play"))).Font(Font(14)).ColorAndOpacity(Dim)
+	];
+	Box->AddSlot().AutoHeight()
+	[
+		MakeCycler(LyudText::Get(TEXT("ui.settings.diary_speed")),
+			[] { return LyudText::Get(TEXT("ui.settings.speed_value"), { FStringFormatArg(FText::AsNumber(LyudSettings::Tune(LyudSettings::ETune::DiarySpeed)).ToString()) }); },
+			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::DiarySpeed, Dir); })
+	];
+	Box->AddSlot().AutoHeight()
+	[
+		MakeCycler(LyudText::Get(TEXT("ui.settings.bird_hints")),
+			[] { return LyudText::Get(TEXT("ui.settings.seconds_value"), { FStringFormatArg(FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::BirdHints))) }); },
+			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::BirdHints, Dir); })
+	];
+	Box->AddSlot().AutoHeight()
+	[
+		MakeCycler(LyudText::Get(TEXT("ui.settings.sail_help")),
+			[] { return LyudText::Get(FString::Printf(TEXT("ui.settings.sail_help.%d"), FMath::Clamp(FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::SailHelp)), 0, 2))); },
+			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::SailHelp, Dir); })
+	];
+
+	// the page scrolls under its two buttons (the panel is at most 640 high)
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().FillHeight(1.f)
+		[
+			SNew(SScrollBox) + SScrollBox::Slot()[Box]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[MakeButton(LyudText::Get(TEXT("ui.settings.graphics")), [this] { Show(EScreen::Graphics); })]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[MakeButton(LyudText::Get(TEXT("ui.menu.back")), [this] { Back(); })];
 }
 
 TSharedRef<SWidget> SLyudGameMenu::MakeCycler(const FText& Label, TFunction<FText()> Value, TFunction<void(int32)> Step, TAttribute<EVisibility> Visible)

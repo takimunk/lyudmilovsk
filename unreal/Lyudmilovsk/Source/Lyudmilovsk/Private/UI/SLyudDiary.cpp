@@ -266,9 +266,16 @@ void SLyudDiarySpread::Construct(const FArguments& InArgs)
 		if (Spread.Part >= State->DiarySpreads + State->DaySpreads + State->PeopleSpreads)
 		{
 			const int32 B = Spread.Part - State->DiarySpreads - State->DaySpreads - State->PeopleSpreads;
-			if (B >= State->BookSpreads)
+			if (B >= State->BookSpreads + State->CollectionSpreads)
 			{
-				// last: the sets of stamps and what each gave
+				// last: what he read and what he heard at the counters
+				const int32 M = B - State->BookSpreads - State->CollectionSpreads;
+				L = MemoryPage(M * 2);
+				R = MemoryPage(M * 2 + 1);
+			}
+			else if (B >= State->BookSpreads)
+			{
+				// the sets of stamps and what each gave
 				L = CollectionsPage((B - State->BookSpreads) * 2);
 				R = CollectionsPage((B - State->BookSpreads) * 2 + 1);
 			}
@@ -440,7 +447,9 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsLeft()
 	else if (Def->Kind == ELyudItemKind::Feed || Def->Kind == ELyudItemKind::Food || Def->Slot == ELyudEquipSlot::Hand)
 	{
 		const bool bInHand = Inv->EquippedItem() == Id;
-		AddAction(bInHand ? TEXT("ui.use.unequip") : TEXT("ui.use.equip"), [WeakInv, WeakUI, Id, bInHand]
+		// a food comes up into the hand to be eaten there with the mouse (ULyudFoodSubsystem), so it says "eat" (docs/food.md)
+		const TCHAR* TakeKey = Def->Kind == ELyudItemKind::Food ? TEXT("ui.use.eat") : TEXT("ui.use.equip");
+		AddAction(bInHand ? TEXT("ui.use.unequip") : TakeKey, [WeakInv, WeakUI, Id, bInHand]
 		{
 			if (ULyudInventory* I = WeakInv.Get())
 			{
@@ -972,7 +981,39 @@ TSharedRef<SWidget> SLyudDiarySpread::PeoplePage(int32 PageIndex)
 
 namespace
 {
-	constexpr int32 CollectionsPerPage = 6;
+	// a set's head (title and count), its pieces two to a row (a box and the name or the hint beside it), its keepsake
+	constexpr float DiaryCollHeadSize = 30.f;
+	constexpr float DiaryCollPieceSize = 21.f;
+	constexpr float DiaryCollNoteSize = 23.f;
+	constexpr float DiaryCollBox = 18.f;
+	constexpr float DiaryCollBoxGap = 6.f;
+	constexpr float DiaryCollColGap = 14.f;
+	constexpr float DiaryCollRowGap = 4.f;
+
+	float DiaryCollRowWidth()
+	{
+		return PageW - 2.f * Margin - 28.f - 4.f;
+	}
+
+	float DiaryCollTextWidth()
+	{
+		return (DiaryCollRowWidth() - DiaryCollColGap) * 0.5f - DiaryCollBox - DiaryCollBoxGap - 2.f;
+	}
+
+	float DiaryCollTitleWidth()
+	{
+		return DiaryCollRowWidth() - 130.f;
+	}
+
+	FText DiaryCollTitle(const ULyudCityThings::FCollectionView& V, bool bGoingOn)
+	{
+		return bGoingOn ? LyudText::Get(TEXT("city.coll.page.more"), { FStringFormatArg(V.Title.ToString()) }) : V.Title;
+	}
+
+	FText DiaryCollKeepsake(const ULyudCityThings::FCollectionView& V)
+	{
+		return LyudText::Get(V.bRewarded ? TEXT("city.coll.page.reward") : TEXT("city.coll.page.promise"), { FStringFormatArg(V.Reward.ToString()) });
+	}
 }
 
 TSharedRef<SWidget> SLyudDiarySpread::CollectionsPage(int32 PageIndex)
@@ -1003,16 +1044,18 @@ TSharedRef<SWidget> SLyudDiarySpread::CollectionsPage(int32 PageIndex)
 	{
 		return Box;
 	}
-	for (const int32 I : State->CollectionPages[PageIndex])
+	for (const FLyudDiaryCollRun& Run : State->CollectionPages[PageIndex])
 	{
-		if (!State->Collections.IsValidIndex(I))
+		if (!State->Collections.IsValidIndex(Run.Set))
 		{
 			continue;
 		}
-		const ULyudCityThings::FCollectionView& V = State->Collections[I];
+		const ULyudCityThings::FCollectionView& V = State->Collections[Run.Set];
 		const uint32 Seed = SeedOf(V.Title.ToString());
 		const bool bBegun = V.Got > 0;
+		const bool bLastRun = Run.EndPiece >= V.Slots.Num();
 		TSharedRef<SVerticalBox> Card = SNew(SVerticalBox);
+		const FText Head = DiaryCollTitle(V, Run.FirstPiece > 0);
 		Card->AddSlot().AutoHeight()
 		[
 			SNew(SHorizontalBox)
@@ -1020,8 +1063,8 @@ TSharedRef<SWidget> SLyudDiarySpread::CollectionsPage(int32 PageIndex)
 			[
 				SNew(SBox).HAlign(HAlign_Left)
 				[
-					V.bRewarded ? Marked(Words(V.Title, 30.f, Ink, true, true), EMark::Underline, InkSoft, Seed)
-						: StaticCastSharedRef<SWidget>(Words(V.Title, 30.f, bBegun ? Ink : PencilFaint, bBegun, true))
+					V.bRewarded ? Marked(Words(Head, DiaryCollHeadSize, Ink, true, true), EMark::Underline, InkSoft, Seed)
+						: StaticCastSharedRef<SWidget>(Words(Head, DiaryCollHeadSize, bBegun ? Ink : PencilFaint, bBegun, true))
 				]
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(10, 0, 0, 0)
@@ -1029,34 +1072,110 @@ TSharedRef<SWidget> SLyudDiarySpread::CollectionsPage(int32 PageIndex)
 				Words(LyudText::Get(TEXT("city.coll.page.count"), { FStringFormatArg(V.Got), FStringFormatArg(V.Slots.Num()) }), 24.f, bBegun ? Pencil : PencilFaint)
 			]
 		];
-		// the slots: a box for every piece, the ones he has ticked
-		TSharedRef<SWrapBox> Slots = SNew(SWrapBox).PreferredSize(PageW - 2 * Margin - 28).InnerSlotPadding(FVector2D(5.f, 5.f));
-		for (int32 K = 0; K < V.Slots.Num(); ++K)
+		// the pieces, two to a row: a box (ticked when he has it) and the name, or the hint of one still missing
+		auto PieceCell = [&V, Seed](int32 K) -> TSharedRef<SWidget>
 		{
-			Slots->AddSlot()
-			[
-				SNew(SBox).WidthOverride(20.f).HeightOverride(20.f)
+			if (!V.Slots.IsValidIndex(K))
+			{
+				return SNew(SBox);
+			}
+			const bool bHasPiece = V.Slots[K];
+			const FText Label = V.Labels.IsValidIndex(K) ? V.Labels[K] : FText::GetEmpty();
+			return SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 3, DiaryCollBoxGap, 0)
 				[
-					SNew(SOverlay)
-					+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(EMark::Box).Color(V.Slots[K] ? Pencil : PencilFaint).Seed(Seed + (uint32)K * 2u + 2u).Thickness(1.4f)]
-					+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(EMark::Tick).Color(V.bRewarded ? Green : Ink).Seed(Seed + (uint32)K * 2u + 4u).Thickness(2.4f).Show(V.Slots[K])]
+					SNew(SBox).WidthOverride(DiaryCollBox).HeightOverride(DiaryCollBox)
+					[
+						SNew(SOverlay)
+						+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(EMark::Box).Color(bHasPiece ? Pencil : PencilFaint).Seed(Seed + (uint32)K * 2u + 2u).Thickness(1.4f)]
+						+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(EMark::Tick).Color(V.bRewarded ? Green : Ink).Seed(Seed + (uint32)K * 2u + 4u).Thickness(2.4f).Show(bHasPiece)]
+					]
 				]
+				+ SHorizontalBox::Slot().FillWidth(1.f)
+				[
+					SNew(SBox).WidthOverride(DiaryCollTextWidth())
+					[
+						Words(Label, DiaryCollPieceSize, bHasPiece ? Ink : PencilFaint, false, true)
+					]
+				];
+		};
+		TSharedRef<SVerticalBox> Pieces = SNew(SVerticalBox);
+		for (int32 K = Run.FirstPiece; K < Run.EndPiece; K += 2)
+		{
+			Pieces->AddSlot().AutoHeight().Padding(0, 0, 0, DiaryCollRowGap)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, DiaryCollColGap, 0)[PieceCell(K)]
+				+ SHorizontalBox::Slot().FillWidth(1.f)[K + 1 < Run.EndPiece ? PieceCell(K + 1) : StaticCastSharedRef<SWidget>(SNew(SBox))]
 			];
 		}
-		Card->AddSlot().AutoHeight().Padding(4, 6, 0, 4)[Slots];
-		if (!V.Reward.IsEmpty())
+		Card->AddSlot().AutoHeight().Padding(4, 6, 0, 4)[Pieces];
+		if (bLastRun && !V.Reward.IsEmpty())
 		{
 			Card->AddSlot().AutoHeight().Padding(4, 0, 0, 0)
 			[
-				Words(LyudText::Get(V.bRewarded ? TEXT("city.coll.page.reward") : TEXT("city.coll.page.promise"), { FStringFormatArg(V.Reward.ToString()) }),
-					23.f, V.bRewarded ? Green : PencilFaint, false, true)
+				Words(DiaryCollKeepsake(V), DiaryCollNoteSize, V.bRewarded ? Green : PencilFaint, false, true)
 			];
 		}
-		if (V.FreeDays > 0)
+		if (bLastRun && V.FreeDays > 0)
 		{
 			Card->AddSlot().AutoHeight().Padding(4, 0, 0, 0)[Words(LyudText::Get(TEXT("city.coll.page.free"), { FStringFormatArg(V.FreeDays) }), 22.f, Pencil)];
 		}
 		Box->AddSlot().AutoHeight().Padding(0, 6, 0, 12)[Card];
+	}
+	return Box;
+}
+
+// ------------------------------------------------------------------ memory: the texts read in town, the topics heard at the counters
+
+namespace
+{
+	constexpr float DiaryMemHeadSize = 28.f;
+	constexpr float DiaryMemBodySize = 25.f;
+
+	float DiaryMemTextWidth()
+	{
+		return PageW - 2.f * Margin - 28.f - 4.f;
+	}
+}
+
+TSharedRef<SWidget> SLyudDiarySpread::MemoryPage(int32 PageIndex)
+{
+	// «Прочитанное» first, then «Услышанное» on a page of its own
+	const bool bRead = PageIndex < State->ReadPages.Num();
+	const int32 At = bRead ? PageIndex : PageIndex - State->ReadPages.Num();
+	const TArray<TArray<int32>>& MemPages = bRead ? State->ReadPages : State->HeardPages;
+	const TArray<ULyudCityThings::FMemoryRow>& MemRows = bRead ? State->ReadRows : State->HeardRows;
+	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	if (!MemPages.IsValidIndex(At))
+	{
+		return Box;
+	}
+	if (At == 0)
+	{
+		Box->AddSlot().AutoHeight()[Title(LyudText::Get(bRead ? TEXT("city.mem.read.title") : TEXT("city.mem.heard.title")))];
+		Box->AddSlot().AutoHeight().Padding(0, 0, 0, 6)
+		[
+			Words(LyudText::Get(bRead ? TEXT("city.mem.read.sum") : TEXT("city.mem.heard.sum"),
+				{ FStringFormatArg(bRead ? State->ReadCount : State->HeardCount), FStringFormatArg(bRead ? State->ReadAll : State->HeardAll) }), 26.f, Pencil)
+		];
+		if (MemRows.Num() == 0)
+		{
+			Box->AddSlot().AutoHeight().Padding(0, 10, 0, 10)[Key(bRead ? TEXT("city.mem.read.empty") : TEXT("city.mem.heard.empty"), 28.f, PencilFaint, false, true)];
+		}
+	}
+	for (const int32 I : MemPages[At])
+	{
+		if (!MemRows.IsValidIndex(I))
+		{
+			continue;
+		}
+		const ULyudCityThings::FMemoryRow& Row = MemRows[I];
+		Box->AddSlot().AutoHeight().Padding(0, 6, 0, 2).HAlign(HAlign_Left)
+		[
+			Marked(Words(Row.Head, DiaryMemHeadSize, Ink, true), EMark::Underline, InkSoft, SeedOf(Row.Head.ToString()), 1.6f)
+		];
+		Box->AddSlot().AutoHeight().Padding(4, 0, 0, 8)[Words(Row.Body, DiaryMemBodySize, Ink, false, true)];
 	}
 	return Box;
 }
@@ -2122,7 +2241,8 @@ void SLyudDiaryScreen::PaginatePeople()
 
 void SLyudDiaryScreen::PaginateCollections()
 {
-	// six sets a page (the first has the title and the count); a set with many slots takes the room of two
+	// measured like «Дни» and «Прочитанное»: a set's head, then its pieces two to a row (each row as tall as its longer
+	// wrapped label), its keepsake after the last; a set that does not fit goes on over the page under its head again
 	State->Collections.Reset();
 	State->CollectionPages.Reset();
 	if (const ULyudCityThings* Things = ULyudCityThings::Get(Owner.Get()))
@@ -2130,18 +2250,114 @@ void SLyudDiaryScreen::PaginateCollections()
 		Things->CollectionViews(State->Collections);
 	}
 	State->CollectionPages.AddDefaulted();
-	int32 Used = 1;
+	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+	const FSlateFontInfo CollHeadFont = Hand(DiaryCollHeadSize, true), CollPieceFont = Hand(DiaryCollPieceSize), CollNoteFont = Hand(DiaryCollNoteSize);
+	const float CollHeadLineH = Measure->GetMaxCharacterHeight(CollHeadFont) * 1.02f;
+	const float CollPieceLineH = Measure->GetMaxCharacterHeight(CollPieceFont) * 1.02f;
+	const float CollNoteLineH = Measure->GetMaxCharacterHeight(CollNoteFont) * 1.02f;
+	// the first page has the title, the count of complete sets and (nothing begun) a line more
+	const float CollRoom0 = PageH - 96.f - 80.f - 170.f, CollRoom = PageH - 96.f - 80.f;
+	float Left = CollRoom0;
 	for (int32 I = 0; I < State->Collections.Num(); ++I)
 	{
-		const int32 Takes = State->Collections[I].Slots.Num() > 54 ? 2 : 1;
-		if (Used + Takes > CollectionsPerPage)
+		const ULyudCityThings::FCollectionView& V = State->Collections[I];
+		const int32 N = V.Slots.Num();
+		auto LabelLines = [&](int32 K)
 		{
-			State->CollectionPages.AddDefaulted();
-			Used = 0;
+			return V.Labels.IsValidIndex(K) ? WrappedLines(*Measure, V.Labels[K].ToString(), CollPieceFont, DiaryCollTextWidth()) : 1;
+		};
+		auto RowH = [&](int32 K)
+		{
+			const int32 Lines = FMath::Max(LabelLines(K), K + 1 < N ? LabelLines(K + 1) : 1);
+			return FMath::Max(Lines * CollPieceLineH, DiaryCollBox + 3.f) + DiaryCollRowGap;
+		};
+		float TailH = 0.f;
+		if (!V.Reward.IsEmpty())
+		{
+			TailH += WrappedLines(*Measure, DiaryCollKeepsake(V).ToString(), CollNoteFont, DiaryCollRowWidth()) * CollNoteLineH;
 		}
-		State->CollectionPages.Last().Add(I);
-		Used += Takes;
+		if (V.FreeDays > 0)
+		{
+			TailH += CollNoteLineH;
+		}
+		int32 K = 0;
+		for (;;)
+		{
+			const float HeadH = WrappedLines(*Measure, DiaryCollTitle(V, K > 0).ToString(), CollHeadFont, DiaryCollTitleWidth()) * CollHeadLineH
+				+ 6.f + 10.f + 18.f;   // the rows' and the card's padding
+			const float FirstH = K < N ? RowH(K) + (K + 2 >= N ? TailH : 0.f) : TailH;
+			if (HeadH + FirstH > Left && State->CollectionPages.Last().Num() > 0)
+			{
+				State->CollectionPages.AddDefaulted();
+				Left = CollRoom;
+			}
+			FLyudDiaryCollRun& Run = State->CollectionPages.Last().AddDefaulted_GetRef();
+			Run.Set = I;
+			Run.FirstPiece = K;
+			Left -= HeadH;
+			while (K < N)
+			{
+				const float H = RowH(K) + (K + 2 >= N ? TailH : 0.f);
+				if (H > Left && K > Run.FirstPiece)
+				{
+					break;
+				}
+				Left -= H;
+				K += 2;
+			}
+			K = FMath::Min(K, N);
+			Run.EndPiece = K;
+			if (K >= N)
+			{
+				if (N == 0)
+				{
+					Left -= TailH;
+				}
+				break;
+			}
+			// the rest of the set on the next page
+			State->CollectionPages.AddDefaulted();
+			Left = CollRoom;
+		}
 	}
+}
+
+void SLyudDiaryScreen::PaginateMemory()
+{
+	// each list from a page of its own: the title and the count first, then the rows as a page takes them (head + wrapped body)
+	State->ReadRows.Reset();
+	State->HeardRows.Reset();
+	State->ReadPages.Reset();
+	State->HeardPages.Reset();
+	State->ReadCount = State->ReadAll = State->HeardCount = State->HeardAll = 0;
+	if (const ULyudCityThings* Things = ULyudCityThings::Get(Owner.Get()))
+	{
+		Things->ReadViews(State->ReadRows, State->ReadCount, State->ReadAll);
+		Things->HeardViews(State->HeardRows, State->HeardCount, State->HeardAll);
+	}
+	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+	const FSlateFontInfo HeadFont = Hand(DiaryMemHeadSize, true), BodyFont = Hand(DiaryMemBodySize);
+	const float LineH = Measure->GetMaxCharacterHeight(BodyFont) * 1.02f;
+	const float HeadH = Measure->GetMaxCharacterHeight(HeadFont) + 8.f;
+	const float Room0 = PageH - 96.f - 80.f - 110.f, Room = PageH - 96.f - 80.f;
+	auto Lay = [&](const TArray<ULyudCityThings::FMemoryRow>& MemRows, TArray<TArray<int32>>& MemPages)
+	{
+		MemPages.AddDefaulted();
+		float Left = Room0;
+		for (int32 I = 0; I < MemRows.Num(); ++I)
+		{
+			const float H = HeadH + WrappedLines(*Measure, MemRows[I].Body.ToString(), BodyFont, DiaryMemTextWidth()) * LineH + 8.f;
+			if (H > Left && MemPages.Last().Num())
+			{
+				MemPages.AddDefaulted();
+				Left = Room;
+			}
+			MemPages.Last().Add(I);
+			Left -= H;
+		}
+	};
+	Lay(State->ReadRows, State->ReadPages);
+	Lay(State->HeardRows, State->HeardPages);
 }
 
 void SLyudDiaryScreen::PaginateQuotes()
@@ -2241,12 +2457,15 @@ void SLyudDiaryScreen::Rebuild()
 	State->BookSpreads = BookSpreads;
 	PaginateCollections();
 	const int32 CollectionSpreads = FMath::Max(1, (State->CollectionPages.Num() + 1) / 2);
+	State->CollectionSpreads = CollectionSpreads;
+	PaginateMemory();
+	const int32 MemorySpreads = FMath::Max(1, (State->ReadPages.Num() + State->HeardPages.Num() + 1) / 2);
 	const int32 BirdSpreads = FMath::Max(1, (State->BirdPages.Num() + State->FriendPages.Num() + 1) / 2);
 	const FLyudDiarySpread Was = Spreads.IsValidIndex(Current) ? Spreads[Current] : FLyudDiarySpread();
 	Spreads.Reset();
 	Spreads.Add({ ESection::Things, 0 });
 	Spreads.Add({ ESection::Quests, 0 });
-	for (int32 P = 0; P < DiarySpreads + State->DaySpreads + PeopleSpreads + BookSpreads + CollectionSpreads; ++P)
+	for (int32 P = 0; P < DiarySpreads + State->DaySpreads + PeopleSpreads + BookSpreads + CollectionSpreads + MemorySpreads; ++P)
 	{
 		Spreads.Add({ ESection::Diary, P });
 	}

@@ -1,0 +1,11 @@
+{
+ "id": "chalk",
+ "kind": "sfx",
+ "file": "audio/sfx/city/chalk_03.wav",
+ "generator": "tools/festival_sounds.py",
+ "seed": 6203,
+ "seconds": 2.5,
+ "sha256": "4568e394f8886a8cffc4318f93a3d2a0fe019c65866c3763a23f87b363f9c7dc",
+ "loop": false,
+ "license": "Procedural (tools/festival_sounds.py); released by the project under CC BY 4.0."
+}

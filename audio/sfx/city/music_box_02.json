@@ -1,0 +1,11 @@
+{
+ "id": "music_box",
+ "kind": "sfx",
+ "file": "audio/sfx/city/music_box_02.wav",
+ "generator": "tools/festival_sounds.py",
+ "seed": 6802,
+ "seconds": 7.0,
+ "sha256": "6e3f09a84b6d41820ae0f6f77d77004382fdcca70b82362a2167f095cdf45667",
+ "loop": false,
+ "license": "Procedural (tools/festival_sounds.py); released by the project under CC BY 4.0."
+}

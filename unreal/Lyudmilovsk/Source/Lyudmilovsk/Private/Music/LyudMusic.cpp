@@ -1044,6 +1044,55 @@ void ULyudMusic::LogProgram(int32 DaysAhead) const
 	}
 }
 
+bool ULyudMusic::ProgrammePage(FText& Out) const
+{
+	if (!Model || !bLoaded || !Facts)
+	{
+		return false;
+	}
+	using namespace LyudMusicImpl;
+	// the broadcasting day runs from the sign-on at six: what starts before six (the sign-off at one) closes the list
+	constexpr int32 ProgDayStartMin = 6 * 60;
+	const int32 ProgWeekday = Weekday();
+	TArray<int32> ProgOrder;
+	for (int32 I = 0; I < (int32)Model->Schedule.size(); ++I)
+	{
+		if (Model->Schedule[(size_t)I].DaysMask & (1 << ProgWeekday))
+		{
+			ProgOrder.Add(I);
+		}
+	}
+	if (ProgOrder.Num() == 0)
+	{
+		return false;
+	}
+	ProgOrder.StableSort([this](int32 A, int32 B)
+	{
+		return (Model->Schedule[(size_t)A].AtMin + 1440 - ProgDayStartMin) % 1440 < (Model->Schedule[(size_t)B].AtMin + 1440 - ProgDayStartMin) % 1440;
+	});
+	FString Body = LyudText::Get(TEXT("music.radio.prog.head"), { FStringFormatArg(LyudText::Get(TEXT("music.radio.name")).ToString()) }).ToString();
+	for (const int32 I : ProgOrder)
+	{
+		const LyudMusic::FSegment& Seg = Model->Schedule[(size_t)I];
+		// a holiday's music hours are its own broadcast (as the air says, MusicModel.h Lay)
+		std::string ShowKey = Seg.Kind == LyudMusic::EKind::Music && !Facts->Festival.empty() ? std::string("music.radio.show.festival") : Seg.Show;
+		if (ShowKey.empty())
+		{
+			ShowKey = std::string("music.radio.prog.") + LyudMusic::KindName(Seg.Kind);
+		}
+		Body += TEXT("\n") + LyudText::Get(TEXT("music.radio.prog.line"),
+			{ FStringFormatArg(Str(LyudMusic::FModel::Clock(Seg.AtMin * 60.0))), FStringFormatArg(LyudText::Get(Str(ShowKey)).ToString()) }).ToString();
+	}
+	// the hero's own request, read tonight (posted on an earlier day: the show the day after the card went in)
+	if (Model->Request.Valid() && Model->Request.PostedDay < Today() && Model->Request.Track >= 0 && Model->Request.Track < (int)Model->Tracks.size())
+	{
+		Body += TEXT("\n\n") + LyudText::Get(TEXT("music.radio.prog.mine"),
+			{ FStringFormatArg(LyudText::Get(Str(Model->Tracks[(size_t)Model->Request.Track].Title)).ToString()) }).ToString();
+	}
+	Out = FText::FromString(Body);
+	return true;
+}
+
 void ULyudMusic::GiveAllRecords()
 {
 	ULyudInventory* Inv = ULyudInventory::Get(this);

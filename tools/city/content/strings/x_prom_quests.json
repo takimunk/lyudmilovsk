@@ -1,0 +1,188 @@
+{
+ "_doc": "The promenade's small quests (x_prom_quests.json): quest.<id>.title|desc|done, quest.<id>.<stage>.log, quest.<id>.<objective>.obj.",
+ "quest.prom_good_news.title": {
+  "ru": "Стрижка за новость",
+  "en": "A haircut for news",
+  "ja": "ニュースで散髪"
+ },
+ "quest.prom_good_news.desc": {
+  "ru": "В книге записи у парикмахера на набережной мелко приписано: «Бесплатно тому, кто принесёт хорошую новость».",
+  "en": "In the appointment book at the barber's on the promenade, in fine ink: \"Free to anyone who brings good news.\"",
+  "ja": "海岸通りの床屋の予約帳に、小さな字で「よい知らせを持ってきた人は無料」と書いてある。"
+ },
+ "quest.prom_good_news.paper.log": {
+  "ru": "Хорошие новости пишут в газете. Свежая лежит у киосков, бери сколько надо.",
+  "en": "Good news is printed in the paper. A fresh one lies by the kiosks, take as many as you need.",
+  "ja": "よい知らせは新聞に載っている。売店のそばに今日の新聞が置いてあって、自由に取れる。"
+ },
+ "quest.prom_good_news.news.log": {
+  "ru": "В газете нашлось: пельменная и чебуречная наконец помирились. Чем не хорошая новость? Рассказать парикмахеру.",
+  "en": "Found it in the paper: the dumpling bar and the pasty bar have made peace at last. Good news if anything is. Tell the barber.",
+  "ja": "新聞に載っていた。ペリメニ屋とチェブレキ屋がついに仲直りしたそうだ。これ以上のよい知らせはない。床屋に話そう。"
+ },
+ "quest.prom_good_news.chair.log": {
+  "ru": "Парикмахер дослушал, засмеялся и кивнул на кресло: «Садись. Сегодня за счёт новостей».",
+  "en": "The barber heard me out, laughed and nodded at the chair: \"Sit down. Today the news is paying.\"",
+  "ja": "床屋は最後まで聞いて笑い、椅子をあごで示した。「座りな。今日はニュースのおごりだ」"
+ },
+ "quest.prom_good_news.take.obj": {
+  "ru": "Взять свежую газету у киоска",
+  "en": "Take a fresh paper at a kiosk",
+  "ja": "売店で今日の新聞を取る"
+ },
+ "quest.prom_good_news.paper.obj": {
+  "ru": "Газета в кармане",
+  "en": "The paper in the pocket",
+  "ja": "新聞をポケットに"
+ },
+ "quest.prom_good_news.tell.obj": {
+  "ru": "Рассказать новость парикмахеру",
+  "en": "Tell the barber the news",
+  "ja": "床屋に知らせを話す"
+ },
+ "quest.prom_good_news.cut.obj": {
+  "ru": "Сесть в кресло и постричься",
+  "en": "Sit in the chair for a haircut",
+  "ja": "椅子に座って髪を切ってもらう"
+ },
+ "quest.prom_good_news.done": {
+  "ru": "Деньги за стрижку мастер сунул мне обратно в карман: «Новость была хорошая. Приходи ещё, только с новой». В книге записи появилась третья бесплатная стрижка.",
+  "en": "The barber pushed the money for the haircut back into my pocket: \"It was good news. Come again, only with a new one.\" The appointment book has its third free haircut now.",
+  "ja": "床屋は散髪代を僕のポケットに押し戻した。「いい知らせだった。また来な、今度は新しいのを持って」予約帳に三人目の無料の散髪が書き込まれた。"
+ },
+ "quest.prom_double_cream.title": {
+  "ru": "Двойная сметана",
+  "en": "Double sour cream",
+  "ja": "サワークリーム大盛り"
+ },
+ "quest.prom_double_cream.desc": {
+  "ru": "Под банкой с чаевыми в пельменной записка: «Кто пять раз из пяти попадёт тестом в таз, тому в субботу двойная сметана». Подписано: «повар, который проиграл».",
+  "en": "Under the tips jar at the dumpling bar, a note: \"Whoever lands the dough in the basin five times out of five gets double sour cream on Saturday.\" Signed: \"the cook who lost\".",
+  "ja": "ペリメニ屋のチップの瓶の下にメモがある。「生地を五回中五回たらいに入れた人には、土曜にサワークリーム大盛り」署名は「負けた料理人」。"
+ },
+ "quest.prom_double_cream.pinch.log": {
+  "ru": "Сначала почувствовать тесто: слепить хотя бы один пельмень у доски.",
+  "en": "First get the feel of the dough: pinch at least one dumpling at the board.",
+  "ja": "まずは生地に慣れること。台でペリメニをひとつ包んでみよう。"
+ },
+ "quest.prom_double_cream.toss.log": {
+  "ru": "Тесто знакомое, теперь к тазу. Пять бросков, и ни одного мимо.",
+  "en": "The dough and I have met; now to the basin. Five throws and not one wide.",
+  "ja": "生地には慣れた。次はたらいだ。五回投げて、一度も外さないこと。"
+ },
+ "quest.prom_double_cream.claim.log": {
+  "ru": "Пять из пяти! Теперь сказать повару, что спор проигран честно.",
+  "en": "Five out of five! Now tell the cook the bet was lost fair and square.",
+  "ja": "五回中五回！料理人に、賭けは正々堂々負けだと伝えよう。"
+ },
+ "quest.prom_double_cream.pinch.obj": {
+  "ru": "Слепить пельмень",
+  "en": "Pinch a dumpling",
+  "ja": "ペリメニを包む"
+ },
+ "quest.prom_double_cream.five.obj": {
+  "ru": "Пять раз из пяти попасть тестом в таз",
+  "en": "Land the dough in the basin five times out of five",
+  "ja": "生地を五回中五回たらいに入れる"
+ },
+ "quest.prom_double_cream.cook.obj": {
+  "ru": "Сказать повару",
+  "en": "Tell the cook",
+  "ja": "料理人に伝える"
+ },
+ "quest.prom_double_cream.done": {
+  "ru": "Повар хмыкнул, отсчитал двенадцать пельменей, подумал и добавил тринадцатый. Сметаны положил две ложки с горкой: «До субботы долго, а спор есть спор».",
+  "en": "The cook grunted, counted out twelve dumplings, thought, and added a thirteenth. Two heaped spoons of sour cream: \"Saturday's a long way off, and a bet's a bet.\"",
+  "ja": "料理人は鼻を鳴らしてペリメニを十二個数え、少し考えて十三個目を足した。サワークリームは山盛り二杯。「土曜まではまだ遠い。賭けは賭けだ」"
+ },
+ "quest.prom_recount.title": {
+  "ru": "Перепроверка",
+  "en": "The recount",
+  "ja": "やり直し"
+ },
+ "quest.prom_recount.desc": {
+  "ru": "На доске лиги в пивбаре мелом: рыбаки требуют перепроверки, бармен, мол, сам кидал. Бармен к рыбакам не пойдёт — гордость.",
+  "en": "On the league board at the beer bar, in chalk: the fishermen demand a recount, because the bartender threw himself. The bartender won't go to the fishermen; pride.",
+  "ja": "ビアバーのリーグ表にチョークで、漁師たちがやり直しを求めているとある。バーテンが自分で投げたからだ。バーテンはプライドがあって漁師のところへは行かない。"
+ },
+ "quest.prom_recount.fish.log": {
+  "ru": "Сходить в рыбный магазин на набережной и узнать, что скажут рыбаки. Рыбный работает с утра и до трёх.",
+  "en": "Go to the fish shop on the promenade and hear what the fishermen say. The fish shop is open from morning till three.",
+  "ja": "海岸通りの魚屋へ行って、漁師たちの言い分を聞こう。魚屋は朝から三時まで。"
+ },
+ "quest.prom_recount.back.log": {
+  "ru": "Рыбаки согласны на ответный матч в субботу и велели отнести бармену воблу, «чтобы помнил вкус поражения». Пивбар открывается в два.",
+  "en": "The fishermen agree to a return match on Saturday and told me to take the bartender a dried roach, \"so he remembers the taste of defeat\". The beer bar opens at two.",
+  "ja": "漁師たちは土曜の再戦を受けて、バーテンに干し魚を持っていけと言った。「負けの味を忘れないように」だそうだ。ビアバーは二時に開く。"
+ },
+ "quest.prom_recount.monger.obj": {
+  "ru": "Поговорить с рыбником",
+  "en": "Talk to the fishmonger",
+  "ja": "魚屋と話す"
+ },
+ "quest.prom_recount.roach.obj": {
+  "ru": "Вобла для бармена",
+  "en": "A dried roach for the bartender",
+  "ja": "バーテンへの干し魚"
+ },
+ "quest.prom_recount.roach2.obj": {
+  "ru": "Вобла в кармане",
+  "en": "The roach in the pocket",
+  "ja": "干し魚をポケットに"
+ },
+ "quest.prom_recount.bar.obj": {
+  "ru": "Передать ответ бармену",
+  "en": "Give the bartender the answer",
+  "ja": "バーテンに返事を伝える"
+ },
+ "quest.prom_recount.done": {
+  "ru": "Бармен понюхал воблу, хмыкнул и дописал мелом: «Суббота. Ответный матч. Судья нейтральный». Нейтральным, похоже, буду я. «Байкал» мне налили за счёт заведения.",
+  "en": "The bartender sniffed the roach, grunted and chalked underneath: \"Saturday. Return match. Neutral referee.\" The neutral one, it seems, will be me. My Baikal was on the house.",
+  "ja": "バーテンは干し魚のにおいをかいで鼻を鳴らし、チョークで書き足した。「土曜、再戦。審判は中立」中立なのはどうやら僕らしい。バイカルは店のおごりだった。"
+ },
+ "quest.prom_postcard.title": {
+  "ru": "Открытка на вертушку",
+  "en": "A card for the rack",
+  "ja": "回転ラックに一枚"
+ },
+ "quest.prom_postcard.desc": {
+  "ru": "Открытки на вертушке в сувенирной хозяйка выпросила у гостей: Ялта, Байкал, Тбилиси. Из самого Людмиловска нет ни одной.",
+  "en": "The owner of the souvenir shop coaxed the postcards on her rack out of guests: Yalta, Baikal, Tbilisi. Not one from Lyudmilovsk itself.",
+  "ja": "土産物屋の回転ラックの絵はがきは、店主が客からもらったものだ。ヤルタ、バイカル、トビリシ。リュドミロフスクからのものは一枚もない。"
+ },
+ "quest.prom_postcard.card.log": {
+  "ru": "Нужна открытка, а вместо почтового штемпеля сойдёт штамп «Спички» у табачного киоска на остановке.",
+  "en": "I need a postcard, and the \"Matches\" stamp at the tobacco kiosk by the bus stop will do for a postmark.",
+  "ja": "絵はがきが一枚いる。消印の代わりには、バス停のたばこ売店にある「マッチ」のスタンプがちょうどいい。"
+ },
+ "quest.prom_postcard.rack.log": {
+  "ru": "Открытка со штемпелем готова. Отнести хозяйке сувенирной.",
+  "en": "The postcard has its postmark. Take it to the owner of the souvenir shop.",
+  "ja": "消印つきの絵はがきができた。土産物屋の店主に届けよう。"
+ },
+ "quest.prom_postcard.card.obj": {
+  "ru": "Открытка в кармане",
+  "en": "A postcard in the pocket",
+  "ja": "絵はがきをポケットに"
+ },
+ "quest.prom_postcard.stamp.obj": {
+  "ru": "Штамп у киоска на остановке",
+  "en": "The stamp at the bus-stop kiosk",
+  "ja": "バス停の売店でスタンプを押す"
+ },
+ "quest.prom_postcard.card2.obj": {
+  "ru": "Открытка со штемпелем",
+  "en": "The postmarked card",
+  "ja": "消印つきの絵はがき"
+ },
+ "quest.prom_postcard.seller.obj": {
+  "ru": "Отдать хозяйке сувенирной",
+  "en": "Give it to the souvenir shop's owner",
+  "ja": "土産物屋の店主に渡す"
+ },
+ "quest.prom_postcard.done": {
+  "ru": "Хозяйка поставила мою открытку на вертушку между Ялтой и Байкалом. На обороте я написал: «Привет из Людмиловска! Здесь ветер». Теперь вертушка скрипит и нашим ветром тоже.",
+  "en": "The owner put my card on the rack between Yalta and Baikal. On the back I wrote: \"Greetings from Lyudmilovsk! There's wind here.\" Now the rack squeaks with our wind too.",
+  "ja": "店主は僕の絵はがきをヤルタとバイカルの間に挿した。裏には「リュドミロフスクより。ここは風が吹いています」と書いた。これでラックはこの町の風でもきしむ。"
+ }
+}

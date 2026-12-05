@@ -1,0 +1,9 @@
+{
+ "_doc": "The real night sky seen with the naked eye (docs/sky_events.md, ALyudSkyEvents in Private/Sky/LyudSkyEvents.cpp): the collection \"night_sky\" (its stamps come from the code: the first shooting star, five of a shower in one night, a satellite followed across the sky, two planets side by side) and the quest \"Falling stars\" (events observe meteor|shower|satellite|conjunction from ALyudSkyEvents). Words: strings/sky_events.json.",
+ "collections": {
+  "night_sky": {"title": "city.coll.night_sky.title", "by": "ALyudSkyEvents (Private/Sky/LyudSkyEvents.cpp): seen outdoors at night, not found in town", "code": ["unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Sky/LyudSkyEvents.cpp"], "pieces": ["meteor", "shower", "satellite", "conjunction"]}
+ },
+ "quests": [
+  {"id": "falling_stars", "kind": "side", "start_on": {"event": "observe", "target": "meteor"}, "stages": [{"id": "count", "objectives": [{"id": "stars", "event": "observe", "target": "meteor", "need": 10}]}, {"id": "slow", "objectives": [{"id": "sat", "event": "observe", "target": "satellite"}], "reward": {"rubles": 30}}]}
+ ]
+}

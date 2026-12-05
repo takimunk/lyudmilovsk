@@ -1180,6 +1180,21 @@ void UBirdLifeSubsystem::AddMorsel(int32 MorselId, FVector Location, bool bFish)
 	}
 }
 
+void UBirdLifeSubsystem::RemoveMorsel(int32 MorselId)
+{
+	if (LyudBirds::FHabits* H = Sim ? Sim->Habits() : nullptr)
+	{
+		for (size_t I = 0; I < H->Morsels.size(); I++)
+		{
+			if (H->Morsels[I].Id == MorselId)
+			{
+				H->Morsels.erase(H->Morsels.begin() + I);
+				return;
+			}
+		}
+	}
+}
+
 void UBirdLifeSubsystem::ClearMorsels()
 {
 	if (LyudBirds::FHabits* H = Sim ? Sim->Habits() : nullptr)

@@ -108,8 +108,9 @@ public:
 	/** The player's trip: from, to (-1 none). */
 	UFUNCTION(BlueprintPure, Category = "Transport") bool PlayerTrip(int32& From, int32& To) const;
 
-	/** Opens the route diagram full screen; FromStation >= 0: the call panel of that station (pick where to go). */
-	UFUNCTION(BlueprintCallable, Category = "Transport") void OpenDiagram(int32 FromStation = -1);
+	/** Opens the route diagram full screen; FromStation >= 0: the call panel of that station (pick where to go). Caption:
+	 *  an optional line shown on the diagram's panel over the map (kiosk 5's wall diagram); it closes with the screen. */
+	UFUNCTION(BlueprintCallable, Category = "Transport") void OpenDiagram(int32 FromStation = -1, const FText& Caption = FText::GetEmpty());
 	UFUNCTION(BlueprintCallable, Category = "Transport") void CloseDiagram();
 	UFUNCTION(BlueprintPure, Category = "Transport") bool IsDiagramOpen() const { return Screen.IsValid(); }
 

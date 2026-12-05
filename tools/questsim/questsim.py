@@ -155,6 +155,14 @@ class Tree:
         for text in self.cpp.values():
             for tgt in re.findall(r'Notify\([^;]*?TEXT\("do"\),\s*TEXT\("([a-z_]+)"\)', text):
                 self.act_events.setdefault('do', set()).add(low(tgt))
+        # ... or through a helper that adds a prefix: ULyudAtonLab::Report(const TCHAR* What) sends do "aton_" + What, and
+        # its callers pass the rest (Report(TEXT("scope")), Report(Shell, TEXT("login")); docs/aton_lab.md "Quests")
+        for text in self.cpp.values():
+            for fn, prefix in re.findall(r'::(\w+)\(const TCHAR\* \w+\)\s*\{[^}]*?Notify\([^;]*?TEXT\("do"\),\s*'
+                                         r'FString\(TEXT\("([a-z_]+)"\)\)\s*\+', text):
+                for other in self.cpp.values():
+                    for tgt in re.findall(r'\b%s\((?:\w+,\s*)?TEXT\("([a-z0-9_]+)"\)\)' % fn, other):
+                        self.act_events.setdefault('do', set()).add(low(prefix + tgt))
         self.scenes = self.opt_json('UI', 'quest_scenes.json')
         cmds = set()
         for text in self.cpp.values():

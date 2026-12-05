@@ -499,8 +499,54 @@ void ULyudReading::StepSlow()
 
 // ------------------------------------------------------------------------------------------------ advice, the paper
 
+bool ULyudReading::IsClubBook(const FString& Work) const
+{
+	return Club && Club->IsClubBook(LyudReadingImpl::Std(Work));
+}
+
+FString ULyudReading::StandInKey(const FString& Work, const FString& Lang) const
+{
+	ULyudBooks* Books = ULyudBooks::Get(GetWorld());
+	if (!Books)
+	{
+		return FString();
+	}
+	return LyudReadingImpl::Str(LyudReading::FClub::StandInBy(LyudReadingImpl::Std(Work), LyudReadingImpl::Std(Lang),
+		[Books](const std::string& Key) { return Books->Find(LyudReadingImpl::Str(Key)) != nullptr; }));
+}
+
+FText ULyudReading::StandInNote(const FString& Work, bool bShort) const
+{
+	if (!IsClubBook(Work))
+	{
+		return FText::GetEmpty();
+	}
+	const FString& UiLang = LyudText::Language();
+	const FString Key = StandInKey(Work, UiLang);
+	FString KeyLang, KeyWork;
+	if (Key.IsEmpty() || !Key.Split(TEXT("/"), &KeyLang, &KeyWork) || KeyLang == UiLang)
+	{
+		return FText::GetEmpty();
+	}
+	const FString LangIn = LyudText::Get(TEXT("reading.lang_in.") + KeyLang).ToString();
+	return LyudText::Get(bShort ? TEXT("reading.desk.stand_in_short") : TEXT("reading.desk.stand_in"), { FStringFormatArg(LangIn) });
+}
+
 FText ULyudReading::Advice() const
 {
+	FString Pick;
+	const FText Line = AdviceLine(Pick);
+	const FText StandInLine = Pick.IsEmpty() ? FText::GetEmpty() : StandInNote(Pick);
+	if (StandInLine.IsEmpty())
+	{
+		return Line;
+	}
+	return LyudText::Get(TEXT("reading.desk.two_lines"), { FStringFormatArg(Line.ToString()), FStringFormatArg(StandInLine.ToString()) });
+}
+
+FText ULyudReading::AdviceLine(FString& OutWork) const
+{
+	OutWork.Reset();
 	ULyudBooks* Books = ULyudBooks::Get(GetWorld());
 	if (!Books || !Club)
 	{
@@ -522,6 +568,7 @@ FText ULyudReading::Advice() const
 	{
 		return FText::GetEmpty();
 	}
+	OutWork = Pick;
 	// why: the book he liked that leads to it, else the club's month, else a first pick
 	for (const std::string& F : Finished)
 	{
@@ -626,11 +673,12 @@ void ULyudReading::DevFinishMonthBook()
 	{
 		return;
 	}
-	const FString Key = (Books->Find(LyudText::Language() + TEXT("/") + Work) ? LyudText::Language() : FString(TEXT("en"))) + TEXT("/") + Work;
-	if (!Books->Find(Key))
+	// the text the desk lends in the UI's language (a stand-in for a club book with no translation into it)
+	const FString Key = StandInKey(Work, LyudText::Language());
+	if (Key.IsEmpty())
 	{
 		// the texts are not fetched on this machine: mark the work read all the same
-		Books->FinishedKeys.AddUnique(Key);
+		Books->FinishedKeys.AddUnique(TEXT("en/") + Work);
 		return;
 	}
 	Books->MarkFinished(Key);

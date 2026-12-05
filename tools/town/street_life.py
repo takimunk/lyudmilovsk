@@ -72,6 +72,9 @@ ACTIVITIES_ROWS = [
 ACT_IDS = [json.loads(r)["id"] for r in ACTIVITIES_ROWS]
 # the likes this script gives (a share of those who would anyway)
 OWN_LIKES = ("granny_bench", "yard_dominoes", "buy_kvass", "buy_icecream")
+# likes of activities the game never had, left in townsfolk.json by an older town_life.py (PeopleSim matches likes by
+# activity id, so they only weighed nothing): dropped here, since a fresh town_life.py run would reshuffle the town
+DEAD_LIKES = ("play_town_club",)
 
 ROLE = {
     "kvass": {"ru": ("продавец кваса", "продавщица кваса"), "en": ("kvass seller", "kvass seller"), "ja": ("クワス売り", "クワス売り")},
@@ -303,7 +306,7 @@ def duty(act, place, hours, days, role=None):
 
 def strip_own(p):
     p["duties"] = [d for d in p.get("duties", []) if d.get("activity") not in ACT_IDS]
-    for k in OWN_LIKES:
+    for k in OWN_LIKES + DEAD_LIKES:
         p.get("likes", {}).pop(k, None)
 
 

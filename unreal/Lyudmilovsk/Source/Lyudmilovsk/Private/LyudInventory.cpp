@@ -471,11 +471,22 @@ namespace
 			D.Add(I);
 		}
 		// finds: what the crows, jackdaws and jays drop, hide or bring the player (UCorvidLifeSubsystem, docs/corvids.md)
-		for (const TCHAR* Find : { TEXT("find_acorn"), TEXT("find_hazelnut"), TEXT("find_walnut"), TEXT("find_pinecone"), TEXT("find_mussel"),
-			TEXT("find_bottlecap"), TEXT("find_foil"), TEXT("find_ring"), TEXT("find_button"), TEXT("find_coin"), TEXT("find_key"), TEXT("find_seaglass") })
+		for (const TCHAR* Find : { TEXT("find_pinecone"), TEXT("find_bottlecap"), TEXT("find_foil"), TEXT("find_ring"),
+			TEXT("find_button"), TEXT("find_coin"), TEXT("find_key"), TEXT("find_seaglass") })
 		{
 			FLyudItemDef I;
 			I.Id = Find;
+			I.Radius = 1.5f;
+			D.Add(I);
+		}
+		// the edible finds are a bird's feed: held in the hand, offered on the palm (F) or thrown down (G), one find a handful
+		// (who likes them: Content/BirdsData/feeds.json; a gift of a few, so feeding stays as it was, docs/bird_taming.md)
+		for (const TCHAR* FindFeed : { TEXT("find_acorn"), TEXT("find_hazelnut"), TEXT("find_walnut"), TEXT("find_mussel") })
+		{
+			FLyudItemDef I;
+			I.Id = FindFeed;
+			I.Kind = ELyudItemKind::Feed;
+			I.Slot = ELyudEquipSlot::Hand;
 			I.Radius = 1.5f;
 			D.Add(I);
 		}

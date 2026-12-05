@@ -1,0 +1,11 @@
+{
+ "id": "bonfire_loop",
+ "kind": "sfx",
+ "file": "audio/sfx/festival/bonfire_loop_01.wav",
+ "generator": "tools/festival_sounds.py",
+ "seed": 5301,
+ "seconds": 10.0,
+ "sha256": "16215803fbb0f22c09cf08db920f7b34a6a9120b6886f4c6c72fcd9e3e929da1",
+ "loop": true,
+ "license": "Procedural (tools/festival_sounds.py); released by the project under CC BY 4.0."
+}

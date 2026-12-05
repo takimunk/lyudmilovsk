@@ -529,13 +529,6 @@
      "k": "city.cm.sam.2",
      "h": [
       12,
-      22
-     ]
-    },
-    {
-     "k": "city.cm.sam.3",
-     "h": [
-      22,
       6
      ]
     },
@@ -547,7 +540,8 @@
      ]
     }
    ],
-   "collect": "commune_corners/tea"
+   "collect": "commune_corners/tea",
+   "closed": "cm_samovar_closed"
   },
   "cm_dominoes": {
    "like": "dominoes",
@@ -685,18 +679,12 @@
     {
      "h": [
       12,
-      19
-     ],
-     "k": "city.cm.bread.2"
-    },
-    {
-     "h": [
-      19,
       6
      ],
-     "k": "city.cm.bread.3"
+     "k": "city.cm.bread.2"
     }
-   ]
+   ],
+   "closed": "cm_bread_closed"
   },
   "cm_pullup": {
    "like": "look_misc",
@@ -755,6 +743,40 @@
       "commune_corners",
       8
      ]
+    }
+   ]
+  },
+  "cm_bread_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "h": [
+      19,
+      6
+     ],
+     "k": "city.cm.bread.3"
+    },
+    {
+     "k": "city.cm.closed.bread"
+    }
+   ]
+  },
+  "cm_samovar_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.cm.sam.3",
+     "h": [
+      22,
+      6
+     ]
+    },
+    {
+     "k": "city.cm.closed.machine"
     }
    ]
   }

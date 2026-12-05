@@ -10,6 +10,7 @@
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "People/PeopleLife.h"
+#include "People/TownTalk.h"
 #include "Plants/GameCalendar.h"
 #include "Sea/LyudSwim.h"
 #include "UI/LyudQuests.h"
@@ -177,6 +178,70 @@ namespace LyudCruiseImpl
 		return true;
 	}
 
+	/** The town's bark event a programme event raises among the passengers about the hero (docs/ship.md "People",
+	 *  tools/barks/lines/18_cruise.txt): she casts off, an island comes alongside, she anchors back on the roads. None: none. */
+	static FName CruiseBarkEventFor(const FString& InEventId)
+	{
+		if (InEventId == TEXT("departure"))
+		{
+			return FName(TEXT("cruise_cast_off"));
+		}
+		if (InEventId.StartsWith(TEXT("isl_")))
+		{
+			return FName(TEXT("cruise_island"));
+		}
+		if (InEventId == TEXT("arrival"))
+		{
+			return FName(TEXT("cruise_home"));
+		}
+		return NAME_None;
+	}
+	/** A passenger this close to the hero (cm) may say it; the nearest few are tried (the lines want job = cruise_passenger). */
+	constexpr double CruiseBarkNearCm = 2500.0;
+	constexpr int32 CruiseBarkTries = 4;
+
+	/** Once, when the event begins with the hero aboard: one passenger near him says the moment's line (the town talk's own
+	 *  pauses and repeats apply). A walk over the people once per event, never per frame. */
+	static void CruiseBarkNear(const UObject* InContext, FName InBarkEvent)
+	{
+		UPeopleLifeSubsystem* BarkLife = UPeopleLifeSubsystem::Get(InContext);
+		ULyudTownTalkSubsystem* BarkTalk = ULyudTownTalkSubsystem::Get(InContext);
+		const APawn* BarkHero = InContext ? UGameplayStatics::GetPlayerPawn(InContext, 0) : nullptr;
+		if (InBarkEvent.IsNone() || !BarkLife || !BarkLife->IsRunning() || !BarkTalk || !BarkHero)
+		{
+			return;
+		}
+		const FVector BarkHeroAt = BarkHero->GetActorLocation();
+		TArray<TPair<double, int32>, TInlineAllocator<32>> BarkNear;
+		const int32 BarkNum = BarkLife->NumPeople();
+		for (int32 BarkId = 0; BarkId < BarkNum; ++BarkId)
+		{
+			int32 BarkAct = -1;
+			bool bBarkDoing = false;
+			EPersonPose BarkPose = EPersonPose::Stand;
+			FVector BarkAt;
+			if (!BarkLife->GetActivityState(BarkId, BarkAct, bBarkDoing, BarkPose, BarkAt) || BarkPose == EPersonPose::Sleep)
+			{
+				continue;
+			}
+			const double BarkD2 = FVector::DistSquared(BarkAt, BarkHeroAt);
+			if (BarkD2 < FMath::Square(CruiseBarkNearCm))
+			{
+				BarkNear.Emplace(BarkD2, BarkId);
+			}
+		}
+		BarkNear.Sort([](const TPair<double, int32>& BarkA, const TPair<double, int32>& BarkB) { return BarkA.Key < BarkB.Key; });
+		for (int32 BarkIx = 0; BarkIx < BarkNear.Num() && BarkIx < CruiseBarkTries; ++BarkIx)
+		{
+			const int32 BarkPerson = BarkNear[BarkIx].Value;
+			AActor* BarkBody = BarkLife->GetShownBody(BarkPerson);
+			if (BarkBody && BarkTalk->SayEvent(BarkBody, InBarkEvent, BarkPerson))
+			{
+				return;
+			}
+		}
+	}
+
 	static const TCHAR* PhaseName(ELyudCruisePhase P)
 	{
 		switch (P)
@@ -201,6 +266,8 @@ struct ULyudCruise::FWork
 	TArray<FName> EventIds;
 	TArray<FString> EventTexts;
 	TArray<FString> AnnounceKeys;
+	/** The town's bark event each programme event raises (LyudCruiseImpl::CruiseBarkEventFor; None: none). */
+	TArray<FName> BarkEvents;
 	TArray<FName> TicketItems;
 
 	// the programme as last seen
@@ -477,6 +544,7 @@ bool ULyudCruise::Start()
 		Work->EventIds.Add(IdName);
 		Work->EventTexts.Add(Id);
 		Work->AnnounceKeys.Add(LyudStr::Str(E.Announce));
+		Work->BarkEvents.Add(LyudCruiseImpl::CruiseBarkEventFor(Id));
 		if (!JumpsMade.Contains(IdName))
 		{
 			// a developer's jump to every event of the programme (the name keys come with the strings of tools/ship/cruise.py)
@@ -626,6 +694,12 @@ void ULyudCruise::FireEvent(int32 Index, bool bAnnounce)
 		L.Speaker = LyudText::Get(TEXT("cruise.speaker.radio"));
 		L.Line = LyudText::Get(Work->AnnounceKeys[Index]);
 		L.Seconds = FMath::Clamp(L.Line.ToString().Len() * 0.07f, 6.f, 14.f);
+	}
+	// a passenger near him remarks on it (cruise_cast_off, cruise_island, cruise_home): only when it has just begun, not when a
+	// load or a long jump finds it on
+	if (bAnnounce && Work->BarkEvents.IsValidIndex(Index))
+	{
+		LyudCruiseImpl::CruiseBarkNear(this, Work->BarkEvents[Index]);
 	}
 }
 

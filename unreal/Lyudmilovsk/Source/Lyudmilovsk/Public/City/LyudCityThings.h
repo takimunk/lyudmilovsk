@@ -195,6 +195,9 @@ public:
 		FText Reward;
 		/** Its slots in the data's order: filled or empty. */
 		TArray<bool> Slots;
+		/** Beside each slot (docs/city_interiors.md "Piece names"): the piece's name once he has it, else its hint (its clue,
+		 *  where to look, or which of how many it is). */
+		TArray<FText> Labels;
 		int32 Got = 0;
 		bool bRewarded = false;
 		/** Days left of a reward that makes a good free (0: none, or over). */
@@ -202,6 +205,18 @@ public:
 	};
 	/** Every collection for the diary: the paid ones first, then the ones begun (the fullest first), then the rest. */
 	void CollectionViews(TArray<FCollectionView>& Out) const;
+	/** A line of the diary's «Прочитанное» / «Услышанное» pages: where (or which texts) and what was read or heard there. */
+	struct FMemoryRow
+	{
+		FText Head;
+		FText Body;
+	};
+	/** The diary's «Прочитанное»: per place the titles read to the end there (as ShowReadList), then the texts begun and left
+	 *  with the page reached; how many read of how many. Allocates (asked when the diary is built, not every frame). */
+	void ReadViews(TArray<FMemoryRow>& Out, int32& OutRead, int32& OutAll) const;
+	/** The diary's «Услышанное»: the topics heard (as ShowHeardTopics), the talk of the town first, then by the place whose
+	 *  counter tells them; how many heard of how many. Allocates (asked when the diary is built). */
+	void HeardViews(TArray<FMemoryRow>& Out, int32& OutHeard, int32& OutAll) const;
 	/** Is the hero on that stay today (docs/city_interiors.md "Stays": the sanatorium's voucher, the rental's beach set)? */
 	bool IsOnStay(const FString& Id) const;
 	/** Puts him on a stay for so many days from today (added to the days left; 0 ends it): the console's and developer mode's hire. */
@@ -227,6 +242,9 @@ public:
 	bool IsPlayingGame() const;
 	/** Logs the regulars (name, style, games, where); with bPage also on the page. */
 	void ShowRegulars(bool bPage);
+	/** The pages of a text with "gen": "regulars:<plot>" (the regulars found at that plot) in the current language; false
+	 *  when none is. */
+	bool RegularsPages(const FString& Gen, TArray<FText>& Out) const;
 
 	// --- procedures (docs/sanatorium_procedures.md): an act with a "proc" is played as a short hands-on scene first
 

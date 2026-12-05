@@ -10,7 +10,7 @@ anywhere. The best place is a park bench.
 | Language | Source | How it is found |
 |---|---|---|
 | en | Project Gutenberg (the `gutenberg.pglaf.org` mirror; `pg_catalog.csv.gz`) | title and author match, the Best Books / Classics shelves first; `pins.json` picks editions by hand (a play inside a collection, a different English title, a work in volumes) |
-| ja | Aozora Bunko (its `list_person_all_extended_utf8.zip` CSV) | title prefix and author match, 作品著作権フラグ なし, the translator's death year known; a work in parts takes every part by the same translator |
+| ja | Aozora Bunko (its `list_person_all_extended_utf8.zip` CSV) | title prefix and author match, 作品著作権フラグ なし, the translator's death year known; a work in parts takes every part by the same translator; `pins.json` names Aozora work ids (作品ID) where the match misses (an older spelling of the title, a story inside an anthology), under the same licence rule. Each part keeps its pinned zip URL and Aozora's encoding (`"encoding": "ShiftJIS"`: decoded as cp932) |
 | ru | Russian Wikisource (`index.php` only: `action=raw` for the header, `action=render` for the text) | "Title (Surname)" pages and the search; the edition subpages ВТ:Ё > ВТ > СО > ДО; translated works need a named translator |
 
 **The licence rule:** every creator of a text (author, translator, editor of the version used) died in 1955 or
@@ -31,6 +31,7 @@ creators and licence in `catalog.json` and `books.json`, and the reader prints t
 python3 tools/books/fetch_books.py resolve [ids] [--lang ru,en,ja]   # canon -> catalog.json (slow: 1 request/s per host)
 python3 tools/books/fetch_books.py fetch [ids]                        # catalog -> Content/Books (cached in tools/books/.cache)
 python3 tools/books/fetch_books.py report
+python3 tools/books/fetch_books.py check                              # offline: every text keeps the licence rule, every pin is in the catalog
 ```
 
 Text format: UTF-8, paragraphs separated by a blank line, a verse paragraph keeps its line breaks, `# ` starts a
@@ -93,6 +94,24 @@ a member's own seat), never on a festival day or a public holiday.
   is within 12 m). If he has read it to its end (any language), `E — join the talk`: a welcome, his two lines
   (`reading.club.hero.<work>.<n>`), the stamp `book_club/<work>` (collection «Книжный клуб»), a journal line, the quest
   notification `book_club`.
+- **Japanese.** Nine of the twelve have an Aozora Bunko text: the seven the search finds, plus two pinned in `pins.json`
+  (see the table below). Three have no public-domain Japanese text in Aozora Bunko (its catalogue has no Verne at all, only
+  透明人間 of Wells, and no 白夜 of Dostoevsky):
+  for them the desk's Japanese shelf holds the English text (`LyudReading::FClub::StandIn`: the UI's language, else English,
+  else Russian) tagged 「日本語訳なし：英語版で読めば読書会に数えられる」, and the librarian's advice adds a line saying so
+  (`reading.desk.stand_in`, ru/en/ja). Read to its end in any language a book counts (`MayJoin`), so a Japanese player gets
+  every meeting, all 12 stamps and the collection.
+
+  | Month | Work | ja text | Evidence |
+  |---|---|---|---|
+  | 2 | queen_of_spades | Aozora 042305 「世界怪談名作集 03 スペードの女王」, tr. 岡本綺堂 (d. 1939), pinned | card42305: 著作権なし |
+  | 4 | time_machine | none: the English (Gutenberg 35) | Aozora has only 透明人間 (海野十三) of Wells |
+  | 6 | white_nights | none: the English (Garnett, Gutenberg 36034) | Aozora's Dostoevsky: 神西清 (d. 1957), 米川正夫 (d. 1965), 中山省三郎, 森鴎外; no 白夜 |
+  | 7 | twenty_thousand | none: the English (Mercier, Gutenberg 164) | no Verne on Aozora |
+  | 12 | christmas_carol | Aozora 004328 「クリスマス・カロル」, tr. 森田草平 (d. 1949), 岩波文庫 1929, pinned | card4328: 著作権なし |
+
+  Checked against Aozora's catalogue CSV on 2026-12-05. When a PD Japanese text turns up, pin it and run
+  `resolve <id> --lang ja`: the stand-in goes away by itself.
 - **The librarian's advice** at the lending desk: the first "if you liked X" pair (42 pairs) whose book he hasn't read and
   the shelf has, newest finished first; else the month's book; else a starter.
 - **Recommend** (desk, a finished book's row): to his closest friend (bond 2+) who hasn't had that book from him yet; 4–8 days
@@ -121,6 +140,6 @@ desk | mine | turn <n> | close | reset | stats`, `lyud.Bench.Sit [metres]`.
 
 `tools/booksim/run.sh`: the layout engine without Unreal (line breaking, kinsoku, headings, verse, page lookup, the
 real books when Content/Books exists). `tools/booksim/run.sh reading`: the light rule, the quote mode's sentences, the quote
-store, standard pages, overdue loans and the club from `reading.json` (70 checks). `tools/peoplesim/run.sh bookclub`: the
+store, standard pages, overdue loans, the club from `reading.json` and the stand-in text for a language with no translation (77 checks). `tools/peoplesim/run.sh bookclub`: the
 members sit at their own seats on a Thursday evening, nobody else, nobody on a festival Thursday or another weekday.
 `tools/citysim` covers the desk's act.
