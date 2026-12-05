@@ -129,6 +129,9 @@ What the game changes against the engine's levels (everything else is the engine
   - the forest floor (one actor round the camera, a component per kind within its reach), vines (4 leaf buckets and
     berries each), lone plants (leaves, litter, fruit, blossoms), the seabed (round the camera), the town's prop sets
     (`ALyudPublicSpaces`, one per kind spread over the town), the city windows (a few town-wide sets, seen from afar).
+  - far birds (`ABirdLifeRenderer`, ~500 species x pose x plumage components, mostly empty): hidden while empty
+    (shown on the first bird, hidden after 2 s without one; render state made again only on the change), spare
+    instances parked at a bird of the pose rather than the origin so bounds are the birds' own (docs/bird_life.md).
   `LyudDraw::FitInstanced` (`World/LyudDrawDistance.h`) gives an instanced component its own draw distance from its
   instances' end cull: the engine measures a primitive's distance from its bounds' middle and multiplies its draw
   distance by `r.ViewDistanceScale`, so the distance is end cull + bounds radius / the scale, and the component goes

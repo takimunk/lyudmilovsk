@@ -414,6 +414,8 @@ private:
 		TArray<TArray<FTransform>> Sent;
 		/** Per pose, seconds it has wanted far fewer instances than it has (Sync gives the spare ones back after a while). */
 		TArray<float> Idle;
+		/** Per pose, seconds it has had no bird while still visible (Sync hides it after a while). */
+		TArray<float> Empty;
 		/** Size relative to the mesh (placeholder meshes are a 21.5 cm starling). */
 		float Scale = 1.f;
 		/** Origin of the flight poses above the feet, cm. */
@@ -448,6 +450,6 @@ private:
 	TArray<float> NowPx;
 	TArray<int32> PopIds;
 
-	void Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransform>& Arr, int32& Shown, TArray<FTransform>& Sent, float& Idle, float Dt);
+	void Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransform>& Arr, int32& Shown, TArray<FTransform>& Sent, float& Idle, float& Empty, float Dt);
 	void DriveBody(AActor* Body, const LyudBirds::FWorld& World, int32 Id);
 };
