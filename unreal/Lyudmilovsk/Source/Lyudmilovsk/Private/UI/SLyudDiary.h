@@ -56,6 +56,8 @@ struct FLyudDiaryState
 	/** The friends' pages after the birds' (the cats and dogs, ULyudAnimalFriends order): animal ids on each. */
 	TArray<TArray<int32>> FriendPages;
 	int32 DaySpreads = 1;
+	/** How far each scrolled list was scrolled (the pockets, the quests...): a rebuild after a click keeps the place. */
+	TMap<FName, float> Scrolls;
 };
 
 /** A hand-drawn mark over whatever it is laid over (an overlay slot): an underline, a circle, a tick... */

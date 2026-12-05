@@ -489,6 +489,18 @@ void ALyudRainFx::UpdateRoofMap(const FVector& Camera)
 		Cursor = (Cursor + 1) % (N * N);
 		TraceCell(Cursor);
 	}
+	// the cells right round the camera every frame: a roof that moves with it (the cable car's cabin, a train) was
+	// traced where it no longer is, and the rain fell through it onto the seats
+	{
+		const int32 HX = FMath::FloorToInt(Camera.X / RoofCellSize) - Origin.X, HY = FMath::FloorToInt(Camera.Y / RoofCellSize) - Origin.Y;
+		for (int32 Y = FMath::Max(0, HY - 2); Y <= FMath::Min(N - 1, HY + 2); ++Y)
+		{
+			for (int32 X = FMath::Max(0, HX - 2); X <= FMath::Min(N - 1, HX + 2); ++X)
+			{
+				TraceCell(Y * N + X);
+			}
+		}
+	}
 
 	// open sky around the camera: the share of the nearby cells whose top is below the eye
 	int32 Open = 0, Seen = 0;

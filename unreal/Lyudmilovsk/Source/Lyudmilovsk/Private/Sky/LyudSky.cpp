@@ -798,7 +798,19 @@ void ALyudSky::UpdatePlayerChannels(float DeltaSeconds)
 	}
 	// a short vote so a gap between ceiling tiles or a door frame overhead does not flicker the light
 	OutdoorsVote = FMath::FInterpConstantTo(OutdoorsVote, bOpen ? 1.f : 0.f, SampleSeconds, 5.f);
+	// the first pawn of the level (a start, a load): where it stands now, at once, not a fade in from the club's
+	// exposure and the eye's day adaptation from nothing
+	const bool bFirstPawn = !LitPawn.IsValid();
+	if (bFirstPawn)
+	{
+		OutdoorsVote = bOpen ? 1.f : 0.f;
+	}
 	const bool bNow = bPlayerOutdoors ? OutdoorsVote > 0.3f : OutdoorsVote > 0.7f;
+	if (bFirstPawn)
+	{
+		OutdoorWeight = bNow ? 1.f : 0.f;
+		DayAdaptEV = -1.e6f;   // UpdateExposure takes the day's adaptation at once
+	}
 	if (bNow == bPlayerOutdoors && LitPawn == Pawn)
 	{
 		return;
@@ -832,7 +844,8 @@ void ALyudSky::UpdateExposure(float DeltaSeconds)
 	DeckOpacity = Opacity;
 	const float LowSun = SmoothStep01(25.f, 5.f, (float)SunPos.AltitudeDeg);
 	const float DayEV = (1.f - Night) * (CVarOvercastEV.GetValueOnGameThread() * Opacity + CVarLowSunEV.GetValueOnGameThread() * LowSun);
-	DayAdaptEV = FMath::FInterpTo(DayAdaptEV, DayEV, DeltaSeconds, 0.5f);
+	// (a first pawn marks it far out of range: taken at once)
+	DayAdaptEV = DayAdaptEV < -1.e5f ? DayEV : FMath::FInterpTo(DayAdaptEV, DayEV, DeltaSeconds, 0.5f);
 	// the day's sunset holds the eye back while the twilight glows (ULyudSunset)
 	const ULyudSunset* SunsetDay = ULyudSunset::Get(this);
 	const float SunsetEV = SunsetDay ? SunsetDay->GetLook().ExposureEV : 0.f;

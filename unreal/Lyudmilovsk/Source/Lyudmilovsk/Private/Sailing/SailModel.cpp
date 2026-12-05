@@ -562,6 +562,11 @@ namespace LyudSail
 				const double K = std::min(1.0, H / 1.5);
 				B.VX += (E.CurrentX + 0.03 * E.WindX - B.VX) * K;
 				B.VY += (E.CurrentY + 0.03 * E.WindY - B.VY) * K;
+				if (E.Depth < D.HullDraft)
+				{
+					// lying on the bottom: she does not drift on up the beach and over the land
+					B.VX = B.VY = 0.0;
+				}
 				B.YawRate *= std::max(0.0, 1.0 - 2.0 * H);
 				B.X += B.VX * H;
 				B.Y += B.VY * H;

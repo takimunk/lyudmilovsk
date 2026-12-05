@@ -2506,6 +2506,16 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 	if (!World || !Model || !Playing.IsValid() || !Hero || !PC || !UI || LyudCityThingsImpl::OtherScreenUp(World) || (bGameSeated && !Hero->IsSeated())
 		|| (!bGameSeated && FVector::Dist(Hero->GetActorLocation(), GameFrom) > LyudCityThingsImpl::PageWalkAway))
 	{
+		// (already decided, only the pause before the result left: the result stands, its prize and the cup's round with it)
+		if (World && Model && Playing.IsValid() && Playing->bOver)
+		{
+			FinishGame();
+			if (LyudCityThingsImpl::OtherScreenUp(World))
+			{
+				ClosePage();     // no result page over the screen that came up (it would take the screen's hold from it)
+			}
+			return;
+		}
 		EndGame(false);
 		return;
 	}
@@ -2518,6 +2528,11 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 	}
 	if (GFrameCounter != GameFrame && PC->WasInputKeyJustPressed(EKeys::Escape))
 	{
+		if (G.bOver)
+		{
+			FinishGame();     // Esc in the pause before the result skips the pause, it does not throw the result away
+			return;
+		}
 		EndGame(false);
 		return;
 	}
