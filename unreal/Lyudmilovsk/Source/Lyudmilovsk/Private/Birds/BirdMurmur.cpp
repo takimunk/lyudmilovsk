@@ -617,12 +617,14 @@ namespace LyudBirds
 		for (int I = (int)(Tick & 1); I < N; I += 2)
 		{
 			FM& F = M[I];
-			Solve(W, I, Rdt, Hm, Out);
-			F.Sf = V3(Out[0], Out[1], Out[2]);
+			// a bird gliding down to the reed steers for its perch alone and never reads its social force again, and
+			// Solve changes nothing, so the (dearest) neighbour search is not run for it at all
 			if (F.bDown)
 			{
 				continue;
 			}
+			Solve(W, I, Rdt, Hm, Out);
+			F.Sf = V3(Out[0], Out[1], Out[2]);
 			if (Out[3] > 0.f && F.Refractory <= 0.f && F.EscDelay <= 0.f)
 			{
 				F.EscDelay = 0.01f + Rnd() * 0.05f;
