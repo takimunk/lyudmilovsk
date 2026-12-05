@@ -640,13 +640,35 @@ void ULyudSunGlare::UpdateRetina(float Dt)
 	const float FastUp = 1.f - FMath::Exp(-Dt / 0.25f), FastDown = 1.f - FMath::Exp(-Dt / 0.8f);
 	const float R = FMath::Max(SunRadiusUV, 1e-4f);
 	float MB = 0.f, MF = 0.f;
-	// the retina's own state steps every frame (the light on it changes with the gaze); its 20 000 cells are turned
-	// into colours (three sRGB powers each) only for a frame that is uploaded (UploadRetina, the same tick, the same
+	// only the cells that can change are stepped: the star's disk (its light reaches D 1.25) with a cell round it, and
+	// those still holding an afterimage (LiveX0..). A cell outside both has no light, no afterimage and stays zero, as
+	// its step would leave it: the 20 000 cells (a square root each) every frame the star is in front became the few
+	// hundred round it and its trail
+	int32 X0 = LiveX0, Y0 = LiveY0, X1 = LiveX1, Y1 = LiveY1;
+	if (Expo > 0.f)
+	{
+		const float HU = 1.25f * R, HV = 1.25f * R * Aspect;
+		const int32 DX0 = FMath::Max(FMath::FloorToInt(FMath::Clamp((SunUV.X - HU) * GW, -2.f * GW, 2.f * GW)) - 1, 0);
+		const int32 DX1 = FMath::Min(FMath::CeilToInt(FMath::Clamp((SunUV.X + HU) * GW, -2.f * GW, 2.f * GW)) + 1, GW - 1);
+		const int32 DY0 = FMath::Max(FMath::FloorToInt(FMath::Clamp((SunUV.Y - HV) * GH, -2.f * GH, 2.f * GH)) - 1, 0);
+		const int32 DY1 = FMath::Min(FMath::CeilToInt(FMath::Clamp((SunUV.Y + HV) * GH, -2.f * GH, 2.f * GH)) + 1, GH - 1);
+		if (DX0 <= DX1 && DY0 <= DY1)
+		{
+			const bool bLive = X0 <= X1 && Y0 <= Y1;
+			X0 = bLive ? FMath::Min(X0, DX0) : DX0;
+			Y0 = bLive ? FMath::Min(Y0, DY0) : DY0;
+			X1 = bLive ? FMath::Max(X1, DX1) : DX1;
+			Y1 = bLive ? FMath::Max(Y1, DY1) : DY1;
+		}
+	}
+	int32 NX0 = GW, NY0 = GH, NX1 = -1, NY1 = -1;
+	// the retina's own state steps every frame (the light on it changes with the gaze); its cells are turned into
+	// colours (three sRGB powers each) only for a frame that is uploaded (UploadRetina, the same tick, the same
 	// real-time test), which shows exactly what the per-frame fill uploaded
-	for (int32 J = 0; J < GH; J++)
+	for (int32 J = Y0; J <= Y1; J++)
 	{
 		const float V = (J + 0.5f) / GH;
-		for (int32 I = 0; I < GW; I++)
+		for (int32 I = X0; I <= X1; I++)
 		{
 			const int32 K = J * GW + I;
 			const float U = (I + 0.5f) / GW;
@@ -656,6 +678,12 @@ void ULyudSunGlare::UpdateRetina(float Dt)
 			float& F = Fast[K];
 			float& B = Bleach[K];
 			F += (E - F) * (E > F ? FastUp : FastDown);
+			// (its fading tail let go below a hundred-thousandth, far under one step of the uploaded colour, so a
+			// faded cell leaves the stepped region)
+			if (F < 1e-5f)
+			{
+				F = 0.f;
+			}
 			if (E > 0.05f)
 			{
 				// bleaching: saturates over several seconds of the star on the same spot
@@ -672,19 +700,45 @@ void ULyudSunGlare::UpdateRetina(float Dt)
 			}
 			MB = FMath::Max(MB, B);
 			MF = FMath::Max(MF, F);
+			if (F > 0.f || B > 0.f)
+			{
+				NX0 = FMath::Min(NX0, I);
+				NY0 = FMath::Min(NY0, J);
+				NX1 = FMath::Max(NX1, I);
+				NY1 = FMath::Max(NY1, J);
+			}
 		}
 	}
+	LiveX0 = NX0;
+	LiveY0 = NY0;
+	LiveX1 = NX1;
+	LiveY1 = NY1;
 	// also the frame it all fades out on: the frames after it leave the map alone, and the upload that clears it
 	// sends this fill
 	const bool bFaded = MB < 1e-3f && MF < 1e-3f;
 	if (GetWorld()->GetRealTimeSeconds() >= NextUpload || bFaded)
 	{
+		// the stepped cells, and those the last fill wrote (now zero, or they would have been stepped): every cell
+		// outside them is zero in the buffer already
+		int32 UX0 = X0, UY0 = Y0, UX1 = X1, UY1 = Y1;
+		if (FillX0 <= FillX1 && FillY0 <= FillY1)
+		{
+			const bool bStep = X0 <= X1 && Y0 <= Y1;
+			UX0 = bStep ? FMath::Min(UX0, FillX0) : FillX0;
+			UY0 = bStep ? FMath::Min(UY0, FillY0) : FillY0;
+			UX1 = bStep ? FMath::Max(UX1, FillX1) : FillX1;
+			UY1 = bStep ? FMath::Max(UY1, FillY1) : FillY1;
+		}
+		FillX0 = X0;
+		FillY0 = Y0;
+		FillX1 = X1;
+		FillY1 = Y1;
 		const FLinearColor Tint = SunTint;
 		FColor* Out = Upload[UploadIndex].GetData();
-		for (int32 J = 0; J < GH; J++)
+		for (int32 J = UY0; J <= UY1; J++)
 		{
 			const float V = (J + 0.5f) / GH;
-			for (int32 I = 0; I < GW; I++)
+			for (int32 I = UX0; I <= UX1; I++)
 			{
 				const int32 K = J * GW + I;
 				const float U = (I + 0.5f) / GW;
@@ -751,6 +805,8 @@ void ULyudSunGlare::ResetEye()
 		FMemory::Memzero(U.GetData(), U.Num() * sizeof(FColor));
 	}
 	MaxBleach = MaxFast = 0.f;
+	LiveX0 = LiveY0 = FillX0 = FillY0 = 0;
+	LiveX1 = LiveY1 = FillX1 = FillY1 = -1;
 	// one more (cleared) upload, then the map is off
 	bRetinaLive = RetinaTex != nullptr;
 }
