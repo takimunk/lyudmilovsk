@@ -1871,12 +1871,9 @@ namespace LyudBirds
 			const bool bWater = P.Act == EAct::Swim || (P.Site >= 0 && W.Sites[P.Site].Kind == EHabitat::Sea);
 			Goal.Z = bWater ? W.SeaZ : std::max(W.GroundZ(Goal.X, Goal.Y), P.Pos.Z - 0.5f);
 			const float D = (Goal - B.Pos).Len2D();
-			if (P.Act == EAct::Sleep)
+			if (P.Act == EAct::Sleep && D <= 0.5f)
 			{
-				if (D > 0.3f)
-				{
-					B.Pos = Goal;
-				}
+				// by her: asleep where it is (it was put there from wherever it waited, metres off: walks or paddles over first, below)
 				W.SetAct(B, EAct::Sleep, 30.f);
 				return true;
 			}
