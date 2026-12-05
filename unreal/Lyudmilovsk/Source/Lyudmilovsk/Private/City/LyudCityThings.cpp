@@ -844,9 +844,14 @@ bool ULyudCityThings::Sit(int32 Thing, AHeroCharacter* Hero, bool bLie)
 	}
 	const double Height = (double)HeightM * 100.0;
 	const double FloorZ = LyudCityThingsImpl::FloorUnder(World, Hero, At, Height);
-	if (ULyudHandUse* Hand = ULyudHandUse::Get(this))
+	// what is in the hand (a cigarette, a bun) stays there: he sits down with it and goes on with it seated (put away, an
+	// equipped food came straight back into the hand from the pocket, and a cigarette was gone); lying down it goes away
+	if (bLie)
 	{
-		Hand->PutAway();
+		if (ULyudHandUse* Hand = ULyudHandUse::Get(this))
+		{
+			Hand->PutAway();
+		}
 	}
 	// the seat's frame: the floor under the cushion's front edge, X the way the sitter faces (the way the thing faces)
 	const FRotator Facing(0.0, (double)SeatYaw, 0.0);

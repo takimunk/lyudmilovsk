@@ -1,4 +1,5 @@
 #include "Food/LyudFood.h"
+#include "Food/LyudBite.h"
 
 #include "UI/LyudQuests.h"
 #include "Audio/LyudSoundscape.h"
@@ -417,7 +418,10 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 		}
 		Holding = NAME_None;
 	}
-	if (bFood && Holding.IsNone() && !UI->IsOpen() && !UHeroReachComponent::Get(Hero)->IsBusy())
+	// (not while a meal at a table is eaten: its start put the food away, and taken out again at once the hand's Hold ended
+	// the meal it had just begun)
+	const ULyudBiteSubsystem* Meal = ULyudBiteSubsystem::Get(World);
+	if (bFood && Holding.IsNone() && !UI->IsOpen() && !UHeroReachComponent::Get(Hero)->IsBusy() && !(Meal && Meal->IsEating()))
 	{
 		if (!HoldFromPocket(Equipped))
 		{
