@@ -673,6 +673,12 @@ void AAnimalActor::UpdateClip(float BlendTime)
 		if (IsMovingActivity(Act))
 		{
 			Want = Act == EAnimalActivity::Play && !IsCat() ? PlayN : (Act == EAnimalActivity::Sniff ? SniffN : IdleN);
+			// a cat rubbing the legs it stands at (its life keeps it on the spot: 6-14 s of Idle with a purr) rubs in place
+			// (lyud.Anim.Smooth 0: Idle, as it was)
+			if (bReal && Act == EAnimalActivity::Rub && Clip(RubN))
+			{
+				Want = RubN;
+			}
 		}
 	}
 	UAnimSequence* Seq = Clip(Want);
