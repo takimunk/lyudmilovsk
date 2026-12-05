@@ -130,11 +130,6 @@
   "en": "Sunday: the card says \"Intermission: listen to the silence.\" Headphones on. A soft hiss, like the sea when you hold a shell to your ear.",
   "ja": "日曜日。カードには「休憩：静けさを聴いてください」。ヘッドホンをかぶる。かすかなシューッという音。貝殻を耳に当てたときの海のようだ。"
  },
- "city.wave.hits.prompt": {
-  "ru": "E — прочитать хит-парад",
-  "en": "E — read the hit parade",
-  "ja": "E：ヒットチャートを読む"
- },
  "city.wave.hits.1": {
   "ru": "Хит-парад недели. Первое место: «Вальсы Балтики». Второе: «Четыре капли дождя» (джаз). Третье: «Песенка про кораблик». Карандашом приписано: «Первое место снова с трещиной. Не берите без проверки».",
   "en": "Hit parade of the week. First place: \"Baltic Waltzes\". Second: \"Four Drops of Rain\" (jazz). Third: \"The Little Ship Song\". In pencil: \"First place has a crack again. Don't take it without checking.\"",
@@ -1005,11 +1000,6 @@
   "en": "The counter is under a cloth and the shelf is bare. Prizes by day.",
   "ja": "カウンターには布がかかり、棚は空。景品は昼間だけ。"
  },
- "city.wave2.closed.any.1": {
-  "ru": "Проход тёмный, только лампа над входом. Игры затихли до утра.",
-  "en": "The alley is dim, only the lamp over the entrance. The games are quiet till morning.",
-  "ja": "通りは薄暗く、入口の灯りだけ。ゲームは朝まで静かだ。"
- },
  "city.wave2.roofsea.d1": {
   "ru": "Отсюда море лежит ровной линией, как будто его провели по линейке. Чайки внизу выглядят точками.",
   "en": "From here the sea is one even line, as if ruled. The gulls below are specks.",
@@ -1114,11 +1104,6 @@
   "ru": "Последний автобус огибает площадь, и стёкла в нём горят, как фонарик.",
   "en": "The last bus rounds the square, its windows glowing like a lantern.",
   "ja": "最終バスが広場を回る。窓が提灯のように光っている。"
- },
- "city.wave2.lift.up": {
-  "ru": "Лифт за стеклом шахты слегка гудит. Табло над дверью показывает «Крыша».",
-  "en": "The lift hums behind the door. The indicator says \"Roof\".",
-  "ja": "扉の向こうでエレベーターが低く唸る。上の表示は「屋上」。"
  },
  "city.wave2.reg.valera": {
   "ru": "Валера",

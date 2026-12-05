@@ -4,11 +4,6 @@
   "en": "Rounds",
   "ja": "配達"
  },
- "city.rounds.coll.t1": {
-  "ru": "Терраса T1: газеты",
-  "en": "Terrace T1: papers",
-  "ja": "テラスT1：新聞"
- },
  "quest.rounds.title": {
   "ru": "Велосипедный разнос",
   "en": "The bicycle rounds",
@@ -73,25 +68,5 @@
   "ru": "РАЗНОС. Газеты: с шести утра пачка у киоска № 1, разнести по крыльцам подписчиков своей террасы до восьми, на велосипеде быстрее. Оплата за каждую газету на крыльце. Почта: со вторника по субботу, с девяти до двенадцати, посылки по квартирам. Спросить старого почтальона, терраса T1.",
   "en": "ROUNDS. Papers: from six in the morning the bundle is at kiosk No. 1, to be delivered to the subscribers' steps on the day's terrace by eight, quicker by bicycle. Paid for every paper on a step. Post: Tuesday to Saturday, nine to twelve, parcels to the flats. Ask the old postman, terrace T1.",
   "ja": "配達。新聞：朝六時からキオスク一号に束あり、八時までにその日のテラスの購読者の玄関へ。自転車が速い。玄関に届いた一部ごとに支払い。郵便：火曜から土曜、九時から十二時、小包を各戸へ。テラスT1の年配の郵便配達さんに声をかけること。"
- },
- "city.rounds.coll.t2": {
-  "ru": "Терраса T2: газеты",
-  "en": "Terrace T2: papers",
-  "ja": "テラスT2：新聞"
- },
- "city.rounds.coll.t3": {
-  "ru": "Терраса T3: газеты",
-  "en": "Terrace T3: papers",
-  "ja": "テラスT3：新聞"
- },
- "city.rounds.coll.t4": {
-  "ru": "Терраса T4: газеты",
-  "en": "Terrace T4: papers",
-  "ja": "テラスT4：新聞"
- },
- "city.rounds.coll.post": {
-  "ru": "Почта старого почтальона",
-  "en": "The old postman's post",
-  "ja": "年配の郵便配達さんの郵便"
  }
 }

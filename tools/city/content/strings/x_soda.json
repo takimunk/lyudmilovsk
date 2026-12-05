@@ -350,36 +350,6 @@
   "en": "Soda syrups",
   "ja": "炭酸水のシロップ"
  },
- "city.coll.soda_syrups.cherry": {
-  "ru": "Вишня",
-  "en": "Cherry",
-  "ja": "さくらんぼ"
- },
- "city.coll.soda_syrups.duchesse": {
-  "ru": "Дюшес",
-  "en": "Duchesse",
-  "ja": "ドゥシェス"
- },
- "city.coll.soda_syrups.cream_soda": {
-  "ru": "Крем-сода",
-  "en": "Cream soda",
-  "ja": "クリームソーダ"
- },
- "city.coll.soda_syrups.tarragon": {
-  "ru": "Тархун",
-  "en": "Tarragon",
-  "ja": "タルフン"
- },
- "city.coll.soda_syrups.lemon": {
-  "ru": "Лимон",
-  "en": "Lemon",
-  "ja": "レモン"
- },
- "city.coll.soda_syrups.apple": {
-  "ru": "Яблоко",
-  "en": "Apple",
-  "ja": "りんご"
- },
  "city.coll.reward.soda_syrups.name": {
   "ru": "Свой гранёный стакан",
   "en": "A faceted glass of my own",

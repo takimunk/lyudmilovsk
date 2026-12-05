@@ -75,16 +75,5 @@
 
  "city.coll.photo_birds.title": {"ru": "Птицы в объективе", "en": "Birds through the lens", "ja": "レンズの中の鳥たち"},
  "city.coll.photo_sky.title": {"ru": "Небо на плёнке: закаты и сияние", "en": "The sky on film: sunsets and the aurora", "ja": "フィルムの空：夕焼けとオーロラ"},
- "city.coll.photo_life.title": {"ru": "Город на плёнке: праздники, улов и Мару", "en": "The town on film: festivals, a catch and Maru", "ja": "フィルムの町：祭りと釣果とマル"},
- "city.coll.photo_sky.sunset_high": {"ru": "Ясный закат", "en": "A clear sunset", "ja": "晴れた日の夕焼け"},
- "city.coll.photo_sky.sunset_warm_front": {"ru": "Закат перед долгим дождём", "en": "Sunset before a long rain", "ja": "長雨の前の夕焼け"},
- "city.coll.photo_sky.sunset_warm_sector": {"ru": "Закат в тумане и мороси", "en": "Sunset in mist and drizzle", "ja": "霧と小雨の夕焼け"},
- "city.coll.photo_sky.sunset_cold_front": {"ru": "Закат под шквалом", "en": "Sunset under a squall", "ja": "突風の夕焼け"},
- "city.coll.photo_sky.sunset_showery": {"ru": "Закат между ливнями", "en": "Sunset between showers", "ja": "にわか雨のあいまの夕焼け"},
- "city.coll.photo_sky.sunset_occluded": {"ru": "Серый закат", "en": "A grey sunset", "ja": "灰色の夕焼け"},
- "city.coll.photo_sky.sunset_arctic_high": {"ru": "Морозный закат", "en": "A frosty sunset", "ja": "凍てつく日の夕焼け"},
- "city.coll.photo_sky.sunset_thundery_low": {"ru": "Закат перед грозой", "en": "Sunset before a thunderstorm", "ja": "雷雨の前の夕焼け"},
- "city.coll.photo_sky.aurora": {"ru": "Северное сияние", "en": "The northern lights", "ja": "オーロラ"},
- "city.coll.photo_life.fish": {"ru": "Пойманная рыба", "en": "A fish I caught", "ja": "釣った魚"},
- "city.coll.photo_life.maru": {"ru": "Мару", "en": "Maru", "ja": "マル"}
+ "city.coll.photo_life.title": {"ru": "Город на плёнке: праздники, улов и Мару", "en": "The town on film: festivals, a catch and Maru", "ja": "フィルムの町：祭りと釣果とマル"}
 }
