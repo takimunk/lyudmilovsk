@@ -633,17 +633,45 @@ void ALyudRainFx::UpdateFog(const FLyudRainFogWeather& W, float DeltaSeconds)
 	// the component's height is its own Z: both layers are put relative to the sea (or the valley's floor)
 	const float Base = (SeaZ > NoRoof ? SeaZ : 0.f) + (W.FogBaseM + 0.5f * W.FogTopM) * 100.f;
 	const float A = FogWeight;
-	C->SetFogDensity(FMath::Lerp(FogBase.Density, HazeDensity, A));
-	C->SetFogHeightFalloff(FMath::Lerp(FogBase.Falloff, HazeFalloff, A));
-	C->SetStartDistance(FMath::Lerp(FogBase.Start, 0.f, A));
-	C->SetSecondFogDensity(FMath::Lerp(FogBase.Second, FogDensity, A));
-	C->SetSecondFogHeightFalloff(FMath::Lerp(FogBase.SecondFalloff, FogFalloff, A));
-	C->SetSecondFogHeightOffset(FMath::Lerp(FogBase.SecondHeight, Base - FogBase.ZOffset, A));
+	// each of the fog's setters re-creates its render state on any change, and the light, the weight and the weather
+	// drift a hair every frame: a value is sent only once it has moved by a thousandth of itself (as ALyudSky does
+	// with the atmosphere), far below a visible step
+	auto Moved = [](float Now, float Want, float Floor) { return !FMath::IsNearlyEqual(Now, Want, FMath::Max(FMath::Abs(Want) * 1e-3f, Floor)); };
+	if (const float V = FMath::Lerp(FogBase.Density, HazeDensity, A); Moved(C->FogDensity, V, 1e-7f))
+	{
+		C->SetFogDensity(V);
+	}
+	if (const float V = FMath::Lerp(FogBase.Falloff, HazeFalloff, A); Moved(C->FogHeightFalloff, V, 1e-7f))
+	{
+		C->SetFogHeightFalloff(V);
+	}
+	if (const float V = FMath::Lerp(FogBase.Start, 0.f, A); Moved(C->StartDistance, V, 1.f))
+	{
+		C->SetStartDistance(V);
+	}
+	if (const float V = FMath::Lerp(FogBase.Second, FogDensity, A); Moved(C->SecondFogData.FogDensity, V, 1e-7f))
+	{
+		C->SetSecondFogDensity(V);
+	}
+	if (const float V = FMath::Lerp(FogBase.SecondFalloff, FogFalloff, A); Moved(C->SecondFogData.FogHeightFalloff, V, 1e-7f))
+	{
+		C->SetSecondFogHeightFalloff(V);
+	}
+	if (const float V = FMath::Lerp(FogBase.SecondHeight, Base - FogBase.ZOffset, A); Moved(C->SecondFogData.FogHeightOffset, V, 1.f))
+	{
+		C->SetSecondFogHeightOffset(V);
+	}
 	// the haze's colour: the sky's light, a little blue in the clean air, grey in the wet
 	FLinearColor Tint = FMath::Lerp(FLinearColor(0.6f, 0.7f, 0.88f), FLinearColor(0.7f, 0.74f, 0.78f), FMath::Max(W.Cloud, W.Fog));
 	// thick snow in the air scatters white
 	Tint = FMath::Lerp(Tint, FLinearColor(0.86f, 0.88f, 0.9f), W.Snow * FMath::SmoothStep(400.f, 40.f, W.VisibilityM));
-	C->SetFogInscatteringColor(FMath::Lerp(FogBase.Inscatter, Tint * Light, A));
+	const FLinearColor In = FMath::Lerp(FogBase.Inscatter, Tint * Light, A);
+	const FLinearColor& Was = C->FogInscatteringLuminance;
+	const float InTol = FMath::Max(FMath::Max3(In.R, In.G, In.B) * 1e-3f, 1e-6f);
+	if (!FMath::IsNearlyEqual(Was.R, In.R, InTol) || !FMath::IsNearlyEqual(Was.G, In.G, InTol) || !FMath::IsNearlyEqual(Was.B, In.B, InTol))
+	{
+		C->SetFogInscatteringColor(In);
+	}
 	// the haze lies over the star dome too (the horizon sinks into it); ALyudSky draws the star behind it
 }
 
