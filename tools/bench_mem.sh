@@ -107,7 +107,7 @@ for L in $(echo "$LEVELS" | tr ',' ' '); do
     # sample from outside while the run lives (the watchdog's child is the game: find it by its own tag)
     while kill -0 "$WPID" 2>/dev/null; do
         P=$(pgrep -f -- "-LyudMemProbe=$TAG" 2>/dev/null | while read -r X; do
-                case "$(ps -o comm= -p "$X" 2>/dev/null)" in *UnrealEditor*) echo "$X"; break ;; esac
+                case "$(ps -o comm= -p "$X" 2>/dev/null)" in (*UnrealEditor*) echo "$X"; break ;; esac
             done)
         if [ -n "$P" ]; then
             NOW=$(date +%s)
