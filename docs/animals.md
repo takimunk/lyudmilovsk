@@ -56,7 +56,8 @@ grid, with local avoidance of each other and the player's feet.
 **Meeting each other.** Packmates greet (nose to nose) and play: a play bow, then they chase each other round, the
 chaser and the chased swapping. Strangers stare; close up the one less sure of itself (bolder, nearer its home) gives
 way, or there's a hiss (cats) or a bark and a growl (dogs). A dog that doesn't know a cat may go for it: the cat runs
-for the nearest tree away from the dog (or a cellar window) and climbs it; the dog barks under the tree and leaves; the
+for the nearest tree away from the dog (or a cellar window) and climbs it (a leap onto the trunk first, facing it: it
+stopped up to 0.8 m short and went up into the air beside the tree); the dog barks under the tree and leaves; the
 cat comes down when the dog is gone and washes. With no tree near, a bold cat stands its ground side on, back arched,
 and hisses: a bold dog barks back from a distance, the rest give way. Nobody gets hurt.
 

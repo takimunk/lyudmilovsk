@@ -14,6 +14,8 @@ namespace LyudAnimals
 	{
 		constexpr float Pi = 3.14159265f;
 		constexpr float HourS = 3600.f;
+		/** m from a tree's middle to a climbing cat's feet (the trunk's half-width and the cat's chest). */
+		constexpr float ClimbHold = 0.22f;
 
 		float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
 		float Clamp01(float V) { return Clamp(V, 0.f, 1.f); }
@@ -2518,6 +2520,19 @@ namespace LyudAnimals
 			const float T = Clamp01(A.ActTime / std::max(A.ActLen, 0.1f));
 			A.Up = Lerp(A.UpFrom, A.UpTo, T * T * (3.f - 2.f * T));
 			A.Speed = 0.f;
+			if (A.UpTo > A.UpFrom && A.Refuge >= 0 && A.Refuge < (int)Places.size())
+			{
+				// on the way up: the leap onto the trunk in the first third, turned to face it
+				const float K = Clamp01(T * 3.f);
+				const V3 P = A.Center + (A.GoalPos - A.Center) * (K * K * (3.f - 2.f * K));
+				A.Pos.X = P.X;
+				A.Pos.Y = P.Y;
+				const V3 To = (Places[A.Refuge].Pos - A.Pos).Flat();
+				if (To.Len2D() > 0.05f)
+				{
+					A.Yaw = WrapPi(A.Yaw + Clamp(WrapPi(std::atan2(To.Y, To.X) - A.Yaw), -8.f * Dt, 8.f * Dt));
+				}
+			}
 			if (T >= 1.f)
 			{
 				if (A.UpTo > 0.f)
@@ -2636,6 +2651,12 @@ namespace LyudAnimals
 				A.UpFrom = 0.f;
 				A.UpTo = std::max(1.2f, Places[A.Refuge].Height);
 				A.Speed = 0.f;
+				// it goes up from where it got to (up to 0.8 m off the trunk): the climb takes it onto the trunk first,
+				// facing it (Move), instead of straight up into the air beside the tree
+				A.Center = A.Pos;
+				const V3 ToTrunk = (Want - A.Pos).Flat();
+				const float Off = ToTrunk.Len2D();
+				A.GoalPos = Off > ClimbHold ? A.Pos + ToTrunk * ((Off - ClimbHold) / Off) : A.Pos;
 				SetAct(A, EAct::Climb, 1.1f + A.UpTo * 0.15f);
 				Emit(EEvent::Climb, A, A.Target);
 				return;

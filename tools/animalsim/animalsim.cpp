@@ -168,7 +168,7 @@ static void TestChaseAndTree()
 	W.Animals[Cat].ActLen = 60.f;
 	float H = 17.5f;
 	bool bChase = false, bUp = false, bBark = false, bDown = false;
-	float UpAt = -1.f;
+	float UpAt = -1.f, HoldOff = -1.f;
 	Run(W, 400.f, 0.05f, H, [&](float T)
 	{
 		if (getenv("ANIM_DEBUG") && std::fmod(T, 2.f) < 0.05f) std::printf("    %.1f %s | %s\n", T, W.Describe(Cat).c_str(), W.Describe(Dog).c_str());
@@ -183,12 +183,14 @@ static void TestChaseAndTree()
 		{
 			bUp = true;
 			UpAt = T;
+			HoldOff = (C.Pos - V3(8.f, 0.f, 0.f)).Len2D();
 		}
 		bBark |= bUp && D.Act == EAct::Bark;
 		bDown |= bUp && C.Up <= 0.f && C.Act != EAct::Perch && C.Act != EAct::Climb;
 	});
 	CHECK(bChase, "the dog chased the cat");
 	CHECK(bUp, "the cat went up the tree (%.0f s in)", UpAt);
+	CHECK(HoldOff >= 0.f && HoldOff < 0.3f, "up on the trunk, not in the air beside it (%.2f m from its middle)", HoldOff);
 	CHECK(bBark, "the dog barked at it up there");
 	CHECK(bDown, "the cat came down after the dog left");
 }
