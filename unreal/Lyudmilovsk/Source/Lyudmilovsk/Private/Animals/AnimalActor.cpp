@@ -178,6 +178,23 @@ namespace
 			return false;
 		}
 	}
+
+	/** The clip names SetActivity and the body's tick ask for. They are made once: an FName built from text hashes it
+	 *  and looks it up in the name table, and UpdateClip ran through a dozen of them per body twice a frame. */
+	struct FClipNames
+	{
+		FName Idle = TEXT("Idle"), Walk = TEXT("Walk"), Trot = TEXT("Trot"), Run = TEXT("Run"), Stalk = TEXT("Stalk");
+		FName Watch = TEXT("Watch"), Sniff = TEXT("Sniff"), Eat = TEXT("Eat"), Sit = TEXT("Sit"), Rest = TEXT("Rest");
+		FName Sleep = TEXT("Sleep"), Groom = TEXT("Groom"), Crouch = TEXT("Crouch"), Pounce = TEXT("Pounce"), Hiss = TEXT("Hiss");
+		FName Climb = TEXT("Climb"), Perch = TEXT("Perch"), Rub = TEXT("Rub"), Bark = TEXT("Bark"), PlayBow = TEXT("PlayBow");
+		FName Play = TEXT("Play"), Beg = TEXT("Beg"), SniffHand = TEXT("SniffHand"), Petted = TEXT("Petted"), RollOver = TEXT("RollOver");
+	};
+
+	const FClipNames& ClipNames()
+	{
+		static const FClipNames Names;
+		return Names;
+	}
 }
 
 static void SpawnAnimalCmd(const TArray<FString>& Args, UWorld* World)
@@ -573,30 +590,31 @@ void AAnimalActor::SetActivity(EAnimalActivity Activity, float SpeedCms)
 
 FName AAnimalActor::ClipFor(EAnimalActivity A) const
 {
+	const FClipNames& N = ClipNames();
 	const bool bCat = IsCat();
 	switch (A)
 	{
-	case EAnimalActivity::Sleep: return TEXT("Sleep");
-	case EAnimalActivity::Rest: return TEXT("Rest");
-	case EAnimalActivity::Sit: return TEXT("Sit");
-	case EAnimalActivity::Groom: return TEXT("Groom");
-	case EAnimalActivity::Eat: return TEXT("Eat");
-	case EAnimalActivity::Watch: return TEXT("Watch");
-	case EAnimalActivity::Greet: return TEXT("Sniff");
-	case EAnimalActivity::Beg: return bCat ? TEXT("Sit") : TEXT("Beg");
-	case EAnimalActivity::PlayBow: return bCat ? TEXT("Crouch") : TEXT("PlayBow");
-	case EAnimalActivity::Crouch: return bCat ? TEXT("Crouch") : TEXT("PlayBow");
-	case EAnimalActivity::Pounce: return bCat ? TEXT("Pounce") : TEXT("Play");
-	case EAnimalActivity::Hiss: return bCat ? TEXT("Hiss") : TEXT("Bark");
-	case EAnimalActivity::Bark: return bCat ? TEXT("Watch") : TEXT("Bark");
-	case EAnimalActivity::Climb: return bCat ? TEXT("Climb") : TEXT("Idle");
-	case EAnimalActivity::Perch: return bCat ? TEXT("Perch") : TEXT("Rest");
+	case EAnimalActivity::Sleep: return N.Sleep;
+	case EAnimalActivity::Rest: return N.Rest;
+	case EAnimalActivity::Sit: return N.Sit;
+	case EAnimalActivity::Groom: return N.Groom;
+	case EAnimalActivity::Eat: return N.Eat;
+	case EAnimalActivity::Watch: return N.Watch;
+	case EAnimalActivity::Greet: return N.Sniff;
+	case EAnimalActivity::Beg: return bCat ? N.Sit : N.Beg;
+	case EAnimalActivity::PlayBow: return bCat ? N.Crouch : N.PlayBow;
+	case EAnimalActivity::Crouch: return bCat ? N.Crouch : N.PlayBow;
+	case EAnimalActivity::Pounce: return bCat ? N.Pounce : N.Play;
+	case EAnimalActivity::Hiss: return bCat ? N.Hiss : N.Bark;
+	case EAnimalActivity::Bark: return bCat ? N.Watch : N.Bark;
+	case EAnimalActivity::Climb: return bCat ? N.Climb : N.Idle;
+	case EAnimalActivity::Perch: return bCat ? N.Perch : N.Rest;
 	// with a friend (the stroke's lean and the roll onto the side are the renderer's; own clips can take these names later)
-	case EAnimalActivity::SniffHand: return Clip(TEXT("SniffHand")) ? TEXT("SniffHand") : TEXT("Sniff");
-	case EAnimalActivity::Petted: return Clip(TEXT("Petted")) ? TEXT("Petted") : TEXT("Sit");
-	case EAnimalActivity::RollOver: return Clip(TEXT("RollOver")) ? TEXT("RollOver") : TEXT("Rest");
-	case EAnimalActivity::Lap: return TEXT("Sleep");
-	default: return TEXT("Idle");
+	case EAnimalActivity::SniffHand: return Clip(N.SniffHand) ? N.SniffHand : N.Sniff;
+	case EAnimalActivity::Petted: return Clip(N.Petted) ? N.Petted : N.Sit;
+	case EAnimalActivity::RollOver: return Clip(N.RollOver) ? N.RollOver : N.Rest;
+	case EAnimalActivity::Lap: return N.Sleep;
+	default: return N.Idle;
 	}
 }
 
@@ -607,6 +625,7 @@ void AAnimalActor::UpdateClip(float BlendTime)
 	{
 		return;
 	}
+	const FClipNames& N = ClipNames();
 	FName Want;
 	float Rate = 1.f;
 	bool bLoop = true;
@@ -614,38 +633,38 @@ void AAnimalActor::UpdateClip(float BlendTime)
 	if (IsMovingActivity(Act) && Speed > 8.f)
 	{
 		// the gait by speed (hysteresis round the switch points), at a rate that keeps the feet planted
-		const float* W = ClipSpeeds.Find(TEXT("Walk"));
-		const float* T = ClipSpeeds.Find(TEXT("Trot"));
-		const float* R = ClipSpeeds.Find(TEXT("Run"));
-		const float* St = ClipSpeeds.Find(TEXT("Stalk"));
+		const float* W = ClipSpeeds.Find(N.Walk);
+		const float* T = ClipSpeeds.Find(N.Trot);
+		const float* R = ClipSpeeds.Find(N.Run);
+		const float* St = ClipSpeeds.Find(N.Stalk);
 		const float Ws = W ? *W : 60.f, Ts = T ? *T : 150.f, Rs = R ? *R : 400.f;
-		if (Act == EAnimalActivity::Stalk && St && Clip(TEXT("Stalk")))
+		if (Act == EAnimalActivity::Stalk && St && Clip(N.Stalk))
 		{
-			Want = TEXT("Stalk");
+			Want = N.Stalk;
 			Rate = S / *St;
 		}
-		else if (Act == EAnimalActivity::Rub && Clip(TEXT("Rub")))
+		else if (Act == EAnimalActivity::Rub && Clip(N.Rub))
 		{
-			Want = TEXT("Rub");
+			Want = N.Rub;
 			Rate = FMath::Clamp(S / (Ws * 0.5f), 0.5f, 1.5f);
 		}
 		else
 		{
 			const float Up1 = (Ws + Ts) * 0.5f, Up2 = (Ts + Rs) * 0.5f;
-			const bool bWas = PlayingClip == TEXT("Trot") || PlayingClip == TEXT("Run");
-			if (S > Up2 * (PlayingClip == TEXT("Run") ? 0.9f : 1.05f))
+			const bool bWas = PlayingClip == N.Trot || PlayingClip == N.Run;
+			if (S > Up2 * (PlayingClip == N.Run ? 0.9f : 1.05f))
 			{
-				Want = TEXT("Run");
+				Want = N.Run;
 				Rate = S / Rs;
 			}
 			else if (S > Up1 * (bWas ? 0.9f : 1.05f))
 			{
-				Want = TEXT("Trot");
+				Want = N.Trot;
 				Rate = S / Ts;
 			}
 			else
 			{
-				Want = TEXT("Walk");
+				Want = N.Walk;
 				Rate = S / Ws;
 			}
 		}
@@ -658,13 +677,13 @@ void AAnimalActor::UpdateClip(float BlendTime)
 		// a still play act for a dog bounces on the spot; stopped mid-walk: stands
 		if (IsMovingActivity(Act))
 		{
-			Want = Act == EAnimalActivity::Play && !IsCat() ? TEXT("Play") : (Act == EAnimalActivity::Sniff ? TEXT("Sniff") : TEXT("Idle"));
+			Want = Act == EAnimalActivity::Play && !IsCat() ? N.Play : (Act == EAnimalActivity::Sniff ? N.Sniff : N.Idle);
 		}
 	}
 	UAnimSequence* Seq = Clip(Want);
 	if (!Seq)
 	{
-		Want = TEXT("Idle");
+		Want = N.Idle;
 		Seq = Clip(Want);
 		if (!Seq)
 		{
