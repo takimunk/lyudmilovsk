@@ -320,7 +320,8 @@ void UHeroReachComponent::Begin(const FReachItem& It, bool bFromPocket)
 
 bool UHeroReachComponent::Pick(const FReachItem& It, TFunction<void()> OnHeld)
 {
-	if (!Hero || IsBusy() || !It.Actor.IsValid())
+	// (not with the hand on the bars, a rung or in the water: their arm poses win over a reach, the thing rode on the bar)
+	if (!Hero || IsBusy() || !It.Actor.IsValid() || Hero->IsHandTaken())
 	{
 		return false;
 	}
@@ -387,7 +388,8 @@ void UHeroReachComponent::Stow(TFunction<void()> OnStowed)
 
 bool UHeroReachComponent::Drink(const FReachItem& It, float Seconds, TFunction<void(float)> OnLevel, TFunction<void()> OnDone)
 {
-	if (!Hero || IsBusy() || !It.Actor.IsValid())
+	// (not with the hand on the bars, a rung or in the water: their arm poses win over a reach, the thing rode on the bar)
+	if (!Hero || IsBusy() || !It.Actor.IsValid() || Hero->IsHandTaken())
 	{
 		return false;
 	}
@@ -436,7 +438,8 @@ bool UHeroReachComponent::Drink(const FReachItem& It, float Seconds, TFunction<v
 
 bool UHeroReachComponent::Eat(const FReachItem& It, int32 Bites, TFunction<void(float)> OnBite, TFunction<void()> OnDone)
 {
-	if (!Hero || IsBusy() || !It.Actor.IsValid())
+	// (not with the hand on the bars, a rung or in the water: their arm poses win over a reach, the thing rode on the bar)
+	if (!Hero || IsBusy() || !It.Actor.IsValid() || Hero->IsHandTaken())
 	{
 		return false;
 	}

@@ -1320,10 +1320,10 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 	const ULyudGameScreen* Screen = ULyudGameScreen::Get(World);
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
-	const ULyudSwimComponent* Swim = H->FindComponentByClass<ULyudSwimComponent>();
-	if (Swim && Swim->IsSwimming())
+	if (H->IsHandTaken())
 	{
-		// into the water with it: wound in at once and away (it would only drown)
+		// into the water with it: wound in at once and away (it would only drown); onto a bike or a ladder the same: the bars'
+		// and the rungs' arm poses take the hand, and the reel rode on the bar with the line flying from it
 		Inv->Equip(FName());
 		PutAway();
 		return;

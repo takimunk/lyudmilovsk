@@ -1688,13 +1688,14 @@ void ULyudFishing::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	const bool bScreen = Screen && Screen->IsOpen();
-	const ULyudSwimComponent* Swim = Hero->FindComponentByClass<ULyudSwimComponent>();
-	const bool bSwimming = Swim && Swim->IsSwimming();
-	const bool bBusy = bScreen || Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bSwimming;
+	// the hand on a bike's bars, a ladder's rungs or in the water: their arm poses win over the rod's hold (it rode on the bar)
+	const bool bHandTaken = Hero->IsHandTaken();
+	const bool bBusy = bScreen || Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bHandTaken;
 	if (bBusy)
 	{
-		// a swing held when the screen came up is dropped (it would cast by itself after); in the water everything is wound in
-		if (Session->State() == LyudF::EState::Charging || (bSwimming && Session->State() != LyudF::EState::Idle))
+		// a swing held when the screen came up is dropped (it would cast by itself after); in the water, on the bars or a ladder
+		// everything is wound in (no line left out from a rod that is not in the hand)
+		if (Session->State() == LyudF::EState::Charging || (bHandTaken && Session->State() != LyudF::EState::Idle))
 		{
 			Session->Reset();
 			bFlying = false;

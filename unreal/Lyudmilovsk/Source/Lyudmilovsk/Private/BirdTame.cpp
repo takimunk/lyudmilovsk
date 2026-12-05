@@ -720,8 +720,9 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-	// a move of the hand (buying a drink, drinking) takes it over; the feed waits in the pocket meanwhile
-	const bool bFree = !Reach->IsBusy() && !Reach->HasOverrideHold();
+	// a move of the hand (buying a drink, drinking) takes it over; the feed waits in the pocket meanwhile (and while the hand is
+	// on a bike's bars, a ladder's rungs or swimming: the bag rode on the bar, the seeds sat on the rung)
+	const bool bFree = !Reach->IsBusy() && !Reach->HasOverrideHold() && !Hero->IsHandTaken();
 	const bool bOffer = bEquipped && bWantOffer && bFree;
 	const bool bCarry = bEquipped && !bWantOffer && bFree;
 	if (bOffer)
