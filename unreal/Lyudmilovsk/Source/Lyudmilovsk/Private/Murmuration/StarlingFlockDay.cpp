@@ -472,9 +472,10 @@ void FStarlingFlock::Launch(int32 I, int32 G)
 	// up the way it faced, turning a little (a random heading swung it round in one frame as it rose)
 	const float A = FMath::Atan2(Vz[I], Vx[I]) + (Rnd() - 0.5f) * 1.2f;
 	Vx[I] = FMath::Cos(A) * 6.f; Vy[I] = 4.f; Vz[I] = FMath::Sin(A) * 6.f;
-	Py[I] += 0.3f;
 	Fold[I] = 0.5f;
 	FlapAmp[I] = 1.f;
 	Grp[I] = (uint8)G;
-	Refractory[I] = 0.f; Timer[I] = 0.f;
+	// the floor's clearance comes in over the first moments (a Flying bird's Timer counts it down): it was put 0.3 m up in
+	// one frame to clear it
+	Refractory[I] = 0.f; Timer[I] = TakeOffEase;
 }

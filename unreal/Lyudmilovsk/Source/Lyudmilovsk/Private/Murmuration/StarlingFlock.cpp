@@ -948,7 +948,9 @@ void FStarlingFlock::Step(float Dt)
 		{
 			// skimming: never sink below the skim height while heading down
 			if (Py[I] < GroundAt(Px[I], Pz[I]) + Skim && Vy[I] < 0.f) Vy[I] *= 0.5f;
-			FloorClamp(I, MIN_CLEAR);
+			// just off the roost the hard floor comes in over TakeOffEase (it lifted the bird 0.3 m in one frame)
+			const float TakeOffK = St == Flying && Timer[I] > 0.f ? 1.f - Timer[I] / TakeOffEase : 1.f;
+			FloorClamp(I, MIN_CLEAR * TakeOffK);
 		}
 		// commuters far inland are gone for the day
 		if (Mode == EMode::Out && Hyp2(Px[I], Pz[I]) > FMath::Max(Area.X, Area.Y) + 300.f) { MakeAway(I); continue; }
@@ -996,6 +998,10 @@ void FStarlingFlock::Step(float Dt)
 		else if (Refractory[I] > 0.f)
 		{
 			Refractory[I] -= Dt;
+		}
+		if (State[I] == Flying && Timer[I] > 0.f)
+		{
+			Timer[I] = FMath::Max(0.f, Timer[I] - Dt);   // the take-off's ease (Launch)
 		}
 		if (EscDelay[I] > 0.f)
 		{
