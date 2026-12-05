@@ -26,7 +26,9 @@
 #include "Sea/LyudSwim.h"
 #include "Sea/LyudUnderwater.h"
 #include "Sky/LyudSky.h"
+#include "Transport/LyudTransport.h"
 #include "Weather/LyudWeather.h"
+#include "World/LyudLadder.h"
 #include "UI/LyudGameScreen.h"
 
 namespace LyudF = LyudFishing;
@@ -1699,11 +1701,15 @@ void ULyudFishing::Tick(float DeltaTime)
 	const bool bScreen = Screen && Screen->IsOpen();
 	const ULyudSwimComponent* Swim = Hero->FindComponentByClass<ULyudSwimComponent>();
 	const bool bSwimming = Swim && Swim->IsSwimming();
-	const bool bBusy = bScreen || Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bSwimming;
+	// both hands on a bicycle's bars, up a ladder, in a cable-car cabin: the rod waits hidden, the line wound in (as in the water)
+	const ULyudLadderClimber* Climber = Hero->FindComponentByClass<ULyudLadderClimber>();
+	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(World);
+	const bool bHandsTaken = bSwimming || Hero->IsOnBike() || Hero->IsLeadingBike() || (Climber && Climber->IsOnLadder()) || (Cable && Cable->IsSeated());
+	const bool bBusy = bScreen || Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bHandsTaken;
 	if (bBusy)
 	{
 		// a swing held when the screen came up is dropped (it would cast by itself after); in the water everything is wound in
-		if (Session->State() == LyudF::EState::Charging || (bSwimming && Session->State() != LyudF::EState::Idle))
+		if (Session->State() == LyudF::EState::Charging || (bHandsTaken && Session->State() != LyudF::EState::Idle))
 		{
 			Session->Reset();
 			bFlying = false;

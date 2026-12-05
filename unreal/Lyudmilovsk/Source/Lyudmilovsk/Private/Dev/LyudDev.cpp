@@ -21,6 +21,7 @@
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformApplicationMisc.h"
 #include "HeroCharacter.h"
+#include "AtonLab.h"
 #include "Bikes/HeroBike.h"
 #include "Europa/LyudEuropa.h"
 #include "Birds/BirdPawn.h"
@@ -544,6 +545,17 @@ namespace LyudDev
 		if (ULyudEuropaSubsystem* Europa = ULyudEuropaSubsystem::Get(World))
 		{
 			Europa->StopClimb();
+		}
+		// at a lab terminal the view stays on its screen and the OS keeps the keys: he gets up first, or he lands seeing the lab
+		if (const ULyudAtonLab* LabNet = ULyudAtonLab::Get(World))
+		{
+			for (ALyudLabTerminal* LabTerminal : LabNet->GetTerminals())
+			{
+				if (LabTerminal && LabTerminal->IsActive())
+				{
+					LabTerminal->StopUsing();
+				}
+			}
 		}
 		// At.Z is where the feet go (the capsule's middle is half its height above)
 		FVector P = At;

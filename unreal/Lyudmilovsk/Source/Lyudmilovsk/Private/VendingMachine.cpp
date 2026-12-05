@@ -2,6 +2,7 @@
 
 #include "BirdFeedItem.h"
 #include "BottleItem.h"
+#include "Doors/LyudDoor.h"
 #include "LyudGoodsItem.h"
 #include "Dom/JsonObject.h"
 #include "HAL/FileManager.h"
@@ -403,6 +404,12 @@ void AVendingMachine::Tick(float DeltaSeconds)
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	if (!Hero || !PC || !UI)
 	{
+		// the player turned into a bird (or let go of the hero) in front of the machine: its line does not fly with him
+		if (bPromptShown && UI)
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+			bPromptShown = false;
+		}
 		return;
 	}
 
@@ -495,7 +502,10 @@ void AVendingMachine::Tick(float DeltaSeconds)
 	const bool bNear = Flat < UseDistance && Flat > 35.f && FMath::Abs((Hero->GetActorLocation() - Flap).Z) < 130.f;
 	UHeroReachComponent* Reach = Hero->FindReach();
 	// (not from the bicycle or leading it: E there is the bike's, getting off or on, and the hands are on the bars)
-	const bool bFree = !UI->IsOpen() && !(Reach && Reach->IsBusy()) && !Hero->IsHidden() && !Hero->IsOnBike() && !Hero->IsLeadingBike();
+	// (and a door in view takes E: one press must not both open it and pay)
+	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
+	const bool bFree = !UI->IsOpen() && !(Reach && Reach->IsBusy()) && !Hero->IsHidden() && !Hero->IsOnBike() && !Hero->IsLeadingBike()
+		&& !(Doors && Doors->DoorInView());
 	if (bNear && bFront && bLooking && bFree)
 	{
 		const FKey Keys[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };

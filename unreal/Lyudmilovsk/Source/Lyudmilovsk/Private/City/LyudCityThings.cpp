@@ -3524,6 +3524,9 @@ void ULyudCityThings::ResetHeroState()
 	SleepThing = -1;
 	bSleeping = false;
 	EndGame(false);
+	// a procedure's bed is let go below with the other seats (EndLie(false), then up where the save had him): EndProcedure's
+	// own EndLie(true) would stand him up beside the sanatorium's bed after a load elsewhere
+	bProcLying = false;
 	EndProcedure(false);
 	EndShow();
 	ClosePage();
