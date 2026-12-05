@@ -38,6 +38,7 @@
 #include "Sound/SoundBase.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudUIStyle.h"
+#include "UI/LyudUIText.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SOverlay.h"
@@ -274,7 +275,7 @@ public:
 				[
 					SNew(STextBlock).Font(Font(18)).Justification(ETextJustify::Center).AutoWrapText(true)
 					.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.7f))
-					.Text_Lambda([]() { return LyudText::Get(PlanetLine); })
+					.Text_Lambda([Line = MakeShared<LyudUIText::FKeyedText>(), Key = FString(PlanetLine)]() { return Line->Get(Key); })
 					.ColorAndOpacity_Lambda([W]() { return FSlateColor(Bright.CopyWithNewOpacity(W.IsValid() ? W->SubtitleAlpha : 0.f)); })
 				]
 			]
