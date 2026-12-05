@@ -86,6 +86,7 @@ void ULyudQuestDirector::Load()
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			FPickup P;
 			P.Id = FName(*O->GetStringField(TEXT("id")));
+			P.Flag = FName(*(TEXT("pickup.") + P.Id.ToString()));
 			P.Item = FName(*O->GetStringField(TEXT("item")));
 			P.Quest = FName(*O->GetStringField(TEXT("quest")));
 			P.Stages = QuestDirectorLocal::Names(O, TEXT("stages"));
@@ -218,13 +219,9 @@ void ULyudQuestDirector::Deinitialize()
 
 AActor* ULyudQuestDirector::PersonActor(int32 PersonId) const
 {
+	// (every frame for each voice speaking: the actor alone, not GetPerson's dozen strings and its needs' map)
 	const UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
-	FPersonInfo Info;
-	if (!People || !People->GetPerson(PersonId, Info))
-	{
-		return nullptr;
-	}
-	AActor* A = Info.Actor.Get();
+	AActor* A = People ? People->GetPersonActor(PersonId) : nullptr;
 	return IsValid(A) && !A->IsHidden() ? A : nullptr;
 }
 
@@ -243,19 +240,30 @@ void ULyudQuestDirector::Tick(float DeltaTime)
 		SlowTimer = 1.f;
 		TickFeeders(PC->GetPawn());
 		TickRemarks(PC->GetPawn());
-		// the hero is a bird: the voices of what the listeners may say to it are loaded ahead (in the background)
+		// the hero is a bird: the voices of what the listeners may say to it are loaded ahead (in the background). Once as he
+		// becomes one, in another language, or after a line was said (CoolVoice let it go), not each second: ~150 lines
+		// made into paths and looked for were a millisecond's spike every second of a flight.
 		if (PC->GetPawn() && !PC->GetPawn()->IsA<AHeroCharacter>())
 		{
-			for (const FListener& L : Listeners)
+			if (!bListenersWarm || ListenersWarmLanguage != LyudText::Language())
 			{
-				for (const FReaction& R : L.Reactions)
+				bListenersWarm = true;
+				ListenersWarmLanguage = LyudText::Language();
+				for (const FListener& L : Listeners)
 				{
-					for (const FString& K : R.Lines)
+					for (const FReaction& R : L.Reactions)
 					{
-						LyudText::WarmVoice(this, QuestDirectorLocal::FullKey(K));
+						for (const FString& K : R.Lines)
+						{
+							LyudText::WarmVoice(this, QuestDirectorLocal::FullKey(K));
+						}
 					}
 				}
 			}
+		}
+		else
+		{
+			bListenersWarm = false;
 		}
 	}
 	TickPickups(PC, bSlow);
@@ -315,7 +323,7 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 			{
 				continue;
 			}
-			const bool bWanted = Hero && !Hero->IsHidden() && P.Stages.Contains(Quests->StageId(P.Quest)) && !Quests->HasFlag(FName(*(TEXT("pickup.") + P.Id.ToString())))
+			const bool bWanted = Hero && !Hero->IsHidden() && P.Stages.Contains(Quests->StageId(P.Quest)) && !Quests->HasFlag(P.Flag)
 				&& Inv->Count(P.Item) == 0 && FVector::Dist(Hero->GetActorLocation(), P.At) < QuestDirectorLocal::PickupSpawnCm;
 			if (bWanted && !P.Actor.IsValid())
 			{
@@ -428,19 +436,32 @@ void ULyudQuestDirector::TickFeeders(const APawn* Pawn)
 		OnTrays.Reset();
 		return;
 	}
-	// does a quest wait for a visitor now
+	// does a quest wait for a visitor now (the active records' current stages read in place: CurrentObjectives per record
+	// looked each one up again and built an array for it, for every quest ever begun, each second by a feeder)
+	static const FName FeederVisit(TEXT("feeder_visit"));
 	bool bQuestWaits = false;
 	if (const ULyudQuests* Quests = ULyudQuests::Get(this))
 	{
 		for (const FLyudQuestProgress& QP : Quests->Progress)
 		{
-			for (const TPair<const FLyudQuestObjective*, int32>& Obj : Quests->CurrentObjectives(QP.Quest))
+			const FLyudQuestDef* Def = QP.State == ELyudQuestState::Active ? ULyudQuests::FindDef(QP.Quest) : nullptr;
+			if (!Def || !Def->Stages.IsValidIndex(QP.Stage))
 			{
-				bQuestWaits |= Obj.Key->Event == TEXT("feeder_visit") && Obj.Value < Obj.Key->Need;
+				continue;
+			}
+			const TArray<FLyudQuestObjective>& Objs = Def->Stages[QP.Stage].Objectives;
+			for (int32 I = 0; I < Objs.Num() && !bQuestWaits; ++I)
+			{
+				bQuestWaits = Objs[I].Event == FeederVisit && (QP.Counts.IsValidIndex(I) ? QP.Counts[I] : 0) < Objs[I].Need;
+			}
+			if (bQuestWaits)
+			{
+				break;
 			}
 		}
 	}
-	TSet<int32> Now;
+	TSet<int32>& Now = TraysScratch;
+	Now.Reset();
 	for (int32 I = 0; I < Feeders->Num(); ++I)
 	{
 		if (FVector::Dist(Pawn->GetActorLocation(), Feeders->State(I).Location) > QuestDirectorLocal::FeederWatchCm)
@@ -463,7 +484,7 @@ void ULyudQuestDirector::TickFeeders(const APawn* Pawn)
 			}
 		}
 	}
-	OnTrays = MoveTemp(Now);
+	Swap(OnTrays, Now);
 }
 
 // ------------------------------------------------------------------ a word in passing
@@ -760,6 +781,8 @@ void ULyudQuestDirector::TickSpeech()
 			S.Voice = UGameplayStatics::SpawnSound2D(this, Sound);
 			// warmed ahead of the scene: the sound component holds it from here
 			LyudText::CoolVoice(this, Key);
+			// (a listener's line may be the one let go: they are warmed again at the next slow tick while he is a bird)
+			bListenersWarm = false;
 			ULyudBodyAnimInstance::SpeakLine(Mesh, Key);
 			Seconds = FMath::Max(Sound->GetDuration(), 1.f) + 0.45f;
 		}

@@ -605,6 +605,10 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 		// a live plant builds its skeleton, wood and leaves in this tick: a few at most per tick, the nearest first
 		if (Built >= LivePerTick || LiveBuiltInFrame >= LivePerTick) break;
 		if (LiveCount >= MaxNow) break;
+		// the plants' shared re-shaping budget: a swap (tens of ms) waits for a frame where the live plants and the other
+		// forests have not already spent it, instead of stacking on their re-shapes; the walk stays unsettled, so the next
+		// tick tries again
+		if (!AProceduralPlant::ShapeBudgetLeft()) break;
 		FTree& T = Trees[W.Value];
 		FActorSpawnParameters Params;
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -622,7 +626,9 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 			P->SharedBarkNormal = Normal;
 			P->SharedLeafDetail = Detail;
 		}
+		const double SpawnStart = FPlatformTime::Seconds();
 		P->FinishSpawning(T.Xf);
+		AProceduralPlant::SpendShapeBudget((FPlatformTime::Seconds() - SpawnStart) * 1000.0);
 		Built++;
 		LiveBuiltInFrame++;
 		T.Live = P;

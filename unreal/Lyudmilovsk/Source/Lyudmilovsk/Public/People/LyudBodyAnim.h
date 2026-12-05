@@ -5,6 +5,7 @@
 #include "Animation/AnimInstanceProxy.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Bikes/LyudBikeRider.h"
+#include "People/LyudBodyBones.h"
 #include "LyudBodyAnim.generated.h"
 
 class UAnimSequence;
@@ -219,6 +220,8 @@ private:
 	FLyudGesturePose GestureWant, GestureNow;
 	void UpdateGesture(float Dt);
 	bool bFace = false;
+	/** The head, the feet and the hands as the mesh's bone indices (the look, the feet's traces, the gamepad every frame). */
+	FLyudBodyBones Bones;
 	bool bEyesShut = false;
 	bool bChatter = false;
 	FRandomStream Rng;

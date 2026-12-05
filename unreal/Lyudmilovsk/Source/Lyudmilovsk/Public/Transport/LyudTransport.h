@@ -173,6 +173,9 @@ private:
 	/** The line about the view from the player's cabin (line.transport.view_<from>_<to>), said a while after it leaves. */
 	float ViewTimer = -1.f;
 	FName ViewWhat;
+	/** The station whose "next" line is loading for the player's standing cabin (-1: none); see WarmNextAnnouncement. */
+	int32 WarmedNext = -1;
+	void WarmNextAnnouncement();
 	/** The station life's riders aboard cabins near the player: their bodies (network rider id -> body). */
 	TMap<int32, TWeakObjectPtr<AActor>> LifeBodies;
 	TSet<int32> LifeSeen;
@@ -194,6 +197,8 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<ALyudCabin>> Cabins;
 	/** Seconds each cabin has gone undriven: far ones are moved a few times a second, not every frame. */
 	TArray<float> CabinUndriven;
+	/** The depot slot each cabin was last put in (-1: not parked there): a parked cabin is placed once, not every frame. */
+	TArray<int32> CabinParked;
 	TSharedPtr<SLyudTransitScreen> Screen;
 	int32 ScreenStation = -1;
 	int32 RidingCabin = -1;

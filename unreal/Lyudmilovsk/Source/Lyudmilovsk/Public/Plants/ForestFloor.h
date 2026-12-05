@@ -205,6 +205,9 @@ private:
 	float Weather[6] = {};
 	/** What UpdateWeather last put on the collection (below 0: nothing yet). */
 	float SentWeather[6] = { -1.f, -1.f, -1.f, -1.f, -1.f, -1.f };
+	/** CommitKind's instance transforms and custom data, kept between commits (a kind or two a frame after each relayout). */
+	TArray<FTransform> CommitXfs;
+	TArray<float> CommitCustom;
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> Comps;
 	UPROPERTY(Transient) TArray<TObjectPtr<UObject>> KeepAlive;

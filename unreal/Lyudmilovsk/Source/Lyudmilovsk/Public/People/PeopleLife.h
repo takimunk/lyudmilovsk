@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tasks/Task.h"
+#include "People/LyudBodyBones.h"
 #include <vector>
 #include "PeopleLife.generated.h"
 
@@ -145,6 +146,9 @@ public:
 	int32 FindActivity(const FString& Id) const;
 	/** The body drawn for Id now (null: not drawn, hidden, or the level's own actor), for things they hold (a child's kite). */
 	AActor* GetShownBody(int32 Id) const;
+	/** The actor GetPerson gives as FPersonInfo::Actor (the owner's call zone, a club seat's own actor, else the drawn body;
+	 *  null: none shown), without the strings GetPerson builds: for per-frame looks (somebody speaking). */
+	AActor* GetPersonActor(int32 Id) const;
 
 	/** A cheap read for per-frame checks (no strings built, unlike GetPerson): the person's activity index (-1 none), whether
 	 *  they are at it ("doing"), their pose and where they are (cm). False if there is no such person. */
@@ -523,6 +527,12 @@ public:
 	/** On a bicycle, getting on or off it, or leading it by the bars (ULyudBikeSubsystem::PresentPerson does this instead of
 	 *  Drive while the person has their bike in hand); a null Bike lets go of it. Ground: the feet's point, cm. */
 	void DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVector& Ground, float Yaw, float Speed, float DeltaTime);
+	/** Shows or hides the body; hidden, its mesh doesn't tick either (it worked out no pose hidden, OnlyTickPoseWhenRendered,
+	 *  but its tick was still run every frame for every body kept hidden). */
+	void SetShown(bool bShow);
+	/** Under lyud.Anim.Smooth: the townsfolk's animation update rate (posed every frame within ~20 m, every second frame to
+	 *  ~45 m, every third beyond, the frames between interpolated). Without it, nothing changes. */
+	void UseCrowdUpdateRate();
 	/** Body size against the clips' body (pelvis height / the clips'). */
 	float GetBodyScale() const { return BodyScale; }
 	/** Moves the mouth for Seconds whatever the pose: a line said over the head (ULyudTownTalkSubsystem, docs/town_talk.md). */
@@ -562,6 +572,8 @@ private:
 	FName ComputerStyle = TEXT("Gamer");
 	FName WorkStyle = TEXT("Office");
 	FName Playing;
+	/** The hands, fingers and head as the mesh's bone indices (the prop in the hands and the snow pusher every frame). */
+	FLyudBodyBones Bones;
 	bool bOnBike = false;
 	bool bShadowNear = true;
 	float Facing = 0.f;

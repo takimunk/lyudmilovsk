@@ -307,11 +307,6 @@ namespace LyudBirds
 		return Table;
 	}
 
-	const std::vector<FSpecies>& SpeciesTable()
-	{
-		return MutableSpeciesTable();
-	}
-
 	int FindSpecies(const std::string& Id)
 	{
 		const std::vector<FSpecies>& T = SpeciesTable();

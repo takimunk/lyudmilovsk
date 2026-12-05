@@ -610,7 +610,7 @@ void UPeopleLifeSubsystem::PresentTrainRider(int32 Id, const FVector& Cam, float
 			Body = BodyFor(Id);
 			if (Body)
 			{
-				Body->SetActorHiddenInGame(false);
+				Body->SetShown(true);
 				Body->Drive(At, T.Rotator().Yaw, EPersonPose::Sit, 0, 0.f, ALyudTrain::SeatHeight, DeltaTime, true);
 			}
 			return;
@@ -619,7 +619,7 @@ void UPeopleLifeSubsystem::PresentTrainRider(int32 Id, const FVector& Cam, float
 #endif
 	if (Body)
 	{
-		Body->SetActorHiddenInGame(true);
+		Body->SetShown(false);
 	}
 }
 
@@ -1237,7 +1237,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			bOwnerHere = true;
 			if (P.Id < Bodies.Num() && Bodies[P.Id])
 			{
-				Bodies[P.Id]->SetActorHiddenInGame(true);
+				Bodies[P.Id]->SetShown(false);
 			}
 			continue;
 		}
@@ -1249,7 +1249,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				PlacedShown.Add(Club);
 				if (P.Id < Bodies.Num() && Bodies[P.Id])
 				{
-					Bodies[P.Id]->SetActorHiddenInGame(true);
+					Bodies[P.Id]->SetShown(false);
 				}
 				continue;
 			}
@@ -1276,7 +1276,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			if (Body)
 			{
 				const bool bWasHidden = Body->IsHidden();
-				Body->SetActorHiddenInGame(!bShowRider);
+				Body->SetShown(bShowRider);
 				if (bShowRider)
 				{
 					Body->Drive(RideAt, RideYaw, bSeated ? EPersonPose::Sit : EPersonPose::Stand, 0, 0.f, bSeated ? 44.f : 0.f, DeltaTime,
@@ -1302,7 +1302,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			continue;
 		}
 		const bool bWasHidden = Body->IsHidden();
-		Body->SetActorHiddenInGame(!bShow);
+		Body->SetShown(bShow);
 		if (!bShow)
 		{
 			continue;
@@ -1791,7 +1791,7 @@ void UPeopleLifeSubsystem::ReleaseBody(int32 Id)
 		// kept, hidden, never handed to another person of the same look
 		if (!Body->IsHidden())
 		{
-			Body->SetActorHiddenInGame(true);
+			Body->SetShown(false);
 			if (Manners)
 			{
 				Manners->Release(Id, MannerClock);
@@ -2127,7 +2127,7 @@ void UPeopleLifeSubsystem::SetPresentedExternally(int32 Id, bool bExternal)
 	Sim->People[Id].bExternal = bExternal;
 	if (bExternal && Id < Bodies.Num() && Bodies[Id])
 	{
-		Bodies[Id]->SetActorHiddenInGame(true);
+		Bodies[Id]->SetShown(false);
 	}
 }
 
@@ -2284,21 +2284,35 @@ bool UPeopleLifeSubsystem::GetPerson(int32 Id, FPersonInfo& Out) const
 		Out.Needs.Add(FName(LP::NeedName((LP::ENeed)N)), P.N[N]);
 	}
 	Out.Partner = P.Partner;
-	Out.Actor = nullptr;
+	Out.Actor = GetPersonActor(Id);
+	return true;
+}
+
+AActor* UPeopleLifeSubsystem::GetPersonActor(int32 Id) const
+{
+	if (!Sim || Id < 0 || Id >= (int32)Sim->People.size())
+	{
+		return nullptr;
+	}
+	const LP::FWorld& S = *Sim;
+	const LP::FPerson& P = S.People[Id];
 	if (P.Key == "owner" && Owner && !Owner->IsAway())
 	{
-		Out.Actor = Owner;
+		return Owner;
 	}
-	else if (P.Slot >= 0 && S.Slots[P.Slot].Tag == P.ClubSeat && ClubActors.Contains(UTF8_TO_TCHAR(P.ClubSeat.c_str()))
-		&& !ClubActors[UTF8_TO_TCHAR(P.ClubSeat.c_str())]->IsHidden())
+	if (P.Slot >= 0 && S.Slots[P.Slot].Tag == P.ClubSeat)
 	{
-		Out.Actor = ClubActors[UTF8_TO_TCHAR(P.ClubSeat.c_str())];
+		const TObjectPtr<AActor>* Seat = ClubActors.Find(UTF8_TO_TCHAR(P.ClubSeat.c_str()));
+		if (Seat && *Seat && !(*Seat)->IsHidden())
+		{
+			return *Seat;
+		}
 	}
-	else if (Id < Bodies.Num() && Bodies[Id] && !Bodies[Id]->IsHidden())
+	if (Id < Bodies.Num() && Bodies[Id] && !Bodies[Id]->IsHidden())
 	{
-		Out.Actor = Bodies[Id];
+		return Bodies[Id];
 	}
-	return true;
+	return nullptr;
 }
 
 bool UPeopleLifeSubsystem::Order(int32 Id, const FString& Activity, const FString& PlaceId)
@@ -2958,7 +2972,8 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 	{
 		MannerStand->SetVisibility(bStand);
 	}
-	const bool bProp = bShow && MannerProp->GetStaticMesh() != nullptr && Mesh->GetBoneIndex(NpcNames().HandR) != INDEX_NONE;
+	using FB = FLyudBodyBones;
+	const bool bProp = bShow && MannerProp->GetStaticMesh() != nullptr && Bones.Has(Mesh, FB::HandR);
 	if (MannerProp->IsVisible() != bProp)
 	{
 		MannerProp->SetVisibility(bProp);
@@ -2969,16 +2984,16 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 		return;
 	}
 	// the hands as the last pose left them: where each grips (the middle of the palm), which way its fingers run, where
-	// its thumb is and what its palm faces
-	static const FName HandN[2] = { TEXT("hand_l"), TEXT("hand_r") }, KnuckleN[2] = { TEXT("middle_01_l"), TEXT("middle_01_r") },
-		ThumbN[2] = { TEXT("thumb_01_l"), TEXT("thumb_01_r") }, PinkyN[2] = { TEXT("pinky_01_l"), TEXT("pinky_01_r") };
+	// its thumb is and what its palm faces (the bones by the indices found once per mesh, not eight names a frame)
+	static const FB::EBone HandN[2] = { FB::HandL, FB::HandR }, KnuckleN[2] = { FB::MiddleL, FB::MiddleR },
+		ThumbN[2] = { FB::ThumbL, FB::ThumbR }, PinkyN[2] = { FB::PinkyL, FB::PinkyR };
 	const float S = BodyScale;
 	FVector At[2], Fingers[2], ThumbWay[2], Palm[2];
 	for (int32 I = 0; I < 2; I++)
 	{
-		const FVector H = Mesh->GetBoneLocation(HandN[I]);
-		Fingers[I] = (Mesh->GetBoneLocation(KnuckleN[I]) - H).GetSafeNormal();
-		ThumbWay[I] = (Mesh->GetBoneLocation(ThumbN[I]) - Mesh->GetBoneLocation(PinkyN[I])).GetSafeNormal();
+		const FVector H = Bones.Bone(Mesh, HandN[I]);
+		Fingers[I] = (Bones.Bone(Mesh, KnuckleN[I]) - H).GetSafeNormal();
+		ThumbWay[I] = (Bones.Bone(Mesh, ThumbN[I]) - Bones.Bone(Mesh, PinkyN[I])).GetSafeNormal();
 		Palm[I] = FVector::CrossProduct(Fingers[I], ThumbWay[I]).GetSafeNormal() * (I == 1 ? 1.f : -1.f);
 		At[I] = H + Fingers[I] * (7.f * S) + Palm[I] * (2.5f * S);
 	}
@@ -3001,7 +3016,7 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 	{
 		Loc = (At[0] + At[1]) * 0.5;
 		const FVector Across = (At[0] - At[1]).GetSafeNormal(UE_SMALL_NUMBER, Q.GetAxisX());
-		FVector Face = Mesh->GetBoneLocation(NpcNames().Head) + Up * 8.f - Loc;
+		FVector Face = Bones.Bone(Mesh, FB::Head) + Up * 8.f - Loc;
 		if ((LyudPeople::EProp)MannerPropKind == LyudPeople::EProp::Newspaper)
 		{
 			// a newspaper stands up before the eyes (only tipped back a little), not lying in the hands like a tray
@@ -3072,7 +3087,7 @@ void ANpcBody::PlacePusher(bool bShow)
 	{
 		return;
 	}
-	if (!bShow || Mesh->GetBoneIndex(NpcNames().HandL) == INDEX_NONE)
+	if (!bShow || !Bones.Has(Mesh, FLyudBodyBones::HandL))
 	{
 		PusherBlade->SetVisibility(false);
 		PusherPole->SetVisibility(false);
@@ -3094,7 +3109,7 @@ void ANpcBody::PlacePusher(bool bShow)
 		Tint(PusherBar, FLinearColor(0.32f, 0.2f, 0.1f));
 	}
 	// the cross bar between the hands, the pole from it down to the blade on the ground ~1.1 m ahead of the feet
-	const FVector L = Mesh->GetBoneLocation(NpcNames().HandL), R = Mesh->GetBoneLocation(NpcNames().HandR);
+	const FVector L = Bones.Bone(Mesh, FLyudBodyBones::HandL), R = Bones.Bone(Mesh, FLyudBodyBones::HandR);
 	const FVector Grip = (L + R) * 0.5;
 	const FVector Fwd = FRotator(0.f, Facing, 0.f).Vector();
 	const FVector Side = FVector::CrossProduct(FVector::UpVector, Fwd);
@@ -3113,6 +3128,26 @@ void ANpcBody::PlacePusher(bool bShow)
 	PusherBlade->SetWorldLocationAndRotation(BladeAt, FRotationMatrix::MakeFromXZ(Fwd, FVector::UpVector).Rotator() + FRotator(-12.f, 0.f, 0.f));
 	PusherBlade->SetWorldScale3D(FVector(0.025f, 0.75f, 0.34f));
 	PusherBlade->SetVisibility(true);
+}
+
+void ANpcBody::SetShown(bool bShow)
+{
+	SetActorHiddenInGame(!bShow);
+	if (Mesh->IsComponentTickEnabled() != bShow)
+	{
+		Mesh->SetComponentTickEnabled(bShow);
+	}
+}
+
+void ANpcBody::UseCrowdUpdateRate()
+{
+	if (!LyudMotion::Smooth())
+	{
+		return;
+	}
+	// the townsfolk's bands (every frame within ~20 m, every second one to ~45 m, every third beyond, interpolated
+	// between; the engine's own drop to every third from ~8 m), shrunk below High by lyud.Anim.RateScale
+	LyudMotion::ApplyAnimRate(Mesh, true);
 }
 
 bool ANpcBody::IsModelReady(const UObject* WorldContext, const FString& Model)

@@ -38,6 +38,9 @@ public:
 	/** Beyond this distance from the camera no particles are made (cm). */
 	float NearCm = 25000.f;
 
+	/** Nothing in the air or on the water, nothing drawn, no hiss: a Feed now would only sample the sea under the wheels. */
+	bool IsIdle() const;
+
 private:
 	struct FDrop { FVector P, V; float Life, Size; };
 	/** Kind 0: a ring of foam spreading on the water; 1: a streak of the foamy trail along the bank, Yaw its way. */

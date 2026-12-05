@@ -543,6 +543,9 @@ bool ALyudStationHall::SpawnPerson(FPerson& P)
 	}
 	B->Tags.Add(TEXT("StationHall"));
 	B->Mesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	// its people stand until the camera is 50 m off (PeopleOff), seen across the hall and through its glass: posed every
+	// frame within ~20 m, as the townsfolk are
+	B->UseCrowdUpdateRate();
 	B->Drive(P.At, P.Yaw, (EPersonPose)P.Pose, 0, 0.f, P.SeatHeight, 0.f, true);
 	P.Body = B;
 	Bodies.Add(B);
