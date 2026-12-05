@@ -1045,6 +1045,35 @@ static void TestBench()
 	const FAnimal& C = W.Animals[Cat];
 	CHECK(SC[EEvent::LapDown] == 1 && C.Up <= 0.f && std::fabs(C.Pos.Z) < 0.01f && C.Friend == EFriend::None, "he gets up: it hops down to the ground (%s)", ActName(C.Act));
 	CHECK(W.Animals[Dog].Friend == EFriend::Heel, "and Maru is at heel again");
+	// up and down again, and the clock jumps in the middle of the hop down (he lay down to sleep): the cat is put at its
+	// place for the hour and stays there, not flown on from the lap
+	W.Player.bSeated = true;
+	W.Animals[Cat].Bond = 0.6f;
+	W.Animals[Cat].PurrTimer = 0.f;
+	bool bBack = false;
+	for (float T = 0.f; T < 60.f && !bBack; T += Dt)
+	{
+		Stand(W, P, V3(1.f, 0.f, 0.f));
+		W.Player.Eye = V3(0.f, 0.f, 1.15f);
+		W.Step(Dt);
+		W.Events.clear();
+		bBack = W.Animals[Cat].Friend == EFriend::OnLap && W.Animals[Cat].FriendTime > 1.f;
+	}
+	W.Player.bSeated = false;
+	for (float T = 0.f; T < 2.f && W.Animals[Cat].HopLeft <= 0.f; T += Dt)
+	{
+		Stand(W, P, V3(1.f, 0.f, 0.f));
+		W.Step(Dt);
+		W.Events.clear();
+	}
+	const bool bMidHop = W.Animals[Cat].HopLeft > 0.f;
+	W.Hour = 3.f;
+	W.Resettle();
+	const V3 Put = W.Animals[Cat].Pos;
+	float Drift = 0.f, MaxUp = 0.f;
+	Live(W, 0.5f, Cat, SC, [&](float) { Stand(W, P, V3(1.f, 0.f, 0.f)); Drift = std::max(Drift, (W.Animals[Cat].Pos - Put).Len()); MaxUp = std::max(MaxUp, W.Animals[Cat].Up); });
+	CHECK(!bBack || !bMidHop || (Drift < 0.3f && MaxUp <= 0.f && W.Animals[Cat].HopLeft <= 0.f), "the clock jumps mid-hop off the lap: it stays where it was put, on the ground (moved %.2f m, up %.2f m; on the lap again %d, mid-hop %d)", Drift, MaxUp, bBack, bMidHop);
+	CHECK(bBack && bMidHop, "(it came back to the lap and was mid-hop when the clock jumped)");
 }
 
 static void TestFriendsOnMap()

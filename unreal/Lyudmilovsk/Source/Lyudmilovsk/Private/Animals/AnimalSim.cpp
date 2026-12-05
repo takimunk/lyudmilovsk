@@ -1074,7 +1074,13 @@ namespace LyudAnimals
 	{
 		A.Path.clear();
 		A.Speed = 0.f;
+		A.Vel = V3();
+		A.YawRate = 0.f;
 		A.Up = 0.f;
+		A.UpFrom = A.UpTo = 0.f;
+		// a hop down off the lap still in the air (the clock jumped as he lay down to sleep, a cat that had just left his lap):
+		// FriendMove would have flown it on from the lap after it was put at its night's place, and back there each frame
+		A.HopLeft = 0.f;
 		A.Refuge = -1;
 		A.Target = -1;
 		A.TargetBird = -1;
