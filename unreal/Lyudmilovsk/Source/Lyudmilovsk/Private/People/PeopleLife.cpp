@@ -99,6 +99,13 @@ static TAutoConsoleVariable<float> CVarPeopleParkedMinutes(TEXT("lyud.People.Par
 	TEXT("A hidden townsfolk body unused for this many minutes is destroyed, unless it is one of the last two of its look."), ECVF_Default);
 static TAutoConsoleVariable<float> CVarPeopleTownDraw(TEXT("lyud.People.TownDrawDistance"), 110.f,
 	TEXT("Townsfolk are drawn within this many metres of the camera (the story's people: lyud.People.DrawDistance; graphics levels: View distance)."), ECVF_Scalability);
+// graphics levels (Config/DefaultScalability.ini, Shadows): a skinned body moves every frame, so in the virtual shadow
+// map its pages are drawn again every frame it is in them (draw commands on the render thread, the shadow pass on the
+// GPU); a far one's shadow is a few pixels of a few pixels' person
+static TAutoConsoleVariable<float> CVarPeopleShadowDistance(TEXT("lyud.People.ShadowDistance"), 0.f,
+	TEXT("People's bodies (every ANpcBody: townsfolk, the named, passengers, guests) cast shadows only within this many metres of ")
+	TEXT("the camera (off past it + 10%, checked four times a second, changed only on a crossing). 0: all of them (graphics levels: Shadows; Low 30, Medium 50)."),
+	ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarPeopleAnyMap(TEXT("lyud.People.AnyMap"), 0,
 	TEXT("1: run the people's life in any game map (the town's data), not only Lvl_Scene01."));
 
@@ -1175,6 +1182,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 	{
 		TownPickTimer = 0.25f;
 		PickTownBodies(Cam, FMath::Min(Draw, CVarPeopleTownDraw.GetValueOnGameThread() * 100.f));
+		ShadeBodies(Cam);
 	}
 	ParkedTrimTimer -= DeltaTime;
 	if (ParkedTrimTimer <= 0.f)
@@ -1634,6 +1642,33 @@ void UPeopleLifeSubsystem::UpdateThingHolds(bool bReleaseAll)
 }
 
 // --- the town ------------------------------------------------------------------------------------------
+
+void UPeopleLifeSubsystem::ShadeBodies(const FVector& Cam)
+{
+	// every body in the world, whoever made it (the life, the trains, the diner, the guests...): a few dozen, a class
+	// iterator four times a second; a level change (0 = all) and a new body are seen to within a quarter second
+	const float Near = FMath::Max(0.f, CVarPeopleShadowDistance.GetValueOnGameThread()) * 100.f;
+	const double On2 = FMath::Square((double)Near);
+	const double Off2 = FMath::Square((double)Near * 1.1);
+	for (TActorIterator<ANpcBody> It(GetWorld()); It; ++It)
+	{
+		USkeletalMeshComponent* M = It->Mesh;
+		if (!M)
+		{
+			continue;
+		}
+		bool bShadow = true;
+		if (Near > 0.f)
+		{
+			const double D2 = FVector::DistSquared(Cam, M->GetComponentLocation());
+			bShadow = M->CastShadow ? D2 < Off2 : D2 < On2;
+		}
+		if (M->CastShadow != bShadow)
+		{
+			M->SetCastShadow(bShadow);
+		}
+	}
+}
 
 void UPeopleLifeSubsystem::PickTownBodies(const FVector& Cam, float Draw)
 {

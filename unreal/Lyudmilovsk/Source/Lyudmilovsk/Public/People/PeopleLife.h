@@ -362,6 +362,8 @@ private:
 	TBitArray<> TownAllowed;
 	TArray<TPair<float, int32>> TownNear;
 	float TownPickTimer = 0.f;
+	/** Bodies cast shadows only near the camera (lyud.People.ShadowDistance; with TownPickTimer, on a crossing only). */
+	void ShadeBodies(const FVector& Cam);
 	/** lyud.Anim.RateScale the bodies were last given (LyudMotion::ApplyAnimRate); a change reaches every body. */
 	float AppliedAnimRate = -1.f;
 	void PickTownBodies(const FVector& Cam, float Draw);

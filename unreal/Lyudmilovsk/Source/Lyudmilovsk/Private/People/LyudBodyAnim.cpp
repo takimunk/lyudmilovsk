@@ -215,6 +215,13 @@ static TAutoConsoleVariable<int32> CVarFaceLog(TEXT("lyud.Face.Log"), 0, TEXT("1
 static TAutoConsoleVariable<int32> CVarEyeFix(TEXT("lyud.Face.EyeFix"), 0, TEXT("1: every eyeball looks at lyud.Face.EyeYaw/EyePitch (tests)."));
 static TAutoConsoleVariable<float> CVarEyeYaw(TEXT("lyud.Face.EyeYaw"), 0.f, TEXT("Degrees toward the person's left (lyud.Face.EyeFix)."));
 static TAutoConsoleVariable<float> CVarEyePitch(TEXT("lyud.Face.EyePitch"), 0.f, TEXT("Degrees up (lyud.Face.EyeFix)."));
+// graphics levels (Config/DefaultScalability.ini, View distance): every face with real eyes is four movable primitives on
+// the head bone (two balls, two dark sockets), moved with the head each time the pose is: past this distance the balls
+// go (an eye is about a pixel there at Low's resolution) and the sockets, which cover the cut openings, stay
+static TAutoConsoleVariable<float> CVarEyeDistance(TEXT("lyud.People.EyeDistance"), 0.f,
+	TEXT("Past this many metres from the camera a face's eyeballs are hidden and only the dark sockets behind the eye openings ")
+	TEXT("are drawn (half the face's eye primitives; no gaze writes). 0: always drawn (graphics levels: View distance; Low 12, Medium 20)."),
+	ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarEyesShut(TEXT("lyud.Face.Shut"), 0, TEXT("1: every face keeps its eyes shut (tests)."));
 
 const TArray<FName>& FaceCurveNames()
@@ -615,6 +622,7 @@ void ULyudBodyAnimInstance::DropProps()
 	}
 	Eyeballs.Reset();
 	EyeMIDs.Reset();
+	bBallsShown = true;
 	// the new eyeballs' instances start without a gaze: the first one is always written
 	SentEye = FVector2D(1e6, 1e6);
 	bEyesMade = false;
@@ -1214,6 +1222,36 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 		MakeEyes(Mesh);
 	}
 	if (EyeMIDs.Num() == 0)
+	{
+		return;
+	}
+	// far from the camera the balls go and the sockets fill the openings (lyud.People.EyeDistance); back within it they
+	// come back with the gaze written anew. Visibility only on a crossing: a render state change then, never per frame
+	const float EyeCm = CVarEyeDistance.GetValueOnGameThread() * 100.f;
+	bool bBalls = true;
+	if (EyeCm > 0.f)
+	{
+		if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+		{
+			// binoculars and the camera's zoom narrow the view: the eyes stay out to that much farther
+			const float Zoom = 90.f / FMath::Clamp(Cam->GetFOVAngle(), 5.f, 90.f);
+			const float Reach = (bBallsShown ? EyeCm * 1.15f : EyeCm) * Zoom;
+			bBalls = FVector::DistSquared(Cam->GetCameraLocation(), HeadAt) < FMath::Square(Reach);
+		}
+	}
+	if (bBalls != bBallsShown)
+	{
+		bBallsShown = bBalls;
+		for (int32 K = 0; K < Eyeballs.Num() && K < 2; K++)
+		{
+			if (IsValid(Eyeballs[K]))
+			{
+				Eyeballs[K]->SetVisibility(bBalls);
+			}
+		}
+		SentEye = FVector2D(1e6, 1e6);
+	}
+	if (!bBallsShown)
 	{
 		return;
 	}
