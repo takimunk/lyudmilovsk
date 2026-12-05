@@ -1,0 +1,11 @@
+{
+ "id": "phone_dial",
+ "kind": "sfx",
+ "file": "audio/sfx/city/phone_dial_02.wav",
+ "generator": "tools/festival_sounds.py",
+ "seed": 6602,
+ "seconds": 3.5,
+ "sha256": "f699dc5e9c45b706ee518ab49ff9dc879dfb67aac9c84ca7b419e29df6f92a06",
+ "loop": false,
+ "license": "Procedural (tools/festival_sounds.py); released by the project under CC BY 4.0."
+}

@@ -1,0 +1,11 @@
+{
+ "id": "scissors",
+ "kind": "sfx",
+ "file": "audio/sfx/city/scissors_02.wav",
+ "generator": "tools/festival_sounds.py",
+ "seed": 6402,
+ "seconds": 2.0,
+ "sha256": "fd06702e48c4987601b6f1c4c18f0b88e78aeb90a7b0ed1595d43af2dc4b5e3e",
+ "loop": false,
+ "license": "Procedural (tools/festival_sounds.py); released by the project under CC BY 4.0."
+}

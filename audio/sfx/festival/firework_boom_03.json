@@ -1,0 +1,11 @@
+{
+ "id": "firework_boom",
+ "kind": "sfx",
+ "file": "audio/sfx/festival/firework_boom_03.wav",
+ "generator": "tools/festival_sounds.py",
+ "seed": 5203,
+ "seconds": 3.6,
+ "sha256": "1915c69b926fa44898a2dd3b43b9bb358c83dff3c9c03c4b7081edb2dcafaec8",
+ "loop": false,
+ "license": "Procedural (tools/festival_sounds.py); released by the project under CC BY 4.0."
+}

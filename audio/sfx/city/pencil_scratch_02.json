@@ -1,0 +1,11 @@
+{
+ "id": "pencil_scratch",
+ "kind": "sfx",
+ "file": "audio/sfx/city/pencil_scratch_02.wav",
+ "generator": "tools/festival_sounds.py",
+ "seed": 6302,
+ "seconds": 3.0,
+ "sha256": "d9931d120d5324e0d9df0717b1617fc5b62de360dfa4bdeff7383c98a1d81be7",
+ "loop": false,
+ "license": "Procedural (tools/festival_sounds.py); released by the project under CC BY 4.0."
+}

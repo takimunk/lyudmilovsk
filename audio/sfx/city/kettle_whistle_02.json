@@ -1,0 +1,11 @@
+{
+ "id": "kettle_whistle",
+ "kind": "sfx",
+ "file": "audio/sfx/city/kettle_whistle_02.wav",
+ "generator": "tools/festival_sounds.py",
+ "seed": 6502,
+ "seconds": 5.0,
+ "sha256": "fc1fb6455344618d0815eb9d6c4f1a8fc1e324a0c589d1cace15c651a4d3244f",
+ "loop": false,
+ "license": "Procedural (tools/festival_sounds.py); released by the project under CC BY 4.0."
+}

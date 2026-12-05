@@ -5,35 +5,65 @@
 `ULyudSoundscapeSubsystem::PlayEffect` / `AttachLoop`, literal `/Game/Audio` paths, data JSON) and whether it plays.
 How an id plays: docs/sound.md; the town's `sound_alias`: docs/city_interiors.md "Room tones".
 
-Nothing here is made yet. Paid generation (ElevenLabs through `tools/gen_sounds.py`) waits for Dima's OK; most ids
+## Made procedurally, waiting for the Mac's import
+
+`tools/festival_sounds.py` (numpy, pinned seeds, the same bytes every run, nothing paid) makes these; the wavs and their
+sidecars are committed (LFS, like every other procedural group: sailing, north, food) and checked (peak, RMS, no
+clipping, loops that wrap without a seam). They play once imported. On the Mac, from the repo root:
+
+```
+git pull && git lfs pull
+UE="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.8}/Engine/Binaries/Mac/UnrealEditor-Cmd"
+IMPORT_ONLY=audio/sfx/festival/ "$UE" "$PWD/unreal/Lyudmilovsk/Lyudmilovsk.uproject" -run=pythonscript -script="$PWD/unreal/scripts/import_audio.py" -unattended -nosplash
+IMPORT_ONLY=audio/sfx/city/ "$UE" "$PWD/unreal/Lyudmilovsk/Lyudmilovsk.uproject" -run=pythonscript -script="$PWD/unreal/scripts/import_audio.py" -unattended -nosplash
+```
+
+then commit the new `Content/Audio/Festival/*.uasset` and `Content/Audio/City/S_*.uasset`, drop the festival ids' lines
+from `Content/City/sound_alias.json` (the audit says which have a sound of their own) and run
+`python3 tools/city/silent_sounds_audit.py`. To change a sound: edit its recipe, `python3 tools/festival_sounds.py --out
+/tmp/snd` and listen, then run it without `--out` and re-import.
+
+- Festival (`/Game/Audio/Festival`): `firework_launch` (2), `firework_boom` (3), `firecrackers` (2), `cheer`,
+  `bonfire_loop` (loop), `drums_loop` (loop), `bells`, `crowd_loop` (loop). Section 2's stand-ins for these go once
+  imported. (`MU_festival` is music and still wants the paid generator.)
+- Town (`/Game/Audio/City`, section 1): `pingpong_ball` (3), `chalk` (3), `pencil_scratch` (3), `scissors` (3),
+  `kettle_whistle` (2), `phone_dial` (2), `projector_whirr` (loop), `music_box` (2: Brahms's Lullaby, "Twinkle,
+  twinkle"), `sewing_rattle` (3). Their prompts in `audio/sounds.json` stay for a better take later; `gen_sounds.py --sfx
+  <id>` would overwrite the procedural files.
+
+Why the festival's were silent: the generator was written but never run, so there were no wavs to import; its drum loop
+also cut the last bar's ring off at the seam (now folded back onto the start) and the noise loops dipped at the seam
+(now an equal-power crossfade).
+
+The rest below is not made yet. Choir, piano, morning birds want recordings or the paid generator. Paid generation (ElevenLabs through `tools/gen_sounds.py`) waits for Dima's OK; most ids
 already have a prompt in `audio/sounds.json` (group `city` or `fishing`), so making one is `gen_sounds.py --sfx <id>`,
 then `unreal/scripts/import_audio.py`. An id with an alias needs no data change when its sound arrives: the act's own
 id wins by itself once its asset is imported, and the alias line in `tools/city/content/talk.json` can go.
 
 ## 1. Silent: no sound and no fair stand-in (the town's acts)
 
-Interactions people use; each plays nothing now.
+Interactions people use; each plays nothing now (the **Made** ones until the Mac imports them).
 
 **Sport and games**
-- `pingpong_ball`: a celluloid ball ticking on a table and a bat, two or three hits (table tennis, 5 acts).
+- `pingpong_ball`: a celluloid ball ticking on a table and a bat, two or three hits (table tennis, 5 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
 - `foosball_rattle`: rods spun, the little ball cracking against the plastic men and the goal (2 acts).
 - `weights_clank`: iron plates knocking on a barbell set down on its rack (4 acts).
 - `footsteps_run`: trainers running a few strides on a gym floor or a cinder track (3 acts; the procedural steps are
   the hero's own, not a pool).
 
 **School, office, art**
-- `chalk`: a stick of chalk writing a short word on a blackboard, the tap at the end (5 acts).
-- `pencil_scratch`: a pencil writing a line in a notebook (10 acts: logs, desks, letters).
+- `chalk`: a stick of chalk writing a short word on a blackboard, the tap at the end (5 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
+- `pencil_scratch`: a pencil writing a line in a notebook (10 acts: logs, desks, letters). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
 - `brush_strokes`: a soft brush laying paint on canvas, two or three strokes (easels, glazing: 4 acts).
-- `scissors`: a pair of scissors cutting hair or cloth, three snips (3 acts).
+- `scissors`: a pair of scissors cutting hair or cloth, three snips (3 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
 - `plane_wood`: a hand plane shaving a board, a long curling hiss (workbenches, boats: 4 acts).
 
 **Home and machines**
-- `kettle_whistle`: a stovetop kettle coming to the boil, the whistle rising (10 acts).
-- `sewing_rattle`: a treadle or electric sewing machine running a seam, a fast rattle (6 acts).
-- `phone_dial`: a rotary dial turned and running back, a few digits (payphones: 3 acts).
-- `projector_whirr`: a 35 mm film projector running, the clatter of the gate and the fan (cinema: 5 acts; a loop).
-- `music_box`: a small wind-up music box playing a few bars, slowing (carousels, fortune machines, a cot mobile: 10 acts).
+- `kettle_whistle`: a stovetop kettle coming to the boil, the whistle rising (10 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
+- `sewing_rattle`: a treadle or electric sewing machine running a seam, a fast rattle (6 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
+- `phone_dial`: a rotary dial turned and running back, a few digits (payphones: 3 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
+- `projector_whirr`: a 35 mm film projector running, the clatter of the gate and the fan (cinema: 5 acts; a loop). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
+- `music_box`: a small wind-up music box playing a few bars, slowing (carousels, fortune machines, a cot mobile: 10 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
 
 **Music and voices**
 - `piano_chord`: an upright piano, one warm chord let ring (6 acts).
