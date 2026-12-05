@@ -839,7 +839,8 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 		LastReach = Out.Reach;
 		if (bWood || WoodAge < 0.f)
 		{
-			UTexture2D* Marks = nullptr;
+			// the plant's mask so far: BuildWood refills it in place rather than making a new one
+			UTexture2D* Marks = ScarMask;
 			WoodMesh = PlantMeshes::BuildWood(this, WoodMesh, Out.Tubes, S.Bark, Age, (uint32)Seed, &Marks);
 			if (Marks)
 			{
