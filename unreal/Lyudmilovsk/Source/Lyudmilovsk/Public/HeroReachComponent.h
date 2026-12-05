@@ -46,6 +46,9 @@ struct FHeroHoldPose
 	float BlendTime = 0.6f;
 	/** 0..1: the left hand closes into a fist as well (a two-handed thing: a stunt kite's other handle in it). */
 	float LeftFist = 0.f;
+	/** The ring and little fingers' own closing (a cigarette between the index and middle fingers, those two tucked in);
+	 *  below 0 they close as Curl. */
+	float OuterCurl = -1.f;
 };
 
 /** Who wins the hand when two systems set a hold in the same frame (higher wins). */
@@ -137,6 +140,17 @@ public:
 	void ClearOverrideHold(const UObject* InOwner = nullptr);
 	bool HasOverrideHold() const { return bOverride; }
 	bool OverrideIsFrom(const UObject* Who) const { return bOverride && OverrideOwner == Who; }
+	/**
+	 * The left hand to a pose of its own while the right one does something else (the lighter brought up to the cigarette the
+	 * right fingers hold at the lips): placed exactly in the look's frame as an override is (Pos, FingerDir, PalmNormal for the
+	 * left palm: X the fingers, Z out of the palm), its fingers closing by Curl, blending in and out over BlendTime. Set every
+	 * frame while wanted; one owner at a time (ClearLeftHold(Owner) lets go of that owner's only).
+	 */
+	void SetLeftHold(const FHeroHoldPose& Hold, const UObject* InOwner);
+	void ClearLeftHold(const UObject* InOwner);
+	float LeftHoldWeight() const { return LeftW; }
+	FVector LeftHoldNormal() const { return LeftNormalW; }
+	FVector LeftHoldFinger() const { return LeftFingerW; }
 	/** How far the hand is in the hold (0 the animation's own hand, 1 there). */
 	float HoldWeight() const { return HoldW; }
 	/** The palm frame the hold puts the hand in this frame (world): the palm's centre on the skin, out of the palm. */
@@ -248,6 +262,18 @@ private:
 	/** Seconds since the last switch began (the switch is not restarted faster than this: a pose flipping every frame between
 	 *  two would hold the hand in neither). */
 	float SinceSwitch = 1.f;
+	/** The left hand's own pose (SetLeftHold) and how far the hand is in it. */
+	FHeroHoldPose LeftHold;
+	const UObject* LeftOwner = nullptr;
+	bool bLeftHold = false;
+	float LeftW = 0.f;
+	float LeftIdle = 0.f;
+	FVector LeftPalmW = FVector::ZeroVector;
+	FVector LeftNormalW = FVector::UpVector;
+	FVector LeftFingerW = FVector::ForwardVector;
+	/** Moves LeftW and finds the left palm (world) for this frame; WriteLeft puts it into Pose. */
+	void TickLeft(float DeltaTime);
+	void WriteLeft();
 	/** Seconds since the hold / the override was last set (a named owner's lapses when it stops setting it). */
 	float HoldIdle = 0.f;
 	float OverrideIdle = 0.f;

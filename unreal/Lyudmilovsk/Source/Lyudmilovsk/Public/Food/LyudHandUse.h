@@ -111,6 +111,10 @@ public:
 	FLyudHandThing* Edit() { return bHas ? &Thing : nullptr; }
 	/** Takes the hand down from the lips now (a cough), and the button must go up before it takes it there again. */
 	void Interrupt();
+	/** Keeps the thing at the lips once it is there (the cigarette held in the lips by the fingers while the other hand lights
+	 *  it), whatever the button does, until unpinned (then the hand comes down as after Interrupt). */
+	void PinAtLips(bool bPin);
+	bool IsPinnedAtLips() const { return bPinLips; }
 	/** The lips in the look's yaw frame from the eyes (forward, right, up), cm: where MouthFull goes. */
 	static FVector LipsInLook();
 
@@ -160,6 +164,7 @@ private:
 	/** Interrupt(): the button is ignored until it goes up. */
 	bool bWaitUp = false;
 	bool bReachedLips = false;
+	bool bPinLips = false;
 	/** The hand has been in the carry hold since (s): the thing shows once the hand is up. */
 	float HoldTime = 0.f;
 	/** The last frame's lips point (world). */

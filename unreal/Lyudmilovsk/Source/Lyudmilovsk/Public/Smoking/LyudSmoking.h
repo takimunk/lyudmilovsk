@@ -32,9 +32,10 @@ public:
 /**
  * Cigarettes (docs/smoking.md). "Взять в руку" on the pack (or Inventory.Equip cigarettes) takes one out: the pack comes up, the
  * lid opens, a cigarette is shaken up and taken with the lips, the pack goes back, the hand takes the cigarette from the lips.
- * Then, with the cigarette between the fingers (ULyudHandUse carries it):
- *   unlit  LMB      to the lips; it stays there while the hand fetches the lighter, lights it, puts the lighter away and takes
- *                   the cigarette back (no lighter: "nothing to light it with")
+ * Then, with the cigarette between the fingers (ULyudHandUse carries it, between the index and
+ * middle fingers, the other two tucked in):
+ *   unlit  LMB      to the lips; the fingers keep it there while the left hand brings the lighter up from the pocket to its
+ *                   tip, lights it and takes the lighter back down (no lighter: "nothing to light it with")
  *          RMB / Q  back into the pack
  *   lit    click    to the lips and down;  hold: a drag (the ember brightens, the paper burns down, breath out after);
  *                   a drag held too long makes the hero cough (his voice, smoke, the hand down)
@@ -87,17 +88,23 @@ private:
 		PackDown,      // the lips have it; the pack goes back to the pocket
 		FromMouth,     // the hand comes up and takes the cigarette from the lips
 		Held,          // between the fingers (ULyudHandUse: clicks and drags)
-		ToMouthToLight,// left in the lips, the hand goes down
-		LighterUp,     // the lighter comes up to the tip
+		LighterUp,     // the fingers keep the unlit cigarette at the lips; the lighter comes up to its tip in the left hand
 		Lighting,      // the flame at the tip
-		LighterDown,   // the lighter goes back
+		LighterDown,   // the left hand takes the lighter back down to the pocket
 	};
 
 	void Go(EStep Next);
 	FLyudHandThing CigaretteThing(bool bFromMouth);
 	void HoldCigarette(bool bFromMouth);
 	void HoldPack();
+	/** The lighter into the left hand (hidden until the hand has it); DropLighter: gone, the left hand let go. */
 	void HoldLighter();
+	void DropLighter();
+	/** The left hand's pose that puts the lighter's flame by the tip of the cigarette the right fingers hold at the lips;
+	 *  Rise cm under it on the way up. */
+	FHeroHoldPose LighterHandPose(float Rise) const;
+	/** The lighter rides on the left hand once the hand is up (attached to hand_l where the palm really is). */
+	bool bLighterOnHand = false;
 	/** The cigarette in the lips: where the hand's cigarette is when it is at the lips (look frame), and placing it there. */
 	FTransform MouthInLook() const;
 	FTransform LookFrame() const;

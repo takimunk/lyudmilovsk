@@ -645,6 +645,73 @@ void UHeroReachComponent::ClearOverrideHold(const UObject* InOwner)
 	}
 }
 
+void UHeroReachComponent::SetLeftHold(const FHeroHoldPose& InHold, const UObject* InOwner)
+{
+	if (bLeftHold && LeftOwner != InOwner && LeftIdle <= 0.f)
+	{
+		return;      // another owner's this frame
+	}
+	// (no shape: the left fingers are folded, not closed on a surface; a copy without the array, nothing allocated)
+	LeftHold.Pos = InHold.Pos;
+	LeftHold.FingerDir = InHold.FingerDir;
+	LeftHold.PalmNormal = InHold.PalmNormal;
+	LeftHold.Curl = InHold.Curl;
+	LeftHold.PitchFollow = InHold.PitchFollow;
+	LeftHold.BlendTime = InHold.BlendTime;
+	LeftOwner = InOwner;
+	bLeftHold = true;
+	LeftIdle = 0.f;
+}
+
+void UHeroReachComponent::ClearLeftHold(const UObject* InOwner)
+{
+	if (!InOwner || InOwner == LeftOwner)
+	{
+		bLeftHold = false;
+		LeftOwner = nullptr;
+	}
+}
+
+void UHeroReachComponent::TickLeft(float DeltaTime)
+{
+	LeftIdle += DeltaTime;
+	if (bLeftHold && LeftOwner && LeftIdle > StaleHoldSeconds)
+	{
+		ClearLeftHold(LeftOwner);
+	}
+	const float Rate = DeltaTime / FMath::Max(LeftHold.BlendTime, 0.05f);
+	LeftW = FMath::Clamp(LeftW + (bLeftHold ? Rate : -Rate), 0.f, 1.f);
+	if (LeftW <= 0.f)
+	{
+		return;
+	}
+	// exactly in the look's frame (as an override: the lighter meets the cigarette's tip however the view turns)
+	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
+	const FRotator Look = PC ? PC->GetControlRotation() : Hero->GetActorRotation();
+	const float Pitch = FMath::Clamp(FRotator::NormalizeAxis(Look.Pitch), -45.f, 20.f) * LeftHold.PitchFollow;
+	const FTransform Frame(FRotator(Pitch, Look.Yaw, 0.f), Hero->EyeLocation());
+	LeftPalmW = Frame.TransformPosition(LeftHold.Pos);
+	LeftFingerW = Frame.TransformVectorNoScale(LeftHold.FingerDir).GetSafeNormal();
+	LeftNormalW = Frame.TransformVectorNoScale(LeftHold.PalmNormal).GetSafeNormal();
+	LeftFingerW = (LeftFingerW - LeftNormalW * FVector::DotProduct(LeftFingerW, LeftNormalW)).GetSafeNormal();
+}
+
+void UHeroReachComponent::WriteLeft()
+{
+	if (LeftW <= 0.f)
+	{
+		Pose.LeftWeight = 0.f;
+		return;
+	}
+	const FTransform ToMesh = Hero->GetMesh()->GetComponentTransform().Inverse();
+	const float W = FMath::SmoothStep(0.f, 1.f, LeftW);
+	Pose.LeftWeight = W;
+	Pose.LeftPalm = ToMesh.TransformPosition(LeftPalmW);
+	Pose.LeftFingerDir = ToMesh.TransformVectorNoScale(LeftFingerW).GetSafeNormal();
+	Pose.LeftPalmNormal = ToMesh.TransformVectorNoScale(LeftNormalW).GetSafeNormal();
+	Pose.LeftFist = FMath::Max(Pose.LeftFist, LeftHold.Curl * W);
+}
+
 void UHeroReachComponent::StartSwitchBlend()
 {
 	if (Pose.IsActive())
@@ -677,10 +744,17 @@ void UHeroReachComponent::ApplySwitchBlend(float DeltaTime)
 	Pose.Weight = FMath::Lerp(Pose.Weight, SwitchFrom.Weight, Old);
 	Pose.PostureWeight = FMath::Lerp(Pose.PostureWeight, SwitchFrom.PostureWeight, Old);
 	Pose.LeftFist = FMath::Lerp(Pose.LeftFist, SwitchFrom.LeftFist, Old);
+	if (Pose.OuterCurl >= 0.f || SwitchFrom.OuterCurl >= 0.f)
+	{
+		const float OuterNew = Pose.OuterCurl >= 0.f ? Pose.OuterCurl : Pose.Curl;
+		const float OuterOld = SwitchFrom.OuterCurl >= 0.f ? SwitchFrom.OuterCurl : SwitchFrom.Curl;
+		Pose.OuterCurl = FMath::Lerp(OuterNew, OuterOld, Old);
+	}
 }
 
 void UHeroReachComponent::TickHold(float DeltaTime)
 {
+	TickLeft(DeltaTime);
 	// an override (the diary in the hand) wins over the ordinary hold while it lasts; with neither set the hand fades out of
 	// the one it was in (the override's pose, not the ordinary hold's stale one: a thing put away jumped there first)
 	const bool bWantOverride = bOverride || (!bHold && bShowOverride);
@@ -716,9 +790,11 @@ void UHeroReachComponent::TickHold(float DeltaTime)
 	HoldW = FMath::Clamp(HoldW + (bHold || bOverride ? Rate : -Rate), 0.f, 1.f);
 	if (HoldW <= 0.f)
 	{
-		if (Was > 0.f)
+		// (the left hand may still be up in a hold of its own, or just let go of it)
+		if (Was > 0.f || LeftW > 0.f || Pose.LeftWeight > 0.f)
 		{
 			Pose = FHeroReachPose();
+			WriteLeft();
 			PushPose();
 		}
 		SwitchW = 0.f;
@@ -759,6 +835,7 @@ void UHeroReachComponent::TickHold(float DeltaTime)
 	Pose.FingerDir = ToMesh.TransformVectorNoScale(HoldFingerW).GetSafeNormal();
 	Pose.PalmNormal = ToMesh.TransformVectorNoScale(HoldNormalW).GetSafeNormal();
 	Pose.Curl = H.Curl * W;
+	Pose.OuterCurl = H.OuterCurl >= 0.f ? H.OuterCurl * W : -1.f;
 	Pose.LeftFist = H.LeftFist * W;
 	Pose.bHasShape = !H.Shape.IsEmpty();
 	if (Pose.bHasShape)
@@ -773,6 +850,7 @@ void UHeroReachComponent::TickHold(float DeltaTime)
 	// the arm alone: the body does not lean while walking with it
 	Pose.PostureWeight = 0.f;
 	ApplySwitchBlend(DeltaTime);
+	WriteLeft();
 	PushPose();
 }
 
@@ -859,6 +937,8 @@ void UHeroReachComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	Pose.Shape = LocalShape.Transformed(Frame).Transformed(ToMesh);
 	Pose.PostureWeight = 1.f;
 	Pose.LeftFist = 0.f;
+	Pose.OuterCurl = -1.f;
+	Pose.LeftWeight = 0.f;
 	ApplySwitchBlend(DeltaTime);
 	PushPose();
 

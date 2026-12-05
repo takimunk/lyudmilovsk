@@ -60,6 +60,15 @@ struct FHeroReachPose
 	/** 0..1: the left hand's fingers close into a fist round something it holds (a stunt kite's other handle), wherever
 	 *  the left arm is; 0 leaves the left hand to the animation. */
 	float LeftFist = 0.f;
+	/** The ring and little fingers' own closing (0..1), the index and middle ones keeping Curl: a cigarette between two
+	 *  straight fingers, the other two tucked in. Below 0: as Curl. */
+	float OuterCurl = -1.f;
+	/** The left hand sent to a palm frame of its own (a lighter held up to the cigarette): 0 leaves the left arm to the
+	 *  animation. Mesh space, as Palm/FingerDir/PalmNormal; its fingers close by LeftFist. */
+	float LeftWeight = 0.f;
+	FVector LeftPalm = FVector::ZeroVector;
+	FVector LeftFingerDir = FVector::ForwardVector;
+	FVector LeftPalmNormal = FVector::UpVector;
 
 	bool IsActive() const { return Weight > 0.001f; }
 };
@@ -100,4 +109,8 @@ namespace HandReach
 	/** The left hand's fingers folded Amount (0..1) of the way into a fist, the thumb over them, about the palm's own axes
 	 *  as the animation has the hand (the arm is not moved). */
 	void ApplyLeftFist(FCompactPose& Pose, float Amount);
+
+	/** The left arm to Reach's left palm frame (LeftWeight of the way from the animation's), the hand turned to it; the
+	 *  fingers are ApplyLeftFist's. Call after the look. */
+	void ApplyLeftArm(FCompactPose& Pose, const FHeroReachPose& Reach);
 }
