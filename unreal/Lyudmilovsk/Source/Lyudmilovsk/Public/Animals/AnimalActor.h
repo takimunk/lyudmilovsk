@@ -70,7 +70,13 @@ public:
 	void Vocalize(FName Sound);
 
 	UFUNCTION(BlueprintPure, Category = "Animal")
-	bool IsCat() const { return Breed == TEXT("Cat"); }
+	bool IsCat() const
+	{
+		// made once: an FName against text is a case-blind string compare, on each of the few calls per body a frame; two
+		// names compare as numbers
+		static const FName CatBreed(TEXT("Cat"));
+		return Breed == CatBreed;
+	}
 
 	/** Where its life has it this frame (the renderer, every frame): with lyud.Anim.Smooth the body follows through
 	 *  springs (LyudMotion.h): the height and the lie on the slope ease (a kerb, bumpy ground), far off (bFar: its life
