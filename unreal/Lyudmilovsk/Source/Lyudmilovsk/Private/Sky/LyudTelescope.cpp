@@ -1027,9 +1027,15 @@ void ULyudTelescope::UpdateSkyView()
 		Cover = Weather->GetState().CloudCover;
 	}
 	Look.CloudCover = Cover;
-	if (TActorIterator<ALyudRareSky> It(World); It)
+	// The actor iterator walks the world and allocates, so the rare sky is looked for only while none is known.
+	if (!RareSky.IsValid())
 	{
-		const FLyudRareSkyNow Rare = It->GetNow();
+		TActorIterator<ALyudRareSky> It(World);
+		RareSky = It ? *It : nullptr;
+	}
+	if (const ALyudRareSky* Found = RareSky.Get())
+	{
+		const FLyudRareSkyNow Rare = Found->GetNow();
 		Look.Aurora = Rare.Aurora;
 		Look.Noctilucent = Rare.Noctilucent;
 	}

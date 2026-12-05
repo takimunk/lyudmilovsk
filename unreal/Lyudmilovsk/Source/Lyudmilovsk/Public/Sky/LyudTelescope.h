@@ -7,6 +7,7 @@
 
 class ACameraActor;
 class ALyudSky;
+class ALyudRareSky;
 class SWidget;
 class UTexture2D;
 struct FLyudEyepieceView;
@@ -155,6 +156,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> DotTexture;
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Pictures[5];
 	TWeakObjectPtr<ALyudSky> Sky;
+	/** The rare sky actor, found once and kept: UpdateSkyView runs every frame while the hero looks through the eyepiece. */
+	TWeakObjectPtr<ALyudRareSky> RareSky;
 	TWeakObjectPtr<APlayerController> LockedPC;
 	TSharedPtr<SWidget> Widget;
 	TSharedPtr<FLyudEyepieceView> View;
