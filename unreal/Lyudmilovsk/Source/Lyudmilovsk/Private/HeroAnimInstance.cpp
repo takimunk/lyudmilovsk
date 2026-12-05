@@ -48,7 +48,7 @@ namespace
 	};
 	static_assert(UE_ARRAY_COUNT(LookShares) == FHeroAnimProxy::HB_Head + 1, "LookShares must match FHeroAnimProxy's first bones (HB_Spine1 .. HB_Head)");
 
-	FCompactPoseBoneIndex FindBone(const FBoneContainer& Bones, const TCHAR* Name)
+	FCompactPoseBoneIndex HeroFindBone(const FBoneContainer& Bones, const TCHAR* Name)
 	{
 		const int32 M = Bones.GetPoseBoneIndexForBoneName(Name);
 		return M == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(M));
@@ -65,13 +65,13 @@ void FHeroAnimProxy::CacheBones(const FBoneContainer& Bones)
 	BonesSerial = Bones.GetSerialNumber();
 	for (int32 K = 0; K <= HB_Head; ++K)
 	{
-		BoneIdx[HB_Spine1 + K] = FindBone(Bones, LookShares[K].Bone).GetInt();
+		BoneIdx[HB_Spine1 + K] = HeroFindBone(Bones, LookShares[K].Bone).GetInt();
 	}
-	BoneIdx[HB_Pelvis] = FindBone(Bones, TEXT("pelvis")).GetInt();
-	BoneIdx[HB_UpperL] = FindBone(Bones, TEXT("upperarm_l")).GetInt();
-	BoneIdx[HB_UpperL + 1] = FindBone(Bones, TEXT("upperarm_r")).GetInt();
-	BoneIdx[HB_HandL] = FindBone(Bones, TEXT("hand_l")).GetInt();
-	BoneIdx[HB_HandL + 1] = FindBone(Bones, TEXT("hand_r")).GetInt();
+	BoneIdx[HB_Pelvis] = HeroFindBone(Bones, TEXT("pelvis")).GetInt();
+	BoneIdx[HB_UpperL] = HeroFindBone(Bones, TEXT("upperarm_l")).GetInt();
+	BoneIdx[HB_UpperL + 1] = HeroFindBone(Bones, TEXT("upperarm_r")).GetInt();
+	BoneIdx[HB_HandL] = HeroFindBone(Bones, TEXT("hand_l")).GetInt();
+	BoneIdx[HB_HandL + 1] = HeroFindBone(Bones, TEXT("hand_r")).GetInt();
 }
 
 void FHeroAnimProxy::KeepHandsOutsideClothes(FCompactPose& Pose)
