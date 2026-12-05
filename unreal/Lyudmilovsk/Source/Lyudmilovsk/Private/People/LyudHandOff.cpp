@@ -314,13 +314,16 @@ void ULyudHandOff::TickNpcGives(FGive& G, AHeroCharacter* Hero, float DeltaTime)
 		return;
 	}
 	// his fingers have closed on it (it hangs on his hand now, or is already in the pocket): their hand opens, empty
-	if (!Prop || Prop->GetAttachParentActor() != Body || G.T > 3.f)
+	// (or they are gone, or their body was put back in the pool mid-way: hidden, maybe someone else's soon; a destroyed body
+	// leaves the thing detached in the air)
+	const bool bGone = !Body || Body->IsHidden();
+	if (!Prop || Prop->GetAttachParentActor() != Body || G.T > 3.f || bGone)
 	{
 		if (Npc)
 		{
 			Npc->GripReach(0.f);
 		}
-		if (Prop && Prop->GetAttachParentActor() == Body)
+		if (Prop && Reach->HeldItem() != Prop && Prop->GetAttachParentActor() != Hero)
 		{
 			Prop->Destroy();
 		}
@@ -361,7 +364,10 @@ void ULyudHandOff::TickHeroGives(FGive& G, AHeroCharacter* Hero, float DeltaTime
 	}
 	AActor* Body = G.Body.Get();
 	ANpcBody* Npc = Cast<ANpcBody>(Body);
-	if (!Body || (Body->IsHidden() && G.Phase < 3))
+	// (a body put back in the pool is hidden, the thing on its hand would hang there in the air; he taken far off, a
+	// teleport or a load, would draw it flying across the map)
+	if (!Body || Body->IsHidden()
+		|| (G.Phase < 3 && FVector::Dist2D(Body->GetActorLocation(), Hero->GetActorLocation()) > 2.0 * LyudHandOffImpl::NearCm))
 	{
 		EndFront();
 		return;
