@@ -127,16 +127,6 @@ namespace LyudFlightImpl
 	FVector ScUe(const LyudFlight::FVec& V) { return FVector(V.X, -V.Y, V.Z); }
 	LyudFlight::FVec ScModel(const FVector& V) { return LyudFlight::V3(V.X, -V.Y, V.Z); }
 
-	FVector ScVec(const TSharedPtr<FJsonObject>& O, const FString& Field, const FVector& Default)
-	{
-		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
-		if (O && O->TryGetArrayField(Field, A) && A->Num() >= 3)
-		{
-			return FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber());
-		}
-		return Default;
-	}
-
 	double ScNum(const TSharedPtr<FJsonObject>& O, const FString& Field, double Default)
 	{
 		double V = Default;
@@ -487,25 +477,25 @@ void ALyudSpacecraftStage::Build()
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Spacecraft: no stage in Content/Spacecraft/kit.json, using built-in measures"));
 	}
-	CabinSeatLocal = ScVec(J, TEXT("cabin_seat"), CabinSeatLocal);
+	CabinSeatLocal = LyudJson::Vec3Or(J, TEXT("cabin_seat"), CabinSeatLocal);
 	Mesh = LyudPrimitive::MakeMovableMesh(this, TEXT("Stage"), GetRootComponent());
 	Mesh->SetStaticMesh(ScMesh(CraftMeshes, TEXT("SM_SC_Stage")));
 	// stands still on the ice in the star's light (channel 1) and the planet's (channel 2), as Europa's own things
 	Mesh->SetLightingChannels(false, true, true);
 	// the ladder up to the hatch's platform: the player's own to climb (ULyudLadderSubsystem: E takes hold, W/S, Space)
 	const TSharedPtr<FJsonObject> L = ScObj(J, TEXT("ladder"));
-	const FVector At = ScVec(L, TEXT("at"), FVector(-205.f, 68.f, 0.f));
+	const FVector At = LyudJson::Vec3Or(L, TEXT("at"), FVector(-205.f, 68.f, 0.f));
 	Ladder->SetRelativeLocationAndRotation(At, FRotator(0.f, float(ScNum(L, TEXT("yaw"), 90.0)), 0.f));
 	Ladder->RungSpacing = float(ScNum(L, TEXT("rung_spacing"), 30.0));
 	Ladder->FirstRungZ = float(ScNum(L, TEXT("first_rung_z"), 25.0));
 	Ladder->RungCount = FMath::Max(1, int32(ScNum(L, TEXT("rung_count"), 9.0)));
 	Ladder->HalfWidth = float(ScNum(L, TEXT("half_width"), 22.5));
 	Ladder->RungRadius = float(ScNum(L, TEXT("rung_radius"), 1.6));
-	Ladder->TopExit = ScVec(L, TEXT("top_exit"), FVector(-45.f, 0.f, 295.f));
+	Ladder->TopExit = LyudJson::Vec3Or(L, TEXT("top_exit"), FVector(-45.f, 0.f, 295.f));
 	Ladder->GripVolume = 0.3f;
 	Ladder->bInteractive = true;
 	FootLocal = At + FRotator(0.f, float(ScNum(L, TEXT("yaw"), 90.0)), 0.f).RotateVector(FVector(60.f, 0.f, 0.f));
-	TopLocal = ScVec(L, TEXT("top_exit_stage"), TopLocal);
+	TopLocal = LyudJson::Vec3Or(L, TEXT("top_exit_stage"), TopLocal);
 }
 
 void ALyudSpacecraftStage::SetShown(bool bInShown)
@@ -563,7 +553,7 @@ void ULyudSpaceflightSubsystem::FImpl::LoadData(ULyudSpaceflightSubsystem& O)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Spaceflight: no Content/Spacecraft/spacecraft.json (tools/spacecraft/site.py), using built-in numbers"));
 	}
-	O.SplashAt = ScVec(J, TEXT("splash_cm"), FVector(64000.0, 10790.0, -4300.0));
+	O.SplashAt = LyudJson::Vec3Or(J, TEXT("splash_cm"), FVector(64000.0, 10790.0, -4300.0));
 	O.SplashHeadingDeg = float(ScNum(J, TEXT("splash_yaw_deg"), 125.0));
 	// out to sea: straight away from the town (compass bearings: yaw = bearing + 90 in this world, as splash_yaw_deg)
 	SeawardYaw = float(ScNum(J, TEXT("town_bearing_deg"), 33.6)) + 90.f + 180.f;
