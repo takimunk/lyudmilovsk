@@ -396,8 +396,17 @@ public:
 	int32 Pops = 0;
 	int32 BodySpawns = 0;
 	int32 BodyReleases = 0;
-	/** The last few pops (species#id, why it went or came, distance, size before and after) for the report. */
-	TArray<FString> PopLog;
+	/** The last few pops (species#id, why it went or came, distance, size before and after) for the report: kept as
+	 *  numbers and written out only when the report asks (PopLogText), since a murmuration easing its reach pops a dozen
+	 *  a frame. */
+	struct FPop
+	{
+		int32 Id = 0, Species = 0, Act = 0, Tier = 0;
+		uint8 From = 0, To = 0;
+		float Dist = 0.f, FromPx = 0.f, ToPx = 0.f;
+	};
+	TArray<FPop> PopLog;
+	FString PopLogText() const;
 
 	static constexpr int32 NumPoses = 7;   // Perch, Peck, Sleep, Flap0, Flap1, Flap2, Glide
 

@@ -1732,7 +1732,7 @@ FString UBirdLifeSubsystem::Report() const
 	}
 	return FString::Printf(TEXT("BirdLife: %s; calls played %d, sounds loaded %d; drawn %d (%s), bodies %d; pops %d, body spawns %d releases %d"), UTF8_TO_TCHAR(Sim->Report().c_str()), CallsPlayed, SoundRefs.Num(),
 		Renderer ? Renderer->DrawnLastFrame : 0, Renderer ? *Renderer->Describe() : TEXT(""), Renderer ? Renderer->BodiesLastFrame : 0,
-		Renderer ? Renderer->Pops : 0, Renderer ? Renderer->BodySpawns : 0, Renderer ? Renderer->BodyReleases : 0) + (NestRenderer ? TEXT("; ") + NestRenderer->Describe() : FString()) + (Renderer && Renderer->PopLog.Num() ? TEXT(" (last pops: ") + FString::Join(Renderer->PopLog, TEXT("; ")) + TEXT(")") : TEXT(""));
+		Renderer ? Renderer->Pops : 0, Renderer ? Renderer->BodySpawns : 0, Renderer ? Renderer->BodyReleases : 0) + (NestRenderer ? TEXT("; ") + NestRenderer->Describe() : FString()) + (Renderer && Renderer->PopLog.Num() ? TEXT(" (last pops: ") + Renderer->PopLogText() + TEXT(")") : TEXT(""));
 }
 
 void UBirdLifeSubsystem::DumpDay(float StartHour, float Hours, const FString& OutCsv)
@@ -2315,15 +2315,13 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 	for (int32 K = FMath::Max(0, PopIds.Num() - 12); K < PopIds.Num(); K++)
 	{
 		const int32 Id = PopIds[K];
-		static const TCHAR* const Whys[] = { TEXT("drawn"), TEXT("gone"), TEXT("tier"), TEXT("claimed"), TEXT("range"), TEXT("underwater") };
 		const FBird& B = World.Birds[Id];
-		PopLog.Add(FString::Printf(TEXT("%s#%d %s->%s act%d tier%d %.0fm %.1fpx->%.1fpx"), UTF8_TO_TCHAR(SpeciesTable()[B.Species].Id.c_str()), Id,
-			Whys[FMath::Min<int32>(LastWhy[Id], 5)], Whys[FMath::Min<int32>(Why[Id], 5)], (int32)B.Act, B.Tier,
-			(float)FVector::Dist(ToUE(World.RenderPos(B)), Camera) * 0.01f, LastPx[Id], NowPx[Id]));
-		if (PopLog.Num() > 12)
+		if (PopLog.Num() >= 12)
 		{
-			PopLog.RemoveAt(0);
+			PopLog.RemoveAt(0, 1, EAllowShrinking::No);
 		}
+		PopLog.Add({ Id, (int32)B.Species, (int32)B.Act, (int32)B.Tier, LastWhy[Id], Why[Id],
+			(float)FVector::Dist(ToUE(World.RenderPos(B)), Camera) * 0.01f, LastPx[Id], NowPx[Id] });
 	}
 	for (int32 Id = 0; Id < NumBirds; Id++)
 	{
@@ -2340,6 +2338,19 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 			}
 		}
 	}
+}
+
+FString ABirdLifeRenderer::PopLogText() const
+{
+	static const TCHAR* const Whys[] = { TEXT("drawn"), TEXT("gone"), TEXT("tier"), TEXT("claimed"), TEXT("range"), TEXT("underwater") };
+	FString Out;
+	for (const FPop& P : PopLog)
+	{
+		Out += FString::Printf(TEXT("%s%s#%d %s->%s act%d tier%d %.0fm %.1fpx->%.1fpx"), Out.IsEmpty() ? TEXT("") : TEXT("; "),
+			UTF8_TO_TCHAR(SpeciesTable()[P.Species].Id.c_str()), P.Id, Whys[FMath::Min<int32>(P.From, 5)], Whys[FMath::Min<int32>(P.To, 5)],
+			P.Act, P.Tier, P.Dist, P.FromPx, P.ToPx);
+	}
+	return Out;
 }
 
 FString ABirdLifeRenderer::Describe() const
