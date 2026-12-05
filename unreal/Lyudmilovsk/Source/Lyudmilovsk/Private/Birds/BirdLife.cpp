@@ -183,6 +183,19 @@ namespace
 		}
 		return 75.f;
 	}
+
+	/** Sitting on the sea at its level (as DrawPos floats it): drawn down to its water line, the legs tucked. */
+	bool Afloat(const FWorld& World, const FBird& B)
+	{
+		return !IsAirborne(B.Act) && B.Site >= 0 && B.Site < (int32)World.Sites.size() && World.Sites[B.Site].Kind == EHabitat::Sea
+			&& FMath::Abs(B.Pos.Z - World.SeaZ) < 0.3f;
+	}
+
+	/** How deep it floats, times its hips' height over its feet: a gull rides high, a cormorant low. */
+	float FloatDepth(const FSpecies& S)
+	{
+		return S.Id == "Cormorant" ? 1.f : (S.Flight == EFlight::FlapGlide && !S.bPredator ? 0.65f : 0.8f);
+	}
 }
 
 // --- the subsystem ------------------------------------------------------------------------------------
@@ -2312,7 +2325,13 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		const FRotator Rot(Pitch, FMath::RadiansToDegrees(B.Yaw) + (D.bOwnMeshes ? 0.f : -90.f), Roll);
 		// at its place, the poses' origin between the feet as the body's is (lowered by an eighth of its length in the air,
 		// a far bird jumped up by that as it touched down, and a near one when its body took over or let go)
-		const FVector At = P;
+		// (afloat, down to its water line as its body sits: the hips' height the bodies measured, or a guess by its length)
+		FVector At = P;
+		if (Afloat(World, B))
+		{
+			const float Hip = D.HipCm > 0.f ? D.HipCm : S.Length * 12.f;
+			At.Z -= Hip * FloatDepth(S) * Scale / FMath::Max(D.Scale, 0.01f);
+		}
 		const FVector S3 = !D.bOwnMeshes && B.Act == EAct::Sleep ? FVector(Scale, Scale, Scale * 0.85f) : FVector(Scale);
 		Items.Add({ B.Id, B.Species, Pose + (B.bFemale && D.Xf.Num() > NumPoses ? NumPoses : 0), FTransform(Rot, At, S3), Px * Grow * Fade });
 	}
@@ -2646,6 +2665,31 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 			}
 		}
 		Bird->SetGrip(bGrip, Axis, Dir, Radius, Amount);
+	}
+	// the weather: sitting tight in the rain fluffed up and hunched, low on the perch through a gust (head drawn in,
+	// sleeked), and fluffed against the frost however it sits (EWeathering was set by its life but never drawn)
+	{
+		float Puff = FMath::Clamp((2.f - World.TempC) / 12.f, 0.f, 0.7f);
+		float Duck = Puff * 0.5f;
+		if (B.Weather == (uint8_t)EWeathering::Hunched)
+		{
+			Puff = 1.f;
+			Duck = 1.f;
+		}
+		else if (B.Weather == (uint8_t)EWeathering::Crouched)
+		{
+			Duck = FMath::Max(Duck, 0.7f);
+		}
+		Bird->SetWeathering(Puff, Duck);
+	}
+	// afloat (on the sea, at its level, as DrawPos floats it): the legs tucked, down to its water line, a gull riding high,
+	// a cormorant low
+	{
+		Bird->SetSwim(Afloat(World, B), FloatDepth(S));
+		if (Species.IsValidIndex(B.Species))
+		{
+			Species[B.Species].HipCm = Bird->GetHipCm();   // the instances afloat sit as deep
+		}
 	}
 	Bird->SetVelocity(ToUE(B.Vel));
 	Bird->SetGroundPhase(B.Phase);

@@ -435,6 +435,8 @@ private:
 		bool bOwnMeshes = false;
 		bool bHasBody = false;
 		float FemaleScale = 1.f;
+		/** The hips' height over the feet of its body's bind pose (cm, from ABirdActor::GetHipCm once a body was made). */
+		float HipCm = 0.f;
 		/** /Game/Birds/<Id>, for the body prefetch check (not formatted per candidate per frame). */
 		FString Folder;
 	};

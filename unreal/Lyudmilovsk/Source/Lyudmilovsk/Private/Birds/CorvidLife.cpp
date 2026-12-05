@@ -699,7 +699,11 @@ void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
 	const float Dt = FMath::Clamp(GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f, 0.f, 0.25f);
 	for (const FItem& It : C->Items)
 	{
-		if (It.State != EItemState::Ground && It.State != EItemState::Carried && It.State != EItemState::Falling)
+		// hidden in the ground (cached) from the bill: drawn on for a moment, eased down to its spot and pushed in (it
+		// vanished from the bill in one frame), only if it was drawn up to now
+		const double Burying = It.State == EItemState::Cached ? World.Time - It.Since : 1e9;
+		if (It.State != EItemState::Ground && It.State != EItemState::Carried && It.State != EItemState::Falling
+			&& !(Burying < 0.5 && Shown.Contains(It.Id) && Shown[It.Id].Frame + 2 >= GFrameCounter))
 		{
 			continue;
 		}
@@ -771,7 +775,7 @@ void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
 			Sh->At = P;
 			Sh->Rot = Shown_;
 			Sh->Frame = GFrameCounter;
-			if (It.State != EItemState::Carried && Sh->Off.SizeSquared() < 0.01 && Sh->RotOff.AngularDistance(FQuat::Identity) < 0.01f)
+			if (It.State != EItemState::Carried && It.State != EItemState::Cached && Sh->Off.SizeSquared() < 0.01 && Sh->RotOff.AngularDistance(FQuat::Identity) < 0.01f)
 			{
 				Shown.Remove(It.Id);   // settled where its life has it
 			}
@@ -788,6 +792,10 @@ void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
 			LooseAt[It.Id] = P;
 			LooseRot[It.Id] = R.Quaternion();
 			LooseFrame[It.Id] = GFrameCounter;
+		}
+		if (It.State == EItemState::Cached)
+		{
+			Scale *= FMath::Clamp(1.f - (float)Burying / 0.5f, 0.05f, 1.f);
 		}
 		if (It.Kind == EItem::FeedPile || It.Kind == EItem::Fish)
 		{
