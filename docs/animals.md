@@ -214,11 +214,14 @@ out of sight when he is suddenly far away (a cable car, a train) or was out of r
 door it may not go through (the walk grid's blocked cells: every building) it sits down at the last walkable spot he
 stood on, lies down after a while (`WaitDoor`), and is up at his heel when he comes out. In the water it paddles
 beside him with its back at the surface (`Swim`) up to 30 m from where it went in, then swims back and waits on the
-shore, whining once. When he sits on a bench it sits beside it. At half past ten in the evening it goes home by itself
+shore, whining once. When he sits on a bench it sits beside it. A seat that rides or is up off the ground (a train's
+car, a boat moving off) and standing more than 1.4 m over the walk grid's ground (a cable car's cabin) count as a door
+(`FWorld::PlayerOnGround`): it waits where he got in. At half past ten in the evening it goes home by itself
 and will not set off again before six. E on it again sends it home (`WalkEnd`).
 
 **A friend cat never follows.** It comes when he sits on a bench within its range (30 m at most), jumps onto his lap
-and sleeps there, purring (`Lap`, `LapUp`); F strokes it there; it hops down when he gets up. One cat at a time.
+and sleeps there, purring (`Lap`, `LapUp`); F strokes it there; it hops down when he gets up, a 0.45 s leap in an arc
+(`FAnimal::HopLeft`, flown in `FriendMove`). One cat at a time; never onto a seat that rides.
 
 **The name.** Maru keeps hers. A nameless friend gets one in the diary: its card's "give a name" link shuts the diary
 and opens a small box to type it in (`BeginNaming`, at most 18 letters); the name tag over its head shows it from then

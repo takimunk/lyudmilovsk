@@ -702,6 +702,11 @@ void ULyudPets::TickHedgehogs(const FVector& Camera)
 	{
 		Hogs.Add(NewPart(HogMesh));
 	}
+	if (HogWaddle.Num() < N)
+	{
+		HogWaddle.SetNumZeroed(N);
+	}
+	const float Dt = GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f;
 	for (int32 I = 0; I < N; I++)
 	{
 		UStaticMeshComponent* C = Hogs[I];
@@ -718,6 +723,7 @@ void ULyudPets::TickHedgehogs(const FVector& Camera)
 		}
 		if (!bShow)
 		{
+			HogWaddle[I] = 0.f;
 			continue;
 		}
 		const bool bBall = H.Curl > 0.5f && HogBall;
@@ -741,8 +747,11 @@ void ULyudPets::TickHedgehogs(const FVector& Camera)
 			const float T = FMath::SmoothStep(0.f, 1.f, FMath::Clamp((H.Curl - 0.5f) * 2.f, 0.f, 1.f));
 			Scale = FVector(0.82f + 0.18f * T, 0.86f + 0.14f * T, 0.72f + 0.28f * T);
 		}
-		// the shuffle: a little waddle from side to side with the steps
-		const float Waddle = H.State == EHog::Shuffle ? FMath::Sin(H.Phase) * 5.f : 0.f;
+		// the shuffle: a little waddle from side to side with the steps, eased in and out (it dropped level in the frame
+		// the hog stopped, and tipped up to 5 deg in the frame it set off)
+		float& W = HogWaddle[I];
+		W = FMath::FInterpTo(W, H.State == EHog::Shuffle ? 1.f : 0.f, Dt, 6.f);
+		const float Waddle = FMath::Sin(H.Phase) * 5.f * W;
 		C->SetWorldTransform(FTransform(FRotator(Tuck, FMath::RadiansToDegrees(H.Yaw), Waddle), At, Scale));
 	}
 }

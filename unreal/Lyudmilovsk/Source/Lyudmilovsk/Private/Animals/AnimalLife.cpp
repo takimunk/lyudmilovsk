@@ -1109,8 +1109,11 @@ void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 I
 	}
 	const float Friendly = A.Kind == EKind::Dog ? FMath::Clamp(A.Friendly * 0.5f + A.Trust * 0.5f + (A.Act == EAct::Greet || A.Act == EAct::Beg ? 0.4f : 0.f), 0.f, 1.f) : 0.f;
 	Body->SetMood(FMath::Clamp(A.Excite + (A.Act == EAct::Play || A.Act == EAct::PlayBow ? 0.6f : 0.f), 0.f, 1.f), FMath::Clamp(A.Fear + (A.Act == EAct::Hiss ? 1.f : 0.f), 0.f, 1.f), Friendly);
-	// shadows only near the camera (the fur shells cost in the shadow pass too)
-	const bool bShadow = A.Tier == 0;
+	// shadows only near the camera (the fur shells cost in the shadow pass too), by the distance with a margin either way:
+	// by the tier, one walking along its edge had its shadow flicker on and off, and a friend (always tier 0 to 160 m)
+	// threw one from far off the moment it was befriended
+	const float CamD = (P - World.Camera).Len();
+	const bool bShadow = CamD < World.Opt.NearDist * (Body->Body->CastShadow ? 1.1f : 0.9f);
 	if (Body->Body->CastShadow != bShadow)
 	{
 		Body->Body->SetCastShadow(bShadow);
