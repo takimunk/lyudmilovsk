@@ -665,6 +665,17 @@ void ULyudLook::TickPage(APlayerController* PC)
 		ClosePage(false);
 		return;
 	}
+	// a language switched in the menu redraws the open page (same kind, same items) in the new one
+	static FString PageLang;
+	if (PageLang != LyudText::Language())
+	{
+		PageLang = LyudText::Language();
+		if (PageKind != EPage::None)
+		{
+			OpenPage(PageKind);
+			return;
+		}
+	}
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	if ((Menu && Menu->IsOpen()) || GFrameCounter == PageFrame)
 	{

@@ -2572,8 +2572,20 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 	if (bRelang)
 	{
 		GameLang = LyudText::Language();
+		// the title and the opponent's name again, as StartGame builds them
+		const LyudCity::FRegular* R = Model->RegularOf(G);
+		const FText Title = LyudText::Get(LyudCityThingsImpl::Str(D->Title));
+		GameOpponent = R ? LyudText::Get(LyudCityThingsImpl::Str(R->Name)) : FText::GetEmpty();
+		GameTitle = R ? LyudText::Get(TEXT("city.game.title_vs"), { FStringFormatArg(Title.ToString()), FStringFormatArg(GameOpponent.ToString()) }) : Title;
+		if (Cups && R && CupMatchCup >= 0 && Cups->Def(CupMatchCup))
+		{
+			const LyudCity::FWhen CupNow = LyudCityThingsImpl::When(World);
+			GameTitle = LyudText::Get(TEXT("city.cup.game_title"), { FStringFormatArg(LyudText::Get(LyudCityThingsImpl::Str(Cups->TitleOn(CupMatchCup, CupMatchDay, &CupNow))).ToString()),
+				FStringFormatArg(LyudText::Get(FString::Printf(TEXT("city.cup.rname.%d"), CupMatchRound)).ToString()), FStringFormatArg(GameOpponent.ToString()) });
+		}
 		if (GamePanel.IsValid())
 		{
+			GamePanel->SetTitle(GameTitle);
 			GamePanel->SetKeys(LyudText::Get(LyudCityThingsImpl::Str(D->Keys.empty() ? std::string("city.game.title") : D->Keys)));
 		}
 	}

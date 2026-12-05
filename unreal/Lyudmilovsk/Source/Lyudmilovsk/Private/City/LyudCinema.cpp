@@ -600,9 +600,12 @@ void ULyudCinema::Tick(float DeltaTime)
 		PlayedShare = Share;
 	}
 	const int32 Line = LyudFilm::FModel::LectorAt(F, Share, LyudFilm::FModel::HoldShare((float)Duration, LyudCinemaImpl::LineSeconds));
-	if (Line != Caption)
+	// (a language switched in the menu mid-film redraws the line on screen too)
+	static FString CaptionLang;
+	if (Line != Caption || (Line >= 0 && CaptionLang != LyudText::Language()))
 	{
 		Caption = Line;
+		CaptionLang = LyudText::Language();
 		if (Line >= 0)
 		{
 			ShowCaption(LyudText::Get(LyudCinemaImpl::Str(F.Title)), LyudText::Get(TEXT("city.film.lector"),

@@ -438,6 +438,19 @@ void ULyudShipPoker::Tick(float DeltaTime)
 		Close();
 		return;
 	}
+	// the rules lines and the dealer's word are built in Open: a language switch (F10 over the panel) rebuilds them here
+	static FString PanelLanguage;
+	if (PanelLanguage != LyudText::Language())
+	{
+		PanelLanguage = LyudText::Language();
+		Shown->Help.Reset();
+		for (int32 I = 0; I < LyudPokerImpl::HelpLines; ++I)
+		{
+			Shown->Help.Add(LyudText::Get(FString::Printf(TEXT("poker.help.%d"), I)));
+		}
+		Shown->DealerWord = LyudText::Get(TEXT("poker.dealer"));
+		Refresh();
+	}
 	if (OpenedFrame != GFrameCounter)
 	{
 		Keys();
