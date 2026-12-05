@@ -99,7 +99,10 @@ the voice of a line is found by its key.
   apart from the plain talk (its own first time, its own `.again`). A variant without `.again` lines is a word for the
   moment: said once, then the plain talk and its hints go on. It needs a plain line of the same stage to stand in for,
   and it must carry whatever the plain talk tells the player to do.
-- A quest's live stage always comes before asides and after-talks, wherever they are written in the section. A variant
+- A quest's live stage always comes before asides and after-talks, wherever they are written in the section, and of
+  the live ones a quest that this very talk moves on (it begins the quest, its stage waits for a `talk` with this person,
+  or a `bring` to them is in the pocket: `ULyudQuests::TalkMoves`) comes before one whose stage only waits for something
+  else (`owner_supper`'s "buy" hint no longer hides `tq2_whiteear`'s ask). A variant
   that holds for ever (`done:<quest>`) needs its own `.again` lines if the plain talk has some (the checker says so). Sun
   conditions: `low` is sunrise and the hour and a half before sunset too; on 20 October `night` begins about 17:50, so a
   `night` variant is only heard from people who are still out then.
@@ -271,7 +274,7 @@ What writing them showed:
   pocket be handed over by that same talk (chain_met, then `bring`); so the ukha waits for a fresh `cook ukha` (Lange has a
   line for a bowl already in the pocket). The jam keeps `have` (the neighbour's jar is fair): a jar already carried is taken
   by the talk that ends `tq2_whiteear`, without the jam's lines.
-- **Three quests share the owner.** If two of his are on a talk stage at once, the first written (`tq2_whiteear`, then
+- **Three quests share the owner.** If two of his are on a talk stage at once (both moved on by the talk), the first written (`tq2_whiteear`, then
   `tq2_jam`, then `tq2_plant`; `owner_supper` before them all) is said and the other's talk passes unheard; every journal
   entry after a talk repeats the whole errand. Nika (`tq_request`, which her first talk begins) and Zotov (`overdue_journal`,
   `tq_log`) the same.

@@ -212,6 +212,12 @@ public:
 	 * a quest that this very talk begins (start_on talk <Npc>) counts as on its first stage. Ask before reporting the talk.
 	 */
 	FName TalkStage(FName Quest, const FString& Npc) const;
+	/**
+	 * Would a talk with Npc now move the quest on: begin it (start_on talk <Npc>), count for a talk objective of its
+	 * stage, or hand over what a bring to Npc waits for (the pocket holds it)? The dialogue says such a quest's lines before
+	 * another quest's lines for a stage that only waits (a hint), so the talk that finishes a step carries that step's words.
+	 */
+	bool TalkMoves(FName Quest, const FString& Npc) const;
 	/** Is the hero inside a place's radius now (map.json)? */
 	bool IsInside(FName Place) const { return Inside.Contains(Place); }
 	TArray<FName> InsidePlaces() const { return Inside.Array(); }

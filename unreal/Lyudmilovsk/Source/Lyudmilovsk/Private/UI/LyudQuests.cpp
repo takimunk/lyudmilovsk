@@ -859,6 +859,42 @@ FName ULyudQuests::TalkStage(FName Quest, const FString& Npc) const
 	return NAME_None;
 }
 
+bool ULyudQuests::TalkMoves(FName Quest, const FString& Npc) const
+{
+	const FLyudQuestDef* Def = FindDef(Quest);
+	if (!Def || Def->Stages.IsEmpty())
+	{
+		return false;
+	}
+	if (State(Quest) == ELyudQuestState::Inactive)
+	{
+		// as HandleEvent begins quests: the start event itself, no alternatives
+		return Def->StartEvent == TEXT("talk") && TargetMatches(Def->StartTarget, Npc);
+	}
+	const ULyudInventory* Pocket = nullptr;
+	for (const TPair<const FLyudQuestObjective*, int32>& O : CurrentObjectives(Quest))
+	{
+		if (O.Value >= O.Key->Need)
+		{
+			continue;
+		}
+		if (EventMatches(O.Key->Event, TEXT("talk")) && TargetMatches(O.Key->Target, Npc))
+		{
+			return true;
+		}
+		FString BringItem, BringTo;
+		if (O.Key->Event == TEXT("bring") && O.Key->Target.Split(TEXT("@"), &BringItem, &BringTo) && BringTo == Npc)
+		{
+			Pocket = Pocket ? Pocket : ULyudInventory::Get(GetGameInstance()->GetWorld());
+			if (Pocket && Pocket->Count(*BringItem) >= O.Key->Need)
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 void ULyudQuests::DevJump(FName Quest, int32 Stage)
 {
 	const FLyudQuestDef* Def = FindDef(Quest);

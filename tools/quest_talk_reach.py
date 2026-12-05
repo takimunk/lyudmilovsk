@@ -256,6 +256,21 @@ class Sim:
             return self.qs.stage_ids(q)[0]
         return None
 
+    def talk_moves(self, q, st, pocket, met):
+        # ULyudQuests::TalkMoves: this talk begins the quest, counts for a talk objective of its stage, or hands over a bring
+        if st is None or st[0] == "I":
+            return self.qs.talk_start_by(q, self.pid)
+        if st[0] != "A":
+            return False
+        k = st[1]
+        for o in self.qs.stages(q)[k].get("objectives", []):
+            if lc(o.get("event")) == "talk" and target_matches(o.get("target", ""), self.pid):
+                return True
+        for oi, item, need in self.bring_objs(q, k):
+            if not met.get((q, oi)) and pocket.get(item, 0) >= need:
+                return True
+        return False
+
     def cond_holds(self, cond, sun, assign, pocket, flags):
         if ":" not in cond:
             return lc(cond) == sun
@@ -277,6 +292,7 @@ class Sim:
         counts = collections.Counter()
         counts[lc(self.pid)] = held0
         stage_of = {q: self.talk_stage(q, st, pocket, met) for q, st in assign.items()}
+        moves = {q: self.talk_moves(q, st, pocket, met) for q, st in assign.items()}
         holds = [all(self.cond_holds(c, sun, assign, pocket, flags) for c in t.when) for t in p.talks]
 
         def count_key(t):
@@ -301,11 +317,14 @@ class Sim:
                 return len(t.again) == 0 and n > 0 and (len(t.when) > 0 or t.is_done())
 
             chosen = None
-            for pas in (0, 1):
+            # live stages first (those this talk moves on before those that only wait), asides and after-talks last
+            for pas in (0, 1, 2):
                 if chosen:
                     break
                 for t in p.talks:
-                    if (pas == 0) != (not t.aside and not t.is_done()):
+                    if (pas < 2) != (not t.aside and not t.is_done()):
+                        continue
+                    if pas == 0 and not moves.get(lc(t.quest), False):
                         continue
                     stage = stage_of.get(lc(t.quest))
                     if stage_in(t, stage) and t.lines and not spent(t) and holds[t.index]:
