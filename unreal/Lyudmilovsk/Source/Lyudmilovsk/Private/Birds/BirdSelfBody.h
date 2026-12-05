@@ -98,6 +98,8 @@ private:
 	UStaticMeshComponent* AddPart(UStaticMesh* Mesh, USceneComponent* Parent, FName Name);
 
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Flight;   // wings and tail, posed per frame
+	/** The flight feathers' transforms, refilled by ApplyPose every frame: kept so the pose does not allocate a new array each time. */
+	TArray<FTransform> PoseScratch;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Contour;  // body feathers, fixed
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Shell;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Beak;

@@ -417,10 +417,18 @@ private:
 		 *  Weak: this struct is not reflected, so the GC would not null a destroyed component here. */
 		TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Poses;
 		TArray<TArray<FTransform>> Xf;
-		/** Per pose, the instances shown at the last sync (0: all already hidden, nothing to send). */
+		/** Per pose this frame, the bird of each entry of Xf. */
+		TArray<TArray<int32>> Ids;
+		/** Per pose, the birds shown at the last sync (0: all its instances already hidden, nothing to send). */
 		TArray<int32> Shown;
-		/** Per pose, the transforms sent at the last sync: a pose whose birds have not moved is not sent again. */
+		/** Per pose, what each instance of the component holds now (as many as it has instances): a slot whose bird has
+		 *  not moved is not sent again, a free one holds the hidden (zero-scale) transform. */
 		TArray<TArray<FTransform>> Sent;
+		/** Per pose, the bird each instance belongs to (-1: free), and the free instances (the next one taken is the
+		 *  last). A bird keeps its instance while it stays in the pose, so one bird starting to peck does not shift every
+		 *  later bird of the pose by one instance. */
+		TArray<TArray<int32>> Owner;
+		TArray<TArray<int32>> Free;
 		/** Per pose, seconds it has wanted far fewer instances than it has (Sync gives the spare ones back after a while). */
 		TArray<float> Idle;
 		/** Size relative to the mesh (placeholder meshes are a 21.5 cm starling). */
@@ -461,6 +469,20 @@ private:
 	TArray<uint8> BodyMark;
 	void MarkBodies(int32 NumBirds);
 
-	void Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransform>& Arr, int32& Shown, TArray<FTransform>& Sent, float& Idle, float Dt);
+	/** Per bird: the pose component it holds an instance in (species * 2 * NumPoses + pose, -1: none) and that instance;
+	 *  this frame, the component it is drawn in (-1: not drawn) and its entry in that pose's Xf. */
+	TArray<int32> SlotComp;
+	TArray<int32> SlotInst;
+	TArray<int32> DrawnIn;
+	TArray<int32> DrawnAt;
+	/** Sync's scratch (kept for its capacity). */
+	TArray<FTransform> BatchXf;
+	TArray<int32> DirtySlots;
+
+	/** First pass over every pose: gives back a pose's spare instances after a while, frees the instances of the birds
+	 *  that left it. All poses go through this before any takes a free instance in Sync. */
+	void Release(UInstancedStaticMeshComponent* ISM, FSpeciesDraw& D, int32 P, int32 Key, float Dt);
+	/** Second pass: an instance for each bird new to the pose, then only the instances that changed are sent. */
+	void Sync(UInstancedStaticMeshComponent* ISM, FSpeciesDraw& D, int32 P, int32 Key);
 	void DriveBody(AActor* Body, const LyudBirds::FWorld& World, int32 Id);
 };

@@ -418,6 +418,8 @@ private:
 	FTransform PlaceTransform(int32 Seat, int32 Slot, const FLyudRestDishDef& Def) const;
 	void Toast(const FText& Text) const;
 	void SetPrompt(const FString& Key, const TArray<FStringFormatArg>& Args = TArray<FStringFormatArg>());
+	/** The same for a line without arguments, allocation-free while that line is already up (called every frame). */
+	void SetPrompt(const TCHAR* Key);
 
 	// the waiter (LyudRestaurantWaiter.cpp)
 	void TickWaiter(float DeltaTime);

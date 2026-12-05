@@ -98,6 +98,22 @@ ALyudBike* UHeroBikeComponent::BikeInView() const
 	FVector Eye;
 	FRotator View;
 	PC->GetPlayerViewPoint(Eye, View);
+	// This is asked every frame the hero walks about. The view ray reaches 260 cm, and a bike's body lies within about
+	// 1.3 m of its origin, so with no bike's origin within 4 m of the eye neither the ray nor the search by the feet
+	// can find one: the trace is skipped on almost every frame instead of being cast for nothing.
+	bool bAnyNear = false;
+	for (const ALyudBike* B : Bikes->GetBikes())
+	{
+		if (B && FVector::DistSquared(B->GetActorLocation(), Eye) < FMath::Square(400.f))
+		{
+			bAnyNear = true;
+			break;
+		}
+	}
+	if (!bAnyNear)
+	{
+		return nullptr;
+	}
 	// the bike the view ray meets within reach, else the nearest one close in front of the feet (looking down at it)
 	FHitResult Hit;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BikeView), false, H);

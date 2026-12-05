@@ -569,11 +569,28 @@ void AHeroCharacter::KeepSeated()
 FVector AHeroCharacter::EyeLocation() const
 {
 	const USkeletalMeshComponent* Body = GetMesh();
-	if (Body && Body->GetSkeletalMeshAsset() && Body->GetBoneIndex(EyeL) != INDEX_NONE)
+	const USkeletalMesh* Asset = Body ? Body->GetSkeletalMeshAsset() : nullptr;
+	if (!Asset)
+	{
+		return GetActorLocation() + FVector(0.f, 0.f, 70.f);
+	}
+	if (EyeBonesMesh.Get() != Asset)
+	{
+		EyeBonesMesh = Asset;
+		EyeBoneL = Body->GetBoneIndex(EyeL);
+		EyeBoneR = Body->GetBoneIndex(EyeR);
+		// a socket of the same name would win over the bone in GetSocketLocation: such a mesh keeps asking by name
+		bEyeSockets = Asset->FindSocket(EyeL) != nullptr || Asset->FindSocket(EyeR) != nullptr;
+	}
+	if (EyeBoneL == INDEX_NONE)
+	{
+		return GetActorLocation() + FVector(0.f, 0.f, 70.f);
+	}
+	if (bEyeSockets || EyeBoneR == INDEX_NONE)
 	{
 		return 0.5f * (Body->GetSocketLocation(EyeL) + Body->GetSocketLocation(EyeR));
 	}
-	return GetActorLocation() + FVector(0.f, 0.f, 70.f);
+	return 0.5f * (Body->GetBoneTransform(EyeBoneL).GetLocation() + Body->GetBoneTransform(EyeBoneR).GetLocation());
 }
 
 FVector AHeroCharacter::StandingEyeLocation() const

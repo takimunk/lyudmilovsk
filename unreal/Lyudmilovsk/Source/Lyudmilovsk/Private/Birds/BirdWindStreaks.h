@@ -37,5 +37,7 @@ private:
 
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Cards;
 	TArray<FStreak> Streaks;
+	/** The cards' transforms, refilled every frame: kept so the batch update does not allocate a new array each time. */
+	TArray<FTransform> XfScratch;
 	FRandomStream Rng;
 };

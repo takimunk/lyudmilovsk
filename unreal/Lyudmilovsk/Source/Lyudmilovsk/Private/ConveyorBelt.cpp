@@ -60,7 +60,10 @@ void AConveyorBelt::Tick(float DeltaSeconds)
 		return;
 	}
 
-	TArray<AActor*> Overlapping;
+	// The game thread's list, kept between ticks: GetOverlappingActors takes only the default allocator, and a fresh
+	// array every frame while someone rides was an allocation per frame. It is read only before anything moves.
+	static TArray<AActor*> Overlapping;
+	Overlapping.Reset();
 	Zone->GetOverlappingActors(Overlapping, ACharacter::StaticClass());
 
 	TArray<ACharacter*, TInlineAllocator<4>> Riders;

@@ -539,7 +539,12 @@ float ALyudSea::GroundZ(double X, double Y, bool& bOk) const
 		return 0.f;
 	}
 	const float SeaZ = GetActorLocation().Z;
-	TArray<FHitResult> Hits;
+	// This runs per depth-map cell, per seabed sample and per fish bed cell, so the game thread reuses one hit list
+	// instead of allocating a fresh one for every trace. Any other thread keeps its own local list.
+	static TArray<FHitResult> GameThreadHits;
+	TArray<FHitResult> LocalHits;
+	TArray<FHitResult>& Hits = IsInGameThread() ? GameThreadHits : LocalHits;
+	Hits.Reset();
 	FCollisionObjectQueryParams Objects(ECC_WorldStatic);
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(LyudSeaGround), true);
 	World->LineTraceMultiByObjectType(Hits, FVector(X, Y, SeaZ + 15000.0), FVector(X, Y, SeaZ - 8000.0), Objects, Params);

@@ -710,13 +710,13 @@ bool ANpcTalkDirector::InSight(const FVector& From, const FVector& To, const AAc
 	return false;
 }
 
-bool ANpcTalkDirector::CanTalkTo(const FNpc& Npc, const FVector& CamLoc, const FVector& CamDir) const
+bool ANpcTalkDirector::CanTalkTo(const FNpc& Npc, const FVector& Head, const FVector& CamLoc, const FVector& CamDir) const
 {
 	if (!IsThere(Npc))
 	{
 		return false;
 	}
-	const FVector To = HeadOf(Npc) - CamLoc;
+	const FVector To = Head - CamLoc;
 	if (FMath::RadiansToDegrees(FMath::Acos(FVector::DotProduct(To.GetSafeNormal(), CamDir))) > TalkAngle)
 	{
 		return false;
@@ -777,14 +777,44 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 	const FVector CamLoc = PC->PlayerCameraManager->GetCameraLocation();
 	const FVector CamDir = PC->PlayerCameraManager->GetCameraRotation().Vector();
 
-	// the one in front of you, closest to the middle of the screen
+	// Everyone the people's life has walking about town is on the list. A person whose whole body (its bounds, with a
+	// margin for the label's lift over the head) lies farther from the camera than any label or talk reaches is passed
+	// over without the head bone being looked up; the owner talks through his window from wherever his zone puts him,
+	// the one being talked to may have walked off, so those two are always looked at.
+	const double Now = GetWorld()->GetTimeSeconds();
+	const float Reach = FMath::Max(LabelRange, TalkRange) + 40.f;
+	Looks.SetNum(People.Num());
+	for (int32 i = 0; i < People.Num(); ++i)
+	{
+		const FNpc& Npc = People[i];
+		FLook& Look = Looks[i];
+		Look.bNear = false;
+		if (!IsThere(Npc))
+		{
+			continue;
+		}
+		const USkeletalMeshComponent* Mesh = Npc.Mesh.Get();
+		const bool bAlways = i == TalkingIndex || Cast<ABoothOwner>(Npc.Actor.Get()) != nullptr;
+		if (!bAlways && FVector::Dist(Mesh->Bounds.Origin, CamLoc) - Mesh->Bounds.SphereRadius > Reach)
+		{
+			continue;
+		}
+		Look.bNear = true;
+		Look.Head = HeadOf(Npc);
+	}
+
+	// the one in front of you, closest to the middle of the screen (asked every frame: E reads it the frame it is pressed)
 	float BestDot = -1.f;
 	for (int32 i = 0; i < People.Num(); ++i)
 	{
-		if (People[i].Actor.IsValid() && CanTalkTo(People[i], CamLoc, CamDir) && InSight(CamLoc, HeadOf(People[i]), People[i].Actor.Get()))
+		FNpc& Npc = People[i];
+		const FVector& Head = Looks[i].Head;
+		if (Looks[i].bNear && CanTalkTo(Npc, Head, CamLoc, CamDir))
 		{
-			const float Dot = FVector::DotProduct((HeadOf(People[i]) - CamLoc).GetSafeNormal(), CamDir);
-			if (Dot > BestDot)
+			Npc.bSight = InSight(CamLoc, Head, Npc.Actor.Get());
+			Npc.SightAt = Now;
+			const float Dot = FVector::DotProduct((Head - CamLoc).GetSafeNormal(), CamDir);
+			if (Npc.bSight && Dot > BestDot)
 			{
 				BestDot = Dot;
 				TargetIndex = i;
@@ -794,21 +824,30 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 
 	for (int32 i = 0; i < People.Num(); ++i)
 	{
-		const FNpc& Npc = People[i];
-		if (!IsThere(Npc))
+		FNpc& Npc = People[i];
+		if (!Looks[i].bNear)
 		{
 			continue;
 		}
-		const FVector Head = HeadOf(Npc);
+		const FVector Head = Looks[i].Head;
 		const float Dist = FVector::Dist(Head, CamLoc);
 		const bool bTalking = i == TalkingIndex;
 		if ((Dist > LabelRange && !bTalking) || FVector::DotProduct(Head - CamLoc, CamDir) <= 0.f)
 		{
 			continue;
 		}
-		if (!bTalking && i != TargetIndex && !InSight(CamLoc, Head, Npc.Actor.Get()))
+		if (!bTalking && i != TargetIndex)
 		{
-			continue;
+			// a name label coming or going a tenth of a second late is not seen; a trace per person in reach every frame is
+			if (Now - Npc.SightAt >= 0.1 || Now < Npc.SightAt)
+			{
+				Npc.bSight = InSight(CamLoc, Head, Npc.Actor.Get());
+				Npc.SightAt = Now;
+			}
+			if (!Npc.bSight)
+			{
+				continue;
+			}
 		}
 		FVector2D Pixel;
 		if (!PC->ProjectWorldLocationToScreen(Head, Pixel, true))

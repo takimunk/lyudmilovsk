@@ -1936,7 +1936,10 @@ void ABirdLifeRenderer::Setup(const FWorld& World)
 		const int32 Sets = D.bOwnMeshes && R && R->bFemalePlumage ? 2 : 1;
 		D.Xf.SetNum(NumPoses * Sets);
 		D.Shown.Init(0, NumPoses * Sets);
+		D.Ids.SetNum(NumPoses * Sets);
 		D.Sent.SetNum(NumPoses * Sets);
+		D.Owner.SetNum(NumPoses * Sets);
+		D.Free.SetNum(NumPoses * Sets);
 		D.Idle.Init(0.f, NumPoses * Sets);
 		// a plumage material asked for once per species, not once per pose (most do not exist: each miss is a package
 		// lookup)
@@ -2020,14 +2023,18 @@ void ABirdLifeRenderer::Setup(const FWorld& World)
 	}
 }
 
-void ABirdLifeRenderer::Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransform>& Arr, int32& Shown, TArray<FTransform>& Sent, float& Idle, float Dt)
+void ABirdLifeRenderer::Release(UInstancedStaticMeshComponent* ISM, FSpeciesDraw& D, int32 P, int32 Key, float Dt)
 {
-	static const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
-	const int32 Want = Arr.Num();
-	int32 Have = ISM->GetInstanceCount();
-	// the count only grows below (no churn when a lone bird's beat moves it between poses), so after a murmuration a
-	// starling pose kept ~1500 zero-scale instances for the rest of the session. A pose that has wanted far fewer than
-	// it has for 15 s gives them back: one rebuild, after which it holds what it wants plus the usual margin
+	TArray<int32>& Owner = D.Owner[P];
+	TArray<int32>& Free = D.Free[P];
+	TArray<FTransform>& Sent = D.Sent[P];
+	const int32 Want = D.Xf[P].Num();
+	const int32 Have = ISM ? ISM->GetInstanceCount() : 0;
+	// the count only grows (no churn when a lone bird's beat moves it between poses), so after a murmuration a starling
+	// pose kept ~1500 zero-scale instances for the rest of the session. A pose that has wanted far fewer than it has for
+	// 15 s gives them back: one rebuild, after which its birds take instances from the start again (Sync appends them),
+	// so this is also what packs a pose whose few birds hold instances scattered through it
+	float& Idle = D.Idle[P];
 	if (Have > 64 && Want * 4 + 16 < Have)
 	{
 		Idle += Dt;
@@ -2036,74 +2043,137 @@ void ABirdLifeRenderer::Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransfo
 	{
 		Idle = 0.f;
 	}
-	if (Idle > 15.f)
+	// (and the bookkeeping out of step with the component, which nothing else should do to it: start the pose afresh)
+	if (Idle > 15.f || (ISM && Sent.Num() != Have) || Owner.Num() != Sent.Num())
 	{
 		Idle = 0.f;
-		ISM->ClearInstances();
-		Have = 0;
-		Shown = 0;
+		for (const int32 Id : Owner)
+		{
+			if (SlotComp.IsValidIndex(Id) && SlotComp[Id] == Key)
+			{
+				SlotComp[Id] = -1;
+			}
+		}
+		if (ISM && Have > 0)
+		{
+			ISM->ClearInstances();
+		}
+		Owner.Reset();
+		Free.Reset();
 		Sent.Reset();
+		D.Shown[P] = 0;
+		return;
 	}
+	if (D.Shown[P] == 0)
+	{
+		return;              // no bird held an instance here
+	}
+	// a bird not drawn in this pose this frame (it changed pose, took a body, went out of range) lets its instance go;
+	// Sync hides it this frame unless a bird new to the pose takes it in the same frame. Freed from the end, so the
+	// lowest freed instance is the next one taken.
+	for (int32 J = Owner.Num() - 1; J >= 0; J--)
+	{
+		const int32 Id = Owner[J];
+		if (Id >= 0 && !(DrawnIn.IsValidIndex(Id) && DrawnIn[Id] == Key))
+		{
+			Owner[J] = -1;
+			Free.Add(J);
+			if (SlotComp.IsValidIndex(Id) && SlotComp[Id] == Key)
+			{
+				SlotComp[Id] = -1;
+			}
+		}
+	}
+}
+
+void ABirdLifeRenderer::Sync(UInstancedStaticMeshComponent* ISM, FSpeciesDraw& D, int32 P, int32 Key)
+{
+	static const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
+	const TArray<FTransform>& Arr = D.Xf[P];
+	const TArray<int32>& Ids = D.Ids[P];
+	TArray<int32>& Owner = D.Owner[P];
+	TArray<int32>& Free = D.Free[P];
+	TArray<FTransform>& Sent = D.Sent[P];
+	const int32 Want = Arr.Num();
 	// no bird in this pose now nor at the last sync: its instances are hidden already, and rewriting them
 	// every frame would make the renderer update the component for nothing
-	const bool bNothing = Want == 0 && Shown == 0;
-	const int32 Prev = Shown;
-	Shown = Want;
-	if ((Have == 0 && Want == 0) || bNothing)
+	const int32 Prev = D.Shown[P];
+	D.Shown[P] = Want;
+	if (Want == 0 && Prev == 0)
 	{
 		return;
 	}
-	// the same birds exactly where the last sync put them (a flock asleep, perched birds with the camera still or near):
-	// nothing to send, and a component that is not written to is not updated by the renderer
-	if (Want == Prev && Want == Sent.Num())
+	// an instance for each bird new to the pose: a free one, or new ones at the end (with a margin, so a flock landing
+	// one by one does not grow the component one by one)
+	int32 Need = 0;
+	for (const int32 Id : Ids)
 	{
-		const auto Moved = [&Arr, &Sent](int32 J)
+		Need += SlotComp[Id] != Key ? 1 : 0;
+	}
+	if (Need > Free.Num())
+	{
+		const int32 Have = Sent.Num();
+		const int32 Add = Need - Free.Num() + FMath::Max(8, Want / 4);
+		BatchXf.Reset();
+		for (int32 K = 0; K < Add; K++)
 		{
-			return !(Arr[J].GetTranslation() == Sent[J].GetTranslation() && Arr[J].GetRotation() == Sent[J].GetRotation()
-				&& Arr[J].GetScale3D() == Sent[J].GetScale3D());
-		};
-		int32 NumMoved = 0;
-		for (int32 J = 0; J < Want; J++)
-		{
-			NumMoved += Moved(J) ? 1 : 0;
+			BatchXf.Add(Hidden);
+			Owner.Add(-1);
+			Sent.Add(Hidden);
 		}
-		if (NumMoved == 0)
+		ISM->AddInstances(BatchXf, false);
+		for (int32 J = Have + Add - 1; J >= Have; J--)
 		{
-			return;
-		}
-		// A perched flock where one bird pecks or one lands: only the instances that changed are written. The batch
-		// below marks every instance it is given as changed, so the renderer re-uploads the whole pose and the
-		// shadow-casting perched poses invalidate their cached shadow pages under every bird of the pose, not just
-		// under the one that moved. Past a quarter of the pose one batch is the cheaper call.
-		if (NumMoved * 4 <= Want)
-		{
-			for (int32 J = 0; J < Want; J++)
-			{
-				if (Moved(J))
-				{
-					ISM->UpdateInstanceTransform(J, Arr[J], false, false, true);
-					Sent[J] = Arr[J];
-				}
-			}
-			return;
+			Free.Add(J);
 		}
 	}
-	Sent.Reset();
-	Sent.Append(Arr);
-	if (Want > Have)
+	for (const int32 Id : Ids)
 	{
-		TArray<FTransform> Extra;
-		Extra.Init(Hidden, Want - Have + FMath::Max(8, Want / 4));
-		ISM->AddInstances(Extra, false);
+		if (SlotComp[Id] != Key)
+		{
+			const int32 J = Free.Last();
+			Free.RemoveAt(Free.Num() - 1, 1, EAllowShrinking::No);
+			Owner[J] = Id;
+			SlotComp[Id] = Key;
+			SlotInst[Id] = J;
+		}
 	}
-	// only up to the last sync's count: the instances past it are hidden already (the count only grows, so after one
-	// murmuration a single starling would otherwise resend ~1500 hidden instances per pose every frame)
-	Arr.SetNum(FMath::Min(FMath::Max(Want, Prev), ISM->GetInstanceCount()), EAllowShrinking::No);
-	for (int32 J = Want; J < Arr.Num(); J++)
+	// only the instances that changed are sent: a perched flock where one bird pecks writes that bird's instance in the
+	// peck pose and hides its perch instance, and the rest of either pose is not touched (a batch marks every instance
+	// it is given as changed, so the renderer re-uploads them and the shadow-casting sitting poses invalidate their
+	// cached shadow pages under each one). A bird leaving the pose is hidden in the same frame it shows in its new one.
+	DirtySlots.Reset();
+	int32 Lo = MAX_int32, Hi = -1;
+	for (int32 J = 0; J < Sent.Num(); J++)
 	{
-		Arr[J] = Hidden;
+		const int32 Id = Owner[J];
+		const FTransform& X = Id >= 0 ? Arr[DrawnAt[Id]] : Hidden;
+		FTransform& Was = Sent[J];
+		if (!(X.GetTranslation() == Was.GetTranslation() && X.GetRotation() == Was.GetRotation() && X.GetScale3D() == Was.GetScale3D()))
+		{
+			Was = X;
+			DirtySlots.Add(J);
+			Lo = FMath::Min(Lo, J);
+			Hi = J;
+		}
 	}
-	ISM->BatchUpdateInstancesTransforms(0, Arr, false, false, true);
+	if (DirtySlots.Num() == 0)
+	{
+		return;              // the same birds exactly where the last sync put them (a flock asleep, perched birds)
+	}
+	// a few changed instances among many: each on its own; most of a stretch (a flying flock's wingbeat): that
+	// stretch in one batch
+	if (DirtySlots.Num() * 4 <= Hi - Lo + 1)
+	{
+		for (const int32 J : DirtySlots)
+		{
+			ISM->UpdateInstanceTransform(J, Sent[J], false, false, true);
+		}
+		return;
+	}
+	BatchXf.Reset();
+	BatchXf.Append(Sent.GetData() + Lo, Hi - Lo + 1);
+	ISM->BatchUpdateInstancesTransforms(Lo, BatchXf, false, false, true);
 }
 
 void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float PixelScale)
@@ -2115,8 +2185,30 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		{
 			X.Reset();
 		}
+		for (TArray<int32>& X : D.Ids)
+		{
+			X.Reset();
+		}
 	}
 	const int32 NumBirds = (int32)World.Birds.size();
+	if (SlotComp.Num() != NumBirds)
+	{
+		// (a bird past the new count, if the birds were made again fewer, lets its instance go in Release: never drawn)
+		const int32 Old = FMath::Min(SlotComp.Num(), NumBirds);
+		SlotComp.SetNum(NumBirds);
+		SlotInst.SetNum(NumBirds);
+		for (int32 Id = Old; Id < NumBirds; Id++)
+		{
+			SlotComp[Id] = -1;
+			SlotInst[Id] = -1;
+		}
+	}
+	DrawnIn.SetNumUninitialized(NumBirds, EAllowShrinking::No);
+	DrawnAt.SetNumUninitialized(NumBirds, EAllowShrinking::No);
+	for (int32 Id = 0; Id < NumBirds; Id++)
+	{
+		DrawnIn[Id] = -1;
+	}
 	if (Reach.Num() != NumBirds)
 	{
 		Reach.Init(1.f, NumBirds);
@@ -2294,7 +2386,10 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		NowPx[I.Id] = I.Px;
 		if (!bBodyReady)
 		{
-			Species[I.Species].Xf[I.Slot].Add(I.Xf);
+			FSpeciesDraw& D = Species[I.Species];
+			DrawnIn[I.Id] = I.Species * 2 * NumPoses + I.Slot;
+			DrawnAt[I.Id] = D.Xf[I.Slot].Add(I.Xf);
+			D.Ids[I.Slot].Add(I.Id);
 			DrawnLastFrame++;
 		}
 	}
@@ -2332,13 +2427,25 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		LastPx[Id] = NowPx[Id];
 		LastWhy[Id] = Why[Id];
 	}
-	for (FSpeciesDraw& D : Species)
+	// every pose lets go of the birds that left it before any pose takes a free instance for a bird that came: a bird
+	// moving from one pose to another holds no instance in either in between, and the bookkeeping per bird stays one
+	// instance in one pose
+	for (int32 Si = 0; Si < Species.Num(); Si++)
 	{
+		FSpeciesDraw& D = Species[Si];
+		for (int32 P = 0; P < D.Poses.Num(); P++)
+		{
+			Release(D.Poses[P].Get(), D, P, Si * 2 * NumPoses + P, Dt);
+		}
+	}
+	for (int32 Si = 0; Si < Species.Num(); Si++)
+	{
+		FSpeciesDraw& D = Species[Si];
 		for (int32 P = 0; P < D.Poses.Num(); P++)
 		{
 			if (UInstancedStaticMeshComponent* ISM = D.Poses[P].Get())
 			{
-				Sync(ISM, D.Xf[P], D.Shown[P], D.Sent[P], D.Idle[P], Dt);
+				Sync(ISM, D, P, Si * 2 * NumPoses + P);
 			}
 		}
 	}

@@ -160,6 +160,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Weather") FString DebugReport() const;
 
 	virtual void Tick(float DeltaTime) override;
+	/** Tick only looks for the sky once: after that it returns at once for the rest of the world's life. */
+	virtual bool IsTickable() const override { return !bLooked; }
 	virtual TStatId GetStatId() const override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
