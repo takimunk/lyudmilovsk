@@ -554,13 +554,17 @@ void AAnimalActor::SetActivity(EAnimalActivity Activity, float SpeedCms)
 	}
 	bPounceDone = false;
 	const bool bChanged = Activity != Act;
+	// lying down and getting up take a moment: curled asleep to standing in 0.3 s was a snap (a sleeping cat woken, a
+	// dog lying down at the door)
+	auto Lying = [](EAnimalActivity X) { return X == EAnimalActivity::Sleep || X == EAnimalActivity::Rest || X == EAnimalActivity::Lap; };
+	const float Blend = bChanged && (Lying(Act) || Lying(Activity)) && Activity != EAnimalActivity::Flee ? 0.7f : 0.3f;
 	Act = Activity;
 	Speed = SpeedCms;
 	if (bChanged && Activity == EAnimalActivity::Pounce)
 	{
 		PlayingClip = NAME_None;      // restart the one-shot
 	}
-	UpdateClip(bChanged ? 0.3f : 0.25f);
+	UpdateClip(bChanged ? Blend : 0.25f);
 }
 
 FName AAnimalActor::ClipFor(EAnimalActivity A) const
@@ -788,6 +792,16 @@ void AAnimalActor::Tick(float DeltaSeconds)
 	if (!A)
 	{
 		return;
+	}
+	if (!Body->WasRecentlyRendered(0.25f))
+	{
+		// off screen its pose does not tick (OnlyTickPoseWhenRendered), so a change of clip made meanwhile would fade in
+		// only when it comes into view (a cat seen walking off while still half curled from its sleep): unseen, the fades
+		// are done at once
+		for (FAnimalClipLayer& L : A->Layers)
+		{
+			L.Weight = L.Target;
+		}
 	}
 	if (Act == EAnimalActivity::Pounce && A->LeadProgress() >= 1.f)
 	{
