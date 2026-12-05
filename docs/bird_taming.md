@@ -17,6 +17,10 @@ becoming the bird is the flight's (`UBirdFlightSubsystem::BecomeBird`, docs/bird
    onto the palm and pecks; while it comes the eyes slowly turn to the palm (unless the mouse moves). At the first peck one handful is used up and, after a moment of pecking, the view flies into
    the bird. The hero waits where he crouched; coming back (hold `R` as the bird) he stands up.
 
+The birds read the hand's speed from the palm smoothed over ~0.1 s, but a bird standing on it stands on the palm as it is
+this frame (`UBirdLifeSubsystem::SetPalmNow`: the sim's palm and the body both), and comes in onto it as onto a perch
+(the Land clip by its distance, then the settle).
+
 The starlings' murmuration comes to the same palm (F no longer belongs to `AStarlingMurmuration`).
 
 Every key is polled and never consumed (E, F, Tab are shared). `lyud.Tame 0` switches all of it off (A/B benchmarks).
