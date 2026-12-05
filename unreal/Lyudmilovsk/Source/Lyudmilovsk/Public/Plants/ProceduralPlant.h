@@ -267,6 +267,8 @@ private:
 	float ReleaseRate = 0.f, ReleaseAcc = 0.f;
 	/** Leaves that have landed since the litter was last laid out (it includes them from then on). */
 	TArray<FTransform> Landed[FPlantSeason::NumBuckets];
+	/** TickFallingLeaves' lists of the leaves in the air and on the ground per bucket, kept while leaves fall. */
+	TArray<FTransform> AirScratch[FPlantSeason::NumBuckets];
 	double LastDropTime = -1.0;
 	bool bLitterDirty = false;
 	bool bLandedChanged = false;

@@ -1050,9 +1050,11 @@ void AProceduralPlant::TickFallingLeaves(float DeltaSeconds)
 		return;
 	}
 	bLandedChanged = false;
-	TArray<FTransform> Air[FPlantSeason::NumBuckets];
+	// members, emptied (not freed) every frame while leaves fall: the lists were allocated anew each frame of a leaf fall
+	TArray<FTransform>* Air = AirScratch;
 	for (int32 K = 0; K < FPlantSeason::NumBuckets; K++)
 	{
+		Air[K].Reset();
 		Air[K].Reserve(Falling.Num() + Landed[K].Num() + 32);
 	}
 	for (int32 I = Falling.Num() - 1; I >= 0; I--)
@@ -1099,6 +1101,14 @@ void AProceduralPlant::TickFallingLeaves(float DeltaSeconds)
 		else
 		{
 			SetInstances(ISM, Air[K]);
+		}
+	}
+	if (Falling.IsEmpty() && PendingDrops.IsEmpty())
+	{
+		// the fall is over: the memory goes back rather than stay with each of the town's trees until the next one
+		for (int32 K = 0; K < FPlantSeason::NumBuckets; K++)
+		{
+			Air[K].Empty();
 		}
 	}
 }
