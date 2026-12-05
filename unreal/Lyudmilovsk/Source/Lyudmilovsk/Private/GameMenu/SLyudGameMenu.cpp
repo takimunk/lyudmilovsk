@@ -486,6 +486,34 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.gfx.power")), [] { return OnOff(LyudGraphics::PowerSaving()); }, [](int32) { LyudGraphics::SetPowerSaving(!LyudGraphics::PowerSaving()); })
 	];
+	Rows->AddSlot().AutoHeight()
+	[
+		MakeCycler(LyudText::Get(TEXT("ui.gfx.motion_blur")), [] { return OnOff(LyudGraphics::MotionBlur()); }, [](int32) { LyudGraphics::SetMotionBlur(!LyudGraphics::MotionBlur()); })
+	];
+	// brightness: display gamma steps around the default, shown as -4 .. +4
+	Rows->AddSlot().AutoHeight()
+	[
+		MakeCycler(LyudText::Get(TEXT("ui.gfx.brightness")),
+			[]
+			{
+				const int32 B = LyudGraphics::Brightness();
+				return B == 0 ? LyudText::Get(TEXT("ui.gfx.brightness.default")) : LyudText::Get(TEXT("ui.gfx.brightness.value"), { FStringFormatArg(FString::Printf(TEXT("%+d"), B)) });
+			},
+			[](int32 Dir) { LyudGraphics::SetBrightness(FMath::Clamp(LyudGraphics::Brightness() + Dir, LyudGraphics::MinBrightness, LyudGraphics::MaxBrightness)); })
+	];
+	// the hero's field of view, horizontal degrees (nothing stored: the hero's own 90)
+	static const TArray<int32> Fovs = { 75, 80, 85, 90, 95, 100, 105, 110 };
+	Rows->AddSlot().AutoHeight()
+	[
+		MakeCycler(LyudText::Get(TEXT("ui.gfx.fov")),
+			[] { return LyudText::Get(TEXT("ui.gfx.fov.value"), { FStringFormatArg(FMath::RoundToInt(LyudGraphics::HeroFov(90.f))) }); },
+			[](int32 Dir)
+			{
+				const int32 F = LyudGraphics::FieldOfView();
+				const int32 I = OptionIndex(Fovs, F > 0 ? F : 90);
+				LyudGraphics::SetFieldOfView(Fovs[FMath::Clamp(I + Dir, 0, Fovs.Num() - 1)]);
+			})
+	];
 
 	// each group on its own
 	Rows->AddSlot().AutoHeight().Padding(0.f, 12.f, 0.f, 4.f)
@@ -502,6 +530,14 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 				[G](int32 Dir) { LyudGraphics::SetGroupLevel(G, FMath::Clamp(LyudGraphics::GroupLevel(G) + Dir, 0, LyudGraphics::NumLevels - 1)); })
 		];
 	}
+
+	// a level change that waits for the next start (the forests' seeds per species, Plants)
+	Rows->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+	[
+		SNew(STextBlock).Font(Font(13)).ColorAndOpacity(Text).AutoWrapText(true)
+		.Text(LyudText::Get(TEXT("ui.gfx.restart_note")))
+		.Visibility_Lambda([] { return LyudGraphics::NeedsRestart() ? EVisibility::Visible : EVisibility::Collapsed; })
+	];
 
 	// what it comes to: the machine, the pixels drawn for the window
 	Rows->AddSlot().AutoHeight().Padding(0.f, 10.f, 0.f, 0.f)

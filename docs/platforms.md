@@ -1,0 +1,70 @@
+# Platforms: what is configured, what is untested, how to build
+
+The game targets Mac, Windows, Linux, iOS and Android. **Only the Mac has ever run it, and only as the editor's
+`-game`.** No platform has had a cooked build. See [packaging.md](packaging.md) for the cook, the stage list and the
+source blockers B1-B5, W1-W2, L1-L2, M1-M5. See [graphics.md](graphics.md) for the levels, Auto and safe mode, and
+[startup.md](startup.md) for start time and PSO caches.
+
+## What the config says
+
+| | Mac | Windows | Linux | iOS | Android |
+|---|---|---|---|---|---|
+| RHI and shaders | Metal SM6 | DX12 SM6 (default RHI), D3D11 SM5 | Vulkan SM6, Vulkan SM5 | Metal, mobile renderer | Vulkan only, mobile renderer |
+| Renderer features | Lumen (software), VSM, Nanite | same; on D3D11 SM5 the engine falls back to ordinary shadow maps and Nanite's fallback meshes | same as Windows on SM5 | none of Lumen, VSM or DFAO (mobile renderer) | same as iOS |
+| Fallback for an older GPU | none (Apple silicon only) | D3D11 (expected, not verified; `-dx11` always works) | Vulkan SM5 (`-sm5`) | n/a | n/a |
+| Textures | engine default | engine default (DXT/BC) | engine default (DXT/BC) | ASTC | ASTC only (ETC2 and DXT off) |
+| Graphics levels | `DefaultScalability.ini` | same | same | + `Config/IOS/IOSScalability.ini` | + `Config/Android/AndroidScalability.ini` |
+| Memory | Auto caps by RAM | Auto caps by RAM, video memory, integrated GPU | same as Windows | device profile; streaming pool 800 MB | device profile; pool 250-700 MB |
+| Id | | | | `com.takimunk.lyudmilovsk` (placeholder) | `com.takimunk.lyudmilovsk` (placeholder) |
+| Orientation | | | | landscape left/right | sensor landscape, fullscreen |
+| Min OS | engine default | engine default | engine default | engine default (not set) | engine default SDK (not set) |
+
+Where: `Config/DefaultEngine.ini` (`WindowsTargetSettings`, `LinuxTargetSettings`, `MacTargetSettings`,
+`IOSRuntimeSettings`, `AndroidRuntimeSettings`), `Config/DefaultDeviceProfiles.ini` (phone texture pools),
+`Config/IOS`, `Config/Android`.
+
+The code has no Apple-only assumption in the graphics paths. Auto's Apple tiers apply only when the GPU's name
+starts with "Apple". Elsewhere Auto uses the engine's benchmark, video memory and the integrated GPU flag
+(`UI/LyudGraphics.cpp`, `DetectLevel`). `-LyudSafe` works the same on every platform. No game code reads or forces
+Lumen, VSM or Nanite variables, so on SM5 the engine's own fallbacks decide.
+
+## Untested, in order of risk
+
+- **Every platform**: the game target has never been compiled or cooked (packaging.md B1-B4).
+- **Windows**: whether a DX12 GPU without SM6 really starts on D3D11 or stops with the engine's "SM6 not supported"
+  message. Try one such machine (an Intel UHD 6xx/7xx laptop) before release. If it stops, either add
+  `+D3D12TargetedShaderFormats=PCD3D_SM5` (D3D12 at SM5; the PCD3D_SM5 shaders are already cooked for D3D11) or ship a
+  launcher option for `-dx11`. Non-ASCII install paths break the simulations' file reads (W1).
+- **Linux**: Vulkan SM5 on an old Mesa; CEF for the hero's computer (L2).
+- **iOS, Android**: everything. The world holds ~17 GB on a Mac at Low, and a phone has 4-12 GB, so it would be
+  killed for memory long before anything else is visible. There are no touch controls (M3). The simulations cannot
+  read their data from an APK or the iOS bundle (M1). The game's own knobs have no phone values yet (graphics.md,
+  Phones). Treat the phone config as the minimum needed for a cook to get through, not as a port.
+
+## What a person must do to build each
+
+All platforms: the packaging checklist in packaging.md (LFS, `build_scene01.sh`, the import scripts,
+`tools/check_package_paths.py --strict`).
+
+- **Mac**: Xcode with the Metal toolchain. `RunUAT BuildCookRun -platform=Mac ...` (packaging.md has the full command).
+- **Windows**: a Windows machine with Visual Studio 2022 and the Windows SDK the engine's 5.8 notes name, the engine
+  with Windows support. `-platform=Win64`.
+- **Linux**: cross-compile from Windows with Epic's clang toolchain for 5.8 (`LINUX_MULTIARCH_ROOT`), or build on
+  Linux. `-platform=Linux`. Test on a Vulkan driver at SM6 and one at SM5 (`-sm5`).
+- **iOS**: a Mac with Xcode, an Apple developer account, a team id and a provisioning profile for the bundle id. Set
+  these in the editor under Project Settings > iOS > Build. They are personal, so keep them out of `DefaultEngine.ini`.
+  Decide the minimum iOS version there too.
+  `-platform=IOS`. Cook flavour: ASTC.
+- **Android**: Android Studio, the SDK, NDK and JDK versions the engine's 5.8 `SetupAndroid` script installs, and a
+  keystore for signing (Project Settings > Android > Distribution Signing, kept out of git). `-platform=Android
+  -cookflavor=ASTC`. Data goes in an OBB next to the APK (`bPackageDataInsideApk=False`). A store release would
+  need an App Bundle with Play Asset Delivery instead.
+
+## For Dima to decide
+
+- The bundle and package id (`com.takimunk.lyudmilovsk` is a placeholder).
+- The minimum iOS version and the Android min/target SDK (the engine defaults now).
+- Whether phones are a real target. If they are, the work is memory (a phone level of the world), touch controls and
+  M1, long before the graphics settings.
+- Windows: whether the D3D12 SM5 fallback above is wanted. It costs nothing in the cook and changes old GPUs from
+  D3D11 to D3D12.

@@ -87,6 +87,11 @@ namespace LyudGraphics::Local
 		int32 FrameLimit = 60;
 		bool bVSync = false;
 		bool bPowerSaving = true;
+		bool bMotionBlur = true;
+		/** Display gamma steps around 2.2 (MinBrightness..MaxBrightness). */
+		int32 Brightness = 0;
+		/** The hero's horizontal field of view, degrees; 0 the hero's own. */
+		int32 Fov = 0;
 	};
 
 	/** The editor's own state before a Play applied the player's, put back when Play stops. */
@@ -95,6 +100,7 @@ namespace LyudGraphics::Local
 		/** Taken when Play starts (an FQualityLevels reads the scalability variables as it is built: nothing for static init). */
 		TOptional<Scalability::FQualityLevels> Levels;
 		int32 VSync = 0;
+		float DisplayGamma = 2.2f;
 	};
 
 	FState GState;
@@ -109,6 +115,13 @@ namespace LyudGraphics::Local
 	int32 LastHistoryLevel = -1;
 	int32 LastHistoryHeight = -1;
 	int32 LastHistoryAuto = -1;
+	/** r.MotionBlur.Amount is the game's (set by code to 0) while motion blur is off. */
+	bool bBlurSetByCode = false;
+	/** lyud.Forest.Variants as the world's forests took it at its start (-1: not started); the page says when it differs. */
+	int32 StartForestVariants = -1;
+	/** The engine's display gamma (the `gamma` console command's): brightness steps of this much around it. */
+	constexpr float DefaultGamma = 2.2f;
+	constexpr float GammaStep = 0.1f;
 
 	int32& LevelRef(Scalability::FQualityLevels& Q, EGroup G)
 	{
@@ -169,6 +182,11 @@ namespace LyudGraphics::Local
 		GConfig->GetInt(Section, TEXT("FrameLimit"), S.FrameLimit, GGameUserSettingsIni);
 		GConfig->GetBool(Section, TEXT("VSync"), S.bVSync, GGameUserSettingsIni);
 		GConfig->GetBool(Section, TEXT("PowerSaving"), S.bPowerSaving, GGameUserSettingsIni);
+		GConfig->GetBool(Section, TEXT("MotionBlur"), S.bMotionBlur, GGameUserSettingsIni);
+		GConfig->GetInt(Section, TEXT("Brightness"), S.Brightness, GGameUserSettingsIni);
+		GConfig->GetInt(Section, TEXT("FieldOfView"), S.Fov, GGameUserSettingsIni);
+		S.Brightness = FMath::Clamp(S.Brightness, MinBrightness, MaxBrightness);
+		S.Fov = S.Fov <= 0 ? 0 : FMath::Clamp(S.Fov, 60, 120);
 		S.Resolution = S.Resolution <= 0 ? 0 : FMath::Clamp(S.Resolution, 30, 100);
 		S.FrameLimit = FMath::Max(0, S.FrameLimit);
 		return S;
@@ -202,6 +220,9 @@ namespace LyudGraphics::Local
 		GConfig->SetInt(Section, TEXT("FrameLimit"), S.FrameLimit, GGameUserSettingsIni);
 		GConfig->SetBool(Section, TEXT("VSync"), S.bVSync, GGameUserSettingsIni);
 		GConfig->SetBool(Section, TEXT("PowerSaving"), S.bPowerSaving, GGameUserSettingsIni);
+		GConfig->SetBool(Section, TEXT("MotionBlur"), S.bMotionBlur, GGameUserSettingsIni);
+		GConfig->SetInt(Section, TEXT("Brightness"), S.Brightness, GGameUserSettingsIni);
+		GConfig->SetInt(Section, TEXT("FieldOfView"), S.Fov, GGameUserSettingsIni);
 		GConfig->Flush(false, GGameUserSettingsIni);
 	}
 
@@ -485,6 +506,54 @@ namespace LyudGraphics::Local
 		}
 	}
 
+	/**
+	 * Motion blur off: r.MotionBlur.Amount 0 by code (over DefaultEngine.ini's [SystemSettings] 0.15; at 0 the engine skips
+	 * the pass). On: the code's value is taken back, the ini's comes back. Only in a run someone watches: tests and the
+	 * benchmark keep the project's.
+	 */
+	void ApplyMotionBlur()
+	{
+		if (!bApplied || !Interactive())
+		{
+			return;
+		}
+		if (!State().bMotionBlur)
+		{
+			SetFloat(TEXT("r.MotionBlur.Amount"), 0.f, ECVF_SetByCode);
+			bBlurSetByCode = true;
+		}
+		else if (bBlurSetByCode)
+		{
+			UnsetCode(TEXT("r.MotionBlur.Amount"));
+			bBlurSetByCode = false;
+		}
+	}
+
+	/**
+	 * Brightness through the engine's display gamma (UEngine::DisplayGamma, what the `gamma` console command sets): the
+	 * tonemapper's LUT raises the image to 2.2 / DisplayGamma, so a higher gamma is a brighter picture, the darks most.
+	 * Only in a run someone watches.
+	 */
+	void ApplyBrightness()
+	{
+		if (!bApplied || !Interactive() || !GEngine)
+		{
+			return;
+		}
+		const float Want = DefaultGamma + GammaStep * static_cast<float>(State().Brightness);
+		if (!FMath::IsNearlyEqual(GEngine->DisplayGamma, Want, 0.001f))
+		{
+			GEngine->DisplayGamma = Want;
+		}
+	}
+
+	/** lyud.Forest.Variants now (-1 when the variable is missing). */
+	int32 ForestVariants()
+	{
+		static IConsoleVariable* const V = Find(TEXT("lyud.Forest.Variants"));
+		return V ? V->GetInt() : -1;
+	}
+
 	void ApplyLevels()
 	{
 		// between Plays in the editor the levels are only stored; the next Play applies them
@@ -543,6 +612,7 @@ namespace LyudGraphics::Local
 		GSnapshot.Levels.Emplace(Scalability::GetQualityLevels());
 		const IConsoleVariable* VSync = Find(TEXT("r.VSync"));
 		GSnapshot.VSync = VSync ? VSync->GetInt() : 0;
+		GSnapshot.DisplayGamma = GEngine ? GEngine->DisplayGamma : DefaultGamma;
 		// t.MaxFPS, r.ScreenPercentage and TSR's history the game sets by code and gives back when Play stops (UnsetCode).
 		// No need to turn r.Editor.Viewport.OverridePIEScreenPercentage off: a positive r.ScreenPercentage wins over the editor
 		// viewports' settings in Play too (LegacyScreenPercentageDriver.cpp, PullRunTimeRenderingSettings).
@@ -562,6 +632,15 @@ namespace LyudGraphics::Local
 		UnsetCode(TEXT("r.ScreenPercentage"));
 		UnsetCode(TEXT("r.TSR.History.ScreenPercentage"));
 		LastHistory = -1.f;
+		if (bBlurSetByCode)
+		{
+			UnsetCode(TEXT("r.MotionBlur.Amount"));
+			bBlurSetByCode = false;
+		}
+		if (GEngine)
+		{
+			GEngine->DisplayGamma = GSnapshot.DisplayGamma;
+		}
 		Scalability::SetQualityLevels(Levels);
 		if (IConsoleVariable* V = Find(TEXT("r.VSync")); CanSet(V, ECVF_SetByGameSetting))
 		{
@@ -796,6 +875,8 @@ namespace LyudGraphics
 			ApplyLevels();
 		}
 		ApplyVSync();
+		ApplyMotionBlur();
+		ApplyBrightness();
 		UpdateScreenPercentage(true);
 		UpdateTSRHistory(true);
 		UpdateFrameCap(true);
@@ -970,6 +1051,53 @@ namespace LyudGraphics
 		UpdateFrameCap(true);
 	}
 
+	bool MotionBlur()
+	{
+		return State().bMotionBlur;
+	}
+
+	void SetMotionBlur(bool bOn)
+	{
+		State().bMotionBlur = bOn;
+		Store();
+		ApplyMotionBlur();
+	}
+
+	int32 Brightness()
+	{
+		return State().Brightness;
+	}
+
+	void SetBrightness(int32 Step)
+	{
+		State().Brightness = FMath::Clamp(Step, MinBrightness, MaxBrightness);
+		Store();
+		ApplyBrightness();
+	}
+
+	int32 FieldOfView()
+	{
+		return State().Fov;
+	}
+
+	void SetFieldOfView(int32 Degrees)
+	{
+		State().Fov = Degrees <= 0 ? 0 : FMath::Clamp(Degrees, 60, 120);
+		Store();
+	}
+
+	float HeroFov(float Own)
+	{
+		// every frame from the hero's camera: the state is loaded once, Interactive() is a cached flag and two reads
+		const int32 Fov = State().Fov;
+		return Fov > 0 && Interactive() ? static_cast<float>(Fov) : Own;
+	}
+
+	bool NeedsRestart()
+	{
+		return bApplied && StartForestVariants >= 0 && ForestVariants() != StartForestVariants;
+	}
+
 	void SetMenuOpen(bool bOpen)
 	{
 		bMenuOpen = bOpen;
@@ -995,12 +1123,12 @@ namespace LyudGraphics
 		const FIntPoint Size = ViewSize();
 		const IConsoleVariable* Fps = Find(TEXT("t.MaxFPS"));
 		const IConsoleVariable* History = Find(TEXT("r.TSR.History.ScreenPercentage"));
-		return FString::Printf(TEXT("preset %d%s [%s] stored %d | render %.0f%% (%s) of %dx%d, tsr history %.0f%%, view distance x%.2f | fps cap %.0f (limit %d, menu %d, background %d, power saving %d, governor %d) vsync %d | detect %d (%s, %d GB)"),
+		return FString::Printf(TEXT("preset %d%s [%s] stored %d | render %.0f%% (%s) of %dx%d, tsr history %.0f%%, view distance x%.2f | fps cap %.0f (limit %d, menu %d, background %d, power saving %d, governor %d) vsync %d | detect %d (%s, %d GB) | motion blur %d, brightness %d, fov %d"),
 			Preset(), IsAuto() ? TEXT(" auto") : TEXT(""), *FString::Join(Levels, TEXT(" ")), S.bStored ? 1 : 0,
 			ScreenPercentage(), S.Resolution > 0 ? *FString::Printf(TEXT("%d%%"), S.Resolution) : TEXT("auto"), Size.X, Size.Y,
 			History ? History->GetFloat() : 0.f, ViewDistanceScale(),
 			Fps ? Fps->GetFloat() : 0.f, S.FrameLimit, bMenuOpen ? 1 : 0, AppInBackground() ? 1 : 0, S.bPowerSaving ? 1 : 0, GovernorOn() ? 1 : 0,
-			S.bVSync ? 1 : 0, Detected, *Gpu, Memory);
+			S.bVSync ? 1 : 0, Detected, *Gpu, Memory, S.bMotionBlur ? 1 : 0, S.Brightness, S.Fov);
 	}
 }
 
@@ -1025,6 +1153,9 @@ void ULyudGraphicsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	// the instanced meshes already in the level took the view distance in as it was before the settings
 	SeenViewDistanceScale = LyudGraphics::Local::ViewDistanceScale();
 	LyudGraphics::ApplySaved(&InWorld);
+	// what this world's forests lay their trees out with (actors begin after the world's subsystems): the page says when
+	// a level change since then waits for the next start
+	LyudGraphics::Local::StartForestVariants = LyudGraphics::Local::ForestVariants();
 	bStarted = true;
 }
 
@@ -1210,4 +1341,37 @@ static FAutoConsoleCommandWithArgsAndOutputDevice GLyudGfxFrameLimitCmd(TEXT("ly
 			LyudGraphics::SetFrameLimit(FCString::Atoi(*Args[0]));
 		}
 		UE_LOG(LogTemp, Warning, TEXT("GFXTEST %s"), *LyudGraphics::Describe());
+	}));
+
+static FAutoConsoleCommandWithArgsAndOutputDevice GLyudGfxMotionBlurCmd(TEXT("lyud.Gfx.MotionBlur"),
+	TEXT("lyud.Gfx.MotionBlur <0|1>: motion blur off or on (the project's gentle amount) as the Graphics page sets it."),
+	FConsoleCommandWithArgsAndOutputDeviceDelegate::CreateLambda([](const TArray<FString>& Args, FOutputDevice&)
+	{
+		if (Args.Num())
+		{
+			LyudGraphics::SetMotionBlur(FCString::Atoi(*Args[0]) != 0);
+		}
+		UE_LOG(LogTemp, Warning, TEXT("GFXTEST motion blur %d"), LyudGraphics::MotionBlur() ? 1 : 0);
+	}));
+
+static FAutoConsoleCommandWithArgsAndOutputDevice GLyudGfxBrightnessCmd(TEXT("lyud.Gfx.Brightness"),
+	TEXT("lyud.Gfx.Brightness <-4..4>: brightness as the Graphics page sets it (display gamma 2.2 + 0.1 a step; 0 the default)."),
+	FConsoleCommandWithArgsAndOutputDeviceDelegate::CreateLambda([](const TArray<FString>& Args, FOutputDevice&)
+	{
+		if (Args.Num())
+		{
+			LyudGraphics::SetBrightness(FCString::Atoi(*Args[0]));
+		}
+		UE_LOG(LogTemp, Warning, TEXT("GFXTEST brightness %d (display gamma %.2f)"), LyudGraphics::Brightness(), GEngine ? GEngine->DisplayGamma : 0.f);
+	}));
+
+static FAutoConsoleCommandWithArgsAndOutputDevice GLyudGfxFovCmd(TEXT("lyud.Gfx.Fov"),
+	TEXT("lyud.Gfx.Fov <0 the hero's own | 60..120>: the hero's horizontal field of view in degrees as the Graphics page sets it."),
+	FConsoleCommandWithArgsAndOutputDeviceDelegate::CreateLambda([](const TArray<FString>& Args, FOutputDevice&)
+	{
+		if (Args.Num())
+		{
+			LyudGraphics::SetFieldOfView(FCString::Atoi(*Args[0]));
+		}
+		UE_LOG(LogTemp, Warning, TEXT("GFXTEST fov %d"), LyudGraphics::FieldOfView());
 	}));

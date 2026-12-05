@@ -23,6 +23,7 @@
 #include "HeroShadowMesh.h"
 #include "LyudInventory.h"
 #include "Sea/LyudSwim.h"
+#include "UI/LyudGraphics.h"
 #include "World/LyudLadder.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -601,7 +602,8 @@ void AHeroCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 	}
 	const float Down = -Wrap180(OutResult.Rotation.Pitch);
 	ViewZoom = FMath::FInterpTo(ViewZoom, ViewZoomTarget, DeltaTime, 2.f);
-	OutResult.FOV = (Fov + FovLookDownExtra * FMath::SmoothStep(40.f, 80.f, Down)) * ViewZoom;
+	// the player's field of view from the Graphics page, else the hero's own (tests and the benchmark keep the hero's)
+	OutResult.FOV = (LyudGraphics::HeroFov(Fov) + FovLookDownExtra * FMath::SmoothStep(40.f, 80.f, Down)) * ViewZoom;
 }
 
 // --- dev commands for headless checks (offscreen -game runs): reach for a test item, sit down ---
