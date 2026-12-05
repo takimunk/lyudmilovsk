@@ -16,6 +16,7 @@
 #include "Sea/LyudSea.h"
 #include "Sea/LyudSwim.h"
 #include "Kismet/GameplayStatics.h"
+#include "LyudMotion.h"
 #include "LyudSave.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -930,6 +931,26 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 		}
 	}
 	Want.Sort([](const TPair<float, int32>& L, const TPair<float, int32>& R) { return L.Key < R.Key; });
+	// a level change (lyud.Anim.RateScale): the bodies there are, shown and spare, take the new animation rates
+	const float RateScale = LyudMotion::AnimRateScale();
+	if (RateScale != AppliedAnimRate)
+	{
+		AppliedAnimRate = RateScale;
+		for (const TPair<int32, TObjectPtr<AAnimalActor>>& B : Bodies)
+		{
+			if (B.Value)
+			{
+				LyudMotion::ApplyAnimRate(B.Value->Body, false);
+			}
+		}
+		for (AAnimalActor* B : Spare)
+		{
+			if (B)
+			{
+				LyudMotion::ApplyAnimRate(B->Body, false);
+			}
+		}
+	}
 	if (Want.Num() > Max)
 	{
 		Want.SetNum(Max);
@@ -1001,6 +1022,7 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 				Body->InitialActivity = (EAnimalActivity)(uint8)A.Act;
 				Body->SetFlags(RF_Transient);
 				Body->FinishSpawning(At);
+				LyudMotion::ApplyAnimRate(Body->Body, false);
 			}
 			else
 			{

@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 
+class USkeletalMeshComponent;
+
 /**
  * Smooth motion of everything that walks, runs and flies (people, animals, birds): the bodies follow their
  * simulations through critically damped springs instead of being set onto them, so a corner is rounded, a start
@@ -12,6 +14,17 @@ namespace LyudMotion
 {
 	/** lyud.Anim.Smooth (any thread). */
 	LYUDMILOVSK_API bool Smooth();
+
+	/** lyud.Anim.RateScale (scalability, View distance; game thread): how far out the people's and animals' skeletons
+	 *  are still posed every frame, as a share of the townsfolk's own bands (1 at High and up, 0.5 at Low). */
+	LYUDMILOVSK_API float AnimRateScale();
+
+	/** A body's animation update rate by distance (the engine's update rate optimisations, the frames between
+	 *  interpolated): every frame within ~20 m, every second to ~45 m, every third beyond, those distances x
+	 *  AnimRateScale (for a person's size: a smaller body steps down nearer). bAlways (the townsfolk): so at every level;
+	 *  otherwise (the named people, cats and dogs) only below 1, and every frame again once the level is back at 1.
+	 *  Only writes the component's settings (no render state): call it when a body is made and when the scale changes. */
+	LYUDMILOVSK_API void ApplyAnimRate(USkeletalMeshComponent* Mesh, bool bAlways);
 
 	/** One step of a critically damped spring from Cur toward Target (Game Programming Gems 4, 1.10): never overshoots,
 	 *  lags a target moving at a steady speed by speed x SmoothTime. Vel is the spring's own state. */
