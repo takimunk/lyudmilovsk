@@ -2600,6 +2600,27 @@ namespace LyudAnimals
 				A.YawRate = Turn / std::max(Dt, 1e-4f);
 			}
 		}
+		// crouched for the pounce: it keeps its eyes and body on the bird as it hops about (the leap swung it round to where
+		// the bird had got to, up to half a turn, in its first frame)
+		if (A.Act == EAct::Crouch && A.TargetBird >= 0)
+		{
+			for (const FPrey& Pr : Prey)
+			{
+				if (Pr.Id == A.TargetBird)
+				{
+					const V3 To = (Pr.Pos - A.Pos).Flat();
+					if (To.Len2D() > 0.1f)
+					{
+						const float Turn = Clamp(WrapPi(std::atan2(To.Y, To.X) - A.Yaw), -2.f * Dt, 2.f * Dt);
+						A.Yaw = WrapPi(A.Yaw + Turn);
+						A.YawRate = Turn / std::max(Dt, 1e-4f);
+					}
+					A.Look = Pr.Pos;
+					A.bLook = true;
+					break;
+				}
+			}
+		}
 		if (A.Act == EAct::Pounce)
 		{
 			const float T = Clamp01(A.ActTime / A.ActLen);

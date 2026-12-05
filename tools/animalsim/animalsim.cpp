@@ -239,12 +239,23 @@ static void TestStalk()
 	W.Prey.push_back(Bird);
 	float H = 17.5f;
 	bool bStalk = false, bCrouch = false, bPounce = false, bScared = false;
+	float LastYaw = W.Animals[Cat].Yaw, LeapTurn = 0.f;
 	Run(W, 240.f, 0.05f, H, [&](float)
 	{
 		const EAct A = W.Animals[Cat].Act;
 		bStalk |= A == EAct::Stalk;
 		bCrouch |= bStalk && A == EAct::Crouch;
+		if (bCrouch && !bPounce && A == EAct::Pounce)
+		{
+			float D = std::fmod(std::fabs(W.Animals[Cat].Yaw - LastYaw), 6.2831853f);
+			LeapTurn = D > 3.1415927f ? 6.2831853f - D : D;
+		}
 		bPounce |= bCrouch && A == EAct::Pounce;
+		LastYaw = W.Animals[Cat].Yaw;
+		if (A == EAct::Crouch && !W.Prey.empty())
+		{
+			W.Prey[0].Pos += V3(0.f, 0.5f * 0.05f, 0.f);     // the sparrow hops along sideways while it crouches
+		}
 		for (int Id : W.ScaredBirds)
 		{
 			if (Id == 77)
@@ -258,6 +269,7 @@ static void TestStalk()
 	CHECK(bStalk, "it stalked");
 	CHECK(bCrouch, "it crouched before the pounce");
 	CHECK(bPounce, "it pounced");
+	CHECK(LeapTurn < 0.25f, "crouched, it turned after the hopping bird: the leap turned it %.0f degrees in its first frame", LeapTurn * 57.3f);
 	CHECK(bScared, "the bird was put up");
 }
 
