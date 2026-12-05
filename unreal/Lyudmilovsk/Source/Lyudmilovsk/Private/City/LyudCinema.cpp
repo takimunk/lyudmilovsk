@@ -221,11 +221,18 @@ bool ULyudCinema::PlayLoose(FName FilmId)
 bool ULyudCinema::StartFilms(int32 Cinema, const TArray<int32>& Films, bool bSeated, bool bLoose)
 {
 	UWorld* World = GetWorld();
-	if (!World)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
+	if (!World || (UI && UI->IsOpen()))
 	{
-		return false;
+		return false;     // another screen is up (a console start): it would hold the keys the run reads
 	}
 	Running = Cinema;
+	// the run holds the screen: E and Esc leave it (Esc no longer opens the pause menu over the hall), a door or another
+	// offer in view does not take them too; let go in Stop
+	if (UI)
+	{
+		UI->SetExternalScreen(this);
+	}
 	Queue = Films;
 	QueueAt = 0;
 	bSeatedRun = bSeated;
@@ -481,6 +488,11 @@ void ULyudCinema::Stop(bool bFinished)
 		Lights->ClearSwitched();
 	}
 	UE_LOG(LogLyudCinema, Display, TEXT("Cinema: the newsreel %s"), bFinished ? TEXT("is over") : TEXT("left"));
+	// let go of the screen before the city's things take the hall back (the feature's page holds it next)
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	{
+		UI->SetExternalScreen(nullptr);
+	}
 	if (!bLooseRun)
 	{
 		if (ULyudCityThings* Things = ULyudCityThings::Get(this))
@@ -534,8 +546,10 @@ void ULyudCinema::Tick(float DeltaTime)
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
+	const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(World);
 	const bool bKey = PC && GFrameCounter != StartFrame && (PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::Escape));
-	if (!Hero || !PC || bKey || (UI && UI->IsOpen()) || (bSeatedRun && !Hero->IsSeated())
+	// (the run's own hold of the screen is not "a screen up": only the game screen or a shop over it)
+	if (!Hero || !PC || bKey || (UI && UI->IsShopOpen()) || (GameScreen && GameScreen->IsOpen()) || (bSeatedRun && !Hero->IsSeated())
 		|| (!bSeatedRun && FVector::Dist(Hero->GetActorLocation(), StartAt) > LyudCinemaImpl::LooseWalkAway))
 	{
 		Stop(false);

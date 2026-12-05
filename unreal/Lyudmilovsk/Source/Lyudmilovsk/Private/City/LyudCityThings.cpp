@@ -43,6 +43,7 @@
 #include "LyudText.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/ScopeExit.h"
 #include "NpcDialogue.h"
 #include "Sound/SoundBase.h"
 #include "People/CounterService.h"
@@ -52,6 +53,7 @@
 #include "Plants/GameCalendar.h"
 #include "Sailing/LyudSailing.h"
 #include "Tasks/Task.h"
+#include "TimerManager.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #include "Weather/LyudWeather.h"
@@ -243,6 +245,14 @@ namespace LyudCityThingsImpl
 	{
 		return FString::Printf(TEXT("%02d:00"), ((Hour % 24) + 24) % 24);
 	}
+
+	/** Another screen came up over ours (the game screen, a shop): our own hold of the screen (SyncScreenHold) is not one. */
+	bool OtherScreenUp(const UObject* WorldContext)
+	{
+		const ULyudInventoryUI* UI = ULyudInventoryUI::Get(WorldContext);
+		const ULyudGameScreen* Screen = ULyudGameScreen::Get(WorldContext);
+		return (UI && UI->IsShopOpen()) || (Screen && Screen->IsOpen());
+	}
 }
 
 ULyudCityThings::ULyudCityThings() = default;
@@ -334,6 +344,7 @@ void ULyudCityThings::Deinitialize()
 	UnblockMove();
 	SetPrompted(-1);
 	ClosePage();
+	SyncScreenHold();
 	// a parse still under way finishes on its own (it holds its own data) and is dropped
 	Loading.Reset();
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
@@ -700,6 +711,35 @@ void ULyudCityThings::ClosePage()
 		Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
 	}
 	Page.Reset();
+}
+
+void ULyudCityThings::SyncScreenHold()
+{
+	// a page, a show, a game, a book, a talk or a chooser up holds the screen: Esc is its own (not the pause menu's) and a door
+	// or another offer in view no longer takes the E it reads. Not the cinema's newsreel (ULyudCinema holds it), a procedure
+	// (its end runs the act, which may open a shop or another system's screen this same frame), lying or a lift ride.
+	const bool bUp = !bShowHeld && !IsInProc() && (Page.IsValid() || ShowThing >= 0 || IsPlayingGame() || IsReading() || IsTalking() || IsChoosingSleep());
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (!UI)
+	{
+		bScreenHeld = false;
+		return;
+	}
+	if (bUp && bScreenHeld && !UI->IsOpen())
+	{
+		UI->SetExternalScreen(this);     // a screen that came and went over ours let go of the hold on its way out: ours again
+	}
+	if (bUp == bScreenHeld)
+	{
+		return;
+	}
+	bScreenHeld = bUp;
+	// (a friend's tea or talk opened over our page took the hold over: it lets go itself when it shuts)
+	const ULyudFriends* Friends = ULyudFriends::Get(this);
+	if (bUp || !(Friends && Friends->HasModeUp()))
+	{
+		UI->SetExternalScreen(bUp ? this : nullptr);
+	}
 }
 
 void ULyudCityThings::JumpMinutes(int32 Minutes, bool bBlockMove)
@@ -1095,7 +1135,7 @@ void ULyudCityThings::TickShow(AHeroCharacter* Hero, APlayerController* PC, bool
 	UWorld* World = GetWorld();
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	// over when he gets up (a seated show), walks off (a standing one), stops being the hero, or a screen comes up
-	if (!World || !Hero || !PC || !UI || UI->IsOpen() || (bShowSeated && !Hero->IsSeated())
+	if (!World || !Hero || !PC || !UI || LyudCityThingsImpl::OtherScreenUp(World) || (bShowSeated && !Hero->IsSeated())
 		|| (!bShowSeated && FVector::Dist(Hero->GetActorLocation(), PageFrom) > LyudCityThingsImpl::PageWalkAway))
 	{
 		EndShow();
@@ -1624,6 +1664,9 @@ void ULyudCityThings::Tick(float DeltaTime)
 		}
 	}
 	TickJump(DeltaTime);
+	// whatever this frame opened or shut, the screen's hold follows it before the tick is out
+	SyncScreenHold();
+	ON_SCOPE_EXIT { SyncScreenHold(); };
 	if (bShowLabels)
 	{
 		LabelClock -= DeltaTime;
@@ -1780,7 +1823,7 @@ void ULyudCityThings::Tick(float DeltaTime)
 	}
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	// a page shuts when the hero walks off, stops being the hero or a screen comes up
-	if (Page && (!Hero || !UI || UI->IsOpen() || FVector::Dist(Hero->GetActorLocation(), PageFrom) > LyudCityThingsImpl::PageWalkAway))
+	if (Page && (!Hero || !UI || LyudCityThingsImpl::OtherScreenUp(World) || FVector::Dist(Hero->GetActorLocation(), PageFrom) > LyudCityThingsImpl::PageWalkAway))
 	{
 		ClosePage();
 	}
@@ -2438,7 +2481,7 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 	UWorld* World = GetWorld();
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	// over without a result when he walks off, gets up, stops being the hero or a screen comes up
-	if (!World || !Model || !Playing.IsValid() || !Hero || !PC || !UI || UI->IsOpen() || (bGameSeated && !Hero->IsSeated())
+	if (!World || !Model || !Playing.IsValid() || !Hero || !PC || !UI || LyudCityThingsImpl::OtherScreenUp(World) || (bGameSeated && !Hero->IsSeated())
 		|| (!bGameSeated && FVector::Dist(Hero->GetActorLocation(), GameFrom) > LyudCityThingsImpl::PageWalkAway))
 	{
 		EndGame(false);
@@ -3570,7 +3613,7 @@ void ULyudCityThings::TickSleepChoice(AHeroCharacter* Hero, APlayerController* P
 	}
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
-	if ((UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || bTalk || GFrameCounter == PageFrame)
+	if ((UI && LyudCityThingsImpl::OtherScreenUp(World)) || (Menu && Menu->IsOpen()) || bTalk || GFrameCounter == PageFrame)
 	{
 		return;     // the keys are another screen's now; the chooser waits
 	}
@@ -3878,7 +3921,7 @@ void ULyudCityThings::TickBook(AHeroCharacter* Hero, APlayerController* PC, bool
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudGameMenuSubsystem* Menu = World ? World->GetSubsystem<ULyudGameMenuSubsystem>() : nullptr;
 	// shut by a step or Space on the seat, getting up, walking off, another screen, not being the hero
-	if (!World || !Hero || !PC || !UI || UI->IsOpen() || (Menu && Menu->IsOpen()) || bCloseBookAsked
+	if (!World || !Hero || !PC || !UI || LyudCityThingsImpl::OtherScreenUp(World) || (Menu && Menu->IsOpen()) || bCloseBookAsked
 		|| (bBookSeated && !Hero->IsSeated())
 		|| (!bBookSeated && FVector::Dist(Hero->GetActorLocation(), BookFrom) > LyudCityThingsImpl::PageWalkAway))
 	{
@@ -4237,7 +4280,7 @@ void ULyudCityThings::TickLiftChoice(AHeroCharacter* Hero, APlayerController* PC
 {
 	UWorld* World = GetWorld();
 	const ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr;
-	if (!World || !Model || !Hero || !PC || !Page || !Model->IsLift(LiftThing) || (UI && UI->IsOpen()))
+	if (!World || !Model || !Hero || !PC || !Page || !Model->IsLift(LiftThing) || (UI && LyudCityThingsImpl::OtherScreenUp(World)))
 	{
 		EndLiftChoice();
 		return;
@@ -4529,7 +4572,16 @@ void ULyudCityThings::ChooseTalk(int32 Entry)
 		const FString Shop = TalkShop;
 		const FString Title = TalkShopTitle;
 		EndTalk();
-		OpenShopOf(Shop, Title);
+		// the talk held the screen: let go of it, and the shop opens next frame (letting go shuts any opening this one)
+		ClosePage();
+		SyncScreenHold();
+		World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this, Shop, Title]
+		{
+			if (!HasModeUp())
+			{
+				OpenShopOf(Shop, Title);
+			}
+		}));
 		return;
 	}
 	if (!TalkTopics.IsValidIndex(Entry - ShopEntries))
@@ -4570,7 +4622,7 @@ void ULyudCityThings::TickTalk(AHeroCharacter* Hero, APlayerController* PC, bool
 {
 	UWorld* World = GetWorld();
 	const ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr;
-	if (!World || !Model || !Hero || !PC || !Page || (UI && UI->IsOpen())
+	if (!World || !Model || !Hero || !PC || !Page || (UI && LyudCityThingsImpl::OtherScreenUp(World))
 		|| (!bTalkAnywhere && FVector::Dist(Hero->GetActorLocation(), TalkFrom) > LyudCityThingsImpl::PageWalkAway))
 	{
 		EndTalk();

@@ -1232,6 +1232,12 @@ void ULyudFriends::OpenPage()
 	{
 		Page = SNew(SLyudCityPage);
 		Viewport->AddViewportWidgetContent(Page.ToSharedRef(), 61);
+		// the page holds the screen: Esc is its own (not the pause menu's), and a door or another offer in view does not take
+		// the E that it reads
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(World))
+		{
+			UI->SetExternalScreen(this);
+		}
 	}
 	Page->SetScreen(false);
 	APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
@@ -1253,6 +1259,10 @@ void ULyudFriends::ClosePage()
 	if (UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr)
 	{
 		Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
+	}
+	if (ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr)
+	{
+		UI->SetExternalScreen(nullptr);
 	}
 	Page.Reset();
 }
@@ -1283,7 +1293,9 @@ void ULyudFriends::TickMode(APlayerController* PC, float DeltaTime)
 {
 	UWorld* World = GetWorld();
 	const ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr;
-	if (!World || !PC || !Page || (UI && UI->IsOpen()))
+	const ULyudGameScreen* GameScreen = World ? ULyudGameScreen::Get(World) : nullptr;
+	// (the page's own hold of the screen is not "a screen up": only the game screen or a shop over it)
+	if (!World || !PC || !Page || (UI && UI->IsShopOpen()) || (GameScreen && GameScreen->IsOpen()))
 	{
 		EndMode();
 		return;

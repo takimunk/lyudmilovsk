@@ -457,7 +457,9 @@ void UAnimalLifeSubsystem::LinkBirds(float DeltaTime)
 		S.ScaredBirds.clear();
 		return;
 	}
-	TArray<FBirdBeast> Beasts;
+	// (kept between frames: refilled every tick, not allocated every tick)
+	static TArray<FBirdBeast> Beasts;
+	Beasts.Reset();
 	for (const FAnimal& A : S.Animals)
 	{
 		if (A.Act == EAct::Sleep || A.Up > 0.5f || A.Tier > 2)

@@ -134,6 +134,45 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 			}
 			CookedBits = Dishes = Burnt = VegTaken = VegRoubles = 0;
 			VegDay = -1;
+			PotBackItems.Reset();
+			PotBackSpecies.Reset();
+			PotBackGrams.Reset();
+		});
+		// the pot is not saved: what went into it is (a burnt pot's is gone), and comes back to the pockets after a load. On
+		// OnAfterLoad, not OnGameLoaded: the pockets (inventory, the fish's weights) are read in by then, whatever the order.
+		BeforeSaveHandle = Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			if (!Pot || !Pot->Busy() || Pot->State == LyudKitchen::EPot::Burnt)
+			{
+				PotBackItems.Reset();
+				PotBackSpecies.Reset();
+				PotBackGrams.Reset();
+			}
+		});
+		AfterLoadHandle = Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			ULyudInventory* Inv = ULyudInventory::Get(this);
+			ULyudFishingState* Fish = ULyudFishingState::Get(this);
+			for (int32 I = 0; Inv && I < PotBackItems.Num(); ++I)
+			{
+				if (PotBackItems[I].IsNone())
+				{
+					continue;
+				}
+				Inv->Add(PotBackItems[I], 1);
+				const FName Species = PotBackSpecies.IsValidIndex(I) ? PotBackSpecies[I] : NAME_None;
+				if (Fish && !Species.IsNone() && PotBackGrams.IsValidIndex(I) && PotBackGrams[I] > 0.f)
+				{
+					Fish->Pocket(Species, PotBackGrams[I]);
+				}
+			}
+			if (Inv && PotBackItems.Num() > 0)
+			{
+				UE_LOG(LogLyudKitchen, Display, TEXT("KITCHEN the pot left on the fire at saving: %d things back in the pockets"), PotBackItems.Num());
+			}
+			PotBackItems.Reset();
+			PotBackSpecies.Reset();
+			PotBackGrams.Reset();
 		});
 	}
 	if (ULyudCityThings* Things = ULyudCityThings::Get(&InWorld))
@@ -154,6 +193,8 @@ void ULyudKitchen::Deinitialize()
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
 	{
 		Saves->OnNewGame.Remove(NewGameHandle);
+		Saves->OnBeforeSave.Remove(BeforeSaveHandle);
+		Saves->OnAfterLoad.Remove(AfterLoadHandle);
 	}
 	bBegun = false;
 	Super::Deinitialize();
@@ -356,6 +397,16 @@ void ULyudKitchen::Tick(float DeltaTime)
 	}
 }
 
+bool ULyudKitchen::ClaimsY() const
+{
+	if (Page.IsValid() || NearSpot >= 0)
+	{
+		return true;
+	}
+	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+	return Pot && Pot->Busy() && Pawn && FVector::Dist2D(Pawn->GetActorLocation(), PotAt) <= PotReach;
+}
+
 // --- the recipes' page --------------------------------------------------------------------------------------------------
 
 void ULyudKitchen::OnCityOpen(FName Screen, int32)
@@ -541,6 +592,34 @@ bool ULyudKitchen::Start(int32 Recipe, uint8 Heat, int32, const FVector& At)
 	const ULyudGarden* Garden = ULyudGarden::Get(this);
 	PotBerries = Garden ? Garden->HarvestQuality(TEXT("strawberries")) : 2;
 	ULyudFishingState* Fish = ULyudFishingState::Get(this);
+	// what goes in is noted (PotBack*), to be given back if the game is saved with it on the fire and loaded
+	PotBackItems.Reset();
+	PotBackSpecies.Reset();
+	PotBackGrams.Reset();
+	const auto TakeFish = [this, Inv, Fish](FName Item)
+	{
+		const int32 Had = Inv->Count(Item);
+		const TMap<FName, float> Before = Fish->BagGrams;
+		const float Grams = Fish->TakeOne(this, Item);
+		if (Item.IsNone() || Inv->Count(Item) >= Had)
+		{
+			return;
+		}
+		// its species: the one whose weight in the bag went down
+		FName Species;
+		for (const TPair<FName, float>& B : Before)
+		{
+			const float* Now = Fish->BagGrams.Find(B.Key);
+			if (!Now || *Now < B.Value - 0.001f)
+			{
+				Species = B.Key;
+				break;
+			}
+		}
+		PotBackItems.Add(Item);
+		PotBackSpecies.Add(Species);
+		PotBackGrams.Add(Grams);
+	};
 	for (const LyudKitchen::FNeed& N : R.Needs)
 	{
 		if (N.Item == LyudKitchen::AnyFish)
@@ -548,7 +627,7 @@ bool ULyudKitchen::Start(int32 Recipe, uint8 Heat, int32, const FVector& At)
 			// the biggest fish of the catch goes into the pot (its weight leaves the bag with it)
 			for (int32 K = 0; Fish && K < N.Count; ++K)
 			{
-				Fish->TakeOne(this, Fish->BiggestHeld(this));
+				TakeFish(Fish->BiggestHeld(this));
 			}
 		}
 		else if (N.Item.rfind("fish_", 0) == 0 && Fish)
@@ -556,12 +635,21 @@ bool ULyudKitchen::Start(int32 Recipe, uint8 Heat, int32, const FVector& At)
 			// a recipe of one kind (the spring's smelt, the autumn's herring): those fish, their weight out of the bag too
 			for (int32 K = 0; K < N.Count; ++K)
 			{
-				Fish->TakeOne(this, FName(*KStr(N.Item)));
+				TakeFish(FName(*KStr(N.Item)));
 			}
 		}
 		else
 		{
-			Inv->Remove(FName(*KStr(N.Item)), N.Count);
+			const FName Item = FName(*KStr(N.Item));
+			if (Inv->Remove(Item, N.Count))
+			{
+				for (int32 K = 0; K < N.Count; ++K)
+				{
+					PotBackItems.Add(Item);
+					PotBackSpecies.Add(NAME_None);
+					PotBackGrams.Add(0.f);
+				}
+			}
 		}
 	}
 	LyudKitchen::Begin(*Pot, Recipe, static_cast<LyudKitchen::EHeat>(Heat));
@@ -643,6 +731,9 @@ void ULyudKitchen::TakeOffNow()
 	const LyudKitchen::FRecipe& R = LyudKitchen::Recipes()[(size_t)Recipe];
 	const FString Name = RecipeName(R).ToString();
 	const LyudKitchen::FResult Out = LyudKitchen::TakeOff(*Pot);
+	PotBackItems.Reset();
+	PotBackSpecies.Reset();
+	PotBackGrams.Reset();
 	SetPrompt(FText::GetEmpty());
 	ULyudCityThings* Things = ULyudCityThings::Get(this);
 	ULyudQuests* Quests = ULyudQuests::Get(this);
