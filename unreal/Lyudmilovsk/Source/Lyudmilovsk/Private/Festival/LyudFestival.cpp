@@ -11,6 +11,7 @@
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -569,6 +570,7 @@ void ULyudFestivalSubsystem::Update()
 		HeroWished = false;
 		HeroLanternsTonight = 0;       // three a night, also while a market or a fair of many days keeps a festival on
 		QuestStarted.Reset();
+		SavedHeroEvents.RemoveAll([this](const FString& M) { return !M.StartsWith(HeroDay); });
 	}
 
 	// public holiday
@@ -776,7 +778,7 @@ void ULyudFestivalSubsystem::Update()
 			if (Hour >= 7.f && A.Rel >= 0.f && A.Rel < F.Days * 24.f && !QuestStarted.Contains(Entry.Id))
 			{
 				QuestStarted.Add(Entry.Id);
-				ULyudQuests::Notify(this, TEXT("festival"), FId);
+				HeroEvent(DayKeyNow, TEXT("festival"), FId);
 			}
 			if (Hour >= 7.f && Hour < 22.f && A.Rel >= 0.f)
 			{
@@ -1386,11 +1388,12 @@ void ULyudFestivalSubsystem::StartSound(FName Key, const TCHAR* Asset, const FVe
 void ULyudFestivalSubsystem::HeroEvent(const FString& Day, FName Event, const FString& Target)
 {
 	const FString Mark = Day + TEXT("|") + Event.ToString() + TEXT("|") + Target;
-	if (HeroEvents.Contains(Mark))
+	if (HeroEvents.Contains(Mark) || SavedHeroEvents.Contains(Mark))
 	{
 		return;
 	}
 	HeroEvents.Add(Mark);
+	SavedHeroEvents.Add(Mark);
 	ULyudQuests::Notify(this, Event, Target);
 	UE_LOG(LogTemp, Display, TEXT("Festivals: the hero %s %s"), *Event.ToString(), *Target);
 }
@@ -1499,8 +1502,8 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 		TalkDirector = It ? *It : nullptr;
 	}
 	const bool bTalk = TalkDirector.IsValid() && TalkDirector->IsEngaged();
-	// seated, E is the seat's (getting up): the same press must not buy a lantern too
-	const bool bFree = !(UI && UI->IsOpen()) && Inv && !bTalk && !Hero->IsSeated();
+	// seated, E is the seat's (getting up), on a bicycle the bike's (getting off): the same press must not buy a lantern too
+	const bool bFree = !(UI && UI->IsOpen()) && Inv && !bTalk && !Hero->IsSeated() && !Hero->IsOnBike();
 	const bool bWaterLantern = Lanterns && Lanterns->IsOnWater();
 	const int32 Price = bWaterLantern ? 20 : 30;
 	if (!HeroDay.IsEmpty() && SavedHeroDay == HeroDay)
@@ -1526,6 +1529,15 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 					Kind = 3;
 				}
 			}
+		}
+	}
+	if (Kind != 0)
+	{
+		// a door in view takes E (one press must not both open it and buy a lantern)
+		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
+		if (Doors && Doors->DoorInView())
+		{
+			Kind = 0;
 		}
 	}
 	Prompt(Kind);

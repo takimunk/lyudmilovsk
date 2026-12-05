@@ -128,6 +128,8 @@ public:
 	UPROPERTY(SaveGame) FString SavedHeroDay;
 	UPROPERTY(SaveGame) bool bSavedWished = false;
 	UPROPERTY(SaveGame) int32 SavedLanterns = 0;
+	/** Saved: today's hero events already sent ("day|event|target": the quest's start, visits, shows watched), so a reload doesn't send them again. */
+	UPROPERTY(SaveGame) TArray<FString> SavedHeroEvents;
 
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;

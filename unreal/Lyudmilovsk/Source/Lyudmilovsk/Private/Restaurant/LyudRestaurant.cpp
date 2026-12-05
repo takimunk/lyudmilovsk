@@ -1420,10 +1420,14 @@ int32 ALyudRestaurant::SeatNearHero(float MaxCm) const
 	const FVector Look = PC->GetControlRotation().Vector().GetSafeNormal2D();
 	int32 Best = -1;
 	float BestScore = TNumericLimits<float>::Max();
+	// his table keeps him while something of his is still coming or on it (not the townspeople's orders, nor his served
+	// and eaten ones: those kept every other table from him until his own was laid again)
+	const bool bTableHeld = HeroTableIx >= 0 && (PendingCount() > 0
+		|| HeroDishes.ContainsByPredicate([](const ALyudRestDish* D) { return D && !D->IsEmpty(); }));
 	for (int32 I = 0; I < Seats.Num(); ++I)
 	{
 		const FSeat& S = Seats[I];
-		if (!Tables[S.Table].bHero || IsSeatTaken(I) || (HeroTableIx >= 0 && S.Table != HeroTableIx && Orders.Num() > 0))
+		if (!Tables[S.Table].bHero || IsSeatTaken(I) || (bTableHeld && S.Table != HeroTableIx))
 		{
 			continue;
 		}
@@ -1880,6 +1884,11 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	{
 		HeroSeatIx = -1;
 		CloseMenu();
+		// as StandHero: the fork or the cup does not walk off with him from the table
+		if (ULyudBiteSubsystem* MealBite = ULyudBiteSubsystem::Get(World); MealBite && Cast<ALyudRestDish>(MealBite->MealDish()))
+		{
+			MealBite->EndMeal();
+		}
 	}
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	ULyudBiteSubsystem* Bite = ULyudBiteSubsystem::Get(World);
@@ -1916,9 +1925,15 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	if (HeroSeatIx < 0)
 	{
 		// standing inside by a free chair of a free table: E sits down
-		const int32 Seat = bInside && !H->IsSeated() && !bEating ? SeatNearHero(95.f) : -1;
+		int32 Seat = bInside && !H->IsSeated() && !bEating ? SeatNearHero(95.f) : -1;
+		// a door in view takes E (the doors poll it): no chair offered then, or one press opens it and sits him down
+		if (const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this); Seat >= 0 && DoorSys && DoorSys->DoorInView())
+		{
+			Seat = -1;
+		}
 		SetPrompt(Seat >= 0 ? TEXT("ui.rest.sit_prompt") : FString());
-		if (Seat >= 0 && ANpcTalkDirector::UsePressed(PC, true))
+		// standing: a person in front of him has the press (bOverTarget is for getting up)
+		if (Seat >= 0 && ANpcTalkDirector::UsePressed(PC))
 		{
 			SitHero(Seat);
 		}
