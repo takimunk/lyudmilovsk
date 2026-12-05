@@ -183,7 +183,11 @@ void ULyudBenchSit::Release()
 
 void ULyudBenchSit::SetPrompt(int32 What)
 {
-	if (What == PromptShown)
+	// a language switch puts the prompt up again in the new one (the offer alone never changed)
+	static FString BenchPromptLang;
+	const bool bLangChanged = BenchPromptLang != LyudText::Language();
+	BenchPromptLang = LyudText::Language();
+	if (What == PromptShown && !bLangChanged)
 	{
 		return;
 	}

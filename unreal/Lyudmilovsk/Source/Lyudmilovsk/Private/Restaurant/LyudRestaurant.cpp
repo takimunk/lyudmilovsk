@@ -1378,7 +1378,8 @@ void ALyudRestaurant::SetPrompt(const FString& Key, const TArray<FStringFormatAr
 	{
 		return;
 	}
-	FString Full = Key;
+	// the language is part of the line: after a switch the same key is shown again in the new one
+	FString Full = Key.IsEmpty() ? FString() : LyudText::Language() + TEXT("|") + Key;
 	for (const FStringFormatArg& A : Args)
 	{
 		Full += TEXT("|") + (A.Type == FStringFormatArg::String ? A.StringValue : FString::FromInt((int32)A.IntValue));
@@ -1977,6 +1978,14 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	const AStaticMeshActor* Card = Tables[HeroTableIx].MenuCard.Get();
 	const bool bCard = !Dish && Card && Looked(Card->GetActorLocation(), 0.94f);
 	const bool bBill = !Dish && !bCard && BillFolder && Looked(BillFolder->GetActorLocation(), 0.94f);
+	// a language switch: the remembered dish / tab line was built in the old one, build it again
+	static FString PromptLanguage;
+	if (PromptLanguage != LyudText::Language())
+	{
+		PromptLanguage = LyudText::Language();
+		PromptDish = nullptr;
+		PromptTab = -1;
+	}
 	if (Dish)
 	{
 		// the line is built only when another dish comes under the look (not its name and arguments every frame)
