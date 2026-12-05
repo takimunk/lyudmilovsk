@@ -430,6 +430,8 @@ def audit_manners(rep, acts, kinds, folk):
                 ap = {a.get("pose", "stand")}
                 if a.get("wander") or a.get("round") or a.get("loop"):
                     ap.add("walk")
+                if a.get("wander"):
+                    ap.add("look")      # a wander's pause at each of its spots (FWorld::Step: EPose::Look)
                 if a.get("talk"):
                     ap.add("talk")
                 if not (ap & mposes):
