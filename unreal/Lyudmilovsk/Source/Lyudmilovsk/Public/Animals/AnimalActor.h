@@ -87,6 +87,17 @@ public:
 	/** Far off the pose is worked out less often (the townsfolk's update rate, scaled to its size): after the mesh or
 	 *  Size changes. */
 	void FitAnimRate();
+	/** Far off (the renderer: past 50 m) the tick that eases the tail, the jaw, the ears, the look and the eyes runs 20
+	 *  times a second, the rate the engine works the pose out at there (FitAnimRate: every third frame at 60 Hz); its
+	 *  easing takes the time since its last tick. Near: every frame. */
+	void SetFarTick(bool bFar)
+	{
+		const float Want = bFar ? 0.05f : 0.f;
+		if (PrimaryActorTick.TickInterval != Want)
+		{
+			SetActorTickInterval(Want);
+		}
+	}
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;

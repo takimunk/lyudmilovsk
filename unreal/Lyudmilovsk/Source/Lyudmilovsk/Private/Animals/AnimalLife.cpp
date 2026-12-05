@@ -1042,6 +1042,7 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 			Drive(Body, World, Id, Owed);
 			Owed = 0.f;
 		}
+		Body->SetFarTick(W.Key >= 5000.f);
 	}
 	BodiesLastFrame = Bodies.Num();
 }
