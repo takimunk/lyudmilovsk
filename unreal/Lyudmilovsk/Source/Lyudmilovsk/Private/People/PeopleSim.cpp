@@ -20,7 +20,7 @@ namespace LyudPeople
 
 		float Clamp01(float V) { return V < 0.f ? 0.f : (V > 1.f ? 1.f : V); }
 
-		std::string ReadFile(const std::string& Path)
+		std::string ReadFileStd(const std::string& Path)
 		{
 			std::ifstream F(Path, std::ios::binary);
 			if (!F)
@@ -131,8 +131,19 @@ namespace LyudPeople
 
 	bool FWorld::Load(const std::string& Dir, const std::string& AnimalsDir)
 	{
+		// whole files, through ReadFileFn when the host gave one (the game: FFileHelper), else std::ifstream
+		auto ReadFile = [this](const std::string& Path) -> std::string
+		{
+			if (!ReadFileFn)
+			{
+				return ReadFileStd(Path);
+			}
+			std::string Out;
+			return ReadFileFn(Path, Out) ? Out : std::string();
+		};
 		if (!AnimalsDir.empty())
 		{
+			Ground.ReadFileFn = ReadFileFn;
 			bHasGround = Ground.Load(AnimalsDir);
 			if (!bHasGround)
 			{

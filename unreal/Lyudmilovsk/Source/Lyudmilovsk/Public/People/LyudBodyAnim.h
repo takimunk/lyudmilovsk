@@ -187,6 +187,9 @@ public:
 	bool Speak(const FString& LineKey);
 	void StopSpeaking();
 
+	/** Starts parsing the current language's lip-sync table on a worker (game thread; at world start, from
+	 *  UPeopleLifeSubsystem::OnWorldBeginPlay): the first spoken line then takes it, waiting only if it is not done. */
+	static void PrefetchLipSync();
 	/** Lip-sync for whatever shows a person: their mesh's instance if it is ours. */
 	static bool SpeakLine(USkeletalMeshComponent* Mesh, const FString& LineKey);
 	static void StopLine(USkeletalMeshComponent* Mesh);

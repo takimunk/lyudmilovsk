@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "Tasks/Task.h"
 #include <vector>
 #include "PeopleLife.generated.h"
 
@@ -14,6 +15,7 @@ class ANpcBody;
 class ALyudBike;
 class USkeletalMeshComponent;
 struct FLyudBikeRide;
+struct FPeopleSimLoad;
 
 /** How someone looks now (the simulation's poses, Private/People/PeopleSim.h EPose, in the same order). */
 UENUM(BlueprintType)
@@ -398,6 +400,12 @@ private:
 	bool bStarted = false;
 	bool bLoaded = false;
 	float StartDelay = 0.f;
+	/** The people's data read and parsed on a worker from OnWorldBeginPlay (docs/startup.md finding 4): the job owns its
+	 *  FWorld until Start takes it (waiting for the task if it is not done). Dropped unfinished at Deinitialize: the task
+	 *  holds the job, never this. Only the first Start uses it; a later one (lyud.People 0 then 1) loads as before. */
+	TSharedPtr<FPeopleSimLoad, ESPMode::ThreadSafe> SimLoad;
+	UE::Tasks::FTask SimLoadTask;
+	void LaunchSimLoad();
 	double LastSeconds = 0.0;
 	bool bClockSeen = false;
 	int32 SunDay = -1;

@@ -719,7 +719,12 @@ namespace LyudPeople
 
 		/** Load the town too (town_places.json, townsfolk.json in Dir) when they are there. */
 		bool bLoadTown = true;
-		/** activities.json, people.json, people_places.json from Dir; the walk grid from AnimalsDir ("" = no grid). */
+		/** Reads a whole file into Out, false if it cannot be opened. Null: std::ifstream (tools/peoplesim). The game sets an
+		 *  FFileHelper reader (pak files, Unicode paths: docs/packaging.md F2); Load hands it to the walk grid too. Load may
+		 *  run on a worker thread (UPeopleLifeSubsystem), so the reader must be safe there. */
+		std::function<bool(const std::string& Path, std::string& Out)> ReadFileFn;
+		/** activities.json, people.json, people_places.json from Dir; the walk grid from AnimalsDir ("" = no grid). Touches
+		 *  nothing outside this FWorld (no statics but magic-static constants), so it may run off the game thread. */
 		bool Load(const std::string& Dir, const std::string& AnimalsDir);
 		/** Append: add the rows to those there (weather_pull.json's own activities), else replace them. */
 		bool LoadActivities(const std::string& Text, bool bAppend = false);

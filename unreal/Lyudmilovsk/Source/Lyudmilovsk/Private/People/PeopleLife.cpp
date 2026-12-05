@@ -16,6 +16,7 @@
 #include "Engine/StreamableManager.h"
 #include "GameFramework/Character.h"
 #include "Misc/FileHelper.h"
+#include "Tasks/Task.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "BoothOwner.h"
@@ -39,6 +40,7 @@
 #include "UObject/UObjectIterator.h"
 #include "NpcDialogue.h"
 #include "LyudText.h"
+#include <atomic>
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Plants/GameCalendar.h"
 #include "City/LyudCityThings.h"
@@ -165,6 +167,45 @@ namespace PeopleLifeLocal
 
 using namespace PeopleLifeLocal;
 
+/** The people's data parsed off the game thread: plain C++ only (LyudPeople::FWorld, std::string), no UObject, no config,
+ *  no calendar. bDone is set last, with release order, by the task. */
+struct FPeopleSimLoad
+{
+	std::atomic<bool> bDone{ false };
+	bool bOk = false;
+	double Ms = 0.0;
+	TPimplPtr<LP::FWorld> World;
+};
+
+namespace PeopleLifeLocal
+{
+	/** Content/PeopleData and Content/AnimalsData as full UTF-8 paths (on the game thread: FPaths reads the base dir). */
+	void SimDirs(std::string& Dir, std::string& Animals)
+	{
+		Dir = TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("PeopleData")));
+		Animals = TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("AnimalsData")));
+	}
+
+	/** A fresh life with the game's options and file reader: FFileHelper (pak files, Unicode paths, docs/packaging.md F2)
+	 *  instead of the sim's std::ifstream. Safe on any thread. */
+	TPimplPtr<LP::FWorld> NewSimWorld()
+	{
+		TPimplPtr<LP::FWorld> W = MakePimpl<LP::FWorld>();
+		W->Opt.SettleBatch = 24;       // the townsfolk placed over some forty frames after a load or a clock jump (a decision each: 120 a frame was a 24 ms frame)
+		W->ReadFileFn = [](const std::string& Path, std::string& Out) -> bool
+		{
+			TArray<uint8> Bytes;
+			if (!FFileHelper::LoadFileToArray(Bytes, UTF8_TO_TCHAR(Path.c_str()), FILEREAD_Silent))
+			{
+				return false;
+			}
+			Out.assign((const char*)Bytes.GetData(), (size_t)Bytes.Num());
+			return true;
+		};
+		return W;
+	}
+}
+
 // --- the subsystem ------------------------------------------------------------------------------------
 
 UPeopleLifeSubsystem::UPeopleLifeSubsystem() = default;
@@ -196,6 +237,13 @@ void UPeopleLifeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		return;
 	}
+	// the data parses while the rest of the world builds and StartDelay runs out (docs/startup.md finding 4)
+	if (CVarPeople.GetValueOnGameThread() != 0)
+	{
+		LaunchSimLoad();
+	}
+	// and the voice lines' lip-sync table, used at the first spoken line (finding 5)
+	ULyudBodyAnimInstance::PrefetchLipSync();
 	// registered now so a load restores Homes and Memory before the life starts
 	if (ULyudSaveSubsystem* Save = ULyudSaveSubsystem::Get(&InWorld))
 	{
@@ -215,19 +263,67 @@ void UPeopleLifeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 void UPeopleLifeSubsystem::Deinitialize()
 {
 	Stop();
+	// a parse still under way finishes on its own (the task holds the job and its FWorld, not this) and is dropped
+	SimLoad.Reset();
+	SimLoadTask = UE::Tasks::FTask();
 	Super::Deinitialize();
+}
+
+void UPeopleLifeSubsystem::LaunchSimLoad()
+{
+	if (SimLoad.IsValid())
+	{
+		return;
+	}
+	TSharedPtr<FPeopleSimLoad, ESPMode::ThreadSafe> Job = MakeShared<FPeopleSimLoad, ESPMode::ThreadSafe>();
+	Job->World = NewSimWorld();
+	std::string Dir, Animals;
+	SimDirs(Dir, Animals);
+	SimLoad = Job;
+	// only the file reads and the parse into the job's own FWorld: nothing of this subsystem, no UObject
+	SimLoadTask = UE::Tasks::Launch(UE_SOURCE_LOCATION, [Job, PeopleDir = MoveTemp(Dir), AnimalsDir = MoveTemp(Animals)]()
+	{
+		const double T0 = FPlatformTime::Seconds();
+		Job->bOk = Job->World->Load(PeopleDir, AnimalsDir);
+		Job->Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
+		Job->bDone.store(true, std::memory_order_release);
+	});
 }
 
 bool UPeopleLifeSubsystem::Start()
 {
-	TPimplPtr<LP::FWorld> W = MakePimpl<LP::FWorld>();
-	W->Opt.SettleBatch = 24;       // the townsfolk placed over some forty frames after a load or a clock jump (a decision each: 120 a frame was a 24 ms frame)
-	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("PeopleData"));
-	const FString Animals = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("AnimalsData"));
-	if (!W->Load(TCHAR_TO_UTF8(*Dir), TCHAR_TO_UTF8(*Animals)))
+	TPimplPtr<LP::FWorld> W;
+	if (TSharedPtr<FPeopleSimLoad, ESPMode::ThreadSafe> Job = MoveTemp(SimLoad))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("PeopleLife: %s"), UTF8_TO_TCHAR(W->LastError.c_str()));
-		return false;
+		SimLoad.Reset();
+		if (!Job->bDone.load(std::memory_order_acquire))
+		{
+			const double T0 = FPlatformTime::Seconds();
+			SimLoadTask.Wait();
+			UE_LOG(LogTemp, Display, TEXT("PeopleLife: waited %.1f ms for the data parse"), (FPlatformTime::Seconds() - T0) * 1000.0);
+		}
+		SimLoadTask = UE::Tasks::FTask();
+		// (Wait returns once the task has run; this acquire pairs with the task's release of bDone and orders its writes)
+		const bool bReady = Job->bDone.load(std::memory_order_acquire);
+		ensureMsgf(bReady, TEXT("PeopleLife: the data parse is not done after Wait"));
+		UE_LOG(LogTemp, Display, TEXT("PeopleLife: data parsed on a worker in %.0f ms"), Job->Ms);
+		W = MoveTemp(Job->World);
+		if (!Job->bOk)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("PeopleLife: %s"), UTF8_TO_TCHAR(W->LastError.c_str()));
+			return false;
+		}
+	}
+	else
+	{
+		W = NewSimWorld();
+		std::string Dir, Animals;
+		SimDirs(Dir, Animals);
+		if (!W->Load(Dir, Animals))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("PeopleLife: %s"), UTF8_TO_TCHAR(W->LastError.c_str()));
+			return false;
+		}
 	}
 	Sim = MoveTemp(W);
 	FlatIndex.Reset();

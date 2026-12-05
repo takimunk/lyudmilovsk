@@ -27,6 +27,7 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Tasks/Task.h"
 
 namespace
 {
@@ -68,28 +69,29 @@ namespace
 		TArray<uint8> Jaw, Funnel, Smile;
 	};
 
-	const TMap<FString, FLipSync>& LipSyncFor(const FString& Lang)
+	FString LipSyncPath(const FString& Lang)
 	{
-		static TMap<FString, TMap<FString, FLipSync>> Cache;
-		if (const TMap<FString, FLipSync>* Found = Cache.Find(Lang))
-		{
-			return *Found;
-		}
-		TMap<FString, FLipSync>& Out = Cache.Add(Lang);
+		return FPaths::ProjectContentDir() / FString::Printf(TEXT("Dialogue/lipsync_%s.json"), *Lang);
+	}
+
+	/** Reads and parses one language's table into Out (left empty when the file is missing or bad). Plain data only, so
+	 *  it may run on a worker (ULyudBodyAnimInstance::PrefetchLipSync). */
+	void ParseLipSync(const FString& Path, TMap<FString, FLipSync>& Out)
+	{
 		FString Text;
-		if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / FString::Printf(TEXT("Dialogue/lipsync_%s.json"), *Lang))))
+		if (!FFileHelper::LoadFileToString(Text, *Path))
 		{
-			return Out;
+			return;
 		}
 		TSharedPtr<FJsonObject> Root;
 		if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid())
 		{
-			return Out;
+			return;
 		}
 		const TSharedPtr<FJsonObject>* Lines;
 		if (!Root->TryGetObjectField(TEXT("lines"), Lines))
 		{
-			return Out;
+			return;
 		}
 		auto Decode = [](const FString& S, TArray<uint8>& To)
 		{
@@ -110,6 +112,61 @@ namespace
 				Decode(L->GetStringField(TEXT("smile")), S.Smile);
 			}
 		}
+	}
+
+	/** A table being parsed on a worker: the task holds the job (never the other way round), the game thread the task. */
+	struct FLipSyncJob
+	{
+		TMap<FString, FLipSync> Table;
+		double Ms = 0.0;
+	};
+	struct FLipSyncPending
+	{
+		UE::Tasks::FTask Task;
+		TSharedPtr<FLipSyncJob, ESPMode::ThreadSafe> Job;
+	};
+
+	/** Game thread only, both: the finished tables by language, the ones still on a worker. */
+	TMap<FString, TMap<FString, FLipSync>>& LipSyncCache()
+	{
+		static TMap<FString, TMap<FString, FLipSync>> Cache;
+		return Cache;
+	}
+	TMap<FString, FLipSyncPending>& LipSyncPending()
+	{
+		static TMap<FString, FLipSyncPending> Pending;
+		return Pending;
+	}
+
+	const TMap<FString, FLipSync>& LipSyncFor(const FString& Lang)
+	{
+		TMap<FString, TMap<FString, FLipSync>>& Cache = LipSyncCache();
+		if (const TMap<FString, FLipSync>* Found = Cache.Find(Lang))
+		{
+			return *Found;
+		}
+		// prefetched at world start (docs/startup.md finding 5): take it, waiting if the worker is not done yet
+		if (FLipSyncPending* Pending = LipSyncPending().Find(Lang))
+		{
+			if (!Pending->Task.IsCompleted())
+			{
+				const double T0 = FPlatformTime::Seconds();
+				Pending->Task.Wait();
+				UE_LOG(LogTemp, Display, TEXT("LipSync: waited %.1f ms for the %s table"), (FPlatformTime::Seconds() - T0) * 1000.0, *Lang);
+			}
+			TSharedPtr<FLipSyncJob, ESPMode::ThreadSafe> Job = MoveTemp(Pending->Job);
+			LipSyncPending().Remove(Lang);
+			UE_LOG(LogTemp, Display, TEXT("LipSync: %s table parsed on a worker in %.0f ms, %d lines"), *Lang, Job.IsValid() ? Job->Ms : 0.0,
+				Job.IsValid() ? Job->Table.Num() : 0);
+			TMap<FString, FLipSync>& Out = Cache.Add(Lang);
+			if (Job.IsValid())
+			{
+				Out = MoveTemp(Job->Table);
+			}
+			return Out;
+		}
+		TMap<FString, FLipSync>& Out = Cache.Add(Lang);
+		ParseLipSync(LipSyncPath(Lang), Out);
 		return Out;
 	}
 
@@ -601,6 +658,26 @@ void ULyudBodyAnimInstance::SetLookCandidate(const FVector& Where, bool bValid)
 	Candidate = Where;
 	bCandidate = bValid;
 	bCandidateGiven = true;
+}
+
+void ULyudBodyAnimInstance::PrefetchLipSync()
+{
+	check(IsInGameThread());
+	const FString Lang = LyudText::Language();
+	if (LipSyncCache().Contains(Lang) || LipSyncPending().Contains(Lang))
+	{
+		return;
+	}
+	TSharedPtr<FLipSyncJob, ESPMode::ThreadSafe> Job = MakeShared<FLipSyncJob, ESPMode::ThreadSafe>();
+	FLipSyncPending& Pending = LipSyncPending().Add(Lang);
+	Pending.Job = Job;
+	// the worker reads the file and fills the job's own table; the language's other tables are not touched
+	Pending.Task = UE::Tasks::Launch(UE_SOURCE_LOCATION, [Job, Path = LipSyncPath(Lang)]()
+	{
+		const double T0 = FPlatformTime::Seconds();
+		ParseLipSync(Path, Job->Table);
+		Job->Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
+	});
 }
 
 bool ULyudBodyAnimInstance::Speak(const FString& LineKey)

@@ -301,6 +301,15 @@ Verify: host suites unchanged (run `bash tools/birdsim/run.sh`, `tools/animalsim
 before and after: same counts); in the game the three `...Life:` start lines of the log are the same as before.
 After it, the three data folders no longer have to be NonUFS.
 
+*Status 2026-12-05: people done, birds and animals not.* Done a little differently from the plan above: instead of a
+by-text `Load`, `LyudPeople::FWorld` and `LyudAnimals::FWorld` got a `ReadFileFn` hook (`std::function<bool(path,
+out)>`; null keeps `std::ifstream`, so the host suites are unchanged: `tools/peoplesim/run.sh test` passes). The
+animal walk grid (`animal_world.bin`) is now read whole and parsed from memory, so the same hook serves it.
+`People/PeopleLife.cpp` `NewSimWorld` sets an `FFileHelper::LoadFileToArray` reader with the same full paths, and the
+people's `Load` hands it to its walk grid. `Birds/BirdLife.cpp` and `Animals/AnimalLife.cpp` still read with
+`std::ifstream` (set `ReadFileFn` on their worlds the same way; birds need the hook added to `BirdSim`), so
+`BirdsData` and `AnimalsData` must stay NonUFS until then; `PeopleData` no longer needs to be.
+
 **F3 (optional, Mac Shipping). No shell from a shipped game.** `Birds/HeadTracker.cpp:64-78` runs
 `/bin/sh ../../tools/headtracker/build.sh` when the helper app is not in `Saved/HeadTracker`. In a package the
 script does not exist, so it is a no-op that sets the state to "no helper"; a sandboxed (App Store) build may not
