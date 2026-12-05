@@ -996,7 +996,26 @@ void FSim::Step(float Dt, const FEnv& Env, const FV& Eye, const FClock& Clock)
 		if (F.bHidden || F.Len > 0.3f) continue;
 		PreyGrid.push_back({ uint64_t(uint32_t(int(std::floor(F.Pos.X / PreyCell)))) << 32 | uint32_t(int(std::floor(F.Pos.Y / PreyCell))), I });
 	}
-	std::sort(PreyGrid.begin(), PreyGrid.end());
+	// sorted by key with a byte-wise radix sort (stable, so the fish of a cell keep their rising index, the order a sort
+	// of the pairs gave): std::sort was half the step's cost at a busy spot. Most of the key's eight bytes are the same
+	// for every fish near the eye (the cells span a few dozen metres), and a pass over such a byte is skipped.
+	{
+		const size_t N = PreyGrid.size();
+		uint32_t Count[8][256];
+		std::memset(Count, 0, sizeof(Count));
+		for (const auto& E : PreyGrid)
+			for (int B = 0; B < 8; ++B) ++Count[B][(E.first >> (8 * B)) & 0xff];
+		PreyGridSwap.resize(N);
+		for (int B = 0; B < 8 && N > 1; ++B)
+		{
+			if (Count[B][(PreyGrid[0].first >> (8 * B)) & 0xff] == N) continue;
+			uint32_t Start[256];
+			uint32_t Sum = 0;
+			for (int D = 0; D < 256; ++D) { Start[D] = Sum; Sum += Count[B][D]; }
+			for (const auto& E : PreyGrid) PreyGridSwap[Start[(E.first >> (8 * B)) & 0xff]++] = E;
+			PreyGrid.swap(PreyGridSwap);
+		}
+	}
 	for (FFish& F : All)
 	{
 		F.Fed = std::max(0.f, F.Fed - Dt);
