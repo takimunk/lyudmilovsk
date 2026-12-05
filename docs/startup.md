@@ -26,7 +26,7 @@ fixing: `-trace=default,loadtime` plus Unreal Insights, or the `... built in N m
 | 2 | **Every procedural builder runs in the first `BeginPlay` frame.** Grass patches scatter up to 400k tufts, with a line trace per ground cell and a `TActorIterator` ignore list per patch. Forests lay out their trees with a trace per tree. The public spaces, railway track, city windows and other builders also run there. One frame of many seconds. | `Plants/ProceduralGrass.cpp:580-587` -> `Scatter` `:338`, traces `:380-401`, `MaxTufts` `:418`; `Plants/ProceduralForest.cpp:321-325` -> `Scatter`, trace `:274`; `City/LyudPublicSpaces.cpp:1157`, `Build` `:158` (log `:639`); `Railway/LyudRailTrack.cpp:121`; `World/LyudCityWindows.cpp:391-404` | Spread the start over frames behind a loading screen: a queue of builders a frame, nearest to the player first, with the menu or a loading screen up until the queue is empty. Grass: trace against `ECC_WorldStatic` object types instead of the ignore list (docs/perfhunt/plants.md PL-16), and `Reserve` the instance arrays. The bakes are already on workers (`Plants/TreeBakeCache.cpp:64-70`). **Partly done (2026-12-05):** far grass patches build in later frames behind the menu, one ignore list a frame; see "Finding 2" below. |
 | 3 | **`City/city_plan.json` (0.95 MB) is parsed into a JSON DOM four times on the game thread.** | `World/LyudCityWindows.cpp:71`, `Festival/LyudFestivalTown.cpp:127`, `Fishing/FishingPlaces.cpp:38`, `Festival/LyudFestival.cpp:348` (that one caches for itself only, `:1603`) | **Done (641a67d3):** `LyudJsonCache::Get(TEXT("City/city_plan.json"))` (`World/LyudJsonCache.h`), one parse a run shared by all of them and the dev panel. See "Changed here". |
 | 4 | **The people's data (~3.9 MB of JSON) is read and parsed on the game thread** when the life starts. That is the first seconds of play, a hitch rather than load time: `town_places.json` 2.0 MB, `townsfolk.json` 0.76, `people_places.json` 0.50, `ship_places.json` 0.32, `town_plan.json` 0.38. | `People/PeopleLife.cpp:215-224` -> `People/PeopleSim.cpp:143-174` | Parse on a worker (`UE::Tasks::Launch`) and hand the finished `FWorld` to the game thread, as `City/LyudCityThings.cpp:69` already does for `interiors.json` (1.9 MB). The sim is plain C++ with no UObjects, so this is a contained change. It also needs packaging fix F2 (`std::ifstream` -> `FFileHelper`, docs/packaging.md). **Done (2026-12-05):** parsed on a worker from `OnWorldBeginPlay`, with F2 for the people; see "Finding 4" below. |
-| 5 | **The localization tables** are parsed on the first `LyudText::Get`: `strings_ru.json` plus every subfolder table (`city` 2.3 MB, `quests` 0.37, `barks` 0.29 ...), about 3.5 MB for Russian. In English or Japanese, the first key missing from that language's table loads all of Russian too, as the fallback, so about 7 MB. There is also a directory listing. Then there is the lip-sync table (0.55-0.63 MB) at the first spoken line. | `LyudText.cpp:79-108`, `:201-204`; `People/LyudBodyAnim.cpp:65-80` | Keep `tools/check_localization.py` at zero missing keys so the fallback table is never loaded. Later, bake the tables to a binary `.bin` with `tools/check_localization.py`. Parse lip-sync on a worker at world start. **Lip-sync done (2026-12-05):** the current language's table is parsed on a worker from `UPeopleLifeSubsystem::OnWorldBeginPlay`; see "Finding 5" below. The text tables are unchanged. |
+| 5 | **The localization tables** are parsed on the first `LyudText::Get`: `strings_ru.json` plus every subfolder table (`city` 2.3 MB, `quests` 0.37, `barks` 0.29 ...), about 3.5 MB for Russian. In English or Japanese, the first key missing from that language's table loads all of Russian too, as the fallback, so about 7 MB. There is also a directory listing. Then there is the lip-sync table (0.55-0.63 MB) at the first spoken line. | `LyudText.cpp:79-108`, `:201-204`; `People/LyudBodyAnim.cpp:65-80` | Keep `tools/check_localization.py` at zero missing keys so the fallback table is never loaded. Later, bake the tables to a binary `.bin` with `tools/check_localization.py`. Parse lip-sync on a worker at world start. **Lip-sync done (2026-12-05):** the current language's table is parsed on a worker from `UPeopleLifeSubsystem::OnWorldBeginPlay`; see "Finding 5" below. **Text tables done (2026-12-05):** read on workers from engine init; see "Finding 5: the text tables" below. |
 
 Smaller, worth a look when profiling:
 
@@ -120,8 +120,27 @@ starts `ParseLipSync` for `LyudText::Language()` on a worker into its own `FLipS
 line, takes the job (waiting if needed: `LipSync: waited N ms for the <lang> table`, then `LipSync: <lang> table parsed on a
 worker in N ms, K lines`). The cache and the pending list are game-thread statics, as the cache was. Only the current
 language is prefetched; the Russian fallback for a line missing from it is still parsed on demand, as before. The tables
-live for the run, so the world after Continue starts no second parse. The localization text tables (`LyudText.cpp`) are
-unchanged.
+live for the run, so the world after Continue starts no second parse. The text tables: see the next section.
+
+### Finding 5: the text tables are read on workers (2026-12-05, not yet run)
+
+`LyudText::Prefetch` (`LyudText.cpp`) starts one `UE::Tasks` job per language, for the current language and, when that is not
+Russian, for Russian (the fallback). It runs at `EDelayedRegisterRunPhase::EndOfEngineInit` (not in commandlets), from
+`LyudSettings::ApplySaved` when a saved language is set, and from `Reload`. Each job owns its `FTableJob`: the folder path
+is resolved on the game thread, and the worker lists the subfolders, reads the files, parses them and merges them in the old
+order (the main table first, then each subfolder; hand-written keys win). The game thread reads the job only after its
+task has completed. `Table()` (game thread only, as before) takes a pending job first, waiting if needed
+(`LyudText: waited N ms for the <lang> table`, then `LyudText: <lang> table parsed on a worker in N ms, F files, K keys`). If
+no job was started (`lyud.Language` typed in the console), it parses on the game thread as before and logs
+`... parsed on the game thread ...`. `Get` copies the string into a new `FText`, so no reference into a table escapes.
+
+`Reload` (every level start, and the menu's language change) no longer drops the tables. It starts a re-check job for each
+cached language: the job stats every file of the table (path, size, modification time) and parses again only if that
+signature changed. Otherwise the parsed table stays (`Verbose` log line). An edited table still shows from the first `Get`
+of the next level, and a level start in a cooked build no longer parses 3.5-7 MB again. The re-check, about 40 stats, is
+the only wait at a level start. Expected gain: the 3.5 MB (ru) or 7 MB (en/ja) parse, estimated at 50-150 ms on the game
+thread at the first `Get`, plus the same again at each later level start (Continue), moves to workers. The first world only
+waits if its first word comes before the worker is done, and the job starts before the map loads.
 
 ### Other data files read in more than one place (not changed)
 
@@ -133,7 +152,7 @@ under 10 KB, or read by the dev panel only). Together they cost about 1-3 ms. Mo
 (Europa, the cruise), so they were left alone. Any of them can move to `LyudJsonCache::Get` once its readers are checked
 for writes into the DOM.
 
-The rest of the start path (findings 1, 2 and 5's text tables) is unchanged: every one of those touches a system's own start order or
+The rest of the start path (findings 1 and 2) is unchanged: every one of those touches a system's own start order or
 threading and needs a profile before and after.
 
 Finding 1 has a design below, not an implementation: no variant was safe to ship without running the game.
