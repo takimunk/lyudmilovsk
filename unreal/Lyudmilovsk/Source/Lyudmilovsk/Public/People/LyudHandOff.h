@@ -5,6 +5,7 @@
 #include "Tickable.h"
 #include "LyudHandOff.generated.h"
 
+class AActor;
 class AHeroCharacter;
 class UStaticMesh;
 
