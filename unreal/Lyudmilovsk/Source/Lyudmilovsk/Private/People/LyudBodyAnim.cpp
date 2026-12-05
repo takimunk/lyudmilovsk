@@ -469,7 +469,12 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 					{
 						const float Lift = FMath::Min((Floor - (float)TipAt.Z) * HandIKAlpha, L);
 						const float Ang = FMath::Min(FMath::Asin(FMath::Clamp(Lift / L, 0.f, 1.f)), FMath::DegreesToRadians(30.f));
-						Turn(C, Axis.GetSafeNormal(), FMath::RadiansToDegrees(Ang));
+						// (the finger's bones are in the cache now, read for TipAt: set safely, so they turn with the hand
+						// instead of staying where they were, sunk, as the rest of the hand tips up)
+						FTransform H = CS.GetComponentSpaceTransform(C);
+						H.SetRotation(FQuat(Axis.GetSafeNormal(), Ang) * H.GetRotation());
+						const FBoneTransform Tipped(C, H);
+						CS.SafeSetCSBoneTransforms(TConstArrayView<FBoneTransform>(&Tipped, 1));
 					}
 				}
 			}
