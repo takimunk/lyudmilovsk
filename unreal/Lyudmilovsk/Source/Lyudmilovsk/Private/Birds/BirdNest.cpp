@@ -441,7 +441,20 @@ namespace LyudBirds
 
 	float FNesting::Season(const FWorld& W, int Species) const
 	{
-		const FBreedKind* K = BreedOf(SpeciesTable()[Species].Id);
+		// each species' breeding kind looked up by name once, not ~20 string compares for every nesting bird every step
+		static std::vector<const FBreedKind*> Cache;
+		static std::vector<char> Known;
+		if (Species >= (int)Known.size())
+		{
+			Cache.resize(SpeciesTable().size() > (size_t)Species ? SpeciesTable().size() : Species + 1, nullptr);
+			Known.resize(Cache.size(), 0);
+		}
+		if (!Known[Species])
+		{
+			Cache[Species] = BreedOf(SpeciesTable()[Species].Id);
+			Known[Species] = 1;
+		}
+		const FBreedKind* K = Cache[Species];
 		if (!K)
 		{
 			return 0.f;
