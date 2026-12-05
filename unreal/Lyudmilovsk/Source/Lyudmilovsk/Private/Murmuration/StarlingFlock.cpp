@@ -635,7 +635,7 @@ void FStarlingFlock::Step(float Dt)
 			const float Close = Smooth(6.f, 0.f, HD);
 			Fold[I] = 0.f; Bank[I] *= 1.f - FMath::Min(1.f, RollK);
 			FlapAmp[I] = 0.55f + Close * 0.45f;
-			FlapPhase[I] += FlapFreq[I] * 2.f * PI * Dt;
+			FlapPhase[I] = FMath::Fmod(FlapPhase[I] + FlapFreq[I] * 2.f * PI * Dt, 2000.f * PI);
 			continue;
 		}
 
@@ -663,7 +663,7 @@ void FStarlingFlock::Step(float Dt)
 				const float Near = 1.f - DL / 0.5f;
 				Fold[I] = 0.3f + 0.7f * Near;
 				FlapAmp[I] = 1.f - Near;
-				FlapPhase[I] += FlapFreq[I] * 2.f * PI * Dt;
+				FlapPhase[I] = FMath::Fmod(FlapPhase[I] + FlapFreq[I] * 2.f * PI * Dt, 2000.f * PI);
 				Bank[I] *= 1.f - FMath::Min(1.f, RollK);
 				continue;
 			}
@@ -673,7 +673,7 @@ void FStarlingFlock::Step(float Dt)
 			const float Close = FMath::Clamp((8.f - DL) / 8.f, 0.f, 1.f);
 			Fold[I] = Close * 0.3f;
 			FlapAmp[I] = 0.5f + Close * 0.5f;
-			FlapPhase[I] += FlapFreq[I] * 2.f * PI * Dt;
+			FlapPhase[I] = FMath::Fmod(FlapPhase[I] + FlapFreq[I] * 2.f * PI * Dt, 2000.f * PI);
 			Bank[I] *= 1.f - FMath::Min(1.f, RollK);
 			continue;
 		}
