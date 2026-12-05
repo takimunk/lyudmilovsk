@@ -21,6 +21,7 @@
 #include "Sea/LyudEcosystem.h"
 #include "Sea/LyudSea.h"
 #include "Sea/LyudSeabed.h"
+#include "Sea/LyudSwim.h"
 #include "SeaCurrent.h"
 #include "SeaLifeMeshes.h"
 #include "Sky/LyudSky.h"
@@ -165,14 +166,27 @@ struct FLyudUnderwaterEnv : LyudFish::FEnv
 	TWeakObjectPtr<ALyudSea> Sea;
 	float Level = 0.f;
 	mutable TMap<FIntPoint, float> Beds;
+	/** When a cell's trace found no ground (the landscape's collision not streamed in yet): asked again after a while. */
+	mutable TMap<FIntPoint, double> Misses;
 
 	float Cell(int32 X, int32 Y) const
 	{
 		const FIntPoint K(X, Y);
-		if (const float* Z = Beds.Find(K)) return *Z;
+		if (const float* Z = Beds.Find(K))
+		{
+			if (*Z < 1e5f) return *Z;
+			const double* At = Misses.Find(K);
+			if (At && Owner->Clock - *At < 5.0) return *Z;
+		}
 		bool bOk = false;
 		const float Z = Sea.IsValid() ? Sea->GroundZ(X * 100.0, Y * 100.0, bOk) * 0.01f : 0.f;
-		if (Beds.Num() > 40000) Beds.Reset();
+		if (Beds.Num() > 40000)
+		{
+			Beds.Reset();
+			Misses.Reset();
+		}
+		if (bOk) Misses.Remove(K);
+		else Misses.Add(K, Owner->Clock);
 		return Beds.Add(K, bOk ? Z : 1e6f);
 	}
 	virtual bool Bed(float X, float Y, float& OutZ) const override
@@ -569,6 +583,15 @@ void ULyudUnderwaterSubsystem::Tick(float DeltaTime)
 	FC.Daylight = FMath::SmoothStep(-6.f, 6.f, SunAlt);
 	if (CVarSeaLifeFish.GetValueOnGameThread() != 0)
 	{
+		// a swimmer seen from behind (third person): the fish keep off the body, not the camera
+		const ULyudSwimComponent* Swim = ULyudSwimComponent::Get(World);
+		const AActor* Swimmer = Swim && Swim->IsSwimming() ? Swim->GetOwner() : nullptr;
+		Sim->bDiver = Swimmer != nullptr;
+		if (Swimmer)
+		{
+			const FVector Body = Swimmer->GetActorLocation();
+			Sim->Diver = LyudFish::FV(Body.X, Body.Y, Body.Z) * 0.01f;
+		}
 		Sim->Step(DeltaTime, *Env, LyudFish::FV(Eye.X, Eye.Y, Eye.Z) * 0.01f, FC);
 		if (SpeciesNames.Num() != LyudFish::NumSpecies() && !Sim->Eaten().empty())
 		{

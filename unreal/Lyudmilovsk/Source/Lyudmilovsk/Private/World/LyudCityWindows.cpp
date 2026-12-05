@@ -233,7 +233,8 @@ void ALyudCityWindows::Refresh(bool bForceRebuild)
 	const UWorld* World = GetWorld();
 	// the sky's shown time (the calendar plus lyud.SkyHourOffset), so the windows and the sun agree
 	FDateTime Now = UGameCalendar::NowIn(World);
-	float SunAlt = -10.f;
+	// no sky in the level: a rough day from the calendar's hour (not night all day long)
+	float SunAlt = (Now.GetHour() >= 7 && Now.GetHour() < 20) ? 10.f : -10.f;
 	TActorIterator<ALyudSky> It(GetWorld());
 	if (It)
 	{

@@ -324,6 +324,7 @@ namespace LyudAnimals
 		float Up = 0.f;             // m above the ground (a cat up a tree)
 		float UpFrom = 0.f, UpTo = 0.f;   // a climb: from and to (m above the ground)
 		int Refuge = -1;            // the tree it is up (or going to)
+		bool bInCellar = false;     // fled in at a cellar window: sits just inside, not drawn (till its next act)
 		bool bChaser = false;       // play: chasing (true) or being chased
 		V3 Center;                  // play: the spot they play round; flee: where the danger was
 		int Meals = 0;              // portions eaten today (debug)

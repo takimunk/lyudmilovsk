@@ -626,7 +626,9 @@ namespace LyudBirds
 				}
 				B.Vel += Dv;
 				B.Pos += B.Vel * Hh;
-				const float Floor = std::max(W.GroundZ(B.Pos.X, B.Pos.Y), W.SeaZ) + 0.3f;
+				// roofs and crowns are firm too while it is still more than a cell off its reed (it went through roofs)
+				const float Under = To.Len2D() > 10.f ? W.TopZ(B.Pos.X, B.Pos.Y) : W.GroundZ(B.Pos.X, B.Pos.Y);
+				const float Floor = std::max({ W.GroundZ(B.Pos.X, B.Pos.Y), Under, W.SeaZ }) + 0.3f;
 				if (DL > 5.f && B.Pos.Z < Floor)
 				{
 					B.Pos.Z = Floor;
@@ -823,7 +825,8 @@ namespace LyudBirds
 			}
 			B.Vel = Nv;
 			B.Pos += Nv * Hh;
-			const float Floor = std::max(W.GroundZ(B.Pos.X, B.Pos.Y), W.SeaZ) + 0.3f;
+			// a hard floor over roofs and crowns as well as the ground: the push above is soft, and starlings went through roofs
+			const float Floor = std::max({ W.GroundZ(B.Pos.X, B.Pos.Y), W.TopZ(B.Pos.X, B.Pos.Y), W.SeaZ }) + 0.3f;
 			if (B.Pos.Z < Floor)
 			{
 				B.Pos.Z = Floor;

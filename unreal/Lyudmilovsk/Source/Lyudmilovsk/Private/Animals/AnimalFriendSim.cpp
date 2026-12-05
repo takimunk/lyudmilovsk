@@ -82,7 +82,12 @@ namespace LyudAnimals
 
 	bool FWorld::PlayerOnGround() const
 	{
-		return Player.bPresent && !Player.bSwimming && Walkable(Player.Feet.X, Player.Feet.Y);
+		if (!Player.bPresent || Player.bSwimming || !Walkable(Player.Feet.X, Player.Feet.Y))
+		{
+			return false;
+		}
+		// seated well above the ground under him (a cable-car cabin, a train's car): not a bench she can sit by
+		return !Player.bSeated || Player.Feet.Z - GroundZ(Player.Feet.X, Player.Feet.Y) < 0.6f;
 	}
 
 	void FWorld::AddBond(FAnimal& A, float D)
@@ -484,7 +489,7 @@ namespace LyudAnimals
 		if (A.Friend == EFriend::None)
 		{
 			// a befriended cat comes to the player sitting near its home, and onto their lap
-			if (bCat && Player.bPresent && Player.bSeated && LapCat < 0 && A.Bond >= FriendBond && !FrAway(A) && A.Act != EAct::Eat
+			if (bCat && Player.bPresent && Player.bSeated && PlayerOnGround() && LapCat < 0 && A.Bond >= FriendBond && !FrAway(A) && A.Act != EAct::Eat
 				&& A.PurrTimer <= 0.f && (A.Pos - Player.Lap).Len2D() < 30.f && (Player.Lap - A.HomePos).Len2D() < A.Range + 20.f
 				&& Rand(A.Rng) < std::min(Dt, 1.f) * 0.35f)
 			{
@@ -1067,7 +1072,8 @@ namespace LyudAnimals
 		}
 		case EFriend::BySeat:
 		{
-			if (!Player.bSeated)
+			// up, or carried off where she can't go (the seat was a train's): at heel again, which waits if need be
+			if (!Player.bSeated || !PlayerOnGround())
 			{
 				A.Friend = EFriend::Heel;
 				A.FriendTime = 0.f;

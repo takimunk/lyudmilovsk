@@ -188,7 +188,9 @@ void UAnimalLifeSubsystem::InstallCallbacks()
 		{
 			Q.AddIgnoredActor(Flight->GetHero());
 		}
-		if (World->LineTraceSingleByChannel(Hit, FVector(X * 100.0, Y * 100.0, (G + 1.2f) * 100.0), FVector(X * 100.0, Y * 100.0, (G - 2.5f) * 100.0), ECC_Visibility, Q))
+		// the static world only: not up onto a passer-by's capsule, a parked bike's body or a moving cabin
+		if (World->LineTraceSingleByObjectType(Hit, FVector(X * 100.0, Y * 100.0, (G + 1.2f) * 100.0), FVector(X * 100.0, Y * 100.0, (G - 2.5f) * 100.0),
+			FCollisionObjectQueryParams(ECC_WorldStatic), Q))
 		{
 			Z = (float)Hit.ImpactPoint.Z * 0.01f;
 			return true;
@@ -659,6 +661,11 @@ void UAnimalLifeSubsystem::SyncMemory(bool bToSave)
 			A.Name.clear();
 		}
 	}
+	// a dog out on a walk that the loaded save does not know as a friend: the walk is over, not a stranger at heel
+	if (!bToSave && Sim->Walker >= 0 && Sim->Walker < Num && Sim->Animals[Sim->Walker].Bond < FWorld::FriendBond)
+	{
+		Sim->EndWalk(false);
+	}
 }
 
 bool UAnimalLifeSubsystem::GetAnimal(int32 Id, FAnimalInfo& Out) const
@@ -987,6 +994,10 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 		if (A.Pet == EPet::Indoors)
 		{
 			continue;       // somebody's pet behind its door (AnimalPetsSim.cpp)
+		}
+		if (A.bInCellar)
+		{
+			continue;       // a cat gone in at a cellar window (AnimalSim.cpp, Flee)
 		}
 		const float D = (float)FVector::Dist(ToUE(World.RenderPos(A)), Camera);
 		// one that has a body keeps it a little farther and ranks a little nearer: no body blinking off and on at the

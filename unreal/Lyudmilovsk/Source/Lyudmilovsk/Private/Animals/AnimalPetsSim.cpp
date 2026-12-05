@@ -720,7 +720,8 @@ namespace LyudAnimals
 
 	void FWorld::MomentStep(float Dt)
 	{
-		const bool bLow = Player.bPresent && (Player.bSeated || Player.bCrouched) && Player.Vel.Len2D() < 0.2f;
+		// (not sat in a cabin or a train's car: no seat she can get to)
+		const bool bLow = Player.bPresent && (Player.bSeated ? PlayerOnGround() : Player.bCrouched) && Player.Vel.Len2D() < 0.2f;
 		HeroStill = bLow ? HeroStill + Dt : 0.f;
 		if (HeroDog < 0 || HeroDog >= (int)Animals.size())
 		{

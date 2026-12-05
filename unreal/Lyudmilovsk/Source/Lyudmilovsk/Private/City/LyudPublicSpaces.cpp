@@ -643,6 +643,7 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 	{
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
 		{
+			CheckTimer = 0.f;     // night and season at the loaded hour on the next tick, not up to 2 s later
 			PlantRecords.Reset();
 			TSet<FName> Grown;
 			for (const TWeakObjectPtr<AProceduralPlant>& Pw : Plants)

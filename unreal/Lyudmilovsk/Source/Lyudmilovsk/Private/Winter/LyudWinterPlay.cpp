@@ -338,6 +338,19 @@ void ULyudWinterPlay::OnGameLoaded_Implementation()
 	// through the fade) and whose walls are solid: out onto the porch, as when he leaves
 	UWorld* World = GetWorld();
 	AHeroCharacter* Hero = World ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;
+	// a ball being rolled when the save was loaded: gone, and his slow walk with it
+	if (RollPart)
+	{
+		RollPart->SetVisibility(false);
+	}
+	if (bSpeedHeld)
+	{
+		if (Hero)
+		{
+			Hero->SetSpeedScale(1.f);
+		}
+		bSpeedHeld = false;
+	}
 	if (Hero && !Hero->IsSeated())
 	{
 		const FParams& P = M->P;
@@ -687,6 +700,8 @@ void ULyudWinterPlay::RefreshFacts(bool bForce)
 	if (HourTimer >= 0.25f)
 	{
 		bool bChanged = false;
+		// the snow under a snowman deepens or thaws: shown again on it (ShowSnowman puts its foot on the snow as it is now)
+		const ULyudWinterSubsystem* SnowSub = ULyudWinterSubsystem::Get(this);
 		for (int32 K = (int32)M->Save.Snowmen.size() - 1; K >= 0; K--)
 		{
 			FSnowman& Sm = M->Save.Snowmen[(size_t)K];
@@ -698,6 +713,10 @@ void ULyudWinterPlay::RefreshFacts(bool bForce)
 				bChanged = true;
 			}
 			else if (Sm.Balls != Was || Sm.Slump - Slump > 0.05)
+			{
+				bChanged = true;
+			}
+			else if (float SnowZ = 0.f; SnowSub && SnowSub->GetSnowSurfaceAt(Cm(Sm.At), SnowZ) && FMath::Abs(SnowZ - Sm.At.Z * 100.0) > 3.0)
 			{
 				bChanged = true;
 			}
@@ -1686,6 +1705,14 @@ void ULyudWinterPlay::TickBalls(AHeroCharacter* Hero, float Dt)
 	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
 	const FVector HeroAt = Hero->GetActorLocation();
 	const FParams& P = M->P;
+	// the hit tests on him and on the children come before the world's: a wall or a fence between the ball and its mark
+	// keeps it off (it bursts on the wall below)
+	auto Clear = [this, Hero](const FVector& From, const FVector& To)
+	{
+		FHitResult Wall;
+		FCollisionQueryParams WQ(SCENE_QUERY_STAT(WinterPlayBallWall), false, Hero);
+		return !GetWorld()->LineTraceSingleByObjectType(Wall, From, To, FCollisionObjectQueryParams(ECC_WorldStatic), WQ);
+	};
 	for (FBall& B : M->Balls)
 	{
 		const V3 Prev = B.Pos;
@@ -1694,7 +1721,7 @@ void ULyudWinterPlay::TickBalls(AHeroCharacter* Hero, float Dt)
 		// what it hits: the hero (a child's ball), a child (his), else the world
 		if (B.Owner >= 0)
 		{
-			if (PassDistance(Prev, B.Pos, Metres(HeroAt + FVector(0.0, 0.0, 30.0))) < 0.5)
+			if (PassDistance(Prev, B.Pos, Metres(HeroAt + FVector(0.0, 0.0, 30.0))) < 0.5 && Clear(A, HeroAt + FVector(0.0, 0.0, 30.0)))
 			{
 				B.bDone = true;
 				Splat = 1.f;
@@ -1719,7 +1746,7 @@ void ULyudWinterPlay::TickBalls(AHeroCharacter* Hero, float Dt)
 				{
 					continue;
 				}
-				if (PassDistance(Prev, B.Pos, Metres(At + FVector(0.0, 0.0, 90.0))) < P.HitM)
+				if (PassDistance(Prev, B.Pos, Metres(At + FVector(0.0, 0.0, 90.0))) < P.HitM && Clear(A, At + FVector(0.0, 0.0, 90.0)))
 				{
 					B.bDone = true;
 					M->Fight.HeroHits++;
@@ -1920,9 +1947,10 @@ void ULyudWinterPlay::TickSnowman(AHeroCharacter* Hero, float Dt)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudWinterSubsystem* Winter = ULyudWinterSubsystem::Get(this);
 	const FParams& P = M->P;
-	if (!PC || !Winter || bInSteam || bOnIce || Pending != 0 || (UI && UI->IsOpen()) || Hero->IsSeated())
+	if (!PC || !Winter || bInSteam || bOnIce || Pending != 0 || (UI && UI->IsOpen()) || Hero->IsSeated() || Hero->IsOnBike())
 	{
-		if (Rolling >= 0 && (bInSteam || bOnIce || Hero->IsSeated()))
+		// a ball being rolled is left when he sits, steps on the ice or gets on a bike (and its slow walk with it)
+		if (Rolling >= 0 && (bInSteam || bOnIce || Hero->IsSeated() || Hero->IsOnBike()))
 		{
 			Rolling = -1;
 			if (RollPart) RollPart->SetVisibility(false);

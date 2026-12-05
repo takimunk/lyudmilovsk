@@ -12,6 +12,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "LyudSave.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "People/PeopleLife.h"
@@ -88,6 +89,10 @@ ULyudStreetLife* ULyudStreetLife::Get(const UObject* WorldContext)
 
 void ULyudStreetLife::Deinitialize()
 {
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
+	{
+		Saves->OnAfterLoad.RemoveAll(this);
+	}
 	if (ALyudStreetThings* T = Things.Get())
 	{
 		T->Destroy();
@@ -107,6 +112,11 @@ void ULyudStreetLife::Tick(float DeltaTime)
 	{
 		bTriedBuild = true;
 		BuildThings();
+		// the first look came before a load set the clock: look again at the loaded hour on the next tick, not 5 s later
+		if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
+		{
+			Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { Replan(); });
+		}
 	}
 	Update();
 }

@@ -272,7 +272,7 @@ bool FBirdPerches::Find(UWorld* World, const FVector& From, const FVector& Dir, 
 					// a rail or a crossarm: only if there is something under the point
 					FHitResult Hit;
 					const FVector P(T.Centre);
-					if (World->LineTraceSingleByChannel(Hit, P + FVector(0, 0, 20.f), P - FVector(0, 0, 40.f), ECC_Visibility, Q) && Hit.ImpactNormal.Z > 0.6f)
+					if (TraceStill(World, Hit, P + FVector(0, 0, 20.f), P - FVector(0, 0, 40.f), Q) && Hit.ImpactNormal.Z > 0.6f)
 					{
 						const float S = Score(Hit.ImpactPoint, true);
 						if (S < Best)
@@ -381,12 +381,13 @@ bool FBirdPerches::Find(UWorld* World, const FVector& From, const FVector& Dir, 
 		{
 			const FVector Top = From + Fwd * (MaxDist * I / 6.f) + Right * (MaxDist * J / 9.f) + FVector(0, 0, 800.f);
 			FHitResult Hit;
-			if (World->LineTraceSingleByChannel(Hit, Top, Top - FVector(0, 0, 6000.f), ECC_Visibility, Q) && Hit.ImpactNormal.Z > 0.75f)
+			// through cabins, the train, boats, people: a perch on one was carried off and left the bird in the air
+			if (TraceStill(World, Hit, Top, Top - FVector(0, 0, 6000.f), Q) && Hit.ImpactNormal.Z > 0.75f)
 			{
 				// "high": well above the ground just beside it (a roof, a wall top)
 				FHitResult Low;
 				const FVector Beside = Hit.ImpactPoint + Right * 250.f;
-				const bool bHigh = World->LineTraceSingleByChannel(Low, Beside + FVector(0, 0, 50.f), Beside - FVector(0, 0, 3000.f), ECC_Visibility, Q)
+				const bool bHigh = TraceStill(World, Low, Beside + FVector(0, 0, 50.f), Beside - FVector(0, 0, 3000.f), Q)
 					&& Hit.ImpactPoint.Z - Low.ImpactPoint.Z > 150.f;
 				const float S = Score(Hit.ImpactPoint, bHigh);
 				if (S < Best)

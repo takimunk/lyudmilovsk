@@ -1378,6 +1378,7 @@ namespace LyudAnimals
 		A.Act = Act;
 		A.ActTime = 0.f;
 		A.ActLen = Len;
+		A.bInCellar = false;
 	}
 
 	void FWorld::GoTo(FAnimal& A, const V3& To, EAct Gait, EGoal Goal, int Place)
@@ -2651,6 +2652,7 @@ namespace LyudAnimals
 					// into the cellar window: it sits just inside (drawn hidden), out a while later
 					A.Speed = 0.f;
 					SetAct(A, EAct::Rest, 60.f + Rand(A.Rng) * 120.f);
+					A.bInCellar = true;
 					A.Goal = EGoal::Rest;
 					A.Refuge = -1;
 					return;
