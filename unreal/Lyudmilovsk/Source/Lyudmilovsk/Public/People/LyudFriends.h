@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudFriends.generated.h"
 
 class AActor;
@@ -41,7 +42,7 @@ namespace LyudTownChat { struct FData; struct FTalk; }
  * (a talk with the nearest townsperson or key, whatever they are doing), lyud.Friends.TalkReport. Developer mode: "friends".
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudFriends : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudFriends : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 

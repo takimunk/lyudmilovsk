@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Weather/LyudWeather.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudClouds.generated.h"
 
 class ALyudSky;
@@ -46,7 +47,7 @@ struct LYUDMILOVSK_API FLyudCloudSky
  * the drift, lyud.Clouds.Debug 1 prints the layers.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudCloudSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudCloudSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

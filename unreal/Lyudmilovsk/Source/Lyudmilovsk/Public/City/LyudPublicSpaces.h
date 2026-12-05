@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "LyudSave.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudPublicSpaces.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -198,7 +199,7 @@ struct FLyudPublicSpot
  *   S->Release(Bench, this);
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudPublicSpotsSubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudPublicSpotsSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

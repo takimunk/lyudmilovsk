@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "HeroReachComponent.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudHandUse.generated.h"
 
 /** How a thing in the hand was taken to the lips: a click (a small bite, a short puff), a hold (a big bite, a long drag), held on (eating
@@ -83,7 +84,7 @@ struct FLyudHandThing
  * Log lines "HANDUSE ..." for tests.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudHandUse : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudHandUse : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

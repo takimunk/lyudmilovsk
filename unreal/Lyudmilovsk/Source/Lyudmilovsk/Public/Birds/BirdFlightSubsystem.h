@@ -4,6 +4,7 @@
 #include "Camera/CameraTypes.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Birds/BirdPawn.h"
+#include "World/LyudFrontEnd.h"
 #include "BirdFlightSubsystem.generated.h"
 
 class ABirdPawn;
@@ -25,7 +26,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnBirdFlightChanged, APawn* /*Hero*/);
  * Bird.Hero <x> <y> (the hero to a map point outdoors, standing on the ground, metres as world_map.py).
  */
 UCLASS()
-class LYUDMILOVSK_API UBirdFlightSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API UBirdFlightSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

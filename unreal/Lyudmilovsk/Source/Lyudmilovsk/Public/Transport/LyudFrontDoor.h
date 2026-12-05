@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudFrontDoor.generated.h"
 
 class AActor;
@@ -29,7 +30,7 @@ namespace LyudFrontDoor { class FLostFound; struct FUsual; struct FTravelCard; }
  * Console: lyud.FrontDoor status | card | stamps | lost | usual | dusk 0|1|-1. Developer mode: "frontdoor".
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudFrontDoor : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudFrontDoor : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 

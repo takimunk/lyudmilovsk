@@ -5,6 +5,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudSea.generated.h"
 
 class ACharacter;
@@ -379,7 +380,7 @@ private:
  * with the land side at the plane's eastern edge. lyud.Sea.ReplacePlane 0 keeps the old plane.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudSeaSubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudSeaSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

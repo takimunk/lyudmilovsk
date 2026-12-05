@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "LyudSave.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudEuropa.generated.h"
 
 class ACharacter;
@@ -251,7 +252,7 @@ private:
  * lyud.Europa.Report; lyud.Europa.Fast 1 runs the climbs and the water five times faster (tests).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudEuropaSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudEuropaSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

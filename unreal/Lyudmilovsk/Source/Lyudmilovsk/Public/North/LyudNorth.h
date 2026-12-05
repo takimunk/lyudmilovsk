@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudNorth.generated.h"
 
 class ALyudNorthSteam;
@@ -97,7 +98,7 @@ protected:
  * lyud.North.WakeAll 0|1, lyud.North.Range <m>, lyud.North.Report.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudNorthSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudNorthSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

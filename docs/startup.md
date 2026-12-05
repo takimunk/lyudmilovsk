@@ -29,7 +29,7 @@ fixing: `-trace=default,loadtime` plus Unreal Insights, or the `... built in N m
 
 | # | What | Where | Proposed fix |
 |---|---|---|---|
-| 1 | **A returning player waits for the whole world twice.** The world is built behind the start menu, and Continue or Load opens the same map again. Everything in 2-3 is torn down and built a second time. | `LyudGameMenu.cpp:90-95`, `GameMenu/SLyudGameMenu.cpp:185`, `LyudSave.cpp:187-198` (also `NewGame` `:201-212` from the pause menu) | Show the start menu on a light front-end map (an empty level with the menu and a backdrop) and open `Lvl_Scene01` once, after the choice, with the save pending. The alternative is to apply a save in place when the world has not run yet, but every system's restore path assumes a fresh world (docs/perfhunt/r2_save.md), so that is not safe without that audit. |
+| 1 | **A returning player waits for the whole world twice.** The world is built behind the start menu, and Continue or Load opens the same map again. Everything in 2-3 is torn down and built a second time. | `LyudGameMenu.cpp:90-95`, `GameMenu/SLyudGameMenu.cpp:185`, `LyudSave.cpp:187-198` (also `NewGame` `:201-212` from the pause menu) | **Done, behind `lyud.FrontEnd` (untested on hardware):** with saves on disk the start menu opens on `/Engine/Maps/Entry` and `Lvl_Scene01` is opened once, after the choice, with the save pending. See finding 1 below. The alternative is to apply a save in place when the world has not run yet, but every system's restore path assumes a fresh world (docs/perfhunt/r2_save.md), so that is not safe without that audit. |
 | 2 | **Every procedural builder runs in the first `BeginPlay` frame.** Grass patches scatter up to 400k tufts, with a line trace per ground cell and a `TActorIterator` ignore list per patch. Forests lay out their trees with a trace per tree. The public spaces, railway track, city windows and other builders also run there. One frame of many seconds. | `Plants/ProceduralGrass.cpp:580-587` -> `Scatter` `:338`, traces `:380-401`, `MaxTufts` `:418`; `Plants/ProceduralForest.cpp:321-325` -> `Scatter`, trace `:274`; `City/LyudPublicSpaces.cpp:1157`, `Build` `:158` (log `:639`); `Railway/LyudRailTrack.cpp:121`; `World/LyudCityWindows.cpp:391-404` | Spread the start over frames behind a loading screen: a queue of builders a frame, nearest to the player first, with the menu or a loading screen up until the queue is empty. Grass: trace against `ECC_WorldStatic` object types instead of the ignore list (docs/perfhunt/plants.md PL-16), and `Reserve` the instance arrays. The bakes are already on workers (`Plants/TreeBakeCache.cpp:64-70`). **Partly done (2026-12-05):** far grass patches build in later frames behind the menu, one ignore list a frame; see "Finding 2" below. |
 | 3 | **`City/city_plan.json` (0.95 MB) is parsed into a JSON DOM four times on the game thread.** | `World/LyudCityWindows.cpp:71`, `Festival/LyudFestivalTown.cpp:127`, `Fishing/FishingPlaces.cpp:38`, `Festival/LyudFestival.cpp:348` (that one caches for itself only, `:1603`) | **Done (641a67d3):** `LyudJsonCache::Get(TEXT("City/city_plan.json"))` (`World/LyudJsonCache.h`), one parse a run shared by all of them and the dev panel. See "Changed here". |
 | 4 | **The people's data (~3.9 MB of JSON) is read and parsed on the game thread** when the life starts. That is the first seconds of play, a hitch rather than load time: `town_places.json` 2.0 MB, `townsfolk.json` 0.76, `people_places.json` 0.50, `ship_places.json` 0.32, `town_plan.json` 0.38. | `People/PeopleLife.cpp:215-224` -> `People/PeopleSim.cpp:143-174` | Parse on a worker (`UE::Tasks::Launch`) and hand the finished `FWorld` to the game thread, as `City/LyudCityThings.cpp:69` already does for `interiors.json` (1.9 MB). The sim is plain C++ with no UObjects, so this is a contained change. It also needs packaging fix F2 (`std::ifstream` -> `FFileHelper`, docs/packaging.md). **Done (2026-12-05):** parsed on a worker from `OnWorldBeginPlay`, with F2 for the people; see "Finding 4" below. |
@@ -164,9 +164,42 @@ The rest of the start path is unchanged: finding 1 (designed below, not built) a
 forests' layout and the other builders, below). Each touches a system's own start order or threading and needs a
 profile before and after.
 
-Finding 1 has a design below, not an implementation: no variant was safe to ship without running the game.
+Finding 1 is implemented behind `lyud.FrontEnd` (2026-12-05, not yet run on a Mac): see "Status" in its section below.
 
 ## Finding 1: Continue at start-up without a second world build (design, 2026-12-05)
+
+### Status: implemented behind `lyud.FrontEnd` (2026-12-05, compiled by nobody yet, not run)
+
+How it differs from the design below:
+
+- **One switch.** `lyud.FrontEnd` (default 1, `World/LyudFrontEnd.cpp`). It is read once, in `ULyudSaveSubsystem::Initialize`,
+  before the first map opens. Turn it off with `-LyudNoFrontEnd`, `-dpcvars=lyud.FrontEnd=0`, or
+  `[ConsoleVariables] lyud.FrontEnd=0` in `Config/DefaultEngine.ini` (or the user's `Engine.ini`). Off means the old start
+  exactly. It never switches on in the editor or PIE (`GIsEditor`), commandlets, dedicated servers, without rendering
+  (`-nullrhi`), `-unattended`, `-RenderOffscreen`, `-LyudBench`, with a map as the first command-line token (every test
+  script), with `lyud.MainMenuOnStart 0`, or when no slot in the index has its file on disk. The log says
+  `FrontEnd: on ...` or `FrontEnd: off (<why>)`.
+- **No scattered guards.** Every town world subsystem (98 of them) now derives from `ULyudTownSubsystem` or
+  `ULyudTownTickableSubsystem` (`World/LyudFrontEnd.h`). Their `ShouldCreateSubsystem` returns false on the front end's world,
+  so these subsystems do not exist there: no `Initialize`, `OnWorldBeginPlay`, or tick. The 16 subsystems with their own
+  `ShouldCreateSubsystem` that do not call `Super`, and the three that `return true`, got a one-line
+  `!LyudWorld::IsFrontEnd(...)`. Only `ULyudGameMenuSubsystem`, `UGameCalendar` and `ULyudGraphicsSubsystem` are created on
+  the front end. A new town subsystem should derive from one of the two bases. `LyudWorld::IsFrontEnd(World)` is true only
+  while the front end is on and the world is `/Engine/Maps/Entry`.
+- **No hero on the front end.** For the front end, the global default game mode is set to the engine's
+  `/Script/Engine.GameModeBase` (a hidden `ADefaultPawn`, a plain `APlayerController`, no hero, no hero input, no HUD
+  subsystem). The project's `GameDefaultMap` and `GlobalDefaultGameMode` are put back in `NotifyWorldBeginPlay` on the
+  front end, so the town gets `BP_FirstPersonGameMode` as before.
+- **The menu there** (`LyudGameMenu.cpp`): always the main page, no on-screen menu button, Esc and F10 do not open the
+  pause menu, `Close` does nothing (the menu stays until the town opens), and `SaveToSlot` refuses. New game calls
+  `NewGame()`, which opens the town map (`LyudWorld::TownMap()`). Continue and Load are unchanged.
+- **Cooking.** `+MapsToCook=(FilePath="/Engine/Maps/Entry")` was added to `Config/DefaultGame.ini`. A search did not confirm
+  whether the cooker picks up `ServerDefaultMap` by itself when `MapsToCook` is set. The map is tiny, so it is listed.
+
+Compile risks (not built here): the new module dependency `EngineSettings` (`Lyudmilovsk.Build.cs`), and
+`UGameMapsSettings::Get/SetGlobalDefaultGameMode` and `SetGameDefaultMap` (5.x statics). UHT has to accept the two
+abstract bases and the base swap in 98 headers (each header now includes `World/LyudFrontEnd.h` before its
+`.generated.h`). If the front end misbehaves at run time, `-LyudNoFrontEnd` restores the old start without a rebuild.
 
 ### What the code does today
 
@@ -241,6 +274,13 @@ Mid-game Load and New game from the pause menu do not change: they run in the to
 
 ### Test on the Mac (packaged, or `-game` without a map argument)
 
+Run the editor binary as a game without a map:
+`"<UE>/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor" "$PWD/unreal/Lyudmilovsk/Lyudmilovsk.uproject" -game -log`
+(or the packaged `.app`). The log shows `FrontEnd: on` or `FrontEnd: off (<why>)`.
+
+- With a save, check that the log has `LoadMap: /Engine/Maps/Entry`, then after Continue exactly one `LoadMap: /Game/Scene01/Lvl_Scene01`.
+- The same with `-LyudNoFrontEnd`: `FrontEnd: off (lyud.FrontEnd 0)`, the old start (the menu over the town, two town builds on Continue).
+- On the front end: Esc and F10 do nothing; Settings (language, volumes, graphics) opens and comes back; Quit quits.
 - No saves, fresh start: the menu appears over the town as before; New game closes it at once.
 - With a save, fresh start: a black menu (no town log lines like `... built in N ms` before the choice). Continue: one
   town build, the player is at the saved spot, the date, quests and inventory match. Load (pick an older slot): the same.

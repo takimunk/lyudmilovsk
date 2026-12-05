@@ -4,6 +4,7 @@
 #include "Containers/ArrayView.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudWind.generated.h"
 
 class ALyudSea;
@@ -138,7 +139,7 @@ struct LYUDMILOVSK_API FLyudWindSample
  * UGameCalendar plus lyud.SkyHourOffset, the same as the sky. The engine side is described in docs/wind.md.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudWindSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudWindSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "VinePlantings.generated.h"
 
 class AProceduralVine;
@@ -17,7 +18,7 @@ class AProceduralVine;
  * the house walls beside them, on the street and the yard faces.
  */
 UCLASS()
-class LYUDMILOVSK_API UVinePlantings : public UWorldSubsystem
+class LYUDMILOVSK_API UVinePlantings : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

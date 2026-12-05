@@ -1561,7 +1561,7 @@ void ULyudBodyAnimInstance::UpdateMouth(USkeletalMeshComponent* Mesh, float Dt)
 bool ULyudFaceSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && World->IsGameWorld();
+	return World && !LyudWorld::IsFrontEnd(World) && World->IsGameWorld();
 }
 
 void ULyudFaceSubsystem::OnWorldBeginPlay(UWorld& InWorld)

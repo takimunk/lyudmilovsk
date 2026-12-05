@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudSoundscape.generated.h"
 
 class UAudioComponent;
@@ -34,7 +35,7 @@ namespace LyudWeather { struct FWeatherState; }
  * lyud.Music.Mood <name> forces the mood, lyud.Sound.Debug 1 prints the state on screen.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudSoundscapeSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudSoundscapeSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "World/LyudCityDress.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudCityBuilding.generated.h"
 
 class UStaticMesh;
@@ -137,7 +138,7 @@ private:
  * lyud.City.Report.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudWindowLights : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudWindowLights : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

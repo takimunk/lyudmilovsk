@@ -100,7 +100,7 @@ UAnimalLifeSubsystem* UAnimalLifeSubsystem::Get(const UObject* WorldContext)
 bool UAnimalLifeSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
+	return World && !LyudWorld::IsFrontEnd(World) && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
 }
 
 TStatId UAnimalLifeSubsystem::GetStatId() const

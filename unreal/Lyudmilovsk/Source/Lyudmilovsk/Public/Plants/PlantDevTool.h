@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "PlantDevTool.generated.h"
 
 class AProceduralPlant;
@@ -70,7 +71,7 @@ private:
 
 /** Spawns the plants developer tool into every game world. */
 UCLASS()
-class LYUDMILOVSK_API UPlantDevSubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API UPlantDevSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

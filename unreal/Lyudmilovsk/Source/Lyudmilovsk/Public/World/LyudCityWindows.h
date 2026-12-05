@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudCityWindows.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -88,7 +89,7 @@ private:
 
 /** Spawns the town's window lights when the outdoor map starts (lyud.CityWindows 0: not at all). */
 UCLASS()
-class LYUDMILOVSK_API ULyudCityWindowsSubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudCityWindowsSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

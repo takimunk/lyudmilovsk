@@ -4,6 +4,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudReading.generated.h"
 
 class AHeroCharacter;
@@ -31,7 +32,7 @@ namespace LyudReading { struct FClub; }
  * lyud.Reading finish_month, lyud.Reading overdue. Developer mode: group "books".
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudReading : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudReading : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudBirdGuide.generated.h"
 
 class SWidget;
@@ -62,7 +63,7 @@ public:
  * and the birds go on moving on the page.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudBirdGuideScreen : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudBirdGuideScreen : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

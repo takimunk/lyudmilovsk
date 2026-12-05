@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudPets.generated.h"
 
 class AActor;
@@ -34,7 +35,7 @@ class USkeletalMeshComponent;
  * n-th owner goes out with the dog now), lyud.Pets.Hedgehogs (they come out now, wherever the clock is).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudPets : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudPets : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

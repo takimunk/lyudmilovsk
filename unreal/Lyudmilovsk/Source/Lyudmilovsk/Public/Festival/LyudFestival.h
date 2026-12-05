@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudFestival.generated.h"
 
 namespace LyudFest { class FCalendar; }
@@ -71,7 +72,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FLyudFestivalEvent, FName, Festival
  * Saved: which triggers fired when. Console: lyud.Festival.List / Report / Go <id> [phase] / Fire <trigger>; lyud.Festivals 0 off.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudFestivalSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudFestivalSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

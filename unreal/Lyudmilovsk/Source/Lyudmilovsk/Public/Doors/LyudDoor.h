@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "LyudSave.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudDoor.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -361,7 +362,7 @@ private:
  * Console: lyud.Door.List, lyud.Door.Toggle <name part>, lyud.Door.Lock <name part> <0|1>, Door.SelfTest.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudDoorSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudDoorSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

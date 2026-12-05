@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "North/LyudNorth.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudSouthUses.generated.h"
 
 class AHeroCharacter;
@@ -71,7 +72,7 @@ private:
  * (lists them).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudSouthUses : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudSouthUses : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 

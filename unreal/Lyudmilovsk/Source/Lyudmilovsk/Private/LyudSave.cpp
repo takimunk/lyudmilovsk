@@ -14,6 +14,7 @@
 #include "Serialization/MemoryWriter.h"
 #include "Serialization/ObjectAndNameAsStringProxyArchive.h"
 #include "TimerManager.h"
+#include "World/LyudFrontEnd.h"
 
 static const TCHAR* IndexSlot = TEXT("lyud_index");
 
@@ -70,6 +71,22 @@ ULyudSaveSubsystem* ULyudSaveSubsystem::Get(const UObject* WorldContext)
 	return GI ? GI->GetSubsystem<ULyudSaveSubsystem>() : nullptr;
 }
 
+void ULyudSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	// the slot index lists slots whose files may be gone: the front end only for a save that is really there
+	bool bHasSaves = false;
+	for (const FLyudSlotInfo& Info : LoadIndex()->Slots)
+	{
+		if (UGameplayStatics::DoesSaveGameExist(Info.Slot, 0))
+		{
+			bHasSaves = true;
+			break;
+		}
+	}
+	LyudWorld::StartFrontEnd(bHasSaves);
+}
+
 double ULyudSaveSubsystem::GetGameTimeSeconds() const
 {
 	const UWorld* World = GetGameInstance()->GetWorld();
@@ -105,7 +122,8 @@ TArray<FLyudSlotInfo> ULyudSaveSubsystem::GetSlots() const
 FString ULyudSaveSubsystem::SaveToSlot(const FString& Title, const FString& InSlot)
 {
 	UWorld* World = GetGameInstance()->GetWorld();
-	if (!World || bTravelling)
+	// nothing to save on the start-up front end (an empty map)
+	if (!World || bTravelling || LyudWorld::IsFrontEnd(World))
 	{
 		return FString();
 	}
@@ -212,10 +230,12 @@ void ULyudSaveSubsystem::NewGame()
 	{
 		return;
 	}
+	// from the start-up front end the town is opened, the first time
+	const FString Map = LyudWorld::IsFrontEnd(World) && !LyudWorld::TownMap().IsEmpty() ? LyudWorld::TownMap() : MapOf(World);
 	Pending = nullptr;
 	bPendingNewGame = true;
 	bTravelling = true;
-	UGameplayStatics::OpenLevel(GetGameInstance(), FName(*MapOf(World)));
+	UGameplayStatics::OpenLevel(GetGameInstance(), FName(*Map));
 }
 
 void ULyudSaveSubsystem::DeleteSlot(const FString& Slot)
@@ -245,6 +265,15 @@ void ULyudSaveSubsystem::NotifyWorldEnding(UWorld& World)
 void ULyudSaveSubsystem::NotifyWorldBeginPlay(UWorld& World)
 {
 	bTravelling = false;
+	if (LyudWorld::IsFrontEnd(&World))
+	{
+		// the front end has its game mode by now: the project's default map and game mode are back for everything later
+		LyudWorld::RestoreDefaults();
+	}
+	else
+	{
+		LyudWorld::EndFrontEnd();
+	}
 	if (bPendingNewGame)
 	{
 		bPendingNewGame = false;

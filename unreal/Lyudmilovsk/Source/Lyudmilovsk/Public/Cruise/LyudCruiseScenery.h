@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Camera/CameraModifier.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudCruiseScenery.generated.h"
 
 class ABirdActor;
@@ -54,7 +55,7 @@ public:
  * Console: lyud.Cruise.Scenery 0|1, lyud.Cruise.SceneryReport, lyud.Cruise.FeedGulls, lyud.Cruise.Sway, lyud.Cruise.MaxHs.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudCruiseScenery : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudCruiseScenery : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

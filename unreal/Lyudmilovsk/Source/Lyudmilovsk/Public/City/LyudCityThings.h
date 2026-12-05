@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudCityThings.generated.h"
 
 class AActor;
@@ -127,7 +128,7 @@ struct FCityActInfo
  * list | all | clear.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudCityThings : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudCityThings : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 

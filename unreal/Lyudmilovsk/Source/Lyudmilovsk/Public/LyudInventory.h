@@ -4,6 +4,7 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudInventory.generated.h"
 
 class SWidget;
@@ -172,7 +173,7 @@ public:
  * eats a key another system wants (E, F, F7, F10).
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudInventoryUI : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudInventoryUI : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

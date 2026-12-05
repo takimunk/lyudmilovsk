@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudWeather.generated.h"
 
 namespace LyudWeather { struct FWeatherState; class FChain; class FSeason; }
@@ -247,7 +248,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FLyudPrecipChanged, ELyudPrecipType
  *   lyud.Weather.Strike [m]        lightning now
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudWeatherSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudWeatherSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

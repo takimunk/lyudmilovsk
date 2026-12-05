@@ -8,6 +8,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudYardGames.generated.h"
 
 namespace LyudYard { class FYard; struct FGame; struct FKid; struct FEvent; struct FCandidate; }
@@ -39,7 +40,7 @@ public:
 };
 
 UCLASS()
-class LYUDMILOVSK_API ULyudYardGames : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudYardGames : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

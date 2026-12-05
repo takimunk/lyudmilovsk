@@ -27,6 +27,7 @@
 #include "UObject/UObjectIterator.h"
 #include "UnrealClient.h"
 #include "Widgets/SWindow.h"
+#include "World/LyudFrontEnd.h"
 
 static TAutoConsoleVariable<int32> CVarGfxMenuFps(
 	TEXT("lyud.Gfx.MenuFps"), 30,
@@ -1634,8 +1635,12 @@ void ULyudGraphicsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	SeenViewDistanceScale = LyudGraphics::Local::ViewDistanceScale();
 	LyudGraphics::ApplySaved(&InWorld);
 	// what this world's forests lay their trees out with (actors begin after the world's subsystems): the page says when
-	// a level change since then waits for the next start
-	LyudGraphics::Local::StartForestVariants = LyudGraphics::Local::ForestVariants();
+	// a level change since then waits for the next start. The start-up front end has no forests yet: a change made on its
+	// Settings page reaches the town, which is built after it (no "after restart" note there)
+	if (!LyudWorld::IsFrontEnd(&InWorld))
+	{
+		LyudGraphics::Local::StartForestVariants = LyudGraphics::Local::ForestVariants();
+	}
 	bStarted = true;
 }
 

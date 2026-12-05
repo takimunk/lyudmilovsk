@@ -5,6 +5,7 @@
 #include "LyudSave.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "AtonLab.generated.h"
 
 class UCameraComponent;
@@ -61,7 +62,7 @@ private:
  * club computer), lyud.Aton.Lab login|logout|reset|state, lyud.Aton.Use (sit down to the nearest terminal) / lyud.Aton.Leave.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudAtonLab : public UTickableWorldSubsystem, public ILyudSaveable
+class LYUDMILOVSK_API ULyudAtonLab : public ULyudTownTickableSubsystem, public ILyudSaveable
 {
 	GENERATED_BODY()
 

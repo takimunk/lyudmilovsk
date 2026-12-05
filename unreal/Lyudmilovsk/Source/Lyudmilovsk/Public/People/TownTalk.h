@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "TownTalk.generated.h"
 
 class AActor;
@@ -31,7 +32,7 @@ namespace LyudTownChat { struct FData; struct FTalk; }
  * it up in a greeting, a line near him or an exchange (the sets' heard_of =; {1} the rumour's detail): calm and rare.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudTownTalkSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudTownTalkSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

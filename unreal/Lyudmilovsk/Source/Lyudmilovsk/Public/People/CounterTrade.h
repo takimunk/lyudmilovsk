@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "LyudInventory.h"
+#include "World/LyudFrontEnd.h"
 #include "CounterTrade.generated.h"
 
 /** One person who sells over a counter while at work (Content/PeopleData/counters.json). */
@@ -31,7 +32,7 @@ struct FLyudCounter
  * "T — trade" shows and T opens ULyudInventoryUI's shop with the goods. Reread at every level start.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudCounterTradeSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudCounterTradeSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

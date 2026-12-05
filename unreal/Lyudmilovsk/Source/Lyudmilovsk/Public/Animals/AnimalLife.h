@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "World/LyudFrontEnd.h"
 #include "AnimalLife.generated.h"
 
 namespace LyudAnimals { class FWorld; }
@@ -94,7 +95,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FAnimalLifeEvent, int32, AnimalId, 
  * Starts by itself in Lvl_Scene01 (or any map with lyud.Animals.AnyMap 1); lyud.Animals 0 turns it off.
  */
 UCLASS()
-class LYUDMILOVSK_API UAnimalLifeSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API UAnimalLifeSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudRareSky.generated.h"
 
 class ALyudSky;
@@ -114,11 +115,11 @@ private:
 
 /** Puts an ALyudRareSky into every game world that has an ALyudSky. */
 UCLASS()
-class LYUDMILOVSK_API ULyudRareSkySubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudRareSkySubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 
 public:
-	virtual bool ShouldCreateSubsystem(UObject* Outer) const override { return true; }
+	virtual bool ShouldCreateSubsystem(UObject* Outer) const override { return !LyudWorld::IsFrontEndOuter(Outer); }
 	virtual void OnWorldBeginPlay(UWorld& World) override;
 };

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudBite.generated.h"
 
 class AActor;
@@ -88,7 +89,7 @@ struct FLyudMeal
  * S_<kind>_<nn> (kinds bite_small, bite_big, chew, sip, gulp, clink, scoop; S_<Item>_<kind>_<nn> wins when it exists), played softly.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudBiteSubsystem : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudBiteSubsystem : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 
