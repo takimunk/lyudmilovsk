@@ -317,6 +317,20 @@ void ALyudRowBoat::BeginPlay()
 	}
 }
 
+void ALyudRowBoat::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// torn down with the hero aboard (a level streamed out, the boat destroyed): his arms are the animation's again and
+	// his tick no longer waits on a boat that is gone (the Seat pose otherwise kept his hands on oars in the air)
+	if (AHeroCharacter* R = Rower.Get())
+	{
+		R->RemoveTickPrerequisiteActor(this);
+	}
+	bAboard = false;
+	Rower.Reset();
+	HandsOnOars(0.f);
+	Super::EndPlay(EndPlayReason);
+}
+
 bool ALyudRowBoat::WaterFor(const FVector& Where) const
 {
 	const ALyudSea* Sea = ALyudSea::Get(this);
