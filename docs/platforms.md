@@ -32,10 +32,9 @@ Lumen, VSM or Nanite variables, so on SM5 the engine's own fallbacks decide.
 ## Untested, in order of risk
 
 - **Every platform**: the game target has never been compiled or cooked (packaging.md B1-B4).
-- **Windows**: whether a DX12 GPU without SM6 really starts on D3D11 or stops with the engine's "SM6 not supported"
-  message. Try one such machine (an Intel UHD 6xx/7xx laptop) before release. If it stops, either add
-  `+D3D12TargetedShaderFormats=PCD3D_SM5` (D3D12 at SM5; the PCD3D_SM5 shaders are already cooked for D3D11) or ship a
-  launcher option for `-dx11`. Non-ASCII install paths no longer break the simulations' file reads (W1, fixed 2026-12-05: they read through `FFileHelper`).
+- **Windows**: a DX12 GPU without SM6 (an Intel UHD 6xx/7xx laptop) should start DX12 at SM5, which is cooked for
+  D3D12 too since 2026-12-05 (before, such GPUs stopped with "SM6 not supported"); try one before release; `-dx11`
+  always works. Non-ASCII install paths no longer break the simulations' file reads (W1, fixed 2026-12-05: they read through `FFileHelper`).
 - **Windows and Linux windows** (graphics.md, Window and screen resolution): never run. To check on a PC: the start
   log line `Graphics: <mode> window WxH on a WxH screen, DPI scale ..` on a 4K laptop at 150% (expected 3840x2160,
   1.50); Borderless at 1920x1080 shows "upscaled to 1920×1080" on the page and the GPU time drops (the game sets
