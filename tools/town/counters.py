@@ -20,6 +20,9 @@ import math
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import town_activities as TA  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CONTENT = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content")
 PLACES = os.path.join(CONTENT, "PeopleData", "town_places.json")
@@ -44,8 +47,7 @@ def world_yaw(plot_yaw, local_yaw):
     return round((plot_yaw - local_yaw) % 360, 1)
 
 
-def r2(p):
-    return [round(p[0], 2), round(p[1], 2), round(p[2], 2)]
+r2 = TA.r2
 
 
 def line_back(q0, away, n, yaw, queue):
@@ -120,8 +122,7 @@ def build(data, plan):
     return data
 
 
-def dump(data):
-    return json.dumps(data, ensure_ascii=False, indent=1) + "\n"
+dump = TA.dump
 
 
 def main():
