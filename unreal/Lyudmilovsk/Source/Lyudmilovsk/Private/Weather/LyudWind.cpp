@@ -126,6 +126,7 @@ namespace
 		bOutGround = false;
 		bool bAny = false;
 		World->LineTraceMultiByObjectType(Hits, FVector(X, Y, TopZ), FVector(X, Y, BottomZ), FCollisionObjectQueryParams(ECC_WorldStatic), Params);
+		static const FName SeaBedTag(TEXT("LyudSeaBed"));   // built once, not per hit / component
 		for (const FHitResult& H : Hits)
 		{
 			const float Z = float(H.ImpactPoint.Z);
@@ -136,7 +137,7 @@ namespace
 			}
 			const AActor* Actor = H.GetActor();
 			const UPrimitiveComponent* Comp = H.GetComponent();
-			if ((Actor && Actor->IsA<ALandscapeProxy>()) || (Comp && Comp->ComponentHasTag(TEXT("LyudSeaBed"))))
+			if ((Actor && Actor->IsA<ALandscapeProxy>()) || (Comp && Comp->ComponentHasTag(SeaBedTag)))
 			{
 				if (!bOutGround || Z > OutGround)
 				{

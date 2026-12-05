@@ -1025,7 +1025,6 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		else if (C.State == LT::ECabinState::Depot)
 		{
 			// parked in a row on the depot's storage rail
-			CabinParked[I] = C.DepotSlot;
 			const LT::FLine& Ln = Net->Lines[C.Line];
 			const FLyudBuiltStation* B = Cableway && Cableway->Built.IsValidIndex(Ln.Depot) ? &Cableway->Built[Ln.Depot] : nullptr;
 			const int32 K = B ? B->DeckLines.Find(C.Line) : INDEX_NONE;
@@ -1035,6 +1034,8 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 				const FTransform& Dep = B->DepotAt.IsValidIndex(K) ? B->DepotAt[K] : B->Decks[K];
 				const FVector Grip = Dep.TransformPosition(FVector(200.f + 560.f * C.DepotSlot, 0.f, ALyudCabin::GripOverFloor()));
 				A->Drive(Grip, Dep.GetRotation().Vector(), 0.f, 0.f);
+				// (marked only once it was put there: with no depot deck to stand on it is tried again next frame)
+				CabinParked[I] = C.DepotSlot;
 			}
 		}
 		else

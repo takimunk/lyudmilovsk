@@ -604,6 +604,18 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 		{
 			continue;
 		}
+		// cheap reject before the inverse transform: the local box below fits in a sphere about the ladder's origin
+		{
+			const FVector S = L->GetComponentScale();
+			const float Scale = FMath::Max(FMath::Abs(float(S.X)), FMath::Max(FMath::Abs(float(S.Y)), FMath::Abs(float(S.Z))));
+			const float Up = FMath::Max(20.f, L->TopRungZ() + 220.f);
+			const float Side = L->HalfWidth + 50.f;
+			const float Reach = (140.f * 140.f + Side * Side + Up * Up) * Scale * Scale;
+			if (FVector::DistSquared(Eye, L->GetComponentLocation()) > Reach)
+			{
+				continue;
+			}
+		}
 		const FVector Local = L->FromWorld(Eye);
 		if (Local.X < -10.f || Local.X > 140.f || Local.Z < -20.f || Local.Z > L->TopRungZ() + 220.f || FMath::Abs(Local.Y) > L->HalfWidth + 50.f)
 		{

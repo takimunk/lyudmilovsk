@@ -842,7 +842,8 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 		LastReach = Out.Reach;
 		if (bWood || WoodAge < 0.f)
 		{
-			UTexture2D* Marks = nullptr;
+			// the plant's mask so far: BuildWood refills it in place rather than making a new one
+			UTexture2D* Marks = ScarMask;
 			WoodMesh = PlantMeshes::BuildWood(this, WoodMesh, Out.Tubes, S.Bark, Age, (uint32)Seed, &Marks);
 			if (Marks)
 			{
@@ -1458,6 +1459,14 @@ float AProceduralPlant::IdleTickInterval() const
 	{
 		return 0.f;
 	}
+	// its re-shape is due and was put off by the frame's shared budget: it tries again at UpdateInterval, as before the idle
+	// rate. With the 2 s idle interval a far tree that missed the budget (Low's 1.5 ms, spent first by the forests' live swaps
+	// and the other plants) waited 2 s for its next try, and again and again: after an age rounded to the next year the
+	// new kinds were baked and held while every waiting tree still drew, and so kept alive, its old kind.
+	if (bShapeWaitingForBudget)
+	{
+		return 0.f;
+	}
 	// hidden (the town's plants while the town is not shown): nothing of it is seen, and SetActorHiddenInGame wakes it when it shows
 	if (IsHidden())
 	{
@@ -1571,8 +1580,11 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 	// every live plant shares a re-shaping budget a frame; past it, a plant tries again next frame (SinceUpdate stays due)
 	if (!ShapeBudgetLeft())
 	{
+		// (UpdateTickRate, on the way out, keeps it at UpdateInterval while it waits: see IdleTickInterval)
+		bShapeWaitingForBudget = true;
 		return;
 	}
+	bShapeWaitingForBudget = false;
 	SinceUpdate = 0.f;
 	const float Age = GetAge(), Day = CurrentDay();
 	bool bSummary = WantsSummary();
