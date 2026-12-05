@@ -163,6 +163,7 @@ FOOTPRINT_SLACK = 3.0
 
 errors = []
 warnings = []
+DEV_POINT_NAMES = set()  # the string keys dev_points name: their words are copied to dev.tp.city.pt.<id>, the keys themselves ship only if something else uses them
 RULES_USED = set()  # the id rules (<plot|type>/<id glob>) that matched a thing: --check fails on the others
 FESTIVAL_IDS = set()  # PeopleData/festivals.json
 STAMPS_USED = []  # (where, "set/piece") every collect of the content (acts, lines, things): checked against the collections
@@ -2381,6 +2382,7 @@ def dev_points(points, things, plan, strings, gen_strings):
             tp["time"] = "%02d:00" % ((int(t["hours"][0]) + 1) % 24)
         tps.append(tp)
         gen_strings["dev.tp." + tid] = {l: strings[pt["name"]][l] for l in LANGS}
+        DEV_POINT_NAMES.add(pt["name"])
     return tps
 
 
@@ -2710,6 +2712,12 @@ def main():
     tp = collections.OrderedDict([("about", "Written by tools/city/interiors.py: x/y map metres (docs/world_map.md), z world cm (the floor, feet), yaw Unreal degrees."),
                                   ("teleports", teleports)])
     write(OUT_TELEPORTS, dump_things(tp))
+    # a dev point's name key is only the source of its teleport's words (dev.tp.city.pt.<id>): the game never asks for it,
+    # so it stays out of the table unless the data written here names it too
+    written = dump_things(data) + json.dumps(cups, ensure_ascii=False) + dump_things(tp)
+    for k in DEV_POINT_NAMES:
+        if '"%s"' % k not in written:
+            all_strings.pop(k, None)
     for l in LANGS:
         table = collections.OrderedDict((k, all_strings[k][l]) for k in sorted(all_strings))
         write(os.path.join(OUT_STRINGS, "strings_%s.json" % l), json.dumps(table, ensure_ascii=False, indent=1) + "\n")
