@@ -2647,6 +2647,30 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 		}
 		Bird->SetGrip(bGrip, Axis, Dir, Radius, Amount);
 	}
+	// the weather: sitting tight in the rain fluffed up and hunched, low on the perch through a gust (head drawn in,
+	// sleeked), and fluffed against the frost however it sits (EWeathering was set by its life but never drawn)
+	{
+		float Puff = FMath::Clamp((2.f - World.TempC) / 12.f, 0.f, 0.7f);
+		float Duck = Puff * 0.5f;
+		if (B.Weather == (uint8_t)EWeathering::Hunched)
+		{
+			Puff = 1.f;
+			Duck = 1.f;
+		}
+		else if (B.Weather == (uint8_t)EWeathering::Crouched)
+		{
+			Duck = FMath::Max(Duck, 0.7f);
+		}
+		Bird->SetWeathering(Puff, Duck);
+	}
+	// afloat (on the sea, at its level, as DrawPos floats it): the legs tucked, down to its water line, a gull riding high,
+	// a cormorant low
+	{
+		const bool bAfloat = !IsAirborne(B.Act) && B.Site >= 0 && B.Site < (int32)World.Sites.size() && World.Sites[B.Site].Kind == EHabitat::Sea
+			&& FMath::Abs(B.Pos.Z - World.SeaZ) < 0.3f;
+		const float Depth = S.Id == "Cormorant" ? 1.f : (S.Flight == EFlight::FlapGlide && !S.bPredator ? 0.65f : 0.8f);
+		Bird->SetSwim(bAfloat, Depth);
+	}
 	Bird->SetVelocity(ToUE(B.Vel));
 	Bird->SetGroundPhase(B.Phase);
 	Bird->SetLookTarget(ToUE(B.Look), B.bLook);

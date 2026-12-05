@@ -94,6 +94,10 @@ struct FBirdAnimProxy : public FAnimInstanceProxy
 	void ApplyWingsLocal(FCompactPose& Pose);
 	void ApplyWingsCS(FCSPose<FCompactPose>& CS) const;
 	void ApplyGrip(FCSPose<FCompactPose>& CS) const;
+	/** Samples FoldSeq's and TuckSeq's first frames into FoldLocal / TuckLocal when the clips or the bones changed. */
+	void RefreshRest(const FCompactPose& Pose);
+	/** The weather's and the water's pose (local): the torso puffed, the wings pressed to the fold, the legs tucked. */
+	void ApplyRestLocal(FCompactPose& Pose);
 
 	TArray<FBirdClipLayer, TInlineAllocator<4>> Layers;
 	FBirdLook Look;
@@ -104,6 +108,13 @@ struct FBirdAnimProxy : public FAnimInstanceProxy
 	float StreamerScale = 1.f;
 	FBirdWingPose Wings;
 	FBirdGrip Grip;
+	/** 0..1, eased by the actor: fluffed up (the torso's feathers puffed out), the head drawn down into the shoulders and
+	 *  the wings pressed to the fold (rain, cold), and the legs tucked up under a bird afloat. */
+	float Puff = 0.f;
+	float Duck = 0.f;
+	float Swim = 0.f;
+	/** How far the whole pose sits below the actor (mesh units, cm): a bird afloat down to its water line, bobbing. */
+	float Sink = 0.f;
 	/** Where the folded wings and the lowered legs come from (Idle) and the tucked legs (Glide), sampled at 0. */
 	UAnimSequence* FoldSeq = nullptr;
 	UAnimSequence* TuckSeq = nullptr;
@@ -140,6 +151,10 @@ public:
 	float StreamerScale = 1.f;
 	FBirdWingPose Wings;
 	FBirdGrip Grip;
+	float Puff = 0.f;
+	float Duck = 0.f;
+	float Swim = 0.f;
+	float Sink = 0.f;
 	UPROPERTY(Transient) TObjectPtr<UAnimSequence> FoldSeq;
 	UPROPERTY(Transient) TObjectPtr<UAnimSequence> TuckSeq;
 

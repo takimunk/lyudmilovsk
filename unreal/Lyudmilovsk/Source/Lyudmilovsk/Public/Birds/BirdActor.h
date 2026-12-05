@@ -129,6 +129,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Bird")
 	void SetGrip(bool bOn, FVector AxisPoint, FVector Direction, float Radius, float Amount = 1.f);
 
+	/** What the weather has it doing (bird life's EWeathering, or the cold): Puff 0..1 fluffed up, the wings pressed to
+	 *  the fold; Duck 0..1 the head drawn down into the shoulders. Eased in and out by the body, shown while it stands. */
+	void SetWeathering(float Puff, float Duck) { PuffWant = FMath::Clamp(Puff, 0.f, 1.f); DuckWant = FMath::Clamp(Duck, 0.f, 1.f); }
+
+	/** Afloat: the legs tucked up, the body down to its water line (FloatDepth x the hip's height above the feet; the
+	 *  actor's origin on the water), a gentle paddling bob by its speed. Eased in and out (out of the water up the shore). */
+	void SetSwim(bool bOn, float FloatDepth = 0.8f) { bSwimWant = bOn; SwimDepth = FMath::Clamp(FloatDepth, 0.f, 1.5f); }
+
 	/** Where a foot bone is now (world), e.g. "toes_L", "toetip_R"; zero if there is no such bone. */
 	FVector GetBoneWorld(FName Bone) const;
 
@@ -190,6 +198,11 @@ private:
 	FVector GripPoint = FVector::ZeroVector, GripDir = FVector::YAxisVector;
 	float GripRadius = 1.f;
 	float GripAmount = 1.f;                      // how far the toes close (1 round the branch; less: partly, a guess)
+	float PuffWant = 0.f, DuckWant = 0.f, PuffShown = 0.f, DuckShown = 0.f;   // SetWeathering, eased (linear, shown smoothstepped)
+	bool bSwimWant = false;
+	float SwimDepth = 0.8f, SwimShown = 0.f, PaddlePhase = 0.f;
+	float HipCm = 0.f;                           // the hips above the feet in the bind pose (mesh units), from SetSpecies
+	void TickRest(UBirdAnimInstance* A, float DeltaSeconds);
 	float WingPoseAge = 1e3f;
 	void ApplyMorph();
 	float InFlap = 1.f, InFold = 0.f, InBank = 0.f, InPitch = 0.f;

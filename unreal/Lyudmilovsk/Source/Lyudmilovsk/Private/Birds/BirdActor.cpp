@@ -93,6 +93,18 @@ bool ABirdActor::SetSpecies(FName Id)
 		}
 	}
 	ApplyPlumage();
+	// the hips' height over the feet in the bind pose: how far a bird afloat sits down to its water line
+	{
+		const FReferenceSkeleton& Ref = Mesh->GetRefSkeleton();
+		const TArray<FTransform>& Pose = Ref.GetRefBonePose();
+		FTransform T = FTransform::Identity;
+		for (int32 I = Ref.FindBoneIndex(TEXT("thigh_L")); I != INDEX_NONE && Pose.IsValidIndex(I); I = Ref.GetParentIndex(I))
+		{
+			T = T * Pose[I];
+		}
+		const float Guess = Data.LengthCm * 0.12f;
+		HipCm = T.GetLocation().Z > 0.1 ? FMath::Min((float)T.GetLocation().Z, Data.LengthCm * 0.5f) : Guess;
+	}
 	if (UBirdAnimInstance* A = Anim())
 	{
 		A->FoldSeq = Clip(TEXT("Idle"));
@@ -790,6 +802,38 @@ void ABirdActor::Tick(float DeltaSeconds)
 	}
 	A->Look.NeckLift = bFirstPerson ? NeckLift : 0.f;
 	A->Look.NeckReach = CT.InverseTransformVector(NeckReach);
+	TickRest(A, DeltaSeconds);
+}
+
+void ABirdActor::TickRest(UBirdAnimInstance* A, float DeltaSeconds)
+{
+	// fluffed and hunched only while it stands about (a hop, a peck, a flight or the preen's own wing work sleek it again);
+	// it fluffs up over a couple of seconds and sleeks down a little quicker
+	const bool bStands = !bPlayer && (State == EBirdState::Perch || State == EBirdState::Look || State == EBirdState::Alert
+		|| State == EBirdState::Sleep || State == EBirdState::Call);
+	const float PuffTo = bStands ? PuffWant : 0.f;
+	const float DuckTo = bStands && State != EBirdState::Sleep && State != EBirdState::Alert ? DuckWant : 0.f;
+	PuffShown = FMath::FInterpConstantTo(PuffShown, PuffTo, DeltaSeconds, PuffTo > PuffShown ? 0.5f : 0.8f);
+	DuckShown = FMath::FInterpConstantTo(DuckShown, DuckTo, DeltaSeconds, DuckTo > DuckShown ? 0.7f : 1.2f);
+	// afloat: in over half a second (settling on the water after the landing's splash-down), out over 0.6 s as it walks
+	// up the shore (the body rising onto its legs instead of popping up a hand's breadth)
+	const bool bSwim = !bPlayer && bSwimWant && State != EBirdState::Takeoff && State != EBirdState::Fly && State != EBirdState::Glide;
+	SwimShown = FMath::FInterpConstantTo(SwimShown, bSwim ? 1.f : 0.f, DeltaSeconds, bSwim ? 2.f : 1.6f);
+	const float Swim = FMath::SmoothStep(0.f, 1.f, SwimShown);
+	float Sink = 0.f;
+	if (Swim > 1e-3f)
+	{
+		// the feet paddle faster the faster it goes: the body rises a little on each stroke
+		const float Speed = FMath::Min((float)Velocity.Size2D() * 0.01f, 1.5f);   // m/s
+		PaddlePhase += DeltaSeconds * (0.45f + 1.4f * Speed);
+		PaddlePhase -= FMath::FloorToFloat(PaddlePhase);
+		const float Bob = HipCm * (0.025f + 0.05f * FMath::Min(Speed / 0.6f, 1.f)) * FMath::Sin(2.f * PI * PaddlePhase);
+		Sink = (HipCm * SwimDepth + Bob) * Swim;
+	}
+	A->Puff = FMath::SmoothStep(0.f, 1.f, PuffShown);
+	A->Duck = FMath::SmoothStep(0.f, 1.f, DuckShown);
+	A->Swim = Swim;
+	A->Sink = Sink;
 }
 
 namespace
