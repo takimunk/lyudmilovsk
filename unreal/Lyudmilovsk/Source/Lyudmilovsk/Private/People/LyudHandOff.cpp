@@ -8,6 +8,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "HeroCharacter.h"
 #include "HeroReachComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -342,9 +343,12 @@ void ULyudHandOff::TickHeroGives(FGive& G, AHeroCharacter* Hero, float DeltaTime
 		if (!G.Body.IsValid())
 		{
 			// whom he is talking to (the quest's talk that took the thing is under way)
-			const UGameInstance* GI = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
-			const UNpcDialogueSubsystem* Talk = GI ? GI->GetSubsystem<UNpcDialogueSubsystem>() : nullptr;
-			G.Body = Talk ? const_cast<AActor*>(Talk->TalkingTo()) : nullptr;
+			G.Body = nullptr;
+			if (UWorld* W = GetWorld())
+			{
+				TActorIterator<ANpcTalkDirector> Talk(W);
+				G.Body = Talk ? const_cast<AActor*>((*Talk)->TalkingTo()) : nullptr;
+			}
 		}
 		AActor* Body = G.Body.Get();
 		const bool bShown = Body && !Body->IsHidden() && FVector::Dist2D(Body->GetActorLocation(), Hero->GetActorLocation()) < LyudHandOffImpl::NearCm;
