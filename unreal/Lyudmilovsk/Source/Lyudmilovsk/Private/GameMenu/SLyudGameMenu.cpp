@@ -478,9 +478,56 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 	Rows->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.gfx.window")),
-			[] { return LyudText::Get(LyudGraphics::Fullscreen() ? TEXT("ui.gfx.window.full") : TEXT("ui.gfx.window.windowed")); },
-			[](int32) { LyudGraphics::SetFullscreen(!LyudGraphics::Fullscreen()); },
+			[]
+			{
+				switch (LyudGraphics::WindowMode())
+				{
+				case LyudGraphics::EWindow::Windowed: return LyudText::Get(TEXT("ui.gfx.window.windowed"));
+				case LyudGraphics::EWindow::Exclusive: return LyudText::Get(TEXT("ui.gfx.window.exclusive"));
+				// "Fullscreen" where it is the only full screen (the Mac), "Borderless" next to exclusive and a resolution
+				default: return LyudText::Get(LyudGraphics::CanSetWindowSize() ? TEXT("ui.gfx.window.borderless") : TEXT("ui.gfx.window.full"));
+				}
+			},
+			[](int32 Dir)
+			{
+				// round the modes (two on the Mac and Linux, three on Windows)
+				const TArray<LyudGraphics::EWindow> Modes = LyudGraphics::WindowModes();
+				const int32 I = FMath::Max(0, Modes.IndexOfByKey(LyudGraphics::WindowMode()));
+				LyudGraphics::SetWindowMode(Modes[(I + (Dir < 0 ? Modes.Num() - 1 : 1)) % Modes.Num()]);
+			},
 			LyudGraphics::CanSetWindowMode() ? EVisibility::Visible : EVisibility::Collapsed)
+	];
+	// the screen resolution (desktops but the Mac): a window's size, exclusive fullscreen's display mode, or what a
+	// borderless window's TSR upscales to; the screen's own (a window: three quarters of it) first
+	Rows->AddSlot().AutoHeight()
+	[
+		MakeCycler(LyudText::Get(TEXT("ui.gfx.window_size")),
+			[]
+			{
+				const FIntPoint Size = LyudGraphics::WindowSize();
+				if (Size.Y > 0)
+				{
+					return LyudText::Get(TEXT("ui.gfx.window_size.value"), { FStringFormatArg(Size.X), FStringFormatArg(Size.Y) });
+				}
+				if (LyudGraphics::WindowMode() == LyudGraphics::EWindow::Windowed)
+				{
+					const FIntPoint Default = LyudGraphics::DefaultWindowedSize();
+					return LyudText::Get(TEXT("ui.gfx.window_size.default"), { FStringFormatArg(Default.X), FStringFormatArg(Default.Y) });
+				}
+				const FIntPoint Desktop = LyudGraphics::DesktopSize();
+				return LyudText::Get(TEXT("ui.gfx.window_size.desktop"), { FStringFormatArg(Desktop.X), FStringFormatArg(Desktop.Y) });
+			},
+			[](int32 Dir)
+			{
+				const TArray<FIntPoint> Sizes = LyudGraphics::WindowSizes(LyudGraphics::WindowMode());
+				const int32 I = FMath::Max(0, Sizes.IndexOfByKey(LyudGraphics::WindowSize()));
+				const int32 Next = FMath::Clamp(I + Dir, 0, Sizes.Num() - 1);
+				if (Next != I)
+				{
+					LyudGraphics::SetWindowSize(Sizes[Next]);
+				}
+			},
+			LyudGraphics::CanSetWindowSize() ? EVisibility::Visible : EVisibility::Collapsed)
 	];
 	Rows->AddSlot().AutoHeight()
 	[
@@ -546,7 +593,14 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 		.Text_Lambda([]
 		{
 			const FIntPoint Out = LyudGraphics::OutputSize();
+			const FIntPoint WindowPx = LyudGraphics::WindowPixels();
 			const float Share = LyudGraphics::ScreenPercentage() / 100.f;
+			if (Out != WindowPx)
+			{
+				// a borderless window at a lower screen resolution: TSR's output, then a spatial upscale to the window
+				return LyudText::Get(TEXT("ui.gfx.render_now_scaled"), { FStringFormatArg(FMath::RoundToInt(Out.X * Share)), FStringFormatArg(FMath::RoundToInt(Out.Y * Share)),
+					FStringFormatArg(Out.X), FStringFormatArg(Out.Y), FStringFormatArg(WindowPx.X), FStringFormatArg(WindowPx.Y) });
+			}
 			return LyudText::Get(TEXT("ui.gfx.render_now"), { FStringFormatArg(FMath::RoundToInt(Out.X * Share)), FStringFormatArg(FMath::RoundToInt(Out.Y * Share)), FStringFormatArg(Out.X), FStringFormatArg(Out.Y) });
 		})
 	];

@@ -55,8 +55,14 @@ namespace LyudGraphics
 	void SetResolution(int32 Percent);
 	/** The percent the game renders at now (Auto resolved for the window). */
 	float ScreenPercentage();
-	/** The game window's size in pixels (what the render is upscaled to). */
+	/**
+	 * What TSR upscales to, pixels: the game window's size, or less in a borderless window with a lower screen resolution
+	 * picked (r.SecondaryScreenPercentage.GameViewport: a cheap spatial upscale takes it the rest of the way). Auto's
+	 * resolution and TSR's history go by this.
+	 */
 	FIntPoint OutputSize();
+	/** The game window's (viewport's) own size, pixels. */
+	FIntPoint WindowPixels();
 	/** The GPU and the memory Auto goes by, for the page. */
 	FString MachineGpu();
 	int32 MachineMemoryGB();
@@ -66,10 +72,29 @@ namespace LyudGraphics
 	void SetFrameLimit(int32 Fps);
 	bool VSync();
 	void SetVSync(bool bOn);
-	/** The game's own window (not the editor's Play): fullscreen (borderless) or a window. */
+	/**
+	 * The game's own window (not the editor's Play): borderless at the screen's size, a window, or (Windows only) exclusive
+	 * fullscreen, which switches the display to the resolution picked.
+	 */
+	enum class EWindow : uint8 { Borderless, Windowed, Exclusive };
 	bool CanSetWindowMode();
-	bool Fullscreen();
-	void SetFullscreen(bool bOn);
+	/** The modes this platform offers, in the page's order. */
+	TArray<EWindow> WindowModes();
+	EWindow WindowMode();
+	void SetWindowMode(EWindow Mode);
+	/** "borderless", "windowed", "fullscreen" (the ini's and lyud.Gfx.Window's words). */
+	const TCHAR* WindowModeName(EWindow Mode);
+	/** A resolution can be picked for the window (desktops other than the Mac, in the game's own window). */
+	bool CanSetWindowSize();
+	/** The resolution picked; 0x0 the screen's own (borderless, exclusive) or three quarters of it (a window). */
+	FIntPoint WindowSize();
+	void SetWindowSize(FIntPoint Size);
+	/** The resolutions offered for a mode, 0x0 first: the display's modes at the screen's aspect (and, but for exclusive, common sizes), biggest first. */
+	TArray<FIntPoint> WindowSizes(EWindow Mode);
+	/** The primary screen's size, pixels (physical on a high-DPI screen when the game is DPI aware). */
+	FIntPoint DesktopSize();
+	/** The size a window takes for 0x0 (three quarters of the screen). */
+	FIntPoint DefaultWindowedSize();
 	/** Fewer frames while the game is in the background or under the menu. */
 	bool PowerSaving();
 	void SetPowerSaving(bool bOn);

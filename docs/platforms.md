@@ -14,6 +14,7 @@ source blockers B1-B5, W1-W2, L1-L2, M1-M5. See [graphics.md](graphics.md) for t
 | Fallback for an older GPU | none (Apple silicon only) | D3D11 (expected, not verified; `-dx11` always works) | Vulkan SM5 (`-sm5`) | n/a | n/a |
 | Textures | engine default | engine default (DXT/BC) | engine default (DXT/BC) | ASTC | ASTC only (ETC2 and DXT off) |
 | Graphics levels | `DefaultScalability.ini` | same | same | + `Config/IOS/IOSScalability.ini` | + `Config/Android/AndroidScalability.ini` |
+| Window (graphics page) | Fullscreen (borderless) or 3/4 window | Borderless, exclusive Fullscreen or Windowed, each with a screen resolution | Borderless or Windowed, each with a screen resolution | n/a | n/a |
 | Memory | Auto caps by RAM | Auto caps by RAM, video memory, integrated GPU | same as Windows | device profile; streaming pool 800 MB | device profile; pool 250-700 MB |
 | Id | | | | `com.takimunk.lyudmilovsk` (placeholder) | `com.takimunk.lyudmilovsk` (placeholder) |
 | Orientation | | | | landscape left/right | sensor landscape, fullscreen |
@@ -35,6 +36,13 @@ Lumen, VSM or Nanite variables, so on SM5 the engine's own fallbacks decide.
   message. Try one such machine (an Intel UHD 6xx/7xx laptop) before release. If it stops, either add
   `+D3D12TargetedShaderFormats=PCD3D_SM5` (D3D12 at SM5; the PCD3D_SM5 shaders are already cooked for D3D11) or ship a
   launcher option for `-dx11`. Non-ASCII install paths no longer break the simulations' file reads (W1, fixed 2026-12-05: they read through `FFileHelper`).
+- **Windows and Linux windows** (graphics.md, Window and screen resolution): never run. To check on a PC: the start
+  log line `Graphics: <mode> window WxH on a WxH screen, DPI scale ..` on a 4K laptop at 150% (expected 3840x2160,
+  1.50); Borderless at 1920x1080 shows "upscaled to 1920×1080" on the page and the GPU time drops (the game sets
+  `r.SecondaryScreenPercentage.GameViewport`; if the engine's game viewport ignored it the line would still say so
+  but nothing would get cheaper); exclusive Fullscreen at a lower mode and back, alt-tab out of it; a second
+  monitor; the list a Linux Vulkan driver gives (`lyud.Gfx.Window` prints it; the common sizes fill in when it
+  gives none).
 - **Linux**: Vulkan SM5 on an old Mesa; CEF for the hero's computer (L2).
 - **iOS, Android**: everything. The world holds ~17 GB on a Mac at Low, and a phone has 4-12 GB, so it would be
   killed for memory long before anything else is visible. There are no touch controls (M3). The simulations now

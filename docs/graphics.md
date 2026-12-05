@@ -12,8 +12,10 @@ page (F10 → Settings → Graphics). A level means the same thing everywhere: t
 | checks and measurements | `tools/check_scalability.py`, `tools/bench_gfx.sh`, `tools/bench.sh` |
 
 The settings are stored in `GameUserSettings.ini`, section `[Lyudmilovsk.Graphics]`: `Levels` (ten groups in the
-page's order), `Auto`, `Resolution`, `FrameLimit`, `VSync`, `PowerSaving`, `MotionBlur`, `Brightness`, `FieldOfView`, `DetectedGpu`. The game's own window (not
-the editor's Play) also keeps the engine's `UGameUserSettings` in step: levels, VSync, frame limit and window mode.
+page's order), `Auto`, `Resolution`, `FrameLimit`, `VSync`, `PowerSaving`, `MotionBlur`, `Brightness`, `FieldOfView`, `DetectedGpu`,
+`Window` (`borderless`, `windowed`, `fullscreen`; absent until the player picks one: the engine's own mode then) and
+`WindowSize` (`desktop` or `WxH`). The game's own window (not the editor's Play) also keeps the engine's
+`UGameUserSettings` in step: levels, VSync, frame limit, window mode and resolution.
 
 ## The page
 
@@ -22,8 +24,12 @@ the editor's Play) also keeps the engine's `UGameUserSettings` in step: levels, 
 - **Resolution**: Auto (by the level and the window, shown with the percentage it comes to now) or a fixed 50, 58,
   67, 75, 85 or 100% of the window.
 - **Frame limit**: 30, 60 (the default), 90, 120 or none. **VSync**: off by default.
-- **Window**: fullscreen (borderless, the screen's own size) or a window of three quarters of the screen. Only in
-  the game's own window on desktops; the editor's Play has the editor's.
+- **Window**: only in the game's own window on desktops; the editor's Play has the editor's. See [Window and
+  screen resolution](#window-and-screen-resolution).
+  - Mac: Fullscreen (borderless, the screen's own size) or a window of three quarters of the screen, as before.
+  - Windows: Borderless, Fullscreen (exclusive) or Windowed. Linux: Borderless or Windowed.
+- **Screen resolution** (Windows and Linux): Native / 3/4 of the screen, then the sizes at the screen's aspect,
+  biggest first. Borderless: what TSR upscales to; exclusive: the display mode; a window: its size.
 - **Power saving** (on by default): 30 fps while the menu is open over the paused world, 10 fps while the game's
   window is in the background or minimized (`lyud.Gfx.MenuFps`, `lyud.Gfx.BackgroundFps`).
 - **Motion blur** (on by default): off sets `r.MotionBlur.Amount` 0 by code over `DefaultEngine.ini`'s 0.15, and the
@@ -41,7 +47,8 @@ the editor's Play) also keeps the engine's `UGameUserSettings` in step: levels, 
 - **Details**: each of the ten groups on its own (View distance, Shadows, Global illumination, Reflections, Plants,
   Sky/sea/effects, Post process, Textures, Shading, Anti-aliasing). A press past either end changes nothing (Auto
   stays).
-- Below: the pixels drawn now for the window ("1440×810 for a 1920×1080 window") and the GPU and memory.
+- Below: the pixels drawn now for the window ("1440×810 for a 1920×1080 window"; with a lower borderless resolution
+  "1152×648, upscaled to 1920×1080 for a 3840×2160 screen") and the GPU and memory.
 
 ## The levels
 
@@ -294,11 +301,56 @@ A new install, or settings that came from another machine (`DetectedGpu` differs
 The log says what Auto saw off a Mac: `Graphics: Auto: level N (benchmark: shadows .., GI .., post ..), M MB video
 memory[, integrated]`. Auto runs again only when the GPU's name changes, so a machine that picked before keeps its levels.
 
+## Window and screen resolution
+
+Code: `LyudGraphics::WindowMode`, `WindowSizes`, `ApplyWindow`, `UpdateOutputScale` in `LyudGraphics.cpp`.
+
+| mode | window | TSR's output | screen resolution picks |
+|---|---|---|---|
+| Borderless (`EWindowMode::WindowedFullscreen`) | the screen's size | the size picked: the window x `r.SecondaryScreenPercentage.GameViewport` (set by code), then a spatial upscale to the window | Native, or a size at the screen's aspect below it |
+| Fullscreen, exclusive (`EWindowMode::Fullscreen`, Windows only) | the display switches to the mode picked | the window | Native, or a display mode (`RHIGetAvailableResolutions`) at the screen's aspect |
+| Windowed | the size picked | the window | 3/4 of the screen (default), or a size smaller than the screen both ways |
+| Mac | as before: borderless at the screen's size or a 3/4 window | the window | none |
+
+The list: the display's modes (`RHIGetAvailableResolutions`, asked once a run) and, but for exclusive, the common
+heights 720 .. 2880 at the screen's aspect (a driver that lists no modes still gets choices); within 2% of the
+screen's aspect, at least 720 tall, one per height. A stored size the screen no longer offers (another monitor)
+counts as Native / 3/4. Changing the mode keeps the size when the new mode offers it. In exclusive fullscreen the
+desktop reads as the mode the game switched to, so the screen's own size is then the biggest display mode.
+
+**Why borderless at a lower resolution.** TSR and everything after it (bloom, tonemapping, the UI composite) run at
+TSR's output size, not at the render resolution: a weak GPU in a 4K borderless window pays for a 3840x2160 output
+whatever the render share. Picking 1920x1080 there makes TSR output 1920x1080 and the engine's secondary upscale
+(cheap) takes it to the window; the HUD and menus stay sharp at the window's size. Exclusive fullscreen at 1080p does
+the same through the display's scaler, with the usual alt-tab cost.
+
+**Auto resolution goes by TSR's output.** The sqrt(1080 / height) rule and TSR's history use the output's height
+(`OutputSize`: the viewport x the secondary fraction), so a 4K screen at a 1080p borderless output gets 1080p's
+shares (Low 50%: 960x540), not 4K's (Low 40% of 4K: 1536x864); in exclusive fullscreen the viewport is the mode
+itself. The page's "rendering .. for .." line shows both sizes.
+
+**First start on a PC.** Nothing stored: the engine's default, borderless at the screen's size
+(`UGameUserSettings::GetDefaultWindowMode`; not seen on a PC). Auto picks the level; Auto resolution then follows the
+screen's height: a 4K desktop at Low renders 40% (1536x864) and at Medium 50% (1920x1080), TSR upscaling to 4K;
+1440p at Low 43%, Medium 50%. That keeps the render cost down but not TSR's 4K output: a weak GPU on a desktop above
+1440p is better off at Borderless 1920x1080 (or 2560x1440), which the player picks on the page; the game does not
+pick it on its own.
+
+**High-DPI screens (Windows).** The game sets nothing: the engine's default makes a Windows game process DPI aware,
+so a 4K laptop at 150% scaling reports its 3840x2160 pixels (`UGameUserSettings::GetDesktopResolution`, physical),
+borderless is 3840x2160, the 3/4 window 2880x1620 pixels (three quarters of the screen, as on a Mac), and Auto goes
+by 2160. If the process were not DPI aware (an engine change, `-nohighdpi`), Windows would report 2560x1440 and
+stretch the window: every size the game uses comes from the same report, so the window still covers 3/4 of the
+screen and Auto goes by 1440, only blurrier. `bAllowHighDPIInGameMode` (UserInterfaceSettings) and `r.HiDPI` are not
+set by the project. The start log says which it is: `Graphics: borderless window 3840x2160 on a 3840x2160 screen, DPI
+scale 1.50` (`lyud.Gfx` prints `window .. screen .. dpi .. output ..` too). Not verified on a PC.
+
 ## Render resolution and TSR's history
 
 Auto renders at the level's share of a 1080p window and, in taller windows, at that share x sqrt(1080 / height)
 (`lyud.Gfx.AutoResolution.RefHeight`): the pixels drawn grow with the window's height, not with its area. At least
-40% at Low, 50% above it; Cinematic always 100%. TSR upscales to the window.
+40% at Low, 50% above it; Cinematic always 100%. TSR upscales to the window (to the screen resolution picked for
+a borderless window, whose height is then the one the rule uses: see above).
 
 | window | Low | Medium | High | Epic | Epic, TSR history |
 |---|---|---|---|---|---|
@@ -387,6 +439,8 @@ before any game code, so on such a machine add `-dx11` (Windows) or `-sm5` (Linu
 | `lyud.Gfx.Group <group> <0..4>` | one group: `view_distance shadow gi reflection foliage effects post_process texture shading anti_aliasing` |
 | `lyud.Gfx.Resolution 0` / `30..100` | Auto or a fixed share |
 | `lyud.Gfx.FrameLimit <fps>` | 0 is none |
+| `lyud.Gfx.Window borderless` / `windowed` / `fullscreen` | the window as the page sets it (`fullscreen` is exclusive, Windows only); without an argument lists the modes and the resolutions offered now |
+| `lyud.Gfx.WindowSize desktop` / `WxH` | the screen resolution (Windows, Linux); only a size `lyud.Gfx.Window` lists takes |
 | `lyud.Gfx.MotionBlur 0` / `1` | motion blur off or on |
 | `lyud.Gfx.Brightness -4..4` | brightness (display gamma 2.2 + 0.1 a step) |
 | `lyud.Gfx.Fov 0` / `60..120` | the hero's field of view; 0 is the hero's own (90) |
