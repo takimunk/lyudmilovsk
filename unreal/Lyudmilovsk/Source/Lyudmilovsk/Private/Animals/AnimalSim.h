@@ -383,6 +383,7 @@ namespace LyudAnimals
 		float PurrTimer = 0.f;
 		float HopLeft = 0.f;        // s left of a hop down off the lap (Move flies it from HopFrom to HopTo in an arc)
 		V3 HopFrom, HopTo;
+		float HopYaw = 0.f;         // the way it faced when its hop up onto the lap began
 
 		// pets (AnimalPetsSim.cpp)
 		EPet Pet = EPet::None;

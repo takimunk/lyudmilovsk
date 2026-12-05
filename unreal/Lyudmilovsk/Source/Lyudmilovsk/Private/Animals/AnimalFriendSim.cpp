@@ -1157,6 +1157,7 @@ namespace LyudAnimals
 				A.Friend = EFriend::OnLap;
 				A.FriendTime = 0.f;
 				A.WaitPos = A.Pos;
+				A.HopYaw = A.Yaw;
 				A.Speed = 0.f;
 				A.Vel = V3();
 				A.PurrTimer = 1.5f;
@@ -1181,8 +1182,12 @@ namespace LyudAnimals
 			const float K = FrClamp01((T - 0.4f) / 0.6f);
 			float Turn = std::fmod(Across - Hop, 2.f * FrPi);
 			Turn = Turn > FrPi ? Turn - 2.f * FrPi : (Turn < -FrPi ? Turn + 2.f * FrPi : Turn);
-			A.Yaw = Hop + Turn * (K * K * (3.f - 2.f * K));
-			A.Yaw = A.Yaw > FrPi ? A.Yaw - 2.f * FrPi : (A.Yaw < -FrPi ? A.Yaw + 2.f * FrPi : A.Yaw);
+			// and to the lap first, from the way it came (it swung round to face the lap in the first frame of the hop: up
+			// to half a turn when it came up to the spot from behind the bench)
+			const float J = FrClamp01(T / 0.35f);
+			const float Face = FrWrap(Hop - A.HopYaw) * (J * J * (3.f - 2.f * J));
+			A.Yaw = A.HopYaw + Face + Turn * (K * K * (3.f - 2.f * K));
+			A.Yaw = FrWrap(A.Yaw);
 			A.bLook = false;
 			return true;
 		}

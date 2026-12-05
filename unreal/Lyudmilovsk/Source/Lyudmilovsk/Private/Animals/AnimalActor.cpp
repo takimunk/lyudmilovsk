@@ -689,9 +689,18 @@ void AAnimalActor::UpdateClip(float BlendTime)
 void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, float RollDeg, bool bFar)
 {
 	const float Dt = GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f;
-	if (!LyudMotion::Smooth() || !bPlaced || Dt <= 0.f || FVector::DistSquared(ShownPos, Location) > 400.0 * 400.0)
+	const bool bFar4m = FVector::DistSquared(ShownPos, Location) > 400.0 * 400.0;
+	if (LyudMotion::Smooth() && bPlaced && Dt <= 0.f && !bFar4m)
 	{
-		const bool bFresh = !bPlaced;
+		// no time went by (a paused or stepped world): the body stays where it is shown (snapping it onto its life's place
+		// threw it the springs' lag, a few cm, and dropped their speeds)
+		return;
+	}
+	if (!LyudMotion::Smooth() || !bPlaced || Dt <= 0.f || bFar4m)
+	{
+		// a body shown anew or put somewhere else (a load, a teleport, a catch-up out of sight): the gait goes by its
+		// life's speed till its own is known (the old one kept a trot going on the spot for a moment)
+		const bool bFresh = !bPlaced || bFar4m;
 		bPlaced = true;
 		ShownPos = Location;
 		ShownVel = FVector::ZeroVector;

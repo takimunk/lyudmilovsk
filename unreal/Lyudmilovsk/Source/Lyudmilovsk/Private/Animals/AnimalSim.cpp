@@ -2656,7 +2656,8 @@ namespace LyudAnimals
 				A.Center = A.Pos;
 				const V3 ToTrunk = (Want - A.Pos).Flat();
 				const float Off = ToTrunk.Len2D();
-				A.GoalPos = Off > ClimbHold ? A.Pos + ToTrunk * ((Off - ClimbHold) / Off) : A.Pos;
+				// (from nearer than that it backs out to it: one that ran right up to the middle climbed inside the trunk)
+				A.GoalPos = Off > 0.01f ? A.Pos + ToTrunk * ((Off - ClimbHold) / Off) : A.Pos;
 				SetAct(A, EAct::Climb, 1.1f + A.UpTo * 0.15f);
 				Emit(EEvent::Climb, A, A.Target);
 				return;
