@@ -330,7 +330,8 @@ bool ALyudDinerDish::StartEating()
 		{
 			return false;
 		}
-		Inv->Add(Def.Item);
+		// (no "get": it was got when bought, and the hand eating it to the end reports its one "use" and "eat")
+		Inv->Add(Def.Item, 1, false);
 		if (Left < 1.f)
 		{
 			Inv->Started.Add(Def.Item, Left);
@@ -340,7 +341,7 @@ bool ALyudDinerDish::StartEating()
 			const FLyudItemDef* ID = ULyudInventory::FindDef(Def.Item);
 			UE_LOG(LogTemp, Warning, TEXT("DINERTEST hand: %s not taken (count %d, kind %d, hand %d)"), *Def.Item.ToString(), Inv->Count(Def.Item),
 				ID ? (int32)ID->Kind : -1, ULyudHandUse::Get(this) ? 1 : 0);
-			Inv->Remove(Def.Item);
+			Inv->Remove(Def.Item, 1, false);
 			return false;
 		}
 		Left = 0.f;
@@ -358,8 +359,8 @@ bool ALyudDinerDish::StartEating()
 	M.Amount = Left;
 	M.SmallBite = Def.SmallBite;
 	M.BigBite = Def.BigBite;
-	// the order took it out of the pocket (ALyudDiner::OnBought: ULyudInventory::Remove reported its "use")
-	M.bReportUse = false;
+	// the order took it out of the pocket without a "use" (ALyudDiner::OnBought): the plate emptied is its one "use" and "eat"
+	M.bReportUse = true;
 	const LyudDiner::FVesselSize V = LyudDiner::Vessel(Def.Dish);
 	if (IsCup())
 	{
@@ -894,10 +895,11 @@ void ALyudDiner::OnBought(FName Item, int32 Count)
 	{
 		return;
 	}
-	// not into the pocket: the waitress brings it on a plate in a few seconds
+	// not into the pocket: the waitress brings it on a plate in a few seconds. Bought ("get") is all that happened: no "use"
+	// here, the plate emptied (or the hand-held dish eaten up) reports it, once
 	if (ULyudInventory* Inv = ULyudInventory::Get(this))
 	{
-		Inv->Remove(Item, Count);
+		Inv->Remove(Item, Count, false);
 	}
 	for (int32 I = 0; I < Count; ++I)
 	{
@@ -953,7 +955,7 @@ void ALyudDiner::Tick(float DeltaTime)
 		{
 			// every place on the counter is taken (or the plate couldn't be set down): back into the pocket it was bought
 			// into (OnBought took it out), not lost
-			Inv->Add(P.Item);
+			Inv->Add(P.Item, 1, false);
 			UE_LOG(LogTemp, Display, TEXT("DINERTEST no free place for %s: into the pocket"), *P.Item.ToString());
 		}
 	}

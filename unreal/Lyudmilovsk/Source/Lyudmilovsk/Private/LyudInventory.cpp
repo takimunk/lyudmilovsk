@@ -551,18 +551,21 @@ void ULyudInventory::Reset()
 	OnChanged.Broadcast();
 }
 
-void ULyudInventory::Add(FName Id, int32 N)
+void ULyudInventory::Add(FName Id, int32 N, bool bReport)
 {
 	if (N > 0)
 	{
 		Counts.FindOrAdd(Id) += N;
 		OnChanged.Broadcast();
 		OnAdded.Broadcast(Id, N);
-		ULyudQuests::Notify(this, TEXT("get"), Id.ToString(), N);
+		if (bReport)
+		{
+			ULyudQuests::Notify(this, TEXT("get"), Id.ToString(), N);
+		}
 	}
 }
 
-bool ULyudInventory::Remove(FName Id, int32 N)
+bool ULyudInventory::Remove(FName Id, int32 N, bool bReport)
 {
 	int32* C = Counts.Find(Id);
 	if (!C || *C < N)
@@ -581,7 +584,10 @@ bool ULyudInventory::Remove(FName Id, int32 N)
 		Worn.Remove(Id);
 	}
 	OnChanged.Broadcast();
-	ULyudQuests::Notify(this, TEXT("use"), Id.ToString(), N);
+	if (bReport)
+	{
+		ULyudQuests::Notify(this, TEXT("use"), Id.ToString(), N);
+	}
 	return true;
 }
 
