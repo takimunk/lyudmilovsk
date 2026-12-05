@@ -1011,9 +1011,19 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		{
 			continue;
 		}
-		if (C.State == LT::ECabinState::Depot)
+		if (CabinParked.Num() != Cabins.Num()) CabinParked.Init(-1, Cabins.Num());
+		if (C.State != LT::ECabinState::Depot)
+		{
+			CabinParked[I] = -1;
+		}
+		if (C.State == LT::ECabinState::Depot && CabinParked[I] == C.DepotSlot)
+		{
+			// standing in its depot slot since it was put there: nothing to move (all night, every parked cabin)
+		}
+		else if (C.State == LT::ECabinState::Depot)
 		{
 			// parked in a row on the depot's storage rail
+			CabinParked[I] = C.DepotSlot;
 			const LT::FLine& Ln = Net->Lines[C.Line];
 			const FLyudBuiltStation* B = Cableway && Cableway->Built.IsValidIndex(Ln.Depot) ? &Cableway->Built[Ln.Depot] : nullptr;
 			const int32 K = B ? B->DeckLines.Find(C.Line) : INDEX_NONE;

@@ -197,6 +197,8 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<ALyudCabin>> Cabins;
 	/** Seconds each cabin has gone undriven: far ones are moved a few times a second, not every frame. */
 	TArray<float> CabinUndriven;
+	/** The depot slot each cabin was last put in (-1: not parked there): a parked cabin is placed once, not every frame. */
+	TArray<int32> CabinParked;
 	TSharedPtr<SLyudTransitScreen> Screen;
 	int32 ScreenStation = -1;
 	int32 RidingCabin = -1;
