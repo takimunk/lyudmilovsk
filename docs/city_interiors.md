@@ -322,6 +322,9 @@ the stations, the regulars and dance partners, the cruise programme, the texts' 
 * which of how many it is (a piece the game's code gives: the photographs, the kites, the telescope): «? — № 5 из 8»
   (`city.coll.page.nth`), so the found names around it say what kind of thing is missing.
 
+The clues are in `tools/city/content/strings/coll_hints.json`; `python3 interiors.py --list-bare` prints the pieces that
+still fall to the bare number (set, piece, N/M, name).
+
 Checks: `tools/citysim/rewardchecks.h` (each of the sets one stamp short pays nothing and pays itself once at the last;
 the words in three languages; the paper's price over the month; the save; the page's order), `quest_audit.py` (0 errors:
 a set given by code or by the tournaments is marked `by`, an event the code sends by name is known from the source).
