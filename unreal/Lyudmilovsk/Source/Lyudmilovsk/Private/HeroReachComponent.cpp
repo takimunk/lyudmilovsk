@@ -33,7 +33,10 @@ namespace
 	bool HoldDiffers(const FHeroHoldPose& A, const FHeroHoldPose& B)
 	{
 		return FVector::DistSquared(A.Pos, B.Pos) > 4.0 || FVector::DotProduct(A.FingerDir.GetSafeNormal(), B.FingerDir.GetSafeNormal()) < 0.995
-			|| FVector::DotProduct(A.PalmNormal.GetSafeNormal(), B.PalmNormal.GetSafeNormal()) < 0.995 || FMath::Abs(A.Curl - B.Curl) > 0.05f;
+			|| FVector::DotProduct(A.PalmNormal.GetSafeNormal(), B.PalmNormal.GetSafeNormal()) < 0.995 || FMath::Abs(A.Curl - B.Curl) > 0.05f
+			// the left fist alone (a stunt kite's other handle taken up or let go: the same right-hand pose) is a switch too, or
+			// the left fingers snapped shut or open in one frame
+			|| FMath::Abs(A.LeftFist - B.LeftFist) > 0.05f;
 	}
 }
 
