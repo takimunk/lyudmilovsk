@@ -59,5 +59,9 @@ private:
 	bool bWarning = false;
 	float WarnTime = 0.f;
 	float Barrier = 0.f;
+	/** The eased barrier last put on the arms (Setup leaves them up: 0). */
+	float AppliedArm = 0.f;
+	/** The lamps' last sent state (bit 0 A lit, 1 B lit, 2 warning; -1 none yet). */
+	int32 AppliedLamps = -1;
 	float TestUntil = 0.f;
 };
