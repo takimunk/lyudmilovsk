@@ -149,8 +149,8 @@ void ULyudShipPoker::AfterLoad()
 void ULyudShipPoker::BeforeSave()
 {
 	const bool bOnTable = Stage == EStage::Play && !bSettled && bRoubles && Table->NumSeats() > 0;
-	// a hand in play does not outlive the load either: what he had put into its pot is his again
-	const int32 InPot = bOnTable && LyudPokerImpl::HandInPlay(*Table) && Table->Seats[0].bIn ? Table->Seats[0].Total : 0;
+	// a hand in play does not outlive the load either: what he had put into its pot is his again (not once folded: that was lost)
+	const int32 InPot = bOnTable && LyudPokerImpl::HandInPlay(*Table) && Table->Seats[0].Live() ? Table->Seats[0].Total : 0;
 	SavedStake = bOnTable ? FMath::Max(0, Table->Seats[0].Stack + InPot) : 0;
 }
 
