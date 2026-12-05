@@ -276,8 +276,9 @@ private:
 	mutable FLyudSeaSample SampleMemo;
 	mutable FVector SampleMemoAt = FVector::ZeroVector;
 	mutable float SampleMemoSeaZ = 0.f;
-	mutable uint64 SampleMemoFrame = 0;
-	void ForgetSample() { SampleMemoFrame = 0; }
+	mutable uint64 SampleMemoFrame = MAX_uint64;
+	/** (Not 0: GFrameCounter starts at 0, and a memo of a default sample would answer a first-frame ask at the origin.) */
+	void ForgetSample() { SampleMemoFrame = MAX_uint64; }
 	float HsCapM = 0.f;
 	float HsCapWind = -1.f;
 
