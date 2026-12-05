@@ -2616,11 +2616,16 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 		static const FHeroHoldPose LineHold = LinePose();
 		LineReach->SetHold(LineHold);
 	}
-	else if (bLineHold && LineReach)
+	else if (bLineHold)
 	{
-		LineReach->ClearHold();
+		// on the hand it was set on (the pawn now may be a bird, or nobody)
+		if (UHeroReachComponent* Was = LineHoldReach.Get())
+		{
+			Was->ClearHold();
+		}
 	}
 	bLineHold = bWantLine;
+	LineHoldReach = bWantLine ? LineReach : nullptr;
 	if (bHadPrompt && !bRescuePrompt && SayLeft <= 0.f)
 	{
 		// away from the line: the kite's own prompt again, or none
