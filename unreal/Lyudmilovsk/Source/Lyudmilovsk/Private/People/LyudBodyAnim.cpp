@@ -654,10 +654,7 @@ void ULyudBodyAnimInstance::ResetForNewPerson()
 	GestureWant = FLyudGesturePose();
 	GestureNow = FLyudGesturePose();
 	BikePose = FBikeRiderPose();       // a cook's pan grip, a rider's bars: the next person's hands are their own
-	if (Gamepad)
-	{
-		Gamepad->SetVisibility(false);  // the last one's game: shown again only by the gamepad loop playing (UpdateGamepad)
-	}
+	ForgetComputer();
 	for (int32 S = 0; S < 2; S++)
 	{
 		FistUntil[S] = -1.f;
@@ -767,6 +764,18 @@ FName ULyudBodyAnimInstance::StyleOfClip(const FString& Clip)
 		return TEXT("Idle");
 	}
 	return TEXT("Gamer");                                    // KeyboardMouse, Stream
+}
+
+void ULyudBodyAnimInstance::ForgetComputer()
+{
+	// the last one's style and clip: else UpdateGamepad still saw PC_Gamepad playing and gave the next one a gamepad
+	PcStyle = NAME_None;
+	PcClip = NAME_None;
+	PcUntil = 0.f;
+	if (Gamepad && Gamepad->IsVisible())
+	{
+		Gamepad->SetVisibility(false);  // shown again only by the gamepad loop playing (UpdateGamepad)
+	}
 }
 
 void ULyudBodyAnimInstance::SetComputer(FName Style)

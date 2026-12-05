@@ -2634,6 +2634,10 @@ void ANpcBody::ForgetPose()
 	SkateLean = 0.f;
 	ChatterUntil = 0.f;
 	bPoseFresh = true;
+	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
+	{
+		Anim->ForgetComputer();
+	}
 }
 
 bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
