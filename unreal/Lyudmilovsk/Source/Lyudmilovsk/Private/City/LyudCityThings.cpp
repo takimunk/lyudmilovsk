@@ -2030,9 +2030,33 @@ void ULyudCityThings::CollectionViews(TArray<FCollectionView>& Out) const
 		V.Reward = Row.Of->Reward.Any() ? LyudText::Get(LyudCityThingsImpl::Str(Row.Of->Reward.Name)) : FText::GetEmpty();
 		V.Got = Row.Got;
 		V.bRewarded = Row.bRewarded;
-		for (const bool bHas : Row.Slots)
+		const int32 PieceCount = (int32)Row.Slots.size();
+		for (int32 PieceAt = 0; PieceAt < PieceCount; ++PieceAt)
 		{
+			const bool bHas = Row.Slots[(size_t)PieceAt];
 			V.Slots.Add(bHas);
+			// found: its name; not yet: its clue, else where the thing that gives it stands, else "? — no. n of m"
+			const size_t PieceIdx = (size_t)PieceAt;
+			const std::string NameKey = PieceIdx < Row.Of->Names.size() ? Row.Of->Names[PieceIdx] : std::string();
+			const std::string HintKey = PieceIdx < Row.Of->Hints.size() ? Row.Of->Hints[PieceIdx] : std::string();
+			const std::string WherePlot = PieceIdx < Row.Of->Where.size() ? Row.Of->Where[PieceIdx] : std::string();
+			if (bHas)
+			{
+				V.Labels.Add(!NameKey.empty() ? LyudText::Get(LyudCityThingsImpl::Str(NameKey))
+					: FText::FromString(PieceIdx < Row.Of->Pieces.size() ? LyudCityThingsImpl::Str(Row.Of->Pieces[PieceIdx]) : FString()));
+			}
+			else if (!HintKey.empty())
+			{
+				V.Labels.Add(LyudText::Get(TEXT("city.coll.page.clue"), { FStringFormatArg(LyudText::Get(LyudCityThingsImpl::Str(HintKey)).ToString()) }));
+			}
+			else if (!WherePlot.empty())
+			{
+				V.Labels.Add(LyudText::Get(TEXT("city.coll.page.where"), { FStringFormatArg(PlotName(LyudCityThingsImpl::Str(WherePlot))) }));
+			}
+			else
+			{
+				V.Labels.Add(LyudText::Get(TEXT("city.coll.page.nth"), { FStringFormatArg(PieceAt + 1), FStringFormatArg(PieceCount) }));
+			}
 		}
 		if (Row.bRewarded && !Row.Of->Reward.Free.empty())
 		{

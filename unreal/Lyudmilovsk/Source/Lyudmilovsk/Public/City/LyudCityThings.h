@@ -194,6 +194,9 @@ public:
 		FText Reward;
 		/** Its slots in the data's order: filled or empty. */
 		TArray<bool> Slots;
+		/** Beside each slot (docs/city_interiors.md "Piece names"): the piece's name once he has it, else its hint (its clue,
+		 *  where to look, or which of how many it is). */
+		TArray<FText> Labels;
 		int32 Got = 0;
 		bool bRewarded = false;
 		/** Days left of a reward that makes a good free (0: none, or over). */

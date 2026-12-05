@@ -420,6 +420,66 @@
   "en": "Winter joys",
   "ja": "冬の楽しみ"
  },
+ "city.coll.winter.first_glide": {
+  "ru": "Первый накат на коньках",
+  "en": "The first glide on skates",
+  "ja": "スケートの初滑り"
+ },
+ "city.coll.winter.long_glide": {
+  "ru": "Долгий накат",
+  "en": "A long glide",
+  "ja": "長い滑走"
+ },
+ "city.coll.winter.fell_on_ice": {
+  "ru": "Падение на льду",
+  "en": "A fall on the ice",
+  "ja": "氷の上で転ぶ"
+ },
+ "city.coll.winter.steam": {
+  "ru": "Пар в бане",
+  "en": "Steam in the banya",
+  "ja": "サウナの蒸気"
+ },
+ "city.coll.winter.venik": {
+  "ru": "Веник в бане",
+  "en": "The birch whisk in the banya",
+  "ja": "サウナの白樺の束"
+ },
+ "city.coll.winter.snow_roll": {
+  "ru": "Валяние в снегу",
+  "en": "A roll in the snow",
+  "ja": "雪の上を転がる"
+ },
+ "city.coll.winter.ice_hole": {
+  "ru": "Прорубь",
+  "en": "The ice hole",
+  "ja": "氷の穴"
+ },
+ "city.coll.winter.three_rounds": {
+  "ru": "Три захода в парную",
+  "en": "Three rounds in the steam room",
+  "ja": "サウナ三回"
+ },
+ "city.coll.winter.walrus_club": {
+  "ru": "Заплыв с клубом моржей",
+  "en": "A swim with the walrus club",
+  "ja": "寒中水泳クラブと泳ぐ"
+ },
+ "city.coll.winter.new_year_swim": {
+  "ru": "Новогодний заплыв",
+  "en": "The New Year swim",
+  "ja": "新年の寒中水泳"
+ },
+ "city.coll.winter.snowball_fight": {
+  "ru": "Игра в снежки",
+  "en": "A snowball fight",
+  "ja": "雪合戦"
+ },
+ "city.coll.winter.snowman": {
+  "ru": "Снеговик",
+  "en": "A snowman",
+  "ja": "雪だるま"
+ },
  "dev.tp.winter.rink": {
   "ru": "Каток на пруду в парке",
   "en": "The park pond's rink",

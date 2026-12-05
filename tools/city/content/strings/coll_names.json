@@ -1,0 +1,1758 @@
+{
+ "_doc": "The diary's collection pages (docs/city_interiors.md \"Piece names\"): what a piece not found yet shows, and the names of the pieces no other string names (city.coll.<set>.<piece>).",
+ "city.coll.page.nth": {
+  "ru": "? — № {0} из {1}",
+  "en": "? — no. {0} of {1}",
+  "ja": "？ — {1}個中{0}番目"
+ },
+ "city.coll.page.where": {
+  "ru": "? — ищи: {0}",
+  "en": "? — look in: {0}",
+  "ja": "？ — 手がかり:{0}"
+ },
+ "city.coll.page.clue": {
+  "ru": "? — {0}",
+  "en": "? — {0}",
+  "ja": "？ — {0}"
+ },
+ "city.coll.page.more": {
+  "ru": "{0} (дальше)",
+  "en": "{0} (continued)",
+  "ja": "{0}(続き)"
+ },
+ "city.coll.staff.cog": {
+  "ru": "Вахтёр «Шестерни»",
+  "en": "The Cog's porter",
+  "ja": "「歯車」の守衛"
+ },
+ "city.coll.staff.fair": {
+  "ru": "Ярмарочный зазывала",
+  "en": "The fair's barker",
+  "ja": "市の呼び込み"
+ },
+ "city.coll.staff.hall": {
+  "ru": "Завхоз «Сводов»",
+  "en": "The Vaults' caretaker",
+  "ja": "「ヴォールト」の管理人"
+ },
+ "city.coll.staff.news": {
+  "ru": "Газетчица",
+  "en": "The newspaper seller",
+  "ja": "新聞売り"
+ },
+ "city.coll.staff.sana": {
+  "ru": "Сестра-хозяйка санатория",
+  "en": "The sanatorium's housekeeper",
+  "ja": "療養所の寮母"
+ },
+ "city.coll.staff.cable": {
+  "ru": "Дежурная канатки",
+  "en": "The cable car's attendant",
+  "ja": "ロープウェイの係員"
+ },
+ "city.coll.staff.cloak": {
+  "ru": "Гардеробщица",
+  "en": "The cloakroom attendant",
+  "ja": "クロークの係"
+ },
+ "city.coll.staff.sport": {
+  "ru": "Тренер спорткомплекса",
+  "en": "The sports hall's coach",
+  "ja": "体育館のコーチ"
+ },
+ "city.coll.staff.stall": {
+  "ru": "Продавец наживки",
+  "en": "The bait seller",
+  "ja": "釣り餌売り"
+ },
+ "city.coll.staff.store": {
+  "ru": "Продавщица универмага",
+  "en": "The store's shop assistant",
+  "ja": "百貨店の店員"
+ },
+ "city.coll.staff.buffet": {
+  "ru": "Буфетчица",
+  "en": "The buffet lady",
+  "ja": "食堂のおばさん"
+ },
+ "city.coll.staff.clinic": {
+  "ru": "Регистратор поликлиники",
+  "en": "The clinic's receptionist",
+  "ja": "診療所の受付"
+ },
+ "city.coll.staff.keeper": {
+  "ru": "Смотритель маяка",
+  "en": "The lighthouse keeper",
+  "ja": "灯台守"
+ },
+ "city.coll.staff.market": {
+  "ru": "Хозяйка рынка",
+  "en": "The market's manager",
+  "ja": "市場の管理人"
+ },
+ "city.coll.staff.repair": {
+  "ru": "Часовщик из ремонта",
+  "en": "The repair shop's watchmaker",
+  "ja": "修理屋の時計職人"
+ },
+ "city.coll.staff.flowers": {
+  "ru": "Цветочница",
+  "en": "The flower seller",
+  "ja": "花売り"
+ },
+ "city.coll.staff.library": {
+  "ru": "Библиотекарша",
+  "en": "The librarian",
+  "ja": "図書館司書"
+ },
+ "city.coll.staff.seagull": {
+  "ru": "Буфетчик «Чайки»",
+  "en": "The Seagull's barman",
+  "ja": "「かもめ」のバーテン"
+ },
+ "city.coll.staff.tarelka": {
+  "ru": "Официантка «Тарелки»",
+  "en": "The Saucer's waitress",
+  "ja": "「皿」のウェイトレス"
+ },
+ "city.coll.staff.tobacco": {
+  "ru": "Киоскёр табачного",
+  "en": "The tobacco kiosk man",
+  "ja": "たばこ売店の主人"
+ },
+ "city.coll.staff.icecream": {
+  "ru": "Мороженщица",
+  "en": "The ice-cream seller",
+  "ja": "アイス売り"
+ },
+ "city.coll.staff.souvenir": {
+  "ru": "Продавщица сувениров",
+  "en": "The souvenir seller",
+  "ja": "土産物屋の店員"
+ },
+ "city.coll.staff.lifeguard": {
+  "ru": "Спасатель",
+  "en": "The lifeguard",
+  "ja": "ライフガード"
+ },
+ "city.coll.films.1": {
+  "ru": "«Человек, который ждал маяк»",
+  "en": "\"The Man Who Waited for a Lighthouse\"",
+  "ja": "『灯台を待った男』"
+ },
+ "city.coll.films.2": {
+  "ru": "«Шляпа улетела»",
+  "en": "\"The Hat Flew Off\"",
+  "ja": "『帽子が飛んだ』"
+ },
+ "city.coll.films.3": {
+  "ru": "Киножурнал «Солнце — наш дом»",
+  "en": "Newsreel \"The Sun Is Our Home\"",
+  "ja": "ニュース映画『太陽はわが家』"
+ },
+ "city.coll.films.4": {
+  "ru": "Немое кино с тапёром",
+  "en": "A silent film with a pianist",
+  "ja": "ピアノ伴奏の無声映画"
+ },
+ "city.coll.films.fri_d": {
+  "ru": "«Мяч у стены»",
+  "en": "\"The Ball Against the Wall\"",
+  "ja": "『壁打ちの球』"
+ },
+ "city.coll.films.fri_e": {
+  "ru": "«Вечера на пристани»",
+  "en": "\"Evenings on the Pier\"",
+  "ja": "『桟橋の夕べ』"
+ },
+ "city.coll.films.mon_d": {
+  "ru": "«Неделя без шляпы»",
+  "en": "\"A Week Without a Hat\"",
+  "ja": "『帽子のない一週間』"
+ },
+ "city.coll.films.mon_e": {
+  "ru": "«Новый огонь на мысу»",
+  "en": "\"A New Light on the Cape\"",
+  "ja": "『岬の新しい灯』"
+ },
+ "city.coll.films.sat_d": {
+  "ru": "«Пропажа на причале»",
+  "en": "\"Missing on the Quay\"",
+  "ja": "『波止場の消失事件』"
+ },
+ "city.coll.films.sat_e": {
+  "ru": "«Киномеханик»",
+  "en": "\"The Projectionist\"",
+  "ja": "『映写技師』"
+ },
+ "city.coll.films.sun_d": {
+  "ru": "«Ёжик в кабине»",
+  "en": "\"The Hedgehog in the Cabin\"",
+  "ja": "『ゴンドラのハリネズミ』"
+ },
+ "city.coll.films.sun_e": {
+  "ru": "«Тишина в зале»",
+  "en": "\"Silence in the Hall\"",
+  "ja": "『客席の静けさ』"
+ },
+ "city.coll.films.thu_d": {
+  "ru": "«Один арбуз на троих»",
+  "en": "\"One Melon for Three\"",
+  "ja": "『三人でスイカ一つ』"
+ },
+ "city.coll.films.thu_e": {
+  "ru": "«Позывной, которого нет»",
+  "en": "\"The Call Sign That Isn't\"",
+  "ja": "『存在しないコールサイン』"
+ },
+ "city.coll.films.tue_d": {
+  "ru": "«Как строили город»",
+  "en": "\"Building the Town\"",
+  "ja": "『町ができるまで』"
+ },
+ "city.coll.films.tue_e": {
+  "ru": "«Последняя кабина»",
+  "en": "\"The Last Cabin\"",
+  "ja": "『最終ゴンドラ』"
+ },
+ "city.coll.films.wed_d": {
+  "ru": "«Восемь минут света»",
+  "en": "\"Eight Minutes of Light\"",
+  "ja": "『光の八分間』"
+ },
+ "city.coll.films.wed_e": {
+  "ru": "«Письмо в бутылке»",
+  "en": "\"A Letter in a Bottle\"",
+  "ja": "『瓶の中の手紙』"
+ },
+ "city.coll.films.reelfilm_1": {
+  "ru": "Найденная плёнка",
+  "en": "The found reel",
+  "ja": "見つかったフィルム"
+ },
+ "city.coll.films.reelfilm_2": {
+  "ru": "Найденная плёнка, второй показ",
+  "en": "The found reel, second showing",
+  "ja": "見つかったフィルム・再上映"
+ },
+ "city.coll.beach.skip3": {
+  "ru": "Три блинчика",
+  "en": "Three skips",
+  "ja": "水切り三回"
+ },
+ "city.coll.beach.skip5": {
+  "ru": "Пять блинчиков",
+  "en": "Five skips",
+  "ja": "水切り五回"
+ },
+ "city.coll.beach.skip8": {
+  "ru": "Восемь блинчиков",
+  "en": "Eight skips",
+  "ja": "水切り八回"
+ },
+ "city.coll.beach.skip_record": {
+  "ru": "Свой рекорд блинчиков",
+  "en": "A skipping record of my own",
+  "ja": "水切りの自己記録"
+ },
+ "city.coll.beach.castle": {
+  "ru": "Замок из песка",
+  "en": "A sandcastle",
+  "ja": "砂の城"
+ },
+ "city.coll.beach.castle_flag": {
+  "ru": "Замок с флажком",
+  "en": "A castle with a flag",
+  "ja": "旗付きの砂の城"
+ },
+ "city.coll.beach.castle_washed": {
+  "ru": "Замок, смытый приливом",
+  "en": "A castle the tide took",
+  "ja": "潮にさらわれた城"
+ },
+ "city.coll.beach.swim": {
+  "ru": "Заплыв в море",
+  "en": "A swim in the sea",
+  "ja": "海で泳ぐ"
+ },
+ "city.coll.beach.swim_gold": {
+  "ru": "Заплыв на закате",
+  "en": "A swim at sunset",
+  "ja": "夕日の中で泳ぐ"
+ },
+ "city.coll.beach.shell_cockle": {
+  "ru": "Сердцевидка",
+  "en": "A cockle shell",
+  "ja": "ザルガイの貝殻"
+ },
+ "city.coll.beach.shell_mussel": {
+  "ru": "Створка мидии",
+  "en": "A mussel shell",
+  "ja": "ムール貝の殻"
+ },
+ "city.coll.beach.shell_tellin": {
+  "ru": "Розовая теллина",
+  "en": "A pink tellin",
+  "ja": "桜色のニッコウガイ"
+ },
+ "city.coll.beach.shell_whelk": {
+  "ru": "Раковина трубача",
+  "en": "A whelk shell",
+  "ja": "ツブ貝の殻"
+ },
+ "city.coll.beach.amber": {
+  "ru": "Янтарь",
+  "en": "Amber",
+  "ja": "琥珀"
+ },
+ "city.coll.beach.amber3": {
+  "ru": "Три янтаря за утро",
+  "en": "Three ambers in a morning",
+  "ja": "朝のうちに琥珀三つ"
+ },
+ "city.coll.beach.castle_kids": {
+  "ru": "Замок вместе с детьми",
+  "en": "A castle built with the children",
+  "ja": "子どもたちと作った城"
+ },
+ "city.coll.beach.swim_first": {
+  "ru": "Первый заплыв",
+  "en": "The first swim",
+  "ja": "初めての海水浴"
+ },
+ "city.coll.beach.sold": {
+  "ru": "Янтарь, сданный в лавку",
+  "en": "Amber sold to the shop",
+  "ja": "店に売った琥珀"
+ },
+ "city.coll.kites.first_flight": {
+  "ru": "Первый полёт змея",
+  "en": "The kite's first flight",
+  "ja": "凧の初飛行"
+ },
+ "city.coll.kites.high": {
+  "ru": "Змей высоко в небе",
+  "en": "A kite high in the sky",
+  "ja": "空高く上がった凧"
+ },
+ "city.coll.kites.box": {
+  "ru": "Коробчатый змей",
+  "en": "The box kite",
+  "ja": "箱凧"
+ },
+ "city.coll.kites.storm": {
+  "ru": "Змей в сильный ветер",
+  "en": "A kite in a strong wind",
+  "ja": "強風の中の凧"
+ },
+ "city.coll.kites.loop": {
+  "ru": "Петля",
+  "en": "A loop",
+  "ja": "宙返り"
+ },
+ "city.coll.kites.eight": {
+  "ru": "Восьмёрка",
+  "en": "A figure of eight",
+  "ja": "八の字"
+ },
+ "city.coll.kites.low_pass": {
+  "ru": "Проход над песком",
+  "en": "A pass over the sand",
+  "ja": "砂すれすれの飛行"
+ },
+ "city.coll.kites.helper_launch": {
+  "ru": "Запуск с помощником",
+  "en": "A launch with a helper",
+  "ja": "手伝ってもらった打ち上げ"
+ },
+ "city.coll.kites.rescue": {
+  "ru": "Змей, спасённый у земли",
+  "en": "A kite saved near the ground",
+  "ja": "地面すれすれで立て直す"
+ },
+ "city.coll.kites.lesson": {
+  "ru": "Урок управления змеем",
+  "en": "A lesson in flying",
+  "ja": "凧の操縦レッスン"
+ },
+ "city.coll.kites.delta_calm": {
+  "ru": "Дельта в слабый ветер",
+  "en": "The delta in a light wind",
+  "ja": "微風のデルタ凧"
+ },
+ "city.coll.kites.dragon": {
+  "ru": "Змей-дракон",
+  "en": "The dragon kite",
+  "ja": "竜の凧"
+ },
+ "city.coll.sky.moon_crescent": {
+  "ru": "Серп Луны",
+  "en": "The crescent Moon",
+  "ja": "三日月"
+ },
+ "city.coll.sky.moon_quarter": {
+  "ru": "Луна в четверти",
+  "en": "The quarter Moon",
+  "ja": "半月"
+ },
+ "city.coll.sky.moon_gibbous": {
+  "ru": "Луна на прибыли",
+  "en": "The gibbous Moon",
+  "ja": "十三夜の月"
+ },
+ "city.coll.sky.moon_full": {
+  "ru": "Полная Луна",
+  "en": "The full Moon",
+  "ja": "満月"
+ },
+ "city.coll.sky.venus_phase": {
+  "ru": "Фаза Венеры",
+  "en": "The phase of Venus",
+  "ja": "金星の満ち欠け"
+ },
+ "city.coll.sky.jupiter_four": {
+  "ru": "Все четыре луны Юпитера",
+  "en": "All four moons of Jupiter",
+  "ja": "木星の四つの衛星すべて"
+ },
+ "city.coll.sky.saturn_ring": {
+  "ru": "Кольцо Сатурна",
+  "en": "Saturn's ring",
+  "ja": "土星の環"
+ },
+ "city.coll.sky.sunspots": {
+  "ru": "Пятна на Солнце",
+  "en": "Sunspots",
+  "ja": "太陽の黒点"
+ },
+ "city.coll.sky.aurora": {
+  "ru": "Северное сияние в трубе",
+  "en": "The aurora in the eyepiece",
+  "ja": "望遠鏡で見たオーロラ"
+ },
+ "city.coll.cook.fine": {
+  "ru": "Блюдо на «отлично»",
+  "en": "A dish done just right",
+  "ja": "上出来の料理"
+ },
+ "city.coll.cook.burnt": {
+  "ru": "Сгоревшее блюдо",
+  "en": "A burnt dish",
+  "ja": "焦がした料理"
+ },
+ "city.coll.cook.veg": {
+  "ru": "Овощи со своей грядки",
+  "en": "Vegetables from my own bed",
+  "ja": "自分の畑の野菜"
+ },
+ "city.coll.poker.sharp": {
+  "ru": "Кто-то передёрнул",
+  "en": "Someone dealt crooked",
+  "ja": "いかさまを見破る"
+ },
+ "city.coll.library_diary.art": {
+  "ru": "Искусство",
+  "en": "Art",
+  "ja": "美術"
+ },
+ "city.coll.library_diary.sea": {
+  "ru": "Море",
+  "en": "The sea",
+  "ja": "海"
+ },
+ "city.coll.library_diary.sun": {
+  "ru": "Солнце",
+  "en": "The Sun",
+  "ja": "太陽"
+ },
+ "city.coll.library_diary.desk": {
+  "ru": "Штамп у библиотекаря",
+  "en": "The librarian's stamp",
+  "ja": "司書のスタンプ"
+ },
+ "city.coll.library_diary.kids": {
+  "ru": "Детская полка",
+  "en": "The children's shelf",
+  "ja": "児童書の棚"
+ },
+ "city.coll.library_diary.birds": {
+  "ru": "Птицы",
+  "en": "Birds",
+  "ja": "鳥"
+ },
+ "city.coll.library_diary.chess": {
+  "ru": "Шахматы",
+  "en": "Chess",
+  "ja": "チェス"
+ },
+ "city.coll.library_diary.local": {
+  "ru": "Краеведение",
+  "en": "Local history",
+  "ja": "郷土史"
+ },
+ "city.coll.library_diary.music": {
+  "ru": "Музыка",
+  "en": "Music",
+  "ja": "音楽"
+ },
+ "city.coll.library_diary.garden": {
+  "ru": "Сад",
+  "en": "Gardening",
+  "ja": "園芸"
+ },
+ "city.coll.library_diary.poetry": {
+  "ru": "Стихи",
+  "en": "Poetry",
+  "ja": "詩"
+ },
+ "city.coll.library_diary.travel": {
+  "ru": "Путешествия",
+  "en": "Travel",
+  "ja": "旅行"
+ },
+ "city.coll.library_diary.cooking": {
+  "ru": "Кулинария",
+  "en": "Cooking",
+  "ja": "料理"
+ },
+ "city.coll.library_diary.science": {
+  "ru": "Наука",
+  "en": "Science",
+  "ja": "科学"
+ },
+ "city.coll.library_diary.medicine": {
+  "ru": "Медицина",
+  "en": "Medicine",
+  "ja": "医学"
+ },
+ "city.coll.library_diary.returned": {
+  "ru": "Книга, сданная в срок",
+  "en": "A book returned on time",
+  "ja": "期限内に返した本"
+ },
+ "city.coll.library_diary.engineering": {
+  "ru": "Техника",
+  "en": "Engineering",
+  "ja": "工学"
+ },
+ "city.coll.shelves.art": {
+  "ru": "Альбом мариниста",
+  "en": "A marine painter's album",
+  "ja": "海洋画家の画集"
+ },
+ "city.coll.shelves.sea": {
+  "ru": "«Лоция Людмиловского залива»",
+  "en": "\"Pilot of Lyudmilovsk Bay\"",
+  "ja": "『リュドミロフスク湾水路誌』"
+ },
+ "city.coll.shelves.sun": {
+  "ru": "«Солнце — обычная звезда»",
+  "en": "\"The Sun Is an Ordinary Star\"",
+  "ja": "『太陽はふつうの星』"
+ },
+ "city.coll.shelves.kids": {
+  "ru": "Книжка про ёжика",
+  "en": "The hedgehog picture book",
+  "ja": "ハリネズミの絵本"
+ },
+ "city.coll.shelves.birds": {
+  "ru": "«Определитель птиц побережья»",
+  "en": "\"Field Guide to Coastal Birds\"",
+  "ja": "『海辺の鳥図鑑』"
+ },
+ "city.coll.shelves.chess": {
+  "ru": "Сборник шахматных этюдов",
+  "en": "A book of chess studies",
+  "ja": "チェス・スタディ集"
+ },
+ "city.coll.shelves.local": {
+  "ru": "«Людмиловск: краткий путеводитель»",
+  "en": "\"Lyudmilovsk: A Short Guide\"",
+  "ja": "『リュドミロフスク小案内』"
+ },
+ "city.coll.shelves.music": {
+  "ru": "Самоучитель игры на гитаре",
+  "en": "A teach-yourself guitar book",
+  "ja": "ギター独習書"
+ },
+ "city.coll.shelves.garden": {
+  "ru": "«Сад на морском ветру»",
+  "en": "\"A Garden in the Sea Wind\"",
+  "ja": "『海風の庭』"
+ },
+ "city.coll.shelves.poetry": {
+  "ru": "Сборник местного поэта",
+  "en": "A local poet's collection",
+  "ja": "地元詩人の詩集"
+ },
+ "city.coll.shelves.travel": {
+  "ru": "Журнал «Берега»",
+  "en": "\"Shores\" magazine",
+  "ja": "雑誌『岸辺』"
+ },
+ "city.coll.shelves.cooking": {
+  "ru": "«Книга о вкусной и здоровой пище»",
+  "en": "\"The Book of Tasty and Healthy Food\"",
+  "ja": "『おいしく健康な料理の本』"
+ },
+ "city.coll.shelves.science": {
+  "ru": "«Физика для любознательных»",
+  "en": "\"Physics for the Curious\"",
+  "ja": "『好奇心のための物理』"
+ },
+ "city.coll.shelves.medicine": {
+  "ru": "«Домашний доктор»",
+  "en": "\"The Home Doctor\"",
+  "ja": "『家庭の医学』"
+ },
+ "city.coll.shelves.engineering": {
+  "ru": "«Канатные дороги: устройство»",
+  "en": "\"Cable Cars: How They Work\"",
+  "ja": "『ロープウェイのしくみ』"
+ },
+ "city.coll.market_tastes.fruit": {
+  "ru": "Фрукты",
+  "en": "Fruit",
+  "ja": "果物"
+ },
+ "city.coll.market_tastes.veg": {
+  "ru": "Овощи",
+  "en": "Vegetables",
+  "ja": "野菜"
+ },
+ "city.coll.market_tastes.dairy": {
+  "ru": "Молочный ряд",
+  "en": "The dairy row",
+  "ja": "乳製品の列"
+ },
+ "city.coll.market_tastes.bread": {
+  "ru": "Хлеб",
+  "en": "Bread",
+  "ja": "パン"
+ },
+ "city.coll.market_tastes.birds": {
+  "ru": "Птичий ряд",
+  "en": "The poultry row",
+  "ja": "鳥の売り場"
+ },
+ "city.coll.market_tastes.fish": {
+  "ru": "Рыба",
+  "en": "Fish",
+  "ja": "魚"
+ },
+ "city.coll.market_tastes.meat": {
+  "ru": "Мясо",
+  "en": "Meat",
+  "ja": "肉"
+ },
+ "city.coll.market_tastes.sweets": {
+  "ru": "Сладости",
+  "en": "Sweets",
+  "ja": "お菓子"
+ },
+ "city.coll.market_tastes.bait": {
+  "ru": "Наживка",
+  "en": "Bait",
+  "ja": "釣り餌"
+ },
+ "city.coll.market_tastes.jam": {
+  "ru": "Варенье",
+  "en": "Jam",
+  "ja": "ジャム"
+ },
+ "city.coll.market_tastes.tea": {
+  "ru": "Чай",
+  "en": "Tea",
+  "ja": "お茶"
+ },
+ "city.coll.cube_homes.a_fridge": {
+  "ru": "Записки на холодильнике (А)",
+  "en": "Notes on fridge A",
+  "ja": "冷蔵庫のメモ(A)"
+ },
+ "city.coll.cube_homes.a_sky": {
+  "ru": "Окно в небо (А)",
+  "en": "The sky window, flat A",
+  "ja": "天窓(A)"
+ },
+ "city.coll.cube_homes.a_postcards": {
+  "ru": "Открытки над столом",
+  "en": "Postcards over the desk",
+  "ja": "机の上の絵はがき"
+ },
+ "city.coll.cube_homes.a_diary": {
+  "ru": "Дневник жильца",
+  "en": "A tenant's diary",
+  "ja": "住人の日記"
+ },
+ "city.coll.cube_homes.b_fridge": {
+  "ru": "Карта на холодильнике (Б)",
+  "en": "The map on fridge B",
+  "ja": "冷蔵庫の地図(B)"
+ },
+ "city.coll.cube_homes.b_sky": {
+  "ru": "Окно в небо (Б)",
+  "en": "The sky window, flat B",
+  "ja": "天窓(B)"
+ },
+ "city.coll.cube_homes.b_chest": {
+  "ru": "Сундучок Метте",
+  "en": "Mette's chest",
+  "ja": "メッテの小箱"
+ },
+ "city.coll.cube_homes.b_ledger": {
+  "ru": "Домашняя тетрадь расходов",
+  "en": "The household ledger",
+  "ja": "家計簿"
+ },
+ "city.coll.cube_homes.b_nights": {
+  "ru": "Тетрадь ночных смен",
+  "en": "The night-shift notebook",
+  "ja": "夜勤ノート"
+ },
+ "city.coll.cube_homes.b_mette": {
+  "ru": "Рисунки Метте",
+  "en": "Mette's drawings",
+  "ja": "メッテの絵"
+ },
+ "city.coll.school_subjects.geography": {
+  "ru": "География",
+  "en": "Geography",
+  "ja": "地理"
+ },
+ "city.coll.school_subjects.literature": {
+  "ru": "Литература",
+  "en": "Literature",
+  "ja": "文学"
+ },
+ "city.coll.school_subjects.physics": {
+  "ru": "Физика",
+  "en": "Physics",
+  "ja": "物理"
+ },
+ "city.coll.school_subjects.history": {
+  "ru": "История",
+  "en": "History",
+  "ja": "歴史"
+ },
+ "city.coll.school_subjects.drawing": {
+  "ru": "Рисование",
+  "en": "Drawing",
+  "ja": "図画"
+ },
+ "city.coll.school_subjects.biology": {
+  "ru": "Биология",
+  "en": "Biology",
+  "ja": "生物"
+ },
+ "city.coll.school_subjects.chemistry": {
+  "ru": "Химия",
+  "en": "Chemistry",
+  "ja": "化学"
+ },
+ "city.coll.school_subjects.music": {
+  "ru": "Музыка",
+  "en": "Music",
+  "ja": "音楽"
+ },
+ "city.coll.school_subjects.pe": {
+  "ru": "Физкультура",
+  "en": "PE",
+  "ja": "体育"
+ },
+ "city.coll.san_course.water_8": {
+  "ru": "Источник в восемь утра",
+  "en": "The spring at eight",
+  "ja": "朝八時の鉱泉"
+ },
+ "city.coll.san_course.water_13": {
+  "ru": "Источник в час дня",
+  "en": "The spring at one",
+  "ja": "午後一時の鉱泉"
+ },
+ "city.coll.san_course.water_18": {
+  "ru": "Источник в шесть вечера",
+  "en": "The spring at six",
+  "ja": "夕方六時の鉱泉"
+ },
+ "city.coll.san_course.exercise": {
+  "ru": "Зарядка по курсу",
+  "en": "The course's exercises",
+  "ja": "療程の体操"
+ },
+ "city.coll.san_course.quartz": {
+  "ru": "Кварц по книжке",
+  "en": "Quartz lamp by the book",
+  "ja": "手帳どおりの石英灯"
+ },
+ "city.coll.san_course.oxygen": {
+  "ru": "Кислородный коктейль по курсу",
+  "en": "The course's oxygen cocktail",
+  "ja": "療程の酸素カクテル"
+ },
+ "city.coll.san_course.walk": {
+  "ru": "Маршрут терренкура",
+  "en": "The health walk",
+  "ja": "療養散歩コース"
+ },
+ "city.coll.san_course.quiet": {
+  "ru": "Тихий час в процедурной",
+  "en": "Quiet hour in the treatment room",
+  "ja": "処置室の安静時間"
+ },
+ "city.coll.san_course.dance": {
+  "ru": "Урок вальса",
+  "en": "The waltz lesson",
+  "ja": "ワルツのレッスン"
+ },
+ "city.coll.pier_sights.far_shore": {
+  "ru": "Дальний берег",
+  "en": "The far shore",
+  "ja": "向こう岸"
+ },
+ "city.coll.pier_sights.ferry": {
+  "ru": "Паром",
+  "en": "The ferry",
+  "ja": "フェリー"
+ },
+ "city.coll.pier_sights.squall": {
+  "ru": "Шквал над морем",
+  "en": "A squall at sea",
+  "ja": "海上のスコール"
+ },
+ "city.coll.pier_sights.stars": {
+  "ru": "Звёзды в трубе",
+  "en": "Stars in the telescope",
+  "ja": "望遠鏡の星"
+ },
+ "city.coll.pier_sights.sunrise": {
+  "ru": "Восход из воды",
+  "en": "Sunrise out of the sea",
+  "ja": "海からの日の出"
+ },
+ "city.coll.pier_sights.dunes": {
+  "ru": "Дюны",
+  "en": "The dunes",
+  "ja": "砂丘"
+ },
+ "city.coll.pier_sights.roofs": {
+  "ru": "Крыши города",
+  "en": "The town's roofs",
+  "ja": "町の屋根"
+ },
+ "city.coll.pier_sights.cable": {
+  "ru": "Набережная сверху",
+  "en": "The promenade from above",
+  "ja": "上から見た海岸通り"
+ },
+ "city.coll.pier_sights.lights": {
+  "ru": "Огни ночного города",
+  "en": "The town's lights at night",
+  "ja": "夜の町の灯"
+ },
+ "city.coll.nh_calendar.sci_quiz": {
+  "ru": "День науки: викторина",
+  "en": "Science Day: the quiz",
+  "ja": "科学の日:クイズ"
+ },
+ "city.coll.nh_calendar.sci_globe": {
+  "ru": "День науки: электрический шар",
+  "en": "Science Day: the electric globe",
+  "ja": "科学の日:電気の球"
+ },
+ "city.coll.nh_calendar.sci_cocktail": {
+  "ru": "День науки: пенный опыт",
+  "en": "Science Day: the foaming test",
+  "ja": "科学の日:泡の実験"
+ },
+ "city.coll.nh_calendar.ony_vareniki": {
+  "ru": "Вареники в общей кухне",
+  "en": "Dumplings in the shared kitchen",
+  "ja": "共同台所のワレニキ"
+ },
+ "city.coll.nh_calendar.ony_wax": {
+  "ru": "Гадание на воске",
+  "en": "Wax fortune-telling",
+  "ja": "ろう占い"
+ },
+ "city.coll.nh_calendar.ony_treat": {
+  "ru": "Вареник с сюрпризом",
+  "en": "A dumpling with a surprise",
+  "ja": "当たり入りワレニキ"
+ },
+ "city.coll.nh_calendar.nep_rope": {
+  "ru": "День Нептуна: канат",
+  "en": "Neptune Day: the tug of war",
+  "ja": "ネプチューンの日:綱引き"
+ },
+ "city.coll.nh_calendar.nep_tube": {
+  "ru": "День Нептуна: заплыв на камерах",
+  "en": "Neptune Day: the tube race",
+  "ja": "ネプチューンの日:浮き輪競争"
+ },
+ "city.coll.nh_calendar.nep_ukha": {
+  "ru": "День Нептуна: общая уха",
+  "en": "Neptune Day: the shared fish soup",
+  "ja": "ネプチューンの日:みんなのウハー"
+ },
+ "city.coll.t1h2_holm.charts": {
+  "ru": "Морская карта",
+  "en": "The sea chart",
+  "ja": "海図"
+ },
+ "city.coll.t1h2_holm.sextant": {
+  "ru": "Секстан",
+  "en": "The sextant",
+  "ja": "六分儀"
+ },
+ "city.coll.t1h2_holm.compass": {
+  "ru": "Компас",
+  "en": "The compass",
+  "ja": "羅針盤"
+ },
+ "city.coll.t1h2_holm.barometer": {
+  "ru": "Барометр",
+  "en": "The barometer",
+  "ja": "気圧計"
+ },
+ "city.coll.t1h2_holm.kettle": {
+  "ru": "Чайник Хольма",
+  "en": "Holm's kettle",
+  "ja": "ホルムのやかん"
+ },
+ "city.coll.t1h2_holm.postcards": {
+  "ru": "Открытки из портов",
+  "en": "Postcards from ports",
+  "ja": "港からの絵はがき"
+ },
+ "city.coll.t1h2_holm.log": {
+  "ru": "Судовой журнал Хольма",
+  "en": "Holm's logbook",
+  "ja": "ホルムの航海日誌"
+ },
+ "city.coll.t1h2_holm.shadow": {
+  "ru": "Тень решётки на полу",
+  "en": "The grille's shadow on the floor",
+  "ja": "床に落ちる格子の影"
+ },
+ "city.coll.okafor_radio.log": {
+  "ru": "Аппаратный журнал",
+  "en": "The station log",
+  "ja": "無線局の交信記録"
+ },
+ "city.coll.okafor_radio.qsl_tiksi": {
+  "ru": "Карточка из Тикси",
+  "en": "A QSL card from Tiksi",
+  "ja": "ティクシからのQSLカード"
+ },
+ "city.coll.okafor_radio.qsl_valparaiso": {
+  "ru": "Карточка из Вальпараисо",
+  "en": "A QSL card from Valparaíso",
+  "ja": "バルパライソからのQSLカード"
+ },
+ "city.coll.okafor_radio.qsl_ladoga": {
+  "ru": "Карточка с «Ладоги»",
+  "en": "A QSL card from the Ladoga",
+  "ja": "「ラドガ号」からのQSLカード"
+ },
+ "city.coll.okafor_radio.qsl_reykjavik": {
+  "ru": "Карточка из Рейкьявика",
+  "en": "A QSL card from Reykjavík",
+  "ja": "レイキャビクからのQSLカード"
+ },
+ "city.coll.okafor_radio.qsl_kyoto": {
+  "ru": "Карточка из Киото",
+  "en": "A QSL card from Kyoto",
+  "ja": "京都からのQSLカード"
+ },
+ "city.coll.okafor_radio.morse": {
+  "ru": "Ключ Морзе",
+  "en": "The Morse key",
+  "ja": "モールス電鍵"
+ },
+ "city.coll.okafor_radio.tea": {
+  "ru": "Чай у радиста",
+  "en": "Tea at the radio man's",
+  "ja": "無線家のお茶"
+ },
+ "city.coll.market_rows.carp": {
+  "ru": "Садок с карпами",
+  "en": "The carp tank",
+  "ja": "鯉の生け簀"
+ },
+ "city.coll.market_rows.ice": {
+  "ru": "Доска улова",
+  "en": "The catch board",
+  "ja": "水揚げの黒板"
+ },
+ "city.coll.market_rows.weigh": {
+  "ru": "Весы на прилавке",
+  "en": "The counter scales",
+  "ja": "売り台のはかり"
+ },
+ "city.coll.market_rows.cuts": {
+  "ru": "Таблица разруба",
+  "en": "The butcher's chart",
+  "ja": "部位の図表"
+ },
+ "city.coll.market_rows.hooks": {
+  "ru": "Туши на крюках",
+  "en": "Carcasses on hooks",
+  "ja": "吊るされた肉"
+ },
+ "city.coll.market_rows.bone": {
+  "ru": "Миска для Жука",
+  "en": "Zhuk's bowl",
+  "ja": "ジュークの皿"
+ },
+ "city.coll.market_rows.bell": {
+  "ru": "Рыночный колокол",
+  "en": "The market bell",
+  "ja": "市場の鐘"
+ },
+ "city.coll.market_rows.tickets": {
+  "ru": "Бирки точильщика",
+  "en": "The knife grinder's tags",
+  "ja": "研ぎ屋の札"
+ },
+ "city.coll.fortunes.1": {
+  "ru": "«Приятная встреча»",
+  "en": "\"A pleasant meeting\"",
+  "ja": "「楽しい出会い」"
+ },
+ "city.coll.fortunes.2": {
+  "ru": "«Вес в норме»",
+  "en": "\"Your weight is fine\"",
+  "ja": "「体重は正常」"
+ },
+ "city.coll.fortunes.3": {
+  "ru": "«Другой карман»",
+  "en": "\"The other pocket\"",
+  "ja": "「別のポケット」"
+ },
+ "city.coll.fortunes.4": {
+  "ru": "«Дальняя дорога»",
+  "en": "\"A long road\"",
+  "ja": "「遠い旅」"
+ },
+ "city.coll.fortunes.5": {
+  "ru": "«Чайка к удаче»",
+  "en": "\"A gull for luck\"",
+  "ja": "「幸運のかもめ」"
+ },
+ "city.coll.fortunes.6": {
+  "ru": "«Не спорьте со старшими»",
+  "en": "\"Don't argue with elders\"",
+  "ja": "「年長者と言い争うな」"
+ },
+ "city.coll.fortunes.7": {
+  "ru": "«Счастливое число»",
+  "en": "\"Your lucky number\"",
+  "ja": "「ラッキーナンバー」"
+ },
+ "city.coll.fortunes.8": {
+  "ru": "«Кто-то думает о вас»",
+  "en": "\"Someone thinks of you\"",
+  "ja": "「誰かがあなたを想っている」"
+ },
+ "city.coll.commune_corners.chess": {
+  "ru": "Шахматный угол",
+  "en": "The chess corner",
+  "ja": "チェスの一角"
+ },
+ "city.coll.commune_corners.tv": {
+  "ru": "Телевизор в зале",
+  "en": "The TV in the hall",
+  "ja": "ホールのテレビ"
+ },
+ "city.coll.commune_corners.sewing": {
+  "ru": "Швейная машинка",
+  "en": "The sewing machine",
+  "ja": "ミシン"
+ },
+ "city.coll.commune_corners.tea": {
+  "ru": "Самовар",
+  "en": "The samovar",
+  "ja": "サモワール"
+ },
+ "city.coll.commune_corners.wash": {
+  "ru": "Стиральная машина",
+  "en": "The washing machine",
+  "ja": "洗濯機"
+ },
+ "city.coll.commune_corners.dominoes": {
+  "ru": "Доминошный стол",
+  "en": "The dominoes table",
+  "ja": "ドミノの卓"
+ },
+ "city.coll.commune_corners.diary": {
+  "ru": "Тетрадь читателей",
+  "en": "The readers' notebook",
+  "ja": "読者ノート"
+ },
+ "city.coll.commune_corners.bread": {
+  "ru": "Хлеб на подносе",
+  "en": "Bread on the tray",
+  "ja": "盆の上のパン"
+ },
+ "city.coll.t3_garden.tomato": {
+  "ru": "Помидоры",
+  "en": "Tomatoes",
+  "ja": "トマト"
+ },
+ "city.coll.t3_garden.herbs": {
+  "ru": "Травы",
+  "en": "Herbs",
+  "ja": "ハーブ"
+ },
+ "city.coll.t3_garden.sunflower": {
+  "ru": "Подсолнухи",
+  "en": "Sunflowers",
+  "ja": "ひまわり"
+ },
+ "city.coll.t3_garden.apple": {
+  "ru": "Яблоня в кадке",
+  "en": "The apple tree in a tub",
+  "ja": "鉢植えのリンゴの木"
+ },
+ "city.coll.t3_garden.seedlings": {
+  "ru": "Парник с рассадой",
+  "en": "The seedling frame",
+  "ja": "苗床"
+ },
+ "city.coll.t3_garden.notebook": {
+  "ru": "Тетрадь Агаты",
+  "en": "Agata's notebook",
+  "ja": "アガタのノート"
+ },
+ "city.coll.t3_garden.letters": {
+  "ru": "Письма огородницы",
+  "en": "The gardener's letters",
+  "ja": "菜園主の手紙"
+ },
+ "city.coll.t3_canyon.tap": {
+  "ru": "Колонка",
+  "en": "The water pump",
+  "ja": "井戸ポンプ"
+ },
+ "city.coll.t3_canyon.cat": {
+  "ru": "Серая кошка",
+  "en": "The grey cat",
+  "ja": "灰色の猫"
+ },
+ "city.coll.t3_canyon.view": {
+  "ru": "Каньон в бинокль",
+  "en": "The canyon through binoculars",
+  "ja": "双眼鏡で見た谷"
+ },
+ "city.coll.t3_canyon.hopscotch": {
+  "ru": "Классики",
+  "en": "Hopscotch",
+  "ja": "石けり"
+ },
+ "city.coll.t3_canyon.swap": {
+  "ru": "Полка обмена",
+  "en": "The swap shelf",
+  "ja": "交換棚"
+ },
+ "city.coll.t3_canyon.pigeons": {
+  "ru": "Голуби на площадке",
+  "en": "Pigeons on the landing",
+  "ja": "踊り場の鳩"
+ },
+ "city.coll.t3_canyon.laundry": {
+  "ru": "Бельё над каньоном",
+  "en": "Washing over the canyon",
+  "ja": "谷の上の洗濯物"
+ },
+ "city.coll.t1h2_garden.notice": {
+  "ru": "Объявления жильцов",
+  "en": "The tenants' notices",
+  "ja": "住人の掲示"
+ },
+ "city.coll.t1h2_garden.post": {
+  "ru": "Почтовые ящики",
+  "en": "The letterboxes",
+  "ja": "郵便受け"
+ },
+ "city.coll.t1h2_garden.tap": {
+  "ru": "Латунный кран",
+  "en": "The brass tap",
+  "ja": "真鍮の蛇口"
+ },
+ "city.coll.t1h2_garden.bike": {
+  "ru": "Голубой велосипед",
+  "en": "The blue bicycle",
+  "ja": "青い自転車"
+ },
+ "city.coll.t1h2_garden.pots": {
+  "ru": "Папоротник в горшке",
+  "en": "The potted fern",
+  "ja": "鉢植えのシダ"
+ },
+ "city.coll.t1h2_garden.tree": {
+  "ru": "Рябина во дворе",
+  "en": "The rowan in the yard",
+  "ja": "中庭のナナカマド"
+ },
+ "city.coll.t1h2_garden.view": {
+  "ru": "Двор с галереи",
+  "en": "The yard from the gallery",
+  "ja": "回廊から見た中庭"
+ },
+ "city.coll.capsule_towers.house_log": {
+  "ru": "Домовой журнал",
+  "en": "The house log",
+  "ja": "建物の管理日誌"
+ },
+ "city.coll.capsule_towers.bridge_7": {
+  "ru": "Вид с седьмого моста",
+  "en": "The view from the seventh bridge",
+  "ja": "七階の橋からの眺め"
+ },
+ "city.coll.capsule_towers.bridge_top": {
+  "ru": "Вид с верхнего моста",
+  "en": "The view from the top bridge",
+  "ja": "最上階の橋からの眺め"
+ },
+ "city.coll.capsule_towers.singh_tapes": {
+  "ru": "Кассеты Сингха",
+  "en": "Singh's tapes",
+  "ja": "シンのカセット"
+ },
+ "city.coll.capsule_towers.singh_tea": {
+  "ru": "Чай у Сингха",
+  "en": "Tea at Singh's",
+  "ja": "シンの家のお茶"
+ },
+ "city.coll.capsule_towers.kravets_tapes": {
+  "ru": "Кассеты Кравец",
+  "en": "Kravets's tapes",
+  "ja": "クラヴェツのカセット"
+ },
+ "city.coll.capsule_towers.kravets_tea": {
+  "ru": "Чай у Кравец",
+  "en": "Tea at Kravets's",
+  "ja": "クラヴェツの家のお茶"
+ },
+ "city.coll.bridge_sights.sea": {
+  "ru": "Море с галереи",
+  "en": "The sea from the gallery",
+  "ja": "回廊から見た海"
+ },
+ "city.coll.bridge_sights.lighthouse": {
+  "ru": "Маяк на моле",
+  "en": "The lighthouse on the mole",
+  "ja": "防波堤の灯台"
+ },
+ "city.coll.bridge_sights.terraces": {
+  "ru": "Террасы города",
+  "en": "The town's terraces",
+  "ja": "町の段丘"
+ },
+ "city.coll.bridge_sights.cable": {
+  "ru": "Канатная дорога",
+  "en": "The cable car",
+  "ja": "ロープウェイ"
+ },
+ "city.coll.bridge_sights.forest": {
+  "ru": "Лес на склоне",
+  "en": "The forest on the slope",
+  "ja": "斜面の森"
+ },
+ "city.coll.bridge_sights.wind": {
+  "ru": "Указатель ветра",
+  "en": "The wind gauge",
+  "ja": "風向計"
+ },
+ "city.coll.bridge_sights.book": {
+  "ru": "Книга отзывов галереи",
+  "en": "The gallery's guest book",
+  "ja": "回廊の感想帳"
+ },
+ "city.coll.wave_arcade.shooter": {
+  "ru": "Автомат «Морской бой»",
+  "en": "The \"Sea Battle\" machine",
+  "ja": "「海戦」ゲーム機"
+ },
+ "city.coll.wave_arcade.racer": {
+  "ru": "Автомат «Гонки»",
+  "en": "The racing machine",
+  "ja": "レースゲーム機"
+ },
+ "city.coll.wave_arcade.pinball": {
+  "ru": "Пинбол",
+  "en": "The pinball",
+  "ja": "ピンボール"
+ },
+ "city.coll.wave_arcade.board": {
+  "ru": "Таблица рекордов",
+  "en": "The high-score board",
+  "ja": "ハイスコア表"
+ },
+ "city.coll.wave_arcade.note": {
+  "ru": "Записка «Не работает»",
+  "en": "The \"Out of order\" note",
+  "ja": "「故障中」の張り紙"
+ },
+ "city.coll.wave_arcade.tokens": {
+  "ru": "Жетоны за рубль",
+  "en": "Tokens for a rouble",
+  "ja": "一ルーブル分のメダル"
+ },
+ "city.coll.school_games.hopscotch": {
+  "ru": "Классики во дворе",
+  "en": "Hopscotch in the yard",
+  "ja": "校庭の石けり"
+ },
+ "city.coll.san_cure.mineral": {
+  "ru": "Минеральная вода",
+  "en": "Mineral water",
+  "ja": "鉱泉水"
+ },
+ "city.coll.san_cure.oxygen": {
+  "ru": "Кислородный коктейль",
+  "en": "The oxygen cocktail",
+  "ja": "酸素カクテル"
+ },
+ "city.coll.san_cure.quartz": {
+  "ru": "Кварцевая лампа",
+  "en": "The quartz lamp",
+  "ja": "石英灯"
+ },
+ "city.coll.san_cure.checkup": {
+  "ru": "Осмотр у врача",
+  "en": "The doctor's check-up",
+  "ja": "医師の診察"
+ },
+ "city.coll.san_cure.exercise": {
+  "ru": "Утренняя зарядка",
+  "en": "Morning exercises",
+  "ja": "朝の体操"
+ },
+ "city.coll.san_cure.quiet": {
+  "ru": "Тихий час в саду",
+  "en": "Quiet hour in the garden",
+  "ja": "庭の安静時間"
+ },
+ "city.coll.kiosk_pass.news": {
+  "ru": "Печать «Газета»",
+  "en": "The \"Newspaper\" stamp",
+  "ja": "「新聞」スタンプ"
+ },
+ "city.coll.kiosk_pass.ice": {
+  "ru": "Печать «Мороженое»",
+  "en": "The \"Ice cream\" stamp",
+  "ja": "「アイス」スタンプ"
+ },
+ "city.coll.kiosk_pass.tobacco": {
+  "ru": "Печать «Спички»",
+  "en": "The \"Matches\" stamp",
+  "ja": "「マッチ」スタンプ"
+ },
+ "city.coll.kiosk_pass.flowers": {
+  "ru": "Печать «Цветок»",
+  "en": "The \"Flower\" stamp",
+  "ja": "「花」スタンプ"
+ },
+ "city.coll.kiosk_pass.cable": {
+  "ru": "Печать «Кабина»",
+  "en": "The \"Cabin\" stamp",
+  "ja": "「ゴンドラ」スタンプ"
+ },
+ "city.coll.kiosk_pass.repair": {
+  "ru": "Печать «Ключ»",
+  "en": "The \"Key\" stamp",
+  "ja": "「鍵」スタンプ"
+ },
+ "city.coll.fair_prizes.duck": {
+  "ru": "Резиновая уточка",
+  "en": "A rubber duck",
+  "ja": "ゴムのアヒル"
+ },
+ "city.coll.fair_prizes.lighthouse": {
+  "ru": "Маячок-копилка",
+  "en": "A lighthouse money box",
+  "ja": "灯台の貯金箱"
+ },
+ "city.coll.fair_prizes.hedgehog": {
+  "ru": "Плюшевый ёжик",
+  "en": "A plush hedgehog",
+  "ja": "ハリネズミのぬいぐるみ"
+ },
+ "city.coll.fair_prizes.harmonica": {
+  "ru": "Губная гармошка",
+  "en": "A harmonica",
+  "ja": "ハーモニカ"
+ },
+ "city.coll.fair_prizes.gull": {
+  "ru": "Деревянная чайка",
+  "en": "A wooden gull",
+  "ja": "木彫りのかもめ"
+ },
+ "city.coll.fair_prizes.postcard": {
+  "ru": "Открытка из лотереи",
+  "en": "A postcard from the lottery",
+  "ja": "くじの絵はがき"
+ },
+ "city.coll.cruise.deck_games": {
+  "ru": "Игры на палубе",
+  "en": "Deck games",
+  "ja": "甲板のゲーム"
+ },
+ "city.coll.cruise.bridge": {
+  "ru": "Экскурсия на мостик",
+  "en": "A visit to the bridge",
+  "ja": "ブリッジ見学"
+ },
+ "city.coll.cruise.telegram": {
+  "ru": "Телеграмма домой",
+  "en": "A telegram home",
+  "ja": "家への電報"
+ },
+ "city.coll.cruise.gulls": {
+  "ru": "Чайки за кормой",
+  "en": "Gulls astern",
+  "ja": "船尾のかもめ"
+ },
+ "city.coll.cruise.stars": {
+  "ru": "Звёзды на якорной стоянке",
+  "en": "Stars at anchor",
+  "ja": "停泊中の星空"
+ },
+ "city.coll.cruise.dawn": {
+  "ru": "Рассвет на палубе",
+  "en": "Dawn on deck",
+  "ja": "甲板の夜明け"
+ },
+ "city.coll.bird_habits.crows": {
+  "ru": "Вороновые",
+  "en": "The crows",
+  "ja": "カラス科"
+ },
+ "city.coll.bird_habits.wings": {
+  "ru": "Летуны",
+  "en": "The fliers",
+  "ja": "飛ぶ鳥たち"
+ },
+ "city.coll.bird_habits.water": {
+  "ru": "Водоплавающие",
+  "en": "The water birds",
+  "ja": "水鳥"
+ },
+ "city.coll.bird_habits.garden": {
+  "ru": "Садовые птицы",
+  "en": "The garden birds",
+  "ja": "庭の鳥"
+ },
+ "city.coll.bird_habits.singers": {
+  "ru": "Певчие",
+  "en": "The songbirds",
+  "ja": "鳴き鳥"
+ },
+ "city.coll.bird_habits.raptors": {
+  "ru": "Хищные",
+  "en": "The birds of prey",
+  "ja": "猛禽"
+ },
+ "city.coll.work_book.kiosk": {
+  "ru": "Смена в киоске",
+  "en": "A shift at the kiosk",
+  "ja": "売店での勤務"
+ },
+ "city.coll.work_book.market": {
+  "ru": "Смена на рынке",
+  "en": "A shift at the market",
+  "ja": "市場での勤務"
+ },
+ "city.coll.work_book.lifeguard": {
+  "ru": "Смена у спасателей",
+  "en": "A shift with the lifeguards",
+  "ja": "救助隊での勤務"
+ },
+ "city.coll.work_book.lighthouse": {
+  "ru": "Смена на маяке",
+  "en": "A shift at the lighthouse",
+  "ja": "灯台での勤務"
+ },
+ "city.coll.work_book.cinema": {
+  "ru": "Смена в кинобудке",
+  "en": "A shift in the projection booth",
+  "ja": "映写室での勤務"
+ },
+ "city.coll.street.kvass": {
+  "ru": "Квас из бочки",
+  "en": "Kvass from the barrel",
+  "ja": "樽のクワス"
+ },
+ "city.coll.street.icecream": {
+  "ru": "Мороженое с лотка",
+  "en": "Ice cream from the cart",
+  "ja": "屋台のアイス"
+ },
+ "city.coll.street.dominoes": {
+  "ru": "Домино во дворе",
+  "en": "Dominoes in the yard",
+  "ja": "中庭のドミノ"
+ },
+ "city.coll.street.leaves": {
+  "ru": "Листья в сквере",
+  "en": "Leaves in the square",
+  "ja": "広場の落ち葉"
+ },
+ "city.coll.street.subbotnik": {
+  "ru": "Субботник",
+  "en": "The community clean-up",
+  "ja": "清掃奉仕の日"
+ },
+ "city.coll.san_proc.inhale": {
+  "ru": "Ингаляция",
+  "en": "Inhalation",
+  "ja": "吸入"
+ },
+ "city.coll.san_proc.mud": {
+  "ru": "Грязевая процедура",
+  "en": "The mud treatment",
+  "ja": "泥療法"
+ },
+ "city.coll.san_proc.charcot": {
+  "ru": "Душ Шарко",
+  "en": "The Charcot shower",
+  "ja": "シャルコー式シャワー"
+ },
+ "city.coll.san_proc.massage": {
+  "ru": "Массаж",
+  "en": "Massage",
+  "ja": "マッサージ"
+ },
+ "city.coll.san_proc.checkup": {
+  "ru": "Врачебный осмотр",
+  "en": "The medical check-up",
+  "ja": "医師の診察"
+ },
+ "city.coll.pev_evening.dance": {
+  "ru": "Танец на площади",
+  "en": "A dance on the square",
+  "ja": "広場のダンス"
+ },
+ "city.coll.pev_evening.white": {
+  "ru": "Белый танец",
+  "en": "The ladies' choice",
+  "ja": "女性からの誘いのダンス"
+ },
+ "city.coll.pev_evening.band": {
+  "ru": "Оркестр на эстраде",
+  "en": "The band on the stage",
+  "ja": "野外ステージの楽団"
+ },
+ "city.coll.pev_evening.light": {
+  "ru": "Вечерний свет",
+  "en": "The evening light",
+  "ja": "夕暮れの光"
+ },
+ "city.coll.pev_evening.lighthouse": {
+  "ru": "Огонь маяка",
+  "en": "The lighthouse's light",
+  "ja": "灯台の灯"
+ },
+ "city.coll.hall_evenings.choir": {
+  "ru": "Хор «Прибой»",
+  "en": "The Surf choir",
+  "ja": "合唱団「波」"
+ },
+ "city.coll.hall_evenings.dance": {
+  "ru": "Танцы под живую музыку",
+  "en": "A dance to live music",
+  "ja": "生演奏のダンス"
+ },
+ "city.coll.hall_evenings.lecture": {
+  "ru": "Лекция об эхе",
+  "en": "The lecture on echoes",
+  "ja": "反響についての講演"
+ },
+ "city.coll.hall_evenings.theatre": {
+  "ru": "Репетиция спектакля",
+  "en": "The play's rehearsal",
+  "ja": "芝居の稽古"
+ },
+ "city.coll.hall_evenings.premiere": {
+  "ru": "Премьера",
+  "en": "The premiere",
+  "ja": "初日公演"
+ },
+ "city.coll.farlight.plate": {
+  "ru": "Доска у двери маяка",
+  "en": "The plaque by the lighthouse door",
+  "ja": "灯台の扉の銘板"
+ },
+ "city.coll.farlight.gallery": {
+  "ru": "Вид с галереи маяка",
+  "en": "The view from the lighthouse gallery",
+  "ja": "灯台の回廊からの眺め"
+ },
+ "city.coll.farlight.lens": {
+  "ru": "Линза Френеля",
+  "en": "The Fresnel lens",
+  "ja": "フレネルレンズ"
+ },
+ "city.coll.farlight.log": {
+  "ru": "Вахтенный журнал маяка",
+  "en": "The lighthouse log",
+  "ja": "灯台の当直日誌"
+ },
+ "city.coll.farlight.bird": {
+  "ru": "Птицы из плавника",
+  "en": "Driftwood birds",
+  "ja": "流木の鳥"
+ },
+ "city.coll.clinic_card.therapist": {
+  "ru": "Терапевт",
+  "en": "The general practitioner",
+  "ja": "内科医"
+ },
+ "city.coll.clinic_card.eyes": {
+  "ru": "Окулист",
+  "en": "The eye doctor",
+  "ja": "眼科医"
+ },
+ "city.coll.clinic_card.children": {
+  "ru": "Ростомер в детском",
+  "en": "The height chart in paediatrics",
+  "ja": "小児科の身長計"
+ },
+ "city.coll.clinic_card.vaccination": {
+  "ru": "Прививочная карта",
+  "en": "The vaccination card",
+  "ja": "予防接種カード"
+ },
+ "city.coll.clinic_card.physio": {
+  "ru": "Лечебная физкультура",
+  "en": "Physiotherapy",
+  "ja": "リハビリ体操"
+ },
+ "city.coll.wave_shops.coins": {
+  "ru": "Счёт монет",
+  "en": "Counting coins",
+  "ja": "硬貨の勘定"
+ },
+ "city.coll.wave_shops.metre": {
+  "ru": "Портновский метр",
+  "en": "The tailor's tape",
+  "ja": "仕立て屋の巻き尺"
+ },
+ "city.coll.wave_shops.remnants": {
+  "ru": "Лоскуты по двадцать копеек",
+  "en": "Remnants at twenty kopecks",
+  "ja": "二十コペイカの端切れ"
+ },
+ "city.coll.wave_shops.ledger": {
+  "ru": "Тетрадь «в долг»",
+  "en": "The credit book",
+  "ja": "つけ帳"
+ },
+ "city.coll.strips.puppy": {
+  "ru": "Объявление о щенках",
+  "en": "The puppies notice",
+  "ja": "子犬の張り紙"
+ },
+ "city.coll.strips.guitar": {
+  "ru": "Уроки гитары",
+  "en": "Guitar lessons",
+  "ja": "ギター教室"
+ },
+ "city.coll.strips.cat": {
+  "ru": "Пропал рыжий кот",
+  "en": "A lost ginger cat",
+  "ja": "迷子の茶トラ猫"
+ },
+ "city.coll.strips.swap": {
+  "ru": "Обмен марок",
+  "en": "Stamp swap",
+  "ja": "切手交換"
+ },
+ "city.coll.night_sky.meteor": {
+  "ru": "Падающая звезда",
+  "en": "A shooting star",
+  "ja": "流れ星"
+ },
+ "city.coll.night_sky.shower": {
+  "ru": "Звездопад",
+  "en": "A meteor shower",
+  "ja": "流星群"
+ },
+ "city.coll.night_sky.satellite": {
+  "ru": "Спутник",
+  "en": "A satellite",
+  "ja": "人工衛星"
+ },
+ "city.coll.night_sky.conjunction": {
+  "ru": "Две планеты рядом",
+  "en": "Two planets side by side",
+  "ja": "二つの惑星の接近"
+ },
+ "city.coll.coin_slots.phone": {
+  "ru": "Телефон-автомат",
+  "en": "The payphone",
+  "ja": "公衆電話"
+ },
+ "city.coll.coin_slots.scale": {
+  "ru": "Весы-автомат",
+  "en": "The coin scale",
+  "ja": "コイン式体重計"
+ },
+ "city.coll.coin_slots.globe": {
+  "ru": "Автомат-предсказатель",
+  "en": "The fortune machine",
+  "ja": "占いの機械"
+ },
+ "city.coll.coin_slots.seabattle": {
+  "ru": "«Морской бой»",
+  "en": "\"Sea Battle\"",
+  "ja": "「海戦」"
+ },
+ "city.coll.ship_books.drill_card": {
+  "ru": "Памятка по тревоге",
+  "en": "The drill card",
+  "ja": "非常訓練の心得"
+ },
+ "city.coll.school_clubs.choir": {
+  "ru": "Школьный хор",
+  "en": "The school choir",
+  "ja": "学校の合唱団"
+ },
+ "city.coll.school_clubs.chess": {
+  "ru": "Шахматный кружок",
+  "en": "The chess club",
+  "ja": "チェス部"
+ },
+ "city.coll.school_clubs.naturalists": {
+  "ru": "Юные натуралисты",
+  "en": "The young naturalists",
+  "ja": "少年自然観察クラブ"
+ },
+ "city.coll.lg_towers.tower1": {
+  "ru": "Первая вышка",
+  "en": "The first tower",
+  "ja": "第一監視塔"
+ },
+ "city.coll.lg_towers.tower2": {
+  "ru": "Вторая вышка",
+  "en": "The second tower",
+  "ja": "第二監視塔"
+ },
+ "city.coll.lg_towers.throw": {
+  "ru": "Бросок круга",
+  "en": "The ring throw",
+  "ja": "救命浮き輪投げ"
+ },
+ "city.coll.wall_stamps.dumpling": {
+  "ru": "Печать «Пельменной»",
+  "en": "The Dumpling House stamp",
+  "ja": "「ペリメニ店」スタンプ"
+ },
+ "city.coll.wall_stamps.souvenir": {
+  "ru": "Печать «Сувениров»",
+  "en": "The Souvenirs stamp",
+  "ja": "「土産物」スタンプ"
+ }
+}
