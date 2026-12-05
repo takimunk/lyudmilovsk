@@ -1572,6 +1572,25 @@ void ULyudLetters::TickMode(AHeroCharacter* Hero, APlayerController* PC)
 		EndMode();
 		return;
 	}
+	// a language switched in the menu redraws the open page in the new one (a letter is cut into pages again, kept at its page)
+	static FString LettersPageLang;
+	if (LettersPageLang != LyudText::Language())
+	{
+		const bool bFirst = LettersPageLang.IsEmpty();
+		LettersPageLang = LyudText::Language();
+		if (!bFirst)
+		{
+			const int32 KeepPage = ReadPage;
+			if (Mode == EMode::Reading && ReadPages.Num() > 0)
+			{
+				ReadPages.Reset();
+				ShowLetterPage();
+				ReadPage = ReadPages.Num() > 0 ? FMath::Clamp(KeepPage, 0, ReadPages.Num() - 1) : 0;
+			}
+			ShowMode();
+			return;
+		}
+	}
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	if ((Menu && Menu->IsOpen()) || GFrameCounter == ModeFrame)
 	{

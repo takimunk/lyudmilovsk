@@ -540,6 +540,16 @@ void ULyudKitchen::TickPage(APlayerController* PC)
 		ClosePage();
 		return;
 	}
+	// the page's words are baked in when it is built: a change of the language (from the menu, under it) builds it again;
+	// OpenPage keeps the widget, the move block and the screen hold it already has
+	static FString PageLang;
+	const bool bLangChanged = !PageLang.IsEmpty() && PageLang != LyudText::Language();
+	PageLang = LyudText::Language();
+	if (bLangChanged)
+	{
+		OpenPage(PageSpot, PageHeat);
+		return;
+	}
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	if ((Menu && Menu->IsOpen()) || GFrameCounter == PageFrame)
 	{

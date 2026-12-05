@@ -1412,6 +1412,18 @@ void ULyudGarden::TickSow(APlayerController* PC)
 		CloseSow();
 		return;
 	}
+	// a language switched in the menu redraws the open page (the notice or the seeds) in the new one
+	static FString SowPageLang;
+	if (SowPageLang != LyudText::Language())
+	{
+		const bool bFirst = SowPageLang.IsEmpty();
+		SowPageLang = LyudText::Language();
+		if (!bFirst && Page)
+		{
+			OpenSow(SowCell);
+			return;
+		}
+	}
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	if ((Menu && Menu->IsOpen()) || GFrameCounter == PageFrame)
 	{
