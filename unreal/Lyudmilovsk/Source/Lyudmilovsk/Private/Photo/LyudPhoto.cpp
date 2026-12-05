@@ -135,8 +135,8 @@ namespace LyudPhotoDetail
 			const float FrameW = FMath::Min(FrameH * 1.5f, Size.X * 0.94f);
 			const FVector2f A((Size.X - FrameW) * 0.5f, (Size.Y - FrameH) * 0.5f);
 			const FVector2f B(A.X + FrameW, A.Y + FrameH);
-			// The core style lives as long as Slate does: find the brush once rather than hash its name every paint.
-			static const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+			// Looked up per paint, not cached in a static: FCoreStyle::SetStyle / a style reset can replace the set and free its brushes.
+			const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
 			const FLinearColor Dim(0.f, 0.f, 0.f, 0.62f * K);
 			auto Box = [&](const FVector2f& At, const FVector2f& BoxSize, const FLinearColor& Color, int32 OnLayer)
 			{
