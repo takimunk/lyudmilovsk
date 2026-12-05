@@ -17,6 +17,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HeroCharacter.h"
 #include "HeroReachComponent.h"
+#include "Transport/LyudTransport.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudGameMenu.h"
@@ -295,7 +296,11 @@ void UCorvidLifeSubsystem::UpdatePlayer()
 		// not aboard the motor ship: there G at the stern rail is for the gulls (ULyudCruiseScenery), no pile on the deck
 		// nor under a page that only holds the hero still, nor the game menu (the keys other G/R uses ask the same)
 		const ULyudGameMenuSubsystem* GameMenu = GetWorld() ? GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>() : nullptr;
-		if (PC->WasInputKeyJustPressed(EKeys::G) && !ULyudCruise::IsHeroAboard(this) && !PC->IsMoveInputIgnored()
+		// nor with the hands on a bicycle's bars, a ladder's rungs or in the water, nor out of a cable-car cabin's window
+		const AHeroCharacter* HeroCh = Cast<AHeroCharacter>(Hero);
+		const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(this);
+		const bool bHandsFree = !(HeroCh && HeroCh->IsHandTaken()) && !(Cable && Cable->IsSeated());
+		if (bHandsFree && PC->WasInputKeyJustPressed(EKeys::G) && !ULyudCruise::IsHeroAboard(this) && !PC->IsMoveInputIgnored()
 			&& !(GameMenu && GameMenu->IsOpen()))
 		{
 			ThrowFeed(true);
