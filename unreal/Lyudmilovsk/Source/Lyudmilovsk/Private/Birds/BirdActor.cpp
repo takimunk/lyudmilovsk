@@ -206,7 +206,33 @@ void ABirdActor::SetState(EBirdState NewState, float BlendTime)
 	}
 	State = NewState;
 	StateTime = 0.f;
+	LandLeft = -1.f;
 	StartClip(NewState, BlendTime);
+}
+
+void ABirdActor::LandThen(EBirdState Next)
+{
+	UBirdAnimInstance* A = Anim();
+	// (a one-shot after the settle, a peck, comes round again until its life says otherwise: Resume stays what it is from
+	// one one-shot to the next)
+	if (State != EBirdState::Land || !A)
+	{
+		SetState(Next);
+		return;
+	}
+	Resume = Next;
+	LandLeft = -1.f;
+	const FName Name = UBirdSpeciesLibrary::ClipForState(EBirdState::Land);
+	for (FBirdClipLayer& L : A->Layers)
+	{
+		if (L.Clip == Name && L.Seq)
+		{
+			// the feet down at least where the clip puts them (0.7 of it), the rest (the settle) in a quarter second at most
+			const double Len = FMath::Max(1e-3, (double)L.Seq->GetPlayLength());
+			L.Time = FMath::Max(L.Time, 0.7 * Len);
+			L.Rate = (float)FMath::Max(1.0, (Len - L.Time) / 0.25);
+		}
+	}
 }
 
 void ABirdActor::StartClip(EBirdState S, float BlendTime)
@@ -230,9 +256,18 @@ void ABirdActor::StartClip(EBirdState S, float BlendTime)
 		bFlightBurst = true;
 		FlightSegment = 0.f;
 	}
-	// loops start somewhere random, so a flock doesn't breathe and turn its heads together
-	A->Play(Name, Seq, Rate * (IsOneShot(S) ? 1.f : Rng.FRandRange(0.92f, 1.08f)), !IsOneShot(S), BlendTime, true);
+	// loops start somewhere random, so a flock doesn't breathe and turn its heads together; a loop still fading out (Look
+	// and Alert in turn, a hop and a pause) is taken up where it is: restarted or put somewhere else it jumped
+	bool bShowing = false;
 	if (!IsOneShot(S))
+	{
+		for (const FBirdClipLayer& L : A->Layers)
+		{
+			bShowing |= L.Clip == Name && L.Seq == Seq && L.Weight > 0.01f;
+		}
+	}
+	A->Play(Name, Seq, Rate * (IsOneShot(S) ? 1.f : Rng.FRandRange(0.92f, 1.08f)), !IsOneShot(S), BlendTime, !bShowing);
+	if (!IsOneShot(S) && !bShowing)
 	{
 		for (FBirdClipLayer& L : A->Layers)
 		{
@@ -542,6 +577,23 @@ void ABirdActor::Tick(float DeltaSeconds)
 	case EBirdState::Fly:
 		TickFlight(DeltaSeconds);
 		break;
+	case EBirdState::Land:
+		if (LandLeft >= 0.f)
+		{
+			// glide 4 m out .. the full flare 1 m out (0.45 of the clip) .. the feet on the spot (0.7); never backward
+			const float D = FMath::Clamp(LandLeft, 0.f, 4.f);
+			const double P = D > 1.f ? 0.45 * (4.f - D) / 3.f : 0.45 + 0.25 * (1.f - D);
+			const FName Name = UBirdSpeciesLibrary::ClipForState(EBirdState::Land);
+			for (FBirdClipLayer& L : A->Layers)
+			{
+				if (L.Clip == Name && L.Seq)
+				{
+					L.Rate = 0.f;
+					L.Time = FMath::Max(L.Time, P * (double)L.Seq->GetPlayLength());
+				}
+			}
+		}
+		break;
 	default:
 		break;
 	}
@@ -571,9 +623,12 @@ void ABirdActor::Tick(float DeltaSeconds)
 	{
 		LookShown = FMath::VInterpTo(LookShown, WantCS, DeltaSeconds, LookHold > 0.15f ? 18.f : 4.f);
 	}
-	LookWeight = FMath::FInterpTo(LookWeight, bLookActive ? 1.f : 0.f, DeltaSeconds, bFirstPerson ? 20.f : 6.f);
+	// asleep or preening the clip has the head: let go of the target over a moment (cut to 0, the head jumped from the
+	// thing it watched to the clip's in one frame)
+	const bool bClipHead = !bFirstPerson && (State == EBirdState::Sleep || State == EBirdState::Preen);
+	LookWeight = FMath::FInterpTo(LookWeight, bLookActive && !bClipHead ? 1.f : 0.f, DeltaSeconds, bFirstPerson ? 20.f : (bClipHead ? 10.f : 6.f));
 	A->Look.Target = LookShown;
-	A->Look.Weight = !bFirstPerson && (State == EBirdState::Sleep || State == EBirdState::Preen) ? 0.f : LookWeight;
+	A->Look.Weight = LookWeight;
 	A->Look.Tilt = LookTilt * LookWeight;
 	A->Look.bDirect = bFirstPerson;
 	// the toes round the branch (fast: a bird's grip closes as it lands)

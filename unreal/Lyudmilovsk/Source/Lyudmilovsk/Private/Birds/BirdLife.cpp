@@ -171,6 +171,20 @@ namespace
 	}
 }
 
+namespace
+{
+	/** A swift clinging to a wall (FWorld::Cling: facing it, under the ledge): drawn upright against it, belly to the wall,
+	 *  not standing level on nothing a hand's breadth out from it. Degrees nose up; 0 for any other bird. */
+	float ClingPitch(const FWorld& World, const FBird& B, const FSpecies& S)
+	{
+		if (!S.bClings || IsAirborne(B.Act) || B.Site < 0 || B.Site >= (int32)World.Sites.size() || IsGroundHabitat(World.Sites[B.Site].Kind))
+		{
+			return 0.f;
+		}
+		return 75.f;
+	}
+}
+
 // --- the subsystem ------------------------------------------------------------------------------------
 
 UBirdLifeSubsystem::UBirdLifeSubsystem() = default;
@@ -747,7 +761,9 @@ void UBirdLifeSubsystem::UpdatePlayer(float DeltaTime)
 		LyudBirdFeeds::LikeTable(Held, P.OfferLike);
 		FeedLiked = Held;
 	}
-	P.Palm = FromUE(LastPalm);
+	// the palm where it is now (a bird on it stands on the hand, not 0.1 s behind it); the hand's speed is read from the
+	// smoothed points (SetOffer)
+	P.Palm = FromUE(bOffer && !PalmNow.IsZero() ? PalmNow : LastPalm);
 	P.HandSpeed = HandSpeed;
 	// LOD and drawing follow the real camera; perception the hero's eyes (the bird near the hero thinks every frame too)
 	S.Camera = PC && PC->PlayerCameraManager ? FromUE(PC->PlayerCameraManager->GetCameraLocation()) : P.Eye;
@@ -898,6 +914,7 @@ void UBirdLifeSubsystem::Tick(float DeltaTime)
 	WatchHabits(DeltaTime);
 	if (Renderer)
 	{
+		Renderer->Sea = Sea;
 		Renderer->Draw(S, ToUE(S.Camera), 1.f);
 	}
 	if (NestRenderer)
@@ -1457,7 +1474,46 @@ void UBirdLifeSubsystem::SetOffer(FVector PalmLocation, FName Food, bool bOn)
 		OfferFood = Food;
 	}
 	bOffer = bOn;
+	if (!bOn)
+	{
+		PalmNow = FVector::ZeroVector;
+	}
 	(void)Food;
+}
+
+void UBirdLifeSubsystem::SetPalmNow(FVector PalmLocation)
+{
+	PalmNow = PalmLocation;
+	if (Sim && bOffer)
+	{
+		Sim->Player.Palm = FromUE(PalmLocation);
+		if (Sim->Approacher >= 0 && Sim->Approacher != Sim->Summoned)
+		{
+			PinPalmBody(Sim->Approacher, PalmLocation);
+		}
+	}
+}
+
+void UBirdLifeSubsystem::PinPalmBody(int32 Id, const FVector& Palm)
+{
+	if (!Sim || !Renderer || Id < 0 || Id >= (int32)Sim->Birds.size())
+	{
+		return;
+	}
+	FBird& B = Sim->Birds[Id];
+	if (B.Act != EAct::Eat)
+	{
+		return;
+	}
+	// on the hand: the sim's place and the body both, this frame (the bird life may have drawn it before the hand moved)
+	B.Pos = FromUE(Palm);
+	if (AActor* Body = Renderer->BodyOf(Id))
+	{
+		if (!Body->IsHidden())
+		{
+			Body->SetActorLocation(Palm);
+		}
+	}
 }
 
 int32 UBirdLifeSubsystem::AddFeedPile(FVector Location, FName Feed, float Handfuls)
@@ -1596,6 +1652,7 @@ bool UBirdLifeSubsystem::SummonBird(int32 Id, FVector PalmLocation)
 	if (Sim->Summoned == Id)
 	{
 		Sim->SummonPalm = Palm;
+		PinPalmBody(Id, PalmLocation);
 		return true;
 	}
 	// from far off it comes in from behind and above the hero, 45 m out, where it wasn't on screen a moment ago
@@ -2111,6 +2168,7 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 	Items.Reserve(NumBirds);
 	Why.SetNumZeroed(NumBirds);
 	DrawnLastFrame = 0;
+	DrawCamera = Camera;
 	for (const FBird& B : World.Birds)
 	{
 		if (B.Act == EAct::Claimed && BodyOf(B.Id))
@@ -2137,7 +2195,7 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 			continue;            // a cygnet, a gull chick: the nests draw it (the chick kit)
 		}
 		const float Young = Nests && Nests->YoungOf(B.Id) >= 0 ? Nests->BodyScale(World, B.Id) : 1.f;
-		const FVector P = ToUE(World.RenderPos(B));
+		const FVector P = DrawPos(World, B);
 		const float Dist = (float)FVector::Dist(P, Camera) * 0.01f;
 		// fades (shrinks) over the last fifth of its range, and is done before the sim stops moving it (FarDist)
 		float Limit = S.Length * DrawLengths * R;
@@ -2206,12 +2264,14 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		{
 			Pose = 2;
 		}
-		const FRotator Rot(Pitch, FMath::RadiansToDegrees(B.Yaw) + (D.bOwnMeshes ? 0.f : -90.f), Roll);
-		FVector At = P;
-		if (D.bOwnMeshes && bAir)
+		if (D.bOwnMeshes && !bAir)
 		{
-			At.Z -= S.Length * 12.0;   // the species' poses stand on their feet; in the air the bird's position is its body
+			Pitch = ClingPitch(World, B, S);
 		}
+		const FRotator Rot(Pitch, FMath::RadiansToDegrees(B.Yaw) + (D.bOwnMeshes ? 0.f : -90.f), Roll);
+		// at its place, the poses' origin between the feet as the body's is (lowered by an eighth of its length in the air,
+		// a far bird jumped up by that as it touched down, and a near one when its body took over or let go)
+		const FVector At = P;
 		const FVector S3 = !D.bOwnMeshes && B.Act == EAct::Sleep ? FVector(Scale, Scale, Scale * 0.85f) : FVector(Scale);
 		Items.Add({ B.Id, B.Species, Pose + (B.bFemale && D.Xf.Num() > NumPoses ? NumPoses : 0), FTransform(Rot, At, S3), Px * Grow * Fade });
 	}
@@ -2368,7 +2428,7 @@ AActor* ABirdLifeRenderer::EnsureBody(const FWorld& World, int32 Id)
 		Body->Body->TickAnimation(0.f, false);
 		Body->Body->RefreshBoneTransforms();
 		Bodies.Add(Id, Body);
-		BodyActs.Add(Id, -1.f);
+		BodyActs.Add(Id, ~0ull);
 		BodyBorn.Add(Id, GFrameCounter);
 		BodySpawns++;
 	}
@@ -2399,6 +2459,25 @@ void ABirdLifeRenderer::ReleaseBody(int32 Id)
 	}
 }
 
+FVector ABirdLifeRenderer::DrawPos(const FWorld& World, const FBird& B) const
+{
+	FVector P = ToUE(World.RenderPos(B));
+	const ALyudSea* S = Sea.Get();
+	if (!S || IsAirborne(B.Act) || B.Site < 0 || B.Site >= (int32)World.Sites.size() || World.Sites[B.Site].Kind != EHabitat::Sea
+		|| FMath::Abs(B.Pos.Z - World.SeaZ) > 0.3f)
+	{
+		return P;
+	}
+	// sitting on the sea: its life floats it on the tide's still level; near the camera it rides the waves (the bodies and
+	// the near instances alike, faded out from 45 to 60 m so neither a body handed over nor a far bird pops)
+	const float W = FMath::Clamp((6000.f - (float)FVector::Dist(P, DrawCamera)) / 1500.f, 0.f, 1.f);
+	if (W > 0.f)
+	{
+		P.Z += (S->SurfaceZ(P) - World.SeaZ * 100.f) * W;
+	}
+	return P;
+}
+
 void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 {
 	const FBird& B = World.Birds[Id];
@@ -2422,18 +2501,47 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 	{
 		Pitch = FMath::RadiansToDegrees(FMath::Atan2(B.Vel.Z, FMath::Max(B.Vel.Len2D(), 0.1f))) * 0.6f;
 	}
-	Bird->Place(ToUE(World.RenderPos(B)), FMath::RadiansToDegrees(B.Yaw), Pitch, IsAirborne(B.Act));
+	else if (!IsAirborne(B.Act))
+	{
+		Pitch = ClingPitch(World, B, S);
+	}
+	Bird->Place(DrawPos(World, B), FMath::RadiansToDegrees(B.Yaw), Pitch, IsAirborne(B.Act));
 	// a new state (or a new peck) only when the bird starts it: the body plays its own clips in between
-	float& Started = BodyActs.FindOrAdd(Id);
-	const float Key = (float)(uint8)B.Act * 1000.f + B.ActLen;
+	// (the habit too: a habit its life already does (mapped) starts and ends without a new act, and its clip came late or
+	// stayed on after it, a Walk frozen mid-stride on a bird standing still)
+	uint64& Started = BodyActs.FindOrAdd(Id, ~0ull);
+	const uint64 Key = ((uint64)(uint8)B.Act << 56) | ((uint64)B.Habit << 40) | ((uint64)FMath::RoundToInt64((double)B.ActLen * 64.0) & 0xFFFFFFFFFFull);
 	if (Started != Key)
 	{
 		Started = Key;
 		const EBirdState Want = BodyState(B, S);
-		if (Bird->GetState() != Want || Want == EBirdState::Peck || Want == EBirdState::Eat || Want == EBirdState::Preen)
+		if (Bird->GetState() == EBirdState::Land && !IsAirborne(B.Act))
+		{
+			// down: the landing's settle first, not a cut from the flare to the standing clip
+			Bird->LandThen(Want);
+		}
+		else if (Bird->GetState() == EBirdState::Takeoff && Want == EBirdState::Fly)
+		{
+			// its life takes off in 0.3-0.65 s, the clip's spring is 0.5 s: it plays out and goes on to Fly by itself (ends
+			// on the first downstroke) instead of being cut in the crouch
+		}
+		else if (Bird->GetState() != Want || Want == EBirdState::Peck || Want == EBirdState::Eat || Want == EBirdState::Preen)
 		{
 			Bird->SetState(Want);
 		}
+	}
+	if (B.Act == EAct::Approach)
+	{
+		// the last metres to the hand are a landing too (it flapped on into the palm and stood there pecking)
+		const float Left = (B.Spot - B.Pos).Len();
+		if (Left < 4.f && Bird->GetState() != EBirdState::Land)
+		{
+			Bird->SetState(EBirdState::Land);
+		}
+	}
+	if ((B.Act == EAct::Land || B.Act == EAct::Approach) && Bird->GetState() == EBirdState::Land)
+	{
+		Bird->SetLandingDistance((B.Spot - B.Pos).Len());
 	}
 	Bird->SetVelocity(ToUE(B.Vel));
 	Bird->SetGroundPhase(B.Phase);

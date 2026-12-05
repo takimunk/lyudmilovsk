@@ -63,7 +63,8 @@ textures and import, one Unreal process each: Interchange imports only once per 
 * `/Game/Birds/<Id>/SK_<Id>` (+ `SKEL_`, `PHYS_`), bones as in BirdSpecies.h, eye bones `eye_l` / `eye_r` as sockets,
   LOD screen sizes 1 / 0.16 / 0.06 / 0.02. `Anims/A_<Id>_<Clip>`. `SM_<Id>_<Pose>`: Perch Peck Hop Walk Glide Sleep Flap0-3.
 * `ABirdActor` (`Public/Birds/BirdActor.h`): one bird up close, animated by state (see the header). It never moves itself.
-  `Bird.Spawn <Id> [State]` in the console.
+  `Bird.Spawn <Id> [State]` in the console. A bird of bird life coming in to land plays Land by its distance to the spot
+  (`SetLandingDistance`: glide, flare a metre out, feet down on the spot) and settles before its next state (`LandThen`).
 
 ## Checking
 

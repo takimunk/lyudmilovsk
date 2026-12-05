@@ -11,7 +11,7 @@ FStarlingFlock::FStarlingFlock(int32 InCount, const FMurmurationParams& InParams
 	Count = FMath::Clamp(InCount, 0, 20000);
 	for (TArray<float>* A : { &Px, &Py, &Pz, &Vx, &Vy, &Vz, &Bank, &FlapPhase, &FlapAmp, &Fold, &FlapFreq, &Timer, &Refractory,
 		&Ex, &Ey, &Ez, &Sfx, &Sfy, &Sfz, &EscDelay, &NextEx, &NextEy, &NextEz, &SpeedN, &AltN, &RollN, &Mood, &FlS, &FlA, &FlT,
-		&SX, &SY, &SZ, &Dwell, &ActT, &HopT, &HopX, &HopY, &HopZ, &PeckT, &HopCool, &Disturb, &DisturbAt, &AlarmT })
+		&SX, &SY, &SZ, &Dwell, &ActT, &HopT, &HopX, &HopY, &HopZ, &PeckT, &HopCool, &Disturb, &DisturbAt, &AlarmT, &Face })
 	{
 		A->SetNumZeroed(Count);
 	}
@@ -615,11 +615,14 @@ void FStarlingFlock::Step(float Dt)
 			if (HD < 0.25f && FMath::Abs(Py[I] - Sp.Y) < 0.05f)
 			{
 				State[I] = Grounded;
-				Px[I] = Sp.X; Py[I] = Sp.Y; Pz[I] = Sp.Z;
+				// the last few centimetres as a hop onto the spot (put there at once it jumped up to 25 cm), facing the way it
+				// flew in, then turning to the hand (StepGrounded turns it: it snapped round in one frame)
 				Fold[I] = 1.f; FlapAmp[I] = 0.f;
-				const float A = Lure.bOn ? FMath::Atan2(Lure.Hand.Z - Sp.Z, Lure.Hand.X - Sp.X) + (Rnd() - 0.5f) : FMath::Atan2(Vz[I], Vx[I]);
-				Vx[I] = FMath::Cos(A) * 0.01f; Vy[I] = 0.f; Vz[I] = FMath::Sin(A) * 0.01f;
-				ActT[I] = 0.5f + Rnd() * 2.f; HopT[I] = 0.f; PeckT[I] = 0.f; Bank[I] = 0.f; HopCool[I] = 2.f + Rnd() * 3.f;
+				const float In = FMath::Atan2(Vz[I], Vx[I]);
+				Face[I] = Lure.bOn ? FMath::Atan2(Lure.Hand.Z - Sp.Z, Lure.Hand.X - Sp.X) + (Rnd() - 0.5f) : In;
+				Vx[I] = FMath::Cos(In) * 0.01f; Vy[I] = 0.f; Vz[I] = FMath::Sin(In) * 0.01f;
+				HopX[I] = Sp.X; HopY[I] = Sp.Y; HopZ[I] = Sp.Z;
+				ActT[I] = 0.5f + Rnd() * 2.f; HopT[I] = HOP_T; PeckT[I] = 0.f; Bank[I] = 0.f; HopCool[I] = 2.f + Rnd() * 3.f;
 				// everyone is gone ~60 s after the food came out (or soon after it went away);
 				// relocated birds keep their own time
 				if (!Relocated[I]) Dwell[I] = Lure.bOn ? FMath::Max(5.f, FMath::Min(Dwell[I], 62.f - Lure.T)) : 10.f + Rnd() * 50.f;

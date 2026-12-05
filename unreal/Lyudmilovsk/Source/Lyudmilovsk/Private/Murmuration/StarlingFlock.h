@@ -92,6 +92,8 @@ private:
 	TArray<uint8> NextEscape, Grp, FinalApp, Relocated;
 	TArray<int32> TrailSeq, PerchOf, SpotOf;
 	TArray<float> Dwell, ActT, HopT, HopX, HopY, HopZ, PeckT, HopCool, LeftBeach, Disturb, DisturbAt, AlarmT;
+	/** On the ground: the heading it turns to (radians in X/Z), quickly but not in one frame (StepGrounded). */
+	TArray<float> Face;
 	TArray<float> SocialOut;
 	uint32 Tick = 0;
 

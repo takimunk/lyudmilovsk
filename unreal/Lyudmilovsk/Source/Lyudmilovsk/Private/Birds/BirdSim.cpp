@@ -161,7 +161,8 @@ namespace LyudBirds
 	bool FWorld::FacesWind(const FBird& B) const
 	{
 		return B.Site >= 0 && Wind.Len2D() > 5.f && IsExposed(Sites[B.Site].Kind) && Sites[B.Site].Kind != EHabitat::Sea
-			&& !B.bNoticed && !B.bWatching && B.Alert < 0.2f && !(Sites[B.Site].Flags & SiteFeeder);
+			&& !B.bNoticed && !B.bWatching && B.Alert < 0.2f && !(Sites[B.Site].Flags & SiteFeeder)
+			&& !SpeciesTable()[B.Species].bClings;     // a swift on a wall faces the wall, whatever the wind
 	}
 
 	V3 FWorld::CliffOut(const FSite& Site) const
@@ -1553,6 +1554,14 @@ namespace LyudBirds
 	/** A swift on a wall: just below the ledge or on the cliff face, body against the side where the wall rises, facing it. */
 	void FWorld::Cling(FBird& B, const FSite& Site)
 	{
+		float Yaw = B.Yaw;
+		B.Spot = ClingPoint(B.Spot, Site, Yaw);
+		B.Pos = B.Spot;
+		B.Yaw = Yaw;
+	}
+
+	V3 FWorld::ClingPoint(const V3& Spot, const FSite& Site, float& OutYaw) const
+	{
 		V3 Along = (Site.B - Site.A).Flat();
 		if (Along.Len2D() < 0.1f)
 		{
@@ -1560,17 +1569,18 @@ namespace LyudBirds
 		}
 		Along = Along.Norm();
 		V3 N(-Along.Y, Along.X, 0.f);
-		const V3 P = B.Spot;
+		const V3 P = Spot;
 		if (TopZ(P.X - N.X * 4.f, P.Y - N.Y * 4.f) > TopZ(P.X + N.X * 4.f, P.Y + N.Y * 4.f))
 		{
 			N = N * -1.f;          // N points at the wall
 		}
+		OutYaw = std::atan2(N.Y, N.X);
 		if (Site.Kind == EHabitat::Tower || Site.Kind == EHabitat::Roof)
 		{
-			B.Spot = P - N * 0.12f - V3(0.f, 0.f, 0.8f);   // under the ledge, on the outside of the wall
+			// under the ledge, on the outside of the wall: the feet a few cm off it (the body is drawn upright, belly to the wall)
+			return P - N * 0.05f - V3(0.f, 0.f, 0.8f);
 		}
-		B.Pos = B.Spot;
-		B.Yaw = std::atan2(N.Y, N.X);
+		return P;
 	}
 
 	/** Arrived on a site: what it does there. */
@@ -3097,9 +3107,11 @@ namespace LyudBirds
 						FlyTo(B, -1, V3(B.Pos.X, B.Pos.Y, Probe && Probe(B.Pos.X, B.Pos.Y, Z) ? Z : std::max(GroundZ(B.Pos.X, B.Pos.Y), SeaZ)));
 					}
 				}
-				else if ((P - B.Pos).Len() < 0.5f)
+				else if ((P - B.Pos).Len() < std::min(0.5f, std::max(0.03f, 0.004f * (B.Pos - Camera).Len())))
 				{
-					B.Pos = B.Spot = P;           // a step along the branch
+					// a step along the branch, put there at once only while too small to see jump (about 2 px: half a metre
+					// was a body jumping a hand's breadth or more a few metres off); farther it hops over (below)
+					B.Pos = B.Spot = P;
 					B.bSpotChecked = true;
 				}
 				else
@@ -3572,6 +3584,13 @@ namespace LyudBirds
 		{
 			// in the air: steer toward the goal over the obstacles, land on the spot
 			V3 Goal = B.Spot;
+			if (S.bClings && B.Site >= 0 && B.Act == EAct::Land && !IsGroundHabitat(Sites[B.Site].Kind))
+			{
+				// a swift comes in to where it will cling, under the ledge (Settle put it there from the ledge's top: 80 cm down
+				// in one frame)
+				float Yaw;
+				Goal = ClingPoint(B.Spot, Sites[B.Site], Yaw);
+			}
 			float Speed = S.Cruise;
 			bool bLanding = true;
 			if (B.Act == EAct::Approach)

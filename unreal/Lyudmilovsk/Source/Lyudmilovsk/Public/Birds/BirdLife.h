@@ -103,6 +103,9 @@ public:
 	/** Food held out in the hand: call every frame while it is (palm, world cm), and once with bOn false when it goes. */
 	UFUNCTION(BlueprintCallable, Category = "Birds")
 	void SetOffer(FVector PalmLocation, FName Food, bool bOn);
+	/** Where the palm is this very frame (SetOffer's point may be smoothed for the hand's speed): a bird standing on the
+	 *  palm stands here, rigidly on the hand, and its body is moved there at once (whichever subsystem ticked first). */
+	void SetPalmNow(FVector PalmLocation);
 
 	/**
 	 * A handful of feed (an item in Content/BirdsData/feeds.json) thrown on the ground at Location (cm, G): birds round about
@@ -318,6 +321,10 @@ private:
 	FRotator LastView = FRotator::ZeroRotator;
 	float TurnRate = 0.f;
 	FVector LastPalm = FVector::ZeroVector;
+	/** SetPalmNow's point (zero: none, LastPalm is used). */
+	FVector PalmNow = FVector::ZeroVector;
+	/** Puts the body of bird Id, if it stands on a palm (EAct::Eat), at Palm now. */
+	void PinPalmBody(int32 Id, const FVector& Palm);
 	double LastOfferTime = -1.0;
 	bool bOffer = false;
 	float HandSpeed = 0.f;
@@ -429,8 +436,8 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
 	UPROPERTY(Transient) TMap<int32, TObjectPtr<AActor>> Bodies;
 	UClass* BodyClass = nullptr;
-	/** Per body: the act it was last told (so clips are not restarted every frame). */
-	TMap<int32, float> BodyActs;
+	/** Per body: the act, its length and the habit it was last told (so clips are not restarted every frame). */
+	TMap<int32, uint64> BodyActs;
 	TArray<int32> Promoted;
 	/** Per body: the frame it was made (its instance stays drawn until the body has rendered posed). */
 	TMap<int32, uint64> BodyBorn;
@@ -450,4 +457,12 @@ private:
 
 	void Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransform>& Arr, int32& Shown, TArray<FTransform>& Sent, float& Idle, float Dt);
 	void DriveBody(AActor* Body, const LyudBirds::FWorld& World, int32 Id);
+	/** Where bird B is drawn (cm): its life's place, and on the sea near the camera up and down with the waves. */
+	FVector DrawPos(const LyudBirds::FWorld& World, const LyudBirds::FBird& B) const;
+	/** Draw's camera (DrawPos fades the waves out with the distance from it). */
+	FVector DrawCamera = FVector::ZeroVector;
+
+public:
+	/** The sea the floating birds ride (the bird life's, set before each Draw). */
+	TWeakObjectPtr<class ALyudSea> Sea;
 };
