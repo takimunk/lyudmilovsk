@@ -193,6 +193,16 @@ private:
 	bool bFlightBurst = true;
 	float StateTime = 0.f;
 	FRandomStream Rng;
+	/** Eating from the palm (Eat, as long as its life eats): bouts of pecks, a look up to swallow, now and then a glance
+	 *  aside, entered with a moment looking down at the seeds. EatBeat: 0 pecking, 1 the look down before a bout, 2 the
+	 *  look up, 3 the glance. EatPause: s left of a beat that is not a peck. */
+	uint8 EatBeat = 0;
+	int32 EatPecks = 0;
+	float EatPause = 0.f;
+	bool bEatGaze = false;
+	FVector EatGaze = FVector::ZeroVector;        // the head's target then, in the actor's frame (cm)
+	void EatStart(uint8 Beat, float BlendTime);
+	void EatNext();
 
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<UAnimSequence>> Clips;
 
