@@ -11,6 +11,7 @@
 // Frame: Unreal world metres (UE cm / 100), Z up.
 #pragma once
 
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -177,6 +178,19 @@ namespace LyudBirds
 		int TopDominance = 0;       // the strongest species there now
 		V3 Center() const { return (A + B) * 0.5f; }
 	};
+
+	/** FBird::Phase runs from 0 to this and comes round (a clock that grew for hours lost its float precision: a hop's or
+	 *  a peck's place in it went in steps). Everything that reads it is periodic over it: frac(Phase), frac(Phase x a
+	 *  multiple of 1/PhaseWrap), sin(Phase x 2 pi n / PhaseWrap). */
+	constexpr float PhaseWrap = 600.f;
+	inline void AdvancePhase(float& Phase, float By)
+	{
+		Phase += By;
+		if (Phase >= PhaseWrap || Phase < 0.f)
+		{
+			Phase -= PhaseWrap * std::floor(Phase / PhaseWrap);
+		}
+	}
 
 	struct FBird
 	{

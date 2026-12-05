@@ -3493,7 +3493,7 @@ namespace LyudBirds
 	void FWorld::Move(FBird& B, float Dt)
 	{
 		const FSpecies& S = SpeciesTable()[B.Species];
-		B.Phase += Dt * (IsAirborne(B.Act) ? WingbeatHz(S) : 2.f);
+		AdvancePhase(B.Phase, Dt * (IsAirborne(B.Act) ? WingbeatHz(S) : 2.f));
 		switch (B.Act)
 		{
 		case EAct::Forage:
@@ -3607,7 +3607,7 @@ namespace LyudBirds
 			}
 			else if (B.Act == EAct::Hawk)
 			{
-				Speed = S.Cruise * (0.8f + 0.4f * std::sin(B.Phase * 0.07f));
+				Speed = S.Cruise * (0.8f + 0.4f * std::sin(B.Phase * (7.f * 6.2831853f / PhaseWrap)));
 				bLanding = false;
 			}
 			else if (B.Act == EAct::Soar)

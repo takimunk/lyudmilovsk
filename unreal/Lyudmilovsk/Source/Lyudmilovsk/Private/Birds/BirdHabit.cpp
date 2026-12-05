@@ -1254,7 +1254,7 @@ namespace LyudBirds
 				B.Yaw = std::atan2(B.Vel.Y, B.Vel.X);
 			}
 		};
-		B.Phase += Dt * (IsAirborne(B.Act) ? (S.Wingbeat > 0.f ? S.Wingbeat : 6.f) : 2.f);
+		AdvancePhase(B.Phase, Dt * (IsAirborne(B.Act) ? (S.Wingbeat > 0.f ? S.Wingbeat : 6.f) : 2.f));
 		switch (D.Mech)
 		{
 		case EHabitMech::Still:

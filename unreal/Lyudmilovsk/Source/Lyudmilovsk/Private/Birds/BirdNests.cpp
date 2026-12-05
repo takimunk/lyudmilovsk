@@ -557,19 +557,22 @@ void ABirdNestRenderer::AnimateBroods(FWorld& World, const FVector& Camera, floa
 			}
 		}
 		const bool bAll = bParent || (Fed && Now - *Fed < 5.0);
-		Br.Phase += DeltaTime;
+		// the brood's clock comes round every 6 minutes (it grew for the whole session and lost its precision: the bobs went
+		// in steps); its sways turn a whole number of times over that
+		constexpr float Turn = 2.f * PI / 360.f;
+		Br.Phase = FMath::Fmod(Br.Phase + DeltaTime, 360.f);
 		const bool bPeek = Br.Count == 1 && Rest->Xf[Br.First].GetScale3D().IsNearlyZero() && Beg->Xf[Br.First].GetScale3D().IsNearlyZero();
 		for (int32 I = 0; I < Br.Count; I++)
 		{
-			const float Own = FMath::Sin(Br.Phase * 0.35f + I * 2.1f);
+			const float Own = FMath::Sin(Br.Phase * (20.f * Turn) + I * 2.1f);
 			const bool bGape = bAll || Own > 0.97f;
 			FTransform B = Br.Base[I];
 			if (bGape)
 			{
 				// the neck up and swaying, quick little bobs
-				const float T = Br.Phase * 11.f + I * 1.7f;
+				const float T = Br.Phase * (630.f * Turn) + I * 1.7f;
 				B.AddToTranslation(FVector(0.0, 0.0, FMath::Abs(FMath::Sin(T)) * 0.8));
-				B.ConcatenateRotation(FRotator(0.f, FMath::Sin(T * 0.37f) * 12.f, 0.f).Quaternion());
+				B.ConcatenateRotation(FRotator(0.f, FMath::Sin(Br.Phase * (233.f * Turn) + I * 0.63f) * 12.f, 0.f).Quaternion());
 			}
 			const int32 Idx = Br.First + I;
 			const FTransform RestX = bGape || (bPeek && !bGape) ? Hidden : Br.Base[I];
