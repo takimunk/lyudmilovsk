@@ -206,7 +206,32 @@ void ABirdActor::SetState(EBirdState NewState, float BlendTime)
 	}
 	State = NewState;
 	StateTime = 0.f;
+	LandLeft = -1.f;
 	StartClip(NewState, BlendTime);
+}
+
+void ABirdActor::LandThen(EBirdState Next)
+{
+	UBirdAnimInstance* A = Anim();
+	// (a one-shot after the settle would come back to itself: Resume stays what it is over one-shot to one-shot)
+	if (State != EBirdState::Land || IsOneShot(Next) || !A)
+	{
+		SetState(Next);
+		return;
+	}
+	Resume = Next;
+	LandLeft = -1.f;
+	const FName Name = UBirdSpeciesLibrary::ClipForState(EBirdState::Land);
+	for (FBirdClipLayer& L : A->Layers)
+	{
+		if (L.Clip == Name && L.Seq)
+		{
+			// the feet down at least where the clip puts them (0.7 of it), the rest (the settle) in a quarter second at most
+			const double Len = FMath::Max(1e-3, (double)L.Seq->GetPlayLength());
+			L.Time = FMath::Max(L.Time, 0.7 * Len);
+			L.Rate = (float)FMath::Max(1.0, (Len - L.Time) / 0.25);
+		}
+	}
 }
 
 void ABirdActor::StartClip(EBirdState S, float BlendTime)
@@ -541,6 +566,23 @@ void ABirdActor::Tick(float DeltaSeconds)
 	}
 	case EBirdState::Fly:
 		TickFlight(DeltaSeconds);
+		break;
+	case EBirdState::Land:
+		if (LandLeft >= 0.f)
+		{
+			// glide 4 m out .. the full flare 1 m out (0.45 of the clip) .. the feet on the spot (0.7); never backward
+			const float D = FMath::Clamp(LandLeft, 0.f, 4.f);
+			const double P = D > 1.f ? 0.45 * (4.f - D) / 3.f : 0.45 + 0.25 * (1.f - D);
+			const FName Name = UBirdSpeciesLibrary::ClipForState(EBirdState::Land);
+			for (FBirdClipLayer& L : A->Layers)
+			{
+				if (L.Clip == Name && L.Seq)
+				{
+					L.Rate = 0.f;
+					L.Time = FMath::Max(L.Time, P * (double)L.Seq->GetPlayLength());
+				}
+			}
+		}
 		break;
 	default:
 		break;

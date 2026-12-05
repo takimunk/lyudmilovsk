@@ -80,6 +80,13 @@ public:
 	 *  clip per lunge of the body. Without it (the player's bird) Hop and Walk play at speed / StrideCm. */
 	void SetGroundPhase(float Phase) { GroundPhase = Phase; GroundPhaseAge = 0.f; }
 
+	/** Coming in to land (its life, every frame of its Land): metres still to the spot. The Land clip then goes by the
+	 *  distance (the glide, the flare a metre out, the feet put down on the spot) instead of the clock, however long the last
+	 *  metres take: by the clock it was over 0.7 s in and the bird came down the last metre or two standing in the air. */
+	void SetLandingDistance(float Metres) { LandLeft = Metres; }
+	/** Down on the spot: a Land still playing plays its settle (quickly), then Next; in any other state Next at once. */
+	void LandThen(EBirdState Next);
+
 	/** Aim the head at a world point (bActive false lets it go back to the clip's own head). */
 	UFUNCTION(BlueprintCallable, Category = "Bird")
 	void SetLookTarget(FVector WorldPoint, bool bActive = true);
@@ -163,6 +170,8 @@ private:
 	FVector Velocity = FVector::ZeroVector;
 	float GroundPhase = 0.f;
 	float GroundPhaseAge = 1e3f;
+	/** SetLandingDistance's metres (below 0: the Land clip plays by the clock). */
+	float LandLeft = -1.f;
 	bool bLookActive = false;
 	FVector LookWorld = FVector::ZeroVector;
 	FVector LookShown = FVector::ZeroVector;   // component space, where the head is pointed now

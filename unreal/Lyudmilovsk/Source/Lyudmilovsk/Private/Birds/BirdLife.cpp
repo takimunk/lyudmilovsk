@@ -2472,10 +2472,19 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 	{
 		Started = Key;
 		const EBirdState Want = BodyState(B, S);
-		if (Bird->GetState() != Want || Want == EBirdState::Peck || Want == EBirdState::Eat || Want == EBirdState::Preen)
+		if (Bird->GetState() == EBirdState::Land && !IsAirborne(B.Act))
+		{
+			// down: the landing's settle first, not a cut from the flare to the standing clip
+			Bird->LandThen(Want);
+		}
+		else if (Bird->GetState() != Want || Want == EBirdState::Peck || Want == EBirdState::Eat || Want == EBirdState::Preen)
 		{
 			Bird->SetState(Want);
 		}
+	}
+	if (B.Act == EAct::Land && Bird->GetState() == EBirdState::Land)
+	{
+		Bird->SetLandingDistance((B.Spot - B.Pos).Len());
 	}
 	Bird->SetVelocity(ToUE(B.Vel));
 	Bird->SetGroundPhase(B.Phase);
