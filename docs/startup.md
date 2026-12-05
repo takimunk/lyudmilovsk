@@ -1,15 +1,22 @@
 # Startup time: what the game does before the first playable frame
 
-State on 2026-12-04. This is a reading of the code, not a measurement. Nobody has profiled a start yet, and no
-cooked build exists. `file:line` is relative to `unreal/Lyudmilovsk/Source/Lyudmilovsk/Private`. Measure before
+State on 2026-12-05. This is a reading of the code, not a measurement. Nobody has timed a start yet, and no
+cooked build exists. Done since 2026-12-04: findings 3, 4 and 5 (the city plan parsed once; the people's data, the
+lip-sync and the text tables parsed on workers), finding 2 in part (far grass patches after the first frame), and
+the graphics levels applied before the first map. Open: finding 1 (a design below), the rest of finding 2, and the
+measurements at the end. `file:line` is relative to `unreal/Lyudmilovsk/Source/Lyudmilovsk/Private`. Measure before
 fixing: `-trace=default,loadtime` plus Unreal Insights, or the `... built in N ms` lines the builders already log.
 
 ## The path
 
 1. The engine starts. `Lyudmilovsk.cpp` is the default game module: no work of its own. Engine subsystems load. The
    game has no GameInstance class (`GameInstanceClass=/Script/Engine.GameInstance`), and the game mode is a Blueprint.
+   At `FCoreDelegates::OnPostEngineInit`, before `GEngine->Start()` loads the first map, the game applies the player's
+   graphics levels (`LyudGraphics::ApplyBeforeFirstFrame`, docs/graphics.md "What runs where") and starts the text
+   tables' worker parse (`LyudText::Prefetch`, finding 5).
 2. `Lvl_Scene01` loads. The map itself refers to little; nearly everything in the town is built in C++.
-3. `UWorld::BeginPlay`: about 85 world subsystems run `OnWorldBeginPlay`, then every actor runs `BeginPlay`, all in
+3. `UWorld::BeginPlay`: the game's world subsystems (102 classes, 72 of them with their own `OnWorldBeginPlay`, grep of
+   2026-12-05) run `OnWorldBeginPlay`, then every actor runs `BeginPlay`, all in
    one frame. The window shows nothing new until this frame ends.
 4. In a game build (not the editor's Play) `ULyudGameMenuSubsystem::OnWorldBeginPlay` opens the main menu over the
    paused world (`LyudGameMenu.cpp:90-95`).
@@ -153,8 +160,9 @@ under 10 KB, or read by the dev panel only). Together they cost about 1-3 ms. Mo
 (Europa, the cruise), so they were left alone. Any of them can move to `LyudJsonCache::Get` once its readers are checked
 for writes into the DOM.
 
-The rest of the start path (findings 1 and 2) is unchanged: every one of those touches a system's own start order or
-threading and needs a profile before and after.
+The rest of the start path is unchanged: finding 1 (designed below, not built) and finding 2 beyond the grass (the
+forests' layout and the other builders, below). Each touches a system's own start order or threading and needs a
+profile before and after.
 
 Finding 1 has a design below, not an implementation: no variant was safe to ship without running the game.
 
@@ -256,7 +264,7 @@ level actor's `BeginPlay`. `file:line` as above.
 | 4 | Railway track, `ULyudRailwaySubsystem::Start` -> `ALyudRailTrack::Build` (`Railway/LyudRailTrack.cpp:110`) | Chunks, sleepers and masts as mesh kits with collision. Logs `Railway: track built in N ms`. | 0.1-0.5 s | no |
 | 5 | City windows, wires, cable-car network, poplars (`World/LyudCityWindows.cpp`, `World/LyudWires.cpp`, `Transport/LyudTransport.cpp`, `Festival/LyudFestivalTown.cpp` `PlantTownPoplars`) | Code-built meshes from `city_plan.json` and the network files. | 0.1-0.5 s each | no |
 | - | Smaller: `Plants/VinePlantings.cpp:60` (walks every `AStaticMeshActor` once per planting), `Sea/LyudSea.cpp` (walks every actor's components once), `AForestFloor::BeginPlay` (one actor walk), the synchronous loads listed above | | tens of ms | |
-| - | Already sliced: the wind's relief grid (`Weather/LyudWind.cpp`, `lyud.Wind...` ms a frame), the sea's depth map (`Sea/LyudSea.cpp:41`), tree bakes, herb patches, Topi's grass (spawned near the player at run time), `interiors.json` (on a worker) | | | yes |
+| - | Already sliced: the wind's relief grid (`Weather/LyudWind.cpp`, `lyud.Wind.ReliefBudgetMs` ms a frame), the sea's depth map (`Sea/LyudSea.cpp:41`), tree bakes, herb patches, Topi's grass (spawned near the player at run time), `interiors.json` (on a worker) | | | yes |
 
 ### Changed here
 
@@ -296,3 +304,7 @@ Not changed: the forests' layout (its readers above would need a "not laid out y
 - `LyudPublicSpaces: ... built in N ms`, `Railway: track built in N ms`
 - A/B: the same with `-ExecCmds="lyud.Startup.Defer 0"`. The first frame should lose about Y ms. Walk to a far meadow
   and compare the tufts with `lyud.Startup.Defer 0` (a screenshot at the same spot): they must match exactly.
+
+Nothing of the above has been timed. Owed on the Mac: one cold and one warm start (DDC filled) with
+`-trace=default,loadtime`, the log lines above, and the time from launch to the start menu and from Continue to the
+first playable frame, before and after `lyud.Startup.Defer 0`.

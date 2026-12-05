@@ -248,7 +248,7 @@ Not close. Listed so nobody is surprised:
 | # | Blocker | Where |
 | --- | --- | --- |
 | M1 | *Fixed 2026-12-05 (F2): the simulations read through `FFileHelper`.* `std::ifstream` cannot read staged content at all: on Android the files are inside the APK/OBB, on iOS `FPaths::ConvertRelativePathToFull` is not a real file-system path. People, birds and animals do not start. Same fix as W1. | as W1 |
-| M2 | No `[/Script/IOSRuntimeSettings.IOSRuntimeSettings]` / `[/Script/AndroidRuntimeSettings.AndroidRuntimeSettings]` in `Config/DefaultEngine.ini`: no bundle id, no minimum OS, no desktop-renderer switch. The project is Lumen + virtual shadow maps + SM6 (`DefaultEngine.ini:21-26,57-63`); the mobile renderer has neither. Only `Config/IOS/IOSScalability.ini` and `Config/Android/AndroidScalability.ini` exist. | `Config/DefaultEngine.ini` |
+| M2 | *Partly fixed 2026-12-05:* `Config/DefaultEngine.ini` now has `[/Script/IOSRuntimeSettings.IOSRuntimeSettings]` and `[/Script/AndroidRuntimeSettings.AndroidRuntimeSettings]`: a placeholder bundle / package id `com.takimunk.lyudmilovsk`, the mobile renderer on iOS (`bSupportsMetalMRT=False`), Android Vulkan only, arm64, ASTC only, landscape, data in an OBB; `Config/IOS/IOSScalability.ini` and `Config/Android/AndroidScalability.ini` hold the phone levels (docs/platforms.md, docs/graphics.md "Phones"). Still open: the minimum iOS version and the Android min / target SDK (the engine's defaults), the real id, signing (each developer's). The project is Lumen + virtual shadow maps + SM6 on desktops; the mobile renderer has neither. | `Config/DefaultEngine.ini` |
 | M3 | No touch controls: `DefaultTouchInterface=None` (`Config/DefaultInput.ini`), and play is keyboard and mouse (next section). `Content/Input/Touch/UI_TouchSimple` exists and is not used. | `Config/DefaultInput.ini` |
 | M4 | The hero's computer writes notes with `IFileManager` under `ProjectSavedDir` (fine) and opens web pages (`SWebBrowser`: a native web view on mobile; App Transport Security refuses the `http://localhost` URL of B5). | `AtonOS/AtonApps.cpp:81-101,1309` |
 | M5 | 60 loose files as NonUFS inflate an APK's file table and are read one by one at start (`PeopleData/town_places.json` is 1.8 MB, `city_plan.json` 0.97 MB, parsed as text). Once W1/M1 is fixed they can move to `DirectoriesToAlwaysStageAsUFS` (inside the pak). | `Config/DefaultGame.ini` |
@@ -356,9 +356,11 @@ helper ships (inside the app bundle, started with `NSWorkspace`), or leave head 
   `Smoking/LyudSmoking.cpp:1181`). `Terrain/TerrainGen.cpp:389` and `Winter/SnowModel.cpp:252` write only from
   editor-only or host-tool callers. Nothing writes under `Content`.
 - **Metal**: nothing in C++ is Metal-only. The config targets SM6 on all three desktops
-  (`DefaultEngine.ini:28-63`: DX12 SM6 by default on Windows, Vulkan SM6, Metal SM6). Windows also lists DX11
-  with SM5 shaders (`DefaultEngine.ini:32-33`), where Lumen and virtual shadow maps do not run: the game has never
-  been seen that way.
+  (`DefaultEngine.ini`, `WindowsTargetSettings` / `LinuxTargetSettings` / `MacTargetSettings`: DX12 SM6 by default
+  on Windows, Vulkan SM6, Metal SM6), with SM5 as the fallback on Windows (DX12 SM5 since 2026-12-05, and D3D11 SM5)
+  and Linux (Vulkan SM5). At SM5 a driver without 64-bit atomics runs without Nanite and virtual shadow maps (the
+  meshes' fallbacks and ordinary shadow maps; an earlier note here said Lumen does not run there either, not checked):
+  the game has never been seen that way. The Mac has no SM5 fallback.
 - **Developer commands**: 506 console variables and commands (`lyud.*`). Shipping has no console; the dev mode
   (`Dev/LyudDev.cpp:425-433`) is off in Shipping unless started with `-dev`; the plant dev tool
   (`Plants/PlantDevTool.cpp:72-73,138`, F7 and H) follows it. `-LyudBench` (`UI/LyudGraphics.cpp:250`) works in

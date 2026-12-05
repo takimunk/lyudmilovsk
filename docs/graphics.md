@@ -57,35 +57,37 @@ What the game changes against the engine's levels (everything else is the engine
 | group | Low | Medium | High | Epic | Cinematic |
 |---|---|---|---|---|---|
 | View distance: static mesh LODs (x `r.StaticMeshLODDistanceScale`) | 1.4 | 1.2 | 1 | 1 | 1 |
-| birds moving as animated bodies, drawn to (bird lengths) | 4, 400 | 8, 550 | 12, 700 | 12, 700 | 12, 700 |
-| people drawn to (m); cats and dogs as bodies, drawn to (m) | 80; 8, 60 | 110; 12, 85 | 150; 20, 110 | same | same |
-| townsfolk drawn at once, to (m) (each a skinned body with clothes: memory and render thread) | 20, 60 | 32, 85 | 48, 110 | same | same |
+| birds moving as animated bodies, drawn to (bird lengths; `lyud.Birds.Bodies`, `.DrawDistance`) | 4, 400 | 8, 550 | 12, 700 | 12, 700 | 12, 700 |
+| people drawn to (m; `lyud.People.DrawDistance`); cats and dogs as bodies, drawn to (m; `lyud.Animals.Bodies`, `.DrawDistance`) | 80; 8, 60 | 110; 12, 85 | 150; 20, 110 | same | same |
+| townsfolk drawn at once, to (m; `lyud.People.TownBodies`, `.TownDrawDistance`) (each a skinned body with clothes: memory and render thread) | 20, 60 | 32, 85 | 48, 110 | same | same |
 | people's, cats' and dogs' skeletons posed every frame / every second frame to (m, for a person's size; beyond: every third, interpolated; `lyud.Anim.RateScale`) | 10 / 22, all of them | 15 / 34, all of them | 20 / 45, townsfolk only (the named and animals every frame) | same | same |
 | faces' eyeballs drawn to (m; past it only the dark sockets behind the openings; `lyud.People.EyeDistance`, x 90 / field of view) | 12 | 20 | all | all | all |
 | skinned meshes start this many LODs down (engine `r.SkeletalMeshLODBias`, unchanged) | 2 | 1 | 0 | 0 | 0 |
-| Shadows | the sun's VSM at half resolution, hard (engine: no shadows) | 70%, soft | engine | engine | engine |
+| Shadows: the sun's virtual shadow maps (`r.ShadowQuality`, `r.Shadow.Virtual.ResolutionLodBiasDirectional` and `...Moving`, `r.Shadow.Virtual.MaxPhysicalPages`) | half resolution, hard: 3, 1, 1024 pages (engine: no shadows) | 70%, soft: engine's, 0.5, 1024 | engine | engine | engine |
 | lights' draw distances x (`r.LightMaxDrawDistanceScale`; the engine's Low 0 turns them off) | 0.5 | engine (0.5) | engine (1) | engine | engine |
 | Academgorodok room lamps cast shadows within (m; `lyud.Academ.LampShadowCm`) | 8 | 15 | all | all | all |
 | forest tiles cast shadows when their nearest tree is within (m; `lyud.Forest.ShadowDistance`; off past it + 25%, at least 30 m) | 120 | 200 | all | all | all |
 | people's bodies cast shadows within (m; `lyud.People.ShadowDistance`; off past it + 10%) | 30 | 50 | all | all | all |
-| Global illumination | no Lumen, distance field AO (engine: no AO, sky dimmed) | engine (Lumen) | engine | Lumen at the engine's High | engine |
+| Global illumination | no Lumen, distance field AO (`r.DistanceFieldAO` 1, `r.AOQuality` 1, `r.SkylightIntensityMultiplier` 1.0; engine: no AO, sky dimmed) | engine (Lumen) | engine | Lumen at the engine's High (the engine's High GI lines, plus the three AO lines) | engine |
 | sky light captured in real time (`r.SkyLight.RealTimeReflectionCapture`; engine: off at Low and Medium) | on | on | on | on | on |
 | Lumen's surface cache (`r.LumenScene.SurfaceCache.AtlasSize`; ~250 MB at 3584, ~80 MB at 2048) | 2048 (no Lumen) | 2048 | 3584 | 3584 | 4096 |
 | mesh distance fields' brick atlas aims at (layers; `lyud.Gfx.DistanceFieldAtlasDepth`, set by code into `r.DistanceFields.BrickAtlasMaxSizeZ`) | 16 (~128 MB) | engine (32, ~256 MB) | engine | engine | engine |
-| Reflections | screen-space, quality 1 (engine: sky only) | engine | engine | Lumen at the engine's High | engine |
-| Textures | one mip down (engine: MipBias 16, the smallest mips) | engine | engine | engine | engine |
-| streamed textures' pool (MB; on a Mac the machine's own memory) | 300 (engine 400) | 500 (engine 600) | engine | engine | engine |
+| Reflections | screen-space, `r.SSR.Quality` 1 (engine: sky only) | engine | engine | Lumen at the engine's High (`r.SSR.Quality` 2, `r.SSR.HalfResSceneColor` 1, `r.Lumen.Reflections.*`) | engine |
+| Textures | one mip down, `r.Streaming.MipBias` 1 (engine: 16, the smallest mips) | engine | engine | engine | engine |
+| streamed textures' pool (MB, `r.Streaming.PoolSize`; on a Mac the machine's own memory) | 300 (engine 400) | 500 (engine 600) | engine | engine | engine |
 | textures stream for a screen at most this tall (`r.Streaming.MaxEffectiveScreenSize`, 0 the window's) | 720 | 1080 | 0 | 0 | 0 |
-| Effects: clouds' ray-march samples (the view, their shadow, the sky light's capture) | 0.5 | 0.7 | 0.85 | 1 | 1 |
-| sea (0 phone, 1 medium, 2 desktop), fish, motes in the water | 0, 0.5, off | 1, 0.75, on | the platform's (2), 1, on | same | same |
+| Effects: material quality, detail mode (`r.MaterialQualityLevel`, `r.DetailMode`) | 1 (High), 3 (Epic) | 1, 3 | engine's 1, 3 set here | engine's | engine's |
+| clouds' ray-march samples (`lyud.Sky.CloudSamples`: the view, their shadow, the sky light's capture) | 0.5 | 0.7 | 0.85 | 1 | 1 |
+| sea (`lyud.Sea.Quality`: 0 phone, 1 medium, 2 desktop, -1 the platform's), fish (`lyud.SeaLife.Density`), motes in the water (`lyud.SeaLife.Motes`) | 0, 0.5, off | 1, 0.75, on | -1 (desktop: 2), 1, on | same | same |
 | rain's roof map: share of its slow refresh re-traced a frame (`lyud.Rain.RoofRefresh`; 64 traces of 180 m at 1) | 0.25 | 0.5 | 1 | 1 | 1 |
 | first snow of a session reads the world, game-thread ms a frame (`lyud.Winter.TraceMs`) | 3 | 4 | 6 | 6 | 6 |
-| Post process | engine | light shafts on | engine | engine | engine |
-| Plants: grass tufts, forest floor, live plants' shaping ms a frame | 0.4, 0.5, 1 | 0.65, 0.75, 1.5 | 0.85, 1, 3 | 1, 1, 3 | 1, 1, 3 |
-| forest floor's logs, stumps, boulders, branches, roots cast shadows | no | yes | yes | yes | yes |
-| lone trees seen baked only from afar (town maples past 35 m): their bake starts at LOD (less memory; 2 casts no shadow) | 2 | 1 | 1 | 1 | 1 |
-| forest: fruit trees made live near the camera; wind out to (m) | 3; 30 | 5; 42 | 8; 64 | 10; 120 | 10; everywhere |
-| forest: seeds per species (baked kinds in memory, instanced components drawn), from the next start | 1 | 2 | 3 (the forest's) | 3 | 3 |
+| Post process | engine | light shafts on (`r.LightShaftQuality` 1) | engine | engine | engine |
+| Plants: grass tufts (`lyud.GrassDensity`), forest floor (`lyud.ForestFloor.Density`), live plants' shaping ms a frame (`lyud.Plants.ShapeBudgetMs`) | 0.4, 0.5, 1 | 0.65, 0.75, 1.5 | 0.85, 1, 3 | 1, 1, 3 | 1, 1, 3 |
+| forest floor's logs, stumps, boulders, branches, roots cast shadows (`lyud.ForestFloor.Shadows`) | no | yes | yes | yes | yes |
+| lone trees seen baked only from afar (town maples past 35 m): their bake starts at LOD (`lyud.Plants.FarBakeFirstLod`; less memory; 2 casts no shadow) | 2 | 1 | 1 | 1 | 1 |
+| forest: fruit trees made live near the camera (`lyud.Forest.MaxLive`, -1 the forest's 10); wind out to (m; `lyud.Forest.WindDistance` 75 / 70 / 80 / 120 / 0 x `r.ViewDistanceScale`) | 3; 30 | 5; 42 | 8; 64 | 10; 120 | 10; everywhere |
+| forest: draw distance x (`lyud.Forest.DistanceScale`), trees cast shadows (`lyud.Forest.Shadows`) | 1, yes | 1, yes | 1, yes | 1, yes | 1, yes |
+| forest: seeds per species (`lyud.Forest.Variants`, 0 the forest's 3; baked kinds in memory, instanced components drawn), from the next start | 1 | 2 | 3 (the forest's) | 3 | 3 |
 | forest kinds bake from LOD (`lyud.Forest.BakeFirstLod`; 1 drops LOD 0, drawn within ~32 m at Low), from the next start | 1 | 0 | 0 | 0 | 0 |
 | threads preparing baked tree kinds (`lyud.Plants.BakeWorkers`; x2 after a calendar jump) | 1 | 2 | 3 | 3 | 3 |
 | Auto resolution of a 1080p window | 50% | 58% | 67% | 75% | 100% |
@@ -158,7 +160,8 @@ What the game changes against the engine's levels (everything else is the engine
     primitives, shadow draws), `stat initviews`, with the two knobs at 0 to isolate them.
 - **Whole instanced components (render thread at Low, 2026-12-05; static reading of Source, not measured).** The
   benchmark at Low (M5 Max, 1280x720) is bound by the render thread: 4-5 ms of its own work, ~3.8 ms waiting on the
-  occlusion queries' fence and ~1.6 ms on the visibility tasks. An instance's end cull (`SetCullDistances`) is applied
+  occlusion queries' fence and ~1.6 ms on the visibility tasks (turning the occlusion queries off gave no gain in
+  the 2026-12-05 `bench_mem` run: see "Measured: memory and GPU" below). An instance's end cull (`SetCullDistances`) is applied
   only after the render thread's per-primitive work: a component with no draw distance of its own is frustum-tested,
   occlusion-queried, given its draw commands in the main and the shadow views every frame from anywhere on the map,
   and the GPU then culls every instance. What the code makes at run time, by count:
@@ -219,6 +222,13 @@ What the game changes against the engine's levels (everything else is the engine
 - A level change reaches the game's plants without a stall: one forest and one grass patch a frame take it (one
   waiting for its frame does nothing else), a lighter level sends the farthest live plants back to their bakes at
   once, and a View distance change resends the world's instanced meshes 20000 instances a frame.
+- **Measured: memory and GPU at Low against Epic** (2026-12-05, `tools/bench_mem.sh 0,3` at 0fff37b2, M5 Max,
+  offscreen 1280x720, the hero on the bench route's terrace). Process physical memory (memreport): Low 11.6 GB, Epic
+  11.4 GB, so the levels hardly move the process's memory: most of it is what every level holds. The GPU's targets do drop: the render-target pool 422 MB at Low against 1326 MB at Epic, UAVs 392 against
+  980 MB. GPU time on the terrace 5.9 ms at Low against 8.2 ms at Epic. Occlusion queries turned off gave no gain.
+  An offscreen run starts at the default level (Epic) and `bench_mem` then sets Low, so Low's figure may hold Lumen's
+  targets from those first frames (see "Lumen's memory after a drop" below; not checked); a real window's targets are
+  bigger than 720p's.
 - **Memory at Low and Medium.** The streamer sizes a texture's mips by the window's height, not by the pixels drawn,
   so a fullscreen Retina Mac at Low (1964 rows, ~790 drawn) held mips for 1964 rows: `r.Streaming.MaxEffectiveScreenSize`
   720 at Low drops one to one and a half mips there (a quarter to an eighth of a close texture's memory) and nothing
@@ -276,9 +286,9 @@ What the game changes against the engine's levels (everything else is the engine
   still, so the virtual shadow map keeps their shadows cached.
 - **Every key a level sets is set at all five levels** (here or in the engine's file). Scalability only sets the
   keys a level lists, so a key missing at one level keeps whatever the level before left there (Epic's shadows
-  would stay on Low until a restart). `tools/check_scalability.py` checks it against the engine:
-
-- **The game's own knobs carry `ECVF_Scalability`** where Source defines them. The engine drops a scalability line
+  would stay on Low until a restart).
+- **The game's own knobs carry `ECVF_Scalability`** where Source defines them (all 31 `lyud.*` keys the levels set
+  do, 2026-12-05). The engine drops a scalability line
   for any variable without the flag (an ensure, and the value is ignored: `UE::ConfigUtilities::OnSetCVarFromIniEntry`);
   until 2026-11-07 eleven of the sixteen `lyud.*` knobs lacked it, so the birds, people, animals, forest floor, sea,
   sea life, clouds and plant-shaping lines did nothing.
@@ -289,6 +299,68 @@ What the game changes against the engine's levels (everything else is the engine
 tools/check_scalability.py                                   # the engine at $UE_ROOT
 tools/check_scalability.py --cvars <DumpCVars output>        # also: every key is a console variable of this engine
 ```
+
+### Every key the levels set
+
+As `Config/DefaultScalability.ini` has it on 2026-12-05; `-` is not set there (the engine's `BaseScalability.ini`
+value). Besides these, 47 more keys at Epic: the engine's High Lumen settings, 39 in `[GlobalIlluminationQuality@3]`
+(`r.Lumen.*`, `r.LumenScene.SurfaceCache.Card*`, `r.LumenScene.DirectLighting.*`, `r.LumenScene.Radiosity.*`,
+`r.RayTracing.*`, `r.MeshCardRepresentation.SkeletalMesh`) and 8 in `[ReflectionQuality@3]` (`r.Lumen.Reflections.*`,
+`r.Lumen.ScreenProbeGather.MaxRoughnessToEvaluateRoughSpecularForFoliage`, `r.Lumen.TranslucencyReflections.FrontLayer.*`).
+Phones change some of these (see Phones). When the ini changes, change this table with it.
+
+| group | key | Low | Medium | High | Epic | Cinematic |
+|---|---|---|---|---|---|---|
+| ViewDistance | `r.StaticMeshLODDistanceScale` | 1.4 | 1.2 | 1 | 1 | 1 |
+| ViewDistance | `lyud.Birds.Bodies` | 4 | 8 | 12 | 12 | 12 |
+| ViewDistance | `lyud.Birds.DrawDistance` | 400 | 550 | 700 | 700 | 700 |
+| ViewDistance | `lyud.People.DrawDistance` | 80 | 110 | 150 | 150 | 150 |
+| ViewDistance | `lyud.Animals.Bodies` | 8 | 12 | 20 | 20 | 20 |
+| ViewDistance | `lyud.Animals.DrawDistance` | 60 | 85 | 110 | 110 | 110 |
+| ViewDistance | `lyud.People.TownBodies` | 20 | 32 | 48 | 48 | 48 |
+| ViewDistance | `lyud.People.TownDrawDistance` | 60 | 85 | 110 | 110 | 110 |
+| ViewDistance | `lyud.Anim.RateScale` | 0.5 | 0.75 | 1 | 1 | 1 |
+| ViewDistance | `lyud.People.EyeDistance` | 12 | 20 | 0 | 0 | 0 |
+| Shadow | `r.ShadowQuality` | 3 | - | - | - | - |
+| Shadow | `r.Shadow.Virtual.MaxPhysicalPages` | 1024 | 1024 | - | - | - |
+| Shadow | `r.Shadow.Virtual.ResolutionLodBiasDirectional` | 1 | 0.5 | - | - | - |
+| Shadow | `r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving` | 1 | 0.5 | - | - | - |
+| Shadow | `r.LightMaxDrawDistanceScale` | 0.5 | - | - | - | - |
+| Shadow | `lyud.Academ.LampShadowCm` | 800 | 1500 | 0 | 0 | 0 |
+| Shadow | `lyud.Forest.ShadowDistance` | 120 | 200 | 0 | 0 | 0 |
+| Shadow | `lyud.People.ShadowDistance` | 30 | 50 | 0 | 0 | 0 |
+| GlobalIllumination | `r.DistanceFieldAO` | 1 | - | - | 1 | - |
+| GlobalIllumination | `r.AOQuality` | 1 | - | - | 1 | - |
+| GlobalIllumination | `r.SkylightIntensityMultiplier` | 1.0 | - | - | 1.0 | - |
+| GlobalIllumination | `r.LumenScene.SurfaceCache.AtlasSize` | 2048 | 2048 | 3584 | 3584 | 4096 |
+| GlobalIllumination | `lyud.Gfx.DistanceFieldAtlasDepth` | 16 | 0 | 0 | 0 | 0 |
+| GlobalIllumination | `r.SkyLight.RealTimeReflectionCapture` | 1 | 1 | 1 | 1 | 1 |
+| Reflection | `r.SSR.Quality` | 1 | - | - | 2 | - |
+| Reflection | `r.SSR.HalfResSceneColor` | - | - | - | 1 | - |
+| Texture | `r.Streaming.MipBias` | 1 | - | - | - | - |
+| Texture | `r.Streaming.PoolSize` | 300 | 500 | - | - | - |
+| Texture | `r.Streaming.MaxEffectiveScreenSize` | 720 | 1080 | - | - | - |
+| Effects | `r.MaterialQualityLevel` | 1 | 1 | - | - | - |
+| Effects | `r.DetailMode` | 3 | 3 | 3 | - | - |
+| Effects | `lyud.Sky.CloudSamples` | 0.5 | 0.7 | 0.85 | 1 | 1 |
+| Effects | `lyud.Sea.Quality` | 0 | 1 | -1 | -1 | -1 |
+| Effects | `lyud.SeaLife.Density` | 0.5 | 0.75 | 1 | 1 | 1 |
+| Effects | `lyud.SeaLife.Motes` | 0 | 1 | 1 | 1 | 1 |
+| Effects | `lyud.Rain.RoofRefresh` | 0.25 | 0.5 | 1 | 1 | 1 |
+| Effects | `lyud.Winter.TraceMs` | 3 | 4 | 6 | 6 | 6 |
+| PostProcess | `r.LightShaftQuality` | - | 1 | - | - | - |
+| Foliage | `lyud.GrassDensity` | 0.4 | 0.65 | 0.85 | 1 | 1 |
+| Foliage | `lyud.ForestFloor.Density` | 0.5 | 0.75 | 1 | 1 | 1 |
+| Foliage | `lyud.ForestFloor.Shadows` | 0 | 1 | 1 | 1 | 1 |
+| Foliage | `lyud.Plants.ShapeBudgetMs` | 1 | 1.5 | 3 | 3 | 3 |
+| Foliage | `lyud.Plants.FarBakeFirstLod` | 2 | 1 | 1 | 1 | 1 |
+| Foliage | `lyud.Forest.MaxLive` | 3 | 5 | 8 | -1 | -1 |
+| Foliage | `lyud.Forest.WindDistance` | 75 | 70 | 80 | 120 | 0 |
+| Foliage | `lyud.Forest.DistanceScale` | 1 | 1 | 1 | 1 | 1 |
+| Foliage | `lyud.Forest.Shadows` | 1 | 1 | 1 | 1 | 1 |
+| Foliage | `lyud.Forest.Variants` | 1 | 2 | 0 | 0 | 0 |
+| Foliage | `lyud.Forest.BakeFirstLod` | 1 | 0 | 0 | 0 | 0 |
+| Foliage | `lyud.Plants.BakeWorkers` | 1 | 2 | 3 | 3 | 3 |
 
 ## Phones
 
@@ -306,6 +378,10 @@ What the project sets for phones (docs/platforms.md has the full list and what i
   `r.Shadow.Virtual.Enable` and the Lumen lines of the levels do nothing there. A phone's Low is the engine's phone
   Low with the game's own knobs below the desktop's Low (the table below): the two files above also take back every
   desktop-only raise at Low (shadows, AO, SSR, texture mips, material quality, detail, the sea).
+  Exactly: Low `r.ShadowQuality` 0, `r.DistanceFieldAO` 0, `r.AOQuality` 0, `r.SkylightIntensityMultiplier` 0.8,
+  `r.SSR.Quality` 0, `r.Streaming.MipBias` 16; `r.MaterialQualityLevel` 0 at Low and 2 (Medium) at Medium;
+  `r.DetailMode` 0 at Low, 1 at Medium and High; `r.LightShaftQuality` at Medium 0 on iOS, 1 on Android (the desktop's);
+  `lyud.Sea.Quality` -1 at every level. The only difference between the two files is that light shaft line.
 - Android: Vulkan only (no OpenGL ES), arm64, ASTC textures only. iOS: Metal, ASTC (the engine's only iOS format).
 - `Config/DefaultDeviceProfiles.ini`: a texture streaming pool of 800 MB on iOS, and 500 MB on Android (250 / 400 /
   700 on `Android_Low` / `_Mid` / `_High`). The desktops keep the engine's 1000 MB. A device profile of the engine's
@@ -333,7 +409,9 @@ What the project sets for phones (docs/platforms.md has the full list and what i
 
   The sea stays the phone's own (-1) at every level. None of this is measured on a phone: these are guesses from the
   desktop's levels, to be tuned per device profile once one runs.
-- Nothing above makes the world fit: it holds ~17 GB on a Mac even at Low, and a phone has 4-12 GB. The knobs above
+- Nothing above makes the world fit: on the M5 Max it held a ~17 GB footprint even at Low (2026-12-04, Auto's
+  comment in `LyudGraphics.cpp`) and 11.6 GB of process physical memory at Low offscreen at 720p (2026-12-05,
+  `bench_mem`), and a phone has 4-12 GB. The knobs above
   shrink the crowds and the forests' baked kinds (a third of the seeds at Low .. High), not the world itself.
 
 Auto on a phone takes the device profile's level for each group (its `sg.*` values), without the desktops' memory
@@ -354,7 +432,7 @@ A new install, or settings that came from another machine (`DetectedGpu` differs
 | other desktops: by the GPU's own memory (the test knows nothing of it) | under 5 GB (2-4 GB cards) Low, under 7 GB (6 GB) at most Medium, under 11 GB (8 GB) at most High |
 | other desktops: an integrated GPU (Intel, AMD APUs; it shares the system's memory) | Low (no Lumen) |
 | iOS, Android | what the device profile chose, group by group (no memory cap) |
-| desktops under 24 GB of memory / 16 GB and less | at most Medium / Low (the world holds ~17-19 GB; Low holds the fewest townsfolk bodies and baked forest kinds) |
+| desktops under 24 GB of memory / 16 GB and less | at most Medium / Low (the world's footprint was ~17-19 GB on 2026-12-04: Low 17.3, Medium 17.7, High 18.2, Epic 19.0; `bench_mem` on 2026-12-05 read 11.6 / 11.4 GB process physical at Low / Epic offscreen; Low holds the fewest townsfolk bodies and baked forest kinds) |
 
 The log says what Auto saw off a Mac: `Graphics: Auto: level N (benchmark: shadows .., GI .., post ..), M MB video
 memory[, integrated]`. Auto runs again only when the GPU's name changes, so a machine that picked before keeps its levels.
@@ -466,7 +544,8 @@ it only while it wants less than the level's and gives it back to the scalabilit
   (`lyud.Gfx.RefreshInstances`, `.PerFrame`), else a View distance change would only show after a restart.
 - **Instance LODs.** Plain instanced meshes pick their LOD per instance on the GPU, by `r.StaticMeshLODDistanceScale`;
   `foliage.LODDistanceScale` only reaches hierarchical ones (they add a CPU walk per view), which only the herb
-  patches, the forest floor and the vines' leaves use. Shadows of non-Nanite meshes take the camera's LOD; `r.Shadow.LODDistanceFactor` is the only lever.
+  patches, the forest floor, the vines' leaves and the railway's sleepers and masts use (every other instanced mesh
+  of the game is a plain one). Shadows of non-Nanite meshes take the camera's LOD; `r.Shadow.LODDistanceFactor` is the only lever.
 - **The sky light.** `r.SkyLight.RealTimeReflectionCapture` is read when the sky light's render state is made
   (`USkyLightComponent::IsRealTimeCaptureEnabled`; its help text says it cannot change at runtime): the game sets it on
   at every level, so a level change never moves it.
@@ -516,8 +595,9 @@ before any game code, so on such a machine add `-dx11` (Windows) or `-sm5` (Linu
 | `lyud.Gfx.Brightness -4..4` | brightness (display gamma 2.2 + 0.1 a step) |
 | `lyud.Gfx.Fov 0` / `60..120` | the hero's field of view; 0 is the hero's own (90) |
 | `lyud.Gfx.MenuFps`, `lyud.Gfx.BackgroundFps` | the power-saving caps (30, 10) |
-| `lyud.Gfx.Governor` | the power-saving caps: 1 on, 0 off, -1 only in a window someone watches |
-| `lyud.Gfx.AutoResolution.RefHeight`, `lyud.Gfx.AutoTSRHistory`, `lyud.Gfx.RefreshInstances`, `.PerFrame` | see above |
+| `lyud.Gfx.Governor` | the power-saving caps: 1 on, 0 off, -1 (default) only in a window someone watches (off with `-RenderOffscreen`, `-unattended`, `-LyudBench`) |
+| `lyud.Gfx.AutoResolution.RefHeight` (1080), `lyud.Gfx.AutoTSRHistory` (1), `lyud.Gfx.RefreshInstances` (1), `.PerFrame` (20000) | see above |
+| `lyud.Gfx.DistanceFieldAtlasDepth` | a level knob (Global illumination: 16 at Low, 0 the engine's), set by code into `r.DistanceFields.BrickAtlasMaxSizeZ` |
 
 `scalability N` and `sg.<Group>Quality N` work as in any Unreal game; the page shows its stored settings, which
 the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`, `lyud.Birds.DrawDistance`,
@@ -526,8 +606,11 @@ the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`
 `lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.ForestFloor.Shadows`,
 `lyud.Plants.ShapeBudgetMs`, `lyud.Plants.FarBakeFirstLod`, `lyud.Plants.BakeWorkers`, `lyud.Forest.MaxLive`,
 `lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`, `lyud.Forest.Shadows`, `lyud.Forest.ShadowDistance`, `lyud.Forest.Variants`,
+`lyud.Forest.BakeFirstLod`,
 `lyud.Gfx.DistanceFieldAtlasDepth`, `lyud.Academ.LampShadowCm`, `lyud.Anim.RateScale`, `lyud.People.EyeDistance`, `lyud.People.ShadowDistance`, `lyud.Rain.RoofRefresh`,
-`lyud.Winter.TraceMs`.
+`lyud.Winter.TraceMs` (all 31, the same list as the table above). Not in the levels: `lyud.Winter.ReleaseSeconds`
+(600; the winter's grids let go out of season, 0 keeps them) and the start queue's `lyud.Startup.Defer`, `.BudgetMs`,
+`.MenuBudgetMs`, `.NearM` ([startup.md](startup.md), Finding 2).
 
 ## Measuring
 
@@ -544,14 +627,27 @@ the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`
 - `tools/bench_mem.sh [levels]`: memory (footprint, texture pool, Lumen / VSM / distance-field resources) and frame
   times per level at one spot. See [benchmark.md](benchmark.md), "Memory per level".
 
-Still to do, once the Mac can run Unreal again (the Metal Toolchain is missing):
+## Open (2026-12-05)
 
-- the four levels on the route at 1080p and at the Retina size, against the 2026-10-31 numbers (those ran at 75% at
-  every level);
-- `bench_gfx.sh` at Epic: what the TSR history, the wind distance, the VSM bias, the clouds and the grass cost, then
-  tune Epic and High by it;
-- screenshots of each level, Low's 200 m forests above all;
-- the page and the `lyud.Gfx.*` commands in an offscreen game;
-- at Low and Medium: a night in the Academgorodok (`stat gpu`: ShadowDepths and the lights' pass before and after
-  `lyud.Academ.LampShadowCm 0`), and the sky light from a noon start through dusk (it must darken; `stat gpu`
-  "CaptureConvolveSkyEnvMap" for the capture's cost).
+Measured so far on this branch: `bench_mem` at Low and Epic (above). Owed, on the Mac unless named:
+
+- **Screenshots of each level** (`-LyudBenchShots`): Low's 200 m forests and the forest edge (no gap between tiles),
+  the forest shadows' line from the club's upland at dusk, the town's benches from the edge of the town, far faces
+  without eyeballs.
+- **`stat gpu` at Low and Medium**: ShadowDepths with `lyud.Forest.ShadowDistance` and `lyud.People.ShadowDistance` at
+  0 and back; a night in the Academgorodok, the lights' pass before and after `lyud.Academ.LampShadowCm 0`; the sky
+  light from a noon start through dusk (it must darken; "CaptureConvolveSkyEnvMap" is the capture's cost). With them
+  `stat initviews`, `stat scenerendering`, `stat game` / `stat anim` / `stat collision` as the items above say.
+- The four levels on the route at 1080p and at the Retina size, against the 2026-10-31 numbers (those ran at 75% at
+  every level); `bench_gfx.sh` at Epic (the TSR history, the wind distance, the VSM bias, the clouds, the grass), then
+  tune Epic and High by it; Medium in `bench_mem`.
+- `unreal/scripts/test_graphics.py`: the page and the `lyud.Gfx.*` commands in an offscreen game.
+- **Startup time**: the log lines and the A/B listed in [startup.md](startup.md) ("What to measure"), a cold and a
+  warm start.
+- **A PC with a GPU without SM6** (an Intel UHD 6xx/7xx laptop): DX12 must start at SM5; also the Window and screen
+  resolution checks ([platforms.md](platforms.md), Untested).
+- **A phone**: anything at all; the phone levels are guesses ([platforms.md](platforms.md)).
+
+For Dima to decide ([platforms.md](platforms.md)): the bundle and package id (`com.takimunk.lyudmilovsk` is a
+placeholder), the minimum iOS version and Android min / target SDK (the engine's defaults now), and whether phones are
+a target at all.
