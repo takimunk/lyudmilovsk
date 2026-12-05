@@ -86,6 +86,7 @@ void ULyudQuestDirector::Load()
 			const TSharedPtr<FJsonObject> O = V->AsObject();
 			FPickup P;
 			P.Id = FName(*O->GetStringField(TEXT("id")));
+			P.Flag = FName(*(TEXT("pickup.") + P.Id.ToString()));
 			P.Item = FName(*O->GetStringField(TEXT("item")));
 			P.Quest = FName(*O->GetStringField(TEXT("quest")));
 			P.Stages = QuestDirectorLocal::Names(O, TEXT("stages"));
@@ -315,7 +316,7 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 			{
 				continue;
 			}
-			const bool bWanted = Hero && !Hero->IsHidden() && P.Stages.Contains(Quests->StageId(P.Quest)) && !Quests->HasFlag(FName(*(TEXT("pickup.") + P.Id.ToString())))
+			const bool bWanted = Hero && !Hero->IsHidden() && P.Stages.Contains(Quests->StageId(P.Quest)) && !Quests->HasFlag(P.Flag)
 				&& Inv->Count(P.Item) == 0 && FVector::Dist(Hero->GetActorLocation(), P.At) < QuestDirectorLocal::PickupSpawnCm;
 			if (bWanted && !P.Actor.IsValid())
 			{
@@ -428,19 +429,32 @@ void ULyudQuestDirector::TickFeeders(const APawn* Pawn)
 		OnTrays.Reset();
 		return;
 	}
-	// does a quest wait for a visitor now
+	// does a quest wait for a visitor now (the active records' current stages read in place: CurrentObjectives per record
+	// looked each one up again and built an array for it, for every quest ever begun, each second by a feeder)
+	static const FName FeederVisit(TEXT("feeder_visit"));
 	bool bQuestWaits = false;
 	if (const ULyudQuests* Quests = ULyudQuests::Get(this))
 	{
 		for (const FLyudQuestProgress& QP : Quests->Progress)
 		{
-			for (const TPair<const FLyudQuestObjective*, int32>& Obj : Quests->CurrentObjectives(QP.Quest))
+			const FLyudQuestDef* Def = QP.State == ELyudQuestState::Active ? ULyudQuests::FindDef(QP.Quest) : nullptr;
+			if (!Def || !Def->Stages.IsValidIndex(QP.Stage))
 			{
-				bQuestWaits |= Obj.Key->Event == TEXT("feeder_visit") && Obj.Value < Obj.Key->Need;
+				continue;
+			}
+			const TArray<FLyudQuestObjective>& Objs = Def->Stages[QP.Stage].Objectives;
+			for (int32 I = 0; I < Objs.Num() && !bQuestWaits; ++I)
+			{
+				bQuestWaits = Objs[I].Event == FeederVisit && (QP.Counts.IsValidIndex(I) ? QP.Counts[I] : 0) < Objs[I].Need;
+			}
+			if (bQuestWaits)
+			{
+				break;
 			}
 		}
 	}
-	TSet<int32> Now;
+	TSet<int32>& Now = TraysScratch;
+	Now.Reset();
 	for (int32 I = 0; I < Feeders->Num(); ++I)
 	{
 		if (FVector::Dist(Pawn->GetActorLocation(), Feeders->State(I).Location) > QuestDirectorLocal::FeederWatchCm)
@@ -463,7 +477,7 @@ void ULyudQuestDirector::TickFeeders(const APawn* Pawn)
 			}
 		}
 	}
-	OnTrays = MoveTemp(Now);
+	Swap(OnTrays, Now);
 }
 
 // ------------------------------------------------------------------ a word in passing
