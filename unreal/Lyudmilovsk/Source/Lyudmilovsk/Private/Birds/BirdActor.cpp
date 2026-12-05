@@ -256,9 +256,18 @@ void ABirdActor::StartClip(EBirdState S, float BlendTime)
 		bFlightBurst = true;
 		FlightSegment = 0.f;
 	}
-	// loops start somewhere random, so a flock doesn't breathe and turn its heads together
-	A->Play(Name, Seq, Rate * (IsOneShot(S) ? 1.f : Rng.FRandRange(0.92f, 1.08f)), !IsOneShot(S), BlendTime, true);
+	// loops start somewhere random, so a flock doesn't breathe and turn its heads together; a loop still fading out (Look
+	// and Alert in turn, a hop and a pause) is taken up where it is: restarted or put somewhere else it jumped
+	bool bShowing = false;
 	if (!IsOneShot(S))
+	{
+		for (const FBirdClipLayer& L : A->Layers)
+		{
+			bShowing |= L.Clip == Name && L.Seq == Seq && L.Weight > 0.01f;
+		}
+	}
+	A->Play(Name, Seq, Rate * (IsOneShot(S) ? 1.f : Rng.FRandRange(0.92f, 1.08f)), !IsOneShot(S), BlendTime, !bShowing);
+	if (!IsOneShot(S) && !bShowing)
 	{
 		for (FBirdClipLayer& L : A->Layers)
 		{
