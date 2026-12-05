@@ -822,7 +822,19 @@ namespace LyudAnimals
 		auto Ground = [&]() { A.Up = 0.f; A.Pos.Z = ZAt(A); };
 		auto Stay = [&]()
 		{
-			A.Speed = std::max(0.f, A.Speed - 8.f * Dt);
+			// pulls up over a step or two along its way (the speed ran down where it stood: the body stopped dead from a
+			// trot while its legs ran on)
+			A.Speed = std::max(0.f, A.Speed - (A.Speed > 3.f ? 18.f : 10.f) * Dt);
+			const V3 P = A.Pos + FrDir(A.Yaw) * (A.Speed * Dt);
+			if (A.Speed > 0.f && Walkable(P.X, P.Y))
+			{
+				A.Pos.X = P.X;
+				A.Pos.Y = P.Y;
+			}
+			else
+			{
+				A.Speed = 0.f;
+			}
 			A.Vel = FrDir(A.Yaw) * A.Speed;
 			A.YawRate = 0.f;
 		};

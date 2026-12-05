@@ -1984,8 +1984,10 @@ static void TestMaruMoments()
 	CHECK(Sat > 100 && Lay > 100 && W.Animals[Dog].Act != EAct::Sleep, "sits, then lies there awake (%d, %d steps), whining now and then (%d)", Sat, Lay, Whines);
 	Stand(W, Home + V3(-20.f, 0.f, 0.f), V3(1.f, 0.f, 0.f));
 	int Welcomes = 0, Barks = 0;
-	float MinD = 1e9f;
+	float MinD = 1e9f, Stop = 0.f;
 	bool bRan = false, bGreet = false;
+	V3 Was = W.Animals[Dog].Pos;
+	float WasV = 0.f;
 	for (float T = 0.f; T < 15.f; T += 0.05f)
 	{
 		W.Step(0.05f);
@@ -1993,11 +1995,16 @@ static void TestMaruMoments()
 		Barks += Count(EEvent::BarkHappy);
 		W.Events.clear();
 		const FAnimal& A = W.Animals[Dog];
+		const float V = (A.Pos - Was).Len2D() / 0.05f;
+		Stop = std::max(Stop, WasV - V);
+		Was = A.Pos;
+		WasV = V;
 		MinD = std::min(MinD, (A.Pos - W.Player.Feet).Len2D());
 		bRan = bRan || A.Act == EAct::Run;
 		bGreet = bGreet || A.Act == EAct::Greet;
 	}
 	CHECK(Welcomes == 1 && Barks >= 1 && bRan && MinD < 1.6f && bGreet, "he comes: she runs to him barking and greets him (to %.1f m)", MinD);
+	CHECK(Stop < 1.2f, "she pulls up in front of him: her pace fell by at most %.1f m/s in a step", Stop);
 	CHECK(Noted("wait"), "the diary hears of it");
 	int Again = 0;
 	W.Player.bPresent = false;

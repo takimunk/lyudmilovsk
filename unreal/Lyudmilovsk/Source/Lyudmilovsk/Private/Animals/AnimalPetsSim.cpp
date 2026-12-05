@@ -821,8 +821,19 @@ namespace LyudAnimals
 		};
 		auto Stay = [&](const V3& Face)
 		{
-			A.Speed = 0.f;
-			A.Vel = V3();
+			// pulls up over a step or two (she stopped dead from the run up to him, in one frame)
+			A.Speed = std::max(0.f, A.Speed - (A.Speed > 3.f ? 18.f : 10.f) * Dt);
+			const V3 P = A.Pos + PtDir(A.Yaw) * (A.Speed * Dt);
+			if (A.Speed > 0.f && Walkable(P.X, P.Y))
+			{
+				A.Pos.X = P.X;
+				A.Pos.Y = P.Y;
+			}
+			else
+			{
+				A.Speed = 0.f;
+			}
+			A.Vel = PtDir(A.Yaw) * A.Speed;
 			const V3 D = (Face - A.Pos).Flat();
 			if (D.Len2D() > 0.05f)
 			{
@@ -921,6 +932,7 @@ namespace LyudAnimals
 				{
 					A.bMomentThere = true;
 					A.MomentTime = 0.f;
+					Stay(Player.Feet);      // (and on, pulling up: this step stood still)
 				}
 				break;
 			}
