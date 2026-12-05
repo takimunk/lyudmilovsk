@@ -178,13 +178,13 @@ namespace LyudSail
 		inline double AutoHikeTarget(const FBoat& B, const FBoatDef& D)
 		{
 			// against the sail's push as it is felt, and a little for the heel that is left
-			const double Need = B.HeelMoment / (B.CrewMass * Gravity * D.HikeArm);
+			const double Need = B.HeelMoment / (B.CrewMass * GravityAccel * D.HikeArm);
 			return -Clamp(Need + (B.Heel - B.WaveRoll) / 1.5, -1.0, 1.0);
 		}
 		/** How much more the sail heels her than the crew's whole weight on the rail can hold (1 = just held). */
 		inline double PowerRatio(const FBoat& B, const FBoatDef& D)
 		{
-			return std::fabs(B.HeelMoment) / (B.CrewMass * Gravity * D.HikeArm);
+			return std::fabs(B.HeelMoment) / (B.CrewMass * GravityAccel * D.HikeArm);
 		}
 
 		void SetState(FBoat& B, EState S)
@@ -284,7 +284,7 @@ namespace LyudSail
 			const double U = Wx * Cy + Wy * Sy, V = -Wx * Sy + Wy * Cy;
 			const double R = B.YawRate;
 			const double Mass = TotalMass(B, D);
-			const double Weight = Mass * Gravity;
+			const double Weight = Mass * GravityAccel;
 			const double Ch = std::cos(B.Heel), Sh = std::sin(B.Heel);
 			const double Spill = Ch * Ch;               // a heeled sail shows less of itself to the wind
 			const double Q = 0.5 * AirDensity * A.Va * A.Va;
@@ -406,7 +406,7 @@ namespace LyudSail
 			}
 
 			// ---- hull resistance
-			const double Fn = std::fabs(U) / std::sqrt(Gravity * D.Lwl);
+			const double Fn = std::fabs(U) / std::sqrt(GravityAccel * D.Lwl);
 			const double Plan = U > 0.0 ? D.Planing * Smooth(0.50, 0.85, Fn) : 0.0;
 			{
 				const double Rf = 0.5 * WaterDensity * 0.0045 * D.Wetted * (1.0 - 0.3 * Plan) * U * U;
@@ -461,7 +461,7 @@ namespace LyudSail
 			{
 				const double Rel = Clamp(Pi * (B.Heel - B.WaveRoll) / FormVanish, -1.2 * Pi, 1.2 * Pi);
 				double M = Mh - FormMax * std::sin(Rel);
-				M += B.CrewMass * Gravity * (B.Hike * D.HikeArm * Ch + 0.25 * Sh);     // the crew sits above the water: over she leans, over they pull
+				M += B.CrewMass * GravityAccel * (B.Hike * D.HikeArm * Ch + 0.25 * Sh);     // the crew sits above the water: over she leans, over they pull
 				// dead before the wind the eddies off the sail roll her from side to side
 				const double Stiff = FormMax * Pi / FormVanish;
 				const double Wn = std::sqrt(Stiff / Ixx);
@@ -708,7 +708,7 @@ namespace LyudSail
 			O.TellWindward = O.MainLuff > 0.35 ? ETell::Lifting : (Alpha > 60.0 * SailModelDeg ? ETell::Stalled : ETell::Flowing);
 			O.TellLeeward = Alpha > StallAlpha + 5.0 * SailModelDeg ? ETell::Stalled : (O.MainLuff > 0.8 ? ETell::Lifting : ETell::Flowing);
 			O.SheetLoad01 = Clamp(O.SheetLoad / (22.0 * (D.MainArea + 2.0)), 0.0, 1.0);
-			const double Hull = std::sqrt(Gravity * D.Lwl);
+			const double Hull = std::sqrt(GravityAccel * D.Lwl);
 			O.Wake = bAfloat ? Clamp(std::fabs(U) / (0.75 * Hull), 0.0, 1.0) : 0.0;
 			O.Spray = bAfloat ? Clamp(0.7 * O.Planing + 0.25 * std::max(0.0, U - 1.0) * Clamp(E.WaveHs, 0.0, 1.0) + O.SlapStrength, 0.0, 1.0) : 0.0;
 			O.Water = B.Water;
@@ -991,12 +991,12 @@ namespace LyudSail
 			B.Sheet = B.JibSheet = SheetForBoom(D, std::fabs(B.Boom));
 			B.BoomSide = B.Boom >= 0.0 ? 1 : -1;
 			B.Hike = Toward(B.Hike, -Clamp(B.Heel / 0.09, -1.0, 1.0), 1.5 * Dt);
-			B.HeelMoment = -B.Hike * B.CrewMass * Gravity * D.HikeArm;    // what the crew is holding down, for the hand-over
+			B.HeelMoment = -B.Hike * B.CrewMass * GravityAccel * D.HikeArm;    // what the crew is holding down, for the hand-over
 			B.Rudder = Clamp(B.YawRate * 2.0, -1.0, 1.0);
 			const double Fill = std::fabs(WrapAngle(A.Free - B.Boom)) > 8.0 * SailModelDeg && A.Va > 0.7 ? 1.0 : 0.0;
 			B.Out.MainLuff += ((1.0 - Fill) - B.Out.MainLuff) * std::min(1.0, Dt / 0.4);
 			B.Out.JibLuff = B.Out.MainLuff;
-			const double Fn = std::fabs(B.FarSpeed) / std::sqrt(Gravity * D.Lwl);
+			const double Fn = std::fabs(B.FarSpeed) / std::sqrt(GravityAccel * D.Lwl);
 			B.Out.Planing = D.Planing * Smooth(0.50, 0.85, Fn);
 			B.Out.SheetLoad = 0.2 * AirDensity * A.Va * A.Va * D.MainArea * Fill;
 			B.Out.HelmLoad = 0.0;
@@ -1809,7 +1809,7 @@ namespace LyudSail
 		}
 		H.Maneuver = EManeuver::None;
 		// the feel of the boat, kept fresh for the moment the full model takes her back
-		H.PushSeen = B.HeelMoment / (B.CrewMass * Gravity * Def(B.Class).HikeArm);
+		H.PushSeen = B.HeelMoment / (B.CrewMass * GravityAccel * Def(B.Class).HikeArm);
 		H.PowerFull = std::fabs(H.PushSeen);
 		H.HeelSeen = B.Heel;
 		H.Ease = std::max(0.0, H.Ease - 0.2 * Dt);
@@ -2055,7 +2055,7 @@ namespace LyudSail
 
 		// what the helmsman feels of the heel, late if he is green
 		H.HeelSeen += (B.HeelSlow - H.HeelSeen) * std::min(1.0, Dt / H.React);
-		H.PushSeen += (B.HeelMoment / (B.CrewMass * Gravity * D.HikeArm) - H.PushSeen) * std::min(1.0, Dt / (0.1 + 0.6 * H.React));
+		H.PushSeen += (B.HeelMoment / (B.CrewMass * GravityAccel * D.HikeArm) - H.PushSeen) * std::min(1.0, Dt / (0.1 + 0.6 * H.React));
 		const double AbsHeel = std::fabs(H.HeelSeen);
 		const double LeeHeel = H.HeelSeen * Sign(H.PushSeen);
 

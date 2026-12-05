@@ -60,7 +60,7 @@ namespace
 /** A scripted flight: steps that set the controls, each until it says it is done or its time is up. */
 struct UBirdFlightSubsystem::FScript
 {
-	struct FBirdFlightSubsystemCtx
+	struct FCtx
 	{
 		UBirdFlightSubsystem* Sys = nullptr;
 		ABirdPawn* Bird = nullptr;
@@ -75,7 +75,7 @@ struct UBirdFlightSubsystem::FScript
 	struct FStep
 	{
 		float Max = 1.f;
-		TFunction<bool(FBirdFlightSubsystemCtx&)> Run;
+		TFunction<bool(FCtx&)> Run;
 	};
 	FString Name;
 	TArray<FStep> Steps;
@@ -83,7 +83,7 @@ struct UBirdFlightSubsystem::FScript
 	float StepT = 0.f;
 	float Clock = 0.f;
 
-	void Add(float Max, TFunction<bool(FBirdFlightSubsystemCtx&)> Run) { Steps.Add({ Max, MoveTemp(Run) }); }
+	void Add(float Max, TFunction<bool(FCtx&)> Run) { Steps.Add({ Max, MoveTemp(Run) }); }
 
 	static TSharedPtr<FScript> Make(const FString& Name);
 };
