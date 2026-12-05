@@ -2606,7 +2606,7 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 					Radius = G->Radius;
 				}
 			}
-			if (!bGrip && B.Site >= 0 && B.Site < (int32)World.Sites.size() && World.Sites[B.Site].Kind == EHabitat::Wire
+			if (!bGrip && B.Act != EAct::Eat && B.Act != EAct::Approach && B.Site >= 0 && B.Site < (int32)World.Sites.size() && World.Sites[B.Site].Kind == EHabitat::Wire
 				&& (B.Pos - B.Spot).Len() < 0.1f)
 			{
 				// a wire runs across the way the bird faces (the sites hold no wire direction)
