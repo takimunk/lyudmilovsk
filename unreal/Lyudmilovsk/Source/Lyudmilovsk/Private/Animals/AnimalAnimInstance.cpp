@@ -228,6 +228,11 @@ bool FAnimalAnimProxy::Evaluate(FPoseContext& Output)
 		{
 			BoneIdx[I] = FindBone(Bones, AnimalBoneName(I)).GetInt();
 		}
+		const FCompactPoseBoneIndex HeadBone(BoneIdx[AB_Head]);
+		const FQuat HeadRefInv = HeadBone.IsValid() ? RefCS(Bones, HeadBone).Inverse() : FQuat::Identity;
+		HeadFwd0 = HeadRefInv.RotateVector(FVector::XAxisVector);
+		HeadSide0 = HeadRefInv.RotateVector(FVector::YAxisVector);
+		HeadUp0 = HeadRefInv.RotateVector(FVector::ZAxisVector);
 	}
 	const FCompactPoseBoneIndex Head(BoneIdx[AB_Head]), Neck1(BoneIdx[AB_Neck1]), Neck2(BoneIdx[AB_Neck2]), Jaw(BoneIdx[AB_Jaw]);
 	if (!Head.IsValid())
@@ -254,7 +259,7 @@ bool FAnimalAnimProxy::Evaluate(FPoseContext& Output)
 	if (Over.LookWeight > 1e-3f)
 	{
 		const FTransform HeadCS = CS.GetComponentSpaceTransform(Head);
-		const FVector Fwd0 = RefCS(Bones, Head).Inverse().RotateVector(FVector::XAxisVector);
+		const FVector& Fwd0 = HeadFwd0;
 		const FVector Cur = HeadCS.GetRotation().RotateVector(Fwd0).GetSafeNormal();
 		FVector Want = (Over.Look - HeadCS.GetLocation()).GetSafeNormal();
 		if (!Want.IsNearlyZero())
@@ -273,14 +278,15 @@ bool FAnimalAnimProxy::Evaluate(FPoseContext& Output)
 	if (Jaw.IsValid() && JawOpen > 0.01f)
 	{
 		const FQuat HeadQ = CS.GetComponentSpaceTransform(Head).GetRotation();
-		const FVector Side = HeadQ.RotateVector(RefCS(Bones, Head).Inverse().RotateVector(FVector::YAxisVector));
+		const FVector Side = HeadQ.RotateVector(HeadSide0);
 		RotateCS(CS, Jaw, FQuat(Side, FMath::DegreesToRadians(JawOpen * 26.f)));
 	}
 	// ears back (fear, a hiss) or forward (interest), about the head's side axis, a little outward
 	if (FMath::Abs(Over.EarsBackDeg) > 0.5f)
 	{
 		const FQuat HeadQ = CS.GetComponentSpaceTransform(Head).GetRotation();
-		const FQuat HeadRef = RefCS(Bones, Head);
+		const FVector Side = HeadQ.RotateVector(HeadSide0);
+		const FVector Up = HeadQ.RotateVector(HeadUp0);
 		for (int32 Ear = AB_EarL; Ear <= AB_EarR; Ear++)
 		{
 			const FCompactPoseBoneIndex E(BoneIdx[Ear]);
@@ -289,8 +295,6 @@ bool FAnimalAnimProxy::Evaluate(FPoseContext& Output)
 				continue;
 			}
 			const bool bLeft = Ear == AB_EarL;
-			const FVector Side = HeadQ.RotateVector(HeadRef.Inverse().RotateVector(FVector::YAxisVector));
-			const FVector Up = HeadQ.RotateVector(HeadRef.Inverse().RotateVector(FVector::ZAxisVector));
 			RotateCS(CS, E, FQuat(Up, FMath::DegreesToRadians(Over.EarsBackDeg * 0.4f * (bLeft ? -1.f : 1.f))) * FQuat(Side, FMath::DegreesToRadians(-Over.EarsBackDeg)));
 		}
 	}
