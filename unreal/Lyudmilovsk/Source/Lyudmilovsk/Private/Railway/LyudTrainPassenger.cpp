@@ -539,7 +539,7 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 				const FVector From = Body->Mesh->GetBoneLocation(PelvisName);
 				FVector Mid = (From + Hero->GetActorLocation()) * 0.5;
 				Mid.Z = From.Z + 20.0 * Body->GetBodyScale();
-				Body->ReachTo(Mid, 1.3f);
+				Body->ReachTo(Mid, 1.3f, true);
 			}
 		}
 		if (LyudTicket::FModel::IsOffence(Res.Verdict))
