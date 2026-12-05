@@ -1328,11 +1328,24 @@ def playable(reg, sid):
     return sid in reg and reg[sid][1] in ("ok", "file")
 
 
+def sound_aliases():
+    return {k: v for k, v in CONTENT_EXTRA["sound_alias"].items() if not k.startswith("_")}
+
+
+def alias_sound(reg, sid):
+    """A sound id as the game will play it: itself when the soundscape has it, else its sound_alias when that plays."""
+    if sid and not playable(reg, sid):
+        a = sound_aliases().get(sid)
+        if a and playable(reg, a):
+            return a
+    return sid
+
+
 def resolve_sounds(acts, reg):
     """Every act's (and game's) sound: kept when the soundscape has it; else the content's "sound_alias" (an existing sound of
     the same kind: coin -> rest_coins) when there is one; else kept as written (the game plays nothing) and listed. Returns
     {id: [where...]} of the ids that play nothing."""
-    alias = {k: v for k, v in CONTENT_EXTRA["sound_alias"].items() if not k.startswith("_")}
+    alias = sound_aliases()
     for k, v in alias.items():
         if not playable(reg, v):
             err("sound_alias %s -> %s: %s is not a sound the soundscape has" % (k, v, v))
@@ -1359,8 +1372,9 @@ def resolve_sounds(acts, reg):
 def build_tones(plan_places, reg):
     """The room tones: "tones" {"<id>": {"loop": sound id, "volume": 0..1, "shots": [sound ids], "every": [min, max] s,
     "shot_volume": 0..1, "closed": tone id}} and "tone_by" {"<plot id | unit:<variant> | building type | plot kind>": tone id}
-    (first found in that order) -> the tones written (with the loop's asset) and plot -> tone. A sound the soundscape lacks is
-    a warning (the data may wait for it: docs "Room tones" names the missing ones)."""
+    (first found in that order) -> the tones written (with the loop's asset) and plot -> tone. A loop or shot the soundscape
+    lacks goes through "sound_alias" like an act's sound; one with no alias is a warning (the data may wait for it: docs
+    "Room tones" names the missing ones)."""
     src = {k: v for k, v in CONTENT_EXTRA["tones"].items() if not k.startswith("_")}
     out = collections.OrderedDict()
     missing = collections.defaultdict(list)
@@ -1374,7 +1388,7 @@ def build_tones(plan_places, reg):
             if k not in TONE_FIELDS:
                 err("%s: unknown field %s (%s)" % (where, k, ", ".join(TONE_FIELDS)))
         rec = {}
-        loop = t.get("loop", "")
+        loop = alias_sound(reg, t.get("loop", ""))
         if loop:
             if not playable(reg, loop):
                 missing[loop].append(where + " loop")
@@ -1389,6 +1403,7 @@ def build_tones(plan_places, reg):
         if not isinstance(shots, list) or not all(isinstance(x, str) and x for x in shots):
             err("%s: shots is a list of sound ids" % where)
             shots = []
+        shots = [alias_sound(reg, x) for x in shots]
         for x in shots:
             if not playable(reg, x):
                 missing[x].append(where + " shot")

@@ -299,6 +299,16 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		{ TEXT("City"), TEXT("wood_creak") },
 		// the Rassvet's newsreel (ULyudCinema): the hall laughing at a silent comedy
 		{ TEXT("City"), TEXT("cinema_laugh") },
+		// the station's departure board flapping (ALyudStationHall; audio/sounds.json "board_flap": plays once made)
+		{ TEXT("City"), TEXT("board_flap") },
+		// Europa (ALyudAirlock, ULyudEuropaSubsystem) and every ladder's grip (ULyudLadderComponent::GripSound): their
+		// PlayEffect pools; the assets were imported but never pooled, so they played nothing
+		{ TEXT("Europa"), TEXT("hatch_open") }, { TEXT("Europa"), TEXT("hatch_close") }, { TEXT("Europa"), TEXT("airlock_beep") },
+		{ TEXT("Europa"), TEXT("airlock_fill") }, { TEXT("Europa"), TEXT("airlock_drain") }, { TEXT("Europa"), TEXT("europa_step") },
+		{ TEXT("Europa"), TEXT("europa_breath") }, { TEXT("Europa"), TEXT("ladder_step") },
+		// stand-ins for the town's acts (tools/city/content/talk.json "sound_alias"): a bike's freewheel, a rail joint's clack,
+		// the level crossing's electric bell (the bike and the train load their own copies by path)
+		{ TEXT("Bikes"), TEXT("freewheel") }, { TEXT("Railway"), TEXT("joint") }, { TEXT("Railway"), TEXT("xing_bell") },
 		// the diary (ULyudGameScreen: taken out, opened, a page turned, shut)
 		{ TEXT("Diary"), TEXT("diary_take") }, { TEXT("Diary"), TEXT("diary_open") }, { TEXT("Diary"), TEXT("diary_close") },
 		{ TEXT("Diary"), TEXT("diary_page") }, { TEXT("Diary"), TEXT("diary_pages") },

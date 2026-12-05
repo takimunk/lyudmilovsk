@@ -843,6 +843,10 @@ loaded once when the file is adopted (`LoadObject`, a handful).
 "sound_alias": {"<id an act uses>": "<soundscape id>"}                                           (page_turn -> diary_page ...)
 ```
 
+`sound_alias` covers an act's sound and a tone's loop and shots alike: an id the soundscape cannot play goes to its alias
+while one plays, and wins by itself once its own asset is imported (the stand-ins and what is still silent:
+docs/sound_backlog.md, `tools/city/silent_sounds_audit.py`).
+
 `weather` and `windows` (docs/indoor_weather.md): while open and a weather word holds, that tone plays instead (a full cafe
 in the rain, the keeper's radio in the lighthouse); `windows` is how much of the rain on the glass is heard inside
 (`ULyudSoundscapeSubsystem::SetNearWindows`, set with each tone, 0 outside).
