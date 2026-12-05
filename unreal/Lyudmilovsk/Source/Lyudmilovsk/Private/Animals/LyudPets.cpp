@@ -685,14 +685,30 @@ void ULyudPets::TickHedgehogs(const FVector& Camera)
 		{
 			continue;
 		}
-		UStaticMesh* Want = H.Curl > 0.5f && HogBall ? HogBall.Get() : HogMesh.Get();
+		const bool bBall = H.Curl > 0.5f && HogBall;
+		UStaticMesh* Want = bBall ? HogBall.Get() : HogMesh.Get();
 		if (C->GetStaticMesh() != Want)
 		{
 			C->SetStaticMesh(Want);
 		}
+		// curling up is not a cut from one mesh to the other: the standing one hunches (shorter, lower, the nose tucked
+		// down) up to half way, the ball comes in at that size and puffs up its spines to full; uncurling the other way
+		FVector Scale(1.f);
+		float Tuck = 0.f;
+		if (!bBall)
+		{
+			const float T = FMath::SmoothStep(0.f, 1.f, FMath::Clamp(H.Curl * (HogBall ? 2.f : 1.f), 0.f, 1.f));
+			Scale = FVector(1.f - 0.2f * T, 1.f + 0.05f * T, 1.f - 0.3f * T);
+			Tuck = -14.f * T;
+		}
+		else
+		{
+			const float T = FMath::SmoothStep(0.f, 1.f, FMath::Clamp((H.Curl - 0.5f) * 2.f, 0.f, 1.f));
+			Scale = FVector(0.82f + 0.18f * T, 0.86f + 0.14f * T, 0.72f + 0.28f * T);
+		}
 		// the shuffle: a little waddle from side to side with the steps
 		const float Waddle = H.State == EHog::Shuffle ? FMath::Sin(H.Phase) * 5.f : 0.f;
-		C->SetWorldLocationAndRotation(At, FRotator(0.f, FMath::RadiansToDegrees(H.Yaw), Waddle));
+		C->SetWorldTransform(FTransform(FRotator(Tuck, FMath::RadiansToDegrees(H.Yaw), Waddle), At, Scale));
 	}
 }
 
