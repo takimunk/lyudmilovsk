@@ -205,6 +205,12 @@ bool ABirdActor::IsOneShot(EBirdState S)
 
 void ABirdActor::SetState(EBirdState NewState, float BlendTime)
 {
+	if (NewState == EBirdState::Eat && State == EBirdState::Eat)
+	{
+		// still eating (its life said so again: a new act key, a habit's bits): the loop goes on where it is instead of
+		// cutting a look up or a glance into a fresh peck
+		return;
+	}
 	if (!IsOneShot(State) && IsOneShot(NewState))
 	{
 		Resume = State;

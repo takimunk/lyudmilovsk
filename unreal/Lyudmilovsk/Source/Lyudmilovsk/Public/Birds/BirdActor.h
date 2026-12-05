@@ -137,6 +137,9 @@ public:
 	 *  actor's origin on the water), a gentle paddling bob by its speed. Eased in and out (out of the water up the shore). */
 	void SetSwim(bool bOn, float FloatDepth = 0.8f) { bSwimWant = bOn; SwimDepth = FMath::Clamp(FloatDepth, 0.f, 1.5f); }
 
+	/** The hips' height over the feet in the bind pose (mesh units, cm). */
+	float GetHipCm() const { return HipCm; }
+
 	/** Where a foot bone is now (world), e.g. "toes_L", "toetip_R"; zero if there is no such bone. */
 	FVector GetBoneWorld(FName Bone) const;
 
