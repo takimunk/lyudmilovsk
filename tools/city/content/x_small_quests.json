@@ -1,0 +1,215 @@
+{
+ "_doc": "Three small quests for places no quest stage sent the player to (tools/city/quest_coverage.py; docs/quests.md \"The small quests\"): the hero's room (P-HOME), the soda machines with the promenade poster and the evening light (SM-SODA*, P-PROM-BOARD, P-PROM-LIGHT), the street carts and the yard's domino table (P-STREET-KVASS, P-STREET-ICECART, P-STREET-DOMINO). Each begins on a `do` of a thing there; content quests have no `bring`, so the errands end at a staffed counter or an act. A soda machine's act is at six places, so quest_coverage counts it as generic: the soda round is there for the player, the poster and the light are what it covers. Words: strings/x_small_quests.json.",
+ "quests": [
+  {
+   "id": "room_settle",
+   "kind": "side",
+   "start_on": {
+    "event": "do",
+    "target": "myroom_map"
+   },
+   "stages": [
+    {
+     "id": "things",
+     "dev": {
+      "give": {
+       "postcard": 1
+      }
+     },
+     "objectives": [
+      {
+       "id": "place",
+       "event": "do",
+       "target": "myroom_place"
+      }
+     ]
+    },
+    {
+     "id": "warm",
+     "objectives": [
+      {
+       "id": "plate",
+       "event": "do",
+       "target": "hot_plate"
+      },
+      {
+       "id": "pot",
+       "event": "do",
+       "target": "myroom_pot"
+      }
+     ]
+    },
+    {
+     "id": "evening",
+     "dev": {
+      "time": "20:00"
+     },
+     "objectives": [
+      {
+       "id": "music",
+       "event": "do",
+       "target": "record_player"
+      },
+      {
+       "id": "lamp",
+       "event": "do",
+       "target": "myroom_switch"
+      }
+     ],
+     "reward": {
+      "rubles": 10,
+      "items": {
+       "postcard": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "soda_round",
+   "kind": "side",
+   "start_on": {
+    "event": "do",
+    "target": "soda_plain"
+   },
+   "stages": [
+    {
+     "id": "poster",
+     "no_skip": true,
+     "dev": {
+      "time": "12:00",
+      "exec": [
+       "lyud.Street.Date 07-15"
+      ]
+     },
+     "objectives": [
+      {
+       "id": "notes",
+       "event": "do",
+       "target": "pev_poster"
+      }
+     ]
+    },
+    {
+     "id": "round",
+     "no_skip": true,
+     "dev": {
+      "time": "12:00",
+      "exec": [
+       "lyud.Street.Date 07-16",
+       "Inventory.Earn 9"
+      ]
+     },
+     "objectives": [
+      {
+       "id": "two",
+       "event": "do",
+       "target": "soda_syrup",
+       "need": 3
+      }
+     ]
+    },
+    {
+     "id": "light",
+     "dev": {
+      "time": "21:40",
+      "exec": [
+       "lyud.Street.Date 07-15",
+       "lyud.Street.Force prom_evening 1"
+      ]
+     },
+     "objectives": [
+      {
+       "id": "sea",
+       "event": "do",
+       "target": "pev_light"
+      }
+     ],
+     "reward": {
+      "rubles": 10
+     }
+    }
+   ]
+  },
+  {
+   "id": "street_hot_day",
+   "kind": "side",
+   "start_on": {
+    "event": "do",
+    "target": "buy_street_kvass"
+   },
+   "stages": [
+    {
+     "id": "kvass",
+     "no_skip": true,
+     "dev": {
+      "time": "12:00",
+      "exec": [
+       "lyud.Street.Date 07-15",
+       "lyud.Street.Force street_hot 1",
+       "Inventory.Earn 6"
+      ]
+     },
+     "objectives": [
+      {
+       "id": "barrel",
+       "event": "do",
+       "target": "buy_street_kvass"
+      },
+      {
+       "id": "mug",
+       "event": "have",
+       "target": "kvass"
+      }
+     ]
+    },
+    {
+     "id": "cart",
+     "no_skip": true,
+     "dev": {
+      "time": "12:00",
+      "exec": [
+       "lyud.Street.Date 07-15",
+       "lyud.Street.Force street_hot 1"
+      ]
+     },
+     "objectives": [
+      {
+       "id": "mug2",
+       "event": "have",
+       "target": "kvass"
+      },
+      {
+       "id": "vendor",
+       "event": "do",
+       "target": "buy_street_icecream"
+      }
+     ]
+    },
+    {
+     "id": "yard",
+     "dev": {
+      "time": "18:00",
+      "exec": [
+       "lyud.Street.Date 07-15",
+       "lyud.Street.Force yard_dominoes 1"
+      ]
+     },
+     "objectives": [
+      {
+       "id": "dominoes",
+       "event": "do",
+       "target": "street_dominoes"
+      }
+     ],
+     "reward": {
+      "rubles": 6,
+      "items": {
+       "eskimo": 1
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

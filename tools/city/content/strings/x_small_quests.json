@@ -1,0 +1,158 @@
+{
+ "_doc": "The small quests (x_small_quests.json): quest.<id>.title|desc|done, quest.<id>.<stage>.log, quest.<id>.<objective>.obj.",
+ "quest.room_settle.title": {
+  "ru": "Обжиться",
+  "en": "Settling in",
+  "ja": "部屋になじむ"
+ },
+ "quest.room_settle.desc": {
+  "ru": "Карта побережья на стене — единственное, что тут висит, и повесил её хозяин. Сплю здесь уже не первую ночь, а комната всё ещё чужая.",
+  "en": "The coast map on the wall is the only thing hanging here, and the owner put it up. I have slept here more than one night, and the room still feels like someone else's.",
+  "ja": "壁の海岸の地図だけが、ここに掛かっているもので、それもオーナーが掛けたものだ。もう何晩もここで寝ているのに、部屋はまだ他人のもののようだ。"
+ },
+ "quest.room_settle.things.log": {
+  "ru": "Начать с малого: поставить что-нибудь своё на полку или приколоть к доске. Открытку, билет, фотографию.",
+  "en": "Start small: put something of my own on a shelf or pin it to the board. A postcard, a ticket, a photo.",
+  "ja": "小さなことから始めよう。自分のものを棚に置くか、ボードに留める。絵葉書でも、切符でも、写真でも。"
+ },
+ "quest.room_settle.warm.log": {
+  "ru": "Уже лучше. Теперь чтобы тут пахло жильём: сварить что-нибудь на плитке и заглянуть к цветочному горшку.",
+  "en": "Better already. Now to make it smell lived in: cook something on the hot plate and see to the flower pot.",
+  "ja": "だいぶよくなった。次は暮らしの匂いを。電熱器で何か作って、植木鉢の世話をしよう。"
+ },
+ "quest.room_settle.evening.log": {
+  "ru": "Вечер в своей комнате: поставить пластинку и зажечь лампу. Так, как будто я тут живу.",
+  "en": "An evening in my own room: put on a record and switch on the lamp. As if I live here.",
+  "ja": "自分の部屋の夜。レコードをかけて、ランプをつける。ここに住んでいるみたいに。"
+ },
+ "quest.room_settle.place.obj": {
+  "ru": "Поставить или приколоть что-то своё",
+  "en": "Put up something of my own",
+  "ja": "自分のものを飾る"
+ },
+ "quest.room_settle.plate.obj": {
+  "ru": "Приготовить что-нибудь на плитке",
+  "en": "Cook something on the hot plate",
+  "ja": "電熱器で何か作る"
+ },
+ "quest.room_settle.pot.obj": {
+  "ru": "Заглянуть к цветочному горшку",
+  "en": "See to the flower pot",
+  "ja": "植木鉢の世話をする"
+ },
+ "quest.room_settle.music.obj": {
+  "ru": "Поставить пластинку",
+  "en": "Put on a record",
+  "ja": "レコードをかける"
+ },
+ "quest.room_settle.lamp.obj": {
+  "ru": "Щёлкнуть выключателем лампы",
+  "en": "Flick the lamp switch",
+  "ja": "ランプのスイッチを入れる"
+ },
+ "quest.room_settle.done": {
+  "ru": "Хозяин заглянул в дверь, послушал пластинку и молча положил на стол открытку и десять рублей: «На новоселье. Повесь куда-нибудь».",
+  "en": "The owner looked in at the door, listened to the record and silently put a postcard and ten rubles on the desk: \"For the housewarming. Hang it somewhere.\"",
+  "ja": "オーナーが戸口からのぞき、レコードを聴いて、黙って机に絵葉書と十ルーブルを置いた。「引っ越し祝いだ。どこかに飾れ」"
+ },
+ "quest.soda_round.title": {
+  "ru": "Сироп по расписанию",
+  "en": "Syrup by the timetable",
+  "ja": "日替わりシロップ"
+ },
+ "quest.soda_round.desc": {
+  "ru": "У автомата с газировкой старик в кепке покачал головой: «Простую пьёшь? Сироп у них каждый день другой. Кто знает, тот за неделю все перепробует».",
+  "en": "At the soda machine an old man in a cap shook his head: \"Plain? The syrup changes every day. Those who know try them all in a week.\"",
+  "ja": "炭酸水の自販機のそばで、帽子の老人が首を振った。「ただの水かい？シロップは毎日変わるんだ。分かってる者は一週間で全部飲むよ」"
+ },
+ "quest.soda_round.poster.log": {
+  "ru": "Старик сказал: на афише у танцплощадки кто-то карандашом пишет, какой сироп в какой день. Сначала посмотреть туда.",
+  "en": "The old man said someone pencils on the poster by the dance floor which syrup is on which day. Look there first.",
+  "ja": "老人の話では、ダンス場のポスターに、誰かが鉛筆でどの日がどのシロップか書いているそうだ。まずそれを見よう。"
+ },
+ "quest.soda_round.round.log": {
+  "ru": "Карандашные пометки нашлись. Теперь три стакана с сиропом, лучше в разные дни и у разных автоматов: на пляже, у остановки, в парке.",
+  "en": "Found the pencil notes. Now three glasses with syrup, better on different days and at different machines: the beach, the bus stop, the park.",
+  "ja": "鉛筆の書き込みがあった。次はシロップ入りを三杯、できれば別の日に別の自販機で。浜辺、バス停、公園。"
+ },
+ "quest.soda_round.light.log": {
+  "ru": "Старик говорил, что лучший стакан пьют вечером, когда над морем меняется свет. Посмотреть на вечерний свет с набережной.",
+  "en": "The old man said the best glass is drunk in the evening, when the light over the sea turns. Watch the evening light from the promenade.",
+  "ja": "老人いわく、いちばんうまい一杯は、海の上の光が変わる夕方に飲むものだそうだ。海岸通りから夕方の光を眺めよう。"
+ },
+ "quest.soda_round.notes.obj": {
+  "ru": "Прочитать афишу у танцплощадки",
+  "en": "Read the poster by the dance floor",
+  "ja": "ダンス場のポスターを読む"
+ },
+ "quest.soda_round.two.obj": {
+  "ru": "Выпить три стакана с сиропом",
+  "en": "Drink three glasses with syrup",
+  "ja": "シロップ入りを三杯飲む"
+ },
+ "quest.soda_round.sea.obj": {
+  "ru": "Посмотреть на вечерний свет у моря",
+  "en": "Watch the evening light by the sea",
+  "ja": "海辺で夕方の光を眺める"
+ },
+ "quest.soda_round.done": {
+  "ru": "На закате старик снова оказался рядом, будто ждал. «Ну, какой лучше?» Я сказал, он засмеялся и сунул мне гривенник: «Неправильно. Но пей ещё».",
+  "en": "At sunset the old man was beside me again, as if he had been waiting. \"Well, which is best?\" I told him; he laughed and pressed a ten-kopeck coin on me: \"Wrong. But keep drinking.\"",
+  "ja": "夕暮れ、老人がまたそばにいた。待っていたかのように。「で、どれがいちばんだ？」答えると、彼は笑って十カペイカ硬貨を握らせた。「はずれだ。でも、もっと飲みな」"
+ },
+ "quest.street_hot_day.title": {
+  "ru": "Жаркий день",
+  "en": "A hot day",
+  "ja": "暑い日"
+ },
+ "quest.street_hot_day.desc": {
+  "ru": "Продавщица у бочки с квасом вздохнула: «Подруга моя с мороженым с утра на площади, глотка воды не выпила. Отнёс бы ты ей кружку, а?»",
+  "en": "The woman at the kvass barrel sighed: \"My friend with the ice cream has been on the square since morning without a sip of water. Would you take her a mug?\"",
+  "ja": "クワスの樽の売り子がため息をついた。「アイスを売ってる友だちが朝から広場にいて、水一口も飲んでないの。一杯持っていってくれない？」"
+ },
+ "quest.street_hot_day.kvass.log": {
+  "ru": "Сначала купить квас у бочки, пока не разобрали.",
+  "en": "First buy a kvass at the barrel before it's all gone.",
+  "ja": "まずは樽でクワスを買う。売り切れる前に。"
+ },
+ "quest.street_hot_day.cart.log": {
+  "ru": "Кружка в руке. Теперь к тележке с мороженым на площади, пока квас не согрелся.",
+  "en": "The mug in hand. Now to the ice-cream cart on the square before the kvass gets warm.",
+  "ja": "クワスを手にした。ぬるくなる前に、広場のアイスの屋台へ。"
+ },
+ "quest.street_hot_day.yard.log": {
+  "ru": "Мороженщица выпила залпом и попросила: муж её вечером во дворе за доминошным столом, сказать ему, что она задержится. Его там все знают.",
+  "en": "The ice-cream woman drank it in one go and asked: her husband is at the domino table in the yard in the evening, tell him she'll be late. Everyone there knows him.",
+  "ja": "アイス売りは一気に飲み干して頼んできた。夫が夕方、中庭のドミノの卓にいるから、遅くなると伝えてほしい。そこでは皆が彼を知っているそうだ。"
+ },
+ "quest.street_hot_day.mug.obj": {
+  "ru": "Купить кружку кваса",
+  "en": "Buy a mug of kvass",
+  "ja": "クワスを一杯買う"
+ },
+ "quest.street_hot_day.mug2.obj": {
+  "ru": "Квас с собой",
+  "en": "The kvass with me",
+  "ja": "クワスを持っている"
+ },
+ "quest.street_hot_day.vendor.obj": {
+  "ru": "Отнести квас мороженщице",
+  "en": "Take the kvass to the ice-cream cart",
+  "ja": "クワスをアイスの屋台へ届ける"
+ },
+ "quest.street_hot_day.dominoes.obj": {
+  "ru": "Сесть за доминошный стол во дворе",
+  "en": "Sit down at the yard's domino table",
+  "ja": "中庭のドミノの卓に座る"
+ },
+ "quest.street_hot_day.done": {
+  "ru": "Муж мороженщицы, не отрываясь от костяшек, кивнул, а утром у тележки меня ждали эскимо и шесть рублей «за кружку».",
+  "en": "The ice-cream woman's husband nodded without looking up from the dominoes, and next morning an eskimo and six rubles \"for the mug\" were waiting for me at the cart.",
+  "ja": "アイス売りの夫は牌から目を離さずにうなずいた。翌朝、屋台では僕のためにエスキモーと「一杯分」の六ルーブルが待っていた。"
+ },
+ "quest.street_hot_day.barrel.obj": {
+  "ru": "Подойти к бочке с квасом",
+  "en": "Go up to the kvass barrel",
+  "ja": "クワスの樽へ行く"
+ }
+}
