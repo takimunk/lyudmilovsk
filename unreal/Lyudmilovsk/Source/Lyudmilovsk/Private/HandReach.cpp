@@ -538,6 +538,62 @@ namespace HandReach
 		}
 	}
 
+	void ApplyLeftArm(FCompactPose& Pose, const FHeroReachPose& Reach)
+	{
+		const float W = FMath::Clamp(Reach.LeftWeight, 0.f, 1.f);
+		if (W < 0.001f)
+		{
+			return;
+		}
+		const FBoneContainer& Bones = Pose.GetBoneContainer();
+		const FCompactPoseBoneIndex Upper = Find(Bones, BoneName::upperarm_l), Lower = Find(Bones, BoneName::lowerarm_l),
+			Wrist = Find(Bones, PalmL[0]), Knuckle = Find(Bones, PalmL[1]), ThumbRoot = Find(Bones, PalmL[2]), ThumbTip = Find(Bones, PalmL[3]),
+			PinkyRoot = Find(Bones, PalmL[4]), Pel = Find(Bones, Pelvis);
+		if (!Upper.IsValid() || !Lower.IsValid() || !Wrist.IsValid() || !Knuckle.IsValid() || !ThumbRoot.IsValid() || !PinkyRoot.IsValid() || !Pel.IsValid())
+		{
+			return;
+		}
+		// the left palm's frame as the pose has it: "out of the palm" the side the thumb tip is on (as ApplyLeftFist, CurrentPalm)
+		auto PalmNow = [&](FVector& OutPalm, FVector& OutFd, FVector& OutPn)
+		{
+			const FVector Wr = Loc(Pose, Wrist), Kn = Loc(Pose, Knuckle);
+			OutFd = (Kn - Wr).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+			FVector Across = Loc(Pose, ThumbRoot) - Loc(Pose, PinkyRoot);
+			Across = (Across - OutFd * FVector::DotProduct(Across, OutFd)).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector);
+			OutPn = FVector::CrossProduct(Across, OutFd);
+			OutPalm = Wr + OutFd * (0.6f * (Kn - Wr).Size());
+			const FVector Tip = ThumbTip.IsValid() ? Loc(Pose, ThumbTip) : Loc(Pose, ThumbRoot);
+			if (FVector::DotProduct(Tip - OutPalm, OutPn) < 0.f)
+			{
+				OutPn = -OutPn;
+			}
+		};
+		FVector AnimPalm, AnimFd, AnimPn;
+		PalmNow(AnimPalm, AnimFd, AnimPn);
+		const float Ease = FMath::SmoothStep(0.f, 1.f, W);
+		FVector Palm = FMath::Lerp(AnimPalm, Reach.LeftPalm, Ease);
+		FVector Fd = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenNormals(AnimFd, Reach.LeftFingerDir.GetSafeNormal()), Ease).RotateVector(AnimFd);
+		FVector Pn = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenNormals(AnimPn, Reach.LeftPalmNormal.GetSafeNormal()), Ease).RotateVector(AnimPn);
+		Fd = Fd.GetSafeNormal();
+		Pn = (Pn - Fd * FVector::DotProduct(Pn, Fd)).GetSafeNormal();
+		// the wrist where the palm minus the half-palm is; the elbow out and down (the right arm's, mirrored)
+		const float PalmReach = 0.6f * (float)(Loc(Pose, Knuckle) - Loc(Pose, Wrist)).Size();
+		const FVector WristAt = Palm - Fd * PalmReach;
+		const FVector Shoulder = Loc(Pose, Upper);
+		FVector Outward = Shoulder - Loc(Pose, Pel);
+		Outward.Z = 0.f;
+		const FVector Pole = Outward.GetSafeNormal() * 0.8f + FVector(0.f, 0.f, -1.f) + (WristAt - Shoulder).GetSafeNormal() * -0.2f;
+		TwoBoneIK(Pose, Upper, Lower, Wrist, WristAt, Pole);
+		// the hand turned to the frame
+		FVector CurPalm, CurFd, CurPn;
+		PalmNow(CurPalm, CurFd, CurPn);
+		const FQuat Q1 = FQuat::FindBetweenNormals(CurFd, Fd);
+		const FVector Pn1 = Q1.RotateVector(CurPn);
+		const FVector P1 = (Pn1 - Fd * FVector::DotProduct(Pn1, Fd)).GetSafeNormal();
+		const float Roll = FMath::Atan2((float)FVector::DotProduct(FVector::CrossProduct(P1, Pn), Fd), (float)FVector::DotProduct(P1, Pn));
+		RotateBone(Pose, Wrist, FQuat(Fd, Roll) * Q1);
+	}
+
 	void ApplyArm(FCompactPose& Pose, const FHeroReachPose& Reach, const FPalmFrame& AnimPalm)
 	{
 		const float W = FMath::Clamp(Reach.Weight, 0.f, 1.f);
@@ -593,9 +649,9 @@ namespace HandReach
 		Cur = PalmOf(Pose, H, Sign);
 
 		// fingers: close each until it touches the shape, thumb across the palm
-		const float Closing = FMath::Clamp(Reach.Curl, 0.f, 1.f);
+		const float Closing0 = FMath::Clamp(Reach.Curl, 0.f, 1.f);
 		const FVector Curl = FVector::CrossProduct(Cur.FingerDir, Cur.PalmNormal).GetSafeNormal();
-		auto Fold = [&](const FFingerDef& F, const FVector& Axis0, const FVector& Toward, bool bContact)
+		auto Fold = [&](const FFingerDef& F, const FVector& Axis0, const FVector& Toward, bool bContact, float Closing)
 		{
 			TArray<FCompactPoseBoneIndex, TInlineAllocator<3>> Idx;
 			for (FName N : F.Bones)
@@ -646,9 +702,12 @@ namespace HandReach
 			}
 		};
 		const FVector TowardPalm = Cur.Palm + Cur.PalmNormal * 6.f;
-		for (const FFingerDef& F : Fingers())
+		// the ring and little fingers (the last two) may close by their own amount (a cigarette's V: those two tucked in)
+		const float OuterClosing = Reach.OuterCurl >= 0.f ? FMath::Clamp(Reach.OuterCurl, 0.f, 1.f) : Closing0;
+		const TArray<FFingerDef>& Defs = Fingers();
+		for (int32 D = 0; D < Defs.Num(); ++D)
 		{
-			Fold(F, Curl, TowardPalm, true);
+			Fold(Defs[D], Curl, TowardPalm, true, D >= 2 ? OuterClosing : Closing0);
 		}
 		// thumb: swings across the palm (about the palm normal), then folds a little
 		{
@@ -659,7 +718,7 @@ namespace HandReach
 			}
 			Th.MaxFold = { 50.f, 40.f, 35.f };
 			Th.TipLength = 2.4f;
-			Fold(Th, Cur.PalmNormal, Cur.Palm + Cur.PalmNormal * 3.f - Cur.FingerDir * 2.f, true);
+			Fold(Th, Cur.PalmNormal, Cur.Palm + Cur.PalmNormal * 3.f - Cur.FingerDir * 2.f, true, Closing0);
 		}
 	}
 }

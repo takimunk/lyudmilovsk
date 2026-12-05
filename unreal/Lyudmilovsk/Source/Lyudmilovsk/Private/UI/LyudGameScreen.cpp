@@ -233,7 +233,9 @@ void ULyudGameScreen::Open(ELyudScreenTab InTab)
 	// the diary opens as pages without the book in the hand, or the two fought over the hand frame by frame (the fork left
 	// hanging in the air or the book held by nothing)
 	const ULyudBiteSubsystem* Meal = ULyudBiteSubsystem::Get(World);
-	bWithBook = Hero && !Hero->IsHidden() && !(Meal && Meal->IsEating());
+	// (and with the hands on a bicycle's bars, a ladder's rungs or in the water: those arm poses come after the hold, the book
+	// floated in front of a hand that stayed on the bar)
+	bWithBook = Hero && !Hero->IsHidden() && !Hero->IsHandTaken() && !(Meal && Meal->IsEating());
 	if (bWithBook)
 	{
 		if (!Book)
@@ -321,7 +323,7 @@ void ULyudGameScreen::Finish()
 		}
 		if (UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(World))
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 	}
 	Screen.Reset();
@@ -476,11 +478,11 @@ void ULyudGameScreen::PlaceBook(float DeltaTime)
 		H.Shape = Book->Shape().Transformed(PalmFrame.Inverse());
 		if (Phase == EPhase::PutAway && T > 0.7f)
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 		else
 		{
-			Reach->SetOverrideHold(H);
+			Reach->SetOverrideHold(H, this, EHeroHoldPriority::Book);
 		}
 	}
 
@@ -704,7 +706,10 @@ void ULyudGameScreen::UpdateWear(float DeltaTime)
 	bRmbTaken = bRmb && (bRmbTaken || bHandRmb || bHadHandRmb);
 	bHadHandRmb = bHandRmb;
 	// (nor under a page or a scripted move that holds the walk without holding the screen: a city book read standing, a talk, a climb)
-	const bool bLook = bFree && !PC->IsMoveInputIgnored() && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (Inv->IsWorn(TEXT("binoculars")) && ((bRmb && !bRmbTaken) || CVarBinoculars.GetValueOnGameThread() != 0)));
+	// (and not with the hands on a bicycle's bars, a ladder's rungs or in the water: they hold the binoculars up; seated on a
+	// bench, in a cabin or a boat they work)
+	const bool bHandsFree = Hero && !Hero->IsHandTaken();
+	const bool bLook = bFree && !PC->IsMoveInputIgnored() && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (bHandsFree && Inv->IsWorn(TEXT("binoculars")) && ((bRmb && !bRmbTaken) || CVarBinoculars.GetValueOnGameThread() != 0)));
 	const float Before = Binoculars;
 	Binoculars = FMath::FInterpConstantTo(Binoculars, bLook ? 1.f : 0.f, DeltaTime, 3.5f);
 	if (Binoculars > 0.f)

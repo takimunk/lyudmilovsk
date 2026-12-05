@@ -145,10 +145,8 @@ bool ULyudBenchSit::SitOn(int32 Seat, AHeroCharacter* Hero)
 		Anchor->SetRootComponent(AnchorRoot);
 		AnchorRoot->RegisterComponent();
 	}
-	if (ULyudHandUse* Hand = ULyudHandUse::Get(this))
-	{
-		Hand->PutAway();
-	}
+	// what is in the hand (a cigarette, a bun) stays there: he sits down with it and goes on with it seated (put away, an
+	// equipped food came straight back into the hand from the pocket, and a cigarette was gone)
 	const FRotator Facing(0.f, S.Yaw, 0.f);
 	// the seat's frame: the ground under the cushion's front edge, X the way the sitter faces
 	const FVector Front = FVector(S.At.X, S.At.Y, S.At.Z - S.Height) + Facing.Vector() * 18.f;

@@ -118,7 +118,12 @@ and in.
   placed from the eyes in the look's frame; reaches (Take, Drink) run over it and it comes back after.
 - `AHeroCharacter::IsHandTaken`: riding or leading a bike, on a ladder, swimming. Those arm poses are applied after the
   hold, so whatever keeps a hold hides its things meanwhile (the feed bag and the seeds, the rod, the thing in the hand)
-  or puts them away (the kite), and no new reach starts (`Pick`/`Take`/`Drink`/`Eat` return false).
+  or puts them away (the kite), and no new reach starts (`Pick`/`Take`/`Drink`/`Eat` return false). Binoculars, the film
+  camera, the guitar, stroking or feeding an animal, throwing feed to the crows and taking out a cigarette wait too, and the
+  diary opens as pages without the book; seated (a bench, a cabin, a boat) they work, and sitting down keeps what is in the hand.
+- Holds have owners and a priority (`EHeroHoldPriority`: Carry < Offer < Grip < Book): when two systems set one in the same
+  frame (a snagged kite's line and the feed bag) the higher wins, the other sees `HoldTakenByOther` and keeps its things in the
+  pocket; the switch blend starts only when the target pose really changes. `ClearHold(Owner)` clears only that owner's.
 - `HandReach::ApplyCrouch`: the crouch on any locomotion pose, hips down and back, back leaning, legs bent by two-bone IK
   so each foot stays where the clip puts it; the capsule is the engine's crouch (`AHeroCharacter::CrouchHalfHeight`).
 - `ABirdFeedBag`, `ASeedHandful`: the bag and the heap on the palm (engine shapes, no assets; every feed looks like the seeds for now).

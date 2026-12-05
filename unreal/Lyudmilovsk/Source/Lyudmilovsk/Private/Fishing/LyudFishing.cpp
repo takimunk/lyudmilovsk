@@ -1,4 +1,5 @@
 #include "Fishing/LyudFishing.h"
+#include "Food/LyudBite.h"
 #include "Kitchen/LyudKitchen.h"
 
 #include "../Sea/EcoModel.h"
@@ -866,7 +867,7 @@ void ULyudFishing::PutAway()
 	}
 	if (UHeroReachComponent* Reach = Holder ? UHeroReachComponent::Get(Holder) : nullptr)
 	{
-		Reach->ClearOverrideHold();
+		Reach->ClearOverrideHold(this);
 	}
 	HeldBy.Reset();
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
@@ -1711,7 +1712,9 @@ void ULyudFishing::Tick(float DeltaTime)
 	// the hand on a bike's bars, a ladder's rungs, in the water (IsHandTaken) or in a cable-car cabin: the rod waits hidden,
 	// the line wound in (it rode on the bar)
 	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(World);
-	const bool bHandTaken = Hero->IsHandTaken() || (Cable && Cable->IsSeated());
+	// ... or a meal at a table eats with the hand (its spoon or cup is in it): the rod waits the same way
+	const ULyudBiteSubsystem* Meal = ULyudBiteSubsystem::Get(World);
+	const bool bHandTaken = Hero->IsHandTaken() || (Cable && Cable->IsSeated()) || (Meal && Meal->IsEating());
 	const bool bBusy = bScreen || Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bHandTaken;
 	if (bBusy)
 	{
@@ -1729,7 +1732,7 @@ void ULyudFishing::Tick(float DeltaTime)
 		}
 		if (!bScreen && !Reach->IsBusy())
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 		HoldTime = 0.f;
 		bWaitUp = true;
@@ -1820,7 +1823,7 @@ void ULyudFishing::Tick(float DeltaTime)
 	}
 
 	// the hand: exactly in the look's frame each frame; the rod rides on the hand bone once it is up
-	Reach->SetOverrideHold(PoseNow(DeltaTime));
+	Reach->SetOverrideHold(PoseNow(DeltaTime), this);
 	HoldTime += DeltaTime;
 	if (!bAttached && Reach->HoldWeight() > 0.6f)
 	{
