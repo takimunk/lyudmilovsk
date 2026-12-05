@@ -43,7 +43,7 @@ public:
 
 	/** The same for any widget component: ULyudWidgetComponent goes through SetShown, a stock one gets only the
 	 *  visibility and the tick mode (as the callers did before), so a caller need not care which one it holds. */
-	static void Show(UWidgetComponent* Widget, bool bOn);
+	static void Show(UWidgetComponent* Component, bool bOn);
 
 	/** Frees the render target now if the component is hidden. Returns whether there was one to free. */
 	bool ReleaseRenderTarget();

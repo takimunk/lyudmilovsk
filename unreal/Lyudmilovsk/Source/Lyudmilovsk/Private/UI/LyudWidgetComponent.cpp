@@ -39,20 +39,20 @@ void ULyudWidgetComponent::SetShown(bool bOn)
 	}
 }
 
-void ULyudWidgetComponent::Show(UWidgetComponent* Widget, bool bOn)
+void ULyudWidgetComponent::Show(UWidgetComponent* Component, bool bOn)
 {
-	if (!Widget)
+	if (!Component)
 	{
 		return;
 	}
-	if (ULyudWidgetComponent* Own = Cast<ULyudWidgetComponent>(Widget))
+	if (ULyudWidgetComponent* Own = Cast<ULyudWidgetComponent>(Component))
 	{
 		Own->SetShown(bOn);
 	}
-	else if (Widget->IsVisible() != bOn)
+	else if (Component->IsVisible() != bOn)
 	{
-		Widget->SetVisibility(bOn);
-		Widget->SetTickMode(bOn ? ETickMode::Enabled : ETickMode::Disabled);
+		Component->SetVisibility(bOn);
+		Component->SetTickMode(bOn ? ETickMode::Enabled : ETickMode::Disabled);
 	}
 }
 
