@@ -97,6 +97,9 @@ private:
 		float Phase = 0.f;
 	};
 	TArray<FBrood> Broods;
+	/** DrawMovers' instances by mesh, kept between frames: the chicks after their mother and the beakfuls of nest stuff are
+	 *  gathered every frame, and a map and its arrays made afresh each time were a handful of allocations a frame. */
+	TMap<FName, TArray<FTransform>> MoverWant;
 
 	FDrawSet* SetFor(FName Mesh, bool bMover);
 	void Commit(FDrawSet& S, TArray<FTransform>& Want, bool bForce);
