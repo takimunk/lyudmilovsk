@@ -18,6 +18,13 @@ namespace LyudMath
 		return T * T * (3.f - 2.f * T);
 	}
 
+	/** Smoothstep of X from E0 to E1 (clamped to 0..1, E1 < E0 runs it backwards): 3T^2 - 2T^3. */
+	inline float SmoothRange(float E0, float E1, float X)
+	{
+		const float T = FMath::Clamp((X - E0) / (E1 - E0), 0.f, 1.f);
+		return T * T * (3.f - 2.f * T);
+	}
+
 	/** The time of day of T in hours, with its minutes and seconds (0..24). */
 	inline float DayHour(const FDateTime& T)
 	{

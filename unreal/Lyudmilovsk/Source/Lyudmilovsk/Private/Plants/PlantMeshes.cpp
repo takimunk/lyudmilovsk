@@ -1,4 +1,5 @@
 #include "Plants/PlantMeshes.h"
+#include "LyudMath.h"
 #include "Engine/World.h"
 
 #include "Engine/StaticMesh.h"
@@ -284,12 +285,6 @@ namespace
 		return (F2 - F1) * Cx;
 	}
 
-	float Smooth(float E0, float E1, float X)
-	{
-		const float T = FMath::Clamp((X - E0) / (E1 - E0), 0.f, 1.f);
-		return T * T * (3.f - 2.f * T);
-	}
-
 	/** Bark relief 0 (furrow bottom) .. 1 (ridge top) at (U around, V along). */
 	float BarkHeight(const FPlantBark& B, uint32 Seed, float U, float V, float& OutFlake)
 	{
@@ -305,12 +300,12 @@ namespace
 		{
 			// ridges: noise stretched along the trunk, so its crests run lengthwise and braid
 			const float R = 0.65f * Noise(Seed + 3, U + Warp, V, 9, 2) + 0.35f * Noise(Seed + 4, U + Warp * 2.f, V, 18, 3);
-			float H = Smooth(0.32f, 0.62f, R);
+			float H = LyudMath::SmoothRange(0.32f, 0.62f, R);
 			if (B.Pattern == EPlantBarkPattern::Blocks)
 			{
 				// cracks across the ridges
 				const float C = FMath::Abs(Noise(Seed + 5, U + Warp * 0.35f, V + Warp * 0.35f, 5, 9) - 0.5f);
-				H *= 0.3f + 0.7f * Smooth(0.015f, 0.07f, C);
+				H *= 0.3f + 0.7f * LyudMath::SmoothRange(0.015f, 0.07f, C);
 			}
 			return FMath::Clamp(H * Macro * (0.85f + 0.15f * Fine) + 0.1f * (Fine - 0.5f), 0.f, 1.f);
 		}
@@ -320,13 +315,13 @@ namespace
 			// edges, and some already flaked off, baring the smoother, warmer bark under them
 			float Cell = 0.f;
 			const float E = Voronoi(Seed + 6, U + Warp * 1.2f, V + Warp, 7, 7, B.TileHeight / B.TileWidth * 0.6f, Cell);
-			const float Crack = Smooth(0.f, 0.06f, E);
+			const float Crack = LyudMath::SmoothRange(0.f, 0.06f, E);
 			if (Cell < B.FlakeChance)
 			{
 				OutFlake = Crack;
 				return FMath::Clamp(0.25f + 0.1f * Fine, 0.f, 1.f) * Crack;
 			}
-			const float Cup = 0.55f + 0.3f * Cell + 0.15f * (1.f - Smooth(0.06f, 0.3f, E));
+			const float Cup = 0.55f + 0.3f * Cell + 0.15f * (1.f - LyudMath::SmoothRange(0.06f, 0.3f, E));
 			return FMath::Clamp(Cup * Crack * (0.88f + 0.12f * Macro) + 0.22f * (Fine - 0.5f), 0.f, 1.f);
 		}
 		default:
@@ -382,7 +377,7 @@ namespace
 			{
 				const float T = X / Half;
 				const int32 Y = FMath::RoundToInt(Cy + Bend * T * T + X * 0.03f * (Hash01(Seed, K, 0, 35) - 0.5f));
-				const float Fall = 1.f - Smooth(0.5f, 1.f, FMath::Abs(T));
+				const float Fall = 1.f - LyudMath::SmoothRange(0.5f, 1.f, FMath::Abs(T));
 				for (int32 Dy = 0; Dy < 2; Dy++)
 				{
 					const int32 I = At(FMath::RoundToInt(Cx) + X, Y + Dy);
@@ -407,7 +402,7 @@ namespace
 					// the edge is torn: noise squeezed along the trunk, and ragged rows
 					const float Tear = (Noise(Seed + Salt, U, V, 24, 160) - 0.5f) * Rough + (Hash01(Seed, ((Py % H) + H) % H, Salt, 36) - 0.5f) * 0.25f * Rough;
 					const float D = (Dx > 1.f ? Dx * Dx : Dx) + FMath::Abs(Dy) + Tear;
-					const float V1 = Strength * (1.f - Smooth(0.82f, 1.06f, D));
+					const float V1 = Strength * (1.f - LyudMath::SmoothRange(0.82f, 1.06f, D));
 					if (V1 <= 0.f) continue;
 					const int32 I = At(Px, Py);
 					Black[I] = FMath::Max(Black[I], V1);
@@ -638,8 +633,8 @@ static UStaticMesh* BuildWoodImpl(UObject* Outer, UStaticMesh* Mesh, const TArra
 					const float Crest = 1.3f - 0.65f * Ax;
 					// a bold black brow, thickest over the branch, filled in underneath toward the branch
 					const float Band = 0.55f - 0.08f * Ax;
-					float Val = (1.f - Smooth(Band * 0.55f, Band, FMath::Abs(Ly - Crest))) * (1.f - Smooth(2.6f, 3.4f, Ax));
-					if (Ly < Crest && Ly > Crest - 1.1f && Ax < 1.6f) Val = FMath::Max(Val, 0.9f * (1.f - Smooth(1.f, 1.6f, Ax)));
+					float Val = (1.f - LyudMath::SmoothRange(Band * 0.55f, Band, FMath::Abs(Ly - Crest))) * (1.f - LyudMath::SmoothRange(2.6f, 3.4f, Ax));
+					if (Ly < Crest && Ly > Crest - 1.1f && Ax < 1.6f) Val = FMath::Max(Val, 0.9f * (1.f - LyudMath::SmoothRange(1.f, 1.6f, Ax)));
 					if (J.bShed && FMath::Square(Lx / 1.6f) + FMath::Square(Ly / 0.9f) < 1.f) Val = 1.f;
 					PaintTexel(Mask, MaskSize, Rect, FMath::RoundToInt(Cx) + X, FMath::RoundToInt(Cy) + Y, Val * Strength);
 				}
