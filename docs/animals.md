@@ -107,7 +107,7 @@ ticking, white spotting from the belly up, a laika's pale mask and saddle, a she
 colour; `M_AnimalFur` shows a texel of the tiling strand map where its strand reaches the shell (two-sided, masked,
 roots darker). LODs: shells (12-15) up close, half as many, 3, none.
 
-Clips (in place, 30 fps; locomotion clips are one stride, played at speed / their stride speed, the speed being the ground the body really covers through its springs, a turn on the spot counted as steps; below 3-6 cm/s it stands): Idle, Walk, Trot, Run
+Clips (in place, 30 fps; locomotion clips are one stride, played at speed / their stride speed, the speed being the ground the body really covers through its springs, a turn on the spot counted as steps; below 3-6 cm/s it stands; a jump of over 40 degrees in its life's yaw while it all but stands, as `Arrive` lays it down facing out from its wall, is turned on the spot in about 0.3 s instead of the near spring's 0.05 s): Idle, Walk, Trot, Run
 (a rotary gallop for dogs, a half-bound for cats), Watch, Sniff, Eat, Sit, Rest (a cat's loaf, a dog's sphinx), Sleep
 (curled on the side, nose to tail), Groom (a cat washing, a dog scratching), and for cats Stalk, Crouch, Pounce, Hiss,
 Climb, Perch, Rub; for dogs Bark, PlayBow, Play, Beg. On top, `UAnimalAnimInstance` turns the head to what the animal
@@ -217,8 +217,9 @@ speed, up to a run), sits when he stands and lies down on a long stop, and catch
 out of sight when he is suddenly far away (a cable car, a train) or was out of reach for 5 s. One dog at a time. At a
 door it may not go through (the walk grid's blocked cells: every building) it sits down at the last walkable spot he
 stood on, lies down after a while (`WaitDoor`), and is up at his heel when he comes out. In the water it paddles
-beside him with its back at the surface (`Swim`) up to 30 m from where it went in, then swims back and waits on the
-shore, whining once. When he sits on a bench it sits beside it. A seat that rides or is up off the ground (a train's
+beside him with its back at the surface (`Swim`; its feet `FWorld::SwimSink` under, 0.56 of its body's height, so a
+small dog or a pup floats higher; afloat once the water is over its back, on its feet again 6 cm shallower, never under
+the bottom) up to 30 m from where it went in, then swims back and waits on the shore, whining once. When he sits on a bench it sits beside it. A seat that rides or is up off the ground (a train's
 car, a boat moving off) and standing more than 1.4 m over the walk grid's ground (a cable car's cabin) count as a door
 (`FWorld::PlayerOnGround`): it waits where he got in. Heel and wait go by that held for 0.3 s (`bPlayerGround`: on a
 threshold his feet on the walk grid's edge flipped her every frame); a seat that rides sends her at once. A clock jump
@@ -227,7 +228,9 @@ and will not set off again before six. E on it again sends it home (`WalkEnd`).
 
 **A friend cat never follows.** It comes when he sits on a bench within its range (30 m at most), jumps onto his lap
 and sleeps there, purring (`Lap`, `LapUp`); F strokes it there; it hops down when he gets up, a 0.45 s leap in an arc
-(`FAnimal::HopLeft`, flown in `FriendMove`). One cat at a time; never onto a seat that rides.
+(`FAnimal::HopLeft`, flown in `FriendMove`). One cat at a time; never onto a seat that rides. With him lying in bed
+(he still counts as seated, his body hidden) it curls up on the bed's surface beside him, 22 cm in from the edge
+(`UAnimalLifeSubsystem` reads `ULyudCityThings::IsLyingOnThing` and the hero's `GetSeatZ`).
 
 **The name.** Maru keeps hers. A nameless friend gets one in the diary: its card's "give a name" link shuts the diary
 and opens a small box to type it in (`BeginNaming`, at most 18 letters); the name tag over its head shows it from then
@@ -245,7 +248,8 @@ station, send her home. A resident near the hero and the dog says something abou
 `dog_walk`, `tools/barks/lines/13_animal_friends.txt`), at most once in a couple of minutes.
 
 **Clips.** The animations thread owns the animals' clips. The friendship acts use what there is (`SniffHand`: Sniff,
-`Petted`: Sit, `RollOver`: Rest turned onto its side by the renderer, `Lap`: Sleep, `Swim`: the walk and trot gaits)
+`Petted`: Sit, `RollOver`: Rest turned onto its side by the renderer, `Lap`: Sleep, `Swim`: the walk's stride at any
+pace, slow treading water when afloat on the spot; `Rub` on the spot plays Rub in place, a held-up `Stalk` the Crouch)
 and take a clip of their own name as soon as one exists (`AAnimalActor::ClipFor` looks for SniffHand, Petted, RollOver).
 
 **Console and developer mode.** `lyud.Pets.Do hand|stroke|feed|walk|home [id]`, `lyud.Pets.Befriend [id|maru]`,
@@ -322,14 +326,15 @@ Not there yet: the thing she carries is not drawn and is not an item, thunder is
 ## Checks
 
 - `tools/animalsim/run.sh test`: a dog chases a cat up a tree and barks, the cat comes down later; a bold cat without a
-  tree hisses and the dog stops (they never touch); a cat stalks, crouches and pounces at a sparrow; a runner frightens
+  tree hisses and the dog stops (they never touch); a cat stalks, crouches (turning after the hopping bird) and pounces at a sparrow; a runner frightens
   a cat; a friendly dog comes up to a player standing still and begs; a trusting cat rubs a crouching player's legs;
   two pack dogs play (a bow, roles swapping); the real map: animals on walkable ground, a third of the cats at the
   Academgorodok, paths across the town. Friends (`ANIM_ONLY=friends` runs these alone): a cat comes to the hand, is
   stroked, has enough, and a fish makes it a friend; a shy cat keeps off, a dog leaves a sweet and eats a sausage, a
   shout ends it; Maru is stroked into a friend, walks at heel at the hero's pace, sits and lies down when he stops,
   keeps up with a run, rejoins from 300 m; she waits outside a door and lies down there, goes home at half past ten;
-  she swims after him and turns back at 30 m; she sits by his bench and a befriended cat sleeps on his lap; on the
+  she swims after him and turns back at 30 m, and at the depth where she goes afloat a swell does not flip her between
+  paddling and wading; she sits by his bench and a befriended cat sleeps on his lap; on the
   real map she walks 119 m along the spur at heel and goes back to the club's door.
   With people (`ANIM_ONLY=pets`): an owner walks a block and round a corner and the dog keeps within the leash with
   a clear line to him at every step, sniffs, greets another walked dog, goes indoors after; a flat's cat is on the
