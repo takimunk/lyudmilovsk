@@ -770,6 +770,18 @@ between the place and the thing, and a glb older than its json (stale shell: reb
 ladders, chairs: no collision), ALyudDoor leaves (doorways are open holes), the terrain (flat at z 0) or a real capsule
 sweep, so a `c` it reports is a lead to walk-test, not a proof, and a pass is not one either.
 
+`python3 tools/city/place_reach_audit.py [-v]` (a report, always exit 0; ~20 s, most of it `terrain.tracks()`) asks of
+the places rather than the things: every place with things has a way in (a street entrance in its export, which
+import_city turns into an unlocked ALyudDoor; an open type: kiosk shelter, shell market, fair canopy, lifeguard tower; a
+promenade unit's open doorway; a link from another plot: the ship's launch), some thing of it is open some hour of the
+week with its staff on shift (quest_audit's `shift_roles`), lift and launch links, teleports, quest visits, dwelling doors
+`W#-D###` and plot ids name things that exist, every role of the plan's staff has a duty somewhere in the people's life,
+every map place to find and every named plot is mentioned by some string the hero can meet outside that place (a quest,
+a notice, the paper, a line, a trail name), and every place of `tools/south.py` can be walked to within its found radius
+from the trails, the routed tracks and the beach (a 2 m flood over `world_map.height`, steps up to 44 degrees). 2026-12-05:
+four houses were named nowhere (P-SERPENTINE, P-T2H1, P-T3H1, P-UNITE): the town notice board's own lines
+`city.look.lost.6..9` (`strings/boards.json`, `tools/paper/paper.py` BOARDS) now point to each.
+
 ### Staff talk
 
 At a counter whose act (or thing) has `topics` and whose staff is on shift, E opens a chooser on the page instead of the
