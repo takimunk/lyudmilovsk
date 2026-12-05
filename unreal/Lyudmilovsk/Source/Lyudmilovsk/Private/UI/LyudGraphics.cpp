@@ -531,11 +531,25 @@ namespace LyudGraphics::Local
 		float Want = 0.f;
 		if (bApplied && GameSettings() && CanSetWindowSize() && WindowMode() == EWindow::Borderless)
 		{
-			const int32 PickedY = State().WindowSize.Y;
-			const int32 ViewY = ViewSize().Y;
-			if (PickedY > 0 && ViewY > PickedY)
+			const FIntPoint Stored = State().WindowSize;
+			const FIntPoint View = ViewSize();
+			if (Stored.Y > 0 && View.Y > Stored.Y)
 			{
-				Want = FMath::Clamp(FMath::RoundToFloat(1000.f * PickedY / ViewY) / 10.f, 25.f, 100.f);
+				// a stored size this screen does not offer (another monitor) counts as the screen's own, as on the page
+				// (WindowSize); asked again only when the stored size or the window changes, not every frame
+				static FIntPoint CheckedStored = FIntPoint::ZeroValue;
+				static FIntPoint CheckedView = FIntPoint::ZeroValue;
+				static bool bOffered = false;
+				if (Stored != CheckedStored || View != CheckedView)
+				{
+					CheckedStored = Stored;
+					CheckedView = View;
+					bOffered = WindowSize() == Stored;
+				}
+				if (bOffered)
+				{
+					Want = FMath::Clamp(FMath::RoundToFloat(1000.f * Stored.Y / View.Y) / 10.f, 25.f, 100.f);
+				}
 			}
 		}
 		if (Want > 0.f && Want < 100.f)
@@ -1246,8 +1260,19 @@ namespace LyudGraphics
 		}
 		FIntPoint Desktop = GS->GetDesktopResolution();
 #if PLATFORM_WINDOWS
-		// in exclusive fullscreen the desktop reads as the mode the game switched to: the screen's own is its biggest mode
-		if (GS->GetFullscreenMode() == EWindowMode::Fullscreen)
+		// in exclusive fullscreen the desktop reads as the mode the game switched to: the screen's own is what it read before
+		// the switch in this run, else its biggest mode (which may be a driver's super-resolution mode, DSR/VSR, bigger
+		// than the panel: only for a run that starts in exclusive fullscreen)
+		static FIntPoint SeenDesktop = FIntPoint::ZeroValue;
+		if (GS->GetFullscreenMode() != EWindowMode::Fullscreen)
+		{
+			SeenDesktop = Desktop;
+		}
+		else if (SeenDesktop.Y > 0)
+		{
+			Desktop = SeenDesktop;
+		}
+		else
 		{
 			for (const FIntPoint& M : DisplayModes())
 			{
