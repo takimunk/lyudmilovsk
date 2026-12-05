@@ -900,6 +900,7 @@ void UBirdLifeSubsystem::Tick(float DeltaTime)
 	WatchHabits(DeltaTime);
 	if (Renderer)
 	{
+		Renderer->Sea = Sea;
 		Renderer->Draw(S, ToUE(S.Camera), 1.f);
 	}
 	if (NestRenderer)
@@ -2153,6 +2154,7 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 	Items.Reserve(NumBirds);
 	Why.SetNumZeroed(NumBirds);
 	DrawnLastFrame = 0;
+	DrawCamera = Camera;
 	for (const FBird& B : World.Birds)
 	{
 		if (B.Act == EAct::Claimed && BodyOf(B.Id))
@@ -2179,7 +2181,7 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 			continue;            // a cygnet, a gull chick: the nests draw it (the chick kit)
 		}
 		const float Young = Nests && Nests->YoungOf(B.Id) >= 0 ? Nests->BodyScale(World, B.Id) : 1.f;
-		const FVector P = ToUE(World.RenderPos(B));
+		const FVector P = DrawPos(World, B);
 		const float Dist = (float)FVector::Dist(P, Camera) * 0.01f;
 		// fades (shrinks) over the last fifth of its range, and is done before the sim stops moving it (FarDist)
 		float Limit = S.Length * DrawLengths * R;
@@ -2441,6 +2443,25 @@ void ABirdLifeRenderer::ReleaseBody(int32 Id)
 	}
 }
 
+FVector ABirdLifeRenderer::DrawPos(const FWorld& World, const FBird& B) const
+{
+	FVector P = ToUE(World.RenderPos(B));
+	const ALyudSea* S = Sea.Get();
+	if (!S || IsAirborne(B.Act) || B.Site < 0 || B.Site >= (int32)World.Sites.size() || World.Sites[B.Site].Kind != EHabitat::Sea
+		|| FMath::Abs(B.Pos.Z - World.SeaZ) > 0.3f)
+	{
+		return P;
+	}
+	// sitting on the sea: its life floats it on the tide's still level; near the camera it rides the waves (the bodies and
+	// the near instances alike, faded out from 45 to 60 m so neither a body handed over nor a far bird pops)
+	const float W = FMath::Clamp((6000.f - (float)FVector::Dist(P, DrawCamera)) / 1500.f, 0.f, 1.f);
+	if (W > 0.f)
+	{
+		P.Z += (S->SurfaceZ(P) - World.SeaZ * 100.f) * W;
+	}
+	return P;
+}
+
 void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 {
 	const FBird& B = World.Birds[Id];
@@ -2464,7 +2485,7 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 	{
 		Pitch = FMath::RadiansToDegrees(FMath::Atan2(B.Vel.Z, FMath::Max(B.Vel.Len2D(), 0.1f))) * 0.6f;
 	}
-	Bird->Place(ToUE(World.RenderPos(B)), FMath::RadiansToDegrees(B.Yaw), Pitch, IsAirborne(B.Act));
+	Bird->Place(DrawPos(World, B), FMath::RadiansToDegrees(B.Yaw), Pitch, IsAirborne(B.Act));
 	// a new state (or a new peck) only when the bird starts it: the body plays its own clips in between
 	float& Started = BodyActs.FindOrAdd(Id);
 	const float Key = (float)(uint8)B.Act * 1000.f + B.ActLen;

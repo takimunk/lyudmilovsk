@@ -457,4 +457,12 @@ private:
 
 	void Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransform>& Arr, int32& Shown, TArray<FTransform>& Sent, float& Idle, float Dt);
 	void DriveBody(AActor* Body, const LyudBirds::FWorld& World, int32 Id);
+	/** Where bird B is drawn (cm): its life's place, and on the sea near the camera up and down with the waves. */
+	FVector DrawPos(const LyudBirds::FWorld& World, const LyudBirds::FBird& B) const;
+	/** Draw's camera (DrawPos fades the waves out with the distance from it). */
+	FVector DrawCamera = FVector::ZeroVector;
+
+public:
+	/** The sea the floating birds ride (the bird life's, set before each Draw). */
+	TWeakObjectPtr<class ALyudSea> Sea;
 };
