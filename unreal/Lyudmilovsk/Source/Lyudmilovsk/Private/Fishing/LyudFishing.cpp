@@ -1628,6 +1628,15 @@ void ULyudFishing::Tick(float DeltaTime)
 		{
 			PutAway();
 		}
+		// nor the "need a rod" word (its countdown below is not reached from here)
+		if (NeedRodLeft > 0.f)
+		{
+			NeedRodLeft = 0.f;
+			if (!Rod.IsValid())
+			{
+				if (ULyudInventoryUI* RodUI = ULyudInventoryUI::Get(World)) { RodUI->SetPrompt(this, FText::GetEmpty()); }
+			}
+		}
 		// a kitchen door's line does not stay on the screen either (Kitchens is not reached from here)
 		if (KitchenKey != 0)
 		{

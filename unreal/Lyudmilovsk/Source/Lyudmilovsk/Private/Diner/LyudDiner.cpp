@@ -1050,6 +1050,12 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 	const APlayerController* PC = LyudDiner::Controller(World);
 	if (!Hero || !PC)
 	{
+		// the player flies off as a bird from the urn: the coffee line does not go with him
+		if (bCoffeePrompt)
+		{
+			bCoffeePrompt = false;
+			if (ULyudInventoryUI* GoneUI = ULyudInventoryUI::Get(this)) { GoneUI->SetPrompt(this, FText::GetEmpty()); }
+		}
 		return;
 	}
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
@@ -1412,6 +1418,13 @@ void ALyudDiner::TickSeats(float DeltaTime)
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	if (!Hero || !PC || Seats.Num() == 0)
 	{
+		// not the hero any more (a bird's flight): neither "sit" nor "stand up" stays on the screen
+		if (UI && (SeatLooked >= 0 || StandPromptFor > 0.f))
+		{
+			UI->SetPrompt(SeatPromptKey, FText::GetEmpty());
+		}
+		SeatLooked = -1;
+		StandPromptFor = 0.f;
 		return;
 	}
 	if (HeroSeat >= 0 && !Hero->IsSeated())

@@ -1877,6 +1877,7 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	APlayerController* PC = LyudRest::Controller(World);
 	if (!H || !PC)
 	{
+		SetPrompt(FString());       // a bird is flown: "sit" / "stand up" does not stay on the screen
 		return;
 	}
 	// the seat let go of him another way (Space, a step)

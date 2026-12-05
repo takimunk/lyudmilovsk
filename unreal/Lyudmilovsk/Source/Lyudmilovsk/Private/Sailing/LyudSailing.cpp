@@ -848,13 +848,15 @@ ALyudDinghy* ULyudSailing::HeroDinghy() const
 
 void ULyudSailing::ClearPrompt()
 {
-	if (M && M->Hero.bPrompt)
+	if (M)
 	{
 		M->Hero.bPrompt = false;
-		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
-		{
-			UI->SetPrompt(this, FText());
-		}
+	}
+	// cleared whether or not the flag says it is up: the resets of M->Hero (ashore, a load, a new game) forget the flag
+	// before they clear, and the "board" line stayed on the screen (a no-op when the line is another's)
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	{
+		UI->SetPrompt(this, FText());
 	}
 }
 

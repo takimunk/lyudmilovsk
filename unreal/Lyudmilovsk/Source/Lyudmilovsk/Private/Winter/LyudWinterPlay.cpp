@@ -612,6 +612,7 @@ void ULyudWinterPlay::Tick(float DeltaTime)
 	Splat = FMath::Max(0.f, Splat - Dt * 0.7f);
 	if (!Hero)
 	{
+		SetPrompt(FText());     // a bird is flown: the banya's or the snowman's line does not stay on the screen
 		return;
 	}
 	TickRink(Hero, Dt);

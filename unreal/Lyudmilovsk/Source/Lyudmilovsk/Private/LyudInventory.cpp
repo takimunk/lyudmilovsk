@@ -1262,7 +1262,8 @@ void ULyudInventoryUI::SetPrompt(const UObject* Key, const FText& Text)
 	}
 	if (Text.IsEmpty())
 	{
-		if (PromptKey.Get() == Key && Prompt)
+		// The owner, or an owner that was destroyed without clearing its line (stale key).
+		if ((PromptKey.Get() == Key || PromptKey.IsStale()) && Prompt)
 		{
 			Viewport->RemoveViewportWidgetContent(Prompt.ToSharedRef());
 			Prompt.Reset();

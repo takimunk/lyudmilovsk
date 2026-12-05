@@ -124,6 +124,12 @@ void UCorvidLifeSubsystem::Tick(float DeltaTime)
 			Renderer = nullptr;
 		}
 		SimStart = -1;
+		// the bird life went away under a find's offer: its line does not stay up
+		if (Prompted >= 0)
+		{
+			Prompted = -1;
+			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this)) { UI->SetPrompt(this, FText()); }
+		}
 		return;
 	}
 	if (SimStart != Birds->GetStartCount())
