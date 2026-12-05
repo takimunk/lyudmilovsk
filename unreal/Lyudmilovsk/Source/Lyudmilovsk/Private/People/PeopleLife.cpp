@@ -2124,21 +2124,35 @@ bool UPeopleLifeSubsystem::GetPerson(int32 Id, FPersonInfo& Out) const
 		Out.Needs.Add(FName(LP::NeedName((LP::ENeed)N)), P.N[N]);
 	}
 	Out.Partner = P.Partner;
-	Out.Actor = nullptr;
+	Out.Actor = GetPersonActor(Id);
+	return true;
+}
+
+AActor* UPeopleLifeSubsystem::GetPersonActor(int32 Id) const
+{
+	if (!Sim || Id < 0 || Id >= (int32)Sim->People.size())
+	{
+		return nullptr;
+	}
+	const LP::FWorld& S = *Sim;
+	const LP::FPerson& P = S.People[Id];
 	if (P.Key == "owner" && Owner && !Owner->IsAway())
 	{
-		Out.Actor = Owner;
+		return Owner;
 	}
-	else if (P.Slot >= 0 && S.Slots[P.Slot].Tag == P.ClubSeat && ClubActors.Contains(UTF8_TO_TCHAR(P.ClubSeat.c_str()))
-		&& !ClubActors[UTF8_TO_TCHAR(P.ClubSeat.c_str())]->IsHidden())
+	if (P.Slot >= 0 && S.Slots[P.Slot].Tag == P.ClubSeat)
 	{
-		Out.Actor = ClubActors[UTF8_TO_TCHAR(P.ClubSeat.c_str())];
+		const TObjectPtr<AActor>* Seat = ClubActors.Find(UTF8_TO_TCHAR(P.ClubSeat.c_str()));
+		if (Seat && *Seat && !(*Seat)->IsHidden())
+		{
+			return *Seat;
+		}
 	}
-	else if (Id < Bodies.Num() && Bodies[Id] && !Bodies[Id]->IsHidden())
+	if (Id < Bodies.Num() && Bodies[Id] && !Bodies[Id]->IsHidden())
 	{
-		Out.Actor = Bodies[Id];
+		return Bodies[Id];
 	}
-	return true;
+	return nullptr;
 }
 
 bool UPeopleLifeSubsystem::Order(int32 Id, const FString& Activity, const FString& PlaceId)

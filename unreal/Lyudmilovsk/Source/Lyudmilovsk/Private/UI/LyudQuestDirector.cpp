@@ -219,13 +219,9 @@ void ULyudQuestDirector::Deinitialize()
 
 AActor* ULyudQuestDirector::PersonActor(int32 PersonId) const
 {
+	// (every frame for each voice speaking: the actor alone, not GetPerson's dozen strings and its needs' map)
 	const UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
-	FPersonInfo Info;
-	if (!People || !People->GetPerson(PersonId, Info))
-	{
-		return nullptr;
-	}
-	AActor* A = Info.Actor.Get();
+	AActor* A = People ? People->GetPersonActor(PersonId) : nullptr;
 	return IsValid(A) && !A->IsHidden() ? A : nullptr;
 }
 
