@@ -327,13 +327,15 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 			{
 				continue;
 			}
-			const bool bWanted = Hero && !Hero->IsHidden() && P.Stages.Contains(Quests->StageId(P.Quest)) && !Quests->HasFlag(FName(*(TEXT("pickup.") + P.Id.ToString())))
+			const bool bTaken = Quests->HasFlag(FName(*(TEXT("pickup.") + P.Id.ToString())));
+			const bool bWanted = Hero && !Hero->IsHidden() && P.Stages.Contains(Quests->StageId(P.Quest)) && !bTaken
 				&& Inv->Count(P.Item) == 0 && FVector::Dist(Hero->GetActorLocation(), P.At) < QuestDirectorLocal::PickupSpawnCm;
 			if (bWanted && !P.Actor.IsValid())
 			{
 				DropPickup(P);
 			}
-			else if (!bWanted && P.Actor.IsValid() && (!Hero || FVector::Dist(Hero->GetActorLocation(), P.At) > QuestDirectorLocal::PickupSpawnCm * 1.2f || !P.Stages.Contains(Quests->StageId(P.Quest)) || Inv->Count(P.Item) > 0))
+			// (taken already: a save loaded where it was picked up takes away the one still lying out)
+			else if (!bWanted && P.Actor.IsValid() && (bTaken || !Hero || FVector::Dist(Hero->GetActorLocation(), P.At) > QuestDirectorLocal::PickupSpawnCm * 1.2f || !P.Stages.Contains(Quests->StageId(P.Quest)) || Inv->Count(P.Item) > 0))
 			{
 				P.Actor->Destroy();
 				P.Actor = nullptr;
