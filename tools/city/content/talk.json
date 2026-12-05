@@ -479,7 +479,7 @@
      {
       "k": "city.ask.repair.watch.3",
       "h": [
-       0,
+       17,
        7
       ]
      }
@@ -528,7 +528,7 @@
      {
       "k": "city.ask.repair.watch.3",
       "h": [
-       0,
+       17,
        7
       ]
      }
@@ -627,7 +627,7 @@
      },
      {
       "k": "city.ask.library.diary.4",
-      "d": "mon"
+      "d": "tue"
      }
     ],
     "gives": {

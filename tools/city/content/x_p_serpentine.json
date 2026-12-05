@@ -607,7 +607,7 @@
     {
      "k": "city.sp.bradio.1",
      "h": [
-      10,
+      0,
       14
      ]
     },
@@ -624,17 +624,11 @@
       20,
       24
      ]
-    },
-    {
-     "k": "city.sp.bradio.4",
-     "h": [
-      0,
-      10
-     ]
     }
    ],
    "minutes": 8,
-   "sound": "radio_tune"
+   "sound": "radio_tune",
+   "closed": "sp_b_radio_closed"
   },
   "sp_b_shelf": {
    "prompt": "city.sp.shelf.prompt",
@@ -674,7 +668,7 @@
     {
      "k": "city.sp.btea.1",
      "h": [
-      10,
+      0,
       18
      ]
     },
@@ -683,13 +677,6 @@
      "h": [
       18,
       24
-     ]
-    },
-    {
-     "k": "city.sp.btea.3",
-     "h": [
-      0,
-      10
      ]
     }
    ],
@@ -701,7 +688,8 @@
      1
     ]
    ],
-   "daily": 1
+   "daily": 1,
+   "closed": "sp_b_tea_closed"
   },
   "sp_b_window": {
    "prompt": "city.act.window_look.prompt",
@@ -732,6 +720,40 @@
    "minutes": 3,
    "sound": "wind_soft",
    "any_hour": true
+  },
+  "sp_b_radio_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.sp.bradio.4",
+     "h": [
+      0,
+      10
+     ]
+    },
+    {
+     "k": "city.sp.closed.flat"
+    }
+   ]
+  },
+  "sp_b_tea_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.sp.btea.3",
+     "h": [
+      0,
+      10
+     ]
+    },
+    {
+     "k": "city.sp.closed.flat"
+    }
+   ]
   }
  },
  "rules": {
@@ -828,7 +850,7 @@
     10,
     24
    ],
-   "closed": "city.sp.closed.flat"
+   "closed": "sp_b_radio_closed"
   },
   "P-SERPENTINE/bauer_shelf": {
    "act": "sp_b_shelf",
@@ -860,7 +882,7 @@
     10,
     24
    ],
-   "closed": "city.sp.closed.flat"
+   "closed": "sp_b_tea_closed"
   },
   "P-SERPENTINE/bauer_window": {
    "act": "sp_b_window",

@@ -221,14 +221,14 @@
   "ja": "レンズを回す仕掛け。竪穴の錘と、真鍮の頬板に挟まれた歯車。昼は光がいらず、レンズは麻布で覆われているが、夕方に慌てないよう前もって巻いておく。僕は十回まわした。"
  },
  "city.px.clockwork.2": {
-  "ru": "Закат: шторы сняты, завод затянут. Рукоятка идёт туго. Гиря медленно ползёт вверх по шахте, а потом шестерёнки подхватывают её и начинают считать время.",
-  "en": "Sunset: the covers are off and the clockwork wound. The handle goes stiffly. The weight crawls up the shaft, then the wheels take it and start counting time.",
-  "ja": "日没。覆いが外され、仕掛けは巻かれている。ハンドルは固い。錘がゆっくり竪穴を上がり、歯車がそれを受け取って時を数え始める。"
+  "ru": "Скоро закат: шторы снимут, завод затянут заранее. Рукоятка идёт туго. Гиря медленно ползёт вверх по шахте, а потом шестерёнки подхватывают её и начинают считать время.",
+  "en": "Sunset soon: the covers will come off, so the clockwork is wound ahead of time. The handle goes stiffly. The weight crawls up the shaft, then the wheels take it and start counting time.",
+  "ja": "もうすぐ日没。覆いを外す前に、ぜんまいを先に巻いておく。ハンドルは重い。錘がゆっくり縦穴を上り、やがて歯車がそれを受け取って時を数えはじめる。"
  },
  "city.px.clockwork.3": {
-  "ru": "Ночью механизм слышно по всему дому: тик, тик, тик, и каждые двадцать секунд наверху ложится луч. Подкрутил завод: гирю нельзя оставлять на самом дне.",
-  "en": "At night you can hear the gear all through the house: tick, tick, tick, and every twenty seconds the beam comes round upstairs. I wound it: the weight must never be left at the bottom.",
-  "ja": "夜、仕掛けの音は家じゅうに響く。カチ、カチ、カチ。二十秒ごとに上で光の筋が横たわる。巻いておいた。錘を底まで下ろしきってはいけない。"
+  "ru": "Утром, после ночи, механизм ещё слышно по всему дому: тик, тик, тик, хотя луч уже погашен. Подкрутил завод: гирю нельзя оставлять на самом дне.",
+  "en": "In the morning, after the night, you can still hear the gear all through the house: tick, tick, tick, though the beam is out now. I wound it: the weight must never be left at the bottom.",
+  "ja": "夜が明けても、機械の音はまだ家じゅうに聞こえる。チク、チク、チク。光はもう消えているのに。ぜんまいを巻いておいた。錘をいちばん下まで下ろしたままにしてはいけない。"
  },
  "city.px.keeper_clockwork.prompt": {
   "ru": "E — подкрутить завод маяка",

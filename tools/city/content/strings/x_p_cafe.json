@@ -106,9 +106,9 @@
   "ja": "空はまだ明るいのに、灯台にはもう火がともった。望遠鏡の中の光は、針に通したばかりの糸のようだ。"
  },
  "city.cafe.tel.n1": {
-  "ru": "Ночью луч маяка проходит в трубе медленно, как стрелка. Считаю: четыре секунды до следующего прохода.",
-  "en": "At night the lighthouse beam crosses the lens slowly, like a clock hand. I count: four seconds until the next sweep.",
-  "ja": "夜、灯台の光は時計の針のようにゆっくり望遠鏡を横切る。数えてみる。次に来るまで四秒。"
+  "ru": "Вечером луч маяка проходит в трубе медленно, как стрелка. Считаю: четыре секунды до следующего прохода.",
+  "en": "In the evening the lighthouse beam crosses the lens slowly, like a clock hand. I count: four seconds until the next sweep.",
+  "ja": "夕方、灯台の光が時計の針みたいにゆっくりレンズを横切る。数えてみる。次に来るまで四秒。"
  },
  "city.cafe.tel.n2": {
   "ru": "Окна на склоне горят по-разному: тёплые, голубые от телевизора и одно мигающее. Кто-то сигналит? Скорее всего, лампочка.",
@@ -441,9 +441,9 @@
   "ja": "「土曜はみんなのプロフ。早く来た人が鍋の底の分をもらう。いちばんおいしいところだ」"
  },
  "city.cafe.cook.sun": {
-  "ru": "«В воскресенье я не готовлю. Я только разогреваю то, что оставил в субботу, и называю это домашней кухней».",
-  "en": "\"On Sundays I don't cook. I only warm up what I left from Saturday and call it home cooking.\"",
-  "ja": "「日曜は料理しない。土曜の残りを温めて、家庭料理と呼んでいるだけだ」"
+  "ru": "На окошке раздачи записка рукой повара: «В воскресенье я не готовлю. Я только разогреваю то, что оставил в субботу, и называю это домашней кухней».",
+  "en": "A note in the cook's hand on the kitchen hatch: \"On Sundays I don't cook. I only warm up what I left from Saturday and call it home cooking.\"",
+  "ja": "配膳口に、料理人の字で書いたメモ。「日曜は料理しない。土曜の残りを温めて、家庭料理と呼んでいるだけ」"
  },
  "quest.cafe_kesha.title": {
   "ru": "Конечная",
