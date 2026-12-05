@@ -90,6 +90,8 @@ private:
 	FVector ShownPos = FVector::ZeroVector, ShownVel = FVector::ZeroVector;
 	float ShownYaw = 0.f, ShownPitch = 0.f, ShownRoll = 0.f, YawVel = 0.f, PitchVel = 0.f, RollVel = 0.f;
 	EAnimalActivity Act = EAnimalActivity::Stand;
+	/** The pounce clip has played out (Tick turned it to grooming): its life still saying Pounce does not start it again. */
+	bool bPounceDone = false;
 	float Speed = 0.f;
 	FName PlayingClip;
 	bool bLookActive = false;
