@@ -143,8 +143,9 @@ public:
 	int32 HallLine = 0;
 	/** Each station's room loop (FurnishVestibule) by station index: it plays only while the viewer is within its reach. */
 	UPROPERTY(Transient) TArray<TObjectPtr<UAudioComponent>> HallLoops;
-	/** The halls' three announcements were asked to load in the background (once; held, they come round again and again). */
-	bool bHallVoicesWarmed = false;
+	/** The language the halls' three announcements were asked to load in the background for (held, they come round again
+	 *  and again; a new language warms its own voices). */
+	const FString* HallVoicesLanguage = nullptr;
 
 private:
 	UPROPERTY(Transient) TObjectPtr<ULyudTransportSubsystem> Transport;

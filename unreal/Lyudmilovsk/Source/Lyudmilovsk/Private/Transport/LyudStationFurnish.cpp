@@ -289,9 +289,11 @@ void ALyudCableway::UpdateHallSound(const FVector& Viewer, float DeltaTime)
 	}
 	// the announcements below were read synchronously the first time each was said (and again after a collection):
 	// loaded in the background now and held, like the coughs (they are said again and again)
-	if (!bHallVoicesWarmed)
+	// (again after a switch of language: WarmVoice loads the current language's voice; Language() hands out one interned
+	// string per language, so its address tells a switch)
+	if (HallVoicesLanguage != &LyudText::Language())
 	{
-		bHallVoicesWarmed = true;
+		HallVoicesLanguage = &LyudText::Language();
 		for (const TCHAR* Key : { TEXT("line.transport.hall_cabin.1"), TEXT("line.transport.hall_lift.1"), TEXT("line.transport.hall_welcome.1") })
 		{
 			LyudText::WarmVoice(this, Key);
