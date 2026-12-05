@@ -245,9 +245,21 @@ public:
 
 	int32 BodiesLastFrame = 0;
 
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
 private:
 	UPROPERTY(Transient) TMap<int32, TObjectPtr<AAnimalActor>> Bodies;
 	UPROPERTY(Transient) TArray<TObjectPtr<AAnimalActor>> Spare;
 
 	void Drive(AAnimalActor* Body, const LyudAnimals::FWorld& World, int32 Id);
+
+	/** What the hero's dog carries in her mouth (FAnimal::Carry: a stick, a cone, a shell, a ball, a mitten), on her jaw;
+	 *  let go, it eases down to the ground (at his feet for a gift) and lies there a while. Made when she picks it up. */
+	UPROPERTY(Transient) TObjectPtr<AActor> Gift;
+	int32 GiftKind = -1;
+	bool bGiftDropped = false;
+	float GiftT = 0.f;              // s since it was let go
+	FVector GiftFrom = FVector::ZeroVector, GiftTo = FVector::ZeroVector;
+	void DrawGift(const LyudAnimals::FWorld& World);
+	void DropGiftActor();
 };
