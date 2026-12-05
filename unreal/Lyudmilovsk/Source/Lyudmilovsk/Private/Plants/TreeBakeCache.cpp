@@ -258,6 +258,25 @@ void UTreeBakeCache::Deinitialize()
 static TAutoConsoleVariable<float> CVarTreeBakeEvictSeconds(TEXT("lyud.Plants.BakeEvictSeconds"), 300.f,
 	TEXT("A baked tree kind nobody has asked for in this many seconds is let go (0 = keep every kind for the whole game, the old behaviour)."), ECVF_Default);
 
+void UTreeBakeCache::NoLongerDrawn(const UStaticMesh* Mesh)
+{
+	const float After = CVarTreeBakeEvictSeconds.GetValueOnGameThread();
+	if (!Mesh || After <= 0.f) return;
+	// A swap is rare (a user changing kinds), so a walk of the held kinds is fine. After a change of graphics level every
+	// lone tree moved to a kind of the new FirstLod and the old kinds stayed held for the whole delay next to the new ones;
+	// now they go about half a minute after the last swap. Another user still drawing the kind keeps it by asking for it
+	// (its LastAsked moves on again), or, if it does not ask, takes it back from LetGo while its own reference holds it.
+	const double Soon = FPlatformTime::Seconds() - FMath::Max(0.0, (double)After - 30.0);
+	for (TPair<FTreeBakeKey, FTreeBaked>& B : Baked)
+	{
+		if (B.Value.Mesh.Get() == Mesh)
+		{
+			B.Value.LastAsked = FMath::Min(B.Value.LastAsked, Soon);
+			return;
+		}
+	}
+}
+
 void UTreeBakeCache::EvictUnused(double Now)
 {
 	// before, every kind ever baked stayed for the whole game: a lone tree that grew a year older, a garden that rose and

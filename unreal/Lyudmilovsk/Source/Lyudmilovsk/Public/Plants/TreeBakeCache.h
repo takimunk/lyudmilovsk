@@ -65,6 +65,11 @@ public:
 	const FTreeBaked* Request(FName Species, uint32 Seed, float Age, float Day, float RebakeDays, const FVector& LodDistances, int32 FirstLod = 0);
 	/** Marks a kind as still in use without asking for a newer bake (a user that only asks again when its date moves). */
 	void Touch(FName Species, uint32 Seed, float Age, int32 FirstLod = 0);
+	/**
+	 * A user stopped drawing this mesh (it swapped to another kind: an age rounded to the next year, a graphics level's
+	 * FirstLod): its kind is let go soon after unless somebody asks for it again meanwhile, not a whole eviction delay later.
+	 */
+	void NoLongerDrawn(const UStaticMesh* Mesh);
 	/** The textures made for a species (null until one of its kinds has been finished). */
 	bool GetSpeciesTextures(FName Species, UTexture2D*& Albedo, UTexture2D*& Normal, UTexture2D*& LeafDetail) const;
 	/**

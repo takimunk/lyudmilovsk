@@ -756,6 +756,15 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 		LastBloom = 0;
 		if (Far->Version != FarVersion || FarTree->GetStaticMesh() != Far->Mesh)
 		{
+			// the kind drawn till now (another age or FirstLod) may have no other user: the cache lets it go soon unless asked
+			UStaticMesh* Before = FarTree->GetStaticMesh();
+			if (Before && Before != Far->Mesh)
+			{
+				if (UTreeBakeCache* Cache = GetWorld() ? GetWorld()->GetSubsystem<UTreeBakeCache>() : nullptr)
+				{
+					Cache->NoLongerDrawn(Before);
+				}
+			}
 			FarTree->SetStaticMesh(Far->Mesh);
 			FarTree->SetMaterial(0, Far->Wood);
 			FarTree->SetMaterial(1, Far->Leaf);
