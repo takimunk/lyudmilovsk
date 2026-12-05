@@ -442,6 +442,7 @@ void ULyudSkyLog::Reset()
 	SeenBits = 0;
 	JupiterNights = 0;
 	LastJupiterNight = -1000000;
+	JupiterQuestNights = 0;
 	Sights.Reset();
 }
 
@@ -934,12 +935,21 @@ void ULyudTelescope::Noted(int32 SightIndex, bool bFirst, bool bNewNight)
 	UE_LOG(LogLyudScope, Display, TEXT("SCOPE seen %s first=%d night=%d (%d sights, %d Jupiter nights)"), *Id, bFirst ? 1 : 0, bNewNight ? 1 : 0,
 		Log->NumSeen(), Log->JupiterNights);
 	ULyudQuests* Quests = ULyudQuests::Get(this);
+	// the quest's nights are counted from its start (two nights drawn before he was asked gave the stamp and the "four
+	// nights" talk after the quest's second night, and the diary's "nights drawn: 3" on its first)
+	static const FName JupiterQuest(TEXT("jupiter_moons"));
+	const bool bQuestOn = Quests && Quests->State(JupiterQuest) == ELyudQuestState::Active;
+	if (Sight == LyudScope::ESight::JupiterMoons && bNewNight && bQuestOn)
+	{
+		++Log->JupiterQuestNights;
+	}
+	const int32 Nights = bQuestOn ? Log->JupiterQuestNights : Log->JupiterNights;
 	TArray<FString> Args;
 	if (Sight == LyudScope::ESight::JupiterMoons && Sky.IsValid())
 	{
 		const LyudScope::FSky Now = LyudScope::Sky(LyudEphemeris::DayNumber(Sky->ShownUtc()), Sky->LatitudeDeg, Sky->LongitudeDeg);
 		Args.Add(UTF8_TO_TCHAR(LyudScope::MoonsDiagram(Now.Of(LyudScope::EBody::Jupiter)).c_str()));
-		Args.Add(FString::FromInt(Log->JupiterNights));
+		Args.Add(FString::FromInt(Nights));
 	}
 	if (bFirst)
 	{
@@ -960,15 +970,17 @@ void ULyudTelescope::Noted(int32 SightIndex, bool bFirst, bool bNewNight)
 	if (bNewNight)
 	{
 		// a night after the first is "jupiter_next" too, told first: the quest's stage "nights" counts those, its stage "find" the
-		// plain "jupiter_night" (one event for both stages would let the first night skip a stage)
-		if (Log->JupiterNights >= 2)
+		// plain "jupiter_night" (one event for both stages would let the first night skip a stage). The first is the quest's
+		// own first night while it runs.
+		if (Nights >= 2)
 		{
 			ULyudQuests::Notify(this, TEXT("observe"), TEXT("jupiter_next"));
 		}
 		ULyudQuests::Notify(this, TEXT("observe"), TEXT("jupiter_night"));
-		if (Log->JupiterNights >= 4)
+		if (Nights >= 4)
 		{
-			// the fourth night's drawing: the stamp the quest "Four moons of Jupiter" is told of at the market
+			// the fourth night's drawing: the stamp the quest "Four moons of Jupiter" is told of at the market (its "four
+			// nights" talk waits for it), the quest's fourth night while it runs
 			if (ULyudCityThings* Things = ULyudCityThings::Get(this))
 			{
 				Things->GiveStamp(TEXT("sky/jupiter_four"));
