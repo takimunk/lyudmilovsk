@@ -17,6 +17,7 @@
 #include "Plants/ProceduralGrass.h"
 #include "Plants/ProceduralPlant.h"
 #include "Plants/TreeBakeCache.h"
+#include "World/LyudDrawDistance.h"
 #include "World/LyudStartupQueue.h"
 #include "HAL/PlatformTime.h"
 #include "Engine/Texture2D.h"
@@ -207,6 +208,7 @@ bool AProceduralForest::ApplyQuality(bool bForce)
 			continue;
 		}
 		G.Comp->SetCullDistances(0, (int32)Draw);
+		LyudDraw::FitInstanced(G.Comp.Get());
 		G.Comp->SetCastShadow(Shadows != 0);
 		G.Comp->SetWorldPositionOffsetDisableDistance(Wind);
 	}
@@ -377,6 +379,9 @@ void AProceduralForest::SyncBakes(float Day)
 			for (int32 K = 0; K < G.TreeIds.Num(); K++) Trees[G.TreeIds[K]].Instance = Indices.IsValidIndex(K) ? Indices[K] : INDEX_NONE;
 			G.bInstancesAdded = true;
 		}
+		// the kind's whole component drops out of the render thread's work beyond its trees' cull (a forest tile's kinds
+		// far across the map cost a frustum test, an occlusion query and draws every frame otherwise)
+		LyudDraw::FitInstanced(G.Comp.Get());
 		G.Version = B->Version;
 		Applied++;
 	}

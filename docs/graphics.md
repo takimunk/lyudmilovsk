@@ -112,6 +112,42 @@ What the game changes against the engine's levels (everything else is the engine
   - To measure once Unreal runs: `stat game`, `stat anim` and `stat collision` (the `LyudRainRoof` and `PeopleGround`
     scene-query stats) at Low against High on the town route, with `lyud.Anim.RateScale 1` / `lyud.Rain.RoofRefresh 1`
     to isolate each.
+- **Whole instanced components (render thread at Low, 2026-12-05; static reading of Source, not measured).** The
+  benchmark at Low (M5 Max, 1280x720) is bound by the render thread: 4-5 ms of its own work, ~3.8 ms waiting on the
+  occlusion queries' fence and ~1.6 ms on the visibility tasks. An instance's end cull (`SetCullDistances`) is applied
+  only after the render thread's per-primitive work: a component with no draw distance of its own is frustum-tested,
+  occlusion-queried, given its draw commands in the main and the shadow views every frame from anywhere on the map,
+  and the GPU then culls every instance. What the code makes at run time, by count:
+  - forests: one plain instanced component per tile x species x age x seed: 345 tiles of ~260 x 240 m (a radius of
+    ~180 m), ~4-12 kinds each at Low's one seed, so ~1.5-4k components (2-3x that at High and up), all of them with
+    shadows; their trees end at 500 m x `r.ViewDistanceScale` (200 m at Low);
+  - birds: ~500 instanced components (36 species x 7 poses x 2 sets), most empty (no scene proxy); town-wide bounds, so
+    left without a distance;
+  - grass: 87 tuft patches x 2 rings (near 35 m, far 90 m x the species' scale x the view scale: 14 / 36 m at Low) and
+    79 herb patches x 2 seeds (built only near the camera); no shadows;
+  - the forest floor (one actor round the camera, a component per kind within its reach), vines (4 leaf buckets and
+    berries each), lone plants (leaves, litter, fruit, blossoms), the seabed (round the camera), the town's prop sets
+    (`ALyudPublicSpaces`, one per kind spread over the town), the city windows (a few town-wide sets, seen from afar).
+  `LyudDraw::FitInstanced` (`World/LyudDrawDistance.h`) gives an instanced component its own draw distance from its
+  instances' end cull: the engine measures a primitive's distance from its bounds' middle and multiplies its draw
+  distance by `r.ViewDistanceScale`, so the distance is end cull + bounds radius / the scale, and the component goes
+  exactly when its nearest instance would. Called after the instances go in and after every `SetCullDistances`
+  (forests' kinds, their quality changes and rebakes; grass rings and herb patches; vine leaves and berries; lone
+  plants' blossoms; the town's prop and hi3d sets); the component is tagged `LyudFitCull`, and the View distance
+  resend (`lyud.Gfx.RefreshInstances`, spread over frames) fits tagged components again for the new scale. It moves
+  only the draw distance (`SetCachedMaxDrawDistance`: no render state is made again), never per frame. At Low a
+  forest kind now draws within ~380 m of its tile's middle: ~7-10 of the 345 tiles round the camera instead of every
+  tile in the frustum (~a quarter of them), so some hundreds of components fewer to occlusion-query and to draw in
+  the main and shadow views; grass patches go past ~80 m. Expected: ~0.5-1.5 ms of render thread and fewer occlusion
+  queries at Low, less at Epic (680 m). The town's prop sets had the plain cull distance as the component's (150 m,
+  60 m at Low, from the town's middle): if the engine's distance is from the bounds' middle, as read, whole sets of
+  benches and lamps vanished far from the middle; they now go by their nearest prop (more drawn there, correctly).
+  Not done: forest shadows by distance (a tile's kinds casting only within some hundreds of metres: a render state
+  change per crossing, and the far shadows' look), merging the grass rings, the birds' town-wide sets. To measure:
+  `stat initviews` (Processed / Frustum / Occluded / Distance culled primitives, occlusion queries) and
+  `stat scenerendering` (mesh draw calls) at Low on the bench route, with `r.ViewDistanceScale` moved and back to
+  check the refit (the log's "instanced meshes resent"), and Low's screenshots of the forest edge at 200 m (no gap
+  between tiles) and the town's benches from the edge of the town.
 - Material quality stays High and detail mode Epic at every level: the game's materials have no quality switches,
   and a change of either would cost seconds of a frozen menu (every material's shaders cached again, every
   component sent to the renderer again) for nothing visible.
@@ -292,8 +328,8 @@ it only while it wants less than the level's and gives it back to the scalabilit
   Two frames after the scale changes the game resends every instanced mesh of the world once, a budget a frame
   (`lyud.Gfx.RefreshInstances`, `.PerFrame`), else a View distance change would only show after a restart.
 - **Instance LODs.** Plain instanced meshes pick their LOD per instance on the GPU, by `r.StaticMeshLODDistanceScale`;
-  `foliage.LODDistanceScale` only reaches hierarchical ones, which this game does not use (they add a CPU walk per
-  view). Shadows of non-Nanite meshes take the camera's LOD; `r.Shadow.LODDistanceFactor` is the only lever.
+  `foliage.LODDistanceScale` only reaches hierarchical ones (they add a CPU walk per view), which only the herb
+  patches, the forest floor and the vines' leaves use. Shadows of non-Nanite meshes take the camera's LOD; `r.Shadow.LODDistanceFactor` is the only lever.
 - **The sky light.** `r.SkyLight.RealTimeReflectionCapture` is read when the sky light's render state is made
   (`USkyLightComponent::IsRealTimeCaptureEnabled`; its help text says it cannot change at runtime): the game sets it on
   at every level, so a level change never moves it.

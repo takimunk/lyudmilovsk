@@ -2,7 +2,9 @@
 
 #include "CoreMinimal.h"
 #include "Components/PrimitiveComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "HAL/IConsoleManager.h"
 
 /**
  * Draw distances for the small things the code puts into the world at run time (furniture and dressing in rooms, street
@@ -46,6 +48,53 @@ namespace LyudDraw
 	inline float PropCm(float Radius)
 	{
 		return Radius > LargeCm ? 0.f : FMath::Clamp(Radius * 120.f, 15000.f, 25000.f);
+	}
+
+	/** The tag FitInstanced leaves on a component, so that a change of r.ViewDistanceScale fits it again
+	 *  (ULyudGraphicsSubsystem::ResendQueued). */
+	inline FName FitTag()
+	{
+		static const FName Tag(TEXT("LyudFitCull"));
+		return Tag;
+	}
+
+	/** r.ViewDistanceScale now (looked up once; never below 0.1). */
+	inline float ViewScale()
+	{
+		static IConsoleVariable* const Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ViewDistanceScale"));
+		return Var ? FMath::Max(0.1f, Var->GetFloat()) : 1.f;
+	}
+
+	/**
+	 * An instanced component's own draw distance from its instances' end cull distance, so that the render thread drops the
+	 * whole component (frustum test, occlusion query, draw commands, shadow views) once every instance is beyond its cull,
+	 * instead of handing the GPU a draw whose instances all cull. Without it a forest's kind or a grass patch costs
+	 * visibility work every frame from anywhere on the map: the instance cull happens only after the CPU's per-primitive
+	 * work (docs/graphics.md, "Whole instanced components").
+	 *
+	 * The engine culls a primitive by the distance from the view to its bounds' centre, against its draw distance x
+	 * r.ViewDistanceScale; an instance at the edge of the bounds is up to the bounds' radius nearer. So the distance is the
+	 * end cull plus the radius / the scale: the component goes exactly when its nearest possible instance does. A
+	 * component without an end cull (0) or without instances is left as it is. Call after the instances are in (the bounds
+	 * follow them) and after any SetCullDistances; it moves only the draw distance (no render state is made again), and
+	 * the graphics subsystem fits every tagged component again when the scale changes. Never per frame.
+	 */
+	inline void FitInstanced(UInstancedStaticMeshComponent* C)
+	{
+		if (!C || C->InstanceEndCullDistance <= 0 || C->GetInstanceCount() == 0)
+		{
+			return;
+		}
+		C->ComponentTags.AddUnique(FitTag());
+		const float Radius = (float)C->CalcBounds(C->GetComponentTransform()).SphereRadius;
+		const float Cm = FMath::CeilToFloat((float)C->InstanceEndCullDistance + Radius / ViewScale());
+		if (!FMath::IsNearlyEqual(Cm, C->CachedMaxDrawDistance, 1.f))
+		{
+			// both by hand: SetCullDistance keeps a smaller cached distance someone set before (a raw SetCachedMaxDrawDistance
+			// at spawn), which on a component spread over a town hid it whenever the town's middle was far
+			C->LDMaxDrawDistance = Cm;
+			C->SetCachedMaxDrawDistance(Cm);
+		}
 	}
 
 	/** Gives C the distance, or leaves it without one when Cm is 0. Call once, before RegisterComponent. */

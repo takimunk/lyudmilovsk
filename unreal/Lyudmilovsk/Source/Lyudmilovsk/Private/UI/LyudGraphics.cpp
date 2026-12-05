@@ -1,5 +1,6 @@
 #include "UI/LyudGraphics.h"
 
+#include "World/LyudDrawDistance.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "CoreGlobals.h"
 #include "DynamicRHI.h"
@@ -1232,6 +1233,11 @@ void ULyudGraphicsSubsystem::ResendQueued()
 	{
 		if (UInstancedStaticMeshComponent* C = RefreshQueue[RefreshNext].Get(); C && C->IsRegistered())
 		{
+			// a whole component's draw distance carries its bounds' radius / the scale (LyudDraw::FitInstanced)
+			if (C->ComponentHasTag(LyudDraw::FitTag()))
+			{
+				LyudDraw::FitInstanced(C);
+			}
 			C->MarkRenderStateDirty();
 			Instances += FMath::Max(1, C->GetInstanceCount());
 			++RefreshSent;
