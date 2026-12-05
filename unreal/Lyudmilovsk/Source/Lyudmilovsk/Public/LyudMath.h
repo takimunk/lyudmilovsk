@@ -25,6 +25,13 @@ namespace LyudMath
 		return T * T * (3.f - 2.f * T);
 	}
 
+	/** A 32-bit integer hash (lowbias32: two multiply-xorshift rounds). */
+	inline uint32 Hash32(uint32 X)
+	{
+		X ^= X >> 16; X *= 0x7feb352dU; X ^= X >> 15; X *= 0x846ca68bU; X ^= X >> 16;
+		return X;
+	}
+
 	/** The time of day of T in hours, with its minutes and seconds (0..24). */
 	inline float DayHour(const FDateTime& T)
 	{
