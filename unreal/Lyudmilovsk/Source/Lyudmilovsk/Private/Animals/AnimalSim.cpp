@@ -3156,7 +3156,7 @@ namespace LyudAnimals
 		// it wakes if it slept, stops where it is and turns to the player
 		A.Path.clear();
 		A.PathI = 0;
-		A.Speed = 0.f;
+		// (its speed runs down in Move: zeroed here, a dog trotting by stopped dead at the call)
 		A.Target = -1;
 		A.Goal = EGoal::Person;
 		A.Trust = std::min(1.f, A.Trust + 0.03f);
