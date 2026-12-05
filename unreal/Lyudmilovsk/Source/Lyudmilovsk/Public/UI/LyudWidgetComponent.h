@@ -45,11 +45,25 @@ public:
 	 *  visibility and the tick mode (as the callers did before), so a caller need not care which one it holds. */
 	static void Show(UWidgetComponent* Component, bool bOn);
 
+	/** Redraws every RedrawSeconds and, once it has drawn, looks at that redraw clock only every TickSeconds instead of
+	 *  every frame (0: every frame, the stock behaviour). For signs, labels and painted plates that change only with the
+	 *  language: their component tick does nothing but find the redraw not due yet, so a slow tick draws the same frames
+	 *  give or take TickSeconds. Until the first draw the tick stays at frame rate: the stock component draws only once it
+	 *  has been rendered in the last half second, which a slow tick could miss, and a never-drawn board would then show
+	 *  the material's default texture for up to TickSeconds. */
+	void SetRedraw(float RedrawSeconds, float TickSeconds = 0.f);
+
+	/** The same for any widget component: a stock one only gets its redraw time (it has no way to wait for its first draw,
+	 *  so it keeps ticking every frame). */
+	static void SetRedraw(UWidgetComponent* Component, float RedrawSeconds, float TickSeconds = 0.f);
+
 	/** Frees the render target now if the component is hidden. Returns whether there was one to free. */
 	bool ReleaseRenderTarget();
 
 	/** Whether the component holds a render target at the moment. */
 	bool HasRenderTarget() const { return RenderTarget != nullptr; }
+
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 protected:
 	virtual void OnVisibilityChanged() override;
@@ -60,4 +74,6 @@ private:
 	/** Set when ReleaseRenderTarget dropped the render target, so the next show draws a new one at once. A component
 	 *  that was never drawn keeps the stock behaviour (it draws on its first tick, after its Slate window is made). */
 	bool bReleased = false;
+	/** The tick interval SetRedraw asked for once the widget has drawn; 0 keeps the stock per-frame tick. */
+	float StillTickInterval = 0.f;
 };
