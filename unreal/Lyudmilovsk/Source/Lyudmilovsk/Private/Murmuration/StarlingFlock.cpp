@@ -652,7 +652,7 @@ void FStarlingFlock::Step(float Dt)
 			if (DL < 0.5f)
 			{
 				// the last half metre straight in onto the spot, wings closing (put there at once it jumped up to 50 cm)
-				const float Spd = FMath::Clamp(Hyp3(Vx[I], Vy[I], Vz[I]), 0.8f, 3.f);
+				const float Spd = FMath::Clamp(StarlingFlockMath::Hyp3(Vx[I], Vy[I], Vz[I]), 0.8f, 3.f);
 				const float Adv = Spd * Dt;
 				if (Adv >= DL - 0.01f) { Settle(I, T); continue; }
 				const float UX = (T.X - Px[I]) / DL, UY = (T.Y - Py[I]) / DL, UZ = (T.Z - Pz[I]) / DL;

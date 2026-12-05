@@ -268,7 +268,7 @@ const TArray<FLyudQuestDef>& ULyudQuests::Defs()
 
 const FLyudQuestDef* ULyudQuests::FindDef(FName Quest)
 {
-	Load();
+	QuestsLoad();
 	const FQuestData& D = Data();
 	const int32* Index = D.QuestIndex.Find(Quest);
 	return Index ? &D.Quests[*Index] : nullptr;
