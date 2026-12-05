@@ -157,7 +157,7 @@ void FBirdAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds
 
 namespace
 {
-	FCompactPoseBoneIndex FindBone(const FBoneContainer& Bones, const TCHAR* Name)
+	FCompactPoseBoneIndex BirdAnimInstanceFindBone(const FBoneContainer& Bones, const TCHAR* Name)
 	{
 		const int32 M = Bones.GetPoseBoneIndexForBoneName(Name);
 		return M == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(M));
@@ -202,7 +202,7 @@ namespace
 	}
 
 	/** Adds a component-space rotation to bone B (keeps its children following). */
-	void RotateCS(FCSPose<FCompactPose>& CS, FCompactPoseBoneIndex B, const FQuat& Delta)
+	void BirdAnimInstanceRotateCS(FCSPose<FCompactPose>& CS, FCompactPoseBoneIndex B, const FQuat& Delta)
 	{
 		FTransform T = CS.GetComponentSpaceTransform(B);
 		T.SetRotation((Delta * T.GetRotation()).GetNormalized());
@@ -255,34 +255,34 @@ void FBirdAnimProxy::CacheBoneIndices(const FBoneContainer& Bones)
 	}
 	BonesFor = &Bones;
 	BonesSerial = Bones.GetSerialNumber();
-	BoneIdx[BirdB_Body] = FindBone(Bones, TEXT("body")).GetInt();
-	BoneIdx[BirdB_Neck] = FindBone(Bones, TEXT("neck")).GetInt();
-	BoneIdx[BirdB_Head] = FindBone(Bones, TEXT("head")).GetInt();
-	BoneIdx[BirdB_Tail] = FindBone(Bones, TEXT("tail")).GetInt();
+	BoneIdx[BirdB_Body] = BirdAnimInstanceFindBone(Bones, TEXT("body")).GetInt();
+	BoneIdx[BirdB_Neck] = BirdAnimInstanceFindBone(Bones, TEXT("neck")).GetInt();
+	BoneIdx[BirdB_Head] = BirdAnimInstanceFindBone(Bones, TEXT("head")).GetInt();
+	BoneIdx[BirdB_Tail] = BirdAnimInstanceFindBone(Bones, TEXT("tail")).GetInt();
 	for (const TCHAR* Side : { TEXT("L"), TEXT("R") })
 	{
 		int32* Idx = BoneIdx + SideBase(Side);
-		Idx[SB_Humerus] = FindBone(Bones, *BoneName(TEXT("humerus_"), Side)).GetInt();
-		Idx[SB_Forearm] = FindBone(Bones, *BoneName(TEXT("forearm_"), Side)).GetInt();
-		Idx[SB_Hand] = FindBone(Bones, *BoneName(TEXT("hand_"), Side)).GetInt();
-		Idx[SB_Primaries] = FindBone(Bones, *BoneName(TEXT("primaries_"), Side)).GetInt();
+		Idx[SB_Humerus] = BirdAnimInstanceFindBone(Bones, *BoneName(TEXT("humerus_"), Side)).GetInt();
+		Idx[SB_Forearm] = BirdAnimInstanceFindBone(Bones, *BoneName(TEXT("forearm_"), Side)).GetInt();
+		Idx[SB_Hand] = BirdAnimInstanceFindBone(Bones, *BoneName(TEXT("hand_"), Side)).GetInt();
+		Idx[SB_Primaries] = BirdAnimInstanceFindBone(Bones, *BoneName(TEXT("primaries_"), Side)).GetInt();
 		for (int32 i = 1; i <= 12; ++i)
 		{
-			Idx[SB_P1 + i - 1] = FindBone(Bones, *BoneName(TEXT("p"), i, TEXT("_"), Side)).GetInt();
+			Idx[SB_P1 + i - 1] = BirdAnimInstanceFindBone(Bones, *BoneName(TEXT("p"), i, TEXT("_"), Side)).GetInt();
 		}
 		for (int32 i = 1; i <= 24; ++i)
 		{
-			Idx[SB_S1 + i - 1] = FindBone(Bones, *BoneName(TEXT("s"), i, TEXT("_"), Side)).GetInt();
+			Idx[SB_S1 + i - 1] = BirdAnimInstanceFindBone(Bones, *BoneName(TEXT("s"), i, TEXT("_"), Side)).GetInt();
 		}
 		for (int32 L = 0; L < 5; ++L)
 		{
-			Idx[SB_Leg + L] = FindBone(Bones, *BoneName(LegBones[L], TEXT("_"), Side)).GetInt();
+			Idx[SB_Leg + L] = BirdAnimInstanceFindBone(Bones, *BoneName(LegBones[L], TEXT("_"), Side)).GetInt();
 		}
-		Idx[SB_ToeTip] = FindBone(Bones, *BoneName(TEXT("toetip_"), Side)).GetInt();
-		Idx[SB_HalluxTip] = FindBone(Bones, *BoneName(TEXT("halluxtip_"), Side)).GetInt();
+		Idx[SB_ToeTip] = BirdAnimInstanceFindBone(Bones, *BoneName(TEXT("toetip_"), Side)).GetInt();
+		Idx[SB_HalluxTip] = BirdAnimInstanceFindBone(Bones, *BoneName(TEXT("halluxtip_"), Side)).GetInt();
 		for (int32 K = 1; K <= 8; ++K)
 		{
-			Idx[SB_Tail1 + K - 1] = FindBone(Bones, *BoneName(TEXT("tf_"), Side, TEXT("_"), K)).GetInt();
+			Idx[SB_Tail1 + K - 1] = BirdAnimInstanceFindBone(Bones, *BoneName(TEXT("tf_"), Side, TEXT("_"), K)).GetInt();
 		}
 	}
 }
@@ -321,7 +321,7 @@ void FBirdAnimProxy::RefreshRest(const FCompactPose& Pose)
 		BodyKids.Reset();
 		auto Note = [&Bones](TArray<int32>& To, const FBoneNameBuf& Name)
 		{
-			const FCompactPoseBoneIndex B = FindBone(Bones, *Name);
+			const FCompactPoseBoneIndex B = BirdAnimInstanceFindBone(Bones, *Name);
 			if (B.IsValid())
 			{
 				To.Add(B.GetInt());
@@ -346,7 +346,7 @@ void FBirdAnimProxy::RefreshRest(const FCompactPose& Pose)
 				Note(TuckBones, BoneName(Leg, TEXT("_"), Side));
 			}
 		}
-		const FCompactPoseBoneIndex Body = FindBone(Bones, TEXT("body"));
+		const FCompactPoseBoneIndex Body = BirdAnimInstanceFindBone(Bones, TEXT("body"));
 		BodyBone = Body.IsValid() ? Body.GetInt() : INDEX_NONE;
 		for (int32 I = 0; Body.IsValid() && I < NumBones; ++I)
 		{
@@ -503,7 +503,7 @@ void FBirdAnimProxy::ApplyWingsCS(FCSPose<FCompactPose>& CS) const
 	{
 		if (B.IsValid() && FMath::Abs(Rad) > 1e-5f)
 		{
-			RotateCS(CS, B, FQuat(Axis, Rad * W));
+			BirdAnimInstanceRotateCS(CS, B, FQuat(Axis, Rad * W));
 		}
 	};
 	for (const TCHAR* Side : { TEXT("L"), TEXT("R") })
@@ -533,7 +533,7 @@ void FBirdAnimProxy::ApplyWingsCS(FCSPose<FCompactPose>& CS) const
 			if (Arm.SizeSquared() > 1e-4f && Out.SizeSquared() > 1e-6f)
 			{
 				const FQuat Roll = FQuat::FindBetweenVectors(Arm, Out);
-				RotateCS(CS, Hum, FQuat::Slerp(FQuat::Identity, Roll, Level * W));
+				BirdAnimInstanceRotateCS(CS, Hum, FQuat::Slerp(FQuat::Identity, Roll, Level * W));
 			}
 		}
 		// first person sweep and droop, the flare's forward reach
@@ -651,10 +651,10 @@ bool FBirdAnimProxy::Evaluate(FPoseContext& Output)
 	// banking (player flight): the body rolls about its length, the tail twists and pitches against it
 	if (Body.IsValid() && (FMath::Abs(BankDeg) > 0.1f || FMath::Abs(TailPitchDeg) > 0.1f))
 	{
-		RotateCS(CS, Body, FQuat(FVector::XAxisVector, FMath::DegreesToRadians(BankDeg * 0.35f)));
+		BirdAnimInstanceRotateCS(CS, Body, FQuat(FVector::XAxisVector, FMath::DegreesToRadians(BankDeg * 0.35f)));
 		if (Tail.IsValid())
 		{
-			RotateCS(CS, Tail, FQuat(FVector::XAxisVector, FMath::DegreesToRadians(-BankDeg * 0.5f)) *
+			BirdAnimInstanceRotateCS(CS, Tail, FQuat(FVector::XAxisVector, FMath::DegreesToRadians(-BankDeg * 0.5f)) *
 				FQuat(FVector::YAxisVector, FMath::DegreesToRadians(TailPitchDeg)));
 		}
 	}
@@ -681,11 +681,11 @@ bool FBirdAnimProxy::Evaluate(FPoseContext& Output)
 				// worn from its own eye the neck only swings sideways (half the turn, about the body's up): pitched, it would
 				// throw the head forward and down in front of the breast; the head does the rest
 				const float Delta = FRotator::NormalizeAxis(Want.Rotation().Yaw - Cur.Rotation().Yaw);
-				RotateCS(CS, Neck, FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(0.5f * Delta) * FMath::Clamp(Look.Weight, 0.f, 1.f)));
+				BirdAnimInstanceRotateCS(CS, Neck, FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(0.5f * Delta) * FMath::Clamp(Look.Weight, 0.f, 1.f)));
 			}
 			else
 			{
-				RotateCS(CS, Neck, FQuat::Slerp(FQuat::Identity, Turn, 0.35f));
+				BirdAnimInstanceRotateCS(CS, Neck, FQuat::Slerp(FQuat::Identity, Turn, 0.35f));
 			}
 			const FTransform HeadAfterNeck = CS.GetComponentSpaceTransform(Head);
 			const FVector Cur2 = HeadAfterNeck.GetRotation().RotateVector(Fwd0).GetSafeNormal();
@@ -694,7 +694,7 @@ bool FBirdAnimProxy::Evaluate(FPoseContext& Output)
 			{
 				Rest = FQuat(Want, FMath::DegreesToRadians(Look.Tilt)) * Rest;
 			}
-			RotateCS(CS, Head, Rest);
+			BirdAnimInstanceRotateCS(CS, Head, Rest);
 		}
 	}
 	// the neck lifts: the head goes to where NeckReach puts it, the neck swung round toward it from its root and
@@ -708,7 +708,7 @@ bool FBirdAnimProxy::Evaluate(FPoseContext& Output)
 		const FVector Want = Was.GetLocation() + Look.NeckReach * Lift;
 		if (!(Was.GetLocation() - Base).IsNearlyZero() && !(Want - Base).IsNearlyZero())
 		{
-			RotateCS(CS, Neck, FQuat::FindBetweenVectors(Was.GetLocation() - Base, Want - Base));
+			BirdAnimInstanceRotateCS(CS, Neck, FQuat::FindBetweenVectors(Was.GetLocation() - Base, Want - Base));
 			FTransform H = CS.GetComponentSpaceTransform(Head);
 			H.SetLocation(Want);
 			H.SetRotation(Was.GetRotation());
@@ -727,7 +727,7 @@ bool FBirdAnimProxy::Evaluate(FPoseContext& Output)
 		const FVector Want = Was.GetLocation() + FVector(-0.2f * Len, 0.f, -0.45f * Len) * Dk;
 		if (Len > 1e-3f && !(Want - Base).IsNearlyZero())
 		{
-			RotateCS(CS, Neck, FQuat::FindBetweenVectors(Was.GetLocation() - Base, Want - Base));
+			BirdAnimInstanceRotateCS(CS, Neck, FQuat::FindBetweenVectors(Was.GetLocation() - Base, Want - Base));
 			FTransform H = CS.GetComponentSpaceTransform(Head);
 			H.SetLocation(Want);
 			H.SetRotation(Was.GetRotation());
@@ -780,10 +780,10 @@ void FBirdAnimProxy::ApplyGrip(FCSPose<FCompactPose>& CS) const
 			{
 				const float X = (La * La - Lb * Lb + D * D) / (2.f * D);
 				const FVector AnkleNew = Knee + Dk * X + Pole * FMath::Sqrt(FMath::Max(0.f, La * La - X * X));
-				RotateCS(CS, Shin, FQuat::FindBetweenVectors(Ankle - Knee, AnkleNew - Knee));
+				BirdAnimInstanceRotateCS(CS, Shin, FQuat::FindBetweenVectors(Ankle - Knee, AnkleNew - Knee));
 				const FVector FootNow = CS.GetComponentSpaceTransform(Foot).GetLocation();
 				const FVector AnkleNow = CS.GetComponentSpaceTransform(Tarsus).GetLocation();
-				RotateCS(CS, Tarsus, FQuat::FindBetweenVectors(FootNow - AnkleNow, Knee + Dk * D - AnkleNow));
+				BirdAnimInstanceRotateCS(CS, Tarsus, FQuat::FindBetweenVectors(FootNow - AnkleNow, Knee + Dk * D - AnkleNow));
 			}
 		}
 		// toes_ and toetip_, hallux_ and halluxtip_
@@ -827,7 +827,7 @@ void FBirdAnimProxy::ApplyGrip(FCSPose<FCompactPose>& CS) const
 				Wrapped += Phi;
 				const FVector Want = Tangent * FMath::Cos(Phi * 0.5f) - Out * FMath::Sin(Phi * 0.5f);
 				const FQuat Q = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenNormals(Flat, Want), W);
-				RotateCS(CS, Bi, Q);
+				BirdAnimInstanceRotateCS(CS, Bi, Q);
 				Dir = Q.RotateVector(Dir);
 			}
 		}

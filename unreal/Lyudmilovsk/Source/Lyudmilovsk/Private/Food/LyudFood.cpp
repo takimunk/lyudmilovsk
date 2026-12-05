@@ -25,7 +25,7 @@
 
 namespace
 {
-	FVector Vec(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, const FVector& Default)
+	FVector FoodVec(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, const FVector& Default)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
 		if (O->TryGetArrayField(Field, A) && A->Num() == 3)
@@ -66,14 +66,14 @@ namespace
 			}
 			FLyudFoodDef F;
 			F.Stages = O->HasField(TEXT("stages")) ? (int32)O->GetNumberField(TEXT("stages")) : 0;
-			const FVector Rot = Vec(O, TEXT("palm_rot"), FVector::ZeroVector);
-			F.InPalm = FTransform(FRotator(Rot.X, Rot.Y, Rot.Z), Vec(O, TEXT("palm_loc"), FVector::ZeroVector));
+			const FVector Rot = FoodVec(O, TEXT("palm_rot"), FVector::ZeroVector);
+			F.InPalm = FTransform(FRotator(Rot.X, Rot.Y, Rot.Z), FoodVec(O, TEXT("palm_loc"), FVector::ZeroVector));
 			F.bHasMouth = O->HasField(TEXT("mouth_full"));
-			F.MouthFull = Vec(O, TEXT("mouth_full"), FVector::ZeroVector);
-			F.MouthEmpty = Vec(O, TEXT("mouth_empty"), F.MouthFull);
-			F.MouthFingers = Vec(O, TEXT("mouth_fingers"), FVector::ZeroVector);
-			F.MouthPalm = Vec(O, TEXT("mouth_palm"), FVector::ZeroVector);
-			const FVector Bites = Vec(O, TEXT("bites"), FVector(F.Small, F.Big, F.SteadyEach));
+			F.MouthFull = FoodVec(O, TEXT("mouth_full"), FVector::ZeroVector);
+			F.MouthEmpty = FoodVec(O, TEXT("mouth_empty"), F.MouthFull);
+			F.MouthFingers = FoodVec(O, TEXT("mouth_fingers"), FVector::ZeroVector);
+			F.MouthPalm = FoodVec(O, TEXT("mouth_palm"), FVector::ZeroVector);
+			const FVector Bites = FoodVec(O, TEXT("bites"), FVector(F.Small, F.Big, F.SteadyEach));
 			F.Small = Bites.X;
 			F.Big = Bites.Y;
 			F.SteadyEach = Bites.Z;

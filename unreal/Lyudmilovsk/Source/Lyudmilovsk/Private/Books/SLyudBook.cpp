@@ -466,7 +466,7 @@ void SLyudBookReader::PaintPage(int32 Page, const FGeometry& G, FVector2f PageOr
 		}
 		const FVector2f At = TextOrigin + FVector2f(X, Ln.Row * Spread.LineH);
 		FSlateDrawElement::MakeText(Out, Layer, G.ToPaintGeometry(FVector2f(Spread.TextSize.X, Spread.LineH), FSlateLayoutTransform(At)), Text,
-			Ln.Start, Ln.Start + Ln.Len, bHead ? HeadFont : BodyFont, ESlateDrawEffect::None, Ink);
+			Ln.Start, Ln.Start + Ln.Len, bHead ? HeadFont : BodyFont, ESlateDrawEffect::None, LyudBookDraw::Ink);
 	}
 }
 
@@ -487,27 +487,27 @@ void SLyudBookReader::PaintCredits(const FGeometry& G, FVector2f TextOrigin, FSl
 			FSlateLayoutTransform(TextOrigin + FVector2f(X, Y))), Fit, F, ESlateDrawEffect::None, C);
 		Y += Spread.LineH * 1.25f;
 	};
-	Line(CreditsEnd, HeadFont, Ink, true);
+	Line(CreditsEnd, HeadFont, LyudBookDraw::Ink, true);
 	Y += Spread.LineH;
-	Line(Book.TitleOwn(), BodyFont, Ink, true);
+	Line(Book.TitleOwn(), BodyFont, LyudBookDraw::Ink, true);
 	Y += Spread.LineH * 0.5f;
 	for (const FString& C : Book.Credits)
 	{
-		Line(C, SmallFont, InkSoft, true);
+		Line(C, SmallFont, LyudBookDraw::InkSoft, true);
 	}
 	Y += Spread.LineH * 0.5f;
-	Line(CreditsLicense, SmallFont, InkSoft, true);
-	Line(CreditsSource, SmallFont, InkSoft, true);
+	Line(CreditsLicense, SmallFont, LyudBookDraw::InkSoft, true);
+	Line(CreditsSource, SmallFont, LyudBookDraw::InkSoft, true);
 }
 
 void SLyudBookReader::PaintContents(const FGeometry& G, FSlateWindowElementList& Out, int32 Layer) const
 {
 	using namespace LyudBookDraw;
 	const FVector2f PanelOrigin = Spread.Origin + FVector2f(Spread.bTwo ? Spread.PageSize.X : 0.f, 0.f);
-	FSlateDrawElement::MakeBox(Out, Layer, G.ToPaintGeometry(Spread.PageSize, FSlateLayoutTransform(PanelOrigin)), White(), ESlateDrawEffect::None, Paper);
+	FSlateDrawElement::MakeBox(Out, Layer, G.ToPaintGeometry(Spread.PageSize, FSlateLayoutTransform(PanelOrigin)), White(), ESlateDrawEffect::None, LyudBookDraw::Paper);
 	const FVector2f TextOrigin = PanelOrigin + Spread.TextOffset;
 	FSlateDrawElement::MakeText(Out, Layer + 1, G.ToPaintGeometry(FVector2f(Spread.TextSize.X, Spread.LineH * 1.5f), FSlateLayoutTransform(TextOrigin)),
-		ContentsTitle, HeadFont, ESlateDrawEffect::None, Ink);
+		ContentsTitle, HeadFont, ESlateDrawEffect::None, LyudBookDraw::Ink);
 	const float RowH = Spread.LineH * 1.15f;
 	const int32 RowsShown = ContentsRows();
 	const TSharedRef<FSlateFontMeasure> M = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
@@ -525,9 +525,9 @@ void SLyudBookReader::PaintContents(const FGeometry& G, FSlateWindowElementList&
 		const FString Num = FString::FromInt(H.Page + 1);
 		const float NumW = (float)M->Measure(Num, BodyFont).X;
 		FSlateDrawElement::MakeText(Out, Layer + 1, G.ToPaintGeometry(FVector2f(Spread.TextSize.X - NumW - 12.f, RowH), FSlateLayoutTransform(TextOrigin + FVector2f(0.f, Y))),
-			Text, H.Start, H.Start + FMath::Min(H.Len, 48), BodyFont, ESlateDrawEffect::None, bHere ? Ink : InkSoft);
+			Text, H.Start, H.Start + FMath::Min(H.Len, 48), BodyFont, ESlateDrawEffect::None, bHere ? LyudBookDraw::Ink : LyudBookDraw::InkSoft);
 		FSlateDrawElement::MakeText(Out, Layer + 1, G.ToPaintGeometry(FVector2f(NumW + 2.f, RowH), FSlateLayoutTransform(TextOrigin + FVector2f(Spread.TextSize.X - NumW, Y))),
-			Num, BodyFont, ESlateDrawEffect::None, InkSoft);
+			Num, BodyFont, ESlateDrawEffect::None, LyudBookDraw::InkSoft);
 	}
 }
 
@@ -544,7 +544,7 @@ int32 SLyudBookReader::OnPaint(const FPaintArgs& Args, const FGeometry& G, const
 		const FVector2f O = Spread.Origin + FVector2f(K * Spread.PageSize.X, 0.f);
 		FSlateDrawElement::MakeBox(Out, LayerId + 1, G.ToPaintGeometry(Spread.PageSize + FVector2f(2.f, 2.f), FSlateLayoutTransform(O - FVector2f(1.f, 1.f))),
 			White(), ESlateDrawEffect::None, PaperEdge);
-		FSlateDrawElement::MakeBox(Out, LayerId + 2, G.ToPaintGeometry(Spread.PageSize, FSlateLayoutTransform(O)), White(), ESlateDrawEffect::None, Paper);
+		FSlateDrawElement::MakeBox(Out, LayerId + 2, G.ToPaintGeometry(Spread.PageSize, FSlateLayoutTransform(O)), White(), ESlateDrawEffect::None, LyudBookDraw::Paper);
 	}
 	if (Per == 2)
 	{
@@ -557,7 +557,7 @@ int32 SLyudBookReader::OnPaint(const FPaintArgs& Args, const FGeometry& G, const
 	{
 		const FString& Msg = bFailed ? MissingText : LoadingText;
 		FSlateDrawElement::MakeText(Out, TextLayer, G.ToPaintGeometry(Spread.TextSize, FSlateLayoutTransform(Spread.Origin + Spread.TextOffset)),
-			Msg, BodyFont, ESlateDrawEffect::None, InkSoft);
+			Msg, BodyFont, ESlateDrawEffect::None, LyudBookDraw::InkSoft);
 		return TextLayer;
 	}
 	for (int32 K = 0; K < Per; ++K)
@@ -573,11 +573,11 @@ int32 SLyudBookReader::OnPaint(const FPaintArgs& Args, const FGeometry& G, const
 			if (!Head.IsEmpty() && P < (int32)Layout->Pages.size())
 			{
 				FSlateDrawElement::MakeText(Out, TextLayer, G.ToPaintGeometry(FVector2f(Spread.TextSize.X, Spread.LineH),
-					FSlateLayoutTransform(O + FVector2f(Spread.TextOffset.X, Spread.PageSize.Y * 0.035f))), Head, SmallFont, ESlateDrawEffect::None, InkSoft);
+					FSlateLayoutTransform(O + FVector2f(Spread.TextOffset.X, Spread.PageSize.Y * 0.035f))), Head, SmallFont, ESlateDrawEffect::None, LyudBookDraw::InkSoft);
 			}
 			FSlateDrawElement::MakeText(Out, TextLayer, G.ToPaintGeometry(FVector2f(Spread.PageSize.X, Spread.LineH),
 				FSlateLayoutTransform(O + FVector2f(Spread.PageSize.X * 0.5f - 8.f, Spread.PageSize.Y * 0.935f))), K == 0 ? Folio[0] : Folio[1], SmallFont,
-				ESlateDrawEffect::None, InkSoft);
+				ESlateDrawEffect::None, LyudBookDraw::InkSoft);
 		}
 	}
 	if (bContents)

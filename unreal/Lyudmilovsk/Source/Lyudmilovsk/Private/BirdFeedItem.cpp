@@ -8,7 +8,7 @@
 
 namespace
 {
-	UMaterialInstanceDynamic* Paint(UPrimitiveComponent* C, UObject* Outer, const FLinearColor& Color)
+	UMaterialInstanceDynamic* BirdFeedItemPaint(UPrimitiveComponent* C, UObject* Outer, const FLinearColor& Color)
 	{
 		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 		if (!Base || !C)
@@ -53,9 +53,9 @@ ABirdFeedBag::ABirdFeedBag()
 void ABirdFeedBag::BeginPlay()
 {
 	Super::BeginPlay();
-	Paint(Body, this, FLinearColor(0.42f, 0.27f, 0.14f));
-	Paint(Fold, this, FLinearColor(0.33f, 0.2f, 0.1f));
-	Paint(Band, this, FLinearColor(0.78f, 0.7f, 0.5f));
+	BirdFeedItemPaint(Body, this, FLinearColor(0.42f, 0.27f, 0.14f));
+	BirdFeedItemPaint(Fold, this, FLinearColor(0.33f, 0.2f, 0.1f));
+	BirdFeedItemPaint(Band, this, FLinearColor(0.78f, 0.7f, 0.5f));
 }
 
 FReachItem ABirdFeedBag::MakeReachItem() const
@@ -102,8 +102,8 @@ ASeedHandful::ASeedHandful()
 void ASeedHandful::BeginPlay()
 {
 	Super::BeginPlay();
-	Paint(Seeds, this, FLinearColor(0.03f, 0.028f, 0.026f));
-	Paint(Millet, this, FLinearColor(0.72f, 0.55f, 0.25f));
+	BirdFeedItemPaint(Seeds, this, FLinearColor(0.03f, 0.028f, 0.026f));
+	BirdFeedItemPaint(Millet, this, FLinearColor(0.72f, 0.55f, 0.25f));
 	Build();
 }
 

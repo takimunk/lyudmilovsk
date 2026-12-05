@@ -38,7 +38,7 @@ namespace
 		return D;
 	}
 
-	TSharedPtr<FJsonObject> ReadJson(const TCHAR* Name)
+	TSharedPtr<FJsonObject> QuestsReadJson(const TCHAR* Name)
 	{
 		FString Text;
 		if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("UI") / Name)))
@@ -85,7 +85,7 @@ namespace
 		return Out;
 	}
 
-	void Load()
+	void QuestsLoad()
 	{
 		FQuestData& D = Data();
 		if (D.bLoaded)
@@ -93,7 +93,7 @@ namespace
 			return;
 		}
 		D.bLoaded = true;
-		if (TSharedPtr<FJsonObject> Root = ReadJson(TEXT("quests.json")))
+		if (TSharedPtr<FJsonObject> Root = QuestsReadJson(TEXT("quests.json")))
 		{
 			const TArray<TSharedPtr<FJsonValue>>* Quests = nullptr;
 			Root->TryGetArrayField(TEXT("quests"), Quests);
@@ -149,7 +149,7 @@ namespace
 				}
 			}
 		}
-		if (TSharedPtr<FJsonObject> Root = ReadJson(TEXT("map.json")))
+		if (TSharedPtr<FJsonObject> Root = QuestsReadJson(TEXT("map.json")))
 		{
 			if (const TSharedPtr<FJsonObject>* F = nullptr; Root->TryGetObjectField(TEXT("frame"), F))
 			{
@@ -262,13 +262,13 @@ namespace
 
 const TArray<FLyudQuestDef>& ULyudQuests::Defs()
 {
-	Load();
+	QuestsLoad();
 	return Data().Quests;
 }
 
 const FLyudQuestDef* ULyudQuests::FindDef(FName Quest)
 {
-	Load();
+	QuestsLoad();
 	const FQuestData& D = Data();
 	const int32* Index = D.QuestIndex.Find(Quest);
 	return Index ? &D.Quests[*Index] : nullptr;
@@ -276,13 +276,13 @@ const FLyudQuestDef* ULyudQuests::FindDef(FName Quest)
 
 const TArray<FLyudMapPlace>& ULyudQuests::Places()
 {
-	Load();
+	QuestsLoad();
 	return Data().Places;
 }
 
 const TArray<FLyudMapTrail>& ULyudQuests::Trails()
 {
-	Load();
+	QuestsLoad();
 	return Data().Trails;
 }
 
@@ -293,7 +293,7 @@ const FLyudMapPlace* ULyudQuests::FindPlace(FName Place)
 
 const FLyudMapFrame& ULyudQuests::Frame()
 {
-	Load();
+	QuestsLoad();
 	return Data().Frame;
 }
 

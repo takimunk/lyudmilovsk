@@ -40,7 +40,7 @@ namespace
 	TAutoConsoleVariable<int32> CVarFreezeAtShut(TEXT("lyud.Sun.Glare.FreezeAtShut"), 0, TEXT("1: lyud.Sun.Glare.Freeze 1 is set when a blink shuts the eyes (screenshots of the blink)."));
 	TAutoConsoleVariable<float> CVarBloom(TEXT("lyud.Sun.Glare.Bloom"), 2.5f,
 		TEXT("The outdoor bloom this many times stronger while the unadapted star is in sight."));
-	TAutoConsoleVariable<float> CVarHalo(TEXT("lyud.Sun.Glare.Halo"), 1.f, TEXT("The glow in the eye round the unadapted star and the veil over the view (0 = none)."));
+	TAutoConsoleVariable<float> CVarSunGlareHalo(TEXT("lyud.Sun.Glare.Halo"), 1.f, TEXT("The glow in the eye round the unadapted star and the veil over the view (0 = none)."));
 	TAutoConsoleVariable<float> CVarAfter(TEXT("lyud.Sun.Glare.Afterimage"), 1.f, TEXT("The afterimages' strength (0 = none)."));
 	TAutoConsoleVariable<int32> CVarBlink(TEXT("lyud.Sun.Glare.Blink"), 1, TEXT("The hero squints and blinks at the sun (0: never)."));
 	TAutoConsoleVariable<int32> CVarVoice(TEXT("lyud.Sun.Glare.Voice"), 1, TEXT("The hero says \"ай\" when the sun blinds him (0: silent)."));
@@ -50,7 +50,7 @@ namespace
 	TAutoConsoleVariable<float> CVarOwEvery(TEXT("lyud.Sun.Glare.OwEvery"), 20.f, TEXT("At most one \"ай\" in this many seconds."));
 	TAutoConsoleVariable<float> CVarTraceKm(TEXT("lyud.Sun.Glare.TraceKm"), 30.f, TEXT("How far the traces toward the star look for land, trees and buildings in front of it, km."));
 	TAutoConsoleVariable<float> CVarForceAdapt(TEXT("lyud.Sun.Glare.Adapt"), -1.f, TEXT("Holds the adaptation at this 0..1 when >= 0 (tests, tuning)."));
-	TAutoConsoleVariable<int32> CVarFreeze(TEXT("lyud.Sun.Glare.Freeze"), 0, TEXT("1: the eye's state and the retina stop changing (screenshots of a blink or an afterimage)."));
+	TAutoConsoleVariable<int32> CVarSunGlareFreeze(TEXT("lyud.Sun.Glare.Freeze"), 0, TEXT("1: the eye's state and the retina stop changing (screenshots of a blink or an afterimage)."));
 	TAutoConsoleVariable<float> CVarFlashStep(TEXT("lyud.Sun.Glare.FlashStep"), 0.5f, TEXT("A flash blind's whiteout keeps this share of itself with each blink."));
 	FAutoConsoleCommandWithWorldAndArgs CmdFlash(TEXT("lyud.Sun.Glare.FlashBlind"), TEXT("Blinded by a sudden light: lyud.Sun.Glare.FlashBlind [strength 0..1] (tests)."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
@@ -60,7 +60,7 @@ namespace
 				G->BeginFlashBlind(Args.Num() > 0 ? FCString::Atof(*Args[0]) : 1.f);
 			}
 		}));
-	TAutoConsoleVariable<int32> CVarDebug(TEXT("lyud.Sun.Glare.Debug"), 0, TEXT("1: the glare state on screen (GLARE line)."));
+	TAutoConsoleVariable<int32> CVarSunGlareDebug(TEXT("lyud.Sun.Glare.Debug"), 0, TEXT("1: the glare state on screen (GLARE line)."));
 
 	FAutoConsoleCommandWithWorld CmdGlareReset(TEXT("lyud.Sun.Glare.Reset"), TEXT("A fresh eye: no adaptation, no stare, no afterimages (tests)."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
@@ -72,8 +72,8 @@ namespace
 		}));
 
 	/** The retina map's cells (16:9; other aspects stretch it). */
-	constexpr int32 GW = 192;
-	constexpr int32 GH = 108;
+	constexpr int32 SunGlareGW = 192;
+	constexpr int32 SunGlareGH = 108;
 	/** Hits per trace round: the centre and four points on the disk. */
 	constexpr int32 Rays = 5;
 	constexpr float TraceEvery = 0.1f;
@@ -278,13 +278,13 @@ void ULyudSunGlare::MakeTextures()
 	{
 		return;
 	}
-	Fast.SetNumZeroed(GW * GH);
-	Bleach.SetNumZeroed(GW * GH);
+	Fast.SetNumZeroed(SunGlareGW * SunGlareGH);
+	Bleach.SetNumZeroed(SunGlareGW * SunGlareGH);
 	for (TArray<FColor>& U : Upload)
 	{
-		U.SetNumZeroed(GW * GH);
+		U.SetNumZeroed(SunGlareGW * SunGlareGH);
 	}
-	RetinaTex = MakeStatic(GW, GH, TEXT("T_SunGlareRetina"), [](float, float) { return FLinearColor(0.f, 0.f, 0.f, 0.f); });
+	RetinaTex = MakeStatic(SunGlareGW, SunGlareGH, TEXT("T_SunGlareRetina"), [](float, float) { return FLinearColor(0.f, 0.f, 0.f, 0.f); });
 	// premultiplied: white x coverage, tinted by the paint's colour
 	auto LidPixel = [](float U, float V)
 	{
@@ -347,7 +347,7 @@ void ULyudSunGlare::Tick(float DeltaTime)
 		Sky->SetGlare(1.f, 1.f);
 		return;
 	}
-	if (CVarFreeze.GetValueOnGameThread() == 0)
+	if (CVarSunGlareFreeze.GetValueOnGameThread() == 0)
 	{
 		Time += Dt;
 		UpdateEye(Dt);
@@ -364,7 +364,7 @@ void ULyudSunGlare::Tick(float DeltaTime)
 	const float BloomK = 1.f + (FMath::Max(CVarBloom.GetValueOnGameThread(), 1.f) - 1.f) * Fresh * FMath::Clamp(InEye * 1.5f, 0.f, 1.f);
 	S->SetGlare(Gain, BloomK);
 
-	const float HaloK = FMath::Max(CVarHalo.GetValueOnGameThread(), 0.f);
+	const float HaloK = FMath::Max(CVarSunGlareHalo.GetValueOnGameThread(), 0.f);
 	Paint.SunUV = SunUV;
 	Paint.SunRadiusUV = SunRadiusUV;
 	Paint.SunTint = SunTint;
@@ -378,7 +378,7 @@ void ULyudSunGlare::Tick(float DeltaTime)
 	Paint.bRetina = bRetinaLive;
 	Paint.Wobble = FVector2f(0.0018f * FMath::Sin(Time * 1.7f) + 0.0007f * FMath::Sin(Time * 4.1f), 0.0014f * FMath::Cos(Time * 1.3f)) * FMath::Clamp(MaxBleach * 2.f, 0.f, 1.f);
 
-	if (CVarDebug.GetValueOnGameThread() > 0 && GEngine)
+	if (CVarSunGlareDebug.GetValueOnGameThread() > 0 && GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(int32(0x5A11), 0.f, FColor::Yellow, GetDebugLine());
 	}
@@ -584,7 +584,7 @@ void ULyudSunGlare::UpdateEye(float Dt)
 	Lids = FMath::Max(Squint * 0.42f, FMath::Clamp(Blink, 0.f, 1.f));
 	if (Blink >= 0.999f && CVarFreezeAtShut.GetValueOnGameThread() > 0)
 	{
-		CVarFreeze->Set(1, ECVF_SetByConsole);
+		CVarSunGlareFreeze->Set(1, ECVF_SetByConsole);
 	}
 
 	// the flinch with the "ай": the head dips and comes back (the pitch put on is all taken off again)
@@ -655,10 +655,10 @@ void ULyudSunGlare::UpdateRetina(float Dt)
 	if (Expo > 0.f)
 	{
 		const float HU = 1.25f * R, HV = 1.25f * R * Aspect;
-		const int32 DX0 = FMath::Max(FMath::FloorToInt(FMath::Clamp((SunUV.X - HU) * GW, -2.f * GW, 2.f * GW)) - 1, 0);
-		const int32 DX1 = FMath::Min(FMath::CeilToInt(FMath::Clamp((SunUV.X + HU) * GW, -2.f * GW, 2.f * GW)) + 1, GW - 1);
-		const int32 DY0 = FMath::Max(FMath::FloorToInt(FMath::Clamp((SunUV.Y - HV) * GH, -2.f * GH, 2.f * GH)) - 1, 0);
-		const int32 DY1 = FMath::Min(FMath::CeilToInt(FMath::Clamp((SunUV.Y + HV) * GH, -2.f * GH, 2.f * GH)) + 1, GH - 1);
+		const int32 DX0 = FMath::Max(FMath::FloorToInt(FMath::Clamp((SunUV.X - HU) * SunGlareGW, -2.f * SunGlareGW, 2.f * SunGlareGW)) - 1, 0);
+		const int32 DX1 = FMath::Min(FMath::CeilToInt(FMath::Clamp((SunUV.X + HU) * SunGlareGW, -2.f * SunGlareGW, 2.f * SunGlareGW)) + 1, SunGlareGW - 1);
+		const int32 DY0 = FMath::Max(FMath::FloorToInt(FMath::Clamp((SunUV.Y - HV) * SunGlareGH, -2.f * SunGlareGH, 2.f * SunGlareGH)) - 1, 0);
+		const int32 DY1 = FMath::Min(FMath::CeilToInt(FMath::Clamp((SunUV.Y + HV) * SunGlareGH, -2.f * SunGlareGH, 2.f * SunGlareGH)) + 1, SunGlareGH - 1);
 		if (DX0 <= DX1 && DY0 <= DY1)
 		{
 			const bool bLive = X0 <= X1 && Y0 <= Y1;
@@ -668,17 +668,17 @@ void ULyudSunGlare::UpdateRetina(float Dt)
 			Y1 = bLive ? FMath::Max(Y1, DY1) : DY1;
 		}
 	}
-	int32 NX0 = GW, NY0 = GH, NX1 = -1, NY1 = -1;
+	int32 NX0 = SunGlareGW, NY0 = SunGlareGH, NX1 = -1, NY1 = -1;
 	// the retina's own state steps every frame (the light on it changes with the gaze); its cells are turned into
 	// colours (three sRGB powers each) only for a frame that is uploaded (UploadRetina, the same tick, the same
 	// real-time test), which shows exactly what the per-frame fill uploaded
 	for (int32 J = Y0; J <= Y1; J++)
 	{
-		const float V = (J + 0.5f) / GH;
+		const float V = (J + 0.5f) / SunGlareGH;
 		for (int32 I = X0; I <= X1; I++)
 		{
-			const int32 K = J * GW + I;
-			const float U = (I + 0.5f) / GW;
+			const int32 K = J * SunGlareGW + I;
+			const float U = (I + 0.5f) / SunGlareGW;
 			const float D = FMath::Sqrt(FMath::Square(U - SunUV.X) + FMath::Square((V - SunUV.Y) / Aspect)) / R;
 			const float Disk = Expo > 0.f ? 1.f - LyudMath::SmoothRange(0.6f, 1.25f, D) : 0.f;
 			const float E = Expo * Disk;
@@ -744,11 +744,11 @@ void ULyudSunGlare::UpdateRetina(float Dt)
 		FColor* Out = Upload[UploadIndex].GetData();
 		for (int32 J = UY0; J <= UY1; J++)
 		{
-			const float V = (J + 0.5f) / GH;
+			const float V = (J + 0.5f) / SunGlareGH;
 			for (int32 I = UX0; I <= UX1; I++)
 			{
-				const int32 K = J * GW + I;
-				const float U = (I + 0.5f) / GW;
+				const int32 K = J * SunGlareGW + I;
+				const float U = (I + 0.5f) / SunGlareGW;
 				const float D = FMath::Sqrt(FMath::Square(U - SunUV.X) + FMath::Square((V - SunUV.Y) / Aspect)) / R;
 				const float E = Expo > 0.f ? Expo * (1.f - LyudMath::SmoothRange(0.6f, 1.25f, D)) : 0.f;
 				const float F = Fast[K];
@@ -785,12 +785,12 @@ void ULyudSunGlare::UploadRetina()
 		return;
 	}
 	NextUpload = Now + UploadEvery;
-	static const FUpdateTextureRegion2D Region(0, 0, 0, 0, GW, GH);
-	RetinaTex->UpdateTextureRegions(0, 1, &Region, GW * sizeof(FColor), sizeof(FColor), (uint8*)Upload[UploadIndex].GetData(),
+	static const FUpdateTextureRegion2D Region(0, 0, 0, 0, SunGlareGW, SunGlareGH);
+	RetinaTex->UpdateTextureRegions(0, 1, &Region, SunGlareGW * sizeof(FColor), sizeof(FColor), (uint8*)Upload[UploadIndex].GetData(),
 		[](uint8*, const FUpdateTextureRegion2D*) {});
 	// the next frame fills the next buffer; the render thread still reads this one
 	const int32 Next = (UploadIndex + 1) % UE_ARRAY_COUNT(Upload);
-	FMemory::Memcpy(Upload[Next].GetData(), Upload[UploadIndex].GetData(), GW * GH * sizeof(FColor));
+	FMemory::Memcpy(Upload[Next].GetData(), Upload[UploadIndex].GetData(), SunGlareGW * SunGlareGH * sizeof(FColor));
 	UploadIndex = Next;
 	if (MaxBleach < 1e-3f && MaxFast < 1e-3f)
 	{

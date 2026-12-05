@@ -5,7 +5,7 @@
 
 namespace
 {
-	FLinearColor C(float R, float G, float B) { return FLinearColor(R, G, B); }
+	FLinearColor PlantSpeciesC(float R, float G, float B) { return FLinearColor(R, G, B); }
 
 	/** Populus nigra 'Italica', the pyramidal (Lombardy) poplar: a narrow column ~25 m tall, golden in late October. */
 	FPlantSpecies PyramidalPoplar()
@@ -23,8 +23,8 @@ namespace
 		S.Bark.TileWidth = 0.25f;
 		S.Bark.TileHeight = 0.9f;
 		S.Bark.Depth = 2.8f;
-		S.Bark.RidgeColour = C(0.085f, 0.08f, 0.07f);
-		S.Bark.FurrowColour = C(0.015f, 0.014f, 0.012f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.085f, 0.08f, 0.07f);
+		S.Bark.FurrowColour = PlantSpeciesC(0.015f, 0.014f, 0.012f);
 		S.LifeMedian = 70.f;
 		S.LifeSpread = 0.25f;
 		S.LifeMax = 120.f;
@@ -62,9 +62,9 @@ namespace
 		S.Bark.TileWidth = 0.3f;
 		S.Bark.TileHeight = 0.7f;
 		S.Bark.Depth = 3.6f;
-		S.Bark.RidgeColour = C(0.06f, 0.055f, 0.05f);
-		S.Bark.FurrowColour = C(0.01f, 0.009f, 0.008f);
-		S.AutumnLeafColour = S.AutumnLeafColourLate = C(0.55f, 0.40f, 0.05f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.06f, 0.055f, 0.05f);
+		S.Bark.FurrowColour = PlantSpeciesC(0.01f, 0.009f, 0.008f);
+		S.AutumnLeafColour = S.AutumnLeafColourLate = PlantSpeciesC(0.55f, 0.40f, 0.05f);
 		S.ColourStartDay = 276.f;
 		S.BareDay = 322.f;
 		S.LifeMedian = 160.f;
@@ -120,24 +120,24 @@ namespace
 		S.Bark.TileWidth = 0.16f;
 		S.Bark.TileHeight = 0.22f;
 		S.Bark.Depth = 2.f;
-		S.Bark.RidgeColour = C(0.075f, 0.068f, 0.06f);
-		S.Bark.FurrowColour = C(0.02f, 0.017f, 0.014f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.075f, 0.068f, 0.06f);
+		S.Bark.FurrowColour = PlantSpeciesC(0.02f, 0.017f, 0.014f);
 		S.BudBreakDay = 115.f;
 		S.FullLeafDay = 140.f;
 		S.ColourStartDay = 285.f;
 		S.ColourFullDay = 312.f;
 		S.LeafDropStartDay = 298.f;
 		S.BareDay = 326.f;
-		S.SummerLeafColour = C(0.06f, 0.15f, 0.03f);
-		S.AutumnLeafColour = C(0.30f, 0.30f, 0.05f);
-		S.AutumnLeafColourLate = C(0.45f, 0.32f, 0.05f);
+		S.SummerLeafColour = PlantSpeciesC(0.06f, 0.15f, 0.03f);
+		S.AutumnLeafColour = PlantSpeciesC(0.30f, 0.30f, 0.05f);
+		S.AutumnLeafColourLate = PlantSpeciesC(0.45f, 0.32f, 0.05f);
 		S.FruitSize = 0.075f;
 		S.FruitChance = 0.15f;
 		S.FruitingAge = 4.f;
 		S.FruitSetDay = 160.f;
 		S.FruitRipeDay = 245.f;
 		S.FruitFallDay = 305.f;
-		S.FruitColour = C(0.38f, 0.03f, 0.02f);
+		S.FruitColour = PlantSpeciesC(0.38f, 0.03f, 0.02f);
 		S.RingWidth = 0.0018f;
 		S.CrownWidth = 1.25f;
 		S.Branch1AngleTop = 40.f;
@@ -148,9 +148,9 @@ namespace
 		S.SpurLength = 0.08f;
 		S.SpurAge = 2.f;
 		S.Bark.FlakeChance = 0.12f;
-		S.Bark.UnderColour = C(0.055f, 0.036f, 0.022f);
-		S.FruitUnripeColour = C(0.12f, 0.28f, 0.04f);
-		S.FruitGroundColour = C(0.45f, 0.42f, 0.08f);
+		S.Bark.UnderColour = PlantSpeciesC(0.055f, 0.036f, 0.022f);
+		S.FruitUnripeColour = PlantSpeciesC(0.12f, 0.28f, 0.04f);
+		S.FruitGroundColour = PlantSpeciesC(0.45f, 0.42f, 0.08f);
 		S.FruitBlush = 1.f;
 		S.FruitStripes = 0.7f;
 		S.LifeMedian = 70.f;
@@ -200,17 +200,17 @@ namespace
 		S.Bark.TileWidth = 0.15f;
 		S.Bark.TileHeight = 0.3f;
 		S.Bark.Depth = 1.2f;
-		S.Bark.RidgeColour = C(0.065f, 0.0625f, 0.0575f);
-		S.Bark.FurrowColour = C(0.025f, 0.023f, 0.02f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.065f, 0.0625f, 0.0575f);
+		S.Bark.FurrowColour = PlantSpeciesC(0.025f, 0.023f, 0.02f);
 		S.BudBreakDay = 112.f;
 		S.FullLeafDay = 135.f;
 		S.ColourStartDay = 276.f;
 		S.ColourFullDay = 300.f;
 		S.LeafDropStartDay = 290.f;
 		S.BareDay = 318.f;
-		S.SummerLeafColour = C(0.05f, 0.14f, 0.025f);
-		S.AutumnLeafColour = C(0.50f, 0.07f, 0.02f);
-		S.AutumnLeafColourLate = C(0.66f, 0.45f, 0.03f);
+		S.SummerLeafColour = PlantSpeciesC(0.05f, 0.14f, 0.025f);
+		S.AutumnLeafColour = PlantSpeciesC(0.50f, 0.07f, 0.02f);
+		S.AutumnLeafColourLate = PlantSpeciesC(0.66f, 0.45f, 0.03f);
 		S.LifeMedian = 150.f;
 		S.LifeSpread = 0.3f;
 		S.LifeMax = 300.f;
@@ -262,24 +262,24 @@ namespace
 		S.Bark.TileWidth = 0.35f;
 		S.Bark.TileHeight = 0.5f;
 		S.Bark.Depth = 3.2f;
-		S.Bark.RidgeColour = C(0.075f, 0.065f, 0.055f);
-		S.Bark.FurrowColour = C(0.015f, 0.0125f, 0.01f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.075f, 0.065f, 0.055f);
+		S.Bark.FurrowColour = PlantSpeciesC(0.015f, 0.0125f, 0.01f);
 		S.BudBreakDay = 122.f;
 		S.FullLeafDay = 148.f;
 		S.ColourStartDay = 285.f;
 		S.ColourFullDay = 312.f;
 		S.LeafDropStartDay = 300.f;
 		S.BareDay = 338.f;
-		S.SummerLeafColour = C(0.045f, 0.12f, 0.025f);
-		S.AutumnLeafColour = C(0.42f, 0.17f, 0.04f);
-		S.AutumnLeafColourLate = C(0.36f, 0.26f, 0.07f);
+		S.SummerLeafColour = PlantSpeciesC(0.045f, 0.12f, 0.025f);
+		S.AutumnLeafColour = PlantSpeciesC(0.42f, 0.17f, 0.04f);
+		S.AutumnLeafColourLate = PlantSpeciesC(0.36f, 0.26f, 0.07f);
 		S.FruitSize = 0.025f;
 		S.FruitChance = 0.25f;
 		S.FruitingAge = 20.f;
 		S.FruitSetDay = 170.f;
 		S.FruitRipeDay = 262.f;
 		S.FruitFallDay = 300.f;
-		S.FruitColour = C(0.17f, 0.09f, 0.03f);
+		S.FruitColour = PlantSpeciesC(0.17f, 0.09f, 0.03f);
 		S.RingWidth = 0.0028f;
 		S.CrownWidth = 1.05f;
 		S.Branch1AngleTop = 45.f;
@@ -288,8 +288,8 @@ namespace
 		S.Droop = 0.004f;
 		S.Branch2ShadeDepth = 8.f;
 		S.BranchRadiusPerLength = 0.009f;
-		S.FruitUnripeColour = C(0.12f, 0.2f, 0.04f);
-		S.FruitGroundColour = C(0.17f, 0.09f, 0.03f);
+		S.FruitUnripeColour = PlantSpeciesC(0.12f, 0.2f, 0.04f);
+		S.FruitGroundColour = PlantSpeciesC(0.17f, 0.09f, 0.03f);
 		S.LifeMedian = 250.f;
 		S.LifeSpread = 0.3f;
 		S.LifeMax = 400.f;
@@ -308,10 +308,10 @@ namespace
 		S.ColourFullDay = 285.f;
 		S.LeafDropStartDay = 272.f;
 		S.BareDay = 306.f;
-		S.SpringLeafColour = C(0.22f, 0.4f, 0.06f);
-		S.SummerLeafColour = C(0.07f, 0.17f, 0.03f);
-		S.AutumnLeafColour = C(0.72f, 0.55f, 0.04f);
-		S.AutumnLeafColourLate = C(0.6f, 0.47f, 0.06f);
+		S.SpringLeafColour = PlantSpeciesC(0.22f, 0.4f, 0.06f);
+		S.SummerLeafColour = PlantSpeciesC(0.07f, 0.17f, 0.03f);
+		S.AutumnLeafColour = PlantSpeciesC(0.72f, 0.55f, 0.04f);
+		S.AutumnLeafColourLate = PlantSpeciesC(0.6f, 0.47f, 0.06f);
 	}
 
 	/**
@@ -364,14 +364,14 @@ namespace
 		S.Bark.TileWidth = 0.5f;
 		S.Bark.TileHeight = 1.0f;
 		S.Bark.Depth = 1.4f;
-		S.Bark.RidgeColour = C(0.62f, 0.62f, 0.58f);
-		S.Bark.FurrowColour = C(0.015f, 0.015f, 0.015f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.62f, 0.62f, 0.58f);
+		S.Bark.FurrowColour = PlantSpeciesC(0.015f, 0.015f, 0.015f);
 		S.Bark.TwigRadius = 0.025f;
-		S.Bark.TwigColour = C(0.07f, 0.03f, 0.018f);
+		S.Bark.TwigColour = PlantSpeciesC(0.07f, 0.03f, 0.018f);
 		S.Bark.DarkBaseRate = 0.04f;
 		S.Bark.DarkBaseMax = 2.f;
-		S.Bark.BaseRidgeColour = C(0.08f, 0.08f, 0.075f);
-		S.Bark.BaseFurrowColour = C(0.01f, 0.01f, 0.01f);
+		S.Bark.BaseRidgeColour = PlantSpeciesC(0.08f, 0.08f, 0.075f);
+		S.Bark.BaseFurrowColour = PlantSpeciesC(0.01f, 0.01f, 0.01f);
 		BirchSeason(S);
 		S.LifeMedian = 90.f;
 		S.LifeSpread = 0.3f;
@@ -407,12 +407,12 @@ namespace
 		S.Leaf.WidestAt = 0.42f;
 		S.Leaf.Teeth = 10;
 		S.Leaf.TeethDepth = 0.04f;
-		S.Bark.RidgeColour = C(0.5f, 0.48f, 0.44f);
-		S.Bark.TwigColour = C(0.05f, 0.025f, 0.018f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.5f, 0.48f, 0.44f);
+		S.Bark.TwigColour = PlantSpeciesC(0.05f, 0.025f, 0.018f);
 		S.Bark.DarkBaseRate = 0.01f;
 		S.Bark.DarkBaseMax = 0.5f;
-		S.Bark.BaseRidgeColour = C(0.16f, 0.15f, 0.13f);
-		S.Bark.BaseFurrowColour = C(0.04f, 0.035f, 0.03f);
+		S.Bark.BaseRidgeColour = PlantSpeciesC(0.16f, 0.15f, 0.13f);
+		S.Bark.BaseFurrowColour = PlantSpeciesC(0.04f, 0.035f, 0.03f);
 		S.LifeMedian = 90.f;
 		S.LifeSpread = 0.3f;
 		S.LifeMax = 200.f;
@@ -498,17 +498,17 @@ namespace
 		S.Bark.TileWidth = 0.05f;
 		S.Bark.TileHeight = 0.1f;
 		S.Bark.Depth = 0.3f;
-		S.Bark.RidgeColour = C(0.07f, 0.035f, 0.02f);
-		S.Bark.FurrowColour = C(0.03f, 0.015f, 0.01f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.07f, 0.035f, 0.02f);
+		S.Bark.FurrowColour = PlantSpeciesC(0.03f, 0.015f, 0.01f);
 		S.BudBreakDay = 140.f;
 		S.FullLeafDay = 160.f;
 		S.ColourStartDay = 240.f;
 		S.ColourFullDay = 265.f;
 		S.LeafDropStartDay = 268.f;
 		S.BareDay = 300.f;
-		S.SummerLeafColour = C(0.04f, 0.1f, 0.02f);
-		S.AutumnLeafColour = C(0.5f, 0.07f, 0.03f);
-		S.AutumnLeafColourLate = C(0.6f, 0.25f, 0.04f);
+		S.SummerLeafColour = PlantSpeciesC(0.04f, 0.1f, 0.02f);
+		S.AutumnLeafColour = PlantSpeciesC(0.5f, 0.07f, 0.03f);
+		S.AutumnLeafColourLate = PlantSpeciesC(0.6f, 0.25f, 0.04f);
 		S.LifeMedian = 60.f;
 		S.LifeSpread = 0.4f;
 		S.LifeMax = 150.f;
@@ -544,7 +544,7 @@ namespace
 		S.Leaf.Length = 0.07f;
 		S.Leaf.Width = 0.75f;
 		S.Leaf.WidestAt = 0.4f;
-		S.Bark.RidgeColour = C(0.5f, 0.42f, 0.38f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.5f, 0.42f, 0.38f);
 		S.Bark.DarkBaseRate = 0.f;
 		S.LifeMedian = 300.f;
 		S.LifeSpread = 0.3f;
@@ -563,9 +563,9 @@ namespace
 	/** Cone colours shared by the conifers: green in the first summer, brown once ripe. */
 	void ConeColours(FPlantSpecies& S)
 	{
-		S.FruitUnripeColour = C(0.08f, 0.16f, 0.035f);
-		S.FruitGroundColour = C(0.1f, 0.06f, 0.03f);
-		S.FruitColour = C(0.1f, 0.06f, 0.03f);
+		S.FruitUnripeColour = PlantSpeciesC(0.08f, 0.16f, 0.035f);
+		S.FruitGroundColour = PlantSpeciesC(0.1f, 0.06f, 0.03f);
+		S.FruitColour = PlantSpeciesC(0.1f, 0.06f, 0.03f);
 		S.FruitBlush = 0.f;
 	}
 
@@ -623,22 +623,22 @@ namespace
 		S.Bark.TileWidth = 0.22f;
 		S.Bark.TileHeight = 0.4f;
 		S.Bark.Depth = 2.4f;
-		S.Bark.RidgeColour = C(0.2f, 0.075f, 0.03f);
-		S.Bark.FurrowColour = C(0.14f, 0.05f, 0.02f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.2f, 0.075f, 0.03f);
+		S.Bark.FurrowColour = PlantSpeciesC(0.14f, 0.05f, 0.02f);
 		S.Bark.FlakeChance = 0.1f;
-		S.Bark.UnderColour = C(0.27f, 0.1f, 0.04f);
+		S.Bark.UnderColour = PlantSpeciesC(0.27f, 0.1f, 0.04f);
 		S.Bark.DarkBaseRate = 0.2f;
 		S.Bark.DarkBaseMax = 9.f;
-		S.Bark.BaseRidgeColour = C(0.07f, 0.055f, 0.045f);
-		S.Bark.BaseFurrowColour = C(0.012f, 0.01f, 0.008f);
+		S.Bark.BaseRidgeColour = PlantSpeciesC(0.07f, 0.055f, 0.045f);
+		S.Bark.BaseFurrowColour = PlantSpeciesC(0.012f, 0.01f, 0.008f);
 		S.BudBreakDay = 118.f;
 		S.FullLeafDay = 150.f;
 		S.ColourStartDay = 285.f;
 		S.ColourFullDay = 335.f;
-		S.SpringLeafColour = C(0.17f, 0.28f, 0.05f);
-		S.SummerLeafColour = C(0.055f, 0.13f, 0.065f);
-		S.AutumnLeafColour = C(0.1f, 0.13f, 0.045f);
-		S.AutumnLeafColourLate = C(0.1f, 0.13f, 0.045f);
+		S.SpringLeafColour = PlantSpeciesC(0.17f, 0.28f, 0.05f);
+		S.SummerLeafColour = PlantSpeciesC(0.055f, 0.13f, 0.065f);
+		S.AutumnLeafColour = PlantSpeciesC(0.1f, 0.13f, 0.045f);
+		S.AutumnLeafColourLate = PlantSpeciesC(0.1f, 0.13f, 0.045f);
 		S.FruitSize = 0.045f;
 		S.FruitAspect = 1.5f;
 		S.FruitChance = 0.1f;
@@ -737,18 +737,18 @@ namespace
 		S.Bark.TileWidth = 0.18f;
 		S.Bark.TileHeight = 0.26f;
 		S.Bark.Depth = 2.2f;
-		S.Bark.RidgeColour = C(0.07f, 0.03f, 0.016f);
-		S.Bark.FurrowColour = C(0.04f, 0.02f, 0.012f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.07f, 0.03f, 0.016f);
+		S.Bark.FurrowColour = PlantSpeciesC(0.04f, 0.02f, 0.012f);
 		S.Bark.FlakeChance = 0.12f;
-		S.Bark.UnderColour = C(0.2f, 0.085f, 0.042f);
+		S.Bark.UnderColour = PlantSpeciesC(0.2f, 0.085f, 0.042f);
 		S.BudBreakDay = 125.f;
 		S.FullLeafDay = 155.f;
 		S.ColourStartDay = 290.f;
 		S.ColourFullDay = 340.f;
-		S.SpringLeafColour = C(0.14f, 0.28f, 0.05f);
-		S.SummerLeafColour = C(0.03f, 0.09f, 0.045f);
-		S.AutumnLeafColour = C(0.035f, 0.08f, 0.05f);
-		S.AutumnLeafColourLate = C(0.035f, 0.08f, 0.05f);
+		S.SpringLeafColour = PlantSpeciesC(0.14f, 0.28f, 0.05f);
+		S.SummerLeafColour = PlantSpeciesC(0.03f, 0.09f, 0.045f);
+		S.AutumnLeafColour = PlantSpeciesC(0.035f, 0.08f, 0.05f);
+		S.AutumnLeafColourLate = PlantSpeciesC(0.035f, 0.08f, 0.05f);
 		S.FruitSize = 0.05f;
 		S.FruitAspect = 2.6f;
 		S.FruitChance = 0.18f;
@@ -810,18 +810,18 @@ namespace
 		S.Bark.TileWidth = 0.22f;
 		S.Bark.TileHeight = 0.3f;
 		S.Bark.Depth = 2.4f;
-		S.Bark.RidgeColour = C(0.055f, 0.045f, 0.038f);
-		S.Bark.FurrowColour = C(0.01f, 0.009f, 0.008f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.055f, 0.045f, 0.038f);
+		S.Bark.FurrowColour = PlantSpeciesC(0.01f, 0.009f, 0.008f);
 		S.BudBreakDay = 116.f;
 		S.FullLeafDay = 140.f;
 		S.ColourStartDay = 292.f;
 		S.ColourFullDay = 315.f;
 		S.LeafDropStartDay = 302.f;
 		S.BareDay = 336.f;
-		S.SpringLeafColour = C(0.16f, 0.3f, 0.05f);
-		S.SummerLeafColour = C(0.03f, 0.09f, 0.02f);
-		S.AutumnLeafColour = C(0.055f, 0.1f, 0.025f);
-		S.AutumnLeafColourLate = C(0.1f, 0.12f, 0.03f);
+		S.SpringLeafColour = PlantSpeciesC(0.16f, 0.3f, 0.05f);
+		S.SummerLeafColour = PlantSpeciesC(0.03f, 0.09f, 0.02f);
+		S.AutumnLeafColour = PlantSpeciesC(0.055f, 0.1f, 0.025f);
+		S.AutumnLeafColourLate = PlantSpeciesC(0.1f, 0.12f, 0.03f);
 		S.LifeMedian = 90.f;
 		S.LifeSpread = 0.3f;
 		S.LifeMax = 160.f;
@@ -874,17 +874,17 @@ namespace
 		S.Bark.TileWidth = 0.15f;
 		S.Bark.TileHeight = 0.4f;
 		S.Bark.Depth = 0.6f;
-		S.Bark.RidgeColour = C(0.13f, 0.11f, 0.095f);
-		S.Bark.FurrowColour = C(0.05f, 0.04f, 0.035f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.13f, 0.11f, 0.095f);
+		S.Bark.FurrowColour = PlantSpeciesC(0.05f, 0.04f, 0.035f);
 		S.BudBreakDay = 112.f;
 		S.FullLeafDay = 135.f;
 		S.ColourStartDay = 268.f;
 		S.ColourFullDay = 292.f;
 		S.LeafDropStartDay = 285.f;
 		S.BareDay = 315.f;
-		S.SummerLeafColour = C(0.045f, 0.12f, 0.03f);
-		S.AutumnLeafColour = C(0.5f, 0.1f, 0.02f);
-		S.AutumnLeafColourLate = C(0.55f, 0.3f, 0.03f);
+		S.SummerLeafColour = PlantSpeciesC(0.045f, 0.12f, 0.03f);
+		S.AutumnLeafColour = PlantSpeciesC(0.5f, 0.1f, 0.02f);
+		S.AutumnLeafColourLate = PlantSpeciesC(0.55f, 0.3f, 0.03f);
 		S.FruitSize = 0.0095f;
 		S.FruitCluster = 14;
 		S.FruitChance = 0.45f;
@@ -892,9 +892,9 @@ namespace
 		S.FruitSetDay = 150.f;
 		S.FruitRipeDay = 240.f;
 		S.FruitFallDay = 385.f;
-		S.FruitUnripeColour = C(0.12f, 0.25f, 0.04f);
-		S.FruitGroundColour = C(0.6f, 0.13f, 0.012f);
-		S.FruitColour = C(0.6f, 0.13f, 0.012f);
+		S.FruitUnripeColour = PlantSpeciesC(0.12f, 0.25f, 0.04f);
+		S.FruitGroundColour = PlantSpeciesC(0.6f, 0.13f, 0.012f);
+		S.FruitColour = PlantSpeciesC(0.6f, 0.13f, 0.012f);
 		S.LifeMedian = 80.f;
 		S.LifeSpread = 0.3f;
 		S.LifeMax = 150.f;
@@ -950,18 +950,18 @@ namespace
 		S.Bark.TileWidth = 0.1f;
 		S.Bark.TileHeight = 0.3f;
 		S.Bark.Depth = 1.4f;
-		S.Bark.RidgeColour = C(0.075f, 0.062f, 0.05f);
-		S.Bark.FurrowColour = C(0.015f, 0.012f, 0.01f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.075f, 0.062f, 0.05f);
+		S.Bark.FurrowColour = PlantSpeciesC(0.015f, 0.012f, 0.01f);
 		S.BudBreakDay = 105.f;
 		S.FullLeafDay = 130.f;
 		S.ColourStartDay = 285.f;
 		S.ColourFullDay = 305.f;
 		S.LeafDropStartDay = 295.f;
 		S.BareDay = 335.f;
-		S.SpringLeafColour = C(0.13f, 0.22f, 0.09f);
-		S.SummerLeafColour = C(0.09f, 0.15f, 0.08f);
-		S.AutumnLeafColour = C(0.18f, 0.19f, 0.08f);
-		S.AutumnLeafColourLate = C(0.18f, 0.19f, 0.08f);
+		S.SpringLeafColour = PlantSpeciesC(0.13f, 0.22f, 0.09f);
+		S.SummerLeafColour = PlantSpeciesC(0.09f, 0.15f, 0.08f);
+		S.AutumnLeafColour = PlantSpeciesC(0.18f, 0.19f, 0.08f);
+		S.AutumnLeafColourLate = PlantSpeciesC(0.18f, 0.19f, 0.08f);
 		S.FruitSize = 0.008f;
 		S.FruitCluster = 6;
 		S.FruitChance = 0.85f;
@@ -969,9 +969,9 @@ namespace
 		S.FruitSetDay = 170.f;
 		S.FruitRipeDay = 245.f;
 		S.FruitFallDay = 420.f;
-		S.FruitUnripeColour = C(0.2f, 0.3f, 0.05f);
-		S.FruitGroundColour = C(0.9f, 0.22f, 0.008f);
-		S.FruitColour = C(0.9f, 0.22f, 0.008f);
+		S.FruitUnripeColour = PlantSpeciesC(0.2f, 0.3f, 0.05f);
+		S.FruitGroundColour = PlantSpeciesC(0.9f, 0.22f, 0.008f);
+		S.FruitColour = PlantSpeciesC(0.9f, 0.22f, 0.008f);
 		S.LifeMedian = 80.f;
 		S.LifeSpread = 0.3f;
 		S.LifeMax = 160.f;
@@ -1028,16 +1028,16 @@ namespace
 		S.Bark.TileWidth = 0.1f;
 		S.Bark.TileHeight = 0.4f;
 		S.Bark.Depth = 1.6f;
-		S.Bark.RidgeColour = C(0.14f, 0.06f, 0.032f);
-		S.Bark.FurrowColour = C(0.035f, 0.016f, 0.01f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.14f, 0.06f, 0.032f);
+		S.Bark.FurrowColour = PlantSpeciesC(0.035f, 0.016f, 0.01f);
 		S.BudBreakDay = 120.f;
 		S.FullLeafDay = 150.f;
 		S.ColourStartDay = 290.f;
 		S.ColourFullDay = 330.f;
-		S.SpringLeafColour = C(0.07f, 0.15f, 0.08f);
-		S.SummerLeafColour = C(0.035f, 0.09f, 0.07f);
-		S.AutumnLeafColour = C(0.035f, 0.06f, 0.04f);
-		S.AutumnLeafColourLate = C(0.035f, 0.06f, 0.04f);
+		S.SpringLeafColour = PlantSpeciesC(0.07f, 0.15f, 0.08f);
+		S.SummerLeafColour = PlantSpeciesC(0.035f, 0.09f, 0.07f);
+		S.AutumnLeafColour = PlantSpeciesC(0.035f, 0.06f, 0.04f);
+		S.AutumnLeafColourLate = PlantSpeciesC(0.035f, 0.06f, 0.04f);
 		S.FruitSize = 0.009f;
 		S.FruitCluster = 3;
 		S.FruitChance = 0.5f;
@@ -1045,9 +1045,9 @@ namespace
 		S.FruitSetDay = 120.f;
 		S.FruitRipeDay = 265.f;
 		S.FruitFallDay = 420.f;
-		S.FruitUnripeColour = C(0.05f, 0.15f, 0.04f);
-		S.FruitGroundColour = C(0.03f, 0.035f, 0.07f);
-		S.FruitColour = C(0.03f, 0.035f, 0.07f);
+		S.FruitUnripeColour = PlantSpeciesC(0.05f, 0.15f, 0.04f);
+		S.FruitGroundColour = PlantSpeciesC(0.03f, 0.035f, 0.07f);
+		S.FruitColour = PlantSpeciesC(0.03f, 0.035f, 0.07f);
 		S.LifeMedian = 120.f;
 		S.LifeSpread = 0.3f;
 		S.LifeMax = 300.f;
@@ -1100,21 +1100,21 @@ namespace
 		S.Bark.TileWidth = 0.2f;
 		S.Bark.TileHeight = 0.5f;
 		S.Bark.Depth = 0.8f;
-		S.Bark.RidgeColour = C(0.17f, 0.18f, 0.12f);
-		S.Bark.FurrowColour = C(0.06f, 0.06f, 0.04f);
+		S.Bark.RidgeColour = PlantSpeciesC(0.17f, 0.18f, 0.12f);
+		S.Bark.FurrowColour = PlantSpeciesC(0.06f, 0.06f, 0.04f);
 		S.Bark.DarkBaseRate = 0.25f;
 		S.Bark.DarkBaseMax = 3.f;
-		S.Bark.BaseRidgeColour = C(0.06f, 0.055f, 0.045f);
-		S.Bark.BaseFurrowColour = C(0.012f, 0.011f, 0.01f);
+		S.Bark.BaseRidgeColour = PlantSpeciesC(0.06f, 0.055f, 0.045f);
+		S.Bark.BaseFurrowColour = PlantSpeciesC(0.012f, 0.011f, 0.01f);
 		S.BudBreakDay = 114.f;
 		S.FullLeafDay = 138.f;
 		S.ColourStartDay = 270.f;
 		S.ColourFullDay = 294.f;
 		S.LeafDropStartDay = 282.f;
 		S.BareDay = 312.f;
-		S.SummerLeafColour = C(0.045f, 0.13f, 0.03f);
-		S.AutumnLeafColour = C(0.6f, 0.3f, 0.03f);
-		S.AutumnLeafColourLate = C(0.62f, 0.45f, 0.04f);
+		S.SummerLeafColour = PlantSpeciesC(0.045f, 0.13f, 0.03f);
+		S.AutumnLeafColour = PlantSpeciesC(0.6f, 0.3f, 0.03f);
+		S.AutumnLeafColourLate = PlantSpeciesC(0.62f, 0.45f, 0.04f);
 		S.LifeMedian = 90.f;
 		S.LifeSpread = 0.3f;
 		S.LifeMax = 200.f;
@@ -1146,43 +1146,43 @@ namespace
 		if (N == TEXT("PyramidalPoplar"))
 		{
 			// a male clone: dark crimson catkins before the leaves, then greyish and shed
-			Catkin(84.f, 100.f, 118.f, 0.1f, 0.13f, 2, C(0.3f, 0.015f, 0.025f), C(0.25f, 0.13f, 0.05f), 0.5f);
+			Catkin(84.f, 100.f, 118.f, 0.1f, 0.13f, 2, PlantSpeciesC(0.3f, 0.015f, 0.025f), PlantSpeciesC(0.25f, 0.13f, 0.05f), 0.5f);
 			B.Chance = 0.8f; B.PerTwig = 4; B.MinAge = 4.f;
 		}
 		else if (N == TEXT("BlackPoplar"))
 		{
-			Catkin(86.f, 102.f, 122.f, 0.1f, 0.13f, 2, C(0.3f, 0.02f, 0.025f), C(0.22f, 0.14f, 0.05f), 0.5f);
+			Catkin(86.f, 102.f, 122.f, 0.1f, 0.13f, 2, PlantSpeciesC(0.3f, 0.02f, 0.025f), PlantSpeciesC(0.22f, 0.14f, 0.05f), 0.5f);
 			B.Chance = 0.8f; B.PerTwig = 4; B.MinAge = 6.f;
 		}
 		else if (N == TEXT("Aspen"))
 		{
 			// silky grey-purple tassels in March and April, long before it leafs
-			Catkin(70.f, 90.f, 112.f, 0.09f, 0.14f, 2, C(0.3f, 0.17f, 0.17f), C(0.35f, 0.3f, 0.22f), 0.45f);
+			Catkin(70.f, 90.f, 112.f, 0.09f, 0.14f, 2, PlantSpeciesC(0.3f, 0.17f, 0.17f), PlantSpeciesC(0.35f, 0.3f, 0.22f), 0.45f);
 			B.Chance = 0.8f; B.PerTwig = 4; B.MinAge = 8.f;
 		}
 		else if (N == TEXT("BlackAlder"))
 		{
 			// the first spring flowers: long purple-brown catkins in March, yellowing as the pollen goes
-			Catkin(52.f, 76.f, 104.f, 0.07f, 0.12f, 3, C(0.09f, 0.02f, 0.03f), C(0.4f, 0.28f, 0.06f), 0.55f);
+			Catkin(52.f, 76.f, 104.f, 0.07f, 0.12f, 3, PlantSpeciesC(0.09f, 0.02f, 0.03f), PlantSpeciesC(0.4f, 0.28f, 0.06f), 0.55f);
 			B.Chance = 0.8f; B.PerTwig = 4; B.MinAge = 4.f;
 		}
 		else if (N == TEXT("SilverBirch") || N == TEXT("DownyBirch") || N == TEXT("WeepingBirch") || N == TEXT("StoneBirch"))
 		{
 			// male catkins lengthen and turn pollen-yellow as the leaves unfold
-			Catkin(102.f, 118.f, 140.f, 0.085f, 0.1f, 3, C(0.42f, 0.28f, 0.05f), C(0.12f, 0.08f, 0.03f), 0.4f);
+			Catkin(102.f, 118.f, 140.f, 0.085f, 0.1f, 3, PlantSpeciesC(0.42f, 0.28f, 0.05f), PlantSpeciesC(0.12f, 0.08f, 0.03f), 0.4f);
 			B.Chance = 0.7f; B.PerTwig = 4; B.MinAge = 5.f;
 			if (N == TEXT("DownyBirch")) { B.StartDay = 106.f; B.PeakDay = 122.f; B.EndDay = 144.f; }
 			if (N == TEXT("StoneBirch")) { B.StartDay = 112.f; B.PeakDay = 128.f; B.EndDay = 150.f; B.Size = 0.065f; }
 		}
 		else if (N == TEXT("DwarfBirch"))
 		{
-			Catkin(122.f, 138.f, 158.f, 0.025f, 0.12f, 2, C(0.22f, 0.12f, 0.03f), C(0.08f, 0.05f, 0.02f), 0.2f);
+			Catkin(122.f, 138.f, 158.f, 0.025f, 0.12f, 2, PlantSpeciesC(0.22f, 0.12f, 0.03f), PlantSpeciesC(0.08f, 0.05f, 0.02f), 0.2f);
 			B.Chance = 0.5f; B.PerTwig = 2; B.MinAge = 3.f;
 		}
 		else if (N == TEXT("SwampWhiteOak"))
 		{
 			// slender yellow-green catkins hanging as the leaves unfold
-			Catkin(120.f, 133.f, 152.f, 0.09f, 0.11f, 4, C(0.6f, 0.58f, 0.08f), C(0.22f, 0.17f, 0.05f), 0.3f);
+			Catkin(120.f, 133.f, 152.f, 0.09f, 0.11f, 4, PlantSpeciesC(0.6f, 0.58f, 0.08f), PlantSpeciesC(0.22f, 0.17f, 0.05f), 0.3f);
 			B.Chance = 0.4f; B.PerTwig = 3; B.MinAge = 15.f;
 		}
 		else if (N == TEXT("Apple"))
@@ -1191,7 +1191,7 @@ namespace
 			B.StartDay = 118.f; B.PeakDay = 134.f; B.EndDay = 154.f;
 			B.Size = 0.05f; B.PerCluster = 6; B.Petals = 5; B.Spread = 1.5f;
 			B.Chance = 0.9f; B.PerTwig = 3; B.MinAge = 3.f;
-			B.FreshColour = C(0.93f, 0.78f, 0.8f); B.CentreColour = C(0.75f, 0.52f, 0.04f); B.AgedColour = C(0.55f, 0.42f, 0.34f);
+			B.FreshColour = PlantSpeciesC(0.93f, 0.78f, 0.8f); B.CentreColour = PlantSpeciesC(0.75f, 0.52f, 0.04f); B.AgedColour = PlantSpeciesC(0.55f, 0.42f, 0.34f);
 			B.Lift = 0.03f; B.FarTint = 0.55f;
 		}
 		else if (N == TEXT("Rowan"))
@@ -1201,7 +1201,7 @@ namespace
 			B.StartDay = 136.f; B.PeakDay = 150.f; B.EndDay = 170.f;
 			B.Size = 0.022f; B.PerCluster = 16; B.Petals = 5; B.Spread = 5.5f; B.Lift = 0.1f;
 			B.Chance = 0.8f; B.PerTwig = 3; B.MinAge = 4.f;
-			B.FreshColour = C(0.9f, 0.82f, 0.62f); B.CentreColour = C(0.6f, 0.55f, 0.15f); B.AgedColour = C(0.55f, 0.45f, 0.3f);
+			B.FreshColour = PlantSpeciesC(0.9f, 0.82f, 0.62f); B.CentreColour = PlantSpeciesC(0.6f, 0.55f, 0.15f); B.AgedColour = PlantSpeciesC(0.55f, 0.45f, 0.3f);
 			B.FarTint = 0.45f;
 		}
 		else if (N == TEXT("Maple"))
@@ -1211,7 +1211,7 @@ namespace
 			B.StartDay = 108.f; B.PeakDay = 120.f; B.EndDay = 138.f;
 			B.Size = 0.02f; B.PerCluster = 12; B.Petals = 5; B.Spread = 4.5f; B.Lift = 0.09f;
 			B.Chance = 0.5f; B.PerTwig = 2; B.MinAge = 10.f;
-			B.FreshColour = C(0.8f, 0.72f, 0.07f); B.CentreColour = C(0.5f, 0.4f, 0.05f); B.AgedColour = C(0.5f, 0.55f, 0.35f);
+			B.FreshColour = PlantSpeciesC(0.8f, 0.72f, 0.07f); B.CentreColour = PlantSpeciesC(0.5f, 0.4f, 0.05f); B.AgedColour = PlantSpeciesC(0.5f, 0.55f, 0.35f);
 			B.FarTint = 0.4f;
 		}
 		else if (N == TEXT("SeaBuckthorn"))
@@ -1221,7 +1221,7 @@ namespace
 			B.StartDay = 96.f; B.PeakDay = 108.f; B.EndDay = 126.f;
 			B.Size = 0.011f; B.PerCluster = 6; B.Petals = 4; B.Spread = 3.f; B.Lift = 0.02f;
 			B.Chance = 0.5f; B.PerTwig = 3; B.MinAge = 3.f;
-			B.FreshColour = C(0.4f, 0.4f, 0.1f); B.CentreColour = C(0.5f, 0.4f, 0.05f); B.AgedColour = C(0.6f, 0.5f, 0.35f);
+			B.FreshColour = PlantSpeciesC(0.4f, 0.4f, 0.1f); B.CentreColour = PlantSpeciesC(0.5f, 0.4f, 0.05f); B.AgedColour = PlantSpeciesC(0.6f, 0.5f, 0.35f);
 			B.FarTint = 0.15f;
 		}
 		else if (N == TEXT("ScotsPine") || N == TEXT("DunePine"))
@@ -1231,7 +1231,7 @@ namespace
 			B.StartDay = 138.f; B.PeakDay = 150.f; B.EndDay = 168.f;
 			B.Size = 0.032f; B.Thickness = 0.45f; B.PerCluster = 12; B.Lift = 0.08f;
 			B.Chance = 0.8f; B.PerTwig = 2; B.MinAge = 10.f;
-			B.FreshColour = C(0.85f, 0.65f, 0.05f); B.AgedColour = C(0.2f, 0.12f, 0.03f);
+			B.FreshColour = PlantSpeciesC(0.85f, 0.65f, 0.05f); B.AgedColour = PlantSpeciesC(0.2f, 0.12f, 0.03f);
 			B.FarTint = 0.3f;
 		}
 		else if (N == TEXT("NorwaySpruce"))
@@ -1241,7 +1241,7 @@ namespace
 			B.StartDay = 126.f; B.PeakDay = 138.f; B.EndDay = 160.f;
 			B.Size = 0.07f; B.Thickness = 0.45f; B.PerCluster = 1; B.Lift = 0.12f;
 			B.Chance = 0.8f; B.PerTwig = 1; B.MinAge = 20.f;
-			B.FreshColour = C(0.55f, 0.025f, 0.04f); B.AgedColour = C(0.14f, 0.1f, 0.03f);
+			B.FreshColour = PlantSpeciesC(0.55f, 0.025f, 0.04f); B.AgedColour = PlantSpeciesC(0.14f, 0.1f, 0.03f);
 			B.FarTint = 0.3f;
 		}
 		else if (N == TEXT("Juniper"))
@@ -1250,7 +1250,7 @@ namespace
 			B.StartDay = 110.f; B.PeakDay = 124.f; B.EndDay = 142.f;
 			B.Size = 0.011f; B.Thickness = 0.5f; B.PerCluster = 6; B.Lift = 0.04f;
 			B.Chance = 0.4f; B.PerTwig = 2; B.MinAge = 4.f;
-			B.FreshColour = C(0.5f, 0.4f, 0.04f); B.AgedColour = C(0.2f, 0.14f, 0.04f);
+			B.FreshColour = PlantSpeciesC(0.5f, 0.4f, 0.04f); B.AgedColour = PlantSpeciesC(0.2f, 0.14f, 0.04f);
 			B.FarTint = 0.1f;
 		}
 	}

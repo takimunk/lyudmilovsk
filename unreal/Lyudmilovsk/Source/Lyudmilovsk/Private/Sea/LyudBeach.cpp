@@ -1089,7 +1089,7 @@ void ULyudBeach::UpdateRace(AHeroCharacter& Hero, ALyudSea& Sea, float Dt)
 	In.bSwimming = Swim && Swim->IsSwimming();
 	In.bAshore = !In.bSwimming && Move && Move->IsMovingOnGround();
 	In.ToBuoyM = FVector::Dist2D(Hero.GetActorLocation(), Posts[RacePost].Buoy) / 100.0;
-	const ERaceEvent Event = RaceStep(Race, In, Dt);
+	const LyudBeach::ERaceEvent Event = RaceStep(Race, In, Dt);
 	RaceState = static_cast<uint8>(Race.State);
 	RaceSeconds = static_cast<float>(Race.Seconds);
 	RaceReadyFor = static_cast<float>(Race.ReadyFor);
@@ -1102,14 +1102,14 @@ void ULyudBeach::UpdateRace(AHeroCharacter& Hero, ALyudSea& Sea, float Dt)
 	UpdateRivals(Sea);
 	switch (Event)
 	{
-	case ERaceEvent::Started:
+	case LyudBeach::ERaceEvent::Started:
 		Say(LyudText::Get(TEXT("beach.race.go")), 4.f);
 		break;
-	case ERaceEvent::Turned:
+	case LyudBeach::ERaceEvent::Turned:
 		Play(TEXT("fish_splash"), Posts[RacePost].Buoy);
 		Say(LyudText::Get(TEXT("beach.race.turn")), 4.f);
 		break;
-	case ERaceEvent::GaveUp:
+	case LyudBeach::ERaceEvent::GaveUp:
 		Say(LyudText::Get(TEXT("beach.race.gave_up")));
 		HideRivals();
 		if (Hud.IsValid())
@@ -1118,7 +1118,7 @@ void ULyudBeach::UpdateRace(AHeroCharacter& Hero, ALyudSea& Sea, float Dt)
 		}
 		RaceState = static_cast<uint8>(ERace::Idle);
 		break;
-	case ERaceEvent::Finished:
+	case LyudBeach::ERaceEvent::Finished:
 	{
 		Play(TEXT("whistle_short"), Posts[RacePost].At);
 		ULyudBeachBook* Book = ULyudBeachBook::Get(this);

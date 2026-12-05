@@ -12,7 +12,7 @@ namespace
 	TAutoConsoleVariable<int32> CVarNavStrip(TEXT("lyud.NavStrip"), 1,
 		TEXT("1: game worlds free the static meshes' navigation collision (nothing uses Unreal navigation); 0: keep it."));
 
-	void Strip(UStaticMesh* Mesh)
+	void NavStripStrip(UStaticMesh* Mesh)
 	{
 		if (Mesh && Mesh->GetNavCollision())
 		{
@@ -33,7 +33,7 @@ int32 ULyudNavStripSubsystem::StripAll()
 	{
 		if (It->GetNavCollision())
 		{
-			Strip(*It);
+			NavStripStrip(*It);
 			N++;
 		}
 	}
@@ -54,7 +54,7 @@ void ULyudNavStripSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		if (CVarNavStrip.GetValueOnGameThread() != 0)
 		{
-			Strip(Cast<UStaticMesh>(Asset));
+			NavStripStrip(Cast<UStaticMesh>(Asset));
 		}
 	});
 }

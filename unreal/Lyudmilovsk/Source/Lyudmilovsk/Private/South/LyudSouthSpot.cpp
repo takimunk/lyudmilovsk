@@ -30,7 +30,7 @@ namespace
 	/** A viewer lets go when the looker has stepped this far beyond its reach, cm. */
 	constexpr float ViewerLetGo = 70.f;
 
-	bool ClaimNearest(const ALyudSouthSpot* Spot, float Dist)
+	bool SouthSpotClaimNearest(const ALyudSouthSpot* Spot, float Dist)
 	{
 		const UWorld* World = Spot ? Spot->GetWorld() : nullptr;
 		if (!GSpotClaims.Contains(World))
@@ -262,7 +262,7 @@ void ALyudSouthSpot::Tick(float DeltaTime)
 		return;
 	}
 	const bool bClose = Dist < Reach && FMath::Abs(Feet.Z - Here.Z) < 160.0;
-	bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && ClaimNearest(this, Dist);
+	bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && SouthSpotClaimNearest(this, Dist);
 	// a door in view takes E (the bird hide's): no seat offered then, or one press opens it and sits him down
 	if (const ULyudDoorSubsystem* Doors = bMine ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
 	{

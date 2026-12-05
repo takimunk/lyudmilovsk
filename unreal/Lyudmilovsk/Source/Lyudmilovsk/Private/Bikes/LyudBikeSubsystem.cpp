@@ -27,7 +27,7 @@ namespace
 
 	namespace LPB = LyudPeople;
 
-	FVector BikeJsonVec(const TArray<TSharedPtr<FJsonValue>>& A)
+	FVector BikeSubsystemJsonVec(const TArray<TSharedPtr<FJsonValue>>& A)
 	{
 		return FVector(A.Num() > 0 ? A[0]->AsNumber() : 0.0, A.Num() > 1 ? A[1]->AsNumber() : 0.0, A.Num() > 2 ? A[2]->AsNumber() : 0.0);
 	}
@@ -138,7 +138,7 @@ void ULyudBikeSubsystem::SpawnFromData()
 	TArray<FLinearColor> Paints;
 	for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("paints")))
 	{
-		const FVector C = BikeJsonVec(V->AsArray());
+		const FVector C = BikeSubsystemJsonVec(V->AsArray());
 		Paints.Add(FLinearColor(FColor((uint8)C.X, (uint8)C.Y, (uint8)C.Z)));
 	}
 	if (Paints.Num() == 0)
@@ -150,7 +150,7 @@ void ULyudBikeSubsystem::SpawnFromData()
 	for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("bikes")))
 	{
 		const TSharedPtr<FJsonObject> O = V->AsObject();
-		FVector At = BikeJsonVec(O->GetArrayField(TEXT("at"))) * 100.0;
+		FVector At = BikeSubsystemJsonVec(O->GetArrayField(TEXT("at"))) * 100.0;
 		// the ground: the highest level surface under the point, from high above (the valley is ~36 m below the club)
 		float Z = 0.f;
 		bool bGround = false;
@@ -209,7 +209,7 @@ void ULyudBikeSubsystem::SpawnFromData()
 		const TArray<TSharedPtr<FJsonValue>>& Path = Floors[0]->AsObject()->GetArrayField(TEXT("path"));
 		if (Path.Num() >= 4)
 		{
-			Lobbies.Add(S->GetStringField(TEXT("id")), { BikeJsonVec(*Street) * 100.0, BikeJsonVec(Path[3]->AsArray()) * 100.0 });
+			Lobbies.Add(S->GetStringField(TEXT("id")), { BikeSubsystemJsonVec(*Street) * 100.0, BikeSubsystemJsonVec(Path[3]->AsArray()) * 100.0 });
 		}
 	}
 	for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("entrances")))

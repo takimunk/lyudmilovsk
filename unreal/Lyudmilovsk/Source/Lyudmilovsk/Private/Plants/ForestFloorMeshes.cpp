@@ -12,7 +12,7 @@ using namespace ForestFloorMeshes;
 namespace
 {
 	using PlantModel::Hash01;
-	const FVector3f Up(0.f, 0.f, 1.f);
+	const FVector3f ForestFloorMeshesUp(0.f, 0.f, 1.f);
 
 	/** Smooth value noise in 3D, -1..1 (stones, cushions). */
 	float Noise3(uint32 Seed, const FVector3f& P)
@@ -40,9 +40,9 @@ namespace
 		return Sum / Norm;
 	}
 
-	FVector3f AnyPerp(const FVector3f& D)
+	FVector3f ForestFloorMeshesAnyPerp(const FVector3f& D)
 	{
-		return FVector3f::CrossProduct(FMath::Abs(D.Z) < 0.9f ? Up : FVector3f(1.f, 0.f, 0.f), D).GetSafeNormal();
+		return FVector3f::CrossProduct(FMath::Abs(D.Z) < 0.9f ? ForestFloorMeshesUp : FVector3f(1.f, 0.f, 0.f), D).GetSafeNormal();
 	}
 
 	FVector4f Col(float Bare, float Part) { return FVector4f(Bare, Part, 0.f, 1.f); }
@@ -51,12 +51,12 @@ namespace
 	 * A tube along P (cm) with radii R, ring frames by parallel transport. UVs in metres (U round the girth at that
 	 * ring, V along). Caps: a jagged broken end of bare wood at the start and/or the end.
 	 */
-	void Tube(FGeom& G, const TArray<FVector3f>& P, const TArray<float>& R, int32 Sides, float Part, uint32 Seed, bool bCap0, bool bCap1, float Jag = 0.35f)
+	void ForestFloorMeshesTube(FGeom& G, const TArray<FVector3f>& P, const TArray<float>& R, int32 Sides, float Part, uint32 Seed, bool bCap0, bool bCap1, float Jag = 0.35f)
 	{
 		const int32 N = P.Num();
 		if (N < 2) return;
 		FVector3f Dir = (P[1] - P[0]).GetSafeNormal();
-		FVector3f Nf = AnyPerp(Dir);
+		FVector3f Nf = ForestFloorMeshesAnyPerp(Dir);
 		TArray<FVector3f> Ds, Ns;
 		float Arc = 0.f;
 		const int32 Base = G.Pos.Num();
@@ -66,7 +66,7 @@ namespace
 			{
 				Arc += FVector3f::Dist(P[I], P[I - 1]);
 				Dir = (P[FMath::Min(I + 1, N - 1)] - P[I - 1]).GetSafeNormal(UE_SMALL_NUMBER, Dir);
-				Nf = (Nf - Dir * FVector3f::DotProduct(Nf, Dir)).GetSafeNormal(UE_SMALL_NUMBER, AnyPerp(Dir));
+				Nf = (Nf - Dir * FVector3f::DotProduct(Nf, Dir)).GetSafeNormal(UE_SMALL_NUMBER, ForestFloorMeshesAnyPerp(Dir));
 			}
 			Ds.Add(Dir); Ns.Add(Nf);
 			const FVector3f Bf = FVector3f::CrossProduct(Dir, Nf);
@@ -122,8 +122,8 @@ namespace
 		}
 		for (int32 I = First; I < G.Nrm.Num(); I++)
 		{
-			G.Nrm[I] = G.Nrm[I].GetSafeNormal(UE_SMALL_NUMBER, Up);
-			G.Tan[I] = AnyPerp(G.Nrm[I]);
+			G.Nrm[I] = G.Nrm[I].GetSafeNormal(UE_SMALL_NUMBER, ForestFloorMeshesUp);
+			G.Tan[I] = ForestFloorMeshesAnyPerp(G.Nrm[I]);
 		}
 	}
 
@@ -156,7 +156,7 @@ namespace
 		const int32 Base = G.Pos.Num();
 		for (const FVector3f& P : V)
 		{
-			G.Add(P, P, AnyPerp(P), FVector2f(P.X, P.Y) * 0.5f, Col(0.f, Part));
+			G.Add(P, P, ForestFloorMeshesAnyPerp(P), FVector2f(P.X, P.Y) * 0.5f, Col(0.f, Part));
 		}
 		// the icosahedron's faces wind clockwise seen from outside; Unreal's front faces are the other way round
 		for (const FIntVector3& Tr : F) G.Tris.Add(FIntVector3(Base + Tr.X, Base + Tr.Z, Base + Tr.Y));
@@ -183,7 +183,7 @@ namespace
 	{
 		TArray<FVector3f> P;
 		FVector3f D = Dir, At = From;
-		const FVector3f Side = AnyPerp(Dir);
+		const FVector3f Side = ForestFloorMeshesAnyPerp(Dir);
 		P.Add(At);
 		for (int32 I = 1; I <= Steps; I++)
 		{
@@ -244,19 +244,19 @@ FGeom ForestFloorMeshes::Stick(uint32 Seed, float Length, float Radius, int32 Fo
 		R.Add(Radius * (1.f - 0.45f * T));
 		P[I].Z = R.Last() * 0.85f + Radius * 0.6f * FMath::Sin(PI * T) * Hash01(Seed, 4);
 	}
-	Tube(G, P, R, Sides, Hash01(Seed, 5), Seed, true, true);
+	ForestFloorMeshesTube(G, P, R, Sides, Hash01(Seed, 5), Seed, true, true);
 	for (int32 F = 0; F < Forks; F++)
 	{
 		const float T = 0.2f + 0.6f * Hash01(Seed, F, 6);
 		const int32 I = FMath::Clamp(FMath::FloorToInt(T * (P.Num() - 1)), 0, P.Num() - 2);
 		const FVector3f Along = (P[I + 1] - P[I]).GetSafeNormal();
 		const float Side = Hash01(Seed, F, 7) < 0.5f ? -1.f : 1.f;
-		const FVector3f Out = (Along * 0.7f + FVector3f::CrossProduct(Up, Along) * Side + Up * (0.2f + 0.5f * Hash01(Seed, F, 8))).GetSafeNormal();
+		const FVector3f Out = (Along * 0.7f + FVector3f::CrossProduct(ForestFloorMeshesUp, Along) * Side + ForestFloorMeshesUp * (0.2f + 0.5f * Hash01(Seed, F, 8))).GetSafeNormal();
 		const float L = Length * (0.12f + 0.2f * Hash01(Seed, F, 9));
 		const float R0 = R[I] * 0.55f;
 		TArray<FVector3f> Q = Bent(P[I] - Out * (R[I] * 0.3f), Out, L, 3, Seed, 100 + F, 0.4f, 0.15f);
 		TArray<float> Rq = { R0, R0 * 0.8f, R0 * 0.6f, R0 * 0.45f };
-		Tube(G, Q, Rq, FMath::Max(3, Sides - 2), Hash01(Seed, F, 10), Seed + F, false, true);
+		ForestFloorMeshesTube(G, Q, Rq, FMath::Max(3, Sides - 2), Hash01(Seed, F, 10), Seed + F, false, true);
 	}
 	SkyMask(G);
 	return G;
@@ -275,7 +275,7 @@ FGeom ForestFloorMeshes::Log(uint32 Seed, float Length, float Radius)
 		R.Add(Radius * (1.f - 0.3f * T) * (1.f + 0.05f * (Hash01(Seed, I, 1) - 0.5f)));
 		P.Add(FVector3f((T - 0.5f) * Length, (Hash01(Seed, I, 2) - 0.5f) * Radius * 0.15f, R.Last() * (0.6f - 0.12f * FMath::Sin(PI * T))));
 	}
-	Tube(G, P, R, 12, Hash01(Seed, 3), Seed, true, true, 0.5f);
+	ForestFloorMeshesTube(G, P, R, 12, Hash01(Seed, 3), Seed, true, true, 0.5f);
 	// stubs of its limbs, broken off short
 	const int32 Stubs = 2 + (int32)(Hash01(Seed, 4) * 4.f);
 	for (int32 K = 0; K < Stubs; K++)
@@ -288,7 +288,7 @@ FGeom ForestFloorMeshes::Log(uint32 Seed, float Length, float Radius)
 		const float L = R[I] * (0.4f + 1.4f * Hash01(Seed, K, 8));
 		TArray<FVector3f> Q = { P[I] + Out * (R[I] * 0.3f), P[I] + Out * (R[I] * 0.9f + L) };
 		TArray<float> Rq = { Rs, Rs * 0.75f };
-		Tube(G, Q, Rq, 6, Hash01(Seed, K, 9), Seed + K, false, true);
+		ForestFloorMeshesTube(G, Q, Rq, 6, Hash01(Seed, K, 9), Seed + K, false, true);
 	}
 	SkyMask(G);
 	return G;
@@ -328,13 +328,13 @@ FGeom ForestFloorMeshes::Stump(uint32 Seed, float Radius, float Height)
 	}
 	FaceNormals(G, Base);
 	// the top: weathered and cracked, sunk in the middle where it rots, a jagged rim of sound wood
-	const int32 C0 = G.Add(FVector3f(0.f, 0.f, Height - Radius * 0.12f), Up, FVector3f(1.f, 0.f, 0.f), FVector2f(0.f, 0.f), Col(1.f, Part));
+	const int32 C0 = G.Add(FVector3f(0.f, 0.f, Height - Radius * 0.12f), ForestFloorMeshesUp, FVector3f(1.f, 0.f, 0.f), FVector2f(0.f, 0.f), Col(1.f, Part));
 	for (int32 S = 0; S <= Sides; S++)
 	{
 		const float A = 2.f * PI * (S % Sides) / Sides;
 		const float Rr = RadiusAt(Height, A) * 0.98f;
 		const float Z = Height + (S % Sides ? Radius * 0.25f * (Hash01(Seed, S, 4) - 0.4f) * Hash01(Seed, 5) : 0.f);
-		G.Add(FVector3f(FMath::Cos(A) * Rr, FMath::Sin(A) * Rr, FMath::Min(Z, Height)), (Up * 2.f + FVector3f(FMath::Cos(A), FMath::Sin(A), 0.f)).GetSafeNormal(),
+		G.Add(FVector3f(FMath::Cos(A) * Rr, FMath::Sin(A) * Rr, FMath::Min(Z, Height)), (ForestFloorMeshesUp * 2.f + FVector3f(FMath::Cos(A), FMath::Sin(A), 0.f)).GetSafeNormal(),
 		      FVector3f(1.f, 0.f, 0.f), FVector2f(FMath::Cos(A), FMath::Sin(A)) * Rr * 0.01f, Col(1.f, Part));
 		if (S > 0) G.Tris.Add(FIntVector3(C0, C0 + S + 1, C0 + S));
 	}
@@ -461,7 +461,7 @@ FGeom ForestFloorMeshes::Roots(uint32 Seed, float TrunkR, int32 Count)
 			const float Z = R.Last() * (0.35f - 0.95f * T) + TrunkR * 0.25f * (1.f - T) * (1.f - T);
 			P.Add(Out * (TrunkR * 0.6f + L * T) + Side * Wander + FVector3f(0.f, 0.f, Z));
 		}
-		Tube(G, P, R, 7, Hash01(Seed, K, 5), Seed + K, false, false);
+		ForestFloorMeshesTube(G, P, R, 7, Hash01(Seed, K, 5), Seed + K, false, false);
 	}
 	SkyMask(G);
 	return G;
@@ -543,9 +543,9 @@ UStaticMesh* ForestFloorMeshes::Build(UObject* Outer, FName Name, const TArray<c
 			const FVertexID V = MD.CreateVertex();
 			VPos[V] = D.Pos[I].ContainsNaN() ? FVector3f::ZeroVector : D.Pos[I];
 			const FVertexInstanceID VI = MD.CreateVertexInstance(V);
-			const FVector3f N = D.Nrm[I].GetSafeNormal(UE_SMALL_NUMBER, Up);
+			const FVector3f N = D.Nrm[I].GetSafeNormal(UE_SMALL_NUMBER, ForestFloorMeshesUp);
 			FVector3f T = (D.Tan[I] - N * FVector3f::DotProduct(D.Tan[I], N)).GetSafeNormal();
-			if (T.IsNearlyZero()) T = AnyPerp(N);
+			if (T.IsNearlyZero()) T = ForestFloorMeshesAnyPerp(N);
 			VNrm[VI] = N; VTan[VI] = T; VSign[VI] = 1.f;
 			VUV.Set(VI, 0, D.UV[I]);
 			VCol[VI] = D.Col[I];
