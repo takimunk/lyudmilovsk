@@ -617,7 +617,10 @@ for k, p in enumerate(LAYOUT.get("grow_lights", [])):
 # The blades turn with LyudSpinComponent, a RotatingMovementComponent that stops moving them while they are off screen
 # and catches the angle up when they are seen again (with ~60 spinners counting the distance chunks, the stock component
 # cost about 0.4 ms a frame on Low). The stock class stays as a fallback for a build without the game module.
-SPIN_CLASS = unreal.load_class(None, "/Script/Lyudmilovsk.LyudSpinComponent") or unreal.RotatingMovementComponent
+try:
+    SPIN_CLASS = unreal.load_class(None, "/Script/Lyudmilovsk.LyudSpinComponent") or unreal.RotatingMovementComponent
+except Exception:
+    SPIN_CLASS = unreal.RotatingMovementComponent
 
 
 def spinner_flags(comp):
@@ -628,9 +631,12 @@ def spinner_flags(comp):
         comp.set_editor_property("can_ever_affect_navigation", False)
     except Exception as e:      # LyudSpinComponent clears it again at BeginPlay, so the build need not stop here
         log("could not take %s out of navigation: %s" % (comp.get_name(), e))
-    comp.set_editor_property("affect_distance_field_lighting", False)
-    comp.set_editor_property("affect_dynamic_indirect_lighting", False)
-    comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    try:
+        comp.set_editor_property("affect_distance_field_lighting", False)
+        comp.set_editor_property("affect_dynamic_indirect_lighting", False)
+        comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    except Exception as e:      # a root that is no primitive: the blades still turn
+        log("could not set the spinner flags on %s: %s" % (comp.get_name(), e))
 
 
 def add_rotation(actor, yaw_rate, pitch_rate=0.0):
