@@ -142,16 +142,18 @@ void ULyudHandOff::NpcGives(AActor* Body, FName Item)
 	G.Item = Item;
 }
 
-void ULyudHandOff::HeroGives(AActor* Body, FName Item)
+bool ULyudHandOff::HeroGives(AActor* Body, FName Item, bool bReachIfDropped)
 {
 	if (Item.IsNone() || Gives.Num() >= 4)
 	{
-		return;
+		return false;
 	}
 	FGive& G = Gives.AddDefaulted_GetRef();
 	G.Body = Body;
 	G.Item = Item;
 	G.bHeroGives = true;
+	G.bReachIfDropped = bReachIfDropped;
+	return true;
 }
 
 void ULyudHandOff::ShowChange(AActor* Server, const FVector& Where, int32 Count)
@@ -204,6 +206,15 @@ void ULyudHandOff::EndFront()
 	if (G.bHeroGives && Reach)
 	{
 		Reach->ClearHold(this);
+	}
+	if (G.bHeroGives && G.bReachIfDropped && !G.bTheyReached && Hero)
+	{
+		// given up before their hand came for it: they still put a hand out toward him
+		ANpcBody* Npc = Cast<ANpcBody>(G.Body.Get());
+		if (Npc && !Npc->IsHidden() && FVector::Dist2D(Npc->GetActorLocation(), Hero->GetActorLocation()) < 2.0 * LyudHandOffImpl::NearCm)
+		{
+			Npc->ReachToward(Hero->GetActorLocation(), 1.1f);
+		}
 	}
 	Gives.RemoveAt(0);
 }
@@ -412,6 +423,7 @@ void ULyudHandOff::TickHeroGives(FGive& G, AHeroCharacter* Hero, float DeltaTime
 			{
 				Npc->ReachToward(Hero->GetActorLocation(), LyudHandOffImpl::HeroHoldOut + LyudHandOffImpl::PassTime + LyudHandOffImpl::KeepFor);
 			}
+			G.bTheyReached = true;
 			G.T = 0.f;
 		}
 		if (!Prop)

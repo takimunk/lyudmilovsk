@@ -33,8 +33,10 @@ public:
 
 	/** Body gives Item to the hero (Body: the person's drawn body). */
 	void NpcGives(AActor* Body, FName Item);
-	/** The hero gives Item to Body; null: whoever he is talking to now (UNpcDialogueSubsystem::TalkingTo), looked up a moment later. */
-	void HeroGives(AActor* Body, FName Item);
+	/** The hero gives Item to Body; null: whoever he is talking to now (UNpcDialogueSubsystem::TalkingTo), looked up a moment later.
+	 *  bReachIfDropped: if the hand-off is given up before their hand came for it (he busy too long, no look for the thing),
+	 *  Body still puts a hand out toward him (ANpcBody::ReachToward). False: not taken (no item, too many queued). */
+	bool HeroGives(AActor* Body, FName Item, bool bReachIfDropped = false);
 	/** Coins (up to 3 shown) put on the counter at Where by Server's hand, a moment after he paid. */
 	void ShowChange(AActor* Server, const FVector& Where, int32 Count);
 
@@ -55,6 +57,9 @@ private:
 		TWeakObjectPtr<AActor> Prop;
 		FName Item;
 		bool bHeroGives = false;
+		/** HeroGives: their plain reach if it is given up before their hand came for it; set once it did. */
+		bool bReachIfDropped = false;
+		bool bTheyReached = false;
 		/** 0 waiting for the hero's hand, then the steps of the hand-off (Tick). */
 		int32 Phase = 0;
 		float T = 0.f;

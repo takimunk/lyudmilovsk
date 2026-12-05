@@ -1167,9 +1167,10 @@ static void ReachForGift(const UObject* Ctx, int32 PersonId, FName Item)
 	const APawn* Hero = UGameplayStatics::GetPlayerPawn(Ctx, 0);
 	if (Body && Hero)
 	{
-		if (ULyudHandOff* HandOff = ULyudHandOff::Get(Ctx))
+		// (the hand-off falls back to the plain reach itself if it is given up before their hand came for it)
+		ULyudHandOff* HandOff = ULyudHandOff::Get(Ctx);
+		if (HandOff && HandOff->HeroGives(Body, Item, true))
 		{
-			HandOff->HeroGives(Body, Item);
 			return;
 		}
 		Body->ReachToward(Hero->GetActorLocation(), 1.1f);
