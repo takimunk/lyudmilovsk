@@ -185,6 +185,7 @@ private:
 	/** Who waved first today / mentioned his card (keys; refreshed each day). */
 	TSet<FString> WavedToday;
 	TSet<FString> CardSaid;
+	TSet<FString> GiftSaid;     // friends who have remembered yesterday's present today
 	int32 NearDay = -1;
 	/** The friend on the bench beside him (-1 none), when they sat down, how many lines since. */
 	int32 BenchFriend = -1;

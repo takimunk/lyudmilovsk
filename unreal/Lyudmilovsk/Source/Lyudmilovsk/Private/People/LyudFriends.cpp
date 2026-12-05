@@ -173,6 +173,7 @@ void ULyudFriends::OnGameLoaded_Implementation()
 	Model->LoadState(In);
 	WavedToday.Reset();
 	CardSaid.Reset();
+	GiftSaid.Reset();
 	BenchFriend = -1;
 }
 
@@ -518,6 +519,7 @@ void ULyudFriends::TickNear(AHeroCharacter* Hero)
 	{
 		NearDay = Day;
 		WavedToday.Reset();
+		GiftSaid.Reset();
 	}
 	const FVector HeroAt = Hero->GetActorLocation();
 	const FVector Look = Hero->GetControlRotation().Vector().GetSafeNormal2D();
@@ -549,6 +551,15 @@ void ULyudFriends::TickNear(AHeroCharacter* Hero)
 			if (SayEvent(Id, TEXT("friend_card")))
 			{
 				CardSaid.Add(Key);
+			}
+			continue;
+		}
+		// his present of yesterday: remembered once, the day after, when he is close
+		if (KV.second.GiftDay >= 0 && Day - KV.second.GiftDay == 1 && D < CardNear && !GiftSaid.Contains(Key))
+		{
+			if (SayEvent(Id, TEXT("friend_gift")))
+			{
+				GiftSaid.Add(Key);
 			}
 			continue;
 		}
