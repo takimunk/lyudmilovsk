@@ -612,7 +612,7 @@ void AAnimalActor::UpdateClip(float BlendTime)
 		return;
 	}
 	static const FName WalkN(TEXT("Walk")), TrotN(TEXT("Trot")), RunN(TEXT("Run")), StalkN(TEXT("Stalk")), RubN(TEXT("Rub")),
-		PlayN(TEXT("Play")), SniffN(TEXT("Sniff")), IdleN(TEXT("Idle"));
+		PlayN(TEXT("Play")), SniffN(TEXT("Sniff")), IdleN(TEXT("Idle")), CrouchN(TEXT("Crouch"));
 	FName Want;
 	float Rate = 1.f;
 	bool bLoop = true;
@@ -678,6 +678,17 @@ void AAnimalActor::UpdateClip(float BlendTime)
 			if (bReal && Act == EAnimalActivity::Rub && Clip(RubN))
 			{
 				Want = RubN;
+			}
+			// a stalking cat held up stays low (it stood up tall in Idle between creeps); a dog afloat beside the swimmer
+			// treads water (it hung still in the sea, legs straight down in Idle) (lyud.Anim.Smooth 0: Idle, as it was)
+			else if (bReal && Act == EAnimalActivity::Stalk && IsCat())
+			{
+				Want = CrouchN;
+			}
+			else if (bReal && Act == EAnimalActivity::Swim)
+			{
+				Want = WalkN;
+				Rate = 0.6f;
 			}
 		}
 	}
