@@ -519,7 +519,7 @@ public:
 	void ResetForNewPerson();
 	/** Puts a free hand (not the one with the manner's prop) out to Where (world cm), palm down, for Seconds and back: setting
 	 *  something down on a counter for the player (ULyudCounterService::ServerHandsOver). */
-	void ReachTo(const FVector& Where, float Seconds);
+	void ReachTo(const FVector& Where, float Seconds, bool bPalmUp = false);
 	/** A hand put out toward somebody standing at Other (world cm) to take or give something: a forearm's length out at the
 	 *  waist, never past halfway to them; nothing when they are over 2.6 m off. */
 	void ReachToward(const FVector& Other, float Seconds);
@@ -592,6 +592,7 @@ private:
 	/** ReachTo: where (world cm) and until when (Clock). */
 	FVector ReachAt = FVector::ZeroVector;
 	float ReachUntil = -1.f;
+	bool bReachPalmUp = false;
 	uint8 Manner = 0, MannerPropKind = 0;
 	float MannerSince = 0.f, MannerLeft = -1.f;
 	bool bMannerLeft = false;

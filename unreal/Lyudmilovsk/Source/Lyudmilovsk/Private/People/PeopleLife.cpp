@@ -2663,9 +2663,10 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 			A.Weight = 1.f;
 			A.Anchor = 0;
 			A.Offset = (At - Pelvis) / FMath::Max(BodyScale, 0.3f);
-			A.Fingers = (Fd - FVector(0.f, 0.f, 0.35f)).GetSafeNormal();
-			A.Palm = FVector(0.f, 0.f, -1.f);
-			A.Curl = 0.35f;
+			// palm down to set a thing down, palm up and a little in to take one from a hand or hold it out
+			A.Fingers = (Fd - FVector(0.f, 0.f, bReachPalmUp ? 0.1f : 0.35f)).GetSafeNormal();
+			A.Palm = bReachPalmUp ? FVector(0.f, 0.f, 1.f) : FVector(0.f, 0.f, -1.f);
+			A.Curl = bReachPalmUp ? 0.25f : 0.35f;
 			G.Fist[S] = 0.f;
 		}
 	}
@@ -2912,8 +2913,9 @@ void ANpcBody::PlacePoseProp(int32 Which)
 	}
 }
 
-void ANpcBody::ReachTo(const FVector& Where, float Seconds)
+void ANpcBody::ReachTo(const FVector& Where, float Seconds, bool bPalmUp)
 {
+	bReachPalmUp = bPalmUp;
 	ReachAt = Where;
 	ReachUntil = Clock + FMath::Max(Seconds, 0.f);
 }
@@ -2928,7 +2930,7 @@ void ANpcBody::ReachToward(const FVector& Other, float Seconds)
 	const FVector From = Mesh->GetBoneLocation(PelvisName);
 	FVector To = Other - From;
 	To.Z = 0.0;
-	ReachTo(From + To.GetSafeNormal() * FMath::Min(To.Size() * 0.5, 45.0 * BodyScale) + FVector(0.0, 0.0, 18.0 * BodyScale), Seconds);
+	ReachTo(From + To.GetSafeNormal() * FMath::Min(To.Size() * 0.5, 45.0 * BodyScale) + FVector(0.0, 0.0, 18.0 * BodyScale), Seconds, true);
 }
 
 void ANpcBody::ResetForNewPerson()
