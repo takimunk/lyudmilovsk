@@ -233,6 +233,7 @@ namespace LyudBirds
 		uint8_t Tier = 3;           // LOD: 0 near .. 3 far
 		bool bNoticed = false, bTurned = false, bWatching = false, bAte = false;
 		bool bGone = false;         // away (migrated); not drawn
+		bool bFlushDue = false;     // a flush scheduled that goes ahead when Delay runs out, however the alert eases meanwhile
 		bool bFemale = false;       // half of each species (its own seed), for the female plumage and size
 		uint32_t Rng = 1;
 		float LeaveDay = 1e9f;      // a straggler leaves on this day of the year (migration)
