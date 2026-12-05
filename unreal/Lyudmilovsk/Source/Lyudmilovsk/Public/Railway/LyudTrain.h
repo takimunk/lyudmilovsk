@@ -132,6 +132,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<class USoundAttenuation> HornAtten;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Motor;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Wheels;
+	/** The volume and pitch last sent to Motor and Wheels: each setter is a command to the audio thread, sent only when it moved. */
+	float SentMotorVolume = -1.f, SentMotorPitch = -1.f, SentWheelsVolume = -1.f, SentWheelsPitch = -1.f;
 	UPROPERTY(Transient) TObjectPtr<ULyudTrainWake> Wake;
 	UPROPERTY(Transient) TArray<TObjectPtr<UBoxComponent>> Floors;
 	struct FGull { TWeakObjectPtr<class ABirdActor> Bird; FVector Vel = FVector::ZeroVector; FVector Offset = FVector::ZeroVector; float Phase = 0.f; float NextCall = 5.f; bool bFlap = false; };
