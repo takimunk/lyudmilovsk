@@ -515,6 +515,9 @@ public:
 	 *  manner's prop, the pose's book or spoon, the easel where it was put, the pusher, the torch's beam, the blanket), no
 	 *  gesture, desk hands or look of theirs carried over, and the body shown where the new one is, not glided there. */
 	void ResetForNewPerson();
+	/** Puts a free hand (not the one with the manner's prop) out to Where (world cm), palm down, for Seconds and back: setting
+	 *  something down on a counter for the player (ULyudCounterService::ServerHandsOver). */
+	void ReachTo(const FVector& Where, float Seconds);
 
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerProp;
@@ -575,6 +578,9 @@ private:
 	/** On skates (EPersonPose::Skate): how far into the glide's forward lean they are, 0..1 (eased in and out). */
 	float SkateLean = 0.f;
 
+	/** ReachTo: where (world cm) and until when (Clock). */
+	FVector ReachAt = FVector::ZeroVector;
+	float ReachUntil = -1.f;
 	uint8 Manner = 0, MannerPropKind = 0;
 	float MannerSince = 0.f, MannerLeft = -1.f;
 	bool bMannerLeft = false;

@@ -2631,6 +2631,35 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 		B.Seed = Seed;
 		LyudGesture::Eval(M, MannerSince, MannerLeft, B, G);
 	}
+	// a hand put out to set something down on the counter (ReachTo): the free hand, over whatever the manner does with it
+	// (not with both hands on a prop: a paper, a spade would be left in the air)
+	const bool bPropHeld = bCan && MannerProp->GetStaticMesh() != nullptr;
+	const LyudGesture::EHold Hold = bPropHeld ? LyudGesture::HoldOf((LyudPeople::EProp)MannerPropKind) : LyudGesture::EHold::Upright;
+	const bool bBothHands = bPropHeld && (Hold == LyudGesture::EHold::TwoHands || Hold == LyudGesture::EHold::Shaft || Hold == LyudGesture::EHold::Pointing);
+	if (Clock < ReachUntil && !bBothHands && Transit == 0 && Pose != EPersonPose::Hidden && Pose != EPersonPose::Sleep && Pose != EPersonPose::Walk)
+	{
+		static const FName PelvisName(TEXT("pelvis"));
+		const bool bPropRight = bPropHeld && !bMannerLeft;
+		const int32 S = bPropRight ? 0 : 1;
+		if (Mesh->GetBoneIndex(PelvisName) != INDEX_NONE)
+		{
+			// mesh space (it faces +Y, its left +X), from the pelvis, a grown-up's cm (the worker scales it back)
+			const FTransform C = Mesh->GetComponentTransform();
+			const FVector Pelvis = C.InverseTransformPosition(Mesh->GetBoneLocation(PelvisName));
+			const FVector At = C.InverseTransformPosition(ReachAt);
+			FVector Fd = At - Pelvis;
+			Fd.Z = 0.f;
+			Fd = Fd.GetSafeNormal(UE_SMALL_NUMBER, FVector::YAxisVector);
+			FLyudArmGoal& A = G.Arm[S];
+			A.Weight = 1.f;
+			A.Anchor = 0;
+			A.Offset = (At - Pelvis) / FMath::Max(BodyScale, 0.3f);
+			A.Fingers = (Fd - FVector(0.f, 0.f, 0.35f)).GetSafeNormal();
+			A.Palm = FVector(0.f, 0.f, -1.f);
+			A.Curl = 0.35f;
+			G.Fist[S] = 0.f;
+		}
+	}
 	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 	{
 		Anim->SetGesture(G);
@@ -2827,8 +2856,15 @@ void ANpcBody::PlacePoseProp(int32 Which)
 	}
 }
 
+void ANpcBody::ReachTo(const FVector& Where, float Seconds)
+{
+	ReachAt = Where;
+	ReachUntil = Clock + FMath::Max(Seconds, 0.f);
+}
+
 void ANpcBody::ResetForNewPerson()
 {
+	ReachUntil = -1.f;
 	Manner = 0;
 	MannerPropKind = 0;
 	MannerSince = 0.f;
