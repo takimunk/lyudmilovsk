@@ -11,6 +11,7 @@
 #include "LyudText.h"
 #include "NpcDialogue.h"
 #include "People/PeopleLife.h"
+#include "People/LyudHandOff.h"
 #include "Plants/GameCalendar.h"
 #include "Railway/LyudRailway.h"
 #include "Railway/LyudTrain.h"
@@ -540,6 +541,11 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 				FVector Mid = (From + Hero->GetActorLocation()) * 0.5;
 				Mid.Z = From.Z + 20.0 * Body->GetBodyScale();
 				Body->ReachTo(Mid, 1.3f, true);
+				// the punched ticket in that hand, given back: his hand takes it (it is in his bag already)
+				if (ULyudHandOff* HandOff = ULyudHandOff::Get(this))
+				{
+					HandOff->NpcGives(Body.Get(), LyudPassengerImpl::TicketPunched);
+				}
 			}
 		}
 		if (LyudTicket::FModel::IsOffence(Res.Verdict))

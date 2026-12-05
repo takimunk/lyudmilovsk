@@ -47,6 +47,7 @@
 #include "NpcDialogue.h"
 #include "Sound/SoundBase.h"
 #include "People/CounterService.h"
+#include "People/LyudHandOff.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
 #include "Sky/LyudTelescope.h"
@@ -1328,6 +1329,7 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		return;
 	}
 	bool bGiven = false;
+	FName GivenItem;
 	for (const std::pair<std::string, int>& G : O.Give)
 	{
 		const FName Item = LyudCityThingsImpl::Name(G.first);
@@ -1335,6 +1337,7 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		{
 			Inv->Add(Item, G.second);
 			bGiven = true;
+			GivenItem = GivenItem.IsNone() ? Item : GivenItem;
 		}
 	}
 	// what the staff give him (a ticket, a book) is handed across: the one on shift at the counter puts a hand out toward
@@ -1352,6 +1355,11 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 			if (Staff && !Staff->IsHidden() && FVector::Dist2D(Staff->GetActorLocation(), GiveTo->GetActorLocation()) < 260.0)
 			{
 				Staff->ReachToward(GiveTo->GetActorLocation(), 1.1f);
+				// and the thing itself in that hand, for his hand to take (only the look: it is in his bag already)
+				if (ULyudHandOff* HandOff = ULyudHandOff::Get(this))
+				{
+					HandOff->NpcGives(Staff, GivenItem);
+				}
 				break;
 			}
 		}

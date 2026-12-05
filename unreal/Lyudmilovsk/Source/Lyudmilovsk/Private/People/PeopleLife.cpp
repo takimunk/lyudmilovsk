@@ -2690,7 +2690,8 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 			// palm down to set a thing down, palm up and a little in to take one from a hand or hold it out
 			A.Fingers = (Fd - FVector(0.f, 0.f, bReachPalmUp ? 0.1f : 0.35f)).GetSafeNormal();
 			A.Palm = bReachPalmUp ? FVector(0.f, 0.f, 1.f) : FVector(0.f, 0.f, -1.f);
-			A.Curl = bReachPalmUp ? 0.25f : 0.35f;
+			// (something in it: the fingers closed round it, a pinch on a ticket's edge)
+			A.Curl = Clock < ReachGripUntil ? 0.6f : (bReachPalmUp ? 0.25f : 0.35f);
 			G.Fist[S] = 0.f;
 		}
 	}
@@ -2958,9 +2959,18 @@ void ANpcBody::ReachToward(const FVector& Other, float Seconds)
 	ReachTo(From + To.GetSafeNormal() * FMath::Min(To.Size() * 0.5, 45.0 * BodyScale) + FVector(0.0, 0.0, 18.0 * BodyScale), Seconds, true);
 }
 
+FName ANpcBody::ReachHandBone() const
+{
+	// as DriveManner picks the reaching hand: the free one, the left when the right holds the manner's prop
+	static const FName HandL(TEXT("hand_l")), HandR(TEXT("hand_r"));
+	const bool bPropRight = MannerProp && MannerProp->IsVisible() && MannerProp->GetStaticMesh() != nullptr && !bMannerLeft;
+	return bPropRight ? HandL : HandR;
+}
+
 void ANpcBody::ResetForNewPerson()
 {
 	ReachUntil = -1.f;
+	ReachGripUntil = -1.f;
 	bSurface = false;
 	SurfaceNextAt = -1.f;
 	Manner = 0;

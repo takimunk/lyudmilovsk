@@ -523,6 +523,11 @@ public:
 	/** A hand put out toward somebody standing at Other (world cm) to take or give something: a forearm's length out at the
 	 *  waist, never past halfway to them; nothing when they are over 2.6 m off. */
 	void ReachToward(const FVector& Other, float Seconds);
+	/** The hand ReachTo puts out now (hand_r, or hand_l when the right one holds the manner's prop): a thing handed across
+	 *  goes on its palm (ULyudHandOff). */
+	FName ReachHandBone() const;
+	/** The reaching hand's fingers close on something in it (a ticket, a gift) for the next Seconds, not an open palm. */
+	void GripReach(float Seconds) { ReachGripUntil = Clock + FMath::Max(Seconds, 0.f); }
 	/** A pooled body handed to somebody new (UPeopleLifeSubsystem::BodyFor): their first frame starts in their own clip, not
 	 *  blending from the last wearer's, and no prop is put by the last wearer's hands. */
 	void ForgetPose();
@@ -598,6 +603,7 @@ private:
 	FVector ReachAt = FVector::ZeroVector;
 	float ReachUntil = -1.f;
 	bool bReachPalmUp = false;
+	float ReachGripUntil = -1.f;
 	uint8 Manner = 0, MannerPropKind = 0;
 	float MannerSince = 0.f, MannerLeft = -1.f;
 	bool bMannerLeft = false;
