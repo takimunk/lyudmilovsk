@@ -7,6 +7,8 @@
 #include <vector>
 #include "PeopleLife.generated.h"
 
+struct FLyudGesturePose;
+
 namespace LyudPeople { class FWorld; class FManners; struct FPerson; }
 namespace LyudSail { struct FSchoolParams; }
 class ABoothOwner;
@@ -315,6 +317,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> EaselMesh;
 	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> BucketMesh;     // the cleaner's bucket by them while they mop
 	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> ChessMesh;      // the folding board on the bench at chess_bench
+	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> SpoonMesh;      // in the hand of the Eat clip (ANpcBody::SetPoseProps)
 	/** chess_bench's index in the life's activities (LoadManners; -1: none). */
 	int32 ChessAct = -1;
 	/** The board on the bench between two chess players (or beside one alone), each turned a little to the other: the
@@ -507,6 +510,24 @@ public:
 	/** What they look at for the next Seconds (somebody passing, the player running by), then nothing in particular again. */
 	void LookAtPoint(const FVector& Where, float Seconds);
 	void LookAtNothing();
+	/** What the life's own clips hold (the subsystem with SetManner): the book of Read, the spoon of Eat (null: none
+	 *  loaded; the hands stay empty). */
+	void SetPoseProps(class UStaticMesh* InBook, class UStaticMesh* InSpoon);
+	/** Given to another person from the town's body pool: nothing of the last one's left in the hands or before them (the
+	 *  manner's prop, the pose's book or spoon, the easel where it was put, the pusher, the torch's beam, the blanket), no
+	 *  gesture, desk hands or look of theirs carried over, and the body shown where the new one is, not glided there. */
+	void ResetForNewPerson();
+	/** Puts a free hand (not the one with the manner's prop) out to Where (world cm), palm down, for Seconds and back: setting
+	 *  something down on a counter for the player (ULyudCounterService::ServerHandsOver). */
+	void ReachTo(const FVector& Where, float Seconds, bool bPalmUp = false);
+	/** A hand put out toward somebody standing at Other (world cm) to take or give something: a forearm's length out at the
+	 *  waist, never past halfway to them; nothing when they are over 2.6 m off. */
+	void ReachToward(const FVector& Other, float Seconds);
+	/** The hand ReachTo puts out now (hand_r, or hand_l when the right one holds the manner's prop): a thing handed across
+	 *  goes on its palm (ULyudHandOff). */
+	FName ReachHandBone() const;
+	/** The reaching hand's fingers close on something in it (a ticket, a gift) for the next Seconds, not an open palm. */
+	void GripReach(float Seconds) { ReachGripUntil = Clock + FMath::Max(Seconds, 0.f); }
 	/** A pooled body handed to somebody new (UPeopleLifeSubsystem::BodyFor): their first frame starts in their own clip, not
 	 *  blending from the last wearer's, and no prop is put by the last wearer's hands. */
 	void ForgetPose();
@@ -514,6 +535,8 @@ public:
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerProp;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerStand;
+	/** The book in the hands of the Read clip, the spoon in the right hand of the Eat clip (no manner's prop then). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> PoseProp;
 	/** A thing they put down by them for the whole activity, not a manner's (the chess board on the bench). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> PutDown;
 	/** Shows InMesh at Where (world, its foot) turned Rot; null hides it. Cheap when nothing changed. */
@@ -570,6 +593,17 @@ private:
 	/** On skates (EPersonPose::Skate): how far into the glide's forward lean they are, 0..1 (eased in and out). */
 	float SkateLean = 0.f;
 
+	/** The keys or the table top under a pianist's or a domino player's hands (world z), traced now and then (Clock). */
+	float SurfaceZ = 0.f;
+	float SurfaceNextAt = -1.f;
+	bool bSurface = false;
+	/** The gesture's hands brought onto that surface (not through it, not over it). */
+	void HandsOnSurface(bool bPiano, FLyudGesturePose& G);
+	/** ReachTo: where (world cm) and until when (Clock). */
+	FVector ReachAt = FVector::ZeroVector;
+	float ReachUntil = -1.f;
+	bool bReachPalmUp = false;
+	float ReachGripUntil = -1.f;
 	uint8 Manner = 0, MannerPropKind = 0;
 	float MannerSince = 0.f, MannerLeft = -1.f;
 	bool bMannerLeft = false;
@@ -579,6 +613,16 @@ private:
 	 *  its own was played for it. Then the prop into the hands. */
 	bool DriveManner(EPersonPose Pose, int32 Transit, float Speed);
 	void PlaceMannerProp(bool bShow);
+	/** The pose's own prop on its hand's socket: 0 none, 1 the book (Read), 2 the spoon (Eat). */
+	void PlacePoseProp(int32 Which);
+	TWeakObjectPtr<class UStaticMesh> PoseBook, PoseSpoon;
+	/** The hand props scale in and out over PropFadeTime (sitting down, standing up) instead of popping: 0..1 each, from
+	 *  their own scale (taken when the body is made); PropDt is the Clock step since the last DriveManner. */
+	float MannerPropFade = 0.f, PosePropFade = 0.f, PropDt = 0.f, PropFadeClock = 0.f;
+	FVector MannerPropBase = FVector::OneVector, PosePropBase = FVector::OneVector;
+	/** Moves a hand prop's fade toward bWant; shows it, scales it, hides it at 0. False when it is not to be placed now
+	 *  (hidden, or fading out on its socket where the last placing left it). */
+	bool FadeProp(class UStaticMeshComponent* C, float& Fade, const FVector& Base, bool bWant);
 	void PlaceTorchLight(bool bOn, const FVector& Loc, const FRotator& Rot);
 	class UAnimSequence* Clip(FName Name);
 	/** Lays the pusher between the hands and the ground ahead (or hides it). */

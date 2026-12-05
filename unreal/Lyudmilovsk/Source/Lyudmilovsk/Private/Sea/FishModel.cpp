@@ -304,6 +304,7 @@ void FSim::Settle(const FEnv& Env, const FV& Eye, const FClock& Clock)
 					F.Phase = float(FishSeed % 628) * 0.01f;
 					F.Slot = F.Pos;   // a nest keeper's nest
 					if (BuriesByDay(Sp) && Clock.Daylight > 0.6f) { F.bHidden = true; F.Timer = 10.f + float(FishSeed % 5000) * 0.01f; }
+					F.Id = NewId();
 					All.push_back(F);
 				}
 			}
@@ -377,6 +378,7 @@ void FSim::SpawnGroup(int S, const FEnv& Env, const FV& Eye, const FClock& Clock
 			F.Yaw = G.Heading;
 			F.Seed = Hash(uint32_t(Gi), uint32_t(I), uint32_t(Time * 10.0));
 			F.Phase = Rand() * 6.28f;
+			F.Id = NewId();
 			All.push_back(F);
 		}
 		Groups[Gi].Members = std::max(N, 1);

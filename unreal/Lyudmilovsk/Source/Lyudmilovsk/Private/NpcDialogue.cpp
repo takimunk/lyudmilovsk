@@ -290,12 +290,18 @@ TArray<FNpcLine> UNpcDialogueSubsystem::StartTalk(FName Id, FName SunState)
 			// a variant without .again lines is a word for the moment, said once: then the plain talk and its hints go on
 			return T.Again.Num() == 0 && Said > 0 && (T.When.Num() > 0 || T.Stages.Contains(DoneStage));
 		};
-		// the talk of a quest's live stage first, wherever it is written; asides and after-talks second
-		for (int32 Pass = 0; Pass < 2 && !QuestTalk; ++Pass)
+		// the talk of a quest's live stage first, wherever it is written; asides and after-talks last. Of the live ones, a
+		// quest that this very talk moves on (ULyudQuests::TalkMoves: its ask, its "tell", the thing handed over) comes
+		// before one whose stage only waits for something else: a hint said there instead left the step done unheard
+		for (int32 Pass = 0; Pass < 3 && !QuestTalk; ++Pass)
 		{
 			for (const FNpcQuestTalk& T : Npc->QuestTalks)
 			{
-				if ((Pass == 0) != (!T.bAside && !T.Stages.Contains(DoneStage)))
+				if ((Pass < 2) != (!T.bAside && !T.Stages.Contains(DoneStage)))
+				{
+					continue;
+				}
+				if (Pass == 0 && !Quests->TalkMoves(T.Quest, Id.ToString()))
 				{
 					continue;
 				}

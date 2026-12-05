@@ -34,6 +34,8 @@ rest (the speakers are in `localization/voice.json`); `tools/check_localization.
 - A stage is done when all its objectives are; the next begins, or the quest ends. `need` counts (default 1); `place`
   (a `map.json` place) puts the marker on the map.
 - A quest begins by `auto_start`, by `start_on` (an event), by another stage's `reward.start`, or `Quest.Start`.
+  A save made before a quest was added to a `reward.start` list begins it on load when the save has already finished
+  that stage (no reward is paid again), so a chain grown later still reaches old saves.
 - An event that a **later** stage waits for finishes the stages before it: steps done out of order never leave a quest
   stuck. Two limits: a `talk` never skips ahead ("ask, do, come back and tell" quests talk to the same person twice),
   and in a side quest nothing skips over a stage that has a `talk` or `bring` objective (what is said there is the
@@ -54,10 +56,10 @@ rest (the speakers are in `localization/voice.json`); `tools/check_localization.
 | `talk <Npc>` | a conversation starts (`<Npc>` = the dialogue id, the body's name: `Owner`, `Sorokin_oleg`) | `UNpcDialogueSubsystem` |
 | `talk <resident key>` | a talk with a townsperson opens (`t_sokolov_ilya`, the keys of townsfolk.json; docs/town_talk.md "A talk"). Their quest lines are strings `line.<resident key>.<quest>.<stage>.<n>`, not npc_dialogue.txt sections | `ULyudFriends` |
 | `leave_computer`, `walk` | the hero got up; took his first steps | the club computer, the game screen |
-| `reach <place>` | came within a place's radius (as the hero or as a bird) | `ULyudQuests::UpdatePosition` |
+| `reach <place>` | came within a place's radius (as the hero or as a bird; the map's footpaths are inked as walked on foot only) | `ULyudQuests::UpdatePosition` |
 | `get`, `use`, `wear <item>`; `have <item>` | pocket changes; `have` counts what is in the pocket | `ULyudInventory` |
 | `bring <item>@<Npc>` | a talk with that person while the pocket holds `need` of the item: they are taken | `ULyudQuests` (on `talk`) |
-| `eat <item>` | food or drink finished: a diner's dish to the last bite, food from the hand, a bottle (`use` is sent for anything that leaves the pocket, a dish that is ordered too) | `ULyudBiteSubsystem`, `ULyudFoodSubsystem` |
+| `eat <item>` | food or drink finished: a diner's dish to the last bite, food from the hand, a bottle (`use` is sent for anything that leaves the pocket; a diner dish sends `get` once when bought and `use` once with its `eat`: the order, the plate and the hand move it silently) | `ULyudBiteSubsystem`, `ULyudFoodSubsystem` |
 | `fish_caught <fish item>` | a fish landed on the rod | `ULyudFishing` |
 | `kite <what>` | the hero's kite: `flown` (20 s in the air), `high` (30 m over the hand), `landed`, `helper_launch`, `loop`, `eight`, `low_pass` (a stunt kite's), `rescue` (a caught kite got down); docs/kites.md "Quests" | `ULyudKiteFlying` |
 | `photo <place \| maru \| resident key>` | a film was developed (at the photo studio or by the hero in a darkroom) with a frame taken at that map place, or with a sharp frame of the dog Maru (`maru`) or of that resident (the people sim's key, `FPersonInfo::Key`: `t_liepa_klaus`); the town's quests check the target against `map.json`, `maru` and the keys of `PeopleData/people.json` and `townsfolk.json` (`interiors.py` `photo_subjects`, `quest_audit.py`, questsim). A quest that ends by showing the print (`ask <topic>.done`) puts `"no_skip": true` on its photo stage, or the showing would jump over it (questsim checks this) | the film camera (`Private/Photo/LyudPhoto.cpp`) |
@@ -97,7 +99,10 @@ the voice of a line is found by its key.
   apart from the plain talk (its own first time, its own `.again`). A variant without `.again` lines is a word for the
   moment: said once, then the plain talk and its hints go on. It needs a plain line of the same stage to stand in for,
   and it must carry whatever the plain talk tells the player to do.
-- A quest's live stage always comes before asides and after-talks, wherever they are written in the section. A variant
+- A quest's live stage always comes before asides and after-talks, wherever they are written in the section, and of
+  the live ones a quest that this very talk moves on (it begins the quest, its stage waits for a `talk` with this person,
+  or a `bring` to them is in the pocket: `ULyudQuests::TalkMoves`) comes before one whose stage only waits for something
+  else (`owner_supper`'s "buy" hint no longer hides `tq2_whiteear`'s ask). A variant
   that holds for ever (`done:<quest>`) needs its own `.again` lines if the plain talk has some (the checker says so). Sun
   conditions: `low` is sunrise and the hour and a half before sunset too; on 20 October `night` begins about 17:50, so a
   `night` variant is only heard from people who are still out then.
@@ -130,7 +135,8 @@ the voice of a line is found by its key.
   people say nothing; kept in the save as the flag `remark.<id>`. News takes a moment to go round: a remark is ready once
   the hero has been out of its reach (1.5 × `within_m`) while its stage holds, so nobody comments on a deed the second it is
   done beside them (`"at_once": true` for the one who speaks as the stage begins). Not through a wall, one voice at a
-  time, and a talk (E) cuts a remark short.
+  time, and a talk (E) cuts a remark short. The flag is set once its last line is begun: a remark cut short earlier (a
+  talk, the person out of sight, a quest reaction of theirs) is said again after the hero has been away and comes near.
 - `"diary": "<string key>"` on a remark or on a listener's reaction: the hero's diary (J) gets that line when it is heard
   (a reaction's once, the first time; `"note"` in this file is only the author's comment). Keys `journal.heard.<id>`, the hero's own voice, first person, not voiced.
 - Anything else a scene needs to say: `ULyudQuestDirector::Say(person, lines)`.
@@ -269,7 +275,7 @@ What writing them showed:
   pocket be handed over by that same talk (chain_met, then `bring`); so the ukha waits for a fresh `cook ukha` (Lange has a
   line for a bowl already in the pocket). The jam keeps `have` (the neighbour's jar is fair): a jar already carried is taken
   by the talk that ends `tq2_whiteear`, without the jam's lines.
-- **Three quests share the owner.** If two of his are on a talk stage at once, the first written (`tq2_whiteear`, then
+- **Three quests share the owner.** If two of his are on a talk stage at once (both moved on by the talk), the first written (`tq2_whiteear`, then
   `tq2_jam`, then `tq2_plant`; `owner_supper` before them all) is said and the other's talk passes unheard; every journal
   entry after a talk repeats the whole errand. Nika (`tq_request`, which her first talk begins) and Zotov (`overdue_journal`,
   `tq_log`) the same.
@@ -299,7 +305,8 @@ greeting (`ULyudFriends::OpenTalk`), at most eight lines in all:
 | `...<stage>.if.<word>.<n>` | once, instead of the plain lines, while the word holds: `rain` `snow` `fog` `cold` `warm` `wet` `night` `low` `cloudy` `clear` `day` `morning` (5-12) `afternoon` (12-17) `evening` (17-23) (`ULyudTownTalkSubsystem::NowHolds`, the first in that order wins). It counts as the first talk too, so it must carry the errand |
 | `line.<resident>.<quest>.done.<n>` | once, after the quest is done |
 
-What was said is kept as quest flags `tcq.<resident>.<quest>.<stage>[.if.<word>]`. Remarks (`quest_scenes.json`) take a
+What was said is kept as quest flags `tcq.<resident>.<quest>.<stage>[.if.<word>]`, set as the last of a group's lines
+that fit is on the page: lines past the eighth, or a talk left before they were shown, are said on the next talk. Remarks (`quest_scenes.json`) take a
 resident's key as `person` like a story person's. A dev block reaches a resident with `"exec": ["Quest.GoToPerson <key>"]`.
 
 **Findable.** A resident is a good quest person only if their day brings them to one place at known hours on most days,

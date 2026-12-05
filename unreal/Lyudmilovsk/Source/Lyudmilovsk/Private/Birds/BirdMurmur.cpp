@@ -113,6 +113,7 @@ namespace LyudBirds
 		B.Target = -1;
 		B.Site = -1;
 		B.Delay = 0.f;
+		B.bFlushDue = false;
 		B.bLook = false;
 	}
 
@@ -600,7 +601,7 @@ namespace LyudBirds
 		{
 			FM& F = M[I];
 			FBird& B = W.Birds[F.Id];
-			B.Phase += Hh * Wing;
+			AdvancePhase(B.Phase, Hh * Wing);
 			if (F.bDown)
 			{
 				// glide down into the reed, slowing, and hand the bird back to the bird life on the last metres

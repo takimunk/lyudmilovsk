@@ -146,6 +146,10 @@ void FBirdAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds
 	StreamerScale = Bird->StreamerScale;
 	Wings = Bird->Wings;
 	Grip = Bird->Grip;
+	Puff = Bird->Puff;
+	Duck = Bird->Duck;
+	Swim = Bird->Swim;
+	Sink = Bird->Sink;
 	FoldSeq = Bird->FoldSeq;
 	TuckSeq = Bird->TuckSeq;
 }
@@ -235,22 +239,149 @@ namespace
 	float SideSign(const TCHAR* Side) { return Side[0] == TEXT('L') ? 1.f : -1.f; }
 }
 
-void FBirdAnimProxy::ApplyWingsLocal(FCompactPose& Pose) const
+void FBirdAnimProxy::RefreshRest(const FCompactPose& Pose)
+{
+	const FBoneContainer& Bones = Pose.GetBoneContainer();
+	const int32 NumBones = Pose.GetNumBones();
+	if (RestFor != &Bones || RestSerial != Bones.GetSerialNumber() || RestSerial == 0 || RestFold != FoldSeq || RestTuck != TuckSeq
+		|| (FoldSeq && FoldLocal.Num() != NumBones) || (TuckSeq && TuckLocal.Num() != NumBones))
+	{
+		RestFor = &Bones;
+		RestSerial = Bones.GetSerialNumber();
+		RestFold = FoldSeq;
+		RestTuck = TuckSeq;
+		FoldLocal.Reset();
+		TuckLocal.Reset();
+		FCompactPose Tmp;
+		Tmp.SetBoneContainer(&Bones);
+		for (int32 Which = 0; Which < 2; ++Which)
+		{
+			UAnimSequence* Seq = Which == 0 ? FoldSeq : TuckSeq;
+			TArray<FTransform>& Out = Which == 0 ? FoldLocal : TuckLocal;
+			if (Seq)
+			{
+				SampleAt0(Seq, Tmp);
+				Out.SetNumUninitialized(NumBones);
+				for (int32 I = 0; I < NumBones; ++I)
+				{
+					Out[I] = Tmp[FCompactPoseBoneIndex(I)];
+				}
+			}
+		}
+		PressBones.Reset();
+		TuckBones.Reset();
+		BodyKids.Reset();
+		auto Note = [&Bones](TArray<int32>& To, const FBoneNameBuf& Name)
+		{
+			const FCompactPoseBoneIndex B = FindBone(Bones, *Name);
+			if (B.IsValid())
+			{
+				To.Add(B.GetInt());
+			}
+		};
+		for (const TCHAR* Side : { TEXT("L"), TEXT("R") })
+		{
+			Note(PressBones, BoneName(TEXT("humerus_"), Side));
+			Note(PressBones, BoneName(TEXT("forearm_"), Side));
+			Note(PressBones, BoneName(TEXT("hand_"), Side));
+			Note(PressBones, BoneName(TEXT("primaries_"), Side));
+			for (int32 i = 1; i <= 12; ++i)
+			{
+				Note(PressBones, BoneName(TEXT("p"), i, TEXT("_"), Side));
+			}
+			for (int32 i = 1; i <= 24; ++i)
+			{
+				Note(PressBones, BoneName(TEXT("s"), i, TEXT("_"), Side));
+			}
+			for (const TCHAR* Leg : LegBones)
+			{
+				Note(TuckBones, BoneName(Leg, TEXT("_"), Side));
+			}
+		}
+		const FCompactPoseBoneIndex Body = FindBone(Bones, TEXT("body"));
+		BodyBone = Body.IsValid() ? Body.GetInt() : INDEX_NONE;
+		for (int32 I = 0; Body.IsValid() && I < NumBones; ++I)
+		{
+			if (Bones.GetParentBoneIndex(FCompactPoseBoneIndex(I)) == Body)
+			{
+				BodyKids.Add(I);
+			}
+		}
+		// the torso's middle, in the body bone's space: the middle of the box round the bones hung on it (the neck in front,
+		// the tail behind, the wings above, the legs below); the body bone's own origin is at its rear end
+		BodyCentre = FVector::ZeroVector;
+		if (BodyKids.Num() > 0)
+		{
+			FBox Box(ForceInit);
+			for (const int32 I : BodyKids)
+			{
+				Box += Bones.GetRefPoseTransform(FCompactPoseBoneIndex(I)).GetTranslation();
+			}
+			BodyCentre = Box.GetCenter();
+		}
+	}
+}
+
+void FBirdAnimProxy::ApplyRestLocal(FCompactPose& Pose)
+{
+	RefreshRest(Pose);
+	const int32 NumBones = Pose.GetNumBones();
+	const bool bFold = FoldSeq && FoldLocal.Num() == NumBones;
+	const bool bTuck = TuckSeq && TuckLocal.Num() == NumBones;
+	const float P = FMath::Clamp(Puff, 0.f, 1.f), D = FMath::Clamp(Duck, 0.f, 1.f), Sw = FMath::Clamp(Swim, 0.f, 1.f);
+	// the wings pressed to the fold (the clip's breathing and shuffles kept a little)
+	const float Tight = 0.85f * FMath::Max(P, D);
+	if (bFold && Tight > 1e-3f)
+	{
+		for (const int32 I : PressBones)
+		{
+			const FCompactPoseBoneIndex B(I);
+			const FTransform& F = FoldLocal[I];
+			Pose[B].SetRotation(FQuat::Slerp(Pose[B].GetRotation(), F.GetRotation(), Tight).GetNormalized());
+			Pose[B].SetTranslation(FMath::Lerp(Pose[B].GetTranslation(), F.GetTranslation(), Tight));
+		}
+	}
+	// afloat: the legs drawn up under the belly as in the glide (they paddled in the air under the water line)
+	if (bTuck && Sw > 1e-3f)
+	{
+		for (const int32 I : TuckBones)
+		{
+			const FCompactPoseBoneIndex B(I);
+			Pose[B].SetRotation(FQuat::Slerp(Pose[B].GetRotation(), TuckLocal[I].GetRotation(), Sw).GetNormalized());
+		}
+	}
+	// fluffed: the torso's skin (its body feathers) swells; the bones hung on it are scaled back, so the neck, the wings,
+	// the tail and the legs keep their size and their places
+	if (P > 1e-3f && BodyBone != INDEX_NONE && BodyBone < NumBones)
+	{
+		// it swells round the torso's middle, not round the bone's rear origin (the breast pushed forward): the bone moves
+		// back by what the scale pushes its middle out, and the hung bones by the same, so they stay where they were
+		const float S = 1.f + 0.14f * P;
+		const FCompactPoseBoneIndex Body(BodyBone);
+		const FVector Shift = BodyCentre * (1.f - S);   // in the body bone's space, before its scale
+		const FTransform& BodyT = Pose[Body];
+		Pose[Body].SetTranslation(BodyT.GetTranslation() + BodyT.GetRotation().RotateVector(BodyT.GetScale3D() * Shift));
+		Pose[Body].SetScale3D(BodyT.GetScale3D() * S);
+		for (const int32 I : BodyKids)
+		{
+			const FCompactPoseBoneIndex C(I);
+			Pose[C].SetTranslation((Pose[C].GetTranslation() - Shift) / S);
+			Pose[C].SetScale3D(Pose[C].GetScale3D() / S);
+		}
+	}
+}
+
+void FBirdAnimProxy::ApplyWingsLocal(FCompactPose& Pose)
 {
 	// spread = the bind pose, folded = Idle's first frame; the upstroke flexes the wrist a little (the hand comes in)
+	RefreshRest(Pose);
 	const FBoneContainer& Bones = Pose.GetBoneContainer();
 	const float W = FMath::Clamp(Wings.Weight, 0.f, 1.f);
-	FCompactPose Fold, Tuck;
-	if (FoldSeq)
-	{
-		Fold.SetBoneContainer(&Bones);
-		SampleAt0(FoldSeq, Fold);
-	}
-	if (TuckSeq)
-	{
-		Tuck.SetBoneContainer(&Bones);
-		SampleAt0(TuckSeq, Tuck);
-	}
+	const int32 NumBones = Pose.GetNumBones();
+	const bool bFold = FoldSeq && FoldLocal.Num() == NumBones;
+	const bool bTuck = TuckSeq && TuckLocal.Num() == NumBones;
+	auto Fold = [this](FCompactPoseBoneIndex B) -> const FTransform& { return FoldLocal[B.GetInt()]; };
+	auto Tuck = [this](FCompactPoseBoneIndex B) -> const FTransform& { return TuckLocal[B.GetInt()]; };
 	for (const TCHAR* Side : { TEXT("L"), TEXT("R") })
 	{
 		const bool bL = Side[0] == TEXT('L');
@@ -265,12 +396,12 @@ void FBirdAnimProxy::ApplyWingsLocal(FCompactPose& Pose) const
 				return;
 			}
 			const FQuat Ref = Bones.GetRefPoseTransform(B).GetRotation();
-			const FQuat Folded = FoldSeq ? Fold[B].GetRotation() : Ref;
+			const FQuat Folded = bFold ? Fold(B).GetRotation() : Ref;
 			const FQuat Want = FQuat::Slerp(Folded, Ref, SpreadOfBone).GetNormalized();
 			Pose[B].SetRotation(FQuat::Slerp(Pose[B].GetRotation(), Want, W).GetNormalized());
-			if (FoldSeq)
+			if (bFold)
 			{
-				Pose[B].SetTranslation(FMath::Lerp(Pose[B].GetTranslation(), FMath::Lerp(Fold[B].GetTranslation(), Bones.GetRefPoseTransform(B).GetTranslation(), SpreadOfBone), W));
+				Pose[B].SetTranslation(FMath::Lerp(Pose[B].GetTranslation(), FMath::Lerp(Fold(B).GetTranslation(), Bones.GetRefPoseTransform(B).GetTranslation(), SpreadOfBone), W));
 			}
 		};
 		// the hand folds first and opens last
@@ -290,9 +421,9 @@ void FBirdAnimProxy::ApplyWingsLocal(FCompactPose& Pose) const
 		for (const TCHAR* Leg : LegBones)
 		{
 			const FCompactPoseBoneIndex B = FindBone(Bones, *BoneName(Leg, TEXT("_"), Side));
-			if (B.IsValid() && FoldSeq && TuckSeq)
+			if (B.IsValid() && bFold && bTuck)
 			{
-				const FQuat Q = FQuat::Slerp(Tuck[B].GetRotation(), Fold[B].GetRotation(), FMath::Clamp(Wings.LegsDown, 0.f, 1.f));
+				const FQuat Q = FQuat::Slerp(Tuck(B).GetRotation(), Fold(B).GetRotation(), FMath::Clamp(Wings.LegsDown, 0.f, 1.f));
 				Pose[B].SetRotation(FQuat::Slerp(Pose[B].GetRotation(), Q, W).GetNormalized());
 			}
 		}
@@ -422,7 +553,7 @@ bool FBirdAnimProxy::Evaluate(FPoseContext& Output)
 		FAnimationPoseData OutData(Output);
 		FAnimationRuntime::BlendPosesTogether(Poses, Curves, Attrs, Weights, OutData);
 	}
-	Output.Pose[FCompactPoseBoneIndex(0)].SetTranslation(FVector::ZeroVector);
+	Output.Pose[FCompactPoseBoneIndex(0)].SetTranslation(FVector(0.f, 0.f, -Sink));
 
 	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
 	const FCompactPoseBoneIndex Body = FindBone(Bones, TEXT("body")), Neck = FindBone(Bones, TEXT("neck")),
@@ -452,6 +583,10 @@ bool FBirdAnimProxy::Evaluate(FPoseContext& Output)
 				break;
 			}
 		}
+	}
+	if (Puff > 1e-3f || Duck > 1e-3f || Swim > 1e-3f)
+	{
+		ApplyRestLocal(Output.Pose);
 	}
 	if (Wings.Weight > 1e-3f)
 	{
@@ -522,6 +657,25 @@ bool FBirdAnimProxy::Evaluate(FPoseContext& Output)
 		const FTransform Was = CS.GetComponentSpaceTransform(Head);
 		const FVector Want = Was.GetLocation() + Look.NeckReach * Lift;
 		if (!(Was.GetLocation() - Base).IsNearlyZero() && !(Want - Base).IsNearlyZero())
+		{
+			RotateCS(CS, Neck, FQuat::FindBetweenVectors(Was.GetLocation() - Base, Want - Base));
+			FTransform H = CS.GetComponentSpaceTransform(Head);
+			H.SetLocation(Want);
+			H.SetRotation(Was.GetRotation());
+			const FBoneTransform Out(Head, H);
+			CS.SafeSetCSBoneTransforms(TConstArrayView<FBoneTransform>(&Out, 1));
+		}
+	}
+	// hunched: the head drawn down and back into the shoulders (the neck shortened under the feathers); it keeps looking
+	// where it looked
+	if (Duck > 1e-3f)
+	{
+		const float Dk = FMath::Clamp(Duck, 0.f, 1.f);
+		const FVector Base = CS.GetComponentSpaceTransform(Neck).GetLocation();
+		const FTransform Was = CS.GetComponentSpaceTransform(Head);
+		const float Len = (float)(Was.GetLocation() - Base).Size();
+		const FVector Want = Was.GetLocation() + FVector(-0.2f * Len, 0.f, -0.45f * Len) * Dk;
+		if (Len > 1e-3f && !(Want - Base).IsNearlyZero())
 		{
 			RotateCS(CS, Neck, FQuat::FindBetweenVectors(Was.GetLocation() - Base, Want - Base));
 			FTransform H = CS.GetComponentSpaceTransform(Head);

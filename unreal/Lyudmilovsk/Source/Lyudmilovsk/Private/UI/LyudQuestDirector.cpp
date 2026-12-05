@@ -310,17 +310,32 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 	{
 		for (FPickup& P : Pickups)
 		{
+			// the reach was cut short before the item was stowed (the hero sat down, became a bird, was moved, a load): its
+			// callback never comes. The arm is idle (or gone) and the flag is still unset: the thing lies out again, a fresh one
+			// (the old actor may hang on in the hand), else nothing would ever offer it again and the quest would wait for good
+			if (P.bTaking && (!P.TakingReach.IsValid() || !P.TakingReach->IsBusy()))
+			{
+				P.bTaking = false;
+				P.TakingReach = nullptr;
+				if (P.Actor.IsValid())
+				{
+					P.Actor->Destroy();
+				}
+				P.Actor = nullptr;
+			}
 			if (P.bTaking)
 			{
 				continue;
 			}
-			const bool bWanted = Hero && !Hero->IsHidden() && P.Stages.Contains(Quests->StageId(P.Quest)) && !Quests->HasFlag(FName(*(TEXT("pickup.") + P.Id.ToString())))
+			const bool bTaken = Quests->HasFlag(FName(*(TEXT("pickup.") + P.Id.ToString())));
+			const bool bWanted = Hero && !Hero->IsHidden() && P.Stages.Contains(Quests->StageId(P.Quest)) && !bTaken
 				&& Inv->Count(P.Item) == 0 && FVector::Dist(Hero->GetActorLocation(), P.At) < QuestDirectorLocal::PickupSpawnCm;
 			if (bWanted && !P.Actor.IsValid())
 			{
 				DropPickup(P);
 			}
-			else if (!bWanted && P.Actor.IsValid() && (!Hero || FVector::Dist(Hero->GetActorLocation(), P.At) > QuestDirectorLocal::PickupSpawnCm * 1.2f || !P.Stages.Contains(Quests->StageId(P.Quest)) || Inv->Count(P.Item) > 0))
+			// (taken already: a save loaded where it was picked up takes away the one still lying out)
+			else if (!bWanted && P.Actor.IsValid() && (bTaken || !Hero || FVector::Dist(Hero->GetActorLocation(), P.At) > QuestDirectorLocal::PickupSpawnCm * 1.2f || !P.Stages.Contains(Quests->StageId(P.Quest)) || Inv->Count(P.Item) > 0))
 			{
 				P.Actor->Destroy();
 				P.Actor = nullptr;
@@ -383,6 +398,7 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 		const FName Item = At->Item;
 		TWeakObjectPtr<ULyudQuestDirector> Self(this);
 		At->bTaking = true;
+		At->TakingReach = Reach;
 		const bool bReaching = Reach->Take(At->Actor->MakeReachItem(), [Self, PickupId, Item]()
 		{
 			ULyudQuestDirector* Me = Self.Get();
@@ -390,11 +406,15 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 			{
 				return;
 			}
-			if (ULyudQuests* Q = ULyudQuests::Get(Me))
+			// once only: a pickup already taken (its flag set) gives nothing again
+			ULyudQuests* Q = ULyudQuests::Get(Me);
+			const FName Flag(*(TEXT("pickup.") + PickupId.ToString()));
+			const bool bFirst = !Q || !Q->HasFlag(Flag);
+			if (Q)
 			{
-				Q->SetFlag(FName(*(TEXT("pickup.") + PickupId.ToString())));
+				Q->SetFlag(Flag);
 			}
-			if (ULyudInventory* Pocket = ULyudInventory::Get(Me))
+			if (ULyudInventory* Pocket = ULyudInventory::Get(Me); Pocket && bFirst)
 			{
 				Pocket->Add(Item, 1);
 			}
@@ -403,6 +423,7 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 				if (P.Id == PickupId)
 				{
 					P.bTaking = false;
+					P.TakingReach = nullptr;
 					P.Actor = nullptr;
 				}
 			}
@@ -410,6 +431,7 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 		if (!bReaching)
 		{
 			At->bTaking = false;
+			At->TakingReach = nullptr;
 		}
 		UI->SetPrompt(this, FText::GetEmpty());
 		bPrompt = false;
@@ -545,14 +567,11 @@ void ULyudQuestDirector::TickRemarks(const APawn* Pawn)
 		{
 			continue;
 		}
-		// one at a time; said once, kept with the save
+		// one at a time; said once (marked when its last line is begun: EndSpeech), kept with the save
 		if (Say(R.Person, R.Lines, &HeroAt))
 		{
-			Quests->SetFlag(Flag);
-			if (!R.Note.IsEmpty())
-			{
-				Quests->AddNote(R.Note);
-			}
+			Speeches.Last().Remark = R.Id;
+			Speeches.Last().Note = R.Note;
 			UE_LOG(LogTemp, Log, TEXT("QuestDirector: remark %s by %s (%.1f m)"), *R.Id.ToString(), *R.Person, D * 0.01f);
 			return;
 		}
@@ -648,6 +667,7 @@ void ULyudQuestDirector::HandleBirdCall(FName Species, const FVector& At, bool b
 					{
 						Speeches[SI].Voice->Stop();
 					}
+					EndSpeech(Speeches[SI], Speeches[SI].Next >= Speeches[SI].Keys.Num());
 					Speeches.RemoveAt(SI);
 				}
 			}
@@ -688,6 +708,30 @@ bool ULyudQuestDirector::Say(const FString& PersonKey, const TArray<FString>& Ke
 	return true;
 }
 
+void ULyudQuestDirector::EndSpeech(const FSpeech& S, bool bSpoken)
+{
+	if (S.Remark.IsNone())
+	{
+		return;
+	}
+	if (!bSpoken)
+	{
+		// cut short (a talk began, they went out of sight): said again once the hero has been away and comes near
+		ArmedRemarks.Remove(S.Remark);
+		return;
+	}
+	ULyudQuests* Quests = ULyudQuests::Get(this);
+	const FName Flag(*(TEXT("remark.") + S.Remark.ToString()));
+	if (Quests && !Quests->HasFlag(Flag))
+	{
+		Quests->SetFlag(Flag);
+		if (!S.Note.IsEmpty())
+		{
+			Quests->AddNote(S.Note);
+		}
+	}
+}
+
 void ULyudQuestDirector::TickSpeech()
 {
 	if (Speeches.Num() == 0)
@@ -709,6 +753,7 @@ void ULyudQuestDirector::TickSpeech()
 			{
 				ULyudBodyAnimInstance::StopLine(Speaker->FindComponentByClass<USkeletalMeshComponent>());
 			}
+			EndSpeech(Cut, Cut.Next >= Cut.Keys.Num());
 		}
 		Speeches.Reset();
 		return;
@@ -725,6 +770,7 @@ void ULyudQuestDirector::TickSpeech()
 			{
 				S.Voice->Stop();
 			}
+			EndSpeech(S, S.Next >= S.Keys.Num());
 			Speeches.RemoveAt(I);
 			continue;
 		}
@@ -748,6 +794,11 @@ void ULyudQuestDirector::TickSpeech()
 			continue;
 		}
 		const FString Key = QuestDirectorLocal::FullKey(S.Keys[S.Next++]);
+		if (S.Next >= S.Keys.Num())
+		{
+			// the last line is begun: the remark is said (a talk that cuts the line now does not bring it back)
+			EndSpeech(S, true);
+		}
 		const FString Words = LyudText::Get(Key).ToString();
 		// up as long as the voice takes, else as long as it takes to read
 		float Seconds = FMath::Clamp(2.2f + 0.06f * (float)Words.Len(), 2.5f, 7.f);

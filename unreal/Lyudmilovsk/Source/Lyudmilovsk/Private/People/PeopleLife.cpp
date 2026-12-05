@@ -958,6 +958,7 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 					ANpcBody* Pooled = Free->Pop(EAllowShrinking::No);
 					if (IsValid(Pooled))
 					{
+						Pooled->ResetForNewPerson();
 						Pooled->ForgetPose();
 						Bodies[Id] = Pooled;
 						return Pooled;
@@ -1248,6 +1249,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				const bool bNoEnd = (Def && Def->bForce) || Mn->Forced != LP::EManner::Num;
 				Body->SetManner((uint8)St.Cur, (uint8)Prop, MNow.Clock - St.Start, bNoEnd ? -1.f : St.Until - MNow.Clock, Mn->Personas[P.Id].bLeftHanded,
 					PropMeshes.IsValidIndex(Prop) ? PropMeshes[Prop].Get() : nullptr, St.Cur == LP::EManner::Paint ? EaselMesh.Get() : (St.Cur == LP::EManner::Mop ? BucketMesh.Get() : nullptr));
+				Body->SetPoseProps(PropMeshes.IsValidIndex((int32)LP::EProp::Book) ? PropMeshes[(int32)LP::EProp::Book].Get() : nullptr, SpoonMesh.Get());
 				// what they noticed: the head goes there; a child (or anybody run at) turns round to look
 				if (St.LookAt >= -1 && MNow.Clock < St.LookUntil)
 				{
@@ -2168,6 +2170,11 @@ void UPeopleLifeSubsystem::LoadManners()
 	Want(TEXT("easel"));
 	Want(TEXT("bucket"));
 	Want(TEXT("chess"));
+	// the spoon of the life's Eat clip (the meal's own, Food/LyudBite)
+	if (FPackageName::DoesPackageExist(TEXT("/Game/Food/Meshes/SM_Spoon")))
+	{
+		Paths.Add(FSoftObjectPath(TEXT("/Game/Food/Meshes/SM_Spoon.SM_Spoon")));
+	}
 	if (Paths.Num() == 0)
 	{
 		return;
@@ -2192,6 +2199,7 @@ void UPeopleLifeSubsystem::LoadManners()
 		EaselMesh = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_easel.SM_Prop_easel"));
 		BucketMesh = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_bucket.SM_Prop_bucket"));
 		ChessMesh = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_chess.SM_Prop_chess"));
+		SpoonMesh = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Food/Meshes/SM_Spoon.SM_Spoon"));
 		UE_LOG(LogTemp, Display, TEXT("PeopleLife: %d of %d manner props"), Got, (int32)LP::EProp::Num - 1);
 	}));
 }
@@ -2499,10 +2507,28 @@ ANpcBody::ANpcBody()
 	PusherPole = C;
 	Part(C, TEXT("PusherBar"), CylMesh.Object);
 	PusherBar = C;
+	// the pole and the bar ride on the left hand's socket (PlacePusher): placed in the world from the last pose's hands
+	// the bar trailed the fingers by a frame of the push; their size stays absolute (set as lengths each frame)
+	PusherPole->SetUsingAbsoluteLocation(false);
+	PusherPole->SetUsingAbsoluteRotation(false);
+	PusherBar->SetUsingAbsoluteLocation(false);
+	PusherBar->SetUsingAbsoluteRotation(false);
 	Part(C, TEXT("MannerProp"), nullptr);
 	MannerProp = C;
+	// rides on the hand's socket (PlaceMannerProp): placed from the last pose's bones in the world it trailed the hand by a
+	// frame of the gesture (a cup coming up to the lips was a frame behind the fingers); its size stays its own
+	MannerProp->SetUsingAbsoluteLocation(false);
+	MannerProp->SetUsingAbsoluteRotation(false);
 	Part(C, TEXT("MannerStand"), nullptr);
 	MannerStand = C;
+	Part(C, TEXT("PoseProp"), nullptr);
+	PoseProp = C;
+	// on a hand's socket (PlacePoseProp), its size its own
+	PoseProp->SetUsingAbsoluteLocation(false);
+	PoseProp->SetUsingAbsoluteRotation(false);
+	// their own size is the base the fade scales from (FadeProp)
+	MannerPropBase = MannerProp->GetRelativeScale3D();
+	PosePropBase = PoseProp->GetRelativeScale3D();
 	Part(C, TEXT("PutDown"), nullptr);
 	PutDown = C;
 }
@@ -2533,6 +2559,10 @@ void ANpcBody::SetPutDown(UStaticMesh* InMesh, const FVector& Where, const FRota
 
 void ANpcBody::SetManner(uint8 InManner, uint8 InProp, float Since, float Left, bool bLeftHanded, UStaticMesh* PropMesh, UStaticMesh* StandMesh)
 {
+	if (Manner != InManner)
+	{
+		SurfaceNextAt = -1.f;      // another manner (a new instrument, a new table): its surface traced again
+	}
 	Manner = InManner;
 	MannerPropKind = InProp;
 	MannerSince = Since;
@@ -2541,6 +2571,7 @@ void ANpcBody::SetManner(uint8 InManner, uint8 InProp, float Since, float Left, 
 	if (MannerProp->GetStaticMesh() != PropMesh)
 	{
 		MannerProp->SetStaticMesh(PropMesh);
+		MannerPropFade = 0.f;                                  // another thing in the hand: it grows in afresh
 	}
 	if (MannerStand->GetStaticMesh() != StandMesh)
 	{
@@ -2581,12 +2612,19 @@ void ANpcBody::ForgetPose()
 	SkateLean = 0.f;
 	ChatterUntil = 0.f;
 	bPoseFresh = true;
+	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
+	{
+		Anim->ForgetComputer();
+	}
 }
 
 bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 {
 	using LyudPeople::EManner;
 	const EManner M = Manner < (uint8)EManner::Num ? (EManner)Manner : EManner::None;
+	// the step the hand props fade by (PlaceMannerProp, then Drive's PlacePoseProp)
+	PropDt = FMath::Clamp(Clock - PropFadeClock, 0.f, 0.1f);
+	PropFadeClock = Clock;
 	const bool bCan = M != EManner::None && Transit == 0 && Pose != EPersonPose::Hidden && Pose != EPersonPose::Sleep && Pose != EPersonPose::Computer
 		&& Pose != EPersonPose::Work && Pose != EPersonPose::Shovel && Pose != EPersonPose::Skate && Pose != EPersonPose::Walrus;
 	// the yacht school's hold their prop in the right hand (their clips are made so): always, not only once their own clip
@@ -2605,6 +2643,42 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 		B.Scale = BodyScale;
 		B.Seed = Seed;
 		LyudGesture::Eval(M, MannerSince, MannerLeft, B, G);
+		if (B.bSeated && (M == EManner::Piano || M == EManner::Dominoes))
+		{
+			HandsOnSurface(M == EManner::Piano, G);
+		}
+	}
+	// a hand put out to set something down on the counter (ReachTo): the free hand, over whatever the manner does with it
+	// (not with both hands on a prop: a paper, a spade would be left in the air)
+	const bool bPropHeld = bCan && MannerProp->GetStaticMesh() != nullptr;
+	const LyudGesture::EHold Hold = bPropHeld ? LyudGesture::HoldOf((LyudPeople::EProp)MannerPropKind) : LyudGesture::EHold::Upright;
+	const bool bBothHands = bPropHeld && (Hold == LyudGesture::EHold::TwoHands || Hold == LyudGesture::EHold::Shaft || Hold == LyudGesture::EHold::Pointing);
+	if (Clock < ReachUntil && !bBothHands && Transit == 0 && Pose != EPersonPose::Hidden && Pose != EPersonPose::Sleep && Pose != EPersonPose::Walk
+		&& Pose != EPersonPose::Read && Pose != EPersonPose::Eat && Pose != EPersonPose::Computer)
+	{
+		static const FName PelvisName(TEXT("pelvis"));
+		const bool bPropRight = bPropHeld && !bMannerLeft;
+		const int32 S = bPropRight ? 0 : 1;
+		if (Mesh->GetBoneIndex(PelvisName) != INDEX_NONE)
+		{
+			// mesh space (it faces +Y, its left +X), from the pelvis, a grown-up's cm (the worker scales it back)
+			const FTransform C = Mesh->GetComponentTransform();
+			const FVector Pelvis = C.InverseTransformPosition(Mesh->GetBoneLocation(PelvisName));
+			const FVector At = C.InverseTransformPosition(ReachAt);
+			FVector Fd = At - Pelvis;
+			Fd.Z = 0.f;
+			Fd = Fd.GetSafeNormal(UE_SMALL_NUMBER, FVector::YAxisVector);
+			FLyudArmGoal& A = G.Arm[S];
+			A.Weight = 1.f;
+			A.Anchor = 0;
+			A.Offset = (At - Pelvis) / FMath::Max(G.Scale, 0.3f);      // (the worker multiplies it by G.Scale: 1 with no manner)
+			// palm down to set a thing down, palm up and a little in to take one from a hand or hold it out
+			A.Fingers = (Fd - FVector(0.f, 0.f, bReachPalmUp ? 0.1f : 0.35f)).GetSafeNormal();
+			A.Palm = bReachPalmUp ? FVector(0.f, 0.f, 1.f) : FVector(0.f, 0.f, -1.f);
+			// (something in it: the fingers closed round it, a pinch on a ticket's edge)
+			A.Curl = Clock < ReachGripUntil ? 0.6f : (bReachPalmUp ? 0.25f : 0.35f);
+			G.Fist[S] = 0.f;
+		}
 	}
 	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 	{
@@ -2622,6 +2696,53 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 		return true;
 	}
 	return false;
+}
+
+void ANpcBody::HandsOnSurface(bool bPiano, FLyudGesturePose& G)
+{
+	// the gesture's hands sit at a fixed height from the chest (BodyGestures.cpp: the keys 23 cm under spine_03, a slapped
+	// tile 19 cm): a lower piano, a higher stool or a taller body put the fingers through the keys or over them. The top
+	// under the main hand's resting goal is traced once a second; the goals are moved up or down onto it (a tile lifted
+	// over the table stays lifted: only a sunk one is raised)
+	static const FName ChestName(TEXT("spine_03"));
+	if (Mesh->GetBoneIndex(ChestName) == INDEX_NONE)
+	{
+		return;
+	}
+	const FTransform C = Mesh->GetComponentTransform();
+	const float Sc = FMath::Max(G.Scale, 0.3f);
+	const FVector Rest = Mesh->GetBoneLocation(ChestName) + C.TransformVector(FVector(0.f, bPiano ? 37.f : 42.f, bPiano ? -23.f : -19.f) * Sc);
+	if (Clock >= SurfaceNextAt)
+	{
+		SurfaceNextAt = Clock + 1.f;
+		bSurface = false;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(LyudNpcKeys), false, this);
+		FHitResult Hit;
+		if (GetWorld() && GetWorld()->LineTraceSingleByChannel(Hit, Rest + FVector(0.f, 0.f, 18.f), Rest - FVector(0.f, 0.f, 22.f), ECC_Visibility, Q)
+			&& Hit.ImpactNormal.Z > 0.7f && !Hit.bStartPenetrating)
+		{
+			bSurface = true;
+			SurfaceZ = (float)Hit.ImpactPoint.Z;
+		}
+	}
+	if (!bSurface)
+	{
+		return;
+	}
+	// the palm's middle 3 cm over the top (the fingers curled down onto it)
+	float Dz = FMath::Clamp(SurfaceZ + 3.f * Sc - (float)Rest.Z, -10.f, 10.f);
+	if (!bPiano)
+	{
+		Dz = FMath::Max(Dz, 0.f);
+	}
+	const float DzMesh = (float)C.InverseTransformVector(FVector(0.f, 0.f, Dz)).Z / Sc;
+	for (int32 S = 0; S < 2; S++)
+	{
+		if (G.Arm[S].Weight > 0.f)
+		{
+			G.Arm[S].Offset.Z += DzMesh;
+		}
+	}
 }
 
 void ANpcBody::PlaceMannerProp(bool bShow)
@@ -2650,12 +2771,14 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 		MannerStand->SetVisibility(bStand);
 	}
 	static const FName HandRName(TEXT("hand_r"));
-	const bool bProp = bShow && MannerProp->GetStaticMesh() != nullptr && Mesh->GetBoneIndex(HandRName) != INDEX_NONE;
-	if (MannerProp->IsVisible() != bProp)
+	const bool bHand = MannerProp->GetStaticMesh() != nullptr && Mesh->GetBoneIndex(HandRName) != INDEX_NONE;
+	const bool bProp = bShow && bHand;
+	if (!bHand && MannerProp->IsVisible())
 	{
-		MannerProp->SetVisibility(bProp);
+		MannerProp->SetVisibility(false);
 	}
-	if (!bProp)
+	// sitting down, standing up, the manner over: shrinks away on the hand's socket (scaled in again when wanted)
+	if (!FadeProp(MannerProp, MannerPropFade, MannerPropBase, bProp))
 	{
 		PlaceTorchLight(false, FVector::ZeroVector, FRotator::ZeroRotator);
 		return;
@@ -2710,8 +2833,15 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 			Rot = FRotationMatrix::MakeFromXZ((Fingers[M] * 0.5f + Fwd * 0.7f - Up * 0.45f).GetSafeNormal(), Up).Rotator();
 			break;
 		}
-		Rot = FRotationMatrix::MakeFromXZ((Fwd * 0.85f + Up * 0.5f).GetSafeNormal(), Up).Rotator();
+	{
+		// a rod: from the main hand on through the other one when that hand is on it (the angler's), else up and ahead
+		const FVector Ahead = (Fwd * 0.85f + Up * 0.5f).GetSafeNormal();
+		const FVector ToOther = At[1 - M] - At[M];
+		const float Len = (float)ToOther.Size();
+		const FVector Along = Len > 8.f * S && Len < 45.f * S && FVector::DotProduct(ToOther / Len, Ahead) > 0.6f ? ToOther / Len : Ahead;
+		Rot = FRotationMatrix::MakeFromXZ(Along, Up).Rotator();
 		break;
+	}
 	case EHold::Shaft:
 		// a spade: its handle's top in the main hand, the shaft down through the other hand to the blade
 		Rot = FRotationMatrix::MakeFromXZ((At[1 - M] - At[M]).GetSafeNormal(UE_SMALL_NUMBER, (Fwd * 0.5f - Up * 0.85f).GetSafeNormal()), Fwd).Rotator();
@@ -2719,8 +2849,182 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 	default:
 		break;
 	}
+	// on the main hand's socket, so the hand's bone carries it in the frame the pose is made: placed (relative to the socket as
+	// the last pose left it) where it sits in that pose
+	if (MannerProp->GetAttachParent() != Mesh || MannerProp->GetAttachSocketName() != HandN[M])
+	{
+		MannerProp->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, HandN[M]);
+	}
 	MannerProp->SetWorldLocationAndRotation(Loc, Rot);
 	PlaceTorchLight((LyudPeople::EProp)MannerPropKind == LyudPeople::EProp::Torch, Loc, Rot);
+}
+
+void ANpcBody::SetPoseProps(UStaticMesh* InBook, UStaticMesh* InSpoon)
+{
+	PoseBook = InBook;
+	PoseSpoon = InSpoon;
+}
+
+void ANpcBody::PlacePoseProp(int32 Which)
+{
+	static const FName HandN[2] = { TEXT("hand_l"), TEXT("hand_r") }, KnuckleN[2] = { TEXT("middle_01_l"), TEXT("middle_01_r") },
+		ThumbN[2] = { TEXT("thumb_01_l"), TEXT("thumb_01_r") }, PinkyN[2] = { TEXT("pinky_01_l"), TEXT("pinky_01_r") };
+	UStaticMesh* Want = Which == 1 ? PoseBook.Get() : (Which == 2 ? PoseSpoon.Get() : nullptr);
+	const bool bShow = Want && Mesh->GetBoneIndex(HandN[0]) != INDEX_NONE && Mesh->GetBoneIndex(HandN[1]) != INDEX_NONE
+		&& Mesh->GetBoneIndex(KnuckleN[1]) != INDEX_NONE;
+	if (!bShow)
+	{
+		// the last book or spoon shrinks away on the hand's socket (at once with no hand bones or no mesh to show)
+		const bool bCanFade = PoseProp->GetStaticMesh() != nullptr && Mesh->GetBoneIndex(HandN[1]) != INDEX_NONE;
+		if (!bCanFade && PoseProp->IsVisible())
+		{
+			PoseProp->SetVisibility(false);
+		}
+		FadeProp(PoseProp, PosePropFade, PosePropBase, false);
+		return;
+	}
+	if (PoseProp->GetStaticMesh() != Want)
+	{
+		PoseProp->SetStaticMesh(Want);
+		PosePropFade = 0.f;
+	}
+	FadeProp(PoseProp, PosePropFade, PosePropBase, true);
+	// the hands as the last pose left them (as PlaceMannerProp): the palm's middle, the fingers' way, the thumb's side
+	const float S = BodyScale;
+	FVector At[2], Fingers[2], ThumbWay[2], Palm[2];
+	for (int32 I = 0; I < 2; I++)
+	{
+		const FVector H = Mesh->GetBoneLocation(HandN[I]);
+		Fingers[I] = (Mesh->GetBoneLocation(KnuckleN[I]) - H).GetSafeNormal();
+		ThumbWay[I] = (Mesh->GetBoneLocation(ThumbN[I]) - Mesh->GetBoneLocation(PinkyN[I])).GetSafeNormal();
+		Palm[I] = FVector::CrossProduct(Fingers[I], ThumbWay[I]).GetSafeNormal() * (I == 1 ? 1.f : -1.f);
+		At[I] = H + Fingers[I] * (7.f * S) + Palm[I] * (2.5f * S);
+	}
+	FVector Loc;
+	FRotator Rot;
+	if (Which == 1)
+	{
+		// the open book at the chest between the palms, its face up to the eyes (the reader manner's two-handed hold)
+		Loc = (At[0] + At[1]) * 0.5;
+		const FVector Across = (At[0] - At[1]).GetSafeNormal(UE_SMALL_NUMBER, GetActorQuat().GetAxisX());
+		static const FName HeadN(TEXT("head"));
+		const FVector Face = Mesh->GetBoneLocation(HeadN) + FVector(0.f, 0.f, 8.f) - Loc;
+		Rot = FRotationMatrix::MakeFromXZ(Across, Face).Rotator();
+	}
+	else
+	{
+		// the spoon as the hero's meal holds it: the handle across the palm toward the thumb (its +X to the bowl), the
+		// fingers closing over it (+Z)
+		const FVector Along = (ThumbWay[1] * 0.85f + Fingers[1] * 0.3f).GetSafeNormal();
+		Loc = At[1] + Along * (5.f * S) + Palm[1] * (0.5f * S);
+		Rot = FRotationMatrix::MakeFromXZ(Along, Fingers[1]).Rotator();
+	}
+	// on the hand's socket (the book's: the right hand, as the manners'), placed relative to it as the last pose left it
+	if (PoseProp->GetAttachParent() != Mesh || PoseProp->GetAttachSocketName() != HandN[1])
+	{
+		PoseProp->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, HandN[1]);
+	}
+	PoseProp->SetWorldLocationAndRotation(Loc, Rot);
+}
+
+bool ANpcBody::FadeProp(UStaticMeshComponent* C, float& Fade, const FVector& Base, bool bWant)
+{
+	static constexpr float PropFadeTime = 0.25f;
+	if (!C)
+	{
+		return false;
+	}
+	if (bWant)
+	{
+		if (!C->IsVisible())
+		{
+			Fade = 0.f;
+			C->SetVisibility(true);
+		}
+		Fade = FMath::Min(Fade + PropDt / PropFadeTime, 1.f);
+	}
+	else
+	{
+		if (!C->IsVisible())
+		{
+			Fade = 0.f;
+			return false;
+		}
+		Fade = FMath::Max(Fade - PropDt / PropFadeTime, 0.f);
+		if (Fade <= 0.f)
+		{
+			C->SetVisibility(false);
+		}
+	}
+	// (absolute scale: the relative one is the world size; a sliver, not zero, at the ends)
+	const FVector Want = C->IsVisible() ? Base * FMath::Max(FMath::SmoothStep(0.f, 1.f, Fade), 0.02f) : Base;
+	if (!C->GetRelativeScale3D().Equals(Want, 1e-3f))
+	{
+		C->SetRelativeScale3D(Want);
+	}
+	return bWant;
+}
+
+void ANpcBody::ReachTo(const FVector& Where, float Seconds, bool bPalmUp)
+{
+	bReachPalmUp = bPalmUp;
+	ReachAt = Where;
+	ReachUntil = Clock + FMath::Max(Seconds, 0.f);
+}
+
+void ANpcBody::ReachToward(const FVector& Other, float Seconds)
+{
+	static const FName PelvisName(TEXT("pelvis"));
+	if (IsHidden() || Mesh->GetBoneIndex(PelvisName) == INDEX_NONE || FVector::Dist2D(GetActorLocation(), Other) > 260.0)
+	{
+		return;
+	}
+	const FVector From = Mesh->GetBoneLocation(PelvisName);
+	FVector To = Other - From;
+	To.Z = 0.0;
+	ReachTo(From + To.GetSafeNormal() * FMath::Min(To.Size() * 0.5, 45.0 * BodyScale) + FVector(0.0, 0.0, 18.0 * BodyScale), Seconds, true);
+}
+
+FName ANpcBody::ReachHandBone() const
+{
+	// as DriveManner picks the reaching hand: the free one, the left when the right holds the manner's prop
+	static const FName HandL(TEXT("hand_l")), HandR(TEXT("hand_r"));
+	const bool bPropRight = MannerProp && MannerProp->IsVisible() && MannerProp->GetStaticMesh() != nullptr && !bMannerLeft;
+	return bPropRight ? HandL : HandR;
+}
+
+void ANpcBody::ResetForNewPerson()
+{
+	ReachUntil = -1.f;
+	ReachGripUntil = -1.f;
+	bSurface = false;
+	SurfaceNextAt = -1.f;
+	Manner = 0;
+	MannerPropKind = 0;
+	MannerSince = 0.f;
+	MannerLeft = -1.f;
+	bStandPlaced = false;
+	MannerPropFade = 0.f;
+	PosePropFade = 0.f;
+	for (UStaticMeshComponent* C : { MannerProp.Get(), MannerStand.Get(), PoseProp.Get(), Blanket.Get() })
+	{
+		if (C && C->IsVisible())
+		{
+			C->SetVisibility(false);
+		}
+	}
+	bBlanket = false;
+	StillAsleep = 0.f;
+	PlacePusher(false);
+	PlaceTorchLight(false, FVector::ZeroVector, FRotator::ZeroRotator);
+	SetPutDown(nullptr, FVector::ZeroVector, FRotator::ZeroRotator);
+	bShownValid = false;
+	bLookGiven = false;
+	ChatterUntil = 0.f;
+	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
+	{
+		Anim->ResetForNewPerson();
+	}
 }
 
 void ANpcBody::PlaceTorchLight(bool bOn, const FVector& Loc, const FRotator& Rot)
@@ -2801,6 +3105,15 @@ void ANpcBody::PlacePusher(bool bShow)
 		C->SetWorldScale3D(FVector(Diameter / 100.f, Diameter / 100.f, FMath::Max(D.Size(), 1.0) / 100.f));
 		C->SetVisibility(true);
 	};
+	// relative to the left hand's socket as the last pose left it, so this frame's pose carries the grip with the hands
+	static const FName HandL(TEXT("hand_l"));
+	for (UStaticMeshComponent* C : { PusherPole, PusherBar })
+	{
+		if (C->GetAttachParent() != Mesh || C->GetAttachSocketName() != HandL)
+		{
+			C->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, HandL);
+		}
+	}
 	Rod(PusherPole, Grip, BladeAt + FVector(0.f, 0.f, 8.f), 3.4f);
 	Rod(PusherBar, Grip - Side * 28.f, Grip + Side * 28.f, 3.0f);
 	// the blade: 75 cm wide, 34 cm high, tipped back a little, its lower edge 1 cm over the ground
@@ -3175,6 +3488,14 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	}
 	PlacePusher(Transit == 0 && Pose == EPersonPose::Shovel && Clip(PeopleClip::Push) != nullptr);
 	const bool bMannerClip = DriveManner(Pose, Transit, Speed);
+	// the life's own reading and eating clips: the book in both hands, the spoon in the right (they held nothing), unless a
+	// manner has put its own thing in the hands
+	// (only while that clip is really the one played: an owner-skeleton body falls back to the seated idle for both, and
+	// held a book or a spoon in hands resting on its knees; the asset's name, no string built)
+	static const FName RealRead(TEXT("A_Human_Read")), RealEat(TEXT("A_Human_Eat"));
+	const UAnimSequence* PoseClip = Pose == EPersonPose::Read ? Clip(PeopleClip::Read) : (Pose == EPersonPose::Eat ? Clip(PeopleClip::Eat) : nullptr);
+	const bool bRealPoseClip = PoseClip && PoseClip->GetFName() == (Pose == EPersonPose::Read ? RealRead : RealEat);
+	PlacePoseProp(Transit != 0 || MannerProp->IsVisible() || !bRealPoseClip ? 0 : (Pose == EPersonPose::Read ? 1 : 2));
 	switch (Transit)
 	{
 	case 1: Play(PeopleClip::SitDown, false); return;

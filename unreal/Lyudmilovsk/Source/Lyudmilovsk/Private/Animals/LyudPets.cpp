@@ -1,5 +1,6 @@
 #include "Animals/LyudPets.h"
 
+#include "Animals/AnimalActor.h"
 #include "Animals/AnimalLife.h"
 #include "AnimalSim.h"
 #include "Camera/PlayerCameraManager.h"
@@ -17,6 +18,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "People/LyudBodyAnim.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
 #include "Plants/GameCalendar.h"
@@ -400,17 +402,29 @@ void ULyudPets::TickDogs(float DeltaTime, const FVector& Camera)
 		{
 			if (const USkeletalMeshComponent* Mesh = Body->FindComponentByClass<USkeletalMeshComponent>())
 			{
-				if (Mesh->GetBoneIndex(TEXT("hand_l")) != INDEX_NONE)
+				static const FName HandL(TEXT("hand_l")), KnuckleL(TEXT("middle_01_l"));
+				if (Mesh->GetBoneIndex(HandL) != INDEX_NONE)
 				{
-					Hand = Mesh->GetSocketLocation(TEXT("hand_l"));
+					// the leash in the fist: the palm's middle (the wrist joint left it hanging off the back of the hand)
+					const FVector Wrist = Mesh->GetSocketLocation(HandL);
+					Hand = Mesh->GetBoneIndex(KnuckleL) != INDEX_NONE ? FMath::Lerp(Wrist, Mesh->GetSocketLocation(KnuckleL), 0.6) : Wrist;
+				}
+				// and the fingers closed round it (they hung open through the leash)
+				if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
+				{
+					Anim->HoldInFist(0);
 				}
 			}
 		}
 		const FVector Vel = D.bOut && DeltaTime > 1e-4f ? (At - D.LastAt) / DeltaTime : FVector::ZeroVector;
+		// a jump of the clock or a teleport is not a speed; the rest is eased over a quarter of a second: a walker the town's
+		// life moves in uneven steps (a frame without a step, then a double one) read as stopping and starting every other
+		// frame, and the dog at heel stopped and went with it
+		const FVector RawVel = Vel.SizeSquared() < FMath::Square(600.0) ? Vel : FVector::ZeroVector;
+		D.Vel = D.bOut ? FMath::Lerp(D.Vel, RawVel, (double)(1.f - FMath::Exp(-DeltaTime / 0.25f))) : FVector::ZeroVector;
 		D.LastAt = At;
 		D.bOut = true;
-		// a jump of the clock or a teleport is not a speed
-		const FVector SafeVel = Vel.SizeSquared() < FMath::Square(600.0) ? Vel : FVector::ZeroVector;
+		const FVector SafeVel = D.Vel;
 		Sim->OwnerWalk(D.Animal, true, LyudPetsImpl::ToSim(Feet), LyudPetsImpl::ToSim(SafeVel), LyudPetsImpl::ToSim(Hand));
 
 		// the leash: one stretched cylinder from the hand to the collar, near the camera only
@@ -433,8 +447,24 @@ void ULyudPets::TickDogs(float DeltaTime, const FVector& Camera)
 			}
 			Leashes.Add(C);
 		}
-		const FVector Collar = DogAt + FVector(FMath::Cos(A.Yaw), FMath::Sin(A.Yaw), 0.0) * (LyudPetsImpl::CollarAhead * A.Size)
+		FVector Collar = DogAt + FVector(FMath::Cos(A.Yaw), FMath::Sin(A.Yaw), 0.0) * (LyudPetsImpl::CollarAhead * A.Size)
 			+ FVector(0.0, 0.0, LyudPetsImpl::CollarUp * A.Size);
+		// the dog drawn: its own neck, where its body is shown (eased off its life's place) and its head is (the sim's
+		// place and heading left the leash's end off the collar, in the air ahead of a sniffing dog or behind a turning one)
+		if (const AAnimalActor* DogBody = Life->BodyOf(D.Animal); DogBody && DogBody->Body && !DogBody->IsHidden())
+		{
+			static const FName Neck1(TEXT("neck_01")), Neck2(TEXT("neck_02"));
+			const USkeletalMeshComponent* DogMesh = DogBody->Body;
+			if (DogMesh->GetBoneIndex(Neck1) != INDEX_NONE && DogMesh->GetBoneIndex(Neck2) != INDEX_NONE)
+			{
+				Collar = FMath::Lerp(DogMesh->GetSocketLocation(Neck1), DogMesh->GetSocketLocation(Neck2), 0.5);
+			}
+			else
+			{
+				// (by its turn only: the body's own scale is the size already)
+				Collar = DogBody->GetActorLocation() + DogBody->GetActorQuat().RotateVector(FVector(LyudPetsImpl::CollarAhead * A.Size, 0.0, LyudPetsImpl::CollarUp * A.Size));
+			}
+		}
 		const FVector Along = Collar - Hand;
 		const double Len = Along.Size();
 		UStaticMeshComponent* C = Leashes[Drawn++];
@@ -677,6 +707,11 @@ void ULyudPets::TickHedgehogs(const FVector& Camera)
 	{
 		Hogs.Add(NewPart(HogMesh));
 	}
+	if (HogWaddle.Num() < N)
+	{
+		HogWaddle.SetNumZeroed(N);
+	}
+	const float Dt = GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f;
 	for (int32 I = 0; I < N; I++)
 	{
 		UStaticMeshComponent* C = Hogs[I];
@@ -693,16 +728,36 @@ void ULyudPets::TickHedgehogs(const FVector& Camera)
 		}
 		if (!bShow)
 		{
+			HogWaddle[I] = 0.f;
 			continue;
 		}
-		UStaticMesh* Want = H.Curl > 0.5f && HogBall ? HogBall.Get() : HogMesh.Get();
+		const bool bBall = H.Curl > 0.5f && HogBall;
+		UStaticMesh* Want = bBall ? HogBall.Get() : HogMesh.Get();
 		if (C->GetStaticMesh() != Want)
 		{
 			C->SetStaticMesh(Want);
 		}
-		// the shuffle: a little waddle from side to side with the steps
-		const float Waddle = H.State == EHog::Shuffle ? FMath::Sin(H.Phase) * 5.f : 0.f;
-		C->SetWorldLocationAndRotation(At, FRotator(0.f, FMath::RadiansToDegrees(H.Yaw), Waddle));
+		// curling up is not a cut from one mesh to the other: the standing one hunches (shorter, lower, the nose tucked
+		// down) up to half way, the ball comes in at that size and puffs up its spines to full; uncurling the other way
+		FVector Scale(1.f);
+		float Tuck = 0.f;
+		if (!bBall)
+		{
+			const float T = FMath::SmoothStep(0.f, 1.f, FMath::Clamp(H.Curl * (HogBall ? 2.f : 1.f), 0.f, 1.f));
+			Scale = FVector(1.f - 0.2f * T, 1.f + 0.05f * T, 1.f - 0.3f * T);
+			Tuck = -14.f * T;
+		}
+		else
+		{
+			const float T = FMath::SmoothStep(0.f, 1.f, FMath::Clamp((H.Curl - 0.5f) * 2.f, 0.f, 1.f));
+			Scale = FVector(0.82f + 0.18f * T, 0.86f + 0.14f * T, 0.72f + 0.28f * T);
+		}
+		// the shuffle: a little waddle from side to side with the steps, eased in and out (it dropped level in the frame
+		// the hog stopped, and tipped up to 5 deg in the frame it set off)
+		float& W = HogWaddle[I];
+		W = FMath::FInterpTo(W, H.State == EHog::Shuffle ? 1.f : 0.f, Dt, 6.f);
+		const float Waddle = FMath::Sin(H.Phase) * 5.f * W;
+		C->SetWorldTransform(FTransform(FRotator(Tuck, FMath::RadiansToDegrees(H.Yaw), Waddle), At, Scale));
 	}
 }
 

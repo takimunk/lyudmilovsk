@@ -27,6 +27,7 @@
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NpcDialogue.h"
+#include "People/LyudBodyAnim.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
 #include "Sea/LyudSea.h"
@@ -434,11 +435,35 @@ namespace
 		return true;
 	}
 
-	/** A hand of somebody drawn (a townsperson's body), cm; Fallback when the bone isn't there. */
-	FVector HandOf(const AActor* Body, const FHandBones& Bones, const FVector& Fallback)
+	/** Where a line held in somebody's fist runs (the palm's middle; the wrist joint left it coming off the back of the hand),
+	 *  cm, and a townsperson's fingers closed round it (Side 0 left, 1 right: they hung open through the line); Fallback when
+	 *  the bone isn't there. */
+	FVector FistOf(const AActor* Body, const FHandBones& Bones, int32 Side, const FVector& Fallback)
 	{
 		const USkeletalMeshComponent* Mesh = Body ? Body->FindComponentByClass<USkeletalMeshComponent>() : nullptr;
-		return Mesh && Mesh->GetBoneIndex(Bones.Hand) != INDEX_NONE ? Mesh->GetBoneLocation(Bones.Hand) : Fallback;
+		if (!Mesh || Mesh->GetBoneIndex(Bones.Hand) == INDEX_NONE)
+		{
+			return Fallback;
+		}
+		if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
+		{
+			Anim->HoldInFist(Side);
+		}
+		const FVector Wrist = Mesh->GetBoneLocation(Bones.Hand);
+		return Mesh->GetBoneIndex(Bones.Middle) != INDEX_NONE ? FMath::Lerp(Wrist, Mesh->GetBoneLocation(Bones.Middle), 0.6f) : Wrist;
+	}
+
+	/** The end of a snagged kite's line taken in the right fist: held low in front, thumb up, the line running up through it. */
+	FHeroHoldPose LinePose()
+	{
+		FHeroHoldPose P;
+		P.Pos = FVector(40.f, 13.f, -42.f);
+		P.FingerDir = FVector(1.f, -0.15f, 0.f).GetSafeNormal();
+		P.PalmNormal = FVector(0.f, -1.f, 0.f);
+		P.Curl = 1.f;
+		P.PitchFollow = 0.25f;
+		P.BlendTime = 0.35f;
+		return P;
 	}
 
 	/** The reel held up in front of the chest, the handle in the fist, the drum over it; the hand follows the look up a little. */
@@ -1258,7 +1283,7 @@ void ULyudKiteFlying::PutAway()
 	{
 		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(H))
 		{
-			Reach->ClearHold();
+			Reach->ClearHold(this);
 		}
 	}
 	Park(HeroKite.Get());
@@ -1353,15 +1378,13 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 	const ULyudGameScreen* Screen = ULyudGameScreen::Get(World);
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
-	const ULyudSwimComponent* Swim = H->FindComponentByClass<ULyudSwimComponent>();
-	const ULyudLadderClimber* Climber = H->FindComponentByClass<ULyudLadderClimber>();
 	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(World);
-	// ... and on a bicycle (both hands on the bars), up a ladder, or in a cable-car cabin (the line would run through its
-	// walls and the kite be dragged along the cable): wound in and away the same way
-	const bool bHandsTaken = H->IsOnBike() || H->IsLeadingBike() || (Climber && Climber->IsOnLadder()) || (Cable && Cable->IsSeated());
-	if ((Swim && Swim->IsSwimming()) || bHandsTaken)
+	// swimming, on a bicycle, up a ladder (IsHandTaken), or in a cable-car cabin (the line would run through its walls and
+	// the kite be dragged along the cable): wound in and away the same way
+	if (H->IsHandTaken() || (Cable && Cable->IsSeated()))
 	{
-		// into the water with it: wound in at once and away (it would only drown)
+		// into the water with it: wound in at once and away (it would only drown); onto a bike or a ladder the same: the bars'
+		// and the rungs' arm poses take the hand, and the reel rode on the bar with the line flying from it
 		Inv->Equip(FName());
 		PutAway();
 		return;
@@ -1373,10 +1396,36 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 	{
 		// made once: the pose holds an array, and this runs every frame the kite is out
 		static const FHeroHoldPose ReelHold = ReelPose();
-		Reach->SetHold(ReelHold);
+		// a stunt kite's other handle is in the left hand: those fingers close on it too
+		static const FHeroHoldPose ReelHoldBoth = [] { FHeroHoldPose P = ReelPose(); P.LeftFist = 1.f; return P; }();
+		Reach->SetHold(bStunt && K->GetLeftHandle() ? ReelHoldBoth : ReelHold, this, EHeroHoldPriority::Carry);
 	}
 	HoldTime += DeltaTime;
-	if (!bAttached && Reach && Reach->HoldWeight() > 0.6f)
+	// the hand taken by another pose meanwhile (the diary held up, a drink from the pocket): the reel and the other handle come
+	// off the hands and wait under the coat until the hand is back (they rode on the hand bones, through the book or the
+	// bottle); the line runs from the chest meanwhile. (HoldWeight is the override's then, so it must not take the reel either.)
+	const bool bHandElsewhere = Reach && (Reach->IsBusy() || Reach->HasOverrideHold());
+	if (bHandElsewhere)
+	{
+		if (bAttached)
+		{
+			K->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+			if (UStaticMeshComponent* L = K->GetLeftHandle())
+			{
+				L->AttachToComponent(K->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
+			}
+			bAttached = false;
+		}
+		// (also one taken out with the diary up: not shown floating in front of the chest)
+		for (UStaticMeshComponent* Held : { K->GetReel(), K->GetLeftHandle() })
+		{
+			if (Held && Held->IsVisible())
+			{
+				Held->SetVisibility(false);
+			}
+		}
+	}
+	if (!bAttached && !bHandElsewhere && Reach && Reach->HoldWeight() > 0.6f)
 	{
 		FTransform Palm;
 		if (HandPalm(H->GetMesh(), RightHand(), Reach->HoldNormal(), Reach->HoldFinger(), Palm))
@@ -1386,6 +1435,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 			if (UStaticMeshComponent* R = K->GetReel())
 			{
 				R->SetRelativeTransform(ReelInPalm());
+				R->SetVisibility(true);
 			}
 			// a stunt kite's other handle in the left fist, wherever that arm is
 			if (UStaticMeshComponent* L = K->GetLeftHandle())
@@ -1395,6 +1445,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 				{
 					L->SetWorldTransform(ReelInPalm() * LeftPalm);
 					L->AttachToComponent(H->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_l"));
+					L->SetVisibility(true);
 				}
 				else
 				{
@@ -2106,8 +2157,8 @@ void ULyudKiteFlying::TickTown(float DeltaTime)
 		if (Body)
 		{
 			const FVector Fallback = Body->GetActorLocation() + FVector(0, 0, 120.f);
-			F.Hand = HandOf(Body, RightHand(), Fallback);
-			F.Hand2 = F.Shape == ShapeStunt ? HandOf(Body, LeftHand(), Fallback) : F.Hand;
+			F.Hand = FistOf(Body, RightHand(), 1, Fallback);
+			F.Hand2 = F.Shape == ShapeStunt ? FistOf(Body, LeftHand(), 0, Fallback) : F.Hand;
 		}
 		// a stunt flier shows the hero who stands by how a loop is done: one to the right, then back to the left so the
 		// lines come out straight
@@ -2410,7 +2461,7 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 			C.Shake = FMath::Max(0.f, C.Shake - DeltaTime * 2.5f);
 			const FVector Pos = At + C.Normal * (FMath::Sin(Time * 31.f) * 5.f * C.Shake) + FVector(0.f, 0.f, FMath::Sin(Time * 1.7f + float(I)) * 1.5f);
 			const bool bInHand = HeldLine == I && H;
-			const FVector Start = bInHand ? HandOf(H, RightHand(), HeroAt) : C.Foot;
+			const FVector Start = bInHand ? FistOf(H, RightHand(), 1, HeroAt) : C.Foot;
 			Points.SetNum(ALyudKite::LinePieces + 1, EAllowShrinking::No);
 			for (int32 P = 0; P <= ALyudKite::LinePieces; ++P)
 			{
@@ -2566,6 +2617,29 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 		HeldLine = -1;
 	}
 	bTugQueued = false;
+
+	// the hero's right hand closed on the line's end while he has it (the line came off his wrist, the hand swinging open);
+	// not over another hold of the hand (his own reel, the feed bag), a reach or the diary
+	AHeroCharacter* LineHero = World ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;
+	UHeroReachComponent* LineReach = LineHero ? LineHero->FindReach() : nullptr;
+	const bool bWantLine = HeldLine >= 0 && LineReach && !HeroKite.IsValid() && !LineReach->IsBusy() && !LineReach->HasOverrideHold()
+		&& (bLineHold || !LineReach->IsHolding());
+	if (bWantLine)
+	{
+		// made once: the pose holds an array
+		static const FHeroHoldPose LineHold = LinePose();
+		LineReach->SetHold(LineHold, this, EHeroHoldPriority::Grip);
+	}
+	else if (bLineHold)
+	{
+		// on the hand it was set on (the pawn now may be a bird, or nobody)
+		if (UHeroReachComponent* Was = LineHoldReach.Get())
+		{
+			Was->ClearHold(this);
+		}
+	}
+	bLineHold = bWantLine;
+	LineHoldReach = bWantLine ? LineReach : nullptr;
 	if (bHadPrompt && !bRescuePrompt && SayLeft <= 0.f)
 	{
 		// away from the line: the kite's own prompt again, or none

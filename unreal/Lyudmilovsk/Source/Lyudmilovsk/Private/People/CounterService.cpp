@@ -9,6 +9,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
+#include "People/LyudHandOff.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
 #include "UI/LyudGameScreen.h"
@@ -285,6 +286,14 @@ void ULyudCounterService::TickShop(AHeroCharacter* Hero, float DeltaTime)
 			if (AActor* Body = ServerBody.Get())
 			{
 				Life->ReactManner(Server, TEXT("point"), 1.5f);
+				// the change put on the counter beside what he bought (the side spot), for a moment (ULyudHandOff)
+				const int32 Note = LyudCounter::PayWith(Spent, RublesAtOpen);
+				FVector CoinsAt;
+				ULyudHandOff* HandOff = ULyudHandOff::Get(this);
+				if (HandOff && Note > Spent && HandoverPointFrom(Body, 3, CoinsAt))
+				{
+					HandOff->ShowChange(Body, CoinsAt, Note - Spent);
+				}
 				if (ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this))
 				{
 					Talk->SayEvent(Body, TEXT("counter_give"), Server);
@@ -331,6 +340,15 @@ bool ULyudCounterService::HandoverPointFrom(const AActor* Body, int32 Index, FVe
 	static const double Sideways[] = { 0.0, 14.0, -14.0, 28.0 };
 	// on the counter's top between them (a counter is about a metre high), never past the hero's reach
 	Out = Feet + To * FMath::Min(Dist * 0.5, 55.0) + Side * Sideways[FMath::Clamp(Index, 0, 3)] + FVector(0.0, 0.0, 100.0);
+	// the counter's real top there (a bar is higher, a kiosk's shelf lower): the thing stands on it, not in the air over it
+	// or sunk into it
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(LyudCounterTop), false, Hero);
+	Q.AddIgnoredActor(Body);
+	FHitResult Hit;
+	if (World->LineTraceSingleByChannel(Hit, Out + FVector(0.0, 0.0, 35.0), Out - FVector(0.0, 0.0, 45.0), ECC_Visibility, Q) && Hit.ImpactNormal.Z > 0.7)
+	{
+		Out.Z = Hit.ImpactPoint.Z + 0.5;
+	}
 	return true;
 }
 

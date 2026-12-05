@@ -111,6 +111,10 @@ public:
 	FLyudHandThing* Edit() { return bHas ? &Thing : nullptr; }
 	/** Takes the hand down from the lips now (a cough), and the button must go up before it takes it there again. */
 	void Interrupt();
+	/** Keeps the thing at the lips once it is there (the cigarette held in the lips by the fingers while the other hand lights
+	 *  it), whatever the button does, until unpinned (then the hand comes down as after Interrupt). */
+	void PinAtLips(bool bPin);
+	bool IsPinnedAtLips() const { return bPinLips; }
 	/** The lips in the look's yaw frame from the eyes (forward, right, up), cm: where MouthFull goes. */
 	static FVector LipsInLook();
 
@@ -137,12 +141,6 @@ private:
 	/** The hero whose hand has the thing (Hold): Drop takes the hand's hold off him even when he is not the player's pawn
 	 *  any more (the player became a bird with the thing in the hand). */
 	TWeakObjectPtr<class AHeroCharacter> HandHero;
-	/** What else may have the hand (Tick, every frame while something is held): the hero's ladder climber and swim, looked up
-	 *  again only when the hero changes or his set of components changes size (two class scans a frame otherwise). */
-	TWeakObjectPtr<const AActor> RivalsOf;
-	TWeakObjectPtr<const class ULyudLadderClimber> ClimberCache;
-	TWeakObjectPtr<const class ULyudSwimComponent> SwimCache;
-	int32 RivalsScanCount = -1;
 	EPhase Phase = EPhase::Carry;
 	/** 0 carried .. 1 at the lips. */
 	float AtLips = 0.f;
@@ -160,6 +158,7 @@ private:
 	/** Interrupt(): the button is ignored until it goes up. */
 	bool bWaitUp = false;
 	bool bReachedLips = false;
+	bool bPinLips = false;
 	/** The hand has been in the carry hold since (s): the thing shows once the hand is up. */
 	float HoldTime = 0.f;
 	/** The last frame's lips point (world). */
@@ -172,4 +171,11 @@ private:
 	void SetPrompted(bool bOn);
 	FHeroHoldPose PoseNow(float Push) const;
 	FVector MouthPoint() const;
+	/** The thing's scale (food shrinks as it is eaten): what the hold's shapes and InPalmNow are made for. InPalm and Shape
+	 *  are a whole one's (scale 1); a smaller one keeps its place on the palm and the fingers close on its real size. */
+	float ShapeScale = 1.f;
+	void RefreshShape(const AActor* A);
+	FTransform InPalmNow() const;
+	/** The palm's frame on the hand bone when the thing was attached (it is put back on the palm when it shrinks). */
+	FTransform PalmInHand = FTransform::Identity;
 };

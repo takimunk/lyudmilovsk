@@ -168,7 +168,7 @@ static void TestChaseAndTree()
 	W.Animals[Cat].ActLen = 60.f;
 	float H = 17.5f;
 	bool bChase = false, bUp = false, bBark = false, bDown = false;
-	float UpAt = -1.f;
+	float UpAt = -1.f, HoldOff = -1.f;
 	Run(W, 400.f, 0.05f, H, [&](float T)
 	{
 		if (getenv("ANIM_DEBUG") && std::fmod(T, 2.f) < 0.05f) std::printf("    %.1f %s | %s\n", T, W.Describe(Cat).c_str(), W.Describe(Dog).c_str());
@@ -183,14 +183,65 @@ static void TestChaseAndTree()
 		{
 			bUp = true;
 			UpAt = T;
+			HoldOff = (C.Pos - V3(8.f, 0.f, 0.f)).Len2D();
 		}
 		bBark |= bUp && D.Act == EAct::Bark;
 		bDown |= bUp && C.Up <= 0.f && C.Act != EAct::Perch && C.Act != EAct::Climb;
 	});
 	CHECK(bChase, "the dog chased the cat");
 	CHECK(bUp, "the cat went up the tree (%.0f s in)", UpAt);
+	CHECK(HoldOff >= 0.f && HoldOff < 0.3f, "up on the trunk, not in the air beside it (%.2f m from its middle)", HoldOff);
 	CHECK(bBark, "the dog barked at it up there");
 	CHECK(bDown, "the cat came down after the dog left");
+}
+
+static void TestCellarWindow()
+{
+	std::printf("a dog after a cat: the cat runs into a cellar window, in at the wall, and comes out later\n");
+	FWorld W = Empty();
+	// the window's place 1.4 m out in front of a wall at x = 9.4 (it faces out, toward the cat): the window at 9.3
+	FPlace P;
+	P.Kind = EPlace::Basement;
+	P.Pos = V3(8.f, 0.f, 0.f);
+	P.Yaw = 3.14159265f;
+	P.Capacity = 4;
+	P.Tag = "block";
+	W.Places.push_back(P);
+	const int Cat = W.AddAnimal(EKind::Cat, 0, 0, V3(0.f, 0.f, 0.f));
+	const int Dog = W.AddAnimal(EKind::Dog, 0, 0, V3(-12.f, 0.f, 0.f));
+	W.Animals[Dog].Hunter = 1.f;
+	W.Animals[Dog].Excite = 1.f;
+	W.Animals[Cat].Bold = 0.3f;
+	W.Animals[Cat].Tired = 0.f;
+	W.Animals[Dog].Tired = 0.f;
+	W.Animals[Dog].Range = 15.f;
+	W.Animals[Dog].HomePos = V3(-6.f, 0.f, 0.f);
+	W.Animals[Cat].Act = EAct::Sit;
+	W.Animals[Cat].ActLen = 60.f;
+	float H = 17.5f;
+	bool bChase = false, bIn = false, bOut = false;
+	float InX = 0.f, LastX = 0.f;
+	Run(W, 400.f, 0.05f, H, [&](float T)
+	{
+		if (!bChase)
+		{
+			W.Animals[Dog].Excite = 1.f;
+		}
+		const FAnimal& C = W.Animals[Cat];
+		bChase |= W.Animals[Dog].Act == EAct::Chase && W.Animals[Dog].Target == Cat;
+		if (C.Cellar >= 0 && !bIn)
+		{
+			bIn = true;
+			InX = LastX;        // where it was drawn last, the step before it went in
+		}
+		bOut |= bIn && C.Cellar < 0;
+		LastX = C.Pos.X;
+		(void)T;
+	});
+	CHECK(bChase, "the dog chased the cat");
+	CHECK(bIn, "the cat went in at the cellar window");
+	CHECK(InX > 8.8f, "seen up to the window in the wall, not short of it (last drawn at x %.2f, the window at 9.3)", InX);
+	CHECK(bOut, "it came out again later");
 }
 
 static void TestHissStandoff()
@@ -237,12 +288,23 @@ static void TestStalk()
 	W.Prey.push_back(Bird);
 	float H = 17.5f;
 	bool bStalk = false, bCrouch = false, bPounce = false, bScared = false;
+	float LastYaw = W.Animals[Cat].Yaw, LeapTurn = 0.f;
 	Run(W, 240.f, 0.05f, H, [&](float)
 	{
 		const EAct A = W.Animals[Cat].Act;
 		bStalk |= A == EAct::Stalk;
 		bCrouch |= bStalk && A == EAct::Crouch;
+		if (bCrouch && !bPounce && A == EAct::Pounce)
+		{
+			float D = std::fmod(std::fabs(W.Animals[Cat].Yaw - LastYaw), 6.2831853f);
+			LeapTurn = D > 3.1415927f ? 6.2831853f - D : D;
+		}
 		bPounce |= bCrouch && A == EAct::Pounce;
+		LastYaw = W.Animals[Cat].Yaw;
+		if (A == EAct::Crouch && !W.Prey.empty())
+		{
+			W.Prey[0].Pos += V3(0.f, 0.5f * 0.05f, 0.f);     // the sparrow hops along sideways while it crouches
+		}
 		for (int Id : W.ScaredBirds)
 		{
 			if (Id == 77)
@@ -256,6 +318,7 @@ static void TestStalk()
 	CHECK(bStalk, "it stalked");
 	CHECK(bCrouch, "it crouched before the pounce");
 	CHECK(bPounce, "it pounced");
+	CHECK(LeapTurn < 0.25f, "crouched, it turned after the hopping bird: the leap turned it %.0f degrees in its first frame", LeapTurn * 57.3f);
 	CHECK(bScared, "the bird was put up");
 }
 
@@ -272,6 +335,8 @@ static void TestPlayer()
 		float H = 17.5f;
 		bool bFled = false;
 		V3 P(-20.f, 0.f, 0.f);
+		V3 Was = W.Animals[Cat].Pos;
+		float WasV = 0.f, Stop = 0.f, Top = 0.f;
 		Run(W, 8.f, 0.05f, H, [&](float)
 		{
 			P.X += 4.5f * 0.05f;
@@ -280,8 +345,24 @@ static void TestPlayer()
 			W.Player.Vel = V3(4.5f, 0.f, 0.f);
 			W.Player.Facing = V3(1.f, 0.f, 0.f);
 			bFled |= W.Animals[Cat].Act == EAct::Flee;
+			const float V = (W.Animals[Cat].Pos - Was).Len2D() / 0.05f;
+			Stop = std::max(Stop, WasV - V);
+			Top = std::max(Top, V);
+			Was = W.Animals[Cat].Pos;
+			WasV = V;
+		});
+		// then he stops and it runs its flight out
+		Run(W, 10.f, 0.05f, H, [&](float)
+		{
+			W.Player.Vel = V3();
+			const float V = (W.Animals[Cat].Pos - Was).Len2D() / 0.05f;
+			Stop = std::max(Stop, WasV - V);
+			Top = std::max(Top, V);
+			Was = W.Animals[Cat].Pos;
+			WasV = V;
 		});
 		CHECK(bFled, "a runner made the cat flee (at %.1f m)", (W.Animals[Cat].Pos - P).Len2D());
+		CHECK(Top > 4.f && Stop < 1.5f, "its flight (%.1f m/s at most) pulls up: its pace fell by at most %.1f m/s in a step", Top, Stop);
 	}
 	{
 		FWorld W = Empty();
@@ -825,6 +906,25 @@ static void TestDoorAndNight()
 		}
 	});
 	CHECK(Up >= 0.f && S[EEvent::Rejoin] == 1 && (W.Animals[Dog].Pos - P).Len2D() < 2.f, "he comes out: she is up and at his heel again (%.1f m)", (W.Animals[Dog].Pos - P).Len2D());
+	// he stands on the threshold, his feet on the walk grid's edge (inside one frame, outside the next): she neither goes to
+	// wait nor back to heel with every frame of it (she jittered in the doorway)
+	{
+		const V3 Was = P;
+		int Changes = 0;
+		EFriend Last = W.Animals[Dog].Friend;
+		bool bFlip = false;
+		Live(W, 4.f, Dog, S, [&](float) { P = V3(P.X < 18.7f ? P.X + 0.2f : 18.9f, 0.f, 0.f); Stand(W, P, V3(1.f, 0.f, 0.f)); });
+		Live(W, 10.f, Dog, S, [&](float)
+		{
+			bFlip = !bFlip;
+			Stand(W, V3(bFlip ? 19.1f : 18.9f, 0.f, 0.f), V3(1.f, 0.f, 0.f));
+			Changes += W.Animals[Dog].Friend != Last ? 1 : 0;
+			Last = W.Animals[Dog].Friend;
+		});
+		CHECK(Changes <= 1, "on the threshold, in and out by a centimetre each frame: she does not flip between waiting and heel (%d changes, now %s)", Changes, FriendName(W.Animals[Dog].Friend));
+		Live(W, 6.f, Dog, S, [&](float) { P = V3(P.X > Was.X ? std::max(Was.X, P.X - 0.1f) : Was.X, Was.Y, 0.f); Stand(W, P, V3(-1.f, 0.f, 0.f)); });
+		P = Was;
+	}
 	// round the house: the heel point's line is cut by the corner, she takes the route
 	float Far = 0.f;
 	Live(W, 50.f, Dog, S, [&](float T)
@@ -880,7 +980,7 @@ static void TestSwim()
 		if (A.Act == EAct::Swim)
 		{
 			bSwam = true;
-			bHeadOut &= std::fabs(A.Pos.Z + 0.34f) < 0.01f;
+			bHeadOut &= std::fabs(A.Pos.Z + FWorld::SwimSink(A)) < 0.01f && FWorld::SwimSink(A) > 0.3f && FWorld::SwimSink(A) < 0.38f;
 			Out = std::max(Out, A.Pos.X - 10.f);
 		}
 	});
@@ -908,6 +1008,119 @@ static void TestSwim()
 		W.Player.bSwimming = bWet;
 	});
 	CHECK(W.Animals[Dog].Friend == EFriend::Heel && (W.Animals[Dog].Pos - P).Len2D() < 2.f, "he comes ashore: at his heel again");
+}
+
+static void TestSwimLine()
+{
+	std::printf("friends: Maru beside the swimming player right where she is out of her depth, the swell going up and down: no flicker between paddling and wading, no step in her height\n");
+	FWorld W = Empty();
+	W.Hour = 12.f;
+	W.MakeGrid(80, 30, -40.f, -30.f, 2.f, 1.f);
+	for (float X = 10.f; X < 120.f; X += 2.f)
+	{
+		for (float Y = -30.f; Y < 30.f; Y += 2.f)
+		{
+			W.SetGround(X, Y, EGround::Blocked, 1.f - (X - 8.f) / 8.f);
+		}
+	}
+	const int Dog = FriendDog(W, V3(1.f, 1.f, 1.f));
+	V3 P(0.f, 0.f, 1.f);
+	Stand(W, P, V3(1.f, 0.f, 0.f));
+	FSeen S;
+	Live(W, 0.5f, Dog, S);
+	W.StartWalk(Dog);
+	// out to where the bottom is a little past her back's depth (beside him, 1.3 m to his side, on the same contour)
+	const float Line = 8.f + 8.f * (1.f + FWorld::SwimSink(W.Animals[Dog]) + 0.01f);
+	Live(W, 40.f, Dog, S, [&](float)
+	{
+		const V3 V = P.X < Line ? V3(1.0f, 0.f, 0.f) : V3();
+		P += V * 0.05f;
+		Stand(W, V3(P.X, P.Y, P.X > 16.f ? -0.3f : 1.f - std::max(0.f, P.X - 8.f) / 8.f), V3(1.f, 0.f, 0.f), V);
+		W.Player.bSwimming = P.X > 16.f;
+		W.Player.WaterZ = 0.f;
+	});
+	int Flips = 0;
+	float Jump = 0.f, T = 0.f;
+	EAct Last = W.Animals[Dog].Act;
+	float LastZ = W.Animals[Dog].Pos.Z, LastWater = 0.f;
+	Live(W, 30.f, Dog, S, [&](float)
+	{
+		T += 0.05f;
+		W.Player.WaterZ = 0.05f * std::sin(T * 3.1f);
+		Stand(W, V3(P.X, P.Y, -0.3f), V3(1.f, 0.f, 0.f));
+		W.Player.bSwimming = true;
+		const FAnimal& A = W.Animals[Dog];
+		Flips += (A.Act == EAct::Swim) != (Last == EAct::Swim);
+		Last = A.Act;
+		Jump = std::max(Jump, std::fabs((A.Pos.Z - LastZ) - (W.Player.WaterZ - LastWater)));
+		LastZ = A.Pos.Z;
+		LastWater = W.Player.WaterZ;
+	});
+	CHECK(W.Animals[Dog].Friend == EFriend::SwimAfter && Flips <= 4 && Jump < 0.015f, "%d switches between paddling and wading in 30 s, her height stepped at most %.0f cm past the swell's", Flips, Jump * 100.f);
+	// a small dog's back is lower: she floats higher in the water (the 0.34 m of Maru put a mutt's head under)
+	FAnimal Mutt = W.Animals[Dog];
+	Mutt.Breed = 2;
+	Mutt.Size = 0.6f;
+	CHECK(FWorld::SwimSink(Mutt) < 0.44f * 0.6f - 0.08f, "a mutt pup's feet %.2f m under the surface, its head out", FWorld::SwimSink(Mutt));
+}
+
+static void TestSeatRides()
+{
+	std::printf("friends: the player sits in a train's car (its floor a metre over the ground) and rides off: Maru waits, no cat comes\n");
+	FWorld W = Empty();
+	W.Hour = 14.f;
+	const int Dog = FriendDog(W, V3(1.f, 1.f, 0.f));
+	const int Cat = W.AddAnimal(EKind::Cat, 0, 1, V3(6.f, 4.f, 0.f));
+	W.Animals[Cat].Friendly = 0.7f;
+	W.Animals[Cat].Trust = 0.8f;
+	W.Animals[Cat].Bond = 0.6f;
+	W.SetFamiliarity(Cat, Dog, 1.f);
+	V3 P(0.f, 0.f, 0.f);
+	Stand(W, P, V3(1.f, 0.f, 0.f));
+	FSeen S;
+	Live(W, 0.5f, Dog, S);
+	W.StartWalk(Dog);
+	bool bBySeat = false, bLap = false;
+	const float Dt = 0.05f;
+	for (float T = 0.f; T < 60.f; T += Dt)
+	{
+		// seated in the car at the platform for 20 s, then it moves off east at 8 m/s
+		const V3 V = T > 20.f ? V3(8.f, 0.f, 0.f) : V3();
+		P += V * Dt;
+		Stand(W, V3(P.X, P.Y, 1.1f), V3(1.f, 0.f, 0.f), V);
+		W.Player.bSeated = true;
+		W.Player.SeatYaw = 0.f;
+		W.Player.Lap = V3(P.X + 0.3f, P.Y, 1.65f);
+		W.Step(Dt);
+		W.Events.clear();
+		bBySeat |= W.Animals[Dog].Friend == EFriend::BySeat;
+		bLap |= W.Animals[Cat].Friend == EFriend::ToLap || W.Animals[Cat].Friend == EFriend::OnLap;
+	}
+	CHECK(!bBySeat && W.Animals[Dog].Friend == EFriend::Wait && (W.Animals[Dog].Pos - V3(1.f, 1.f, 0.f)).Len2D() < 6.f,
+		"Maru waits where he got in (%s, %.1f m from it) instead of sitting by his seat on the rails", FriendName(W.Animals[Dog].Friend), (W.Animals[Dog].Pos - V3(1.f, 1.f, 0.f)).Len2D());
+	CHECK(!bLap, "no cat comes to the lap of a man sitting in a train's car");
+
+	std::printf("friends: the player stands in a cable car's cabin that rises off the street and goes: Maru waits\n");
+	FWorld W2 = Empty();
+	W2.Hour = 14.f;
+	const int Dog2 = FriendDog(W2, V3(1.f, 1.f, 0.f));
+	V3 Q(0.f, 0.f, 0.f);
+	Stand(W2, Q, V3(1.f, 0.f, 0.f));
+	FSeen S2;
+	Live(W2, 0.5f, Dog2, S2);
+	W2.StartWalk(Dog2);
+	float Under = 0.f;
+	for (float T = 0.f; T < 60.f; T += Dt)
+	{
+		const V3 V = T > 3.f ? V3(5.f, 0.f, 0.f) : V3();
+		Q += V * Dt;
+		Stand(W2, V3(Q.X, Q.Y, std::min(12.f, std::max(0.f, Q.X * 0.4f))), V3(1.f, 0.f, 0.f), V);
+		W2.Step(Dt);
+		W2.Events.clear();
+		if (Q.X > 20.f && (W2.Animals[Dog2].Pos - Q).Len2D() < 8.f) Under += Dt;
+	}
+	CHECK(Under < 1.f && W2.Animals[Dog2].Friend == EFriend::Wait, "she waits on the street (%s) instead of running along under the cabin (%.1f s under it)",
+		FriendName(W2.Animals[Dog2].Friend), Under);
 }
 
 static void TestBench()
@@ -969,10 +1182,50 @@ static void TestBench()
 	CHECK(W.Stroke(Cat), "it can be stroked there");
 	// he gets up
 	W.Player.bSeated = false;
-	Live(W, 6.f, Cat, SC, [&](float) { Stand(W, P, V3(1.f, 0.f, 0.f)); });
+	const float LapZ = W.Animals[Cat].Pos.Z;
+	float HopTop = -1e9f, HopUpAt = -1.f;
+	Live(W, 6.f, Cat, SC, [&](float T)
+	{
+		Stand(W, P, V3(1.f, 0.f, 0.f));
+		HopTop = std::max(HopTop, W.Animals[Cat].Pos.Z);
+		if (T > 0.08f && T < 0.12f)
+		{
+			HopUpAt = W.Animals[Cat].Up;
+		}
+	});
+	CHECK(HopUpAt > 0.05f && HopTop > LapZ + 0.03f, "it leaps down in an arc (up %.2f m after 0.1 s, top %.2f m over the lap)", HopUpAt, HopTop - LapZ);
 	const FAnimal& C = W.Animals[Cat];
 	CHECK(SC[EEvent::LapDown] == 1 && C.Up <= 0.f && std::fabs(C.Pos.Z) < 0.01f && C.Friend == EFriend::None, "he gets up: it hops down to the ground (%s)", ActName(C.Act));
 	CHECK(W.Animals[Dog].Friend == EFriend::Heel, "and Maru is at heel again");
+	// up and down again, and the clock jumps in the middle of the hop down (he lay down to sleep): the cat is put at its
+	// place for the hour and stays there, not flown on from the lap
+	W.Player.bSeated = true;
+	W.Animals[Cat].Bond = 0.6f;
+	W.Animals[Cat].PurrTimer = 0.f;
+	bool bBack = false;
+	for (float T = 0.f; T < 60.f && !bBack; T += Dt)
+	{
+		Stand(W, P, V3(1.f, 0.f, 0.f));
+		W.Player.Eye = V3(0.f, 0.f, 1.15f);
+		W.Step(Dt);
+		W.Events.clear();
+		bBack = W.Animals[Cat].Friend == EFriend::OnLap && W.Animals[Cat].FriendTime > 1.f;
+	}
+	W.Player.bSeated = false;
+	for (float T = 0.f; T < 2.f && W.Animals[Cat].HopLeft <= 0.f; T += Dt)
+	{
+		Stand(W, P, V3(1.f, 0.f, 0.f));
+		W.Step(Dt);
+		W.Events.clear();
+	}
+	const bool bMidHop = W.Animals[Cat].HopLeft > 0.f;
+	W.Hour = 3.f;
+	W.Resettle();
+	const V3 Put = W.Animals[Cat].Pos;
+	float Drift = 0.f, MaxUp = 0.f;
+	Live(W, 0.5f, Cat, SC, [&](float) { Stand(W, P, V3(1.f, 0.f, 0.f)); Drift = std::max(Drift, (W.Animals[Cat].Pos - Put).Len()); MaxUp = std::max(MaxUp, W.Animals[Cat].Up); });
+	CHECK(!bBack || !bMidHop || (Drift < 0.3f && MaxUp <= 0.f && W.Animals[Cat].HopLeft <= 0.f), "the clock jumps mid-hop off the lap: it stays where it was put, on the ground (moved %.2f m, up %.2f m; on the lap again %d, mid-hop %d)", Drift, MaxUp, bBack, bMidHop);
+	CHECK(bBack && bMidHop, "(it came back to the lap and was mid-hop when the clock jumped)");
 }
 
 static void TestFriendsOnMap()
@@ -1082,7 +1335,9 @@ static void TestFriends()
 	TestWalk();
 	TestDoorAndNight();
 	TestSwim();
+	TestSwimLine();
 	TestBench();
+	TestSeatRides();
 	TestFriendsOnMap();
 }
 
@@ -1170,7 +1425,9 @@ static void TestLeash()
 	O.Pos = Door;
 	float MaxLen = 0.f, SumLen = 0.f, MaxJump = 0.f;
 	int Steps = 0, Through = 0, OffGround = 0, Sniffs = 0, Sat = 0, Greets = 0, Heel = 0, Moving = 0;
-	bool bWasSniff = false;
+	bool bWasSniff = false, bWasStop = false;
+	float StillFor = 0.f, StillWalk = 0.f;
+	int StillSteps = 0, StillMoving = 0, GaitFlips = 0;
 	V3 Last;
 	const float Dt = 0.05f;
 	for (float T = 0.f; T < 420.f; T += Dt)
@@ -1193,6 +1450,19 @@ static void TestLeash()
 		Sniffs += bSniff && !bWasSniff ? 1 : 0;
 		bWasSniff = bSniff;
 		Sat += A.Act == EAct::Sit ? 1 : 0;
+		StillFor = O.Vel.Len2D() < 0.05f ? StillFor + Dt : 0.f;
+		if (StillFor > 3.f && Steps > 0)
+		{
+			StillSteps++;
+			StillWalk += (A.Pos - Last).Len2D();
+			StillMoving += A.Speed > 0.05f ? 1 : 0;
+		}
+		if (O.Vel.Len2D() > 0.5f && Steps > 0 && A.Act != EAct::Sniff && A.Act != EAct::Greet && W.Animals[Dog].Speed > 0.f)
+		{
+			const bool bStop = A.Act == EAct::Stand;
+			GaitFlips += bStop != bWasStop ? 1 : 0;
+			bWasStop = bStop;
+		}
 		if (O.Vel.Len2D() > 0.5f)
 		{
 			Moving++;
@@ -1219,6 +1489,9 @@ static void TestLeash()
 	CHECK(Sniffs >= 3, "it stops to sniff on the way (%d times)", Sniffs);
 	CHECK(Sat > 100, "it sits down by the owner at a long stop (%d steps)", Sat);
 	CHECK(Greets >= 1, "it greets the yard dog they pass (%d)", Greets);
+	CHECK(StillSteps > 0 && StillMoving * 10 < StillSteps && StillWalk < 2.f + StillSteps * Dt * 0.05f,
+		"the owner stops: so does the dog, no walking round him on the spot (%d of %d steps moving, %.1f m in %.0f s)", StillMoving, StillSteps, StillWalk, StillSteps * Dt);
+	CHECK(GaitFlips < 40, "beside a walking owner it keeps going: no stop-and-go at heel (%d gait changes)", GaitFlips);
 	// may I stroke it?
 	Crouch(W, W.Animals[Dog].Pos + V3(0.9f, 0.f, 0.f), V3(-1.f, 0.f, 0.f));
 	W.Animals[Dog].Sniffed = 0.f;
@@ -1278,13 +1551,16 @@ static void TestFlatCat()
 	CHECK(bWatch, "it watches the player who stops under the window");
 	W.Player.bPresent = false;
 	Hour = 18.1f;
-	int Meows = 0;
+	int Meows = 0, Jumps = 0;
 	bool bDoor = false;
+	EPet WasPet = W.Animals[Cat].Pet;
 	for (float T = 0.f; T < 600.f; T += 0.1f)
 	{
 		Hour += 0.1f / 3600.f;
 		SetClock(W, Hour);
 		W.Step(0.1f);
+		Jumps += (WasPet == EPet::Sill && W.Animals[Cat].Pet == EPet::Door) || (WasPet == EPet::Door && W.Animals[Cat].Pet == EPet::Sill) ? 1 : 0;
+		WasPet = W.Animals[Cat].Pet;
 		for (const FEvent& E : W.Events)
 		{
 			Meows += E.Kind == EEvent::Meow && E.Animal == Cat ? 1 : 0;
@@ -1294,6 +1570,7 @@ static void TestFlatCat()
 		bDoor = A.Pet == EPet::Door && (A.Pos - Door).Len2D() < 1.2f && W.Walkable(A.Pos.X, A.Pos.Y) && A.Act == EAct::Sit;
 	}
 	CHECK(bDoor, "18:10: sitting at the flat's door");
+	CHECK(Jumps == 0, "it went in off the sill and came out at the door, not from one to the other in a frame (%d)", Jumps);
 	CHECK(Meows >= 10, "asking to be fed (%d meows in ten minutes)", Meows);
 	Hour = 22.f;
 	Run(W, 30.f, 0.1f, Hour);
@@ -1326,8 +1603,24 @@ static void TestFeederLady()
 	CHECK(Feeders.size() == 1 && Feeders[0] == Place, "the lady's round finds the feeder");
 	W.PutFood(Place);
 	CHECK(W.Places[Place].FoodLeft == 4.f, "she puts the bowls down: full");
-	Run(W, 600.f, 0.1f, Hour);
+	float EatFar = 0.f, EatOff = 0.f;
+	int EatSteps = 0;
+	Run(W, 600.f, 0.1f, Hour, [&](float)
+	{
+		const FAnimal& A = W.Animals[Cat];
+		if (A.Act == EAct::Eat && A.ActTime > 1.5f)
+		{
+			const V3 To = (F.Pos - A.Pos).Flat();
+			EatFar = std::max(EatFar, To.Len2D());
+			float Off = std::atan2(To.Y, To.X) - A.Yaw;
+			while (Off > 3.14159f) Off -= 6.28318f;
+			while (Off < -3.14159f) Off += 6.28318f;
+			EatOff = std::max(EatOff, std::fabs(Off));
+			EatSteps++;
+		}
+	});
 	CHECK(W.Animals[Cat].Meals >= 1 && W.Places[Place].FoodLeft < 4.f, "and the cat eats (%d meals, %.1f left)", W.Animals[Cat].Meals, W.Places[Place].FoodLeft);
+	CHECK(EatSteps > 0 && EatFar < 0.4f && EatOff < 0.35f, "with its head at the bowl: at most %.2f m from it, turned %.0f deg off it", EatFar, EatOff * 57.3f);
 	W.bFeedByPerson = false;
 	W.Places[Place].FoodLeft = 0.f;
 	Hour = 18.45f;
@@ -1762,8 +2055,10 @@ static void TestMaruMoments()
 	CHECK(Sat > 100 && Lay > 100 && W.Animals[Dog].Act != EAct::Sleep, "sits, then lies there awake (%d, %d steps), whining now and then (%d)", Sat, Lay, Whines);
 	Stand(W, Home + V3(-20.f, 0.f, 0.f), V3(1.f, 0.f, 0.f));
 	int Welcomes = 0, Barks = 0;
-	float MinD = 1e9f;
+	float MinD = 1e9f, Stop = 0.f;
 	bool bRan = false, bGreet = false;
+	V3 Was = W.Animals[Dog].Pos;
+	float WasV = 0.f;
 	for (float T = 0.f; T < 15.f; T += 0.05f)
 	{
 		W.Step(0.05f);
@@ -1771,11 +2066,16 @@ static void TestMaruMoments()
 		Barks += Count(EEvent::BarkHappy);
 		W.Events.clear();
 		const FAnimal& A = W.Animals[Dog];
+		const float V = (A.Pos - Was).Len2D() / 0.05f;
+		Stop = std::max(Stop, WasV - V);
+		Was = A.Pos;
+		WasV = V;
 		MinD = std::min(MinD, (A.Pos - W.Player.Feet).Len2D());
 		bRan = bRan || A.Act == EAct::Run;
 		bGreet = bGreet || A.Act == EAct::Greet;
 	}
 	CHECK(Welcomes == 1 && Barks >= 1 && bRan && MinD < 1.6f && bGreet, "he comes: she runs to him barking and greets him (to %.1f m)", MinD);
+	CHECK(Stop < 1.2f, "she pulls up in front of him: her pace fell by at most %.1f m/s in a step", Stop);
 	CHECK(Noted("wait"), "the diary hears of it");
 	int Again = 0;
 	W.Player.bPresent = false;
@@ -1948,6 +2248,7 @@ int main(int Argc, char** Argv)
 	if (!Only || !std::strcmp(Only, "life"))
 	{
 		TestChaseAndTree();
+		TestCellarWindow();
 		TestHissStandoff();
 		TestStalk();
 		TestPlayer();

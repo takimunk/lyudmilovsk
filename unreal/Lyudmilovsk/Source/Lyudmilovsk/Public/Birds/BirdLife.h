@@ -103,6 +103,9 @@ public:
 	/** Food held out in the hand: call every frame while it is (palm, world cm), and once with bOn false when it goes. */
 	UFUNCTION(BlueprintCallable, Category = "Birds")
 	void SetOffer(FVector PalmLocation, FName Food, bool bOn);
+	/** Where the palm is this very frame (SetOffer's point may be smoothed for the hand's speed): a bird standing on the
+	 *  palm stands here, rigidly on the hand, and its body is moved there at once (whichever subsystem ticked first). */
+	void SetPalmNow(FVector PalmLocation);
 
 	/**
 	 * A handful of feed (an item in Content/BirdsData/feeds.json) thrown on the ground at Location (cm, G): birds round about
@@ -318,6 +321,14 @@ private:
 	FRotator LastView = FRotator::ZeroRotator;
 	float TurnRate = 0.f;
 	FVector LastPalm = FVector::ZeroVector;
+	/** SetPalmNow's point (zero: none, LastPalm is used). */
+	FVector PalmNow = FVector::ZeroVector;
+	/** The bird standing on the palm (-1 none) and the hand's heading round the eye it last turned with (radians). */
+	int32 PalmYawBird = -1;
+	float PalmYaw = 0.f;
+	uint64 PalmYawFrame = 0;
+	/** Puts the body of bird Id, if it stands on a palm (EAct::Eat), at Palm now. */
+	void PinPalmBody(int32 Id, const FVector& Palm);
 	double LastOfferTime = -1.0;
 	bool bOffer = false;
 	float HandSpeed = 0.f;
@@ -389,6 +400,9 @@ public:
 	/** Whether a body for this bird can be made now without loading on the spot (its species' assets are in). */
 	bool BodyLoaded(const LyudBirds::FWorld& World, int32 Id) const;
 	void ReleaseBody(int32 Id);
+	/** The real branch the bird's perch check put it on (cm: a point on the branch's axis, its direction and radius), so
+	 *  its body's toes close round it; Radius <= 0 forgets it (a roof, the ground). */
+	void NoteBranch(int32 Id, const FVector& Axis, const FVector& Dir, float Radius);
 
 	int32 DrawnLastFrame = 0;
 	int32 BodiesLastFrame = 0;
@@ -421,6 +435,8 @@ private:
 		bool bOwnMeshes = false;
 		bool bHasBody = false;
 		float FemaleScale = 1.f;
+		/** The hips' height over the feet of its body's bind pose (cm, from ABirdActor::GetHipCm once a body was made). */
+		float HipCm = 0.f;
 		/** /Game/Birds/<Id>, for the body prefetch check (not formatted per candidate per frame). */
 		FString Folder;
 	};
@@ -429,13 +445,20 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
 	UPROPERTY(Transient) TMap<int32, TObjectPtr<AActor>> Bodies;
 	UClass* BodyClass = nullptr;
-	/** Per body: the act it was last told (so clips are not restarted every frame). */
-	TMap<int32, float> BodyActs;
+	/** Per body: the act, its length and the habit it was last told (so clips are not restarted every frame). */
+	TMap<int32, uint64> BodyActs;
 	/** Per body: the frame it was made (its instance stays drawn until the body has rendered posed). */
 	TMap<int32, uint64> BodyBorn;
+	/** Per bird: the branch its last checked perch is on (NoteBranch). */
+	struct FBranchGrip { FVector Axis; FVector Dir; float Radius; };
+	TMap<int32, FBranchGrip> Branches;
 	/** Per bird: its draw range in units of the usual one (eases to 8 in a murmuration), and its size on screen last frame. */
 	TArray<float> Reach;
 	TArray<float> LastPx;
+	/** Per bird: where its instance's wings are in the beat (0..1), run on by a rate that changes with the distance without a
+	 *  jump; and the frame's length smoothed (the body's beat is capped by the frame rate as TickFlight caps it). */
+	TArray<float> WingAt;
+	float FrameDt = 1.f / 60.f;
 	/** Per bird this frame: why it wasn't drawn (0 drawn, 1 gone, 2 tier, 3 claimed, 4 out of range, 5 under water). */
 	TArray<uint8> Why;
 	TArray<uint8> LastWhy;
@@ -449,4 +472,12 @@ private:
 
 	void Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransform>& Arr, int32& Shown, TArray<FTransform>& Sent, float& Idle, float Dt);
 	void DriveBody(AActor* Body, const LyudBirds::FWorld& World, int32 Id);
+	/** Where bird B is drawn (cm): its life's place, and on the sea near the camera up and down with the waves. */
+	FVector DrawPos(const LyudBirds::FWorld& World, const LyudBirds::FBird& B) const;
+	/** Draw's camera (DrawPos fades the waves out with the distance from it). */
+	FVector DrawCamera = FVector::ZeroVector;
+
+public:
+	/** The sea the floating birds ride (the bird life's, set before each Draw). */
+	TWeakObjectPtr<class ALyudSea> Sea;
 };

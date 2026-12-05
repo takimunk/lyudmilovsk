@@ -23,7 +23,9 @@ puts the diary away first and then the same hand takes the drink (`ULyudGameScre
 The book is `ALyudDiaryBook` (`Public/UI/LyudDiaryBook.h`), built in code (rounded boxes for the boards and page blocks, quads for
 the open pages, the tabs). It is placed in the eyes' frame so the open spread takes `lyud.Diary.Height` (0.84) of the screen's
 height; its four paper corners are projected to put the screen's pages exactly over them. The hand holds it through
-`UHeroReachComponent::SetOverrideHold` (palm under the spine, fingers behind the book, curled round its real shape). The open
+`UHeroReachComponent::SetOverrideHold` (palm under the spine, fingers behind the book, curled round its real shape); at a meal
+(the hand has the fork, the spoon or the cup) the pages open without the book. Meanwhile a flown kite's reel and handle come
+off the hands (the line runs from the chest) and the rod is hidden. The open
 pages' material `/Game/UI/Diary/M_DiaryPage` is unlit and undoes the eye's exposure, showing a picture of the screen's pages
 (drawn into a render target by `FWidgetRenderer`) so the book and the screen that takes over from it look the same
 (`lyud.Diary.PageBright`, `lyud.Diary.PictureGamma`, `lyud.Diary.PictureScale`).

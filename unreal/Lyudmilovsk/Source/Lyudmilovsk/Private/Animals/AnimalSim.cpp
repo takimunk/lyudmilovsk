@@ -14,6 +14,10 @@ namespace LyudAnimals
 	{
 		constexpr float Pi = 3.14159265f;
 		constexpr float HourS = 3600.f;
+		/** m from a tree's middle to a climbing cat's feet (the trunk's half-width and the cat's chest). */
+		constexpr float ClimbHold = 0.22f;
+		/** m from a cellar window's place to the window's face in the wall (animal_map.py puts the place 1.4 m out). */
+		constexpr float CellarWall = 1.3f;
 
 		float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
 		float Clamp01(float V) { return Clamp(V, 0.f, 1.f); }
@@ -324,7 +328,8 @@ namespace LyudAnimals
 
 	float FWorld::ZAt(const FAnimal& A) const
 	{
-		float Z;
+		// (in: the ground it last stood on, its height less any hop or climb; out: the ground here)
+		float Z = A.Pos.Z - A.Up;
 		if (A.Tier == 0 && Probe && Probe(A.Pos.X, A.Pos.Y, Z))
 		{
 			return Z;
@@ -1072,7 +1077,13 @@ namespace LyudAnimals
 	{
 		A.Path.clear();
 		A.Speed = 0.f;
+		A.Vel = V3();
+		A.YawRate = 0.f;
 		A.Up = 0.f;
+		A.UpFrom = A.UpTo = 0.f;
+		// a hop down off the lap still in the air (the clock jumped as he lay down to sleep, a cat that had just left his lap):
+		// FriendMove would have flown it on from the lap after it was put at its night's place, and back there each frame
+		A.HopLeft = 0.f;
 		A.Refuge = -1;
 		A.Target = -1;
 		A.TargetBird = -1;
@@ -1381,6 +1392,30 @@ namespace LyudAnimals
 		A.bInCellar = false;
 	}
 
+	/** A bowl or the scraps by the shop's door: eaten from one spot, the head down in it (not foraged over an area). */
+	static bool EatsAtSpot(EPlace K) { return K == EPlace::Feeder || K == EPlace::ShopDoor; }
+
+	/** Where it stands to eat from such a spot: its head's reach from it, on the side it comes from (a little to either
+	 *  side, so several spread round it). FreeSpot's 1.2 m round it left the head down in the air beside the bowl. */
+	V3 FWorld::EatStand(const FAnimal& A, const V3& Food, uint32_t& Rng) const
+	{
+		const FWorld& W = *this;
+		const float Reach = (A.Kind == EKind::Cat ? 0.22f : 0.36f) * A.Size;
+		const V3 From = (A.Pos - Food).Flat();
+		const float Base = From.Len2D() > 0.05f ? std::atan2(From.Y, From.X) : W.Rand(Rng) * 2.f * Pi;
+		for (int K = 0; K < 8; K++)
+		{
+			const float Ang = Base + (W.Rand(Rng) - 0.5f) * (K < 4 ? 1.6f : 6.2f);
+			V3 P = Food + V3(std::cos(Ang), std::sin(Ang), 0.f) * Reach;
+			if (W.Walkable(P.X, P.Y) && W.LineWalkable(Food, P))
+			{
+				P.Z = W.GroundZ(P.X, P.Y);
+				return P;
+			}
+		}
+		return W.FreeSpot(Food, 0.5f, Rng);
+	}
+
 	void FWorld::GoTo(FAnimal& A, const V3& To, EAct Gait, EGoal Goal, int Place)
 	{
 		A.Goal = Goal;
@@ -1494,8 +1529,10 @@ namespace LyudAnimals
 				return;
 			}
 			const float D = (Places[P].Pos - A.Pos).Len2D();
-			const V3 Spot = FreeSpot(Places[P].Pos, G == EGoal::Hunt ? 6.f : 1.2f, A.Rng);
-			if (D < 2.5f)
+			const bool bAtSpot = G == EGoal::Eat && EatsAtSpot(Places[P].Kind);
+			const V3 Spot = bAtSpot ? EatStand(A, Places[P].Pos, A.Rng) : FreeSpot(Places[P].Pos, G == EGoal::Hunt ? 6.f : 1.2f, A.Rng);
+			// (a bowl is walked up to unless it is already under its nose: it ate up to 2.5 m from it, where it stood)
+			if (bAtSpot ? (Spot - A.Pos).Len2D() < 0.2f : D < 2.5f)
 			{
 				A.GoalPlace = P;
 				A.Goal = G;
@@ -1818,6 +1855,24 @@ namespace LyudAnimals
 			}
 		}
 		SetAct(A, EAct::Watch, 2.f);
+	}
+
+	V3 FWorld::CellarWindow(int Place) const
+	{
+		const FPlace& P = Places[Place];
+		// the wall is the side whose ground is blocked a little past the place's 1.4 m (map: behind it, the way it faces
+		// out reversed; the blocks' end walls have theirs turned a quarter): the window 1.3 m that way, its face
+		const float Ways[4] = { P.Yaw + Pi, P.Yaw + Pi * 0.5f, P.Yaw - Pi * 0.5f, P.Yaw };
+		for (const float W : Ways)
+		{
+			const V3 D = Dir(W);
+			const V3 In1 = P.Pos + D * 1.6f, In2 = P.Pos + D * 2.6f;
+			if (!Walkable(In1.X, In1.Y) || !Walkable(In2.X, In2.Y))
+			{
+				return P.Pos + D * CellarWall;
+			}
+		}
+		return P.Pos + Dir(P.Yaw + Pi) * CellarWall;
 	}
 
 	int FWorld::NearestRefuge(const V3& P, float MaxD, const V3& AwayFrom) const
@@ -2526,6 +2581,11 @@ namespace LyudAnimals
 		const bool bCat = IsCat(A);
 		A.ActTime += Dt;
 		A.Phase += Dt * (0.4f + A.Speed * (bCat ? 2.2f : 1.4f));
+		if (A.Cellar >= 0 && (A.Act != EAct::Rest || A.Speed > 0.05f))
+		{
+			A.Cellar = -1;      // out of the cellar again (it comes out where it went in)
+			A.bInCellar = false; // both marks go together: neither left over to hide (or untarget) one out in the street
+		}
 		if (FriendMove(A, Dt))
 		{
 			return;
@@ -2541,6 +2601,19 @@ namespace LyudAnimals
 			const float T = Clamp01(A.ActTime / std::max(A.ActLen, 0.1f));
 			A.Up = Lerp(A.UpFrom, A.UpTo, T * T * (3.f - 2.f * T));
 			A.Speed = 0.f;
+			if (A.UpTo > A.UpFrom && A.Refuge >= 0 && A.Refuge < (int)Places.size())
+			{
+				// on the way up: the leap onto the trunk in the first third, turned to face it
+				const float K = Clamp01(T * 3.f);
+				const V3 P = A.Center + (A.GoalPos - A.Center) * (K * K * (3.f - 2.f * K));
+				A.Pos.X = P.X;
+				A.Pos.Y = P.Y;
+				const V3 To = (Places[A.Refuge].Pos - A.Pos).Flat();
+				if (To.Len2D() > 0.05f)
+				{
+					A.Yaw = WrapPi(A.Yaw + Clamp(WrapPi(std::atan2(To.Y, To.X) - A.Yaw), -8.f * Dt, 8.f * Dt));
+				}
+			}
 			if (T >= 1.f)
 			{
 				if (A.UpTo > 0.f)
@@ -2563,6 +2636,39 @@ namespace LyudAnimals
 			A.Pos.Z = ZAt(A) + A.Up;
 			A.Speed = 0.f;
 			return;
+		}
+		// eating from a bowl: it turns to face it (the head went down beside the bowl, toward where it came from)
+		if ((A.Act == EAct::Eat || (A.Act == EAct::Sit && A.Goal == EGoal::Eat)) && A.GoalPlace >= 0 && A.GoalPlace < (int)Places.size()
+			&& EatsAtSpot(Places[A.GoalPlace].Kind))
+		{
+			const V3 To = (Places[A.GoalPlace].Pos - A.Pos).Flat();
+			if (To.Len2D() > 0.05f && To.Len2D() < 1.5f)
+			{
+				const float Turn = Clamp(WrapPi(std::atan2(To.Y, To.X) - A.Yaw), -2.5f * Dt, 2.5f * Dt);
+				A.Yaw = WrapPi(A.Yaw + Turn);
+				A.YawRate = Turn / std::max(Dt, 1e-4f);
+			}
+		}
+		// crouched for the pounce: it keeps its eyes and body on the bird as it hops about (the leap swung it round to where
+		// the bird had got to, up to half a turn, in its first frame)
+		if (A.Act == EAct::Crouch && A.TargetBird >= 0)
+		{
+			for (const FPrey& Pr : Prey)
+			{
+				if (Pr.Id == A.TargetBird)
+				{
+					const V3 To = (Pr.Pos - A.Pos).Flat();
+					if (To.Len2D() > 0.1f)
+					{
+						const float Turn = Clamp(WrapPi(std::atan2(To.Y, To.X) - A.Yaw), -2.f * Dt, 2.f * Dt);
+						A.Yaw = WrapPi(A.Yaw + Turn);
+						A.YawRate = Turn / std::max(Dt, 1e-4f);
+					}
+					A.Look = Pr.Pos;
+					A.bLook = true;
+					break;
+				}
+			}
 		}
 		if (A.Act == EAct::Pounce)
 		{
@@ -2591,6 +2697,7 @@ namespace LyudAnimals
 		// where it wants to go now
 		bool bGo = Traveling(A);
 		V3 Want = A.Pos;
+		bool bDive = false;     // the last of a run into a cellar window: through the wall's blocked cells, at its height
 		EAct Gait = A.Act;
 		if (A.Act == EAct::Chase)
 		{
@@ -2645,21 +2752,49 @@ namespace LyudAnimals
 		else if (A.Act == EAct::Flee && A.Refuge >= 0)
 		{
 			Want = Places[A.Refuge].Pos;
-			if ((Want - A.Pos).Len2D() < 0.8f)
+			if (Places[A.Refuge].Kind == EPlace::Basement)
 			{
-				if (Places[A.Refuge].Kind == EPlace::Basement)
+				// into the cellar window: from its place (in front of the wall) on into the window in the wall, then it
+				// sits just inside (drawn hidden: Cellar) and comes out at the place a while later. It used to stop at
+				// 0.8 m from the place and vanish there, two metres out from the wall
+				const V3 Window = CellarWindow(A.Refuge);
+				const V3 In = (Window - Want).Flat();
+				const float Deep = In.Len2D();
+				if ((Want - A.Pos).Len2D() < 0.8f || (Window - A.Pos).Len2D() < Deep + 0.2f)
 				{
-					// into the cellar window: it sits just inside (drawn hidden), out a while later
-					A.Speed = 0.f;
-					SetAct(A, EAct::Rest, 60.f + Rand(A.Rng) * 120.f);
-					A.bInCellar = true;
-					A.Goal = EGoal::Rest;
-					A.Refuge = -1;
-					return;
+					const V3 WallN = Deep > 0.01f ? In * (1.f / Deep) : Dir(A.Yaw);
+					const V3 Off = (A.Pos - Window).Flat();
+					if (Off.Len2D() < 0.2f || Off.X * WallN.X + Off.Y * WallN.Y > -0.05f)
+					{
+						A.Speed = 0.f;
+						A.Pos.X = Want.X;
+						A.Pos.Y = Want.Y;
+						A.Pos.Z = GroundZ(Want.X, Want.Y);
+						A.Up = 0.f;
+						A.Path.clear();
+						A.Cellar = A.Refuge;
+						SetAct(A, EAct::Rest, 60.f + Rand(A.Rng) * 120.f);
+						A.bInCellar = true;
+						A.Goal = EGoal::Rest;
+						A.Refuge = -1;
+						return;
+					}
+					Want = Window;
+					bDive = true;
 				}
+			}
+			else if ((Want - A.Pos).Len2D() < 0.8f)
+			{
 				A.UpFrom = 0.f;
 				A.UpTo = std::max(1.2f, Places[A.Refuge].Height);
 				A.Speed = 0.f;
+				// it goes up from where it got to (up to 0.8 m off the trunk): the climb takes it onto the trunk first,
+				// facing it (Move), instead of straight up into the air beside the tree
+				A.Center = A.Pos;
+				const V3 ToTrunk = (Want - A.Pos).Flat();
+				const float Off = ToTrunk.Len2D();
+				// (from nearer than that it backs out to it: one that ran right up to the middle climbed inside the trunk)
+				A.GoalPos = Off > 0.01f ? A.Pos + ToTrunk * ((Off - ClimbHold) / Off) : A.Pos;
 				SetAct(A, EAct::Climb, 1.1f + A.UpTo * 0.15f);
 				Emit(EEvent::Climb, A, A.Target);
 				return;
@@ -2739,7 +2874,10 @@ namespace LyudAnimals
 				A.PathI = 0;
 				Want = A.Path[0];
 			}
-			const float Reach = std::max(A.Act == EAct::Approach ? 0.25f : 0.7f, A.Speed * Dt * 1.1f);   // coarse steps far away
+			// (the last step to a bowl goes right up to it: 0.7 m short left the head down in the air before it)
+			const bool bToBowl = A.PathI + 1 >= (int)A.Path.size() && A.Goal == EGoal::Eat && A.GoalPlace >= 0 && A.GoalPlace < (int)Places.size()
+				&& EatsAtSpot(Places[A.GoalPlace].Kind);
+			const float Reach = std::max(A.Act == EAct::Approach ? 0.25f : (bToBowl ? 0.15f : 0.7f), A.Speed * Dt * 1.1f);   // coarse steps far away
 			if ((Want - A.Pos).Len2D() < Reach)
 			{
 				A.PathI++;
@@ -2748,6 +2886,9 @@ namespace LyudAnimals
 				if (A.PathI >= (int)A.Path.size())
 				{
 					A.Path.clear();
+					// (a flight, a chase or a game runs flat out to its end, with no slowing for the last metres: it pulls up
+					// past it below instead of being cut to a walk's crawl in one step, from up to 8 m/s)
+					const bool bFlatOut = A.Act == EAct::Flee || A.Act == EAct::Chase || A.Act == EAct::Play;
 					if (A.Act == EAct::Flee)
 					{
 						A.Goal = EGoal::None;
@@ -2788,7 +2929,7 @@ namespace LyudAnimals
 					{
 						Arrive(A);
 					}
-					A.Speed = std::min(A.Speed, 0.3f);
+					A.Speed = bFlatOut ? A.Speed : std::min(A.Speed, 0.3f);
 					bGo = false;
 				}
 			}
@@ -2886,7 +3027,7 @@ namespace LyudAnimals
 			// what is right ahead: blocked ground makes it turn along the wall
 			const float Look = std::max(0.6f, A.Speed * 0.35f);
 			const V3 Ahead = A.Pos + Dir(Yaw) * Look;
-			if (!Walkable(Ahead.X, Ahead.Y))
+			if (!bDive && !Walkable(Ahead.X, Ahead.Y))
 			{
 				bool bFound = false;
 				for (int K = 1; K <= 5 && !bFound; K++)
@@ -2929,13 +3070,14 @@ namespace LyudAnimals
 			A.YawRate = 0.f;
 		}
 		const float Acc = (A.Act == EAct::Flee || A.Act == EAct::Chase || A.Act == EAct::Pounce) ? (bCat ? 14.f : 9.f) : 3.5f;
-		const float Brake = A.Speed > 3.f ? 18.f : Acc * 1.5f;       // a dog pulling up skids to a stop
+		// a dog pulling up skids to a stop; standing (a flight run out, a call) the last of it goes as quickly
+		const float Brake = A.Speed > 3.f ? 18.f : (bGo ? Acc * 1.5f : (bCat ? 12.f : 9.f));
 		A.Speed += Clamp(Target - A.Speed, -Brake * Dt, Acc * Dt);
 		if (A.Speed > 0.01f)
 		{
 			const V3 Step = Dir(A.Yaw) * (A.Speed * Dt);
 			const V3 P = A.Pos + Step;
-			if (Walkable(P.X, P.Y))
+			if (bDive || Walkable(P.X, P.Y))
 			{
 				A.Pos.X = P.X;
 				A.Pos.Y = P.Y;
@@ -2968,7 +3110,10 @@ namespace LyudAnimals
 		}
 		A.Vel = Dir(A.Yaw) * A.Speed;
 		A.Up = std::max(0.f, A.Up - Dt * 2.f);
-		A.Pos.Z = ZAt(A) + A.Up;
+		if (!bDive)
+		{
+			A.Pos.Z = ZAt(A) + A.Up;    // (diving into the window it keeps its height: the grid over the wall is the house's)
+		}
 	}
 
 	// --- the step -----------------------------------------------------------------------------------
@@ -3090,7 +3235,7 @@ namespace LyudAnimals
 		// it wakes if it slept, stops where it is and turns to the player
 		A.Path.clear();
 		A.PathI = 0;
-		A.Speed = 0.f;
+		// (its speed runs down in Move: zeroed here, a dog trotting by stopped dead at the call)
 		A.Target = -1;
 		A.Goal = EGoal::Person;
 		A.Trust = std::min(1.f, A.Trust + 0.03f);

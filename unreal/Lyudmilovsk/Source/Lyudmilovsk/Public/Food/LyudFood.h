@@ -86,6 +86,9 @@ public:
 	bool HoldFromPocket(FName Id);
 	/** The hand takes Id across the counter at Where into the pocket (cosmetic: the trade has already put it there). */
 	void HandOver(FName Id, const FVector& Where);
+	/** The same, put down on the counter by Giver (a town body's hand goes out to Where first, the item is there as it
+	 *  arrives, its bottom on the counter's top at Where.Z). */
+	void HandOver(FName Id, const FVector& Where, AActor* Giver);
 
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual void Deinitialize() override;
@@ -101,7 +104,15 @@ protected:
 private:
 	/** Goods bought at the open trade screen, handed over when it shuts. */
 	TArray<FName> Bought;
-	struct FHandOver { FName Id; FVector Where; };
+	struct FHandOver
+	{
+		FName Id;
+		FVector Where = FVector::ZeroVector;
+		TWeakObjectPtr<AActor> Giver;
+		bool bByGiver = false;
+		/** When the giver's hand is out at the counter (World seconds, < 0: not reached for yet). */
+		double ReadyAt = -1.0;
+	};
 	TArray<FHandOver> HandOvers;
 	bool bShopWasOpen = false;
 	FName Holding;

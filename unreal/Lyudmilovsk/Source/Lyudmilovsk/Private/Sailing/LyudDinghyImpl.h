@@ -226,6 +226,15 @@ struct ALyudDinghy::FImpl
 	float AdviceHeld = 0.f;
 	double AdviceSaid[16] = {};
 	uint64 PromptKey = 0;
+	/** The hero's hands on the tiller's extension and the mainsheet (UHeroAnimInstance::Seat), each blended in and out:
+	 *  off while crossing the boat or capsized, the right one while it holds something, the left one round a kite's line. */
+	float HeroHand[2] = { 0.f, 0.f };
+	/** The same on the centreboard's end while she is over and he is in the water by her (0 off .. 1 on), and where each
+	 *  hand last held it (mesh space): its edge's way, the palm's and the fingers'. */
+	float HeroBoardHand[2] = { 0.f, 0.f };
+	FVector HeroBoardAt[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	FVector HeroBoardWays[2][3] = { { FVector::ForwardVector, -FVector::UpVector, FVector::UpVector }, { FVector::ForwardVector, -FVector::UpVector, FVector::UpVector } };
+	TWeakObjectPtr<AHeroCharacter> HeroHandsOn;
 
 	// ---- sound ----
 	LyudSail::Sound::FEventState SoundState;
@@ -259,6 +268,8 @@ struct ALyudDinghy::FImpl
 	void CrewFrameMove(ALyudDinghy& D, float DeltaTime);
 	void CrewTick(ALyudDinghy& D, float DeltaTime);
 	void CrewHands(ALyudDinghy& D, int32 Slot, ULyudBodyAnimInstance* Anim, float BodyScale);
+	/** The hero's Seat pose from where HeroFrame has just put his seat; with no hero aboard it clears the pose. */
+	void HeroHands(ALyudDinghy& D, float DeltaTime);
 	/** The helm's tiller hand in the hull's frame (cm): where the extension points. */
 	FVector TillerHand(const ALyudDinghy& D) const;
 };

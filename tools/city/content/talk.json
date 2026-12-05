@@ -1643,6 +1643,7 @@
      13
     ],
     "have": "sky/jupiter_four",
+    "quest": "jupiter_moons.show",
     "lines": [
      "city.ask.market.moons.1",
      "city.ask.market.moons.2"
@@ -2203,6 +2204,7 @@
    },
    {
     "id": "souvenir.shore_bring",
+    "quest": "amber_shore.bring",
     "k": "city.ask.souvenir.shore_bring",
     "have": "beach/amber3",
     "lines": [
@@ -2309,7 +2311,7 @@
     "lines": [
      "city.ask.photo.city.done.1"
     ],
-    "heard": "photo.city",
+    "quest": "city_portrait.show",
     "gives": {
      "collect": "staff/photo"
     }

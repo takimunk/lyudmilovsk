@@ -235,10 +235,8 @@ bool ULyudBeachHire::SitInChair(AHeroCharacter* Hero)
 	{
 		return false;
 	}
-	if (ULyudHandUse* Hand = ULyudHandUse::Get(this))
-	{
-		Hand->PutAway();
-	}
+	// what is in the hand (a cigarette, a bun) stays there: he sits down with it and goes on with it seated (put away, an
+	// equipped food came straight back into the hand from the pocket, and a cigarette was gone)
 	// the seat's frame is the set's own (it never moves while he sits): the sand under the cushion a hand in front of his
 	// hips, which are by the back rest (the turned lounger's back starts 45 cm behind the set's origin, his legs lie forward)
 	Hero->SitOn(SetRoot, FTransform(FRotator::ZeroRotator, FVector(-7.f, 0.f, 0.f)), LyudBeachImpl::SeatHeight);

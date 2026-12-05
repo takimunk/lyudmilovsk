@@ -43,6 +43,8 @@ public:
 	bool HandoverPointFrom(const AActor* ServerBody, int32 Index, FVector& Out) const;
 	/** Somebody greeted him with this body (ULyudCityThings::Greet, a hall's barista): no second hello when the shop opens. */
 	void NoteGreeted(const AActor* Body);
+	/** Who serves him now (null: nobody): their hand puts what he bought on the counter. */
+	AActor* GetServerBody() const { return ServerBody.Get(); }
 
 	/** A body drawn outside the people's life (PersonId: who they are in it, -1 nobody); bServer: they serve at a counter. */
 	void RegisterBody(AActor* Body, int32 PersonId, bool bServer);

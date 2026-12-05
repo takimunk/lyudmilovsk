@@ -11,6 +11,7 @@
 #include "LyudText.h"
 #include "NpcDialogue.h"
 #include "People/PeopleLife.h"
+#include "People/LyudHandOff.h"
 #include "Plants/GameCalendar.h"
 #include "Railway/LyudRailway.h"
 #include "Railway/LyudTrain.h"
@@ -18,6 +19,7 @@
 #include "UI/LyudQuests.h"
 #include "World/LyudPrefetch.h"
 
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
@@ -526,6 +528,18 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 			{
 				Sound->PlayEffect(TEXT("ticket_punch"), Hero->GetActorLocation(), 0.8f);
+			}
+			// the conductor's hand goes out for the ticket as it is punched (the hands hung at his sides while the punch
+			// clicked), toward the hero at waist height, halfway between them but no further than his forearm (ReachToward:
+			// nothing past 2.6 m)
+			if (Body && !Body->IsHidden())
+			{
+				Body->ReachToward(Hero->GetActorLocation(), 1.3f);
+				// the punched ticket in that hand, given back: his hand takes it (it is in his bag already)
+				if (ULyudHandOff* HandOff = ULyudHandOff::Get(this))
+				{
+					HandOff->NpcGives(Body.Get(), LyudPassengerImpl::TicketPunched);
+				}
 			}
 		}
 		if (LyudTicket::FModel::IsOffence(Res.Verdict))

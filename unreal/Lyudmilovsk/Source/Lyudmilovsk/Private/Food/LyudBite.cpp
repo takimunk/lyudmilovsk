@@ -343,8 +343,11 @@ void ULyudBiteSubsystem::ReachMouth()
 	OnBite.Broadcast(Meal.Item, Size, Meal.Amount);
 	if (Meal.Amount <= 0.f)
 	{
-		ULyudQuests::Notify(this, TEXT("use"), Meal.Item.ToString());
-		// "use" is also sent when a dish is ordered (it leaves the pocket for the table): "eat" is the plate emptied
+		// "use" once per dish: where the order took it out of the pocket (the diner) that was its "use"; "eat" is the plate emptied
+		if (Meal.bReportUse)
+		{
+			ULyudQuests::Notify(this, TEXT("use"), Meal.Item.ToString());
+		}
 		ULyudQuests::Notify(this, TEXT("eat"), Meal.Item.ToString());
 	}
 }
@@ -431,7 +434,7 @@ void ULyudBiteSubsystem::PoseHand(float)
 	H.BlendTime = 0.2f;
 	const FTransform PalmFrame(FRotationMatrix::MakeFromXZ(Finger, Normal).ToQuat(), Palm);
 	H.Shape = Shape.Transformed(PalmFrame.Inverse());
-	Reach->SetOverrideHold(H);
+	Reach->SetOverrideHold(H, this);
 }
 
 void ULyudBiteSubsystem::SpawnUtensil()
@@ -505,7 +508,7 @@ void ULyudBiteSubsystem::Finish(bool bEaten)
 	{
 		if (UHeroReachComponent* Reach = Hero->FindReach())
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 	}
 	MealHero.Reset();

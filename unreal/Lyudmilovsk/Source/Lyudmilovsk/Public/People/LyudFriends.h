@@ -227,6 +227,8 @@ private:
 	bool bTalkForced = false;
 	TArray<FString> TalkOpeners;
 	int32 TalkOpener = 0;
+	/** The "said" flags (tcq.*) of a quest's opener lines, set once the last of them that fits is on the page (Key: its index in TalkOpeners). */
+	TArray<TPair<int32, FName>> TalkOpenerFlags;
 	float TalkHold = 0.f;
 	/** Tea: the host, the topics asked, the answer shown, whether anything was said. */
 	FString TeaHost;

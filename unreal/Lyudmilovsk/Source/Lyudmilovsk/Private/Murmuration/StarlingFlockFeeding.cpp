@@ -307,6 +307,14 @@ void FStarlingFlock::StepGrounded(int32 I, float Dt)
 	float FX0 = Vx[I], FZ0 = Vz[I];
 	const float FL = Hyp2(FX0, FZ0) + 1e-9f;
 	FX0 /= FL; FZ0 /= FL;
+	// toward Face, a half turn in about a quarter second: a quick turn on the spot, not a flip from one frame to the next
+	const auto TurnToFace = [&]()
+	{
+		const float Cur = FMath::Atan2(FZ0, FX0);
+		const float Step = 12.f * Dt;
+		const float A = Cur + FMath::Clamp(FMath::FindDeltaAngleRadians(Cur, Face[I]), -Step, Step);
+		FX0 = FMath::Cos(A); FZ0 = FMath::Sin(A);
+	};
 	HopCool[I] -= Dt;
 	if (HopT[I] > 0.f)
 	{
@@ -318,7 +326,8 @@ void FStarlingFlock::StepGrounded(int32 I, float Dt)
 		Py[I] = HopY[I] + 0.06f * 4.f * U * (1.f - U); // 6 cm at the top
 		const float Flick = FMath::Sin(U * PI);
 		FlapAmp[I] = 0.2f * Flick; Fold[I] = 1.f - 0.35f * Flick;
-		FlapPhase[I] += FlapFreq[I] * 2.f * PI * Dt;
+		FlapPhase[I] = FMath::Fmod(FlapPhase[I] + FlapFreq[I] * 2.f * PI * Dt, 2000.f * PI);
+		TurnToFace();
 		Vx[I] = FX0 * 0.01f; Vy[I] = 0.f; Vz[I] = FZ0 * 0.01f;
 		return;
 	}
@@ -333,9 +342,8 @@ void FStarlingFlock::StepGrounded(int32 I, float Dt)
 		else if (R < 0.65f || HopCool[I] > 0.f)
 		{
 			// turn: look at the hand (head cocked a little), or look about
-			const float A = Lure.bOn && Rnd() < 0.7f ? FMath::Atan2(Lure.Hand.Z - Pz[I], Lure.Hand.X - Px[I]) + (Rnd() - 0.5f) * 1.2f
+			Face[I] = Lure.bOn && Rnd() < 0.7f ? FMath::Atan2(Lure.Hand.Z - Pz[I], Lure.Hand.X - Px[I]) + (Rnd() - 0.5f) * 1.2f
 				: FMath::Atan2(FZ0, FX0) + (Rnd() - 0.5f) * 2.f;
-			FX0 = FMath::Cos(A); FZ0 = FMath::Sin(A);
 		}
 		else
 		{
@@ -344,13 +352,14 @@ void FStarlingFlock::StepGrounded(int32 I, float Dt)
 			const float Off = Hyp2(SpotX - Px[I], SpotZ - Pz[I]);
 			const float A = Off > 0.5f ? FMath::Atan2(SpotZ - Pz[I], SpotX - Px[I]) + (Rnd() - 0.5f) * 0.6f : Rnd() * 2.f * PI;
 			const float D = 0.05f + Rnd() * 0.35f;
-			FX0 = FMath::Cos(A); FZ0 = FMath::Sin(A);
-			HopX[I] = Px[I] + FX0 * D; HopZ[I] = Pz[I] + FZ0 * D;
+			Face[I] = A;
+			HopX[I] = Px[I] + FMath::Cos(A) * D; HopZ[I] = Pz[I] + FMath::Sin(A) * D;
 			HopY[I] = bHas ? Lure.Spots[S].Y : Py[I];
 			HopT[I] = HOP_T;
 			HopCool[I] = 2.f + Rnd() * 4.f;
 		}
 	}
+	TurnToFace();
 	float Pitch = 0.f;
 	if (PeckT[I] > 0.f)
 	{

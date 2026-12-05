@@ -17,6 +17,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
@@ -1513,6 +1514,16 @@ void ULyudBeach::Pick(int32 Index)
 
 // ------------------------------------------------------------------ the keys
 
+namespace LyudBeachImpl
+{
+	/** The stone is skipped by the right hand: not while it holds something (a bottle, food, a rod, a reel, the diary). */
+	bool StoneHandFreeOf(const AHeroCharacter& Hero)
+	{
+		const UHeroReachComponent* Reach = Hero.FindReach();
+		return !Hero.IsHandTaken() && !(Reach && (Reach->IsBusy() || Reach->HoldWeight() > 0.f));
+	}
+}
+
 bool ULyudBeach::TakesG() const
 {
 	const ULyudBeachBook* Book = ULyudBeachBook::Get(this);
@@ -1559,7 +1570,8 @@ void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerControl
 			}
 		}
 	}
-	else if (bCanAct && !bScreenUp && Shore.bWaterAhead && !bFlying && Book->Stones.Num() > 0 && PC.WasInputKeyJustPressed(EKeys::G))
+	else if (bCanAct && !bScreenUp && Shore.bWaterAhead && !bFlying && Book->Stones.Num() > 0 && PC.WasInputKeyJustPressed(EKeys::G)
+		&& LyudBeachImpl::StoneHandFreeOf(Hero))
 	{
 		bSwinging = true;
 		SwingHeld = 0.f;

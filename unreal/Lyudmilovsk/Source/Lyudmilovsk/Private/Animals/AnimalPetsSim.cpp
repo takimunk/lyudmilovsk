@@ -175,6 +175,7 @@ namespace LyudAnimals
 			L->NextSniff = 5.f + 8.f * Rand(A.Rng);
 			L->GreetDog = -1;
 			const float Yaw = Vel.Len2D() > 0.1f ? PtYaw(Vel) : A.Yaw;
+			L->Heading = Yaw;
 			V3 P = Feet + PtDir(Yaw + PtPi * 0.5f) * HeelSide;
 			if (!Walkable(P.X, P.Y) || !LineWalkable(Feet, P))
 			{
@@ -285,7 +286,15 @@ namespace LyudAnimals
 		const bool bFeed = FeedingTime(Hour);
 		const bool bDay = Hour >= Sunrise + 0.5f && Hour < Sunset;
 		// the sill by the weather: not in the rain, and in the cold only when the sun is on it
-		const EPet Want = bFeed ? EPet::Door : (bDay && SillWeather() ? EPet::Sill : EPet::Indoors);
+		EPet Want = bFeed ? EPet::Door : (bDay && SillWeather() ? EPet::Sill : EPet::Indoors);
+		// from the sill to the door and back it goes through the flat: in at the window, out at the door a while later
+		// (it vanished off the sill and was at the door in the same frame)
+		const bool bThrough = (A.Pet == EPet::Sill && Want == EPet::Door) || (A.Pet == EPet::Door && Want == EPet::Sill);
+		const bool bToDoor = bThrough && A.Pet == EPet::Sill;     // crossing the flat to ask at the door: not fed on the way
+		if (bThrough || (A.Pet == EPet::Indoors && A.PetTime < 0.f))
+		{
+			Want = EPet::Indoors;
+		}
 		if (Want != A.Pet)
 		{
 			A.Pet = Want;
@@ -311,9 +320,16 @@ namespace LyudAnimals
 			else
 			{
 				A.Pos = A.DoorPos;
-				A.Hunger = 0.1f;        // fed
-				A.Meals++;
+				if (!bToDoor)
+				{
+					A.Hunger = 0.1f;        // fed
+					A.Meals++;
+				}
 				SetAct(A, EAct::Rest, 1e9f);
+			}
+			if (bThrough)
+			{
+				A.PetTime = -20.f;      // 20 s in the flat before it shows at the other side
 			}
 		}
 		if (A.Pet == EPet::Door)
@@ -427,8 +443,13 @@ namespace LyudAnimals
 		A.Path.clear();
 		if (A.Pet == EPet::Sill)
 		{
+			// sitting and watching it faces out; lying down it turns along the ledge (the sill is 0.14 m deep in front of
+			// the glass: a loaf or a curl facing out had its back half in the window), each cat to its own side
 			A.Pos = A.SillPos;
-			A.Yaw = A.SillYaw;
+			const bool bLying = A.Act == EAct::Rest || A.Act == EAct::Sleep;
+			const float Want = PtWrap(A.SillYaw + (bLying ? ((A.Id & 1) ? 1.f : -1.f) * 1.5708f : 0.f));
+			const float Off = PtWrap(Want - A.Yaw);
+			A.Yaw = std::fabs(Off) > 2.5f ? Want : PtWrap(A.Yaw + PtClamp(Off, -2.f * Dt, 2.f * Dt));
 		}
 		else if (A.Pet == EPet::Indoors)
 		{
@@ -458,7 +479,14 @@ namespace LyudAnimals
 		L.Still = bStill ? L.Still + Dt : 0.f;
 		L.NoGreet = std::max(0.f, L.NoGreet - Dt);
 		const float FromOwner = (A.Pos - L.Owner).Len2D();
-		const float OwnerYaw = bStill ? PtYaw((L.Owner - A.Pos).Flat()) + PtPi : PtYaw(L.Vel);
+		// the heel goes by the way the owner walks, and a standing owner keeps the last one (it went by the way from him to
+		// the dog: the heel then turned with every step the dog took and was never reached, the dog walking round and round
+		// a man who had stopped to talk)
+		if (!bStill)
+		{
+			L.Heading = PtYaw(L.Vel);
+		}
+		const float OwnerYaw = L.Heading;
 
 		// another dog close by: nose to nose as far as the leash lets it
 		if (L.Greet <= 0.f && L.NoGreet <= 0.f && A.Tier <= 1)
@@ -556,8 +584,10 @@ namespace LyudAnimals
 				{
 					To = L.Owner - PtDir(OwnerYaw) * 0.5f;      // no room at the side: behind
 				}
+				// the owner's pace and a little more to close the gap; at heel beside a walking owner it keeps walking (it
+				// stopped dead within 25 cm of the heel and set off again: a stop-and-go at his side), a standing one: it stops
 				const float D = (To - A.Pos).Len2D();
-				Speed = D < 0.25f ? 0.f : std::min(4.5f, std::max(OwnerSpeed, 0.6f) + D * 1.5f);
+				Speed = bStill ? (D < 0.25f ? 0.f : std::min(4.5f, 0.6f + D * 1.5f)) : std::min(4.5f, OwnerSpeed + D * 1.5f);
 				const EAct Gait = Speed < 0.05f ? EAct::Stand : (Speed < 1.9f ? EAct::Walk : EAct::Trot);
 				if (A.Act != Gait)
 				{
@@ -807,8 +837,19 @@ namespace LyudAnimals
 		};
 		auto Stay = [&](const V3& Face)
 		{
-			A.Speed = 0.f;
-			A.Vel = V3();
+			// pulls up over a step or two (she stopped dead from the run up to him, in one frame)
+			A.Speed = std::max(0.f, A.Speed - (A.Speed > 3.f ? 18.f : 10.f) * Dt);
+			const V3 P = A.Pos + PtDir(A.Yaw) * (A.Speed * Dt);
+			if (A.Speed > 0.f && Walkable(P.X, P.Y))
+			{
+				A.Pos.X = P.X;
+				A.Pos.Y = P.Y;
+			}
+			else
+			{
+				A.Speed = 0.f;
+			}
+			A.Vel = PtDir(A.Yaw) * A.Speed;
 			const V3 D = (Face - A.Pos).Flat();
 			if (D.Len2D() > 0.05f)
 			{
@@ -907,6 +948,7 @@ namespace LyudAnimals
 				{
 					A.bMomentThere = true;
 					A.MomentTime = 0.f;
+					Stay(Player.Feet);      // (and on, pulling up: this step stood still)
 				}
 				break;
 			}
@@ -1306,8 +1348,19 @@ namespace LyudAnimals
 		};
 		auto Stay = [&](const V3& Face)
 		{
-			A.Speed = 0.f;
-			A.Vel = V3();
+			// pulls up over a step (a cat trotting after its resident stopped dead at the door, in one frame)
+			A.Speed = std::max(0.f, A.Speed - 10.f * Dt);
+			const V3 P = A.Pos + PtDir(A.Yaw) * (A.Speed * Dt);
+			if (A.Speed > 0.f && Walkable(P.X, P.Y))
+			{
+				A.Pos.X = P.X;
+				A.Pos.Y = P.Y;
+			}
+			else
+			{
+				A.Speed = 0.f;
+			}
+			A.Vel = PtDir(A.Yaw) * A.Speed;
 			const V3 D = (Face - A.Pos).Flat();
 			if (D.Len2D() > 0.05f)
 			{

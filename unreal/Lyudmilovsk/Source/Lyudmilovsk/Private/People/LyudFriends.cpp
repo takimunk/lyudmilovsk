@@ -28,6 +28,7 @@
 #include "Misc/Paths.h"
 #include "NpcDialogue.h"
 #include "People/PeopleLife.h"
+#include "People/LyudHandOff.h"
 #include "People/TownTalk.h"
 #include "Plants/GameCalendar.h"
 #include "UI/LyudGameScreen.h"
@@ -1157,6 +1158,25 @@ void ULyudFriends::ShowGift()
 		LyudText::Get(TEXT("friends.gift.keys")));
 }
 
+/** The one given a gift puts a hand out for it, toward the hero's hands (it left his bag with their hands at their sides):
+ *  his hand holds the gift out and it passes into theirs (ULyudHandOff; only the look, it has left his bag already). */
+static void ReachForGift(const UObject* Ctx, int32 PersonId, FName Item)
+{
+	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(Ctx);
+	ANpcBody* Body = Life && PersonId >= 0 ? Cast<ANpcBody>(Life->GetShownBody(PersonId)) : nullptr;
+	const APawn* Hero = UGameplayStatics::GetPlayerPawn(Ctx, 0);
+	if (Body && Hero)
+	{
+		// (the hand-off falls back to the plain reach itself if it is given up before their hand came for it)
+		ULyudHandOff* HandOff = ULyudHandOff::Get(Ctx);
+		if (HandOff && HandOff->HeroGives(Body, Item, true))
+		{
+			return;
+		}
+		Body->ReachToward(Hero->GetActorLocation(), 1.1f);
+	}
+}
+
 void ULyudFriends::GiveChosen(int32 Entry)
 {
 	if (!GiftItems.IsValidIndex(Entry))
@@ -1187,6 +1207,10 @@ void ULyudFriends::GiveChosen(int32 Entry)
 		Quests->Notify(this, TEXT("do"), TEXT("friends_gift"));
 	}
 	const EMode Back = GiftReturn;
+	if (!bAgain)
+	{
+		ReachForGift(this, Back == EMode::Tea ? TeaPerson : (Back == EMode::Talk ? TalkPerson : GiftPerson), Item);
+	}
 	if (Back == EMode::Tea)
 	{
 		// at the table: the host's words on the page

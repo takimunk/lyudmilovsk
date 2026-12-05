@@ -114,7 +114,8 @@ void UAnimalAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 			Layers.RemoveAt(i);
 		}
 	}
-	Over.Time += DeltaSeconds;
+	// the panting's clock (sin 14 t) wrapped every seven breaths: a float counting up for hours moves in visible steps
+	Over.Time = FMath::Fmod(Over.Time + DeltaSeconds, UE_PI);
 }
 
 void FAnimalAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds)

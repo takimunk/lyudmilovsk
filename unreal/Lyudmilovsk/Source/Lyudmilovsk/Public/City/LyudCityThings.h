@@ -182,7 +182,8 @@ public:
 
 	/** Logs every collection ("films: 3 of 12"); with bPage also shows them on the page (closed by E or walking off). */
 	void ShowCollections(bool bPage);
-	/** Developer mode: "grant" or "clear" a set ("*": all); false for an unknown verb or set. */
+	/** Developer mode: "grant" or "clear" a set ("*": all), or "stamp" one piece ("set/piece"); false for an unknown verb or set
+	 *  (or a stamp the hero has or the data lacks). */
 	bool EditCollections(const FString& Verb, const FString& Set);
 	/** Is every collection complete (the developer toggle's light)? */
 	bool AreCollectionsComplete() const;
@@ -407,6 +408,9 @@ private:
 	void AnnounceStamps(const TArray<FString>& Stamps);
 	/** A save was loaded: its complete sets are looked over at the next tick (a set completed before rewards existed pays then). */
 	bool bPayCollections = false;
+	/** A save was loaded: a once topic heard while its quest lagged at the stage it moves is unheard at the next tick
+	 *  (FModel::UnhearStuckOnceTopics). */
+	bool bUnhearStuckTopics = false;
 	void FillRef(int32 Thing, FCityThingRef& Out) const;
 	/** The holds of townsfolk whose holder is gone are let go (a few times a second). */
 	void DropDeadHolds();

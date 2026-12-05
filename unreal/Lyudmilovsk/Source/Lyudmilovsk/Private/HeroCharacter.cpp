@@ -222,6 +222,16 @@ bool AHeroCharacter::IsLeadingBike() const
 	return B && B->IsLeading();
 }
 
+bool AHeroCharacter::IsHandTaken() const
+{
+	if (IsOnBike() || IsLeadingBike() || (Swim && Swim->IsSwimming()))
+	{
+		return true;
+	}
+	const ULyudLadderClimber* Climber = FindCachedComponent(this, ClimberCache, ClimberScanCount);
+	return Climber && Climber->IsOnLadder();
+}
+
 void AHeroCharacter::OnJumpPressed()
 {
 	if (IsOnBike())

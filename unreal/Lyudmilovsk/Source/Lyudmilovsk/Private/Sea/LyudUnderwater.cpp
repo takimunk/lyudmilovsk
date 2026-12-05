@@ -342,6 +342,11 @@ void ULyudUnderwaterSubsystem::Release()
 	FishShown.Reset();
 	FishSpareTime.Reset();
 	FishAdd.Empty();
+	SlotFish.Reset();
+	SlotSeen.Reset();
+	SlotFree.Reset();
+	SlotJump.Reset();
+	FishSlotOf.Empty();
 }
 
 void ULyudUnderwaterSubsystem::UpdateDrive(ALyudSea* Sea, float Dt)
@@ -635,60 +640,161 @@ void ULyudUnderwaterSubsystem::DrawFish(float Dt)
 	Data.SetNum(NS);
 	FishShown.SetNumZeroed(NS);
 	FishSpareTime.SetNumZeroed(NS);
+	SlotFish.SetNum(NS);
+	SlotSeen.SetNum(NS);
+	SlotFree.SetNum(NS);
+	SlotJump.SetNum(NS);
+	const std::vector<LyudFish::FFish>& All = Sim->Fish();
+	// Every fish keeps one instance of its species while it lives (a free list, no allocations once warm): with the
+	// instances following the life's list, a fish gone, come or hidden shifted every later one onto another instance, and
+	// even a swap at the same count gave those two a motion vector across the water (a one-frame smear in TSR and motion
+	// blur). An instance taken up or let go is moved as a teleport; all the others carry their own last place.
+	for (int32 S = 0; S < NS; S++) FishShown[S] = 0;
+	for (const LyudFish::FFish& F : All)
+	{
+		if (!F.bHidden && F.Species < NS) FishShown[F.Species]++;
+	}
+	if (++DrawStamp == 0) DrawStamp = 1;
 	for (int32 S = 0; S < NS; S++)
 	{
-		Xf[S].Reset();
-		Data[S].Reset();
+		SlotJump[S].Reset();
+		// a species mostly spare for a while gives its instances back (see below): its fish start on fresh ones
+		UInstancedStaticMeshComponent* C = L->Fish.IsValidIndex(S) && L->Fish[S] ? L->SpeciesMesh(S) : nullptr;
+		const int32 Have = C ? C->GetInstanceCount() : 0;
+		FishSpareTime[S] = Have > FishShown[S] * 2 + 32 ? FishSpareTime[S] + Dt : 0.f;
+		if (C && FishSpareTime[S] > 20.f)
+		{
+			C->ClearInstances();
+			FishSpareTime[S] = 0.f;
+			for (const uint32 Id : SlotFish[S]) if (Id) FishSlotOf.Remove(Id);
+			SlotFish[S].Reset();
+			SlotSeen[S].Reset();
+			SlotFree[S].Reset();
+		}
 	}
-	for (const LyudFish::FFish& F : Sim->Fish())
+	// the fish that keep theirs
+	for (const LyudFish::FFish& F : All)
 	{
-		if (F.bHidden) continue;
+		if (F.bHidden || F.Species >= NS) continue;
+		if (const int32* Slot = FishSlotOf.Find(F.Id))
+		{
+			if (SlotFish[F.Species].IsValidIndex(*Slot) && SlotFish[F.Species][*Slot] == F.Id) SlotSeen[F.Species][*Slot] = DrawStamp;
+		}
+	}
+	// gone, eaten or hidden: their instances go to the park and are free
+	for (int32 S = 0; S < NS; S++)
+	{
+		for (int32 K = 0; K < SlotFish[S].Num(); K++)
+		{
+			if (SlotFish[S][K] && SlotSeen[S][K] != DrawStamp)
+			{
+				FishSlotOf.Remove(SlotFish[S][K]);
+				SlotFish[S][K] = 0;
+				SlotFree[S].Add(K);
+				SlotJump[S].Add(K);
+			}
+		}
+	}
+	// come or out of the sand: a free instance, or a new one at the end
+	for (const LyudFish::FFish& F : All)
+	{
+		if (F.bHidden || F.Species >= NS) continue;
+		const int32 S = F.Species;
+		const int32* Slot = FishSlotOf.Find(F.Id);
+		if (Slot && SlotFish[S].IsValidIndex(*Slot) && SlotFish[S][*Slot] == F.Id) continue;
+		int32 K;
+		if (SlotFree[S].Num())
+		{
+			K = SlotFree[S].Pop(EAllowShrinking::No);
+		}
+		else
+		{
+			K = SlotFish[S].Add(0);
+			SlotSeen[S].Add(0);
+		}
+		SlotFish[S][K] = F.Id;
+		SlotSeen[S][K] = DrawStamp;
+		FishSlotOf.Add(F.Id, K);
+		SlotJump[S].AddUnique(K);
+	}
+	// the transforms and the shader's data at each fish's own instance (the free ones parked far under the bed: out of
+	// sight and past the cull distance; the fish materials only bend the body in its own frame, so a parked one draws
+	// nothing)
+	const FTransform Parked(FishPark);
+	for (int32 S = 0; S < NS; S++)
+	{
+		Xf[S].Reset();      // (Init would reallocate whenever the count changes)
+		for (int32 K = SlotFish[S].Num(); K > 0; K--) Xf[S].Add(Parked);
+		Data[S].Reset();
+		Data[S].SetNumZeroed(SlotFish[S].Num() * 3);
+	}
+	for (const LyudFish::FFish& F : All)
+	{
+		if (F.bHidden || F.Species >= NS) continue;
+		const int32* Slot = FishSlotOf.Find(F.Id);
+		if (!Slot || !Xf[F.Species].IsValidIndex(*Slot)) continue;
 		const LyudFish::FSpecies& Sp = LyudFish::Species(F.Species);
 		// the mesh is built at the species' length; a flatfish lies on the bed (its mesh is already flat)
 		const FRotator R(FMath::RadiansToDegrees(F.Pitch), FMath::RadiansToDegrees(F.Yaw), FMath::RadiansToDegrees(F.Roll));
-		Xf[F.Species].Add(FTransform(R, FVector(F.Pos.X, F.Pos.Y, F.Pos.Z) * 100.f, FVector(F.Len / Sp.Length)));
-		Data[F.Species].Append({ FMath::Fmod(F.Phase, 2.f * PI * 16.f), F.Beat, F.Bend });
+		Xf[F.Species][*Slot] = FTransform(R, FVector(F.Pos.X, F.Pos.Y, F.Pos.Z) * 100.f, FVector(F.Len / Sp.Length));
+		float* D = Data[F.Species].GetData() + *Slot * 3;
+		D[0] = FMath::Fmod(F.Phase, 2.f * PI * 16.f);
+		D[1] = F.Beat;
+		D[2] = F.Bend;
 	}
 	for (int32 S = 0; S < NS; S++)
 	{
-		UInstancedStaticMeshComponent* C = (Xf[S].Num() || (L->Fish.IsValidIndex(S) && L->Fish[S])) ? L->SpeciesMesh(S) : nullptr;
+		const int32 Written = Xf[S].Num();
+		// nothing here and nothing let go this frame: its parked instances stay as they are
+		if (Written == 0 || (FishShown[S] == 0 && SlotJump[S].Num() == 0)) continue;
+		UInstancedStaticMeshComponent* C = L->SpeciesMesh(S);
 		if (!C) continue;
 		// the transforms scale the species' length; a stand-in mesh (10 cm) is scaled to the animal's real size
 		const float MeshLen = L->MeshLength.IsValidIndex(S) && L->MeshLength[S] > 0.f ? L->MeshLength[S] : LyudFish::Species(S).Length;
 		const float Fix = LyudFish::Species(S).Length / MeshLen;
 		if (!FMath::IsNearlyEqual(Fix, 1.f))
 			for (FTransform& T : Xf[S]) T.SetScale3D(T.GetScale3D() * Fix);
-		// A school coming or going, a fish hiding or eaten changes the number nearly every second in busy water: the
-		// instances are never rebuilt for that. The component keeps spare ones parked far under the bed (out of sight and
-		// past the cull distance; the fish materials only bend the body in its own frame, so a parked one draws nothing),
-		// grows by a quarter when it runs out and is only cut back after staying mostly spare for a while.
-		const int32 Want = Xf[S].Num();
-		int32 Have = C->GetInstanceCount();
-		FishSpareTime[S] = Have > Want * 2 + 32 ? FishSpareTime[S] + Dt : 0.f;
-		if (FishSpareTime[S] > 20.f)
+		// A school coming or going changes the number nearly every second in busy water: the instances are never
+		// rebuilt for that. The component grows by a quarter when it runs out and is only cut back after staying mostly
+		// spare for a while (above). Spare ones past the highest instance ever used wait in the park as added.
+		// New instances are added where their fish already are (from the park they would sweep up through the water).
+		const int32 Have = C->GetInstanceCount();
+		if (Written > Have)
 		{
-			C->ClearInstances();
-			Have = 0;
-			FishShown[S] = 0;
-			FishSpareTime[S] = 0.f;
-		}
-		const FTransform Parked(FishPark);
-		if (Want > Have)
-		{
-			FishAdd.Init(Parked, Want + FMath::Max(4, Want / 4) - Have);
+			FishAdd.Reset();
+			FishAdd.Append(Xf[S].GetData() + Have, Written - Have);
+			for (int32 K = FMath::Max(4, Written / 4); K > 0; K--) FishAdd.Add(Parked);
 			C->AddInstances(FishAdd, false, true, false);
-			Have += FishAdd.Num();
 		}
-		// those shown last frame and not now go to the park (the others already are there)
-		const int32 Written = FMath::Min(FMath::Max(Want, FishShown[S]), Have);
-		FishShown[S] = Want;
-		if (Written > 0)
+		// move the instances in place (never mark the render state dirty: the perf checklist). Each instance is written
+		// once a frame with its own flag: the runs that carry on without a teleport, those taken up or let go with one
+		// (all were written without and the jumps again with: two writes of one instance in a frame, the outcome left to
+		// how the engine version merges them)
+		const TArrayView<const FTransform> Placed(Xf[S]);
+		TArray<int32>& Jumps = SlotJump[S];
+		Jumps.Sort();
+		int32 From = 0;
+		for (int32 J = 0; J < Jumps.Num(); J++)
 		{
-			for (int32 K = Want; K < Written; K++) Xf[S].Add(Parked);
-			Data[S].SetNumZeroed(Written * 3);
-			// move the instances in place (never mark the render state dirty: the perf checklist)
-			C->BatchUpdateInstancesTransforms(0, Xf[S], true, false);
-			C->SetCustomData(0, Written - 1, Data[S], false);
+			const int32 K = Jumps[J];
+			if (K < From || K >= Written) continue;
+			int32 End = K + 1;      // a run of jumps side by side goes in one call
+			while (J + 1 < Jumps.Num() && Jumps[J + 1] == End && End < Written) { End++; J++; }
+			if (K > From) C->BatchUpdateInstancesTransforms(From, Placed.Slice(From, K - From), true, false, false);
+			C->BatchUpdateInstancesTransforms(K, Placed.Slice(K, End - K), true, false, true);
+			From = End;
+		}
+		if (From < Written) C->BatchUpdateInstancesTransforms(From, Placed.Slice(From, Written - From), true, false, false);
+		C->SetCustomData(0, Written - 1, Data[S], false);
+	}
+	// free instances at the end are given up (parked now; past the end they are written no more)
+	for (int32 S = 0; S < NS; S++)
+	{
+		while (SlotFish[S].Num() && SlotFish[S].Last() == 0)
+		{
+			SlotFree[S].RemoveSingleSwap(SlotFish[S].Num() - 1, EAllowShrinking::No);
+			SlotFish[S].Pop(EAllowShrinking::No);
+			SlotSeen[S].Pop(EAllowShrinking::No);
 		}
 	}
 }

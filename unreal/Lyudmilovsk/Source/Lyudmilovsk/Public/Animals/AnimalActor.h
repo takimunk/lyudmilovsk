@@ -77,20 +77,40 @@ public:
 	 *  moves it in steps of a fraction of a second) the place and the heading too. ResetPlace: the next one is a jump. */
 	void Place(const FVector& Location, float YawDeg, float PitchDeg, float RollDeg, bool bFar);
 	void ResetPlace() { bPlaced = false; }
+	/** In the water or wading after the player (the renderer, every frame): coming out of it a dog shakes itself dry, a
+	 *  roll of the body to and fro for 0.8 s (lyud.Anim.Smooth only). */
+	void SetWet(bool bInWater);
+	/** A spare body given to another animal: the next place is a jump and nothing of the last one's motion is kept (its
+	 *  clips' blend, the head's turn, the mouth, the panting): the new clip starts whole instead of fading in from the old
+	 *  animal's last pose. */
+	void ResetMotion();
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
 private:
 	bool bPlaced = false;
+	bool bWet = false;
+	/** s into the shake after a swim, < 0 none. */
+	float ShakeT = -1.f;
 	FVector ShownPos = FVector::ZeroVector, ShownVel = FVector::ZeroVector;
 	float ShownYaw = 0.f, ShownPitch = 0.f, ShownRoll = 0.f, YawVel = 0.f, PitchVel = 0.f, RollVel = 0.f;
+	/** The yaw its life last asked for, and whether the body is easing round after a jump in it (its life turned it at once
+	 *  standing: laid down facing out from the wall it lies by) instead of following its own eased turns closely. */
+	float LastYawTarget = 0.f;
+	bool bYawCatchUp = false;
 	EAnimalActivity Act = EAnimalActivity::Stand;
+	/** The pounce clip has played out (Tick turned it to grooming): its life still saying Pounce does not start it again. */
+	bool bPounceDone = false;
 	float Speed = 0.f;
+	/** cm/s the body really covers (Place's springs, a turn on the spot included), eased: what the gait goes by. */
+	float GaitSpeed = 0.f, GaitVel = 0.f;
 	FName PlayingClip;
 	bool bLookActive = false;
 	FVector LookWorld = FVector::ZeroVector;
 	float LookWeight = 0.f;
+	/** The point the head turns to: follows LookWorld through a spring. */
+	FVector LookShown = FVector::ZeroVector, LookShownVel = FVector::ZeroVector;
 	float Excite = 0.f, Fear = 0.f, Friendly = 0.5f;
 	float JawPulse = 0.f, JawHold = 0.f;
 	int32 JawTrain = 0;                // more barks to come in this call (a glad call is two or three)

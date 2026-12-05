@@ -17,6 +17,10 @@ becoming the bird is the flight's (`UBirdFlightSubsystem::BecomeBird`, docs/bird
    onto the palm and pecks; while it comes the eyes slowly turn to the palm (unless the mouse moves). At the first peck one handful is used up and, after a moment of pecking, the view flies into
    the bird. The hero waits where he crouched; coming back (hold `R` as the bird) he stands up.
 
+The birds read the hand's speed from the palm smoothed over ~0.1 s, but a bird standing on it stands on the palm as it is
+this frame (`UBirdLifeSubsystem::SetPalmNow`: the sim's palm and the body both), and comes in onto it as onto a perch
+(the Land clip by its distance, then the settle). On the palm it turns with the hand as the hero turns (`PinPalmBody`).
+
 The starlings' murmuration comes to the same palm (F no longer belongs to `AStarlingMurmuration`).
 
 Every key is polled and never consumed (E, F, Tab are shared). `lyud.Tame 0` switches all of it off (A/B benchmarks).
@@ -112,6 +116,14 @@ and in.
 - `ULyudInventory::Equipped` (saved): the item in the hand; `ELyudItemKind::Feed` items offer "Взять в руку".
 - `UHeroReachComponent::SetHold` / `ClearHold`: a pose the right hand keeps while walking and looking (nothing is locked),
   placed from the eyes in the look's frame; reaches (Take, Drink) run over it and it comes back after.
+- `AHeroCharacter::IsHandTaken`: riding or leading a bike, on a ladder, swimming. Those arm poses are applied after the
+  hold, so whatever keeps a hold hides its things meanwhile (the feed bag and the seeds, the rod, the thing in the hand)
+  or puts them away (the kite), and no new reach starts (`Pick`/`Take`/`Drink`/`Eat` return false). Binoculars, the film
+  camera, the guitar, stroking or feeding an animal, throwing feed to the crows and taking out a cigarette wait too, and the
+  diary opens as pages without the book; seated (a bench, a cabin, a boat) they work, and sitting down keeps what is in the hand.
+- Holds have owners and a priority (`EHeroHoldPriority`: Carry < Offer < Grip < Book): when two systems set one in the same
+  frame (a snagged kite's line and the feed bag) the higher wins, the other sees `HoldTakenByOther` and keeps its things in the
+  pocket; the switch blend starts only when the target pose really changes. `ClearHold(Owner)` clears only that owner's.
 - `HandReach::ApplyCrouch`: the crouch on any locomotion pose, hips down and back, back leaning, legs bent by two-bone IK
   so each foot stays where the clip puts it; the capsule is the engine's crouch (`AHeroCharacter::CrouchHalfHeight`).
 - `ABirdFeedBag`, `ASeedHandful`: the bag and the heap on the palm (engine shapes, no assets; every feed looks like the seeds for now).

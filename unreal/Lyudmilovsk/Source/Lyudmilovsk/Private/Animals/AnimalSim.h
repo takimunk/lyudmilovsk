@@ -287,6 +287,7 @@ namespace LyudAnimals
 		int Dog = -1;
 		bool bOut = false;
 		V3 Owner, Vel, Hand;        // the owner's feet, velocity and the hand that holds the leash
+		float Heading = 0.f;        // the way the owner last walked (a standing owner keeps it: the heel stays put)
 		std::vector<V3> Trail;      // where the owner has just walked (newest last): the dog's way round a corner
 		float Sniff = 0.f;          // s left of a sniff stop
 		float NextSniff = 6.f;      // s to the next one
@@ -324,6 +325,7 @@ namespace LyudAnimals
 		float Up = 0.f;             // m above the ground (a cat up a tree)
 		float UpFrom = 0.f, UpTo = 0.f;   // a climb: from and to (m above the ground)
 		int Refuge = -1;            // the tree it is up (or going to)
+		int Cellar = -1;            // the cellar window (place) it went in at: drawn hidden till it moves off (Move)
 		bool bInCellar = false;     // fled in at a cellar window: sits just inside, not drawn (till its next act)
 		bool bChaser = false;       // play: chasing (true) or being chased
 		V3 Center;                  // play: the spot they play round; flee: where the danger was
@@ -382,6 +384,9 @@ namespace LyudAnimals
 		float Still = 0.f;          // s at heel with the player standing
 		float Repath = 0.f;
 		float PurrTimer = 0.f;
+		float HopLeft = 0.f;        // s left of a hop down off the lap (Move flies it from HopFrom to HopTo in an arc)
+		V3 HopFrom, HopTo;
+		float HopYaw = 0.f;         // the way it faced when its hop up onto the lap began
 
 		// pets (AnimalPetsSim.cpp)
 		EPet Pet = EPet::None;
@@ -454,7 +459,8 @@ namespace LyudAnimals
 		std::vector<int> ScaredBirds;
 		FPlayer Player;
 		FSightFn Sight;
-		/** Exact ground height at (X, Y) from the wrapper (a line trace); false = use the grid. */
+		/** Exact ground height at (X, Y) from the wrapper (a line trace); false = use the grid. Z comes in as the ground the
+		 *  animal last stood on (a hint: the trace starts a step above it, so a bench or a table over it is not its ground). */
 		std::function<bool(float X, float Y, float& Z)> Probe;
 		V3 Camera;
 		double Time = 0.0;              // s of simulation
@@ -579,6 +585,14 @@ namespace LyudAnimals
 		float BedHour = 22.5f, UpHour = 6.f;
 		/** How far from the shore a dog swims after the player, m. */
 		float SwimReach = 30.f;
+		/** How far a swimming dog's feet are under the surface, m: its back at the water, by its body's height (Maru's 0.61 m
+		 *  model 0.34 m; a small mutt or a pup sank head and all at 0.34). */
+		static float SwimSink(const FAnimal& A)
+		{
+			static const float H[] = { 0.67f, 0.67f, 0.44f, 0.61f };     // laika, shepherd, mutt, Maru (animal_bodies.json)
+			const float Height = A.Kind == EKind::Cat ? 0.28f : H[A.Breed < 4 ? A.Breed : 0];
+			return 0.557f * Height * A.Size;
+		}
 		/** Tests: a walk grid of NX x NY cells of Cell m from (X0, Y0), all grass at height Z; then SetGround. */
 		void MakeGrid(int NX, int NY, float X0, float Y0, float Cell, float Z);
 		void SetGround(float X, float Y, EGround Kind, float Z);
@@ -645,6 +659,7 @@ namespace LyudAnimals
 		void GoTo(FAnimal& A, const V3& To, EAct Gait, EGoal Goal, int Place = -1);
 		bool LineWalkable(const V3& A, const V3& B) const;
 		V3 FreeSpot(const V3& Near, float R, uint32_t& Rng) const;
+		V3 EatStand(const FAnimal& A, const V3& Food, uint32_t& Rng) const;
 		int PickPlace(const FAnimal& A, EGoal Goal) const;
 		float PlaceScore(const FAnimal& A, const FPlace& P, EGoal Goal) const;
 		void StartFlee(FAnimal& A, const V3& From, int Cause);
@@ -656,6 +671,8 @@ namespace LyudAnimals
 		float GaitSpeed(const FAnimal& A, EAct Gait) const;
 		void PlaceAtStart(FAnimal& A);
 		int NearestRefuge(const V3& P, float MaxD, const V3& AwayFrom) const;
+		/** A cellar window place's window: in the wall behind it (the place is ~1.4 m out in front, facing out). */
+		V3 CellarWindow(int Place) const;
 		// friendship (AnimalFriendSim.cpp)
 		void FriendNeeds(FAnimal& A, float Dt);
 		bool FriendThink(FAnimal& A, float Dt);
@@ -679,6 +696,11 @@ namespace LyudAnimals
 		FLeash* LeashFor(int Dog);
 		bool Steer(FAnimal& A, const V3& To, float Speed, float Dt, bool bAnyGround = false);
 		bool PlayerOnGround() const;
+		/** PlayerOnGround held for a moment before it changes (FriendStep): what Maru's heel and wait go by. On a door's
+		 *  threshold the raw one flickered (the walk grid's edge under his feet) and she went to wait and back to heel
+		 *  every few frames, jittering in the doorway. */
+		bool bPlayerGround = true;
+		float PlayerGroundFlip = 0.f;
 		V3 Route(FAnimal& A, const V3& To, float Dt, bool& bNoWay);
 		V3 PlayerLastOk;            // where the player last stood on ground the animals can walk
 		bool bPlayerOk = false;

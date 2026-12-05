@@ -887,7 +887,7 @@ def engine_tests(t):
     if s.state('h') != engine.DONE:
         probs.append('have: two apples in the pocket do not finish it')
     # skip-ahead
-    s = engine.Sim(mk([{'id': 'k', 'kind': 'side', 'auto_start': True, 'stages': [
+    s = engine.Sim(mk([{'id': 'k', 'kind': 'main', 'auto_start': True, 'stages': [
         {'id': 's0', 'objectives': [obj('o', 'talk', 'owner')]},
         {'id': 's1', 'objectives': [obj('o', 'reach', 'beach')]},
         {'id': 's2', 'objectives': [obj('o', 'reach', 'academ'), obj('p', 'reach', 'town')]}]}]), R)
@@ -896,6 +896,31 @@ def engine_tests(t):
     # (UpdatePosition puts the place in Inside before the reach event: BeginStage counts it, the event once more)
     if p.stage != 2 or p.counts[0] < 1 or p.counts[1] != 0:
         probs.append('skip-ahead: an event of stage 3 at stage 1 does not jump there and count (stage %d counts %s)' % (p.stage, p.counts))
+    # a side quest's talk stage is never jumped over (the main quest's is)
+    if R.side_talk_no_skip:
+        s = engine.Sim(mk([{'id': 'k', 'kind': 'side', 'auto_start': True, 'stages': [
+            {'id': 's0', 'objectives': [obj('o', 'talk', 'owner')]},
+            {'id': 's1', 'objectives': [obj('o', 'reach', 'beach')]}]}]), R)
+        s.reach('beach')
+        if s.find_progress('k').stage != 0:
+            probs.append('side quest: an event of a later stage jumps over its talk stage')
+    # no skip-ahead on an event the current stage waits for too (go there, do something, come back there)
+    if R.waited_before:
+        s = engine.Sim(mk([{'id': 'b', 'kind': 'main', 'auto_start': True, 'stages': [
+            {'id': 's0', 'objectives': [obj('o', 'get', 'apple'), obj('p', 'get', 'pear')]},
+            {'id': 's1', 'objectives': [obj('o', 'use', 'pear')]},
+            {'id': 's2', 'objectives': [obj('o', 'get', 'apple')]}]}]), R)
+        s.inv_add('apple', 1)
+        if s.find_progress('b').stage != 0:
+            probs.append('WaitedForBefore: an event the current stage waits for skips ahead to a later stage that waits for it too')
+    # the Live set: a quest begun by a reward does not hear the event that paid the reward
+    if R.live_set:
+        s = engine.Sim(mk([
+            {'id': 'l1', 'kind': 'side', 'auto_start': True, 'stages': [{'id': 's0', 'objectives': [obj('o', 'talk', 'owner')], 'reward': {'start': ['l2']}}]},
+            {'id': 'l2', 'kind': 'side', 'stages': [{'id': 's0', 'objectives': [obj('o', 'talk', 'owner')]}]}]), R)
+        s.handle_event('talk', 'owner')
+        if s.state('l1') != engine.DONE or s.state('l2') != engine.ACTIVE:
+            probs.append('Live set: the talk that ends l1 also counts for l2 its reward begins (l1 %s, l2 %s)' % (s.state('l1'), s.state('l2')))
     # start_on and the reward's start; a reward item reaches other quests through the queue
     s = engine.Sim(mk([
         {'id': 'x', 'kind': 'side', 'start_on': {'event': 'festival', 'target': 'holi'}, 'stages': [

@@ -11,6 +11,7 @@
 // Frame: Unreal world metres (UE cm / 100), Z up.
 #pragma once
 
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -178,6 +179,19 @@ namespace LyudBirds
 		V3 Center() const { return (A + B) * 0.5f; }
 	};
 
+	/** FBird::Phase runs from 0 to this and comes round (a clock that grew for hours lost its float precision: a hop's or
+	 *  a peck's place in it went in steps). Everything that reads it is periodic over it: frac(Phase), frac(Phase x a
+	 *  multiple of 1/PhaseWrap), sin(Phase x 2 pi n / PhaseWrap). */
+	constexpr float PhaseWrap = 600.f;
+	inline void AdvancePhase(float& Phase, float By)
+	{
+		Phase += By;
+		if (Phase >= PhaseWrap || Phase < 0.f)
+		{
+			Phase -= PhaseWrap * std::floor(Phase / PhaseWrap);
+		}
+	}
+
 	struct FBird
 	{
 		int Id = -1;
@@ -219,6 +233,7 @@ namespace LyudBirds
 		uint8_t Tier = 3;           // LOD: 0 near .. 3 far
 		bool bNoticed = false, bTurned = false, bWatching = false, bAte = false;
 		bool bGone = false;         // away (migrated); not drawn
+		bool bFlushDue = false;     // a flush scheduled that goes ahead when Delay runs out, however the alert eases meanwhile
 		bool bFemale = false;       // half of each species (its own seed), for the female plumage and size
 		uint32_t Rng = 1;
 		float LeaveDay = 1e9f;      // a straggler leaves on this day of the year (migration)
@@ -618,6 +633,8 @@ namespace LyudBirds
 		void Flush(FBird& B, const V3& From, int Cause);
 		void Settle(FBird& B);
 		void Cling(FBird& B, const FSite& Site);
+		/** Where Cling puts a bird whose spot is Spot on Site, and the way it faces there (the wall). */
+		V3 ClingPoint(const V3& Spot, const FSite& Site, float& OutYaw) const;
 		void Emit(EEvent E, const FBird& B)
 		{
 			if (E == EEvent::Call || E == EEvent::Song)

@@ -1462,7 +1462,7 @@ namespace LyudBirds
 					return false;
 				}
 				B.Pos = B.Spot;
-				B.Yaw = IsHidden(K.Nest) ? Nest.Yaw : B.Yaw;
+				B.Yaw = IsHidden(K.Nest) ? Nest.Yaw + Pi : B.Yaw;     // as it sat down (Nest.Yaw: a half turn every step after)
 				if (B.ActTime > B.ActLen)
 				{
 					const bool bNight = !Daytime(W, S);
@@ -1629,7 +1629,9 @@ namespace LyudBirds
 		case EDuty::Sit:
 			R.Step = 1;
 			B.Pos = B.Spot;
-			B.Yaw = IsHidden(K.Nest) ? Nest.Yaw + Pi : W.Rand(B.Rng) * 2.f * Pi;
+			// in a box facing in (hidden); on an open nest about the way it came in, settling round a little (a random heading
+			// was a spin of up to a half turn the moment it touched down)
+			B.Yaw = IsHidden(K.Nest) ? Nest.Yaw + Pi : B.Yaw + (W.Rand(B.Rng) - 0.5f) * 1.6f;
 			W.SetAct(B, Daytime(W, SpeciesTable()[B.Species]) ? EAct::Perch : EAct::Sleep, 20.f + W.Rand(B.Rng) * 40.f);
 			return true;
 		case EDuty::Gather:
@@ -1869,12 +1871,9 @@ namespace LyudBirds
 			const bool bWater = P.Act == EAct::Swim || (P.Site >= 0 && W.Sites[P.Site].Kind == EHabitat::Sea);
 			Goal.Z = bWater ? W.SeaZ : std::max(W.GroundZ(Goal.X, Goal.Y), P.Pos.Z - 0.5f);
 			const float D = (Goal - B.Pos).Len2D();
-			if (P.Act == EAct::Sleep)
+			if (P.Act == EAct::Sleep && D <= 0.5f)
 			{
-				if (D > 0.3f)
-				{
-					B.Pos = Goal;
-				}
+				// by her: asleep where it is (it was put there from wherever it waited, metres off: walks or paddles over first, below)
 				W.SetAct(B, EAct::Sleep, 30.f);
 				return true;
 			}

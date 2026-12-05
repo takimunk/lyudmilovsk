@@ -161,7 +161,8 @@ namespace LyudBirds
 	bool FWorld::FacesWind(const FBird& B) const
 	{
 		return B.Site >= 0 && Wind.Len2D() > 5.f && IsExposed(Sites[B.Site].Kind) && Sites[B.Site].Kind != EHabitat::Sea
-			&& !B.bNoticed && !B.bWatching && B.Alert < 0.2f && !(Sites[B.Site].Flags & SiteFeeder);
+			&& !B.bNoticed && !B.bWatching && B.Alert < 0.2f && !(Sites[B.Site].Flags & SiteFeeder)
+			&& !SpeciesTable()[B.Species].bClings;     // a swift on a wall faces the wall, whatever the wind
 	}
 
 	V3 FWorld::CliffOut(const FSite& Site) const
@@ -704,7 +705,12 @@ namespace LyudBirds
 		{
 			if (B.Site == F.Site && !B.bGone && B.Act != EAct::Claimed && B.Act != EAct::Approach && B.Act != EAct::Eat)
 			{
-				Flush(B, Sites[F.Site].A + V3(0.f, 0.f, -1.f), -1);
+				// each goes up after its own moment (they all lifted off the tray in the same frame)
+				B.Alert = std::max(B.Alert, 1.2f);
+				B.FlyFrom = Sites[F.Site].A + V3(0.f, 0.f, -1.f);
+				B.Target = -1;
+				B.Delay = 0.05f + Rand(B.Rng) * 0.3f;
+				B.bFlushDue = true;                  // its alert eases over the delay (0.35 s): it still goes
 			}
 		}
 	}
@@ -1140,6 +1146,7 @@ namespace LyudBirds
 			{
 				FBird& B = Birds[Id];
 				B.Delay = 0.f;
+				B.bFlushDue = false;
 				B.Target = -1;
 				B.Alert = 0.f;
 				B.bNoticed = B.bWatching = false;
@@ -1446,6 +1453,7 @@ namespace LyudBirds
 				continue;
 			}
 			B.Delay = Rand(B.Rng) * 1.5f;
+			B.bFlushDue = false;
 			B.Site = -1;
 			B.Spot = C + V3((Rand(B.Rng) - 0.5f) * 60.f, (Rand(B.Rng) - 0.5f) * 60.f, 0.f);
 			B.Spot.Z = std::max(GroundZ(B.Spot.X, B.Spot.Y), SeaZ) + 45.f;
@@ -1473,6 +1481,7 @@ namespace LyudBirds
 				}
 				B.Site = RoostSpotSite(G, B);   // a reedbed: its own stems, anywhere in the bed
 				B.Delay = Rand(B.Rng) * (S.FlockMax > 4 ? 1.5f : 0.6f);
+				B.bFlushDue = false;
 				B.Spot = SpotFor(B, B.Site);
 				B.Target = -2;
 				continue;
@@ -1483,6 +1492,7 @@ namespace LyudBirds
 			}
 			// the flock leaves together, a bird at a time over a second or two
 			B.Delay = Rand(B.Rng) * (S.FlockMax > 4 ? 1.5f : 0.6f);
+			B.bFlushDue = false;
 			B.Site = Site;
 			B.Spot = SpotFor(B, Site);
 			B.Target = -2;            // -2: fly to Spot when Delay runs out
@@ -1553,6 +1563,14 @@ namespace LyudBirds
 	/** A swift on a wall: just below the ledge or on the cliff face, body against the side where the wall rises, facing it. */
 	void FWorld::Cling(FBird& B, const FSite& Site)
 	{
+		float Yaw = B.Yaw;
+		B.Spot = ClingPoint(B.Spot, Site, Yaw);
+		B.Pos = B.Spot;
+		B.Yaw = Yaw;
+	}
+
+	V3 FWorld::ClingPoint(const V3& Spot, const FSite& Site, float& OutYaw) const
+	{
 		V3 Along = (Site.B - Site.A).Flat();
 		if (Along.Len2D() < 0.1f)
 		{
@@ -1560,17 +1578,18 @@ namespace LyudBirds
 		}
 		Along = Along.Norm();
 		V3 N(-Along.Y, Along.X, 0.f);
-		const V3 P = B.Spot;
+		const V3 P = Spot;
 		if (TopZ(P.X - N.X * 4.f, P.Y - N.Y * 4.f) > TopZ(P.X + N.X * 4.f, P.Y + N.Y * 4.f))
 		{
 			N = N * -1.f;          // N points at the wall
 		}
+		OutYaw = std::atan2(N.Y, N.X);
 		if (Site.Kind == EHabitat::Tower || Site.Kind == EHabitat::Roof)
 		{
-			B.Spot = P - N * 0.12f - V3(0.f, 0.f, 0.8f);   // under the ledge, on the outside of the wall
+			// under the ledge, on the outside of the wall: the feet a few cm off it (the body is drawn upright, belly to the wall)
+			return P - N * 0.05f - V3(0.f, 0.f, 0.8f);
 		}
-		B.Pos = B.Spot;
-		B.Yaw = std::atan2(N.Y, N.X);
+		return P;
 	}
 
 	/** Arrived on a site: what it does there. */
@@ -1710,6 +1729,34 @@ namespace LyudBirds
 			Away = V3(std::cos(B.Yaw), std::sin(B.Yaw), 0.f);
 		}
 		Away = Away.Norm();
+		// the way it springs off: straight away unless a wall or a roof stands there (it flew into the house it sat
+		// against, the hero coming up from the street); then the clearer of the ways half or fully to the side, still
+		// away from him. Nothing clear (in a tree's crown everything round is canopy): away, and steeper up
+		V3 Out = Away;
+		bool bOutClear = true;
+		{
+			const auto Clear = [&](const V3& D)
+			{
+				const float Over = B.Pos.Z + 0.3f;
+				return TopZ(B.Pos.X + D.X * 2.f, B.Pos.Y + D.Y * 2.f) <= Over && TopZ(B.Pos.X + D.X * 4.f, B.Pos.Y + D.Y * 4.f) <= Over + 1.f;
+			};
+			if (!Clear(Away))
+			{
+				bOutClear = false;
+				const float Side = Rand(B.Rng) < 0.5f ? 1.f : -1.f;
+				const float Turns[4] = { 0.785f * Side, -0.785f * Side, 1.571f * Side, -1.571f * Side };
+				for (const float T : Turns)
+				{
+					const V3 D(Away.X * std::cos(T) - Away.Y * std::sin(T), Away.X * std::sin(T) + Away.Y * std::cos(T), 0.f);
+					if (Clear(D))
+					{
+						Out = D;
+						bOutClear = true;
+						break;
+					}
+				}
+			}
+		}
 		int Cover = -1;
 		if (IsSmall(S) && !IsAerial(S))
 		{
@@ -1745,8 +1792,8 @@ namespace LyudBirds
 		else
 		{
 			const float Dist = (S.Length > 0.3f ? 80.f : 40.f) + Rand(B.Rng) * 80.f;
-			const float Turn = (Rand(B.Rng) - 0.5f) * 0.8f;
-			const V3 Dir(Away.X * std::cos(Turn) - Away.Y * std::sin(Turn), Away.X * std::sin(Turn) + Away.Y * std::cos(Turn), 0.f);
+			const float Turn = (Rand(B.Rng) - 0.5f) * (Out.Dot(Away) > 0.9f ? 0.8f : 0.f);   // (turned aside by a wall: no further toward him)
+			const V3 Dir(Out.X * std::cos(Turn) - Out.Y * std::sin(Turn), Out.X * std::sin(Turn) + Out.Y * std::cos(Turn), 0.f);
 			B.Spot = B.Pos + Dir * Dist;
 			B.Spot.Z = std::max(TopZ(B.Spot.X, B.Spot.Y), SeaZ) + S.FlightClearance + 6.f;
 			B.Site = -1;
@@ -1755,9 +1802,9 @@ namespace LyudBirds
 		SetAct(B, EAct::Flee, 0.f);
 		if (!bWasAir)
 		{
-			B.Vel = Away * (S.Cruise * 0.5f) + V3(0.f, 0.f, 3.5f);
+			B.Vel = Out * (S.Cruise * 0.5f) + V3(0.f, 0.f, bOutClear ? 3.5f : 5.f);
 		}
-		B.Yaw = std::atan2(Away.Y, Away.X);
+		B.Yaw = std::atan2(Out.Y, Out.X);
 		B.Target = Cause;
 		B.bLook = false;
 		B.bWatching = false;
@@ -1814,6 +1861,7 @@ namespace LyudBirds
 			if (B.Alert >= 1.f && B.Delay <= 0.f)
 			{
 				B.Delay = 0.08f + Rand(B.Rng) * 0.25f + D * 0.015f;   // the wave spreads through the flock
+				B.bFlushDue = false;
 				B.FlyFrom = Danger;
 				B.Target = -3;
 			}
@@ -1833,6 +1881,7 @@ namespace LyudBirds
 			if (B.Alert >= 1.f)
 			{
 				B.Delay = 0.05f + Rand(B.Rng) * 0.2f;
+				B.bFlushDue = false;
 				B.FlyFrom = P;
 				B.Target = -3;
 			}
@@ -2052,6 +2101,7 @@ namespace LyudBirds
 		else if (B.Alert >= 1.f && !bOnFoot && B.Delay <= 0.f && B.Act != EAct::Flee)
 		{
 			B.Delay = 0.05f + Rand(B.Rng) * 0.2f;
+			B.bFlushDue = false;
 			B.FlyFrom = Body;
 			B.Target = -1;
 		}
@@ -2218,6 +2268,7 @@ namespace LyudBirds
 		if (B.Alert >= 1.f && B.Delay <= 0.f && B.Act != EAct::Flee)
 		{
 			B.Delay = 0.04f + Rand(B.Rng) * 0.15f;
+			B.bFlushDue = false;
 			B.FlyFrom = From;
 			B.Target = -4;
 		}
@@ -2989,6 +3040,8 @@ namespace LyudBirds
 				B.Delay -= Dt;
 				if (B.Delay <= 0.f)
 				{
+					const bool bDue = B.bFlushDue;
+					B.bFlushDue = false;
 					if (B.Target == -2 && B.Site >= 0)
 					{
 						const V3 Spot = B.Spot;
@@ -3000,7 +3053,7 @@ namespace LyudBirds
 						FlyTo(B, -1, Spot);
 						B.Target = -6;
 					}
-					else if (B.Alert >= 1.f)
+					else if (B.Alert >= 1.f || bDue)
 					{
 						Flush(B, B.FlyFrom, B.Target);
 					}
@@ -3097,9 +3150,11 @@ namespace LyudBirds
 						FlyTo(B, -1, V3(B.Pos.X, B.Pos.Y, Probe && Probe(B.Pos.X, B.Pos.Y, Z) ? Z : std::max(GroundZ(B.Pos.X, B.Pos.Y), SeaZ)));
 					}
 				}
-				else if ((P - B.Pos).Len() < 0.5f)
+				else if ((P - B.Pos).Len() < std::min(0.5f, std::max(0.03f, 0.004f * (B.Pos - Camera).Len())))
 				{
-					B.Pos = B.Spot = P;           // a step along the branch
+					// a step along the branch, put there at once only while too small to see jump (about 2 px: half a metre
+					// was a body jumping a hand's breadth or more a few metres off); farther it hops over (below)
+					B.Pos = B.Spot = P;
 					B.bSpotChecked = true;
 				}
 				else
@@ -3481,7 +3536,7 @@ namespace LyudBirds
 	void FWorld::Move(FBird& B, float Dt)
 	{
 		const FSpecies& S = SpeciesTable()[B.Species];
-		B.Phase += Dt * (IsAirborne(B.Act) ? WingbeatHz(S) : 2.f);
+		AdvancePhase(B.Phase, Dt * (IsAirborne(B.Act) ? WingbeatHz(S) : 2.f));
 		switch (B.Act)
 		{
 		case EAct::Forage:
@@ -3572,6 +3627,13 @@ namespace LyudBirds
 		{
 			// in the air: steer toward the goal over the obstacles, land on the spot
 			V3 Goal = B.Spot;
+			if (S.bClings && B.Site >= 0 && B.Act == EAct::Land && !IsGroundHabitat(Sites[B.Site].Kind))
+			{
+				// a swift comes in to where it will cling, under the ledge (Settle put it there from the ledge's top: 80 cm down
+				// in one frame)
+				float Yaw;
+				Goal = ClingPoint(B.Spot, Sites[B.Site], Yaw);
+			}
 			float Speed = S.Cruise;
 			bool bLanding = true;
 			if (B.Act == EAct::Approach)
@@ -3588,7 +3650,7 @@ namespace LyudBirds
 			}
 			else if (B.Act == EAct::Hawk)
 			{
-				Speed = S.Cruise * (0.8f + 0.4f * std::sin(B.Phase * 0.07f));
+				Speed = S.Cruise * (0.8f + 0.4f * std::sin(B.Phase * (7.f * 6.2831853f / PhaseWrap)));
 				bLanding = false;
 			}
 			else if (B.Act == EAct::Soar)
@@ -3800,8 +3862,9 @@ namespace LyudBirds
 			{
 				SetAct(B, EAct::Fly, 0.f);
 			}
-			if (B.Act == EAct::Fly && bLanding && Dist < 4.f)
+			if ((B.Act == EAct::Fly || (B.Act == EAct::Flee && B.Site >= 0)) && bLanding && Dist < 4.f)
 			{
+				// (a dive into cover comes in to land too: it went from flapping flat out to sitting in one frame)
 				SetAct(B, EAct::Land, 0.f);
 			}
 			if (bLanding && Dist < std::max(0.08f, Speed * Dt * 1.2f))

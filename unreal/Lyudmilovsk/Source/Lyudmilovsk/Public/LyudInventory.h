@@ -130,8 +130,10 @@ public:
 	static FText ItemDescription(FName Id);
 	static const TArray<FLyudItemDef>& AllDefs();
 
-	void Add(FName Id, int32 Count = 1);
-	bool Remove(FName Id, int32 Count = 1);
+	/** bReport false: no "get" / "use" for the quests (the thing only moves between the pocket and a plate or the hand,
+	 *  it was got or used already: the diner's order and its hand-held dish). */
+	void Add(FName Id, int32 Count = 1, bool bReport = true);
+	bool Remove(FName Id, int32 Count = 1, bool bReport = true);
 	int32 Count(FName Id) const;
 	bool Spend(int32 Amount);
 	/** Put the item in the hand (it must be held); NAME_None empties the hand. */

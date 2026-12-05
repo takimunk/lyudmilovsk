@@ -23,6 +23,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
@@ -1595,7 +1596,11 @@ void ULyudWinterPlay::TickSnow(AHeroCharacter* Hero, float Dt)
 		// and the stone skip's at the waterline facing the water with a stone (one press, not a skip and a scoop)
 		const ULyudBeach* Beach = ULyudBeach::Get(this);
 		const UCharacterMovementComponent* Move = Hero->GetCharacterMovement();
-		if (!bFeed && !(Beach && Beach->TakesG()) && Move && Move->IsMovingOnGround() && Rolling < 0)
+		// and the snowball is made and thrown by the right hand: not while it holds something (a rod, a reel, a bottle, food,
+		// the diary) or is on a bike's bars or a ladder (the ball flew from a hand that had a bottle in it)
+		const UHeroReachComponent* Reach = Hero->FindReach();
+		const bool bHandFree = !Hero->IsHandTaken() && !(Reach && (Reach->IsBusy() || Reach->HoldWeight() > 0.f));
+		if (!bFeed && bHandFree && !(Beach && Beach->TakesG()) && Move && Move->IsMovingOnGround() && Rolling < 0)
 		{
 			if (PacksAt(Feet) > 0.05f)
 			{

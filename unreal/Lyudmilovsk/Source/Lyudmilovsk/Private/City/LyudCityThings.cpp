@@ -47,6 +47,7 @@
 #include "NpcDialogue.h"
 #include "Sound/SoundBase.h"
 #include "People/CounterService.h"
+#include "People/LyudHandOff.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
 #include "Sky/LyudTelescope.h"
@@ -181,6 +182,30 @@ namespace LyudCityThingsImpl
 		if (ULyudTownRumours* Rumours = ULyudTownRumours::Get(World))
 		{
 			W.Rumours = &Rumours->KindsGoingRound();
+		}
+		// where the quests are: the lines' "quest" condition (a topic that moves a quest, offered only at its stage)
+		if (const ULyudQuests* Quests = ULyudQuests::Get(World))
+		{
+			static std::set<std::string> QuestsNow;
+			QuestsNow.clear();
+			for (const FLyudQuestProgress& P : Quests->Progress)
+			{
+				const std::string Id(TCHAR_TO_UTF8(*P.Quest.ToString().ToLower()));
+				if (P.State == ELyudQuestState::Active)
+				{
+					QuestsNow.insert(Id);
+					const FName Stage = Quests->StageId(P.Quest);
+					if (!Stage.IsNone())
+					{
+						QuestsNow.insert(Id + "." + TCHAR_TO_UTF8(*Stage.ToString().ToLower()));
+					}
+				}
+				else if (P.State == ELyudQuestState::Done)
+				{
+					QuestsNow.insert(Id + ".done");
+				}
+			}
+			W.Quests = &QuestsNow;
 		}
 		return W;
 	}
@@ -462,6 +487,7 @@ void ULyudCityThings::ApplySaved()
 		Cups->LoadState(In);
 	}
 	bPayCollections = true;
+	bUnhearStuckTopics = true;
 }
 
 void ULyudCityThings::StartOver()
@@ -844,9 +870,14 @@ bool ULyudCityThings::Sit(int32 Thing, AHeroCharacter* Hero, bool bLie)
 	}
 	const double Height = (double)HeightM * 100.0;
 	const double FloorZ = LyudCityThingsImpl::FloorUnder(World, Hero, At, Height);
-	if (ULyudHandUse* Hand = ULyudHandUse::Get(this))
+	// what is in the hand (a cigarette, a bun) stays there: he sits down with it and goes on with it seated (put away, an
+	// equipped food came straight back into the hand from the pocket, and a cigarette was gone); lying down it goes away
+	if (bLie)
 	{
-		Hand->PutAway();
+		if (ULyudHandUse* Hand = ULyudHandUse::Get(this))
+		{
+			Hand->PutAway();
+		}
 	}
 	// the seat's frame: the floor under the cushion's front edge, X the way the sitter faces (the way the thing faces)
 	const FRotator Facing(0.0, (double)SeatYaw, 0.0);
@@ -1298,12 +1329,40 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		Refuse(LyudText::Get(TEXT("city.act.no_money"), { FStringFormatArg(O.Price) }));
 		return;
 	}
+	bool bGiven = false;
+	FName GivenItem;
 	for (const std::pair<std::string, int>& G : O.Give)
 	{
 		const FName Item = LyudCityThingsImpl::Name(G.first);
 		if (Inv && ULyudInventory::FindDef(Item))
 		{
 			Inv->Add(Item, G.second);
+			bGiven = true;
+			GivenItem = GivenItem.IsNone() ? Item : GivenItem;
+		}
+	}
+	// what the staff give him (a ticket, a book) is handed across: the one on shift at the counter puts a hand out toward
+	// him (it went into his bag while their hands hung at their sides)
+	const LyudCity::FAct* GiveAct = bGiven ? Model->ActOf(Thing) : nullptr;
+	const UPeopleLifeSubsystem* GiveLife = GiveAct && !GiveAct->NeedsStaff.empty() ? UPeopleLifeSubsystem::Get(this) : nullptr;
+	const APawn* GiveTo = GiveLife ? UGameplayStatics::GetPlayerPawn(this, 0) : nullptr;
+	if (GiveLife && GiveTo)
+	{
+		const LyudCity::FThing& GT = Model->Things[Thing];
+		const FName Role = GiveAct->NeedsStaff == "*" ? FName() : LyudCityThingsImpl::Name(GiveAct->NeedsStaff);
+		for (const int32 Person : GiveLife->StaffOnShift(LyudCityThingsImpl::Name(GT.Plot), Role))
+		{
+			ANpcBody* Staff = Cast<ANpcBody>(GiveLife->GetShownBody(Person));
+			if (Staff && !Staff->IsHidden() && FVector::Dist2D(Staff->GetActorLocation(), GiveTo->GetActorLocation()) < 260.0)
+			{
+				Staff->ReachToward(GiveTo->GetActorLocation(), 1.1f);
+				// and the thing itself in that hand, for his hand to take (only the look: it is in his bag already)
+				if (ULyudHandOff* HandOff = ULyudHandOff::Get(this))
+				{
+					HandOff->NpcGives(Staff, GivenItem);
+				}
+				break;
+			}
 		}
 	}
 	if (O.Pay > 0 && Inv)
@@ -1653,6 +1712,17 @@ void ULyudCityThings::Tick(float DeltaTime)
 	if (Model->Things.empty())
 	{
 		return;
+	}
+	// an old save: a once topic heard while its quest lagged behind (before the "quest" gate) would leave the quest stuck;
+	// looked at on the first tick after the load, when ULyudQuests has its saved stages whatever the order of restoring
+	if (bUnhearStuckTopics)
+	{
+		bUnhearStuckTopics = false;
+		const LyudCity::FWhen QuestsNow = LyudCityThingsImpl::When(World);
+		if (QuestsNow.Quests)
+		{
+			Model->UnhearStuckOnceTopics(*QuestsNow.Quests);
+		}
 	}
 	if (bPayCollections && UGameplayStatics::GetPlayerPawn(World, 0))
 	{
@@ -2153,6 +2223,13 @@ bool ULyudCityThings::EditCollections(const FString& Verb, const FString& Set)
 		const bool bGranted = Model->GrantSet(Which);
 		PayCollections();
 		return bGranted;
+	}
+	if (Verb == TEXT("stamp"))
+	{
+		// one piece ("sky/jupiter_four"), as an act's line gives it (a quest stage jump's dev block)
+		const bool bGiven = GiveStamp(Set);
+		PayCollections();
+		return bGiven;
 	}
 	if (Verb == TEXT("clear") && (Which == "*" || Model->FindCollection(Which)))
 	{
@@ -5330,7 +5407,7 @@ static FAutoConsoleCommandWithWorldAndArgs GCityWeekday(TEXT("lyud.City.Weekday"
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GCityCollections(TEXT("lyud.City.Collections"),
-	TEXT("lyud.City.Collections [grant|clear <set|*>]: the collections of the town's things (stamps: films seen, records heard, kiosks visited...) to the log and the page; grant or clear a set"),
+	TEXT("lyud.City.Collections [grant|clear <set|*> | stamp <set/piece>]: the collections of the town's things (stamps: films seen, records heard, kiosks visited...) to the log and the page; grant or clear a set, give one stamp"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		ULyudCityThings* Things = ULyudCityThings::Get(World);
@@ -5340,7 +5417,7 @@ static FAutoConsoleCommandWithWorldAndArgs GCityCollections(TEXT("lyud.City.Coll
 		}
 		if (Args.Num() >= 1 && !Things->EditCollections(Args[0], Args.Num() >= 2 ? Args[1] : FString(TEXT("*"))))
 		{
-			UE_LOG(LogLyudCity, Warning, TEXT("lyud.City.Collections: %s %s: no such verb or set (grant|clear <set|*>)"), *Args[0], Args.Num() >= 2 ? *Args[1] : TEXT("*"));
+			UE_LOG(LogLyudCity, Warning, TEXT("lyud.City.Collections: %s %s: no such verb or set, or a stamp the hero has (grant|clear <set|*> | stamp <set/piece>)"), *Args[0], Args.Num() >= 2 ? *Args[1] : TEXT("*"));
 		}
 		Things->ShowCollections(true);
 	}));

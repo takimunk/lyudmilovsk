@@ -145,7 +145,7 @@ QUESTS = [
         {"id": "knock", "objectives": [obj("talk_einar", "talk", T("ship_einar"))], "dev": dev("isl_birds", "ship_einar")},
         {"id": "rag", "objectives": [obj("ask_pasha", "talk", T("ship_pasha"))], "dev": dev("isl_birds", "ship_pasha"),
          "reward": {"items": {"handkerchief": 1}}},
-        {"id": "key", "objectives": [obj("ask_kostya", "talk", T("ship_kostya"))], "dev": dev("concert1", "ship_kostya")},
+        {"id": "key", "objectives": [obj("ask_kostya", "talk", T("ship_kostya"))], "dev": dev("concert1", "ship_kostya", give={"handkerchief": 1})},
         {"id": "give", "objectives": [obj("bring_rag", "bring", "handkerchief@" + T("ship_einar"))],
          "dev": dev("isl_birds", "ship_einar", give={"handkerchief": 1}),
          "reward": {"items": {"amber_charm": 1}, "start": CAPTAIN}}]},

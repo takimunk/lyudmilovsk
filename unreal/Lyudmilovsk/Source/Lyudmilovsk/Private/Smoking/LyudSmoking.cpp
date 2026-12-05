@@ -1,5 +1,8 @@
 #include "Smoking/LyudSmoking.h"
 
+#include "Components/PrimitiveComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+
 #include "NpcDialogue.h"
 #include "Audio/LyudSoundscape.h"
 #include "Doors/LyudDoor.h"
@@ -62,6 +65,8 @@ namespace
 		P.FingerDir = FVector(0.25f, -0.1f, 1.f).GetSafeNormal();
 		P.PalmNormal = FVector(-0.35f, -0.9f, -0.25f).GetSafeNormal();
 		P.Curl = 0.32f;
+		// the ring and little fingers tucked in, the index and middle ones straight round the cigarette (a smoker's V, not a fist)
+		P.OuterCurl = 0.8f;
 		P.PitchFollow = 0.35f;
 		P.BlendTime = 0.5f;
 		return P;
@@ -105,24 +110,33 @@ namespace
 		return P;
 	}
 
-	/** The lighter upright in the fist across the fingers, its hood out of the fist's top (checked in the offscreen shots: the
-	 *  palm frame's +Y is up when the hand holds it out under the cigarette). */
-	FTransform LighterInPalm()
+	/** The lighter upright in the left fist across the fingers, its hood out of the fist's top: the left palm's frame (X the
+	 *  fingers, Z out of the palm) has its -Y up when the hand holds it out to the right under the cigarette (the right hand's
+	 *  grip of it, mirrored). */
+	FTransform LighterInLeftPalm()
 	{
-		return FTransform(FRotationMatrix::MakeFromZX(FVector(0.f, 1.f, 0.f), FVector(1.f, 0.f, 0.f)).ToQuat(),
-			FVector(2.5f, -SmokingKit::LighterHalf.Z, 0.9f + SmokingKit::LighterHalf.X));
+		return FTransform(FRotationMatrix::MakeFromZX(FVector(0.f, -1.f, 0.f), FVector(1.f, 0.f, 0.f)).ToQuat(),
+			FVector(2.5f, SmokingKit::LighterHalf.Z, 0.9f + SmokingKit::LighterHalf.X));
 	}
 
-	/** Under the tip: the palm to the left, the fingers ahead round the lighter. */
-	FHeroHoldPose LighterMouth()
+	/** The left palm's frame from the hand's bones (world): X the fingers, Z out of the palm (the side Normal asks for). */
+	bool LeftBonePalm(const USkeletalMeshComponent* Body, const FVector& Normal, const FVector& Finger, FTransform& Out)
 	{
-		FHeroHoldPose P;
-		P.Pos = FVector(25.f, 5.f, -18.f);
-		P.FingerDir = FVector(1.f, 0.f, 0.05f).GetSafeNormal();
-		P.PalmNormal = FVector(0.f, -1.f, 0.f);
-		P.Curl = 1.f;
-		P.BlendTime = 0.45f;
-		return P;
+		static const FName Wrist(TEXT("hand_l")), Knuckle(TEXT("middle_01_l")), ThumbRoot(TEXT("thumb_01_l")), PinkyRoot(TEXT("pinky_01_l"));
+		if (!Body || Body->GetBoneIndex(Wrist) == INDEX_NONE || Body->GetBoneIndex(Knuckle) == INDEX_NONE)
+		{
+			return false;
+		}
+		const FVector W = Body->GetBoneLocation(Wrist), K = Body->GetBoneLocation(Knuckle);
+		const FVector Fd = (K - W).GetSafeNormal(UE_SMALL_NUMBER, Finger);
+		const FVector Across = Body->GetBoneLocation(ThumbRoot) - Body->GetBoneLocation(PinkyRoot);
+		FVector Pn = FVector::CrossProduct(Across, Fd).GetSafeNormal(UE_SMALL_NUMBER, Normal);
+		if (FVector::DotProduct(Pn, Normal) < 0.f)
+		{
+			Pn = -Pn;
+		}
+		Out = FTransform(FRotationMatrix::MakeFromZX(Pn, Fd).ToQuat(), W + (K - W) * 0.6f);
+		return true;
 	}
 
 	FQuat PoseQuat(const FHeroHoldPose& P)
@@ -130,15 +144,6 @@ namespace
 		return FRotationMatrix::MakeFromXZ(P.FingerDir, P.PalmNormal).ToQuat();
 	}
 
-	/**
-	 * ULyudHandUse brings a thing's mouth point to the lips (LipsInLook) with the palm turned as the Mouth pose says. For a point P of the
-	 * thing to arrive at Target instead (the lighter's flame under a cigarette's tip), its mouth point must be this.
-	 */
-	FVector MouthPointFor(const FHeroHoldPose& Mouth, const FTransform& InPalm, const FVector& P, const FVector& Target)
-	{
-		const FQuat Qa = PoseQuat(Mouth) * InPalm.GetRotation();
-		return P - Qa.UnrotateVector(Target - ULyudHandUse::LipsInLook());
-	}
 }
 
 // ------------------------------------------------------------------ saved state
@@ -337,7 +342,8 @@ bool ULyudSmoking::TakeOut()
 	UWorld* World = GetWorld();
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	ULyudHandUse* Hand = ULyudHandUse::Get(World);
-	if (Step != EStep::None || !Hero || !Hand || Hero->IsHidden() || !UHeroReachComponent::Get(Hero) || UHeroReachComponent::Get(Hero)->IsBusy())
+	// (not with the hands on a bicycle's bars, a ladder's rungs or swimming: the pack would wait hidden, the step stuck)
+	if (Step != EStep::None || !Hero || !Hand || Hero->IsHidden() || Hero->IsHandTaken() || !UHeroReachComponent::Get(Hero) || UHeroReachComponent::Get(Hero)->IsBusy())
 	{
 		return false;
 	}
@@ -537,68 +543,56 @@ void ULyudSmoking::HoldCigarette(bool bFromMouth)
 
 void ULyudSmoking::HoldLighter()
 {
+	DropLighter();
 	UWorld* World = GetWorld();
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	// out of sight under the hand until the left hand, coming up from the pocket, has it
 	ALighterItem* L = World->SpawnActor<ALighterItem>(LookFrame().GetLocation() - FVector(0.f, 0.f, 80.f), FRotator::ZeroRotator, Params);
 	if (!L)
 	{
-		// no lighter to bring: the cigarette waiting in the lips goes back into the pack, not lost with the step
-		if (MouthCig.IsValid()) { MouthCig->Destroy(); MouthCig = nullptr; }
-		bLit ? ThrowButt(LastCigXf, true) : ReturnOneToPack();
 		return;
 	}
+	L->SetActorHiddenInGame(true);
+	L->SetActorEnableCollision(false);
 	Lighter = L;
-	FLyudHandThing T;
-	T.Actor = L;
-	T.Item = LighterId;
-	T.InPalm = LighterInPalm();
-	FReachPrim Box;
-	Box.Kind = FReachPrim::EKind::Box;
-	Box.Xf = FTransform(FVector(0.f, 0.f, SmokingKit::LighterHalf.Z));
-	Box.Extent = SmokingKit::LighterHalf;
-	T.Shape.Prims.Add(Box);
-	T.Carry = Pocket();
-	T.Mouth = LighterMouth();
-	// the flame's top just under and beside the cigarette's end, where it rests in the lips (not straight under it: from the eyes the
-	// cigarette itself would hide the flame)
+	bLighterOnHand = false;
+}
+
+void ULyudSmoking::DropLighter()
+{
+	if (ALighterItem* L = Lighter.Get())
+	{
+		L->Destroy();
+	}
+	Lighter = nullptr;
+	bLighterOnHand = false;
+	if (AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
+	{
+		if (UHeroReachComponent* Reach = Hero->FindReach())
+		{
+			Reach->ClearLeftHold(this);
+		}
+	}
+}
+
+FHeroHoldPose ULyudSmoking::LighterHandPose(float Rise) const
+{
+	// the left hand out in front of the chin, the palm to the right (toward the cigarette), the fingers ahead round the lighter
+	FHeroHoldPose P;
+	P.FingerDir = FVector(1.f, 0.15f, 0.05f).GetSafeNormal();
+	P.PalmNormal = FVector(0.f, 1.f, 0.f);
+	P.PalmNormal = (P.PalmNormal - P.FingerDir * FVector::DotProduct(P.PalmNormal, P.FingerDir)).GetSafeNormal();
+	P.Curl = 0.85f;
+	P.PitchFollow = 0.f;
+	P.BlendTime = 0.45f;
+	// the flame's top just under and beside the end of the cigarette the right fingers hold at the lips (not straight under it:
+	// from the eyes the cigarette itself would hide the flame); MouthInLook is where ULyudHandUse holds it there
 	const FTransform M = MouthInLook();
 	const FVector TipLook = M.TransformPosition(FVector(SmokingKit::Filter + SmokingKit::Stub + (SmokingKit::Paper - SmokingKit::Stub) * Left + SmokingKit::Tip * 0.5f, 0.f, 0.f));
-	T.MouthFull = T.MouthEmpty = MouthPointFor(T.Mouth, T.InPalm, ALighterItem::FlamePoint(), TipLook + FVector(0.4f, -0.9f, -0.5f));
-	T.Small = T.Big = T.SteadyEach = 0.f;
-	T.SteadyEvery = 10.f;
-	T.BigAtLips = 0.2f;
-	T.ToMouth = 0.55f;
-	T.FromMouth = 0.5f;
-	T.Push = 0.f;
-	T.Prompt = LyudText::Get(TEXT("ui.smoke.hint_unlit"));
-	TWeakObjectPtr<ULyudSmoking> Self = this;
-	T.OnUse = [Self](ELyudMouthUse, float, float) { if (Self.IsValid()) { Self->bAtLipsEvent = true; } };
-	T.OnPutAway = [Self](float)
-	{
-		ULyudSmoking* S = Self.Get();
-		if (S && !S->bInternal)
-		{
-			// taken away mid-way (Q, the diary): the cigarette drops from the lips back into the pack
-			if (S->MouthCig.IsValid()) { S->MouthCig->Destroy(); }
-			S->bLit ? S->ThrowButt(S->LastCigXf, true) : S->ReturnOneToPack();
-			S->Go(EStep::None);
-		}
-	};
-	bAtLipsEvent = false;
-	ULyudHandUse* Hand = ULyudHandUse::Get(World);
-	if (Hand->Hold(MoveTemp(T)))
-	{
-		Hand->Press();
-	}
-	else
-	{
-		// the hand would not take it: no lighter left floating under the eyes, the unlit cigarette back into the pack
-		L->Destroy();
-		Lighter = nullptr;
-		if (MouthCig.IsValid()) { MouthCig->Destroy(); MouthCig = nullptr; }
-		bLit ? ThrowButt(LastCigXf, true) : ReturnOneToPack();
-	}
+	const FVector Target = TipLook + FVector(0.4f, -0.9f, -0.5f - Rise);
+	P.Pos = Target - PoseQuat(P).RotateVector(LighterInLeftPalm().TransformPosition(ALighterItem::FlamePoint()));
+	return P;
 }
 
 // ------------------------------------------------------------------ the cigarette in the lips
@@ -609,6 +603,13 @@ void ULyudSmoking::PlaceMouthCig(float DeltaTime)
 	if (!C)
 	{
 		return;
+	}
+	// on a bicycle's bars, a ladder or in the water the cigarette in the lips is not shown (the hand's things wait hidden too)
+	const AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	const bool bHide = Hero && (Hero->IsHandTaken() || Hero->IsHidden());
+	if (C->IsHidden() != bHide)
+	{
+		C->SetActorHiddenInGame(bHide);
 	}
 	const FTransform Frame = LookFrame();
 	const FTransform Rest = MouthInLook() * Frame;
@@ -1099,99 +1100,132 @@ void ULyudSmoking::Tick(float DeltaTime)
 		}
 		if (!bLit && bAtLipsEvent)
 		{
-			// unlit at the lips: left there while the hand fetches the lighter
+			// unlit at the lips: the fingers keep it there while the left hand brings the lighter up to its tip
 			bAtLipsEvent = false;
 			if (Inv->Count(LighterId) < 1)
 			{
 				Say(TEXT("ui.smoke.no_lighter"), 2.5f);
 				break;
 			}
-			Hand->Release();
-			Hand->Interrupt();
-			FActorSpawnParameters Params;
-			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-			const FTransform At = MouthInLook() * LookFrame();
-			if (ACigaretteItem* C = World->SpawnActor<ACigaretteItem>(At.GetLocation(), At.Rotator(), Params))
+			HoldLighter();
+			if (!Lighter.IsValid())
 			{
-				C->SetLeft(Left);
-				MouthCig = C;
-				MouthBlend = 1.f;
+				break;
 			}
-			if (Cig.IsValid()) { Cig->SetActorHiddenInGame(true); }
-			if (FLyudHandThing* T = Hand->Edit()) { T->Carry = Pocket(); }
-			Go(EStep::ToMouthToLight);
+			Hand->PinAtLips(true);
+			Go(EStep::LighterUp);
 		}
 		bAtLipsEvent = false;
 		break;
-	case EStep::ToMouthToLight:
-		if (Cig.IsValid()) { Cig->SetActorHiddenInGame(true); }
-		if (StepTime > 0.6f)
-		{
-			bInternal = true;
-			Hand->PutAway();
-			bInternal = false;
-			HoldLighter();
-			Go(EStep::LighterUp);
-		}
-		break;
 	case EStep::LighterUp:
-		if (bAtLipsEvent)
-		{
-			bAtLipsEvent = false;
-			Sound(TEXT("lighter_flick"), 0.8f);
-			if (Lighter.IsValid()) { Lighter->SetFlame(true); }
-			Go(EStep::Lighting);
-		}
-		else if (!Hand->IsHolding())
-		{
-			Go(EStep::None);
-		}
-		else if (StepTime > 3.f)
-		{
-			// the lighter never got to the tip (a screen was up): away with it, the unlit cigarette back into the pack
-			bInternal = true;
-			Hand->PutAway();
-			bInternal = false;
-			bLit ? ThrowButt(LastCigXf, true) : ReturnOneToPack();
-			Go(EStep::None);
-		}
-		break;
 	case EStep::Lighting:
-		if (StepTime - DeltaTime <= 0.2f && StepTime > 0.2f && Lighter.IsValid() && MouthCig.IsValid())
+	case EStep::LighterDown:
+	{
+		bAtLipsEvent = false;
+		ALighterItem* L = Lighter.Get();
+		UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+		// the cigarette gone from the fingers (Q, the diary: its OnPutAway saw to it), or the hands taken by the bars, a ladder's
+		// rungs, the water: the lighter goes back, the cigarette stays as it is (hidden with the hand meanwhile)
+		const bool bCigGone = !Hand->IsHolding() || Hand->HeldActor() != Cig.Get();
+		// (and a screen that took the right hand down from the lips: nothing to light there)
+		const bool bOffLips = Step != EStep::LighterDown && !Hand->IsAtLips();
+		if (!L || !Reach || bCigGone || bOffLips || Hero->IsHandTaken() || Hero->IsHidden() || (Step == EStep::LighterUp && StepTime > 3.f))
 		{
-			// how near the flame came to the end it lights (look frame, cm): the grip and poses are checked by this
-			const FVector D = LookFrame().InverseTransformVectorNoScale(Lighter->GetActorTransform().TransformPosition(ALighterItem::FlamePoint()) - MouthCig->TipLocation());
-			UE_LOG(LogTemp, Display, TEXT("SMOKE flame-tip %.1f %.1f %.1f cm, lighter up %.2f"), D.X, D.Y, D.Z, Lighter->GetActorUpVector().Z);
-		}
-		if (StepTime > 0.7f && !bLit)
-		{
-			// it catches: the hero draws as the flame touches it
-			bLit = true;
-			Glow = 1.f;
-			Sound(TEXT("cig_drag"), 0.6f);
-			if (MouthCig.IsValid())
+			DropLighter();
+			Hand->PinAtLips(false);
+			if (Step != EStep::None)
 			{
-				Fx()->Emit(MouthCig->TipLocation(), FVector(0.f, 0.f, 10.f), 1.f, 9.f, 0.3f, 2.f, 12.f);
+				Go(bCigGone ? EStep::None : EStep::Held);
+			}
+			break;
+		}
+		if (Step != EStep::LighterDown)
+		{
+			Reach->SetLeftHold(LighterHandPose(Step == EStep::LighterUp ? 6.f * (1.f - FMath::SmoothStep(0.15f, 0.6f, StepTime)) : 0.f), this);
+		}
+		// on the hand once it is up from the pocket: placed where the left palm really is, then riding on hand_l
+		if (!bLighterOnHand && Reach->LeftHoldWeight() > 0.6f)
+		{
+			FTransform Palm;
+			if (LeftBonePalm(Hero->GetMesh(), Reach->LeftHoldNormal(), Reach->LeftHoldFinger(), Palm))
+			{
+				L->SetActorTransform(LighterInLeftPalm() * Palm);
+				L->AttachToComponent(Hero->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_l"));
+				// lit as the hand is
+				const FLightingChannels& Lit = Hero->GetMesh()->LightingChannels;
+				TInlineComponentArray<UPrimitiveComponent*> Prims(L);
+				for (UPrimitiveComponent* Prim : Prims)
+				{
+					Prim->SetLightingChannels(Lit.bChannel0, Lit.bChannel1, Lit.bChannel2);
+				}
+				L->SetActorHiddenInGame(false);
+				bLighterOnHand = true;
 			}
 		}
-		if (StepTime > 1.3f)
+		if (Step == EStep::LighterUp)
 		{
-			Hand->Release();
-			Hand->Interrupt();
-			if (Lighter.IsValid()) { Lighter->SetFlame(false); }
-			if (FLyudHandThing* T = Hand->Edit()) { T->Carry = Pocket(); }
-			Go(EStep::LighterDown);
+			if (bLighterOnHand && StepTime > 0.6f && Reach->LeftHoldWeight() > 0.95f)
+			{
+				Sound(TEXT("lighter_flick"), 0.8f);
+				L->SetFlame(true);
+				Go(EStep::Lighting);
+			}
+		}
+		else if (Step == EStep::Lighting)
+		{
+			if (StepTime - DeltaTime <= 0.2f && StepTime > 0.2f && Cig.IsValid())
+			{
+				// how near the flame came to the end it lights (look frame, cm): the grip and poses are checked by this
+				const FVector D = LookFrame().InverseTransformVectorNoScale(L->GetActorTransform().TransformPosition(ALighterItem::FlamePoint()) - Cig->TipLocation());
+				UE_LOG(LogTemp, Display, TEXT("SMOKE flame-tip %.1f %.1f %.1f cm, lighter up %.2f"), D.X, D.Y, D.Z, L->GetActorUpVector().Z);
+			}
+			if (StepTime > 0.7f && !bLit)
+			{
+				// it catches: the hero draws as the flame touches it
+				bLit = true;
+				Glow = 1.f;
+				Sound(TEXT("cig_drag"), 0.6f);
+				if (Cig.IsValid())
+				{
+					Cig->SetGlow(Glow);
+					Fx()->Emit(Cig->TipLocation(), FVector(0.f, 0.f, 10.f), 1.f, 9.f, 0.3f, 2.f, 12.f);
+				}
+				// the cigarette in the fingers burns from now: its hints and its drags are a lit one's
+				if (FLyudHandThing* T = Hand->Edit())
+				{
+					const FLyudHandThing LitOne = CigaretteThing(false);
+					T->Big = LitOne.Big;
+					T->SteadyEach = LitOne.SteadyEach;
+					T->Prompt = LitOne.Prompt;
+				}
+			}
+			if (StepTime > 1.3f)
+			{
+				L->SetFlame(false);
+				Reach->ClearLeftHold(this);
+				Go(EStep::LighterDown);
+			}
+		}
+		else if (StepTime > 0.5f || Reach->LeftHoldWeight() <= 0.f)
+		{
+			// the left hand down at the pocket with it: gone; the right one takes the cigarette from the lips
+			DropLighter();
+			Hand->PinAtLips(false);
+			if (bLit)
+			{
+				// the first breath of it, as the hand comes away
+				ExhaleIn = 0.35f;
+				ExhaleAmount = 0.55f;
+			}
+			Go(EStep::Held);
 		}
 		break;
-	case EStep::LighterDown:
-		if (StepTime > 0.6f)
-		{
-			bInternal = true;
-			Hand->PutAway();
-			bInternal = false;
-			HoldCigarette(true);
-		}
-		break;
+	}
+	}
+	// nothing being lit: no lighter left in the left hand (a step cut short)
+	if (Step != EStep::LighterUp && Step != EStep::Lighting && Step != EStep::LighterDown && Lighter.IsValid())
+	{
+		DropLighter();
 	}
 	PlaceMouthCig(DeltaTime);
 	Smoke(DeltaTime);

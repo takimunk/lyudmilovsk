@@ -197,6 +197,7 @@ void FHeroAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds
 	Bike = Hero->Bike;
 	Ladder = Hero->Ladder;
 	Table = Hero->Table;
+	Seat = Hero->Seat;
 }
 
 bool FHeroAnimProxy::Evaluate(FPoseContext& Output)
@@ -358,8 +359,19 @@ bool FHeroAnimProxy::Evaluate(FPoseContext& Output)
 	{
 		HandReach::ApplyArm(Output.Pose, Reach, AnimPalm);
 	}
+	// the left hand sent somewhere of its own (the lighter held up to the cigarette in the right fingers)
+	if (Reach.LeftWeight > 1e-3f)
+	{
+		HandReach::ApplyLeftArm(Output.Pose, Reach);
+	}
+	// a two-handed thing: the other handle in the left fist (it rides on hand_l wherever the arm swings), or the lighter
+	if ((Reach.IsActive() || Reach.LeftWeight > 1e-3f) && Reach.LeftFist > 1e-3f)
+	{
+		HandReach::ApplyLeftFist(Output.Pose, Reach.LeftFist);
+	}
 	LyudBikeRider::ApplyArms(Output.Pose, Bike);
 	LyudBikeRider::ApplyArms(Output.Pose, Ladder);
 	LyudBikeRider::ApplyArms(Output.Pose, Table);
+	LyudBikeRider::ApplyArms(Output.Pose, Seat);
 	return true;
 }

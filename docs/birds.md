@@ -48,7 +48,8 @@ distance, palette, calls, diet, months present in the Baltic, winter months and 
   triangles) and 15 clips, `<Id>_pose_<Pose>.glb` (static far poses), textures, `<Id>_rig.json`, `previews/`.
 
 Clips (30 fps, in place): Idle Look Alert Hop Walk Peck Eat Preen Call Takeoff Flap Glide Bound Land Sleep. Flap is one
-wingbeat over 1 s (play at WingbeatHz), Hop and Walk one stride over 1 s (play at speed / StrideCm). Pigeons, crows and the
+wingbeat over 1 s (play at WingbeatHz), Hop and Walk one stride over 1 s (play at speed / StrideCm; a
+hopping bird of bird life plays one Hop per hop of its sim clock, ABirdActor::SetGroundPhase). Pigeons, crows and the
 wagtail bob the head when they walk, the wagtail pumps its tail, gulls soar on bent wings with spread "fingers".
 
 ## Unreal
@@ -62,7 +63,37 @@ textures and import, one Unreal process each: Interchange imports only once per 
 * `/Game/Birds/<Id>/SK_<Id>` (+ `SKEL_`, `PHYS_`), bones as in BirdSpecies.h, eye bones `eye_l` / `eye_r` as sockets,
   LOD screen sizes 1 / 0.16 / 0.06 / 0.02. `Anims/A_<Id>_<Clip>`. `SM_<Id>_<Pose>`: Perch Peck Hop Walk Glide Sleep Flap0-3.
 * `ABirdActor` (`Public/Birds/BirdActor.h`): one bird up close, animated by state (see the header). It never moves itself.
-  `Bird.Spawn <Id> [State]` in the console.
+  `Bird.Spawn <Id> [State]` in the console. A bird of bird life coming in to land plays Land by its distance to the spot
+  (`SetLandingDistance`: glide, flare a metre out, feet down on the spot) and settles before its next state (`LandThen`).
+  Its toes close round the real branch its perch check put it on (`ABirdLifeRenderer::NoteBranch`, then `SetGrip` while the
+  feet stay on that branch) and round a wire; a bird the check never looked at half closes them on a tree's or bush's spot
+  above the ground (`SetGrip`'s Amount); they stay open on roofs, the water and the ground. Eating from the palm (Eat) the
+  body runs its own loop until its life does something else: a look down at the seeds, bouts of 1-3 pecks, a look up to
+  swallow, now and then a glance aside (`EatStart` / `EatNext`). Off screen the pose is not evaluated
+  (`OnlyTickPoseWhenRendered`); a body within 20 degrees outside the view is posed as if seen (it came on screen for a
+  frame in the pose it went out in), and farther out its clip fades complete at once and one-shots run on.
+* Flying instances step their four wing poses on their own clock (`ABirdLifeRenderer::WingAt`): within the bodies' range at
+  the rate a body would beat (frame-capped as `TickFlight`), easing to at most 5 beats a second from there to twice the
+  range (a real 12-16 Hz beat sampled at 30-60 fps strobed), or 0.4 of the beat for a murmuration starling held at its least
+  size. The life's own clock `FBird::Phase` comes round at `PhaseWrap` (600); whatever reads it turns a whole number of
+  times over that (frac, or sin with 2 pi n / 600), so the wrap never shows.
+  `AStarlingMurmuration` draws each starling from its own `WingPhase` (wrapped at a beat), advanced by how far the flock's
+  `FlapPhase` moved times a rate eased from 1 to 0.4 over Grow 1..1.5, so neither the size limit nor a wrap shows.
+* A flush springs off away from the danger, but round a wall or roof right behind the bird (`TopZ` 2 and 4 m out) to the
+  clearer side; a dive into cover ends in Land. A corvid's item sits on the body's `beak` socket (past the jaw without
+  one) and is eased from where it was drawn when it is let go, picked up, or its bird's body comes or goes
+  (`ACorvidItemsRenderer::Shown`); one hidden in the ground from the bill is drawn on for half a second, eased down and
+  pushed in. Its life puts an item down at once: the drawing's ease is all of it.
+* The weather on a body (`ABirdActor::SetWeathering`, from `FBird::Weather` and the frost): Hunched (rain under cover)
+  fluffs it up (the `body` bone scaled up to 1.14 round the torso's middle, the bones hung on it scaled back so only the
+  torso's skin swells), draws
+  the head down and back into the shoulders (neck turned, head moved, its gaze kept) and presses the wings to the fold;
+  Crouched (a gust) draws the head in only; below 2 C it fluffs a little whatever it does. Eased over 1-2 s, shown only
+  while it stands (Perch, Look, Alert, Sleep, Call).
+* Afloat on the sea (`SetSwim`): the legs tucked as in Glide's first frame, the whole pose down by the hips' height over
+  the feet (the bind pose's `thigh_L`) times the species' float depth (gull 0.65, cormorant 1, others 0.8) through the
+  root bone, with a paddling bob by its speed; in over 0.5 s, out over 0.6 s up the shore. The far instances afloat sit
+  as deep (`FSpeciesDraw::HipCm`, measured by the bodies).
 
 ## Checking
 

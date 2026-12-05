@@ -1310,7 +1310,7 @@ void ULyudGarden::ActCell(int32 Cell)
 			const FName Item(*Str(H.Item));
 			Inv->Add(Item, H.Count);
 			Toast(LyudText::Get(TEXT("garden.toast.picked"), { FStringFormatArg(ULyudInventory::ItemName(Item).ToString()), FStringFormatArg(H.Count) }));
-			ULyudQuests::Notify(this, TEXT("get"), Str(H.Item), H.Count);
+			// (Inv->Add reports "get" itself: a second one here counted every harvest twice in the diary's day and the quests)
 			ULyudQuests::Notify(this, TEXT("do"), TEXT("garden_pick"));
 			if (!Harvested.Contains(Str(H.Item)))
 			{
@@ -1450,7 +1450,7 @@ void ULyudGarden::TickSow(APlayerController* PC)
 		{
 			const FString Crop = LyudText::Get(TEXT("garden.crop.") + Str(Model->Bed.Cells[(size_t)Cell].Crop)).ToString();
 			Toast(LyudText::Get(TEXT("garden.toast.sown"), { FStringFormatArg(Crop) }));
-			ULyudQuests::Notify(this, TEXT("use"), Item.ToString());
+			// (Inv->Remove reported "use" already: not a second time)
 			ShowCells();
 		}
 		CloseSow();

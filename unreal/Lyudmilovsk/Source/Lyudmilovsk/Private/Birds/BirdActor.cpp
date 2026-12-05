@@ -7,6 +7,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInterface.h"
@@ -92,6 +93,18 @@ bool ABirdActor::SetSpecies(FName Id)
 		}
 	}
 	ApplyPlumage();
+	// the hips' height over the feet in the bind pose: how far a bird afloat sits down to its water line
+	{
+		const FReferenceSkeleton& Ref = Mesh->GetRefSkeleton();
+		const TArray<FTransform>& Pose = Ref.GetRefBonePose();
+		FTransform T = FTransform::Identity;
+		for (int32 I = Ref.FindBoneIndex(TEXT("thigh_L")); I != INDEX_NONE && Pose.IsValidIndex(I); I = Ref.GetParentIndex(I))
+		{
+			T = T * Pose[I];
+		}
+		const float Guess = Data.LengthCm * 0.12f;
+		HipCm = T.GetLocation().Z > 0.1 ? FMath::Min((float)T.GetLocation().Z, Data.LengthCm * 0.5f) : Guess;
+	}
 	if (UBirdAnimInstance* A = Anim())
 	{
 		A->FoldSeq = Clip(TEXT("Idle"));
@@ -192,6 +205,12 @@ bool ABirdActor::IsOneShot(EBirdState S)
 
 void ABirdActor::SetState(EBirdState NewState, float BlendTime)
 {
+	if (NewState == EBirdState::Eat && State == EBirdState::Eat)
+	{
+		// still eating (its life said so again: a new act key, a habit's bits): the loop goes on where it is instead of
+		// cutting a look up or a glance into a fresh peck
+		return;
+	}
 	if (!IsOneShot(State) && IsOneShot(NewState))
 	{
 		Resume = State;
@@ -204,9 +223,105 @@ void ABirdActor::SetState(EBirdState NewState, float BlendTime)
 	{
 		Resume = EBirdState::Perch;
 	}
+	const bool bEatBegins = NewState == EBirdState::Eat && State != EBirdState::Eat;
 	State = NewState;
 	StateTime = 0.f;
+	LandLeft = -1.f;
+	EatPause = 0.f;
+	bEatGaze = false;
+	if (bEatBegins)
+	{
+		// onto the palm (after the landing's settle, or from standing): a moment looking down at the seeds before the first
+		// peck, not a cut from the landing into pecking
+		EatStart(1, FMath::Max(BlendTime, 0.25f));
+		return;
+	}
+	EatBeat = 0;
 	StartClip(NewState, BlendTime);
+}
+
+void ABirdActor::EatStart(uint8 Beat, float BlendTime)
+{
+	EatBeat = Beat;
+	StateTime = 0.f;
+	bEatGaze = Beat >= 2;
+	if (Beat == 0)
+	{
+		// a bout of one to three pecks
+		EatPause = 0.f;
+		EatPecks = Rng.RandRange(1, 3);
+		StartClip(EBirdState::Eat, BlendTime);
+		return;
+	}
+	if (Beat == 1)
+	{
+		// the head on the seeds (its life looks at the palm), standing
+		EatPause = Rng.FRandRange(0.25f, 0.45f);
+		StartClip(EBirdState::Perch, BlendTime);
+	}
+	else if (Beat == 2)
+	{
+		// head up, ahead (the bird faces the hero): the swallow
+		EatPause = Rng.FRandRange(0.35f, 0.65f);
+		EatGaze = FVector(35.f, Rng.FRandRange(-6.f, 6.f), 30.f);
+		StartClip(EBirdState::Perch, BlendTime);
+	}
+	else
+	{
+		// a glance aside, an eye turned to the side
+		EatPause = Rng.FRandRange(0.5f, 1.1f);
+		EatGaze = FVector(15.f, Rng.FRand() < 0.5f ? 40.f : -40.f, 15.f);
+		StartClip(EBirdState::Look, BlendTime);
+	}
+	LookHold = 0.f;   // the head goes there in a saccade, now
+}
+
+void ABirdActor::EatNext()
+{
+	if (EatBeat == 0 && --EatPecks > 0)
+	{
+		// the next peck of the bout, from where this one ends
+		StateTime = 0.f;
+		StartClip(EBirdState::Eat, 0.08f);
+	}
+	else if (EatBeat == 0)
+	{
+		EatStart(2, 0.15f);
+	}
+	else if (EatBeat == 2 && Rng.FRand() < 0.4f)
+	{
+		EatStart(3, 0.2f);
+	}
+	else
+	{
+		LookHold = 0.f;
+		EatStart(0, 0.15f);
+	}
+}
+
+void ABirdActor::LandThen(EBirdState Next)
+{
+	UBirdAnimInstance* A = Anim();
+	// (a one-shot after the settle, a peck, comes round again until its life says otherwise: Resume stays what it is from
+	// one one-shot to the next)
+	if (State != EBirdState::Land || !A)
+	{
+		SetState(Next);
+		return;
+	}
+	Resume = Next;
+	LandLeft = -1.f;
+	const FName Name = UBirdSpeciesLibrary::ClipForState(EBirdState::Land);
+	for (FBirdClipLayer& L : A->Layers)
+	{
+		if (L.Clip == Name && L.Seq)
+		{
+			// the feet down at least where the clip puts them (0.7 of it), the rest (the settle) in a quarter second at most
+			const double Len = FMath::Max(1e-3, (double)L.Seq->GetPlayLength());
+			L.Time = FMath::Max(L.Time, 0.7 * Len);
+			L.Rate = (float)FMath::Max(1.0, (Len - L.Time) / 0.25);
+		}
+	}
 }
 
 void ABirdActor::StartClip(EBirdState S, float BlendTime)
@@ -230,9 +345,18 @@ void ABirdActor::StartClip(EBirdState S, float BlendTime)
 		bFlightBurst = true;
 		FlightSegment = 0.f;
 	}
-	// loops start somewhere random, so a flock doesn't breathe and turn its heads together
-	A->Play(Name, Seq, Rate * (IsOneShot(S) ? 1.f : Rng.FRandRange(0.92f, 1.08f)), !IsOneShot(S), BlendTime, true);
+	// loops start somewhere random, so a flock doesn't breathe and turn its heads together; a loop still fading out (Look
+	// and Alert in turn, a hop and a pause) is taken up where it is: restarted or put somewhere else it jumped
+	bool bShowing = false;
 	if (!IsOneShot(S))
+	{
+		for (const FBirdClipLayer& L : A->Layers)
+		{
+			bShowing |= L.Clip == Name && L.Seq == Seq && L.Weight > 0.01f;
+		}
+	}
+	A->Play(Name, Seq, Rate * (IsOneShot(S) ? 1.f : Rng.FRandRange(0.92f, 1.08f)), !IsOneShot(S), BlendTime, !bShowing);
+	if (!IsOneShot(S) && !bShowing)
 	{
 		for (FBirdClipLayer& L : A->Layers)
 		{
@@ -329,11 +453,12 @@ void ABirdActor::SetFirstPerson(bool bOn)
 	}
 }
 
-void ABirdActor::SetGrip(bool bOn, FVector AxisPoint, FVector Direction, float Radius)
+void ABirdActor::SetGrip(bool bOn, FVector AxisPoint, FVector Direction, float Radius, float Amount)
 {
 	bGrip = bOn;
 	if (bOn)
 	{
+		GripAmount = FMath::Clamp(Amount, 0.f, 1.f);
 		GripPoint = AxisPoint;
 		GripDir = Direction.GetSafeNormal();
 		GripRadius = FMath::Max(Radius, 0.05f);
@@ -343,6 +468,31 @@ void ABirdActor::SetGrip(bool bOn, FVector AxisPoint, FVector Direction, float R
 FVector ABirdActor::GetBoneWorld(FName Bone) const
 {
 	return Body && Body->GetBoneIndex(Bone) != INDEX_NONE ? Body->GetBoneLocation(Bone) : FVector::ZeroVector;
+}
+
+bool ABirdActor::GetBillHold(FVector& OutAt, FVector& OutAlong) const
+{
+	static const FName BeakName(TEXT("beak")), JawName(TEXT("jaw")), HeadName(TEXT("head"));
+	if (!Body)
+	{
+		return false;
+	}
+	const FVector Head = GetBoneWorld(HeadName);
+	if (Body->DoesSocketExist(BeakName) && Body->GetBoneIndex(BeakName) == INDEX_NONE)
+	{
+		const FTransform T = Body->GetSocketTransform(BeakName);
+		OutAt = T.GetLocation();
+		OutAlong = !Head.IsZero() ? (OutAt - Head).GetSafeNormal() : T.GetUnitAxis(EAxis::X);
+		return true;
+	}
+	const FVector Jaw = GetBoneWorld(JawName);
+	if (Jaw.IsZero() || Head.IsZero())
+	{
+		return false;
+	}
+	OutAlong = (Jaw - Head).GetSafeNormal();
+	OutAt = Jaw + OutAlong * (Data.LengthCm * 0.07f * (float)Body->GetComponentScale().X);
+	return true;
 }
 
 void ABirdActor::SetViewSweep(float SweepDeg, float DroopRad)
@@ -508,23 +658,113 @@ void ABirdActor::Tick(float DeltaSeconds)
 	{
 		return;
 	}
+	if (!bPlayer)
+	{
+		// off screen the pose is not evaluated (OnlyTickPoseWhenRendered), and a body that comes into view is drawn for a
+		// frame in the pose it had when it went out (the flap it left in, on a bird now sitting): just outside the view
+		// (the camera turning to it) it is posed as if seen
+		bool bAtEdge = false;
+		if (!IsHidden() && !Body->WasRecentlyRendered(0.1f))
+		{
+			const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+			if (const APlayerCameraManager* Cam = PC ? PC->PlayerCameraManager.Get() : nullptr)
+			{
+				const FVector To = GetActorLocation() - Cam->GetCameraLocation();
+				const double Dist = To.Size();
+				const float Half = FMath::DegreesToRadians(FMath::Min(Cam->GetFOVAngle() * 0.5f + 20.f, 89.f));
+				bAtEdge = Dist < 50.0 || FVector::DotProduct(To / Dist, Cam->GetCameraRotation().Vector()) > FMath::Cos(Half);
+			}
+			if (!bAtEdge)
+			{
+				// far out of view the anim does not update: a clip change made there is done at once (it faded in only once
+				// seen), and a one-shot clip runs on, so a peck or a call ends unseen instead of waiting to be looked at
+				for (FBirdClipLayer& L : A->Layers)
+				{
+					L.Weight = L.Target;
+					if (!L.bLoop && L.Seq)
+					{
+						L.Time = FMath::Clamp(L.Time + (double)(DeltaSeconds * L.Rate), 0.0, (double)L.Seq->GetPlayLength());
+					}
+				}
+			}
+		}
+		const EVisibilityBasedAnimTickOption Want = bAtEdge ? EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones
+			: EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		if (Body->VisibilityBasedAnimTickOption != Want)
+		{
+			Body->VisibilityBasedAnimTickOption = Want;
+		}
+	}
 	StateTime += DeltaSeconds;
 	WingPoseAge += DeltaSeconds;
+	GroundPhaseAge += DeltaSeconds;
 	A->Wings.Weight = FMath::FInterpTo(A->Wings.Weight, WingPoseAge < 0.25f ? 1.f : 0.f, DeltaSeconds, 10.f);
 	const float Speed2D = Velocity.Size2D();
 	switch (State)
 	{
 	case EBirdState::Hop:
 	case EBirdState::Walk:
-		A->SetRate(UBirdSpeciesLibrary::ClipForState(State), Data.StrideCm > 0.f ? Speed2D / Data.StrideCm : 1.f);
+	{
+		const FName Name = UBirdSpeciesLibrary::ClipForState(State);
+		if (State == EBirdState::Hop && GroundPhaseAge < 0.1f && Speed2D > 2.f)
+		{
+			// its life hops twice a second, lunging and pausing in each: played by speed / stride the clip raced through
+			// several hops in the lunge and crawled in the pause (a sparrow's 108 cm/s over a 4 cm stride is 27 clips a
+			// second). One clip (one hop) per hop of the body, on its clock
+			for (FBirdClipLayer& L : A->Layers)
+			{
+				if (L.Clip == Name && L.Seq && L.bLoop)
+				{
+					L.Rate = 0.f;
+					L.Time = FMath::Frac(GroundPhase) * (double)L.Seq->GetPlayLength();
+				}
+			}
+		}
+		else
+		{
+			A->SetRate(Name, Data.StrideCm > 0.f ? Speed2D / Data.StrideCm : 1.f);
+		}
 		break;
+	}
 	case EBirdState::Fly:
 		TickFlight(DeltaSeconds);
+		break;
+	case EBirdState::Land:
+		if (LandLeft >= 0.f)
+		{
+			// glide 4 m out .. the full flare 1 m out (0.45 of the clip) .. the feet on the spot (0.7); never backward
+			const float D = FMath::Clamp(LandLeft, 0.f, 4.f);
+			const double P = D > 1.f ? 0.45 * (4.f - D) / 3.f : 0.45 + 0.25 * (1.f - D);
+			const FName Name = UBirdSpeciesLibrary::ClipForState(EBirdState::Land);
+			for (FBirdClipLayer& L : A->Layers)
+			{
+				if (L.Clip == Name && L.Seq)
+				{
+					L.Rate = 0.f;
+					L.Time = FMath::Max(L.Time, P * (double)L.Seq->GetPlayLength());
+				}
+			}
+		}
 		break;
 	default:
 		break;
 	}
-	if (IsOneShot(State) && A->LeadProgress() >= 0.999f && StateTime > 0.05f)
+	if (State == EBirdState::Eat && EatBeat != 0)
+	{
+		// a beat between the pecks
+		EatPause -= DeltaSeconds;
+		if (EatPause <= 0.f)
+		{
+			EatNext();
+		}
+	}
+	else if (State == EBirdState::Eat && A->LeadProgress() >= 0.999f && StateTime > 0.05f)
+	{
+		// eating goes on as long as its life eats (a new state ends it): a peck leads to the next beat, not the same peck
+		// again and again
+		EatNext();
+	}
+	else if (IsOneShot(State) && A->LeadProgress() >= 0.999f && StateTime > 0.05f)
 	{
 		const EBirdState Done = State;
 		SetState(Resume, 0.12f);
@@ -532,7 +772,7 @@ void ABirdActor::Tick(float DeltaSeconds)
 	}
 	// the head: holds still, then jerks to the target (a bird's head moves in saccades), with a tilt for one eye
 	const FTransform CT = Body->GetComponentTransform();
-	const FVector WantCS = CT.InverseTransformPosition(LookWorld);
+	const FVector WantCS = CT.InverseTransformPosition(bEatGaze && State == EBirdState::Eat ? GetActorTransform().TransformPositionNoScale(EatGaze) : LookWorld);
 	LookHold -= DeltaSeconds;
 	if (bLookActive && LookHold <= 0.f)
 	{
@@ -550,13 +790,16 @@ void ABirdActor::Tick(float DeltaSeconds)
 	{
 		LookShown = FMath::VInterpTo(LookShown, WantCS, DeltaSeconds, LookHold > 0.15f ? 18.f : 4.f);
 	}
-	LookWeight = FMath::FInterpTo(LookWeight, bLookActive ? 1.f : 0.f, DeltaSeconds, bFirstPerson ? 20.f : 6.f);
+	// asleep or preening the clip has the head: let go of the target over a moment (cut to 0, the head jumped from the
+	// thing it watched to the clip's in one frame)
+	const bool bClipHead = !bFirstPerson && (State == EBirdState::Sleep || State == EBirdState::Preen);
+	LookWeight = FMath::FInterpTo(LookWeight, bLookActive && !bClipHead ? 1.f : 0.f, DeltaSeconds, bFirstPerson ? 20.f : (bClipHead ? 10.f : 6.f));
 	A->Look.Target = LookShown;
-	A->Look.Weight = !bFirstPerson && (State == EBirdState::Sleep || State == EBirdState::Preen) ? 0.f : LookWeight;
+	A->Look.Weight = LookWeight;
 	A->Look.Tilt = LookTilt * LookWeight;
 	A->Look.bDirect = bFirstPerson;
 	// the toes round the branch (fast: a bird's grip closes as it lands)
-	A->Grip.Weight = FMath::FInterpTo(A->Grip.Weight, bGrip ? 1.f : 0.f, DeltaSeconds, bGrip ? 14.f : 8.f);
+	A->Grip.Weight = FMath::FInterpTo(A->Grip.Weight, bGrip ? GripAmount : 0.f, DeltaSeconds, bGrip ? 14.f : 8.f);
 	if (bGrip)
 	{
 		A->Grip.Centre = CT.InverseTransformPosition(GripPoint);
@@ -565,6 +808,38 @@ void ABirdActor::Tick(float DeltaSeconds)
 	}
 	A->Look.NeckLift = bFirstPerson ? NeckLift : 0.f;
 	A->Look.NeckReach = CT.InverseTransformVector(NeckReach);
+	TickRest(A, DeltaSeconds);
+}
+
+void ABirdActor::TickRest(UBirdAnimInstance* A, float DeltaSeconds)
+{
+	// fluffed and hunched only while it stands about (a hop, a peck, a flight or the preen's own wing work sleek it again);
+	// it fluffs up over a couple of seconds and sleeks down a little quicker
+	const bool bStands = !bPlayer && (State == EBirdState::Perch || State == EBirdState::Look || State == EBirdState::Alert
+		|| State == EBirdState::Sleep || State == EBirdState::Call);
+	const float PuffTo = bStands ? PuffWant : 0.f;
+	const float DuckTo = bStands && State != EBirdState::Sleep && State != EBirdState::Alert ? DuckWant : 0.f;
+	PuffShown = FMath::FInterpConstantTo(PuffShown, PuffTo, DeltaSeconds, PuffTo > PuffShown ? 0.5f : 0.8f);
+	DuckShown = FMath::FInterpConstantTo(DuckShown, DuckTo, DeltaSeconds, DuckTo > DuckShown ? 0.7f : 1.2f);
+	// afloat: in over half a second (settling on the water after the landing's splash-down), out over 0.6 s as it walks
+	// up the shore (the body rising onto its legs instead of popping up a hand's breadth)
+	const bool bSwim = !bPlayer && bSwimWant && State != EBirdState::Takeoff && State != EBirdState::Fly && State != EBirdState::Glide;
+	SwimShown = FMath::FInterpConstantTo(SwimShown, bSwim ? 1.f : 0.f, DeltaSeconds, bSwim ? 2.f : 1.6f);
+	const float Swim = FMath::SmoothStep(0.f, 1.f, SwimShown);
+	float Sink = 0.f;
+	if (Swim > 1e-3f)
+	{
+		// the feet paddle faster the faster it goes: the body rises a little on each stroke
+		const float Speed = FMath::Min((float)Velocity.Size2D() * 0.01f, 1.5f);   // m/s
+		PaddlePhase += DeltaSeconds * (0.45f + 1.4f * Speed);
+		PaddlePhase -= FMath::FloorToFloat(PaddlePhase);
+		const float Bob = HipCm * (0.025f + 0.05f * FMath::Min(Speed / 0.6f, 1.f)) * FMath::Sin(2.f * PI * PaddlePhase);
+		Sink = (HipCm * SwimDepth + Bob) * Swim;
+	}
+	A->Puff = FMath::SmoothStep(0.f, 1.f, PuffShown);
+	A->Duck = FMath::SmoothStep(0.f, 1.f, DuckShown);
+	A->Swim = Swim;
+	A->Sink = Sink;
 }
 
 namespace

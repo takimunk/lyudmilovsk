@@ -648,7 +648,8 @@ int32 UBirdFeederSubsystem::PlaceAt(const FVector& Location, float Yaw)
 int32 UBirdFeederSubsystem::Fill(int32 Index, FName Feed, int32 Count)
 {
 	ULyudInventory* Inv = ULyudInventory::Get(this);
-	if (!Inv || !States.IsValidIndex(Index))
+	// none of it in the pocket: nothing happens (the feed already in the feeder is not thrown out for nothing)
+	if (!Inv || !States.IsValidIndex(Index) || Feed.IsNone() || Inv->Count(Feed) <= 0)
 	{
 		return 0;
 	}
@@ -672,13 +673,14 @@ int32 UBirdFeederSubsystem::Fill(int32 Index, FName Feed, int32 Count)
 		Actors[Index]->ShowFeed(S.Feed, S.Handfuls);
 	}
 	UE_LOG(LogTemp, Display, TEXT("Feeder: %d gets %d of %s (%.1f)"), Index, N, *Feed.ToString(), S.Handfuls);
-	if (ULyudQuests* Quests = ULyudQuests::Get(this))
+	// reported as every game event is (ULyudQuests::Notify): the quests, the diary's day and the town's rumours hear it
+	ULyudQuests::Notify(this, TEXT("feeder_fill"), Feed.ToString(), N);
+	if (const ULyudQuests* Quests = ULyudQuests::Get(this))
 	{
-		Quests->HandleEvent(TEXT("feeder_fill"), Feed.ToString(), N);
 		// and where: "feed_rowan@rowan_grove" for a quest that wants the feeder in a certain place
 		for (const FName& Place : Quests->InsidePlaces())
 		{
-			Quests->HandleEvent(TEXT("feeder_fill_at"), Feed.ToString() + TEXT("@") + Place.ToString(), N);
+			ULyudQuests::Notify(this, TEXT("feeder_fill_at"), Feed.ToString() + TEXT("@") + Place.ToString(), N);
 		}
 	}
 	return N;

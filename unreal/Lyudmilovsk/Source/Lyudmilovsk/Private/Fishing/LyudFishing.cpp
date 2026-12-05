@@ -1,4 +1,5 @@
 #include "Fishing/LyudFishing.h"
+#include "Food/LyudBite.h"
 #include "Kitchen/LyudKitchen.h"
 
 #include "../Sea/EcoModel.h"
@@ -866,7 +867,7 @@ void ULyudFishing::PutAway()
 	}
 	if (UHeroReachComponent* Reach = Holder ? UHeroReachComponent::Get(Holder) : nullptr)
 	{
-		Reach->ClearOverrideHold();
+		Reach->ClearOverrideHold(this);
 	}
 	HeldBy.Reset();
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
@@ -1723,17 +1724,18 @@ void ULyudFishing::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	const bool bScreen = Screen && Screen->IsOpen();
-	const ULyudSwimComponent* Swim = Hero->FindComponentByClass<ULyudSwimComponent>();
-	const bool bSwimming = Swim && Swim->IsSwimming();
-	// both hands on a bicycle's bars, up a ladder, in a cable-car cabin: the rod waits hidden, the line wound in (as in the water)
-	const ULyudLadderClimber* Climber = Hero->FindComponentByClass<ULyudLadderClimber>();
+	// the hand on a bike's bars, a ladder's rungs, in the water (IsHandTaken) or in a cable-car cabin: the rod waits hidden,
+	// the line wound in (it rode on the bar)
 	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(World);
-	const bool bHandsTaken = bSwimming || Hero->IsOnBike() || Hero->IsLeadingBike() || (Climber && Climber->IsOnLadder()) || (Cable && Cable->IsSeated());
-	const bool bBusy = bScreen || Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bHandsTaken;
+	// ... or a meal at a table eats with the hand (its spoon or cup is in it): the rod waits the same way
+	const ULyudBiteSubsystem* Meal = ULyudBiteSubsystem::Get(World);
+	const bool bHandTaken = Hero->IsHandTaken() || (Cable && Cable->IsSeated()) || (Meal && Meal->IsEating());
+	const bool bBusy = bScreen || Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bHandTaken;
 	if (bBusy)
 	{
-		// a swing held when the screen came up is dropped (it would cast by itself after); in the water everything is wound in
-		if (Session->State() == LyudF::EState::Charging || (bHandsTaken && Session->State() != LyudF::EState::Idle))
+		// a swing held when the screen came up is dropped (it would cast by itself after); in the water, on the bars, a ladder
+		// or in a cabin everything is wound in (no line left out from a rod that is not in the hand)
+		if (Session->State() == LyudF::EState::Charging || (bHandTaken && Session->State() != LyudF::EState::Idle))
 		{
 			Session->Reset();
 			bFlying = false;
@@ -1745,7 +1747,7 @@ void ULyudFishing::Tick(float DeltaTime)
 		}
 		if (!bScreen && !Reach->IsBusy())
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 		HoldTime = 0.f;
 		bWaitUp = true;
@@ -1836,7 +1838,7 @@ void ULyudFishing::Tick(float DeltaTime)
 	}
 
 	// the hand: exactly in the look's frame each frame; the rod rides on the hand bone once it is up
-	Reach->SetOverrideHold(PoseNow(DeltaTime));
+	Reach->SetOverrideHold(PoseNow(DeltaTime), this);
 	HoldTime += DeltaTime;
 	if (!bAttached && Reach->HoldWeight() > 0.6f)
 	{

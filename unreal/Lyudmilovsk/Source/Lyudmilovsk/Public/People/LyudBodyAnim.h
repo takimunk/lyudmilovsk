@@ -45,9 +45,12 @@ struct FLyudGesturePose
 	float Jaw = 0.f;                                            // a yawn
 	bool bEyesShut = false;
 	float Scale = 1.f;
+	/** 0..1 per hand (0 left, 1 right): the fingers closed round something held in the clip's own hand (a dog's leash),
+	 *  the arm left where the clip has it. */
+	float Fist[2] = { 0.f, 0.f };
 	bool IsActive() const
 	{
-		return Arm[0].Weight > 0.002f || Arm[1].Weight > 0.002f || FMath::Abs(HeadPitch) + FMath::Abs(HeadYaw) + FMath::Abs(HeadRoll)
+		return Arm[0].Weight > 0.002f || Arm[1].Weight > 0.002f || Fist[0] > 0.02f || Fist[1] > 0.02f || FMath::Abs(HeadPitch) + FMath::Abs(HeadYaw) + FMath::Abs(HeadRoll)
 			+ FMath::Abs(SpinePitch) + FMath::Abs(SpineRoll) > 0.05f;
 	}
 };
@@ -111,6 +114,9 @@ struct FLyudBodyAnimProxy : public FAnimInstanceProxy
 	/** Where the clip itself put each hand at the last evaluation (component space, before any IK): the game side traces
 	 *  the desk from here. */
 	FVector ClipHand[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	/** The desk's top under each hand (component space z, cm) when one was found: the fingers are kept on it, not in it. */
+	float DeskTopZ[2] = { 0.f, 0.f };
+	bool bDeskTop[2] = { false, false };
 	/** On a bicycle or leading one by the bars (ALyudBike::RiderPose): the body bent onto its saddle, pedals and bars. */
 	FBikeRiderPose Bike;
 	/** A manner's gesture on top of everything (ULyudBodyAnimInstance::SetGesture eases it in and out). */
@@ -124,7 +130,7 @@ struct FLyudBodyAnimProxy : public FAnimInstanceProxy
 
 	/** Procedural's bones as compact pose indices, worked out once per bone container (its serial number changes with the
 	 *  LOD's bones): no name lookups per evaluation. */
-	static constexpr int32 NumBones = 20;
+	static constexpr int32 NumBones = 22;
 	int32 BoneIdx[NumBones] = {};
 	const FBoneContainer* BonesFor = nullptr;
 	uint16 BonesSerial = 0;
@@ -197,10 +203,24 @@ public:
 
 	/** A manner's gesture (ANpcBody every frame; a default pose = none): eased toward, so one gesture melts into the next. */
 	void SetGesture(const FLyudGesturePose& Pose) { GestureWant = Pose; }
+	/** The hand (0 left, 1 right) holds something as it swings (a leash): its fingers close round it for the next Seconds;
+	 *  call it every frame it is held, and they open again by themselves when it no longer is. */
+	void HoldInFist(int32 Side, float Seconds = 0.3f)
+	{
+		if (Side == 0 || Side == 1)
+		{
+			FistUntil[Side] = Clock + Seconds;
+		}
+	}
 	/** The steps' length against the walk clip's (ANpcBody works it out from the speed; 1 = as the clip). Eased. */
 	void SetStride(float Scale) { StrideWant = Scale; }
 	/** Looks at the look candidate for Seconds from now (somebody noticed something), not when it happens to. */
 	void Attend(float Seconds) { bAttending = true; AttendUntil = Clock + Seconds; }
+	/** The body is given to somebody else (the town's body pool): no gesture, fist, desk hands, lean or breathlessness
+	 *  of the last person's carried over (an unseen body's update doesn't run, so they would ease out on the new one). */
+	void ResetForNewPerson();
+	/** No computer: the last person's style, clip and gamepad gone (a pooled body, ANpcBody::ForgetPose). */
+	void ForgetComputer();
 
 protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override { return new FLyudBodyAnimProxy(this); }
@@ -214,6 +234,9 @@ private:
 	void DropProps();
 	FBikeRiderPose BikePose;
 	FLyudGesturePose GestureWant, GestureNow;
+	/** HoldInFist: until when each hand holds (Clock), and how far its fingers are closed now. */
+	float FistUntil[2] = { -1.f, -1.f };
+	float FistNow[2] = { 0.f, 0.f };
 	void UpdateGesture(float Dt);
 	bool bFace = false;
 	bool bEyesShut = false;

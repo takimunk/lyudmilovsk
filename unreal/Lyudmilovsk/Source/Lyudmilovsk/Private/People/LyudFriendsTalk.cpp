@@ -180,6 +180,7 @@ bool ULyudFriends::OpenTalk(int32 PersonId, bool bForce)
 	// the day; ULyudTownTalkSubsystem::NowHolds) is said once instead while its word holds; later talks on a stage say its
 	// .again lines when it has some. What was said is kept as flags (tcq.<key>.<quest>.<stage>[.if.<word>]).
 	TalkOpeners.Reset();
+	TalkOpenerFlags.Reset();
 	TalkOpener = 0;
 	if (ULyudQuests* Quests = ULyudQuests::Get(this))
 	{
@@ -188,28 +189,35 @@ bool ULyudFriends::OpenTalk(int32 PersonId, bool bForce)
 		const auto Has = [](const FString& Key) { return LyudText::Get(Key).ToString() != Key; };
 		for (const FLyudQuestDef& Def : ULyudQuests::Defs())
 		{
-			FName Stage = Quests->TalkStage(Def.Id, TalkKey);
+			const FName Stage = Quests->TalkStage(Def.Id, TalkKey);
 			const FString Base = FString::Printf(TEXT("line.%s.%s."), *TalkKey, *Def.Id.ToString());
-			if (Stage.IsNone() && Quests->State(Def.Id) == ELyudQuestState::Done && Has(Base + TEXT("done.1"))
-				&& !Quests->HasFlag(FName(*FString::Printf(TEXT("tcq.%s.%s.done"), *TalkKey, *Def.Id.ToString()))))
+			// a finished quest is "done" (TalkStage): its lines are said once, then they stand in nobody's way (they would
+			// otherwise come back on every talk and fill the openers before a live stage's lines)
+			if (Stage == FName(TEXT("done")) && Quests->HasFlag(FName(*FString::Printf(TEXT("tcq.%s.%s.done"), *TalkKey, *Def.Id.ToString()))))
 			{
-				Stage = FName(TEXT("done"));
+				continue;
 			}
 			if (Stage.IsNone() || !Has(Base + Stage.ToString() + TEXT(".1")))
 			{
 				continue;
 			}
+			// the openers are full (MaxOpeners): this quest's lines wait for the next talk, nothing is marked said
+			if (TalkOpeners.Num() >= LyudFriendsTalkImpl::MaxOpeners)
+			{
+				break;
+			}
 			const FString Said = FString::Printf(TEXT("tcq.%s.%s.%s"), *TalkKey, *Def.Id.ToString(), *Stage.ToString());
 			FString Lines = Base + Stage.ToString();
+			FName VariantSaid;
 			if (Town)
 			{
 				for (const TCHAR* Word : Words)
 				{
 					const FString Variant = Lines + TEXT(".if.") + Word;
-					const FName VariantSaid(*(Said + TEXT(".if.") + Word));
-					if (Has(Variant + TEXT(".1")) && !Quests->HasFlag(VariantSaid) && Town->NowHolds(Word))
+					const FName VariantFlag(*(Said + TEXT(".if.") + Word));
+					if (Has(Variant + TEXT(".1")) && !Quests->HasFlag(VariantFlag) && Town->NowHolds(Word))
 					{
-						Quests->SetFlag(VariantSaid);
+						VariantSaid = VariantFlag;
 						Lines = Variant;
 						break;
 					}
@@ -219,7 +227,6 @@ bool ULyudFriends::OpenTalk(int32 PersonId, bool bForce)
 			{
 				Lines += TEXT(".again");
 			}
-			Quests->SetFlag(FName(*Said));
 			for (int32 N = 1; TalkOpeners.Num() < LyudFriendsTalkImpl::MaxOpeners; ++N)
 			{
 				const FString Key = FString::Printf(TEXT("%s.%d"), *Lines, N);
@@ -228,6 +235,16 @@ bool ULyudFriends::OpenTalk(int32 PersonId, bool bForce)
 					break;
 				}
 				TalkOpeners.Add(Key);
+			}
+			// said once the last of these lines is on the page (ShowTalk): a talk cut short before it says them next time
+			const int32 Last = TalkOpeners.Num() - 1;
+			if (Last >= 0)
+			{
+				TalkOpenerFlags.Emplace(Last, FName(*Said));
+				if (!VariantSaid.IsNone())
+				{
+					TalkOpenerFlags.Emplace(Last, VariantSaid);
+				}
 			}
 		}
 	}
@@ -262,6 +279,17 @@ void ULyudFriends::ShowTalk()
 		const FString Nick = NickOf(TalkPerson);
 		Body = TalkOpeners.IsValidIndex(TalkOpener) ? LyudText::Get(TalkOpeners[TalkOpener],
 			{ FStringFormatArg(Nick.IsEmpty() ? LyudText::Get(TEXT("friends.nick.neighbour")).ToString() : Nick) }).ToString() : FString();
+		// a quest's opener lines all shown: they are said (kept with the save)
+		if (ULyudQuests* Quests = ULyudQuests::Get(this))
+		{
+			for (const TPair<int32, FName>& F : TalkOpenerFlags)
+			{
+				if (F.Key == TalkOpener)
+				{
+					Quests->SetFlag(F.Value);
+				}
+			}
+		}
 	}
 	else
 	{
@@ -553,6 +581,7 @@ void ULyudFriends::EndTalk()
 	TalkPerson = -1;
 	TalkKey.Reset();
 	TalkOpeners.Reset();
+	TalkOpenerFlags.Reset();
 	TalkEntries.Reset();
 	TalkAsked.Reset();
 	TalkSaid = FText::GetEmpty();
