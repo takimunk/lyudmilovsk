@@ -747,7 +747,9 @@ void UBirdLifeSubsystem::UpdatePlayer(float DeltaTime)
 		LyudBirdFeeds::LikeTable(Held, P.OfferLike);
 		FeedLiked = Held;
 	}
-	P.Palm = FromUE(LastPalm);
+	// the palm where it is now (a bird on it stands on the hand, not 0.1 s behind it); the hand's speed is read from the
+	// smoothed points (SetOffer)
+	P.Palm = FromUE(bOffer && !PalmNow.IsZero() ? PalmNow : LastPalm);
 	P.HandSpeed = HandSpeed;
 	// LOD and drawing follow the real camera; perception the hero's eyes (the bird near the hero thinks every frame too)
 	S.Camera = PC && PC->PlayerCameraManager ? FromUE(PC->PlayerCameraManager->GetCameraLocation()) : P.Eye;
@@ -1457,7 +1459,46 @@ void UBirdLifeSubsystem::SetOffer(FVector PalmLocation, FName Food, bool bOn)
 		OfferFood = Food;
 	}
 	bOffer = bOn;
+	if (!bOn)
+	{
+		PalmNow = FVector::ZeroVector;
+	}
 	(void)Food;
+}
+
+void UBirdLifeSubsystem::SetPalmNow(FVector PalmLocation)
+{
+	PalmNow = PalmLocation;
+	if (Sim && bOffer)
+	{
+		Sim->Player.Palm = FromUE(PalmLocation);
+		if (Sim->Approacher >= 0 && Sim->Approacher != Sim->Summoned)
+		{
+			PinPalmBody(Sim->Approacher, PalmLocation);
+		}
+	}
+}
+
+void UBirdLifeSubsystem::PinPalmBody(int32 Id, const FVector& Palm)
+{
+	if (!Sim || !Renderer || Id < 0 || Id >= (int32)Sim->Birds.size())
+	{
+		return;
+	}
+	FBird& B = Sim->Birds[Id];
+	if (B.Act != EAct::Eat)
+	{
+		return;
+	}
+	// on the hand: the sim's place and the body both, this frame (the bird life may have drawn it before the hand moved)
+	B.Pos = FromUE(Palm);
+	if (AActor* Body = Renderer->BodyOf(Id))
+	{
+		if (!Body->IsHidden())
+		{
+			Body->SetActorLocation(Palm);
+		}
+	}
 }
 
 int32 UBirdLifeSubsystem::AddFeedPile(FVector Location, FName Feed, float Handfuls)
@@ -1596,6 +1637,7 @@ bool UBirdLifeSubsystem::SummonBird(int32 Id, FVector PalmLocation)
 	if (Sim->Summoned == Id)
 	{
 		Sim->SummonPalm = Palm;
+		PinPalmBody(Id, PalmLocation);
 		return true;
 	}
 	// from far off it comes in from behind and above the hero, 45 m out, where it wasn't on screen a moment ago

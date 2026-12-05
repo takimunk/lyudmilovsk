@@ -362,6 +362,11 @@ void UBirdTameSubsystem::TellBirds(bool bOn)
 	{
 		// every frame while the palm is out: the birds read the hand's speed from the successive points
 		Life->SetOffer(BirdOfferAt.IsZero() ? OfferAt : BirdOfferAt, HeldFeed(), bOn);
+		if (bOn)
+		{
+			// a bird standing on the palm stands on the hand itself (the smoothed point above is only for the hand's speed)
+			Life->SetPalmNow(OfferAt);
+		}
 	}
 #endif
 	if (bOn != bTold)

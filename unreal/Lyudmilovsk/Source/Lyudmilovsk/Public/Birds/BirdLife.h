@@ -103,6 +103,9 @@ public:
 	/** Food held out in the hand: call every frame while it is (palm, world cm), and once with bOn false when it goes. */
 	UFUNCTION(BlueprintCallable, Category = "Birds")
 	void SetOffer(FVector PalmLocation, FName Food, bool bOn);
+	/** Where the palm is this very frame (SetOffer's point may be smoothed for the hand's speed): a bird standing on the
+	 *  palm stands here, rigidly on the hand, and its body is moved there at once (whichever subsystem ticked first). */
+	void SetPalmNow(FVector PalmLocation);
 
 	/**
 	 * A handful of feed (an item in Content/BirdsData/feeds.json) thrown on the ground at Location (cm, G): birds round about
@@ -318,6 +321,10 @@ private:
 	FRotator LastView = FRotator::ZeroRotator;
 	float TurnRate = 0.f;
 	FVector LastPalm = FVector::ZeroVector;
+	/** SetPalmNow's point (zero: none, LastPalm is used). */
+	FVector PalmNow = FVector::ZeroVector;
+	/** Puts the body of bird Id, if it stands on a palm (EAct::Eat), at Palm now. */
+	void PinPalmBody(int32 Id, const FVector& Palm);
 	double LastOfferTime = -1.0;
 	bool bOffer = false;
 	float HandSpeed = 0.f;
