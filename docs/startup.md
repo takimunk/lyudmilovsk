@@ -125,7 +125,8 @@ live for the run, so the world after Continue starts no second parse. The text t
 ### Finding 5: the text tables are read on workers (2026-12-05, not yet run)
 
 `LyudText::Prefetch` (`LyudText.cpp`) starts one `UE::Tasks` job per language, for the current language and, when that is not
-Russian, for Russian (the fallback). It runs at `EDelayedRegisterRunPhase::EndOfEngineInit` (not in commandlets), from
+Russian, for Russian (the fallback). It runs at `FCoreDelegates::OnPostEngineInit` (not in commandlets; bound at `EDelayedRegisterRunPhase::StartOfEnginePreInit`.
+`EndOfEngineInit` would be too late: a packaged game loads its default map in `GEngine->Start()`, before that phase), from
 `LyudSettings::ApplySaved` when a saved language is set, and from `Reload`. Each job owns its `FTableJob`: the folder path
 is resolved on the game thread, and the worker lists the subfolders, reads the files, parses them and merges them in the old
 order (the main table first, then each subfolder; hand-written keys win). The game thread reads the job only after its

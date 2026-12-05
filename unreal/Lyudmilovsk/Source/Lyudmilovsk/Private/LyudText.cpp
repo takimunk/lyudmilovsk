@@ -6,6 +6,7 @@
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Tasks/Task.h"
 #include "Misc/ScopeLock.h"
@@ -398,12 +399,19 @@ namespace LyudText
 namespace
 {
 	/** The engine is up: start reading the tables before the first map loads (the language from the ini or the command line, and
-	 *  Russian; a saved language set later at the first level start is started by LyudSettings::ApplySaved). */
-	FDelayedAutoRegisterHelper GPrefetchAtEngineInit(EDelayedRegisterRunPhase::EndOfEngineInit, []()
+	 *  Russian; a saved language set later at the first level start is started by LyudSettings::ApplySaved).
+	 *  OnPostEngineInit, not EDelayedRegisterRunPhase::EndOfEngineInit: a packaged game browses to its default map in
+	 *  GEngine->Start(), which FEngineLoop::Init runs after OnPostEngineInit and before EndOfEngineInit, so EndOfEngineInit
+	 *  came after the first level had already asked for its words. The binding itself is made at StartOfEnginePreInit (or at
+	 *  once when the module DLL loads later, in the editor): FCoreDelegates is not safe to touch from a static constructor. */
+	FDelayedAutoRegisterHelper GPrefetchAtEngineInit(EDelayedRegisterRunPhase::StartOfEnginePreInit, []()
 	{
-		if (IsInGameThread() && !IsRunningCommandlet())     // not for the cook
+		FCoreDelegates::OnPostEngineInit.AddLambda([]()
 		{
-			LyudText::Prefetch();
-		}
+			if (IsInGameThread() && !IsRunningCommandlet())     // not for the cook
+			{
+				LyudText::Prefetch();
+			}
+		});
 	});
 }
