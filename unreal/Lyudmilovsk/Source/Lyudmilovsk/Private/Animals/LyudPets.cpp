@@ -416,10 +416,14 @@ void ULyudPets::TickDogs(float DeltaTime, const FVector& Camera)
 			}
 		}
 		const FVector Vel = D.bOut && DeltaTime > 1e-4f ? (At - D.LastAt) / DeltaTime : FVector::ZeroVector;
+		// a jump of the clock or a teleport is not a speed; the rest is eased over a quarter of a second: a walker the town's
+		// life moves in uneven steps (a frame without a step, then a double one) read as stopping and starting every other
+		// frame, and the dog at heel stopped and went with it
+		const FVector RawVel = Vel.SizeSquared() < FMath::Square(600.0) ? Vel : FVector::ZeroVector;
+		D.Vel = D.bOut ? FMath::Lerp(D.Vel, RawVel, (double)(1.f - FMath::Exp(-DeltaTime / 0.25f))) : FVector::ZeroVector;
 		D.LastAt = At;
 		D.bOut = true;
-		// a jump of the clock or a teleport is not a speed
-		const FVector SafeVel = Vel.SizeSquared() < FMath::Square(600.0) ? Vel : FVector::ZeroVector;
+		const FVector SafeVel = D.Vel;
 		Sim->OwnerWalk(D.Animal, true, LyudPetsImpl::ToSim(Feet), LyudPetsImpl::ToSim(SafeVel), LyudPetsImpl::ToSim(Hand));
 
 		// the leash: one stretched cylinder from the hand to the collar, near the camera only

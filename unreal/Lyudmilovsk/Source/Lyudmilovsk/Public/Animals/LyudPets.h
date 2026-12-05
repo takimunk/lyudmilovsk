@@ -63,6 +63,7 @@ private:
 		int32 Animal = -1;
 		int32 Person = -1;
 		FVector LastAt = FVector::ZeroVector;
+		FVector Vel = FVector::ZeroVector;     // the owner's velocity, eased (the town's life may step them unevenly)
 		bool bOut = false;
 		double NextTalk = 0.0;
 		int32 AskedDay = -1;        // the day the owner last said no
