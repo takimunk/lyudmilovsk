@@ -125,6 +125,10 @@ struct FBirdAnimProxy : public FAnimInstanceProxy
 	uint16 RestSerial = 0;
 	const UAnimSequence* RestFold = nullptr;
 	const UAnimSequence* RestTuck = nullptr;
+	/** Looked up with the rest poses (compact indices): the wing bones the weather presses to the fold, the leg bones a bird
+	 *  afloat tucks, the torso and the bones hung on it (ApplyRestLocal runs on every standing body in the frost). */
+	TArray<int32> PressBones, TuckBones, BodyKids;
+	int32 BodyBone = INDEX_NONE;
 };
 
 UCLASS(Transient, NotBlueprintable)

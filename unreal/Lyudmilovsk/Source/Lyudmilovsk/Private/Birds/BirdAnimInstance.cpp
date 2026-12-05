@@ -268,74 +268,88 @@ void FBirdAnimProxy::RefreshRest(const FCompactPose& Pose)
 				}
 			}
 		}
+		PressBones.Reset();
+		TuckBones.Reset();
+		BodyKids.Reset();
+		auto Note = [&Bones](TArray<int32>& To, const FBoneNameBuf& Name)
+		{
+			const FCompactPoseBoneIndex B = FindBone(Bones, *Name);
+			if (B.IsValid())
+			{
+				To.Add(B.GetInt());
+			}
+		};
+		for (const TCHAR* Side : { TEXT("L"), TEXT("R") })
+		{
+			Note(PressBones, BoneName(TEXT("humerus_"), Side));
+			Note(PressBones, BoneName(TEXT("forearm_"), Side));
+			Note(PressBones, BoneName(TEXT("hand_"), Side));
+			Note(PressBones, BoneName(TEXT("primaries_"), Side));
+			for (int32 i = 1; i <= 12; ++i)
+			{
+				Note(PressBones, BoneName(TEXT("p"), i, TEXT("_"), Side));
+			}
+			for (int32 i = 1; i <= 24; ++i)
+			{
+				Note(PressBones, BoneName(TEXT("s"), i, TEXT("_"), Side));
+			}
+			for (const TCHAR* Leg : LegBones)
+			{
+				Note(TuckBones, BoneName(Leg, TEXT("_"), Side));
+			}
+		}
+		const FCompactPoseBoneIndex Body = FindBone(Bones, TEXT("body"));
+		BodyBone = Body.IsValid() ? Body.GetInt() : INDEX_NONE;
+		for (int32 I = 0; Body.IsValid() && I < NumBones; ++I)
+		{
+			if (Bones.GetParentBoneIndex(FCompactPoseBoneIndex(I)) == Body)
+			{
+				BodyKids.Add(I);
+			}
+		}
 	}
 }
 
 void FBirdAnimProxy::ApplyRestLocal(FCompactPose& Pose)
 {
 	RefreshRest(Pose);
-	const FBoneContainer& Bones = Pose.GetBoneContainer();
 	const int32 NumBones = Pose.GetNumBones();
 	const bool bFold = FoldSeq && FoldLocal.Num() == NumBones;
 	const bool bTuck = TuckSeq && TuckLocal.Num() == NumBones;
 	const float P = FMath::Clamp(Puff, 0.f, 1.f), D = FMath::Clamp(Duck, 0.f, 1.f), Sw = FMath::Clamp(Swim, 0.f, 1.f);
 	// the wings pressed to the fold (the clip's breathing and shuffles kept a little)
 	const float Tight = 0.85f * FMath::Max(P, D);
-	for (const TCHAR* Side : { TEXT("L"), TEXT("R") })
+	if (bFold && Tight > 1e-3f)
 	{
-		if (bFold && Tight > 1e-3f)
+		for (const int32 I : PressBones)
 		{
-			auto Press = [&](const FBoneNameBuf& Name)
-			{
-				const FCompactPoseBoneIndex B = FindBone(Bones, *Name);
-				if (B.IsValid())
-				{
-					const FTransform& F = FoldLocal[B.GetInt()];
-					Pose[B].SetRotation(FQuat::Slerp(Pose[B].GetRotation(), F.GetRotation(), Tight).GetNormalized());
-					Pose[B].SetTranslation(FMath::Lerp(Pose[B].GetTranslation(), F.GetTranslation(), Tight));
-				}
-			};
-			Press(BoneName(TEXT("humerus_"), Side));
-			Press(BoneName(TEXT("forearm_"), Side));
-			Press(BoneName(TEXT("hand_"), Side));
-			Press(BoneName(TEXT("primaries_"), Side));
-			for (int32 i = 1; i <= 12; ++i)
-			{
-				Press(BoneName(TEXT("p"), i, TEXT("_"), Side));
-			}
-			for (int32 i = 1; i <= 24; ++i)
-			{
-				Press(BoneName(TEXT("s"), i, TEXT("_"), Side));
-			}
+			const FCompactPoseBoneIndex B(I);
+			const FTransform& F = FoldLocal[I];
+			Pose[B].SetRotation(FQuat::Slerp(Pose[B].GetRotation(), F.GetRotation(), Tight).GetNormalized());
+			Pose[B].SetTranslation(FMath::Lerp(Pose[B].GetTranslation(), F.GetTranslation(), Tight));
 		}
-		// afloat: the legs drawn up under the belly as in the glide (they paddled in the air under the water line)
-		if (bTuck && Sw > 1e-3f)
+	}
+	// afloat: the legs drawn up under the belly as in the glide (they paddled in the air under the water line)
+	if (bTuck && Sw > 1e-3f)
+	{
+		for (const int32 I : TuckBones)
 		{
-			for (const TCHAR* Leg : LegBones)
-			{
-				const FCompactPoseBoneIndex B = FindBone(Bones, *BoneName(Leg, TEXT("_"), Side));
-				if (B.IsValid())
-				{
-					Pose[B].SetRotation(FQuat::Slerp(Pose[B].GetRotation(), TuckLocal[B.GetInt()].GetRotation(), Sw).GetNormalized());
-				}
-			}
+			const FCompactPoseBoneIndex B(I);
+			Pose[B].SetRotation(FQuat::Slerp(Pose[B].GetRotation(), TuckLocal[I].GetRotation(), Sw).GetNormalized());
 		}
 	}
 	// fluffed: the torso's skin (its body feathers) swells; the bones hung on it are scaled back, so the neck, the wings,
 	// the tail and the legs keep their size and their places
-	const FCompactPoseBoneIndex Body = FindBone(Bones, TEXT("body"));
-	if (P > 1e-3f && Body.IsValid())
+	if (P > 1e-3f && BodyBone != INDEX_NONE && BodyBone < NumBones)
 	{
 		const float S = 1.f + 0.14f * P;
+		const FCompactPoseBoneIndex Body(BodyBone);
 		Pose[Body].SetScale3D(Pose[Body].GetScale3D() * S);
-		for (int32 I = 0; I < NumBones; ++I)
+		for (const int32 I : BodyKids)
 		{
 			const FCompactPoseBoneIndex C(I);
-			if (Bones.GetParentBoneIndex(C) == Body)
-			{
-				Pose[C].SetTranslation(Pose[C].GetTranslation() / S);
-				Pose[C].SetScale3D(Pose[C].GetScale3D() / S);
-			}
+			Pose[C].SetTranslation(Pose[C].GetTranslation() / S);
+			Pose[C].SetScale3D(Pose[C].GetScale3D() / S);
 		}
 	}
 }
