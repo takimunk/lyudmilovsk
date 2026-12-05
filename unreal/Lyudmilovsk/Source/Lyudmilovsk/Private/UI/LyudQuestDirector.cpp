@@ -310,6 +310,19 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 	{
 		for (FPickup& P : Pickups)
 		{
+			// the reach was cut short before the item was stowed (the hero sat down, became a bird, was moved, a load): its
+			// callback never comes. The arm is idle (or gone) and the flag is still unset: the thing lies out again, a fresh one
+			// (the old actor may hang on in the hand), else nothing would ever offer it again and the quest would wait for good
+			if (P.bTaking && (!P.TakingReach.IsValid() || !P.TakingReach->IsBusy()))
+			{
+				P.bTaking = false;
+				P.TakingReach = nullptr;
+				if (P.Actor.IsValid())
+				{
+					P.Actor->Destroy();
+				}
+				P.Actor = nullptr;
+			}
 			if (P.bTaking)
 			{
 				continue;
@@ -383,6 +396,7 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 		const FName Item = At->Item;
 		TWeakObjectPtr<ULyudQuestDirector> Self(this);
 		At->bTaking = true;
+		At->TakingReach = Reach;
 		const bool bReaching = Reach->Take(At->Actor->MakeReachItem(), [Self, PickupId, Item]()
 		{
 			ULyudQuestDirector* Me = Self.Get();
@@ -390,11 +404,15 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 			{
 				return;
 			}
-			if (ULyudQuests* Q = ULyudQuests::Get(Me))
+			// once only: a pickup already taken (its flag set) gives nothing again
+			ULyudQuests* Q = ULyudQuests::Get(Me);
+			const FName Flag(*(TEXT("pickup.") + PickupId.ToString()));
+			const bool bFirst = !Q || !Q->HasFlag(Flag);
+			if (Q)
 			{
-				Q->SetFlag(FName(*(TEXT("pickup.") + PickupId.ToString())));
+				Q->SetFlag(Flag);
 			}
-			if (ULyudInventory* Pocket = ULyudInventory::Get(Me))
+			if (ULyudInventory* Pocket = ULyudInventory::Get(Me); Pocket && bFirst)
 			{
 				Pocket->Add(Item, 1);
 			}
@@ -403,6 +421,7 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 				if (P.Id == PickupId)
 				{
 					P.bTaking = false;
+					P.TakingReach = nullptr;
 					P.Actor = nullptr;
 				}
 			}
@@ -410,6 +429,7 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 		if (!bReaching)
 		{
 			At->bTaking = false;
+			At->TakingReach = nullptr;
 		}
 		UI->SetPrompt(this, FText::GetEmpty());
 		bPrompt = false;

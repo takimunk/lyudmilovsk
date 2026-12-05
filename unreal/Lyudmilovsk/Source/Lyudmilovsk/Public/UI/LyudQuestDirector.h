@@ -67,7 +67,9 @@ private:
 		float DropCm = 150.f;
 		float Yaw = 0.f;
 		TWeakObjectPtr<ALyudGoodsItem> Actor;
+		/** The hand is on its way to it (Reach->Take); the arm that took it, to see a reach cut short without its callback. */
 		bool bTaking = false;
+		TWeakObjectPtr<class UHeroReachComponent> TakingReach;
 	};
 
 	struct FReaction
