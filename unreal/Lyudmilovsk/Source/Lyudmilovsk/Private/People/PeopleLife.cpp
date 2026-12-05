@@ -1115,7 +1115,8 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		const LP::FSlot* Sl = P.Slot >= 0 ? &S.Slots[P.Slot] : nullptr;
 		const bool bAtSlot = P.State == LP::EState::Doing || P.State == LP::EState::Settling;
 		// the owner at his booth: the scene's ABoothOwner (window, trade)
-		if (P.Key == "owner" && Owner && Sl && Sl->Kind == "booth" && bAtSlot)
+		// (the cheap tests first: the strings are compared for the few at a slot, not for each of the town's people every frame)
+		if (Owner && Sl && bAtSlot && P.Key == "owner" && Sl->Kind == "booth")
 		{
 			bOwnerHere = true;
 			if (P.Id < Bodies.Num() && Bodies[P.Id])
@@ -1125,7 +1126,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			continue;
 		}
 		// at their own station: the scene's own actor of them sits there
-		if (Sl && Sl->Kind == "club_seat" && P.State == LP::EState::Doing && Sl->Tag == P.ClubSeat)
+		if (Sl && P.State == LP::EState::Doing && Sl->Kind == "club_seat" && Sl->Tag == P.ClubSeat)
 		{
 			if (AActor* Club = ClubSlotActors.IsValidIndex(P.Slot) ? ClubSlotActors[P.Slot].Get() : nullptr)
 			{
@@ -1143,7 +1144,11 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			PresentTrainRider(P.Id, Cam, Draw, DeltaTime);
 			continue;
 		}
-		TrainSeats.Remove(P.Id);
+		// (a seat on a train is only held while somebody rides one: no hash lookup for everybody else every frame)
+		if (TrainSeats.Num() > 0)
+		{
+			TrainSeats.Remove(P.Id);
+		}
 		// riding the cable car: on its platform waiting, or seated in a cabin (ULyudTransportSubsystem places them)
 		if (P.State == LP::EState::Riding && P.bRideExternal && Transport)
 		{
