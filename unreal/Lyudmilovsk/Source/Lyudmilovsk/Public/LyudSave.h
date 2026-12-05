@@ -191,6 +191,10 @@ public:
 	/** A level reload for a load or a new game is under way. */
 	bool IsTravelling() const { return bTravelling; }
 
+	/** A Continue or Load into this world that has not been applied yet: where its player will stand (ULyudStartupQueue builds
+	 *  near there first). False when no save is pending for World's map or it has no player. */
+	bool GetPendingPlayerLocation(const UWorld& World, FVector& Out) const;
+
 private:
 	ULyudSlotIndex* LoadIndex() const;
 	void SaveIndex(ULyudSlotIndex* Index) const;

@@ -19,6 +19,8 @@
 #include "Plants/PlantSpecies.h"
 #include "Plants/ProceduralPlant.h"
 #include "Terrain/LyudTerrain.h"
+#include "World/LyudStartupQueue.h"
+#include "HAL/PlatformTime.h"
 #include "StaticMeshResources.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -374,13 +376,18 @@ void AProceduralGrass::Scatter()
 
 	// the ground, sampled every GroundCell on a world grid and interpolated between
 	TMap<FIntPoint, FGround> Samples;
-	FCollisionQueryParams Q(SCENE_QUERY_STAT(GrassGround), false, this);
-	if (bSnapToGround)
+	Samples.Reserve((FMath::CeilToInt(Reach.GetSize().X / GroundCell) + 2) * (FMath::CeilToInt(Reach.GetSize().Y / GroundCell) + 2));
+	// ignore every plant, fallen fruit and grass actor: in a game world the list is shared by every patch built in the same
+	// frame (ULyudStartupQueue::PlantGroundQuery, the same set: each patch walked every actor three times for it before)
+	FCollisionQueryParams OwnQ(SCENE_QUERY_STAT(GrassGround), false, this);
+	const FCollisionQueryParams* SharedQ = bSnapToGround ? ULyudStartupQueue::PlantGroundQuery(this, false) : nullptr;
+	if (bSnapToGround && !SharedQ)
 	{
-		for (TActorIterator<AProceduralPlant> It(World); It; ++It) Q.AddIgnoredActor(*It);
-		for (TActorIterator<AFallenFruit> It(World); It; ++It) Q.AddIgnoredActor(*It);
-		for (TActorIterator<AProceduralGrass> It(World); It; ++It) Q.AddIgnoredActor(*It);
+		for (TActorIterator<AProceduralPlant> It(World); It; ++It) OwnQ.AddIgnoredActor(*It);
+		for (TActorIterator<AFallenFruit> It(World); It; ++It) OwnQ.AddIgnoredActor(*It);
+		for (TActorIterator<AProceduralGrass> It(World); It; ++It) OwnQ.AddIgnoredActor(*It);
 	}
+	const FCollisionQueryParams& Q = SharedQ ? *SharedQ : OwnQ;
 	auto Sample = [&](int32 Ix, int32 Iy) -> const FGround&
 	{
 		if (const FGround* Have = Samples.Find(FIntPoint(Ix, Iy)))
@@ -416,6 +423,16 @@ void AProceduralGrass::Scatter()
 	const int32 X0 = FMath::FloorToInt(Reach.Min.X / Cell), X1 = FMath::CeilToInt(Reach.Max.X / Cell);
 	const int32 Y0 = FMath::FloorToInt(Reach.Min.Y / Cell), Y1 = FMath::CeilToInt(Reach.Max.Y / Cell);
 	const int32 MaxTufts = 400000;
+	if (!Herb)
+	{
+		// at most one tuft a cell: no regrowing of the arrays through a 100k-tuft patch (they are freed at the end)
+		const int32 Cells = (int32)FMath::Min<int64>((int64)FMath::Max(X1 - X0, 0) * FMath::Max(Y1 - Y0, 0), MaxTufts);
+		const int32 FarCells = Cells / FMath::Max(FarEvery, 2) + 1;
+		Near.Reserve(Cells);
+		NearDry.Reserve(Cells);
+		Far.Reserve(FarCells);
+		FarDry.Reserve(FarCells);
+	}
 	int32 Index = 0;
 	for (int32 Cy = Y0; Cy < Y1 && Near.Num() < MaxTufts && Index < MaxTufts; Cy++)
 	{
@@ -581,9 +598,41 @@ void AProceduralGrass::BeginPlay()
 {
 	Super::BeginPlay();
 	// a herb patch is built by Tick when the player comes near: the North's ~60 patches cost nothing at load or far away
-	if (!GetHerb())
+	if (GetHerb())
 	{
-		Rebuild();
+		return;
+	}
+	// in the world's first frame a patch out of the player's sight is laid out in a later frame instead, nearest first
+	// (ULyudStartupQueue, docs/startup.md finding 2); the near ring is built now, so the ground at the spawn is never bare.
+	// The layout is the same either way: each tuft's place comes from a hash of its own cell and the patch's Seed, not from a
+	// stream of draws, and the ground traces skip the same actors
+	ULyudStartupQueue* Queue = ULyudStartupQueue::Get(this);
+	FVector Focus;
+	if (Queue && Queue->CanDefer() && Queue->GetFocus(Focus))
+	{
+		const FVector L = GetActorTransform().InverseTransformPosition(Focus);
+		const double Out = FVector2D(FMath::Max(FMath::Abs(L.X) - HalfExtent.X, 0.0), FMath::Max(FMath::Abs(L.Y) - HalfExtent.Y, 0.0)).Size();
+		const double Keep = FMath::Max((double)ULyudStartupQueue::NearRadius(), FarDistance * GetSpecies().CullScale * 1.2);
+		if (Out > Keep)
+		{
+			TWeakObjectPtr<AProceduralGrass> Self(this);
+			Queue->Defer(this, GetActorLocation(), [Self]()
+			{
+				// laid out meanwhile (a density change, a dev rebuild): nothing to do
+				AProceduralGrass* G = Self.Get();
+				if (G && G->BuiltDensity < 0.f)
+				{
+					G->Rebuild();
+				}
+			}, TEXT("grass patches"));
+			return;
+		}
+	}
+	const double T0 = FPlatformTime::Seconds();
+	Rebuild();
+	if (Queue)
+	{
+		Queue->NoteSync(TEXT("grass patches"), (FPlatformTime::Seconds() - T0) * 1e3);
 	}
 }
 
