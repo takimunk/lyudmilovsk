@@ -302,6 +302,27 @@ the way to town would otherwise jump over the places. Dev blocks land on the sou
 or go to the person. Not checked in the engine: proven with `check_quest_talk.py`, `quest_talk_reach.py`, questsim,
 `check_devdata.py`; the new lines are not voiced yet.
 
+## The promenade quests
+
+`tools/city/quest_coverage.py` lists the town places and map places no quest stage sends the player to, richest first (a
+`do` at one of the place's things, a `visit`, a `reach`/`photo`, a talk or `bring` to someone who works there; an act found
+at more than four places, like sitting or the clock, covers nothing). The promenade's barber's, dumpling bars, beer bars,
+souvenir shops and kiosk 3 at the bus stop had 14 to 17 things each and no quest. Four content-file quests
+(`tools/city/content/x_prom_quests.json`, words in `strings/x_prom_quests.json`, merged by `interiors.py`) use them. Each
+begins on a board or rack read in the place, sends the player to a second place where it fits, and ends at a staff
+counter (`needs_staff`: the barber, the cook, the bartender, the seller). Dev blocks are written by `interiors.py`.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `prom_good_news` «Стрижка за новость» | `do pu_barber_book` (the appointment book: "free to anyone who brings good news") | `do take_daily_paper` (`no_skip`); `have daily_paper` + `do pu_barber_chat` (`no_skip`); `do haircut` | a kiosk's paper rack, the barber's | 40 rubles (the haircut back) |
+| `prom_double_cream` «Двойная сметана» | `do pu_dumpling_jar` (the tips jar's note: five out of five gets double sour cream) | `do pu_dumpling_rolling` (`no_skip`); `win pu_dumpling_toss` (`no_skip`); `do pu_dumpling_chat` | a dumpling bar | 10 rubles, a portion of pelmeni |
+| `prom_recount` «Перепроверка» | `do pu_beer_league` (the league board: the fishermen want a recount) | `do pu_fish_chat` + `have dried_fish` (`no_skip`); `have dried_fish` + `do pu_beer_chat` | a fish shop (7-15, Mon-Sat), a beer bar (from 14) | 15 rubles, a Baikal |
+| `prom_postcard` «Открытка на вертушку» | `do pu_souvenir_spinner` (the rack of guests' postcards: none from Lyudmilovsk) | `have postcard` + `do xk3_stamp` (`no_skip`: the "Matches" stamp at kiosk 3 is the postmark); `have postcard` + `do pu_souvenir_chat` | kiosk 3, a souvenir shop | 10 rubles, a badge |
+
+The `no_skip` stages stop the last step (the haircut, the cook, the bartender, the seller) from jumping over the errand.
+Still uncovered after them: the hero's room (`P-HOME`, its own mechanics), the promenade board and light, the soda
+machines, the street carts, and the map places with no quest yet (`alley`, `europa_hatch`, `mayak_station`, ...).
+
 ## Townsfolk as quest people
 
 Since the town's talk (docs/town_talk.md "A talk"), any of the ~900 townsfolk can give a quest or take part in one: E on a
