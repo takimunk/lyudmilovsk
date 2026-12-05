@@ -67,7 +67,7 @@ def seabed_z(x, y):
 
 def island_height(src, x, y):
     """The island's own ground over the sea (map Z), or None off it: a low mound of sand and turf with a rocky west
-    end, flattened along the track. The Blender island (blender/railway/island.py) samples this same function."""
+    end, flattened along the track. The Blender island (island() in blender/railway/rail_kit.py) samples this same function."""
     isl = src["island"]
     dx, dy = (x - isl["x"]) / isl["rx"], (y - isl["y"]) / isl["ry"]
     r = math.hypot(dx, dy)

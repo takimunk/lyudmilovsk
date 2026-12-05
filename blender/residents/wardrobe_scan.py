@@ -7,7 +7,7 @@ asset on a default man or woman with the game rig, and writes blender/residents/
   faces, verts, tris, uv_bounds, texture (the diffuse map), alpha (the map has see-through texels),
   slots (garments: the tint slot of every face, in the mesh's face order) and slot_area;
 plus <subdir>__<name>__<slot>.png: where each slot lies on the texture (white = the slot), which
-tools/residents/atlases.py uses to turn tinted slots into grey detail. build_residents.py reads the slot list (the face
+blender/residents/atlases.py uses to turn tinted slots into grey detail. build_residents.py reads the slot list (the face
 order of a fitted asset is always the one of its .obj).
 
 Slot rules (wardrobe.py) are decided per UV island (a piece of cloth): "legs" if the island's vertices are skinned more
