@@ -1064,7 +1064,7 @@ void AAnimalLifeRenderer::DrawGift(const FWorld& World)
 			}
 			return;
 		}
-		if (!Gift)
+		if (!Gift && GiftKind != Carry)     // tried once per carry: a missing mesh is not looked up again every frame
 		{
 			// a stick and a cone: the corvids' items (/Game/Birds/Items, origin at the middle, long along X); a shell, a
 			// ball and a mitten: the item table's own look (as the vending machine's goods), that pickups are drawn with
@@ -1114,6 +1114,7 @@ void AAnimalLifeRenderer::DrawGift(const FWorld& World)
 	}
 	if (!Gift)
 	{
+		GiftKind = -1;
 		return;
 	}
 	if (!bGiftDropped)

@@ -2584,6 +2584,7 @@ namespace LyudAnimals
 		if (A.Cellar >= 0 && (A.Act != EAct::Rest || A.Speed > 0.05f))
 		{
 			A.Cellar = -1;      // out of the cellar again (it comes out where it went in)
+			A.bInCellar = false; // both marks go together: neither left over to hide (or untarget) one out in the street
 		}
 		if (FriendMove(A, Dt))
 		{
