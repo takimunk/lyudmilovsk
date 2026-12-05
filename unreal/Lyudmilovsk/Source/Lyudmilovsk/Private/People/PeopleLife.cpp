@@ -2662,7 +2662,7 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 			FLyudArmGoal& A = G.Arm[S];
 			A.Weight = 1.f;
 			A.Anchor = 0;
-			A.Offset = (At - Pelvis) / FMath::Max(BodyScale, 0.3f);
+			A.Offset = (At - Pelvis) / FMath::Max(G.Scale, 0.3f);      // (the worker multiplies it by G.Scale: 1 with no manner)
 			// palm down to set a thing down, palm up and a little in to take one from a hand or hold it out
 			A.Fingers = (Fd - FVector(0.f, 0.f, bReachPalmUp ? 0.1f : 0.35f)).GetSafeNormal();
 			A.Palm = bReachPalmUp ? FVector(0.f, 0.f, 1.f) : FVector(0.f, 0.f, -1.f);
