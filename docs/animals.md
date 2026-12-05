@@ -230,7 +230,7 @@ threshold his feet on the walk grid's edge flipped her every frame); a seat that
 and will not set off again before six. E on it again sends it home (`WalkEnd`).
 
 **A friend cat never follows.** It comes when he sits on a bench within its range (30 m at most), jumps onto his lap
-and sleeps there, purring (`Lap`, `LapUp`); F strokes it there; it hops down when he gets up, a 0.45 s leap in an arc
+and sleeps there, purring (`Lap`, `LapUp`; on his thighs, 15 cm over the seat's cushion, `AHeroCharacter::GetSeatZ`); F strokes it there; it hops down when he gets up, a 0.45 s leap in an arc
 (`FAnimal::HopLeft`, flown in `FriendMove`). One cat at a time; never onto a seat that rides. With him lying in bed
 (he still counts as seated, his body hidden) it curls up on the bed's surface beside him, 22 cm in from the edge
 (`UAnimalLifeSubsystem` reads `ULyudCityThings::IsLyingOnThing` and the hero's `GetSeatZ`).
