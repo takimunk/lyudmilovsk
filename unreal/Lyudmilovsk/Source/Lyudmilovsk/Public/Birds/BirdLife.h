@@ -454,6 +454,10 @@ private:
 	/** Per bird: its draw range in units of the usual one (eases to 8 in a murmuration), and its size on screen last frame. */
 	TArray<float> Reach;
 	TArray<float> LastPx;
+	/** Per bird: where its instance's wings are in the beat (0..1), run on by a rate that changes with the distance without a
+	 *  jump; and the frame's length smoothed (the body's beat is capped by the frame rate as TickFlight caps it). */
+	TArray<float> WingAt;
+	float FrameDt = 1.f / 60.f;
 	/** Per bird this frame: why it wasn't drawn (0 drawn, 1 gone, 2 tier, 3 claimed, 4 out of range, 5 under water). */
 	TArray<uint8> Why;
 	TArray<uint8> LastWhy;

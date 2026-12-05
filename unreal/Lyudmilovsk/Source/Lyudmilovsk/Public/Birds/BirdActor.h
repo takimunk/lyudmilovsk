@@ -127,10 +127,14 @@ public:
 	/** Perched on a branch: the toes close round it (a point on its axis, its direction, its radius; world, cm).
 	 *  bOn false lets go. The actor's origin (between the feet) should be on top of the branch. */
 	UFUNCTION(BlueprintCallable, Category = "Bird")
-	void SetGrip(bool bOn, FVector AxisPoint, FVector Direction, float Radius);
+	void SetGrip(bool bOn, FVector AxisPoint, FVector Direction, float Radius, float Amount = 1.f);
 
 	/** Where a foot bone is now (world), e.g. "toes_L", "toetip_R"; zero if there is no such bone. */
 	FVector GetBoneWorld(FName Bone) const;
+
+	/** Where something held in the bill sits (world) and the way the bill points: the mesh's "beak" socket if it has one,
+	 *  else just past the jaw bone along head-to-jaw. False without the bones. */
+	bool GetBillHold(FVector& OutAt, FVector& OutAlong) const;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Bird")
 	float ViewSweepDeg = 45.f;
@@ -185,6 +189,7 @@ private:
 	bool bGrip = false;
 	FVector GripPoint = FVector::ZeroVector, GripDir = FVector::YAxisVector;
 	float GripRadius = 1.f;
+	float GripAmount = 1.f;                      // how far the toes close (1 round the branch; less: partly, a guess)
 	float WingPoseAge = 1e3f;
 	void ApplyMorph();
 	float InFlap = 1.f, InFold = 0.f, InBank = 0.f, InPitch = 0.f;
@@ -193,6 +198,16 @@ private:
 	bool bFlightBurst = true;
 	float StateTime = 0.f;
 	FRandomStream Rng;
+	/** Eating from the palm (Eat, as long as its life eats): bouts of pecks, a look up to swallow, now and then a glance
+	 *  aside, entered with a moment looking down at the seeds. EatBeat: 0 pecking, 1 the look down before a bout, 2 the
+	 *  look up, 3 the glance. EatPause: s left of a beat that is not a peck. */
+	uint8 EatBeat = 0;
+	int32 EatPecks = 0;
+	float EatPause = 0.f;
+	bool bEatGaze = false;
+	FVector EatGaze = FVector::ZeroVector;        // the head's target then, in the actor's frame (cm)
+	void EatStart(uint8 Beat, float BlendTime);
+	void EatNext();
 
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<UAnimSequence>> Clips;
 

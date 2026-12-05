@@ -2182,8 +2182,10 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		Reach.Init(1.f, NumBirds);
 		LastPx.Init(0.f, NumBirds);
 		LastWhy.Init(0, NumBirds);
+		WingAt.SetNumZeroed(NumBirds);
 	}
 	const float Dt = FMath::Clamp(GetWorld()->GetDeltaSeconds(), 0.f, 0.25f);
+	FrameDt += (FMath::Clamp(Dt, 1.f / 240.f, 0.1f) - FrameDt) * 0.1f;
 	const bool bSteady = CVarBirdsSteady.GetValueOnGameThread() != 0;
 	const float DrawLengths = CVarBirdsDrawScale.GetValueOnGameThread();
 	const float FarDist = World.Opt.FarDist;
@@ -2257,15 +2259,22 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		{
 			const float Speed = B.Vel.Len();
 			Pitch = Speed > 0.5f ? FMath::RadiansToDegrees(FMath::Atan2(B.Vel.Z, FMath::Max(B.Vel.Len2D(), 0.1f))) * 0.6f : 0.f;
-			// wing positions through the beat; gliding, bounding and soaring species fold or spread
-			// at most 5 beats a second: four poses stepped through a real 12-16 Hz beat sampled at 30-60 fps strobed (a
-			// small bird's wings stood still, crawled or ran backwards); the species' rate is fixed, so the scaled phase
-			// runs on without a jump
+			// wing positions through the beat; gliding, bounding and soaring species fold or spread.
+			// Near, the beat a body would have (the species' rate, a little faster climbing, at most a quarter of the frame
+			// rate as TickFlight has it), so it doesn't change when a body takes over or lets go; far off, at most 5 beats a
+			// second (four poses stepped through a real 12-16 Hz beat sampled at 30-60 fps strobed: a small bird's wings
+			// stood still, crawled or ran backwards), eased between from the bodies' range to twice it. The beat runs on its
+			// own clock by that rate, so a change of rate is never a jump in the wings
 			const float Hz = S.Wingbeat > 0.f ? S.Wingbeat : FMath::Clamp(3.6f * FMath::Pow(FMath::Max(S.Mass, 0.001f), -0.32f), 2.5f, 16.f);
-			const float Beat = FMath::Frac(B.Phase * FMath::Min(1.f, 5.f / Hz));
+			const float BodyHz = FMath::Min(Hz * (1.f + 0.2f * FMath::Clamp(B.Vel.Z / 3.f, -1.f, 1.f)), 0.25f / FrameDt);
+			const float FarK = FMath::Clamp((Dist - BodyOut) / BodyOut, 0.f, 1.f);
+			float& Wing = WingAt[B.Id];
+			Wing = FMath::Frac(Wing + Dt * FMath::Lerp(BodyHz, FMath::Min(BodyHz, 5.f), FarK));
+			const float Beat = Wing;
 			const int32 Frame = Beat < 0.25f ? 0 : (Beat < 0.5f ? 1 : (Beat < 0.75f ? 2 : 1));
 			Pose = 3 + Frame;
-			const float Slow = FMath::Sin(B.Phase * 0.21f + B.Id);
+			// (B.Phase comes round at PhaseWrap: its readers turn a whole number of times over it)
+			const float Slow = FMath::Sin(B.Phase * (20.f * 2.f * PI / PhaseWrap) + B.Id);
 			if (bMurmur && World.Murmuration())
 			{
 				// banked in the flock's turns; the beats come in bouts with short glides
@@ -2592,7 +2601,7 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 	{
 		bool bGrip = false;
 		FVector Axis = FVector::ZeroVector, Dir = FVector::ForwardVector;
-		float Radius = 0.f;
+		float Radius = 0.f, Amount = 1.f;
 		if (!IsAirborne(B.Act) && Bird->GetState() != EBirdState::Takeoff)
 		{
 			const FVector Feet = DrawPos(World, B);
@@ -2619,8 +2628,24 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 				Axis = Feet - FVector(0.0, 0.0, Radius);
 				bGrip = true;
 			}
+			if (!bGrip && B.Act != EAct::Eat && B.Act != EAct::Approach && B.Site >= 0 && B.Site < (int32)World.Sites.size() && (B.Pos - B.Spot).Len() < 0.1f)
+			{
+				// a bird the perch check never looked at (it sat down out of view, or before the check ran): on a tree's or a
+				// bush's spot above the ground the toes half closed round a twig the size of the usual one, across the way it
+				// faces (they stood spread flat in the air); on the ground, a roof or the water they stay open
+				const EHabitat K = World.Sites[B.Site].Kind;
+				const bool bTree = K == EHabitat::Broadleaf || K == EHabitat::Conifer || K == EHabitat::Garden;
+				if (bTree && B.Pos.Z - World.GroundZ(B.Pos.X, B.Pos.Y) > 0.3f)
+				{
+					Radius = 1.2f;
+					Dir = FRotator(0.f, FMath::RadiansToDegrees(B.Yaw) + 90.f, 0.f).Vector();
+					Axis = Feet - FVector(0.0, 0.0, Radius);
+					Amount = 0.55f;
+					bGrip = true;
+				}
+			}
 		}
-		Bird->SetGrip(bGrip, Axis, Dir, Radius);
+		Bird->SetGrip(bGrip, Axis, Dir, Radius, Amount);
 	}
 	Bird->SetVelocity(ToUE(B.Vel));
 	Bird->SetGroundPhase(B.Phase);

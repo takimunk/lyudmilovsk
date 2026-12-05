@@ -705,7 +705,11 @@ namespace LyudBirds
 		{
 			if (B.Site == F.Site && !B.bGone && B.Act != EAct::Claimed && B.Act != EAct::Approach && B.Act != EAct::Eat)
 			{
-				Flush(B, Sites[F.Site].A + V3(0.f, 0.f, -1.f), -1);
+				// each goes up after its own moment (they all lifted off the tray in the same frame)
+				B.Alert = std::max(B.Alert, 1.2f);
+				B.FlyFrom = Sites[F.Site].A + V3(0.f, 0.f, -1.f);
+				B.Target = -1;
+				B.Delay = 0.05f + Rand(B.Rng) * 0.3f;
 			}
 		}
 	}
@@ -1720,6 +1724,34 @@ namespace LyudBirds
 			Away = V3(std::cos(B.Yaw), std::sin(B.Yaw), 0.f);
 		}
 		Away = Away.Norm();
+		// the way it springs off: straight away unless a wall or a roof stands there (it flew into the house it sat
+		// against, the hero coming up from the street); then the clearer of the ways half or fully to the side, still
+		// away from him. Nothing clear (in a tree's crown everything round is canopy): away, and steeper up
+		V3 Out = Away;
+		bool bOutClear = true;
+		{
+			const auto Clear = [&](const V3& D)
+			{
+				const float Over = B.Pos.Z + 0.3f;
+				return TopZ(B.Pos.X + D.X * 2.f, B.Pos.Y + D.Y * 2.f) <= Over && TopZ(B.Pos.X + D.X * 4.f, B.Pos.Y + D.Y * 4.f) <= Over + 1.f;
+			};
+			if (!Clear(Away))
+			{
+				bOutClear = false;
+				const float Side = Rand(B.Rng) < 0.5f ? 1.f : -1.f;
+				const float Turns[4] = { 0.785f * Side, -0.785f * Side, 1.571f * Side, -1.571f * Side };
+				for (const float T : Turns)
+				{
+					const V3 D(Away.X * std::cos(T) - Away.Y * std::sin(T), Away.X * std::sin(T) + Away.Y * std::cos(T), 0.f);
+					if (Clear(D))
+					{
+						Out = D;
+						bOutClear = true;
+						break;
+					}
+				}
+			}
+		}
 		int Cover = -1;
 		if (IsSmall(S) && !IsAerial(S))
 		{
@@ -1755,8 +1787,8 @@ namespace LyudBirds
 		else
 		{
 			const float Dist = (S.Length > 0.3f ? 80.f : 40.f) + Rand(B.Rng) * 80.f;
-			const float Turn = (Rand(B.Rng) - 0.5f) * 0.8f;
-			const V3 Dir(Away.X * std::cos(Turn) - Away.Y * std::sin(Turn), Away.X * std::sin(Turn) + Away.Y * std::cos(Turn), 0.f);
+			const float Turn = (Rand(B.Rng) - 0.5f) * (Out.Dot(Away) > 0.9f ? 0.8f : 0.f);   // (turned aside by a wall: no further toward him)
+			const V3 Dir(Out.X * std::cos(Turn) - Out.Y * std::sin(Turn), Out.X * std::sin(Turn) + Out.Y * std::cos(Turn), 0.f);
 			B.Spot = B.Pos + Dir * Dist;
 			B.Spot.Z = std::max(TopZ(B.Spot.X, B.Spot.Y), SeaZ) + S.FlightClearance + 6.f;
 			B.Site = -1;
@@ -1765,9 +1797,9 @@ namespace LyudBirds
 		SetAct(B, EAct::Flee, 0.f);
 		if (!bWasAir)
 		{
-			B.Vel = Away * (S.Cruise * 0.5f) + V3(0.f, 0.f, 3.5f);
+			B.Vel = Out * (S.Cruise * 0.5f) + V3(0.f, 0.f, bOutClear ? 3.5f : 5.f);
 		}
-		B.Yaw = std::atan2(Away.Y, Away.X);
+		B.Yaw = std::atan2(Out.Y, Out.X);
 		B.Target = Cause;
 		B.bLook = false;
 		B.bWatching = false;
@@ -3493,7 +3525,7 @@ namespace LyudBirds
 	void FWorld::Move(FBird& B, float Dt)
 	{
 		const FSpecies& S = SpeciesTable()[B.Species];
-		B.Phase += Dt * (IsAirborne(B.Act) ? WingbeatHz(S) : 2.f);
+		AdvancePhase(B.Phase, Dt * (IsAirborne(B.Act) ? WingbeatHz(S) : 2.f));
 		switch (B.Act)
 		{
 		case EAct::Forage:
@@ -3607,7 +3639,7 @@ namespace LyudBirds
 			}
 			else if (B.Act == EAct::Hawk)
 			{
-				Speed = S.Cruise * (0.8f + 0.4f * std::sin(B.Phase * 0.07f));
+				Speed = S.Cruise * (0.8f + 0.4f * std::sin(B.Phase * (7.f * 6.2831853f / PhaseWrap)));
 				bLanding = false;
 			}
 			else if (B.Act == EAct::Soar)
@@ -3819,8 +3851,9 @@ namespace LyudBirds
 			{
 				SetAct(B, EAct::Fly, 0.f);
 			}
-			if (B.Act == EAct::Fly && bLanding && Dist < 4.f)
+			if ((B.Act == EAct::Fly || (B.Act == EAct::Flee && B.Site >= 0)) && bLanding && Dist < 4.f)
 			{
+				// (a dive into cover comes in to land too: it went from flapping flat out to sitting in one frame)
 				SetAct(B, EAct::Land, 0.f);
 			}
 			if (bLanding && Dist < std::max(0.08f, Speed * Dt * 1.2f))
