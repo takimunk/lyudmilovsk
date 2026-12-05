@@ -237,11 +237,10 @@ void ULyudHandOff::Tick(float DeltaTime)
 
 void ULyudHandOff::TickNpcGives(FGive& G, AHeroCharacter* Hero, float DeltaTime)
 {
-	using namespace LyudHandOffImpl;
 	AActor* Body = G.Body.Get();
 	ANpcBody* Npc = Cast<ANpcBody>(Body);
 	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
-	const bool bShown = Body && !Body->IsHidden() && FVector::Dist2D(Body->GetActorLocation(), Hero->GetActorLocation()) < NearCm;
+	const bool bShown = Body && !Body->IsHidden() && FVector::Dist2D(Body->GetActorLocation(), Hero->GetActorLocation()) < LyudHandOffImpl::NearCm;
 	if (!Reach || (!bShown && G.Phase < 2))
 	{
 		EndFront();
@@ -252,16 +251,16 @@ void ULyudHandOff::TickNpcGives(FGive& G, AHeroCharacter* Hero, float DeltaTime)
 		G.Waited += DeltaTime;
 		if (Reach->IsBusy() || Hero->IsHandTaken())
 		{
-			if (G.Waited > WaitFor)
+			if (G.Waited > LyudHandOffImpl::WaitFor)
 			{
 				EndFront();
 			}
 			return;
 		}
-		USkeletalMeshComponent* Skel = SkelOf(Body);
-		const FName Hand = HandOf(Body);
+		USkeletalMeshComponent* Skel = LyudHandOffImpl::SkelOf(Body);
+		const FName Hand = LyudHandOffImpl::HandOf(Body);
 		FVector At, Out;
-		if (!PalmOf(Skel, Hand, Npc ? Npc->GetBodyScale() : 1.f, At, Out))
+		if (!LyudHandOffImpl::PalmOf(Skel, Hand, Npc ? Npc->GetBodyScale() : 1.f, At, Out))
 		{
 			EndFront();
 			return;
@@ -272,13 +271,13 @@ void ULyudHandOff::TickNpcGives(FGive& G, AHeroCharacter* Hero, float DeltaTime)
 			EndFront();
 			return;
 		}
-		SitOnPalm(Prop, At, Out);
+		LyudHandOffImpl::SitOnPalm(Prop, At, Out);
 		Prop->AttachToComponent(Skel, FAttachmentTransformRules::KeepWorldTransform, Hand);
 		G.Prop = Prop;
 		if (Npc)
 		{
-			Npc->ReachToward(Hero->GetActorLocation(), NpcHoldOut);
-			Npc->GripReach(NpcHoldOut);
+			Npc->ReachToward(Hero->GetActorLocation(), LyudHandOffImpl::NpcHoldOut);
+			Npc->GripReach(LyudHandOffImpl::NpcHoldOut);
 		}
 		G.Phase = 1;
 		G.T = 0.f;
@@ -293,13 +292,13 @@ void ULyudHandOff::TickNpcGives(FGive& G, AHeroCharacter* Hero, float DeltaTime)
 			EndFront();
 			return;
 		}
-		if (G.T < NpcHandOut)
+		if (G.T < LyudHandOffImpl::NpcHandOut)
 		{
 			return;
 		}
 		TWeakObjectPtr<ULyudHandOff> Self = this;
 		const FVector At = Prop->GetActorLocation();
-		if (!Reach->Take(ReachItemOf(Prop, Hero->GetActorLocation()), [Self, At]
+		if (!Reach->Take(LyudHandOffImpl::ReachItemOf(Prop, Hero->GetActorLocation()), [Self, At]
 			{
 				if (ULyudSoundscapeSubsystem* S = Self.IsValid() ? ULyudSoundscapeSubsystem::Get(Self.Get()) : nullptr)
 				{
@@ -331,7 +330,6 @@ void ULyudHandOff::TickNpcGives(FGive& G, AHeroCharacter* Hero, float DeltaTime)
 
 void ULyudHandOff::TickHeroGives(FGive& G, AHeroCharacter* Hero, float DeltaTime)
 {
-	using namespace LyudHandOffImpl;
 	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
 	if (!Reach)
 	{
@@ -349,10 +347,10 @@ void ULyudHandOff::TickHeroGives(FGive& G, AHeroCharacter* Hero, float DeltaTime
 			G.Body = Talk ? const_cast<AActor*>(Talk->TalkingTo()) : nullptr;
 		}
 		AActor* Body = G.Body.Get();
-		const bool bShown = Body && !Body->IsHidden() && FVector::Dist2D(Body->GetActorLocation(), Hero->GetActorLocation()) < NearCm;
+		const bool bShown = Body && !Body->IsHidden() && FVector::Dist2D(Body->GetActorLocation(), Hero->GetActorLocation()) < LyudHandOffImpl::NearCm;
 		if (!bShown || Reach->IsBusy() || Hero->IsHandTaken())
 		{
-			if (G.Waited > (Body ? WaitFor : 1.5f))
+			if (G.Waited > (Body ? LyudHandOffImpl::WaitFor : 1.5f))
 			{
 				EndFront();
 			}
@@ -378,21 +376,31 @@ void ULyudHandOff::TickHeroGives(FGive& G, AHeroCharacter* Hero, float DeltaTime
 			EndFront();
 			return;
 		}
-		Reach->SetHold(OfferPose(), this, EHeroHoldPriority::Offer);
-		if (!Prop && Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.6f)
+		Reach->SetHold(LyudHandOffImpl::OfferPose(), this, EHeroHoldPriority::Offer);
+		if (!Prop && Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.9f)
 		{
-			Prop = SpawnProp(G.Item, Reach->HoldPalm());
+			// on the palm as it is drawn this frame (the hold's target is where it is going, not quite there yet: the thing
+			// would hang off the fingers), else where the hold puts it
+			static const FName HeroHand(TEXT("hand_r"));
+			FVector At = Reach->HoldPalm(), Out = Reach->HoldNormal();
+			FVector BoneAt, BoneOut;
+			if (LyudHandOffImpl::PalmOf(Hero->GetMesh(), HeroHand, 1.f, BoneAt, BoneOut) && (BoneOut | Out) > 0.5)
+			{
+				At = BoneAt;
+				Out = BoneOut;
+			}
+			Prop = SpawnProp(G.Item, At);
 			if (!Prop)
 			{
 				EndFront();
 				return;
 			}
-			SitOnPalm(Prop, Reach->HoldPalm(), Reach->HoldNormal());
+			LyudHandOffImpl::SitOnPalm(Prop, At, Out);
 			Prop->AttachToComponent(Hero->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));
 			G.Prop = Prop;
 			if (Npc)
 			{
-				Npc->ReachToward(Hero->GetActorLocation(), HeroHoldOut + PassTime + KeepFor);
+				Npc->ReachToward(Hero->GetActorLocation(), LyudHandOffImpl::HeroHoldOut + LyudHandOffImpl::PassTime + LyudHandOffImpl::KeepFor);
 			}
 			G.T = 0.f;
 		}
@@ -404,7 +412,7 @@ void ULyudHandOff::TickHeroGives(FGive& G, AHeroCharacter* Hero, float DeltaTime
 			}
 			return;
 		}
-		if (G.T < HeroHoldOut)
+		if (G.T < LyudHandOffImpl::HeroHoldOut)
 		{
 			return;
 		}
@@ -420,10 +428,10 @@ void ULyudHandOff::TickHeroGives(FGive& G, AHeroCharacter* Hero, float DeltaTime
 		EndFront();
 		return;
 	}
-	USkeletalMeshComponent* Skel = SkelOf(Body);
-	const FName Hand = HandOf(Body);
+	USkeletalMeshComponent* Skel = LyudHandOffImpl::SkelOf(Body);
+	const FName Hand = LyudHandOffImpl::HandOf(Body);
 	FVector At, Out;
-	const bool bPalm = PalmOf(Skel, Hand, Npc ? Npc->GetBodyScale() : 1.f, At, Out);
+	const bool bPalm = LyudHandOffImpl::PalmOf(Skel, Hand, Npc ? Npc->GetBodyScale() : 1.f, At, Out);
 	if (G.Phase == 2)
 	{
 		// from his palm onto theirs
@@ -432,15 +440,15 @@ void ULyudHandOff::TickHeroGives(FGive& G, AHeroCharacter* Hero, float DeltaTime
 			EndFront();
 			return;
 		}
-		const float A = FMath::SmoothStep(0.f, 1.f, FMath::Min(G.T / PassTime, 1.f));
+		const float A = FMath::SmoothStep(0.f, 1.f, FMath::Min(G.T / LyudHandOffImpl::PassTime, 1.f));
 		Prop->SetActorLocation(FMath::Lerp(G.From, At + Out * 2.f, A));
 		if (A >= 1.f)
 		{
-			SitOnPalm(Prop, At, Out);
+			LyudHandOffImpl::SitOnPalm(Prop, At, Out);
 			Prop->AttachToComponent(Skel, FAttachmentTransformRules::KeepWorldTransform, Hand);
 			if (Npc)
 			{
-				Npc->GripReach(KeepFor);
+				Npc->GripReach(LyudHandOffImpl::KeepFor);
 			}
 			G.Phase = 3;
 			G.T = 0.f;
@@ -448,7 +456,7 @@ void ULyudHandOff::TickHeroGives(FGive& G, AHeroCharacter* Hero, float DeltaTime
 		return;
 	}
 	// in their hand for a moment, then gone (put away)
-	if (G.T >= KeepFor)
+	if (G.T >= LyudHandOffImpl::KeepFor)
 	{
 		EndFront();
 	}
@@ -456,7 +464,6 @@ void ULyudHandOff::TickHeroGives(FGive& G, AHeroCharacter* Hero, float DeltaTime
 
 void ULyudHandOff::TickCoins(float DeltaTime)
 {
-	using namespace LyudHandOffImpl;
 	if (bCoinsPending)
 	{
 		CoinsIn -= DeltaTime;
@@ -518,7 +525,7 @@ void ULyudHandOff::TickCoins(float DeltaTime)
 					}
 					Coins.Add(Coin);
 				}
-				CoinsLeft = CoinsStay;
+				CoinsLeft = LyudHandOffImpl::CoinsStay;
 			}
 		}
 	}

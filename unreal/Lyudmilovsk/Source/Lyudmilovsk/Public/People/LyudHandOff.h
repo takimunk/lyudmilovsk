@@ -35,7 +35,7 @@ public:
 	/** The hero gives Item to Body; null: whoever he is talking to now (UNpcDialogueSubsystem::TalkingTo), looked up a moment later. */
 	void HeroGives(AActor* Body, FName Item);
 	/** Coins (up to 3 shown) put on the counter at Where by Server's hand, a moment after he paid. */
-	void ShowChange(AActor* Server, const FVector& Where, int32 Coins);
+	void ShowChange(AActor* Server, const FVector& Where, int32 Count);
 
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(ULyudHandOff, STATGROUP_Tickables); }

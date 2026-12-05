@@ -9,6 +9,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
+#include "People/LyudHandOff.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
 #include "UI/LyudGameScreen.h"
@@ -285,6 +286,14 @@ void ULyudCounterService::TickShop(AHeroCharacter* Hero, float DeltaTime)
 			if (AActor* Body = ServerBody.Get())
 			{
 				Life->ReactManner(Server, TEXT("point"), 1.5f);
+				// the change put on the counter beside what he bought (the side spot), for a moment (ULyudHandOff)
+				const int32 Note = LyudCounter::PayWith(Spent, RublesAtOpen);
+				FVector CoinsAt;
+				ULyudHandOff* HandOff = ULyudHandOff::Get(this);
+				if (HandOff && Note > Spent && HandoverPointFrom(Body, 3, CoinsAt))
+				{
+					HandOff->ShowChange(Body, CoinsAt, Note - Spent);
+				}
 				if (ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this))
 				{
 					Talk->SayEvent(Body, TEXT("counter_give"), Server);
