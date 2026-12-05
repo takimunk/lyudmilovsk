@@ -2840,6 +2840,10 @@ static FAutoConsoleCommandWithWorldAndArgs GBirdsViewFromCmd(TEXT("lyud.Birds.Vi
 			FActorSpawnParameters P;
 			P.ObjectFlags |= RF_Transient;
 			Cam = World->SpawnActor<ACameraActor>(At, Rot, P);
+			if (!Cam.IsValid())
+			{
+				return;
+			}
 		}
 		Cam->SetActorLocationAndRotation(At, Rot);
 		Cam->GetCameraComponent()->SetFieldOfView(Args.Num() > 5 ? FCString::Atof(*Args[5]) : 60.f);

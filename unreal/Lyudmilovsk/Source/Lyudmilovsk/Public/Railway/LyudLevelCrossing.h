@@ -49,6 +49,8 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> LampsB;
 	UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> Glows;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Bell;
+	/** The volume last sent to Bell (sent again only when the listener's outdoors moves it). */
+	float BellVolume = -1.f;
 	UPROPERTY(Transient) TObjectPtr<class USoundAttenuation> BellAtten;
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<UMaterialInterface>> Mats;
 	TArray<FQuat> ArmUp, ArmDown;

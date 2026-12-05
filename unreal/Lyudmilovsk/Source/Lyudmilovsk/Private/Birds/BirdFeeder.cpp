@@ -829,7 +829,8 @@ static FAutoConsoleCommandWithWorldAndArgs GFeederCamCmd(TEXT("lyud.Feeder.Cam")
 		const float Round = Args.Num() > 3 ? FCString::Atof(*Args[3]) : 40.f;
 		const FVector Tray = A->TrayLocation() + FVector(0.f, 0.f, 4.f);
 		const FVector At = Tray + FRotator(0.f, A->GetActorRotation().Yaw + Round, 0.f).Vector() * Dist + FVector(0.f, 0.f, Up);
-		if (!GFeederCamera.IsValid())
+		// one per world: a camera left in another world (the editor's, another PIE client's) is not looked through from this one
+		if (!GFeederCamera.IsValid() || GFeederCamera->GetWorld() != World)
 		{
 			FActorSpawnParameters P;
 			P.ObjectFlags |= RF_Transient;

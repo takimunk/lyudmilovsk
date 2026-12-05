@@ -123,8 +123,8 @@ void UAnimalCollarComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 		JingleCooldown = 1.f;           // it settles quietly
 
 	}
-	// not on screen, or a hitch (a long frame can't be integrated sensibly): keep it hanging with the neck
-	if (!Body->WasRecentlyRendered(0.25f) || DeltaTime > 0.1f)
+	// not on screen, far off, or a hitch (a long frame can't be integrated sensibly): keep it hanging with the neck
+	if (bFar || !Body->WasRecentlyRendered(0.25f) || DeltaTime > 0.1f)
 	{
 		Com = NewPivot - FVector(0, 0, Length);
 		Pivot = NewPivot;

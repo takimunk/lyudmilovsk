@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Plants/GameCalendar.h"
+#include "UI/LyudUIText.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
@@ -196,10 +197,11 @@ TSharedRef<SWidget> SAtonDesktop::MakeMenuBar()
 					SNew(STextBlock)
 					.Font(AtonStyle::Font(14))
 					.ColorAndOpacity(AtonStyle::InkSoft)
-					.Text_Lambda([this]
+					.Text_Lambda([this, Words = MakeShared<LyudUIText::FKeyedText>()]
 					{
+						// asked every frame the desktop is up: looked up only when the front window or the language changes
 						const FAtonAppInfo* Info = AtonApps::Find(FrontApp());
-						return Info ? Info->Title() : FText::GetEmpty();
+						return Info && Info->TitleKey ? Words->Get(Info->TitleKey) : FText::GetEmpty();
 					})
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Fill).Padding(0, 0, 14, 0)

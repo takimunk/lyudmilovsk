@@ -338,6 +338,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> KitchenLoop;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> SizzleLoop;
 	UPROPERTY(Transient) TArray<TObjectPtr<USceneComponent>> SoundSpots;
+	/** The hero is within the loops' reach of a sound spot (90 m in, 100 m out): the room's loops play only then. */
+	bool bLoopsNear = false;
 	FVector BellAt;
 	void TickKitchen(float DeltaTime);
 	void ReleaseCook();

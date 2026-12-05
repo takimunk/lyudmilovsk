@@ -460,13 +460,14 @@ bool UHeroBikeComponent::GroundAt(const FVector& At, float& OutZ, bool& bOutLoos
 	OutZ = (float)Hit.ImpactPoint.Z;
 	// the town's landscape is earth, grass and gravel; paths, roads, floors and decks are hard
 	const UPrimitiveComponent* C = Hit.GetComponent();
-	// the class's name is looked at once per class, not made into a string on every trace
-	static const UClass* LastClass = nullptr;
+	// the class's name is looked at once per class, not made into a string on every trace (weak: a collected Blueprint
+	// class's address can be reused by another class, which a raw pointer would take for the old one)
+	static TWeakObjectPtr<const UClass> LastClass;
 	static bool bLastLoose = false;
-	if (C && C->GetClass() != LastClass)
+	if (C && C->GetClass() != LastClass.Get())
 	{
 		LastClass = C->GetClass();
-		bLastLoose = LastClass->GetName().Contains(TEXT("Landscape"));
+		bLastLoose = C->GetClass()->GetName().Contains(TEXT("Landscape"));
 	}
 	bOutLoose = C && bLastLoose;
 	return true;

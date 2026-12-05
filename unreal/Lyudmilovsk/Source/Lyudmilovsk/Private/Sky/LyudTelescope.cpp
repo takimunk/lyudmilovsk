@@ -97,6 +97,10 @@ struct FLyudEyepieceView
 	FText Hint;
 	FText Power;
 	FText Keys;
+	/** What Hint and Power were made for (the hint's index, the eyepiece's power, the language): made again only on a change. */
+	int32 HintFor = -1;
+	int32 PowerFor = -1;
+	const FString* HintLanguage = nullptr;
 };
 
 namespace LyudScopeImpl
@@ -1174,8 +1178,21 @@ void ULyudTelescope::UpdateSkyView()
 	static const TCHAR* Hints[5] = { TEXT(""), TEXT("scope.hint.focus"), TEXT("scope.hint.power"), TEXT("scope.hint.bright"), TEXT("scope.hint.cloud") };
 	const int32 Hint = Target.Sight == Sc::ESight::Num || Target.Hint == 2 ? FMath::Clamp(Target.Hint, 0, 4) : 0;
 	const bool bPowerLeft = EyepieceIndex < MaxEyepiece;
-	View->Hint = Hint == 0 || (Hint == 2 && !bPowerLeft) ? FText::GetEmpty() : LyudText::Get(Hints[Hint]);
-	View->Power = FText::FromString(FString::Printf(TEXT("×%d"), Sc::Eyepiece(EyepieceIndex).Power));
+	// every frame at the eyepiece: the words are looked up and printed only when they change
+	const int32 HintNow = Hint == 0 || (Hint == 2 && !bPowerLeft) ? 0 : Hint;
+	const FString* Lang = &LyudText::Language();
+	if (HintNow != View->HintFor || Lang != View->HintLanguage)
+	{
+		View->HintFor = HintNow;
+		View->HintLanguage = Lang;
+		View->Hint = HintNow == 0 ? FText::GetEmpty() : LyudText::Get(Hints[HintNow]);
+	}
+	const int32 PowerNow = Sc::Eyepiece(EyepieceIndex).Power;
+	if (PowerNow != View->PowerFor)
+	{
+		View->PowerFor = PowerNow;
+		View->Power = FText::FromString(FString::Printf(TEXT("×%d"), PowerNow));
+	}
 }
 
 void ULyudTelescope::UpdateBirds(float DeltaTime)

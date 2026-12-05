@@ -131,6 +131,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Wash;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Rigging;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Creak;
+	/** The volume and pitch last sent to Hum, Wash, Rigging and Creak (UpdateSounds sends them only when they move). */
+	float SentLoop[4][2] = { { -1.f, -1.f }, { -1.f, -1.f }, { -1.f, -1.f }, { -1.f, -1.f } };
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<USoundBase>> Sounds;
 	UPROPERTY(Transient) TObjectPtr<USoundAttenuation> DeckAtten;
 	UPROPERTY(Transient) TObjectPtr<USoundAttenuation> HornAtten;

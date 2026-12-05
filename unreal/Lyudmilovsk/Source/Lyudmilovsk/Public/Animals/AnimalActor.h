@@ -70,7 +70,13 @@ public:
 	void Vocalize(FName Sound);
 
 	UFUNCTION(BlueprintPure, Category = "Animal")
-	bool IsCat() const { return Breed == TEXT("Cat"); }
+	bool IsCat() const
+	{
+		// made once: an FName against text is a case-blind string compare, on each of the few calls per body a frame; two
+		// names compare as numbers
+		static const FName CatBreed(TEXT("Cat"));
+		return Breed == CatBreed;
+	}
 
 	/** Where its life has it this frame (the renderer, every frame): with lyud.Anim.Smooth the body follows through
 	 *  springs (LyudMotion.h): the height and the lie on the slope ease (a kerb, bumpy ground), far off (bFar: its life
@@ -81,6 +87,10 @@ public:
 	/** Far off the pose is worked out less often (the townsfolk's update rate, scaled to its size): after the mesh or
 	 *  Size changes. */
 	void FitAnimRate();
+	/** Far off (the renderer: past 50 m) the tick that eases the tail, the jaw, the ears, the look and the eyes runs 20
+	 *  times a second, the rate the engine works the pose out at there (FitAnimRate: every third frame at 60 Hz); its
+	 *  easing takes the time since its last tick. Near: every frame. A collar's tag stops swinging and just hangs. */
+	void SetFarTick(bool bFar);
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;

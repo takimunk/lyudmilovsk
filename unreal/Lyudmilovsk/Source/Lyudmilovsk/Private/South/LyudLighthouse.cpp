@@ -95,25 +95,43 @@ namespace LyudLighthouseLocal
 	}
 
 	/** Of the lighthouse's spots in reach the nearest has the prompt (as the coast's seats do). */
-	uint64 LhGFrame = 0;
-	float LhGBestDist = 0.f;
-	TWeakObjectPtr<const AActor> LhGBest;
-	TWeakObjectPtr<const AActor> LhGWinner;
+	/** Kept per world: two worlds ticking in one frame (PIE clients) must not take each other's nearest spot. */
+	struct FLhClaim
+	{
+		uint64 Frame = 0;
+		float BestDist = 0.f;
+		TWeakObjectPtr<const AActor> Best;
+		TWeakObjectPtr<const AActor> Winner;
+	};
+	TMap<TWeakObjectPtr<const UWorld>, FLhClaim> LhGClaims;
 
 	bool LhClaimNearest(const AActor* Spot, float Dist)
 	{
-		if (LhGFrame != GFrameCounter)
+		const UWorld* World = Spot ? Spot->GetWorld() : nullptr;
+		if (!LhGClaims.Contains(World))
 		{
-			LhGWinner = LhGFrame + 1 == GFrameCounter ? LhGBest : nullptr;
-			LhGBest = nullptr;
-			LhGFrame = GFrameCounter;
+			// a world gone (PIE ended, map changed) leaves no entry behind
+			for (auto It = LhGClaims.CreateIterator(); It; ++It)
+			{
+				if (!It->Key.IsValid())
+				{
+					It.RemoveCurrent();
+				}
+			}
 		}
-		if (!LhGBest.IsValid() || Dist < LhGBestDist)
+		FLhClaim& C = LhGClaims.FindOrAdd(World);
+		if (C.Frame != GFrameCounter)
 		{
-			LhGBest = Spot;
-			LhGBestDist = Dist;
+			C.Winner = C.Frame + 1 == GFrameCounter ? C.Best : nullptr;
+			C.Best = nullptr;
+			C.Frame = GFrameCounter;
 		}
-		return LhGWinner.Get() == Spot;
+		if (!C.Best.IsValid() || Dist < C.BestDist)
+		{
+			C.Best = Spot;
+			C.BestDist = Dist;
+		}
+		return C.Winner.Get() == Spot;
 	}
 
 	/** How near the hero's feet are to a spot (in plan, cm) and whether at its level. */
