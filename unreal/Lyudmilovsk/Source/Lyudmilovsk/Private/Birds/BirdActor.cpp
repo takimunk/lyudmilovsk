@@ -213,8 +213,9 @@ void ABirdActor::SetState(EBirdState NewState, float BlendTime)
 void ABirdActor::LandThen(EBirdState Next)
 {
 	UBirdAnimInstance* A = Anim();
-	// (a one-shot after the settle would come back to itself: Resume stays what it is over one-shot to one-shot)
-	if (State != EBirdState::Land || IsOneShot(Next) || !A)
+	// (a one-shot after the settle, a peck, comes round again until its life says otherwise: Resume stays what it is from
+	// one one-shot to the next)
+	if (State != EBirdState::Land || !A)
 	{
 		SetState(Next);
 		return;

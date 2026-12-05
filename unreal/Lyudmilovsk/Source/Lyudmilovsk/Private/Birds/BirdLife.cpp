@@ -2510,7 +2510,16 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 			Bird->SetState(Want);
 		}
 	}
-	if (B.Act == EAct::Land && Bird->GetState() == EBirdState::Land)
+	if (B.Act == EAct::Approach)
+	{
+		// the last metres to the hand are a landing too (it flapped on into the palm and stood there pecking)
+		const float Left = (B.Spot - B.Pos).Len();
+		if (Left < 4.f && Bird->GetState() != EBirdState::Land)
+		{
+			Bird->SetState(EBirdState::Land);
+		}
+	}
+	if ((B.Act == EAct::Land || B.Act == EAct::Approach) && Bird->GetState() == EBirdState::Land)
 	{
 		Bird->SetLandingDistance((B.Spot - B.Pos).Len());
 	}
