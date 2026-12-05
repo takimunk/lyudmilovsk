@@ -2814,6 +2814,9 @@ namespace LyudAnimals
 				if (A.PathI >= (int)A.Path.size())
 				{
 					A.Path.clear();
+					// (a flight, a chase or a game runs flat out to its end, with no slowing for the last metres: it pulls up
+					// past it below instead of being cut to a walk's crawl in one step, from up to 8 m/s)
+					const bool bFlatOut = A.Act == EAct::Flee || A.Act == EAct::Chase || A.Act == EAct::Play;
 					if (A.Act == EAct::Flee)
 					{
 						A.Goal = EGoal::None;
@@ -2854,7 +2857,7 @@ namespace LyudAnimals
 					{
 						Arrive(A);
 					}
-					A.Speed = std::min(A.Speed, 0.3f);
+					A.Speed = bFlatOut ? A.Speed : std::min(A.Speed, 0.3f);
 					bGo = false;
 				}
 			}
@@ -2995,7 +2998,8 @@ namespace LyudAnimals
 			A.YawRate = 0.f;
 		}
 		const float Acc = (A.Act == EAct::Flee || A.Act == EAct::Chase || A.Act == EAct::Pounce) ? (bCat ? 14.f : 9.f) : 3.5f;
-		const float Brake = A.Speed > 3.f ? 18.f : Acc * 1.5f;       // a dog pulling up skids to a stop
+		// a dog pulling up skids to a stop; standing (a flight run out, a call) the last of it goes as quickly
+		const float Brake = A.Speed > 3.f ? 18.f : (bGo ? Acc * 1.5f : (bCat ? 12.f : 9.f));
 		A.Speed += Clamp(Target - A.Speed, -Brake * Dt, Acc * Dt);
 		if (A.Speed > 0.01f)
 		{

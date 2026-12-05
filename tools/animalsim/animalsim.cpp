@@ -286,6 +286,8 @@ static void TestPlayer()
 		float H = 17.5f;
 		bool bFled = false;
 		V3 P(-20.f, 0.f, 0.f);
+		V3 Was = W.Animals[Cat].Pos;
+		float WasV = 0.f, Stop = 0.f, Top = 0.f;
 		Run(W, 8.f, 0.05f, H, [&](float)
 		{
 			P.X += 4.5f * 0.05f;
@@ -294,8 +296,24 @@ static void TestPlayer()
 			W.Player.Vel = V3(4.5f, 0.f, 0.f);
 			W.Player.Facing = V3(1.f, 0.f, 0.f);
 			bFled |= W.Animals[Cat].Act == EAct::Flee;
+			const float V = (W.Animals[Cat].Pos - Was).Len2D() / 0.05f;
+			Stop = std::max(Stop, WasV - V);
+			Top = std::max(Top, V);
+			Was = W.Animals[Cat].Pos;
+			WasV = V;
+		});
+		// then he stops and it runs its flight out
+		Run(W, 10.f, 0.05f, H, [&](float)
+		{
+			W.Player.Vel = V3();
+			const float V = (W.Animals[Cat].Pos - Was).Len2D() / 0.05f;
+			Stop = std::max(Stop, WasV - V);
+			Top = std::max(Top, V);
+			Was = W.Animals[Cat].Pos;
+			WasV = V;
 		});
 		CHECK(bFled, "a runner made the cat flee (at %.1f m)", (W.Animals[Cat].Pos - P).Len2D());
+		CHECK(Top > 4.f && Stop < 1.5f, "its flight (%.1f m/s at most) pulls up: its pace fell by at most %.1f m/s in a step", Top, Stop);
 	}
 	{
 		FWorld W = Empty();
