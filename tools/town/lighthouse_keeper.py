@@ -61,10 +61,16 @@ ACTIVITIES_ROWS = [
 ACT_IDS = [json.loads(r)["id"] for r in ACTIVITIES_ROWS]
 EVERY_DAY = [0, 1, 2, 3, 4, 5, 6]
 # the keeper's day (hours, or offsets from sunrise/sunset for "sun"); the order matters where two overlap (FWorld::DutyNow
-# takes the first): in June the lighting (21:25..22:25) runs into the watch, which then carries on
+# takes the first): in June the lighting (21:25..22:25) runs into the watch, which then carries on.
+# The lamp is put out at sunrise and the lantern's curtains drawn: a quarter of an hour after it (he goes up 18 minutes
+# before: DutyNow's setting-off early). The morning reading is the 08:00 term, but it may be taken till 08:27 (within
+# the half hour of the term that peoplesim town holds the readings to): when sunrise falls near eight (October, March) he
+# comes down from the lamp and reads the screen after it (with the old 08:00..08:12 and half an hour at the lamp, a
+# sunrise between about 07:10 and 08:10 lost the reading); when it falls after a quarter past eight (December) he reads
+# first and goes up after.
 DUTIES = [
-    ("lamp_out", "rise", [0.0, 0.5], "S-MAYAK-TOWER"),
-    ("weather_obs_8", None, [8.0, 8.2], "S-MAYAK-METEO"),
+    ("lamp_out", "rise", [0.0, 0.25], "S-MAYAK-TOWER"),
+    ("weather_obs_8", None, [8.0, 8.45], "S-MAYAK-METEO"),
     ("lens_polish", None, [9.0, 10.75], "S-MAYAK-TOWER"),
     ("weather_obs_14", None, [14.0, 14.2], "S-MAYAK-METEO"),
     ("lamp_light", "set", [-0.5, 0.5], "S-MAYAK-TOWER"),

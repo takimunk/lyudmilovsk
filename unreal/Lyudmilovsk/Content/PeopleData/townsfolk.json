@@ -581,7 +581,7 @@
     "yard_dominoes": 0.8,
     "buy_kvass": 0.4,
     "mend_nets": 2.9,
-    "boats_evening": 2.7
+    "boats_evening": 3.4
    },
    "body": "Town/R_sorokin_gennady"
   },
@@ -26019,7 +26019,7 @@
     "eat_out": 0.22,
     "fair_visit": 0.76,
     "mend_nets": 2.9,
-    "boats_evening": 2.7
+    "boats_evening": 3.4
    },
    "body": "Town/R_demir_jukka"
   },
@@ -29247,7 +29247,7 @@
     "read_library": 0.26,
     "yard_dominoes": 0.86,
     "mend_nets": 2.9,
-    "boats_evening": 2.7
+    "boats_evening": 3.4
    },
    "body": "Town/R_le_duc"
   },

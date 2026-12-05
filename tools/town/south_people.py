@@ -340,7 +340,7 @@ def build():
                    and p not in fishers and p not in keeper, "birds:")
     for p in fishers:
         p.setdefault("likes", OD())["mend_nets"] = 2.9
-        p["likes"]["boats_evening"] = 2.7
+        p["likes"]["boats_evening"] = 3.4      # an evening at the boats then scores about as a bench or the shore do: every other evening or so (2.7: never in a week)
     for p in keeper:
         p.setdefault("likes", OD())["tend_hives"] = 4.2      # the hives first on a warm morning (a coin toss against a bench at 3.6: peoplesim town)
     for p in birders:
