@@ -1332,8 +1332,19 @@ namespace LyudAnimals
 		};
 		auto Stay = [&](const V3& Face)
 		{
-			A.Speed = 0.f;
-			A.Vel = V3();
+			// pulls up over a step (a cat trotting after its resident stopped dead at the door, in one frame)
+			A.Speed = std::max(0.f, A.Speed - 10.f * Dt);
+			const V3 P = A.Pos + PtDir(A.Yaw) * (A.Speed * Dt);
+			if (A.Speed > 0.f && Walkable(P.X, P.Y))
+			{
+				A.Pos.X = P.X;
+				A.Pos.Y = P.Y;
+			}
+			else
+			{
+				A.Speed = 0.f;
+			}
+			A.Vel = PtDir(A.Yaw) * A.Speed;
 			const V3 D = (Face - A.Pos).Flat();
 			if (D.Len2D() > 0.05f)
 			{
