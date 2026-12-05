@@ -8,7 +8,7 @@ trees. Everything is driven by `ULyudWinterSubsystem` (`Public/Winter/LyudWinter
 ## Snow on the ground
 
 1. **Cover** (2 m). When winter first comes (any snow or ice), the subsystem traces the whole landscape top-down, a few
-   hundred rows a frame (`lyud.Winter.TraceMs`, default 6 ms): the ground (the landscape, or a `LyudSeaBed`
+   hundred rows a frame (`lyud.Winter.TraceMs`: 6 ms from High on, 4 at Medium, 3 at Low; docs/graphics.md): the ground (the landscape, or a `LyudSeaBed`
    component) and the highest visible thing over it. Over 1.8 m is a roof (no snow under it); lone roofs (lamp posts,
    trunks) are dropped; roof edges are traced again at 1 m. Forest tiles (`AProceduralForest`) are marked.
 2. **Shelter** (Winstral's Sx): for each of 8 winds, the steepest rise of the ground and what stands on it within

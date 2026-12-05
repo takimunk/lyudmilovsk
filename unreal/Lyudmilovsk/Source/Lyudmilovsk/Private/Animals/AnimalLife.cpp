@@ -2,6 +2,7 @@
 #include "LyudMath.h"
 #include "LyudSimUnits.h"
 #include "World/LyudPrefetch.h"
+#include "World/LyudSimFiles.h"
 
 #include "AnimalSim.h"
 #include "Animals/AnimalActor.h"
@@ -216,8 +217,8 @@ bool UAnimalLifeSubsystem::Start()
 {
 	UWorld* World = GetWorld();
 	TPimplPtr<FWorld> W = MakePimpl<FWorld>();
-	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("AnimalsData"));
-	if (!W->Load(TCHAR_TO_UTF8(*Dir)))
+	W->ReadFileFn = &LyudSimFiles::Read;     // the engine's file layer, not std::ifstream (docs/packaging.md F2)
+	if (!W->Load(LyudSimFiles::ContentDir(TEXT("AnimalsData"))))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("AnimalLife: %s"), UTF8_TO_TCHAR(W->LastError.c_str()));
 		return false;
@@ -1187,6 +1188,26 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 		}
 	}
 	Want.Sort([](const TPair<float, int32>& L, const TPair<float, int32>& R) { return L.Key < R.Key; });
+	// a level change (lyud.Anim.RateScale): the bodies there are, shown and spare, take the new animation rates
+	const float RateScale = LyudMotion::AnimRateScale();
+	if (RateScale != AppliedAnimRate)
+	{
+		AppliedAnimRate = RateScale;
+		for (const TPair<int32, TObjectPtr<AAnimalActor>>& B : Bodies)
+		{
+			if (B.Value)
+			{
+				LyudMotion::ApplyAnimRate(B.Value->Body, false);
+			}
+		}
+		for (AAnimalActor* B : Spare)
+		{
+			if (B)
+			{
+				LyudMotion::ApplyAnimRate(B->Body, false);
+			}
+		}
+	}
 	if (Want.Num() > Max)
 	{
 		Want.SetNum(Max);
@@ -1261,6 +1282,7 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 				Body->InitialActivity = (EAnimalActivity)(uint8)A.Act;
 				Body->SetFlags(RF_Transient);
 				Body->FinishSpawning(At);
+				LyudMotion::ApplyAnimRate(Body->Body, false);
 			}
 			else
 			{

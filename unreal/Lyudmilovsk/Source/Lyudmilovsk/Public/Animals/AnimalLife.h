@@ -243,6 +243,8 @@ public:
 	AAnimalActor* BodyOf(int32 Id) const;
 
 	int32 BodiesLastFrame = 0;
+	/** lyud.Anim.RateScale the bodies were last given (LyudMotion::ApplyAnimRate). */
+	float AppliedAnimRate = -1.f;
 
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 

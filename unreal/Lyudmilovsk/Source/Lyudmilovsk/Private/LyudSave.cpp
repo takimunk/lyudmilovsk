@@ -275,6 +275,16 @@ void ULyudSaveSubsystem::NotifyWorldBeginPlay(UWorld& World)
 	}
 }
 
+bool ULyudSaveSubsystem::GetPendingPlayerLocation(const UWorld& World, FVector& Out) const
+{
+	if (!Pending || !Pending->bHasPlayer || Pending->PlayerTransform.ContainsNaN() || MapOf(&World) != Pending->Map)
+	{
+		return false;
+	}
+	Out = Pending->PlayerTransform.GetLocation();
+	return true;
+}
+
 void ULyudSaveSubsystem::ApplyPending(TWeakObjectPtr<UWorld> WeakWorld)
 {
 	UWorld* World = WeakWorld.Get();

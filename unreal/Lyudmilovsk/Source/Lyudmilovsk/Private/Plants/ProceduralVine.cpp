@@ -1,4 +1,5 @@
 #include "Plants/ProceduralVine.h"
+#include "World/LyudDrawDistance.h"
 #include "Winter/LyudWinter.h"
 
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
@@ -1016,6 +1017,7 @@ void AProceduralVine::Apply(float G, float Day, bool bWood)
 			}
 		}
 		L->MarkRenderStateDirty();
+		LyudDraw::FitInstanced(L);
 		NumLeaves += Leaves[K].Num();
 	}
 	BerryMaterial->SetVectorParameterValue(TEXT("Color"), Season.FruitColour);
@@ -1023,6 +1025,7 @@ void AProceduralVine::Apply(float G, float Day, bool bWood)
 	if (!BerryXf.IsEmpty())
 	{
 		Berries->AddInstances(BerryXf, false, true, false);
+		LyudDraw::FitInstanced(Berries);
 	}
 	LastLeaves = NumLeaves;
 	LastBerries = BerryXf.Num();

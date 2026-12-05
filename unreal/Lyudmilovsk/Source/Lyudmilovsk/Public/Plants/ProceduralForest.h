@@ -121,6 +121,8 @@ public:
 	bool QualityShadows() const;
 	/** Trees farther than this stand still (no wind), cm; 0 wind everywhere. */
 	int32 QualityWindDistance() const;
+	/** A forest whose trees are all farther than this from the camera casts no shadow, cm (lyud.Forest.ShadowDistance); 0 everywhere. */
+	float QualityShadowDistance() const;
 	UFUNCTION() TArray<FName> GetSpeciesNames() const;
 
 	virtual void OnConstruction(const FTransform& Transform) override;
@@ -152,6 +154,8 @@ private:
 		TArray<int32> TreeIds;
 		/** The version of the shared bake the component shows now (-1: none yet). */
 		int32 Version = -1;
+		/** The bake's first LOD (lyud.Forest.BakeFirstLod when the group was made). */
+		int32 FirstLod = 0;
 		bool bInstancesAdded = false;
 		/** Its species has something to do with it (Interactive), looked up once rather than per tree per tick. */
 		bool bInteractive = false;
@@ -166,6 +170,8 @@ private:
 	void UpdateLive(const FVector& Camera);
 	bool Interactive(FName Species) const;
 	void SetHidden(FTree& T, bool bHidden);
+	/** lyud.Forest.ShadowDistance: the kinds' shadows on or off as the camera comes near or goes away (with hysteresis, a few forests a frame). */
+	void UpdateShadowDistance(const FVector& Camera);
 
 	FVector LastCamera = FVector::ZeroVector;
 	double LastCameraTime = -1.0;
@@ -188,4 +194,15 @@ private:
 	float AppliedDraw = -1.f;
 	int32 AppliedShadows = -1;
 	int32 AppliedWind = -1;
+	/**
+	 * Within lyud.Forest.ShadowDistance of the camera (or that knob 0): the kinds cast shadows when the level's
+	 * AppliedShadows does too. Starts false in a game with a distance set (the near forests turn theirs on in the first frames).
+	 */
+	bool bShadowNear = true;
+	/** A shadow change waits for a frame with room for it (the forest ticks every frame until then). */
+	bool bShadowWaiting = false;
+	double LastShadowCheckTime = -1.0;
+	/** When the last tick ran the bakes and the live plants (a tick that only waits for a shadow change skips them). */
+	double LastBeatTime = -1.0;
+	FVector LastShadowCheckCamera = FVector::ZeroVector;
 };

@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
+#include "Tasks/Task.h"
 #include "People/LyudBodyBones.h"
 #include <vector>
 #include "PeopleLife.generated.h"
@@ -17,6 +18,7 @@ class ANpcBody;
 class ALyudBike;
 class USkeletalMeshComponent;
 struct FLyudBikeRide;
+struct FPeopleSimLoad;
 
 /** How someone looks now (the simulation's poses, Private/People/PeopleSim.h EPose, in the same order). */
 UENUM(BlueprintType)
@@ -311,7 +313,8 @@ public:
 	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
-	virtual bool IsTickable() const override { return bStarted || bWantStart; }
+	/** Always in a game world: without the life (another map, lyud.People 0) Tick still runs ShadeBodies four times a second. */
+	virtual bool IsTickable() const override { return true; }
 
 private:
 	TPimplPtr<LyudPeople::FWorld> Sim;
@@ -372,6 +375,11 @@ private:
 	TBitArray<> TownAllowed;
 	TArray<TPair<float, int32>> TownNear;
 	float TownPickTimer = 0.f;
+	/** Bodies and what is on them cast shadows only near the camera (lyud.People.ShadowDistance; with TownPickTimer, in
+	 *  Present or, the life not running, in Tick; hidden bodies skipped; on a crossing only). */
+	void ShadeBodies(const FVector& Cam);
+	/** lyud.Anim.RateScale the bodies were last given (LyudMotion::ApplyAnimRate); a change reaches every body. */
+	float AppliedAnimRate = -1.f;
 	void PickTownBodies(const FVector& Cam, float Draw);
 	void ReleaseBody(int32 Id);
 	/** Lights: every couple of seconds the flats that changed are told to the window lights (the buildings' and the walls'). */
@@ -408,6 +416,12 @@ private:
 	bool bStarted = false;
 	bool bLoaded = false;
 	float StartDelay = 0.f;
+	/** The people's data read and parsed on a worker from OnWorldBeginPlay (docs/startup.md finding 4): the job owns its
+	 *  FWorld until Start takes it (waiting for the task if it is not done). Dropped unfinished at Deinitialize: the task
+	 *  holds the job, never this. Only the first Start uses it; a later one (lyud.People 0 then 1) loads as before. */
+	TSharedPtr<FPeopleSimLoad, ESPMode::ThreadSafe> SimLoad;
+	UE::Tasks::FTask SimLoadTask;
+	void LaunchSimLoad();
 	double LastSeconds = 0.0;
 	bool bClockSeen = false;
 	int32 SunDay = -1;
@@ -571,6 +585,12 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> PutDown;
 	/** Shows InMesh at Where (world, its foot) turned Rot; null hides it. Cheap when nothing changed. */
 	void SetPutDown(class UStaticMesh* InMesh, const FVector& Where, const FRotator& Rot);
+	/** lyud.People.ShadowDistance (UPeopleLifeSubsystem::ShadeBodies): the body and the primitives attached to its mesh
+	 *  cast shadows (near) or not (far); a component's flag changes only where it differs. */
+	void ApplyShadowNear(bool bNear);
+	bool IsShadowNear() const { return bShadowNear; }
+	/** Shown again: the shadow decided for where it is before it is drawn. */
+	virtual void SetActorHiddenInGame(bool bNewHidden) override;
 	/** The night watchman's torch beam: made the first time this body holds a torch (one or two in the town), no shadows. */
 	UPROPERTY(Transient) TObjectPtr<class USpotLightComponent> TorchLight;
 
@@ -590,6 +610,7 @@ private:
 	/** The hands, fingers and head as the mesh's bone indices (the prop in the hands and the snow pusher every frame). */
 	FLyudBodyBones Bones;
 	bool bOnBike = false;
+	bool bShadowNear = true;
 	float Facing = 0.f;
 	bool bPlaced = false;
 	/** lyud.Anim.Smooth (LyudMotion.h): where the body is shown, following where its life has it through a spring (so a

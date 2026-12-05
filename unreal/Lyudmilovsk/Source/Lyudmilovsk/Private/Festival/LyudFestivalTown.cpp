@@ -4,6 +4,7 @@
 
 #include "FestivalParts.h"
 #include "../Transport/LyudMeshKit.h"
+#include "../World/LyudJsonCache.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dev/LyudDev.h"
@@ -110,7 +111,8 @@ ALyudStreetBunting::ALyudStreetBunting()
 void ALyudStreetBunting::Build(uint32 Seed)
 {
 	const double T0 = FPlatformTime::Seconds();
-	const TSharedPtr<FJsonObject> Plan = TownJson(TEXT("City/city_plan.json"));
+	// shared with the city windows, the fishing places, the festivals and the dev panel: parsed once a run, read-only
+	const TSharedPtr<FJsonObject> Plan = LyudJsonCache::Get(TEXT("City/city_plan.json"));
 	if (!Plan.IsValid())
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Festivals: no city plan, no street bunting"));

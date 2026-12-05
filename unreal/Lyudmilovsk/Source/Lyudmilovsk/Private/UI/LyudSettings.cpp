@@ -79,6 +79,7 @@ namespace LyudSettings
 		if (GConfig->GetString(Section, TEXT("Language"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
 		{
 			SetCVar(TEXT("lyud.Language"), Value);
+			LyudText::Prefetch();      // the saved language's tables on a worker before the first word in it (docs/startup.md finding 5)
 		}
 		if (GConfig->GetString(Section, TEXT("Hud"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
 		{

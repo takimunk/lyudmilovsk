@@ -41,6 +41,11 @@ namespace
 	TAutoConsoleVariable<float> CVarFogTop(TEXT("lyud.Weather.FogTop"), -1.f, TEXT("Force the fog layer's depth, m (negative: the weather's)."));
 	TAutoConsoleVariable<float> CVarWet(TEXT("lyud.Weather.Wet"), -1.f, TEXT("Force how wet the ground is 0..1 for the effects (negative: the weather's)."));
 	TAutoConsoleVariable<float> CVarFogDensityScale(TEXT("lyud.Fog.Scale"), 1.f, TEXT("Scale on the fog's density (look tuning)."));
+	TAutoConsoleVariable<float> CVarRoofRefresh(TEXT("lyud.Rain.RoofRefresh"), 1.f,
+		TEXT("Scalability (Effects): share of the roof map's slow refresh a frame (at 1: 64 downward traces while wet, 16 while dry; ")
+		TEXT("0.25 at Low: a full pass in ~8 s instead of ~2 s at 30 fps). Only what moved over the camera's ground (a cabin, a train) ")
+		TEXT("is noticed later; new ground at the map's edges is traced as before."),
+		ECVF_Scalability);
 
 	const TCHAR* DropMaterialPath = TEXT("/Game/Weather/M_RainDrops.M_RainDrops");
 	const TCHAR* SplashMaterialPath = TEXT("/Game/Weather/M_RainSplash.M_RainSplash");
@@ -475,9 +480,12 @@ void ALyudRainFx::UpdateRoofMap(const FVector& Camera)
 	}
 	// the slow refresh: a sweep of the whole map a second while rain falls or the ground shows wet; dry, only the open
 	// sky reads the map (the fog's and the sounds' outdoors, eased over half a second and more), and a sweep every four
-	// seconds keeps it: 16 traces a frame instead of 64 (the new edges and a fresh map are traced in full as ever)
+	// seconds keeps it: 16 traces a frame instead of 64 (the new edges and a fresh map are traced in full as ever).
+	// lyud.Rain.RoofRefresh scales either rate down at the lower levels (a line trace of 180 m each).
 	const bool bWetShown = Smoothed[0] > 0.01f || Smoothed[2] > 0.01f || Drops->IsVisible() || Splashes->IsVisible() || WetDecal->IsVisible();
-	const int32 Refresh = bWetShown ? TracesPerFrame / 4 : FMath::Max(TracesPerFrame / 16, 1);
+	const int32 RefreshBase = bWetShown ? TracesPerFrame / 4 : FMath::Max(TracesPerFrame / 16, 1);
+	const float RefreshShare = FMath::Clamp(CVarRoofRefresh.GetValueOnGameThread(), 0.f, 1.f);
+	const int32 Refresh = RefreshShare > 0.f ? FMath::Max(1, FMath::RoundToInt(float(RefreshBase) * RefreshShare)) : 0;
 	for (int32 K = 0; K < FMath::Min(Budget, Refresh); ++K)
 	{
 		Cursor = (Cursor + 1) % (N * N);

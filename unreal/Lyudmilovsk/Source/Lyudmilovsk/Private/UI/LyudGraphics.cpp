@@ -1,5 +1,6 @@
 #include "UI/LyudGraphics.h"
 
+#include "World/LyudDrawDistance.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "CoreGlobals.h"
 #include "DynamicRHI.h"
@@ -14,9 +15,12 @@
 #include "HAL/PlatformMemory.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
+#include "Misc/CoreDelegates.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Optional.h"
 #include "Misc/Parse.h"
+#include "RHI.h"
 #include "RHIGlobals.h"
 #include "RHIStats.h"
 #include "Scalability.h"
@@ -52,6 +56,14 @@ static TAutoConsoleVariable<int32> CVarGfxRefreshPerFrame(
 	TEXT("lyud.Gfx.RefreshInstances.PerFrame"), 20000,
 	TEXT("Instances resent a frame after a view distance change (at least one component a frame), so the change spreads over frames instead of stalling one."));
 
+static TAutoConsoleVariable<int32> CVarGfxDFAtlasDepth(
+	TEXT("lyud.Gfx.DistanceFieldAtlasDepth"), 0,
+	TEXT("Above 0: the mesh distance fields' brick atlas aims at this depth in bricks (r.DistanceFields.BrickAtlasMaxSizeZ, ")
+	TEXT("128 x 128 bricks of 8^3 bytes a layer: 16 is ~128 MB, the engine's 32 ~256 MB); past it the farthest meshes keep ")
+	TEXT("coarser mips. The engine's variable takes no scalability lines, so the game sets it by code from this one ")
+	TEXT("(graphics levels: Global illumination, Low 16, where only distance field AO reads them). 0: the engine's own."),
+	ECVF_Scalability);
+
 // a named namespace: unity builds put neighbouring files (LyudSettings.cpp has its own Section, bApplied, ...) in one unit
 namespace LyudGraphics::Local
 {
@@ -80,6 +92,15 @@ namespace LyudGraphics::Local
 		int32 FrameLimit = 60;
 		bool bVSync = false;
 		bool bPowerSaving = true;
+		bool bMotionBlur = true;
+		/** Display gamma steps around 2.2 (MinBrightness..MaxBrightness). */
+		int32 Brightness = 0;
+		/** The hero's horizontal field of view, degrees; 0 the hero's own. */
+		int32 Fov = 0;
+		/** The window (EWindow); -1 nothing stored: the engine's own (GameUserSettings.ini's FullscreenMode). */
+		int32 Window = -1;
+		/** The resolution picked for the window; 0x0 the screen's own (a window: three quarters of it). */
+		FIntPoint WindowSize = FIntPoint::ZeroValue;
 	};
 
 	/** The editor's own state before a Play applied the player's, put back when Play stops. */
@@ -88,11 +109,14 @@ namespace LyudGraphics::Local
 		/** Taken when Play starts (an FQualityLevels reads the scalability variables as it is built: nothing for static init). */
 		TOptional<Scalability::FQualityLevels> Levels;
 		int32 VSync = 0;
+		float DisplayGamma = 2.2f;
 	};
 
 	FState GState;
 	FEditorSnapshot GSnapshot;
 	bool bApplied = false;
+	/** The player's levels of this run are decided (-LyudSafe, Auto's pick): once a run, at engine init or the first world. */
+	bool bLevelsResolved = false;
 	bool bMenuOpen = false;
 	bool bWorldIsPIE = false;
 	float LastFpsCap = -1.f;
@@ -102,6 +126,15 @@ namespace LyudGraphics::Local
 	int32 LastHistoryLevel = -1;
 	int32 LastHistoryHeight = -1;
 	int32 LastHistoryAuto = -1;
+	/** What UpdateOutputScale last set r.SecondaryScreenPercentage.GameViewport to (0: nothing, the engine's own). */
+	float LastSecondary = 0.f;
+	/** r.MotionBlur.Amount is the game's (set by code to 0) while motion blur is off. */
+	bool bBlurSetByCode = false;
+	/** lyud.Forest.Variants as the world's forests took it at its start (-1: not started); the page says when it differs. */
+	int32 StartForestVariants = -1;
+	/** The engine's display gamma (the `gamma` console command's): brightness steps of this much around it. */
+	constexpr float DefaultGamma = 2.2f;
+	constexpr float GammaStep = 0.1f;
 
 	int32& LevelRef(Scalability::FQualityLevels& Q, EGroup G)
 	{
@@ -128,6 +161,21 @@ namespace LyudGraphics::Local
 		{
 			Out[I] = FMath::Clamp(LevelRef(Q, static_cast<EGroup>(I)), 0, NumLevels - 1);
 		}
+	}
+
+	/** "1920x1080" -> 1920x1080; "desktop", anything else -> 0x0. */
+	FIntPoint ParseSize(const FString& Text)
+	{
+		FString X, Y;
+		if (Text.Split(TEXT("x"), &X, &Y, ESearchCase::IgnoreCase))
+		{
+			const FIntPoint Size(FCString::Atoi(*X), FCString::Atoi(*Y));
+			if (Size.X >= 320 && Size.Y >= 240)
+			{
+				return Size;
+			}
+		}
+		return FIntPoint::ZeroValue;
 	}
 
 	FState& State()
@@ -162,8 +210,23 @@ namespace LyudGraphics::Local
 		GConfig->GetInt(Section, TEXT("FrameLimit"), S.FrameLimit, GGameUserSettingsIni);
 		GConfig->GetBool(Section, TEXT("VSync"), S.bVSync, GGameUserSettingsIni);
 		GConfig->GetBool(Section, TEXT("PowerSaving"), S.bPowerSaving, GGameUserSettingsIni);
+		GConfig->GetBool(Section, TEXT("MotionBlur"), S.bMotionBlur, GGameUserSettingsIni);
+		GConfig->GetInt(Section, TEXT("Brightness"), S.Brightness, GGameUserSettingsIni);
+		GConfig->GetInt(Section, TEXT("FieldOfView"), S.Fov, GGameUserSettingsIni);
+		S.Brightness = FMath::Clamp(S.Brightness, MinBrightness, MaxBrightness);
+		S.Fov = S.Fov <= 0 ? 0 : FMath::Clamp(S.Fov, 60, 120);
 		S.Resolution = S.Resolution <= 0 ? 0 : FMath::Clamp(S.Resolution, 30, 100);
 		S.FrameLimit = FMath::Max(0, S.FrameLimit);
+		FString Window;
+		if (GConfig->GetString(Section, TEXT("Window"), Window, GGameUserSettingsIni))
+		{
+			S.Window = Window == TEXT("borderless") ? 0 : Window == TEXT("windowed") ? 1 : Window == TEXT("fullscreen") ? 2 : -1;
+		}
+		FString Size;
+		if (GConfig->GetString(Section, TEXT("WindowSize"), Size, GGameUserSettingsIni))
+		{
+			S.WindowSize = ParseSize(Size);
+		}
 		return S;
 	}
 
@@ -195,6 +258,14 @@ namespace LyudGraphics::Local
 		GConfig->SetInt(Section, TEXT("FrameLimit"), S.FrameLimit, GGameUserSettingsIni);
 		GConfig->SetBool(Section, TEXT("VSync"), S.bVSync, GGameUserSettingsIni);
 		GConfig->SetBool(Section, TEXT("PowerSaving"), S.bPowerSaving, GGameUserSettingsIni);
+		GConfig->SetBool(Section, TEXT("MotionBlur"), S.bMotionBlur, GGameUserSettingsIni);
+		GConfig->SetInt(Section, TEXT("Brightness"), S.Brightness, GGameUserSettingsIni);
+		GConfig->SetInt(Section, TEXT("FieldOfView"), S.Fov, GGameUserSettingsIni);
+		if (S.Window >= 0)
+		{
+			GConfig->SetString(Section, TEXT("Window"), WindowModeName(static_cast<EWindow>(S.Window)), GGameUserSettingsIni);
+			GConfig->SetString(Section, TEXT("WindowSize"), S.WindowSize.Y > 0 ? *FString::Printf(TEXT("%dx%d"), S.WindowSize.X, S.WindowSize.Y) : TEXT("desktop"), GGameUserSettingsIni);
+		}
 		GConfig->Flush(false, GGameUserSettingsIni);
 	}
 
@@ -283,6 +354,24 @@ namespace LyudGraphics::Local
 		return GV && GV->Viewport ? GV->Viewport->GetSizeXY() : FIntPoint(1920, 1080);
 	}
 
+	/**
+	 * What TSR upscales to: the viewport x r.SecondaryScreenPercentage.GameViewport when that is set (the engine's game
+	 * viewport takes it as the view family's secondary fraction, GameViewportClient.cpp, and spatially upscales the rest;
+	 * 0, its default, is 1 in a game), else the viewport. The game sets it for a borderless window with a lower screen
+	 * resolution picked (UpdateOutputScale); Auto's resolution and TSR's history go by this height, not the window's.
+	 */
+	FIntPoint OutputPixels()
+	{
+		const FIntPoint View = ViewSize();
+		static const IConsoleVariable* const V = Find(TEXT("r.SecondaryScreenPercentage.GameViewport"));
+		const float P = V ? V->GetFloat() : 0.f;
+		if (P <= 0.f || P >= 100.f)
+		{
+			return View;
+		}
+		return FIntPoint(FMath::Max(1, FMath::RoundToInt(View.X * P / 100.f)), FMath::Max(1, FMath::RoundToInt(View.Y * P / 100.f)));
+	}
+
 	bool AppInBackground()
 	{
 		if (!FSlateApplication::IsInitialized())
@@ -296,6 +385,14 @@ namespace LyudGraphics::Local
 		UGameViewportClient* GV = GameViewport();
 		TSharedPtr<SWindow> Window = GV ? GV->GetWindow() : nullptr;
 		return Window.IsValid() && Window->IsWindowMinimized();
+	}
+
+	/** The game window's DPI scale (1.5 on a 150% Windows screen when the game is DPI aware, 2 on a Retina Mac); 1 without one. */
+	float WindowDPIScale()
+	{
+		UGameViewportClient* GV = GameViewport();
+		TSharedPtr<SWindow> Window = GV ? GV->GetWindow() : nullptr;
+		return Window.IsValid() ? Window->GetDPIScaleFactor() : 1.f;
 	}
 
 	float AutoPercent(int32 Level, int32 Height)
@@ -325,7 +422,7 @@ namespace LyudGraphics::Local
 		}
 		// Auto follows the anti-aliasing (TSR) level as it is now, so `scalability N` and the benchmark move it too
 		static IConsoleVariable* const AA = Find(TEXT("sg.AntiAliasingQuality"));
-		return AutoPercent(AA ? AA->GetInt() : 3, ViewSize().Y);
+		return AutoPercent(AA ? AA->GetInt() : 3, OutputPixels().Y);
 	}
 
 	void UpdateScreenPercentage(bool bForce)
@@ -388,7 +485,7 @@ namespace LyudGraphics::Local
 		}
 		static IConsoleVariable* const AA = Find(TEXT("sg.AntiAliasingQuality"));
 		const int32 Level = AA ? AA->GetInt() : 3;
-		const int32 Height = ViewSize().Y;
+		const int32 Height = OutputPixels().Y;
 		const int32 Auto = CVarGfxAutoTSRHistory.GetValueOnGameThread();
 		if (!bForce && Level == LastHistoryLevel && Height == LastHistoryHeight && Auto == LastHistoryAuto)
 		{
@@ -425,6 +522,93 @@ namespace LyudGraphics::Local
 			UnsetCode(TEXT("r.TSR.History.ScreenPercentage"));
 			LastHistory = -1.f;
 		}
+	}
+
+	/**
+	 * A borderless window with a lower screen resolution picked (desktops other than the Mac): the window stays the
+	 * screen's size, TSR upscales to the resolution picked and a spatial upscale (cheap) takes it to the window, through
+	 * r.SecondaryScreenPercentage.GameViewport by code. Anything else gives the variable back. A few reads a frame.
+	 */
+	void UpdateOutputScale()
+	{
+#if PLATFORM_DESKTOP && !PLATFORM_MAC
+		float Want = 0.f;
+		if (bApplied && GameSettings() && CanSetWindowSize() && WindowMode() == EWindow::Borderless)
+		{
+			const FIntPoint Stored = State().WindowSize;
+			const FIntPoint View = ViewSize();
+			if (Stored.Y > 0 && View.Y > Stored.Y)
+			{
+				// a stored size this screen does not offer (another monitor) counts as the screen's own, as on the page
+				// (WindowSize); asked again only when the stored size or the window changes, not every frame
+				static FIntPoint CheckedStored = FIntPoint::ZeroValue;
+				static FIntPoint CheckedView = FIntPoint::ZeroValue;
+				static bool bOffered = false;
+				if (Stored != CheckedStored || View != CheckedView)
+				{
+					CheckedStored = Stored;
+					CheckedView = View;
+					bOffered = WindowSize() == Stored;
+				}
+				if (bOffered)
+				{
+					Want = FMath::Clamp(FMath::RoundToFloat(1000.f * Stored.Y / View.Y) / 10.f, 25.f, 100.f);
+				}
+			}
+		}
+		if (Want > 0.f && Want < 100.f)
+		{
+			if (Want != LastSecondary)
+			{
+				SetFloat(TEXT("r.SecondaryScreenPercentage.GameViewport"), Want, ECVF_SetByCode);
+				LastSecondary = Want;
+			}
+		}
+		else if (LastSecondary > 0.f)
+		{
+			UnsetCode(TEXT("r.SecondaryScreenPercentage.GameViewport"));
+			LastSecondary = 0.f;
+		}
+#endif
+	}
+
+	/**
+	 * Puts the engine's window where the stored settings want it (UGameUserSettings in step, saved): borderless at the
+	 * screen's size, a window of the size picked (three quarters of the screen for 0x0), exclusive fullscreen at the
+	 * resolution picked (the screen's own for 0x0). Unless bForce, only when the engine's differ (it applied
+	 * GameUserSettings.ini's before any game code). Nothing while no window mode is stored: the engine's stays.
+	 */
+	void ApplyWindow(bool bForce)
+	{
+		UGameUserSettings* GS = GameSettings();
+		if (!GS || !CanSetWindowMode() || State().Window < 0)
+		{
+			return;
+		}
+		const EWindow Mode = WindowMode();
+		const FIntPoint Picked = WindowSize();
+		const FIntPoint Desktop = DesktopSize();
+		EWindowMode::Type EngineMode = EWindowMode::WindowedFullscreen;
+		FIntPoint Size = Desktop;
+		if (Mode == EWindow::Windowed)
+		{
+			EngineMode = EWindowMode::Windowed;
+			Size = Picked.Y > 0 ? Picked : DefaultWindowedSize();
+		}
+		else if (Mode == EWindow::Exclusive)
+		{
+			EngineMode = EWindowMode::Fullscreen;
+			Size = Picked.Y > 0 ? Picked : Desktop;
+		}
+		if (!bForce && GS->GetFullscreenMode() == EngineMode && GS->GetScreenResolution() == Size)
+		{
+			return;
+		}
+		GS->SetFullscreenMode(EngineMode);
+		GS->SetScreenResolution(Size);
+		GS->ApplyResolutionSettings(false);
+		GS->SaveSettings();
+		UE_LOG(LogTemp, Log, TEXT("Graphics: window %s %dx%d (screen %dx%d)"), WindowModeName(Mode), Size.X, Size.Y, Desktop.X, Desktop.Y);
 	}
 
 	void UpdateFrameCap(bool bForce)
@@ -478,6 +662,56 @@ namespace LyudGraphics::Local
 		}
 	}
 
+	/**
+	 * Motion blur off: r.MotionBlur.Amount 0 by code (over DefaultEngine.ini's [SystemSettings] 0.15; at 0 the engine skips
+	 * the pass). On: the code's value is taken back, the ini's comes back. Only in a run someone watches: tests and the
+	 * benchmark keep the project's.
+	 */
+	void ApplyMotionBlur()
+	{
+		if (!bApplied || !Interactive())
+		{
+			return;
+		}
+		if (!State().bMotionBlur)
+		{
+			SetFloat(TEXT("r.MotionBlur.Amount"), 0.f, ECVF_SetByCode);
+			bBlurSetByCode = true;
+		}
+		else if (bBlurSetByCode)
+		{
+			UnsetCode(TEXT("r.MotionBlur.Amount"));
+			bBlurSetByCode = false;
+		}
+	}
+
+	/**
+	 * Brightness through the engine's display gamma (UEngine::DisplayGamma, what the `gamma` console command sets): the
+	 * tonemapper's LUT raises the image to 2.2 / DisplayGamma, so a higher gamma is a brighter picture, the darks most.
+	 * Only in a run someone watches.
+	 */
+	void ApplyBrightness()
+	{
+		if (!bApplied || !Interactive() || !GEngine)
+		{
+			return;
+		}
+		const float Want = DefaultGamma + GammaStep * static_cast<float>(State().Brightness);
+		if (!FMath::IsNearlyEqual(GEngine->DisplayGamma, Want, 0.001f))
+		{
+			GEngine->DisplayGamma = Want;
+		}
+	}
+
+	/** lyud.Forest.Variants now (-1 when the variable is missing). */
+	int32 ForestVariants()
+	{
+		static IConsoleVariable* const V = Find(TEXT("lyud.Forest.Variants"));
+		return V ? V->GetInt() : -1;
+	}
+
+	void SyncGameSettingsLevels();
+
 	void ApplyLevels()
 	{
 		// between Plays in the editor the levels are only stored; the next Play applies them
@@ -503,9 +737,21 @@ namespace LyudGraphics::Local
 			LastHistory = -1.f;
 		}
 		Scalability::SetQualityLevels(Q);
+		SyncGameSettingsLevels();
+		UpdateScreenPercentage(true);
+		UpdateTSRHistory(true);
+	}
+
+	/**
+	 * The game's own settings object (the game's window only) takes the state's levels and saves them: nothing that applies
+	 * it later puts the old ones back, and the engine starts the next run at them (GameUserSettings.ini's [ScalabilityGroups],
+	 * FEngineLoop::PreInit).
+	 */
+	void SyncGameSettingsLevels()
+	{
+		const FState& S = State();
 		if (UGameUserSettings* GS = GameSettings())
 		{
-			// the game's own settings object keeps the same levels, so nothing that applies it later puts the old ones back
 			GS->SetViewDistanceQuality(S.Levels[static_cast<int32>(EGroup::ViewDistance)]);
 			GS->SetShadowQuality(S.Levels[static_cast<int32>(EGroup::Shadow)]);
 			GS->SetGlobalIlluminationQuality(S.Levels[static_cast<int32>(EGroup::GlobalIllumination)]);
@@ -518,8 +764,6 @@ namespace LyudGraphics::Local
 			GS->SetAntiAliasingQuality(S.Levels[static_cast<int32>(EGroup::AntiAliasing)]);
 			GS->SaveSettings();
 		}
-		UpdateScreenPercentage(true);
-		UpdateTSRHistory(true);
 	}
 
 	void SetAllLevels(int32 Level)
@@ -536,6 +780,7 @@ namespace LyudGraphics::Local
 		GSnapshot.Levels.Emplace(Scalability::GetQualityLevels());
 		const IConsoleVariable* VSync = Find(TEXT("r.VSync"));
 		GSnapshot.VSync = VSync ? VSync->GetInt() : 0;
+		GSnapshot.DisplayGamma = GEngine ? GEngine->DisplayGamma : DefaultGamma;
 		// t.MaxFPS, r.ScreenPercentage and TSR's history the game sets by code and gives back when Play stops (UnsetCode).
 		// No need to turn r.Editor.Viewport.OverridePIEScreenPercentage off: a positive r.ScreenPercentage wins over the editor
 		// viewports' settings in Play too (LegacyScreenPercentageDriver.cpp, PullRunTimeRenderingSettings).
@@ -555,6 +800,15 @@ namespace LyudGraphics::Local
 		UnsetCode(TEXT("r.ScreenPercentage"));
 		UnsetCode(TEXT("r.TSR.History.ScreenPercentage"));
 		LastHistory = -1.f;
+		if (bBlurSetByCode)
+		{
+			UnsetCode(TEXT("r.MotionBlur.Amount"));
+			bBlurSetByCode = false;
+		}
+		if (GEngine)
+		{
+			GEngine->DisplayGamma = GSnapshot.DisplayGamma;
+		}
 		Scalability::SetQualityLevels(Levels);
 		if (IConsoleVariable* V = Find(TEXT("r.VSync")); CanSet(V, ECVF_SetByGameSetting))
 		{
@@ -592,26 +846,70 @@ namespace LyudGraphics::Local
 	 * of the checkout at Medium, windowed or a test's `scalability 1`, the next offscreen test would render at Medium.
 	 * (-ExecCmds run at the first tick, after this: a test's own levels still apply.)
 	 */
-	void StartUnwatched()
+	/**
+	 * -LyudLevel=N (0 Low .. 4 Cinematic) on the command line of a run nobody watches: it starts at that level at every
+	 * group instead of the default levels, already at engine init (ApplyBeforeFirstFrame), so not a frame is drawn at Epic
+	 * (tools/bench_mem.sh: a Low measurement without Epic's Lumen targets and heap slack). -1 without it. Not for a player's
+	 * window, whose levels are the stored ones.
+	 */
+	int32 StartLevelSwitch()
 	{
-		int32 Epic[NumGroups];
-		for (int32& L : Epic)
-		{
-			L = 3;
-		}
-		int32 Want[NumGroups];
-		DeviceProfileLevels(Want, Epic);
+		static const int32 Level = [] {
+			int32 V = -1;
+			return FParse::Value(FCommandLine::Get(), TEXT("LyudLevel="), V) ? FMath::Clamp(V, 0, NumLevels - 1) : -1;
+		}();
+		return Level;
+	}
+
+	/** The engine's levels to Want's, true when they differed. */
+	bool SetEngineLevels(const int32 (&Want)[NumGroups])
+	{
 		int32 Now[NumGroups];
 		EngineLevels(Now);
-		if (FMemory::Memcmp(Want, Now, sizeof(Want)) != 0)
+		if (FMemory::Memcmp(Want, Now, sizeof(Want)) == 0)
 		{
-			Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
-			for (int32 I = 0; I < NumGroups; ++I)
+			return false;
+		}
+		Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
+		for (int32 I = 0; I < NumGroups; ++I)
+		{
+			LevelRef(Q, static_cast<EGroup>(I)) = Want[I];
+		}
+		Scalability::SetQualityLevels(Q);
+		return true;
+	}
+
+	/** Where a run nobody watches starts: -LyudLevel's level, else the device profile's levels (Epic where it sets none). */
+	void UnwatchedStartLevels(int32 (&Want)[NumGroups])
+	{
+		const int32 Switch = StartLevelSwitch();
+		int32 Base[NumGroups];
+		for (int32& L : Base)
+		{
+			L = Switch >= 0 ? Switch : 3;
+		}
+		if (Switch >= 0)
+		{
+			FMemory::Memcpy(Want, Base, sizeof(Want));
+			return;
+		}
+		DeviceProfileLevels(Want, Base);
+	}
+
+	void StartUnwatched()
+	{
+		int32 Want[NumGroups];
+		UnwatchedStartLevels(Want);
+		if (SetEngineLevels(Want))
+		{
+			if (StartLevelSwitch() >= 0)
 			{
-				LevelRef(Q, static_cast<EGroup>(I)) = Want[I];
+				UE_LOG(LogTemp, Log, TEXT("Graphics: a run nobody watches starts at -LyudLevel=%d, not GameUserSettings.ini's"), StartLevelSwitch());
 			}
-			Scalability::SetQualityLevels(Q);
-			UE_LOG(LogTemp, Log, TEXT("Graphics: a run nobody watches starts at the default levels, not GameUserSettings.ini's"));
+			else
+			{
+				UE_LOG(LogTemp, Log, TEXT("Graphics: a run nobody watches starts at the default levels, not GameUserSettings.ini's"));
+			}
 		}
 		// the engine's frame limit from that file came at the scalability's priority (UEngine::SetMaxFPS keeps the last
 		// priority, the scalability's over the constructor's); one from the console or the command line stays
@@ -729,6 +1027,101 @@ namespace LyudGraphics
 		return Level;
 	}
 
+	/**
+	 * The game's own window, once a run: -LyudSafe's Low, or Auto's pick on a new install or another GPU, into the state and
+	 * the player's ini. Not for the editor's Play nor a run nobody watches.
+	 */
+	void ResolvePlayerLevels()
+	{
+		if (bLevelsResolved)
+		{
+			return;
+		}
+		bLevelsResolved = true;
+		FState& S = State();
+		if (FParse::Param(FCommandLine::Get(), TEXT("LyudSafe")))
+		{
+			// safe mode for a machine the stored or detected levels crash or crawl on: Low everywhere (no Lumen, the fewest
+			// bodies and baked trees, half-resolution shadows) at Auto resolution, stored as the player's preset, so the next
+			// start without the flag stays at Low until the player picks Auto or a level on the page. The RHI is the
+			// engine's to choose before any game code: -dx11 or -sm5 go next to it on such a machine (docs/graphics.md)
+			S.bAuto = false;
+			S.bStored = true;
+			SetAllLevels(0);
+			S.Resolution = 0;
+			Store();
+			UE_LOG(LogTemp, Warning, TEXT("Graphics: -LyudSafe: Low at every group, stored as the player's preset"));
+		}
+		else if (S.bAuto && GConfig)
+		{
+			// a new install, or the settings came to another machine: pick the level for this one
+			FString Last;
+			GConfig->GetString(Section, TEXT("DetectedGpu"), Last, GGameUserSettingsIni);
+			if (!S.bStored || Last != GRHIAdapterName.TrimStartAndEnd())
+			{
+				FString Gpu;
+				int32 Memory = 0;
+				const int32 Level = PickAutoLevels(&Gpu, &Memory);
+				GConfig->SetString(Section, TEXT("DetectedGpu"), *Gpu, GGameUserSettingsIni);
+				Store();
+				UE_LOG(LogTemp, Log, TEXT("Graphics: Auto picked level %d for %s, %d GB"), Level, *Gpu, Memory);
+			}
+		}
+	}
+
+	/**
+	 * The engine is up and no map is loaded yet (FCoreDelegates::OnPostEngineInit, before GEngine->Start browses to the
+	 * default map): the game's own window takes the player's levels now, so its first rendered frame is already at them.
+	 * The engine started at GameUserSettings.ini's [ScalabilityGroups] (FEngineLoop::PreInit) or, on a new install, the
+	 * defaults (Epic); a view rendered once with Lumen keeps Lumen's targets (~80 MB) after a drop to a level without it
+	 * (UE 5.8, docs/graphics.md), so a Low machine must never draw a frame at Epic. The RHI and the rendering thread are up
+	 * (Auto's GPU name, video memory and the engine's quick benchmark work). The rest (resolution, window, frame cap)
+	 * still applies when the first world begins (ApplySaved).
+	 */
+	void ApplyBeforeFirstFrame()
+	{
+		if (GIsEditor || bApplied || !GEngine || !FApp::CanEverRender() || IsRunningDedicatedServer())
+		{
+			return;
+		}
+		if (!Interactive())
+		{
+			// a run nobody watches goes to its start levels at the first world (StartUnwatched); with -LyudLevel already
+			// now, so its first frame is not drawn at the engine's (Epic without GameUserSettings.ini)
+			if (StartLevelSwitch() >= 0)
+			{
+				int32 Want[NumGroups];
+				UnwatchedStartLevels(Want);
+				if (SetEngineLevels(Want))
+				{
+					UE_LOG(LogTemp, Log, TEXT("Graphics: -LyudLevel=%d applied before the first map"), StartLevelSwitch());
+				}
+			}
+			return;
+		}
+		ResolvePlayerLevels();
+		const FState& S = State();
+		if (!S.bStored)
+		{
+			return;
+		}
+		int32 Now[NumGroups];
+		EngineLevels(Now);
+		if (FMemory::Memcmp(Now, S.Levels, sizeof(Now)) != 0)
+		{
+			Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
+			for (int32 I = 0; I < NumGroups; ++I)
+			{
+				LevelRef(Q, static_cast<EGroup>(I)) = S.Levels[I];
+			}
+			Scalability::SetQualityLevels(Q);
+			UE_LOG(LogTemp, Log, TEXT("Graphics: the player's levels applied before the first map (the engine had started at %d,%d,%d,%d,%d,%d,%d,%d,%d,%d)"),
+				Now[0], Now[1], Now[2], Now[3], Now[4], Now[5], Now[6], Now[7], Now[8], Now[9]);
+		}
+		// also when they match: GameUserSettings.ini's [ScalabilityGroups] for the next start's PreInit
+		SyncGameSettingsLevels();
+	}
+
 	void ApplySaved(UWorld* World)
 	{
 		if (bApplied)
@@ -755,33 +1148,10 @@ namespace LyudGraphics
 		{
 			TakeEditorSnapshot();
 		}
-		else if (!bWorldIsPIE && bPlayer && FParse::Param(FCommandLine::Get(), TEXT("LyudSafe")))
+		else if (!bWorldIsPIE && bPlayer)
 		{
-			// safe mode for a machine the stored or detected levels crash or crawl on: Low everywhere (no Lumen, the fewest
-			// bodies and baked trees, half-resolution shadows) at Auto resolution, stored as the player's preset, so the next
-			// start without the flag stays at Low until the player picks Auto or a level on the page. The RHI is the
-			// engine's to choose before any game code: -dx11 or -sm5 go next to it on such a machine (docs/graphics.md)
-			S.bAuto = false;
-			S.bStored = true;
-			SetAllLevels(0);
-			S.Resolution = 0;
-			Store();
-			UE_LOG(LogTemp, Warning, TEXT("Graphics: -LyudSafe: Low at every group, stored as the player's preset"));
-		}
-		else if (!bWorldIsPIE && S.bAuto && bPlayer && GConfig)
-		{
-			// a new install, or the settings came to another machine: pick the level for this one
-			FString Last;
-			GConfig->GetString(Section, TEXT("DetectedGpu"), Last, GGameUserSettingsIni);
-			if (!S.bStored || Last != GRHIAdapterName.TrimStartAndEnd())
-			{
-				FString Gpu;
-				int32 Memory = 0;
-				const int32 Level = PickAutoLevels(&Gpu, &Memory);
-				GConfig->SetString(Section, TEXT("DetectedGpu"), *Gpu, GGameUserSettingsIni);
-				Store();
-				UE_LOG(LogTemp, Log, TEXT("Graphics: Auto picked level %d for %s, %d GB"), Level, *Gpu, Memory);
-			}
+			// normally done already at engine init (ApplyBeforeFirstFrame)
+			ResolvePlayerLevels();
 		}
 		// the editor's Play without settings of its own keeps the editor's levels
 		if (bPlayer && (S.bStored || !bWorldIsPIE))
@@ -789,6 +1159,17 @@ namespace LyudGraphics
 			ApplyLevels();
 		}
 		ApplyVSync();
+		ApplyMotionBlur();
+		ApplyBrightness();
+		if (!bWorldIsPIE && bPlayer)
+		{
+			ApplyWindow(false);
+			const FIntPoint Desktop = DesktopSize();
+			const FIntPoint View = ViewSize();
+			UE_LOG(LogTemp, Log, TEXT("Graphics: %s window %dx%d on a %dx%d screen, DPI scale %.2f%s"), WindowModeName(WindowMode()),
+				View.X, View.Y, Desktop.X, Desktop.Y, WindowDPIScale(), State().Window < 0 ? TEXT(" (the engine's, none stored)") : TEXT(""));
+		}
+		UpdateOutputScale();
 		UpdateScreenPercentage(true);
 		UpdateTSRHistory(true);
 		UpdateFrameCap(true);
@@ -883,7 +1264,7 @@ namespace LyudGraphics
 
 	FIntPoint OutputSize()
 	{
-		return ViewSize();
+		return OutputPixels();
 	}
 
 	FString MachineGpu()
@@ -930,25 +1311,207 @@ namespace LyudGraphics
 #endif
 	}
 
-	bool Fullscreen()
+	TArray<EWindow> WindowModes()
 	{
-		const UGameUserSettings* GS = GameSettings();
-		return GS && GS->GetFullscreenMode() != EWindowMode::Windowed;
+#if PLATFORM_WINDOWS
+		// exclusive fullscreen switches the display's mode: a weak GPU draws and scans out fewer pixels than the desktop's
+		return { EWindow::Borderless, EWindow::Exclusive, EWindow::Windowed };
+#else
+		// the Mac's fullscreen is borderless whatever is asked; Linux's exclusive (SDL's mode switch) is left out untested
+		return { EWindow::Borderless, EWindow::Windowed };
+#endif
 	}
 
-	void SetFullscreen(bool bOn)
+	const TCHAR* WindowModeName(EWindow Mode)
 	{
-		UGameUserSettings* GS = GameSettings();
-		if (!GS || !CanSetWindowMode())
+		switch (Mode)
+		{
+		case EWindow::Windowed: return TEXT("windowed");
+		case EWindow::Exclusive: return TEXT("fullscreen");
+		default: return TEXT("borderless");
+		}
+	}
+
+	EWindow WindowMode()
+	{
+		const FState& S = State();
+		EWindow Mode = EWindow::Borderless;
+		if (S.Window >= 0)
+		{
+			Mode = static_cast<EWindow>(FMath::Clamp(S.Window, 0, 2));
+		}
+		else if (const UGameUserSettings* GS = GameSettings())
+		{
+			// nothing stored yet: what the engine runs (GameUserSettings.ini's, borderless on a new install)
+			const EWindowMode::Type Engine = GS->GetFullscreenMode();
+			Mode = Engine == EWindowMode::Windowed ? EWindow::Windowed : Engine == EWindowMode::Fullscreen ? EWindow::Exclusive : EWindow::Borderless;
+		}
+		return WindowModes().Contains(Mode) ? Mode : EWindow::Borderless;
+	}
+
+	bool CanSetWindowSize()
+	{
+#if PLATFORM_DESKTOP && !PLATFORM_MAC
+		return CanSetWindowMode();
+#else
+		// the Mac keeps the screen's own size or three quarters of it
+		return false;
+#endif
+	}
+
+	namespace Local
+	{
+		/** The display's modes, asked once a run (the RHI walks the adapter's outputs; Kismet's GetSupportedFullscreenResolutions asks the same). */
+		const TArray<FIntPoint>& DisplayModes()
+		{
+			static const TArray<FIntPoint> Modes = []
+			{
+				TArray<FIntPoint> Found;
+#if PLATFORM_DESKTOP && !PLATFORM_MAC
+				FScreenResolutionArray Resolutions;
+				if (RHIGetAvailableResolutions(Resolutions, true))
+				{
+					for (const FScreenResolutionRHI& R : Resolutions)
+					{
+						Found.AddUnique(FIntPoint(static_cast<int32>(R.Width), static_cast<int32>(R.Height)));
+					}
+				}
+#endif
+				return Found;
+			}();
+			return Modes;
+		}
+	}
+
+	FIntPoint DesktopSize()
+	{
+		const UGameUserSettings* GS = GameSettings();
+		if (!GS)
+		{
+			return ViewSize();
+		}
+		FIntPoint Desktop = GS->GetDesktopResolution();
+#if PLATFORM_WINDOWS
+		// in exclusive fullscreen the desktop reads as the mode the game switched to: the screen's own is what it read before
+		// the switch in this run, else its biggest mode (which may be a driver's super-resolution mode, DSR/VSR, bigger
+		// than the panel: only for a run that starts in exclusive fullscreen)
+		static FIntPoint SeenDesktop = FIntPoint::ZeroValue;
+		if (GS->GetFullscreenMode() != EWindowMode::Fullscreen)
+		{
+			SeenDesktop = Desktop;
+		}
+		else if (SeenDesktop.Y > 0)
+		{
+			Desktop = SeenDesktop;
+		}
+		else
+		{
+			for (const FIntPoint& M : DisplayModes())
+			{
+				if (static_cast<int64>(M.X) * M.Y > static_cast<int64>(Desktop.X) * Desktop.Y)
+				{
+					Desktop = M;
+				}
+			}
+		}
+#endif
+		return Desktop;
+	}
+
+	FIntPoint DefaultWindowedSize()
+	{
+		const FIntPoint Desktop = DesktopSize();
+		return FIntPoint(Desktop.X * 3 / 4, Desktop.Y * 3 / 4);
+	}
+
+	TArray<FIntPoint> WindowSizes(EWindow Mode)
+	{
+		TArray<FIntPoint> Out;
+		Out.Add(FIntPoint::ZeroValue);
+#if PLATFORM_DESKTOP && !PLATFORM_MAC
+		const FIntPoint Desktop = DesktopSize();
+		if (!CanSetWindowSize() || Desktop.X <= 0 || Desktop.Y <= 0)
+		{
+			return Out;
+		}
+		const float DesktopAspect = static_cast<float>(Desktop.X) / static_cast<float>(Desktop.Y);
+		TArray<FIntPoint> Candidates = DisplayModes();
+		if (Mode != EWindow::Exclusive)
+		{
+			// a window and a borderless output take any size: the common heights at the screen's aspect too (a display
+			// that lists no modes, Linux on some drivers)
+			for (const int32 H : { 720, 768, 900, 1080, 1200, 1440, 1600, 1800, 2160, 2880 })
+			{
+				Candidates.Add(FIntPoint(FMath::RoundToInt(H * DesktopAspect * 0.5f) * 2, H));
+			}
+		}
+		TArray<FIntPoint> Sizes;
+		for (const FIntPoint& C : Candidates)
+		{
+			const bool bAspect = C.Y > 0 && FMath::Abs(static_cast<float>(C.X) / static_cast<float>(C.Y) - DesktopAspect) <= 0.02f * DesktopAspect;
+			// a window must fit with its frame (smaller both ways); a full screen at most the screen's own, which is 0x0
+			const bool bFits = Mode == EWindow::Windowed ? (C.X < Desktop.X && C.Y < Desktop.Y) : (C.X <= Desktop.X && C.Y <= Desktop.Y && C != Desktop);
+			if (bAspect && bFits && C.Y >= 720 && !Sizes.ContainsByPredicate([&C](const FIntPoint& S) { return S.Y == C.Y; }))
+			{
+				Sizes.Add(C);
+			}
+		}
+		Sizes.Sort([](const FIntPoint& A, const FIntPoint& B) { return A.Y > B.Y; });
+		Out.Append(Sizes);
+#endif
+		return Out;
+	}
+
+	FIntPoint WindowSize()
+	{
+		// a stored size the screen no longer offers (another monitor) counts as 0x0
+		const FIntPoint Size = State().WindowSize;
+		return Size.Y > 0 && WindowSizes(WindowMode()).Contains(Size) ? Size : FIntPoint::ZeroValue;
+	}
+
+	void SetWindowMode(EWindow Mode)
+	{
+		if (!CanSetWindowMode() || !WindowModes().Contains(Mode))
 		{
 			return;
 		}
-		const FIntPoint Desktop = GS->GetDesktopResolution();
-		GS->SetFullscreenMode(bOn ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);
-		// a window three quarters of the screen, fullscreen at the screen's own size
-		GS->SetScreenResolution(bOn ? Desktop : FIntPoint(Desktop.X * 3 / 4, Desktop.Y * 3 / 4));
-		GS->ApplyResolutionSettings(false);
-		GS->SaveSettings();
+		FState& S = State();
+		S.Window = static_cast<int32>(Mode);
+		// the size picked carries over when the new mode offers it (1080p borderless -> 1080p exclusive), else the default
+		if (S.WindowSize.Y > 0 && !WindowSizes(Mode).Contains(S.WindowSize))
+		{
+			S.WindowSize = FIntPoint::ZeroValue;
+		}
+		Store();
+		ApplyWindow(true);
+		UpdateOutputScale();
+		UpdateScreenPercentage(true);
+		UpdateTSRHistory(true);
+	}
+
+	void SetWindowSize(FIntPoint Size)
+	{
+		if (!CanSetWindowSize())
+		{
+			return;
+		}
+		FState& S = State();
+		if (S.Window < 0)
+		{
+			// the first pick stores the mode the engine runs now, so the two stay together
+			S.Window = static_cast<int32>(WindowMode());
+		}
+		S.WindowSize = Size.Y > 0 && WindowSizes(WindowMode()).Contains(Size) ? Size : FIntPoint::ZeroValue;
+		Store();
+		ApplyWindow(true);
+		UpdateOutputScale();
+		UpdateScreenPercentage(true);
+		UpdateTSRHistory(true);
+	}
+
+	FIntPoint WindowPixels()
+	{
+		return ViewSize();
 	}
 
 	bool PowerSaving()
@@ -961,6 +1524,53 @@ namespace LyudGraphics
 		State().bPowerSaving = bOn;
 		Store();
 		UpdateFrameCap(true);
+	}
+
+	bool MotionBlur()
+	{
+		return State().bMotionBlur;
+	}
+
+	void SetMotionBlur(bool bOn)
+	{
+		State().bMotionBlur = bOn;
+		Store();
+		ApplyMotionBlur();
+	}
+
+	int32 Brightness()
+	{
+		return State().Brightness;
+	}
+
+	void SetBrightness(int32 Step)
+	{
+		State().Brightness = FMath::Clamp(Step, MinBrightness, MaxBrightness);
+		Store();
+		ApplyBrightness();
+	}
+
+	int32 FieldOfView()
+	{
+		return State().Fov;
+	}
+
+	void SetFieldOfView(int32 Degrees)
+	{
+		State().Fov = Degrees <= 0 ? 0 : FMath::Clamp(Degrees, 60, 120);
+		Store();
+	}
+
+	float HeroFov(float Own)
+	{
+		// every frame from the hero's camera: the state is loaded once, Interactive() is a cached flag and two reads
+		const int32 Fov = State().Fov;
+		return Fov > 0 && Interactive() ? static_cast<float>(Fov) : Own;
+	}
+
+	bool NeedsRestart()
+	{
+		return bApplied && StartForestVariants >= 0 && ForestVariants() != StartForestVariants;
 	}
 
 	void SetMenuOpen(bool bOpen)
@@ -985,15 +1595,20 @@ namespace LyudGraphics
 		// (the engine's GPU test is not run for a status line)
 		const int32 Detected = GRHIAdapterName.StartsWith(TEXT("Apple")) ? DetectLevel(&Gpu, &Memory) : -1;
 #endif
-		const FIntPoint Size = ViewSize();
 		const IConsoleVariable* Fps = Find(TEXT("t.MaxFPS"));
 		const IConsoleVariable* History = Find(TEXT("r.TSR.History.ScreenPercentage"));
-		return FString::Printf(TEXT("preset %d%s [%s] stored %d | render %.0f%% (%s) of %dx%d, tsr history %.0f%%, view distance x%.2f | fps cap %.0f (limit %d, menu %d, background %d, power saving %d, governor %d) vsync %d | detect %d (%s, %d GB)"),
+		const FIntPoint Out = OutputPixels();
+		const FIntPoint Desktop = DesktopSize();
+		const FIntPoint Picked = WindowSize();
+		const FString Window = FString::Printf(TEXT(" | window %s %s%s, screen %dx%d, dpi %.2f, output %dx%d"), WindowModeName(WindowMode()),
+			Picked.Y > 0 ? *FString::Printf(TEXT("%dx%d"), Picked.X, Picked.Y) : TEXT("desktop"), S.Window < 0 ? TEXT(" (engine's)") : TEXT(""),
+			Desktop.X, Desktop.Y, WindowDPIScale(), Out.X, Out.Y);
+		return FString::Printf(TEXT("preset %d%s [%s] stored %d | render %.0f%% (%s) of %dx%d, tsr history %.0f%%, view distance x%.2f | fps cap %.0f (limit %d, menu %d, background %d, power saving %d, governor %d) vsync %d | detect %d (%s, %d GB) | motion blur %d, brightness %d, fov %d"),
 			Preset(), IsAuto() ? TEXT(" auto") : TEXT(""), *FString::Join(Levels, TEXT(" ")), S.bStored ? 1 : 0,
-			ScreenPercentage(), S.Resolution > 0 ? *FString::Printf(TEXT("%d%%"), S.Resolution) : TEXT("auto"), Size.X, Size.Y,
+			ScreenPercentage(), S.Resolution > 0 ? *FString::Printf(TEXT("%d%%"), S.Resolution) : TEXT("auto"), Out.X, Out.Y,
 			History ? History->GetFloat() : 0.f, ViewDistanceScale(),
 			Fps ? Fps->GetFloat() : 0.f, S.FrameLimit, bMenuOpen ? 1 : 0, AppInBackground() ? 1 : 0, S.bPowerSaving ? 1 : 0, GovernorOn() ? 1 : 0,
-			S.bVSync ? 1 : 0, Detected, *Gpu, Memory);
+			S.bVSync ? 1 : 0, Detected, *Gpu, Memory, S.bMotionBlur ? 1 : 0, S.Brightness, S.Fov) + Window;
 	}
 }
 
@@ -1018,6 +1633,9 @@ void ULyudGraphicsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	// the instanced meshes already in the level took the view distance in as it was before the settings
 	SeenViewDistanceScale = LyudGraphics::Local::ViewDistanceScale();
 	LyudGraphics::ApplySaved(&InWorld);
+	// what this world's forests lay their trees out with (actors begin after the world's subsystems): the page says when
+	// a level change since then waits for the next start
+	LyudGraphics::Local::StartForestVariants = LyudGraphics::Local::ForestVariants();
 	bStarted = true;
 }
 
@@ -1044,6 +1662,7 @@ void ULyudGraphicsSubsystem::Tick(float DeltaTime)
 	// (UTickableWorldSubsystem::Tick only checks that the subsystem is initialized)
 	using namespace LyudGraphics::Local;
 	// the window may be resized or the levels changed from the console: the resolution follows; the focus moves the frame cap
+	UpdateOutputScale();
 	UpdateScreenPercentage(false);
 	UpdateTSRHistory(false);
 	UpdateFrameCap(false);
@@ -1093,6 +1712,11 @@ void ULyudGraphicsSubsystem::ResendQueued()
 	{
 		if (UInstancedStaticMeshComponent* C = RefreshQueue[RefreshNext].Get(); C && C->IsRegistered())
 		{
+			// a whole component's draw distance carries its bounds' radius / the scale (LyudDraw::FitInstanced)
+			if (C->ComponentHasTag(LyudDraw::FitTag()))
+			{
+				LyudDraw::FitInstanced(C);
+			}
 			C->MarkRenderStateDirty();
 			Instances += FMath::Max(1, C->GetInstanceCount());
 			++RefreshSent;
@@ -1106,6 +1730,59 @@ void ULyudGraphicsSubsystem::ResendQueued()
 		RefreshNext = 0;
 	}
 }
+
+namespace LyudGraphics::Local
+{
+	/** What lyud.Gfx.DistanceFieldAtlasDepth last came to (0: the game holds no value of r.DistanceFields.BrickAtlasMaxSizeZ). */
+	int32 LastDFAtlasDepth = 0;
+
+	/**
+	 * r.DistanceFields.BrickAtlasMaxSizeZ follows the level's lyud.Gfx.DistanceFieldAtlasDepth. A console variable sink: the
+	 * engine calls it on the game thread after any variable changed (a level applied, the editor's levels back after Play),
+	 * never per frame otherwise; the engine's variable is looked up only when the value moves.
+	 */
+	void ApplyDFAtlasDepth()
+	{
+		const int32 Want = FMath::Max(0, CVarGfxDFAtlasDepth.GetValueOnGameThread());
+		if (Want == LastDFAtlasDepth)
+		{
+			return;
+		}
+		IConsoleVariable* V = Find(TEXT("r.DistanceFields.BrickAtlasMaxSizeZ"));
+		if (!V)
+		{
+			return;
+		}
+		LastDFAtlasDepth = Want;
+		if (Want > 0)
+		{
+			// a value from the console or the command line stays theirs
+			if (CanSet(V, ECVF_SetByCode) && V->GetInt() != Want)
+			{
+				V->Set(Want, ECVF_SetByCode);
+			}
+		}
+		else
+		{
+			V->Unset(ECVF_SetByCode);
+		}
+	}
+}
+
+/** Binds ApplyBeforeFirstFrame to OnPostEngineInit (FCoreDelegates is not safe to touch from a static constructor; in the
+ *  editor the module loads later and this runs at once, and ApplyBeforeFirstFrame does nothing there). */
+static FDelayedAutoRegisterHelper GLyudGfxAtEngineInit(EDelayedRegisterRunPhase::StartOfEnginePreInit, []()
+{
+	FCoreDelegates::OnPostEngineInit.AddLambda([]()
+	{
+		if (IsInGameThread() && !IsRunningCommandlet())
+		{
+			LyudGraphics::ApplyBeforeFirstFrame();
+		}
+	});
+});
+
+static FAutoConsoleVariableSink GLyudGfxDFAtlasSink(FConsoleCommandDelegate::CreateStatic(&LyudGraphics::Local::ApplyDFAtlasDepth));
 
 static FAutoConsoleCommand GLyudGfxCmd(TEXT("lyud.Gfx"), TEXT("lyud.Gfx: prints the graphics settings and what they resolve to now."),
 	FConsoleCommandDelegate::CreateLambda([]
@@ -1154,6 +1831,45 @@ static FAutoConsoleCommandWithArgsAndOutputDevice GLyudGfxResolutionCmd(TEXT("ly
 		UE_LOG(LogTemp, Warning, TEXT("GFXTEST %s"), *LyudGraphics::Describe());
 	}));
 
+static FAutoConsoleCommandWithArgsAndOutputDevice GLyudGfxWindowCmd(TEXT("lyud.Gfx.Window"),
+	TEXT("lyud.Gfx.Window <borderless|windowed|fullscreen>: the window as the Graphics page sets it (fullscreen: exclusive, Windows only). Without an argument lists the modes and resolutions offered."),
+	FConsoleCommandWithArgsAndOutputDeviceDelegate::CreateLambda([](const TArray<FString>& Args, FOutputDevice&)
+	{
+		if (Args.Num())
+		{
+			for (const LyudGraphics::EWindow Mode : LyudGraphics::WindowModes())
+			{
+				if (Args[0] == LyudGraphics::WindowModeName(Mode) || Args[0] == FString::FromInt(static_cast<int32>(Mode)))
+				{
+					LyudGraphics::SetWindowMode(Mode);
+				}
+			}
+		}
+		TArray<FString> Modes, Sizes;
+		for (const LyudGraphics::EWindow Mode : LyudGraphics::WindowModes())
+		{
+			Modes.Add(LyudGraphics::WindowModeName(Mode));
+		}
+		for (const FIntPoint& Size : LyudGraphics::WindowSizes(LyudGraphics::WindowMode()))
+		{
+			Sizes.Add(Size.Y > 0 ? FString::Printf(TEXT("%dx%d"), Size.X, Size.Y) : FString(TEXT("desktop")));
+		}
+		UE_LOG(LogTemp, Warning, TEXT("GFXTEST window %s (modes: %s; sizes: %s)"), LyudGraphics::WindowModeName(LyudGraphics::WindowMode()),
+			*FString::Join(Modes, TEXT(" ")), *FString::Join(Sizes, TEXT(" ")));
+		UE_LOG(LogTemp, Warning, TEXT("GFXTEST %s"), *LyudGraphics::Describe());
+	}));
+
+static FAutoConsoleCommandWithArgsAndOutputDevice GLyudGfxWindowSizeCmd(TEXT("lyud.Gfx.WindowSize"),
+	TEXT("lyud.Gfx.WindowSize <desktop | WxH>: the screen resolution as the Graphics page sets it (desktops other than the Mac; only sizes lyud.Gfx.Window lists take)."),
+	FConsoleCommandWithArgsAndOutputDeviceDelegate::CreateLambda([](const TArray<FString>& Args, FOutputDevice&)
+	{
+		if (Args.Num())
+		{
+			LyudGraphics::SetWindowSize(LyudGraphics::Local::ParseSize(Args[0]));
+		}
+		UE_LOG(LogTemp, Warning, TEXT("GFXTEST %s"), *LyudGraphics::Describe());
+	}));
+
 static FAutoConsoleCommandWithArgsAndOutputDevice GLyudGfxFrameLimitCmd(TEXT("lyud.Gfx.FrameLimit"),
 	TEXT("lyud.Gfx.FrameLimit <fps, 0 none>: the frame-rate limit as the Graphics page sets it."),
 	FConsoleCommandWithArgsAndOutputDeviceDelegate::CreateLambda([](const TArray<FString>& Args, FOutputDevice&)
@@ -1163,4 +1879,37 @@ static FAutoConsoleCommandWithArgsAndOutputDevice GLyudGfxFrameLimitCmd(TEXT("ly
 			LyudGraphics::SetFrameLimit(FCString::Atoi(*Args[0]));
 		}
 		UE_LOG(LogTemp, Warning, TEXT("GFXTEST %s"), *LyudGraphics::Describe());
+	}));
+
+static FAutoConsoleCommandWithArgsAndOutputDevice GLyudGfxMotionBlurCmd(TEXT("lyud.Gfx.MotionBlur"),
+	TEXT("lyud.Gfx.MotionBlur <0|1>: motion blur off or on (the project's gentle amount) as the Graphics page sets it."),
+	FConsoleCommandWithArgsAndOutputDeviceDelegate::CreateLambda([](const TArray<FString>& Args, FOutputDevice&)
+	{
+		if (Args.Num())
+		{
+			LyudGraphics::SetMotionBlur(FCString::Atoi(*Args[0]) != 0);
+		}
+		UE_LOG(LogTemp, Warning, TEXT("GFXTEST motion blur %d"), LyudGraphics::MotionBlur() ? 1 : 0);
+	}));
+
+static FAutoConsoleCommandWithArgsAndOutputDevice GLyudGfxBrightnessCmd(TEXT("lyud.Gfx.Brightness"),
+	TEXT("lyud.Gfx.Brightness <-4..4>: brightness as the Graphics page sets it (display gamma 2.2 + 0.1 a step; 0 the default)."),
+	FConsoleCommandWithArgsAndOutputDeviceDelegate::CreateLambda([](const TArray<FString>& Args, FOutputDevice&)
+	{
+		if (Args.Num())
+		{
+			LyudGraphics::SetBrightness(FCString::Atoi(*Args[0]));
+		}
+		UE_LOG(LogTemp, Warning, TEXT("GFXTEST brightness %d (display gamma %.2f)"), LyudGraphics::Brightness(), GEngine ? GEngine->DisplayGamma : 0.f);
+	}));
+
+static FAutoConsoleCommandWithArgsAndOutputDevice GLyudGfxFovCmd(TEXT("lyud.Gfx.Fov"),
+	TEXT("lyud.Gfx.Fov <0 the hero's own | 60..120>: the hero's horizontal field of view in degrees as the Graphics page sets it."),
+	FConsoleCommandWithArgsAndOutputDeviceDelegate::CreateLambda([](const TArray<FString>& Args, FOutputDevice&)
+	{
+		if (Args.Num())
+		{
+			LyudGraphics::SetFieldOfView(FCString::Atoi(*Args[0]));
+		}
+		UE_LOG(LogTemp, Warning, TEXT("GFXTEST fov %d"), LyudGraphics::FieldOfView());
 	}));

@@ -3,6 +3,7 @@
 #include "LyudSimUnits.h"
 #include "UI/LyudQuests.h"
 #include "World/LyudPrefetch.h"
+#include "World/LyudSimFiles.h"
 
 #include "BirdSim.h"
 #include "BirdHabit.h"
@@ -227,8 +228,8 @@ bool UBirdLifeSubsystem::Start()
 {
 	UWorld* World = GetWorld();
 	TPimplPtr<FWorld> W = MakePimpl<FWorld>();
-	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("BirdsData"));
-	if (!W->LoadHabitats(TCHAR_TO_UTF8(*Dir)))
+	W->ReadFileFn = &LyudSimFiles::Read;     // the engine's file layer, not std::ifstream (docs/packaging.md F2)
+	if (!W->LoadHabitats(LyudSimFiles::ContentDir(TEXT("BirdsData"))))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("BirdLife: %s"), UTF8_TO_TCHAR(W->LastError.c_str()));
 		return false;
@@ -2075,6 +2076,7 @@ void ABirdLifeRenderer::Setup(const FWorld& World)
 		D.Owner.SetNum(NumPoses * Sets);
 		D.Free.SetNum(NumPoses * Sets);
 		D.Idle.Init(0.f, NumPoses * Sets);
+		D.Empty.Init(0.f, NumPoses * Sets);
 		// a plumage material asked for once per species, not once per pose (most do not exist: each miss is a package
 		// lookup)
 		TMap<FString, UMaterialInterface*> Plumages;
@@ -2112,6 +2114,10 @@ void ABirdLifeRenderer::Setup(const FWorld& World)
 				ISM->bAffectDynamicIndirectLighting = false;
 				ISM->bAffectDistanceFieldLighting = false;
 				ISM->NumCustomDataFloats = 0;
+				// registered hidden: a pose with no bird is not in the scene at all (no proxy, no frustum or occlusion
+				// test, no main or shadow-view pass); Sync shows it when its first bird comes and hides it again once it
+				// has been empty a while. Most of the ~500 species x pose x plumage components are empty at any moment
+				ISM->SetVisibility(false);
 				UStaticMesh* Mesh = nullptr;
 				if (D.bOwnMeshes)
 				{
@@ -2220,15 +2226,41 @@ void ABirdLifeRenderer::Release(UInstancedStaticMeshComponent* ISM, FSpeciesDraw
 	}
 }
 
-void ABirdLifeRenderer::Sync(UInstancedStaticMeshComponent* ISM, FSpeciesDraw& D, int32 P, int32 Key)
+void ABirdLifeRenderer::Sync(UInstancedStaticMeshComponent* ISM, FSpeciesDraw& D, int32 P, int32 Key, float Dt)
 {
-	static const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 	const TArray<FTransform>& Arr = D.Xf[P];
 	const TArray<int32>& Ids = D.Ids[P];
 	TArray<int32>& Owner = D.Owner[P];
 	TArray<int32>& Free = D.Free[P];
 	TArray<FTransform>& Sent = D.Sent[P];
 	const int32 Want = Arr.Num();
+	// Visibility follows whether the pose has any bird, toggled only on the change (each toggle recreates the proxy
+	// once): shown at once when a bird comes, hidden after 2 s without one, so a lone bird beating its wings through
+	// Flap0-2 does not flip three components every beat. A hidden component is out of the scene: no visibility,
+	// occlusion or shadow-view work (and so no shadow either: CastShadow needs no toggle of its own)
+	float& Empty = D.Empty[P];
+	if (Want > 0)
+	{
+		Empty = 0.f;
+		if (!ISM->GetVisibleFlag())
+		{
+			ISM->SetVisibility(true);
+		}
+	}
+	else if (ISM->GetVisibleFlag())
+	{
+		Empty += Dt;
+		if (Empty > 2.f)
+		{
+			Empty = 0.f;
+			ISM->SetVisibility(false);
+		}
+	}
+	// spare instances are parked at zero scale where a bird of this pose is (or, for an instance a bird just left, where
+	// that bird was), not at the world origin: a zero-scale instance still counts as a point in the component's bounds,
+	// and parking them at the origin stretched every pose's bounds from the origin to its birds
+	const FVector Anchor = Want > 0 ? Arr[0].GetTranslation() : FVector::ZeroVector;
+	const FTransform Hidden(FQuat::Identity, Anchor, FVector::ZeroVector);
 	// no bird in this pose now nor at the last sync: its instances are hidden already, and rewriting them
 	// every frame would make the renderer update the component for nothing
 	const int32 Prev = D.Shown[P];
@@ -2281,8 +2313,21 @@ void ABirdLifeRenderer::Sync(UInstancedStaticMeshComponent* ISM, FSpeciesDraw& D
 	for (int32 J = 0; J < Sent.Num(); J++)
 	{
 		const int32 Id = Owner[J];
-		const FTransform& X = Id >= 0 ? Arr[DrawnAt[Id]] : Hidden;
 		FTransform& Was = Sent[J];
+		if (Id < 0)
+		{
+			// a spare: one parked already stays where it is; one a bird just left is parked once, here
+			if (Was.GetScale3D().IsZero())
+			{
+				continue;
+			}
+			Was = FTransform(FQuat::Identity, Want > 0 ? Anchor : Was.GetTranslation(), FVector::ZeroVector);
+			DirtySlots.Add(J);
+			Lo = FMath::Min(Lo, J);
+			Hi = J;
+			continue;
+		}
+		const FTransform& X = Arr[DrawnAt[Id]];
 		if (!(X.GetTranslation() == Was.GetTranslation() && X.GetRotation() == Was.GetRotation() && X.GetScale3D() == Was.GetScale3D()))
 		{
 			Was = X;
@@ -2601,7 +2646,7 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		{
 			if (UInstancedStaticMeshComponent* ISM = D.Poses[P].Get())
 			{
-				Sync(ISM, D, P, Si * 2 * NumPoses + P);
+				Sync(ISM, D, P, Si * 2 * NumPoses + P, Dt);
 			}
 		}
 	}

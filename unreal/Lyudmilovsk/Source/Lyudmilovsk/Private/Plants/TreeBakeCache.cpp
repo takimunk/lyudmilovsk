@@ -262,6 +262,13 @@ void UTreeBakeCache::Deinitialize()
 static TAutoConsoleVariable<float> CVarTreeBakeEvictSeconds(TEXT("lyud.Plants.BakeEvictSeconds"), 300.f,
 	TEXT("A baked tree kind nobody has asked for in this many seconds is let go (0 = keep every kind for the whole game, the old behaviour)."), ECVF_Default);
 
+static TAutoConsoleVariable<int32> CVarTreeBakeWorkers(TEXT("lyud.Plants.BakeWorkers"), 0,
+	TEXT("Worker threads preparing baked tree kinds at most, twice as many after a jump of the calendar (0: the cache's own, 3). ")
+	TEXT("Each prepared kind holds its four LODs' mesh descriptions (hundreds of MB for a grown tree) until the game thread ")
+	TEXT("takes it, and at most twice the workers wait so: fewer workers, a lower peak of memory and fewer cores taken from ")
+	TEXT("the game, the forests filling in more slowly at the start (graphics levels: Foliage, Low 1, Medium 2)."),
+	ECVF_Scalability);
+
 void UTreeBakeCache::NoLongerDrawn(const UStaticMesh* Mesh)
 {
 	const float After = CVarTreeBakeEvictSeconds.GetValueOnGameThread();
@@ -329,7 +336,10 @@ void UTreeBakeCache::Tick(float DeltaTime)
 		EvictUnused(Now);
 	}
 	Running = RunningAtomic.Load();
-	const int32 Workers = UrgentJobs > 0 ? MaxWorkers * 2 : MaxWorkers;
+	// the graphics level's worker count (read every tick: a change of level takes at the next launch, running ones finish)
+	const int32 LevelWorkers = CVarTreeBakeWorkers.GetValueOnGameThread();
+	const int32 BaseWorkers = LevelWorkers > 0 ? FMath::Min(LevelWorkers, 8) : FMath::Max(MaxWorkers, 1);
+	const int32 Workers = UrgentJobs > 0 ? BaseWorkers * 2 : BaseWorkers;
 	// a prepared kind holds its four mesh descriptions (hundreds of MB for a grown tree) until the game thread takes it,
 	// one a frame at most and with pauses between: the workers outran it at the start of a game and after a jump of the
 	// calendar, and every kind of the world waited prepared at once. No more are prepared than a few can wait.

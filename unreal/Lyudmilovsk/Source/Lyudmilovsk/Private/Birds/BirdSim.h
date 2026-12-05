@@ -505,7 +505,10 @@ namespace LyudBirds
 		int TierCount[4] = {};
 		std::string LastError;
 
-		/** Reads bird_habitats.json and bird_world.bin from Dir. */
+		/** Reads a whole file into Out, false if it cannot be opened. Null: std::ifstream (tools/birdsim). The game sets an
+		 *  FFileHelper reader (pak files, Unicode paths: docs/packaging.md F2). Called from LoadHabitats only, on its thread. */
+		std::function<bool(const std::string& Path, std::string& Out)> ReadFileFn;
+		/** Reads bird_habitats.json and bird_world.bin from Dir (through ReadFileFn when set). */
 		bool LoadHabitats(const std::string& Dir);
 		/** Sites with this flag are dropped (the game replaces guessed trees with real ones before Populate). */
 		void RemoveSites(uint8_t Flag);

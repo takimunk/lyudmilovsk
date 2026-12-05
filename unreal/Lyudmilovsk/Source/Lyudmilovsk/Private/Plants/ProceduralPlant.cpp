@@ -1,4 +1,5 @@
 #include "Plants/ProceduralPlant.h"
+#include "World/LyudDrawDistance.h"
 #include "NpcDialogue.h"
 #include "Winter/LyudWinter.h"
 
@@ -153,6 +154,8 @@ namespace
 		if (!T.IsEmpty())
 		{
 			ISM->AddInstances(T, false, false, false);
+			// those with an end cull (the blossoms) drop out whole beyond it
+			LyudDraw::FitInstanced(ISM);
 		}
 	}
 

@@ -448,6 +448,8 @@ private:
 		TArray<TArray<int32>> Free;
 		/** Per pose, seconds it has wanted far fewer instances than it has (Sync gives the spare ones back after a while). */
 		TArray<float> Idle;
+		/** Per pose, seconds it has had no bird while still visible (Sync hides it after a while). */
+		TArray<float> Empty;
 		/** Size relative to the mesh (placeholder meshes are a 21.5 cm starling). */
 		float Scale = 1.f;
 		/** Origin of the flight poses above the feet, cm. */
@@ -507,8 +509,9 @@ private:
 	/** First pass over every pose: gives back a pose's spare instances after a while, frees the instances of the birds
 	 *  that left it. All poses go through this before any takes a free instance in Sync. */
 	void Release(UInstancedStaticMeshComponent* ISM, FSpeciesDraw& D, int32 P, int32 Key, float Dt);
-	/** Second pass: an instance for each bird new to the pose, then only the instances that changed are sent. */
-	void Sync(UInstancedStaticMeshComponent* ISM, FSpeciesDraw& D, int32 P, int32 Key);
+	/** Second pass: an instance for each bird new to the pose, then only the instances that changed are sent; the
+	 *  component shown while the pose has a bird and hidden once it has been empty a while (Dt). */
+	void Sync(UInstancedStaticMeshComponent* ISM, FSpeciesDraw& D, int32 P, int32 Key, float Dt);
 	void DriveBody(AActor* Body, const LyudBirds::FWorld& World, int32 Id);
 	/** Where bird B is drawn (cm): its life's place, and on the sea near the camera up and down with the waves. */
 	FVector DrawPos(const LyudBirds::FWorld& World, const LyudBirds::FBird& B) const;

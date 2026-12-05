@@ -679,6 +679,10 @@ void ALyudSky::UpdateClouds()
 	{
 		Clouds->SetViewSampleCountScale(CloudViewSamples * K);
 		Clouds->SetShadowViewSampleCountScale(CloudShadowSamples * K);
+		// and the sky light's real-time capture of them (on at every level, DefaultScalability.ini): the clouds are
+		// ray-marched into its cube too
+		Clouds->ReflectionViewSampleCountScaleValue = K;
+		Clouds->MarkRenderStateDirty();
 	}
 	const float Stop = FMath::Clamp(CVarCloudOpaque.GetValueOnGameThread() * CloudOpaqueBelow, 0.005f, 0.9f);
 	if (!FMath::IsNearlyEqual(Clouds->StopTracingTransmittanceThreshold, Stop))

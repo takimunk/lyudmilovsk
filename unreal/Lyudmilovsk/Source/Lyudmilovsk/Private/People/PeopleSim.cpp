@@ -21,7 +21,7 @@ namespace LyudPeople
 
 		using LyudModelMath::F::Clamp01;
 
-		std::string ReadFile(const std::string& Path)
+		std::string ReadFileStd(const std::string& Path)
 		{
 			std::ifstream F(Path, std::ios::binary);
 			if (!F)
@@ -132,8 +132,19 @@ namespace LyudPeople
 
 	bool FWorld::Load(const std::string& Dir, const std::string& AnimalsDir)
 	{
+		// whole files, through ReadFileFn when the host gave one (the game: FFileHelper), else std::ifstream
+		auto ReadFile = [this](const std::string& Path) -> std::string
+		{
+			if (!ReadFileFn)
+			{
+				return ReadFileStd(Path);
+			}
+			std::string Out;
+			return ReadFileFn(Path, Out) ? Out : std::string();
+		};
 		if (!AnimalsDir.empty())
 		{
+			Ground.ReadFileFn = ReadFileFn;
 			bHasGround = Ground.Load(AnimalsDir);
 			if (!bHasGround)
 			{

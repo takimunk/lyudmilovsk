@@ -19,6 +19,7 @@
 #include "Engine/StreamableManager.h"
 #include "GameFramework/Character.h"
 #include "Misc/FileHelper.h"
+#include "Tasks/Task.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "BoothOwner.h"
@@ -42,6 +43,8 @@
 #include "UObject/UObjectIterator.h"
 #include "NpcDialogue.h"
 #include "LyudText.h"
+#include "World/LyudSimFiles.h"
+#include <atomic>
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Plants/GameCalendar.h"
 #include "City/LyudCityThings.h"
@@ -103,6 +106,18 @@ static TAutoConsoleVariable<float> CVarPeopleParkedMinutes(TEXT("lyud.People.Par
 	TEXT("A hidden townsfolk body unused for this many minutes is destroyed, unless it is one of the last two of its look."), ECVF_Default);
 static TAutoConsoleVariable<float> CVarPeopleTownDraw(TEXT("lyud.People.TownDrawDistance"), 110.f,
 	TEXT("Townsfolk are drawn within this many metres of the camera (the story's people: lyud.People.DrawDistance; graphics levels: View distance)."), ECVF_Scalability);
+// graphics levels (Config/DefaultScalability.ini, Shadows): a skinned body moves every frame, so in the virtual shadow
+// map its pages are drawn again every frame it is in them (draw commands on the render thread, the shadow pass on the
+// GPU); a far one's shadow is a few pixels of a few pixels' person
+static TAutoConsoleVariable<float> CVarPeopleShadowDistance(TEXT("lyud.People.ShadowDistance"), 0.f,
+	TEXT("People's bodies (every ANpcBody: townsfolk, the named, passengers, guests) cast shadows only within this many metres of ")
+	TEXT("the camera (off past it + 10%, checked four times a second, changed only on a crossing). 0: all of them (graphics levels: Shadows; Low 30, Medium 50)."),
+	ECVF_Scalability);
+/** lyud.People.ShadowDistance in cm (0: everybody casts). */
+static float LyudPeopleShadowCm()
+{
+	return FMath::Max(0.f, CVarPeopleShadowDistance.GetValueOnGameThread()) * 100.f;
+}
 static TAutoConsoleVariable<int32> CVarPeopleAnyMap(TEXT("lyud.People.AnyMap"), 0,
 	TEXT("1: run the people's life in any game map (the town's data), not only Lvl_Scene01."));
 
@@ -152,6 +167,36 @@ namespace PeopleClip
 		Computer(TEXT("Computer")), Eat(TEXT("Eat")), Read(TEXT("Read")), Sleep(TEXT("Sleep"));
 }
 
+/** The people's data parsed off the game thread: plain C++ only (LyudPeople::FWorld, std::string), no UObject, no config,
+ *  no calendar. bDone is set last, with release order, by the task. */
+struct FPeopleSimLoad
+{
+	std::atomic<bool> bDone{ false };
+	bool bOk = false;
+	double Ms = 0.0;
+	TPimplPtr<LP::FWorld> World;
+};
+
+namespace PeopleLifeLocal
+{
+	/** Content/PeopleData and Content/AnimalsData as UTF-8 paths for LyudSimFiles::Read (on the game thread). */
+	void SimDirs(std::string& Dir, std::string& Animals)
+	{
+		Dir = LyudSimFiles::ContentDir(TEXT("PeopleData"));
+		Animals = LyudSimFiles::ContentDir(TEXT("AnimalsData"));
+	}
+
+	/** A fresh life with the game's options and file reader: FFileHelper (pak files, Unicode paths, docs/packaging.md F2)
+	 *  instead of the sim's std::ifstream. Safe on any thread. */
+	TPimplPtr<LP::FWorld> NewSimWorld()
+	{
+		TPimplPtr<LP::FWorld> W = MakePimpl<LP::FWorld>();
+		W->Opt.SettleBatch = 24;       // the townsfolk placed over some forty frames after a load or a clock jump (a decision each: 120 a frame was a 24 ms frame)
+		W->ReadFileFn = &LyudSimFiles::Read;
+		return W;
+	}
+}
+
 // --- the subsystem ------------------------------------------------------------------------------------
 
 UPeopleLifeSubsystem::UPeopleLifeSubsystem() = default;
@@ -183,6 +228,13 @@ void UPeopleLifeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		return;
 	}
+	// the data parses while the rest of the world builds and StartDelay runs out (docs/startup.md finding 4)
+	if (CVarPeople.GetValueOnGameThread() != 0)
+	{
+		LaunchSimLoad();
+	}
+	// and the voice lines' lip-sync table, used at the first spoken line (finding 5)
+	ULyudBodyAnimInstance::PrefetchLipSync();
 	// registered now so a load restores Homes and Memory before the life starts
 	if (ULyudSaveSubsystem* Save = ULyudSaveSubsystem::Get(&InWorld))
 	{
@@ -208,19 +260,67 @@ void UPeopleLifeSubsystem::Deinitialize()
 		Save->OnBeforeSave.RemoveAll(this);
 	}
 	Stop();
+	// a parse still under way finishes on its own (the task holds the job and its FWorld, not this) and is dropped
+	SimLoad.Reset();
+	SimLoadTask = UE::Tasks::FTask();
 	Super::Deinitialize();
+}
+
+void UPeopleLifeSubsystem::LaunchSimLoad()
+{
+	if (SimLoad.IsValid())
+	{
+		return;
+	}
+	TSharedPtr<FPeopleSimLoad, ESPMode::ThreadSafe> Job = MakeShared<FPeopleSimLoad, ESPMode::ThreadSafe>();
+	Job->World = NewSimWorld();
+	std::string Dir, Animals;
+	SimDirs(Dir, Animals);
+	SimLoad = Job;
+	// only the file reads and the parse into the job's own FWorld: nothing of this subsystem, no UObject
+	SimLoadTask = UE::Tasks::Launch(UE_SOURCE_LOCATION, [Job, PeopleDir = MoveTemp(Dir), AnimalsDir = MoveTemp(Animals)]()
+	{
+		const double T0 = FPlatformTime::Seconds();
+		Job->bOk = Job->World->Load(PeopleDir, AnimalsDir);
+		Job->Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
+		Job->bDone.store(true, std::memory_order_release);
+	});
 }
 
 bool UPeopleLifeSubsystem::Start()
 {
-	TPimplPtr<LP::FWorld> W = MakePimpl<LP::FWorld>();
-	W->Opt.SettleBatch = 24;       // the townsfolk placed over some forty frames after a load or a clock jump (a decision each: 120 a frame was a 24 ms frame)
-	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("PeopleData"));
-	const FString Animals = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("AnimalsData"));
-	if (!W->Load(TCHAR_TO_UTF8(*Dir), TCHAR_TO_UTF8(*Animals)))
+	TPimplPtr<LP::FWorld> W;
+	if (TSharedPtr<FPeopleSimLoad, ESPMode::ThreadSafe> Job = MoveTemp(SimLoad))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("PeopleLife: %s"), UTF8_TO_TCHAR(W->LastError.c_str()));
-		return false;
+		SimLoad.Reset();
+		if (!Job->bDone.load(std::memory_order_acquire))
+		{
+			const double T0 = FPlatformTime::Seconds();
+			SimLoadTask.Wait();
+			UE_LOG(LogTemp, Display, TEXT("PeopleLife: waited %.1f ms for the data parse"), (FPlatformTime::Seconds() - T0) * 1000.0);
+		}
+		SimLoadTask = UE::Tasks::FTask();
+		// (Wait returns once the task has run; this acquire pairs with the task's release of bDone and orders its writes)
+		const bool bReady = Job->bDone.load(std::memory_order_acquire);
+		ensureMsgf(bReady, TEXT("PeopleLife: the data parse is not done after Wait"));
+		UE_LOG(LogTemp, Display, TEXT("PeopleLife: data parsed on a worker in %.0f ms"), Job->Ms);
+		W = MoveTemp(Job->World);
+		if (!Job->bOk)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("PeopleLife: %s"), UTF8_TO_TCHAR(W->LastError.c_str()));
+			return false;
+		}
+	}
+	else
+	{
+		W = NewSimWorld();
+		std::string Dir, Animals;
+		SimDirs(Dir, Animals);
+		if (!W->Load(Dir, Animals))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("PeopleLife: %s"), UTF8_TO_TCHAR(W->LastError.c_str()));
+			return false;
+		}
 	}
 	Sim = MoveTemp(W);
 	FlatIndex.Reset();
@@ -1028,16 +1128,21 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 		{
 			// many of them about: cheaper animation far off, out of Lumen's scene (perf checklist: moving meshes)
 			Body->Tags.Add(TEXT("Townsfolk"));
-			Body->Mesh->bEnableUpdateRateOptimizations = true;
+			// every frame within ~20 m, every second one to ~45 m, every third beyond (x lyud.Anim.RateScale: half those
+			// at Low), the frames between interpolated (LyudMotion::ApplyAnimRate)
+			LyudMotion::ApplyAnimRate(Body->Mesh, true);
 			Body->Mesh->bAffectDynamicIndirectLighting = false;
 			Body->Mesh->bAffectDistanceFieldLighting = false;
 			TownBodies.Add(Body);
 		}
-		// The story's people walking about the town too: with the thresholds of UseCrowdUpdateRate a body is posed every
-		// frame wherever its face can be made out, and the club's regulars and anyone talked to stand well inside that; their
-		// poses across a square were worked out every frame all the same. (Not with the engine's own thresholds, without
-		// lyud.Anim.Smooth: those go to every third frame from ~8 m.)
-		Body->UseCrowdUpdateRate();
+		else
+		{
+			// the named: under lyud.Anim.Smooth by distance as the townsfolk (the story's people walking about the town
+			// too: with those bands a body is posed every frame wherever its face can be made out, and the club's regulars
+			// and anyone talked to stand well inside that). Without it, every frame at High and up and by distance at the
+			// lower levels (lyud.Anim.RateScale): the engine's own bands go to every third frame from ~8 m
+			LyudMotion::ApplyAnimRate(Body->Mesh, LyudMotion::Smooth());
+		}
 #if LYUD_HAS_DOORS
 		// doors open in front of them and shut behind them
 		if (ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this))
@@ -1062,11 +1167,32 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		PC->GetPlayerViewPoint(Cam, CamRot);
 	}
 	const float Draw = CVarPeopleDraw.GetValueOnGameThread() * 100.f;
+	// a level change (lyud.Anim.RateScale): the bodies there are take the new animation rates; new ones take them as made
+	const float RateScale = LyudMotion::AnimRateScale();
+	if (RateScale != AppliedAnimRate)
+	{
+		AppliedAnimRate = RateScale;
+		for (ANpcBody* Body : Bodies)
+		{
+			if (Body && !Body->ActorHasTag(TEXT("Townsfolk")))
+			{
+				LyudMotion::ApplyAnimRate(Body->Mesh, LyudMotion::Smooth());
+			}
+		}
+		for (ANpcBody* Body : TownBodies)
+		{
+			if (Body)
+			{
+				LyudMotion::ApplyAnimRate(Body->Mesh, true);
+			}
+		}
+	}
 	TownPickTimer -= DeltaTime;
 	if (TownPickTimer <= 0.f)
 	{
 		TownPickTimer = 0.25f;
 		PickTownBodies(Cam, FMath::Min(Draw, CVarPeopleTownDraw.GetValueOnGameThread() * 100.f));
+		ShadeBodies(Cam);
 	}
 	ParkedTrimTimer -= DeltaTime;
 	if (ParkedTrimTimer <= 0.f)
@@ -1441,6 +1567,23 @@ void UPeopleLifeSubsystem::DispatchEvents()
 
 void UPeopleLifeSubsystem::Tick(float DeltaTime)
 {
+	// lyud.People.ShadowDistance holds in any game map with bodies (the trains', the diner's, a yacht's crew), the life
+	// running here or not: without it, the same quarter-second pass on its own (Present does it while the life runs)
+	if (!bStarted)
+	{
+		TownPickTimer -= DeltaTime;
+		if (TownPickTimer <= 0.f)
+		{
+			TownPickTimer = 0.25f;
+			FVector Cam;
+			FRotator CamRot;
+			if (const APlayerController* PC = UGameplayStatics::GetPlayerController(GetWorld(), 0))
+			{
+				PC->GetPlayerViewPoint(Cam, CamRot);
+				ShadeBodies(Cam);
+			}
+		}
+	}
 	if (CVarPeople.GetValueOnGameThread() == 0)
 	{
 		if (bStarted)
@@ -1579,6 +1722,33 @@ void UPeopleLifeSubsystem::UpdateThingHolds(bool bReleaseAll)
 }
 
 // --- the town ------------------------------------------------------------------------------------------
+
+void UPeopleLifeSubsystem::ShadeBodies(const FVector& Cam)
+{
+	// every body in the world, whoever made it (the life, the trains, the diner, the guests...): a few dozen, a class
+	// iterator four times a second; a level change (0 = all) and a new body are seen to within a quarter second. A hidden
+	// body (parked, away) is left as it is: it draws no shadow anyway, and ANpcBody::SetActorHiddenInGame decides afresh
+	// as it is shown, so it never casts for a moment far off nor misses its shadow near
+	const float Near = LyudPeopleShadowCm();
+	const double On2 = FMath::Square((double)Near);
+	const double Off2 = FMath::Square((double)Near * 1.1);
+	for (TActorIterator<ANpcBody> It(GetWorld()); It; ++It)
+	{
+		ANpcBody* Body = *It;
+		USkeletalMeshComponent* M = Body->Mesh;
+		if (!M || Body->IsHidden() || !M->IsVisible())
+		{
+			continue;
+		}
+		bool bShadow = true;
+		if (Near > 0.f)
+		{
+			const double D2 = FVector::DistSquared(Cam, M->GetComponentLocation());
+			bShadow = Body->IsShadowNear() ? D2 < Off2 : D2 < On2;
+		}
+		Body->ApplyShadowNear(bShadow);
+	}
+}
 
 void UPeopleLifeSubsystem::PickTownBodies(const FVector& Cam, float Draw)
 {
@@ -2725,6 +2895,63 @@ ANpcBody::ANpcBody()
 	Blanket->SetCullDistance(8000.f);
 }
 
+void ANpcBody::ApplyShadowNear(bool bNear)
+{
+	// the body, and every primitive on its mesh: what the body systems put in the hands or by them (the hand prop, the
+	// easel, the chess board, the pusher, the blanket, the gamepad, a life jacket...). Only a child that casts is put out,
+	// and marked, so only the marked are put back: a child that never cast (the eyeballs) stays so. Changed on a mismatch
+	// only: a crossing, or a child made since (a gamepad picked up far off) - otherwise compares, no render-state change
+	static const FName Marked(TEXT("LyudShadowFar"));
+	bShadowNear = bNear;
+	if (Mesh->CastShadow != bNear)
+	{
+		Mesh->SetCastShadow(bNear);
+	}
+	for (const TObjectPtr<USceneComponent>& Child : Mesh->GetAttachChildren())
+	{
+		UPrimitiveComponent* P = Cast<UPrimitiveComponent>(Child.Get());
+		if (!P)
+		{
+			continue;
+		}
+		if (!bNear)
+		{
+			if (P->CastShadow)
+			{
+				P->ComponentTags.AddUnique(Marked);
+				P->SetCastShadow(false);
+			}
+		}
+		else if (!P->CastShadow && P->ComponentTags.Contains(Marked))
+		{
+			P->ComponentTags.RemoveSingleSwap(Marked);
+			P->SetCastShadow(true);
+		}
+	}
+}
+
+void ANpcBody::SetActorHiddenInGame(bool bNewHidden)
+{
+	// shown again (parked, away, out of a train): its shadow decided now, before the scene gets it back, so a body shown
+	// far off doesn't cast for the quarter second till ShadeBodies and one shown near casts at once (no hysteresis here)
+	if (!bNewHidden && IsHidden() && Mesh)
+	{
+		bool bNear = true;
+		const float Near = LyudPeopleShadowCm();
+		const UWorld* World = GetWorld();
+		const APlayerController* PC = World && World->IsGameWorld() ? UGameplayStatics::GetPlayerController(World, 0) : nullptr;
+		if (Near > 0.f && PC)
+		{
+			FVector Cam;
+			FRotator CamRot;
+			PC->GetPlayerViewPoint(Cam, CamRot);
+			bNear = FVector::DistSquared(Cam, Mesh->GetComponentLocation()) < FMath::Square((double)Near);
+		}
+		ApplyShadowNear(bNear);
+	}
+	Super::SetActorHiddenInGame(bNewHidden);
+}
+
 void ANpcBody::SetPutDown(UStaticMesh* InMesh, const FVector& Where, const FRotator& Rot)
 {
 	if (!InMesh)
@@ -3328,18 +3555,17 @@ void ANpcBody::UseCrowdUpdateRate()
 	{
 		return;
 	}
-	Mesh->bEnableUpdateRateOptimizations = true;
-	if (FAnimUpdateRateParameters* Rate = Mesh->AnimUpdateRateParams)
+	if (Mesh->AnimUpdateRateParams)
 	{
-		// every frame within ~20 m, every second one to ~45 m, every third beyond, the frames between interpolated
-		// (the engine's own thresholds drop to every third from ~8 m: a street of people moving in jerks)
-		Rate->BaseVisibleDistanceFactorThesholds = { 0.05f, 0.022f };
-		Rate->MaxEvalRateForInterpolation = 4;
+		// the townsfolk's bands (every frame within ~20 m, every second one to ~45 m, every third beyond, interpolated
+		// between; the engine's own drop to every third from ~8 m), shrunk below High by lyud.Anim.RateScale
+		LyudMotion::ApplyAnimRate(Mesh, true);
 	}
 	else
 	{
 		// turned on after the mesh registered (the station hall's, the yard's kids, the cable car's riders, the townsfolk):
 		// the parameters come later, and these distances would never be given them. Drive tries again next frame.
+		Mesh->bEnableUpdateRateOptimizations = true;
 		bCrowdRatePending = true;
 	}
 }
@@ -3972,13 +4198,17 @@ void ANpcBody::BuildBlanket()
 	}
 	// a fresh mesh every time (the old one goes to GC): rebuilding a mesh that is drawn flushes the renderer and hitches
 	{
-		BlanketMesh = NewObject<UStaticMesh>(this);
+		// never saved or copied into a PIE world, as every runtime-built mesh here
+		BlanketMesh = NewObject<UStaticMesh>(this, NAME_None, RF_Transient | RF_DuplicateTransient | RF_TextExportTransient);
 		// looked up per blanket, never kept in a static: after a load opens the level again the old pointer was freed (crash)
 		UMaterialInterface* Linen = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Academgorodok/Materials/MI_AC_FLinen.MI_AC_FLinen"));
 		BlanketMesh->GetStaticMaterials().Add(FStaticMaterial(Linen ? Linen : UMaterial::GetDefaultMaterial(MD_Surface)));
 	}
 	UStaticMesh::FBuildMeshDescriptionsParams Params;
+	Params.bMarkPackageDirty = false;
 	Params.bBuildSimpleCollision = false;
+	// the default commits a copy of the description into the mesh (editor builds), one more for every blanket made
+	Params.bCommitMeshDescription = false;
 	Params.bFastBuild = true;
 	BlanketMesh->BuildFromMeshDescriptions({ &MD }, Params);
 	Blanket->SetStaticMesh(BlanketMesh);

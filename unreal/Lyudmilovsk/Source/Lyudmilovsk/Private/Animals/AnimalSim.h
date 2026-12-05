@@ -478,6 +478,9 @@ namespace LyudAnimals
 		/** Ground height where there is no grid (a test level). */
 		float NoGridZ = 0.f;
 
+		/** Reads a whole file into Out, false if it cannot be opened. Null: std::ifstream (the host suites). The game sets an
+		 *  FFileHelper reader (pak files, Unicode paths: docs/packaging.md F2). Called from Load only, on Load's thread. */
+		std::function<bool(const std::string& Path, std::string& Out)> ReadFileFn;
 		/** Reads animal_world.bin and animal_places.json from Dir. */
 		bool Load(const std::string& Dir);
 		void AddPlace(const FPlace& P) { Places.push_back(P); }

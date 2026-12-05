@@ -103,19 +103,39 @@ namespace LyudAnimals
 
 	bool FWorld::Load(const std::string& Dir)
 	{
-		std::ifstream G(Dir + "/animal_world.bin", std::ios::binary);
-		if (!G)
+		// whole files, through ReadFileFn when the host gave one (the game: FFileHelper), else std::ifstream
+		auto Read = [this](const std::string& Path, std::string& Out) -> bool
+		{
+			if (ReadFileFn)
+			{
+				return ReadFileFn(Path, Out);
+			}
+			std::ifstream F(Path, std::ios::binary);
+			if (!F)
+			{
+				return false;
+			}
+			std::stringstream SS;
+			SS << F.rdbuf();
+			Out = SS.str();
+			return true;
+		};
+		std::string Bin;
+		if (!Read(Dir + "/animal_world.bin", Bin))
 		{
 			LastError = "no " + Dir + "/animal_world.bin";
 			return false;
 		}
-		char Magic[4];
+		char Magic[4] = {};
 		int32_t NX = 0, NY = 0;
-		float H[3];
-		G.read(Magic, 4);
-		G.read((char*)&NX, 4);
-		G.read((char*)&NY, 4);
-		G.read((char*)H, 12);
+		float H[3] = {};
+		if (Bin.size() >= 24)
+		{
+			std::memcpy(Magic, Bin.data(), 4);
+			std::memcpy(&NX, Bin.data() + 4, 4);
+			std::memcpy(&NY, Bin.data() + 8, 4);
+			std::memcpy(H, Bin.data() + 12, 12);
+		}
 		if (std::memcmp(Magic, "AWG1", 4) != 0 || NX <= 0 || NY <= 0 || (int64_t)NX * NY > 8000000)
 		{
 			LastError = "animal_world.bin: bad header";
@@ -128,9 +148,12 @@ namespace LyudAnimals
 		Grid.Cell = H[2];
 		Grid.Z.resize((size_t)NX * NY);
 		Grid.Kind.resize((size_t)NX * NY);
-		G.read((char*)Grid.Z.data(), Grid.Z.size() * 2);
-		G.read((char*)Grid.Kind.data(), Grid.Kind.size());
-		if (!G)
+		if (Bin.size() >= 24 + Grid.Z.size() * 2 + Grid.Kind.size())
+		{
+			std::memcpy(Grid.Z.data(), Bin.data() + 24, Grid.Z.size() * 2);
+			std::memcpy(Grid.Kind.data(), Bin.data() + 24 + Grid.Z.size() * 2, Grid.Kind.size());
+		}
+		else
 		{
 			LastError = "animal_world.bin: short";
 			Grid = FGrid();
@@ -138,15 +161,14 @@ namespace LyudAnimals
 		}
 		BuildCoarse();
 
-		std::ifstream F(Dir + "/animal_places.json", std::ios::binary);
-		if (!F)
+		std::string Text;
+		if (!Read(Dir + "/animal_places.json", Text))
 		{
 			LastError = "no " + Dir + "/animal_places.json";
 			return false;
 		}
-		std::stringstream SS;
-		SS << F.rdbuf();
-		const std::string Text = SS.str();
+		Bin.clear();
+		Bin.shrink_to_fit();    // the grid is copied out: the file's bytes are not needed while the places parse
 		const size_t At = Text.find("\"places\"");
 		if (At == std::string::npos)
 		{

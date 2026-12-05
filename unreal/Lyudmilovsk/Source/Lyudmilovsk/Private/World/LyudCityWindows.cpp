@@ -1,4 +1,5 @@
 #include "World/LyudCityWindows.h"
+#include "LyudJsonCache.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -67,10 +68,10 @@ ALyudCityWindows::ALyudCityWindows()
 
 bool ALyudCityWindows::Build()
 {
-	FString Text;
 	const FString Path = FPaths::ProjectContentDir() / TEXT("City/city_plan.json");
-	TSharedPtr<FJsonObject> Doc;
-	if (!FFileHelper::LoadFileToString(Text, *Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Doc) || !Doc)
+	// shared with the festival town, the fishing places, the festivals and the dev panel: parsed once a run, read-only
+	const TSharedPtr<FJsonObject> Doc = LyudJsonCache::Get(TEXT("City/city_plan.json"));
+	if (!Doc)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("CITY windows: no %s"), *Path);
 		return false;

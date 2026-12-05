@@ -1,5 +1,6 @@
 #include "City/LyudPublicSpaces.h"
 
+#include "World/LyudDrawDistance.h"
 #include "CityKit.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -321,6 +322,17 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 		}
 	}
 	Lap(TEXT("hi3d"));
+	// each prop set is spread over the town, and the engine measures a component's draw distance from its bounds' middle:
+	// with the plain cull distance as the component's, a set vanished whole wherever the town's middle was beyond it
+	// (60 m at Low). The fitted distance adds the set's radius, so a set goes only when its nearest prop does.
+	for (FGroup& G : Groups)
+	{
+		LyudDraw::FitInstanced(G.Comp.Get());
+	}
+	for (UInstancedStaticMeshComponent* C : Hi3dSets)
+	{
+		LyudDraw::FitInstanced(C);
+	}
 	// fountain stones built from their profiles (the water is ALyudFountain's, from the same numbers)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Fs = nullptr;
