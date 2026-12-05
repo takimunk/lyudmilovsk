@@ -57,6 +57,7 @@ What the game changes against the engine's levels (everything else is the engine
 | Shadows | the sun's VSM at half resolution, hard (engine: no shadows) | 70%, soft | engine | engine | engine |
 | lights' draw distances x (`r.LightMaxDrawDistanceScale`; the engine's Low 0 turns them off) | 0.5 | engine (0.5) | engine (1) | engine | engine |
 | Academgorodok room lamps cast shadows within (m; `lyud.Academ.LampShadowCm`) | 8 | 15 | all | all | all |
+| forest tiles cast shadows when their nearest tree is within (m; `lyud.Forest.ShadowDistance`; off past it + 25%, at least 30 m) | 120 | 200 | all | all | all |
 | Global illumination | no Lumen, distance field AO (engine: no AO, sky dimmed) | engine (Lumen) | engine | Lumen at the engine's High | engine |
 | sky light captured in real time (`r.SkyLight.RealTimeReflectionCapture`; engine: off at Low and Medium) | on | on | on | on | on |
 | Lumen's surface cache (`r.LumenScene.SurfaceCache.AtlasSize`; ~250 MB at 3584, ~80 MB at 2048) | 2048 (no Lumen) | 2048 | 3584 | 3584 | 4096 |
@@ -142,12 +143,30 @@ What the game changes against the engine's levels (everything else is the engine
   queries at Low, less at Epic (680 m). The town's prop sets had the plain cull distance as the component's (150 m,
   60 m at Low, from the town's middle): if the engine's distance is from the bounds' middle, as read, whole sets of
   benches and lamps vanished far from the middle; they now go by their nearest prop (more drawn there, correctly).
-  Not done: forest shadows by distance (a tile's kinds casting only within some hundreds of metres: a render state
-  change per crossing, and the far shadows' look), merging the grass rings, the birds' town-wide sets. To measure:
+  Not done: merging the grass rings, the birds' town-wide sets (forest shadows by distance: see the next item). To measure:
   `stat initviews` (Processed / Frustum / Occluded / Distance culled primitives, occlusion queries) and
   `stat scenerendering` (mesh draw calls) at Low on the bench route, with `r.ViewDistanceScale` moved and back to
   check the refit (the log's "instanced meshes resent"), and Low's screenshots of the forest edge at 200 m (no gap
   between tiles) and the town's benches from the edge of the town.
+- **Forest shadows by distance (render thread and shadow pass at Low and Medium, 2026-12-05; not measured).** Every
+  kind of every forest tile within the draw distance (~7-10 tiles at Low, each ~4-12 instanced components) was also a
+  shadow caster: the virtual shadow map's views take its per-primitive work and draws, casters behind the camera
+  included, and a tile's kinds within the wind distance invalidate their cached pages every frame. `lyud.Forest.ShadowDistance`
+  (Shadows group: 120 m at Low, 200 m at Medium, 0 = every tile from High on): a tile whose nearest tree's foot (its
+  trees' box) is farther than that from the camera turns `SetCastShadow` off on its kinds; its trees still draw. A tile
+  goes off only past the distance + 25% (at least 30 m) and back on within the distance, so the camera on the line
+  does not flick it; a tile looks twice a second or when the camera moved 20 m (`AProceduralForest::UpdateShadowDistance`,
+  in the forest's tick), and at most 2 tiles change in a frame across the world (each change re-creates its kinds'
+  render state and drops their cached shadow pages; a tile waiting for its frame ticks every frame till then). In a
+  game with a distance set a forest starts without shadows: the few near ones turn on in the first frames, the far
+  ones are never touched. At Low the shadow-casting forest drops from ~7-10 tiles to the ~3-6 round the camera
+  (roughly half the forest's shadow casters). The look: past 120 m the trees stand without shadows, the ground under
+  them lit; a tile's shadows appear as the camera comes within the distance of its nearest tree (a tile is ~260 m
+  across, so its far trees cast from up to ~350 m). A tile's components carry the engine's automatic
+  `ShadowCacheInvalidationBehavior`: trees past the wind distance have no vertex motion and stay cached, nearer ones
+  sway and must re-draw, so a Static or Rigid setting would freeze swaying shadows. To measure: `stat initviews` and
+  `stat gpu` (ShadowDepths) at Low on the bench route, `tools/bench_gfx.sh fshadow0` with `PRESET=0`, and screenshots
+  from the club's upland over the forest at dusk (long shadows show the line most).
 - Material quality stays High and detail mode Epic at every level: the game's materials have no quality switches,
   and a change of either would cost seconds of a frozen menu (every material's shaders cached again, every
   component sent to the renderer again) for nothing visible.
@@ -378,7 +397,7 @@ the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`
 `lyud.Animals.DrawDistance`, `lyud.Sky.CloudSamples`, `lyud.Sea.Quality`, `lyud.SeaLife.Density`,
 `lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.ForestFloor.Shadows`,
 `lyud.Plants.ShapeBudgetMs`, `lyud.Plants.FarBakeFirstLod`, `lyud.Plants.BakeWorkers`, `lyud.Forest.MaxLive`,
-`lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`, `lyud.Forest.Shadows`, `lyud.Forest.Variants`,
+`lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`, `lyud.Forest.Shadows`, `lyud.Forest.ShadowDistance`, `lyud.Forest.Variants`,
 `lyud.Gfx.DistanceFieldAtlasDepth`, `lyud.Academ.LampShadowCm`, `lyud.Anim.RateScale`, `lyud.Rain.RoofRefresh`,
 `lyud.Winter.TraceMs`.
 
@@ -388,7 +407,7 @@ the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`
   drawn and `tsr_history_percentage` is TSR's history.
 - `tools/bench_gfx.sh [variant ...]`: one level (`PRESET=`, Epic by default) with each setting changed in turn, in one
   process, twice, against `base`: `tsr100` `tsr150` `sp67` `sp100` `wind0` `wind60` `wind250` `fdist70`
-  `noforestshadow` `nolive` `vsmbias10` `vsmbias05` `smrt4` `shadowlod2` `lodscale125` `vdist08` `clouds075`
+  `noforestshadow` `fshadow0` `fshadow120` `nolive` `vsmbias10` `vsmbias05` `smrt4` `shadowlod2` `lodscale125` `vdist08` `clouds075`
   `clouds05` `grass085` `floor075` `sea1` `birds8` `shafts0`. See [benchmark.md](benchmark.md).
 - `-LyudBenchShots` in `EXTRA=` takes a screenshot per segment: compare the levels' looks.
 - `unreal/scripts/test_graphics.py`: the page in Russian, English and Japanese and the `lyud.Gfx.*` commands in an
