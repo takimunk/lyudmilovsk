@@ -504,7 +504,8 @@ void AAnimalActor::TickEyes(float DeltaSeconds)
 	{
 		// the painted iris slides across the eye toward what she looks at: the target's direction off the eye's own
 		// outward normal, at most ~35 deg, a quarter of the eye's radius at that (more smears the pupil)
-		const FTransform HeadW = Body->GetSocketTransform(TEXT("head"));
+		static const FName HeadBone(TEXT("head"));      // made once, not hashed from text every frame
+		const FTransform HeadW = Body->GetSocketTransform(HeadBone);
 		for (int32 S = 0; S < 2; S++)
 		{
 			const FVector At = HeadW.TransformPosition(PaintedInHead[S]);
