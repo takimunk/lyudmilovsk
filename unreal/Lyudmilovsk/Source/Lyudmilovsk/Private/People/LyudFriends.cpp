@@ -477,17 +477,24 @@ void ULyudFriends::StepQuests()
 	{
 		return;
 	}
-	const int32 Day = Today();
-	for (const FLyudQuestProgress& P : Quests->Progress)
+	// the hosts' home quests (ten) asked of the quests, not every finished quest's name made into two strings and matched
+	// against the hosts every 2 s; a quest two hosts share counts for the first of them, as HostByQuest had it
+	const std::vector<LyudFriends::FHost>& Hosts = Model->Data.Hosts;
+	if (HostQuests.Num() != (int32)Hosts.size())
 	{
-		if (P.State != ELyudQuestState::Done)
+		HostQuests.Reset();
+		for (const LyudFriends::FHost& H : Hosts)
 		{
-			continue;
+			HostQuests.Add(!H.Quest.empty() && Model->Data.HostByQuest(H.Quest) == &H ? FName(*Str(H.Quest)) : NAME_None);
 		}
-		if (const LyudFriends::FHost* H = Model->Data.HostByQuest(Std(P.Quest.ToString())))
+	}
+	const int32 Day = Today();
+	for (int32 I = 0; I < HostQuests.Num(); ++I)
+	{
+		if (!HostQuests[I].IsNone() && Quests->State(HostQuests[I]) == ELyudQuestState::Done)
 		{
-			const FString Key = Str(H->Key());
-			Grew(Key, Model->QuestDone(H->Key(), H->Quest, Day));
+			const LyudFriends::FHost& H = Hosts[(size_t)I];
+			Grew(Str(H.Key()), Model->QuestDone(H.Key(), H.Quest, Day));
 		}
 	}
 }
