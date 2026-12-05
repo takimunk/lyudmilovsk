@@ -789,7 +789,10 @@ its `collect` stamp (`staff/<trade>`: the collection "Faces behind the counters"
            "once": 0|1, "gives": {"collect": "<set>/<piece>"}, <line conditions: the topic is offered only while they hold>}
 line conditions (everywhere): h, d, date, after, before, once, every, festival, weather, have, count, read, and
   "did": "<act target>" | "!<target>" (the hero has done it at least once: watched the film, played chess, the telescope),
-  "heard": "<topic id>" | "!<topic id>"
+  "heard": "<topic id>" | "!<topic id>",
+  "quest": "<quest>" | "<quest>.<stage>" | "<quest>.done" | "!..." (where ULyudQuests has it now: a topic whose asking is a
+           quest's "ask" objective names that stage, so a stamp got before the quest began does not offer it, with its
+           thanks and pay, at another stage: market.moons is "jupiter_moons.show")
 ```
 
 The model (`TalkReady`, `TopicsNow`, `TopicOffered`, `AskTopic`, `ForgetTopics`, `TalkRole`, `HasDone`) is checked in
@@ -803,7 +806,7 @@ lifeguards and the keeper), 93 topics, 218 answer lines, ru/en/ja. They point at
 block, Kesha the parrot, the chess regulars, the morning paper. The four photo quests' topics are in `photo.json` (topic sets
 `photo_grandpa`, `photo_pier`, `photo_maru` on the workshop W1-U04, the lighthouse desk and the Cog's cloakroom; each has
 a second topic, "I have the print", offered once the first is heard). `--check` fails on an unknown act or topic, a topic without
-a plain line, more than 8, an unknown `did` target or `heard` topic. Console `lyud.City.Ask <thing id> [topic id] | list |
+a plain line, more than 8, an unknown `did` target or `heard` topic, a `quest` naming no quest or stage. Console `lyud.City.Ask <thing id> [topic id] | list |
 reset` (from anywhere, whatever the hour and staff); developer mode `interiors.topics` (heard, on the page and the log),
 `interiors.topics_reset` (every topic new again), `interiors.ask_nearest`.
 

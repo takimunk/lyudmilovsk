@@ -182,6 +182,30 @@ namespace LyudCityThingsImpl
 		{
 			W.Rumours = &Rumours->KindsGoingRound();
 		}
+		// where the quests are: the lines' "quest" condition (a topic that moves a quest, offered only at its stage)
+		if (const ULyudQuests* Quests = ULyudQuests::Get(World))
+		{
+			static std::set<std::string> QuestsNow;
+			QuestsNow.clear();
+			for (const FLyudQuestProgress& P : Quests->Progress)
+			{
+				const std::string Id(TCHAR_TO_UTF8(*P.Quest.ToString().ToLower()));
+				if (P.State == ELyudQuestState::Active)
+				{
+					QuestsNow.insert(Id);
+					const FName Stage = Quests->StageId(P.Quest);
+					if (!Stage.IsNone())
+					{
+						QuestsNow.insert(Id + "." + TCHAR_TO_UTF8(*Stage.ToString().ToLower()));
+					}
+				}
+				else if (P.State == ELyudQuestState::Done)
+				{
+					QuestsNow.insert(Id + ".done");
+				}
+			}
+			W.Quests = &QuestsNow;
+		}
 		return W;
 	}
 

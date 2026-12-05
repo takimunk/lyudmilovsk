@@ -1643,6 +1643,7 @@
      13
     ],
     "have": "sky/jupiter_four",
+    "quest": "jupiter_moons.show",
     "lines": [
      "city.ask.market.moons.1",
      "city.ask.market.moons.2"

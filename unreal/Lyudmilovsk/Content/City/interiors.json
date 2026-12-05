@@ -5612,7 +5612,7 @@
   "market.days": {"k": "city.ask.market.days", "lines": ["city.ask.market.days.1", {"k": "city.ask.market.days.2", "festival": "weekend_market"}, {"k": "city.ask.market.days.3", "h": [5, 9]}], "collect": "staff/market"},
   "market.jam": {"k": "city.ask.market.jam", "lines": ["city.ask.market.jam.1", "city.ask.market.jam.2"], "collect": "staff/market"},
   "market.log": {"k": "city.ask.market.log", "h": [7, 13], "heard": "market.sky", "lines": ["city.ask.market.log.1", {"k": "city.ask.market.log.2", "have": "sky/jupiter"}, "city.ask.market.log.3", {"k": "city.ask.market.log.4", "count": ["sky", 7]}]},
-  "market.moons": {"k": "city.ask.market.moons", "h": [7, 13], "have": "sky/jupiter_four", "lines": ["city.ask.market.moons.1", "city.ask.market.moons.2"]},
+  "market.moons": {"k": "city.ask.market.moons", "h": [7, 13], "have": "sky/jupiter_four", "quest": "jupiter_moons.show", "lines": ["city.ask.market.moons.1", "city.ask.market.moons.2"]},
   "market.scales": {"k": "city.ask.market.scales", "lines": ["city.ask.market.scales.1", "city.ask.market.scales.2"], "collect": "staff/market"},
   "market.sky": {"k": "city.ask.market.sky", "h": [7, 13], "lines": ["city.ask.market.sky.1", "city.ask.market.sky.2", {"k": "city.ask.market.sky.3", "have": "sky/saturn_ring"}]},
   "news.crossword": {"k": "city.ask.news.crossword", "lines": ["city.ask.news.crossword.1", {"k": "city.ask.news.crossword.2", "d": "fri,sat"}, {"k": "city.ask.news.crossword.3", "read": "paper_today"}], "collect": "staff/news"},
