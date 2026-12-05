@@ -287,6 +287,7 @@ namespace LyudAnimals
 		int Dog = -1;
 		bool bOut = false;
 		V3 Owner, Vel, Hand;        // the owner's feet, velocity and the hand that holds the leash
+		float Heading = 0.f;        // the way the owner last walked (a standing owner keeps it: the heel stays put)
 		std::vector<V3> Trail;      // where the owner has just walked (newest last): the dog's way round a corner
 		float Sniff = 0.f;          // s left of a sniff stop
 		float NextSniff = 6.f;      // s to the next one

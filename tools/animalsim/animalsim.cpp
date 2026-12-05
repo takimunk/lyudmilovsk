@@ -1272,7 +1272,9 @@ static void TestLeash()
 	O.Pos = Door;
 	float MaxLen = 0.f, SumLen = 0.f, MaxJump = 0.f;
 	int Steps = 0, Through = 0, OffGround = 0, Sniffs = 0, Sat = 0, Greets = 0, Heel = 0, Moving = 0;
-	bool bWasSniff = false;
+	bool bWasSniff = false, bWasStop = false;
+	float StillFor = 0.f, StillWalk = 0.f;
+	int StillSteps = 0, StillMoving = 0, GaitFlips = 0;
 	V3 Last;
 	const float Dt = 0.05f;
 	for (float T = 0.f; T < 420.f; T += Dt)
@@ -1295,6 +1297,19 @@ static void TestLeash()
 		Sniffs += bSniff && !bWasSniff ? 1 : 0;
 		bWasSniff = bSniff;
 		Sat += A.Act == EAct::Sit ? 1 : 0;
+		StillFor = O.Vel.Len2D() < 0.05f ? StillFor + Dt : 0.f;
+		if (StillFor > 3.f && Steps > 0)
+		{
+			StillSteps++;
+			StillWalk += (A.Pos - Last).Len2D();
+			StillMoving += A.Speed > 0.05f ? 1 : 0;
+		}
+		if (O.Vel.Len2D() > 0.5f && Steps > 0 && A.Act != EAct::Sniff && A.Act != EAct::Greet && W.Animals[Dog].Speed > 0.f)
+		{
+			const bool bStop = A.Act == EAct::Stand;
+			GaitFlips += bStop != bWasStop ? 1 : 0;
+			bWasStop = bStop;
+		}
 		if (O.Vel.Len2D() > 0.5f)
 		{
 			Moving++;
@@ -1321,6 +1336,9 @@ static void TestLeash()
 	CHECK(Sniffs >= 3, "it stops to sniff on the way (%d times)", Sniffs);
 	CHECK(Sat > 100, "it sits down by the owner at a long stop (%d steps)", Sat);
 	CHECK(Greets >= 1, "it greets the yard dog they pass (%d)", Greets);
+	CHECK(StillSteps > 0 && StillMoving * 10 < StillSteps && StillWalk < 2.f + StillSteps * Dt * 0.05f,
+		"the owner stops: so does the dog, no walking round him on the spot (%d of %d steps moving, %.1f m in %.0f s)", StillMoving, StillSteps, StillWalk, StillSteps * Dt);
+	CHECK(GaitFlips < 40, "beside a walking owner it keeps going: no stop-and-go at heel (%d gait changes)", GaitFlips);
 	// may I stroke it?
 	Crouch(W, W.Animals[Dog].Pos + V3(0.9f, 0.f, 0.f), V3(-1.f, 0.f, 0.f));
 	W.Animals[Dog].Sniffed = 0.f;

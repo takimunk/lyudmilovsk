@@ -175,6 +175,7 @@ namespace LyudAnimals
 			L->NextSniff = 5.f + 8.f * Rand(A.Rng);
 			L->GreetDog = -1;
 			const float Yaw = Vel.Len2D() > 0.1f ? PtYaw(Vel) : A.Yaw;
+			L->Heading = Yaw;
 			V3 P = Feet + PtDir(Yaw + PtPi * 0.5f) * HeelSide;
 			if (!Walkable(P.X, P.Y) || !LineWalkable(Feet, P))
 			{
@@ -463,7 +464,14 @@ namespace LyudAnimals
 		L.Still = bStill ? L.Still + Dt : 0.f;
 		L.NoGreet = std::max(0.f, L.NoGreet - Dt);
 		const float FromOwner = (A.Pos - L.Owner).Len2D();
-		const float OwnerYaw = bStill ? PtYaw((L.Owner - A.Pos).Flat()) + PtPi : PtYaw(L.Vel);
+		// the heel goes by the way the owner walks, and a standing owner keeps the last one (it went by the way from him to
+		// the dog: the heel then turned with every step the dog took and was never reached, the dog walking round and round
+		// a man who had stopped to talk)
+		if (!bStill)
+		{
+			L.Heading = PtYaw(L.Vel);
+		}
+		const float OwnerYaw = L.Heading;
 
 		// another dog close by: nose to nose as far as the leash lets it
 		if (L.Greet <= 0.f && L.NoGreet <= 0.f && A.Tier <= 1)
@@ -561,8 +569,10 @@ namespace LyudAnimals
 				{
 					To = L.Owner - PtDir(OwnerYaw) * 0.5f;      // no room at the side: behind
 				}
+				// the owner's pace and a little more to close the gap; at heel beside a walking owner it keeps walking (it
+				// stopped dead within 25 cm of the heel and set off again: a stop-and-go at his side), a standing one: it stops
 				const float D = (To - A.Pos).Len2D();
-				Speed = D < 0.25f ? 0.f : std::min(4.5f, std::max(OwnerSpeed, 0.6f) + D * 1.5f);
+				Speed = bStill ? (D < 0.25f ? 0.f : std::min(4.5f, 0.6f + D * 1.5f)) : std::min(4.5f, OwnerSpeed + D * 1.5f);
 				const EAct Gait = Speed < 0.05f ? EAct::Stand : (Speed < 1.9f ? EAct::Walk : EAct::Trot);
 				if (A.Act != Gait)
 				{
