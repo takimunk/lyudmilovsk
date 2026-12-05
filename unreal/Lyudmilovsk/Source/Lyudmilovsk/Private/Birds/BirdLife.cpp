@@ -177,7 +177,7 @@ namespace
 	 *  not standing level on nothing a hand's breadth out from it. Degrees nose up; 0 for any other bird. */
 	float ClingPitch(const FWorld& World, const FBird& B, const FSpecies& S)
 	{
-		if (!S.bClings || IsAirborne(B.Act) || B.Site < 0 || B.Site >= (int32)World.Sites.size() || IsGroundHabitat(World.Sites[B.Site].Kind))
+		if (!S.bClings || IsAirborne(B.Act) || B.Act == EAct::Eat || B.Act == EAct::Approach || B.Site < 0 || B.Site >= (int32)World.Sites.size() || IsGroundHabitat(World.Sites[B.Site].Kind))
 		{
 			return 0.f;
 		}
@@ -284,6 +284,10 @@ bool UBirdLifeSubsystem::Start()
 		if (Perches->FindNear(World, ToUE(Spot), bTree ? FMath::Max(150.f, Site.Radius * 60.f) : 120.f, bTree, Out, &bUnknown))
 		{
 			Spot = FromUE(Out.Point);
+			if (Renderer)
+			{
+				Renderer->NoteBranch(B.Id, Out.Axis, Out.Dir, Out.bBranch ? Out.Radius : 0.f);
+			}
 			return 1;
 		}
 		return bUnknown ? -1 : 0;
@@ -1509,10 +1513,28 @@ void UBirdLifeSubsystem::PinPalmBody(int32 Id, const FVector& Palm)
 	FBird& B = Sim->Birds[Id];
 	if (B.Act != EAct::Eat)
 	{
+		if (PalmYawBird == Id)
+		{
+			PalmYawBird = -1;
+		}
 		return;
 	}
 	// on the hand: the sim's place and the body both, this frame (the bird life may have drawn it before the hand moved)
 	B.Pos = FromUE(Palm);
+	// and it turns with the hand (it kept its heading in the world: the hero turned and the bird on the palm ended up
+	// side-on or with its tail to him); the body's Place eases the turn
+	const FVector Arm = Palm - ToUE(Sim->Player.Eye);
+	if (Arm.SizeSquared2D() > 25.0)
+	{
+		const float HandYaw = FMath::Atan2((float)Arm.Y, (float)Arm.X);
+		if (PalmYawBird == Id && PalmYawFrame + 1 >= GFrameCounter)
+		{
+			B.Yaw = FMath::UnwindRadians(B.Yaw + FMath::UnwindRadians(HandYaw - PalmYaw));
+		}
+		PalmYawBird = Id;
+		PalmYaw = HandYaw;
+		PalmYawFrame = GFrameCounter;
+	}
 	if (AActor* Body = Renderer->BodyOf(Id))
 	{
 		if (!Body->IsHidden())
@@ -2236,7 +2258,11 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 			const float Speed = B.Vel.Len();
 			Pitch = Speed > 0.5f ? FMath::RadiansToDegrees(FMath::Atan2(B.Vel.Z, FMath::Max(B.Vel.Len2D(), 0.1f))) * 0.6f : 0.f;
 			// wing positions through the beat; gliding, bounding and soaring species fold or spread
-			const float Beat = FMath::Frac(B.Phase);
+			// at most 5 beats a second: four poses stepped through a real 12-16 Hz beat sampled at 30-60 fps strobed (a
+			// small bird's wings stood still, crawled or ran backwards); the species' rate is fixed, so the scaled phase
+			// runs on without a jump
+			const float Hz = S.Wingbeat > 0.f ? S.Wingbeat : FMath::Clamp(3.6f * FMath::Pow(FMath::Max(S.Mass, 0.001f), -0.32f), 2.5f, 16.f);
+			const float Beat = FMath::Frac(B.Phase * FMath::Min(1.f, 5.f / Hz));
 			const int32 Frame = Beat < 0.25f ? 0 : (Beat < 0.5f ? 1 : (Beat < 0.75f ? 2 : 1));
 			Pose = 3 + Frame;
 			const float Slow = FMath::Sin(B.Phase * 0.21f + B.Id);
@@ -2465,6 +2491,18 @@ void ABirdLifeRenderer::ReleaseBody(int32 Id)
 	}
 }
 
+void ABirdLifeRenderer::NoteBranch(int32 Id, const FVector& Axis, const FVector& Dir, float Radius)
+{
+	if (Radius > 0.f && !Dir.IsNearlyZero())
+	{
+		Branches.Add(Id, FBranchGrip{ Axis, Dir.GetSafeNormal(), Radius });
+	}
+	else
+	{
+		Branches.Remove(Id);
+	}
+}
+
 FVector ABirdLifeRenderer::DrawPos(const FWorld& World, const FBird& B) const
 {
 	FVector P = ToUE(World.RenderPos(B));
@@ -2548,6 +2586,41 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 	if ((B.Act == EAct::Land || B.Act == EAct::Approach) && Bird->GetState() == EBirdState::Land)
 	{
 		Bird->SetLandingDistance((B.Spot - B.Pos).Len());
+	}
+	// the toes: closed round the branch it sits on (only the player's bird gripped: the wild ones stood on a branch with
+	// their toes spread flat in the air), round the wire on a wire, open on a roof or the ground
+	{
+		bool bGrip = false;
+		FVector Axis = FVector::ZeroVector, Dir = FVector::ForwardVector;
+		float Radius = 0.f;
+		if (!IsAirborne(B.Act) && Bird->GetState() != EBirdState::Takeoff)
+		{
+			const FVector Feet = DrawPos(World, B);
+			if (const FBranchGrip* G = Branches.Find(Id))
+			{
+				// still on that branch: its feet about a radius from the axis and not off the end (a hop along is fine)
+				const FVector D = Feet - G->Axis;
+				const double Along = FVector::DotProduct(D, G->Dir);
+				const double Off = (D - G->Dir * Along).Size();
+				if (FMath::Abs(Along) < 60.0 && FMath::Abs(Off - G->Radius) < 4.0 + G->Radius * 0.5)
+				{
+					bGrip = true;
+					Axis = G->Axis;
+					Dir = G->Dir;
+					Radius = G->Radius;
+				}
+			}
+			if (!bGrip && B.Act != EAct::Eat && B.Act != EAct::Approach && B.Site >= 0 && B.Site < (int32)World.Sites.size() && World.Sites[B.Site].Kind == EHabitat::Wire
+				&& (B.Pos - B.Spot).Len() < 0.1f)
+			{
+				// a wire runs across the way the bird faces (the sites hold no wire direction)
+				Radius = 0.8f;
+				Dir = FRotator(0.f, FMath::RadiansToDegrees(B.Yaw) + 90.f, 0.f).Vector();
+				Axis = Feet - FVector(0.0, 0.0, Radius);
+				bGrip = true;
+			}
+		}
+		Bird->SetGrip(bGrip, Axis, Dir, Radius);
 	}
 	Bird->SetVelocity(ToUE(B.Vel));
 	Bird->SetGroundPhase(B.Phase);

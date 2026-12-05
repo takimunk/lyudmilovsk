@@ -7,6 +7,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInterface.h"
@@ -542,6 +543,43 @@ void ABirdActor::Tick(float DeltaSeconds)
 	if (!A)
 	{
 		return;
+	}
+	if (!bPlayer)
+	{
+		// off screen the pose is not evaluated (OnlyTickPoseWhenRendered), and a body that comes into view is drawn for a
+		// frame in the pose it had when it went out (the flap it left in, on a bird now sitting): just outside the view
+		// (the camera turning to it) it is posed as if seen
+		bool bAtEdge = false;
+		if (!IsHidden() && !Body->WasRecentlyRendered(0.1f))
+		{
+			const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+			if (const APlayerCameraManager* Cam = PC ? PC->PlayerCameraManager.Get() : nullptr)
+			{
+				const FVector To = GetActorLocation() - Cam->GetCameraLocation();
+				const double Dist = To.Size();
+				const float Half = FMath::DegreesToRadians(FMath::Min(Cam->GetFOVAngle() * 0.5f + 20.f, 89.f));
+				bAtEdge = Dist < 50.0 || FVector::DotProduct(To / Dist, Cam->GetCameraRotation().Vector()) > FMath::Cos(Half);
+			}
+			if (!bAtEdge)
+			{
+				// far out of view the anim does not update: a clip change made there is done at once (it faded in only once
+				// seen), and a one-shot clip runs on, so a peck or a call ends unseen instead of waiting to be looked at
+				for (FBirdClipLayer& L : A->Layers)
+				{
+					L.Weight = L.Target;
+					if (!L.bLoop && L.Seq)
+					{
+						L.Time = FMath::Clamp(L.Time + (double)(DeltaSeconds * L.Rate), 0.0, (double)L.Seq->GetPlayLength());
+					}
+				}
+			}
+		}
+		const EVisibilityBasedAnimTickOption Want = bAtEdge ? EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones
+			: EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		if (Body->VisibilityBasedAnimTickOption != Want)
+		{
+			Body->VisibilityBasedAnimTickOption = Want;
+		}
 	}
 	StateTime += DeltaSeconds;
 	WingPoseAge += DeltaSeconds;

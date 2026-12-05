@@ -649,7 +649,24 @@ void FStarlingFlock::Step(float Dt)
 			FVector3f T;
 			PerchPos(I, T);
 			const float DL = FVector3f::Dist(T, FVector3f(Px[I], Py[I], Pz[I])) + 1e-3f;
-			if (DL < 0.5f) { Settle(I, T); continue; }
+			if (DL < 0.5f)
+			{
+				// the last half metre straight in onto the spot, wings closing (put there at once it jumped up to 50 cm)
+				const float Spd = FMath::Clamp(Hyp3(Vx[I], Vy[I], Vz[I]), 0.8f, 3.f);
+				const float Adv = Spd * Dt;
+				if (Adv >= DL - 0.01f) { Settle(I, T); continue; }
+				const float UX = (T.X - Px[I]) / DL, UY = (T.Y - Py[I]) / DL, UZ = (T.Z - Pz[I]) / DL;
+				Px[I] += UX * Adv; Py[I] += UY * Adv; Pz[I] += UZ * Adv;
+				// the heading stays the way it came in when the last bit is straight down
+				if (Hyp2(UX, UZ) > 0.3f) { Vx[I] = UX * Spd; Vz[I] = UZ * Spd; }
+				Vy[I] = UY * Spd;
+				const float Near = 1.f - DL / 0.5f;
+				Fold[I] = 0.3f + 0.7f * Near;
+				FlapAmp[I] = 1.f - Near;
+				FlapPhase[I] += FlapFreq[I] * 2.f * PI * Dt;
+				Bank[I] *= 1.f - FMath::Min(1.f, RollK);
+				continue;
+			}
 			SeekStep(I, T, DL, Dt, V0 * 1.1f, 0.3f);
 			if (DL >= 2.f) FloorClamp(I, MIN_CLEAR);
 			else if (Py[I] < T.Y) Py[I] = T.Y;

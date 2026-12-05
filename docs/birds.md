@@ -65,6 +65,12 @@ textures and import, one Unreal process each: Interchange imports only once per 
 * `ABirdActor` (`Public/Birds/BirdActor.h`): one bird up close, animated by state (see the header). It never moves itself.
   `Bird.Spawn <Id> [State]` in the console. A bird of bird life coming in to land plays Land by its distance to the spot
   (`SetLandingDistance`: glide, flare a metre out, feet down on the spot) and settles before its next state (`LandThen`).
+  Its toes close round the real branch its perch check put it on (`ABirdLifeRenderer::NoteBranch`, then `SetGrip` while the
+  feet stay on that branch) and round a wire; they stay open on roofs and the ground. Off screen the pose is not evaluated
+  (`OnlyTickPoseWhenRendered`); a body within 20 degrees outside the view is posed as if seen (it came on screen for a
+  frame in the pose it went out in), and farther out its clip fades complete at once and one-shots run on.
+* Far flying instances step their four wing poses through at most 5 beats a second (bird life) or 0.4 of the beat (a
+  murmuration starling held at its least size): a real 12-16 Hz beat sampled at 30-60 fps strobed.
 
 ## Checking
 

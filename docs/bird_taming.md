@@ -19,7 +19,7 @@ becoming the bird is the flight's (`UBirdFlightSubsystem::BecomeBird`, docs/bird
 
 The birds read the hand's speed from the palm smoothed over ~0.1 s, but a bird standing on it stands on the palm as it is
 this frame (`UBirdLifeSubsystem::SetPalmNow`: the sim's palm and the body both), and comes in onto it as onto a perch
-(the Land clip by its distance, then the settle).
+(the Land clip by its distance, then the settle). On the palm it turns with the hand as the hero turns (`PinPalmBody`).
 
 The starlings' murmuration comes to the same palm (F no longer belongs to `AStarlingMurmuration`).
 
