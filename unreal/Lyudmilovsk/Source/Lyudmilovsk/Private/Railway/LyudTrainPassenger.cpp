@@ -59,6 +59,7 @@ namespace LyudPassengerImpl
 		}
 		if (Body)
 		{
+			ANpcBody::ReleaseModel(Ctx, ModelName);      // the body holds it now
 			Body->Tags.Add(TEXT("NoTalk"));
 		}
 		return Body;

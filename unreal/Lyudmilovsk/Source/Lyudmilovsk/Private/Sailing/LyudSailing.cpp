@@ -9,6 +9,7 @@
 #include "Async/Async.h"
 #include "Audio/LyudSoundscape.h"
 #include "City/LyudCityThings.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Festival/LyudFestival.h"
@@ -607,7 +608,9 @@ bool ULyudSailing::NightSailable() const
 	const FLyudSailingState& S = *M;
 	const int Helm2 = S.P.Rank("helm2");
 	const bool bLeave = S.Hero.bNightLeave || (Helm2 > 0 && S.Journal.Rank >= Helm2);
-	return bLeave && SeasonOpen(S.P, S.Date, S.W.bSeaIce) && !S.W.bThunder && S.W.VisibilityM > 4000.0 && S.W.Wind >= 1.0 && S.W.Wind <= 6.0
+	// the night outing's hours: from dusk to 23:00 (the recall sounds at 23:30 and holds till sunrise)
+	const bool bHours = S.Hour < 23.0 && S.Hour >= SchoolDaylight(S.P, S.Date).Sunrise;
+	return bLeave && bHours && SeasonOpen(S.P, S.Date, S.W.bSeaIce) && !S.W.bThunder && S.W.VisibilityM > 4000.0 && S.W.Wind >= 1.0 && S.W.Wind <= 6.0
 		&& S.W.Gust <= 8.5 && S.Lp.bOk;
 }
 
@@ -1066,7 +1069,10 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 		const APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
 		const bool bReach = Hero && PC && !bTowedNow && !Hero->IsSeated() && FVector::DistSquared2D(Hero->GetActorLocation(), Boat->GetActorLocation()) < FMath::Square(330.0);
 		ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
-		if (bReach && UI && !UI->IsOpen())
+		// a door in view takes E (the boathouse's, the slip's gate): one press would open it and board too
+		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
+		const ULyudGameScreen* Page = ULyudGameScreen::Get(this);
+		if (bReach && UI && !UI->IsOpen() && !(Page && Page->IsOpen()) && !(Doors && Doors->DoorInView()))
 		{
 			// put up once (and again when another thing took the line): not a new text every frame
 			if (!H.bPrompt || UI->GetPromptOwner() != this)
@@ -1104,7 +1110,8 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 	}
 	else if (H.bNightOut)
 	{
-		bHome = bHome || S.W.bThunder || S.W.Wind > 8.0 || S.Hour > 23.5 || (S.Hour > 3.0 && S.Hour < 4.0);
+		// in by 23:30, and nobody out again till sunrise (the old 23:30-24:00 and 3:00-4:00 windows let him sail on all night)
+		bHome = bHome || S.W.bThunder || S.W.Wind > 8.0 || S.Hour > 23.5 || S.Hour < SchoolDaylight(S.P, S.Date).Sunrise;
 	}
 	for (const FSchoolSessionState& St : S.States)
 	{
