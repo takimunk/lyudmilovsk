@@ -2776,9 +2776,30 @@ namespace LyudPeople
 		const int MindPlace = MindKid >= 0 ? People[(size_t)MindKid].Place : -1;
 		// (one day in five they feel like somewhere else than their own spots: another bench, another cafe)
 		const bool bElsewhere = bDays && ((uint32_t)(P.Id * 2654435761u) ^ (uint32_t)(TodayDay * 97u + 13u) * 2246822519u) % 5u == 0u;
+		// (the half hour the variety below changes with: the same for every slot, worked out once)
+		const uint32_t HalfHour = (uint32_t)(Time / 1800.0);
 		for (const int Pi : Cand)
 		{
 			const FPlace& Pl = Places[Pi];
+			// what depends on the place alone (the weather's pull, how fond they are of it) is the same for each of its slots:
+			// worked out once here, not per slot (this loop runs for thousands of slots a step through Interrupt's rescoring)
+			const bool bPull = Pl.Pull >= 0 && Pi != P.Home && !A.bGather && !A.bStaff;
+			// (the product stays in the slot's own expression below, as it was: a compiler that fuses a multiply into the
+			// subtraction (arm64) then rounds exactly as before)
+			const float Pull = bPull ? WeatherPull(Pi) : 0.f;
+			float Fondness = 0.f;
+			bool bFond = false;
+			if (Opt.OwnSpots > 0.f && Pi != P.Home && !A.bGather && !A.bStaff && Pl.Kind != "club" && !bElsewhere)
+			{
+				uint32_t Own = ((uint32_t)Pi * 2246822519u) ^ ((uint32_t)P.Id * 3266489917u) ^ 0x9e3779b9u;
+				Own |= 1u;
+				const float Fond = Rand(Own);
+				if (Fond > 0.88f)
+				{
+					bFond = true;
+					Fondness = Opt.OwnSpots * (Fond - 0.88f) / 0.12f;
+				}
+			}
 			// somebody they know already there (a friend on the bench, at the cafe's table): they'd rather sit with them
 			float Company = 0.f;
 			const FSlot* FriendAt = nullptr;
@@ -2846,24 +2867,18 @@ namespace LyudPeople
 					}
 				}
 				// the weather's pull: a roof in the rain, the ice-cream kiosk in the heat (weather_pull.json)
-				if (Pl.Pull >= 0 && Pi != P.Home && !A.bGather && !A.bStaff)
+				if (bPull)
 				{
-					Score -= WeatherPull(Pi) * Opt.PullMeters;
+					Score -= Pull * Opt.PullMeters;
 				}
 				// a little variety among equal spots
-				uint32_t H = (uint32_t)(S * 2654435761u) ^ (uint32_t)(P.Id * 40503u) ^ (uint32_t)(Time / 1800.0);
+				uint32_t H = (uint32_t)(S * 2654435761u) ^ (uint32_t)(P.Id * 40503u) ^ HalfHour;
 				Score += Rand(H) * 25.f;
 				// and spots of their own: everybody has a few places out of the many (their bench, their cafe, their stretch of
-				// the promenade) they go a little out of their way for, the same ones every day
-				if (Opt.OwnSpots > 0.f && Pi != P.Home && !A.bGather && !A.bStaff && Pl.Kind != "club" && !bElsewhere)
+				// the promenade) they go a little out of their way for, the same ones every day (Fondness, above)
+				if (bFond)
 				{
-					uint32_t Own = ((uint32_t)Pi * 2246822519u) ^ ((uint32_t)P.Id * 3266489917u) ^ 0x9e3779b9u;
-					Own |= 1u;
-					const float Fond = Rand(Own);
-					if (Fond > 0.88f)
-					{
-						Score -= Opt.OwnSpots * (Fond - 0.88f) / 0.12f;
-					}
+					Score -= Fondness;
 				}
 				if (Score < BestScore)
 				{
