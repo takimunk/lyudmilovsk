@@ -181,6 +181,7 @@ void FStarlingFlock::Resync()
 	Act = ActivityAt(Hours);
 	Phase = Act == EActivity::Settling || Act == EActivity::Roosting ? EPhase::Roost : EPhase::Murmur;
 	Impulses.Reset();
+	bGatherAtOnce = true;
 	for (int32& W : WaveGroup) W = -1;
 	bShoreGroupsMade = Act != EActivity::Exodus || Dh24(Hours, Sunrise + 0.05f) >= 0.f;
 	if (Phase == EPhase::Roost || Act == EActivity::Exodus) ChooseRoost();
@@ -334,10 +335,13 @@ void FStarlingFlock::StepDay(float Dt)
 			if ((State[I] == Flying || State[I] == Escaping) && SimTime - LeftBeach[I] > 8.f) StartDescent(I);
 			else if (State[I] == Away)
 			{
+				// the late ones come in high from inland and drop onto the roost (they appeared on their spots at once,
+				// a bird out of nothing beside a person at the roost)
+				const FVector2f Side(-Inland.Y, Inland.X);
+				const FVector2f From = FVector2f(Roost.X, Roost.Z) + Inland * (60.f + Rnd() * 40.f) + Side * (Rnd() * 2.f - 1.f) * 40.f;
+				const FVector2f Dir = (FVector2f(Roost.X, Roost.Z) - From).GetSafeNormal();
+				FlyAt(I, FVector3f(From.X, Roost.Y + 60.f + Rnd() * 30.f, From.Y), FVector3f(Dir.X * 8.f, -2.f, Dir.Y * 8.f), Grp[I]);
 				StartDescent(I);
-				FVector3f At;
-				PerchPos(I, At);
-				Settle(I, At);
 			}
 		}
 	}
@@ -465,7 +469,8 @@ void FStarlingFlock::Settle(int32 I, const FVector3f& At)
 void FStarlingFlock::Launch(int32 I, int32 G)
 {
 	State[I] = Flying;
-	const float A = Rnd() * 2.f * PI;
+	// up the way it faced, turning a little (a random heading swung it round in one frame as it rose)
+	const float A = FMath::Atan2(Vz[I], Vx[I]) + (Rnd() - 0.5f) * 1.2f;
 	Vx[I] = FMath::Cos(A) * 6.f; Vy[I] = 4.f; Vz[I] = FMath::Sin(A) * 6.f;
 	Py[I] += 0.3f;
 	Fold[I] = 0.5f;
