@@ -1034,6 +1034,7 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		if (bHum && !A->Hum && Sound)
 		{
 			A->Hum = Sound->AttachLoop(TEXT("cabin_motor"), A->GetRootComponent(), 0.6f);
+			A->HumPitch = -1.f;
 		}
 		else if (!bHum && A->Hum)
 		{
@@ -1041,9 +1042,11 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 			A->Hum->DestroyComponent();
 			A->Hum = nullptr;
 		}
-		if (A->Hum)
+		// a command to the audio thread: only when the speed moved it (it runs at line speed between stations)
+		if (A->Hum && FMath::Abs(0.8f + 0.04f * C.Speed - A->HumPitch) > 0.002f)
 		{
-			A->Hum->SetPitchMultiplier(0.8f + 0.04f * C.Speed);
+			A->HumPitch = 0.8f + 0.04f * C.Speed;
+			A->Hum->SetPitchMultiplier(A->HumPitch);
 		}
 		A->Lamp->SetVisibility(Dist < 8000.f);
 		// the cabin's widgets draw into render targets: the inside board and posters only near or aboard, the hull plates
