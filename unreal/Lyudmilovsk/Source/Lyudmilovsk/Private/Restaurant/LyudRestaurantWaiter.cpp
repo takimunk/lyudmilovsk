@@ -418,6 +418,19 @@ void ALyudRestaurant::PoseWaiter(float DeltaTime, bool bWalking)
 			Finger = (-Toward * 0.4f + FVector(0, 0, -0.9f)).GetSafeNormal();
 			Radius = 0.7f;
 		}
+		else if (Side == 1 && Waiter == EWaiter::SetDown && Job == EJob::Bill && BillFolder && OnTray.Num() == 0)
+		{
+			// the bill's folder pinched at its near edge from above, the fingers over it
+			const UStaticMeshComponent* FC = BillFolder->GetStaticMeshComponent();
+			const FVector C = FC ? FC->Bounds.Origin : BillFolder->GetActorLocation();
+			const float Half = FC ? (float)FMath::Min(FC->Bounds.BoxExtent.X, FC->Bounds.BoxExtent.Y) : 8.f;
+			const FVector Toward = (WaiterPos - C).GetSafeNormal2D();
+			Grip = C + Toward * Half + FVector(0.f, 0.f, 0.5f);
+			Axis = FVector::CrossProduct(Toward, FVector::UpVector).GetSafeNormal();
+			Palm = FVector(0.f, 0.f, -1.f);
+			Finger = (-Toward * 0.8f + FVector(0, 0, -0.3f)).GetSafeNormal();
+			Radius = 0.4f;
+		}
 		H.Weight = 1.f;
 		H.Grip = CS.InverseTransformPosition(Grip);
 		H.Axis = CS.InverseTransformVectorNoScale(Axis);
@@ -585,6 +598,10 @@ void ALyudRestaurant::TickWaiter(float DeltaTime)
 			{
 				SetFrom = OnTray[0]->GetActorTransform();
 			}
+			else if (BillFolder)
+			{
+				SetFrom = BillFolder->GetActorTransform();
+			}
 		}
 		break;
 	case EWaiter::SetDown:
@@ -611,12 +628,18 @@ void ALyudRestaurant::TickWaiter(float DeltaTime)
 				PlanPath(WaiterHome);
 				break;
 			}
+			// the folder from the tray to its place in the right hand, in an arc as a dish (it sat on the tray and then
+			// jumped onto the table with the hands still at the tray)
+			const FTable& Tb = Tables[HeroTableIx];
+			const int32 Seat = HeroSeatIx >= 0 ? HeroSeatIx : Tb.Seats[0];
+			FTransform At = PlaceTransform(Seat, 2, *FindDish(Menu()[0].Id));
+			At.AddToTranslation(FVector(0, 0, 0.3f));
+			const float BillA = FMath::SmoothStep(0.f, 1.f, FMath::Clamp(WaiterT / LyudRestWaiter::SetSeconds, 0.f, 1.f));
+			FVector BillP = FMath::Lerp(SetFrom.GetLocation(), At.GetLocation(), BillA);
+			BillP.Z += FMath::Sin(BillA * PI) * 6.f;
+			BillFolder->SetActorLocationAndRotation(BillP, FQuat::Slerp(SetFrom.GetRotation(), At.GetRotation(), BillA));
 			if (WaiterT >= LyudRestWaiter::SetSeconds)
 			{
-				const FTable& Tb = Tables[HeroTableIx];
-				const int32 Seat = HeroSeatIx >= 0 ? HeroSeatIx : Tb.Seats[0];
-				FTransform At = PlaceTransform(Seat, 2, *FindDish(Menu()[0].Id));
-				At.AddToTranslation(FVector(0, 0, 0.3f));
 				BillFolder->SetActorTransform(At);
 				bBillServed = true;
 				Effect(TEXT("rest_coins"), At.GetLocation(), 0.6f);
