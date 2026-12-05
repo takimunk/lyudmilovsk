@@ -441,6 +441,42 @@ bool ULyudTransportSubsystem::CallCabin(int32 From, int32 To)
 	{
 		return false;
 	}
+	// picked from inside the cabin standing here ("where to"): the trip he rides on (made as he walked in, to the next
+	// station) is changed for this one; Travel alone refused it (already aboard) and the pick did nothing
+	if (RidingCabin >= 0 && RidingCabin < SimNum(Net->Cabins))
+	{
+		const LT::FCabin& C = Net->Cabins[RidingCabin];
+		const LT::FLine& L = Net->Lines[C.Line];
+		if (C.AtStop >= 0 && C.AtStop < (int32)L.Stops.size() && C.State != LT::ECabinState::Moving && L.Stops[C.AtStop].Station == From
+			&& To >= 0 && To != From)
+		{
+			const int32 Cabin = RidingCabin;
+			Net->PlayerAlight(Cabin);
+			const bool bOnLine = std::find(L.Stations.begin(), L.Stations.end(), To) != L.Stations.end();
+			int32 R = -1;
+			if (bOnLine)
+			{
+				R = Net->PlayerBoard(Cabin, To);
+			}
+			else
+			{
+				// a change on the way: the trip from here, and aboard this cabin if its first leg is this line (else he
+				// gets out and waits on the other line's platform)
+				R = Net->Travel(LT::PlayerId, From, To);
+				if (R >= 0 && Net->Riders[R].Legs[Net->Riders[R].LegI].Line == C.Line)
+				{
+					R = Net->PlayerBoard(Cabin, To);
+				}
+			}
+			// the seat he sits on stays his
+			if (SimValid(Net->Riders, R) && SeatedCabin == Cabin && Net->Riders[R].Cabin == Cabin && Net->Riders[R].State == LT::ERiderState::Riding)
+			{
+				Net->Riders[R].Seat = SeatedK;
+			}
+			UE_LOG(LogTemp, Display, TEXT("Transport: the player aboard changes the trip to %s (rider %d)"), *StationName(To).ToString(), R);
+			return R >= 0;
+		}
+	}
 	const int32 R = Net->Travel(LT::PlayerId, From, To);
 	UE_LOG(LogTemp, Display, TEXT("Transport: the player calls a cabin %s -> %s (rider %d)"), *StationName(From).ToString(), *StationName(To).ToString(), R);
 	return R >= 0;
@@ -1325,23 +1361,60 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	// flying as a bird the player rides nothing: the rider is the body they left (it stays aboard and is carried on;
 	// taken as "got out", it hung in the air where the cabin had been and fell from there on the way back)
 	bool bAway = false;
-	const ACharacter* Body = PlayerBody(bAway);
+	ACharacter* Body = PlayerBody(bAway);
 	const FVector P = bAway && Body ? Body->GetActorLocation() : Pawn->GetActorLocation();
+	AHeroCharacter* BodyHero = Cast<AHeroCharacter>(Body);
+	const bool bOnBike = BodyHero && BodyHero->IsOnBike();
 	// in a cabin?
 	int32 In = -1;
-	for (int32 I = 0; I < Cabins.Num(); I++)
+	for (int32 I = 0; I < Cabins.Num() && I < SimNum(Net->Cabins); I++)
 	{
 		LT::FCabin& C = Net->Cabins[I];
 		const bool bIn = Cabins[I] && Cabins[I]->Contains(P - FVector(0, 0, 90.f));
+		const bool bStanding = C.State == LT::ECabinState::Dwelling || C.State == LT::ECabinState::Idle;
+		if (bIn && bOnBike)
+		{
+			// ridden in on a bike: no rider (the bike holds him on its saddle and stays where it is, so the cabin left
+			// without him through its own walls, or he was put back into it on the rope every frame): the doors wait
+			// for him to ride out
+			C.bPlayerAboard = false;
+			C.bHold = bStanding;
+			continue;
+		}
 		C.bPlayerAboard = bIn;
 		// standing in the doorway holds the doors: outside by the sill, or just inside with the body still in the door's
 		// plane (counted as aboard, he was left out and the shutting leaf's box closed on his capsule)
 		const float DoorReach = bIn ? 58.f : 110.f;      // inside: the sill ~20 cm out of the wall, the capsule 34 cm round
-		C.bHold = Cabins[I] && (C.State == LT::ECabinState::Dwelling || C.State == LT::ECabinState::Idle)
-			&& FVector::Dist2D(Cabins[I]->DoorPoint(), P) < DoorReach;
+		C.bHold = Cabins[I] && bStanding && FVector::Dist2D(Cabins[I]->DoorPoint(), P) < DoorReach;
+		// the route map opened in here ("where to"): it does not leave while he picks (the pick changes this cabin's trip)
+		C.bHold |= bIn && bStanding && Screen.IsValid() && ScreenStation >= 0 && I == RidingCabin;
 		if (bIn)
 		{
 			In = I;
+		}
+	}
+	// on the rope with the doors shut nobody gets out: a body outside the cabin it rides is a frame behind it (the cabin
+	// moved after his own tick; his base carries him in the next one), or was pushed out through a wall at speed; either
+	// way he still rides (counted out, his trip ended between stations and Carry let the cabin fly off from under him)
+	if (In < 0 && RidingCabin >= 0 && Cabins.IsValidIndex(RidingCabin) && Cabins[RidingCabin] && RidingCabin < SimNum(Net->Cabins)
+		&& Net->Cabins[RidingCabin].State == LT::ECabinState::Moving && Body && !bOnBike
+		&& FVector::Dist(Cabins[RidingCabin]->GetActorLocation(), P) < 800.f)      // further: taken away (a teleport)
+	{
+		ALyudCabin* A = Cabins[RidingCabin];
+		In = RidingCabin;
+		Net->Cabins[RidingCabin].bPlayerAboard = true;
+		const UActorComponent* Base = Cast<UActorComponent>(Body->GetMovementBaseObject());
+		const bool bBased = !bAway && Base && Base->GetOwner() == A;
+		if (!bBased && !(BodyHero && BodyHero->IsSeated()) && !A->Contains(Body->GetActorLocation() - FVector(0, 0, 90.f)))
+		{
+			// really out: back onto the floor in its middle (the actor's origin), standing still
+			const FVector Back = A->GetActorLocation() + FVector(0.f, 0.f, Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 5.f);
+			Body->SetActorLocation(Back, false, nullptr, ETeleportType::TeleportPhysics);
+			if (UCharacterMovementComponent* Move = Body->GetCharacterMovement())
+			{
+				Move->Velocity = FVector::ZeroVector;
+			}
+			UE_LOG(LogTemp, Warning, TEXT("Transport: the player was out of the moving cabin %d: put back in"), RidingCabin);
 		}
 	}
 	if (In != RidingCabin)

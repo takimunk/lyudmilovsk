@@ -523,7 +523,12 @@ void UPeopleLifeSubsystem::PresentTrainRider(int32 Id, const FVector& Cam, float
 		}
 	}
 #endif
-	if (Body)
+	if (Body && Id < (int32)Sim->People.size() && Sim->People[Id].bTown)
+	{
+		// a townsperson's body back to the pool while the train is out of sight, not held hidden the whole ride
+		ReleaseBody(Id);
+	}
+	else if (Body)
 	{
 		Body->SetActorHiddenInGame(true);
 	}
@@ -980,6 +985,7 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 					if (IsValid(Pooled))
 					{
 						Pooled->ResetForNewPerson();
+						Pooled->ForgetPose();
 						Bodies[Id] = Pooled;
 						return Pooled;
 					}
@@ -1133,6 +1139,12 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			float RideYaw = 0.f;
 			bool bSeated = false;
 			const bool bShowRider = Transport->RiderPose(P.Id, RideAt, RideYaw, bSeated) && FVector::Dist(RideAt, Cam) < Draw;
+			if (P.bTown && !bShowRider)
+			{
+				// a townsperson out of sight in the cabin: the body back to the pool, not held hidden the whole ride
+				ReleaseBody(P.Id);
+				continue;
+			}
 			ANpcBody* Body = bShowRider ? BodyFor(P.Id) : (P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr);
 			if (Body)
 			{
@@ -1209,7 +1221,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			// on a seat or a bed the trace from above finds the seat itself (they were then lifted the seat's height
 			// again: sitting in the air over a bench): the ground is looked for a step in front of it and a step behind,
 			// the lower of the two
-			const bool bOnSeat = LyudMotion::Smooth() && Sl && P.State != LP::EState::Going && P.Pose != LP::EPose::Stand && P.Pose != LP::EPose::Walk
+			const bool bOnSeat = Sl && P.State != LP::EState::Going && P.Pose != LP::EPose::Stand && P.Pose != LP::EPose::Walk
 				&& P.Pose != LP::EPose::Talk && P.Pose != LP::EPose::Look;
 			if (!G.At.Equals(Loc, 0.5f) || G.Age > (bOnSeat ? 3.f : 0.25f))
 			{
@@ -2612,6 +2624,18 @@ void ANpcBody::LookAtNothing()
 	}
 }
 
+void ANpcBody::ForgetPose()
+{
+	// (a train rider snaps every frame, so Drive's bSnap can't say this: only a body handed on does)
+	Playing = NAME_None;
+	Role = NAME_None;
+	bPlaced = false;
+	bShownValid = false;
+	SkateLean = 0.f;
+	ChatterUntil = 0.f;
+	bPoseFresh = true;
+}
+
 bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 {
 	using LyudPeople::EManner;
@@ -2678,7 +2702,8 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 	const bool bClipPose = Pose == EPersonPose::Stand || Pose == EPersonPose::Look || (Pose == EPersonPose::Sit && LyudGesture::ClipSeated(M));
 	const FName Own = bCan && bClipPose ? LyudGesture::ClipFor(M) : NAME_None;
 	const bool bOwn = !Own.IsNone() && Clip(Own) != nullptr;
-	PlaceMannerProp(bCan);
+	// (a body just handed on still has the last wearer's pose in its bones this frame: the prop waits for the new one)
+	PlaceMannerProp(bCan && !bPoseFresh);
 	if (bOwn)
 	{
 		Play(Own, true);
@@ -3198,6 +3223,12 @@ void ANpcBody::Play(FName Name, bool bLoop, float Rate, float BlendTime)
 						BlendTime = bStop ? 0.4f : (bQuick ? 0.3f : 0.7f);
 					}
 				}
+				if (bPoseFresh)
+				{
+					// a body just handed to somebody new: their clip at once, not a blend out of the last wearer's
+					BlendTime = 0.f;
+					bPoseFresh = false;
+				}
 				Anim->PlayClip(A, bLoop, Rate, BlendTime, Start);
 			}
 			else
@@ -3246,6 +3277,8 @@ void ANpcBody::PlayVaried(FName InRole, std::initializer_list<FName> Variants, f
 void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int32 Transit, float Speed, float SeatHeight, float DeltaTime, bool bSnap)
 {
 	const bool bSmooth = LyudMotion::Smooth();
+	// ForgetPose's first frame is over once a Drive has placed the body (at a computer no clip is started to take it)
+	bPoseFresh &= !bPlaced;
 	FVector Location = InLocation;
 	// the seat clips stand 30 cm in front of the seat's point (SitDown's first frame, StandUp's last; life_anims.py), which
 	// is where the life has them arrive and leave from (a slot's approach)

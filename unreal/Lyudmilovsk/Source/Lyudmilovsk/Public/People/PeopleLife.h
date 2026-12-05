@@ -523,6 +523,9 @@ public:
 	/** A hand put out toward somebody standing at Other (world cm) to take or give something: a forearm's length out at the
 	 *  waist, never past halfway to them; nothing when they are over 2.6 m off. */
 	void ReachToward(const FVector& Other, float Seconds);
+	/** A pooled body handed to somebody new (UPeopleLifeSubsystem::BodyFor): their first frame starts in their own clip, not
+	 *  blending from the last wearer's, and no prop is put by the last wearer's hands. */
+	void ForgetPose();
 
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerProp;
@@ -547,6 +550,8 @@ private:
 	FName ComputerStyle = TEXT("Gamer");
 	FName WorkStyle = TEXT("Office");
 	FName Playing;
+	/** Set by ForgetPose: the next clip starts with no blend, the manner prop waits a frame for the new pose's bones. */
+	bool bPoseFresh = false;
 	bool bOnBike = false;
 	float Facing = 0.f;
 	bool bPlaced = false;

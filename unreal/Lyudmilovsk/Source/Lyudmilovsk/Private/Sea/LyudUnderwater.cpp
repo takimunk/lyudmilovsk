@@ -450,6 +450,16 @@ void ULyudUnderwaterSubsystem::Tick(float DeltaTime)
 	{
 		if (bActive || Life.IsValid()) Release();
 		bActive = false;
+		// the collection's last word must be "not under" (sea life turned off mid-dive, or the hero gone, left the
+		// underwater look on the materials): written once, then left alone like far from the water
+		if (Collection && !bCollectionFar)
+		{
+			FLinearColor EyeParam = UKismetMaterialLibrary::GetVectorParameterValue(this, Collection, TEXT("Eye"));
+			EyeParam.R = 0.f;
+			EyeParam.G = 0.f;
+			UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("Eye"), EyeParam);
+			bCollectionFar = true;
+		}
 		return;
 	}
 	SeaRef = Sea;

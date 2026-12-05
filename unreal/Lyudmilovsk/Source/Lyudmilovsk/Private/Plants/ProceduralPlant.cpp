@@ -890,7 +890,7 @@ void AProceduralPlant::DropFruit(const FPendingFruit& P)
 	HangingKeys.RemoveAt(At);
 	HangingXf.RemoveAt(At);
 	HangingData.RemoveAt(At * N, N);
-	DrawHangingFruit();
+	// the hanging fruit is redrawn once after the frame's drops (Tick), not once per fruit
 	FActorSpawnParameters Sp;
 	Sp.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	AFallenFruit* Fruit = GetWorld()->SpawnActor<AFallenFruit>(World.GetLocation(), World.Rotator(), Sp);
@@ -1394,12 +1394,19 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 		}
 	}
 	FruitReleaseAcc += FruitReleaseRate * DeltaSeconds;
+	bool bDropped = false;
 	while (FruitReleaseAcc >= 1.f && !PendingFruit.IsEmpty())
 	{
 		FruitReleaseAcc -= 1.f;
 		const FPendingFruit P = PendingFruit[0];
 		PendingFruit.RemoveAt(0);
 		DropFruit(P);
+		bDropped = true;
+	}
+	if (bDropped)
+	{
+		// one rebuild of the tree's fruit instances for all of this frame's drops (each drop rebuilt them before)
+		DrawHangingFruit();
 	}
 	SinceUpdate += DeltaSeconds;
 	SinceWood += DeltaSeconds;

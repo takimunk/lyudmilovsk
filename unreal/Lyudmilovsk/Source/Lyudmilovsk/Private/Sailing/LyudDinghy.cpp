@@ -730,8 +730,10 @@ LyudSail::FControls ALyudDinghy::FImpl::HeroControls(ALyudDinghy& D, float Delta
 	}
 	if (Easy >= 1)
 	{
-		// the board minds the depth by itself: all the way in a metre of water, half in half a metre, up in less
-		BoardWant = Env.Depth > 1.0 ? 1.f : (Env.Depth > 0.5 ? 0.5f : 0.f);
+		// the board minds the depth by itself: as deep as the water leaves a hand's room under it (the helmsmen's rule;
+		// a fixed half board in half a metre put the cadet and the luch aground, and easy mode held it there)
+		const LyudSail::FBoatDef& Bd = LyudSail::Def(B.Class);
+		BoardWant = FMath::Clamp(float((Env.Depth - Bd.HullDraft - 0.15) / Bd.BoardLen), 0.f, 1.f);
 	}
 	C.Rudder = Tiller01;
 	C.Sheet = bDump ? 1.0 : double(SheetWant);
@@ -765,7 +767,9 @@ void ALyudDinghy::FImpl::HeroFrame(ALyudDinghy& D, float DeltaTime)
 		const FVector Right(-FMath::Sin(DrawYaw), FMath::Cos(DrawYaw), 0.f);
 		const float Bottom = O.Heel >= 0.0 ? -1.f : 1.f;
 		const float Lift = B.State == LyudSail::EState::Righting ? 45.f + 40.f * float(O.Righting) : 0.f;
-		const FVector InWater = FVector(DrawPos.X, DrawPos.Y, SurfaceZ - 95.f + Lift) + Right * (Bottom * (0.5f * Def.Beam + 55.f))
+		// (in the shallows he stands on the bottom, not in the sand)
+		const float WaterZ = FMath::Max(SurfaceZ - 95.f, BedZ + 80.f) + Lift;
+		const FVector InWater = FVector(DrawPos.X, DrawPos.Y, WaterZ) + Right * (Bottom * (0.5f * Def.Beam + 55.f))
 			+ FVector(FMath::Cos(DrawYaw), FMath::Sin(DrawYaw), 0.f) * Def.Board.X;
 		Seat = FMath::Lerp(OnDeck, InWater, FMath::SmoothStep(0.f, 1.f, CapsizeAlpha));
 		// in the water he turns to face her bottom and the board (both hands go onto its end: HeroHands); he faced out

@@ -454,7 +454,7 @@ void ALyudKites::Setup(const FVector& At, const FVector& InSeaDir, float Radius,
 		FKite K;
 		FVector P = At + Along * ((I - (Count - 1) * 0.5f) * FMath::Max(Radius, 1500.f) * 0.22f + (TownRand(Rng) - 0.5f) * 300.f) + SeaDir * (TownRand(Rng) - 0.3f) * 700.f;
 		FHitResult Hit;
-		if (GetWorld()->LineTraceSingleByChannel(Hit, P + FVector(0.f, 0.f, 1500.f), P - FVector(0.f, 0.f, 3000.f), ECC_WorldStatic, Q))
+		if (GetWorld()->LineTraceSingleByObjectType(Hit, P + FVector(0.f, 0.f, 1500.f), P - FVector(0.f, 0.f, 3000.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
 		{
 			P = Hit.ImpactPoint;
 		}

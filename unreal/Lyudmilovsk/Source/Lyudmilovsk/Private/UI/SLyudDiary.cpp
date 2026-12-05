@@ -117,9 +117,22 @@ namespace
 		return SNew(SBox).WidthOverride(Size).HeightOverride(Size)[Img];
 	}
 
-	TSharedRef<SWidget> Scroll(TSharedRef<SWidget> W)
+	/** A list that scrolls; with a key, it keeps its place in the diary's state across the rebuilds (a click rebuilds the spread). */
+	TSharedRef<SWidget> Scroll(TSharedRef<SWidget> W, const TSharedPtr<FLyudDiaryState>& St = nullptr, FName ScrollKey = NAME_None)
 	{
-		return SNew(SScrollBox).ScrollBarVisibility(EVisibility::Collapsed) + SScrollBox::Slot()[W];
+		if (!St.IsValid() || ScrollKey.IsNone())
+		{
+			return SNew(SScrollBox).ScrollBarVisibility(EVisibility::Collapsed) + SScrollBox::Slot()[W];
+		}
+		TWeakPtr<FLyudDiaryState> WeakSt = St;
+		TSharedRef<SScrollBox> Box = SNew(SScrollBox).ScrollBarVisibility(EVisibility::Collapsed)
+			.OnUserScrolled_Lambda([WeakSt, ScrollKey](float Offset) { if (TSharedPtr<FLyudDiaryState> S = WeakSt.Pin()) { S->Scrolls.Add(ScrollKey, Offset); } })
+			+ SScrollBox::Slot()[W];
+		if (const float* Was = St->Scrolls.Find(ScrollKey))
+		{
+			Box->SetScrollOffset(*Was);
+		}
+		return Box;
 	}
 
 	const TCHAR* SectionKey(ESection S)
@@ -644,7 +657,7 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsRight()
 			]
 		];
 	}
-	Box->AddSlot().FillHeight(1.f)[Scroll(Grid)];
+	Box->AddSlot().FillHeight(1.f)[Scroll(Grid, State, TEXT("things"))];
 	return Box;
 }
 
@@ -727,7 +740,7 @@ TSharedRef<SWidget> SLyudDiarySpread::QuestsLeft()
 	{
 		List->AddSlot().AutoHeight()[Key(TEXT("ui.journal.none"), 30.f, PencilFaint)];
 	}
-	Box->AddSlot().FillHeight(1.f)[Scroll(List)];
+	Box->AddSlot().FillHeight(1.f)[Scroll(List, State, TEXT("quests"))];
 	return Box;
 }
 
@@ -807,7 +820,7 @@ TSharedRef<SWidget> SLyudDiarySpread::QuestsRight()
 		];
 	}
 	Box->AddSlot().AutoHeight()[Subtitle(LyudText::Get(TEXT("ui.diary.story")))];
-	Box->AddSlot().FillHeight(1.f)[Scroll(Story)];
+	Box->AddSlot().FillHeight(1.f)[Scroll(Story, State, FName(*(TEXT("story.") + Quest.ToString())))];
 	return Box;
 }
 
@@ -1704,7 +1717,7 @@ TSharedRef<SWidget> SLyudDiarySpread::MapNote()
 		];
 	}
 	Box->AddSlot().AutoHeight().Padding(0, 8, 0, 2)[Key(TEXT("ui.diary.places"), 30.f, Ink, true)];
-	Box->AddSlot().AutoHeight()[SNew(SBox).MaxDesiredHeight(190.f)[Scroll(List)]];
+	Box->AddSlot().AutoHeight()[SNew(SBox).MaxDesiredHeight(190.f)[Scroll(List, State, TEXT("places"))]];
 	Box->AddSlot().AutoHeight().Padding(0, 6, 0, 0)[Words(LyudText::Get(TEXT("ui.map.found"), { FStringFormatArg(NFound), FStringFormatArg(NAll) }), 22.f, Pencil)];
 
 	// the note, a little crooked, held by a strip of tape

@@ -17,6 +17,7 @@
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "Rendering/DrawElements.h"
+#include "Sea/LyudSea.h"
 #include "Sky/LyudSky.h"
 #include "Sky/LyudSunset.h"
 #include "Sound/SoundBase.h"
@@ -463,6 +464,12 @@ bool ULyudSunGlare::Look(float DeltaTime)
 			}
 			VisibleRaw = float(Open) / Rays;
 		}
+	}
+	// under the water the star is a dim wavering blur through the surface: no glare, no blinks, no "ай" (the traces
+	// pass through the water's surface, which blocks nothing)
+	if (const ALyudSea* Sea = ALyudSea::Get(World); Sea && Sea->IsCameraUnderwater())
+	{
+		VisibleRaw = 0.f;
 	}
 	Visible = FMath::FInterpTo(Visible, VisibleRaw, DeltaTime, 10.f);
 

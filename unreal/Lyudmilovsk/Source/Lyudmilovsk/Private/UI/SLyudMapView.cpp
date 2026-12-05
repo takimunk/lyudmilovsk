@@ -231,6 +231,11 @@ void SLyudMapView::CenterOn(const FVector2D& At, float InZoom)
 	{
 		Zoom = InZoom;
 	}
+	// the diary keeps where its map was across the rebuilds: a jump (to the hero, to a place on the note) counts as a move
+	if (OnMoved)
+	{
+		OnMoved(Center, Zoom);
+	}
 }
 
 void SLyudMapView::CenterOnPlayer()
@@ -381,7 +386,7 @@ int32 SLyudMapView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 		{
 			continue;
 		}
-		const bool bFound = Quests && Quests->IsFound(P.Id);
+		const bool bFound = P.bKnown || (Quests && Quests->IsFound(P.Id));
 		const bool bArea = P.Kind == TEXT("town") || P.Kind == TEXT("water") || P.Kind == TEXT("land");
 		if (!bFound)
 		{
@@ -428,13 +433,13 @@ int32 SLyudMapView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 		const TArray<FLyudTransitLine> Lines = Transport->GetLines();
 		for (const FLyudTransitLine& L : Lines)
 		{
-			TArray<FVector2D> Way;
+			Pts.Reset();
 			for (const FVector2D& M : L.Path)
 			{
-				Way.Add(ToScreen(M, Size));
+				Pts.Add(ToScreen(M, Size));
 			}
-			FSlateDrawElement::MakeLines(Out, LayerId + 2, G.ToPaintGeometry(), Way, ESlateDrawEffect::None, Fade * FLinearColor(0.1f, 0.06f, 0.03f, 0.7f), true, 5.f);
-			FSlateDrawElement::MakeLines(Out, LayerId + 2, G.ToPaintGeometry(), Way, ESlateDrawEffect::None, Fade * L.Color, true, 3.f);
+			FSlateDrawElement::MakeLines(Out, LayerId + 2, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, Fade * FLinearColor(0.1f, 0.06f, 0.03f, 0.7f), true, 5.f);
+			FSlateDrawElement::MakeLines(Out, LayerId + 2, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, Fade * L.Color, true, 3.f);
 		}
 		for (const FLyudTransitCabin& C : Transport->GetCabins())
 		{
@@ -686,6 +691,8 @@ namespace
 		constexpr int32 N = 72;
 		TArray<FSlateVertex> Verts;
 		TArray<SlateIndex> Index;
+		Verts.Reserve(2 * N);
+		Index.Reserve(6 * N);
 		for (int32 K = 0; K < N; ++K)
 		{
 			const float A = 2.f * PI * K / N;

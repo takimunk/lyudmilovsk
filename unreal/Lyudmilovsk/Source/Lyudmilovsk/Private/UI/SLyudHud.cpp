@@ -100,7 +100,7 @@ void SLyudHud::RefreshQuest()
 	TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox);
 	Lines->AddSlot().AutoHeight().HAlign(HAlign_Right)
 	[
-		SNew(STextBlock).Text(ULyudQuests::QuestTitle(Quest)).Font(Font(15, "Bold")).ColorAndOpacity(Text).Justification(ETextJustify::Right)
+		SNew(STextBlock).Text(ULyudQuests::QuestTitle(Quest)).Font(Font(15, "Bold")).ColorAndOpacity(Text).Justification(ETextJustify::Right).AutoWrapText(true)
 	];
 	for (const TPair<const FLyudQuestObjective*, int32>& O : Q->CurrentObjectives(Quest))
 	{

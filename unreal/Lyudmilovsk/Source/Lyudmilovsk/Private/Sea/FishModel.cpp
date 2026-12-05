@@ -819,7 +819,15 @@ void FSim::StepFish(FFish& F, float Dt, const FEnv& Env, const FV& Eye)
 
 	// bottom fish: rest, now and then a hop to a spot nearby, a dart away when the diver comes close
 	float Bz = F.Pos.Z;
-	Env.Bed(F.Pos.X, F.Pos.Y, Bz);
+	if (!Env.Bed(F.Pos.X, F.Pos.Y, Bz))
+	{
+		// the ebb has left its spot dry (settled at high water; the springs drop metres): gone into the wet sand, never
+		// lying on the dry flat; out again once the flood is back over it
+		F.bHidden = true;
+		F.State = 0;   // at rest
+		F.Timer = std::max(F.Timer, 5.f);
+		return;
+	}
 	const FV FromEye = F.Pos - Eye;
 	const float DE = FromEye.Len();
 	F.Timer -= Dt;

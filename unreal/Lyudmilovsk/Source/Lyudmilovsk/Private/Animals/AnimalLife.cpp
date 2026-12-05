@@ -564,6 +564,18 @@ void UAnimalLifeSubsystem::Tick(float DeltaTime)
 		}
 	}
 	FWorld& S = *Sim;
+	// animals added since (the townsfolk's pets): what the save remembers of them
+	for (int32 I = Remembered; I < (int32)S.Animals.size(); I++)
+	{
+		if (const FAnimalMemory* M = Saved.Find(I))
+		{
+			FAnimal& A = S.Animals[I];
+			A.Trust = FMath::IsFinite(M->Trust) ? FMath::Clamp(M->Trust, 0.f, 1.f) : 0.f;
+			A.Bond = FMath::IsFinite(M->Bond) ? FMath::Max(M->Bond, 0.f) : 0.f;
+			A.Name = TCHAR_TO_UTF8(*M->Name);
+		}
+	}
+	Remembered = FMath::Max(Remembered, (int32)S.Animals.size());
 	UpdateClock();
 	UpdatePlayer();
 	LinkBirds(DeltaTime);
@@ -613,9 +625,22 @@ void UAnimalLifeSubsystem::SyncMemory(bool bToSave)
 	{
 		return;
 	}
+	const int32 Num = (int32)Sim->Animals.size();
 	if (bToSave)
 	{
-		Saved.Reset();      // an animal whose trust fell back to 0 must not keep its old values
+		// an animal whose trust fell back to 0 must not keep its old values; one not added yet (the townsfolk's pets join
+		// after the start) keeps what the save had for it
+		for (auto It = Saved.CreateIterator(); It; ++It)
+		{
+			if (It->Key < Num)
+			{
+				It.RemoveCurrent();
+			}
+		}
+	}
+	else
+	{
+		Remembered = Num;
 	}
 	for (FAnimal& A : Sim->Animals)
 	{
@@ -635,6 +660,13 @@ void UAnimalLifeSubsystem::SyncMemory(bool bToSave)
 			A.Trust = FMath::IsFinite(M->Trust) ? FMath::Clamp(M->Trust, 0.f, 1.f) : 0.f;
 			A.Bond = FMath::IsFinite(M->Bond) ? FMath::Max(M->Bond, 0.f) : 0.f;
 			A.Name = TCHAR_TO_UTF8(*M->Name);
+		}
+		else
+		{
+			// not in the loaded save: a stranger again (not the trust or the friend made since that save)
+			A.Trust = 0.f;
+			A.Bond = 0.f;
+			A.Name.clear();
 		}
 	}
 }
@@ -967,10 +999,13 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 			continue;       // somebody's pet behind its door (AnimalPetsSim.cpp)
 		}
 		const float D = (float)FVector::Dist(ToUE(World.RenderPos(A)), Camera);
-		const float Lim = A.Kind == EKind::Cat ? CatDist : CatDist * 1.6f;
+		// one that has a body keeps it a little farther and ranks a little nearer: no body blinking off and on at the
+		// draw distance, nor two animals at the cap's edge trading one body back and forth in view
+		const bool bHas = Bodies.Contains(A.Id);
+		const float Lim = (A.Kind == EKind::Cat ? CatDist : CatDist * 1.6f) * (bHas ? 1.08f : 1.f);
 		if (D < Lim)
 		{
-			Want.Emplace(D, A.Id);
+			Want.Emplace(bHas ? D * 0.85f : D, A.Id);
 		}
 	}
 	Want.Sort([](const TPair<float, int32>& L, const TPair<float, int32>& R) { return L.Key < R.Key; });
@@ -1083,8 +1118,9 @@ void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 I
 	// grid's ground is somewhere else and its slope tipped a cat sitting on a level sill. Asleep too: curled on a
 	// slope, a level body sank into the ground uphill and floated over it downhill
 	float Pitch = 0.f, Roll = 0.f;
-	const bool bOwnPose = A.Act == EAct::Lap || A.Act == EAct::RollOver || A.Act == EAct::Swim;
-	if (A.Up <= 0.f && !bOwnPose && A.Pet != EPet::Sill && std::fabs(P.Z - World.GroundZ(P.X, P.Y)) < 0.2f)
+	// (a flat's cat on its window sill: the grid's ground round the wall is not under it)
+	const bool bOwnPose = A.Act == EAct::Lap || A.Act == EAct::RollOver || A.Act == EAct::Swim || A.Pet == EPet::Sill;
+	if (A.Up <= 0.f && !bOwnPose && std::fabs(P.Z - World.GroundZ(P.X, P.Y)) < 0.2f)
 	{
 		const float C = std::cos(A.Yaw), Sn = std::sin(A.Yaw);
 		const float L = A.Kind == EKind::Cat ? 0.22f : 0.38f;
