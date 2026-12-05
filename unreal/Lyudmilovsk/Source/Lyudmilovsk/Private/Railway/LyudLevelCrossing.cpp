@@ -269,7 +269,13 @@ void ALyudLevelCrossing::UpdateFrom(const LyudRail::FRun& Run, double Now, float
 	if (Bell && bWarning)
 	{
 		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-		Bell->SetVolumeMultiplier(Scape ? FMath::Lerp(0.06f, 1.f, Scape->GetOutdoors()) : 1.f);
+		const float Volume = Scape ? FMath::Lerp(0.06f, 1.f, Scape->GetOutdoors()) : 1.f;
+		// a command to the audio thread: only when it moved (the listener going in or out), not every frame of the warning
+		if (FMath::Abs(Volume - BellVolume) > 0.004f)
+		{
+			BellVolume = Volume;
+			Bell->SetVolumeMultiplier(Volume);
+		}
 	}
 	// the barriers come down 5 s into the warning (8 s to fall), go up as soon as it ends (6 s)
 	const float Target = bWarning && WarnTime > 5.f ? 1.f : 0.f;

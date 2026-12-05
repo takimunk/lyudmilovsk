@@ -98,6 +98,22 @@ ALyudBike* UHeroBikeComponent::BikeInView() const
 	FVector Eye;
 	FRotator View;
 	PC->GetPlayerViewPoint(Eye, View);
+	// This is asked every frame the hero walks about. The view ray reaches 260 cm, and a bike's body lies within about
+	// 1.3 m of its origin, so with no bike's origin within 4 m of the eye neither the ray nor the search by the feet
+	// can find one: the trace is skipped on almost every frame instead of being cast for nothing.
+	bool bAnyNear = false;
+	for (const ALyudBike* B : Bikes->GetBikes())
+	{
+		if (B && FVector::DistSquared(B->GetActorLocation(), Eye) < FMath::Square(400.f))
+		{
+			bAnyNear = true;
+			break;
+		}
+	}
+	if (!bAnyNear)
+	{
+		return nullptr;
+	}
 	// the bike the view ray meets within reach, else the nearest one close in front of the feet (looking down at it)
 	FHitResult Hit;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BikeView), false, H);
@@ -444,13 +460,14 @@ bool UHeroBikeComponent::GroundAt(const FVector& At, float& OutZ, bool& bOutLoos
 	OutZ = (float)Hit.ImpactPoint.Z;
 	// the town's landscape is earth, grass and gravel; paths, roads, floors and decks are hard
 	const UPrimitiveComponent* C = Hit.GetComponent();
-	// the class's name is looked at once per class, not made into a string on every trace
-	static const UClass* LastClass = nullptr;
+	// the class's name is looked at once per class, not made into a string on every trace (weak: a collected Blueprint
+	// class's address can be reused by another class, which a raw pointer would take for the old one)
+	static TWeakObjectPtr<const UClass> LastClass;
 	static bool bLastLoose = false;
-	if (C && C->GetClass() != LastClass)
+	if (C && C->GetClass() != LastClass.Get())
 	{
 		LastClass = C->GetClass();
-		bLastLoose = LastClass->GetName().Contains(TEXT("Landscape"));
+		bLastLoose = C->GetClass()->GetName().Contains(TEXT("Landscape"));
 	}
 	bOutLoose = C && bLastLoose;
 	return true;

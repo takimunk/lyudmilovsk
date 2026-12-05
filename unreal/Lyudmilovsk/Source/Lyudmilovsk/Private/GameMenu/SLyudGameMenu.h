@@ -54,7 +54,8 @@ private:
 	TSharedRef<SWidget> MakeSettings();
 	TSharedRef<SWidget> MakeGraphics();
 	/** A row "label  < value >": the arrows step the value back (-1) or on (+1). */
-	TSharedRef<SWidget> MakeCycler(const FText& Label, TFunction<FText()> Value, TFunction<void(int32)> Step, TAttribute<EVisibility> Visible = EVisibility::Visible);
+	/** State: a number for what Value shows; Value is asked again only when it or the language changes (not every frame). */
+	TSharedRef<SWidget> MakeCycler(const FText& Label, TFunction<int32()> State, TFunction<FText()> Value, TFunction<void(int32)> Step, TAttribute<EVisibility> Visible = EVisibility::Visible);
 
 	TWeakObjectPtr<ULyudGameMenuSubsystem> Owner;
 	TSharedPtr<SWidgetSwitcher> Switcher;

@@ -10,7 +10,7 @@ What is checked (docs/packaging.md has the whole picture):
   1. Asset paths: every "/Game/..." and "/Engine/..." string literal in Source. A literal without a format is
      an asset, a folder or a name prefix that must exist with exactly that case. A literal with %s/%d is matched
      as a pattern against the assets on disk. LyudText::LoadTexture(TEXT("Folder"), ...) is /Game/Folder/Localized.
-  2. Loose files: every "....json|.bin|.txt|.csv|.ttf|.otf|.wav|.png" literal that names a file under Content
+  2. Loose files: every "....json|.bin|.txt|.csv|.ttf|.otf|.wav|.png|.tbl|.fcv|.mp4" literal that names a file under Content
      (by its first folder, or a bare file name found somewhere in Content).
   3. Cooking: the folder of every asset literal must be under a DirectoriesToAlwaysCook of Config/DefaultGame.ini
      (nothing but a string points at these assets, so the cooker cannot find them by itself).
@@ -44,7 +44,7 @@ CONTENT = os.path.join(PROJECT, "Content")
 SOURCE = os.path.join(PROJECT, "Source")
 CONFIG = os.path.join(PROJECT, "Config")
 
-LOOSE_EXT = ("json", "bin", "txt", "csv", "ttf", "otf", "wav", "png")
+LOOSE_EXT = ("json", "bin", "txt", "csv", "ttf", "otf", "wav", "png", "tbl", "fcv", "mp4")
 LOOSE_RE = re.compile(r"^[A-Za-z0-9_%][A-Za-z0-9_./%*-]*\.(?:" + "|".join(LOOSE_EXT) + ")$")
 FORMAT_RE = re.compile(r"%[-+ #0]*\d*(?:\.\d+)?(?:hs|ls|lld|llu|[sdiufc])")
 LOADTEXTURE_RE = re.compile(r'LyudText::LoadTexture\(\s*TEXT\("([^"]+)"\)')
@@ -206,8 +206,18 @@ def under(path, roots):
     return any(path == r or path.startswith(r + "/") for r in roots)
 
 
+# engine objects that UEngine itself loads at start (BaseEngine.ini [/Script/Engine.Engine]): every cook has them
+ENGINE_ALWAYS = (
+    "/Engine/EngineResources/WhiteSquareTexture.WhiteSquareTexture",
+    "/Engine/EngineMaterials/DefaultNormal.DefaultNormal",
+)
+
+
 def check_asset(lit, where, game, engine_cook, cook_dirs, rep, covered):
     """One "/Game/..." or "/Engine/..." literal."""
+    if lit in ENGINE_ALWAYS:
+        rep.ok += 1
+        return
     if lit.startswith("/Engine/"):
         # engine content is not in this repository: only the cooking is checked
         d = lit[:lit.rindex("/")] if "%" not in lit else "/Engine/" + fixed_prefix_dir(lit[len("/Engine/"):])

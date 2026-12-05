@@ -16,6 +16,7 @@ class UMaterialParameterCollection;
 class UPostProcessComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
+class UTexture;
 class UTexture2D;
 class ULyudSeabedComponent;
 namespace LyudWeather { class FWaveField; struct FCalmFootprint; }
@@ -270,7 +271,26 @@ private:
 	TPimplPtr<LyudWeather::FCalmFootprint> Calm;
 	float CalmKeepM = 0.15f;
 	bool bCalmSent = false;
+	/** The instance the patch was last sent to (a new one takes it again). */
+	TWeakObjectPtr<UMaterialInstanceDynamic> CalmSentTo;
 	void PushCalm();
+	/** What EnsureMaterial last put on the surface's instance: with the same instance and inputs it sets nothing. */
+	struct FMaterialSent
+	{
+		TWeakObjectPtr<UMaterialInstanceDynamic> MID;
+		const UTexture* WaveTable = nullptr;
+		const UTexture* Depth = nullptr;
+		float LandSideX = 0.f, OpenSeaDepthM = 0.f;
+	} MaterialSent;
+	/** The last SampleSurface of this frame (the camera's spot is asked by the sea, the seabed and the swim each frame;
+	 *  a sample is six passes over up to 48 wave trains). Valid for the same frame, place and water level; the
+	 *  field's changes (the tick's steps, PushCalm, ApplyQuality, UpdateWaves) let it go. */
+	mutable FLyudSeaSample SampleMemo;
+	mutable FVector SampleMemoAt = FVector::ZeroVector;
+	mutable float SampleMemoSeaZ = 0.f;
+	mutable uint64 SampleMemoFrame = MAX_uint64;
+	/** (Not 0: GFrameCounter starts at 0, and a memo of a default sample would answer a first-frame ask at the origin.) */
+	void ForgetSample() { SampleMemoFrame = MAX_uint64; }
 	float HsCapM = 0.f;
 	float HsCapWind = -1.f;
 

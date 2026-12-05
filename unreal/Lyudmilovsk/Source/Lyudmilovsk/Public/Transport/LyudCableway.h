@@ -141,6 +141,10 @@ public:
 	TArray<float> HallTimer;
 	TArray<bool> CabinNear;
 	int32 HallLine = 0;
+	/** Each station's room loop (FurnishVestibule) by station index: it plays only while the viewer is within its reach. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UAudioComponent>> HallLoops;
+	/** The halls' three announcements were asked to load in the background (once; held, they come round again and again). */
+	bool bHallVoicesWarmed = false;
 
 private:
 	UPROPERTY(Transient) TObjectPtr<ULyudTransportSubsystem> Transport;
@@ -298,6 +302,8 @@ public:
 	UPROPERTY(Transient) TArray<TObjectPtr<UWidgetComponent>> Plates;
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "Cabin") TArray<TObjectPtr<UWidgetComponent>> Posters;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Hum;
+	/** The pitch last sent to Hum (ULyudTransportSubsystem sends it only when the cabin's speed changes it). */
+	float HumPitch = -1.f;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> InsideParts;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Hanger;
 	UPROPERTY(Transient) TObjectPtr<UBoxComponent> Gate;

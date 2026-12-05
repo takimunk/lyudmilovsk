@@ -7,6 +7,7 @@
 #include "Algo/AnyOf.h"
 #include "Algo/Find.h"
 #include "LyudText.h"
+#include "UI/LyudUIText.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
@@ -1310,7 +1311,11 @@ public:
 
 // ---------------------------------------------------------------- Chosen (the sword-duel game, a web app)
 
+#if UE_BUILD_SHIPPING
+FString AtonApps::ChosenLocalURL;
+#else
 FString AtonApps::ChosenLocalURL = TEXT("http://localhost:8787/");
+#endif
 FString AtonApps::ChosenURL = TEXT("https://chosen.stickies.fun/");
 
 class SAtonChosen : public SAtonProgram
@@ -1362,7 +1367,7 @@ public:
 				.Font(AtonStyle::Mono(16))
 				.ColorAndOpacity(AtonStyle::C(0xD8, 0xC9, 0xA3))
 				.Visibility_Lambda([this] { return bLoaded ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
-				.Text_Lambda([this] { return LyudText::Get(bFailed ? TEXT("ui.aton.chosen.offline") : TEXT("ui.aton.chosen.loading")); })
+				.Text_Lambda([this, Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(bFailed ? TEXT("ui.aton.chosen.offline") : TEXT("ui.aton.chosen.loading")); })
 			]
 		];
 	}

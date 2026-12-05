@@ -361,6 +361,11 @@ namespace LyudAnimals
 		float Phase = 0.f;          // gait phase (drawing)
 
 		uint8_t Tier = 3;
+		/** ZAt's last ground probe (the game's line trace, near the camera): where, what it found, when. One that has not
+		 *  moved is given the same ground for half a second instead of a trace every frame (most lie, sit or stand). */
+		mutable float ProbeX = 1e9f, ProbeY = 1e9f, ProbeZ = 0.f;
+		mutable double ProbeAt = -1e9;
+		mutable bool bProbeHit = false;
 		float ThinkTimer = 0.f;
 		float BarkTimer = 0.f;
 		float HappyBark = 0.f;      // s left of barking back gladly at the player (Hail)
@@ -466,6 +471,9 @@ namespace LyudAnimals
 		/** Ground height where there is no grid (a test level). */
 		float NoGridZ = 0.f;
 
+		/** Reads a whole file into Out, false if it cannot be opened. Null: std::ifstream (the host suites). The game sets an
+		 *  FFileHelper reader (pak files, Unicode paths: docs/packaging.md F2). Called from Load only, on Load's thread. */
+		std::function<bool(const std::string& Path, std::string& Out)> ReadFileFn;
 		/** Reads animal_world.bin and animal_places.json from Dir. */
 		bool Load(const std::string& Dir);
 		void AddPlace(const FPlace& P) { Places.push_back(P); }
@@ -615,6 +623,9 @@ namespace LyudAnimals
 		};
 		mutable FPathScratch PathScratch;
 		std::vector<int> CellHead, CellNext;
+		/** The cell each animal went into at the last BuildHash (-1: none): the next one empties only those cells, not
+		 *  the whole town's table (tens of thousands of cells written every frame for a few hundred animals). */
+		std::vector<int> CellOf;
 		float HashCell = 12.f;
 		int HashNX = 0, HashNY = 0;
 		float HashX0 = 0.f, HashY0 = 0.f;
@@ -627,7 +638,37 @@ namespace LyudAnimals
 		void AddFam(int A, int B, float D);
 		void BuildCoarse();
 		void BuildHash();
-		void ForNear(const V3& P, float R, const std::function<void(int)>& Fn) const;
+		/** Fn(I) for every animal I in the hash within R (2D) of P. A template in the header: through a std::function a
+		 *  lambda holding more than a few references was copied to the heap on every call (several per thinking animal a
+		 *  frame), and each animal it met was an indirect call. */
+		template <typename FFn>
+		void ForNear(const V3& P, float R, FFn&& Fn) const
+		{
+			if (CellHead.empty())
+			{
+				return;
+			}
+			auto Cl = [](float V, float A, float B) { return V < A ? A : (V > B ? B : V); };
+			const int X0 = (int)Cl((P.X - R - HashX0) / HashCell, 0.f, HashNX - 1.f);
+			const int X1 = (int)Cl((P.X + R - HashX0) / HashCell, 0.f, HashNX - 1.f);
+			const int Y0 = (int)Cl((P.Y - R - HashY0) / HashCell, 0.f, HashNY - 1.f);
+			const int Y1 = (int)Cl((P.Y + R - HashY0) / HashCell, 0.f, HashNY - 1.f);
+			const float R2 = R * R;
+			for (int CY = Y0; CY <= Y1; CY++)
+			{
+				for (int CX = X0; CX <= X1; CX++)
+				{
+					for (int I = CellHead[(size_t)CY * HashNX + CX]; I >= 0; I = CellNext[I])
+					{
+						const V3 D = Animals[I].Pos - P;
+						if (D.X * D.X + D.Y * D.Y <= R2)
+						{
+							Fn(I);
+						}
+					}
+				}
+			}
+		}
 		void UpdateTiers();
 		void UpdatePlaces(float Dt);
 		void UpdateNeeds(FAnimal& A, float Dt);

@@ -1375,6 +1375,17 @@ void ALyudRestaurant::Toast(const FText& Text) const
 	}
 }
 
+void ALyudRestaurant::SetPrompt(const TCHAR* Key)
+{
+	// TickHero asks for the same plain line every frame (a chair by him, the card or "stand up" in view): compared with the
+	// line up now as it is, so no FString is built for it until the line really changes
+	if (Prompted == Key)
+	{
+		return;
+	}
+	SetPrompt(FString(Key));
+}
+
 void ALyudRestaurant::SetPrompt(const FString& Key, const TArray<FStringFormatArg>& Args)
 {
 	if (Key.IsEmpty() && Prompted.IsEmpty())
@@ -1920,7 +1931,7 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	{
 		// standing inside by a free chair of a free table: E sits down
 		const int32 Seat = bInside && !H->IsSeated() && !bEating ? SeatNearHero(95.f) : -1;
-		SetPrompt(Seat >= 0 ? TEXT("ui.rest.sit_prompt") : FString());
+		SetPrompt(Seat >= 0 ? TEXT("ui.rest.sit_prompt") : TEXT(""));
 		if (Seat >= 0 && ANpcTalkDirector::UsePressed(PC, true))
 		{
 			SitHero(Seat);

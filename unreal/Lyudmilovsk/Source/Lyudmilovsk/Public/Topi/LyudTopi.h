@@ -136,6 +136,8 @@ class LYUDMILOVSK_API ULyudTopiSubsystem : public ULyudTownTickableSubsystem
 public:
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual void Tick(float DeltaTime) override;
+	/** Tick is only the fallback spawn: once Topi is spawned (or the world was found to have no sky) it returns at once. */
+	virtual bool IsTickable() const override { return !bLooked; }
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(ULyudTopiSubsystem, STATGROUP_Tickables); }
 	ALyudTopi* GetTopi() const { return Topi.Get(); }
 

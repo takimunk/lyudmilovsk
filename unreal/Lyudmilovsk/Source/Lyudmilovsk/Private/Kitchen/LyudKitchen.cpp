@@ -568,7 +568,9 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 		return;
 	}
 	const LyudKitchen::FRecipe& R = LyudKitchen::Recipes()[(size_t)Pot->Recipe];
-	const FString Name = RecipeName(R).ToString();
+	// The dish's name is wanted only when the pot speaks (a missed step, the hero walking off), not every frame it cooks:
+	// it is made then, not copied into a new string every tick.
+	auto DishName = [&R]() { return RecipeName(R).ToString(); };
 	const float Dist = FVector::Dist2D(Hero->GetActorLocation(), PotAt);
 	// the fire's sound, while it is on the fire (a pool the soundscape does not have plays nothing)
 	if (!R.Sound.empty() && Pot->State != LyudKitchen::EPot::Burnt)
@@ -592,7 +594,7 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 		break;
 	case LyudKitchen::EPotEvent::StepMissed:
 		Toast(LyudText::Get(TEXT("ui.cook.missed")));
-		SetPrompt(LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(Name) }));
+		SetPrompt(LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(DishName()) }));
 		break;
 	case LyudKitchen::EPotEvent::Ready:
 		Line = LyudText::Get(TEXT("ui.cook.ready"));
@@ -619,7 +621,7 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	if (Dist > AwayCm && !bAwayWarned && (Pot->OpenStep >= 0 || LyudKitchen::CanTakeOff(*Pot)))
 	{
 		bAwayWarned = true;
-		Toast(LyudText::Get(TEXT("ui.cook.away"), { FStringFormatArg(Name) }));
+		Toast(LyudText::Get(TEXT("ui.cook.away"), { FStringFormatArg(DishName()) }));
 	}
 }
 

@@ -21,6 +21,7 @@
 #include "Terrain/LyudTerrain.h"
 #include "World/LyudStartupQueue.h"
 #include "HAL/PlatformTime.h"
+#include "World/LyudDrawDistance.h"
 #include "StaticMeshResources.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -191,6 +192,7 @@ void AProceduralGrass::EnsureHerbAssets(const FPlantSpecies& S)
 		for (int32 Slot = 0; Slot < PlantHerbs::NumSlots; Slot++) C->SetMaterial(Slot, HerbMaterials[Slot]);
 		// the end fades the plants down into the ground (M_FloorPlant's PerInstanceFadeAmount), not a pop
 		C->SetCullDistances((int32)(Draw * 0.8f), (int32)Draw);
+		LyudDraw::FitInstanced(C);
 	}
 	HerbMeshes.Reset();
 	HerbMeshes.SetNum(HerbSeedCount);
@@ -554,6 +556,14 @@ void AProceduralGrass::Scatter()
 			HerbComps[V]->AddInstances(HerbXfs[V], false, true, false);
 			Tufts += HerbXfs[V].Num();
 		}
+	}
+	// a patch's rings drop out of the render thread's work whole once their nearest tuft is past the ring's end (at Low the
+	// far ring ends at ~36 m: of ~90 patches only the few round the camera are left to test)
+	LyudDraw::FitInstanced(NearTufts);
+	LyudDraw::FitInstanced(FarTufts);
+	for (UHierarchicalInstancedStaticMeshComponent* C : HerbComps)
+	{
+		LyudDraw::FitInstanced(C);
 	}
 }
 

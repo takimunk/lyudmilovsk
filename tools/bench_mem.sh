@@ -16,7 +16,26 @@
 #      Linux; MB), L<n>.bench.json, L<n>.probe.json, L<n>.log (the probe's lines and dumps; the whole log is in
 #      Saved/Logs/benchmem_*), and summary.md (printed at the end).
 # Runs alone (wait_ue_queue.sh --exclusive; -ueexclusive keeps others out while it runs), never opens a window.
+#   tools/bench_mem.sh --parse-footprint < text   prints "footprint_mb peak_mb" (mem_report.py --selftest uses it)
 set -e
+
+# footprint / vmmap text on stdin -> "footprint_mb peak_mb" (- where absent). Accepts footprint(1) in any unit
+# ("phys_footprint: 13246909235 B" with -f bytes, "phys_footprint: 12 GB" by default, the header "Footprint: ..."
+# as a last resort; a bare number above 10^7 is bytes) and vmmap --summary ("Physical footprint: 12.3G", "Physical footprint (peak): 14.1G").
+fp_parse() {
+    awk '
+        function mb(s,   v, u) { v = s; gsub(/,/, "", v); v = v + 0; u = s; sub(/^[0-9.,]+[ \t]*/, "", u)
+                                 u = toupper(substr(u, 1, 1)); if (u !~ /[GMKB]/ && v > 10000000) u = "B"
+                                 return u == "G" ? v * 1024 : (u == "K" ? v / 1024 : (u == "B" ? v / 1048576 : v)) }
+        function after(rx) { return (match($0, rx) && substr($0, RSTART + RLENGTH) ~ /^[0-9]/) ? mb(substr($0, RSTART + RLENGTH)) : "" }
+        { v = after("(phys_footprint_peak|Physical footprint \\(peak\\)):[ \t]*"); if (v != "") { pk = v; next } }
+        { v = after("(phys_footprint|Physical footprint):[ \t]*"); if (v != "") { fp = v; next } }
+        hd == "" { v = after("Footprint:[ \t]*"); if (v != "") hd = v }
+        END { if (fp == "") fp = hd
+              printf "%s %s\n", (fp == "" ? "-" : sprintf("%.1f", fp)), (pk == "" ? "-" : sprintf("%.1f", pk)) }'
+}
+if [ "$1" = "--parse-footprint" ]; then fp_parse; exit 0; fi
+
 LEVELS="${1:-0,3}"
 SETTLE="${SETTLE:-60}"; FRAMES="${FRAMES:-10}"; SAMPLE="${SAMPLE:-5}"; BENCH="${BENCH:-1}"
 SPOT="${SPOT:-Dev.TpMap 0 30 -90}"
@@ -51,25 +70,19 @@ mem_sample() {
         PK=$(awk '/^VmHWM:/ {printf "%.1f", $2 / 1024}' "/proc/$P/status")
     else
         RSS=$(ps -o rss= -p "$P" 2>/dev/null | awk 'NF {printf "%.1f", $1 / 1024}')
-        # footprint(1): "phys_footprint: 5123 MB", "phys_footprint_peak: 6 GB" (or a header "Footprint: 5123 MB");
-        # vmmap --summary: "Physical footprint: 5.0G", "Physical footprint (peak): 6.1G"
+        # footprint(1) rounds to whole units by default (12 GB): ask for bytes; where that flag is not known, vmmap
+        # --summary (one decimal, "12.3G"), then plain footprint
+        set -- - -
         if command -v footprint >/dev/null 2>&1; then
-            T=$(footprint -p "$P" 2>/dev/null || true)
-        elif command -v vmmap >/dev/null 2>&1; then
-            T=$(vmmap --summary "$P" 2>/dev/null || true)
-        else
-            T=""
+            set -- $(footprint -f bytes -p "$P" 2>/dev/null | fp_parse)
         fi
-        if [ -n "$T" ]; then
-            set -- $(echo "$T" | awk '
-                function mb(s,   v, u) { v = s + 0; u = s; sub(/^[0-9.]+[ \t]*/, "", u); u = toupper(substr(u, 1, 1))
-                                         return u == "G" ? v * 1024 : (u == "K" ? v / 1024 : (u == "B" ? v / 1048576 : v)) }
-                function after(rx) { return match($0, rx) ? mb(substr($0, RSTART + RLENGTH)) : "" }
-                pk == "" { v = after("(phys_footprint_peak|Physical footprint \\(peak\\)):[ \t]*"); if (v != "") { pk = v; next } }
-                fp == "" { v = after("(phys_footprint|Physical footprint|Footprint):[ \t]*"); if (v != "") fp = v }
-                END { printf "%s %s\n", (fp == "" ? "-" : sprintf("%.1f", fp)), (pk == "" ? "-" : sprintf("%.1f", pk)) }')
-            FP="${1:--}"; PK="${2:--}"
+        if [ "$1" = "-" ] && command -v vmmap >/dev/null 2>&1; then
+            set -- $(vmmap --summary "$P" 2>/dev/null | fp_parse)
         fi
+        if [ "$1" = "-" ] && command -v footprint >/dev/null 2>&1; then
+            set -- $(footprint -p "$P" 2>/dev/null | fp_parse)
+        fi
+        FP="${1:--}"; PK="${2:--}"
     fi
     echo "${RSS:--} $FP $PK"
 }
@@ -107,7 +120,7 @@ for L in $(echo "$LEVELS" | tr ',' ' '); do
     # sample from outside while the run lives (the watchdog's child is the game: find it by its own tag)
     while kill -0 "$WPID" 2>/dev/null; do
         P=$(pgrep -f -- "-LyudMemProbe=$TAG" 2>/dev/null | while read -r X; do
-                case "$(ps -o comm= -p "$X" 2>/dev/null)" in *UnrealEditor*) echo "$X"; break ;; esac
+                case "$(ps -o comm= -p "$X" 2>/dev/null)" in (*UnrealEditor*) echo "$X"; break ;; esac
             done)
         if [ -n "$P" ]; then
             NOW=$(date +%s)

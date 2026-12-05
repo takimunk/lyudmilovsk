@@ -538,7 +538,8 @@ bool ALyudDinghy::Board(AHeroCharacter* InHero, bool bCheckReach)
 	{
 		return false;
 	}
-	if (ALyudDinghy* Other = GDinghyHeroBoat.Get(); Other && Other != this && Other->bHeroAboard)
+	// only a boat of this world: the static is shared by every world (another PIE client's hero keeps his own boat)
+	if (ALyudDinghy* Other = GDinghyHeroBoat.Get(); Other && Other != this && Other->bHeroAboard && Other->GetWorld() == GetWorld())
 	{
 		Other->HeroGone(false);
 	}

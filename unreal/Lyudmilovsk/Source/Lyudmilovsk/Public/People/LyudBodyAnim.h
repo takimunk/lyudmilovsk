@@ -188,6 +188,9 @@ public:
 	bool Speak(const FString& LineKey);
 	void StopSpeaking();
 
+	/** Starts parsing the current language's lip-sync table on a worker (game thread; at world start, from
+	 *  UPeopleLifeSubsystem::OnWorldBeginPlay): the first spoken line then takes it, waiting only if it is not done. */
+	static void PrefetchLipSync();
 	/** Lip-sync for whatever shows a person: their mesh's instance if it is ours. */
 	static bool SpeakLine(USkeletalMeshComponent* Mesh, const FString& LineKey);
 	static void StopLine(USkeletalMeshComponent* Mesh);
@@ -244,6 +247,9 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<class UStaticMeshComponent>> Eyeballs;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> EyeMIDs;
 	bool bEyesMade = false;
+	/** The balls (Eyeballs 0, 1) are drawn: past lyud.People.EyeDistance they are hidden (no scene proxies, no gaze writes)
+	 *  and the dark sockets behind them fill the openings; toggled only when the distance crosses (with a margin). */
+	bool bBallsShown = true;
 	float EyeYaw[2] = { 0.f, 0.f };                // each ball's turn (Blender's sense, deg)
 	void MakeEyes(USkeletalMeshComponent* Mesh);
 	// speaking

@@ -194,6 +194,7 @@ private:
 	TArray<TWeakObjectPtr<ALyudCityBuilding>> Switched; // buildings with lamps the hero has switched (SwitchLampsNear)
 	UPROPERTY(Transient) TArray<TObjectPtr<class UPointLightComponent>> LampPool;
 	TArray<FLampRef> PoolLamp;                          // which building lamp each pool light shows (Lamp -1: none)
+	TSet<TPair<const ALyudCityBuilding*, int32>> HeldScratch;   // UpdateLamps' scratch: the lamps the pool holds, kept between calls
 	TWeakObjectPtr<AActor> PoolOwner;
 	TWeakObjectPtr<class ALyudSky> Sky;
 	int32 LampCandidates = 0;

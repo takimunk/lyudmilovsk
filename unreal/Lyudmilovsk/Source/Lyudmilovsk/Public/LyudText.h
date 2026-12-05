@@ -20,8 +20,14 @@ namespace LyudText
 	/** The text for Key; {0} {1} ... in it are filled from Args. */
 	FText Get(const FString& Key, const TArray<FStringFormatArg>& Args = TArray<FStringFormatArg>());
 
-	/** Drops the cached files: the next Get reads them again. */
+	/** Re-checks the tables already read (on a worker; a table whose files changed is parsed again) and starts the current
+	 *  language's: the next Get takes the result, waiting for it if needed. Game thread. */
 	void Reload();
+
+	/** Starts reading the current language's tables and Russian's on a worker, unless they are read or being read, so the first
+	 *  Get does not parse megabytes of JSON on the game thread (docs/startup.md finding 5). Game thread; called at engine init,
+	 *  by Reload and when a saved language is applied. */
+	void Prefetch();
 
 	/** /Game/<Folder>/Localized/<lang>/<Name> in the current language, else in Russian; null if neither exists. */
 	UTexture2D* LoadTexture(const FString& Folder, const FString& Name);

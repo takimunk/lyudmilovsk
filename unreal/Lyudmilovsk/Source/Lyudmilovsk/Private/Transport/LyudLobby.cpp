@@ -86,7 +86,7 @@ namespace
 	}
 
 	/** The lobby props that move every frame (and whatever hangs on them) out of Lumen's cards and the distance fields
-	 * (perf checklist: movers out of Lumen); once, at build. */
+	 * (perf checklist: movers out of Lumen), and out of navigation; once, at build. */
 	void MoversOutOfLumen(TArray<ALyudCableway::FLobbyAnim>& Anims)
 	{
 		TArray<USceneComponent*> Parts;
@@ -106,7 +106,14 @@ namespace
 			for (USceneComponent* Sc : Parts)
 			{
 				UPrimitiveComponent* P = Cast<UPrimitiveComponent>(Sc);
-				if (P && (P->bAffectDynamicIndirectLighting || P->bAffectDistanceFieldLighting))
+				if (!P)
+				{
+					continue;
+				}
+				// Every move of a primitive that can affect navigation updates its entry in the navigation octree, even
+				// with no collision; a turning chandelier or lens never shapes the walkable floor, so it opts out.
+				P->SetCanEverAffectNavigation(false);
+				if (P->bAffectDynamicIndirectLighting || P->bAffectDistanceFieldLighting)
 				{
 					P->bAffectDynamicIndirectLighting = false;
 					P->bAffectDistanceFieldLighting = false;

@@ -1,15 +1,22 @@
 # Startup time: what the game does before the first playable frame
 
-State on 2026-12-04. This is a reading of the code, not a measurement. Nobody has profiled a start yet, and no
-cooked build exists. `file:line` is relative to `unreal/Lyudmilovsk/Source/Lyudmilovsk/Private`. Measure before
+State on 2026-12-05. This is a reading of the code, not a measurement. Nobody has timed a start yet, and no
+cooked build exists. Done since 2026-12-04: findings 3, 4 and 5 (the city plan parsed once; the people's data, the
+lip-sync and the text tables parsed on workers), finding 2 in part (far grass patches after the first frame), and
+the graphics levels applied before the first map. Open: finding 1 (a design below), the rest of finding 2, and the
+measurements at the end. `file:line` is relative to `unreal/Lyudmilovsk/Source/Lyudmilovsk/Private`. Measure before
 fixing: `-trace=default,loadtime` plus Unreal Insights, or the `... built in N ms` lines the builders already log.
 
 ## The path
 
 1. The engine starts. `Lyudmilovsk.cpp` is the default game module: no work of its own. Engine subsystems load. The
    game has no GameInstance class (`GameInstanceClass=/Script/Engine.GameInstance`), and the game mode is a Blueprint.
+   At `FCoreDelegates::OnPostEngineInit`, before `GEngine->Start()` loads the first map, the game applies the player's
+   graphics levels (`LyudGraphics::ApplyBeforeFirstFrame`, docs/graphics.md "What runs where") and starts the text
+   tables' worker parse (`LyudText::Prefetch`, finding 5).
 2. `Lvl_Scene01` loads. The map itself refers to little; nearly everything in the town is built in C++.
-3. `UWorld::BeginPlay`: about 85 world subsystems run `OnWorldBeginPlay`, then every actor runs `BeginPlay`, all in
+3. `UWorld::BeginPlay`: the game's world subsystems (102 classes, 72 of them with their own `OnWorldBeginPlay`, grep of
+   2026-12-05) run `OnWorldBeginPlay`, then every actor runs `BeginPlay`, all in
    one frame. The window shows nothing new until this frame ends.
 4. In a game build (not the editor's Play) `ULyudGameMenuSubsystem::OnWorldBeginPlay` opens the main menu over the
    paused world (`LyudGameMenu.cpp:90-95`).
@@ -25,8 +32,8 @@ fixing: `-trace=default,loadtime` plus Unreal Insights, or the `... built in N m
 | 1 | **A returning player waits for the whole world twice.** The world is built behind the start menu, and Continue or Load opens the same map again. Everything in 2-3 is torn down and built a second time. | `LyudGameMenu.cpp:90-95`, `GameMenu/SLyudGameMenu.cpp:185`, `LyudSave.cpp:187-198` (also `NewGame` `:201-212` from the pause menu) | **Done, behind `lyud.FrontEnd` (untested on hardware):** with saves on disk the start menu opens on `/Engine/Maps/Entry` and `Lvl_Scene01` is opened once, after the choice, with the save pending. See finding 1 below. The alternative is to apply a save in place when the world has not run yet, but every system's restore path assumes a fresh world (docs/perfhunt/r2_save.md), so that is not safe without that audit. |
 | 2 | **Every procedural builder runs in the first `BeginPlay` frame.** Grass patches scatter up to 400k tufts, with a line trace per ground cell and a `TActorIterator` ignore list per patch. Forests lay out their trees with a trace per tree. The public spaces, railway track, city windows and other builders also run there. One frame of many seconds. | `Plants/ProceduralGrass.cpp:580-587` -> `Scatter` `:338`, traces `:380-401`, `MaxTufts` `:418`; `Plants/ProceduralForest.cpp:321-325` -> `Scatter`, trace `:274`; `City/LyudPublicSpaces.cpp:1157`, `Build` `:158` (log `:639`); `Railway/LyudRailTrack.cpp:121`; `World/LyudCityWindows.cpp:391-404` | Spread the start over frames behind a loading screen: a queue of builders a frame, nearest to the player first, with the menu or a loading screen up until the queue is empty. Grass: trace against `ECC_WorldStatic` object types instead of the ignore list (docs/perfhunt/plants.md PL-16), and `Reserve` the instance arrays. The bakes are already on workers (`Plants/TreeBakeCache.cpp:64-70`). **Partly done (2026-12-05):** far grass patches build in later frames behind the menu, one ignore list a frame; see "Finding 2" below. |
 | 3 | **`City/city_plan.json` (0.95 MB) is parsed into a JSON DOM four times on the game thread.** | `World/LyudCityWindows.cpp:71`, `Festival/LyudFestivalTown.cpp:127`, `Fishing/FishingPlaces.cpp:38`, `Festival/LyudFestival.cpp:348` (that one caches for itself only, `:1603`) | **Done (641a67d3):** `LyudJsonCache::Get(TEXT("City/city_plan.json"))` (`World/LyudJsonCache.h`), one parse a run shared by all of them and the dev panel. See "Changed here". |
-| 4 | **The people's data (~3.9 MB of JSON) is read and parsed on the game thread** when the life starts. That is the first seconds of play, a hitch rather than load time: `town_places.json` 2.0 MB, `townsfolk.json` 0.76, `people_places.json` 0.50, `ship_places.json` 0.32, `town_plan.json` 0.38. | `People/PeopleLife.cpp:215-224` -> `People/PeopleSim.cpp:143-174` | Parse on a worker (`UE::Tasks::Launch`) and hand the finished `FWorld` to the game thread, as `City/LyudCityThings.cpp:69` already does for `interiors.json` (1.9 MB). The sim is plain C++ with no UObjects, so this is a contained change. It also needs packaging fix F2 (`std::ifstream` -> `FFileHelper`, docs/packaging.md). Each file is parsed once (see "Changed here"), so there is nothing to share; not moved to a worker yet. |
-| 5 | **The localization tables** are parsed on the first `LyudText::Get`: `strings_ru.json` plus every subfolder table (`city` 2.3 MB, `quests` 0.37, `barks` 0.29 ...), about 3.5 MB for Russian. In English or Japanese, the first key missing from that language's table loads all of Russian too, as the fallback, so about 7 MB. There is also a directory listing. Then there is the lip-sync table (0.55-0.63 MB) at the first spoken line. | `LyudText.cpp:79-108`, `:201-204`; `People/LyudBodyAnim.cpp:65-80` | Keep `tools/check_localization.py` at zero missing keys so the fallback table is never loaded. Later, bake the tables to a binary `.bin` with `tools/check_localization.py`. Parse lip-sync on a worker at world start. |
+| 4 | **The people's data (~3.9 MB of JSON) is read and parsed on the game thread** when the life starts. That is the first seconds of play, a hitch rather than load time: `town_places.json` 2.0 MB, `townsfolk.json` 0.76, `people_places.json` 0.50, `ship_places.json` 0.32, `town_plan.json` 0.38. | `People/PeopleLife.cpp:215-224` -> `People/PeopleSim.cpp:143-174` | Parse on a worker (`UE::Tasks::Launch`) and hand the finished `FWorld` to the game thread, as `City/LyudCityThings.cpp:69` already does for `interiors.json` (1.9 MB). The sim is plain C++ with no UObjects, so this is a contained change. It also needs packaging fix F2 (`std::ifstream` -> `FFileHelper`, docs/packaging.md). **Done (2026-12-05):** parsed on a worker from `OnWorldBeginPlay`, with F2 for the people; see "Finding 4" below. |
+| 5 | **The localization tables** are parsed on the first `LyudText::Get`: `strings_ru.json` plus every subfolder table (`city` 2.3 MB, `quests` 0.37, `barks` 0.29 ...), about 3.5 MB for Russian. In English or Japanese, the first key missing from that language's table loads all of Russian too, as the fallback, so about 7 MB. There is also a directory listing. Then there is the lip-sync table (0.55-0.63 MB) at the first spoken line. | `LyudText.cpp:79-108`, `:201-204`; `People/LyudBodyAnim.cpp:65-80` | Keep `tools/check_localization.py` at zero missing keys so the fallback table is never loaded. Later, bake the tables to a binary `.bin` with `tools/check_localization.py`. Parse lip-sync on a worker at world start. **Lip-sync done (2026-12-05):** the current language's table is parsed on a worker from `UPeopleLifeSubsystem::OnWorldBeginPlay`; see "Finding 5" below. **Text tables done (2026-12-05):** read on workers from engine init; see "Finding 5: the text tables" below. |
 
 Smaller, worth a look when profiling:
 
@@ -86,32 +93,62 @@ about 30-55 ms off the first `BeginPlay` frame and 40-75 ms off the second. The 
 memory, a guess) stays alive for the run instead of being freed after each reader. The festivals already kept the spots'
 part of it alive.
 
-### Finding 4: the people's data is parsed once, on the game thread (not changed)
+### Finding 4: the people's data is parsed on a worker (2026-12-05, not yet run)
 
-`UPeopleLifeSubsystem::Start` (`People/PeopleLife.cpp:215`), called from `Tick` after `StartDelay`, runs
-`LP::FWorld::Load` (`People/PeopleSim.cpp:132`). That reads each file with `std::ifstream` and parses it once with the
-sim's own parser (`People/MiniJson.h`, not `FJsonSerializer`): `people_places`, `activities`, `people`, `town_places`,
-`townsfolk`, `winter_spots`, `yard_spots`, `sailing_spots`, `ship_places`, `ship_activities`, `ship_people`, plus the
-walk grid from `AnimalsData`. No file there is parsed twice. `town_plan.json` is not part of it: only the festivals read
-it, and only when a venue is not found in the city plan. `people_places.json` is parsed a second time by
-`Bikes/LyudBikeSubsystem.cpp:196` with `FJsonSerializer`, for the stairs' lobbies. That is a different parser and DOM, so
-the parse cannot be shared without porting one reader to the other parser. It is 0.5 MB, roughly 5-10 ms.
+`UPeopleLifeSubsystem::OnWorldBeginPlay` (`People/PeopleLife.cpp`), when the life is wanted and `lyud.People` is on,
+calls `LaunchSimLoad`: on the game thread it makes a fresh `LP::FWorld` (`NewSimWorld`: `Opt.SettleBatch` and the
+`FFileHelper` reader of packaging fix F2) and the two full data paths, then `UE::Tasks::Launch` runs
+`FWorld::Load` (`People/PeopleSim.cpp`) into a `FPeopleSimLoad` job held by `TSharedPtr<..., ThreadSafe>`. The job is
+the same pattern as `City/LyudCityThings.cpp` `FLyudCityLoad`: `bDone` is stored last with release order.
 
-What moving the load to a worker would need (not done):
+`Start` (from `Tick`, after `StartDelay`, so at least 0.5 s of game time and the whole `BeginPlay` frame later) takes
+the job. If the task is not done it `Wait()`s and logs `PeopleLife: waited N ms for the data parse`; either way it logs
+`PeopleLife: data parsed on a worker in N ms`, then moves the `FWorld` into `Sim` and runs everything after it on the
+game thread as before. A failed parse logs the same `PeopleLife: <error>` warning and returns false, as before. Nothing
+outside `Start` reads the parsed data before `Sim` is set, and every reader of `Sim` already handles "not started",
+because of `StartDelay`. A second `Start` (`lyud.People` 0 then 1) finds no job and loads on the game thread, as before.
 
-1. Split `Start` in two. A launch step fills `Opt` and `bLoadTown` on the game thread, then `UE::Tasks::Launch` runs
-   `FWorld::Load` on a fresh `TPimplPtr<FWorld>`, owned by the task until it finishes. A finish step, polled in `Tick`
-   (`bStarted` stays false until then), moves it into `Sim` and runs the rest of today's `Start` (the flat and window
-   indexes, and everything else after `Sim = MoveTemp(W)`) on the game thread.
-2. `FWorld::Load` must touch nothing outside its `FWorld`. `MiniJson.h` has only `static const FValue None` locals,
-   which are safe, but `PeopleSim.cpp` and the walk grid loader have to be checked for statics and logging.
-3. Everything that reads `Sim`, or assumes `Start` returned true in the same frame (save restore through `SyncMemory`
-   and the memory restore, dev commands, festivals that ask for people, bikes' `SimIndex`), has to handle the
-   "loading" state. Most already handle "not started", because of `StartDelay`.
-4. `Deinitialize` and `Stop` have to wait for or cancel a task in flight, so that it does not write into a dead
-   subsystem. Hold the task handle and `Wait()` on it there.
-5. Packaging fix F2 (`std::ifstream` -> `FFileHelper`, docs/packaging.md) is needed in any case. `FFileHelper` is
-   safe off the game thread.
+Safety: the task captures only the job and two `std::string` paths, never `this`. `FWorld::Load` touches only its own
+`FWorld` (and its walk grid); the statics in `PeopleSim.cpp` and `MiniJson.h` are `const` magic statics or
+`thread_local`. No UObject, config or calendar is read on the worker: the calendar, weather and saves are applied in
+`Start`. `Deinitialize` drops the job and the task handle; a parse still running finishes into its own job and is freed
+with it.
+
+Behind the start menu the world is paused, so `Start` waits for Continue or New game while the parse finishes. After
+Continue or Load the new world launches its own parse (the first one is dropped with the old world).
+
+Not measured. Expected: the ~3.9 MB parse (tens of ms to some hundreds) leaves the first frame of play and overlaps the
+`BeginPlay` builders; `Start` still does the flat and window indexes, homes and settling on the game thread.
+
+### Finding 5: the lip-sync table is parsed on a worker (2026-12-05, not yet run)
+
+`ULyudBodyAnimInstance::PrefetchLipSync` (`People/LyudBodyAnim.cpp`), called from `UPeopleLifeSubsystem::OnWorldBeginPlay`,
+starts `ParseLipSync` for `LyudText::Language()` on a worker into its own `FLipSyncJob`. `LipSyncFor`, at the first spoken
+line, takes the job (waiting if needed: `LipSync: waited N ms for the <lang> table`, then `LipSync: <lang> table parsed on a
+worker in N ms, K lines`). The cache and the pending list are game-thread statics, as the cache was. Only the current
+language is prefetched; the Russian fallback for a line missing from it is still parsed on demand, as before. The tables
+live for the run, so the world after Continue starts no second parse. The text tables: see the next section.
+
+### Finding 5: the text tables are read on workers (2026-12-05, not yet run)
+
+`LyudText::Prefetch` (`LyudText.cpp`) starts one `UE::Tasks` job per language, for the current language and, when that is not
+Russian, for Russian (the fallback). It runs at `FCoreDelegates::OnPostEngineInit` (not in commandlets; bound at `EDelayedRegisterRunPhase::StartOfEnginePreInit`.
+`EndOfEngineInit` would be too late: a packaged game loads its default map in `GEngine->Start()`, before that phase), from
+`LyudSettings::ApplySaved` when a saved language is set, and from `Reload`. Each job owns its `FTableJob`: the folder path
+is resolved on the game thread, and the worker lists the subfolders, reads the files, parses them and merges them in the old
+order (the main table first, then each subfolder; hand-written keys win). The game thread reads the job only after its
+task has completed. `Table()` (game thread only, as before) takes a pending job first, waiting if needed
+(`LyudText: waited N ms for the <lang> table`, then `LyudText: <lang> table parsed on a worker in N ms, F files, K keys`). If
+no job was started (`lyud.Language` typed in the console), it parses on the game thread as before and logs
+`... parsed on the game thread ...`. `Get` copies the string into a new `FText`, so no reference into a table escapes.
+
+`Reload` (every level start, and the menu's language change) no longer drops the tables. It starts a re-check job for each
+cached language: the job stats every file of the table (path, size, modification time) and parses again only if that
+signature changed. Otherwise the parsed table stays (`Verbose` log line). An edited table still shows from the first `Get`
+of the next level, and a level start in a cooked build no longer parses 3.5-7 MB again. The re-check, about 40 stats, is
+the only wait at a level start. Expected gain: the 3.5 MB (ru) or 7 MB (en/ja) parse, estimated at 50-150 ms on the game
+thread at the first `Get`, plus the same again at each later level start (Continue), moves to workers. The first world only
+waits if its first word comes before the worker is done, and the job starts before the map loads.
 
 ### Other data files read in more than one place (not changed)
 
@@ -123,8 +160,9 @@ under 10 KB, or read by the dev panel only). Together they cost about 1-3 ms. Mo
 (Europa, the cruise), so they were left alone. Any of them can move to `LyudJsonCache::Get` once its readers are checked
 for writes into the DOM.
 
-The rest of the start path (findings 1, 2 and 5) is unchanged: every one of those touches a system's own start order or
-threading and needs a profile before and after.
+The rest of the start path is unchanged: finding 1 (designed below, not built) and finding 2 beyond the grass (the
+forests' layout and the other builders, below). Each touches a system's own start order or threading and needs a
+profile before and after.
 
 Finding 1 is implemented behind `lyud.FrontEnd` (2026-12-05, not yet run on a Mac): see "Status" in its section below.
 
@@ -266,7 +304,7 @@ level actor's `BeginPlay`. `file:line` as above.
 | 4 | Railway track, `ULyudRailwaySubsystem::Start` -> `ALyudRailTrack::Build` (`Railway/LyudRailTrack.cpp:110`) | Chunks, sleepers and masts as mesh kits with collision. Logs `Railway: track built in N ms`. | 0.1-0.5 s | no |
 | 5 | City windows, wires, cable-car network, poplars (`World/LyudCityWindows.cpp`, `World/LyudWires.cpp`, `Transport/LyudTransport.cpp`, `Festival/LyudFestivalTown.cpp` `PlantTownPoplars`) | Code-built meshes from `city_plan.json` and the network files. | 0.1-0.5 s each | no |
 | - | Smaller: `Plants/VinePlantings.cpp:60` (walks every `AStaticMeshActor` once per planting), `Sea/LyudSea.cpp` (walks every actor's components once), `AForestFloor::BeginPlay` (one actor walk), the synchronous loads listed above | | tens of ms | |
-| - | Already sliced: the wind's relief grid (`Weather/LyudWind.cpp`, `lyud.Wind...` ms a frame), the sea's depth map (`Sea/LyudSea.cpp:41`), tree bakes, herb patches, Topi's grass (spawned near the player at run time), `interiors.json` (on a worker) | | | yes |
+| - | Already sliced: the wind's relief grid (`Weather/LyudWind.cpp`, `lyud.Wind.ReliefBudgetMs` ms a frame), the sea's depth map (`Sea/LyudSea.cpp:41`), tree bakes, herb patches, Topi's grass (spawned near the player at run time), `interiors.json` (on a worker) | | | yes |
 
 ### Changed here
 
@@ -306,3 +344,7 @@ Not changed: the forests' layout (its readers above would need a "not laid out y
 - `LyudPublicSpaces: ... built in N ms`, `Railway: track built in N ms`
 - A/B: the same with `-ExecCmds="lyud.Startup.Defer 0"`. The first frame should lose about Y ms. Walk to a far meadow
   and compare the tufts with `lyud.Startup.Defer 0` (a screenshot at the same spot): they must match exactly.
+
+Nothing of the above has been timed. Owed on the Mac: one cold and one warm start (DDC filled) with
+`-trace=default,loadtime`, the log lines above, and the time from launch to the start menu and from Continue to the
+first playable frame, before and after `lyud.Startup.Defer 0`.

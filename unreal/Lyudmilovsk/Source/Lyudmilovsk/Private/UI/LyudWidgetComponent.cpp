@@ -39,20 +39,58 @@ void ULyudWidgetComponent::SetShown(bool bOn)
 	}
 }
 
-void ULyudWidgetComponent::Show(UWidgetComponent* Widget, bool bOn)
+void ULyudWidgetComponent::Show(UWidgetComponent* Component, bool bOn)
 {
-	if (!Widget)
+	if (!Component)
 	{
 		return;
 	}
-	if (ULyudWidgetComponent* Own = Cast<ULyudWidgetComponent>(Widget))
+	if (ULyudWidgetComponent* Own = Cast<ULyudWidgetComponent>(Component))
 	{
 		Own->SetShown(bOn);
 	}
-	else if (Widget->IsVisible() != bOn)
+	else if (Component->IsVisible() != bOn)
 	{
-		Widget->SetVisibility(bOn);
-		Widget->SetTickMode(bOn ? ETickMode::Enabled : ETickMode::Disabled);
+		Component->SetVisibility(bOn);
+		Component->SetTickMode(bOn ? ETickMode::Enabled : ETickMode::Disabled);
+	}
+}
+
+void ULyudWidgetComponent::SetRedraw(float RedrawSeconds, float TickSeconds)
+{
+	SetRedrawTime(RedrawSeconds);
+	StillTickInterval = FMath::Max(TickSeconds, 0.f);
+	if (StillTickInterval <= 0.f && PrimaryComponentTick.TickInterval != 0.f)
+	{
+		SetComponentTickInterval(0.f);
+	}
+}
+
+void ULyudWidgetComponent::SetRedraw(UWidgetComponent* Component, float RedrawSeconds, float TickSeconds)
+{
+	if (ULyudWidgetComponent* Own = Cast<ULyudWidgetComponent>(Component))
+	{
+		Own->SetRedraw(RedrawSeconds, TickSeconds);
+	}
+	else if (Component)
+	{
+		Component->SetRedrawTime(RedrawSeconds);
+	}
+}
+
+void ULyudWidgetComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	if (StillTickInterval <= 0.f)
+	{
+		return;
+	}
+	// A render target exists only once the widget has drawn into it (or a released one was drawn again on show): from then
+	// on the slow tick, before that the frame rate, so the first draw comes the frame the board is first rendered.
+	const float Want = RenderTarget ? StillTickInterval : 0.f;
+	if (PrimaryComponentTick.TickInterval != Want)
+	{
+		SetComponentTickInterval(Want);
 	}
 }
 

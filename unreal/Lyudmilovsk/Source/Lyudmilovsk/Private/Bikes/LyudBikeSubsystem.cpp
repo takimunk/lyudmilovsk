@@ -623,12 +623,16 @@ namespace
 
 	ACameraActor* BikeCam(UWorld* World)
 	{
-		if (!GBikeCam.IsValid())
+		// one per world: a camera left in another world (the editor's, another PIE client's) is not used from this one
+		if (World && (!GBikeCam.IsValid() || GBikeCam->GetWorld() != World))
 		{
 			FActorSpawnParameters P;
 			P.ObjectFlags |= RF_Transient;
 			GBikeCam = World->SpawnActor<ACameraActor>(FVector::ZeroVector, FRotator::ZeroRotator, P);
-			GBikeCam->GetCameraComponent()->bConstrainAspectRatio = false;
+			if (GBikeCam.IsValid())
+			{
+				GBikeCam->GetCameraComponent()->bConstrainAspectRatio = false;
+			}
 		}
 		return GBikeCam.Get();
 	}
@@ -805,7 +809,8 @@ static FAutoConsoleCommandWithWorldAndArgs GBikeNpc(TEXT("Bike.NpcRide"),
 
 void ULyudBikeSubsystem::FollowCamera()
 {
-	if (AActor* T = GBikeCamFollow.Get(); T && GBikeCam.IsValid())
+	// only this world's camera after this world's target (the statics are shared by every world)
+	if (AActor* T = GBikeCamFollow.Get(); T && GBikeCam.IsValid() && GBikeCam->GetWorld() == GetWorld() && T->GetWorld() == GetWorld())
 	{
 		const float Yaw = (float)T->GetActorRotation().Yaw + (T->IsA<ALyudBike>() ? 0.f : 90.f);
 		const FVector Target = T->GetActorLocation() + FVector(0.f, 0.f, T->IsA<ALyudBike>() ? 55.f : 90.f);

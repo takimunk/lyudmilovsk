@@ -1585,10 +1585,17 @@ void AForestFloor::UpdateWeather(float DeltaSeconds)
 	if (CVarFloorDry.GetValueOnGameThread() >= 0.f) Target[2] = CVarFloorDry.GetValueOnGameThread();
 	const float K = DeltaSeconds <= 0.f ? 1.f : 1.f - FMath::Exp(-DeltaSeconds / 3.f);
 	for (int32 I = 0; I < 6; I++) Weather[I] += (Target[I] - Weather[I]) * K;
-	if (Collection)
+	// the weather eases towards its target and creeps on by ever smaller steps once there: sent to the collection only when a
+	// value has moved by a thousandth since it was last sent (unseen on any surface). Every frame, each send found the
+	// collection's instance and parameter by name and resent the whole collection to the render thread.
+	bool bMoved = false;
+	for (int32 I = 0; I < 6; I++) bMoved |= FMath::Abs(Weather[I] - SentWeather[I]) >= 0.001f;
+	if (Collection && bMoved)
 	{
-		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("FloorWeather"), FLinearColor(Weather[0], Weather[1], Weather[2], Weather[3]));
-		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("FloorSnow"), FLinearColor(Weather[4], Weather[5], 0.f, 0.f));
+		static const FName FloorWeatherName(TEXT("FloorWeather")), FloorSnowName(TEXT("FloorSnow"));
+		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, FloorWeatherName, FLinearColor(Weather[0], Weather[1], Weather[2], Weather[3]));
+		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, FloorSnowName, FLinearColor(Weather[4], Weather[5], 0.f, 0.f));
+		for (int32 I = 0; I < 6; I++) SentWeather[I] = Weather[I];
 	}
 }
 

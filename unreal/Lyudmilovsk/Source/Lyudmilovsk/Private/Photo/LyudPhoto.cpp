@@ -135,6 +135,7 @@ namespace LyudPhotoDetail
 			const float FrameW = FMath::Min(FrameH * 1.5f, Size.X * 0.94f);
 			const FVector2f A((Size.X - FrameW) * 0.5f, (Size.Y - FrameH) * 0.5f);
 			const FVector2f B(A.X + FrameW, A.Y + FrameH);
+			// Looked up per paint, not cached in a static: FCoreStyle::SetStyle / a style reset can replace the set and free its brushes.
 			const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
 			const FLinearColor Dim(0.f, 0.f, 0.f, 0.62f * K);
 			auto Box = [&](const FVector2f& At, const FVector2f& BoxSize, const FLinearColor& Color, int32 OnLayer)
@@ -639,10 +640,23 @@ void ULyudPhoto::EnsureOverlay()
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
 					SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 26)).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f))
-					.Text_Lambda([Self]
+					.Text_Lambda([Self, Cache = MakeShared<LyudPhotoDetail::FFinderTextCache>()]
 					{
-						return Self.IsValid() && Self->InDarkroom()
-							? LyudText::Get(FString::Printf(TEXT("ui.photo.dark.bath.%d"), Self->DarkroomBath())) : FText::GetEmpty();
+						if (!Self.IsValid() || !Self->InDarkroom())
+						{
+							return FText::GetEmpty();
+						}
+						// The bath changes a few times a session: build its key and look it up only when it (or the language) does.
+						const int32 Bath = Self->DarkroomBath();
+						const FString& Lang = LyudText::Language();
+						if (!Cache->bValid || Cache->FocusKey != Bath || Cache->Lang != Lang)
+						{
+							Cache->Text = LyudText::Get(FString::Printf(TEXT("ui.photo.dark.bath.%d"), Bath));
+							Cache->bValid = true;
+							Cache->FocusKey = Bath;
+							Cache->Lang = Lang;
+						}
+						return Cache->Text;
 					})
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 14)

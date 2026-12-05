@@ -1,5 +1,6 @@
 #include "City/LyudPublicSpaces.h"
 
+#include "World/LyudDrawDistance.h"
 #include "CityKit.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -321,6 +322,17 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 		}
 	}
 	Lap(TEXT("hi3d"));
+	// each prop set is spread over the town, and the engine measures a component's draw distance from its bounds' middle:
+	// with the plain cull distance as the component's, a set vanished whole wherever the town's middle was beyond it
+	// (60 m at Low). The fitted distance adds the set's radius, so a set goes only when its nearest prop does.
+	for (FGroup& G : Groups)
+	{
+		LyudDraw::FitInstanced(G.Comp.Get());
+	}
+	for (UInstancedStaticMeshComponent* C : Hi3dSets)
+	{
+		LyudDraw::FitInstanced(C);
+	}
 	// fountain stones built from their profiles (the water is ALyudFountain's, from the same numbers)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Fs = nullptr;
@@ -772,10 +784,9 @@ void ALyudPublicSpaces::UpdatePool()
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	if (!PC || !PC->PlayerCameraManager) return;
 	const FVector Cam = PC->PlayerCameraManager->GetCameraLocation();
-	static int32 LastUse = -1;
 	const int32 UseNow = CVarCityStreetLights.GetValueOnGameThread();
-	if (UseNow == LastUse && FVector::DistSquared(Cam, LastPoolCam) < 150.f * 150.f) return;     // moved less than 1.5 m: same lamps
-	LastUse = UseNow;
+	if (UseNow == PoolUse && FVector::DistSquared(Cam, LastPoolCam) < 150.f * 150.f) return;     // moved less than 1.5 m: same lamps
+	PoolUse = UseNow;
 	LastPoolCam = Cam;
 	// the nearest lamp heads (a partial selection over ~150: cheap at 4 Hz)
 	TArray<TPair<float, int32>>& Near = NearLamps;      // kept between calls: no allocation at 4 Hz
@@ -786,25 +797,63 @@ void ALyudPublicSpaces::UpdatePool()
 		if (D < 9000.f * 9000.f) Near.Emplace(D, I);
 	}
 	Near.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key; });
-	const int32 Use = FMath::Clamp(CVarCityStreetLights.GetValueOnGameThread(), 0, Pool.Num());
+	const int32 Use = FMath::Clamp(UseNow, 0, Pool.Num());
+	const int32 Lit = FMath::Min(Use, Near.Num());
+	// Each lamp keeps the pooled light it already has while it stays among the nearest, and only the lamps that newly
+	// joined the set take the lights that were freed. Handing the K-th light to the K-th nearest lamp lit the same lamps,
+	// but it moved nearly every light whenever the order shuffled (each move re-sends the light to the renderer). A light
+	// hidden elsewhere (dawn, lyud.City.Show 0, the glow at zero) counts as free.
+	if (PoolLamp.Num() != Pool.Num())
+	{
+		PoolLamp.Init(INDEX_NONE, Pool.Num());
+	}
+	if (LampWant.Num() != LampHeads.Num())
+	{
+		LampWant.Init(0, LampHeads.Num());
+	}
+	for (int32 K = 0; K < Lit; K++)
+	{
+		LampWant[Near[K].Value] = 1;     // wanted, not yet lit
+	}
 	for (int32 K = 0; K < Pool.Num(); K++)
 	{
-		UPointLightComponent* L = Pool[K];
-		if (K < Near.Num() && K < Use)
+		const int32 I = PoolLamp[K];
+		if (I != INDEX_NONE && Pool[K]->IsVisible() && LampWant.IsValidIndex(I) && LampWant[I] == 1)
 		{
-			const int32 I = Near[K].Value;
-			const FName Kind = LampKinds[I];
-			const bool bPark = Kind == TEXT("lamp_park");
-			L->SetWorldLocation(LampHeads[I] - FVector(0, 0, bPark ? 8.f : 0.f));
-			L->SetIntensity((bPark ? 1100.f : (Kind == TEXT("stage") || Kind == TEXT("carousel") ? 2600.f : 1800.f)) * Glow);
-			L->SetAttenuationRadius(bPark ? 1100.f : 1500.f);
-			L->SetVisibility(true);
+			LampWant[I] = 2;     // lit by its old light: stays where it is, only its brightness follows the glow
+			Pool[K]->SetIntensity(LampBaseIntensity(LampKinds[I]) * Glow);
 		}
 		else
 		{
-			L->SetVisibility(false);
+			PoolLamp[K] = INDEX_NONE;
 		}
 	}
+	int32 Free = 0;
+	for (int32 K = 0; K < Lit; K++)
+	{
+		const int32 I = Near[K].Value;
+		if (LampWant[I] == 1)
+		{
+			while (PoolLamp[Free] != INDEX_NONE) Free++;     // there are as many free lights as lamps waiting (Lit <= Pool)
+			UPointLightComponent* L = Pool[Free];
+			PoolLamp[Free] = I;
+			const bool bPark = LampKinds[I] == TEXT("lamp_park");
+			L->SetWorldLocation(LampHeads[I] - FVector(0, 0, bPark ? 8.f : 0.f));
+			L->SetIntensity(LampBaseIntensity(LampKinds[I]) * Glow);
+			L->SetAttenuationRadius(bPark ? 1100.f : 1500.f);
+			L->SetVisibility(true);
+		}
+		LampWant[I] = 0;
+	}
+	for (int32 K = 0; K < Pool.Num(); K++)
+	{
+		if (PoolLamp[K] == INDEX_NONE) Pool[K]->SetVisibility(false);
+	}
+}
+
+float ALyudPublicSpaces::LampBaseIntensity(const FName Kind)
+{
+	return Kind == TEXT("lamp_park") ? 1100.f : (Kind == TEXT("stage") || Kind == TEXT("carousel") ? 2600.f : 1800.f);
 }
 
 void ALyudPublicSpaces::Tick(float DeltaSeconds)

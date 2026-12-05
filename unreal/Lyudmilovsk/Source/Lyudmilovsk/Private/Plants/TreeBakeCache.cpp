@@ -24,7 +24,7 @@ struct UTreeBakeCache::FJob
 const FTreeBaked* UTreeBakeCache::Request(FName Species, uint32 Seed, float Age, float Day, float RebakeDays, const FVector& LodDistances, int32 FirstLod)
 {
 	const FTreeBakeKey Key{ Species, Seed, FMath::RoundToInt(Age * 10.f), FMath::Clamp(FirstLod, 0, 3) };
-	FTreeBaked* Have = Baked.Find(Key);
+	FTreeBaked* Have = FindOrRevive(Key);
 	if (Have) Have->LastAsked = FPlatformTime::Seconds();
 	const bool bStale = Have && FMath::Abs(Day - Have->Day) > RebakeDays;
 	if ((!Have || bStale) && !Queued.Contains(Key))
@@ -55,10 +55,48 @@ const FTreeBaked* UTreeBakeCache::Request(FName Species, uint32 Seed, float Age,
 
 void UTreeBakeCache::Touch(FName Species, uint32 Seed, float Age, int32 FirstLod)
 {
-	if (FTreeBaked* Have = Baked.Find(FTreeBakeKey{ Species, Seed, FMath::RoundToInt(Age * 10.f), FMath::Clamp(FirstLod, 0, 3) }))
+	if (FTreeBaked* Have = FindOrRevive(FTreeBakeKey{ Species, Seed, FMath::RoundToInt(Age * 10.f), FMath::Clamp(FirstLod, 0, 3) }))
 	{
 		Have->LastAsked = FPlatformTime::Seconds();
 	}
+}
+
+FTreeBaked* UTreeBakeCache::FindOrRevive(const FTreeBakeKey& Key)
+{
+	if (FTreeBaked* Have = Baked.Find(Key))
+	{
+		return Have;
+	}
+	FLetGo* Gone = LetGo.Find(Key);
+	if (!Gone)
+	{
+		return nullptr;
+	}
+	// a let-go kind whose mesh and materials are still alive is drawn by somebody (or awaits the garbage collector): take it
+	// back as it is. Before, a tree near the camera for five minutes (its far tree hidden but still holding the bake), or a
+	// forest whose tick paused, was rebaked when it came back: a new mesh of the same kind next to the old one until it swapped, and
+	// the bake's seconds of worker time again, on every pass of the same route.
+	UStaticMesh* Mesh = Gone->Mesh.Get();
+	UMaterialInstanceDynamic *Wood = Gone->Wood.Get(), *Leaf = Gone->Leaf.Get(), *Card = Gone->Card.Get(), *Bloom = Gone->Bloom.Get();
+	if (!Mesh || !Wood || !Leaf || !Card || !Bloom)
+	{
+		LetGo.Remove(Key);
+		return nullptr;
+	}
+	FTreeBaked& Back = Baked.Add(Key);
+	Back.Mesh = Mesh;
+	Back.Wood = Wood;
+	Back.Leaf = Leaf;
+	Back.Card = Card;
+	Back.Bloom = Bloom;
+	Back.Day = Gone->Day;
+	Back.Version = Gone->Version;
+	for (int32 I = 0; I < 4; I++) Back.Triangles[I] = Gone->Triangles[I];
+	for (UObject* O : { (UObject*)Mesh, (UObject*)Wood, (UObject*)Leaf, (UObject*)Card, (UObject*)Bloom }) KeepAlive.Add(O);
+	LodsOf.Add(Key, Gone->Lods);
+	LetGo.Remove(Key);
+	Revived++;
+	return &Back;
 }
 
 void UTreeBakeCache::Launch(const TSharedPtr<FJob>& Job)
@@ -197,6 +235,7 @@ void UTreeBakeCache::Finish(FJob& Job)
 	Out.LastAsked = FPlatformTime::Seconds();
 	for (int32 I = 0; I < 4; I++) Out.Triangles[I] = Bake.Triangles[I];
 	Queued.Remove(Job.Key);
+	LetGo.Remove(Job.Key);
 	if (Job.bUrgent) UrgentJobs--;
 
 	const double Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
@@ -226,11 +265,36 @@ static TAutoConsoleVariable<int32> CVarTreeBakeWorkers(TEXT("lyud.Plants.BakeWor
 	TEXT("the game, the forests filling in more slowly at the start (graphics levels: Foliage, Low 1, Medium 2)."),
 	ECVF_Scalability);
 
+void UTreeBakeCache::NoLongerDrawn(const UStaticMesh* Mesh)
+{
+	const float After = CVarTreeBakeEvictSeconds.GetValueOnGameThread();
+	if (!Mesh || After <= 0.f) return;
+	// A swap is rare (a user changing kinds), so a walk of the held kinds is fine. After a change of graphics level every
+	// lone tree moved to a kind of the new FirstLod and the old kinds stayed held for the whole delay next to the new ones;
+	// now they go about half a minute after the last swap. Another user still drawing the kind keeps it by asking for it
+	// (its LastAsked moves on again), or, if it does not ask, takes it back from LetGo while its own reference holds it.
+	const double Soon = FPlatformTime::Seconds() - FMath::Max(0.0, (double)After - 30.0);
+	for (TPair<FTreeBakeKey, FTreeBaked>& B : Baked)
+	{
+		if (B.Value.Mesh.Get() == Mesh)
+		{
+			B.Value.LastAsked = FMath::Min(B.Value.LastAsked, Soon);
+			return;
+		}
+	}
+}
+
 void UTreeBakeCache::EvictUnused(double Now)
 {
 	// before, every kind ever baked stayed for the whole game: a lone tree that grew a year older, a garden that rose and
 	// went, a seedling kind of last season, each kept a 4-LOD mesh and four MIDs. Users ask for theirs on every re-shape or
 	// sync (seconds apart), and a component still drawing a dropped mesh keeps it alive by its own reference until it swaps.
+	// A dropped kind is remembered weakly (FLetGo): while a component still draws it, asking again takes it back instead of
+	// baking a duplicate. Entries whose mesh the garbage collector has freed are forgotten here.
+	for (auto It = LetGo.CreateIterator(); It; ++It)
+	{
+		if (!It.Value().Mesh.IsValid()) It.RemoveCurrent();
+	}
 	const float After = CVarTreeBakeEvictSeconds.GetValueOnGameThread();
 	if (After <= 0.f) return;
 	for (auto It = Baked.CreateIterator(); It; ++It)
@@ -241,6 +305,17 @@ void UTreeBakeCache::EvictUnused(double Now)
 		{
 			if (O) KeepAlive.RemoveSingleSwap(O, EAllowShrinking::No);
 		}
+		FLetGo& Gone = LetGo.Add(It.Key());
+		Gone.Mesh = B.Mesh.Get();
+		Gone.Wood = B.Wood.Get();
+		Gone.Leaf = B.Leaf.Get();
+		Gone.Card = B.Card.Get();
+		Gone.Bloom = B.Bloom.Get();
+		Gone.Day = B.Day;
+		Gone.Version = B.Version;
+		for (int32 I = 0; I < 4; I++) Gone.Triangles[I] = B.Triangles[I];
+		const FVector* Lods = LodsOf.Find(It.Key());
+		Gone.Lods = Lods ? *Lods : FVector(45.0, 120.0, 300.0);
 		LodsOf.Remove(It.Key());
 		It.RemoveCurrent();
 		Evicted++;
@@ -326,6 +401,6 @@ void UTreeBakeCache::BakeAllNow()
 
 FString UTreeBakeCache::DescribeStats() const
 {
-	return FString::Printf(TEXT("%d kinds baked, %d held, %d let go (%d queued or running); avg %.0f ms on a worker, %.0f ms on the game thread (worst %.0f); triangles in all kinds by LOD %dk/%dk/%dk/%dk"), Done, Baked.Num(), Evicted, NumPending(),
+	return FString::Printf(TEXT("%d kinds baked, %d held, %d let go (%d taken back while still drawn, %d remembered weakly) (%d queued or running); avg %.0f ms on a worker, %.0f ms on the game thread (worst %.0f); triangles in all kinds by LOD %dk/%dk/%dk/%dk"), Done, Baked.Num(), Evicted, Revived, LetGo.Num(), NumPending(),
 		Done ? PrepareMs / Done : 0.0, Done ? FinishMs / Done : 0.0, WorstFinishMs, TotalTris[0] / 1000, TotalTris[1] / 1000, TotalTris[2] / 1000, TotalTris[3] / 1000);
 }

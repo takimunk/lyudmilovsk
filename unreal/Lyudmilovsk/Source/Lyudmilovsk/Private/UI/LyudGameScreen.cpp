@@ -639,8 +639,10 @@ void ULyudGameScreen::UpdateWear(float DeltaTime)
 	const ULyudInventoryUI* ScreensUI = ULyudInventoryUI::Get(World);
 	const bool bFree = Hero && !IsOpen() && !(ScreensUI && ScreensUI->IsOpen()) && !(Menu && Menu->IsOpen()) && !UGameplayStatics::IsGamePaused(World);
 
+	// the worn things' ids are made once: this runs every frame, and an FName from text is hashed each time it is made
+	static const FName HeadLampId(TEXT("head_lamp")), BinocularsId(TEXT("binoculars"));
 	// the head lamp: a warm narrow beam from the forehead along the view
-	const bool bLampWorn = Hero && Inv->IsWorn(TEXT("head_lamp"));
+	const bool bLampWorn = Hero && Inv->IsWorn(HeadLampId);
 	if (bLampWorn && bFree && PC->WasInputKeyJustPressed(EKeys::L))
 	{
 		bLampOn = !bLampOn;
@@ -675,7 +677,7 @@ void ULyudGameScreen::UpdateWear(float DeltaTime)
 	// the binoculars: held to the eyes while the right mouse button is down
 	// (not while a cigarette is in the hand: its right button puts it out, ULyudSmoking)
 	// (nor with the film camera at the eye: both turn the view's angle, ULyudPhoto; or a lookout's fixed viewer holds the same view up: HoldViewer)
-	const bool bLook = bFree && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (Inv->IsWorn(TEXT("binoculars")) && ((PC->IsInputKeyDown(EKeys::RightMouseButton) && !ULyudSmoking::HasHand(this) && !ULyudFishing::HasHand(this) && !ULyudKiteFlying::HasHand(this)) || CVarBinoculars.GetValueOnGameThread() != 0)));
+	const bool bLook = bFree && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (Inv->IsWorn(BinocularsId) && ((PC->IsInputKeyDown(EKeys::RightMouseButton) && !ULyudSmoking::HasHand(this) && !ULyudFishing::HasHand(this) && !ULyudKiteFlying::HasHand(this)) || CVarBinoculars.GetValueOnGameThread() != 0)));
 	const float Before = Binoculars;
 	Binoculars = FMath::FInterpConstantTo(Binoculars, bLook ? 1.f : 0.f, DeltaTime, 3.5f);
 	if (Binoculars > 0.f)

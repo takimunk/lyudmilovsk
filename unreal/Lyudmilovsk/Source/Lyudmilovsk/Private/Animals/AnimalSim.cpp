@@ -98,19 +98,39 @@ namespace LyudAnimals
 
 	bool FWorld::Load(const std::string& Dir)
 	{
-		std::ifstream G(Dir + "/animal_world.bin", std::ios::binary);
-		if (!G)
+		// whole files, through ReadFileFn when the host gave one (the game: FFileHelper), else std::ifstream
+		auto Read = [this](const std::string& Path, std::string& Out) -> bool
+		{
+			if (ReadFileFn)
+			{
+				return ReadFileFn(Path, Out);
+			}
+			std::ifstream F(Path, std::ios::binary);
+			if (!F)
+			{
+				return false;
+			}
+			std::stringstream SS;
+			SS << F.rdbuf();
+			Out = SS.str();
+			return true;
+		};
+		std::string Bin;
+		if (!Read(Dir + "/animal_world.bin", Bin))
 		{
 			LastError = "no " + Dir + "/animal_world.bin";
 			return false;
 		}
-		char Magic[4];
+		char Magic[4] = {};
 		int32_t NX = 0, NY = 0;
-		float H[3];
-		G.read(Magic, 4);
-		G.read((char*)&NX, 4);
-		G.read((char*)&NY, 4);
-		G.read((char*)H, 12);
+		float H[3] = {};
+		if (Bin.size() >= 24)
+		{
+			std::memcpy(Magic, Bin.data(), 4);
+			std::memcpy(&NX, Bin.data() + 4, 4);
+			std::memcpy(&NY, Bin.data() + 8, 4);
+			std::memcpy(H, Bin.data() + 12, 12);
+		}
 		if (std::memcmp(Magic, "AWG1", 4) != 0 || NX <= 0 || NY <= 0 || (int64_t)NX * NY > 8000000)
 		{
 			LastError = "animal_world.bin: bad header";
@@ -123,9 +143,12 @@ namespace LyudAnimals
 		Grid.Cell = H[2];
 		Grid.Z.resize((size_t)NX * NY);
 		Grid.Kind.resize((size_t)NX * NY);
-		G.read((char*)Grid.Z.data(), Grid.Z.size() * 2);
-		G.read((char*)Grid.Kind.data(), Grid.Kind.size());
-		if (!G)
+		if (Bin.size() >= 24 + Grid.Z.size() * 2 + Grid.Kind.size())
+		{
+			std::memcpy(Grid.Z.data(), Bin.data() + 24, Grid.Z.size() * 2);
+			std::memcpy(Grid.Kind.data(), Bin.data() + 24 + Grid.Z.size() * 2, Grid.Kind.size());
+		}
+		else
 		{
 			LastError = "animal_world.bin: short";
 			Grid = FGrid();
@@ -133,15 +156,14 @@ namespace LyudAnimals
 		}
 		BuildCoarse();
 
-		std::ifstream F(Dir + "/animal_places.json", std::ios::binary);
-		if (!F)
+		std::string Text;
+		if (!Read(Dir + "/animal_places.json", Text))
 		{
 			LastError = "no " + Dir + "/animal_places.json";
 			return false;
 		}
-		std::stringstream SS;
-		SS << F.rdbuf();
-		const std::string Text = SS.str();
+		Bin.clear();
+		Bin.shrink_to_fit();    // the grid is copied out: the file's bytes are not needed while the places parse
 		const size_t At = Text.find("\"places\"");
 		if (At == std::string::npos)
 		{
@@ -322,10 +344,21 @@ namespace LyudAnimals
 
 	float FWorld::ZAt(const FAnimal& A) const
 	{
-		float Z;
-		if (A.Tier == 0 && Probe && Probe(A.Pos.X, A.Pos.Y, Z))
+		if (A.Tier == 0 && Probe)
 		{
-			return Z;
+			// still (within 5 mm) and probed under half a second ago: the same ground (a refresh now and then for whatever
+			// moved in under it); a moving animal is probed every call as before
+			if (std::abs(A.Pos.X - A.ProbeX) > 0.005f || std::abs(A.Pos.Y - A.ProbeY) > 0.005f || Time - A.ProbeAt > 0.5 || Time < A.ProbeAt)
+			{
+				A.ProbeX = A.Pos.X;
+				A.ProbeY = A.Pos.Y;
+				A.ProbeAt = Time;
+				A.bProbeHit = Probe(A.Pos.X, A.Pos.Y, A.ProbeZ);
+			}
+			if (A.bProbeHit)
+			{
+				return A.ProbeZ;
+			}
 		}
 		return GroundZ(A.Pos.X, A.Pos.Y);
 	}
@@ -569,7 +602,24 @@ namespace LyudAnimals
 			HashNX = (int)((X1 - X0 + 100.f) / HashCell) + 1;
 			HashNY = (int)((Y1 - Y0 + 100.f) / HashCell) + 1;
 		}
-		CellHead.assign((size_t)HashNX * HashNY, -1);
+		// empty the table: whole only when its size changed (the first build, a new ground), else just the cells the
+		// last build filled (every other cell is still -1)
+		const size_t NCells = (size_t)HashNX * HashNY;
+		if (CellHead.size() != NCells)
+		{
+			CellHead.assign(NCells, -1);
+		}
+		else
+		{
+			for (const int C : CellOf)
+			{
+				if (C >= 0)
+				{
+					CellHead[(size_t)C] = -1;
+				}
+			}
+		}
+		CellOf.assign(Animals.size(), -1);
 		CellNext.assign(Animals.size(), -1);
 		for (int I = 0; I < (int)Animals.size(); I++)
 		{
@@ -583,33 +633,7 @@ namespace LyudAnimals
 			const size_t C = (size_t)CY * HashNX + CX;
 			CellNext[I] = CellHead[C];
 			CellHead[C] = I;
-		}
-	}
-
-	void FWorld::ForNear(const V3& P, float R, const std::function<void(int)>& Fn) const
-	{
-		if (CellHead.empty())
-		{
-			return;
-		}
-		const int X0 = (int)Clamp((P.X - R - HashX0) / HashCell, 0.f, HashNX - 1.f);
-		const int X1 = (int)Clamp((P.X + R - HashX0) / HashCell, 0.f, HashNX - 1.f);
-		const int Y0 = (int)Clamp((P.Y - R - HashY0) / HashCell, 0.f, HashNY - 1.f);
-		const int Y1 = (int)Clamp((P.Y + R - HashY0) / HashCell, 0.f, HashNY - 1.f);
-		const float R2 = R * R;
-		for (int CY = Y0; CY <= Y1; CY++)
-		{
-			for (int CX = X0; CX <= X1; CX++)
-			{
-				for (int I = CellHead[(size_t)CY * HashNX + CX]; I >= 0; I = CellNext[I])
-				{
-					const V3 D = Animals[I].Pos - P;
-					if (D.X * D.X + D.Y * D.Y <= R2)
-					{
-						Fn(I);
-					}
-				}
-			}
+			CellOf[I] = (int)C;
 		}
 	}
 

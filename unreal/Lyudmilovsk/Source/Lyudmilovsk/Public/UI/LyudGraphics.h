@@ -8,7 +8,8 @@
  * The graphics settings (the menu's Graphics page, docs/graphics.md): a preset (Auto, Low, Medium, High, Epic, Cinematic)
  * or each engine scalability group on its own, the render resolution, the frame-rate limit, vsync, the window, and the
  * power saving. Kept per machine in GameUserSettings.ini ([Lyudmilovsk.Graphics]); applied when the first game world of
- * a run begins (in the editor at every Play, and the editor's own settings are put back when Play stops).
+ * a run begins (in the editor at every Play, and the editor's own settings are put back when Play stops); the game's own
+ * window takes its levels earlier, at engine init before the first map (ApplyBeforeFirstFrame).
  *
  * What each level does is Config/DefaultScalability.ini: the engine's groups plus the game's own lyud.* knobs (forests,
  * live plants, ...), so a level means the same thing to the menu, to `scalability N` in the console and to the benchmark.
@@ -37,6 +38,11 @@ namespace LyudGraphics
 
 	/** Applies what is stored (the first game world of a run, or of a Play in the editor). */
 	void ApplySaved(UWorld* World);
+	/**
+	 * The game's own window: the player's levels (stored, -LyudSafe's or Auto's pick) at engine init, before the first map
+	 * loads, so no frame renders at the engine's start levels (a Lumen view keeps ~80 MB after a drop to Low, docs/graphics.md).
+	 */
+	void ApplyBeforeFirstFrame();
 
 	/** The preset: 0..4 when every group is on that level, -1 when they differ (custom). */
 	int32 Preset();
@@ -55,8 +61,14 @@ namespace LyudGraphics
 	void SetResolution(int32 Percent);
 	/** The percent the game renders at now (Auto resolved for the window). */
 	float ScreenPercentage();
-	/** The game window's size in pixels (what the render is upscaled to). */
+	/**
+	 * What TSR upscales to, pixels: the game window's size, or less in a borderless window with a lower screen resolution
+	 * picked (r.SecondaryScreenPercentage.GameViewport: a cheap spatial upscale takes it the rest of the way). Auto's
+	 * resolution and TSR's history go by this.
+	 */
 	FIntPoint OutputSize();
+	/** The game window's (viewport's) own size, pixels. */
+	FIntPoint WindowPixels();
 	/** The GPU and the memory Auto goes by, for the page. */
 	FString MachineGpu();
 	int32 MachineMemoryGB();
@@ -66,10 +78,29 @@ namespace LyudGraphics
 	void SetFrameLimit(int32 Fps);
 	bool VSync();
 	void SetVSync(bool bOn);
-	/** The game's own window (not the editor's Play): fullscreen (borderless) or a window. */
+	/**
+	 * The game's own window (not the editor's Play): borderless at the screen's size, a window, or (Windows only) exclusive
+	 * fullscreen, which switches the display to the resolution picked.
+	 */
+	enum class EWindow : uint8 { Borderless, Windowed, Exclusive };
 	bool CanSetWindowMode();
-	bool Fullscreen();
-	void SetFullscreen(bool bOn);
+	/** The modes this platform offers, in the page's order. */
+	TArray<EWindow> WindowModes();
+	EWindow WindowMode();
+	void SetWindowMode(EWindow Mode);
+	/** "borderless", "windowed", "fullscreen" (the ini's and lyud.Gfx.Window's words). */
+	const TCHAR* WindowModeName(EWindow Mode);
+	/** A resolution can be picked for the window (desktops other than the Mac, in the game's own window). */
+	bool CanSetWindowSize();
+	/** The resolution picked; 0x0 the screen's own (borderless, exclusive) or three quarters of it (a window). */
+	FIntPoint WindowSize();
+	void SetWindowSize(FIntPoint Size);
+	/** The resolutions offered for a mode, 0x0 first: the display's modes at the screen's aspect (and, but for exclusive, common sizes), biggest first. */
+	TArray<FIntPoint> WindowSizes(EWindow Mode);
+	/** The primary screen's size, pixels (physical on a high-DPI screen when the game is DPI aware). */
+	FIntPoint DesktopSize();
+	/** The size a window takes for 0x0 (three quarters of the screen). */
+	FIntPoint DefaultWindowedSize();
 	/** Fewer frames while the game is in the background or under the menu. */
 	bool PowerSaving();
 	void SetPowerSaving(bool bOn);

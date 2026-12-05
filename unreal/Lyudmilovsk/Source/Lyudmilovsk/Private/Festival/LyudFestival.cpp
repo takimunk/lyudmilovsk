@@ -3005,8 +3005,8 @@ void ALyudFireworks::Tick(float DeltaTime)
 		// opens fast, slows in the air, droops
 		const float Open = 1.f - FMath::Exp(-T / 0.32f);
 		const float Scale = FMath::Max(0.02f, S.Radius * Open / 100.f);
-		Burst->SetWorldLocation(S.Burst - FVector(0.f, 0.f, 120.f * T * T));
-		Burst->SetWorldScale3D(FVector(Scale));
+		// placed and scaled in one transform update (two moved its 110 streaks' bounds and render transform twice)
+		Burst->SetWorldTransform(FTransform(Burst->GetComponentQuat(), S.Burst - FVector(0.f, 0.f, 120.f * T * T), FVector(Scale)));
 		Burst->SetVisibility(true);
 		const float Fade = FMath::Square(1.f - T / S.Life);
 		BurstMats[S.Comp]->SetScalarParameterValue(TEXT("Intensity"), 60.f * Fade * (T < 0.08f ? 3.f : 1.f));

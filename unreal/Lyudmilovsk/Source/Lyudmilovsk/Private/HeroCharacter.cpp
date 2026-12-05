@@ -570,11 +570,28 @@ void AHeroCharacter::KeepSeated()
 FVector AHeroCharacter::EyeLocation() const
 {
 	const USkeletalMeshComponent* Body = GetMesh();
-	if (Body && Body->GetSkeletalMeshAsset() && Body->GetBoneIndex(EyeL) != INDEX_NONE)
+	const USkeletalMesh* Asset = Body ? Body->GetSkeletalMeshAsset() : nullptr;
+	if (!Asset)
+	{
+		return GetActorLocation() + FVector(0.f, 0.f, 70.f);
+	}
+	if (EyeBonesMesh.Get() != Asset)
+	{
+		EyeBonesMesh = Asset;
+		EyeBoneL = Body->GetBoneIndex(EyeL);
+		EyeBoneR = Body->GetBoneIndex(EyeR);
+		// a socket of the same name would win over the bone in GetSocketLocation: such a mesh keeps asking by name
+		bEyeSockets = Asset->FindSocket(EyeL) != nullptr || Asset->FindSocket(EyeR) != nullptr;
+	}
+	if (EyeBoneL == INDEX_NONE)
+	{
+		return GetActorLocation() + FVector(0.f, 0.f, 70.f);
+	}
+	if (bEyeSockets || EyeBoneR == INDEX_NONE)
 	{
 		return 0.5f * (Body->GetSocketLocation(EyeL) + Body->GetSocketLocation(EyeR));
 	}
-	return GetActorLocation() + FVector(0.f, 0.f, 70.f);
+	return 0.5f * (Body->GetBoneTransform(EyeBoneL).GetLocation() + Body->GetBoneTransform(EyeBoneR).GetLocation());
 }
 
 FVector AHeroCharacter::StandingEyeLocation() const
@@ -692,8 +709,9 @@ static FAutoConsoleCommandWithWorldAndArgs GHeroSideCam(TEXT("Hero.SideCam"),
 		const float U = Args.Num() > 2 ? FCString::Atof(*Args[2]) : 30.f;
 		const FVector Target = Pawn->GetActorLocation() + Pawn->GetActorForwardVector() * 30.f;
 		const FVector At = Pawn->GetActorLocation() + Pawn->GetActorRightVector() * R + Pawn->GetActorForwardVector() * F + FVector(0.f, 0.f, U);
-		// placed once (later calls just look through it again), unless asked to follow the hero
-		if (!GHeroSideCamera.IsValid())
+		// placed once per world (later calls just look through it again), unless asked to follow the hero; a camera left in
+		// another world (the editor's, another PIE client's) is not looked through from this one
+		if (!GHeroSideCamera.IsValid() || GHeroSideCamera->GetWorld() != World)
 		{
 			GHeroSideCamera = World->SpawnActor<ACameraActor>(At, (Target - At).Rotation());
 		}
@@ -701,7 +719,10 @@ static FAutoConsoleCommandWithWorldAndArgs GHeroSideCam(TEXT("Hero.SideCam"),
 		{
 			GHeroSideCamera->SetActorLocationAndRotation(At, (Target - At).Rotation());
 		}
-		PC->SetViewTarget(GHeroSideCamera.Get());
+		if (GHeroSideCamera.IsValid())
+		{
+			PC->SetViewTarget(GHeroSideCamera.Get());
+		}
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GHeroTestDrink(TEXT("Hero.TestDrink"),
