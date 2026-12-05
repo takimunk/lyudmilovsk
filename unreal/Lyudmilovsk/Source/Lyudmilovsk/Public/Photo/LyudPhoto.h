@@ -183,4 +183,6 @@ private:
 	float BathSeconds = 0.f;
 	float BathTimes[3] = { 0.f, 0.f, 0.f };
 	bool bLocked = false;
+	/** World seconds of the last shot: Capture and Target are let go two minutes after it. */
+	double LastShotAt = 0.0;
 };

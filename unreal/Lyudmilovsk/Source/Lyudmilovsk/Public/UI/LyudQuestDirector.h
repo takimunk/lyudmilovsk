@@ -141,5 +141,7 @@ private:
 	/** E is the talk's while the hero faces somebody or is talking. */
 	TWeakObjectPtr<class ANpcTalkDirector> TalkDirector;
 	float SlowTimer = 0.f;
+	/** The language the listeners' voices were last asked for in the background (once is enough: ULyudPrefetch holds them). */
+	FString WarmedLang;
 	FDelegateHandle CallHandle;
 };

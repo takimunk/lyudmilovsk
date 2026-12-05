@@ -728,6 +728,15 @@ void ULyudPhoto::Tick(float DeltaTime)
 	{
 		return;
 	}
+	// The capture keeps a render state of its own between shots (bAlwaysPersistRenderingState: its own histories and, with
+	// Lumen, its own radiance cache), for the rest of the game after one photograph. Two minutes after the last shot it and
+	// its target go; the next shot makes them again, as the first one did.
+	if (Capture && World->GetTimeSeconds() - LastShotAt > 120.0)
+	{
+		Capture->DestroyComponent();
+		Capture = nullptr;
+		Target = nullptr;
+	}
 
 	if (Album.IsValid())
 	{
@@ -1152,6 +1161,7 @@ void ULyudPhoto::TakePicture(const FVector& Eye, const FRotator& Look, float Sha
 	// minutes ago somewhere else (the flag clears itself after the capture)
 	Capture->bCameraCutThisFrame = true;
 	Capture->CaptureScene();
+	LastShotAt = World->GetTimeSeconds();
 
 	FTextureRenderTargetResource* Resource = Target->GameThread_GetRenderTargetResource();
 	TArray<FColor> Pixels;

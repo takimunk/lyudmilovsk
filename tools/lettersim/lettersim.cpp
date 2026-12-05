@@ -326,6 +326,55 @@ int main(int Argc, char** Argv)
 		Check(A == B, "a save and load on day 23 changes nothing");
 	}
 
+	// --- a very long game's save is compacted when it is loaded: old delivered cards and out-of-reach read replies go
+	{
+		FModel M;
+		M.Data = Data;
+		for (int I = 0; I < 300; ++I)
+		{
+			FCard C;
+			C.To = "t_a";
+			C.bDelivered = I < 280;
+			M.Cards.push_back(C);
+			FLetter L;
+			L.Id = "reply:t_a:" + std::to_string(I + 1);
+			L.Kind = "reply";
+			L.bArrived = true;
+			L.bRead = I < 250;
+			M.Letters.push_back(L);
+		}
+		FLetter Town;
+		Town.Id = "town_x";
+		Town.Kind = "town";
+		Town.bArrived = Town.bRead = true;
+		M.Letters.insert(M.Letters.begin(), Town);
+		FLetter Pen;
+		Pen.Id = "pen:1";
+		Pen.Kind = "pen";
+		Pen.bArrived = Pen.bRead = true;
+		M.Letters.insert(M.Letters.begin(), Pen);
+		M.Got["t_a"] = 280;
+		std::map<std::string, std::string> Big, Small, Again;
+		M.Save(Big);
+		FModel N;
+		N.Data = Data;
+		N.LoadState(Big);
+		int Undelivered = 0, Unread = 0;
+		for (const FCard& C : N.Cards) Undelivered += C.bDelivered ? 0 : 1;
+		for (const FLetter& L : N.Letters) Unread += L.bRead ? 0 : 1;
+		Check(N.Cards.size() == 64 && Undelivered == 20, "compaction: 64 cards kept, every undelivered one among them");
+		Check(N.Letters.size() == 142 && Unread == 50, "compaction: the 90 newest read letters, her letter, the town's and every unread one stay");
+		Check(N.Letters[0].Id == "pen:1" && N.Letters[1].Id == "town_x" && N.Letters[2].Id == "reply:t_a:161" && N.Letters.back().Id == "reply:t_a:300",
+			"compaction: the order is kept, the oldest replies went");
+		Check(N.Got["t_a"] == 280, "compaction: the counts of cards received are untouched");
+		N.Save(Small);
+		FModel O;
+		O.Data = Data;
+		O.LoadState(Small);
+		O.Save(Again);
+		Check(Again == Small, "compaction: a compacted save loads and saves the same");
+	}
+
 	// --- the thanks in the street, step by step
 	{
 		FModel M;

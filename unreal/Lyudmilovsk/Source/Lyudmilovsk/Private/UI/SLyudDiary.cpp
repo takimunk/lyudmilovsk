@@ -1,6 +1,9 @@
 #include "UI/SLyudDiary.h"
 
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "UnrealClient.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/IConsoleManager.h"
@@ -1913,7 +1916,18 @@ int32 SLyudDiaryFlip::OnPaint(const FPaintArgs& Args, const FGeometry& G, const 
 
 FIntPoint SLyudDiaryScreen::PictureSize()
 {
-	const float S = FMath::Clamp(CVarPictureScale.GetValueOnGameThread(), 0.5f, 3.f);
+	float S = FMath::Clamp(CVarPictureScale.GetValueOnGameThread(), 0.5f, 3.f);
+	// Never more pixels than the screen can show of a page: the spread is at most as tall as the viewport, so 1.25 x its
+	// height is as sharp as a page gets (a 4K or retina viewport keeps the full scale; a 720p phone gets a quarter of the
+	// memory of each of the three pictures, 18 MB apiece at 1.5).
+	if (GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport)
+	{
+		const int32 ViewH = GEngine->GameViewport->Viewport->GetSizeXY().Y;
+		if (ViewH > 0)
+		{
+			S = FMath::Min(S, FMath::Max(0.5f, 1.25f * float(ViewH) / PageH));
+		}
+	}
 	return FIntPoint(FMath::RoundToInt(SpreadW * S), FMath::RoundToInt(PageH * S));
 }
 

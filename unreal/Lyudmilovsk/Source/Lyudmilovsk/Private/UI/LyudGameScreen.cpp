@@ -797,6 +797,17 @@ void ULyudGameScreen::Tick(float DeltaTime)
 	}
 	UpdateWear(DeltaTime);
 	UpdateHud();
+	// the page pictures (up to three render targets of a spread's size, ~18 MB each) are let go a minute after the diary was
+	// put away, not kept for the rest of the game; a minute, so opening it again and again makes no pile for the collector
+	if (IsOpen())
+	{
+		PicturesIdle = 0.f;
+	}
+	else if (Pictures.Num() > 0 && (PicturesIdle += DeltaTime) > 60.f)
+	{
+		Pictures.Reset();
+		PicturesIdle = 0.f;
+	}
 }
 
 void ULyudGameScreen::TurnBy(int32 N)

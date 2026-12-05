@@ -69,6 +69,7 @@ void ULyudQuestDirector::Load()
 {
 	Pickups.Reset();
 	Listeners.Reset();
+	WarmedLang.Reset();
 	Remarks.Reset();
 	const FString Path = FPaths::ProjectContentDir() / TEXT("UI/quest_scenes.json");
 	FString Text;
@@ -243,8 +244,10 @@ void ULyudQuestDirector::Tick(float DeltaTime)
 		TickFeeders(PC->GetPawn());
 		TickRemarks(PC->GetPawn());
 		// the hero is a bird: the voices of what the listeners may say to it are loaded ahead (in the background)
-		if (PC->GetPawn() && !PC->GetPawn()->IsA<AHeroCharacter>())
+		// (asked once a language: the prefetch keeps what it loaded, and asking again every second only built the paths anew)
+		if (PC->GetPawn() && !PC->GetPawn()->IsA<AHeroCharacter>() && WarmedLang != LyudText::Language())
 		{
+			WarmedLang = LyudText::Language();
 			for (const FListener& L : Listeners)
 			{
 				for (const FReaction& R : L.Reactions)

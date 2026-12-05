@@ -104,7 +104,13 @@ public:
 
 private:
 	struct FTreeCell { float Leafy = 0.f, Conifer = 0.f; };
-	struct FPool { TArray<TObjectPtr<USoundBase>> Sounds; int32 Last = -1; };
+	/** Group: the folder of a resident pool (LoadSounds' table), null for a LoadPool one; bTried: its takes were looked for. */
+	struct FPool { TArray<TObjectPtr<USoundBase>> Sounds; int32 Last = -1; const TCHAR* Group = nullptr; bool bTried = false; };
+	/** Loads the takes of a resident pool at its first use (by then usually in memory: PrefetchGroup). */
+	void FillPool(FName Id, FPool& P);
+	/** Asks for every take of a group's pools in the background (ULyudPrefetch), once a group. */
+	void PrefetchGroup(const TCHAR* Group);
+	TSet<FName> GroupsAsked;
 
 	UPROPERTY(Transient) TObjectPtr<AActor> Holder;
 	UPROPERTY(Transient) TObjectPtr<ULyudAmbienceSynth> Bed;

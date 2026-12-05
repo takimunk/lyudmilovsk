@@ -308,6 +308,7 @@ void ULyudLetters::ApplySaved()
 		In[LyudLettersImpl::Std(KV.Key)] = LyudLettersImpl::Std(KV.Value);
 	}
 	Model->LoadState(In);
+	SteppedMinute = -1;
 	// the shelves are set up again from the counts of this save
 	for (TObjectPtr<ALyudGoodsItem>& Card : ShelfCards)
 	{
@@ -442,7 +443,16 @@ void ULyudLetters::Tick(float DeltaTime)
 	if (StepClock <= 0.f)
 	{
 		StepClock = 1.f;
-		StepPost();
+		// the post moves by the game's minute (a card is carried, a letter arrives at a set minute of a day): the facts for a
+		// step (every bird, fish, place and finished quest as strings, the coming holidays) are gathered only when the
+		// minute has changed, not every second. The dev commands step by themselves.
+		const LyudLetters::FTime StepAt = Now();
+		if (StepAt.Day != SteppedDay || StepAt.Minute != SteppedMinute)
+		{
+			SteppedDay = StepAt.Day;
+			SteppedMinute = StepAt.Minute;
+			StepPost();
+		}
 	}
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
