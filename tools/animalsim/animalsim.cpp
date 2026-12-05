@@ -912,6 +912,43 @@ static void TestSwim()
 	CHECK(W.Animals[Dog].Friend == EFriend::Heel && (W.Animals[Dog].Pos - P).Len2D() < 2.f, "he comes ashore: at his heel again");
 }
 
+static void TestSeatRides()
+{
+	std::printf("friends: the player sits in a train's car (its floor a metre over the ground) and rides off: Maru waits, no cat comes\n");
+	FWorld W = Empty();
+	W.Hour = 14.f;
+	const int Dog = FriendDog(W, V3(1.f, 1.f, 0.f));
+	const int Cat = W.AddAnimal(EKind::Cat, 0, 1, V3(6.f, 4.f, 0.f));
+	W.Animals[Cat].Friendly = 0.7f;
+	W.Animals[Cat].Trust = 0.8f;
+	W.Animals[Cat].Bond = 0.6f;
+	W.SetFamiliarity(Cat, Dog, 1.f);
+	V3 P(0.f, 0.f, 0.f);
+	Stand(W, P, V3(1.f, 0.f, 0.f));
+	FSeen S;
+	Live(W, 0.5f, Dog, S);
+	W.StartWalk(Dog);
+	bool bBySeat = false, bLap = false;
+	const float Dt = 0.05f;
+	for (float T = 0.f; T < 60.f; T += Dt)
+	{
+		// seated in the car at the platform for 20 s, then it moves off east at 8 m/s
+		const V3 V = T > 20.f ? V3(8.f, 0.f, 0.f) : V3();
+		P += V * Dt;
+		Stand(W, V3(P.X, P.Y, 1.1f), V3(1.f, 0.f, 0.f), V);
+		W.Player.bSeated = true;
+		W.Player.SeatYaw = 0.f;
+		W.Player.Lap = V3(P.X + 0.3f, P.Y, 1.65f);
+		W.Step(Dt);
+		W.Events.clear();
+		bBySeat |= W.Animals[Dog].Friend == EFriend::BySeat;
+		bLap |= W.Animals[Cat].Friend == EFriend::ToLap || W.Animals[Cat].Friend == EFriend::OnLap;
+	}
+	CHECK(!bBySeat && W.Animals[Dog].Friend == EFriend::Wait && (W.Animals[Dog].Pos - V3(1.f, 1.f, 0.f)).Len2D() < 6.f,
+		"Maru waits where he got in (%s, %.1f m from it) instead of sitting by his seat on the rails", FriendName(W.Animals[Dog].Friend), (W.Animals[Dog].Pos - V3(1.f, 1.f, 0.f)).Len2D());
+	CHECK(!bLap, "no cat comes to the lap of a man sitting in a train's car");
+}
+
 static void TestBench()
 {
 	std::printf("friends: the player sits on a bench: Maru sits by it, a befriended cat comes and sleeps on his lap; a stranger cat does not\n");
@@ -1096,6 +1133,7 @@ static void TestFriends()
 	TestDoorAndNight();
 	TestSwim();
 	TestBench();
+	TestSeatRides();
 	TestFriendsOnMap();
 }
 

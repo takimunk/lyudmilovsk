@@ -82,7 +82,18 @@ namespace LyudAnimals
 
 	bool FWorld::PlayerOnGround() const
 	{
-		return Player.bPresent && !Player.bSwimming && Walkable(Player.Feet.X, Player.Feet.Y);
+		if (!Player.bPresent || Player.bSwimming || !Walkable(Player.Feet.X, Player.Feet.Y))
+		{
+			return false;
+		}
+		// seated, only on a seat that stands on the ground (a bench): one that rides (a train's car, a boat moving off) or is
+		// up off the ground (a car standing at the platform) is gone where she can't follow. Over a walkable street the
+		// dog went to sit by the seat in the car, on the rails under its floor, and stayed sitting there when it left
+		if (Player.bSeated && (Player.Vel.Len2D() > 0.6f || std::fabs(Player.Feet.Z - GroundZ(Player.Feet.X, Player.Feet.Y)) > 0.6f))
+		{
+			return false;
+		}
+		return true;
 	}
 
 	void FWorld::AddBond(FAnimal& A, float D)
@@ -484,7 +495,7 @@ namespace LyudAnimals
 		if (A.Friend == EFriend::None)
 		{
 			// a befriended cat comes to the player sitting near its home, and onto their lap
-			if (bCat && Player.bPresent && Player.bSeated && LapCat < 0 && A.Bond >= FriendBond && !FrAway(A) && A.Act != EAct::Eat
+			if (bCat && Player.bSeated && PlayerOnGround() && LapCat < 0 && A.Bond >= FriendBond && !FrAway(A) && A.Act != EAct::Eat
 				&& A.PurrTimer <= 0.f && (A.Pos - Player.Lap).Len2D() < 30.f && (Player.Lap - A.HomePos).Len2D() < A.Range + 20.f
 				&& Rand(A.Rng) < std::min(Dt, 1.f) * 0.35f)
 			{
@@ -696,7 +707,7 @@ namespace LyudAnimals
 			}
 			return true;
 		case EFriend::ToLap:
-			if (!Player.bSeated || A.FriendTime > 40.f)
+			if (!Player.bSeated || !PlayerOnGround() || A.FriendTime > 40.f)
 			{
 				FriendEnd(A, EAct::Sit, 4.f);
 				A.PurrTimer = 60.f;         // not again at once
@@ -1097,7 +1108,8 @@ namespace LyudAnimals
 		}
 		case EFriend::BySeat:
 		{
-			if (!Player.bSeated)
+			// got up, or the seat moves off (a boat rowed away from the jetty): at heel again (or waiting, see Heel)
+			if (!Player.bSeated || !PlayerOnGround())
 			{
 				A.Friend = EFriend::Heel;
 				A.FriendTime = 0.f;
