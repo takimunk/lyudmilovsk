@@ -1070,6 +1070,7 @@
    },
    {
     "id": "cafe.ck.kefir",
+    "quest": "cafe_kefir.bring",
     "k": "city.ask.cafe.ck.kefir",
     "lines": [
      "city.ask.cafe.ck.kefir.1"

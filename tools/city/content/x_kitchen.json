@@ -47,6 +47,7 @@
    },
    {
     "id": "canteen.taste",
+    "quest": "own_supper.taste",
     "k": "city.ask.canteen.taste",
     "have": "cook/fine",
     "lines": [
@@ -67,6 +68,7 @@
    },
    {
     "id": "canteen.recipes",
+    "quest": "kitchen_recipes.tell",
     "k": "city.ask.canteen.recipes",
     "count": [
      "recipes",

@@ -2571,6 +2571,7 @@
    },
    {
     "id": "sand.discharge",
+    "quest": "sanatorium_course.discharge",
     "k": "city.ask.sand.discharge",
     "count": [
      "san_course",
