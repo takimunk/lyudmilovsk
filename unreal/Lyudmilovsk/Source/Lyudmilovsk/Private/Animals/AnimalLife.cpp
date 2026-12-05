@@ -432,7 +432,10 @@ void UAnimalLifeSubsystem::LinkBirds(float DeltaTime)
 		S.ScaredBirds.clear();
 		return;
 	}
-	TArray<FBirdBeast> Beasts;
+	// Kept from frame to frame and emptied, not made anew: the list was a heap allocation every frame. (One list for
+	// the game thread, which alone ticks this; the bird life copies it into its own.)
+	static TArray<FBirdBeast> Beasts;
+	Beasts.Reset();
 	for (const FAnimal& A : S.Animals)
 	{
 		if (A.Act == EAct::Sleep || A.Up > 0.5f || A.Tier > 2)
