@@ -152,6 +152,14 @@ fr = umap["frame"]
 FACE = fr["portal_face_y"] / 100.0                # UE metres of map y = 0
 MARGIN = 50.0
 X0, X1, Y0, Y1 = fr["x_min"] - MARGIN, fr["x_max"] + MARGIN, fr["y_min"] - MARGIN, fr["y_max"] + MARGIN
+# the world goes on past the paper sheet (map.json's frame ends at Y 2200): the North up to tools/world_map.py's Y_MAX
+# (tools/north.py, docs/north.md) over the sheet's width, and Topi east of the landscape's X_MIN out to the river Ural
+# (docs/topi.md: along X ~ -2240; TopiModel.cpp) along the sheet's length
+with open(os.path.join(ROOT, "tools", "world_map.py"), encoding="utf-8") as f:
+    _wm = f.read()
+WORLD_Y1 = float(re.search(r"^Y_MIN, Y_MAX = [-\d.]+, ([-\d.]+)", _wm, re.M).group(1)) + MARGIN
+TOPI_X0 = -2240.0 - 150.0                         # the Ural and its far bank
+REGIONS = ((X0, X1, Y0, Y1), (X0, X1, Y1, WORLD_Y1), (TOPI_X0, X0, Y0, Y1))
 Z0, Z1 = -80.0, 250.0                             # deepest sea bed .. highest hill, metres
 
 
@@ -163,8 +171,8 @@ SHIP_STAGE = (26000.0, 4000.0, 480.0)      # 480 m: the Far Light rock (plot P-F
 def in_map(where, x, y, z=None):
     if abs(x - SHIP_STAGE[0]) <= SHIP_STAGE[2] and abs(y - SHIP_STAGE[1]) <= SHIP_STAGE[2]:
         return
-    if not (X0 <= x <= X1 and Y0 <= y <= Y1):
-        bad(where, "(%.1f, %.1f) is off the map" % (x, y))
+    if not any(a <= x <= b and c <= y <= d for a, b, c, d in REGIONS):
+        bad(where, "(%.1f, %.1f) is off the map (the sheet, the North, Topi)" % (x, y))
     elif z is not None and not (Z0 <= z <= Z1):
         bad(where, "height %.1f m is not on this map's ground (%g..%g)" % (z, Z0, Z1))
 
@@ -174,12 +182,16 @@ def in_map_ue_m(where, p):
     in_map(where, p[0], p[1] - FACE, p[2] if len(p) > 2 else None)
 
 
-GROUND_SLOTS = {"stand", "staff", "visit", "sit_ground", "board", "counter", "grill", "vending", "booth"}
+GROUND_SLOTS = {"stand", "staff", "visit", "sit_ground", "board", "counter", "grill", "vending", "booth", "stove"}
+# seats low by design (tools/people_map.py): a tent's sleeping mat and bag on the ground, the hot spring's seats on the
+# ledge under the water (the water at the sitter's chest)
+LOW_SEAT_TAGS = {"tent"}
+LOW_SEAT_PLACES = {"north_spring_pool"}
 
 
-def seat_height(where, h, kind=None):
+def seat_height(where, h, kind=None, low=False):
     """A slot's height: 0 for what is done on one's feet or on the ground, else a seat 0.2..1.3 m over its floor."""
-    if kind in GROUND_SLOTS:
+    if kind in GROUND_SLOTS or low:
         if not 0.0 <= h <= 1.3:
             bad(where, "height %.2f m" % h)
     elif not (0.2 <= h <= 1.3):
@@ -226,7 +238,8 @@ for p in pp["places"]:
         in_map_ue_m("people_places %s" % p["id"], p["door"])
     for s in p.get("slots", []):
         if "height" in s:
-            seat_height("people_places %s slot %s" % (p["id"], s.get("kind")), s["height"], s.get("kind"))
+            seat_height("people_places %s slot %s" % (p["id"], s.get("kind")), s["height"], s.get("kind"),
+                        s.get("tag") in LOW_SEAT_TAGS or p["id"] in LOW_SEAT_PLACES)
 for fl in pp["flats"]:
     in_map_ue_m("people_places flat %s" % fl["id"], fl["door"])
     for s in fl.get("slots", []):
@@ -247,8 +260,13 @@ all_place_ids |= {s["id"] for s in yard_spots}
 # the sailing school's places (tools/sailing/sailing_people.py): the boathouse, the spectators' places, the parents' bench
 sail_spots = load("PeopleData/sailing_spots.json")["spots"] if os.path.exists(os.path.join(CONTENT, "PeopleData", "sailing_spots.json")) else []
 all_place_ids |= {s["id"] for s in sail_spots}
+# the winter's places (tools/winter_play/winter_play.py: the rink, the banya, the ice hole), loaded after the town's
+# (PeopleSim.cpp, winter_spots.json)
+winter_spots = load("PeopleData/winter_spots.json")["spots"] if os.path.exists(os.path.join(CONTENT, "PeopleData", "winter_spots.json")) else []
+all_place_ids |= {s["id"] for s in winter_spots}
 # "snow": the winter's path patches, made at run time (PeopleLife.cpp, PeopleSim.cpp KindNames)
-all_kinds = town_kinds | pp_kinds | plan_kinds | {"home", "club", "flat", "snow"} | {s["kind"] for s in yard_spots} | {s["kind"] for s in sail_spots}
+all_kinds = town_kinds | pp_kinds | plan_kinds | {"home", "club", "flat", "snow"} | {s["kind"] for s in yard_spots} | {s["kind"] for s in sail_spots} \
+    | {s["kind"] for s in winter_spots}
 # the motor ship's places (tools/ship/cruise_people.py -> ship_places.json): aboard, on island 4, in the plot's frame at
 # the cruise stage far off the map (in_map lets that stage through); two more at the town's pier head. Only when she is
 # in the tree; the town's own rules above are as they were.
@@ -362,6 +380,12 @@ for p in people:
         if not (0 <= a <= 24 and 0 <= b <= 24) or a == b:
             bad(w, "duty hours %s" % du["hours"])
             continue
+        if du.get("stay_day") is not None:
+            # a guest's day of coming or going (PeopleSim DutyNow: only on that day of the stay): it wins over the day's
+            # other duties by coming first in the list, so it is left out of the overlap check below
+            if any(x.get("stay_day") is None for x in p["duties"][:p["duties"].index(du)]):
+                bad(w, "stay_day duty %s comes after an everyday duty, which would win over it" % du.get("activity"))
+            continue
         spans = [(a, b)] if a < b else [(a, 24), (0, b)]
         for d in du.get("days", range(7)):
             if not 0 <= d <= 6:
@@ -398,6 +422,16 @@ for p in people:
             note(w, "no /Game/Characters/Humans/Town/R_%s yet (blender/residents build and import on the Mac): lives unseen" % k)
         if k not in looks:
             note(w, "no entry in town_looks.json (blender/residents/looks.py)")
+    elif p.get("town") and not p.get("body") and p.get("mesh") and not p["mesh"].startswith("Town/"):
+        # a townsperson in a story person's model (the sanatorium's guests, tools/town/sanatorium_guests.py: PeopleSim
+        # Body = body, else mesh): no generated body, no town_looks.json entry; the model must be committed
+        if p.get("home") and p["home"] not in town_place_ids:
+            bad(w, "home %r is no place of town_places.json" % p["home"])
+        m = p["mesh"]
+        if humans and "unreal/Lyudmilovsk/Content/Characters/Humans/%s/SK_%s.uasset" % (m, m) not in humans:
+            bad(w, "mesh %s: no /Game/Characters/Humans/%s/SK_%s" % (m, m, m))
+        if k in looks:
+            bad(w, "wears %s, yet town_looks.json makes a body for them" % m)
     elif p.get("town"):
         if p.get("home") and p["home"] not in town_place_ids:
             bad(w, "home %r is no place of town_places.json" % p["home"])
@@ -413,6 +447,12 @@ for p in people:
             bad(w, "no mesh (model) name")
         for f in ("mesh", "body"):
             m = p.get(f)
+            if m and m.startswith("Town/"):
+                # the residents generator's (blender/residents, imported by unreal/scripts/import_residents.sh): never in git
+                # (.gitignore Characters/Humans/Town/), so only the generator's naming is checked
+                if m != "Town/R_" + k:
+                    bad(w, "%s %r, the residents generator names it %r" % (f, m, "Town/R_" + k))
+                continue
             if m and humans and "unreal/Lyudmilovsk/Content/Characters/Humans/%s/SK_%s.uasset" % (m, m.split("/")[-1]) not in humans:
                 (bad if f == "mesh" else note)(w, "%s %s: no /Game/Characters/Humans/%s/SK_%s" % (f, m, m, m.split("/")[-1]))
 for k in looks:
@@ -515,7 +555,8 @@ for f in fest:
         if v and v not in venue_ok:
             bad(w, "phase %s: venue %r is no spot kind or id of the plan" % (ph["id"], v))
         a, b = ph["hours"]
-        if not (0 <= a < b <= 48):
+        # below 0: the evening before the day (an "eve" phase, LyudFestival.cpp A.Rel < 0)
+        if not (-24 <= a < b <= 48) or (a < 0 and ph["id"] != "eve"):
             bad(w, "phase %s hours %s" % (ph["id"], ph["hours"]))
         if not 0 <= ph.get("pull", 1) <= 2:
             bad(w, "phase %s pull %s" % (ph["id"], ph.get("pull")))
@@ -538,12 +579,39 @@ fest_phases = {"%s.%s" % (f["id"], ph["id"]) for f in fest for ph in f["program"
 # LyudFestival.cpp sends festival_watch with the show and with <festival>.<show>, festival_visit with both the id and id.phase
 fest_shows = {sh for f in fest for ph in f["program"] for sh in ph.get("show", [])}
 fest_shows |= {"%s.%s" % (f["id"], sh) for f in fest for ph in f["program"] for sh in ph.get("show", [])}
+# what a talk sends (ULyudQuests::Notify "talk"): the story people's and the ship's, NpcDialogue.cpp StartTalk with the
+# dialogue's [section] (the body's SK_<name> without SK_, ANpcTalkDirector; PeopleLife's TalkId: the body or talk_as);
+# the townsfolk's, LyudFriendsTalk.cpp with the person's key. LyudQuests TargetMatches: equal, or a prefix before "*".
+with open(os.path.join(CONTENT, "Dialogue", "npc_dialogue.txt"), encoding="utf-8") as f:
+    dialogue_sections = {m.group(1).strip() for m in re.finditer(r"^\s*\[([^\]]+)\]\s*$", f.read(), re.M)}
+talk_ids = dialogue_sections | set(person_ids) | ship_bodies
+
+
+def talk_target_ok(t):
+    if not t:
+        return False
+    if t.endswith("*"):
+        return any(i.startswith(t[:-1]) for i in talk_ids)
+    return t in talk_ids
+
+
 for q in quests:
     w = "quest %s" % q["id"]
     need_key(w, "quest.%s.title" % q["id"])
+    so = q.get("start_on") or {}
+    if so.get("event") == "talk" and not talk_target_ok(so.get("target")):
+        bad(w, "start_on talk target %r is nobody (no person key, no [section] of Dialogue/npc_dialogue.txt)" % so.get("target"))
     need_key(w, "quest.%s.desc" % q["id"])
     dups(w + " stages", [s["id"] for s in q["stages"]])
-    dups(w + " objectives", [o["id"] for s in q["stages"] for o in s["objectives"]])
+    # an objective's id names its line (quest.<q>.<obj>.obj; progress counts by stage and index, LyudQuests Counts): one id
+    # in one stage once, and again in a later stage only for the same condition (a "have" carried on: the same line)
+    obj_seen = {}
+    for s in q["stages"]:
+        dups(w + " stage %s objectives" % s["id"], [o["id"] for o in s["objectives"]])
+        for o in s["objectives"]:
+            cond = (o["event"], o.get("target"), o.get("need"))
+            if obj_seen.setdefault(o["id"], cond) != cond:
+                bad(w, "objective id %r names two conditions %s and %s (one line for both)" % (o["id"], obj_seen[o["id"]], cond))
     for s in q["stages"]:
         need_key(w, "quest.%s.%s.log" % (q["id"], s["id"]))
         for o in s["objectives"]:
@@ -551,8 +619,8 @@ for q in quests:
             ev, t = o["event"], o.get("target")
             if ev == "reach" and t not in map_ids:
                 bad(w, "reach target %r is no map.json place" % t)
-            elif ev == "talk" and t not in person_ids and t not in ship_bodies:
-                bad(w, "talk target %r is nobody" % t)
+            elif ev == "talk" and not talk_target_ok(t):
+                bad(w, "talk target %r is nobody (no person key, no [section] of Dialogue/npc_dialogue.txt)" % t)
             elif ev in ("get", "have", "use", "wear") and t:
                 if t.endswith("*"):
                     if not any(i.startswith(t[:-1]) for i in items):
