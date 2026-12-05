@@ -2283,7 +2283,8 @@ void UPeopleLifeSubsystem::UpdateManners(float DeltaTime)
 		LP::FHeroNow Hero;
 		if (const APawn* Pawn = UGameplayStatics::GetPlayerPawn(World, 0))
 		{
-			Hero.bThere = !Pawn->IsHidden();
+			// (a bird the player flies is not the boy: nobody minds it as they mind him)
+			Hero.bThere = !Pawn->IsHidden() && Pawn->IsA<AHeroCharacter>();
 			FVector Feet = Pawn->GetActorLocation();
 			if (const ACharacter* Ch = Cast<ACharacter>(Pawn))
 			{

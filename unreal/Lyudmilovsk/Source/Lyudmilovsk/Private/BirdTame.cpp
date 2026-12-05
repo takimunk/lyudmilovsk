@@ -998,6 +998,12 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 	{
 		// flying as the bird (or sitting at the computer): the hero's hand waits as it was
 		UpdateHud(nullptr);
+		// (but a word said to the hero does not stay on the screen: its countdown below is skipped here)
+		if (SayLeft > 0.f)
+		{
+			SayLeft = 0.f;
+			if (ULyudInventoryUI* SayUI = ULyudInventoryUI::Get(this)) { SayUI->SetPrompt(this, FText::GetEmpty()); }
+		}
 		return;
 	}
 	if (Phase == EPhase::Bird)

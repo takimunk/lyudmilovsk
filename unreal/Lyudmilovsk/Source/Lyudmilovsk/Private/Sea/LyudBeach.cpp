@@ -616,6 +616,12 @@ void ULyudBeach::Tick(float DeltaTime)
 	ALyudSea* Sea = SeaActor.Get();
 	if (!Hero || !Sea || !Sea->IsDepthReady())
 	{
+		// a bird is flown off the sand: the beach's line ("throw", "pick up") does not stay on the screen
+		if (!LastPrompt.IsEmpty())
+		{
+			LastPrompt = FText::GetEmpty();
+			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this)) { UI->SetPrompt(this, FText::GetEmpty()); }
+		}
 		return;
 	}
 	if (SayLeft > 0.f && (SayLeft -= DeltaTime) <= 0.f && Hud.IsValid())

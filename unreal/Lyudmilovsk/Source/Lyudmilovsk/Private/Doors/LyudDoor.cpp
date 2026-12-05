@@ -4,6 +4,7 @@
 #include "CharacterStandard.h"
 #include "City/LyudBenchSit.h"
 #include "City/LyudCityThings.h"
+#include "Birds/BirdFlightSubsystem.h"
 #include "HeroCharacter.h"
 #include "World/LyudLadder.h"
 #include "Components/CapsuleComponent.h"
@@ -67,6 +68,18 @@ namespace
 			}
 		}
 		return 35.f;
+	}
+
+	/** The player's body in a doorway: the pawn, but while the player flies as a bird the hero, who stands where he was
+	 *  left (a door must not close through him; the small bird slips by either way). */
+	const APawn* DoorPlayerBody(const UObject* Ctx)
+	{
+		const UBirdFlightSubsystem* Flight = UBirdFlightSubsystem::Get(Ctx);
+		if (Flight && Flight->GetBird() && Flight->GetHero())
+		{
+			return Flight->GetHero();
+		}
+		return UGameplayStatics::GetPlayerPawn(Ctx, 0);
 	}
 
 	/** Is the hero on his feet and free, so that E may go to a door? Not under a screen, the menu or a reach (CanOpen); not
@@ -829,7 +842,7 @@ bool ULyudDoorSubsystem::PlayerInteract()
 
 void ULyudDoorSubsystem::GetBodies(TArray<TPair<FVector, float>>& Out) const
 {
-	if (const APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0))
+	if (const APawn* Player = DoorPlayerBody(this))
 	{
 		Out.Add({ Player->GetActorLocation(), BodyRadius(Player) });
 	}
@@ -845,7 +858,7 @@ void ULyudDoorSubsystem::GetBodies(TArray<TPair<FVector, float>>& Out) const
 
 bool ULyudDoorSubsystem::AnyBody(TFunctionRef<bool(const FVector& At, float Radius)> Visit) const
 {
-	if (const APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0))
+	if (const APawn* Player = DoorPlayerBody(this))
 	{
 		if (Visit(Player->GetActorLocation(), BodyRadius(Player)))
 		{

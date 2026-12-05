@@ -1146,7 +1146,8 @@ void ULyudHeroRoom::TickAway()
 	}
 	const APlayerController* PC = LyudHomeImpl::Player(GetWorld());
 	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
-	if (!Pawn)
+	// flying as a bird the boy stands where he was left: the bird's place says nothing of whether he is in or out
+	if (!Pawn || !Pawn->IsA<AHeroCharacter>())
 	{
 		return;
 	}

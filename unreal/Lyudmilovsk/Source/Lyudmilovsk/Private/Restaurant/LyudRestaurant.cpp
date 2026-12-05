@@ -1227,7 +1227,7 @@ void ALyudRestaurant::UpdateState()
 	// locked a couple of game minutes after everything holds (the last guests and the staff off shift walk out first), never with
 	// anybody of the life still in the hall
 	const bool bReady = !bOpen && !IsHeroInside() && Props.Num() == 0 && Waiter == EWaiter::Off && !CookBody;
-	if (bReady && !bLockReady)
+	if (bReady && (!bLockReady || Now < LockReadySince))     // (the clock set back: counted again from now, not hours ahead)
 	{
 		LockReadySince = Now;
 	}
@@ -1877,6 +1877,7 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	APlayerController* PC = LyudRest::Controller(World);
 	if (!H || !PC)
 	{
+		SetPrompt(FString());       // a bird is flown: "sit" / "stand up" does not stay on the screen
 		return;
 	}
 	// the seat let go of him another way (Space, a step)

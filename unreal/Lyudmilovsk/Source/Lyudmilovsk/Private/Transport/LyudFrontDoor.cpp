@@ -529,6 +529,12 @@ void ULyudFrontDoor::Tick(float DeltaTime)
 	AHeroCharacter* Hero = World ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;
 	if (!Hero || !EnsureOwners())
 	{
+		// a bird is flown: the "give it back" line does not stay on the screen (nor its E armed for when he is back)
+		if (OfferPid >= 0)
+		{
+			OfferPid = OfferIndex = -1;
+			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this)) { UI->SetPrompt(this, FText::GetEmpty()); }
+		}
 		return;
 	}
 	const int32 Now = Today();

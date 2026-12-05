@@ -1381,7 +1381,8 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 	// "[E] pick up the apple" while one lies in reach and in view
 	if (!GroundFruit.IsEmpty() || bPickPrompt)
 	{
-		const bool bAimed = bAllowPick && !GetSpecies().FruitItem.IsNone() && AimedFruit() != nullptr;
+		// (only the hero picks: a bird the player has become gets no "pick up" line it cannot use)
+		const bool bAimed = bAllowPick && !GetSpecies().FruitItem.IsNone() && UHeroReachComponent::GetForPlayer(this) && AimedFruit() != nullptr;
 		if (bAimed != bPickPrompt)
 		{
 			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))

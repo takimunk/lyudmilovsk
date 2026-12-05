@@ -282,6 +282,8 @@ void UHeroBikeComponent::UpdateKeys()
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld());
 	if (!PC)
 	{
+		// the player left the hero (flies as a bird): the bike line must not stay up
+		if (UI) { UI->SetPrompt(this, FText::GetEmpty()); }
 		return;
 	}
 	const bool bFree = !PC->IsMoveInputIgnored() && !(UI && UI->IsOpen());

@@ -15,6 +15,7 @@
 #include "LevelSequencePlayer.h"
 #include "MovieSceneSequencePlaybackSettings.h"
 #include "World/LyudPrefetch.h"
+#include "Birds/BirdFlightSubsystem.h"
 
 AHeroSeat::AHeroSeat()
 {
@@ -93,7 +94,8 @@ void AHeroSeat::Tick(float DeltaSeconds)
 	// Polling the trigger box is robust against teleports and missed overlap events.
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
-	bInRange = Pawn && Trigger->Bounds.GetBox().IsInside(Pawn->GetActorLocation());
+	// a bird flying through the box is not the hero: no sit offer (and the prompt clears)
+	bInRange = Pawn && !UBirdFlightSubsystem::IsBird(this) && Trigger->Bounds.GetBox().IsInside(Pawn->GetActorLocation());
 	// the prompt line the other interactables use (it goes under the game screen and the menu)
 	const bool bPrompt = bInRange && !bSitting;
 	if (bPrompt || bPromptShown)
