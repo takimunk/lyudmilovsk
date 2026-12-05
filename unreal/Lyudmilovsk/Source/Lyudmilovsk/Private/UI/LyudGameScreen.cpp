@@ -233,7 +233,9 @@ void ULyudGameScreen::Open(ELyudScreenTab InTab)
 	// the diary opens as pages without the book in the hand, or the two fought over the hand frame by frame (the fork left
 	// hanging in the air or the book held by nothing)
 	const ULyudBiteSubsystem* Meal = ULyudBiteSubsystem::Get(World);
-	bWithBook = Hero && !Hero->IsHidden() && !(Meal && Meal->IsEating());
+	// (and with the hands on a bicycle's bars, a ladder's rungs or in the water: those arm poses come after the hold, the book
+	// floated in front of a hand that stayed on the bar)
+	bWithBook = Hero && !Hero->IsHidden() && !Hero->IsHandTaken() && !(Meal && Meal->IsEating());
 	if (bWithBook)
 	{
 		if (!Book)
