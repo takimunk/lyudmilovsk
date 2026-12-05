@@ -12,7 +12,7 @@ page (F10 → Settings → Graphics). A level means the same thing everywhere: t
 | checks and measurements | `tools/check_scalability.py`, `tools/bench_gfx.sh`, `tools/bench.sh` |
 
 The settings are stored in `GameUserSettings.ini`, section `[Lyudmilovsk.Graphics]`: `Levels` (ten groups in the
-page's order), `Auto`, `Resolution`, `FrameLimit`, `VSync`, `PowerSaving`, `DetectedGpu`. The game's own window (not
+page's order), `Auto`, `Resolution`, `FrameLimit`, `VSync`, `PowerSaving`, `MotionBlur`, `Brightness`, `FieldOfView`, `DetectedGpu`. The game's own window (not
 the editor's Play) also keeps the engine's `UGameUserSettings` in step: levels, VSync, frame limit and window mode.
 
 ## The page
@@ -26,6 +26,18 @@ the editor's Play) also keeps the engine's `UGameUserSettings` in step: levels, 
   the game's own window on desktops; the editor's Play has the editor's.
 - **Power saving** (on by default): 30 fps while the menu is open over the paused world, 10 fps while the game's
   window is in the background or minimized (`lyud.Gfx.MenuFps`, `lyud.Gfx.BackgroundFps`).
+- **Motion blur** (on by default): off sets `r.MotionBlur.Amount` 0 by code over `DefaultEngine.ini`'s 0.15, and the
+  engine skips the pass. Turning it on gives the ini's value back. For players who get motion sick, and a little
+  GPU time.
+- **Brightness**: -4 .. +4 around Default. Each step adds 0.1 to the engine's display gamma (`UEngine::DisplayGamma`,
+  the same value the `gamma` console command sets; 2.2 by default, so 1.8 .. 2.6). A higher gamma lifts the darks most:
+  for night scenes on dim laptop screens. It also touches the menu and the HUD if the engine's Slate renderer applies
+  the display gamma (not checked).
+- **Field of view**: the hero's horizontal angle, 75 .. 110 degrees (90 by default, the hero's `Fov`). Looking down
+  still widens it by `FovLookDownExtra`; binoculars and the camera zoom from it. Only in runs someone watches:
+  tests and the benchmark keep 90. A wider view draws more of the world.
+- Below the groups, a note appears when a Plants change has moved `lyud.Forest.Variants` away from what this world's
+  forests were laid out with: that part waits for the next start.
 - **Details**: each of the ten groups on its own (View distance, Shadows, Global illumination, Reflections, Plants,
   Sky/sea/effects, Post process, Textures, Shading, Anti-aliasing). A press past either end changes nothing (Auto
   stays).
@@ -93,6 +105,21 @@ iPhone 8 .. 11 High, the first iPhone SE Low; Android goes by its GPU (Low .. Ep
 the project raised for desktops: no shadows, AO or screen-space reflections at Low, Low's small texture mips, the
 engine's material quality and detail mode and light shafts (on iOS at Epic only), and the phone's own sea at every
 level.
+What the project sets for phones (docs/platforms.md has the full list and what is untested):
+
+- **The mobile renderer** on both, not the desktop renderer on iOS (`bSupportsMetalMRT=False`). It has no Lumen, no
+  virtual shadow maps and no distance field AO, so `r.DynamicGlobalIlluminationMethod`, `r.ReflectionMethod`,
+  `r.Shadow.Virtual.Enable` and the Lumen lines of the levels do nothing there. A phone's Low is the engine's phone
+  Low with the game's own knobs (birds, people, forests, grass at Low's values): the two files above already take
+  back every desktop-only raise at Low (shadows, AO, SSR, texture mips, material quality, detail, the sea).
+- Android: Vulkan only (no OpenGL ES), arm64, ASTC textures only. iOS: Metal, ASTC (the engine's only iOS format).
+- `Config/DefaultDeviceProfiles.ini`: a texture streaming pool of 800 MB on iOS, and 500 MB on Android (250 / 400 /
+  700 on `Android_Low` / `_Mid` / `_High`). The desktops keep the engine's 1000 MB. A device profile of the engine's
+  that names its own pool wins over these.
+- Nothing above makes the world fit: it holds ~17 GB on a Mac even at Low, and a phone has 4-12 GB. The game's own
+  knobs at a phone's Epic are the desktop's Epic (48 townsfolk bodies, 3 forest seeds per species). Phones need
+  their own lower values per device profile once one can be measured.
+
 Auto on a phone takes the device profile's level for each group (its `sg.*` values), without the desktops' memory
 cap, and Auto resolution there is the device profile's (`r.MobileContentScaleFactor`); only a fixed share on the page
 changes it. `tools/check_scalability.py --platform IOS` (or `Android`) checks a phone's levels. Nothing of it has run
@@ -142,7 +169,8 @@ it only while it wants less than the level's and gives it back to the scalabilit
   resolution set there is stored without making them the player's), and still gets Auto resolution and the 60 fps
   limit. When Play
   stops the editor gets its levels and VSync back, and the resolution, TSR history and frame cap go back to the
-  editor's own values with their own priorities (`IConsoleVariable::Unset`).
+  editor's own values with their own priorities (`IConsoleVariable::Unset`). The same goes for motion blur and the
+  display gamma (brightness).
 - **Offscreen and unattended runs** (`-RenderOffscreen`, `-unattended`, a fixed time step, commandlets): at the first
   world's start they go to the default levels (the device profile's, Epic where it sets none) and drop a frame limit
   the engine took from `GameUserSettings.ini`. The engine applies that file's `[ScalabilityGroups]` and frame limit
@@ -186,7 +214,7 @@ Only Macs have run the game; this is what keeps other machines starting (Default
 
 | platform | shaders cooked | a GPU without the first |
 |---|---|---|
-| Windows | DX12 SM6; D3D11 SM5 | the engine starts D3D11 (or `-dx11` on the command line); SM5 runs without Nanite and virtual shadow maps where the driver lacks 64-bit atomics: the meshes' fallbacks and ordinary shadow maps |
+| Windows | DX12 SM6; D3D11 SM5 | expected: the engine starts D3D11 (not verified: players of other UE5 games with DX12 GPUs that lack SM6, such as some Intel UHD, report the "SM6 shader format not supported" error and no fallback; `-dx11` on the command line always works); SM5 runs without Nanite and virtual shadow maps where the driver lacks 64-bit atomics: the meshes' fallbacks and ordinary shadow maps |
 | Linux | Vulkan SM6, Vulkan SM5 | Vulkan SM5 (`-sm5` forces it). Until 2026-12-04 SM6 only: no shaders for an older GPU or Mesa, no start |
 | Mac | Metal SM6 | none: a Mac whose GPU lacks Metal SM6 (older Intel Macs) does not start; left so, the game is made for Apple silicon |
 
@@ -207,6 +235,9 @@ before any game code, so on such a machine add `-dx11` (Windows) or `-sm5` (Linu
 | `lyud.Gfx.Group <group> <0..4>` | one group: `view_distance shadow gi reflection foliage effects post_process texture shading anti_aliasing` |
 | `lyud.Gfx.Resolution 0` / `30..100` | Auto or a fixed share |
 | `lyud.Gfx.FrameLimit <fps>` | 0 is none |
+| `lyud.Gfx.MotionBlur 0` / `1` | motion blur off or on |
+| `lyud.Gfx.Brightness -4..4` | brightness (display gamma 2.2 + 0.1 a step) |
+| `lyud.Gfx.Fov 0` / `60..120` | the hero's field of view; 0 is the hero's own (90) |
 | `lyud.Gfx.MenuFps`, `lyud.Gfx.BackgroundFps` | the power-saving caps (30, 10) |
 | `lyud.Gfx.Governor` | the power-saving caps: 1 on, 0 off, -1 only in a window someone watches |
 | `lyud.Gfx.AutoResolution.RefHeight`, `lyud.Gfx.AutoTSRHistory`, `lyud.Gfx.RefreshInstances`, `.PerFrame` | see above |
