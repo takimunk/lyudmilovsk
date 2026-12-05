@@ -452,6 +452,31 @@ FVector ABirdActor::GetBoneWorld(FName Bone) const
 	return Body && Body->GetBoneIndex(Bone) != INDEX_NONE ? Body->GetBoneLocation(Bone) : FVector::ZeroVector;
 }
 
+bool ABirdActor::GetBillHold(FVector& OutAt, FVector& OutAlong) const
+{
+	static const FName BeakName(TEXT("beak")), JawName(TEXT("jaw")), HeadName(TEXT("head"));
+	if (!Body)
+	{
+		return false;
+	}
+	const FVector Head = GetBoneWorld(HeadName);
+	if (Body->DoesSocketExist(BeakName) && Body->GetBoneIndex(BeakName) == INDEX_NONE)
+	{
+		const FTransform T = Body->GetSocketTransform(BeakName);
+		OutAt = T.GetLocation();
+		OutAlong = !Head.IsZero() ? (OutAt - Head).GetSafeNormal() : T.GetUnitAxis(EAxis::X);
+		return true;
+	}
+	const FVector Jaw = GetBoneWorld(JawName);
+	if (Jaw.IsZero() || Head.IsZero())
+	{
+		return false;
+	}
+	OutAlong = (Jaw - Head).GetSafeNormal();
+	OutAt = Jaw + OutAlong * (Data.LengthCm * 0.07f * (float)Body->GetComponentScale().X);
+	return true;
+}
+
 void ABirdActor::SetViewSweep(float SweepDeg, float DroopRad)
 {
 	ViewSweepDeg = SweepDeg;

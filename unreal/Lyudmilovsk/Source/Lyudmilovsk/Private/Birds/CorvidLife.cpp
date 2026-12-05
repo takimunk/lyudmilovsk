@@ -690,6 +690,7 @@ void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
 		A.Reset();
 	}
 	const UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this);
+	const float Dt = FMath::Clamp(GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f, 0.f, 0.25f);
 	for (const FItem& It : C->Items)
 	{
 		if (It.State != EItemState::Ground && It.State != EItemState::Carried && It.State != EItemState::Falling)
@@ -703,23 +704,20 @@ void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
 		}
 		FRotator R(0.f, FMath::RadiansToDegrees(It.Yaw), 0.f);
 		FVector Scale = PlaceholderScale[(int32)It.Kind];
+		bool bOnBody = false;
 		if (It.State == EItemState::Carried && It.Holder >= 0 && Birds)
 		{
-			// in the bill of a near body: just past the jaw bone, along the bill
+			// in the bill of a near body: on its beak socket (just past the jaw bone without one), along the bill
 			FBirdLifeInfo Info;
 			if (Birds->GetBird(It.Holder, Info))
 			{
 				if (const ABirdActor* Body = Cast<ABirdActor>(Info.Actor))
 				{
-					static const FName JawName(TEXT("jaw")), HeadName(TEXT("head"));
-					const FVector Jaw = Body->GetBoneWorld(JawName);
-					const FVector Head = Body->GetBoneWorld(HeadName);
-					if (!Jaw.IsZero() && !Head.IsZero())
+					FVector Bill;
+					if (Body->GetBillHold(P, Bill))
 					{
-						const FVector Bill = (Jaw - Head).GetSafeNormal();
-						const float Len = SpeciesTable()[World.Birds[It.Holder].Species].Length * 100.f;
-						P = Jaw + Bill * (Len * 0.07f);
 						R = Bill.Rotation() + FRotator(0.f, 90.f, 0.f);    // held across the bill
+						bOnBody = true;
 					}
 				}
 			}
@@ -727,6 +725,43 @@ void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
 		else if (It.State == EItemState::Falling)
 		{
 			R.Pitch = (float)FMath::Fmod(World.Time * 400.0 + It.Id * 37, 360.0);    // tumbling down
+		}
+		// let go (put down, dropped), picked up, or its bird's body coming or going: drawn on from where it was and eased
+		// to where its life has it (it jumped from the bill to the ground under the bird's breast or to where its life
+		// holds it ahead of the body, and turned flat in one frame)
+		FShown* Sh = Shown.Find(It.Id);
+		if (Sh && Sh->Frame + 2 < GFrameCounter)
+		{
+			Shown.Remove(It.Id);       // not drawn for a while (out of range, or a new item under an old number)
+			Sh = nullptr;
+		}
+		if (Sh || It.State == EItemState::Carried)
+		{
+			const FQuat Q = R.Quaternion();
+			if (!Sh)
+			{
+				Sh = &Shown.Add(It.Id, FShown{ P, Q, FVector::ZeroVector, FQuat::Identity, (uint8)It.State, bOnBody, GFrameCounter });
+			}
+			else if (Sh->State != (uint8)It.State || Sh->bOnBody != bOnBody)
+			{
+				Sh->Off = Sh->At - P;
+				Sh->RotOff = Sh->Rot * Q.Inverse();
+				Sh->State = (uint8)It.State;
+				Sh->bOnBody = bOnBody;
+			}
+			const float Ease = FMath::Exp(-Dt * 10.f);
+			Sh->Off *= Ease;
+			Sh->RotOff = FQuat::Slerp(FQuat::Identity, Sh->RotOff, Ease);
+			P += Sh->Off;
+			const FQuat Shown_ = Sh->RotOff * Q;
+			R = Shown_.Rotator();
+			Sh->At = P;
+			Sh->Rot = Shown_;
+			Sh->Frame = GFrameCounter;
+			if (It.State != EItemState::Carried && Sh->Off.SizeSquared() < 0.01 && Sh->RotOff.AngularDistance(FQuat::Identity) < 0.01f)
+			{
+				Shown.Remove(It.Id);   // settled where its life has it
+			}
 		}
 		if (It.Kind == EItem::FeedPile || It.Kind == EItem::Fish)
 		{
@@ -737,6 +772,16 @@ void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
 			Scale *= 0.35f;          // a beakful
 		}
 		Xf[(int32)It.Kind].Add(FTransform(R, P, Scale));
+	}
+	if (Shown.Num() > 32)
+	{
+		for (auto It = Shown.CreateIterator(); It; ++It)
+		{
+			if (It.Value().Frame + 2 < GFrameCounter)
+			{
+				It.RemoveCurrent();    // items gone from its life
+			}
+		}
 	}
 	static const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 	int32 Drawn = 0;

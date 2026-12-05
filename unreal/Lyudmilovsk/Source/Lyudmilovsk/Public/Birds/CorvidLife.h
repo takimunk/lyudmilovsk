@@ -118,4 +118,8 @@ private:
 	TArray<TArray<FTransform>> Last;
 	/** Placeholder scale per kind when the item mesh isn't imported (an engine sphere of that size). */
 	TArray<FVector> PlaceholderScale;
+	/** Per item that is or was just carried: where it was drawn, how it is offset from where its life has it now (eased
+	 *  away), and what it was drawn from, so a release, a pick-up or a body taking over the bird is not a jump. */
+	struct FShown { FVector At; FQuat Rot; FVector Off; FQuat RotOff; uint8 State; bool bOnBody; uint64 Frame; };
+	TMap<int32, FShown> Shown;
 };

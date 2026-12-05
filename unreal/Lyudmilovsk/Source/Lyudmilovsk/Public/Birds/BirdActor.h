@@ -132,6 +132,10 @@ public:
 	/** Where a foot bone is now (world), e.g. "toes_L", "toetip_R"; zero if there is no such bone. */
 	FVector GetBoneWorld(FName Bone) const;
 
+	/** Where something held in the bill sits (world) and the way the bill points: the mesh's "beak" socket if it has one,
+	 *  else just past the jaw bone along head-to-jaw. False without the bones. */
+	bool GetBillHold(FVector& OutAt, FVector& OutAlong) const;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Bird")
 	float ViewSweepDeg = 45.f;
 
