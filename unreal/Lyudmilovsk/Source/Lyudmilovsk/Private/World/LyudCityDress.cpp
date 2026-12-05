@@ -308,7 +308,19 @@ void ULyudCityDress::OnLifeEvent(int32 PersonId, FName Event, int32 Other)
 		return;
 	}
 	const LyudPeople::FPerson& P = S->People[PersonId];
-	auto ActName = [S](int32 A) { return A >= 0 && A < (int32)S->Activities.size() ? FName(UTF8_TO_TCHAR(S->Activities[A].Id.c_str())) : NAME_None; };
+	// the activities' names made once per life (not an FName from UTF-8 at every arrival and leaving)
+	static const LyudPeople::FWorld* NamesOf = nullptr;
+	static TArray<FName> ActNames;
+	if (NamesOf != S || ActNames.Num() != (int32)S->Activities.size())
+	{
+		NamesOf = S;
+		ActNames.Reset((int32)S->Activities.size());
+		for (const auto& Ac : S->Activities)
+		{
+			ActNames.Add(FName(UTF8_TO_TCHAR(Ac.Id.c_str())));
+		}
+	}
+	auto ActName = [](int32 A) { return ActNames.IsValidIndex(A) ? ActNames[A] : NAME_None; };
 	if (Event == NArrive)
 	{
 		// where they are now, for when they leave (by then the life may have moved them on within the same step)

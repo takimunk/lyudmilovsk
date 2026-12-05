@@ -574,8 +574,9 @@ void UAnimalLifeSubsystem::Tick(float DeltaTime)
 void UAnimalLifeSubsystem::DispatchEvents()
 {
 	FWorld& S = *Sim;
-	const std::vector<LyudAnimals::FEvent> Events = S.Events;
-	S.Events.clear();
+	// taken out of the sim (not copied each frame); any a handler adds meanwhile stay for the next frame
+	std::vector<LyudAnimals::FEvent> Events;
+	Events.swap(S.Events);
 	for (const LyudAnimals::FEvent& E : Events)
 	{
 		const FName Name(EventName(E.Kind));
@@ -587,6 +588,12 @@ void UAnimalLifeSubsystem::DispatchEvents()
 			}
 		}
 		OnAnimalEvent.Broadcast(E.Animal, Name);
+	}
+	// the buffer goes back to the sim to be filled again without a new allocation (unless handlers added events meanwhile)
+	if (Sim && &*Sim == &S && S.Events.empty())
+	{
+		Events.clear();
+		Events.swap(S.Events);
 	}
 }
 

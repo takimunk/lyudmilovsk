@@ -1523,6 +1523,8 @@ void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerControl
 		return;
 	}
 	const bool bCanAct = Shore.bOnSand;
+	const ULyudInventoryUI* KeysUI = ULyudInventoryUI::Get(this);
+	const bool bScreenUp = KeysUI && KeysUI->IsOpen();     // a page or a screen up: its keys, not the shore's
 	const float ToCastle = Book->bCastle ? FVector::Dist(Book->CastleAt, Shore.Feet) : 1.e9f;
 	const bool bAtCastle = Book->bCastle && ToCastle < LyudBeachImpl::CastleReachCm && Book->CastleWork < LyudBeach::CastleStages;
 
@@ -1548,7 +1550,7 @@ void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerControl
 			}
 		}
 	}
-	else if (bCanAct && Shore.bWaterAhead && !bFlying && Book->Stones.Num() > 0 && PC.WasInputKeyJustPressed(EKeys::G))
+	else if (bCanAct && !bScreenUp && Shore.bWaterAhead && !bFlying && Book->Stones.Num() > 0 && PC.WasInputKeyJustPressed(EKeys::G))
 	{
 		bSwinging = true;
 		SwingHeld = 0.f;
@@ -1567,7 +1569,7 @@ void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerControl
 		return;
 	}
 	// (E shared with the people about: not while one is being talked to)
-	if (bCanAct && ANpcTalkDirector::UsePressed(&PC))
+	if (bCanAct && !bScreenUp && ANpcTalkDirector::UsePressed(&PC))
 	{
 		if (NearFind >= 0)
 		{
