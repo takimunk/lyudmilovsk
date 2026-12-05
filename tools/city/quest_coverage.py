@@ -10,7 +10,9 @@ place of Content/UI/map.json. It is covered when a stage objective of Content/UI
 count: they send nobody anywhere) targets it:
 
 * do/win <act target>: a thing of the place runs an act with that target (a target found at more than WIDE places, such as
-  sitting or looking at a window, is "generic" and covers nothing: the quest does not send the player *there*);
+  sitting or looking at a window, is "generic" and covers nothing: the quest does not send the player *there*; unless all
+  those places are one building type, such as the six soda machines or the bus-stop kiosks: then the quest sends the
+  player to one of that kind, and covers them all);
 * visit <plot>;  reach/photo <map place>;  an objective's "place";
 * talk <person> / bring <item>@<person>: the person works there (a townsfolk duty place, P-SANATORIUM-DINING -> P-SANATORIUM,
   S-FRONT-W1-U14 -> W1-U14); not their home: they are talked to wherever they are met.
@@ -57,10 +59,11 @@ def main():
     quests = load("UI", "quests.json")["quests"]
     folk = load("PeopleData", "townsfolk.json")["people"]
 
-    names = {}
+    names, building = {}, {}
     for sec in ("plots", "promenade_units", "spots", "street_machines"):
         for p in plan.get(sec, []):
             names[p["id"]] = p.get("name_en") or p.get("kind", "")
+            building[p["id"]] = p.get("building") or p.get("variant")
     acts = inter["acts"]
     things_of = collections.defaultdict(list)
     for t in inter["things"]:
@@ -107,7 +110,8 @@ def main():
                             hits = set().union(*[v for k, v in target_places.items() if k.startswith(tgt[:-1])] or [set()])
                         else:
                             hits = target_places.get(tgt, set())
-                        if 0 < len(hits) <= WIDE:
+                        one_kind = len({building.get(pl) for pl in hits}) == 1 and building.get(next(iter(hits))) if hits else False
+                        if 0 < len(hits) <= WIDE or one_kind:
                             for pl in hits:
                                 cover(pl, how)
                     elif ev == "visit":

@@ -92,7 +92,11 @@ def claims():
         a = acts.get(aid)
         if not a or depth > 6:
             return None
-        return a.get("needs_staff") or (needs(a["like"], depth + 1) if a.get("like") else None)
+        # interiors.py merges `like` key by key, so an act's own "needs_staff" wins even when it is "" (no staff: the
+        # game reads the merged string, CityThingsModel.h ReadAct, and an empty one asks nobody on shift)
+        if "needs_staff" in a:
+            return a["needs_staff"] or None
+        return needs(a["like"], depth + 1) if a.get("like") else None
 
     units_by_variant = collections.defaultdict(list)
     for u in plan.get("promenade_units", []):
