@@ -1387,10 +1387,64 @@ void AProceduralPlant::UpdateTickRate()
 	}
 	// a herb pinned by a garden (SetGrowth) has nothing to do in its tick: seldom
 	const bool bPinnedHerb = PinnedGrowth >= 0.f && DevAge < 0.f && DevDay < 0.f && IsHerb();
-	const float Want = bPinnedHerb ? FMath::Max(UpdateInterval, 5.f) : (bEveryFrame ? 0.f : UpdateInterval);
+	float Want = bPinnedHerb ? FMath::Max(UpdateInterval, 5.f) : (bEveryFrame ? 0.f : UpdateInterval);
+	if (!bEveryFrame && !bPinnedHerb)
+	{
+		Want = FMath::Max(Want, IdleTickInterval());
+	}
 	if (PrimaryActorTick.TickInterval != Want)
 	{
 		PrimaryActorTick.UpdateTickIntervalAndCoolDown(Want);
+	}
+}
+
+float AProceduralPlant::IdleTickInterval() const
+{
+	// a time-lapse or a developer's date moves it on visibly from tick to tick: it keeps UpdateInterval
+	if ((bDemoGrowth && GetAge() < DemoTargetAge) || DemoDaysPerSecond != 0.f || DevAge >= 0.f || DevDay >= 0.f || bLitterDirty)
+	{
+		return 0.f;
+	}
+	// hidden (the town's plants while the town is not shown): nothing of it is seen, and SetActorHiddenInGame wakes it when it shows
+	if (IsHidden())
+	{
+		return 5.f;
+	}
+	const UWorld* World = GetWorld();
+	const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	if (!PC || !PC->PlayerCameraManager)
+	{
+		return 0.f;
+	}
+	const double Dist = FVector::Dist(PC->PlayerCameraManager->GetCameraLocation(), GetActorLocation());
+	if (IsHerb())
+	{
+		// a herb changes by the day (its mesh is rebuilt only when its state does): from 30 m on a check every 2 s is as good
+		return Dist > 3000.0 ? 2.f : 0.f;
+	}
+	if (!bShownSummary)
+	{
+		// drawn in full, or far and still waiting for its bake (taken over at the first tick it is ready): every UpdateInterval
+		return 0.f;
+	}
+	// drawn as its bake: a far tree's only change is the slow calendar, until the camera comes within SummaryDistance. It
+	// looks again before a camera at 30 m/s could have crossed the gap, at most every 2 s. The town's ~450 plants each
+	// ticked five times a second for that, nearly all of them far away.
+	if (bForceSummary || GetSpecies().bPreferBake)
+	{
+		return 2.f;
+	}
+	return FMath::Clamp((float)((Dist - SummaryDistance) / 3000.0), 0.f, 2.f);
+}
+
+void AProceduralPlant::SetActorHiddenInGame(bool bNewHidden)
+{
+	const bool bWasHidden = IsHidden();
+	Super::SetActorHiddenInGame(bNewHidden);
+	if (bWasHidden && !bNewHidden)
+	{
+		// shown again: back to its usual rate now, not after the rest of a hidden plant's long interval
+		UpdateTickRate();
 	}
 }
 
