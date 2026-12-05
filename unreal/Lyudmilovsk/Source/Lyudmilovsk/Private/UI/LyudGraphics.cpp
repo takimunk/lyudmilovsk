@@ -750,7 +750,7 @@ namespace LyudGraphics::Local
 	 */
 	void SyncGameSettingsLevels()
 	{
-		const FState& S = State();
+		const LyudGraphics::Local::FState& S = State();
 		if (UGameUserSettings* GS = GameSettings())
 		{
 			GS->SetViewDistanceQuality(S.Levels[static_cast<int32>(EGroup::ViewDistance)]);
@@ -1017,7 +1017,7 @@ namespace LyudGraphics
 	 */
 	int32 PickAutoLevels(FString* OutGpu, int32* OutMemoryGB)
 	{
-		FState& S = State();
+		LyudGraphics::Local::FState& S = State();
 		const int32 Level = DetectLevel(OutGpu, OutMemoryGB);
 #if PLATFORM_IOS || PLATFORM_ANDROID
 		DeviceProfileLevels(S.Levels, S.StartLevels);
@@ -1039,7 +1039,7 @@ namespace LyudGraphics
 			return;
 		}
 		bLevelsResolved = true;
-		FState& S = State();
+		LyudGraphics::Local::FState& S = State();
 		if (FParse::Param(FCommandLine::Get(), TEXT("LyudSafe")))
 		{
 			// safe mode for a machine the stored or detected levels crash or crawl on: Low everywhere (no Lumen, the fewest
@@ -1101,7 +1101,7 @@ namespace LyudGraphics
 			return;
 		}
 		ResolvePlayerLevels();
-		const FState& S = State();
+		const LyudGraphics::Local::FState& S = State();
 		if (!S.bStored)
 		{
 			return;
@@ -1134,7 +1134,7 @@ namespace LyudGraphics
 		// the stored levels, vsync and limit are the player's: offscreen tests, recordings and the benchmark (which share the
 		// checkout's GameUserSettings.ini with Play) start at the default levels; the benchmark sets its own
 		const bool bPlayer = Interactive();
-		FState& S = State();
+		LyudGraphics::Local::FState& S = State();
 		if (!bPlayer && !bWorldIsPIE)
 		{
 			StartUnwatched();
@@ -1178,7 +1178,7 @@ namespace LyudGraphics
 
 	int32 Preset()
 	{
-		const FState& S = State();
+		const LyudGraphics::Local::FState& S = State();
 		for (int32 I = 1; I < NumGroups; ++I)
 		{
 			if (S.Levels[I] != S.Levels[0])
@@ -1192,13 +1192,13 @@ namespace LyudGraphics
 	bool IsAuto()
 	{
 		// the editor's Play before anything is stored runs the editor's levels, not Auto's
-		const FState& S = State();
+		const LyudGraphics::Local::FState& S = State();
 		return S.bAuto && (S.bStored || !bWorldIsPIE);
 	}
 
 	void SetPreset(int32 Level)
 	{
-		FState& S = State();
+		LyudGraphics::Local::FState& S = State();
 		S.bAuto = false;
 		S.bStored = true;
 		SetAllLevels(Level);
@@ -1208,7 +1208,7 @@ namespace LyudGraphics
 
 	void SetAuto()
 	{
-		FState& S = State();
+		LyudGraphics::Local::FState& S = State();
 		S.bAuto = true;
 		FString Gpu;
 		PickAutoLevels(&Gpu, nullptr);
@@ -1228,7 +1228,7 @@ namespace LyudGraphics
 
 	void SetGroupLevel(EGroup Group, int32 Level)
 	{
-		FState& S = State();
+		LyudGraphics::Local::FState& S = State();
 		const int32 G = FMath::Clamp(static_cast<int32>(Group), 0, NumGroups - 1);
 		const int32 L = FMath::Clamp(Level, 0, NumLevels - 1);
 		// a press past either end of the range changes nothing (Auto stays, nothing is applied again)
@@ -1250,7 +1250,7 @@ namespace LyudGraphics
 
 	void SetResolution(int32 Percent)
 	{
-		FState& S = State();
+		LyudGraphics::Local::FState& S = State();
 		S.Resolution = Percent <= 0 ? 0 : FMath::Clamp(Percent, 30, 100);
 		Store();
 		UpdateScreenPercentage(true);
@@ -1335,7 +1335,7 @@ namespace LyudGraphics
 
 	EWindow WindowMode()
 	{
-		const FState& S = State();
+		const LyudGraphics::Local::FState& S = State();
 		EWindow Mode = EWindow::Borderless;
 		if (S.Window >= 0)
 		{
@@ -1476,7 +1476,7 @@ namespace LyudGraphics
 		{
 			return;
 		}
-		FState& S = State();
+		LyudGraphics::Local::FState& S = State();
 		S.Window = static_cast<int32>(Mode);
 		// the size picked carries over when the new mode offers it (1080p borderless -> 1080p exclusive), else the default
 		if (S.WindowSize.Y > 0 && !WindowSizes(Mode).Contains(S.WindowSize))
@@ -1496,7 +1496,7 @@ namespace LyudGraphics
 		{
 			return;
 		}
-		FState& S = State();
+		LyudGraphics::Local::FState& S = State();
 		if (S.Window < 0)
 		{
 			// the first pick stores the mode the engine runs now, so the two stay together
@@ -1582,7 +1582,7 @@ namespace LyudGraphics
 
 	FString Describe()
 	{
-		const FState& S = State();
+		const LyudGraphics::Local::FState& S = State();
 		TArray<FString> Levels;
 		for (int32 I = 0; I < NumGroups; ++I)
 		{

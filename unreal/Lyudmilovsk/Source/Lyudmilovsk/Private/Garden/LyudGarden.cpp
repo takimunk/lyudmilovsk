@@ -177,7 +177,7 @@ void ULyudGarden::Load()
 		return;
 	}
 	const LyudJson::FValue& SiteV = Root["site"];
-	SiteAt = V3(SiteV["ue"]);
+	SiteAt = LyudGardenImpl::V3(SiteV["ue"]);
 	SiteYaw = SiteV["yaw"].F();
 	SiteSize = FVector2D(SiteV["size"][(size_t)0].F(14.f), SiteV["size"][(size_t)1].F(26.f));
 	BedSize = FVector2D(Root["bed_size"][(size_t)0].F(1.2f), Root["bed_size"][(size_t)1].F(3.6f));
@@ -189,11 +189,11 @@ void ULyudGarden::Load()
 		FBedPlace P;
 		P.Id = LyudStr::Str(B["id"].S());
 		P.Keeper = LyudStr::Str(B["keeper"].S());
-		P.At = V3(B["ue"]);
+		P.At = LyudGardenImpl::V3(B["ue"]);
 		P.Yaw = B["yaw"].F();
 		for (const LyudJson::FValue& C : B["cells"].Items)
 		{
-			P.Cells.Add(V3(C));
+			P.Cells.Add(LyudGardenImpl::V3(C));
 		}
 		for (const LyudJson::FValue& C : B["crops"].Items)
 		{
@@ -207,12 +207,12 @@ void ULyudGarden::Load()
 	}
 	for (const LyudJson::FValue& P : Root["props"].Items)
 	{
-		Props.Add(LyudStr::Str(P["id"].S()), V3(P["ue"]));
+		Props.Add(LyudStr::Str(P["id"].S()), LyudGardenImpl::V3(P["ue"]));
 		PropYaw.Add(LyudStr::Str(P["id"].S()), P["yaw"].F());
 	}
 	const LyudJson::FValue& N = Root["neighbour"];
 	NeighbourKey = LyudStr::Str(N["person"].S());
-	NeighbourStand = V3(N["stand"]);
+	NeighbourStand = LyudGardenImpl::V3(N["stand"]);
 	NeighbourYaw = N["stand_yaw"].F();
 	NeighbourHours = FVector2D(N["hours"][(size_t)0].F(7.f), N["hours"][(size_t)1].F(10.5f));
 	static const TCHAR* const DayNames[] = { TEXT("mon"), TEXT("tue"), TEXT("wed"), TEXT("thu"), TEXT("fri"), TEXT("sat"), TEXT("sun") };
@@ -226,7 +226,7 @@ void ULyudGarden::Load()
 			}
 		}
 	}
-	MarketAt = V3(Root["market"]["ue"]);
+	MarketAt = LyudGardenImpl::V3(Root["market"]["ue"]);
 	MarketHours = FIntPoint(Root["market"]["hours"][(size_t)0].I(7), Root["market"]["hours"][(size_t)1].I(18));
 	for (const auto& KV : Root["sell"].Fields)
 	{
@@ -1357,7 +1357,7 @@ void ULyudGarden::OpenSow(int32 Cell)
 		{
 			const FName Item(*LyudStr::Str(K.Seed));
 			const int32 N = Inv->Count(Item);
-			if (N > 0 && SowItems.Num() < PageSize)
+			if (N > 0 && SowItems.Num() < LyudGardenImpl::PageSize)
 			{
 				SowItems.Add(Item);
 				Body += FString::Printf(TEXT("%d. %s (%d)\n"), SowItems.Num(), *ULyudInventory::ItemName(Item).ToString(), N);
@@ -1428,7 +1428,7 @@ void ULyudGarden::TickSow(APlayerController* PC)
 		return;
 	}
 	static const FKey Digits[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
-	for (int32 I = 0; I < SowItems.Num() && I < PageSize; ++I)
+	for (int32 I = 0; I < SowItems.Num() && I < LyudGardenImpl::PageSize; ++I)
 	{
 		if (!PC->WasInputKeyJustPressed(Digits[I]))
 		{

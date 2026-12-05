@@ -395,7 +395,7 @@ namespace
 PlantHerbs::FState PlantAlgae::State(const FPlantSpecies& S, uint32 Seed, float Age, float Day)
 {
 	const FPlantAlga& A = S.Herb.Alga;
-	FState St;
+	PlantHerbs::FState St;
 	const float D = Day - (PlantAlgaHash01(Seed, 0x5EA5u) * 2.f - 1.f) * S.PhenologyJitter;
 	St.Maturity = FMath::Clamp(1.f - FMath::Exp(-FMath::Max(Age, 0.f) / FMath::Max(S.Herb.MatureYears, 0.05f)), 0.05f, 1.f);
 	// the year: a cosine from the peak day to half a year off it
@@ -415,7 +415,7 @@ PlantHerbs::FState PlantAlgae::State(const FPlantSpecies& S, uint32 Seed, float 
 	return St;
 }
 
-void PlantAlgae::Build(const FPlantSpecies& S, uint32 Seed, const FState& St, FHerbGeometry& Out)
+void PlantAlgae::Build(const FPlantSpecies& S, uint32 Seed, const PlantHerbs::FState& St, FHerbGeometry& Out)
 {
 	const FPlantAlga& A = S.Herb.Alga;
 	FPlantAlgaCtx C{ S, A, Out, Seed, 100.f * S.Herb.Height * St.LeafScale * (0.35f + 0.65f * St.Maturity) * (0.8f + 0.4f * PlantAlgaHash01(Seed, 1)), St.Present, St.Bloom > 0.5f };

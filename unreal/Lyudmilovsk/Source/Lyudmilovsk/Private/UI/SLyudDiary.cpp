@@ -34,7 +34,6 @@
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 
-using namespace LyudDiary;
 
 namespace
 {
@@ -55,7 +54,7 @@ namespace
 
 	TSharedRef<STextBlock> Words(const FText& T, float Size, const FLinearColor& Color, bool bBold = false, bool bWrap = false)
 	{
-		return SNew(STextBlock).Text(T).Font(Hand(Size, bBold)).ColorAndOpacity(Color).AutoWrapText(bWrap);
+		return SNew(STextBlock).Text(T).Font(LyudDiary::Hand(Size, bBold)).ColorAndOpacity(Color).AutoWrapText(bWrap);
 	}
 
 	TSharedRef<STextBlock> DiaryKey(const TCHAR* K, float Size, const FLinearColor& Color, bool bBold = false, bool bWrap = false)
@@ -64,7 +63,7 @@ namespace
 	}
 
 	/** A word with a hand-drawn mark on it (a title underlined twice, a done task struck through). */
-	TSharedRef<SWidget> Marked(TSharedRef<SWidget> W, EMark Kind, const FLinearColor& Color, uint32 Seed, float Thickness = 2.2f)
+	TSharedRef<SWidget> Marked(TSharedRef<SWidget> W, LyudDiary::EMark Kind, const FLinearColor& Color, uint32 Seed, float Thickness = 2.2f)
 	{
 		return SNew(SOverlay)
 			+ SOverlay::Slot()[W]
@@ -75,7 +74,7 @@ namespace
 	{
 		return SNew(SBox).Padding(FMargin(0, 0, 0, 18)).HAlign(HAlign_Left)
 		[
-			Marked(Words(T, 50.f, Ink, true), EMark::DoubleUnderline, InkSoft, SeedOf(T.ToString()), 2.6f)
+			Marked(Words(T, 50.f, LyudDiary::Ink, true), LyudDiary::EMark::DoubleUnderline, LyudDiary::InkSoft, SeedOf(T.ToString()), 2.6f)
 		];
 	}
 
@@ -83,7 +82,7 @@ namespace
 	{
 		return SNew(SBox).Padding(FMargin(0, 10, 0, 8)).HAlign(HAlign_Left)
 		[
-			Marked(Words(T, 34.f, Pencil, true), EMark::Underline, PencilFaint, SeedOf(T.ToString()) + 3, 1.6f)
+			Marked(Words(T, 34.f, LyudDiary::Pencil, true), LyudDiary::EMark::Underline, LyudDiary::PencilFaint, SeedOf(T.ToString()) + 3, 1.6f)
 		];
 	}
 
@@ -91,16 +90,16 @@ namespace
 	TSharedRef<SWidget> Link(const FText& T, TFunction<void()> Do, uint32 Seed, float Size = 30.f, bool bWrap = false)
 	{
 		TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(bWrap ? VAlign_Top : VAlign_Center)[Words(FText::FromString(TEXT("→ ")), Size, InkSoft)];
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(bWrap ? VAlign_Top : VAlign_Center)[Words(FText::FromString(TEXT("→ ")), Size, LyudDiary::InkSoft)];
 		if (bWrap)
 		{
-			Row->AddSlot().FillWidth(1.f).VAlign(VAlign_Top)[Words(T, Size, Ink, true, true)];
+			Row->AddSlot().FillWidth(1.f).VAlign(VAlign_Top)[Words(T, Size, LyudDiary::Ink, true, true)];
 		}
 		else
 		{
-			Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[Words(T, Size, Ink, true)];
+			Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[Words(T, Size, LyudDiary::Ink, true)];
 		}
-		return SNew(SLyudInkButton).HoverMark(EMark::Underline).Seed(Seed)
+		return SNew(SLyudInkButton).HoverMark(LyudDiary::EMark::Underline).Seed(Seed)
 			.OnClicked_Lambda([Do]() { Do(); })
 			[
 				SNew(SBox).Padding(FMargin(4, 0))[Row]
@@ -110,7 +109,7 @@ namespace
 	/** A pencil sketch of an item; the coloured icon, pale, when it has no sketch yet. */
 	TSharedRef<SWidget> Sketch(ULyudInventoryUI* UI, FName Id, float Size)
 	{
-		const FSlateBrush* B = Id.IsNone() ? nullptr : SketchBrush(Id);
+		const FSlateBrush* B = Id.IsNone() ? nullptr : LyudDiary::SketchBrush(Id);
 		TSharedRef<SWidget> Img = B ? StaticCastSharedRef<SWidget>(SNew(SImage).Image(B))
 			: UI && !Id.IsNone() ? StaticCastSharedRef<SWidget>(SNew(SImage).Image(UI->IconBrush(Id)).ColorAndOpacity(FLinearColor(1.f, 0.96f, 0.88f, 0.85f)))
 			: StaticCastSharedRef<SWidget>(SNew(SSpacer));
@@ -135,14 +134,14 @@ namespace
 		return Box;
 	}
 
-	const TCHAR* SectionKey(ESection S)
+	const TCHAR* SectionKey(LyudDiary::ESection S)
 	{
 		switch (S)
 		{
-		case ESection::Things: return TEXT("ui.diary.things");
-		case ESection::Quests: return TEXT("ui.diary.quests");
-		case ESection::Diary: return TEXT("ui.diary.diary");
-		case ESection::Birds: return TEXT("ui.diary.birds");
+		case LyudDiary::ESection::Things: return TEXT("ui.diary.things");
+		case LyudDiary::ESection::Quests: return TEXT("ui.diary.quests");
+		case LyudDiary::ESection::Diary: return TEXT("ui.diary.diary");
+		case LyudDiary::ESection::Birds: return TEXT("ui.diary.birds");
 		default: return TEXT("ui.diary.map");
 		}
 	}
@@ -165,7 +164,7 @@ int32 SLyudInkMark::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 {
 	if (Show.Get(true))
 	{
-		DrawMark(Out, LayerId, G, Kind, FVector2D::ZeroVector, G.GetLocalSize(), Color * InWidgetStyle.GetColorAndOpacityTint(), Thickness, Seed);
+		LyudDiary::DrawMark(Out, LayerId, G, Kind, FVector2D::ZeroVector, G.GetLocalSize(), Color * InWidgetStyle.GetColorAndOpacityTint(), Thickness, Seed);
 	}
 	return LayerId + 1;
 }
@@ -190,20 +189,20 @@ int32 SLyudInkButton::OnPaint(const FPaintArgs& Args, const FGeometry& G, const 
 	const FLinearColor Tint = InWidgetStyle.GetColorAndOpacityTint();
 	// the highlighter goes under the words, a circle or a box over them
 	// and stays inside the button: its broad strokes would run onto the next row's words
-	if (bSelected && SelectedMark == EMark::Highlight)
+	if (bSelected && SelectedMark == LyudDiary::EMark::Highlight)
 	{
 		Out.PushClip(FSlateClippingZone(G.MakeChild(Size + FVector2D(16.f, 0.f), FSlateLayoutTransform(Pos - FVector2D(8.f, 0.f))).ToPaintGeometry()));
-		DrawMark(Out, LayerId, G, SelectedMark, Pos, Size, SelectedColor * Tint, 3.f, Seed);
+		LyudDiary::DrawMark(Out, LayerId, G, SelectedMark, Pos, Size, SelectedColor * Tint, 3.f, Seed);
 		Out.PopClip();
 	}
 	const int32 Top = SCompoundWidget::OnPaint(Args, G, MyCullingRect, Out, LayerId + 1, InWidgetStyle, bParentEnabled);
-	if (bSelected && SelectedMark != EMark::Highlight)
+	if (bSelected && SelectedMark != LyudDiary::EMark::Highlight)
 	{
-		DrawMark(Out, Top + 1, G, SelectedMark, Pos, Size, SelectedColor * Tint, 2.6f, Seed);
+		LyudDiary::DrawMark(Out, Top + 1, G, SelectedMark, Pos, Size, SelectedColor * Tint, 2.6f, Seed);
 	}
 	if (IsHovered() && !(bSelected && SelectedMark == HoverMark))
 	{
-		DrawMark(Out, Top + 1, G, HoverMark, Pos, Size, MarkColor * Tint * FLinearColor(1, 1, 1, bPressed ? 1.f : 0.75f), 2.f, Seed + 11);
+		LyudDiary::DrawMark(Out, Top + 1, G, HoverMark, Pos, Size, MarkColor * Tint * FLinearColor(1, 1, 1, bPressed ? 1.f : 0.75f), 2.f, Seed + 11);
 	}
 	return Top + 2;
 }
@@ -254,15 +253,15 @@ void SLyudDiarySpread::Construct(const FArguments& InArgs)
 	TSharedRef<SWidget> L = SNew(SSpacer), R = SNew(SSpacer);
 	switch (Spread.Section)
 	{
-	case ESection::Things:
+	case LyudDiary::ESection::Things:
 		L = ThingsLeft();
 		R = ThingsRight();
 		break;
-	case ESection::Quests:
+	case LyudDiary::ESection::Quests:
 		L = QuestsLeft();
 		R = QuestsRight();
 		break;
-	case ESection::Diary:
+	case LyudDiary::ESection::Diary:
 		if (Spread.Part >= State->DiarySpreads + State->DaySpreads + State->PeopleSpreads)
 		{
 			const int32 B = Spread.Part - State->DiarySpreads - State->DaySpreads - State->PeopleSpreads;
@@ -305,18 +304,18 @@ void SLyudDiarySpread::Construct(const FArguments& InArgs)
 			R = DiaryPage(Spread.Part * 2 + 1);
 		}
 		break;
-	case ESection::Birds:
+	case LyudDiary::ESection::Birds:
 		L = BirdsPage(Spread.Part * 2);
 		R = BirdsPage(Spread.Part * 2 + 1);
 		break;
 	default:
 		break;
 	}
-	if (Spread.Section == ESection::Map)
+	if (Spread.Section == LyudDiary::ESection::Map)
 	{
 		ChildSlot
 		[
-			SNew(SBox).WidthOverride(SpreadW).HeightOverride(PageH)
+			SNew(SBox).WidthOverride(LyudDiary::SpreadW).HeightOverride(LyudDiary::PageH)
 			[
 				SNew(SOverlay)
 				+ SOverlay::Slot()
@@ -332,7 +331,7 @@ void SLyudDiarySpread::Construct(const FArguments& InArgs)
 	}
 	ChildSlot
 	[
-		SNew(SBox).WidthOverride(SpreadW).HeightOverride(PageH)
+		SNew(SBox).WidthOverride(LyudDiary::SpreadW).HeightOverride(LyudDiary::PageH)
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()[Page(false, L)]
@@ -346,24 +345,24 @@ TSharedRef<SWidget> SLyudDiarySpread::Page(bool bRight, TSharedRef<SWidget> Cont
 	// the header: the date on the left page, the money on the right, in pencil; the page number at the foot
 	const ULyudInventory* Inv = Inventory.Get();
 	TSharedRef<SWidget> Head = bRight
-		? StaticCastSharedRef<SWidget>(Words(LyudText::Get(TEXT("ui.inventory.money"), { FStringFormatArg(Inv ? Inv->Rubles : 0) }), 28.f, Pencil))
-		: StaticCastSharedRef<SWidget>(SNew(STextBlock).Font(Hand(28.f)).ColorAndOpacity(Pencil)
+		? StaticCastSharedRef<SWidget>(Words(LyudText::Get(TEXT("ui.inventory.money"), { FStringFormatArg(Inv ? Inv->Rubles : 0) }), 28.f, LyudDiary::Pencil))
+		: StaticCastSharedRef<SWidget>(SNew(STextBlock).Font(LyudDiary::Hand(28.f)).ColorAndOpacity(LyudDiary::Pencil)
 			.Text(LyudUIText::DateTime(UGameCalendar::NowIn(Owner.IsValid() ? Owner->GetWorld() : nullptr))));
-	return SNew(SBox).WidthOverride(PageW).HeightOverride(PageH)
+	return SNew(SBox).WidthOverride(LyudDiary::PageW).HeightOverride(LyudDiary::PageH)
 	[
 		SNew(SOverlay)
-		+ SOverlay::Slot()[SNew(SImage).Image(PaperBrush(bRight))]
-		+ SOverlay::Slot().VAlign(VAlign_Top).HAlign(bRight ? HAlign_Right : HAlign_Left).Padding(FMargin(Margin + (bRight ? 0 : 24), 30, Margin + (bRight ? 24 : 0), 0))
+		+ SOverlay::Slot()[SNew(SImage).Image(LyudDiary::PaperBrush(bRight))]
+		+ SOverlay::Slot().VAlign(VAlign_Top).HAlign(bRight ? HAlign_Right : HAlign_Left).Padding(FMargin(LyudDiary::Margin + (bRight ? 0 : 24), 30, LyudDiary::Margin + (bRight ? 24 : 0), 0))
 		[
 			Head
 		]
-		+ SOverlay::Slot().Padding(FMargin(bRight ? Margin + 20 : Margin + 8, 96, bRight ? Margin + 8 : Margin + 20, 80))
+		+ SOverlay::Slot().Padding(FMargin(bRight ? LyudDiary::Margin + 20 : LyudDiary::Margin + 8, 96, bRight ? LyudDiary::Margin + 8 : LyudDiary::Margin + 20, 80))
 		[
 			Content
 		]
-		+ SOverlay::Slot().VAlign(VAlign_Bottom).HAlign(bRight ? HAlign_Right : HAlign_Left).Padding(FMargin(Margin, 0, Margin, 30))
+		+ SOverlay::Slot().VAlign(VAlign_Bottom).HAlign(bRight ? HAlign_Right : HAlign_Left).Padding(FMargin(LyudDiary::Margin, 0, LyudDiary::Margin, 30))
 		[
-			Words(FText::AsNumber(PageNumber + (bRight ? 1 : 0)), 26.f, PencilFaint)
+			Words(FText::AsNumber(PageNumber + (bRight ? 1 : 0)), 26.f, LyudDiary::PencilFaint)
 		]
 	];
 }
@@ -390,7 +389,7 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsLeft()
 	Box->AddSlot().AutoHeight()[Subtitle(LyudText::Get(TEXT("ui.diary.worn")))];
 
 	// what is worn: two columns of slots
-	TSharedRef<SWrapBox> Worn = SNew(SWrapBox).PreferredSize(PageW - 2 * Margin - 28).InnerSlotPadding(FVector2D(10.f, 6.f));
+	TSharedRef<SWrapBox> Worn = SNew(SWrapBox).PreferredSize(LyudDiary::PageW - 2 * LyudDiary::Margin - 28).InnerSlotPadding(FVector2D(10.f, 6.f));
 	for (const ELyudEquipSlot Slot : ULyudInventory::Slots())
 	{
 		const FName Id = Inv->InSlot(Slot);
@@ -398,8 +397,8 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsLeft()
 		[
 			SNew(SBox).WidthOverride(334.f)
 			[
-				SNew(SLyudInkButton).HoverMark(EMark::Box).SelectedMark(EMark::Highlight).Selected(!Id.IsNone() && Id == Selected).Seed(SeedOf(Id, 1))
-				.MarkColor(PencilFaint).Inset(FMargin(2.f))
+				SNew(SLyudInkButton).HoverMark(LyudDiary::EMark::Box).SelectedMark(LyudDiary::EMark::Highlight).Selected(!Id.IsNone() && Id == Selected).Seed(SeedOf(Id, 1))
+				.MarkColor(LyudDiary::PencilFaint).Inset(FMargin(2.f))
 				.OnClicked_Lambda([this, Id]() { if (!Id.IsNone()) { State->SelectedItem = Id; Changed(); } })
 				[
 					SNew(SHorizontalBox)
@@ -407,11 +406,11 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsLeft()
 					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(10, 0, 0, 0)
 					[
 						SNew(SVerticalBox)
-						+ SVerticalBox::Slot().AutoHeight()[Words(ULyudInventory::SlotName(Slot), 22.f, PencilFaint)]
+						+ SVerticalBox::Slot().AutoHeight()[Words(ULyudInventory::SlotName(Slot), 22.f, LyudDiary::PencilFaint)]
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							Id.IsNone() ? StaticCastSharedRef<SWidget>(DiaryKey(TEXT("ui.inventory.slot_empty"), 28.f, PencilFaint))
-								: StaticCastSharedRef<SWidget>(Words(ULyudInventory::ItemName(Id), 28.f, Ink, false, true))
+							Id.IsNone() ? StaticCastSharedRef<SWidget>(DiaryKey(TEXT("ui.inventory.slot_empty"), 28.f, LyudDiary::PencilFaint))
+								: StaticCastSharedRef<SWidget>(Words(ULyudInventory::ItemName(Id), 28.f, LyudDiary::Ink, false, true))
 						]
 					]
 				]
@@ -424,7 +423,7 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsLeft()
 	const FLyudItemDef* Def = ULyudInventory::FindDef(Selected);
 	if (!Def)
 	{
-		Box->AddSlot().AutoHeight().Padding(0, 30, 0, 0)[DiaryKey(TEXT("ui.inventory.empty"), 30.f, PencilFaint, false, true)];
+		Box->AddSlot().AutoHeight().Padding(0, 30, 0, 0)[DiaryKey(TEXT("ui.inventory.empty"), 30.f, LyudDiary::PencilFaint, false, true)];
 		return Box;
 	}
 	const FName Id = Def->Id;
@@ -540,12 +539,12 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsLeft()
 		+ SHorizontalBox::Slot().FillWidth(1.f).Padding(18, 6, 0, 0)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()[Marked(Words(ULyudInventory::ItemName(Id), 40.f, Ink, true, true), EMark::Underline, InkSoft, SeedOf(Id, 3))]
+			+ SVerticalBox::Slot().AutoHeight()[Marked(Words(ULyudInventory::ItemName(Id), 40.f, LyudDiary::Ink, true, true), LyudDiary::EMark::Underline, LyudDiary::InkSoft, SeedOf(Id, 3))]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
 			[
-				Words(Def->Slot != ELyudEquipSlot::None ? ULyudInventory::SlotName(Def->Slot) : FText::GetEmpty(), 24.f, PencilFaint)
+				Words(Def->Slot != ELyudEquipSlot::None ? ULyudInventory::SlotName(Def->Slot) : FText::GetEmpty(), 24.f, LyudDiary::PencilFaint)
 			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 12)[Words(ULyudInventory::ItemDescription(Id), 28.f, Pencil, false, true)]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 12)[Words(ULyudInventory::ItemDescription(Id), 28.f, LyudDiary::Pencil, false, true)]
 			+ SVerticalBox::Slot().AutoHeight()[Actions]
 		]
 	];
@@ -565,10 +564,10 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsRight()
 	const TArray<TPair<FName, int32>> Held = Inv->Held();
 	if (!Held.Num())
 	{
-		Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[DiaryKey(TEXT("ui.inventory.empty"), 30.f, PencilFaint)];
+		Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[DiaryKey(TEXT("ui.inventory.empty"), 30.f, LyudDiary::PencilFaint)];
 		return Box;
 	}
-	TSharedRef<SWrapBox> Grid = SNew(SWrapBox).PreferredSize(PageW - 2 * Margin - 28).InnerSlotPadding(FVector2D(8.f, 10.f));
+	TSharedRef<SWrapBox> Grid = SNew(SWrapBox).PreferredSize(LyudDiary::PageW - 2 * LyudDiary::Margin - 28).InnerSlotPadding(FVector2D(8.f, 10.f));
 	// an item's name under its sketch: two lines of the cell's width at most (the hand's own line height is tall: pressed
 	// together), a smaller hand for a long name
 	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
@@ -577,7 +576,7 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsRight()
 	{
 		FString Str = Name.ToString();
 		float Size = 24.f;
-		float W = Measure->Measure(Str, Hand(Size)).X;
+		float W = Measure->Measure(Str, LyudDiary::Hand(Size)).X;
 		if (!Str.Contains(TEXT(" ")))
 		{
 			// no spaces (Japanese): broken by hand into two even lines, the second not starting with a small kana, a long
@@ -591,7 +590,7 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsRight()
 			bool bBestAtChange = false;
 			for (int32 I = 1; W > NameW && I < Str.Len(); ++I)
 			{
-				const float Wide = FMath::Max(Measure->Measure(Str.Left(I), Hand(Size)).X, Measure->Measure(Str.Mid(I), Hand(Size)).X);
+				const float Wide = FMath::Max(Measure->Measure(Str.Left(I), LyudDiary::Hand(Size)).X, Measure->Measure(Str.Mid(I), LyudDiary::Hand(Size)).X);
 				const bool bAtChange = Script(Str[I - 1]) != Script(Str[I]) && Wide <= NameW;
 				if (!NoStart(Str[I]) && (bAtChange && !bBestAtChange || (bAtChange == bBestAtChange && Wide < BestW)))
 				{
@@ -616,13 +615,13 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsRight()
 			while (Size > 17.f && W > 2.f * NameW * 0.92f)
 			{
 				Size -= 3.5f;
-				W = Measure->Measure(Str, Hand(Size)).X;
+				W = Measure->Measure(Str, LyudDiary::Hand(Size)).X;
 			}
 		}
 		constexpr float LineH = 0.8f;
-		return SNew(SBox).MaxDesiredHeight(2.f * LineH * Measure->GetMaxCharacterHeight(Hand(Size)) + 4.f).Clipping(EWidgetClipping::ClipToBounds)
+		return SNew(SBox).MaxDesiredHeight(2.f * LineH * Measure->GetMaxCharacterHeight(LyudDiary::Hand(Size)) + 4.f).Clipping(EWidgetClipping::ClipToBounds)
 		[
-			SNew(STextBlock).Text(FText::FromString(Str)).Font(Hand(Size)).ColorAndOpacity(Ink).WrapTextAt(NameW).LineHeightPercentage(LineH)
+			SNew(STextBlock).Text(FText::FromString(Str)).Font(LyudDiary::Hand(Size)).ColorAndOpacity(LyudDiary::Ink).WrapTextAt(NameW).LineHeightPercentage(LineH)
 			.WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping).Justification(ETextJustify::Center)
 		];
 	};
@@ -634,8 +633,8 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsRight()
 		[
 			SNew(SBox).WidthOverride(170.f).HeightOverride(224.f)
 			[
-				SNew(SLyudInkButton).HoverMark(EMark::Box).SelectedMark(EMark::Highlight).Selected(Id == State->SelectedItem).Seed(SeedOf(Id, 2))
-				.MarkColor(PencilFaint).SelectedColor(Highlight).Inset(FMargin(10.f, 6.f))
+				SNew(SLyudInkButton).HoverMark(LyudDiary::EMark::Box).SelectedMark(LyudDiary::EMark::Highlight).Selected(Id == State->SelectedItem).Seed(SeedOf(Id, 2))
+				.MarkColor(LyudDiary::PencilFaint).SelectedColor(LyudDiary::Highlight).Inset(FMargin(10.f, 6.f))
 				.OnClicked_Lambda([this, Id]() { State->SelectedItem = Id; Changed(); })
 				[
 					// worn or in the hand, and how many, on a line of their own above the sketch
@@ -647,11 +646,11 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsRight()
 							SNew(SHorizontalBox)
 							+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 							[
-								Words(bOn ? LyudText::Get(Inv->IsWorn(Id) ? TEXT("ui.inventory.badge_on") : TEXT("ui.inventory.badge_hand")) : FText::GetEmpty(), 22.f, Green, true)
+								Words(bOn ? LyudText::Get(Inv->IsWorn(Id) ? TEXT("ui.inventory.badge_on") : TEXT("ui.inventory.badge_hand")) : FText::GetEmpty(), 22.f, LyudDiary::Green, true)
 							]
 							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 							[
-								Words(P.Value > 1 ? FText::FromString(FString::Printf(TEXT("x%d"), P.Value)) : FText::GetEmpty(), 26.f, Red, true)
+								Words(P.Value > 1 ? FText::FromString(FString::Printf(TEXT("x%d"), P.Value)) : FText::GetEmpty(), 26.f, LyudDiary::Red, true)
 							]
 						]
 					]
@@ -717,10 +716,10 @@ TSharedRef<SWidget> SLyudDiarySpread::QuestsLeft()
 			TSharedRef<SWidget> Box2 = SNew(SBox).WidthOverride(26.f).HeightOverride(26.f)
 				[
 					SNew(SOverlay)
-					+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(EMark::Box).Color(Pencil).Seed(SeedOf(Q, 4)).Thickness(1.8f)]
-					+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(EMark::Tick).Color(Ink).Seed(SeedOf(Q, 5)).Thickness(3.f).Show(bDone)]
+					+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(LyudDiary::EMark::Box).Color(LyudDiary::Pencil).Seed(SeedOf(Q, 4)).Thickness(1.8f)]
+					+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(LyudDiary::EMark::Tick).Color(LyudDiary::Ink).Seed(SeedOf(Q, 5)).Thickness(3.f).Show(bDone)]
 				];
-			TSharedRef<SWidget> Label = Words(Name, bMain ? 34.f : 31.f, bDone ? PencilFaint : Ink, bMain, true);
+			TSharedRef<SWidget> Label = Words(Name, bMain ? 34.f : 31.f, bDone ? LyudDiary::PencilFaint : LyudDiary::Ink, bMain, true);
 			List->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
 			[
 				SNew(SHorizontalBox)
@@ -728,16 +727,16 @@ TSharedRef<SWidget> SLyudDiarySpread::QuestsLeft()
 				[
 					SNew(SBox).WidthOverride(40.f).HeightOverride(22.f)
 					[
-						SNew(SLyudInkMark).Kind(EMark::Arrow).Color(Red).Seed(SeedOf(Q, 6)).Thickness(2.4f).Show(bShown)
+						SNew(SLyudInkMark).Kind(LyudDiary::EMark::Arrow).Color(LyudDiary::Red).Seed(SeedOf(Q, 6)).Thickness(2.4f).Show(bShown)
 					]
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 12, 0)[Box2]
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 				[
-					SNew(SLyudInkButton).HoverMark(EMark::Underline).SelectedMark(EMark::Highlight).Selected(Q == Selected).Seed(SeedOf(Q, 8))
+					SNew(SLyudInkButton).HoverMark(LyudDiary::EMark::Underline).SelectedMark(LyudDiary::EMark::Highlight).Selected(Q == Selected).Seed(SeedOf(Q, 8))
 					.OnClicked_Lambda([this, Q]() { State->SelectedQuest = Q; Changed(); })
 					[
-						bDone ? Marked(Label, EMark::Strike, InkSoft, SeedOf(Q, 9), 1.8f) : Label
+						bDone ? Marked(Label, LyudDiary::EMark::Strike, LyudDiary::InkSoft, SeedOf(Q, 9), 1.8f) : Label
 					]
 				]
 			];
@@ -747,7 +746,7 @@ TSharedRef<SWidget> SLyudDiarySpread::QuestsLeft()
 	AddQuests(Done, TEXT("ui.diary.done"), true);
 	if (!Active.Num() && !Done.Num())
 	{
-		List->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.journal.none"), 30.f, PencilFaint)];
+		List->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.journal.none"), 30.f, LyudDiary::PencilFaint)];
 	}
 	Box->AddSlot().FillHeight(1.f)[Scroll(List, State, TEXT("quests"))];
 	return Box;
@@ -765,12 +764,12 @@ TSharedRef<SWidget> SLyudDiarySpread::QuestsRight()
 	}
 	const bool bActive = P->State == ELyudQuestState::Active;
 	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Box->AddSlot().AutoHeight().Padding(0, 16, 0, 0)[DiaryKey(Def->bMain ? TEXT("ui.diary.main") : TEXT("ui.diary.side"), 26.f, PencilFaint)];
+	Box->AddSlot().AutoHeight().Padding(0, 16, 0, 0)[DiaryKey(Def->bMain ? TEXT("ui.diary.main") : TEXT("ui.diary.side"), 26.f, LyudDiary::PencilFaint)];
 	Box->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
 	[
-		SNew(SBox).HAlign(HAlign_Left)[Marked(Words(ULyudQuests::QuestTitle(Quest), 44.f, Ink, true, true), EMark::Underline, InkSoft, SeedOf(Quest, 10), 2.4f)]
+		SNew(SBox).HAlign(HAlign_Left)[Marked(Words(ULyudQuests::QuestTitle(Quest), 44.f, LyudDiary::Ink, true, true), LyudDiary::EMark::Underline, LyudDiary::InkSoft, SeedOf(Quest, 10), 2.4f)]
 	];
-	Box->AddSlot().AutoHeight().Padding(0, 4, 0, 6)[Words(LyudText::Get(FString::Printf(TEXT("quest.%s.desc"), *Quest.ToString())), 28.f, Pencil, false, true)];
+	Box->AddSlot().AutoHeight().Padding(0, 4, 0, 6)[Words(LyudText::Get(FString::Printf(TEXT("quest.%s.desc"), *Quest.ToString())), 28.f, LyudDiary::Pencil, false, true)];
 
 	FName MarkerPlace;
 	if (bActive)
@@ -793,11 +792,11 @@ TSharedRef<SWidget> SLyudDiarySpread::QuestsRight()
 					SNew(SBox).WidthOverride(24.f).HeightOverride(24.f)
 					[
 						SNew(SOverlay)
-						+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(EMark::Box).Color(Pencil).Seed(S).Thickness(1.8f)]
-						+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(EMark::Tick).Color(Green).Seed(S + 1).Thickness(3.f).Show(bMet)]
+						+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(LyudDiary::EMark::Box).Color(LyudDiary::Pencil).Seed(S).Thickness(1.8f)]
+						+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(LyudDiary::EMark::Tick).Color(LyudDiary::Green).Seed(S + 1).Thickness(3.f).Show(bMet)]
 					]
 				]
-				+ SHorizontalBox::Slot().FillWidth(1.f)[Words(ULyudQuests::ObjectiveText(Quest, *O.Key, O.Value), 30.f, bMet ? PencilFaint : Ink, false, true)]
+				+ SHorizontalBox::Slot().FillWidth(1.f)[Words(ULyudQuests::ObjectiveText(Quest, *O.Key, O.Value), 30.f, bMet ? LyudDiary::PencilFaint : LyudDiary::Ink, false, true)]
 			];
 		}
 		TSharedRef<SWrapBox> Actions = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(22.f, 4.f));
@@ -824,8 +823,8 @@ TSharedRef<SWidget> SLyudDiarySpread::QuestsRight()
 		Story->AddSlot().AutoHeight().Padding(0, 0, 0, 10)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()[Words(LyudUIText::Date(E.When), 22.f, PencilFaint)]
-			+ SVerticalBox::Slot().AutoHeight()[Words(E.Text(), 28.f, Ink, false, true)]
+			+ SVerticalBox::Slot().AutoHeight()[Words(LyudUIText::Date(E.When), 22.f, LyudDiary::PencilFaint)]
+			+ SVerticalBox::Slot().AutoHeight()[Words(E.Text(), 28.f, LyudDiary::Ink, false, true)]
 		];
 	}
 	Box->AddSlot().AutoHeight()[Subtitle(LyudText::Get(TEXT("ui.diary.story")))];
@@ -847,7 +846,7 @@ TSharedRef<SWidget> SLyudDiarySpread::DiaryPage(int32 PageIndex)
 	{
 		if (PageIndex == 0)
 		{
-			Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.journal.diary_empty"), 30.f, PencilFaint)];
+			Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.journal.diary_empty"), 30.f, LyudDiary::PencilFaint)];
 		}
 		return Box;
 	}
@@ -869,18 +868,18 @@ TSharedRef<SWidget> SLyudDiarySpread::DiaryPage(int32 PageIndex)
 		{
 			Day = E.When.GetDate();
 			const FText D = LyudUIText::Date(E.When);
-			Box->AddSlot().AutoHeight().Padding(0, 14, 0, 6).HAlign(HAlign_Left)[Marked(Words(D, 36.f, Ink, true), EMark::Underline, InkSoft, SeedOf(D.ToString()))];
+			Box->AddSlot().AutoHeight().Padding(0, 14, 0, 6).HAlign(HAlign_Left)[Marked(Words(D, 36.f, LyudDiary::Ink, true), LyudDiary::EMark::Underline, LyudDiary::InkSoft, SeedOf(D.ToString()))];
 		}
 		TSharedRef<SVerticalBox> Line = SNew(SVerticalBox);
 		if (!E.Quest.IsNone())
 		{
-			Line->AddSlot().AutoHeight()[Words(ULyudQuests::QuestTitle(E.Quest), 22.f, PencilFaint)];
+			Line->AddSlot().AutoHeight()[Words(ULyudQuests::QuestTitle(E.Quest), 22.f, LyudDiary::PencilFaint)];
 		}
-		Line->AddSlot().AutoHeight()[Words(E.Text(), 29.f, Ink, false, true)];
+		Line->AddSlot().AutoHeight()[Words(E.Text(), 29.f, LyudDiary::Ink, false, true)];
 		Box->AddSlot().AutoHeight().Padding(0, 0, 0, 10)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 4, 12, 0)[SNew(SBox).WidthOverride(64.f)[Words(FText::FromString(LyudUIText::Clock(E.When)), 24.f, Pencil)]]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 4, 12, 0)[SNew(SBox).WidthOverride(64.f)[Words(FText::FromString(LyudUIText::Clock(E.When)), 24.f, LyudDiary::Pencil)]]
 			+ SHorizontalBox::Slot().FillWidth(1.f)[Line]
 		];
 	}
@@ -906,11 +905,11 @@ TSharedRef<SWidget> SLyudDiarySpread::BirdsPage(int32 PageIndex)
 		const int32 NFriends = Book ? Book->Friends.Num() : 0;
 		Box->AddSlot().AutoHeight().Padding(0, 0, 0, 10)
 		[
-			Words(LyudText::Get(TEXT("ui.birds.count"), { FStringFormatArg(NSeen), FStringFormatArg(UBirdSpeciesLibrary::All().Num()), FStringFormatArg(NFriends) }), 26.f, Pencil, false, true)
+			Words(LyudText::Get(TEXT("ui.birds.count"), { FStringFormatArg(NSeen), FStringFormatArg(UBirdSpeciesLibrary::All().Num()), FStringFormatArg(NFriends) }), 26.f, LyudDiary::Pencil, false, true)
 		];
 		if (!NSeen)
 		{
-			Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[DiaryKey(TEXT("ui.birds.empty"), 30.f, PencilFaint, false, true)];
+			Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[DiaryKey(TEXT("ui.birds.empty"), 30.f, LyudDiary::PencilFaint, false, true)];
 			return Box;
 		}
 	}
@@ -926,7 +925,7 @@ TSharedRef<SWidget> SLyudDiarySpread::BirdsPage(int32 PageIndex)
 	if (PageIndex == State->BirdPages.Num() - 1)
 	{
 		Box->AddSlot().FillHeight(1.f)[SNew(SSpacer)];
-		Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.birds.hint"), 22.f, PencilFaint, false, true)];
+		Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.birds.hint"), 22.f, LyudDiary::PencilFaint, false, true)];
 	}
 	return Box;
 }
@@ -946,7 +945,7 @@ TSharedRef<SWidget> SLyudDiarySpread::PeoplePage(int32 PageIndex)
 		Box->AddSlot().AutoHeight()[Title(LyudText::Get(TEXT("friends.diary.title")))];
 		if (State->People.Num() == 0)
 		{
-			Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[DiaryKey(TEXT("friends.diary.empty"), 30.f, PencilFaint, false, true)];
+			Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[DiaryKey(TEXT("friends.diary.empty"), 30.f, LyudDiary::PencilFaint, false, true)];
 			return Box;
 		}
 	}
@@ -965,12 +964,12 @@ TSharedRef<SWidget> SLyudDiarySpread::PeoplePage(int32 PageIndex)
 		Card->AddSlot().AutoHeight()
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[Marked(Words(F.Name, 34.f, Ink, true), EMark::Underline, InkSoft, SeedOf(F.Name.ToString()))]
-			+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Right).VAlign(VAlign_Bottom)[Words(F.Level, 24.f, Pencil)]
+			+ SHorizontalBox::Slot().AutoWidth()[Marked(Words(F.Name, 34.f, LyudDiary::Ink, true), LyudDiary::EMark::Underline, LyudDiary::InkSoft, SeedOf(F.Name.ToString()))]
+			+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Right).VAlign(VAlign_Bottom)[Words(F.Level, 24.f, LyudDiary::Pencil)]
 		];
 		for (const FText& Fact : F.Facts)
 		{
-			Card->AddSlot().AutoHeight().Padding(10, 1, 0, 0)[Words(Fact, 24.f, Ink, false, true)];
+			Card->AddSlot().AutoHeight().Padding(10, 1, 0, 0)[Words(Fact, 24.f, LyudDiary::Ink, false, true)];
 		}
 		Box->AddSlot().AutoHeight().Padding(0, 8, 0, 14)[Card];
 	}
@@ -992,7 +991,7 @@ namespace
 
 	float DiaryCollRowWidth()
 	{
-		return PageW - 2.f * Margin - 28.f - 4.f;
+		return LyudDiary::PageW - 2.f * LyudDiary::Margin - 28.f - 4.f;
 	}
 
 	float DiaryCollTextWidth()
@@ -1032,12 +1031,12 @@ TSharedRef<SWidget> SLyudDiarySpread::CollectionsPage(int32 PageIndex)
 		{
 			Box->AddSlot().AutoHeight().Padding(0, 0, 0, 6)
 			[
-				Words(LyudText::Get(TEXT("city.coll.page.sum"), { FStringFormatArg(Complete), FStringFormatArg(State->Collections.Num()) }), 26.f, Pencil)
+				Words(LyudText::Get(TEXT("city.coll.page.sum"), { FStringFormatArg(Complete), FStringFormatArg(State->Collections.Num()) }), 26.f, LyudDiary::Pencil)
 			];
 		}
 		if (Begun == 0)
 		{
-			Box->AddSlot().AutoHeight().Padding(0, 10, 0, 10)[DiaryKey(TEXT("city.coll.page.empty"), 28.f, PencilFaint, false, true)];
+			Box->AddSlot().AutoHeight().Padding(0, 10, 0, 10)[DiaryKey(TEXT("city.coll.page.empty"), 28.f, LyudDiary::PencilFaint, false, true)];
 		}
 	}
 	if (!State->CollectionPages.IsValidIndex(PageIndex))
@@ -1063,13 +1062,13 @@ TSharedRef<SWidget> SLyudDiarySpread::CollectionsPage(int32 PageIndex)
 			[
 				SNew(SBox).HAlign(HAlign_Left)
 				[
-					V.bRewarded ? Marked(Words(Head, DiaryCollHeadSize, Ink, true, true), EMark::Underline, InkSoft, Seed)
-						: StaticCastSharedRef<SWidget>(Words(Head, DiaryCollHeadSize, bBegun ? Ink : PencilFaint, bBegun, true))
+					V.bRewarded ? Marked(Words(Head, DiaryCollHeadSize, LyudDiary::Ink, true, true), LyudDiary::EMark::Underline, LyudDiary::InkSoft, Seed)
+						: StaticCastSharedRef<SWidget>(Words(Head, DiaryCollHeadSize, bBegun ? LyudDiary::Ink : LyudDiary::PencilFaint, bBegun, true))
 				]
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(10, 0, 0, 0)
 			[
-				Words(LyudText::Get(TEXT("city.coll.page.count"), { FStringFormatArg(V.Got), FStringFormatArg(V.Slots.Num()) }), 24.f, bBegun ? Pencil : PencilFaint)
+				Words(LyudText::Get(TEXT("city.coll.page.count"), { FStringFormatArg(V.Got), FStringFormatArg(V.Slots.Num()) }), 24.f, bBegun ? LyudDiary::Pencil : LyudDiary::PencilFaint)
 			]
 		];
 		// the pieces, two to a row: a box (ticked when he has it) and the name, or the hint of one still missing
@@ -1087,15 +1086,15 @@ TSharedRef<SWidget> SLyudDiarySpread::CollectionsPage(int32 PageIndex)
 					SNew(SBox).WidthOverride(DiaryCollBox).HeightOverride(DiaryCollBox)
 					[
 						SNew(SOverlay)
-						+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(EMark::Box).Color(bHasPiece ? Pencil : PencilFaint).Seed(Seed + (uint32)K * 2u + 2u).Thickness(1.4f)]
-						+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(EMark::Tick).Color(V.bRewarded ? Green : Ink).Seed(Seed + (uint32)K * 2u + 4u).Thickness(2.4f).Show(bHasPiece)]
+						+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(LyudDiary::EMark::Box).Color(bHasPiece ? LyudDiary::Pencil : LyudDiary::PencilFaint).Seed(Seed + (uint32)K * 2u + 2u).Thickness(1.4f)]
+						+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(LyudDiary::EMark::Tick).Color(V.bRewarded ? LyudDiary::Green : LyudDiary::Ink).Seed(Seed + (uint32)K * 2u + 4u).Thickness(2.4f).Show(bHasPiece)]
 					]
 				]
 				+ SHorizontalBox::Slot().FillWidth(1.f)
 				[
 					SNew(SBox).WidthOverride(DiaryCollTextWidth())
 					[
-						Words(Label, DiaryCollPieceSize, bHasPiece ? Ink : PencilFaint, false, true)
+						Words(Label, DiaryCollPieceSize, bHasPiece ? LyudDiary::Ink : LyudDiary::PencilFaint, false, true)
 					]
 				];
 		};
@@ -1114,12 +1113,12 @@ TSharedRef<SWidget> SLyudDiarySpread::CollectionsPage(int32 PageIndex)
 		{
 			Card->AddSlot().AutoHeight().Padding(4, 0, 0, 0)
 			[
-				Words(DiaryCollKeepsake(V), DiaryCollNoteSize, V.bRewarded ? Green : PencilFaint, false, true)
+				Words(DiaryCollKeepsake(V), DiaryCollNoteSize, V.bRewarded ? LyudDiary::Green : LyudDiary::PencilFaint, false, true)
 			];
 		}
 		if (bLastRun && V.FreeDays > 0)
 		{
-			Card->AddSlot().AutoHeight().Padding(4, 0, 0, 0)[Words(LyudText::Get(TEXT("city.coll.page.free"), { FStringFormatArg(V.FreeDays) }), 22.f, Pencil)];
+			Card->AddSlot().AutoHeight().Padding(4, 0, 0, 0)[Words(LyudText::Get(TEXT("city.coll.page.free"), { FStringFormatArg(V.FreeDays) }), 22.f, LyudDiary::Pencil)];
 		}
 		Box->AddSlot().AutoHeight().Padding(0, 6, 0, 12)[Card];
 	}
@@ -1135,7 +1134,7 @@ namespace
 
 	float DiaryMemTextWidth()
 	{
-		return PageW - 2.f * Margin - 28.f - 4.f;
+		return LyudDiary::PageW - 2.f * LyudDiary::Margin - 28.f - 4.f;
 	}
 }
 
@@ -1157,11 +1156,11 @@ TSharedRef<SWidget> SLyudDiarySpread::MemoryPage(int32 PageIndex)
 		Box->AddSlot().AutoHeight().Padding(0, 0, 0, 6)
 		[
 			Words(LyudText::Get(bRead ? TEXT("city.mem.read.sum") : TEXT("city.mem.heard.sum"),
-				{ FStringFormatArg(bRead ? State->ReadCount : State->HeardCount), FStringFormatArg(bRead ? State->ReadAll : State->HeardAll) }), 26.f, Pencil)
+				{ FStringFormatArg(bRead ? State->ReadCount : State->HeardCount), FStringFormatArg(bRead ? State->ReadAll : State->HeardAll) }), 26.f, LyudDiary::Pencil)
 		];
 		if (MemRows.Num() == 0)
 		{
-			Box->AddSlot().AutoHeight().Padding(0, 10, 0, 10)[DiaryKey(bRead ? TEXT("city.mem.read.empty") : TEXT("city.mem.heard.empty"), 28.f, PencilFaint, false, true)];
+			Box->AddSlot().AutoHeight().Padding(0, 10, 0, 10)[DiaryKey(bRead ? TEXT("city.mem.read.empty") : TEXT("city.mem.heard.empty"), 28.f, LyudDiary::PencilFaint, false, true)];
 		}
 	}
 	for (const int32 I : MemPages[At])
@@ -1173,9 +1172,9 @@ TSharedRef<SWidget> SLyudDiarySpread::MemoryPage(int32 PageIndex)
 		const ULyudCityThings::FMemoryRow& Row = MemRows[I];
 		Box->AddSlot().AutoHeight().Padding(0, 6, 0, 2).HAlign(HAlign_Left)
 		[
-			Marked(Words(Row.Head, DiaryMemHeadSize, Ink, true), EMark::Underline, InkSoft, SeedOf(Row.Head.ToString()), 1.6f)
+			Marked(Words(Row.Head, DiaryMemHeadSize, LyudDiary::Ink, true), LyudDiary::EMark::Underline, LyudDiary::InkSoft, SeedOf(Row.Head.ToString()), 1.6f)
 		];
-		Box->AddSlot().AutoHeight().Padding(4, 0, 0, 8)[Words(Row.Body, DiaryMemBodySize, Ink, false, true)];
+		Box->AddSlot().AutoHeight().Padding(4, 0, 0, 8)[Words(Row.Body, DiaryMemBodySize, LyudDiary::Ink, false, true)];
 	}
 	return Box;
 }
@@ -1208,7 +1207,7 @@ TSharedRef<SWidget> SLyudDiarySpread::BooksPage(int32 PageIndex)
 		Box->AddSlot().AutoHeight()[Title(LyudText::Get(TEXT("reading.diary.title")))];
 		Box->AddSlot().AutoHeight().Padding(0, 10, 0, 0)
 		[
-			Words(LyudText::Get(TEXT("reading.diary.stats"), { FStringFormatArg(Books->NumFinished()), FStringFormatArg(Books->PagesRead()) }), 28.f, Ink, false, true)
+			Words(LyudText::Get(TEXT("reading.diary.stats"), { FStringFormatArg(Books->NumFinished()), FStringFormatArg(Books->PagesRead()) }), 28.f, LyudDiary::Ink, false, true)
 		];
 		int32 LongPages = 0;
 		const FString Longest = Books->LongestFinished(&LongPages);
@@ -1216,7 +1215,7 @@ TSharedRef<SWidget> SLyudDiarySpread::BooksPage(int32 PageIndex)
 		{
 			Box->AddSlot().AutoHeight().Padding(0, 4, 0, 0)
 			[
-				Words(LyudText::Get(TEXT("reading.diary.longest"), { Arg(TitleOf(Longest)), FStringFormatArg(LongPages) }), 26.f, Ink, false, true)
+				Words(LyudText::Get(TEXT("reading.diary.longest"), { Arg(TitleOf(Longest)), FStringFormatArg(LongPages) }), 26.f, LyudDiary::Ink, false, true)
 			];
 		}
 		for (const FString& BookKey : Books->Borrowed())
@@ -1227,7 +1226,7 @@ TSharedRef<SWidget> SLyudDiarySpread::BooksPage(int32 PageIndex)
 				const int32 Pct = FMath::Clamp(FMath::RoundToInt(100.f * Books->Bookmark(BookKey) / (float)B->Chars), 1, 99);
 				Box->AddSlot().AutoHeight().Padding(0, 4, 0, 0)
 				[
-					Words(LyudText::Get(TEXT("reading.diary.reading_now"), { Arg(TitleOf(BookKey)), FStringFormatArg(Pct) }), 26.f, Pencil, false, true)
+					Words(LyudText::Get(TEXT("reading.diary.reading_now"), { Arg(TitleOf(BookKey)), FStringFormatArg(Pct) }), 26.f, LyudDiary::Pencil, false, true)
 				];
 			}
 		}
@@ -1235,13 +1234,13 @@ TSharedRef<SWidget> SLyudDiarySpread::BooksPage(int32 PageIndex)
 		{
 			Box->AddSlot().AutoHeight().Padding(0, 4, 0, 0)
 			[
-				Words(LyudText::Get(TEXT("reading.diary.club"), { FStringFormatArg(Books->ClubMonths.Num()) }), 26.f, Green, false, true)
+				Words(LyudText::Get(TEXT("reading.diary.club"), { FStringFormatArg(Books->ClubMonths.Num()) }), 26.f, LyudDiary::Green, false, true)
 			];
 		}
 		Box->AddSlot().AutoHeight().Padding(0, 22, 0, 6)[Subtitle(LyudText::Get(TEXT("reading.diary.quotes")))];
 		if (Books->GetQuotes().Num() == 0)
 		{
-			Box->AddSlot().AutoHeight().Padding(0, 6, 0, 0)[DiaryKey(TEXT("reading.diary.empty"), 26.f, PencilFaint, false, true)];
+			Box->AddSlot().AutoHeight().Padding(0, 6, 0, 0)[DiaryKey(TEXT("reading.diary.empty"), 26.f, LyudDiary::PencilFaint, false, true)];
 			return Box;
 		}
 	}
@@ -1258,10 +1257,10 @@ TSharedRef<SWidget> SLyudDiarySpread::BooksPage(int32 PageIndex)
 		}
 		const FLyudBookQuote& Q = Quotes[I];
 		TSharedRef<SVerticalBox> Card = SNew(SVerticalBox);
-		Card->AddSlot().AutoHeight()[Words(FText::FromString(Q.Text), 25.f, Ink, false, true)];
+		Card->AddSlot().AutoHeight()[Words(FText::FromString(Q.Text), 25.f, LyudDiary::Ink, false, true)];
 		Card->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0, 2, 0, 0)
 		[
-			Words(LyudText::Get(TEXT("reading.diary.quote_src"), { Arg(TitleOf(Q.Book)), Arg(LyudUIText::Date(Q.When)) }), 22.f, Pencil)
+			Words(LyudText::Get(TEXT("reading.diary.quote_src"), { Arg(TitleOf(Q.Book)), Arg(LyudUIText::Date(Q.When)) }), 22.f, LyudDiary::Pencil)
 		];
 		Box->AddSlot().AutoHeight().Padding(0, 8, 0, 14)[Card];
 	}
@@ -1296,7 +1295,7 @@ namespace
 			int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override
 		{
 			const float K = FMath::Min(G.GetLocalSize().X, G.GetLocalSize().Y) / 100.f;
-			const FLinearColor Lead = Pencil * InWidgetStyle.GetColorAndOpacityTint();
+			const FLinearColor Lead = LyudDiary::Pencil * InWidgetStyle.GetColorAndOpacityTint();
 			uint32 S = Seed;
 			auto Line = [&](TArray<FVector2D> P, const FLinearColor& C, float Th = 2.f)
 			{
@@ -1304,7 +1303,7 @@ namespace
 				{
 					V *= K;
 				}
-				DrawStroke(Out, LayerId, G, P, C, Th, ++S, 1.1f);
+				LyudDiary::DrawStroke(Out, LayerId, G, P, C, Th, ++S, 1.1f);
 			};
 			auto Arc = [&](FVector2D C, float R, float From, float To, const FLinearColor& Col, float Th = 2.f)
 			{
@@ -1322,7 +1321,7 @@ namespace
 				Arc(C, R, 0.f, 370.f, Lead);
 				for (int32 I = 0; I < 9; ++I)
 				{
-					const float A = I * 40.f + Hash(Seed, I) * 10.f;
+					const float A = I * 40.f + LyudDiary::Hash(Seed, I) * 10.f;
 					const FVector2D D(FMath::Cos(FMath::DegreesToRadians(A)), -FMath::Sin(FMath::DegreesToRadians(A)));
 					Line({ C + D * (R + 6.f), C + D * (R + 15.f) }, Lead);
 				}
@@ -1365,11 +1364,11 @@ namespace
 					const FVector2D P(30 + I * 10, 64 + (I % 2) * 10);
 					if (Code == TEXT("rain"))
 					{
-						Line({ P, P + FVector2D(-5, 13) }, Ink * InWidgetStyle.GetColorAndOpacityTint(), 1.8f);
+						Line({ P, P + FVector2D(-5, 13) }, LyudDiary::Ink * InWidgetStyle.GetColorAndOpacityTint(), 1.8f);
 					}
 					else if (Code == TEXT("drizzle"))
 					{
-						Line({ P, P + FVector2D(-1.5f, 4) }, Ink * InWidgetStyle.GetColorAndOpacityTint(), 1.8f);
+						Line({ P, P + FVector2D(-1.5f, 4) }, LyudDiary::Ink * InWidgetStyle.GetColorAndOpacityTint(), 1.8f);
 					}
 					else if (Code == TEXT("snow"))
 					{
@@ -1380,7 +1379,7 @@ namespace
 				}
 				if (Code == TEXT("thunder"))
 				{
-					Line({ FVector2D(54, 54), FVector2D(44, 72), FVector2D(54, 72), FVector2D(44, 92) }, Red * InWidgetStyle.GetColorAndOpacityTint(), 2.4f);
+					Line({ FVector2D(54, 54), FVector2D(44, 72), FVector2D(54, 72), FVector2D(44, 92) }, LyudDiary::Red * InWidgetStyle.GetColorAndOpacityTint(), 2.4f);
 				}
 			}
 			else if (Code == TEXT("fog"))
@@ -1397,7 +1396,7 @@ namespace
 			}
 			else if (Code == TEXT("rainbow"))
 			{
-				const FLinearColor Cols[3] = { Red, FLinearColor(0.85f, 0.62f, 0.1f), Ink };
+				const FLinearColor Cols[3] = { LyudDiary::Red, FLinearColor(0.85f, 0.62f, 0.1f), LyudDiary::Ink };
 				for (int32 I = 0; I < 3; ++I)
 				{
 					Arc(FVector2D(50, 78), 38.f - I * 8.f, 0.f, 180.f, Cols[I] * InWidgetStyle.GetColorAndOpacityTint(), 2.4f);
@@ -1412,7 +1411,7 @@ namespace
 					{
 						P.Add(FVector2D(22 + I * 13 + ((Y % 2) ? 4.f : -4.f), 24 + Y * 13));
 					}
-					Line(P, Green * InWidgetStyle.GetColorAndOpacityTint(), 2.f);
+					Line(P, LyudDiary::Green * InWidgetStyle.GetColorAndOpacityTint(), 2.f);
 				}
 				Line({ FVector2D(20, 88), FVector2D(80, 88) }, Lead);
 			}
@@ -1422,9 +1421,9 @@ namespace
 				{
 					const float A = FMath::DegreesToRadians(I * 60.f + 90.f);
 					const FVector2D D(FMath::Cos(A), -FMath::Sin(A)), N(-D.Y, D.X);
-					Line({ Mid, Mid + D * 32.f }, Ink * InWidgetStyle.GetColorAndOpacityTint(), 1.8f);
-					Line({ Mid + D * 18.f, Mid + D * 24.f + N * 7.f }, Ink * InWidgetStyle.GetColorAndOpacityTint(), 1.5f);
-					Line({ Mid + D * 18.f, Mid + D * 24.f - N * 7.f }, Ink * InWidgetStyle.GetColorAndOpacityTint(), 1.5f);
+					Line({ Mid, Mid + D * 32.f }, LyudDiary::Ink * InWidgetStyle.GetColorAndOpacityTint(), 1.8f);
+					Line({ Mid + D * 18.f, Mid + D * 24.f + N * 7.f }, LyudDiary::Ink * InWidgetStyle.GetColorAndOpacityTint(), 1.5f);
+					Line({ Mid + D * 18.f, Mid + D * 24.f - N * 7.f }, LyudDiary::Ink * InWidgetStyle.GetColorAndOpacityTint(), 1.5f);
 				}
 			}
 			return LayerId + 1;
@@ -1447,7 +1446,7 @@ namespace
 		}
 		else if (Kind == TEXT("item"))
 		{
-			B = SketchBrush(FName(*Id));
+			B = LyudDiary::SketchBrush(FName(*Id));
 		}
 		TSharedRef<SWidget> W = B ? StaticCastSharedRef<SWidget>(SNew(SImage).Image(B))
 			: StaticCastSharedRef<SWidget>(SNew(SLyudDoodle).Code(Kind == TEXT("weather") ? Id : Weather).Seed(Seed));
@@ -1490,7 +1489,7 @@ namespace
 
 	float DayTextWidth()
 	{
-		return PageW - 2.f * Margin - 28.f - DoodleSize - DoodleGap;
+		return LyudDiary::PageW - 2.f * LyudDiary::Margin - 28.f - DoodleSize - DoodleGap;
 	}
 }
 
@@ -1502,7 +1501,7 @@ TSharedRef<SWidget> SLyudDiarySpread::DaysPage(int32 PageIndex)
 		Box->AddSlot().AutoHeight()[Title(LyudText::Get(TEXT("diary.days.title")))];
 		if (State->Days.Num() == 0)
 		{
-			Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[DiaryKey(TEXT("diary.days.empty"), 30.f, PencilFaint, false, true)];
+			Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[DiaryKey(TEXT("diary.days.empty"), 30.f, LyudDiary::PencilFaint, false, true)];
 			return Box;
 		}
 	}
@@ -1520,15 +1519,15 @@ TSharedRef<SWidget> SLyudDiarySpread::DaysPage(int32 PageIndex)
 		const FText D = E.bToday ? LyudText::Get(TEXT("diary.days.today"), { FStringFormatArg(LyudUIText::Date(E.Day).ToString()) }) : LyudUIText::Date(E.Day);
 		const uint32 Seed = SeedOf(D.ToString());
 		TSharedRef<SVerticalBox> Text = SNew(SVerticalBox);
-		Text->AddSlot().AutoHeight().Padding(0, 0, 0, 4).HAlign(HAlign_Left)[Marked(Words(D, DayDate, Ink, true), EMark::Underline, InkSoft, Seed)];
+		Text->AddSlot().AutoHeight().Padding(0, 0, 0, 4).HAlign(HAlign_Left)[Marked(Words(D, DayDate, LyudDiary::Ink, true), LyudDiary::EMark::Underline, LyudDiary::InkSoft, Seed)];
 		for (const FText& L : E.Lines)
 		{
-			Text->AddSlot().AutoHeight().Padding(0, 0, 0, 2)[Words(L, DayBody, Ink, false, true)];
+			Text->AddSlot().AutoHeight().Padding(0, 0, 0, 2)[Words(L, DayBody, LyudDiary::Ink, false, true)];
 		}
 		// the doodle on the outer side, a little tilted by hand: left on even days, right on odd
 		const bool bLeft = (I % 2) == 0;
 		TSharedRef<SWidget> Pic = SNew(SBox).Padding(FMargin(0, 8, 0, 0)).RenderTransformPivot(FVector2D(0.5f, 0.5f))
-			.RenderTransform(FSlateRenderTransform(FQuat2D(FMath::DegreesToRadians((Hash(Seed, 3) - 0.5f) * 10.f))))
+			.RenderTransform(FSlateRenderTransform(FQuat2D(FMath::DegreesToRadians((LyudDiary::Hash(Seed, 3) - 0.5f) * 10.f))))
 			[DayDoodle(E.Doodle, WeatherOfDoodle(E), Seed)];
 		TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
 		if (bLeft)
@@ -1564,10 +1563,10 @@ TSharedRef<SWidget> SLyudDiarySpread::BirdCard(FName Species)
 	}
 
 	TSharedRef<SVerticalBox> Text = SNew(SVerticalBox);
-	Text->AddSlot().AutoHeight()[Marked(Words(ULyudBirdBook::SpeciesName(Species), 36.f, Ink, true), EMark::Underline, InkSoft, SeedOf(Species, 7))];
+	Text->AddSlot().AutoHeight()[Marked(Words(ULyudBirdBook::SpeciesName(Species), 36.f, LyudDiary::Ink, true), LyudDiary::EMark::Underline, LyudDiary::InkSoft, SeedOf(Species, 7))];
 	if (!Latin.IsEmpty())
 	{
-		Text->AddSlot().AutoHeight()[Words(FText::FromString(Latin), 22.f, Pencil)];
+		Text->AddSlot().AutoHeight()[Words(FText::FromString(Latin), 22.f, LyudDiary::Pencil)];
 	}
 	// when and where it was first met, and how
 	const FText Where = Seen->Place.IsNone() ? FText::GetEmpty() : ULyudQuests::PlaceName(Seen->Place);
@@ -1575,13 +1574,13 @@ TSharedRef<SWidget> SLyudDiarySpread::BirdCard(FName Species)
 	Text->AddSlot().AutoHeight().Padding(0, 6, 0, 0)
 	[
 		Words(LyudText::Get(Where.IsEmpty() ? TEXT("ui.birds.first") : TEXT("ui.birds.first_at"),
-			{ FStringFormatArg(LyudUIText::Date(Seen->When).ToString()), FStringFormatArg(Where.ToString()), FStringFormatArg(LyudText::Get(HowKey).ToString()) }), 26.f, Ink, false, true)
+			{ FStringFormatArg(LyudUIText::Date(Seen->When).ToString()), FStringFormatArg(Where.ToString()), FStringFormatArg(LyudText::Get(HowKey).ToString()) }), 26.f, LyudDiary::Ink, false, true)
 	];
 	// its habits: the ones he has watched with the day, the others still a blank to fill (docs/bird_habits.md)
 	const TArray<FName> HabitNames = ULyudBirdBook::HabitsOfSpecies(Species);
 	if (HabitNames.Num())
 	{
-		Text->AddSlot().AutoHeight().Padding(0, 8, 0, 0)[Words(LyudText::Get(TEXT("ui.birds.habits")), 24.f, InkSoft, true)];
+		Text->AddSlot().AutoHeight().Padding(0, 8, 0, 0)[Words(LyudText::Get(TEXT("ui.birds.habits")), 24.f, LyudDiary::InkSoft, true)];
 		for (const FName Habit : HabitNames)
 		{
 			if (const FLyudBirdHabitSeen* H = Book->FindHabit(Habit))
@@ -1589,12 +1588,12 @@ TSharedRef<SWidget> SLyudDiarySpread::BirdCard(FName Species)
 				Text->AddSlot().AutoHeight().Padding(0, 2, 0, 0)
 				[
 					Words(LyudText::Get(TEXT("ui.birds.habit_seen"),
-						{ FStringFormatArg(LyudText::Get(*(FString(TEXT("bird.habit.")) + Habit.ToString())).ToString()), FStringFormatArg(LyudUIText::Date(H->When).ToString()) }), 24.f, Ink, false, true)
+						{ FStringFormatArg(LyudText::Get(*(FString(TEXT("bird.habit.")) + Habit.ToString())).ToString()), FStringFormatArg(LyudUIText::Date(H->When).ToString()) }), 24.f, LyudDiary::Ink, false, true)
 				];
 			}
 			else
 			{
-				Text->AddSlot().AutoHeight().Padding(0, 2, 0, 0)[Words(LyudText::Get(TEXT("ui.birds.habit_unknown")), 24.f, PencilFaint, false, true)];
+				Text->AddSlot().AutoHeight().Padding(0, 2, 0, 0)[Words(LyudText::Get(TEXT("ui.birds.habit_unknown")), 24.f, LyudDiary::PencilFaint, false, true)];
 			}
 		}
 	}
@@ -1606,7 +1605,7 @@ TSharedRef<SWidget> SLyudDiarySpread::BirdCard(FName Species)
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 			[
 				Words(LyudText::Get(F->bFemale ? TEXT("ui.birds.friend_f") : TEXT("ui.birds.friend_m"),
-					{ FStringFormatArg(LyudUIText::Date(F->Tamed).ToString()), FStringFormatArg(F->Visits) }), 25.f, Green, false, true)
+					{ FStringFormatArg(LyudUIText::Date(F->Tamed).ToString()), FStringFormatArg(F->Visits) }), 25.f, LyudDiary::Green, false, true)
 			];
 		Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0, 0, 0)
 		[
@@ -1631,7 +1630,7 @@ TSharedRef<SWidget> SLyudDiarySpread::BirdCard(FName Species)
 
 	const float PicSize = 250.f;
 	TSharedRef<SWidget> Img = Pic ? StaticCastSharedRef<SWidget>(SNew(SImage).Image(Pic))
-		: StaticCastSharedRef<SWidget>(SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)[Words(FText::FromString(TEXT("?")), 90.f, PencilFaint)]);
+		: StaticCastSharedRef<SWidget>(SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)[Words(FText::FromString(TEXT("?")), 90.f, LyudDiary::PencilFaint)]);
 	return SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 0, 18, 0)
 		[
@@ -1665,7 +1664,7 @@ TSharedRef<SWidget> SLyudDiarySpread::FriendsPage(int32 PageIndex)
 	if (PageIndex == State->FriendPages.Num() - 1)
 	{
 		Box->AddSlot().FillHeight(1.f)[SNew(SSpacer)];
-		Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.friends.hint"), 22.f, PencilFaint, false, true)];
+		Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.friends.hint"), 22.f, LyudDiary::PencilFaint, false, true)];
 	}
 	return Box;
 }
@@ -1680,13 +1679,13 @@ TSharedRef<SWidget> SLyudDiarySpread::FriendCard(int32 AnimalId)
 	}
 	const bool bNameless = F->Name.IsEmpty() && F->NameKey.IsEmpty();
 	TSharedRef<SVerticalBox> Text = SNew(SVerticalBox);
-	Text->AddSlot().AutoHeight().HAlign(HAlign_Left)[Marked(Words(ULyudAnimalFriends::DisplayName(*F), 36.f, Ink, true), EMark::Underline, InkSoft, (uint32)AnimalId * 131u + 7u)];
+	Text->AddSlot().AutoHeight().HAlign(HAlign_Left)[Marked(Words(ULyudAnimalFriends::DisplayName(*F), 36.f, LyudDiary::Ink, true), LyudDiary::EMark::Underline, LyudDiary::InkSoft, (uint32)AnimalId * 131u + 7u)];
 	// what it is, under a name
 	if (!bNameless)
 	{
 		Text->AddSlot().AutoHeight()
 		[
-			Words(LyudText::Get(F->bCat ? (F->bFemale ? TEXT("animal.kind.cat_f") : TEXT("animal.kind.cat_m")) : (F->bFemale ? TEXT("animal.kind.dog_f") : TEXT("animal.kind.dog_m"))), 22.f, Pencil)
+			Words(LyudText::Get(F->bCat ? (F->bFemale ? TEXT("animal.kind.cat_f") : TEXT("animal.kind.cat_m")) : (F->bFemale ? TEXT("animal.kind.dog_f") : TEXT("animal.kind.dog_m"))), 22.f, LyudDiary::Pencil)
 		];
 	}
 	// how we met: the day, the place, the hand or the treat
@@ -1695,12 +1694,12 @@ TSharedRef<SWidget> SLyudDiarySpread::FriendCard(int32 AnimalId)
 	Text->AddSlot().AutoHeight().Padding(0, 6, 0, 0)
 	[
 		Words(LyudText::Get(Where.IsEmpty() ? TEXT("ui.friends.met") : TEXT("ui.friends.met_at"),
-			{ FStringFormatArg(LyudUIText::Date(F->Met).ToString()), FStringFormatArg(Where.ToString()), FStringFormatArg(LyudText::Get(HowKey).ToString()) }), 26.f, Ink, false, true)
+			{ FStringFormatArg(LyudUIText::Date(F->Met).ToString()), FStringFormatArg(Where.ToString()), FStringFormatArg(LyudText::Get(HowKey).ToString()) }), 26.f, LyudDiary::Ink, false, true)
 	];
 	Text->AddSlot().AutoHeight().Padding(0, 4, 0, 0)
 	[
 		Words(LyudText::Get(F->bCat ? TEXT("ui.friends.counts_cat") : TEXT("ui.friends.counts_dog"),
-			{ FStringFormatArg(F->Strokes), FStringFormatArg(F->Treats), FStringFormatArg(F->Walks) }), 25.f, Green, false, true)
+			{ FStringFormatArg(F->Strokes), FStringFormatArg(F->Treats), FStringFormatArg(F->Walks) }), 25.f, LyudDiary::Green, false, true)
 	];
 	// a name of the hero's own for one that has none of its own
 	if (F->NameKey.IsEmpty())
@@ -1758,11 +1757,11 @@ TSharedRef<SWidget> SLyudDiarySpread::MapSpread()
 		}
 	};
 	return SNew(SOverlay)
-		+ SOverlay::Slot().Padding(FMargin(Margin, 100, Margin, 70))[Map.ToSharedRef()]
+		+ SOverlay::Slot().Padding(FMargin(LyudDiary::Margin, 100, LyudDiary::Margin, 70))[Map.ToSharedRef()]
 		// the title heads the right page: the left one's top line has the date
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(FMargin(PageW + Margin + 20, 22, 0, 0))[Title(LyudText::Get(TEXT("ui.diary.map")))]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(Margin + 30, 0, 0, 22))[DiaryKey(TEXT("ui.diary.hint.map"), 24.f, PencilFaint)]
-		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(0, 0, Margin + 10, 90))[MapNote()];
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(FMargin(LyudDiary::PageW + LyudDiary::Margin + 20, 22, 0, 0))[Title(LyudText::Get(TEXT("ui.diary.map")))]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(LyudDiary::Margin + 30, 0, 0, 22))[DiaryKey(TEXT("ui.diary.hint.map"), 24.f, LyudDiary::PencilFaint)]
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(0, 0, LyudDiary::Margin + 10, 90))[MapNote()];
 }
 
 TSharedRef<SWidget> SLyudDiarySpread::MapNote()
@@ -1783,11 +1782,11 @@ TSharedRef<SWidget> SLyudDiarySpread::MapNote()
 				Near = P.Id;
 			}
 		}
-		Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.diary.here"), 30.f, Ink, true)];
+		Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.diary.here"), 30.f, LyudDiary::Ink, true)];
 		Box->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
 		[
 			Words(Near.IsNone() ? FText::GetEmpty() : LyudText::Get(TEXT("ui.map.near"), { FStringFormatArg(ULyudQuests::PlaceName(Near).ToString()),
-				FStringFormatArg(FMath::RoundToInt(FMath::Sqrt(Best))) }), 26.f, Ink, false, true)
+				FStringFormatArg(FMath::RoundToInt(FMath::Sqrt(Best))) }), 26.f, LyudDiary::Ink, false, true)
 		];
 		Box->AddSlot().AutoHeight().HAlign(HAlign_Fill)[Link(LyudText::Get(TEXT("ui.diary.to_me")), [this] { if (Map) { Map->CenterOnPlayer(); } }, 77, 26.f, true)];
 	}
@@ -1797,12 +1796,12 @@ TSharedRef<SWidget> SLyudDiarySpread::MapNote()
 		TWeakObjectPtr<ULyudGameScreen> WeakOwner = Owner;
 		Box->AddSlot().AutoHeight().HAlign(HAlign_Fill).Padding(0, 4, 0, 0)
 		[
-			SNew(SLyudInkButton).HoverMark(EMark::Underline).Seed(91)
+			SNew(SLyudInkButton).HoverMark(LyudDiary::EMark::Underline).Seed(91)
 			.OnClicked_Lambda([WeakOwner]() { if (ULyudBirdGuide* G = ULyudBirdGuide::Get(WeakOwner.Get())) { G->bMapLayer = !G->bMapLayer; } })
 			[
 				SNew(SBox).Padding(FMargin(4, 0))
 				[
-					SNew(STextBlock).Font(Hand(26.f, true)).ColorAndOpacity(Ink).AutoWrapText(true).Text_Lambda([WeakOwner, Words = MakeShared<LyudUIText::FKeyedText>()]()
+					SNew(STextBlock).Font(LyudDiary::Hand(26.f, true)).ColorAndOpacity(LyudDiary::Ink).AutoWrapText(true).Text_Lambda([WeakOwner, Words = MakeShared<LyudUIText::FKeyedText>()]()
 					{
 						// asked every frame: a new FText only when the switch flips (a new one re-lays the wrapped line out)
 						const ULyudBirdGuide* G = ULyudBirdGuide::Get(WeakOwner.Get());
@@ -1832,19 +1831,19 @@ TSharedRef<SWidget> SLyudDiarySpread::MapNote()
 		[
 			SNew(SLyudInkButton).Seed(SeedOf(Id, 40)).OnClicked_Lambda([this, PlaceAt]() { if (Map) { Map->CenterOn(PlaceAt, 1.5f); } })
 			[
-				Words(FText::FromString(TEXT("· ") + ULyudQuests::PlaceName(Id).ToString()), 26.f, Ink, false, true)
+				Words(FText::FromString(TEXT("· ") + ULyudQuests::PlaceName(Id).ToString()), 26.f, LyudDiary::Ink, false, true)
 			]
 		];
 	}
-	Box->AddSlot().AutoHeight().Padding(0, 8, 0, 2)[DiaryKey(TEXT("ui.diary.places"), 30.f, Ink, true)];
+	Box->AddSlot().AutoHeight().Padding(0, 8, 0, 2)[DiaryKey(TEXT("ui.diary.places"), 30.f, LyudDiary::Ink, true)];
 	Box->AddSlot().AutoHeight()[SNew(SBox).MaxDesiredHeight(190.f)[Scroll(List, State, TEXT("places"))]];
-	Box->AddSlot().AutoHeight().Padding(0, 6, 0, 0)[Words(LyudText::Get(TEXT("ui.map.found"), { FStringFormatArg(NFound), FStringFormatArg(NAll) }), 22.f, Pencil)];
+	Box->AddSlot().AutoHeight().Padding(0, 6, 0, 0)[Words(LyudText::Get(TEXT("ui.map.found"), { FStringFormatArg(NFound), FStringFormatArg(NAll) }), 22.f, LyudDiary::Pencil)];
 
 	// the note, a little crooked, held by a strip of tape
 	return SNew(SBox).WidthOverride(330.f).RenderTransformPivot(FVector2D(0.5f, 0.f)).RenderTransform(FSlateRenderTransform(FQuat2D(FMath::DegreesToRadians(-2.f))))
 		[
 			SNew(SOverlay)
-			+ SOverlay::Slot()[SNew(SImage).Image(StickyBrush())]
+			+ SOverlay::Slot()[SNew(SImage).Image(LyudDiary::StickyBrush())]
 			+ SOverlay::Slot().Padding(FMargin(22, 30, 18, 18))[Box]
 			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(FMargin(0, -14, 0, 0))
 			[
@@ -1869,7 +1868,7 @@ void SLyudDiaryFlip::Start(UTextureRenderTarget2D* From, UTextureRenderTarget2D*
 	ToBrush = FSlateBrush();
 	FromBrush.SetResourceObject(From);
 	ToBrush.SetResourceObject(To);
-	FromBrush.ImageSize = ToBrush.ImageSize = FVector2D(SpreadW, PageH);
+	FromBrush.ImageSize = ToBrush.ImageSize = FVector2D(LyudDiary::SpreadW, LyudDiary::PageH);
 	bForward = bInForward;
 	Sheets = FMath::Clamp(InSheets, 1, 3);
 	Progress = 0.f;
@@ -1893,7 +1892,7 @@ namespace
 			Angle[I] = Phi;
 			if (I > 0)
 			{
-				const float Du = PageW / NU;
+				const float Du = LyudDiary::PageW / NU;
 				X += Du * FMath::Cos(Phi);
 				Z += Du * FMath::Sin(Phi);
 			}
@@ -1905,13 +1904,13 @@ namespace
 void SLyudDiaryFlip::DrawSheet(FSlateWindowElementList& Out, int32 Layer, const FGeometry& G, float T, bool bFrontContent, bool bBackContent) const
 {
 	constexpr int32 NU = 26, NV = 8;
-	const float Eye = PageH * 1.12f;      // the reader's eyes over the spread (the book at ~33 cm), design units
-	const FVector2f Mid(SpreadW * 0.5f, PageH * 0.5f);
+	const float Eye = LyudDiary::PageH * 1.12f;      // the reader's eyes over the spread (the book at ~33 cm), design units
+	const FVector2f Mid(LyudDiary::SpreadW * 0.5f, LyudDiary::PageH * 0.5f);
 	const float Dir = bForward ? 1.f : -1.f;
 	const FSlateRenderTransform& RT = G.GetAccumulatedRenderTransform();
 	// the sheet's front is the page being turned, its back the page that lands on the other side
-	const FSlateBrush* FrontB = bFrontContent ? &FromBrush : PaperBrush(bForward);
-	const FSlateBrush* BackB = bBackContent ? &ToBrush : PaperBrush(!bForward);
+	const FSlateBrush* FrontB = bFrontContent ? &FromBrush : LyudDiary::PaperBrush(bForward);
+	const FSlateBrush* BackB = bBackContent ? &ToBrush : LyudDiary::PaperBrush(!bForward);
 	auto UVFront = [&](float U, float V)
 	{
 		if (!bFrontContent)
@@ -1941,7 +1940,7 @@ void SLyudDiaryFlip::DrawSheet(FSlateWindowElementList& Out, int32 Layer, const 
 		for (int32 I = 0; I <= NU; ++I)
 		{
 			const float X = Mid.X + Dir * XZ[I].X;
-			const float Y = V * PageH;
+			const float Y = V * LyudDiary::PageH;
 			const float K = Eye / FMath::Max(Eye - XZ[I].Y, 1.f);
 			P[J * (NU + 1) + I] = FVector2f(Mid.X + (X - Mid.X) * K, Mid.Y + (Y - Mid.Y) * K);
 			// lit from in front: flat it is as bright as the page, on edge darker
@@ -1990,8 +1989,8 @@ int32 SLyudDiaryFlip::OnPaint(const FPaintArgs& Args, const FGeometry& G, const 
 	FSlateBrush StayB = FromBrush, ComeB = ToBrush;
 	StayB.SetUVRegion(bForward ? FBox2f(FVector2f(0.f, 0.f), FVector2f(0.5f, 1.f)) : FBox2f(FVector2f(0.5f, 0.f), FVector2f(1.f, 1.f)));
 	ComeB.SetUVRegion(bForward ? FBox2f(FVector2f(0.5f, 0.f), FVector2f(1.f, 1.f)) : FBox2f(FVector2f(0.f, 0.f), FVector2f(0.5f, 1.f)));
-	const FVector2D Half(PageW, PageH);
-	const FVector2D StayAt = bForward ? FVector2D::ZeroVector : FVector2D(PageW, 0.f), ComeAt = bForward ? FVector2D(PageW, 0.f) : FVector2D::ZeroVector;
+	const FVector2D Half(LyudDiary::PageW, LyudDiary::PageH);
+	const FVector2D StayAt = bForward ? FVector2D::ZeroVector : FVector2D(LyudDiary::PageW, 0.f), ComeAt = bForward ? FVector2D(LyudDiary::PageW, 0.f) : FVector2D::ZeroVector;
 	const FLinearColor Tint = InWidgetStyle.GetColorAndOpacityTint();
 	FSlateDrawElement::MakeBox(Out, LayerId, G.ToPaintGeometry(FVector2f(Half), FSlateLayoutTransform(FVector2f(StayAt))), &StayB, ESlateDrawEffect::None, Tint);
 	FSlateDrawElement::MakeBox(Out, LayerId, G.ToPaintGeometry(FVector2f(Half), FSlateLayoutTransform(FVector2f(ComeAt))), &ComeB, ESlateDrawEffect::None, Tint);
@@ -2024,17 +2023,17 @@ int32 SLyudDiaryFlip::OnPaint(const FPaintArgs& Args, const FGeometry& G, const 
 		}
 		// the shadow the sheet throws on the page it is about to cover
 		const float Lift = FMath::Sin(PI * T);
-		const float Land = bForward ? PageW * (1.f - FMath::Clamp((T - 0.5f) * 2.f, 0.f, 1.f)) : PageW + PageW * FMath::Clamp((T - 0.5f) * 2.f, 0.f, 1.f);
+		const float Land = bForward ? LyudDiary::PageW * (1.f - FMath::Clamp((T - 0.5f) * 2.f, 0.f, 1.f)) : LyudDiary::PageW + LyudDiary::PageW * FMath::Clamp((T - 0.5f) * 2.f, 0.f, 1.f);
 		TArray<FSlateGradientStop> Stops;
 		if (bForward)
 		{
-			Stops = { FSlateGradientStop(FVector2D(FMath::Max(Land - 160.f, 0.f), 0.f), FLinearColor(0, 0, 0, 0)), FSlateGradientStop(FVector2D(PageW, 0.f), FLinearColor(0, 0, 0, 0.28f * Lift)) };
+			Stops = { FSlateGradientStop(FVector2D(FMath::Max(Land - 160.f, 0.f), 0.f), FLinearColor(0, 0, 0, 0)), FSlateGradientStop(FVector2D(LyudDiary::PageW, 0.f), FLinearColor(0, 0, 0, 0.28f * Lift)) };
 			FSlateDrawElement::MakeGradient(Out, Layer, G.ToPaintGeometry(FVector2f(Half), FSlateLayoutTransform()), Stops, Orient_Vertical);
 		}
 		else
 		{
-			Stops = { FSlateGradientStop(FVector2D(0.f, 0.f), FLinearColor(0, 0, 0, 0.28f * Lift)), FSlateGradientStop(FVector2D(FMath::Min(Land - PageW + 160.f, PageW), 0.f), FLinearColor(0, 0, 0, 0)) };
-			FSlateDrawElement::MakeGradient(Out, Layer, G.ToPaintGeometry(FVector2f(Half), FSlateLayoutTransform(FVector2f(PageW, 0.f))), Stops, Orient_Vertical);
+			Stops = { FSlateGradientStop(FVector2D(0.f, 0.f), FLinearColor(0, 0, 0, 0.28f * Lift)), FSlateGradientStop(FVector2D(FMath::Min(Land - LyudDiary::PageW + 160.f, LyudDiary::PageW), 0.f), FLinearColor(0, 0, 0, 0)) };
+			FSlateDrawElement::MakeGradient(Out, Layer, G.ToPaintGeometry(FVector2f(Half), FSlateLayoutTransform(FVector2f(LyudDiary::PageW, 0.f))), Stops, Orient_Vertical);
 		}
 		DrawSheet(Out, Layer + 1, G, T, O.Value == 0, O.Value == Sheets - 1);
 		Layer += 2;
@@ -2047,7 +2046,7 @@ int32 SLyudDiaryFlip::OnPaint(const FPaintArgs& Args, const FGeometry& G, const 
 FIntPoint SLyudDiaryScreen::PictureSize()
 {
 	const float S = FMath::Clamp(CVarPictureScale.GetValueOnGameThread(), 0.5f, 3.f);
-	return FIntPoint(FMath::RoundToInt(SpreadW * S), FMath::RoundToInt(PageH * S));
+	return FIntPoint(FMath::RoundToInt(LyudDiary::SpreadW * S), FMath::RoundToInt(LyudDiary::PageH * S));
 }
 
 void SLyudDiaryScreen::Construct(const FArguments& InArgs)
@@ -2062,18 +2061,18 @@ void SLyudDiaryScreen::Construct(const FArguments& InArgs)
 		SNew(SCanvas)
 		+ SCanvas::Slot()
 		.Position_Lambda([this]() { return LocalPos(); })
-		.Size_Lambda([this]() { return FVector2D(SpreadW + 2.f * TabRoom, PageH) * LocalScale(); })
+		.Size_Lambda([this]() { return FVector2D(LyudDiary::SpreadW + 2.f * LyudDiary::TabRoom, LyudDiary::PageH) * LocalScale(); })
 		[
 			SNew(SDPIScaler).DPIScale_Lambda([this]() { return LocalScale(); })
 			[
-				SNew(SBox).WidthOverride(SpreadW + 2.f * TabRoom).HeightOverride(PageH)
+				SNew(SBox).WidthOverride(LyudDiary::SpreadW + 2.f * LyudDiary::TabRoom).HeightOverride(LyudDiary::PageH)
 				[
 					SNew(SOverlay)
 					+ SOverlay::Slot()[SAssignNew(TabsBox, SBox)]
-					+ SOverlay::Slot().Padding(FMargin(TabRoom, 0.f))[SAssignNew(LiveBox, SBox)]
-					+ SOverlay::Slot().Padding(FMargin(TabRoom, 0.f))[SAssignNew(Flip, SLyudDiaryFlip).Visibility(EVisibility::Collapsed)]
-					+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(TabRoom, 0.f))[MakeCorner(false)]
-					+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(TabRoom, 0.f))[MakeCorner(true)]
+					+ SOverlay::Slot().Padding(FMargin(LyudDiary::TabRoom, 0.f))[SAssignNew(LiveBox, SBox)]
+					+ SOverlay::Slot().Padding(FMargin(LyudDiary::TabRoom, 0.f))[SAssignNew(Flip, SLyudDiaryFlip).Visibility(EVisibility::Collapsed)]
+					+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(LyudDiary::TabRoom, 0.f))[MakeCorner(false)]
+					+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(LyudDiary::TabRoom, 0.f))[MakeCorner(true)]
 				]
 			]
 		]
@@ -2087,7 +2086,7 @@ float SLyudDiaryScreen::LocalScale() const
 {
 	// the paper's height on the screen in Slate units over its design height
 	const float H = RectSize.Y > 1.f ? RectSize.Y / ViewScale : ViewSize.Y * 0.84f;
-	return FMath::Max(H / PageH, 0.05f);
+	return FMath::Max(H / LyudDiary::PageH, 0.05f);
 }
 
 FVector2D SLyudDiaryScreen::LocalPos() const
@@ -2095,9 +2094,9 @@ FVector2D SLyudDiaryScreen::LocalPos() const
 	const float S = LocalScale();
 	if (RectSize.Y > 1.f)
 	{
-		return RectPos / ViewScale - FVector2D(TabRoom * S, 0.f);
+		return RectPos / ViewScale - FVector2D(LyudDiary::TabRoom * S, 0.f);
 	}
-	const FVector2D Size = FVector2D(SpreadW + 2.f * TabRoom, PageH) * S;
+	const FVector2D Size = FVector2D(LyudDiary::SpreadW + 2.f * LyudDiary::TabRoom, LyudDiary::PageH) * S;
 	return (ViewSize - Size) * 0.5f;
 }
 
@@ -2141,10 +2140,10 @@ void SLyudDiaryScreen::Paginate()
 		return;
 	}
 	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
-	const FSlateFontInfo Body = Hand(29.f), Small = Hand(22.f), DateF = Hand(36.f, true);
-	const float TextW = PageW - 2.f * Margin - 28.f - 76.f;
+	const FSlateFontInfo Body = LyudDiary::Hand(29.f), Small = LyudDiary::Hand(22.f), DateF = LyudDiary::Hand(36.f, true);
+	const float TextW = LyudDiary::PageW - 2.f * LyudDiary::Margin - 28.f - 76.f;
 	const float LineH = Measure->GetMaxCharacterHeight(Body) * 1.02f;
-	const float Room0 = PageH - 96.f - 80.f - 110.f, Room = PageH - 96.f - 80.f;
+	const float Room0 = LyudDiary::PageH - 96.f - 80.f - 110.f, Room = LyudDiary::PageH - 96.f - 80.f;
 	float Left = Room0;
 	FDateTime Day;
 	State->DiaryPages.AddDefaulted();
@@ -2252,12 +2251,12 @@ void SLyudDiaryScreen::PaginateCollections()
 	}
 	State->CollectionPages.AddDefaulted();
 	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
-	const FSlateFontInfo CollHeadFont = Hand(DiaryCollHeadSize, true), CollPieceFont = Hand(DiaryCollPieceSize), CollNoteFont = Hand(DiaryCollNoteSize);
+	const FSlateFontInfo CollHeadFont = LyudDiary::Hand(DiaryCollHeadSize, true), CollPieceFont = LyudDiary::Hand(DiaryCollPieceSize), CollNoteFont = LyudDiary::Hand(DiaryCollNoteSize);
 	const float CollHeadLineH = Measure->GetMaxCharacterHeight(CollHeadFont) * 1.02f;
 	const float CollPieceLineH = Measure->GetMaxCharacterHeight(CollPieceFont) * 1.02f;
 	const float CollNoteLineH = Measure->GetMaxCharacterHeight(CollNoteFont) * 1.02f;
 	// the first page has the title, the count of complete sets and (nothing begun) a line more
-	const float CollRoom0 = PageH - 96.f - 80.f - 170.f, CollRoom = PageH - 96.f - 80.f;
+	const float CollRoom0 = LyudDiary::PageH - 96.f - 80.f - 170.f, CollRoom = LyudDiary::PageH - 96.f - 80.f;
 	float Left = CollRoom0;
 	for (int32 I = 0; I < State->Collections.Num(); ++I)
 	{
@@ -2337,10 +2336,10 @@ void SLyudDiaryScreen::PaginateMemory()
 		Things->HeardViews(State->HeardRows, State->HeardCount, State->HeardAll);
 	}
 	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
-	const FSlateFontInfo HeadFont = Hand(DiaryMemHeadSize, true), BodyFont = Hand(DiaryMemBodySize);
+	const FSlateFontInfo HeadFont = LyudDiary::Hand(DiaryMemHeadSize, true), BodyFont = LyudDiary::Hand(DiaryMemBodySize);
 	const float LineH = Measure->GetMaxCharacterHeight(BodyFont) * 1.02f;
 	const float HeadH = Measure->GetMaxCharacterHeight(HeadFont) + 8.f;
-	const float Room0 = PageH - 96.f - 80.f - 110.f, Room = PageH - 96.f - 80.f;
+	const float Room0 = LyudDiary::PageH - 96.f - 80.f - 110.f, Room = LyudDiary::PageH - 96.f - 80.f;
 	auto Lay = [&](const TArray<ULyudCityThings::FMemoryRow>& MemRows, TArray<TArray<int32>>& MemPages)
 	{
 		MemPages.AddDefaulted();
@@ -2418,9 +2417,9 @@ void SLyudDiaryScreen::PaginateDays()
 		return;
 	}
 	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
-	const FSlateFontInfo Body = Hand(DayBody), DateF = Hand(DayDate, true);
+	const FSlateFontInfo Body = LyudDiary::Hand(DayBody), DateF = LyudDiary::Hand(DayDate, true);
 	const float LineH = Measure->GetMaxCharacterHeight(Body) * 1.02f;
-	const float Room0 = PageH - 96.f - 80.f - 110.f, Room = PageH - 96.f - 80.f;
+	const float Room0 = LyudDiary::PageH - 96.f - 80.f - 110.f, Room = LyudDiary::PageH - 96.f - 80.f;
 	float Left = Room0;
 	for (int32 I = 0; I < State->Days.Num(); ++I)
 	{
@@ -2464,17 +2463,17 @@ void SLyudDiaryScreen::Rebuild()
 	const int32 BirdSpreads = FMath::Max(1, (State->BirdPages.Num() + State->FriendPages.Num() + 1) / 2);
 	const FLyudDiarySpread Was = Spreads.IsValidIndex(Current) ? Spreads[Current] : FLyudDiarySpread();
 	Spreads.Reset();
-	Spreads.Add({ ESection::Things, 0 });
-	Spreads.Add({ ESection::Quests, 0 });
+	Spreads.Add({ LyudDiary::ESection::Things, 0 });
+	Spreads.Add({ LyudDiary::ESection::Quests, 0 });
 	for (int32 P = 0; P < DiarySpreads + State->DaySpreads + PeopleSpreads + BookSpreads + CollectionSpreads + MemorySpreads; ++P)
 	{
-		Spreads.Add({ ESection::Diary, P });
+		Spreads.Add({ LyudDiary::ESection::Diary, P });
 	}
 	for (int32 P = 0; P < BirdSpreads; ++P)
 	{
-		Spreads.Add({ ESection::Birds, P });
+		Spreads.Add({ LyudDiary::ESection::Birds, P });
 	}
-	Spreads.Add({ ESection::Map, 0 });
+	Spreads.Add({ LyudDiary::ESection::Map, 0 });
 	// stay on the same spread (or the same section's last one, if it got shorter)
 	Current = 0;
 	for (int32 I = 0; I < Spreads.Num(); ++I)
@@ -2510,16 +2509,16 @@ TSharedRef<SLyudDiarySpread> SLyudDiaryScreen::MakeSpread(int32 I)
 
 int32 SLyudDiaryScreen::SpreadFor(ELyudScreenTab Tab) const
 {
-	const ESection S = Tab == ELyudScreenTab::Inventory ? ESection::Things : Tab == ELyudScreenTab::Journal ? ESection::Quests
-		: Tab == ELyudScreenTab::Diary ? ESection::Diary : Tab == ELyudScreenTab::Birds ? ESection::Birds : ESection::Map;
+	const LyudDiary::ESection S = Tab == ELyudScreenTab::Inventory ? LyudDiary::ESection::Things : Tab == ELyudScreenTab::Journal ? LyudDiary::ESection::Quests
+		: Tab == ELyudScreenTab::Diary ? LyudDiary::ESection::Diary : Tab == ELyudScreenTab::Birds ? LyudDiary::ESection::Birds : LyudDiary::ESection::Map;
 	int32 Found = 0;
 	for (int32 I = 0; I < Spreads.Num(); ++I)
 	{
 		// the diary's newest entries (its last spread before the «Люди» pages that follow them)
-		if (Spreads[I].Section == S && !(S == ESection::Diary && Spreads[I].Part >= State->DiarySpreads))
+		if (Spreads[I].Section == S && !(S == LyudDiary::ESection::Diary && Spreads[I].Part >= State->DiarySpreads))
 		{
 			Found = I;
-			if (S != ESection::Diary)
+			if (S != LyudDiary::ESection::Diary)
 			{
 				break;
 			}
@@ -2611,9 +2610,9 @@ void SLyudDiaryScreen::DrawSpread(int32 I, UTextureRenderTarget2D* Target)
 		Renderer = MakeUnique<FWidgetRenderer>(bGamma, true);
 	}
 	const FVector2D Size(Target->SizeX, Target->SizeY);
-	TSharedRef<SWidget> W = SNew(SDPIScaler).DPIScale(Size.Y / PageH)
+	TSharedRef<SWidget> W = SNew(SDPIScaler).DPIScale(Size.Y / LyudDiary::PageH)
 		[
-			SNew(SBox).WidthOverride(SpreadW).HeightOverride(PageH)[MakeSpread(I)]
+			SNew(SBox).WidthOverride(LyudDiary::SpreadW).HeightOverride(LyudDiary::PageH)[MakeSpread(I)]
 		];
 	// twice: the first pass lays the text out (wrapped lines know their width only after a layout)
 	Renderer->DrawWidget(Target, W, Size, 0.f, false);
@@ -2625,30 +2624,30 @@ TSharedRef<SWidget> SLyudDiaryScreen::MakeTabs()
 	// a card tab for each section on the fore-edges: right of the spread for what is ahead, left for what is behind
 	TSharedRef<SCanvas> C = SNew(SCanvas);
 	const int32 OnLeft = TabsOnLeft();
-	for (int32 K = 0; K < static_cast<int32>(ESection::Num); ++K)
+	for (int32 K = 0; K < static_cast<int32>(LyudDiary::ESection::Num); ++K)
 	{
-		const ESection S = static_cast<ESection>(K);
+		const LyudDiary::ESection S = static_cast<LyudDiary::ESection>(K);
 		const bool bLeft = K < OnLeft;
-		const float H = 184.f, W = TabRoom - 8.f;
-		const float Y = TabY(K) - H * 0.5f + 92.f;
-		const float X = bLeft ? 8.f : TabRoom + SpreadW;
+		const float H = 184.f, W = LyudDiary::TabRoom - 8.f;
+		const float Y = LyudDiary::TabY(K) - H * 0.5f + 92.f;
+		const float X = bLeft ? 8.f : LyudDiary::TabRoom + LyudDiary::SpreadW;
 		const bool bHere = Spreads.IsValidIndex(Current) && Spreads[Current].Section == S;
 		C->AddSlot().Position(FVector2D(X, Y)).Size(FVector2D(W, H))
 		[
-			SNew(SLyudInkButton).HoverMark(EMark::Box).Selected(false).Seed(900 + K).MarkColor(PencilFaint)
+			SNew(SLyudInkButton).HoverMark(LyudDiary::EMark::Box).Selected(false).Seed(900 + K).MarkColor(LyudDiary::PencilFaint)
 			.OnClicked_Lambda([this, S]()
 			{
 				for (int32 I = 0; I < Spreads.Num(); ++I)
 				{
 					if (Spreads[I].Section == S)
 					{
-						TurnTo(S == ESection::Diary ? SpreadFor(ELyudScreenTab::Diary) : I);
+						TurnTo(S == LyudDiary::ESection::Diary ? SpreadFor(ELyudScreenTab::Diary) : I);
 						break;
 					}
 				}
 			})
 			[
-				SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(TabColor(S) * (bHere ? 1.f : 0.86f))
+				SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(LyudDiary::TabColor(S) * (bHere ? 1.f : 0.86f))
 			]
 		];
 		// the name written along the tab: laid out the tab's length wide, then turned onto it
@@ -2658,7 +2657,7 @@ TSharedRef<SWidget> SLyudDiaryScreen::MakeTabs()
 			SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center).Visibility(EVisibility::HitTestInvisible)
 			.RenderTransformPivot(FVector2D(0.5f, 0.5f)).RenderTransform(FSlateRenderTransform(FQuat2D(FMath::DegreesToRadians(bLeft ? -90.f : 90.f))))
 			[
-				SNew(STextBlock).Text(LyudText::Get(SectionKey(S))).Font(Hand(26.f, true)).ColorAndOpacity(Ink).Justification(ETextJustify::Center)
+				SNew(STextBlock).Text(LyudText::Get(SectionKey(S))).Font(LyudDiary::Hand(26.f, true)).ColorAndOpacity(LyudDiary::Ink).Justification(ETextJustify::Center)
 			]
 		];
 	}
@@ -2670,7 +2669,7 @@ TSharedRef<SWidget> SLyudDiaryScreen::MakeCorner(bool bRight)
 	// a dog-ear at the bottom corner: turns a page forward (right) or back (left)
 	return SNew(SBox).WidthOverride(120.f).HeightOverride(110.f)
 		[
-			SNew(SLyudInkButton).HoverMark(EMark::Circle).Seed(bRight ? 501 : 502).MarkColor(PencilFaint).Inset(FMargin(30.f, 30.f))
+			SNew(SLyudInkButton).HoverMark(LyudDiary::EMark::Circle).Seed(bRight ? 501 : 502).MarkColor(LyudDiary::PencilFaint).Inset(FMargin(30.f, 30.f))
 			.OnClicked_Lambda([this, bRight]() { TurnTo(Current + (bRight ? 1 : -1)); })
 			[
 				SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)
@@ -2679,7 +2678,7 @@ TSharedRef<SWidget> SLyudDiaryScreen::MakeCorner(bool bRight)
 					SNew(SBox).WidthOverride(48.f).HeightOverride(22.f)
 					.RenderTransformPivot(FVector2D(0.5f, 0.5f)).RenderTransform(FSlateRenderTransform(FScale2D(bRight ? 1.f : -1.f, 1.f)))
 					[
-						SNew(SLyudInkMark).Kind(EMark::Arrow).Color(Pencil).Seed(bRight ? 503 : 504).Thickness(2.4f)
+						SNew(SLyudInkMark).Kind(LyudDiary::EMark::Arrow).Color(LyudDiary::Pencil).Seed(bRight ? 503 : 504).Thickness(2.4f)
 					]
 				]
 			]

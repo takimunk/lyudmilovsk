@@ -61,8 +61,8 @@ using namespace LyudWinterPlay;
 namespace LyudWinterPlayImpl
 {
 	/** Unreal metres (the model, the json) to world cm and back. */
-	FVector Cm(const V3& M) { return FVector(M.X * 100.0, M.Y * 100.0, M.Z * 100.0); }
-	V3 Metres(const FVector& C) { return V3(C.X / 100.0, C.Y / 100.0, C.Z / 100.0); }
+	FVector Cm(const LyudWinterPlay::V3& M) { return FVector(M.X * 100.0, M.Y * 100.0, M.Z * 100.0); }
+	LyudWinterPlay::V3 Metres(const FVector& C) { return LyudWinterPlay::V3(C.X / 100.0, C.Y / 100.0, C.Z / 100.0); }
 
 	TAutoConsoleVariable<int32> CVarWinterPlay(TEXT("lyud.WinterPlay"), 1, TEXT("Winter play (skating, the banya, snowballs, snowmen): 0 off."));
 
@@ -362,7 +362,7 @@ void ULyudWinterPlay::OnGameLoaded_Implementation()
 	}
 	if (Hero && !Hero->IsSeated())
 	{
-		const FParams& P = M->P;
+		const LyudWinterPlay::FParams& P = M->P;
 		const FRotator Turn(0.f, (float)P.BanyaYaw, 0.f);
 		const FVector Local = Turn.UnrotateVector(Hero->GetActorLocation() - Cm(P.BanyaAt));
 		if (FMath::Abs(Local.X) < P.BanyaSize[0] * 50.0 && FMath::Abs(Local.Y) < P.BanyaSize[1] * 50.0 && FMath::Abs(Local.Z) < 500.0)
@@ -500,7 +500,7 @@ UStaticMeshComponent* ULyudWinterPlay::MakePart(UStaticMesh* Mesh, const FString
 
 FVector ULyudWinterPlay::BanyaPoint(const double* Local) const
 {
-	const FParams& P = M->P;
+	const LyudWinterPlay::FParams& P = M->P;
 	const FVector L(Local[0] * 100.0, Local[1] * 100.0, Local[2] * 100.0);
 	return Cm(P.BanyaAt) + FRotator(0.f, (float)P.BanyaYaw, 0.f).RotateVector(L);
 }
@@ -1210,7 +1210,7 @@ void ULyudWinterPlay::TickBanya(AHeroCharacter* Hero, float Dt)
 	if (PC->WasInputKeyJustPressed(EKeys::T) && UI)
 	{
 		TArray<FLyudShopGood> Goods;
-		for (const FParams::FGood& G : M->P.BanyaShop)
+		for (const LyudWinterPlay::FParams::FGood& G : M->P.BanyaShop)
 		{
 			FLyudShopGood Gd;
 			Gd.Item = FName(*LyudStr::Str(G.Item));
@@ -1249,7 +1249,7 @@ void ULyudWinterPlay::EnterBanya(AHeroCharacter* Hero)
 	{
 		return;
 	}
-	const FParams& P = M->P;
+	const LyudWinterPlay::FParams& P = M->P;
 	if (Hero->IsSeated())
 	{
 		Hero->StandUp();
@@ -1300,7 +1300,7 @@ void ULyudWinterPlay::ExitBanya(bool bFainted)
 	{
 		return;
 	}
-	const FParams& P = M->P;
+	const LyudWinterPlay::FParams& P = M->P;
 	if (bInSteam)
 	{
 		Hero->SeatLeave = nullptr;
@@ -1371,8 +1371,8 @@ void ULyudWinterPlay::ExitBanya(bool bFainted)
 
 void ULyudWinterPlay::TickBody(AHeroCharacter* Hero, float Dt)
 {
-	FBody& B = M->Body;
-	const FParams& P = M->P;
+	LyudWinterPlay::FBody& B = M->Body;
+	const LyudWinterPlay::FParams& P = M->P;
 	const ULyudSwimComponent* Swim = Hero->FindComponentByClass<ULyudSwimComponent>();
 	const bool bSwimming = Swim && Swim->IsSwimming();
 	const FVector L = Hero->GetActorLocation();
@@ -1654,7 +1654,7 @@ void ULyudWinterPlay::Throw(const FVector& From, const FVector& Vel, int32 Owner
 	}
 	FBall B;
 	B.Pos = Metres(From);
-	B.Vel = V3(Vel.X / 100.0, Vel.Y / 100.0, Vel.Z / 100.0);
+	B.Vel = LyudWinterPlay::V3(Vel.X / 100.0, Vel.Y / 100.0, Vel.Z / 100.0);
 	B.Owner = Owner;
 	M->Balls.push_back(B);
 }
@@ -1720,7 +1720,7 @@ void ULyudWinterPlay::TickBalls(AHeroCharacter* Hero, float Dt)
 	}
 	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
 	const FVector HeroAt = Hero->GetActorLocation();
-	const FParams& P = M->P;
+	const LyudWinterPlay::FParams& P = M->P;
 	// the hit tests on him and on the children come before the world's: a wall or a fence between the ball and its mark
 	// keeps it off (it bursts on the wall below)
 	auto Clear = [this, Hero](const FVector& From, const FVector& To)
@@ -1731,7 +1731,7 @@ void ULyudWinterPlay::TickBalls(AHeroCharacter* Hero, float Dt)
 	};
 	for (FBall& B : M->Balls)
 	{
-		const V3 Prev = B.Pos;
+		const LyudWinterPlay::V3 Prev = B.Pos;
 		StepBall(B, P, Dt);
 		const FVector A = Cm(Prev), Bc = Cm(B.Pos);
 		// what it hits: the hero (a child's ball), a child (his), else the world
@@ -1905,7 +1905,7 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 	{
 		return;
 	}
-	const FParams& P = M->P;
+	const LyudWinterPlay::FParams& P = M->P;
 	const FVector HeroAt = Hero->GetActorLocation();
 	const FVector HeroVel = Hero->GetVelocity();
 	// children who wandered off or went indoors drop out
@@ -1945,10 +1945,10 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 		{
 			continue;
 		}
-		const V3 From = Metres(At + FVector(0.0, 0.0, 115.0));
-		const V3 Target = Metres(HeroAt + FVector(0.0, 0.0, 20.0));
+		const LyudWinterPlay::V3 From = Metres(At + FVector(0.0, 0.0, 115.0));
+		const LyudWinterPlay::V3 Target = Metres(HeroAt + FVector(0.0, 0.0, 20.0));
 		const double Dist = (Target - From).Len();
-		V3 Vel;
+		LyudWinterPlay::V3 Vel;
 		Aim(From, Target, Metres(HeroVel), P.KidSpeed, P.Gravity, FFight::ErrorFor(P, Dist), &F.Rng, Vel);
 		Throw(Cm(From), Cm(Vel), Id);
 		People->ReactManner(Id, TEXT("point"), 0.7f);
@@ -1962,7 +1962,7 @@ void ULyudWinterPlay::TickSnowman(AHeroCharacter* Hero, float Dt)
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudWinterSubsystem* Winter = ULyudWinterSubsystem::Get(this);
-	const FParams& P = M->P;
+	const LyudWinterPlay::FParams& P = M->P;
 	if (!PC || !Winter || bInSteam || bOnIce || Pending != 0 || (UI && UI->IsOpen()) || Hero->IsSeated() || Hero->IsOnBike())
 	{
 		// a ball being rolled is left when he sits, steps on the ice or gets on a bike (and its slow walk with it)
