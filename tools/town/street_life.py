@@ -94,12 +94,10 @@ SWEEP_FROM, SWEEP_TO = 600.0, 1200.0
 load = TA.load
 
 
-def dump(d):
-    return TA.dump(d)
+dump = TA.dump
 
 
-def r2(v):
-    return [round(v[0], 2), round(v[1], 2), round(v[2], 2)]
+r2 = TA.r2
 
 
 def rot(yaw, x, y):

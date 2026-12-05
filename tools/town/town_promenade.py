@@ -102,8 +102,7 @@ BAND_DAYS = [6]
 BAND_HOURS = [15.0, 17.0]
 
 
-def r2(v):
-    return [round(v[0], 2), round(v[1], 2), round(v[2], 2)]
+r2 = TA.r2
 
 
 def props_xy():

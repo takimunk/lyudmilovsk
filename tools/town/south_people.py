@@ -84,8 +84,7 @@ BROOK_R = 70.0
 load = TA.load
 
 
-def dump(d):
-    return json.dumps(d, ensure_ascii=False, indent=1) + "\n"
+dump = TA.dump
 
 
 class Coast:
