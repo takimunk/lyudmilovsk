@@ -343,6 +343,10 @@ void ULyudQuests::Initialize(FSubsystemCollectionBase& Collection)
 		Saves->RegisterSaveObject(TEXT("Quests"), this);
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
 		{
+			// the places the hero stood in belong to the session left, not to the save: kept, a "reach" stage begun after
+			// the load counted a place he is no longer at (BeginStage), and the place he loads into was never reported
+			// (he was "already inside"). Cleared, the next position update reports where he really stands.
+			Inside.Reset();
 			// the save may be older than quests.json: keep each active quest on a real stage with one count per objective
 			for (FLyudQuestProgress& P : Progress)
 			{
