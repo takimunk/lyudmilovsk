@@ -23,7 +23,7 @@ fixing: `-trace=default,loadtime` plus Unreal Insights, or the `... built in N m
 | # | What | Where | Proposed fix |
 |---|---|---|---|
 | 1 | **A returning player waits for the whole world twice.** The world is built behind the start menu, and Continue or Load opens the same map again. Everything in 2-3 is torn down and built a second time. | `LyudGameMenu.cpp:90-95`, `GameMenu/SLyudGameMenu.cpp:185`, `LyudSave.cpp:187-198` (also `NewGame` `:201-212` from the pause menu) | Show the start menu on a light front-end map (an empty level with the menu and a backdrop) and open `Lvl_Scene01` once, after the choice, with the save pending. The alternative is to apply a save in place when the world has not run yet, but every system's restore path assumes a fresh world (docs/perfhunt/r2_save.md), so that is not safe without that audit. |
-| 2 | **Every procedural builder runs in the first `BeginPlay` frame.** Grass patches scatter up to 400k tufts, with a line trace per ground cell and a `TActorIterator` ignore list per patch. Forests lay out their trees with a trace per tree. The public spaces, railway track, city windows and other builders also run there. One frame of many seconds. | `Plants/ProceduralGrass.cpp:580-587` -> `Scatter` `:338`, traces `:380-401`, `MaxTufts` `:418`; `Plants/ProceduralForest.cpp:321-325` -> `Scatter`, trace `:274`; `City/LyudPublicSpaces.cpp:1157`, `Build` `:158` (log `:639`); `Railway/LyudRailTrack.cpp:121`; `World/LyudCityWindows.cpp:391-404` | Spread the start over frames behind a loading screen: a queue of builders a frame, nearest to the player first, with the menu or a loading screen up until the queue is empty. Grass: trace against `ECC_WorldStatic` object types instead of the ignore list (docs/perfhunt/plants.md PL-16), and `Reserve` the instance arrays. The bakes are already on workers (`Plants/TreeBakeCache.cpp:64-70`). |
+| 2 | **Every procedural builder runs in the first `BeginPlay` frame.** Grass patches scatter up to 400k tufts, with a line trace per ground cell and a `TActorIterator` ignore list per patch. Forests lay out their trees with a trace per tree. The public spaces, railway track, city windows and other builders also run there. One frame of many seconds. | `Plants/ProceduralGrass.cpp:580-587` -> `Scatter` `:338`, traces `:380-401`, `MaxTufts` `:418`; `Plants/ProceduralForest.cpp:321-325` -> `Scatter`, trace `:274`; `City/LyudPublicSpaces.cpp:1157`, `Build` `:158` (log `:639`); `Railway/LyudRailTrack.cpp:121`; `World/LyudCityWindows.cpp:391-404` | Spread the start over frames behind a loading screen: a queue of builders a frame, nearest to the player first, with the menu or a loading screen up until the queue is empty. Grass: trace against `ECC_WorldStatic` object types instead of the ignore list (docs/perfhunt/plants.md PL-16), and `Reserve` the instance arrays. The bakes are already on workers (`Plants/TreeBakeCache.cpp:64-70`). **Partly done (2026-12-05):** far grass patches build in later frames behind the menu, one ignore list a frame; see "Finding 2" below. |
 | 3 | **`City/city_plan.json` (0.95 MB) is parsed into a JSON DOM four times on the game thread.** | `World/LyudCityWindows.cpp:71`, `Festival/LyudFestivalTown.cpp:127`, `Fishing/FishingPlaces.cpp:38`, `Festival/LyudFestival.cpp:348` (that one caches for itself only, `:1603`) | **Done (641a67d3):** `LyudJsonCache::Get(TEXT("City/city_plan.json"))` (`World/LyudJsonCache.h`), one parse a run shared by all of them and the dev panel. See "Changed here". |
 | 4 | **The people's data (~3.9 MB of JSON) is read and parsed on the game thread** when the life starts. That is the first seconds of play, a hitch rather than load time: `town_places.json` 2.0 MB, `townsfolk.json` 0.76, `people_places.json` 0.50, `ship_places.json` 0.32, `town_plan.json` 0.38. | `People/PeopleLife.cpp:215-224` -> `People/PeopleSim.cpp:143-174` | Parse on a worker (`UE::Tasks::Launch`) and hand the finished `FWorld` to the game thread, as `City/LyudCityThings.cpp:69` already does for `interiors.json` (1.9 MB). The sim is plain C++ with no UObjects, so this is a contained change. It also needs packaging fix F2 (`std::ifstream` -> `FFileHelper`, docs/packaging.md). Each file is parsed once (see "Changed here"), so there is nothing to share; not moved to a worker yet. |
 | 5 | **The localization tables** are parsed on the first `LyudText::Get`: `strings_ru.json` plus every subfolder table (`city` 2.3 MB, `quests` 0.37, `barks` 0.29 ...), about 3.5 MB for Russian. In English or Japanese, the first key missing from that language's table loads all of Russian too, as the fallback, so about 7 MB. There is also a directory listing. Then there is the lip-sync table (0.55-0.63 MB) at the first spoken line. | `LyudText.cpp:79-108`, `:201-204`; `People/LyudBodyAnim.cpp:65-80` | Keep `tools/check_localization.py` at zero missing keys so the fallback table is never loaded. Later, bake the tables to a binary `.bin` with `tools/check_localization.py`. Parse lip-sync on a worker at world start. |
@@ -210,3 +210,59 @@ Mid-game Load and New game from the pause menu do not change: they run in the to
 - Mid-game: Esc, Load a slot: a reload as today, and the state is restored. Esc, New game: a reload as today.
 - Tests: `unreal/scripts/test_*.sh` pass a map and `lyud.MainMenuOnStart=0`, so they keep the town path.
 
+
+## Finding 2: the builders in the first frame (inventory and first changes, 2026-12-05)
+
+### Inventory (code reading; counts from `tools/world_map.py`, costs are guesses for a slow laptop CPU)
+
+Everything below runs in the one `UWorld::BeginPlay` frame: the world subsystems' `OnWorldBeginPlay` first, then every
+level actor's `BeginPlay`. `file:line` as above.
+
+| # | Builder | Work | Guess | Time-sliced? |
+|---|---|---|---|---|
+| 1 | Grass patches, `AProceduralGrass::BeginPlay` -> `Rebuild` (`Plants/ProceduralGrass.cpp`) | 87 grass patches (166 with herbs; the 79 herb patches already build only when the camera comes near). Each one builds its own tuft mesh and MID, walks every actor 3x for the ignore list, runs about 1 000 down traces (2 m grid over 60 x 60 m: about 86k in all), hashes 20k-200k cells (Turf: 55 a m2), and adds the tufts to two ISMs plus one `SetCustomDataValue` per tuft. That is about 2-3M instances in all. | 1.5-4 s | **Now yes, from the player's distance** (below) |
+| 2 | Forests, `AProceduralForest::BeginPlay` -> `Scatter` (`Plants/ProceduralForest.cpp`) | 345 tiles, about 101k trees. One down trace per kept tree (about 100k) and an ignore list over every actor 4x per tile. The bakes are on workers (`TreeBakeCache`), and instances go in a kind at a time later (`SyncBakes`). | 1-3 s | Bakes and quality changes are sliced. Layout is not, because birds, animals, the forest floor, winter and the soundscape read `ForEachTree` from the start. |
+| 3 | Public spaces, `ULyudPublicSpotsSubsystem::OnWorldBeginPlay` -> `ALyudPublicSpaces::Build` (`City/LyudPublicSpaces.cpp:158`) | Blocks, prop sets from mesh kits, lamps, trees (into one spawned forest) and plants. Logs `LyudPublicSpaces: ... built in N ms`. | 0.2-1 s | no |
+| 4 | Railway track, `ULyudRailwaySubsystem::Start` -> `ALyudRailTrack::Build` (`Railway/LyudRailTrack.cpp:110`) | Chunks, sleepers and masts as mesh kits with collision. Logs `Railway: track built in N ms`. | 0.1-0.5 s | no |
+| 5 | City windows, wires, cable-car network, poplars (`World/LyudCityWindows.cpp`, `World/LyudWires.cpp`, `Transport/LyudTransport.cpp`, `Festival/LyudFestivalTown.cpp` `PlantTownPoplars`) | Code-built meshes from `city_plan.json` and the network files. | 0.1-0.5 s each | no |
+| - | Smaller: `Plants/VinePlantings.cpp:60` (walks every `AStaticMeshActor` once per planting), `Sea/LyudSea.cpp` (walks every actor's components once), `AForestFloor::BeginPlay` (one actor walk), the synchronous loads listed above | | tens of ms | |
+| - | Already sliced: the wind's relief grid (`Weather/LyudWind.cpp`, `lyud.Wind...` ms a frame), the sea's depth map (`Sea/LyudSea.cpp:41`), tree bakes, herb patches, Topi's grass (spawned near the player at run time), `interiors.json` (on a worker) | | | yes |
+
+### Changed here
+
+1. **`ULyudStartupQueue`** (`World/LyudStartupQueue.h/.cpp`, a world subsystem that ticks while paused). In the world's
+   first frame a builder may `Defer` its work. The queue runs it in the next frames, nearest to the player first, within
+   `lyud.Startup.BudgetMs` (6) of game-thread time a frame, or `lyud.Startup.MenuBudgetMs` (30) while the world is paused.
+   The start menu pauses the world, so at game start the work goes on behind the menu. At least one job runs each
+   frame. A Continue or Load from the start menu tears that world down. Its unfinished far work is dropped
+   (`Startup queue: world ends with N deferred jobs not run`), and the town is built again from the save's place. The
+   focus is the pending save's player (new `ULyudSaveSubsystem::GetPendingPlayerLocation`), else the pawn, else a
+   `PlayerStart`. `lyud.Startup.Defer 0` puts everything back in the first frame (A/B).
+2. **Grass patches use it.** A patch farther than `max(lyud.Startup.NearM = 150 m, its far ring's cull distance x 1.2)`
+   from the focus is queued. Nearer ones build in `BeginPlay` as before, so the ground around the spawn is never bare.
+   **Placement is identical.** A tuft's place, size and dryness come from `Hash01(Seed, cell, k)` of its own world cell. There
+   is no RNG stream whose order could change. The ground traces skip the same set of actors. The deferred patches also run the
+   same `Rebuild` (tuft mesh, ISM fill and season) and add their instances in one `AddInstances` and one
+   `MarkRenderStateDirty` per patch, as before. The one difference: a deferred patch traces after every `BeginPlay` has run. If an actor
+   whose `BeginPlay` came after the patch's builds Visibility-blocking collision inside the patch, the patch now sees it,
+   as it would with any other actor order. Subsystem builders (public spaces, railway, ...) build in `OnWorldBeginPlay`,
+   before any actor, so they are seen either way.
+3. **One ignore list per frame** for the plants' ground traces: `ULyudStartupQueue::PlantGroundQuery`. Each grass patch
+   walked every actor 3x and each forest walked them 4x to collect the same plant, fruit, grass (and forest) actors. That was
+   about 1 600 actor walks in the first frame. Now each list is collected once and reused while the frame and the world's actor
+   count stay the same. A destroyed actor's slot in `ULevel::Actors` is nulled, so within a frame the count changes only
+   with a spawn. Outside a game world (the editor's preview) each builder still collects its own.
+   Also: the grass's `Samples`/`Near`/`Far` arrays are reserved up front, and the forest's per-tree `Score` array is inline
+   (no heap allocation per tree, ~100k of them).
+
+Not changed: the forests' layout (its readers above would need a "not laid out yet" state), the per-tuft
+`SetCustomDataValue` loop (fill `PerInstanceSMCustomData` directly only with a profile in hand), and the other builders.
+
+### What to measure (Mac, `-game`, log)
+
+- `Startup: N grass patches built at begin play in X ms; M deferred, built in Y ms over the next frames`
+- `Startup: N forests built at begin play in X ms` (layout only; bakes come later)
+- `Startup queue: deferred jobs done in X ms of work over F frames, T s after begin play`
+- `LyudPublicSpaces: ... built in N ms`, `Railway: track built in N ms`
+- A/B: the same with `-ExecCmds="lyud.Startup.Defer 0"`. The first frame should lose about Y ms. Walk to a far meadow
+  and compare the tufts with `lyud.Startup.Defer 0` (a screenshot at the same spot): they must match exactly.
