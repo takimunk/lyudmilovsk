@@ -50,9 +50,7 @@ BLOB_C, BLOB_A, BLOB_B, BLOB_P = (-2200.0, 5600.0), 4000.0, 8300.0, 2.6
 DEEP = (0.035, 0.11, 0.24)         # the planet texture's ocean (europa_textures.planet), where the map fades to
 
 
-def smooth(a, b, x):
-    t = np.clip((x - a) / (b - a), 0.0, 1.0)
-    return t * t * (3 - 2 * t)
+smooth = ET.smooth
 
 
 def grid_xy():
