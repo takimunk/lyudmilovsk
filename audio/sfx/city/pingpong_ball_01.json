@@ -1,0 +1,11 @@
+{
+ "id": "pingpong_ball",
+ "kind": "sfx",
+ "file": "audio/sfx/city/pingpong_ball_01.wav",
+ "generator": "tools/festival_sounds.py",
+ "seed": 6101,
+ "seconds": 2.5,
+ "sha256": "b161a1b2ee2bdf37ce528695d0bb1f52ca3a22678a7b40eb76d61eb2779447c2",
+ "loop": false,
+ "license": "Procedural (tools/festival_sounds.py); released by the project under CC BY 4.0."
+}

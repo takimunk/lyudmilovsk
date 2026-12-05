@@ -1,0 +1,11 @@
+{
+ "id": "cheer",
+ "kind": "sfx",
+ "file": "audio/sfx/festival/cheer_01.wav",
+ "generator": "tools/festival_sounds.py",
+ "seed": 5801,
+ "seconds": 5.0,
+ "sha256": "9e90ab5807405becd29a617f3ee736a3e2519004481ba708d88885ff58c2484d",
+ "loop": false,
+ "license": "Procedural (tools/festival_sounds.py); released by the project under CC BY 4.0."
+}

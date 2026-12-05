@@ -1,0 +1,11 @@
+{
+ "id": "drums_loop",
+ "kind": "sfx",
+ "file": "audio/sfx/festival/drums_loop_01.wav",
+ "generator": "tools/festival_sounds.py",
+ "seed": 5501,
+ "seconds": 16.0,
+ "sha256": "618fe4dc3411fa00105a4ae87d612d76c8c32ab7b3e4e3be4ae71996b904c0a7",
+ "loop": true,
+ "license": "Procedural (tools/festival_sounds.py); released by the project under CC BY 4.0."
+}
