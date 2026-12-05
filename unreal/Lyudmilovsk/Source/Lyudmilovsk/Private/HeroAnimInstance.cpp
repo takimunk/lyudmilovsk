@@ -55,7 +55,7 @@ namespace
 	}
 }
 
-void FHeroAnimProxy::CacheBones(const FBoneContainer& Bones)
+void FHeroAnimProxy::CacheBoneIndices(const FBoneContainer& Bones)
 {
 	if (BonesFor == &Bones && BonesSerial == Bones.GetSerialNumber() && BonesSerial != 0)
 	{
@@ -85,7 +85,7 @@ void FHeroAnimProxy::KeepHandsOutsideClothes(FCompactPose& Pose)
 		}
 		return T;
 	};
-	// the bones were found once for this bone container (CacheBones, before the evaluation's work)
+	// the bones were found once for this bone container (CacheBoneIndices, before the evaluation's work)
 	const FCompactPoseBoneIndex Pelvis = Bone(HB_Pelvis), Chest = Bone(HB_Spine3);
 	if (!Pelvis.IsValid() || !Chest.IsValid())
 	{
@@ -127,7 +127,7 @@ void FHeroAnimProxy::KeepHandsOutsideClothes(FCompactPose& Pose)
 void FHeroAnimProxy::PlaceSwimmer(FCompactPose& Pose)
 {
 	const FBoneContainer& Bones = Pose.GetBoneContainer();
-	// found once for this bone container (CacheBones), not an FName made from text on every swimming frame
+	// found once for this bone container (CacheBoneIndices), not an FName made from text on every swimming frame
 	const FCompactPoseBoneIndex Head = Bone(HB_Head);
 	if (!Head.IsValid())
 	{
@@ -221,7 +221,7 @@ bool FHeroAnimProxy::Evaluate(FPoseContext& Output)
 		Output.ResetToRefPose();
 		return true;
 	}
-	CacheBones(Output.Pose.GetBoneContainer());
+	CacheBoneIndices(Output.Pose.GetBoneContainer());
 
 	// idle, walk and jog by speed, the two nearest of 8 directions by the direction of travel; every
 	// clip is played by distance over its own stride, so the planted foot doesn't slip

@@ -170,7 +170,7 @@ namespace
 	}
 
 	/** A bone's name put together on the stack: text and numbers one after another. Used when a body's bone container
-	 *  changes (FBirdAnimProxy::CacheBones), on a worker thread: no string is allocated for it. */
+	 *  changes (FBirdAnimProxy::CacheBoneIndices), on a worker thread: no string is allocated for it. */
 	struct FBoneNameBuf
 	{
 		TCHAR Text[32];
@@ -253,7 +253,7 @@ namespace
 	int32 SideBase(const TCHAR* Side) { return BirdB_Sides + (Side[0] == TEXT('L') ? 0 : FBirdAnimProxy::SideBones); }
 }
 
-void FBirdAnimProxy::CacheBones(const FBoneContainer& Bones)
+void FBirdAnimProxy::CacheBoneIndices(const FBoneContainer& Bones)
 {
 	if (BonesFor == &Bones && BonesSerial == Bones.GetSerialNumber() && BonesSerial != 0)
 	{
@@ -485,7 +485,7 @@ bool FBirdAnimProxy::Evaluate(FPoseContext& Output)
 	Output.Pose[FCompactPoseBoneIndex(0)].SetTranslation(FVector::ZeroVector);
 
 	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
-	CacheBones(Bones);
+	CacheBoneIndices(Bones);
 	const FCompactPoseBoneIndex Body = Bone(BirdB_Body), Neck = Bone(BirdB_Neck), Head = Bone(BirdB_Head), Tail = Bone(BirdB_Tail);
 	if (!Head.IsValid() || !Neck.IsValid())
 	{

@@ -116,7 +116,7 @@ struct FBirdAnimProxy : public FAnimInstanceProxy
 	int32 BoneIdx[NumBones] = {};
 	const FBoneContainer* BonesFor = nullptr;
 	uint16 BonesSerial = 0;
-	void CacheBones(const FBoneContainer& Bones);
+	void CacheBoneIndices(const FBoneContainer& Bones);
 	FCompactPoseBoneIndex Bone(int32 I) const { return FCompactPoseBoneIndex(BoneIdx[I]); }
 };
 
