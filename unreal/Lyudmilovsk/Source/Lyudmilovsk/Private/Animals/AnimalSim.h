@@ -381,6 +381,8 @@ namespace LyudAnimals
 		float Still = 0.f;          // s at heel with the player standing
 		float Repath = 0.f;
 		float PurrTimer = 0.f;
+		float HopLeft = 0.f;        // s left of a hop down off the lap (Move flies it from HopFrom to HopTo in an arc)
+		V3 HopFrom, HopTo;
 
 		// pets (AnimalPetsSim.cpp)
 		EPet Pet = EPet::None;

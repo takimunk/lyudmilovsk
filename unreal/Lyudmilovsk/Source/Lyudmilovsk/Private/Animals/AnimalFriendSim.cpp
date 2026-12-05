@@ -37,7 +37,7 @@ namespace LyudAnimals
 	}
 
 	// how long things take, s
-	static constexpr float SniffLen = 2.4f, StrokeLen = 3.4f, RollLen = 5.f, EatLen = 2.8f, HopLen = 0.5f;
+	static constexpr float SniffLen = 2.4f, StrokeLen = 3.4f, RollLen = 5.f, EatLen = 2.8f, HopLen = 0.5f, HopDownLen = 0.45f;
 	// how near the player must be, m (from their feet to the animal)
 	static constexpr float HandReach = 2.6f, StrokeReach = 1.7f;
 
@@ -716,11 +716,15 @@ namespace LyudAnimals
 			}
 			if (!Player.bSeated)
 			{
-				// the player gets up: it hops down beside them, and washes
+				// the player gets up: it hops down beside them, and washes. The hop is a leap in an arc off the lap
+				// (Move flies it): put on the ground at once, the body glided down from the lap in a straight line
 				const V3 Down = FreeSpot(Player.Feet + FrDir(Player.SeatYaw) * 0.5f, 0.6f, A.Rng);
-				A.Pos = V3(Down.X, Down.Y, GroundZ(Down.X, Down.Y));
+				A.HopFrom = A.Pos;
+				A.HopTo = V3(Down.X, Down.Y, GroundZ(Down.X, Down.Y));
+				A.HopLeft = HopDownLen;
 				Emit(EEvent::LapDown, A);
-				FriendEnd(A, EAct::Groom, 5.f);
+				FriendEnd(A, EAct::Stand, HopDownLen + 0.5f);
+				A.Up = std::max(0.f, A.Pos.Z - A.HopTo.Z);
 				A.PurrTimer = 90.f;
 			}
 			return true;
@@ -759,6 +763,32 @@ namespace LyudAnimals
 		if (A.Lean != LeanTo)
 		{
 			A.Lean += FrClamp(LeanTo - A.Lean, -Dt * 2.f, Dt * 2.5f);
+		}
+		if (A.HopLeft > 0.f)
+		{
+			// the hop down off the lap: a leap in an arc (a little up off the lap, then down onto the ground), turned the
+			// way it goes; then it washes. A flight is ballistic: even across, a parabola up and down
+			A.HopLeft = std::max(0.f, A.HopLeft - Dt);
+			const float T = 1.f - A.HopLeft / HopDownLen;
+			const V3 To(A.HopTo.X, A.HopTo.Y, GroundZ(A.HopTo.X, A.HopTo.Y));
+			const V3 P = A.HopFrom + (To - A.HopFrom) * T;
+			// (the bow over the straight line half a metre more than the drop: it rises 6 to 12 cm off the lap first)
+			const float Bow = std::max(0.f, A.HopFrom.Z - To.Z) + 0.5f;
+			A.Pos = V3(P.X, P.Y, P.Z + Bow * T * (1.f - T));
+			A.Up = A.HopLeft > 0.f ? std::max(0.f, A.Pos.Z - To.Z) : 0.f;
+			A.Speed = 0.f;
+			A.Vel = V3();
+			A.YawRate = 0.f;
+			const V3 D = (To - A.HopFrom).Flat();
+			if (D.Len2D() > 0.05f)
+			{
+				A.Yaw = FrWrap(A.Yaw + FrClamp(FrWrap(FrYaw(D) - A.Yaw), -10.f * Dt, 10.f * Dt));
+			}
+			if (A.HopLeft <= 0.f && A.Act == EAct::Stand)
+			{
+				SetAct(A, EAct::Groom, 5.f);
+			}
+			return true;
 		}
 		if (A.Friend == EFriend::None || A.Friend == EFriend::GoHome || A.Act == EAct::Flee || A.Act == EAct::Climb || A.Act == EAct::Perch)
 		{

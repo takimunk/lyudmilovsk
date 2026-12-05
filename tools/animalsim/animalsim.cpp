@@ -971,7 +971,18 @@ static void TestBench()
 	CHECK(W.Stroke(Cat), "it can be stroked there");
 	// he gets up
 	W.Player.bSeated = false;
-	Live(W, 6.f, Cat, SC, [&](float) { Stand(W, P, V3(1.f, 0.f, 0.f)); });
+	const float LapZ = W.Animals[Cat].Pos.Z;
+	float HopTop = -1e9f, HopUpAt = -1.f;
+	Live(W, 6.f, Cat, SC, [&](float T)
+	{
+		Stand(W, P, V3(1.f, 0.f, 0.f));
+		HopTop = std::max(HopTop, W.Animals[Cat].Pos.Z);
+		if (T > 0.08f && T < 0.12f)
+		{
+			HopUpAt = W.Animals[Cat].Up;
+		}
+	});
+	CHECK(HopUpAt > 0.05f && HopTop > LapZ + 0.03f, "it leaps down in an arc (up %.2f m after 0.1 s, top %.2f m over the lap)", HopUpAt, HopTop - LapZ);
 	const FAnimal& C = W.Animals[Cat];
 	CHECK(SC[EEvent::LapDown] == 1 && C.Up <= 0.f && std::fabs(C.Pos.Z) < 0.01f && C.Friend == EFriend::None, "he gets up: it hops down to the ground (%s)", ActName(C.Act));
 	CHECK(W.Animals[Dog].Friend == EFriend::Heel, "and Maru is at heel again");
