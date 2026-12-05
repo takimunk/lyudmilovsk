@@ -501,7 +501,7 @@ void ULyudReading::StepSlow()
 
 bool ULyudReading::IsClubBook(const FString& Work) const
 {
-	return Club && Club->IsClubBook(LyudReadingImpl::Std(Work));
+	return Club && Club->IsClubBook(LyudStr::Std(Work));
 }
 
 FString ULyudReading::StandInKey(const FString& Work, const FString& Lang) const
@@ -511,8 +511,8 @@ FString ULyudReading::StandInKey(const FString& Work, const FString& Lang) const
 	{
 		return FString();
 	}
-	return LyudReadingImpl::Str(LyudReading::FClub::StandInBy(LyudReadingImpl::Std(Work), LyudReadingImpl::Std(Lang),
-		[Books](const std::string& Key) { return Books->Find(LyudReadingImpl::Str(Key)) != nullptr; }));
+	return LyudStr::Str(LyudReading::FClub::StandInBy(LyudStr::Std(Work), LyudStr::Std(Lang),
+		[Books](const std::string& Key) { return Books->Find(LyudStr::Str(Key)) != nullptr; }));
 }
 
 FText ULyudReading::StandInNote(const FString& Work, bool bShort) const

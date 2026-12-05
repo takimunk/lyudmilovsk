@@ -627,7 +627,7 @@ FString ULyudTownPaper::IssueText(int32 DaysAhead)
 		{
 			if (D <= Day)
 			{
-				SavedIssues.Add(LyudTownPaperImpl::Str(LyudPaper::FPaper::Pack(*Issues[D])));
+				SavedIssues.Add(LyudStr::Str(LyudPaper::FPaper::Pack(*Issues[D])));
 			}
 		}
 	}

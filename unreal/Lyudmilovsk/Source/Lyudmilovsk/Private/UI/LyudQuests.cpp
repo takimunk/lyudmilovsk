@@ -907,7 +907,7 @@ bool ULyudQuests::TalkMoves(FName Quest, const FString& Npc) const
 		{
 			continue;
 		}
-		if (EventMatches(O.Key->Event, TEXT("talk")) && TargetMatches(O.Key->Target, Npc))
+		if (EventMatches(*O.Key, FName(TEXT("talk"))) && TargetMatches(O.Key->Target, Npc))
 		{
 			return true;
 		}

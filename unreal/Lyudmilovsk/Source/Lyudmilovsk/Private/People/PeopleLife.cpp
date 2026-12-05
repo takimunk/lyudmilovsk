@@ -3269,9 +3269,9 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 	}
 	// on the main hand's socket, so the hand's bone carries it in the frame the pose is made: placed (relative to the socket as
 	// the last pose left it) where it sits in that pose
-	if (MannerProp->GetAttachParent() != Mesh || MannerProp->GetAttachSocketName() != HandN[M])
+	if (MannerProp->GetAttachParent() != Mesh || MannerProp->GetAttachSocketName() != FB::Name(HandN[M]))
 	{
-		MannerProp->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, HandN[M]);
+		MannerProp->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, FB::Name(HandN[M]));
 	}
 	MannerProp->SetWorldLocationAndRotation(Loc, Rot);
 	PlaceTorchLight((LyudPeople::EProp)MannerPropKind == LyudPeople::EProp::Torch, Loc, Rot);

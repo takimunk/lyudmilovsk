@@ -384,12 +384,14 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 	Box->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.settings.ship_sway")),
+			[] { return FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::ShipSway) * 1000.f); },
 			[] { return ShareText(LyudSettings::Tune(LyudSettings::ETune::ShipSway)); },
 			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::ShipSway, Dir); })
 	];
 	Box->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.settings.cabin_shake")),
+			[] { return FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::CabinShake) * 1000.f); },
 			[] { return ShareText(LyudSettings::Tune(LyudSettings::ETune::CabinShake)); },
 			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::CabinShake, Dir); })
 	];
@@ -402,18 +404,21 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 	Box->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.settings.diary_speed")),
+			[] { return FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::DiarySpeed) * 1000.f); },
 			[] { return LyudText::Get(TEXT("ui.settings.speed_value"), { FStringFormatArg(FText::AsNumber(LyudSettings::Tune(LyudSettings::ETune::DiarySpeed)).ToString()) }); },
 			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::DiarySpeed, Dir); })
 	];
 	Box->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.settings.bird_hints")),
+			[] { return FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::BirdHints) * 1000.f); },
 			[] { return LyudText::Get(TEXT("ui.settings.seconds_value"), { FStringFormatArg(FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::BirdHints))) }); },
 			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::BirdHints, Dir); })
 	];
 	Box->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.settings.sail_help")),
+			[] { return FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::SailHelp) * 1000.f); },
 			[] { return LyudText::Get(FString::Printf(TEXT("ui.settings.sail_help.%d"), FMath::Clamp(FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::SailHelp)), 0, 2))); },
 			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::SailHelp, Dir); })
 	];

@@ -748,7 +748,7 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	case LyudKitchen::EPot::Cooking:
 		Want = Pot->OpenStep >= 0 && Pot->OpenStep < static_cast<int>(R.Steps.size())
 			? LyudText::Get(TEXT("ui.cook.step.") + LyudStr::Str(R.Steps[(size_t)Pot->OpenStep].What))
-			: LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(Name) });
+			: LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(DishName()) });
 		break;
 	case LyudKitchen::EPot::Ready:
 		Want = LyudText::Get(TEXT("ui.cook.ready"));

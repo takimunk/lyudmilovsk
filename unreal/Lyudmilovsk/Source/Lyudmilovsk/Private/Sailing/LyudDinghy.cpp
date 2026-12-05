@@ -18,6 +18,7 @@
 #include "InputCoreTypes.h"
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
+#include "LyudText.h"
 #include "Sea/LyudSea.h"
 #include "Sea/LyudSwim.h"
 #include "Templates/PimplPtr.h"
