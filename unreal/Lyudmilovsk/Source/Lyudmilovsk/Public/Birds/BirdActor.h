@@ -127,7 +127,7 @@ public:
 	/** Perched on a branch: the toes close round it (a point on its axis, its direction, its radius; world, cm).
 	 *  bOn false lets go. The actor's origin (between the feet) should be on top of the branch. */
 	UFUNCTION(BlueprintCallable, Category = "Bird")
-	void SetGrip(bool bOn, FVector AxisPoint, FVector Direction, float Radius);
+	void SetGrip(bool bOn, FVector AxisPoint, FVector Direction, float Radius, float Amount = 1.f);
 
 	/** Where a foot bone is now (world), e.g. "toes_L", "toetip_R"; zero if there is no such bone. */
 	FVector GetBoneWorld(FName Bone) const;
@@ -185,6 +185,7 @@ private:
 	bool bGrip = false;
 	FVector GripPoint = FVector::ZeroVector, GripDir = FVector::YAxisVector;
 	float GripRadius = 1.f;
+	float GripAmount = 1.f;                      // how far the toes close (1 round the branch; less: partly, a guess)
 	float WingPoseAge = 1e3f;
 	void ApplyMorph();
 	float InFlap = 1.f, InFold = 0.f, InBank = 0.f, InPitch = 0.f;

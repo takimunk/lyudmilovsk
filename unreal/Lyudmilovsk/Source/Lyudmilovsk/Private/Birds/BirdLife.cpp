@@ -2601,7 +2601,7 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 	{
 		bool bGrip = false;
 		FVector Axis = FVector::ZeroVector, Dir = FVector::ForwardVector;
-		float Radius = 0.f;
+		float Radius = 0.f, Amount = 1.f;
 		if (!IsAirborne(B.Act) && Bird->GetState() != EBirdState::Takeoff)
 		{
 			const FVector Feet = DrawPos(World, B);
@@ -2628,8 +2628,24 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 				Axis = Feet - FVector(0.0, 0.0, Radius);
 				bGrip = true;
 			}
+			if (!bGrip && B.Act != EAct::Eat && B.Act != EAct::Approach && B.Site >= 0 && B.Site < (int32)World.Sites.size() && (B.Pos - B.Spot).Len() < 0.1f)
+			{
+				// a bird the perch check never looked at (it sat down out of view, or before the check ran): on a tree's or a
+				// bush's spot above the ground the toes half closed round a twig the size of the usual one, across the way it
+				// faces (they stood spread flat in the air); on the ground, a roof or the water they stay open
+				const EHabitat K = World.Sites[B.Site].Kind;
+				const bool bTree = K == EHabitat::Broadleaf || K == EHabitat::Conifer || K == EHabitat::Garden;
+				if (bTree && B.Pos.Z - World.GroundZ(B.Pos.X, B.Pos.Y) > 0.3f)
+				{
+					Radius = 1.2f;
+					Dir = FRotator(0.f, FMath::RadiansToDegrees(B.Yaw) + 90.f, 0.f).Vector();
+					Axis = Feet - FVector(0.0, 0.0, Radius);
+					Amount = 0.55f;
+					bGrip = true;
+				}
+			}
 		}
-		Bird->SetGrip(bGrip, Axis, Dir, Radius);
+		Bird->SetGrip(bGrip, Axis, Dir, Radius, Amount);
 	}
 	Bird->SetVelocity(ToUE(B.Vel));
 	Bird->SetGroundPhase(B.Phase);

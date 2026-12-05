@@ -435,11 +435,12 @@ void ABirdActor::SetFirstPerson(bool bOn)
 	}
 }
 
-void ABirdActor::SetGrip(bool bOn, FVector AxisPoint, FVector Direction, float Radius)
+void ABirdActor::SetGrip(bool bOn, FVector AxisPoint, FVector Direction, float Radius, float Amount)
 {
 	bGrip = bOn;
 	if (bOn)
 	{
+		GripAmount = FMath::Clamp(Amount, 0.f, 1.f);
 		GripPoint = AxisPoint;
 		GripDir = Direction.GetSafeNormal();
 		GripRadius = FMath::Max(Radius, 0.05f);
@@ -755,7 +756,7 @@ void ABirdActor::Tick(float DeltaSeconds)
 	A->Look.Tilt = LookTilt * LookWeight;
 	A->Look.bDirect = bFirstPerson;
 	// the toes round the branch (fast: a bird's grip closes as it lands)
-	A->Grip.Weight = FMath::FInterpTo(A->Grip.Weight, bGrip ? 1.f : 0.f, DeltaSeconds, bGrip ? 14.f : 8.f);
+	A->Grip.Weight = FMath::FInterpTo(A->Grip.Weight, bGrip ? GripAmount : 0.f, DeltaSeconds, bGrip ? 14.f : 8.f);
 	if (bGrip)
 	{
 		A->Grip.Centre = CT.InverseTransformPosition(GripPoint);
