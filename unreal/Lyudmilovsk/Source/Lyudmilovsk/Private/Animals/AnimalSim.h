@@ -582,6 +582,14 @@ namespace LyudAnimals
 		float BedHour = 22.5f, UpHour = 6.f;
 		/** How far from the shore a dog swims after the player, m. */
 		float SwimReach = 30.f;
+		/** How far a swimming dog's feet are under the surface, m: its back at the water, by its body's height (Maru's 0.61 m
+		 *  model 0.34 m; a small mutt or a pup sank head and all at 0.34). */
+		static float SwimSink(const FAnimal& A)
+		{
+			static const float H[] = { 0.67f, 0.67f, 0.44f, 0.61f };     // laika, shepherd, mutt, Maru (animal_bodies.json)
+			const float Height = A.Kind == EKind::Cat ? 0.28f : H[A.Breed < 4 ? A.Breed : 0];
+			return 0.557f * Height * A.Size;
+		}
 		/** Tests: a walk grid of NX x NY cells of Cell m from (X0, Y0), all grass at height Z; then SetGround. */
 		void MakeGrid(int NX, int NY, float X0, float Y0, float Cell, float Z);
 		void SetGround(float X, float Y, EGround Kind, float Z);

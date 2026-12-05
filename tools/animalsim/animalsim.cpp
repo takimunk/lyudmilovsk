@@ -901,7 +901,7 @@ static void TestSwim()
 		if (A.Act == EAct::Swim)
 		{
 			bSwam = true;
-			bHeadOut &= std::fabs(A.Pos.Z + 0.34f) < 0.01f;
+			bHeadOut &= std::fabs(A.Pos.Z + FWorld::SwimSink(A)) < 0.01f && FWorld::SwimSink(A) > 0.3f && FWorld::SwimSink(A) < 0.38f;
 			Out = std::max(Out, A.Pos.X - 10.f);
 		}
 	});
@@ -929,6 +929,60 @@ static void TestSwim()
 		W.Player.bSwimming = bWet;
 	});
 	CHECK(W.Animals[Dog].Friend == EFriend::Heel && (W.Animals[Dog].Pos - P).Len2D() < 2.f, "he comes ashore: at his heel again");
+}
+
+static void TestSwimLine()
+{
+	std::printf("friends: Maru beside the swimming player right where she is out of her depth, the swell going up and down: no flicker between paddling and wading, no step in her height\n");
+	FWorld W = Empty();
+	W.Hour = 12.f;
+	W.MakeGrid(80, 30, -40.f, -30.f, 2.f, 1.f);
+	for (float X = 10.f; X < 120.f; X += 2.f)
+	{
+		for (float Y = -30.f; Y < 30.f; Y += 2.f)
+		{
+			W.SetGround(X, Y, EGround::Blocked, 1.f - (X - 8.f) / 8.f);
+		}
+	}
+	const int Dog = FriendDog(W, V3(1.f, 1.f, 1.f));
+	V3 P(0.f, 0.f, 1.f);
+	Stand(W, P, V3(1.f, 0.f, 0.f));
+	FSeen S;
+	Live(W, 0.5f, Dog, S);
+	W.StartWalk(Dog);
+	// out to where the bottom is a little past her back's depth (beside him, 1.3 m to his side, on the same contour)
+	const float Line = 8.f + 8.f * (1.f + FWorld::SwimSink(W.Animals[Dog]) + 0.01f);
+	Live(W, 40.f, Dog, S, [&](float)
+	{
+		const V3 V = P.X < Line ? V3(1.0f, 0.f, 0.f) : V3();
+		P += V * 0.05f;
+		Stand(W, V3(P.X, P.Y, P.X > 16.f ? -0.3f : 1.f - std::max(0.f, P.X - 8.f) / 8.f), V3(1.f, 0.f, 0.f), V);
+		W.Player.bSwimming = P.X > 16.f;
+		W.Player.WaterZ = 0.f;
+	});
+	int Flips = 0;
+	float Jump = 0.f, T = 0.f;
+	EAct Last = W.Animals[Dog].Act;
+	float LastZ = W.Animals[Dog].Pos.Z, LastWater = 0.f;
+	Live(W, 30.f, Dog, S, [&](float)
+	{
+		T += 0.05f;
+		W.Player.WaterZ = 0.05f * std::sin(T * 3.1f);
+		Stand(W, V3(P.X, P.Y, -0.3f), V3(1.f, 0.f, 0.f));
+		W.Player.bSwimming = true;
+		const FAnimal& A = W.Animals[Dog];
+		Flips += (A.Act == EAct::Swim) != (Last == EAct::Swim);
+		Last = A.Act;
+		Jump = std::max(Jump, std::fabs((A.Pos.Z - LastZ) - (W.Player.WaterZ - LastWater)));
+		LastZ = A.Pos.Z;
+		LastWater = W.Player.WaterZ;
+	});
+	CHECK(W.Animals[Dog].Friend == EFriend::SwimAfter && Flips <= 4 && Jump < 0.015f, "%d switches between paddling and wading in 30 s, her height stepped at most %.0f cm past the swell's", Flips, Jump * 100.f);
+	// a small dog's back is lower: she floats higher in the water (the 0.34 m of Maru put a mutt's head under)
+	FAnimal Mutt = W.Animals[Dog];
+	Mutt.Breed = 2;
+	Mutt.Size = 0.6f;
+	CHECK(FWorld::SwimSink(Mutt) < 0.44f * 0.6f - 0.08f, "a mutt pup's feet %.2f m under the surface, its head out", FWorld::SwimSink(Mutt));
 }
 
 static void TestSeatRides()
@@ -1202,6 +1256,7 @@ static void TestFriends()
 	TestWalk();
 	TestDoorAndNight();
 	TestSwim();
+	TestSwimLine();
 	TestBench();
 	TestSeatRides();
 	TestFriendsOnMap();
