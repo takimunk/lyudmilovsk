@@ -70,6 +70,9 @@ def hours_set(h):
     a, b = int(math.floor(h[0])), int(math.ceil(h[1]))
     if h[0] == h[1]:
         return set()
+    a, b = int(h[0]), int(-(-h[1] // 1)) % 24 if h[1] != 24 else 24
+    if a == b:
+        return set(range(24))
     if (a, b) == (0, 24):
         return set(range(24))
     if a < b:
