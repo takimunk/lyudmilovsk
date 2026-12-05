@@ -1028,16 +1028,24 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 			// many of them about: cheaper animation far off, out of Lumen's scene (perf checklist: moving meshes)
 			Body->Tags.Add(TEXT("Townsfolk"));
 			Body->Mesh->bEnableUpdateRateOptimizations = true;
-			if (FAnimUpdateRateParameters* Rate = LyudMotion::Smooth() ? Body->Mesh->AnimUpdateRateParams : nullptr)
-			{
-				// every frame within ~20 m, every second one to ~45 m, every third beyond, the frames between interpolated
-				// (the engine's own thresholds drop to every third from ~8 m: a street of people moving in jerks)
-				Rate->BaseVisibleDistanceFactorThesholds = { 0.05f, 0.022f };
-				Rate->MaxEvalRateForInterpolation = 4;
-			}
 			Body->Mesh->bAffectDynamicIndirectLighting = false;
 			Body->Mesh->bAffectDistanceFieldLighting = false;
 			TownBodies.Add(Body);
+		}
+		else if (LyudMotion::Smooth())
+		{
+			// The story's people walking about the town too: with the thresholds below a body is posed every frame wherever
+			// its face can be made out, and the club's regulars and anyone talked to stand well inside that; their poses
+			// across a square were worked out every frame all the same. (Not with the engine's own thresholds, without
+			// lyud.Anim.Smooth: those go to every third frame from ~8 m.)
+			Body->Mesh->bEnableUpdateRateOptimizations = true;
+		}
+		if (FAnimUpdateRateParameters* Rate = Body->Mesh->bEnableUpdateRateOptimizations && LyudMotion::Smooth() ? Body->Mesh->AnimUpdateRateParams : nullptr)
+		{
+			// every frame within ~20 m, every second one to ~45 m, every third beyond, the frames between interpolated
+			// (the engine's own thresholds drop to every third from ~8 m: a street of people moving in jerks)
+			Rate->BaseVisibleDistanceFactorThesholds = { 0.05f, 0.022f };
+			Rate->MaxEvalRateForInterpolation = 4;
 		}
 #if LYUD_HAS_DOORS
 		// doors open in front of them and shut behind them
