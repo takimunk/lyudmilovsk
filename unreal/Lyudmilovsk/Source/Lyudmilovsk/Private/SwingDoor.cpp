@@ -83,8 +83,8 @@ void ASwingDoor::GetLeafPrimitives(TArray<UPrimitiveComponent*>& Out) const
 		Parts.Add(Leaf);
 		for (AActor* Part : Parts)
 		{
-			TArray<UPrimitiveComponent*> Prims;
-			Part->GetComponents<UPrimitiveComponent>(Prims);
+			// An inline list: the leaves are gathered several times a second for every door near the player's aim.
+			TInlineComponentArray<UPrimitiveComponent*> Prims(Part);
 			Out.Append(Prims);
 		}
 	}
