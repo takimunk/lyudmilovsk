@@ -323,6 +323,18 @@ The `no_skip` stages stop the last step (the haircut, the cook, the bartender, t
 Still uncovered after them: the hero's room (`P-HOME`, its own mechanics), the promenade board and light, the soda
 machines, the street carts, and the map places with no quest yet (`alley`, `europa_hatch`, `mayak_station`, ...).
 
+### The small quests
+
+Three more content-file quests (`tools/city/content/x_small_quests.json`, words in `strings/x_small_quests.json`) for the
+hero's room, the promenade poster and light, and the street carts. A soda machine's acts stand at six places, so
+quest_coverage counts them as generic and the machines stay "uncovered"; the soda round sends the player to them anyway.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `room_settle` «Обжиться» | `do myroom_map` (the coast map, the only thing on the walls) | `do myroom_place`; `do hot_plate` + `do myroom_pot`; `do record_player` + `do myroom_switch` | the hero's room | 10 rubles, a postcard |
+| `soda_round` «Сироп по расписанию» | `do soda_plain` (an old man at the machine: the syrup changes daily) | `do pev_poster` (`no_skip`: the pencilled syrup days); `do soda_syrup` ×3 (`no_skip`); `do pev_light` | the promenade poster, any soda machines, the evening light | 10 rubles |
+| `street_hot_day` «Жаркий день» | `do buy_street_kvass` (the barrel's vendor: take her friend at the cart a mug) | `do buy_street_kvass` + `have kvass` (`no_skip`); `have kvass` + `do buy_street_icecream` (`no_skip`); `do street_dominoes` | the kvass barrel, the ice-cream cart (hot days), the yard's domino table (evenings) | 6 rubles, an eskimo |
+
 ## Townsfolk as quest people
 
 Since the town's talk (docs/town_talk.md "A talk"), any of the ~900 townsfolk can give a quest or take part in one: E on a
