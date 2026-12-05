@@ -2,6 +2,7 @@
 
 #include "NpcDialogue.h"
 #include "City/LyudCityThings.h"
+#include "Doors/LyudDoor.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -22,6 +23,7 @@
 #include "Sea/LyudSea.h"
 #include "Sea/LyudSwim.h"
 #include "StaticMeshAttributes.h"
+#include "UI/LyudGameScreen.h"
 
 // A 3.8 m wooden rowing boat like the ones the Baltic clubs hire out: a round-bilged hull, a transom, three thwarts, two oars in
 // rowlocks. Sizes in cm; the hull's frame: X to the bow, Y to starboard... (UE's left-handed: +Y right), Z up, the keel at 0.
@@ -174,6 +176,9 @@ namespace
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
 		C->SetCanEverAffectNavigation(false);
+		// outdoors: the sun and the moon light channel 1 only (ALyudSky), channel 0 keeps the default lights
+		C->LightingChannels.bChannel0 = true;
+		C->LightingChannels.bChannel1 = true;
 	}
 
 	int32 BoatDay(const UWorld* World)
@@ -533,6 +538,15 @@ void ALyudRowBoat::Oars(float DeltaTime)
 	}
 }
 
+// E by the boat steps aside under an open screen or the pocket, and for a door in view (one press would open it and board too)
+static bool BoatUseBlocked(const UObject* WorldContext)
+{
+	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(WorldContext);
+	const ULyudGameScreen* Page = ULyudGameScreen::Get(WorldContext);
+	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(WorldContext);
+	return (UI && UI->IsOpen()) || (Page && Page->IsOpen()) || (Doors && Doors->DoorInView());
+}
+
 void ALyudRowBoat::Prompt(AHeroCharacter* Hero)
 {
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
@@ -543,19 +557,21 @@ void ALyudRowBoat::Prompt(AHeroCharacter* Hero)
 	// what it says: a word for a moment (no money, too deep), else E close by, else the oars' keys a while after boarding
 	const ULyudSwimComponent* Swim = Hero ? Hero->FindComponentByClass<ULyudSwimComponent>() : nullptr;
 	const bool bNear = !bAboard && Hero && !Hero->IsSeated() && !(Swim && Swim->IsSwimming())
-		&& FVector::Dist2D(Hero->GetActorLocation(), GetActorLocation()) < 280.f;
+		&& FVector::Dist2D(Hero->GetActorLocation(), GetActorLocation()) < 280.f && !BoatUseBlocked(this);
 	const bool bRent = bNear && NearMooring() && PaidDay != BoatDay(GetWorld()) && !HiredAtCounter(GetWorld());
 	uint64 Key = 0;
 	if (NoteLeft > 0.f) Key = 1;
 	else if (bNear) Key = bRent ? 2 : 3;
 	else if (bAboard && HintLeft > 0.f) Key = 4;
+	// the language in the key's high half: a switch puts the line up again in the new one
+	if (Key != 0) Key |= uint64(GetTypeHash(LyudText::Language())) << 32;
 	if (Key == PromptKey)
 	{
 		return;
 	}
 	PromptKey = Key;
 	const int32 Fee = LyudFishPlaces::Get().Boat.Fee;
-	switch (Key)
+	switch (Key & 0xFFFFFFFFull)
 	{
 	case 1: UI->SetPrompt(this, LyudText::Get(*FString::Printf(TEXT("ui.boat.%s"), *Note.ToString()), { FStringFormatArg(Fee) })); break;
 	case 2: UI->SetPrompt(this, LyudText::Get(TEXT("ui.boat.rent"), { FStringFormatArg(Fee) })); break;
@@ -650,7 +666,7 @@ void ALyudRowBoat::Tick(float DeltaTime)
 	SetActorLocationAndRotation(FVector(Pos, Z), FRotator(Pitch, Yaw, -Roll));
 	// E close by gets in (read, not consumed: the key stays everyone's)
 	APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
-	if (!bAboard && PC && !PC->IsMoveInputIgnored() && ANpcTalkDirector::UsePressed(PC))
+	if (!bAboard && PC && !PC->IsMoveInputIgnored() && ANpcTalkDirector::UsePressed(PC) && !BoatUseBlocked(this))
 	{
 		Board(Hero);
 	}

@@ -5,6 +5,7 @@
 
 #include "LyudSailingState.h"
 
+#include "Components/PrimitiveComponent.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "People/PeopleLife.h"
@@ -26,6 +27,16 @@ namespace LyudSailingFleetImpl
 	constexpr int32 MarkCount = 24;
 	/** FLyudSailHull::Shown of a boat lying on the beach where she landed. */
 	constexpr int32 OnBeach = 100;
+
+	/** A boat in the hall (laid up) out of the sun's channel 1, which reaches through the boathouse's walls; outside back on it. */
+	void LightIndoors(AActor* Boat, bool bIndoors)
+	{
+		TInlineComponentArray<UPrimitiveComponent*> Prims(Boat);
+		for (UPrimitiveComponent* P : Prims)
+		{
+			P->SetLightingChannels(true, !bIndoors, P->LightingChannels.bChannel2);
+		}
+	}
 
 	ELyudDinghyLod LodOf(int Lod)
 	{
@@ -201,6 +212,7 @@ void ULyudSailing::StowFleet()
 				// back on her trolley: that also stops her water and sail loops (hidden afloat they would play on)
 				const FSchoolPoint& Pt = S.P.BoatSlots[(size_t)Hull.Slot].At;
 				Boat->ParkAt(FTransform(FRotator(0.f, float(Pt.Yaw), 0.f), LyudSailingImpl::CmOf(Pt)), false, false);
+				LyudSailingFleetImpl::LightIndoors(Boat, false);
 			}
 			Boat->SetCrew(0, NAME_None, 0.f);
 			Boat->SetCrew(1, NAME_None, 0.f);
@@ -265,6 +277,7 @@ void ULyudSailing::LaunchOut(bool bOut)
 		const float Yaw = float(std::atan2(S.P.LaunchDir.Y, S.P.LaunchDir.X));
 		LaunchBoat->SetActorHiddenInGame(false);
 		LaunchBoat->PlaceAt(LyudSailingImpl::V2(S.Brain.Home), Yaw);
+		LyudSailingFleetImpl::LightIndoors(LaunchBoat, false);
 		S.Brain.LaunchTarget = S.Brain.Home;
 		S.Brain.LaunchCruise = 0.0;
 		const std::string Coach = S.Now.bOn && !S.Now.Coach.empty() ? S.Now.Coach : std::string("coach_head");
@@ -277,6 +290,7 @@ void ULyudSailing::LaunchOut(bool bOut)
 	S.LaunchFlags[0] = S.LaunchFlags[1] = NAME_None;
 	FVector At = LyudSailingImpl::CmOf(S.Brain.Home, GroundZ(S.Brain.Home));
 	float YawDeg = FMath::RadiansToDegrees(float(std::atan2(S.P.LaunchDir.Y, S.P.LaunchDir.X)));
+	bool bLaunchInHall = false;
 	for (const FSchoolBoatSlot& Slot : S.P.BoatSlots)
 	{
 		if (Slot.Class < 0)
@@ -285,10 +299,12 @@ void ULyudSailing::LaunchOut(bool bOut)
 			const FSchoolPoint& Pt = bLaidUp ? Slot.Hall : Slot.At;
 			At = LyudSailingImpl::CmOf(Pt);
 			YawDeg = float(Pt.Yaw);
+			bLaunchInHall = bLaidUp;
 			break;
 		}
 	}
 	LaunchBoat->ParkAt(FTransform(FRotator(0.f, YawDeg, 0.f), At));
+	LyudSailingFleetImpl::LightIndoors(LaunchBoat, bLaunchInHall);
 	LaunchBoat->SetActorHiddenInGame(!bSiteShown);
 }
 
@@ -334,6 +350,7 @@ void ULyudSailing::ParkHulls(bool bForce)
 			Hull.Shown = Want;
 			const FSchoolPoint& Pt = bHall ? Slot.Hall : Slot.At;
 			Boat->ParkAt(FTransform(FRotator(0.f, float(Pt.Yaw), 0.f), LyudSailingImpl::CmOf(Pt)), bRigged, bCovered);
+			LyudSailingFleetImpl::LightIndoors(Boat, bHall);
 		}
 		Boat->SetActorHiddenInGame(!bSiteShown);
 	}
@@ -569,6 +586,7 @@ void ULyudSailing::UnitLanded(int32 Unit)
 	const FSchoolV2 At = U.Boat ? FSchoolV2(U.Boat->X, U.Boat->Y) : U.Beach;
 	const bool bByHerPlace = (At - U.Beach).Len() < 25.0;
 	Boat->ParkAt(BeachTransform(bByHerPlace ? At : U.Beach), true, false);
+	LyudSailingFleetImpl::LightIndoors(Boat, false);
 	Hull.bAfloat = false;
 	Hull.Shown = LyudSailingFleetImpl::OnBeach;
 }

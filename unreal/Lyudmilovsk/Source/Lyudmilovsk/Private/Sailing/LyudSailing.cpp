@@ -1077,9 +1077,12 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 		if (bReach && UI && !UI->IsOpen() && !(Page && Page->IsOpen()) && !(Doors && Doors->DoorInView()))
 		{
 			// put up once (and again when another thing took the line): not a new text every frame
-			if (!H.bPrompt || UI->GetPromptOwner() != this)
+			// (and again after a language switch: the line stayed in the old language)
+			static FString BoardLang;
+			if (!H.bPrompt || UI->GetPromptOwner() != this || BoardLang != LyudText::Language())
 			{
 				H.bPrompt = true;
+				BoardLang = LyudText::Language();
 				UI->SetPrompt(this, LyudText::Get(TEXT("ui.sail.board")));
 			}
 			if (ANpcTalkDirector::UsePressed(PC))

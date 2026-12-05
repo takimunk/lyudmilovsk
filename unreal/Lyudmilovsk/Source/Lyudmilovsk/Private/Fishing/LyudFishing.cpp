@@ -1002,6 +1002,13 @@ void ULyudFishing::Kitchens(float DeltaTime, APawn* Hero, APlayerController* PC)
 	// rebuilt only when what it says changes
 	const uint64 Key = 2 | (uint64(bOpen) << 2) | (uint64(N) << 3) | (uint64(FMath::Min(Held, 255)) << 11) | (uint64(Roubles + VegRoubles) << 20)
 		| (uint64(FMath::Min(Veg, 255)) << 44);
+	static FString KitchenLang;
+	if (KitchenLang != LyudText::Language())
+	{
+		// a language switch: the offer is put up again in the new one
+		KitchenLang = LyudText::Language();
+		if (KitchenKey != 1) KitchenKey = 0;
+	}
 	if (Key == KitchenKey || KitchenKey == 1)
 	{
 		// the "sold" line stays until the hero steps away and back
@@ -1418,6 +1425,14 @@ void ULyudFishing::Prompt()
 	const uint64 Key = uint64(St) | (uint64(SayLeft > 0.f) << 8) | (uint64(Session->GetBait() + 1) << 9) | (uint64(Session->IsBaited()) << 17)
 		| (uint64(bRunHint) << 18) | (uint64(St == LyudF::EState::Fighting && !bRunHint ? FMath::RoundToInt(Session->Tension() * 20.f) : 0) << 19)
 		| (uint64(SayCount) << 32);
+	// a language switch puts the line up again in the new one (the key alone never changed)
+	static FString FishPromptLang;
+	if (FishPromptLang != LyudText::Language())
+	{
+		FishPromptLang = LyudText::Language();
+		PromptKey = ~0ull;
+		LastPrompt = FText::GetEmpty();
+	}
 	if (Key == PromptKey)
 	{
 		return;

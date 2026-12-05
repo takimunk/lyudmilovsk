@@ -279,6 +279,18 @@ void ULyudGameScreen::Close()
 	{
 		return;
 	}
+	// shut before it was open (Esc right after Tab): it goes back the way it came from where it is now; the fade-out
+	// from here showed the pages at full strength for a moment and snapped the book wide open before shutting it
+	const float PhaseLen = PhaseLength(Phase, bWithBook);
+	const float Done = PhaseLen > 0.f ? FMath::Clamp(PhaseTime / PhaseLen, 0.f, 1.f) : 1.f;
+	if (bWithBook && Book && (Phase == EPhase::TakeOut || Phase == EPhase::Opening))
+	{
+		const EPhase Back = Phase == EPhase::TakeOut ? EPhase::PutAway : EPhase::Closing;
+		SetPhase(Back);
+		PhaseTime = (1.f - Done) * PhaseLength(Back, true);
+		return;
+	}
+	const float FadeFrom = Phase == EPhase::FadeIn ? 1.f - Done : 0.f;
 	if (Book && Screen)
 	{
 		// the book shows the pages as they are now while it shuts
@@ -287,6 +299,8 @@ void ULyudGameScreen::Close()
 		Book->SetTabs(Screen->TabsOnLeft());
 	}
 	SetPhase(EPhase::FadeOut);
+	// (half faded in: it fades out from as far as it got)
+	PhaseTime = FadeFrom * PhaseLength(EPhase::FadeOut, bWithBook);
 }
 
 void ULyudGameScreen::CloseThen(TFunction<void()> Then)
@@ -769,7 +783,8 @@ void ULyudGameScreen::Tick(float DeltaTime)
 			// the key of the section that is open shuts the diary; another one turns to its section
 			const int32 To = Screen->SpreadFor(Want);
 			const bool bHere = Screen->SpreadAt(Screen->CurrentSpread()).Section == Screen->SpreadAt(To).Section;
-			if (bHere && Phase == EPhase::Reading && !Screen->IsTurning())
+			// (also while it is still coming out, as Esc does: a second tap of the key put it away only once it was open)
+			if (bHere && Phase < EPhase::FadeOut && !Screen->IsTurning())
 			{
 				Close();
 			}

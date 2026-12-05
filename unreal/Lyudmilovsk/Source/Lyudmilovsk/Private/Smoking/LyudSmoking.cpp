@@ -2,6 +2,7 @@
 
 #include "NpcDialogue.h"
 #include "Audio/LyudSoundscape.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -886,7 +887,10 @@ void ULyudSmoking::TickTerrace()
 		const FVector Center = P->GetActorLocation() + P->GetActorUpVector() * SmokingKit::PackH / 2.f;
 		const FVector Eye = Hero->EyeLocation();
 		const FVector To = Center - Eye;
-		bNear = To.Size() < 190.f && FVector::DotProduct(To.GetSafeNormal(), PC->GetControlRotation().Vector()) > 0.88f;
+		// a door in view takes E: the pack steps aside
+		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
+		bNear = To.Size() < 190.f && FVector::DotProduct(To.GetSafeNormal(), PC->GetControlRotation().Vector()) > 0.88f
+			&& !(Doors && Doors->DoorInView());
 		const bool bPick = bForcePick;
 		bForcePick = false;
 		if ((bNear || bPick) && (ANpcTalkDirector::UsePressed(PC) || bPick) && UHeroReachComponent::Get(Hero) && !UHeroReachComponent::Get(Hero)->IsBusy())
@@ -922,7 +926,8 @@ void ULyudSmoking::TickTerrace()
 			}
 		}
 	}
-	if (bNear != bTerracePrompt && UI)
+	// set every frame while up, so a language switch shows at once
+	if ((bNear || bTerracePrompt) && UI)
 	{
 		bTerracePrompt = bNear;
 		UI->SetPrompt(P, bNear ? LyudText::Get(TEXT("ui.smoke.take_pack")) : FText::GetEmpty());
