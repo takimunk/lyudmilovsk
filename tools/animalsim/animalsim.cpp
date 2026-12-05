@@ -1502,13 +1502,16 @@ static void TestFlatCat()
 	CHECK(bWatch, "it watches the player who stops under the window");
 	W.Player.bPresent = false;
 	Hour = 18.1f;
-	int Meows = 0;
+	int Meows = 0, Jumps = 0;
 	bool bDoor = false;
+	EPet WasPet = W.Animals[Cat].Pet;
 	for (float T = 0.f; T < 600.f; T += 0.1f)
 	{
 		Hour += 0.1f / 3600.f;
 		SetClock(W, Hour);
 		W.Step(0.1f);
+		Jumps += (WasPet == EPet::Sill && W.Animals[Cat].Pet == EPet::Door) || (WasPet == EPet::Door && W.Animals[Cat].Pet == EPet::Sill) ? 1 : 0;
+		WasPet = W.Animals[Cat].Pet;
 		for (const FEvent& E : W.Events)
 		{
 			Meows += E.Kind == EEvent::Meow && E.Animal == Cat ? 1 : 0;
@@ -1518,6 +1521,7 @@ static void TestFlatCat()
 		bDoor = A.Pet == EPet::Door && (A.Pos - Door).Len2D() < 1.2f && W.Walkable(A.Pos.X, A.Pos.Y) && A.Act == EAct::Sit;
 	}
 	CHECK(bDoor, "18:10: sitting at the flat's door");
+	CHECK(Jumps == 0, "it went in off the sill and came out at the door, not from one to the other in a frame (%d)", Jumps);
 	CHECK(Meows >= 10, "asking to be fed (%d meows in ten minutes)", Meows);
 	Hour = 22.f;
 	Run(W, 30.f, 0.1f, Hour);

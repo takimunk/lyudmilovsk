@@ -286,7 +286,14 @@ namespace LyudAnimals
 		const bool bFeed = FeedingTime(Hour);
 		const bool bDay = Hour >= Sunrise + 0.5f && Hour < Sunset;
 		// the sill by the weather: not in the rain, and in the cold only when the sun is on it
-		const EPet Want = bFeed ? EPet::Door : (bDay && SillWeather() ? EPet::Sill : EPet::Indoors);
+		EPet Want = bFeed ? EPet::Door : (bDay && SillWeather() ? EPet::Sill : EPet::Indoors);
+		// from the sill to the door and back it goes through the flat: in at the window, out at the door a while later
+		// (it vanished off the sill and was at the door in the same frame)
+		const bool bThrough = (A.Pet == EPet::Sill && Want == EPet::Door) || (A.Pet == EPet::Door && Want == EPet::Sill);
+		if (bThrough || (A.Pet == EPet::Indoors && A.PetTime < 0.f))
+		{
+			Want = EPet::Indoors;
+		}
 		if (Want != A.Pet)
 		{
 			A.Pet = Want;
@@ -315,6 +322,10 @@ namespace LyudAnimals
 				A.Hunger = 0.1f;        // fed
 				A.Meals++;
 				SetAct(A, EAct::Rest, 1e9f);
+			}
+			if (bThrough)
+			{
+				A.PetTime = -20.f;      // 20 s in the flat before it shows at the other side
 			}
 		}
 		if (A.Pet == EPet::Door)
