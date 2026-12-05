@@ -125,11 +125,9 @@ def build():
             problems.append("crop %s: no species %s in Private/Plants" % (c["id"], c["species"]))
         crops.append(e)
     crop_ids = {c["id"] for c in crops}
-    items = []
     for it in D.ITEMS:
         if items_known and it["id"] not in items_known:
             problems.append("item %s: not in LyudInventory.cpp" % it["id"])
-        items.append({"id": it["id"], "price": it["price"], "sold": it.get("sold", "").split(), "edible": it.get("edible", False)})
 
     cw, cl = D.BED_SIZE[0] / D.CELLS[0], D.BED_SIZE[1] / D.CELLS[1]
     beds = []
@@ -172,7 +170,6 @@ def build():
         "rules": D.RULES,
         "cells": D.CELLS[0] * D.CELLS[1],
         "crops": crops,
-        "items": items,
         "sell": D.SELL,
         "jam": D.JAM,
         "fair": D.FAIR,
@@ -224,7 +221,7 @@ def main():
     outputs = {os.path.join(CONTENT, "Garden", "garden.json"): dumps(data, 1)}
     for lang, table in tables.items():
         outputs[os.path.join(CONTENT, "Localization", "garden", "strings_%s.json" % lang)] = dumps(table, 1)
-    summary = "garden: %d keys, %d crops, %d items, %d beds" % (len(tables["ru"]), len(data["crops"]), len(data["items"]), len(data["beds"]))
+    summary = "garden: %d keys, %d crops, %d items, %d beds" % (len(tables["ru"]), len(data["crops"]), len(D.ITEMS), len(data["beds"]))
     if args.check:
         stale = []
         for path, text in outputs.items():
