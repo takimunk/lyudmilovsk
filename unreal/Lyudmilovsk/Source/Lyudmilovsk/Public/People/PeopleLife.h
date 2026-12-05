@@ -315,6 +315,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> EaselMesh;
 	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> BucketMesh;     // the cleaner's bucket by them while they mop
 	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> ChessMesh;      // the folding board on the bench at chess_bench
+	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> SpoonMesh;      // in the hand of the Eat clip (ANpcBody::SetPoseProps)
 	/** chess_bench's index in the life's activities (LoadManners; -1: none). */
 	int32 ChessAct = -1;
 	/** The board on the bench between two chess players (or beside one alone), each turned a little to the other: the
@@ -507,10 +508,15 @@ public:
 	/** What they look at for the next Seconds (somebody passing, the player running by), then nothing in particular again. */
 	void LookAtPoint(const FVector& Where, float Seconds);
 	void LookAtNothing();
+	/** What the life's own clips hold (the subsystem with SetManner): the book of Read, the spoon of Eat (null: none
+	 *  loaded; the hands stay empty). */
+	void SetPoseProps(class UStaticMesh* InBook, class UStaticMesh* InSpoon);
 
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerProp;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerStand;
+	/** The book in the hands of the Read clip, the spoon in the right hand of the Eat clip (no manner's prop then). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> PoseProp;
 	/** A thing they put down by them for the whole activity, not a manner's (the chess board on the bench). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> PutDown;
 	/** Shows InMesh at Where (world, its foot) turned Rot; null hides it. Cheap when nothing changed. */
@@ -574,6 +580,9 @@ private:
 	 *  its own was played for it. Then the prop into the hands. */
 	bool DriveManner(EPersonPose Pose, int32 Transit, float Speed);
 	void PlaceMannerProp(bool bShow);
+	/** The pose's own prop on its hand's socket: 0 none, 1 the book (Read), 2 the spoon (Eat). */
+	void PlacePoseProp(int32 Which);
+	TWeakObjectPtr<class UStaticMesh> PoseBook, PoseSpoon;
 	void PlaceTorchLight(bool bOn, const FVector& Loc, const FRotator& Rot);
 	class UAnimSequence* Clip(FName Name);
 	/** Lays the pusher between the hands and the ground ahead (or hides it). */
