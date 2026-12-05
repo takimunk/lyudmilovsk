@@ -91,7 +91,7 @@ struct FBirdAnimProxy : public FAnimInstanceProxy
 
 	virtual void PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds) override;
 	virtual bool Evaluate(FPoseContext& Output) override;
-	void ApplyWingsLocal(FCompactPose& Pose) const;
+	void ApplyWingsLocal(FCompactPose& Pose);
 	void ApplyWingsCS(FCSPose<FCompactPose>& CS) const;
 	void ApplyGrip(FCSPose<FCompactPose>& CS) const;
 
@@ -107,6 +107,13 @@ struct FBirdAnimProxy : public FAnimInstanceProxy
 	/** Where the folded wings and the lowered legs come from (Idle) and the tucked legs (Glide), sampled at 0. */
 	UAnimSequence* FoldSeq = nullptr;
 	UAnimSequence* TuckSeq = nullptr;
+	/** FoldSeq's and TuckSeq's first frames, local per compact bone: sampled again only when the clips or the bone container
+	 *  (a LOD change) change, not on every evaluation. Compared by address only. */
+	TArray<FTransform> FoldLocal, TuckLocal;
+	const FBoneContainer* RestFor = nullptr;
+	uint16 RestSerial = 0;
+	const UAnimSequence* RestFold = nullptr;
+	const UAnimSequence* RestTuck = nullptr;
 };
 
 UCLASS(Transient, NotBlueprintable)
