@@ -236,7 +236,7 @@ namespace
 
 	/** Where each bone sits in FBirdAnimProxy::BoneIdx: the four of the trunk, then a block of SideBones for the left side
 	 *  and one for the right, laid out as below inside each block. */
-	enum EBirdBone : int32 { BB_Body, BB_Neck, BB_Head, BB_Tail, BB_Sides };
+	enum EBirdBone : int32 { BirdB_Body, BirdB_Neck, BirdB_Head, BirdB_Tail, BirdB_Sides };
 	enum ESideBone : int32
 	{
 		SB_Humerus, SB_Forearm, SB_Hand, SB_Primaries,
@@ -250,7 +250,7 @@ namespace
 	};
 	static_assert(SB_Num == FBirdAnimProxy::SideBones, "FBirdAnimProxy::SideBones must match the side block's layout");
 
-	int32 SideBase(const TCHAR* Side) { return BB_Sides + (Side[0] == TEXT('L') ? 0 : FBirdAnimProxy::SideBones); }
+	int32 SideBase(const TCHAR* Side) { return BirdB_Sides + (Side[0] == TEXT('L') ? 0 : FBirdAnimProxy::SideBones); }
 }
 
 void FBirdAnimProxy::CacheBones(const FBoneContainer& Bones)
@@ -261,10 +261,10 @@ void FBirdAnimProxy::CacheBones(const FBoneContainer& Bones)
 	}
 	BonesFor = &Bones;
 	BonesSerial = Bones.GetSerialNumber();
-	BoneIdx[BB_Body] = FindBone(Bones, TEXT("body")).GetInt();
-	BoneIdx[BB_Neck] = FindBone(Bones, TEXT("neck")).GetInt();
-	BoneIdx[BB_Head] = FindBone(Bones, TEXT("head")).GetInt();
-	BoneIdx[BB_Tail] = FindBone(Bones, TEXT("tail")).GetInt();
+	BoneIdx[BirdB_Body] = FindBone(Bones, TEXT("body")).GetInt();
+	BoneIdx[BirdB_Neck] = FindBone(Bones, TEXT("neck")).GetInt();
+	BoneIdx[BirdB_Head] = FindBone(Bones, TEXT("head")).GetInt();
+	BoneIdx[BirdB_Tail] = FindBone(Bones, TEXT("tail")).GetInt();
 	for (const TCHAR* Side : { TEXT("L"), TEXT("R") })
 	{
 		int32* Idx = BoneIdx + SideBase(Side);
@@ -374,7 +374,7 @@ void FBirdAnimProxy::ApplyWingsCS(FCSPose<FCompactPose>& CS) const
 {
 	const FBoneContainer& Bones = CS.GetPose().GetBoneContainer();
 	const float W = FMath::Clamp(Wings.Weight, 0.f, 1.f);
-	const FCompactPoseBoneIndex Body = Bone(BB_Body);
+	const FCompactPoseBoneIndex Body = Bone(BirdB_Body);
 	// the body's own axes (it may be banked): forward, up
 	const FQuat BodyQ = Body.IsValid() ? CS.GetComponentSpaceTransform(Body).GetRotation() * RefCS(Bones, Body).Inverse() : FQuat::Identity;
 	const FVector Fwd = BodyQ.RotateVector(FVector::XAxisVector), UpV = BodyQ.RotateVector(FVector::ZAxisVector);
@@ -486,7 +486,7 @@ bool FBirdAnimProxy::Evaluate(FPoseContext& Output)
 
 	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
 	CacheBones(Bones);
-	const FCompactPoseBoneIndex Body = Bone(BB_Body), Neck = Bone(BB_Neck), Head = Bone(BB_Head), Tail = Bone(BB_Tail);
+	const FCompactPoseBoneIndex Body = Bone(BirdB_Body), Neck = Bone(BirdB_Neck), Head = Bone(BirdB_Head), Tail = Bone(BirdB_Tail);
 	if (!Head.IsValid() || !Neck.IsValid())
 	{
 		return true;
