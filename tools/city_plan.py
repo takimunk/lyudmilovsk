@@ -155,9 +155,7 @@ def height(x, y, natural):
     return natural + (z - natural) * m
 
 
-def _smoothstep(t):
-    t = min(1.0, max(0.0, t))
-    return t * t * (3 - 2 * t)
+_smoothstep = W._smooth
 
 
 TREE_FRONT = 12.0      # the street trees stand this far in front of a wall's face
