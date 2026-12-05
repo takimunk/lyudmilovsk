@@ -135,6 +135,7 @@ void ULyudGarden::OnWorldBeginPlay(UWorld& InWorld)
 			ContestDay = -1;
 			ContestQuality = 0;
 			JamJars = 0;
+			FairDay = -1;
 			Harvested.Reset();
 			SeedsGiven.Reset();
 			ShowCells();

@@ -3,6 +3,7 @@
 #include "NpcDialogue.h"
 #include "Bikes/LyudBikeSubsystem.h"
 #include "CollisionQueryParams.h"
+#include "Doors/LyudDoor.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
@@ -228,7 +229,8 @@ bool UHeroBikeComponent::Lead(ALyudBike* Which)
 
 void UHeroBikeComponent::LetGo()
 {
-	if (Act == ELyudBikeAct::Lead)
+	// not on a cabin's, a lift's or a car's floor: parked there it would hang in the air where the floor was once it left
+	if (Act == ELyudBikeAct::Lead && !OnCarryingFloor(Ground, Bike.Get()))
 	{
 		Release(false);
 	}
@@ -286,7 +288,8 @@ void UHeroBikeComponent::UpdateKeys()
 	const UHeroReachComponent* Reach = UHeroReachComponent::Get(H);
 	// (nor with the film camera at the eye: R there winds the film on, ULyudPhoto)
 	const bool bBusy = (Reach && Reach->IsBusy()) || H->IsSeated() || H->IsHidden() || ULyudPhoto::IsUp(PC);
-	const bool bE = bFree && ANpcTalkDirector::UsePressed(PC, true);
+	// on his feet a person in front of him holds E (only a talk going on does once he rides), and a door in view takes it
+	const bool bE = bFree && ANpcTalkDirector::UsePressed(PC, IsOnBike());
 	const bool bR = bFree && PC->WasInputKeyJustPressed(EKeys::R);
 	FText Prompt;
 	switch (Act)
@@ -296,27 +299,36 @@ void UHeroBikeComponent::UpdateKeys()
 		{
 			if (ALyudBike* B = BikeInView())
 			{
-				Prompt = LyudText::Get(TEXT("ui.bike.prompt"));
-				if (bE)
+				const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
+				if (!(Doors && Doors->DoorInView()))
 				{
-					Mount(B);
-				}
-				else if (bR)
-				{
-					Lead(B);
+					Prompt = LyudText::Get(TEXT("ui.bike.prompt"));
+					if (bE)
+					{
+						Mount(B);
+					}
+					else if (bR)
+					{
+						Lead(B);
+					}
 				}
 			}
 		}
 		break;
 	case ELyudBikeAct::Lead:
-		Prompt = LyudText::Get(TEXT("ui.bike.prompt_lead"));
-		if (bE)
+		// not while sat down (a cabin's seat), reaching, or with the film camera up (R winds the film on there)
+		if (!bBusy)
 		{
-			Mount(Bike.Get());
-		}
-		else if (bR)
-		{
-			LetGo();
+			Prompt = LyudText::Get(TEXT("ui.bike.prompt_lead"));
+			const ULyudDoorSubsystem* Doors = bE ? ULyudDoorSubsystem::Get(this) : nullptr;
+			if (bE && !(Doors && Doors->DoorInView()))
+			{
+				Mount(Bike.Get());
+			}
+			else if (bR)
+			{
+				LetGo();
+			}
 		}
 		break;
 	case ELyudBikeAct::Ride:

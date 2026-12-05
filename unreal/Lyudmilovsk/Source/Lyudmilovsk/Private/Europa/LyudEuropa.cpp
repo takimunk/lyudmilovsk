@@ -448,6 +448,12 @@ void ALyudAirlock::OnGameLoaded_Implementation()
 	ShownLevel = -1.f;
 	UpdateLook();
 	UpdateDryZone();
+	// a climb running when the game was loaded ends where the load put him (or it drags him back to its rungs, with no
+	// collision, no movement and the move input still ignored)
+	if (ULyudEuropaSubsystem* Europa = ULyudEuropaSubsystem::Get(this))
+	{
+		Europa->StopClimb();
+	}
 }
 
 float ALyudAirlock::GetWaterZ() const

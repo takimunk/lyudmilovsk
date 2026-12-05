@@ -13,6 +13,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
@@ -1066,6 +1067,21 @@ void ULyudWinterPlay::TickBanya(AHeroCharacter* Hero, float Dt)
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	VenikT = FMath::Max(0.f, VenikT - Dt);
+	if (bInSteam && Pending == 0 && !Hero->IsSeated())
+	{
+		// stood up off the shelf by something else (a teleport, another seat): out of the steam room's state; still inside the
+		// banya (whose door never opens), out onto the porch as when he leaves
+		const FRotator Turn(0.f, (float)M->P.BanyaYaw, 0.f);
+		const FVector Local = Turn.UnrotateVector(Hero->GetActorLocation() - Cm(M->P.BanyaAt));
+		if (FMath::Abs(Local.X) < M->P.BanyaSize[0] * 50.0 && FMath::Abs(Local.Y) < M->P.BanyaSize[1] * 50.0 && FMath::Abs(Local.Z) < 500.0)
+		{
+			ExitBanya(false);
+		}
+		bInSteam = false;
+		bExitAsked = false;
+		bFaint = false;
+		SetPrompt(FText());
+	}
 	if (bInSteam)
 	{
 		const bool bVenik = bVenikThisVisit || (Inv && Inv->Count(TEXT("birch_venik")) > 0);
@@ -1125,7 +1141,9 @@ void ULyudWinterPlay::TickBanya(AHeroCharacter* Hero, float Dt)
 	}
 	// this near the door the snow's code leaves the prompt alone (TickSnowman), so the door's prompt, or the steam room's
 	// he has just come out of, is taken down here when it no longer holds
-	if (Hero->IsSeated() || Pending != 0 || (UI && UI->IsOpen()))
+	// (a ball being rolled keeps E and the prompt for itself: one press must not both leave the ball and pay at the door; on a
+	// bicycle no seat takes him, so nothing is sold)
+	if (Hero->IsSeated() || Hero->IsOnBike() || Pending != 0 || Rolling >= 0 || (UI && UI->IsOpen()))
 	{
 		if (Rolling < 0)
 		{
@@ -1173,6 +1191,11 @@ void ULyudWinterPlay::TickBanya(AHeroCharacter* Hero, float Dt)
 	}
 	if (ANpcTalkDirector::UsePressed(PC))
 	{
+		// no shelf (the banya was not built): no money taken for a seat that is not there
+		if (!ShelfSeat)
+		{
+			return;
+		}
 		if (!Inv || !Inv->Spend(M->P.BanyaPrice))
 		{
 			Say(TEXT("winter.banya.no_money"), { FString::FromInt(M->P.BanyaPrice) });
@@ -1205,6 +1228,15 @@ void ULyudWinterPlay::EnterBanya(AHeroCharacter* Hero)
 	}
 	// up on the upper shelf, facing the stove; the move keys stay on the shelf, Space asks to go out
 	Hero->SitOn(ShelfSeat, FTransform::Identity, (float)P.Shelf[2] * 100.f);
+	if (!Hero->IsSeated())
+	{
+		// no seat took him (the door is paid at before the fade): the money back, no steam room without the shelf
+		if (ULyudInventory* Inv = ULyudInventory::Get(this))
+		{
+			Inv->Earn(P.BanyaPrice);
+		}
+		return;
+	}
 	Hero->SeatMove = [](const FVector2D&) {};
 	TWeakObjectPtr<ULyudWinterPlay> Self(this);
 	Hero->SeatLeave = [Self]()
@@ -1864,7 +1896,8 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 		bool bDoing = false;
 		EPersonPose Pose = EPersonPose::Hidden;
 		FVector At;
-		if (!People->GetActivityState(Id, Act, bDoing, Pose, At) || FVector::Dist(At, HeroAt) > P.FightRadius * 100.0)
+		// not at him in the steam room or through a fade (the hit test on him comes before the walls': it would splat him inside)
+		if (bInSteam || Pending != 0 || !People->GetActivityState(Id, Act, bDoing, Pose, At) || FVector::Dist(At, HeroAt) > P.FightRadius * 100.0)
 		{
 			continue;
 		}
@@ -2017,9 +2050,21 @@ void ULyudWinterPlay::TickSnowman(AHeroCharacter* Hero, float Dt)
 	{
 		return;
 	}
+	// a door in view takes E (a ball started or a snowman dressed with the same press as the door): the offers step aside
+	// (asked only where an offer would show)
+	auto DoorTakesE = [this]()
+	{
+		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
+		return Doors && Doors->DoorInView();
+	};
 	// a snowman to dress: twig arms (always to hand), a carrot nose, coal eyes
 	if (Near >= 0 && NearD < 110.0 && M->Save.Snowmen[(size_t)Near].Done() && !M->Save.Snowmen[(size_t)Near].Dressed())
 	{
+		if (DoorTakesE())
+		{
+			SetPrompt(FText());
+			return;
+		}
 		FSnowman& Sm = M->Save.Snowmen[(size_t)Near];
 		const bool bCarrot = Inv && Inv->Count(TEXT("carrot")) > 0, bCoal = Inv && Inv->Count(TEXT("coal")) > 0;
 		const TCHAR* Key = !Sm.bArms ? TEXT("winter.snowman.prompt_arms") : (!Sm.bNose && bCarrot ? TEXT("winter.snowman.prompt_nose")
@@ -2048,6 +2093,11 @@ void ULyudWinterPlay::TickSnowman(AHeroCharacter* Hero, float Dt)
 	// crouched on snow that packs: start a ball
 	if (Hero->GetCrouchAlpha() > 0.6f && Winter->GetSnowDepthAt(Feet) >= (float)P.ManMinCm && PacksAt(Feet) > 0.05f)
 	{
+		if (DoorTakesE())
+		{
+			SetPrompt(FText());
+			return;
+		}
 		SetPromptKey(TEXT("winter.snowman.prompt_start"));
 		if (bUse)
 		{
