@@ -171,6 +171,20 @@ namespace
 	}
 }
 
+namespace
+{
+	/** A swift clinging to a wall (FWorld::Cling: facing it, under the ledge): drawn upright against it, belly to the wall,
+	 *  not standing level on nothing a hand's breadth out from it. Degrees nose up; 0 for any other bird. */
+	float ClingPitch(const FWorld& World, const FBird& B, const FSpecies& S)
+	{
+		if (!S.bClings || IsAirborne(B.Act) || B.Site < 0 || B.Site >= (int32)World.Sites.size() || IsGroundHabitat(World.Sites[B.Site].Kind))
+		{
+			return 0.f;
+		}
+		return 75.f;
+	}
+}
+
 // --- the subsystem ------------------------------------------------------------------------------------
 
 UBirdLifeSubsystem::UBirdLifeSubsystem() = default;
@@ -2250,6 +2264,10 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		{
 			Pose = 2;
 		}
+		if (D.bOwnMeshes && !bAir)
+		{
+			Pitch = ClingPitch(World, B, S);
+		}
 		const FRotator Rot(Pitch, FMath::RadiansToDegrees(B.Yaw) + (D.bOwnMeshes ? 0.f : -90.f), Roll);
 		// at its place, the poses' origin between the feet as the body's is (lowered by an eighth of its length in the air,
 		// a far bird jumped up by that as it touched down, and a near one when its body took over or let go)
@@ -2482,6 +2500,10 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 	if (IsAirborne(B.Act) && B.Vel.Len() > 0.5f)
 	{
 		Pitch = FMath::RadiansToDegrees(FMath::Atan2(B.Vel.Z, FMath::Max(B.Vel.Len2D(), 0.1f))) * 0.6f;
+	}
+	else if (!IsAirborne(B.Act))
+	{
+		Pitch = ClingPitch(World, B, S);
 	}
 	Bird->Place(DrawPos(World, B), FMath::RadiansToDegrees(B.Yaw), Pitch, IsAirborne(B.Act));
 	// a new state (or a new peck) only when the bird starts it: the body plays its own clips in between

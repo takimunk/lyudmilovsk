@@ -161,7 +161,8 @@ namespace LyudBirds
 	bool FWorld::FacesWind(const FBird& B) const
 	{
 		return B.Site >= 0 && Wind.Len2D() > 5.f && IsExposed(Sites[B.Site].Kind) && Sites[B.Site].Kind != EHabitat::Sea
-			&& !B.bNoticed && !B.bWatching && B.Alert < 0.2f && !(Sites[B.Site].Flags & SiteFeeder);
+			&& !B.bNoticed && !B.bWatching && B.Alert < 0.2f && !(Sites[B.Site].Flags & SiteFeeder)
+			&& !SpeciesTable()[B.Species].bClings;     // a swift on a wall faces the wall, whatever the wind
 	}
 
 	V3 FWorld::CliffOut(const FSite& Site) const
