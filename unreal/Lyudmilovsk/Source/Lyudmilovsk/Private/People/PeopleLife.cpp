@@ -3280,7 +3280,12 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	const bool bMannerClip = DriveManner(Pose, Transit, Speed);
 	// the life's own reading and eating clips: the book in both hands, the spoon in the right (they held nothing), unless a
 	// manner has put its own thing in the hands
-	PlacePoseProp(Transit != 0 || MannerProp->IsVisible() ? 0 : (Pose == EPersonPose::Read ? 1 : (Pose == EPersonPose::Eat ? 2 : 0)));
+	// (only while that clip is really the one played: an owner-skeleton body falls back to the seated idle for both, and
+	// held a book or a spoon in hands resting on its knees; the asset's name, no string built)
+	static const FName RealRead(TEXT("A_Human_Read")), RealEat(TEXT("A_Human_Eat"));
+	const UAnimSequence* PoseClip = Pose == EPersonPose::Read ? Clip(PeopleClip::Read) : (Pose == EPersonPose::Eat ? Clip(PeopleClip::Eat) : nullptr);
+	const bool bRealPoseClip = PoseClip && PoseClip->GetFName() == (Pose == EPersonPose::Read ? RealRead : RealEat);
+	PlacePoseProp(Transit != 0 || MannerProp->IsVisible() || !bRealPoseClip ? 0 : (Pose == EPersonPose::Read ? 1 : 2));
 	switch (Transit)
 	{
 	case 1: Play(PeopleClip::SitDown, false); return;

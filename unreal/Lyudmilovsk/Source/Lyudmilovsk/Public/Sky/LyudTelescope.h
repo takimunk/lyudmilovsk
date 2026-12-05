@@ -41,6 +41,9 @@ public:
 	UPROPERTY(SaveGame) int32 SeenBits = 0;
 	UPROPERTY(SaveGame) int32 JupiterNights = 0;
 	UPROPERTY(SaveGame) int32 LastJupiterNight = -1000000;
+	/** The nights the moons were drawn on since the quest "Four moons of Jupiter" began (its stages and the diary count
+	 *  these, not the nights drawn before he was asked); 0 while it has not begun. */
+	UPROPERTY(SaveGame) int32 JupiterQuestNights = 0;
 	UPROPERTY(SaveGame) TArray<FLyudSkySight> Sights;
 
 	bool HasSeen(FName Sight) const;
