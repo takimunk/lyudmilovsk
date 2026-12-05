@@ -555,7 +555,7 @@ void ALyudRowBoat::HandsOnOars(float DeltaTime)
 		// out of the boat: the arms are the animation's again (the oars stay where they were)
 		if (AHeroCharacter* Was = OarHandsOn.Get())
 		{
-			if (UHeroAnimInstance* Anim = Cast<UHeroAnimInstance>(Was->GetMesh()->GetAnimInstance()))
+			if (UHeroAnimInstance* Anim = Was->GetMesh() ? Cast<UHeroAnimInstance>(Was->GetMesh()->GetAnimInstance()) : nullptr)
 			{
 				Anim->Seat = FBikeRiderPose();
 			}
