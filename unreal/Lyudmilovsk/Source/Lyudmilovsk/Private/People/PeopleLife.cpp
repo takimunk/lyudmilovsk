@@ -1026,17 +1026,17 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 		{
 			// many of them about: cheaper animation far off, out of Lumen's scene (perf checklist: moving meshes)
 			Body->Tags.Add(TEXT("Townsfolk"));
-			Body->Mesh->bEnableUpdateRateOptimizations = true;
-			if (FAnimUpdateRateParameters* Rate = LyudMotion::Smooth() ? Body->Mesh->AnimUpdateRateParams : nullptr)
-			{
-				// every frame within ~20 m, every second one to ~45 m, every third beyond, the frames between interpolated
-				// (the engine's own thresholds drop to every third from ~8 m: a street of people moving in jerks)
-				Rate->BaseVisibleDistanceFactorThesholds = { 0.05f, 0.022f };
-				Rate->MaxEvalRateForInterpolation = 4;
-			}
+			// every frame within ~20 m, every second one to ~45 m, every third beyond (x lyud.Anim.RateScale: half those
+			// at Low), the frames between interpolated (LyudMotion::ApplyAnimRate)
+			LyudMotion::ApplyAnimRate(Body->Mesh, true);
 			Body->Mesh->bAffectDynamicIndirectLighting = false;
 			Body->Mesh->bAffectDistanceFieldLighting = false;
 			TownBodies.Add(Body);
+		}
+		else
+		{
+			// the named: every frame at High and up; at the lower levels by distance as the townsfolk (lyud.Anim.RateScale)
+			LyudMotion::ApplyAnimRate(Body->Mesh, false);
 		}
 #if LYUD_HAS_DOORS
 		// doors open in front of them and shut behind them
@@ -1062,6 +1062,26 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		PC->GetPlayerViewPoint(Cam, CamRot);
 	}
 	const float Draw = CVarPeopleDraw.GetValueOnGameThread() * 100.f;
+	// a level change (lyud.Anim.RateScale): the bodies there are take the new animation rates; new ones take them as made
+	const float RateScale = LyudMotion::AnimRateScale();
+	if (RateScale != AppliedAnimRate)
+	{
+		AppliedAnimRate = RateScale;
+		for (ANpcBody* Body : Bodies)
+		{
+			if (Body && !Body->ActorHasTag(TEXT("Townsfolk")))
+			{
+				LyudMotion::ApplyAnimRate(Body->Mesh, false);
+			}
+		}
+		for (ANpcBody* Body : TownBodies)
+		{
+			if (Body)
+			{
+				LyudMotion::ApplyAnimRate(Body->Mesh, true);
+			}
+		}
+	}
 	TownPickTimer -= DeltaTime;
 	if (TownPickTimer <= 0.f)
 	{

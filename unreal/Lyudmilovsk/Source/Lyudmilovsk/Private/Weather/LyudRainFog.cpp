@@ -35,6 +35,11 @@ namespace
 	TAutoConsoleVariable<float> CVarFogTop(TEXT("lyud.Weather.FogTop"), -1.f, TEXT("Force the fog layer's depth, m (negative: the weather's)."));
 	TAutoConsoleVariable<float> CVarWet(TEXT("lyud.Weather.Wet"), -1.f, TEXT("Force how wet the ground is 0..1 for the effects (negative: the weather's)."));
 	TAutoConsoleVariable<float> CVarFogDensityScale(TEXT("lyud.Fog.Scale"), 1.f, TEXT("Scale on the fog's density (look tuning)."));
+	TAutoConsoleVariable<float> CVarRoofRefresh(TEXT("lyud.Rain.RoofRefresh"), 1.f,
+		TEXT("Scalability (Effects): share of the roof map's slow refresh a frame (a quarter of TracesPerFrame, 64 downward traces, at 1; ")
+		TEXT("0.25 at Low: a full pass in ~8 s instead of ~2 s at 30 fps). Only what moved over the camera's ground (a cabin, a train) ")
+		TEXT("is noticed later; new ground at the map's edges is traced as before."),
+		ECVF_Scalability);
 
 	const TCHAR* DropMaterialPath = TEXT("/Game/Weather/M_RainDrops.M_RainDrops");
 	const TCHAR* SplashMaterialPath = TEXT("/Game/Weather/M_RainSplash.M_RainSplash");
@@ -484,7 +489,9 @@ void ALyudRainFx::UpdateRoofMap(const FVector& Camera)
 	{
 		bFilling = false;
 	}
-	for (int32 K = 0; K < FMath::Min(Budget, TracesPerFrame / 4); ++K)
+	// the slow refresh, for things that move (lyud.Rain.RoofRefresh: fewer at the lower levels; a line trace of 180 m each)
+	const int32 Refresh = FMath::RoundToInt(float(TracesPerFrame / 4) * FMath::Clamp(CVarRoofRefresh.GetValueOnGameThread(), 0.f, 1.f));
+	for (int32 K = 0; K < FMath::Min(Budget, Refresh); ++K)
 	{
 		Cursor = (Cursor + 1) % (N * N);
 		TraceCell(Cursor);

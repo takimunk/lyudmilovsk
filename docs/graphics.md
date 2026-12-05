@@ -53,6 +53,7 @@ What the game changes against the engine's levels (everything else is the engine
 | birds moving as animated bodies, drawn to (bird lengths) | 4, 400 | 8, 550 | 12, 700 | 12, 700 | 12, 700 |
 | people drawn to (m); cats and dogs as bodies, drawn to (m) | 80; 8, 60 | 110; 12, 85 | 150; 20, 110 | same | same |
 | townsfolk drawn at once, to (m) (each a skinned body with clothes: memory and render thread) | 20, 60 | 32, 85 | 48, 110 | same | same |
+| people's, cats' and dogs' skeletons posed every frame / every second frame to (m, for a person's size; beyond: every third, interpolated; `lyud.Anim.RateScale`) | 10 / 22, all of them | 15 / 34, all of them | 20 / 45, townsfolk only (the named and animals every frame) | same | same |
 | Shadows | the sun's VSM at half resolution, hard (engine: no shadows) | 70%, soft | engine | engine | engine |
 | lights' draw distances x (`r.LightMaxDrawDistanceScale`; the engine's Low 0 turns them off) | 0.5 | engine (0.5) | engine (1) | engine | engine |
 | Academgorodok room lamps cast shadows within (m; `lyud.Academ.LampShadowCm`) | 8 | 15 | all | all | all |
@@ -66,8 +67,10 @@ What the game changes against the engine's levels (everything else is the engine
 | textures stream for a screen at most this tall (`r.Streaming.MaxEffectiveScreenSize`, 0 the window's) | 720 | 1080 | 0 | 0 | 0 |
 | Effects: clouds' ray-march samples (the view, their shadow, the sky light's capture) | 0.5 | 0.7 | 0.85 | 1 | 1 |
 | sea (0 phone, 1 medium, 2 desktop), fish, motes in the water | 0, 0.5, off | 1, 0.75, on | the platform's (2), 1, on | same | same |
+| rain's roof map: share of its slow refresh re-traced a frame (`lyud.Rain.RoofRefresh`; 64 traces of 180 m at 1) | 0.25 | 0.5 | 1 | 1 | 1 |
+| first snow of a session reads the world, game-thread ms a frame (`lyud.Winter.TraceMs`) | 3 | 4 | 6 | 6 | 6 |
 | Post process | engine | light shafts on | engine | engine | engine |
-| Plants: grass tufts, forest floor, live plants' shaping ms a frame | 0.4, 0.5, 1.5 | 0.65, 0.75, 2 | 0.85, 1, 3 | 1, 1, 3 | 1, 1, 3 |
+| Plants: grass tufts, forest floor, live plants' shaping ms a frame | 0.4, 0.5, 1 | 0.65, 0.75, 1.5 | 0.85, 1, 3 | 1, 1, 3 | 1, 1, 3 |
 | forest floor's logs, stumps, boulders, branches, roots cast shadows | no | yes | yes | yes | yes |
 | lone trees seen baked only from afar (town maples past 35 m): their bake starts at LOD (less memory; 2 casts no shadow) | 2 | 1 | 1 | 1 | 1 |
 | forest: fruit trees made live near the camera; wind out to (m) | 3; 30 | 5; 42 | 8; 64 | 10; 120 | 10; everywhere |
@@ -76,6 +79,39 @@ What the game changes against the engine's levels (everything else is the engine
 | threads preparing baked tree kinds (`lyud.Plants.BakeWorkers`; x2 after a calendar jump) | 1 | 2 | 3 | 3 | 3 |
 | Auto resolution of a 1080p window | 50% | 58% | 67% | 75% | 100% |
 
+- **The CPU at Low and Medium** (2026-12-05, aim: 30 fps on a 4-core / 8-thread laptop at Low; static reading of
+  Source, not measured). The engine has no CPU group, so the game's CPU knobs sit where their kind already is: the
+  bodies' animation rate in View distance (beside the bodies' numbers and draw distances), the rain's and the snow's
+  traces in Effects, the plants' shaping in Plants; the Low preset lowers all of them at once. What they cost and save:
+  - `lyud.Anim.RateScale` (0.5 / 0.75 / 1): the engine's update rate optimisations on the people's and animals'
+    skeletons, the frames between evaluations interpolated. The townsfolk always had them (every frame within ~20 m,
+    every second to ~45 m, every third beyond); below High the distances shrink by the scale and the named people,
+    cats and dogs take them too (at High and up they are posed every frame as before; a body a lower level stepped down
+    goes back to every frame). A skipped frame skips the anim instance's game-thread update (the foot traces within
+    25 m, the eyes' material parameters, the clip blend) and its worker evaluation: with Low's ~20 townsfolk and the
+    named people and animals in view, ~0.3-0.6 ms of game thread and more on the workers. Looks only: where a body
+    stands, what it does and every quest's distance come from the simulations, never from a pose. Applied when a body
+    is made and to every body when the level changes (settings only, no render state).
+  - `lyud.Rain.RoofRefresh` (0.25 / 0.5 / 1): the rain's roof map (64 x 64 cells of 1.5 m round the camera) re-traces
+    64 cells a frame, all the time, rain or not, for things that move over it; each cell is a line trace of 180 m (up to
+    four past people). Low re-traces 16: ~0.2-0.5 ms a frame in town. New ground at the map's edges is traced as before;
+    only a moved roof (a cabin, a train) is noticed in ~8 s instead of ~2 s. It feeds the rain mask, the open sky of the
+    soundscape and the reading light: looks only.
+  - `lyud.Winter.TraceMs` (3 / 4 / 6): while the first snow of a session reads the world, the game thread waits that long
+    a frame on the worker threads' traces (a `ParallelFor`): 6 ms is a fifth of a 30 fps frame on a weak CPU, for the
+    seconds the read takes. Low's 3 makes it take twice as long; the snow settles that much later.
+  - `lyud.Plants.ShapeBudgetMs` (1 / 1.5 / 3, was 1.5 / 2 at Low and Medium): the live plants' re-shaping while one
+    walks through a garden or a park; ~0.5 ms a frame less there at Low, the trees taking their full shape a little later.
+  - Checked and left: the birds' simulation is tiered already (near / 40 m / 160 m / 500 m: thinking at 0 / 0.12 / 0.5 /
+    2 s, the far ones moved in 0.1 / 0.5 s steps and drawn extrapolated) and costs ~0.014-0.1 ms a step for ~1100 birds
+    outside the engine (docs/bird_life.md), the murmuration's 25 Hz flock ~0.1 ms; their renderer writes instances only
+    when something moved, and their bodies are `lyud.Birds.Bodies`. The people's and animals' simulations are tiered and
+    cheap (the people's under 0.001 ms a step outside the engine, docs/people.md); the townsfolk bodies (`lyud.People.TownBodies`), sea life (`lyud.SeaLife.Density`) and the forests'
+    live trees already scale. Throttling any simulation itself (bird ids, positions in saves, quest distances) was left
+    alone: the costs are in the bodies and the traces, which the knobs above take.
+  - To measure once Unreal runs: `stat game`, `stat anim` and `stat collision` (the `LyudRainRoof` and `PeopleGround`
+    scene-query stats) at Low against High on the town route, with `lyud.Anim.RateScale 1` / `lyud.Rain.RoofRefresh 1`
+    to isolate each.
 - Material quality stays High and detail mode Epic at every level: the game's materials have no quality switches,
   and a change of either would cost seconds of a frozen menu (every material's shaders cached again, every
   component sent to the renderer again) for nothing visible.
@@ -272,7 +308,7 @@ Only Macs have run the game; this is what keeps other machines starting (Default
 
 | platform | shaders cooked | a GPU without the first |
 |---|---|---|
-| Windows | DX12 SM6; D3D11 SM5 | expected: the engine starts D3D11 (not verified: players of other UE5 games with DX12 GPUs that lack SM6, such as some Intel UHD, report the "SM6 shader format not supported" error and no fallback; `-dx11` on the command line always works); SM5 runs without Nanite and virtual shadow maps where the driver lacks 64-bit atomics: the meshes' fallbacks and ordinary shadow maps |
+| Windows | DX12 SM6 and SM5; D3D11 SM5 | DX12 runs SM5 on a GPU without SM6 (SM5 is cooked for D3D12 too since 2026-12-05: players of other UE5 games with DX12 GPUs that lack SM6, such as some Intel UHD, got "SM6 shader format not supported" and no fallback when only SM6 was cooked for DX12; not verified on a PC; `-dx11` on the command line always works); SM5 runs without Nanite and virtual shadow maps where the driver lacks 64-bit atomics: the meshes' fallbacks and ordinary shadow maps |
 | Linux | Vulkan SM6, Vulkan SM5 | Vulkan SM5 (`-sm5` forces it). Until 2026-12-04 SM6 only: no shaders for an older GPU or Mesa, no start |
 | Mac | Metal SM6 | none: a Mac whose GPU lacks Metal SM6 (older Intel Macs) does not start; left so, the game is made for Apple silicon |
 
@@ -307,7 +343,8 @@ the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`
 `lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.ForestFloor.Shadows`,
 `lyud.Plants.ShapeBudgetMs`, `lyud.Plants.FarBakeFirstLod`, `lyud.Plants.BakeWorkers`, `lyud.Forest.MaxLive`,
 `lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`, `lyud.Forest.Shadows`, `lyud.Forest.Variants`,
-`lyud.Gfx.DistanceFieldAtlasDepth`, `lyud.Academ.LampShadowCm`.
+`lyud.Gfx.DistanceFieldAtlasDepth`, `lyud.Academ.LampShadowCm`, `lyud.Anim.RateScale`, `lyud.Rain.RoofRefresh`,
+`lyud.Winter.TraceMs`.
 
 ## Measuring
 

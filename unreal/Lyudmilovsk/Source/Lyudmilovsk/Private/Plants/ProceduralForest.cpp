@@ -17,6 +17,8 @@
 #include "Plants/ProceduralGrass.h"
 #include "Plants/ProceduralPlant.h"
 #include "Plants/TreeBakeCache.h"
+#include "World/LyudStartupQueue.h"
+#include "HAL/PlatformTime.h"
 #include "Engine/Texture2D.h"
 #include "HAL/IConsoleManager.h"
 #include "UObject/ConstructorHelpers.h"
@@ -253,14 +255,18 @@ void AProceduralForest::Scatter()
 	UWorld* World = GetWorld();
 	if (!World || Mix.IsEmpty()) return;
 	const FTransform Xf = GetActorTransform();
-	FCollisionQueryParams Q(SCENE_QUERY_STAT(ForestGround), false, this);
-	if (bSnapToGround)
+	// ignore every plant, fallen fruit, grass and forest actor: in a game world the list is shared by every forest built in the
+	// same frame (ULyudStartupQueue::PlantGroundQuery, the same set: ~350 forests each walked every actor four times for it)
+	FCollisionQueryParams OwnQ(SCENE_QUERY_STAT(ForestGround), false, this);
+	const FCollisionQueryParams* SharedQ = bSnapToGround ? ULyudStartupQueue::PlantGroundQuery(this, true) : nullptr;
+	if (bSnapToGround && !SharedQ)
 	{
-		for (TActorIterator<AProceduralPlant> It(World); It; ++It) Q.AddIgnoredActor(*It);
-		for (TActorIterator<AFallenFruit> It(World); It; ++It) Q.AddIgnoredActor(*It);
-		for (TActorIterator<AProceduralGrass> It(World); It; ++It) Q.AddIgnoredActor(*It);
-		for (TActorIterator<AProceduralForest> It(World); It; ++It) Q.AddIgnoredActor(*It);
+		for (TActorIterator<AProceduralPlant> It(World); It; ++It) OwnQ.AddIgnoredActor(*It);
+		for (TActorIterator<AFallenFruit> It(World); It; ++It) OwnQ.AddIgnoredActor(*It);
+		for (TActorIterator<AProceduralGrass> It(World); It; ++It) OwnQ.AddIgnoredActor(*It);
+		for (TActorIterator<AProceduralForest> It(World); It; ++It) OwnQ.AddIgnoredActor(*It);
 	}
+	const FCollisionQueryParams& Q = SharedQ ? *SharedQ : OwnQ;
 	const int32 Nx = FMath::Max(1, FMath::CeilToInt(2.f * HalfExtent.X / Spacing)), Ny = FMath::Max(1, FMath::CeilToInt(2.f * HalfExtent.Y / Spacing));
 	const float KeepShare = FMath::Clamp((float)Count / (Nx * Ny), 0.f, 1.f);
 	TArray<const FPlantSpecies*> Species;
@@ -288,7 +294,7 @@ void AProceduralForest::Scatter()
 			if (P.Z < MinWorldZ || P.Z > MaxWorldZ) continue;
 			// stands: each kind is favoured by its own slow wave over the forest, so species come in patches
 			float Total = 0.f;
-			TArray<float> Score;
+			TArray<float, TInlineAllocator<8>> Score; // no heap allocation a tree (a forest mixes a few kinds)
 			for (int32 I = 0; I < Mix.Num(); I++)
 			{
 				const float Wave = 0.5f + 0.5f * FMath::Sin(P.X * (0.0007f + 0.0003f * I) + P.Y * (0.0005f + 0.0002f * I) * (I % 2 ? -1.f : 1.f) + I * 2.1f + Seed);
@@ -330,7 +336,16 @@ void AProceduralForest::OnConstruction(const FTransform& Transform)
 void AProceduralForest::BeginPlay()
 {
 	Super::BeginPlay();
-	if (Trees.IsEmpty()) Rebuild();
+	if (Trees.IsEmpty())
+	{
+		// not deferred: the birds, animals, forest floor, winter and soundscape read the trees from the first frame on
+		const double T0 = FPlatformTime::Seconds();
+		Rebuild();
+		if (ULyudStartupQueue* Queue = ULyudStartupQueue::Get(this))
+		{
+			Queue->NoteSync(TEXT("forests"), (FPlatformTime::Seconds() - T0) * 1e3);
+		}
+	}
 }
 
 void AProceduralForest::EndPlay(const EEndPlayReason::Type Reason)

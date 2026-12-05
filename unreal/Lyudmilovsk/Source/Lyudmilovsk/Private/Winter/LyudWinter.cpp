@@ -62,7 +62,11 @@ namespace
 	TAutoConsoleVariable<int32> CVarWinterDebug(TEXT("lyud.Winter.Debug"), 0, TEXT("1: print the winter on screen."));
 	TAutoConsoleVariable<float> CVarWinterReleaseSeconds(TEXT("lyud.Winter.ReleaseSeconds"), 600.f,
 		TEXT("Seconds (real time) the built winter stands unused from April to October, no snow on the ground, no ice, no snowfall, before its grids (~0.35 GB over the map) and targets are let go; the next snow or ice reads the world again. 0: kept for the session."));
-	TAutoConsoleVariable<int32> CVarWinterTraceMs(TEXT("lyud.Winter.TraceMs"), 6, TEXT("Milliseconds a frame for reading the world for the snow when winter first comes."));
+	TAutoConsoleVariable<int32> CVarWinterTraceMs(TEXT("lyud.Winter.TraceMs"), 6,
+		TEXT("Milliseconds a frame for reading the world for the snow when winter first comes (the game thread waits on the worker ")
+		TEXT("threads' traces that long). Scalability (Effects): 3 at Low, 4 at Medium, 6 above: a weak CPU keeps its frame rate and ")
+		TEXT("the first snow of a session settles a little later."),
+		ECVF_Scalability);
 
 	FAutoConsoleCommandWithWorld WinterReportCommand(TEXT("lyud.Winter.Report"), TEXT("Logs the winter's state."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
