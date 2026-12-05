@@ -4,9 +4,11 @@
 #include "Animals/AnimalActor.h"
 #include "Animals/AnimalLife.h"
 #include "Animals/LyudPets.h"
+#include "AnimationRuntime.h"
 #include "BirdTame.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Dev/LyudDev.h"
 #include "Doors/LyudDoor.h"
 #include "Engine/Engine.h"
@@ -314,6 +316,11 @@ void UAnimalFriendSubsystem::Deinitialize()
 		FoodActor->Destroy();
 		FoodActor = nullptr;
 	}
+	if (LoweringFood)
+	{
+		LoweringFood->Destroy();
+		LoweringFood = nullptr;
+	}
 	Super::Deinitialize();
 }
 
@@ -353,6 +360,43 @@ FVector UAnimalFriendSubsystem::HeadOf(int32 Id) const
 	}
 	const bool bCat = A.Kind == EKind::Cat;
 	return SimToUE(A.Pos) + FVector(FMath::Cos(A.Yaw), FMath::Sin(A.Yaw), 0.0) * (bCat ? 20.0 : 38.0) + FVector(0.0, 0.0, bCat ? 22.0 : 48.0);
+}
+
+FVector UAnimalFriendSubsystem::BodyTopOf(int32 Id, FVector& Along) const
+{
+	const UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
+	const LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
+	if (!Sim || Id < 0 || Id >= (int32)Sim->Animals.size())
+	{
+		Along = FVector::ForwardVector;
+		return FVector::ZeroVector;
+	}
+	const FAnimal& A = Sim->Animals[Id];
+	const bool bCat = A.Kind == EKind::Cat;
+	Along = FVector(FMath::Cos(A.Yaw), FMath::Sin(A.Yaw), 0.0);
+	const AAnimalActor* Body = Life->BodyOf(Id);
+	const USkeletalMeshComponent* Mesh = Body ? Body->Body.Get() : nullptr;
+	const USkeletalMesh* SK = Mesh ? Mesh->GetSkeletalMeshAsset() : nullptr;
+	static const FName Mid(TEXT("spine_02")), Back(TEXT("pelvis")), Front(TEXT("chest"));
+	const int32 MidBone = Mesh ? Mesh->GetBoneIndex(Mid) : INDEX_NONE;
+	if (!SK || MidBone == INDEX_NONE)
+	{
+		return SimToUE(A.Pos) + FVector(0.0, 0.0, bCat ? 16.0 : 30.0);
+	}
+	if (Mesh->GetBoneIndex(Back) != INDEX_NONE && Mesh->GetBoneIndex(Front) != INDEX_NONE)
+	{
+		const FVector Spine = (Mesh->GetBoneLocation(Front) - Mesh->GetBoneLocation(Back)).GetSafeNormal2D();
+		if (!Spine.IsNearlyZero())
+		{
+			Along = Spine;
+		}
+	}
+	// the girth from the bind pose: the spine's joint stands at the back's height there; the belly is ~0.38 of that below it
+	// (cat 21.5 cm -> 8 cm, dog 48 -> 18), and on its back the belly is that far above the joint
+	const int32 RefBone = SK->GetRefSkeleton().FindBoneIndex(Mid);
+	const double RefHeight = RefBone != INDEX_NONE ? FAnimationRuntime::GetComponentSpaceTransformRefPose(SK->GetRefSkeleton(), RefBone).GetLocation().Z : 0.0;
+	const double Girth = RefHeight > 1.0 ? RefHeight * Mesh->GetComponentScale().Z * 0.38 : (bCat ? 8.0 : 18.0);
+	return Mesh->GetBoneLocation(Mid) + FVector(0.0, 0.0, Girth);
 }
 
 bool UAnimalFriendSubsystem::InSight(const AHeroCharacter& Hero, int32 Id) const
@@ -673,8 +717,16 @@ bool UAnimalFriendSubsystem::StartHand(EHand Mode, int32 Id)
 	HandAnimal = Id;
 	HandTime = 0.f;
 	bHandHeld = bOk;
+	RollBlend = Sim->Animals[Id].Friend == EFriend::Rolled ? 1.f : 0.f;
+	bFoodShown = false;
+	bFoodTaken = false;
 	if (Mode == EHand::Food)
 	{
+		if (LoweringFood)
+		{
+			LoweringFood->Destroy();
+			LoweringFood = nullptr;
+		}
 		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 		{
 			FoodActor = UI->SpawnHeld(FoodItem, Hero->EyeLocation());
@@ -702,18 +754,37 @@ void UAnimalFriendSubsystem::EndHand()
 		}
 		Life->SetPlayerHand(false);
 	}
-	if (AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	UHeroReachComponent* Reach = Hero ? Hero->FindReach() : nullptr;
+	if (Reach)
 	{
-		if (UHeroReachComponent* Reach = Hero->FindReach())
-		{
-			Reach->ClearOverrideHold();
-		}
+		Reach->ClearOverrideHold();
 	}
 	if (FoodActor)
 	{
-		FoodActor->Destroy();
+		// a treat that was in the hand and not eaten goes down with the hand (on its bone) and is put away once the hand
+		// is most of the way down; eaten, or never shown, it goes now
+		if (LoweringFood)
+		{
+			LoweringFood->Destroy();
+			LoweringFood = nullptr;
+		}
+		USkeletalMeshComponent* HeroMesh = Hero ? Hero->GetMesh() : nullptr;
+		static const FName HandBone(TEXT("hand_r"));
+		if (bFoodShown && !bFoodTaken && Reach && HeroMesh && Reach->HoldWeight() > 0.4f && HeroMesh->GetBoneIndex(HandBone) != INDEX_NONE)
+		{
+			FoodActor->AttachToComponent(HeroMesh, FAttachmentTransformRules::KeepWorldTransform, HandBone);
+			LoweringFood = FoodActor;
+			LoweringLeft = 1.5f;
+		}
+		else
+		{
+			FoodActor->Destroy();
+		}
 		FoodActor = nullptr;
 	}
+	bFoodShown = false;
+	bFoodTaken = false;
 	Hand = EHand::None;
 	HandAnimal = -1;
 	FoodItem = NAME_None;
@@ -768,10 +839,22 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	case EHand::Stroke:
 	{
 		// on its head, sliding back along the neck and forward again (a rolled-over one: on the belly)
+		// (the belly where the drawn body has it: its spine bones as it rolls, not the life's place and a fixed height; the
+		// hand eases from the head to the belly and back as the roll comes and goes instead of jumping there in a frame)
 		const float Slide = (bCat ? 7.f : 11.f) * (1.f + FMath::Sin(HandTime * 3.1f - 1.57f));
 		const FVector Head = HeadOf(HandAnimal);
-		Palm = A.Friend == EFriend::Rolled ? At + FVector(0.0, 0.0, bCat ? 16.0 : 30.0) + AFwd * (Slide - 8.f)
-			: Head + FVector(0.0, 0.0, bCat ? 5.0 : 7.0) - AFwd * Slide;
+		RollBlend = FMath::FInterpConstantTo(RollBlend, A.Friend == EFriend::Rolled ? 1.f : 0.f, DeltaTime, 1.6f);
+		const FVector OnHead = Head + FVector(0.0, 0.0, bCat ? 5.0 : 7.0) - AFwd * Slide;
+		if (RollBlend > 0.f)
+		{
+			FVector Along;
+			const FVector Belly = BodyTopOf(HandAnimal, Along) + Along * (Slide - 8.f);
+			Palm = FMath::Lerp(OnHead, Belly, (double)FMath::SmoothStep(0.f, 1.f, RollBlend));
+		}
+		else
+		{
+			Palm = OnHead;
+		}
 		Curl = 0.22f;
 		bTellSim = false;
 		break;
@@ -816,8 +899,9 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	{
 		FoodActor->SetActorLocation(Reach->HoldPalm() + Reach->HoldNormal() * 2.5);
 		// placed where the palm will be (the hold's target): shown once the hand is there (from 0.6 of the blend it lay up
-		// to a hand's length ahead of the fingers, in the air)
-		FoodActor->SetActorHiddenInGame(Reach->HoldWeight() < 0.97f);
+		// to a hand's length ahead of the fingers, in the air), then kept in the hand until the animal has eaten it
+		bFoodShown |= Reach->HoldWeight() >= 0.97f;
+		FoodActor->SetActorHiddenInGame(!bFoodShown || bFoodTaken);
 	}
 }
 
@@ -863,11 +947,28 @@ void UAnimalFriendSubsystem::TickWalk(const AHeroCharacter& Hero)
 	}
 }
 
+void UAnimalFriendSubsystem::TickLoweringFood(const AHeroCharacter* Hero, float DeltaTime)
+{
+	if (!LoweringFood)
+	{
+		return;
+	}
+	LoweringLeft -= DeltaTime;
+	const UHeroReachComponent* Reach = Hero ? Hero->FindReach() : nullptr;
+	// down past 0.4 of the hold (the hand by the hip), a new hold or a reach taking the hand, or the time up: put away
+	if (LoweringLeft <= 0.f || !Reach || Reach->HoldWeight() < 0.4f || Reach->HasOverrideHold() || Reach->IsBusy())
+	{
+		LoweringFood->Destroy();
+		LoweringFood = nullptr;
+	}
+}
+
 void UAnimalFriendSubsystem::Tick(float DeltaTime)
 {
 	UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
 	LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	TickLoweringFood(Hero, DeltaTime);
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	if (SayLeft > 0.f)
@@ -992,9 +1093,14 @@ void UAnimalFriendSubsystem::OnAnimalEvent(int32 AnimalId, FName Event)
 	}
 	else if (Event == NAte)
 	{
-		// the treat it was given leaves the pocket now
+		// the treat it was given leaves the pocket now (and the hand: it is not carried back down)
 		if (AnimalId == HandAnimal && !FoodItem.IsNone())
 		{
+			bFoodTaken = true;
+			if (FoodActor)
+			{
+				FoodActor->SetActorHiddenInGame(true);
+			}
 			if (ULyudInventory* Inv = ULyudInventory::Get(this))
 			{
 				Inv->Remove(FoodItem, 1);

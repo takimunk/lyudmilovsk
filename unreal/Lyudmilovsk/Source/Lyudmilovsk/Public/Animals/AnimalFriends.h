@@ -148,6 +148,16 @@ private:
 	bool bHandHeld = false;
 	FName FoodItem;
 	UPROPERTY(Transient) TObjectPtr<AActor> FoodActor;
+	/** The treat stays in the hand once it got there (it vanished the moment the hand began to come down): shown from the
+	 *  hold's 0.97 on, hidden when the animal has eaten it (bFoodTaken). A hand that ends without the animal taking it puts
+	 *  the treat on the hand's bone (LoweringFood) until the hand is most of the way down. */
+	bool bFoodShown = false;
+	bool bFoodTaken = false;
+	UPROPERTY(Transient) TObjectPtr<AActor> LoweringFood;
+	float LoweringLeft = 0.f;
+	void TickLoweringFood(const AHeroCharacter* Hero, float DeltaTime);
+	/** A stroke's hand going from the head to a rolled-over one's belly and back: 0 the head, 1 the belly, eased. */
+	float RollBlend = 0.f;
 
 	FName Treat;            // the best treat in the pocket for the target's kind
 	float TreatLikes = 0.f;
@@ -171,6 +181,9 @@ private:
 	void TickHand(AHeroCharacter& Hero, const APlayerController& PC, float DeltaTime);
 	void TickWalk(const AHeroCharacter& Hero);
 	FVector HeadOf(int32 Id) const;
+	/** The top of the drawn body over its middle (a rolled-over one: the belly) and the spine's direction (back to front,
+	 *  flat): the body's spine bones and its girth from the bind pose; without a drawn body the life's place and a height. */
+	FVector BodyTopOf(int32 Id, FVector& Along) const;
 	bool InSight(const AHeroCharacter& Hero, int32 Id) const;
 	void CloseNaming(bool bKeep, const FString& Name);
 	FString QuestTarget(int32 Id) const;
