@@ -1089,15 +1089,22 @@ int32 ULyudTransportSubsystem::FreeSeatNear(int32 Cabin, const FVector& P) const
 	{
 		return -1;
 	}
+	// the seats others sit on, found in one pass over the riders (it runs every frame the player stands in a cabin,
+	// and the riders are the whole stations' day: four passes, one per seat, were four times the walk)
+	uint32 TakenMask = 0;
+	for (const LT::FRider& R : Net->Riders)
+	{
+		const int32 S = R.Seat % 4;
+		if (S >= 0 && R.Who != LT::PlayerId && R.State == LT::ERiderState::Riding && R.Cabin == Cabin)
+		{
+			TakenMask |= 1u << S;
+		}
+	}
 	int32 Best = -1;
 	float BestD = 95.f;
 	for (int32 K = 0; K < 4; K++)
 	{
-		bool bTaken = false;
-		for (const LT::FRider& R : Net->Riders)
-		{
-			bTaken |= R.Who != LT::PlayerId && R.State == LT::ERiderState::Riding && R.Cabin == Cabin && R.Seat % 4 == K;
-		}
+		const bool bTaken = (TakenMask & (1u << K)) != 0;
 		const float D = FVector::Dist2D(Cabins[Cabin]->Seat(K).GetLocation(), P);
 		if (!bTaken && D < BestD)
 		{
