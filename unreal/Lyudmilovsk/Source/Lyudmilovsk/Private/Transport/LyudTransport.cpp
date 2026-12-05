@@ -469,7 +469,7 @@ FString ULyudTransportSubsystem::Report() const
 
 // --- the diagram -------------------------------------------------------------------------------------------
 
-void ULyudTransportSubsystem::OpenDiagram(int32 FromStation)
+void ULyudTransportSubsystem::OpenDiagram(int32 FromStation, const FText& Caption)
 {
 	UWorld* World = GetWorld();
 	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
@@ -479,7 +479,7 @@ void ULyudTransportSubsystem::OpenDiagram(int32 FromStation)
 	}
 	CloseDiagram();
 	ScreenStation = FromStation;
-	Screen = SNew(SLyudTransitScreen).From(FromStation);
+	Screen = SNew(SLyudTransitScreen).From(FromStation).Caption(Caption);
 	Viewport->AddViewportWidgetContent(Screen.ToSharedRef(), 86);
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(World))
 	{

@@ -2457,6 +2457,7 @@
  "wind.describe.steady": "{0} {1} ({2})",
  "wind.describe.calm": "Штиль",
  "dev.group.wind": "Ветер",
+ "dev.group.scope": "Телескопы",
  "dev.action.wind.calendar": "Ветер по календарю",
  "dev.action.wind.calm": "Штиль (0,6 м/с)",
  "dev.action.wind.kite": "Ветерок для змея: 6 м/с с моря",
