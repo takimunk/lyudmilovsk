@@ -1,5 +1,6 @@
 #include "UI/LyudQuests.h"
 #include "People/LyudTownRumours.h"
+#include "People/LyudHandOff.h"
 #include "UI/LyudDayLog.h"
 
 #include "Dev/LyudDev.h"
@@ -737,6 +738,11 @@ void ULyudQuests::HandleEvent(FName Event, const FString& Target, int32 N)
 					if (O.Target.Split(TEXT("@"), &BringItem, &BringTo) && BringTo == E.Get<1>() && Pocket && Pocket->Count(*BringItem) >= O.Need)
 					{
 						Pocket->Remove(*BringItem, O.Need);      // (its "use" event waits in the queue)
+						// shown: his hand holds it out to the one he talks to and it passes into theirs (only the look)
+						if (ULyudHandOff* HandOff = ULyudHandOff::Get(GetGameInstance()->GetWorld()))
+						{
+							HandOff->HeroGives(nullptr, FName(*BringItem));
+						}
 						C = O.Need;
 						bChanged = true;
 					}
