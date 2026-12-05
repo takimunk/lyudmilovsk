@@ -640,8 +640,9 @@ void ULyudSunGlare::UpdateRetina(float Dt)
 	const float FastUp = 1.f - FMath::Exp(-Dt / 0.25f), FastDown = 1.f - FMath::Exp(-Dt / 0.8f);
 	const float R = FMath::Max(SunRadiusUV, 1e-4f);
 	float MB = 0.f, MF = 0.f;
-	const FLinearColor Tint = SunTint;
-	FColor* Out = Upload[UploadIndex].GetData();
+	// the retina's own state steps every frame (the light on it changes with the gaze); its 20 000 cells are turned
+	// into colours (three sRGB powers each) only for a frame that is uploaded (UploadRetina, the same tick, the same
+	// real-time test), which shows exactly what the per-frame fill uploaded
 	for (int32 J = 0; J < GH; J++)
 	{
 		const float V = (J + 0.5f) / GH;
@@ -671,18 +672,39 @@ void ULyudSunGlare::UpdateRetina(float Dt)
 			}
 			MB = FMath::Max(MB, B);
 			MF = FMath::Max(MF, F);
-			// nothing over the star itself where it shines now (unless the lids are over it)
-			const float Here = (1.f - Smooth(1.05f, 1.5f, D)) * Visible * (1.f - Lids) * (Expo > 0.f ? 1.f : 0.f);
-			const float Pos = FMath::Max(F - E, 0.f) * (1.f - Here) * KAfter;
-			const float Neg = B * (1.f - Here) * (1.f - FMath::Min(Pos * 1.5f, 1.f)) * KAfter;
-			// the bleached spot shows dark in the complementary colours: violet in the middle, green-teal round it
-			const float A = FMath::Clamp(Neg * 0.85f, 0.f, 0.62f);
-			const float Mid = Smooth(0.12f, 0.55f, B);
-			const FLinearColor Comp = FMath::Lerp(FLinearColor(0.05f, 0.2f, 0.13f), FLinearColor(0.16f, 0.07f, 0.26f), Mid);
-			const FLinearColor C = Comp * A + Tint * FMath::Min(Pos * 0.9f, 1.f);
-			FColor P = FLinearColor(FMath::Min(C.R, 1.f), FMath::Min(C.G, 1.f), FMath::Min(C.B, 1.f), 1.f).ToFColor(true);
-			P.A = (uint8)FMath::RoundToInt(A * 255.f);
-			Out[K] = P;
+		}
+	}
+	// also the frame it all fades out on: the frames after it leave the map alone, and the upload that clears it
+	// sends this fill
+	const bool bFaded = MB < 1e-3f && MF < 1e-3f;
+	if (GetWorld()->GetRealTimeSeconds() >= NextUpload || bFaded)
+	{
+		const FLinearColor Tint = SunTint;
+		FColor* Out = Upload[UploadIndex].GetData();
+		for (int32 J = 0; J < GH; J++)
+		{
+			const float V = (J + 0.5f) / GH;
+			for (int32 I = 0; I < GW; I++)
+			{
+				const int32 K = J * GW + I;
+				const float U = (I + 0.5f) / GW;
+				const float D = FMath::Sqrt(FMath::Square(U - SunUV.X) + FMath::Square((V - SunUV.Y) / Aspect)) / R;
+				const float E = Expo > 0.f ? Expo * (1.f - Smooth(0.6f, 1.25f, D)) : 0.f;
+				const float F = Fast[K];
+				const float B = Bleach[K];
+				// nothing over the star itself where it shines now (unless the lids are over it)
+				const float Here = (1.f - Smooth(1.05f, 1.5f, D)) * Visible * (1.f - Lids) * (Expo > 0.f ? 1.f : 0.f);
+				const float Pos = FMath::Max(F - E, 0.f) * (1.f - Here) * KAfter;
+				const float Neg = B * (1.f - Here) * (1.f - FMath::Min(Pos * 1.5f, 1.f)) * KAfter;
+				// the bleached spot shows dark in the complementary colours: violet in the middle, green-teal round it
+				const float A = FMath::Clamp(Neg * 0.85f, 0.f, 0.62f);
+				const float Mid = Smooth(0.12f, 0.55f, B);
+				const FLinearColor Comp = FMath::Lerp(FLinearColor(0.05f, 0.2f, 0.13f), FLinearColor(0.16f, 0.07f, 0.26f), Mid);
+				const FLinearColor C = Comp * A + Tint * FMath::Min(Pos * 0.9f, 1.f);
+				FColor P = FLinearColor(FMath::Min(C.R, 1.f), FMath::Min(C.G, 1.f), FMath::Min(C.B, 1.f), 1.f).ToFColor(true);
+				P.A = (uint8)FMath::RoundToInt(A * 255.f);
+				Out[K] = P;
+			}
 		}
 	}
 	MaxBleach = MB;
