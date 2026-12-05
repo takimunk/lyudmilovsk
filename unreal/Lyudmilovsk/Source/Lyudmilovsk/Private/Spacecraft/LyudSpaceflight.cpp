@@ -297,7 +297,6 @@ struct ULyudSpaceflightSubsystem::FImpl
 	// ---- afloat
 	FVector AfloatAt = FVector::ZeroVector;
 	float AfloatYaw = 0.f;
-	float AfloatZ = 0.f;
 	bool bAfloatInit = false;
 	double AfloatClock = 0.0;
 	float Wet = 0.f;
@@ -318,7 +317,6 @@ struct ULyudSpaceflightSubsystem::FImpl
 	// ---- the record player
 	TArray<FRec> Recs;
 	FString HouseCue = TEXT("europa_1");
-	int32 MusicIndex = -1;
 	float MusicIn = -1.f;
 	bool bMusicOn = false;
 	bool bRunout = false;
@@ -1816,7 +1814,6 @@ void ULyudSpaceflightSubsystem::FImpl::PlaceCabin(ULyudSpaceflightSubsystem& O, 
 			}
 		}
 	}
-	AfloatZ = Z;
 	O.Cabin->SetActorLocationAndRotation(FVector(At.X, At.Y, Z), FRotator(Pitch, Yaw, Roll), false, nullptr, ETeleportType::TeleportPhysics);
 }
 
@@ -2741,7 +2738,6 @@ void ULyudSpaceflightSubsystem::FImpl::StartMusic(ULyudSpaceflightSubsystem& O, 
 	O.RecordMusic->SetVolumeMultiplier(0.01f);
 	O.RecordMusic->Play(From);
 	bMusicOn = true;
-	MusicIndex = R.Index;
 	MusicPos = R.PosSec;
 	if (bToast && O.bAboard && !Flight.Napping())
 	{
