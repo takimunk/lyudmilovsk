@@ -394,7 +394,12 @@ it only while it wants less than the level's and gives it back to the scalabilit
 
 ## What runs where
 
-- **The game** (a window someone watches): all of the above.
+- **The game** (a window someone watches): all of the above. The levels (stored, `-LyudSafe`'s or Auto's pick)
+  apply at engine init (`FCoreDelegates::OnPostEngineInit`, `LyudGraphics::ApplyBeforeFirstFrame`), before
+  `GEngine->Start()` loads the first map, so the first frame already renders at them; the window, resolution and frame
+  cap follow when the first world begins (`ApplySaved`). `UGameUserSettings` is saved with the same levels there too
+  (also when Auto picks), so the next start's `FEngineLoop::PreInit` begins at them. The log says
+  `Graphics: the player's levels applied before the first map (the engine had started at ..)` when they differed.
 - **The editor's Play**: the settings stored in the editor's `GameUserSettings.ini` apply (set them on the page in
   Play); without stored levels Play keeps the editor's levels (the page shows them, not Auto, and a frame limit or a
   resolution set there is stored without making them the player's), and still gets Auto resolution and the 60 fps
@@ -437,6 +442,14 @@ it only while it wants less than the level's and gives it back to the scalabilit
   at every level, so a level change never moves it.
 - **Play in the editor.** A positive `r.ScreenPercentage` wins over the editor viewports' own Play resolution
   (`r.Editor.Viewport.OverridePIEScreenPercentage`, LegacyScreenPercentageDriver.cpp).
+- **Lumen's memory after a drop to a level without it.** Once a view has rendered with Lumen, going to GI and
+  Reflections levels that turn it off (Low at least) does not release the view state's Lumen targets
+  (~80 MB on the Mac: radiance cache, screen probe gather, reflections) until the game restarts. The engine's test
+  is wrong: `IndirectLightRendering.cpp` ~1266 (UE 5.8) has `bLumen = DiffuseIndirectMethod == Lumen ||
+  ReflectionsMethod != Lumen`, the second test should be `==`; and `r.ResetViewState` does not free them
+  (`FSceneViewState::ReleaseRHI` skips Lumen's state). The game therefore applies the player's levels before the first
+  frame (see What runs where); a drop on the page from Epic to Low mid-game holds the ~80 MB until the next start (the
+  page does not say so). The benchmark warms up at Epic, so its Low and Medium memory figures include them.
 - No MetalFX upscaler and no async compute on Metal in 5.8; hardware ray tracing is compiled in but off
   (`r.RayTracing=0`). TSR is the upscaler.
 

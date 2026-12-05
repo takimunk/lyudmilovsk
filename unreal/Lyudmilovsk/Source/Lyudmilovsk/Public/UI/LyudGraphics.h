@@ -8,7 +8,8 @@
  * The graphics settings (the menu's Graphics page, docs/graphics.md): a preset (Auto, Low, Medium, High, Epic, Cinematic)
  * or each engine scalability group on its own, the render resolution, the frame-rate limit, vsync, the window, and the
  * power saving. Kept per machine in GameUserSettings.ini ([Lyudmilovsk.Graphics]); applied when the first game world of
- * a run begins (in the editor at every Play, and the editor's own settings are put back when Play stops).
+ * a run begins (in the editor at every Play, and the editor's own settings are put back when Play stops); the game's own
+ * window takes its levels earlier, at engine init before the first map (ApplyBeforeFirstFrame).
  *
  * What each level does is Config/DefaultScalability.ini: the engine's groups plus the game's own lyud.* knobs (forests,
  * live plants, ...), so a level means the same thing to the menu, to `scalability N` in the console and to the benchmark.
@@ -37,6 +38,11 @@ namespace LyudGraphics
 
 	/** Applies what is stored (the first game world of a run, or of a Play in the editor). */
 	void ApplySaved(UWorld* World);
+	/**
+	 * The game's own window: the player's levels (stored, -LyudSafe's or Auto's pick) at engine init, before the first map
+	 * loads, so no frame renders at the engine's start levels (a Lumen view keeps ~80 MB after a drop to Low, docs/graphics.md).
+	 */
+	void ApplyBeforeFirstFrame();
 
 	/** The preset: 0..4 when every group is on that level, -1 when they differ (custom). */
 	int32 Preset();

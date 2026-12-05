@@ -15,6 +15,8 @@
 #include "HAL/PlatformMemory.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
+#include "Misc/CoreDelegates.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Optional.h"
 #include "Misc/Parse.h"
@@ -113,6 +115,8 @@ namespace LyudGraphics::Local
 	FState GState;
 	FEditorSnapshot GSnapshot;
 	bool bApplied = false;
+	/** The player's levels of this run are decided (-LyudSafe, Auto's pick): once a run, at engine init or the first world. */
+	bool bLevelsResolved = false;
 	bool bMenuOpen = false;
 	bool bWorldIsPIE = false;
 	float LastFpsCap = -1.f;
@@ -706,6 +710,8 @@ namespace LyudGraphics::Local
 		return V ? V->GetInt() : -1;
 	}
 
+	void SyncGameSettingsLevels();
+
 	void ApplyLevels()
 	{
 		// between Plays in the editor the levels are only stored; the next Play applies them
@@ -731,9 +737,21 @@ namespace LyudGraphics::Local
 			LastHistory = -1.f;
 		}
 		Scalability::SetQualityLevels(Q);
+		SyncGameSettingsLevels();
+		UpdateScreenPercentage(true);
+		UpdateTSRHistory(true);
+	}
+
+	/**
+	 * The game's own settings object (the game's window only) takes the state's levels and saves them: nothing that applies
+	 * it later puts the old ones back, and the engine starts the next run at them (GameUserSettings.ini's [ScalabilityGroups],
+	 * FEngineLoop::PreInit).
+	 */
+	void SyncGameSettingsLevels()
+	{
+		const FState& S = State();
 		if (UGameUserSettings* GS = GameSettings())
 		{
-			// the game's own settings object keeps the same levels, so nothing that applies it later puts the old ones back
 			GS->SetViewDistanceQuality(S.Levels[static_cast<int32>(EGroup::ViewDistance)]);
 			GS->SetShadowQuality(S.Levels[static_cast<int32>(EGroup::Shadow)]);
 			GS->SetGlobalIlluminationQuality(S.Levels[static_cast<int32>(EGroup::GlobalIllumination)]);
@@ -746,8 +764,6 @@ namespace LyudGraphics::Local
 			GS->SetAntiAliasingQuality(S.Levels[static_cast<int32>(EGroup::AntiAliasing)]);
 			GS->SaveSettings();
 		}
-		UpdateScreenPercentage(true);
-		UpdateTSRHistory(true);
 	}
 
 	void SetAllLevels(int32 Level)
@@ -967,6 +983,86 @@ namespace LyudGraphics
 		return Level;
 	}
 
+	/**
+	 * The game's own window, once a run: -LyudSafe's Low, or Auto's pick on a new install or another GPU, into the state and
+	 * the player's ini. Not for the editor's Play nor a run nobody watches.
+	 */
+	void ResolvePlayerLevels()
+	{
+		if (bLevelsResolved)
+		{
+			return;
+		}
+		bLevelsResolved = true;
+		FState& S = State();
+		if (FParse::Param(FCommandLine::Get(), TEXT("LyudSafe")))
+		{
+			// safe mode for a machine the stored or detected levels crash or crawl on: Low everywhere (no Lumen, the fewest
+			// bodies and baked trees, half-resolution shadows) at Auto resolution, stored as the player's preset, so the next
+			// start without the flag stays at Low until the player picks Auto or a level on the page. The RHI is the
+			// engine's to choose before any game code: -dx11 or -sm5 go next to it on such a machine (docs/graphics.md)
+			S.bAuto = false;
+			S.bStored = true;
+			SetAllLevels(0);
+			S.Resolution = 0;
+			Store();
+			UE_LOG(LogTemp, Warning, TEXT("Graphics: -LyudSafe: Low at every group, stored as the player's preset"));
+		}
+		else if (S.bAuto && GConfig)
+		{
+			// a new install, or the settings came to another machine: pick the level for this one
+			FString Last;
+			GConfig->GetString(Section, TEXT("DetectedGpu"), Last, GGameUserSettingsIni);
+			if (!S.bStored || Last != GRHIAdapterName.TrimStartAndEnd())
+			{
+				FString Gpu;
+				int32 Memory = 0;
+				const int32 Level = PickAutoLevels(&Gpu, &Memory);
+				GConfig->SetString(Section, TEXT("DetectedGpu"), *Gpu, GGameUserSettingsIni);
+				Store();
+				UE_LOG(LogTemp, Log, TEXT("Graphics: Auto picked level %d for %s, %d GB"), Level, *Gpu, Memory);
+			}
+		}
+	}
+
+	/**
+	 * The engine is up and no map is loaded yet (FCoreDelegates::OnPostEngineInit, before GEngine->Start browses to the
+	 * default map): the game's own window takes the player's levels now, so its first rendered frame is already at them.
+	 * The engine started at GameUserSettings.ini's [ScalabilityGroups] (FEngineLoop::PreInit) or, on a new install, the
+	 * defaults (Epic); a view rendered once with Lumen keeps Lumen's targets (~80 MB) after a drop to a level without it
+	 * (UE 5.8, docs/graphics.md), so a Low machine must never draw a frame at Epic. The RHI and the rendering thread are up
+	 * (Auto's GPU name, video memory and the engine's quick benchmark work). The rest (resolution, window, frame cap)
+	 * still applies when the first world begins (ApplySaved).
+	 */
+	void ApplyBeforeFirstFrame()
+	{
+		if (GIsEditor || bApplied || !GEngine || !FApp::CanEverRender() || IsRunningDedicatedServer() || !Interactive())
+		{
+			return;
+		}
+		ResolvePlayerLevels();
+		const FState& S = State();
+		if (!S.bStored)
+		{
+			return;
+		}
+		int32 Now[NumGroups];
+		EngineLevels(Now);
+		if (FMemory::Memcmp(Now, S.Levels, sizeof(Now)) != 0)
+		{
+			Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
+			for (int32 I = 0; I < NumGroups; ++I)
+			{
+				LevelRef(Q, static_cast<EGroup>(I)) = S.Levels[I];
+			}
+			Scalability::SetQualityLevels(Q);
+			UE_LOG(LogTemp, Log, TEXT("Graphics: the player's levels applied before the first map (the engine had started at %d,%d,%d,%d,%d,%d,%d,%d,%d,%d)"),
+				Now[0], Now[1], Now[2], Now[3], Now[4], Now[5], Now[6], Now[7], Now[8], Now[9]);
+		}
+		// also when they match: GameUserSettings.ini's [ScalabilityGroups] for the next start's PreInit
+		SyncGameSettingsLevels();
+	}
+
 	void ApplySaved(UWorld* World)
 	{
 		if (bApplied)
@@ -993,33 +1089,10 @@ namespace LyudGraphics
 		{
 			TakeEditorSnapshot();
 		}
-		else if (!bWorldIsPIE && bPlayer && FParse::Param(FCommandLine::Get(), TEXT("LyudSafe")))
+		else if (!bWorldIsPIE && bPlayer)
 		{
-			// safe mode for a machine the stored or detected levels crash or crawl on: Low everywhere (no Lumen, the fewest
-			// bodies and baked trees, half-resolution shadows) at Auto resolution, stored as the player's preset, so the next
-			// start without the flag stays at Low until the player picks Auto or a level on the page. The RHI is the
-			// engine's to choose before any game code: -dx11 or -sm5 go next to it on such a machine (docs/graphics.md)
-			S.bAuto = false;
-			S.bStored = true;
-			SetAllLevels(0);
-			S.Resolution = 0;
-			Store();
-			UE_LOG(LogTemp, Warning, TEXT("Graphics: -LyudSafe: Low at every group, stored as the player's preset"));
-		}
-		else if (!bWorldIsPIE && S.bAuto && bPlayer && GConfig)
-		{
-			// a new install, or the settings came to another machine: pick the level for this one
-			FString Last;
-			GConfig->GetString(Section, TEXT("DetectedGpu"), Last, GGameUserSettingsIni);
-			if (!S.bStored || Last != GRHIAdapterName.TrimStartAndEnd())
-			{
-				FString Gpu;
-				int32 Memory = 0;
-				const int32 Level = PickAutoLevels(&Gpu, &Memory);
-				GConfig->SetString(Section, TEXT("DetectedGpu"), *Gpu, GGameUserSettingsIni);
-				Store();
-				UE_LOG(LogTemp, Log, TEXT("Graphics: Auto picked level %d for %s, %d GB"), Level, *Gpu, Memory);
-			}
+			// normally done already at engine init (ApplyBeforeFirstFrame)
+			ResolvePlayerLevels();
 		}
 		// the editor's Play without settings of its own keeps the editor's levels
 		if (bPlayer && (S.bStored || !bWorldIsPIE))
@@ -1636,6 +1709,19 @@ namespace LyudGraphics::Local
 		}
 	}
 }
+
+/** Binds ApplyBeforeFirstFrame to OnPostEngineInit (FCoreDelegates is not safe to touch from a static constructor; in the
+ *  editor the module loads later and this runs at once, and ApplyBeforeFirstFrame does nothing there). */
+static FDelayedAutoRegisterHelper GLyudGfxAtEngineInit(EDelayedRegisterRunPhase::StartOfEnginePreInit, []()
+{
+	FCoreDelegates::OnPostEngineInit.AddLambda([]()
+	{
+		if (IsInGameThread() && !IsRunningCommandlet())
+		{
+			LyudGraphics::ApplyBeforeFirstFrame();
+		}
+	});
+});
 
 static FAutoConsoleVariableSink GLyudGfxDFAtlasSink(FConsoleCommandDelegate::CreateStatic(&LyudGraphics::Local::ApplyDFAtlasDepth));
 
