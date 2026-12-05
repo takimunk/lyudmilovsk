@@ -379,6 +379,19 @@ struct FNpcTalkView
 	FVector2D ViewportSize = FVector2D(1, 1);
 	TArray<FLabel> Labels;
 
+	/** A person's name and role as last looked up: labels are filled every frame, the words change only with the language. */
+	struct FWords
+	{
+		const FString* Language = nullptr;
+		FText Name;
+		FText Role;
+	};
+	TMap<FName, FWords> Words;
+
+	/** The talk hint under the target's label, kept per language for the same reason. */
+	const FString* HintLanguage = nullptr;
+	FText HintText;
+
 	bool bTalking = false;
 	FText Speaker;
 	bool bHeroSpeaks = false;
@@ -412,16 +425,28 @@ namespace
 		virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
 			int32 Layer, const FWidgetStyle&, bool) const override
 		{
+			// The overlay stays in the viewport all game; most frames nobody is near enough to be named.
+			if (View->Labels.IsEmpty())
+			{
+				return Layer;
+			}
 			const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
 			const FSlateFontInfo NameFont = FCoreStyle::GetDefaultFontStyle("Bold", 15);
 			const FSlateFontInfo RoleFont = FCoreStyle::GetDefaultFontStyle("Regular", 11);
 			const FSlateFontInfo HintFont = FCoreStyle::GetDefaultFontStyle("Bold", 12);
-			const FText HintText = LyudText::Get(TEXT("ui.talk.prompt"));
+			const FString* Lang = &LyudText::Language();
+			if (View->HintLanguage != Lang)
+			{
+				View->HintLanguage = Lang;
+				View->HintText = LyudText::Get(TEXT("ui.talk.prompt"));
+			}
+			const FText& HintText = View->HintText;
 			const FVector2D Scale = Geometry.GetLocalSize() / View->ViewportSize;
 
 			for (const FNpcTalkView::FLabel& L : View->Labels)
 			{
-				TArray<TTuple<FText, FSlateFontInfo, FLinearColor>> Rows;
+				// at most three rows (name, role, hint): kept on the stack, not allocated per label per frame
+				TArray<TTuple<FText, FSlateFontInfo, FLinearColor>, TInlineAllocator<3>> Rows;
 				Rows.Emplace(L.Name, NameFont, Warm);
 				if (!L.Role.IsEmpty())
 				{
@@ -432,7 +457,7 @@ namespace
 					Rows.Emplace(HintText, HintFont, Paper);
 				}
 				FVector2D Box(0, 0);
-				TArray<FVector2D> Sizes;
+				TArray<FVector2D, TInlineAllocator<3>> Sizes;
 				for (const auto& R : Rows)
 				{
 					Sizes.Add(Measure->Measure(R.Get<0>(), R.Get<1>()));
@@ -793,8 +818,15 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 		const FNpcLines* Info = D->Find(Npc.Id);
 		FNpcTalkView::FLabel& L = View->Labels.AddDefaulted_GetRef();
 		L.Pixel = Pixel;
-		L.Name = LyudText::Get(Info->NameKey);
-		L.Role = LyudText::Get(Info->RoleKey);
+		FNpcTalkView::FWords& Words = View->Words.FindOrAdd(Npc.Id);
+		if (const FString* Lang = &LyudText::Language(); Words.Language != Lang)
+		{
+			Words.Language = Lang;
+			Words.Name = LyudText::Get(Info->NameKey);
+			Words.Role = LyudText::Get(Info->RoleKey);
+		}
+		L.Name = Words.Name;
+		L.Role = Words.Role;
 		L.bTarget = i == TargetIndex && TalkingIndex == INDEX_NONE;
 		L.Alpha = FMath::Clamp((LabelRange - Dist) / 120.f, 0.f, 1.f);
 		if (bTalking || L.bTarget)

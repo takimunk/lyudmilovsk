@@ -740,7 +740,15 @@ public:
 		];
 	}
 
-	void SetText(const FText& T) { Label->SetText(T); }
+	void SetText(const FText& T)
+	{
+		// Many prompts are handed over again every frame while the hero stands in reach, each time a freshly built FText:
+		// keep the current one when the words are the same, so the label is not re-measured and re-laid out every frame.
+		if (!Label->GetText().ToString().Equals(T.ToString(), ESearchCase::CaseSensitive))
+		{
+			Label->SetText(T);
+		}
+	}
 
 private:
 	TSharedPtr<STextBlock> Label;

@@ -355,6 +355,11 @@ namespace LyudTransport
 				M.Line = L;
 				M.S0 = Sp.first;
 				M.S1 = Sp.second;
+				// as StepMotion measured it: the middle of the span, at least a metre long
+				V3 Dir;
+				Lines[L].At(M.S0 + std::max(1.f, M.S1 - M.S0) * 0.5f, &Dir);
+				M.MidDirX = Dir.X;
+				M.MidDirY = Dir.Y;
 				SpanMotion.push_back(M);
 			}
 		}
@@ -1515,10 +1520,8 @@ namespace LyudTransport
 					Target[K] += SagPerCabin * Len * Load * std::sin((K + 1) * 3.14159265f * X / Len) / (float)((K + 1) * (K + 1));
 				}
 			}
-			// the wind across this span
-			V3 Dir;
-			L.At(M.S0 + Len * 0.5f, &Dir);
-			const float Across = Wind.X * -Dir.Y + Wind.Y * Dir.X;
+			// the wind across this span (its heading at the middle, found in Load)
+			const float Across = Wind.X * -M.MidDirY + Wind.Y * M.MidDirX;
 			const float TargetH = SwayPerWind2 * Len * Across * std::fabs(Across);
 			for (int K = 0; K < 2; K++)
 			{

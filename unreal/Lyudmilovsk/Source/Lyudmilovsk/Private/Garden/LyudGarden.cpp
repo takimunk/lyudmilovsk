@@ -952,7 +952,8 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 		return FVector::Dist2D(At, Hero->GetActorLocation()) < Reach && FVector::DotProduct(To.GetSafeNormal(), Dir) > PropCone;
 	};
 	auto Has = [Inv](const TCHAR* Item) { return Inv && Inv->Count(FName(Item)) > 0; };
-	const FText NeighbourName = LyudText::Get(TEXT("npc.") + NeighbourKey + TEXT(".name"));
+	// Only the jam prompt names the neighbour: build the key and look it up there, not on every prompt pass.
+	auto NeighbourName = [this] { return LyudText::Get(TEXT("npc.") + NeighbourKey + TEXT(".name")); };
 
 	// the market's control scales: the harvest handed in, the jar for the contest
 	if (FVector::Dist2D(Hero->GetActorLocation(), MarketAt) < 1500.0)
@@ -998,7 +999,7 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 		}
 		if (Inv && Inv->Count(TEXT("strawberries")) >= JamNeed && JamJars == 0)
 		{
-			SetPrompt(EPrompt::Neighbour, LyudText::Get(TEXT("garden.prompt.jam_ask"), { FStringFormatArg(NeighbourName.ToString()) }));
+			SetPrompt(EPrompt::Neighbour, LyudText::Get(TEXT("garden.prompt.jam_ask"), { FStringFormatArg(NeighbourName().ToString()) }));
 			return;
 		}
 	}

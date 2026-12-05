@@ -31,6 +31,7 @@
 #include "Topi/TopiModel.h"
 #include "UI/LyudQuests.h"
 #include "UI/LyudUIStyle.h"
+#include "UI/LyudUIText.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SOverlay.h"
@@ -166,7 +167,7 @@ public:
 				[
 					SNew(STextBlock).Font(Font(18)).Justification(ETextJustify::Center).AutoWrapText(true)
 					.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.7f))
-					.Text_Lambda([W]() { return W.IsValid() && !W->GetSubtitleKey().IsEmpty() ? LyudText::Get(W->GetSubtitleKey()) : FText::GetEmpty(); })
+					.Text_Lambda([W, Line = MakeShared<LyudUIText::FKeyedText>()]() { return W.IsValid() ? Line->Get(W->GetSubtitleKey()) : FText::GetEmpty(); })
 					.ColorAndOpacity_Lambda([W]() { return FSlateColor(Bright.CopyWithNewOpacity(W.IsValid() ? W->GetSubtitleAlpha() : 0.f)); })
 				]
 			]
