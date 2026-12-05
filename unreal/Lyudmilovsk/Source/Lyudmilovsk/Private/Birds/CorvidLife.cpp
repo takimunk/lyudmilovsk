@@ -698,8 +698,10 @@ void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
 			{
 				if (const ABirdActor* Body = Cast<ABirdActor>(Info.Actor))
 				{
-					const FVector Jaw = Body->GetBoneWorld(TEXT("jaw"));
-					const FVector Head = Body->GetBoneWorld(TEXT("head"));
+					// the names made once: a carried item asks for them every frame
+					static const FName JawName(TEXT("jaw")), HeadName(TEXT("head"));
+					const FVector Jaw = Body->GetBoneWorld(JawName);
+					const FVector Head = Body->GetBoneWorld(HeadName);
 					if (!Jaw.IsZero() && !Head.IsZero())
 					{
 						const FVector Bill = (Jaw - Head).GetSafeNormal();
@@ -750,13 +752,16 @@ void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
 			Extra.Init(Hidden, Want.Num() - Have + 8);
 			ISM->AddInstances(Extra, false);
 		}
-		TArray<FTransform> All = Want;
-		All.SetNum(ISM->GetInstanceCount());
-		for (int32 I = Want.Num(); I < All.Num(); I++)
+		// the spare instances hidden on the end of this frame's own list (it is emptied at the start of the next Draw, and
+		// Last has its copy already): a carried item moves every frame, and a fresh copy of the list each time was an
+		// allocation a frame
+		const int32 NumWanted = Want.Num();
+		Want.SetNum(ISM->GetInstanceCount(), EAllowShrinking::No);
+		for (int32 I = NumWanted; I < Want.Num(); I++)
 		{
-			All[I] = Hidden;
+			Want[I] = Hidden;
 		}
-		ISM->BatchUpdateInstancesTransforms(0, All, true, false, true);
+		ISM->BatchUpdateInstancesTransforms(0, Want, true, false, true);
 	}
 	DrawnLastFrame = Drawn;
 }
