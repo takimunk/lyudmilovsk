@@ -13,7 +13,7 @@ source blockers B1-B5, W1-W2, L1-L2, M1-M5. See [graphics.md](graphics.md) for t
 | Renderer features | Lumen (software), VSM, Nanite | same; on D3D11 SM5 the engine falls back to ordinary shadow maps and Nanite's fallback meshes | same as Windows on SM5 | none of Lumen, VSM or DFAO (mobile renderer) | same as iOS |
 | Fallback for an older GPU | none (Apple silicon only) | D3D11 (expected, not verified; `-dx11` always works) | Vulkan SM5 (`-sm5`) | n/a | n/a |
 | Textures | engine default | engine default (DXT/BC) | engine default (DXT/BC) | ASTC | ASTC only (ETC2 and DXT off) |
-| Graphics levels | `DefaultScalability.ini` | same | same | + `Config/IOS/IOSScalability.ini` | + `Config/Android/AndroidScalability.ini` |
+| Graphics levels | `DefaultScalability.ini` | same | same | + `Config/IOS/IOSScalability.ini` (engine's phone values, the game's knobs a notch lower) | + `Config/Android/AndroidScalability.ini` (same) |
 | Window (graphics page) | Fullscreen (borderless) or 3/4 window | Borderless, exclusive Fullscreen or Windowed, each with a screen resolution | Borderless or Windowed, each with a screen resolution | n/a | n/a |
 | Memory | Auto caps by RAM | Auto caps by RAM, video memory, integrated GPU | same as Windows | device profile; streaming pool 800 MB | device profile; pool 250-700 MB |
 | Id | | | | `com.takimunk.lyudmilovsk` (placeholder) | `com.takimunk.lyudmilovsk` (placeholder) |
@@ -45,8 +45,8 @@ Lumen, VSM or Nanite variables, so on SM5 the engine's own fallbacks decide.
 - **Linux**: Vulkan SM5 on an old Mesa; CEF for the hero's computer (L2).
 - **iOS, Android**: everything. The world holds ~17 GB on a Mac at Low, and a phone has 4-12 GB, so it would be
   killed for memory long before anything else is visible. There are no touch controls (M3). The simulations now
-  read their data through the engine's file layer (M1 fixed), so an APK or the iOS bundle is no longer a blocker for them. The game's own knobs have no phone values yet (graphics.md,
-  Phones). Treat the phone config as the minimum needed for a cook to get through, not as a port.
+  read their data through the engine's file layer (M1 fixed), so an APK or the iOS bundle is no longer a blocker for them. The game's own `lyud.*` knobs have phone values a notch below the desktop's
+  (a phone's Epic is the desktop's Medium; graphics.md, Phones), unmeasured. Treat the phone config as the minimum needed for a cook to get through, not as a port.
 
 ## What a person must do to build each
 

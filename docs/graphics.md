@@ -296,15 +296,37 @@ What the project sets for phones (docs/platforms.md has the full list and what i
 - **The mobile renderer** on both, not the desktop renderer on iOS (`bSupportsMetalMRT=False`). It has no Lumen, no
   virtual shadow maps and no distance field AO, so `r.DynamicGlobalIlluminationMethod`, `r.ReflectionMethod`,
   `r.Shadow.Virtual.Enable` and the Lumen lines of the levels do nothing there. A phone's Low is the engine's phone
-  Low with the game's own knobs (birds, people, forests, grass at Low's values): the two files above already take
-  back every desktop-only raise at Low (shadows, AO, SSR, texture mips, material quality, detail, the sea).
+  Low with the game's own knobs below the desktop's Low (the table below): the two files above also take back every
+  desktop-only raise at Low (shadows, AO, SSR, texture mips, material quality, detail, the sea).
 - Android: Vulkan only (no OpenGL ES), arm64, ASTC textures only. iOS: Metal, ASTC (the engine's only iOS format).
 - `Config/DefaultDeviceProfiles.ini`: a texture streaming pool of 800 MB on iOS, and 500 MB on Android (250 / 400 /
   700 on `Android_Low` / `_Mid` / `_High`). The desktops keep the engine's 1000 MB. A device profile of the engine's
   that names its own pool wins over these.
-- Nothing above makes the world fit: it holds ~17 GB on a Mac even at Low, and a phone has 4-12 GB. The game's own
-  knobs at a phone's Epic are the desktop's Epic (48 townsfolk bodies, 3 forest seeds per species). Phones need
-  their own lower values per device profile once one can be measured.
+- **The game's own knobs** (every `lyud.*` key `DefaultScalability.ini` sets, at all five levels) a notch below the
+  desktop's: a phone's Epic is the desktop's Medium, its High between the desktop's Low and Medium, its Medium the
+  desktop's Low, its Low below that; Cinematic (never a phone's) repeats Epic. Same values on iOS and Android.
+  A platform file's section merges into `DefaultScalability.ini`'s key by key (the config hierarchy), so a key the
+  phone file leaves out keeps the desktop's value; the phone files set each of these at every level anyway.
+
+  | knob | Low | Medium | High | Epic |
+  |---|---|---|---|---|
+  | birds: bodies, draw distance (lengths) | 2, 300 | 4, 400 | 6, 475 | 8, 550 |
+  | animals: bodies, draw distance (m) | 4, 45 | 8, 60 | 10, 70 | 12, 85 |
+  | townsfolk: bodies, draw distance; people's draw distance (m) | 12, 45; 60 | 20, 60; 80 | 26, 70; 95 | 32, 85; 110 |
+  | `Anim.RateScale`, `People.EyeDistance` (m) | 0.35, 8 | 0.5, 12 | 0.6, 16 | 0.75, 20 |
+  | shadows: Academ lamps (cm), forest tiles, people (m) | 1 (none), 80, 20 | 500, 120, 30 | 800, 160, 40 | 1500, 200, 50 |
+  | `Gfx.DistanceFieldAtlasDepth` | 0 | 0 | 0 | 0 (no distance fields on the mobile renderer) |
+  | clouds' samples, fish, motes | 0.35, 0.35, off | 0.5, 0.5, off | 0.6, 0.6, on | 0.7, 0.75, on |
+  | `Rain.RoofRefresh`, `Winter.TraceMs` | 0.125, 2 | 0.25, 3 | 0.35, 3 | 0.5, 4 |
+  | grass, forest floor, floor shadows | 0.25, 0.35, off | 0.4, 0.5, off | 0.5, 0.6, off | 0.65, 0.75, on |
+  | `Plants.ShapeBudgetMs`, `FarBakeFirstLod`, `BakeWorkers` | 0.75, 2, 1 | 1, 2, 1 | 1, 2, 1 | 1.5, 1, 2 |
+  | forest: MaxLive, WindDistance (m), DistanceScale, Shadows | 2, 50, 0.7, off | 3, 60, 0.8, on | 4, 65, 0.9, on | 5, 70, 1, on |
+  | forest: Variants, BakeFirstLod | 1, 1 | 1, 1 | 1, 1 | 2, 0 |
+
+  The sea stays the phone's own (-1) at every level. None of this is measured on a phone: these are guesses from the
+  desktop's levels, to be tuned per device profile once one runs.
+- Nothing above makes the world fit: it holds ~17 GB on a Mac even at Low, and a phone has 4-12 GB. The knobs above
+  shrink the crowds and the forests' baked kinds (a third of the seeds at Low .. High), not the world itself.
 
 Auto on a phone takes the device profile's level for each group (its `sg.*` values), without the desktops' memory
 cap, and Auto resolution there is the device profile's (`r.MobileContentScaleFactor`); only a fixed share on the page
