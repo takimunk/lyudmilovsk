@@ -932,11 +932,13 @@ void ULyudQuests::DevForget(FName Quest)
 	OnChanged.Broadcast();
 }
 
-void ULyudQuests::UpdatePosition(const UObject* WorldContext, const FVector& P)
+void ULyudQuests::UpdatePosition(const UObject* WorldContext, const FVector& P, bool bOnFoot)
 {
 	const FVector2D M = Frame().FromWorld(P);
-	// the footpaths walked: each point passed within TrailReach is inked on the map (a cheap box test per trail first)
-	for (const FLyudMapTrail& T : Trails())
+	// the footpaths walked: each point passed within TrailReach is inked on the map (a cheap box test per trail first); a bird
+	// flying over a path has not walked it
+	static const TArray<FLyudMapTrail> NoTrails;
+	for (const FLyudMapTrail& T : bOnFoot ? Trails() : NoTrails)
 	{
 		FBox2D Box(T.Pts);
 		if (!Box.ExpandBy(TrailReach).IsInside(M))

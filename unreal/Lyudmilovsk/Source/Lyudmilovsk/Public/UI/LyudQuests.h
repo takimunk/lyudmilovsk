@@ -233,8 +233,9 @@ public:
 	/** Developer mode (LyudDev::PlayThrough): a stage jumped to with everything already in the pocket moves on, as it would in play. */
 	void DevSettle(FName Quest) { Settle(Quest); OnChanged.Broadcast(); }
 
-	/** The hero is at P (world cm): finds places and reports reach events. Called by the game screen every few frames. */
-	void UpdatePosition(const UObject* WorldContext, const FVector& P);
+	/** The hero is at P (world cm): finds places and reports reach events. Called by the game screen every few frames.
+	 *  bOnFoot false (the player is a bird): places and reach still count, the footpaths are not inked as walked. */
+	void UpdatePosition(const UObject* WorldContext, const FVector& P, bool bOnFoot = true);
 
 	const FLyudQuestProgress* FindProgress(FName Quest) const;
 	ELyudQuestState State(FName Quest) const;

@@ -56,7 +56,7 @@ rest (the speakers are in `localization/voice.json`); `tools/check_localization.
 | `talk <Npc>` | a conversation starts (`<Npc>` = the dialogue id, the body's name: `Owner`, `Sorokin_oleg`) | `UNpcDialogueSubsystem` |
 | `talk <resident key>` | a talk with a townsperson opens (`t_sokolov_ilya`, the keys of townsfolk.json; docs/town_talk.md "A talk"). Their quest lines are strings `line.<resident key>.<quest>.<stage>.<n>`, not npc_dialogue.txt sections | `ULyudFriends` |
 | `leave_computer`, `walk` | the hero got up; took his first steps | the club computer, the game screen |
-| `reach <place>` | came within a place's radius (as the hero or as a bird) | `ULyudQuests::UpdatePosition` |
+| `reach <place>` | came within a place's radius (as the hero or as a bird; the map's footpaths are inked as walked on foot only) | `ULyudQuests::UpdatePosition` |
 | `get`, `use`, `wear <item>`; `have <item>` | pocket changes; `have` counts what is in the pocket | `ULyudInventory` |
 | `bring <item>@<Npc>` | a talk with that person while the pocket holds `need` of the item: they are taken | `ULyudQuests` (on `talk`) |
 | `eat <item>` | food or drink finished: a diner's dish to the last bite, food from the hand, a bottle (`use` is sent for anything that leaves the pocket; a diner dish sends `get` once when bought and `use` once with its `eat`: the order, the plate and the hand move it silently) | `ULyudBiteSubsystem`, `ULyudFoodSubsystem` |
