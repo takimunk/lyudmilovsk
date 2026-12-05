@@ -287,6 +287,7 @@ namespace LyudAnimals
 		int Dog = -1;
 		bool bOut = false;
 		V3 Owner, Vel, Hand;        // the owner's feet, velocity and the hand that holds the leash
+		float Heading = 0.f;        // the way the owner last walked (a standing owner keeps it: the heel stays put)
 		std::vector<V3> Trail;      // where the owner has just walked (newest last): the dog's way round a corner
 		float Sniff = 0.f;          // s left of a sniff stop
 		float NextSniff = 6.f;      // s to the next one
@@ -645,6 +646,7 @@ namespace LyudAnimals
 		void GoTo(FAnimal& A, const V3& To, EAct Gait, EGoal Goal, int Place = -1);
 		bool LineWalkable(const V3& A, const V3& B) const;
 		V3 FreeSpot(const V3& Near, float R, uint32_t& Rng) const;
+		V3 EatStand(const FAnimal& A, const V3& Food, uint32_t& Rng) const;
 		int PickPlace(const FAnimal& A, EGoal Goal) const;
 		float PlaceScore(const FAnimal& A, const FPlace& P, EGoal Goal) const;
 		void StartFlee(FAnimal& A, const V3& From, int Cause);
@@ -679,6 +681,11 @@ namespace LyudAnimals
 		FLeash* LeashFor(int Dog);
 		bool Steer(FAnimal& A, const V3& To, float Speed, float Dt, bool bAnyGround = false);
 		bool PlayerOnGround() const;
+		/** PlayerOnGround held for a moment before it changes (FriendStep): what Maru's heel and wait go by. On a door's
+		 *  threshold the raw one flickered (the walk grid's edge under his feet) and she went to wait and back to heel
+		 *  every few frames, jittering in the doorway. */
+		bool bPlayerGround = true;
+		float PlayerGroundFlip = 0.f;
 		V3 Route(FAnimal& A, const V3& To, float Dt, bool& bNoWay);
 		V3 PlayerLastOk;            // where the player last stood on ground the animals can walk
 		bool bPlayerOk = false;

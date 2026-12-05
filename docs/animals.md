@@ -48,7 +48,8 @@ resting; dogs ~12 h, most of it at night), play (kittens and pups a lot), compan
 roam, sniff, look at things). Cats are out at dawn and dusk and about at night; dogs in the mornings and evenings.
 Every few seconds (more often near the camera) an animal weighs its options: sleep (where it sleeps: cellar, hatch,
 doorstep, a sunny wall by day; the pack at its den or on a warm hatch at night), eat (the feeders at 8:00 and 18:30,
-the shop's scraps at 9:30, 14:00 and 20:00, bins now and then, the beach; cats come to wait before the bowl is filled),
+the shop's scraps at 9:30, 14:00 and 20:00, bins now and then, the beach; cats come to wait before the bowl is filled;
+at a bowl or the scraps it walks right up, its head's reach off, on the side it comes from, and turns to face it: `EatStand`),
 bask, roam, visit a friend, play, hunt (cats), rest. Pack dogs follow their leader's errand. Paths: A* on an 8 m grid
 (cats prefer yards and the bases of walls, dogs streets and paths), pulled straight, steered round obstacles on the 2 m
 grid, with local avoidance of each other and the player's feet.
@@ -200,7 +201,10 @@ it), from up to 6 m, crouched or not. The table is `TreatTable` in `AnimalFriend
 fish, the diner's and the restaurant's fish, every `fish_<species>` caught on the rod; milk and cheese less), meat for
 dogs (sandwich, cheburek, pelmeni, steak, shashlik, burger; cheese and pies less; bread a little). It comes, sniffs,
 eats it off the palm (`Eat`, `Ate`: the item leaves the pocket then) or leaves what its kind does not eat (`HandRefuse`:
-a dog does not eat chocolate). A treat grows the bond by up to 0.19 (less on a full stomach). F stays the birds' key
+a dog does not eat chocolate). The treat shows once the hand is there (the hold's 0.97) and stays on the palm until it
+is eaten; a hand that ends without that takes it down on `hand_r` and puts it away under 0.4 of the hold. A stroke on a
+rolled-over animal lies on the drawn belly (`BodyTopOf`: `spine_02` plus 0.38 of its bind-pose height), easing from the
+head as it rolls. A treat grows the bond by up to 0.19 (less on a full stomach). F stays the birds' key
 while bird feed is in the hand.
 
 **A friend** is an animal with `Bond >= 0.5` (`FWorld::FriendBond`, `UAnimalLifeSubsystem::IsFriend`; event
@@ -216,7 +220,9 @@ stood on, lies down after a while (`WaitDoor`), and is up at his heel when he co
 beside him with its back at the surface (`Swim`) up to 30 m from where it went in, then swims back and waits on the
 shore, whining once. When he sits on a bench it sits beside it. A seat that rides or is up off the ground (a train's
 car, a boat moving off) and standing more than 1.4 m over the walk grid's ground (a cable car's cabin) count as a door
-(`FWorld::PlayerOnGround`): it waits where he got in. At half past ten in the evening it goes home by itself
+(`FWorld::PlayerOnGround`): it waits where he got in. Heel and wait go by that held for 0.3 s (`bPlayerGround`: on a
+threshold his feet on the walk grid's edge flipped her every frame); a seat that rides sends her at once. A clock jump
+(sleep) resettles the strays; `PlaceAtStart` also ends a hop down off the lap still in the air. At half past ten in the evening it goes home by itself
 and will not set off again before six. E on it again sends it home (`WalkEnd`).
 
 **A friend cat never follows.** It comes when he sits on a bench within its range (30 m at most), jumps onto his lap
@@ -260,7 +266,9 @@ side is `ULyudPets`.
 
 | What | How |
 |---|---|
-| **Ten households with a dog** | The owner has two duties, `walk_dog` 7:00 to 7:33 and `walk_dog_late` 19:00 to 19:36 (two activities: a person's duty lasts till the end of the last duty of the same activity, so one id would run the morning into the evening; `"on_time": 1` ends them at the duty's hour however long the way there took). `ULyudPets` reads the owner's activity every tick and calls `FWorld::OwnerWalk(Dog, bOut, Feet, Vel, Hand)`. On the leash (`EPet::Leash`) the dog keeps at the owner's left heel, stops to sniff (the owner's wander pauses are when it gets to), greets another dog that comes within reach (both sniff, tails going, then are led on), sits when the owner stands long. `LeashHold` keeps it within `LeashLen` (2.4 m) and, when the straight line to the owner is not walkable (a corner taken), brings it to the nearest point of the owner's trail that sees the owner: the leash is never stretched through a wall. Home again, the dog is `Indoors` (not drawn, not in the hash). |
+| **Ten households with a dog** | The owner has two duties, `walk_dog` 7:00 to 7:33 and `walk_dog_late` 19:00 to 19:36 (two activities: a person's duty lasts till the end of the last duty of the same activity, so one id would run the morning into the evening; `"on_time": 1` ends them at the duty's hour however long the way there took). `ULyudPets` reads the owner's activity every tick and calls `FWorld::OwnerWalk(Dog, bOut, Feet, Vel, Hand)`. On the leash (`EPet::Leash`) the dog keeps at the owner's left heel, stops to sniff (the owner's wander pauses are when it gets to), greets another dog that comes within reach (both sniff, tails going, then are led on), sits when the owner stands long. A standing owner keeps the way he last walked (`FLeash::Heading`): the dog stops at
+that heel instead of circling him; beside a walking one it keeps his pace (`ULyudPets` eases his velocity over 0.25 s).
+`LeashHold` keeps it within `LeashLen` (2.4 m) and, when the straight line to the owner is not walkable (a corner taken), brings it to the nearest point of the owner's trail that sees the owner: the leash is never stretched through a wall. Home again, the dog is `Indoors` (not drawn, not in the hash). |
 | **The leash** | One engine cylinder stretched from the owner's `hand_l` to the dog's collar height, no shadow, no collision, out of Lumen, moved only while a dog is out and near. |
 | **Fourteen flats with a cat** | Flats with a west window from `city_plan.json` (the window's place 0.14 m out of the wall is the sill). By the clock: `Sill` by day (it sits and watches facing out, turns its head after birds and the hero; lying down it turns along the ledge), `Door` at feeding time (7:30 to 8:15 and 18:00 to 18:45: it waits at the entrance and goes in with whoever comes), else `Indoors`. A sill cat cannot be reached; a door cat can be stroked like any cat. |
 | **The lady with the bowls** | Nina Korneeva (`pets.json` `lady`) has duties `feed_cats` 7:54 to 8:21 and `feed_cats_late` 18:24 to 18:51 at `S-CAT-FEEDERS`. With her in the town `FWorld::bFeedByPerson` is set and the feeders no longer fill by themselves at eight: `ULyudPets::TickLady` calls `PutFood` when she stands by one and she calls the cats (`cat_call`). In `tools/animalsim` the old clock still fills them. |

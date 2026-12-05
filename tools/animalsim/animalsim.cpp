@@ -827,6 +827,25 @@ static void TestDoorAndNight()
 		}
 	});
 	CHECK(Up >= 0.f && S[EEvent::Rejoin] == 1 && (W.Animals[Dog].Pos - P).Len2D() < 2.f, "he comes out: she is up and at his heel again (%.1f m)", (W.Animals[Dog].Pos - P).Len2D());
+	// he stands on the threshold, his feet on the walk grid's edge (inside one frame, outside the next): she neither goes to
+	// wait nor back to heel with every frame of it (she jittered in the doorway)
+	{
+		const V3 Was = P;
+		int Changes = 0;
+		EFriend Last = W.Animals[Dog].Friend;
+		bool bFlip = false;
+		Live(W, 4.f, Dog, S, [&](float) { P = V3(P.X < 18.7f ? P.X + 0.2f : 18.9f, 0.f, 0.f); Stand(W, P, V3(1.f, 0.f, 0.f)); });
+		Live(W, 10.f, Dog, S, [&](float)
+		{
+			bFlip = !bFlip;
+			Stand(W, V3(bFlip ? 19.1f : 18.9f, 0.f, 0.f), V3(1.f, 0.f, 0.f));
+			Changes += W.Animals[Dog].Friend != Last ? 1 : 0;
+			Last = W.Animals[Dog].Friend;
+		});
+		CHECK(Changes <= 1, "on the threshold, in and out by a centimetre each frame: she does not flip between waiting and heel (%d changes, now %s)", Changes, FriendName(W.Animals[Dog].Friend));
+		Live(W, 6.f, Dog, S, [&](float) { P = V3(P.X > Was.X ? std::max(Was.X, P.X - 0.1f) : Was.X, Was.Y, 0.f); Stand(W, P, V3(-1.f, 0.f, 0.f)); });
+		P = Was;
+	}
 	// round the house: the heel point's line is cut by the corner, she takes the route
 	float Far = 0.f;
 	Live(W, 50.f, Dog, S, [&](float T)
@@ -1045,6 +1064,35 @@ static void TestBench()
 	const FAnimal& C = W.Animals[Cat];
 	CHECK(SC[EEvent::LapDown] == 1 && C.Up <= 0.f && std::fabs(C.Pos.Z) < 0.01f && C.Friend == EFriend::None, "he gets up: it hops down to the ground (%s)", ActName(C.Act));
 	CHECK(W.Animals[Dog].Friend == EFriend::Heel, "and Maru is at heel again");
+	// up and down again, and the clock jumps in the middle of the hop down (he lay down to sleep): the cat is put at its
+	// place for the hour and stays there, not flown on from the lap
+	W.Player.bSeated = true;
+	W.Animals[Cat].Bond = 0.6f;
+	W.Animals[Cat].PurrTimer = 0.f;
+	bool bBack = false;
+	for (float T = 0.f; T < 60.f && !bBack; T += Dt)
+	{
+		Stand(W, P, V3(1.f, 0.f, 0.f));
+		W.Player.Eye = V3(0.f, 0.f, 1.15f);
+		W.Step(Dt);
+		W.Events.clear();
+		bBack = W.Animals[Cat].Friend == EFriend::OnLap && W.Animals[Cat].FriendTime > 1.f;
+	}
+	W.Player.bSeated = false;
+	for (float T = 0.f; T < 2.f && W.Animals[Cat].HopLeft <= 0.f; T += Dt)
+	{
+		Stand(W, P, V3(1.f, 0.f, 0.f));
+		W.Step(Dt);
+		W.Events.clear();
+	}
+	const bool bMidHop = W.Animals[Cat].HopLeft > 0.f;
+	W.Hour = 3.f;
+	W.Resettle();
+	const V3 Put = W.Animals[Cat].Pos;
+	float Drift = 0.f, MaxUp = 0.f;
+	Live(W, 0.5f, Cat, SC, [&](float) { Stand(W, P, V3(1.f, 0.f, 0.f)); Drift = std::max(Drift, (W.Animals[Cat].Pos - Put).Len()); MaxUp = std::max(MaxUp, W.Animals[Cat].Up); });
+	CHECK(!bBack || !bMidHop || (Drift < 0.3f && MaxUp <= 0.f && W.Animals[Cat].HopLeft <= 0.f), "the clock jumps mid-hop off the lap: it stays where it was put, on the ground (moved %.2f m, up %.2f m; on the lap again %d, mid-hop %d)", Drift, MaxUp, bBack, bMidHop);
+	CHECK(bBack && bMidHop, "(it came back to the lap and was mid-hop when the clock jumped)");
 }
 
 static void TestFriendsOnMap()
@@ -1243,7 +1291,9 @@ static void TestLeash()
 	O.Pos = Door;
 	float MaxLen = 0.f, SumLen = 0.f, MaxJump = 0.f;
 	int Steps = 0, Through = 0, OffGround = 0, Sniffs = 0, Sat = 0, Greets = 0, Heel = 0, Moving = 0;
-	bool bWasSniff = false;
+	bool bWasSniff = false, bWasStop = false;
+	float StillFor = 0.f, StillWalk = 0.f;
+	int StillSteps = 0, StillMoving = 0, GaitFlips = 0;
 	V3 Last;
 	const float Dt = 0.05f;
 	for (float T = 0.f; T < 420.f; T += Dt)
@@ -1266,6 +1316,19 @@ static void TestLeash()
 		Sniffs += bSniff && !bWasSniff ? 1 : 0;
 		bWasSniff = bSniff;
 		Sat += A.Act == EAct::Sit ? 1 : 0;
+		StillFor = O.Vel.Len2D() < 0.05f ? StillFor + Dt : 0.f;
+		if (StillFor > 3.f && Steps > 0)
+		{
+			StillSteps++;
+			StillWalk += (A.Pos - Last).Len2D();
+			StillMoving += A.Speed > 0.05f ? 1 : 0;
+		}
+		if (O.Vel.Len2D() > 0.5f && Steps > 0 && A.Act != EAct::Sniff && A.Act != EAct::Greet && W.Animals[Dog].Speed > 0.f)
+		{
+			const bool bStop = A.Act == EAct::Stand;
+			GaitFlips += bStop != bWasStop ? 1 : 0;
+			bWasStop = bStop;
+		}
 		if (O.Vel.Len2D() > 0.5f)
 		{
 			Moving++;
@@ -1292,6 +1355,9 @@ static void TestLeash()
 	CHECK(Sniffs >= 3, "it stops to sniff on the way (%d times)", Sniffs);
 	CHECK(Sat > 100, "it sits down by the owner at a long stop (%d steps)", Sat);
 	CHECK(Greets >= 1, "it greets the yard dog they pass (%d)", Greets);
+	CHECK(StillSteps > 0 && StillMoving * 10 < StillSteps && StillWalk < 2.f + StillSteps * Dt * 0.05f,
+		"the owner stops: so does the dog, no walking round him on the spot (%d of %d steps moving, %.1f m in %.0f s)", StillMoving, StillSteps, StillWalk, StillSteps * Dt);
+	CHECK(GaitFlips < 40, "beside a walking owner it keeps going: no stop-and-go at heel (%d gait changes)", GaitFlips);
 	// may I stroke it?
 	Crouch(W, W.Animals[Dog].Pos + V3(0.9f, 0.f, 0.f), V3(-1.f, 0.f, 0.f));
 	W.Animals[Dog].Sniffed = 0.f;
@@ -1399,8 +1465,24 @@ static void TestFeederLady()
 	CHECK(Feeders.size() == 1 && Feeders[0] == Place, "the lady's round finds the feeder");
 	W.PutFood(Place);
 	CHECK(W.Places[Place].FoodLeft == 4.f, "she puts the bowls down: full");
-	Run(W, 600.f, 0.1f, Hour);
+	float EatFar = 0.f, EatOff = 0.f;
+	int EatSteps = 0;
+	Run(W, 600.f, 0.1f, Hour, [&](float)
+	{
+		const FAnimal& A = W.Animals[Cat];
+		if (A.Act == EAct::Eat && A.ActTime > 1.5f)
+		{
+			const V3 To = (F.Pos - A.Pos).Flat();
+			EatFar = std::max(EatFar, To.Len2D());
+			float Off = std::atan2(To.Y, To.X) - A.Yaw;
+			while (Off > 3.14159f) Off -= 6.28318f;
+			while (Off < -3.14159f) Off += 6.28318f;
+			EatOff = std::max(EatOff, std::fabs(Off));
+			EatSteps++;
+		}
+	});
 	CHECK(W.Animals[Cat].Meals >= 1 && W.Places[Place].FoodLeft < 4.f, "and the cat eats (%d meals, %.1f left)", W.Animals[Cat].Meals, W.Places[Place].FoodLeft);
+	CHECK(EatSteps > 0 && EatFar < 0.4f && EatOff < 0.35f, "with its head at the bowl: at most %.2f m from it, turned %.0f deg off it", EatFar, EatOff * 57.3f);
 	W.bFeedByPerson = false;
 	W.Places[Place].FoodLeft = 0.f;
 	Hour = 18.45f;

@@ -730,13 +730,25 @@ void ULyudUnderwaterSubsystem::DrawFish(float Dt)
 			for (int32 K = FMath::Max(4, Written / 4); K > 0; K--) FishAdd.Add(Parked);
 			C->AddInstances(FishAdd, false, true, false);
 		}
-		// move the instances in place (never mark the render state dirty: the perf checklist), then those taken up or
-		// let go this frame again as teleports
-		C->BatchUpdateInstancesTransforms(0, Xf[S], true, false, false);
-		for (const int32 K : SlotJump[S])
+		// move the instances in place (never mark the render state dirty: the perf checklist). Each instance is written
+		// once a frame with its own flag: the runs that carry on without a teleport, those taken up or let go with one
+		// (all were written without and the jumps again with: two writes of one instance in a frame, the outcome left to
+		// how the engine version merges them)
+		const TArrayView<const FTransform> Placed(Xf[S]);
+		TArray<int32>& Jumps = SlotJump[S];
+		Jumps.Sort();
+		int32 From = 0;
+		for (int32 J = 0; J < Jumps.Num(); J++)
 		{
-			if (K < Have) C->UpdateInstanceTransform(K, Xf[S][K], true, false, true);
+			const int32 K = Jumps[J];
+			if (K < From || K >= Written) continue;
+			int32 End = K + 1;      // a run of jumps side by side goes in one call
+			while (J + 1 < Jumps.Num() && Jumps[J + 1] == End && End < Written) { End++; J++; }
+			if (K > From) C->BatchUpdateInstancesTransforms(From, Placed.Slice(From, K - From), true, false, false);
+			C->BatchUpdateInstancesTransforms(K, Placed.Slice(K, End - K), true, false, true);
+			From = End;
 		}
+		if (From < Written) C->BatchUpdateInstancesTransforms(From, Placed.Slice(From, Written - From), true, false, false);
 		C->SetCustomData(0, Written - 1, Data[S], false);
 	}
 	// free instances at the end are given up (parked now; past the end they are written no more)

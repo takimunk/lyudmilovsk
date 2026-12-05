@@ -462,12 +462,20 @@ namespace LyudAnimals
 
 	// --- every step ---------------------------------------------------------------------------------
 
-	void FWorld::FriendStep(float)
+	void FWorld::FriendStep(float Dt)
 	{
-		if (PlayerOnGround())
+		const bool bGround = PlayerOnGround();
+		if (bGround)
 		{
 			PlayerLastOk = Player.Feet;
 			bPlayerOk = true;
+		}
+		// (a change that holds for 0.3 s; one that flickers back resets the count)
+		PlayerGroundFlip = bGround != bPlayerGround ? PlayerGroundFlip + Dt : 0.f;
+		if (PlayerGroundFlip >= 0.3f || !Player.bPresent)
+		{
+			bPlayerGround = bGround;
+			PlayerGroundFlip = 0.f;
 		}
 		if (Walker >= 0 && (Walker >= (int)Animals.size() || !FrWalking(Animals[Walker].Friend)))
 		{
@@ -894,7 +902,8 @@ namespace LyudAnimals
 					return true;
 				}
 			}
-			if (!PlayerOnGround())
+			// (a seat that rides or stands off the ground is no flicker: at once, or she went to sit by it first)
+			if (!bPlayerGround || (Player.bSeated && !PlayerOnGround()))
 			{
 				// gone where she can't (a door, a cabin, the water far out): she waits where they went in
 				A.Friend = EFriend::Wait;
@@ -999,7 +1008,7 @@ namespace LyudAnimals
 		}
 		case EFriend::Wait:
 		{
-			if (PlayerOnGround())
+			if (bPlayerGround && PlayerOnGround())
 			{
 				// out again: up and to them, glad
 				A.Friend = EFriend::Heel;
