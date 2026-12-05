@@ -560,6 +560,19 @@ void ABirdActor::Tick(float DeltaSeconds)
 				const float Half = FMath::DegreesToRadians(FMath::Min(Cam->GetFOVAngle() * 0.5f + 20.f, 89.f));
 				bAtEdge = Dist < 50.0 || FVector::DotProduct(To / Dist, Cam->GetCameraRotation().Vector()) > FMath::Cos(Half);
 			}
+			if (!bAtEdge)
+			{
+				// far out of view the anim does not update: a clip change made there is done at once (it faded in only once
+				// seen), and a one-shot clip runs on, so a peck or a call ends unseen instead of waiting to be looked at
+				for (FBirdClipLayer& L : A->Layers)
+				{
+					L.Weight = L.Target;
+					if (!L.bLoop && L.Seq)
+					{
+						L.Time = FMath::Clamp(L.Time + (double)(DeltaSeconds * L.Rate), 0.0, (double)L.Seq->GetPlayLength());
+					}
+				}
+			}
 		}
 		const EVisibilityBasedAnimTickOption Want = bAtEdge ? EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones
 			: EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
