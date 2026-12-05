@@ -811,7 +811,8 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	HandLeft -= DeltaTime;
 	// over: the time is up, the animal has gone on to something else, the hero got up from a stroke or walked off
 	// (or the hands went to a bicycle's bars, a ladder's rungs or the water)
-	bool bOver = HandLeft <= 0.f || Reach->IsBusy() || Hero.IsHandTaken();
+	// (or another thing took the hand's override: a bun or a cigarette from the pocket, the diary)
+	bool bOver = HandLeft <= 0.f || Reach->IsBusy() || Hero.IsHandTaken() || (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this));
 	if (bHandHeld && HandTime > 0.4f)
 	{
 		switch (Hand)
