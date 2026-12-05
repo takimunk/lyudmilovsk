@@ -2552,6 +2552,9 @@ ANpcBody::ANpcBody()
 	// on a hand's socket (PlacePoseProp), its size its own
 	PoseProp->SetUsingAbsoluteLocation(false);
 	PoseProp->SetUsingAbsoluteRotation(false);
+	// their own size is the base the fade scales from (FadeProp)
+	MannerPropBase = MannerProp->GetRelativeScale3D();
+	PosePropBase = PoseProp->GetRelativeScale3D();
 	Part(C, TEXT("PutDown"), nullptr);
 	PutDown = C;
 }
@@ -2594,6 +2597,7 @@ void ANpcBody::SetManner(uint8 InManner, uint8 InProp, float Since, float Left, 
 	if (MannerProp->GetStaticMesh() != PropMesh)
 	{
 		MannerProp->SetStaticMesh(PropMesh);
+		MannerPropFade = 0.f;                                  // another thing in the hand: it grows in afresh
 	}
 	if (MannerStand->GetStaticMesh() != StandMesh)
 	{
@@ -2634,12 +2638,19 @@ void ANpcBody::ForgetPose()
 	SkateLean = 0.f;
 	ChatterUntil = 0.f;
 	bPoseFresh = true;
+	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
+	{
+		Anim->ForgetComputer();
+	}
 }
 
 bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 {
 	using LyudPeople::EManner;
 	const EManner M = Manner < (uint8)EManner::Num ? (EManner)Manner : EManner::None;
+	// the step the hand props fade by (PlaceMannerProp, then Drive's PlacePoseProp)
+	PropDt = FMath::Clamp(Clock - PropFadeClock, 0.f, 0.1f);
+	PropFadeClock = Clock;
 	const bool bCan = M != EManner::None && Transit == 0 && Pose != EPersonPose::Hidden && Pose != EPersonPose::Sleep && Pose != EPersonPose::Computer
 		&& Pose != EPersonPose::Work && Pose != EPersonPose::Shovel && Pose != EPersonPose::Skate && Pose != EPersonPose::Walrus;
 	// the yacht school's hold their prop in the right hand (their clips are made so): always, not only once their own clip
@@ -2786,12 +2797,14 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 		MannerStand->SetVisibility(bStand);
 	}
 	static const FName HandRName(TEXT("hand_r"));
-	const bool bProp = bShow && MannerProp->GetStaticMesh() != nullptr && Mesh->GetBoneIndex(HandRName) != INDEX_NONE;
-	if (MannerProp->IsVisible() != bProp)
+	const bool bHand = MannerProp->GetStaticMesh() != nullptr && Mesh->GetBoneIndex(HandRName) != INDEX_NONE;
+	const bool bProp = bShow && bHand;
+	if (!bHand && MannerProp->IsVisible())
 	{
-		MannerProp->SetVisibility(bProp);
+		MannerProp->SetVisibility(false);
 	}
-	if (!bProp)
+	// sitting down, standing up, the manner over: shrinks away on the hand's socket (scaled in again when wanted)
+	if (!FadeProp(MannerProp, MannerPropFade, MannerPropBase, bProp))
 	{
 		PlaceTorchLight(false, FVector::ZeroVector, FRotator::ZeroRotator);
 		return;
@@ -2887,16 +2900,21 @@ void ANpcBody::PlacePoseProp(int32 Which)
 		&& Mesh->GetBoneIndex(KnuckleN[1]) != INDEX_NONE;
 	if (!bShow)
 	{
-		if (PoseProp->IsVisible())
+		// the last book or spoon shrinks away on the hand's socket (at once with no hand bones or no mesh to show)
+		const bool bCanFade = PoseProp->GetStaticMesh() != nullptr && Mesh->GetBoneIndex(HandN[1]) != INDEX_NONE;
+		if (!bCanFade && PoseProp->IsVisible())
 		{
 			PoseProp->SetVisibility(false);
 		}
+		FadeProp(PoseProp, PosePropFade, PosePropBase, false);
 		return;
 	}
 	if (PoseProp->GetStaticMesh() != Want)
 	{
 		PoseProp->SetStaticMesh(Want);
+		PosePropFade = 0.f;
 	}
+	FadeProp(PoseProp, PosePropFade, PosePropBase, true);
 	// the hands as the last pose left them (as PlaceMannerProp): the palm's middle, the fingers' way, the thumb's side
 	const float S = BodyScale;
 	FVector At[2], Fingers[2], ThumbWay[2], Palm[2];
@@ -2933,10 +2951,44 @@ void ANpcBody::PlacePoseProp(int32 Which)
 		PoseProp->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, HandN[1]);
 	}
 	PoseProp->SetWorldLocationAndRotation(Loc, Rot);
-	if (!PoseProp->IsVisible())
+}
+
+bool ANpcBody::FadeProp(UStaticMeshComponent* C, float& Fade, const FVector& Base, bool bWant)
+{
+	static constexpr float PropFadeTime = 0.25f;
+	if (!C)
 	{
-		PoseProp->SetVisibility(true);
+		return false;
 	}
+	if (bWant)
+	{
+		if (!C->IsVisible())
+		{
+			Fade = 0.f;
+			C->SetVisibility(true);
+		}
+		Fade = FMath::Min(Fade + PropDt / PropFadeTime, 1.f);
+	}
+	else
+	{
+		if (!C->IsVisible())
+		{
+			Fade = 0.f;
+			return false;
+		}
+		Fade = FMath::Max(Fade - PropDt / PropFadeTime, 0.f);
+		if (Fade <= 0.f)
+		{
+			C->SetVisibility(false);
+		}
+	}
+	// (absolute scale: the relative one is the world size; a sliver, not zero, at the ends)
+	const FVector Want = C->IsVisible() ? Base * FMath::Max(FMath::SmoothStep(0.f, 1.f, Fade), 0.02f) : Base;
+	if (!C->GetRelativeScale3D().Equals(Want, 1e-3f))
+	{
+		C->SetRelativeScale3D(Want);
+	}
+	return bWant;
 }
 
 void ANpcBody::ReachTo(const FVector& Where, float Seconds, bool bPalmUp)
@@ -2978,6 +3030,8 @@ void ANpcBody::ResetForNewPerson()
 	MannerSince = 0.f;
 	MannerLeft = -1.f;
 	bStandPlaced = false;
+	MannerPropFade = 0.f;
+	PosePropFade = 0.f;
 	for (UStaticMeshComponent* C : { MannerProp.Get(), MannerStand.Get(), PoseProp.Get(), Blanket.Get() })
 	{
 		if (C && C->IsVisible())

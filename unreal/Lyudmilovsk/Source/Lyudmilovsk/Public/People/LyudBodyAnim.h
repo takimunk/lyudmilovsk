@@ -219,6 +219,8 @@ public:
 	/** The body is given to somebody else (the town's body pool): no gesture, fist, desk hands, lean or breathlessness
 	 *  of the last person's carried over (an unseen body's update doesn't run, so they would ease out on the new one). */
 	void ResetForNewPerson();
+	/** No computer: the last person's style, clip and gamepad gone (a pooled body, ANpcBody::ForgetPose). */
+	void ForgetComputer();
 
 protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override { return new FLyudBodyAnimProxy(this); }

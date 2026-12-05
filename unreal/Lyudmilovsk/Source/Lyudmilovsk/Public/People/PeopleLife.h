@@ -616,6 +616,13 @@ private:
 	/** The pose's own prop on its hand's socket: 0 none, 1 the book (Read), 2 the spoon (Eat). */
 	void PlacePoseProp(int32 Which);
 	TWeakObjectPtr<class UStaticMesh> PoseBook, PoseSpoon;
+	/** The hand props scale in and out over PropFadeTime (sitting down, standing up) instead of popping: 0..1 each, from
+	 *  their own scale (taken when the body is made); PropDt is the Clock step since the last DriveManner. */
+	float MannerPropFade = 0.f, PosePropFade = 0.f, PropDt = 0.f, PropFadeClock = 0.f;
+	FVector MannerPropBase = FVector::OneVector, PosePropBase = FVector::OneVector;
+	/** Moves a hand prop's fade toward bWant; shows it, scales it, hides it at 0. False when it is not to be placed now
+	 *  (hidden, or fading out on its socket where the last placing left it). */
+	bool FadeProp(class UStaticMeshComponent* C, float& Fade, const FVector& Base, bool bWant);
 	void PlaceTorchLight(bool bOn, const FVector& Loc, const FRotator& Rot);
 	class UAnimSequence* Clip(FName Name);
 	/** Lays the pusher between the hands and the ground ahead (or hides it). */
