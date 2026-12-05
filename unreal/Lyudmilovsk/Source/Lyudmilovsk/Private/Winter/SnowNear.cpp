@@ -54,7 +54,12 @@ namespace
 	float SnowNearGroundAt(const UWorld* World, double X, double Y, double Z, bool& bOk, float& OutTop)
 	{
 		OutTop = -1e9f;
-		TArray<FHitResult> Hits;
+		// Cells are traced a few dozen per frame and a whole window on a recentre, so the game thread reuses one hit
+		// list instead of allocating a fresh one for every cell. Any other thread keeps its own local list.
+		static TArray<FHitResult> GameThreadHits;
+		TArray<FHitResult> LocalHits;
+		TArray<FHitResult>& Hits = IsInGameThread() ? GameThreadHits : LocalHits;
+		Hits.Reset();
 		World->LineTraceMultiByObjectType(Hits, FVector(X, Y, Z + 8000.0), FVector(X, Y, Z - 8000.0), FCollisionObjectQueryParams(ECC_WorldStatic),
 			FCollisionQueryParams(SCENE_QUERY_STAT(LyudSnowNear), true));
 		Hits.Sort([](const FHitResult& A, const FHitResult& B) { return A.Distance < B.Distance; });
