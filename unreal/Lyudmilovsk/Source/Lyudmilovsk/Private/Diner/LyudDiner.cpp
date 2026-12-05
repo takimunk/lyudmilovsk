@@ -357,6 +357,8 @@ bool ALyudDinerDish::StartEating()
 	M.Amount = Left;
 	M.SmallBite = Def.SmallBite;
 	M.BigBite = Def.BigBite;
+	// the order took it out of the pocket (ALyudDiner::OnBought: ULyudInventory::Remove reported its "use")
+	M.bReportUse = false;
 	const LyudDiner::FVesselSize V = LyudDiner::Vessel(Def.Dish);
 	if (IsCup())
 	{

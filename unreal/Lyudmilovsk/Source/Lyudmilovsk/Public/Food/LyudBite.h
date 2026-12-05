@@ -65,6 +65,11 @@ struct FLyudMeal
 	/** Hand/Cup: the dish's radius and half height (cm) the fingers close on, and where its rim is above its origin (Cup). */
 	float DishRadius = 4.f;
 	float DishHalfHeight = 5.f;
+	/**
+	 * The plate emptied reports "use" of Item (it left the hero's hands for good). False where the item left the pocket
+	 * already when it was ordered (the diner: ULyudInventory::Remove sent "use" then): "eat" alone, not a second "use".
+	 */
+	bool bReportUse = true;
 	/** Called as each bite reaches the mouth with the amount left (0 the last bite). */
 	TFunction<void(float /*Left*/, ELyudBiteSize)> OnBite;
 	/** The meal ended: eaten up (Left 0) or the hero walked off / EndMeal (Left > 0). Hand/Cup: the dish is let go of first. */
