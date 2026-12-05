@@ -60,7 +60,8 @@ the heading.
 **Meeting each other.** Packmates greet (nose to nose) and play: a play bow, then they chase each other round, the
 chaser and the chased swapping. Strangers stare; close up the one less sure of itself (bolder, nearer its home) gives
 way, or there's a hiss (cats) or a bark and a growl (dogs). A dog that doesn't know a cat may go for it: the cat runs
-for the nearest tree away from the dog (or a cellar window) and climbs it (a leap onto the trunk first, facing it: it
+for the nearest tree away from the dog (or a cellar window: it runs on from the window's place, 1.4 m out, into the
+window in the wall and is hidden there, `FAnimal::Cellar`, till it comes out at the place) and climbs it (a leap onto the trunk first, facing it: it
 stopped up to 0.8 m short and went up into the air beside the tree); the dog barks under the tree and leaves; the
 cat comes down when the dog is gone and washes. With no tree near, a bold cat stands its ground side on, back arched,
 and hisses: a bold dog barks back from a distance, the rest give way. Nobody gets hurt.
@@ -120,7 +121,9 @@ friendly and excited it is, a cat's lashing when worked up).
 ## LOD and cost
 
 Animals within 50 m of the camera think every 0.15 s and see with line-of-sight traces, within 160 m every 0.5 s, within
-450 m every 2 s moving in 0.25 s steps, beyond that every 5 s in 1 s steps. Outside the engine a day of the 63 animals
+450 m every 2 s moving in 0.25 s steps, beyond that every 5 s in 1 s steps. Near ones stand on the ground read by a line
+trace (`FWorld::Probe`) from 0.35 m over the ground they last stood on (a step up a frame: stairs, kerbs; not a bench or
+a table over them), from 1.2 m over the walk grid when that finds nothing. Outside the engine a day of the 63 animals
 costs 0.008 ms a step. Drawn: the nearest 20 (lyud.Animals.Bodies) within 110 m (cats) or 176 m (dogs) as AAnimalActor
 bodies from a reused pool; shadows only within 50 m; no instanced far animals (they're a few pixels).
 
@@ -222,7 +225,7 @@ door it may not go through (the walk grid's blocked cells: every building) it si
 stood on, lies down after a while (`WaitDoor`), and is up at his heel when he comes out. In the water it paddles
 beside him with its back at the surface (`Swim`; its feet `FWorld::SwimSink` under, 0.56 of its body's height, so a
 small dog or a pup floats higher; afloat once the water is over its back, on its feet again 6 cm shallower, never under
-the bottom) up to 30 m from where it went in, then swims back and waits on the shore, whining once. When he sits on a bench it sits beside it. A seat that rides or is up off the ground (a train's
+the bottom) up to 30 m from where it went in, then swims back and waits on the shore, whining once. Out of the water a dog shakes itself dry (a 0.8 s roll of the body about its middle, `AAnimalActor::SetWet`, lyud.Anim.Smooth only). When he sits on a bench it sits beside it. A seat that rides or is up off the ground (a train's
 car, a boat moving off) and standing more than 1.4 m over the walk grid's ground (a cable car's cabin) count as a door
 (`FWorld::PlayerOnGround`): it waits where he got in. Heel and wait go by that held for 0.3 s (`bPlayerGround`: on a
 threshold his feet on the walk grid's edge flipped her every frame); a seat that rides sends her at once. A clock jump
@@ -316,7 +319,7 @@ him once she is his friend (`FAnimal::Moment`, `EMoment`, in `AnimalPetsSim.cpp`
 | Moment | When | What |
 |---|---|---|
 | Waits up | half an hour after sunset till one in the morning, he is more than 60 m from her door | goes to the door, sits, later lies awake looking the way he went, whines now and then (`WaitLate`); he comes within 25 m: she runs to him barking and greets him (`Welcome`); once an evening |
-| A gift | by day, dry, he is within 12 m and not running, bond 0.7 and over, once in 20 hours | trots 7 m off, sniffs about, carries a thing back (`FAnimal::Carry`) and lays it at his feet (`Gift`, Other = `FWorld::EGift`): a stick in spring, a shell in summer, a cone in autumn, a mitten in winter, an old ball every fifth day |
+| A gift | by day, dry, he is within 12 m and not running, bond 0.7 and over, once in 20 hours | trots 7 m off, sniffs about, carries a thing back (`FAnimal::Carry`, drawn in her mouth on the jaw bone: the corvids' stick and cone meshes, the item table's look for the shell, ball and mitten; let go it eases down in 0.35 s and lies a minute) and lays it at his feet (`Gift`, Other = `FWorld::EGift`): a stick in spring, a shell in summer, a cone in autumn, a mitten in winter, an old ball every fifth day |
 | Comfort | a thunderstorm with him within 25 m, or he has sat or crouched still for 40 s | comes to his side, sits pressed against him, then lies with her head up (`Comfort`, `Lean` 1) |
 | Shelter | rain and he is not near | lies under the porch at her door till it stops or he comes (`Shelter`) |
 | Her spot | by day, dry, he is away | `FavouriteSpot`: the warm hatch in winter, a sunny wall in spring and autumn, a bench or lookout in summer; she walks there and lies down |
