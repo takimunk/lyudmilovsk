@@ -240,19 +240,30 @@ void ULyudQuestDirector::Tick(float DeltaTime)
 		SlowTimer = 1.f;
 		TickFeeders(PC->GetPawn());
 		TickRemarks(PC->GetPawn());
-		// the hero is a bird: the voices of what the listeners may say to it are loaded ahead (in the background)
+		// the hero is a bird: the voices of what the listeners may say to it are loaded ahead (in the background). Once as he
+		// becomes one, in another language, or after a line was said (CoolVoice let it go), not each second: ~150 lines
+		// made into paths and looked for were a millisecond's spike every second of a flight.
 		if (PC->GetPawn() && !PC->GetPawn()->IsA<AHeroCharacter>())
 		{
-			for (const FListener& L : Listeners)
+			if (!bListenersWarm || ListenersWarmLanguage != LyudText::Language())
 			{
-				for (const FReaction& R : L.Reactions)
+				bListenersWarm = true;
+				ListenersWarmLanguage = LyudText::Language();
+				for (const FListener& L : Listeners)
 				{
-					for (const FString& K : R.Lines)
+					for (const FReaction& R : L.Reactions)
 					{
-						LyudText::WarmVoice(this, QuestDirectorLocal::FullKey(K));
+						for (const FString& K : R.Lines)
+						{
+							LyudText::WarmVoice(this, QuestDirectorLocal::FullKey(K));
+						}
 					}
 				}
 			}
+		}
+		else
+		{
+			bListenersWarm = false;
 		}
 	}
 	TickPickups(PC, bSlow);
@@ -770,6 +781,8 @@ void ULyudQuestDirector::TickSpeech()
 			S.Voice = UGameplayStatics::SpawnSound2D(this, Sound);
 			// warmed ahead of the scene: the sound component holds it from here
 			LyudText::CoolVoice(this, Key);
+			// (a listener's line may be the one let go: they are warmed again at the next slow tick while he is a bird)
+			bListenersWarm = false;
 			ULyudBodyAnimInstance::SpeakLine(Mesh, Key);
 			Seconds = FMath::Max(Sound->GetDuration(), 1.f) + 0.45f;
 		}

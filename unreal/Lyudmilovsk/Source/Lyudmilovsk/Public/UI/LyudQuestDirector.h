@@ -147,5 +147,9 @@ private:
 	/** E is the talk's while the hero faces somebody or is talking. */
 	TWeakObjectPtr<class ANpcTalkDirector> TalkDirector;
 	float SlowTimer = 0.f;
+	/** The listeners' lines are warmed (the hero is a bird), in this language: done again only when that changes or a line
+	 *  was said. */
+	bool bListenersWarm = false;
+	FString ListenersWarmLanguage;
 	FDelegateHandle CallHandle;
 };
