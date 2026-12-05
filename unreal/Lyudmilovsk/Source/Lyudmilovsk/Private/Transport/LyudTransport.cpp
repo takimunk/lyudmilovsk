@@ -13,6 +13,7 @@
 #include "Weather/LyudWeather.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/WidgetComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
@@ -48,6 +49,16 @@ static TAutoConsoleVariable<int32> CVarTransport(TEXT("lyud.Transport"), 1,
 	TEXT("The cable-car metro (ULyudTransportSubsystem): 1 on in Lvl_Scene01, 0 off; 2 also in any other game level (tests)."));
 static TAutoConsoleVariable<float> CVarTransportSpeedup(TEXT("lyud.Transport.Speedup"), 1.f,
 	TEXT("Runs the cable car's simulation this many times faster (tests)."));
+static TAutoConsoleVariable<float> CVarTransportCabinLodDistance(TEXT("lyud.Transport.CabinLodDistance"), 0.f,
+	TEXT("Cable-car cabins farther than this from the viewer (metres) are put in their place 15 times a second instead of ")
+	TEXT("every frame (their run itself stays exact: it is the timetable's). 0 = every frame at any distance while seen. ")
+	TEXT("A cabin not drawn lately is placed 10 times a second at any setting."),
+	ECVF_Scalability);
+static TAutoConsoleVariable<float> CVarTransportLightDistance(TEXT("lyud.Transport.LightDistance"), 0.f,
+	TEXT("The stations' own lamps (towers, decks, rooms, lobby pieces: shadowless point lights of 3-16 m) are not drawn ")
+	TEXT("farther than this from the viewer (metres), fading out over the last fifth. 0 = at any distance. The lighthouse ")
+	TEXT("beams and the halls' lamps (lit only near already) are not touched."),
+	ECVF_Scalability);
 
 namespace
 {
@@ -982,6 +993,11 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		}
 	}
 	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
+	if (CabinSince.Num() != Cabins.Num())
+	{
+		CabinSince.Init(-1.f, Cabins.Num());     // never placed yet: all placed on the first frame, turned straight to their way
+	}
+	const float CabinLodDist = CVarTransportCabinLodDistance.GetValueOnGameThread() * 100.f;
 	for (int32 I = 0; I < Cabins.Num() && I < SimNum(Net->Cabins); I++)
 	{
 		ALyudCabin* A = Cabins[I];
@@ -990,6 +1006,35 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		{
 			continue;
 		}
+		// a cabin nobody sees (not drawn in the last 0.3 s) or far away (lyud.Transport.CabinLodDistance) is put in its
+		// place a few times a second, not every frame: its place comes from the network's run, which is stepped above
+		// every frame all the same, so nothing drifts. The player's cabin and the ones within 60 m: always every frame.
+		float& Since = CabinSince[I];
+		const bool bFirstPlace = Since < 0.f;
+		Since = bFirstPlace ? 0.f : Since + DeltaTime;
+		if (I != RidingCabin && !bFirstPlace)
+		{
+			const float WasDist = FVector::Dist(A->GetActorLocation(), View);
+			if (WasDist > 6000.f)
+			{
+				float Every = 0.f;
+				if (!A->WasRecentlyRendered(0.3f))
+				{
+					Every = 0.1f;
+				}
+				else if (CabinLodDist > 0.f && WasDist > CabinLodDist)
+				{
+					Every = 1.f / 15.f;
+				}
+				if (Since < Every)
+				{
+					continue;
+				}
+			}
+		}
+		// the time since it was last placed (its yaw turns by it)
+		const float CabinDt = FMath::Min(Since, 0.25f);
+		Since = 0.f;
 		if (C.State == LT::ECabinState::Depot)
 		{
 			// parked in a row on the depot's storage rail
@@ -1009,7 +1054,7 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 			LT::V3 D;
 			const LT::V3 P = Net->CabinAt(I, &D);
 			const FTransform Before = A->GetActorTransform();
-			A->Drive(MapToWorld(P.X, P.Y, P.Z), FVector(D.X, D.Y, D.Z), C.Door, DeltaTime,
+			A->Drive(MapToWorld(P.X, P.Y, P.Z), FVector(D.X, D.Y, D.Z), C.Door, CabinDt,
 				FMath::RadiansToDegrees(C.Pitch), FMath::RadiansToDegrees(C.Roll));
 			// the player aboard goes with it (unless the character's own moving base already carries them)
 			if (I == RidingCabin)
@@ -1068,6 +1113,22 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 	KeepSeated();
 	if (Cableway)
 	{
+		// the stations' lamps' draw distance, when the graphics level changes it (all of them are made in Build)
+		const float LightDist = FMath::Max(0.f, CVarTransportLightDistance.GetValueOnGameThread()) * 100.f;
+		if (LightDist != LightDistApplied)
+		{
+			LightDistApplied = LightDist;
+			TInlineComponentArray<UPointLightComponent*> Lamps(Cableway.Get());
+			for (UPointLightComponent* L : Lamps)
+			{
+				if (L && !L->IsA<USpotLightComponent>())
+				{
+					L->MaxDrawDistance = LightDist;
+					L->MaxDistanceFadeRange = LightDist * 0.2f;
+					L->MarkRenderStateDirty();
+				}
+			}
+		}
 		Cableway->UpdateBoards(*Net, View, DeltaTime);
 		Cableway->UpdateRopes(*Net, View);
 	}
