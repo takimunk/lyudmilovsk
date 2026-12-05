@@ -189,5 +189,7 @@ private:
 	/** A shadow change waits for a frame with room for it (the forest ticks every frame until then). */
 	bool bShadowWaiting = false;
 	double LastShadowCheckTime = -1.0;
+	/** When the last tick ran the bakes and the live plants (a tick that only waits for a shadow change skips them). */
+	double LastBeatTime = -1.0;
 	FVector LastShadowCheckCamera = FVector::ZeroVector;
 };

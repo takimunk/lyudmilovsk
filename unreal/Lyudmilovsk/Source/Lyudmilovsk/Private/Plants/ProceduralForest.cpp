@@ -616,14 +616,26 @@ void AProceduralForest::Tick(float DeltaSeconds)
 	const UWorld* World = GetWorld();
 	if (!World || !World->IsGameWorld()) return;
 	// waiting for its frame to take a new graphics level: only that, every frame, until its turn
+	const bool bWasShadowWaiting = bShadowWaiting;
 	if (ApplyQuality(false)) return;
-	SyncBakes(CurrentDay());
+	// a forest whose shadow change waits for a frame with room ticks every frame for it alone: its bakes and live plants
+	// keep the quarter-second beat (a forest near the camera walks all its trees in UpdateLive)
+	const double Now = World->GetTimeSeconds();
+	const bool bBeat = !bWasShadowWaiting || LastBeatTime < 0.0 || Now - LastBeatTime >= ForestTickSeconds;
+	if (bBeat)
+	{
+		LastBeatTime = Now;
+		SyncBakes(CurrentDay());
+	}
 	const APlayerController* PC = World->GetFirstPlayerController();
 	if (PC && PC->PlayerCameraManager && !Trees.IsEmpty())
 	{
 		const FVector Camera = PC->PlayerCameraManager->GetCameraLocation();
 		UpdateShadowDistance(Camera);
-		UpdateLive(Camera);
+		if (bBeat)
+		{
+			UpdateLive(Camera);
+		}
 	}
 	else
 	{
