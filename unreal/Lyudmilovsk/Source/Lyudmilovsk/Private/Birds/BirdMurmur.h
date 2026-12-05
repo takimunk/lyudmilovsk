@@ -92,7 +92,12 @@ namespace LyudBirds
 		bool bFormed = false;
 
 		// spatial hash of the flock, rebuilt each step
-		std::vector<int> BucketStart, Fill, Sorted, CellOf;
+		// Each bucket's run of sorted slots [S, E); empty buckets hold an empty run. Runs are laid out in the order their
+		// buckets are first met, and only the buckets used last time are cleared, so a rebuild costs the flock's size
+		// rather than a pass over every bucket of the table.
+		struct FSpan { int S = 0, E = 0; };
+		std::vector<FSpan> Span;
+		std::vector<int> Used, Sorted, CellOf;
 		std::vector<float> SX, SY, SZ;
 		// The box around the birds actually in each bucket (low xyz, high xyz), so that the nearest-neighbour search can
 		// skip a bucket none of whose birds could make the list without reading them one by one. Kept at the bucket's first

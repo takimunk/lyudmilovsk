@@ -59,8 +59,8 @@ namespace LyudBirds
 			RoostR = std::max(RoostR, (W.Sites[I].Center() - RoostC).Len2D() + W.Sites[I].Radius);
 		}
 		Goal = C = RoostC + V3(0.f, 0.f, 45.f);
-		BucketStart.assign(HSize + 1, 0);
-		Fill.assign(HSize + 1, 0);
+		Span.assign(HSize, FSpan());
+		Used.clear();
 	}
 
 	bool FMurmuration::IsRoostSite(int Site) const
@@ -279,7 +279,11 @@ namespace LyudBirds
 	void FMurmuration::BuildGrid(const FWorld& W)
 	{
 		const int N = (int)M.size();
-		std::fill(BucketStart.begin(), BucketStart.end(), 0);
+		for (int Hh : Used)
+		{
+			Span[Hh] = FSpan();
+		}
+		Used.clear();
 		CellOf.resize(N);
 		Sorted.resize(N);
 		SX.resize(N);
@@ -288,30 +292,38 @@ namespace LyudBirds
 		Box.resize(N * 6);
 		Seen.assign(N, 0u);
 		Query = 0;
+		// count each bucket's birds (in E for now), then give the buckets their runs, then fill them in bird order, so
+		// the birds of a bucket keep their order and the search meets them as before
 		for (int I = 0; I < N; I++)
 		{
 			const V3& P = W.Birds[M[I].Id].Pos;
 			const uint32_t Hh = Hash((int)std::floor(P.X / Cell), (int)std::floor(P.Y / Cell), (int)std::floor(P.Z / Cell));
 			CellOf[I] = (int)Hh;
-			BucketStart[Hh + 1]++;
+			if (Span[Hh].E++ == 0)
+			{
+				Used.push_back((int)Hh);
+			}
 		}
-		for (int Hh = 0; Hh < HSize; Hh++)
+		int Run = 0;
+		for (int Hh : Used)
 		{
-			BucketStart[Hh + 1] += BucketStart[Hh];
+			const int Count = Span[Hh].E;
+			Span[Hh].S = Span[Hh].E = Run;
+			Run += Count;
 		}
-		std::copy(BucketStart.begin(), BucketStart.end(), Fill.begin());
 		for (int I = 0; I < N; I++)
 		{
-			const int O = Fill[CellOf[I]]++;
+			FSpan& Sp = Span[CellOf[I]];
+			const int O = Sp.E++;
 			const V3& P = W.Birds[M[I].Id].Pos;
 			Sorted[O] = I;
 			SX[O] = P.X;
 			SY[O] = P.Y;
 			SZ[O] = P.Z;
 			// the first bird into a bucket starts its box, so the boxes never need clearing between steps
-			float* Lo = &Box[BucketStart[CellOf[I]] * 6];
+			float* Lo = &Box[Sp.S * 6];
 			float* Hi = Lo + 3;
-			if (O == BucketStart[CellOf[I]])
+			if (O == Sp.S)
 			{
 				Lo[0] = Hi[0] = P.X;
 				Lo[1] = Hi[1] = P.Y;
@@ -353,7 +365,7 @@ namespace LyudBirds
 					for (int DZ = -R; DZ <= R; DZ += Step)
 					{
 						const uint32_t Hh = Hash(Cx + DX, Cy + DY, Cz + DZ);
-						const int S0 = BucketStart[Hh], S1 = BucketStart[Hh + 1];
+						const int S0 = Span[Hh].S, S1 = Span[Hh].E;
 						// A bucket this search has read already (another cell hashed into it) is passed over: each of its
 						// birds then is either listed, or was turned away for being out of range or no nearer than the
 						// k-th, and that k-th distance only shrinks, or was listed and pushed out by nearer ones, which
