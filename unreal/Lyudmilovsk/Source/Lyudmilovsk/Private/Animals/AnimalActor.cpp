@@ -670,7 +670,9 @@ void AAnimalActor::UpdateClip(float BlendTime)
 			}
 		}
 		// (the old floor of 0.35 slid the feet below a third of the stride speed: 20 cm/s for a cat, 43 for a big dog)
-		Rate = FMath::Clamp(Rate, bReal ? 0.05f : 0.35f, 2.2f);
+		// (and the old ceiling of 2.2 slid a kitten's feet in a flat-out flight: 6.4 m/s on a body of 0.6, 2.6 times the
+		// run's stride speed; a grown animal's sprint stays under 1.9)
+		Rate = FMath::Clamp(Rate, bReal ? 0.05f : 0.35f, bReal ? 2.7f : 2.2f);
 	}
 	else
 	{
