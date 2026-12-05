@@ -574,6 +574,8 @@ void ANpcBody::DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVect
 		Anim->SetGesture(FLyudGesturePose());
 	}
 	PlaceMannerProp(false);
+	PlacePoseProp(0);      // nor the book or spoon of a pose the life left them in (a clock jump off a bench onto the bike)
+	ReachUntil = -1.f;
 	const bool bOnIt = Ride.Act == ELyudBikeAct::Ride || Ride.Act == ELyudBikeAct::Mount || Ride.Act == ELyudBikeAct::Dismount;
 	if (bOnIt)
 	{
