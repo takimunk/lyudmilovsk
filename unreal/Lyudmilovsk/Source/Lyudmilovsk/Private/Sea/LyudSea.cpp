@@ -326,14 +326,14 @@ void ALyudSea::EnsureMaterial()
 	}
 	// called every tick: the same instance on the surface with the same tables and coast sets nothing (five parameter
 	// names hashed and looked up a frame before); the tide and the clock are the tick's own
-	UTexture* const Depth = DepthTex && bDepthUploaded ? DepthTex.Get() : nullptr;
+	UTexture* const DepthMap = DepthTex && bDepthUploaded ? DepthTex.Get() : nullptr;
 	FMaterialSent& Sent = MaterialSent;
-	if (Sent.MID.Get() != SeaMID.Get() || Surface->GetMaterial(0) != SeaMID.Get() || Sent.WaveTable != WaveTable.Get() || Sent.Depth != Depth
+	if (Sent.MID.Get() != SeaMID.Get() || Surface->GetMaterial(0) != SeaMID.Get() || Sent.WaveTable != WaveTable.Get() || Sent.Depth != DepthMap
 		|| Sent.LandSideX != LandSideX || Sent.OpenSeaDepthM != OpenSeaDepthM)
 	{
 		Sent.MID = SeaMID.Get();
 		Sent.WaveTable = WaveTable.Get();
-		Sent.Depth = Depth;
+		Sent.Depth = DepthMap;
 		Sent.LandSideX = LandSideX;
 		Sent.OpenSeaDepthM = OpenSeaDepthM;
 		Surface->SetMaterial(0, SeaMID);
@@ -341,9 +341,9 @@ void ALyudSea::EnsureMaterial()
 		{
 			SeaMID->SetTextureParameterValue(LyudSeaNames().WaveTable, WaveTable);
 		}
-		if (Depth)
+		if (DepthMap)
 		{
-			SeaMID->SetTextureParameterValue(LyudSeaNames().DepthMap, Depth);
+			SeaMID->SetTextureParameterValue(LyudSeaNames().DepthMap, DepthMap);
 		}
 		SeaMID->SetScalarParameterValue(LyudSeaNames().LandSideX, LandSideX * 0.01f);
 		SeaMID->SetScalarParameterValue(LyudSeaNames().OpenSeaDepth, OpenSeaDepthM);
