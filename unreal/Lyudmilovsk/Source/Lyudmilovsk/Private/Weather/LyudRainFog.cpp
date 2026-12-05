@@ -1,4 +1,5 @@
 #include "Weather/LyudRainFog.h"
+#include "LyudMath.h"
 #include "LyudPlayer.h"
 
 #include "Components/DecalComponent.h"
@@ -49,13 +50,7 @@ namespace
 		return FMath::SmoothStep(FMath::Min(A, B), FMath::Max(A, B), X) * (A <= B ? 1.f : -1.f) + (A <= B ? 0.f : 1.f);
 	}
 
-	uint32 Hash(uint32 X)
-	{
-		X ^= X >> 16; X *= 0x7feb352dU; X ^= X >> 15; X *= 0x846ca68bU; X ^= X >> 16;
-		return X;
-	}
-
-	float Rand01(uint32 I, uint32 Salt) { return float(Hash(I * 4u + Salt) & 0xFFFFFF) / float(0x1000000); }
+	float Rand01(uint32 I, uint32 Salt) { return float(LyudMath::Hash32(I * 4u + Salt) & 0xFFFFFF) / float(0x1000000); }
 
 	/** Quads that the vertex shader places: UV0 = corner, UV1 and UV2 = four random numbers per quad. */
 	UStaticMesh* BuildQuads(UObject* Outer, FName Name, int32 Count, float Spread, uint32 Seed)

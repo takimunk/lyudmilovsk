@@ -1,4 +1,5 @@
 #include "Garden/LyudGarden.h"
+#include "LyudMath.h"
 #include "LyudStr.h"
 
 #include "GardenModel.h"
@@ -67,19 +68,13 @@ namespace LyudGardenImpl
 	constexpr float AdviceEvery = 70.f;
 	constexpr int32 PageSize = 9;
 
-	int32 DaysOf(const FDateTime& T) { return (int32)((T.GetDate() - FDateTime(1970, 1, 1)).GetTotalDays()); }
 	FVector V3(const LyudJson::FValue& V) { return FVector(V[(size_t)0].F(), V[(size_t)1].F(), V[(size_t)2].F()); }
-	uint32 Hash(uint32 X)
-	{
-		X ^= X >> 16; X *= 0x7feb352dU; X ^= X >> 15; X *= 0x846ca68bU; X ^= X >> 16;
-		return X;
-	}
 	/** A line key with a number 1..N, not the one said last time when it can help it. */
 	FString Pick(const FString& Base, int32 N, const FString& Last, uint32 Seed)
 	{
 		for (int32 Try = 0; Try < 4; ++Try)
 		{
-			const FString K = FString::Printf(TEXT("%s.%d"), *Base, (int32)(Hash(Seed + Try * 7919u) % (uint32)FMath::Max(1, N)) + 1);
+			const FString K = FString::Printf(TEXT("%s.%d"), *Base, (int32)(LyudMath::Hash32(Seed + Try * 7919u) % (uint32)FMath::Max(1, N)) + 1);
 			if (K != Last)
 			{
 				return K;
@@ -347,7 +342,7 @@ double ULyudGarden::NowHours() const
 
 int32 ULyudGarden::Today() const
 {
-	return DaysOf(UGameCalendar::NowIn(GetWorld()));
+	return LyudMath::DaysOf(UGameCalendar::NowIn(GetWorld()));
 }
 
 void ULyudGarden::StepModel()
@@ -1571,7 +1566,7 @@ void ULyudGarden::Advise()
 		{
 			for (int32 I = 0; I < (int32)Model->Bed.Cells.size(); ++I)
 			{
-				if (Model->Need(I, Coldest, Hottest) == N && (Hash(Seed) % 3u) != 0u)
+				if (Model->Need(I, Coldest, Hottest) == N && (LyudMath::Hash32(Seed) % 3u) != 0u)
 				{
 					NeighbourSay(Pick(FString(TEXT("line.garden.need.")) + LyudStr::Str(LyudGarden::NeedWord(N)), 2, LastAdvice, Seed));
 					return;
@@ -1605,7 +1600,7 @@ void ULyudGarden::TickContest()
 		return;
 	}
 	// the jury tastes: the better the strawberries were kept, the likelier a place (the honey seller has her own opinions)
-	const float Roll = (float)(Hash((uint32)ContestDay * 2654435761u) % 1000u) / 1000.f;
+	const float Roll = (float)(LyudMath::Hash32((uint32)ContestDay * 2654435761u) % 1000u) / 1000.f;
 	int32 Place = 0;
 	if (ContestQuality >= 3)
 	{
@@ -1654,12 +1649,12 @@ void ULyudGarden::OnFriendGreeted(int32 PersonId, int32 Level)
 	const int32 Day = Today();
 	const int32* Last = SeedsGiven.Find(Info.Key);
 	// a friend gives a packet now and then: at most once a week each, on about one greeting in three
-	if ((Last && Day - *Last < 7) || Hash((uint32)Day * 7919u + (uint32)PersonId) % 3u != 0u)
+	if ((Last && Day - *Last < 7) || LyudMath::Hash32((uint32)Day * 7919u + (uint32)PersonId) % 3u != 0u)
 	{
 		return;
 	}
 	SeedsGiven.Add(Info.Key, Day);
-	const FName Item(Seeds[Hash((uint32)PersonId + (uint32)Day) % UE_ARRAY_COUNT(Seeds)]);
+	const FName Item(Seeds[LyudMath::Hash32((uint32)PersonId + (uint32)Day) % UE_ARRAY_COUNT(Seeds)]);
 	if (ULyudInventory* Inv = ULyudInventory::Get(this))
 	{
 		Inv->Add(Item);

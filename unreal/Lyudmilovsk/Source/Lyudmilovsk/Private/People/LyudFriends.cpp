@@ -1,4 +1,5 @@
 #include "People/LyudFriends.h"
+#include "LyudMath.h"
 #include "LyudStr.h"
 
 #include "Friends.h"
@@ -60,11 +61,6 @@ namespace LyudFriendsImpl
 	constexpr double VisitNear = 1000.0;
 	constexpr int32 PageSize = 9;
 
-	/** Days since 1970-01-01 (the letters' calendar: the same numbers). */
-	int32 DaysOf(const FDateTime& T)
-	{
-		return (int32)((T.GetDate() - FDateTime(1970, 1, 1)).GetTotalDays());
-	}
 }
 
 using namespace LyudFriendsImpl;
@@ -183,7 +179,7 @@ int32 ULyudFriends::Today(float* Hour, int32* Weekday) const
 	{
 		*Weekday = ((int32)N.GetDayOfWeek() + 7) % 7;     // EDayOfWeek: Monday = 0
 	}
-	return DaysOf(N);
+	return LyudMath::DaysOf(N);
 }
 
 FString ULyudFriends::KeyOf(int32 PersonId) const

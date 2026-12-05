@@ -1,4 +1,5 @@
 #include "UI/LyudDayLog.h"
+#include "LyudMath.h"
 #include "LyudStr.h"
 
 #include "DayLog.h"
@@ -17,12 +18,6 @@ DEFINE_LOG_CATEGORY_STATIC(LogLyudDayLog, Log, All);
 
 namespace LyudDayLogImpl
 {
-
-	/** Days since 1970-01-01 (the same numbers as the letters' and friends' calendars). */
-	int32 DaysOf(const FDateTime& T)
-	{
-		return (int32)((T.GetDate() - FDateTime(1970, 1, 1)).GetTotalDays());
-	}
 
 	FDateTime DateOf(int32 Days)
 	{
@@ -173,7 +168,7 @@ bool ULyudDayLog::Tick(float)
 	Sky.bRainbow = S.Rainbow > 0.3f;
 	Sky.bAurora = S.Aurora > 0.3f;
 	const FDateTime T = Now();
-	Model->Sample(LyudDayLogImpl::DaysOf(T), T.GetHour(), Sky);
+	Model->Sample(LyudMath::DaysOf(T), T.GetHour(), Sky);
 	return true;
 }
 
@@ -181,7 +176,7 @@ void ULyudDayLog::Note(FName Event, const FString& Target, int32 N)
 {
 	if (bLoaded)
 	{
-		Model->Note(LyudDayLogImpl::DaysOf(Now()), LyudStr::Std(Event.ToString()), LyudStr::Std(Target), N);
+		Model->Note(LyudMath::DaysOf(Now()), LyudStr::Std(Event.ToString()), LyudStr::Std(Target), N);
 	}
 }
 
@@ -193,7 +188,7 @@ void ULyudDayLog::Entries(TArray<FEntry>& Out) const
 		return;
 	}
 	const FDateTime T = Now();
-	const int32 Today = LyudDayLogImpl::DaysOf(T);
+	const int32 Today = LyudMath::DaysOf(T);
 	for (const LyudDayLog::FEntry& E : Model->Write(Today, T.GetHour()))
 	{
 		FEntry& O = Out.AddDefaulted_GetRef();
@@ -236,7 +231,7 @@ void ULyudDayLog::Fill(int32 Days)
 		{ "kite_flown", "" }, { "bird", "" }, { "film_watched", "chomon_hotel" }, { "talk", "belov_misha" }, { "eat", "apple" } };
 	static const ELyudPrecipType Skies[] = { ELyudPrecipType::None, ELyudPrecipType::None, ELyudPrecipType::Drizzle, ELyudPrecipType::Rain,
 		ELyudPrecipType::Snow, ELyudPrecipType::Thunderstorm };
-	const int32 Today = LyudDayLogImpl::DaysOf(Now());
+	const int32 Today = LyudMath::DaysOf(Now());
 	FRandomStream R(Today);
 	for (int32 D = Today - Days; D < Today; ++D)
 	{

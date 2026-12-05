@@ -1,4 +1,5 @@
 #include "Sky/LyudSunGlare.h"
+#include "LyudMath.h"
 
 #include "Audio/LyudSoundscape.h"
 #include "Brushes/SlateColorBrush.h"
@@ -79,18 +80,12 @@ namespace
 	constexpr float BlinkClose = 0.07f, BlinkShut = 0.06f, BlinkOpen = 0.16f;
 	constexpr float FlinchSeconds = 0.4f, FlinchDeg = -1.6f;
 
-	float Smooth(float A, float B, float X)
-	{
-		const float T = FMath::Clamp((X - A) / (B - A), 0.f, 1.f);
-		return T * T * (3.f - 2.f * T);
-	}
-
 	/** The air's transmittance toward an altitude (deg): ALyudSky's AirTransmittance (sky_hlsl.py TRANS_HLSL). */
 	FLinearColor Air(float AltDeg)
 	{
 		const float H = FMath::Max(AltDeg, 0.f);
 		const float Am = 1.f / (FMath::Sin(FMath::DegreesToRadians(H)) + 0.50572f * FMath::Pow(H + 6.07995f, -1.6364f));
-		const float Sink = Smooth(-6.f, 0.5f, AltDeg);
+		const float Sink = LyudMath::SmoothRange(-6.f, 0.5f, AltDeg);
 		return FLinearColor(FMath::Exp(-0.07f * (Am - 1.f)) * Sink, FMath::Exp(-0.14f * (Am - 1.f)) * Sink, FMath::Exp(-0.30f * (Am - 1.f)) * Sink);
 	}
 
@@ -292,9 +287,9 @@ void ULyudSunGlare::MakeTextures()
 	auto LidPixel = [](float U, float V)
 	{
 		const float Edge = LidEdge(U);
-		const float A = 1.f - Smooth(Edge - 0.05f, Edge, V);
+		const float A = 1.f - LyudMath::SmoothRange(Edge - 0.05f, Edge, V);
 		// a darker band of lashes just above the edge
-		const float Lash = 1.f - 0.35f * Smooth(Edge - 0.12f, Edge - 0.04f, V) * (1.f - Smooth(Edge - 0.04f, Edge, V));
+		const float Lash = 1.f - 0.35f * LyudMath::SmoothRange(Edge - 0.12f, Edge - 0.04f, V) * (1.f - LyudMath::SmoothRange(Edge - 0.04f, Edge, V));
 		const float C = A * Lash;
 		return FLinearColor(C, C, C, A);
 	};
@@ -305,7 +300,7 @@ void ULyudSunGlare::MakeTextures()
 	{
 		const float R = FMath::Sqrt(FMath::Square(2.f * U - 1.f) + FMath::Square(2.f * V - 1.f));
 		const float I = (0.55f * FMath::Exp(-R * R / 0.015f) + 0.3f / (1.f + FMath::Square(R / 0.1f)) + 0.08f / (1.f + FMath::Square(R / 0.35f)))
-			* (1.f - Smooth(0.6f, 1.f, R));
+			* (1.f - LyudMath::SmoothRange(0.6f, 1.f, R));
 		const float L = FMath::Min(I, 1.f);
 		return FLinearColor(L, L, L, 0.f);
 	});
@@ -356,9 +351,9 @@ void ULyudSunGlare::Tick(float DeltaTime)
 
 	ALyudSky* S = Sky.Get();
 	const float Alt = S->SunAltitude();
-	const float AltShape = S->IsSpaceView() ? 1.f : FMath::Lerp(FMath::Clamp(CVarHorizonGain.GetValueOnGameThread(), 0.f, 1.f), 1.f, Smooth(3.f, 20.f, Alt));
-	const float LowDisk = S->IsSpaceView() ? 1.f : FMath::Lerp(FMath::Clamp(CVarHorizonDisk.GetValueOnGameThread(), 0.05f, 1.f), 1.f, Smooth(1.f, 15.f, Alt));
-	const float Fresh = 1.f - Smooth(0.f, 1.f, Adapt);
+	const float AltShape = S->IsSpaceView() ? 1.f : FMath::Lerp(FMath::Clamp(CVarHorizonGain.GetValueOnGameThread(), 0.f, 1.f), 1.f, LyudMath::SmoothRange(3.f, 20.f, Alt));
+	const float LowDisk = S->IsSpaceView() ? 1.f : FMath::Lerp(FMath::Clamp(CVarHorizonDisk.GetValueOnGameThread(), 0.05f, 1.f), 1.f, LyudMath::SmoothRange(1.f, 15.f, Alt));
+	const float Fresh = 1.f - LyudMath::SmoothRange(0.f, 1.f, Adapt);
 	const float Gain = LowDisk * (1.f + (FMath::Max(CVarGain.GetValueOnGameThread(), 1.f) - 1.f) * AltShape * Fresh);
 	const float BloomK = 1.f + (FMath::Max(CVarBloom.GetValueOnGameThread(), 1.f) - 1.f) * Fresh * FMath::Clamp(InEye * 1.5f, 0.f, 1.f);
 	S->SetGlare(Gain, BloomK);
@@ -372,7 +367,7 @@ void ULyudSunGlare::Tick(float DeltaTime)
 	Paint.Lids = Lids;
 	Paint.Flash = Flash;
 	// the lids are dark; shut, facing a bright sun, the light through them is red
-	const float Through = FMath::Clamp(InEye * (0.3f + 0.7f * Fresh) + Flash, 0.f, 1.f) * Smooth(0.8f, 1.f, Lids);
+	const float Through = FMath::Clamp(InEye * (0.3f + 0.7f * Fresh) + Flash, 0.f, 1.f) * LyudMath::SmoothRange(0.8f, 1.f, Lids);
 	Paint.LidTint = FLinearColor(0.012f + 0.1f * Through, 0.006f + 0.012f * Through, 0.005f + 0.005f * Through, 1.f);
 	Paint.bRetina = bRetinaLive;
 	Paint.Wobble = FVector2f(0.0018f * FMath::Sin(Time * 1.7f) + 0.0007f * FMath::Sin(Time * 4.1f), 0.0014f * FMath::Cos(Time * 1.3f)) * FMath::Clamp(MaxBleach * 2.f, 0.f, 1.f);
@@ -431,7 +426,7 @@ bool ULyudSunGlare::Look(float DeltaTime)
 		Edge = Out;
 	}
 	bSunOnScreen = Edge < 0.f;
-	const float OnScreen = Fwd > 0.05f ? 1.f - Smooth(-0.02f, 0.2f, Edge) : 0.f;
+	const float OnScreen = Fwd > 0.05f ? 1.f - LyudMath::SmoothRange(-0.02f, 0.2f, Edge) : 0.f;
 
 	// what the land, the trees, the buildings let through: a few traces a few times a second, only near the view
 	if (OnScreen > 0.f || GazeDeg < 70.f)
@@ -471,9 +466,9 @@ bool ULyudSunGlare::Look(float DeltaTime)
 	const float Weather = S->IsSpaceView() ? 1.f : S->GetOvercastSunScale() * FMath::Pow(S->GetSunHazeThrough(), 0.6f);
 	Bright = FMath::Clamp(FMath::Pow(TrY, 0.6f) * Weather, 0.f, 1.f);
 	InEye = Bright * Visible * OnScreen;
-	InGaze = InEye * (1.f - Smooth(RadDeg * 0.6f, RadDeg + 14.f, GazeDeg));
+	InGaze = InEye * (1.f - LyudMath::SmoothRange(RadDeg * 0.6f, RadDeg + 14.f, GazeDeg));
 	// its colour as the eye takes it: the red dwarf's (1, .26, .055) through the air, blown toward white when bright
-	const float Gain = FMath::Max(CVarGain.GetValueOnGameThread(), 1.f) * (1.f - Smooth(0.f, 1.f, Adapt)) + Smooth(0.f, 1.f, Adapt);
+	const float Gain = FMath::Max(CVarGain.GetValueOnGameThread(), 1.f) * (1.f - LyudMath::SmoothRange(0.f, 1.f, Adapt)) + LyudMath::SmoothRange(0.f, 1.f, Adapt);
 	FLinearColor C = FLinearColor(1.f * Tr.R, 0.26f * Tr.G, 0.055f * Tr.B) * (Gain * 3.f / FMath::Max(TrY, 0.05f) * FMath::Pow(TrY, 0.6f));
 	if (const ULyudSunset* Sunset = ULyudSunset::Get(this); Sunset && !S->IsSpaceView())
 	{
@@ -552,7 +547,7 @@ void ULyudSunGlare::UpdateEye(float Dt)
 		Flash = FMath::Max(Flash - Dt * 0.25f, 0.f);
 	}
 	// squinting into the light: more the longer it lasts, gone as the eye adapts
-	const float Want = bBlinks ? FMath::Max3(Smooth(0.5f, StareSec, Stare) * Smooth(0.1f, 0.4f, InGaze) * (1.f - Adapt), 0.35f * Smooth(0.3f, 0.9f, InGaze) * (1.f - Adapt), 0.75f * FMath::Min(Flash, 1.f)) : 0.f;
+	const float Want = bBlinks ? FMath::Max3(LyudMath::SmoothRange(0.5f, StareSec, Stare) * LyudMath::SmoothRange(0.1f, 0.4f, InGaze) * (1.f - Adapt), 0.35f * LyudMath::SmoothRange(0.3f, 0.9f, InGaze) * (1.f - Adapt), 0.75f * FMath::Min(Flash, 1.f)) : 0.f;
 	Squint = FMath::FInterpTo(Squint, Want, Dt, 5.f);
 	float Blink = 0.f;
 	if (BlinkT >= 0.f)
@@ -650,7 +645,7 @@ void ULyudSunGlare::UpdateRetina(float Dt)
 			const int32 K = J * GW + I;
 			const float U = (I + 0.5f) / GW;
 			const float D = FMath::Sqrt(FMath::Square(U - SunUV.X) + FMath::Square((V - SunUV.Y) / Aspect)) / R;
-			const float Disk = Expo > 0.f ? 1.f - Smooth(0.6f, 1.25f, D) : 0.f;
+			const float Disk = Expo > 0.f ? 1.f - LyudMath::SmoothRange(0.6f, 1.25f, D) : 0.f;
 			const float E = Expo * Disk;
 			float& F = Fast[K];
 			float& B = Bleach[K];
@@ -672,12 +667,12 @@ void ULyudSunGlare::UpdateRetina(float Dt)
 			MB = FMath::Max(MB, B);
 			MF = FMath::Max(MF, F);
 			// nothing over the star itself where it shines now (unless the lids are over it)
-			const float Here = (1.f - Smooth(1.05f, 1.5f, D)) * Visible * (1.f - Lids) * (Expo > 0.f ? 1.f : 0.f);
+			const float Here = (1.f - LyudMath::SmoothRange(1.05f, 1.5f, D)) * Visible * (1.f - Lids) * (Expo > 0.f ? 1.f : 0.f);
 			const float Pos = FMath::Max(F - E, 0.f) * (1.f - Here) * KAfter;
 			const float Neg = B * (1.f - Here) * (1.f - FMath::Min(Pos * 1.5f, 1.f)) * KAfter;
 			// the bleached spot shows dark in the complementary colours: violet in the middle, green-teal round it
 			const float A = FMath::Clamp(Neg * 0.85f, 0.f, 0.62f);
-			const float Mid = Smooth(0.12f, 0.55f, B);
+			const float Mid = LyudMath::SmoothRange(0.12f, 0.55f, B);
 			const FLinearColor Comp = FMath::Lerp(FLinearColor(0.05f, 0.2f, 0.13f), FLinearColor(0.16f, 0.07f, 0.26f), Mid);
 			const FLinearColor C = Comp * A + Tint * FMath::Min(Pos * 0.9f, 1.f);
 			FColor P = FLinearColor(FMath::Min(C.R, 1.f), FMath::Min(C.G, 1.f), FMath::Min(C.B, 1.f), 1.f).ToFColor(true);
