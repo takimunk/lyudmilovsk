@@ -1157,6 +1157,18 @@ void ULyudFriends::ShowGift()
 		LyudText::Get(TEXT("friends.gift.keys")));
 }
 
+/** The one given a gift puts a hand out for it, toward the hero's hands (it left his bag with their hands at their sides). */
+static void ReachForGift(const UObject* Ctx, int32 PersonId)
+{
+	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(Ctx);
+	ANpcBody* Body = Life && PersonId >= 0 ? Cast<ANpcBody>(Life->GetShownBody(PersonId)) : nullptr;
+	const APawn* Hero = UGameplayStatics::GetPlayerPawn(Ctx, 0);
+	if (Body && Hero)
+	{
+		Body->ReachToward(Hero->GetActorLocation(), 1.1f);
+	}
+}
+
 void ULyudFriends::GiveChosen(int32 Entry)
 {
 	if (!GiftItems.IsValidIndex(Entry))
@@ -1187,6 +1199,10 @@ void ULyudFriends::GiveChosen(int32 Entry)
 		Quests->Notify(this, TEXT("do"), TEXT("friends_gift"));
 	}
 	const EMode Back = GiftReturn;
+	if (!bAgain)
+	{
+		ReachForGift(this, Back == EMode::Tea ? TeaPerson : (Back == EMode::Talk ? TalkPerson : GiftPerson));
+	}
 	if (Back == EMode::Tea)
 	{
 		// at the table: the host's words on the page

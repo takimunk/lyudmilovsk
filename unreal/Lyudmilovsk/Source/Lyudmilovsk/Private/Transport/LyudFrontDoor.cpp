@@ -261,11 +261,18 @@ bool ULyudFrontDoor::BuyUsual(const FString& Counter, FName Item, int32 Price, A
 		FVector Where;
 		const UWorld* World = GetWorld();
 		const AHeroCharacter* Hero = World ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;
-		if (!(Service && Service->HandoverPointFrom(ServerBody, 0, Where)) && Hero)
+		if (Service && Service->HandoverPointFrom(ServerBody, 0, Where))
 		{
-			Where = Hero->EyeLocation() + FRotator(0.f, Hero->GetActorRotation().Yaw, 0.f).RotateVector(FVector(52.f, 4.f, -42.f));
+			Food->HandOver(Item, Where, ServerBody);       // their hand puts it down on the counter
 		}
-		Food->HandOver(Item, Where);
+		else
+		{
+			if (Hero)
+			{
+				Where = Hero->EyeLocation() + FRotator(0.f, Hero->GetActorRotation().Yaw, 0.f).RotateVector(FVector(52.f, 4.f, -42.f));
+			}
+			Food->HandOver(Item, Where);
+		}
 	}
 	if (UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this))
 	{

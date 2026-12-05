@@ -7,6 +7,8 @@
 #include <vector>
 #include "PeopleLife.generated.h"
 
+struct FLyudGesturePose;
+
 namespace LyudPeople { class FWorld; class FManners; struct FPerson; }
 namespace LyudSail { struct FSchoolParams; }
 class ABoothOwner;
@@ -511,6 +513,16 @@ public:
 	/** What the life's own clips hold (the subsystem with SetManner): the book of Read, the spoon of Eat (null: none
 	 *  loaded; the hands stay empty). */
 	void SetPoseProps(class UStaticMesh* InBook, class UStaticMesh* InSpoon);
+	/** Given to another person from the town's body pool: nothing of the last one's left in the hands or before them (the
+	 *  manner's prop, the pose's book or spoon, the easel where it was put, the pusher, the torch's beam, the blanket), no
+	 *  gesture, desk hands or look of theirs carried over, and the body shown where the new one is, not glided there. */
+	void ResetForNewPerson();
+	/** Puts a free hand (not the one with the manner's prop) out to Where (world cm), palm down, for Seconds and back: setting
+	 *  something down on a counter for the player (ULyudCounterService::ServerHandsOver). */
+	void ReachTo(const FVector& Where, float Seconds, bool bPalmUp = false);
+	/** A hand put out toward somebody standing at Other (world cm) to take or give something: a forearm's length out at the
+	 *  waist, never past halfway to them; nothing when they are over 2.6 m off. */
+	void ReachToward(const FVector& Other, float Seconds);
 
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerProp;
@@ -571,6 +583,16 @@ private:
 	/** On skates (EPersonPose::Skate): how far into the glide's forward lean they are, 0..1 (eased in and out). */
 	float SkateLean = 0.f;
 
+	/** The keys or the table top under a pianist's or a domino player's hands (world z), traced now and then (Clock). */
+	float SurfaceZ = 0.f;
+	float SurfaceNextAt = -1.f;
+	bool bSurface = false;
+	/** The gesture's hands brought onto that surface (not through it, not over it). */
+	void HandsOnSurface(bool bPiano, FLyudGesturePose& G);
+	/** ReachTo: where (world cm) and until when (Clock). */
+	FVector ReachAt = FVector::ZeroVector;
+	float ReachUntil = -1.f;
+	bool bReachPalmUp = false;
 	uint8 Manner = 0, MannerPropKind = 0;
 	float MannerSince = 0.f, MannerLeft = -1.f;
 	bool bMannerLeft = false;

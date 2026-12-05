@@ -134,7 +134,7 @@ namespace
 	{
 		BB_Pelvis, BB_ThighL, BB_CalfL, BB_FootL, BB_ThighR, BB_CalfR, BB_FootR,
 		BB_UpperarmL, BB_LowerarmL, BB_HandL, BB_UpperarmR, BB_LowerarmR, BB_HandR,
-		BB_Spine1, BB_Spine2, BB_Spine3, BB_Head, BB_ClavicleL, BB_ClavicleR, BB_Neck, BB_Num
+		BB_Spine1, BB_Spine2, BB_Spine3, BB_Head, BB_ClavicleL, BB_ClavicleR, BB_Neck, BB_MiddleTipL, BB_MiddleTipR, BB_Num
 	};
 	static_assert(BB_Num == FLyudBodyAnimProxy::NumBones, "FLyudBodyAnimProxy::NumBones");
 
@@ -143,7 +143,7 @@ namespace
 		static const FName Names[BB_Num] = { TEXT("pelvis"), TEXT("thigh_l"), TEXT("calf_l"), TEXT("foot_l"), TEXT("thigh_r"),
 			TEXT("calf_r"), TEXT("foot_r"), TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), TEXT("upperarm_r"),
 			TEXT("lowerarm_r"), TEXT("hand_r"), TEXT("spine_01"), TEXT("spine_02"), TEXT("spine_03"), TEXT("head"),
-			TEXT("clavicle_l"), TEXT("clavicle_r"), TEXT("neck_01") };
+			TEXT("clavicle_l"), TEXT("clavicle_r"), TEXT("neck_01"), TEXT("middle_03_l"), TEXT("middle_03_r") };
 		return Names[I];
 	}
 }
@@ -452,6 +452,27 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 			CS.SetComponentSpaceTransform(A, Up);
 			CS.SetComponentSpaceTransform(Bi, Lo);
 			CS.SetComponentSpaceTransform(C, Ha);
+			// the wrist on the desk keeps the clip's turn of the hand: a hand typing with its fingers down had them sunk
+			// into the desk's top. The hand tips up at the wrist until the middle finger's last joint is on the top
+			const FCompactPoseBoneIndex Tip = Bone(BB_MiddleTipL + S);
+			if (bDeskTop[S] && Tip.IsValid())
+			{
+				const FVector HandAt = Ha.GetLocation();
+				const FVector TipAt = CS.GetComponentSpaceTransform(Tip).GetLocation();
+				const FVector Fd = TipAt - HandAt;
+				const float L = (float)Fd.Size();
+				const float Floor = DeskTopZ[S] + 1.2f;
+				if (L > 2.f && TipAt.Z < Floor)
+				{
+					const FVector Axis = FVector::CrossProduct(Fd / L, FVector::UpVector);
+					if (Axis.SizeSquared() > 1e-4f)
+					{
+						const float Lift = FMath::Min((Floor - (float)TipAt.Z) * HandIKAlpha, L);
+						const float Ang = FMath::Min(FMath::Asin(FMath::Clamp(Lift / L, 0.f, 1.f)), FMath::DegreesToRadians(30.f));
+						Turn(C, Axis.GetSafeNormal(), FMath::RadiansToDegrees(Ang));
+					}
+				}
+			}
 		}
 	}
 	// breathing: the chest lifts and opens, the shoulders rise a little, the head keeps still
@@ -621,6 +642,43 @@ bool ULyudBodyAnimInstance::Speak(const FString& LineKey)
 	AttendUntil = Clock + 4.f;
 	bAttending = bCandidate;
 	return true;
+}
+
+void ULyudBodyAnimInstance::ResetForNewPerson()
+{
+	GestureWant = FLyudGesturePose();
+	GestureNow = FLyudGesturePose();
+	BikePose = FBikeRiderPose();       // a cook's pan grip, a rider's bars: the next person's hands are their own
+	if (Gamepad)
+	{
+		Gamepad->SetVisibility(false);  // the last one's game: shown again only by the gamepad loop playing (UpdateGamepad)
+	}
+	for (int32 S = 0; S < 2; S++)
+	{
+		FistUntil[S] = -1.f;
+		FistNow[S] = 0.f;
+		HandOff[S] = FVector::ZeroVector;
+		bDeskHit[S] = false;
+		DeskAge[S] = 1e9f;
+		FootOff[S] = 0.f;
+		FootNor[S] = FVector::UpVector;
+	}
+	HandAlpha = 0.f;
+	FootTraceAge = 1e9f;
+	bHasLast = false;
+	Vel = FVector::ZeroVector;
+	Accel = FVector::ZeroVector;
+	YawRate = 0.f;
+	Lean = FVector2D::ZeroVector;
+	Exertion = 0.f;
+	bCandidateGiven = false;
+	bAttending = false;
+	SpeakStart = -1.f;
+	bChatter = false;
+	FLyudBodyAnimProxy& P = GetProxyOnGameThread<FLyudBodyAnimProxy>();
+	P.HandIKAlpha = 0.f;
+	P.HandOffset[0] = P.HandOffset[1] = FVector::ZeroVector;
+	P.bDeskTop[0] = P.bDeskTop[1] = false;
 }
 
 void ULyudBodyAnimInstance::StopSpeaking()
@@ -950,6 +1008,7 @@ void ULyudBodyAnimInstance::UpdateBody(USkeletalMeshComponent* Mesh, float Dt)
 	// at a computer with the hands on the desk: the surface under each hand
 	const bool bDeskHands = PcClip == NamePcType || PcClip == NamePcGame || PcClip == NamePcScroll;
 	HandAlpha += ((bDeskHands ? 1.f : 0.f) - HandAlpha) * FMath::Min(1.f, Dt * 3.f);
+	P.bDeskTop[0] = P.bDeskTop[1] = false;
 	if (HandAlpha > 0.01f && GetWorld())
 	{
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(LyudHands), false, Mesh->GetOwner());
@@ -995,6 +1054,8 @@ void ULyudBodyAnimInstance::UpdateBody(USkeletalMeshComponent* Mesh, float Dt)
 				// in the mesh's own (scaled) space: a child's body is a scaled grown-up's
 				Off = C.InverseTransformPosition(World) - Clip;
 				Off.Z = FMath::Clamp((float)Off.Z, -12.f, 10.f);
+				P.DeskTopZ[S] = (float)C.InverseTransformPosition(FVector(World.X, World.Y, DeskZ[S])).Z;
+				P.bDeskTop[S] = true;
 			}
 			HandOff[S] += (Off - HandOff[S]) * FMath::Min(1.f, Dt * 4.f);
 			P.HandOffset[S] = HandOff[S];

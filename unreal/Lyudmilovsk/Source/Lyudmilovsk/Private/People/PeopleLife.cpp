@@ -979,6 +979,7 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 					ANpcBody* Pooled = Free->Pop(EAllowShrinking::No);
 					if (IsValid(Pooled))
 					{
+						Pooled->ResetForNewPerson();
 						Bodies[Id] = Pooled;
 						return Pooled;
 					}
@@ -2569,6 +2570,10 @@ void ANpcBody::SetPutDown(UStaticMesh* InMesh, const FVector& Where, const FRota
 
 void ANpcBody::SetManner(uint8 InManner, uint8 InProp, float Since, float Left, bool bLeftHanded, UStaticMesh* PropMesh, UStaticMesh* StandMesh)
 {
+	if (Manner != InManner)
+	{
+		SurfaceNextAt = -1.f;      // another manner (a new instrument, a new table): its surface traced again
+	}
 	Manner = InManner;
 	MannerPropKind = InProp;
 	MannerSince = Since;
@@ -2629,6 +2634,41 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 		B.Scale = BodyScale;
 		B.Seed = Seed;
 		LyudGesture::Eval(M, MannerSince, MannerLeft, B, G);
+		if (B.bSeated && (M == EManner::Piano || M == EManner::Dominoes))
+		{
+			HandsOnSurface(M == EManner::Piano, G);
+		}
+	}
+	// a hand put out to set something down on the counter (ReachTo): the free hand, over whatever the manner does with it
+	// (not with both hands on a prop: a paper, a spade would be left in the air)
+	const bool bPropHeld = bCan && MannerProp->GetStaticMesh() != nullptr;
+	const LyudGesture::EHold Hold = bPropHeld ? LyudGesture::HoldOf((LyudPeople::EProp)MannerPropKind) : LyudGesture::EHold::Upright;
+	const bool bBothHands = bPropHeld && (Hold == LyudGesture::EHold::TwoHands || Hold == LyudGesture::EHold::Shaft || Hold == LyudGesture::EHold::Pointing);
+	if (Clock < ReachUntil && !bBothHands && Transit == 0 && Pose != EPersonPose::Hidden && Pose != EPersonPose::Sleep && Pose != EPersonPose::Walk
+		&& Pose != EPersonPose::Read && Pose != EPersonPose::Eat && Pose != EPersonPose::Computer)
+	{
+		static const FName PelvisName(TEXT("pelvis"));
+		const bool bPropRight = bPropHeld && !bMannerLeft;
+		const int32 S = bPropRight ? 0 : 1;
+		if (Mesh->GetBoneIndex(PelvisName) != INDEX_NONE)
+		{
+			// mesh space (it faces +Y, its left +X), from the pelvis, a grown-up's cm (the worker scales it back)
+			const FTransform C = Mesh->GetComponentTransform();
+			const FVector Pelvis = C.InverseTransformPosition(Mesh->GetBoneLocation(PelvisName));
+			const FVector At = C.InverseTransformPosition(ReachAt);
+			FVector Fd = At - Pelvis;
+			Fd.Z = 0.f;
+			Fd = Fd.GetSafeNormal(UE_SMALL_NUMBER, FVector::YAxisVector);
+			FLyudArmGoal& A = G.Arm[S];
+			A.Weight = 1.f;
+			A.Anchor = 0;
+			A.Offset = (At - Pelvis) / FMath::Max(G.Scale, 0.3f);      // (the worker multiplies it by G.Scale: 1 with no manner)
+			// palm down to set a thing down, palm up and a little in to take one from a hand or hold it out
+			A.Fingers = (Fd - FVector(0.f, 0.f, bReachPalmUp ? 0.1f : 0.35f)).GetSafeNormal();
+			A.Palm = bReachPalmUp ? FVector(0.f, 0.f, 1.f) : FVector(0.f, 0.f, -1.f);
+			A.Curl = bReachPalmUp ? 0.25f : 0.35f;
+			G.Fist[S] = 0.f;
+		}
 	}
 	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 	{
@@ -2645,6 +2685,53 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 		return true;
 	}
 	return false;
+}
+
+void ANpcBody::HandsOnSurface(bool bPiano, FLyudGesturePose& G)
+{
+	// the gesture's hands sit at a fixed height from the chest (BodyGestures.cpp: the keys 23 cm under spine_03, a slapped
+	// tile 19 cm): a lower piano, a higher stool or a taller body put the fingers through the keys or over them. The top
+	// under the main hand's resting goal is traced once a second; the goals are moved up or down onto it (a tile lifted
+	// over the table stays lifted: only a sunk one is raised)
+	static const FName ChestName(TEXT("spine_03"));
+	if (Mesh->GetBoneIndex(ChestName) == INDEX_NONE)
+	{
+		return;
+	}
+	const FTransform C = Mesh->GetComponentTransform();
+	const float Sc = FMath::Max(G.Scale, 0.3f);
+	const FVector Rest = Mesh->GetBoneLocation(ChestName) + C.TransformVector(FVector(0.f, bPiano ? 37.f : 42.f, bPiano ? -23.f : -19.f) * Sc);
+	if (Clock >= SurfaceNextAt)
+	{
+		SurfaceNextAt = Clock + 1.f;
+		bSurface = false;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(LyudNpcKeys), false, this);
+		FHitResult Hit;
+		if (GetWorld() && GetWorld()->LineTraceSingleByChannel(Hit, Rest + FVector(0.f, 0.f, 18.f), Rest - FVector(0.f, 0.f, 22.f), ECC_Visibility, Q)
+			&& Hit.ImpactNormal.Z > 0.7f && !Hit.bStartPenetrating)
+		{
+			bSurface = true;
+			SurfaceZ = (float)Hit.ImpactPoint.Z;
+		}
+	}
+	if (!bSurface)
+	{
+		return;
+	}
+	// the palm's middle 3 cm over the top (the fingers curled down onto it)
+	float Dz = FMath::Clamp(SurfaceZ + 3.f * Sc - (float)Rest.Z, -10.f, 10.f);
+	if (!bPiano)
+	{
+		Dz = FMath::Max(Dz, 0.f);
+	}
+	const float DzMesh = (float)C.InverseTransformVector(FVector(0.f, 0.f, Dz)).Z / Sc;
+	for (int32 S = 0; S < 2; S++)
+	{
+		if (G.Arm[S].Weight > 0.f)
+		{
+			G.Arm[S].Offset.Z += DzMesh;
+		}
+	}
 }
 
 void ANpcBody::PlaceMannerProp(bool bShow)
@@ -2823,6 +2910,57 @@ void ANpcBody::PlacePoseProp(int32 Which)
 	if (!PoseProp->IsVisible())
 	{
 		PoseProp->SetVisibility(true);
+	}
+}
+
+void ANpcBody::ReachTo(const FVector& Where, float Seconds, bool bPalmUp)
+{
+	bReachPalmUp = bPalmUp;
+	ReachAt = Where;
+	ReachUntil = Clock + FMath::Max(Seconds, 0.f);
+}
+
+void ANpcBody::ReachToward(const FVector& Other, float Seconds)
+{
+	static const FName PelvisName(TEXT("pelvis"));
+	if (IsHidden() || Mesh->GetBoneIndex(PelvisName) == INDEX_NONE || FVector::Dist2D(GetActorLocation(), Other) > 260.0)
+	{
+		return;
+	}
+	const FVector From = Mesh->GetBoneLocation(PelvisName);
+	FVector To = Other - From;
+	To.Z = 0.0;
+	ReachTo(From + To.GetSafeNormal() * FMath::Min(To.Size() * 0.5, 45.0 * BodyScale) + FVector(0.0, 0.0, 18.0 * BodyScale), Seconds, true);
+}
+
+void ANpcBody::ResetForNewPerson()
+{
+	ReachUntil = -1.f;
+	bSurface = false;
+	SurfaceNextAt = -1.f;
+	Manner = 0;
+	MannerPropKind = 0;
+	MannerSince = 0.f;
+	MannerLeft = -1.f;
+	bStandPlaced = false;
+	for (UStaticMeshComponent* C : { MannerProp.Get(), MannerStand.Get(), PoseProp.Get(), Blanket.Get() })
+	{
+		if (C && C->IsVisible())
+		{
+			C->SetVisibility(false);
+		}
+	}
+	bBlanket = false;
+	StillAsleep = 0.f;
+	PlacePusher(false);
+	PlaceTorchLight(false, FVector::ZeroVector, FRotator::ZeroRotator);
+	SetPutDown(nullptr, FVector::ZeroVector, FRotator::ZeroRotator);
+	bShownValid = false;
+	bLookGiven = false;
+	ChatterUntil = 0.f;
+	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
+	{
+		Anim->ResetForNewPerson();
 	}
 }
 

@@ -114,6 +114,9 @@ struct FLyudBodyAnimProxy : public FAnimInstanceProxy
 	/** Where the clip itself put each hand at the last evaluation (component space, before any IK): the game side traces
 	 *  the desk from here. */
 	FVector ClipHand[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	/** The desk's top under each hand (component space z, cm) when one was found: the fingers are kept on it, not in it. */
+	float DeskTopZ[2] = { 0.f, 0.f };
+	bool bDeskTop[2] = { false, false };
 	/** On a bicycle or leading one by the bars (ALyudBike::RiderPose): the body bent onto its saddle, pedals and bars. */
 	FBikeRiderPose Bike;
 	/** A manner's gesture on top of everything (ULyudBodyAnimInstance::SetGesture eases it in and out). */
@@ -127,7 +130,7 @@ struct FLyudBodyAnimProxy : public FAnimInstanceProxy
 
 	/** Procedural's bones as compact pose indices, worked out once per bone container (its serial number changes with the
 	 *  LOD's bones): no name lookups per evaluation. */
-	static constexpr int32 NumBones = 20;
+	static constexpr int32 NumBones = 22;
 	int32 BoneIdx[NumBones] = {};
 	const FBoneContainer* BonesFor = nullptr;
 	uint16 BonesSerial = 0;
@@ -213,6 +216,9 @@ public:
 	void SetStride(float Scale) { StrideWant = Scale; }
 	/** Looks at the look candidate for Seconds from now (somebody noticed something), not when it happens to. */
 	void Attend(float Seconds) { bAttending = true; AttendUntil = Clock + Seconds; }
+	/** The body is given to somebody else (the town's body pool): no gesture, fist, desk hands, lean or breathlessness
+	 *  of the last person's carried over (an unseen body's update doesn't run, so they would ease out on the new one). */
+	void ResetForNewPerson();
 
 protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override { return new FLyudBodyAnimProxy(this); }
