@@ -53,6 +53,9 @@ What the game changes against the engine's levels (everything else is the engine
 | Post process | engine | light shafts on | engine | engine | engine |
 | Plants: grass tufts, forest floor, live plants' shaping ms a frame | 0.4, 0.5, 1.5 | 0.65, 0.75, 2 | 0.85, 1, 3 | 1, 1, 3 | 1, 1, 3 |
 | forest: fruit trees made live near the camera; wind out to (m) | 3; 30 | 5; 42 | 8; 64 | 10; 120 | 10; everywhere |
+| forest: baked trees' nearest LOD (`lyud.Forest.MinLod`); shadows sway with the trees (`lyud.Forest.ShadowSway`) | 1 (no full tree); no | 0; no | 0; yes | 0; yes | 0; yes |
+| lone trees drawn in full within x their distance (`lyud.Plants.DetailScale`); forest floor pieces cast shadows | 0.4; no | 0.65; yes | 1; yes | 1; yes | 1; yes |
+| town room lamps lit at once (`lyud.City.LampBudget`, Effects); Academ lamps cast shadows within (m) (`lyud.Academ.LampShadowCm`, Shadows) | 8; 12 | 16; 25 | 24; all | 24; all | 24; all |
 | Auto resolution of a 1080p window | 50% | 58% | 67% | 75% | 100% |
 
 - Material quality stays High and detail mode Epic at every level: the game's materials have no quality switches,
@@ -284,7 +287,9 @@ the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`
 `lyud.People.DrawDistance`, `lyud.Animals.Bodies`, `lyud.Animals.DrawDistance`, `lyud.North.Range`, `lyud.Sky.CloudSamples`,
 `lyud.Sea.Quality`, `lyud.SeaLife.Density`, `lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`,
 `lyud.Plants.ShapeBudgetMs`, `lyud.Forest.MaxLive`, `lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`,
-`lyud.Forest.Shadows`.
+`lyud.Forest.Shadows`, `lyud.Forest.MinLod`, `lyud.Forest.ShadowSway`, `lyud.ForestFloor.Shadows`, `lyud.Plants.DetailScale`,
+`lyud.City.LampBudget`, `lyud.Academ.LampShadowCm` (2026-12-04; phones bake the forests with `lyud.Forest.MinLod` 1, 2 at Low:
+`Config/IOS`, `Config/Android`).
 
 ## Measuring
 

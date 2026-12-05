@@ -20,6 +20,7 @@
 #include "Plants/GameCalendar.h"
 #include "Plants/PlantHerb.h"
 #include "Plants/PlantMeshes.h"
+#include "Plants/ProceduralForest.h"
 #include "Plants/TreeBakeCache.h"
 #include "StaticMeshResources.h"
 #include "UObject/ConstructorHelpers.h"
@@ -28,6 +29,9 @@
 
 static TAutoConsoleVariable<float> CVarPlantShapeBudget(TEXT("lyud.Plants.ShapeBudgetMs"), 3.f,
 	TEXT("Milliseconds a frame the live plants spend re-shaping (one always runs); the rest wait for the next frames. Running past a garden turned dozens from their bake to the full shape in one frame: a freeze of a minute. Graphics levels: Foliage."), ECVF_Scalability);
+
+static TAutoConsoleVariable<float> CVarPlantDetailScale(TEXT("lyud.Plants.DetailScale"), 1.f,
+	TEXT("Multiplies the distance within which a lone tree or shrub is drawn in full (its own wood mesh and thousands of leaf clusters, with shadows) instead of as its baked mesh with LODs (the plant's SummaryDistance: 150 m by default, 35 m in the town). Graphics levels: Foliage."), ECVF_Scalability);
 
 namespace
 {
@@ -330,7 +334,7 @@ bool AProceduralPlant::WantsSummary() const
 	{
 		return false;
 	}
-	return FVector::Dist(PC->PlayerCameraManager->GetCameraLocation(), GetActorLocation()) > SummaryDistance;
+	return FVector::Dist(PC->PlayerCameraManager->GetCameraLocation(), GetActorLocation()) > SummaryDistance * FMath::Clamp(CVarPlantDetailScale.GetValueOnGameThread(), 0.1f, 4.f);
 }
 
 int32 AProceduralPlant::FarBakeFirstLod() const
@@ -406,9 +410,16 @@ void AProceduralPlant::EnsureMeshes()
 		BarkAlbedo = Albedo;
 		BarkNormal = Normal;
 		LeafDetail = Detail ? Detail : PlantMeshes::BuildLeafDetail(this, S.Leaf);
-		LeafMesh = PlantMeshes::BuildLeafCluster(this, S);
+		// the leaf, fruit and blossom meshes and the flower atlas are the species': in a game the world's bake cache makes them
+		// once for all its plants (each plant built its own: four mesh builds and a painted texture per tree)
+		const FTreeSpeciesMeshes* SharedMeshes = nullptr;
+		if (UTreeBakeCache* MeshCache = (GetWorld() && GetWorld()->IsGameWorld()) ? GetWorld()->GetSubsystem<UTreeBakeCache>() : nullptr)
+		{
+			SharedMeshes = &MeshCache->EnsureSpeciesMeshes(S);
+		}
+		LeafMesh = SharedMeshes && SharedMeshes->LeafCluster ? SharedMeshes->LeafCluster.Get() : PlantMeshes::BuildLeafCluster(this, S);
 		SummaryCrown->SetStaticMesh(S.bConicalCrown && CrownCone ? CrownCone.Get() : CrownEllipsoid.Get());
-		SingleLeafMesh = PlantMeshes::BuildSingleLeaf(this, S);
+		SingleLeafMesh = SharedMeshes && SharedMeshes->SingleLeaf ? SharedMeshes->SingleLeaf.Get() : PlantMeshes::BuildSingleLeaf(this, S);
 		if (!FruitDetail)
 		{
 			FruitDetail = GFruitDetail.Get();
@@ -420,13 +431,13 @@ void AProceduralPlant::EnsureMeshes()
 		}
 		if (S.FruitSize > 0.f)
 		{
-			FruitMesh = PlantMeshes::BuildFruit(this, S);
+			FruitMesh = SharedMeshes && SharedMeshes->Fruit ? SharedMeshes->Fruit.Get() : PlantMeshes::BuildFruit(this, S);
 			FruitComponent->SetStaticMesh(FruitMesh);
 		}
 		if (S.Blossom.Form != EPlantBlossomForm::None)
 		{
-			BloomMesh = PlantMeshes::BuildBlossom(this, S);
-			BloomAtlas = PlantMeshes::BuildBlossomAtlas(this, S.Blossom);
+			BloomMesh = SharedMeshes && SharedMeshes->Blossom ? SharedMeshes->Blossom.Get() : PlantMeshes::BuildBlossom(this, S);
+			BloomAtlas = SharedMeshes && SharedMeshes->BlossomAtlas ? SharedMeshes->BlossomAtlas.Get() : PlantMeshes::BuildBlossomAtlas(this, S.Blossom);
 			BloomComponent->SetStaticMesh(BloomMesh);
 			// a flower is a pixel or two beyond ~1000 of its own sizes: not drawn past that
 			const FPlantBlossom& Bl = S.Blossom;
@@ -784,6 +795,19 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 	ShownAge = Age;
 	ShownDay = Day;
 	bShownSummary = bSummary;
+	if (bDeferShape)
+	{
+		// a forest's live tree has its shape now: the forest hides its baked tree in this same frame
+		bDeferShape = false;
+		if (AProceduralForest* LiveForest = Cast<AProceduralForest>(GetOwner()))
+		{
+			LiveForest->LiveShaped(this);
+		}
+		if (UTreeBakeCache* BakeCache = GetWorld() ? GetWorld()->GetSubsystem<UTreeBakeCache>() : nullptr)
+		{
+			BakeCache->NoteBusyFrame();
+		}
+	}
 }
 
 void AProceduralPlant::DrawHangingFruit()
@@ -907,40 +931,45 @@ void AProceduralPlant::DropFruit(const FPendingFruit& P)
 
 float AProceduralPlant::GroundAt(float X, float Y)
 {
+	// a cell not looked at yet
+	constexpr float GroundUnknown = -3.0e38f;
 	if (GroundGrid.IsEmpty())
 	{
-		// one trace per metre around the trunk, as far as the crown and its litter reach
+		// one trace per metre around the trunk, as far as the crown and its litter reach; each is made when a leaf first
+		// asks for its cell (all of them at once were up to 61 x 61 traces in the frame a tree was first shaped, most of the
+		// year for a handful of leaves on the ground)
 		const FPlantSpecies& S = GetSpecies();
-		const float R = 50.f * FMath::Max(S.CrownWidth * S.MaxHeight, 2.f * S.Branch1MaxLength) + 400.f;
-		GroundN = FMath::Clamp(2 * FMath::CeilToInt(R / 100.f) + 1, 3, 61);
-		GroundCell = 2.f * R / (GroundN - 1);
-		GroundGrid.Init(0.f, GroundN * GroundN);
-		UWorld* World = GetWorld();
-		if (World)
-		{
-			const FTransform& Xf = GetActorTransform();
-			FCollisionQueryParams Q(SCENE_QUERY_STAT(PlantLitterGround), false, this);
-			for (int32 J = 0; J < GroundN; J++)
-			{
-				for (int32 I = 0; I < GroundN; I++)
-				{
-					const FVector Local(-R + I * GroundCell, -R + J * GroundCell, 0.f);
-					const FVector At = Xf.TransformPosition(Local);
-					FHitResult Hit;
-					if (World->LineTraceSingleByObjectType(Hit, At + FVector(0, 0, 1500), At - FVector(0, 0, 3000), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
-					{
-						GroundGrid[J * GroundN + I] = (float)Xf.InverseTransformPosition(Hit.ImpactPoint).Z;
-					}
-				}
-			}
-		}
+		const float Reach = 50.f * FMath::Max(S.CrownWidth * S.MaxHeight, 2.f * S.Branch1MaxLength) + 400.f;
+		GroundN = FMath::Clamp(2 * FMath::CeilToInt(Reach / 100.f) + 1, 3, 61);
+		GroundCell = 2.f * Reach / (GroundN - 1);
+		GroundGrid.Init(GroundUnknown, GroundN * GroundN);
 	}
 	const float R = 0.5f * GroundCell * (GroundN - 1);
 	const float Fx = FMath::Clamp((X + R) / GroundCell, 0.f, GroundN - 1.001f), Fy = FMath::Clamp((Y + R) / GroundCell, 0.f, GroundN - 1.001f);
 	const int32 I = FMath::FloorToInt(Fx), J = FMath::FloorToInt(Fy);
 	const float A = Fx - I, B = Fy - J;
-	auto G = [&](int32 Ii, int32 Jj) { return GroundGrid[Jj * GroundN + Ii]; };
-	return FMath::Lerp(FMath::Lerp(G(I, J), G(I + 1, J), A), FMath::Lerp(G(I, J + 1), G(I + 1, J + 1), A), B);
+	auto G = [&](int32 Ii, int32 Jj) -> float
+	{
+		float& Cell = GroundGrid[Jj * GroundN + Ii];
+		if (Cell == GroundUnknown)
+		{
+			Cell = 0.f;
+			if (UWorld* World = GetWorld())
+			{
+				const FTransform& Xf = GetActorTransform();
+				FCollisionQueryParams Q(SCENE_QUERY_STAT(PlantLitterGround), false, this);
+				const FVector At = Xf.TransformPosition(FVector(-R + Ii * GroundCell, -R + Jj * GroundCell, 0.f));
+				FHitResult Hit;
+				if (World->LineTraceSingleByObjectType(Hit, At + FVector(0, 0, 1500), At - FVector(0, 0, 3000), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
+				{
+					Cell = (float)Xf.InverseTransformPosition(Hit.ImpactPoint).Z;
+				}
+			}
+		}
+		return Cell;
+	};
+	const float G00 = G(I, J), G10 = G(I + 1, J), G01 = G(I, J + 1), G11 = G(I + 1, J + 1);
+	return FMath::Lerp(FMath::Lerp(G00, G10, A), FMath::Lerp(G01, G11, A), B);
 }
 
 void AProceduralPlant::UpdateLitter(const FPlantSkeleton::FInstances& Out, const FPlantSeason& Season)
@@ -1273,6 +1302,15 @@ void AProceduralPlant::ShowAt(float Age, float DayOfYear, bool bSummary)
 void AProceduralPlant::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
+	// spawned in a running game: BeginPlay follows in the same spawn call and shapes it (as its bake when it is far). Shaping
+	// it here as well built every spawned plant twice, the first time in full detail (skeleton, wood, a ground trace per
+	// metre under the crown, fallen fruit) even when it is only ever drawn as its bake: tens of ms per city tree, garden
+	// plant and forest live tree. Placed plants never came through here in a game and are shaped by BeginPlay alone.
+	const UWorld* World = GetWorld();
+	if (World && World->IsGameWorld() && World->HasBegunPlay())
+	{
+		return;
+	}
 	Apply(GetAge(), CurrentDay(), bForceSummary);
 }
 
@@ -1310,6 +1348,22 @@ void AProceduralPlant::BeginPlay()
 			}
 		}
 	}
+	if (bDeferShape && !IsHerb() && GetWorld()->IsGameWorld())
+	{
+		// a forest's live tree: the materials, skeleton and leaf meshes in this frame, the shape in a later one (Tick: it is
+		// due at once and waits for room in the frame's re-shaping budget); nothing of it is drawn until then, and the
+		// forest's baked tree stays in its place
+		EnsureMeshes();
+		DeferFrame = GFrameCounter;
+		SinceUpdate = FMath::Max(UpdateInterval, 0.f);
+		if (UTreeBakeCache* BakeCache = GetWorld()->GetSubsystem<UTreeBakeCache>())
+		{
+			BakeCache->NoteBusyFrame();
+		}
+		UpdateTickRate();
+		return;
+	}
+	bDeferShape = false;
 	Apply(GetAge(), CurrentDay(), WantsSummary());
 	UpdateTickRate();
 }
@@ -1358,6 +1412,11 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	ON_SCOPE_EXIT { UpdateTickRate(); };
+	if (bDeferShape && DeferFrame == GFrameCounter)
+	{
+		// a forest's live tree made its materials and meshes this frame (BeginPlay): its shape from the next frame on
+		return;
+	}
 	if (PinnedGrowth >= 0.f && DevAge < 0.f && DevDay < 0.f && IsHerb())
 	{
 		// a herb pinned by a garden (SetGrowth): nothing grows, falls or ripens by itself; SetGrowth re-shapes it
@@ -1392,6 +1451,28 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 	if (SinceUpdate + 0.001f < UpdateInterval)
 	{
 		return;
+	}
+	// the graphics level's still shadows (lyud.Forest.ShadowSway 0: the wind in the vertices does not redraw the cached
+	// shadow, as for the forests' trees); the components are touched only when the level changes
+	const int32 ShadowSway = AProceduralForest::QualityShadowSway() ? 1 : 0;
+	if (ShadowSway != AppliedShadowSway)
+	{
+		AppliedShadowSway = ShadowSway;
+		const EShadowCacheInvalidationBehavior SwayBehaviour = ShadowSway != 0 ? GetDefault<UStaticMeshComponent>()->ShadowCacheInvalidationBehavior : EShadowCacheInvalidationBehavior::Static;
+		TArray<UPrimitiveComponent*, TInlineAllocator<8>> Swaying;
+		Swaying.Add(Wood.Get());
+		Swaying.Add(FarTree.Get());
+		Swaying.Add(Herb.Get());
+		Swaying.Add(FruitComponent.Get());
+		for (UInstancedStaticMeshComponent* L : LeafComponents) Swaying.Add(L);
+		for (UPrimitiveComponent* C : Swaying)
+		{
+			if (C && C->ShadowCacheInvalidationBehavior != SwayBehaviour)
+			{
+				C->ShadowCacheInvalidationBehavior = SwayBehaviour;
+				C->MarkRenderStateDirty();
+			}
+		}
 	}
 	// every live plant shares a re-shaping budget a frame; past it, a plant tries again next frame (SinceUpdate stays due)
 	static uint64 BudgetFrame = 0;

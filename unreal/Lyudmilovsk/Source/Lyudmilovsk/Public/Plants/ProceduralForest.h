@@ -116,9 +116,13 @@ public:
 	 * Returns true while this forest waits for its frame (its tick does nothing else then).
 	 */
 	bool ApplyQuality(bool bForce = false);
+	/** A live tree this forest spawned has built its shape (AProceduralPlant::bDeferShape): its baked tree is hidden now. */
+	void LiveShaped(const AProceduralPlant* Shaped);
 	/** Trees farther than this are not drawn now, cm (CullDistance x lyud.Forest.DistanceScale). */
 	float GetDrawDistance() const;
 	bool QualityShadows() const;
+	/** lyud.Forest.ShadowSway: the trees' shadows follow the wind (false: they stay cached; lone plants take it too). */
+	static bool QualityShadowSway();
 	/** Trees farther than this stand still (no wind), cm; 0 wind everywhere. */
 	int32 QualityWindDistance() const;
 	UFUNCTION() TArray<FName> GetSpeciesNames() const;
@@ -175,4 +179,5 @@ private:
 	float AppliedDraw = -1.f;
 	int32 AppliedShadows = -1;
 	int32 AppliedWind = -1;
+	int32 AppliedShadowSway = -1;
 };

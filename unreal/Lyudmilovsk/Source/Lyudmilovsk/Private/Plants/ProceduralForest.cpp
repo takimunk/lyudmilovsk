@@ -33,6 +33,11 @@ static TAutoConsoleVariable<int32> CVarForestCastShadows(TEXT("lyud.Forest.Shado
 static TAutoConsoleVariable<float> CVarForestWindDistance(TEXT("lyud.Forest.WindDistance"), 0.f,
 	TEXT("Forest trees farther than this many metres stand still: no wind in their vertices, and the virtual shadow map keeps their shadows cached (0: wind everywhere; graphics levels: Foliage)."), ECVF_Scalability);
 
+static TAutoConsoleVariable<int32> CVarForestShadowSway(TEXT("lyud.Forest.ShadowSway"), 1,
+	TEXT("1: the forest trees' shadows sway with them (the virtual shadow map redraws the shadows of every tree inside the wind distance every frame); 0: the shadows stand still and stay cached, the trees still sway (graphics levels: Foliage)."), ECVF_Scalability);
+static TAutoConsoleVariable<int32> CVarForestMinLod(TEXT("lyud.Forest.MinLod"), 0,
+	TEXT("Forest trees are baked from this LOD of the four on (0: all four; 1: without the full tree, the nearest are drawn with their limbs and a third of the leaf clusters; 2: leaf cards only). The nearest LODs are most of a kind's mesh memory and of the triangles near the camera; a change bakes the kinds again in the background (graphics levels: Foliage)."), ECVF_Scalability);
+
 namespace
 {
 	using PlantModel::Hash01;
@@ -118,6 +123,12 @@ int32 AProceduralForest::GroupFor(FName Species, uint32 BakeSeed, float Age)
 	G.Comp->SetCullDistances(0, (int32)Draw);
 	G.Comp->CastShadow = Shadows != 0;
 	G.Comp->WorldPositionOffsetDisableDistance = Wind;
+	const int32 Sway = CVarForestShadowSway.GetValueOnGameThread() != 0 ? 1 : 0;
+	if (Sway == 0)
+	{
+		// the wind in the vertices does not redraw the shadow (as the vines' leaves): it stays cached
+		G.Comp->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Static;
+	}
 	G.Comp->RegisterComponent();
 	if (Groups.IsEmpty())
 	{
@@ -125,6 +136,7 @@ int32 AProceduralForest::GroupFor(FName Species, uint32 BakeSeed, float Age)
 		AppliedDraw = Draw;
 		AppliedShadows = Shadows;
 		AppliedWind = Wind;
+		AppliedShadowSway = Sway;
 	}
 	return Groups.Add(MoveTemp(G));
 }
@@ -144,6 +156,11 @@ bool AProceduralForest::QualityShadows() const
 	return Bench >= 0.f ? Bench != 0.f : CVarForestCastShadows.GetValueOnGameThread() != 0;
 }
 
+bool AProceduralForest::QualityShadowSway()
+{
+	return CVarForestShadowSway.GetValueOnGameThread() != 0;
+}
+
 int32 AProceduralForest::QualityWindDistance() const
 {
 	static IConsoleVariable* const Knob = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Bench.ForestWPODisableM"));
@@ -156,7 +173,8 @@ bool AProceduralForest::ApplyQuality(bool bForce)
 	const float Draw = GetDrawDistance();
 	const int32 Shadows = QualityShadows() ? 1 : 0;
 	const int32 Wind = QualityWindDistance();
-	const bool bChanged = Draw != AppliedDraw || Shadows != AppliedShadows || Wind != AppliedWind;
+	const int32 Sway = CVarForestShadowSway.GetValueOnGameThread() != 0 ? 1 : 0;
+	const bool bChanged = Draw != AppliedDraw || Shadows != AppliedShadows || Wind != AppliedWind || Sway != AppliedShadowSway;
 	// a change of level: one forest a frame across the world (each resends its kinds' components, all of them in one frame
 	// would stall it); a forest waiting for its frame ticks every frame until then, and does nothing else in those ticks.
 	// Forced (the benchmark's knobs), or nothing built yet: now.
@@ -179,6 +197,9 @@ bool AProceduralForest::ApplyQuality(bool bForce)
 	AppliedDraw = Draw;
 	AppliedShadows = Shadows;
 	AppliedWind = Wind;
+	AppliedShadowSway = Sway;
+	// (swaying: the component class's own default, the engine's automatic choice)
+	const EShadowCacheInvalidationBehavior SwayBehaviour = Sway != 0 ? GetDefault<UInstancedStaticMeshComponent>()->ShadowCacheInvalidationBehavior : EShadowCacheInvalidationBehavior::Static;
 	// each setter marks the render state dirty only when its value changes: once per change of level, never per frame
 	for (FGroup& G : Groups)
 	{
@@ -189,6 +210,11 @@ bool AProceduralForest::ApplyQuality(bool bForce)
 		G.Comp->SetCullDistances(0, (int32)Draw);
 		G.Comp->SetCastShadow(Shadows != 0);
 		G.Comp->SetWorldPositionOffsetDisableDistance(Wind);
+		if (G.Comp->ShadowCacheInvalidationBehavior != SwayBehaviour)
+		{
+			G.Comp->ShadowCacheInvalidationBehavior = SwayBehaviour;
+			G.Comp->MarkRenderStateDirty();
+		}
 	}
 	return false;
 }
@@ -318,9 +344,12 @@ void AProceduralForest::SyncBakes(float Day)
 {
 	UTreeBakeCache* Cache = GetWorld() ? GetWorld()->GetSubsystem<UTreeBakeCache>() : nullptr;
 	if (!Cache) return;
+	// the graphics level's nearest LOD (a kind without its nearest LODs is a kind of its own in the cache: after a change
+	// the groups keep drawing the bake they have until the new one is ready; the old one is let go by the cache in time)
+	const int32 FirstLod = FMath::Clamp(CVarForestMinLod.GetValueOnGameThread(), 0, 2);
 	for (FGroup& G : Groups)
 	{
-		const FTreeBaked* B = Cache->Request(G.Species, G.BakeSeed, G.Age, Day, RebakeDays, LodDistances * 0.01);
+		const FTreeBaked* B = Cache->Request(G.Species, G.BakeSeed, G.Age, Day, RebakeDays, LodDistances * 0.01, FirstLod);
 		if (!B || B->Version == G.Version || !B->Mesh || !G.Comp.IsValid()) continue;
 		G.Comp->SetStaticMesh(B->Mesh);
 		G.Comp->SetMaterial(0, B->Wood);
@@ -467,12 +496,32 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 			P->SharedBarkNormal = Normal;
 			P->SharedLeafDetail = Detail;
 		}
+		// its shape is built in a later frame, under the plants' shared re-shaping budget (before: skeleton, meshes, wood,
+		// leaves and ground traces all inside FinishSpawning, tens of ms in this one frame); the baked tree stays until
+		// the plant says it stands (LiveShaped)
+		P->bDeferShape = true;
+		T.Live = P;
 		P->FinishSpawning(T.Xf);
 		Built++;
 		LiveBuiltInFrame++;
-		T.Live = P;
 		LiveCount++;
-		SetHidden(T, true);
+		if (!P->bDeferShape)
+		{
+			// shaped at once after all
+			SetHidden(T, true);
+		}
+	}
+}
+
+void AProceduralForest::LiveShaped(const AProceduralPlant* Shaped)
+{
+	for (FTree& T : Trees)
+	{
+		if (T.Live.Get() == Shaped)
+		{
+			SetHidden(T, true);
+			return;
+		}
 	}
 }
 

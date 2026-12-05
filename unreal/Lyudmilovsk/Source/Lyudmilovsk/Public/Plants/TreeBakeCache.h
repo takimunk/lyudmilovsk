@@ -33,6 +33,16 @@ struct FTreeBaked
 	int32 Version = 0;
 	/** By LOD of the four (0 for a LOD the mesh was made without). */
 	int32 Triangles[4] = {};
+	/** World seconds of the last Request or Touch of the kind: one nobody has asked for in a long while is let go (Tick). */
+	double LastUsed = 0.0;
+};
+
+/** The small meshes every live plant of a species draws with, made once per species (null: the species has none). */
+struct FTreeSpeciesMeshes
+{
+	TObjectPtr<UStaticMesh> LeafCluster, SingleLeaf, Fruit, Blossom;
+	TObjectPtr<UTexture2D> BlossomAtlas;
+	bool bMade = false;
 };
 
 /**
@@ -58,6 +68,10 @@ public:
 	 * from beyond the distance where those would show; the rest switch at the same distances.
 	 */
 	const FTreeBaked* Request(FName Species, uint32 Seed, float Age, float Day, float RebakeDays, const FVector& LodDistances, int32 FirstLod = 0);
+	/** A user that draws a kind without asking for it often (the forest floor's seedlings) says it still does: the kind is not let go. */
+	void Touch(FName Species, uint32 Seed, float Age, int32 FirstLod = 0);
+	/** The game thread did something heavy this frame (a forest's live tree was built): no finished bake is turned into a mesh in the same frame. */
+	void NoteBusyFrame() { BusyFrame = GFrameCounter; }
 	/** The textures made for a species (null until one of its kinds has been finished). */
 	bool GetSpeciesTextures(FName Species, UTexture2D*& Albedo, UTexture2D*& Normal, UTexture2D*& LeafDetail) const;
 	/**
@@ -65,6 +79,12 @@ public:
 	 * with them instead of painting its own (a bark tile is two 256 x 512 textures, a birch's two 512 x 1024).
 	 */
 	bool EnsureSpeciesTextures(const FPlantSpecies& Species, UTexture2D*& Albedo, UTexture2D*& Normal, UTexture2D*& LeafDetail);
+	/**
+	 * A species' leaf cluster, single leaf, fruit and blossom meshes and its flower atlas, made at the first call: they depend
+	 * on the species alone, and every plant built its own (four mesh builds and a painted texture per tree, the same for all
+	 * the lindens of a street). The reference holds until the next call.
+	 */
+	const FTreeSpeciesMeshes& EnsureSpeciesMeshes(const FPlantSpecies& Species);
 	/** Everything queued is made at once, on this thread (editor, tests). */
 	void BakeAllNow();
 	int32 NumBaked() const { return Baked.Num(); }
@@ -98,6 +118,7 @@ private:
 	TArray<TSharedPtr<FJob>> Finished;
 	TSet<FTreeBakeKey> Queued;
 	TMap<FName, FSpeciesAssets> Assets;
+	TMap<FName, FTreeSpeciesMeshes> SpeciesMeshes;
 	FCriticalSection FinishedLock;
 	TAtomic<int32> RunningAtomic = 0;
 	int32 Running = 0;
@@ -105,6 +126,11 @@ private:
 	double NextFinishTime = 0.0;
 	double PrepareMs = 0.0, FinishMs = 0.0, WorstFinishMs = 0.0;
 	int32 Done = 0;
+	/** The last version given to a bake: one counter for every kind, so a kind let go and baked again never repeats a version a user remembers. */
+	int32 VersionSerial = 0;
+	int32 Evicted = 0;
+	double NextSweepTime = 0.0;
+	uint64 BusyFrame = 0;
 	int64 TotalTris[4] = {};
 	UPROPERTY(Transient) TArray<TObjectPtr<UObject>> KeepAlive;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInterface> BarkMaterial;

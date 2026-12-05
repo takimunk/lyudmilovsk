@@ -7,6 +7,11 @@
 #include "Plants/PlantModel.h"
 #include "Plants/PlantSpecies.h"
 #include "Tasks/Task.h"
+#include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
+
+static TAutoConsoleVariable<float> CVarTreeBakeKeepSeconds(TEXT("lyud.TreeBake.KeepSeconds"), 600.f,
+	TEXT("A baked tree kind nobody has asked for in this many seconds is let go (its mesh and materials are freed once nothing draws them; asked for again, it is baked again). 0: kept until the world ends."), ECVF_Default);
 
 struct UTreeBakeCache::FJob
 {
@@ -24,6 +29,11 @@ const FTreeBaked* UTreeBakeCache::Request(FName Species, uint32 Seed, float Age,
 {
 	const FTreeBakeKey Key{ Species, Seed, FMath::RoundToInt(Age * 10.f), FMath::Clamp(FirstLod, 0, 3) };
 	FTreeBaked* Have = Baked.Find(Key);
+	if (Have)
+	{
+		const UWorld* UsedIn = GetWorld();
+		Have->LastUsed = UsedIn ? UsedIn->GetTimeSeconds() : 0.0;
+	}
 	const bool bStale = Have && FMath::Abs(Day - Have->Day) > RebakeDays;
 	if ((!Have || bStale) && !Queued.Contains(Key))
 	{
@@ -49,6 +59,16 @@ const FTreeBaked* UTreeBakeCache::Request(FName Species, uint32 Seed, float Age,
 		}
 	}
 	return Have;
+}
+
+void UTreeBakeCache::Touch(FName Species, uint32 Seed, float Age, int32 FirstLod)
+{
+	const FTreeBakeKey Key{ Species, Seed, FMath::RoundToInt(Age * 10.f), FMath::Clamp(FirstLod, 0, 3) };
+	const UWorld* UsedIn = GetWorld();
+	if (FTreeBaked* Have = Baked.Find(Key))
+	{
+		Have->LastUsed = UsedIn ? UsedIn->GetTimeSeconds() : 0.0;
+	}
 }
 
 void UTreeBakeCache::Launch(const TSharedPtr<FJob>& Job)
@@ -90,6 +110,33 @@ UTreeBakeCache::FSpeciesAssets& UTreeBakeCache::AssetsFor(const FPlantSpecies& S
 		}
 	}
 	return A;
+}
+
+const FTreeSpeciesMeshes& UTreeBakeCache::EnsureSpeciesMeshes(const FPlantSpecies& Species)
+{
+	FTreeSpeciesMeshes& M = SpeciesMeshes.FindOrAdd(Species.Name);
+	if (!M.bMade)
+	{
+		M.bMade = true;
+		// (kept alive by hand, like the textures: the map is not reflected)
+		M.LeafCluster = PlantMeshes::BuildLeafCluster(this, Species);
+		M.SingleLeaf = PlantMeshes::BuildSingleLeaf(this, Species);
+		if (M.LeafCluster) KeepAlive.Add(M.LeafCluster);
+		if (M.SingleLeaf) KeepAlive.Add(M.SingleLeaf);
+		if (Species.FruitSize > 0.f)
+		{
+			M.Fruit = PlantMeshes::BuildFruit(this, Species);
+			if (M.Fruit) KeepAlive.Add(M.Fruit);
+		}
+		if (Species.Blossom.Form != EPlantBlossomForm::None)
+		{
+			M.Blossom = PlantMeshes::BuildBlossom(this, Species);
+			if (M.Blossom) KeepAlive.Add(M.Blossom);
+			// the atlas the baked trees' flowers already use
+			M.BlossomAtlas = AssetsFor(Species).Bloom;
+		}
+	}
+	return M;
 }
 
 bool UTreeBakeCache::EnsureSpeciesTextures(const FPlantSpecies& Species, UTexture2D*& Albedo, UTexture2D*& Normal, UTexture2D*& LeafDetail)
@@ -183,7 +230,13 @@ void UTreeBakeCache::Finish(FJob& Job)
 	Out.Card->SetVectorParameterValue(TEXT("Color"), LeafColour);
 	Out.Mesh = Bake.Mesh;
 	Out.Day = Job.Day;
-	Out.Version++;
+	// one counter for all kinds (it was the kind's own): a kind let go and baked again must not come back with a version
+	// its users already hold, or they would keep drawing the old mesh
+	Out.Version = ++VersionSerial;
+	{
+		const UWorld* UsedIn = GetWorld();
+		Out.LastUsed = UsedIn ? UsedIn->GetTimeSeconds() : 0.0;
+	}
 	for (int32 I = 0; I < 4; I++) Out.Triangles[I] = Bake.Triangles[I];
 	Queued.Remove(Job.Key);
 	if (Job.bUrgent) UrgentJobs--;
@@ -224,7 +277,36 @@ void UTreeBakeCache::Tick(float DeltaTime)
 		Wanted.RemoveAt(0);
 		Launch(Job);
 	}
+	// kinds nobody has asked for in a long while are let go (forests ask four times a second, far plants five times; a
+	// grown tree's age rounding to the next year, a time-lapse or the dev panel's age slider leave a full four-LOD mesh
+	// and four materials behind at every step, which stayed until the world ended). Only the cache's own reference goes:
+	// a component still drawing the mesh keeps it and its materials alive, and a user that asks again gets a new bake
+	// under a new version.
+	const float KeepSeconds = CVarTreeBakeKeepSeconds.GetValueOnGameThread();
+	const UWorld* SweepWorld = GetWorld();
+	const double WorldNow = SweepWorld ? SweepWorld->GetTimeSeconds() : 0.0;
+	if (KeepSeconds > 0.f && WorldNow >= NextSweepTime)
+	{
+		NextSweepTime = WorldNow + 10.0;
+		for (auto It = Baked.CreateIterator(); It; ++It)
+		{
+			FTreeBaked& Old = It.Value();
+			// (a kind whose newer bake is under way is left: Finish writes into it)
+			if (WorldNow - Old.LastUsed <= KeepSeconds || Queued.Contains(It.Key())) continue;
+			if (Old.Mesh) KeepAlive.RemoveSingleSwap(Old.Mesh, EAllowShrinking::No);
+			if (Old.Wood) KeepAlive.RemoveSingleSwap(Old.Wood, EAllowShrinking::No);
+			if (Old.Leaf) KeepAlive.RemoveSingleSwap(Old.Leaf, EAllowShrinking::No);
+			if (Old.Card) KeepAlive.RemoveSingleSwap(Old.Card, EAllowShrinking::No);
+			if (Old.Bloom) KeepAlive.RemoveSingleSwap(Old.Bloom, EAllowShrinking::No);
+			LodsOf.Remove(It.Key());
+			It.RemoveCurrent();
+			Evicted++;
+		}
+	}
 	if (FPlatformTime::Seconds() < NextFinishTime) return;
+	// a forest's live tree was built this frame (NoteBusyFrame): the finish (tens of ms too) waits a frame, unless the
+	// calendar has jumped and the kinds are wanted at once
+	if (BusyFrame == GFrameCounter && UrgentJobs == 0) return;
 	TSharedPtr<FJob> Job;
 	{
 		FScopeLock Lock(&FinishedLock);
@@ -275,6 +357,6 @@ void UTreeBakeCache::BakeAllNow()
 
 FString UTreeBakeCache::DescribeStats() const
 {
-	return FString::Printf(TEXT("%d kinds baked (%d queued or running); avg %.0f ms on a worker, %.0f ms on the game thread (worst %.0f); triangles in all kinds by LOD %dk/%dk/%dk/%dk"), Done, NumPending(),
+	return FString::Printf(TEXT("%d kinds baked (%d held, %d let go; %d queued or running); avg %.0f ms on a worker, %.0f ms on the game thread (worst %.0f); triangles in all kinds by LOD %dk/%dk/%dk/%dk"), Done, Baked.Num(), Evicted, NumPending(),
 		Done ? PrepareMs / Done : 0.0, Done ? FinishMs / Done : 0.0, WorstFinishMs, TotalTris[0] / 1000, TotalTris[1] / 1000, TotalTris[2] / 1000, TotalTris[3] / 1000);
 }
