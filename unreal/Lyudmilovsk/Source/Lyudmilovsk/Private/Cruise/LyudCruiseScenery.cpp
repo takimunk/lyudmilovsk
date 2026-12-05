@@ -410,6 +410,12 @@ void ULyudCruiseScenery::ComeAboard()
 	if (const ULyudCruise* Cruise = ULyudCruise::Get(this))
 	{
 		LastPhase = uint8(Cruise->View().Phase);
+		// he comes aboard behind a fade or a load: the water already runs at her speed (the islands do at once)
+		SmoothSpeed = Cruise->View().SpeedMS;
+	}
+	if (IsValid(Wake))
+	{
+		Wake->SetVisibility(true, true);
 	}
 }
 
@@ -481,6 +487,11 @@ void ULyudCruiseScenery::GoAshore()
 	if (Seascape)
 	{
 		Seascape->HideAll();
+	}
+	if (IsValid(Wake))
+	{
+		// fed only aboard: its foam would stay frozen round the stage ship (between voyages, laid up)
+		Wake->SetVisibility(false, true);
 	}
 	StopSounds();
 	DropGulls();

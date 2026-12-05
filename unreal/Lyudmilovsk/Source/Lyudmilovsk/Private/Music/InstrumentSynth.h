@@ -92,6 +92,8 @@ namespace LyudInstr
 				return;
 			}
 			FVoice& V = Steal(Midi);
+			// a voice still sounding (the same key again, or the oldest taken): where it stood fades out, not a click
+			Tail += V.bOn ? V.Last : 0.f;
 			V = FVoice();
 			V.bOn = true;
 			V.bHeld = true;
@@ -149,6 +151,7 @@ namespace LyudInstr
 			if (bNow)
 			{
 				Body1 = Body2 = Body3 = Body4 = 0.f;
+				Tail = 0.f;
 			}
 		}
 
@@ -182,6 +185,19 @@ namespace LyudInstr
 				else
 				{
 					RenderGuitar(V, Out, Count);
+				}
+			}
+			if (Tail != 0.f)
+			{
+				const float TailK = (float)std::exp(-1.0 / (0.004 * Rate));
+				for (int I = 0; I < Count; ++I)
+				{
+					Out[I] += Tail;
+					Tail *= TailK;
+				}
+				if (std::fabs(Tail) < 1e-6f)
+				{
+					Tail = 0.f;
 				}
 			}
 			if (Instrument == EInstrument::Guitar)
@@ -240,6 +256,7 @@ namespace LyudInstr
 			float Ap = 0.f, ApPrev = 0.f, ApC = 0.f;
 			float LoopPrev = 0.f, Loss = 0.996f, Bright = 0.5f;
 			float Level = 0.f;
+			float Last = 0.f;      // the last sample it gave (NoteOn's declick when it is taken while sounding)
 		};
 
 		int Rate;
@@ -248,6 +265,7 @@ namespace LyudInstr
 		unsigned Counter = 0;
 		bool bSustain = false;
 		float Body1 = 0.f, Body2 = 0.f, Body3 = 0.f, Body4 = 0.f;
+		float Tail = 0.f;  // the step a taken voice left, dying away in a few ms
 		float BodyK1 = 0.02f, BodyQ1 = 0.06f, BodyK2 = 0.04f, BodyQ2 = 0.08f;
 
 		static float Noise(uint32_t& S)
@@ -372,7 +390,8 @@ namespace LyudInstr
 				{
 					V.Release *= Damp;
 				}
-				Out[I] += S * Level * V.Release;
+				V.Last = S * Level * V.Release;
+				Out[I] += V.Last;
 				V.Age += 1.f;
 			}
 			// keep the phasors on the unit circle (float drift over seconds)
@@ -497,7 +516,8 @@ namespace LyudInstr
 				{
 					V.Release *= Mute;
 				}
-				Out[I] += X * V.Level * V.Release;
+				V.Last = X * V.Level * V.Release;
+				Out[I] += V.Last;
 				Energy += X * X;
 				V.Age += 1.f;
 			}

@@ -857,7 +857,8 @@ void ABirdPawn::StepAir(const FBirdControls& InC, float Dt)
 		FHitResult Ground;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdStuck), false, this);
 	IgnoreWater(Q);
-		if (GetWorld()->LineTraceSingleByChannel(Ground, GetActorLocation(), GetActorLocation() - FVector(0, 0, Body->StandHeight() + 20.f), ECC_Visibility, Q))
+		// (through a cabin, the train, a boat or a person under it: set down on one, the bird stood in the air once it moved on)
+		if (FBirdPerches::TraceStill(GetWorld(), Ground, GetActorLocation(), GetActorLocation() - FVector(0, 0, Body->StandHeight() + 20.f), Q))
 		{
 			StuckTime = 0.f;
 			Land(Ground.ImpactPoint, Ground.ImpactNormal);
@@ -881,12 +882,11 @@ void ABirdPawn::FindLandingSpot(float InFlare)
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdLanding), false, this);
 	IgnoreWater(Q);
 	FHitResult Hit;
-	// along the path, then a little below it
+	// along the path, then a little below it (never onto something that moves on: a cabin, the train, a boat, a person)
 	const float Reach = FMath::Clamp(Speed * 1.2f, 300.f, 1500.f);
 	for (const FVector& D : { Dir, (Dir + FVector(0, 0, -0.6f)).GetSafeNormal(), FVector(0, 0, -1) })
 	{
-		if (GetWorld()->SweepSingleByChannel(Hit, Start, Start + D * Reach, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(Collision->GetScaledSphereRadius()), Q)
-			&& Hit.ImpactNormal.Z > 0.6f)
+		if (FBirdPerches::TraceStill(GetWorld(), Hit, Start, Start + D * Reach, Q) && Hit.ImpactNormal.Z > 0.6f)
 		{
 			LandingSpot = Hit.ImpactPoint;
 			bLandingSpot = true;
@@ -950,6 +950,7 @@ void ABirdPawn::StepGround(const FBirdControls& C, float Dt)
 	const float Stride = FMath::Max(Row ? Row->StrideCm : 5.f, 3.f);
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdGround), false, this);
 	IgnoreWater(Q);
+	const FVector FeetBefore = Feet;
 
 	if (!Move.IsNearlyZero())
 	{
@@ -1020,6 +1021,21 @@ void ABirdPawn::StepGround(const FBirdControls& C, float Dt)
 		{
 			Feet.Z = WaterZ(Feet);
 			bHopping = false;
+		}
+		// walked out past the shallows: the feet were held on the sea's surface and the bird walked on across the open
+		// sea; a swimmer swims from here, a land bird stays at the water's edge
+		if (Feet.Z <= WaterZ(Feet) + 1.f && IsWaterBelow(Feet))
+		{
+			if (bSwims)
+			{
+				EnterSwim(Feet);
+				return;
+			}
+			if (!IsWaterBelow(FeetBefore))
+			{
+				Feet = FeetBefore;
+				HopVel.X = HopVel.Y = 0.f;
+			}
 		}
 	}
 	SetActorLocation(Feet + FVector(0, 0, Body->StandHeight()));
@@ -1198,7 +1214,36 @@ FMinimalViewInfo ABirdPawn::ChaseView() const
 void ABirdPawn::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 {
 	const bool bChase = CVarChase.GetValueOnGameThread() != 0;
-	const FMinimalViewInfo Bird = bChase ? ChaseView() : BirdView();
+	FMinimalViewInfo Bird = bChase ? ChaseView() : BirdView();
+	if (UWorld* W = GetWorld(); W && !bChase)
+	{
+		// the eye sits ahead of and above the body's collision sphere: face to a wall, or the neck stretched up under an
+		// eave on a perch, the camera went into it and looked through; it stays on this side (people are looked past)
+		FCollisionQueryParams EyeQ(SCENE_QUERY_STAT(BirdEye), false, this);
+		if (OutsideBody)
+		{
+			EyeQ.AddIgnoredActor(OutsideBody.Get());
+		}
+		IgnoreWater(EyeQ);
+		for (int32 K = 0; K < 3; K++)
+		{
+			FHitResult Wall;
+			if (!W->SweepSingleByChannel(Wall, GetActorLocation(), Bird.Location, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(1.f), EyeQ))
+			{
+				break;
+			}
+			if (const APawn* InWay = Cast<APawn>(Wall.GetActor()))
+			{
+				EyeQ.AddIgnoredActor(InWay);
+				continue;
+			}
+			if (!Wall.bStartPenetrating)
+			{
+				Bird.Location = Wall.Location;
+			}
+			break;
+		}
+	}
 	OutResult = Bird;
 	float Inside = bChase ? 0.f : 1.f;
 	if (Mode == EBirdMode::Arriving || Mode == EBirdMode::Leaving)
