@@ -1,5 +1,6 @@
 #include "BirdTame.h"
 
+#include "Transport/LyudTransport.h"
 #include "BirdFeedItem.h"
 #include "Animals/AnimalFriends.h"
 #include "Birds/BirdBook.h"
@@ -735,9 +736,12 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 	// a move of the hand (buying a drink, drinking) takes it over; the feed waits in the pocket meanwhile (and while the hand is
 	// on a bike's bars, a ladder's rungs or swimming: the bag rode on the bar, the seeds sat on the rung)
 	// ... and while another system keeps the hand's hold (a snagged kite's line in the fist): one thing in the hand at a time
-	const bool bFree = !Reach->IsBusy() && !Reach->HasOverrideHold() && !Hero->IsHandTaken() && !Reach->HoldTakenByOther(this);
-	const bool bOffer = bEquipped && bWantOffer && bFree;
-	const bool bCarry = bEquipped && !bWantOffer && bFree;
+	const bool bFree = !Reach->IsBusy() && !Reach->HasOverrideHold() && !Hero->IsHandTaken() && !Reach->HoldTakenByOther(this) && !Hero->IsHidden();
+	// in a cable-car cabin the bag may be carried, but no palm is held out to birds through its walls
+	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(GetWorld());
+	const bool bInCabin = Cable && Cable->IsSeated();
+	const bool bOffer = bEquipped && bWantOffer && bFree && !bInCabin;
+	const bool bCarry = bEquipped && (!bWantOffer || bInCabin) && bFree;
 	// made once: the carry pose holds an array (the bag's shape), and this runs every frame the feed is out
 	static const FHeroHoldPose OfferHold = OfferPose();
 	static const FHeroHoldPose CarryHold = CarryPose();
@@ -1149,7 +1153,8 @@ void UBirdTameSubsystem::UpdateCall(AHeroCharacter* Hero, float DeltaTime)
 		return;
 	}
 	// the empty palm held out, as with the seeds; a move of the hand (a drink) gives up the call
-	if (Reach->IsBusy() || Reach->HasOverrideHold() || Reach->HoldTakenByOther(this))
+	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(GetWorld());
+	if (Reach->IsBusy() || Reach->HasOverrideHold() || Reach->HoldTakenByOther(this) || Hero->IsHandTaken() || Hero->IsHidden() || (Cable && Cable->IsSeated()))
 	{
 		CancelSummon(TEXT("ui.tame.summon_stop"));
 		return;

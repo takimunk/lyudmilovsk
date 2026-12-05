@@ -647,7 +647,8 @@ bool UAnimalFriendSubsystem::StartHand(EHand Mode, int32 Id)
 	UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 	LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
-	if (!Sim || !Hero || Id < 0 || Id >= (int32)Sim->Animals.size() || Hand != EHand::None)
+	// (not with the hands on a bicycle's bars, a ladder's rungs or in the water)
+	if (!Sim || !Hero || Id < 0 || Id >= (int32)Sim->Animals.size() || Hand != EHand::None || Hero->IsHandTaken())
 	{
 		return false;
 	}
@@ -809,7 +810,8 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	HandTime += DeltaTime;
 	HandLeft -= DeltaTime;
 	// over: the time is up, the animal has gone on to something else, the hero got up from a stroke or walked off
-	bool bOver = HandLeft <= 0.f || Reach->IsBusy();
+	// (or the hands went to a bicycle's bars, a ladder's rungs or the water)
+	bool bOver = HandLeft <= 0.f || Reach->IsBusy() || Hero.IsHandTaken();
 	if (bHandHeld && HandTime > 0.4f)
 	{
 		switch (Hand)

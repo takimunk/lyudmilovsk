@@ -13,6 +13,7 @@
 #include "EngineUtils.h"
 #include "Festival/LyudFestival.h"
 #include "GameFramework/PlayerController.h"
+#include "HeroCharacter.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
@@ -251,6 +252,11 @@ bool ULyudInstruments::Open(bool bGuitar)
 	}
 	const ULyudInventory* Inv = ULyudInventory::Get(World);
 	if (bGuitar && (!Inv || Inv->Count(GuitarItem) <= 0))
+	{
+		return false;
+	}
+	// the guitar takes both hands: not on a bicycle's bars, a ladder's rungs or swimming (seated anywhere it plays)
+	if (const AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)); bGuitar && Hero && Hero->IsHandTaken())
 	{
 		return false;
 	}

@@ -1,4 +1,5 @@
 #include "Fishing/LyudFishing.h"
+#include "Food/LyudBite.h"
 #include "Kitchen/LyudKitchen.h"
 
 #include "../Sea/EcoModel.h"
@@ -1711,7 +1712,9 @@ void ULyudFishing::Tick(float DeltaTime)
 	// the hand on a bike's bars, a ladder's rungs, in the water (IsHandTaken) or in a cable-car cabin: the rod waits hidden,
 	// the line wound in (it rode on the bar)
 	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(World);
-	const bool bHandTaken = Hero->IsHandTaken() || (Cable && Cable->IsSeated());
+	// ... or a meal at a table eats with the hand (its spoon or cup is in it): the rod waits the same way
+	const ULyudBiteSubsystem* Meal = ULyudBiteSubsystem::Get(World);
+	const bool bHandTaken = Hero->IsHandTaken() || (Cable && Cable->IsSeated()) || (Meal && Meal->IsEating());
 	const bool bBusy = bScreen || Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bHandTaken;
 	if (bBusy)
 	{

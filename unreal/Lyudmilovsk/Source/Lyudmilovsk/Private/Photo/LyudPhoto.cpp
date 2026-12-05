@@ -785,10 +785,10 @@ void ULyudPhoto::Tick(float DeltaTime)
 
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const bool bFree = Hero && !(UI && UI->IsOpen()) && !UGameplayStatics::IsGamePaused(World);
-	// on a bicycle (the hands on the bars) or in the water the camera stays down (asked only while it is up or V goes)
+	// on a bicycle or leading one (the hands on the bars), on a ladder's rungs or in the water the camera stays down (asked only
+	// while it is up or V goes); seated (a bench, a cabin, a boat) it works
 	const bool bAskBody = Hero && (bRaised || PC->WasInputKeyJustPressed(EKeys::V));
-	const ULyudSwimComponent* Swim = bAskBody ? ULyudSwimComponent::Get(World) : nullptr;
-	const bool bBodyBusy = bAskBody && (Hero->IsOnBike() || (Swim && Swim->IsSwimming()));
+	const bool bBodyBusy = bAskBody && Hero->IsHandTaken();
 	if (!bFree || bBodyBusy)
 	{
 		bRaised = false;

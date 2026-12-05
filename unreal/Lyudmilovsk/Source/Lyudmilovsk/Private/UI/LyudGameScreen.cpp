@@ -704,7 +704,10 @@ void ULyudGameScreen::UpdateWear(float DeltaTime)
 	bRmbTaken = bRmb && (bRmbTaken || bHandRmb || bHadHandRmb);
 	bHadHandRmb = bHandRmb;
 	// (nor under a page or a scripted move that holds the walk without holding the screen: a city book read standing, a talk, a climb)
-	const bool bLook = bFree && !PC->IsMoveInputIgnored() && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (Inv->IsWorn(TEXT("binoculars")) && ((bRmb && !bRmbTaken) || CVarBinoculars.GetValueOnGameThread() != 0)));
+	// (and not with the hands on a bicycle's bars, a ladder's rungs or in the water: they hold the binoculars up; seated on a
+	// bench, in a cabin or a boat they work)
+	const bool bHandsFree = Hero && !Hero->IsHandTaken();
+	const bool bLook = bFree && !PC->IsMoveInputIgnored() && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (bHandsFree && Inv->IsWorn(TEXT("binoculars")) && ((bRmb && !bRmbTaken) || CVarBinoculars.GetValueOnGameThread() != 0)));
 	const float Before = Binoculars;
 	Binoculars = FMath::FInterpConstantTo(Binoculars, bLook ? 1.f : 0.f, DeltaTime, 3.5f);
 	if (Binoculars > 0.f)
