@@ -4,12 +4,16 @@
 How a sound id plays (docs/sound.md): ULyudSoundscapeSubsystem::PlayEffect / AttachLoop / Pick look the id up among its pools,
 the {group, id} table in Private/Audio/LyudSoundscape.cpp, each pool the assets /Game/Audio/<Group>/S_<id>_NN. An id with no
 pool, or a pool with no asset, plays nothing and says nothing. The town's acts and room tones go through
-tools/city/content "sound_alias" first (interiors.py writes the alias into Content/City/interiors.json).
+tools/city/content "sound_alias" first (interiors.py writes the alias into Content/City/interiors.json). Whatever reaches
+the soundscape (a C++ literal, or a town sound the data leaves as it is) then goes through Content/City/sound_alias.json:
+a pool with no sound plays its stand-in's (ULyudSoundscapeSubsystem::Pick), and a literal /Game/Audio path with no asset
+that goes through LoadOrStandIn plays the stand-in of the id it names (S_<id>_NN -> <id>, Music/MU_<name>_<n> -> MU_<name>).
 
 Statuses:
   ok        pooled, the asset is imported
   file      pooled, the wav is in audio/sfx but not imported yet (unreal/scripts/import_audio.py): plays once imported
-  alias     no sound of its own; plays its sound_alias (a stand-in, docs/sound_backlog.md)
+  alias     no sound of its own; plays its sound_alias (a stand-in, docs/sound_backlog.md): the town's list for the data's
+            uses, the C++ table (Content/City/sound_alias.json, marked "C++ table") for what reaches the soundscape as it is
   missing   pooled, but no asset and no wav: silent (audio/sounds.json may already describe it)
   unpooled  no pool at all: silent even when an asset exists (the asset column says so)
   lazy      a pool its feature loads itself while it runs (ULyudSoundscapeSubsystem::LoadPool: the spacecraft)
@@ -102,6 +106,25 @@ ARRAY = re.compile(r'\b\w*(?:Pools|PoolNames|SoundNames|LoopPools)\w*\s*\[[^\]]*
 LIT = re.compile(r'(?:TEXT\()?"([a-z][a-z0-9_]*)"')
 PATH = re.compile(r'"(/Game/Audio/[^"]+)"')
 LAZY_GROUPS = set()
+CPP_ALIAS_FILE = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content", "City", "sound_alias.json")
+
+
+def cpp_aliases():
+    """Content/City/sound_alias.json: {id the code names: the pool that stands in} (ULyudSoundscapeSubsystem::LoadAliases)."""
+    try:
+        d = json.load(open(CPP_ALIAS_FILE, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in d.items() if not k.startswith("_") and isinstance(v, str)}
+
+
+def path_id(p):
+    """The id LoadOrStandIn looks up for a /Game/Audio path: S_cheer_01 -> cheer, MU_festival_2 -> MU_festival."""
+    name = p.rsplit("/", 1)[-1].split(".", 1)[0]
+    m = re.match(r"(.+)_(\d+)$", name)
+    if m:
+        name = m.group(1)
+    return name[2:] if name.startswith("S_") else name
 
 
 def scan_cpp():
@@ -175,6 +198,7 @@ def main():
     files = {p.replace("unreal/Lyudmilovsk/Content/", "/Game/").rsplit(".", 1)[0] for p in git_files("unreal/Lyudmilovsk/Content/Audio/*")}
     city_refs, used_silent = capture_city()
     alias = I.sound_aliases()
+    calias = cpp_aliases()
     cpp_ids, cpp_paths = scan_cpp()
     json_refs = scan_json()
     manifest = {s["id"] for s in json.load(open(os.path.join(ROOT, "audio", "sounds.json"), encoding="utf-8"))["sfx"]}
@@ -184,6 +208,8 @@ def main():
             return reg[sid][1]
         if aliased and sid in alias and I.playable(reg, alias[sid]):
             return "alias"
+        if sid in calias and I.playable(reg, calias[sid]):
+            return "alias (C++ table)"
         if sid in assets and assets[sid] in LAZY_GROUPS:
             return "lazy"
         return reg[sid][1] if sid in reg else "unpooled"
@@ -193,7 +219,7 @@ def main():
         rows.setdefault(sid, {"where": [], "aliased": True})["where"].append(where)
     for sid, where in cpp_ids:
         # a C++ literal in a pool-name array or a Sound field only counts when it looks like a sound the game knows of
-        if sid not in reg and sid not in assets and sid not in manifest and sid not in alias:
+        if sid not in reg and sid not in assets and sid not in manifest and sid not in alias and sid not in calias:
             continue
         r = rows.setdefault(sid, {"where": [], "aliased": False})
         r["where"].append("C++ " + where)
@@ -207,7 +233,7 @@ def main():
     print("|---|---|---|---|---|")
     for sid in sorted(rows):
         r = rows[sid]
-        # an alias only reaches the town's data: a C++ literal plays the id itself
+        # the town's alias only reaches the town's data: a C++ literal plays the id itself, or its C++ table stand-in
         st = status(sid, r["aliased"] and not r.get("cpp"))
         if r.get("cpp") and r["aliased"] and st != status(sid, True):
             st += " (C++; the data's uses: %s)" % status(sid, True)
@@ -218,20 +244,38 @@ def main():
         if st.split()[0] in ("ok", "file", "lazy") and not show_all:
             continue
         w = r["where"]
-        note = " -> " + alias[sid] if st.startswith("alias") or "data's uses: alias" in st else ""
+        if st.startswith("alias (C++"):
+            note = " -> " + calias[sid]
+            if r["aliased"] and sid in alias and alias[sid] != calias[sid] and I.playable(reg, alias[sid]):
+                note += " (the data's uses -> %s)" % alias[sid]
+        else:
+            note = " -> " + alias[sid] if st.startswith("alias") or "data's uses: alias" in st else ""
         used = "yes" if sid in used_silent else ""
         print("| `%s` | %s%s | %s | %s | %s%s |" % (sid, st, note, asset, used, ", ".join(w[:4]), " +%d" % (len(w) - 4) if len(w) > 4 else ""))
     print()
     bad_paths = []
+    stand_ins = 0
     for p, w in cpp_paths:
         if "%" in p or "." not in p or p.rsplit(".", 1)[0] in files:
             continue   # a folder, a pattern, or an asset that is there
         g, name = p.rsplit(".", 1)[0].split("/")[-2:]
         m = re.match(r"S_(\w+)_(\d\d)$", name)
         wav = m and os.path.exists(os.path.join(ROOT, "audio", "sfx", g.lower(), "%s_%s.wav" % (m.group(1), m.group(2))))
-        bad_paths.append((p, w, "file: the wav is there, not imported" if wav else "missing: no asset, no wav"))
-    print("literal /Game/Audio asset paths: %d, %d point at no imported asset%s" % (
-        len(cpp_paths), len(bad_paths), "".join("\n  %s (%s) %s" % x for x in bad_paths)))
+        what = "file: the wav is there, not imported" if wav else "missing: no asset, no wav"
+        pid = path_id(p)
+        if pid in calias and I.playable(reg, calias[pid]):
+            # LoadOrStandIn: only where the code loads it through the soundscape (a plain LoadObject has no stand-in)
+            what += "; stand-in %s (C++ table %s) where it loads through LoadOrStandIn" % (calias[pid], pid)
+            stand_ins += 1
+        bad_paths.append((p, w, what))
+    print("literal /Game/Audio asset paths: %d, %d point at no imported asset (%d have a C++ table stand-in)%s" % (
+        len(cpp_paths), len(bad_paths), stand_ins, "".join("\n  %s (%s) %s" % x for x in bad_paths)))
+    # the C++ table itself: every stand-in must be a pool that plays; an id that now plays itself no longer needs one
+    bad_alias = ["%s -> %s (not a pool that plays)" % (k, v) for k, v in sorted(calias.items()) if not I.playable(reg, v)]
+    done_alias = [k for k in sorted(calias) if I.playable(reg, k) or k in assets]
+    print("C++ stand-in table (Content/City/sound_alias.json): %d ids, %d bad%s; %d now have a sound of their own%s" % (
+        len(calias), len(bad_alias), "".join("\n  " + x for x in bad_alias), len(done_alias),
+        (": " + " ".join(done_alias) + " (drop them from the table)") if done_alias else ""))
     pooled_no_asset = sorted(s for s, (g, st) in reg.items() if st == "missing" and g[0].isupper())
     unused_pool = [s for s in pooled_no_asset if s not in rows]
     print("pools with no sound, referenced by nothing found here: %s" % (" ".join(unused_pool) or "none"))

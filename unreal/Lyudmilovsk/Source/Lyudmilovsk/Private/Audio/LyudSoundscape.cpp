@@ -18,9 +18,14 @@
 #include "Animation/SkeletalMeshActor.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudAmbienceSynth.h"
+#include "Dom/JsonObject.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Plants/GameCalendar.h"
 #include "Plants/ProceduralForest.h"
 #include "Plants/ProceduralPlant.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "Sea/LyudSea.h"
 #include "Sky/LyudSky.h"
 #include "Sound/SoundAttenuation.h"
@@ -262,6 +267,7 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		}
 		return S;
 	};
+	LoadAliases();
 	// pools: /Game/Audio/<group>/S_<id>_<nn>, the ids of audio/sounds.json
 	static const TCHAR* Groups[][2] = {
 		{ TEXT("Animals"), TEXT("dog_bark_big") }, { TEXT("Animals"), TEXT("dog_bark_medium") }, { TEXT("Animals"), TEXT("dog_bark_laika") },
@@ -436,6 +442,55 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 	}
 }
 
+void ULyudSoundscapeSubsystem::LoadAliases()
+{
+	if (bSoundAliasesRead)
+	{
+		return;
+	}
+	bSoundAliasesRead = true;
+	// {"<id the code names>": "<pool that plays for it>", "_doc": ..}: the C++ ids with no sound yet (the town's acts have
+	// their own list, tools/city/content/talk.json "sound_alias", applied by interiors.py)
+	const FString AliasFile = FPaths::ProjectContentDir() / TEXT("City/sound_alias.json");
+	FString AliasText;
+	TSharedPtr<FJsonObject> AliasRoot;
+	if (!FFileHelper::LoadFileToString(AliasText, *AliasFile) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(AliasText), AliasRoot) || !AliasRoot.IsValid())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Soundscape: can't read %s: no stand-ins for the sounds not made yet"), *AliasFile);
+		return;
+	}
+	for (const TPair<FString, TSharedPtr<FJsonValue>>& AliasPair : AliasRoot->Values)
+	{
+		FString AliasTo;
+		if (!AliasPair.Key.StartsWith(TEXT("_")) && AliasPair.Value.IsValid() && AliasPair.Value->TryGetString(AliasTo))
+		{
+			SoundAliases.Add(FName(*AliasPair.Key), FName(*AliasTo));
+		}
+	}
+}
+
+USoundBase* ULyudSoundscapeSubsystem::LoadOrStandIn(const FString& Path)
+{
+	if (USoundBase* OwnSound = LoadObject<USoundBase>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		return OwnSound;
+	}
+	LoadAliases();
+	// the id the path names: .../Festival/S_cheer_01.S_cheer_01 -> cheer, .../Music/MU_festival_2.MU_festival_2 -> MU_festival
+	FString AssetId = FPaths::GetBaseFilename(Path);
+	int32 LastUnder = INDEX_NONE;
+	if (AssetId.FindLastChar(TCHAR('_'), LastUnder) && LastUnder > 0 && AssetId.Mid(LastUnder + 1).IsNumeric())
+	{
+		AssetId = AssetId.Left(LastUnder);
+	}
+	if (AssetId.StartsWith(TEXT("S_"), ESearchCase::CaseSensitive))
+	{
+		AssetId = AssetId.Mid(2);
+	}
+	// Pick plays the id's own pool, else its stand-in's
+	return Pick(FName(*AssetId));
+}
+
 void ULyudSoundscapeSubsystem::LoadPool(const TCHAR* Group, FName Id)
 {
 	FPool& P = Pools.FindOrAdd(Id);
@@ -474,7 +529,13 @@ USoundBase* ULyudSoundscapeSubsystem::Pick(FName Pool)
 	FPool* P = Pools.Find(Pool);
 	if (!P || P->Sounds.Num() == 0)
 	{
-		return nullptr;
+		// a sound not made yet: the pool that stands in for it (Content/City/sound_alias.json; one step, never a chain)
+		const FName* StandIn = SoundAliases.Find(Pool);
+		P = StandIn ? Pools.Find(*StandIn) : nullptr;
+		if (!P || P->Sounds.Num() == 0)
+		{
+			return nullptr;
+		}
 	}
 	// never the same take twice in a row
 	int32 I = FMath::RandRange(0, P->Sounds.Num() - 1);

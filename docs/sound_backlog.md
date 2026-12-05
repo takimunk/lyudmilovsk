@@ -45,24 +45,48 @@ Interactions people use; each plays nothing now.
 - `leaves_rustle`: a rake drawn through dry fallen leaves (subbotnik raking: 1 act). No prompt in `audio/sounds.json` yet,
   and no pool in `LyudSoundscape.cpp`: needs both (City group).
 
-## 2. Silent: named in C++, plays nothing
+## 2. Named in C++: stand-ins from the C++ table (playing now; the real sound still wanted)
 
-No data alias reaches these (a C++ literal plays the id itself). Each already has its pool; it plays once made.
-- `camera_flash`: a film camera's shutter and the flash's whine and pop (ULyudPhoto, and 6 photo acts).
-- `hanger_clink`: wire hangers knocking on a rail (ULyudLook's wardrobe; the acts use the stand-in `rest_clink`).
-- `steam_hiss`: a burst of steam (ULyudKitchen's pot; the acts use `banya_ladle`).
-- `ticket_punch`: a conductor's punch biting a paper ticket (the train, the front door; the acts use `sail_cleat_snap`).
-- `whistle_short`: one short referee whistle (ULyudBeach's race; the act uses `sail_whistle_short`). Cheapest fix without
-  a new sound: ULyudBeach could name `sail_whistle_short` itself.
-- `cinema_laugh`: a small cinema hall laughing at a silent comedy (ULyudCinema's newsreel).
-- `board_flap`: a split-flap departure board flipping its letters (ALyudStationHall). The pool was missing from
-  `LyudSoundscape.cpp`; it is there now, so it plays once made.
-- Fishing (ULyudFishing, the kite's reel): `rod_swish`, `float_plop`, `reel_click`, `reel_drag`, `line_snap`,
-  `fish_splash`, `fish_flap`, `fish_bag`. Prompts are in `audio/sounds.json` group `fishing`; nothing made.
-- Festivals (ALyudFestival loads these by path; no asset, no wav, no prompt): fireworks launch and three booms,
-  firecrackers (2), a cheering crowd, a bonfire loop, a drum loop, bells, a crowd loop, two festival music cues
-  (`MU_festival_1`, `MU_festival_2`).
-- `S_north_river_01` (ALyudNorthRiver): a mountain river over stones, a loop. No asset, no wav.
+The town's `sound_alias` doesn't reach a C++ literal, so the soundscape has a table of its own,
+`unreal/Lyudmilovsk/Content/City/sound_alias.json` (read once when the world starts, `ULyudSoundscapeSubsystem::LoadAliases`):
+a pool with no sound plays its stand-in's (`Pick`, so every `PlayEffect` / `AttachLoop`, and the town's acts whose id the
+data leaves as it is, like `camera_flash`), and a `/Game/Audio` path with no asset that a feature loads through
+`LoadOrStandIn` plays the stand-in of the id it names (`S_<id>_NN` -> `<id>`, `Music/MU_<name>_<n>` -> `MU_<name>`). The
+audit marks these "alias (C++ table)" and checks the table (every stand-in a pool that plays; ids that now have a sound
+of their own, to drop). When the real sound is imported it wins by itself: take its line out of the table.
+
+Every one of these is a stand-in, still to be replaced by the real sound:
+
+| id (where) | stand-in | the sound wanted |
+|---|---|---|
+| `camera_flash` (ULyudPhoto, 6 photo acts) | `sail_megaphone_click` | a film camera's shutter, the flash's whine and pop |
+| `hanger_clink` (ULyudLook's wardrobe) | `rest_clink` | wire hangers knocking on a rail |
+| `steam_hiss` (ULyudKitchen's pot) | `banya_ladle` | a burst of steam |
+| `ticket_punch` (the train, the front door) | `sail_cleat_snap` | a conductor's punch biting a paper ticket |
+| `whistle_short` (ULyudBeach's race) | `sail_whistle_short` | one short referee whistle |
+| `cinema_laugh` (ULyudCinema's newsreel) | `sail_crowd_cheer` | a small cinema hall laughing at a silent comedy |
+| `board_flap` (ALyudStationHall) | `sail_block_run` | a split-flap departure board flipping its letters |
+| `rod_swish` (ULyudFishing) | `venik_swish` | a rod whipped through the air on the cast |
+| `float_plop` | `sail_wave_slap_small` | a float landing on still water |
+| `reel_click` (and the kite's reel) | `sail_block_click` | a reel's ratchet clicking |
+| `reel_drag` | `sail_sheet_run` | a reel's drag screaming as a fish runs |
+| `line_snap` | `sail_batten_pop` | a taut line snapping |
+| `fish_splash` (and ULyudBeach) | `swim_stroke` | a fish thrashing at the surface |
+| `fish_flap` | `sail_alu_slap` | a fish flapping on the boards |
+| `fish_bag` | `food_wrap` | a fish slid into a bag |
+| `firework_launch` (ALyudFireworks) | `sail_start_clap` | a shell's thump and whistle going up |
+| `firework_boom` (3 takes) | `sail_gybe_slam` | a shell bursting far off, the echo |
+| `firecrackers` (ALyudFirecrackers, 2) | `sail_start_clap` | a string of firecrackers |
+| `cheer` (after the fireworks) | `sail_crowd_cheer` | a big crowd cheering on a beach |
+| `bonfire_loop` (ALyudBonfire) | `north_campfire` | a big bonfire roaring, a loop |
+| `drums_loop` (a festival phase) | `sail_fanfare` | folk drums by a stage, a loop |
+| `bells` (a festival phase) | `sail_bell_double` | church or festival bells |
+| `crowd_loop` (a festival phase) | `rest_room` | a square's crowd murmuring, a loop |
+| `MU_festival` (`MU_festival_1`, `_2`: the festival tune) | `rest_music` | two festival tunes, about two minutes each |
+| `north_river` (ALyudNorthRiver) | `sail_hull_chuckle` | a mountain river over stones, a loop |
+
+The fishing ids have prompts in `audio/sounds.json` group `fishing`; the festival's and the river's have no prompt yet.
+`banya_ladle`, `venik_swish` and `north_campfire` are wavs not imported yet (below): those stand-ins play once imported.
 
 Imported nowhere but the wav is in `audio/sfx` (no generation needed, only `import_audio.py`): every `Ship`, `Diary`,
 `Winter`, `North` sound, `jukebox_click`, `radio_tune`, `vinyl_crackle`, `skate_glide`. The audit counts them as "file".
@@ -102,7 +126,7 @@ in order of how often they are heard:
 | `billiard_click` (3) | `rest_clink` | billiard balls clicking |
 | `washer_hum` (3) | `vending_hum` | a washing machine churning |
 | `train_clack` (2) | `joint` | a toy train on its track |
-| `ticket_punch` (2) | `sail_cleat_snap` | see section 2 |
+| `ticket_punch` (2) | `sail_cleat_snap` | see section 2 (the C++ table has the same stand-in) |
 | `dryer_hum` (1) | `lift_hum` | a salon hood dryer |
 | `bicycle_bell`, `dart_thud`, `fire_crackle`, `stage_curtain`, `brush_stroke`, `scoop`, `sea_evening`, `tea_pour`, `whistle_short` (1 or 2 each) | `lift_ding`, `sail_rudder_knock`, `north_campfire`, `sail_sail_roll`, `venik_swish`, `snow_scoop`, `sail_wave_slap_small`, `rest_pour`, `sail_whistle_short` | as named |
 

@@ -4,6 +4,7 @@
 #include "FestivalParts.h"
 #include "../People/PeopleSim.h"
 #include "../Transport/LyudMeshKit.h"
+#include "Audio/LyudSoundscape.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
@@ -90,6 +91,17 @@ namespace
 		S ^= S >> 17;
 		S ^= S << 5;
 		return (S & 0xFFFFFF) / float(0x1000000);
+	}
+
+	/** A show's sound by its /Game/Audio path; while it isn't made, the soundscape's stand-in for the id it names
+	 *  (Content/City/sound_alias.json, ULyudSoundscapeSubsystem::LoadOrStandIn); null when neither is there. */
+	USoundBase* LyudFestLoadSound(const UObject* FestCtx, const FString& FestPath)
+	{
+		if (ULyudSoundscapeSubsystem* FestSoundscape = ULyudSoundscapeSubsystem::Get(FestCtx))
+		{
+			return FestSoundscape->LoadOrStandIn(FestPath);
+		}
+		return LoadObject<USoundBase>(nullptr, *FestPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	}
 
 	/** A one-shot's attenuation (import_audio.py sets none, so a sound without it plays at full volume map-wide). */
@@ -252,9 +264,10 @@ namespace
 	{
 		if (Want == TEXT("square")) return { TEXT("square"), TEXT("town_square") };
 		if (Want == TEXT("fair")) return { TEXT("fair"), TEXT("market"), TEXT("square"), TEXT("town_square") };
-		if (Want == TEXT("pier")) return { TEXT("pier"), TEXT("beach"), TEXT("promenade"), TEXT("promenade_bench") };
-		if (Want == TEXT("beach")) return { TEXT("beach"), TEXT("promenade"), TEXT("promenade_bench") };
-		if (Want == TEXT("promenade")) return { TEXT("promenade"), TEXT("embankment"), TEXT("promenade_bench"), TEXT("beach") };
+		// "bench": the people's benches (PeopleData/town_places.json), the kind the plans and the people's places have
+		if (Want == TEXT("pier")) return { TEXT("pier"), TEXT("beach"), TEXT("promenade"), TEXT("bench") };
+		if (Want == TEXT("beach")) return { TEXT("beach"), TEXT("promenade"), TEXT("bench") };
+		if (Want == TEXT("promenade")) return { TEXT("promenade"), TEXT("embankment"), TEXT("bench"), TEXT("beach") };
 		if (Want == TEXT("park")) return { TEXT("park"), TEXT("square"), TEXT("town_square"), TEXT("bench") };
 		if (Want == TEXT("bonfire")) return { TEXT("bonfire"), TEXT("beach") };
 		if (Want == TEXT("sunrise_point")) return { TEXT("sunrise_point"), TEXT("lookout"), TEXT("beach") };
@@ -1042,11 +1055,12 @@ void ULyudFestivalSubsystem::StubGather(UPeopleLifeSubsystem* People, FName Key,
 	FFit Fit = { "chat", { TEXT("square"), TEXT("town_square") } };
 	if (Mode == TEXT("watch"))
 	{
-		Fit = { "sun_watch", { TEXT("beach"), TEXT("square"), TEXT("promenade_bench"), TEXT("lookout") } };
+		Fit = { "sun_watch", { TEXT("beach"), TEXT("square"), TEXT("promenade"), TEXT("lookout") } };
 	}
 	else if (Mode == TEXT("sit"))
 	{
-		Fit = { "sit_bench", { TEXT("promenade_bench"), TEXT("bench"), TEXT("town_bench") } };
+		// the kinds of PeopleData with bench slots: the promenade's, the town's, the yards' (yard_spots.json)
+		Fit = { "sit_bench", { TEXT("promenade"), TEXT("bench"), TEXT("yard_bench") } };
 	}
 	if (Sim->FindActivity(Fit.Activity) < 0)
 	{
@@ -1215,7 +1229,7 @@ void ULyudFestivalSubsystem::StartMusic(FName Key, const FLyudVenue& V)
 		for (int32 I = 1; I <= 2; I++)
 		{
 			const FString N = FString::Printf(TEXT("MU_festival_%d"), I);
-			if (USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/Music/%s.%s"), *N, *N), nullptr, LOAD_NoWarn | LOAD_Quiet))
+			if (USoundBase* S = LyudFestLoadSound(this, FString::Printf(TEXT("/Game/Audio/Music/%s.%s"), *N, *N)))
 			{
 				MusicSounds.Add(S);
 			}
@@ -1354,7 +1368,7 @@ void ULyudFestivalSubsystem::StartSound(FName Key, const TCHAR* Asset, const FVe
 	TObjectPtr<USoundBase>* Cached = LoopSounds.Find(Asset);
 	if (!Cached)
 	{
-		USoundBase* Loaded = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/Festival/%s.%s"), Asset, Asset), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		USoundBase* Loaded = LyudFestLoadSound(this, FString::Printf(TEXT("/Game/Audio/Festival/%s.%s"), Asset, Asset));
 		Cached = &LoopSounds.Add(Asset, Loaded);       // a missing one is remembered as missing
 	}
 	USoundBase* Sound = Cached->Get();
@@ -2833,14 +2847,14 @@ void ALyudFireworks::Setup(const FVector& InLaunch, const FVector& SeaDir, doubl
 	EndsAt = InEndsAt;
 	Rng = Hash(InLaunch.ToString()) ^ (uint32)InEndsAt;
 	// the sounds once (they may not be imported yet: then the shells are silent)
-	LaunchSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Festival/S_firework_launch_01.S_firework_launch_01"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	LaunchSound = LyudFestLoadSound(this, TEXT("/Game/Audio/Festival/S_firework_launch_01.S_firework_launch_01"));
 	LaunchAtt = MakeAttenuation(this, 3000.f, 60000.f);
 	CheerAtt = MakeAttenuation(this, 2500.f, 20000.f);
-	CheerSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Festival/S_cheer_01.S_cheer_01"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	CheerSound = LyudFestLoadSound(this, TEXT("/Game/Audio/Festival/S_cheer_01.S_cheer_01"));
 	for (int32 I = 1; I <= 3; I++)
 	{
 		const FString Path = FString::Printf(TEXT("/Game/Audio/Festival/S_firework_boom_%02d.S_firework_boom_%02d"), I, I);
-		if (USoundBase* B = LoadObject<USoundBase>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet))
+		if (USoundBase* B = LyudFestLoadSound(this, Path))
 		{
 			BoomSounds.Add(B);
 		}
@@ -3327,7 +3341,7 @@ void ALyudBonfire::Setup(const FVector& At, bool bEffigy, double InEndsAt)
 	}
 	Light = MakeLight(this, RootComponent, FLinearColor(1.f, 0.55f, 0.25f), 2500.f);
 	Light->SetRelativeLocation(FVector(0.f, 0.f, 160.f));
-	if (USoundBase* Crackle = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Festival/S_bonfire_loop_01.S_bonfire_loop_01"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	if (USoundBase* Crackle = LyudFestLoadSound(this, TEXT("/Game/Audio/Festival/S_bonfire_loop_01.S_bonfire_loop_01")))
 	{
 		// with an attenuation of its own (the imported sound has none and would be heard all over the map)
 		UGameplayStatics::SpawnSoundAttached(Crackle, RootComponent, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset,
@@ -3547,7 +3561,7 @@ void ALyudFirecrackers::Setup(const FVector& At, const FVector& Facing, double I
 	for (int32 I = 1; I <= 2; I++)
 	{
 		const FString Path = FString::Printf(TEXT("/Game/Audio/Festival/S_firecrackers_%02d.S_firecrackers_%02d"), I, I);
-		if (USoundBase* Snd = LoadObject<USoundBase>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet))
+		if (USoundBase* Snd = LyudFestLoadSound(this, Path))
 		{
 			Sounds.Add(Snd);
 		}
