@@ -836,7 +836,7 @@ void ULyudGameScreen::Tick(float DeltaTime)
 			PlaceTimer = 0.25f;
 			if (ULyudQuests* Q = ULyudQuests::Get(World))
 			{
-				Q->UpdatePosition(World, Pawn->GetActorLocation());
+				Q->UpdatePosition(World, Pawn->GetActorLocation(), !bBird);
 			}
 		}
 	}

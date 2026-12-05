@@ -107,7 +107,10 @@ QUEST_EVENTS += ("stamp",)
 # (a staff talk topic asked about), rumour (a kind of the talk of the town about the hero going round now, "any", "!kind":
 # docs/town_rumours.md)
 LINE_CONDS = ("h", "d", "date", "after", "before", "once", "every", "festival", "weather", "have", "count", "collect", "read", "did",
-              "heard", "pay", "stay", "rumour", "flag")
+              "heard", "pay", "stay", "rumour", "flag", "quest")
+# "quest": where a quest is (ULyudQuests): "<quest>" on, "<quest>.<stage>" on at that stage, "<quest>.done" finished; "!...": not
+# so. A topic whose asking moves a quest on (an "ask" objective) names the stage it moves, so that a stamp or a flag got before
+# the quest began does not offer it at another stage (docs/city_interiors.md "Lines by the day and the hour").
 # "flag": a flag of the game ("name": set, "!name": not set) or a list of them (all must hold): docs/city_interiors.md "Flags".
 # The cruise sets cruise_* (docs/ship.md); a flag nobody sets is off.
 FLAG_RE = r"^!?[a-z][a-z0-9_]*$"
@@ -170,6 +173,7 @@ STAMPS_USED = []  # (where, "set/piece") every collect of the content (acts, lin
 DID_USED = []  # (where, target) every "did" line condition: checked against the acts' targets once they are built
 STAY_USED = []  # (where, stay id) every "stay" line condition, act stay and needs_stay: checked against the stays
 HEARD_USED = []  # (where, topic id) every "heard" line condition: checked against the topics
+QUEST_USED = []  # (where, value) every "quest" line condition: checked against the quests and their stages
 ACT_LIFTS = {}  # act id -> {"to"/"floors"/"oneway"} of an act's storey link (docs "Lifts and storey links"), per thing in build_things
 MAX_FLOORS = 9
 # a shop or a talk that needs a role the plot has no staff at all for (the ground-floor shops of a residential block): it
@@ -613,6 +617,11 @@ def check_line_conds(where, cond):
                 STAY_USED.append((where, v.lstrip("!")))
             else:
                 err("%s: stay must be a stay id (or \"!id\": not on it)" % where)
+        elif k == "quest":
+            if isinstance(v, str) and re.match(r"^!?[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$", v):
+                QUEST_USED.append((where, v.lstrip("!")))
+            else:
+                err("%s: quest must be \"<quest>\", \"<quest>.<stage>\" or \"<quest>.done\" (\"!...\": not so)" % where)
         elif k == "flag" and not flag_ok(v):
             err("%s: flag must be a flag name, \"!name\" (not set) or a list of them" % where)
         elif k == "rumour":
@@ -2389,8 +2398,9 @@ def quest_dev(quests, things, acts, shops, plan, strings, gen_strings):
     """Developer mode (docs/dev_mode.md): a "dev" block for every stage of our quests, so a jump to the stage lands where it is
     played and when it can be: a teleport in front of a thing that makes the stage's first objective ("city.q.<quest>.<n>"),
     the clock an hour after that thing opens, a weekday it is open (lyud.City.Weekday), the roubles its acts cost
-    (Inventory.Earn) and the items a later step only checks (`have`, `use`). A stage's own "dev" in the content wins, key by
-    key. Returns the teleports to add."""
+    (Inventory.Earn) and the items a later step only checks (`have`, `use`, and what an earlier stage got that this or a later
+    one checks; never the item of a stage that is nothing but `have`: the jump would finish it). A stage's own "dev" in the
+    content wins, key by key. Returns the teleports to add."""
     pf = plan["portal_face_y"] / 100.0
     tps = []
     things_of_plot = collections.defaultdict(list)
@@ -2424,13 +2434,27 @@ def quest_dev(quests, things, acts, shops, plan, strings, gen_strings):
         home = (q.get("start_on") or {}).get("target", "")
         title = "quest.%s.title" % q["id"]
         last_tp = None
+        got_before = {}   # what earlier stages' have/get objectives put in the pocket
         for n, st in enumerate(q["stages"], 1):
             dev = {}
             give, earn, hours, days = {}, 0, None, None
             first = first_have = None
+            # a stage of nothing but have/get is that item's own step: given, the jump would finish it at once
+            own_goal = {o.get("target", "") for o in st["objectives"] if o["event"].split("|")[0] in ("have", "get")} \
+                if all(o["event"].split("|")[0] in ("have", "get") for o in st["objectives"]) else set()
+            # what an earlier stage got that this or a later stage still checks (a jump past the step that got it)
+            for later in q["stages"][n - 1:]:
+                for o in later["objectives"]:
+                    ev, tgt = o["event"].split("|")[0], o.get("target", "")
+                    if ev in ("have", "use") and tgt in got_before and tgt not in own_goal:
+                        give[tgt] = max(give.get(tgt, 0), min(got_before[tgt], int(o.get("need", 1))))
             for o in st["objectives"]:
                 ev, tgt = o["event"].split("|")[0], o.get("target", "")
-                if ev in ("have", "use") and not tgt.endswith("*") and (ev == "use" or n > 1):
+                if ev in ("have", "get") and not tgt.endswith("*"):
+                    got_before[tgt] = max(got_before.get(tgt, 0), int(o.get("need", 1)))
+            for o in st["objectives"]:
+                ev, tgt = o["event"].split("|")[0], o.get("target", "")
+                if ev in ("have", "use") and not tgt.endswith("*") and (ev == "use" or n > 1) and tgt not in own_goal:
                     # a check of the pocket (or using a thing from it) in a later stage: what an earlier stage would have got
                     give[tgt] = max(give.get(tgt, 0), int(o.get("need", 1)))
                     continue
@@ -2619,6 +2643,13 @@ def main():
     map_places = {p["id"] for p in load(MAP)["places"]}
     plot_ids = all_plot_ids(plan)
     check_quests(quests, acts, strings, items, plot_ids, map_places, [q for q in existing if q not in ours])
+    stages_of = {q["id"]: [st["id"] for st in q.get("stages", [])] for q in json.loads(qtext)["quests"] + quests}
+    for where, v in QUEST_USED:
+        qid, _, st = v.partition(".")
+        if qid not in stages_of:
+            err("%s: quest %s is no quest" % (where, qid))
+        elif st and st != "done" and st not in stages_of[qid]:
+            err("%s: quest %s has no stage %s" % (where, qid, st))
     # every quest step a thing must make must have a thing in town that makes it, with its staff on that plot
     staff_of = {pl["id"]: {r[0] for r in pl["staff"]} for pl in places(plan)}
     things_in = collections.Counter(t["plot"] for t in things)

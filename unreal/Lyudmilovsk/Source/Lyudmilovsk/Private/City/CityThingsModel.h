@@ -116,6 +116,9 @@ namespace LyudCity
 		/** The kinds of the rumours about the hero going round now (ULyudTownRumours, docs/town_rumours.md): the lines' "rumour"
 		 *  condition. Null: none known (a "rumour" line then fails, a "!kind" line holds). */
 		const std::vector<std::string>* Rumours = nullptr;
+		/** Where the quests are now (ULyudQuests): "<quest>" while it is on, "<quest>.<stage>" for its stage, "<quest>.done"
+		 *  once finished: the lines' "quest" condition. Null: none known (a "quest" line then fails, a "!..." line holds). */
+		const std::set<std::string>* Quests = nullptr;
 	};
 
 	/** Is Hour inside [Open, Close)? Close below Open runs past midnight; Close - Open >= 24 is always. */
@@ -205,6 +208,9 @@ namespace LyudCity
 		/** "flag": names of the game's flags (FModel::SetFlag: the cruise's "cruise_aboard", "cruise_ev_dinner1"...) that must
 		 *  all be set; "!name": must not be set (empty: no condition). */
 		std::vector<std::string> Flags;
+		/** "quest": "<quest>" (on), "<quest>.<stage>" (on at that stage), "<quest>.done" (finished); "!...": not so (empty: no
+		 *  condition). A topic that moves a quest on is offered only at the stage it moves (a stamp got before the quest began). */
+		std::string Quest;
 
 		bool IsFestive() const { return Festival == EFestivalCond::Any || Festival == EFestivalCond::Ids; }
 
@@ -277,6 +283,10 @@ namespace LyudCity
 				return false;
 			}
 			if (!Heard.empty() && !HasName(HeardSet, Heard))
+			{
+				return false;
+			}
+			if (!Quest.empty() && !HasName(W.Quests, Quest))
 			{
 				return false;
 			}
@@ -4890,6 +4900,7 @@ namespace LyudCity
 			Line.Heard = L["heard"].S();
 			Line.Stay = L["stay"].S();
 			Line.Rumour = L["rumour"].S();
+			Line.Quest = L["quest"].S();
 			FLine::ReadFlags(L["flag"], Line.Flags);
 		}
 

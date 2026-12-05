@@ -2463,6 +2463,7 @@
     },
     {
      "id": "discharge",
+     "dev": {"exec": ["lyud.City.Collections grant san_course"]},
      "objectives": [
       {
        "id": "signed",
@@ -2571,6 +2572,7 @@
    },
    {
     "id": "sand.discharge",
+    "quest": "sanatorium_course.discharge",
     "k": "city.ask.sand.discharge",
     "count": [
      "san_course",

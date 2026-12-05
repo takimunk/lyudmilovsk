@@ -192,6 +192,64 @@ for q in quests:
                     problems.append("%s: dev give %s does not exist" % (where, it))
             if "time" in dev and not re.match(r"^\d{1,2}:\d{2}$", dev["time"]):
                 problems.append("%s: dev time %r is not HH:MM" % (where, dev["time"]))
+    # a jump's pocket (LyudDev::JumpToStage: DevJump, then the dev block's give): a stage of nothing but have that the give
+    # fills is finished at once (the jump lands on the next stage); an item an earlier stage got (a have/get objective, a
+    # reward) that this or a later stage checks (have, bring, use) must be given by a stage that has a dev block, else the
+    # jump leaves the quest short of it. Stages without a dev block are not judged (a plain jump).
+    got = {}
+    for k, s in enumerate(q["stages"]):
+        where = "%s/%s" % (qid, s["id"])
+        objs = s.get("objectives", [])
+        dev = s.get("dev")
+        give = (dev or {}).get("give", {})
+        if dev and objs and all(o["event"] == "have" for o in objs) \
+                and all(give.get(o.get("target"), 0) >= max(1, int(o.get("need", 1))) for o in objs):
+            problems.append("%s: dev give %s finishes this have stage at once (the jump lands on the next)" % (where, sorted(give)))
+        if dev:
+            for later in q["stages"][k:]:
+                own = later is s
+                for o in later.get("objectives", []):
+                    evs, tgt = o["event"].split("|"), o.get("target", "") or ""
+                    it = tgt.split("@")[0] if "bring" in evs else tgt
+                    if not any(e in ("have", "bring", "use") for e in evs) or it not in got:
+                        continue
+                    if own and all(e == "have" for e in evs) and all(x["event"] == "have" for x in objs):
+                        continue   # this stage's own step
+                    if give.get(it, 0) < min(got[it], max(1, int(o.get("need", 1)))):
+                        problems.append("%s: an earlier stage got %s that %s/%s checks; the dev block does not give it"
+                                        % (where, it, later["id"], o["id"]))
+        for o in objs:
+            for e in o["event"].split("|"):
+                if e in ("have", "get") and o.get("target") and not o["target"].endswith("*"):
+                    got[o["target"]] = max(got.get(o["target"], 0), max(1, int(o.get("need", 1))))
+        for it, n in (s.get("reward", {}).get("items") or {}).items():
+            got[it] = max(got.get(it, 0), n)
+
+# --- a jump to a stage that is finished by asking a staff talk topic (ask <topic>): the topic's stamp conditions ("have":
+# "set/piece", "count": ["set", n]) must be met by the stage's dev block (lyud.City.Collections stamp <set/piece> | grant
+# <set>), else the topic is never offered after the jump; "heard"/"did" conditions cannot be given by data (warnings)
+interiors_path = os.path.join(CONTENT, "City", "interiors.json")
+topics = load(interiors_path).get("topics", {}) if os.path.exists(interiors_path) else {}
+for q in quests:
+    for s in q["stages"]:
+        dev = s.get("dev")
+        if not dev:
+            continue
+        execs = dev.get("exec", [])
+        for o in s.get("objectives", []):
+            if "ask" not in o["event"].split("|") or o.get("target") not in topics:
+                continue
+            t = topics[o["target"]]
+            where = "%s/%s" % (q["id"], s["id"])
+            if t.get("have") and not any(e in ("lyud.City.Collections stamp " + t["have"],
+                                               "lyud.City.Collections grant " + t["have"].split("/")[0]) for e in execs):
+                problems.append("%s: topic %s needs the stamp %s; the dev block does not give it" % (where, o["target"], t["have"]))
+            if t.get("count") and "lyud.City.Collections grant " + t["count"][0] not in execs:
+                problems.append("%s: topic %s needs %d stamps of %s; the dev block does not grant them"
+                                % (where, o["target"], t["count"][1], t["count"][0]))
+            for k in ("heard", "did"):
+                if t.get(k) and not t[k].startswith("!"):
+                    warnings.append("%s: topic %s needs %s %s, which a jump does not give" % (where, o["target"], k, t[k]))
 
 # --- the C++ registrations -----------------------------------------------------------------------------------------------
 seen = {}

@@ -182,7 +182,8 @@ public:
 
 	/** Logs every collection ("films: 3 of 12"); with bPage also shows them on the page (closed by E or walking off). */
 	void ShowCollections(bool bPage);
-	/** Developer mode: "grant" or "clear" a set ("*": all); false for an unknown verb or set. */
+	/** Developer mode: "grant" or "clear" a set ("*": all), or "stamp" one piece ("set/piece"); false for an unknown verb or set
+	 *  (or a stamp the hero has or the data lacks). */
 	bool EditCollections(const FString& Verb, const FString& Set);
 	/** Is every collection complete (the developer toggle's light)? */
 	bool AreCollectionsComplete() const;

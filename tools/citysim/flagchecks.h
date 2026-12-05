@@ -136,4 +136,17 @@ inline void FlagChecks()
 	Plain.Flags = { "x" };
 	Not.Flags = { "!x" };
 	CHECK(!Plain.Holds(Now) && Not.Holds(Now), "without flags a flag line fails and a !flag line holds");
+
+	// "quest": where a quest is (FWhen::Quests from ULyudQuests): a topic that moves a quest on only at its stage
+	FLine AtShow, NotNights;
+	AtShow.Quest = "jupiter_moons.show";
+	NotNights.Quest = "!jupiter_moons.nights";
+	CHECK(!AtShow.Holds(Now) && NotNights.Holds(Now), "without quests a quest line fails and a !quest line holds");
+	FWhen QuestNow = Now;
+	const std::set<std::string> Nights{"jupiter_moons", "jupiter_moons.nights"};
+	const std::set<std::string> Show{"jupiter_moons", "jupiter_moons.show"};
+	QuestNow.Quests = &Nights;
+	CHECK(!AtShow.Holds(QuestNow) && !NotNights.Holds(QuestNow), "at the nights stage neither holds");
+	QuestNow.Quests = &Show;
+	CHECK(AtShow.Holds(QuestNow) && NotNights.Holds(QuestNow), "at the show stage both hold");
 }
