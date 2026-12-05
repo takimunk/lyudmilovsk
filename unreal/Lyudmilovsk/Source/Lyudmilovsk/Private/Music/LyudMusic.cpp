@@ -788,9 +788,14 @@ void ULyudMusic::TickRadio(const FVector& Hero, float DeltaTime)
 			Radio->Play(0.f);
 			bRadioStatic = true;
 		}
-		else if (!Static && Radio->IsPlaying() && RadioTrack >= 0)
+		else if (!Static && Radio->IsPlaying() && (RadioTrack >= 0 || bRadioStatic))
 		{
+			// the night's hiss is a loop: left on, it went on under the six o'clock sign-on and the news until the first record
 			Radio->FadeOut(0.5f, 0.f);
+		}
+		if (!Static)
+		{
+			bRadioStatic = false;
 		}
 		RadioTrack = -1;
 	}

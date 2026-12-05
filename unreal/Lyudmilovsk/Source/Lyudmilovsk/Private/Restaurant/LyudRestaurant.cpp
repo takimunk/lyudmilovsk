@@ -1684,6 +1684,15 @@ void ALyudRestaurant::OnGameSaving_Implementation()
 			SavedRefund += O.Paid;
 		}
 	}
+	// served on his table and not eaten up yet: the load takes the table away, so what is left of it is given back too
+	for (const ALyudRestDish* D : HeroDishes)
+	{
+		const FOrder* O = D && !D->IsEmpty() ? FindOrder(D->OrderId) : nullptr;
+		if (O && !O->bGuest && O->State == FOrder::EState::Served)
+		{
+			SavedRefund += FMath::RoundToInt(O->Paid * FMath::Clamp(D->GetLeft(), 0.f, 1.f));
+		}
+	}
 }
 
 void ALyudRestaurant::OnGameLoaded_Implementation()
@@ -1901,7 +1910,9 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	{
 		const FTable& T = Tables[HeroTableIx];
 		AwayFor = FVector::Dist2D(H->GetActorLocation(), ToWorld(T.At)) > 400.f ? AwayFor + DeltaTime : 0.f;
-		if (AwayFor > TableResetS && PendingCount() == 0)
+		// not while a paid dish of his still stands there uneaten (it would go with the money he paid for it)
+		if (AwayFor > TableResetS && PendingCount() == 0
+			&& !HeroDishes.ContainsByPredicate([](const ALyudRestDish* D) { return D && !D->IsEmpty() && !D->GetDef().bFree; }))
 		{
 			UE_LOG(LogTemp, Display, TEXT("RESTTEST table %s laid again"), *T.Id.ToString());
 			ResetHeroTable();

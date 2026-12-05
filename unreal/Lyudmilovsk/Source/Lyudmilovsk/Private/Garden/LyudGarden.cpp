@@ -8,6 +8,7 @@
 #include "City/SLyudCityPage.h"
 #include "Components/StaticMeshComponent.h"
 #include "CollisionQueryParams.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/HitResult.h"
@@ -944,7 +945,9 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 	const ULyudFriends* Friends = World ? ULyudFriends::Get(World) : nullptr;
 	const bool bCalm = Hero && UI && UI->CanOpen(true) && !Hero->IsOnBike() && !(City && City->HasModeUp())
 		&& !(Letters && (Letters->IsOffering() || Letters->HasModeUp())) && !(Friends && (Friends->IsOffering() || Friends->HasModeUp()));
-	if (!bCalm)
+	// a door in view takes E: the bed, the board, the barrel and the scales step aside
+	const ULyudDoorSubsystem* Doors = World ? ULyudDoorSubsystem::Get(World) : nullptr;
+	if (!bCalm || (Doors && Doors->DoorInView()))
 	{
 		SetPrompt(EPrompt::None, FText::GetEmpty());
 		return;
@@ -1414,7 +1417,9 @@ void ULyudGarden::TickSow(APlayerController* PC)
 	{
 		return;
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || (SowCell < 0 && PC->WasInputKeyJustPressed(EKeys::E)))
+	// Tab (the diary, which does not open over the page) leaves it at once, as the letters' page does
+	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Tab)
+		|| (SowCell < 0 && PC->WasInputKeyJustPressed(EKeys::E)))
 	{
 		CloseSow();
 		return;

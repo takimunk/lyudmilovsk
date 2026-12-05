@@ -9,6 +9,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -1498,7 +1499,8 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 			{
 				Mode = 2;
 			}
-			else if (NearHelper >= 0 && !bRescuePrompt && ANpcTalkDirector::UsePressed(PC))
+			else if (NearHelper >= 0 && !bRescuePrompt && !(ULyudDoorSubsystem::Get(World) && ULyudDoorSubsystem::Get(World)->DoorInView())
+				&& ANpcTalkDirector::UsePressed(PC))
 			{
 				Mode = 4;
 			}
@@ -2461,6 +2463,12 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 						NearD = D;
 						Near = I;
 					}
+				}
+				// the line's end is not offered while E is another's: a door in view, or getting off the bicycle he rides or leads
+				const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
+				if (Near >= 0 && (H->IsOnBike() || H->IsLeadingBike() || (Doors && Doors->DoorInView())))
+				{
+					Near = -1;
 				}
 				if (Near >= 0)
 				{
