@@ -44,6 +44,11 @@ void ALightFlicker::BeginPlay()
 			F.NextBlink = FMath::FRandRange(0.5f, FMath::Lerp(Interval.Y, FarInterval.Y, Curve));
 		}
 	}
+	// no live bulb found (no tagged lights in this level, or every one dead for good): Tick would only count the clock
+	if (!LightBox.IsValid)
+	{
+		SetActorTickEnabled(false);
+	}
 }
 
 void ALightFlicker::Tick(float DeltaSeconds)
@@ -59,7 +64,15 @@ void ALightFlicker::Tick(float DeltaSeconds)
 			FVector ViewLoc;
 			FRotator ViewRot;
 			PC->GetPlayerViewPoint(ViewLoc, ViewRot);
-			const bool bFar = LightBox.ComputeSquaredDistanceToPoint(ViewLoc) > FMath::Square(ActiveRange);
+			const double DistSq = LightBox.ComputeSquaredDistanceToPoint(ViewLoc);
+			const bool bFar = DistSq > FMath::Square(ActiveRange);
+			// well past the range (10 m more), look in only four times a second: the camera cannot cover those 10 m in a
+			// quarter second on foot, so the per-frame blinks are back before it reaches the range
+			const float Want = DistSq > FMath::Square(ActiveRange + 1000.f) ? 0.25f : 0.f;
+			if (PrimaryActorTick.TickInterval != Want)
+			{
+				SetActorTickInterval(Want);
+			}
 			if (bFar)
 			{
 				if (!bPaused)
