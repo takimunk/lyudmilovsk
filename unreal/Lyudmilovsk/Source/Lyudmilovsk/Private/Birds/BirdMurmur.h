@@ -94,6 +94,14 @@ namespace LyudBirds
 		// spatial hash of the flock, rebuilt each step
 		std::vector<int> BucketStart, Fill, Sorted, CellOf;
 		std::vector<float> SX, SY, SZ;
+		// The box around the birds actually in each bucket (low xyz, high xyz), so that the nearest-neighbour search can
+		// skip a bucket none of whose birds could make the list without reading them one by one. Kept at the bucket's first
+		// sorted slot rather than per bucket, so it is as small as the flock and stays in cache.
+		std::vector<float> Box;
+		// Which query last read each bucket (again at its first sorted slot): different cells can hash into one bucket,
+		// and a bucket read twice by one search only offers birds already listed or already turned away.
+		mutable std::vector<uint32_t> Seen;
+		mutable uint32_t Query = 0;
 
 		float Rnd();
 		void Add(FWorld& W, int Id);

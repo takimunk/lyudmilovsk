@@ -285,6 +285,9 @@ namespace LyudBirds
 		SX.resize(N);
 		SY.resize(N);
 		SZ.resize(N);
+		Box.resize(N * 6);
+		Seen.assign(N, 0u);
+		Query = 0;
 		for (int I = 0; I < N; I++)
 		{
 			const V3& P = W.Birds[M[I].Id].Pos;
@@ -305,6 +308,24 @@ namespace LyudBirds
 			SX[O] = P.X;
 			SY[O] = P.Y;
 			SZ[O] = P.Z;
+			// the first bird into a bucket starts its box, so the boxes never need clearing between steps
+			float* Lo = &Box[BucketStart[CellOf[I]] * 6];
+			float* Hi = Lo + 3;
+			if (O == BucketStart[CellOf[I]])
+			{
+				Lo[0] = Hi[0] = P.X;
+				Lo[1] = Hi[1] = P.Y;
+				Lo[2] = Hi[2] = P.Z;
+			}
+			else
+			{
+				Lo[0] = std::min(Lo[0], P.X);
+				Lo[1] = std::min(Lo[1], P.Y);
+				Lo[2] = std::min(Lo[2], P.Z);
+				Hi[0] = std::max(Hi[0], P.X);
+				Hi[1] = std::max(Hi[1], P.Y);
+				Hi[2] = std::max(Hi[2], P.Z);
+			}
 		}
 	}
 
@@ -319,6 +340,7 @@ namespace LyudBirds
 		const float Edge = std::min({ X - Cx * Cell, (Cx + 1) * Cell - X, Y - Cy * Cell, (Cy + 1) * Cell - Y, Z - Cz * Cell, (Cz + 1) * Cell - Z });
 		const int MaxR = std::min(8, (int)std::ceil(MaxRange / Cell));
 		const float Range2 = MaxRange * MaxRange;
+		const uint32_t Q = ++Query;
 		int N = 0;
 		for (int R = 0; R <= MaxR; R++)
 		{
@@ -331,7 +353,36 @@ namespace LyudBirds
 					for (int DZ = -R; DZ <= R; DZ += Step)
 					{
 						const uint32_t Hh = Hash(Cx + DX, Cy + DY, Cz + DZ);
-						for (int S = BucketStart[Hh]; S < BucketStart[Hh + 1]; S++)
+						const int S0 = BucketStart[Hh], S1 = BucketStart[Hh + 1];
+						// A bucket this search has read already (another cell hashed into it) is passed over: each of its
+						// birds then is either listed, or was turned away for being out of range or no nearer than the
+						// k-th, and that k-th distance only shrinks, or was listed and pushed out by nearer ones, which
+						// again leaves the k-th no farther than it. So no bird could be listed twice, and no duplicate
+						// check is needed.
+						if (S0 == S1 || Seen[S0] == Q)
+						{
+							continue;
+						}
+						Seen[S0] = Q;
+						// Skip the bucket when even the nearest corner of its birds' box is out of range or no nearer than the
+						// k-th neighbour found so far. Float subtraction, squaring and adding are monotonic, so every bird
+						// in the box has a distance at least this large and would be turned away below anyway: the list
+						// (and its order, ties included) comes out exactly as without the skip. The box is of the birds
+						// themselves, not of the cell, so birds of other cells hashed into this bucket are covered too.
+						{
+							const float* Lo = &Box[S0 * 6];
+							const float* Hi = Lo + 3;
+							// (the gap past the low side, or the negative gap past the high side; at most one is not zero)
+							const float GX = std::max(Lo[0] - X, 0.f) + std::min(Hi[0] - X, 0.f);
+							const float GY = std::max(Lo[1] - Y, 0.f) + std::min(Hi[1] - Y, 0.f);
+							const float GZ = std::max(Lo[2] - Z, 0.f) + std::min(Hi[2] - Z, 0.f);
+							const float G2 = GX * GX + GY * GY + GZ * GZ;
+							if (G2 > Range2 || (N == Kn && G2 >= ND2[Kn - 1]))
+							{
+								continue;
+							}
+						}
+						for (int S = S0; S < S1; S++)
 						{
 							const float DDX = SX[S] - X, DDY = SY[S] - Y, DDZ = SZ[S] - Z;
 							const float D2 = DDX * DDX + DDY * DDY + DDZ * DDZ;
@@ -340,15 +391,6 @@ namespace LyudBirds
 								continue;
 							}
 							const int J = Sorted[S];
-							bool bDup = false;
-							for (int Q = 0; Q < N; Q++)
-							{
-								bDup |= NIdx[Q] == J;
-							}
-							if (bDup)
-							{
-								continue;
-							}
 							int Pq = N < Kn ? N++ : Kn - 1;
 							while (Pq > 0 && ND2[Pq - 1] > D2)
 							{
