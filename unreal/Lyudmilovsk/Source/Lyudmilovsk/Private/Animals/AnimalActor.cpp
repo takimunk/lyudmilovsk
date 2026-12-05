@@ -264,6 +264,9 @@ AAnimalActor::AAnimalActor()
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Body->SetAnimInstanceClass(UAnimalAnimInstance::StaticClass());
 	Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	// On before the mesh registers, so that it is given its update rate parameters; FitAnimRate sets them (or turns
+	// this off again without lyud.Anim.Smooth).
+	Body->bEnableUpdateRateOptimizations = true;
 	Body->bCastDynamicShadow = true;
 	Body->SetCanEverAffectNavigation(false);
 	// Scene 01's lights: the club's on channel 0, the outdoor sun and moon on channel 1 only
@@ -328,9 +331,34 @@ bool AAnimalActor::SetBreed(FName InBreed, int32 InCoat)
 	ApplyCoat();
 	UpdateCollar();
 	UpdateEyes();
+	FitAnimRate();
 	PlayingClip = NAME_None;
 	UpdateClip(0.f);
 	return true;
+}
+
+void AAnimalActor::FitAnimRate()
+{
+	USkeletalMesh* SK = Body ? Body->GetSkeletalMeshAsset() : nullptr;
+	FAnimUpdateRateParameters* Rate = SK && LyudMotion::Smooth() ? Body->AnimUpdateRateParams : nullptr;
+	if (!Rate)
+	{
+		// without lyud.Anim.Smooth the engine's own thresholds would go to every third frame from a few metres: posed
+		// every frame, as before
+		if (Body)
+		{
+			Body->bEnableUpdateRateOptimizations = false;
+		}
+		return;
+	}
+	Body->bEnableUpdateRateOptimizations = true;
+	// The townsfolk's thresholds (PeopleLife.cpp BodyFor: every frame within ~20 m, every second one to ~45 m, every
+	// third beyond, the frames between interpolated), made for a body a metre round. The engine compares them with the
+	// square of the bounds' radius on screen, so a cat half that size would reach them at half the distance: they are
+	// scaled by the square of its radius to a person's, never above a person's, to keep the same distances.
+	const float K = FMath::Clamp(SK->GetBounds().SphereRadius * Size / 100.f, 0.1f, 1.f);
+	Rate->BaseVisibleDistanceFactorThesholds = { 0.05f * K * K, 0.022f * K * K };
+	Rate->MaxEvalRateForInterpolation = 4;
 }
 
 void AAnimalActor::UpdateCollar()

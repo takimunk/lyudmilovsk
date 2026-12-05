@@ -77,6 +77,9 @@ public:
 	 *  moves it in steps of a fraction of a second) the place and the heading too. ResetPlace: the next one is a jump. */
 	void Place(const FVector& Location, float YawDeg, float PitchDeg, float RollDeg, bool bFar);
 	void ResetPlace() { bPlaced = false; }
+	/** Far off the pose is worked out less often (the townsfolk's update rate, scaled to its size): after the mesh or
+	 *  Size changes. */
+	void FitAnimRate();
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;

@@ -1016,6 +1016,7 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 				Body->SetActivity((EAnimalActivity)(uint8)A.Act, A.Speed * 100.f);
 			}
 			Body->Body->SetRelativeScale3D(FVector(A.Size));
+			Body->FitAnimRate();
 			Bodies.Add(Id, Body);
 		}
 		Drive(Body, World, Id);
