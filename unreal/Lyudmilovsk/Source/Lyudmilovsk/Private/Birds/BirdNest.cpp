@@ -2,6 +2,7 @@
 #include "BirdNest.h"
 
 #include "BirdCorvid.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -15,7 +16,7 @@ namespace LyudBirds
 	{
 		constexpr float Pi = 3.14159265f;
 
-		float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
+		using LyudModelMath::F::Clamp;
 
 		uint32_t Hash(uint32_t X)
 		{

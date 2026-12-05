@@ -1,4 +1,5 @@
 #include "AnimalSim.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -15,9 +16,9 @@ namespace LyudAnimals
 		constexpr float Pi = 3.14159265f;
 		constexpr float HourS = 3600.f;
 
-		float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
+		using LyudModelMath::F::Clamp;
 		float Clamp01(float V) { return Clamp(V, 0.f, 1.f); }
-		float Lerp(float A, float B, float T) { return A + (B - A) * T; }
+		using LyudModelMath::F::Lerp;
 		float WrapPi(float A)
 		{
 			while (A > Pi) A -= 2.f * Pi;

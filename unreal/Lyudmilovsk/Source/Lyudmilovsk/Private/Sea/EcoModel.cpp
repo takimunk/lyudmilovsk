@@ -1,4 +1,5 @@
 #include "EcoModel.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -92,7 +93,7 @@ namespace
 	/** Per year: how fast the open sea's stock of a migrant pulls the part away back toward the base. */
 	constexpr float OffshoreRelax = 1.f;
 
-	inline float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
+	using LyudModelMath::F::Clamp;
 	float Wrap(float D) { D = std::fmod(D, 365.f); return D < 0.f ? D + 365.f : D; }
 
 	// the growth drive of the phytoplankton by day of the year (relative, normalised to a mean of 1 below): the diatoms

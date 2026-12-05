@@ -6,6 +6,7 @@
 // sound at once (FWorld::MaxVoices): the nearest and the loudest.
 #include "BirdNest.h"
 #include "BirdSim.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -17,7 +18,7 @@ namespace LyudBirds
 	// unit with these)
 	namespace VoiceDetail
 	{
-		float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
+		using LyudModelMath::F::Clamp;
 
 		struct FRow
 		{
