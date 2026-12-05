@@ -44,12 +44,14 @@ What the game changes against the engine's levels (everything else is the engine
 | birds moving as animated bodies, drawn to (bird lengths) | 4, 400 | 8, 550 | 12, 700 | 12, 700 | 12, 700 |
 | the North's fumaroles and camp fire awake within (m) | 150 | 225 | 300 | 300 | 300 |
 | people drawn to (m); cats and dogs as bodies, drawn to (m) | 80; 8, 60 | 110; 12, 85 | 150; 20, 110 | same | same |
+| the North's fumaroles and camp fire awake within (m, `lyud.North.Range`) | 200 | 250 | 300 | same | same |
 | Shadows | the sun's VSM at half resolution, hard (engine: no shadows) | 70%, soft | engine | engine | engine |
 | Global illumination | no Lumen, distance field AO (engine: no AO, sky dimmed) | engine (Lumen) | engine | Lumen at the engine's High | engine |
 | Reflections | engine: the sky only (until 2026-12-04 screen-space, quality 1) | engine | engine | Lumen at the engine's High | engine |
 | Textures | one mip down (engine: MipBias 16, the smallest mips) | engine | engine | engine | engine |
 | Effects: clouds' ray-march samples | 0.5 | 0.7 | 0.85 | 1 | 1 |
 | sea (0 phone, 1 medium, 2 desktop), fish, motes in the water | 0, 0.5, off | 1, 0.75, on | the platform's (2), 1, on | same | same |
+| rain streaks and splashes drawn (`lyud.Rain.Density`); townsfolk's kites at once (`lyud.Kite.Town`); the planet's fine layers on the flight home (`lyud.Flight.Detail`) | 0.5; 6; off | 0.75; 9; 0.5 | 1; 12; 1 | same | same |
 | Post process | engine | light shafts on | engine | engine | engine |
 | Plants: grass tufts, forest floor, live plants' shaping ms a frame | 0.4, 0.5, 1.5 | 0.65, 0.75, 2 | 0.85, 1, 3 | 1, 1, 3 | 1, 1, 3 |
 | forest: fruit trees made live near the camera; wind out to (m) | 3; 30 | 5; 42 | 8; 64 | 10; 120 | 10; everywhere |

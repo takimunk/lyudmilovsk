@@ -367,8 +367,12 @@ namespace LyudWeather
 	FLocalWind LocalWindAt(const FWindState& S, const FWindTerrain* Terrain, double X, double Y, double Z, float WaterZ,
 		double OffsetX, double OffsetY, double Seconds)
 	{
+		return LocalWindAt(S, Terrain, X, Y, Z, WaterZ, GustAt(S, X, Y, OffsetX, OffsetY, Seconds));
+	}
+
+	FLocalWind LocalWindAt(const FWindState& S, const FWindTerrain* Terrain, double X, double Y, double Z, float WaterZ, const FGust& G)
+	{
 		FLocalWind Out;
-		const FGust G = GustAt(S, X, Y, OffsetX, OffsetY, Seconds);
 		Out.Gust = G.Factor;
 
 		if (!Terrain || !Terrain->Valid())

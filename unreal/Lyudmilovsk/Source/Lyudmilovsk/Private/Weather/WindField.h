@@ -108,6 +108,9 @@ namespace LyudWeather
 	 */
 	FLocalWind LocalWindAt(const FWindState& S, const FWindTerrain* Terrain, double X, double Y, double Z, float WaterZ,
 		double OffsetX, double OffsetY, double Seconds);
+	/** The same with the gust at X, Y already worked out (GustAt with the same S, X, Y, offsets and seconds): for a caller
+	 *  that has it anyway (ULyudWindSubsystem::GetWindAt), a GustAt saved. */
+	FLocalWind LocalWindAt(const FWindState& S, const FWindTerrain* Terrain, double X, double Y, double Z, float WaterZ, const FGust& G);
 
 	// ---------------------------------------------------------------- 3. looking ahead
 

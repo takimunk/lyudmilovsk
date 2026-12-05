@@ -413,8 +413,8 @@ FLyudWindSample ULyudWindSubsystem::GetWindAt(const FVector& Location, float Hei
 			// and of houses, the squeeze over a crest. The height's profile and the water's freer air stay the caller's.
 			const float Water = WaterZM();
 			const double Surface = FMath::Max(T->GroundAt(XM, YM), Water);
-			const LyudWeather::FLocalWind L = LyudWeather::LocalWindAt(W, T, XM, YM, Surface + FMath::Max(HeightAboveGroundM, 0.3f), Water,
-				DriftX, DriftY, GustClock);
+			// (the gust here is G above: not worked out a second time)
+			const LyudWeather::FLocalWind L = LyudWeather::LocalWindAt(W, T, XM, YM, Surface + FMath::Max(HeightAboveGroundM, 0.3f), Water, G);
 			Out.Speed *= L.Exposure;
 		}
 	}

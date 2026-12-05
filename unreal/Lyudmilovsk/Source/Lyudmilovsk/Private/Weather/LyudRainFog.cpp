@@ -34,6 +34,8 @@ namespace
 	TAutoConsoleVariable<int32> CVarRainDebug(TEXT("lyud.Rain.Debug"), 0, TEXT("1: print the rain and fog effects' state on screen."));
 	TAutoConsoleVariable<float> CVarFogTop(TEXT("lyud.Weather.FogTop"), -1.f, TEXT("Force the fog layer's depth, m (negative: the weather's)."));
 	TAutoConsoleVariable<float> CVarWet(TEXT("lyud.Weather.Wet"), -1.f, TEXT("Force how wet the ground is 0..1 for the effects (negative: the weather's)."));
+	TAutoConsoleVariable<float> CVarRainDensity(TEXT("lyud.Rain.Density"), 1.f,
+		TEXT("0.1..1: the share of the rain's streaks and splashes drawn (the graphics level sets it; 1: all of them)."), ECVF_Scalability);
 	TAutoConsoleVariable<float> CVarFogDensityScale(TEXT("lyud.Fog.Scale"), 1.f, TEXT("Scale on the fog's density (look tuning)."));
 
 	const TCHAR* DropMaterialPath = TEXT("/Game/Weather/M_RainDrops.M_RainDrops");
@@ -484,7 +486,11 @@ void ALyudRainFx::UpdateRoofMap(const FVector& Camera)
 	{
 		bFilling = false;
 	}
-	for (int32 K = 0; K < FMath::Min(Budget, TracesPerFrame / 4); ++K)
+	// dry (no drops, no splashes, no wet decal: only the share of open sky reads the map, and the cells the camera's own
+	// moves bring in are traced above): a quarter of the refresh, the map looked over in ~4 s instead of ~1
+	const bool bDryNow = Smoothed[0] < 0.02f && Smoothed[2] < 0.02f;
+	const int32 Refresh = bDryNow ? FMath::Max(TracesPerFrame / 16, 1) : TracesPerFrame / 4;
+	for (int32 K = 0; K < FMath::Min(Budget, Refresh); ++K)
 	{
 		Cursor = (Cursor + 1) % (N * N);
 		TraceCell(Cursor);
@@ -557,6 +563,8 @@ void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& C
 	const float SnowGround = ULyudWinterSubsystem::SnowOnGround(GetWorld(), 0.f);
 	const float Rate = Smoothed[0], Drizzle = Smoothed[1], Wet = Smoothed[2] * (1.f - SnowGround);
 	const float Light = SkyLuminance(W);
+	// fewer streaks and splashes on the lower graphics levels (1 from High on: nothing changes there)
+	const float Share = FMath::Clamp(CVarRainDensity.GetValueOnGameThread(), 0.1f, 1.f);
 
 	const bool bDrops = bOn && Rate > 0.02f && OpenSky > 0.001f && DropMID && bRoofUploaded;
 	Drops->SetVisibility(bDrops);
@@ -573,7 +581,7 @@ void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& C
 		const float Fall = FMath::Lerp(550.f + 15.f * FMath::Min(Rate, 20.f), 200.f, Drizzle);
 		// how many of the streaks show: the drop count goes as the rate's ~0.6 power, drizzle is many tiny drops
 		const float Density = FMath::Clamp(FMath::Lerp(0.04f + FMath::Pow(Rate / 14.f, 0.6f), 0.55f, Drizzle), 0.f, 1.f);
-		DropMID->SetVectorParameterValue(BoxName, FLinearColor(DropBox.X, DropBox.Y, Fall, Density));
+		DropMID->SetVectorParameterValue(BoxName, FLinearColor(DropBox.X, DropBox.Y, Fall, Density * Share));
 		DropMID->SetVectorParameterValue(WindName, FLinearColor(W.Wind.X, W.Wind.Y, FMath::Lerp(0.022f, 0.012f, Drizzle), FMath::Lerp(0.16f, 0.06f, Drizzle)));
 		DropMID->SetVectorParameterValue(RoofPName, RoofP);
 		DropMID->SetScalarParameterValue(LightName, Light);
@@ -582,7 +590,7 @@ void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& C
 	if (SplashMID && Splashes->IsVisible())
 	{
 		const float Density = FMath::Clamp(FMath::Pow(Rate / 12.f, 0.7f), 0.f, 1.f) * (1.f - Drizzle);
-		SplashMID->SetVectorParameterValue(BoxName, FLinearColor(SplashBox, Density, 0.45f, 0.7f));
+		SplashMID->SetVectorParameterValue(BoxName, FLinearColor(SplashBox, Density * Share, 0.45f, 0.7f));
 		SplashMID->SetVectorParameterValue(RoofPName, RoofP);
 		SplashMID->SetScalarParameterValue(LightName, Light);
 	}
