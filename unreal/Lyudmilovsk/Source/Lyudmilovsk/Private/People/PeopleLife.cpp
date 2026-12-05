@@ -344,6 +344,7 @@ void UPeopleLifeSubsystem::Stop()
 	ClubActors.Reset();
 	ClubSlotActors.Reset();
 	GroundCache.Reset();
+	DriveOwed.Reset();
 	for (AActor* Stray : StrayActors)
 	{
 		ShowPlaced(Stray, true);
@@ -1097,6 +1098,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		}
 		MNow.SkyShow = SkyShow;
 	}
+	PresentFrame++;
 	bool bOwnerHere = false;
 	// looked up once a frame, not for every person drawn
 	ULyudBikeSubsystem* BikeSys = ULyudBikeSubsystem::Get(this);
@@ -1304,7 +1306,22 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				}
 			}
 			Yaw = PresentChess(P, Body, At, SeatH, Yaw);
-			Body->Drive(At, Yaw, (EPersonPose)(uint8)P.Pose, Transit, P.Speed * 100.f, SeatH, DeltaTime, bWasHidden);
+			// Past 50 m a body is driven every third frame (a third of the people each frame, by their id), with the time it is
+			// owed: placing the actor moves its mesh and every part hung on it, and the clips, the gesture and the prop in the
+			// hand are told again. There the engine already works out the pose every third frame (the townsfolk's update rate,
+			// BodyFor), so the walk keeps its speed and its springs their time, and a step of a few centimetres is under a
+			// pixel. Nearer, and the frame a body appears, it is driven every frame as before.
+			if (DriveOwed.Num() <= P.Id)
+			{
+				DriveOwed.SetNumZeroed(P.Id + 1);
+			}
+			float& Owed = DriveOwed[P.Id];
+			Owed = bWasHidden ? DeltaTime : Owed + DeltaTime;
+			if (bWasHidden || Dist < 5000.f || (PresentFrame + (uint32)P.Id) % 3u == 0u || Owed > 0.25f)
+			{
+				Body->Drive(At, Yaw, (EPersonPose)(uint8)P.Pose, Transit, P.Speed * 100.f, SeatH, Owed, bWasHidden);
+				Owed = 0.f;
+			}
 		}
 	}
 	UpdateManners(DeltaTime);
