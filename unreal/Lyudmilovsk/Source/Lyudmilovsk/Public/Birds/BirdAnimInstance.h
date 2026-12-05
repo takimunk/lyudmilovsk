@@ -129,6 +129,7 @@ struct FBirdAnimProxy : public FAnimInstanceProxy
 	 *  afloat tucks, the torso and the bones hung on it (ApplyRestLocal runs on every standing body in the frost). */
 	TArray<int32> PressBones, TuckBones, BodyKids;
 	int32 BodyBone = INDEX_NONE;
+	FVector BodyCentre = FVector::ZeroVector;   // the torso's middle in the body bone's space (the puff swells round it)
 };
 
 UCLASS(Transient, NotBlueprintable)

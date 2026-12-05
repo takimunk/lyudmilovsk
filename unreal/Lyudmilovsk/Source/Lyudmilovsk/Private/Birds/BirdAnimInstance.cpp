@@ -307,6 +307,18 @@ void FBirdAnimProxy::RefreshRest(const FCompactPose& Pose)
 				BodyKids.Add(I);
 			}
 		}
+		// the torso's middle, in the body bone's space: the middle of the box round the bones hung on it (the neck in front,
+		// the tail behind, the wings above, the legs below); the body bone's own origin is at its rear end
+		BodyCentre = FVector::ZeroVector;
+		if (BodyKids.Num() > 0)
+		{
+			FBox Box(ForceInit);
+			for (const int32 I : BodyKids)
+			{
+				Box += Bones.GetRefPoseTransform(FCompactPoseBoneIndex(I)).GetTranslation();
+			}
+			BodyCentre = Box.GetCenter();
+		}
 	}
 }
 
@@ -342,13 +354,18 @@ void FBirdAnimProxy::ApplyRestLocal(FCompactPose& Pose)
 	// the tail and the legs keep their size and their places
 	if (P > 1e-3f && BodyBone != INDEX_NONE && BodyBone < NumBones)
 	{
+		// it swells round the torso's middle, not round the bone's rear origin (the breast pushed forward): the bone moves
+		// back by what the scale pushes its middle out, and the hung bones by the same, so they stay where they were
 		const float S = 1.f + 0.14f * P;
 		const FCompactPoseBoneIndex Body(BodyBone);
-		Pose[Body].SetScale3D(Pose[Body].GetScale3D() * S);
+		const FVector Shift = BodyCentre * (1.f - S);   // in the body bone's space, before its scale
+		const FTransform& BodyT = Pose[Body];
+		Pose[Body].SetTranslation(BodyT.GetTranslation() + BodyT.GetRotation().RotateVector(BodyT.GetScale3D() * Shift));
+		Pose[Body].SetScale3D(BodyT.GetScale3D() * S);
 		for (const int32 I : BodyKids)
 		{
 			const FCompactPoseBoneIndex C(I);
-			Pose[C].SetTranslation(Pose[C].GetTranslation() / S);
+			Pose[C].SetTranslation((Pose[C].GetTranslation() - Shift) / S);
 			Pose[C].SetScale3D(Pose[C].GetScale3D() / S);
 		}
 	}
