@@ -57,6 +57,9 @@ struct FHeroReachPose
 	FReachShape Shape;
 	/** How much the upper body may lean to get the hand there (0 stand still). */
 	float PostureWeight = 1.f;
+	/** 0..1: the left hand's fingers close into a fist round something it holds (a stunt kite's other handle), wherever
+	 *  the left arm is; 0 leaves the left hand to the animation. */
+	float LeftFist = 0.f;
 
 	bool IsActive() const { return Weight > 0.001f; }
 };
@@ -93,4 +96,8 @@ namespace HandReach
 
 	/** The right hand's palm in the pose as it is now (the animation's own): what a reach blends in from and out to. */
 	FPalmFrame CurrentPalm(const FCompactPose& Pose);
+
+	/** The left hand's fingers folded Amount (0..1) of the way into a fist, the thumb over them, about the palm's own axes
+	 *  as the animation has the hand (the arm is not moved). */
+	void ApplyLeftFist(FCompactPose& Pose, float Amount);
 }

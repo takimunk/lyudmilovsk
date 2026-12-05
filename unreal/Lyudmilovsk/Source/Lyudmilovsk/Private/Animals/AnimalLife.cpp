@@ -979,6 +979,7 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 		const int32 Id = W.Value;
 		const FAnimal& A = World.Animals[Id];
 		AAnimalActor* Body = BodyOf(Id);
+		const bool bFresh = !Body;
 		if (!Body)
 		{
 			const FName Breed = BreedName(A);     // a name-table lookup: only for a body being given out
@@ -1029,7 +1030,7 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 			else
 			{
 				Body->Size = A.Size;
-				Body->ResetPlace();
+				Body->ResetMotion();
 				Body->SetActorTransform(At);
 				if (Body->Coat != A.Coat)
 				{
@@ -1043,6 +1044,13 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 			Bodies.Add(Id, Body);
 		}
 		Drive(Body, World, Id);
+		if (bFresh)
+		{
+			// posed now: a skeletal mesh that only ticks its pose when rendered showed its first frame in the bind pose (a
+			// new body) or in the last animal's last pose (a spare one)
+			Body->Body->TickAnimation(0.f, false);
+			Body->Body->RefreshBoneTransforms();
+		}
 	}
 	BodiesLastFrame = Bodies.Num();
 }

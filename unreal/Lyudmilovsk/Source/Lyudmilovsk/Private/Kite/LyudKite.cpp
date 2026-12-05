@@ -1335,7 +1335,9 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 	{
 		// made once: the pose holds an array, and this runs every frame the kite is out
 		static const FHeroHoldPose ReelHold = ReelPose();
-		Reach->SetHold(ReelHold);
+		// a stunt kite's other handle is in the left hand: those fingers close on it too
+		static const FHeroHoldPose ReelHoldBoth = [] { FHeroHoldPose P = ReelPose(); P.LeftFist = 1.f; return P; }();
+		Reach->SetHold(bStunt && K->GetLeftHandle() ? ReelHoldBoth : ReelHold);
 	}
 	HoldTime += DeltaTime;
 	if (!bAttached && Reach && Reach->HoldWeight() > 0.6f)

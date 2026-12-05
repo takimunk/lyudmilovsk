@@ -545,6 +545,14 @@ UAnimSequence* AAnimalActor::Clip(FName Name) const
 
 void AAnimalActor::SetActivity(EAnimalActivity Activity, float SpeedCms)
 {
+	if (Activity == EAnimalActivity::Pounce && bPounceDone)
+	{
+		// its life's pounce outlasts the clip: it grooms after it instead of pouncing again from the start every frame
+		// the clip ends (the one-shot restarted with a fresh blend)
+		Speed = SpeedCms;
+		return;
+	}
+	bPounceDone = false;
 	const bool bChanged = Activity != Act;
 	Act = Activity;
 	Speed = SpeedCms;
@@ -695,6 +703,23 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 	SetActorLocationAndRotation(ShownPos, FRotator(ShownPitch, ShownYaw, ShownRoll));
 }
 
+void AAnimalActor::ResetMotion()
+{
+	bPlaced = false;
+	PlayingClip = NAME_None;
+	bPounceDone = false;
+	bLookActive = false;
+	LookWeight = 0.f;
+	JawPulse = JawHold = 0.f;
+	JawTrain = 0;
+	Pant = 0.f;
+	if (UAnimalAnimInstance* A = Anim())
+	{
+		A->Layers.Reset();
+		A->Over = FAnimalOverlay();
+	}
+}
+
 void AAnimalActor::SetLookTarget(FVector WorldPoint, bool bActive)
 {
 	bLookActive = bActive;
@@ -747,6 +772,7 @@ void AAnimalActor::Tick(float DeltaSeconds)
 	if (Act == EAnimalActivity::Pounce && A->LeadProgress() >= 1.f)
 	{
 		SetActivity(EAnimalActivity::Groom);
+		bPounceDone = true;
 	}
 	FAnimalOverlay& O = A->Over;
 	// the head: it eases onto the target and off it

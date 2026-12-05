@@ -1041,6 +1041,12 @@ void ULyudBodyAnimInstance::UpdateGesture(float Dt)
 	GestureNow.Jaw += (GestureWant.Jaw - GestureNow.Jaw) * FMath::Min(1.f, Dt * 8.f);
 	GestureNow.bEyesShut = GestureWant.bEyesShut;
 	GestureNow.Scale = GestureWant.Scale;
+	// a hand closed round what it holds (HoldInFist) closes and opens over a fraction of a second, not in a frame
+	for (int32 S = 0; S < 2; S++)
+	{
+		FistNow[S] += ((Clock < FistUntil[S] ? 1.f : 0.f) - FistNow[S]) * FMath::Min(1.f, Dt * 6.f);
+		GestureNow.Fist[S] = FistNow[S] > 0.01f ? FistNow[S] : 0.f;
+	}
 	FLyudBodyAnimProxy& P = GetProxyOnGameThread<FLyudBodyAnimProxy>();
 	P.Gesture = GestureNow;
 }

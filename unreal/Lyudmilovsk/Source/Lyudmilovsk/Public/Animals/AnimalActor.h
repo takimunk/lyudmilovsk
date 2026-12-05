@@ -77,6 +77,10 @@ public:
 	 *  moves it in steps of a fraction of a second) the place and the heading too. ResetPlace: the next one is a jump. */
 	void Place(const FVector& Location, float YawDeg, float PitchDeg, float RollDeg, bool bFar);
 	void ResetPlace() { bPlaced = false; }
+	/** A spare body given to another animal: the next place is a jump and nothing of the last one's motion is kept (its
+	 *  clips' blend, the head's turn, the mouth, the panting): the new clip starts whole instead of fading in from the old
+	 *  animal's last pose. */
+	void ResetMotion();
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
@@ -86,6 +90,8 @@ private:
 	FVector ShownPos = FVector::ZeroVector, ShownVel = FVector::ZeroVector;
 	float ShownYaw = 0.f, ShownPitch = 0.f, ShownRoll = 0.f, YawVel = 0.f, PitchVel = 0.f, RollVel = 0.f;
 	EAnimalActivity Act = EAnimalActivity::Stand;
+	/** The pounce clip has played out (Tick turned it to grooming): its life still saying Pounce does not start it again. */
+	bool bPounceDone = false;
 	float Speed = 0.f;
 	FName PlayingClip;
 	bool bLookActive = false;

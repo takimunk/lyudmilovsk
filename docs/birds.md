@@ -48,7 +48,8 @@ distance, palette, calls, diet, months present in the Baltic, winter months and 
   triangles) and 15 clips, `<Id>_pose_<Pose>.glb` (static far poses), textures, `<Id>_rig.json`, `previews/`.
 
 Clips (30 fps, in place): Idle Look Alert Hop Walk Peck Eat Preen Call Takeoff Flap Glide Bound Land Sleep. Flap is one
-wingbeat over 1 s (play at WingbeatHz), Hop and Walk one stride over 1 s (play at speed / StrideCm). Pigeons, crows and the
+wingbeat over 1 s (play at WingbeatHz), Hop and Walk one stride over 1 s (play at speed / StrideCm; a
+hopping bird of bird life plays one Hop per hop of its sim clock, ABirdActor::SetGroundPhase). Pigeons, crows and the
 wagtail bob the head when they walk, the wagtail pumps its tail, gulls soar on bent wings with spread "fingers".
 
 ## Unreal

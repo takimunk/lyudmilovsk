@@ -127,8 +127,7 @@ bool ULyudHandUse::Hold(FLyudHandThing InThing)
 			Thing.Shape.Prims.Add(Pr);
 		}
 	}
-	Thing.Carry.Shape = Thing.Shape.Transformed(Thing.InPalm);
-	Thing.Mouth.Shape = Thing.Carry.Shape;
+	RefreshShape(Thing.Actor.Get());
 	// hidden until the hand, coming up, has it
 	SetHidden(true);
 	if (UPrimitiveComponent* Prim = Cast<UPrimitiveComponent>(Thing.Actor->GetRootComponent()))
@@ -214,6 +213,26 @@ FVector ULyudHandUse::MouthPoint() const
 	return FMath::Lerp(Thing.MouthEmpty, Thing.MouthFull, FMath::Clamp(Thing.Left, 0.f, 1.f));
 }
 
+FTransform ULyudHandUse::InPalmNow() const
+{
+	return FTransform(Thing.InPalm.GetRotation(), Thing.InPalm.GetTranslation() * ShapeScale, Thing.InPalm.GetScale3D() * ShapeScale);
+}
+
+void ULyudHandUse::RefreshShape(const AActor* A)
+{
+	ShapeScale = A ? FMath::Max((float)A->GetActorScale3D().X, 0.01f) : 1.f;
+	FReachShape Scaled = Thing.Shape;
+	for (FReachPrim& Pr : Scaled.Prims)
+	{
+		Pr.Xf.SetTranslation(Pr.Xf.GetTranslation() * ShapeScale);
+		Pr.Radius *= ShapeScale;
+		Pr.HalfLength *= ShapeScale;
+		Pr.Extent *= ShapeScale;
+	}
+	Thing.Carry.Shape = Scaled.Transformed(InPalmNow());
+	Thing.Mouth.Shape = Thing.Carry.Shape;
+}
+
 FVector ULyudHandUse::LipsLocation() const
 {
 	return Lips;
@@ -244,7 +263,7 @@ FHeroHoldPose ULyudHandUse::PoseNow(float Push) const
 	FHeroHoldPose AtMouth = Thing.Mouth;
 	AtMouth.PitchFollow = 0.f;
 	const FQuat Q = FRotationMatrix::MakeFromXZ(AtMouth.FingerDir, AtMouth.PalmNormal).ToQuat();
-	AtMouth.Pos = LipsPos - FVector(Push, 0.f, 0.f) - Q.RotateVector(Thing.InPalm.TransformPosition(MouthPoint()));
+	AtMouth.Pos = LipsPos - FVector(Push, 0.f, 0.f) - Q.RotateVector(InPalmNow().TransformPosition(MouthPoint()));
 	// the way there arcs a little low and out, so the thing doesn't come up through the chin
 	FHeroHoldPose P = Blend(Thing.Carry, AtMouth, Ease(AtLips));
 	P.Pos += FVector(0.f, 4.f, -5.f) * FMath::Sin(PI * FMath::Clamp(AtLips, 0.f, 1.f));
@@ -469,6 +488,18 @@ void ULyudHandUse::Tick(float DeltaTime)
 		Thing.OnAtLips(DeltaTime);
 	}
 
+	// eaten smaller (the bites scale it down about its middle): back onto the palm, the fingers closing on what is left
+	// (it hung off the palm in the air, the fingers round its whole size, and came into the hand whole again)
+	const float Scale = (float)A->GetActorScale3D().X;
+	if (FMath::Abs(Scale - ShapeScale) > 0.005f * ShapeScale)
+	{
+		RefreshShape(A);
+		if (bAttached)
+		{
+			const FTransform Socket = Hero->GetMesh()->GetSocketTransform(TEXT("hand_r"));
+			A->SetActorTransform(InPalmNow() * PalmInHand * FTransform(Socket.GetRotation(), Socket.GetLocation()));
+		}
+	}
 	Reach->SetOverrideHold(PoseNow(Push));
 	HoldTime += DeltaTime;
 	// the thing rides on the hand once the hand is up: placed where its palm really is, then attached to the bone
@@ -477,8 +508,11 @@ void ULyudHandUse::Tick(float DeltaTime)
 		FTransform Palm;
 		if (BonePalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm))
 		{
-			A->SetActorTransform(Thing.InPalm * Palm);
+			// (at its own scale: a whole transform here set a half-eaten one back to full size till the next bite)
+			A->SetActorTransform(InPalmNow() * Palm);
 			A->AttachToComponent(Hero->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));
+			const FTransform Socket = Hero->GetMesh()->GetSocketTransform(TEXT("hand_r"));
+			PalmInHand = Palm.GetRelativeTransform(FTransform(Socket.GetRotation(), Socket.GetLocation()));
 			// lit as the hand is (the sky sets the hero's channels only on going in or out: taken outdoors it missed the sun)
 			const FLightingChannels& Lit = Hero->GetMesh()->LightingChannels;
 			TInlineComponentArray<UPrimitiveComponent*> Prims(A);
