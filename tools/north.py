@@ -72,13 +72,10 @@ SNOW_SHARE = 0.11               # the share of the land above it that keeps snow
 SNOW_HOLLOW = 1.2               # metres a snowfield's bed is dug in (the snow fills it)
 
 
-def _smooth(t):
-    t = min(1.0, max(0.0, t))
-    return t * t * (3 - 2 * t)
+_smooth = W._smooth
 
 
-def _ramp(d, r, soft):
-    return min(1.0, max(0.0, (r + soft - d) / soft))
+_ramp = W._ramp
 
 
 def _seg_dist(x, y, pts):
