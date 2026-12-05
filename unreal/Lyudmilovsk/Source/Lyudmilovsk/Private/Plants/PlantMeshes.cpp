@@ -1373,7 +1373,10 @@ namespace
 		TVertexInstanceAttributesRef<float> VSign = Attr.GetVertexInstanceBinormalSigns();
 		TVertexInstanceAttributesRef<FVector2f> VUV = Attr.GetVertexInstanceUVs();
 		TVertexInstanceAttributesRef<FVector4f> VCol = Attr.GetVertexInstanceColors();
-		VUV.SetNumChannels(2);
+		// one UV channel: on a baked tree UV 1 is all zeros (its wood has no scar mask, BuildWoodImpl gets no OutScarMask), and
+		// the only plant material that reads UV 1, M_PlantBark, samples ScarMask with it, which the bake never sets (engine
+		// Black), so the shader reading UV 0 there instead draws the same; 4 bytes less on every vertex of every kind
+		VUV.SetNumChannels(1);
 		const FMeshData* Parts[4] = { &Wood, &Leaf, &Card, &Bloom };
 		const TCHAR* Slots[4] = { TEXT("Wood"), TEXT("Leaf"), TEXT("Card"), TEXT("Bloom") };
 		for (int32 Part = 0; Part < 4; Part++)
@@ -1398,7 +1401,6 @@ namespace
 				VTan[VI] = T;
 				VSign[VI] = 1.f;
 				VUV.Set(VI, 0, D.UV[I]);
-				VUV.Set(VI, 1, D.UV1[I]);
 				VCol[VI] = D.Col[I];
 				Inst.Add(VI);
 			}
@@ -1516,6 +1518,8 @@ PlantMeshes::FTreeBake PlantMeshes::FinishTreeBake(UObject* Outer, const FPlantS
 	Params.bBuildSimpleCollision = false;
 	Params.bCommitMeshDescription = false;
 	Params.bFastBuild = true;
+	// nothing reads a baked tree's vertices on the CPU (no collision, no queries): the vertex and index data live on the GPU only
+	Params.bAllowCpuAccess = false;
 	// all four LODs, or the far ones only (Prep.FirstLod): the mesh's LOD L is LOD L + First of the four
 	const int32 First = FMath::Clamp(Prep.FirstLod, 0, 3);
 	TArray<const FMeshDescription*> Descriptions;

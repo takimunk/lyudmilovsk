@@ -7,12 +7,12 @@
 
 namespace
 {
-	/** What a released widget's material shows in place of its render target: the parent's own SlateUI default, else the
+	/** What a released widget's material shows in place of its render target: the parent's own SlateUI value (its default, or what a constant parent instance sets), else the
 	 *  engine's black texture (loaded once). Must not be null: a null texture parameter is ignored by the engine. */
 	UTexture* ReleasedStandIn(const UMaterialInstanceDynamic* Material)
 	{
 		UTexture* Default = nullptr;
-		if (Material && Material->Parent && Material->Parent->GetTextureParameterDefaultValue(FHashedMaterialParameterInfo(TEXT("SlateUI")), Default) && Default
+		if (Material && Material->Parent && Material->Parent->GetTextureParameterValue(FHashedMaterialParameterInfo(TEXT("SlateUI")), Default) && Default
 			&& !Default->IsA<UTextureRenderTarget2D>())
 		{
 			return Default;
