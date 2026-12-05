@@ -2251,11 +2251,9 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 			Pose = 2;
 		}
 		const FRotator Rot(Pitch, FMath::RadiansToDegrees(B.Yaw) + (D.bOwnMeshes ? 0.f : -90.f), Roll);
-		FVector At = P;
-		if (D.bOwnMeshes && bAir)
-		{
-			At.Z -= S.Length * 12.0;   // the species' poses stand on their feet; in the air the bird's position is its body
-		}
+		// at its place, the poses' origin between the feet as the body's is (lowered by an eighth of its length in the air,
+		// a far bird jumped up by that as it touched down, and a near one when its body took over or let go)
+		const FVector At = P;
 		const FVector S3 = !D.bOwnMeshes && B.Act == EAct::Sleep ? FVector(Scale, Scale, Scale * 0.85f) : FVector(Scale);
 		Items.Add({ B.Id, B.Species, Pose + (B.bFemale && D.Xf.Num() > NumPoses ? NumPoses : 0), FTransform(Rot, At, S3), Px * Grow * Fade });
 	}
