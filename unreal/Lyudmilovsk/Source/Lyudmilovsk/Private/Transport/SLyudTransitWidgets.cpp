@@ -77,7 +77,7 @@ namespace
 		const FString* Language = nullptr;
 		TArray<FString> Stations;
 		TArray<FString> Lines;
-		TMap<const TCHAR*, FString> Fixed;
+		TMap<const void*, FString> Fixed;   // a TEXT literal's address (no GetTypeHash for TCHAR pointers)
 	};
 
 	FNetWords& NetWords()
