@@ -1276,7 +1276,7 @@ void ULyudKiteFlying::PutAway()
 	{
 		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(H))
 		{
-			Reach->ClearHold();
+			Reach->ClearHold(this);
 		}
 	}
 	Park(HeroKite.Get());
@@ -1391,7 +1391,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 		static const FHeroHoldPose ReelHold = ReelPose();
 		// a stunt kite's other handle is in the left hand: those fingers close on it too
 		static const FHeroHoldPose ReelHoldBoth = [] { FHeroHoldPose P = ReelPose(); P.LeftFist = 1.f; return P; }();
-		Reach->SetHold(bStunt && K->GetLeftHandle() ? ReelHoldBoth : ReelHold);
+		Reach->SetHold(bStunt && K->GetLeftHandle() ? ReelHoldBoth : ReelHold, this, EHeroHoldPriority::Carry);
 	}
 	HoldTime += DeltaTime;
 	// the hand taken by another pose meanwhile (the diary held up, a drink from the pocket): the reel and the other handle come
@@ -2614,14 +2614,14 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 	{
 		// made once: the pose holds an array
 		static const FHeroHoldPose LineHold = LinePose();
-		LineReach->SetHold(LineHold);
+		LineReach->SetHold(LineHold, this, EHeroHoldPriority::Grip);
 	}
 	else if (bLineHold)
 	{
 		// on the hand it was set on (the pawn now may be a bird, or nobody)
 		if (UHeroReachComponent* Was = LineHoldReach.Get())
 		{
-			Was->ClearHold();
+			Was->ClearHold(this);
 		}
 	}
 	bLineHold = bWantLine;

@@ -321,7 +321,7 @@ void ULyudGameScreen::Finish()
 		}
 		if (UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(World))
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 	}
 	Screen.Reset();
@@ -476,11 +476,11 @@ void ULyudGameScreen::PlaceBook(float DeltaTime)
 		H.Shape = Book->Shape().Transformed(PalmFrame.Inverse());
 		if (Phase == EPhase::PutAway && T > 0.7f)
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 		else
 		{
-			Reach->SetOverrideHold(H);
+			Reach->SetOverrideHold(H, this, EHeroHoldPriority::Book);
 		}
 	}
 

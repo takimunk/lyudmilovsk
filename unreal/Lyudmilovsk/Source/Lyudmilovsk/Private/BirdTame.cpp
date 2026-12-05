@@ -589,7 +589,7 @@ void UBirdTameSubsystem::HandleReturnedToHero(APawn* Pawn)
 		Hero->SetViewZoom(1.f);
 		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
 		{
-			Reach->ClearHold();
+			Reach->ClearHold(this);
 		}
 	}
 	Phase = EPhase::Idle;
@@ -661,7 +661,7 @@ bool UBirdTameSubsystem::IsOffering() const
 {
 	const AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 	const UHeroReachComponent* Reach = Hero ? Hero->FindComponentByClass<UHeroReachComponent>() : nullptr;
-	return bWantOffer && Handful && Reach && Reach->IsHolding() && Reach->HoldWeight() > 0.95f && !Reach->IsBusy();
+	return bWantOffer && Handful && Reach && Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.95f && !Reach->IsBusy();
 }
 
 FName UBirdTameSubsystem::HeldFeed() const
@@ -734,21 +734,25 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 
 	// a move of the hand (buying a drink, drinking) takes it over; the feed waits in the pocket meanwhile (and while the hand is
 	// on a bike's bars, a ladder's rungs or swimming: the bag rode on the bar, the seeds sat on the rung)
-	const bool bFree = !Reach->IsBusy() && !Reach->HasOverrideHold() && !Hero->IsHandTaken();
+	// ... and while another system keeps the hand's hold (a snagged kite's line in the fist): one thing in the hand at a time
+	const bool bFree = !Reach->IsBusy() && !Reach->HasOverrideHold() && !Hero->IsHandTaken() && !Reach->HoldTakenByOther(this);
 	const bool bOffer = bEquipped && bWantOffer && bFree;
 	const bool bCarry = bEquipped && !bWantOffer && bFree;
+	// made once: the carry pose holds an array (the bag's shape), and this runs every frame the feed is out
+	static const FHeroHoldPose OfferHold = OfferPose();
+	static const FHeroHoldPose CarryHold = CarryPose();
 	if (bOffer)
 	{
-		Reach->SetHold(OfferPose());
+		Reach->SetHold(OfferHold, this, EHeroHoldPriority::Offer);
 	}
 	else if (bCarry)
 	{
-		Reach->SetHold(CarryPose());
+		Reach->SetHold(CarryHold, this, EHeroHoldPriority::Carry);
 	}
 	else if (bOwnHold)
 	{
 		// only its own hold: the kite's reel is held through the same component and was let go here every frame
-		Reach->ClearHold();
+		Reach->ClearHold(this);
 	}
 	bOwnHold = bOffer || bCarry;
 
@@ -756,9 +760,9 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 	// (they are fixed on the hand where its palm is when they appear)
 	FTransform PalmNow;
 	const bool bPalmUp = HandPalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), PalmNow) && PalmNow.GetUnitAxis(EAxis::Z).Z > 0.5f;
-	const bool bShowBag = bCarry && Reach->IsHolding() && Reach->HoldWeight() > 0.95f;
+	const bool bShowBag = bCarry && Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.95f;
 	// the seeds as soon as the palm, coming out, is turned up
-	const bool bShowSeeds = bOffer && Reach->IsHolding() && Reach->HoldWeight() > 0.5f && (Handful || bPalmUp);
+	const bool bShowSeeds = bOffer && Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.5f && (Handful || bPalmUp);
 	if (bShowBag && !Bag)
 	{
 		Bag = World->SpawnActor<ABirdFeedBag>(Reach->HoldPalm(), FRotator::ZeroRotator, Params);
@@ -986,7 +990,7 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 			Reset();
 			if (AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
 			{
-				UHeroReachComponent::Get(Hero)->ClearHold();
+				UHeroReachComponent::Get(Hero)->ClearHold(this);
 			}
 		}
 		UpdateHud(nullptr);
@@ -1128,7 +1132,7 @@ void UBirdTameSubsystem::CancelSummon(const TCHAR* SayKey)
 		Hero->SetViewZoom(1.f);
 		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
 		{
-			Reach->ClearHold();
+			Reach->ClearHold(this);
 		}
 	}
 	if (SayKey)
@@ -1145,15 +1149,16 @@ void UBirdTameSubsystem::UpdateCall(AHeroCharacter* Hero, float DeltaTime)
 		return;
 	}
 	// the empty palm held out, as with the seeds; a move of the hand (a drink) gives up the call
-	if (Reach->IsBusy() || Reach->HasOverrideHold())
+	if (Reach->IsBusy() || Reach->HasOverrideHold() || Reach->HoldTakenByOther(this))
 	{
 		CancelSummon(TEXT("ui.tame.summon_stop"));
 		return;
 	}
-	Reach->SetHold(OfferPose());
+	static const FHeroHoldPose CallHold = OfferPose();
+	Reach->SetHold(CallHold, this, EHeroHoldPriority::Offer);
 	bOwnHold = true;
 	FTransform PalmNow;
-	if (Reach->IsHolding() && Reach->HoldWeight() > 0.5f && HandPalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), PalmNow))
+	if (Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.5f && HandPalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), PalmNow))
 	{
 		// where the bird's feet go: on the skin of the palm
 		OfferAt = PalmNow.TransformPosition(FVector(0.f, 0.f, 1.2f));

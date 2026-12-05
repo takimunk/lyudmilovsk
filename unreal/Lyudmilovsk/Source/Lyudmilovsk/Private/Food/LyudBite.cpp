@@ -434,7 +434,7 @@ void ULyudBiteSubsystem::PoseHand(float)
 	H.BlendTime = 0.2f;
 	const FTransform PalmFrame(FRotationMatrix::MakeFromXZ(Finger, Normal).ToQuat(), Palm);
 	H.Shape = Shape.Transformed(PalmFrame.Inverse());
-	Reach->SetOverrideHold(H);
+	Reach->SetOverrideHold(H, this);
 }
 
 void ULyudBiteSubsystem::SpawnUtensil()
@@ -508,7 +508,7 @@ void ULyudBiteSubsystem::Finish(bool bEaten)
 	{
 		if (UHeroReachComponent* Reach = Hero->FindReach())
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 	}
 	MealHero.Reset();

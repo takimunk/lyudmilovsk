@@ -1044,7 +1044,7 @@ void ALyudDiner::PoseHandAt(const FVector& Palm, const FVector& Finger, const FV
 		const FTransform PalmFrame(FRotationMatrix::MakeFromXZ(Finger, Normal).ToQuat(), Palm);
 		H.Shape = Shape->Transformed(PalmFrame.Inverse());
 	}
-	Reach->SetOverrideHold(H);
+	Reach->SetOverrideHold(H, this);
 }
 
 void ALyudDiner::TickCoffee(float DeltaTime)
@@ -1110,7 +1110,7 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 		Stream->SetVisibility(false);
 		if (Reach)
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 		return;
 	}
@@ -1193,7 +1193,7 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 	case EPour::Back:
 		if (PourT > 0.2f)
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 			// the mug stands under the tap, full: the left button drinks it (ALyudDinerDish)
 			Mug->SetPoured(1.f);
 			Mug->SetReady(true);

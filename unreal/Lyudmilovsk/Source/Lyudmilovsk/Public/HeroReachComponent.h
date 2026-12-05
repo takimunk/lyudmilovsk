@@ -48,6 +48,19 @@ struct FHeroHoldPose
 	float LeftFist = 0.f;
 };
 
+/** Who wins the hand when two systems set a hold in the same frame (higher wins). */
+enum class EHeroHoldPriority : uint8
+{
+	/** Something carried (the feed bag at the hip, a kite's reel, a thing held to eat or drink). */
+	Carry,
+	/** The hand held out to do something (the open palm with seeds, the call of a bird). */
+	Offer,
+	/** The fist closed on something in the world (a snagged kite's line): letting go of it for a bag would drop it. */
+	Grip,
+	/** The diary held up: it wins over any other override. */
+	Book,
+};
+
 /**
  * The hero's arm: reaches for any item (its shape from its collision or bounds), closes the fingers on it and carries it, then does something with
  * it. The hand is placed by the animation (HandReach: arm IK, crouch and lean, fingers that stop on the
@@ -98,18 +111,32 @@ public:
 
 	AActor* HeldItem() const { return Held.Get(); }
 
-	/** Keep the hand in Hold (blending over its BlendTime) until ClearHold; a reach (Take, Drink...) runs over it and the hold comes back after. */
-	void SetHold(const FHeroHoldPose& Hold);
-	void ClearHold();
+	/**
+	 * Keep the hand in Hold (blending over its BlendTime) until ClearHold; a reach (Take, Drink...) runs over it and the hold comes
+	 * back after. Every system that keeps a hold sets it again every frame and names itself (Owner): when two want the hand in
+	 * the same frame (a snagged kite's line in the fist and the feed bag equipped) the higher Priority wins that frame (the same
+	 * one: the later call), and the switch blend starts only when the hold the hand goes to really changes, never again toward
+	 * the pose it is already blending to (restarted every frame it froze the hand in the old pose). ClearHold(Owner) lets go of
+	 * that owner's hold only (nullptr: whoever's).
+	 */
+	void SetHold(const FHeroHoldPose& Hold, const UObject* InOwner = nullptr, EHeroHoldPriority InPriority = EHeroHoldPriority::Carry);
+	void ClearHold(const UObject* InOwner = nullptr);
 	bool IsHolding() const { return bHold; }
+	/** The hold is Owner's (set by it and the one the hand shows now): what it puts on the palm (a bag, seeds) goes there only then. */
+	bool HoldIsFrom(const UObject* Who) const { return bHold && HoldOwner == Who && ShownOwner == Who && !bShowOverride; }
+	/** Another owner keeps the ordinary hold (the one asking waits: its things stay in the pocket). */
+	bool HoldTakenByOther(const UObject* Who) const { return bHold && HoldOwner != Who; }
 	/**
 	 * A hold that wins over SetHold while it is set (the diary in the hand: ULyudGameScreen sets it every frame from where the book is):
 	 * placed exactly in the look's frame (the eyes, the look's yaw and pitch clamped to -45..20 times PitchFollow), without the
 	 * ordinary hold's lag. Whoever keeps an ordinary hold leaves its things out of the hand meanwhile (HasOverrideHold).
+	 * Owner and Priority as with SetHold: one owner's override per frame, the blend only when it is handed to another owner (or
+	 * set again after a clear while the hand was still up in it), and ClearOverrideHold(Owner) clears only Owner's.
 	 */
-	void SetOverrideHold(const FHeroHoldPose& Hold);
-	void ClearOverrideHold();
+	void SetOverrideHold(const FHeroHoldPose& Hold, const UObject* InOwner = nullptr, EHeroHoldPriority InPriority = EHeroHoldPriority::Carry);
+	void ClearOverrideHold(const UObject* InOwner = nullptr);
 	bool HasOverrideHold() const { return bOverride; }
+	bool OverrideIsFrom(const UObject* Who) const { return bOverride && OverrideOwner == Who; }
 	/** How far the hand is in the hold (0 the animation's own hand, 1 there). */
 	float HoldWeight() const { return HoldW; }
 	/** The palm frame the hold puts the hand in this frame (world): the palm's centre on the skin, out of the palm. */
@@ -196,6 +223,34 @@ private:
 	bool bHold = false;
 	FHeroHoldPose Override;
 	bool bOverride = false;
+	/** Who set the hold and the override, at what priority, and whether it was set since the last tick (the priority counts
+	 *  within one frame: next frame whoever sets first may have it again). */
+	const UObject* HoldOwner = nullptr;
+	const UObject* OverrideOwner = nullptr;
+	EHeroHoldPriority HoldPriority = EHeroHoldPriority::Carry;
+	EHeroHoldPriority OverridePriority = EHeroHoldPriority::Carry;
+	bool bHoldSetNow = false;
+	bool bOverrideSetNow = false;
+	/** The override was cleared since the last tick (set again while the hand was still up in it: a switch). */
+	bool bOverrideCleared = false;
+	/** The pose the hand was last sent to (the target of the blend) and whose it was: a switch starts only when that changes. */
+	struct FHoldSig
+	{
+		FVector Pos = FVector::ZeroVector;
+		FVector FingerDir = FVector::ForwardVector;
+		FVector PalmNormal = FVector::UpVector;
+		float Curl = 0.f;
+		float LeftFist = 0.f;
+	};
+	FHoldSig ShownSig;
+	const UObject* ShownOwner = nullptr;
+	bool bShownValid = false;
+	/** Seconds since the last switch began (the switch is not restarted faster than this: a pose flipping every frame between
+	 *  two would hold the hand in neither). */
+	float SinceSwitch = 1.f;
+	/** Seconds since the hold / the override was last set (a named owner's lapses when it stops setting it). */
+	float HoldIdle = 0.f;
+	float OverrideIdle = 0.f;
 	/** The hold the hand shows (and fades out of when both are cleared): the override (true) or the ordinary one. */
 	bool bShowOverride = false;
 	/** A change of what the hand does while it is up (feed bag to open palm, one thing in the hand for another, a hold

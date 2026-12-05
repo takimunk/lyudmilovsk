@@ -167,7 +167,7 @@ void ULyudHandUse::Drop(bool bUsedUp)
 	{
 		if (UHeroReachComponent* Reach = Hero->FindReach())
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 	}
 	HandHero.Reset();
@@ -370,7 +370,7 @@ void ULyudHandUse::Tick(float DeltaTime)
 		bWasDown = false;
 		if (!Reach->IsBusy())
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 		return;
 	}
@@ -500,7 +500,7 @@ void ULyudHandUse::Tick(float DeltaTime)
 			A->SetActorTransform(InPalmNow() * PalmInHand * FTransform(Socket.GetRotation(), Socket.GetLocation()));
 		}
 	}
-	Reach->SetOverrideHold(PoseNow(Push));
+	Reach->SetOverrideHold(PoseNow(Push), this);
 	HoldTime += DeltaTime;
 	// the thing rides on the hand once the hand is up: placed where its palm really is, then attached to the bone
 	if (!bAttached && Reach->HoldWeight() > 0.6f)

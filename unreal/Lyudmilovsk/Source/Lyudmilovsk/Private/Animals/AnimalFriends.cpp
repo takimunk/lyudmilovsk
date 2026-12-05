@@ -758,7 +758,7 @@ void UAnimalFriendSubsystem::EndHand()
 	UHeroReachComponent* Reach = Hero ? Hero->FindReach() : nullptr;
 	if (Reach)
 	{
-		Reach->ClearOverrideHold();
+		Reach->ClearOverrideHold(this);
 	}
 	if (FoodActor)
 	{
@@ -894,7 +894,7 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	Pose.Curl = Curl;
 	Pose.PitchFollow = 0.f;
 	Pose.BlendTime = 0.45f;
-	Reach->SetOverrideHold(Pose);
+	Reach->SetOverrideHold(Pose, this);
 	if (FoodActor)
 	{
 		FoodActor->SetActorLocation(Reach->HoldPalm() + Reach->HoldNormal() * 2.5);

@@ -8,6 +8,7 @@
 #include "HeroAnimInstance.h"
 #include "HeroCharacter.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/ScopeExit.h"
 
 namespace
 {
@@ -29,8 +30,9 @@ namespace
 	/** Seconds a hand already up takes to go from one hold (or a hold to a reach) to the next. */
 	constexpr float SwitchBlendTime = 0.3f;
 
-	/** Another pose, not the same one set again (the holds are set every frame). */
-	bool HoldDiffers(const FHeroHoldPose& A, const FHeroHoldPose& B)
+	/** Another pose, not the same one set again (the holds are set every frame). S: the component's FHoldSig. */
+	template <typename S>
+	bool HoldDiffers(const S& A, const FHeroHoldPose& B)
 	{
 		return FVector::DistSquared(A.Pos, B.Pos) > 4.0 || FVector::DotProduct(A.FingerDir.GetSafeNormal(), B.FingerDir.GetSafeNormal()) < 0.995
 			|| FVector::DotProduct(A.PalmNormal.GetSafeNormal(), B.PalmNormal.GetSafeNormal()) < 0.995 || FMath::Abs(A.Curl - B.Curl) > 0.05f
@@ -38,6 +40,22 @@ namespace
 			// the left fingers snapped shut or open in one frame
 			|| FMath::Abs(A.LeftFist - B.LeftFist) > 0.05f;
 	}
+
+	template <typename S>
+	void TakeSig(S& Out, const FHeroHoldPose& P)
+	{
+		Out.Pos = P.Pos;
+		Out.FingerDir = P.FingerDir;
+		Out.PalmNormal = P.PalmNormal;
+		Out.Curl = P.Curl;
+		Out.LeftFist = P.LeftFist;
+	}
+
+	/** A switch is not begun again sooner than this after the last one (it would hold the hand in the old pose). */
+	constexpr float MinSwitchInterval = 0.12f;
+
+	/** Seconds after which a named owner's hold that is no longer set again lapses. */
+	constexpr float StaleHoldSeconds = 1.f;
 }
 
 UHeroReachComponent::UHeroReachComponent()
@@ -576,37 +594,55 @@ void UHeroReachComponent::PushPose()
 	}
 }
 
-void UHeroReachComponent::SetHold(const FHeroHoldPose& InHold)
+void UHeroReachComponent::SetHold(const FHeroHoldPose& InHold, const UObject* InOwner, EHeroHoldPriority InPriority)
 {
-	// another pose while the hand shows this hold (the feed bag carried, then the palm held out): a turn, not a jump
-	if (HoldW > 0.f && !bOverride && !bShowOverride && !IsBusy() && HoldDiffers(Hold, InHold))
+	// one owner's hold per frame: a lower priority than what was already set this frame waits (its owner sees HoldTakenByOther);
+	// whether the hand switches is decided once a frame in TickHold, against the pose it was last sent to
+	if (bHoldSetNow && InPriority < HoldPriority)
 	{
-		StartSwitchBlend();
+		return;
 	}
 	Hold = InHold;
+	HoldOwner = InOwner;
+	HoldPriority = InPriority;
+	bHoldSetNow = true;
 	bHold = true;
+	HoldIdle = 0.f;
 }
 
-void UHeroReachComponent::ClearHold()
+void UHeroReachComponent::ClearHold(const UObject* InOwner)
 {
-	bHold = false;
-}
-
-void UHeroReachComponent::SetOverrideHold(const FHeroHoldPose& InHold)
-{
-	// set again after a clear while the hand was still up in the old one (one thing in the hand put away for another): the
-	// override is exact frame to frame, but not across that
-	if (HoldW > 0.f && !bOverride && bShowOverride && !IsBusy() && HoldDiffers(Override, InHold))
+	if (!InOwner || InOwner == HoldOwner)
 	{
-		StartSwitchBlend();
+		bHold = false;
+		HoldOwner = nullptr;
+		bHoldSetNow = false;
+	}
+}
+
+void UHeroReachComponent::SetOverrideHold(const FHeroHoldPose& InHold, const UObject* InOwner, EHeroHoldPriority InPriority)
+{
+	if (bOverrideSetNow && InPriority < OverridePriority)
+	{
+		return;
 	}
 	Override = InHold;
+	OverrideOwner = InOwner;
+	OverridePriority = InPriority;
+	bOverrideSetNow = true;
 	bOverride = true;
+	OverrideIdle = 0.f;
 }
 
-void UHeroReachComponent::ClearOverrideHold()
+void UHeroReachComponent::ClearOverrideHold(const UObject* InOwner)
 {
-	bOverride = false;
+	if (bOverride && (!InOwner || InOwner == OverrideOwner))
+	{
+		bOverride = false;
+		OverrideOwner = nullptr;
+		bOverrideSetNow = false;
+		bOverrideCleared = true;
+	}
 }
 
 void UHeroReachComponent::StartSwitchBlend()
@@ -615,6 +651,7 @@ void UHeroReachComponent::StartSwitchBlend()
 	{
 		SwitchFrom = Pose;
 		SwitchW = 1.f;
+		SinceSwitch = 0.f;
 	}
 }
 
@@ -647,15 +684,33 @@ void UHeroReachComponent::TickHold(float DeltaTime)
 	// an override (the diary in the hand) wins over the ordinary hold while it lasts; with neither set the hand fades out of
 	// the one it was in (the override's pose, not the ordinary hold's stale one: a thing put away jumped there first)
 	const bool bWantOverride = bOverride || (!bHold && bShowOverride);
+	bool bSwitch = false;
 	if (bWantOverride != bShowOverride)
 	{
-		if (HoldW > 0.f)
-		{
-			StartSwitchBlend();
-		}
+		bSwitch = true;
 		bShowOverride = bWantOverride;
 	}
 	const FHeroHoldPose& H = bShowOverride ? Override : Hold;
+	// the hand goes to another pose only when what it is sent to changes: the ordinary hold's pose (the feed bag carried, then
+	// the palm held out), or the override handed to another owner or set again after a clear while still up in it (the
+	// override itself moves every frame, exactly where its owner puts the thing). Never again toward the pose it already
+	// blends to, and not sooner than MinSwitchInterval after the last switch.
+	const UObject* const ShowOwner = bShowOverride ? OverrideOwner : HoldOwner;
+	if (bHold || bOverride)
+	{
+		if (!bSwitch && bShownValid && HoldDiffers(ShownSig, H))
+		{
+			bSwitch = bShowOverride ? (ShowOwner != ShownOwner || bOverrideCleared) : true;
+		}
+		if (bSwitch && HoldW > 0.f && SinceSwitch >= MinSwitchInterval)
+		{
+			StartSwitchBlend();
+		}
+		TakeSig(ShownSig, H);
+		ShownOwner = ShowOwner;
+		bShownValid = true;
+	}
+	bOverrideCleared = false;
 	const float Rate = DeltaTime / FMath::Max(H.BlendTime, 0.05f);
 	const float Was = HoldW;
 	HoldW = FMath::Clamp(HoldW + (bHold || bOverride ? Rate : -Rate), 0.f, 1.f);
@@ -669,6 +724,8 @@ void UHeroReachComponent::TickHold(float DeltaTime)
 		SwitchW = 0.f;
 		HoldEye = FVector::ZeroVector;
 		HoldLookValid = false;
+		bShownValid = false;
+		ShownOwner = nullptr;
 		return;
 	}
 	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
@@ -729,6 +786,25 @@ void UHeroReachComponent::DebugForcePose(const FHeroReachPose& InPose)
 void UHeroReachComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	SinceSwitch += DeltaTime;
+	// a named owner's hold that has not been set again for a while is let go: its owner went away without a clear (a
+	// subsystem torn down with its hold on), and the hand would stay up for good, every other system kept out of it
+	HoldIdle += DeltaTime;
+	OverrideIdle += DeltaTime;
+	if (bHold && HoldOwner && HoldIdle > StaleHoldSeconds)
+	{
+		ClearHold(HoldOwner);
+	}
+	if (bOverride && OverrideOwner && OverrideIdle > StaleHoldSeconds)
+	{
+		ClearOverrideHold(OverrideOwner);
+	}
+	// the holds' priority counts within one frame: whoever sets first next frame may have the hand again
+	ON_SCOPE_EXIT
+	{
+		bHoldSetNow = false;
+		bOverrideSetNow = false;
+	};
 	if (!Hero || bPoseForced)
 	{
 		return;

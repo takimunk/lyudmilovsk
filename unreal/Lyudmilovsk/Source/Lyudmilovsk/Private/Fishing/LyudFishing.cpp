@@ -866,7 +866,7 @@ void ULyudFishing::PutAway()
 	}
 	if (UHeroReachComponent* Reach = Holder ? UHeroReachComponent::Get(Holder) : nullptr)
 	{
-		Reach->ClearOverrideHold();
+		Reach->ClearOverrideHold(this);
 	}
 	HeldBy.Reset();
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
@@ -1729,7 +1729,7 @@ void ULyudFishing::Tick(float DeltaTime)
 		}
 		if (!bScreen && !Reach->IsBusy())
 		{
-			Reach->ClearOverrideHold();
+			Reach->ClearOverrideHold(this);
 		}
 		HoldTime = 0.f;
 		bWaitUp = true;
@@ -1820,7 +1820,7 @@ void ULyudFishing::Tick(float DeltaTime)
 	}
 
 	// the hand: exactly in the look's frame each frame; the rod rides on the hand bone once it is up
-	Reach->SetOverrideHold(PoseNow(DeltaTime));
+	Reach->SetOverrideHold(PoseNow(DeltaTime), this);
 	HoldTime += DeltaTime;
 	if (!bAttached && Reach->HoldWeight() > 0.6f)
 	{
