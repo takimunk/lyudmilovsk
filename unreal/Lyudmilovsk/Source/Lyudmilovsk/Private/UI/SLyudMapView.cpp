@@ -218,6 +218,37 @@ void SLyudMapView::Construct(const FArguments& InArgs)
 
 SLyudMapView::~SLyudMapView() = default;
 
+void SLyudMapView::ForgetWordsIfLanguageChanged() const
+{
+	// Language() hands out one interned string per language: its address tells a switch
+	const FString* Lang = &LyudText::Language();
+	if (Lang != WordsLanguage)
+	{
+		WordsLanguage = Lang;
+		PlaceNames.Reset();
+		KeyNames.Reset();
+		ScaleMetres = -1;
+	}
+}
+
+const FString& SLyudMapView::PlaceWords(FName Place) const
+{
+	if (const FString* Found = PlaceNames.Find(Place))
+	{
+		return *Found;
+	}
+	return PlaceNames.Add(Place, ULyudQuests::PlaceName(Place).ToString());
+}
+
+const FString& SLyudMapView::KeyWords(const FString& Key) const
+{
+	if (const FString* Found = KeyNames.Find(Key))
+	{
+		return *Found;
+	}
+	return KeyNames.Add(Key, LyudText::Get(Key).ToString());
+}
+
 float SLyudMapView::MinZoom(const FVector2D& Size) const
 {
 	const FLyudMapFrame& F = ULyudQuests::Frame();
@@ -277,6 +308,7 @@ int32 SLyudMapView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 			Self->bGuideZoomSet = true;
 		}
 	}
+	ForgetWordsIfLanguageChanged();
 	const FLyudMapFrame& F = ULyudQuests::Frame();
 	// the screen fades the diary in and out: everything drawn here goes with it
 	const FLinearColor Fade = InWidgetStyle.GetColorAndOpacityTint();
@@ -360,7 +392,7 @@ int32 SLyudMapView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 				{
 					Normal = -Normal;
 				}
-				Label(LyudText::Get(T.NameKey).ToString(), ToScreen(T.Pts[Mid], Size) + Normal * (bInk ? 20.f : 13.f),
+				Label(KeyWords(T.NameKey), ToScreen(T.Pts[Mid], Size) + Normal * (bInk ? 20.f : 13.f),
 					bInk ? LyudDiary::Hand(20.f) : LyudUI::Font(11, "Italic"), WalkC, LayerId + 3);
 			}
 		}
@@ -419,40 +451,43 @@ int32 SLyudMapView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 		{
 			At.Y -= 8.f;
 		}
-		Label(ULyudQuests::PlaceName(P.Id).ToString(), At, PlaceFont(P.Kind, bInk), PlaceColor(P.Kind, bInk), LayerId + 3);
+		Label(PlaceWords(P.Id), At, PlaceFont(P.Kind, bInk), PlaceColor(P.Kind, bInk), LayerId + 3);
 	}
 
 	// the cable car (ULyudTransportSubsystem): the lines in their colours, the stations, the cabins on the move
 	if (const ULyudTransportSubsystem* Transport = ULyudTransportSubsystem::Get(Owner.Get()); Transport && Transport->IsRunning())
 	{
-		const TArray<FLyudTransitLine> Lines = Transport->GetLines();
-		for (const FLyudTransitLine& L : Lines)
+		// the lines and stations stay as built: read once per network
+		if (TransitNet != Transport->GetNet())
 		{
-			TArray<FVector2D> Way;
+			TransitNet = Transport->GetNet();
+			TransitLines = Transport->GetLines();
+			TransitStations = Transport->GetStations();
+		}
+		for (const FLyudTransitLine& L : TransitLines)
+		{
+			TransitWay.Reset();
 			for (const FVector2D& M : L.Path)
 			{
-				Way.Add(ToScreen(M, Size));
+				TransitWay.Add(ToScreen(M, Size));
 			}
-			FSlateDrawElement::MakeLines(Out, LayerId + 2, G.ToPaintGeometry(), Way, ESlateDrawEffect::None, Fade * FLinearColor(0.1f, 0.06f, 0.03f, 0.7f), true, 5.f);
-			FSlateDrawElement::MakeLines(Out, LayerId + 2, G.ToPaintGeometry(), Way, ESlateDrawEffect::None, Fade * L.Color, true, 3.f);
+			FSlateDrawElement::MakeLines(Out, LayerId + 2, G.ToPaintGeometry(), TransitWay, ESlateDrawEffect::None, Fade * FLinearColor(0.1f, 0.06f, 0.03f, 0.7f), true, 5.f);
+			FSlateDrawElement::MakeLines(Out, LayerId + 2, G.ToPaintGeometry(), TransitWay, ESlateDrawEffect::None, Fade * L.Color, true, 3.f);
 		}
-		for (const FLyudTransitCabin& C : Transport->GetCabins())
+		Transport->CabinMapDots(CabinDots);
+		for (const FVector2D& C : CabinDots)
 		{
-			if (C.State == TEXT("depot") || !Lines.IsValidIndex(C.Line))
-			{
-				continue;
-			}
-			Circle(Pts, ToScreen(C.MapAt, Size), 2.5f, 8);
+			Circle(Pts, ToScreen(C, Size), 2.5f, 8);
 			FSlateDrawElement::MakeLines(Out, LayerId + 2, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, Fade * FLinearColor(0.1f, 0.06f, 0.03f), true, 3.f);
 		}
-		for (const FLyudTransitStation& St : Transport->GetStations())
+		for (const FLyudTransitStation& St : TransitStations)
 		{
 			const FVector2D S = ToScreen(St.MapAt, Size);
 			Circle(Pts, S, 5.f, 14);
 			FSlateDrawElement::MakeLines(Out, LayerId + 2, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, Fade * FLinearColor(0.1f, 0.06f, 0.03f), true, 3.5f);
 			if (Zoom > 0.25f)
 			{
-				Label(LyudText::Get(St.NameKey).ToString(), S + FVector2D(0.f, bInk ? 26.f : 16.f), bInk ? LyudDiary::Hand(24.f, true) : LyudUI::Font(12, "Bold"),
+				Label(KeyWords(St.NameKey), S + FVector2D(0.f, bInk ? 26.f : 16.f), bInk ? LyudDiary::Hand(24.f, true) : LyudUI::Font(12, "Bold"),
 					bInk ? LyudDiary::Red : FLinearColor(0.35f, 0.16f, 0.04f), LayerId + 3);
 			}
 		}
@@ -581,7 +616,12 @@ int32 SLyudMapView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 	{
 		FSlateDrawElement::MakeLines(Out, LayerId + 9, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, Fade * InkC, false, 2.5f);
 	}
-	Label(LyudText::Get(TEXT("ui.map.scale"), { FStringFormatArg(FMath::RoundToInt(Metres)) }).ToString(), (Bar0 + Bar1) * 0.5 + FVector2D(0, bInk ? -22 : -14),
+	if (FMath::RoundToInt(Metres) != ScaleMetres)
+	{
+		ScaleMetres = FMath::RoundToInt(Metres);
+		ScaleWords = LyudText::Get(TEXT("ui.map.scale"), { FStringFormatArg(ScaleMetres) }).ToString();
+	}
+	Label(ScaleWords, (Bar0 + Bar1) * 0.5 + FVector2D(0, bInk ? -22 : -14),
 		bInk ? LyudDiary::Hand(24.f) : LyudUI::Font(12), InkC, LayerId + 9);
 
 	// north
@@ -596,7 +636,7 @@ int32 SLyudMapView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 	{
 		FSlateDrawElement::MakeLines(Out, LayerId + 9, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, Fade * InkC, false, 2.5f);
 	}
-	Label(LyudText::Get(TEXT("ui.map.north")).ToString(), N + FVector2D(0, 26) * NS, bInk ? LyudDiary::Hand(28.f, true) : LyudUI::Font(13, "Bold"), InkC, LayerId + 9);
+	Label(KeyWords(TEXT("ui.map.north")), N + FVector2D(0, 26) * NS, bInk ? LyudDiary::Hand(28.f, true) : LyudUI::Font(13, "Bold"), InkC, LayerId + 9);
 	return LayerId + 11;
 }
 

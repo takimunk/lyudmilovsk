@@ -425,6 +425,25 @@ TArray<FLyudTransitCabin> ULyudTransportSubsystem::GetCabins() const
 	return Out;
 }
 
+void ULyudTransportSubsystem::CabinMapDots(TArray<FVector2D>& Out) const
+{
+	Out.Reset();
+	if (!Net)
+	{
+		return;
+	}
+	for (int32 I = 0; I < SimNum(Net->Cabins); I++)
+	{
+		const LT::FCabin& C = Net->Cabins[I];
+		if (C.State == LT::ECabinState::Depot || C.Line < 0 || C.Line >= SimNum(Net->Lines))
+		{
+			continue;
+		}
+		const LT::V3 P = Net->CabinAt(I);
+		Out.Add(FVector2D(P.X, P.Y));
+	}
+}
+
 bool ULyudTransportSubsystem::CallCabin(int32 From, int32 To)
 {
 	if (!Net)
