@@ -70,7 +70,7 @@ namespace
 		return A.Breed == 1 ? TEXT("Shepherd") : (A.Breed == 2 ? TEXT("Mutt") : (A.Breed == 3 ? TEXT("Maru") : TEXT("Laika")));
 	}
 
-	bool IsTree(FName Species)
+	bool AnimalLifeIsTree(FName Species)
 	{
 		// shrubs and young plants are no refuge: only trees with a trunk to go up
 		static const FName No[] = { TEXT("Juniper"), TEXT("SeaBuckthorn"), TEXT("SiberianDwarfPine"), TEXT("DwarfAlder"), TEXT("GoldenRhododendron"),
@@ -330,7 +330,7 @@ void UAnimalLifeSubsystem::AddRealTrees()
 	{
 		It->ForEachTree([&](FName Species, const FTransform& Xf, float Age)
 		{
-			if (Age < 8.f || !IsTree(Species))
+			if (Age < 8.f || !AnimalLifeIsTree(Species))
 			{
 				return;
 			}
@@ -352,7 +352,7 @@ void UAnimalLifeSubsystem::AddRealTrees()
 	for (TActorIterator<AProceduralPlant> It(World); It; ++It)
 	{
 		const V3 P = LyudSimUnits::FromUE<LyudAnimals::V3>(It->GetActorLocation());
-		if (S.Walkable(P.X, P.Y) && IsTree(It->Species))
+		if (S.Walkable(P.X, P.Y) && AnimalLifeIsTree(It->Species))
 		{
 			S.AddRefuge(P, 2.4f);
 			Added++;

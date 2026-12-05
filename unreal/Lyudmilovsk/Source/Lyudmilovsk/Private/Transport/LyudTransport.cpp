@@ -57,7 +57,7 @@ namespace
 {
 	const float PanelReach = 220.f;
 
-	FLinearColor LineColor(const LT::FLine& L)
+	FLinearColor TransportLineColor(const LT::FLine& L)
 	{
 		return FLinearColor(FColor::FromHex(LyudStr::Str(L.Color)));
 	}
@@ -77,7 +77,7 @@ namespace
 		return nullptr;
 	}
 
-	FAutoConsoleCommand CmdReport(TEXT("Transport.Report"), TEXT("Prints every cabin of the cable car and the trips."),
+	FAutoConsoleCommand TransportCmdReport(TEXT("Transport.Report"), TEXT("Prints every cabin of the cable car and the trips."),
 		FConsoleCommandDelegate::CreateLambda([]()
 		{
 			if (ULyudTransportSubsystem* T = ForConsole())
@@ -283,7 +283,7 @@ bool ULyudTransportSubsystem::Start(UWorld& World)
 	{
 		const LT::FCabin& C = Net->Cabins[I];
 		ALyudCabin* A = World.SpawnActor<ALyudCabin>(ALyudCabin::StaticClass(), FTransform::Identity, SP);
-		A->Setup(Cableway, I, C.Number, LyudText::Get(LyudStr::Str(C.Name)), LineColor(Net->Lines[C.Line]));
+		A->Setup(Cableway, I, C.Number, LyudText::Get(LyudStr::Str(C.Name)), TransportLineColor(Net->Lines[C.Line]));
 		Cabins.Add(A);
 	}
 	StartLife();
@@ -384,7 +384,7 @@ TArray<FLyudTransitLine> ULyudTransportSubsystem::GetLines() const
 		O.Id = FName(LyudStr::Str(L.Id));
 		O.NameKey = LyudStr::Str(L.Name);
 		O.Number = L.Number;
-		O.Color = LineColor(L);
+		O.Color = TransportLineColor(L);
 		O.Depot = L.Depot;
 		for (int32 S : L.Stations)
 		{

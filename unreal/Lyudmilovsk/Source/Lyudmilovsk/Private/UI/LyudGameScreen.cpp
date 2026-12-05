@@ -84,7 +84,7 @@ namespace
 	FBookKey ShutKey(float Dist) { return { FVector(Dist + 5.f, -6.5f, -4.f), FRotator(-6.f, 180.f + 16.f, 4.f) }; }
 	FBookKey OpenKey(float Dist) { return { FVector(Dist, 0.f, 0.f), FRotator(0.f, 180.f, 0.f) }; }
 
-	FBookKey Blend(const FBookKey& A, const FBookKey& B, float T)
+	FBookKey GameScreenBlend(const FBookKey& A, const FBookKey& B, float T)
 	{
 		return { FMath::Lerp(A.Pos, B.Pos, T), FQuat::Slerp(A.Rot.Quaternion(), B.Rot.Quaternion(), T).Rotator() };
 	}
@@ -448,21 +448,21 @@ void ULyudGameScreen::PlaceBook(float DeltaTime)
 	switch (Phase)
 	{
 	case EPhase::TakeOut:
-		K = Blend(HipKey(), ShutKey(Dist), LyudMath::Ease(T));
+		K = GameScreenBlend(HipKey(), ShutKey(Dist), LyudMath::Ease(T));
 		Cover = 180.f;
 		Pitch = FMath::Lerp(PitchBefore, PitchRead, LyudMath::Ease(T * 1.4f));
 		break;
 	case EPhase::Opening:
 		// it falls open: quick at first, settling flat
-		K = Blend(ShutKey(Dist), OpenKey(Dist), LyudMath::Ease(T));
+		K = GameScreenBlend(ShutKey(Dist), OpenKey(Dist), LyudMath::Ease(T));
 		Cover = 180.f * (1.f - FMath::Sin(FMath::Clamp(T, 0.f, 1.f) * HALF_PI));
 		break;
 	case EPhase::Closing:
-		K = Blend(OpenKey(Dist), ShutKey(Dist), LyudMath::Ease(T));
+		K = GameScreenBlend(OpenKey(Dist), ShutKey(Dist), LyudMath::Ease(T));
 		Cover = 180.f * LyudMath::Ease(T);
 		break;
 	case EPhase::PutAway:
-		K = Blend(ShutKey(Dist), HipKey(), LyudMath::Ease(T));
+		K = GameScreenBlend(ShutKey(Dist), HipKey(), LyudMath::Ease(T));
 		Cover = 180.f;
 		Pitch = FMath::Lerp(PitchRead, PitchBefore, LyudMath::Ease(T));
 		break;

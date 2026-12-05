@@ -97,12 +97,12 @@ namespace
 	EBirdActivity ToActivity(EAct A) { return (EBirdActivity)(uint8)A; }
 
 	/** Our species row (the ecology), and the species thread's (size, wingbeat, months). */
-	const FBirdSpecies* Row(int32 Species)
+	const FBirdSpecies* BirdLifeRow(int32 Species)
 	{
 		return UBirdSpeciesLibrary::Find(FName(SpeciesTable()[Species].Id.c_str()));
 	}
 
-	bool IsConifer(FName Species)
+	bool BirdLifeIsConifer(FName Species)
 	{
 		static const FName Names[] = { TEXT("ScotsPine"), TEXT("NorwaySpruce"), TEXT("DunePine"), TEXT("Juniper"), TEXT("SiberianDwarfPine") };
 		for (const FName& N : Names)
@@ -343,7 +343,7 @@ void UBirdLifeSubsystem::FillSpeciesFromTable()
 	for (int32 I = 0; I < (int32)SpeciesTable().size(); I++)
 	{
 		FSpecies& Sp = MutableSpeciesTable()[I];
-		if (const FBirdSpecies* R = Row(I))
+		if (const FBirdSpecies* R = BirdLifeRow(I))
 		{
 			Sp.Length = R->LengthM();
 			Sp.Mass = R->MassG * 0.001f;
@@ -618,7 +618,7 @@ void UBirdLifeSubsystem::AddRealTrees()
 		}
 		FSite Site;
 		const V3 P = LyudSimUnits::FromUE<LyudBirds::V3>(Base);
-		Site.Kind = IsConifer(Species) ? EHabitat::Conifer : (NearStreet(P.X, P.Y) ? EHabitat::Garden : EHabitat::Broadleaf);
+		Site.Kind = BirdLifeIsConifer(Species) ? EHabitat::Conifer : (NearStreet(P.X, P.Y) ? EHabitat::Garden : EHabitat::Broadleaf);
 		const float Low = Sum.CrownBaseHeight, High = Sum.Height;
 		Site.A = P + V3(0.f, 0.f, (Low + (High - Low) * 0.6f) * Scale);
 		Site.B = Site.A;
@@ -1025,7 +1025,7 @@ void UBirdLifeSubsystem::DispatchEvents()
 			OnBirdCall.Broadcast(E.Bird);
 			{
 				const FName VoiceId(LyudBirds::VoiceName(E.Voice));
-				if (const FBirdSpecies* Sp = Row(S.Birds[E.Bird].Species))
+				if (const FBirdSpecies* Sp = BirdLifeRow(S.Birds[E.Bird].Species))
 				{
 					LastVoice.Add(Sp->Id, TPair<FName, double>(VoiceId, GetWorld()->GetTimeSeconds()));
 				}
@@ -1237,7 +1237,7 @@ void UBirdLifeSubsystem::WatchHabits(float DeltaTime)
 			continue;
 		}
 		const FBird& B = S.Birds[R.Bird];
-		const FBirdSpecies* Sp = Row(B.Species);
+		const FBirdSpecies* Sp = BirdLifeRow(B.Species);
 		const FName Habit(LyudBirds::HabitName(R.Habit));
 		if (!Sp || Book->FindHabit(Habit))
 		{
@@ -1389,7 +1389,7 @@ void UBirdLifeSubsystem::PlayCall(int32 Id, uint8 Voice)
 	{
 		return;
 	}
-	const FBirdSpecies* R = Row(B.Species);
+	const FBirdSpecies* R = BirdLifeRow(B.Species);
 	if (!R || R->Calls.Num() == 0)
 	{
 		return;

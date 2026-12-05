@@ -91,7 +91,7 @@ namespace
 	};
 	constexpr float AutoZone = 0.04f;
 
-	const FValue Values[] = {
+	const FValue PlantDevWeatherValues[] = {
 		{ TEXT("cloud"), TEXT("lyud.Weather.Cloud"), 0.f, 1.f, 0.f, 100.f, [](const FLyudWeatherState& S) { return S.CloudCover; } },
 		{ TEXT("rain"), TEXT("lyud.Weather.Rain"), 0.f, 20.f, 0.f, 1.f, [](const FLyudWeatherState& S) { return S.PrecipRate; } },
 		{ TEXT("fog"), TEXT("lyud.Weather.Fog"), 0.f, 1.f, 0.f, 100.f, [](const FLyudWeatherState& S) { return S.Fog; } },
@@ -106,7 +106,7 @@ namespace
 		return FText::AsNumber(V, &O);
 	}
 
-	FText PresetName(const FString& Name)
+	FText PlantDevWeatherPresetName(const FString& Name)
 	{
 		if (Name.StartsWith(TEXT("regime:")))
 		{
@@ -117,7 +117,7 @@ namespace
 
 	bool AnyForced()
 	{
-		for (const FValue& V : Values)
+		for (const FValue& V : PlantDevWeatherValues)
 		{
 			if (GetCVar(V.CVar) >= V.AutoBelow) return true;
 		}
@@ -166,7 +166,7 @@ namespace PlantDevWeather
 		{
 			W->SetPreset(TEXT("off"));
 		}
-		for (const FValue& V : Values)
+		for (const FValue& V : PlantDevWeatherValues)
 		{
 			LyudCVar::SetFloat(V.CVar, V.AutoBelow < -1.f ? -100.f : -1.f);
 		}
@@ -192,7 +192,7 @@ namespace PlantDevWeather
 				Out += TEXT(" ") + FString(T.Key);
 			}
 		}
-		for (const FValue& V : Values)
+		for (const FValue& V : PlantDevWeatherValues)
 		{
 			const float C = GetCVar(V.CVar);
 			if (C >= V.AutoBelow)
@@ -254,7 +254,7 @@ namespace PlantDevWeather
 		}
 
 		TSharedRef<SVerticalBox> ValueRows = SNew(SVerticalBox);
-		for (const FValue& V : Values)
+		for (const FValue& V : PlantDevWeatherValues)
 		{
 			const FValue* VP = &V;
 			ValueRows->AddSlot().AutoHeight().Padding(0, 2)
@@ -301,7 +301,7 @@ namespace PlantDevWeather
 						const bool bPreset = Self.IsValid() && !Self->WeatherChoice.IsEmpty() && Self->WeatherChoice != TEXT("values");
 						if (bPreset || AnyForced())
 						{
-							return LyudText::Get(TEXT("ui.dev.wx.mode_forced"), { FStringFormatArg(PresetName(bPreset ? Self->WeatherChoice : FString(TEXT("values"))).ToString()) });
+							return LyudText::Get(TEXT("ui.dev.wx.mode_forced"), { FStringFormatArg(PlantDevWeatherPresetName(bPreset ? Self->WeatherChoice : FString(TEXT("values"))).ToString()) });
 						}
 						return LyudText::Get(TEXT("ui.dev.wx.mode_auto"));
 					})]

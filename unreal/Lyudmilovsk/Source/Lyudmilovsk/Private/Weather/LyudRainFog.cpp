@@ -50,16 +50,16 @@ namespace
 	const TCHAR* DropMaterialPath = TEXT("/Game/Weather/M_RainDrops.M_RainDrops");
 	const TCHAR* SplashMaterialPath = TEXT("/Game/Weather/M_RainSplash.M_RainSplash");
 	const TCHAR* WetMaterialPath = TEXT("/Game/Weather/M_WetGround.M_WetGround");
-	const TCHAR* CollectionPath = TEXT("/Game/Weather/MPC_LyudWeather.MPC_LyudWeather");
+	const TCHAR* RainFogCollectionPath = TEXT("/Game/Weather/MPC_LyudWeather.MPC_LyudWeather");
 
 	constexpr float NoRoof = -1.0e7f;
 
-	float Smooth(float A, float B, float X)
+	float RainFogSmooth(float A, float B, float X)
 	{
 		return FMath::SmoothStep(FMath::Min(A, B), FMath::Max(A, B), X) * (A <= B ? 1.f : -1.f) + (A <= B ? 0.f : 1.f);
 	}
 
-	float Rand01(uint32 I, uint32 Salt) { return float(LyudMath::Hash32(I * 4u + Salt) & 0xFFFFFF) / float(0x1000000); }
+	float RainFogRand01(uint32 I, uint32 Salt) { return float(LyudMath::Hash32(I * 4u + Salt) & 0xFFFFFF) / float(0x1000000); }
 
 	/** Quads that the vertex shader places: UV0 = corner, UV1 and UV2 = four random numbers per quad. */
 	UStaticMesh* BuildQuads(UObject* Outer, FName Name, int32 Count, float Spread, uint32 Seed)
@@ -82,8 +82,8 @@ namespace
 		for (int32 Q = 0; Q < Count; ++Q)
 		{
 			const uint32 S = Seed * 7919u + uint32(Q);
-			const FVector2f R1(Rand01(S, 0), Rand01(S, 1));
-			const FVector2f R2(Rand01(S, 2), Rand01(S, 3));
+			const FVector2f R1(RainFogRand01(S, 0), RainFogRand01(S, 1));
+			const FVector2f R2(RainFogRand01(S, 2), RainFogRand01(S, 3));
 			// rest positions spread over the box (only the bounds use them; the shader moves every vertex)
 			const FVector3f Rest((R1.X - 0.5f) * Spread, (R1.Y - 0.5f) * Spread, (R2.X - 0.5f) * Spread * 0.5f);
 			FVertexInstanceID VI[4];
@@ -152,7 +152,7 @@ FLyudRainFogWeather ULyudRainFogSubsystem::ReadWeather() const
 	W.Wet = S.Wet;
 	// drizzle is its own kind (fine slow drops out of a low deck); a very light rain looks much like it
 	const bool bDrizzle = S.Precip == ELyudPrecipType::Drizzle || S.Precip == ELyudPrecipType::FreezingDrizzle;
-	W.Drizzle = bDrizzle ? 1.f : 1.f - Smooth(0.15f, 0.6f, S.PrecipRate);
+	W.Drizzle = bDrizzle ? 1.f : 1.f - RainFogSmooth(0.15f, 0.6f, S.PrecipRate);
 	// the engine's visibility is the worst of the air, the rain and the fog: a fog lies as a layer on the sea or the
 	// ground (deep for sea fog and frontal mist, a few metres for a radiation fog), with clearer air above it
 	W.VisibilityM = S.VisibilityM;
@@ -292,7 +292,7 @@ void ALyudRainFx::BeginPlay()
 	{
 		Sky = *It;
 	}
-	Collection = LoadObject<UMaterialParameterCollection>(nullptr, CollectionPath);
+	Collection = LoadObject<UMaterialParameterCollection>(nullptr, RainFogCollectionPath);
 	for (TActorIterator<AProceduralGrass> It(GetWorld()); It; ++It)
 	{
 		Meadows.Add({ It->GetActorTransform(), It->HalfExtent });
@@ -549,7 +549,7 @@ float ALyudRainFx::SkyLuminance(const FLyudRainFogWeather& W) const
 		SunAlt = S->SunAltitude();
 		SunLux = S->SunIlluminance;
 	}
-	const float Day = Smooth(-7.f, 8.f, SunAlt);
+	const float Day = RainFogSmooth(-7.f, 8.f, SunAlt);
 	const float Sin = FMath::Max(FMath::Sin(FMath::DegreesToRadians(FMath::Max(SunAlt, 0.f))), 0.15f);
 	// under the clouds: as much as the decks let through (ULyudCloudSubsystem), so the fog over the sea is no brighter
 	// than the deck's underside; without it, a guess from the cloud cover
@@ -620,7 +620,7 @@ void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& C
 		DropMID->SetVectorParameterValue(WindName, FLinearColor(W.Wind.X, W.Wind.Y, FMath::Lerp(0.022f, 0.012f, Drizzle), FMath::Lerp(0.16f, 0.06f, Drizzle)));
 		DropMID->SetVectorParameterValue(RoofPName, RoofP);
 		DropMID->SetScalarParameterValue(LightName, Light);
-		DropMID->SetScalarParameterValue(AlphaName, FMath::Lerp(0.8f, 0.4f, Drizzle) * Smooth(0.02f, 0.3f, Rate) * Outside);
+		DropMID->SetScalarParameterValue(AlphaName, FMath::Lerp(0.8f, 0.4f, Drizzle) * RainFogSmooth(0.02f, 0.3f, Rate) * Outside);
 	}
 	if (SplashMID && Splashes->IsVisible())
 	{
@@ -632,7 +632,7 @@ void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& C
 	if (WetMID && WetDecal->IsVisible())
 	{
 		// puddles come after the ground is soaked; rings on them while it rains
-		WetMID->SetVectorParameterValue(WetName, FLinearColor(Wet * Outside, Smooth(0.45f, 0.95f, Wet) * Outside, FMath::Clamp(Rate / 8.f, 0.f, 1.f) * (1.f - 0.7f * Drizzle) * Outside, 0.f));
+		WetMID->SetVectorParameterValue(WetName, FLinearColor(Wet * Outside, RainFogSmooth(0.45f, 0.95f, Wet) * Outside, FMath::Clamp(Rate / 8.f, 0.f, 1.f) * (1.f - 0.7f * Drizzle) * Outside, 0.f));
 		WetMID->SetVectorParameterValue(RoofPName, RoofP);
 	}
 	// the sea draws its own rings (M_LyudSea reads Rain from the collection)
@@ -655,7 +655,7 @@ void ALyudRainFx::UpdateFog(const FLyudRainFogWeather& W, float DeltaSeconds)
 	}
 	const bool bOn = CVarFogFx.GetValueOnGameThread() > 0;
 	// outdoors (open sky around) the weather's fog; in the club and the tunnels the level's own
-	const float Target = bOn ? Smooth(0.03f, 0.25f, OpenSky) : 0.f;
+	const float Target = bOn ? RainFogSmooth(0.03f, 0.25f, OpenSky) : 0.f;
 	FogWeight += (Target - FogWeight) * (1.f - FMath::Exp(-DeltaSeconds / 1.2f));
 	if (!bOn && FogWeight < 0.001f)
 	{
@@ -670,7 +670,7 @@ void ALyudRainFx::UpdateFog(const FLyudRainFogWeather& W, float DeltaSeconds)
 	// the haze thins with height over ~600 m (falloff per 1000 cm: 1000 / scale height in cm)
 	const float HazeFalloff = 1000.f / 60000.f;
 	const float FogExt = W.Fog > 0.001f ? 3.912f / FMath::Max(W.FogVisibilityM, 20.f) : 0.f;
-	const float FogDensity = FogExt * 10.f * Scale * Smooth(0.f, 0.15f, W.Fog);
+	const float FogDensity = FogExt * 10.f * Scale * RainFogSmooth(0.f, 0.15f, W.Fog);
 	// the layer is about even up to its top: full density at half its depth, thinning fast above
 	const float FogFalloff = 1000.f / FMath::Max(W.FogTopM * 100.f * 0.35f, 150.f);
 	// the component's height is its own Z: both layers are put relative to the sea (or the valley's floor)

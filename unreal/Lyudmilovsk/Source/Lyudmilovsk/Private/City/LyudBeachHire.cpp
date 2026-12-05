@@ -36,7 +36,7 @@ namespace LyudBeachImpl
 	constexpr float SandUpDown = 300.f;
 	/** The set stands this far in front of him; the prompt to sit within this of the chair; to move it beyond this. */
 	constexpr float Ahead = 120.f;
-	constexpr float Reach = 170.f;
+	constexpr float BeachHireReach = 170.f;
 	constexpr float MoveBeyond = 1200.f;
 	/** The chair's cushion over the sand (the kit's lounger), the parasol's place beside it. */
 	constexpr float SeatHeight = 35.f;
@@ -363,7 +363,7 @@ void ULyudBeachHire::Tick(float DeltaTime)
 		StillSince = bStandsStill ? (StillSince < 0.0 ? Now : StillSince) : -1.0;
 		const bool bSetStands = IsValid(Set);
 		const float ToSet = bSetStands ? (float)FVector::Dist2D(Hero->GetActorLocation(), Set->GetActorLocation()) : 0.f;
-		if (bSetStands && ToSet <= LyudBeachImpl::Reach)
+		if (bSetStands && ToSet <= LyudBeachImpl::BeachHireReach)
 		{
 			Offer = 2;
 		}

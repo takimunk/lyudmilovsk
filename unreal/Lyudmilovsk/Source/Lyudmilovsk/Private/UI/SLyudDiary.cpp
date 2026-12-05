@@ -58,7 +58,7 @@ namespace
 		return SNew(STextBlock).Text(T).Font(Hand(Size, bBold)).ColorAndOpacity(Color).AutoWrapText(bWrap);
 	}
 
-	TSharedRef<STextBlock> Key(const TCHAR* K, float Size, const FLinearColor& Color, bool bBold = false, bool bWrap = false)
+	TSharedRef<STextBlock> DiaryKey(const TCHAR* K, float Size, const FLinearColor& Color, bool bBold = false, bool bWrap = false)
 	{
 		return Words(LyudText::Get(K), Size, Color, bBold, bWrap);
 	}
@@ -410,7 +410,7 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsLeft()
 						+ SVerticalBox::Slot().AutoHeight()[Words(ULyudInventory::SlotName(Slot), 22.f, PencilFaint)]
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							Id.IsNone() ? StaticCastSharedRef<SWidget>(Key(TEXT("ui.inventory.slot_empty"), 28.f, PencilFaint))
+							Id.IsNone() ? StaticCastSharedRef<SWidget>(DiaryKey(TEXT("ui.inventory.slot_empty"), 28.f, PencilFaint))
 								: StaticCastSharedRef<SWidget>(Words(ULyudInventory::ItemName(Id), 28.f, Ink, false, true))
 						]
 					]
@@ -424,7 +424,7 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsLeft()
 	const FLyudItemDef* Def = ULyudInventory::FindDef(Selected);
 	if (!Def)
 	{
-		Box->AddSlot().AutoHeight().Padding(0, 30, 0, 0)[Key(TEXT("ui.inventory.empty"), 30.f, PencilFaint, false, true)];
+		Box->AddSlot().AutoHeight().Padding(0, 30, 0, 0)[DiaryKey(TEXT("ui.inventory.empty"), 30.f, PencilFaint, false, true)];
 		return Box;
 	}
 	const FName Id = Def->Id;
@@ -565,7 +565,7 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsRight()
 	const TArray<TPair<FName, int32>> Held = Inv->Held();
 	if (!Held.Num())
 	{
-		Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[Key(TEXT("ui.inventory.empty"), 30.f, PencilFaint)];
+		Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[DiaryKey(TEXT("ui.inventory.empty"), 30.f, PencilFaint)];
 		return Box;
 	}
 	TSharedRef<SWrapBox> Grid = SNew(SWrapBox).PreferredSize(PageW - 2 * Margin - 28).InnerSlotPadding(FVector2D(8.f, 10.f));
@@ -747,7 +747,7 @@ TSharedRef<SWidget> SLyudDiarySpread::QuestsLeft()
 	AddQuests(Done, TEXT("ui.diary.done"), true);
 	if (!Active.Num() && !Done.Num())
 	{
-		List->AddSlot().AutoHeight()[Key(TEXT("ui.journal.none"), 30.f, PencilFaint)];
+		List->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.journal.none"), 30.f, PencilFaint)];
 	}
 	Box->AddSlot().FillHeight(1.f)[Scroll(List, State, TEXT("quests"))];
 	return Box;
@@ -765,7 +765,7 @@ TSharedRef<SWidget> SLyudDiarySpread::QuestsRight()
 	}
 	const bool bActive = P->State == ELyudQuestState::Active;
 	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Box->AddSlot().AutoHeight().Padding(0, 16, 0, 0)[Key(Def->bMain ? TEXT("ui.diary.main") : TEXT("ui.diary.side"), 26.f, PencilFaint)];
+	Box->AddSlot().AutoHeight().Padding(0, 16, 0, 0)[DiaryKey(Def->bMain ? TEXT("ui.diary.main") : TEXT("ui.diary.side"), 26.f, PencilFaint)];
 	Box->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
 	[
 		SNew(SBox).HAlign(HAlign_Left)[Marked(Words(ULyudQuests::QuestTitle(Quest), 44.f, Ink, true, true), EMark::Underline, InkSoft, SeedOf(Quest, 10), 2.4f)]
@@ -847,7 +847,7 @@ TSharedRef<SWidget> SLyudDiarySpread::DiaryPage(int32 PageIndex)
 	{
 		if (PageIndex == 0)
 		{
-			Box->AddSlot().AutoHeight()[Key(TEXT("ui.journal.diary_empty"), 30.f, PencilFaint)];
+			Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.journal.diary_empty"), 30.f, PencilFaint)];
 		}
 		return Box;
 	}
@@ -910,7 +910,7 @@ TSharedRef<SWidget> SLyudDiarySpread::BirdsPage(int32 PageIndex)
 		];
 		if (!NSeen)
 		{
-			Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[Key(TEXT("ui.birds.empty"), 30.f, PencilFaint, false, true)];
+			Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[DiaryKey(TEXT("ui.birds.empty"), 30.f, PencilFaint, false, true)];
 			return Box;
 		}
 	}
@@ -926,7 +926,7 @@ TSharedRef<SWidget> SLyudDiarySpread::BirdsPage(int32 PageIndex)
 	if (PageIndex == State->BirdPages.Num() - 1)
 	{
 		Box->AddSlot().FillHeight(1.f)[SNew(SSpacer)];
-		Box->AddSlot().AutoHeight()[Key(TEXT("ui.birds.hint"), 22.f, PencilFaint, false, true)];
+		Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.birds.hint"), 22.f, PencilFaint, false, true)];
 	}
 	return Box;
 }
@@ -946,7 +946,7 @@ TSharedRef<SWidget> SLyudDiarySpread::PeoplePage(int32 PageIndex)
 		Box->AddSlot().AutoHeight()[Title(LyudText::Get(TEXT("friends.diary.title")))];
 		if (State->People.Num() == 0)
 		{
-			Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[Key(TEXT("friends.diary.empty"), 30.f, PencilFaint, false, true)];
+			Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[DiaryKey(TEXT("friends.diary.empty"), 30.f, PencilFaint, false, true)];
 			return Box;
 		}
 	}
@@ -1037,7 +1037,7 @@ TSharedRef<SWidget> SLyudDiarySpread::CollectionsPage(int32 PageIndex)
 		}
 		if (Begun == 0)
 		{
-			Box->AddSlot().AutoHeight().Padding(0, 10, 0, 10)[Key(TEXT("city.coll.page.empty"), 28.f, PencilFaint, false, true)];
+			Box->AddSlot().AutoHeight().Padding(0, 10, 0, 10)[DiaryKey(TEXT("city.coll.page.empty"), 28.f, PencilFaint, false, true)];
 		}
 	}
 	if (!State->CollectionPages.IsValidIndex(PageIndex))
@@ -1161,7 +1161,7 @@ TSharedRef<SWidget> SLyudDiarySpread::MemoryPage(int32 PageIndex)
 		];
 		if (MemRows.Num() == 0)
 		{
-			Box->AddSlot().AutoHeight().Padding(0, 10, 0, 10)[Key(bRead ? TEXT("city.mem.read.empty") : TEXT("city.mem.heard.empty"), 28.f, PencilFaint, false, true)];
+			Box->AddSlot().AutoHeight().Padding(0, 10, 0, 10)[DiaryKey(bRead ? TEXT("city.mem.read.empty") : TEXT("city.mem.heard.empty"), 28.f, PencilFaint, false, true)];
 		}
 	}
 	for (const int32 I : MemPages[At])
@@ -1241,7 +1241,7 @@ TSharedRef<SWidget> SLyudDiarySpread::BooksPage(int32 PageIndex)
 		Box->AddSlot().AutoHeight().Padding(0, 22, 0, 6)[Subtitle(LyudText::Get(TEXT("reading.diary.quotes")))];
 		if (Books->GetQuotes().Num() == 0)
 		{
-			Box->AddSlot().AutoHeight().Padding(0, 6, 0, 0)[Key(TEXT("reading.diary.empty"), 26.f, PencilFaint, false, true)];
+			Box->AddSlot().AutoHeight().Padding(0, 6, 0, 0)[DiaryKey(TEXT("reading.diary.empty"), 26.f, PencilFaint, false, true)];
 			return Box;
 		}
 	}
@@ -1502,7 +1502,7 @@ TSharedRef<SWidget> SLyudDiarySpread::DaysPage(int32 PageIndex)
 		Box->AddSlot().AutoHeight()[Title(LyudText::Get(TEXT("diary.days.title")))];
 		if (State->Days.Num() == 0)
 		{
-			Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[Key(TEXT("diary.days.empty"), 30.f, PencilFaint, false, true)];
+			Box->AddSlot().AutoHeight().Padding(0, 20, 0, 0)[DiaryKey(TEXT("diary.days.empty"), 30.f, PencilFaint, false, true)];
 			return Box;
 		}
 	}
@@ -1665,7 +1665,7 @@ TSharedRef<SWidget> SLyudDiarySpread::FriendsPage(int32 PageIndex)
 	if (PageIndex == State->FriendPages.Num() - 1)
 	{
 		Box->AddSlot().FillHeight(1.f)[SNew(SSpacer)];
-		Box->AddSlot().AutoHeight()[Key(TEXT("ui.friends.hint"), 22.f, PencilFaint, false, true)];
+		Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.friends.hint"), 22.f, PencilFaint, false, true)];
 	}
 	return Box;
 }
@@ -1761,7 +1761,7 @@ TSharedRef<SWidget> SLyudDiarySpread::MapSpread()
 		+ SOverlay::Slot().Padding(FMargin(Margin, 100, Margin, 70))[Map.ToSharedRef()]
 		// the title heads the right page: the left one's top line has the date
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(FMargin(PageW + Margin + 20, 22, 0, 0))[Title(LyudText::Get(TEXT("ui.diary.map")))]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(Margin + 30, 0, 0, 22))[Key(TEXT("ui.diary.hint.map"), 24.f, PencilFaint)]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(Margin + 30, 0, 0, 22))[DiaryKey(TEXT("ui.diary.hint.map"), 24.f, PencilFaint)]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(0, 0, Margin + 10, 90))[MapNote()];
 }
 
@@ -1783,7 +1783,7 @@ TSharedRef<SWidget> SLyudDiarySpread::MapNote()
 				Near = P.Id;
 			}
 		}
-		Box->AddSlot().AutoHeight()[Key(TEXT("ui.diary.here"), 30.f, Ink, true)];
+		Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.diary.here"), 30.f, Ink, true)];
 		Box->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
 		[
 			Words(Near.IsNone() ? FText::GetEmpty() : LyudText::Get(TEXT("ui.map.near"), { FStringFormatArg(ULyudQuests::PlaceName(Near).ToString()),
@@ -1836,7 +1836,7 @@ TSharedRef<SWidget> SLyudDiarySpread::MapNote()
 			]
 		];
 	}
-	Box->AddSlot().AutoHeight().Padding(0, 8, 0, 2)[Key(TEXT("ui.diary.places"), 30.f, Ink, true)];
+	Box->AddSlot().AutoHeight().Padding(0, 8, 0, 2)[DiaryKey(TEXT("ui.diary.places"), 30.f, Ink, true)];
 	Box->AddSlot().AutoHeight()[SNew(SBox).MaxDesiredHeight(190.f)[Scroll(List, State, TEXT("places"))]];
 	Box->AddSlot().AutoHeight().Padding(0, 6, 0, 0)[Words(LyudText::Get(TEXT("ui.map.found"), { FStringFormatArg(NFound), FStringFormatArg(NAll) }), 22.f, Pencil)];
 

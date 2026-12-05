@@ -21,7 +21,7 @@ namespace
 	/** The kits are built facing +X (blender/birds/nests/README.md), as Unreal's forward. */
 	constexpr float KitYaw = 0.f;
 
-	uint32 Mix(uint32 H, const FTransform& X)
+	uint32 BirdNestsMix(uint32 H, const FTransform& X)
 	{
 		const FVector L = X.GetLocation(), S = X.GetScale3D();
 		const FRotator R = X.Rotator();
@@ -143,7 +143,7 @@ void ABirdNestRenderer::Commit(FDrawSet& S, TArray<FTransform>& Want, bool bForc
 	uint32 H = (uint32)Want.Num();
 	for (const FTransform& X : Want)
 	{
-		H = Mix(H, X);
+		H = BirdNestsMix(H, X);
 	}
 	if (H == S.Hash && !bForce)
 	{

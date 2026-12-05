@@ -60,7 +60,7 @@ namespace
 		return T ? T->GetNet() : nullptr;
 	}
 
-	FLinearColor LineColor(const LyudTransport::FLine& L)
+	FLinearColor TransitWidgetsLineColor(const LyudTransport::FLine& L)
 	{
 		return FLinearColor(FColor::FromHex(FString(UTF8_TO_TCHAR(L.Color.c_str()))));
 	}
@@ -173,7 +173,7 @@ namespace
 		/** A line's badge: a disc in its colour with its number. */
 		void Badge(int32 Layer, const FVector2D& C, float R, const LyudTransport::FLine& L) const
 		{
-			Disc(Layer, C, R, LineColor(L));
+			Disc(Layer, C, R, TransitWidgetsLineColor(L));
 			Text(Layer + 1, FString::FromInt(L.Number), C, LyudUI::Font(FMath::RoundToInt(R * 1.1f), "Bold"), FLinearColor::White, 0.5f);
 		}
 	};
@@ -256,7 +256,7 @@ int32 SLyudTransitDiagram::OnPaint(const FPaintArgs& Args, const FGeometry& G, c
 			Pts.Add(At(S));
 		}
 		P.Lines(LayerId + 3, Pts, Ink * 0.25f + FLinearColor(0, 0, 0, 0.75f), 22.f * U);
-		P.Lines(LayerId + 4, Pts, LineColor(Ln), 16.f * U);
+		P.Lines(LayerId + 4, Pts, TransitWidgetsLineColor(Ln), 16.f * U);
 		// the depot: a little hatched square past the end station
 		if (Ln.Depot >= 0)
 		{
@@ -268,7 +268,7 @@ int32 SLyudTransitDiagram::OnPaint(const FPaintArgs& Args, const FGeometry& G, c
 			}
 			const FString S = Word(TEXT("transport.diagram.depot")) + (bLive ? FString::Printf(TEXT(" · %d"), Home) : FString());
 			// above and right of the station, clear of its name
-			P.Rect(LayerId + 4, D + FVector2D(22.f, -52.f) * U, FVector2D(20.f, 20.f) * U, LineColor(Ln) * 0.6f, 3.f * U);
+			P.Rect(LayerId + 4, D + FVector2D(22.f, -52.f) * U, FVector2D(20.f, 20.f) * U, TransitWidgetsLineColor(Ln) * 0.6f, 3.f * U);
 			P.Text(LayerId + 5, S, D + FVector2D(50.f, -42.f) * U, LyudUI::Font(FMath::RoundToInt(17 * U), "Italic"), Ink * 0.8f);
 		}
 	}
@@ -372,7 +372,7 @@ int32 SLyudTransitDiagram::OnPaint(const FPaintArgs& Args, const FGeometry& G, c
 				const float Wait = N->Eta(S, L, -1, bCalled);
 				const FString W = LyudText::Get(bCalled ? TEXT("transport.wait.called") : TEXT("transport.wait.on_call"),
 					{ FStringFormatArg(LyudTransit::WaitText(Wait).ToString()) }).ToString();
-				P.Text(LayerId + 12, W, NameAt + FVector2D(0.f, (34.f + 28.f * Row++) * U), LyudUI::Font(FMath::RoundToInt(19 * U), "Italic"), LineColor(N->Lines[L]) * 0.8f,
+				P.Text(LayerId + 12, W, NameAt + FVector2D(0.f, (34.f + 28.f * Row++) * U), LyudUI::Font(FMath::RoundToInt(19 * U), "Italic"), TransitWidgetsLineColor(N->Lines[L]) * 0.8f,
 					NameAlign);
 			}
 		}
@@ -448,7 +448,7 @@ int32 SLyudStationBoard::OnPaint(const FPaintArgs& Args, const FGeometry& G, con
 	const FLinearColor Amber(1.f, 0.72f, 0.3f);
 	P.Badge(LayerId + 2, FVector2D(60.f, 62.f) * U, 30.f * U, Ln);
 	P.Text(LayerId + 2, StationName(Station), FVector2D(108.f * U, 62.f * U), LyudUI::Font(FMath::RoundToInt(44 * U), "Bold"), FLinearColor(0.98f, 0.93f, 0.82f));
-	P.Text(LayerId + 2, LineName(Line), FVector2D(Size.X - 34.f * U, 62.f * U), LyudUI::Font(FMath::RoundToInt(24 * U), "Italic"), LineColor(Ln), 1.f);
+	P.Text(LayerId + 2, LineName(Line), FVector2D(Size.X - 34.f * U, 62.f * U), LyudUI::Font(FMath::RoundToInt(24 * U), "Italic"), TransitWidgetsLineColor(Ln), 1.f);
 	// a row for each way: towards the line's last stop (dir 0) and its first (dir 1)
 	int32 Row = 0;
 	for (int32 Dir = 0; Dir < 2; Dir++)
@@ -539,7 +539,7 @@ int32 SLyudCabinBoard::OnPaint(const FPaintArgs& Args, const FGeometry& G, const
 	}
 	const LyudTransport::FCabin& C = N->Cabins[Cabin];
 	const LyudTransport::FLine& Ln = N->Lines[C.Line];
-	P.Rect(LayerId + 1, FVector2D::ZeroVector, FVector2D(14.f * U, Size.Y), LineColor(Ln));
+	P.Rect(LayerId + 1, FVector2D::ZeroVector, FVector2D(14.f * U, Size.Y), TransitWidgetsLineColor(Ln));
 	const FLinearColor Amber(1.f, 0.72f, 0.3f);
 	FString A, B;
 	const int32 Dest = N->Destination(Cabin), Next = N->NextStation(Cabin);

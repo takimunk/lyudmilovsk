@@ -68,7 +68,7 @@ static TAutoConsoleVariable<int32> CVarGfxDFAtlasDepth(
 // a named namespace: unity builds put neighbouring files (LyudSettings.cpp has its own Section, bApplied, ...) in one unit
 namespace LyudGraphics::Local
 {
-	const TCHAR* Section = TEXT("Lyudmilovsk.Graphics");
+	const TCHAR* GraphicsSection = TEXT("Lyudmilovsk.Graphics");
 
 	const TCHAR* GroupNames[NumGroups] = {
 		TEXT("view_distance"), TEXT("shadow"), TEXT("gi"), TEXT("reflection"), TEXT("foliage"),
@@ -115,7 +115,7 @@ namespace LyudGraphics::Local
 
 	FState GState;
 	FEditorSnapshot GSnapshot;
-	bool bApplied = false;
+	bool bGraphicsApplied = false;
 	/** The player's levels of this run are decided (-LyudSafe, Auto's pick): once a run, at engine init or the first world. */
 	bool bLevelsResolved = false;
 	bool bMenuOpen = false;
@@ -196,7 +196,7 @@ namespace LyudGraphics::Local
 			return S;
 		}
 		FString Levels;
-		if (GConfig->GetString(Section, TEXT("Levels"), Levels, GGameUserSettingsIni) && !Levels.IsEmpty())
+		if (GConfig->GetString(GraphicsSection, TEXT("Levels"), Levels, GGameUserSettingsIni) && !Levels.IsEmpty())
 		{
 			TArray<FString> Parts;
 			Levels.ParseIntoArray(Parts, TEXT(","));
@@ -206,25 +206,25 @@ namespace LyudGraphics::Local
 			}
 			S.bStored = true;
 		}
-		GConfig->GetBool(Section, TEXT("Auto"), S.bAuto, GGameUserSettingsIni);
-		GConfig->GetInt(Section, TEXT("Resolution"), S.Resolution, GGameUserSettingsIni);
-		GConfig->GetInt(Section, TEXT("FrameLimit"), S.FrameLimit, GGameUserSettingsIni);
-		GConfig->GetBool(Section, TEXT("VSync"), S.bVSync, GGameUserSettingsIni);
-		GConfig->GetBool(Section, TEXT("PowerSaving"), S.bPowerSaving, GGameUserSettingsIni);
-		GConfig->GetBool(Section, TEXT("MotionBlur"), S.bMotionBlur, GGameUserSettingsIni);
-		GConfig->GetInt(Section, TEXT("Brightness"), S.Brightness, GGameUserSettingsIni);
-		GConfig->GetInt(Section, TEXT("FieldOfView"), S.Fov, GGameUserSettingsIni);
+		GConfig->GetBool(GraphicsSection, TEXT("Auto"), S.bAuto, GGameUserSettingsIni);
+		GConfig->GetInt(GraphicsSection, TEXT("Resolution"), S.Resolution, GGameUserSettingsIni);
+		GConfig->GetInt(GraphicsSection, TEXT("FrameLimit"), S.FrameLimit, GGameUserSettingsIni);
+		GConfig->GetBool(GraphicsSection, TEXT("VSync"), S.bVSync, GGameUserSettingsIni);
+		GConfig->GetBool(GraphicsSection, TEXT("PowerSaving"), S.bPowerSaving, GGameUserSettingsIni);
+		GConfig->GetBool(GraphicsSection, TEXT("MotionBlur"), S.bMotionBlur, GGameUserSettingsIni);
+		GConfig->GetInt(GraphicsSection, TEXT("Brightness"), S.Brightness, GGameUserSettingsIni);
+		GConfig->GetInt(GraphicsSection, TEXT("FieldOfView"), S.Fov, GGameUserSettingsIni);
 		S.Brightness = FMath::Clamp(S.Brightness, MinBrightness, MaxBrightness);
 		S.Fov = S.Fov <= 0 ? 0 : FMath::Clamp(S.Fov, 60, 120);
 		S.Resolution = S.Resolution <= 0 ? 0 : FMath::Clamp(S.Resolution, 30, 100);
 		S.FrameLimit = FMath::Max(0, S.FrameLimit);
 		FString Window;
-		if (GConfig->GetString(Section, TEXT("Window"), Window, GGameUserSettingsIni))
+		if (GConfig->GetString(GraphicsSection, TEXT("Window"), Window, GGameUserSettingsIni))
 		{
 			S.Window = Window == TEXT("borderless") ? 0 : Window == TEXT("windowed") ? 1 : Window == TEXT("fullscreen") ? 2 : -1;
 		}
 		FString Size;
-		if (GConfig->GetString(Section, TEXT("WindowSize"), Size, GGameUserSettingsIni))
+		if (GConfig->GetString(GraphicsSection, TEXT("WindowSize"), Size, GGameUserSettingsIni))
 		{
 			S.WindowSize = ParseSize(Size);
 		}
@@ -252,20 +252,20 @@ namespace LyudGraphics::Local
 			{
 				Parts.Add(FString::FromInt(S.Levels[I]));
 			}
-			GConfig->SetString(Section, TEXT("Levels"), *FString::Join(Parts, TEXT(",")), GGameUserSettingsIni);
-			GConfig->SetBool(Section, TEXT("Auto"), S.bAuto, GGameUserSettingsIni);
+			GConfig->SetString(GraphicsSection, TEXT("Levels"), *FString::Join(Parts, TEXT(",")), GGameUserSettingsIni);
+			GConfig->SetBool(GraphicsSection, TEXT("Auto"), S.bAuto, GGameUserSettingsIni);
 		}
-		GConfig->SetInt(Section, TEXT("Resolution"), S.Resolution, GGameUserSettingsIni);
-		GConfig->SetInt(Section, TEXT("FrameLimit"), S.FrameLimit, GGameUserSettingsIni);
-		GConfig->SetBool(Section, TEXT("VSync"), S.bVSync, GGameUserSettingsIni);
-		GConfig->SetBool(Section, TEXT("PowerSaving"), S.bPowerSaving, GGameUserSettingsIni);
-		GConfig->SetBool(Section, TEXT("MotionBlur"), S.bMotionBlur, GGameUserSettingsIni);
-		GConfig->SetInt(Section, TEXT("Brightness"), S.Brightness, GGameUserSettingsIni);
-		GConfig->SetInt(Section, TEXT("FieldOfView"), S.Fov, GGameUserSettingsIni);
+		GConfig->SetInt(GraphicsSection, TEXT("Resolution"), S.Resolution, GGameUserSettingsIni);
+		GConfig->SetInt(GraphicsSection, TEXT("FrameLimit"), S.FrameLimit, GGameUserSettingsIni);
+		GConfig->SetBool(GraphicsSection, TEXT("VSync"), S.bVSync, GGameUserSettingsIni);
+		GConfig->SetBool(GraphicsSection, TEXT("PowerSaving"), S.bPowerSaving, GGameUserSettingsIni);
+		GConfig->SetBool(GraphicsSection, TEXT("MotionBlur"), S.bMotionBlur, GGameUserSettingsIni);
+		GConfig->SetInt(GraphicsSection, TEXT("Brightness"), S.Brightness, GGameUserSettingsIni);
+		GConfig->SetInt(GraphicsSection, TEXT("FieldOfView"), S.Fov, GGameUserSettingsIni);
 		if (S.Window >= 0)
 		{
-			GConfig->SetString(Section, TEXT("Window"), WindowModeName(static_cast<EWindow>(S.Window)), GGameUserSettingsIni);
-			GConfig->SetString(Section, TEXT("WindowSize"), S.WindowSize.Y > 0 ? *FString::Printf(TEXT("%dx%d"), S.WindowSize.X, S.WindowSize.Y) : TEXT("desktop"), GGameUserSettingsIni);
+			GConfig->SetString(GraphicsSection, TEXT("Window"), WindowModeName(static_cast<EWindow>(S.Window)), GGameUserSettingsIni);
+			GConfig->SetString(GraphicsSection, TEXT("WindowSize"), S.WindowSize.Y > 0 ? *FString::Printf(TEXT("%dx%d"), S.WindowSize.X, S.WindowSize.Y) : TEXT("desktop"), GGameUserSettingsIni);
 		}
 		GConfig->Flush(false, GGameUserSettingsIni);
 	}
@@ -430,7 +430,7 @@ namespace LyudGraphics::Local
 	{
 		// only while a game world runs with the settings applied (not in the editor between Plays), in a player's or the
 		// benchmark's run
-		if (!bApplied || !ManagesResolution())
+		if (!bGraphicsApplied || !ManagesResolution())
 		{
 			return;
 		}
@@ -480,7 +480,7 @@ namespace LyudGraphics::Local
 	 */
 	void UpdateTSRHistory(bool bForce)
 	{
-		if (!bApplied || !ManagesResolution())
+		if (!bGraphicsApplied || !ManagesResolution())
 		{
 			return;
 		}
@@ -534,7 +534,7 @@ namespace LyudGraphics::Local
 	{
 #if PLATFORM_DESKTOP && !PLATFORM_MAC
 		float Want = 0.f;
-		if (bApplied && GameSettings() && CanSetWindowSize() && WindowMode() == EWindow::Borderless)
+		if (bGraphicsApplied && GameSettings() && CanSetWindowSize() && WindowMode() == EWindow::Borderless)
 		{
 			const FIntPoint Stored = State().WindowSize;
 			const FIntPoint View = ViewSize();
@@ -616,7 +616,7 @@ namespace LyudGraphics::Local
 	{
 		// the limit is the player's: offscreen, unattended and benchmark runs draw as fast as they can and keep their own t.MaxFPS;
 		// and nothing after Play stopped (the game menu closing after this subsystem went must not cap the editor)
-		if (!bApplied || (!Interactive() && CVarGfxGovernor.GetValueOnGameThread() <= 0))
+		if (!bGraphicsApplied || (!Interactive() && CVarGfxGovernor.GetValueOnGameThread() <= 0))
 		{
 			return;
 		}
@@ -646,7 +646,7 @@ namespace LyudGraphics::Local
 
 	void ApplyVSync()
 	{
-		if (!bApplied || !Interactive())
+		if (!bGraphicsApplied || !Interactive())
 		{
 			return;
 		}
@@ -670,7 +670,7 @@ namespace LyudGraphics::Local
 	 */
 	void ApplyMotionBlur()
 	{
-		if (!bApplied || !Interactive())
+		if (!bGraphicsApplied || !Interactive())
 		{
 			return;
 		}
@@ -693,7 +693,7 @@ namespace LyudGraphics::Local
 	 */
 	void ApplyBrightness()
 	{
-		if (!bApplied || !Interactive() || !GEngine)
+		if (!bGraphicsApplied || !Interactive() || !GEngine)
 		{
 			return;
 		}
@@ -716,7 +716,7 @@ namespace LyudGraphics::Local
 	void ApplyLevels()
 	{
 		// between Plays in the editor the levels are only stored; the next Play applies them
-		if (!bApplied)
+		if (!bGraphicsApplied)
 		{
 			return;
 		}
@@ -1057,13 +1057,13 @@ namespace LyudGraphics
 		{
 			// a new install, or the settings came to another machine: pick the level for this one
 			FString Last;
-			GConfig->GetString(Section, TEXT("DetectedGpu"), Last, GGameUserSettingsIni);
+			GConfig->GetString(GraphicsSection, TEXT("DetectedGpu"), Last, GGameUserSettingsIni);
 			if (!S.bStored || Last != GRHIAdapterName.TrimStartAndEnd())
 			{
 				FString Gpu;
 				int32 Memory = 0;
 				const int32 Level = PickAutoLevels(&Gpu, &Memory);
-				GConfig->SetString(Section, TEXT("DetectedGpu"), *Gpu, GGameUserSettingsIni);
+				GConfig->SetString(GraphicsSection, TEXT("DetectedGpu"), *Gpu, GGameUserSettingsIni);
 				Store();
 				UE_LOG(LogTemp, Log, TEXT("Graphics: Auto picked level %d for %s, %d GB"), Level, *Gpu, Memory);
 			}
@@ -1081,7 +1081,7 @@ namespace LyudGraphics
 	 */
 	void ApplyBeforeFirstFrame()
 	{
-		if (GIsEditor || bApplied || !GEngine || !FApp::CanEverRender() || IsRunningDedicatedServer())
+		if (GIsEditor || bGraphicsApplied || !GEngine || !FApp::CanEverRender() || IsRunningDedicatedServer())
 		{
 			return;
 		}
@@ -1125,11 +1125,11 @@ namespace LyudGraphics
 
 	void ApplySaved(UWorld* World)
 	{
-		if (bApplied)
+		if (bGraphicsApplied)
 		{
 			return;
 		}
-		bApplied = true;
+		bGraphicsApplied = true;
 		bWorldIsPIE = World && World->WorldType == EWorldType::PIE;
 		// the stored levels, vsync and limit are the player's: offscreen tests, recordings and the benchmark (which share the
 		// checkout's GameUserSettings.ini with Play) start at the default levels; the benchmark sets its own
@@ -1215,7 +1215,7 @@ namespace LyudGraphics
 		// (only a player's run writes the ini: the engine flushes what was set at exit, an offscreen run's too)
 		if (GConfig && Interactive())
 		{
-			GConfig->SetString(Section, TEXT("DetectedGpu"), *Gpu, GGameUserSettingsIni);
+			GConfig->SetString(GraphicsSection, TEXT("DetectedGpu"), *Gpu, GGameUserSettingsIni);
 		}
 		Store();
 		ApplyLevels();
@@ -1571,7 +1571,7 @@ namespace LyudGraphics
 
 	bool NeedsRestart()
 	{
-		return bApplied && StartForestVariants >= 0 && ForestVariants() != StartForestVariants;
+		return bGraphicsApplied && StartForestVariants >= 0 && ForestVariants() != StartForestVariants;
 	}
 
 	void SetMenuOpen(bool bOpen)
@@ -1651,7 +1651,7 @@ void ULyudGraphicsSubsystem::Deinitialize()
 	{
 		// Play stopped (or travels to another level, which applies them again): the editor gets its own settings back
 		RestoreEditorSnapshot();
-		bApplied = false;
+		bGraphicsApplied = false;
 		bMenuOpen = false;
 		LastFpsCap = -1.f;
 		LastPercent = -1.f;
