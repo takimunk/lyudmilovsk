@@ -151,9 +151,15 @@ namespace LyudBirds
 		float RangeX = 0.f, RangeY = 0.f, RangeR = 0.f;
 	};
 
-	const std::vector<FSpecies>& SpeciesTable();
 	/** The same table, for the game to fill in sizes and months from Content/BirdsData/species.json before Populate. */
 	std::vector<FSpecies>& MutableSpeciesTable();
+	/** Inline (tens of millions of calls a game hour, each one a call into BirdEcology.cpp before): the table is made once
+	 *  and never moves, so a reference to it is kept here. */
+	inline const std::vector<FSpecies>& SpeciesTable()
+	{
+		static const std::vector<FSpecies>& Table = MutableSpeciesTable();
+		return Table;
+	}
 	int FindSpecies(const std::string& Id);
 
 	/** What the weather has a bird doing (FBird::Weather; docs/bird_life.md "Weather"). */
