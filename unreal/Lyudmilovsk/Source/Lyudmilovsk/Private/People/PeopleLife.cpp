@@ -3391,13 +3391,17 @@ void ANpcBody::BuildBlanket()
 	}
 	// a fresh mesh every time (the old one goes to GC): rebuilding a mesh that is drawn flushes the renderer and hitches
 	{
-		BlanketMesh = NewObject<UStaticMesh>(this);
+		// never saved or copied into a PIE world, as every runtime-built mesh here
+		BlanketMesh = NewObject<UStaticMesh>(this, NAME_None, RF_Transient | RF_DuplicateTransient | RF_TextExportTransient);
 		// looked up per blanket, never kept in a static: after a load opens the level again the old pointer was freed (crash)
 		UMaterialInterface* Linen = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Academgorodok/Materials/MI_AC_FLinen.MI_AC_FLinen"));
 		BlanketMesh->GetStaticMaterials().Add(FStaticMaterial(Linen ? Linen : UMaterial::GetDefaultMaterial(MD_Surface)));
 	}
 	UStaticMesh::FBuildMeshDescriptionsParams Params;
+	Params.bMarkPackageDirty = false;
 	Params.bBuildSimpleCollision = false;
+	// the default commits a copy of the description into the mesh (editor builds), one more for every blanket made
+	Params.bCommitMeshDescription = false;
 	Params.bFastBuild = true;
 	BlanketMesh->BuildFromMeshDescriptions({ &MD }, Params);
 	Blanket->SetStaticMesh(BlanketMesh);
