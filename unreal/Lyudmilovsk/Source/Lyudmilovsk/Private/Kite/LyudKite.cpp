@@ -1340,7 +1340,25 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 		Reach->SetHold(bStunt && K->GetLeftHandle() ? ReelHoldBoth : ReelHold);
 	}
 	HoldTime += DeltaTime;
-	if (!bAttached && Reach && Reach->HoldWeight() > 0.6f)
+	// the hand taken by another pose meanwhile (the diary held up, a drink from the pocket): the reel and the other handle come
+	// off the hands and wait under the coat until the hand is back (they rode on the hand bones, through the book or the
+	// bottle); the line runs from the chest meanwhile. (HoldWeight is the override's then, so it must not take the reel either.)
+	const bool bHandElsewhere = Reach && (Reach->IsBusy() || Reach->HasOverrideHold());
+	if (bHandElsewhere && bAttached)
+	{
+		K->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+		if (UStaticMeshComponent* R = K->GetReel())
+		{
+			R->SetVisibility(false);
+		}
+		if (UStaticMeshComponent* L = K->GetLeftHandle())
+		{
+			L->AttachToComponent(K->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
+			L->SetVisibility(false);
+		}
+		bAttached = false;
+	}
+	if (!bAttached && !bHandElsewhere && Reach && Reach->HoldWeight() > 0.6f)
 	{
 		FTransform Palm;
 		if (HandPalm(H->GetMesh(), RightHand(), Reach->HoldNormal(), Reach->HoldFinger(), Palm))
@@ -1350,6 +1368,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 			if (UStaticMeshComponent* R = K->GetReel())
 			{
 				R->SetRelativeTransform(ReelInPalm());
+				R->SetVisibility(true);
 			}
 			// a stunt kite's other handle in the left fist, wherever that arm is
 			if (UStaticMeshComponent* L = K->GetLeftHandle())
@@ -1359,6 +1378,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 				{
 					L->SetWorldTransform(ReelInPalm() * LeftPalm);
 					L->AttachToComponent(H->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_l"));
+					L->SetVisibility(true);
 				}
 				else
 				{
