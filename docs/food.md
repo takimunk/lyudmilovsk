@@ -38,7 +38,7 @@ Delegate `OnUsed(Item, Kind, Left)`. Console: `lyud.Hand.Press 1|0`, `lyud.Hand.
 
 ## Food in the hand (ULyudFoodSubsystem)
 
-`Public/Food/LyudFood.h`. Any `Food` item: the inventory's "Взять в руку" (or `Use`) equips it, and the food comes up out of the
+`Public/Food/LyudFood.h`. Any `Food` item: the inventory's "Съесть" (`ui.use.eat`, or `Use`) equips it, and the food comes up out of the
 pocket into the hand by itself; eaten up, the hand is empty again. A food begun and put away keeps what is left
 (`ULyudInventory::Started`, saved). Every bite plays `food_bite_<texture>`, then chewing for a while (`chew_seconds` of the
 whole thing, spread over the bites) and a swallow.

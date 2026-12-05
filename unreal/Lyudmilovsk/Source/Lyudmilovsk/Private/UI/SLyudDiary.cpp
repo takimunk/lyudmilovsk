@@ -434,7 +434,9 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsLeft()
 	else if (Def->Kind == ELyudItemKind::Feed || Def->Kind == ELyudItemKind::Food || Def->Slot == ELyudEquipSlot::Hand)
 	{
 		const bool bInHand = Inv->EquippedItem() == Id;
-		AddAction(bInHand ? TEXT("ui.use.unequip") : TEXT("ui.use.equip"), [WeakInv, WeakUI, Id, bInHand]
+		// a food comes up into the hand to be eaten there with the mouse (ULyudFoodSubsystem), so it says "eat" (docs/food.md)
+		const TCHAR* TakeKey = Def->Kind == ELyudItemKind::Food ? TEXT("ui.use.eat") : TEXT("ui.use.equip");
+		AddAction(bInHand ? TEXT("ui.use.unequip") : TakeKey, [WeakInv, WeakUI, Id, bInHand]
 		{
 			if (ULyudInventory* I = WeakInv.Get())
 			{
