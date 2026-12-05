@@ -6,12 +6,16 @@
 #include "Animation/AnimSequence.h"
 #include "AnimationRuntime.h"
 #include "Bikes/LyudBikeRider.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "HeroAnimInstance.h"
+#include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "People/LyudBodyAnim.h"
 #include "People/PeopleLife.h"
 #include "ReferenceSkeleton.h"
@@ -673,4 +677,95 @@ void ALyudDinghy::FImpl::CrewHands(ALyudDinghy& D, int32 Slot, ULyudBodyAnimInst
 		H.Close = 1.f;
 	}
 	Anim->SetBikeRider(P);
+}
+
+void ALyudDinghy::FImpl::HeroHands(ALyudDinghy& D, float DeltaTime)
+{
+	AHeroCharacter* H = D.bHeroAboard ? Hero.Get() : nullptr;
+	UHeroAnimInstance* Anim = H && H->GetMesh() ? Cast<UHeroAnimInstance>(H->GetMesh()->GetAnimInstance()) : nullptr;
+	if (!Anim || !Hull || !HeroSeat || !H->IsSeated())
+	{
+		// out of the boat: the arms are the animation's again
+		if (AHeroCharacter* Was = HeroHandsOn.Get())
+		{
+			if (UHeroAnimInstance* WasAnim = Was->GetMesh() ? Cast<UHeroAnimInstance>(Was->GetMesh()->GetAnimInstance()) : nullptr)
+			{
+				WasAnim->Seat = FBikeRiderPose();
+			}
+		}
+		HeroHandsOn.Reset();
+		HeroHand[0] = HeroHand[1] = 0.f;
+		return;
+	}
+	HeroHandsOn = H;
+	const LyudSailKit::FClassDef& Def = LyudSailKit::ClassDef(BuiltClass);
+	const FDinghyHands& Rest = DinghyHands(BuiltClass);
+	// the mesh where KeepSeated puts the body on the seat HeroFrame has just moved (whether the hero ticks before the boat
+	// or after it): the capsule's middle over the seat, turned with it only in yaw
+	const FTransform SeatW = HeroSeat->GetComponentTransform();
+	const FTransform ActorW(FRotator(0.f, SeatW.Rotator().Yaw, 0.f),
+		SeatW.GetLocation() + FVector(0.f, 0.f, H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+	const FTransform MeshW = H->GetMesh()->GetRelativeTransform() * ActorW;
+	const FTransform HullW = Hull->GetComponentTransform();
+	auto Point = [&HullW, &MeshW](const FVector& InHull)
+	{
+		return MeshW.InverseTransformPosition(HullW.TransformPosition(InHull));
+	};
+	auto Way = [&HullW, &MeshW](const FVector& InHull)
+	{
+		return MeshW.InverseTransformVectorNoScale(HullW.TransformVectorNoScale(InHull)).GetSafeNormal(1e-4f, FVector::YAxisVector);
+	};
+	// the side he sits on (the extension follows SeatSide's sign, the sheet's tail SitSide: both the same once across)
+	const float Side = SeatSide >= 0.f ? 1.f : -1.f;
+	auto FromClip = [Side](const FVector& V)
+	{
+		return FVector(V.Y, Side * V.X, V.Z);
+	};
+
+	// both hands come off while he crosses under the boom and while she is over (in the water, on the board); the right
+	// one while it holds something else (a bottle, food, the diary), the left one while its fist holds a kite's line
+	const UHeroReachComponent* Reach = H->FindReach();
+	const bool bRightBusy = Reach && (Reach->IsBusy() || Reach->IsHolding() || Reach->HasOverrideHold() || Reach->HoldWeight() > 0.f);
+	const bool bLeftBusy = Reach && Reach->GetPose().LeftFist > 0.f;
+	const bool bFree = FMath::Abs(SeatSide) > 0.9f && CapsizeAlpha <= 0.f && float(SitSide) * SeatSide > 0.f;
+	HeroHand[0] = FMath::FInterpConstantTo(HeroHand[0], bFree && !bLeftBusy ? 1.f : 0.f, DeltaTime, bLeftBusy || !bFree ? 4.f : 2.f);
+	HeroHand[1] = FMath::FInterpConstantTo(HeroHand[1], bFree && !bRightBusy ? 1.f : 0.f, DeltaTime, bRightBusy || !bFree ? 4.f : 2.f);
+
+	FBikeRiderPose P;
+	P.Weight = HeroHand[0] > 0.f || HeroHand[1] > 0.f ? 1.f : 0.f;
+	P.Fwd = Way(FVector::ForwardVector);
+	P.Up = Way(FVector::UpVector);
+	P.Left = Way(-FVector::RightVector);
+	// on the starboard deck (facing to port) the aft hand is the left one: the tiller in it, the sheet in the right
+	const int32 TillerIdx = Side < 0.f ? 1 : 0;
+	const int32 SheetIdx = 1 - TillerIdx;
+	{
+		// the extension's end, where the drawn extension points (TillerHand)
+		const float RudderDeg = -FMath::RadiansToDegrees(float(B.Out.RudderAngle));
+		const float Len = Def.Ext.X - Def.Tiller.X;
+		const FVector Tip = FVector(Def.Rudder.X, 0.f, Def.Ext.Z) + FRotator(0.f, RudderDeg, 0.f).RotateVector(FVector(Len, 0.f, 0.f));
+		const FVector Hand = TillerHand(D);
+		FBikeRiderPose::FHand& Hd = P.Hands[TillerIdx];
+		Hd.Grip = Point(Hand);
+		Hd.Axis = Way((Hand - Tip).GetSafeNormal(1e-3f, FVector::ForwardVector));
+		Hd.Radius = 1.2f;
+		Hd.PalmNormal = Way(FromClip(Rest.TillerPalm));
+		Hd.FingerDir = Way(FromClip(Rest.TillerFingers));
+		Hd.Weight = FMath::SmoothStep(0.f, 1.f, HeroHand[TillerIdx]);
+		Hd.Close = 1.f;
+	}
+	{
+		// the sheet's tail, where the drawn rope from the ratchet block ends (MoveParts)
+		const FVector G = Def.SheetGrip * Def.ClipScale;
+		const FVector Hand = Def.BodyOrigin + FVector(G.Y, float(SitSide) * G.X, G.Z);
+		FBikeRiderPose::FHand& Hd = P.Hands[SheetIdx];
+		Hd.Grip = Point(Hand);
+		Hd.Axis = Way((Hand - Def.SheetBlock).GetSafeNormal(1e-3f, FVector::UpVector));
+		Hd.Radius = 0.5f;
+		Hd.PalmNormal = Way(FromClip(Rest.SheetPalm));
+		Hd.FingerDir = Way(FromClip(Rest.SheetFingers));
+		Hd.Weight = FMath::SmoothStep(0.f, 1.f, HeroHand[SheetIdx]);
+		Hd.Close = 1.f;
+	}
+	Anim->Seat = P;
 }

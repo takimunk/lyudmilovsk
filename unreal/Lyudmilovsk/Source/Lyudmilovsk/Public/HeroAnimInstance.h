@@ -113,7 +113,7 @@ public:
 	 *  the body alone. */
 	FBikeRiderPose Table;
 
-	/** Seated where the seat's own handles take the hands (a rowing boat's oars: ALyudRowBoat every frame while aboard);
+	/** Seated where the seat's own handles take the hands (a rowing boat's oars: ALyudRowBoat; a dinghy's tiller and mainsheet: ALyudDinghy; every frame while aboard);
 	 *  only Hands and the axes are used, Weight 0 leaves the arms alone. */
 	FBikeRiderPose Seat;
 

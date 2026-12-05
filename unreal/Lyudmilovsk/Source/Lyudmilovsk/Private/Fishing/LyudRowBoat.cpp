@@ -317,6 +317,20 @@ void ALyudRowBoat::BeginPlay()
 	}
 }
 
+void ALyudRowBoat::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// torn down with the hero aboard (a level streamed out, the boat destroyed): his arms are the animation's again and
+	// his tick no longer waits on a boat that is gone (the Seat pose otherwise kept his hands on oars in the air)
+	if (AHeroCharacter* R = Rower.Get())
+	{
+		R->RemoveTickPrerequisiteActor(this);
+	}
+	bAboard = false;
+	Rower.Reset();
+	HandsOnOars(0.f);
+	Super::EndPlay(EndPlayReason);
+}
+
 bool ALyudRowBoat::WaterFor(const FVector& Where) const
 {
 	const ALyudSea* Sea = ALyudSea::Get(this);
@@ -541,7 +555,7 @@ void ALyudRowBoat::HandsOnOars(float DeltaTime)
 		// out of the boat: the arms are the animation's again (the oars stay where they were)
 		if (AHeroCharacter* Was = OarHandsOn.Get())
 		{
-			if (UHeroAnimInstance* Anim = Cast<UHeroAnimInstance>(Was->GetMesh()->GetAnimInstance()))
+			if (UHeroAnimInstance* Anim = Was->GetMesh() ? Cast<UHeroAnimInstance>(Was->GetMesh()->GetAnimInstance()) : nullptr)
 			{
 				Anim->Seat = FBikeRiderPose();
 			}
