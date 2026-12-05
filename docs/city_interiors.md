@@ -284,11 +284,43 @@ Backlog item 35. The rental units (`promenade_unit:rental`, W1-U03, U15, U27) hi
 
 Checks: `tools/citysim/rentalchecks.h` (prices, once a day, the attendant away, the save, the words in three tables).
 
-**The diary's «Коллекции» pages** come after its «Люди» pages (`SLyudDiarySpread::CollectionsPage`, six sets a page): the
-count of complete sets, then every set with its `n of m`, a box for every piece (ticked when he has it), and its keepsake:
+**The diary's «Коллекции» pages** come after its «Люди» pages (`SLyudDiarySpread::CollectionsPage`): the
+count of complete sets, then every set with its `n of m`, every piece two to a row (a box, ticked when he has it, and its
+label: see "Piece names"), and its keepsake:
 `city.coll.page.reward` once paid, `city.coll.page.promise` before, the days left of a free good. Order
 (`FModel::CollectionRows`): the paid sets (oldest first), the ones begun (the fullest first), the untouched. The console
 page of `lyud.City.Collections` stays as the developer's plain list.
+The pages are measured like «Дни» and «Прочитанное» (`SLyudDiaryScreen::PaginateCollections`): a row is as tall as the
+longer of its two wrapped labels, the keepsake goes after the last row, and a set that does not fit goes on over the page
+under its head again (`city.coll.page.more`: «Кубки клубов (дальше)»), so nothing overflows a page.
+
+### Piece names
+
+Every piece has a name (`interiors.py` writes `"names"`, a key per piece, into each collection; `--check` fails on a piece
+with none). Resolved in this order:
+
+1. the set's entry in a content file's `piece_names` section (`tools/city/content/coll_names.json`): a key for the piece
+   (it must exist), else the entry's `"*"`; a whole-set entry may be a string. Either is a **source word**: `regular` (the
+   regular's name: `chess_wins`, `market_haggles`), `text` (the title of the text whose stamp it is: `reading`), `plot` (the
+   place name `city.plot.<plot>.name`: `kiosks`), or a **key pattern** over the piece id: `{piece}`, `{snake}` (CamelCase as
+   snake_case: `bird.{snake}.name` for `photo_birds`), `{rest}` (after the first `_`: `festival.{rest}.name` for the
+   `fest_*` of `photo_life`, `city.dnc.p.{rest}`), `{tail}` (after the last `.`: the films' line keys). A pattern that names
+   no string falls through, so one pattern and a few exceptions cover a set;
+2. `city.coll.<set>.<piece>` (new words in `tools/city/content/strings/coll_names.json`; a set made by a generator keeps
+   them in the generator's own strings: winter's in `tools/winter_play/strings.json`, the sailing's in `tools/sailing`).
+
+Existing words come first: the birds' species names, the festivals', the records' and the books' titles, the recipes,
+the stations, the regulars and dance partners, the cruise programme, the texts' titles, the poker hands, the planets.
+
+**What the page shows** (`ULyudCityThings::CollectionViews`, the one rule for every set): a piece he has shows its
+**name** in ink. A piece still missing never shows its name, only a **hint** in faint pencil, the first of:
+
+* its own clue, `city.coll.<set>.<piece>.hint` when that string exists (`"hints"` in the data): «? — <clue>»
+  (`city.coll.page.clue`); a clue is written only where one is cheap and keeps the find a find;
+* where to look: the place of the first thing in town that gives it (`"where"`, the plot; only a plot with a place name,
+  never for a set of places such as the kiosks): «? — ищи: Рынок» (`city.coll.page.where`, `ULyudCityThings::PlotName`);
+* which of how many it is (a piece the game's code gives: the photographs, the kites, the telescope): «? — № 5 из 8»
+  (`city.coll.page.nth`), so the found names around it say what kind of thing is missing.
 
 Checks: `tools/citysim/rewardchecks.h` (each of the sets one stamp short pays nothing and pays itself once at the last;
 the words in three languages; the paper's price over the month; the save; the page's order), `quest_audit.py` (0 errors:

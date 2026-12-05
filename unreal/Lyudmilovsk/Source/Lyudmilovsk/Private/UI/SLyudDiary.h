@@ -23,6 +23,15 @@ struct FLyudDiarySpread
 	int32 Part = 0;
 };
 
+/** A run of one collection on a diary page (docs/city_interiors.md "Piece names"): the set (index into Collections) and its
+ *  pieces [FirstPiece, EndPiece), two to a row; the set's head goes with every run, its keepsake with the last. */
+struct FLyudDiaryCollRun
+{
+	int32 Set = 0;
+	int32 FirstPiece = 0;
+	int32 EndPiece = 0;
+};
+
 /** What the reader chose, kept across the spreads, the rebuilds and the pictures of the pages. */
 struct FLyudDiaryState
 {
@@ -45,9 +54,10 @@ struct FLyudDiaryState
 	TArray<TArray<int32>> DayPages;
 	int32 DiarySpreads = 1;
 	/** The diary's «Коллекции» pages after the people (docs/city_interiors.md "A complete set pays"): every set of stamps
-	 *  (ULyudCityThings::CollectionViews), which go on each page, and how many spreads the people take before them. */
+	 *  (ULyudCityThings::CollectionViews), the runs of its pieces on each page (measured: a long set goes on over the page),
+	 *  and how many spreads the people take before them. */
 	TArray<ULyudCityThings::FCollectionView> Collections;
-	TArray<TArray<int32>> CollectionPages;
+	TArray<TArray<FLyudDiaryCollRun>> CollectionPages;
 	int32 PeopleSpreads = 1;
 	int32 CollectionSpreads = 1;
 	/** The «Прочитанное» and «Услышанное» pages after the collections (ULyudCityThings::ReadViews, HeardViews): their rows,

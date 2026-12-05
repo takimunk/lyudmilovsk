@@ -387,6 +387,11 @@ namespace LyudCity
 		std::string Id;
 		std::string Title;
 		std::vector<std::string> Pieces;
+		/** Per piece (docs/city_interiors.md "Piece names"): its name's key; the key of its clue, if it has one; the plot of
+		 *  the thing that gives it ("" none). Each as long as Pieces, or empty. */
+		std::vector<std::string> Names;
+		std::vector<std::string> Hints;
+		std::vector<std::string> Where;
 		FReward Reward;
 	};
 	/** A collection as the diary's page shows it: its slots in the data's order (filled or empty) and what it gave. */
@@ -1552,6 +1557,21 @@ namespace LyudCity
 					if (P.Type == LyudJson::FValue::String && !P.Str.empty())
 					{
 						C.Pieces.push_back(P.Str);
+					}
+				}
+				// the pieces' names, clues and places, kept in step with the pieces ("" where the data has none)
+				for (const char* PerPiece : { "names", "hints", "where" })
+				{
+					std::vector<std::string>& Into = PerPiece[0] == 'n' ? C.Names : PerPiece[0] == 'h' ? C.Hints : C.Where;
+					const LyudJson::FValue& List = Field.second[PerPiece];
+					if (List.Items.empty())
+					{
+						continue;
+					}
+					for (size_t PieceAt = 0; PieceAt < C.Pieces.size(); ++PieceAt)
+					{
+						const LyudJson::FValue* Item = PieceAt < List.Items.size() ? &List.Items[PieceAt] : nullptr;
+						Into.push_back(Item && Item->Type == LyudJson::FValue::String ? Item->Str : std::string());
 					}
 				}
 				const LyudJson::FValue& Rw = Field.second["reward"];
