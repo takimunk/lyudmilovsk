@@ -505,13 +505,18 @@ void AAnimalActor::TickEyes(float DeltaSeconds)
 		return;
 	}
 	EyeClock += DeltaSeconds;
-	// The gaze keeps easing while she is out of sight (it picks up where it is when she is seen again), but the
-	// material instances are only written for an animal on screen, and only when the value moved visibly.
+	// The material instances are only written for an animal on screen, and only when the value moved visibly.
 	const bool bSeen = Body->WasRecentlyRendered(0.2f);
 	if (EyeClock >= EyeSaccadeAt)
 	{
 		EyeSaccadeAt = EyeClock + Rng.FRandRange(0.4f, 2.5f);
 		EyeSaccade = FVector2D(Rng.FRandRange(-5.f, 5.f), Rng.FRandRange(-3.f, 3.f));
+	}
+	// Out of sight the gaze is not worked out at all (the head's socket transform and the eye maths per body a frame):
+	// seen again, it eases from where it was to where she looks in about a tenth of a second, as after a saccade.
+	if (!bSeen)
+	{
+		return;
 	}
 	if (BodyMIDs.Num() > 0)
 	{
@@ -542,7 +547,7 @@ void AAnimalActor::TickEyes(float DeltaSeconds)
 			PaintShift[S] = FMath::Lerp(PaintShift[S], T, FMath::Min(1.f, DeltaSeconds * 20.f));
 		}
 		// (a thousandth of a centimetre is far under a pixel on an iris a centimetre wide)
-		if (bSeen && (!PaintShift[0].Equals(SentShift[0], 1e-3f) || !PaintShift[1].Equals(SentShift[1], 1e-3f)))
+		if (!PaintShift[0].Equals(SentShift[0], 1e-3f) || !PaintShift[1].Equals(SentShift[1], 1e-3f))
 		{
 			SentShift[0] = PaintShift[0];
 			SentShift[1] = PaintShift[1];
@@ -573,7 +578,7 @@ void AAnimalActor::TickEyes(float DeltaSeconds)
 		Rot.Pitch = FMath::Clamp(FRotator::NormalizeAxis(Rot.Pitch + EyeSaccade.Y), -20.f, 20.f);
 		EyeGaze[S] = FMath::Lerp(EyeGaze[S], Rot.Vector(), FMath::Min(1.f, DeltaSeconds * 20.f));
 		// (a unit vector moved by 1e-4 is a turn of under a hundredth of a degree)
-		if (bSeen && !EyeGaze[S].Equals(SentGaze[S], 1e-4f))
+		if (!EyeGaze[S].Equals(SentGaze[S], 1e-4f))
 		{
 			SentGaze[S] = EyeGaze[S];
 			EyeMIDs[S]->SetVectorParameterValue(TEXT("Gaze"), FLinearColor(EyeGaze[S].X, EyeGaze[S].Y, EyeGaze[S].Z, 0.f));
