@@ -89,11 +89,14 @@ namespace LyudAnimals
 		// seated, only on a seat that stands on the ground (a bench): one that rides (a train's car, a boat moving off) or is
 		// up off the ground (a car standing at the platform) is gone where she can't follow. Over a walkable street the
 		// dog went to sit by the seat in the car, on the rails under its floor, and stayed sitting there when it left
-		if (Player.bSeated && (Player.Vel.Len2D() > 0.6f || std::fabs(Player.Feet.Z - GroundZ(Player.Feet.X, Player.Feet.Y)) > 0.6f))
+		const float Over = std::fabs(Player.Feet.Z - GroundZ(Player.Feet.X, Player.Feet.Y));
+		if (Player.bSeated && (Player.Vel.Len2D() > 0.6f || Over > 0.6f))
 		{
 			return false;
 		}
-		return true;
+		// standing well off the ground she walks (a cable car's cabin over the street, a car at the platform): she ran
+		// along under the cabin as it went and was put by his feet, on the street below him, when she fell behind
+		return Over < 1.4f;
 	}
 
 	void FWorld::AddBond(FAnimal& A, float D)

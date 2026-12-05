@@ -947,6 +947,28 @@ static void TestSeatRides()
 	CHECK(!bBySeat && W.Animals[Dog].Friend == EFriend::Wait && (W.Animals[Dog].Pos - V3(1.f, 1.f, 0.f)).Len2D() < 6.f,
 		"Maru waits where he got in (%s, %.1f m from it) instead of sitting by his seat on the rails", FriendName(W.Animals[Dog].Friend), (W.Animals[Dog].Pos - V3(1.f, 1.f, 0.f)).Len2D());
 	CHECK(!bLap, "no cat comes to the lap of a man sitting in a train's car");
+
+	std::printf("friends: the player stands in a cable car's cabin that rises off the street and goes: Maru waits\n");
+	FWorld W2 = Empty();
+	W2.Hour = 14.f;
+	const int Dog2 = FriendDog(W2, V3(1.f, 1.f, 0.f));
+	V3 Q(0.f, 0.f, 0.f);
+	Stand(W2, Q, V3(1.f, 0.f, 0.f));
+	FSeen S2;
+	Live(W2, 0.5f, Dog2, S2);
+	W2.StartWalk(Dog2);
+	float Under = 0.f;
+	for (float T = 0.f; T < 60.f; T += Dt)
+	{
+		const V3 V = T > 3.f ? V3(5.f, 0.f, 0.f) : V3();
+		Q += V * Dt;
+		Stand(W2, V3(Q.X, Q.Y, std::min(12.f, std::max(0.f, Q.X * 0.4f))), V3(1.f, 0.f, 0.f), V);
+		W2.Step(Dt);
+		W2.Events.clear();
+		if (Q.X > 20.f && (W2.Animals[Dog2].Pos - Q).Len2D() < 8.f) Under += Dt;
+	}
+	CHECK(Under < 1.f && W2.Animals[Dog2].Friend == EFriend::Wait, "she waits on the street (%s) instead of running along under the cabin (%.1f s under it)",
+		FriendName(W2.Animals[Dog2].Friend), Under);
 }
 
 static void TestBench()
