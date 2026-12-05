@@ -560,7 +560,8 @@ void AAnimalActor::SetActivity(EAnimalActivity Activity, float SpeedCms)
 	// lying down and getting up take a moment: curled asleep to standing in 0.3 s was a snap (a sleeping cat woken, a
 	// dog lying down at the door)
 	auto Lying = [](EAnimalActivity X) { return X == EAnimalActivity::Sleep || X == EAnimalActivity::Rest || X == EAnimalActivity::Lap; };
-	const float Blend = bChanged && (Lying(Act) || Lying(Activity)) && Activity != EAnimalActivity::Flee ? 0.7f : 0.3f;
+	// (lyud.Anim.Smooth 0: 0.3 s for every change, as it was)
+	const float Blend = LyudMotion::Smooth() && bChanged && (Lying(Act) || Lying(Activity)) && Activity != EAnimalActivity::Flee ? 0.7f : 0.3f;
 	Act = Activity;
 	Speed = SpeedCms;
 	if (bChanged && Activity == EAnimalActivity::Pounce)
@@ -842,7 +843,8 @@ void AAnimalActor::Tick(float DeltaSeconds)
 	}
 	const FVector LookLocal = Body->GetComponentTransform().InverseTransformPosition(LookShown);
 	const float LookYaw = FMath::Abs(FMath::RadiansToDegrees(FMath::Atan2((float)LookLocal.Y, (float)LookLocal.X)));
-	const float Reach = 1.f - FMath::Clamp((LookYaw - 115.f) / 35.f, 0.f, 1.f);
+	// (lyud.Anim.Smooth 0: never let go, as it was)
+	const float Reach = LyudMotion::Smooth() ? 1.f - FMath::Clamp((LookYaw - 115.f) / 35.f, 0.f, 1.f) : 1.f;
 	LookWeight = FMath::FInterpTo(LookWeight, bLookActive ? Reach : 0.f, DeltaSeconds, 4.f);
 	O.LookWeight = LookWeight;
 	if (LookWeight > 1e-3f)
