@@ -248,15 +248,29 @@ namespace LyudBirds
 
 	bool FWorld::LoadHabitats(const std::string& Dir)
 	{
-		std::ifstream F(Dir + "/bird_habitats.json", std::ios::binary);
-		if (!F)
+		// whole files, through ReadFileFn when the host gave one (the game: FFileHelper), else std::ifstream
+		auto Read = [this](const std::string& Path, std::string& Out) -> bool
+		{
+			if (ReadFileFn)
+			{
+				return ReadFileFn(Path, Out);
+			}
+			std::ifstream F(Path, std::ios::binary);
+			if (!F)
+			{
+				return false;
+			}
+			std::stringstream SS;
+			SS << F.rdbuf();
+			Out = SS.str();
+			return true;
+		};
+		std::string Text;
+		if (!Read(Dir + "/bird_habitats.json", Text))
 		{
 			LastError = "no " + Dir + "/bird_habitats.json";
 			return false;
 		}
-		std::stringstream SS;
-		SS << F.rdbuf();
-		const std::string Text = SS.str();
 		const size_t At = Text.find("\"sites\"");
 		if (At == std::string::npos)
 		{
@@ -306,27 +320,29 @@ namespace LyudBirds
 			Sites.push_back(S);
 		}
 
-		std::ifstream G(Dir + "/bird_world.bin", std::ios::binary);
-		if (G)
+		std::string Bin;
+		if (Read(Dir + "/bird_world.bin", Bin) && Bin.size() >= 24)
 		{
-			char Magic[4];
+			char Magic[4] = {};
 			int32_t NX = 0, NY = 0;
-			float H[3];
-			G.read(Magic, 4);
-			G.read((char*)&NX, 4);
-			G.read((char*)&NY, 4);
-			G.read((char*)H, 12);
-			if (std::memcmp(Magic, "BWG1", 4) == 0 && NX > 0 && NY > 0 && NX * NY < 4000000)
+			float H[3] = {};
+			std::memcpy(Magic, Bin.data(), 4);
+			std::memcpy(&NX, Bin.data() + 4, 4);
+			std::memcpy(&NY, Bin.data() + 8, 4);
+			std::memcpy(H, Bin.data() + 12, 12);
+			const size_t N = (size_t)(NX > 0 ? NX : 0) * (size_t)(NY > 0 ? NY : 0);
+			// a short file leaves no grid, as a missing one does (std::ifstream used to leave the tail zeroed)
+			if (std::memcmp(Magic, "BWG1", 4) == 0 && NX > 0 && NY > 0 && N < 4000000 && Bin.size() >= 24 + N * 4)
 			{
 				Grid.NX = NX;
 				Grid.NY = NY;
 				Grid.X0 = H[0];
 				Grid.Y0 = H[1];
 				Grid.Cell = H[2];
-				Grid.Ground.resize((size_t)NX * NY);
-				Grid.Top.resize((size_t)NX * NY);
-				G.read((char*)Grid.Ground.data(), Grid.Ground.size() * 2);
-				G.read((char*)Grid.Top.data(), Grid.Top.size() * 2);
+				Grid.Ground.resize(N);
+				Grid.Top.resize(N);
+				std::memcpy(Grid.Ground.data(), Bin.data() + 24, N * 2);
+				std::memcpy(Grid.Top.data(), Bin.data() + 24 + N * 2, N * 2);
 			}
 		}
 		if (Grid.NX == 0)

@@ -34,11 +34,11 @@ Lumen, VSM or Nanite variables, so on SM5 the engine's own fallbacks decide.
 - **Windows**: whether a DX12 GPU without SM6 really starts on D3D11 or stops with the engine's "SM6 not supported"
   message. Try one such machine (an Intel UHD 6xx/7xx laptop) before release. If it stops, either add
   `+D3D12TargetedShaderFormats=PCD3D_SM5` (D3D12 at SM5; the PCD3D_SM5 shaders are already cooked for D3D11) or ship a
-  launcher option for `-dx11`. Non-ASCII install paths break the simulations' file reads (W1).
+  launcher option for `-dx11`. Non-ASCII install paths no longer break the simulations' file reads (W1, fixed 2026-12-05: they read through `FFileHelper`).
 - **Linux**: Vulkan SM5 on an old Mesa; CEF for the hero's computer (L2).
 - **iOS, Android**: everything. The world holds ~17 GB on a Mac at Low, and a phone has 4-12 GB, so it would be
-  killed for memory long before anything else is visible. There are no touch controls (M3). The simulations cannot
-  read their data from an APK or the iOS bundle (M1). The game's own knobs have no phone values yet (graphics.md,
+  killed for memory long before anything else is visible. There are no touch controls (M3). The simulations now
+  read their data through the engine's file layer (M1 fixed), so an APK or the iOS bundle is no longer a blocker for them. The game's own knobs have no phone values yet (graphics.md,
   Phones). Treat the phone config as the minimum needed for a cook to get through, not as a port.
 
 ## What a person must do to build each
@@ -64,7 +64,7 @@ All platforms: the packaging checklist in packaging.md (LFS, `build_scene01.sh`,
 
 - The bundle and package id (`com.takimunk.lyudmilovsk` is a placeholder).
 - The minimum iOS version and the Android min/target SDK (the engine defaults now).
-- Whether phones are a real target. If they are, the work is memory (a phone level of the world), touch controls and
-  M1, long before the graphics settings.
+- Whether phones are a real target. If they are, the work is memory (a phone level of the world) and touch controls,
+  long before the graphics settings.
 - Windows: whether the D3D12 SM5 fallback above is wanted. It costs nothing in the cook and changes old GPUs from
   D3D11 to D3D12.

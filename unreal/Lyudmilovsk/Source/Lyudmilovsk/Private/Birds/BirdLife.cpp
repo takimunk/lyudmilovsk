@@ -1,6 +1,7 @@
 #include "Birds/BirdLife.h"
 #include "UI/LyudQuests.h"
 #include "World/LyudPrefetch.h"
+#include "World/LyudSimFiles.h"
 
 #include "BirdSim.h"
 #include "BirdHabit.h"
@@ -218,8 +219,8 @@ bool UBirdLifeSubsystem::Start()
 {
 	UWorld* World = GetWorld();
 	TPimplPtr<FWorld> W = MakePimpl<FWorld>();
-	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("BirdsData"));
-	if (!W->LoadHabitats(TCHAR_TO_UTF8(*Dir)))
+	W->ReadFileFn = &LyudSimFiles::Read;     // the engine's file layer, not std::ifstream (docs/packaging.md F2)
+	if (!W->LoadHabitats(LyudSimFiles::ContentDir(TEXT("BirdsData"))))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("BirdLife: %s"), UTF8_TO_TCHAR(W->LastError.c_str()));
 		return false;

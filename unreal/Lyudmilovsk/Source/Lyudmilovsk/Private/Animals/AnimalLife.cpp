@@ -1,5 +1,6 @@
 #include "Animals/AnimalLife.h"
 #include "World/LyudPrefetch.h"
+#include "World/LyudSimFiles.h"
 
 #include "AnimalSim.h"
 #include "Animals/AnimalActor.h"
@@ -199,8 +200,8 @@ bool UAnimalLifeSubsystem::Start()
 {
 	UWorld* World = GetWorld();
 	TPimplPtr<FWorld> W = MakePimpl<FWorld>();
-	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("AnimalsData"));
-	if (!W->Load(TCHAR_TO_UTF8(*Dir)))
+	W->ReadFileFn = &LyudSimFiles::Read;     // the engine's file layer, not std::ifstream (docs/packaging.md F2)
+	if (!W->Load(LyudSimFiles::ContentDir(TEXT("AnimalsData"))))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("AnimalLife: %s"), UTF8_TO_TCHAR(W->LastError.c_str()));
 		return false;

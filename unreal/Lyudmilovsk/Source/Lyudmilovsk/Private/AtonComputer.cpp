@@ -65,7 +65,12 @@ void AAtonComputer::BeginPlay()
 		Seat = TActorIterator<AHeroSeat>(GetWorld()) ? *TActorIterator<AHeroSeat>(GetWorld()) : nullptr;
 	}
 
+#if UE_BUILD_SHIPPING
+	// a developer's local build of Chosen (tools/chosen_local.sh) is never tried in a shipped game (docs/packaging.md F1)
+	AtonApps::ChosenLocalURL.Reset();
+#else
 	AtonApps::ChosenLocalURL = ChosenLocalURL;
+#endif
 	AtonApps::ChosenURL = ChosenURL;
 
 	MakeDesktop();

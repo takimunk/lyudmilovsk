@@ -40,6 +40,7 @@
 #include "UObject/UObjectIterator.h"
 #include "NpcDialogue.h"
 #include "LyudText.h"
+#include "World/LyudSimFiles.h"
 #include <atomic>
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Plants/GameCalendar.h"
@@ -179,11 +180,11 @@ struct FPeopleSimLoad
 
 namespace PeopleLifeLocal
 {
-	/** Content/PeopleData and Content/AnimalsData as full UTF-8 paths (on the game thread: FPaths reads the base dir). */
+	/** Content/PeopleData and Content/AnimalsData as UTF-8 paths for LyudSimFiles::Read (on the game thread). */
 	void SimDirs(std::string& Dir, std::string& Animals)
 	{
-		Dir = TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("PeopleData")));
-		Animals = TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("AnimalsData")));
+		Dir = LyudSimFiles::ContentDir(TEXT("PeopleData"));
+		Animals = LyudSimFiles::ContentDir(TEXT("AnimalsData"));
 	}
 
 	/** A fresh life with the game's options and file reader: FFileHelper (pak files, Unicode paths, docs/packaging.md F2)
@@ -192,16 +193,7 @@ namespace PeopleLifeLocal
 	{
 		TPimplPtr<LP::FWorld> W = MakePimpl<LP::FWorld>();
 		W->Opt.SettleBatch = 24;       // the townsfolk placed over some forty frames after a load or a clock jump (a decision each: 120 a frame was a 24 ms frame)
-		W->ReadFileFn = [](const std::string& Path, std::string& Out) -> bool
-		{
-			TArray<uint8> Bytes;
-			if (!FFileHelper::LoadFileToArray(Bytes, UTF8_TO_TCHAR(Path.c_str()), FILEREAD_Silent))
-			{
-				return false;
-			}
-			Out.assign((const char*)Bytes.GetData(), (size_t)Bytes.Num());
-			return true;
-		};
+		W->ReadFileFn = &LyudSimFiles::Read;
 		return W;
 	}
 }
