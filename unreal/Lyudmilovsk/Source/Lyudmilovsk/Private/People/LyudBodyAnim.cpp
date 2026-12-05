@@ -649,6 +649,10 @@ void ULyudBodyAnimInstance::ResetForNewPerson()
 	GestureWant = FLyudGesturePose();
 	GestureNow = FLyudGesturePose();
 	BikePose = FBikeRiderPose();       // a cook's pan grip, a rider's bars: the next person's hands are their own
+	if (Gamepad)
+	{
+		Gamepad->SetVisibility(false);  // the last one's game: shown again only by the gamepad loop playing (UpdateGamepad)
+	}
 	for (int32 S = 0; S < 2; S++)
 	{
 		FistUntil[S] = -1.f;
