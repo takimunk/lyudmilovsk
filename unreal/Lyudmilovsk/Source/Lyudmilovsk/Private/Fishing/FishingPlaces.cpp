@@ -1,4 +1,5 @@
 #include "FishingPlaces.h"
+#include "../World/LyudJsonCache.h"
 
 #include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
@@ -35,7 +36,8 @@ namespace LyudFishPlaces
 		TMap<FString, FVector> PlanPoints()
 		{
 			TMap<FString, FVector> Out;
-			const TSharedPtr<FJsonObject> Plan = PlacesJson(TEXT("City/city_plan.json"));
+			// shared with the city windows, the festivals and the dev panel: parsed once a run, read-only
+			const TSharedPtr<FJsonObject> Plan = LyudJsonCache::Get(TEXT("City/city_plan.json"));
 			for (const TCHAR* List : { TEXT("plots"), TEXT("spots") })
 			{
 				const TArray<TSharedPtr<FJsonValue>>* Rows = nullptr;

@@ -4,6 +4,7 @@
 #include "FestivalParts.h"
 #include "../People/PeopleSim.h"
 #include "../Transport/LyudMeshKit.h"
+#include "../World/LyudJsonCache.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
@@ -1609,10 +1610,10 @@ static const TArray<TSharedPtr<FJsonObject>>& PlanSpots(const FString& File)
 		return *Found;
 	}
 	TArray<TSharedPtr<FJsonObject>>& Spots = Cache.Add(File);
-	FString Text;
-	TSharedPtr<FJsonObject> Doc;
-	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / File)) ||
-		!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Doc) || !Doc)
+	// the shared parse (city_plan.json is also read by the city windows, the festival town, the fishing places and the
+	// dev panel): read-only, so a spot that needs its id added is copied first
+	const TSharedPtr<FJsonObject> Doc = LyudJsonCache::Get(File);
+	if (!Doc)
 	{
 		return Spots;
 	}
@@ -1632,7 +1633,13 @@ static const TArray<TSharedPtr<FJsonObject>>& PlanSpots(const FString& File)
 			if (It.Value->Type == EJson::Object)
 			{
 				TSharedPtr<FJsonObject> O = It.Value->AsObject();
-				if (!O->HasField(TEXT("id"))) O->SetStringField(TEXT("id"), It.Key);
+				if (!O->HasField(TEXT("id")))
+				{
+					const TSharedPtr<FJsonObject> Copy = MakeShared<FJsonObject>();
+					Copy->Values = O->Values;
+					Copy->SetStringField(TEXT("id"), It.Key);
+					O = Copy;
+				}
 				Spots.Add(O);
 			}
 		}

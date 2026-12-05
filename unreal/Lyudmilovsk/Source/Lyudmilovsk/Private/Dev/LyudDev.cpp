@@ -1,4 +1,5 @@
 #include "Dev/LyudDev.h"
+#include "../World/LyudJsonCache.h"
 
 #include "Components/CapsuleComponent.h"
 #include "Containers/Ticker.h"
@@ -223,9 +224,15 @@ namespace LyudDev
 		/** The city's plots (at their front, facing the building), squares and parks, and the promenade's shops (at the door). */
 		void ReadCityPlan(TMap<FName, FTeleport>& Out)
 		{
-			const TSharedPtr<FJsonObject> Root = ReadJsonFile(FPaths::ProjectContentDir() / TEXT("City") / TEXT("city_plan.json"));
+			// the shared parse (also the city windows', the festival town's, the fishing places' and the festivals'): read-only
+			LyudJsonCache::EResult Got = LyudJsonCache::EResult::Ok;
+			const TSharedPtr<FJsonObject> Root = LyudJsonCache::Get(TEXT("City/city_plan.json"), &Got);
 			if (!Root)
 			{
+				if (Got == LyudJsonCache::EResult::BadJson)
+				{
+					UE_LOG(LogTemp, Warning, TEXT("DEV %s does not parse"), *(FPaths::ProjectContentDir() / TEXT("City") / TEXT("city_plan.json")));
+				}
 				return;
 			}
 			const FString NameField = LyudText::Language() == TEXT("ru") ? TEXT("name_ru") : TEXT("name_en");
@@ -847,6 +854,7 @@ namespace LyudDev
 	{
 		Reg().bFilesRead = false;
 		Reg().bBookmarksRead = false;
+		LyudJsonCache::Invalidate();     // the city plan may have been rebuilt (tools/city_plan.py)
 		ULyudQuests::ReloadData();
 	}
 
