@@ -2458,6 +2458,7 @@
  "wind.describe.calm": "凪",
  "dev.group.wind": "風",
  "dev.group.scope": "望遠鏡",
+ "dev.group.beach": "浜辺：海辺の遊び",
  "dev.action.wind.calendar": "暦どおりの風",
  "dev.action.wind.calm": "凪（0.6 m/s）",
  "dev.action.wind.kite": "凧日和：海から6 m/s",

@@ -2458,6 +2458,7 @@
  "wind.describe.calm": "Calm",
  "dev.group.wind": "Wind",
  "dev.group.scope": "Telescopes",
+ "dev.group.beach": "Beach: play by the sea",
  "dev.action.wind.calendar": "Wind by the calendar",
  "dev.action.wind.calm": "Calm (0.6 m/s)",
  "dev.action.wind.kite": "Kite breeze: 6 m/s off the sea",
