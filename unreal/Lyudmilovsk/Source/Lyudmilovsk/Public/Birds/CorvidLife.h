@@ -122,4 +122,8 @@ private:
 	 *  away), and what it was drawn from, so a release, a pick-up or a body taking over the bird is not a jump. */
 	struct FShown { FVector At; FQuat Rot; FVector Off; FQuat RotOff; uint8 State; bool bOnBody; uint64 Frame; };
 	TMap<int32, FShown> Shown;
+	/** Per item number: where a loose (not carried) item was last drawn and the frame, so a pick-up is drawn on from there. */
+	TArray<FVector> LooseAt;
+	TArray<FQuat> LooseRot;
+	TArray<uint64> LooseFrame;
 };

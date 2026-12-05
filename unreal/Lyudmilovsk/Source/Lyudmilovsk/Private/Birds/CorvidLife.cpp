@@ -741,6 +741,13 @@ void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
 			Shown.Remove(It.Id);       // not drawn for a while (out of range, or a new item under an old number)
 			Sh = nullptr;
 		}
+		if (!Sh && It.State == EItemState::Carried && LooseFrame.IsValidIndex(It.Id) && LooseFrame[It.Id] + 2 >= GFrameCounter
+			&& FVector::DistSquared(LooseAt[It.Id], P) < 100.0 * 100.0)
+		{
+			// just picked up: drawn on from where it lay (the life has already put it in the bill; a new item under the
+			// number of one that lay far off is not)
+			Sh = &Shown.Add(It.Id, FShown{ LooseAt[It.Id], LooseRot[It.Id], FVector::ZeroVector, FQuat::Identity, (uint8)EItemState::Ground, false, GFrameCounter });
+		}
 		if (Sh || It.State == EItemState::Carried)
 		{
 			const FQuat Q = R.Quaternion();
@@ -768,6 +775,19 @@ void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
 			{
 				Shown.Remove(It.Id);   // settled where its life has it
 			}
+		}
+		if (It.State != EItemState::Carried && It.Id >= 0)
+		{
+			// where a loose one is drawn, for the frame a bird picks it up
+			if (LooseFrame.Num() <= It.Id)
+			{
+				LooseAt.SetNumZeroed(It.Id + 1);
+				LooseRot.SetNumZeroed(It.Id + 1);
+				LooseFrame.SetNumZeroed(It.Id + 1);
+			}
+			LooseAt[It.Id] = P;
+			LooseRot[It.Id] = R.Quaternion();
+			LooseFrame[It.Id] = GFrameCounter;
 		}
 		if (It.Kind == EItem::FeedPile || It.Kind == EItem::Fish)
 		{
