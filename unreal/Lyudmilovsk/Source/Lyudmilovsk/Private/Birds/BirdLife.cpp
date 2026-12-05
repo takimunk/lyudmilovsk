@@ -284,6 +284,10 @@ bool UBirdLifeSubsystem::Start()
 		if (Perches->FindNear(World, ToUE(Spot), bTree ? FMath::Max(150.f, Site.Radius * 60.f) : 120.f, bTree, Out, &bUnknown))
 		{
 			Spot = FromUE(Out.Point);
+			if (Renderer)
+			{
+				Renderer->NoteBranch(B.Id, Out.Axis, Out.Dir, Out.bBranch ? Out.Radius : 0.f);
+			}
 			return 1;
 		}
 		return bUnknown ? -1 : 0;
@@ -2465,6 +2469,18 @@ void ABirdLifeRenderer::ReleaseBody(int32 Id)
 	}
 }
 
+void ABirdLifeRenderer::NoteBranch(int32 Id, const FVector& Axis, const FVector& Dir, float Radius)
+{
+	if (Radius > 0.f && !Dir.IsNearlyZero())
+	{
+		Branches.Add(Id, FBranchGrip{ Axis, Dir.GetSafeNormal(), Radius });
+	}
+	else
+	{
+		Branches.Remove(Id);
+	}
+}
+
 FVector ABirdLifeRenderer::DrawPos(const FWorld& World, const FBird& B) const
 {
 	FVector P = ToUE(World.RenderPos(B));
@@ -2548,6 +2564,41 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 	if ((B.Act == EAct::Land || B.Act == EAct::Approach) && Bird->GetState() == EBirdState::Land)
 	{
 		Bird->SetLandingDistance((B.Spot - B.Pos).Len());
+	}
+	// the toes: closed round the branch it sits on (only the player's bird gripped: the wild ones stood on a branch with
+	// their toes spread flat in the air), round the wire on a wire, open on a roof or the ground
+	{
+		bool bGrip = false;
+		FVector Axis = FVector::ZeroVector, Dir = FVector::ForwardVector;
+		float Radius = 0.f;
+		if (!IsAirborne(B.Act) && Bird->GetState() != EBirdState::Takeoff)
+		{
+			const FVector Feet = DrawPos(World, B);
+			if (const FBranchGrip* G = Branches.Find(Id))
+			{
+				// still on that branch: its feet about a radius from the axis and not off the end (a hop along is fine)
+				const FVector D = Feet - G->Axis;
+				const double Along = FVector::DotProduct(D, G->Dir);
+				const double Off = (D - G->Dir * Along).Size();
+				if (FMath::Abs(Along) < 60.0 && FMath::Abs(Off - G->Radius) < 4.0 + G->Radius * 0.5)
+				{
+					bGrip = true;
+					Axis = G->Axis;
+					Dir = G->Dir;
+					Radius = G->Radius;
+				}
+			}
+			if (!bGrip && B.Site >= 0 && B.Site < (int32)World.Sites.size() && World.Sites[B.Site].Kind == EHabitat::Wire
+				&& (B.Pos - B.Spot).Len() < 0.1f)
+			{
+				// a wire runs across the way the bird faces (the sites hold no wire direction)
+				Radius = 0.8f;
+				Dir = FRotator(0.f, FMath::RadiansToDegrees(B.Yaw) + 90.f, 0.f).Vector();
+				Axis = Feet - FVector(0.0, 0.0, Radius);
+				bGrip = true;
+			}
+		}
+		Bird->SetGrip(bGrip, Axis, Dir, Radius);
 	}
 	Bird->SetVelocity(ToUE(B.Vel));
 	Bird->SetGroundPhase(B.Phase);

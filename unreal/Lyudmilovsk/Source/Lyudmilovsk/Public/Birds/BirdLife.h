@@ -396,6 +396,9 @@ public:
 	/** Whether a body for this bird can be made now without loading on the spot (its species' assets are in). */
 	bool BodyLoaded(const LyudBirds::FWorld& World, int32 Id) const;
 	void ReleaseBody(int32 Id);
+	/** The real branch the bird's perch check put it on (cm: a point on the branch's axis, its direction and radius), so
+	 *  its body's toes close round it; Radius <= 0 forgets it (a roof, the ground). */
+	void NoteBranch(int32 Id, const FVector& Axis, const FVector& Dir, float Radius);
 
 	int32 DrawnLastFrame = 0;
 	int32 BodiesLastFrame = 0;
@@ -441,6 +444,9 @@ private:
 	TArray<int32> Promoted;
 	/** Per body: the frame it was made (its instance stays drawn until the body has rendered posed). */
 	TMap<int32, uint64> BodyBorn;
+	/** Per bird: the branch its last checked perch is on (NoteBranch). */
+	struct FBranchGrip { FVector Axis; FVector Dir; float Radius; };
+	TMap<int32, FBranchGrip> Branches;
 	/** Per bird: its draw range in units of the usual one (eases to 8 in a murmuration), and its size on screen last frame. */
 	TArray<float> Reach;
 	TArray<float> LastPx;
