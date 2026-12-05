@@ -8,17 +8,8 @@ namespace LyudFish
 {
 namespace
 {
-	constexpr uint16_t AllYear = 0xFFF;
-	constexpr uint16_t M(int A, int B)   // months A..B (1-based, wrapping)
-	{
-		uint16_t R = 0;
-		for (int I = A;; I = I % 12 + 1)
-		{
-			R |= uint16_t(1u << (I - 1));
-			if (I == B) break;
-		}
-		return R;
-	}
+	using LyudModelMath::Months::AllYear;
+	using LyudModelMath::Months::M;
 
 	// Baltic fish of the Sambian coast's shallow sea (brackish, ~7 psu), their numbers and ways. Behaviour notes:
 	// herring and sprat in autumn come close inshore in big schools; sand eels school over clean sand and bury in it

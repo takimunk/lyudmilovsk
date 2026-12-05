@@ -11,17 +11,8 @@ namespace LyudEco
 {
 namespace
 {
-	constexpr uint16_t AllYear = 0xFFF;
-	constexpr uint16_t M(int A, int B)   // months A..B (1-based, wrapping)
-	{
-		uint16_t R = 0;
-		for (int I = A;; I = I % 12 + 1)
-		{
-			R |= uint16_t(1u << (I - 1));
-			if (I == B) break;
-		}
-		return R;
-	}
+	using LyudModelMath::Months::AllYear;
+	using LyudModelMath::Months::M;
 
 	// The coastal Baltic off the Sambian peninsula (brackish ~7 psu, 0-20 m): biomass g/m2 wet weight, P/B and Q/B per
 	// year. Rough, but in the ranges the Baltic Ecopath models give (Gulf of Riga, Puck Bay, the coastal Lithuanian and

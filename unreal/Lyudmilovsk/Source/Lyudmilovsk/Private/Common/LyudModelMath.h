@@ -45,4 +45,35 @@ namespace LyudModelMath
 			return T * T * (3.0 - 2.0 * T);
 		}
 	}
+
+	/** Integer hash mixers. */
+	namespace U32
+	{
+		/** A 32-bit integer finaliser (lowbias32). */
+		inline uint32_t Hash(uint32_t X)
+		{
+			X ^= X >> 16;
+			X *= 0x7feb352du;
+			X ^= X >> 15;
+			X *= 0x846ca68bu;
+			X ^= X >> 16;
+			return X;
+		}
+	}
+
+	/** Month masks: bit I-1 set for month I (1..12). */
+	namespace Months
+	{
+		constexpr uint16_t AllYear = 0xFFF;
+		constexpr uint16_t M(int A, int B)   // months A..B (1-based, wrapping)
+		{
+			uint16_t R = 0;
+			for (int I = A;; I = I % 12 + 1)
+			{
+				R |= uint16_t(1u << (I - 1));
+				if (I == B) break;
+			}
+			return R;
+		}
+	}
 }

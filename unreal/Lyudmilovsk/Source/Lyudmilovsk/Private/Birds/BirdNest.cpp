@@ -18,15 +18,7 @@ namespace LyudBirds
 
 		using LyudModelMath::F::Clamp;
 
-		uint32_t Hash(uint32_t X)
-		{
-			X ^= X >> 16;
-			X *= 0x7feb352du;
-			X ^= X >> 15;
-			X *= 0x846ca68bu;
-			X ^= X >> 16;
-			return X;
-		}
+		using LyudModelMath::U32::Hash;
 		float Unit(uint32_t& S)
 		{
 			S = Hash(S + 0x9e3779b9u);
