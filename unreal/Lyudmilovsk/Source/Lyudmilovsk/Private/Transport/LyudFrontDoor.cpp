@@ -243,7 +243,10 @@ bool ULyudFrontDoor::BuyUsual(const FString& Counter, FName Item, int32 Price, A
 		return false;
 	}
 	const int32 Purse = Inv->Rubles;
-	Inv->Rubles -= Price;
+	if (!Inv->Spend(Price))
+	{
+		return false;
+	}
 	Inv->Add(Item);
 	Usual->Add(FrontDoorImpl::Std(Counter), FrontDoorImpl::Std(Item.ToString()));
 	ULyudCounterService* Service = ULyudCounterService::Get(this);

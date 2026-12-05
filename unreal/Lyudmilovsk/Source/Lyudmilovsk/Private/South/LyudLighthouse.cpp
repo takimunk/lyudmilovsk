@@ -479,7 +479,14 @@ void ALyudLighthouseStair::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearAllTimersForObject(this);
+		// gone mid-climb: Arrive will never run, so never leave the screen held black
+		APlayerController* PC = ArriveAt > 0.0 ? World->GetFirstPlayerController() : nullptr;
+		if (PC && PC->PlayerCameraManager)
+		{
+			PC->PlayerCameraManager->StartCameraFade(1.f, 0.f, LhFadeIn, FLinearColor::Black, false, false);
+		}
 	}
+	ArriveAt = 0.0;
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -574,10 +581,12 @@ void ALyudLighthouseStair::Arrive()
 	if (APlayerController* PC = Cast<APlayerController>(H->GetController()))
 	{
 		PC->SetControlRotation(FRotator(bUp ? -4.f : 0.f, ToYaw, 0.f));
-		if (PC->PlayerCameraManager)
-		{
-			PC->PlayerCameraManager->StartCameraFade(1.f, 0.f, LhFadeIn, FLinearColor::Black, false, false);
-		}
+	}
+	// the fade held by Go is the player's camera's, whoever he is now (he may have left the hero's body during the fade)
+	APlayerController* FadePC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	if (FadePC && FadePC->PlayerCameraManager)
+	{
+		FadePC->PlayerCameraManager->StartCameraFade(1.f, 0.f, LhFadeIn, FLinearColor::Black, false, false);
 	}
 	if (bUp)
 	{

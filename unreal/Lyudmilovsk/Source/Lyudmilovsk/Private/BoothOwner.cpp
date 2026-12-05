@@ -192,7 +192,11 @@ void ABoothOwner::TickTrade()
 		}
 		return;
 	}
-	UI->SetPrompt(this, LyudText::Get(TEXT("ui.shop.prompt")));
+	// (once, not a new text every frame: again only if another prompt took the slot)
+	if (!bTradePrompt || UI->GetPromptOwner() != this)
+	{
+		UI->SetPrompt(this, LyudText::Get(TEXT("ui.shop.prompt")));
+	}
 	bTradePrompt = true;
 	if (PC->WasInputKeyJustPressed(EKeys::T))
 	{

@@ -663,6 +663,9 @@ private:
 	FString SleepLine;
 	FText SleepTitle;
 	bool bSleeping = false;
+	/** A paid bed's act and the roubles it took (Run), given back with its day's use when the chooser is left without sleep. */
+	int32 SleepPaidAct = -1;
+	int32 SleepPaid = 0;
 
 	/** The reading view (made once, collapsed while no text is open): the text (-1 none), its thing (-1: the console), the
 	 *  pages now (line keys), the page shown, where the hero stood, the frame it opened (its own E must not turn it), the plot it

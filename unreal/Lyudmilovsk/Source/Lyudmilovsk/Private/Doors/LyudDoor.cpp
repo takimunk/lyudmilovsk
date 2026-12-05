@@ -2,6 +2,10 @@
 
 #include "NpcDialogue.h"
 #include "CharacterStandard.h"
+#include "City/LyudBenchSit.h"
+#include "City/LyudCityThings.h"
+#include "HeroCharacter.h"
+#include "World/LyudLadder.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -64,6 +68,32 @@ namespace
 		}
 		return 35.f;
 	}
+
+	/** Is the hero on his feet and free, so that E may go to a door? Not under a screen, the menu or a reach (CanOpen); not
+	 *  as a bird or hidden; not seated, on a bike, on a ladder or a bench; not in a mode that holds the move keys (cooking, the
+	 *  telescope, a letter...) or in one of the town's modes that leave the screen free (a procedure, a lift, lying down). */
+	bool HeroFreeForDoor(const UObject* Ctx, const APlayerController* PC)
+	{
+		const AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
+		if (!Hero || Hero->IsHidden() || PC->IsMoveInputIgnored() || Hero->IsSeated() || Hero->IsOnBike())
+		{
+			return false;
+		}
+		if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(Ctx); UI && !UI->CanOpen(true))
+		{
+			return false;
+		}
+		if (const ULyudLadderClimber* Climber = Hero->FindComponentByClass<ULyudLadderClimber>(); Climber && Climber->IsOnLadder())
+		{
+			return false;
+		}
+		if (const ULyudBenchSit* Bench = ULyudBenchSit::Get(Ctx); Bench && Bench->IsOnBench())
+		{
+			return false;
+		}
+		const ULyudCityThings* City = ULyudCityThings::Get(Ctx);
+		return !(City && City->HasModeUp());
+	}
 }
 
 // ------------------------------------------------------------------ ALyudDoorBase
@@ -101,11 +131,15 @@ void ALyudDoorBase::EndPlay(const EEndPlayReason::Type Reason)
 
 void ALyudDoorBase::OnGameLoaded_Implementation()
 {
-	Openness = bOpen ? 1.f : 0.f;
+	// (the player is already back on his saved spot): a door saved while it waited to shut on somebody in its sweep comes
+	// back still open and shuts once they are out, as it would have, not snapped shut onto them; and the leaves block only
+	// with nobody where they rest, or a body inside a leaf is shoved out of it, through the wall at worst
+	const bool bBodyInSweep = SomeoneInSweep();
+	Openness = (bOpen || bBodyInSweep) ? 1.f : 0.f;
 	PassageHolders.Reset();
-	bWaitingToClose = bOpen && bOpenedForPassage;
+	bWaitingToClose = bOpen && bOpenedForPassage && bCloseBehindNpcs;
 	ApplyOpenness(Openness);
-	SetLeavesBlockPawns(true);
+	SetLeavesBlockPawns(!bBodyInSweep);
 	UpdateTick();
 }
 
@@ -349,7 +383,8 @@ void ALyudDoorBase::Play(USoundBase* Sound) const
 void ALyudDoorBase::UpdateTick()
 {
 	const float Target = bOpen ? 1.f : 0.f;
-	SetActorTickEnabled(!FMath::IsNearlyEqual(Openness, Target) || bWaitingToClose);
+	// (leaves at rest that don't block yet: somebody stood where they came to rest, Tick blocks them once he is out)
+	SetActorTickEnabled(!FMath::IsNearlyEqual(Openness, Target) || bWaitingToClose || !bLeavesBlock);
 }
 
 void ALyudDoorBase::Tick(float DeltaSeconds)
@@ -384,7 +419,9 @@ void ALyudDoorBase::Tick(float DeltaSeconds)
 		ApplyOpenness(Openness);
 		if (Openness == Target)
 		{
-			SetLeavesBlockPawns(true);
+			// a leaf that swung open onto somebody standing beside the doorway must not start to block inside him (he
+			// would be shoved out of it, through the wall at worst): it blocks once the sweep is clear (below)
+			SetLeavesBlockPawns(!SomeoneInSweep());
 			if (bOpen)
 			{
 				OnOpened.Broadcast(this, nullptr);
@@ -395,6 +432,10 @@ void ALyudDoorBase::Tick(float DeltaSeconds)
 				OnClosed.Broadcast(this, nullptr);
 			}
 		}
+	}
+	else if (!bLeavesBlock && !SomeoneInSweep())
+	{
+		SetLeavesBlockPawns(true);
 	}
 	UpdateTick();
 }
@@ -751,7 +792,9 @@ ALyudDoorBase* ULyudDoorSubsystem::DoorInView() const
 {
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
-	if (!Pawn)
+	// the door takes E only when the hero is free to use it: while he is busy (a standing procedure, a lift, seated, a bird)
+	// no door is in view, so E stays with what holds him and the others don't step aside for a door that won't open
+	if (!Pawn || !HeroFreeForDoor(this, PC))
 	{
 		return nullptr;
 	}
@@ -827,9 +870,8 @@ void ULyudDoorSubsystem::Tick(float DeltaTime)
 {
 	if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
 	{
-		// polled, never consumed: E belongs to several things at once; not while a trade or game screen is up
-		const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
-		if (ANpcTalkDirector::UsePressed(PC) && !(UI && UI->IsOpen()))
+		// polled, never consumed: E belongs to several things at once; not while a screen is up or the hero is busy (DoorInView)
+		if (ANpcTalkDirector::UsePressed(PC))
 		{
 			PlayerInteract();
 		}
