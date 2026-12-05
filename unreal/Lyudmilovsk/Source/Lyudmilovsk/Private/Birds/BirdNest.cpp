@@ -350,7 +350,7 @@ namespace LyudBirds
 				continue;
 			}
 			Brood++;
-			if (Brood >= K.Broods || Unit(R) > (K.Id == std::string("GreatTit") ? 0.25f : 0.7f))
+			if (Brood >= K.Broods || Unit(R) > (!std::strcmp(K.Id, "GreatTit") ? 0.25f : 0.7f))
 			{
 				break;
 			}
@@ -473,7 +473,7 @@ namespace LyudBirds
 		}
 		const FNest& Nest = Nests[NI];
 		const FBreedKind& K = KindOf(Nest);
-		return K.bPrecocial && Nest.State.Age < (K.Id == std::string("MuteSwan") ? 70.f : 25.f);
+		return K.bPrecocial && Nest.State.Age < (!std::strcmp(K.Id, "MuteSwan") ? 70.f : 25.f);
 	}
 
 	float FNesting::BodyScale(const FWorld& W, int Bird) const
@@ -489,7 +489,7 @@ namespace LyudBirds
 		if (K.bPrecocial)
 		{
 			// downy young the size of a fist growing to nearly the parents' size as they fledge (swans by ~4 months, gulls ~6 weeks)
-			const float Grow = K.Id == std::string("MuteSwan") ? 130.f : 40.f;
+			const float Grow = !std::strcmp(K.Id, "MuteSwan") ? 130.f : 40.f;
 			return Clamp(0.3f + 0.7f * Age / Grow, 0.3f, 0.97f);
 		}
 		(void)W;
