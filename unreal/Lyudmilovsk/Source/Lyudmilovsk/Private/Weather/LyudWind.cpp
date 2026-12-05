@@ -239,6 +239,18 @@ namespace
 		[](UWorld* W) { SetWindCVar(TEXT("lyud.Wind.Debug"), CVarWindDebug.GetValueOnGameThread() >= 2 ? 0.f : 2.f); },
 		[](UWorld* W) { return CVarWindDebug.GetValueOnGameThread() >= 2; });
 	LyudDev::FAutoAction GDevWindReport(TEXT("wind.report"), TEXT("wind"), TEXT("dev.action.wind.report"), [](UWorld* W) { LogWindReport(W); });
+
+	/** The collection's wind parameter names, made once (a TEXT name is hashed into an FName on each call). */
+	struct FLyudWindParamNames
+	{
+		FName Wind = TEXT("Wind");
+		FName WindDrift = TEXT("WindDrift");
+	};
+	const FLyudWindParamNames& LyudWindNames()
+	{
+		static const FLyudWindParamNames N;
+		return N;
+	}
 }
 
 ULyudWindSubsystem* ULyudWindSubsystem::Get(const UObject* WorldContext)
@@ -795,8 +807,8 @@ void ULyudWindSubsystem::Tick(float DeltaTime)
 	if (Collection)
 	{
 		const FVector Dir = S.Mean.GetSafeNormal2D(UE_SMALL_NUMBER, FVector(0.0, 1.0, 0.0));
-		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("Wind"), FLinearColor(Dir.X, Dir.Y, S.Speed, S.Gustiness));
-		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("WindDrift"), FLinearColor(DriftX, DriftY, GustClock, S.Day));
+		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, LyudWindNames().Wind, FLinearColor(Dir.X, Dir.Y, S.Speed, S.Gustiness));
+		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, LyudWindNames().WindDrift, FLinearColor(DriftX, DriftY, GustClock, S.Day));
 	}
 	const int32 Debug = CVarWindDebug.GetValueOnGameThread();
 	if (Debug && GEngine)
