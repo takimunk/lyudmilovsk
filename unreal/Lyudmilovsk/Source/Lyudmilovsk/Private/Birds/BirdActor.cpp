@@ -614,9 +614,12 @@ void ABirdActor::Tick(float DeltaSeconds)
 	{
 		LookShown = FMath::VInterpTo(LookShown, WantCS, DeltaSeconds, LookHold > 0.15f ? 18.f : 4.f);
 	}
-	LookWeight = FMath::FInterpTo(LookWeight, bLookActive ? 1.f : 0.f, DeltaSeconds, bFirstPerson ? 20.f : 6.f);
+	// asleep or preening the clip has the head: let go of the target over a moment (cut to 0, the head jumped from the
+	// thing it watched to the clip's in one frame)
+	const bool bClipHead = !bFirstPerson && (State == EBirdState::Sleep || State == EBirdState::Preen);
+	LookWeight = FMath::FInterpTo(LookWeight, bLookActive && !bClipHead ? 1.f : 0.f, DeltaSeconds, bFirstPerson ? 20.f : (bClipHead ? 10.f : 6.f));
 	A->Look.Target = LookShown;
-	A->Look.Weight = !bFirstPerson && (State == EBirdState::Sleep || State == EBirdState::Preen) ? 0.f : LookWeight;
+	A->Look.Weight = LookWeight;
 	A->Look.Tilt = LookTilt * LookWeight;
 	A->Look.bDirect = bFirstPerson;
 	// the toes round the branch (fast: a bird's grip closes as it lands)
