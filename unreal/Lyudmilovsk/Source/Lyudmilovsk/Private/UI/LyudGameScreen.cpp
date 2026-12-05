@@ -9,6 +9,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -41,6 +42,19 @@ namespace
 	TAutoConsoleVariable<int32> CVarBinoculars(TEXT("lyud.BinocularsHold"), 0, TEXT("Holds the binoculars up as if the right mouse button were down (headless checks)."));
 
 	const float BinocularsZoom = 5.f;
+
+	/** A text box has the keys (the dev panel's search, a name being typed): its letters reach the game's input too, and
+	 *  must not take the diary out. */
+	bool TypingInTextBox()
+	{
+		if (!FSlateApplication::IsInitialized())
+		{
+			return false;
+		}
+		const TSharedPtr<SWidget> Focused = FSlateApplication::Get().GetKeyboardFocusedWidget();
+		const FName Type = Focused ? Focused->GetType() : NAME_None;
+		return Type == TEXT("SEditableText") || Type == TEXT("SMultiLineEditableText");
+	}
 
 	TAutoConsoleVariable<float> CVarDiarySpeed(TEXT("lyud.Diary.Speed"), 1.f, TEXT("How fast the hero takes the diary out, opens it and puts it away (2 = twice as fast)."));
 	TAutoConsoleVariable<float> CVarDiaryHeight(TEXT("lyud.Diary.Height"), 0.84f, TEXT("How much of the screen's height the open diary's pages take."));
@@ -684,7 +698,8 @@ void ULyudGameScreen::UpdateWear(float DeltaTime)
 	const bool bRmb = PC->IsInputKeyDown(EKeys::RightMouseButton);
 	bRmbTaken = bRmb && (bRmbTaken || bHandRmb || bHadHandRmb);
 	bHadHandRmb = bHandRmb;
-	const bool bLook = bFree && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (Inv->IsWorn(TEXT("binoculars")) && ((bRmb && !bRmbTaken) || CVarBinoculars.GetValueOnGameThread() != 0)));
+	// (nor under a page or a scripted move that holds the walk without holding the screen: a city book read standing, a talk, a climb)
+	const bool bLook = bFree && !PC->IsMoveInputIgnored() && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (Inv->IsWorn(TEXT("binoculars")) && ((bRmb && !bRmbTaken) || CVarBinoculars.GetValueOnGameThread() != 0)));
 	const float Before = Binoculars;
 	Binoculars = FMath::FInterpConstantTo(Binoculars, bLook ? 1.f : 0.f, DeltaTime, 3.5f);
 	if (Binoculars > 0.f)
@@ -771,8 +786,12 @@ void ULyudGameScreen::Tick(float DeltaTime)
 	else if (bKey)
 	{
 		// the journal and the map open as a bird too; the inventory needs the hero's hands
+		// (not while another system holds the walk: a seat's cutscene, a scripted move, a time jump, a naming box that is
+		// being typed in; nor under a camera fade)
 		const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
-		if (UI && UI->CanOpen(Want == ELyudScreenTab::Inventory))
+		const APlayerCameraManager* FadeCam = PC->PlayerCameraManager.Get();
+		const bool bFading = FadeCam && FadeCam->bEnableFading && FadeCam->FadeAmount > 0.01f;
+		if (UI && UI->CanOpen(Want == ELyudScreenTab::Inventory) && !PC->IsMoveInputIgnored() && !bFading && !TypingInTextBox())
 		{
 			Open(Want);
 		}

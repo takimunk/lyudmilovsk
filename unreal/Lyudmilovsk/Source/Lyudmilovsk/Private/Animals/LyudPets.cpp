@@ -12,6 +12,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "LyudSave.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
@@ -65,8 +66,35 @@ ULyudPets* ULyudPets::Get(const UObject* WorldContext)
 	return World ? World->GetSubsystem<ULyudPets>() : nullptr;
 }
 
+void ULyudPets::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	// Maru's once-a-day journal lines and her wait/gift cooldowns go into the save (the load lands before the animals start)
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		Saves->RegisterSaveObject(TEXT("Pets"), this);
+		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			const UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
+			const FWorld* Sim = Life ? Life->GetSim() : nullptr;
+			if (Sim && !bMaruRestore && Sim->HeroDog >= 0 && Sim->HeroDog < (int)Sim->Animals.size())
+			{
+				MaruNoWait = Sim->Animals[Sim->HeroDog].NoWait;
+				MaruNoGift = Sim->Animals[Sim->HeroDog].NoGift;
+			}
+		});
+		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { bMaruRestore = true; });
+	}
+}
+
 void ULyudPets::Deinitialize()
 {
+	// (the save subsystem outlives the world: its hooks to this one go with it)
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		Saves->OnBeforeSave.RemoveAll(this);
+		Saves->OnAfterLoad.RemoveAll(this);
+	}
 	Leashes.Reset();
 	Hogs.Reset();
 	Holder = nullptr;
@@ -511,6 +539,13 @@ void ULyudPets::TickTownCats(float Dt)
 				break;
 			}
 		}
+	}
+	if (bMaruRestore && Sim->HeroDog >= 0 && Sim->HeroDog < (int)Sim->Animals.size())
+	{
+		bMaruRestore = false;
+		FAnimal& Maru = Sim->Animals[Sim->HeroDog];
+		Maru.NoWait = FMath::IsFinite(MaruNoWait) ? FMath::Clamp(MaruNoWait, 0.f, 6.f * 3600.f) : 0.f;
+		Maru.NoGift = FMath::IsFinite(MaruNoGift) ? FMath::Clamp(MaruNoGift, 0.f, 24.f * 3600.f) : 0.f;
 	}
 	if (!Sim->MomentNotes.empty())
 	{

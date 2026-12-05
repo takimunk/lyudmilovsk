@@ -344,8 +344,7 @@ void ALyudCampfire::Tick(float DeltaTime)
 	}
 	else if (Crackle && (!bNear || Burn < 0.1f))
 	{
-		Crackle->bAutoDestroy = true;
-		Crackle->FadeOut(1.5f, 0.f);
+		ULyudSoundscapeSubsystem::ReleaseLoop(Crackle, 1.5f);
 		Crackle = nullptr;
 	}
 	if (!bFireShown)

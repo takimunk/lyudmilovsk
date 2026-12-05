@@ -1048,7 +1048,20 @@ void ULyudSoundscapeSubsystem::OnAnimalEvent(int32 AnimalId, FName Event)
 void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 {
 	FarTimer -= DeltaTime;
-	if (FarTimer > 0.f || bVacuum || CVarSound.GetValueOnGameThread() <= 0)
+	if (bVacuum || CVarSound.GetValueOnGameThread() <= 0)
+	{
+		// the town's murmur is a loop: left as it was, it went on on Europa (and under lyud.Sound 0)
+		if (FarTimer <= 0.f)
+		{
+			FarTimer = 1.f;
+			if (TownLoop && TownLoop->IsPlaying())
+			{
+				TownLoop->FadeOut(0.8f, 0.f);
+			}
+		}
+		return;
+	}
+	if (FarTimer > 0.f)
 	{
 		return;
 	}
@@ -1117,7 +1130,11 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 		}
 		else if (Target <= 0.01f && TownLoop->IsPlaying())
 		{
-			TownLoop->FadeOut(4.f, 0.f);
+			// once: a fade started again every second from where it got to never reaches its end, so never stops
+			if (TownLoop->GetPlayState() != EAudioComponentPlayState::FadingOut)
+			{
+				TownLoop->FadeOut(4.f, 0.f);
+			}
 		}
 		else if (TownLoop->IsPlaying())
 		{
@@ -1215,7 +1232,10 @@ void ULyudSoundscapeSubsystem::UpdateClub()
 		}
 		else if (Target <= 0.01f && RoomTone->IsPlaying())
 		{
-			RoomTone->FadeOut(2.f, 0.f);
+			if (RoomTone->GetPlayState() != EAudioComponentPlayState::FadingOut)
+			{
+				RoomTone->FadeOut(2.f, 0.f);
+			}
 		}
 		else if (RoomTone->IsPlaying())
 		{
@@ -1312,7 +1332,8 @@ void ULyudSoundscapeSubsystem::UpdateMusic()
 	Mood = NewMood;
 	if (!bOn)
 	{
-		if (Cur->IsPlaying())
+		// once: restarted every half second the fade never ends, and the held cue never stops
+		if (Cur->IsPlaying() && Cur->GetPlayState() != EAudioComponentPlayState::FadingOut)
 		{
 			Cur->FadeOut(2.f, 0.f);
 		}
