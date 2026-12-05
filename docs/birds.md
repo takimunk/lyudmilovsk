@@ -80,7 +80,17 @@ textures and import, one Unreal process each: Interchange imports only once per 
 * A flush springs off away from the danger, but round a wall or roof right behind the bird (`TopZ` 2 and 4 m out) to the
   clearer side; a dive into cover ends in Land. A corvid's item sits on the body's `beak` socket (past the jaw without
   one) and is eased from where it was drawn when it is let go, picked up, or its bird's body comes or goes
-  (`ACorvidItemsRenderer::Shown`).
+  (`ACorvidItemsRenderer::Shown`); one hidden in the ground from the bill is drawn on for half a second, eased down and
+  pushed in. Its life puts an item down at once: the drawing's ease is all of it.
+* The weather on a body (`ABirdActor::SetWeathering`, from `FBird::Weather` and the frost): Hunched (rain under cover)
+  fluffs it up (the `body` bone scaled up to 1.14, the bones hung on it scaled back so only the torso's skin swells), draws
+  the head down and back into the shoulders (neck turned, head moved, its gaze kept) and presses the wings to the fold;
+  Crouched (a gust) draws the head in only; below 2 C it fluffs a little whatever it does. Eased over 1-2 s, shown only
+  while it stands (Perch, Look, Alert, Sleep, Call).
+* Afloat on the sea (`SetSwim`): the legs tucked as in Glide's first frame, the whole pose down by the hips' height over
+  the feet (the bind pose's `thigh_L`) times the species' float depth (gull 0.65, cormorant 1, others 0.8) through the
+  root bone, with a paddling bob by its speed; in over 0.5 s, out over 0.6 s up the shore. The far instances afloat sit
+  as deep (`FSpeciesDraw::HipCm`, measured by the bodies).
 
 ## Checking
 
