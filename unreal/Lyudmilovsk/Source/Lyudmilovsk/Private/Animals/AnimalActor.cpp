@@ -483,6 +483,9 @@ void AAnimalActor::UpdateEyes()
 		C->bAffectDistanceFieldLighting = false;
 		C->bAffectDynamicIndirectLighting = false;
 		C->SetLightingChannels(true, true, false);       // the sun is channel 1, as on the body
+		// a dog's eyeball, a couple of centimetres, is under a pixel well before 50 m (20 m on Low, which scales draw
+		// distances by 0.4: about a pixel there): past it its two draws are culled, as the townsfolk's (60 m for theirs)
+		C->SetCullDistance(5000.f);
 		C->SetupAttachment(Body, TEXT("head"));
 		C->SetRelativeTransform(InMesh.GetRelativeTransform(HeadRef));
 		C->RegisterComponent();
