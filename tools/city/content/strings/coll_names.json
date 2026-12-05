@@ -276,9 +276,9 @@
   "ja": "海で泳ぐ"
  },
  "city.coll.beach.swim_gold": {
-  "ru": "Заплыв на закате",
-  "en": "A swim at sunset",
-  "ja": "夕日の中で泳ぐ"
+  "ru": "Заплыв на золото",
+  "en": "A gold-medal swim",
+  "ja": "金メダルの泳ぎ"
  },
  "city.coll.beach.shell_cockle": {
   "ru": "Сердцевидка",
@@ -306,9 +306,9 @@
   "ja": "琥珀"
  },
  "city.coll.beach.amber3": {
-  "ru": "Три янтаря за утро",
-  "en": "Three ambers in a morning",
-  "ja": "朝のうちに琥珀三つ"
+  "ru": "Три янтаря",
+  "en": "Three pieces of amber",
+  "ja": "琥珀三つ"
  },
  "city.coll.beach.castle_kids": {
   "ru": "Замок вместе с детьми",
