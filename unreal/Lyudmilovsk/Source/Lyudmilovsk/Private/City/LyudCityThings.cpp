@@ -1298,12 +1298,33 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		Refuse(LyudText::Get(TEXT("city.act.no_money"), { FStringFormatArg(O.Price) }));
 		return;
 	}
+	bool bGiven = false;
 	for (const std::pair<std::string, int>& G : O.Give)
 	{
 		const FName Item = LyudCityThingsImpl::Name(G.first);
 		if (Inv && ULyudInventory::FindDef(Item))
 		{
 			Inv->Add(Item, G.second);
+			bGiven = true;
+		}
+	}
+	// what the staff give him (a ticket, a book) is handed across: the one on shift at the counter puts a hand out toward
+	// him (it went into his bag while their hands hung at their sides)
+	const LyudCity::FAct* GiveAct = bGiven ? Model->ActOf(Thing) : nullptr;
+	const UPeopleLifeSubsystem* GiveLife = GiveAct && !GiveAct->NeedsStaff.empty() ? UPeopleLifeSubsystem::Get(this) : nullptr;
+	const APawn* GiveTo = GiveLife ? UGameplayStatics::GetPlayerPawn(this, 0) : nullptr;
+	if (GiveLife && GiveTo)
+	{
+		const LyudCity::FThing& GT = Model->Things[Thing];
+		const FName Role = GiveAct->NeedsStaff == "*" ? FName() : LyudCityThingsImpl::Name(GiveAct->NeedsStaff);
+		for (const int32 Person : GiveLife->StaffOnShift(LyudCityThingsImpl::Name(GT.Plot), Role))
+		{
+			ANpcBody* Staff = Cast<ANpcBody>(GiveLife->GetShownBody(Person));
+			if (Staff && !Staff->IsHidden() && FVector::Dist2D(Staff->GetActorLocation(), GiveTo->GetActorLocation()) < 260.0)
+			{
+				Staff->ReachToward(GiveTo->GetActorLocation(), 1.1f);
+				break;
+			}
 		}
 	}
 	if (O.Pay > 0 && Inv)
