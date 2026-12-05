@@ -1136,7 +1136,7 @@ void AAnimalLifeRenderer::DrawGift(const FWorld& World)
 			}
 		}
 		// on the ground under it, its bottom on it
-		const FBox Box = Gift->GetComponentsBoundingBox();
+		const FBox Box = Gift->GetComponentsBoundingBox(true);     // (its parts have no collision)
 		const double Under = FMath::Clamp(GiftFrom.Z - Box.Min.Z, 0.0, 12.0);
 		FHitResult Hit;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(AnimalGift), false);
