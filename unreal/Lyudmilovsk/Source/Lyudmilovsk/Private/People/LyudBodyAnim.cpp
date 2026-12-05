@@ -1210,6 +1210,10 @@ void ULyudBodyAnimInstance::MakeEyes(USkeletalMeshComponent* Mesh)
 		// they move with the head every frame: out of the distance fields and Lumen (perf checklist); a few cm, unshadowed
 		C->bAffectDistanceFieldLighting = false;
 		C->bAffectDynamicIndirectLighting = false;
+		// An eyeball is under a pixel well before 60 m (24 m on Low, which scales draw distances by 0.4: a little over a pixel
+		// there), the distance the things in a body's hands go at (ANpcBody): past it the two draws of each face are culled,
+		// for the whole street of people drawn out to 110 m.
+		C->SetCullDistance(6000.f);
 		C->SetupAttachment(Mesh, TEXT("head"));
 		C->SetRelativeTransform(InMesh.GetRelativeTransform(HeadRef));
 		C->RegisterComponent();
