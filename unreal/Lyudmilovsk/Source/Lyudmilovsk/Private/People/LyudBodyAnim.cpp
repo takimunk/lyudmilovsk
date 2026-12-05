@@ -1239,7 +1239,10 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 			bBalls = FVector::DistSquared(Cam->GetCameraLocation(), HeadAt) < FMath::Square(Reach);
 		}
 	}
-	if (bBalls != bBallsShown)
+	// a SetVisibility(true, true) on the body (UPeopleLifeSubsystem::ShowPlaced, ABoothOwner::SetAway) shows the attached
+	// balls again behind this flag's back: hidden balls found drawn are hidden again (else they'd stay, gaze frozen)
+	const bool bStrayBalls = !bBallsShown && Eyeballs.Num() > 0 && IsValid(Eyeballs[0]) && Eyeballs[0]->GetVisibleFlag();
+	if (bBalls != bBallsShown || bStrayBalls)
 	{
 		bBallsShown = bBalls;
 		for (int32 K = 0; K < Eyeballs.Num() && K < 2; K++)
