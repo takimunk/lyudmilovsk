@@ -533,14 +533,11 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 				Sound->PlayEffect(TEXT("ticket_punch"), Hero->GetActorLocation(), 0.8f);
 			}
 			// the conductor's hand goes out for the ticket as it is punched (the hands hung at his sides while the punch
-			// clicked), toward the hero at waist height, halfway between them
+			// clicked), toward the hero at waist height, halfway between them but no further than his forearm (ReachToward:
+			// nothing past 2.6 m)
 			if (Body && !Body->IsHidden())
 			{
-				static const FName PelvisName(TEXT("pelvis"));
-				const FVector From = Body->Mesh->GetBoneLocation(PelvisName);
-				FVector Mid = (From + Hero->GetActorLocation()) * 0.5;
-				Mid.Z = From.Z + 20.0 * Body->GetBodyScale();
-				Body->ReachTo(Mid, 1.3f, true);
+				Body->ReachToward(Hero->GetActorLocation(), 1.3f);
 				// the punched ticket in that hand, given back: his hand takes it (it is in his bag already)
 				if (ULyudHandOff* HandOff = ULyudHandOff::Get(this))
 				{
