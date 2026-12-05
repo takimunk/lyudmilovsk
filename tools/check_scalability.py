@@ -15,6 +15,8 @@ the levels that turn Lumen off) stay the engine's when the project only changes 
                                                      Config/<platform>/<platform>Scalability.ini on top (IOS, Android)
 The game's own variables (lyud.*) a level sets must carry ECVF_Scalability where Source defines them: the engine drops
 a Scalability.ini line for any variable without it (with an ensure; UE::ConfigUtilities::OnSetCVarFromIniEntry).
+Without the engine's file (no --engine, nothing at $UE_ROOT) the check is partial: the lyud.* keys in full (all five
+levels, a variable of Source, ECVF_Scalability), the engine's r.* keys not at all; it says so and exits 0 or 1 by the rest.
 Exit status 1 when the project leaves a key it adds out of a level (the engine's own gaps are only listed), or a lyud.*
 key is not a variable of Source with ECVF_Scalability.
 """
@@ -83,10 +85,15 @@ def main():
     args = ap.parse_args()
 
     base_path = os.path.join(args.engine, "Engine", "Config", "BaseScalability.ini")
-    if not os.path.exists(base_path):
-        print(f"no {base_path}: pass --engine <UE root>", file=sys.stderr)
-        return 2
-    base = read_ini(base_path)
+    partial = not os.path.exists(base_path)
+    if partial:
+        # a machine without the engine (the cloud): the game's own lyud.* keys can still be checked in full, since the
+        # engine's file sets none of them; the engine's r.* keys cannot (which levels the engine sets them at is unknown)
+        print(f"no {base_path}: PARTIAL check, the game's lyud.* keys only (pass --engine <UE root> for the r.* keys)",
+              file=sys.stderr)
+        base = {}
+    else:
+        base = read_ini(base_path)
     project = read_ini(args.project)
     if args.platform:
         p = args.platform
@@ -130,7 +137,7 @@ def main():
         gaps = []
         for low, key in sorted(keys.items()):
             missing = [level for level in LEVELS if low not in merged[level]]
-            if not missing:
+            if not missing or (partial and not low.startswith("lyud.")):
                 continue
             in_project = [level for level in LEVELS if low in project.get(f"{group}@{level}", {})]
             ours = any(low not in base.get(f"{group}@{level}", {}) for level in in_project)
@@ -165,6 +172,8 @@ def main():
             failed = failed or ours
     print("(* = set by the project's Config/DefaultScalability.ini%s; '.' lines are the engine's own gaps)"
           % (f" or Config/{args.platform}/{args.platform}Scalability.ini" if args.platform else ""))
+    if partial:
+        print("PARTIAL: without the engine's BaseScalability.ini the r.* keys' levels were not checked")
     return 1 if failed else 0
 
 

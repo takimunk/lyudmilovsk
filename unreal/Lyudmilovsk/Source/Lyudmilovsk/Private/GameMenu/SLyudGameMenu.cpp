@@ -486,6 +486,11 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.gfx.power")), [] { return OnOff(LyudGraphics::PowerSaving()); }, [](int32) { LyudGraphics::SetPowerSaving(!LyudGraphics::PowerSaving()); })
 	];
+	Rows->AddSlot().AutoHeight()
+	[
+		MakeCycler(LyudText::Get(TEXT("ui.gfx.holdfps")), [] { return OnOff(LyudGraphics::HoldFps()); }, [](int32) { LyudGraphics::SetHoldFps(!LyudGraphics::HoldFps()); },
+			LyudGraphics::CanHoldFps() ? EVisibility::Visible : EVisibility::Collapsed)
+	];
 
 	// each group on its own
 	Rows->AddSlot().AutoHeight().Padding(0.f, 12.f, 0.f, 4.f)

@@ -21,6 +21,7 @@
  * TSR upscales as well from fewer pixels; TSR's history shrinks the same way (Epic's 200% would be 4x a Retina window).
  * In the editor's Play the game's settings apply too and the editor's come back when Play stops. Power saving holds the
  * frame rate down while the game is in the background (lyud.Gfx.BackgroundFps) or under the menu (lyud.Gfx.MenuFps).
+ * Other desktops are also held back by what they are (built-in graphics, a handheld, a card's memory, no SM6, few cores).
  * Offscreen, unattended and fixed-step runs start at the default levels (not GameUserSettings.ini's) and keep their own
  * frame rate and resolution; the benchmark gets the resolution a player would.
  */
@@ -73,6 +74,14 @@ namespace LyudGraphics
 	/** Fewer frames while the game is in the background or under the menu. */
 	bool PowerSaving();
 	void SetPowerSaving(bool bOn);
+
+	/**
+	 * Hold the frame rate: Auto's render resolution gives way while the GPU cannot keep 30 frames a second (lyud.Gfx.HoldFps).
+	 * Until the player chooses it is on at the Low and Medium anti-aliasing levels only. Not on phones and tablets (CanHoldFps).
+	 */
+	bool CanHoldFps();
+	bool HoldFps();
+	void SetHoldFps(bool bOn);
 
 	/** The game menu is open over the paused world (drawn at lyud.Gfx.MenuFps with power saving on). */
 	void SetMenuOpen(bool bOpen);

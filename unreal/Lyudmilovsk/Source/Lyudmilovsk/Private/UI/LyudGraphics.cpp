@@ -4,6 +4,7 @@
 #include "CoreGlobals.h"
 #include "DeviceProfiles/DeviceProfile.h"
 #include "DeviceProfiles/DeviceProfileManager.h"
+#include "DynamicRHI.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -11,12 +12,15 @@
 #include "GameFramework/GameUserSettings.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMemory.h"
+#include "HAL/PlatformMisc.h"
+#include "HAL/PlatformTime.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Optional.h"
 #include "Misc/Parse.h"
 #include "RHIGlobals.h"
+#include "RHIStats.h"
 #include "Scalability.h"
 #include "UObject/UObjectIterator.h"
 #include "UnrealClient.h"
@@ -50,6 +54,14 @@ static TAutoConsoleVariable<int32> CVarGfxRefreshPerFrame(
 	TEXT("lyud.Gfx.RefreshInstances.PerFrame"), 20000,
 	TEXT("Instances resent a frame after a view distance change (at least one component a frame), so the change spreads over frames instead of stalling one."));
 
+static TAutoConsoleVariable<int32> CVarGfxHoldFps(
+	TEXT("lyud.Gfx.HoldFps"), -1,
+	TEXT("Auto render resolution gives way to hold the frame rate (while the GPU takes longer than a frame of lyud.Gfx.HoldFps.Target it steps down to 70% of the level's share, and back up when there is room): 1 on, 0 off, -1 the Graphics page's setting (by default on at the Low and Medium levels only)."));
+
+static TAutoConsoleVariable<float> CVarGfxHoldFpsTarget(
+	TEXT("lyud.Gfx.HoldFps.Target"), 30.f,
+	TEXT("The frame rate lyud.Gfx.HoldFps holds (the frame limit when that is lower)."));
+
 // a named namespace: unity builds put neighbouring files (LyudSettings.cpp has its own Section, bApplied, ...) in one unit
 namespace LyudGraphics::Local
 {
@@ -78,6 +90,8 @@ namespace LyudGraphics::Local
 		int32 FrameLimit = 60;
 		bool bVSync = false;
 		bool bPowerSaving = true;
+		/** Hold the frame rate by the render resolution: 1 on, 0 off, -1 not chosen (on at the Low and Medium levels). */
+		int32 HoldMode = -1;
 	};
 
 	/** The editor's own state before a Play applied the player's, put back when Play stops. */
@@ -97,6 +111,11 @@ namespace LyudGraphics::Local
 	float LastPercent = -1.f;
 	/** What UpdateTSRHistory last set (-1: never, the scalability levels own the variable) and what it went by. */
 	float LastHistory = -1.f;
+	/** Holding the frame rate: Auto's resolution x HoldScale (1 at rest), the GPU's smoothed ms, seconds over and under the budget. */
+	float HoldScale = 1.f;
+	float HoldGpuMs = 0.f;
+	float HoldOverS = 0.f;
+	float HoldUnderS = 0.f;
 	int32 LastHistoryLevel = -1;
 	int32 LastHistoryHeight = -1;
 	int32 LastHistoryAuto = -1;
@@ -160,6 +179,7 @@ namespace LyudGraphics::Local
 		GConfig->GetInt(Section, TEXT("FrameLimit"), S.FrameLimit, GGameUserSettingsIni);
 		GConfig->GetBool(Section, TEXT("VSync"), S.bVSync, GGameUserSettingsIni);
 		GConfig->GetBool(Section, TEXT("PowerSaving"), S.bPowerSaving, GGameUserSettingsIni);
+		GConfig->GetInt(Section, TEXT("HoldFps"), S.HoldMode, GGameUserSettingsIni);
 		S.Resolution = S.Resolution <= 0 ? 0 : FMath::Clamp(S.Resolution, 30, 100);
 		S.FrameLimit = FMath::Max(0, S.FrameLimit);
 		return S;
@@ -193,6 +213,11 @@ namespace LyudGraphics::Local
 		GConfig->SetInt(Section, TEXT("FrameLimit"), S.FrameLimit, GGameUserSettingsIni);
 		GConfig->SetBool(Section, TEXT("VSync"), S.bVSync, GGameUserSettingsIni);
 		GConfig->SetBool(Section, TEXT("PowerSaving"), S.bPowerSaving, GGameUserSettingsIni);
+		// (only once the player chose: until then it follows the level)
+		if (S.HoldMode >= 0)
+		{
+			GConfig->SetInt(Section, TEXT("HoldFps"), S.HoldMode, GGameUserSettingsIni);
+		}
 		GConfig->Flush(false, GGameUserSettingsIni);
 	}
 
@@ -323,7 +348,86 @@ namespace LyudGraphics::Local
 		}
 		// Auto follows the anti-aliasing (TSR) level as it is now, so `scalability N` and the benchmark move it too
 		static IConsoleVariable* const AA = Find(TEXT("sg.AntiAliasingQuality"));
-		return AutoPercent(AA ? AA->GetInt() : 3, ViewSize().Y);
+		const float Auto = AutoPercent(AA ? AA->GetInt() : 3, ViewSize().Y);
+		// less while the frame rate is being held (UpdateHold), never under a third of the window
+		return HoldScale < 1.f ? FMath::Max(33.f, FMath::RoundToFloat(Auto * HoldScale)) : Auto;
+	}
+
+	void ResetHold()
+	{
+		HoldScale = 1.f;
+		HoldGpuMs = 0.f;
+		HoldOverS = 0.f;
+		HoldUnderS = 0.f;
+	}
+
+	/**
+	 * Holds the frame rate with the render resolution (docs/graphics.md, "Holding the frame rate"): while the GPU alone
+	 * takes longer than a frame of the target for 4 s on end, Auto's resolution steps down by 15% (to 70% of the level's
+	 * share at the lowest); once the GPU has taken under 60% of the frame for 15 s it steps back up (a step up costs up to
+	 * 38% more pixels, so it still fits: no going back and forth). Only frames of play count: not the first half minute of a
+	 * world (the forests bake, the town loads), not the menu, a pause or the background, and never with a fixed resolution,
+	 * in the benchmark or in a run nobody watches.
+	 */
+	void UpdateHold(const UWorld* World)
+	{
+#if PLATFORM_IOS || PLATFORM_ANDROID
+		// phones and tablets: the resolution is the device profile's
+		return;
+#else
+		const int32 Mode = CVarGfxHoldFps.GetValueOnGameThread();
+		const bool bOn = Mode < 0 ? HoldFps() : Mode != 0;
+		if (!bOn || !bApplied || !Interactive() || ManualPercent() > 0)
+		{
+			ResetHold();
+			return;
+		}
+		const float Dt = FMath::Min(0.25f, static_cast<float>(FApp::GetDeltaTime()));
+		const float GpuMs = static_cast<float>(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)));
+		if (!World || World->IsPaused() || bMenuOpen || World->GetRealTimeSeconds() < 30.0 || Dt <= 0.f || GpuMs <= 0.f || AppInBackground())
+		{
+			HoldOverS = 0.f;
+			HoldUnderS = 0.f;
+			return;
+		}
+		float Fps = FMath::Max(10.f, CVarGfxHoldFpsTarget.GetValueOnGameThread());
+		if (const int32 Limit = State().FrameLimit; Limit > 0)
+		{
+			Fps = FMath::Min(Fps, static_cast<float>(Limit));
+		}
+		const float BudgetMs = 1000.f / Fps;
+		// smoothed over about a second
+		HoldGpuMs = HoldGpuMs <= 0.f ? GpuMs : FMath::Lerp(HoldGpuMs, GpuMs, FMath::Min(1.f, Dt));
+		const float MinScale = 0.7f;
+		const float Step = 0.85f;
+		if (HoldGpuMs > BudgetMs)
+		{
+			HoldUnderS = 0.f;
+			HoldOverS += Dt;
+			if (HoldOverS >= 4.f && HoldScale > MinScale)
+			{
+				HoldScale = FMath::Max(MinScale, HoldScale * Step);
+				HoldOverS = 0.f;
+				UE_LOG(LogTemp, Log, TEXT("Graphics: holding %.0f fps, the GPU took %.1f ms: Auto resolution x%.2f"), Fps, HoldGpuMs, HoldScale);
+			}
+		}
+		else if (HoldScale < 1.f && HoldGpuMs < BudgetMs * 0.6f)
+		{
+			HoldOverS = 0.f;
+			HoldUnderS += Dt;
+			if (HoldUnderS >= 15.f)
+			{
+				HoldScale = FMath::Min(1.f, HoldScale / Step);
+				HoldUnderS = 0.f;
+				UE_LOG(LogTemp, Log, TEXT("Graphics: holding %.0f fps, the GPU takes %.1f ms: Auto resolution back to x%.2f"), Fps, HoldGpuMs, HoldScale);
+			}
+		}
+		else
+		{
+			HoldOverS = FMath::Max(0.f, HoldOverS - Dt);
+			HoldUnderS = 0.f;
+		}
+#endif
 	}
 
 	void UpdateScreenPercentage(bool bForce)
@@ -501,6 +605,8 @@ namespace LyudGraphics::Local
 			LastHistory = -1.f;
 		}
 		Scalability::SetQualityLevels(Q);
+		// other levels, another cost: the held resolution starts from the level's own again
+		ResetHold();
 		if (UGameUserSettings* GS = GameSettings())
 		{
 			// the game's own settings object keeps the same levels, so nothing that applies it later puts the old ones back
@@ -632,6 +738,58 @@ namespace LyudGraphics::Local
 		}
 		return 0;
 	}
+
+	/**
+	 * The highest level a desktop that is not Apple silicon may get from Auto, whatever the engine's quick test measured
+	 * (Measured): that test times a few passes and knows nothing of what this world needs to hold. Graphics built into
+	 * the processor share the system's memory and bandwidth: Low (Medium when the test gave High or better and there are
+	 * 16 GB); a handheld (the Steam Deck): Low; a card by its own memory: under 3.5 GB Low, under 5.5 GB Medium, under
+	 * 7.5 GB High; no SM6 (Direct3D 11, an old Vulkan driver: no virtual shadow maps, no Nanite): Medium at most;
+	 * two cores: Low, four: High at most. All of it is logged, so a wrong pick on a machine we never saw can be read
+	 * from the player's log.
+	 */
+	int32 HardwareCap(const FString& Gpu, int32 MemoryGB, int32 Measured)
+	{
+		const int32 Cores = FPlatformMisc::NumberOfCores();
+		const bool bSM6 = GMaxRHIFeatureLevel >= ERHIFeatureLevel::SM6;
+		// the RHI's word, or the names of the usual built-in graphics where a driver does not say
+		const bool bIntegrated = GRHIDeviceIsIntegrated
+			|| (Gpu.Contains(TEXT("Intel")) && !Gpu.Contains(TEXT("Arc")))
+			|| Gpu.Contains(TEXT("Radeon(TM) Graphics")) || Gpu.Contains(TEXT("Radeon Graphics")) || Gpu.Contains(TEXT("Custom GPU"));
+		// Steam's own variable on the Deck (and what SteamOS sets for other handhelds in its game mode)
+		const bool bHandheld = FPlatformMisc::GetEnvironmentVariable(TEXT("SteamDeck")) == TEXT("1");
+		int32 VideoMB = 0;
+		if (GDynamicRHI)
+		{
+			FTextureMemoryStats Stats;
+			GDynamicRHI->RHIGetTextureMemoryStats(Stats);
+			VideoMB = Stats.DedicatedVideoMemory > 0 ? static_cast<int32>(Stats.DedicatedVideoMemory / (1024 * 1024)) : 0;
+		}
+		int32 Cap = 3;
+		if (bHandheld)
+		{
+			Cap = 0;
+		}
+		else if (bIntegrated)
+		{
+			Cap = Measured >= 2 && MemoryGB >= 16 ? 1 : 0;
+		}
+		else if (VideoMB > 0)
+		{
+			Cap = VideoMB < 3500 ? 0 : VideoMB < 5500 ? 1 : VideoMB < 7500 ? 2 : 3;
+		}
+		if (!bSM6)
+		{
+			Cap = FMath::Min(Cap, 1);
+		}
+		if (Cores > 0 && Cores <= 4)
+		{
+			Cap = FMath::Min(Cap, Cores <= 2 ? 0 : 2);
+		}
+		UE_LOG(LogTemp, Log, TEXT("Graphics: Auto on %s: measured level %d, at most %d (built-in %d, handheld %d, video memory %d MB, SM6 %d, %d cores, %d GB)"),
+			*Gpu, Measured, Cap, bIntegrated ? 1 : 0, bHandheld ? 1 : 0, VideoMB, bSM6 ? 1 : 0, Cores, MemoryGB);
+		return Cap;
+	}
 }
 
 namespace LyudGraphics
@@ -675,9 +833,15 @@ namespace LyudGraphics
 			// anything else: the engine's quick CPU and GPU test (the thresholds of [ScalabilitySettings])
 			const Scalability::FQualityLevels Q = Scalability::BenchmarkQualityLevels();
 			Level = FMath::Min3(Q.ShadowQuality, Q.GlobalIlluminationQuality, Q.PostProcessQuality);
+			// and what the machine is: built-in graphics, a handheld, a card's memory, the feature level, the cores
+			Level = FMath::Min(Level, HardwareCap(Gpu, MemoryGB, Level));
 		}
 		// the world holds ~13-20 GB (the forests' baked trees): less memory, lighter levels
-		if (MemoryGB > 0 && MemoryGB < 16)
+		if (MemoryGB > 0 && MemoryGB < 12)
+		{
+			Level = 0;
+		}
+		else if (MemoryGB > 0 && MemoryGB < 16)
 		{
 			Level = FMath::Min(Level, 1);
 		}
@@ -835,6 +999,7 @@ namespace LyudGraphics
 		FState& S = State();
 		S.Resolution = Percent <= 0 ? 0 : FMath::Clamp(Percent, 30, 100);
 		Store();
+		ResetHold();
 		UpdateScreenPercentage(true);
 	}
 
@@ -927,6 +1092,38 @@ namespace LyudGraphics
 		UpdateFrameCap(true);
 	}
 
+	bool CanHoldFps()
+	{
+#if PLATFORM_IOS || PLATFORM_ANDROID
+		return false;
+#else
+		return true;
+#endif
+	}
+
+	bool HoldFps()
+	{
+		const FState& S = State();
+		if (!CanHoldFps())
+		{
+			return false;
+		}
+		// not chosen: on where the level is light already (there the frame rate matters more than the sharpness); High and
+		// above keep their resolution unless the player asks
+		return S.HoldMode >= 0 ? S.HoldMode != 0 : S.Levels[static_cast<int32>(EGroup::AntiAliasing)] <= 1;
+	}
+
+	void SetHoldFps(bool bOn)
+	{
+		State().HoldMode = bOn ? 1 : 0;
+		Store();
+		if (!bOn)
+		{
+			ResetHold();
+			UpdateScreenPercentage(false);
+		}
+	}
+
 	void SetMenuOpen(bool bOpen)
 	{
 		bMenuOpen = bOpen;
@@ -952,12 +1149,12 @@ namespace LyudGraphics
 		const FIntPoint Size = ViewSize();
 		const IConsoleVariable* Fps = Find(TEXT("t.MaxFPS"));
 		const IConsoleVariable* History = Find(TEXT("r.TSR.History.ScreenPercentage"));
-		return FString::Printf(TEXT("preset %d%s [%s] stored %d | render %.0f%% (%s) of %dx%d, tsr history %.0f%%, view distance x%.2f | fps cap %.0f (limit %d, menu %d, background %d, power saving %d, governor %d) vsync %d | detect %d (%s, %d GB)"),
+		return FString::Printf(TEXT("preset %d%s [%s] stored %d | render %.0f%% (%s) of %dx%d, tsr history %.0f%%, view distance x%.2f | fps cap %.0f (limit %d, menu %d, background %d, power saving %d, governor %d) vsync %d | detect %d (%s, %d GB) | hold fps %d x%.2f"),
 			Preset(), IsAuto() ? TEXT(" auto") : TEXT(""), *FString::Join(Levels, TEXT(" ")), S.bStored ? 1 : 0,
 			ScreenPercentage(), S.Resolution > 0 ? *FString::Printf(TEXT("%d%%"), S.Resolution) : TEXT("auto"), Size.X, Size.Y,
 			History ? History->GetFloat() : 0.f, ViewDistanceScale(),
 			Fps ? Fps->GetFloat() : 0.f, S.FrameLimit, bMenuOpen ? 1 : 0, AppInBackground() ? 1 : 0, S.bPowerSaving ? 1 : 0, GovernorOn() ? 1 : 0,
-			S.bVSync ? 1 : 0, Detected, *Gpu, Memory);
+			S.bVSync ? 1 : 0, Detected, *Gpu, Memory, HoldFps() ? 1 : 0, HoldScale);
 	}
 }
 
@@ -998,6 +1195,7 @@ void ULyudGraphicsSubsystem::Deinitialize()
 		LastPercent = -1.f;
 		LastHistoryLevel = -1;
 		LastHistoryHeight = -1;
+		ResetHold();
 	}
 	bStarted = false;
 	Super::Deinitialize();
@@ -1008,6 +1206,7 @@ void ULyudGraphicsSubsystem::Tick(float DeltaTime)
 	// (UTickableWorldSubsystem::Tick only checks that the subsystem is initialized)
 	using namespace LyudGraphics::Local;
 	// the window may be resized or the levels changed from the console: the resolution follows; the focus moves the frame cap
+	UpdateHold(GetWorld());
 	UpdateScreenPercentage(false);
 	UpdateTSRHistory(false);
 	UpdateFrameCap(false);

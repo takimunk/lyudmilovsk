@@ -5,6 +5,8 @@
 #   tools/bench_gfx.sh                       every variant below
 #   tools/bench_gfx.sh tsr100 wind0          base and these
 #   PRESET=2 tools/bench_gfx.sh              the same at High
+#   PRESET=0 tools/bench_gfx.sh ssr1 dfao0 noforestshadow noshadow vdist03 clouds035 grass025 sp40 sp35
+#                                            what is left to cut at Low for the weakest machines (docs/graphics.md)
 # Env: PRESET (default 3 = Epic; one level per run, to keep it short: a pass gives its values back after its runs),
 #      ROUNDS (default 2), SEGMENTS (default: the whole route), RES (default 1920x1080; 3024x1964 is a fullscreen Retina).
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -34,6 +36,14 @@ variant() {
         sea1)          echo "lyud.Sea.Quality 1" ;;
         birds8)        echo "lyud.Birds.Bodies 8;lyud.Birds.DrawDistance 550" ;;
         shafts0)       echo "r.LightShaftQuality 0" ;;
+        ssr1)          echo "r.SSR.Quality 1" ;;
+        dfao0)         echo "r.DistanceFieldAO 0" ;;
+        noshadow)      echo "r.ShadowQuality 0" ;;
+        vdist03)       echo "r.ViewDistanceScale 0.3" ;;
+        clouds035)     echo "lyud.Sky.CloudSamples 0.35" ;;
+        grass025)      echo "lyud.GrassDensity 0.25" ;;
+        sp40)          echo "r.ScreenPercentage 40" ;;
+        sp35)          echo "r.ScreenPercentage 35" ;;
         *)             echo "?" ;;
     esac
 }

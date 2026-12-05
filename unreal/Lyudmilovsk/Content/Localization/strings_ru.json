@@ -1057,6 +1057,7 @@
  "ui.gfx.window.full": "Во весь экран",
  "ui.gfx.window.windowed": "В окне",
  "ui.gfx.power": "Экономить энергию в меню и в фоне",
+ "ui.gfx.holdfps": "Снижать разрешение, чтобы держать 30 к/с",
  "ui.gfx.details": "Подробно",
  "ui.gfx.group.view_distance": "Дальность прорисовки",
  "ui.gfx.group.shadow": "Тени",
