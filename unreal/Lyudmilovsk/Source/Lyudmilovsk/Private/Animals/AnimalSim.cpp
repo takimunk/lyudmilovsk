@@ -326,7 +326,8 @@ namespace LyudAnimals
 
 	float FWorld::ZAt(const FAnimal& A) const
 	{
-		float Z;
+		// (in: the ground it last stood on, its height less any hop or climb; out: the ground here)
+		float Z = A.Pos.Z - A.Up;
 		if (A.Tier == 0 && Probe && Probe(A.Pos.X, A.Pos.Y, Z))
 		{
 			return Z;

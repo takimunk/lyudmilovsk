@@ -457,7 +457,8 @@ namespace LyudAnimals
 		std::vector<int> ScaredBirds;
 		FPlayer Player;
 		FSightFn Sight;
-		/** Exact ground height at (X, Y) from the wrapper (a line trace); false = use the grid. */
+		/** Exact ground height at (X, Y) from the wrapper (a line trace); false = use the grid. Z comes in as the ground the
+		 *  animal last stood on (a hint: the trace starts a step above it, so a bench or a table over it is not its ground). */
 		std::function<bool(float X, float Y, float& Z)> Probe;
 		V3 Camera;
 		double Time = 0.0;              // s of simulation

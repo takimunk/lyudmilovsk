@@ -189,6 +189,22 @@ void UAnimalLifeSubsystem::InstallCallbacks()
 		{
 			Q.AddIgnoredActor(Flight->GetHero());
 		}
+		// from a step above the ground it last stood on (Z in): from 1.2 m over the grid a cat under a bench or a table
+		// popped up onto its top. A step up of at most StepUp is taken in a frame (stairs, a kerb); started inside
+		// something (a seat's slab at that height, a riser) or finding nothing under it (the hint stale: put back on the
+		// grid's ground, a body given out anew), it reads from over the grid as before
+		constexpr float StepUp = 0.35f;
+		const float Last = Z;
+		if (FMath::IsFinite(Last) && Last > G - 1.f && Last < G + 30.f)
+		{
+			const float From = Last + StepUp + 0.03f;
+			if (World->LineTraceSingleByChannel(Hit, FVector(X * 100.0, Y * 100.0, From * 100.0), FVector(X * 100.0, Y * 100.0, (FMath::Min(Last, G) - 2.5f) * 100.0), ECC_Visibility, Q)
+				&& !Hit.bStartPenetrating)
+			{
+				Z = (float)Hit.ImpactPoint.Z * 0.01f;
+				return true;
+			}
+		}
 		if (World->LineTraceSingleByChannel(Hit, FVector(X * 100.0, Y * 100.0, (G + 1.2f) * 100.0), FVector(X * 100.0, Y * 100.0, (G - 2.5f) * 100.0), ECC_Visibility, Q))
 		{
 			Z = (float)Hit.ImpactPoint.Z * 0.01f;
