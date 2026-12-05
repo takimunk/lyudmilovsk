@@ -154,6 +154,8 @@ namespace LyudFish
 		FV Slot, Goal;
 		uint32_t Seed = 1;
 		uint64_t Cell = 0;
+		/** This fish's own number while it lives here (never 0, never reused soon): the drawing keeps it on one instance. */
+		uint32_t Id = 0;
 	};
 
 	/**
@@ -238,6 +240,8 @@ namespace LyudFish
 		std::vector<FEaten> Events;
 		uint32_t Rng = 12345;
 		uint32_t Frame = 0;
+		uint32_t NextId = 0;
+		uint32_t NewId() { if (++NextId == 0) ++NextId; return NextId; }
 		double Time = 0.0;
 		float SettleTimer = 0.f;
 		/** The clock of this step: 0 night .. 1 day, and the month. */

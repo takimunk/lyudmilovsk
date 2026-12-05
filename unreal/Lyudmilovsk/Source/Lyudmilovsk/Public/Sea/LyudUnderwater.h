@@ -134,10 +134,19 @@ private:
 	TArray<FName> SpeciesNames;
 	TArray<TArray<FTransform>> Xf;
 	TArray<TArray<float>> Data;
-	/** Per species: how many instances showed a fish last frame, and how long most of its instances have been spare
+	/** Per species: how many fish it shows this frame, and how long most of its instances have been spare
 	 *  (a species keeps spare instances parked at FishPark, so a fish coming or going never rebuilds them). */
 	TArray<int32> FishShown;
 	TArray<float> FishSpareTime;
 	TArray<FTransform> FishAdd;
+	/** Per species: each instance's fish (FFish::Id, 0 a free one), the draw it was last seen in, the free ones, and the
+	 *  ones taken up or let go this frame (moved without a motion vector). A fish keeps its instance while it lives. */
+	TArray<TArray<uint32>> SlotFish;
+	TArray<TArray<uint32>> SlotSeen;
+	TArray<TArray<int32>> SlotFree;
+	TArray<TArray<int32>> SlotJump;
+	/** Which instance of its species each drawn fish has. */
+	TMap<uint32, int32> FishSlotOf;
+	uint32 DrawStamp = 0;
 	FVector FishPark = FVector::ZeroVector;
 };

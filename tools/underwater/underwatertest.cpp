@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <unordered_map>
 #include <vector>
 
 using namespace LyudFish;
@@ -99,12 +100,24 @@ int main()
 	std::vector<int> BadBy(NumSpecies(), 0);
 	float SchoolSpread = 0.f;
 	int SchoolN = 0;
+	int IdBad = 0, IdJump = 0;
+	std::unordered_map<uint32_t, FV> LastAt, NowAt;
 	for (const FV& Eye : Spots)
 	{
 		Sim.Clear();
+		LastAt.clear();
 		for (int T = 0; T < 1800; ++T)
 		{
 			Sim.Step(1.f / 30.f, Env, Eye, Clock);
+			// each fish has its own number, kept from step to step (the drawing keeps it on one instance by it)
+			NowAt.clear();
+			for (const FFish& F : Sim.Fish())
+			{
+				IdBad += F.Id == 0 || !NowAt.emplace(F.Id, F.Pos).second;
+				const auto It = LastAt.find(F.Id);
+				IdJump += It != LastAt.end() && (It->second - F.Pos).Len() > 2.f;
+			}
+			LastAt.swap(NowAt);
 			for (const FFish& F : Sim.Fish())
 			{
 				if (F.bHidden) continue;
@@ -139,6 +152,8 @@ int main()
 	std::printf("fish-frames %d, under the bed or over the water %d, too fast %d\n", Total, Bad, Fast);
 	for (int S = 0; S < NumSpecies(); ++S) if (BadBy[S]) std::printf("  out of place: %s %d\n", Species(S).Id, BadBy[S]);
 	Check(Bad == 0, "no fish under the bed or out of the water");
+	std::printf("fish numbers: %d missing or shared, %d moved over 2 m in a step under one number\n", IdBad, IdJump);
+	Check(IdBad == 0 && IdJump == 0, "every fish has a number of its own, kept while it lives (one instance each in the drawing)");
 	Check(Fast < Total / 200 + 1, "no fish faster than it can swim");
 	int Kinds = 0;
 	for (int S = 0; S < NumSpecies(); ++S) Kinds += Seen[S] > 0;
