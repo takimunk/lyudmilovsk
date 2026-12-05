@@ -407,9 +407,26 @@ void ALyudRestaurant::PoseWaiter(float DeltaTime, bool bWalking)
 		FVector Palm = FVector::UpVector;
 		FVector Finger = (Right * -S * 0.6f + Fwd * 0.5f).GetSafeNormal();
 		float Radius = 0.9f;
-		if (Side == 1 && Waiter == EWaiter::SetDown && OnTray.Num() > 0 && OnTray[0])
+		// the dish in the right hand: the one being set down, or the empty plate being cleared (as Collect picks it)
+		const ALyudRestDish* HandDish = nullptr;
+		if (Side == 1 && Waiter == EWaiter::SetDown && OnTray.Num() > 0)
 		{
-			const ALyudRestDish* D = OnTray[0];
+			HandDish = OnTray[0];
+		}
+		else if (Side == 1 && Waiter == EWaiter::Collect)
+		{
+			for (const ALyudRestDish* Hd : HeroDishes)
+			{
+				if (Hd && Hd->IsEmpty() && !Hd->IsEating())
+				{
+					HandDish = Hd;
+					break;
+				}
+			}
+		}
+		if (HandDish)
+		{
+			const ALyudRestDish* D = HandDish;
 			const FVector C = D->GetActorLocation() + FVector(0.f, 0.f, D->BottomZ());
 			const FVector Toward = (WaiterPos - C).GetSafeNormal2D();
 			Grip = C + Toward * D->Radius() + FVector(0.f, 0.f, 1.f);
@@ -740,7 +757,12 @@ void ALyudRestaurant::TickWaiter(float DeltaTime)
 	}
 	case EWaiter::Collect:
 	{
-		// the empty plates onto the tray, one at a time
+		// the empty plates onto the tray, one at a time, facing the table (as setting down)
+		if (Tables.IsValidIndex(JobTable))
+		{
+			const FVector ToTable = ToWorld(Tables[JobTable].At) - WaiterPos;
+			WaiterYaw = FMath::FixedTurn(WaiterYaw, FMath::RadiansToDegrees(FMath::Atan2(ToTable.Y, ToTable.X)), 300.f * DeltaTime);
+		}
 		ALyudRestDish* Empty = nullptr;
 		for (ALyudRestDish* D : HeroDishes)
 		{
@@ -749,6 +771,18 @@ void ALyudRestaurant::TickWaiter(float DeltaTime)
 				Empty = D;
 				break;
 			}
+		}
+		if (Empty)
+		{
+			// lifted off the table onto the tray in the right hand, in an arc (it jumped from the table onto the tray with both
+			// hands at the tray's rim)
+			const FTransform From = Empty->RestTransform();
+			const FTransform TrayT = TrayWorld();
+			const FVector To = TrayT.TransformPosition(FVector(0.f, 0.f, 1.2f - Empty->BottomZ()));
+			const float LiftA = FMath::SmoothStep(0.f, 1.f, FMath::Clamp(WaiterT / (LyudRestWaiter::SetSeconds * 0.8f), 0.f, 1.f));
+			FVector P = FMath::Lerp(From.GetLocation(), To, LiftA);
+			P.Z += FMath::Sin(LiftA * PI) * 6.f;
+			Empty->SetActorLocationAndRotation(P, FQuat::Slerp(From.GetRotation(), TrayT.GetRotation(), LiftA));
 		}
 		if (WaiterT >= LyudRestWaiter::SetSeconds * 0.8f)
 		{
