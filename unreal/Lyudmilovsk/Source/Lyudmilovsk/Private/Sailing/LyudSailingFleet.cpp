@@ -10,6 +10,7 @@
 #include "People/PeopleLife.h"
 #include "Sailing/LyudDinghy.h"
 #include "Sea/LyudSea.h"
+#include "World/LyudPrefetch.h"
 
 #include <cmath>
 #include <string>
@@ -20,7 +21,8 @@ using namespace LyudSail;
 
 namespace LyudSailingFleetImpl
 {
-	TAutoConsoleVariable<int32> CVarNearBoats(TEXT("lyud.Sail.NearBoats"), 6, TEXT("How many dinghies at most are simulated and drawn in full at once (the hero's own counts)."));
+	TAutoConsoleVariable<int32> CVarNearBoats(TEXT("lyud.Sail.NearBoats"), 6, TEXT("How many dinghies at most are simulated and drawn in full at once (the hero's own counts)."),
+		ECVF_Scalability);
 
 	constexpr int32 MaxUnits = 32;
 	constexpr int32 MarkCount = 24;
@@ -909,6 +911,12 @@ void ULyudSailing::TickFleet(const FVector& Eye, float Dt, bool bNear)
 				ResolveUnwatched();
 			}
 		}
+		return;
+	}
+	// the kit's meshes and materials are read in the background as he comes within the mile, the boats made once they
+	// are in memory (no hitch on the way to the beach); a loaded game with his boat out makes them at once, as before
+	if (!bFleetMade && !S.Hero.bRestore && !ULyudPrefetch::FolderReady(this, TEXT("/Game/Sailing")))
+	{
 		return;
 	}
 	if (!MakeFleet())

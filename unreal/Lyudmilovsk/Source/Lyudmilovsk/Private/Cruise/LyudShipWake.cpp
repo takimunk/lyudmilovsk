@@ -5,6 +5,7 @@
 #include "../Transport/LyudMeshKit.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Sea/LyudSea.h"
@@ -16,6 +17,10 @@ namespace
 constexpr int32 ShipMaxDrops = 300;
 constexpr int32 ShipMaxFoam = 900;
 constexpr float ShipGravity = 980.f;
+
+TAutoConsoleVariable<float> CVarShipWakeFoam(TEXT("lyud.Cruise.WakeFoam"), 1.f,
+	TEXT("How much foam and spray the motor ship's wake makes, 0 (none) .. 1 (all of it): a share of the pieces made a second, their size stays."),
+	ECVF_Scalability);
 }
 
 ULyudShipWake::ULyudShipWake()
@@ -164,8 +169,10 @@ void ULyudShipWake::Feed(const FTransform& Hull, const FVector& HullVelocity, co
 	if (bNear && Rates.Strength > 0.f)
 	{
 		const float Big = Amount * (0.6f + 0.4f * Rates.Strength);
+		// the graphics level's share of the pieces (lyud.Cruise.WakeFoam; 1 at High and over)
+		const float Many = Amount * FMath::Clamp(CVarShipWakeFoam.GetValueOnGameThread(), 0.f, 1.f);
 		// the bow wave: rings from the stem and the shoulders, pushed out along the two arms of the V
-		BowDebt += Dt * Rates.BowRings * Amount;
+		BowDebt += Dt * Rates.BowRings * Many;
 		while (BowDebt >= 1.f && Foam.Num() < ShipMaxFoam)
 		{
 			BowDebt -= 1.f;
@@ -182,7 +189,7 @@ void ULyudShipWake::Feed(const FTransform& Hull, const FVector& HullVelocity, co
 		}
 		BowDebt = FMath::Min(BowDebt, 3.f);
 		// streaks sliding along both sides
-		SideDebt += Dt * Rates.SideStreaks * Amount;
+		SideDebt += Dt * Rates.SideStreaks * Many;
 		while (SideDebt >= 1.f && Foam.Num() < ShipMaxFoam)
 		{
 			SideDebt -= 1.f;
@@ -200,7 +207,7 @@ void ULyudShipWake::Feed(const FTransform& Hull, const FVector& HullVelocity, co
 		}
 		SideDebt = FMath::Min(SideDebt, 3.f);
 		// the screw's wash: a band of patches under the counter, left astern as a white road
-		SternDebt += Dt * Rates.SternPatches * Amount;
+		SternDebt += Dt * Rates.SternPatches * Many;
 		while (SternDebt >= 1.f && Foam.Num() < ShipMaxFoam)
 		{
 			SternDebt -= 1.f;
@@ -216,7 +223,7 @@ void ULyudShipWake::Feed(const FTransform& Hull, const FVector& HullVelocity, co
 		}
 		SternDebt = FMath::Min(SternDebt, 3.f);
 		// spray at the stem
-		SprayDebt += Dt * Rates.Spray * Amount;
+		SprayDebt += Dt * Rates.Spray * Many;
 		while (SprayDebt >= 1.f && Drops.Num() < ShipMaxDrops)
 		{
 			SprayDebt -= 1.f;

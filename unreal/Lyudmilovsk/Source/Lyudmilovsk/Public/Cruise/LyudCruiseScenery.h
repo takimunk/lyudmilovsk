@@ -85,6 +85,8 @@ protected:
 private:
 	bool bBegun = false;
 	bool bMade = false;
+	/** The seascape's kit (the islands' meshes) and the sounds aboard are read when he first comes to the stage ship, not at the level's start. */
+	bool bSeascapeRead = false;
 	bool bAboard = false;
 	bool bHooked = false;
 	UPROPERTY(Transient) TObjectPtr<ALyudCruiseSeascape> Seascape;

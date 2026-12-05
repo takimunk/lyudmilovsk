@@ -29,9 +29,11 @@ TAutoConsoleVariable<float> CVarCruiseEarth(TEXT("lyud.Cruise.EarthRadius"), 2.5
 TAutoConsoleVariable<float> CVarCruiseRange(TEXT("lyud.Cruise.IslandRange"), 18000.f,
 	TEXT("The cruise's islands are shown within this many metres of the ship (the coast and the volcanoes have their own, longer ranges)."),
 	ECVF_Default);
+TAutoConsoleVariable<float> CVarCruiseIslandShadow(TEXT("lyud.Cruise.IslandShadowRange"), 1500.f,
+	TEXT("The cruise's islands cast shadows within this many metres of the ship (they move past her every frame, so their shadows are drawn again every frame); 0 = none."),
+	ECVF_Scalability);
 
 constexpr float SlowBeyondM = 3000.f;      // pieces farther than this are moved ten times a second
-constexpr float ShadowWithinM = 1500.f;
 constexpr float LightPeriodS = 10.f;       // the Far Light: one flash in ten seconds
 constexpr float PierPeriodS = 6.f;
 
@@ -367,6 +369,7 @@ void ALyudCruiseSeascape::Place(const FLyudCruiseView& View, const FTransform& S
 	const double EyeM = FMath::Clamp((Eye.Z - Level) * 0.01, 2.0, 60.0);
 	const double Earth = FMath::Max(CVarCruiseEarth.GetValueOnGameThread(), 1.e5f);
 	const float IslandRange = CVarCruiseRange.GetValueOnGameThread();
+	const float ShadowWithinM = CVarCruiseIslandShadow.GetValueOnGameThread();
 	LyudSeascape::FShip Ship;
 	Ship.Chart = { View.ChartPosM.X, View.ChartPosM.Y };
 	Ship.Heading = View.HeadingRad;

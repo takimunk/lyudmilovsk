@@ -273,9 +273,11 @@ void ALyudMotorShip::Tick(float DeltaSeconds)
 	const bool bAtRoads = V.Phase == ELyudCruisePhase::Port || V.Phase == ELyudCruisePhase::Boarding || V.Phase == ELyudCruisePhase::Landing;
 	const bool bAway = V.Phase == ELyudCruisePhase::Underway || V.Phase == ELyudCruisePhase::Circling || V.Phase == ELyudCruisePhase::Anchored;
 	FVector Cam = Roads.GetLocation();
+	float CamFov = 90.f;
 	if (const APlayerCameraManager* PCM = UGameplayStatics::GetPlayerCameraManager(this, 0))
 	{
 		Cam = PCM->GetCameraLocation();
+		CamFov = PCM->GetFOVAngle();
 	}
 	// where she is: on the roads, or on the chart (the chart is the world: cm = m x 100, the map's Y origin as the roads')
 	FVector Mid;
@@ -331,6 +333,14 @@ void ALyudMotorShip::Tick(float DeltaSeconds)
 	if (!bShown)
 	{
 		return;
+	}
+	// at anchor and more than a kilometre from the camera she turns by a hundredth of a pixel a frame: ten looks a second
+	// are enough there (every frame she is moved the sun's shadow maps round her are drawn again); every frame when she is
+	// near, under way or looked at through a glass (a narrow view). Everything below goes by the time passed, whatever the rate
+	const float WantInterval = !bAway && CamFov > 40.f && FVector::DistSquared2D(Mid, Cam) > FMath::Square(100000.0) ? 0.1f : 0.f;
+	if (GetActorTickInterval() != WantInterval)
+	{
+		SetActorTickInterval(WantInterval);
 	}
 	// afloat: on the tide, lifting and rolling a little with the sea
 	// (the level is the sea's now, tide and all; the ride is a small share of the surface at her bow, stern and sides,
