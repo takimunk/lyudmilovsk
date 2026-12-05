@@ -16,7 +16,9 @@ CLUB = {
     "hero_lines": 2,
 }
 
-# the book of each month, January first: works of tools/books/canon.txt with a text in Russian and English at least
+# the book of each month, January first: works of tools/books/canon.txt with a text in Russian and English at least. Japanese:
+# faust .. christmas_carol have Aozora Bunko texts except time_machine, white_nights and twenty_thousand (no public-domain
+# translation there): a Japanese player is lent the English text with a note (reading.desk.stand_in), and it counts the same.
 BOOKS = ["faust", "queen_of_spades", "ibsen_doll", "time_machine", "two_cities", "white_nights",
          "twenty_thousand", "invisible_man", "rubaiyat", "little_princess", "dead_souls", "christmas_carol"]
 
@@ -216,6 +218,17 @@ S = {
                                   "今月の読書会の本：『{0}』（{1}）。毎週木曜18:30、閲覧室で。"),
     "reading.desk.advice_start": ("Библиотекарь советует начать с «{0}» ({1}).", "The librarian suggests starting with “{0}” ({1}).",
                                   "司書のおすすめ：まずは『{0}』（{1}）から。"),
+    # a club book with no public-domain translation into the player's language (three have no Japanese one): the library lends
+    # the English text (else the Russian), and read to its end it counts for the club, its stamp and the collection
+    "reading.desk.stand_in": ("Свободного русского перевода пока нет — библиотека выдаёт издание {0}. Дочитаешь — клуб и штамп засчитаются.",
+                              "There is no public-domain English translation yet, so the library lends it {0}. Finish it, and the club and its stamp count all the same.",
+                              "パブリックドメインの日本語訳がまだないので、{0}版を貸し出しています。読み終えれば、読書会もスタンプも数えられます。"),
+    "reading.desk.stand_in_short": ("Перевода нет: читается {0}, клубу засчитается", "No translation yet: read it {0}; it counts for the club",
+                                    "日本語訳なし：{0}版で読めば読書会に数えられる"),
+    "reading.lang_in.en": ("на английском", "in English", "英語"),
+    "reading.lang_in.ru": ("на русском", "in Russian", "ロシア語"),
+    "reading.lang_in.ja": ("на японском", "in Japanese", "日本語"),
+    "reading.desk.two_lines": ("{0} {1}", "{0} {1}", "{0}{1}"),
     "reading.desk.overdue": ("просрочена", "overdue", "延滞中"),
     "reading.desk.recommend": ("Посоветовать другу", "Recommend to a friend", "友だちに勧める"),
     "reading.recommend.done": ("Ты посоветовал «{0}» — {1}. Возьмёт в библиотеке.", "You recommended “{0}” to {1}. They'll borrow it.",

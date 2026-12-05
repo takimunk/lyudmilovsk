@@ -449,6 +449,30 @@ namespace LyudReading
 		/** He may join the talk: he has read this month's book to its end (in any language). */
 		static bool MayJoin(const std::string& Book, const std::set<std::string>& FinishedWorks) { return FinishedWorks.count(Book) > 0; }
 
+		/** A book of the club's year (the month's books, not the advice's pairs). */
+		bool IsClubBook(const std::string& Work) const { return std::find(D.Books.begin(), D.Books.end(), Work) != D.Books.end(); }
+
+		/**
+		 * The text of a work the library lends a reader of Lang (Keys: the shelf's "<lang>/<work>"): Lang's own; else, when no
+		 * open translation into Lang exists (three club books have no public-domain Japanese one), English, then Russian, then
+		 * Japanese; "" when the shelf has none. Read to its end in any language, it counts for the club (MayJoin).
+		 */
+		template <typename FHasKey>
+		static std::string StandInBy(const std::string& Work, const std::string& Lang, FHasKey&& HasKey)
+		{
+			if (HasKey(Lang + "/" + Work)) return Lang + "/" + Work;
+			for (const char* Other : { "en", "ru", "ja" })
+			{
+				const std::string Key = std::string(Other) + "/" + Work;
+				if (HasKey(Key)) return Key;
+			}
+			return std::string();
+		}
+		static std::string StandIn(const std::string& Work, const std::string& Lang, const std::set<std::string>& Keys)
+		{
+			return StandInBy(Work, Lang, [&Keys](const std::string& Key) { return Keys.count(Key) > 0; });
+		}
+
 		/**
 		 * The librarian's advice: from what he finished (newest first, work ids), the first "if you liked X" whose Y he has not
 		 * finished and the shelf has (Available); else this month's book if unread and on the shelf; else the first starter

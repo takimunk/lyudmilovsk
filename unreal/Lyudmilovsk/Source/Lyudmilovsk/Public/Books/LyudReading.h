@@ -53,6 +53,18 @@ public:
 	bool ClubSitsNow() const;
 	/** The lending desk's line: the librarian's advice from what he has read. Empty when there is nothing to say. */
 	FText Advice() const;
+	/** One of the club's twelve month books. */
+	bool IsClubBook(const FString& Work) const;
+	/**
+	 * The shelf's text of a work for a reader of Lang: Lang's own, else English, else Russian ("" none). Three club books have
+	 * no public-domain Japanese translation (time_machine, white_nights, twenty_thousand): a Japanese player gets the English.
+	 */
+	FString StandInKey(const FString& Work, const FString& Lang) const;
+	/**
+	 * A club book with no text in the UI's language: the note that the library lends it in another language and that it counts
+	 * for the club all the same (bShort: the catalogue row's tag). Empty for every other book.
+	 */
+	FText StandInNote(const FString& Work, bool bShort = false) const;
 	/** Recommends a work he finished to his closest friend who has none from him yet; the line to show. */
 	FText Recommend(const FString& Work);
 	/** The paper's column for an issue of that date: (key, args) lines, "@key" args localised. */
@@ -78,6 +90,8 @@ private:
 	void StepSlow();
 	void SetPrompt(int32 What);
 	bool HeroReadThisMonth(const FString& Work) const;
+	/** Advice's line without the stand-in note; OutWork: the work it names ("" none). */
+	FText AdviceLine(FString& OutWork) const;
 
 	TPimplPtr<LyudReading::FClub> Club;
 	bool bLoaded = false;

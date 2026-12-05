@@ -180,6 +180,14 @@ static void Club(const char* JsonPath)
 	CHECK(C.LineNumber(0) == 1 && C.LineNumber(4) == 5 && C.LineNumber(5) == 1);
 	// he joins only having read the month's book
 	CHECK(FClub::MayJoin("faust", { "faust", "hamlet" }) && !FClub::MayJoin("faust", { "hamlet" }));
+	// a club book with no Japanese text: a Japanese reader is lent the English one (else Russian), and it still counts
+	CHECK(C.IsClubBook(C.D.Books[0]) && !C.IsClubBook("no_such_work"));
+	CHECK(FClub::StandIn("time_machine", "ja", { "en/time_machine", "ru/time_machine" }) == "en/time_machine");
+	CHECK(FClub::StandIn("time_machine", "ja", { "ru/time_machine" }) == "ru/time_machine");
+	CHECK(FClub::StandIn("faust", "ja", { "en/faust", "ja/faust" }) == "ja/faust");
+	CHECK(FClub::StandIn("sherlock", "ru", { "en/sherlock" }) == "en/sherlock");
+	CHECK(FClub::StandIn("faust", "ja", { "en/hamlet" }).empty());
+	CHECK(FClub::MayJoin("time_machine", { "time_machine" }));
 	// the librarian's advice: "if you liked X", newest first; skips what he has read and what the shelf lacks
 	std::set<std::string> All;
 	for (const auto& P : C.D.Pairs) { All.insert(P.first); All.insert(P.second); }
