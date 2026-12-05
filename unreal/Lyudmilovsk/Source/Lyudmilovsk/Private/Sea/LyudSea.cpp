@@ -513,9 +513,10 @@ void ALyudSea::StepDepthMap(int32 Budget)
 		// other ground the sea stands on (the railway's bank near the coast, its island: components tagged LyudSeaBed)
 		if (Box.IsValid)
 		{
+			static const FName SeaBedTag(TEXT("LyudSeaBed"));   // built once, not per hit / component
 			for (TObjectIterator<UPrimitiveComponent> It; It; ++It)
 			{
-				if (It->GetWorld() == World && It->ComponentHasTag(TEXT("LyudSeaBed")) && It->IsRegistered())
+				if (It->GetWorld() == World && It->ComponentHasTag(SeaBedTag) && It->IsRegistered())
 				{
 					Box += It->Bounds.GetBox();
 				}
@@ -590,9 +591,10 @@ float ALyudSea::GroundZ(double X, double Y, bool& bOk) const
 	FCollisionObjectQueryParams Objects(ECC_WorldStatic);
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(LyudSeaGround), true);
 	World->LineTraceMultiByObjectType(Hits, FVector(X, Y, SeaZ + 15000.0), FVector(X, Y, SeaZ - 8000.0), Objects, Params);
+	static const FName SeaBedTag(TEXT("LyudSeaBed"));   // built once, not per hit / component
 	for (const FHitResult& H : Hits)
 	{
-		if (H.GetActor() && (H.GetActor()->IsA<ALandscapeProxy>() || (H.GetComponent() && H.GetComponent()->ComponentHasTag(TEXT("LyudSeaBed")))))
+		if (H.GetActor() && (H.GetActor()->IsA<ALandscapeProxy>() || (H.GetComponent() && H.GetComponent()->ComponentHasTag(SeaBedTag))))
 		{
 			bOk = true;
 			return float(H.ImpactPoint.Z);
