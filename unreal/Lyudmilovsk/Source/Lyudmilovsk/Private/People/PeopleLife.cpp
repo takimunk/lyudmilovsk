@@ -510,7 +510,7 @@ void UPeopleLifeSubsystem::PresentTrainRider(int32 Id, const FVector& Cam, float
 			Body = BodyFor(Id);
 			if (Body)
 			{
-				Body->SetActorHiddenInGame(false);
+				Body->SetShown(true);
 				Body->Drive(At, T.Rotator().Yaw, EPersonPose::Sit, 0, 0.f, ALyudTrain::SeatHeight, DeltaTime, true);
 			}
 			return;
@@ -519,7 +519,7 @@ void UPeopleLifeSubsystem::PresentTrainRider(int32 Id, const FVector& Cam, float
 #endif
 	if (Body)
 	{
-		Body->SetActorHiddenInGame(true);
+		Body->SetShown(false);
 	}
 }
 
@@ -1111,7 +1111,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			bOwnerHere = true;
 			if (P.Id < Bodies.Num() && Bodies[P.Id])
 			{
-				Bodies[P.Id]->SetActorHiddenInGame(true);
+				Bodies[P.Id]->SetShown(false);
 			}
 			continue;
 		}
@@ -1123,7 +1123,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				PlacedShown.Add(Club);
 				if (P.Id < Bodies.Num() && Bodies[P.Id])
 				{
-					Bodies[P.Id]->SetActorHiddenInGame(true);
+					Bodies[P.Id]->SetShown(false);
 				}
 				continue;
 			}
@@ -1150,7 +1150,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			if (Body)
 			{
 				const bool bWasHidden = Body->IsHidden();
-				Body->SetActorHiddenInGame(!bShowRider);
+				Body->SetShown(bShowRider);
 				if (bShowRider)
 				{
 					Body->Drive(RideAt, RideYaw, bSeated ? EPersonPose::Sit : EPersonPose::Stand, 0, 0.f, bSeated ? 44.f : 0.f, DeltaTime,
@@ -1176,7 +1176,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			continue;
 		}
 		const bool bWasHidden = Body->IsHidden();
-		Body->SetActorHiddenInGame(!bShow);
+		Body->SetShown(bShow);
 		if (!bShow)
 		{
 			continue;
@@ -1621,7 +1621,7 @@ void UPeopleLifeSubsystem::ReleaseBody(int32 Id)
 		// kept, hidden, never handed to another person of the same look
 		if (!Body->IsHidden())
 		{
-			Body->SetActorHiddenInGame(true);
+			Body->SetShown(false);
 			if (Manners)
 			{
 				Manners->Release(Id, MannerClock);
@@ -1957,7 +1957,7 @@ void UPeopleLifeSubsystem::SetPresentedExternally(int32 Id, bool bExternal)
 	Sim->People[Id].bExternal = bExternal;
 	if (bExternal && Id < Bodies.Num() && Bodies[Id])
 	{
-		Bodies[Id]->SetActorHiddenInGame(true);
+		Bodies[Id]->SetShown(false);
 	}
 }
 
@@ -2887,6 +2887,15 @@ void ANpcBody::PlacePusher(bool bShow)
 	PusherBlade->SetWorldLocationAndRotation(BladeAt, FRotationMatrix::MakeFromXZ(Fwd, FVector::UpVector).Rotator() + FRotator(-12.f, 0.f, 0.f));
 	PusherBlade->SetWorldScale3D(FVector(0.025f, 0.75f, 0.34f));
 	PusherBlade->SetVisibility(true);
+}
+
+void ANpcBody::SetShown(bool bShow)
+{
+	SetActorHiddenInGame(!bShow);
+	if (Mesh->IsComponentTickEnabled() != bShow)
+	{
+		Mesh->SetComponentTickEnabled(bShow);
+	}
 }
 
 void ANpcBody::UseCrowdUpdateRate()

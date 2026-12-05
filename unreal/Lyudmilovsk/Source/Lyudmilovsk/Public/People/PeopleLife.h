@@ -510,6 +510,9 @@ public:
 	/** On a bicycle, getting on or off it, or leading it by the bars (ULyudBikeSubsystem::PresentPerson does this instead of
 	 *  Drive while the person has their bike in hand); a null Bike lets go of it. Ground: the feet's point, cm. */
 	void DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVector& Ground, float Yaw, float Speed, float DeltaTime);
+	/** Shows or hides the body; hidden, its mesh doesn't tick either (it worked out no pose hidden, OnlyTickPoseWhenRendered,
+	 *  but its tick was still run every frame for every body kept hidden). */
+	void SetShown(bool bShow);
 	/** Under lyud.Anim.Smooth: the townsfolk's animation update rate (posed every frame within ~20 m, every second frame to
 	 *  ~45 m, every third beyond, the frames between interpolated). Without it, nothing changes. */
 	void UseCrowdUpdateRate();
