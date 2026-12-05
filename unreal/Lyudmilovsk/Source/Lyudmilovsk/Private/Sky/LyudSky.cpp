@@ -107,6 +107,35 @@ namespace
 		const float Sink = SmoothStep01(-6.f, 0.5f, AltDeg);
 		return FLinearColor(FMath::Exp(-0.07f * (Am - 1.f)) * Sink, FMath::Exp(-0.14f * (Am - 1.f)) * Sink, FMath::Exp(-0.30f * (Am - 1.f)) * Sink);
 	}
+
+	/** The sky dome's and the clouds' material parameter names, made once (a TEXT name is hashed into an FName on each call). */
+	struct FLyudSkyParamNames
+	{
+		FName StarBrightness = TEXT("StarBrightness");
+		FName Cloud_GlobalDensity = TEXT("Cloud_GlobalDensity");
+		FName SkyFogD = TEXT("SkyFogD");
+		FName SkyFogA = TEXT("SkyFogA");
+		FName SkyFogB = TEXT("SkyFogB");
+		FName SkyFogC = TEXT("SkyFogC");
+		FName SkyFogE = TEXT("SkyFogE");
+		FName SunDir = TEXT("SunDir");
+		FName MoonDir = TEXT("MoonDir");
+		FName Pole = TEXT("Pole");
+		FName SunGlare = TEXT("SunGlare");
+		FName SunDisk = TEXT("SunDisk");
+		FName SunDiskTint = TEXT("SunDiskTint");
+		FName SunSpots = TEXT("SunSpots");
+		FName SunLook = TEXT("SunLook");
+		FName SunLook2 = TEXT("SunLook2");
+		FName MoonLook = TEXT("MoonLook");
+		FName MoonDisk = TEXT("MoonDisk");
+		FName NightGlow = TEXT("NightGlow");
+	};
+	const FLyudSkyParamNames& LyudSkyNames()
+	{
+		static const FLyudSkyParamNames N;
+		return N;
+	}
 }
 
 ALyudSky::ALyudSky()
@@ -327,8 +356,7 @@ void ALyudSky::UpdateSky()
 		SunLight->SetLightSourceAngle(Angle);
 	}
 	const FDateTime Utc = ShownTime() - FTimespan::FromHours(UtcOffsetHours);
-	SunPos = LyudEphemeris::Sun(Utc, LatitudeDeg, LongitudeDeg);
-	MoonPos = LyudEphemeris::Moon(Utc, LatitudeDeg, LongitudeDeg, &MoonPhaseEphemeris);
+	UpdateEphemeris(Utc);
 	if (bSpaceView && SpaceObserver)
 	{
 		// seen from another world: its own sky (the planet takes the moon's place, its light stays off)
@@ -473,6 +501,63 @@ void ALyudSky::UpdateSky()
 	UpdateSkyMaterial();
 }
 
+void ALyudSky::UpdateEphemeris(const FDateTime& Utc)
+{
+	// ten game seconds: the ephemeris (a couple of hundred sines) six times a game minute instead of every frame
+	constexpr double EphemerisStepSeconds = 10.0;
+	auto Key = [this](int32 I, const FDateTime& When)
+	{
+		EphemSun[I] = LyudEphemeris::Sun(When, LatitudeDeg, LongitudeDeg);
+		EphemMoon[I] = LyudEphemeris::Moon(When, LatitudeDeg, LongitudeDeg, &EphemPhase[I]);
+	};
+	const bool bSamePlace = bEphemKeys && EphemLat == LatitudeDeg && EphemLon == LongitudeDeg;
+	double Since = (Utc - EphemUtc0).GetTotalSeconds();
+	if (bSamePlace && bEphemKey1 && Since > EphemerisStepSeconds && Since <= 2.0 * EphemerisStepSeconds)
+	{
+		// the clock ran on into the next step: the later key becomes the earlier one, one new key
+		EphemSun[0] = EphemSun[1];
+		EphemMoon[0] = EphemMoon[1];
+		EphemPhase[0] = EphemPhase[1];
+		EphemUtc0 += FTimespan::FromSeconds(EphemerisStepSeconds);
+		Key(1, EphemUtc0 + FTimespan::FromSeconds(EphemerisStepSeconds));
+		Since -= EphemerisStepSeconds;
+	}
+	else if (!bSamePlace || Since < 0.0 || Since > EphemerisStepSeconds)
+	{
+		// a first look, a jump of the clock (either way, or a fast clock running past a step a frame) or another place:
+		// the sky right now, and the later key only once the clock stays inside the step (a fast clock pays one
+		// ephemeris a frame, as before, not two)
+		EphemUtc0 = Utc;
+		EphemLat = LatitudeDeg;
+		EphemLon = LongitudeDeg;
+		bEphemKeys = true;
+		bEphemKey1 = false;
+		Key(0, Utc);
+		SunPos = EphemSun[0];
+		MoonPos = EphemMoon[0];
+		MoonPhaseEphemeris = EphemPhase[0];
+		return;
+	}
+	if (!bEphemKey1)
+	{
+		bEphemKey1 = true;
+		Key(1, EphemUtc0 + FTimespan::FromSeconds(EphemerisStepSeconds));
+	}
+	const double T = FMath::Clamp(Since / EphemerisStepSeconds, 0.0, 1.0);
+	auto Lerp = [T](const FSkyPosition& A, const FSkyPosition& B)
+	{
+		FSkyPosition P;
+		P.AltitudeDeg = FMath::Lerp(A.AltitudeDeg, B.AltitudeDeg, T);
+		// the azimuth the short way round (it wraps at north), back into 0..360
+		const double Az = A.AzimuthDeg + FMath::UnwindDegrees(B.AzimuthDeg - A.AzimuthDeg) * T;
+		P.AzimuthDeg = Az - FMath::FloorToDouble(Az / 360.0) * 360.0;
+		return P;
+	};
+	SunPos = Lerp(EphemSun[0], EphemSun[1]);
+	MoonPos = Lerp(EphemMoon[0], EphemMoon[1]);
+	MoonPhaseEphemeris = FMath::Lerp(EphemPhase[0], EphemPhase[1], T);
+}
+
 void ALyudSky::SetSpaceView(bool bOn)
 {
 	if (bSpaceView == bOn)
@@ -483,7 +568,7 @@ void ALyudSky::SetSpaceView(bool bOn)
 	// the dome's own stars stay home: the space has its own (ALyudEuropaSite's star field)
 	if (SkyMID)
 	{
-		SkyMID->SetScalarParameterValue(TEXT("StarBrightness"), bOn ? 0.f : StarBrightness);
+		SkyMID->SetScalarParameterValue(LyudSkyNames().StarBrightness, bOn ? 0.f : StarBrightness);
 	}
 	Atmosphere->SetVisibility(!bOn);
 	Clouds->SetVisibility(!bOn);
@@ -508,7 +593,7 @@ void ALyudSky::MakeInstances()
 	if (!SkyMID && SkyMaterial && Dome->GetStaticMesh())
 	{
 		SkyMID = UMaterialInstanceDynamic::Create(SkyMaterial, this);
-		SkyMID->SetScalarParameterValue(TEXT("StarBrightness"), StarBrightness);
+		SkyMID->SetScalarParameterValue(LyudSkyNames().StarBrightness, StarBrightness);
 		FLinearColor G;
 		bSkyHasGlare = SkyMID->GetVectorParameterValue(FHashedMaterialParameterInfo(TEXT("SunGlare")), G);
 		Dome->SetMaterial(0, SkyMID);
@@ -610,7 +695,7 @@ void ALyudSky::UpdateClouds()
 		float Now = 0.f;
 		if (!CloudMID->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Cloud_GlobalDensity")), Now) || !FMath::IsNearlyEqual(Now, D))
 		{
-			CloudMID->SetScalarParameterValue(TEXT("Cloud_GlobalDensity"), D);
+			CloudMID->SetScalarParameterValue(LyudSkyNames().Cloud_GlobalDensity, D);
 		}
 	}
 }
@@ -636,7 +721,7 @@ void ALyudSky::UpdateSkyFog()
 	}
 	if (!bDome || !F || !F->IsVisible() || !PC || !PC->PlayerCameraManager)
 	{
-		SkyMID->SetVectorParameterValue(TEXT("SkyFogD"), FLinearColor(0.f, 0.f, 0.f, 0.f));
+		SkyMID->SetVectorParameterValue(LyudSkyNames().SkyFogD, FLinearColor(0.f, 0.f, 0.f, 0.f));
 		SunHazeThrough = 1.f;
 		return;
 	}
@@ -650,7 +735,7 @@ void ALyudSky::UpdateSkyFog()
 	};
 	const float D0 = F->FogDensity / 1000.f, F0 = F->FogHeightFalloff / 1000.f;
 	const float D1 = F->SecondFogData.FogDensity / 1000.f, F1 = F->SecondFogData.FogHeightFalloff / 1000.f;
-	SkyMID->SetVectorParameterValue(TEXT("SkyFogA"), FLinearColor(AtEye(D0, F0, H0), F0, AtEye(D1, F1, H0 + F->SecondFogData.FogHeightOffset), F1));
+	SkyMID->SetVectorParameterValue(LyudSkyNames().SkyFogA, FLinearColor(AtEye(D0, F0, H0), F0, AtEye(D1, F1, H0 + F->SecondFogData.FogHeightOffset), F1));
 	{
 		// the haze toward the sun, as FOG_DISK_HLSL works it out (air mass of an exponential layer round the earth)
 		const float E = FMath::Max((float)SunDirection().Z, 0.f);
@@ -664,7 +749,7 @@ void ALyudSky::UpdateSkyFog()
 		SunHazeThrough = FMath::Clamp(FMath::Exp2(-Tp), 0.f, 1.f);
 	}
 	const FLinearColor In = F->FogInscatteringLuminance;
-	SkyMID->SetVectorParameterValue(TEXT("SkyFogB"), FLinearColor(In.R, In.G, In.B, 1.f - F->FogMaxOpacity));
+	SkyMID->SetVectorParameterValue(LyudSkyNames().SkyFogB, FLinearColor(In.R, In.G, In.B, 1.f - F->FogMaxOpacity));
 	// the fog's glow toward the sun: its own colour x the light's, and the atmosphere's sunlight on the ground
 	// (r.SupportSkyAtmosphereAffectsHeightFog, on by default)
 	// the haze is lit by the clear sky's light only where there is a clear sky over it
@@ -676,11 +761,11 @@ void ALyudSky::UpdateSkyFog()
 	const FLinearColor Light = SunLight->GetColoredLightBrightness();
 	const FLinearColor Dir = F->DirectionalInscatteringLuminance * Light.GetLuminance()
 		+ Light * Atmosphere->GetAtmosphereTransmitanceOnGroundAtPlanetTop(SunLight) * FogShare;
-	SkyMID->SetVectorParameterValue(TEXT("SkyFogC"), FLinearColor(Dir.R, Dir.G, Dir.B, FMath::Clamp(F->DirectionalInscatteringExponent, 1e-6f, 1000.f)));
+	SkyMID->SetVectorParameterValue(LyudSkyNames().SkyFogC, FLinearColor(Dir.R, Dir.G, Dir.B, FMath::Clamp(F->DirectionalInscatteringExponent, 1e-6f, 1000.f)));
 	const float Haze = CVarSunHaze.GetValueOnGameThread() >= 0.f ? CVarSunHaze.GetValueOnGameThread() : SunHazeDimming;
 	const float Veil = CVarSunVeil.GetValueOnGameThread() >= 0.f ? CVarSunVeil.GetValueOnGameThread() : SunVeilClear;
-	SkyMID->SetVectorParameterValue(TEXT("SkyFogD"), FLinearColor(F->DirectionalInscatteringStartDistance, 1.f, Haze, FMath::Clamp(Veil, 0.f, 1.f)));
-	SkyMID->SetVectorParameterValue(TEXT("SkyFogE"), F->SkyAtmosphereAmbientContributionColorScale * FogShare);
+	SkyMID->SetVectorParameterValue(LyudSkyNames().SkyFogD, FLinearColor(F->DirectionalInscatteringStartDistance, 1.f, Haze, FMath::Clamp(Veil, 0.f, 1.f)));
+	SkyMID->SetVectorParameterValue(LyudSkyNames().SkyFogE, F->SkyAtmosphereAmbientContributionColorScale * FogShare);
 }
 
 void ALyudSky::UpdateSkyMaterial()
@@ -695,9 +780,9 @@ void ALyudSky::UpdateSkyMaterial()
 	// the celestial pole: the stars, the star's spin and Europa's north all turn about it
 	const double Lat = FMath::DegreesToRadians(LatitudeDeg);
 	const FVector Pole = WorldDirection(FVector(0.0, FMath::Cos(Lat), FMath::Sin(Lat)));
-	SkyMID->SetVectorParameterValue(TEXT("SunDir"), Vec(SunDir));
-	SkyMID->SetVectorParameterValue(TEXT("MoonDir"), Vec(MoonDir));
-	SkyMID->SetVectorParameterValue(TEXT("Pole"), Vec(Pole));
+	SkyMID->SetVectorParameterValue(LyudSkyNames().SunDir, Vec(SunDir));
+	SkyMID->SetVectorParameterValue(LyudSkyNames().MoonDir, Vec(MoonDir));
+	SkyMID->SetVectorParameterValue(LyudSkyNames().Pole, Vec(Pole));
 
 	// the star turns once in SunRotationDays; its spots are new every in-game day (it is night at the change)
 	const FDateTime Now = ShownTime();
@@ -716,25 +801,25 @@ void ALyudSky::UpdateSkyMaterial()
 	const float OffLimb = bSkyHasGlare ? 1.f : 1.f / FMath::Max(GlareDiskGain, 1e-3f);
 	if (bSkyHasGlare)
 	{
-		SkyMID->SetVectorParameterValue(TEXT("SunGlare"), FLinearColor(GlareDiskGain, 0.f, 0.f, 0.f));
+		SkyMID->SetVectorParameterValue(LyudSkyNames().SunGlare, FLinearColor(GlareDiskGain, 0.f, 0.f, 0.f));
 	}
-	SkyMID->SetVectorParameterValue(TEXT("SunDisk"), FLinearColor(FMath::DegreesToRadians(SunSizeNowDeg() * 0.5f), SunLum * (bSkyHasGlare ? 1.f : GlareDiskGain), DaySeed, Spin));
+	SkyMID->SetVectorParameterValue(LyudSkyNames().SunDisk, FLinearColor(FMath::DegreesToRadians(SunSizeNowDeg() * 0.5f), SunLum * (bSkyHasGlare ? 1.f : GlareDiskGain), DaySeed, Spin));
 	// the day's sunset colours the photosphere itself: deep red through a hazy evening, golden in clean air
 	const float TintK = FMath::Clamp(CVarSunsetDiskTint.GetValueOnGameThread(), 0.f, 2.f);
-	SkyMID->SetVectorParameterValue(TEXT("SunDiskTint"), SunsetDay && !bSpaceView ? FMath::Lerp(FLinearColor::White, SunsetDay->GetLook().DiskTint, TintK) : FLinearColor::White);
+	SkyMID->SetVectorParameterValue(LyudSkyNames().SunDiskTint, SunsetDay && !bSpaceView ? FMath::Lerp(FLinearColor::White, SunsetDay->GetLook().DiskTint, TintK) : FLinearColor::White);
 	// the day's spots are put on the face the star turns to us at noon, so they cross the disk while it is up
 	const float NoonSpin = float(FMath::Fmod((DaySeed + 0.5) / FMath::Max(SunRotationDays, 0.1f), 1.0) * 2.0 * PI);
-	SkyMID->SetVectorParameterValue(TEXT("SunSpots"), FLinearColor(NoonSpin, SunSpotUmbra, SunGranulation, SunFaculae));
+	SkyMID->SetVectorParameterValue(LyudSkyNames().SunSpots, FLinearColor(NoonSpin, SunSpotUmbra, SunGranulation, SunFaculae));
 	// the aureole, how much of the air's dimming the disk keeps, the prominences' and the corona's gains
 	const float Dimming = CVarSunHorizonDimming.GetValueOnGameThread() >= 0.f ? CVarSunHorizonDimming.GetValueOnGameThread() : SunHorizonDimming;
 	// the aureole: its full width round a setting sun, a third of it higher up
 	const float AureoleK = FMath::Lerp(0.35f, 1.f, SunsetGlow()) * (SunsetDay ? SunsetDay->GetLook().AureoleScale : 1.f);
-	SkyMID->SetVectorParameterValue(TEXT("SunLook"), FLinearColor(SunAureole * AureoleK * CVarSunAureole.GetValueOnGameThread() * OffLimb,
+	SkyMID->SetVectorParameterValue(LyudSkyNames().SunLook, FLinearColor(SunAureole * AureoleK * CVarSunAureole.GetValueOnGameThread() * OffLimb,
 		FMath::Clamp(Dimming, 0.f, 1.f), SunProminenceGain * OffLimb, SunCoronaGain * OffLimb));
 	const float Detail = CVarSunDetail.GetValueOnGameThread() > 0.f ? CVarSunDetail.GetValueOnGameThread() : SunDetailContrast;
 	const float Rim = CVarSunRimClear.GetValueOnGameThread() >= 0.f ? CVarSunRimClear.GetValueOnGameThread() : SunRimClear;
 	const float LimbK = CVarSunLimb.GetValueOnGameThread() > 0.f ? CVarSunLimb.GetValueOnGameThread() : SunLimbDarkening;
-	SkyMID->SetVectorParameterValue(TEXT("SunLook2"), FLinearColor(Detail, FMath::Clamp(Rim * Low, 0.f, 0.9f), LimbK, 0.f));
+	SkyMID->SetVectorParameterValue(LyudSkyNames().SunLook2, FLinearColor(Detail, FMath::Clamp(Rim * Low, 0.f, 0.9f), LimbK, 0.f));
 	// the star's activity: regions with their spots, prominences, flares (ULyudSunActivity sets their parameters)
 	if (ULyudSunActivity* Activity = ULyudSunActivity::Get(this))
 	{
@@ -742,7 +827,7 @@ void ALyudSky::UpdateSkyMaterial()
 	}
 	UpdateSkyFog();
 	// z: Europa's phase law over Lommel-Seeliger, the same factor its light takes (UpdateSky)
-	SkyMID->SetVectorParameterValue(TEXT("MoonLook"), FLinearColor(0.f, MoonNightHalo, MoonLawFactor, 0.f));
+	SkyMID->SetVectorParameterValue(LyudSkyNames().MoonLook, FLinearColor(0.f, MoonNightHalo, MoonLawFactor, 0.f));
 
 	const float Day = SmoothStep01(-6.f, 6.f, (float)SunPos.AltitudeDeg);
 	const float NightK = CVarNightLight.GetValueOnGameThread();
@@ -753,12 +838,12 @@ void ALyudSky::UpdateSkyMaterial()
 	{
 		MoonLight->SetLightSourceAngle(MoonSize);
 	}
-	SkyMID->SetVectorParameterValue(TEXT("MoonDisk"), FLinearColor(FMath::DegreesToRadians(MoonSize * 0.5f), bSpaceView ? 0.f : MoonLum, 0.012f, 1.f - Day));
-	SkyMID->SetVectorParameterValue(TEXT("NightGlow"), bSpaceView ? FLinearColor::Black : NightSkyGlow * ((1.f - Day) * NightK));
+	SkyMID->SetVectorParameterValue(LyudSkyNames().MoonDisk, FLinearColor(FMath::DegreesToRadians(MoonSize * 0.5f), bSpaceView ? 0.f : MoonLum, 0.012f, 1.f - Day));
+	SkyMID->SetVectorParameterValue(LyudSkyNames().NightGlow, bSpaceView ? FLinearColor::Black : NightSkyGlow * ((1.f - Day) * NightK));
 	if (bSpaceView)
 	{
 		// the star bare: no aureole, no air to dim it at the (Earth's) horizon
-		SkyMID->SetVectorParameterValue(TEXT("SunLook"), FLinearColor(0.f, 0.f, SunProminenceGain * OffLimb, SunCoronaGain * OffLimb));
+		SkyMID->SetVectorParameterValue(LyudSkyNames().SunLook, FLinearColor(0.f, 0.f, SunProminenceGain * OffLimb, SunCoronaGain * OffLimb));
 	}
 }
 

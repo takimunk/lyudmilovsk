@@ -340,6 +340,17 @@ private:
 	float MoonLight01 = 0.f;
 	/** The ephemeris' own (geocentric) lit fraction, for the report. */
 	double MoonPhaseEphemeris = 0.0;
+	/** The ephemeris worked out at two times EphemerisStepSeconds of game time apart and interpolated between them
+	 *  (UpdateEphemeris): the sun and the moon move a few thousandths of a degree a second, and a straight line over
+	 *  the step is off by millionths of a degree. A jump of the clock or of the place works them out anew. */
+	FSkyPosition EphemSun[2];
+	FSkyPosition EphemMoon[2];
+	double EphemPhase[2] = { 0.0, 0.0 };
+	FDateTime EphemUtc0;
+	double EphemLat = 0.0, EphemLon = 0.0;
+	bool bEphemKeys = false;
+	bool bEphemKey1 = false;
+	void UpdateEphemeris(const FDateTime& Utc);
 	bool bPlayerOutdoors = false;
 	float OutdoorsVote = 0.f;
 	/** Time gathered since the last roof trace: the trace runs at 10 Hz, the vote takes the whole step. */

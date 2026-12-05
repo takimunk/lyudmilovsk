@@ -106,6 +106,35 @@ namespace
 		}
 	};
 	FLyudWaveUploadPool GLyudWaveUploads;
+
+	/** The sea material's and the collection's parameter names, made once (a TEXT name is hashed into an FName on each call). */
+	struct FLyudSeaParamNames
+	{
+		FName WaveTable = TEXT("WaveTable");
+		FName DepthMap = TEXT("DepthMap");
+		FName LandSideX = TEXT("LandSideX");
+		FName OpenSeaDepth = TEXT("OpenSeaDepth");
+		FName Tide = TEXT("Tide");
+		FName SeaParams = TEXT("SeaParams");
+		FName DepthRect = TEXT("DepthRect");
+		FName CalmA = TEXT("CalmA");
+		FName CalmB = TEXT("CalmB");
+		FName SeaLook = TEXT("SeaLook");
+		FName Light = TEXT("Light");
+		FName UnderLight = TEXT("UnderLight");
+		FName DebugFoam = TEXT("DebugFoam");
+		FName Glitter = TEXT("Glitter");
+		FName SeaClock = TEXT("SeaClock");
+		FName Sea = TEXT("Sea");
+		FName SeaWave = TEXT("SeaWave");
+		FName SeaWaveOmega = TEXT("SeaWaveOmega");
+		FName SeaWavePhase = TEXT("SeaWavePhase");
+	};
+	const FLyudSeaParamNames& LyudSeaNames()
+	{
+		static const FLyudSeaParamNames N;
+		return N;
+	}
 }
 
 ALyudSea::ALyudSea()
@@ -186,6 +215,7 @@ void ALyudSea::ApplyQuality(int32 Quality)
 		return;
 	}
 	AppliedQuality = Quality;
+	ForgetSample();
 	const FQuality& Q = Qualities[Quality];
 	Segments = Q.Segments;
 	MinStepCm = Q.MinStepCm;
@@ -294,18 +324,31 @@ void ALyudSea::EnsureMaterial()
 	{
 		SeaMID = UMaterialInstanceDynamic::Create(SeaMaterial, this);
 	}
-	Surface->SetMaterial(0, SeaMID);
-	if (WaveTable)
+	// called every tick: the same instance on the surface with the same tables and coast sets nothing (five parameter
+	// names hashed and looked up a frame before); the tide and the clock are the tick's own
+	UTexture* const DepthMap = DepthTex && bDepthUploaded ? DepthTex.Get() : nullptr;
+	FMaterialSent& Sent = MaterialSent;
+	if (Sent.MID.Get() != SeaMID.Get() || Surface->GetMaterial(0) != SeaMID.Get() || Sent.WaveTable != WaveTable.Get() || Sent.Depth != DepthMap
+		|| Sent.LandSideX != LandSideX || Sent.OpenSeaDepthM != OpenSeaDepthM)
 	{
-		SeaMID->SetTextureParameterValue(TEXT("WaveTable"), WaveTable);
+		Sent.MID = SeaMID.Get();
+		Sent.WaveTable = WaveTable.Get();
+		Sent.Depth = DepthMap;
+		Sent.LandSideX = LandSideX;
+		Sent.OpenSeaDepthM = OpenSeaDepthM;
+		Surface->SetMaterial(0, SeaMID);
+		if (WaveTable)
+		{
+			SeaMID->SetTextureParameterValue(LyudSeaNames().WaveTable, WaveTable);
+		}
+		if (DepthMap)
+		{
+			SeaMID->SetTextureParameterValue(LyudSeaNames().DepthMap, DepthMap);
+		}
+		SeaMID->SetScalarParameterValue(LyudSeaNames().LandSideX, LandSideX * 0.01f);
+		SeaMID->SetScalarParameterValue(LyudSeaNames().OpenSeaDepth, OpenSeaDepthM);
+		SeaMID->SetScalarParameterValue(LyudSeaNames().Tide, TideCm * 0.01f);
 	}
-	if (DepthTex && bDepthUploaded)
-	{
-		SeaMID->SetTextureParameterValue(TEXT("DepthMap"), DepthTex);
-	}
-	SeaMID->SetScalarParameterValue(TEXT("LandSideX"), LandSideX * 0.01f);
-	SeaMID->SetScalarParameterValue(TEXT("OpenSeaDepth"), OpenSeaDepthM);
-	SeaMID->SetScalarParameterValue(TEXT("Tide"), TideCm * 0.01f);
 	if (UnderwaterMaterial && !UnderMID)
 	{
 		UnderMID = UMaterialInstanceDynamic::Create(UnderwaterMaterial, this);
@@ -316,6 +359,7 @@ void ALyudSea::EnsureMaterial()
 
 void ALyudSea::UpdateWaves(bool bForce)
 {
+	ForgetSample();
 	FVector Wind(0.0, 6.0, 0.0);
 	if (const ULyudWindSubsystem* W = ULyudWindSubsystem::Get(this))
 	{
@@ -387,6 +431,7 @@ void ALyudSea::WriteDriftPhases()
 	};
 	Shift(Field->Geo, BasePhaseGeo);
 	Shift(Field->Detail, BasePhaseDetail);
+	ForgetSample();
 }
 
 void ALyudSea::ResetSurfaceDrift()
@@ -398,6 +443,7 @@ void ALyudSea::ResetSurfaceDrift()
 	}
 	bDrifted = false;
 	DriftX = DriftY = 0.0;
+	ForgetSample();
 	for (int32 I = 0; I < FMath::Min<int32>(int32(Field->Geo.size()), BasePhaseGeo.Num()); I++)
 	{
 		Field->Geo[I].Phase = BasePhaseGeo[I];
@@ -422,7 +468,7 @@ void ALyudSea::UploadWaveTable()
 		WaveTable->UpdateResource();
 		if (SeaMID)
 		{
-			SeaMID->SetTextureParameterValue(TEXT("WaveTable"), WaveTable);
+			SeaMID->SetTextureParameterValue(LyudSeaNames().WaveTable, WaveTable);
 		}
 	}
 	const int32 W = TableHalf * 2;
@@ -446,7 +492,7 @@ void ALyudSea::UploadWaveTable()
 
 	if (SeaMID)
 	{
-		SeaMID->SetVectorParameterValue(TEXT("SeaParams"), FLinearColor(Field->Chop, Field->Hs, (float)Field->Geo.size(), (float)Field->Detail.size()));
+		SeaMID->SetVectorParameterValue(LyudSeaNames().SeaParams, FLinearColor(Field->Chop, Field->Hs, (float)Field->Geo.size(), (float)Field->Detail.size()));
 	}
 }
 
@@ -535,7 +581,12 @@ float ALyudSea::GroundZ(double X, double Y, bool& bOk) const
 		return 0.f;
 	}
 	const float SeaZ = GetActorLocation().Z;
-	TArray<FHitResult> Hits;
+	// This runs per depth-map cell, per seabed sample and per fish bed cell, so the game thread reuses one hit list
+	// instead of allocating a fresh one for every trace. Any other thread keeps its own local list.
+	static TArray<FHitResult> GameThreadHits;
+	TArray<FHitResult> LocalHits;
+	TArray<FHitResult>& Hits = IsInGameThread() ? GameThreadHits : LocalHits;
+	Hits.Reset();
 	FCollisionObjectQueryParams Objects(ECC_WorldStatic);
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(LyudSeaGround), true);
 	World->LineTraceMultiByObjectType(Hits, FVector(X, Y, SeaZ + 15000.0), FVector(X, Y, SeaZ - 8000.0), Objects, Params);
@@ -635,8 +686,8 @@ void ALyudSea::UploadDepthMap()
 	bDepthUploaded = true;
 	if (SeaMID)
 	{
-		SeaMID->SetTextureParameterValue(TEXT("DepthMap"), DepthTex);
-		SeaMID->SetVectorParameterValue(TEXT("DepthRect"), FLinearColor(DepthMin.X, DepthMin.Y, 1.0 / DepthSize.X, 1.0 / DepthSize.Y));
+		SeaMID->SetTextureParameterValue(LyudSeaNames().DepthMap, DepthTex);
+		SeaMID->SetVectorParameterValue(LyudSeaNames().DepthRect, FLinearColor(DepthMin.X, DepthMin.Y, 1.0 / DepthSize.X, 1.0 / DepthSize.Y));
 	}
 	// the ground draws the pools the ebb leaves (M_Ground: standing water in the hollows over the sea's level)
 	for (TActorIterator<ALandscapeProxy> It(GetWorld()); It; ++It)
@@ -796,11 +847,12 @@ void ALyudSea::SetCalmFootprint(const FVector2D& CentreCm, float YawDeg, float H
 void ALyudSea::PushCalm()
 {
 	// how much of this sea may stay inside the patch; the material and SampleSurface read the same eight numbers
+	ForgetSample();
 	Calm->Inner = LyudWeather::FCalmFootprint::InnerFor(Field->Hs, CalmKeepM);
 	if (SeaMID)
 	{
-		SeaMID->SetVectorParameterValue(TEXT("CalmA"), FLinearColor(float(Calm->CX), float(Calm->CY), float(Calm->DirX), float(Calm->DirY)));
-		SeaMID->SetVectorParameterValue(TEXT("CalmB"), FLinearColor(float(Calm->HalfLen), float(Calm->HalfWid), float(Calm->Edge), Calm->Inner));
+		SeaMID->SetVectorParameterValue(LyudSeaNames().CalmA, FLinearColor(float(Calm->CX), float(Calm->CY), float(Calm->DirX), float(Calm->DirY)));
+		SeaMID->SetVectorParameterValue(LyudSeaNames().CalmB, FLinearColor(float(Calm->HalfLen), float(Calm->HalfWid), float(Calm->Edge), Calm->Inner));
 	}
 }
 
@@ -876,7 +928,7 @@ void ALyudSea::UpdateLook(float DeltaSeconds)
 	}
 	if (SeaMID)
 	{
-		SeaMID->SetVectorParameterValue(TEXT("SeaLook"), LookNow);
+		SeaMID->SetVectorParameterValue(LyudSeaNames().SeaLook, LookNow);
 	}
 }
 
@@ -887,8 +939,12 @@ double ALyudSea::WaveClock() const
 
 FLyudSeaSample ALyudSea::SampleSurface(const FVector& Location) const
 {
-	FLyudSeaSample S;
 	const float SeaZ = SeaLevel();
+	if (SampleMemoFrame == GFrameCounter && SampleMemoAt == Location && SampleMemoSeaZ == SeaZ)
+	{
+		return SampleMemo;
+	}
+	FLyudSeaSample S;
 	const double X = Location.X * 0.01, Y = Location.Y * 0.01;
 	const float D = WaterDepthAtM(X, Y);
 	S.Depth = D * 100.f;
@@ -902,6 +958,10 @@ FLyudSeaSample ALyudSea::SampleSurface(const FVector& Location) const
 		S.Velocity = FVector(W.Velocity[0], W.Velocity[1], W.Velocity[2]) * 100.f;
 	}
 	S.Immersion = S.SurfaceZ - Location.Z;
+	SampleMemo = S;
+	SampleMemoAt = Location;
+	SampleMemoSeaZ = SeaZ;
+	SampleMemoFrame = GFrameCounter;
 	return S;
 }
 
@@ -1147,6 +1207,8 @@ void ALyudSea::Tick(float DeltaSeconds)
 		WriteDriftPhases();
 		UploadWaveTable();
 	}
+	// the clock, the tide, the depth map and the waves have stepped: a sample taken earlier this frame is stale
+	ForgetSample();
 	EnsureMaterial();
 
 	if (GetWorld() && GetWorld()->IsGameWorld())
@@ -1175,27 +1237,33 @@ void ALyudSea::Tick(float DeltaSeconds)
 			Light = 0.03f + 0.97f * FMath::SmoothStep(-4.f, 12.f, Alt);
 			if (UnderMID)
 			{
-				UnderMID->SetScalarParameterValue(TEXT("Light"), Light);
+				UnderMID->SetScalarParameterValue(LyudSeaNames().Light, Light);
 			}
 		}
 		if (SeaMID)
 		{
 			// the surface's underside (Snell's window, total reflection) is drawn while the camera is under
-			SeaMID->SetVectorParameterValue(TEXT("UnderLight"), FLinearColor(Light, bCameraUnder ? 1.f : 0.f, 0.f, 0.f));
+			SeaMID->SetVectorParameterValue(LyudSeaNames().UnderLight, FLinearColor(Light, bCameraUnder ? 1.f : 0.f, 0.f, 0.f));
 		}
 	}
 	if (SeaMID)
 	{
-		SeaMID->SetScalarParameterValue(TEXT("DebugFoam"), CVarSeaDebugFoam.GetValueOnGameThread());
+		SeaMID->SetScalarParameterValue(LyudSeaNames().DebugFoam, CVarSeaDebugFoam.GetValueOnGameThread());
 		if (CVarSeaCapillary.GetValueOnGameThread() >= 0.f)
 		{
-			SeaMID->SetVectorParameterValue(TEXT("Glitter"), FLinearColor(CVarSeaCapillary.GetValueOnGameThread(), 0.03f, 0.f, 0.f));
+			SeaMID->SetVectorParameterValue(LyudSeaNames().Glitter, FLinearColor(CVarSeaCapillary.GetValueOnGameThread(), 0.03f, 0.f, 0.f));
 		}
-		SeaMID->SetVectorParameterValue(TEXT("SeaClock"), FLinearColor((float)WaveClock(), (float)Segments, MinStepCm * 0.01f, OpenSeaDepthM));
-		SeaMID->SetScalarParameterValue(TEXT("Tide"), TideCm * 0.01f);
-		if (Calm->IsSet() || bCalmSent)
+		SeaMID->SetVectorParameterValue(LyudSeaNames().SeaClock, FLinearColor((float)WaveClock(), (float)Segments, MinStepCm * 0.01f, OpenSeaDepthM));
+		SeaMID->SetScalarParameterValue(LyudSeaNames().Tide, TideCm * 0.01f);
+		// the patch's numbers change only with the sea state (its Inner) or SetCalmFootprint (which pushes them itself):
+		// a push forgets the frame's sample, so pushed every frame of the cruise's season it threw away the camera's
+		// sample just taken above, and the seabed and the swim worked it out again
+		const bool bCalm = Calm->IsSet();
+		if ((bCalm || bCalmSent) && (bCalm != bCalmSent || CalmSentTo.Get() != SeaMID.Get()
+			|| LyudWeather::FCalmFootprint::InnerFor(Field->Hs, CalmKeepM) != Calm->Inner))
 		{
-			bCalmSent = Calm->IsSet();
+			bCalmSent = bCalm;
+			CalmSentTo = SeaMID.Get();
 			PushCalm();
 		}
 	}
@@ -1211,12 +1279,12 @@ void ALyudSea::Tick(float DeltaSeconds)
 				Big = T;
 			}
 		}
-		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("Sea"), FLinearColor(SeaLevel(), (float)WaveClock(), Field->Hs, Field->PeakLambda));
+		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, LyudSeaNames().Sea, FLinearColor(SeaLevel(), (float)WaveClock(), Field->Hs, Field->PeakLambda));
 		// the tide for the ground (wet sand under the wet line): water now, datum, wet line (world cm), springs 0..1
-		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("Tide"), FLinearColor(SeaLevel(), DatumZ(), WetLineZ(), TideSpringK));
-		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("SeaWave"), FLinearColor(Big.DirX, Big.DirY, Big.K, Big.Amp));
-		UKismetMaterialLibrary::SetScalarParameterValue(this, Collection, TEXT("SeaWaveOmega"), Big.Omega);
-		UKismetMaterialLibrary::SetScalarParameterValue(this, Collection, TEXT("SeaWavePhase"), Big.Phase);
+		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, LyudSeaNames().Tide, FLinearColor(SeaLevel(), DatumZ(), WetLineZ(), TideSpringK));
+		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, LyudSeaNames().SeaWave, FLinearColor(Big.DirX, Big.DirY, Big.K, Big.Amp));
+		UKismetMaterialLibrary::SetScalarParameterValue(this, Collection, LyudSeaNames().SeaWaveOmega, Big.Omega);
+		UKismetMaterialLibrary::SetScalarParameterValue(this, Collection, LyudSeaNames().SeaWavePhase, Big.Phase);
 	}
 	if (CVarSeaDebug.GetValueOnGameThread() && GEngine)
 	{

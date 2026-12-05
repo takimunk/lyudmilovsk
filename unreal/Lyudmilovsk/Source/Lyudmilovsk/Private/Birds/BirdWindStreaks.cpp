@@ -108,7 +108,8 @@ void UBirdWindStreaks::UpdateStreaks(const FVector& CamLoc, const FVector& AirMs
 	}
 	const FQuat Q = FRotationMatrix::MakeFromX(AirMs.GetSafeNormal()).ToQuat();
 	const float LenCm = FMath::Clamp(AirSpeed * 35.f, 60.f, 420.f);
-	TArray<FTransform> Xf;
+	TArray<FTransform>& Xf = XfScratch;
+	Xf.Reset();
 	Xf.SetNum(Streaks.Num());
 	for (int32 I = 0; I < Streaks.Num(); I++)
 	{

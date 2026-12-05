@@ -668,7 +668,7 @@ void ALyudCabin::Setup(ALyudCableway* Way, int32 InIndex, int32 Number, const FT
 		// player's language, not painted into a texture
 		for (const FCabinKit::FPoster& P : R.Posters)
 		{
-			UWidgetComponent* W = NewObject<ULyudWidgetComponent>(this);
+			ULyudWidgetComponent* W = NewObject<ULyudWidgetComponent>(this);
 			W->SetupAttachment(Root);
 			W->SetWidgetSpace(EWidgetSpace::World);
 			// half the club board's resolution: the poster is a hand's span wide (kit.json w, ~56 cm), so 800 px is still
@@ -682,8 +682,9 @@ void ALyudCabin::Setup(ALyudCableway* Way, int32 InIndex, int32 Number, const FT
 			W->SetRelativeRotation(FRotationMatrix::MakeFromXZ(P.Normal, P.Up).Rotator());
 			W->SetRelativeScale3D(FVector(P.W / 800.f));
 			W->SetSlateWidget(SNew(SLyudTransitDiagram).bLive(false).bBoard(false));
-			// a still poster (bLive false): it changes only with the language, so a slow redraw instead of every frame
-			W->SetRedrawTime(5.f);
+			// a still poster (bLive false): it changes only with the language, so a slow redraw instead of every frame, and
+			// a component tick once a second (once drawn) to look at that redraw clock
+			W->SetRedraw(5.f, 1.f);
 			AddInstanceComponent(W);
 			Posters.Add(W);
 		}
@@ -705,7 +706,7 @@ void ALyudCabin::Setup(ALyudCableway* Way, int32 InIndex, int32 Number, const FT
 	// the number and the name, painted on both sides under the windows
 	for (const float S : { -1.f, 1.f })
 	{
-		UWidgetComponent* P = NewObject<ULyudWidgetComponent>(this);
+		ULyudWidgetComponent* P = NewObject<ULyudWidgetComponent>(this);
 		P->SetupAttachment(Root);
 		P->SetWidgetSpace(EWidgetSpace::World);
 		P->SetDrawSize(FVector2D(560.f, 160.f));
@@ -735,8 +736,9 @@ void ALyudCabin::Setup(ALyudCableway* Way, int32 InIndex, int32 Number, const FT
 		}
 		P->SetRelativeScale3D(FVector(bRoom ? 0.13f : 0.16f));
 		P->SetSlateWidget(SNew(SLyudCabinPlate).Number(Number).Name(Name).Color(LineColor));
-		// painted letters: a slow redraw (language changes) instead of every frame
-		P->SetRedrawTime(5.f);
+		// painted letters: a slow redraw (language changes) instead of every frame, and a component tick once a second
+		// (once drawn) to look at that redraw clock: up to 24 plates are shown within 300 m of the camera
+		P->SetRedraw(5.f, 1.f);
 		AddInstanceComponent(P);
 		Plates.Add(P);
 	}

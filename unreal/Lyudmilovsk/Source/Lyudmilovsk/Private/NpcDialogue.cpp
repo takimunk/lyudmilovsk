@@ -379,6 +379,19 @@ struct FNpcTalkView
 	FVector2D ViewportSize = FVector2D(1, 1);
 	TArray<FLabel> Labels;
 
+	/** A person's name and role as last looked up: labels are filled every frame, the words change only with the language. */
+	struct FWords
+	{
+		const FString* Language = nullptr;
+		FText Name;
+		FText Role;
+	};
+	TMap<FName, FWords> Words;
+
+	/** The talk hint under the target's label, kept per language for the same reason. */
+	const FString* HintLanguage = nullptr;
+	FText HintText;
+
 	bool bTalking = false;
 	FText Speaker;
 	bool bHeroSpeaks = false;
@@ -412,16 +425,28 @@ namespace
 		virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
 			int32 Layer, const FWidgetStyle&, bool) const override
 		{
+			// The overlay stays in the viewport all game; most frames nobody is near enough to be named.
+			if (View->Labels.IsEmpty())
+			{
+				return Layer;
+			}
 			const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
 			const FSlateFontInfo NameFont = FCoreStyle::GetDefaultFontStyle("Bold", 15);
 			const FSlateFontInfo RoleFont = FCoreStyle::GetDefaultFontStyle("Regular", 11);
 			const FSlateFontInfo HintFont = FCoreStyle::GetDefaultFontStyle("Bold", 12);
-			const FText HintText = LyudText::Get(TEXT("ui.talk.prompt"));
+			const FString* Lang = &LyudText::Language();
+			if (View->HintLanguage != Lang)
+			{
+				View->HintLanguage = Lang;
+				View->HintText = LyudText::Get(TEXT("ui.talk.prompt"));
+			}
+			const FText& HintText = View->HintText;
 			const FVector2D Scale = Geometry.GetLocalSize() / View->ViewportSize;
 
 			for (const FNpcTalkView::FLabel& L : View->Labels)
 			{
-				TArray<TTuple<FText, FSlateFontInfo, FLinearColor>> Rows;
+				// at most three rows (name, role, hint): kept on the stack, not allocated per label per frame
+				TArray<TTuple<FText, FSlateFontInfo, FLinearColor>, TInlineAllocator<3>> Rows;
 				Rows.Emplace(L.Name, NameFont, Warm);
 				if (!L.Role.IsEmpty())
 				{
@@ -432,7 +457,7 @@ namespace
 					Rows.Emplace(HintText, HintFont, Paper);
 				}
 				FVector2D Box(0, 0);
-				TArray<FVector2D> Sizes;
+				TArray<FVector2D, TInlineAllocator<3>> Sizes;
 				for (const auto& R : Rows)
 				{
 					Sizes.Add(Measure->Measure(R.Get<0>(), R.Get<1>()));
@@ -685,13 +710,13 @@ bool ANpcTalkDirector::InSight(const FVector& From, const FVector& To, const AAc
 	return false;
 }
 
-bool ANpcTalkDirector::CanTalkTo(const FNpc& Npc, const FVector& CamLoc, const FVector& CamDir) const
+bool ANpcTalkDirector::CanTalkTo(const FNpc& Npc, const FVector& Head, const FVector& CamLoc, const FVector& CamDir) const
 {
 	if (!IsThere(Npc))
 	{
 		return false;
 	}
-	const FVector To = HeadOf(Npc) - CamLoc;
+	const FVector To = Head - CamLoc;
 	if (FMath::RadiansToDegrees(FMath::Acos(FVector::DotProduct(To.GetSafeNormal(), CamDir))) > TalkAngle)
 	{
 		return false;
@@ -752,14 +777,44 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 	const FVector CamLoc = PC->PlayerCameraManager->GetCameraLocation();
 	const FVector CamDir = PC->PlayerCameraManager->GetCameraRotation().Vector();
 
-	// the one in front of you, closest to the middle of the screen
+	// Everyone the people's life has walking about town is on the list. A person whose whole body (its bounds, with a
+	// margin for the label's lift over the head) lies farther from the camera than any label or talk reaches is passed
+	// over without the head bone being looked up; the owner talks through his window from wherever his zone puts him,
+	// the one being talked to may have walked off, so those two are always looked at.
+	const double Now = GetWorld()->GetTimeSeconds();
+	const float Reach = FMath::Max(LabelRange, TalkRange) + 40.f;
+	Looks.SetNum(People.Num());
+	for (int32 i = 0; i < People.Num(); ++i)
+	{
+		const FNpc& Npc = People[i];
+		FLook& Look = Looks[i];
+		Look.bNear = false;
+		if (!IsThere(Npc))
+		{
+			continue;
+		}
+		const USkeletalMeshComponent* Mesh = Npc.Mesh.Get();
+		const bool bAlways = i == TalkingIndex || Cast<ABoothOwner>(Npc.Actor.Get()) != nullptr;
+		if (!bAlways && FVector::Dist(Mesh->Bounds.Origin, CamLoc) - Mesh->Bounds.SphereRadius > Reach)
+		{
+			continue;
+		}
+		Look.bNear = true;
+		Look.Head = HeadOf(Npc);
+	}
+
+	// the one in front of you, closest to the middle of the screen (asked every frame: E reads it the frame it is pressed)
 	float BestDot = -1.f;
 	for (int32 i = 0; i < People.Num(); ++i)
 	{
-		if (People[i].Actor.IsValid() && CanTalkTo(People[i], CamLoc, CamDir) && InSight(CamLoc, HeadOf(People[i]), People[i].Actor.Get()))
+		FNpc& Npc = People[i];
+		const FVector& Head = Looks[i].Head;
+		if (Looks[i].bNear && CanTalkTo(Npc, Head, CamLoc, CamDir))
 		{
-			const float Dot = FVector::DotProduct((HeadOf(People[i]) - CamLoc).GetSafeNormal(), CamDir);
-			if (Dot > BestDot)
+			Npc.bSight = InSight(CamLoc, Head, Npc.Actor.Get());
+			Npc.SightAt = Now;
+			const float Dot = FVector::DotProduct((Head - CamLoc).GetSafeNormal(), CamDir);
+			if (Npc.bSight && Dot > BestDot)
 			{
 				BestDot = Dot;
 				TargetIndex = i;
@@ -769,21 +824,30 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 
 	for (int32 i = 0; i < People.Num(); ++i)
 	{
-		const FNpc& Npc = People[i];
-		if (!IsThere(Npc))
+		FNpc& Npc = People[i];
+		if (!Looks[i].bNear)
 		{
 			continue;
 		}
-		const FVector Head = HeadOf(Npc);
+		const FVector Head = Looks[i].Head;
 		const float Dist = FVector::Dist(Head, CamLoc);
 		const bool bTalking = i == TalkingIndex;
 		if ((Dist > LabelRange && !bTalking) || FVector::DotProduct(Head - CamLoc, CamDir) <= 0.f)
 		{
 			continue;
 		}
-		if (!bTalking && i != TargetIndex && !InSight(CamLoc, Head, Npc.Actor.Get()))
+		if (!bTalking && i != TargetIndex)
 		{
-			continue;
+			// a name label coming or going a tenth of a second late is not seen; a trace per person in reach every frame is
+			if (Now - Npc.SightAt >= 0.1 || Now < Npc.SightAt)
+			{
+				Npc.bSight = InSight(CamLoc, Head, Npc.Actor.Get());
+				Npc.SightAt = Now;
+			}
+			if (!Npc.bSight)
+			{
+				continue;
+			}
 		}
 		FVector2D Pixel;
 		if (!PC->ProjectWorldLocationToScreen(Head, Pixel, true))
@@ -793,8 +857,15 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 		const FNpcLines* Info = D->Find(Npc.Id);
 		FNpcTalkView::FLabel& L = View->Labels.AddDefaulted_GetRef();
 		L.Pixel = Pixel;
-		L.Name = LyudText::Get(Info->NameKey);
-		L.Role = LyudText::Get(Info->RoleKey);
+		FNpcTalkView::FWords& Words = View->Words.FindOrAdd(Npc.Id);
+		if (const FString* Lang = &LyudText::Language(); Words.Language != Lang)
+		{
+			Words.Language = Lang;
+			Words.Name = LyudText::Get(Info->NameKey);
+			Words.Role = LyudText::Get(Info->RoleKey);
+		}
+		L.Name = Words.Name;
+		L.Role = Words.Role;
 		L.bTarget = i == TargetIndex && TalkingIndex == INDEX_NONE;
 		L.Alpha = FMath::Clamp((LabelRange - Dist) / 120.f, 0.f, 1.f);
 		if (bTalking || L.bTarget)

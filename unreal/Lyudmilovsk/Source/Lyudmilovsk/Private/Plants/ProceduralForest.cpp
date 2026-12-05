@@ -132,6 +132,7 @@ int32 AProceduralForest::GroupFor(FName Species, uint32 BakeSeed, float Age)
 	G.Age = Age;
 	const UWorld* World = GetWorld();
 	G.FirstLod = World && World->IsGameWorld() ? FMath::Clamp(CVarForestBakeFirstLod.GetValueOnGameThread(), 0, 2) : 0;
+	G.bInteractive = Interactive(Species);
 	UInstancedStaticMeshComponent* NewComp = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
 	G.Comp = NewComp;
 	G.Comp->SetMobility(EComponentMobility::Movable);
@@ -339,6 +340,8 @@ void AProceduralForest::Clear()
 	Groups.Reset();
 	Trees.Reset();
 	TreeBounds = FBox(ForceInit);
+	// a new set of trees: the next UpdateLive walks them whatever the last walk found
+	bWalkSettled = false;
 }
 
 void AProceduralForest::Scatter()
@@ -510,7 +513,22 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 		LastCameraTime = GetWorld()->GetTimeSeconds();
 		return;
 	}
-	TArray<TPair<double, int32>> Wanted;
+	const int32 MaxNow = CVarForestMaxLive.GetValueOnGameThread() >= 0 ? CVarForestMaxLive.GetValueOnGameThread() : MaxLive;
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (bWalkSettled && Applied == WalkApplied && LiveCount == WalkLive && MaxNow == WalkMaxLive && Now - WalkTime < 2.0
+		&& FVector::DistSquared(Camera, WalkCamera) < FMath::Square(50.0))
+	{
+		// the last walk over the trees left nothing to do (every wanted plant built, or the cap reached), and neither the camera
+		// (by half a metre: a swap a few cm sooner or later does not show), the bakes nor the cap have changed since: its answer
+		// stands. A player standing or looking round in a wood walked thousands of trees four times a second for nothing.
+		// (Walked anyway every 2 s, for a live plant destroyed by something else.)
+		LastCamera = Camera;
+		LastCameraTime = Now;
+		return;
+	}
+	// a member, so the walk four times a second allocates nothing
+	TArray<TPair<double, int32>>& Wanted = WantedScratch;
+	Wanted.Reset();
 	for (int32 I = 0; I < Trees.Num(); I++)
 	{
 		FTree& T = Trees[I];
@@ -526,13 +544,12 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 				SetHidden(T, false);
 			}
 		}
-		else if (D2 < Near2 && Above < LiveMaxHeight && (!bLiveOnlyInteractive || Interactive(T.Species)) && Groups[T.Group].Version >= 0 && T.Instance != INDEX_NONE)
+		else if (D2 < Near2 && Above < LiveMaxHeight && (!bLiveOnlyInteractive || Groups[T.Group].bInteractive) && Groups[T.Group].Version >= 0 && T.Instance != INDEX_NONE)
 		{
 			Wanted.Emplace(D2, I);
 		}
 	}
 	Wanted.Sort([](const TPair<double, int32>& A, const TPair<double, int32>& B) { return A.Key < B.Key; });
-	const int32 MaxNow = CVarForestMaxLive.GetValueOnGameThread() >= 0 ? CVarForestMaxLive.GetValueOnGameThread() : MaxLive;
 	if (LiveCount > MaxNow)
 	{
 		// a lighter graphics level allows fewer live plants: the farthest go back to their bakes now (once per change)
@@ -554,8 +571,12 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 			SetHidden(T, false);
 		}
 	}
+	// until the end of this walk shows it left nothing to do, the next tick walks again
+	bWalkSettled = false;
+	WalkCamera = Camera;
+	WalkTime = Now;
+	WalkMaxLive = MaxNow;
 	// a camera that is flying or running past does not need a plant built under it
-	const double Now = GetWorld()->GetTimeSeconds();
 	double Speed = 0.0;
 	if (LastCameraTime >= 0.0 && Now > LastCameraTime)
 	{
@@ -608,6 +629,10 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 		LiveCount++;
 		SetHidden(T, true);
 	}
+	// settled: every wanted plant built (none left waiting for the next tick), or no room for more under the cap
+	bWalkSettled = Built == Wanted.Num() || LiveCount >= MaxNow;
+	WalkApplied = Applied;
+	WalkLive = LiveCount;
 }
 
 void AProceduralForest::Tick(float DeltaSeconds)

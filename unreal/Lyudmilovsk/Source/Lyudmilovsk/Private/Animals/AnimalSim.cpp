@@ -344,10 +344,21 @@ namespace LyudAnimals
 
 	float FWorld::ZAt(const FAnimal& A) const
 	{
-		float Z;
-		if (A.Tier == 0 && Probe && Probe(A.Pos.X, A.Pos.Y, Z))
+		if (A.Tier == 0 && Probe)
 		{
-			return Z;
+			// still (within 5 mm) and probed under half a second ago: the same ground (a refresh now and then for whatever
+			// moved in under it); a moving animal is probed every call as before
+			if (std::abs(A.Pos.X - A.ProbeX) > 0.005f || std::abs(A.Pos.Y - A.ProbeY) > 0.005f || Time - A.ProbeAt > 0.5 || Time < A.ProbeAt)
+			{
+				A.ProbeX = A.Pos.X;
+				A.ProbeY = A.Pos.Y;
+				A.ProbeAt = Time;
+				A.bProbeHit = Probe(A.Pos.X, A.Pos.Y, A.ProbeZ);
+			}
+			if (A.bProbeHit)
+			{
+				return A.ProbeZ;
+			}
 		}
 		return GroundZ(A.Pos.X, A.Pos.Y);
 	}
@@ -591,7 +602,24 @@ namespace LyudAnimals
 			HashNX = (int)((X1 - X0 + 100.f) / HashCell) + 1;
 			HashNY = (int)((Y1 - Y0 + 100.f) / HashCell) + 1;
 		}
-		CellHead.assign((size_t)HashNX * HashNY, -1);
+		// empty the table: whole only when its size changed (the first build, a new ground), else just the cells the
+		// last build filled (every other cell is still -1)
+		const size_t NCells = (size_t)HashNX * HashNY;
+		if (CellHead.size() != NCells)
+		{
+			CellHead.assign(NCells, -1);
+		}
+		else
+		{
+			for (const int C : CellOf)
+			{
+				if (C >= 0)
+				{
+					CellHead[(size_t)C] = -1;
+				}
+			}
+		}
+		CellOf.assign(Animals.size(), -1);
 		CellNext.assign(Animals.size(), -1);
 		for (int I = 0; I < (int)Animals.size(); I++)
 		{
@@ -605,33 +633,7 @@ namespace LyudAnimals
 			const size_t C = (size_t)CY * HashNX + CX;
 			CellNext[I] = CellHead[C];
 			CellHead[C] = I;
-		}
-	}
-
-	void FWorld::ForNear(const V3& P, float R, const std::function<void(int)>& Fn) const
-	{
-		if (CellHead.empty())
-		{
-			return;
-		}
-		const int X0 = (int)Clamp((P.X - R - HashX0) / HashCell, 0.f, HashNX - 1.f);
-		const int X1 = (int)Clamp((P.X + R - HashX0) / HashCell, 0.f, HashNX - 1.f);
-		const int Y0 = (int)Clamp((P.Y - R - HashY0) / HashCell, 0.f, HashNY - 1.f);
-		const int Y1 = (int)Clamp((P.Y + R - HashY0) / HashCell, 0.f, HashNY - 1.f);
-		const float R2 = R * R;
-		for (int CY = Y0; CY <= Y1; CY++)
-		{
-			for (int CX = X0; CX <= X1; CX++)
-			{
-				for (int I = CellHead[(size_t)CY * HashNX + CX]; I >= 0; I = CellNext[I])
-				{
-					const V3 D = Animals[I].Pos - P;
-					if (D.X * D.X + D.Y * D.Y <= R2)
-					{
-						Fn(I);
-					}
-				}
-			}
+			CellOf[I] = (int)C;
 		}
 	}
 

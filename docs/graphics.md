@@ -60,7 +60,7 @@ What the game changes against the engine's levels (everything else is the engine
 | birds moving as animated bodies, drawn to (bird lengths; `lyud.Birds.Bodies`, `.DrawDistance`) | 4, 400 | 8, 550 | 12, 700 | 12, 700 | 12, 700 |
 | people drawn to (m; `lyud.People.DrawDistance`); cats and dogs as bodies, drawn to (m; `lyud.Animals.Bodies`, `.DrawDistance`) | 80; 8, 60 | 110; 12, 85 | 150; 20, 110 | same | same |
 | townsfolk drawn at once, to (m; `lyud.People.TownBodies`, `.TownDrawDistance`) (each a skinned body with clothes: memory and render thread) | 20, 60 | 32, 85 | 48, 110 | same | same |
-| people's, cats' and dogs' skeletons posed every frame / every second frame to (m, for a person's size; beyond: every third, interpolated; `lyud.Anim.RateScale`) | 10 / 22, all of them | 15 / 34, all of them | 20 / 45, townsfolk only (the named and animals every frame) | same | same |
+| people's, cats' and dogs' skeletons posed every frame / every second frame to (m, for a person's size; beyond: every third, interpolated; `lyud.Anim.RateScale`) | 10 / 22, all of them | 15 / 34, all of them | 20 / 45, townsfolk and (with `lyud.Anim.Smooth`) the named people; animals every frame | same | same |
 | faces' eyeballs drawn to (m; past it only the dark sockets behind the openings; `lyud.People.EyeDistance`, x 90 / field of view) | 12 | 20 | all | all | all |
 | skinned meshes start this many LODs down (engine `r.SkeletalMeshLODBias`, unchanged) | 2 | 1 | 0 | 0 | 0 |
 | Shadows: the sun's virtual shadow maps (`r.ShadowQuality`, `r.Shadow.Virtual.ResolutionLodBiasDirectional` and `...Moving`, `r.Shadow.Virtual.MaxPhysicalPages`) | half resolution, hard: 3, 1, 1024 pages (engine: no shadows) | 70%, soft: engine's, 0.5, 1024 | engine | engine | engine |
@@ -79,7 +79,7 @@ What the game changes against the engine's levels (everything else is the engine
 | Effects: material quality, detail mode (`r.MaterialQualityLevel`, `r.DetailMode`) | 1 (High), 3 (Epic) | 1, 3 | engine's 1, 3 set here | engine's | engine's |
 | clouds' ray-march samples (`lyud.Sky.CloudSamples`: the view, their shadow, the sky light's capture) | 0.5 | 0.7 | 0.85 | 1 | 1 |
 | sea (`lyud.Sea.Quality`: 0 phone, 1 medium, 2 desktop, -1 the platform's), fish (`lyud.SeaLife.Density`), motes in the water (`lyud.SeaLife.Motes`) | 0, 0.5, off | 1, 0.75, on | -1 (desktop: 2), 1, on | same | same |
-| rain's roof map: share of its slow refresh re-traced a frame (`lyud.Rain.RoofRefresh`; 64 traces of 180 m at 1) | 0.25 | 0.5 | 1 | 1 | 1 |
+| rain's roof map: share of its slow refresh re-traced a frame (`lyud.Rain.RoofRefresh`; 64 traces of 180 m at 1 while wet, 16 while dry) | 0.25 | 0.5 | 1 | 1 | 1 |
 | first snow of a session reads the world, game-thread ms a frame (`lyud.Winter.TraceMs`) | 3 | 4 | 6 | 6 | 6 |
 | Post process | engine | light shafts on (`r.LightShaftQuality` 1) | engine | engine | engine |
 | Plants: grass tufts (`lyud.GrassDensity`), forest floor (`lyud.ForestFloor.Density`), live plants' shaping ms a frame (`lyud.Plants.ShapeBudgetMs`) | 0.4, 0.5, 1 | 0.65, 0.75, 1.5 | 0.85, 1, 3 | 1, 1, 3 | 1, 1, 3 |
@@ -98,16 +98,18 @@ What the game changes against the engine's levels (everything else is the engine
   traces in Effects, the plants' shaping in Plants; the Low preset lowers all of them at once. What they cost and save:
   - `lyud.Anim.RateScale` (0.5 / 0.75 / 1): the engine's update rate optimisations on the people's and animals'
     skeletons, the frames between evaluations interpolated. The townsfolk always had them (every frame within ~20 m,
-    every second to ~45 m, every third beyond); below High the distances shrink by the scale and the named people,
-    cats and dogs take them too (at High and up they are posed every frame as before; a body a lower level stepped down
-    goes back to every frame). A skipped frame skips the anim instance's game-thread update (the foot traces within
+    every second to ~45 m, every third beyond), and so do the named people under `lyud.Anim.Smooth` (those bands pose
+    a body every frame wherever its face can be made out); below High the distances shrink by the scale and cats and
+    dogs (and the named people without `lyud.Anim.Smooth`) take them too (at High and up those are posed every frame as
+    before; a body a lower level stepped down goes back to every frame). A skipped frame skips the anim instance's game-thread update (the foot traces within
     25 m, the eyes' material parameters, the clip blend) and its worker evaluation: with Low's ~20 townsfolk and the
     named people and animals in view, ~0.3-0.6 ms of game thread and more on the workers. Looks only: where a body
     stands, what it does and every quest's distance come from the simulations, never from a pose. Applied when a body
     is made and to every body when the level changes (settings only, no render state).
   - `lyud.Rain.RoofRefresh` (0.25 / 0.5 / 1): the rain's roof map (64 x 64 cells of 1.5 m round the camera) re-traces
-    64 cells a frame, all the time, rain or not, for things that move over it; each cell is a line trace of 180 m (up to
-    four past people). Low re-traces 16: ~0.2-0.5 ms a frame in town. New ground at the map's edges is traced as before;
+    64 cells a frame while rain falls or the ground shows wet and 16 while dry (a sweep a second / every four seconds),
+    for things that move over it; each cell is a line trace of 180 m (up to four past people). The share scales either
+    rate; Low's quarter re-traces 16 (4 dry): ~0.2-0.5 ms a frame in town. New ground at the map's edges is traced as before;
     only a moved roof (a cabin, a train) is noticed in ~8 s instead of ~2 s. It feeds the rain mask, the open sky of the
     soundscape and the reading light: looks only.
   - `lyud.Winter.TraceMs` (3 / 4 / 6): while the first snow of a session reads the world, the game thread waits that long

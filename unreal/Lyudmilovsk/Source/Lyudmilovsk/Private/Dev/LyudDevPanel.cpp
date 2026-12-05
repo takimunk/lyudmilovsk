@@ -71,6 +71,51 @@ namespace LyudDevTabs
 		return true;
 	}
 
+	/** A row's last Matches answer and the search it was for: the rows' Visibility_Lambdas are asked every frame the tab is up,
+	 *  and Matches splits the search into words and spells out the id each time. */
+	struct FRowMatch
+	{
+		bool Get(const FString& Filter, const FString& Name, FName Id)
+		{
+			if (!bSet || !Filter.Equals(For, ESearchCase::CaseSensitive))
+			{
+				bSet = true;
+				For = Filter;
+				bMatch = Matches(Filter, Name, Id);
+			}
+			return bMatch;
+		}
+
+	private:
+		FString For;
+		bool bSet = false;
+		bool bMatch = true;
+	};
+
+	/** A row's words made again only when Key (the values they show) or the language changes, not every frame. */
+	struct FRowLine
+	{
+		template <typename MakeType>
+		FText Get(uint64 InKey, MakeType&& Make)
+		{
+			const FString* Lang = &LyudText::Language();
+			if (!bSet || InKey != Key || Lang != Language)
+			{
+				bSet = true;
+				Key = InKey;
+				Language = Lang;
+				Text = Make();
+			}
+			return Text;
+		}
+
+	private:
+		uint64 Key = 0;
+		const FString* Language = nullptr;
+		bool bSet = false;
+		FText Text;
+	};
+
 	TSharedRef<SWidget> SearchBox(TSharedRef<FString> Filter)
 	{
 		return SNew(SHorizontalBox)
@@ -140,7 +185,7 @@ namespace LyudDevTabs
 			const LyudDev::FTeleport Point = T;
 			Wrap->AddSlot()
 			[
-				SNew(SBox).Visibility_Lambda([Filter, NameText, Id]() { return Matches(*Filter, NameText, Id) ? EVisibility::Visible : EVisibility::Collapsed; })
+				SNew(SBox).Visibility_Lambda([Filter, NameText, Id, Match = MakeShared<FRowMatch>()]() { return Match->Get(*Filter, NameText, Id) ? EVisibility::Visible : EVisibility::Collapsed; })
 				.ToolTipText(FText::FromString(FString::Printf(TEXT("%s · %s · map %.0f %.0f"), *Id.ToString(), *Point.Source, Point.Map.X, Point.Map.Y)))
 				[Button(Name, [Tool, Point]() { LyudDev::Teleport(WorldOf(Tool), Point); }, nullptr, 10)]
 			];
@@ -166,17 +211,21 @@ namespace LyudDevTabs
 				return Q ? Q->FindProgress(Quest) : nullptr;
 			};
 			TSharedRef<SVerticalBox> One = SNew(SVerticalBox)
-				.Visibility_Lambda([Filter, Title, Quest]() { return Matches(*Filter, Title, Quest) ? EVisibility::Visible : EVisibility::Collapsed; });
+				.Visibility_Lambda([Filter, Title, Quest, Match = MakeShared<FRowMatch>()]() { return Match->Get(*Filter, Title, Quest) ? EVisibility::Visible : EVisibility::Collapsed; });
 			One->AddSlot().AutoHeight().Padding(0, 8, 0, 2)
 			[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-				[SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Heading).Text_Lambda([Title, Quest, Progress]()
+				[SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Heading).Text_Lambda([Title, Quest, Progress, Line = MakeShared<FRowLine>()]()
 					{
 						const FLyudQuestProgress* P = Progress();
-						const TCHAR* State = !P || P->State == ELyudQuestState::Inactive ? TEXT("ui.dev.quest.inactive")
-							: P->State == ELyudQuestState::Done ? TEXT("ui.dev.quest.done") : TEXT("ui.dev.quest.active");
-						return FText::FromString(FString::Printf(TEXT("%s (%s) · %s"), *Title, *Quest.ToString(), *LyudText::Get(State).ToString()));
+						const ELyudQuestState Now = P ? P->State : ELyudQuestState::Inactive;
+						return Line->Get((uint64)Now, [&Title, Quest, Now]
+						{
+							const TCHAR* State = Now == ELyudQuestState::Inactive ? TEXT("ui.dev.quest.inactive")
+								: Now == ELyudQuestState::Done ? TEXT("ui.dev.quest.done") : TEXT("ui.dev.quest.active");
+							return FText::FromString(FString::Printf(TEXT("%s (%s) · %s"), *Title, *Quest.ToString(), *LyudText::Get(State).ToString()));
+						});
 					})]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)[Button(LyudText::Get(TEXT("ui.dev.quest.play")), [Tool, Quest]()
 					{
@@ -201,7 +250,7 @@ namespace LyudDevTabs
 			// the current stage's objectives: a click fires the real event for it
 			for (int32 O = 0; O < MaxObjectives; ++O)
 			{
-				auto Objective = [Tool, Quest, O]() -> FText
+				auto MakeObjective = [Tool, Quest, O]() -> FText
 				{
 					const ULyudQuests* Q = ULyudQuests::Get(WorldOf(Tool));
 					const TArray<TPair<const FLyudQuestObjective*, int32>> Objs = Q ? Q->CurrentObjectives(Quest) : TArray<TPair<const FLyudQuestObjective*, int32>>();
@@ -212,6 +261,14 @@ namespace LyudDevTabs
 					const FLyudQuestObjective& Obj = *Objs[O].Key;
 					return FText::FromString(FString::Printf(TEXT("✓ %s  [%s %s]"), *ULyudQuests::ObjectiveText(Quest, Obj, Objs[O].Value).ToString(),
 						*Obj.Event.ToString(), *Obj.Target));
+				};
+				// asked twice a frame (the row's visibility and its words): made again only when the stage or the count moves
+				auto Objective = [Progress, O, MakeObjective, Line = MakeShared<FRowLine>()]() -> FText
+				{
+					const FLyudQuestProgress* P = Progress();
+					const uint64 Key = P && P->State == ELyudQuestState::Active
+						? ((uint64)(uint32)(P->Stage + 1) << 32) | (uint32)((P->Counts.IsValidIndex(O) ? P->Counts[O] : 0) + 1) : 0;
+					return Line->Get(Key, MakeObjective);
 				};
 				One->AddSlot().AutoHeight().Padding(12, 2, 0, 0)
 				[
@@ -312,12 +369,16 @@ namespace LyudDevTabs
 		auto Run = [Tool](const FString& Cmd) { if (UWorld* W = WorldOf(Tool)) GEngine->Exec(W, *Cmd); };
 		// the festival on now
 		Box->AddSlot().AutoHeight().Padding(0, 2)
-		[SNew(STextBlock).Font(Font(11)).ColorAndOpacity(FLinearColor::White).Text_Lambda([Tool]()
+		[SNew(STextBlock).Font(Font(11)).ColorAndOpacity(FLinearColor::White).Text_Lambda([Tool, Line = MakeShared<FRowLine>()]()
 			{
 				const ULyudFestivalSubsystem* F = ULyudFestivalSubsystem::Get(WorldOf(Tool));
 				const FName Now = F ? F->ActiveFestival() : NAME_None;
-				return Now.IsNone() ? LyudText::Get(TEXT("ui.dev.town.no_festival"))
-					: LyudText::Get(TEXT("ui.dev.town.festival_now"), { FStringFormatArg(ULyudFestivalSubsystem::FestivalName(Now).ToString()), FStringFormatArg(F->ActivePhase().ToString()) });
+				const FName Phase = F ? F->ActivePhase() : NAME_None;
+				return Line->Get(((uint64)GetTypeHash(Now) << 32) | GetTypeHash(Phase), [Now, Phase]
+				{
+					return Now.IsNone() ? LyudText::Get(TEXT("ui.dev.town.no_festival"))
+						: LyudText::Get(TEXT("ui.dev.town.festival_now"), { FStringFormatArg(ULyudFestivalSubsystem::FestivalName(Now).ToString()), FStringFormatArg(Phase.ToString()) });
+				});
 			})];
 		Box->AddSlot().AutoHeight().Padding(0, 2)[Small(LyudText::Get(TEXT("ui.dev.town.festivals_hint")))];
 		Box->AddSlot().AutoHeight().Padding(0, 6, 0, 2)[GroupTitle(LyudText::Get(TEXT("ui.dev.town.festivals")))];
@@ -410,8 +471,11 @@ namespace LyudDevTabs
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-			[SNew(STextBlock).Font(Font(12)).ColorAndOpacity(FLinearColor::White).Text_Lambda([Inv]()
-				{ return LyudText::Get(TEXT("ui.dev.rubles"), { FStringFormatArg(Inv() ? Inv()->Rubles : 0) }); })]
+			[SNew(STextBlock).Font(Font(12)).ColorAndOpacity(FLinearColor::White).Text_Lambda([Inv, Line = MakeShared<FRowLine>()]()
+				{
+					const int32 Sum = Inv() ? Inv()->Rubles : 0;
+					return Line->Get((uint64)(uint32)Sum, [Sum] { return LyudText::Get(TEXT("ui.dev.rubles"), { FStringFormatArg(Sum) }); });
+				})]
 			+ SHorizontalBox::Slot().AutoWidth()[Button(FText::FromString(TEXT("+100")), [Inv]() { if (Inv()) Inv()->Earn(100); })]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(4, 0, 0, 0)[Button(FText::FromString(TEXT("+1000")), [Inv]() { if (Inv()) Inv()->Earn(1000); })]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(4, 0, 0, 0)[Button(LyudText::Get(TEXT("ui.dev.rubles_zero")), [Inv]() { if (Inv()) Inv()->Spend(Inv()->Rubles); })]
@@ -433,17 +497,19 @@ namespace LyudDevTabs
 			const FString Name = ULyudInventory::ItemName(Id).ToString();
 			const bool bWearable = Def.Slot != ELyudEquipSlot::None;
 			TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox)
-				.Visibility_Lambda([Tool, Filter, Name, Id, Inv]()
+				.Visibility_Lambda([Tool, Filter, Name, Id, Inv, Match = MakeShared<FRowMatch>()]()
 				{
 					const bool bHeldOnly = Tool.IsValid() && Tool->bPocketHeldOnly;
-					return Matches(*Filter, Name, Id) && (!bHeldOnly || (Inv() && Inv()->Count(Id) > 0)) ? EVisibility::Visible : EVisibility::Collapsed;
+					return Match->Get(*Filter, Name, Id) && (!bHeldOnly || (Inv() && Inv()->Count(Id) > 0)) ? EVisibility::Visible : EVisibility::Collapsed;
 				})
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-				[SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FLinearColor::White).ToolTipText(FText::FromName(Id)).Text_Lambda([Name, Id, Inv]()
+				[SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FLinearColor::White).ToolTipText(FText::FromName(Id)).Text_Lambda([Name, Id, Inv, Line = MakeShared<FRowLine>()]()
 					{
+						// every item's row asks every frame the pocket tab is up: printed only when the count or the wearing changes
 						const int32 N = Inv() ? Inv()->Count(Id) : 0;
 						const bool bWorn = Inv() && (Inv()->IsWorn(Id) || Inv()->EquippedItem() == Id);
-						return FText::FromString(FString::Printf(TEXT("%s  ×%d%s"), *Name, N, bWorn ? TEXT("  ●") : TEXT("")));
+						return Line->Get(((uint64)(uint32)N << 1) | (bWorn ? 1u : 0u),
+							[&Name, N, bWorn] { return FText::FromString(FString::Printf(TEXT("%s  ×%d%s"), *Name, N, bWorn ? TEXT("  ●") : TEXT(""))); });
 					})]
 				+ SHorizontalBox::Slot().AutoWidth()[Button(FText::FromString(TEXT("+1")), [Inv, Id]() { if (Inv()) Inv()->Add(Id, 1); }, nullptr, 9)]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(3, 0, 0, 0)[Button(FText::FromString(TEXT("+10")), [Inv, Id]() { if (Inv()) Inv()->Add(Id, 10); }, nullptr, 9)]
@@ -490,7 +556,7 @@ namespace LyudDevTabs
 			Box->AddSlot().AutoHeight().Padding(0, 1)
 			[
 				SNew(SHorizontalBox)
-				.Visibility_Lambda([Filter, Name, SpeciesId]() { return Matches(*Filter, Name, SpeciesId) ? EVisibility::Visible : EVisibility::Collapsed; })
+				.Visibility_Lambda([Filter, Name, SpeciesId, Match = MakeShared<FRowMatch>()]() { return Match->Get(*Filter, Name, SpeciesId) ? EVisibility::Visible : EVisibility::Collapsed; })
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 				[SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FLinearColor::White).Text(FText::FromString(Name + TEXT("  ·  ") + S.Latin))]
 				+ SHorizontalBox::Slot().AutoWidth()[Button(LyudText::Get(TEXT("ui.dev.birds.become")), [Run, Id]() { Run(TEXT("Bird.Become ") + Id); }, nullptr, 9)]

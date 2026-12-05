@@ -98,6 +98,8 @@ private:
 	UStaticMeshComponent* AddPart(UStaticMesh* Mesh, USceneComponent* Parent, FName Name);
 
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Flight;   // wings and tail, posed per frame
+	/** The flight feathers' transforms, refilled by ApplyPose every frame: kept so the pose does not allocate a new array each time. */
+	TArray<FTransform> PoseScratch;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Contour;  // body feathers, fixed
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Shell;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Beak;
@@ -105,6 +107,11 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInterface> FeatherMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInterface> BodyMaterial;
 	UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> FeatherMID;
+	/** What SetShown and SetSkyFill last applied: the pawn asks every frame, and the same answer again walked every part
+	 *  (two arrays of children gathered, a tag name made per head part) and set the feathers' material parameter anew.
+	 *  -1: nothing applied yet (Build starts over). */
+	int8 ShownState = -1;
+	float SkyFillShown = -1.f;
 
 	TArray<FFeather> Feathers;
 	BirdLook::EWing Wing = BirdLook::EWing::Round;

@@ -138,6 +138,11 @@ private:
 		FVector At = FVector::ZeroVector;
 		FVector Buoy = FVector::ZeroVector;
 		bool bPlaced = false;
+		/** The bed under the buoy (a long complex multi-trace, the same every frame): found once, looked for again
+		 *  at most once a second while it is not. */
+		float BuoyGroundZ = 0.f;
+		bool bBuoyGround = false;
+		float BuoyGroundRetry = 0.f;
 	};
 
 	void SlowTick(AHeroCharacter& Hero, ALyudSea& Sea, float Dt);

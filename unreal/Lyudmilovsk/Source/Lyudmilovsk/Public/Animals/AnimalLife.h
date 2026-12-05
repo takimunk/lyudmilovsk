@@ -249,5 +249,10 @@ private:
 	UPROPERTY(Transient) TMap<int32, TObjectPtr<AAnimalActor>> Bodies;
 	UPROPERTY(Transient) TArray<TObjectPtr<AAnimalActor>> Spare;
 
-	void Drive(AAnimalActor* Body, const LyudAnimals::FWorld& World, int32 Id);
+	/** Past 50 m a body is driven every third frame (Draw): the time each animal's body is owed since it was last
+	 *  driven, by the animal's id, and the frame count that spreads them over the three frames. */
+	TArray<float> DriveOwed;
+	uint32 DrawFrame = 0;
+
+	void Drive(AAnimalActor* Body, const LyudAnimals::FWorld& World, int32 Id, float Dt);
 };

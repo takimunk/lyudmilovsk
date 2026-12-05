@@ -95,6 +95,8 @@ private:
 	struct FRemark
 	{
 		FName Id;
+		/** remark.<id>: the quests' flag once it is said (made at load, not from text every frame). */
+		FName Flag;
 		FString Person;
 		FName Quest;
 		TArray<FName> Stages;

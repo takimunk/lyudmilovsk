@@ -94,6 +94,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Transport") TArray<FLyudTransitStation> GetStations() const;
 	UFUNCTION(BlueprintCallable, Category = "Transport") TArray<FLyudTransitLine> GetLines() const;
 	UFUNCTION(BlueprintCallable, Category = "Transport") TArray<FLyudTransitCabin> GetCabins() const;
+	/** Where the cabins out on the lines are (map metres), into Out (reset): the map's dots, without GetCabins' names and states. */
+	void CabinMapDots(TArray<FVector2D>& Out) const;
 	UFUNCTION(BlueprintPure, Category = "Transport") int32 FindStation(FName Id) const;
 	UFUNCTION(BlueprintCallable, Category = "Transport") FText StationName(int32 Station) const;
 

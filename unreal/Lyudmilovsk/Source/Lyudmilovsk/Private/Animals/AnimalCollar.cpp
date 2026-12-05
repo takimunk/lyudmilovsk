@@ -123,8 +123,8 @@ void UAnimalCollarComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 		JingleCooldown = 1.f;           // it settles quietly
 
 	}
-	// not on screen, or a hitch (a long frame can't be integrated sensibly): keep it hanging with the neck
-	if (!Body->WasRecentlyRendered(0.25f) || DeltaTime > 0.1f)
+	// not on screen, far off, or a hitch (a long frame can't be integrated sensibly): keep it hanging with the neck
+	if (bFar || !Body->WasRecentlyRendered(0.25f) || DeltaTime > 0.1f)
 	{
 		Com = NewPivot - FVector(0, 0, Length);
 		Pivot = NewPivot;
@@ -144,8 +144,8 @@ void UAnimalCollarComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 	const FVector Up = (Pivot - Com).GetSafeNormal(1e-4f, FVector::UpVector);
 	FVector Face = Out - Up * FVector::DotProduct(Out, Up);
 	Face = Face.GetSafeNormal(1e-4f, FVector::ForwardVector);
-	Tag->SetWorldLocationAndRotation(Pivot, FRotationMatrix::MakeFromZX(Up, Face).Rotator());
-	Tag->SetWorldScale3D(FVector(Scale));
+	// (place, turn and scale in one move: two calls updated the tag's transform and its render state twice a frame)
+	Tag->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZX(Up, Face).Rotator(), Pivot, FVector(Scale)));
 	SwingDeg = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(Up, FVector::UpVector), -1.f, 1.f)));
 }
 

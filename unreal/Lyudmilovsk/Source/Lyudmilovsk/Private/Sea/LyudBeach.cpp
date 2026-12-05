@@ -665,13 +665,18 @@ void ULyudBeach::Tick(float DeltaTime)
 		const FVector Eye = Hero->GetActorLocation();
 		for (int32 I = 0; I < Posts.Num() && I * 2 + 1 < BuoyMeshes.Num(); ++I)
 		{
-			if (Posts[I].bPlaced && FVector::DistSquared2D(Eye, Posts[I].Buoy) < FMath::Square(25000.f) && BuoyMeshes[I * 2])
+			FPost& Post = Posts[I];
+			if (Post.bPlaced && FVector::DistSquared2D(Eye, Post.Buoy) < FMath::Square(25000.f) && BuoyMeshes[I * 2])
 			{
-				bool bOk = false;
-				const float Ground = Sea->GroundZ(Posts[I].Buoy.X, Posts[I].Buoy.Y, bOk);
-				const float Z = FMath::Max(Sea->SurfaceZ(Posts[I].Buoy), bOk ? Ground + 25.f : -1.e9f);
-				BuoyMeshes[I * 2]->SetWorldLocation(FVector(Posts[I].Buoy.X, Posts[I].Buoy.Y, Z));
-				BuoyMeshes[I * 2 + 1]->SetWorldLocation(FVector(Posts[I].Buoy.X, Posts[I].Buoy.Y, Z + 45.f));
+				// the bed does not move: one trace for it, not one a frame
+				if (!Post.bBuoyGround && (Post.BuoyGroundRetry -= DeltaTime) <= 0.f)
+				{
+					Post.BuoyGroundRetry = 1.f;
+					Post.BuoyGroundZ = Sea->GroundZ(Post.Buoy.X, Post.Buoy.Y, Post.bBuoyGround);
+				}
+				const float Z = FMath::Max(Sea->SurfaceZ(Post.Buoy), Post.bBuoyGround ? Post.BuoyGroundZ + 25.f : -1.e9f);
+				BuoyMeshes[I * 2]->SetWorldLocation(FVector(Post.Buoy.X, Post.Buoy.Y, Z));
+				BuoyMeshes[I * 2 + 1]->SetWorldLocation(FVector(Post.Buoy.X, Post.Buoy.Y, Z + 45.f));
 			}
 		}
 	}

@@ -269,9 +269,8 @@ void ALyudFumarole::StopLoop()
 {
 	if (Loop)
 	{
-		// AttachLoop spawns it with bAutoDestroy off: on, or the faded component stays behind
-		Loop->bAutoDestroy = true;
-		Loop->FadeOut(1.5f, 0.f);
+		// faded and destroyed, or destroyed at once if it is not playing (a FadeOut that never runs left it behind)
+		ULyudSoundscapeSubsystem::ReleaseLoop(Loop, 1.5f);
 		Loop = nullptr;
 	}
 }

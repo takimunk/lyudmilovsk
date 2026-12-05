@@ -54,14 +54,19 @@ static TAutoConsoleVariable<float> CVarPlantShapeBudget(TEXT("lyud.Plants.ShapeB
 
 namespace
 {
-	/** The fruit skin's noise and dots are the same for every tree: painted once, kept alive by each plant's own UPROPERTY. */
+	/**
+	 * The fruit skin's noise and dots are the same for every tree: painted once in the transient package and rooted (a
+	 * 128 px texture), not built inside the first plant that asked and lost with it, then painted again by the next one.
+	 */
 	TWeakObjectPtr<UTexture2D> GFruitDetail;
 
 	/**
 	 * A tree's leaf cluster, single falling leaf, fruit, blossom cluster and blossom atlas depend on its species only (none
 	 * takes the seed): every plant built its own before, the town's 98 street maples 98 identical copies of each. Built
-	 * once per species in the transient package (no plant's lifetime pins it) and shared; each plant's own UPROPERTY keeps
-	 * it alive, and the entry goes stale with the last of them and is built again.
+	 * once per species in the transient package (no plant's lifetime pins it) and shared. Rooted for the whole game: they are
+	 * small (a few hundred triangles, a 256 px atlas, one set per species of the library), and when only the plants kept them
+	 * alive, the last live tree of a species going (a forest's live trees come and go with the camera) let the garbage
+	 * collector take them and the next one built them again, every time the route passed that way.
 	 */
 	TMap<FName, TWeakObjectPtr<UStaticMesh>> GLeafClusters;
 	TMap<FName, TWeakObjectPtr<UStaticMesh>> GSingleLeaves;
@@ -77,6 +82,10 @@ namespace
 			return Found;
 		}
 		T* Made = Build(GetTransientPackage());
+		if (Made)
+		{
+			Made->AddToRoot();
+		}
 		Cache.Add(Species, Made);
 		return Made;
 	}
@@ -468,7 +477,11 @@ void AProceduralPlant::EnsureMeshes()
 			FruitDetail = GFruitDetail.Get();
 			if (!FruitDetail)
 			{
-				FruitDetail = PlantMeshes::BuildFruitDetail(this);
+				FruitDetail = PlantMeshes::BuildFruitDetail(GetTransientPackage());
+				if (FruitDetail)
+				{
+					FruitDetail->AddToRoot();
+				}
 				GFruitDetail = FruitDetail.Get();
 			}
 		}
@@ -746,6 +759,15 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 		LastBloom = 0;
 		if (Far->Version != FarVersion || FarTree->GetStaticMesh() != Far->Mesh)
 		{
+			// the kind drawn till now (another age or FirstLod) may have no other user: the cache lets it go soon unless asked
+			UStaticMesh* Before = FarTree->GetStaticMesh();
+			if (Before && Before != Far->Mesh)
+			{
+				if (UTreeBakeCache* Cache = GetWorld() ? GetWorld()->GetSubsystem<UTreeBakeCache>() : nullptr)
+				{
+					Cache->NoLongerDrawn(Before);
+				}
+			}
 			FarTree->SetStaticMesh(Far->Mesh);
 			FarTree->SetMaterial(0, Far->Wood);
 			FarTree->SetMaterial(1, Far->Leaf);
@@ -1053,9 +1075,11 @@ void AProceduralPlant::TickFallingLeaves(float DeltaSeconds)
 		return;
 	}
 	bLandedChanged = false;
-	TArray<FTransform> Air[FPlantSeason::NumBuckets];
+	// members, emptied (not freed) every frame while leaves fall: the lists were allocated anew each frame of a leaf fall
+	TArray<FTransform>* Air = AirScratch;
 	for (int32 K = 0; K < FPlantSeason::NumBuckets; K++)
 	{
+		Air[K].Reset();
 		Air[K].Reserve(Falling.Num() + Landed[K].Num() + 32);
 	}
 	for (int32 I = Falling.Num() - 1; I >= 0; I--)
@@ -1102,6 +1126,14 @@ void AProceduralPlant::TickFallingLeaves(float DeltaSeconds)
 		else
 		{
 			SetInstances(ISM, Air[K]);
+		}
+	}
+	if (Falling.IsEmpty() && PendingDrops.IsEmpty())
+	{
+		// the fall is over: the memory goes back rather than stay with each of the town's trees until the next one
+		for (int32 K = 0; K < FPlantSeason::NumBuckets; K++)
+		{
+			Air[K].Empty();
 		}
 	}
 }
@@ -1390,10 +1422,64 @@ void AProceduralPlant::UpdateTickRate()
 	}
 	// a herb pinned by a garden (SetGrowth) has nothing to do in its tick: seldom
 	const bool bPinnedHerb = PinnedGrowth >= 0.f && DevAge < 0.f && DevDay < 0.f && IsHerb();
-	const float Want = bPinnedHerb ? FMath::Max(UpdateInterval, 5.f) : (bEveryFrame ? 0.f : UpdateInterval);
+	float Want = bPinnedHerb ? FMath::Max(UpdateInterval, 5.f) : (bEveryFrame ? 0.f : UpdateInterval);
+	if (!bEveryFrame && !bPinnedHerb)
+	{
+		Want = FMath::Max(Want, IdleTickInterval());
+	}
 	if (PrimaryActorTick.TickInterval != Want)
 	{
 		PrimaryActorTick.UpdateTickIntervalAndCoolDown(Want);
+	}
+}
+
+float AProceduralPlant::IdleTickInterval() const
+{
+	// a time-lapse or a developer's date moves it on visibly from tick to tick: it keeps UpdateInterval
+	if ((bDemoGrowth && GetAge() < DemoTargetAge) || DemoDaysPerSecond != 0.f || DevAge >= 0.f || DevDay >= 0.f || bLitterDirty)
+	{
+		return 0.f;
+	}
+	// hidden (the town's plants while the town is not shown): nothing of it is seen, and SetActorHiddenInGame wakes it when it shows
+	if (IsHidden())
+	{
+		return 5.f;
+	}
+	const UWorld* World = GetWorld();
+	const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	if (!PC || !PC->PlayerCameraManager)
+	{
+		return 0.f;
+	}
+	const double Dist = FVector::Dist(PC->PlayerCameraManager->GetCameraLocation(), GetActorLocation());
+	if (IsHerb())
+	{
+		// a herb changes by the day (its mesh is rebuilt only when its state does): from 30 m on a check every 2 s is as good
+		return Dist > 3000.0 ? 2.f : 0.f;
+	}
+	if (!bShownSummary)
+	{
+		// drawn in full, or far and still waiting for its bake (taken over at the first tick it is ready): every UpdateInterval
+		return 0.f;
+	}
+	// drawn as its bake: a far tree's only change is the slow calendar, until the camera comes within SummaryDistance. It
+	// looks again before a camera at 30 m/s could have crossed the gap, at most every 2 s. The town's ~450 plants each
+	// ticked five times a second for that, nearly all of them far away.
+	if (bForceSummary || GetSpecies().bPreferBake)
+	{
+		return 2.f;
+	}
+	return FMath::Clamp((float)((Dist - SummaryDistance) / 3000.0), 0.f, 2.f);
+}
+
+void AProceduralPlant::SetActorHiddenInGame(bool bNewHidden)
+{
+	const bool bWasHidden = IsHidden();
+	Super::SetActorHiddenInGame(bNewHidden);
+	if (bWasHidden && !bNewHidden)
+	{
+		// shown again: back to its usual rate now, not after the rest of a hidden plant's long interval
+		UpdateTickRate();
 	}
 }
 
