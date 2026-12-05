@@ -142,6 +142,8 @@ private:
 	TWeakObjectPtr<AActor> Sky;
 	double LastS = 0.0;
 	bool bWasVisible = true;
+	/** The cars were put on the line once (Place skips a car whose S has not moved since only after that). */
+	bool bCarsPlaced = false;
 	// Place's per-frame scratch (Reset, not reallocated): the cars' transforms before the move, the wheels for the wake
 	TArray<FTransform> OldCars;
 	TArray<FVector> WakeWheels;

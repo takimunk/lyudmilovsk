@@ -418,7 +418,14 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 	for (int32 C = 0; C < Cars.Num(); C++)
 	{
 		const double Off = (double(Cars.Num() - 1) * 0.5 - C) * (CarLength + CarGap);
+		const double WasS = Cars[C].S;
 		Cars[C].S = Info.S + Off;
+		if (bShow && bCarsPlaced && !bJustShown && Cars[C].S == WasS)
+		{
+			// standing (a halt's dwell, laid up): already there, no two line lookups and ~35 child transforms a car
+			Old.Add(Cars[C].Root->GetComponentTransform());
+			continue;
+		}
 		if (bShow)
 		{
 			const FTransform T = CarFrame(Cars[C].S);
@@ -427,6 +434,7 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 			Cars[C].Root->SetWorldTransform(T, false, nullptr, bJustShown ? ETeleportType::TeleportPhysics : ETeleportType::None);
 		}
 	}
+	bCarsPlaced |= bShow;
 	if (!bShow)
 	{
 		// gone into the tunnel or the haze: its loops stop with it (they kept playing from the tunnel's end, under the
