@@ -112,6 +112,9 @@ and in.
 - `ULyudInventory::Equipped` (saved): the item in the hand; `ELyudItemKind::Feed` items offer "Взять в руку".
 - `UHeroReachComponent::SetHold` / `ClearHold`: a pose the right hand keeps while walking and looking (nothing is locked),
   placed from the eyes in the look's frame; reaches (Take, Drink) run over it and it comes back after.
+- `AHeroCharacter::IsHandTaken`: riding or leading a bike, on a ladder, swimming. Those arm poses are applied after the
+  hold, so whatever keeps a hold hides its things meanwhile (the feed bag and the seeds, the rod, the thing in the hand)
+  or puts them away (the kite), and no new reach starts (`Pick`/`Take`/`Drink`/`Eat` return false).
 - `HandReach::ApplyCrouch`: the crouch on any locomotion pose, hips down and back, back leaning, legs bent by two-bone IK
   so each foot stays where the clip puts it; the capsule is the engine's crouch (`AHeroCharacter::CrouchHalfHeight`).
 - `ABirdFeedBag`, `ASeedHandful`: the bag and the heap on the palm (engine shapes, no assets; every feed looks like the seeds for now).

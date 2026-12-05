@@ -69,7 +69,10 @@ paid when taken from the mooring), the hero sits on the middle thwart facing the
 seat's `SeatMove` / `SeatLeave` hooks); W/S row (2.2 m/s at most), A/D turn (one oar pulls), the hull rides the waves (the sea's
 surface under its ends and sides). It goes only over 70 cm of water and within 600 m of the mooring, its hull's box swept along each move and turn (the pier's piles stop it), and never sinks under the bed (at low water it sits on the sand). Where it lies, the hire and the hero in it are saved (`ULyudFishingState` BoatPos / BoatPaidDay / bBoatAboard); a boat left elsewhere is back at the pier the next day. Space gets out at the pier
 (onto the deck, the boat tied up again) or where the water is under 1.1 m deep; out at sea it says to row back. The rod works
-from it; its catches are written "from the boat". Console: `lyud.Fish.Boat [board|leave|home]`.
+from it; its catches are written "from the boat". The rower's hands are on the looms (`UHeroAnimInstance::Seat`, filled by
+`ALyudRowBoat::HandsOnOars` every frame through last frame's hull, as the hero is placed after the boat moves); the right
+hand leaves its oar while it holds anything (the rod, a bottle, food, the diary), the left while it holds a stunt kite's
+handle. Console: `lyud.Fish.Boat [board|leave|home]`.
 
 ## Time of day, weather, hunger
 
