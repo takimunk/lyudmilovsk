@@ -1001,6 +1001,7 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 			Announce(RidingCabin, ViewWhat, -1);
 		}
 	}
+	WarmNextAnnouncement();
 	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
 	for (int32 I = 0; I < Cabins.Num() && I < SimNum(Net->Cabins); I++)
 	{
@@ -1266,6 +1267,12 @@ void ULyudTransportSubsystem::HandleEvents()
 				if (Next >= 0)
 				{
 					Announce(E.Cabin, FName(*FString::Printf(TEXT("next_%s"), *Key(Net->Stations[Next].Id))), Next);
+					// Announce let go of that line once playing; another warmed for a stop it didn't leave for is let go too
+					if (WarmedNext >= 0 && WarmedNext != Next && SimValid(Net->Stations, WarmedNext))
+					{
+						LyudText::CoolVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *Key(Net->Stations[WarmedNext].Id)));
+					}
+					WarmedNext = -1;
 					if (SimValid(Net->Stations, E.Station))
 					{
 						ViewWhat = FName(*FString::Printf(TEXT("view_%s_%s"), *Key(Net->Stations[E.Station].Id), *Key(Net->Stations[Next].Id)));
@@ -1300,6 +1307,53 @@ void ULyudTransportSubsystem::HandleEvents()
 		{
 			Net->ReleaseRider(E.Rider);
 		}
+	}
+}
+
+void ULyudTransportSubsystem::WarmNextAnnouncement()
+{
+	// "Next: <station>" is said the moment the player's cabin departs: LoadVoice read it synchronously right then, a
+	// hitch as the cabin pulled out. While it stands, the stop it will leave for (the nearest target ahead other than
+	// the one it stands at, what NextStation answers once it has left) is loaded in the background; a stop that changes
+	// (a rider got in for a nearer one) lets go of the old one.
+	int32 Want = -1;
+	if (RidingCabin >= 0 && SimValid(Net->Cabins, RidingCabin) && Net->Cabins[RidingCabin].State != LT::ECabinState::Moving)
+	{
+		const LT::FCabin& C = Net->Cabins[RidingCabin];
+		const LT::FLine& L = Net->Lines[C.Line];
+		int32 Best = -1;
+		float BestD = 1e30f;
+		for (const int T : C.Targets)
+		{
+			if (T == C.AtStop)
+			{
+				continue;
+			}
+			const float D = L.Ahead(C.S, L.Stops[T].S);
+			if (D < BestD)
+			{
+				BestD = D;
+				Best = T;
+			}
+		}
+		if (Best < 0 && C.bToDepot)
+		{
+			Best = L.DepotStop;
+		}
+		Want = Best >= 0 ? L.Stops[Best].Station : -1;
+	}
+	if (Want == WarmedNext || (Want < 0 && RidingCabin >= 0))
+	{
+		return;     // the same stop, or moving (its line was said at the departure) / nowhere to go aboard
+	}
+	if (WarmedNext >= 0 && SimValid(Net->Stations, WarmedNext))
+	{
+		LyudText::CoolVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *Key(Net->Stations[WarmedNext].Id)));
+	}
+	WarmedNext = Want;
+	if (Want >= 0 && SimValid(Net->Stations, Want))
+	{
+		LyudText::WarmVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *Key(Net->Stations[Want].Id)));
 	}
 }
 
