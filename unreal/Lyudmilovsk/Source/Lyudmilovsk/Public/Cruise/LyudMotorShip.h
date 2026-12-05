@@ -59,6 +59,9 @@ private:
 	float SwingYaw = 0.f;
 	bool bSwingSet = false;
 	float LampGlow = -1.f;
+	/** The lamps' scale last set, and the LampGlow it was set under (a lamp lit since gets it at once). */
+	float LampScaleSet = -1.f;
+	float LampScaleGlow = -2.f;
 	/** The ride on the sea (heave cm, pitch deg, roll deg): where it eases to (read at 5 Hz) and where it is. */
 	FVector RideTo = FVector::ZeroVector;
 	FVector RideNow = FVector::ZeroVector;
