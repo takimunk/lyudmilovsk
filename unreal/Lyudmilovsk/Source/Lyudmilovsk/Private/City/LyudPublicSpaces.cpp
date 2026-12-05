@@ -15,6 +15,8 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Plants/GameCalendar.h"
+#include "Plants/PlantModel.h"
+#include "Plants/PlantSpecies.h"
 #include "Plants/ProceduralForest.h"
 #include "Plants/ProceduralPlant.h"
 #include "Serialization/JsonReader.h"
@@ -595,11 +597,26 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 				F->bSnapToGround = false;
 				F->Mix.Reset();
 				F->Variants = 3;
+				// every tree of the plan has an age of its own (a street's maples 18-40 years, to a tenth): 129 baked kinds for
+				// 138 trees, ~27 MB each for a grown maple (memreport 2026-12-04: 2.5 GB in the maples alone). The bake is
+				// taken at the nearest five years and the tree scaled to its own height, so the street keeps its mixed
+				// heights from ~30 kinds; the crown's shape differs from its true age's by a few percent at most
 				for (const TSharedPtr<FJsonValue>& V : *Ts)
 				{
 					const TSharedPtr<FJsonObject> T = V->AsObject();
-					F->AddTree(FName(*T->GetStringField(TEXT("species"))), VecField(T, TEXT("at")), T->GetNumberField(TEXT("age")),
-						(int32)T->GetNumberField(TEXT("variant")), T->GetNumberField(TEXT("yaw")), 1.f);
+					const FName Species(*T->GetStringField(TEXT("species")));
+					const float Age = (float)T->GetNumberField(TEXT("age"));
+					float BakeAge = Age, Scale = 1.f;
+					if (const FPlantSpecies* S = PlantSpeciesLibrary::Find(Species))
+					{
+						BakeAge = FMath::Max(5.f, 5.f * FMath::RoundToFloat(Age / 5.f));
+						const float HBake = PlantModel::Height(*S, BakeAge);
+						if (HBake > 0.1f)
+						{
+							Scale = FMath::Clamp(PlantModel::Height(*S, Age) / HBake, 0.7f, 1.3f);
+						}
+					}
+					F->AddTree(Species, VecField(T, TEXT("at")), BakeAge, (int32)T->GetNumberField(TEXT("variant")), T->GetNumberField(TEXT("yaw")), Scale);
 				}
 				F->Tags.Add(TEXT("City"));
 				F->FinishSpawning(FTransform());
