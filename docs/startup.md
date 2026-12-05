@@ -71,10 +71,10 @@ Finding 1 has a design below, not an implementation: no variant was safe to ship
   loaded), `ClockBase`, `bPendingNewGame`, `bTravelling`, `bMainMenuShown`, and weak pointers to registered save objects.
   Everything else (the calendar, every sim, every built thing) is in the world and dies with it.
 - `ULyudGameMenuSubsystem::OnWorldBeginPlay` (`LyudGameMenu.cpp:51`) calls `NotifyWorldBeginPlay`, then opens the main
-  menu once per run (`:90-104`) and pauses the world (`Open`, `:157`). World subsystems run `OnWorldBeginPlay` before the
+  menu once per run (`:90-104`) and pauses the world (`Open`, `:143`). World subsystems run `OnWorldBeginPlay` before the
   actors' `BeginPlay`, in the same frame, so the menu opens after nothing but is shown after everything is built.
 - Continue (`GameMenu/SLyudGameMenu.cpp:185`) and Load (`:671`) call `LoadSlot` (`LyudSave.cpp:187-198`): `Pending = Save`,
-  `OpenLevel(Save->Map)`. In the new world `NotifyWorldBeginPlay` (`:239-269`) sets the clock and the "Calendar" record
+  `OpenLevel(Save->Map)`. In the new world `NotifyWorldBeginPlay` (`:238-269`) sets the clock and the "Calendar" record
   **before** the builders run (so plants, sky, weather, birds are built for the save's date), and `ApplyPending` (`:271`)
   restores the player, the actors by name, the registered objects, and fires `OnAfterLoad` (19 listeners) on the next tick.
 - New game at start-up only closes the menu (`SLyudGameMenu.cpp:196-199`). From the pause menu it is `NewGame`
