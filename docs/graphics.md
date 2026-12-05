@@ -308,7 +308,7 @@ Only Macs have run the game; this is what keeps other machines starting (Default
 
 | platform | shaders cooked | a GPU without the first |
 |---|---|---|
-| Windows | DX12 SM6; D3D11 SM5 | expected: the engine starts D3D11 (not verified: players of other UE5 games with DX12 GPUs that lack SM6, such as some Intel UHD, report the "SM6 shader format not supported" error and no fallback; `-dx11` on the command line always works); SM5 runs without Nanite and virtual shadow maps where the driver lacks 64-bit atomics: the meshes' fallbacks and ordinary shadow maps |
+| Windows | DX12 SM6 and SM5; D3D11 SM5 | DX12 runs SM5 on a GPU without SM6 (SM5 is cooked for D3D12 too since 2026-12-05: players of other UE5 games with DX12 GPUs that lack SM6, such as some Intel UHD, got "SM6 shader format not supported" and no fallback when only SM6 was cooked for DX12; not verified on a PC; `-dx11` on the command line always works); SM5 runs without Nanite and virtual shadow maps where the driver lacks 64-bit atomics: the meshes' fallbacks and ordinary shadow maps |
 | Linux | Vulkan SM6, Vulkan SM5 | Vulkan SM5 (`-sm5` forces it). Until 2026-12-04 SM6 only: no shaders for an older GPU or Mesa, no start |
 | Mac | Metal SM6 | none: a Mac whose GPU lacks Metal SM6 (older Intel Macs) does not start; left so, the game is made for Apple silicon |
 
