@@ -2477,6 +2477,11 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 			// down: the landing's settle first, not a cut from the flare to the standing clip
 			Bird->LandThen(Want);
 		}
+		else if (Bird->GetState() == EBirdState::Takeoff && Want == EBirdState::Fly)
+		{
+			// its life takes off in 0.3-0.65 s, the clip's spring is 0.5 s: it plays out and goes on to Fly by itself (ends
+			// on the first downstroke) instead of being cut in the crouch
+		}
 		else if (Bird->GetState() != Want || Want == EBirdState::Peck || Want == EBirdState::Eat || Want == EBirdState::Preen)
 		{
 			Bird->SetState(Want);
