@@ -8,6 +8,8 @@
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/PackageName.h"
+#include "Sea/LyudSea.h"
+#include "GameFramework/PhysicsVolume.h"
 #include "World/LyudPrefetch.h"
 
 using namespace LyudBirds;
@@ -76,6 +78,10 @@ namespace
 
 	/** How far off a nest is drawn: its size on screen (a tit's box ~35 m, a rook's nest ~150 m, an eagle's 400 m). */
 	float NestRange(const FBreedKind& K) { return FMath::Clamp(K.NestRadius * 2.f * 250.f, 30.f, 400.f); }
+
+	/** A mover set's key (DrawMovers' young out of the nest): the same chick mesh is drawn in a nest by BuildStatic, and one
+	 *  set shared by both was drawn by whichever made it first (a gull colony's downy young or its nest chicks vanished). */
+	FName MoverKey(FName Mesh) { return FName(Mesh, Mesh.GetNumber() + 100000); }
 }
 
 ABirdNestRenderer::ABirdNestRenderer()
@@ -89,7 +95,8 @@ ABirdNestRenderer::~ABirdNestRenderer() = default;
 
 ABirdNestRenderer::FDrawSet* ABirdNestRenderer::SetFor(FName Mesh, bool bMover)
 {
-	if (FDrawSet* S = Sets.Find(Mesh))
+	const FName Key = bMover ? MoverKey(Mesh) : Mesh;
+	if (FDrawSet* S = Sets.Find(Key))
 	{
 		return S;
 	}
@@ -113,7 +120,7 @@ ABirdNestRenderer::FDrawSet* ABirdNestRenderer::SetFor(FName Mesh, bool bMover)
 		Missing.Add(Mesh);
 		return nullptr;
 	}
-	UInstancedStaticMeshComponent* ISM = NewObject<UInstancedStaticMeshComponent>(this, *FString::Printf(TEXT("ISM_%s"), *Mesh.ToString()));
+	UInstancedStaticMeshComponent* ISM = NewObject<UInstancedStaticMeshComponent>(this, *FString::Printf(TEXT("ISM_%s"), *Key.ToString()));
 	ISM->SetupAttachment(RootComponent);
 	ISM->SetMobility(EComponentMobility::Movable);
 	ISM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -126,7 +133,7 @@ ABirdNestRenderer::FDrawSet* ABirdNestRenderer::SetFor(FName Mesh, bool bMover)
 	ISM->SetCastShadow(true);
 	ISM->SetStaticMesh(SM);
 	ISM->RegisterComponent();
-	FDrawSet& S = Sets.Add(Mesh);
+	FDrawSet& S = Sets.Add(Key);
 	S.ISM = ISM;
 	S.bMover = bMover;
 	return &S;
@@ -209,6 +216,12 @@ void ABirdNestRenderer::Place(FWorld& World, int32 NestId)
 	{
 		Q.AddIgnoredActor(Pawn);
 	}
+	// the water's surface is no ground (a beach nest set on it floated at low tide); movers are passed through (TraceStill)
+	if (ALyudSea* Sea = ALyudSea::Get(UW))
+	{
+		Q.AddIgnoredActor(Sea);
+		if (AActor* Vol = Sea->GetWaterVolume()) Q.AddIgnoredActor(Vol);
+	}
 	FHitResult Hit;
 	if (IsTreeSite(Site.Kind))
 	{
@@ -268,7 +281,7 @@ void ABirdNestRenderer::Place(FWorld& World, int32 NestId)
 		{
 			// no trunk to hang the box on (a yard, a young tree): a pole of its own, the box ~3.5 m up
 			FHitResult Ground;
-			if (UW->LineTraceSingleByChannel(Ground, At + FVector(0.0, 0.0, 300.0), At - FVector(0.0, 0.0, 1500.0), ECC_Visibility, Q))
+			if (FBirdPerches::TraceStill(UW, Ground, At + FVector(0.0, 0.0, 300.0), At - FVector(0.0, 0.0, 1500.0), Q))
 			{
 				Nest.Pos = FromUE(Ground.ImpactPoint + FVector(0.0, 0.0, 350.0) + Fwd * 5.0);
 				Nest.bOnPole = true;
@@ -293,7 +306,7 @@ void ABirdNestRenderer::Place(FWorld& World, int32 NestId)
 		for (int32 Side = 0; Side < 2; Side++)
 		{
 			const FVector D = Side ? -Fwd : Fwd;
-			if (UW->LineTraceSingleByChannel(Hit, At + D * 300.0, At - D * 50.0, ECC_Visibility, Q) && Hit.Distance < Best)
+			if (FBirdPerches::TraceStill(UW, Hit, At + D * 300.0, At - D * 50.0, Q) && Hit.Distance < Best)
 			{
 				Best = Hit.Distance;
 				Nest.Pos = FromUE(Hit.ImpactPoint + Hit.ImpactNormal * (K.Nest == ENest::Cavity ? 0.0 : 1.0));
@@ -311,7 +324,7 @@ void ABirdNestRenderer::Place(FWorld& World, int32 NestId)
 		{
 			const float Ang = Pt * PI / 4.f + Ring * 0.3f;
 			const FVector P = At + FVector(FMath::Cos(Ang), FMath::Sin(Ang), 0.0) * (Ring * 150.0);
-			if (UW->LineTraceSingleByChannel(Hit, P + FVector(0.0, 0.0, 300.0), P - FVector(0.0, 0.0, 800.0), ECC_Visibility, Q) && Hit.ImpactNormal.Z > 0.75)
+			if (FBirdPerches::TraceStill(UW, Hit, P + FVector(0.0, 0.0, 300.0), P - FVector(0.0, 0.0, 800.0), Q) && Hit.ImpactNormal.Z > 0.75)
 			{
 				Nest.Pos = FromUE(Hit.ImpactPoint);
 				bFound = true;
@@ -627,7 +640,7 @@ void ABirdNestRenderer::DrawMovers(FWorld& World, const FVector& Camera)
 			}
 			if (SetFor(Mesh, true))
 			{
-				Want.FindOrAdd(Mesh).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw) + KitYaw, 0.f), ToUE(World.RenderPos(B))));
+				Want.FindOrAdd(MoverKey(Mesh)).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw) + KitYaw, 0.f), ToUE(World.RenderPos(B))));
 			}
 			continue;
 		}
@@ -640,7 +653,7 @@ void ABirdNestRenderer::DrawMovers(FWorld& World, const FVector& Camera)
 			{
 				const V3 Fwd(FMath::Cos(B.Yaw), FMath::Sin(B.Yaw), 0.f);
 				const V3 P = World.RenderPos(B) + Fwd * (S.Length * 0.5f) + V3(0.f, 0.f, IsAirborne(B.Act) ? 0.f : S.Length * 0.3f);
-				Want.FindOrAdd(Mesh).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw), 0.f), ToUE(P), FVector(S.Length / 0.2f)));
+				Want.FindOrAdd(MoverKey(Mesh)).Add(FTransform(FRotator(0.f, FMath::RadiansToDegrees(B.Yaw), 0.f), ToUE(P), FVector(S.Length / 0.2f)));
 			}
 		}
 	}

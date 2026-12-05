@@ -192,6 +192,7 @@ namespace LyudFestParts
 		C->SetVisibleInRayTracing(false);
 		C->SetGenerateOverlapEvents(false);
 		C->SetCanEverAffectNavigation(false);
+		C->LightingChannels.bChannel1 = true;      // the outdoor sun (ALyudSky lights channel 1 only)
 		C->SetCachedMaxDrawDistance(DrawDistance);
 		// far off the cloth stands still: the vertex shader's work is for what can be seen moving
 		C->WorldPositionOffsetDisableDistance = 15000;

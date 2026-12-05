@@ -115,6 +115,7 @@ namespace
 		C->bAffectDistanceFieldLighting = false;
 		C->SetVisibleInRayTracing(false);
 		C->SetGenerateOverlapEvents(false);
+		C->LightingChannels.bChannel1 = true;      // the outdoor sun and the shows' own lights (both channel 1 only)
 	}
 
 	UPointLightComponent* MakeLight(AActor* Owner, USceneComponent* Parent, const FLinearColor& Color, float Radius)
@@ -128,6 +129,9 @@ namespace
 		L->SetAttenuationRadius(Radius);
 		L->SetCastShadows(false);
 		L->bAffectsWorld = true;
+		// outdoors only, like the sun (ALyudSky): a shadowless light would shine through the roofs into the rooms
+		L->LightingChannels.bChannel0 = false;
+		L->LightingChannels.bChannel1 = true;
 		L->RegisterComponent();
 		Owner->AddInstanceComponent(L);
 		return L;
@@ -823,12 +827,37 @@ void ULyudFestivalSubsystem::Update()
 		bStayUpSent = People && TrySetStayUp(People, 0, StayUp);
 	}
 
-	// decorations: up / down
+	// decorations: up / down. Taken down out of the player's sight: at DecorTo (midnight mostly) a square of poles, strings
+	// and a stage must not vanish in front of him; kept while on screen, five minutes at most (not after a sleep or a jump)
+	const bool bDecorJump = LastCal > 0.0 && (NowCal < LastCal - 1.0 || NowCal - LastCal > 3.0 * 3600.0);
 	for (auto It = Decor.CreateIterator(); It; ++It)
 	{
-		if (!WantDecor.Contains(It.Key()) || !IsValid(It.Value()))
+		AActor* DecorActor = It.Value();
+		if (!IsValid(DecorActor))
 		{
-			if (IsValid(It.Value())) It.Value()->Destroy();
+			It.RemoveCurrent();
+		}
+		else if (WantDecor.Contains(It.Key()))
+		{
+			if (DecorActor->GetLifeSpan() > 0.f)
+			{
+				DecorActor->SetLifeSpan(0.f);      // wanted again (the clock set back) before it went
+			}
+		}
+		else if (!bDecorJump && DecorActor->WasRecentlyRendered(1.f))
+		{
+			if (DecorActor->GetLifeSpan() <= 0.f)
+			{
+				DecorActor->SetLifeSpan(300.f);
+				if (ALyudFestivalDecor* Leaving = Cast<ALyudFestivalDecor>(DecorActor))
+				{
+					Leaving->SetLights(Night(), false);       // the stage's show is over
+				}
+			}
+		}
+		else
+		{
+			DecorActor->Destroy();
 			It.RemoveCurrent();
 		}
 	}
@@ -859,8 +888,21 @@ void ULyudFestivalSubsystem::Update()
 	bWantStreet = StreetForce < 0 ? bWantStreet : StreetForce > 0;
 	if (!bWantStreet && IsValid(StreetBunting))
 	{
-		StreetBunting->Destroy();
-		StreetBunting = nullptr;
+		// like the venues' decorations: not taken down in front of him (five minutes at most); at once when the
+		// developer's switch says so
+		if (bDecorJump || StreetForce >= 0 || !StreetBunting->WasRecentlyRendered(1.f))
+		{
+			StreetBunting->Destroy();
+			StreetBunting = nullptr;
+		}
+		else if (StreetBunting->GetLifeSpan() <= 0.f)
+		{
+			StreetBunting->SetLifeSpan(300.f);
+		}
+	}
+	else if (bWantStreet && IsValid(StreetBunting) && StreetBunting->GetLifeSpan() > 0.f)
+	{
+		StreetBunting->SetLifeSpan(0.f);
 	}
 	else if (bWantStreet && !IsValid(StreetBunting) && !bBuilt)
 	{
@@ -1540,6 +1582,15 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 			Kind = 0;
 		}
 	}
+	if (Kind == 1)
+	{
+		// a sky lantern goes up from under the open sky only (not inside a café by the beach, up through its ceiling)
+		TActorIterator<ALyudSky> SkyIt(World);
+		if (SkyIt && !SkyIt->IsPlayerOutdoors())
+		{
+			Kind = 0;
+		}
+	}
 	Prompt(Kind);
 	if (Kind == 0)
 	{
@@ -1597,7 +1648,8 @@ FVector ULyudFestivalSubsystem::Ground(const FVector& At) const
 {
 	FHitResult Hit;
 	FCollisionQueryParams Q(TEXT("FestivalGround"), false);
-	if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0.f, 0.f, 3000.f), At - FVector(0.f, 0.f, 8000.f), ECC_WorldStatic, Q))
+	// the world's static ground only: a person or a parked car on the spot must not lift a show onto its roof
+	if (GetWorld()->LineTraceSingleByObjectType(Hit, At + FVector(0.f, 0.f, 3000.f), At - FVector(0.f, 0.f, 8000.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
 	{
 		return Hit.ImpactPoint;
 	}
@@ -2197,7 +2249,8 @@ FVector ALyudFestivalDecor::GroundAt(const FVector& P) const
 {
 	FHitResult Hit;
 	FCollisionQueryParams Q(TEXT("FestivalDecor"), false, this);
-	if (GetWorld()->LineTraceSingleByChannel(Hit, P + FVector(0.f, 0.f, 1500.f), P - FVector(0.f, 0.f, 3000.f), ECC_WorldStatic, Q))
+	// the world's static ground only: somebody standing where a pole goes must not leave it floating at head height
+	if (GetWorld()->LineTraceSingleByObjectType(Hit, P + FVector(0.f, 0.f, 1500.f), P - FVector(0.f, 0.f, 3000.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
 	{
 		return Hit.ImpactPoint;
 	}
@@ -2822,6 +2875,8 @@ void ALyudFestivalDecor::SetLights(float Night, bool bInParty)
 		if (!bParty)
 		{
 			for (UMaterialInstanceDynamic* G : StageGlows) G->SetScalarParameterValue(TEXT("Intensity"), 0.f);
+			// the stage's lamps back to their warm white (the show left them on its last colour)
+			for (int32 I = 0; I < NumStageLights && I < Lights.Num(); I++) Lights[I]->SetLightColor(FLinearColor(1.f, 0.6f, 0.3f));
 			LightLevel = -1.f;
 		}
 	}
@@ -3319,6 +3374,7 @@ void ALyudBonfire::Setup(const FVector& At, bool bEffigy, double InEndsAt)
 		{
 			C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 			C->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+			C->LightingChannels.bChannel1 = true;      // the outdoor sun and the fire's own light
 		}
 		for (int32 I = 0; I < C->GetNumMaterials(); I++) C->SetMaterial(I, M);
 		C->SetupAttachment(RootComponent);
@@ -3548,6 +3604,7 @@ void ALyudFirecrackers::Setup(const FVector& At, const FVector& Facing, double I
 	PC->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	PC->SetCastShadow(false);
 	PC->bAffectDistanceFieldLighting = false;
+	PC->LightingChannels.bChannel1 = true;     // the outdoor sun and the sparks' flash
 	PC->SetupAttachment(RootComponent);
 	PC->RegisterComponent();
 	UStaticMesh* SparkMesh = S.Build(this, TEXT("FirecrackerSpark"), Slots);

@@ -138,6 +138,8 @@ private:
 		int32 Group = INDEX_NONE;
 		int32 Instance = INDEX_NONE;
 		TWeakObjectPtr<AProceduralPlant> Live;
+		/** Fruit picked from its live plant (AProceduralPlant::PickedFruit), handed to the next one swapped in. */
+		TArray<int32> Picked;
 	};
 	/** All the trees of one species, variant and age: one baked mesh, one set of instances. */
 	struct FGroup

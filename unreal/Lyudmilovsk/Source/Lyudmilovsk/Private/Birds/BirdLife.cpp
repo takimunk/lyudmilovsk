@@ -13,6 +13,7 @@
 #include "BirdNest.h"
 #include "Birds/BirdNests.h"
 #include "Sea/LyudSea.h"
+#include "GameFramework/PhysicsVolume.h"
 #include "Birds/BirdActor.h"
 #include "Birds/BirdFeeder.h"
 #include "Birds/BirdPawn.h"
@@ -292,7 +293,8 @@ bool UBirdLifeSubsystem::Start()
 			Q.AddIgnoredActor(Pawn);
 		}
 		const FVector From(X * 100.0, Y * 100.0, 15000.0), To(X * 100.0, Y * 100.0, -6000.0);
-		if (World->LineTraceSingleByChannel(Hit, From, To, ECC_Visibility, Q))
+		// not on a cabin, the train or a boat passing under: it would sit in the air when that has gone
+		if (FBirdPerches::TraceStill(World, Hit, From, To, Q))
 		{
 			Z = (float)Hit.ImpactPoint.Z * 0.01f;
 			return Z > -42.9f;
@@ -663,16 +665,24 @@ void UBirdLifeSubsystem::UpdateClock()
 	S.Hour = DayHour(Now);
 	float Jump = FMath::Abs(S.Hour - Was);
 	Jump = FMath::Min(Jump, 24.f - Jump);
-	const bool bJumped = bClockSeen && Jump > 0.25f;
-	bClockSeen = true;
+	bool bJumped = bClockSeen && Jump > 0.25f;
 	const int32 Day = Now.GetDayOfYear() + Now.GetYear() * 400;
 	if (Day != SunDay)
 	{
+		// a whole day or more skipped at the same hour (or a step back to another date) is a jump too: only the clock
+		// running on past midnight is not
+		if (bClockSeen && SunDay >= 400)
+		{
+			const FDateTime PrevDate = FDateTime(SunDay / 400, 1, 1) + FTimespan::FromDays(SunDay % 400 - 1);
+			const double Days = (FDateTime(Now.GetYear(), Now.GetMonth(), Now.GetDay()) - PrevDate).GetTotalDays();
+			bJumped |= !(FMath::IsNearlyEqual(Days, 1.0, 0.01) && S.Hour < Was);
+		}
 		SunDay = Day;
 		SunTimes(Now, S.Sunrise, S.Sunset);
 		S.DayOfYear = UGameCalendar::DayOfYear(Now);
 		S.Year = Now.GetYear();
 	}
+	bClockSeen = true;
 	if (bJumped)
 	{
 		S.Resettle();
@@ -885,6 +895,42 @@ void UBirdLifeSubsystem::Tick(float DeltaTime)
 	if (Perches)
 	{
 		Perches->ResetBuildBudget(1);      // one tree's branch skeleton a frame at most (a few ms)
+	}
+	// a roof or wall perch checked earlier whose thing has since gone (a festival stall taken down, a prop moved): every
+	// 2 s the sitting birds near the camera look under their feet, and one with nothing there is checked again (Step:
+	// onto what is under it, or off elsewhere) instead of sitting on air for good
+	if (S.Perch && FMath::FloorToInt(GetWorld()->GetTimeSeconds() * 0.5) != FMath::FloorToInt((GetWorld()->GetTimeSeconds() - DeltaTime) * 0.5))
+	{
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdPerchGone), false);
+		if (APawn* Pawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
+		{
+			Q.AddIgnoredActor(Pawn);
+		}
+		if (ALyudSea* SeaActor = Sea.Get())
+		{
+			Q.AddIgnoredActor(SeaActor);
+			if (AActor* Vol = SeaActor->GetWaterVolume()) Q.AddIgnoredActor(Vol);
+		}
+		for (FBird& B : S.Birds)
+		{
+			if (!B.bSpotChecked || B.Tier != 0 || B.bGone || B.Site < 0 || B.Site >= (int)S.Sites.size() || IsAirborne(B.Act) || B.Act == EAct::Claimed
+				|| B.Act == EAct::Eat || B.Act == EAct::Swim || SpeciesTable()[B.Species].bClings)
+			{
+				continue;
+			}
+			const EHabitat Kind = S.Sites[B.Site].Kind;
+			if (IsGroundHabitat(Kind) || Kind == EHabitat::Wire || Kind == EHabitat::Broadleaf || Kind == EHabitat::Conifer || Kind == EHabitat::Garden
+				|| (S.Sites[B.Site].Flags & SiteFeeder))
+			{
+				continue;
+			}
+			const FVector P = ToUE(B.Pos);
+			FHitResult Hit;
+			if (!FBirdPerches::TraceStill(GetWorld(), Hit, P + FVector(0, 0, 30.f), P - FVector(0, 0, 40.f), Q))
+			{
+				B.bSpotChecked = false;
+			}
+		}
 	}
 	// habit events made by a handler during the last dispatch: Step clears the habits' list, so they wait aside and
 	// go out ahead of this step's

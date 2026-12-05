@@ -386,6 +386,8 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 		{
 			if (D2 > Far2 || Above > LiveMaxHeight * 1.5)
 			{
+				// what was picked from it stays picked when the plant is swapped in again (it lay back on the ground before)
+				T.Picked = P->PickedFruit;
 				P->Destroy();
 				T.Live.Reset();
 				LiveCount--;
@@ -414,6 +416,7 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 		for (int32 K = 0; K < LiveTrees.Num() && LiveCount > MaxNow; K++)
 		{
 			FTree& T = Trees[LiveTrees[K].Value];
+			T.Picked = T.Live->PickedFruit;
 			T.Live->Destroy();
 			T.Live.Reset();
 			LiveCount--;
@@ -460,6 +463,7 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 		P->AgeAtStart = T.Age;
 		P->bDemoGrowth = false;
 		P->bSnapToGround = false;
+		P->PickedFruit = T.Picked;
 		UTexture2D *Albedo = nullptr, *Normal = nullptr, *Detail = nullptr;
 		if (Cache && Cache->GetSpeciesTextures(T.Species, Albedo, Normal, Detail))
 		{

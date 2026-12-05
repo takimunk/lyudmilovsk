@@ -17,6 +17,8 @@ AFallenFruit::AFallenFruit()
 	Body->SetLinearDamping(0.6f);
 	Body->SetAngularDamping(1.5f);
 	Body->CanCharacterStepUpOn = ECB_No;
+	// a few cm ball dropping metres from a crown moves farther than its size in a frame: without CCD it could pass through the ground
+	Body->BodyInstance.bUseCCD = true;
 
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	Mesh->SetupAttachment(Body);

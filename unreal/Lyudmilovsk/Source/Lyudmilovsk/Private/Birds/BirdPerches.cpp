@@ -12,6 +12,12 @@
 #include "Plants/ProceduralPlant.h"
 #include "Sea/LyudSea.h"
 #include "Transport/LyudCableway.h"
+#include "Railway/LyudTrain.h"
+#include "Cruise/LyudMotorShip.h"
+#include "Fishing/LyudRowBoat.h"
+#include "Bikes/LyudBike.h"
+#include "Kite/LyudKite.h"
+#include "People/PeopleLife.h"
 
 namespace
 {
@@ -27,6 +33,27 @@ namespace
 		OutT = L2 > 1e-6f ? FMath::Clamp(FVector::DotProduct(P - A, AB) / L2, 0.f, 1.f) : 0.f;
 		return FVector::Dist(P, A + AB * OutT);
 	}
+}
+
+bool FBirdPerches::TraceStill(UWorld* World, FHitResult& Hit, const FVector& From, const FVector& To, FCollisionQueryParams Q)
+{
+	// up to a few movers in the way (a cabin over a roof, a person on it): through them to what stays
+	for (int32 K = 0; K < 4; K++)
+	{
+		if (!World->LineTraceSingleByChannel(Hit, From, To, ECC_Visibility, Q))
+		{
+			return false;
+		}
+		const AActor* A = Hit.GetActor();
+		const bool bMover = A && (A->IsA<APawn>() || A->IsA<ANpcBody>() || A->IsA<ALyudCabin>() || A->IsA<ALyudStationLift>() || A->IsA<ALyudTrain>()
+			|| A->IsA<ALyudMotorShip>() || A->IsA<ALyudRowBoat>() || A->IsA<ALyudBike>() || A->IsA<ALyudKite>());
+		if (!bMover)
+		{
+			return true;
+		}
+		Q.AddIgnoredActor(A);
+	}
+	return false;
 }
 
 bool FBirdPerches::NeedsBuild(const UWorld* World) const
@@ -521,7 +548,7 @@ bool FBirdPerches::FindNear(UWorld* World, const FVector& At, float MaxDist, boo
 			Q.AddIgnoredActor(Pawn);
 		}
 		FHitResult Hit;
-		if (World->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 60.f), At - FVector(0, 0, FMath::Max(MaxDist, 60.f)), ECC_Visibility, Q) && Hit.ImpactNormal.Z > 0.4f)
+		if (TraceStill(World, Hit, At + FVector(0, 0, 60.f), At - FVector(0, 0, FMath::Max(MaxDist, 60.f)), Q) && Hit.ImpactNormal.Z > 0.4f)
 		{
 			Out = FPerch();
 			Out.Point = Hit.ImpactPoint;

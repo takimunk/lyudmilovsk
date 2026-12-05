@@ -231,6 +231,8 @@ void ULyudSeabedComponent::UpdatePlants(bool bForce)
 			}
 			// regrown in place (the old mesh is reused, not leaked)
 			PlantMeshes[I] = PlantHerbs::BuildMesh(this, PlantMeshes[I], FName(*FString::Printf(TEXT("SM_Alga_%s_%d"), Looks[K].Name, V)), G);
+			// back for the season: the bed was laid without it (no mesh, no instances), so lay it again
+			if (!C->GetStaticMesh() && bBuilt) bBuilt = false;
 			C->SetStaticMesh(PlantMeshes[I]);
 			for (int32 Slot = 0; Slot < PlantHerbs::NumSlots; Slot++)
 			{
