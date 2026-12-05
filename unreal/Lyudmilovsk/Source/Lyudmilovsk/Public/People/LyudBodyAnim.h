@@ -246,6 +246,9 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<class UStaticMeshComponent>> Eyeballs;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> EyeMIDs;
 	bool bEyesMade = false;
+	/** The balls (Eyeballs 0, 1) are drawn: past lyud.People.EyeDistance they are hidden (no scene proxies, no gaze writes)
+	 *  and the dark sockets behind them fill the openings; toggled only when the distance crosses (with a margin). */
+	bool bBallsShown = true;
 	float EyeYaw[2] = { 0.f, 0.f };                // each ball's turn (Blender's sense, deg)
 	void MakeEyes(USkeletalMeshComponent* Mesh);
 	// speaking

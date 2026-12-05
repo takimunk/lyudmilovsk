@@ -61,10 +61,13 @@ What the game changes against the engine's levels (everything else is the engine
 | people drawn to (m); cats and dogs as bodies, drawn to (m) | 80; 8, 60 | 110; 12, 85 | 150; 20, 110 | same | same |
 | townsfolk drawn at once, to (m) (each a skinned body with clothes: memory and render thread) | 20, 60 | 32, 85 | 48, 110 | same | same |
 | people's, cats' and dogs' skeletons posed every frame / every second frame to (m, for a person's size; beyond: every third, interpolated; `lyud.Anim.RateScale`) | 10 / 22, all of them | 15 / 34, all of them | 20 / 45, townsfolk only (the named and animals every frame) | same | same |
+| faces' eyeballs drawn to (m; past it only the dark sockets behind the openings; `lyud.People.EyeDistance`, x 90 / field of view) | 12 | 20 | all | all | all |
+| skinned meshes start this many LODs down (engine `r.SkeletalMeshLODBias`, unchanged) | 2 | 1 | 0 | 0 | 0 |
 | Shadows | the sun's VSM at half resolution, hard (engine: no shadows) | 70%, soft | engine | engine | engine |
 | lights' draw distances x (`r.LightMaxDrawDistanceScale`; the engine's Low 0 turns them off) | 0.5 | engine (0.5) | engine (1) | engine | engine |
 | Academgorodok room lamps cast shadows within (m; `lyud.Academ.LampShadowCm`) | 8 | 15 | all | all | all |
 | forest tiles cast shadows when their nearest tree is within (m; `lyud.Forest.ShadowDistance`; off past it + 25%, at least 30 m) | 120 | 200 | all | all | all |
+| people's bodies cast shadows within (m; `lyud.People.ShadowDistance`; off past it + 10%) | 30 | 50 | all | all | all |
 | Global illumination | no Lumen, distance field AO (engine: no AO, sky dimmed) | engine (Lumen) | engine | Lumen at the engine's High | engine |
 | sky light captured in real time (`r.SkyLight.RealTimeReflectionCapture`; engine: off at Low and Medium) | on | on | on | on | on |
 | Lumen's surface cache (`r.LumenScene.SurfaceCache.AtlasSize`; ~250 MB at 3584, ~80 MB at 2048) | 2048 (no Lumen) | 2048 | 3584 | 3584 | 4096 |
@@ -120,6 +123,31 @@ What the game changes against the engine's levels (everything else is the engine
   - To measure once Unreal runs: `stat game`, `stat anim` and `stat collision` (the `LyudRainRoof` and `PeopleGround`
     scene-query stats) at Low against High on the town route, with `lyud.Anim.RateScale 1` / `lyud.Rain.RoofRefresh 1`
     to isolate each.
+- **Skinned bodies at Low and Medium (render thread, 2026-12-05; static reading of Source, not measured).** What a
+  person costs: one `USkeletalMeshComponent` (clothes, skin and hair are one generated mesh, `MI_<Id>_body`: there are no
+  separate clothing components, so no leader-pose followers to add) with its own `ULyudBodyAnimInstance`, plus, on a
+  face with real eyes, four movable sphere components on the head bone (two balls, two dark sockets;
+  docs/characters.md "Real eyes"), moved every time the pose is; held items and props are static components hidden
+  until used. Already in place: `OnlyTickPoseWhenRendered` on every body (people, placed people, cats, dogs, birds,
+  waiters, passengers), update-rate bands (`lyud.Anim.RateScale`), four LODs per person (`LOD_HumanPeople`) which the
+  engine's own `r.SkeletalMeshLODBias` (2 at Low, 1 at Medium) already pushes down, no GPU skin cache (the project does
+  not compile it: skinning stays in the vertex shader, no recompute tangents), and the cats' and dogs' shadows only at
+  their nearest tier. Added:
+  - `lyud.People.ShadowDistance` (Shadows: 30 / 50 / 0 m): every `ANpcBody` (the life's, the trains', the diner's, the
+    guests'...) casts a shadow only near the camera, checked four times a second with the townsfolk pick
+    (`UPeopleLifeSubsystem::ShadeBodies`), `SetCastShadow` only on a crossing (10% margin). A moving skinned body
+    redraws its virtual shadow map pages every frame: with Low's ~20 townsfolk and the named in view, perhaps half of
+    them are past 30 m, ~10-20 fewer dynamic shadow casters (render-thread draw commands and GPU shadow raster).
+  - `lyud.People.EyeDistance` (View distance: 12 / 20 / 0 m): past it the two balls of a face are hidden (no scene
+    proxies, no gaze writes) and the sockets, which cover the openings, stay: 2 of the 4 eye primitives of every far
+    face leave the scene, ~40 fewer movable primitives with a full crowd at Low. Checked in the face's own update (it
+    only runs for a body in view), visibility changed only on a crossing (15% margin); a narrower field of view
+    (binoculars, the camera's zoom) pushes the distance out.
+  - Left: fixed skeletal bounds (`bComponentUseFixedSkelBounds`): the reference pose's box does not hold a sitting,
+    lying or swimming body, which would then cull too early; morph targets (blink, lips) are only active while their
+    weights are non-zero (a blink ~5% of the time, lips while talking), so a far face costs nothing there already.
+  - Together perhaps 0.2-0.5 ms of render thread at Low in a crowd. To measure: `stat scenerendering` (dynamic
+    primitives, shadow draws), `stat initviews`, with the two knobs at 0 to isolate them.
 - **Whole instanced components (render thread at Low, 2026-12-05; static reading of Source, not measured).** The
   benchmark at Low (M5 Max, 1280x720) is bound by the render thread: 4-5 ms of its own work, ~3.8 ms waiting on the
   occlusion queries' fence and ~1.6 ms on the visibility tasks. An instance's end cull (`SetCullDistances`) is applied
@@ -455,7 +483,7 @@ the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`
 `lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.ForestFloor.Shadows`,
 `lyud.Plants.ShapeBudgetMs`, `lyud.Plants.FarBakeFirstLod`, `lyud.Plants.BakeWorkers`, `lyud.Forest.MaxLive`,
 `lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`, `lyud.Forest.Shadows`, `lyud.Forest.ShadowDistance`, `lyud.Forest.Variants`,
-`lyud.Gfx.DistanceFieldAtlasDepth`, `lyud.Academ.LampShadowCm`, `lyud.Anim.RateScale`, `lyud.Rain.RoofRefresh`,
+`lyud.Gfx.DistanceFieldAtlasDepth`, `lyud.Academ.LampShadowCm`, `lyud.Anim.RateScale`, `lyud.People.EyeDistance`, `lyud.People.ShadowDistance`, `lyud.Rain.RoofRefresh`,
 `lyud.Winter.TraceMs`.
 
 ## Measuring
