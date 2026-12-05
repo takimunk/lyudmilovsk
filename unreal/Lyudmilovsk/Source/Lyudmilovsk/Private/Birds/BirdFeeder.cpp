@@ -9,6 +9,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -534,7 +535,10 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	const ULyudGameMenuSubsystem* Menu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
-	const int32 At = PC && UI && Inv && !UI->IsOpen() && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored() ? FeederInReach() : -1;
+	// a door in view takes E: the feeder beside it steps aside (else one press opened the door and filled or took the feeder)
+	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(GetWorld());
+	const int32 At = PC && UI && Inv && !UI->IsOpen() && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored()
+		&& !(Doors && Doors->DoorInView()) ? FeederInReach() : -1;
 	if (At < 0)
 	{
 		if (bPrompt && UI)

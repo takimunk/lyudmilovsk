@@ -130,6 +130,12 @@ void ULyudLook::OnWorldBeginPlay(UWorld& InWorld)
 			bGrownTold = true;
 			SayPerson = -1;
 		});
+		// a page left open over a load would sell or cut against the game just loaded (the chair was paid in the other one)
+		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			ClosePage(true);
+			SayPerson = -1;
+		});
 	}
 	if (ULyudCityThings* Things = ULyudCityThings::Get(&InWorld))
 	{
@@ -144,6 +150,11 @@ void ULyudLook::Deinitialize()
 	if (ULyudCityThings* Things = ULyudCityThings::Get(this))
 	{
 		Things->OnOpen.Remove(OpenHandle);
+	}
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		Saves->OnNewGame.RemoveAll(this);
+		Saves->OnAfterLoad.RemoveAll(this);
 	}
 	bBegun = false;
 	Super::Deinitialize();
@@ -211,7 +222,8 @@ void ULyudLook::Tick(float DeltaTime)
 	AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
 	if (!Hero || !State)
 	{
-		ClosePage(true);
+		// (not "chosen": a barber's chair already paid for still gives its cut when the page is taken away)
+		ClosePage(false);
 		return;
 	}
 	SyncIn -= DeltaTime;

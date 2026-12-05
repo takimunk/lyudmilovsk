@@ -970,6 +970,11 @@ void ALyudTrain::OnUse()
 	{
 		return;
 	}
+	// nor under a page (the game screen, a shop, a reading): that E is the page's
+	if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this); UI && UI->IsOpen())
+	{
+		return;
+	}
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (!Hero)
 	{

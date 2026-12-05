@@ -21,6 +21,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
+#include "Doors/LyudDoor.h"
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "UI/LyudGameScreen.h"
@@ -85,6 +86,12 @@ void UCorvidLifeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 void UCorvidLifeSubsystem::Deinitialize()
 {
+	// the save subsystem outlives the level: its hooks go with this world
+	if (ULyudSaveSubsystem* Save = GetWorld() ? ULyudSaveSubsystem::Get(GetWorld()) : nullptr)
+	{
+		Save->OnAfterLoad.RemoveAll(this);
+		Save->OnBeforeSave.RemoveAll(this);
+	}
 	if (ULyudInventoryUI* UI = GetWorld() ? ULyudInventoryUI::Get(GetWorld()) : nullptr)
 	{
 		UI->SetPrompt(this, FText());
@@ -271,7 +278,9 @@ void UCorvidLifeSubsystem::UpdatePlayer()
 	int32 Best = -1;
 	if (Hero && PC && UI && !UI->IsOpen() && !W.Player.bClaimedBird)
 	{
-		Best = Pickable();
+		// a door in view takes E: the find beside it is not offered (one press opened the door and took the find)
+		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(GetWorld());
+		Best = Doors && Doors->DoorInView() ? -1 : Pickable();
 		if (Best >= 0 && ANpcTalkDirector::UsePressed(PC))
 		{
 			Take(Best);

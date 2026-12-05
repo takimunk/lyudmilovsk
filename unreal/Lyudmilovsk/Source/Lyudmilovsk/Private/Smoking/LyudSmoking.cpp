@@ -542,6 +542,9 @@ void ULyudSmoking::HoldLighter()
 	ALighterItem* L = World->SpawnActor<ALighterItem>(LookFrame().GetLocation() - FVector(0.f, 0.f, 80.f), FRotator::ZeroRotator, Params);
 	if (!L)
 	{
+		// no lighter to bring: the cigarette waiting in the lips goes back into the pack, not lost with the step
+		if (MouthCig.IsValid()) { MouthCig->Destroy(); MouthCig = nullptr; }
+		bLit ? ThrowButt(LastCigXf, true) : ReturnOneToPack();
 		return;
 	}
 	Lighter = L;

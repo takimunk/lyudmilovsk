@@ -6,6 +6,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "HeroCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "Plants/GameCalendar.h"
 #include "Plants/ProceduralForest.h"
@@ -134,6 +135,12 @@ FString ULyudSaveSubsystem::SaveToSlot(const FString& Title, const FString& InSl
 		{
 			Save->bHasPlayer = true;
 			Save->PlayerTransform = Pawn->GetActorTransform();
+			// seated or on a bike: where he would stand getting up, not in the furniture or over the saddle (the live hero
+			// stays put). Before OnBeforeSave: a listener that puts him somewhere else (the cable car's station) still wins
+			if (const AHeroCharacter* Hero = Cast<AHeroCharacter>(Pawn))
+			{
+				Save->PlayerTransform.SetLocation(Hero->GetStandUpSpot());
+			}
 		}
 	}
 	int32 ActorsSeen = 0;

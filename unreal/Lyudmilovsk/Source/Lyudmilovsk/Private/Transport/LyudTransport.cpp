@@ -39,6 +39,7 @@
 #include "../People/PeopleSim.h"
 #include "SLyudTransitWidgets.h"
 #include "Transport/LyudCableway.h"
+#include "Doors/LyudDoor.h"
 #include "TransportStd.h"
 #include "UI/LyudGameScreen.h"
 #include "Weather/LyudWind.h"
@@ -1365,6 +1366,7 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 			}
 		}
 		RidingCabin = In;
+		ViewTimer = 0.f;      // the last ride's "on the left you see" is not said in the next cabin
 	}
 	else if (!bAway && In >= 0 && Net->FindRider(LT::PlayerId) < 0 && Net->Cabins[In].AtStop >= 0 && Net->Cabins[In].State != LT::ECabinState::Moving
 		&& Net->Time > Net->Cabins[In].DwellUntil - 1.0)
@@ -1462,6 +1464,17 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 		{
 			bClubBoard = true;
 			Want = FIntVector(PBoard, 0, 0);
+		}
+	}
+	// a station's door in view takes E (ULyudDoorSubsystem): the panel, the board or a cabin's door by it step aside, or
+	// one press both swung the door and opened the map
+	if (Want.X != PNone && Want.X != PSeatUp)
+	{
+		if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World); Doors && Doors->DoorInView())
+		{
+			Want = FIntVector(PNone, 0, 0);
+			DoorCabin = WhereCabin = PanelStation = SeatK = -1;
+			bClubBoard = false;
 		}
 	}
 	if (RidingCabin >= 0 && Want.X == PNone)

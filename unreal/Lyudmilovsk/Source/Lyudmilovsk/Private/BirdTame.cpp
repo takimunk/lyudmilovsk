@@ -348,6 +348,13 @@ void UBirdTameSubsystem::UnbindBirds()
 	}
 #endif
 	bBound = false;
+#if LYUD_HAS_BIRDFLIGHT
+	if (UBirdFlightSubsystem* Flight = UBirdFlightSubsystem::Get(this))
+	{
+		Flight->OnReturnedToHero.RemoveAll(this);
+	}
+	bFlightBound = false;
+#endif
 }
 
 void UBirdTameSubsystem::TellBirds(bool bOn)

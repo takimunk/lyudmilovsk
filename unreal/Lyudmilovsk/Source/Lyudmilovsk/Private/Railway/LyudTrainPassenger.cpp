@@ -342,7 +342,9 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 		{
 			PunchedTrain = -1;
 		}
-		bCheckedThisRide = false;
+		// punched (a game saved on the ride and loaded) counts as checked on this stretch: else the next departure took the
+		// punch away and the conductor wanted a new ticket for the ride he had paid
+		bCheckedThisRide = bPunchedThisRide;
 		ConductorAt = -1.0;
 	}
 	if (RideTrain < 0)
