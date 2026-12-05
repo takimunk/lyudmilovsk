@@ -77,6 +77,9 @@ public:
 	 *  moves it in steps of a fraction of a second) the place and the heading too. ResetPlace: the next one is a jump. */
 	void Place(const FVector& Location, float YawDeg, float PitchDeg, float RollDeg, bool bFar);
 	void ResetPlace() { bPlaced = false; }
+	/** In the water or wading after the player (the renderer, every frame): coming out of it a dog shakes itself dry, a
+	 *  roll of the body to and fro for 0.8 s (lyud.Anim.Smooth only). */
+	void SetWet(bool bInWater);
 	/** A spare body given to another animal: the next place is a jump and nothing of the last one's motion is kept (its
 	 *  clips' blend, the head's turn, the mouth, the panting): the new clip starts whole instead of fading in from the old
 	 *  animal's last pose. */
@@ -87,6 +90,9 @@ public:
 
 private:
 	bool bPlaced = false;
+	bool bWet = false;
+	/** s into the shake after a swim, < 0 none. */
+	float ShakeT = -1.f;
 	FVector ShownPos = FVector::ZeroVector, ShownVel = FVector::ZeroVector;
 	float ShownYaw = 0.f, ShownPitch = 0.f, ShownRoll = 0.f, YawVel = 0.f, PitchVel = 0.f, RollVel = 0.f;
 	/** The yaw its life last asked for, and whether the body is easing round after a jump in it (its life turned it at once

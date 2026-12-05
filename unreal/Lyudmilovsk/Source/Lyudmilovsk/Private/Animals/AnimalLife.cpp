@@ -1168,6 +1168,8 @@ void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 I
 	// down, leaned away from the stroking hand and rolled its back to it
 	Body->Place(At, FMath::RadiansToDegrees(A.Yaw), Pitch, -Roll, A.Tier >= 2);
 	Body->SetActivity((EAnimalActivity)(uint8)A.Act, A.Speed * 100.f);
+	// (a dog out of the water after the player shakes itself: AnimalFriendSim.cpp leaves that to the body)
+	Body->SetWet(A.Kind == EKind::Dog && (A.Act == EAct::Swim || A.Friend == EFriend::SwimAfter));
 	if (A.bLook)
 	{
 		Body->SetLookTarget(ToUE(A.Look), true);
