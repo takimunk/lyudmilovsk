@@ -2178,6 +2178,13 @@ bool ULyudCityThings::EditCollections(const FString& Verb, const FString& Set)
 		PayCollections();
 		return bGranted;
 	}
+	if (Verb == TEXT("stamp"))
+	{
+		// one piece ("sky/jupiter_four"), as an act's line gives it (a quest stage jump's dev block)
+		const bool bGiven = GiveStamp(Set);
+		PayCollections();
+		return bGiven;
+	}
 	if (Verb == TEXT("clear") && (Which == "*" || Model->FindCollection(Which)))
 	{
 		Model->ClearSet(Which);
@@ -5294,7 +5301,7 @@ static FAutoConsoleCommandWithWorldAndArgs GCityWeekday(TEXT("lyud.City.Weekday"
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GCityCollections(TEXT("lyud.City.Collections"),
-	TEXT("lyud.City.Collections [grant|clear <set|*>]: the collections of the town's things (stamps: films seen, records heard, kiosks visited...) to the log and the page; grant or clear a set"),
+	TEXT("lyud.City.Collections [grant|clear <set|*> | stamp <set/piece>]: the collections of the town's things (stamps: films seen, records heard, kiosks visited...) to the log and the page; grant or clear a set, give one stamp"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		ULyudCityThings* Things = ULyudCityThings::Get(World);
@@ -5304,7 +5311,7 @@ static FAutoConsoleCommandWithWorldAndArgs GCityCollections(TEXT("lyud.City.Coll
 		}
 		if (Args.Num() >= 1 && !Things->EditCollections(Args[0], Args.Num() >= 2 ? Args[1] : FString(TEXT("*"))))
 		{
-			UE_LOG(LogLyudCity, Warning, TEXT("lyud.City.Collections: %s %s: no such verb or set (grant|clear <set|*>)"), *Args[0], Args.Num() >= 2 ? *Args[1] : TEXT("*"));
+			UE_LOG(LogLyudCity, Warning, TEXT("lyud.City.Collections: %s %s: no such verb or set, or a stamp the hero has (grant|clear <set|*> | stamp <set/piece>)"), *Args[0], Args.Num() >= 2 ? *Args[1] : TEXT("*"));
 		}
 		Things->ShowCollections(true);
 	}));

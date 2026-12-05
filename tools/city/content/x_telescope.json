@@ -4,6 +4,6 @@
   "sky": {"title": "city.coll.sky.title", "by": "ULyudTelescope (Private/Sky/LyudTelescope.cpp): seen in the eyepiece, not found in town", "pieces": ["moon_crescent", "moon_quarter", "moon_gibbous", "moon_full", "venus", "venus_phase", "mars", "jupiter", "jupiter_moons", "jupiter_four", "saturn", "saturn_ring", "sunspots", "aurora"]}
  },
  "quests": [
-  {"id": "jupiter_moons", "kind": "side", "start_on": {"event": "ask", "target": "market.sky"}, "stages": [{"id": "find", "objectives": [{"id": "first", "event": "observe", "target": "jupiter_night"}]}, {"id": "nights", "objectives": [{"id": "more", "event": "observe", "target": "jupiter_next", "need": 3}]}, {"id": "show", "objectives": [{"id": "tell", "event": "ask", "target": "market.moons"}], "reward": {"rubles": 40, "items": {"apple": 2}}}]}
+  {"id": "jupiter_moons", "kind": "side", "start_on": {"event": "ask", "target": "market.sky"}, "stages": [{"id": "find", "objectives": [{"id": "first", "event": "observe", "target": "jupiter_night"}], "dev": {"tp": "lighthouse_gallery", "time": "03:00"}}, {"id": "nights", "objectives": [{"id": "more", "event": "observe", "target": "jupiter_next", "need": 3}], "dev": {"tp": "lighthouse_gallery", "time": "03:00"}}, {"id": "show", "objectives": [{"id": "tell", "event": "ask", "target": "market.moons"}], "reward": {"rubles": 40, "items": {"apple": 2}}, "dev": {"tp": "city.p_market", "time": "09:00", "exec": ["lyud.City.Collections stamp sky/jupiter_four"]}}]}
  ]
 }

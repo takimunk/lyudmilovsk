@@ -1075,7 +1075,6 @@
     "lines": [
      "city.ask.cafe.ck.kefir.1"
     ],
-    "heard": "cafe.ck.sour",
     "gives": {
      "collect": "staff/tarelka"
     }

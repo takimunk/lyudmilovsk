@@ -225,6 +225,32 @@ for q in quests:
         for it, n in (s.get("reward", {}).get("items") or {}).items():
             got[it] = max(got.get(it, 0), n)
 
+# --- a jump to a stage that is finished by asking a staff talk topic (ask <topic>): the topic's stamp conditions ("have":
+# "set/piece", "count": ["set", n]) must be met by the stage's dev block (lyud.City.Collections stamp <set/piece> | grant
+# <set>), else the topic is never offered after the jump; "heard"/"did" conditions cannot be given by data (warnings)
+interiors_path = os.path.join(CONTENT, "City", "interiors.json")
+topics = load(interiors_path).get("topics", {}) if os.path.exists(interiors_path) else {}
+for q in quests:
+    for s in q["stages"]:
+        dev = s.get("dev")
+        if not dev:
+            continue
+        execs = dev.get("exec", [])
+        for o in s.get("objectives", []):
+            if "ask" not in o["event"].split("|") or o.get("target") not in topics:
+                continue
+            t = topics[o["target"]]
+            where = "%s/%s" % (q["id"], s["id"])
+            if t.get("have") and not any(e in ("lyud.City.Collections stamp " + t["have"],
+                                               "lyud.City.Collections grant " + t["have"].split("/")[0]) for e in execs):
+                problems.append("%s: topic %s needs the stamp %s; the dev block does not give it" % (where, o["target"], t["have"]))
+            if t.get("count") and "lyud.City.Collections grant " + t["count"][0] not in execs:
+                problems.append("%s: topic %s needs %d stamps of %s; the dev block does not grant them"
+                                % (where, o["target"], t["count"][1], t["count"][0]))
+            for k in ("heard", "did"):
+                if t.get(k) and not t[k].startswith("!"):
+                    warnings.append("%s: topic %s needs %s %s, which a jump does not give" % (where, o["target"], k, t[k]))
+
 # --- the C++ registrations -----------------------------------------------------------------------------------------------
 seen = {}
 for path, text in sources:

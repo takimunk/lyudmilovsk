@@ -96,6 +96,11 @@ A feature is not done until it can be reached and tested from developer mode. Fo
    static LyudDev::FAutoQuestSetup GLure(TEXT("ornithologist"), TEXT("lure"), [](UWorld* W) { ... });
    ```
 
+   A stage finished by asking a staff talk topic whose conditions need stamps gets them in `exec`:
+   `lyud.City.Collections stamp <set/piece>` (one) or `grant <set>` (a count). `give` never holds the item of a stage that is
+   nothing but `have` (the jump would finish it), and does hold what an earlier stage got that this or a later one checks.
+   `tools/check_devdata.py` reports all three.
+
    Then play the quest once through with the panel: each stage button, each ✓.
 
 3. **A shortcut** (open a shop, start an eruption, light the Ural, skip a wait): an action, a button in the Actions tab and `Dev.Do <id>`:

@@ -113,6 +113,7 @@
     },
     {
      "id": "taste",
+     "dev": {"exec": ["lyud.City.Collections stamp cook/fine"]},
      "objectives": [
       {
        "id": "tell",

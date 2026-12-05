@@ -2463,6 +2463,7 @@
     },
     {
      "id": "discharge",
+     "dev": {"exec": ["lyud.City.Collections grant san_course"]},
      "objectives": [
       {
        "id": "signed",
