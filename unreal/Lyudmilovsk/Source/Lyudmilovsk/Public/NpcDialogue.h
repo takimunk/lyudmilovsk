@@ -176,7 +176,20 @@ private:
 		FName Id;
 		TWeakObjectPtr<AActor> Actor;
 		TWeakObjectPtr<USkeletalMeshComponent> Mesh;
+		/** When the name label last asked whether the head is in sight, and the answer (Tick asks again ten times a second,
+		 *  not with a trace per person in reach on every frame; the one in front of you is asked every frame). */
+		double SightAt = -1.0;
+		bool bSight = false;
 	};
+
+	/** Tick's look at one person this frame: the head, and whether it is close enough to the camera to be labelled or
+	 *  talked to. One entry per person, kept between frames so the array is not made again. */
+	struct FLook
+	{
+		FVector Head = FVector::ZeroVector;
+		bool bNear = false;
+	};
+	TArray<FLook> Looks;
 
 	void FindPeople();
 	bool IsThere(const FNpc& Npc) const;
@@ -185,7 +198,7 @@ private:
 	void UpdateLineText();
 	void StopVoice();
 	FVector HeadOf(const FNpc& Npc) const;
-	bool CanTalkTo(const FNpc& Npc, const FVector& CamLoc, const FVector& CamDir) const;
+	bool CanTalkTo(const FNpc& Npc, const FVector& Head, const FVector& CamLoc, const FVector& CamDir) const;
 	bool PlayerBusy() const;
 	/** The hero's seats (PlayerBusy asks each whether the player stands at it), gathered again every 2 s, not every frame. */
 	mutable TArray<TWeakObjectPtr<class AHeroSeat>> Seats;
