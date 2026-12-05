@@ -8,6 +8,7 @@
 #include "City/LyudCityThings.h"
 #include "City/SLyudCityPage.h"
 #include "CollisionQueryParams.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/HitResult.h"
@@ -1157,6 +1158,29 @@ void ULyudFriends::ShowGift()
 		LyudText::Get(TEXT("friends.gift.keys")));
 }
 
+/** The one given a gift puts a hand out for it, toward the hero's hands (it left his bag with their hands at their sides). */
+static void ReachForGift(const UObject* Ctx, int32 PersonId)
+{
+	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(Ctx);
+	ANpcBody* Body = Life && PersonId >= 0 ? Cast<ANpcBody>(Life->GetShownBody(PersonId)) : nullptr;
+	const APawn* Hero = UGameplayStatics::GetPlayerPawn(Ctx, 0);
+	if (!Body || Body->IsHidden() || !Hero || FVector::Dist2D(Body->GetActorLocation(), Hero->GetActorLocation()) > 260.0)
+	{
+		return;
+	}
+	static const FName PelvisName(TEXT("pelvis"));
+	if (Body->Mesh->GetBoneIndex(PelvisName) == INDEX_NONE)
+	{
+		return;
+	}
+	const FVector From = Body->Mesh->GetBoneLocation(PelvisName);
+	FVector To = Hero->GetActorLocation() - From;
+	To.Z = 0.0;
+	// a forearm's length out toward him (never past halfway), at the waist
+	const FVector At = From + To.GetSafeNormal() * FMath::Min(To.Size() * 0.5, 45.0 * Body->GetBodyScale()) + FVector(0.0, 0.0, 18.0 * Body->GetBodyScale());
+	Body->ReachTo(At, 1.1f);
+}
+
 void ULyudFriends::GiveChosen(int32 Entry)
 {
 	if (!GiftItems.IsValidIndex(Entry))
@@ -1187,6 +1211,10 @@ void ULyudFriends::GiveChosen(int32 Entry)
 		Quests->Notify(this, TEXT("do"), TEXT("friends_gift"));
 	}
 	const EMode Back = GiftReturn;
+	if (!bAgain)
+	{
+		ReachForGift(this, Back == EMode::Tea ? TeaPerson : (Back == EMode::Talk ? TalkPerson : GiftPerson));
+	}
 	if (Back == EMode::Tea)
 	{
 		// at the table: the host's words on the page
