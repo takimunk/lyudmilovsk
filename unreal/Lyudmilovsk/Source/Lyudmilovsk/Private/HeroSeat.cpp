@@ -103,6 +103,15 @@ void AHeroSeat::Tick(float DeltaSeconds)
 			bPromptShown = bPrompt;
 		}
 	}
+	// Far from the seat nothing here can change: the box test stays false and there is no prompt to keep up. Look in four
+	// times a second then; 10 m of margin is more than the hero covers in a quarter second running, so the frame-rate
+	// polling is back before he reaches the box. (A teleport straight into the box sees the prompt at most 0.25 s late.)
+	const bool bFar = !bPromptShown && (!Pawn || Trigger->Bounds.GetBox().ComputeSquaredDistanceToPoint(Pawn->GetActorLocation()) > FMath::Square(1000.0));
+	const float Want = bFar ? 0.25f : 0.f;
+	if (PrimaryActorTick.TickInterval != Want)
+	{
+		SetActorTickInterval(Want);
+	}
 }
 
 void AHeroSeat::OnGameLoaded_Implementation()
