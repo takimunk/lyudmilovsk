@@ -66,11 +66,21 @@ textures and import, one Unreal process each: Interchange imports only once per 
   `Bird.Spawn <Id> [State]` in the console. A bird of bird life coming in to land plays Land by its distance to the spot
   (`SetLandingDistance`: glide, flare a metre out, feet down on the spot) and settles before its next state (`LandThen`).
   Its toes close round the real branch its perch check put it on (`ABirdLifeRenderer::NoteBranch`, then `SetGrip` while the
-  feet stay on that branch) and round a wire; they stay open on roofs and the ground. Off screen the pose is not evaluated
+  feet stay on that branch) and round a wire; a bird the check never looked at half closes them on a tree's or bush's spot
+  above the ground (`SetGrip`'s Amount); they stay open on roofs, the water and the ground. Eating from the palm (Eat) the
+  body runs its own loop until its life does something else: a look down at the seeds, bouts of 1-3 pecks, a look up to
+  swallow, now and then a glance aside (`EatStart` / `EatNext`). Off screen the pose is not evaluated
   (`OnlyTickPoseWhenRendered`); a body within 20 degrees outside the view is posed as if seen (it came on screen for a
   frame in the pose it went out in), and farther out its clip fades complete at once and one-shots run on.
-* Far flying instances step their four wing poses through at most 5 beats a second (bird life) or 0.4 of the beat (a
-  murmuration starling held at its least size): a real 12-16 Hz beat sampled at 30-60 fps strobed.
+* Flying instances step their four wing poses on their own clock (`ABirdLifeRenderer::WingAt`): within the bodies' range at
+  the rate a body would beat (frame-capped as `TickFlight`), easing to at most 5 beats a second from there to twice the
+  range (a real 12-16 Hz beat sampled at 30-60 fps strobed), or 0.4 of the beat for a murmuration starling held at its least
+  size. The life's own clock `FBird::Phase` comes round at `PhaseWrap` (600); whatever reads it turns a whole number of
+  times over that (frac, or sin with 2 pi n / 600), so the wrap never shows.
+* A flush springs off away from the danger, but round a wall or roof right behind the bird (`TopZ` 2 and 4 m out) to the
+  clearer side; a dive into cover ends in Land. A corvid's item sits on the body's `beak` socket (past the jaw without
+  one) and is eased from where it was drawn when it is let go, picked up, or its bird's body comes or goes
+  (`ACorvidItemsRenderer::Shown`).
 
 ## Checking
 
