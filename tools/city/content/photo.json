@@ -14,15 +14,15 @@
  "topic_sets": {
   "photo_grandpa": [
    {"id": "repair.grandpa", "k": "city.ask.repair.grandpa", "lines": ["city.ask.repair.grandpa.1", "city.ask.repair.grandpa.2", "city.ask.repair.grandpa.3"], "gives": {"collect": "staff/repair"}},
-   {"id": "repair.grandpa.done", "k": "city.ask.repair.grandpa.done", "lines": ["city.ask.repair.grandpa.done.1"], "quest": "grandpa_portrait", "gives": {"collect": "staff/repair"}}
+   {"id": "repair.grandpa.done", "k": "city.ask.repair.grandpa.done", "lines": ["city.ask.repair.grandpa.done.1"], "quest": "grandpa_portrait.show", "gives": {"collect": "staff/repair"}}
   ],
   "photo_pier": [
    {"id": "keeper.pier", "k": "city.ask.keeper.pier", "lines": ["city.ask.keeper.pier.1", "city.ask.keeper.pier.2", "city.ask.keeper.pier.3"], "gives": {"collect": "staff/keeper"}},
-   {"id": "keeper.pier.done", "k": "city.ask.keeper.pier.done", "lines": ["city.ask.keeper.pier.done.1"], "quest": "old_pier", "gives": {"collect": "staff/keeper"}}
+   {"id": "keeper.pier.done", "k": "city.ask.keeper.pier.done", "lines": ["city.ask.keeper.pier.done.1"], "quest": "old_pier.show", "gives": {"collect": "staff/keeper"}}
   ],
   "photo_maru": [
    {"id": "cog.cl.maru", "k": "city.ask.cog.cl.maru", "lines": ["city.ask.cog.cl.maru.1", "city.ask.cog.cl.maru.2", "city.ask.cog.cl.maru.3"], "gives": {"collect": "staff/cloak"}},
-   {"id": "cog.cl.maru.done", "k": "city.ask.cog.cl.maru.done", "lines": ["city.ask.cog.cl.maru.done.1"], "quest": "maru_wall", "gives": {"collect": "staff/cloak"}}
+   {"id": "cog.cl.maru.done", "k": "city.ask.cog.cl.maru.done", "lines": ["city.ask.cog.cl.maru.done.1"], "quest": "maru_wall.show", "gives": {"collect": "staff/cloak"}}
   ]
  },
  "collections": {

@@ -2311,7 +2311,7 @@
     "lines": [
      "city.ask.photo.city.done.1"
     ],
-    "quest": "city_portrait",
+    "quest": "city_portrait.show",
     "gives": {
      "collect": "staff/photo"
     }
