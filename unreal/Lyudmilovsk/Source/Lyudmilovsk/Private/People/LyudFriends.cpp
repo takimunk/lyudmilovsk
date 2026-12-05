@@ -173,6 +173,7 @@ void ULyudFriends::OnGameLoaded_Implementation()
 	Model->LoadState(In);
 	WavedToday.Reset();
 	CardSaid.Reset();
+	GiftSaid.Reset();
 	BenchFriend = -1;
 }
 
@@ -549,6 +550,16 @@ void ULyudFriends::TickNear(AHeroCharacter* Hero)
 			if (SayEvent(Id, TEXT("friend_card")))
 			{
 				CardSaid.Add(Key);
+			}
+			continue;
+		}
+		// his present remembered (on = friend_gift): the day after he gave it or the next, once, when he is close; the
+		// thanks on the day itself are the gift's own line (friends.gift.*)
+		if (KV.second.GiftDay >= 0 && Day - KV.second.GiftDay >= 1 && Day - KV.second.GiftDay <= 2 && D < CardNear && !GiftSaid.Contains(Key))
+		{
+			if (SayEvent(Id, TEXT("friend_gift")))
+			{
+				GiftSaid.Add(Key);
 			}
 			continue;
 		}
@@ -1168,6 +1179,8 @@ void ULyudFriends::GiveChosen(int32 Entry)
 	WhoOf(GiftKey, Who);
 	int32 Added = 0;
 	const LyudFriends::EGift G = Model->Give(Std(GiftKey), Std(Item.ToString()), Who, Today(), &Added);
+	// a new present is remembered afresh in the next days (TickNear, friend_gift)
+	GiftSaid.Remove(GiftKey);
 	const FString Word = Str(LyudFriends::GiftWord(G));
 	const int32 Lines = G == LyudFriends::EGift::Again ? 3 : (G == LyudFriends::EGift::Plain ? 4 : 5);
 	const FString LineKey = FString::Printf(TEXT("line.friends.gift.%s.%d"), *Word, FMath::RandRange(1, Lines));

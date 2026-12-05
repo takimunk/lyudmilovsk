@@ -4271,7 +4271,8 @@ say = town.beach_race_talk.1..3
 # the pier head). The crew and the tourists are talked to with E and say no lines of these. The islands by the
 # programme: the Stone Brothers on Friday evening, Bird Island and the Far Light on Saturday, the Seal Rocks on Sunday.
 # Russian: the speaker's own words never agree in gender. Nobody offers the hero a drink: he is a teenager.
-# --- the moments the ship's programme may call out (ULyudTownTalkSubsystem::SayEvent; nobody calls them yet)
+# --- the moments the ship's programme calls out (ULyudCruise::FireEvent: departure, every isl_* event, arrival; a passenger
+# --- near the hero aboard says one, once, when the event has just begun)
 
 [cruise_board]
 doing = cruise_board
