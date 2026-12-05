@@ -3792,6 +3792,25 @@ namespace LyudCity
 		}
 		/** Developer mode: today's counts start over. */
 		void ResetToday() { Today.clear(); }
+		/** A run taken back (a paid bed left before the hour was chosen): its use today and in all no longer count. */
+		void Uncount(int Act, long long Day)
+		{
+			if (Act < 0 || Act >= (int)Acts.size())
+			{
+				return;
+			}
+			const std::string& Id = Acts[(size_t)Act].Id;
+			const auto ItToday = Today.find(Id);
+			if (Day == CountDay && ItToday != Today.end() && ItToday->second > 0)
+			{
+				ItToday->second -= 1;
+			}
+			const auto ItUses = Uses.find(Id);
+			if (ItUses != Uses.end() && ItUses->second > 0)
+			{
+				ItUses->second -= 1;
+			}
+		}
 		/** A new game: nothing used, nothing read. */
 		void ResetState()
 		{

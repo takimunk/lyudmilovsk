@@ -711,8 +711,9 @@ void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
 			{
 				if (const ABirdActor* Body = Cast<ABirdActor>(Info.Actor))
 				{
-					const FVector Jaw = Body->GetBoneWorld(TEXT("jaw"));
-					const FVector Head = Body->GetBoneWorld(TEXT("head"));
+					static const FName JawName(TEXT("jaw")), HeadName(TEXT("head"));
+					const FVector Jaw = Body->GetBoneWorld(JawName);
+					const FVector Head = Body->GetBoneWorld(HeadName);
 					if (!Jaw.IsZero() && !Head.IsZero())
 					{
 						const FVector Bill = (Jaw - Head).GetSafeNormal();

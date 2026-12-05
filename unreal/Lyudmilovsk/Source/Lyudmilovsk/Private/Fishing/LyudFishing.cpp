@@ -26,7 +26,9 @@
 #include "Sea/LyudSwim.h"
 #include "Sea/LyudUnderwater.h"
 #include "Sky/LyudSky.h"
+#include "Transport/LyudTransport.h"
 #include "Weather/LyudWeather.h"
+#include "World/LyudLadder.h"
 #include "UI/LyudGameScreen.h"
 
 namespace LyudF = LyudFishing;
@@ -1697,13 +1699,15 @@ void ULyudFishing::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	const bool bScreen = Screen && Screen->IsOpen();
-	// the hand on a bike's bars, a ladder's rungs or in the water: their arm poses win over the rod's hold (it rode on the bar)
-	const bool bHandTaken = Hero->IsHandTaken();
+	// the hand on a bike's bars, a ladder's rungs, in the water (IsHandTaken) or in a cable-car cabin: the rod waits hidden,
+	// the line wound in (it rode on the bar)
+	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(World);
+	const bool bHandTaken = Hero->IsHandTaken() || (Cable && Cable->IsSeated());
 	const bool bBusy = bScreen || Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bHandTaken;
 	if (bBusy)
 	{
-		// a swing held when the screen came up is dropped (it would cast by itself after); in the water, on the bars or a ladder
-		// everything is wound in (no line left out from a rod that is not in the hand)
+		// a swing held when the screen came up is dropped (it would cast by itself after); in the water, on the bars, a ladder
+		// or in a cabin everything is wound in (no line left out from a rod that is not in the hand)
 		if (Session->State() == LyudF::EState::Charging || (bHandTaken && Session->State() != LyudF::EState::Idle))
 		{
 			Session->Reset();

@@ -412,7 +412,9 @@ bool ALyudRowBoat::Board(AHeroCharacter* Hero, bool bCheckReach)
 	{
 		return false;
 	}
-	if (const ULyudSwimComponent* Swim = Hero->FindComponentByClass<ULyudSwimComponent>(); Swim && Swim->IsSwimming())
+	// (not asked when he is put back in it on a load: placed out over the water he may be swimming for a frame before the seat
+	// holds him, and refused he was left in the open sea)
+	if (const ULyudSwimComponent* Swim = Hero->FindComponentByClass<ULyudSwimComponent>(); bCheckReach && Swim && Swim->IsSwimming())
 	{
 		return false;
 	}

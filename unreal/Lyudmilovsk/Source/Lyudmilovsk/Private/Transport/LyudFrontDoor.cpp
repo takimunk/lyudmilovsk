@@ -20,6 +20,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
+#include "NpcDialogue.h"
 #include "People/CounterService.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
@@ -243,7 +244,10 @@ bool ULyudFrontDoor::BuyUsual(const FString& Counter, FName Item, int32 Price, A
 		return false;
 	}
 	const int32 Purse = Inv->Rubles;
-	Inv->Rubles -= Price;
+	if (!Inv->Spend(Price))
+	{
+		return false;
+	}
 	Inv->Add(Item);
 	Usual->Add(FrontDoorImpl::Std(Counter), FrontDoorImpl::Std(Item.ToString()));
 	ULyudCounterService* Service = ULyudCounterService::Get(this);
@@ -544,7 +548,7 @@ void ULyudFrontDoor::Tick(float DeltaTime)
 	// (the offer is looked up twice a second: a page opened since, or a door in view, keeps the press for itself)
 	const ULyudInventoryUI* OpenUI = ULyudInventoryUI::Get(this);
 	const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this);
-	if (OfferPid >= 0 && OfferIndex >= 0 && OfferIndex < (int32)Lost->Carried.size() && PC && PC->WasInputKeyJustPressed(EKeys::E)
+	if (OfferPid >= 0 && OfferIndex >= 0 && OfferIndex < (int32)Lost->Carried.size() && PC && ANpcTalkDirector::UsePressed(PC)
 		&& !(OpenUI && OpenUI->IsOpen()) && !(DoorSys && DoorSys->DoorInView()))
 	{
 		ULyudInventory* Inv = ULyudInventory::Get(this);

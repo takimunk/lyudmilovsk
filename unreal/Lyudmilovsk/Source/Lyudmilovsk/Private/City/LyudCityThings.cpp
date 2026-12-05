@@ -326,6 +326,8 @@ void ULyudCityThings::Deinitialize()
 	bBookAdded = false;
 	SleepHour = -1;
 	bSleeping = false;
+	SleepPaidAct = -1;     // no refund on the way out (a load may already have set the money)
+	SleepPaid = 0;
 	EndTalk();
 	EndLiftChoice();
 	EndLift();
@@ -982,6 +984,21 @@ void ULyudCityThings::EndLie(bool bStandUp)
 	LyingOn = -1;
 	LieUntil = 0.0;
 	bLieAutoStand = false;
+	if (SleepPaid > 0)
+	{
+		// up from a paid bed before the hour was chosen (the chooser left, the bed let go): the money and the day's use back
+		if (ULyudInventory* Inv = ULyudInventory::Get(this))
+		{
+			Inv->Earn(SleepPaid);
+		}
+		if (Model && World)
+		{
+			Model->Uncount(SleepPaidAct, LyudCityThingsImpl::When(World).Day);
+		}
+		UE_LOG(LogLyudCity, Display, TEXT("CityThings: left the paid bed unslept: %d back"), SleepPaid);
+	}
+	SleepPaidAct = -1;
+	SleepPaid = 0;
 	if (SleepHour >= 0 || bSleeping)
 	{
 		SleepHour = -1;
@@ -1474,6 +1491,11 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		// a "sleep" bed: down onto the pillow, then the hour he wakes at is chosen (its line comes when he is up)
 		BeginLie(Thing, false, false);
 		BeginSleepChoice(Thing, O.Act, O.Line.empty() ? FString() : LyudCityThingsImpl::Str(O.Line), Title);
+		if (SleepHour >= 0 && O.Price > 0)
+		{
+			SleepPaidAct = O.Act;     // backing out of the chooser gives them back (EndLie)
+			SleepPaid = O.Price;
+		}
 		return;
 	}
 	const bool bFade = O.Minutes > 0 && O.bFade && PC && PC->PlayerCameraManager;
@@ -3523,7 +3545,12 @@ void ULyudCityThings::ResetHeroState()
 	SleepHour = -1;
 	SleepThing = -1;
 	bSleeping = false;
+	SleepPaidAct = -1;     // the load brought back its own money and counts
+	SleepPaid = 0;
 	EndGame(false);
+	// a procedure's bed is let go below with the other seats (EndLie(false), then up where the save had him): EndProcedure's
+	// own EndLie(true) would stand him up beside the sanatorium's bed after a load elsewhere
+	bProcLying = false;
 	EndProcedure(false);
 	EndShow();
 	ClosePage();
@@ -3573,6 +3600,8 @@ void ULyudCityThings::BeginSleepChoice(int32 Thing, int32 Act, const FString& Li
 	SleepLine = LineKey;
 	SleepTitle = Title;
 	bSleeping = false;
+	SleepPaidAct = -1;
+	SleepPaid = 0;
 	PageFrame = GFrameCounter;
 	HookSeatKeys(Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)));
 	SetPrompted(-1);
@@ -3662,6 +3691,8 @@ void ULyudCityThings::EndSleepChoice(bool bSleep)
 	{
 		Minutes = 1;     // the clock reached the hour while he chose: he only closes his eyes
 	}
+	SleepPaidAct = -1;     // slept: the night is paid for
+	SleepPaid = 0;
 	bSleeping = true;
 	bLieAutoStand = true;
 	LieUntil = 0.0;

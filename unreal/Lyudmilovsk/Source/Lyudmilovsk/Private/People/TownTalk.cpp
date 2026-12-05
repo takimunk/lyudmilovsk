@@ -407,12 +407,14 @@ void ULyudTownTalkSubsystem::OnLifeEvent(int32 PersonId, FName Event, int32 Othe
 {
 	// two of them greet in passing, a door is held (docs/town_life.md "The days"): a word from the one who greets now and
 	// then, when they are drawn near the player
-	if (bStarted && (Event == TEXT("StreetNod") || Event == TEXT("DoorHold")))
+	static const FName StreetNodName(TEXT("StreetNod")), DoorHoldName(TEXT("DoorHold")), DoorHoldMoment(TEXT("door_hold")),
+		StreetNodMoment(TEXT("street_nod")), ThunderName(TEXT("thunder"));
+	if (bStarted && (Event == StreetNodName || Event == DoorHoldName))
 	{
 		if (Clock >= NextStreetAt && !Busy(PersonId))
 		{
 			AActor* Greeter = ActorOf(PersonId);
-			if (Greeter && SayMoment(Greeter, Event == TEXT("DoorHold") ? FName(TEXT("door_hold")) : FName(TEXT("street_nod")), PersonId, NAME_None))
+			if (Greeter && SayMoment(Greeter, Event == DoorHoldName ? DoorHoldMoment : StreetNodMoment, PersonId, NAME_None))
 			{
 				NextStreetAt = Clock + 20.f;
 			}
@@ -420,7 +422,7 @@ void ULyudTownTalkSubsystem::OnLifeEvent(int32 PersonId, FName Event, int32 Othe
 		return;
 	}
 	// somebody noticed the player: a word about it now and then (never a chorus)
-	if (!bStarted || Clock < NextNoticeAt || !(Event.ToString().StartsWith(TEXT("hero_")) || Event == TEXT("thunder")) || Busy(PersonId))
+	if (!bStarted || Clock < NextNoticeAt || !(Event.ToString().StartsWith(TEXT("hero_")) || Event == ThunderName) || Busy(PersonId))
 	{
 		return;
 	}

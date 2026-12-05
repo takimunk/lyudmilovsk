@@ -8,6 +8,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Fishing/LyudFishing.h"
+#include "Fishing/FishingModel.h"
 #include "GameFramework/PlayerController.h"
 #include "Garden/LyudGarden.h"
 #include "HAL/IConsoleManager.h"
@@ -271,8 +272,14 @@ int32 ULyudKitchen::Held(const FString& Item) const
 {
 	if (Item == UTF8_TO_TCHAR(LyudKitchen::AnyFish))
 	{
-		const ULyudFishingState* Fish = ULyudFishingState::Get(this);
-		return Fish && !Fish->BiggestHeld(this).IsNone() ? FMath::Max(1, Fish->FishHeld(this)) : 0;
+		// every caught fish in the pocket, as Start takes them (BiggestHeld over all kinds), not only those the Gastronom buys
+		const ULyudInventory* Pocket = ULyudInventory::Get(this);
+		int32 N = 0;
+		for (int32 C = 0; Pocket && C < LyudFishing::NumCatchable(); ++C)
+		{
+			N += Pocket->Count(FName(ANSI_TO_TCHAR(LyudFishing::ItemOf(LyudFishing::Catchable(C).Id).c_str())));
+		}
+		return N;
 	}
 	const ULyudInventory* Inv = ULyudInventory::Get(this);
 	return Inv ? Inv->Count(FName(*Item)) : 0;

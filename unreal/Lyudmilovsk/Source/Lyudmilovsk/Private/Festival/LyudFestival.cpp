@@ -2832,11 +2832,12 @@ void ALyudFestivalDecor::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	// the stage's lights run through their colours, chasing along the truss (4 updates a second)
 	Clock += DeltaTime;
+	static const FName IntensityParam(TEXT("Intensity")), ColorParam(TEXT("Color"));
 	for (int32 I = 0; I < StageGlows.Num(); I++)
 	{
 		const float W = 0.5f + 0.5f * FMath::Sin(Clock * 2.6f + I * 0.9f);
-		StageGlows[I]->SetScalarParameterValue(TEXT("Intensity"), 4.f + 40.f * W * W);
-		StageGlows[I]->SetVectorParameterValue(TEXT("Color"), FireColors[(I + (int32)(Clock * 0.5f)) % UE_ARRAY_COUNT(FireColors)]);
+		StageGlows[I]->SetScalarParameterValue(IntensityParam, 4.f + 40.f * W * W);
+		StageGlows[I]->SetVectorParameterValue(ColorParam, FireColors[(I + (int32)(Clock * 0.5f)) % UE_ARRAY_COUNT(FireColors)]);
 	}
 	for (int32 I = 0; I < NumStageLights; I++)
 	{
@@ -3031,7 +3032,8 @@ void ALyudFireworks::Tick(float DeltaTime)
 		Burst->SetWorldScale3D(FVector(Scale));
 		Burst->SetVisibility(true);
 		const float Fade = FMath::Square(1.f - T / S.Life);
-		BurstMats[S.Comp]->SetScalarParameterValue(TEXT("Intensity"), 60.f * Fade * (T < 0.08f ? 3.f : 1.f));
+		static const FName BurstIntensity(TEXT("Intensity"));
+		BurstMats[S.Comp]->SetScalarParameterValue(BurstIntensity, 60.f * Fade * (T < 0.08f ? 3.f : 1.f));
 		// the flash lights the water and the crowd for a moment
 		const float F = FMath::Max(0.f, 1.f - T / 0.45f);
 		for (int32 L = 0; L < 3; L++)
