@@ -155,9 +155,9 @@ namespace LyudPeople
 	{
 		int Best = -1;
 		float BestD = 1e30f;
-		for (const int Pi : A.PlaceIdx)
+		for (const int PiIdx : A.PlaceIdx)
 		{
-			const FPlace& Pl = Places[(size_t)Pi];
+			const FPlace& Pl = Places[(size_t)PiIdx];
 			if (Pl.Island != Island)
 			{
 				continue;
@@ -179,7 +179,7 @@ namespace LyudPeople
 			if (Seats >= Room)
 			{
 				BestD = D;
-				Best = Pi;
+				Best = PiIdx;
 			}
 		}
 		return Best;

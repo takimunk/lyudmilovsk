@@ -26,8 +26,6 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudPets, Log, All);
 
-using namespace LyudAnimals;
-
 namespace LyudPetsImpl
 {
 	/** Leashes and hedgehogs are drawn this near the camera (cm). */
@@ -39,17 +37,17 @@ namespace LyudPetsImpl
 	/** The owner's hand when their body is not drawn (cm over the feet). */
 	constexpr double HandUp = 85.0;
 
-	V3 ToSim(const FVector& V) { return V3((float)(V.X / 100.0), (float)(V.Y / 100.0), (float)(V.Z / 100.0)); }
-	FVector ToUE(const V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
+	LyudAnimals::V3 ToSim(const FVector& V) { return LyudAnimals::V3((float)(V.X / 100.0), (float)(V.Y / 100.0), (float)(V.Z / 100.0)); }
+	FVector ToUE(const LyudAnimals::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
 
-	bool ReadV3(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, V3& Out)
+	bool ReadV3(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, LyudAnimals::V3& Out)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
 		if (!O || !O->TryGetArrayField(Field, Arr) || Arr->Num() < 3)
 		{
 			return false;
 		}
-		Out = V3((float)(*Arr)[0]->AsNumber(), (float)(*Arr)[1]->AsNumber(), (float)(*Arr)[2]->AsNumber());
+		Out = LyudAnimals::V3((float)(*Arr)[0]->AsNumber(), (float)(*Arr)[1]->AsNumber(), (float)(*Arr)[2]->AsNumber());
 		return true;
 	}
 
@@ -107,7 +105,7 @@ bool ULyudPets::Load()
 {
 	UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
 	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
-	FWorld* Sim = Life ? Life->GetSim() : nullptr;
+	LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
 	if (!Sim || !People || !People->IsRunning())
 	{
 		return false;
@@ -145,18 +143,18 @@ bool ULyudPets::Load()
 		for (const TSharedPtr<FJsonValue>& V : *Arr)
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
-			V3 Door;
+			LyudAnimals::V3 Door;
 			const int32 Person = O ? People->FindPerson(O->GetStringField(TEXT("owner"))) : -1;
 			if (Person < 0 || WalkActs.IsEmpty() || !LyudPetsImpl::ReadV3(O, TEXT("door"), Door))
 			{
 				continue;
 			}
-			const int Id = Sim->AddAnimal(EKind::Dog, O->GetIntegerField(TEXT("breed")), O->GetIntegerField(TEXT("coat")), Door);
+			const int Id = Sim->AddAnimal(LyudAnimals::EKind::Dog, O->GetIntegerField(TEXT("breed")), O->GetIntegerField(TEXT("coat")), Door);
 			if (!Sim->AdoptDog(Id, Person, Door))
 			{
 				continue;
 			}
-			FAnimal& A = Sim->Animals[Id];
+			LyudAnimals::FAnimal& A = Sim->Animals[Id];
 			A.bFemale = O->GetIntegerField(TEXT("female")) != 0;
 			A.NameKey = TCHAR_TO_UTF8(*O->GetStringField(TEXT("name")));
 			A.Friendly = FMath::Max(A.Friendly, 0.6f);
@@ -171,18 +169,18 @@ bool ULyudPets::Load()
 		for (const TSharedPtr<FJsonValue>& V : *Arr)
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
-			V3 Door, Sill;
+			LyudAnimals::V3 Door, Sill;
 			if (!LyudPetsImpl::ReadV3(O, TEXT("door"), Door) || !LyudPetsImpl::ReadV3(O, TEXT("sill"), Sill))
 			{
 				continue;
 			}
 			const int32 Person = People->FindPerson(O->GetStringField(TEXT("owner")));
-			const int Id = Sim->AddAnimal(EKind::Cat, 0, O->GetIntegerField(TEXT("coat")), Door);
+			const int Id = Sim->AddAnimal(LyudAnimals::EKind::Cat, 0, O->GetIntegerField(TEXT("coat")), Door);
 			if (!Sim->AdoptCat(Id, Person, Sill, (float)O->GetNumberField(TEXT("yaw")), Door))
 			{
 				continue;
 			}
-			FAnimal& A = Sim->Animals[Id];
+			LyudAnimals::FAnimal& A = Sim->Animals[Id];
 			A.bFemale = O->GetIntegerField(TEXT("female")) != 0;
 			A.NameKey = TCHAR_TO_UTF8(*O->GetStringField(TEXT("name")));
 			FCat C;
@@ -196,7 +194,7 @@ bool ULyudPets::Load()
 		for (const TSharedPtr<FJsonValue>& V : *Arr)
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
-			V3 At;
+			LyudAnimals::V3 At;
 			if (LyudPetsImpl::ReadV3(O, TEXT("pos"), At))
 			{
 				Sim->AddHedgehog(At, (float)O->GetNumberField(TEXT("range")));
@@ -209,7 +207,7 @@ bool ULyudPets::Load()
 		for (const TSharedPtr<FJsonValue>& V : *Arr)
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
-			V3 Door;
+			LyudAnimals::V3 Door;
 			const int32 Person = O ? People->FindPerson(O->GetStringField(TEXT("person"))) : -1;
 			if (Person < 0 || !LyudPetsImpl::ReadV3(O, TEXT("door"), Door))
 			{
@@ -217,10 +215,10 @@ bool ULyudPets::Load()
 			}
 			int32 Best = -1;
 			float BestD = 120.f;
-			for (const FAnimal& A : Sim->Animals)
+			for (const LyudAnimals::FAnimal& A : Sim->Animals)
 			{
 				const float D = (A.Pos - Door).Len2D();
-				if (A.Kind == LyudAnimals::EKind::Cat && A.Pet == EPet::None && A.Favourite < 0 && D < BestD)
+				if (A.Kind == LyudAnimals::EKind::Cat && A.Pet == LyudAnimals::EPet::None && A.Favourite < 0 && D < BestD)
 				{
 					Best = A.Id;
 					BestD = D;
@@ -242,7 +240,7 @@ bool ULyudPets::Load()
 		for (const TSharedPtr<FJsonValue>& V : *Arr)
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
-			V3 At;
+			LyudAnimals::V3 At;
 			if (LyudPetsImpl::ReadV3(O, TEXT("pos"), At))
 			{
 				FFishStall St;
@@ -307,7 +305,7 @@ void ULyudPets::Tick(float DeltaTime)
 		}
 	}
 	UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
-	FWorld* Sim = Life ? Life->GetSim() : nullptr;
+	LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
 	if (!Sim)
 	{
 		return;
@@ -340,7 +338,7 @@ void ULyudPets::TickDogs(float DeltaTime, const FVector& Camera)
 {
 	UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
 	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
-	FWorld* Sim = Life ? Life->GetSim() : nullptr;
+	LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
 	if (!Sim || !People)
 	{
 		return;
@@ -359,7 +357,7 @@ void ULyudPets::TickDogs(float DeltaTime, const FVector& Camera)
 			if (D.bOut)
 			{
 				D.bOut = false;
-				Sim->OwnerWalk(D.Animal, false, V3(), V3(), V3());
+				Sim->OwnerWalk(D.Animal, false, LyudAnimals::V3(), LyudAnimals::V3(), LyudAnimals::V3());
 			}
 			continue;
 		}
@@ -385,7 +383,7 @@ void ULyudPets::TickDogs(float DeltaTime, const FVector& Camera)
 		Sim->OwnerWalk(D.Animal, true, LyudPetsImpl::ToSim(Feet), LyudPetsImpl::ToSim(SafeVel), LyudPetsImpl::ToSim(Hand));
 
 		// the leash: one stretched cylinder from the hand to the collar, near the camera only
-		const FAnimal& A = Sim->Animals[D.Animal];
+		const LyudAnimals::FAnimal& A = Sim->Animals[D.Animal];
 		const FVector DogAt = LyudPetsImpl::ToUE(Sim->RenderPos(A));
 		if (!Body || !Cylinder || FVector::DistSquared(DogAt, Camera) > FMath::Square(LyudPetsImpl::DrawCm))
 		{
@@ -432,7 +430,7 @@ void ULyudPets::TickLady()
 {
 	UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
 	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
-	FWorld* Sim = Life ? Life->GetSim() : nullptr;
+	LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
 	if (!Sim || !People || Lady < 0 || FeedActs.IsEmpty())
 	{
 		return;
@@ -483,7 +481,7 @@ void ULyudPets::TickTownCats(float Dt)
 {
 	UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
 	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
-	FWorld* Sim = Life ? Life->GetSim() : nullptr;
+	LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
 	if (!Sim || !People)
 	{
 		return;
@@ -503,7 +501,7 @@ void ULyudPets::TickTownCats(float Dt)
 	// each kind once a day
 	if (Sim->HeroDog < 0)
 	{
-		for (const FAnimal& A : Sim->Animals)
+		for (const LyudAnimals::FAnimal& A : Sim->Animals)
 		{
 			if (A.Kind == LyudAnimals::EKind::Dog && A.NameKey == "animal.maru.name")
 			{
@@ -607,7 +605,7 @@ void ULyudPets::TickTownCats(float Dt)
 			else if (Roll < 0.75f)
 			{
 				const LyudAnimals::FStall& S = Sim->Stalls[St.Stall];
-				if (Sim->Shoo(S.Pos + V3(FMath::Cos(S.Yaw), FMath::Sin(S.Yaw), 0.f) * S.Front, 2.5f, true) > 0)
+				if (Sim->Shoo(S.Pos + LyudAnimals::V3(FMath::Cos(S.Yaw), FMath::Sin(S.Yaw), 0.f) * S.Front, 2.5f, true) > 0)
 				{
 					Say(Seller, TEXT("cat_shoo"));
 				}
@@ -631,7 +629,7 @@ void ULyudPets::TickTownCats(float Dt)
 void ULyudPets::TickHedgehogs(const FVector& Camera)
 {
 	UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
-	const FWorld* Sim = Life ? Life->GetSim() : nullptr;
+	const LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
 	if (!Sim || !HogMesh)
 	{
 		return;
@@ -648,9 +646,9 @@ void ULyudPets::TickHedgehogs(const FVector& Camera)
 		{
 			continue;
 		}
-		const FHedgehog& H = Sim->Hedgehogs[I];
+		const LyudAnimals::FHedgehog& H = Sim->Hedgehogs[I];
 		const FVector At = LyudPetsImpl::ToUE(H.Pos);
-		const bool bShow = H.State != EHog::Away && FVector::DistSquared(At, Camera) < FMath::Square(LyudPetsImpl::DrawCm);
+		const bool bShow = H.State != LyudAnimals::EHog::Away && FVector::DistSquared(At, Camera) < FMath::Square(LyudPetsImpl::DrawCm);
 		if (bShow != C->IsVisible())
 		{
 			C->SetVisibility(bShow);
@@ -665,7 +663,7 @@ void ULyudPets::TickHedgehogs(const FVector& Camera)
 			C->SetStaticMesh(Want);
 		}
 		// the shuffle: a little waddle from side to side with the steps
-		const float Waddle = H.State == EHog::Shuffle ? FMath::Sin(H.Phase) * 5.f : 0.f;
+		const float Waddle = H.State == LyudAnimals::EHog::Shuffle ? FMath::Sin(H.Phase) * 5.f : 0.f;
 		C->SetWorldLocationAndRotation(At, FRotator(0.f, FMath::RadiansToDegrees(H.Yaw), Waddle));
 	}
 }
@@ -675,7 +673,7 @@ void ULyudPets::TickRemarks(const FVector& HeroAt)
 	UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
 	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
 	ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this);
-	const FWorld* Sim = Life ? Life->GetSim() : nullptr;
+	const LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
 	if (!Sim || !People || !Talk)
 	{
 		return;
@@ -688,7 +686,7 @@ void ULyudPets::TickRemarks(const FVector& HeroAt)
 		{
 			continue;
 		}
-		const FLeash* L = Sim->LeashOf(D.Animal);
+		const LyudAnimals::FLeash* L = Sim->LeashOf(D.Animal);
 		if (L && (L->Sniff > 0.f || L->Greet > 0.f))
 		{
 			if (AActor* Body = People->GetShownBody(D.Person))
@@ -703,8 +701,8 @@ void ULyudPets::TickRemarks(const FVector& HeroAt)
 		NextSill = Now + 6.0;
 		for (const FCat& C : Cats)
 		{
-			const FAnimal& A = Sim->Animals[C.Animal];
-			if (A.Pet != EPet::Sill || C.Person < 0 || FVector::DistSquared2D(LyudPetsImpl::ToUE(A.Pos), HeroAt) > FMath::Square(600.0))
+			const LyudAnimals::FAnimal& A = Sim->Animals[C.Animal];
+			if (A.Pet != LyudAnimals::EPet::Sill || C.Person < 0 || FVector::DistSquared2D(LyudPetsImpl::ToUE(A.Pos), HeroAt) > FMath::Square(600.0))
 			{
 				continue;
 			}
@@ -720,9 +718,9 @@ void ULyudPets::TickRemarks(const FVector& HeroAt)
 	if (Now >= NextHog)
 	{
 		NextHog = Now + 8.0;
-		for (const FHedgehog& H : Sim->Hedgehogs)
+		for (const LyudAnimals::FHedgehog& H : Sim->Hedgehogs)
 		{
-			if (H.State == EHog::Away || FVector::DistSquared(LyudPetsImpl::ToUE(H.Pos), HeroAt) > FMath::Square(900.0))
+			if (H.State == LyudAnimals::EHog::Away || FVector::DistSquared(LyudPetsImpl::ToUE(H.Pos), HeroAt) > FMath::Square(900.0))
 			{
 				continue;
 			}
@@ -759,20 +757,20 @@ int32 ULyudPets::OwnerOf(int32 AnimalId) const
 bool ULyudPets::NeedsAsking(int32 AnimalId) const
 {
 	const UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
-	const FWorld* Sim = Life ? Life->GetSim() : nullptr;
+	const LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
 	if (!Sim || AnimalId < 0 || AnimalId >= (int32)Sim->Animals.size())
 	{
 		return false;
 	}
-	const FAnimal& A = Sim->Animals[AnimalId];
-	return A.Pet == EPet::Leash && A.Sniffed <= 0.f;
+	const LyudAnimals::FAnimal& A = Sim->Animals[AnimalId];
+	return A.Pet == LyudAnimals::EPet::Leash && A.Sniffed <= 0.f;
 }
 
 bool ULyudPets::AskToStroke(int32 AnimalId)
 {
 	UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
 	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
-	FWorld* Sim = Life ? Life->GetSim() : nullptr;
+	LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
 	FDog* Dog = Dogs.FindByPredicate([AnimalId](const FDog& D) { return D.Animal == AnimalId; });
 	if (!Sim || !People || !Dog || !NeedsAsking(AnimalId))
 	{
@@ -780,7 +778,7 @@ bool ULyudPets::AskToStroke(int32 AnimalId)
 	}
 	// most owners say yes; one in four not today (the same answer all day), and nobody while the dogs are nose to nose
 	const int32 Day = LyudPetsImpl::DayOf(GetWorld());
-	const FLeash* L = Sim->LeashOf(AnimalId);
+	const LyudAnimals::FLeash* L = Sim->LeashOf(AnimalId);
 	const bool bBusy = L && L->Greet > 0.f;
 	const bool bNo = bBusy || Dog->AskedDay == Day || (GetTypeHash(FIntPoint(Dog->Person, Day)) % 4u) == 0u;
 	if (ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this))
@@ -808,7 +806,7 @@ bool ULyudPets::SendOut(int32 Index)
 FString ULyudPets::Report() const
 {
 	const UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
-	const FWorld* Sim = Life ? Life->GetSim() : nullptr;
+	const LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
 	if (!Sim || !bLoaded)
 	{
 		return TEXT("pets: not started");
@@ -820,15 +818,15 @@ FString ULyudPets::Report() const
 	}
 	for (const FCat& C : Cats)
 	{
-		Sill += Sim->Animals[C.Animal].Pet == EPet::Sill ? 1 : 0;
-		Door += Sim->Animals[C.Animal].Pet == EPet::Door ? 1 : 0;
+		Sill += Sim->Animals[C.Animal].Pet == LyudAnimals::EPet::Sill ? 1 : 0;
+		Door += Sim->Animals[C.Animal].Pet == LyudAnimals::EPet::Door ? 1 : 0;
 	}
-	for (const FHedgehog& H : Sim->Hedgehogs)
+	for (const LyudAnimals::FHedgehog& H : Sim->Hedgehogs)
 	{
-		Hog += H.State != EHog::Away ? 1 : 0;
+		Hog += H.State != LyudAnimals::EHog::Away ? 1 : 0;
 	}
 	int32 Tail = 0, Beg = 0, Open = 0;
-	for (const FAnimal& A : Sim->Animals)
+	for (const LyudAnimals::FAnimal& A : Sim->Animals)
 	{
 		Tail += A.Do == LyudAnimals::ECatDo::Tail || A.Do == LyudAnimals::ECatDo::SeeIn ? 1 : 0;
 		Beg += A.Do == LyudAnimals::ECatDo::Beg || A.Do == LyudAnimals::ECatDo::Scrap ? 1 : 0;

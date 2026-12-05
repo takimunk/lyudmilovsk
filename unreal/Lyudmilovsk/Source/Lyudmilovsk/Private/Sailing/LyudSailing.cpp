@@ -864,7 +864,7 @@ bool ULyudSailing::PutHeroBoatOut(bool bHire)
 		}
 	}
 	Boat->SetActorHiddenInGame(false);
-	Boat->PlaceAt(LyudSailingImpl::V2(At), float(WindFromYaw(S.WindTo.X, S.WindTo.Y)), int32(EState::Moored), 0.f);
+	Boat->PlaceAt(LyudSailingImpl::V2(At), float(WindFromYaw(S.WindTo.X, S.WindTo.Y)), int32(LyudSail::EState::Moored), 0.f);
 	Boat->SetLod(ELyudDinghyLod::Near);
 	Boat->SetAssist(false, false, false);
 	Boat->SetTutorHints(true);
@@ -973,7 +973,7 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 		if (PutHeroBoatOut(bHire))
 		{
 			ALyudDinghy* Boat = HeroDinghy();
-			Boat->PlaceAt(LyudSailingImpl::V2(At), float(Yaw), int32(bIn ? EState::Sailing : EState::Moored), 0.f);
+			Boat->PlaceAt(LyudSailingImpl::V2(At), float(Yaw), int32(bIn ? LyudSail::EState::Sailing : LyudSail::EState::Moored), 0.f);
 			Boat->SetLod(ELyudDinghyLod::Near);
 			H.bLeftElsewhere = bLeft;
 			H.bNightOut = bNight;
@@ -999,9 +999,9 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 		H.bAboard = bAboard;
 		if (bAboard)
 		{
-			if (Boat->Boat().State == EState::Moored)
+			if (Boat->Boat().State == LyudSail::EState::Moored)
 			{
-				Boat->Boat().State = EState::Sailing;
+				Boat->Boat().State = LyudSail::EState::Sailing;
 			}
 			if (U.Stage == EFleetStage::Ashore)
 			{
@@ -1016,12 +1016,12 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 		else if (!bTowedNow)
 		{
 			// he stepped out: by the slip the outing is over, anywhere else she is left and the launch must fetch her
-			if ((At - S.Lp.At).Len() < 70.0 || Boat->Boat().State == EState::Ashore)
+			if ((At - S.Lp.At).Len() < 70.0 || Boat->Boat().State == LyudSail::EState::Ashore)
 			{
 				HeroAshore(false);
 				return;
 			}
-			Boat->Boat().State = EState::Moored;
+			Boat->Boat().State = LyudSail::EState::Moored;
 			H.bLeftElsewhere = true;
 			S.Brain.ForceTow = 0;
 			H.bTowAsked = true;
@@ -1309,7 +1309,7 @@ void ULyudSailing::TickLesson(float Dt)
 	T.HeadingDeg = FMath::RadiansToDegrees(B.Yaw);
 	T.Speed = B.VX * std::cos(B.Yaw) + B.VY * std::sin(B.Yaw);
 	T.TwaDeg = FMath::RadiansToDegrees(Tele.TrueWindAngleRad);
-	T.bCapsized = B.State == EState::Capsized || B.State == EState::Turtled;
+	T.bCapsized = B.State == LyudSail::EState::Capsized || B.State == LyudSail::EState::Turtled;
 	if (LaunchBoat && S.bLaunchOut)
 	{
 		T.bHasLeader = true;

@@ -658,9 +658,9 @@ void ULyudFestivalSubsystem::Update()
 		Entry.Id = *FId;
 		Entry.Name = FestivalName(Entry.Id);
 		Entry.Hours = A.Rel;
-		for (const int32 Pi : A.Phases)
+		for (const int32 PiIdx : A.Phases)
 		{
-			const LyudFest::FPhase& P = F.Phases[Pi];
+			const LyudFest::FPhase& P = F.Phases[PiIdx];
 			const FString V = UTF8_TO_TCHAR(P.Venue.c_str());
 			if (!Claim(V))
 			{
@@ -2600,15 +2600,15 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 	if (Kinds.Contains(TEXT("balloons")))
 	{
 		// a bunch of balloons tied to every pole's top (Children's Day)
-		for (int32 Pi = 0; Pi < Tops.Num(); Pi++)
+		for (int32 PiIdx = 0; PiIdx < Tops.Num(); PiIdx++)
 		{
-			const FVector T = Tops[Pi] + FVector(0.f, 0.f, 16.f);
+			const FVector T = Tops[PiIdx] + FVector(0.f, 0.f, 16.f);
 			for (int32 I = 0; I < 6; I++)
 			{
-				const float A = Pi + I * 2.39996f;
+				const float A = PiIdx + I * 2.39996f;
 				const FVector At = T + FVector(FMath::Cos(A) * 34.f, FMath::Sin(A) * 34.f, 70.f + I * 24.f + FestivalRand01(Rng) * 8.f);
 				K.Rod(TEXT("rope"), T, At - FVector(0.f, 0.f, 19.f), 0.3f, 3, false, false);
-				Ball(K, *FString::Printf(TEXT("balloon_%d"), (I + Pi) % 5), At, 15.f, 38.f, 10);
+				Ball(K, *FString::Printf(TEXT("balloon_%d"), (I + PiIdx) % 5), At, 15.f, 38.f, 10);
 			}
 		}
 	}

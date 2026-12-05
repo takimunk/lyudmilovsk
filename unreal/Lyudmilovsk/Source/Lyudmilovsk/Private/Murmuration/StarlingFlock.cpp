@@ -237,7 +237,7 @@ void FStarlingFlock::StepPredator(float Dt)
 			{
 				const int32 J = FMath::Min(Count - 1, (int32)(Rnd() * Count));
 				if (!IsFlyingBird(J)) continue;
-				const float D = Hyp3(Px[J] - M.X, Py[J] - M.Y, Pz[J] - M.Z);
+				const float D = StarlingFlockMath::Hyp3(Px[J] - M.X, Py[J] - M.Y, Pz[J] - M.Z);
 				if (D > BD) { BD = D; Best = J; }
 			}
 			PredTarget = Best; PredMode = 1; PredT = 0.f;
@@ -248,7 +248,7 @@ void FStarlingFlock::StepPredator(float Dt)
 		// stoop at the target with a pursuit lead
 		const int32 J = PredTarget;
 		if (J < 0 || J >= Count || !IsFlyingBird(J)) { PredMode = 2; PredT = 0.f; return; }
-		const float D = Hyp3(Px[J] - PredPos.X, Py[J] - PredPos.Y, Pz[J] - PredPos.Z);
+		const float D = StarlingFlockMath::Hyp3(Px[J] - PredPos.X, Py[J] - PredPos.Y, Pz[J] - PredPos.Z);
 		const float LeadT = FMath::Min(1.2f, D / 30.f);
 		T = FVector3f(Px[J] + Vx[J] * LeadT, Py[J] + Vy[J] * LeadT, Pz[J] + Vz[J] * LeadT);
 		Want = 26.f;
@@ -312,7 +312,7 @@ int32 FStarlingFlock::Knn(int32 I, int32 K, float CosBlind, float MaxRange, int3
 {
 	int32 N = 0;
 	const float X = Px[I], Y = Py[I], Z = Pz[I];
-	const float Sp = Hyp3(Vx[I], Vy[I], Vz[I]) + 1e-6f;
+	const float Sp = StarlingFlockMath::Hyp3(Vx[I], Vy[I], Vz[I]) + 1e-6f;
 	const float Fx = Vx[I] / Sp, Fy = Vy[I] / Sp, Fz = Vz[I] / Sp;
 	const int32 Cx = FMath::FloorToInt(X / CELL), Cy = FMath::FloorToInt(Y / CELL), Cz = FMath::FloorToInt(Z / CELL);
 	// distance from the bird to the walls of its own cell: the searched block reaches at least
@@ -379,7 +379,7 @@ void FStarlingFlock::SolveBird(int32 I, float Rdt, const FVector3f& Centre, bool
 	Out[7] = 0.f;
 	const uint8 St = State[I];
 	if (!InFlock(St)) { Out[0] = Out[1] = Out[2] = 0.f; return; }
-	const float Sp = Hyp3(Vx[I], Vy[I], Vz[I]) + 1e-3f;
+	const float Sp = StarlingFlockMath::Hyp3(Vx[I], Vy[I], Vz[I]) + 1e-3f;
 	const float Fx = Vx[I] / Sp, Fy = Vy[I] / Sp, Fz = Vz[I] / Sp;
 	const int32 NCount = Knn(I, KWide, CosBlind, P.MaxRange, NIdx, ND2, NVis);
 
@@ -410,7 +410,7 @@ void FStarlingFlock::SolveBird(int32 I, float Rdt, const FVector3f& Centre, bool
 			NVisAll++;
 			if (NSoc >= K) continue;
 			NSoc++;
-			const float Sj = Hyp3(Vx[J], Vy[J], Vz[J]) + 1e-6f;
+			const float Sj = StarlingFlockMath::Hyp3(Vx[J], Vy[J], Vz[J]) + 1e-6f;
 			Hx += Vx[J] / Sj; Hy += Vy[J] / Sj; Hz += Vz[J] / Sj;
 			Vs += Sj;
 			if (D > P.HardRadius) { Cx += DX * D; Cy += DY * D; Cz += DZ * D; }
@@ -421,7 +421,7 @@ void FStarlingFlock::SolveBird(int32 I, float Rdt, const FVector3f& Centre, bool
 		Ax += Sx * Ws / NSep; Ay += Sy * Ws / NSep; Az += Sz * Ws / NSep;
 		if (St != Descending)
 		{
-			const float HL = Hyp3(Hx, Hy, Hz);
+			const float HL = StarlingFlockMath::Hyp3(Hx, Hy, Hz);
 			if (HL > 1e-6f)
 			{
 				Ax += (Hx / HL - Fx) * Wa; Ay += (Hy / HL - Fy) * Wa; Az += (Hz / HL - Fz) * Wa;
@@ -434,7 +434,7 @@ void FStarlingFlock::SolveBird(int32 I, float Rdt, const FVector3f& Centre, bool
 				Ax += Fx * DV; Ay += Fy * DV; Az += Fz * DV;
 			}
 			// centrality: ~0 inside the flock, ~1 at its rim
-			const float Xc = NVisAll ? Hyp3(Ux, Uy, Uz) / NVisAll : 0.f;
+			const float Xc = NVisAll ? StarlingFlockMath::Hyp3(Ux, Uy, Uz) / NVisAll : 0.f;
 			if (NSoc > 0)
 			{
 				Ax += Cx * Inv * Wc * Xc; Ay += Cy * Inv * Wc * Xc; Az += Cz * Inv * Wc * Xc;
@@ -462,7 +462,7 @@ void FStarlingFlock::SolveBird(int32 I, float Rdt, const FVector3f& Centre, bool
 	{
 		// lost: head back to the flock
 		const float DX = Centre.X - Px[I], DY = Centre.Y - Py[I], DZ = Centre.Z - Pz[I];
-		const float DL = Hyp3(DX, DY, DZ) + 1e-6f;
+		const float DL = StarlingFlockMath::Hyp3(DX, DY, DZ) + 1e-6f;
 		Ax += DX / DL * 3.f; Ay += DY / DL * 3.f; Az += DZ / DL * 3.f;
 	}
 	Out[0] = Ax; Out[1] = Ay; Out[2] = Az;
@@ -608,7 +608,7 @@ void FStarlingFlock::Step(float Dt)
 			const bool bFinal = FinalApp[I] == 1;
 			const FVector3f Aim = bFinal ? Sp : Sp + FVector3f(Out.X, 0.f, Out.Y) * 20.f;
 			// glide in: aim above the spot, lower as it gets closer
-			const float TY = bFinal ? Sp.Y + FMath::Min(25.f, HD * 0.22f) * Smooth(1.5f, 8.f, HD) : Sp.Y + 5.f;
+			const float TY = bFinal ? Sp.Y + FMath::Min(25.f, HD * 0.22f) * StarlingFlockMath::Smooth(1.5f, 8.f, HD) : Sp.Y + 5.f;
 			const FVector3f T(Aim.X, TY, Aim.Z);
 			const float DL = FVector3f::Dist(T, FVector3f(Px[I], Py[I], Pz[I])) + 1e-3f;
 			// on the ground only when at its spot, feet on it
@@ -629,14 +629,14 @@ void FStarlingFlock::Step(float Dt)
 			SeekStep(I, T, DL, Dt, V0 * 1.05f, 0.f, false);
 			if (HD < 2.f) { if (Py[I] < Sp.Y) { Py[I] = Sp.Y; if (Vy[I] < 0.f) Vy[I] = 0.f; } }
 			else FloorClamp(I, MIN_CLEAR);
-			const float Close = Smooth(6.f, 0.f, HD);
+			const float Close = StarlingFlockMath::Smooth(6.f, 0.f, HD);
 			Fold[I] = 0.f; Bank[I] *= 1.f - FMath::Min(1.f, RollK);
 			FlapAmp[I] = 0.55f + Close * 0.45f;
 			FlapPhase[I] += FlapFreq[I] * 2.f * PI * Dt;
 			continue;
 		}
 
-		const float Sp = Hyp3(Vx[I], Vy[I], Vz[I]) + 1e-3f;
+		const float Sp = StarlingFlockMath::Hyp3(Vx[I], Vy[I], Vz[I]) + 1e-3f;
 		const float Fx = Vx[I] / Sp, Fy = Vy[I] / Sp, Fz = Vz[I] / Sp;
 		float Ax = Sfx[I], Ay = Sfy[I], Az = Sfz[I];
 
@@ -776,7 +776,7 @@ void FStarlingFlock::Step(float Dt)
 				const float TX = A.X + Tube * FMath::Clamp(SpeedN[I] * 0.6f, -1.5f, 1.5f) - Px[I];
 				const float TY = A.Y + Tube * 0.4f * FMath::Clamp(RollN[I] * 0.6f, -1.5f, 1.5f) - Py[I];
 				const float TZ = A.Z + Tube * FMath::Clamp(Mood[I] * 0.6f, -1.5f, 1.5f) - Pz[I];
-				const float TL = Hyp3(TX, TY, TZ) + 1e-6f;
+				const float TL = StarlingFlockMath::Hyp3(TX, TY, TZ) + 1e-6f;
 				if (Q < Gr.Head - 1 || TL > 8.f)
 				{
 					Ax += (TX / TL - Fx) * StreamA; Ay += (TY / TL - Fy) * StreamA; Az += (TZ / TL - Fz) * StreamA;
@@ -792,7 +792,7 @@ void FStarlingFlock::Step(float Dt)
 			// stay with the flock: a pull toward its centre from outside its radius (this is what
 			// makes merging flocks fly to each other)
 			const float CX = Gr.C.X - Px[I], CY = (Gr.C.Y - Py[I]) * Gr.Pv, CZ = Gr.C.Z - Pz[I];
-			const float CD = Hyp3(CX, CY, CZ);
+			const float CD = StarlingFlockMath::Hyp3(CX, CY, CZ);
 			const float Over = CD / (Gr.Pull * Gr.Pr) - 0.6f;
 			if (Over > 0.f && Gr.Pk > 0.f)
 			{
@@ -838,7 +838,7 @@ void FStarlingFlock::Step(float Dt)
 		if (bPredatorOn && St == Flying && Refractory[I] <= 0.f)
 		{
 			const float DX = Px[I] - PredPos.X, DY = Py[I] - PredPos.Y, DZ = Pz[I] - PredPos.Z;
-			const float D = Hyp3(DX, DY, DZ);
+			const float D = StarlingFlockMath::Hyp3(DX, DY, DZ);
 			const bool bApproaching = DX * PredVel.X + DY * PredVel.Y + DZ * PredVel.Z > 0.f;
 			if (D < 9.f || (D < 26.f && bApproaching))
 			{
@@ -847,7 +847,7 @@ void FStarlingFlock::Step(float Dt)
 				const float PL = PredVel.Length() + 1e-6f;
 				const float Along = (DX * PredVel.X + DY * PredVel.Y + DZ * PredVel.Z) / PL;
 				const float OX = DX - Along * PredVel.X / PL, OY = DY - Along * PredVel.Y / PL, OZ = DZ - Along * PredVel.Z / PL;
-				const float OL = Hyp3(OX, OY, OZ) + 1e-6f;
+				const float OL = StarlingFlockMath::Hyp3(OX, OY, OZ) + 1e-6f;
 				NextEx[I] = OX / OL; NextEy[I] = OY / OL - 0.3f; NextEz[I] = OZ / OL;
 			}
 		}
@@ -915,7 +915,7 @@ void FStarlingFlock::Step(float Dt)
 		float NVx = Vx[I] + (Af * Fx + LX) * Dt;
 		float NVy = Vy[I] + (Af * Fy + LY - GRAV) * Dt;
 		float NVz = Vz[I] + (Af * Fz + LZ) * Dt;
-		const float NS = Hyp3(NVx, NVy, NVz);
+		const float NS = StarlingFlockMath::Hyp3(NVx, NVy, NVz);
 		constexpr float SMin = 5.f, SMax = 22.f;
 		if (NS < SMin || NS > SMax)
 		{
@@ -986,7 +986,7 @@ void FStarlingFlock::Step(float Dt)
 		{
 			State[I] = Escaping;
 			Timer[I] = 0.55f; // roll away 0.25 s, back 0.3 s
-			const float L = Hyp3(NextEx[I], NextEy[I], NextEz[I]) + 1e-6f;
+			const float L = StarlingFlockMath::Hyp3(NextEx[I], NextEy[I], NextEz[I]) + 1e-6f;
 			Ex[I] = NextEx[I] / L; Ey[I] = NextEy[I] / L; Ez[I] = NextEz[I] / L;
 		}
 	}

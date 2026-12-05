@@ -245,7 +245,7 @@ void FStarlingFlock::MaybeImpulse(float Dt, int32 FlyingN)
 	const int32 J = Groups[G].Tip;
 	if (J < 0 || J >= Count || !IsFlyingBird(J)) return;
 	// turn 45-120 degrees left or right of the bird's heading, often with a climb or dive
-	const float Sp = Hyp3(Vx[J], Vy[J], Vz[J]) + 1e-6f;
+	const float Sp = StarlingFlockMath::Hyp3(Vx[J], Vy[J], Vz[J]) + 1e-6f;
 	const float Yaw = (PI / 4.f + Rnd() * (PI * 5.f) / 12.f) * (Rnd() < 0.5f ? -1.f : 1.f);
 	const float HX = Vx[J] / Sp, HZ = Vz[J] / Sp, C = FMath::Cos(Yaw), S = FMath::Sin(Yaw);
 	const float DY = Rnd() < 0.6f ? (Rnd() * 2.f - 1.f) * 0.45f : 0.f;
@@ -294,7 +294,7 @@ void FStarlingFlock::StepRegime(float Dt)
 			{
 				if (Groups[H].Mode != EMode::Local || !Groups[H].N) continue;
 				const FVector3f D = Groups[G].C - Groups[H].C;
-				const float DD = Hyp3(D.X, D.Y * 2.f, D.Z);
+				const float DD = StarlingFlockMath::Hyp3(D.X, D.Y * 2.f, D.Z);
 				if (DD < BD) { BD = DD; A = G; B = H; }
 			}
 		}

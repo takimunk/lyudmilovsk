@@ -348,9 +348,9 @@ namespace LyudFest
 				A.Start = Start;
 				A.Rel = Rel;
 				float BestPull = -1.f;
-				for (int Pi = 0; Pi < (int)F.Phases.size(); Pi++)
+				for (int PiIdx = 0; PiIdx < (int)F.Phases.size(); PiIdx++)
 				{
-					const FPhase& Ph = F.Phases[Pi];
+					const FPhase& Ph = F.Phases[PiIdx];
 					for (int Day = 0; Day < F.Days; Day++)
 					{
 						if (Ph.Day >= 0 && Ph.Day != Day)
@@ -360,11 +360,11 @@ namespace LyudFest
 						const float From = Day * 24.f + Ph.From, To = Day * 24.f + Ph.To;
 						if (Rel >= From && Rel < To)
 						{
-							A.Phases.push_back(Pi);
+							A.Phases.push_back(PiIdx);
 							if (Ph.Pull > BestPull)
 							{
 								BestPull = Ph.Pull;
-								A.Phase = Pi;
+								A.Phase = PiIdx;
 								A.PhaseT = (Rel - From) / std::max(0.01f, To - From);
 							}
 						}

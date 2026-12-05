@@ -34,8 +34,8 @@ static TAutoConsoleVariable<float> CVarCorvidItemsDistance(TEXT("lyud.Corvids.It
 
 namespace
 {
-	FVector CorvidLifeToUE(const V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
-	V3 CorvidLifeFromUE(const FVector& V) { return V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
+	FVector CorvidLifeToUE(const LyudBirds::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
+	LyudBirds::V3 CorvidLifeFromUE(const FVector& V) { return LyudBirds::V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
 
 	/** A placeholder's size (cm) per item kind, until /Game/Birds/Items is imported. */
 	const FVector PlaceholderSize[NumItems] = {
@@ -45,7 +45,7 @@ namespace
 	};
 
 	/** The species' name in the player's language (bird.<key>.name). */
-	FText SpeciesName(const FWorld& W, int32 Bird)
+	FText SpeciesName(const LyudBirds::FWorld& W, int32 Bird)
 	{
 		const FName Id(SpeciesTable()[W.Birds[Bird].Species].Id.c_str());
 		const FBirdSpecies* R = UBirdSpeciesLibrary::Find(Id);
@@ -91,7 +91,7 @@ void UCorvidLifeSubsystem::Deinitialize()
 	Super::Deinitialize();
 }
 
-FWorld* UCorvidLifeSubsystem::Sim() const
+LyudBirds::FWorld* UCorvidLifeSubsystem::Sim() const
 {
 	const UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this);
 	return Birds && Birds->IsRunning() ? Birds->GetSim() : nullptr;
@@ -99,13 +99,13 @@ FWorld* UCorvidLifeSubsystem::Sim() const
 
 FCorvids* UCorvidLifeSubsystem::Corvids() const
 {
-	const FWorld* W = Sim();
+	const LyudBirds::FWorld* W = Sim();
 	return W ? W->Corvids() : nullptr;
 }
 
 void UCorvidLifeSubsystem::Tick(float DeltaTime)
 {
-	FWorld* W = Sim();
+	LyudBirds::FWorld* W = Sim();
 	FCorvids* C = W ? W->Corvids() : nullptr;
 	const UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this);
 	if (!C || !Birds)
@@ -197,7 +197,7 @@ void UCorvidLifeSubsystem::SyncFeelings(bool bToSave)
 /** The corvids' events: the feed a magpie snatched leaves the pocket, presents and scolding get a word on the HUD. */
 void UCorvidLifeSubsystem::Dispatch()
 {
-	FWorld& W = *Sim();
+	LyudBirds::FWorld& W = *Sim();
 	FCorvids& C = *W.Corvids();
 	const std::vector<FCorvidEvent> Events = C.Events;       // (handlers may call back in)
 	C.Events.clear();
@@ -262,7 +262,7 @@ void UCorvidLifeSubsystem::Dispatch()
 /** E picks up the find in front of the hero (a present, an acorn, a shell, a store they watched being dug in); G throws feed. */
 void UCorvidLifeSubsystem::UpdatePlayer()
 {
-	FWorld& W = *Sim();
+	LyudBirds::FWorld& W = *Sim();
 	FCorvids& C = *W.Corvids();
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
@@ -301,7 +301,7 @@ void UCorvidLifeSubsystem::UpdatePlayer()
 /** The find in front of the hero within reach (looked at), -1 if none. */
 int32 UCorvidLifeSubsystem::Pickable() const
 {
-	const FWorld* W = Sim();
+	const LyudBirds::FWorld* W = Sim();
 	const FCorvids* C = W ? W->Corvids() : nullptr;
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	ACharacter* Hero = Cast<ACharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
@@ -311,7 +311,7 @@ int32 UCorvidLifeSubsystem::Pickable() const
 	}
 	const FVector Loc = Hero->GetActorLocation();
 	const float Half = Hero->GetCapsuleComponent() ? Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
-	const V3 Feet = CorvidLifeFromUE(Loc - FVector(0.0, 0.0, Half));
+	const LyudBirds::V3 Feet = CorvidLifeFromUE(Loc - FVector(0.0, 0.0, Half));
 	FVector Eye;
 	FRotator View;
 	PC->GetPlayerViewPoint(Eye, View);
@@ -350,7 +350,7 @@ FName UCorvidLifeSubsystem::TakeNearest()
 TArray<int32> UCorvidLifeSubsystem::GetCarriers(FVector Location, float Radius) const
 {
 	TArray<int32> Out;
-	const FWorld* W = Sim();
+	const LyudBirds::FWorld* W = Sim();
 	const FCorvids* C = W ? W->Corvids() : nullptr;
 	if (!C)
 	{
@@ -369,7 +369,7 @@ TArray<int32> UCorvidLifeSubsystem::GetCarriers(FVector Location, float Radius) 
 
 FString UCorvidLifeSubsystem::DescribeCorvid(int32 BirdId) const
 {
-	const FWorld* W = Sim();
+	const LyudBirds::FWorld* W = Sim();
 	const FCorvids* C = W ? W->Corvids() : nullptr;
 	const FCorvid* M = C ? C->Mind(BirdId) : nullptr;
 	if (!M)
@@ -380,12 +380,12 @@ FString UCorvidLifeSubsystem::DescribeCorvid(int32 BirdId) const
 	const float PlayerD = W->Player.bPresent ? (B.Pos - W->Player.Feet).Len() : -1.f;
 	return FString::Printf(TEXT("%s step %d holds %s bond %.2f grudge %.2f; %s alert %.2f tier %d plan %d player %.0f m cool %.1f"),
 		UTF8_TO_TCHAR(TaskName(M->Task)), M->Step, M->Held >= 0 ? UTF8_TO_TCHAR(ItemName(C->Items[M->Held].Kind)) : TEXT("-"), M->Bond,
-		M->Grudge, UTF8_TO_TCHAR(ActName(B.Act)), B.Alert, (int32)B.Tier, (int32)W->Groups[B.Group].Plan, PlayerD, M->Cooldown);
+		M->Grudge, UTF8_TO_TCHAR(LyudBirds::ActName(B.Act)), B.Alert, (int32)B.Tier, (int32)W->Groups[B.Group].Plan, PlayerD, M->Cooldown);
 }
 
 void UCorvidLifeSubsystem::Take(int32 Item)
 {
-	FWorld& W = *Sim();
+	LyudBirds::FWorld& W = *Sim();
 	FCorvids& C = *W.Corvids();
 	const FItem It = C.Items[Item];
 	const FName Id = FindItemId((int32)It.Kind);
@@ -439,7 +439,7 @@ void UCorvidLifeSubsystem::Take(int32 Item)
 
 bool UCorvidLifeSubsystem::ThrowFeed(bool bFromInventory)
 {
-	FWorld* W = Sim();
+	LyudBirds::FWorld* W = Sim();
 	FCorvids* C = W ? W->Corvids() : nullptr;
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	if (!W || !PC)
@@ -484,7 +484,7 @@ bool UCorvidLifeSubsystem::ThrowFeed(bool bFromInventory)
 
 int32 UCorvidLifeSubsystem::SpawnItem(FName Kind, FVector Location)
 {
-	FWorld* W = Sim();
+	LyudBirds::FWorld* W = Sim();
 	FCorvids* C = W ? W->Corvids() : nullptr;
 	if (!C)
 	{
@@ -522,7 +522,7 @@ FName UCorvidLifeSubsystem::FindItemId(int32 Kind)
 
 void UCorvidLifeSubsystem::SetFeelings(FVector Location, float Radius, float Bond, float Grudge)
 {
-	FWorld* W = Sim();
+	LyudBirds::FWorld* W = Sim();
 	FCorvids* C = W ? W->Corvids() : nullptr;
 	if (!C)
 	{
@@ -541,7 +541,7 @@ void UCorvidLifeSubsystem::SetFeelings(FVector Location, float Radius, float Bon
 
 FString UCorvidLifeSubsystem::Report() const
 {
-	const FWorld* W = Sim();
+	const LyudBirds::FWorld* W = Sim();
 	const FCorvids* C = W ? W->Corvids() : nullptr;
 	if (!C)
 	{
@@ -663,7 +663,7 @@ void ACorvidItemsRenderer::Setup()
 	}
 }
 
-void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
+void ACorvidItemsRenderer::Draw(const LyudBirds::FWorld& World, const FVector& Camera)
 {
 	SetActorHiddenInGame(false);
 	const FCorvids* C = World.Corvids();

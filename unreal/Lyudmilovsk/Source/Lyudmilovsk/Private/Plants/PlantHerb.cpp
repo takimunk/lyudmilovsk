@@ -545,7 +545,7 @@ namespace
 		return P;
 	}
 
-	void BuildRosette(const FPlantSpecies& S, uint32 Seed, const FState& St, FHerbGeometry& G)
+	void BuildRosette(const FPlantSpecies& S, uint32 Seed, const PlantHerbs::FState& St, FHerbGeometry& G)
 	{
 		const FPlantHerb& H = S.Herb;
 		const float M = St.Maturity;
@@ -636,7 +636,7 @@ namespace
 		}
 	}
 
-	void BuildBush(const FPlantSpecies& S, uint32 Seed, const FState& St, FHerbGeometry& G, bool bTrailing)
+	void BuildBush(const FPlantSpecies& S, uint32 Seed, const PlantHerbs::FState& St, FHerbGeometry& G, bool bTrailing)
 	{
 		const FPlantHerb& H = S.Herb;
 		const float M = St.Maturity;
@@ -719,7 +719,7 @@ namespace
 	 * A clipped hedge's face: the leaves that clipping makes it grow thick at its surface, over the sides and top
 	 * of its box (scaled down while it is young), each standing out a little.
 	 */
-	void HedgeShell(const FPlantSpecies& S, uint32 Seed, const FState& St, FHerbGeometry& G)
+	void HedgeShell(const FPlantSpecies& S, uint32 Seed, const PlantHerbs::FState& St, FHerbGeometry& G)
 	{
 		const float M = St.Maturity;
 		const FVector3f Half(0.5f * S.CrownBox.X * (0.4f + 0.6f * M), 0.5f * S.CrownBox.Y * (0.4f + 0.6f * M), S.CrownBox.Z * (0.3f + 0.7f * M));
@@ -781,7 +781,7 @@ namespace
 		}
 	}
 
-	void BuildColumn(const FPlantSpecies& S, uint32 Seed, const FState& St, FHerbGeometry& G)
+	void BuildColumn(const FPlantSpecies& S, uint32 Seed, const PlantHerbs::FState& St, FHerbGeometry& G)
 	{
 		const FPlantHerb& H = S.Herb;
 		const float M = St.Maturity;
@@ -828,14 +828,14 @@ namespace
 	FColor Srgb(const FLinearColor& C) { return FLinearColor(C.R, C.G, C.B, 1.f).ToFColor(true); }
 }
 
-FState PlantHerbs::State(const FPlantSpecies& S, uint32 Seed, float Age, float Day)
+PlantHerbs::FState PlantHerbs::State(const FPlantSpecies& S, uint32 Seed, float Age, float Day)
 {
 	const FPlantHerb& H = S.Herb;
 	if (H.Form == EPlantHerbForm::Alga)
 	{
 		return PlantAlgae::State(S, Seed, Age, Day);
 	}
-	FState St;
+	PlantHerbs::FState St;
 	const float D = Day - (Hash01(Seed, 0x5EA5u) * 2.f - 1.f) * S.PhenologyJitter;
 	St.Maturity = FMath::Clamp(1.f - FMath::Exp(-FMath::Max(Age, 0.f) / FMath::Max(H.MatureYears, 0.05f)), 0.05f, 1.f);
 	auto BloomOn = [&](float Dd)
@@ -874,7 +874,7 @@ FState PlantHerbs::State(const FPlantSpecies& S, uint32 Seed, float Age, float D
 	return St;
 }
 
-FState PlantHerbs::GrownState(const FPlantSpecies& S, uint32 Seed, float Growth01, float Day)
+PlantHerbs::FState PlantHerbs::GrownState(const FPlantSpecies& S, uint32 Seed, float Growth01, float Day)
 {
 	const FPlantHerb& H = S.Herb;
 	const float Gr = FMath::Clamp(Growth01, 0.f, 1.f);
@@ -884,7 +884,7 @@ FState PlantHerbs::GrownState(const FPlantSpecies& S, uint32 Seed, float Growth0
 	}
 	// no sowing day, no frost, no season: the leaves are out and green, the plant as big as its growth, flowering (and
 	// fruiting) by its growth
-	FState St;
+	PlantHerbs::FState St;
 	St.bAlive = true;
 	St.Maturity = FMath::Lerp(0.08f, 1.f, Gr);
 	St.LeafScale = 1.f;
@@ -899,7 +899,7 @@ FState PlantHerbs::GrownState(const FPlantSpecies& S, uint32 Seed, float Growth0
 	return St;
 }
 
-void PlantHerbs::Build(const FPlantSpecies& S, uint32 Seed, const FState& St, FHerbGeometry& Out, float& OutHeight, float& OutRadius)
+void PlantHerbs::Build(const FPlantSpecies& S, uint32 Seed, const PlantHerbs::FState& St, FHerbGeometry& Out, float& OutHeight, float& OutRadius)
 {
 	if (St.bAlive)
 	{

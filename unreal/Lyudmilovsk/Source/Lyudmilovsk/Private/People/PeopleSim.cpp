@@ -1877,11 +1877,11 @@ namespace LyudPeople
 			}
 			A.bK = true;
 			A.PlaceIdx.clear();
-			for (int Pi = 0; Pi < (int)Places.size(); Pi++)
+			for (int PiIdx = 0; PiIdx < (int)Places.size(); PiIdx++)
 			{
-				if (Has(A.Places, Places[Pi].Kind))
+				if (Has(A.Places, Places[PiIdx].Kind))
 				{
-					A.PlaceIdx.push_back(Pi);
+					A.PlaceIdx.push_back(PiIdx);
 				}
 			}
 			// the one far island (4 or beyond: the motor ship) all of its places are on, -1 otherwise (Score)
@@ -1889,9 +1889,9 @@ namespace LyudPeople
 			if (!A.bHome && !A.PlaceIdx.empty() && Places[(size_t)A.PlaceIdx[0]].Island >= 4)
 			{
 				A.FarIsland = Places[(size_t)A.PlaceIdx[0]].Island;
-				for (const int Pi : A.PlaceIdx)
+				for (const int PiIdx : A.PlaceIdx)
 				{
-					A.FarIsland = Places[(size_t)Pi].Island == A.FarIsland ? A.FarIsland : -1;
+					A.FarIsland = Places[(size_t)PiIdx].Island == A.FarIsland ? A.FarIsland : -1;
 				}
 			}
 		}
@@ -2697,16 +2697,16 @@ namespace LyudPeople
 		}
 		else
 		{
-			for (int Pi = 0; Pi < (int)Places.size(); Pi++)
+			for (int PiIdx = 0; PiIdx < (int)Places.size(); PiIdx++)
 			{
 				bool bKind = false;
 				for (const std::string& K : A.Places)
 				{
-					bKind |= K == "home" ? Pi == P.Home : K == Places[Pi].Kind;
+					bKind |= K == "home" ? PiIdx == P.Home : K == Places[PiIdx].Kind;
 				}
 				if (bKind)
 				{
-					Cand.push_back(Pi);
+					Cand.push_back(PiIdx);
 				}
 			}
 		}
@@ -2762,14 +2762,14 @@ namespace LyudPeople
 		const int MindPlace = MindKid >= 0 ? People[(size_t)MindKid].Place : -1;
 		// (one day in five they feel like somewhere else than their own spots: another bench, another cafe)
 		const bool bElsewhere = bDays && ((uint32_t)(P.Id * 2654435761u) ^ (uint32_t)(TodayDay * 97u + 13u) * 2246822519u) % 5u == 0u;
-		for (const int Pi : Cand)
+		for (const int PiIdx : Cand)
 		{
-			const FPlace& Pl = Places[Pi];
+			const FPlace& Pl = Places[PiIdx];
 			// somebody they know already there (a friend on the bench, at the cafe's table): they'd rather sit with them
 			float Company = 0.f;
 			const FSlot* FriendAt = nullptr;
 			// (out of doors, and at a cafe's or a restaurant's tables)
-			if (bCompany && !P.FriendIds.empty() && Pi != P.Home && (!Pl.bIndoor || Pl.Kind == "cafe" || Pl.Kind == "restaurant"))
+			if (bCompany && !P.FriendIds.empty() && PiIdx != P.Home && (!Pl.bIndoor || Pl.Kind == "cafe" || Pl.Kind == "restaurant"))
 			{
 				for (const int S : Pl.Slots)
 				{
@@ -2796,7 +2796,7 @@ namespace LyudPeople
 					// and of that place's seats, one by the friend (up to 15 m of walking's worth)
 					Score += std::min(15.f, (Sl.Approach - FriendAt->Approach).Len2D());
 				}
-				if (bOuting && Pi == MeetAt)
+				if (bOuting && PiIdx == MeetAt)
 				{
 					// where the household goes, where the friend waits: by them if they are there
 					Score = (MeetBy ? (Sl.Approach - MeetBy->Approach).Len2D() : Score) - 3000.f;
@@ -2807,7 +2807,7 @@ namespace LyudPeople
 					// (a child still on the way out: by where they are going)
 					const FPerson& Kid = People[(size_t)MindKid];
 					const V3& KidAt = Kid.State == EState::Going && Kid.Slot >= 0 ? Slots[(size_t)Kid.Slot].Approach : Kid.Pos;
-					Score = (Sl.Approach - KidAt).Len2D() - (Pi == MindPlace ? 200.f : 0.f);
+					Score = (Sl.Approach - KidAt).Len2D() - (PiIdx == MindPlace ? 200.f : 0.f);
 				}
 				if (Pl.Island != Island)
 				{
@@ -2832,18 +2832,18 @@ namespace LyudPeople
 					}
 				}
 				// the weather's pull: a roof in the rain, the ice-cream kiosk in the heat (weather_pull.json)
-				if (Pl.Pull >= 0 && Pi != P.Home && !A.bGather && !A.bStaff)
+				if (Pl.Pull >= 0 && PiIdx != P.Home && !A.bGather && !A.bStaff)
 				{
-					Score -= WeatherPull(Pi) * Opt.PullMeters;
+					Score -= WeatherPull(PiIdx) * Opt.PullMeters;
 				}
 				// a little variety among equal spots
 				uint32_t H = (uint32_t)(S * 2654435761u) ^ (uint32_t)(P.Id * 40503u) ^ (uint32_t)(Time / 1800.0);
 				Score += Rand(H) * 25.f;
 				// and spots of their own: everybody has a few places out of the many (their bench, their cafe, their stretch of
 				// the promenade) they go a little out of their way for, the same ones every day
-				if (Opt.OwnSpots > 0.f && Pi != P.Home && !A.bGather && !A.bStaff && Pl.Kind != "club" && !bElsewhere)
+				if (Opt.OwnSpots > 0.f && PiIdx != P.Home && !A.bGather && !A.bStaff && Pl.Kind != "club" && !bElsewhere)
 				{
-					uint32_t Own = ((uint32_t)Pi * 2246822519u) ^ ((uint32_t)P.Id * 3266489917u) ^ 0x9e3779b9u;
+					uint32_t Own = ((uint32_t)PiIdx * 2246822519u) ^ ((uint32_t)P.Id * 3266489917u) ^ 0x9e3779b9u;
 					Own |= 1u;
 					const float Fond = Rand(Own);
 					if (Fond > 0.88f)
@@ -4762,8 +4762,8 @@ namespace LyudPeople
 	void FWorld::Skate(FPerson& P, float Dt)
 	{
 		const FActivity& A = Activities[(size_t)P.Activity];
-		const int Pi = Slots[(size_t)P.Slot].Place;
-		const FPlace& Pl = Places[(size_t)Pi];
+		const int PiIdx = Slots[(size_t)P.Slot].Place;
+		const FPlace& Pl = Places[(size_t)PiIdx];
 		const float L = Pl.LoopLen;
 		if (Pl.Loop.size() < 3 || L < 1.f)
 		{
@@ -4826,7 +4826,7 @@ namespace LyudPeople
 		// gliding round
 		const FPerson* With = P.SkateWith >= 0 && P.SkateWith < (int)People.size() ? &People[(size_t)P.SkateWith] : nullptr;
 		if (With && (With->Activity != P.Activity || With->State != EState::Doing || With->LoopAt < 0.f || With->bLoopStop || With->Slot < 0
-			|| Slots[(size_t)With->Slot].Place != Pi))
+			|| Slots[(size_t)With->Slot].Place != PiIdx))
 		{
 			// the one they skated with stops: they stop too, at the next free slot (theirs, if there's room for two)
 			With = nullptr;
@@ -5076,34 +5076,34 @@ namespace LyudPeople
 		{
 			return;
 		}
-		int Pi = FindPlace("snow_jobs");
-		if (Pi < 0)
+		int PiIdx = FindPlace("snow_jobs");
+		if (PiIdx < 0)
 		{
 			// one outdoor place whose slots stand for the stretches of path that want clearing now
 			FPlace Pl;
 			Pl.Id = "snow_jobs";
 			Pl.Kind = "snow";
 			Pl.Portal = Near;
-			Pi = (int)Places.size();
+			PiIdx = (int)Places.size();
 			Places.push_back(Pl);
 			for (int K = 0; K < 6; K++)
 			{
 				FSlot Sl;
 				Sl.Kind = "shovel";
 				Sl.K = KindId(Sl.Kind);
-				Sl.Place = Pi;
+				Sl.Place = PiIdx;
 				Sl.Pos = Sl.Approach = Sl.SnowTo = Near;
-				Places[Pi].Slots.push_back((int)Slots.size());
+				Places[PiIdx].Slots.push_back((int)Slots.size());
 				Slots.push_back(Sl);
 			}
 			// the index stays whole (Index ran before this place was there): its kind, the activities that go to it.
 			// Without this every choice of every person looked over all the places by name from here on
-			Places[Pi].K = KindId(Places[Pi].Kind);
+			Places[PiIdx].K = KindId(Places[PiIdx].Kind);
 			for (FActivity& A : Activities)
 			{
-				if (Has(A.Places, Places[Pi].Kind))
+				if (Has(A.Places, Places[PiIdx].Kind))
 				{
-					A.PlaceIdx.push_back(Pi);
+					A.PlaceIdx.push_back(PiIdx);
 				}
 			}
 			if (FlatLit.size() == Indexed)
@@ -5115,7 +5115,7 @@ namespace LyudPeople
 				Indexed = Places.size();
 			}
 		}
-		FPlace& Pl = Places[Pi];
+		FPlace& Pl = Places[PiIdx];
 		std::vector<int> Held, Free;
 		for (const int S : Pl.Slots)
 		{

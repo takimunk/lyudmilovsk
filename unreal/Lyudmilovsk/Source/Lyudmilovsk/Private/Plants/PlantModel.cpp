@@ -405,29 +405,29 @@ void FPlantSkeleton::Build(const FPlantSpecies& Species, uint32 InSeed)
 		SpurShoot.Tropism = 0.6f;
 		SpurShoot.Wobble = S.Wobble;
 		const int32 NumBase = Branches.Num();
-		for (int32 Pi = 0; Pi < NumBase; Pi++)
+		for (int32 PiIdx = 0; PiIdx < NumBase; PiIdx++)
 		{
-			if (Branches[Pi].Order != 1 && Branches[Pi].Order != 2) continue;
+			if (Branches[PiIdx].Order != 1 && Branches[PiIdx].Order != 2) continue;
 			int32 Sp = 0;
-			for (float S3 = S.SpurSpacing * 0.5f; S3 < Branches[Pi].MaxLength - 0.1f; S3 += S.SpurSpacing * (0.6f + 0.8f * Hash01(Seed, 7000 + Pi, Sp, 1)), Sp++)
+			for (float S3 = S.SpurSpacing * 0.5f; S3 < Branches[PiIdx].MaxLength - 0.1f; S3 += S.SpurSpacing * (0.6f + 0.8f * Hash01(Seed, 7000 + PiIdx, Sp, 1)), Sp++)
 			{
-				const FBranch& P = Branches[Pi];
+				const FBranch& P = Branches[PiIdx];
 				const float T = P.TimeAtLength(S3);
 				if (T >= Never * 0.5f) break;
 				FBranch C;
-				C.Parent = Pi;
+				C.Parent = PiIdx;
 				C.Order = 3;
 				C.BaseS = S3;
 				C.Birth = P.Birth + T + S.SpurAge;
 				C.Death = P.Death;
 				if (C.Death < C.Birth + 0.5f) continue;
-				C.MaxLength = S.SpurLength * (0.6f + 0.8f * Hash01(Seed, 7000 + Pi, Sp, 2));
+				C.MaxLength = S.SpurLength * (0.6f + 0.8f * Hash01(Seed, 7000 + PiIdx, Sp, 2));
 				C.Tau = 1.5f;
 				C.Step = FMath::Max(C.MaxLength * 0.5f, 0.03f);
 				const FVector3f PDir = P.DirAt(S3);
-				const float A = FMath::DegreesToRadians(60.f + 25.f * Hash01(Seed, 7000 + Pi, Sp, 3));
-				const FVector3f Dir = PDir * FMath::Cos(A) + Perp(PDir, Sp * PlantModelGoldenAngle + Hash01(Seed, 7000 + Pi, Sp, 4)) * FMath::Sin(A);
-				C.Points = GrowCurve(P.At(S3), Dir, C.MaxLength + C.Step, C.Step, SpurShoot, Seed, 900000 + Pi * 512 + Sp);
+				const float A = FMath::DegreesToRadians(60.f + 25.f * Hash01(Seed, 7000 + PiIdx, Sp, 3));
+				const FVector3f Dir = PDir * FMath::Cos(A) + Perp(PDir, Sp * PlantModelGoldenAngle + Hash01(Seed, 7000 + PiIdx, Sp, 4)) * FMath::Sin(A);
+				C.Points = GrowCurve(P.At(S3), Dir, C.MaxLength + C.Step, C.Step, SpurShoot, Seed, 900000 + PiIdx * 512 + Sp);
 				Branches.Add(MoveTemp(C));
 			}
 		}

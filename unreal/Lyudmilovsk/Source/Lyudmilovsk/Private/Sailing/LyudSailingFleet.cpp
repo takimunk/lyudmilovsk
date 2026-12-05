@@ -524,7 +524,7 @@ bool ULyudSailing::LaunchNextUnit()
 	const FSchoolV2 At = S.Brain.PushOff(S.Lp.At) + S.P.LaunchDir.Left() * (((I % 3) - 1) * 3.0);
 	const float Age = float(LyudSailingFleetImpl::AgeOf(S, Sailor.Slot, Sailor.Group));
 	Boat->SetActorHiddenInGame(false);
-	Boat->PlaceAt(LyudSailingImpl::V2(At), float(S.Brain.PushOffYaw()), int32(EState::Sailing), 1.f);
+	Boat->PlaceAt(LyudSailingImpl::V2(At), float(S.Brain.PushOffYaw()), int32(LyudSail::EState::Sailing), 1.f);
 	Boat->SetCrew(0, Person, Age);
 	if (!S.UnitCrew[(size_t)I].empty())
 	{

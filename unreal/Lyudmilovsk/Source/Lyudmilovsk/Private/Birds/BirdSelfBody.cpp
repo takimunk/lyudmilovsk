@@ -299,7 +299,7 @@ UStaticMeshComponent* UBirdSelfBody::AddPart(UStaticMesh* Mesh, USceneComponent*
 
 void UBirdSelfBody::Build(FName SpeciesId, float LengthCm, float WingspanCm, USceneComponent* Head)
 {
-	const FLook& Look = BirdLook::Get(SpeciesId);
+	const BirdLook::FLook& Look = BirdLook::Get(SpeciesId);
 	Wing = Look.Wing;
 	TailShape = Look.TailShape;
 	FeatherMaterial = LoadObject<UMaterialInterface>(nullptr, *FeatherMaterialPath.ToString());
@@ -357,7 +357,7 @@ void UBirdSelfBody::Build(FName SpeciesId, float LengthCm, float WingspanCm, USc
 		C->SetStaticMesh(Feather);
 		if (FeatherMID) C->SetMaterial(0, FeatherMID);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		C->NumCustomDataFloats = FPaint::NumFloats;
+		C->NumCustomDataFloats = BirdLook::FPaint::NumFloats;
 		// rewritten every frame: out of the Lumen scene, or Lumen recaptures it every frame
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
@@ -400,12 +400,12 @@ void UBirdSelfBody::Build(FName SpeciesId, float LengthCm, float WingspanCm, USc
 	}
 }
 
-void UBirdSelfBody::BuildFeathers(const FLook& Look)
+void UBirdSelfBody::BuildFeathers(const BirdLook::FLook& Look)
 {
 	Feathers.Reset();
 	TArray<float> Data;
-	Data.SetNumZeroed(FPaint::NumFloats);
-	auto Add = [&](FFeather::EGroup Group, int8 Side, int32 Index, int32 Count, float Len, float Width, float Along, float Layer, const FPaint& BirdSelfBodyPaint)
+	Data.SetNumZeroed(BirdLook::FPaint::NumFloats);
+	auto Add = [&](FFeather::EGroup Group, int8 Side, int32 Index, int32 Count, float Len, float Width, float Along, float Layer, const BirdLook::FPaint& BirdSelfBodyPaint)
 	{
 		FFeather F;
 		F.Group = Group; F.Side = Side; F.Index = Index; F.Count = Count;
@@ -467,15 +467,15 @@ void UBirdSelfBody::BuildFeathers(const FLook& Look)
 		const float Len = TailLen * TailProfile(TailShape, M, bStreamer);
 		// the centre pair on top, the outer ones under them
 		const int32 Outer = FMath::Abs(K - 5.5f) > 4.f ? 1 : 0;
-		const FPaint& BirdSelfBodyPaint = Outer ? Look.Tail.Outer : Look.Tail.Paint;
+		const BirdLook::FPaint& BirdSelfBodyPaint = Outer ? Look.Tail.Outer : Look.Tail.Paint;
 		Add(FFeather::Tail, 0, K, 12, Len, TailLen * (bStreamer ? 0.07f : 0.27f), K / 11.f, (1.f - M) * Lay * 4.f, BirdSelfBodyPaint);
 	}
 }
 
-void UBirdSelfBody::BuildBodyFeathers(const FLook& Look)
+void UBirdSelfBody::BuildBodyFeathers(const BirdLook::FLook& Look)
 {
 	TArray<float> Data;
-	Data.SetNumZeroed(FPaint::NumFloats);
+	Data.SetNumZeroed(BirdLook::FPaint::NumFloats);
 	const float A = L * 0.5f;
 	constexpr int32 NU = 11, NV = 14;
 	for (int32 I = 0; I < NU; I++)

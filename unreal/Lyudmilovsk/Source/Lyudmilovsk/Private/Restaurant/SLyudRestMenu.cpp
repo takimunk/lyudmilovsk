@@ -144,15 +144,15 @@ TSharedRef<SWidget> SLyudRestMenu::Row(FName Id)
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SNew(STextBlock).Font(Font(16, "Bold")).ColorAndOpacity(Ink).Text(ULyudInventory::ItemName(Id))
+				SNew(STextBlock).Font(LyudRestMenu::Font(16, "Bold")).ColorAndOpacity(LyudRestMenu::Ink).Text(ULyudInventory::ItemName(Id))
 			]
 			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SNew(STextBlock).Font(Font(11)).ColorAndOpacity(InkSoft).AutoWrapText(true).Text(ULyudInventory::ItemDescription(Id))
+				SNew(STextBlock).Font(LyudRestMenu::Font(11)).ColorAndOpacity(LyudRestMenu::InkSoft).AutoWrapText(true).Text(ULyudInventory::ItemDescription(Id))
 			]
 			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SNew(STextBlock).Font(Font(11, "Bold")).ColorAndOpacity(Amber)
+				SNew(STextBlock).Font(LyudRestMenu::Font(11, "Bold")).ColorAndOpacity(Amber)
 				.Visibility(D && Owner.IsValid() && Owner->IsCatchOfDay(*D) ? EVisibility::Visible : EVisibility::Collapsed)
 				.Text(LyudText::Get(TEXT("ui.rest.catch_of_day")))
 			]
@@ -170,23 +170,23 @@ TSharedRef<SWidget> SLyudRestMenu::Row(FName Id)
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
-				SNew(SButton).ButtonStyle(&Button()).IsEnabled(N > 0)
+				SNew(SButton).ButtonStyle(&LyudRestMenu::Button()).IsEnabled(N > 0)
 				.OnClicked_Lambda([this, Id, N]() { SetCount(Id, N - 1); return FReply::Handled(); })
-				[SNew(STextBlock).Font(Font(14, "Bold")).ColorAndOpacity(Ink).Text(FText::FromString(TEXT("−")))]
+				[SNew(STextBlock).Font(LyudRestMenu::Font(14, "Bold")).ColorAndOpacity(LyudRestMenu::Ink).Text(FText::FromString(TEXT("−")))]
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0)
 			[
 				SNew(SBox).MinDesiredWidth(16.f)
 				[
-					SNew(STextBlock).Font(Font(15, "Bold")).ColorAndOpacity(N > 0 ? Ink : Rule).Justification(ETextJustify::Center)
+					SNew(STextBlock).Font(LyudRestMenu::Font(15, "Bold")).ColorAndOpacity(N > 0 ? LyudRestMenu::Ink : Rule).Justification(ETextJustify::Center)
 					.Text(FText::AsNumber(N))
 				]
 			]
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
-				SNew(SButton).ButtonStyle(&Button()).IsEnabled(D && !D->bFree && N < 9)
+				SNew(SButton).ButtonStyle(&LyudRestMenu::Button()).IsEnabled(D && !D->bFree && N < 9)
 				.OnClicked_Lambda([this, Id, N]() { SetCount(Id, N + 1); return FReply::Handled(); })
-				[SNew(STextBlock).Font(Font(14, "Bold")).ColorAndOpacity(Ink).Text(FText::FromString(TEXT("+")))]
+				[SNew(STextBlock).Font(LyudRestMenu::Font(14, "Bold")).ColorAndOpacity(LyudRestMenu::Ink).Text(FText::FromString(TEXT("+")))]
 			]
 		];
 }
@@ -207,7 +207,7 @@ TSharedRef<SWidget> SLyudRestMenu::Column(const TArray<FName>& Sections)
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SNew(STextBlock).Font(Font(19, "Bold")).ColorAndOpacity(Amber)
+				SNew(STextBlock).Font(LyudRestMenu::Font(19, "Bold")).ColorAndOpacity(Amber)
 				.Text(LyudText::Get(FString::Printf(TEXT("ui.rest.section.%s"), *S.ToString())))
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 2, 0, 4)[SNew(SBox).HeightOverride(1.5f)[SNew(SImage).Image(Line())]]
@@ -264,12 +264,12 @@ void SLyudRestMenu::Rebuild()
 								SNew(SHorizontalBox)
 								+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 								[
-									SNew(STextBlock).Font(Font(34, "Bold")).ColorAndOpacity(FLinearColor(1.f, 0.95f, 0.85f))
+									SNew(STextBlock).Font(LyudRestMenu::Font(34, "Bold")).ColorAndOpacity(FLinearColor(1.f, 0.95f, 0.85f))
 									.Text(LyudText::Get(TEXT("ui.rest.title")))
 								]
 								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 								[
-									SNew(STextBlock).Font(Font(15)).ColorAndOpacity(FLinearColor(1.f, 0.92f, 0.8f))
+									SNew(STextBlock).Font(LyudRestMenu::Font(15)).ColorAndOpacity(FLinearColor(1.f, 0.92f, 0.8f))
 									.Text(LyudText::Get(!bOpen ? TEXT("ui.rest.closed") : R->IsKitchenClosing() ? TEXT("ui.rest.kitchen_closing") : TEXT("ui.rest.subtitle")))
 								]
 							]
@@ -286,7 +286,7 @@ void SLyudRestMenu::Rebuild()
 								+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SSpacer)]
 								+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
 								[
-									SNew(STextBlock).Font(Font(13)).ColorAndOpacity(InkSoft).AutoWrapText(true).Text(LyudText::Get(TEXT("ui.rest.note")))
+									SNew(STextBlock).Font(LyudRestMenu::Font(13)).ColorAndOpacity(LyudRestMenu::InkSoft).AutoWrapText(true).Text(LyudText::Get(TEXT("ui.rest.note")))
 								]
 							]
 						]
@@ -300,29 +300,29 @@ void SLyudRestMenu::Rebuild()
 								SNew(SHorizontalBox)
 								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 24, 0)
 								[
-									SNew(STextBlock).Font(MoneyFont(19)).ColorAndOpacity(T > Money ? Warn : Ink).Text(Footer)
+									SNew(STextBlock).Font(MoneyFont(19)).ColorAndOpacity(T > Money ? Warn : LyudRestMenu::Ink).Text(Footer)
 								]
 								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 24, 0)
 								[
-									SNew(STextBlock).Font(MoneyFont(14)).ColorAndOpacity(InkSoft).Text(Pocket)
+									SNew(STextBlock).Font(MoneyFont(14)).ColorAndOpacity(LyudRestMenu::InkSoft).Text(Pocket)
 								]
 								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 24, 0)
 								[
-									SNew(STextBlock).Font(MoneyFont(14)).ColorAndOpacity(InkSoft).Text(TabLine)
+									SNew(STextBlock).Font(MoneyFont(14)).ColorAndOpacity(LyudRestMenu::InkSoft).Text(TabLine)
 								]
 								+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 								[
-									SNew(STextBlock).Font(Font(14, "Bold")).ColorAndOpacity(AmberDeep).AutoWrapText(true).Text(Status)
+									SNew(STextBlock).Font(LyudRestMenu::Font(14, "Bold")).ColorAndOpacity(AmberDeep).AutoWrapText(true).Text(Status)
 								]
 								+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)
 								[
-									SNew(SButton).ButtonStyle(&Button()).IsEnabled(bOpen && !R->IsKitchenClosing() && T > 0 && T <= Money)
+									SNew(SButton).ButtonStyle(&LyudRestMenu::Button()).IsEnabled(bOpen && !R->IsKitchenClosing() && T > 0 && T <= Money)
 									.OnClicked_Lambda([this]() { Order(); return FReply::Handled(); })
-									[SNew(STextBlock).Font(Font(17, "Bold")).ColorAndOpacity(Ink).Text(LyudText::Get(TEXT("ui.rest.order")))]
+									[SNew(STextBlock).Font(LyudRestMenu::Font(17, "Bold")).ColorAndOpacity(LyudRestMenu::Ink).Text(LyudText::Get(TEXT("ui.rest.order")))]
 								]
 								+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)
 								[
-									SNew(SButton).ButtonStyle(&Button()).IsEnabled(bCanBill)
+									SNew(SButton).ButtonStyle(&LyudRestMenu::Button()).IsEnabled(bCanBill)
 									.OnClicked_Lambda([this]()
 									{
 										if (ALyudRestaurant* O = Owner.Get())
@@ -333,11 +333,11 @@ void SLyudRestMenu::Rebuild()
 										}
 										return FReply::Handled();
 									})
-									[SNew(STextBlock).Font(Font(17, "Bold")).ColorAndOpacity(Ink).Text(LyudText::Get(TEXT("ui.rest.bill")))]
+									[SNew(STextBlock).Font(LyudRestMenu::Font(17, "Bold")).ColorAndOpacity(LyudRestMenu::Ink).Text(LyudText::Get(TEXT("ui.rest.bill")))]
 								]
 								+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)
 								[
-									SNew(SButton).ButtonStyle(&Button())
+									SNew(SButton).ButtonStyle(&LyudRestMenu::Button())
 									.OnClicked_Lambda([this]()
 									{
 										if (ALyudRestaurant* O = Owner.Get())
@@ -346,7 +346,7 @@ void SLyudRestMenu::Rebuild()
 										}
 										return FReply::Handled();
 									})
-									[SNew(STextBlock).Font(Font(17)).ColorAndOpacity(InkSoft).Text(LyudText::Get(TEXT("ui.rest.close")))]
+									[SNew(STextBlock).Font(LyudRestMenu::Font(17)).ColorAndOpacity(LyudRestMenu::InkSoft).Text(LyudText::Get(TEXT("ui.rest.close")))]
 								]
 							]
 						]

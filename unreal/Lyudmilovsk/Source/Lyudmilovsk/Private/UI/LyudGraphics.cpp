@@ -695,7 +695,7 @@ namespace LyudGraphics
 	 */
 	int32 PickAutoLevels(FString* OutGpu, int32* OutMemoryGB)
 	{
-		FState& S = State();
+		LyudGraphics::Local::FState& S = State();
 		const int32 Level = DetectLevel(OutGpu, OutMemoryGB);
 #if PLATFORM_IOS || PLATFORM_ANDROID
 		DeviceProfileLevels(S.Levels, S.StartLevels);
@@ -717,7 +717,7 @@ namespace LyudGraphics
 		// the stored levels, vsync and limit are the player's: offscreen tests, recordings and the benchmark (which share the
 		// checkout's GameUserSettings.ini with Play) start at the default levels; the benchmark sets its own
 		const bool bPlayer = Interactive();
-		FState& S = State();
+		LyudGraphics::Local::FState& S = State();
 		if (!bPlayer && !bWorldIsPIE)
 		{
 			StartUnwatched();
@@ -760,7 +760,7 @@ namespace LyudGraphics
 
 	int32 Preset()
 	{
-		const FState& S = State();
+		const LyudGraphics::Local::FState& S = State();
 		for (int32 I = 1; I < NumGroups; ++I)
 		{
 			if (S.Levels[I] != S.Levels[0])
@@ -774,13 +774,13 @@ namespace LyudGraphics
 	bool IsAuto()
 	{
 		// the editor's Play before anything is stored runs the editor's levels, not Auto's
-		const FState& S = State();
+		const LyudGraphics::Local::FState& S = State();
 		return S.bAuto && (S.bStored || !bWorldIsPIE);
 	}
 
 	void SetPreset(int32 Level)
 	{
-		FState& S = State();
+		LyudGraphics::Local::FState& S = State();
 		S.bAuto = false;
 		S.bStored = true;
 		SetAllLevels(Level);
@@ -790,7 +790,7 @@ namespace LyudGraphics
 
 	void SetAuto()
 	{
-		FState& S = State();
+		LyudGraphics::Local::FState& S = State();
 		S.bAuto = true;
 		FString Gpu;
 		PickAutoLevels(&Gpu, nullptr);
@@ -810,7 +810,7 @@ namespace LyudGraphics
 
 	void SetGroupLevel(EGroup Group, int32 Level)
 	{
-		FState& S = State();
+		LyudGraphics::Local::FState& S = State();
 		const int32 G = FMath::Clamp(static_cast<int32>(Group), 0, NumGroups - 1);
 		const int32 L = FMath::Clamp(Level, 0, NumLevels - 1);
 		// a press past either end of the range changes nothing (Auto stays, nothing is applied again)
@@ -832,7 +832,7 @@ namespace LyudGraphics
 
 	void SetResolution(int32 Percent)
 	{
-		FState& S = State();
+		LyudGraphics::Local::FState& S = State();
 		S.Resolution = Percent <= 0 ? 0 : FMath::Clamp(Percent, 30, 100);
 		Store();
 		UpdateScreenPercentage(true);
@@ -935,7 +935,7 @@ namespace LyudGraphics
 
 	FString Describe()
 	{
-		const FState& S = State();
+		const LyudGraphics::Local::FState& S = State();
 		TArray<FString> Levels;
 		for (int32 I = 0; I < NumGroups; ++I)
 		{

@@ -58,11 +58,11 @@ namespace LyudRoundsImpl
 {
 	using namespace LyudRounds;
 
-	FVector At(const FStop& S) { return FVector(S.X, S.Y, S.Z); }
+	FVector At(const LyudRounds::FStop& S) { return FVector(S.X, S.Y, S.Z); }
 
-	FStop ReadStop(const TSharedPtr<FJsonObject>& O)
+	LyudRounds::FStop ReadStop(const TSharedPtr<FJsonObject>& O)
 	{
-		FStop S;
+		LyudRounds::FStop S;
 		if (!O.IsValid())
 		{
 			return S;

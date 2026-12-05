@@ -434,10 +434,10 @@ void FStarlingFlock::PerchPos(int32 I, FVector3f& Out) const
 {
 	const int32 N = Perches.Num();
 	if (N == 0) { Out = Roost; return; }
-	const int32 Pi = FMath::Max(0, PerchOf[I]) % N;
+	const int32 PiIdx = FMath::Max(0, PerchOf[I]) % N;
 	// more birds than spots: shuffle them a little
 	const int32 Layer = FMath::Max(0, PerchOf[I]) / N;
-	Out = Perches[Pi] + FVector3f(FMath::Frac(Layer * 0.37f) - 0.5f, 0.f, FMath::Frac(Layer * 0.61f) - 0.5f) * 0.6f;
+	Out = Perches[PiIdx] + FVector3f(FMath::Frac(Layer * 0.37f) - 0.5f, 0.f, FMath::Frac(Layer * 0.61f) - 0.5f) * 0.6f;
 }
 
 void FStarlingFlock::StartDescent(int32 I)
