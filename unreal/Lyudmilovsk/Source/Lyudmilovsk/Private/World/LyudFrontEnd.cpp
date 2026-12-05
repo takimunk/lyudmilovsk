@@ -8,6 +8,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
+#include "UObject/Package.h"
 
 static TAutoConsoleVariable<int32> CVarFrontEnd(TEXT("lyud.FrontEnd"), 1,
 	TEXT("1 (default): when saves exist, a packaged or standalone game starts on the empty /Engine/Maps/Entry with the main menu ")
