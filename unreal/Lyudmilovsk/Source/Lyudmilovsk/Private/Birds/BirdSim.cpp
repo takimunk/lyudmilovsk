@@ -3097,9 +3097,11 @@ namespace LyudBirds
 						FlyTo(B, -1, V3(B.Pos.X, B.Pos.Y, Probe && Probe(B.Pos.X, B.Pos.Y, Z) ? Z : std::max(GroundZ(B.Pos.X, B.Pos.Y), SeaZ)));
 					}
 				}
-				else if ((P - B.Pos).Len() < 0.5f)
+				else if ((P - B.Pos).Len() < std::min(0.5f, std::max(0.03f, 0.004f * (B.Pos - Camera).Len())))
 				{
-					B.Pos = B.Spot = P;           // a step along the branch
+					// a step along the branch, put there at once only while too small to see jump (about 2 px: half a metre
+					// was a body jumping a hand's breadth or more a few metres off); farther it hops over (below)
+					B.Pos = B.Spot = P;
 					B.bSpotChecked = true;
 				}
 				else
