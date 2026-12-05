@@ -188,6 +188,10 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Plant") TObjectPtr<UStaticMeshComponent> SummaryTrunk;
 	UPROPERTY(VisibleAnywhere, Category = "Plant") TObjectPtr<UStaticMeshComponent> SummaryCrown;
 	UPROPERTY(VisibleAnywhere, Category = "Plant") TObjectPtr<UCapsuleComponent> TrunkCollision;
+	/** The radius and half height last given to TrunkCollision (SetTrunkCapsule): below 0 before the first. */
+	FVector2f TrunkCapsuleShown = FVector2f(-1.f, -1.f);
+	/** Sizes TrunkCollision and stands it on the ground, only when the size has changed. */
+	void SetTrunkCapsule(float Radius, float HalfHeight);
 
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> CrownEllipsoid;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> CrownCone;
