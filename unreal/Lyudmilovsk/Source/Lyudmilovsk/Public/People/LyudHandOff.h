@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudHandOff.generated.h"
 
 class AActor;
@@ -24,7 +25,7 @@ class UStaticMesh;
  * person not drawn or too far off, is skipped: nothing is shown.
  */
 UCLASS()
-class LYUDMILOVSK_API ULyudHandOff : public UTickableWorldSubsystem
+class LYUDMILOVSK_API ULyudHandOff : public ULyudTownTickableSubsystem
 {
 	GENERATED_BODY()
 

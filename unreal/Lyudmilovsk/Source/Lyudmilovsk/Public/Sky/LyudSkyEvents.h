@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "World/LyudFrontEnd.h"
 #include "LyudSkyEvents.generated.h"
 
 class ALyudMeteors;
@@ -85,11 +86,11 @@ private:
 
 /** Puts an ALyudSkyEvents into every game world that has an ALyudSky. */
 UCLASS()
-class LYUDMILOVSK_API ULyudSkyEventsSubsystem : public UWorldSubsystem
+class LYUDMILOVSK_API ULyudSkyEventsSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 
 public:
-	virtual bool ShouldCreateSubsystem(UObject* Outer) const override { return true; }
+	virtual bool ShouldCreateSubsystem(UObject* Outer) const override { return Super::ShouldCreateSubsystem(Outer); }
 	virtual void OnWorldBeginPlay(UWorld& World) override;
 };
