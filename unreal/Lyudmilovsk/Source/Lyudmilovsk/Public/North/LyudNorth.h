@@ -154,6 +154,8 @@ public:
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
+	/** A level without the North never loads its data, and Tick then does nothing: it need not be called at all. */
+	virtual bool IsTickable() const override { return bLoaded; }
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(ULyudNorthSubsystem, STATGROUP_Tickables); }
 
 protected:
