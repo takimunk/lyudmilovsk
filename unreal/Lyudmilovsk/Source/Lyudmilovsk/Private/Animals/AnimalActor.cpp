@@ -361,6 +361,19 @@ void AAnimalActor::FitAnimRate()
 	Rate->MaxEvalRateForInterpolation = 4;
 }
 
+void AAnimalActor::SetFarTick(bool bFar)
+{
+	const float Want = bFar ? 0.05f : 0.f;
+	if (PrimaryActorTick.TickInterval != Want)
+	{
+		SetActorTickInterval(Want);
+	}
+	if (Collar)
+	{
+		Collar->SetFar(bFar);
+	}
+}
+
 void AAnimalActor::UpdateCollar()
 {
 	const FBreedData* D = Breeds().Find(Breed);
