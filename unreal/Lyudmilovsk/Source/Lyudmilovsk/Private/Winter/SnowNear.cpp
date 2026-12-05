@@ -686,10 +686,17 @@ void ALyudSnowNear::Drive(ULyudWinterSubsystem& Winter, const FVector& Camera, f
 		}
 	}
 	const double R2 = FMath::Square(HalfCm);
+	// only on the snow itself, as for the hero: not a rider in a cabin or a car over it (a trail of prints followed the
+	// cable car along the ground), nor somebody on a bridge or a balcony
+	auto OnSnow = [&Winter](const FVector& L)
+	{
+		float Surf;
+		return Winter.GetSnowDepthAt(L) > 2.f && Winter.GetSnowSurfaceAt(L, Surf) && L.Z < Surf + LyudWinter::RoofMinCm;
+	};
 	for (TActorIterator<ANpcBody> It(World); It; ++It)
 	{
 		const FVector L = It->GetActorLocation();
-		if (!It->IsHidden() && FVector::DistSquared2D(L, FVector(C, 0.0)) < R2 && Winter.GetSnowDepthAt(L) > 2.f)
+		if (!It->IsHidden() && FVector::DistSquared2D(L, FVector(C, 0.0)) < R2 && OnSnow(L))
 		{
 			Walk(*It, L, FVector::ZeroVector, 68.f, 10.f, 14.f, 6.f, Winter.GetSnowDepthAt(L) * 0.01f, false);
 		}
@@ -697,7 +704,7 @@ void ALyudSnowNear::Drive(ULyudWinterSubsystem& Winter, const FVector& Camera, f
 	for (TActorIterator<AAnimalActor> It(World); It; ++It)
 	{
 		const FVector L = It->GetActorLocation();
-		if (!It->IsHidden() && FVector::DistSquared2D(L, FVector(C, 0.0)) < R2 && Winter.GetSnowDepthAt(L) > 2.f)
+		if (!It->IsHidden() && FVector::DistSquared2D(L, FVector(C, 0.0)) < R2 && OnSnow(L))
 		{
 			Walk(*It, L, FVector::ZeroVector, 26.f, 5.f, 4.5f, 3.5f, Winter.GetSnowDepthAt(L) * 0.01f, false);
 		}

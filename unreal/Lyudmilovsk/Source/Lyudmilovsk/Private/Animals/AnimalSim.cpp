@@ -1113,10 +1113,32 @@ namespace LyudAnimals
 	{
 		for (FAnimal& A : Animals)
 		{
-			if (A.Act != EAct::Follow && A.Friend == EFriend::None)
+			// with the player, or somebody's pet (on the owner's leash, on its sill, at its door: PetMove keeps it there):
+			// left where they are
+			if (A.Act == EAct::Follow || A.Friend != EFriend::None || A.Pet != EPet::None)
 			{
-				PlaceAtStart(A);
+				continue;
 			}
+			// what it was at (a resident seen home, the stall, Maru's moment, a hedgehog) was at the old place and hour: over,
+			// or it sits "there" (begging, at a door) where it was put down now
+			if (A.Do != ECatDo::None)
+			{
+				CatDoEnd(A, 0.f);
+			}
+			if (A.Moment != EMoment::None)
+			{
+				MomentEnd(A);
+			}
+			if (A.Hog >= 0)
+			{
+				if (A.Hog < (int)Hedgehogs.size() && Hedgehogs[A.Hog].Cat == A.Id)
+				{
+					Hedgehogs[A.Hog].Cat = -1;
+				}
+				A.Hog = -1;
+			}
+			A.bLook = false;
+			PlaceAtStart(A);
 		}
 	}
 
@@ -1356,6 +1378,7 @@ namespace LyudAnimals
 		A.Act = Act;
 		A.ActTime = 0.f;
 		A.ActLen = Len;
+		A.bInCellar = false;
 	}
 
 	void FWorld::GoTo(FAnimal& A, const V3& To, EAct Gait, EGoal Goal, int Place)
@@ -2629,6 +2652,7 @@ namespace LyudAnimals
 					// into the cellar window: it sits just inside (drawn hidden), out a while later
 					A.Speed = 0.f;
 					SetAct(A, EAct::Rest, 60.f + Rand(A.Rng) * 120.f);
+					A.bInCellar = true;
 					A.Goal = EGoal::Rest;
 					A.Refuge = -1;
 					return;
@@ -3090,6 +3114,10 @@ namespace LyudAnimals
 		ForNear(P, R, [&](int I)
 		{
 			FAnimal& A = Animals[I];
+			if (A.Pet != EPet::None)
+			{
+				return;     // on the leash, at its door: PetThink and PetMove hold it (a flight would only snap back)
+			}
 			const float K = Strength * (1.f - (A.Pos - P).Len2D() / R);
 			if (IsCat(A))
 			{

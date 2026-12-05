@@ -78,8 +78,10 @@ protected:
 
 private:
 	TWeakObjectPtr<ALyudDinghy> Boat;
-	/** The labels, looked up once. */
-	FText WordHeel, WordSheet, WordBoard, WordWater, WordKn, WordMs, WordM, WordShallow, WordCapsized, WordPlaning, WordWind, WordAuto;
+	/** The labels, looked up again when LyudText::Language() changes (OnPaint is const, hence mutable). */
+	mutable FText WordHeel, WordSheet, WordBoard, WordWater, WordKn, WordMs, WordM, WordShallow, WordCapsized, WordPlaning, WordWind, WordAuto;
+	mutable FString WordsLanguage;
+	void RefreshWords() const;
 };
 
 namespace LyudSailHud

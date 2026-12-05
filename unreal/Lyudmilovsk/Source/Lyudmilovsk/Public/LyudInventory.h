@@ -261,5 +261,7 @@ private:
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UTexture2D>> Icons;
 	TMap<FName, TSharedPtr<FSlateBrush>> Brushes;
+	/** The language the icons were loaded in (a switch refills them). */
+	FString IconLanguage;
 	TSharedPtr<FSlateBrush> BlankBrush;
 };

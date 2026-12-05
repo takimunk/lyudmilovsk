@@ -267,6 +267,8 @@ private:
 	bool bStampBox = false;
 	bool bStampCalm = false;
 	bool bStampDragon = false;
+	/** The kite out now has been up a while since it was last on its reel (wound in whole after that: "kite landed"). */
+	bool bFlewSinceWound = false;
 	int32 ForcedReel = 0;
 	bool bForced = false;
 	float ForcedSteer = 0.f;

@@ -23,6 +23,7 @@
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "NpcDialogue.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
 #include "Plants/GameCalendar.h"
@@ -306,6 +307,8 @@ void ULyudBeachBook::Reset()
 	CastleWork = CastleWorn = 0.f;
 	PickDay = 0;
 	Picked.Reset();
+	SearchDay = 0;
+	Searched.Reset();
 	bCastleHelped = bCastlePaperFlag = false;
 	SwimWins = SoldRoubles = 0;
 }
@@ -614,6 +617,12 @@ void ULyudBeach::Tick(float DeltaTime)
 	ALyudSea* Sea = SeaActor.Get();
 	if (!Hero || !Sea || !Sea->IsDepthReady())
 	{
+		// a bird is flown off the sand: the beach's line ("throw", "pick up") does not stay on the screen
+		if (!LastPrompt.IsEmpty())
+		{
+			LastPrompt = FText::GetEmpty();
+			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this)) { UI->SetPrompt(this, FText::GetEmpty()); }
+		}
 		return;
 	}
 	if (SayLeft > 0.f && (SayLeft -= DeltaTime) <= 0.f && Hud.IsValid())
@@ -632,7 +641,8 @@ void ULyudBeach::Tick(float DeltaTime)
 	{
 		UpdateStone(*Sea, DeltaTime);
 	}
-	if (NearSouvenir >= 0 && Offer > 0 && !PC->IsMoveInputIgnored() && PC->WasInputKeyJustPressed(EKeys::Y))
+	const ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(this);
+	if (NearSouvenir >= 0 && Offer > 0 && !PC->IsMoveInputIgnored() && !(ScreenUI && ScreenUI->IsOpen()) && PC->WasInputKeyJustPressed(EKeys::Y))
 	{
 		Sell();
 	}
@@ -1241,14 +1251,15 @@ void ULyudBeach::Search()
 		return;
 	}
 	const int32 Day = LyudBeachImpl::DayOf(UGameCalendar::NowIn(GetWorld()));
-	if (Day != TriesDay)
+	// kept in the book: a load does not give a picked-over spot its stones again (nor take back the day's searching)
+	if (Day != Book->SearchDay)
 	{
-		TriesDay = Day;
-		Tries.Reset();
+		Book->SearchDay = Day;
+		Book->Searched.Reset();
 	}
 	// a spot is three metres of shingle; seven stones and it is picked over for the day
 	const int32 CellX = FMath::FloorToInt32(Shore.Feet.X / 300.f), CellY = FMath::FloorToInt32(Shore.Feet.Y / 300.f);
-	int32& Try = Tries.FindOrAdd((static_cast<uint64>(static_cast<uint32>(CellX)) << 32) | static_cast<uint32>(CellY));
+	int32& Try = Book->Searched.FindOrAdd(static_cast<int64>((static_cast<uint64>(static_cast<uint32>(CellX)) << 32) | static_cast<uint32>(CellY)));
 	if (Try >= 7)
 	{
 		Say(LyudText::Get(TEXT("beach.search.empty")));
@@ -1502,6 +1513,12 @@ void ULyudBeach::Pick(int32 Index)
 
 // ------------------------------------------------------------------ the keys
 
+bool ULyudBeach::TakesG() const
+{
+	const ULyudBeachBook* Book = ULyudBeachBook::Get(this);
+	return bSwinging || (Book && Shore.bOnSand && Shore.bWaterAhead && !bFlying && Book->Stones.Num() > 0);
+}
+
 void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerController& PC, float Dt)
 {
 	ULyudBeachBook* Book = ULyudBeachBook::Get(this);
@@ -1515,6 +1532,8 @@ void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerControl
 		return;
 	}
 	const bool bCanAct = Shore.bOnSand;
+	const ULyudInventoryUI* KeysUI = ULyudInventoryUI::Get(this);
+	const bool bScreenUp = KeysUI && KeysUI->IsOpen();     // a page or a screen up: its keys, not the shore's
 	const float ToCastle = Book->bCastle ? FVector::Dist(Book->CastleAt, Shore.Feet) : 1.e9f;
 	const bool bAtCastle = Book->bCastle && ToCastle < LyudBeachImpl::CastleReachCm && Book->CastleWork < LyudBeach::CastleStages;
 
@@ -1540,7 +1559,7 @@ void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerControl
 			}
 		}
 	}
-	else if (bCanAct && Shore.bWaterAhead && !bFlying && Book->Stones.Num() > 0 && PC.WasInputKeyJustPressed(EKeys::G))
+	else if (bCanAct && !bScreenUp && Shore.bWaterAhead && !bFlying && Book->Stones.Num() > 0 && PC.WasInputKeyJustPressed(EKeys::G))
 	{
 		bSwinging = true;
 		SwingHeld = 0.f;
@@ -1558,7 +1577,8 @@ void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerControl
 		}
 		return;
 	}
-	if (PC.WasInputKeyJustPressed(EKeys::E) && bCanAct)
+	// (E shared with the people about: not while one is being talked to)
+	if (bCanAct && !bScreenUp && ANpcTalkDirector::UsePressed(&PC))
 	{
 		if (NearFind >= 0)
 		{

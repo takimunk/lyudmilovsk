@@ -2,6 +2,7 @@
 
 #include "NpcDialogue.h"
 #include "Audio/LyudSoundscape.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -214,6 +215,11 @@ void ULyudSmoking::Deinitialize()
 		if (B.Butt.IsValid()) { B.Butt->Destroy(); }
 	}
 	Butts.Reset();
+	// the save subsystem outlives the world: its hook to this one goes with it
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
+	{
+		Saves->OnAfterLoad.RemoveAll(this);
+	}
 	Super::Deinitialize();
 }
 
@@ -331,7 +337,7 @@ bool ULyudSmoking::TakeOut()
 	UWorld* World = GetWorld();
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	ULyudHandUse* Hand = ULyudHandUse::Get(World);
-	if (Step != EStep::None || !Hero || !Hand || Hero->IsHidden() || UHeroReachComponent::Get(Hero)->IsBusy())
+	if (Step != EStep::None || !Hero || !Hand || Hero->IsHidden() || !UHeroReachComponent::Get(Hero) || UHeroReachComponent::Get(Hero)->IsBusy())
 	{
 		return false;
 	}
@@ -537,6 +543,9 @@ void ULyudSmoking::HoldLighter()
 	ALighterItem* L = World->SpawnActor<ALighterItem>(LookFrame().GetLocation() - FVector(0.f, 0.f, 80.f), FRotator::ZeroRotator, Params);
 	if (!L)
 	{
+		// no lighter to bring: the cigarette waiting in the lips goes back into the pack, not lost with the step
+		if (MouthCig.IsValid()) { MouthCig->Destroy(); MouthCig = nullptr; }
+		bLit ? ThrowButt(LastCigXf, true) : ReturnOneToPack();
 		return;
 	}
 	Lighter = L;
@@ -581,6 +590,14 @@ void ULyudSmoking::HoldLighter()
 	if (Hand->Hold(MoveTemp(T)))
 	{
 		Hand->Press();
+	}
+	else
+	{
+		// the hand would not take it: no lighter left floating under the eyes, the unlit cigarette back into the pack
+		L->Destroy();
+		Lighter = nullptr;
+		if (MouthCig.IsValid()) { MouthCig->Destroy(); MouthCig = nullptr; }
+		bLit ? ThrowButt(LastCigXf, true) : ReturnOneToPack();
 	}
 }
 
@@ -870,10 +887,13 @@ void ULyudSmoking::TickTerrace()
 		const FVector Center = P->GetActorLocation() + P->GetActorUpVector() * SmokingKit::PackH / 2.f;
 		const FVector Eye = Hero->EyeLocation();
 		const FVector To = Center - Eye;
-		bNear = To.Size() < 190.f && FVector::DotProduct(To.GetSafeNormal(), PC->GetControlRotation().Vector()) > 0.88f;
+		// a door in view takes E: the pack steps aside
+		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
+		bNear = To.Size() < 190.f && FVector::DotProduct(To.GetSafeNormal(), PC->GetControlRotation().Vector()) > 0.88f
+			&& !(Doors && Doors->DoorInView());
 		const bool bPick = bForcePick;
 		bForcePick = false;
-		if ((bNear || bPick) && (ANpcTalkDirector::UsePressed(PC) || bPick) && !UHeroReachComponent::Get(Hero)->IsBusy())
+		if ((bNear || bPick) && (ANpcTalkDirector::UsePressed(PC) || bPick) && UHeroReachComponent::Get(Hero) && !UHeroReachComponent::Get(Hero)->IsBusy())
 		{
 			FReachItem Item;
 			Item.Actor = P;
@@ -906,7 +926,8 @@ void ULyudSmoking::TickTerrace()
 			}
 		}
 	}
-	if (bNear != bTerracePrompt && UI)
+	// set every frame while up, so a language switch shows at once
+	if ((bNear || bTerracePrompt) && UI)
 	{
 		bTerracePrompt = bNear;
 		UI->SetPrompt(P, bNear ? LyudText::Get(TEXT("ui.smoke.take_pack")) : FText::GetEmpty());

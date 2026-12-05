@@ -4,6 +4,7 @@
 // change (the cracks when the winter or the thickness band changes). Lengths here are metres in each mesh's own frame.
 
 #include "Winter/LyudWinterPlay.h"
+#include "Winter/LyudWinter.h"
 
 #include "WinterPlayModel.h"
 #include "WinterPlayState.h"
@@ -695,9 +696,35 @@ void ULyudWinterPlay::ShowSnowman(int32 Index)
 		ManParts.Add(MakePart(ArmMesh, FString::Printf(TEXT("Snowman%d_ArmR"), N), false, FTransform::Identity, 6000.f));
 		ManSlices.Add(TPair<int32, int32>(First, PerMan));
 	}
-	const FSnowman& Sm = M->Save.Snowmen[(size_t)Index];
+	FSnowman& Sm = M->Save.Snowmen[(size_t)Index];
 	const int32 First = ManSlices[Index].Key;
 	auto Part = [this, First](int32 I) -> UStaticMeshComponent* { return ManParts.IsValidIndex(First + I) ? ManParts[First + I].Get() : nullptr; };
+	// the snow under it comes and goes (a snowfall, the thaw): its foot on the snow as it is now, not at the height it was made
+	// at (the saved height follows); before the snow is ready it stays where it was saved
+	const ULyudWinterSubsystem* SnowSub = ULyudWinterSubsystem::Get(this);
+	if (SnowSub && SnowSub->IsReady())
+	{
+		const FVector Was = Cm3(Sm.At);
+		float SnowZ = 0.f;
+		if (SnowSub->GetSnowSurfaceAt(Was, SnowZ))
+		{
+			Sm.At.Z = SnowZ / 100.0;
+		}
+		else if (UWorld* World = GetWorld())
+		{
+			// off the snow's map: the ground under it (static things only, not a person standing there, nor its own ball)
+			FHitResult Hit;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(WinterPlayManFoot), false);
+			if (UStaticMeshComponent* Bottom = Part(0))
+			{
+				Q.AddIgnoredComponent(Bottom);
+			}
+			if (World->LineTraceSingleByObjectType(Hit, Was + FVector(0.0, 0.0, 200.0), Was - FVector(0.0, 0.0, 400.0), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
+			{
+				Sm.At.Z = (Hit.ImpactPoint.Z + SnowSub->GetSnowDepthAt(Was)) / 100.0;
+			}
+		}
+	}
 	const FVector Foot = Cm3(Sm.At);
 	const FRotator Face(0.f, (float)Sm.Yaw, 0.f);
 	const FVector Fwd = Face.Vector(), Right = FRotator(0.f, (float)Sm.Yaw + 90.f, 0.f).Vector();

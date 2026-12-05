@@ -8,6 +8,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Fishing/LyudFishing.h"
+#include "Fishing/FishingModel.h"
 #include "GameFramework/PlayerController.h"
 #include "Garden/LyudGarden.h"
 #include "HAL/IConsoleManager.h"
@@ -125,7 +126,7 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
 	{
 		Saves->RegisterSaveObject(TEXT("Kitchen"), this);
-		Saves->OnNewGame.AddWeakLambda(this, [this]()
+		NewGameHandle = Saves->OnNewGame.AddWeakLambda(this, [this]()
 		{
 			ClosePage();
 			if (Pot)
@@ -134,6 +135,45 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 			}
 			CookedBits = Dishes = Burnt = VegTaken = VegRoubles = 0;
 			VegDay = -1;
+			PotBackItems.Reset();
+			PotBackSpecies.Reset();
+			PotBackGrams.Reset();
+		});
+		// the pot is not saved: what went into it is (a burnt pot's is gone), and comes back to the pockets after a load. On
+		// OnAfterLoad, not OnGameLoaded: the pockets (inventory, the fish's weights) are read in by then, whatever the order.
+		BeforeSaveHandle = Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			if (!Pot || !Pot->Busy() || Pot->State == LyudKitchen::EPot::Burnt)
+			{
+				PotBackItems.Reset();
+				PotBackSpecies.Reset();
+				PotBackGrams.Reset();
+			}
+		});
+		AfterLoadHandle = Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			ULyudInventory* Inv = ULyudInventory::Get(this);
+			ULyudFishingState* Fish = ULyudFishingState::Get(this);
+			for (int32 I = 0; Inv && I < PotBackItems.Num(); ++I)
+			{
+				if (PotBackItems[I].IsNone())
+				{
+					continue;
+				}
+				Inv->Add(PotBackItems[I], 1);
+				const FName Species = PotBackSpecies.IsValidIndex(I) ? PotBackSpecies[I] : NAME_None;
+				if (Fish && !Species.IsNone() && PotBackGrams.IsValidIndex(I) && PotBackGrams[I] > 0.f)
+				{
+					Fish->Pocket(Species, PotBackGrams[I]);
+				}
+			}
+			if (Inv && PotBackItems.Num() > 0)
+			{
+				UE_LOG(LogLyudKitchen, Display, TEXT("KITCHEN the pot left on the fire at saving: %d things back in the pockets"), PotBackItems.Num());
+			}
+			PotBackItems.Reset();
+			PotBackSpecies.Reset();
+			PotBackGrams.Reset();
 		});
 	}
 	if (ULyudCityThings* Things = ULyudCityThings::Get(&InWorld))
@@ -150,6 +190,12 @@ void ULyudKitchen::Deinitialize()
 	if (ULyudCityThings* Things = ULyudCityThings::Get(this))
 	{
 		Things->OnOpen.Remove(OpenHandle);
+	}
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		Saves->OnNewGame.Remove(NewGameHandle);
+		Saves->OnBeforeSave.Remove(BeforeSaveHandle);
+		Saves->OnAfterLoad.Remove(AfterLoadHandle);
 	}
 	bBegun = false;
 	Super::Deinitialize();
@@ -226,8 +272,14 @@ int32 ULyudKitchen::Held(const FString& Item) const
 {
 	if (Item == UTF8_TO_TCHAR(LyudKitchen::AnyFish))
 	{
-		const ULyudFishingState* Fish = ULyudFishingState::Get(this);
-		return Fish && !Fish->BiggestHeld(this).IsNone() ? FMath::Max(1, Fish->FishHeld(this)) : 0;
+		// every caught fish in the pocket, as Start takes them (BiggestHeld over all kinds), not only those the Gastronom buys
+		const ULyudInventory* Pocket = ULyudInventory::Get(this);
+		int32 N = 0;
+		for (int32 C = 0; Pocket && C < LyudFishing::NumCatchable(); ++C)
+		{
+			N += Pocket->Count(FName(ANSI_TO_TCHAR(LyudFishing::ItemOf(LyudFishing::Catchable(C).Id).c_str())));
+		}
+		return N;
 	}
 	const ULyudInventory* Inv = ULyudInventory::Get(this);
 	return Inv ? Inv->Count(FName(*Item)) : 0;
@@ -352,6 +404,16 @@ void ULyudKitchen::Tick(float DeltaTime)
 	}
 }
 
+bool ULyudKitchen::ClaimsY() const
+{
+	if (Page.IsValid() || NearSpot >= 0)
+	{
+		return true;
+	}
+	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+	return Pot && Pot->Busy() && Pawn && FVector::Dist2D(Pawn->GetActorLocation(), PotAt) <= PotReach;
+}
+
 // --- the recipes' page --------------------------------------------------------------------------------------------------
 
 void ULyudKitchen::OnCityOpen(FName Screen, int32)
@@ -438,6 +500,11 @@ void ULyudKitchen::OpenPage(int32 Spot, uint8 Heat)
 		PC->SetIgnoreMoveInput(true);
 		MoveBlockedBy = PC;
 	}
+	// the page's keys are its own: E under it must not run the stove's (or the counter's) town thing again
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	{
+		UI->SetExternalScreen(this);
+	}
 }
 
 void ULyudKitchen::ClosePage()
@@ -450,6 +517,10 @@ void ULyudKitchen::ClosePage()
 			Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
 		}
 		Page.Reset();
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			UI->SetExternalScreen(nullptr);
+		}
 	}
 	if (APlayerController* PC = MoveBlockedBy.Get())
 	{
@@ -462,10 +533,21 @@ void ULyudKitchen::ClosePage()
 void ULyudKitchen::TickPage(APlayerController* PC)
 {
 	UWorld* World = GetWorld();
-	const ULyudInventoryUI* UI = World ? ULyudInventoryUI::Get(World) : nullptr;
-	if (!World || !PC || (UI && UI->IsOpen()))
+	// the inventory UI counts this page as its external screen: only the game screen (diary, pockets) closes it
+	const ULyudGameScreen* GameScreen = World ? ULyudGameScreen::Get(World) : nullptr;
+	if (!World || !PC || (GameScreen && GameScreen->IsOpen()))
 	{
 		ClosePage();
+		return;
+	}
+	// the page's words are baked in when it is built: a change of the language (from the menu, under it) builds it again;
+	// OpenPage keeps the widget, the move block and the screen hold it already has
+	static FString PageLang;
+	const bool bLangChanged = !PageLang.IsEmpty() && PageLang != LyudText::Language();
+	PageLang = LyudText::Language();
+	if (bLangChanged)
+	{
+		OpenPage(PageSpot, PageHeat);
 		return;
 	}
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
@@ -527,6 +609,34 @@ bool ULyudKitchen::Start(int32 Recipe, uint8 Heat, int32, const FVector& At)
 	const ULyudGarden* Garden = ULyudGarden::Get(this);
 	PotBerries = Garden ? Garden->HarvestQuality(TEXT("strawberries")) : 2;
 	ULyudFishingState* Fish = ULyudFishingState::Get(this);
+	// what goes in is noted (PotBack*), to be given back if the game is saved with it on the fire and loaded
+	PotBackItems.Reset();
+	PotBackSpecies.Reset();
+	PotBackGrams.Reset();
+	const auto TakeFish = [this, Inv, Fish](FName Item)
+	{
+		const int32 Had = Inv->Count(Item);
+		const TMap<FName, float> Before = Fish->BagGrams;
+		const float Grams = Fish->TakeOne(this, Item);
+		if (Item.IsNone() || Inv->Count(Item) >= Had)
+		{
+			return;
+		}
+		// its species: the one whose weight in the bag went down
+		FName Species;
+		for (const TPair<FName, float>& B : Before)
+		{
+			const float* Now = Fish->BagGrams.Find(B.Key);
+			if (!Now || *Now < B.Value - 0.001f)
+			{
+				Species = B.Key;
+				break;
+			}
+		}
+		PotBackItems.Add(Item);
+		PotBackSpecies.Add(Species);
+		PotBackGrams.Add(Grams);
+	};
 	for (const LyudKitchen::FNeed& N : R.Needs)
 	{
 		if (N.Item == LyudKitchen::AnyFish)
@@ -534,7 +644,7 @@ bool ULyudKitchen::Start(int32 Recipe, uint8 Heat, int32, const FVector& At)
 			// the biggest fish of the catch goes into the pot (its weight leaves the bag with it)
 			for (int32 K = 0; Fish && K < N.Count; ++K)
 			{
-				Fish->TakeOne(this, Fish->BiggestHeld(this));
+				TakeFish(Fish->BiggestHeld(this));
 			}
 		}
 		else if (N.Item.rfind("fish_", 0) == 0 && Fish)
@@ -542,12 +652,21 @@ bool ULyudKitchen::Start(int32 Recipe, uint8 Heat, int32, const FVector& At)
 			// a recipe of one kind (the spring's smelt, the autumn's herring): those fish, their weight out of the bag too
 			for (int32 K = 0; K < N.Count; ++K)
 			{
-				Fish->TakeOne(this, FName(*KStr(N.Item)));
+				TakeFish(FName(*KStr(N.Item)));
 			}
 		}
 		else
 		{
-			Inv->Remove(FName(*KStr(N.Item)), N.Count);
+			const FName Item = FName(*KStr(N.Item));
+			if (Inv->Remove(Item, N.Count))
+			{
+				for (int32 K = 0; K < N.Count; ++K)
+				{
+					PotBackItems.Add(Item);
+					PotBackSpecies.Add(NAME_None);
+					PotBackGrams.Add(0.f);
+				}
+			}
 		}
 	}
 	LyudKitchen::Begin(*Pot, Recipe, static_cast<LyudKitchen::EHeat>(Heat));
@@ -621,6 +740,32 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 		bAwayWarned = true;
 		Toast(LyudText::Get(TEXT("ui.cook.away"), { FStringFormatArg(Name) }));
 	}
+	// the prompt line follows the pot's state every tick: a language changed in the settings, or a line cleared while he was
+	// out of the hero (Tick without a hero), comes back right instead of staying stale until the pot's next event
+	FText Want;
+	switch (Pot->State)
+	{
+	case LyudKitchen::EPot::Cooking:
+		Want = Pot->OpenStep >= 0 && Pot->OpenStep < static_cast<int>(R.Steps.size())
+			? LyudText::Get(TEXT("ui.cook.step.") + KStr(R.Steps[(size_t)Pot->OpenStep].What))
+			: LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(Name) });
+		break;
+	case LyudKitchen::EPot::Ready:
+		Want = LyudText::Get(TEXT("ui.cook.ready"));
+		break;
+	case LyudKitchen::EPot::Over:
+		Want = LyudText::Get(TEXT("ui.cook.over"));
+		break;
+	case LyudKitchen::EPot::Burnt:
+		Want = LyudText::Get(TEXT("ui.cook.burnt"));
+		break;
+	default:
+		break;
+	}
+	if (!Page)
+	{
+		SetPrompt(Want);
+	}
 }
 
 void ULyudKitchen::TakeOffNow()
@@ -629,6 +774,9 @@ void ULyudKitchen::TakeOffNow()
 	const LyudKitchen::FRecipe& R = LyudKitchen::Recipes()[(size_t)Recipe];
 	const FString Name = RecipeName(R).ToString();
 	const LyudKitchen::FResult Out = LyudKitchen::TakeOff(*Pot);
+	PotBackItems.Reset();
+	PotBackSpecies.Reset();
+	PotBackGrams.Reset();
 	SetPrompt(FText::GetEmpty());
 	ULyudCityThings* Things = ULyudCityThings::Get(this);
 	ULyudQuests* Quests = ULyudQuests::Get(this);

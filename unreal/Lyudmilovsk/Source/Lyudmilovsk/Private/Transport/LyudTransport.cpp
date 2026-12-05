@@ -30,6 +30,7 @@
 #include "HAL/PlatformProcess.h"
 #include "Misc/Paths.h"
 #include "LyudInventory.h"
+#include "LyudSave.h"
 #include "LyudText.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -38,6 +39,7 @@
 #include "../People/PeopleSim.h"
 #include "SLyudTransitWidgets.h"
 #include "Transport/LyudCableway.h"
+#include "Doors/LyudDoor.h"
 #include "TransportStd.h"
 #include "UI/LyudGameScreen.h"
 #include "Weather/LyudWind.h"
@@ -262,6 +264,10 @@ bool ULyudTransportSubsystem::Start(UWorld& World)
 	N->bReuseRiders = true;
 	Net = MoveTemp(N);
 	LyudTransit::SetActive(this);
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&World))
+	{
+		Saves->OnBeforeSave.AddUObject(this, &ULyudTransportSubsystem::OnBeforeSave);
+	}
 	// a level built before the network had world_mesh's placeholder cable car: hide it
 	for (TActorIterator<AStaticMeshActor> It(&World); It; ++It)
 	{
@@ -292,6 +298,11 @@ bool ULyudTransportSubsystem::Start(UWorld& World)
 void ULyudTransportSubsystem::Deinitialize()
 {
 	CloseDiagram();
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: no hook into a network that is gone
+		Saves->OnBeforeSave.RemoveAll(this);
+	}
 	if (LyudTransit::Active() == this)
 	{
 		LyudTransit::SetActive(nullptr);
@@ -430,6 +441,42 @@ bool ULyudTransportSubsystem::CallCabin(int32 From, int32 To)
 	{
 		return false;
 	}
+	// picked from inside the cabin standing here ("where to"): the trip he rides on (made as he walked in, to the next
+	// station) is changed for this one; Travel alone refused it (already aboard) and the pick did nothing
+	if (RidingCabin >= 0 && RidingCabin < SimNum(Net->Cabins))
+	{
+		const LT::FCabin& C = Net->Cabins[RidingCabin];
+		const LT::FLine& L = Net->Lines[C.Line];
+		if (C.AtStop >= 0 && C.AtStop < (int32)L.Stops.size() && C.State != LT::ECabinState::Moving && L.Stops[C.AtStop].Station == From
+			&& To >= 0 && To != From)
+		{
+			const int32 Cabin = RidingCabin;
+			Net->PlayerAlight(Cabin);
+			const bool bOnLine = std::find(L.Stations.begin(), L.Stations.end(), To) != L.Stations.end();
+			int32 R = -1;
+			if (bOnLine)
+			{
+				R = Net->PlayerBoard(Cabin, To);
+			}
+			else
+			{
+				// a change on the way: the trip from here, and aboard this cabin if its first leg is this line (else he
+				// gets out and waits on the other line's platform)
+				R = Net->Travel(LT::PlayerId, From, To);
+				if (R >= 0 && Net->Riders[R].Legs[Net->Riders[R].LegI].Line == C.Line)
+				{
+					R = Net->PlayerBoard(Cabin, To);
+				}
+			}
+			// the seat he sits on stays his
+			if (SimValid(Net->Riders, R) && SeatedCabin == Cabin && Net->Riders[R].Cabin == Cabin && Net->Riders[R].State == LT::ERiderState::Riding)
+			{
+				Net->Riders[R].Seat = SeatedK;
+			}
+			UE_LOG(LogTemp, Display, TEXT("Transport: the player aboard changes the trip to %s (rider %d)"), *StationName(To).ToString(), R);
+			return R >= 0;
+		}
+	}
 	const int32 R = Net->Travel(LT::PlayerId, From, To);
 	UE_LOG(LogTemp, Display, TEXT("Transport: the player calls a cabin %s -> %s (rider %d)"), *StationName(From).ToString(), *StationName(To).ToString(), R);
 	return R >= 0;
@@ -485,6 +532,8 @@ void ULyudTransportSubsystem::OpenDiagram(int32 FromStation)
 	{
 		UI->Lock(true);
 		UI->SetPrompt(this, FText::GetEmpty());
+		// a page up: E under it is not the town's (a ticket box, a door, a shop behind the map)
+		UI->SetExternalScreen(this);
 	}
 	if (FSlateApplication::IsInitialized())
 	{
@@ -506,6 +555,7 @@ void ULyudTransportSubsystem::CloseDiagram()
 		}
 		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(World))
 		{
+			UI->SetExternalScreen(nullptr);
 			UI->Lock(false);
 		}
 		if (FSlateApplication::IsInitialized())
@@ -1115,6 +1165,16 @@ void ULyudTransportSubsystem::SitDown(int32 Cabin, int32 K)
 	Hero->SitOn(Cabins[Cabin]->GetRootComponent(), Front, 45.f);
 	SeatedCabin = Cabin;
 	SeatedK = K;
+	// his trip holds the seat he took (it had the count aboard when he got in): people boarding later sit elsewhere, not
+	// into his lap
+	if (Net)
+	{
+		const int32 R = Net->FindRider(LT::PlayerId);
+		if (SimValid(Net->Riders, R) && Net->Riders[R].Cabin == Cabin && Net->Riders[R].State == LT::ERiderState::Riding)
+		{
+			Net->Riders[R].Seat = K;
+		}
+	}
 }
 
 void ULyudTransportSubsystem::StandUp()
@@ -1179,6 +1239,15 @@ void ULyudTransportSubsystem::Carry(const FTransform& Before, const FTransform& 
 	const UActorComponent* Base = Cast<UActorComponent>(Char->GetMovementBaseObject());
 	const AHeroCharacter* Hero = Cast<AHeroCharacter>(Char);
 	// a body nobody plays (the player flies as a bird) has no movement of its own, so no base carries it: by hand
+	if (Hero && Hero->IsSeated() && SeatedCabin >= 0 && Cabins.IsValidIndex(SeatedCabin) && Cabins[SeatedCabin].Get() == Cabin)
+	{
+		// the seat carries him, but in his own Tick, which ran before the cabins moved (this subsystem ticks after the
+		// actors): put him on the seat where it is now, or he is drawn a frame behind the moving cabin and the view shakes
+		const FTransform W = Hero->SeatWorld();
+		Char->SetActorLocationAndRotation(W.GetLocation() + FVector(0.f, 0.f, Char->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()),
+			FRotator(0.f, W.Rotator().Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+		return;
+	}
 	if ((!bAway && Base && Base->GetOwner() == Cabin) || (Hero && Hero->IsSeated()))
 	{
 		return;     // its own base carries it, or it sits (the seat carries it)
@@ -1292,20 +1361,60 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	// flying as a bird the player rides nothing: the rider is the body they left (it stays aboard and is carried on;
 	// taken as "got out", it hung in the air where the cabin had been and fell from there on the way back)
 	bool bAway = false;
-	const ACharacter* Body = PlayerBody(bAway);
+	ACharacter* Body = PlayerBody(bAway);
 	const FVector P = bAway && Body ? Body->GetActorLocation() : Pawn->GetActorLocation();
+	AHeroCharacter* BodyHero = Cast<AHeroCharacter>(Body);
+	const bool bOnBike = BodyHero && BodyHero->IsOnBike();
 	// in a cabin?
 	int32 In = -1;
-	for (int32 I = 0; I < Cabins.Num(); I++)
+	for (int32 I = 0; I < Cabins.Num() && I < SimNum(Net->Cabins); I++)
 	{
 		LT::FCabin& C = Net->Cabins[I];
 		const bool bIn = Cabins[I] && Cabins[I]->Contains(P - FVector(0, 0, 90.f));
+		const bool bStanding = C.State == LT::ECabinState::Dwelling || C.State == LT::ECabinState::Idle;
+		if (bIn && bOnBike)
+		{
+			// ridden in on a bike: no rider (the bike holds him on its saddle and stays where it is, so the cabin left
+			// without him through its own walls, or he was put back into it on the rope every frame): the doors wait
+			// for him to ride out
+			C.bPlayerAboard = false;
+			C.bHold = bStanding;
+			continue;
+		}
 		C.bPlayerAboard = bIn;
-		// standing in the doorway holds the doors
-		C.bHold = Cabins[I] && !bIn && C.State == LT::ECabinState::Dwelling && FVector::Dist2D(Cabins[I]->DoorPoint(), P) < 110.f;
+		// standing in the doorway holds the doors: outside by the sill, or just inside with the body still in the door's
+		// plane (counted as aboard, he was left out and the shutting leaf's box closed on his capsule)
+		const float DoorReach = bIn ? 58.f : 110.f;      // inside: the sill ~20 cm out of the wall, the capsule 34 cm round
+		C.bHold = Cabins[I] && bStanding && FVector::Dist2D(Cabins[I]->DoorPoint(), P) < DoorReach;
+		// the route map opened in here ("where to"): it does not leave while he picks (the pick changes this cabin's trip)
+		C.bHold |= bIn && bStanding && Screen.IsValid() && ScreenStation >= 0 && I == RidingCabin;
 		if (bIn)
 		{
 			In = I;
+		}
+	}
+	// on the rope with the doors shut nobody gets out: a body outside the cabin it rides is a frame behind it (the cabin
+	// moved after his own tick; his base carries him in the next one), or was pushed out through a wall at speed; either
+	// way he still rides (counted out, his trip ended between stations and Carry let the cabin fly off from under him)
+	if (In < 0 && RidingCabin >= 0 && Cabins.IsValidIndex(RidingCabin) && Cabins[RidingCabin] && RidingCabin < SimNum(Net->Cabins)
+		&& Net->Cabins[RidingCabin].State == LT::ECabinState::Moving && Body && !bOnBike
+		&& FVector::Dist(Cabins[RidingCabin]->GetActorLocation(), P) < 800.f)      // further: taken away (a teleport)
+	{
+		ALyudCabin* A = Cabins[RidingCabin];
+		In = RidingCabin;
+		Net->Cabins[RidingCabin].bPlayerAboard = true;
+		const UActorComponent* Base = Cast<UActorComponent>(Body->GetMovementBaseObject());
+		const bool bBased = !bAway && Base && Base->GetOwner() == A;
+		if (!bBased && !(BodyHero && BodyHero->IsSeated()) && !A->Contains(Body->GetActorLocation() - FVector(0, 0, 90.f)))
+		{
+			// really out: back onto the floor in its middle (the actor's origin), standing still
+			const FVector Back = A->GetActorLocation() + FVector(0.f, 0.f, Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 5.f);
+			Body->SetActorLocation(Back, false, nullptr, ETeleportType::TeleportPhysics);
+			if (UCharacterMovementComponent* Move = Body->GetCharacterMovement())
+			{
+				Move->Velocity = FVector::ZeroVector;
+			}
+			UE_LOG(LogTemp, Warning, TEXT("Transport: the player was out of the moving cabin %d: put back in"), RidingCabin);
 		}
 	}
 	if (In != RidingCabin)
@@ -1330,6 +1439,7 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 			}
 		}
 		RidingCabin = In;
+		ViewTimer = 0.f;      // the last ride's "on the left you see" is not said in the next cabin
 	}
 	else if (!bAway && In >= 0 && Net->FindRider(LT::PlayerId) < 0 && Net->Cabins[In].AtStop >= 0 && Net->Cabins[In].State != LT::ECabinState::Moving
 		&& Net->Time > Net->Cabins[In].DwellUntil - 1.0)
@@ -1429,6 +1539,17 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 			Want = FIntVector(PBoard, 0, 0);
 		}
 	}
+	// a station's door in view takes E (ULyudDoorSubsystem): the panel, the board or a cabin's door by it step aside, or
+	// one press both swung the door and opened the map
+	if (Want.X != PNone && Want.X != PSeatUp)
+	{
+		if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World); Doors && Doors->DoorInView())
+		{
+			Want = FIntVector(PNone, 0, 0);
+			DoorCabin = WhereCabin = PanelStation = SeatK = -1;
+			bClubBoard = false;
+		}
+	}
 	if (RidingCabin >= 0 && Want.X == PNone)
 	{
 		Want = FIntVector(PRide, RidingCabin, Net->Destination(RidingCabin));
@@ -1494,6 +1615,47 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	{
 		OpenDiagram(PanelStation);
 	}
+}
+
+void ULyudTransportSubsystem::OnBeforeSave(ULyudSaveGame* Save)
+{
+	if (!Save || !Save->bHasPlayer || !Net || !Cableway || RidingCabin < 0 || RidingCabin >= SimNum(Net->Cabins))
+	{
+		return;
+	}
+	const LT::FCabin& C = Net->Cabins[RidingCabin];
+	if (C.Line < 0 || C.Line >= SimNum(Net->Lines) || Net->Lines[C.Line].Stops.empty())
+	{
+		return;
+	}
+	const LT::FLine& L = Net->Lines[C.Line];
+	// the stop it stands at, else the nearest along the rope (round the loop either way)
+	int32 Station = C.AtStop >= 0 && C.AtStop < (int32)L.Stops.size() ? L.Stops[C.AtStop].Station : -1;
+	if (Station < 0)
+	{
+		float BestD = 1e30f;
+		for (const LT::FStop& St : L.Stops)
+		{
+			const float Along = FMath::Abs(St.S - C.S);
+			const float D = L.Length > 0.f ? FMath::Min(Along, L.Length - Along) : Along;
+			if (D < BestD)
+			{
+				BestD = D;
+				Station = St.Station;
+			}
+		}
+	}
+	if (Station < 0)
+	{
+		return;
+	}
+	const FTransform Spot = Cableway->WaitSpot(Station, C.Line, 0);
+	if (Spot.GetLocation().IsNearlyZero())
+	{
+		return;     // the station not built
+	}
+	Save->PlayerTransform = FTransform(Save->PlayerTransform.GetRotation(), Spot.GetLocation() + FVector(0, 0, 100.f), Save->PlayerTransform.GetScale3D());
+	Save->ControlRotation = Spot.Rotator();
 }
 
 bool ULyudTransportSubsystem::TestRide(FName From, FName To)

@@ -132,6 +132,8 @@ FString ULyudBooks::PathOf(const FLyudBookInfo& Book)
 void ULyudBooks::Load()
 {
 	bLoaded = true;
+	// read for this language even when the shelf turns out empty (Catalog reads again only when the language changes)
+	SortedFor = LyudText::Language();
 	Books.Reset();
 	ByKey.Reset();
 	const FString Path = FPaths::ProjectContentDir() / TEXT("Books/books.json");
@@ -248,7 +250,8 @@ const TArray<FLyudBookInfo>& ULyudBooks::Catalog()
 	}
 	else if (SortedFor != LyudText::Language())
 	{
-		SortForLanguage();
+		// read again, not only sorted: the credits lines (the last page) are worded in the UI's language when read
+		Load();
 	}
 	return Books;
 }
@@ -457,6 +460,7 @@ void ULyudBooks::ResetAll()
 	ReadChars.Reset();
 	TodayDay = -1;
 	TodayChars.Reset();
+	NotedDay.Reset();
 	ClubMonths.Reset();
 	Advice.Reset();
 	SyncPocket();
@@ -635,10 +639,10 @@ void ULyudBookScreen::Close()
 			const bool bJa = Reader->Lang() == TEXT("ja");
 			const int32 Pages = LyudReading::StdPages(SessionChars, bJa);
 			const int32 Day = Books->Today();
-			const int32* WasDay = NotedDay.Find(Key);
+			const int32* WasDay = Books->NotedDay.Find(Key);
 			if (SessionChars >= 2 * LyudReading::CharsPerPage(bJa) && (!WasDay || *WasDay != Day))
 			{
-				NotedDay.Add(Key, Day);
+				Books->NotedDay.Add(Key, Day);
 				if (ULyudQuests* Q = ULyudQuests::Get(GetWorld()))
 				{
 					FString Lang, Work;

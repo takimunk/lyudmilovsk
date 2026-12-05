@@ -10,6 +10,7 @@
 #include "City/LyudCityThings.h"
 #include "City/LyudPublicSpaces.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Festival/LyudFestival.h"
@@ -153,11 +154,15 @@ bool ULyudReading::CanReadHere(FText* Why, float* Bright, bool bWhileOpen) const
 
 void ULyudReading::SetPrompt(int32 What)
 {
-	if (What == PromptShown)
+	// the line is made again when the language changes under it (else it stays in the old one until it goes)
+	static FString ShownLang;
+	const FString& Lang = LyudText::Language();
+	if (What == PromptShown && (What == 0 || ShownLang == Lang))
 	{
 		return;
 	}
 	PromptShown = What;
+	ShownLang = Lang;
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->SetPrompt(this, What == 1 ? LyudText::Get(TEXT("reading.prompt.read")) : What == 2 ? LyudText::Get(TEXT("reading.club.join")) : FText::GetEmpty());
@@ -401,7 +406,9 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 	const FString Month = FString::Printf(TEXT("%04d-%02d"), Now.GetYear(), Now.GetMonth());
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudBookScreen* Screen = ULyudBookScreen::Get(World);
-	const bool bFree = !(UI && UI->IsOpen()) && !(Screen && Screen->IsOpen());
+	// a door in view takes the E: the club's offer steps aside (else one press opened the door and joined the talk)
+	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
+	const bool bFree = !(UI && UI->IsOpen()) && !(Screen && Screen->IsOpen()) && !(Doors && Doors->DoorInView());
 	if (Books && bFree && HeroLine < 0 && !Books->ClubMonths.Contains(Month) && HeroReadThisMonth(Work))
 	{
 		SetPrompt(2);

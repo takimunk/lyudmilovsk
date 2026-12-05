@@ -421,6 +421,7 @@ void SAtonDesktop::OpenApp(FName AppId, const FString& Arg)
 	}
 	PendingFocus = Open->Program->FocusTarget();
 	PendingFocusFrames = 2;
+	PendingFocusTries = 0;
 }
 
 void SAtonDesktop::CloseApp(FName AppId)
@@ -441,6 +442,7 @@ void SAtonDesktop::FocusFrontWindow()
 	TSharedPtr<SWidget> Target = Front ? Front->Program->FocusTarget() : nullptr;
 	PendingFocus = Target.IsValid() ? Target : TSharedPtr<SWidget>(AsShared());
 	PendingFocusFrames = 2;
+	PendingFocusTries = 0;
 }
 
 void SAtonDesktop::Leave()
@@ -466,11 +468,32 @@ void SAtonDesktop::Tick(const FGeometry& AllottedGeometry, const double InCurren
 	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
 	if (PendingFocusFrames > 0 && --PendingFocusFrames == 0)
 	{
-		if (TSharedPtr<SWidget> Target = PendingFocus.Pin())
+		// Only while the keyboard is the OS's (the hero sat down). A screen nobody sits at still repaints as he walks past, and
+		// its boot-time focus took the keyboard off the game: WASD went into a lab terminal's prompt. Kept for a later frame.
+		const TSharedPtr<SWidget> Focused = FSlateApplication::Get().GetUserFocusedWidget(0);
+		// the screen's own window counts as ours (focus falls back to it when a focused field goes away)
+		bool bOurs = !Focused.IsValid() || HasKeyboardFocus() || HasFocusedDescendants();
+		for (TSharedPtr<SWidget> Up = GetParentWidget(); Up.IsValid() && !bOurs; Up = Up->GetParentWidget())
 		{
-			FSlateApplication::Get().SetAllUserFocus(Target, EFocusCause::SetDirectly);
+			bOurs = Up == Focused;
 		}
-		PendingFocus.Reset();
+		if (!bOurs)
+		{
+			// the sit-down's own focus on the desktop may land a frame late
+			PendingFocusFrames = ++PendingFocusTries < 30 ? 1 : 0;
+			if (PendingFocusFrames == 0)
+			{
+				PendingFocus.Reset();
+			}
+		}
+		else
+		{
+			if (TSharedPtr<SWidget> Target = PendingFocus.Pin())
+			{
+				FSlateApplication::Get().SetAllUserFocus(Target, EFocusCause::SetDirectly);
+			}
+			PendingFocus.Reset();
+		}
 	}
 }
 

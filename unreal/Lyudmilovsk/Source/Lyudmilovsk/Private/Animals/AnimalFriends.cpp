@@ -8,6 +8,7 @@
 #include "Brushes/SlateColorBrush.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -24,6 +25,7 @@
 #include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
+#include "NpcDialogue.h"
 #include "People/TownTalk.h"
 #include "Plants/GameCalendar.h"
 #include "Styling/CoreStyle.h"
@@ -280,6 +282,12 @@ namespace
 			];
 		}
 
+		/** A click beside the box keeps the keys in it (the game's input is off while it is up: Enter and Esc must still reach it). */
+		virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent&) override
+		{
+			return Box.IsValid() ? FReply::Handled().SetUserFocus(Box.ToSharedRef(), EFocusCause::SetDirectly) : FReply::Handled();
+		}
+
 		TSharedPtr<SEditableTextBox> Box;
 	};
 }
@@ -410,7 +418,7 @@ void UAnimalFriendSubsystem::PickTarget(const AHeroCharacter& Hero, const APlaye
 	{
 		const FVector P = SimToUE(A.Pos);
 		const float D = (float)FVector::Dist2D(P, Feet);
-		if (D > 600.f || FMath::Abs(P.Z - Feet.Z) > 220.0 || A.Up > 0.f)
+		if (D > 600.f || FMath::Abs(P.Z - Feet.Z) > 220.0 || A.Up > 0.f || A.bInCellar)
 		{
 			continue;
 		}
@@ -604,6 +612,16 @@ bool UAnimalFriendSubsystem::StartHand(EHand Mode, int32 Id)
 		if (Reach->IsBusy() || Reach->HasOverrideHold())
 		{
 			return false;       // the hand is taking or holding something else
+		}
+	}
+	if (Mode == EHand::Food)
+	{
+		// the pocket is looked through once a second: what it found may have been eaten or sold since
+		const ULyudInventory* Inv = ULyudInventory::Get(this);
+		if (Treat.IsNone() || !Inv || Inv->Count(Treat) <= 0)
+		{
+			TreatTimer = 0.f;
+			return false;
 		}
 	}
 	const FAnimal& A = Sim->Animals[Id];
@@ -890,7 +908,12 @@ void UAnimalFriendSubsystem::Tick(float DeltaTime)
 		}
 	}
 	PickActions(*Hero);
-	if (PC->WasInputKeyJustPressed(EKeys::E) && TakesE() && InSight(*Hero, Target))
+	// a door in view takes E (its prompt is up): the hand and "come along" step aside
+	if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this); Doors && Doors->DoorInView())
+	{
+		EAction = EKeyAction::None;
+	}
+	if (ANpcTalkDirector::UsePressed(PC) && TakesE() && InSight(*Hero, Target))
 	{
 		switch (EAction)
 		{

@@ -2,6 +2,7 @@
 
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Food/LyudHandUse.h"
@@ -243,7 +244,12 @@ void ALyudSouthSpot::Tick(float DeltaTime)
 		return;
 	}
 	const bool bClose = Dist < Reach && FMath::Abs(Feet.Z - Here.Z) < 160.0;
-	const bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && ClaimNearest(this, Dist);
+	bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && ClaimNearest(this, Dist);
+	// a door in view takes E (the bird hide's): no seat offered then, or one press opens it and sits him down
+	if (const ULyudDoorSubsystem* Doors = bMine ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
+	{
+		bMine = false;
+	}
 	SetPrompt(bMine ? 1 : 0);
 	if (bMine && ANpcTalkDirector::UsePressed(PC))
 	{

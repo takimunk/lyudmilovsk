@@ -9,6 +9,7 @@
 #include "Async/Async.h"
 #include "Audio/LyudSoundscape.h"
 #include "City/LyudCityThings.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Festival/LyudFestival.h"
@@ -245,6 +246,11 @@ void ULyudSailing::Deinitialize()
 		{
 			Things->RemoveActHooks(this);
 		}
+		if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(World))
+		{
+			// the save subsystem outlives the level: no hook into a school that is gone
+			Saves->OnNewGame.RemoveAll(this);
+		}
 	}
 	ClearPrompt();
 	if (HalyardLoop)
@@ -406,6 +412,12 @@ void ULyudSailing::RefreshFacts()
 	{
 		S.Race.bHeroIn = S.Race.bHeroIn || S.HeroInDay == DayN;
 		S.HeroInDay = -1;
+	}
+	if (S.PrizesInDay >= 0)
+	{
+		// saved after the prize-giving: the prize is not paid again
+		S.Race.bPrizes = S.Race.bPrizes || S.PrizesInDay == DayN;
+		S.PrizesInDay = -1;
 	}
 
 	// the session of the hour; its go / no-go is decided once, when it begins
@@ -596,7 +608,9 @@ bool ULyudSailing::NightSailable() const
 	const FLyudSailingState& S = *M;
 	const int Helm2 = S.P.Rank("helm2");
 	const bool bLeave = S.Hero.bNightLeave || (Helm2 > 0 && S.Journal.Rank >= Helm2);
-	return bLeave && SeasonOpen(S.P, S.Date, S.W.bSeaIce) && !S.W.bThunder && S.W.VisibilityM > 4000.0 && S.W.Wind >= 1.0 && S.W.Wind <= 6.0
+	// the night outing's hours: from dusk to 23:00 (the recall sounds at 23:30 and holds till sunrise)
+	const bool bHours = S.Hour < 23.0 && S.Hour >= SchoolDaylight(S.P, S.Date).Sunrise;
+	return bLeave && bHours && SeasonOpen(S.P, S.Date, S.W.bSeaIce) && !S.W.bThunder && S.W.VisibilityM > 4000.0 && S.W.Wind >= 1.0 && S.W.Wind <= 6.0
 		&& S.W.Gust <= 8.5 && S.Lp.bOk;
 }
 
@@ -755,10 +769,18 @@ bool ULyudSailing::OnCityAct(const FCityActInfo& Info, FText& Line)
 		}
 		else if (S.Race.bHeroIn)
 		{
-			Line = LyudText::Get(TEXT("sail.race.entered"));
-			if (!S.Hero.bBoatOut)
+			// entered already (the boat back ashore since): out again, with the jacket as the first time
+			if (!S.Hero.bBoatOut && !HeroHasJacket())
 			{
-				PutHeroBoatOut(false);
+				Line = LyudText::Get(TEXT("sail.jacket.need"));
+			}
+			else
+			{
+				Line = LyudText::Get(TEXT("sail.race.entered"));
+				if (!S.Hero.bBoatOut)
+				{
+					PutHeroBoatOut(false);
+				}
 			}
 		}
 		else if (!SchoolCanHire(P, S.Journal))
@@ -826,13 +848,15 @@ ALyudDinghy* ULyudSailing::HeroDinghy() const
 
 void ULyudSailing::ClearPrompt()
 {
-	if (M && M->Hero.bPrompt)
+	if (M)
 	{
 		M->Hero.bPrompt = false;
-		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
-		{
-			UI->SetPrompt(this, FText());
-		}
+	}
+	// cleared whether or not the flag says it is up: the resets of M->Hero (ashore, a load, a new game) forget the flag
+	// before they clear, and the "board" line stayed on the screen (a no-op when the line is another's)
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	{
+		UI->SetPrompt(this, FText());
 	}
 }
 
@@ -981,6 +1005,18 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 			{
 				Boat->Board(Hero, false);
 			}
+			else if (bLeft)
+			{
+				// left out there when the game was saved: the launch goes for her again (else she floats there for good
+				// and the desk will not hire another); the launch fetches only a boat at work
+				if (!S.Brain.Units.empty())
+				{
+					S.Brain.Units[0].Stage = EFleetStage::Work;
+				}
+				S.Brain.ForceTow = 0;
+				H.bTowAsked = true;
+				LaunchOut(true);
+			}
 		}
 	}
 	ALyudDinghy* Boat = HeroDinghy();
@@ -1035,12 +1071,18 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 		const APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
 		const bool bReach = Hero && PC && !bTowedNow && !Hero->IsSeated() && FVector::DistSquared2D(Hero->GetActorLocation(), Boat->GetActorLocation()) < FMath::Square(330.0);
 		ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
-		if (bReach && UI && !UI->IsOpen())
+		// a door in view takes E (the boathouse's, the slip's gate): one press would open it and board too
+		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
+		const ULyudGameScreen* Page = ULyudGameScreen::Get(this);
+		if (bReach && UI && !UI->IsOpen() && !(Page && Page->IsOpen()) && !(Doors && Doors->DoorInView()))
 		{
 			// put up once (and again when another thing took the line): not a new text every frame
-			if (!H.bPrompt || UI->GetPromptOwner() != this)
+			// (and again after a language switch: the line stayed in the old language)
+			static FString BoardLang;
+			if (!H.bPrompt || UI->GetPromptOwner() != this || BoardLang != LyudText::Language())
 			{
 				H.bPrompt = true;
+				BoardLang = LyudText::Language();
 				UI->SetPrompt(this, LyudText::Get(TEXT("ui.sail.board")));
 			}
 			if (ANpcTalkDirector::UsePressed(PC))
@@ -1073,7 +1115,8 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 	}
 	else if (H.bNightOut)
 	{
-		bHome = bHome || S.W.bThunder || S.W.Wind > 8.0 || S.Hour > 23.5 || (S.Hour > 3.0 && S.Hour < 4.0);
+		// in by 23:30, and nobody out again till sunrise (the old 23:30-24:00 and 3:00-4:00 windows let him sail on all night)
+		bHome = bHome || S.W.bThunder || S.W.Wind > 8.0 || S.Hour > 23.5 || S.Hour < SchoolDaylight(S.P, S.Date).Sunrise;
 	}
 	for (const FSchoolSessionState& St : S.States)
 	{
@@ -1717,6 +1760,7 @@ void ULyudSailing::WriteBook(ULyudSailingBook& Out) const
 	{
 		O << ' ' << It.first << ' ' << It.second;
 	}
+	O << ' ' << (S.Race.bPrizes ? S.Day : -1);
 	Out.Memory = LyudSailingImpl::Str(O.str());
 }
 
@@ -1797,6 +1841,12 @@ void ULyudSailing::ReadBook(const ULyudSailingBook& In)
 			return;
 		}
 		S.Learned[Slot] = SchoolClamp(Val, 0.0, 0.12);
+	}
+	// (a later field: older saves end before it)
+	long long PrizesDay = -1;
+	if (I >> PrizesDay)
+	{
+		S.PrizesInDay = PrizesDay;
 	}
 }
 

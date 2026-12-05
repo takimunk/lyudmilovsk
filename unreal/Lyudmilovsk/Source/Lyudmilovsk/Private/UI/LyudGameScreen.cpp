@@ -4,10 +4,12 @@
 #include "Dev/LyudDev.h"
 
 #include "Camera/PlayerCameraManager.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -40,6 +42,19 @@ namespace
 	TAutoConsoleVariable<int32> CVarBinoculars(TEXT("lyud.BinocularsHold"), 0, TEXT("Holds the binoculars up as if the right mouse button were down (headless checks)."));
 
 	const float BinocularsZoom = 5.f;
+
+	/** A text box has the keys (the dev panel's search, a name being typed): its letters reach the game's input too, and
+	 *  must not take the diary out. */
+	bool TypingInTextBox()
+	{
+		if (!FSlateApplication::IsInitialized())
+		{
+			return false;
+		}
+		const TSharedPtr<SWidget> Focused = FSlateApplication::Get().GetKeyboardFocusedWidget();
+		const FName Type = Focused ? Focused->GetType() : NAME_None;
+		return Type == TEXT("SEditableText") || Type == TEXT("SMultiLineEditableText");
+	}
 
 	TAutoConsoleVariable<float> CVarDiarySpeed(TEXT("lyud.Diary.Speed"), 1.f, TEXT("How fast the hero takes the diary out, opens it and puts it away (2 = twice as fast)."));
 	TAutoConsoleVariable<float> CVarDiaryHeight(TEXT("lyud.Diary.Height"), 0.84f, TEXT("How much of the screen's height the open diary's pages take."));
@@ -231,6 +246,15 @@ void ULyudGameScreen::Open(ELyudScreenTab InTab)
 				Reach->AddTickPrerequisiteActor(Book);
 			}
 		}
+		// lit as his hand is (the sky sets only what is attached to him when he goes in or out: outdoors the cover missed the sun)
+		if (const USkeletalMeshComponent* Body = Hero->GetMesh())
+		{
+			TInlineComponentArray<UPrimitiveComponent*> Prims(Book.Get());
+			for (UPrimitiveComponent* P : Prims)
+			{
+				P->SetLightingChannels(Body->LightingChannels.bChannel0, Body->LightingChannels.bChannel1, Body->LightingChannels.bChannel2);
+			}
+		}
 		Book->SetCover(180.f);
 		Book->SetPages(nullptr);
 		Book->SetPageBrightness(CVarDiaryBright.GetValueOnGameThread());
@@ -255,6 +279,18 @@ void ULyudGameScreen::Close()
 	{
 		return;
 	}
+	// shut before it was open (Esc right after Tab): it goes back the way it came from where it is now; the fade-out
+	// from here showed the pages at full strength for a moment and snapped the book wide open before shutting it
+	const float PhaseLen = PhaseLength(Phase, bWithBook);
+	const float Done = PhaseLen > 0.f ? FMath::Clamp(PhaseTime / PhaseLen, 0.f, 1.f) : 1.f;
+	if (bWithBook && Book && (Phase == EPhase::TakeOut || Phase == EPhase::Opening))
+	{
+		const EPhase Back = Phase == EPhase::TakeOut ? EPhase::PutAway : EPhase::Closing;
+		SetPhase(Back);
+		PhaseTime = (1.f - Done) * PhaseLength(Back, true);
+		return;
+	}
+	const float FadeFrom = Phase == EPhase::FadeIn ? 1.f - Done : 0.f;
 	if (Book && Screen)
 	{
 		// the book shows the pages as they are now while it shuts
@@ -263,6 +299,8 @@ void ULyudGameScreen::Close()
 		Book->SetTabs(Screen->TabsOnLeft());
 	}
 	SetPhase(EPhase::FadeOut);
+	// (half faded in: it fades out from as far as it got)
+	PhaseTime = FadeFrom * PhaseLength(EPhase::FadeOut, bWithBook);
 }
 
 void ULyudGameScreen::CloseThen(TFunction<void()> Then)
@@ -668,7 +706,14 @@ void ULyudGameScreen::UpdateWear(float DeltaTime)
 	// the binoculars: held to the eyes while the right mouse button is down
 	// (not while a cigarette is in the hand: its right button puts it out, ULyudSmoking)
 	// (nor with the film camera at the eye: both turn the view's angle, ULyudPhoto; or a lookout's fixed viewer holds the same view up: HoldViewer)
-	const bool bLook = bFree && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (Inv->IsWorn(TEXT("binoculars")) && ((PC->IsInputKeyDown(EKeys::RightMouseButton) && !ULyudSmoking::HasHand(this) && !ULyudFishing::HasHand(this) && !ULyudKiteFlying::HasHand(this)) || CVarBinoculars.GetValueOnGameThread() != 0)));
+	// (a press that one of them took, e.g. putting the cigarette out, stays theirs until it is let go: the binoculars want a fresh one;
+	// the frame before counts too, as the hand may already be empty by the time this runs)
+	const bool bHandRmb = ULyudSmoking::HasHand(this) || ULyudFishing::HasHand(this) || ULyudKiteFlying::HasHand(this);
+	const bool bRmb = PC->IsInputKeyDown(EKeys::RightMouseButton);
+	bRmbTaken = bRmb && (bRmbTaken || bHandRmb || bHadHandRmb);
+	bHadHandRmb = bHandRmb;
+	// (nor under a page or a scripted move that holds the walk without holding the screen: a city book read standing, a talk, a climb)
+	const bool bLook = bFree && !PC->IsMoveInputIgnored() && !ULyudPhoto::IsUp(this) && (Viewer.IsValid() || (Inv->IsWorn(TEXT("binoculars")) && ((bRmb && !bRmbTaken) || CVarBinoculars.GetValueOnGameThread() != 0)));
 	const float Before = Binoculars;
 	Binoculars = FMath::FInterpConstantTo(Binoculars, bLook ? 1.f : 0.f, DeltaTime, 3.5f);
 	if (Binoculars > 0.f)
@@ -738,7 +783,8 @@ void ULyudGameScreen::Tick(float DeltaTime)
 			// the key of the section that is open shuts the diary; another one turns to its section
 			const int32 To = Screen->SpreadFor(Want);
 			const bool bHere = Screen->SpreadAt(Screen->CurrentSpread()).Section == Screen->SpreadAt(To).Section;
-			if (bHere && Phase == EPhase::Reading && !Screen->IsTurning())
+			// (also while it is still coming out, as Esc does: a second tap of the key put it away only once it was open)
+			if (bHere && Phase < EPhase::FadeOut && !Screen->IsTurning())
 			{
 				Close();
 			}
@@ -755,8 +801,12 @@ void ULyudGameScreen::Tick(float DeltaTime)
 	else if (bKey)
 	{
 		// the journal and the map open as a bird too; the inventory needs the hero's hands
+		// (not while another system holds the walk: a seat's cutscene, a scripted move, a time jump, a naming box that is
+		// being typed in; nor under a camera fade)
 		const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
-		if (UI && UI->CanOpen(Want == ELyudScreenTab::Inventory))
+		const APlayerCameraManager* FadeCam = PC->PlayerCameraManager.Get();
+		const bool bFading = FadeCam && FadeCam->bEnableFading && FadeCam->FadeAmount > 0.01f;
+		if (UI && UI->CanOpen(Want == ELyudScreenTab::Inventory) && !PC->IsMoveInputIgnored() && !bFading && !TypingInTextBox())
 		{
 			Open(Want);
 		}

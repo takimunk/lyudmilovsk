@@ -123,6 +123,8 @@ private:
 
 	TArray<TWeakObjectPtr<ALyudCityBuilding>> Buildings;
 	uint64 LastKey = 0;
+	/** The weather words the sets last saw (-1: none yet): a word near its threshold keeps its last value. */
+	int32 LastWeather = -1;
 	float Accum = 1e9f;
 	bool bDirty = true;
 	int32 Shown = 0;

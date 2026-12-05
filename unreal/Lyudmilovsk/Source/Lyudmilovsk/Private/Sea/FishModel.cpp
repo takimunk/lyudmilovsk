@@ -817,7 +817,15 @@ void FSim::StepFish(FFish& F, float Dt, const FEnv& Env, const FV& Eye)
 
 	// bottom fish: rest, now and then a hop to a spot nearby, a dart away when the diver comes close
 	float Bz = F.Pos.Z;
-	Env.Bed(F.Pos.X, F.Pos.Y, Bz);
+	if (!Env.Bed(F.Pos.X, F.Pos.Y, Bz))
+	{
+		// the ebb has left its spot dry (settled at high water; the springs drop metres): gone into the wet sand, never
+		// lying on the dry flat; out again once the flood is back over it
+		F.bHidden = true;
+		F.State = 0;   // at rest
+		F.Timer = std::max(F.Timer, 5.f);
+		return;
+	}
 	const FV FromEye = F.Pos - Eye;
 	const float DE = FromEye.Len();
 	F.Timer -= Dt;
@@ -984,9 +992,11 @@ void FSim::Step(float Dt, const FEnv& Env, const FV& Eye, const FClock& Clock)
 		Settle(Env, Eye, Clock);
 	}
 	Roam(Env, Eye, Clock, Dt);
+	// the fish keep off the diver's body (the reach and the settling stay round the eye)
+	const FV Avoid = bDiver ? Diver : Eye;
 	for (int G = 0; G < int(Groups.size()); ++G)
-		if (Groups[G].bAlive) StepGroup(G, Dt, Env, Eye);
-	for (FFish& F : All) StepFish(F, Dt, Env, Eye);
+		if (Groups[G].bAlive) StepGroup(G, Dt, Env, Avoid);
+	for (FFish& F : All) StepFish(F, Dt, Env, Avoid);
 	// the small hunters snap at what comes by: each fish looks every 16th step (staggered by its seed), through a grid
 	// of the fish small enough to be anyone's prey (sorted cell keys; the vector is kept, no allocations once grown)
 	PreyGrid.clear();

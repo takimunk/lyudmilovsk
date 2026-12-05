@@ -26,7 +26,9 @@
 #include "Sea/LyudSwim.h"
 #include "Sea/LyudUnderwater.h"
 #include "Sky/LyudSky.h"
+#include "Transport/LyudTransport.h"
 #include "Weather/LyudWeather.h"
+#include "World/LyudLadder.h"
 #include "UI/LyudGameScreen.h"
 
 namespace LyudF = LyudFishing;
@@ -979,18 +981,34 @@ void ULyudFishing::Kitchens(float DeltaTime, APawn* Hero, APlayerController* PC)
 	ULyudKitchen* Cooking = ULyudKitchen::Get(this);
 	int32 VegRoubles = 0;
 	const int32 Veg = bOpen && Cooking ? Cooking->VegOffer(&VegRoubles) : 0;
-	if (bOpen && (N > 0 || Veg > 0) && PC->WasInputKeyJustPressed(EKeys::Y) && !PC->IsMoveInputIgnored())
+	if (bOpen && (N > 0 || Veg > 0) && PC->WasInputKeyJustPressed(EKeys::Y) && !PC->IsMoveInputIgnored() && !UI->IsOpen())
 	{
 		const int32 Got = N > 0 ? State->SellToKitchen(this, K.Id, K.PerDay) : 0;
 		const int32 VegGot = Veg > 0 ? Cooking->SellVeg() : 0;
-		UI->SetPrompt(State, N > 0 ? LyudText::Get(TEXT("ui.fish.kitchen_sold"), { FStringFormatArg(N), FStringFormatArg(Got + VegGot) })
+		// each line names its own count and its own roubles (the fish line once said N fish for the fish's and the
+		// vegetables' money together); with both, the vegetables' line is told as a toast
+		UI->SetPrompt(State, N > 0 ? LyudText::Get(TEXT("ui.fish.kitchen_sold"), { FStringFormatArg(N), FStringFormatArg(Got) })
 			: LyudText::Get(TEXT("ui.cook.kitchen_sold_veg"), { FStringFormatArg(Veg), FStringFormatArg(VegGot) }));
+		if (N > 0 && VegGot > 0)
+		{
+			if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
+			{
+				Screen->Toast(LyudText::Get(TEXT("ui.cook.kitchen_sold_veg"), { FStringFormatArg(Veg), FStringFormatArg(VegGot) }));
+			}
+		}
 		KitchenKey = 1;
 		return;
 	}
 	// rebuilt only when what it says changes
 	const uint64 Key = 2 | (uint64(bOpen) << 2) | (uint64(N) << 3) | (uint64(FMath::Min(Held, 255)) << 11) | (uint64(Roubles + VegRoubles) << 20)
 		| (uint64(FMath::Min(Veg, 255)) << 44);
+	static FString KitchenLang;
+	if (KitchenLang != LyudText::Language())
+	{
+		// a language switch: the offer is put up again in the new one
+		KitchenLang = LyudText::Language();
+		if (KitchenKey != 1) KitchenKey = 0;
+	}
 	if (Key == KitchenKey || KitchenKey == 1)
 	{
 		// the "sold" line stays until the hero steps away and back
@@ -1407,6 +1425,14 @@ void ULyudFishing::Prompt()
 	const uint64 Key = uint64(St) | (uint64(SayLeft > 0.f) << 8) | (uint64(Session->GetBait() + 1) << 9) | (uint64(Session->IsBaited()) << 17)
 		| (uint64(bRunHint) << 18) | (uint64(St == LyudF::EState::Fighting && !bRunHint ? FMath::RoundToInt(Session->Tension() * 20.f) : 0) << 19)
 		| (uint64(SayCount) << 32);
+	// a language switch puts the line up again in the new one (the key alone never changed)
+	static FString FishPromptLang;
+	if (FishPromptLang != LyudText::Language())
+	{
+		FishPromptLang = LyudText::Language();
+		PromptKey = ~0ull;
+		LastPrompt = FText::GetEmpty();
+	}
 	if (Key == PromptKey)
 	{
 		return;
@@ -1617,6 +1643,15 @@ void ULyudFishing::Tick(float DeltaTime)
 		{
 			PutAway();
 		}
+		// nor the "need a rod" word (its countdown below is not reached from here)
+		if (NeedRodLeft > 0.f)
+		{
+			NeedRodLeft = 0.f;
+			if (!Rod.IsValid())
+			{
+				if (ULyudInventoryUI* RodUI = ULyudInventoryUI::Get(World)) { RodUI->SetPrompt(this, FText::GetEmpty()); }
+			}
+		}
 		// a kitchen door's line does not stay on the screen either (Kitchens is not reached from here)
 		if (KitchenKey != 0)
 		{
@@ -1690,11 +1725,15 @@ void ULyudFishing::Tick(float DeltaTime)
 	const bool bScreen = Screen && Screen->IsOpen();
 	const ULyudSwimComponent* Swim = Hero->FindComponentByClass<ULyudSwimComponent>();
 	const bool bSwimming = Swim && Swim->IsSwimming();
-	const bool bBusy = bScreen || Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bSwimming;
+	// both hands on a bicycle's bars, up a ladder, in a cable-car cabin: the rod waits hidden, the line wound in (as in the water)
+	const ULyudLadderClimber* Climber = Hero->FindComponentByClass<ULyudLadderClimber>();
+	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(World);
+	const bool bHandsTaken = bSwimming || Hero->IsOnBike() || Hero->IsLeadingBike() || (Climber && Climber->IsOnLadder()) || (Cable && Cable->IsSeated());
+	const bool bBusy = bScreen || Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bHandsTaken;
 	if (bBusy)
 	{
 		// a swing held when the screen came up is dropped (it would cast by itself after); in the water everything is wound in
-		if (Session->State() == LyudF::EState::Charging || (bSwimming && Session->State() != LyudF::EState::Idle))
+		if (Session->State() == LyudF::EState::Charging || (bHandsTaken && Session->State() != LyudF::EState::Idle))
 		{
 			Session->Reset();
 			bFlying = false;
@@ -1806,6 +1845,13 @@ void ULyudFishing::Tick(float DeltaTime)
 		{
 			R->SetActorTransform(RodInPalm() * Palm);
 			R->AttachToComponent(Hero->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));
+			// lit as the hand is (the sky sets the hero's channels only on going in or out: taken outdoors it missed the sun)
+			const FLightingChannels& Lit = Hero->GetMesh()->LightingChannels;
+			TInlineComponentArray<UPrimitiveComponent*> Prims(R);
+			for (UPrimitiveComponent* P : Prims)
+			{
+				P->SetLightingChannels(Lit.bChannel0, Lit.bChannel1, Lit.bChannel2);
+			}
 			bAttached = true;
 		}
 	}

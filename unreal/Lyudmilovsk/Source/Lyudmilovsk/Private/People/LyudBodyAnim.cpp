@@ -674,6 +674,11 @@ void ULyudBodyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		FMemory::Memcpy(P.FaceCurves, Morph, sizeof(Morph));
 		P.bFaceCurves = true;
 	}
+	else if (SpeakStart >= 0.f)
+	{
+		// no face to move, but the line still has to end: UpdateLook keeps a speaker's head on the listener while it lasts
+		UpdateMouth(Mesh, DeltaSeconds);
+	}
 }
 
 FName ULyudBodyAnimInstance::StyleOfClip(const FString& Clip)

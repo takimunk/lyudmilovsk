@@ -125,5 +125,7 @@ private:
 	int32 HeroSeat = -1;
 	/** 0 none, 1 sit, 2 get out. */
 	int32 Prompted = 0;
+	/** The language the prompt's words were put up in (a language switch rewrites them). */
+	FString PromptLanguage;
 	bool bWaterKnown = false;
 };

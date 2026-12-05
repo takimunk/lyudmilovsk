@@ -472,6 +472,7 @@ void ALyudCableway::UpdateLobbies(const FVector& Viewer, float DeltaTime)
 		return;
 	}
 	const float T = World->GetTimeSeconds();
+	static const FName IntensityParam(TEXT("Intensity")), OpacityParam(TEXT("Opacity"));
 	for (FLobbyAnim& A : LobbyAnims)
 	{
 		if (FVector::Dist(Viewer, A.Frame.GetLocation()) > A.Far)
@@ -506,7 +507,7 @@ void ALyudCableway::UpdateLobbies(const FVector& Viewer, float DeltaTime)
 			}
 			if (UMaterialInstanceDynamic* M = A.Mat.Get())
 			{
-				M->SetScalarParameterValue(TEXT("Intensity"), 6.f * F);
+				M->SetScalarParameterValue(IntensityParam, 6.f * F);
 			}
 			break;
 		}
@@ -526,7 +527,7 @@ void ALyudCableway::UpdateLobbies(const FVector& Viewer, float DeltaTime)
 				C->SetWorldScale3D(FVector(0.03f + U * 0.08f));
 				if (UMaterialInstanceDynamic* M = A.Mat.Get())
 				{
-					M->SetScalarParameterValue(TEXT("Opacity"), 0.22f * FMath::Sin(U * PI));
+					M->SetScalarParameterValue(OpacityParam, 0.22f * FMath::Sin(U * PI));
 				}
 			}
 			break;

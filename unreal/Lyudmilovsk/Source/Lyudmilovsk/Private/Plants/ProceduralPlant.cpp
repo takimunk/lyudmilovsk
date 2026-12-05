@@ -890,7 +890,7 @@ void AProceduralPlant::DropFruit(const FPendingFruit& P)
 	HangingKeys.RemoveAt(At);
 	HangingXf.RemoveAt(At);
 	HangingData.RemoveAt(At * N, N);
-	DrawHangingFruit();
+	// the hanging fruit is redrawn once after the frame's drops (Tick), not once per fruit
 	FActorSpawnParameters Sp;
 	Sp.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	AFallenFruit* Fruit = GetWorld()->SpawnActor<AFallenFruit>(World.GetLocation(), World.Rotator(), Sp);
@@ -1213,6 +1213,11 @@ void AProceduralPlant::OnInteract()
 	{
 		return;
 	}
+	// not while a trade or game screen is up: E there belongs to the screen
+	if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this); UI && UI->IsOpen())
+	{
+		return;
+	}
 	const FName Item = GetSpecies().FruitItem;
 	AFallenFruit* Fruit = Item.IsNone() ? nullptr : AimedFruit();
 	UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(this);
@@ -1232,11 +1237,13 @@ void AProceduralPlant::OnInteract()
 	Grab.Front = Fruit->GetActorForwardVector();
 	// the hand reaches down, the fingers close on it, it goes into the pocket (the reach destroys it there)
 	TWeakObjectPtr<AProceduralPlant> Self(this);
-	if (!Reach->Take(Grab, [Self, Item]()
+	TWeakObjectPtr<UHeroReachComponent> WeakReach(Reach);
+	if (!Reach->Take(Grab, [Self, WeakReach, Item]()
 		{
-			if (!Self.IsValid()) return;
-			Self->FruitPicked++;
-			if (ULyudInventory* Inv = ULyudInventory::Get(Self.Get()))
+			// the tree may be gone by now (a forest's live plant swapped back to its bake): the fruit is still pocketed
+			if (Self.IsValid()) Self->FruitPicked++;
+			const UObject* Context = Self.IsValid() ? static_cast<const UObject*>(Self.Get()) : WeakReach.Get();
+			if (ULyudInventory* Inv = Context ? ULyudInventory::Get(Context) : nullptr)
 			{
 				Inv->Add(Item);
 			}
@@ -1298,6 +1305,16 @@ void AProceduralPlant::BeginPlay()
 			SetActorLocation(Hit.ImpactPoint - FVector(0, 0, PotKind() != EPlantPot::None ? 0 : 3));
 		}
 	}
+	if (GetSpecies().bIndoor)
+	{
+		// a house plant stands indoors (a room, a station's hall): only the interior lights (channel 0) reach it; with the
+		// outdoor sun's channel 1 too it was lit through the roof
+		TInlineComponentArray<UPrimitiveComponent*> Parts(this);
+		for (UPrimitiveComponent* Part : Parts)
+		{
+			Part->SetLightingChannels(true, false, false);
+		}
+	}
 	if (bAllowPick && GetSpecies().FruitSize > 0.f)
 	{
 		if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
@@ -1317,6 +1334,15 @@ void AProceduralPlant::BeginPlay()
 void AProceduralPlant::EndPlay(const EEndPlayReason::Type Reason)
 {
 	ClearFallenFruit();
+	// a plant gone while its "[E] pick" line was up (a garden re-sown, a pot emptied): the line goes with it
+	if (bPickPrompt)
+	{
+		bPickPrompt = false;
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+		}
+	}
 	Super::EndPlay(Reason);
 }
 
@@ -1367,7 +1393,8 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 	// "[E] pick up the apple" while one lies in reach and in view
 	if (!GroundFruit.IsEmpty() || bPickPrompt)
 	{
-		const bool bAimed = bAllowPick && !GetSpecies().FruitItem.IsNone() && AimedFruit() != nullptr;
+		// (only the hero picks: a bird the player has become gets no "pick up" line it cannot use)
+		const bool bAimed = bAllowPick && !GetSpecies().FruitItem.IsNone() && UHeroReachComponent::GetForPlayer(this) && AimedFruit() != nullptr;
 		if (bAimed != bPickPrompt)
 		{
 			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
@@ -1379,12 +1406,19 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 		}
 	}
 	FruitReleaseAcc += FruitReleaseRate * DeltaSeconds;
+	bool bDropped = false;
 	while (FruitReleaseAcc >= 1.f && !PendingFruit.IsEmpty())
 	{
 		FruitReleaseAcc -= 1.f;
 		const FPendingFruit P = PendingFruit[0];
 		PendingFruit.RemoveAt(0);
 		DropFruit(P);
+		bDropped = true;
+	}
+	if (bDropped)
+	{
+		// one rebuild of the tree's fruit instances for all of this frame's drops (each drop rebuilt them before)
+		DrawHangingFruit();
 	}
 	SinceUpdate += DeltaSeconds;
 	SinceWood += DeltaSeconds;

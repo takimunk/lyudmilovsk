@@ -349,7 +349,10 @@ bool ULyudFoodSubsystem::HoldFromPocket(FName Id)
 		I->Started.Remove(Id);
 		const FLyudItemDef* D = ULyudInventory::FindDef(Id);
 		I->Equip(FName());
-		I->Remove(Id);
+		if (!I->Remove(Id))
+		{
+			return;      // gone from the pocket meanwhile (given away, sold): no "eat" and no empty bottle out of nothing
+		}
 		// eaten to the end from the hand ("use" is sent for anything that leaves the pocket)
 		ULyudQuests::Notify(S, TEXT("eat"), Id.ToString());
 		if (D && !D->Leaves.IsNone())

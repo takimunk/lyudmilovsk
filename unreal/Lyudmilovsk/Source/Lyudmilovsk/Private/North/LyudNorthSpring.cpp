@@ -3,6 +3,7 @@
 #include "CollisionQueryParams.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -16,6 +17,7 @@
 #include "North/LyudFumarole.h"
 #include "North/LyudNorthFx.h"
 #include "North/NorthModel.h"
+#include "NpcDialogue.h"
 
 namespace
 {
@@ -436,11 +438,13 @@ void ALyudNorthSpring::Tick(float DeltaTime)
 
 void ALyudNorthSpring::SetPrompt(int32 Mode)
 {
-	if (Mode == Prompted)
+	// the same words in the same language: nothing to do (a language switch while it is up puts them up again)
+	if (Mode == Prompted && (Mode == 0 || PromptLanguage == LyudText::Language()))
 	{
 		return;
 	}
 	Prompted = Mode;
+	PromptLanguage = LyudText::Language();
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->SetPrompt(this, Mode == 1 ? LyudText::Get(TEXT("ui.north.spring_sit"))
@@ -500,7 +504,7 @@ void ALyudNorthSpring::UpdateHero(float DeltaTime)
 		}
 		SetPrompt(bScreen ? 0 : 2);
 		// polled, never consumed: E belongs to several things at once
-		if (!bScreen && PC->WasInputKeyJustPressed(EKeys::E))
+		if (!bScreen && ANpcTalkDirector::UsePressed(PC, true))
 		{
 			StandHero();
 		}
@@ -510,9 +514,14 @@ void ALyudNorthSpring::UpdateHero(float DeltaTime)
 	const float Half = H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	const FVector Feet = H->GetActorLocation() - FVector(0.0, 0.0, Half);
 	const bool bClose = FVector::Dist2D(Feet, Data.Center) < double(RadiusCm + Reach) && FMath::Abs(Feet.Z - WaterZ) < 250.0;
-	const bool bCan = bClose && bWaterKnown && !bScreen && !H->IsSeated() && !H->IsOnBike() && FindFreeSeat(Feet) >= 0;
+	bool bCan = bClose && bWaterKnown && !bScreen && !H->IsSeated() && !H->IsOnBike() && FindFreeSeat(Feet) >= 0;
+	// a door in view takes E: no seat offered then, or one press opens it and sits him in the water
+	if (const ULyudDoorSubsystem* Doors = bCan ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
+	{
+		bCan = false;
+	}
 	SetPrompt(bCan ? 1 : 0);
-	if (bCan && PC->WasInputKeyJustPressed(EKeys::E))
+	if (bCan && ANpcTalkDirector::UsePressed(PC))
 	{
 		SitHero(-1, true);
 	}

@@ -1227,7 +1227,7 @@ void ALyudRestaurant::UpdateState()
 	// locked a couple of game minutes after everything holds (the last guests and the staff off shift walk out first), never with
 	// anybody of the life still in the hall
 	const bool bReady = !bOpen && !IsHeroInside() && Props.Num() == 0 && Waiter == EWaiter::Off && !CookBody;
-	if (bReady && !bLockReady)
+	if (bReady && (!bLockReady || Now < LockReadySince))     // (the clock set back: counted again from now, not hours ahead)
 	{
 		LockReadySince = Now;
 	}
@@ -1378,7 +1378,8 @@ void ALyudRestaurant::SetPrompt(const FString& Key, const TArray<FStringFormatAr
 	{
 		return;
 	}
-	FString Full = Key;
+	// the language is part of the line: after a switch the same key is shown again in the new one
+	FString Full = Key.IsEmpty() ? FString() : LyudText::Language() + TEXT("|") + Key;
 	for (const FStringFormatArg& A : Args)
 	{
 		Full += TEXT("|") + (A.Type == FStringFormatArg::String ? A.StringValue : FString::FromInt((int32)A.IntValue));
@@ -1420,10 +1421,14 @@ int32 ALyudRestaurant::SeatNearHero(float MaxCm) const
 	const FVector Look = PC->GetControlRotation().Vector().GetSafeNormal2D();
 	int32 Best = -1;
 	float BestScore = TNumericLimits<float>::Max();
+	// his table keeps him while something of his is still coming or on it (not the townspeople's orders, nor his served
+	// and eaten ones: those kept every other table from him until his own was laid again)
+	const bool bTableHeld = HeroTableIx >= 0 && (PendingCount() > 0
+		|| HeroDishes.ContainsByPredicate([](const ALyudRestDish* D) { return D && !D->IsEmpty(); }));
 	for (int32 I = 0; I < Seats.Num(); ++I)
 	{
 		const FSeat& S = Seats[I];
-		if (!Tables[S.Table].bHero || IsSeatTaken(I) || (HeroTableIx >= 0 && S.Table != HeroTableIx && Orders.Num() > 0))
+		if (!Tables[S.Table].bHero || IsSeatTaken(I) || (bTableHeld && S.Table != HeroTableIx))
 		{
 			continue;
 		}
@@ -1680,6 +1685,15 @@ void ALyudRestaurant::OnGameSaving_Implementation()
 			SavedRefund += O.Paid;
 		}
 	}
+	// served on his table and not eaten up yet: the load takes the table away, so what is left of it is given back too
+	for (const ALyudRestDish* D : HeroDishes)
+	{
+		const FOrder* O = D && !D->IsEmpty() ? FindOrder(D->OrderId) : nullptr;
+		if (O && !O->bGuest && O->State == FOrder::EState::Served)
+		{
+			SavedRefund += FMath::RoundToInt(O->Paid * FMath::Clamp(D->GetLeft(), 0.f, 1.f));
+		}
+	}
 }
 
 void ALyudRestaurant::OnGameLoaded_Implementation()
@@ -1873,6 +1887,7 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	APlayerController* PC = LyudRest::Controller(World);
 	if (!H || !PC)
 	{
+		SetPrompt(FString());       // a bird is flown: "sit" / "stand up" does not stay on the screen
 		return;
 	}
 	// the seat let go of him another way (Space, a step)
@@ -1880,6 +1895,11 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	{
 		HeroSeatIx = -1;
 		CloseMenu();
+		// as StandHero: the fork or the cup does not walk off with him from the table
+		if (ULyudBiteSubsystem* MealBite = ULyudBiteSubsystem::Get(World); MealBite && Cast<ALyudRestDish>(MealBite->MealDish()))
+		{
+			MealBite->EndMeal();
+		}
 	}
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	ULyudBiteSubsystem* Bite = ULyudBiteSubsystem::Get(World);
@@ -1891,7 +1911,9 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	{
 		const FTable& T = Tables[HeroTableIx];
 		AwayFor = FVector::Dist2D(H->GetActorLocation(), ToWorld(T.At)) > 400.f ? AwayFor + DeltaTime : 0.f;
-		if (AwayFor > TableResetS && PendingCount() == 0)
+		// not while a paid dish of his still stands there uneaten (it would go with the money he paid for it)
+		if (AwayFor > TableResetS && PendingCount() == 0
+			&& !HeroDishes.ContainsByPredicate([](const ALyudRestDish* D) { return D && !D->IsEmpty() && !D->GetDef().bFree; }))
 		{
 			UE_LOG(LogTemp, Display, TEXT("RESTTEST table %s laid again"), *T.Id.ToString());
 			ResetHeroTable();
@@ -1916,9 +1938,15 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	if (HeroSeatIx < 0)
 	{
 		// standing inside by a free chair of a free table: E sits down
-		const int32 Seat = bInside && !H->IsSeated() && !bEating ? SeatNearHero(95.f) : -1;
+		int32 Seat = bInside && !H->IsSeated() && !bEating ? SeatNearHero(95.f) : -1;
+		// a door in view takes E (the doors poll it): no chair offered then, or one press opens it and sits him down
+		if (const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this); Seat >= 0 && DoorSys && DoorSys->DoorInView())
+		{
+			Seat = -1;
+		}
 		SetPrompt(Seat >= 0 ? TEXT("ui.rest.sit_prompt") : FString());
-		if (Seat >= 0 && ANpcTalkDirector::UsePressed(PC, true))
+		// standing: a person in front of him has the press (bOverTarget is for getting up)
+		if (Seat >= 0 && ANpcTalkDirector::UsePressed(PC))
 		{
 			SitHero(Seat);
 		}
@@ -1950,6 +1978,14 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	const AStaticMeshActor* Card = Tables[HeroTableIx].MenuCard.Get();
 	const bool bCard = !Dish && Card && Looked(Card->GetActorLocation(), 0.94f);
 	const bool bBill = !Dish && !bCard && BillFolder && Looked(BillFolder->GetActorLocation(), 0.94f);
+	// a language switch: the remembered dish / tab line was built in the old one, build it again
+	static FString PromptLanguage;
+	if (PromptLanguage != LyudText::Language())
+	{
+		PromptLanguage = LyudText::Language();
+		PromptDish = nullptr;
+		PromptTab = -1;
+	}
 	if (Dish)
 	{
 		// the line is built only when another dish comes under the look (not its name and arguments every frame)

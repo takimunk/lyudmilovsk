@@ -19,7 +19,9 @@
 #include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
+#include "LyudGameMenu.h"
 #include "LyudInventory.h"
+#include "Doors/LyudDoor.h"
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "UI/LyudGameScreen.h"
@@ -84,6 +86,12 @@ void UCorvidLifeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 void UCorvidLifeSubsystem::Deinitialize()
 {
+	// the save subsystem outlives the level: its hooks go with this world
+	if (ULyudSaveSubsystem* Save = GetWorld() ? ULyudSaveSubsystem::Get(GetWorld()) : nullptr)
+	{
+		Save->OnAfterLoad.RemoveAll(this);
+		Save->OnBeforeSave.RemoveAll(this);
+	}
 	if (ULyudInventoryUI* UI = GetWorld() ? ULyudInventoryUI::Get(GetWorld()) : nullptr)
 	{
 		UI->SetPrompt(this, FText());
@@ -116,6 +124,12 @@ void UCorvidLifeSubsystem::Tick(float DeltaTime)
 			Renderer = nullptr;
 		}
 		SimStart = -1;
+		// the bird life went away under a find's offer: its line does not stay up
+		if (Prompted >= 0)
+		{
+			Prompted = -1;
+			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this)) { UI->SetPrompt(this, FText()); }
+		}
 		return;
 	}
 	if (SimStart != Birds->GetStartCount())
@@ -270,14 +284,19 @@ void UCorvidLifeSubsystem::UpdatePlayer()
 	int32 Best = -1;
 	if (Hero && PC && UI && !UI->IsOpen() && !W.Player.bClaimedBird)
 	{
-		Best = Pickable();
+		// a door in view takes E: the find beside it is not offered (one press opened the door and took the find)
+		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(GetWorld());
+		Best = Doors && Doors->DoorInView() ? -1 : Pickable();
 		if (Best >= 0 && ANpcTalkDirector::UsePressed(PC))
 		{
 			Take(Best);
 			Best = -1;
 		}
 		// not aboard the motor ship: there G at the stern rail is for the gulls (ULyudCruiseScenery), no pile on the deck
-		if (PC->WasInputKeyJustPressed(EKeys::G) && !ULyudCruise::IsHeroAboard(this))
+		// nor under a page that only holds the hero still, nor the game menu (the keys other G/R uses ask the same)
+		const ULyudGameMenuSubsystem* GameMenu = GetWorld() ? GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>() : nullptr;
+		if (PC->WasInputKeyJustPressed(EKeys::G) && !ULyudCruise::IsHeroAboard(this) && !PC->IsMoveInputIgnored()
+			&& !(GameMenu && GameMenu->IsOpen()))
 		{
 			ThrowFeed(true);
 		}
@@ -698,8 +717,9 @@ void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
 			{
 				if (const ABirdActor* Body = Cast<ABirdActor>(Info.Actor))
 				{
-					const FVector Jaw = Body->GetBoneWorld(TEXT("jaw"));
-					const FVector Head = Body->GetBoneWorld(TEXT("head"));
+					static const FName JawName(TEXT("jaw")), HeadName(TEXT("head"));
+					const FVector Jaw = Body->GetBoneWorld(JawName);
+					const FVector Head = Body->GetBoneWorld(HeadName);
 					if (!Jaw.IsZero() && !Head.IsZero())
 					{
 						const FVector Bill = (Jaw - Head).GetSafeNormal();

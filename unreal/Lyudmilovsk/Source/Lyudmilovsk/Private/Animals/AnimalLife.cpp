@@ -5,6 +5,7 @@
 #include "Animals/AnimalActor.h"
 #include "Animals/AnimalNameTags.h"
 #include "LyudText.h"
+#include "Birds/BirdFlightSubsystem.h"
 #include "Birds/BirdLife.h"
 #include "Birds/BirdSpecies.h"
 #include "Engine/World.h"
@@ -129,6 +130,13 @@ void UAnimalLifeSubsystem::HookSave()
 
 void UAnimalLifeSubsystem::Deinitialize()
 {
+	// (the save subsystem outlives the world: its hooks to this one go with it)
+	if (ULyudSaveSubsystem* Save = bSaveHooked ? ULyudSaveSubsystem::Get(GetWorld()) : nullptr)
+	{
+		Save->OnAfterLoad.RemoveAll(this);
+		Save->OnBeforeSave.RemoveAll(this);
+		bSaveHooked = false;
+	}
 	Stop();
 	Super::Deinitialize();
 }
@@ -152,7 +160,14 @@ void UAnimalLifeSubsystem::InstallCallbacks()
 		{
 			Q.AddIgnoredActor(Pawn);
 		}
-		if (World->LineTraceSingleByChannel(Hit, FVector(X * 100.0, Y * 100.0, (G + 1.2f) * 100.0), FVector(X * 100.0, Y * 100.0, (G - 2.5f) * 100.0), ECC_Visibility, Q))
+		// (flying as a bird the animals look to the hero, who stands where he was: not his own capsule in the way)
+		if (const UBirdFlightSubsystem* Flight = UBirdFlightSubsystem::Get(World); Flight && Flight->GetHero())
+		{
+			Q.AddIgnoredActor(Flight->GetHero());
+		}
+		// the static world only: not up onto a passer-by's capsule, a parked bike's body or a moving cabin
+		if (World->LineTraceSingleByObjectType(Hit, FVector(X * 100.0, Y * 100.0, (G + 1.2f) * 100.0), FVector(X * 100.0, Y * 100.0, (G - 2.5f) * 100.0),
+			FCollisionObjectQueryParams(ECC_WorldStatic), Q))
 		{
 			Z = (float)Hit.ImpactPoint.Z * 0.01f;
 			return true;
@@ -166,6 +181,11 @@ void UAnimalLifeSubsystem::InstallCallbacks()
 		if (const APawn* Pawn = UGameplayStatics::GetPlayerPawn(World, 0))
 		{
 			Q.AddIgnoredActor(Pawn);
+		}
+		// (flying as a bird the animals look to the hero, who stands where he was: not his own capsule in the way)
+		if (const UBirdFlightSubsystem* Flight = UBirdFlightSubsystem::Get(World); Flight && Flight->GetHero())
+		{
+			Q.AddIgnoredActor(Flight->GetHero());
 		}
 		return !World->LineTraceSingleByChannel(Hit, ToUE(From), ToUE(To), ECC_Visibility, Q);
 	};
@@ -349,6 +369,13 @@ void UAnimalLifeSubsystem::UpdatePlayer()
 	const UWorld* World = GetWorld();
 	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(World, 0);
 	const APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
+	// flying as a bird: the hero stands where he was, and the animals (Maru on her heel) keep to him, not to the bird
+	bool bAsBird = false;
+	if (const UBirdFlightSubsystem* Flight = UBirdFlightSubsystem::Get(World); Flight && Pawn && Pawn == Flight->GetBird())
+	{
+		Pawn = Flight->GetHero();
+		bAsBird = true;
+	}
 	P.bPresent = Pawn != nullptr && CVarAnimalsIgnorePlayer.GetValueOnGameThread() == 0;
 	FVector CamLoc = FVector::ZeroVector;
 	FRotator CamRot = FRotator::ZeroRotator;
@@ -366,8 +393,8 @@ void UAnimalLifeSubsystem::UpdatePlayer()
 	P.Feet = FromUE(Pawn->GetActorLocation() - FVector(0.0, 0.0, Half));
 	P.Vel = FromUE(Pawn->GetVelocity());
 	P.bCrouched = Char && Char->bIsCrouched;
-	P.Eye = PC ? FromUE(CamLoc) : P.Feet + V3(0.f, 0.f, 1.6f);
-	const FVector F = CamRot.Vector();
+	P.Eye = PC && !bAsBird ? FromUE(CamLoc) : P.Feet + V3(0.f, 0.f, 1.6f);
+	const FVector F = bAsBird ? Pawn->GetActorForwardVector() : CamRot.Vector();
 	P.Facing = V3((float)F.X, (float)F.Y, (float)F.Z);
 	if (!PC)
 	{
@@ -409,7 +436,9 @@ void UAnimalLifeSubsystem::LinkBirds(float DeltaTime)
 		S.ScaredBirds.clear();
 		return;
 	}
-	TArray<FBirdBeast> Beasts;
+	// (kept between frames: refilled every tick, not allocated every tick)
+	static TArray<FBirdBeast> Beasts;
+	Beasts.Reset();
 	for (const FAnimal& A : S.Animals)
 	{
 		if (A.Act == EAct::Sleep || A.Up > 0.5f || A.Tier > 2)
@@ -504,6 +533,18 @@ void UAnimalLifeSubsystem::Tick(float DeltaTime)
 		}
 	}
 	FWorld& S = *Sim;
+	// animals added since (the townsfolk's pets): what the save remembers of them
+	for (int32 I = Remembered; I < (int32)S.Animals.size(); I++)
+	{
+		if (const FAnimalMemory* M = Saved.Find(I))
+		{
+			FAnimal& A = S.Animals[I];
+			A.Trust = FMath::IsFinite(M->Trust) ? FMath::Clamp(M->Trust, 0.f, 1.f) : 0.f;
+			A.Bond = FMath::IsFinite(M->Bond) ? FMath::Max(M->Bond, 0.f) : 0.f;
+			A.Name = TCHAR_TO_UTF8(*M->Name);
+		}
+	}
+	Remembered = FMath::Max(Remembered, (int32)S.Animals.size());
 	UpdateClock();
 	UpdatePlayer();
 	LinkBirds(DeltaTime);
@@ -524,8 +565,9 @@ void UAnimalLifeSubsystem::Tick(float DeltaTime)
 void UAnimalLifeSubsystem::DispatchEvents()
 {
 	FWorld& S = *Sim;
-	const std::vector<LyudAnimals::FEvent> Events = S.Events;
-	S.Events.clear();
+	// taken out of the sim (not copied each frame); any a handler adds meanwhile stay for the next frame
+	std::vector<LyudAnimals::FEvent> Events;
+	Events.swap(S.Events);
 	for (const LyudAnimals::FEvent& E : Events)
 	{
 		const FName Name(EventName(E.Kind));
@@ -538,6 +580,12 @@ void UAnimalLifeSubsystem::DispatchEvents()
 		}
 		OnAnimalEvent.Broadcast(E.Animal, Name);
 	}
+	// the buffer goes back to the sim to be filled again without a new allocation (unless handlers added events meanwhile)
+	if (Sim && &*Sim == &S && S.Events.empty())
+	{
+		Events.clear();
+		Events.swap(S.Events);
+	}
 }
 
 void UAnimalLifeSubsystem::SyncMemory(bool bToSave)
@@ -546,9 +594,22 @@ void UAnimalLifeSubsystem::SyncMemory(bool bToSave)
 	{
 		return;
 	}
+	const int32 Num = (int32)Sim->Animals.size();
 	if (bToSave)
 	{
-		Saved.Reset();      // an animal whose trust fell back to 0 must not keep its old values
+		// an animal whose trust fell back to 0 must not keep its old values; one not added yet (the townsfolk's pets join
+		// after the start) keeps what the save had for it
+		for (auto It = Saved.CreateIterator(); It; ++It)
+		{
+			if (It->Key < Num)
+			{
+				It.RemoveCurrent();
+			}
+		}
+	}
+	else
+	{
+		Remembered = Num;
 	}
 	for (FAnimal& A : Sim->Animals)
 	{
@@ -569,6 +630,18 @@ void UAnimalLifeSubsystem::SyncMemory(bool bToSave)
 			A.Bond = FMath::IsFinite(M->Bond) ? FMath::Max(M->Bond, 0.f) : 0.f;
 			A.Name = TCHAR_TO_UTF8(*M->Name);
 		}
+		else
+		{
+			// not in the loaded save: a stranger again (not the trust or the friend made since that save)
+			A.Trust = 0.f;
+			A.Bond = 0.f;
+			A.Name.clear();
+		}
+	}
+	// a dog out on a walk that the loaded save does not know as a friend: the walk is over, not a stranger at heel
+	if (!bToSave && Sim->Walker >= 0 && Sim->Walker < Num && Sim->Animals[Sim->Walker].Bond < FWorld::FriendBond)
+	{
+		Sim->EndWalk(false);
 	}
 }
 
@@ -899,11 +972,18 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 		{
 			continue;       // somebody's pet behind its door (AnimalPetsSim.cpp)
 		}
+		if (A.bInCellar)
+		{
+			continue;       // a cat gone in at a cellar window (AnimalSim.cpp, Flee)
+		}
 		const float D = (float)FVector::Dist(ToUE(World.RenderPos(A)), Camera);
-		const float Lim = A.Kind == EKind::Cat ? CatDist : CatDist * 1.6f;
+		// one that has a body keeps it a little farther and ranks a little nearer: no body blinking off and on at the
+		// draw distance, nor two animals at the cap's edge trading one body back and forth in view
+		const bool bHas = Bodies.Contains(A.Id);
+		const float Lim = (A.Kind == EKind::Cat ? CatDist : CatDist * 1.6f) * (bHas ? 1.08f : 1.f);
 		if (D < Lim)
 		{
-			Want.Emplace(D, A.Id);
+			Want.Emplace(bHas ? D * 0.85f : D, A.Id);
 		}
 	}
 	Want.Sort([](const TPair<float, int32>& L, const TPair<float, int32>& R) { return L.Key < R.Key; });
@@ -1005,7 +1085,8 @@ void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 I
 	const V3 P = World.RenderPos(A);
 	// the body follows the ground's slope a little (pitch along its heading, roll across), not when up a tree
 	float Pitch = 0.f, Roll = 0.f;
-	const bool bOwnPose = A.Act == EAct::Lap || A.Act == EAct::RollOver || A.Act == EAct::Swim;
+	// (a flat's cat on its window sill: the grid's ground round the wall is not under it)
+	const bool bOwnPose = A.Act == EAct::Lap || A.Act == EAct::RollOver || A.Act == EAct::Swim || A.Pet == EPet::Sill;
 	if (A.Up <= 0.f && A.Act != EAct::Sleep && !bOwnPose)
 	{
 		const float C = std::cos(A.Yaw), Sn = std::sin(A.Yaw);

@@ -1858,6 +1858,31 @@ void ALyudStationLift::Tick(float DeltaTime)
 	const APawn* Pawn = PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
 	const FVector Local = Pawn ? GetActorTransform().InverseTransformPosition(Pawn->GetActorLocation()) : FVector(1e6f);
 	const float HalfIn = ShaftHalf - 15.f;
+	// a load (the save keeps the hero's spot, not the cab's) or a teleport can put the hero in the shaft over the
+	// cab: the cab comes to the stop under them at once, or (no stop between: on the cab's roof) they go into it
+	if (Pawn && Target < 0 && FMath::Abs(Local.X) < HalfIn && FMath::Abs(Local.Y) < HalfIn && Local.Z >= Z + 260.f && Local.Z < Stops.Last() + 300.f)
+	{
+		int32 Under = 0;
+		for (int32 I = 1; I < Stops.Num(); I++)
+		{
+			if (Stops[I] <= Local.Z - 40.f)
+			{
+				Under = I;
+			}
+		}
+		if (Stops[Under] > Z + 1.f)
+		{
+			Z = Stops[Under];
+			Cab->SetRelativeLocation(FVector(0, 0, Z));
+		}
+		else
+		{
+			const_cast<APawn*>(Pawn)->SetActorLocation(GetActorTransform().TransformPosition(FVector(0.f, 0.f, Z + 100.f)), false, nullptr, ETeleportType::TeleportPhysics);
+		}
+		bRode = true;
+		OutTime = 0.f;
+		return;
+	}
 	const bool bIn = FMath::Abs(Local.X) < HalfIn && FMath::Abs(Local.Y) < HalfIn && Local.Z > Z - 20.f && Local.Z < Z + 260.f;
 	const int32 Here = StopNear(Z);
 	if (bIn)
@@ -1873,8 +1898,11 @@ void ALyudStationLift::Tick(float DeltaTime)
 		}
 		else if (bIn)
 		{
-			// standing in the cab a moment: the doors close and it goes to the next stop up (from the top: the ground)
-			Stand += DeltaTime;
+			// standing in the cab a moment: the doors close and it goes to the next stop up (from the top: the ground);
+			// not while the hero still stands in the doorway (the leaves would shut into their body)
+			const FVector DoorOut = DoorSides.IsValidIndex(Here) ? SideOut(DoorSides[Here]) : FVector::ZeroVector;
+			const bool bInDoorway = FVector2D::DotProduct(FVector2D(Local.X, Local.Y), FVector2D(DoorOut.X, DoorOut.Y)) > HalfIn - 40.f;
+			Stand = bInDoorway ? 0.f : Stand + DeltaTime;
 			if (Stand > 1.5f)
 			{
 				const int32 Next = Here == Stops.Num() - 1 ? 0 : (Here == 0 ? Stops.Num() - 1 : Here + 1);
@@ -1940,6 +1968,11 @@ void ALyudStationLift::Tick(float DeltaTime)
 			Target = -1;
 			bRode = bRode || (bIn && Dwell > 0.f);
 			Dwell = 0.f;
+			// the motor's hum stops here too (it went on humming in the stopped cab until the next ride)
+			if (Hum && Hum->IsPlaying())
+			{
+				Hum->Stop();
+			}
 		}
 		else if (bDoorsShut)
 		{

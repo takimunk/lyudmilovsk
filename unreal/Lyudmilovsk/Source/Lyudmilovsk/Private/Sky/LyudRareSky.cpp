@@ -192,7 +192,8 @@ void ALyudRareSky::StrikeAt(FVector Where, float DistanceM, bool bCloudToGround)
 void ALyudRareSky::UpdateLightning(float DeltaSeconds, const FVector& Camera)
 {
 	float Flash = 0.f;
-	const FStrike* Best = nullptr;
+	// an index, not a pointer: a strike removed below shifts the later ones (the best may be one of them)
+	int32 BestK = INDEX_NONE;
 	float BestI = -1.f, BestBolt = 0.f, BestLeader = 1.f;
 	for (int32 K = Strikes.Num() - 1; K >= 0; --K)
 	{
@@ -209,6 +210,10 @@ void ALyudRareSky::UpdateLightning(float DeltaSeconds, const FVector& Camera)
 		if (S.Age > Last + 0.8f)
 		{
 			Strikes.RemoveAt(K);
+			if (BestK > K)
+			{
+				--BestK;
+			}
 			continue;
 		}
 		// the channel: a faint stepped leader creeping down, then lit by each stroke, glowing on briefly after
@@ -219,7 +224,7 @@ void ALyudRareSky::UpdateLightning(float DeltaSeconds, const FVector& Camera)
 		if (I + Bolt > BestI)
 		{
 			BestI = I + Bolt;
-			Best = &S;
+			BestK = K;
 			BestBolt = Bolt;
 			BestLeader = Leader;
 		}
@@ -227,7 +232,7 @@ void ALyudRareSky::UpdateLightning(float DeltaSeconds, const FVector& Camera)
 	Now.Lightning = Flash;
 
 	UMaterialInstanceDynamic* SkyMID = Sky ? Sky->GetSkyMaterialInstance() : nullptr;
-	if (!Best)
+	if (!Strikes.IsValidIndex(BestK))
 	{
 		StrikeLight->SetVisibility(false);
 		BoltDome->SetVisibility(false);
@@ -237,7 +242,7 @@ void ALyudRareSky::UpdateLightning(float DeltaSeconds, const FVector& Camera)
 		}
 		return;
 	}
-	const FStrike& S = *Best;
+	const FStrike& S = Strikes[BestK];
 	float I = 0.f;
 	for (int32 J = 0; J < S.NumStrokes; ++J)
 	{

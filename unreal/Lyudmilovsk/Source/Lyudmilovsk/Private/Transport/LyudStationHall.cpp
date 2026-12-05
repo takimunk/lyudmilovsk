@@ -6,6 +6,7 @@
 #include "Transport/LyudCableway.h"
 #include "Transport/LyudTransport.h"
 #include "Transport/LyudFrontDoor.h"
+#include "Doors/LyudDoor.h"
 #include "Audio/LyudSoundscape.h"
 #include "FrontDoor.h"
 #include "SLyudFrontDoorWidgets.h"
@@ -18,6 +19,7 @@
 #include "UI/LyudGameScreen.h"
 #include "HeroCharacter.h"
 #include "LyudInventory.h"
+#include "NpcDialogue.h"
 #include "LyudText.h"
 
 #include "Camera/PlayerCameraManager.h"
@@ -1108,6 +1110,16 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 			}
 		}
 	}
+	// the vestibule's door in view takes E (ULyudDoorSubsystem): the staff and the desk behind it step aside, or one press
+	// both swung the door and opened the map or stamped the card
+	if (Best >= 0)
+	{
+		if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this); Doors && Doors->DoorInView())
+		{
+			Best = -1;
+			BestP = nullptr;
+		}
+	}
 	// the barista's prompt names his usual; the attendant's is the card's until he has one
 	FName Usual = NAME_None;
 	int32 UsualPrice = 0;
@@ -1130,9 +1142,16 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 	}
 	const bool bCardFirst = Best == 1 && bFront && FrontDoor && !FrontDoor->HasCard();
 	const int32 Shown = Best == 0 && Usual != NAME_None ? 10 : Best == 1 && bCardFirst ? 11 : Best;
+	// a language switch (the menu) rewrites the prompt too: the shown key alone doesn't change
+	static FString PromptLangSeen;
+	if (Prompted >= 0 && PromptLangSeen != LyudText::Language())
+	{
+		Prompted = -2;      // differs from any Shown (-1 included): set again below, or cleared
+	}
 	if (Shown != Prompted && UI)
 	{
 		Prompted = Shown;
+		PromptLangSeen = LyudText::Language();
 		FText Text = FText::GetEmpty();
 		switch (Shown)
 		{
@@ -1154,6 +1173,7 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 	{
 		return;
 	}
+	// E below as the talk's asks (only a talk going on holds it: the staff in front of him must not hold every press)
 	auto Done = [&]()
 	{
 		Prompted = -1;
@@ -1185,7 +1205,7 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 			BestP->Pose = (uint8)EPersonPose::Work;
 		}
 	}
-	else if (Best == 0 && Usual != NAME_None && PC->WasInputKeyJustPressed(EKeys::E))
+	else if (Best == 0 && Usual != NAME_None && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		FrontDoor->BuyUsual(CounterKey, Usual, UsualPrice, BestP->Body.Get(), BestP->Pid);
 		if (BestP->Body.IsValid())
@@ -1196,7 +1216,7 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		}
 		Done();
 	}
-	else if (Best == 1 && PC->WasInputKeyJustPressed(EKeys::E))
+	else if (Best == 1 && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		if (bCardFirst)
 		{
@@ -1215,19 +1235,19 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		}
 		Done();
 	}
-	else if (Best == 2 && PC->WasInputKeyJustPressed(EKeys::E))
+	else if (Best == 2 && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		FrontDoor->Punch(Station, PunchAt);
 		Done();
 	}
-	else if (Best == 3 && PC->WasInputKeyJustPressed(EKeys::E))
+	else if (Best == 3 && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		// the attendant (when on shift) says whose it is; without them he takes it all the same
 		FrontDoor->TakeFromShelf(Attendant ? Attendant->Body.Get() : nullptr, Attendant ? Attendant->Pid : -1);
 		ShelfShown = -1;
 		Done();
 	}
-	else if (Best == 4 && PC->WasInputKeyJustPressed(EKeys::E) && Clock > BellQuiet)
+	else if (Best == 4 && ANpcTalkDirector::UsePressed(PC, true) && Clock > BellQuiet)
 	{
 		// nobody comes: the hall opens in the morning
 		BellQuiet = Clock + 2.5f;

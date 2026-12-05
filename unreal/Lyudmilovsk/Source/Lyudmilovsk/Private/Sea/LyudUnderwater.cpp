@@ -21,6 +21,7 @@
 #include "Sea/LyudEcosystem.h"
 #include "Sea/LyudSea.h"
 #include "Sea/LyudSeabed.h"
+#include "Sea/LyudSwim.h"
 #include "SeaCurrent.h"
 #include "SeaLifeMeshes.h"
 #include "Sky/LyudSky.h"
@@ -165,14 +166,27 @@ struct FLyudUnderwaterEnv : LyudFish::FEnv
 	TWeakObjectPtr<ALyudSea> Sea;
 	float Level = 0.f;
 	mutable TMap<FIntPoint, float> Beds;
+	/** When a cell's trace found no ground (the landscape's collision not streamed in yet): asked again after a while. */
+	mutable TMap<FIntPoint, double> Misses;
 
 	float Cell(int32 X, int32 Y) const
 	{
 		const FIntPoint K(X, Y);
-		if (const float* Z = Beds.Find(K)) return *Z;
+		if (const float* Z = Beds.Find(K))
+		{
+			if (*Z < 1e5f) return *Z;
+			const double* At = Misses.Find(K);
+			if (At && Owner->Clock - *At < 5.0) return *Z;
+		}
 		bool bOk = false;
 		const float Z = Sea.IsValid() ? Sea->GroundZ(X * 100.0, Y * 100.0, bOk) * 0.01f : 0.f;
-		if (Beds.Num() > 40000) Beds.Reset();
+		if (Beds.Num() > 40000)
+		{
+			Beds.Reset();
+			Misses.Reset();
+		}
+		if (bOk) Misses.Remove(K);
+		else Misses.Add(K, Owner->Clock);
 		return Beds.Add(K, bOk ? Z : 1e6f);
 	}
 	virtual bool Bed(float X, float Y, float& OutZ) const override
@@ -250,6 +264,8 @@ UInstancedStaticMeshComponent* ALyudSeaLife::SpeciesMesh(int32 Species)
 	// tiny things (mysids, amphipods, crabs) are not seen past a dozen metres anyway
 	C->SetCullDistances(0, S.Length < 0.04f ? 1200 : 4500);
 	C->SetNumCustomDataFloats(3);
+	// the sun and moon light channel 1 only (LyudSky): outdoor meshes are 0 + 1, or the fish got no sun at all
+	C->LightingChannels.bChannel1 = true;
 	MeshLength[Species] = (Mesh && Body) ? S.Length : LyudSeaLife::FishLength;
 	if (Mesh && Body)
 	{
@@ -445,6 +461,16 @@ void ULyudUnderwaterSubsystem::Tick(float DeltaTime)
 	{
 		if (bActive || Life.IsValid()) Release();
 		bActive = false;
+		// the collection's last word must be "not under" (sea life turned off mid-dive, or the hero gone, left the
+		// underwater look on the materials): written once, then left alone like far from the water
+		if (Collection && !bCollectionFar)
+		{
+			FLinearColor EyeParam = UKismetMaterialLibrary::GetVectorParameterValue(this, Collection, TEXT("Eye"));
+			EyeParam.R = 0.f;
+			EyeParam.G = 0.f;
+			UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("Eye"), EyeParam);
+			bCollectionFar = true;
+		}
 		return;
 	}
 	SeaRef = Sea;
@@ -517,6 +543,7 @@ void ULyudUnderwaterSubsystem::Tick(float DeltaTime)
 		L->Motes->SetCastShadow(false);
 		L->Motes->bAffectDynamicIndirectLighting = false;
 		L->Motes->bAffectDistanceFieldLighting = false;
+		L->Motes->LightingChannels.bChannel1 = true;
 		// the quads are moved to the eye in the material: never cull the mesh by its seed box
 		L->Motes->SetBoundsScale(1.0e4f);
 		if (UMaterialInterface* M = LoadIfThere<UMaterialInterface>(TEXT("/Game/Sea/Underwater/M_LyudSuspended.M_LyudSuspended")))
@@ -559,6 +586,15 @@ void ULyudUnderwaterSubsystem::Tick(float DeltaTime)
 	FC.Daylight = FMath::SmoothStep(-6.f, 6.f, SunAlt);
 	if (CVarSeaLifeFish.GetValueOnGameThread() != 0)
 	{
+		// a swimmer seen from behind (third person): the fish keep off the body, not the camera
+		const ULyudSwimComponent* Swim = ULyudSwimComponent::Get(World);
+		const AActor* Swimmer = Swim && Swim->IsSwimming() ? Swim->GetOwner() : nullptr;
+		Sim->bDiver = Swimmer != nullptr;
+		if (Swimmer)
+		{
+			const FVector Body = Swimmer->GetActorLocation();
+			Sim->Diver = LyudFish::FV(Body.X, Body.Y, Body.Z) * 0.01f;
+		}
 		Sim->Step(DeltaTime, *Env, LyudFish::FV(Eye.X, Eye.Y, Eye.Z) * 0.01f, FC);
 		if (SpeciesNames.Num() != LyudFish::NumSpecies() && !Sim->Eaten().empty())
 		{

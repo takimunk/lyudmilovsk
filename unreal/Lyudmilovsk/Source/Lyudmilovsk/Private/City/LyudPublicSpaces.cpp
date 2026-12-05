@@ -643,6 +643,7 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 	{
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
 		{
+			CheckTimer = 0.f;     // night and season at the loaded hour on the next tick, not up to 2 s later
 			PlantRecords.Reset();
 			TSet<FName> Grown;
 			for (const TWeakObjectPtr<AProceduralPlant>& Pw : Plants)
@@ -683,6 +684,11 @@ void ALyudPublicSpaces::EndPlay(const EEndPlayReason::Type Reason)
 	if (ALyudFairRides* R = Rides.Get()) R->Destroy();
 	for (const TWeakObjectPtr<AProceduralPlant>& P : Plants) if (P.IsValid()) P->Destroy();
 	Plants.Reset();
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		Saves->OnAfterLoad.RemoveAll(this);
+		Saves->OnBeforeSave.RemoveAll(this);
+	}
 	Super::EndPlay(Reason);
 }
 

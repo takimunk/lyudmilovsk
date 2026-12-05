@@ -249,5 +249,12 @@ void ULyudWiresSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	if (ALyudWires* Wires = InWorld.SpawnActor<ALyudWires>(SP))
 	{
 		Wires->Build();
+		// spawned after the map's lyud.Academ 0 pass (AcademToggle): hidden, no collision, like the rest of the Academgorodok
+		static IConsoleVariable* AcademOn = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Academ"));
+		if (AcademOn && AcademOn->GetInt() == 0)
+		{
+			Wires->SetActorHiddenInGame(true);
+			Wires->SetActorEnableCollision(false);
+		}
 	}
 }

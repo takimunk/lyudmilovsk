@@ -663,8 +663,7 @@ namespace LyudAnimals
 	int FWorld::GiftNow() const
 	{
 		static const int BySeason[4] = { Mitten, Stick, Shell, Cone };
-		const int Day = (int)(Time / 86400.0);
-		return Day % 5 == 4 ? (int)Ball : BySeason[SeasonOf(Month)];
+		return CalendarDay % 5 == 4 ? (int)Ball : BySeason[SeasonOf(Month)];
 	}
 
 	int FWorld::FavouriteSpot(int Dog) const
@@ -721,7 +720,8 @@ namespace LyudAnimals
 
 	void FWorld::MomentStep(float Dt)
 	{
-		const bool bLow = Player.bPresent && (Player.bSeated || Player.bCrouched) && Player.Vel.Len2D() < 0.2f;
+		// (not sat in a cabin or a train's car: no seat she can get to)
+		const bool bLow = Player.bPresent && (Player.bSeated ? PlayerOnGround() : Player.bCrouched) && Player.Vel.Len2D() < 0.2f;
 		HeroStill = bLow ? HeroStill + Dt : 0.f;
 		if (HeroDog < 0 || HeroDog >= (int)Animals.size())
 		{

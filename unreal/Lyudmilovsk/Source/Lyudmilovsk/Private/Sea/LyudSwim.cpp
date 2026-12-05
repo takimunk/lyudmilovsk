@@ -238,10 +238,38 @@ void ULyudSwimComponent::BeginPlay()
 		B->Reset();
 		B->ResetFor = GetWorld();
 	}
+	// a load puts him where the save had him with a full breath: the air, the choking and a realisation half way through
+	// (it would set the breath free in a game where it was not) belong to the game left behind
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			Air = 1.f;
+			TimeUnder = 0.f;
+			bChoking = false;
+			bLastStraw = false;
+			ChokeTime = 0.f;
+			bRealising = false;
+			RealiseTime = 0.f;
+			bLineStarted = false;
+			SubtitleKey.Reset();
+			SubtitleAlpha = 0.f;
+			SubtitleFor = 0.f;
+			MeterAlpha = 0.f;
+			EnterUnderUntil = 0.0;
+			// a fall before the load is not a plunge into the water the save put him in (he went under with a dive)
+			bWasFalling = false;
+			FallSpeed = 0.f;
+		});
+	}
 }
 
 void ULyudSwimComponent::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		Saves->OnAfterLoad.RemoveAll(this);
+	}
 	ShowHud(false);
 	if (ALyudSea* Sea = ALyudSea::Get(this))
 	{

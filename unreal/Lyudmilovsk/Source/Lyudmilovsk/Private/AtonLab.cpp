@@ -7,6 +7,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Dev/LyudDev.h"
 #include "Dom/JsonObject.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
@@ -20,6 +21,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "NpcDialogue.h"
 #include "Plants/GameCalendar.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -418,6 +420,17 @@ void ULyudAtonLab::OnWorldBeginPlay(UWorld& InWorld)
 	}
 }
 
+void ULyudAtonLab::Deinitialize()
+{
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: no hook into a world's lab that is gone
+		Saves->OnNewGame.RemoveAll(this);
+		Saves->UnregisterSaveObject(TEXT("AtonLab"));
+	}
+	Super::Deinitialize();
+}
+
 void ULyudAtonLab::StartOver()
 {
 	State() = AtonLab::FLabState();
@@ -487,7 +500,8 @@ void ULyudAtonLab::SpawnTerminals(UWorld& World)
 
 void ULyudAtonLab::SetPrompt(bool bShow)
 {
-	if (bShow == bPrompt)
+	// set every frame while up (as the hero's chair does), so a language switch shows at once
+	if (!bShow && !bPrompt)
 	{
 		return;
 	}
@@ -512,7 +526,9 @@ void ULyudAtonLab::Tick(float DeltaTime)
 	const AHeroCharacter* Hero = LyudAtonLabDetail::PlayerHero(GetWorld(), &PC);
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	ALyudLabTerminal* Now = nullptr;
-	if (Hero && PC && !(UI && UI->IsOpen()))
+	// a door in view takes E (it would open and the hero sit down by the same press)
+	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(GetWorld());
+	if (Hero && PC && !(UI && UI->IsOpen()) && !Hero->IsHidden() && !(Doors && Doors->DoorInView()))
 	{
 		const FVector Eye = Hero->EyeLocation();
 		const FVector Look = PC->GetControlRotation().Vector();
@@ -536,8 +552,8 @@ void ULyudAtonLab::Tick(float DeltaTime)
 	}
 	Aimed = Now;
 	SetPrompt(Now != nullptr);
-	// polled, never consumed: E belongs to several things at once
-	if (Now && PC->WasInputKeyJustPressed(EKeys::E))
+	// polled, never consumed: E belongs to several things at once (a talk to the lab's people first)
+	if (Now && ANpcTalkDirector::UsePressed(PC))
 	{
 		SetPrompt(false);
 		Now->Use(PC);

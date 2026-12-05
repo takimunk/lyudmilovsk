@@ -324,6 +324,7 @@ namespace LyudAnimals
 		float Up = 0.f;             // m above the ground (a cat up a tree)
 		float UpFrom = 0.f, UpTo = 0.f;   // a climb: from and to (m above the ground)
 		int Refuge = -1;            // the tree it is up (or going to)
+		bool bInCellar = false;     // fled in at a cellar window: sits just inside, not drawn (till its next act)
 		bool bChaser = false;       // play: chasing (true) or being chased
 		V3 Center;                  // play: the spot they play round; flee: where the danger was
 		int Meals = 0;              // portions eaten today (debug)
@@ -535,6 +536,8 @@ namespace LyudAnimals
 		int AddHedgehog(const V3& Home, float Range = 16.f);
 		/** The calendar's month 1..12 (the wrapper sets it): hedgehogs sleep from November to March. */
 		int Month = 7;
+		/** The calendar's day number (days since 0001-01-01, turning at midnight; the wrapper sets it): Maru's gift of the day. */
+		int CalendarDay = 0;
 		bool HedgehogsOut() const;
 		// --- yard cats and the townsfolk ---
 		/** The cat likes that resident: it sees them home when they pass (FavouriteHome). */

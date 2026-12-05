@@ -87,6 +87,8 @@ UStaticMeshComponent* ALyudCruiseSeascape::MakeComp(const TCHAR* Name, UStaticMe
 	C->SetGenerateOverlapEvents(false);
 	C->SetCanEverAffectNavigation(false);
 	C->SetCastShadow(false);
+	// the outdoor sun and moon light channel 1 only (ALyudSky): outdoor meshes are channels 0 + 1
+	C->LightingChannels.bChannel1 = true;
 	// moved all the time and miles off: out of the Lumen scene and the distance fields, never culled by distance
 	C->bAffectDynamicIndirectLighting = false;
 	C->bAffectDistanceFieldLighting = false;

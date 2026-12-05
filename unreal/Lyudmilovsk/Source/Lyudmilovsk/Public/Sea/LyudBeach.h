@@ -62,6 +62,9 @@ public:
 	/** The day (days since 2000) the picked cells are of, and the cells of the waterline already emptied that day. */
 	UPROPERTY(SaveGame) int32 PickDay = 0;
 	UPROPERTY(SaveGame) TArray<int32> Picked;
+	/** The day the shingle's spots were searched for flat stones, and how many stones each spot (cell key) has given that day. */
+	UPROPERTY(SaveGame) int32 SearchDay = 0;
+	UPROPERTY(SaveGame) TMap<int64, int32> Searched;
 
 	/** A new game: an empty book. */
 	void Reset();
@@ -110,6 +113,8 @@ public:
 	bool CastleHere(float Work);
 	bool RaceNow();
 	void SetStorm(float Score) { StormOverride = Score; FindsKey = 0; }
+	/** Whether G is the stone skip's now (at the waterline facing the water with a stone, or the arm swinging): other G uses give way. */
+	bool TakesG() const;
 
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override
@@ -187,8 +192,6 @@ private:
 	float EHeld = 0.f;
 	bool bBuilding = false;
 	float SearchLeft = -1.f;
-	TMap<uint64, int32> Tries;
-	int32 TriesDay = 0;
 
 	// the throw
 	bool bSwinging = false;

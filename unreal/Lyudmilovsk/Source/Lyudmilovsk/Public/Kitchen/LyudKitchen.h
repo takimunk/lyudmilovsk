@@ -22,7 +22,7 @@ namespace LyudKitchen { struct FPot; }
  * The rules are LyudKitchen (Private/Kitchen/KitchenModel, plain C++, tools/kitchensim). Stamps "cook/<piece>", quest events
  * "cook dish" and "cook <recipe>", diary notes. A thing with what=hot_plate opens the same page with E (act "hot_plate",
  * "open": "cook"), as a one-ring plate (no jam). Nothing is placed in the level and nothing is drawn: the stoves are the
- * town's own things. The pot is not saved: a game loaded mid-cooking has lost what was in it.
+ * town's own things. The pot is not saved: a game loaded mid-cooking gives back what went into it (PotBack*).
  *
  * Console: lyud.Kitchen.Info, lyud.Kitchen.Open, lyud.Kitchen.Cook <recipe>, lyud.Kitchen.Finish, lyud.Kitchen.Kit.
  */
@@ -45,6 +45,8 @@ public:
 
 	/** The recipes' page is up (others who use the digits or Y step aside). */
 	bool HasPageUp() const { return Page.IsValid(); }
+	/** Y here is the kitchen's (its page is up, he stands at a stove, or by the pot on the fire): a counter's Y deal steps aside. */
+	bool ClaimsY() const;
 
 	/** What the «Янтарь»'s kitchen would take of the pockets' vegetables now (its day's want left): how many, for how much. */
 	int32 VegOffer(int32* OutRoubles = nullptr) const;
@@ -70,6 +72,11 @@ public:
 	UPROPERTY(SaveGame) int32 VegDay = -1;
 	UPROPERTY(SaveGame) int32 VegTaken = 0;
 	UPROPERTY(SaveGame) int32 VegRoubles = 0;
+	/** What went into the pot on the fire, one entry a thing (a fish with its species and grams; none: not a fish). Kept while
+	 *  it cooks, emptied at saving when nothing (or only a burnt pot) is on; given back to the pockets once after a load. */
+	UPROPERTY(SaveGame) TArray<FName> PotBackItems;
+	UPROPERTY(SaveGame) TArray<FName> PotBackSpecies;
+	UPROPERTY(SaveGame) TArray<float> PotBackGrams;
 
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override
@@ -130,4 +137,7 @@ private:
 	bool bAwayWarned = false;
 	FText PromptText;
 	FDelegateHandle OpenHandle;
+	FDelegateHandle NewGameHandle;
+	FDelegateHandle BeforeSaveHandle;
+	FDelegateHandle AfterLoadHandle;
 };

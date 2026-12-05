@@ -32,15 +32,20 @@
 #include "Plants/ProceduralPlant.h"
 #include "Plants/ProceduralVine.h"
 #include "Railway/LyudRailway.h"
+#include "Railway/LyudTrain.h"
 #include "RenderingThread.h"
 #include "RHICommandList.h"
 #include "Sea/LyudSea.h"
+#include "Sky/LyudSky.h"
+#include "Spacecraft/LyudSpacecraft.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "UObject/ConstructorHelpers.h"
 #include "UObject/UObjectIterator.h"
 #include "SnowModel.h"
 #include "TextureResource.h"
+#include "Transport/LyudCableway.h"
+#include "Transport/LyudTransport.h"
 #include "Weather/LyudWeather.h"
 #include "Weather/LyudWind.h"
 #include "../Weather/WeatherModel.h"
@@ -120,7 +125,9 @@ namespace
 		{
 			const AActor* A = H.GetActor();
 			const UPrimitiveComponent* C = H.GetComponent();
-			if (!A || !C || A->IsA<AVolume>() || A->IsA<ALyudSeaIce>())
+			// a cabin hanging on the rope when the winter read the world is no roof: it moves on, and left a bare patch
+			// (and a town's snow cap round it) under where it was
+			if (!A || !C || A->IsA<AVolume>() || A->IsA<ALyudSeaIce>() || A->IsA<ALyudCabin>())
 			{
 				continue;
 			}
@@ -1353,6 +1360,49 @@ void ULyudWinterSubsystem::StepFlakes(float DeltaTime)
 			Density = 0.f;
 		}
 	}
+	// a roof that moves (the cable car's cabin, a train's car) is in no cover map: the flakes fell through it onto the
+	// seats. Inside one they go at once (no 3 s fade on the benches); they ease back in when he steps out
+	bool bAboard = false;
+	if (Density > 0.f || (Flakes && Flakes->Flakes && Flakes->Flakes->IsVisible()))
+	{
+		if (const ULyudTransportSubsystem* Transport = ULyudTransportSubsystem::Get(this))
+		{
+			for (const ALyudCabin* Cabin : Transport->GetCabinActors())
+			{
+				if (Cabin && Cabin->Contains(Cam))
+				{
+					bAboard = true;
+					break;
+				}
+			}
+		}
+		if (const ULyudRailwaySubsystem* Railway = bAboard ? nullptr : ULyudRailwaySubsystem::Get(this))
+		{
+			for (int32 T = 0; T < Railway->NumTrains() && !bAboard; ++T)
+			{
+				const ALyudTrain* Train = Railway->GetTrain(T);
+				bAboard = Train && Train->IsInside(Cam);
+			}
+		}
+	}
+	// no weather on Europa or in space (the sky shows the space view), nor inside the spacecraft's cabin (a moving roof
+	// too: flying, or afloat on the sea)
+	if (!bAboard && (Density > 0.f || (Flakes && Flakes->Flakes && Flakes->Flakes->IsVisible())))
+	{
+		for (TActorIterator<ALyudSky> It(GetWorld()); It && !bAboard; ++It)
+		{
+			bAboard = It->IsSpaceView();
+		}
+		if (const ULyudSpaceflightSubsystem* Flight = bAboard ? nullptr : ULyudSpaceflightSubsystem::Get(this))
+		{
+			const ALyudSpacecraft* Craft = Flight->GetCabin();
+			bAboard = Flight->IsHeroAboard() || (Flight->IsFlying() && !Flight->IsInRealWorld()) || (Craft && Craft->IsInside(Cam));
+		}
+	}
+	if (bAboard)
+	{
+		Density = 0.f;
+	}
 	if (!Flakes)
 	{
 		if (Density <= 0.f)
@@ -1379,7 +1429,7 @@ void ULyudWinterSubsystem::StepFlakes(float DeltaTime)
 	Style.A = FMath::Clamp(0.55f * Bliz + 0.35f * Now.BlowingSnow, 0.f, 0.8f);      // swept along the ground
 	Now.SnowfallKind = Density <= 0.f ? FName(TEXT("none")) : Bliz > 0.5f ? FName(TEXT("blizzard")) : Calm > 0.5f ? FName(TEXT("calm"))
 		: Fall > 2.f ? FName(TEXT("heavy")) : Fall > 0.7f ? FName(TEXT("moderate")) : FName(TEXT("light"));
-	Flakes->Drive(Cam, Density, FVector(W.X, W.Y, 0.0), Style, DeltaTime);
+	Flakes->Drive(Cam, Density, FVector(W.X, W.Y, 0.0), Style, bAboard ? 1000.f : DeltaTime);
 }
 
 void ULyudWinterSubsystem::KeepOffDecals()

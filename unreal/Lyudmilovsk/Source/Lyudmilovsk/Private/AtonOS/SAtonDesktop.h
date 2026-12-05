@@ -128,4 +128,6 @@ private:
 	/** Programs to focus once they are on screen (Slate cannot focus a widget before its first paint). */
 	TWeakPtr<SWidget> PendingFocus;
 	int32 PendingFocusFrames = 0;
+	/** Frames a pending focus waited for the keyboard to be the OS's. */
+	int32 PendingFocusTries = 0;
 };

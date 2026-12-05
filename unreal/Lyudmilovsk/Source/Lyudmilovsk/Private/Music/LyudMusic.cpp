@@ -87,6 +87,12 @@ public:
 		ChildSlot
 		[
 			SNew(SOverlay)
+			// the radio's words stay under the inventory, the map, the diary or another system's screen, not over them
+			.Visibility_Lambda([W]()
+			{
+				const ULyudInventoryUI* UI = W.IsValid() ? ULyudInventoryUI::Get(W.Get()) : nullptr;
+				return UI && UI->IsOpen() ? EVisibility::Collapsed : EVisibility::HitTestInvisible;
+			})
 			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0, 0, 0, 96))
 			[
 				SNew(SBox).WidthOverride(780.f)
@@ -164,6 +170,11 @@ void ULyudMusic::BindCity()
 
 void ULyudMusic::Deinitialize()
 {
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: no hook into a world's music that is gone
+		Saves->OnNewGame.RemoveAll(this);
+	}
 	if (bCityBound)
 	{
 		if (ULyudCityThings* City = ULyudCityThings::Get(this))
@@ -194,6 +205,7 @@ void ULyudMusic::StartOver()
 		Model->ResetState();
 	}
 	Saved.Reset();
+	HeardRequestDay = -1;
 	StopAll();
 }
 
@@ -210,6 +222,8 @@ void ULyudMusic::OnGameSaving_Implementation()
 	{
 		Saved.Add(LyudMusicImpl::Str(KV.first), LyudMusicImpl::Str(KV.second));
 	}
+	// the day his request was heard: a load the same evening does not hear (and count) it again
+	Saved.Add(TEXT("heard_day"), FString::Printf(TEXT("%lld"), (long long)HeardRequestDay));
 }
 
 void ULyudMusic::OnGameLoaded_Implementation()
@@ -224,6 +238,8 @@ void ULyudMusic::OnGameLoaded_Implementation()
 		In[LyudMusicImpl::Std(KV.Key)] = LyudMusicImpl::Std(KV.Value);
 	}
 	Model->LoadState(In);
+	const FString* HeardDay = Saved.Find(TEXT("heard_day"));
+	HeardRequestDay = HeardDay ? FCString::Atoi64(**HeardDay) : -1;
 	// a record that was on before the load is not on any more
 	if (Disc)
 	{
@@ -778,9 +794,14 @@ void ULyudMusic::TickRadio(const FVector& Hero, float DeltaTime)
 			Radio->Play(0.f);
 			bRadioStatic = true;
 		}
-		else if (!Static && Radio->IsPlaying() && RadioTrack >= 0)
+		else if (!Static && Radio->IsPlaying() && (RadioTrack >= 0 || bRadioStatic))
 		{
+			// the night's hiss is a loop: left on, it went on under the six o'clock sign-on and the news until the first record
 			Radio->FadeOut(0.5f, 0.f);
+		}
+		if (!Static)
+		{
+			bRadioStatic = false;
 		}
 		RadioTrack = -1;
 	}
@@ -848,9 +869,10 @@ void ULyudMusic::TickRadio(const FVector& Hero, float DeltaTime)
 		if (Id != CaptionId)
 		{
 			CaptionId = Id;
-			Caption = CaptionText(*Air.Cap);
 			ShowSubtitle(true);
 		}
+		// made again on every look (four times a second): a language switched mid-caption shows in the new language at once
+		Caption = CaptionText(*Air.Cap);
 		CaptionFor = (float)FMath::Max(0.5, Air.Cap->Start + Air.Cap->Dur - Sec);
 		if (Air.Cap->bHeroRequest && HeardRequestDay != (int64)Today())
 		{

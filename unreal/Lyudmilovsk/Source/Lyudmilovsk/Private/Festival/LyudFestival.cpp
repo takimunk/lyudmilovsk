@@ -11,6 +11,7 @@
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -114,6 +115,7 @@ namespace
 		C->bAffectDistanceFieldLighting = false;
 		C->SetVisibleInRayTracing(false);
 		C->SetGenerateOverlapEvents(false);
+		C->LightingChannels.bChannel1 = true;      // the outdoor sun and the shows' own lights (both channel 1 only)
 	}
 
 	UPointLightComponent* MakeLight(AActor* Owner, USceneComponent* Parent, const FLinearColor& Color, float Radius)
@@ -127,6 +129,9 @@ namespace
 		L->SetAttenuationRadius(Radius);
 		L->SetCastShadows(false);
 		L->bAffectsWorld = true;
+		// outdoors only, like the sun (ALyudSky): a shadowless light would shine through the roofs into the rooms
+		L->LightingChannels.bChannel0 = false;
+		L->LightingChannels.bChannel1 = true;
 		L->RegisterComponent();
 		Owner->AddInstanceComponent(L);
 		return L;
@@ -569,6 +574,7 @@ void ULyudFestivalSubsystem::Update()
 		HeroWished = false;
 		HeroLanternsTonight = 0;       // three a night, also while a market or a fair of many days keeps a festival on
 		QuestStarted.Reset();
+		SavedHeroEvents.RemoveAll([this](const FString& M) { return !M.StartsWith(HeroDay); });
 	}
 
 	// public holiday
@@ -776,7 +782,7 @@ void ULyudFestivalSubsystem::Update()
 			if (Hour >= 7.f && A.Rel >= 0.f && A.Rel < F.Days * 24.f && !QuestStarted.Contains(Entry.Id))
 			{
 				QuestStarted.Add(Entry.Id);
-				ULyudQuests::Notify(this, TEXT("festival"), FId);
+				HeroEvent(DayKeyNow, TEXT("festival"), FId);
 			}
 			if (Hour >= 7.f && Hour < 22.f && A.Rel >= 0.f)
 			{
@@ -821,12 +827,37 @@ void ULyudFestivalSubsystem::Update()
 		bStayUpSent = People && TrySetStayUp(People, 0, StayUp);
 	}
 
-	// decorations: up / down
+	// decorations: up / down. Taken down out of the player's sight: at DecorTo (midnight mostly) a square of poles, strings
+	// and a stage must not vanish in front of him; kept while on screen, five minutes at most (not after a sleep or a jump)
+	const bool bDecorJump = LastCal > 0.0 && (NowCal < LastCal - 1.0 || NowCal - LastCal > 3.0 * 3600.0);
 	for (auto It = Decor.CreateIterator(); It; ++It)
 	{
-		if (!WantDecor.Contains(It.Key()) || !IsValid(It.Value()))
+		AActor* DecorActor = It.Value();
+		if (!IsValid(DecorActor))
 		{
-			if (IsValid(It.Value())) It.Value()->Destroy();
+			It.RemoveCurrent();
+		}
+		else if (WantDecor.Contains(It.Key()))
+		{
+			if (DecorActor->GetLifeSpan() > 0.f)
+			{
+				DecorActor->SetLifeSpan(0.f);      // wanted again (the clock set back) before it went
+			}
+		}
+		else if (!bDecorJump && DecorActor->WasRecentlyRendered(1.f))
+		{
+			if (DecorActor->GetLifeSpan() <= 0.f)
+			{
+				DecorActor->SetLifeSpan(300.f);
+				if (ALyudFestivalDecor* Leaving = Cast<ALyudFestivalDecor>(DecorActor))
+				{
+					Leaving->SetLights(Night(), false);       // the stage's show is over
+				}
+			}
+		}
+		else
+		{
+			DecorActor->Destroy();
 			It.RemoveCurrent();
 		}
 	}
@@ -857,8 +888,21 @@ void ULyudFestivalSubsystem::Update()
 	bWantStreet = StreetForce < 0 ? bWantStreet : StreetForce > 0;
 	if (!bWantStreet && IsValid(StreetBunting))
 	{
-		StreetBunting->Destroy();
-		StreetBunting = nullptr;
+		// like the venues' decorations: not taken down in front of him (five minutes at most); at once when the
+		// developer's switch says so
+		if (bDecorJump || StreetForce >= 0 || !StreetBunting->WasRecentlyRendered(1.f))
+		{
+			StreetBunting->Destroy();
+			StreetBunting = nullptr;
+		}
+		else if (StreetBunting->GetLifeSpan() <= 0.f)
+		{
+			StreetBunting->SetLifeSpan(300.f);
+		}
+	}
+	else if (bWantStreet && IsValid(StreetBunting) && StreetBunting->GetLifeSpan() > 0.f)
+	{
+		StreetBunting->SetLifeSpan(0.f);
 	}
 	else if (bWantStreet && !IsValid(StreetBunting) && !bBuilt)
 	{
@@ -1386,11 +1430,12 @@ void ULyudFestivalSubsystem::StartSound(FName Key, const TCHAR* Asset, const FVe
 void ULyudFestivalSubsystem::HeroEvent(const FString& Day, FName Event, const FString& Target)
 {
 	const FString Mark = Day + TEXT("|") + Event.ToString() + TEXT("|") + Target;
-	if (HeroEvents.Contains(Mark))
+	if (HeroEvents.Contains(Mark) || SavedHeroEvents.Contains(Mark))
 	{
 		return;
 	}
 	HeroEvents.Add(Mark);
+	SavedHeroEvents.Add(Mark);
 	ULyudQuests::Notify(this, Event, Target);
 	UE_LOG(LogTemp, Display, TEXT("Festivals: the hero %s %s"), *Event.ToString(), *Target);
 }
@@ -1403,8 +1448,10 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	// the E prompt: 0 none, 1 a sky lantern, 2 a floating lantern, 3 a wish on the bamboo (text built only on a change)
 	auto Prompt = [&](int32 Kind)
 	{
-		if (Kind != PromptKind && UI)
+		// built again on a change, or when the language was switched while it shows
+		if (UI && (Kind != PromptKind || (Kind != 0 && PromptLanguage != LyudText::Language())))
 		{
+			PromptLanguage = LyudText::Language();
 			FText Text;
 			if (Kind == 1) Text = LyudText::Get(TEXT("ui.festival.lantern_prompt"), { FStringFormatArg(30) });
 			else if (Kind == 2) Text = LyudText::Get(TEXT("ui.festival.water_lantern_prompt"), { FStringFormatArg(20) });
@@ -1419,6 +1466,10 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 		if (Active.Num() == 0)
 		{
 			HeroLanternsTonight = 0;       // (not while the player is a bird for a while: the night's three stay counted)
+			if (!HeroDay.IsEmpty() && SavedHeroDay == HeroDay)
+			{
+				SavedLanterns = 0;
+			}
 		}
 		Watched.Reset();
 		return;
@@ -1495,10 +1546,16 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 		TalkDirector = It ? *It : nullptr;
 	}
 	const bool bTalk = TalkDirector.IsValid() && TalkDirector->IsEngaged();
-	// seated, E is the seat's (getting up): the same press must not buy a lantern too
-	const bool bFree = !(UI && UI->IsOpen()) && Inv && !bTalk && !Hero->IsSeated();
+	// seated, E is the seat's (getting up), on a bicycle the bike's (getting off): the same press must not buy a lantern too
+	const bool bFree = !(UI && UI->IsOpen()) && Inv && !bTalk && !Hero->IsSeated() && !Hero->IsOnBike();
 	const bool bWaterLantern = Lanterns && Lanterns->IsOnWater();
 	const int32 Price = bWaterLantern ? 20 : 30;
+	if (!HeroDay.IsEmpty() && SavedHeroDay == HeroDay)
+	{
+		// what a loaded save says he did tonight (restored after Update may already have begun the day)
+		HeroWished = HeroWished || bSavedWished;
+		HeroLanternsTonight = FMath::Max(HeroLanternsTonight, SavedLanterns);
+	}
 	int32 Kind = (Lanterns && bLanternHere && HeroLanternsTonight < 3 && bFree && Lanterns->HasFree()) ? (bWaterLantern ? 2 : 1) : 0;
 	if (Kind == 0 && bFree && !HeroWished)
 	{
@@ -1518,6 +1575,24 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 			}
 		}
 	}
+	if (Kind != 0)
+	{
+		// a door in view takes E (one press must not both open it and buy a lantern)
+		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
+		if (Doors && Doors->DoorInView())
+		{
+			Kind = 0;
+		}
+	}
+	if (Kind == 1)
+	{
+		// a sky lantern goes up from under the open sky only (not inside a café by the beach, up through its ceiling)
+		TActorIterator<ALyudSky> SkyIt(World);
+		if (SkyIt && !SkyIt->IsPlayerOutdoors())
+		{
+			Kind = 0;
+		}
+	}
 	Prompt(Kind);
 	if (Kind == 0)
 	{
@@ -1533,6 +1608,12 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	{
 		// a strip of paper with his wish on it, tied on a branch (once a festival day)
 		HeroWished = true;
+		if (SavedHeroDay != HeroDay)
+		{
+			SavedHeroDay = HeroDay;
+			SavedLanterns = 0;
+		}
+		bSavedWished = true;
 		HeroEvent(HeroDay, TEXT("festival_wish"), TEXT("tanabata"));
 		if (Screen) Screen->Toast(LyudText::Get(TEXT("ui.festival.wish_tied")));
 		Prompt(0);
@@ -1546,6 +1627,12 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	else if (Lanterns->Release(Hero->EyeLocation() + Hero->GetActorForwardVector() * 90.f - FVector(0.f, 0.f, 60.f), true))
 	{
 		HeroLanternsTonight++;
+		if (SavedHeroDay != HeroDay)
+		{
+			SavedHeroDay = HeroDay;
+			bSavedWished = false;
+		}
+		SavedLanterns = HeroLanternsTonight;
 		HeroEvent(HeroDay + FString::FromInt(HeroLanternsTonight), TEXT("festival_lantern"), bWaterLantern ? TEXT("water_lantern") : TEXT("sky_lantern"));
 		if (Screen) Screen->Toast(LyudText::Get(bWaterLantern ? TEXT("ui.festival.water_lantern_up") : TEXT("ui.festival.lantern_up")));
 		Prompt(0);
@@ -1563,7 +1650,8 @@ FVector ULyudFestivalSubsystem::Ground(const FVector& At) const
 {
 	FHitResult Hit;
 	FCollisionQueryParams Q(TEXT("FestivalGround"), false);
-	if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0.f, 0.f, 3000.f), At - FVector(0.f, 0.f, 8000.f), ECC_WorldStatic, Q))
+	// the world's static ground only: a person or a parked car on the spot must not lift a show onto its roof
+	if (GetWorld()->LineTraceSingleByObjectType(Hit, At + FVector(0.f, 0.f, 3000.f), At - FVector(0.f, 0.f, 8000.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
 	{
 		return Hit.ImpactPoint;
 	}
@@ -2163,7 +2251,8 @@ FVector ALyudFestivalDecor::GroundAt(const FVector& P) const
 {
 	FHitResult Hit;
 	FCollisionQueryParams Q(TEXT("FestivalDecor"), false, this);
-	if (GetWorld()->LineTraceSingleByChannel(Hit, P + FVector(0.f, 0.f, 1500.f), P - FVector(0.f, 0.f, 3000.f), ECC_WorldStatic, Q))
+	// the world's static ground only: somebody standing where a pole goes must not leave it floating at head height
+	if (GetWorld()->LineTraceSingleByObjectType(Hit, P + FVector(0.f, 0.f, 1500.f), P - FVector(0.f, 0.f, 3000.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
 	{
 		return Hit.ImpactPoint;
 	}
@@ -2788,6 +2877,8 @@ void ALyudFestivalDecor::SetLights(float Night, bool bInParty)
 		if (!bParty)
 		{
 			for (UMaterialInstanceDynamic* G : StageGlows) G->SetScalarParameterValue(TEXT("Intensity"), 0.f);
+			// the stage's lamps back to their warm white (the show left them on its last colour)
+			for (int32 I = 0; I < NumStageLights && I < Lights.Num(); I++) Lights[I]->SetLightColor(FLinearColor(1.f, 0.6f, 0.3f));
 			LightLevel = -1.f;
 		}
 	}
@@ -2798,11 +2889,12 @@ void ALyudFestivalDecor::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	// the stage's lights run through their colours, chasing along the truss (4 updates a second)
 	Clock += DeltaTime;
+	static const FName IntensityParam(TEXT("Intensity")), ColorParam(TEXT("Color"));
 	for (int32 I = 0; I < StageGlows.Num(); I++)
 	{
 		const float W = 0.5f + 0.5f * FMath::Sin(Clock * 2.6f + I * 0.9f);
-		StageGlows[I]->SetScalarParameterValue(TEXT("Intensity"), 4.f + 40.f * W * W);
-		StageGlows[I]->SetVectorParameterValue(TEXT("Color"), FireColors[(I + (int32)(Clock * 0.5f)) % UE_ARRAY_COUNT(FireColors)]);
+		StageGlows[I]->SetScalarParameterValue(IntensityParam, 4.f + 40.f * W * W);
+		StageGlows[I]->SetVectorParameterValue(ColorParam, FireColors[(I + (int32)(Clock * 0.5f)) % UE_ARRAY_COUNT(FireColors)]);
 	}
 	for (int32 I = 0; I < NumStageLights; I++)
 	{
@@ -2997,7 +3089,8 @@ void ALyudFireworks::Tick(float DeltaTime)
 		Burst->SetWorldScale3D(FVector(Scale));
 		Burst->SetVisibility(true);
 		const float Fade = FMath::Square(1.f - T / S.Life);
-		BurstMats[S.Comp]->SetScalarParameterValue(TEXT("Intensity"), 60.f * Fade * (T < 0.08f ? 3.f : 1.f));
+		static const FName BurstIntensity(TEXT("Intensity"));
+		BurstMats[S.Comp]->SetScalarParameterValue(BurstIntensity, 60.f * Fade * (T < 0.08f ? 3.f : 1.f));
 		// the flash lights the water and the crowd for a moment
 		const float F = FMath::Max(0.f, 1.f - T / 0.45f);
 		for (int32 L = 0; L < 3; L++)
@@ -3283,6 +3376,7 @@ void ALyudBonfire::Setup(const FVector& At, bool bEffigy, double InEndsAt)
 		{
 			C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 			C->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+			C->LightingChannels.bChannel1 = true;      // the outdoor sun and the fire's own light
 		}
 		for (int32 I = 0; I < C->GetNumMaterials(); I++) C->SetMaterial(I, M);
 		C->SetupAttachment(RootComponent);
@@ -3512,6 +3606,7 @@ void ALyudFirecrackers::Setup(const FVector& At, const FVector& Facing, double I
 	PC->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	PC->SetCastShadow(false);
 	PC->bAffectDistanceFieldLighting = false;
+	PC->LightingChannels.bChannel1 = true;     // the outdoor sun and the sparks' flash
 	PC->SetupAttachment(RootComponent);
 	PC->RegisterComponent();
 	UStaticMesh* SparkMesh = S.Build(this, TEXT("FirecrackerSpark"), Slots);

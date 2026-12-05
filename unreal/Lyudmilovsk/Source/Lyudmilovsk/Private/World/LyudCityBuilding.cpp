@@ -748,8 +748,9 @@ void ULyudWindowLights::UpdateAll(bool bForce)
 		Rebuild();
 	}
 	UWorld* World = GetWorld();
-	float SunAlt = -10.f;
 	FDateTime Now = UGameCalendar::NowIn(World);
+	// no sky in the level: a rough day from the calendar's hour (not night all day long)
+	float SunAlt = InHours(Now.GetHour() + Now.GetMinute() / 60.f, 7.f, 20.f) ? 10.f : -10.f;
 	if (World)
 	{
 		if (!Sky.IsValid())

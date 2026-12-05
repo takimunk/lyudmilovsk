@@ -6,6 +6,7 @@
 #include "StationLife.h"
 #include "Audio/LyudSoundscape.h"
 #include "City/LyudCityThings.h"
+#include "Doors/LyudDoor.h"
 #include "Components/PointLightComponent.h"
 #include "Components/WidgetComponent.h"
 #include "Engine/World.h"
@@ -19,6 +20,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
+#include "NpcDialogue.h"
 #include "People/CounterService.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
@@ -90,6 +92,11 @@ void ULyudFrontDoor::Deinitialize()
 	{
 		UI->OnShopBought.RemoveAll(this);
 		UI->SetPrompt(this, FText::GetEmpty());
+	}
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: no hook into a front door that is gone
+		Saves->OnNewGame.RemoveAll(this);
 	}
 	if (SignActor)
 	{
@@ -237,7 +244,10 @@ bool ULyudFrontDoor::BuyUsual(const FString& Counter, FName Item, int32 Price, A
 		return false;
 	}
 	const int32 Purse = Inv->Rubles;
-	Inv->Rubles -= Price;
+	if (!Inv->Spend(Price))
+	{
+		return false;
+	}
 	Inv->Add(Item);
 	Usual->Add(FrontDoorImpl::Std(Counter), FrontDoorImpl::Std(Item.ToString()));
 	ULyudCounterService* Service = ULyudCounterService::Get(this);
@@ -519,6 +529,12 @@ void ULyudFrontDoor::Tick(float DeltaTime)
 	AHeroCharacter* Hero = World ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;
 	if (!Hero || !EnsureOwners())
 	{
+		// a bird is flown: the "give it back" line does not stay on the screen (nor its E armed for when he is back)
+		if (OfferPid >= 0)
+		{
+			OfferPid = OfferIndex = -1;
+			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this)) { UI->SetPrompt(this, FText::GetEmpty()); }
+		}
 		return;
 	}
 	const int32 Now = Today();
@@ -535,7 +551,11 @@ void ULyudFrontDoor::Tick(float DeltaTime)
 	}
 	// E by the owner: the thing goes back, a word and a small present (polled, never consumed)
 	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
-	if (OfferPid >= 0 && OfferIndex >= 0 && OfferIndex < (int32)Lost->Carried.size() && PC && PC->WasInputKeyJustPressed(EKeys::E))
+	// (the offer is looked up twice a second: a page opened since, or a door in view, keeps the press for itself)
+	const ULyudInventoryUI* OpenUI = ULyudInventoryUI::Get(this);
+	const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this);
+	if (OfferPid >= 0 && OfferIndex >= 0 && OfferIndex < (int32)Lost->Carried.size() && PC && ANpcTalkDirector::UsePressed(PC)
+		&& !(OpenUI && OpenUI->IsOpen()) && !(DoorSys && DoorSys->DoorInView()))
 	{
 		ULyudInventory* Inv = ULyudInventory::Get(this);
 		const FName Item(LyudFrontDoor::LostKinds[Lost->Carried[(size_t)OfferIndex].Kind]);

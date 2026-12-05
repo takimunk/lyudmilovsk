@@ -7,6 +7,7 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Food/LyudHandUse.h"
@@ -16,6 +17,7 @@
 #include "HeroCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
+#include "LyudSave.h"
 #include "LyudText.h"
 #include "Materials/MaterialInterface.h"
 #include "NpcDialogue.h"
@@ -49,9 +51,22 @@ ULyudBeachHire* ULyudBeachHire::Get(const UObject* WorldContext)
 	return World ? World->GetSubsystem<ULyudBeachHire>() : nullptr;
 }
 
+void ULyudBeachHire::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
+	{
+		Saves->RegisterSaveObject(TEXT("BeachHire"), this);
+	}
+}
+
 void ULyudBeachHire::Deinitialize()
 {
 	SetPrompt(0);
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
+	{
+		Saves->UnregisterSaveObject(TEXT("BeachHire"));
+	}
 	Super::Deinitialize();
 }
 
@@ -107,7 +122,11 @@ bool ULyudBeachHire::IsSunny() const
 
 void ULyudBeachHire::SetPrompt(int32 What)
 {
-	if (What == PromptShown)
+	// a language switch puts the prompt up again in the new one (the offer alone never changed)
+	static FString HirePromptLang;
+	const bool bLangChanged = HirePromptLang != LyudText::Language();
+	HirePromptLang = LyudText::Language();
+	if (What == PromptShown && !bLangChanged)
 	{
 		return;
 	}
@@ -348,6 +367,11 @@ void ULyudBeachHire::Tick(float DeltaTime)
 		else if (StillSince >= 0.0 && Now - StillSince >= LyudBeachImpl::StillFor && (!bSetStands || ToSet > LyudBeachImpl::MoveBeyond) && IsOnBeach(Hero))
 		{
 			Offer = bSetStands ? 3 : 1;
+		}
+		// a door in view takes E (ULyudDoorSubsystem polls it): one press would open it and set the chair up too
+		if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World); Offer != 0 && Doors && Doors->DoorInView())
+		{
+			Offer = 0;
 		}
 	}
 	SetPrompt(Offer);

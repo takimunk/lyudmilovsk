@@ -6,6 +6,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -18,6 +19,7 @@
 #include "Materials/MaterialInterface.h"
 #include "North/LyudNorthFx.h"
 #include "North/NorthModel.h"
+#include "NpcDialogue.h"
 #include "Plants/GameCalendar.h"
 #include "Sky/LyudSky.h"
 
@@ -144,6 +146,9 @@ void ALyudCampfire::Build()
 	Light->SetLightColor(FLinearColor(1.f, 0.55f, 0.25f));
 	Light->SetAttenuationRadius(1800.f);
 	Light->SetCastShadows(false);
+	// outdoors only, like the sun and the festival's fires: a shadowless light would shine through walls into rooms
+	Light->LightingChannels.bChannel0 = false;
+	Light->LightingChannels.bChannel1 = true;
 	Light->SetRelativeLocation(FVector(0.f, 0.f, 70.f));
 	Light->SetVisibility(false);
 	Light->RegisterComponent();
@@ -249,6 +254,18 @@ void ALyudCampfire::ShowFire(bool bOn)
 			Light->SetIntensity(0.f);
 		}
 	}
+	if (!bOn)
+	{
+		// Tick stops stepping the embers once the fire is out: the ones in the air would hang there
+		for (FEmber& Em : Embers)
+		{
+			Em.Life = -1.f;
+		}
+		for (UStaticMeshComponent* C : EmberParts)
+		{
+			C->SetVisibility(false);
+		}
+	}
 }
 
 void ALyudCampfire::SetPrompt(bool bOn)
@@ -259,6 +276,7 @@ void ALyudCampfire::SetPrompt(bool bOn)
 	}
 	bPrompt = bOn;
 	bPromptLit = bLit;
+	PromptLanguage = LyudText::Language();
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->SetPrompt(this, bOn ? LyudText::Get(bLit ? TEXT("ui.north.fire_out") : TEXT("ui.north.fire_light")) : FText::GetEmpty());
@@ -282,18 +300,24 @@ void ALyudCampfire::UpdatePrompt()
 			bShow = FVector::DotProduct((Me + FVector(0.f, 0.f, 30.f) - Eye).GetSafeNormal(), PC->GetControlRotation().Vector()) > 0.55f;
 		}
 	}
-	if (bShow && bPrompt && bPromptLit != bLit)
+	// a door in view takes E: no fire offered then, or one press opens it and lights the fire
+	if (const ULyudDoorSubsystem* Doors = bShow ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
 	{
-		// the words follow the fire (lit / out) while the prompt stays up
+		bShow = false;
+	}
+	if (bShow && bPrompt && (bPromptLit != bLit || PromptLanguage != LyudText::Language()))
+	{
+		// the words follow the fire (lit / out) and the language while the prompt stays up
 		bPromptLit = bLit;
+		PromptLanguage = LyudText::Language();
 		if (ULyudInventoryUI* Ui = ULyudInventoryUI::Get(this))
 		{
 			Ui->SetPrompt(this, LyudText::Get(bLit ? TEXT("ui.north.fire_out") : TEXT("ui.north.fire_light")));
 		}
 	}
 	SetPrompt(bShow);
-	// polled, never consumed: E belongs to several things at once
-	if (bShow && PC->WasInputKeyJustPressed(EKeys::E))
+	// polled, never consumed: E belongs to several things at once (a talk in front of him keeps it)
+	if (bShow && ANpcTalkDirector::UsePressed(PC))
 	{
 		Toggle();
 	}
@@ -337,8 +361,7 @@ void ALyudCampfire::Tick(float DeltaTime)
 	}
 	else if (Crackle && (!bNear || Burn < 0.1f))
 	{
-		Crackle->bAutoDestroy = true;
-		Crackle->FadeOut(1.5f, 0.f);
+		ULyudSoundscapeSubsystem::ReleaseLoop(Crackle, 1.5f);
 		Crackle = nullptr;
 	}
 	if (!bFireShown)

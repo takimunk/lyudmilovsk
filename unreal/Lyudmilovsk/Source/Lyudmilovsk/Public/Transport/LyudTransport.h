@@ -193,6 +193,9 @@ private:
 	TSharedPtr<SLyudTransitScreen> Screen;
 	int32 ScreenStation = -1;
 	int32 RidingCabin = -1;
+	/** A save made aboard a cabin on the rope: the player is written on a platform of its line (the cabins are not saved and
+	 *  start again from their depots, so the place in the cabin would be in the air). */
+	void OnBeforeSave(class ULyudSaveGame* Save);
 	/** The player's capsule passes through the stations and pylons while their cabin moves (the cabin's walls keep them in;
 	 *  a platform end or a wheel housing the cabin's body sweeps over would otherwise push them out through it). */
 	bool bRiderIgnoresWay = false;

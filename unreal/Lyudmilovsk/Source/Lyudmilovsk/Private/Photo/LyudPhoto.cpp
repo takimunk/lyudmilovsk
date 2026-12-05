@@ -39,6 +39,7 @@
 #include "Sky/LyudSky.h"
 #include "Sky/LyudSunset.h"
 #include "Sea/LyudSea.h"
+#include "Sea/LyudSwim.h"
 #include "Styling/CoreStyle.h"
 #include "TextureResource.h"
 #include "UI/LyudDiaryStyle.h"
@@ -437,6 +438,11 @@ void ULyudPhoto::Deinitialize()
 		Capture->DestroyComponent();
 		Capture = nullptr;
 	}
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: no hook into a world that is gone
+		Saves->OnNewGame.RemoveAll(this);
+	}
 	Super::Deinitialize();
 }
 
@@ -671,7 +677,9 @@ void ULyudPhoto::EnsureOverlay()
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
-					SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f, 0.85f)).Text(LyudText::Get(TEXT("ui.photo.dark.hint")))
+					// read as it is drawn: the overlay outlives a change of the language
+					SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f, 0.85f))
+					.Text_Lambda([Self] { return Self.IsValid() && Self->InDarkroom() ? LyudText::Get(TEXT("ui.photo.dark.hint")) : FText::GetEmpty(); })
 				]
 			]
 		];
@@ -731,7 +739,8 @@ void ULyudPhoto::Tick(float DeltaTime)
 
 	if (Album.IsValid())
 	{
-		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q))
+		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q)
+			|| PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
 			CloseAlbum();
 		}
@@ -739,7 +748,14 @@ void ULyudPhoto::Tick(float DeltaTime)
 		{
 			const int32 Step = (PC->WasInputKeyJustPressed(EKeys::D) || PC->WasInputKeyJustPressed(EKeys::Right) ? 1 : 0)
 				- (PC->WasInputKeyJustPressed(EKeys::A) || PC->WasInputKeyJustPressed(EKeys::Left) ? 1 : 0);
-			if (Step != 0)
+			// the page's words are baked in when it is built: a change of the language builds it again
+			static FString AlbumLang;
+			const bool bLangChanged = AlbumLang != LyudText::Language();
+			if (bLangChanged)
+			{
+				AlbumLang = LyudText::Language();
+			}
+			if (Step != 0 || bLangChanged)
 			{
 				// ShowAlbumPage holds the page to what there is
 				AlbumPage = FMath::Max(0, AlbumPage + Step);
@@ -779,7 +795,11 @@ void ULyudPhoto::Tick(float DeltaTime)
 
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const bool bFree = Hero && !(UI && UI->IsOpen()) && !UGameplayStatics::IsGamePaused(World);
-	if (!bFree)
+	// on a bicycle (the hands on the bars) or in the water the camera stays down (asked only while it is up or V goes)
+	const bool bAskBody = Hero && (bRaised || PC->WasInputKeyJustPressed(EKeys::V));
+	const ULyudSwimComponent* Swim = bAskBody ? ULyudSwimComponent::Get(World) : nullptr;
+	const bool bBodyBusy = bAskBody && (Hero->IsOnBike() || (Swim && Swim->IsSwimming()));
+	if (!bFree || bBodyBusy)
 	{
 		bRaised = false;
 	}

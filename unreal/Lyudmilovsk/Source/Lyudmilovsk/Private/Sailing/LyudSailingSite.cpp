@@ -249,7 +249,12 @@ void ULyudSailing::BuildSite()
 			const float Sand = LyudSailingSiteImpl::SandZ(Pos[(size_t)0].F());
 			const FVector Where = LyudSailingSiteImpl::Local(Pos, Sand);
 			const FQuat Rot = E["rot_deg"].Size() == 3 ? LyudSailingSiteImpl::Turned(E["rot_deg"]) : FQuat(FRotator(0.f, -E["yaw"].F(), 0.f));
-			LyudSailingSiteImpl::Prop(Holder, Kept, Mesh, FTransform(Rot, Where), LyudSailingSiteImpl::Solid(Name), 30000.f);
+			UStaticMeshComponent* Thing = LyudSailingSiteImpl::Prop(Holder, Kept, Mesh, FTransform(Rot, Where), LyudSailingSiteImpl::Solid(Name), 30000.f);
+			if (FCStringAnsi::Strcmp(List, "outside") == 0)
+			{
+				// outdoors: the sun lights channel 1 only (ALyudSky); the things in the house stay on channel 0
+				Thing->SetLightingChannels(true, true, false);
+			}
 			Placed++;
 		}
 	}
@@ -342,6 +347,8 @@ void ULyudSailing::BuildSite()
 		Ism->SetCanEverAffectNavigation(false);
 		Ism->SetCastShadow(false);
 		Ism->bAffectDistanceFieldLighting = false;
+		// the slip is outdoors: the sun lights channel 1 only
+		Ism->LightingChannels.bChannel1 = true;
 		Ism->SetupAttachment(SiteRoot);
 		Ism->RegisterComponent();
 		Holder->AddInstanceComponent(Ism);

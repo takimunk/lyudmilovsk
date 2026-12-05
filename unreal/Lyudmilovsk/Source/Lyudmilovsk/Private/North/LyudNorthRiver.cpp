@@ -249,6 +249,8 @@ void ALyudNorthRiver::BuildParts()
 		C->SetStaticMesh(Mesh);
 		C->SetupAttachment(RootComponent);
 		LyudNorthFx::Lightweight(C);
+		// lit (forward-shaded) water: on the sun's channel 1 too, as every other North part, or it gets no sun glints
+		C->SetLightingChannels(true, true, false);
 		C->SetRelativeLocation(Origin - ActorAt);
 		C->SetCachedMaxDrawDistance(RiverDrawCm);
 		C->LDMaxDrawDistance = RiverDrawCm;

@@ -1,6 +1,7 @@
 #include "BirdTame.h"
 
 #include "BirdFeedItem.h"
+#include "Animals/AnimalFriends.h"
 #include "Birds/BirdBook.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Containers/Ticker.h"
@@ -347,6 +348,13 @@ void UBirdTameSubsystem::UnbindBirds()
 	}
 #endif
 	bBound = false;
+#if LYUD_HAS_BIRDFLIGHT
+	if (UBirdFlightSubsystem* Flight = UBirdFlightSubsystem::Get(this))
+	{
+		Flight->OnReturnedToHero.RemoveAll(this);
+	}
+	bFlightBound = false;
+#endif
 }
 
 void UBirdTameSubsystem::TellBirds(bool bOn)
@@ -549,6 +557,7 @@ void UBirdTameSubsystem::HandleEat(int32 BirdId)
 	Focus = BirdId;
 	Phase = EPhase::Eating;
 	PhaseTime = 0.f;
+	EatFeed = HeldFeed();
 	Say(TEXT("ui.tame.eat"), BirdId);
 }
 
@@ -591,8 +600,10 @@ void UBirdTameSubsystem::Eaten()
 	const int32 Bird = Focus;
 	if (ULyudInventory* Inv = ULyudInventory::Get(this); Inv && !bCalled)
 	{
-		Inv->Remove(HeldFeed());
+		// the handful it ate, even if the feed was put away from the hand (Tab) while it pecked
+		Inv->Remove(EatFeed.IsNone() ? HeldFeed() : EatFeed);
 	}
+	EatFeed = NAME_None;
 #if LYUD_HAS_BIRDLIFE
 	if (const UBirdLifeSubsystem* Life = UBirdLifeSubsystem::Get(this))
 	{
@@ -981,6 +992,12 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 	{
 		// flying as the bird (or sitting at the computer): the hero's hand waits as it was
 		UpdateHud(nullptr);
+		// (but a word said to the hero does not stay on the screen: its countdown below is skipped here)
+		if (SayLeft > 0.f)
+		{
+			SayLeft = 0.f;
+			if (ULyudInventoryUI* SayUI = ULyudInventoryUI::Get(this)) { SayUI->SetPrompt(this, FText::GetEmpty()); }
+		}
 		return;
 	}
 	if (Phase == EPhase::Bird)
@@ -992,11 +1009,14 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	const bool bInUI = (UI && UI->IsOpen()) || (Menu && Menu->IsOpen());
+	// F at a cat or a dog with a treat for it is the animal's: the seeds are not pulled out of the pocket with it
+	const UAnimalFriendSubsystem* AnimalFriends = UAnimalFriendSubsystem::Get(this);
 	if (!bInUI && !PC->IsMoveInputIgnored() && PC->WasInputKeyJustPressed(EKeys::F) && Phase == EPhase::Calling)
 	{
 		CancelSummon(TEXT("ui.tame.summon_stop"));
 	}
-	else if (!bInUI && !PC->IsMoveInputIgnored() && PC->WasInputKeyJustPressed(EKeys::F) && Phase == EPhase::Idle)
+	else if (!bInUI && !PC->IsMoveInputIgnored() && PC->WasInputKeyJustPressed(EKeys::F) && Phase == EPhase::Idle
+		&& (bWantOffer || !(AnimalFriends && AnimalFriends->TakesF())))
 	{
 		SetOffering(!bWantOffer);
 	}

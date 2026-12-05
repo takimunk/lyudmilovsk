@@ -30,6 +30,16 @@ void UGameCalendar::OnWorldBeginPlay(UWorld& InWorld)
 	}
 }
 
+void UGameCalendar::Deinitialize()
+{
+	// the save subsystem outlives the world: its hook to this one goes with it
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
+	{
+		Saves->OnAfterLoad.RemoveAll(this);
+	}
+	Super::Deinitialize();
+}
+
 void UGameCalendar::ClampLoaded()
 {
 	TimeScale = FMath::IsFinite(TimeScale) ? FMath::Max(TimeScale, 0.f) : 1.f;

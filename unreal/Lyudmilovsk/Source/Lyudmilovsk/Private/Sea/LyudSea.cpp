@@ -1003,6 +1003,17 @@ void ALyudSea::KeepSwimmerHeadUp(float DeltaSeconds)
 	ACharacter* C = PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
 	UCharacterMovementComponent* Move = C ? C->GetCharacterMovement() : nullptr;
 	USceneComponent* Root = C ? C->GetRootComponent() : nullptr;
+	if (bHoldingSwimmer && Swimmer.Get() != C)
+	{
+		// the player took another body (a bird flown from the water): the one held lets the volumes find him again
+		if (USceneComponent* OldRoot = Swimmer.IsValid() ? Swimmer->GetRootComponent() : nullptr)
+		{
+			OldRoot->SetShouldUpdatePhysicsVolume(true);
+			OldRoot->UpdatePhysicsVolume(true);
+		}
+		bHoldingSwimmer = false;
+		Swimmer.Reset();
+	}
 	if (!Move || !Root || !PC->PlayerCameraManager || !WaterVolume)
 	{
 		return;
@@ -1043,7 +1054,9 @@ void ALyudSea::KeepSwimmerHeadUp(float DeltaSeconds)
 	const FVector At = C->GetActorLocation();
 	const FLyudSeaSample Here = SampleSurface(At);
 	const float Bottom = At.Z - C->GetSimpleCollisionHalfHeight();
-	const bool bInSea = Here.bIsSea && Here.Depth > SwimMinDepth && Bottom < Here.SurfaceZ - 10.f;
+	// a body held with no movement (seated in a boat low on the water, AHeroCharacter::SitOn): the seat's, not the sea's
+	// (made to swim, he was tugged between the seat and the water and swam on in the boat)
+	const bool bInSea = Here.bIsSea && Here.Depth > SwimMinDepth && Bottom < Here.SurfaceZ - 10.f && Move->MovementMode != MOVE_None;
 	if (!bInSea)
 	{
 		if (bHoldingSwimmer && Swimmer.Get() == C)
@@ -1122,6 +1135,8 @@ void ALyudSea::Tick(float DeltaSeconds)
 	if (!bOn)
 	{
 		Underwater->BlendWeight = 0.f;
+		// (the soundscape's muffle reads it: off, it stayed muffled as if still under)
+		bCameraUnder = false;
 		return;
 	}
 	ApplyQuality(CVarSeaQuality.GetValueOnGameThread());

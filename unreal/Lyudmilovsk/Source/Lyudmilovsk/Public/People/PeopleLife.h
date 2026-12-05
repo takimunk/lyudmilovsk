@@ -333,8 +333,8 @@ private:
 	TWeakObjectPtr<class ALyudRareSky> RareSky;
 	int32 RareSkySeek = 0;
 	void RefreshSkyShow(float Cloud, bool bSunUp);
-	/** Person -> the game day they last met the player on (NoteMet counts a day once). */
-	TMap<int32, int32> MetDay;
+	/** Person's key -> the game day they last met the player on (NoteMet counts a day once). Saved, so a reload the same day is not a second day. */
+	UPROPERTY(SaveGame) TMap<FString, int32> MetDay;
 	void LoadManners();
 	void UpdateManners(float DeltaTime);
 	/** A strike (ULyudWeatherSubsystem::OnLightning): when its thunder reaches the camera people out of doors start
@@ -507,6 +507,9 @@ public:
 	/** What they look at for the next Seconds (somebody passing, the player running by), then nothing in particular again. */
 	void LookAtPoint(const FVector& Where, float Seconds);
 	void LookAtNothing();
+	/** A pooled body handed to somebody new (UPeopleLifeSubsystem::BodyFor): their first frame starts in their own clip, not
+	 *  blending from the last wearer's, and no prop is put by the last wearer's hands. */
+	void ForgetPose();
 
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerProp;
@@ -529,6 +532,8 @@ private:
 	FName ComputerStyle = TEXT("Gamer");
 	FName WorkStyle = TEXT("Office");
 	FName Playing;
+	/** Set by ForgetPose: the next clip starts with no blend, the manner prop waits a frame for the new pose's bones. */
+	bool bPoseFresh = false;
 	bool bOnBike = false;
 	float Facing = 0.f;
 	bool bPlaced = false;

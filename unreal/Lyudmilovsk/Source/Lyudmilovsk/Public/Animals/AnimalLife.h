@@ -210,6 +210,8 @@ private:
 	bool bClockSeen = false;
 	float PreyTimer = 0.f;
 	float SaveTimer = 0.f;
+	/** Animals the save's memory was given to (the townsfolk's pets join after the start: ULyudPets). */
+	int32 Remembered = 0;
 	struct FSightCache { double Time = -1.0; bool bClear = true; };
 	TMap<uint64, FSightCache> Sight;
 	bool bHandSet = false;

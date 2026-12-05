@@ -401,7 +401,8 @@ void AProceduralGrass::Scatter()
 				Gd.bHit = true;
 				Gd.Z = (float)Hit.ImpactPoint.Z;
 				Gd.NormalZ = (float)Hit.ImpactNormal.Z;
-				Gd.bBare = Hit.GetActor() && !BareGroundTag.IsNone() && Hit.GetActor()->ActorHasTag(BareGroundTag);
+				// a building with rooms (tag "Roof", as the forest floor reads it) is no ground either: no sward on its roof or in its rooms
+				Gd.bBare = Hit.GetActor() && ((!BareGroundTag.IsNone() && Hit.GetActor()->ActorHasTag(BareGroundTag)) || Hit.GetActor()->ActorHasTag(TEXT("Roof")));
 			}
 		}
 		return Samples.Add(FIntPoint(Ix, Iy), Gd);

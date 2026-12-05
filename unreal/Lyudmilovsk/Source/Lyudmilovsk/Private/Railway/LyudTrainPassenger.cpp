@@ -9,6 +9,7 @@
 #include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
+#include "NpcDialogue.h"
 #include "People/PeopleLife.h"
 #include "Plants/GameCalendar.h"
 #include "Railway/LyudRailway.h"
@@ -58,6 +59,7 @@ namespace LyudPassengerImpl
 		}
 		if (Body)
 		{
+			ANpcBody::ReleaseModel(Ctx, ModelName);      // the body holds it now
 			Body->Tags.Add(TEXT("NoTalk"));
 		}
 		return Body;
@@ -256,7 +258,8 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 		const bool bHave = Inv && Inv->Count(LyudPassengerImpl::Ticket) > 0;
 		UI->SetPrompt(this, Near >= 0 ? LyudText::Get(bHave ? TEXT("rail.ticket.have") : TEXT("rail.ticket.prompt"), { FStringFormatArg(Fare) }) : FText::GetEmpty());
 	}
-	if (Near >= 0 && PC->WasInputKeyJustPressed(EKeys::E))
+	// a press that moves a talk on (somebody waiting on the platform) does not also buy a ticket
+	if (Near >= 0 && ANpcTalkDirector::UsePressed(PC))
 	{
 		ULyudGameScreen* Screen = ULyudGameScreen::Get(this);
 		if (!Inv->Spend(Fare))
@@ -334,8 +337,14 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 		}
 		RideTrain = In;
 		LastStop = -2;
-		bPunchedThisRide = false;
-		bCheckedThisRide = false;
+		bPunchedThisRide = In >= 0 && In == PunchedTrain;   // still punched for the train he was in when the game was saved
+		if (!bPunchedThisRide)
+		{
+			PunchedTrain = -1;
+		}
+		// punched (a game saved on the ride and loaded) counts as checked on this stretch: else the next departure took the
+		// punch away and the conductor wanted a new ticket for the ride he had paid
+		bCheckedThisRide = bPunchedThisRide;
 		ConductorAt = -1.0;
 	}
 	if (RideTrain < 0)
@@ -364,7 +373,8 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 		{
 			Say(Title(), LyudText::Get(TEXT("rail.announce.next"), { FStringFormatArg(StopName(Next).ToString()) }), 5.f);
 		}
-		bPunchedThisRide = bPunchedThisRide && bCheckedThisRide;
+		// a punched ticket holds for the whole stay aboard (one ride): it is not taken away because the conductor missed a
+		// stretch (still walking out from the last check when the train left), or the next check wanted a new ticket
 		bCheckedThisRide = false;
 		if (Model && Walk == EWalk::None)
 		{
@@ -511,6 +521,7 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 		{
 			Inv->Add(LyudPassengerImpl::TicketPunched, 1);
 			bPunchedThisRide = true;
+			PunchedTrain = RideTrain;
 			++Punched;
 			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 			{

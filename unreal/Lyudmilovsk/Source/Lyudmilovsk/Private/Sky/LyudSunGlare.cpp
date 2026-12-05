@@ -17,8 +17,10 @@
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "Rendering/DrawElements.h"
+#include "Sea/LyudSea.h"
 #include "Sky/LyudSky.h"
 #include "Sky/LyudSunset.h"
+#include "Sky/LyudTelescope.h"
 #include "Sound/SoundBase.h"
 #include "TextureResource.h"
 #include "UI/LyudGameScreen.h"
@@ -322,7 +324,9 @@ void ULyudSunGlare::Tick(float DeltaTime)
 	const bool bOn = CVarGlare.GetValueOnGameThread() > 0;
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	const ULyudGameScreen* Screen = ULyudGameScreen::Get(World);
-	const bool bHold = UGameplayStatics::IsGamePaused(World) || (Menu && Menu->IsOpen()) || (Screen && Screen->IsOpen());
+	// the telescope draws its own sun (the filter's dim disk, or its own white-out): no glare, blinks or "ай" in the eyepiece
+	const ULyudTelescope* Scope = ULyudTelescope::Get(World);
+	const bool bHold = UGameplayStatics::IsGamePaused(World) || (Menu && Menu->IsOpen()) || (Screen && Screen->IsOpen()) || (Scope && Scope->IsLooking());
 	if (!bOn)
 	{
 		if (ALyudSky* S = Sky.Get())
@@ -343,7 +347,9 @@ void ULyudSunGlare::Tick(float DeltaTime)
 	if (bHold)
 	{
 		// a menu or the game screen over the view: the eye waits, nothing is drawn over the menu
+		// (and the sky drops the glare's disk gain and bloom, else they stay frozen under the menu)
 		Paint = FPaint();
+		Sky->SetGlare(1.f, 1.f);
 		return;
 	}
 	if (CVarFreeze.GetValueOnGameThread() == 0)
@@ -461,6 +467,12 @@ bool ULyudSunGlare::Look(float DeltaTime)
 			}
 			VisibleRaw = float(Open) / Rays;
 		}
+	}
+	// under the water the star is a dim wavering blur through the surface: no glare, no blinks, no "ай" (the traces
+	// pass through the water's surface, which blocks nothing)
+	if (const ALyudSea* Sea = ALyudSea::Get(World); Sea && Sea->IsCameraUnderwater())
+	{
+		VisibleRaw = 0.f;
 	}
 	Visible = FMath::FInterpTo(Visible, VisibleRaw, DeltaTime, 10.f);
 
@@ -720,6 +732,19 @@ void ULyudSunGlare::ResetEye()
 {
 	Paint = FPaint();
 	Stare = Adapt = Lids = Squint = Flash = 0.f;
+	if (FlinchDone != 0.f)
+	{
+		// a flinch cut short (glare turned off, reset): take off the pitch it had put on
+		UWorld* World = GetWorld();
+		APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+		if (PC && Cast<AHeroCharacter>(PC->GetPawn()))
+		{
+			FRotator Rot = PC->GetControlRotation();
+			Rot.Pitch -= FlinchDone;
+			PC->SetControlRotation(Rot);
+		}
+		FlinchDone = 0.f;
+	}
 	BlinkT = FlinchT = -1.f;
 	bAdapting = false;
 	for (float& V : Bleach) V = 0.f;

@@ -307,6 +307,11 @@ void ULyudHandUse::Tick(float DeltaTime)
 		return;
 	}
 	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+	if (!Reach)
+	{
+		Drop(false);
+		return;
+	}
 	// the diary takes the hand: the thing goes back in the pocket
 	ULyudGameScreen* Screen = ULyudGameScreen::Get(World);
 	if (Screen && Screen->IsOpen())
@@ -329,7 +334,7 @@ void ULyudHandUse::Tick(float DeltaTime)
 	}
 	const ULyudLadderClimber* Climber = ClimberCache.Get();
 	const ULyudSwimComponent* Swim = SwimCache.Get();
-	const bool bHandTaken = Hero->IsOnBike() || (Climber && Climber->IsOnLadder()) || (Swim && Swim->IsSwimming());
+	const bool bHandTaken = Hero->IsOnBike() || Hero->IsLeadingBike() || (Climber && Climber->IsOnLadder()) || (Swim && Swim->IsSwimming());
 	const bool bBusy = Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bHandTaken;
 	if (bBusy)
 	{
@@ -474,6 +479,13 @@ void ULyudHandUse::Tick(float DeltaTime)
 		{
 			A->SetActorTransform(Thing.InPalm * Palm);
 			A->AttachToComponent(Hero->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));
+			// lit as the hand is (the sky sets the hero's channels only on going in or out: taken outdoors it missed the sun)
+			const FLightingChannels& Lit = Hero->GetMesh()->LightingChannels;
+			TInlineComponentArray<UPrimitiveComponent*> Prims(A);
+			for (UPrimitiveComponent* P : Prims)
+			{
+				P->SetLightingChannels(Lit.bChannel0, Lit.bChannel1, Lit.bChannel2);
+			}
 			bAttached = true;
 		}
 	}

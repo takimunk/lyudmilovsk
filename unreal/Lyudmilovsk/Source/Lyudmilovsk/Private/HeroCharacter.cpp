@@ -536,19 +536,54 @@ void AHeroCharacter::StandUp()
 	{
 		return;
 	}
-	const FTransform W = SeatWorld();
-	const USceneComponent* B = SeatBase.Get();
-	const FVector Floor = SeatExit.IsSet() && B ? B->GetComponentTransform().TransformPosition(*SeatExit) : W.TransformPosition(StandOffset);
+	// a step forward off the cushion (or out to the seat's exit), standing on the floor
+	const FVector At = GetStandUpSpot();
 	SeatBase.Reset();
 	bSeatHeld = false;
 	SeatMove = nullptr;
 	SeatLeave = nullptr;
 	SeatExit.Reset();
-	// a step forward off the cushion (or out to the seat's exit), standing on the floor
-	const FVector At = Floor + FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.f);
 	GetCapsuleComponent()->SetCollisionEnabled(SeatedCollision);
 	SetActorLocation(At, false, nullptr, ETeleportType::TeleportPhysics);
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+}
+
+FVector AHeroCharacter::GetStandUpSpot() const
+{
+	const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	if (IsSeated())
+	{
+		const FTransform W = SeatWorld();
+		const USceneComponent* B = SeatBase.Get();
+		const FVector Floor = SeatExit.IsSet() && B ? B->GetComponentTransform().TransformPosition(*SeatExit) : W.TransformPosition(StandOffset);
+		return Floor + FVector(0.f, 0.f, Half + 2.f);
+	}
+	const UHeroBikeComponent* BikeComp = FindBike();
+	if (BikeComp && BikeComp->IsOnBike())
+	{
+		// as UHeroBikeComponent::Release stands him: on the bike's left (its right if the left is a wall); on it, the body
+		// stands over the bike's ground point facing its way
+		const FRotator R(0.f, GetActorRotation().Yaw, 0.f);
+		const FVector Off(-6.f, -40.f, 0.f);
+		const FVector Here = GetActorLocation() + FVector(0.f, 0.f, 2.f);
+		const FVector Left = Here + R.RotateVector(Off);
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(HeroStandUpSpot), false, this);
+		if (const AActor* Ridden = BikeComp->GetBike())
+		{
+			Q.AddIgnoredActor(Ridden);
+		}
+		const FCollisionShape Shape = FCollisionShape::MakeCapsule(GetCapsuleComponent()->GetScaledCapsuleRadius(), Half);
+		if (const UWorld* World = GetWorld(); World && World->OverlapBlockingTestByChannel(Left, FQuat::Identity, ECC_Pawn, Shape, Q))
+		{
+			const FVector Right = Here + R.RotateVector(Off * FVector(1.f, -1.f, 1.f));
+			if (!World->OverlapBlockingTestByChannel(Right, FQuat::Identity, ECC_Pawn, Shape, Q))
+			{
+				return Right;
+			}
+		}
+		return Left;
+	}
+	return GetActorLocation();
 }
 
 FTransform AHeroCharacter::SeatWorld() const

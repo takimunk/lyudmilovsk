@@ -23,6 +23,7 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Landscape.h"
+#include "LyudGameMenu.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "Misc/PackageName.h"
@@ -35,6 +36,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Sky/LyudRareSky.h"
 #include "Sky/LyudSky.h"
+#include "Spacecraft/LyudSpacecraft.h"
 #include "Sound/SoundBase.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudUIStyle.h"
@@ -448,6 +450,12 @@ void ALyudAirlock::OnGameLoaded_Implementation()
 	ShownLevel = -1.f;
 	UpdateLook();
 	UpdateDryZone();
+	// a climb running when the game was loaded ends where the load put him (or it drags him back to its rungs, with no
+	// collision, no movement and the move input still ignored)
+	if (ULyudEuropaSubsystem* Europa = ULyudEuropaSubsystem::Get(this))
+	{
+		Europa->StopClimb();
+	}
 }
 
 float ALyudAirlock::GetWaterZ() const
@@ -1323,13 +1331,41 @@ void ULyudEuropaSubsystem::Tick(float DeltaTime)
 	{
 		SetOnEuropa(bThere);
 	}
+	// home with Europa's weight still on him: the craft keeps his weight while he floats on his feet in flight, and
+	// gives back the one it took (Europa's) when that ends, after Europa had given him his own. Off Europa he never weighs
+	// Europa's (unless he floats in the craft: its own weight then)
+	if (!bOnEuropa && Climb.Num() == 0)
+	{
+		UCharacterMovementComponent* Move = Hero->GetCharacterMovement();
+		const ULyudSpaceflightSubsystem* Flight = ULyudSpaceflightSubsystem::Get(this);
+		const bool bCraftFloat = Flight && Flight->IsHeroAboard() && !Flight->IsHeroSeated() && Flight->IsFlying();
+		if (Move && !bCraftFloat && FMath::IsNearlyEqual(Move->GravityScale, GravityScale, 1.e-4f) && !FMath::IsNearlyEqual(SavedGravity, GravityScale, 1.e-4f))
+		{
+			Move->GravityScale = SavedGravity;
+		}
+	}
+	// home by another way with the lock left dry (the craft's splash-down off the beach, a developer teleport): its sea
+	// hatch only gives with the sea on both sides, and only its computer inside floods it, so it would stay shut for good.
+	// It fills itself behind him (both inner hatches shut first; not while a bird is flown from the room)
+	if (Climb.Num() == 0 && !bOnEuropa && Cast<AHeroCharacter>(Hero) && Airlock->GetState() == ELyudAirlockState::Dry
+		&& !Airlock->IsInside(Hero->GetActorLocation()))
+	{
+		Site->Lid.Snap(false);
+		Airlock->SetInnerLidOpen(false, true);
+		FString Why;
+		Airlock->PressButton(Why);
+	}
 	if (bOnEuropa)
 	{
 		TickEuropa(*Hero, *PC, DeltaTime);
 	}
 	UpdateAction(*Hero, *PC);
 	const ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(this);
-	if (ANpcTalkDirector::UsePressed(PC) && !Action.IsEmpty() && !(ScreenUI && ScreenUI->IsOpen()))
+	// (nor under the game menu or a game screen: E there must not open a hatch or start a climb behind it)
+	const ULyudGameMenuSubsystem* GameMenu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
+	const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(this);
+	if (ANpcTalkDirector::UsePressed(PC) && !Action.IsEmpty() && !(ScreenUI && ScreenUI->IsOpen())
+		&& !(GameMenu && GameMenu->IsOpen()) && !(GameScreen && GameScreen->IsOpen()))
 	{
 		// polled, never consumed: E belongs to several things at once
 		Use();
@@ -1400,10 +1436,21 @@ void ULyudEuropaSubsystem::UpdateAction(ACharacter& Hero, APlayerController& PC)
 			}
 		}
 	}
+	// the craft's own E (aboard it, or at its hatch) wins: one E does one thing
+	if (!Now.IsEmpty())
+	{
+		const ULyudSpaceflightSubsystem* Flight = ULyudSpaceflightSubsystem::Get(this);
+		if (Flight && (Flight->IsHeroAboard() || !Flight->CurrentAction().IsEmpty()))
+		{
+			Now.Reset();
+		}
+	}
 	Action = Now;
-	if (Action != ShownPrompt)
+	// (and again in the new language when the settings change it under the same prompt)
+	if (Action != ShownPrompt || (!Action.IsEmpty() && PromptLanguage != LyudText::Language()))
 	{
 		ShownPrompt = Action;
+		PromptLanguage = LyudText::Language();
 		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 		{
 			UI->SetPrompt(this, Action.IsEmpty() ? FText::GetEmpty() : LyudText::Get(TEXT("ui.europa.") + Action));
@@ -1618,6 +1665,16 @@ void ULyudEuropaSubsystem::TickClimb(ACharacter& Hero, float DeltaTime)
 	if (ClimbIndex >= Climb.Num())
 	{
 		EndClimb(Hero);
+	}
+}
+
+void ULyudEuropaSubsystem::StopClimb()
+{
+	ACharacter* Hero = Climb.Num() > 0 ? PlayerHero(GetWorld()) : nullptr;
+	if (Hero)
+	{
+		ClimbDone = nullptr;
+		EndClimb(*Hero);
 	}
 }
 

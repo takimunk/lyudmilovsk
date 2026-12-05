@@ -4,6 +4,7 @@
 #include "YardGames.h"
 #include "PeopleSim.h"
 #include "../City/CityKit.h"
+#include "Birds/BirdFlightSubsystem.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -533,6 +534,11 @@ FVector ULyudYardGames::CameraLocation() const
 FVector ULyudYardGames::HeroLocation(FVector* OutVel) const
 {
 	const APawn* P = UGameplayStatics::GetPlayerPawn(this, 0);
+	// flying as a bird the hero is not about: the bird is asked to join no game and kicks no ball (a game he was in goes on without him)
+	if (UBirdFlightSubsystem::IsBird(this))
+	{
+		P = nullptr;
+	}
 	if (OutVel)
 	{
 		*OutVel = P ? P->GetVelocity() : FVector::ZeroVector;
@@ -759,6 +765,9 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 		PromptByKey(nullptr);
 		return;
 	}
+	// under an open page or screen E joins no game and finds nobody
+	const ULyudInventoryUI* Screens = ULyudInventoryUI::Get(GetWorld());
+	const bool bScreen = Screens && Screens->IsOpen();
 	const int Gi = Model->HeroGame();
 	if (Gi < 0)
 	{
@@ -780,7 +789,7 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 			return;
 		}
 		PromptByKey(TEXT("yard.prompt.join"));
-		if (ANpcTalkDirector::UsePressed(PC) && Model->HeroJoin(Near))
+		if (!bScreen && ANpcTalkDirector::UsePressed(PC) && Model->HeroJoin(Near))
 		{
 			const LyudYard::FGame& G = Model->Games[(size_t)Near];
 			HeroGameUid = G.Uid;
@@ -831,7 +840,7 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 		bNear = bNear || (K.Role == LyudYard::ERole::Hider && (K.Pos - Model->HeroPos).Len() < 2.6f);
 	}
 	PromptByKey(bNear ? TEXT("yard.prompt.find") : nullptr);
-	if (bNear && ANpcTalkDirector::UsePressed(PC))
+	if (bNear && !bScreen && ANpcTalkDirector::UsePressed(PC))
 	{
 		const int Found = Model->HeroFind();
 		if (Found >= 0)

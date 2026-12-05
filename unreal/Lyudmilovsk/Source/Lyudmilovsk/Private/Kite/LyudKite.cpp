@@ -9,6 +9,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dev/LyudDev.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -22,6 +23,7 @@
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
 #include "LyudKiteHumSynth.h"
+#include "LyudSave.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NpcDialogue.h"
@@ -29,10 +31,12 @@
 #include "People/TownTalk.h"
 #include "Sea/LyudSea.h"
 #include "Sea/LyudSwim.h"
+#include "Transport/LyudTransport.h"
 #include "../Transport/LyudMeshKit.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #include "Weather/LyudWind.h"
+#include "World/LyudLadder.h"
 
 namespace
 {
@@ -744,6 +748,29 @@ bool ULyudKiteFlying::HasHand(const UObject* WorldContext)
 void ULyudKiteFlying::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
+	{
+		// his own kite lost in a tree belongs to the game it was lost in: after a load (that gave it back to the pocket) or a
+		// new game, getting it down must not put a second one in the pocket
+		auto DropOwnCaught = [this]()
+		{
+			for (int32 I = Caught.Num() - 1; I >= 0; --I)
+			{
+				if (Caught[I].Person < 0 && !Caught[I].Item.IsNone())
+				{
+					RemoveCaught(I, true);
+				}
+			}
+			// the kite in his hand comes back on its reel: a load near where he stood (no jump of 30 m for TickHero to see)
+			// with the same kite equipped kept the old game's flight up in the air
+			if (HeroKite.IsValid())
+			{
+				PutAway();
+			}
+		};
+		Saves->OnAfterLoad.AddWeakLambda(this, [DropOwnCaught](ULyudSaveGame*) { DropOwnCaught(); });
+		Saves->OnNewGame.AddWeakLambda(this, [DropOwnCaught]() { DropOwnCaught(); });
+	}
 }
 
 void ULyudKiteFlying::Deinitialize()
@@ -761,6 +788,12 @@ void ULyudKiteFlying::Deinitialize()
 	Tests.Reset();
 	Caught.Reset();
 	HeldLine = -1;
+	// the save subsystem outlives the world: its hooks to this one go with it
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
+	{
+		Saves->OnAfterLoad.RemoveAll(this);
+		Saves->OnNewGame.RemoveAll(this);
+	}
 	Super::Deinitialize();
 }
 
@@ -1212,6 +1245,7 @@ void ULyudKiteFlying::TakeOut(FName Item)
 	bStampBox = false;
 	bStampCalm = false;
 	bStampDragon = false;
+	bFlewSinceWound = false;
 	// the keys and the air at the next look
 	SayLeft = 0.f;
 	PromptIn = 0.f;
@@ -1320,7 +1354,12 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	const ULyudSwimComponent* Swim = H->FindComponentByClass<ULyudSwimComponent>();
-	if (Swim && Swim->IsSwimming())
+	const ULyudLadderClimber* Climber = H->FindComponentByClass<ULyudLadderClimber>();
+	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(World);
+	// ... and on a bicycle (both hands on the bars), up a ladder, or in a cable-car cabin (the line would run through its
+	// walls and the kite be dragged along the cable): wound in and away the same way
+	const bool bHandsTaken = H->IsOnBike() || H->IsLeadingBike() || (Climber && Climber->IsOnLadder()) || (Cable && Cable->IsSeated());
+	if ((Swim && Swim->IsSwimming()) || bHandsTaken)
 	{
 		// into the water with it: wound in at once and away (it would only drown)
 		Inv->Equip(FName());
@@ -1362,6 +1401,13 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 					L->SetVisibility(false);
 				}
 			}
+			// lit as the hands are (the sky sets the hero's channels only on going in or out: taken outdoors it missed the sun)
+			const FLightingChannels& Lit = H->GetMesh()->LightingChannels;
+			TInlineComponentArray<UPrimitiveComponent*> Prims(K);
+			for (UPrimitiveComponent* P : Prims)
+			{
+				P->SetLightingChannels(Lit.bChannel0, Lit.bChannel1, Lit.bChannel2);
+			}
 			K->SetActorHiddenInGame(false);
 			bAttached = true;
 		}
@@ -1386,6 +1432,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 	if (!Hero.Hand.IsZero() && FVector::DistSquared(NewHand, Hero.Hand) > FMath::Square(3000.f) && Sim.State != LyudKite::EState::Wound)
 	{
 		Sim.Line = 0.0;
+		bFlewSinceWound = false;    // not wound in by his hand: no landing
 	}
 	Hero.Hand = NewHand;
 	const UStaticMeshComponent* LeftHandle = K->GetLeftHandle();
@@ -1458,7 +1505,8 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 			{
 				Mode = 2;
 			}
-			else if (NearHelper >= 0 && !bRescuePrompt && ANpcTalkDirector::UsePressed(PC))
+			else if (NearHelper >= 0 && !bRescuePrompt && !(ULyudDoorSubsystem::Get(World) && ULyudDoorSubsystem::Get(World)->DoorInView())
+				&& ANpcTalkDirector::UsePressed(PC))
 			{
 				Mode = 4;
 			}
@@ -1648,6 +1696,13 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 		Lose(TEXT("ui.kite.sea"));
 		return;
 	}
+	if (Now == LyudKite::EState::Wound && Was != LyudKite::EState::Wound && bFlewSinceWound)
+	{
+		// wound in whole after a flight: "kite landed" for a kite of any kind (docs/kites.md; the lesson is flown on a
+		// diamond, which never does a stunt kite's landing trick)
+		bFlewSinceWound = false;
+		Event(TEXT("landed"));
+	}
 	if (Was == LyudKite::EState::Held && Now != LyudKite::EState::Held)
 	{
 		if (Helper >= 0 && Now == LyudKite::EState::Flying)
@@ -1706,12 +1761,17 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 		}
 		else if (Trick == LyudKite::ETrick::Landing)
 		{
+			bFlewSinceWound = false;
 			Event(TEXT("landed"));
 		}
 	}
 	if (LyudKite::IsUp(Sim))
 	{
 		UpFor += DeltaTime;
+		if (UpFor > 5.f)
+		{
+			bFlewSinceWound = true;
+		}
 		if (UpFor > 20.f && UpFor - DeltaTime <= 20.f)
 		{
 			Stamp(TEXT("first_flight"));
@@ -2409,6 +2469,12 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 						NearD = D;
 						Near = I;
 					}
+				}
+				// the line's end is not offered while E is another's: a door in view, or getting off the bicycle he rides or leads
+				const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
+				if (Near >= 0 && (H->IsOnBike() || H->IsLeadingBike() || (Doors && Doors->DoorInView())))
+				{
+					Near = -1;
 				}
 				if (Near >= 0)
 				{

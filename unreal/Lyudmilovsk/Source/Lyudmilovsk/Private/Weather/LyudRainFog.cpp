@@ -20,9 +20,13 @@
 #include "StaticMeshAttributes.h"
 #include "MeshDescription.h"
 #include "Plants/ProceduralGrass.h"
+#include "Railway/LyudRailway.h"
+#include "Railway/LyudTrain.h"
 #include "Sea/LyudSea.h"
 #include "Sky/LyudClouds.h"
 #include "Sky/LyudSky.h"
+#include "Transport/LyudCableway.h"
+#include "Transport/LyudTransport.h"
 #include "Weather/LyudWeather.h"
 #include "Weather/LyudWind.h"
 #include "Winter/LyudWinter.h"
@@ -489,6 +493,18 @@ void ALyudRainFx::UpdateRoofMap(const FVector& Camera)
 		Cursor = (Cursor + 1) % (N * N);
 		TraceCell(Cursor);
 	}
+	// the cells right round the camera every frame: a roof that moves with it (the cable car's cabin, a train) was
+	// traced where it no longer is, and the rain fell through it onto the seats
+	{
+		const int32 HX = FMath::FloorToInt(Camera.X / RoofCellSize) - Origin.X, HY = FMath::FloorToInt(Camera.Y / RoofCellSize) - Origin.Y;
+		for (int32 Y = FMath::Max(0, HY - 2); Y <= FMath::Min(N - 1, HY + 2); ++Y)
+		{
+			for (int32 X = FMath::Max(0, HX - 2); X <= FMath::Min(N - 1, HX + 2); ++X)
+			{
+				TraceCell(Y * N + X);
+			}
+		}
+	}
 
 	// open sky around the camera: the share of the nearby cells whose top is below the eye
 	int32 Open = 0, Seen = 0;
@@ -557,11 +573,40 @@ void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& C
 	const float SnowGround = ULyudWinterSubsystem::SnowOnGround(GetWorld(), 0.f);
 	const float Rate = Smoothed[0], Drizzle = Smoothed[1], Wet = Smoothed[2] * (1.f - SnowGround);
 	const float Light = SkyLuminance(W);
+	// the cable car's cabin and a train's cars keep no collision on their shells, so the roof traces miss them and the
+	// drops fell through onto the seats: inside one they go at once, and ease back in when he steps out (the snow's
+	// flakes do the same, ULyudWinterSubsystem). Smoothed[3]: how much he is aboard, 1 inside
+	// (M_WetGround wets anything above the traced top, so the floor and the benches took puddles and rings too)
+	bool bAboard = false;
+	if (bOn && (Rate > 0.02f || Wet > 0.02f))
+	{
+		if (const ULyudTransportSubsystem* Transport = ULyudTransportSubsystem::Get(this))
+		{
+			for (const ALyudCabin* Cabin : Transport->GetCabinActors())
+			{
+				if (Cabin && Cabin->Contains(Camera))
+				{
+					bAboard = true;
+					break;
+				}
+			}
+		}
+		if (const ULyudRailwaySubsystem* Railway = bAboard ? nullptr : ULyudRailwaySubsystem::Get(this))
+		{
+			for (int32 Ti = 0; Ti < Railway->NumTrains() && !bAboard; ++Ti)
+			{
+				const ALyudTrain* Train = Railway->GetTrain(Ti);
+				bAboard = Train && Train->IsInside(Camera);
+			}
+		}
+	}
+	Smoothed[3] = bAboard ? 1.f : Smoothed[3] - Smoothed[3] * K;
+	const float Outside = Smoothed[3] < 0.001f ? 1.f : 1.f - Smoothed[3];
 
-	const bool bDrops = bOn && Rate > 0.02f && OpenSky > 0.001f && DropMID && bRoofUploaded;
+	const bool bDrops = bOn && Rate > 0.02f && OpenSky > 0.001f && DropMID && bRoofUploaded && Outside > 0.001f;
 	Drops->SetVisibility(bDrops);
 	Splashes->SetVisibility(bDrops && SplashMID && Drizzle < 0.9f && SnowGround < 0.5f);
-	WetDecal->SetVisibility(bOn && Wet > 0.02f && WetMID && bRoofUploaded && OpenSky > 0.001f);
+	WetDecal->SetVisibility(bOn && Wet > 0.02f && WetMID && bRoofUploaded && OpenSky > 0.001f && Outside > 0.001f);
 
 	const FLinearColor RoofP(Origin.X * RoofCellSize, Origin.Y * RoofCellSize, RoofCellSize, RoofCells);
 	// hidden parts keep their old parameters: set again the frame they show (this same call), not every dry frame
@@ -577,11 +622,11 @@ void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& C
 		DropMID->SetVectorParameterValue(WindName, FLinearColor(W.Wind.X, W.Wind.Y, FMath::Lerp(0.022f, 0.012f, Drizzle), FMath::Lerp(0.16f, 0.06f, Drizzle)));
 		DropMID->SetVectorParameterValue(RoofPName, RoofP);
 		DropMID->SetScalarParameterValue(LightName, Light);
-		DropMID->SetScalarParameterValue(AlphaName, FMath::Lerp(0.8f, 0.4f, Drizzle) * Smooth(0.02f, 0.3f, Rate));
+		DropMID->SetScalarParameterValue(AlphaName, FMath::Lerp(0.8f, 0.4f, Drizzle) * Smooth(0.02f, 0.3f, Rate) * Outside);
 	}
 	if (SplashMID && Splashes->IsVisible())
 	{
-		const float Density = FMath::Clamp(FMath::Pow(Rate / 12.f, 0.7f), 0.f, 1.f) * (1.f - Drizzle);
+		const float Density = FMath::Clamp(FMath::Pow(Rate / 12.f, 0.7f), 0.f, 1.f) * (1.f - Drizzle) * Outside;
 		SplashMID->SetVectorParameterValue(BoxName, FLinearColor(SplashBox, Density, 0.45f, 0.7f));
 		SplashMID->SetVectorParameterValue(RoofPName, RoofP);
 		SplashMID->SetScalarParameterValue(LightName, Light);
@@ -589,7 +634,7 @@ void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& C
 	if (WetMID && WetDecal->IsVisible())
 	{
 		// puddles come after the ground is soaked; rings on them while it rains
-		WetMID->SetVectorParameterValue(WetName, FLinearColor(Wet, Smooth(0.45f, 0.95f, Wet), FMath::Clamp(Rate / 8.f, 0.f, 1.f) * (1.f - 0.7f * Drizzle), 0.f));
+		WetMID->SetVectorParameterValue(WetName, FLinearColor(Wet * Outside, Smooth(0.45f, 0.95f, Wet) * Outside, FMath::Clamp(Rate / 8.f, 0.f, 1.f) * (1.f - 0.7f * Drizzle) * Outside, 0.f));
 		WetMID->SetVectorParameterValue(RoofPName, RoofP);
 	}
 	// the sea draws its own rings (M_LyudSea reads Rain from the collection)

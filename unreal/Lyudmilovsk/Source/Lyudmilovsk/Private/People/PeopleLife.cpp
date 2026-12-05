@@ -130,6 +130,15 @@ namespace PeopleLifeLocal
 
 using namespace PeopleLifeLocal;
 
+/** The bodies' clip names, made once (ANpcBody::Drive asks for them every frame for every body). */
+namespace PeopleClip
+{
+	static const FName Walk(TEXT("Walk")), Run(TEXT("Run")), Push(TEXT("Push")), SitDown(TEXT("SitDown")), StandUp(TEXT("StandUp")),
+		LieDown(TEXT("LieDown")), GetUp(TEXT("GetUp")), Talk(TEXT("Talk")), Nod(TEXT("Nod")), FoldArms(TEXT("FoldArms")), Look(TEXT("Look")),
+		StandIdle(TEXT("StandIdle")), Stand(TEXT("Stand")), Sit(TEXT("Sit")), SitIdle(TEXT("SitIdle")), SitTalk(TEXT("SitTalk")),
+		Computer(TEXT("Computer")), Eat(TEXT("Eat")), Read(TEXT("Read")), Sleep(TEXT("Sleep"));
+}
+
 // --- the subsystem ------------------------------------------------------------------------------------
 
 UPeopleLifeSubsystem::UPeopleLifeSubsystem() = default;
@@ -179,6 +188,12 @@ void UPeopleLifeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 void UPeopleLifeSubsystem::Deinitialize()
 {
+	// the save subsystem outlives the level: the old world's hooks must not fire into the next one
+	if (ULyudSaveSubsystem* Save = ULyudSaveSubsystem::Get(this))
+	{
+		Save->OnAfterLoad.RemoveAll(this);
+		Save->OnBeforeSave.RemoveAll(this);
+	}
 	Stop();
 	Super::Deinitialize();
 }
@@ -475,13 +490,19 @@ void UPeopleLifeSubsystem::PresentTrainRider(int32 Id, const FVector& Cam, float
 			if (Body)
 			{
 				Body->SetActorHiddenInGame(false);
+				Body->SetManner(0, 0, 0.f, -1.f, false, nullptr, nullptr);      // no frozen manner prop on the train (Present)
 				Body->Drive(At, T.Rotator().Yaw, EPersonPose::Sit, 0, 0.f, ALyudTrain::SeatHeight, DeltaTime, true);
 			}
 			return;
 		}
 	}
 #endif
-	if (Body)
+	if (Body && Id < (int32)Sim->People.size() && Sim->People[Id].bTown)
+	{
+		// a townsperson's body back to the pool while the train is out of sight, not held hidden the whole ride
+		ReleaseBody(Id);
+	}
+	else if (Body)
 	{
 		Body->SetActorHiddenInGame(true);
 	}
@@ -937,6 +958,7 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 					ANpcBody* Pooled = Free->Pop(EAllowShrinking::No);
 					if (IsValid(Pooled))
 					{
+						Pooled->ForgetPose();
 						Bodies[Id] = Pooled;
 						return Pooled;
 					}
@@ -1090,6 +1112,12 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			float RideYaw = 0.f;
 			bool bSeated = false;
 			const bool bShowRider = Transport->RiderPose(P.Id, RideAt, RideYaw, bSeated) && FVector::Dist(RideAt, Cam) < Draw;
+			if (P.bTown && !bShowRider)
+			{
+				// a townsperson out of sight in the cabin: the body back to the pool, not held hidden the whole ride
+				ReleaseBody(P.Id);
+				continue;
+			}
 			ANpcBody* Body = bShowRider ? BodyFor(P.Id) : (P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr);
 			if (Body)
 			{
@@ -1097,6 +1125,8 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				Body->SetActorHiddenInGame(!bShowRider);
 				if (bShowRider)
 				{
+					// no manner while carried (none is told here): not the last one's prop and gesture frozen at its moment
+					Body->SetManner(0, 0, 0.f, -1.f, false, nullptr, nullptr);
 					Body->Drive(RideAt, RideYaw, bSeated ? EPersonPose::Sit : EPersonPose::Stand, 0, 0.f, bSeated ? 44.f : 0.f, DeltaTime,
 						bWasHidden || bSeated || LyudMotion::Smooth());      // (what carries them moves: no spring behind it)
 				}
@@ -1164,7 +1194,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			// on a seat or a bed the trace from above finds the seat itself (they were then lifted the seat's height
 			// again: sitting in the air over a bench): the ground is looked for a step in front of it and a step behind,
 			// the lower of the two
-			const bool bOnSeat = LyudMotion::Smooth() && Sl && P.State != LP::EState::Going && P.Pose != LP::EPose::Stand && P.Pose != LP::EPose::Walk
+			const bool bOnSeat = Sl && P.State != LP::EState::Going && P.Pose != LP::EPose::Stand && P.Pose != LP::EPose::Walk
 				&& P.Pose != LP::EPose::Talk && P.Pose != LP::EPose::Look;
 			if (!G.At.Equals(Loc, 0.5f) || G.Age > (bOnSeat ? 3.f : 0.25f))
 			{
@@ -1310,8 +1340,19 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 void UPeopleLifeSubsystem::DispatchEvents()
 {
 	LP::FWorld& S = *Sim;
-	const std::vector<LP::FEvent> Events = S.Events;
-	S.Events.clear();
+	// taken out of the life (not copied each frame); any a handler adds meanwhile stay for the next frame
+	std::vector<LP::FEvent> Events;
+	Events.swap(S.Events);
+	static const FName WaveName(TEXT("wave")), NodName(TEXT("nod")), WarmthName(TEXT("warmth"));
+	static const TArray<FName> PeopleEventFNames = []
+	{
+		TArray<FName> Names;
+		for (const TCHAR* N : PeopleEventNames)
+		{
+			Names.Add(FName(N));
+		}
+		return Names;
+	}();
 	for (const LP::FEvent& E : Events)
 	{
 		if (E.Kind == LP::EEvent::Ride && E.Person >= 0 && E.Person < (int)S.People.size() && S.People[E.Person].bTrain)
@@ -1324,14 +1365,20 @@ void UPeopleLifeSubsystem::DispatchEvents()
 		// thanks to whoever holds a door (only those drawn: ReactManner)
 		if (E.Kind == LP::EEvent::StreetNod)
 		{
-			ReactManner(E.Person, GetTrait(E.Person, TEXT("warmth")) > 0.6f ? FName(TEXT("wave")) : FName(TEXT("nod")), 2.2f);
-			ReactManner(E.Other, TEXT("nod"), 1.8f);
+			ReactManner(E.Person, GetTrait(E.Person, WarmthName) > 0.6f ? WaveName : NodName, 2.2f);
+			ReactManner(E.Other, NodName, 1.8f);
 		}
 		else if (E.Kind == LP::EEvent::DoorHold)
 		{
-			ReactManner(E.Other, TEXT("nod"), 1.8f);
+			ReactManner(E.Other, NodName, 1.8f);
 		}
-		OnPersonEvent.Broadcast(E.Person, FName(PeopleEventNames[(int)E.Kind]), E.Other);
+		OnPersonEvent.Broadcast(E.Person, PeopleEventFNames[(int)E.Kind], E.Other);
+	}
+	// the buffer goes back to the life to be filled again without a new allocation (unless handlers added events meanwhile)
+	if (Sim && &*Sim == &S && S.Events.empty())
+	{
+		Events.clear();
+		Events.swap(S.Events);
 	}
 }
 
@@ -2215,7 +2262,8 @@ void UPeopleLifeSubsystem::UpdateManners(float DeltaTime)
 		LP::FHeroNow Hero;
 		if (const APawn* Pawn = UGameplayStatics::GetPlayerPawn(World, 0))
 		{
-			Hero.bThere = !Pawn->IsHidden();
+			// (a bird the player flies is not the boy: nobody minds it as they mind him)
+			Hero.bThere = !Pawn->IsHidden() && Pawn->IsA<AHeroCharacter>();
 			FVector Feet = Pawn->GetActorLocation();
 			if (const ACharacter* Ch = Cast<ACharacter>(Pawn))
 			{
@@ -2379,12 +2427,13 @@ void UPeopleLifeSubsystem::NoteMet(int32 Id)
 	{
 		return;
 	}
-	const int32 Day = (int32)FMath::FloorToDouble(Sim->Time / 86400.0);
-	int32& Last = MetDay.FindOrAdd(Id, MIN_int32);
+	const int32 Day = Sim->DayIndex();      // the calendar's day (Time counts from the start date's 16:00, not from midnight)
+	const FString Key = UTF8_TO_TCHAR(Sim->People[Id].Key.c_str());
+	int32& Last = MetDay.FindOrAdd(Key, MIN_int32);
 	if (Last != Day)
 	{
 		Last = Day;
-		MetHero.FindOrAdd(UTF8_TO_TCHAR(Sim->People[Id].Key.c_str()))++;
+		MetHero.FindOrAdd(Key)++;
 	}
 }
 
@@ -2522,12 +2571,30 @@ void ANpcBody::LookAtNothing()
 	}
 }
 
+void ANpcBody::ForgetPose()
+{
+	// (a train rider snaps every frame, so Drive's bSnap can't say this: only a body handed on does)
+	Playing = NAME_None;
+	Role = NAME_None;
+	bPlaced = false;
+	bShownValid = false;
+	SkateLean = 0.f;
+	ChatterUntil = 0.f;
+	bPoseFresh = true;
+}
+
 bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 {
 	using LyudPeople::EManner;
 	const EManner M = Manner < (uint8)EManner::Num ? (EManner)Manner : EManner::None;
 	const bool bCan = M != EManner::None && Transit == 0 && Pose != EPersonPose::Hidden && Pose != EPersonPose::Sleep && Pose != EPersonPose::Computer
 		&& Pose != EPersonPose::Work && Pose != EPersonPose::Shovel && Pose != EPersonPose::Skate && Pose != EPersonPose::Walrus;
+	// the yacht school's hold their prop in the right hand (their clips are made so): always, not only once their own clip
+	// plays, or a left-handed one's prop jumps from hand to hand as they stop and set off, and the gesture works the other hand
+	if (M >= EManner::SailRig)
+	{
+		bMannerLeft = false;
+	}
 	FLyudGesturePose G;
 	if (bCan)
 	{
@@ -2543,15 +2610,12 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 	{
 		Anim->SetGesture(G);
 	}
-	// a clip of the manner's own: standing (a seated one on the chair); the yacht school's hold their prop in the right hand
+	// a clip of the manner's own: standing (a seated one on the chair)
 	const bool bClipPose = Pose == EPersonPose::Stand || Pose == EPersonPose::Look || (Pose == EPersonPose::Sit && LyudGesture::ClipSeated(M));
 	const FName Own = bCan && bClipPose ? LyudGesture::ClipFor(M) : NAME_None;
 	const bool bOwn = !Own.IsNone() && Clip(Own) != nullptr;
-	if (bOwn && M >= EManner::SailRig)
-	{
-		bMannerLeft = false;
-	}
-	PlaceMannerProp(bCan);
+	// (a body just handed on still has the last wearer's pose in its bones this frame: the prop waits for the new one)
+	PlaceMannerProp(bCan && !bPoseFresh);
 	if (bOwn)
 	{
 		Play(Own, true);
@@ -2585,7 +2649,8 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 	{
 		MannerStand->SetVisibility(bStand);
 	}
-	const bool bProp = bShow && MannerProp->GetStaticMesh() != nullptr && Mesh->GetBoneIndex(TEXT("hand_r")) != INDEX_NONE;
+	static const FName HandRName(TEXT("hand_r"));
+	const bool bProp = bShow && MannerProp->GetStaticMesh() != nullptr && Mesh->GetBoneIndex(HandRName) != INDEX_NONE;
 	if (MannerProp->IsVisible() != bProp)
 	{
 		MannerProp->SetVisibility(bProp);
@@ -2628,7 +2693,8 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 	{
 		Loc = (At[0] + At[1]) * 0.5;
 		const FVector Across = (At[0] - At[1]).GetSafeNormal(UE_SMALL_NUMBER, Q.GetAxisX());
-		FVector Face = Mesh->GetBoneLocation(TEXT("head")) + Up * 8.f - Loc;
+		static const FName HeadName(TEXT("head"));
+		FVector Face = Mesh->GetBoneLocation(HeadName) + Up * 8.f - Loc;
 		if ((LyudPeople::EProp)MannerPropKind == LyudPeople::EProp::Newspaper)
 		{
 			// a newspaper stands up before the eyes (only tipped back a little), not lying in the hands like a tray
@@ -2699,7 +2765,8 @@ void ANpcBody::PlacePusher(bool bShow)
 	{
 		return;
 	}
-	if (!bShow || Mesh->GetBoneIndex(TEXT("hand_l")) == INDEX_NONE)
+	static const FName HandLName(TEXT("hand_l")), HandRName(TEXT("hand_r"));
+	if (!bShow || Mesh->GetBoneIndex(HandLName) == INDEX_NONE)
 	{
 		PusherBlade->SetVisibility(false);
 		PusherPole->SetVisibility(false);
@@ -2721,7 +2788,7 @@ void ANpcBody::PlacePusher(bool bShow)
 		Tint(PusherBar, FLinearColor(0.32f, 0.2f, 0.1f));
 	}
 	// the cross bar between the hands, the pole from it down to the blade on the ground ~1.1 m ahead of the feet
-	const FVector L = Mesh->GetBoneLocation(TEXT("hand_l")), R = Mesh->GetBoneLocation(TEXT("hand_r"));
+	const FVector L = Mesh->GetBoneLocation(HandLName), R = Mesh->GetBoneLocation(HandRName);
 	const FVector Grip = (L + R) * 0.5;
 	const FVector Fwd = FRotator(0.f, Facing, 0.f).Vector();
 	const FVector Side = FVector::CrossProduct(FVector::UpVector, Fwd);
@@ -2857,10 +2924,10 @@ void ANpcBody::Play(FName Name, bool bLoop, float Rate, float BlendTime)
 				float Start = 0.f;
 				if (bLoop)
 				{
-					const bool bGait = Name == TEXT("Walk") || Name == TEXT("Run");
-					const bool bFromGait = Was == TEXT("Walk") || Was == TEXT("Run");
+					const bool bGait = Name == PeopleClip::Walk || Name == PeopleClip::Run;
+					const bool bFromGait = Was == PeopleClip::Walk || Was == PeopleClip::Run;
 					const float Phase = bGait && bFromGait && Was != Name
-						? Anim->CurrentClipPhase() + (Name == TEXT("Run") ? -0.156f : 0.156f)
+						? Anim->CurrentClipPhase() + (Name == PeopleClip::Run ? -0.156f : 0.156f)
 						: GetUniqueID() * 0.6180339f;
 					Start = FMath::Frac(Phase) * A->GetPlayLength();
 				}
@@ -2880,6 +2947,12 @@ void ANpcBody::Play(FName Name, bool bLoop, float Rate, float BlendTime)
 						const bool bStop = (Was == Quick[0] || Was == Quick[1]) && Name != Quick[0] && Name != Quick[1];
 						BlendTime = bStop ? 0.4f : (bQuick ? 0.3f : 0.7f);
 					}
+				}
+				if (bPoseFresh)
+				{
+					// a body just handed to somebody new: their clip at once, not a blend out of the last wearer's
+					BlendTime = 0.f;
+					bPoseFresh = false;
 				}
 				Anim->PlayClip(A, bLoop, Rate, BlendTime, Start);
 			}
@@ -2929,13 +3002,15 @@ void ANpcBody::PlayVaried(FName InRole, std::initializer_list<FName> Variants, f
 void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int32 Transit, float Speed, float SeatHeight, float DeltaTime, bool bSnap)
 {
 	const bool bSmooth = LyudMotion::Smooth();
+	// ForgetPose's first frame is over once a Drive has placed the body (at a computer no clip is started to take it)
+	bPoseFresh &= !bPlaced;
 	FVector Location = InLocation;
 	// the seat clips stand 30 cm in front of the seat's point (SitDown's first frame, StandUp's last; life_anims.py), which
 	// is where the life has them arrive and leave from (a slot's approach)
 	const float LeadCm = 30.f * BodyScale;
 	// the life has them at the seat while the body is still finishing its last step up to it: the step is finished first
 	// (the sit-down clip then starts a moment late and is cut that much short at its seated end)
-	if (bSmooth && Transit == 1 && !bSnap && bPlaced && bShownValid && (Playing == TEXT("Walk") || Playing == TEXT("Run")))
+	if (bSmooth && Transit == 1 && !bSnap && bPlaced && bShownValid && (Playing == PeopleClip::Walk || Playing == PeopleClip::Run))
 	{
 		const FVector Front = Location + FRotator(0.f, Yaw, 0.f).Vector() * LeadCm;
 		if (FVector::DistSquared2D(ShownPos, Front) > FMath::Square(9.f * BodyScale) && FVector::DistSquared2D(ShownPos, Front) < 150.0 * 150.0)
@@ -3098,14 +3173,14 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		Anim->SetOnFeet(Transit == 0 && (Pose == EPersonPose::Walk || Pose == EPersonPose::Stand || Pose == EPersonPose::Look
 			|| Pose == EPersonPose::Talk || Pose == EPersonPose::Shovel || Pose == EPersonPose::Skate));
 	}
-	PlacePusher(Transit == 0 && Pose == EPersonPose::Shovel && Clip(TEXT("Push")) != nullptr);
+	PlacePusher(Transit == 0 && Pose == EPersonPose::Shovel && Clip(PeopleClip::Push) != nullptr);
 	const bool bMannerClip = DriveManner(Pose, Transit, Speed);
 	switch (Transit)
 	{
-	case 1: Play(TEXT("SitDown"), false); return;
-	case 2: Play(TEXT("StandUp"), false); return;
-	case 3: Play(TEXT("LieDown"), false); return;
-	case 4: Play(TEXT("GetUp"), false); return;
+	case 1: Play(PeopleClip::SitDown, false); return;
+	case 2: Play(PeopleClip::StandUp, false); return;
+	case 3: Play(PeopleClip::LieDown, false); return;
+	case 4: Play(PeopleClip::GetUp, false); return;
 	default: break;
 	}
 	ULyudBodyAnimInstance* Legs = bSmooth ? Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()) : nullptr;
@@ -3139,11 +3214,11 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		if (SharedWalk < 0)
 		{
 			// decided once the clip is there (it may come with the body's prefetch a little later)
-			if (const UAnimSequence* W = Clip(TEXT("Walk"))) SharedWalk = W->GetName().StartsWith(TEXT("A_Human")) ? 1 : 0;
+			if (const UAnimSequence* W = Clip(PeopleClip::Walk)) SharedWalk = W->GetName().StartsWith(TEXT("A_Human")) ? 1 : 0;
 		}
 		const bool bShared = SharedWalk == 1;
 		// a run (UAL Jog_Fwd_Loop, ~2.6 m/s at rate 1) from ~1.9 m/s, back to the walk under ~1.6 (a body's size scales both)
-		const bool bRun = Clip(TEXT("Run")) && GaitSpeed > (Playing == TEXT("Run") ? 160.f : 190.f) * S;
+		const bool bRun = Clip(PeopleClip::Run) && GaitSpeed > (Playing == PeopleClip::Run ? 160.f : 190.f) * S;
 		if (bSmooth)
 		{
 			// the speed is the steps' length times their rate: quicker, a person does both in about equal parts (never
@@ -3155,7 +3230,7 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 			float Rate = FMath::Clamp(FMath::Sqrt(FMath::Max(Ratio, 0.f)), bRun ? 0.85f : 0.8f, bRun ? 1.25f : 1.3f);
 			const float Stride = FMath::Clamp(Ratio / Rate, 0.4f, 1.3f);
 			Rate = FMath::Clamp(Ratio / Stride, 0.3f, 2.2f);
-			Play(bRun ? TEXT("Run") : TEXT("Walk"), true, Rate);
+			Play(bRun ? PeopleClip::Run : PeopleClip::Walk, true, Rate);
 			if (Legs)
 			{
 				Legs->SetStride(Stride);
@@ -3163,35 +3238,35 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		}
 		else if (bRun)
 		{
-			Play(TEXT("Run"), true, FMath::Clamp(Speed / (260.f * S), 0.6f, 1.6f));
+			Play(PeopleClip::Run, true, FMath::Clamp(Speed / (260.f * S), 0.6f, 1.6f));
 		}
 		else
 		{
-			Play(TEXT("Walk"), true, FMath::Clamp(Speed / (bShared ? 93.f * S : 75.f), 0.3f, 2.5f));
+			Play(PeopleClip::Walk, true, FMath::Clamp(Speed / (bShared ? 93.f * S : 75.f), 0.3f, 2.5f));
 		}
 		break;
 	}
-	case EPersonPose::Talk: PlayVaried(TEXT("Talk"), { TEXT("Talk"), TEXT("Talk"), TEXT("Nod"), TEXT("Talk"), TEXT("FoldArms") }); break;
-	case EPersonPose::Look: PlayVaried(TEXT("Look"), { TEXT("StandIdle"), TEXT("StandIdle"), TEXT("FoldArms") }, 0.8f); break;
-	case EPersonPose::Sit: PlayVaried(TEXT("Sit"), { TEXT("SitIdle"), TEXT("SitIdle"), TEXT("SitTalk") }); break;
+	case EPersonPose::Talk: PlayVaried(PeopleClip::Talk, { PeopleClip::Talk, PeopleClip::Talk, PeopleClip::Nod, PeopleClip::Talk, PeopleClip::FoldArms }); break;
+	case EPersonPose::Look: PlayVaried(PeopleClip::Look, { PeopleClip::StandIdle, PeopleClip::StandIdle, PeopleClip::FoldArms }, 0.8f); break;
+	case EPersonPose::Sit: PlayVaried(PeopleClip::Sit, { PeopleClip::SitIdle, PeopleClip::SitIdle, PeopleClip::SitTalk }); break;
 	case EPersonPose::Computer:
 		if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 		{
 			Anim->SetComputer(ComputerStyle);
-			Playing = TEXT("Computer");
+			Playing = PeopleClip::Computer;
 			break;
 		}
-		Play(TEXT("Computer"), true);
+		Play(PeopleClip::Computer, true);
 		break;
 	case EPersonPose::Shovel:
 		// pushing the scraper (UAL Push_Loop's legs, blender/humans/push_clip.py's arms): 0.36 m/s at rate 1
-		if (Clip(TEXT("Push")))
+		if (Clip(PeopleClip::Push))
 		{
-			Play(TEXT("Push"), true, FMath::Clamp(Speed / (36.f * S), 0.5f, 1.6f));
+			Play(PeopleClip::Push, true, FMath::Clamp(Speed / (36.f * S), 0.5f, 1.6f));
 		}
 		else
 		{
-			Play(TEXT("Walk"), true, 0.4f);
+			Play(PeopleClip::Walk, true, 0.4f);
 		}
 		break;
 	case EPersonPose::Skate:
@@ -3202,32 +3277,32 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		{
 			if (SharedWalk < 0)
 			{
-				if (const UAnimSequence* W = Clip(TEXT("Walk"))) SharedWalk = W->GetName().StartsWith(TEXT("A_Human")) ? 1 : 0;
+				if (const UAnimSequence* W = Clip(PeopleClip::Walk)) SharedWalk = W->GetName().StartsWith(TEXT("A_Human")) ? 1 : 0;
 			}
-			Play(TEXT("Walk"), true, FMath::Clamp(Speed / ((SharedWalk == 1 ? 93.f * S : 75.f) * 3.f), 0.3f, 1.6f));
+			Play(PeopleClip::Walk, true, FMath::Clamp(Speed / ((SharedWalk == 1 ? 93.f * S : 75.f) * 3.f), 0.3f, 1.6f));
 		}
 		else
 		{
-			PlayVaried(TEXT("Stand"), { TEXT("StandIdle"), TEXT("StandIdle"), TEXT("FoldArms") });
+			PlayVaried(PeopleClip::Stand, { PeopleClip::StandIdle, PeopleClip::StandIdle, PeopleClip::FoldArms });
 		}
 		break;
 	case EPersonPose::Walrus:
 		// in the water to the shoulders (Location lowered above): the idle, standing still
-		Play(TEXT("StandIdle"), true);
+		Play(PeopleClip::StandIdle, true);
 		break;
-	case EPersonPose::Eat: Play(TEXT("Eat"), true); break;
-	case EPersonPose::Read: Play(TEXT("Read"), true); break;
-	case EPersonPose::Sleep: Play(TEXT("Sleep"), true); break;
+	case EPersonPose::Eat: Play(PeopleClip::Eat, true); break;
+	case EPersonPose::Read: Play(PeopleClip::Read, true); break;
+	case EPersonPose::Sleep: Play(PeopleClip::Sleep, true); break;
 	case EPersonPose::Work:
 		if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 		{
 			Anim->SetComputer(WorkStyle);
-			Playing = TEXT("Computer");
+			Playing = PeopleClip::Computer;
 			break;
 		}
-		Play(TEXT("Computer"), true);
+		Play(PeopleClip::Computer, true);
 		break;
-	default: PlayVaried(TEXT("Stand"), { TEXT("StandIdle"), TEXT("StandIdle"), TEXT("FoldArms") }); break;
+	default: PlayVaried(PeopleClip::Stand, { PeopleClip::StandIdle, PeopleClip::StandIdle, PeopleClip::FoldArms }); break;
 	}
 }
 

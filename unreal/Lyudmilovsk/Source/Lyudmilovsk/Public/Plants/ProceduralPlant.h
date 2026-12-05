@@ -141,6 +141,8 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 private:
+	// a forest hands its live plant the fruit picked from it before (PickedFruit) and takes it back when it goes
+	friend class AProceduralForest;
 	const FPlantSpecies& GetSpecies() const;
 	bool IsHerb() const;
 	/** The pot it stands in now (None: in the ground) and its diameter, cm. */

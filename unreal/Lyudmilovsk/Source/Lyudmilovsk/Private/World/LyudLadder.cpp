@@ -3,6 +3,7 @@
 #include "NpcDialogue.h"
 #include "Audio/LyudSoundscape.h"
 #include "Components/CapsuleComponent.h"
+#include "Doors/LyudDoor.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -567,7 +568,9 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 	ULyudLadderClimber* Climber = ULyudLadderClimber::Get(Hero, false);
 	if (Climber && Climber->IsPlayerClimbing())
 	{
-		if (PC->WasInputKeyJustPressed(EKeys::SpaceBar))
+		// (not under an open screen: Space there belongs to the screen)
+		const ULyudInventoryUI* ClimbUI = ULyudInventoryUI::Get(this);
+		if (PC->WasInputKeyJustPressed(EKeys::SpaceBar) && !(ClimbUI && ClimbUI->IsOpen()))
 		{
 			Climber->LetGo();
 		}
@@ -613,6 +616,14 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 			Best = L;
 		}
 	}
+	// a door in view takes E: the ladder steps aside (its prompt and its grab)
+	if (Best)
+	{
+		if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this); Doors && Doors->DoorInView())
+		{
+			Best = nullptr;
+		}
+	}
 	const bool bShow = Best != nullptr;
 	if (bShow != bPrompt)
 	{
@@ -622,7 +633,9 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 			UI->SetPrompt(this, bShow ? LyudText::Get(TEXT("ui.ladder.climb")) : FText::GetEmpty());
 		}
 	}
-	if (Best && ANpcTalkDirector::UsePressed(PC))
+	// not while a trade or game screen is up (E there belongs to the screen), as the doors
+	const ULyudInventoryUI* OpenUI = ULyudInventoryUI::Get(this);
+	if (Best && ANpcTalkDirector::UsePressed(PC) && !(OpenUI && OpenUI->IsOpen()))
 	{
 		ULyudLadderClimber::Get(Hero)->GrabByPlayer(Best);
 	}

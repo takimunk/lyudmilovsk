@@ -57,6 +57,9 @@ namespace LyudSailKit
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
 		C->SetCanEverAffectNavigation(false);
+		// outdoors: the sun and the moon light channel 1 only (ALyudSky); channel 0 keeps the default lights. A boat laid up
+		// in the hall is put back on channel 0 alone by the fleet (LyudSailingFleet: LightIndoors)
+		C->SetLightingChannels(true, true, C->LightingChannels.bChannel2);
 	}
 
 	// ---------------------------------------------------------------- assets, loaded once and rooted

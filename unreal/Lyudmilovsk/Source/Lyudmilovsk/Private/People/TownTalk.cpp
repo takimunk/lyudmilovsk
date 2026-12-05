@@ -407,12 +407,14 @@ void ULyudTownTalkSubsystem::OnLifeEvent(int32 PersonId, FName Event, int32 Othe
 {
 	// two of them greet in passing, a door is held (docs/town_life.md "The days"): a word from the one who greets now and
 	// then, when they are drawn near the player
-	if (bStarted && (Event == TEXT("StreetNod") || Event == TEXT("DoorHold")))
+	static const FName StreetNodName(TEXT("StreetNod")), DoorHoldName(TEXT("DoorHold")), DoorHoldMoment(TEXT("door_hold")),
+		StreetNodMoment(TEXT("street_nod")), ThunderName(TEXT("thunder"));
+	if (bStarted && (Event == StreetNodName || Event == DoorHoldName))
 	{
 		if (Clock >= NextStreetAt && !Busy(PersonId))
 		{
 			AActor* Greeter = ActorOf(PersonId);
-			if (Greeter && SayMoment(Greeter, Event == TEXT("DoorHold") ? FName(TEXT("door_hold")) : FName(TEXT("street_nod")), PersonId, NAME_None))
+			if (Greeter && SayMoment(Greeter, Event == DoorHoldName ? DoorHoldMoment : StreetNodMoment, PersonId, NAME_None))
 			{
 				NextStreetAt = Clock + 20.f;
 			}
@@ -420,7 +422,7 @@ void ULyudTownTalkSubsystem::OnLifeEvent(int32 PersonId, FName Event, int32 Othe
 		return;
 	}
 	// somebody noticed the player: a word about it now and then (never a chorus)
-	if (!bStarted || Clock < NextNoticeAt || !(Event.ToString().StartsWith(TEXT("hero_")) || Event == TEXT("thunder")) || Busy(PersonId))
+	if (!bStarted || Clock < NextNoticeAt || !(Event.ToString().StartsWith(TEXT("hero_")) || Event == ThunderName) || Busy(PersonId))
 	{
 		return;
 	}
@@ -958,7 +960,8 @@ void ULyudTownTalkSubsystem::Scan()
 		}
 		LyudBarks::FillWho(*S, P, State->Who);
 		TownTalkLocal::FillManner(Life, Id, State->Who);
-		State->Who.bHeroNear = FVector::Dist(At, HeroAt) < 1000.0;
+		// (a bird the player flies is not the boy: no word about him, nor coming to know him, by its place)
+		State->Who.bHeroNear = Hero->IsA<AHeroCharacter>() && FVector::Dist(At, HeroAt) < 1000.0;
 		if (State->Who.bHeroNear)
 		{
 			TownTalkLocal::FillHeard(this, Id, State->Who);     // a word about him only within earshot
@@ -972,7 +975,7 @@ void ULyudTownTalkSubsystem::Scan()
 		{
 			CountSaid(SetIx);
 			// a line of theirs he heard close by: they come to know him a little (docs/friends.md)
-			if (FVector::Dist(At, HeroAt) < 600.0)
+			if (State->Who.bHeroNear && FVector::Dist(At, HeroAt) < 600.0)
 			{
 				if (ULyudFriends* F = ULyudFriends::Get(this))
 				{
@@ -1030,8 +1033,10 @@ bool ULyudTownTalkSubsystem::StartExchange(const FVector& Cam, const FVector& Lo
 			}
 			LyudBarks::FillWho(*S, A, State->Who);
 			LyudBarks::FillWho(*S, B, State->Other);
-			State->Who.bHeroNear = FVector::Dist(AtA, HeroAt) < 1000.0;
-			State->Other.bHeroNear = FVector::Dist(TownTalkLocal::PersonAt(B), HeroAt) < 1000.0;
+			// (only the boy himself is talked about within earshot, never a bird the player flies)
+			const bool bBoy = Hero->IsA<AHeroCharacter>();
+			State->Who.bHeroNear = bBoy && FVector::Dist(AtA, HeroAt) < 1000.0;
+			State->Other.bHeroNear = bBoy && FVector::Dist(TownTalkLocal::PersonAt(B), HeroAt) < 1000.0;
 			// two of them talking about the player within his earshot (docs/town_rumours.md)
 			if (State->Who.bHeroNear || State->Other.bHeroNear)
 			{

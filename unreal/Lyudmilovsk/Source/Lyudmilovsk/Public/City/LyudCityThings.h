@@ -381,6 +381,8 @@ private:
 	void Run(int32 Thing, bool bFromConsole, bool bFromSeat = false);
 	void ShowPage(const FText& Title, const FText& Body, bool bMore);
 	void ClosePage();
+	/** Holds the screen (ULyudInventoryUI::SetExternalScreen) while a page, a show, a game, a book, a talk or a chooser of ours is up. */
+	void SyncScreenHold();
 	void Refuse(const FText& Why);
 	bool Sit(int32 Thing, AHeroCharacter* Hero, bool bLie);
 	/** Game minutes pass: a few (the people's life steps through them) over the next frames, more at once (it resettles). */
@@ -594,6 +596,8 @@ private:
 	bool bShowSeated = false;
 	// a session's show waiting for the cinema's newsreel (ReleaseHeldShow)
 	bool bShowHeld = false;
+	// SyncScreenHold: ours is the external screen
+	bool bScreenHeld = false;
 	int32 HeldThing = -1;
 	FText HeldTitle;
 	FText HeldLine;
@@ -659,6 +663,9 @@ private:
 	FString SleepLine;
 	FText SleepTitle;
 	bool bSleeping = false;
+	/** A paid bed's act and the roubles it took (Run), given back with its day's use when the chooser is left without sleep. */
+	int32 SleepPaidAct = -1;
+	int32 SleepPaid = 0;
 
 	/** The reading view (made once, collapsed while no text is open): the text (-1 none), its thing (-1: the console), the
 	 *  pages now (line keys), the page shown, where the hero stood, the frame it opened (its own E must not turn it), the plot it

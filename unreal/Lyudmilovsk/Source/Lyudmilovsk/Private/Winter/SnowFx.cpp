@@ -106,7 +106,9 @@ void ALyudSnowFx::Drive(const FVector& Camera, float Density, const FVector& Win
 		return;
 	}
 	SetActorLocation(Camera);
-	MID->SetVectorParameterValue(TEXT("Box"), FLinearColor(BoxCm, BoxCm, BoxHeightCm, Shown));
-	MID->SetVectorParameterValue(TEXT("Wind"), FLinearColor(float(Wind.X), float(Wind.Y), 0.f, 0.f));
-	MID->SetVectorParameterValue(TEXT("Style"), ShownStyle);
+	// every frame: the names made once, not looked up in the name table three times a frame
+	static const FName BoxName(TEXT("Box")), WindName(TEXT("Wind")), StyleName(TEXT("Style"));
+	MID->SetVectorParameterValue(BoxName, FLinearColor(BoxCm, BoxCm, BoxHeightCm, Shown));
+	MID->SetVectorParameterValue(WindName, FLinearColor(float(Wind.X), float(Wind.Y), 0.f, 0.f));
+	MID->SetVectorParameterValue(StyleName, ShownStyle);
 }

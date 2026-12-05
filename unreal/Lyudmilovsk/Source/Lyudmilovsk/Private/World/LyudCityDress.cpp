@@ -91,7 +91,7 @@ namespace
 	}
 
 	/** The game's moment as the city things read it (LyudCityThings.cpp When): the date, the clock, the holidays, the weather. */
-	LyudCity::FWhen Moment(const UWorld* World)
+	LyudCity::FWhen Moment(const UWorld* World, int32 PrevWeather)
 	{
 		const FDateTime Now = UGameCalendar::NowIn(World);
 		const UGameCalendar* Cal = World ? World->GetSubsystem<UGameCalendar>() : nullptr;
@@ -114,6 +114,17 @@ namespace
 		{
 			const FLyudSkyWeather Sky = Wx->GetSky();
 			W.Weather = LyudCity::WeatherBits(Sky.Cloud, Sky.Rain, Sky.Snow, Sky.Fog, Sky.TempC, Sky.Wet);
+			if (PrevWeather >= 0)
+			{
+				// a little margin round every threshold: a word whose value hovers on its edge keeps what it was, so the
+				// sets do not swap back and forth every check
+				const uint8_t Up = LyudCity::WeatherBits(Sky.Cloud + 0.03f, Sky.Rain + 0.03f, Sky.Snow + 0.05f, Sky.Fog + 0.03f,
+					Sky.TempC + 0.5f, Sky.Wet + 0.03f);
+				const uint8_t Down = LyudCity::WeatherBits(Sky.Cloud - 0.03f, FMath::Max(0.f, Sky.Rain - 0.03f), Sky.Snow - 0.05f,
+					Sky.Fog - 0.03f, Sky.TempC - 0.5f, Sky.Wet - 0.03f);
+				const uint8_t Unsure = (uint8_t)(Up ^ Down);
+				W.Weather = (uint8_t)((W.Weather & ~Unsure) | ((uint8_t)PrevWeather & Unsure));
+			}
 		}
 		return W;
 	}
@@ -308,7 +319,19 @@ void ULyudCityDress::OnLifeEvent(int32 PersonId, FName Event, int32 Other)
 		return;
 	}
 	const LyudPeople::FPerson& P = S->People[PersonId];
-	auto ActName = [S](int32 A) { return A >= 0 && A < (int32)S->Activities.size() ? FName(UTF8_TO_TCHAR(S->Activities[A].Id.c_str())) : NAME_None; };
+	// the activities' names made once per life (not an FName from UTF-8 at every arrival and leaving)
+	static const LyudPeople::FWorld* NamesOf = nullptr;
+	static TArray<FName> ActNames;
+	if (NamesOf != S || ActNames.Num() != (int32)S->Activities.size())
+	{
+		NamesOf = S;
+		ActNames.Reset((int32)S->Activities.size());
+		for (const auto& Ac : S->Activities)
+		{
+			ActNames.Add(FName(UTF8_TO_TCHAR(Ac.Id.c_str())));
+		}
+	}
+	auto ActName = [](int32 A) { return ActNames.IsValidIndex(A) ? ActNames[A] : NAME_None; };
 	if (Event == NArrive)
 	{
 		// where they are now, for when they leave (by then the life may have moved them on within the same step)
@@ -403,7 +426,8 @@ void ULyudCityDress::Tick(float DeltaTime)
 		PruneListens();
 	}
 	const int32 Mode = FMath::Clamp(CVarCityDress.GetValueOnGameThread(), 0, 2);
-	const LyudCity::FWhen W = Moment(GetWorld());
+	const LyudCity::FWhen W = Moment(GetWorld(), LastWeather);
+	LastWeather = W.Weather;
 	const uint64 Key = KeyOf(W, Mode);
 	if (Key == LastKey && !bDirty)
 	{

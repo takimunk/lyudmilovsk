@@ -24,7 +24,11 @@ const FTreeBaked* UTreeBakeCache::Request(FName Species, uint32 Seed, float Age,
 {
 	const FTreeBakeKey Key{ Species, Seed, FMath::RoundToInt(Age * 10.f), FMath::Clamp(FirstLod, 0, 3) };
 	FTreeBaked* Have = Baked.Find(Key);
-	const bool bStale = Have && FMath::Abs(Day - Have->Day) > RebakeDays;
+	// days apart round the year: day 365 and day 2 are three days apart, not 363 (every kind of the world was rebaked at
+	// once, as urgent, at each new year)
+	const float Apart = Have ? FMath::Abs(Day - Have->Day) : 0.f;
+	const float DaysApart = FMath::Min(Apart, FMath::Max(0.f, 365.f - Apart));
+	const bool bStale = Have && DaysApart > RebakeDays;
 	if ((!Have || bStale) && !Queued.Contains(Key))
 	{
 		const FPlantSpecies* S = PlantSpeciesLibrary::Find(Species);
@@ -35,7 +39,7 @@ const FTreeBaked* UTreeBakeCache::Request(FName Species, uint32 Seed, float Age,
 		Job->Day = Day;
 		Job->Species = *S;
 		Job->bRebake = bStale;
-		Job->bUrgent = bStale && FMath::Abs(Day - Have->Day) > UrgentDays;
+		Job->bUrgent = bStale && DaysApart > UrgentDays;
 		Queued.Add(Key);
 		if (!LodsOf.Contains(Key)) LodsOf.Add(Key, LodDistances);
 		if (Job->bUrgent)

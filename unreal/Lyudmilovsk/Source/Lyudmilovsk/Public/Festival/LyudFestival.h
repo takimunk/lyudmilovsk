@@ -124,6 +124,12 @@ public:
 	UPROPERTY(SaveGame) TArray<FString> FiredTriggers;
 	/** Saved: the days whose "today" note was shown (YYYY-MM-DD|id), so a reload doesn't repeat it. */
 	UPROPERTY(SaveGame) TArray<FString> Announced;
+	/** Saved: the hero's festival day (YYYY-MM-DD) with his Tanabata wish tied and lanterns let go that night, so a reload gives neither again. */
+	UPROPERTY(SaveGame) FString SavedHeroDay;
+	UPROPERTY(SaveGame) bool bSavedWished = false;
+	UPROPERTY(SaveGame) int32 SavedLanterns = 0;
+	/** Saved: today's hero events already sent ("day|event|target": the quest's start, visits, shows watched), so a reload doesn't send them again. */
+	UPROPERTY(SaveGame) TArray<FString> SavedHeroEvents;
 
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
@@ -203,6 +209,8 @@ private:
 	/** Festivals whose quest was told to start today (the "festival" event, sent once when its day begins). */
 	TSet<FName> QuestStarted;
 	int32 PromptKind = 0;
+	/** The language the shown prompt was built in (a switch rebuilds it). */
+	FString PromptLanguage;
 	TWeakObjectPtr<class ANpcTalkDirector> TalkDirector;
 	bool HeroWished = false;
 	int32 HeroLanternsTonight = 0;

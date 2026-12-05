@@ -19,6 +19,9 @@
 #include "Plants/TreeBakeCache.h"
 #include "Engine/Texture2D.h"
 #include "HAL/IConsoleManager.h"
+#include "LyudSave.h"
+#include "Serialization/MemoryReader.h"
+#include "Serialization/MemoryWriter.h"
 #include "UObject/ConstructorHelpers.h"
 
 static TAutoConsoleVariable<float> CVarForestLiveMaxSpeed(TEXT("lyud.Forest.LiveMaxSpeed"), -2.f,
@@ -257,7 +260,7 @@ void AProceduralForest::Scatter()
 				FHitResult Hit;
 				if (!World->LineTraceSingleByChannel(Hit, P + FVector(0, 0, TraceUp), P - FVector(0, 0, TraceDown), ECC_Visibility, Q)) continue;
 				if (Hit.ImpactNormal.Z < MinSlopeNormalZ) continue;
-				if (Hit.GetActor() && !BareGroundTag.IsNone() && Hit.GetActor()->ActorHasTag(BareGroundTag)) continue;
+				if (Hit.GetActor() && ((!BareGroundTag.IsNone() && Hit.GetActor()->ActorHasTag(BareGroundTag)) || Hit.GetActor()->ActorHasTag(TEXT("Roof")))) continue;
 				P = Hit.ImpactPoint;
 			}
 			if (P.Z < MinWorldZ || P.Z > MaxWorldZ) continue;
@@ -306,10 +309,55 @@ void AProceduralForest::BeginPlay()
 {
 	Super::BeginPlay();
 	if (Trees.IsEmpty()) Rebuild();
+	// fruit picked from its trees goes with the save (its live plants are not saved): it must not lie there again after a load
+	ULyudSaveSubsystem* Saves = GetWorld() && GetWorld()->IsGameWorld() ? ULyudSaveSubsystem::Get(this) : nullptr;
+	if (!Saves) return;
+	Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+	{
+		if (!Save) return;
+		TMap<int32, TArray<int32>> PickedByTree;
+		for (int32 I = 0; I < Trees.Num(); I++)
+		{
+			const FTree& T = Trees[I];
+			const TArray<int32>& Picked = T.Live.IsValid() ? T.Live->PickedFruit : T.Picked;
+			if (!Picked.IsEmpty()) PickedByTree.Add(I, Picked);
+		}
+		FLyudSaveRecord& Record = Save->Records.FindOrAdd(FName(*(TEXT("ForestFruit.") + GetFName().ToString())));
+		Record.Data.Reset();
+		FMemoryWriter Writer(Record.Data, true);
+		Writer << PickedByTree;
+	});
+	Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+	{
+		const FLyudSaveRecord* Record = Save ? Save->Records.Find(FName(*(TEXT("ForestFruit.") + GetFName().ToString()))) : nullptr;
+		if (!Record) return;
+		TMap<int32, TArray<int32>> PickedByTree;
+		FMemoryReader Reader(Record->Data, true);
+		Reader << PickedByTree;
+		if (Reader.IsError()) return;
+		for (const TPair<int32, TArray<int32>>& Pair : PickedByTree)
+		{
+			if (!Trees.IsValidIndex(Pair.Key)) continue;
+			FTree& T = Trees[Pair.Key];
+			T.Picked = Pair.Value;
+			if (AProceduralPlant* P = T.Live.Get())
+			{
+				// already swapped in before the load came through: lay its ground out again without the picked ones
+				P->PickedFruit = T.Picked;
+				ILyudSaveable::Execute_OnGameLoaded(P);
+			}
+		}
+	});
 }
 
 void AProceduralForest::EndPlay(const EEndPlayReason::Type Reason)
 {
+	// the save subsystem outlives the level: its hooks to this forest go with it
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		Saves->OnBeforeSave.RemoveAll(this);
+		Saves->OnAfterLoad.RemoveAll(this);
+	}
 	Clear();
 	Super::EndPlay(Reason);
 }
@@ -386,6 +434,8 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 		{
 			if (D2 > Far2 || Above > LiveMaxHeight * 1.5)
 			{
+				// what was picked from it stays picked when the plant is swapped in again (it lay back on the ground before)
+				T.Picked = P->PickedFruit;
 				P->Destroy();
 				T.Live.Reset();
 				LiveCount--;
@@ -414,6 +464,7 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 		for (int32 K = 0; K < LiveTrees.Num() && LiveCount > MaxNow; K++)
 		{
 			FTree& T = Trees[LiveTrees[K].Value];
+			T.Picked = T.Live->PickedFruit;
 			T.Live->Destroy();
 			T.Live.Reset();
 			LiveCount--;
@@ -460,6 +511,7 @@ void AProceduralForest::UpdateLive(const FVector& Camera)
 		P->AgeAtStart = T.Age;
 		P->bDemoGrowth = false;
 		P->bSnapToGround = false;
+		P->PickedFruit = T.Picked;
 		UTexture2D *Albedo = nullptr, *Normal = nullptr, *Detail = nullptr;
 		if (Cache && Cache->GetSpeciesTextures(T.Species, Albedo, Normal, Detail))
 		{

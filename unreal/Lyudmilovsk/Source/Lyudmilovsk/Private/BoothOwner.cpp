@@ -110,7 +110,8 @@ FVector ABoothOwner::StandSpot() const
 bool ABoothOwner::PlayerAtWindow() const
 {
 	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
-	return Pawn && CallZone->IsOverlappingActor(Pawn);
+	// the boy himself calls him to the window: a bird the player flies, perched in the zone, does not
+	return Pawn && Pawn->IsA<AHeroCharacter>() && CallZone->IsOverlappingActor(Pawn);
 }
 
 bool ABoothOwner::TurnTo(float Yaw, float DeltaSeconds)
@@ -192,7 +193,13 @@ void ABoothOwner::TickTrade()
 		}
 		return;
 	}
-	UI->SetPrompt(this, LyudText::Get(TEXT("ui.shop.prompt")));
+	// (once, not a new text every frame: again only if another prompt took the slot)
+	// (and again when the language was switched, or the old words would stay)
+	if (!bTradePrompt || UI->GetPromptOwner() != this || PromptLanguage != LyudText::Language())
+	{
+		UI->SetPrompt(this, LyudText::Get(TEXT("ui.shop.prompt")));
+		PromptLanguage = LyudText::Language();
+	}
 	bTradePrompt = true;
 	if (PC->WasInputKeyJustPressed(EKeys::T))
 	{

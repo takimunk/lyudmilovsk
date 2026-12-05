@@ -22,6 +22,7 @@
 #include "HeroCharacter.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "LyudGameMenu.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -405,6 +406,7 @@ struct ULyudSpaceflightSubsystem::FImpl
 	uint32 LampMask = 0;
 	bool bLampsKnown = false;
 	double MusicPos = 0.0;
+	FString PromptLanguage;
 
 	void LoadData(ULyudSpaceflightSubsystem& O);
 	void GiveRecords();
@@ -963,6 +965,16 @@ void ULyudSpaceflightSubsystem::FImpl::SetActive(ULyudSpaceflightSubsystem& O, b
 	if (O.Camera)
 	{
 		O.Camera->bOn = false;
+	}
+	// the capsule gone from the sea (the next day, or swum away from) with its dry box still held: TickHero, which lets
+	// it go, does not run any more, and the sea stayed dry round him where the capsule had floated
+	if (DryBox.IsValid)
+	{
+		DryBox = FBox(ForceInit);
+		if (ALyudSea* Sea = ALyudSea::Get(&O))
+		{
+			Sea->SetDryZone(&O, DryBox);
+		}
 	}
 	if (!O.ShownPrompt.IsEmpty())
 	{
@@ -1528,9 +1540,11 @@ void ULyudSpaceflightSubsystem::FImpl::UpdateAction(ULyudSpaceflightSubsystem& O
 		}
 	}
 	O.Action = Now;
-	if (Key != O.ShownPrompt)
+	// (and again in the new language when the settings change it under the same prompt)
+	if (Key != O.ShownPrompt || (!Key.IsEmpty() && PromptLanguage != LyudText::Language()))
 	{
 		O.ShownPrompt = Key;
+		PromptLanguage = LyudText::Language();
 		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(&O))
 		{
 			UI->SetPrompt(&O, Key.IsEmpty() ? FText::GetEmpty() : LyudText::Get(TEXT("ui.flight.") + Key));
@@ -1930,6 +1944,9 @@ void ULyudSpaceflightSubsystem::FImpl::CraftBack(ULyudSpaceflightSubsystem& O)
 void ULyudSpaceflightSubsystem::FImpl::Restore(ULyudSpaceflightSubsystem& O)
 {
 	// a loaded game: the model's own string, then where the hero was
+	// (the model as a fresh world has it, on its pad: the planet's turn onto the site's sky is taken from it below)
+	const bool bPadState = !Flight.Flying() && !Flight.CapsuleAfloat();
+	const LyudFlight::FState PadState = Flight.State();
 	const bool bSave = !O.SavedFlight.IsEmpty() && Flight.Load(ScStd(O.SavedFlight));
 	if (!bSave)
 	{
@@ -1938,6 +1955,23 @@ void ULyudSpaceflightSubsystem::FImpl::Restore(ULyudSpaceflightSubsystem& O)
 	GiveRecords();
 	if (O.bRealWorld || Move.bOn)
 	{
+		if (Move.bOn)
+		{
+			// caught halfway through the hatch: what StartMove held is let go (as GoCraft does)
+			if (ACharacter* MoveHero = ScPlayerHero(O.GetWorld()))
+			{
+				MoveHero->SetActorEnableCollision(true);
+				MoveHero->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+				if (APlayerController* MovePC = Cast<APlayerController>(MoveHero->GetController()))
+				{
+					MovePC->SetIgnoreMoveInput(false);
+				}
+			}
+			if (ALyudSea* Sea = ALyudSea::Get(&O))
+			{
+				Sea->SetPlayerScripted(&O, false);
+			}
+		}
 		Move.bOn = false;
 		CraftBack(O);
 	}
@@ -1972,7 +2006,17 @@ void ULyudSpaceflightSubsystem::FImpl::Restore(ULyudSpaceflightSubsystem& O)
 	{
 		if (const ALyudSky* SkyNow = ScFindSky(O.GetWorld()))
 		{
-			StarBase = Site->SkyAt(SkyNow->ShownUtc()).StarTurn;
+			const ALyudEuropaSite::FSky SiteSky = Site->SkyAt(SkyNow->ShownUtc());
+			StarBase = SiteSky.StarTurn;
+			if (bFlying && bPadState)
+			{
+				// what TickSky keeps while parked and eases off over the climb: a load in the first half minute had the
+				// model's planet (dead ahead) where the site's sky has it somewhere else, and the eye's night dimming lost
+				PlanetOff = FQuat::FindBetweenNormals(O.PadRotation.Quaternion().RotateVector(FVector(PadState.PlanetDir.X, -PadState.PlanetDir.Y, PadState.PlanetDir.Z)).GetSafeNormal(),
+					SiteSky.Planet.GetSafeNormal());
+				const float SunAlt = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(float(SiteSky.Sun.Z), -1.f, 1.f)));
+				SkyDim = FMath::Pow(2.f, -0.85f * SkyNow->NightExposureEV * (1.f - FMath::SmoothStep(-8.f, 8.f, SunAlt)));
+			}
 		}
 	}
 	if (St.bRealWorld && (bFlying || bAfloat))
@@ -2002,6 +2046,12 @@ void ULyudSpaceflightSubsystem::FImpl::Restore(ULyudSpaceflightSubsystem& O)
 	else if (Aboard == 1)
 	{
 		SetAboard(O, true);
+		// on his feet in the middle: afloat the capsule's drift and bob are not those of the save, and the saved spot may
+		// now be in its wall or outside it
+		if (ACharacter* Standing = bBuilt ? ScPlayerHero(O.GetWorld()) : nullptr)
+		{
+			SetFeet(*Standing, O.Cabin->StandPoint());
+		}
 	}
 	LastPhase = Flight.Phase();
 	UE_LOG(LogTemp, Display, TEXT("FLIGHT restored: %s at %.1f s, hero aboard %d, hatch open %d"), UTF8_TO_TCHAR(LyudFlight::PhaseName(Flight.Phase())), Flight.Time(), Aboard, O.bHatchOpen ? 1 : 0);
@@ -3166,7 +3216,11 @@ void ULyudSpaceflightSubsystem::Tick(float DeltaTime)
 	// E: polled, never consumed (it belongs to several things at once); one prompt
 	M.UpdateAction(*this, *Hero, *PC);
 	const ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(this);
-	if (ANpcTalkDirector::UsePressed(PC) && !Action.IsEmpty() && !(ScreenUI && ScreenUI->IsOpen()))
+	// (nor under the game menu or a game screen: E there must not unbuckle, open the hatch or launch behind it)
+	const ULyudGameMenuSubsystem* GameMenu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
+	const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(this);
+	if (ANpcTalkDirector::UsePressed(PC) && !Action.IsEmpty() && !(ScreenUI && ScreenUI->IsOpen())
+		&& !(GameMenu && GameMenu->IsOpen()) && !(GameScreen && GameScreen->IsOpen()))
 	{
 		Use();
 	}
@@ -3274,7 +3328,21 @@ void ULyudSpaceflightSubsystem::GoCraft()
 		H->StandUp();
 	}
 	ScHideSeatedBody(Hero, false);
-	M.Move.bOn = false;
+	if (M.Move.bOn)
+	{
+		// caught halfway through the hatch: what StartMove held is let go (else he stands frozen, walking through walls)
+		M.Move.bOn = false;
+		Hero->SetActorEnableCollision(true);
+		Hero->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+		if (APlayerController* MovePC = Cast<APlayerController>(Hero->GetController()))
+		{
+			MovePC->SetIgnoreMoveInput(false);
+		}
+		if (ALyudSea* Sea = ALyudSea::Get(this))
+		{
+			Sea->SetPlayerScripted(this, false);
+		}
+	}
 	M.SetAboard(*this, false);
 	// onto Europa first (its sky, its ground, its gravity), then to the ladder's foot
 	Europa->GoEuropa();
