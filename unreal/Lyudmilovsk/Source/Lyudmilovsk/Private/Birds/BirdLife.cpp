@@ -2258,7 +2258,11 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 			const float Speed = B.Vel.Len();
 			Pitch = Speed > 0.5f ? FMath::RadiansToDegrees(FMath::Atan2(B.Vel.Z, FMath::Max(B.Vel.Len2D(), 0.1f))) * 0.6f : 0.f;
 			// wing positions through the beat; gliding, bounding and soaring species fold or spread
-			const float Beat = FMath::Frac(B.Phase);
+			// at most 5 beats a second: four poses stepped through a real 12-16 Hz beat sampled at 30-60 fps strobed (a
+			// small bird's wings stood still, crawled or ran backwards); the species' rate is fixed, so the scaled phase
+			// runs on without a jump
+			const float Hz = S.Wingbeat > 0.f ? S.Wingbeat : FMath::Clamp(3.6f * FMath::Pow(FMath::Max(S.Mass, 0.001f), -0.32f), 2.5f, 16.f);
+			const float Beat = FMath::Frac(B.Phase * FMath::Min(1.f, 5.f / Hz));
 			const int32 Frame = Beat < 0.25f ? 0 : (Beat < 0.5f ? 1 : (Beat < 0.75f ? 2 : 1));
 			Pose = 3 + Frame;
 			const float Slow = FMath::Sin(B.Phase * 0.21f + B.Id);
