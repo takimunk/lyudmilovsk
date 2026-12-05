@@ -368,7 +368,7 @@
       "menu": ["rs_tea", "rs_medovik"],
       "decor": {"from": 10, "to": 20, "kinds": ["bunting", "stalls"], "venues": ["park"]},
       "program": [
-        {"id": "reading", "hours": [12, 18], "venue": "park", "mode": "sit", "pull": 0.8},
+        {"id": "reading", "hours": [12, 18], "venue": "park", "mode": "mingle", "pull": 0.8},
         {"id": "aloud", "hours": [18, 19.5], "venue": "square", "mode": "watch", "face": "stage", "pull": 0.7}
       ],
       "priority": 2
