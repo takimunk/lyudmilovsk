@@ -4004,57 +4004,56 @@ namespace LyudPeople
 		const float H = Dt / HourS;
 		const FActivity* A = P.Activity >= 0 && (P.State == EState::Doing || P.State == EState::Away) ? &Activities[P.Activity] : nullptr;
 		const bool bAsleep = A && A->Pose == EPose::Sleep && P.State == EState::Doing;
+		// how fast each need grows for them now: worked out need by need first, then applied in one plain loop (this runs
+		// for everybody every step; a chain of "which need is this" tests inside the loop cost more than the arithmetic)
+		float G[NumNeeds];
 		for (int N = 0; N < NumNeeds; N++)
 		{
-			float G = Grow[N];
-			if (N == (int)ENeed::Tired)
+			G[N] = Grow[N];
+		}
+		G[(int)ENeed::Tired] = bAsleep ? 0.f : (P.bChild ? 0.072f : 0.062f);
+		if (bAsleep)
+		{
+			G[(int)ENeed::Hunger] *= 0.3f;
+		}
+		G[(int)ENeed::Social] *= 0.5f + P.Social;
+		G[(int)ENeed::Fun] *= 0.6f + 0.8f * P.Gamer;
+		G[(int)ENeed::Nature] *= 0.5f + P.NatureLove;
+		G[(int)ENeed::Mind] *= 0.3f + 1.2f * P.Studious;
+		{
+			// people miss the sun by day; it is enough to be out under it
+			float& Sun = G[(int)ENeed::Sun];
+			Sun = bSunUp ? Sun * (0.4f + 1.2f * P.SunLove) : 0.f;
+			if (bSunUp && !P.bIndoors && P.State != EState::Away && P.State != EState::Riding)
 			{
-				G = bAsleep ? 0.f : (P.bChild ? 0.072f : 0.062f);
+				Sun -= 0.35f;
 			}
-			else if (N == (int)ENeed::Hunger && bAsleep)
+		}
+		if (bAsleep)
+		{
+			for (int N = 0; N < NumNeeds; N++)
 			{
-				G *= 0.3f;
-			}
-			else if (N == (int)ENeed::Social)
-			{
-				G *= 0.5f + P.Social;
-			}
-			else if (N == (int)ENeed::Fun)
-			{
-				G *= 0.6f + 0.8f * P.Gamer;
-			}
-			else if (N == (int)ENeed::Nature)
-			{
-				G *= 0.5f + P.NatureLove;
-			}
-			else if (N == (int)ENeed::Mind)
-			{
-				G *= 0.3f + 1.2f * P.Studious;
-			}
-			else if (N == (int)ENeed::Sun)
-			{
-				// people miss the sun by day; it is enough to be out under it
-				G = bSunUp ? G * (0.4f + 1.2f * P.SunLove) : 0.f;
-				if (bSunUp && !P.bIndoors && P.State != EState::Away && P.State != EState::Riding)
+				if (N != (int)ENeed::Hunger && N != (int)ENeed::Tired)
 				{
-					G -= 0.35f;
+					G[N] *= 0.2f;
 				}
 			}
-			if (bAsleep && N != (int)ENeed::Hunger && N != (int)ENeed::Tired)
-			{
-				G *= 0.2f;
-			}
-			float V = P.N[N] + G * H;
+		}
+		const bool bFreshWay = !P.bIndoors && P.State == EState::Going;
+		const bool bPartner = P.Partner >= 0;
+		for (int N = 0; N < NumNeeds; N++)
+		{
+			float V = P.N[N] + G[N] * H;
 			if (A)
 			{
 				V -= A->Need[N] * H;
 				V += A->Cost[N] * H;
 			}
-			if (N == (int)ENeed::Nature && !P.bIndoors && P.State == EState::Going)
+			if (N == (int)ENeed::Nature && bFreshWay)
 			{
 				V -= 0.15f * H;     // the way there is fresh air too
 			}
-			if (N == (int)ENeed::Social && P.Partner >= 0)
+			if (N == (int)ENeed::Social && bPartner)
 			{
 				V -= 0.9f * H;
 			}
