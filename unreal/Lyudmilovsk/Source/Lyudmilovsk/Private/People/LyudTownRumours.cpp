@@ -1,4 +1,5 @@
 #include "People/LyudTownRumours.h"
+#include "LyudMath.h"
 #include "LyudStr.h"
 
 #include "TownRumours.h"
@@ -25,12 +26,6 @@ DEFINE_LOG_CATEGORY_STATIC(LogLyudRumours, Log, All);
 
 namespace LyudTownRumoursImpl
 {
-
-	/** Days since 1970-01-01 (the letters' and the friends' calendar: the same numbers). */
-	int32 DaysOf(const FDateTime& T)
-	{
-		return (int32)((T.GetDate() - FDateTime(1970, 1, 1)).GetTotalDays());
-	}
 
 	/** "npc.<key>.name" -> <key> (a resident named in a rumour: the regular beaten), else empty. */
 	std::string PersonKeyOf(const std::string& Detail)
@@ -191,7 +186,7 @@ int32 ULyudTownRumours::Today(int32* Minute) const
 	{
 		*Minute = N.GetHour() * 60 + N.GetMinute();
 	}
-	return LyudTownRumoursImpl::DaysOf(N);
+	return LyudMath::DaysOf(N);
 }
 
 void ULyudTownRumours::OnGameEvent(const UObject* WorldContext, FName Event, const FString& Target)
@@ -360,7 +355,7 @@ bool ULyudTownRumours::PostScript(int32 Day, FString& Key, TArray<FString>& Args
 
 int32 ULyudTownRumours::DayOf(const FDateTime& When)
 {
-	return LyudTownRumoursImpl::DaysOf(When);
+	return LyudMath::DaysOf(When);
 }
 
 const std::vector<std::string>& ULyudTownRumours::KindsGoingRound()

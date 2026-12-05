@@ -1,4 +1,5 @@
 #include "Garden/LyudGarden.h"
+#include "LyudMath.h"
 #include "LyudStr.h"
 
 #include "GardenModel.h"
@@ -67,7 +68,6 @@ namespace LyudGardenImpl
 	constexpr float AdviceEvery = 70.f;
 	constexpr int32 PageSize = 9;
 
-	int32 DaysOf(const FDateTime& T) { return (int32)((T.GetDate() - FDateTime(1970, 1, 1)).GetTotalDays()); }
 	FVector V3(const LyudJson::FValue& V) { return FVector(V[(size_t)0].F(), V[(size_t)1].F(), V[(size_t)2].F()); }
 	uint32 Hash(uint32 X)
 	{
@@ -347,7 +347,7 @@ double ULyudGarden::NowHours() const
 
 int32 ULyudGarden::Today() const
 {
-	return DaysOf(UGameCalendar::NowIn(GetWorld()));
+	return LyudMath::DaysOf(UGameCalendar::NowIn(GetWorld()));
 }
 
 void ULyudGarden::StepModel()

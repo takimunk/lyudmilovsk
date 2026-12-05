@@ -30,4 +30,10 @@ namespace LyudMath
 	{
 		return T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f;
 	}
+
+	/** Days since 1970-01-01 of T's date (the letters', friends' and garden's calendar: the same numbers). */
+	inline int32 DaysOf(const FDateTime& T)
+	{
+		return (int32)((T.GetDate() - FDateTime(1970, 1, 1)).GetTotalDays());
+	}
 }
