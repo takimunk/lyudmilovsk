@@ -105,7 +105,7 @@ ticking, white spotting from the belly up, a laika's pale mask and saddle, a she
 colour; `M_AnimalFur` shows a texel of the tiling strand map where its strand reaches the shell (two-sided, masked,
 roots darker). LODs: shells (12-15) up close, half as many, 3, none.
 
-Clips (in place, 30 fps; locomotion clips are one stride, played at speed / their stride speed): Idle, Walk, Trot, Run
+Clips (in place, 30 fps; locomotion clips are one stride, played at speed / their stride speed, the speed being the ground the body really covers through its springs, a turn on the spot counted as steps; below 3-6 cm/s it stands): Idle, Walk, Trot, Run
 (a rotary gallop for dogs, a half-bound for cats), Watch, Sniff, Eat, Sit, Rest (a cat's loaf, a dog's sphinx), Sleep
 (curled on the side, nose to tail), Groom (a cat washing, a dog scratching), and for cats Stalk, Crouch, Pounce, Hiss,
 Climb, Perch, Rub; for dogs Bark, PlayBow, Play, Beg. On top, `UAnimalAnimInstance` turns the head to what the animal

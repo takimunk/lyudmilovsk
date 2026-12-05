@@ -602,8 +602,15 @@ void AAnimalActor::UpdateClip(float BlendTime)
 	FName Want;
 	float Rate = 1.f;
 	bool bLoop = true;
-	const float S = Speed / FMath::Max(Size, 0.3f);    // a kitten's stride is shorter
-	if (IsMovingActivity(Act) && Speed > 8.f)
+	// the gait goes by the ground the body really covers (the spring's speed, a turn on the spot counted as steps), not
+	// by the life's speed alone: walking on the spot against a wall it stands, and a slow creep is a slow walk instead
+	// of an Idle sliding along (lyud.Anim.Smooth 0: the life's speed, as it was)
+	const bool bReal = LyudMotion::Smooth() && bPlaced;
+	const float S = (bReal ? GaitSpeed : Speed) / FMath::Max(Size, 0.3f);    // a kitten's stride is shorter
+	const bool bWasGait = PlayingClip == TEXT("Walk") || PlayingClip == TEXT("Trot") || PlayingClip == TEXT("Run")
+		|| PlayingClip == TEXT("Stalk") || PlayingClip == TEXT("Rub");
+	const bool bGait = bReal ? S > (bWasGait ? 3.f : 6.f) : Speed > 8.f;
+	if (IsMovingActivity(Act) && bGait)
 	{
 		// the gait by speed (hysteresis round the switch points), at a rate that keeps the feet planted
 		const float* W = ClipSpeeds.Find(TEXT("Walk"));
@@ -641,7 +648,8 @@ void AAnimalActor::UpdateClip(float BlendTime)
 				Rate = S / Ws;
 			}
 		}
-		Rate = FMath::Clamp(Rate, 0.35f, 2.2f);
+		// (the old floor of 0.35 slid the feet below a third of the stride speed: 20 cm/s for a cat, 43 for a big dog)
+		Rate = FMath::Clamp(Rate, bReal ? 0.05f : 0.35f, 2.2f);
 	}
 	else
 	{
@@ -679,6 +687,7 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 	const float Dt = GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f;
 	if (!LyudMotion::Smooth() || !bPlaced || Dt <= 0.f || FVector::DistSquared(ShownPos, Location) > 400.0 * 400.0)
 	{
+		const bool bFresh = !bPlaced;
 		bPlaced = true;
 		ShownPos = Location;
 		ShownVel = FVector::ZeroVector;
@@ -686,6 +695,11 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 		ShownPitch = PitchDeg;
 		ShownRoll = RollDeg;
 		YawVel = PitchVel = RollVel = 0.f;
+		if (bFresh)
+		{
+			GaitSpeed = Speed;      // a body shown anew: the life's speed till its own is known
+			GaitVel = 0.f;
+		}
 		SetActorLocationAndRotation(Location, FRotator(PitchDeg, YawDeg, RollDeg));
 		return;
 	}
@@ -700,6 +714,11 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 	ShownYaw = FRotator::NormalizeAxis(LyudMotion::DampAngle(ShownYaw, YawDeg, YawVel, bFar ? 0.3f : 0.05f, Dt));
 	ShownPitch = LyudMotion::Damp(ShownPitch, PitchDeg, PitchVel, 0.22f, Dt);
 	ShownRoll = LyudMotion::Damp(ShownRoll, RollDeg, RollVel, 0.22f, Dt);
+	// the gait's speed: the ground covered, plus a turn on the spot as the steps of the legs round the middle (a cat
+	// turning round on the spot steps round instead of skating in Idle), eased so a step of its life is not a stutter
+	const float Arm = (IsCat() ? 12.f : 22.f) * FMath::Max(Size, 0.3f);
+	const float Covered = (float)FlatVel.Size() + FMath::Abs(YawVel) * (UE_PI / 180.f) * Arm;
+	GaitSpeed = FMath::Max(0.f, LyudMotion::Damp(GaitSpeed, Covered, GaitVel, 0.12f, Dt));
 	SetActorLocationAndRotation(ShownPos, FRotator(ShownPitch, ShownYaw, ShownRoll));
 }
 

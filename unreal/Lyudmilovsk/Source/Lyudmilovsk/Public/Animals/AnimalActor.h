@@ -93,6 +93,8 @@ private:
 	/** The pounce clip has played out (Tick turned it to grooming): its life still saying Pounce does not start it again. */
 	bool bPounceDone = false;
 	float Speed = 0.f;
+	/** cm/s the body really covers (Place's springs, a turn on the spot included), eased: what the gait goes by. */
+	float GaitSpeed = 0.f, GaitVel = 0.f;
 	FName PlayingClip;
 	bool bLookActive = false;
 	FVector LookWorld = FVector::ZeroVector;
