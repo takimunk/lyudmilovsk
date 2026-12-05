@@ -627,6 +627,7 @@ void ULyudBodyAnimInstance::ResetForNewPerson()
 {
 	GestureWant = FLyudGesturePose();
 	GestureNow = FLyudGesturePose();
+	BikePose = FBikeRiderPose();       // a cook's pan grip, a rider's bars: the next person's hands are their own
 	for (int32 S = 0; S < 2; S++)
 	{
 		FistUntil[S] = -1.f;
