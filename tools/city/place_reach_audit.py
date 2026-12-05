@@ -21,7 +21,8 @@ place things without an export (tools/city/extra_places.json, tools/south.py, to
    than their own name and dev teleports ever mentions (no quest, notice, paper, rumour, line or trail name);
 6. south: every place of tools/south.py can be found on foot: a 2 m grid of world_map.height round it, flooded from the
    designed trails, the routed tracks (tools/terrain.py), the stair's foot, the boardwalk and the beach over steps no
-   steeper than the hero walks (44 degrees), comes within the place's "found" radius.
+   steeper than the hero walks (44 degrees), comes within the place's "found" radius; a place walkable but off the ways
+   needs a board, notice or journal line that names it (a quest objective alone does not tell the way).
 
 Prints findings per section and a summary; always exits 0 (a report, not a gate).
 """
@@ -320,6 +321,16 @@ def check_named(plan, data, strings):
 
 # ------------------------------------------------------------------ 6: south
 
+def told_the_way(p, strings):
+    """The strings that name an off-the-ways south place where a reader learns the way (a board's page, a notice, a
+    journal entry): any but its own name, dev keys and a bare quest objective (which says where, not how)."""
+    key = p["name"]
+    name = strings.get(key)
+    if not name:
+        return []
+    return [k for k in mentions(name, {key}, strings) if not k.endswith(".obj") and k != "(no distinctive word)"]
+
+
 def check_south():
     try:
         import world_map as W
@@ -374,11 +385,17 @@ def check_south():
                         queue.append((a, b))
         return best
 
+    strings = all_strings()
     for p in S.places():
         d = min(math.hypot(nx - p["x"], ny - p["y"]) for nx, ny, _k in nodes)
         best = flood(p, p["r"])
         if best is not None and best <= p["r"] and d > 30.0:
-            note("south", "%s: walkable, but %.0f m from every trail and track: found only by leaving the ways" % (p["id"], d))
+            told = told_the_way(p, strings)
+            if not told:
+                note("south", "%s: walkable, but %.0f m from every trail and track, and no board, sign or journal line "
+                     "names it: found only by leaving the ways" % (p["id"], d))
+            elif VERBOSE:
+                print("  south %s: %.0f m off the ways, the way told by %s" % (p["id"], d, ", ".join(told[:4])))
         if best is None:
             note("south", "%s: %.0f m from the nearest trail, track or beach: off the ways" % (p["id"], d))
         elif best > p["r"]:

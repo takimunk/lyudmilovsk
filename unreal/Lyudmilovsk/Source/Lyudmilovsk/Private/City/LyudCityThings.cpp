@@ -1373,20 +1373,16 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	if (bDiagram && !O.bClosed)
 	{
 		// the cable car's route diagram on a wall (kiosk 5, docs/transport.md): the real one (Transport.Diagram), only to look
-		// at (no station of the hero's, so no cabin to call from it); the act's line comes as a note, its minutes do not pass.
+		// at (no station of the hero's, so no cabin to call from it); the act's line is the diagram's caption, over its
+		// shade (a HUD note would sit dimmed under it), its minutes do not pass.
 		// A shut kiosk's diagram (or no cable car) gives the plain page with its words.
 		if (ULyudTransportSubsystem* DiagramTransit = ULyudTransportSubsystem::Get(this))
 		{
 			ClosePage();
 			SetPrompted(-1);
-			DiagramTransit->OpenDiagram(-1);
+			DiagramTransit->OpenDiagram(-1, O.Line.empty() ? FText::GetEmpty() : LineText(LyudCityThingsImpl::Str(O.Line)));
 			if (DiagramTransit->IsDiagramOpen())
 			{
-				ULyudGameScreen* DiagramNote = O.Line.empty() ? nullptr : ULyudGameScreen::Get(this);
-				if (DiagramNote)
-				{
-					DiagramNote->Toast(LineText(LyudCityThingsImpl::Str(O.Line)));
-				}
 				return;
 			}
 		}

@@ -71,8 +71,8 @@ rest; `LyudBirdFeeds::Like`). The labels on the packs (`textures/localized/ru/la
 front by `ALyudGoodsItem`) and the icons are cut out of Higgsfield grids by `tools/grocery_assets.py`, one pair per language (en and ja redraw the ru sheets with their own words)
 (`design/grocery/*_grid.json` pin the requests).
 
-The crows' and jays' gifts (docs/corvids.md) add three feeds nobody sells: `find_acorn` (jays, wood pigeons, rooks),
-`find_walnut` (nutcrackers, crows, jays) and `find_mussel` (gulls, hooded crows), one find a handful. They come a few at a
+The crows' and jays' gifts (docs/corvids.md) add four feeds nobody sells: `find_acorn` (jays, wood pigeons, rooks),
+`find_hazelnut` (nutcrackers, jays, great tits; a townsfolk gift too), `find_walnut` (nutcrackers, crows, jays) and `find_mussel` (gulls, hooded crows), one find a handful. They come a few at a
 time and only from a bird that already likes the hero, so they don't make feeding easier than a packet from the grocery.
 
 **On the palm.** Any feed can be held and offered (F); a bird that doesn't like it only looks (`ui.tame.dislike`), one
