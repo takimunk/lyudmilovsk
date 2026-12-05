@@ -502,7 +502,6 @@ struct ALyudSpacecraft::FCabinData
 
 	// ------------------------------------------------------------------ the kit's measures (cabin frame, cm)
 
-	bool bKit = false;
 	float InnerRFloor = 130.f, InnerRKnee = 102.f, KneeZ = 155.f, CeilingZ = 205.f, OuterR = 155.f, Waterline = -10.3f;
 	FVector SeatEyes = FVector(-23.27, -64.13, 112.0), SeatLook = FVector(0.8713, 0.4848, -0.0756), SeatPelvis = FVector(-5.0, -56.0, 42.0);
 	float CouchYaw = 24.f;
@@ -604,7 +603,6 @@ struct ALyudSpacecraft::FCabinData
 	int32 DigitOpt[3] = { -1, -1, -1 };
 	int32 SpeedPoint = -1;
 	float LampCode[NumLamps];
-	bool bLampsFresh = true;
 	float BarShown = -1.f;
 	int32 CrtModeShown = -1, CrtPhaseShown = -99;
 	FVector CrtEuropaShown = FVector(-1.0), CrtPlanetShown = FVector(-1.0);
@@ -647,7 +645,6 @@ struct ALyudSpacecraft::FCabinData
 		{
 			C = -1.f;
 		}
-		bLampsFresh = true;
 		CrtModeShown = -1;
 		CrtPhaseShown = -99;
 		CrtEuropaShown = CrtPlanetShown = FVector(-1.0);
@@ -702,7 +699,6 @@ struct ALyudSpacecraft::FCabinData
 
 void ALyudSpacecraft::FCabinData::LoadKit()
 {
-	bKit = K.Root.IsValid();
 	InnerRFloor = float(K.Num(TEXT("cabin.inner_radius_floor"), InnerRFloor));
 	InnerRKnee = float(K.Num(TEXT("cabin.inner_radius_knee"), InnerRKnee));
 	KneeZ = float(K.Num(TEXT("cabin.knee_z"), KneeZ));
