@@ -8,6 +8,7 @@
 #include "Birds/BirdFlightSubsystem.h"
 #include "Birds/BirdLife.h"
 #include "Birds/BirdSpecies.h"
+#include "City/LyudCityThings.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
@@ -432,6 +433,13 @@ void UAnimalLifeSubsystem::UpdatePlayer()
 		const FTransform Seat = Hero->SeatWorld();
 		const FVector Fwd = Seat.GetUnitAxis(EAxis::X);
 		P.Lap = FromUE(Seat.GetLocation() - Fwd * 16.0 + FVector(0.0, 0.0, 57.0));
+		const ULyudCityThings* Things = ULyudCityThings::Get(World);
+		if (Things && Things->IsLyingOnThing())
+		{
+			// lying on a bed (his body hidden, the bed's frame 40 cm out from its middle): a lap cat curls up on the bed's
+			// surface beside him, a hand in from the edge, instead of on a sitter's lap 57 cm up, floating at the edge
+			P.Lap = FromUE(Seat.GetLocation() - Fwd * 22.0 + FVector(0.0, 0.0, (double)Hero->GetSeatZ()));
+		}
 		P.SeatYaw = FMath::DegreesToRadians((float)Fwd.Rotation().Yaw);
 		P.Feet = FromUE(Seat.GetLocation() + Fwd * 12.0);
 	}

@@ -86,6 +86,8 @@ public:
 	/** Gets up and steps off the seat, forward (or onto the seat's exit). */
 	void StandUp();
 	bool IsSeated() const { return SeatBase.IsValid(); }
+	/** The cushion's height over the seat frame's floor (cm; a bed's surface when lying on one). */
+	float GetSeatZ() const { return SeatZ; }
 	/** Where his body (the capsule's middle) would stand if he got up now: off the seat as StandUp puts him, beside the
 	 *  bike as getting off it does, else where he is. The save keeps this, not the cushion or the saddle. */
 	FVector GetStandUpSpot() const;
