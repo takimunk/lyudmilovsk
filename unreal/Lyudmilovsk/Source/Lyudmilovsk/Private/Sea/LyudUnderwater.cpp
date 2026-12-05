@@ -645,13 +645,17 @@ void ULyudUnderwaterSubsystem::DrawFish(float Dt)
 		}
 		// those shown last frame and not now go to the park (the others already are there)
 		const int32 Written = FMath::Min(FMath::Max(Want, FishShown[S]), Have);
+		// the instances follow the life's list: a fish gone, hidden or come in shifts every one after it to another
+		// instance, whose last place then gave it a motion vector across the water (a one-frame smear of the school in
+		// TSR and motion blur). On such a frame the moves are teleports.
+		const bool bShifted = Want != FishShown[S];
 		FishShown[S] = Want;
 		if (Written > 0)
 		{
 			for (int32 K = Want; K < Written; K++) Xf[S].Add(Parked);
 			Data[S].SetNumZeroed(Written * 3);
 			// move the instances in place (never mark the render state dirty: the perf checklist)
-			C->BatchUpdateInstancesTransforms(0, Xf[S], true, false);
+			C->BatchUpdateInstancesTransforms(0, Xf[S], true, false, bShifted);
 			C->SetCustomData(0, Written - 1, Data[S], false);
 		}
 	}
