@@ -1217,7 +1217,12 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			// the lower of the two
 			const bool bOnSeat = LyudMotion::Smooth() && Sl && P.State != LP::EState::Going && P.Pose != LP::EPose::Stand && P.Pose != LP::EPose::Walk
 				&& P.Pose != LP::EPose::Talk && P.Pose != LP::EPose::Look;
-			if (!G.At.Equals(Loc, 0.5f) || G.Age > (bOnSeat ? 3.f : 0.25f))
+			// Within 25 m every step a walker takes is traced again, as before. Further off the ground found is kept until they
+			// have gone 15 cm from where it was traced (a walker's few frames): a kerb's edge there is met a moment late, and
+			// the body's own height spring (Drive) smooths it in the same way, where a few centimetres are under a pixel. A
+			// street of walkers traced every frame each was most of this loop's cost.
+			const float Moved = Dist < 2500.f ? 0.5f : 15.f;
+			if (!G.At.Equals(Loc, Moved) || G.Age > (bOnSeat ? 3.f : 0.25f))
 			{
 				FHitResult Hit;
 				FCollisionQueryParams Q(SCENE_QUERY_STAT(PeopleGround), false);
