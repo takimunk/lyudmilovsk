@@ -77,13 +77,16 @@ textures and import, one Unreal process each: Interchange imports only once per 
   range (a real 12-16 Hz beat sampled at 30-60 fps strobed), or 0.4 of the beat for a murmuration starling held at its least
   size. The life's own clock `FBird::Phase` comes round at `PhaseWrap` (600); whatever reads it turns a whole number of
   times over that (frac, or sin with 2 pi n / 600), so the wrap never shows.
+  `AStarlingMurmuration` draws each starling from its own `WingPhase` (wrapped at a beat), advanced by how far the flock's
+  `FlapPhase` moved times a rate eased from 1 to 0.4 over Grow 1..1.5, so neither the size limit nor a wrap shows.
 * A flush springs off away from the danger, but round a wall or roof right behind the bird (`TopZ` 2 and 4 m out) to the
   clearer side; a dive into cover ends in Land. A corvid's item sits on the body's `beak` socket (past the jaw without
   one) and is eased from where it was drawn when it is let go, picked up, or its bird's body comes or goes
   (`ACorvidItemsRenderer::Shown`); one hidden in the ground from the bill is drawn on for half a second, eased down and
   pushed in. Its life puts an item down at once: the drawing's ease is all of it.
 * The weather on a body (`ABirdActor::SetWeathering`, from `FBird::Weather` and the frost): Hunched (rain under cover)
-  fluffs it up (the `body` bone scaled up to 1.14, the bones hung on it scaled back so only the torso's skin swells), draws
+  fluffs it up (the `body` bone scaled up to 1.14 round the torso's middle, the bones hung on it scaled back so only the
+  torso's skin swells), draws
   the head down and back into the shoulders (neck turned, head moved, its gaze kept) and presses the wings to the fold;
   Crouched (a gust) draws the head in only; below 2 C it fluffs a little whatever it does. Eased over 1-2 s, shown only
   while it stands (Perch, Look, Alert, Sleep, Call).
