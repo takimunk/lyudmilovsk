@@ -7,6 +7,8 @@
 #include <vector>
 #include "PeopleLife.generated.h"
 
+struct FLyudGesturePose;
+
 namespace LyudPeople { class FWorld; class FManners; struct FPerson; }
 namespace LyudSail { struct FSchoolParams; }
 class ABoothOwner;
@@ -518,6 +520,9 @@ public:
 	/** Puts a free hand (not the one with the manner's prop) out to Where (world cm), palm down, for Seconds and back: setting
 	 *  something down on a counter for the player (ULyudCounterService::ServerHandsOver). */
 	void ReachTo(const FVector& Where, float Seconds);
+	/** A hand put out toward somebody standing at Other (world cm) to take or give something: a forearm's length out at the
+	 *  waist, never past halfway to them; nothing when they are over 2.6 m off. */
+	void ReachToward(const FVector& Other, float Seconds);
 
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerProp;
@@ -583,7 +588,7 @@ private:
 	float SurfaceNextAt = -1.f;
 	bool bSurface = false;
 	/** The gesture's hands brought onto that surface (not through it, not over it). */
-	void HandsOnSurface(bool bPiano, struct FLyudGesturePose& G);
+	void HandsOnSurface(bool bPiano, FLyudGesturePose& G);
 	/** ReachTo: where (world cm) and until when (Clock). */
 	FVector ReachAt = FVector::ZeroVector;
 	float ReachUntil = -1.f;

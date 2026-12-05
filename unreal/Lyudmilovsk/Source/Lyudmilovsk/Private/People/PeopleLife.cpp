@@ -2918,6 +2918,19 @@ void ANpcBody::ReachTo(const FVector& Where, float Seconds)
 	ReachUntil = Clock + FMath::Max(Seconds, 0.f);
 }
 
+void ANpcBody::ReachToward(const FVector& Other, float Seconds)
+{
+	static const FName PelvisName(TEXT("pelvis"));
+	if (IsHidden() || Mesh->GetBoneIndex(PelvisName) == INDEX_NONE || FVector::Dist2D(GetActorLocation(), Other) > 260.0)
+	{
+		return;
+	}
+	const FVector From = Mesh->GetBoneLocation(PelvisName);
+	FVector To = Other - From;
+	To.Z = 0.0;
+	ReachTo(From + To.GetSafeNormal() * FMath::Min(To.Size() * 0.5, 45.0 * BodyScale) + FVector(0.0, 0.0, 18.0 * BodyScale), Seconds);
+}
+
 void ANpcBody::ResetForNewPerson()
 {
 	ReachUntil = -1.f;

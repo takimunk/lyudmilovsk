@@ -8,7 +8,6 @@
 #include "City/LyudCityThings.h"
 #include "City/SLyudCityPage.h"
 #include "CollisionQueryParams.h"
-#include "Components/SkeletalMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/HitResult.h"
@@ -1164,21 +1163,10 @@ static void ReachForGift(const UObject* Ctx, int32 PersonId)
 	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(Ctx);
 	ANpcBody* Body = Life && PersonId >= 0 ? Cast<ANpcBody>(Life->GetShownBody(PersonId)) : nullptr;
 	const APawn* Hero = UGameplayStatics::GetPlayerPawn(Ctx, 0);
-	if (!Body || Body->IsHidden() || !Hero || FVector::Dist2D(Body->GetActorLocation(), Hero->GetActorLocation()) > 260.0)
+	if (Body && Hero)
 	{
-		return;
+		Body->ReachToward(Hero->GetActorLocation(), 1.1f);
 	}
-	static const FName PelvisName(TEXT("pelvis"));
-	if (Body->Mesh->GetBoneIndex(PelvisName) == INDEX_NONE)
-	{
-		return;
-	}
-	const FVector From = Body->Mesh->GetBoneLocation(PelvisName);
-	FVector To = Hero->GetActorLocation() - From;
-	To.Z = 0.0;
-	// a forearm's length out toward him (never past halfway), at the waist
-	const FVector At = From + To.GetSafeNormal() * FMath::Min(To.Size() * 0.5, 45.0 * Body->GetBodyScale()) + FVector(0.0, 0.0, 18.0 * Body->GetBodyScale());
-	Body->ReachTo(At, 1.1f);
 }
 
 void ULyudFriends::GiveChosen(int32 Entry)
