@@ -74,7 +74,7 @@ What the game changes against the engine's levels (everything else is the engine
 | mesh distance fields' brick atlas aims at (layers; `lyud.Gfx.DistanceFieldAtlasDepth`, set by code into `r.DistanceFields.BrickAtlasMaxSizeZ`) | 16 (~128 MB) | engine (32, ~256 MB) | engine | engine | engine |
 | Reflections | screen-space, `r.SSR.Quality` 1 (engine: sky only) | engine | engine | Lumen at the engine's High (`r.SSR.Quality` 2, `r.SSR.HalfResSceneColor` 1, `r.Lumen.Reflections.*`) | engine |
 | Textures | one mip down, `r.Streaming.MipBias` 1 (engine: 16, the smallest mips) | engine | engine | engine | engine |
-| streamed textures' pool (MB, `r.Streaming.PoolSize`; on a Mac the machine's own memory) | 300 (engine 400) | 500 (engine 600) | engine | engine | engine |
+| streamed textures' pool (MB, `r.Streaming.PoolSize`; engine 400 / 600 / 800 / 1000 / 3000; also the only cap on cached mips; on a Mac the machine's own memory) | 300 | 500 | 600 | 700 | 1200 |
 | textures stream for a screen at most this tall (`r.Streaming.MaxEffectiveScreenSize`, 0 the window's) | 720 | 1080 | 0 | 0 | 0 |
 | Effects: material quality, detail mode (`r.MaterialQualityLevel`, `r.DetailMode`) | 1 (High), 3 (Epic) | 1, 3 | engine's 1, 3 set here | engine's | engine's |
 | clouds' ray-march samples (`lyud.Sky.CloudSamples`: the view, their shadow, the sky light's capture) | 0.5 | 0.7 | 0.85 | 1 | 1 |
@@ -340,8 +340,8 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | Reflection | `r.SSR.Quality` | 1 | - | - | 2 | - |
 | Reflection | `r.SSR.HalfResSceneColor` | - | - | - | 1 | - |
 | Texture | `r.Streaming.MipBias` | 1 | - | - | - | - |
-| Texture | `r.Streaming.PoolSize` | 300 | 500 | - | - | - |
-| Texture | `r.Streaming.MaxEffectiveScreenSize` | 720 | 1080 | - | - | - |
+| Texture | `r.Streaming.PoolSize` | 300 | 500 | 600 | 700 | 1200 |
+| Texture | `r.Streaming.MaxEffectiveScreenSize` | 720 | 1080 | 0 | 0 | 0 |
 | Effects | `r.MaterialQualityLevel` | 1 | 1 | - | - | - |
 | Effects | `r.DetailMode` | 3 | 3 | 3 | - | - |
 | Effects | `lyud.Sky.CloudSamples` | 0.5 | 0.7 | 0.85 | 1 | 1 |
@@ -565,6 +565,38 @@ it only while it wants less than the level's and gives it back to the scalabilit
   page does not say so). The benchmark warms up at Epic, so its Low and Medium memory figures include them.
 - No MetalFX upscaler and no async compute on Metal in 5.8; hardware ray tracing is compiled in but off
   (`r.RayTracing=0`). TSR is the upscaler.
+
+## Texture streaming and memory
+
+Mac memreports (2026-12-04, Epic, 36 GB M-series) from minute 1 to minute 19 of play: Texture2D 454 -> 655 MB, of it
+the streamer's cached mips 236 -> 447 MB and `TEXTUREGROUP_Character` 211 -> 355 MB; the Metal buffer heap 6.7 ->
+10.3 GB virtual with ~5 GB of it unused and never given back (~1.7 GB of slack already right after an Epic start).
+
+- **Cached mips** are mips no view wants any more. The streamer keeps them while the pool has room and drops them
+  first when wanted mips need it, so the pool size (`r.Streaming.PoolSize`, scalability-flagged, set per Texture level
+  in `DefaultScalability.ini`) is the cap on them. The engine's pools left 400-800 MB of room to fill; the game's
+  (table above) leave the ~210 MB the rest needed more than twice over. Too small shows as blurry textures and
+  "TEXTURE STREAMING POOL OVER BUDGET" in `stat streaming`.
+- `r.Streaming.PoolSizeForMeshes` stays -1 (mesh LOD streaming shares the texture pool) and
+  `r.Streaming.LimitPoolSizeToVRAM` stays 0: on Apple silicon the GPU's memory is the unified memory, so the limit
+  would change nothing there, and the pools fit a 2 GB discrete card elsewhere.
+- `r.Streaming.DropMips 1` (a debug switch: drop cached mips even when the pool has room) shows from the console how
+  much of the pool cached mips hold and whether anything goes blurry without them; not set in any ini.
+- The Metal heap's slack is not the texture pool's: it is the Metal RHI's own buffer/heap allocator, which keeps freed
+  memory for reuse. No setting for it is committed: none of the candidate names below could be confirmed for UE 5.8.
+
+To try on the Mac (memory, not committed):
+
+- `stat streaming` and `memreport -full` at each Texture level at minute 1 and minute 19: the cached mips must stop
+  at the new pools, and `stat streaming` must not report the pool over budget at Epic or High.
+- `DumpCVars rhi.Metal` and `DumpCVars mtl` in the console (or a search of `Engine/Source/Runtime/Apple/MetalRHI` for
+  `TAutoConsoleVariable` / `FAutoConsoleVariableRef`): list the Metal RHI's real knobs of 5.8 for its buffer pool and
+  heaps (names on the lines of a heap/buffer pool size, a purge or a "release unused" switch) before any goes in an ini.
+  Each candidate goes in `[SystemSettings]` of `Config/Mac/MacEngine.ini` only after a memreport shows the heap's
+  unused part shrinking without hitches.
+- `TEXTUREGROUP_Character` growing 211 -> 355 MB: the townsfolk's pools only grow (see above), so the people's textures
+  stay resident with their parked bodies; a `LODGroup`/max size for the characters' textures, or a cap on parked
+  bodies, may do more than the pool.
 
 ## Old and weak hardware
 

@@ -249,6 +249,11 @@ private:
 	// the eyeballs behind the cut openings: balls L, R, then the dark sockets behind them; their instances of M_HumanEyeball
 	UPROPERTY(Transient) TArray<TObjectPtr<class UStaticMeshComponent>> Eyeballs;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> EyeMIDs;
+	/** The four instances of M_HumanEyeball this body's eyes draw with (balls L, R, sockets L, R), kept across DropProps:
+	 *  each time the instance is initialised again (a pooled body re-registered, a new mesh) MakeEyes puts the same four
+	 *  on the new eyeball components instead of making four more. Outered to this anim instance, not to the components
+	 *  (which DropProps destroys), so a body holds at most four whatever happens to its eyes. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> EyeMIDSlots;
 	bool bEyesMade = false;
 	/** The balls (Eyeballs 0, 1) are drawn: past lyud.People.EyeDistance they are hidden (no scene proxies, no gaze writes)
 	 *  and the dark sockets behind them fill the openings; toggled only when the distance crosses (with a margin). */

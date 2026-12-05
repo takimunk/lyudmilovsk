@@ -10,6 +10,7 @@ class AActor;
 class UMaterialInstanceDynamic;
 class UStaticMesh;
 class UStaticMeshComponent;
+class USkeletalMeshComponent;
 
 /**
  * Animals that live with the town's people (docs/animals.md "With people", backlog item 46). The behaviour is the animals'
@@ -66,6 +67,9 @@ private:
 		bool bOut = false;
 		double NextTalk = 0.0;
 		int32 AskedDay = -1;        // the day the owner last said no
+		// the owner's shown body and its skeletal mesh, as last found (TickDogs: not a component search per dog per tick)
+		TWeakObjectPtr<const AActor> MeshBody;
+		TWeakObjectPtr<const USkeletalMeshComponent> BodyMesh;
 	};
 	struct FCat
 	{

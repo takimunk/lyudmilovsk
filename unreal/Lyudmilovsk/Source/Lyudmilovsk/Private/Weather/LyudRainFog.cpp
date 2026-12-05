@@ -697,13 +697,23 @@ void ALyudRainFx::Tick(float DeltaSeconds)
 	{
 		return;
 	}
-	// the decal is attached at no offset: it follows with the actor, its top well above the camera
-	SetActorLocation(Camera);
+	// the decal is attached at no offset: it follows with the actor, its top well above the camera. With the drops,
+	// splashes and decal all hidden (no rain showing) nothing needs moving: the hidden meshes' and decal's transforms
+	// are not updated each frame, only once they show again (below, the frame UpdateMaterials turns one on)
+	const bool bWasShown = Drops->IsVisible() || Splashes->IsVisible() || WetDecal->IsVisible();
+	if (bWasShown)
+	{
+		SetActorLocation(Camera);
+	}
 	UpdateRoofMap(Camera);
 	OpenSky += (OpenSkyRaw - OpenSky) * (1.f - FMath::Exp(-DeltaSeconds / 0.5f));
 	const ULyudRainFogSubsystem* Sub = ULyudRainFogSubsystem::Get(this);
 	const FLyudRainFogWeather W = Sub ? Sub->ReadWeather() : FLyudRainFogWeather();
 	UpdateMaterials(W, Camera, DeltaSeconds);
+	if (!bWasShown && (Drops->IsVisible() || Splashes->IsVisible() || WetDecal->IsVisible()))
+	{
+		SetActorLocation(Camera);
+	}
 	UpdateFog(W, DeltaSeconds);
 	if (CVarRainDebug.GetValueOnGameThread() > 0 && GEngine && Sub)
 	{

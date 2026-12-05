@@ -3,9 +3,33 @@
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/Texture.h"
 
 namespace
 {
+	/** What a released widget's material shows in place of its render target: the parent's own SlateUI default, else the
+	 *  engine's black texture (loaded once). Must not be null: a null texture parameter is ignored by the engine. */
+	UTexture* ReleasedStandIn(const UMaterialInstanceDynamic* Material)
+	{
+		UTexture* Default = nullptr;
+		if (Material && Material->Parent && Material->Parent->GetTextureParameterDefaultValue(FHashedMaterialParameterInfo(TEXT("SlateUI")), Default) && Default
+			&& !Default->IsA<UTextureRenderTarget2D>())
+		{
+			return Default;
+		}
+		static TWeakObjectPtr<UTexture> Black;
+		if (!Black.IsValid())
+		{
+			UTexture* Loaded = LoadObject<UTexture>(nullptr, TEXT("/Engine/EngineResources/Black.Black"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+			if (Loaded)
+			{
+				Loaded->AddToRoot();
+			}
+			Black = Loaded;
+		}
+		return Black.Get();
+	}
+
 	/** The world's game time, or zero when the component is not in a world (it is then never shown or hidden). */
 	double WorldNow(const UActorComponent* C)
 	{
@@ -103,10 +127,17 @@ bool ULyudWidgetComponent::ReleaseRenderTarget()
 		return false;
 	}
 	// The dynamic material holds the render target as its SlateUI texture parameter: that reference would keep the
-	// texture alive, so it goes first. The parameter falls back to the material's default texture, never seen while hidden.
+	// texture alive, so it goes first. Not with nullptr: UMaterialInstance::SetTextureParameterValueInternal ignores a null
+	// texture (it only takes a valid UTexture), so the old call left the MID holding the render target, and every cabin
+	// that had ever been near kept its board's, posters' and plates' textures through GC (the soak: 10 -> 24 and growing).
+	// The parameter gets a stand-in instead: the parent material's own default for SlateUI, else the engine's black
+	// texture; it is never seen while hidden, and the show draws the real one before the next frame.
 	if (UMaterialInstanceDynamic* Material = GetMaterialInstance())
 	{
-		Material->SetTextureParameterValue(TEXT("SlateUI"), nullptr);
+		if (UTexture* StandIn = ReleasedStandIn(Material))
+		{
+			Material->SetTextureParameterValue(TEXT("SlateUI"), StandIn);
+		}
 	}
 	// The component's own reference is the last one: the garbage collector frees the texture and its GPU memory at its next
 	// pass. The next DrawWidgetToRenderTarget makes a new one of the current draw size through UpdateRenderTarget.

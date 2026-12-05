@@ -303,6 +303,8 @@ private:
 	/** The weather's height fog as the sky material sees it over the dome (SkyFogA..E), for drawing the star behind it. */
 	void UpdateSkyFog();
 	TWeakObjectPtr<class UExponentialHeightFogComponent> HeightFog;
+	/** World time of the next look for a height fog actor while the level has none (UpdateSkyFog). */
+	double NextHeightFogSearch = 0.0;
 	bool bSpaceView = false;
 	float GlareDiskGain = 1.f;
 	float GlareBloomScale = 1.f;

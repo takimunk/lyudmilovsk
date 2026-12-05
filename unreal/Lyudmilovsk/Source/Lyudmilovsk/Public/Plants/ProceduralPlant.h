@@ -302,4 +302,9 @@ private:
 	float ShownDay = -1.f;
 	bool bShownSummary = false;
 	float SinceUpdate = 0.f;
+	/**
+	 * Its re-shape was due but the frame's shared budget was spent (ShapeBudgetLeft): it ticks at UpdateInterval until one
+	 * runs, not at IdleTickInterval's 2 s, so a far tree waiting to swap to a new bake does not hold the old kind for many seconds more.
+	 */
+	bool bShapeWaitingForBudget = false;
 };
