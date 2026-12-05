@@ -2846,7 +2846,24 @@ namespace LyudBirds
 			HashNX = (int)(W / HashCell) + 1;
 			HashNY = (int)(H / HashCell) + 1;
 		}
-		CellHead.assign((size_t)HashNX * HashNY, -1);
+		// empty the table: whole only when its size changed (the first build), else just the cells the last build
+		// filled (every other cell is still -1): ~40 000 cells written every step for ~1000 birds otherwise
+		const size_t NCells = (size_t)HashNX * HashNY;
+		if (CellHead.size() != NCells)
+		{
+			CellHead.assign(NCells, -1);
+		}
+		else
+		{
+			for (const int C : CellOf)
+			{
+				if (C >= 0)
+				{
+					CellHead[(size_t)C] = -1;
+				}
+			}
+		}
+		CellOf.assign(Birds.size(), -1);
 		CellNext.assign(Birds.size(), -1);
 		for (int I = 0; I < (int)Birds.size(); I++)
 		{
@@ -2860,34 +2877,11 @@ namespace LyudBirds
 			{
 				continue;
 			}
-			int& Head = CellHead[(size_t)CY * HashNX + CX];
+			const int C = CY * HashNX + CX;
+			int& Head = CellHead[(size_t)C];
 			CellNext[I] = Head;
 			Head = I;
-		}
-	}
-
-	void FWorld::ForNear(const V3& P, float R, const std::function<void(int)>& Fn) const
-	{
-		if (R <= 0.f || CellHead.empty())
-		{
-			return;
-		}
-		const int X0 = std::max(0, (int)((P.X - R - HashX0) / HashCell)), X1 = std::min(HashNX - 1, (int)((P.X + R - HashX0) / HashCell));
-		const int Y0 = std::max(0, (int)((P.Y - R - HashY0) / HashCell)), Y1 = std::min(HashNY - 1, (int)((P.Y + R - HashY0) / HashCell));
-		const float R2 = R * R;
-		for (int CY = Y0; CY <= Y1; CY++)
-		{
-			for (int CX = X0; CX <= X1; CX++)
-			{
-				for (int I = CellHead[(size_t)CY * HashNX + CX]; I >= 0; I = CellNext[I])
-				{
-					const V3 D = Birds[I].Pos - P;
-					if (D.Dot(D) <= R2)
-					{
-						Fn(I);
-					}
-				}
-			}
+			CellOf[I] = C;
 		}
 	}
 

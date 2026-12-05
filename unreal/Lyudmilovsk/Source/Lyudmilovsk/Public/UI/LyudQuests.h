@@ -52,6 +52,8 @@ struct FLyudQuestObjective
 {
 	FName Id;
 	FName Event;
+	/** An Event listing alternatives ("leave_computer|walk"): them, split once at load (empty: a single event). */
+	TArray<FName> EventAlts;
 	FString Target;
 	int32 Need = 1;
 	FName Place;

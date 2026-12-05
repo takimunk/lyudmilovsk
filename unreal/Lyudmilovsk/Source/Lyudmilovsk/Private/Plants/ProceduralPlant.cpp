@@ -143,6 +143,12 @@ namespace
 
 	void SetInstances(UInstancedStaticMeshComponent* ISM, const TArray<FTransform>& T)
 	{
+		// ClearInstances resends the component's render state even when it holds nothing: a far tree's every re-shape emptied
+		// its ten empty leaf, litter, fruit and bloom components again (and a herb's tree parts)
+		if (T.IsEmpty() && ISM->GetInstanceCount() == 0)
+		{
+			return;
+		}
 		ISM->ClearInstances();
 		if (!T.IsEmpty())
 		{
@@ -657,12 +663,25 @@ void AProceduralPlant::ApplyHerb(float Age, float Day)
 	if (bPot || bHedge)
 	{
 		const float HalfH = FMath::Max(0.5f * ((bPot ? PlantHerbs::PotSoilZ(D) : 0.f) + LastHeight * 100.f), 0.5f * D);
-		TrunkCollision->SetCapsuleSize(0.5f * D, HalfH);
-		TrunkCollision->SetRelativeLocation(FVector(0, 0, HalfH));
+		SetTrunkCapsule(0.5f * D, HalfH);
 	}
 	ShownAge = Age;
 	ShownDay = Day;
 	bShownSummary = false;
+}
+
+void AProceduralPlant::SetTrunkCapsule(float Radius, float HalfHeight)
+{
+	// SetCapsuleSize rebuilds the body setup, rescales the physics body, tests overlaps and resends the render state whatever
+	// the values: every re-shape of every plant did it, though a tree's trunk changes size only as it grows (far trees, herbs
+	// and pots re-shaped with the same size nearly always)
+	const FVector2f Want(Radius, HalfHeight);
+	if (Want != TrunkCapsuleShown)
+	{
+		TrunkCapsuleShown = Want;
+		TrunkCollision->SetCapsuleSize(Radius, HalfHeight);
+	}
+	TrunkCollision->SetRelativeLocation(FVector(0, 0, HalfHeight));
 }
 
 void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
@@ -840,8 +859,7 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 	if (S.CrownBox.X > 0.f) R = FMath::Max(R, 45.f * FMath::Min(S.CrownBox.X, S.CrownBox.Y) * FMath::Clamp(Sum.Height / FMath::Max(S.CrownBox.Z, 0.1f), 0.2f, 1.f));
 	if (PotKind() != EPlantPot::None) R = FMath::Max(R, 0.5f * PotSize());
 	const float HalfH = FMath::Clamp(Sum.Height * 50.f, R, 150.f);
-	TrunkCollision->SetCapsuleSize(R, HalfH);
-	TrunkCollision->SetRelativeLocation(FVector(0, 0, HalfH));
+	SetTrunkCapsule(R, HalfH);
 
 	ShownAge = Age;
 	ShownDay = Day;
@@ -1480,6 +1498,34 @@ void AProceduralPlant::SetActorHiddenInGame(bool bNewHidden)
 	}
 }
 
+namespace
+{
+	/** The frame the shared re-shaping budget was last spent in, and how much of it, ms. */
+	uint64 ShapeBudgetFrame = 0;
+	double ShapeBudgetUsedMs = 0.0;
+}
+
+bool AProceduralPlant::ShapeBudgetLeft()
+{
+	if (ShapeBudgetFrame != GFrameCounter)
+	{
+		ShapeBudgetFrame = GFrameCounter;
+		ShapeBudgetUsedMs = 0.0;
+	}
+	// (one always runs: the first of a frame finds nothing spent)
+	return ShapeBudgetUsedMs <= CVarPlantShapeBudget.GetValueOnGameThread();
+}
+
+void AProceduralPlant::SpendShapeBudget(double Ms)
+{
+	if (ShapeBudgetFrame != GFrameCounter)
+	{
+		ShapeBudgetFrame = GFrameCounter;
+		ShapeBudgetUsedMs = 0.0;
+	}
+	ShapeBudgetUsedMs += Ms;
+}
+
 void AProceduralPlant::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -1520,14 +1566,7 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 		return;
 	}
 	// every live plant shares a re-shaping budget a frame; past it, a plant tries again next frame (SinceUpdate stays due)
-	static uint64 BudgetFrame = 0;
-	static double BudgetUsedMs = 0.0;
-	if (BudgetFrame != GFrameCounter)
-	{
-		BudgetFrame = GFrameCounter;
-		BudgetUsedMs = 0.0;
-	}
-	if (BudgetUsedMs > CVarPlantShapeBudget.GetValueOnGameThread())
+	if (!ShapeBudgetLeft())
 	{
 		return;
 	}
@@ -1569,7 +1608,7 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 		const double T0 = FPlatformTime::Seconds();
 		Apply(Age, Day, bSummary, bWoodDue);
 		const double Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
-		BudgetUsedMs += Ms;
+		SpendShapeBudget(Ms);
 		if (Ms > 50.0)
 		{
 			const FString Why = FString::Printf(TEXT("summary %d/%d age %.4f/%.4f/%.4f day %.3f/%.3f litter %d wood %d bake %d"), bWasSummary ? 1 : 0, bWasShownSummary ? 1 : 0, WasAge, WasShownAge, WasWoodAge, WasDay, WasShownDay, bWasLitterDirty ? 1 : 0, bWoodDue ? 1 : 0, bWasNewBake ? 1 : 0);
