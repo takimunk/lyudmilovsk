@@ -710,6 +710,7 @@ namespace LyudBirds
 				B.FlyFrom = Sites[F.Site].A + V3(0.f, 0.f, -1.f);
 				B.Target = -1;
 				B.Delay = 0.05f + Rand(B.Rng) * 0.3f;
+				B.bFlushDue = true;                  // its alert eases over the delay (0.35 s): it still goes
 			}
 		}
 	}
@@ -1145,6 +1146,7 @@ namespace LyudBirds
 			{
 				FBird& B = Birds[Id];
 				B.Delay = 0.f;
+				B.bFlushDue = false;
 				B.Target = -1;
 				B.Alert = 0.f;
 				B.bNoticed = B.bWatching = false;
@@ -3031,6 +3033,8 @@ namespace LyudBirds
 				B.Delay -= Dt;
 				if (B.Delay <= 0.f)
 				{
+					const bool bDue = B.bFlushDue;
+					B.bFlushDue = false;
 					if (B.Target == -2 && B.Site >= 0)
 					{
 						const V3 Spot = B.Spot;
@@ -3042,7 +3046,7 @@ namespace LyudBirds
 						FlyTo(B, -1, Spot);
 						B.Target = -6;
 					}
-					else if (B.Alert >= 1.f)
+					else if (B.Alert >= 1.f || bDue)
 					{
 						Flush(B, B.FlyFrom, B.Target);
 					}

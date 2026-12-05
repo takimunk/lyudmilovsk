@@ -326,7 +326,7 @@ void FStarlingFlock::StepGrounded(int32 I, float Dt)
 		Py[I] = HopY[I] + 0.06f * 4.f * U * (1.f - U); // 6 cm at the top
 		const float Flick = FMath::Sin(U * PI);
 		FlapAmp[I] = 0.2f * Flick; Fold[I] = 1.f - 0.35f * Flick;
-		FlapPhase[I] += FlapFreq[I] * 2.f * PI * Dt;
+		FlapPhase[I] = FMath::Fmod(FlapPhase[I] + FlapFreq[I] * 2.f * PI * Dt, 2000.f * PI);
 		TurnToFace();
 		Vx[I] = FX0 * 0.01f; Vy[I] = 0.f; Vz[I] = FZ0 * 0.01f;
 		return;

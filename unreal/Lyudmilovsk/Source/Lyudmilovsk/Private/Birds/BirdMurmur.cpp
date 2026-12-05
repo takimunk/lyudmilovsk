@@ -113,6 +113,7 @@ namespace LyudBirds
 		B.Target = -1;
 		B.Site = -1;
 		B.Delay = 0.f;
+		B.bFlushDue = false;
 		B.bLook = false;
 	}
 

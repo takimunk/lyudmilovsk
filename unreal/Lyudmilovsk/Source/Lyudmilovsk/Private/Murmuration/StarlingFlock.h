@@ -188,6 +188,7 @@ private:
 	float Hours = 16.f, HRate = 0.f, LastClockSim = 0.f, LastClockH = 0.f;
 	float Sunrise = 7.4f, Sunset = 16.1f, Dusk = 16.9f;
 	float GatherNow = 0.8f, GWander = 0.f, GWanderV = 0.f, RegimeT = 3.f, ArriveT = 0.f;
+	bool bGatherAtOnce = true;   // GatherNow takes its value at once (the start, a jump of the clock), else eases to it
 	static constexpr int32 WAVES = 6;
 	int32 WaveGroup[WAVES];
 	bool bShoreGroupsMade = false;

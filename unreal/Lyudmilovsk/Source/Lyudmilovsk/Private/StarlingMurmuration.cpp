@@ -454,8 +454,26 @@ void AStarlingMurmuration::UpdateInstances(float Ahead)
 		Arr.Reset();
 	}
 	PerchedTransforms.Reset();
+	if (WingFor != &F || WingPhase.Num() != F.Count)
+	{
+		// a new flock: start each drawn beat where its own phase is (allocates only here)
+		WingFor = &F;
+		WingPhase.SetNumUninitialized(F.Count);
+		WingSeen.SetNumUninitialized(F.Count);
+		for (int32 I = 0; I < F.Count; I++)
+		{
+			WingSeen[I] = F.FlapPhase[I];
+			WingPhase[I] = FMath::Fmod(F.FlapPhase[I], 2.f * PI);
+		}
+	}
 	for (int32 I = 0; I < F.Count; I++)
 	{
+		// how far the flock's beat moved since last frame: its phase wraps at 1000 beats (back by 2000 pi); a jump of more
+		// than a few beats (a bird re-placed, a headless run) is taken as no move at all
+		float Moved = F.FlapPhase[I] - WingSeen[I];
+		WingSeen[I] = F.FlapPhase[I];
+		if (Moved < 0.f) Moved += 2000.f * PI;
+		if (Moved > 6.f * PI) Moved = 0.f;
 		const uint8 St = F.State[I];
 		if (St == FStarlingFlock::Away)
 		{
@@ -476,9 +494,11 @@ void AStarlingMurmuration::UpdateInstances(float Ahead)
 			continue;
 		}
 		// a bird held at its least size on screen beats 0.4 as fast: 12-14 Hz stepped through the poses at 30-60 fps
-		// strobed (the far cloud's wings froze or crawled in step); the phase wraps at 1000 beats, so 400 keeps it whole
-		const float Rate = Grow > 1.f ? 0.4f : 1.f;
-		const float Beat = FMath::Sin((F.FlapPhase[I] + Ahead * 2.f * PI * 12.5f) * Rate) * F.FlapAmp[I] / PoseAmp;
+		// strobed (the far cloud's wings froze or crawled in step); eased in over the first half of growing (it switched at
+		// the size limit, and the pose jumped), and only the drawn phase's speed changes, so the beat runs on unbroken
+		const float Rate = FMath::Lerp(1.f, 0.4f, FMath::SmoothStep(1.f, 1.5f, Grow));
+		WingPhase[I] = FMath::Fmod(WingPhase[I] + Moved * Rate, 2.f * PI);
+		const float Beat = FMath::Sin(WingPhase[I] + Ahead * 2.f * PI * 12.5f * Rate) * F.FlapAmp[I] / PoseAmp;
 		PoseTransforms[PoseOf(Beat, NumPoses)].Add(BirdTransform(At, F.Vx[I], F.Vy[I], F.Vz[I], F.Bank[I], Grow, Thick));
 	}
 	for (int32 K = 0; K < NumPoses; K++)
