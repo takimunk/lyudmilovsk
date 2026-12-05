@@ -2479,6 +2479,10 @@ ANpcBody::ANpcBody()
 	PusherBar = C;
 	Part(C, TEXT("MannerProp"), nullptr);
 	MannerProp = C;
+	// rides on the hand's socket (PlaceMannerProp): placed from the last pose's bones in the world it trailed the hand by a
+	// frame of the gesture (a cup coming up to the lips was a frame behind the fingers); its size stays its own
+	MannerProp->SetUsingAbsoluteLocation(false);
+	MannerProp->SetUsingAbsoluteRotation(false);
 	Part(C, TEXT("MannerStand"), nullptr);
 	MannerStand = C;
 	Part(C, TEXT("PutDown"), nullptr);
@@ -2671,14 +2675,27 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 			Rot = FRotationMatrix::MakeFromXZ((Fingers[M] * 0.5f + Fwd * 0.7f - Up * 0.45f).GetSafeNormal(), Up).Rotator();
 			break;
 		}
-		Rot = FRotationMatrix::MakeFromXZ((Fwd * 0.85f + Up * 0.5f).GetSafeNormal(), Up).Rotator();
+	{
+		// a rod: from the main hand on through the other one when that hand is on it (the angler's), else up and ahead
+		const FVector Ahead = (Fwd * 0.85f + Up * 0.5f).GetSafeNormal();
+		const FVector ToOther = At[1 - M] - At[M];
+		const float Len = (float)ToOther.Size();
+		const FVector Along = Len > 8.f * S && Len < 45.f * S && FVector::DotProduct(ToOther / Len, Ahead) > 0.6f ? ToOther / Len : Ahead;
+		Rot = FRotationMatrix::MakeFromXZ(Along, Up).Rotator();
 		break;
+	}
 	case EHold::Shaft:
 		// a spade: its handle's top in the main hand, the shaft down through the other hand to the blade
 		Rot = FRotationMatrix::MakeFromXZ((At[1 - M] - At[M]).GetSafeNormal(UE_SMALL_NUMBER, (Fwd * 0.5f - Up * 0.85f).GetSafeNormal()), Fwd).Rotator();
 		break;
 	default:
 		break;
+	}
+	// on the main hand's socket, so the hand's bone carries it in the frame the pose is made: placed (relative to the socket as
+	// the last pose left it) where it sits in that pose
+	if (MannerProp->GetAttachParent() != Mesh || MannerProp->GetAttachSocketName() != HandN[M])
+	{
+		MannerProp->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, HandN[M]);
 	}
 	MannerProp->SetWorldLocationAndRotation(Loc, Rot);
 	PlaceTorchLight((LyudPeople::EProp)MannerPropKind == LyudPeople::EProp::Torch, Loc, Rot);

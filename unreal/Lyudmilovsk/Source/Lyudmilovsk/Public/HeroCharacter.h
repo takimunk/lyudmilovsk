@@ -93,6 +93,9 @@ public:
 	/** On a bicycle (getting on, riding, getting off: UHeroBikeComponent moves the body), or leading one by the bars. */
 	bool IsOnBike() const;
 	bool IsLeadingBike() const;
+	/** The right hand belongs to something else's own pose: the bars of a bike ridden or led, a ladder's rungs, the strokes in
+	 *  the water. A thing held there would ride on the bar or the rung (the arm poses win over a hold): it is put away or hidden. */
+	bool IsHandTaken() const;
 	/** The bike / reach component if the hero has one (FindComponentByClass, remembered: the hero asks several times a frame). */
 	UHeroBikeComponent* FindBike() const;
 	UHeroReachComponent* FindReach() const;
@@ -209,6 +212,8 @@ private:
 	/** FindBike / FindReach: what was found, and how many components the hero had when it last looked (a new one: look again). */
 	mutable TWeakObjectPtr<UHeroBikeComponent> BikeCache;
 	mutable TWeakObjectPtr<UHeroReachComponent> ReachCache;
+	mutable TWeakObjectPtr<class ULyudLadderClimber> ClimberCache;
+	mutable int32 ClimberScanCount = -1;
 	mutable int32 BikeScanCount = -1;
 	mutable int32 ReachScanCount = -1;
 };

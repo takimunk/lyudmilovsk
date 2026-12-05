@@ -75,6 +75,7 @@ struct FHeroAnimProxy : public FAnimInstanceProxy
 	FBikeRiderPose Bike;
 	FBikeRiderPose Ladder;
 	FBikeRiderPose Table;
+	FBikeRiderPose Seat;
 	/** How far the hips go down in a full crouch, cm. */
 	static constexpr float CrouchDrop = 34.f;
 
@@ -111,6 +112,10 @@ public:
 	/** Seated at a table (ALyudRestaurant every frame while eating): the left hand on a knife; only Hands are used, Weight 0 leaves
 	 *  the body alone. */
 	FBikeRiderPose Table;
+
+	/** Seated where the seat's own handles take the hands (a rowing boat's oars: ALyudRowBoat every frame while aboard);
+	 *  only Hands and the axes are used, Weight 0 leaves the arms alone. */
+	FBikeRiderPose Seat;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequence> Idle;

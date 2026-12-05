@@ -25,6 +25,7 @@
 #include "Birds/BirdBook.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Fishing/LyudFishing.h"
+#include "Food/LyudBite.h"
 #include "HeroReachComponent.h"
 #include "Photo/LyudPhoto.h"
 #include "Slate/WidgetRenderer.h"
@@ -214,7 +215,11 @@ void ULyudGameScreen::Open(ELyudScreenTab InTab)
 
 	APlayerController* PC = World->GetFirstPlayerController();
 	AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
-	bWithBook = Hero && !Hero->IsHidden();
+	// at a meal the right hand has the fork, the spoon, the cup or the piece (ULyudBiteSubsystem's override, set every frame):
+	// the diary opens as pages without the book in the hand, or the two fought over the hand frame by frame (the fork left
+	// hanging in the air or the book held by nothing)
+	const ULyudBiteSubsystem* Meal = ULyudBiteSubsystem::Get(World);
+	bWithBook = Hero && !Hero->IsHidden() && !(Meal && Meal->IsEating());
 	if (bWithBook)
 	{
 		if (!Book)

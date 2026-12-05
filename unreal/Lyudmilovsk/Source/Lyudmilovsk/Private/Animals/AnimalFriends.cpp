@@ -797,7 +797,9 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	if (FoodActor)
 	{
 		FoodActor->SetActorLocation(Reach->HoldPalm() + Reach->HoldNormal() * 2.5);
-		FoodActor->SetActorHiddenInGame(Reach->HoldWeight() < 0.6f);
+		// placed where the palm will be (the hold's target): shown once the hand is there (from 0.6 of the blend it lay up
+		// to a hand's length ahead of the fingers, in the air)
+		FoodActor->SetActorHiddenInGame(Reach->HoldWeight() < 0.97f);
 	}
 }
 

@@ -288,6 +288,8 @@ private:
 	TArray<FCaught> Caught;
 	/** The caught kite whose line the hero holds (-1 none), and the one he stands by. */
 	int32 HeldLine = -1;
+	/** The hero's right hand is closed on that line's end (this set the hold, and clears only its own). */
+	bool bLineHold = false;
 	float TugIn = 0.f;
 	bool bRescuePrompt = false;
 
