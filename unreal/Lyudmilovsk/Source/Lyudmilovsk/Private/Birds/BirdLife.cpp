@@ -2412,7 +2412,7 @@ AActor* ABirdLifeRenderer::EnsureBody(const FWorld& World, int32 Id)
 		Body->Body->TickAnimation(0.f, false);
 		Body->Body->RefreshBoneTransforms();
 		Bodies.Add(Id, Body);
-		BodyActs.Add(Id, -1.f);
+		BodyActs.Add(Id, ~0ull);
 		BodyBorn.Add(Id, GFrameCounter);
 		BodySpawns++;
 	}
@@ -2487,8 +2487,10 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const FWorld& World, int32 Id)
 	}
 	Bird->Place(DrawPos(World, B), FMath::RadiansToDegrees(B.Yaw), Pitch, IsAirborne(B.Act));
 	// a new state (or a new peck) only when the bird starts it: the body plays its own clips in between
-	float& Started = BodyActs.FindOrAdd(Id);
-	const float Key = (float)(uint8)B.Act * 1000.f + B.ActLen;
+	// (the habit too: a habit its life already does (mapped) starts and ends without a new act, and its clip came late or
+	// stayed on after it, a Walk frozen mid-stride on a bird standing still)
+	uint64& Started = BodyActs.FindOrAdd(Id, ~0ull);
+	const uint64 Key = ((uint64)(uint8)B.Act << 56) | ((uint64)B.Habit << 40) | ((uint64)FMath::RoundToInt64((double)B.ActLen * 64.0) & 0xFFFFFFFFFFull);
 	if (Started != Key)
 	{
 		Started = Key;

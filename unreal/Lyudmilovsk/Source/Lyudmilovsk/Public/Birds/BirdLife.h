@@ -436,8 +436,8 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
 	UPROPERTY(Transient) TMap<int32, TObjectPtr<AActor>> Bodies;
 	UClass* BodyClass = nullptr;
-	/** Per body: the act it was last told (so clips are not restarted every frame). */
-	TMap<int32, float> BodyActs;
+	/** Per body: the act, its length and the habit it was last told (so clips are not restarted every frame). */
+	TMap<int32, uint64> BodyActs;
 	TArray<int32> Promoted;
 	/** Per body: the frame it was made (its instance stays drawn until the body has rendered posed). */
 	TMap<int32, uint64> BodyBorn;
