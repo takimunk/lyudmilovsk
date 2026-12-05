@@ -89,6 +89,8 @@ public:
 	float UrgentDays = 45.f;
 	/** Kinds dropped so far because nobody asked for them (a tree grew a year older, a forest went away, the date moved). */
 	int32 NumEvicted() const { return Evicted; }
+	/** Let-go kinds taken back because a component still drew them when they were asked for again (no rebake). */
+	int32 NumRevived() const { return Revived; }
 
 private:
 	struct FJob;
@@ -97,12 +99,28 @@ private:
 		TObjectPtr<UTexture2D> Albedo, Normal, Detail, Card, Bloom;
 	};
 	FSpeciesAssets& AssetsFor(const FPlantSpecies& S);
+	/**
+	 * A kind let go by EvictUnused, held only weakly: a forest group or a plant's far tree that still draws its mesh keeps
+	 * it (and its MIDs) alive by its own references, and it is taken back as it is when asked for again.
+	 */
+	struct FLetGo
+	{
+		TWeakObjectPtr<UStaticMesh> Mesh;
+		TWeakObjectPtr<UMaterialInstanceDynamic> Wood, Leaf, Card, Bloom;
+		float Day = -1000.f;
+		int32 Version = 0;
+		int32 Triangles[4] = {};
+		FVector Lods = FVector::ZeroVector;
+	};
+	/** The kind held now, else a let-go one that is still alive taken back into Baked; null when neither. */
+	FTreeBaked* FindOrRevive(const FTreeBakeKey& Key);
 	void Finish(FJob& Job);
 	void Launch(const TSharedPtr<FJob>& Job);
 
-	// not reflected: everything it points to is kept alive through KeepAlive
+	// not reflected: everything it points to is kept alive through KeepAlive (LetGo only weakly, on purpose)
 	TMap<FTreeBakeKey, FTreeBaked> Baked;
 	TMap<FTreeBakeKey, FVector> LodsOf;
+	TMap<FTreeBakeKey, FLetGo> LetGo;
 	TArray<TSharedPtr<FJob>> Wanted;
 	TArray<TSharedPtr<FJob>> Finished;
 	TSet<FTreeBakeKey> Queued;
@@ -115,6 +133,7 @@ private:
 	double PrepareMs = 0.0, FinishMs = 0.0, WorstFinishMs = 0.0;
 	int32 Done = 0;
 	int32 Evicted = 0;
+	int32 Revived = 0;
 	int32 NextVersion = 1;
 	double NextEvictCheck = 0.0;
 	void EvictUnused(double Now);
