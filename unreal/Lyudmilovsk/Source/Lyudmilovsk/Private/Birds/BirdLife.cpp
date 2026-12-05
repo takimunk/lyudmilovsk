@@ -177,7 +177,7 @@ namespace
 	 *  not standing level on nothing a hand's breadth out from it. Degrees nose up; 0 for any other bird. */
 	float ClingPitch(const FWorld& World, const FBird& B, const FSpecies& S)
 	{
-		if (!S.bClings || IsAirborne(B.Act) || B.Site < 0 || B.Site >= (int32)World.Sites.size() || IsGroundHabitat(World.Sites[B.Site].Kind))
+		if (!S.bClings || IsAirborne(B.Act) || B.Act == EAct::Eat || B.Act == EAct::Approach || B.Site < 0 || B.Site >= (int32)World.Sites.size() || IsGroundHabitat(World.Sites[B.Site].Kind))
 		{
 			return 0.f;
 		}
