@@ -179,7 +179,6 @@ private:
 	void UpdateBody(float Dt);
 	void PlayCall();
 	void UpdateOutsideBody(float Dt);
-	float TrackedBlend() const;
 	FMinimalViewInfo ChaseView() const;
 
 	FName Species;

@@ -1068,11 +1068,6 @@ void ABirdPawn::UpdateBody(float Dt)
 	Body->ApplyPose(Pose, Time);
 }
 
-float ABirdPawn::TrackedBlend() const
-{
-	return TrackWeight;
-}
-
 void ABirdPawn::UpdateHead(const FBirdControls& C, float Dt)
 {
 	// AirPods: the neck turns the head on top of the mouse; eased in and out, so losing them never jerks

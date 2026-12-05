@@ -183,11 +183,6 @@ static FAutoConsoleCommandWithWorld GDoorSelfTest(TEXT("Door.SelfTest"),
 				V->ConsoleCommand(FString::Printf(TEXT("HighResShot 1280x720 filename=%s"), Name));
 			}
 		};
-		const float StdY = -600.f;
-		const float WideY = -200.f;
-		const float DoubleY = 300.f;
-		const float LockedY = 800.f;
-
 		T.Steps.Add({ 1.f, [Door]()
 		{
 			const TCHAR* Tags[] = { TEXT("DoorTest_Std"), TEXT("DoorTest_Wide"), TEXT("DoorTest_Double"), TEXT("DoorTest_Locked") };

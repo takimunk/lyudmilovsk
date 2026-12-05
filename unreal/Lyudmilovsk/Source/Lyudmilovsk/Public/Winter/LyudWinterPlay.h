@@ -225,7 +225,6 @@ private:
 	int32 Rolling = -1;            // the snowman whose next ball is being rolled (-1: none)
 	float RollR = 0.f;
 	FVector RollAt = FVector::ZeroVector;
-	FRotator RollSpin = FRotator::ZeroRotator;
 	bool bSpeedHeld = false;
 	FText FightLine;
 	float FightLineT = 0.f;

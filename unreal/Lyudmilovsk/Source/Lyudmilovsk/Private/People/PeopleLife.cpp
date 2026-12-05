@@ -96,32 +96,6 @@ namespace PeopleLifeLocal
 	LP::V3 PeopleFromUE(const FVector& V) { return LP::V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
 	float PeopleDayHour(const FDateTime& T) { return T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f; }
 
-	/** Sunrise and sunset (local clock), and the sun's bearing at sunset as a UE yaw: north +Y, east -X. */
-	void PeopleSunTimes(const FDateTime& Day, float& Rise, float& Set, float& SetYaw)
-	{
-		Rise = 7.f;
-		Set = 17.f;
-		SetYaw = 30.f;
-		const FDateTime Midnight(Day.GetYear(), Day.GetMonth(), Day.GetDay());
-		double Prev = -90.0;
-		for (int32 M = 0; M <= 24 * 60; M += 4)
-		{
-			const FDateTime Utc = Midnight + FTimespan::FromMinutes(M) - FTimespan::FromHours(2);
-			const FSkyPosition Sun = LyudEphemeris::Sun(Utc, 54.96, 20.40);
-			if (Prev < -0.83 && Sun.AltitudeDeg >= -0.83)
-			{
-				Rise = M / 60.f;
-			}
-			if (Prev >= -0.83 && Sun.AltitudeDeg < -0.83 && M > 0)
-			{
-				Set = M / 60.f;
-				const double A = FMath::DegreesToRadians(Sun.AzimuthDeg);
-				SetYaw = FMath::RadiansToDegrees(FMath::Atan2(FMath::Cos(A), -FMath::Sin(A)));
-			}
-			Prev = Sun.AltitudeDeg;
-		}
-	}
-
 	/** A person's model: /Game/Characters/Humans/<Model>/SK_<Model>. */
 	FString PeopleModelPath(const FString& Model)
 	{
@@ -654,7 +628,7 @@ bool UPeopleLifeSubsystem::UpdateClock(bool bFirst)
 	if (Day != SunDay)
 	{
 		SunDay = Day;
-		PeopleSunTimes(Now, S.Sunrise, S.Sunset, S.SunYaw);
+		LyudEphemeris::TownSunTimes(Now, S.Sunrise, S.Sunset, &S.SunYaw);
 	}
 	S.bSunUp = S.Hour > S.Sunrise && S.Hour < S.Sunset;
 	// in the rain people hurry along outdoors

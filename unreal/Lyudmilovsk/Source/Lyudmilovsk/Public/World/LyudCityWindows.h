@@ -48,7 +48,6 @@ public:
 	void UseSchedule();
 
 	int32 NumWindows() const { return Windows.Num(); }
-	int32 NumLit() const;
 
 	/** Re-evaluate now (tests, the console). */
 	void Refresh(bool bForceRebuild = false);

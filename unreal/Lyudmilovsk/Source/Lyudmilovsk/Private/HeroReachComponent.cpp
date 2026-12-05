@@ -76,11 +76,6 @@ FTransform UHeroReachComponent::YawFrame() const
 	return FTransform(FRotator(0.f, Yaw, 0.f), Hero->StandingEyeLocation());
 }
 
-FTransform UHeroReachComponent::ItemFrame(const FVector& Pos, const FQuat& Rot) const
-{
-	return FTransform(Rot, Pos);
-}
-
 FQuat UHeroReachComponent::HeldRotation(const FReachItem& It, const FVector& NewUp, const FVector& FaceDir) const
 {
 	FVector Face = FaceDir - NewUp * FVector::DotProduct(FaceDir, NewUp);

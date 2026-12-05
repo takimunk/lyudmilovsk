@@ -654,12 +654,6 @@ float AForestFloor::SiteSoft(double X, double Y) const
 	return SmoothStep(KeepOffBuilt * 0.004f, KeepOffBuilt * 0.01f, (float)SiteClear[I]);
 }
 
-float AForestFloor::SnowDepthAt(const FVector& At) const
-{
-	const ULyudWinterSubsystem* W = ULyudWinterSubsystem::Get(this);
-	return W && W->IsReady() ? W->GetSnowDepthAt(At) : 0.f;
-}
-
 FForestLitter AForestFloor::LitterFrom(const FVector& At, float Day) const
 {
 	FForestLitter L;

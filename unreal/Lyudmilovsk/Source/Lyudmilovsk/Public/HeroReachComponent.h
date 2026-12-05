@@ -164,7 +164,6 @@ private:
 	FKey MouthKey(const FReachItem& Item, float Tilt, float Weight = 1.f) const;
 	FKey PocketKey(const FReachItem& Item) const;
 	FQuat HeldRotation(const FReachItem& Item, const FVector& NewUp, const FVector& FaceDir) const;
-	FTransform ItemFrame(const FVector& Pos, const FQuat& Rot) const;
 	void EvalKey(const FKey& K, FVector& OutItemPos, FQuat& OutItemRot) const;
 	void AttachHeld();
 	void Finish();

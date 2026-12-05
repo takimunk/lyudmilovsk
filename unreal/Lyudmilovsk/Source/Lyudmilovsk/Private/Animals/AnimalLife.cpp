@@ -62,29 +62,6 @@ namespace
 
 	float DayHour(const FDateTime& T) { return T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f; }
 
-	/** Sunrise and sunset (local clock, hours) at the game's place on a date (as the bird life does). */
-	void SunTimes(const FDateTime& Day, float& Rise, float& Set)
-	{
-		Rise = 7.f;
-		Set = 17.f;
-		const FDateTime Midnight(Day.GetYear(), Day.GetMonth(), Day.GetDay());
-		double Prev = -90.0;
-		for (int32 M = 0; M <= 24 * 60; M += 4)
-		{
-			const FDateTime Utc = Midnight + FTimespan::FromMinutes(M) - FTimespan::FromHours(2);
-			const double Alt = LyudEphemeris::Sun(Utc, 54.96, 20.40).AltitudeDeg;
-			if (Prev < -0.83 && Alt >= -0.83)
-			{
-				Rise = M / 60.f;
-			}
-			if (Prev >= -0.83 && Alt < -0.83 && M > 0)
-			{
-				Set = M / 60.f;
-			}
-			Prev = Alt;
-		}
-	}
-
 	bool IsTree(FName Species)
 	{
 		// shrubs and young plants are no refuge: only trees with a trunk to go up
@@ -356,7 +333,7 @@ void UAnimalLifeSubsystem::UpdateClock()
 	if (Day != SunDay)
 	{
 		SunDay = Day;
-		SunTimes(Now, S.Sunrise, S.Sunset);
+		LyudEphemeris::TownSunTimes(Now, S.Sunrise, S.Sunset);
 	}
 	if (bJumped)
 	{

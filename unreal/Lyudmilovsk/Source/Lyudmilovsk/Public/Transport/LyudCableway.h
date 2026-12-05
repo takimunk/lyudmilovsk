@@ -274,7 +274,6 @@ public:
 	void Setup(ALyudCableway* Way, int32 Index, int32 Number, const FText& Name, const FLinearColor& LineColor);
 	/** Grip on the rope at G (world), heading Dir; Door 0..1; the board's text. */
 	void Drive(const FVector& Grip, const FVector& Dir, float Door, float DeltaTime, float PitchDeg = 0.f, float RollDeg = 0.f);
-	void SetBoard(const FText& Line1, const FText& Line2);
 	/** The rope's height over the cabin's floor (kit.json cabin.grip; network.json rope_over_deck matches it). */
 	static float GripOverFloor();
 	/** Is P inside (the cabin's own volume)? */
@@ -305,7 +304,6 @@ public:
 	int32 Index = -1;
 	/** 0 shut .. 1 open. */
 	UPROPERTY(BlueprintReadOnly, Category = "Cabin") float Door = 0.f;
-	FText BoardA, BoardB;
 	bool bVisibleNear = true;
 
 	static constexpr float Length = 380.f;      // cm, along the rope (the kit's egg is 3.9 x 2.2 m)

@@ -212,7 +212,6 @@ private:
 	float SaveTimer = 0.f;
 	struct FSightCache { double Time = -1.0; bool bClear = true; };
 	TMap<uint64, FSightCache> Sight;
-	TMap<int32, double> ProbeTime;
 	bool bHandSet = false;
 	bool bHandOffer = false;
 	FVector HandPalm = FVector::ZeroVector;

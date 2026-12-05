@@ -308,7 +308,6 @@ struct ULyudSpaceflightSubsystem::FImpl
 	/** The flight second at which the real climb over the real ice reaches RealAscentAltCm (found once from the profile). */
 	double SwapT = 20.0;
 	bool bSiteHiddenByFlight = false;
-	bool bSitePlanetHidden = false;
 	bool bObserverMine = false;
 
 	// ---- loading
@@ -326,7 +325,6 @@ struct ULyudSpaceflightSubsystem::FImpl
 	FVector LastPlanetSun = FVector::ZeroVector;
 	float SkyTimer = 0.f;
 	FLinearColor SunLight = FLinearColor(12.7f, 10.5f, 8.6f);
-	float SkyGain = 2.2f;
 	FVector PlanetSunRH = FVector(0.3, 0.2, 0.9);
 	bool bRigShown = false;
 	TWeakObjectPtr<ALyudSky> Sky;
@@ -385,7 +383,6 @@ struct ULyudSpaceflightSubsystem::FImpl
 
 	// ---- what was shown (set only on change)
 	int32 ShownInside = -1, ShownOutside = -1, ShownStage = -1, ShownCabinLight = -1;
-	bool bWasRealWorld = false;
 	LyudFlight::EPhase LastPhase = LyudFlight::EPhase::Parked;
 
 	// ---- more of the same
@@ -404,7 +401,6 @@ struct ULyudSpaceflightSubsystem::FImpl
 	int32 PanelLit = -1;
 	int32 FireLit = -1;
 	float HeroFarCm = 4000.f;
-	float StandGravity = 0.f;
 	bool bNapFadeOn = false;
 	uint32 LampMask = 0;
 	bool bLampsKnown = false;
