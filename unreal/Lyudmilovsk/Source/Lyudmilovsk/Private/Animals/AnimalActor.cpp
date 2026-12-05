@@ -637,6 +637,13 @@ void AAnimalActor::UpdateClip(float BlendTime)
 			Want = StalkN;
 			Rate = S / *St;
 		}
+		else if (bReal && Act == EAnimalActivity::Swim)
+		{
+			// paddling is the walk's stride whatever the pace (a small dog or a pup keeping up in the sea broke into a trot
+			// in the water) (lyud.Anim.Smooth 0: by speed, as it was)
+			Want = WalkN;
+			Rate = FMath::Max(S / Ws, 0.6f);     // never slower than treading water (below)
+		}
 		else if (Act == EAnimalActivity::Rub && Clip(RubN))
 		{
 			Want = RubN;
