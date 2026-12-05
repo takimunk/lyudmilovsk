@@ -1,4 +1,6 @@
 #include "UI/LyudDayLog.h"
+#include "LyudMath.h"
+#include "LyudStr.h"
 
 #include "DayLog.h"
 #include "Dev/LyudDev.h"
@@ -16,18 +18,6 @@ DEFINE_LOG_CATEGORY_STATIC(LogLyudDayLog, Log, All);
 
 namespace LyudDayLogImpl
 {
-	FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
-	std::string Std(const FString& S)
-	{
-		const FTCHARToUTF8 Conv(*S);
-		return std::string(Conv.Get(), (size_t)Conv.Length());
-	}
-
-	/** Days since 1970-01-01 (the same numbers as the letters' and friends' calendars). */
-	int32 DaysOf(const FDateTime& T)
-	{
-		return (int32)((T.GetDate() - FDateTime(1970, 1, 1)).GetTotalDays());
-	}
 
 	FDateTime DateOf(int32 Days)
 	{
@@ -59,14 +49,14 @@ namespace LyudDayLogImpl
 		TArray<FStringFormatArg> Args;
 		for (const std::string& A : L.Args)
 		{
-			const FString S = Str(A);
+			const FString S = LyudStr::Str(A);
 			if (S.StartsWith(TEXT("@")))
 			{
 				const FString Key = S.Mid(1);
 				const FText Name = LyudText::Get(Key);
 				if (Name.ToString() == Key)
 				{
-					return L.Fallback.empty() ? FText::GetEmpty() : LyudText::Get(Str(L.Fallback));
+					return L.Fallback.empty() ? FText::GetEmpty() : LyudText::Get(LyudStr::Str(L.Fallback));
 				}
 				Args.Add(Name.ToString());
 			}
@@ -75,7 +65,7 @@ namespace LyudDayLogImpl
 				Args.Add(S);
 			}
 		}
-		return LyudText::Get(Str(L.Key), Args);
+		return LyudText::Get(LyudStr::Str(L.Key), Args);
 	}
 
 	ULyudDayLog* FromWorld(UWorld* World)
@@ -127,9 +117,9 @@ void ULyudDayLog::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		UE_LOG(LogLyudDayLog, Warning, TEXT("DayLog: %s not found: the diary writes no days"), *File);
 	}
-	else if (!Model->Data.Load(LyudDayLogImpl::Std(Text), Error))
+	else if (!Model->Data.Load(LyudStr::Std(Text), Error))
 	{
-		UE_LOG(LogLyudDayLog, Warning, TEXT("DayLog: %s"), *LyudDayLogImpl::Str(Error));
+		UE_LOG(LogLyudDayLog, Warning, TEXT("DayLog: %s"), *LyudStr::Str(Error));
 	}
 	else
 	{
@@ -186,7 +176,7 @@ bool ULyudDayLog::Tick(float)
 	Sky.bRainbow = S.Rainbow > 0.3f;
 	Sky.bAurora = S.Aurora > 0.3f;
 	const FDateTime T = Now();
-	Model->Sample(LyudDayLogImpl::DaysOf(T), T.GetHour(), Sky);
+	Model->Sample(LyudMath::DaysOf(T), T.GetHour(), Sky);
 	return true;
 }
 
@@ -194,7 +184,7 @@ void ULyudDayLog::Note(FName Event, const FString& Target, int32 N)
 {
 	if (bLoaded)
 	{
-		Model->Note(LyudDayLogImpl::DaysOf(Now()), LyudDayLogImpl::Std(Event.ToString()), LyudDayLogImpl::Std(Target), N);
+		Model->Note(LyudMath::DaysOf(Now()), LyudStr::Std(Event.ToString()), LyudStr::Std(Target), N);
 	}
 }
 
@@ -206,14 +196,14 @@ void ULyudDayLog::Entries(TArray<FEntry>& Out) const
 		return;
 	}
 	const FDateTime T = Now();
-	const int32 Today = LyudDayLogImpl::DaysOf(T);
+	const int32 Today = LyudMath::DaysOf(T);
 	for (const LyudDayLog::FEntry& E : Model->Write(Today, T.GetHour()))
 	{
 		FEntry& O = Out.AddDefaulted_GetRef();
 		O.Day = LyudDayLogImpl::DateOf(E.Day);
 		O.bToday = E.Day == Today;
-		O.Doodle = LyudDayLogImpl::Str(E.Doodle);
-		O.Weather = LyudDayLogImpl::Str(E.Weather);
+		O.Doodle = LyudStr::Str(E.Doodle);
+		O.Weather = LyudStr::Str(E.Weather);
 		for (const LyudDayLog::FLine& L : E.Lines)
 		{
 			const FText Line = LyudDayLogImpl::LineText(L);
@@ -249,7 +239,7 @@ void ULyudDayLog::Fill(int32 Days)
 		{ "kite_flown", "" }, { "bird", "" }, { "film_watched", "chomon_hotel" }, { "talk", "belov_misha" }, { "eat", "apple" } };
 	static const ELyudPrecipType Skies[] = { ELyudPrecipType::None, ELyudPrecipType::None, ELyudPrecipType::Drizzle, ELyudPrecipType::Rain,
 		ELyudPrecipType::Snow, ELyudPrecipType::Thunderstorm };
-	const int32 Today = LyudDayLogImpl::DaysOf(Now());
+	const int32 Today = LyudMath::DaysOf(Now());
 	FRandomStream R(Today);
 	for (int32 D = Today - Days; D < Today; ++D)
 	{
@@ -309,7 +299,7 @@ void ULyudDayLog::OnGameSaving_Implementation()
 	Saved.Reset();
 	for (const std::pair<const std::string, std::string>& KV : Out)
 	{
-		Saved.Add(LyudDayLogImpl::Str(KV.first), LyudDayLogImpl::Str(KV.second));
+		Saved.Add(LyudStr::Str(KV.first), LyudStr::Str(KV.second));
 	}
 }
 
@@ -322,7 +312,7 @@ void ULyudDayLog::OnGameLoaded_Implementation()
 	std::map<std::string, std::string> In;
 	for (const TPair<FString, FString>& KV : Saved)
 	{
-		In[LyudDayLogImpl::Std(KV.Key)] = LyudDayLogImpl::Std(KV.Value);
+		In[LyudStr::Std(KV.Key)] = LyudStr::Std(KV.Value);
 	}
 	Model->LoadState(In);
 }

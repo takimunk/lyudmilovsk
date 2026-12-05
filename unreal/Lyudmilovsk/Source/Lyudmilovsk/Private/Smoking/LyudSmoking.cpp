@@ -18,7 +18,6 @@
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "Smoking/SmokingKit.h"
-#include "UI/LyudGameScreen.h"
 #include "UnrealClient.h"
 #include "World/LyudPrefetch.h"
 

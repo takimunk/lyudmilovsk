@@ -1,4 +1,6 @@
 #include "Food/LyudHandUse.h"
+#include "LyudMath.h"
+#include "LyudAnimMath.h"
 
 #include "Components/PrimitiveComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -26,31 +28,6 @@ namespace
 		TEXT("Things in the hand used at the mouth with the left mouse button (food, cigarettes). 0: the button does nothing."));
 
 	TAutoConsoleVariable<int32> CVarHandDebug(TEXT("lyud.HandUse.Debug"), 0, TEXT("1: log how far the thing at the lips is from them (HANDUSE debug)."));
-
-	float Ease(float T)
-	{
-		return FMath::SmoothStep(0.f, 1.f, FMath::Clamp(T, 0.f, 1.f));
-	}
-
-	/** The right palm's frame from the hand's bones (as BirdTame's HandPalm): X the fingers, Z out of the palm, world. */
-	bool BonePalm(const USkeletalMeshComponent* Body, const FVector& Normal, const FVector& Finger, FTransform& Out)
-	{
-		if (!Body || Body->GetBoneIndex(TEXT("hand_r")) == INDEX_NONE || Body->GetBoneIndex(TEXT("middle_01_r")) == INDEX_NONE)
-		{
-			return false;
-		}
-		const FVector Wrist = Body->GetBoneLocation(TEXT("hand_r")), Knuckle = Body->GetBoneLocation(TEXT("middle_01_r"));
-		const FVector Fd = (Knuckle - Wrist).GetSafeNormal(UE_SMALL_NUMBER, Finger);
-		const FVector Across = Body->GetBoneLocation(TEXT("thumb_01_r")) - Body->GetBoneLocation(TEXT("pinky_01_r"));
-		FVector Pn = FVector::CrossProduct(Across, Fd).GetSafeNormal(UE_SMALL_NUMBER, Normal);
-		// out of the palm is the way the hold asked for (a closed fist hides the thumb tip, so it can't tell)
-		if (FVector::DotProduct(Pn, Normal) < 0.f)
-		{
-			Pn = -Pn;
-		}
-		Out = FTransform(FRotationMatrix::MakeFromZX(Pn, Fd).ToQuat(), Wrist + (Knuckle - Wrist) * 0.6f);
-		return true;
-	}
 
 	FHeroHoldPose Blend(const FHeroHoldPose& A, const FHeroHoldPose& B, float T)
 	{
@@ -283,7 +260,7 @@ FHeroHoldPose ULyudHandUse::PoseNow(float Push) const
 	const FQuat Q = FRotationMatrix::MakeFromXZ(AtMouth.FingerDir, AtMouth.PalmNormal).ToQuat();
 	AtMouth.Pos = LipsPos - FVector(Push, 0.f, 0.f) - Q.RotateVector(InPalmNow().TransformPosition(MouthPoint()));
 	// the way there arcs a little low and out, so the thing doesn't come up through the chin
-	FHeroHoldPose P = Blend(Thing.Carry, AtMouth, Ease(AtLips));
+	FHeroHoldPose P = Blend(Thing.Carry, AtMouth, LyudMath::Ease(AtLips));
 	P.Pos += FVector(0.f, 4.f, -5.f) * FMath::Sin(PI * FMath::Clamp(AtLips, 0.f, 1.f));
 	P.Shape = Thing.Carry.Shape;
 	P.BlendTime = Thing.Carry.BlendTime;
@@ -484,10 +461,10 @@ void ULyudHandUse::Tick(float DeltaTime)
 	{
 		const float Dur = Kind == ELyudMouthUse::Big ? Thing.BigAtLips : Thing.SmallAtLips;
 		const float T = PhaseTime / FMath::Max(Dur, 0.05f);
-		Push = Thing.Push * (T < 0.3f ? Ease(T / 0.3f) : 1.f - Ease((T - 0.3f) / 0.7f));
+		Push = Thing.Push * (T < 0.3f ? LyudMath::Ease(T / 0.3f) : 1.f - LyudMath::Ease((T - 0.3f) / 0.7f));
 		if (Kind == ELyudMouthUse::Big)
 		{
-			Push -= 1.5f * Ease((T - 0.45f) / 0.55f);
+			Push -= 1.5f * LyudMath::Ease((T - 0.45f) / 0.55f);
 		}
 	}
 	else if (Phase == EPhase::Steady)
@@ -518,7 +495,7 @@ void ULyudHandUse::Tick(float DeltaTime)
 	if (!bAttached && Reach->HoldWeight() > 0.6f)
 	{
 		FTransform Palm;
-		if (BonePalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm))
+		if (LyudAnimMath::RightPalmFromBones(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm))
 		{
 			// (at its own scale: a whole transform here set a half-eaten one back to full size till the next bite)
 			A->SetActorTransform(InPalmNow() * Palm);
@@ -548,7 +525,7 @@ void ULyudHandUse::Tick(float DeltaTime)
 		const FTransform Frame(FRotator(0.f, P ? P->GetControlRotation().Yaw : 0.f, 0.f), Hero->EyeLocation());
 		const FVector Want = Frame.TransformPosition(LipsPos);
 		FTransform Palm;
-		BonePalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm);
+		LyudAnimMath::RightPalmFromBones(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm);
 		UE_LOG(LogTemp, Display, TEXT("HANDUSE debug lips miss %.1f (%s local) palm miss %.1f w %.2f"), (Lips - Want).Size(),
 			*Frame.InverseTransformVector(Lips - Want).ToString(), (Palm.GetLocation() - Reach->HoldPalm()).Size(), Reach->HoldWeight());
 	}

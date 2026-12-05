@@ -1,4 +1,5 @@
 #include "AnimalSim.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -19,9 +20,9 @@ namespace LyudAnimals
 		/** m from a cellar window's place to the window's face in the wall (animal_map.py puts the place 1.4 m out). */
 		constexpr float CellarWall = 1.3f;
 
-		float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
+		using LyudModelMath::F::Clamp;
 		float Clamp01(float V) { return Clamp(V, 0.f, 1.f); }
-		float Lerp(float A, float B, float T) { return A + (B - A) * T; }
+		using LyudModelMath::F::Lerp;
 		float WrapPi(float A)
 		{
 			while (A > Pi) A -= 2.f * Pi;

@@ -1,4 +1,5 @@
 #include "Music/LyudMusic.h"
+#include "LyudStr.h"
 
 #include "MusicModel.h"
 
@@ -44,8 +45,6 @@ DEFINE_LOG_CATEGORY_STATIC(LogLyudMusic, Log, All);
 
 namespace LyudMusicImpl
 {
-	FString Str(const std::string& S) { return UTF8_TO_TCHAR(S.c_str()); }
-	std::string Std(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
 
 	/** How far a record on a player or a jukebox is heard (cm), and the radio's own reach is the data's range_m. */
 	constexpr float DiscHeardCm = 1100.f;
@@ -59,14 +58,14 @@ namespace LyudMusicImpl
 		TArray<FStringFormatArg> Out;
 		for (const LyudMusic::FArg& A : In)
 		{
-			Out.Add(FStringFormatArg(A.bKey ? LyudText::Get(Str(A.S)).ToString() : Str(A.S)));
+			Out.Add(FStringFormatArg(A.bKey ? LyudText::Get(LyudStr::Str(A.S)).ToString() : LyudStr::Str(A.S)));
 		}
 		return Out;
 	}
 
 	FText CaptionText(const LyudMusic::FCaption& C)
 	{
-		return LyudText::Get(Str(C.Key), Args(C.Args));
+		return LyudText::Get(LyudStr::Str(C.Key), Args(C.Args));
 	}
 }
 
@@ -149,7 +148,7 @@ bool ULyudMusic::LoadData()
 	std::string Error;
 	if (!Model->Load(std::string(Utf8.Get(), Utf8.Length()), Error))
 	{
-		UE_LOG(LogLyudMusic, Warning, TEXT("Music: %s: %s"), *Path, *LyudMusicImpl::Str(Error));
+		UE_LOG(LogLyudMusic, Warning, TEXT("Music: %s: %s"), *Path, *LyudStr::Str(Error));
 		return false;
 	}
 	UE_LOG(LogLyudMusic, Display, TEXT("Music: %d tracks, %d records, %d segments"), (int32)Model->Tracks.size(), (int32)Model->Records.size(),
@@ -220,7 +219,7 @@ void ULyudMusic::OnGameSaving_Implementation()
 	Model->SaveState(Out);
 	for (const auto& KV : Out)
 	{
-		Saved.Add(LyudMusicImpl::Str(KV.first), LyudMusicImpl::Str(KV.second));
+		Saved.Add(LyudStr::Str(KV.first), LyudStr::Str(KV.second));
 	}
 	// the day his request was heard: a load the same evening does not hear (and count) it again
 	Saved.Add(TEXT("heard_day"), FString::Printf(TEXT("%lld"), (long long)HeardRequestDay));
@@ -235,7 +234,7 @@ void ULyudMusic::OnGameLoaded_Implementation()
 	std::map<std::string, std::string> In;
 	for (const TPair<FString, FString>& KV : Saved)
 	{
-		In[LyudMusicImpl::Std(KV.Key)] = LyudMusicImpl::Std(KV.Value);
+		In[LyudStr::Std(KV.Key)] = LyudStr::Std(KV.Value);
 	}
 	Model->LoadState(In);
 	const FString* HeardDay = Saved.Find(TEXT("heard_day"));
@@ -338,22 +337,22 @@ void ULyudMusic::RefreshFacts(bool bForce)
 		const FName FestId = Fest->IsFestivalToday() ? Fest->ActiveFestival() : NAME_None;
 		if (!FestId.IsNone())
 		{
-			F.Festival = "festival." + LyudMusicImpl::Std(FestId.ToString()) + ".name";
+			F.Festival = "festival." + LyudStr::Std(FestId.ToString()) + ".name";
 		}
 	}
 	// the yacht school (docs/yacht_school.md "Town"): the sailors' morning call, today's and yesterday's races; nothing until
 	// the school's engine registers its providers (Public/Sailing/LyudSailNews.h)
 	{
-		auto NameStd = [](const FName N) { return N.IsNone() ? std::string() : LyudMusicImpl::Std(N.ToString()); };
+		auto NameStd = [](const FName N) { return N.IsNone() ? std::string() : LyudStr::Std(N.ToString()); };
 		const int32 DayNumber = (int32)(Now.GetDate() - FDateTime(1970, 1, 1)).GetDays();
 		FLyudSailMorning Morning;
 		const bool bSchool = LyudSailMorningOf(this, DayNumber, Morning);
 		F.Sail = bSchool ? FMath::Clamp(Morning.Call, 0, 6) : 0;
 		F.SailWhy = bSchool ? NameStd(Morning.Reason) : std::string();
 		F.SailEvent = bSchool ? NameStd(Morning.Event) : std::string();
-		F.SailEventTime = bSchool ? LyudMusicImpl::Std(Morning.EventTime) : std::string();
-		F.SailBest = bSchool ? LyudMusicImpl::Std(Morning.BestHour) : std::string();
-		F.SailLowWater = bSchool ? LyudMusicImpl::Std(Morning.LowWater) : std::string();
+		F.SailEventTime = bSchool ? LyudStr::Std(Morning.EventTime) : std::string();
+		F.SailBest = bSchool ? LyudStr::Std(Morning.BestHour) : std::string();
+		F.SailLowWater = bSchool ? LyudStr::Std(Morning.LowWater) : std::string();
 		F.SailWind = bSchool ? FMath::RoundToFloat(Morning.WindMs) : 0.f;
 		F.SailGust = bSchool ? FMath::RoundToFloat(Morning.GustMs) : 0.f;
 		F.SailFromDeg = bSchool ? Morning.FromDeg : 0.f;
@@ -401,7 +400,7 @@ void ULyudMusic::RefreshFacts(bool bForce)
 			{
 				Best = Best.Left(177) + TEXT("...");
 			}
-			F.PaperHeadline = LyudMusicImpl::Std(Best);
+			F.PaperHeadline = LyudStr::Std(Best);
 		}
 	}
 #endif
@@ -419,7 +418,7 @@ USoundBase* ULyudMusic::Cue(int32 Track)
 	{
 		return *Found;
 	}
-	const FString Name = TEXT("MU_") + LyudMusicImpl::Str(Model->Tracks[(size_t)Track].Cue);
+	const FString Name = TEXT("MU_") + LyudStr::Str(Model->Tracks[(size_t)Track].Cue);
 	USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/Music/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	CueCache.Add(Track, S);
 	return S;
@@ -486,7 +485,7 @@ TArray<int32> ULyudMusic::OwnedRecords(bool bWithRoom) const
 	}
 	for (int32 I = 0; I < (int32)Model->Records.size(); ++I)
 	{
-		const FName Id(*LyudMusicImpl::Str(Model->Records[(size_t)I].Id));
+		const FName Id(*LyudStr::Str(Model->Records[(size_t)I].Id));
 		if (Inv->Count(Id) > 0 || (Room && Room->Holds(Id)))
 		{
 			Out.Add(I);
@@ -504,9 +503,9 @@ void ULyudMusic::Stamp(int32 Record)
 	Model->LastRecord = Record;
 	if (ULyudCityThings* City = ULyudCityThings::Get(this))
 	{
-		City->GiveStamp(TEXT("records/") + LyudMusicImpl::Str(Model->Tracks[(size_t)Model->Records[(size_t)Record].Track].Cue));
+		City->GiveStamp(TEXT("records/") + LyudStr::Str(Model->Tracks[(size_t)Model->Records[(size_t)Record].Track].Cue));
 	}
-	ULyudQuests::Notify(this, TEXT("play"), LyudMusicImpl::Str(Model->Records[(size_t)Record].Id));
+	ULyudQuests::Notify(this, TEXT("play"), LyudStr::Str(Model->Records[(size_t)Record].Id));
 }
 
 FText ULyudMusic::Words(const FString& Key, const TArray<FString>& InArgs, const TArray<bool>& bKeys) const
@@ -526,7 +525,7 @@ bool ULyudMusic::OnCityAct(const FCityActInfo& Info, FText& Line)
 		return false;
 	}
 	using namespace LyudMusicImpl;
-	const std::string Act = Std(Info.Act);
+	const std::string Act = LyudStr::Std(Info.Act);
 	const LyudMusic::ERole Role = Model->RoleOf(Act);
 	if (Role == LyudMusic::ERole::None)
 	{
@@ -540,8 +539,8 @@ bool ULyudMusic::OnCityAct(const FCityActInfo& Info, FText& Line)
 		Line = (bReplace || Own.IsEmpty()) ? Ours : FText::FromString(Own.ToString() + TEXT("\n\n") + Ours.ToString());
 		return true;
 	};
-	auto TitleOf = [&](int32 Record) { return Str(Model->Tracks[(size_t)Model->Records[(size_t)Record].Track].Title); };
-	auto ArtistOf = [&](int32 Record) { return Str(Model->Tracks[(size_t)Model->Records[(size_t)Record].Track].Artist); };
+	auto TitleOf = [&](int32 Record) { return LyudStr::Str(Model->Tracks[(size_t)Model->Records[(size_t)Record].Track].Title); };
+	auto ArtistOf = [&](int32 Record) { return LyudStr::Str(Model->Tracks[(size_t)Model->Records[(size_t)Record].Track].Artist); };
 	const long long Day = Today();
 	const int32 Minute = (int32)(SecondsOfDay() / 60.0);
 
@@ -549,7 +548,7 @@ bool ULyudMusic::OnCityAct(const FCityActInfo& Info, FText& Line)
 	{
 	case LyudMusic::ERole::Jukebox:
 	{
-		int32 Rec = Model->RecordOfLine(Std(Info.Line));
+		int32 Rec = Model->RecordOfLine(LyudStr::Std(Info.Line));
 		const bool bOwnLine = Rec >= 0;
 		if (Rec < 0)
 		{
@@ -559,7 +558,7 @@ bool ULyudMusic::OnCityAct(const FCityActInfo& Info, FText& Line)
 			{
 				All.push_back(I);
 			}
-			Rec = Model->NextOwned(Std(Info.Thing), All);
+			Rec = Model->NextOwned(LyudStr::Std(Info.Thing), All);
 		}
 		if (Rec < 0)
 		{
@@ -576,13 +575,13 @@ bool ULyudMusic::OnCityAct(const FCityActInfo& Info, FText& Line)
 		// (the player of his own room plays what stands on its shelves too: docs/hero_room.md)
 		const TArray<int32> Owned = OwnedRecords(Info.Thing.StartsWith(TEXT("P-HOME/")));
 		std::vector<int> OwnedV(Owned.GetData(), Owned.GetData() + Owned.Num());
-		const int32 Rec = Model->NextOwned(Std(Info.Thing), OwnedV);
+		const int32 Rec = Model->NextOwned(LyudStr::Std(Info.Thing), OwnedV);
 		if (Rec >= 0)
 		{
 			PlayDisc(Rec, Info.Thing, Info.At);
 			Stamp(Rec);
 			FString S = Words(TEXT("music.player.play"), { TitleOf(Rec), ArtistOf(Rec) }, { true, true }).ToString() + TEXT("\n\n")
-				+ LyudText::Get(Str(Model->Records[(size_t)Rec].Note)).ToString();
+				+ LyudText::Get(LyudStr::Str(Model->Records[(size_t)Rec].Note)).ToString();
 			if (Owned.Num() > 1)
 			{
 				S += TEXT("\n\n") + Words(TEXT("music.player.more"), { FString::FromInt(Owned.IndexOfByKey(Rec) + 1), FString::FromInt(Owned.Num()) }, {}).ToString();
@@ -590,7 +589,7 @@ bool ULyudMusic::OnCityAct(const FCityActInfo& Info, FText& Line)
 			Line = FText::FromString(S);
 			return true;
 		}
-		const int32 House = Model->HouseRecord(Std(Info.Thing));
+		const int32 House = Model->HouseRecord(LyudStr::Std(Info.Thing));
 		if (House < 0)
 		{
 			return false;
@@ -603,7 +602,7 @@ bool ULyudMusic::OnCityAct(const FCityActInfo& Info, FText& Line)
 	}
 	case LyudMusic::ERole::Radio:
 	{
-		const bool bOn = Model->ToggleRadio(Std(Info.Thing), Act, Day, Minute);
+		const bool bOn = Model->ToggleRadio(LyudStr::Std(Info.Thing), Act, Day, Minute);
 		ULyudQuests::Notify(this, TEXT("radio"), bOn ? TEXT("on") : TEXT("off"));
 		if (!bOn && RadioThing == Info.Thing && Radio)
 		{
@@ -617,7 +616,7 @@ bool ULyudMusic::OnCityAct(const FCityActInfo& Info, FText& Line)
 			return Under(LyudText::Get(TEXT("music.radio.off")));
 		}
 		RefreshFacts(true);
-		return Under(Words(TEXT("music.radio.on"), { Str(Model->StationName), NowOnAir().ToString() }, { true, false }));
+		return Under(Words(TEXT("music.radio.on"), { LyudStr::Str(Model->StationName), NowOnAir().ToString() }, { true, false }));
 	}
 	case LyudMusic::ERole::Request:
 	{
@@ -630,14 +629,14 @@ bool ULyudMusic::OnCityAct(const FCityActInfo& Info, FText& Line)
 		{
 			return Under(LyudText::Get(TEXT("music.req.need_card")));
 		}
-		if (!Model->PostRequest(Day, Std(Info.Thing)))
+		if (!Model->PostRequest(Day, LyudStr::Std(Info.Thing)))
 		{
 			return false;
 		}
 		Inv->Remove(TEXT("postcard"));
 		ULyudQuests::Notify(this, TEXT("radio"), TEXT("request"));
-		const FString Ded = Model->Dedications.empty() ? FString() : Str(Model->Dedications[(size_t)Model->Request.Dedication % Model->Dedications.size()]);
-		return Under(Words(TEXT("music.req.posted"), { Str(Model->Tracks[(size_t)Model->Request.Track].Title), Ded }, { true, true }));
+		const FString Ded = Model->Dedications.empty() ? FString() : LyudStr::Str(Model->Dedications[(size_t)Model->Request.Dedication % Model->Dedications.size()]);
+		return Under(Words(TEXT("music.req.posted"), { LyudStr::Str(Model->Tracks[(size_t)Model->Request.Track].Title), Ded }, { true, true }));
 	}
 	default:
 		return false;
@@ -664,7 +663,7 @@ void ULyudMusic::PlayDisc(int32 Record, const FString& Thing, const FVector& At)
 	DiscEnds = (GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0) + Model->Tracks[(size_t)Track].Seconds;
 	if (!Disc || !S)
 	{
-		UE_LOG(LogLyudMusic, Display, TEXT("Music: record %s at %s (no sound loaded)"), *LyudMusicImpl::Str(Model->Records[(size_t)Record].Id), *Thing);
+		UE_LOG(LogLyudMusic, Display, TEXT("Music: record %s at %s (no sound loaded)"), *LyudStr::Str(Model->Records[(size_t)Record].Id), *Thing);
 		return;
 	}
 	Disc->Stop();
@@ -672,7 +671,7 @@ void ULyudMusic::PlayDisc(int32 Record, const FString& Thing, const FVector& At)
 	Disc->SetSound(S);
 	Disc->SetVolumeMultiplier(MusicLevel());
 	Disc->Play(0.f);
-	UE_LOG(LogLyudMusic, Display, TEXT("Music: record %s on %s"), *LyudMusicImpl::Str(Model->Records[(size_t)Record].Id), *Thing);
+	UE_LOG(LogLyudMusic, Display, TEXT("Music: record %s on %s"), *LyudStr::Str(Model->Records[(size_t)Record].Id), *Thing);
 }
 
 void ULyudMusic::TickDisc(const FVector& Hero)
@@ -705,7 +704,7 @@ const ULyudMusic::FRadio* ULyudMusic::NearestRadioOn(const FVector& Hero) const
 		const float Reach = R.Id == RadioThing ? Range * 1.3f : Range;
 		const float D = FVector::Dist(Hero, R.At);
 		if (D < Reach && D < BestD && FMath::Abs(Hero.Z - R.At.Z) < LyudMusicImpl::FloorCm
-			&& Model->IsRadioOn(LyudMusicImpl::Std(R.Id), LyudMusicImpl::Std(R.Act), Day, Minute))
+			&& Model->IsRadioOn(LyudStr::Std(R.Id), LyudStr::Std(R.Act), Day, Minute))
 		{
 			Best = &R;
 			BestD = D;
@@ -723,24 +722,24 @@ FText ULyudMusic::NowOnAir() const
 	LyudMusic::FAir Air;
 	Model->AirAt(Today(), Weekday(), SecondsOfDay(), *Facts, Air);
 	using namespace LyudMusicImpl;
-	const FString Show = Air.Show.empty() ? FString() : LyudText::Get(Str(Air.Show)).ToString();
+	const FString Show = Air.Show.empty() ? FString() : LyudText::Get(LyudStr::Str(Air.Show)).ToString();
 	switch (Air.Kind)
 	{
 	case LyudMusic::EKind::Music:
 		if (Air.Play)
 		{
 			return LyudText::Get(TEXT("music.radio.now.music"), { FStringFormatArg(Show),
-				FStringFormatArg(LyudText::Get(Str(Model->Tracks[(size_t)Air.Play->Track].Title)).ToString()),
-				FStringFormatArg(LyudText::Get(Str(Model->Tracks[(size_t)Air.Play->Track].Artist)).ToString()) });
+				FStringFormatArg(LyudText::Get(LyudStr::Str(Model->Tracks[(size_t)Air.Play->Track].Title)).ToString()),
+				FStringFormatArg(LyudText::Get(LyudStr::Str(Model->Tracks[(size_t)Air.Play->Track].Artist)).ToString()) });
 		}
 		return LyudText::Get(TEXT("music.radio.now.music"), { FStringFormatArg(Show), FStringFormatArg(FString()), FStringFormatArg(FString()) });
 	case LyudMusic::EKind::Requests:
 		return LyudText::Get(TEXT("music.radio.now.requests"), { FStringFormatArg(Show),
-			FStringFormatArg(Air.Play ? LyudText::Get(Str(Model->Tracks[(size_t)Air.Play->Track].Title)).ToString() : FString()) });
+			FStringFormatArg(Air.Play ? LyudText::Get(LyudStr::Str(Model->Tracks[(size_t)Air.Play->Track].Title)).ToString() : FString()) });
 	case LyudMusic::EKind::OffAir:
 		return LyudText::Get(TEXT("music.radio.now.off_air"));
 	default:
-		return LyudText::Get(TEXT("music.radio.now.") + Str(LyudMusic::KindName(Air.Kind)));
+		return LyudText::Get(TEXT("music.radio.now.") + LyudStr::Str(LyudMusic::KindName(Air.Kind)));
 	}
 }
 
@@ -838,7 +837,7 @@ void ULyudMusic::TickRadio(const FVector& Hero, float DeltaTime)
 			}
 			if (Upcoming && !CueCache.Contains(Upcoming->Track))
 			{
-				const FString UpName = TEXT("MU_") + Str(Model->Tracks[(size_t)Upcoming->Track].Cue);
+				const FString UpName = TEXT("MU_") + LyudStr::Str(Model->Tracks[(size_t)Upcoming->Track].Cue);
 				ULyudPrefetch::Ready(this, FString::Printf(TEXT("/Game/Audio/Music/%s.%s"), *UpName, *UpName));
 			}
 		}
@@ -856,7 +855,7 @@ void ULyudMusic::TickRadio(const FVector& Hero, float DeltaTime)
 			{
 				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 				{
-					Scape->PlayEffect(FName(*Str(X.Sound)), R->At, 0.8f);
+					Scape->PlayEffect(FName(*LyudStr::Str(X.Sound)), R->At, 0.8f);
 				}
 			}
 		}
@@ -865,7 +864,7 @@ void ULyudMusic::TickRadio(const FVector& Hero, float DeltaTime)
 	// the words on screen
 	if (Air.Cap)
 	{
-		const FString Id = Str(Air.Cap->Key) + FString::Printf(TEXT("@%.0f"), Air.Cap->Start);
+		const FString Id = LyudStr::Str(Air.Cap->Key) + FString::Printf(TEXT("@%.0f"), Air.Cap->Start);
 		if (Id != CaptionId)
 		{
 			CaptionId = Id;
@@ -944,7 +943,7 @@ void ULyudMusic::Tick(float DeltaTime)
 		// the town's radios, once its things are read
 		bRadiosScanned = true;
 		TArray<FCityThingRef> Found;
-		City->GetThingsByAct([this](const FString& Act) { return Model->RoleOf(LyudMusicImpl::Std(Act)) == LyudMusic::ERole::Radio; }, Found);
+		City->GetThingsByAct([this](const FString& Act) { return Model->RoleOf(LyudStr::Std(Act)) == LyudMusic::ERole::Radio; }, Found);
 		for (const FCityThingRef& T : Found)
 		{
 			FRadio R;
@@ -1006,10 +1005,10 @@ FString ULyudMusic::DescribeAir() const
 	Model->AirAt(Today(), Weekday(), SecondsOfDay(), *Facts, Air);
 	using namespace LyudMusicImpl;
 	return FString::Printf(TEXT("Music: %s %s track=%s cap=%s | radio=%s heard=%d | record=%s heard=%d | request=%s"),
-		*Str(LyudMusic::KindName(Air.Kind)), *Str(Air.Show), Air.Play ? *Str(Model->Tracks[(size_t)Air.Play->Track].Cue) : TEXT("-"),
+		*LyudStr::Str(LyudMusic::KindName(Air.Kind)), *LyudStr::Str(Air.Show), Air.Play ? *LyudStr::Str(Model->Tracks[(size_t)Air.Play->Track].Cue) : TEXT("-"),
 		Air.Cap ? *CaptionText(*Air.Cap).ToString() : TEXT("-"), RadioThing.IsEmpty() ? TEXT("-") : *RadioThing, bRadioHeard ? 1 : 0,
-		DiscRecord >= 0 ? *Str(Model->Records[(size_t)DiscRecord].Id) : TEXT("-"), bDiscHeard ? 1 : 0,
-		Model->Request.Valid() ? *Str(Model->Tracks[(size_t)Model->Request.Track].Cue) : TEXT("-"));
+		DiscRecord >= 0 ? *LyudStr::Str(Model->Records[(size_t)DiscRecord].Id) : TEXT("-"), bDiscHeard ? 1 : 0,
+		Model->Request.Valid() ? *LyudStr::Str(Model->Tracks[(size_t)Model->Request.Track].Cue) : TEXT("-"));
 }
 
 void ULyudMusic::LogProgram(int32 DaysAhead) const
@@ -1029,8 +1028,8 @@ void ULyudMusic::LogProgram(int32 DaysAhead) const
 		Model->AirAt(Day, Wd, S, *Facts, Air);
 		if (Air.Segment != LastSeg)
 		{
-			UE_LOG(LogLyudMusic, Display, TEXT("%s [%s] %s"), *Str(LyudMusic::FModel::Clock(S)), *Str(LyudMusic::KindName(Air.Kind)),
-				Air.Show.empty() ? TEXT("") : *LyudText::Get(Str(Air.Show)).ToString());
+			UE_LOG(LogLyudMusic, Display, TEXT("%s [%s] %s"), *LyudStr::Str(LyudMusic::FModel::Clock(S)), *LyudStr::Str(LyudMusic::KindName(Air.Kind)),
+				Air.Show.empty() ? TEXT("") : *LyudText::Get(LyudStr::Str(Air.Show)).ToString());
 			LastSeg = Air.Segment;
 		}
 		if (Air.Cap)
@@ -1038,7 +1037,7 @@ void ULyudMusic::LogProgram(int32 DaysAhead) const
 			const FString C = CaptionText(*Air.Cap).ToString();
 			if (C != LastCap)
 			{
-				UE_LOG(LogLyudMusic, Display, TEXT("   %s %s"), *Str(LyudMusic::FModel::Clock(S)), *C);
+				UE_LOG(LogLyudMusic, Display, TEXT("   %s %s"), *LyudStr::Str(LyudMusic::FModel::Clock(S)), *C);
 				LastCap = C;
 			}
 		}
@@ -1054,7 +1053,7 @@ void ULyudMusic::GiveAllRecords()
 	}
 	for (const LyudMusic::FRecord& R : Model->Records)
 	{
-		const FName Id(*LyudMusicImpl::Str(R.Id));
+		const FName Id(*LyudStr::Str(R.Id));
 		if (Inv->Count(Id) <= 0)
 		{
 			Inv->Add(Id);
@@ -1072,7 +1071,7 @@ void ULyudMusic::RequestTonight()
 	const long long Day = Today();
 	if (Model->PostRequest(Day - 1, "P-WAVE/records_hits"))
 	{
-		UE_LOG(LogLyudMusic, Display, TEXT("Music: a request for tonight: %s"), *LyudMusicImpl::Str(Model->Tracks[(size_t)Model->Request.Track].Cue));
+		UE_LOG(LogLyudMusic, Display, TEXT("Music: a request for tonight: %s"), *LyudStr::Str(Model->Tracks[(size_t)Model->Request.Track].Cue));
 	}
 	HeardRequestDay = -1;
 }

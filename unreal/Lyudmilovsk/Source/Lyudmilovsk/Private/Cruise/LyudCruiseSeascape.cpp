@@ -1,4 +1,5 @@
 #include "Cruise/LyudCruiseSeascape.h"
+#include "LyudJson.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/StaticMeshComponent.h"
@@ -47,18 +48,6 @@ UStaticMesh* SeascapeMesh(const FString& Name)
 		}
 	}
 	return nullptr;
-}
-
-// (not "ReadJson": LyudQuests.cpp has one of that name and signature in its own unnamed namespace: a unity build would see two)
-TSharedPtr<FJsonObject> SeascapeJson(const TCHAR* Rel)
-{
-	FString Text;
-	TSharedPtr<FJsonObject> J;
-	if (FFileHelper::LoadFileToString(Text, *FPaths::Combine(FPaths::ProjectContentDir(), Rel)))
-	{
-		FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), J);
-	}
-	return J;
 }
 }
 
@@ -131,7 +120,7 @@ int32 ALyudCruiseSeascape::FindPiece(FName Id) const
 
 bool ALyudCruiseSeascape::Setup()
 {
-	const TSharedPtr<FJsonObject> Kit = SeascapeJson(TEXT("Cruise/seascape.json"));
+	const TSharedPtr<FJsonObject> Kit = LyudJson::ReadContent(TEXT("Cruise/seascape.json"));
 	const TSharedPtr<FJsonObject>* Islands = nullptr;
 	if (!Kit.IsValid() || !Kit->TryGetObjectField(TEXT("islands"), Islands) || !Islands)
 	{
@@ -149,7 +138,7 @@ bool ALyudCruiseSeascape::Setup()
 		Glows.Add(TEXT("glow_window"), Window);
 	}
 	// the chart places of cruise.json win over the kit's own (tools/ship/cruise.py may move an island)
-	const TSharedPtr<FJsonObject> Cruise = SeascapeJson(TEXT("Cruise/cruise.json"));
+	const TSharedPtr<FJsonObject> Cruise = LyudJson::ReadContent(TEXT("Cruise/cruise.json"));
 	TMap<FString, TSharedPtr<FJsonObject>> Charted;
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (Cruise.IsValid() && Cruise->TryGetArrayField(TEXT("islands"), List) && List)

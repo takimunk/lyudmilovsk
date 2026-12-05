@@ -413,10 +413,6 @@ def _open_body(B, wx0, wx1):
                                   (wx1 - WALL, 18.0 - WALL, z1 - 0.004), (wx1 - WALL, UPPER_Y0 + WALL, z1 - 0.004)])
 
 
-def _near_shrub(x, y, r=0.9):
-    return any(math.hypot(x - sx, y - sy) < r for sx, sy, _ in SHR)
-
-
 def _gardens(B):
     """Life on the terrace gardens in front of every tier's flats: benches, tables with chairs, a chess table, bikes,
     a pram, a washing line, pots at the doors."""

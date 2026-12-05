@@ -1,6 +1,7 @@
 #include "WeatherModel.h"
 #include "RainModel.h"
 #include "WindModel.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <atomic>
@@ -18,7 +19,7 @@ namespace LyudWeather
 
 		double Clamp(double V, double A, double B) { return std::min(std::max(V, A), B); }
 		double Clamp01(double V) { return Clamp(V, 0.0, 1.0); }
-		double Lerp(double A, double B, double T) { return A + (B - A) * T; }
+		using LyudModelMath::D::Lerp;
 		double SmoothStep(double A, double B, double X)
 		{
 			const double T = Clamp01((X - A) / (B - A));

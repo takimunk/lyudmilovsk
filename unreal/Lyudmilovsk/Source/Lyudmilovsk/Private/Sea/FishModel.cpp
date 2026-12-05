@@ -1,4 +1,5 @@
 #include "FishModel.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cstring>
@@ -7,17 +8,8 @@ namespace LyudFish
 {
 namespace
 {
-	constexpr uint16_t AllYear = 0xFFF;
-	constexpr uint16_t M(int A, int B)   // months A..B (1-based, wrapping)
-	{
-		uint16_t R = 0;
-		for (int I = A;; I = I % 12 + 1)
-		{
-			R |= uint16_t(1u << (I - 1));
-			if (I == B) break;
-		}
-		return R;
-	}
+	using LyudModelMath::Months::AllYear;
+	using LyudModelMath::Months::M;
 
 	// Baltic fish of the Sambian coast's shallow sea (brackish, ~7 psu), their numbers and ways. Behaviour notes:
 	// herring and sprat in autumn come close inshore in big schools; sand eels school over clean sand and bury in it
@@ -110,12 +102,8 @@ namespace
 	/** Eels and eelpout lie in the stones by day and go about at night. */
 	inline bool NightRoamer(const FSpecies& Sp) { return Sp.Way == EWay::Lurker && Sp.Night >= Sp.Day + 0.5f; }
 
-	inline float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
-	inline float Smooth(float E0, float E1, float V)
-	{
-		const float T = Clamp((V - E0) / (E1 - E0), 0.f, 1.f);
-		return T * T * (3.f - 2.f * T);
-	}
+	using LyudModelMath::F::Clamp;
+	using LyudModelMath::FEdge::Smooth;
 	inline uint32_t Hash(uint32_t A, uint32_t B, uint32_t C)
 	{
 		uint32_t H = A * 0x8da6b343u ^ B * 0xd8163841u ^ C * 0xcb1ab31fu;

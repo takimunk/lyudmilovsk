@@ -176,7 +176,6 @@ DOWN = {
 }
 STAND = {"gull": 0.16, "swan": 0.12}          # Beg: standing on the feet (body lifted, legs visible), fraction of u
 HOOK = {"raptor": 0.30, "cormorant": 0.20}    # upper bill hook: tip drop in bill lengths * 0.3
-KEEP_SITTING_FEET = True
 
 
 def rgb(h):

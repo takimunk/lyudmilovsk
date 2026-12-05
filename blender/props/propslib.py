@@ -265,27 +265,6 @@ def tube(name, pts, r, material, parent=None, seg=8, smooth_pts=True, tile=0.5, 
     return _make(name, bm, material, parent, tile, 60)
 
 
-def quad_screen(name, w, h, loc, material, parent=None, rot=(0, 0, 0)):
-    """Flat screen quad facing local -Y, UV 0..1 (so a screen texture can be dropped in)."""
-    bm = bmesh.new()
-    hw, hh = w / 2, h / 2
-    vs = [bm.verts.new(p) for p in [(-hw, 0, -hh), (hw, 0, -hh), (hw, 0, hh), (-hw, 0, hh)]]
-    f = bm.faces.new(vs[::-1])      # normal -Y
-    uv = bm.loops.layers.uv.verify()
-    for l, c in zip(f.loops, [(0, 1), (1, 1), (1, 0), (0, 0)]):
-        l[uv].uv = c
-    me = bpy.data.meshes.new(name)
-    bm.normal_update()
-    bm.to_mesh(me)
-    bm.free()
-    obj = bpy.data.objects.new(name, me)
-    me.materials.append(material)
-    bpy.context.scene.collection.objects.link(obj)
-    if parent:
-        obj.parent = parent
-    return place(obj, loc, rot)
-
-
 def text_mesh(name, label, size, loc, material, parent=None, rot=(0, 0, 0), extrude=0.0002, align="CENTER", font=None):
     """Flat text as real geometry (for keycap legends, labels)."""
     cu = bpy.data.curves.new(name, "FONT")

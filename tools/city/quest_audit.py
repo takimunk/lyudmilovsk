@@ -114,7 +114,6 @@ def main():
         return ns in ("", "*") or ns in staff_of.get(t["plot"], ())
 
     live = [t for t in things if staffed(t) and week(t, acts[t["act"]])]
-    live_ids = {t["id"] for t in live}
     by_target = collections.defaultdict(list)
     for t in live:
         by_target[acts[t["act"]]["target"]].append(t)
@@ -341,7 +340,6 @@ def main():
                     err("topic %s: %s asks for %s of %s, which has %d pieces" % (tid, c.get("k"), n, s, tot))
 
     # ---- quests
-    ev_reason = {}
     n_steps = 0
 
     def maker_things(ev, tgt):
@@ -395,7 +393,6 @@ def main():
         earlier = set()
         if so:
             earlier.add((sev, stg))
-        start_plot = stg if sev == "visit" else None
         for n, st in enumerate(q["stages"]):
             if "quest.%s.%s.log" % (qid, st["id"]) not in strings:
                 err("quest %s: stage %s has no journal line" % (qid, st["id"]))

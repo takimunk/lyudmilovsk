@@ -77,10 +77,6 @@ def lbox(m, mat, F, u0, u1, y0, y1, z0, z1, faces="xXyYzZ"):
     hexa(m, mat, c, faces)
 
 
-def sub_facade(F, u0, u1):
-    return (F.to_building((u0, 0, 0))[:2], F.to_building((u1, 0, 0))[:2])
-
-
 def norm2(v):
     L = math.hypot(v[0], v[1]) or 1.0
     return (v[0] / L, v[1] / L)
@@ -915,7 +911,6 @@ def _lobby_extras(B, cid, F, Lb, D, sa, sb, Z, pre, mid, at):
         px, py = F.p(1.9, D - WALL - 0.3)
         kit.planter(B, px, py, Z, F.yaw(0, -1), w=1.5, d=0.45, h=0.5, seed=cid)
         B.thing(pre + "plants", "machine", (px, py, 0.7), F.yaw(0, -1), what="watering_can")
-
 
 
 def _cat(B, x, y, z, yaw, mat="CT_ConcreteDark"):

@@ -1,4 +1,5 @@
 #include "Photo/LyudPhoto.h"
+#include "LyudPlayer.h"
 
 #include "Animals/AnimalLife.h"
 #include "Audio/LyudSoundscape.h"
@@ -96,16 +97,6 @@ namespace LyudPhotoDetail
 	FString Wide(const std::string& Text)
 	{
 		return FString(UTF8_TO_TCHAR(Text.c_str()));
-	}
-
-	AHeroCharacter* HeroOf(const UWorld* World, APlayerController** OutPC = nullptr)
-	{
-		APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
-		if (OutPC)
-		{
-			*OutPC = PC;
-		}
-		return PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
 	}
 
 	/** The finder: the world dimmed round the bright frame lines, the frame's corners, the dark of the shutter. */
@@ -731,7 +722,7 @@ void ULyudPhoto::Tick(float DeltaTime)
 {
 	UWorld* World = GetWorld();
 	APlayerController* PC = nullptr;
-	AHeroCharacter* Hero = LyudPhotoDetail::HeroOf(World, &PC);
+	AHeroCharacter* Hero = LyudPlayer::FirstHero(World, &PC);
 	if (!PC)
 	{
 		return;
@@ -882,7 +873,7 @@ bool ULyudPhoto::Shoot()
 {
 	UWorld* World = GetWorld();
 	APlayerController* PC = nullptr;
-	AHeroCharacter* Hero = LyudPhotoDetail::HeroOf(World, &PC);
+	AHeroCharacter* Hero = LyudPlayer::FirstHero(World, &PC);
 	if (!Hero || !PC || !PC->PlayerCameraManager || !bRaised || Raise < 0.9f || Dark > 0.f)
 	{
 		return false;
@@ -1250,7 +1241,7 @@ void ULyudPhoto::HandOut(const PhotoModel::FDeveloped& Got)
 			Things->GiveStamp(LyudPhotoDetail::Wide(Stamp));
 		}
 	}
-	const AHeroCharacter* Hero = LyudPhotoDetail::HeroOf(World);
+	const AHeroCharacter* Hero = LyudPlayer::FirstHero(World);
 	if (ULyudBirdBook* Book = ULyudBirdBook::Get(this))
 	{
 		for (const std::string& Species : Got.Birds)

@@ -11,12 +11,13 @@ throat), trills (a note repeated, speeding up or slowing down), clicks and noise
 there are no sources to credit.
 """
 import json
-import math
 import os
 import sys
-import wave
 
 import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from food_sounds import write_pcm16  # noqa: E402  (the repo's shared DSP helpers)
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 SR = 44100
@@ -392,13 +393,8 @@ CALLS = {
 def write(path, y, peak=0.7):
     y = y / max(1e-6, np.max(np.abs(y))) * peak
     y = np.concatenate([silence(0.01), y, silence(0.03)])
-    pcm = (np.clip(y, -1, 1) * 32767).astype("<i2")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with wave.open(path, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(SR)
-        w.writeframes(pcm.tobytes())
+    write_pcm16(path, y, SR)
 
 
 def main():

@@ -476,9 +476,6 @@ def spoon():
 
 # ---- food -------------------------------------------------------------------------------------------------------------------
 
-def rot2(x, y, a):
-    return x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)
-
 
 def pancakes():
     bm = bmesh.new()

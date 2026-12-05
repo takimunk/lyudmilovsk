@@ -39,11 +39,6 @@
   "en": "E — toss the pigeons some crumbs",
   "ja": "E：ハトにパンくずをまく"
  },
- "city.mk.complaints.prompt": {
-  "ru": "E — полистать жалобную книгу",
-  "en": "E — leaf through the complaints book",
-  "ja": "E：苦情帳をめくる"
- },
  "city.mk.day_board.prompt": {
   "ru": "E — прочитать афишу рынка",
   "en": "E — read the market's day board",
@@ -1618,11 +1613,6 @@
   "ru": "Как выбрать. Хорошее мясо упруго возвращает пальцем вмятину. Жир белый, не жёлтый. Запах только мясной. Сомневаешься: спроси мясника, он не обидится.",
   "en": "How to choose. Good meat springs back when you press it. The fat is white, not yellow. It smells of meat and nothing else. In doubt, ask the butcher: he won't mind.",
   "ja": "選び方。いい肉は指で押すと弾力で戻る。脂は黄色でなく白。匂いは肉の匂いだけ。迷ったら肉屋に聞くといい、嫌な顔はされない。"
- },
- "city.mk.hooks.prompt": {
-  "ru": "E — осмотреть крюки",
-  "en": "E — look over the hooks",
-  "ja": "E：フックを見る"
  },
  "city.mk.hooks.1": {
   "ru": "Свежие туши с утренней машины: на крюках ещё холод. Мясник ходит между ними с точилом и не торопится.",

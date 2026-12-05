@@ -1,5 +1,7 @@
 #include "Fishing/LyudFishing.h"
 #include "Food/LyudBite.h"
+#include "LyudMath.h"
+#include "LyudAnimMath.h"
 #include "Kitchen/LyudKitchen.h"
 
 #include "../Sea/EcoModel.h"
@@ -40,27 +42,6 @@ const FName ULyudFishingState::DinerFishId(TEXT("diner_fish"));
 namespace
 {
 	TAutoConsoleVariable<int32> CVarFishing(TEXT("lyud.Fishing"), 1, TEXT("The fishing rod's mouse buttons (0: the rod comes out but does nothing)."));
-
-	float FishEase(float T) { return FMath::SmoothStep(0.f, 1.f, FMath::Clamp(T, 0.f, 1.f)); }
-
-	/** The right palm's frame from the hand's bones (as ULyudHandUse's): X the fingers, Z out of the palm, world. */
-	bool FishBonePalm(const USkeletalMeshComponent* Body, const FVector& Normal, const FVector& Finger, FTransform& Out)
-	{
-		if (!Body || Body->GetBoneIndex(TEXT("hand_r")) == INDEX_NONE || Body->GetBoneIndex(TEXT("middle_01_r")) == INDEX_NONE)
-		{
-			return false;
-		}
-		const FVector Wrist = Body->GetBoneLocation(TEXT("hand_r")), Knuckle = Body->GetBoneLocation(TEXT("middle_01_r"));
-		const FVector Fd = (Knuckle - Wrist).GetSafeNormal(UE_SMALL_NUMBER, Finger);
-		const FVector Across = Body->GetBoneLocation(TEXT("thumb_01_r")) - Body->GetBoneLocation(TEXT("pinky_01_r"));
-		FVector Pn = FVector::CrossProduct(Across, Fd).GetSafeNormal(UE_SMALL_NUMBER, Normal);
-		if (FVector::DotProduct(Pn, Normal) < 0.f)
-		{
-			Pn = -Pn;
-		}
-		Out = FTransform(FRotationMatrix::MakeFromZX(Pn, Fd).ToQuat(), Wrist + (Knuckle - Wrist) * 0.6f);
-		return true;
-	}
 
 	/**
 	 * The rod in the palm: a hammer grip on the reel seat, the reel's foot between the middle and ring fingers. The rod runs
@@ -1094,7 +1075,7 @@ FHeroHoldPose ULyudFishing::PoseNow(float DeltaTime)
 	case LyudF::EState::Charging:
 	{
 		// the rod goes back over the shoulder as the swing builds
-		const float C = FishEase(Session->Charge());
+		const float C = LyudMath::Ease(Session->Charge());
 		TPos = FMath::Lerp(FVector(38.f, 20.f, -26.f), FVector(12.f, 26.f, 2.f), C);
 		TElev = FMath::Lerp(40.f, 105.f, C);
 		Rate = 14.f;
@@ -1112,7 +1093,7 @@ FHeroHoldPose ULyudFishing::PoseNow(float DeltaTime)
 	}
 	case LyudF::EState::Flying:
 		TPos = FVector(52.f, 18.f, -22.f);
-		TElev = FMath::Lerp(12.f, 24.f, FishEase(T / 0.8f));
+		TElev = FMath::Lerp(12.f, 24.f, LyudMath::Ease(T / 0.8f));
 		break;
 	case LyudF::EState::Waiting:
 	case LyudF::EState::Nibbling:
@@ -1583,7 +1564,7 @@ void ULyudFishing::Draw(float DeltaTime)
 	case LyudF::EState::Landing:
 	{
 		// out of the water up to the tip
-		const float W = FishEase(Session->Time() / 0.9f);
+		const float W = LyudMath::Ease(Session->Time() / 0.9f);
 		const FVector From = OnWater(Along(Session->Side()), 10.f);
 		EndPos = FMath::Lerp(From, Tip - FVector(0.f, 0.f, 75.f), W);
 		bFish = true;
@@ -1843,7 +1824,7 @@ void ULyudFishing::Tick(float DeltaTime)
 	if (!bAttached && Reach->HoldWeight() > 0.6f)
 	{
 		FTransform Palm;
-		if (FishBonePalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm))
+		if (LyudAnimMath::RightPalmFromBones(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), Palm))
 		{
 			R->SetActorTransform(RodInPalm() * Palm);
 			R->AttachToComponent(Hero->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));

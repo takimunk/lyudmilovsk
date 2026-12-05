@@ -1,6 +1,7 @@
 // Kites: the hero's on its reel or its two handles, the town's, the bench's test kites, the ones caught in trees (see
 // Public/Kite/LyudKite.h, docs/kites.md).
 #include "Kite/LyudKite.h"
+#include "LyudPrimitive.h"
 
 #include "Audio/LyudSoundscape.h"
 #include "../Birds/BirdPerches.h"
@@ -86,17 +87,6 @@ namespace
 	FVector ToCm(const LyudKite::FVec& M) { return FVector(M.X * 100.0, M.Y * 100.0, M.Z * 100.0); }
 	FVector ToDir(const LyudKite::FVec& V) { return FVector(V.X, V.Y, V.Z); }
 
-	void NoLumen(UPrimitiveComponent* C)
-	{
-		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		C->SetGenerateOverlapEvents(false);
-		C->SetMobility(EComponentMobility::Movable);
-		// it moves every frame: out of the Lumen scene and distance fields (the perf checklist)
-		C->bAffectDynamicIndirectLighting = false;
-		C->bAffectDistanceFieldLighting = false;
-		C->SetCanEverAffectNavigation(false);
-	}
-
 	/** The colourways: the sail's two halves (the box kite's two cells), the tail's bows. Our own, bright against the sky. */
 	struct FColours { FLinearColor A, B, Tail; };
 	const FColours Colourways[] = {
@@ -114,30 +104,6 @@ namespace
 	const FLinearColor LineTint(0.86f, 0.86f, 0.80f);
 	const FLinearColor ReelTint(0.62f, 0.10f, 0.08f);
 	const FLinearColor DrumTint(0.80f, 0.78f, 0.70f);
-
-	/** Shared colours: one rooted material instance per colour for every kite (never freed: a handful). */
-	UMaterialInstanceDynamic* Paint(const FLinearColor& Tint)
-	{
-		static TMap<FLinearColor, UMaterialInstanceDynamic*> Cache;
-		if (UMaterialInstanceDynamic** Found = Cache.Find(Tint))
-		{
-			return *Found;
-		}
-		static UMaterialInterface* Basic = nullptr;
-		if (!Basic)
-		{
-			Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-		}
-		if (!Basic)
-		{
-			return nullptr;
-		}
-		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Basic, GetTransientPackage());
-		M->SetVectorParameterValue(TEXT("Color"), Tint);
-		M->AddToRoot();
-		Cache.Add(Tint, M);
-		return M;
-	}
 
 	/** Both sides of a thin sheet (a sail, a tail bow). */
 	void Sheet(FLyudMeshKit& K, FName Mat, const FVector& A, const FVector& B, const FVector& C)
@@ -395,7 +361,7 @@ namespace
 			const FName S = Slots[I];
 			const FLinearColor Tint = S == TEXT("SailA") ? Col.A : S == TEXT("SailB") ? Col.B : S == TEXT("Tail") ? Col.Tail
 				: S == TEXT("Line") ? LineTint : S == TEXT("Reel") ? ReelTint : (S == TEXT("Drum") || S == TEXT("Eye")) ? DrumTint : SparTint;
-			if (UMaterialInstanceDynamic* M = Paint(Tint))
+			if (UMaterialInstanceDynamic* M = LyudPrimitive::BasicPaint(Tint))
 			{
 				C->SetMaterial(I, M);
 			}
@@ -515,7 +481,7 @@ void ALyudKite::Build(int32 InShape, int32 Colours, bool bWithReel)
 	const FBuilt& Body = SailMesh(Shape);
 	Sail = NewObject<UStaticMeshComponent>(this, TEXT("Sail"), RF_Transient);
 	Sail->SetupAttachment(Root);
-	NoLumen(Sail);
+	LyudPrimitive::MovingNoLumen(Sail);
 	Sail->SetUsingAbsoluteLocation(true);
 	Sail->SetUsingAbsoluteRotation(true);
 	Sail->SetUsingAbsoluteScale(true);
@@ -527,7 +493,7 @@ void ALyudKite::Build(int32 InShape, int32 Colours, bool bWithReel)
 	// one line, or a stunt kite's two (the second line's pieces after the first's)
 	Line = NewObject<UInstancedStaticMeshComponent>(this, TEXT("Line"), RF_Transient);
 	Line->SetupAttachment(Root);
-	NoLumen(Line);
+	LyudPrimitive::MovingNoLumen(Line);
 	Line->SetUsingAbsoluteLocation(true);
 	Line->SetUsingAbsoluteRotation(true);
 	Line->SetUsingAbsoluteScale(true);
@@ -547,7 +513,7 @@ void ALyudKite::Build(int32 InShape, int32 Colours, bool bWithReel)
 		const FBuilt& Piece = Shape == ShapeDragon ? RibbonMesh() : BowMesh();
 		Tail = NewObject<UInstancedStaticMeshComponent>(this, TEXT("Tail"), RF_Transient);
 		Tail->SetupAttachment(Root);
-		NoLumen(Tail);
+		LyudPrimitive::MovingNoLumen(Tail);
 		Tail->SetUsingAbsoluteLocation(true);
 		Tail->SetUsingAbsoluteRotation(true);
 		Tail->SetUsingAbsoluteScale(true);
@@ -566,7 +532,7 @@ void ALyudKite::Build(int32 InShape, int32 Colours, bool bWithReel)
 		const FBuilt& Held = Shape == ShapeStunt ? HandleMesh() : ReelMesh();
 		Reel = NewObject<UStaticMeshComponent>(this, TEXT("Reel"), RF_Transient);
 		Reel->SetupAttachment(Root);
-		NoLumen(Reel);
+		LyudPrimitive::MovingNoLumen(Reel);
 		Reel->SetStaticMesh(Held.Mesh);
 		PaintSlots(Reel, Held.Slots, Col);
 		Reel->SetCastShadow(true);
@@ -575,7 +541,7 @@ void ALyudKite::Build(int32 InShape, int32 Colours, bool bWithReel)
 		{
 			LeftHandle = NewObject<UStaticMeshComponent>(this, TEXT("LeftHandle"), RF_Transient);
 			LeftHandle->SetupAttachment(Root);
-			NoLumen(LeftHandle);
+			LyudPrimitive::MovingNoLumen(LeftHandle);
 			LeftHandle->SetStaticMesh(Held.Mesh);
 			PaintSlots(LeftHandle, Held.Slots, Col);
 			LeftHandle->SetCastShadow(true);

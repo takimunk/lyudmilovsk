@@ -1,8 +1,8 @@
 #include "Home/LyudHeroRoom.h"
+#include "LyudStr.h"
 
 #include "Home/HomeModel.h"
 #include "Audio/LyudSoundscape.h"
-#include "BottleItem.h"
 #include "City/CityKit.h"
 #include "City/LyudCityThings.h"
 #include "Components/PointLightComponent.h"
@@ -54,9 +54,6 @@ namespace LyudHomeImpl
 	constexpr float Every = 0.5f;
 	constexpr double NoteSeconds = 2.6;
 
-	FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
-	std::string Std(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
-
 	/** How big an item is, as the item table says. */
 	LyudHome::FLook LookOf(const FLyudItemDef& Def)
 	{
@@ -82,7 +79,7 @@ namespace LyudHomeImpl
 
 	FLinearColor Hex(const std::string& S, const FLinearColor& Default)
 	{
-		const FString H = Str(S);
+		const FString H = LyudStr::Str(S);
 		return H.Len() == 7 && H[0] == TEXT('#') ? FLinearColor::FromSRGBColor(FColor::FromHex(H)) : Default;
 	}
 
@@ -160,7 +157,7 @@ bool ULyudHeroRoom::LoadData()
 	std::string Error;
 	if (!Model->Load(std::string(Utf8.Get(), Utf8.Length()), Error))
 	{
-		UE_LOG(LogLyudHome, Warning, TEXT("HeroRoom: %s: %s"), *Path, *LyudHomeImpl::Str(Error));
+		UE_LOG(LogLyudHome, Warning, TEXT("HeroRoom: %s: %s"), *Path, *LyudStr::Str(Error));
 		return false;
 	}
 	return true;
@@ -190,7 +187,7 @@ void ULyudHeroRoom::BuildRoom()
 	TArray<UStaticMesh*> Meshes;
 	for (const std::string& Path : Model->Meshes)
 	{
-		const FString P = LyudHomeImpl::Str(Path);
+		const FString P = LyudStr::Str(Path);
 		const FString Name = FPaths::GetBaseFilename(P);
 		if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *(P + TEXT(".") + Name), nullptr, LOAD_NoWarn))
 		{
@@ -396,7 +393,7 @@ void ULyudHeroRoom::OnGameSaving_Implementation()
 	Model->SaveState(Out);
 	for (const auto& KV : Out)
 	{
-		Saved.Add(LyudHomeImpl::Str(KV.first), LyudHomeImpl::Str(KV.second));
+		Saved.Add(LyudStr::Str(KV.first), LyudStr::Str(KV.second));
 	}
 }
 
@@ -413,7 +410,7 @@ void ULyudHeroRoom::OnGameLoaded_Implementation()
 	std::map<std::string, std::string> In;
 	for (const TPair<FString, FString>& KV : Saved)
 	{
-		In[LyudHomeImpl::Std(KV.Key)] = LyudHomeImpl::Std(KV.Value);
+		In[LyudStr::Std(KV.Key)] = LyudStr::Std(KV.Value);
 	}
 	Model->LoadState(In);
 	// a thing whose place the data no longer has goes back to the pocket
@@ -421,7 +418,7 @@ void ULyudHeroRoom::OnGameLoaded_Implementation()
 	{
 		for (const std::string& Id : Model->Lost)
 		{
-			Inv->Add(FName(*LyudHomeImpl::Str(Id)));
+			Inv->Add(FName(*LyudStr::Str(Id)));
 		}
 	}
 	Model->Lost.clear();
@@ -464,17 +461,17 @@ FText ULyudHeroRoom::NameOf(const FString& What) const
 		return ULyudInventory::ItemName(FName(*What.Mid(5)));
 	}
 	int Roll = 0, Frame = 0;
-	if (LyudHome::FModel::ParsePrint(LyudHomeImpl::Std(What), Roll, Frame))
+	if (LyudHome::FModel::ParsePrint(LyudStr::Std(What), Roll, Frame))
 	{
 		return LyudText::Get(TEXT("city.myroom.print"), { FStringFormatArg(Roll), FStringFormatArg(Frame) });
 	}
-	const LyudHome::FTrophy* T = Model->FindTrophy(LyudHomeImpl::Std(What));
-	return T ? LyudText::Get(LyudHomeImpl::Str(T->Name)) : FText::FromString(What);
+	const LyudHome::FTrophy* T = Model->FindTrophy(LyudStr::Std(What));
+	return T ? LyudText::Get(LyudStr::Str(T->Name)) : FText::FromString(What);
 }
 
 bool ULyudHeroRoom::Holds(FName Item) const
 {
-	return bLoaded && Model && !Item.IsNone() && Model->HoldsItem(LyudHomeImpl::Std(Item.ToString()));
+	return bLoaded && Model && !Item.IsNone() && Model->HoldsItem(LyudStr::Std(Item.ToString()));
 }
 
 UStaticMesh* ULyudHeroRoom::TrophyMesh(const FString& Shape, int32 Tint)
@@ -521,8 +518,8 @@ UStaticMesh* ULyudHeroRoom::TrophyMesh(const FString& Shape, int32 Tint)
 AActor* ULyudHeroRoom::SpawnTrophy(const FString& What, const FVector& At, float Yaw)
 {
 	UWorld* World = GetWorld();
-	const LyudHome::FTrophy* T = Model->FindTrophy(LyudHomeImpl::Std(What));
-	UStaticMesh* Mesh = T ? TrophyMesh(LyudHomeImpl::Str(T->Shape), T->Tint) : nullptr;
+	const LyudHome::FTrophy* T = Model->FindTrophy(LyudStr::Std(What));
+	UStaticMesh* Mesh = T ? TrophyMesh(LyudStr::Str(T->Shape), T->Tint) : nullptr;
 	if (!World || !Mesh)
 	{
 		return nullptr;
@@ -546,7 +543,7 @@ AActor* ULyudHeroRoom::SpawnPrint(const FString& What, int32 Slot)
 {
 	UWorld* World = GetWorld();
 	int Roll = 0, Frame = 0;
-	if (!World || !LyudHome::FModel::ParsePrint(LyudHomeImpl::Std(What), Roll, Frame))
+	if (!World || !LyudHome::FModel::ParsePrint(LyudStr::Std(What), Roll, Frame))
 	{
 		return nullptr;
 	}
@@ -620,7 +617,7 @@ void ULyudHeroRoom::RefreshSlot(int32 Slot)
 	{
 		return;
 	}
-	const FString What = LyudHomeImpl::Str(Model->At(S.Id));
+	const FString What = LyudStr::Str(Model->At(S.Id));
 	if (What.IsEmpty())
 	{
 		return;
@@ -675,7 +672,7 @@ void ULyudHeroRoom::RefreshPlant()
 	}
 	UWorld* World = GetWorld();
 	const long long Day = Today();
-	const FName Species(*LyudHomeImpl::Str(Model->Plant.Species));
+	const FName Species(*LyudStr::Str(Model->Plant.Species));
 	if (PlantActor && (!Model->HasPlant() || PlantActor->Species != Species))
 	{
 		PlantActor->Destroy();
@@ -762,7 +759,7 @@ bool ULyudHeroRoom::Use(const FString& PlaceId)
 		Note(LyudText::Get(Model->bLight ? TEXT("city.myroom.light.on") : TEXT("city.myroom.light.off")));
 		return true;
 	}
-	const int32 Slot = Model->FindSlot(LyudHomeImpl::Std(PlaceId));
+	const int32 Slot = Model->FindSlot(LyudStr::Std(PlaceId));
 	if (Slot < 0)
 	{
 		return false;
@@ -784,7 +781,7 @@ void ULyudHeroRoom::BeginChoice(int32 Slot)
 			{
 				FOption O;
 				O.Kind = FOption::PlantIn;
-				O.What = LyudHomeImpl::Str(Sp);
+				O.What = LyudStr::Str(Sp);
 				O.Label = LyudText::Get(TEXT("city.myroom.pot.plant"), { FStringFormatArg(LyudText::Get(TEXT("city.myroom.plant.") + O.What).ToString()) });
 				Options.Add(O);
 			}
@@ -808,7 +805,7 @@ void ULyudHeroRoom::BeginChoice(int32 Slot)
 	}
 	else
 	{
-		const FString Here = LyudHomeImpl::Str(Model->At(S.Id));
+		const FString Here = LyudStr::Str(Model->At(S.Id));
 		if (!Here.IsEmpty())
 		{
 			FOption O;
@@ -833,10 +830,10 @@ void ULyudHeroRoom::BeginChoice(int32 Slot)
 			const ULyudCityThings* City = ULyudCityThings::Get(this);
 			for (const LyudHome::FTrophy& T : Model->Trophies)
 			{
-				const bool bHas = T.Stamp.empty() || (City && City->HasStamp(LyudHomeImpl::Str(T.Stamp)));
+				const bool bHas = T.Stamp.empty() || (City && City->HasStamp(LyudStr::Str(T.Stamp)));
 				if (bHas && Model->WhereIs(T.Id).empty())
 				{
-					Offer(LyudHomeImpl::Str(T.Id));
+					Offer(LyudStr::Str(T.Id));
 				}
 			}
 		}
@@ -853,7 +850,7 @@ void ULyudHeroRoom::BeginChoice(int32 Slot)
 					const std::string Id = LyudHome::FModel::PrintId(Print.X, Print.Y);
 					if (Offered < LyudHomeImpl::PrintsOffered && Model->WhereIs(Id).empty())
 					{
-						Offer(LyudHomeImpl::Str(Id));
+						Offer(LyudStr::Str(Id));
 						++Offered;
 					}
 				}
@@ -872,7 +869,7 @@ void ULyudHeroRoom::BeginChoice(int32 Slot)
 		}
 		if (Options.Num() == 0)
 		{
-			Note(LyudText::Get(TEXT("city.myroom.ui.nothing.") + LyudHomeImpl::Str(S.Type)));
+			Note(LyudText::Get(TEXT("city.myroom.ui.nothing.") + LyudStr::Str(S.Type)));
 			return;
 		}
 	}
@@ -939,7 +936,7 @@ void ULyudHeroRoom::EndChoice(bool bDo)
 FText ULyudHeroRoom::TakeBack(int32 Slot)
 {
 	const LyudHome::FSlot& S = Model->Slots[(size_t)Slot];
-	const FString What = LyudHomeImpl::Str(Model->Take(S.Id));
+	const FString What = LyudStr::Str(Model->Take(S.Id));
 	if (What.IsEmpty())
 	{
 		return FText::GetEmpty();
@@ -961,7 +958,7 @@ void ULyudHeroRoom::Do(int32 Slot, const FOption& Option)
 	const long long Day = Today();
 	const FVector At(S.X, S.Y, S.Z);
 	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
-	const FString PlantName = Model->HasPlant() ? LyudText::Get(TEXT("city.myroom.plant.") + LyudHomeImpl::Str(Model->Plant.Species)).ToString() : FString();
+	const FString PlantName = Model->HasPlant() ? LyudText::Get(TEXT("city.myroom.plant.") + LyudStr::Str(Model->Plant.Species)).ToString() : FString();
 	switch (Option.Kind)
 	{
 	case FOption::Take:
@@ -982,7 +979,7 @@ void ULyudHeroRoom::Do(int32 Slot, const FOption& Option)
 			break;      // it left his pocket meanwhile
 		}
 		TakeBack(Slot);
-		if (!Model->Put(S.Id, LyudHomeImpl::Std(Option.What)))
+		if (!Model->Put(S.Id, LyudStr::Std(Option.What)))
 		{
 			break;
 		}
@@ -1000,7 +997,7 @@ void ULyudHeroRoom::Do(int32 Slot, const FOption& Option)
 		break;
 	}
 	case FOption::PlantIn:
-		if (Model->PlantIn(LyudHomeImpl::Std(Option.What), Day))
+		if (Model->PlantIn(LyudStr::Std(Option.What), Day))
 		{
 			RefreshPlant();
 			ULyudQuests::Notify(this, TEXT("do"), TEXT("myroom_plant"));
@@ -1178,7 +1175,7 @@ void ULyudHeroRoom::TickAway()
 		bMindNote = false;
 		if (Model->HasPlant())
 		{
-			const FString PlantName = LyudText::Get(TEXT("city.myroom.plant.") + LyudHomeImpl::Str(Model->Plant.Species)).ToString();
+			const FString PlantName = LyudText::Get(TEXT("city.myroom.plant.") + LyudStr::Str(Model->Plant.Species)).ToString();
 			Note(LyudText::Get(FString::Printf(TEXT("city.myroom.pot.minded.%d"), 1 + (Model->Plant.Minded + 2) % 3), { FStringFormatArg(PlantName) }));
 			ULyudQuests::Notify(this, TEXT("do"), TEXT("myroom_minded"));
 		}
@@ -1270,7 +1267,7 @@ void ULyudHeroRoom::DevFill()
 			}
 			What = TEXT("item:") + What;
 		}
-		if (Model->Put(S.Id, LyudHomeImpl::Std(What)))
+		if (Model->Put(S.Id, LyudStr::Std(What)))
 		{
 			RefreshSlot(I);
 		}
@@ -1318,13 +1315,13 @@ FString ULyudHeroRoom::Report() const
 		const std::string& What = Model->At(S.Id);
 		if (!What.empty())
 		{
-			Out += FString::Printf(TEXT("\n  %s: %s"), *LyudHomeImpl::Str(S.Id), *LyudHomeImpl::Str(What));
+			Out += FString::Printf(TEXT("\n  %s: %s"), *LyudStr::Str(S.Id), *LyudStr::Str(What));
 		}
 	}
 	if (Model->HasPlant())
 	{
 		const long long Day = Today();
-		Out += FString::Printf(TEXT("\n  pot: %s, day %d, watered %d times, age %.2f, stage %d, dry %d days%s, minded %d times"), *LyudHomeImpl::Str(Model->Plant.Species),
+		Out += FString::Printf(TEXT("\n  pot: %s, day %d, watered %d times, age %.2f, stage %d, dry %d days%s, minded %d times"), *LyudStr::Str(Model->Plant.Species),
 			(int32)(Day - Model->Plant.Day) + 1, Model->Plant.Watered, Model->PlantAge(Day), Model->PlantStage(Day), (int32)Model->DryDays(Day),
 			Model->Droops(Day) ? TEXT(" (hangs)") : TEXT(""), Model->Plant.Minded);
 	}

@@ -2,6 +2,7 @@
 // listening, clapping and (by a bonfire) singing along (docs/instruments.md).
 
 #include "Music/LyudInstruments.h"
+#include "LyudStr.h"
 
 #include "Audio/LyudSoundscape.h"
 #include "City/LyudCityThings.h"
@@ -71,8 +72,6 @@ namespace LyudInstrImpl
 		static const FKey D[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
 		return D[FMath::Clamp(I, 0, 8)];
 	}
-
-	FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 
 	/** The act id without a staff variant's "@role". */
 	FString BareAct(const FString& Act)
@@ -177,7 +176,7 @@ void ULyudInstruments::LoadTunes()
 	const std::vector<LyudTunes::FTune> Parsed = LyudTunes::Parse(std::string(TCHAR_TO_UTF8(*Text)), Errors);
 	for (const std::string& E : Errors)
 	{
-		UE_LOG(LogLyudInstr, Warning, TEXT("Instruments: tunes.txt: %s"), *LyudInstrImpl::Str(E));
+		UE_LOG(LogLyudInstr, Warning, TEXT("Instruments: tunes.txt: %s"), *LyudStr::Str(E));
 	}
 	Book->Tunes.Reset();
 	Book->Tunes.Reserve((int32)Parsed.size());
@@ -192,7 +191,7 @@ int32 ULyudInstruments::NumTunes() const { return Book->Tunes.Num(); }
 
 FString ULyudInstruments::TuneId(int32 Index) const
 {
-	return Book->Tunes.IsValidIndex(Index) ? LyudInstrImpl::Str(Book->Tunes[Index].Id) : FString();
+	return Book->Tunes.IsValidIndex(Index) ? LyudStr::Str(Book->Tunes[Index].Id) : FString();
 }
 
 int32 ULyudInstruments::FindTune(const FString& Id) const
@@ -215,7 +214,7 @@ void ULyudInstruments::AfterLoad()
 	{
 		if (T.bStart)
 		{
-			Learned.AddUnique(LyudInstrImpl::Str(T.Id));
+			Learned.AddUnique(LyudStr::Str(T.Id));
 		}
 	}
 	if (Book->Tunes.Num() > 0)
@@ -412,7 +411,7 @@ void ULyudInstruments::RefreshKnown()
 	KnownIx.SetNum(Book->Tunes.Num());
 	for (int32 I = 0; I < Book->Tunes.Num(); ++I)
 	{
-		KnownIx[I] = Learned.Contains(LyudInstrImpl::Str(Book->Tunes[I].Id));
+		KnownIx[I] = Learned.Contains(LyudStr::Str(Book->Tunes[I].Id));
 	}
 }
 
@@ -996,7 +995,7 @@ bool ULyudInstruments::OnCityAct(const FCityActInfo& Info, FText& Line)
 		{
 			continue;
 		}
-		const FString Id = LyudInstrImpl::Str(T.Id);
+		const FString Id = LyudStr::Str(T.Id);
 		if (Learned.Contains(Id))
 		{
 			continue;

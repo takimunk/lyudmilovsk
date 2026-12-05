@@ -18,7 +18,6 @@ from northkit import TILE_M, Builder, V
 # metres one tile window covers (the kit's table, concrete = "ash", rope a little coarser for thin cords)
 M = dict(TILE_M)
 M.update({"ash": 1.0, "stone": 0.9, "rope": 0.3, "wood": 1.2, "wood_dark": 1.2, "endgrain": 0.35})
-WOODS = ("wood", "wood_dark", "plank_edge", "bark")
 
 
 def rz(a):
@@ -1128,35 +1127,6 @@ def fisher_shed(variant):
 # =========================================================================================================
 # net_rack
 # =========================================================================================================
-
-def net_sheet(b, fn, nu, nv, thick=0.006, tile="rope", m=0.34):
-    """A thin closed shell from fn(s, t) (s, t in 0..1): two skins and a rim, each cell mapped on its own."""
-    P = [[Vector(fn(i / (nu - 1), j / (nv - 1))) for j in range(nv)] for i in range(nu)]
-
-    def nrm(i, j):
-        du_ = P[min(nu - 1, i + 1)][j] - P[max(0, i - 1)][j]
-        dv_ = P[i][min(nv - 1, j + 1)] - P[i][max(0, j - 1)]
-        n = du_.cross(dv_)
-        return n.normalized() if n.length > 1e-12 else Vector((0, 0, 1))
-    N = [[nrm(i, j) for j in range(nv)] for i in range(nu)]
-    O = [[P[i][j] + N[i][j] * thick / 2 for j in range(nv)] for i in range(nu)]
-    I = [[P[i][j] - N[i][j] * thick / 2 for j in range(nv)] for i in range(nu)]
-    for i in range(nu - 1):
-        for j in range(nv - 1):
-            nc = (N[i][j] + N[i + 1][j + 1]).normalized()
-            q = [O[i][j], O[i + 1][j], O[i + 1][j + 1], O[i][j + 1]]
-            poly(b, q, tile, out=nc, m=m)
-            q = [I[i][j], I[i + 1][j], I[i + 1][j + 1], I[i][j + 1]]
-            poly(b, q, tile, out=-nc, m=m)
-    for i in range(nu - 1):
-        for j, sgn in ((0, -1), (nv - 1, 1)):
-            outv = (P[i][j] - P[i][j - sgn]) if True else None
-            poly(b, [O[i][j], O[i + 1][j], I[i + 1][j], I[i][j]], tile, out=outv, m=m)
-    for j in range(nv - 1):
-        for i, sgn in ((0, -1), (nu - 1, 1)):
-            outv = P[i][j] - P[i - sgn][j]
-            poly(b, [O[i][j], O[i][j + 1], I[i][j + 1], I[i][j]], tile, out=outv, m=m)
-    return P
 
 
 def net_rack(variant):

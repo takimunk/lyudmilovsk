@@ -1,4 +1,6 @@
 #include "Weather/LyudWeather.h"
+#include "LyudMath.h"
+#include "LyudCVar.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/Engine.h"
@@ -33,31 +35,23 @@ namespace
 	double ForcedSince = 0.0;
 	FString PresetName;
 
-	void SetCVar(const TCHAR* Name, float V)
-	{
-		if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(Name))
-		{
-			C->Set(V, ECVF_SetByConsole);
-		}
-	}
-
 	void ClearForces()
 	{
-		SetCVar(TEXT("lyud.Weather.Rain"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Cloud"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Fog"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Temp"), -100.f);
-		SetCVar(TEXT("lyud.Weather.Thunder"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Snow"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Kp"), -1.f);
-		SetCVar(TEXT("lyud.Weather.SnowDepth"), -1.f);
-		SetCVar(TEXT("lyud.Weather.SeaIce"), -1.f);
-		SetCVar(TEXT("lyud.Weather.Lenticular"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Rain"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Cloud"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Fog"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Temp"), -100.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Thunder"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Snow"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Kp"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.SnowDepth"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.SeaIce"), -1.f);
+		LyudCVar::SetFloat(TEXT("lyud.Weather.Lenticular"), -1.f);
 		if (!PresetName.IsEmpty())
 		{
 			// presets may set the wind too
-			SetCVar(TEXT("lyud.Wind.Speed"), -1.f);
-			SetCVar(TEXT("lyud.Wind.From"), -1.f);
+			LyudCVar::SetFloat(TEXT("lyud.Wind.Speed"), -1.f);
+			LyudCVar::SetFloat(TEXT("lyud.Wind.From"), -1.f);
 		}
 		ForcedRegime = LyudWeather::ERegime::Count;
 		LyudWeather::SetHourShift(0.0);
@@ -187,12 +181,6 @@ namespace
 	}
 
 	/** SmoothStep that also runs downhill (A > B); FMath's does not. */
-	float Smooth(float A, float B, float X)
-	{
-		const float T = FMath::Clamp((X - A) / (B - A), 0.f, 1.f);
-		return T * T * (3.f - 2.f * T);
-	}
-
 	/** The forced single values on top of the model, kept consistent with each other (forced rain needs a sky). */
 	void ApplyForces(LyudWeather::FWeatherState& S)
 	{
@@ -213,7 +201,7 @@ namespace
 			S.TempC = Temp;
 			S.DewPointC = Temp - Spread;
 			S.FreezingLevelM = FMath::Max(0.f, Temp * 150.f);
-			S.SnowFraction = Smooth(1.6f, -0.3f, Temp - Spread / 3.f);
+			S.SnowFraction = LyudMath::SmoothRange(1.6f, -0.3f, Temp - Spread / 3.f);
 		}
 		if (Snow >= 0.f)
 		{
@@ -254,7 +242,7 @@ namespace
 		if (Rain >= 0.f || Temp > -99.f || Snow >= 0.f || Thunder >= 0.f)
 		{
 			const float R = S.PrecipRate;
-			S.SnowfallCmPerHour = R * S.SnowFraction * (1.f + Smooth(0.f, -10.f, S.TempC));
+			S.SnowfallCmPerHour = R * S.SnowFraction * (1.f + LyudMath::SmoothRange(0.f, -10.f, S.TempC));
 			if (R < 0.03f) S.Precip = EPrecip::None;
 			else if (S.SnowFraction > 0.75f) S.Precip = EPrecip::Snow;
 			else if (S.SnowFraction > 0.25f) S.Precip = EPrecip::Sleet;
@@ -565,7 +553,7 @@ bool ULyudWeatherSubsystem::SetPreset(const FString& InName)
 	// a few forced values
 	ERegime Regime = ERegime::Count;
 	TFunction<void()> Values;
-	auto Set = [](const TCHAR* N, float V) { SetCVar(N, V); };
+	auto Set = [](const TCHAR* N, float V) { LyudCVar::SetFloat(N, V); };
 	if (Name.StartsWith(TEXT("regime:")))
 	{
 		Regime = ParseRegime(TCHAR_TO_UTF8(*Name.Mid(7)));

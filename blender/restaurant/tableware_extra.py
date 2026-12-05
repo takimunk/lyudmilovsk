@@ -55,11 +55,6 @@ def x_poisson(n, rad, seed, mind, avoid=()):
     return out
 
 
-def x_cut_unit(parts, cutters):
-    """parts: [(bmesh, inner material)] all cut by the same cutters."""
-    return [cut(p, cutters, mi) for p, mi in parts]
-
-
 def x_clip(pts, x0, x1, y0, y1):
     return D.clip_poly(pts, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
 
@@ -401,7 +396,6 @@ def load_golubtsy(big):
 # =========================================================================================================================
 
 DR_R = 0.034
-DR_POS = [(-0.035, 0.030, 0.4), (0.035, 0.030, 1.3), (0.0, -0.031, 2.2)]          # A (cream on it), B (near), C
 DR_PROF = [(1, 0), (1, 0.45), (0.96, 0.80), (0.80, 0.95), (0.45, 1.0), (0, 1.02)]
 
 
@@ -713,14 +707,6 @@ def nigiri(top):
     merge(bm, t)
     if top == "RS_F_Tamago":
         C.box(bm, (0.0, 0.0, 0.0107), (0.0065, 0.0215, 0.0207), M("RS_F_Nori"))
-    return bm
-
-
-def soy_dish():
-    bm = new()
-    D.lathe_fan(bm, [(0.016, 0.0), (0.021, 0.0015), (0.0275, 0.0095), (0.0285, 0.0125), (0.0262, 0.0125), (0.0245, 0.0096), (0.0185, 0.0052)],
-                [M("RS_T_ChinaBlack")], 22, cap0=True, cap1=False)
-    D.lathe_fan(bm, [(0.0220, 0.0072)], [M("RS_F_Soy")], 22, cap0=True, cap1=False)
     return bm
 
 

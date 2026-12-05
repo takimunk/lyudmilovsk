@@ -3,7 +3,6 @@ degenerate faces) and shot. Not a building type (nothing is exported to the game
 
     python3 blender/city/dress_showroom.py -- [--no-render] [--samples 24] [--res 1400x800] [--out DIR]
 """
-import math
 import os
 import sys
 

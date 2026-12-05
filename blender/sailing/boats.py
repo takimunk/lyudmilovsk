@@ -24,7 +24,6 @@ from sailkit import Mesh, rz, ry, rx, tr, frame_from
 CLASS_NAME = {"luch": "Luch", "optimist": "Optimist", "cadet": "Cadet"}
 TINT = (1.0, 1.0, 0.0, 1.0)      # COLOR_0: R tint mask on, G open, B 0
 WHITE = (0.0, 1.0, 0.0, 1.0)
-SHADE = (0.0, 0.8, 0.0, 1.0)
 
 
 def u_of(s, x):
@@ -655,24 +654,6 @@ def ellipsoid(m, c, ax, slot, seg=12, rings=8):
     prof = [(math.sin(math.pi * k / rings) if 0 < k < rings else 0.0, -ax[0] * math.cos(math.pi * k / rings)) for k in range(rings + 1)]
     M = Matrix(((0, 1, 0), (0, 0, 1), (1, 0, 0))).transposed()
     m.lathe(prof, slot, seg, c, False, False, sx=ax[1], sy=ax[2], axis=M)
-
-
-def _squash_last(m, nverts_hint):
-    """Scales the buoyancy spheres just made into long bags (scales verts of SL_Buoyancy faces about their centres)."""
-    import bmesh
-    bm = m.bm
-    idx = m.mi("SL_Buoyancy")
-    faces = [f for f in bm.faces if f.material_index == idx]
-    verts = {v for f in faces for v in f.verts}
-    # two islands: port and starboard
-    for sg in (1, -1):
-        vs = [v for v in verts if (v.co.y > 0) == (sg > 0)]
-        if not vs:
-            continue
-        c = sum((v.co for v in vs), Vector()) / len(vs)
-        for v in vs:
-            d = v.co - c
-            v.co = c + Vector((d.x * 2.3, d.y * 0.26, d.z * 0.34))
 
 
 # ================================================================================================ spars and foils

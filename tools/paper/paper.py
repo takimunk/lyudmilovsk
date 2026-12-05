@@ -160,7 +160,6 @@ def notices():
     texts = collections.OrderedDict()
     strings = collections.OrderedDict()
     strings["_doc"] = "Words of the boards' dated notices; written by tools/paper/paper.py from tools/paper/strings_src.py NOTICES. Never edit by hand."
-    acts = collections.OrderedDict()
     for board, (title, base, fest) in BOARDS.items():
         tkey = "city.notices.%s.title" % board
         strings[tkey] = dict(zip(LANGS, title))

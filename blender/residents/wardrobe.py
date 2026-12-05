@@ -1,7 +1,7 @@
 """The resident generator's wardrobe: every MakeHuman asset the looks may use, with who wears it and how it is tinted.
 
 Plain Python (no bpy), shared by looks.py (choosing), wardrobe_scan.py and build_residents.py (building) and
-tools/residents/atlases.py (textures). Asset names are MPFB asset folders (tools/residents/mhdata_assets.py installs
+blender/residents/atlases.py (textures). Asset names are MPFB asset folders (tools/residents/mhdata_assets.py installs
 them from the npm package where the MakeHuman packs can't be downloaded; blender/humans/fetch_assets.sh on the Mac).
 
 Tint slots: a garment's faces are split into named slots (`slots`: rules tried in order, first match wins):

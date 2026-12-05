@@ -16,7 +16,6 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
-#include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/Texture.h"
 #include "Misc/FileHelper.h"
@@ -25,10 +24,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Transport/LyudTransport.h"
-#include "Audio/LyudSoundscape.h"
 #include "Doors/LyudDoor.h"
-#include "Plants/ProceduralPlant.h"
-#include "Plants/ProceduralGrass.h"
 #include "EngineUtils.h"
 
 using namespace LyudTransportKit;

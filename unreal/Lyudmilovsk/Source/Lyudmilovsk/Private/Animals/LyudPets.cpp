@@ -1,4 +1,5 @@
 #include "Animals/LyudPets.h"
+#include "LyudSimUnits.h"
 
 #include "Animals/AnimalActor.h"
 #include "Animals/AnimalLife.h"
@@ -43,7 +44,6 @@ namespace LyudPetsImpl
 	constexpr double HandUp = 85.0;
 
 	V3 ToSim(const FVector& V) { return V3((float)(V.X / 100.0), (float)(V.Y / 100.0), (float)(V.Z / 100.0)); }
-	FVector ToUE(const V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
 
 	bool ReadV3(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, V3& Out)
 	{
@@ -262,7 +262,7 @@ bool ULyudPets::Load()
 				FCatFriend F;
 				F.Person = Person;
 				F.Animal = Best;
-				F.Door = LyudPetsImpl::ToUE(Door);
+				F.Door = LyudSimUnits::ToUE(Door);
 				CatFriends.Add(F);
 			}
 		}
@@ -277,7 +277,7 @@ bool ULyudPets::Load()
 			{
 				FFishStall St;
 				St.Stall = Sim->AddStall(At, (float)O->GetNumberField(TEXT("yaw")), (float)O->GetNumberField(TEXT("front")));
-				St.At = LyudPetsImpl::ToUE(At);
+				St.At = LyudSimUnits::ToUE(At);
 				FishStalls.Add(St);
 			}
 		}
@@ -429,7 +429,7 @@ void ULyudPets::TickDogs(float DeltaTime, const FVector& Camera)
 
 		// the leash: one stretched cylinder from the hand to the collar, near the camera only
 		const FAnimal& A = Sim->Animals[D.Animal];
-		const FVector DogAt = LyudPetsImpl::ToUE(Sim->RenderPos(A));
+		const FVector DogAt = LyudSimUnits::ToUE(Sim->RenderPos(A));
 		if (!Body || !Cylinder || FVector::DistSquared(DogAt, Camera) > FMath::Square(LyudPetsImpl::DrawCm))
 		{
 			continue;
@@ -720,7 +720,7 @@ void ULyudPets::TickHedgehogs(const FVector& Camera)
 			continue;
 		}
 		const FHedgehog& H = Sim->Hedgehogs[I];
-		const FVector At = LyudPetsImpl::ToUE(H.Pos);
+		const FVector At = LyudSimUnits::ToUE(H.Pos);
 		const bool bShow = H.State != EHog::Away && FVector::DistSquared(At, Camera) < FMath::Square(LyudPetsImpl::DrawCm);
 		if (bShow != C->IsVisible())
 		{
@@ -795,7 +795,7 @@ void ULyudPets::TickRemarks(const FVector& HeroAt)
 		for (const FCat& C : Cats)
 		{
 			const FAnimal& A = Sim->Animals[C.Animal];
-			if (A.Pet != EPet::Sill || C.Person < 0 || FVector::DistSquared2D(LyudPetsImpl::ToUE(A.Pos), HeroAt) > FMath::Square(600.0))
+			if (A.Pet != EPet::Sill || C.Person < 0 || FVector::DistSquared2D(LyudSimUnits::ToUE(A.Pos), HeroAt) > FMath::Square(600.0))
 			{
 				continue;
 			}
@@ -813,7 +813,7 @@ void ULyudPets::TickRemarks(const FVector& HeroAt)
 		NextHog = Now + 8.0;
 		for (const FHedgehog& H : Sim->Hedgehogs)
 		{
-			if (H.State == EHog::Away || FVector::DistSquared(LyudPetsImpl::ToUE(H.Pos), HeroAt) > FMath::Square(900.0))
+			if (H.State == EHog::Away || FVector::DistSquared(LyudSimUnits::ToUE(H.Pos), HeroAt) > FMath::Square(900.0))
 			{
 				continue;
 			}

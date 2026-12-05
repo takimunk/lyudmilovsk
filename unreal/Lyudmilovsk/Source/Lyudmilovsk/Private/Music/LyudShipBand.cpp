@@ -3,6 +3,7 @@
 // USoundWaveProcedural filled a little ahead of the device from the game thread, nothing allocated while it plays.
 
 #include "Music/LyudShipBand.h"
+#include "LyudStr.h"
 
 #include "Audio/LyudSoundscape.h"
 #include "Components/AudioComponent.h"
@@ -42,7 +43,6 @@ namespace LyudBandImpl
 
 	const TCHAR* const SetIds[3] = { TEXT("concert1"), TEXT("captains_dinner"), TEXT("concert2") };
 
-	FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 }
 
 ULyudShipBand::ULyudShipBand() = default;
@@ -104,7 +104,7 @@ void ULyudShipBand::LoadBook()
 	*Book = LyudBand::Parse(std::string(TCHAR_TO_UTF8(*Text)), Errors);
 	for (const std::string& E : Errors)
 	{
-		UE_LOG(LogLyudBand, Warning, TEXT("Band: band_tunes.txt: %s"), *LyudBandImpl::Str(E));
+		UE_LOG(LogLyudBand, Warning, TEXT("Band: band_tunes.txt: %s"), *LyudStr::Str(E));
 	}
 	UE_LOG(LogLyudBand, Display, TEXT("Band: %d tunes, %d sets"), (int32)Book->Tunes.size(), (int32)Book->Sets.size());
 }
@@ -161,7 +161,7 @@ bool ULyudShipBand::IsPlaying() const
 FString ULyudShipBand::CurrentTuneId() const
 {
 	const LyudBand::FTune* T = Player.IsValid() ? Player->Playing() : nullptr;
-	return T ? LyudBandImpl::Str(T->Id) : FString();
+	return T ? LyudStr::Str(T->Id) : FString();
 }
 
 FString ULyudShipBand::CurrentTuneKey() const
@@ -177,7 +177,7 @@ int32 ULyudShipBand::NumTunes() const
 
 FString ULyudShipBand::TuneId(int32 Index) const
 {
-	return Book.IsValid() && Index >= 0 && Index < (int32)Book->Tunes.size() ? LyudBandImpl::Str(Book->Tunes[(size_t)Index].Id) : FString();
+	return Book.IsValid() && Index >= 0 && Index < (int32)Book->Tunes.size() ? LyudStr::Str(Book->Tunes[(size_t)Index].Id) : FString();
 }
 
 bool ULyudShipBand::PlayTest(const FString& Id, bool bSoft)
@@ -480,7 +480,7 @@ void ULyudShipBand::Decide()
 			Gain = WantGain;
 			LowPass = WantLowPass;
 		}
-		UE_LOG(LogLyudBand, Display, TEXT("Band: %s no. %d %s at %.0f s"), *SetNow.ToString(), Pos.Slot + 1, *LyudBandImpl::Str(T.Id), Pos.Offset);
+		UE_LOG(LogLyudBand, Display, TEXT("Band: %s no. %d %s at %.0f s"), *SetNow.ToString(), Pos.Slot + 1, *LyudStr::Str(T.Id), Pos.Offset);
 	}
 	SlotNow = Pos.Slot;
 	// the title, once, to whoever sits in the saloon when the number begins

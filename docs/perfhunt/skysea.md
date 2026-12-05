@@ -131,7 +131,7 @@ Fix: in Deinitialize, `if (bOnEuropa && !SavedRainFx.IsEmpty()) Rain->Set(*Saved
 
 ## EUR-2 [S3, med] Synchronous loads during play on Europa
 - `Private/Europa/LyudEuropa.cpp:1881`: `LoadObject<USoundBase>(MusicPath)` runs at the moment the planet line plays. This is a sync load of the music track, a hitch right at the story beat.
-- `BuildGround` (`:870-950`): `ReadJson("Europa/moon.json")`, LoadObject of every moon tile, and `LoadObject` of M_EU_LeadWater (`:974`).
+- `BuildGround` (`:870-950`): `LyudJson::ReadContent("Europa/moon.json")`, LoadObject of every moon tile, and `LoadObject` of M_EU_LeadWater (`:974`).
   These are sync when the prefetch folder is not ready (the "built at once" path via `SetOnEuropa → SetShown → EnsureGround`).
 Fix: add the music path to the ULyudPrefetch set used for /Game/Europa/Moon, or start an async load when the player enters the airlock.
 

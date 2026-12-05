@@ -1,4 +1,6 @@
 #include "Audio/LyudSoundscape.h"
+#include "LyudMath.h"
+#include "Sky/LyudSkyFind.h"
 
 #include "Animals/AnimalLife.h"
 #include "AudioMixerBlueprintLibrary.h"
@@ -93,12 +95,6 @@ namespace
 	}
 
 	/** 0 at A .. 1 at B, either way round (UE's FMath::SmoothStep is 0 for any X under A, so it can't go downhill). */
-	float Smooth(float A, float B, float X)
-	{
-		const float T = FMath::Clamp((X - A) / (B - A), 0.f, 1.f);
-		return T * T * (3.f - 2.f * T);
-	}
-
 	const TCHAR* Conifers[] = { TEXT("ScotsPine"), TEXT("DunePine"), TEXT("NorwaySpruce"), TEXT("Juniper"), TEXT("SiberianDwarfPine") };
 	bool IsConifer(FName Species)
 	{
@@ -120,11 +116,6 @@ namespace
 
 	constexpr float TreeCell = 2000.f;   // cm
 
-	ALyudSky* FindSky(UWorld* World)
-	{
-		TActorIterator<ALyudSky> It(World);
-		return It ? *It : nullptr;
-	}
 }
 
 ULyudSoundscapeSubsystem* ULyudSoundscapeSubsystem::Get(const UObject* WorldContext)
@@ -537,7 +528,7 @@ float ULyudSoundscapeSubsystem::PanOf(const FVector& Where) const
 
 float ULyudSoundscapeSubsystem::SunAltitude() const
 {
-	if (const ALyudSky* Sky = FindSky(GetWorld()))
+	if (const ALyudSky* Sky = LyudSkyFind::FirstSky(GetWorld()))
 	{
 		return Sky->SunAltitude();
 	}
@@ -625,8 +616,8 @@ void ULyudSoundscapeSubsystem::UpdateTrees()
 	Conifer = FMath::Clamp(C / 6.f, 0.f, 1.f);
 	// the season: leaves open in May, dry from September, mostly down by mid-November
 	const float Doy = DayOfYear();
-	LeafSeason = Smooth(120.f, 145.f, Doy) * (1.f - 0.85f * Smooth(295.f, 320.f, Doy));
-	LeafDry = Smooth(240.f, 300.f, Doy);
+	LeafSeason = LyudMath::SmoothRange(120.f, 145.f, Doy) * (1.f - 0.85f * LyudMath::SmoothRange(295.f, 320.f, Doy));
+	LeafDry = LyudMath::SmoothRange(240.f, 300.f, Doy);
 }
 
 void ULyudSoundscapeSubsystem::UpdateSurf()
@@ -686,7 +677,7 @@ void ULyudSoundscapeSubsystem::UpdateBed()
 	// indoors: the sky's own test (the pawn under open sky), eased; without a sky there is no outside to hear
 	bool bOutdoorsNow = false;
 	bool bHaveSky = false;
-	if (const ALyudSky* Sky = FindSky(World))
+	if (const ALyudSky* Sky = LyudSkyFind::FirstSky(World))
 	{
 		bHaveSky = true;
 		bOutdoorsNow = Sky->IsPlayerOutdoors();
@@ -784,7 +775,7 @@ void ULyudSoundscapeSubsystem::UpdateBed()
 	// field crickets: summer nights (and late evenings) in the warm
 	const float Doy = DayOfYear();
 	const float Sun = SunAltitude();
-	P.Crickets = Smooth(155.f, 175.f, Doy) * (1.f - Smooth(245.f, 265.f, Doy)) * Smooth(2.f, -6.f, Sun) * (1.f - FMath::Clamp(P.Rain, 0.f, 1.f));
+	P.Crickets = LyudMath::SmoothRange(155.f, 175.f, Doy) * (1.f - LyudMath::SmoothRange(245.f, 265.f, Doy)) * LyudMath::SmoothRange(2.f, -6.f, Sun) * (1.f - FMath::Clamp(P.Rain, 0.f, 1.f));
 
 	if (Bed)
 	{
@@ -813,11 +804,11 @@ void ULyudSoundscapeSubsystem::UpdateWeatherVoices(LyudAudio::FAmbienceParams& P
 	P.SnowDensity = S.SnowDensity;
 	P.Fog = S.Fog;
 	P.Wet = S.Wet;
-	P.Puddles = S.TempC > 0.f && S.SnowDepthCm < 1.f ? 0.6f * Smooth(0.5f, 0.9f, S.Wet) : 0.f;
+	P.Puddles = S.TempC > 0.f && S.SnowDepthCm < 1.f ? 0.6f * LyudMath::SmoothRange(0.5f, 0.9f, S.Wet) : 0.f;
 	P.Melt = S.Melt;
 	P.Glaze = S.Glaze * Trunks * Through;
 	// the trees drip in fog and for a while after rain, not while it still pours and not frozen
-	const float AfterRain = S.Wet * S.Wet * (1.f - Smooth(0.05f, 0.6f, S.PrecipRate));
+	const float AfterRain = S.Wet * S.Wet * (1.f - LyudMath::SmoothRange(0.05f, 0.6f, S.PrecipRate));
 	P.Drip = (S.TempC > 0.5f ? 1.f : 0.f) * Trees * FMath::Max(AfterRain, 0.8f * S.Fog) * Through;
 
 	// the sea ice: from the shore out (the beach the surf would break on), its swell, the night's cooling
@@ -884,7 +875,7 @@ void ULyudSoundscapeSubsystem::UpdateWeatherVoices(LyudAudio::FAmbienceParams& P
 	}
 	if (bHaveLighthouse)
 	{
-		P.FogSignal = Smooth(2500.f, 1200.f, S.VisibilityM);
+		P.FogSignal = LyudMath::SmoothRange(2500.f, 1200.f, S.VisibilityM);
 		P.FogSignalDistance = float(FVector::Dist(Lighthouse, Listener)) / 100.f;
 		P.FogSignalPan = PanOf(Lighthouse);
 	}
@@ -1101,29 +1092,29 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 	{
 		return Listener + Dir.RotateAngleAxis(FMath::FRandRange(-SwingDeg, SwingDeg), FVector::UpVector) * 30000.f + FVector(0, 0, 500.f);
 	};
-	if (bHaveShore && SeaDist < 2500.f && Due(TEXT("ship_horn_far"), 0.12f * Smooth(2500.f, 600.f, SeaDist)))
+	if (bHaveShore && SeaDist < 2500.f && Due(TEXT("ship_horn_far"), 0.12f * LyudMath::SmoothRange(2500.f, 600.f, SeaDist)))
 	{
 		PlayAt(TEXT("ship_horn_far"), FarPoint(SeaDir, 40.f), 0.55f * Vol, FarAttenuation, 0.03f);
 	}
-	if (bHaveShore && SeaDist < 3000.f && Due(TEXT("foghorn_far"), 0.5f * Smooth(0.4f, 0.8f, W.Fog)))
+	if (bHaveShore && SeaDist < 3000.f && Due(TEXT("foghorn_far"), 0.5f * LyudMath::SmoothRange(0.4f, 0.8f, W.Fog)))
 	{
 		PlayAt(TEXT("foghorn_far"), FarPoint(SeaDir, 20.f), 0.6f * Vol, FarAttenuation, 0.f);
 	}
-	if (bHaveShore && SeaDist < 400.f && Due(TEXT("buoy_bell"), 0.8f * Smooth(0.15f, 0.6f, SurfHeight) * Smooth(400.f, 80.f, SeaDist)))
+	if (bHaveShore && SeaDist < 400.f && Due(TEXT("buoy_bell"), 0.8f * LyudMath::SmoothRange(0.15f, 0.6f, SurfHeight) * LyudMath::SmoothRange(400.f, 80.f, SeaDist)))
 	{
 		PlayAt(TEXT("buoy_bell"), FarPoint(SeaDir, 30.f), 0.35f * Vol, FarAttenuation, 0.02f);
 	}
 	// dogs answering each other across the valley at night, away from the sea
 	const FVector Inland = bHaveShore ? -SeaDir : FVector(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f), 0.f).GetSafeNormal();
-	if (Due(TEXT("dog_bark_far"), 0.7f * Smooth(0.f, -8.f, Sun) * Out * (1.f - Smooth(1.f, 5.f, W.Rain))))
+	if (Due(TEXT("dog_bark_far"), 0.7f * LyudMath::SmoothRange(0.f, -8.f, Sun) * Out * (1.f - LyudMath::SmoothRange(1.f, 5.f, W.Rain))))
 	{
 		PlayAt(TEXT("dog_bark_far"), FarPoint(Inland, 70.f), 0.4f, FarAttenuation, 0.06f);
 	}
 	// the town's murmur by day, outdoors, away from the surf
 	if (TownLoop && TownLoop->GetSound())
 	{
-		const float Day = Smooth(-4.f, 10.f, Sun);
-		const float Target = MasterVolume * EffectsVolume * 0.18f * Day * Out * Smooth(80.f, 400.f, SeaDist) * (CVarSound.GetValueOnGameThread() > 0 ? 1.f : 0.f);
+		const float Day = LyudMath::SmoothRange(-4.f, 10.f, Sun);
+		const float Target = MasterVolume * EffectsVolume * 0.18f * Day * Out * LyudMath::SmoothRange(80.f, 400.f, SeaDist) * (CVarSound.GetValueOnGameThread() > 0 ? 1.f : 0.f);
 		if (Target > 0.01f && !TownLoop->IsPlaying())
 		{
 			TownLoop->FadeIn(4.f, Target);
@@ -1225,7 +1216,7 @@ void ULyudSoundscapeSubsystem::UpdateClub()
 	// the club's room tone: fans and monitors, where its people are
 	if (RoomTone && RoomTone->GetSound())
 	{
-		const float Target = bOn ? MasterVolume * AmbienceVolume * 0.5f * Inside * Smooth(60.f, 15.f, Nearest) : 0.f;
+		const float Target = bOn ? MasterVolume * AmbienceVolume * 0.5f * Inside * LyudMath::SmoothRange(60.f, 15.f, Nearest) : 0.f;
 		if (Target > 0.01f && !RoomTone->IsPlaying())
 		{
 			RoomTone->FadeIn(2.f, Target);

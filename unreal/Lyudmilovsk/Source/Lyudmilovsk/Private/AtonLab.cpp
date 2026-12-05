@@ -1,4 +1,5 @@
 #include "AtonLab.h"
+#include "LyudPlayer.h"
 
 #include "AtonOS/AtonApps.h"
 #include "AtonOS/Lab/LabNet.h"
@@ -110,16 +111,6 @@ namespace LyudAtonLabDetail
 		M.Collide(FVector(MonitorFrontX - CaseDepth * 0.5f, 0, ScreenZ), FVector(CaseDepth * 0.5f, CaseHalfW, CaseHalfH));
 	}
 
-	AHeroCharacter* PlayerHero(const UWorld* World, APlayerController** OutPC = nullptr)
-	{
-		APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
-		if (OutPC)
-		{
-			*OutPC = PC;
-		}
-		return PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
-	}
-
 	void SetAllProfiles(UWorld* World, FName Profile)
 	{
 		for (TActorIterator<AAtonComputer> It(World); It; ++It)
@@ -169,7 +160,7 @@ namespace LyudAtonLabDetail
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* World)
 		{
 			APlayerController* PC = nullptr;
-			const AHeroCharacter* Hero = PlayerHero(World, &PC);
+			const AHeroCharacter* Hero = LyudPlayer::FirstHero(World, &PC);
 			ULyudAtonLab* Lab = ULyudAtonLab::Get(World);
 			ALyudLabTerminal* T = Lab && PC ? Lab->NearestTerminal(Hero ? Hero->GetActorLocation() : FVector::ZeroVector) : nullptr;
 			UE_LOG(LogTemp, Display, TEXT("ATONLAB use %s"), T ? *T->TerminalId.ToString() : TEXT("(no terminal)"));
@@ -523,7 +514,7 @@ void ULyudAtonLab::Tick(float DeltaTime)
 	}
 
 	APlayerController* PC = nullptr;
-	const AHeroCharacter* Hero = LyudAtonLabDetail::PlayerHero(GetWorld(), &PC);
+	const AHeroCharacter* Hero = LyudPlayer::FirstHero(GetWorld(), &PC);
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	ALyudLabTerminal* Now = nullptr;
 	// a door in view takes E (it would open and the hero sit down by the same press)

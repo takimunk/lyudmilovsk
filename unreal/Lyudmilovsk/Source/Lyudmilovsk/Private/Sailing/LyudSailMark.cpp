@@ -19,7 +19,7 @@ ALyudSailMark::ALyudSailMark()
 	SetRootComponent(Root);
 	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
 	Body->SetupAttachment(Root);
-	LyudSailKit::NoLumen(Body);
+	LyudPrimitive::MovingNoLumen(Body);
 	SetHidden(true);
 }
 

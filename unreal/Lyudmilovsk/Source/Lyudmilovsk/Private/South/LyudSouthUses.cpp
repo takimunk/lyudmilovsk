@@ -1,4 +1,5 @@
 #include "South/LyudSouthUses.h"
+#include "LyudPlayer.h"
 
 #include "City/SLyudCityPage.h"
 #include "Components/CapsuleComponent.h"
@@ -59,19 +60,13 @@ namespace
 		return GUseWinner.Get() == Spot;
 	}
 
-	AHeroCharacter* HeroOf(UWorld* World, APlayerController*& OutPC)
-	{
-		OutPC = World ? World->GetFirstPlayerController() : nullptr;
-		return OutPC ? Cast<AHeroCharacter>(OutPC->GetPawn()) : nullptr;
-	}
-
 	FAutoConsoleCommandWithWorldAndArgs GSouthUseCmd(TEXT("lyud.South.Use"),
 		TEXT("lyud.South.Use [id]: goes to the Aton coast's spot (spring_1, fountain_1, read_trail, read_reeds, read_stele, read_view; "
 			 "the nearest without an id) and uses it once; logs a SOUTH line"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			APlayerController* PC = nullptr;
-			AHeroCharacter* H = HeroOf(World, PC);
+			AHeroCharacter* H = LyudPlayer::FirstHero(World, &PC);
 			const ULyudSouthUses* Uses = ULyudSouthUses::Get(World);
 			if (!H || !Uses)
 			{
@@ -317,7 +312,7 @@ void ALyudSouthUse::Tick(float DeltaTime)
 		}
 	}
 	APlayerController* PC = nullptr;
-	AHeroCharacter* H = HeroOf(World, PC);
+	AHeroCharacter* H = LyudPlayer::FirstHero(World, &PC);
 	if (!PC || !H)
 	{
 		SetPrompt(nullptr);

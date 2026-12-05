@@ -1,4 +1,6 @@
 #include "Animals/AnimalLife.h"
+#include "LyudMath.h"
+#include "LyudSimUnits.h"
 #include "World/LyudPrefetch.h"
 
 #include "AnimalSim.h"
@@ -57,8 +59,6 @@ static TAutoConsoleVariable<int32> CVarAnimalsBirds(TEXT("lyud.Animals.Birds"), 
 
 namespace
 {
-	FVector ToUE(const V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
-	V3 FromUE(const FVector& V) { return V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
 
 	const TCHAR* BreedName(const FAnimal& A)
 	{
@@ -68,8 +68,6 @@ namespace
 		}
 		return A.Breed == 1 ? TEXT("Shepherd") : (A.Breed == 2 ? TEXT("Mutt") : (A.Breed == 3 ? TEXT("Maru") : TEXT("Laika")));
 	}
-
-	float DayHour(const FDateTime& T) { return T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f; }
 
 	bool IsTree(FName Species)
 	{
@@ -335,7 +333,7 @@ void UAnimalLifeSubsystem::AddRealTrees()
 			{
 				return;
 			}
-			const V3 P = FromUE(Xf.GetLocation());
+			const V3 P = LyudSimUnits::FromUE<LyudAnimals::V3>(Xf.GetLocation());
 			if (!S.Walkable(P.X, P.Y) || !NearLife(P))
 			{
 				return;
@@ -352,7 +350,7 @@ void UAnimalLifeSubsystem::AddRealTrees()
 	}
 	for (TActorIterator<AProceduralPlant> It(World); It; ++It)
 	{
-		const V3 P = FromUE(It->GetActorLocation());
+		const V3 P = LyudSimUnits::FromUE<LyudAnimals::V3>(It->GetActorLocation());
 		if (S.Walkable(P.X, P.Y) && IsTree(It->Species))
 		{
 			S.AddRefuge(P, 2.4f);
@@ -367,7 +365,7 @@ void UAnimalLifeSubsystem::UpdateClock()
 	FWorld& S = *Sim;
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	const float Was = S.Hour;
-	S.Hour = DayHour(Now);
+	S.Hour = LyudMath::DayHour(Now);
 	float Jump = FMath::Abs(S.Hour - Was);
 	Jump = FMath::Min(Jump, 24.f - Jump);
 	const bool bJumped = bClockSeen && Jump > 0.25f;
@@ -405,7 +403,7 @@ void UAnimalLifeSubsystem::UpdatePlayer()
 	if (PC)
 	{
 		PC->GetPlayerViewPoint(CamLoc, CamRot);
-		S.Camera = FromUE(CamLoc);
+		S.Camera = LyudSimUnits::FromUE<LyudAnimals::V3>(CamLoc);
 	}
 	if (!Pawn)
 	{
@@ -413,8 +411,8 @@ void UAnimalLifeSubsystem::UpdatePlayer()
 	}
 	const ACharacter* Char = Cast<ACharacter>(Pawn);
 	const float Half = Pawn->GetSimpleCollisionHalfHeight();
-	P.Feet = FromUE(Pawn->GetActorLocation() - FVector(0.0, 0.0, Half));
-	P.Vel = FromUE(Pawn->GetVelocity());
+	P.Feet = LyudSimUnits::FromUE<LyudAnimals::V3>(Pawn->GetActorLocation() - FVector(0.0, 0.0, Half));
+	P.Vel = LyudSimUnits::FromUE<LyudAnimals::V3>(Pawn->GetVelocity());
 	P.bCrouched = Char && Char->bIsCrouched;
 	P.Eye = PC && !bAsBird ? FromUE(CamLoc) : P.Feet + V3(0.f, 0.f, 1.6f);
 	const FVector F = bAsBird ? Pawn->GetActorForwardVector() : CamRot.Vector();
@@ -425,7 +423,7 @@ void UAnimalLifeSubsystem::UpdatePlayer()
 	}
 	// the friends' side: the hand held out, the bench, the water
 	P.bOffer = bHandSet && bHandOffer;
-	P.Palm = bHandSet ? FromUE(HandPalm) : P.Feet + V3(P.Facing.X, P.Facing.Y, 0.f).Norm() * 0.45f + V3(0.f, 0.f, P.bCrouched ? 0.35f : 0.8f);
+	P.Palm = bHandSet ? LyudSimUnits::FromUE<LyudAnimals::V3>(HandPalm) : P.Feet + V3(P.Facing.X, P.Facing.Y, 0.f).Norm() * 0.45f + V3(0.f, 0.f, P.bCrouched ? 0.35f : 0.8f);
 	const AHeroCharacter* Hero = Cast<AHeroCharacter>(Pawn);
 	P.bSeated = Hero && Hero->IsSeated() && !Hero->IsOnBike();
 	if (P.bSeated)
@@ -444,7 +442,7 @@ void UAnimalLifeSubsystem::UpdatePlayer()
 			P.Lap = FromUE(Seat.GetLocation() - Fwd * 22.0 + FVector(0.0, 0.0, (double)Hero->GetSeatZ()));
 		}
 		P.SeatYaw = FMath::DegreesToRadians((float)Fwd.Rotation().Yaw);
-		P.Feet = FromUE(Seat.GetLocation() + Fwd * 12.0);
+		P.Feet = LyudSimUnits::FromUE<LyudAnimals::V3>(Seat.GetLocation() + Fwd * 12.0);
 	}
 	const ULyudSwimComponent* Swim = ULyudSwimComponent::Get(World);
 	P.bSwimming = Swim && Swim->IsSwimming();
@@ -478,8 +476,8 @@ void UAnimalLifeSubsystem::LinkBirds(float DeltaTime)
 			continue;
 		}
 		FBirdBeast B;
-		B.Location = ToUE(A.Pos);
-		B.Velocity = ToUE(A.Vel);
+		B.Location = LyudSimUnits::ToUE(A.Pos);
+		B.Velocity = LyudSimUnits::ToUE(A.Vel);
 		B.bCat = A.Kind == EKind::Cat;
 		B.bStalking = A.Act == EAct::Stalk || A.Act == EAct::Crouch;
 		Beasts.Add(B);
@@ -509,7 +507,7 @@ void UAnimalLifeSubsystem::LinkBirds(float DeltaTime)
 		{
 			continue;
 		}
-		for (int32 Id : Birds->FindBirdsNear(ToUE(A.Pos), 2500.f))
+		for (int32 Id : Birds->FindBirdsNear(LyudSimUnits::ToUE(A.Pos), 2500.f))
 		{
 			if (Seen.Contains(Id))
 			{
@@ -523,7 +521,7 @@ void UAnimalLifeSubsystem::LinkBirds(float DeltaTime)
 			}
 			FPrey P;
 			P.Id = Id;
-			P.Pos = FromUE(Info.Location);
+			P.Pos = LyudSimUnits::FromUE<LyudAnimals::V3>(Info.Location);
 			const FBirdSpecies* Sp = UBirdSpeciesLibrary::Find(Info.SpeciesId);
 			P.Size = Sp ? Sp->LengthM() : 0.2f;
 			const bool bGroundAct = Info.Activity == EBirdActivity::Forage || Info.Activity == EBirdActivity::Peck
@@ -584,7 +582,7 @@ void UAnimalLifeSubsystem::Tick(float DeltaTime)
 	DispatchEvents();
 	if (Renderer)
 	{
-		Renderer->Draw(S, ToUE(S.Camera));
+		Renderer->Draw(S, LyudSimUnits::ToUE(S.Camera));
 	}
 	SaveTimer -= DeltaTime;
 	if (SaveTimer <= 0.f)
@@ -690,8 +688,8 @@ bool UAnimalLifeSubsystem::GetAnimal(int32 Id, FAnimalInfo& Out) const
 	Out.Coat = NAME_None;
 	Out.bFemale = A.bFemale;
 	Out.bYoung = A.bYoung;
-	Out.Location = ToUE(Sim->RenderPos(A));
-	Out.Velocity = ToUE(A.Vel);
+	Out.Location = LyudSimUnits::ToUE(Sim->RenderPos(A));
+	Out.Velocity = LyudSimUnits::ToUE(A.Vel);
 	Out.Yaw = FMath::RadiansToDegrees(A.Yaw);
 	Out.Activity = (EAnimalActivity)(uint8)A.Act;
 	Out.Goal = GoalName(A.Goal);
@@ -719,7 +717,7 @@ TArray<int32> UAnimalLifeSubsystem::FindAnimalsNear(FVector Location, float Radi
 		return Out;
 	}
 	std::vector<int> Ids;
-	Sim->Near(FromUE(Location), Radius * 0.01f, Ids);
+	Sim->Near(LyudSimUnits::FromUE<LyudAnimals::V3>(Location), Radius * 0.01f, Ids);
 	for (int I : Ids)
 	{
 		Out.Add(I);
@@ -731,7 +729,7 @@ void UAnimalLifeSubsystem::Scare(FVector Location, float Radius, float Strength)
 {
 	if (Sim)
 	{
-		Sim->Scare(FromUE(Location), Radius * 0.01f, Strength);
+		Sim->Scare(LyudSimUnits::FromUE<LyudAnimals::V3>(Location), Radius * 0.01f, Strength);
 	}
 }
 
@@ -745,7 +743,7 @@ int32 UAnimalLifeSubsystem::SpawnAnimal(FName Breed, int32 Coat, FVector Locatio
 	const EKind Kind = B.Equals(TEXT("Cat"), ESearchCase::IgnoreCase) ? EKind::Cat : EKind::Dog;
 	const int Br = B.Equals(TEXT("Shepherd"), ESearchCase::IgnoreCase) ? 1 : (B.Equals(TEXT("Mutt"), ESearchCase::IgnoreCase) ? 2
 		: (B.Equals(TEXT("Maru"), ESearchCase::IgnoreCase) ? 3 : 0));
-	V3 P = FromUE(Location);
+	V3 P = LyudSimUnits::FromUE<LyudAnimals::V3>(Location);
 	const int Id = Sim->AddAnimal(Kind, Br, FMath::Max(0, Coat), P, bYoung);
 	FAnimal& A = Sim->Animals[Id];
 	A.Range = 6.f;           // keeps round its spot
@@ -945,7 +943,7 @@ static void AnimalsHail(const TArray<FString>& Args, UWorld* World)
 		float Best = 1e12f;
 		for (const FAnimal& A : L->GetSim()->Animals)
 		{
-			const float D = (float)FVector::DistSquared(ToUE(A.Pos), At);
+			const float D = (float)FVector::DistSquared(LyudSimUnits::ToUE(A.Pos), At);
 			if (!A.NameKey.empty() && D < Best)
 			{
 				Best = D;
@@ -1239,7 +1237,7 @@ void AAnimalLifeRenderer::Draw(const FWorld& World, const FVector& Camera)
 				Body = Spare[Pick];
 				Spare.RemoveAt(Pick);
 			}
-			const FTransform At(FRotator(0.f, FMath::RadiansToDegrees(A.Yaw), 0.f), ToUE(World.RenderPos(A)));
+			const FTransform At(FRotator(0.f, FMath::RadiansToDegrees(A.Yaw), 0.f), LyudSimUnits::ToUE(World.RenderPos(A)));
 			if (!Body)
 			{
 				// the breed's mesh, clips and coats loaded in the background first (made on the spot they stall the frame)
@@ -1310,7 +1308,7 @@ void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 I
 		Roll = FMath::Clamp(FMath::RadiansToDegrees(std::atan2(Zl - Zr, 0.2f)) * 0.4f, -12.f, 12.f);
 	}
 	// stroked: it leans into the hand (toward the player's side); belly up: over onto its side and back
-	FVector At = ToUE(P);
+	FVector At = LyudSimUnits::ToUE(P);
 	if (A.Lean > 0.01f && World.Player.bPresent)
 	{
 		const float Side = std::cos(A.Yaw) * (World.Player.Palm.Y - P.Y) - std::sin(A.Yaw) * (World.Player.Palm.X - P.X);     // > 0: the hand is on its left
@@ -1336,7 +1334,7 @@ void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const FWorld& World, int32 I
 	Body->SetWet(A.Kind == EKind::Dog && (A.Act == EAct::Swim || A.Friend == EFriend::SwimAfter));
 	if (A.bLook)
 	{
-		Body->SetLookTarget(ToUE(A.Look), true);
+		Body->SetLookTarget(LyudSimUnits::ToUE(A.Look), true);
 	}
 	else
 	{

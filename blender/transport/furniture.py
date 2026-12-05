@@ -33,7 +33,6 @@ COL = {"TR_Tx_Enamel": (0.9, 0.87, 0.8), "TR_Tx_Amber": (0.85, 0.45, 0.1), "TR_C
        "TR_Glass": (0.5, 0.6, 0.65), "TR_Tx_Plate": (0.85, 0.8, 0.7), "TR_Tx_Steel": (0.6, 0.62, 0.65)}
 EN, AM, CH, TZ, SEAT, DK, MO, GLOW, POSTER, GLS, PLATE, STEEL = range(len(MATS))
 PLANTER_TOP = 0.5
-CAB = 2.30                   # (the old square cab's inside; the shaft is 2.5 m)
 CAB_H = 2.32
 
 

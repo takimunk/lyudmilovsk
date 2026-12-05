@@ -1,6 +1,7 @@
 // The bicycle rounds: the morning papers to the doorsteps of a terrace, the post's parcels to the flats (docs/rounds.md).
 
 #include "Rounds/LyudRounds.h"
+#include "LyudJson.h"
 
 #include "Bikes/HeroBike.h"
 #include "City/LyudCityThings.h"
@@ -82,16 +83,6 @@ namespace LyudRoundsImpl
 		}
 		S.Yaw = O->GetNumberField(TEXT("yaw"));
 		return S;
-	}
-
-	FVector ReadVec(const TSharedPtr<FJsonObject>& O, const TCHAR* Field)
-	{
-		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
-		if (O.IsValid() && O->TryGetArrayField(Field, A) && A->Num() == 3)
-		{
-			return FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber());
-		}
-		return FVector::ZeroVector;
 	}
 
 	/** How near the hero must be: to take the bundle or ring (cm), and to see a door's prompt for a throw. */
@@ -289,7 +280,7 @@ bool ULyudRounds::LoadData()
 	{
 		return false;
 	}
-	D.Bundle = ReadVec(Paper, TEXT("bundle"));
+	D.Bundle = LyudJson::Vec3Exact(Paper, TEXT("bundle"));
 	D.PaperFrom = Paper->GetNumberField(TEXT("from"));
 	D.PaperUntil = Paper->GetNumberField(TEXT("until"));
 	D.PaperDeadline = Paper->GetNumberField(TEXT("deadline"));

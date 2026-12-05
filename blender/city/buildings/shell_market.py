@@ -510,10 +510,6 @@ def _smoked_fish_rail(B, fr, w, z, rnd, n=8):
                  faces="xXyYz")
 
 
-def _hex_box(B, fr, u, w, z, mat):
-    lbox(B.detail, mat, fr, u - 0.14, u + 0.14, w - 0.1, w + 0.1, z, z + 0.1, faces="xXyYZ")
-
-
 def stall_extra(B, fr, n, kind, rg):
     """The second pass of a stall's dressing: what makes this very stall different from the other of its trade."""
     rx = random.Random(n * 31 + 7)
@@ -923,34 +919,6 @@ def _cat2(B, x, y, z, yaw, mat="CT_Wood", patch="CT_TileWhite"):
     _tube(d, mat, a, b, 0.028, 5, caps=False)
     _tube(d, mat, b, c_, 0.026, 5, caps=False)
     _ell(d, patch, fr.p(0.0, 0.17, 0.04), 0.03, 0.025, 0.025, yaw, 4)                   # the white tail tip
-
-
-def _figure(B, fr, mat_coat="CT_PlasterBlue", mat_cap="CT_Wood", seated=True):
-    """A man at work, seated on a stool, leaning toward what he does (the knife grinder): legs, boots, torso, apron, arms, head, cap.
-    His front is the frame's +w side (toward -y at yaw 0). ~230 tris."""
-    d = B.detail
-    skin = "CT_PlasterPink"
-    zs = 0.47
-    for s in (-1, 1):
-        _tube(d, "CT_ConcreteDark", fr.p(s * 0.1, -0.02, zs + 0.06), fr.p(s * 0.11, 0.36, zs + 0.06), 0.068, 5, caps=True)     # thighs
-        _tube(d, "CT_ConcreteDark", fr.p(s * 0.11, 0.36, zs + 0.06), fr.p(s * 0.11, 0.4, 0.07), 0.055, 5, caps=False)          # shins
-        lbox(d, "CT_Wood", fr.sub(s * 0.11, 0.44), -0.05, 0.05, -0.1, 0.1, 0.0, 0.07, faces="xXyYZ")                           # boots
-    _tube(d, mat_coat, fr.p(0.0, -0.01, zs + 0.1), fr.p(0.0, 0.1, zs + 0.52), 0.15, 8, caps=True)                                # torso, leaning
-    lbox(d, "CT_Paper", fr, -0.12, 0.12, 0.14, 0.165, zs - 0.08, zs + 0.36, faces="xXyYZz")                                      # apron
-    for s in (-1, 1):
-        sh = fr.p(s * 0.17, 0.09, zs + 0.5)
-        _tube(d, mat_coat, sh, fr.p(s * 0.1, 0.4, zs + 0.38), 0.05, 5, caps=True)                                              # arms to the stone
-        blob(d, skin, *fr.p(s * 0.09, 0.44)[:2], zs + 0.37, 0.04, 5)
-    _tube(d, skin, fr.p(0.0, 0.12, zs + 0.5), fr.p(0.0, 0.15, zs + 0.64), 0.05, 5, caps=False)                                  # neck
-    _ell(d, skin, fr.p(0.0, 0.17, zs + 0.7), 0.085, 0.085, 0.1, fr.yaw, 6)                                                       # the head
-    cyl(d, mat_cap, *fr.p(0.0, 0.17)[:2], zs + 0.76, zs + 0.8, 0.095, 8, top=True)                                                # the cap
-    lbox(d, mat_cap, fr, -0.09, 0.09, 0.25, 0.3, zs + 0.74, zs + 0.765, faces="xXyYZ")                                          # peak
-
-
-def _tufts(B, fr, u, w, z, mat, n=3, r=0.07):
-    for k in range(n):
-        x, y, _ = fr.p(u + (k - (n - 1) / 2) * r * 1.2, w + 0.01 * (k % 2))
-        _cone(B.detail, mat, (x, y, z), (x + 0.01 * (k - 1), y, z + 0.16 + 0.03 * (k % 2)), r, 5, cap=False)
 
 
 def _hanging_herbs(B, fr, u0, u1, w, z, rnd, n=6):

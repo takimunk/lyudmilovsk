@@ -61,8 +61,6 @@ MATERIALS = {
     "CT_Glass":         ("#2A3A40", 0.05, None, 1.0, "big shop glazing seen from far (opaque, reflective)"),
 }
 
-# Materials that emit at night (Unreal: driven by the light texture or the building's hours).
-EMISSIVE = {"CT_Window", "CT_WindowIn", "CT_Neon", "CT_Opal"}
 
 # Slots whose UV0 is a direct 0..1 lookup into one texture (no metre UVs, no tint, no tiling; the UV-stretch lint
 # skips them). Blender preview: build_city.material; Unreal: import_city.make_materials -> M_City_Atlas.

@@ -1,4 +1,5 @@
 #include "UI/LyudGameScreen.h"
+#include "LyudMath.h"
 #include "Kite/LyudKite.h"
 
 #include "Dev/LyudDev.h"
@@ -75,11 +76,6 @@ namespace
 		case E::PutAway: return 0.45f;
 		default: return 0.f;
 		}
-	}
-
-	float Ease(float T)
-	{
-		return FMath::SmoothStep(0.f, 1.f, FMath::Clamp(T, 0.f, 1.f));
 	}
 
 	/** The book in the eyes' frame (forward, right, up; cm) at the three keys of its way: at the hip, shut in front, open. */
@@ -445,23 +441,23 @@ void ULyudGameScreen::PlaceBook(float DeltaTime)
 	switch (Phase)
 	{
 	case EPhase::TakeOut:
-		K = Blend(HipKey(), ShutKey(Dist), Ease(T));
+		K = Blend(HipKey(), ShutKey(Dist), LyudMath::Ease(T));
 		Cover = 180.f;
-		Pitch = FMath::Lerp(PitchBefore, PitchRead, Ease(T * 1.4f));
+		Pitch = FMath::Lerp(PitchBefore, PitchRead, LyudMath::Ease(T * 1.4f));
 		break;
 	case EPhase::Opening:
 		// it falls open: quick at first, settling flat
-		K = Blend(ShutKey(Dist), OpenKey(Dist), Ease(T));
+		K = Blend(ShutKey(Dist), OpenKey(Dist), LyudMath::Ease(T));
 		Cover = 180.f * (1.f - FMath::Sin(FMath::Clamp(T, 0.f, 1.f) * HALF_PI));
 		break;
 	case EPhase::Closing:
-		K = Blend(OpenKey(Dist), ShutKey(Dist), Ease(T));
-		Cover = 180.f * Ease(T);
+		K = Blend(OpenKey(Dist), ShutKey(Dist), LyudMath::Ease(T));
+		Cover = 180.f * LyudMath::Ease(T);
 		break;
 	case EPhase::PutAway:
-		K = Blend(ShutKey(Dist), HipKey(), Ease(T));
+		K = Blend(ShutKey(Dist), HipKey(), LyudMath::Ease(T));
 		Cover = 180.f;
-		Pitch = FMath::Lerp(PitchRead, PitchBefore, Ease(T));
+		Pitch = FMath::Lerp(PitchRead, PitchBefore, LyudMath::Ease(T));
 		break;
 	default:
 		break;
@@ -542,7 +538,7 @@ void ULyudGameScreen::UpdateDiary(float DeltaTime)
 	}
 	if (Screen)
 	{
-		Screen->SetAlpha(Phase == EPhase::FadeIn ? Ease(T) : Phase == EPhase::Reading ? 1.f : Phase == EPhase::FadeOut ? 1.f - Ease(T) : 0.f);
+		Screen->SetAlpha(Phase == EPhase::FadeIn ? LyudMath::Ease(T) : Phase == EPhase::Reading ? 1.f : Phase == EPhase::FadeOut ? 1.f - LyudMath::Ease(T) : 0.f);
 	}
 	if (T < 1.f || Phase == EPhase::Reading)
 	{

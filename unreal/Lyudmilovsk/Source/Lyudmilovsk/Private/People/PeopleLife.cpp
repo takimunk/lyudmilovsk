@@ -1,4 +1,6 @@
 #include "People/PeopleLife.h"
+#include "LyudSimUnits.h"
+#include "LyudMath.h"
 #include "World/LyudPrefetch.h"
 #include "LyudMotion.h"
 #include "People/LyudBodyAnim.h"
@@ -92,9 +94,6 @@ static TAutoConsoleVariable<int32> CVarPeopleAnyMap(TEXT("lyud.People.AnyMap"), 
 
 namespace PeopleLifeLocal
 {
-	FVector PeopleToUE(const LP::V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
-	LP::V3 PeopleFromUE(const FVector& V) { return LP::V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
-	float PeopleDayHour(const FDateTime& T) { return T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f; }
 
 	/** A person's model: /Game/Characters/Humans/<Model>/SK_<Model>. */
 	FString PeopleModelPath(const FString& Model)
@@ -426,7 +425,7 @@ void UPeopleLifeSubsystem::UpdateRailway()
 	bRailSynced = true;
 	for (int32 Stop = 0; Stop < R->NumStops(); Stop++)
 	{
-		// the life's frame is Unreal metres (world cm / 100: people_places.json "frame": "unreal_metres", PeopleToUE),
+		// the life's frame is Unreal metres (world cm / 100: people_places.json "frame": "unreal_metres", LyudSimUnits::ToUE),
 		// not the map's metres (those are 7.9 m off in Y: the portal face)
 		const FVector Foot = R->GetStopEntrance(Stop) / 100.0;
 		std::vector<LP::V3> Board;
@@ -596,7 +595,7 @@ void UPeopleLifeSubsystem::BindWinter()
 			return;
 		}
 		TArray<int32> Patches;
-		W->FindDirtyPatches(PeopleToUE(Near), 25000.f, Max, 4.f, Patches);
+		W->FindDirtyPatches(LyudSimUnits::ToUE(Near), 25000.f, Max, 4.f, Patches);
 		for (const int32 P : Patches)
 		{
 			FVector A, B;
@@ -604,8 +603,8 @@ void UPeopleLifeSubsystem::BindWinter()
 			{
 				LP::FWorld::FSnowJob J;
 				J.Job = P;
-				J.From = PeopleFromUE(A);
-				J.To = PeopleFromUE(B);
+				J.From = LyudSimUnits::FromUE<LyudPeople::V3>(A);
+				J.To = LyudSimUnits::FromUE<LyudPeople::V3>(B);
 				J.Cm = W->GetPatchSnow(P);
 				Out.push_back(J);
 			}
@@ -641,7 +640,7 @@ bool UPeopleLifeSubsystem::UpdateClock(bool bFirst)
 	LP::FWorld& S = *Sim;
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	const double Seconds = (Now - GetDefault<UGameCalendar>()->StartDate).GetTotalSeconds();
-	S.Hour = PeopleDayHour(Now);
+	S.Hour = LyudMath::DayHour(Now);
 	S.Weekday = (int)Now.GetDayOfWeek();     // Monday = 0
 	S.Week = (int)FMath::FloorToDouble((Now - FDateTime(2001, 1, 1)).GetTotalDays() / 7.0);     // 1 January 2001 was a Monday: who is on a stay now
 	S.Time = Seconds;
@@ -721,7 +720,7 @@ void UPeopleLifeSubsystem::BindClub()
 				break;
 			}
 		}
-		const FVector Chair = PeopleToUE(Sl.Pos);
+		const FVector Chair = LyudSimUnits::ToUE(Sl.Pos);
 		AActor* Best = nullptr;
 		double BestD = 150.0;
 		for (const FPlacedPerson& A : Placed)
@@ -976,7 +975,7 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 		FActorSpawnParameters SP;
 		SP.ObjectFlags |= RF_Transient;
 		SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		ANpcBody* Body = GetWorld()->SpawnActor<ANpcBody>(PeopleToUE(P.Pos), FRotator(0.f, P.Yaw, 0.f), SP);
+		ANpcBody* Body = GetWorld()->SpawnActor<ANpcBody>(LyudSimUnits::ToUE(P.Pos), FRotator(0.f, P.Yaw, 0.f), SP);
 		if (!Body)
 		{
 			return nullptr;
@@ -1134,7 +1133,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			}
 			continue;
 		}
-		const FVector Loc = PeopleToUE(P.Pos);
+		const FVector Loc = LyudSimUnits::ToUE(P.Pos);
 		const float Dist = FVector::Dist(Loc, Cam);
 		// inside a town building (a shell: no rooms to walk), drawn by somebody else's actor (a waiter at the restaurant),
 		// or a townsperson not among the nearest few: not drawn
@@ -1257,7 +1256,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 					bool bTarget = false;
 					if (St.LookAt >= 0 && St.LookAt < (int32)S.People.size())
 					{
-						Target = PeopleToUE(S.People[St.LookAt].Pos) + FVector(0.f, 0.f, 150.f);
+						Target = LyudSimUnits::ToUE(S.People[St.LookAt].Pos) + FVector(0.f, 0.f, 150.f);
 						bTarget = true;
 					}
 					else if (const APawn* Pawn = UGameplayStatics::GetPlayerPawn(World, 0))
@@ -1428,7 +1427,7 @@ void UPeopleLifeSubsystem::Tick(float DeltaTime)
 		const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 		if (PC && PC->PlayerCameraManager)
 		{
-			S.UpdateSnowSlots(PeopleFromUE(PC->PlayerCameraManager->GetCameraLocation()));
+			S.UpdateSnowSlots(LyudSimUnits::FromUE<LyudPeople::V3>(PC->PlayerCameraManager->GetCameraLocation()));
 		}
 	}
 	if (bJumped)
@@ -1541,7 +1540,7 @@ void UPeopleLifeSubsystem::PickTownBodies(const FVector& Cam, float Draw)
 		{
 			continue;
 		}
-		const FVector At = PeopleToUE(P.Pos);
+		const FVector At = LyudSimUnits::ToUE(P.Pos);
 		float D = FVector::Dist(At, Cam);
 		// whoever has a body keeps it a little longer (no flicker of bodies passed back and forth in a crowd)
 		const ANpcBody* Has = P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr;
@@ -1781,7 +1780,7 @@ void UPeopleLifeSubsystem::SetGathering(FName Id, FName PlaceOrKind, float FromH
 	}
 	const bool bFace = !FacePoint.IsNearlyZero();
 	Sim->SetGathering(TCHAR_TO_UTF8(*Id.ToString()), TCHAR_TO_UTF8(*PlaceOrKind.ToString()), FromHour, ToHour, Pull, (LP::EGatherMode)(uint8)Mode,
-		bFace, PeopleFromUE(FacePoint));
+		bFace, LyudSimUnits::FromUE<LyudPeople::V3>(FacePoint));
 	UE_LOG(LogTemp, Display, TEXT("PeopleLife: gathering %s at %s %.2f-%.2f pull %.2f"), *Id.ToString(), *PlaceOrKind.ToString(), FromHour, ToHour, Pull);
 }
 
@@ -1853,7 +1852,7 @@ void UPeopleLifeSubsystem::ApplyWanted()
 	{
 		const FWantedGathering& W = G.Value;
 		S.SetGathering(TCHAR_TO_UTF8(*G.Key.ToString()), TCHAR_TO_UTF8(*W.PlaceOrKind.ToString()), W.From, W.To, W.Pull, (LP::EGatherMode)(uint8)W.Mode,
-			!W.Face.IsNearlyZero(), PeopleFromUE(W.Face));
+			!W.Face.IsNearlyZero(), LyudSimUnits::FromUE<LyudPeople::V3>(W.Face));
 	}
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	if (WantedStayUpUntil > Now.GetTicks())
@@ -1927,7 +1926,7 @@ void UPeopleLifeSubsystem::UpdateSailing()
 	}
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	const LyudSail::FSchoolDate Date(Now.GetYear(), Now.GetMonth(), Now.GetDay());
-	LP::SailPeople::Apply(*Sim, LP::SailPeople::ProgramsAt(*SailParams, Date, PeopleLifeLocal::PeopleDayHour(Now), Sim->bDayOff, LP::SailPeople::ReadConds(*Sim)));
+	LP::SailPeople::Apply(*Sim, LP::SailPeople::ProgramsAt(*SailParams, Date, LyudMath::DayHour(Now), Sim->bDayOff, LP::SailPeople::ReadConds(*Sim)));
 }
 
 void UPeopleLifeSubsystem::GetSailors(TArray<FLyudSailorNow>& Out) const
@@ -2017,7 +2016,7 @@ bool UPeopleLifeSubsystem::GetActivityState(int32 Id, int32& Activity, bool& bDo
 	Activity = P.Activity;
 	bDoing = P.State == LP::EState::Doing;
 	Pose = (EPersonPose)(uint8)P.Pose;
-	Location = PeopleToUE(P.Pos);
+	Location = LyudSimUnits::ToUE(P.Pos);
 	return true;
 }
 
@@ -2041,7 +2040,7 @@ bool UPeopleLifeSubsystem::GetPerson(int32 Id, FPersonInfo& Out) const
 	Out.Place = P.Place >= 0 ? FString(UTF8_TO_TCHAR(S.Places[P.Place].Id.c_str())) : FString();
 	Out.State = UTF8_TO_TCHAR(LP::StateName(P.State));
 	Out.Pose = (EPersonPose)(uint8)P.Pose;
-	Out.Location = PeopleToUE(P.Pos);
+	Out.Location = LyudSimUnits::ToUE(P.Pos);
 	Out.Yaw = P.Yaw;
 	Out.Needs.Reset();
 	for (int32 N = 0; N < LP::NumNeeds; N++)
@@ -2073,7 +2072,7 @@ bool UPeopleLifeSubsystem::Order(int32 Id, const FString& Activity, const FStrin
 
 bool UPeopleLifeSubsystem::SitBeside(int32 Id, const FVector& Where, float MaxCm, float Minutes)
 {
-	return Sim && Sim->OrderBeside(Id, PeopleFromUE(Where), MaxCm * 0.01f, Minutes);
+	return Sim && Sim->OrderBeside(Id, LyudSimUnits::FromUE<LyudPeople::V3>(Where), MaxCm * 0.01f, Minutes);
 }
 
 bool UPeopleLifeSubsystem::SetHome(const FString& Household, const FString& FlatId)
@@ -2224,7 +2223,7 @@ float UPeopleLifeSubsystem::PresentChess(const LP::FPerson& P, ANpcBody* Body, c
 	const LP::FPerson* O = P.PlanWith >= 0 && P.PlanWith < (int32)S.People.size() ? &S.People[(size_t)P.PlanWith] : nullptr;
 	if (O && O->Activity == ChessAct && O->State == LP::EState::Doing && O->Place == P.Place)
 	{
-		FVector Other = PeopleToUE(O->Pos);
+		FVector Other = LyudSimUnits::ToUE(O->Pos);
 		Other.Z = At.Z;
 		const FVector Way = Other - At;
 		if (Way.SizeSquared2D() < FMath::Square(170.f))
@@ -2278,8 +2277,8 @@ void UPeopleLifeSubsystem::UpdateManners(float DeltaTime)
 				Feet.Z -= Ch->GetSimpleCollisionHalfHeight();
 				Hero.bCrouch = Ch->bIsCrouched;
 			}
-			Hero.Pos = PeopleFromUE(Feet);
-			Hero.Vel = PeopleFromUE(Pawn->GetVelocity());
+			Hero.Pos = LyudSimUnits::FromUE<LyudPeople::V3>(Feet);
+			Hero.Vel = LyudSimUnits::FromUE<LyudPeople::V3>(Pawn->GetVelocity());
 			const ULyudGameScreen* Screen = ULyudGameScreen::Get(World);
 			Hero.bLamp = Screen && Screen->IsHeadLampOn();
 			const UHeroBikeComponent* HeroBike = Pawn->FindComponentByClass<UHeroBikeComponent>();

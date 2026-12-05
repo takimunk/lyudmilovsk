@@ -319,21 +319,6 @@ STAFF = {
                 "証明書持ちの舵手になったって？艇に空きがあったら乗せてよ。"),
 }
 
-# The kinds' short names (the dev panel and lyud.Rumours.Status).
-NAMES = {
-    "cup": ("кубок", "a cup won", "優勝"), "garden": ("приз за огород", "a garden prize", "菜園の入賞"),
-    "beat": ("победа над завсегдатаем", "a regular beaten", "常連に勝利"), "cure": ("курс в санатории", "the sanatorium course", "療養の修了"),
-    "job": ("подработка", "a job", "アルバイト"), "tamed": ("птица с руки", "a bird tamed", "鳥がなついた"),
-    "radio": ("заявка на радио", "a radio request", "ラジオのリクエスト"), "fine": ("штраф в поезде", "a fine on the train", "列車で罰金"),
-    "crows": ("подарки ворон", "the crows' presents", "カラスの贈り物"), "catch": ("улов", "a catch", "釣果"),
-    "kite": ("змей", "a kite", "凧"), "tune": ("мелодия", "a tune", "曲"), "sing": ("песни у костра", "songs by the fire", "たき火の歌"),
-    "film": ("старое кино", "the old films", "古い映画"),
-    "dance": ("танцы в «Сводах»", "the dance at the Vaults", "「ヴォールト」のダンス"),
-    "sail": ("записался в яхт-школу", "joined the sailing school", "ヨット学校に入会"), "capsize": ("оверкиль у пирса", "a capsize by the pier", "桟橋のそばで転覆"),
-    "regatta": ("победа в гонке", "a race won", "レースで優勝"), "tow": ("на буксире домой", "towed home", "引かれて帰港"),
-    "skipper": ("свидетельство рулевого", "the helmsman's certificate", "舵手の証明書"),
-}
-
 DEV = {
     "dev.action.rumour.cup": ("Слух: кубок у героя", "Rumour: the hero won a cup", "うわさ：主人公が優勝"),
     "dev.action.rumour.beat": ("Слух: обыграл завсегдатая", "Rumour: a regular beaten", "うわさ：常連に勝利"),
@@ -350,8 +335,6 @@ def build():
         assert key not in strings, key
         strings[key] = words
 
-    for k, w in NAMES.items():
-        put("rumour.kind.%s" % k, w)
     for k, w in JOBS.items():
         put("rumour.job.%s" % k, w)
     put("rumour.paper.title", PAPER_TITLE)
@@ -400,8 +383,6 @@ def check(data, strings):
         if r["kind"] not in kinds:
             problems.append("rule %s: unknown kind %s" % (r["event"], r["kind"]))
     for k in kinds:
-        if k not in NAMES:
-            problems.append("kind %s has no name" % k)
         if not any(r["kind"] == k for r in RULES):
             problems.append("kind %s: no rule makes it" % k)
         if k not in PS:

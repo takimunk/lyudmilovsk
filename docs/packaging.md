@@ -124,7 +124,7 @@ The repository alone is not enough to cook. In this order, on the cooking Mac:
 
 Paths as in `README.md` (`UE=/Users/Shared/Epic Games/UE_5.8`, run from the repository root). The Mac needs the
 Xcode Metal toolchain (`xcodebuild -downloadComponent MetalToolchain` on Xcode 26: it blocked the editor build
-before, docs/integration_night_1106.md) and no editor open on the project.
+before, docs/audits/integration_night_1106.md) and no editor open on the project.
 
 1. Steps 1-5 of the section above.
 2. **Compile the game target alone first** (it has never been compiled; this is the cheapest place to find what

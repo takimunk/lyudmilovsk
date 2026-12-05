@@ -29,7 +29,6 @@
 #include "Plants/PlantSpecies.h"
 #include "Plants/ForestCover.h"
 #include "Plants/ProceduralForest.h"
-#include "Plants/ProceduralGrass.h"
 #include "Plants/ProceduralPlant.h"
 #include "Plants/TreeBakeCache.h"
 #include "RenderingThread.h"

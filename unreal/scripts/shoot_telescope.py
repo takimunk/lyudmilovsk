@@ -9,7 +9,6 @@ shot); the screenshots ("shot showui", so the eyepiece's Slate mask is in them) 
 SHOTS. SCOPE_SHOTS=a,b runs just those.
 """
 import datetime
-import math
 import os
 import sys
 

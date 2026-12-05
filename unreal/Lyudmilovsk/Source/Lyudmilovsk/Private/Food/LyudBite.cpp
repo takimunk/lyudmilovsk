@@ -1,4 +1,5 @@
 #include "Food/LyudBite.h"
+#include "LyudPlayer.h"
 
 #include "Food/LyudHandUse.h"
 
@@ -25,11 +26,6 @@ namespace LyudBite
 	const FVector RestPos(36.f, 11.f, -30.f);
 	const FVector MouthPos(15.f, 2.5f, -8.f);
 
-	AHeroCharacter* Hero(const UWorld* World)
-	{
-		return Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
-	}
-
 	/** A utensil (or the fingers) brings a load from the dish to the mouth; Hand and Cup bring the dish itself. */
 	bool HasLoad(ELyudUtensil U)
 	{
@@ -55,7 +51,7 @@ ULyudBiteSubsystem* ULyudBiteSubsystem::Get(const UObject* WorldContext)
 
 bool ULyudBiteSubsystem::BeginMeal(const FLyudMeal& InMeal)
 {
-	AHeroCharacter* Hero = LyudBite::Hero(GetWorld());
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
 	if (!Reach || Reach->IsBusy() || !InMeal.Dish.IsValid() || InMeal.Amount <= 0.f)
 	{
@@ -120,7 +116,7 @@ void ULyudBiteSubsystem::Deinitialize()
 
 FTransform ULyudBiteSubsystem::YawFrame() const
 {
-	const AHeroCharacter* Hero = LyudBite::Hero(GetWorld());
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	const APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
 	if (!Hero || !PC)
 	{
@@ -203,7 +199,7 @@ void ULyudBiteSubsystem::StartPhase(EPhase P, float)
 void ULyudBiteSubsystem::Tick(float DeltaTime)
 {
 	UWorld* World = GetWorld();
-	AHeroCharacter* Hero = LyudBite::Hero(World);
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(World);
 	APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
 	if (!Hero || !PC || !Meal.Dish.IsValid())
 	{
@@ -354,7 +350,7 @@ void ULyudBiteSubsystem::ReachMouth()
 
 void ULyudBiteSubsystem::PoseHand(float)
 {
-	AHeroCharacter* Hero = LyudBite::Hero(GetWorld());
+	AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
 	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
 	if (!Reach)
 	{

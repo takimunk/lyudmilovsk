@@ -1,4 +1,6 @@
 #include "People/TownTalk.h"
+#include "LyudStr.h"
+#include "LyudSlate.h"
 
 #include "TownBarks.h"
 #include "TownChat.h"
@@ -86,16 +88,8 @@ namespace TownTalkLocal
 	constexpr float WrapWidth = 290.f;
 	constexpr float WrapWidthCJK = 270.f;
 
-	const FSlateBrush* BubbleBrush()
-	{
-		static FSlateColorBrush Brush(FLinearColor::White);
-		return &Brush;
-	}
 	FSlateFontInfo BubbleFont() { return FCoreStyle::GetDefaultFontStyle("Regular", 13); }
 	FSlateFontInfo BubbleNameFont() { return FCoreStyle::GetDefaultFontStyle("Bold", 10); }
-
-	FString ToFString(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
-	std::string ToStd(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
 
 	/** Splits a line into rows that fit the bubble: by words, or for Japanese by characters, never starting a row with a
 	 *  closing mark (kinsoku). Done once when the line goes up. */
@@ -217,11 +211,11 @@ namespace TownTalkLocal
 				TopLeft.Y = FMath::Clamp(TopLeft.Y, 8.0, FMath::Max(8.0, Size.Y - Full.Y - 8.0));
 				const FLinearColor Fade(1.f, 1.f, 1.f, It.Alpha);
 				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(Full, FSlateLayoutTransform(TopLeft)),
-					BubbleBrush(), ESlateDrawEffect::None, BubbleShade * Fade);
+					LyudSlate::Flat(), ESlateDrawEffect::None, BubbleShade * Fade);
 				// a small tail under it, toward the speaker
 				const double TailX = FMath::Clamp(Anchor.X, TopLeft.X + 10.0, TopLeft.X + Full.X - 10.0);
 				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2D(8.0, 7.0), FSlateLayoutTransform(FVector2D(TailX - 4.0, TopLeft.Y + Full.Y))),
-					BubbleBrush(), ESlateDrawEffect::None, BubbleShade * Fade);
+					LyudSlate::Flat(), ESlateDrawEffect::None, BubbleShade * Fade);
 				double Y = TopLeft.Y + Pad.Y;
 				if (!It.Name.IsEmpty())
 				{
@@ -545,14 +539,14 @@ bool ULyudTownTalkSubsystem::Reload()
 		UE_LOG(LogTemp, Warning, TEXT("TownTalk: no %s"), *Path);
 		return false;
 	}
-	const bool bOk = State->Book.Parse(TownTalkLocal::ToStd(Text));
+	const bool bOk = State->Book.Parse(LyudStr::Std(Text));
 	for (const std::string& W : State->Book.Warnings)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("TownTalk: town_barks.txt %s"), *TownTalkLocal::ToFString(W));
+		UE_LOG(LogTemp, Warning, TEXT("TownTalk: town_barks.txt %s"), *LyudStr::Str(W));
 	}
 	if (!bOk)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("TownTalk: town_barks.txt not read: %s"), *TownTalkLocal::ToFString(State->Book.LastError));
+		UE_LOG(LogTemp, Warning, TEXT("TownTalk: town_barks.txt not read: %s"), *LyudStr::Str(State->Book.LastError));
 	}
 	State->Said.assign(State->Book.Sets.size(), 0);
 	Exchange.bActive = false;
@@ -601,8 +595,8 @@ void ULyudTownTalkSubsystem::Tick(float DeltaTime)
 		static const FName ActivePhaseName(TEXT("ActivePhase"));
 		const FName Festival = TownTalkLocal::CallName(Fest, ActiveFestivalName);
 		const FName Phase = TownTalkLocal::CallName(Fest, ActivePhaseName);
-		State->Now.Festival = Festival.IsNone() ? std::string() : TownTalkLocal::ToStd(Festival.ToString());
-		State->Now.Phase = Phase.IsNone() ? std::string() : TownTalkLocal::ToStd(Phase.ToString());
+		State->Now.Festival = Festival.IsNone() ? std::string() : LyudStr::Std(Festival.ToString());
+		State->Now.Phase = Phase.IsNone() ? std::string() : LyudStr::Std(Phase.ToString());
 	}
 	ScanTimer -= DeltaTime;
 	if (ScanTimer <= 0.f)
@@ -908,7 +902,7 @@ void ULyudTownTalkSubsystem::Scan()
 			int SetIx = -1;
 			const std::string* Key = State->Book.PickLine(LyudBarks::EKind::Greet, State->Who, State->Now, nullptr, &SetIx);
 			PendingDetail = Key && SetIx >= 0 ? TownTalkLocal::TakeHeard(this, State->Book.Sets[(size_t)SetIx], Id, State->Who) : FString();
-			const bool bShown = Key && Show(Actor, Id, TownTalkLocal::ToFString(*Key));
+			const bool bShown = Key && Show(Actor, Id, LyudStr::Str(*Key));
 			PendingDetail.Reset();
 			if (bShown)
 			{
@@ -969,7 +963,7 @@ void ULyudTownTalkSubsystem::Scan()
 		int SetIx = -1;
 		const std::string* Key = State->Book.PickLine(LyudBarks::EKind::Say, State->Who, State->Now, nullptr, &SetIx);
 		PendingDetail = Key && SetIx >= 0 ? TownTalkLocal::TakeHeard(this, State->Book.Sets[(size_t)SetIx], Id, State->Who) : FString();
-		const bool bShown = Key && Show(Actor, Id, TownTalkLocal::ToFString(*Key));
+		const bool bShown = Key && Show(Actor, Id, LyudStr::Str(*Key));
 		PendingDetail.Reset();
 		if (bShown)
 		{
@@ -1118,7 +1112,7 @@ void ULyudTownTalkSubsystem::TickExchange()
 		}
 	}
 	PendingDetail = Exchange.Detail;
-	const bool bShown = Show(Speaker, Exchange.Person[Turn], TownTalkLocal::ToFString(Lines[(size_t)Exchange.Next]));
+	const bool bShown = Show(Speaker, Exchange.Person[Turn], LyudStr::Str(Lines[(size_t)Exchange.Next]));
 	PendingDetail.Reset();
 	if (!bShown)
 	{
@@ -1318,14 +1312,14 @@ bool ULyudTownTalkSubsystem::SayMoment(AActor* Speaker, FName Event, int32 Perso
 	}
 	if (!Role.IsNone())
 	{
-		const std::string RoleName = TownTalkLocal::ToStd(Role.ToString());
+		const std::string RoleName = LyudStr::Std(Role.ToString());
 		LyudBarks::FillWhoRole(W, RoleName.c_str());
 	}
 	W.bHeroNear = true;
-	const std::string EventName = TownTalkLocal::ToStd(Event.ToString());
+	const std::string EventName = LyudStr::Std(Event.ToString());
 	int SetIx = -1;
 	const std::string* Key = State->Book.PickLine(LyudBarks::EKind::Event, W, State->Now, EventName.c_str(), &SetIx);
-	if (!Key || !Show(Speaker, PersonId, TownTalkLocal::ToFString(*Key)))
+	if (!Key || !Show(Speaker, PersonId, LyudStr::Str(*Key)))
 	{
 		return false;
 	}
@@ -1349,7 +1343,7 @@ bool ULyudTownTalkSubsystem::SayLine(AActor* Speaker, const FString& Key, int32 
 	K.RemoveFromStart(TEXT("line."));
 	if (State)
 	{
-		State->Book.MarkSaid(TownTalkLocal::ToStd(K));
+		State->Book.MarkSaid(LyudStr::Std(K));
 	}
 	return Show(Speaker, PersonId, K);
 }
@@ -1403,14 +1397,14 @@ bool ULyudTownTalkSubsystem::ChatLine(int32 PersonId, const FString& Event, FStr
 	{
 		return false;
 	}
-	const std::string EventName = TownTalkLocal::ToStd(Event);
+	const std::string EventName = LyudStr::Std(Event);
 	int SetIx = -1;
 	const std::string* Key = State->Book.PickLine(LyudBarks::EKind::Event, State->Who, State->Now, EventName.c_str(), &SetIx);
 	if (!Key)
 	{
 		return false;
 	}
-	OutKey = TEXT("line.") + TownTalkLocal::ToFString(*Key);
+	OutKey = TEXT("line.") + LyudStr::Str(*Key);
 	if (SetIx >= 0 && SetIx < (int32)State->Book.Sets.size())
 	{
 		OutDetail = TownTalkLocal::TakeHeard(this, State->Book.Sets[(size_t)SetIx], PersonId, State->Who);
@@ -1438,7 +1432,7 @@ bool ULyudTownTalkSubsystem::NowHolds(const FString& Word) const
 	{
 		return N.Hour >= 17.f && N.Hour < 23.f;
 	}
-	const std::string W = TownTalkLocal::ToStd(Word);
+	const std::string W = LyudStr::Std(Word);
 	if (N.Sun == W)
 	{
 		return true;
@@ -1488,10 +1482,10 @@ FString ULyudTownTalkSubsystem::Report() const
 		return TEXT("TownTalk: not running");
 	}
 	FString Out = FString::Printf(TEXT("TownTalk: %d sets; festival '%s' phase '%s', sun %s, weather"), (int32)State->Book.Sets.size(),
-		*TownTalkLocal::ToFString(State->Now.Festival), *TownTalkLocal::ToFString(State->Now.Phase), *TownTalkLocal::ToFString(State->Now.Sun));
+		*LyudStr::Str(State->Now.Festival), *LyudStr::Str(State->Now.Phase), *LyudStr::Str(State->Now.Sun));
 	for (const std::string& W : State->Now.Weather)
 	{
-		Out += TEXT(" ") + TownTalkLocal::ToFString(W);
+		Out += TEXT(" ") + LyudStr::Str(W);
 	}
 	for (const FBubble& B : Bubbles)
 	{
@@ -1502,7 +1496,7 @@ FString ULyudTownTalkSubsystem::Report() const
 	}
 	if (Exchange.bActive)
 	{
-		Out += FString::Printf(TEXT("\n  exchange of [%s] between %d and %d, line %d"), *TownTalkLocal::ToFString(State->Book.Sets[(size_t)Exchange.Set].Name),
+		Out += FString::Printf(TEXT("\n  exchange of [%s] between %d and %d, line %d"), *LyudStr::Str(State->Book.Sets[(size_t)Exchange.Set].Name),
 			Exchange.Person[0], Exchange.Person[1], Exchange.Next);
 	}
 	Out += TEXT("\n  said:");
@@ -1510,7 +1504,7 @@ FString ULyudTownTalkSubsystem::Report() const
 	{
 		if (State->Said[I] > 0)
 		{
-			Out += FString::Printf(TEXT(" %s %d"), *TownTalkLocal::ToFString(State->Book.Sets[I].Name), State->Said[I]);
+			Out += FString::Printf(TEXT(" %s %d"), *LyudStr::Str(State->Book.Sets[I].Name), State->Said[I]);
 		}
 	}
 	return Out;

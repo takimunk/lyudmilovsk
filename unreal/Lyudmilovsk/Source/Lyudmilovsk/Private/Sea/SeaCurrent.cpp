@@ -1,4 +1,5 @@
 #include "SeaCurrent.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -7,12 +8,8 @@ namespace LyudSeaCurrent
 {
 namespace
 {
-	inline float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
-	inline float Smooth(float E0, float E1, float V)
-	{
-		const float T = Clamp((V - E0) / (E1 - E0), 0.f, 1.f);
-		return T * T * (3.f - 2.f * T);
-	}
+	using LyudModelMath::F::Clamp;
+	using LyudModelMath::FEdge::Smooth;
 
 	/** The tide's fastest rate at springs, m/s (a 4.5 m range over a 12.42 h cycle). */
 	constexpr float PeakRate = 3.2e-4f;

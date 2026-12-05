@@ -1,6 +1,7 @@
 #include "SunsetModel.h"
 
 #include "Weather/WeatherModel.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -10,7 +11,7 @@ namespace LyudSunset
 	namespace
 	{
 		float Sat(float X) { return std::min(1.f, std::max(0.f, X)); }
-		float Lerp(float A, float B, float T) { return A + (B - A) * T; }
+		using LyudModelMath::F::Lerp;
 		// UE's FMath::SmoothStep does not run downhill (docs/weather.md): our own
 		float Smooth(float A, float B, float X)
 		{

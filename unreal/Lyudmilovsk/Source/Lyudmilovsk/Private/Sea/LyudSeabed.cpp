@@ -10,7 +10,6 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Plants/GameCalendar.h"
 #include "Plants/PlantHerb.h"
-#include "Plants/ProceduralPlant.h"
 #include "Sea/LyudSea.h"
 #include "SeaLifeMeshes.h"
 #include "Sky/LyudSky.h"

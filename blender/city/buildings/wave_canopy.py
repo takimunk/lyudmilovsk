@@ -562,7 +562,6 @@ def string_lights(B, rnd):
 
 # ======================================================================================================== fair games
 FLAGS = ["CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterBlue", "CT_PlasterPink", "CT_PlasterGreen", "CT_TileWhite"]
-LAMP_GAMES = []
 
 
 def _gframe(s, t, face):
@@ -572,10 +571,6 @@ def _gframe(s, t, face):
     fr = Fr(cx, cy, tx, ty)
     yaw = fr.yaw_dir(0, face)
     return MFr(cx, cy, yaw), yaw
-
-
-def _wp(gf, u, w, z=0.0):
-    return gf.p(u, w, z)
 
 
 def _bar(m, mat, gf, a, b, wd=0.03, caps=True):

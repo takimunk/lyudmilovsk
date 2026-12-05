@@ -1,4 +1,5 @@
 #include "Fishing/LyudRowBoat.h"
+#include "LyudPrimitive.h"
 
 #include "NpcDialogue.h"
 #include "City/LyudCityThings.h"

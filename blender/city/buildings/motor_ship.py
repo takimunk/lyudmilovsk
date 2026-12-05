@@ -658,10 +658,6 @@ def deck_c(B):
             wall_y(B, "C", xp, y0, y1)
 
 
-def serving_hatch(B):
-    pass
-
-
 def deck_b(B):
     zf = S.Z_B
     X0, X1, Y0, Y1 = S.STAIRWELL

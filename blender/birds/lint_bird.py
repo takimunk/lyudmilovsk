@@ -14,7 +14,6 @@ Reports, per mesh:
                  (coverts on flight feathers, a feather's two layers are one part)
 Parts: the mesh's face attribute "lint_part" (one per card / tube / shell); without it every loose piece is a part.
 """
-import math
 import os
 
 import numpy as np

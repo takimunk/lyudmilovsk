@@ -10,7 +10,6 @@ import math
 import os
 
 import bpy
-import bmesh
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 

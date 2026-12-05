@@ -27,10 +27,6 @@ def beige():
     return P.tex("PC_Beige", "plastic_beige.png", 0.5, size=512, tint=(0.66, 0.67, 0.62), fallback=(0.72, 0.66, 0.53), tilemult=4.0)
 
 
-def greyplastic():
-    return P.mat("PC_GreyPlastic", (0.42, 0.42, 0.40), 0.5)
-
-
 def black():
     return P.mat("PC_Black", (0.02, 0.02, 0.022), 0.4)
 
@@ -67,10 +63,6 @@ def hull(name, pts, material, parent, r=0.0, seg=3, smooth=45, tile=0.4):
         bmesh.ops.bevel(bm, geom=list(bm.edges), offset=r, segments=seg, profile=0.5, affect="EDGES")
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return P._make(name, bm, material, parent, tile, smooth)
-
-
-def rect_pts(w, h, y, zc=0.0, xc=0.0):
-    return [(xc + sx * w / 2, y, zc + sz * h / 2) for sx in (-1, 1) for sz in (-1, 1)]
 
 
 def curved_screen(name, w, h, loc, parent, bulge=0.006, nx=14, nz=10, rot=(0, 0, 0)):
@@ -180,11 +172,6 @@ def build_tv_small(n):
     return crt_monitor(n, 0.36, 0.30, 0.34, P.mat("PC_TVDark", (0.12, 0.1, 0.09), 0.5), base=False)
 
 
-def build_monitor_ibm(n):
-    """9-ish inch greenscreen-style boxy monitor."""
-    return crt_monitor(n, 0.32, 0.28, 0.34, beige(), screen_ratio=(0.78, 0.74))
-
-
 # ------------------------------------------------------------ compact Mac
 
 def build_mac_classic(n):
@@ -260,9 +247,6 @@ def build_imac_g3(n):
 
 
 # ------------------------------------------------------------ PC cases
-
-def drive_bay(prefix, root, x, y, z, w, h, dkm, label=None):
-    P.rbox(prefix + "_Bay", (w, 0.004, h), (x, y, z), dkm, root, r=0.001)
 
 
 def build_pc_desktop(n):

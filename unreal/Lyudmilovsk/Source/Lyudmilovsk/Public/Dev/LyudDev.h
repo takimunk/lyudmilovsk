@@ -115,6 +115,10 @@ namespace LyudDev
 	/** Whether developer mode is allowed in this build: always outside Shipping; in Shipping with -dev on the command line. */
 	LYUDMILOVSK_API bool Enabled();
 
+	/** Runs a console command in World (GEngine->Exec); nothing without an engine or a world. The dev actions that drive a
+	 *  feature through its own console command use it. */
+	LYUDMILOVSK_API void RunConsole(UWorld* World, const TCHAR* Cmd);
+
 	/** Static registrars: put one at file scope in your feature's .cpp. */
 	struct LYUDMILOVSK_API FAutoAction
 	{

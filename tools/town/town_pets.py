@@ -29,6 +29,9 @@ import re
 import sys
 import zlib
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import town_activities as TA  # noqa: E402
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CONTENT = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content")
 FOLK = os.path.join(CONTENT, "PeopleData", "townsfolk.json")
@@ -81,13 +84,10 @@ HEDGEHOGS = [("park_orchard", "S-PARK", (14.0, 9.0), 18.0), ("park_lawn", "S-PAR
              ("academ_birches", None, (-262.0, 640.0), 14.0)]
 
 
-def load(path):
-    with open(path, encoding="utf-8") as f:
-        return json.load(f, object_pairs_hook=OD)
+load = TA.load
 
 
-def dump(d):
-    return json.dumps(d, ensure_ascii=False, indent=1) + "\n"
+dump = TA.dump
 
 
 def r2(v):

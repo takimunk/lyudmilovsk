@@ -20,7 +20,7 @@ CLUB = {
 BOOKS = ["faust", "queen_of_spades", "ibsen_doll", "time_machine", "two_cities", "white_nights",
          "twenty_thousand", "invisible_man", "rubaiyat", "little_princess", "dead_souls", "christmas_carol"]
 
-# who sits in the circle (picked from the town by tools/reading/club_town.py): the role, how to find them, and how the
+# who sits in the circle (picked from the town by tools/reading/build_reading.py): the role, how to find them, and how the
 # others call them in the diary and the paper
 ROLES = {
     "librarian": {"ru": "библиотекарь", "en": "librarian", "ja": "司書"},

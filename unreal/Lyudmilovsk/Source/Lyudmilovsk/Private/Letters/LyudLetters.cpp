@@ -1,4 +1,6 @@
 #include "Letters/LyudLetters.h"
+#include "LyudStr.h"
+#include "LyudPrimitive.h"
 
 #include "Letters/LettersModel.h"
 #include "People/LyudTownRumours.h"
@@ -63,23 +65,10 @@ namespace LyudLettersImpl
 	/** A letter's page holds about this many characters (a Japanese one counts double). */
 	constexpr int32 PageChars = 520;
 
-	FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
-	std::string Std(const FString& S)
-	{
-		const FTCHARToUTF8 Conv(*S);
-		return std::string(Conv.Get(), (size_t)Conv.Length());
-	}
-
-	UMaterialInterface* BasicShapeMaterial()
-	{
-		static UMaterialInterface* Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-		return Basic;
-	}
-
 	/** The name key of a letter's sender: a key already, or a person's key (npc.<key>.name). */
 	FString FromKey(const std::string& From)
 	{
-		const FString F = Str(From);
+		const FString F = LyudStr::Str(From);
 		return F.Contains(TEXT(".")) ? F : FString::Printf(TEXT("npc.%s.name"), *F);
 	}
 
@@ -119,7 +108,7 @@ UStaticMeshComponent* ALyudPostbox::Part(UStaticMesh* Mesh, const FVector& Loc, 
 	C->SetCollisionProfileName(TEXT("BlockAll"));
 	C->bAffectDistanceFieldLighting = false;
 	C->SetCullDistance(9000.f);
-	if (UMaterialInstanceDynamic* MID = ALyudGoodsItem::SharedMaterial(LyudLettersImpl::BasicShapeMaterial(), Color))
+	if (UMaterialInstanceDynamic* MID = ALyudGoodsItem::SharedMaterial(LyudPrimitive::BasicShapeMaterial(), Color))
 	{
 		C->SetMaterial(0, MID);
 	}
@@ -219,11 +208,11 @@ void ULyudLetters::Load()
 		UE_LOG(LogLyudLetters, Warning, TEXT("Letters: %s not found: no post"), *File);
 		return;
 	}
-	const std::string Json = LyudLettersImpl::Std(Text);
+	const std::string Json = LyudStr::Std(Text);
 	std::string Error;
 	if (!Model->Data.Load(Json, Error))
 	{
-		UE_LOG(LogLyudLetters, Warning, TEXT("Letters: %s"), *LyudLettersImpl::Str(Error));
+		UE_LOG(LogLyudLetters, Warning, TEXT("Letters: %s"), *LyudStr::Str(Error));
 		return;
 	}
 	// what only the engine side uses: the boxes and the street's thank-you lines
@@ -233,7 +222,7 @@ void ULyudLetters::Load()
 		for (const LyudJson::FValue& B : Root["postboxes"].Items)
 		{
 			FBoxSlot S;
-			S.Id = LyudLettersImpl::Str(B["id"].S());
+			S.Id = LyudStr::Str(B["id"].S());
 			S.Anchor = FVector(B["ue"][(size_t)0].F(), B["ue"][(size_t)1].F(), B["ue"][(size_t)2].F());
 			S.Yaw = B["yaw"].F();
 			Boxes.Add(S);
@@ -247,7 +236,7 @@ void ULyudLetters::Load()
 		Boxes.Add(S);
 		for (const LyudJson::FValue& L : Root["thanks_lines"].Items)
 		{
-			ThanksLines.Add(LyudLettersImpl::Str(L.S()));
+			ThanksLines.Add(LyudStr::Str(L.S()));
 		}
 	}
 	ShelfCards.SetNum(Model->Data.Correspondents.size());
@@ -290,7 +279,7 @@ void ULyudLetters::OnGameSaving_Implementation()
 	Saved.Reset();
 	for (const std::pair<const std::string, std::string>& KV : Out)
 	{
-		Saved.Add(LyudLettersImpl::Str(KV.first), LyudLettersImpl::Str(KV.second));
+		Saved.Add(LyudStr::Str(KV.first), LyudStr::Str(KV.second));
 	}
 }
 
@@ -310,7 +299,7 @@ void ULyudLetters::ApplySaved()
 	std::map<std::string, std::string> In;
 	for (const TPair<FString, FString>& KV : Saved)
 	{
-		In[LyudLettersImpl::Std(KV.Key)] = LyudLettersImpl::Std(KV.Value);
+		In[LyudStr::Std(KV.Key)] = LyudStr::Std(KV.Value);
 	}
 	Model->LoadState(In);
 	// the shelves are set up again from the counts of this save
@@ -336,7 +325,7 @@ void ULyudLetters::FillFacts(LyudLetters::FFacts& Out) const
 	{
 		for (const FLyudBirdSeen& S : Book->Seen)
 		{
-			Out.Birds.push_back(LyudLettersImpl::Std(FString::Printf(TEXT("bird.%s.name"), *ULyudBirdBook::Snake(S.Species.ToString()))));
+			Out.Birds.push_back(LyudStr::Std(FString::Printf(TEXT("bird.%s.name"), *ULyudBirdBook::Snake(S.Species.ToString()))));
 		}
 		TSet<FName> Species;
 		for (const FLyudBirdFriend& F : Book->Friends)
@@ -344,7 +333,7 @@ void ULyudLetters::FillFacts(LyudLetters::FFacts& Out) const
 			if (!Species.Contains(F.Species))
 			{
 				Species.Add(F.Species);
-				Out.Friends.push_back(LyudLettersImpl::Std(FString::Printf(TEXT("bird.%s.name"), *ULyudBirdBook::Snake(F.Species.ToString()))));
+				Out.Friends.push_back(LyudStr::Std(FString::Printf(TEXT("bird.%s.name"), *ULyudBirdBook::Snake(F.Species.ToString()))));
 			}
 		}
 	}
@@ -354,7 +343,7 @@ void ULyudLetters::FillFacts(LyudLetters::FFacts& Out) const
 		{
 			if (R.Count > 0)
 			{
-				Out.Fish.push_back(LyudLettersImpl::Std(FString::Printf(TEXT("fish.%s.name"), *R.Species.ToString().ToLower())));
+				Out.Fish.push_back(LyudStr::Std(FString::Printf(TEXT("fish.%s.name"), *R.Species.ToString().ToLower())));
 			}
 		}
 	}
@@ -362,13 +351,13 @@ void ULyudLetters::FillFacts(LyudLetters::FFacts& Out) const
 	{
 		for (const FName& Place : Quests->Found)
 		{
-			Out.Places.push_back(LyudLettersImpl::Std(FString::Printf(TEXT("place.%s.name"), *Place.ToString())));
+			Out.Places.push_back(LyudStr::Std(FString::Printf(TEXT("place.%s.name"), *Place.ToString())));
 		}
 		for (const FLyudQuestProgress& P : Quests->Progress)
 		{
 			if (P.State == ELyudQuestState::Done)
 			{
-				Out.QuestsDone.insert(LyudLettersImpl::Std(P.Quest.ToString()));
+				Out.QuestsDone.insert(LyudStr::Std(P.Quest.ToString()));
 			}
 		}
 	}
@@ -385,7 +374,7 @@ void ULyudLetters::FillFacts(LyudLetters::FFacts& Out) const
 				if (Parts.Num() == 3)
 				{
 					Out.Festivals.push_back({ LyudLetters::DaysFromCivil(FCString::Atoi(*Parts[0]), FCString::Atoi(*Parts[1]), FCString::Atoi(*Parts[2])),
-						LyudLettersImpl::Std(Id) });
+						LyudStr::Std(Id) });
 				}
 			}
 		}
@@ -399,11 +388,11 @@ void ULyudLetters::StepPost()
 	const LyudLetters::FEvents E = Model->Step(Now(), Facts);
 	for (const std::string& To : E.Delivered)
 	{
-		UE_LOG(LogLyudLetters, Display, TEXT("Letters: a card was carried to %s"), *LyudLettersImpl::Str(To));
+		UE_LOG(LogLyudLetters, Display, TEXT("Letters: a card was carried to %s"), *LyudStr::Str(To));
 		// the friendship grows (docs/friends.md: a card of his on their shelf)
 		if (ULyudFriends* Friends = ULyudFriends::Get(this))
 		{
-			Friends->OnCardDelivered(LyudLettersImpl::Str(To));
+			Friends->OnCardDelivered(LyudStr::Str(To));
 		}
 	}
 	if (!E.Arrived.empty())
@@ -417,14 +406,14 @@ void ULyudLetters::StepPost()
 			TArray<FString> PsArgs;
 			if (Rumours && L.Ps.empty() && (L.Kind == "reply" || L.Kind == "home") && Rumours->PostScript(L.Arrive, PsKey, PsArgs))
 			{
-				L.Ps = LyudLettersImpl::Std(PsKey);
+				L.Ps = LyudStr::Std(PsKey);
 				L.PsArgs.clear();
 				for (const FString& A : PsArgs)
 				{
-					L.PsArgs.push_back(LyudLettersImpl::Std(A));
+					L.PsArgs.push_back(LyudStr::Std(A));
 				}
 			}
-			UE_LOG(LogLyudLetters, Display, TEXT("Letters: in the mailbox: %s%s"), *LyudLettersImpl::Str(L.Id), L.Ps.empty() ? TEXT("") : TEXT(" (with a P.S.)"));
+			UE_LOG(LogLyudLetters, Display, TEXT("Letters: in the mailbox: %s%s"), *LyudStr::Str(L.Id), L.Ps.empty() ? TEXT("") : TEXT(" (with a P.S.)"));
 		}
 		if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
 		{
@@ -719,7 +708,7 @@ void ULyudLetters::TickPeople(const AHeroCharacter* Hero)
 		{
 			if (Screen)
 			{
-				Screen->Toast(LyudText::Get(TEXT("letters.know"), { FStringFormatArg(LyudText::Get(LyudLettersImpl::Str(C.Name)).ToString()) }));
+				Screen->Toast(LyudText::Get(TEXT("letters.know"), { FStringFormatArg(LyudText::Get(LyudStr::Str(C.Name)).ToString()) }));
 			}
 		}
 		// his card on their shelf, seen for the first time
@@ -730,7 +719,7 @@ void ULyudLetters::TickPeople(const AHeroCharacter* Hero)
 			const std::string Key = "shelfnote:" + C.Id + ":" + std::to_string(G == Model->Got.end() ? 0 : G->second);
 			if (Model->Done.insert(Key).second && Screen)
 			{
-				Screen->Toast(LyudText::Get(LyudLettersImpl::Str(C.Shelfnote)));
+				Screen->Toast(LyudText::Get(LyudStr::Str(C.Shelfnote)));
 			}
 		}
 	}
@@ -753,7 +742,7 @@ void ULyudLetters::TickPeople(const AHeroCharacter* Hero)
 	{
 		return;
 	}
-	const std::string Key = LyudLettersImpl::Std(Info.Key);
+	const std::string Key = LyudStr::Std(Info.Key);
 	for (const std::string& To : Want)
 	{
 		const LyudLetters::FCorrespondent* C = Model->Data.FindCorrespondent(To);
@@ -829,7 +818,7 @@ FText ULyudLetters::Fill(const FString& Key, const TArray<FString>& Args) const
 
 FText ULyudLetters::FromName(const FString& From) const
 {
-	return LyudText::Get(LyudLettersImpl::FromKey(LyudLettersImpl::Std(From)));
+	return LyudText::Get(LyudLettersImpl::FromKey(LyudStr::Std(From)));
 }
 
 bool ULyudLetters::PostTownLetter(const FString& Id, const FString& From, const FString& Body, const TArray<FString>& Args)
@@ -841,9 +830,9 @@ bool ULyudLetters::PostTownLetter(const FString& Id, const FString& From, const 
 	std::vector<std::string> A;
 	for (const FString& S : Args)
 	{
-		A.push_back(LyudLettersImpl::Std(S));
+		A.push_back(LyudStr::Std(S));
 	}
-	return Model->AddLetter(Now(), LyudLettersImpl::Std(Id), LyudLettersImpl::Std(From), "town", LyudLettersImpl::Std(Body), A);
+	return Model->AddLetter(Now(), LyudStr::Std(Id), LyudStr::Std(From), "town", LyudStr::Std(Body), A);
 }
 
 FText ULyudLetters::HomeAddress(const FString& Home) const
@@ -852,23 +841,23 @@ FText ULyudLetters::HomeAddress(const FString& Home) const
 	{
 		return FText::GetEmpty();
 	}
-	const std::vector<std::string> Parts = Model->AddressOf(LyudLettersImpl::Std(Home));
+	const std::vector<std::string> Parts = Model->AddressOf(LyudStr::Std(Home));
 	if (Parts.size() < 2)
 	{
 		return FText::GetEmpty();
 	}
-	const FString Street = LyudText::Get(TEXT("letters.street.") + LyudLettersImpl::Str(Parts[0])).ToString();
+	const FString Street = LyudText::Get(TEXT("letters.street.") + LyudStr::Str(Parts[0])).ToString();
 	return Parts.size() >= 3
-		? LyudText::Get(TEXT("letters.addr.flat"), { FStringFormatArg(Street), FStringFormatArg(LyudLettersImpl::Str(Parts[1])), FStringFormatArg(LyudLettersImpl::Str(Parts[2])) })
-		: LyudText::Get(TEXT("letters.addr.house"), { FStringFormatArg(Street), FStringFormatArg(LyudLettersImpl::Str(Parts[1])) });
+		? LyudText::Get(TEXT("letters.addr.flat"), { FStringFormatArg(Street), FStringFormatArg(LyudStr::Str(Parts[1])), FStringFormatArg(LyudStr::Str(Parts[2])) })
+		: LyudText::Get(TEXT("letters.addr.house"), { FStringFormatArg(Street), FStringFormatArg(LyudStr::Str(Parts[1])) });
 }
 
 FText ULyudLetters::AddressOf(const FString& AddresseeId, int32 PersonId) const
 {
 	FString Home;
-	if (const LyudLetters::FCorrespondent* C = Model->Data.FindCorrespondent(LyudLettersImpl::Std(AddresseeId)))
+	if (const LyudLetters::FCorrespondent* C = Model->Data.FindCorrespondent(LyudStr::Std(AddresseeId)))
 	{
-		Home = LyudLettersImpl::Str(C->Home);
+		Home = LyudStr::Str(C->Home);
 	}
 	else if (const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this))
 	{
@@ -878,13 +867,13 @@ FText ULyudLetters::AddressOf(const FString& AddresseeId, int32 PersonId) const
 			Home = Info.Home;
 		}
 	}
-	const std::vector<std::string> Parts = Model->AddressOf(LyudLettersImpl::Std(Home));
+	const std::vector<std::string> Parts = Model->AddressOf(LyudStr::Std(Home));
 	if (Parts.size() >= 2)
 	{
-		const FString Street = LyudText::Get(TEXT("letters.street.") + LyudLettersImpl::Str(Parts[0])).ToString();
+		const FString Street = LyudText::Get(TEXT("letters.street.") + LyudStr::Str(Parts[0])).ToString();
 		return Parts.size() >= 3
-			? LyudText::Get(TEXT("letters.addr.flat"), { FStringFormatArg(Street), FStringFormatArg(LyudLettersImpl::Str(Parts[1])), FStringFormatArg(LyudLettersImpl::Str(Parts[2])) })
-			: LyudText::Get(TEXT("letters.addr.house"), { FStringFormatArg(Street), FStringFormatArg(LyudLettersImpl::Str(Parts[1])) });
+			? LyudText::Get(TEXT("letters.addr.flat"), { FStringFormatArg(Street), FStringFormatArg(LyudStr::Str(Parts[1])), FStringFormatArg(LyudStr::Str(Parts[2])) })
+			: LyudText::Get(TEXT("letters.addr.house"), { FStringFormatArg(Street), FStringFormatArg(LyudStr::Str(Parts[1])) });
 	}
 	// the Academgorodok's flats (Novikova1-2-17): the flat's number after the last dash
 	FString Left, Flat;
@@ -908,19 +897,19 @@ void ULyudLetters::DiaryLetter(int32 Letter)
 		TArray<FString> Out;
 		for (const std::string& S : In)
 		{
-			Out.Add(LyudLettersImpl::Str(S));
+			Out.Add(LyudStr::Str(S));
 		}
 		return Out;
 	};
 	Quests->AddNote(TEXT("letters.diary.letter"), { TEXT("@") + LyudLettersImpl::FromKey(L.From) });
 	if (!L.Ack.empty())
 	{
-		Quests->AddNote(LyudLettersImpl::Str(L.Ack), Args(L.AckArgs));
+		Quests->AddNote(LyudStr::Str(L.Ack), Args(L.AckArgs));
 	}
-	Quests->AddNote(LyudLettersImpl::Str(L.Body), Args(L.Args));
+	Quests->AddNote(LyudStr::Str(L.Body), Args(L.Args));
 	if (!L.Ps.empty())
 	{
-		Quests->AddNote(LyudLettersImpl::Str(L.Ps), Args(L.PsArgs));
+		Quests->AddNote(LyudStr::Str(L.Ps), Args(L.PsArgs));
 	}
 }
 
@@ -1029,15 +1018,15 @@ void ULyudLetters::BuildAddressees(TArray<FAddressee>& Out) const
 	{
 		if (!C.Person.empty())
 		{
-			Persons.Add(LyudLettersImpl::Str(C.Person));
+			Persons.Add(LyudStr::Str(C.Person));
 		}
 		if (!bKnowAll && !Model->Known.count(C.Id))
 		{
 			continue;
 		}
 		FAddressee A;
-		A.Id = LyudLettersImpl::Str(C.Id);
-		A.Name = LyudText::Get(LyudLettersImpl::Str(C.Name));
+		A.Id = LyudStr::Str(C.Id);
+		A.Name = LyudText::Get(LyudStr::Str(C.Name));
 		A.Address = AddressOf(A.Id, -1);
 		Out.Add(A);
 	}
@@ -1065,7 +1054,7 @@ void ULyudLetters::BuildAddressees(TArray<FAddressee>& Out) const
 			A.PersonId = Id;
 			A.Name = Life->GetDisplayName(Id);
 			A.Address = AddressOf(A.Id, Id);
-			A.Group = LyudLettersImpl::Str(LyudLetters::AgeGroup(Info.Age));
+			A.Group = LyudStr::Str(LyudLetters::AgeGroup(Info.Age));
 			Out.Add(A);
 		}
 	}
@@ -1144,7 +1133,7 @@ void ULyudLetters::ShowMode()
 		TArray<FText> Out;
 		for (const std::string& Id : Ids)
 		{
-			Out.Add(LyudText::Get(TEXT("letters.phrase.") + LyudLettersImpl::Str(Id)));
+			Out.Add(LyudText::Get(TEXT("letters.phrase.") + LyudStr::Str(Id)));
 		}
 		return Out;
 	};
@@ -1172,7 +1161,7 @@ void ULyudLetters::ShowMode()
 	case EMode::CardPicture:
 		for (const std::string& Id : Model->Data.Pictures)
 		{
-			E.Add(LyudText::Get(TEXT("letters.pic.") + LyudLettersImpl::Str(Id)));
+			E.Add(LyudText::Get(TEXT("letters.pic.") + LyudStr::Str(Id)));
 		}
 		ShowList(LyudText::Get(TEXT("letters.step.picture")), E, Choose);
 		break;
@@ -1187,9 +1176,9 @@ void ULyudLetters::ShowMode()
 		NumEntries = 0;
 		const FAddressee& To = Addressees[CardTo];
 		const FText Body = LyudText::Get(TEXT("letters.card.preview"), {
-			FStringFormatArg(LyudText::Get(TEXT("letters.pic.") + LyudLettersImpl::Str(Model->Data.Pictures[(size_t)CardPicture])).ToString()),
-			FStringFormatArg(LyudText::Get(TEXT("letters.phrase.") + LyudLettersImpl::Str(Model->Data.Openings[(size_t)CardOpening])).ToString()),
-			FStringFormatArg(LyudText::Get(TEXT("letters.phrase.") + LyudLettersImpl::Str(Model->Data.Wishes[(size_t)CardWish])).ToString()),
+			FStringFormatArg(LyudText::Get(TEXT("letters.pic.") + LyudStr::Str(Model->Data.Pictures[(size_t)CardPicture])).ToString()),
+			FStringFormatArg(LyudText::Get(TEXT("letters.phrase.") + LyudStr::Str(Model->Data.Openings[(size_t)CardOpening])).ToString()),
+			FStringFormatArg(LyudText::Get(TEXT("letters.phrase.") + LyudStr::Str(Model->Data.Wishes[(size_t)CardWish])).ToString()),
 			FStringFormatArg(To.Name.ToString()), FStringFormatArg(To.Address.ToString()) });
 		Page->SetPage(LyudText::Get(TEXT("letters.step.preview")), Body, LyudText::Get(TEXT("letters.keys.post")));
 		break;
@@ -1197,8 +1186,8 @@ void ULyudLetters::ShowMode()
 	case EMode::Answer:
 		for (int32 I = 0; I < AnswerKinds.Num(); ++I)
 		{
-			const auto It = Model->Data.PenAnswers.find(LyudLettersImpl::Std(AnswerKinds[I]));
-			const FString K = It != Model->Data.PenAnswers.end() ? LyudLettersImpl::Str(It->second) : FString();
+			const auto It = Model->Data.PenAnswers.find(LyudStr::Std(AnswerKinds[I]));
+			const FString K = It != Model->Data.PenAnswers.end() ? LyudStr::Str(It->second) : FString();
 			E.Add(Fill(K, { TEXT("@") + AnswerFacts[I] }));
 		}
 		ShowList(LyudText::Get(TEXT("letters.step.answer")), E, Choose);
@@ -1206,8 +1195,8 @@ void ULyudLetters::ShowMode()
 	case EMode::AnswerPreview:
 	{
 		NumEntries = 0;
-		const auto It = Model->Data.PenAnswers.find(LyudLettersImpl::Std(AnswerKinds[AnswerSel]));
-		const FString K = It != Model->Data.PenAnswers.end() ? LyudLettersImpl::Str(It->second) : FString();
+		const auto It = Model->Data.PenAnswers.find(LyudStr::Std(AnswerKinds[AnswerSel]));
+		const FString K = It != Model->Data.PenAnswers.end() ? LyudStr::Str(It->second) : FString();
 		const FText Sentence = Fill(K, { TEXT("@") + AnswerFacts[AnswerSel] });
 		Page->SetPage(LyudText::Get(TEXT("letters.step.answer_preview")), LyudText::Get(TEXT("letters.answer.preview"), { FStringFormatArg(Sentence.ToString()) }),
 			LyudText::Get(TEXT("letters.keys.post")));
@@ -1219,7 +1208,7 @@ void ULyudLetters::ShowMode()
 			const LyudLetters::FLetter& L = Model->Letters[(size_t)I];
 			int32 Y = 0, M = 0, D = 0;
 			LyudLetters::CivilFromDays(L.Arrive, Y, M, D);
-			E.Add(FText::FromString(FString::Printf(TEXT("%s, %02d.%02d"), *FromName(LyudLettersImpl::Str(L.From)).ToString(), D, M)));
+			E.Add(FText::FromString(FString::Printf(TEXT("%s, %02d.%02d"), *FromName(LyudStr::Str(L.From)).ToString(), D, M)));
 		}
 		ShowList(LyudText::Get(TEXT("letters.step.reread")), E, Choose);
 		break;
@@ -1262,8 +1251,8 @@ void ULyudLetters::Choose(int32 Entry)
 			AnswerFacts.Reset();
 			for (const LyudLetters::FAnswer& O : Model->PenOptions(Facts))
 			{
-				AnswerKinds.Add(LyudLettersImpl::Str(O.Kind));
-				AnswerFacts.Add(LyudLettersImpl::Str(O.Fact));
+				AnswerKinds.Add(LyudStr::Str(O.Kind));
+				AnswerFacts.Add(LyudStr::Str(O.Fact));
 			}
 			Mode = EMode::Answer;
 			Sel = 0;
@@ -1379,18 +1368,18 @@ void ULyudLetters::PostTheCard()
 	const std::string Pic = Model->Data.Pictures[(size_t)CardPicture];
 	const std::string Open = Model->Data.Openings[(size_t)CardOpening];
 	const std::string Wish = Model->Data.Wishes[(size_t)CardWish];
-	if (!Model->PostCard(T, LyudLettersImpl::Std(To.Id), Pic, Open, Wish, LyudLettersImpl::Std(To.Group)))
+	if (!Model->PostCard(T, LyudStr::Std(To.Id), Pic, Open, Wish, LyudStr::Std(To.Group)))
 	{
 		Inv->Add(TEXT("postcard"), 1);
 		EndMode();
 		return;
 	}
-	const LyudLetters::FCorrespondent* C = Model->Data.FindCorrespondent(LyudLettersImpl::Std(To.Id));
-	const FString NameKey = C ? LyudLettersImpl::Str(C->Name) : FString::Printf(TEXT("npc.%s.name"), *To.Id);
+	const LyudLetters::FCorrespondent* C = Model->Data.FindCorrespondent(LyudStr::Std(To.Id));
+	const FString NameKey = C ? LyudStr::Str(C->Name) : FString::Printf(TEXT("npc.%s.name"), *To.Id);
 	if (ULyudQuests* Quests = ULyudQuests::Get(this))
 	{
-		Quests->AddNote(TEXT("letters.diary.card"), { TEXT("@letters.pic.") + LyudLettersImpl::Str(Pic), TEXT("@") + NameKey,
-			TEXT("@letters.phrase.") + LyudLettersImpl::Str(Open), TEXT("@letters.phrase.") + LyudLettersImpl::Str(Wish) });
+		Quests->AddNote(TEXT("letters.diary.card"), { TEXT("@letters.pic.") + LyudStr::Str(Pic), TEXT("@") + NameKey,
+			TEXT("@letters.phrase.") + LyudStr::Str(Open), TEXT("@letters.phrase.") + LyudStr::Str(Wish) });
 	}
 	ULyudQuests::Notify(this, TEXT("do"), TEXT("post_card"));
 	ULyudQuests::Notify(this, TEXT("letter_sent"), To.Id);
@@ -1404,7 +1393,7 @@ void ULyudLetters::PostTheCard()
 	}
 	const int32 Day = Model->DeliveryDay(T);
 	const FText When = Day == T.Day + 1 ? LyudText::Get(TEXT("letters.when.tomorrow")) : LyudText::Get(FString::Printf(TEXT("letters.when.%d"), LyudLetters::Weekday(Day)));
-	UE_LOG(LogLyudLetters, Display, TEXT("Letters: a card to %s (%s), carried on day %d"), *To.Id, *LyudLettersImpl::Str(Pic), Day);
+	UE_LOG(LogLyudLetters, Display, TEXT("Letters: a card to %s (%s), carried on day %d"), *To.Id, *LyudStr::Str(Pic), Day);
 	EndMode();
 	if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
 	{
@@ -1419,14 +1408,14 @@ void ULyudLetters::PostTheAnswer()
 		EndMode();
 		return;
 	}
-	const LyudLetters::FAnswer A{ LyudLettersImpl::Std(AnswerKinds[AnswerSel]), LyudLettersImpl::Std(AnswerFacts[AnswerSel]) };
+	const LyudLetters::FAnswer A{ LyudStr::Std(AnswerKinds[AnswerSel]), LyudStr::Std(AnswerFacts[AnswerSel]) };
 	if (!Model->PostPenAnswer(Now(), A))
 	{
 		EndMode();
 		return;
 	}
 	const auto It = Model->Data.PenAnswers.find(A.Kind);
-	const FText Sentence = Fill(It != Model->Data.PenAnswers.end() ? LyudLettersImpl::Str(It->second) : FString(), { TEXT("@") + AnswerFacts[AnswerSel] });
+	const FText Sentence = Fill(It != Model->Data.PenAnswers.end() ? LyudStr::Str(It->second) : FString(), { TEXT("@") + AnswerFacts[AnswerSel] });
 	if (ULyudQuests* Quests = ULyudQuests::Get(this))
 	{
 		Quests->AddNote(TEXT("letters.diary.answer"), { Sentence.ToString() });
@@ -1497,18 +1486,18 @@ void ULyudLetters::ShowLetterPage()
 			TArray<FString> Out;
 			for (const std::string& S : In)
 			{
-				Out.Add(LyudLettersImpl::Str(S));
+				Out.Add(LyudStr::Str(S));
 			}
 			return Out;
 		};
-		FString All = Fill(LyudLettersImpl::Str(L.Body), Args(L.Args)).ToString();
+		FString All = Fill(LyudStr::Str(L.Body), Args(L.Args)).ToString();
 		if (!L.Ack.empty())
 		{
-			All = Fill(LyudLettersImpl::Str(L.Ack), Args(L.AckArgs)).ToString() + TEXT("\n\n") + All;
+			All = Fill(LyudStr::Str(L.Ack), Args(L.AckArgs)).ToString() + TEXT("\n\n") + All;
 		}
 		if (!L.Ps.empty())
 		{
-			All += TEXT("\n\n") + Fill(LyudLettersImpl::Str(L.Ps), Args(L.PsArgs)).ToString();
+			All += TEXT("\n\n") + Fill(LyudStr::Str(L.Ps), Args(L.PsArgs)).ToString();
 		}
 		TArray<FString> Paras;
 		All.ParseIntoArray(Paras, TEXT("\n\n"));
@@ -1534,7 +1523,7 @@ void ULyudLetters::ShowLetterPage()
 			DiaryLetter(Index);
 		}
 	}
-	const FText Name = FromName(LyudLettersImpl::Str(L.From));
+	const FText Name = FromName(LyudStr::Str(L.From));
 	const FText Title = L.Kind == "pen"
 		? LyudText::Get(TEXT("letters.letter.from_place"), { FStringFormatArg(Name.ToString()), FStringFormatArg(LyudText::Get(TEXT("letters.pen.place")).ToString()) })
 		: LyudText::Get(TEXT("letters.letter.from"), { FStringFormatArg(Name.ToString()) });
@@ -1741,17 +1730,17 @@ bool ULyudLetters::DevPost(const FString& To, const FString& Picture)
 	FString Group = TEXT("adult");
 	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
 	const int32 Id = Life ? Life->FindPerson(To) : -1;
-	if (!Model->Data.FindCorrespondent(LyudLettersImpl::Std(To)) && Id < 0)
+	if (!Model->Data.FindCorrespondent(LyudStr::Std(To)) && Id < 0)
 	{
 		return false;
 	}
 	FPersonInfo Info;
 	if (Id >= 0 && Life->GetPerson(Id, Info))
 	{
-		Group = LyudLettersImpl::Str(LyudLetters::AgeGroup(Info.Age));
+		Group = LyudStr::Str(LyudLetters::AgeGroup(Info.Age));
 	}
-	const std::string Pic = Picture.IsEmpty() ? Model->Data.Pictures[0] : LyudLettersImpl::Std(Picture);
-	return Model->PostCard(Now(), LyudLettersImpl::Std(To), Pic, Model->Data.Openings[0], Model->Data.Wishes[0], LyudLettersImpl::Std(Group));
+	const std::string Pic = Picture.IsEmpty() ? Model->Data.Pictures[0] : LyudStr::Std(Picture);
+	return Model->PostCard(Now(), LyudStr::Std(To), Pic, Model->Data.Openings[0], Model->Data.Wishes[0], LyudStr::Std(Group));
 }
 
 bool ULyudLetters::MailboxStand(FTransform& Out) const

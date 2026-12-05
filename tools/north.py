@@ -72,13 +72,10 @@ SNOW_SHARE = 0.11               # the share of the land above it that keeps snow
 SNOW_HOLLOW = 1.2               # metres a snowfield's bed is dug in (the snow fills it)
 
 
-def _smooth(t):
-    t = min(1.0, max(0.0, t))
-    return t * t * (3 - 2 * t)
+_smooth = W._smooth
 
 
-def _ramp(d, r, soft):
-    return min(1.0, max(0.0, (r + soft - d) / soft))
+_ramp = W._ramp
 
 
 def _seg_dist(x, y, pts):
@@ -739,7 +736,6 @@ def _dressing():
 
     # driftwood: stranded on the dry bars (the big trunks at the bars' heads, in the lower river); boulders: on the
     # gravel and in the shallows, most under the south bluff that sheds them
-    xs = R.line()[0]
     tries = 0
     drift = stones = 0
     while tries < 6000 and (drift < 44 or stones < 70):

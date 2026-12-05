@@ -1,4 +1,5 @@
 #include "Birds/CorvidLife.h"
+#include "LyudSimUnits.h"
 
 #include "Cruise/LyudCruise.h"
 #include "NpcDialogue.h"
@@ -37,8 +38,6 @@ static TAutoConsoleVariable<float> CVarCorvidItemsDistance(TEXT("lyud.Corvids.It
 
 namespace
 {
-	FVector ToUE(const V3& V) { return FVector(V.X, V.Y, V.Z) * 100.0; }
-	V3 FromUE(const FVector& V) { return V3((float)V.X * 0.01f, (float)V.Y * 0.01f, (float)V.Z * 0.01f); }
 
 	/** A placeholder's size (cm) per item kind, until /Game/Birds/Items is imported. */
 	const FVector PlaceholderSize[NumItems] = {
@@ -153,7 +152,7 @@ void UCorvidLifeSubsystem::Tick(float DeltaTime)
 	{
 		if (CVarCorvidItems.GetValueOnGameThread() != 0)
 		{
-			Renderer->Draw(*W, ToUE(W->Camera));
+			Renderer->Draw(*W, LyudSimUnits::ToUE(W->Camera));
 		}
 		else
 		{
@@ -335,7 +334,7 @@ int32 UCorvidLifeSubsystem::Pickable() const
 	}
 	const FVector Loc = Hero->GetActorLocation();
 	const float Half = Hero->GetCapsuleComponent() ? Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
-	const V3 Feet = FromUE(Loc - FVector(0.0, 0.0, Half));
+	const V3 Feet = LyudSimUnits::FromUE<LyudBirds::V3>(Loc - FVector(0.0, 0.0, Half));
 	FVector Eye;
 	FRotator View;
 	PC->GetPlayerViewPoint(Eye, View);
@@ -349,7 +348,7 @@ int32 UCorvidLifeSubsystem::Pickable() const
 		{
 			continue;
 		}
-		const float Dot = (float)FVector::DotProduct(View.Vector(), (ToUE(C->Items[I].Pos) - Eye).GetSafeNormal());
+		const float Dot = (float)FVector::DotProduct(View.Vector(), (LyudSimUnits::ToUE(C->Items[I].Pos) - Eye).GetSafeNormal());
 		if (Dot > BestDot)
 		{
 			BestDot = Dot;
@@ -382,12 +381,12 @@ TArray<int32> UCorvidLifeSubsystem::GetCarriers(FVector Location, float Radius) 
 	}
 	for (int32 Id = 0; Id < (int32)C->Minds.size(); Id++)
 	{
-		if (C->Minds[Id].Kind >= 0 && C->Minds[Id].Held >= 0 && FVector::Dist(ToUE(W->Birds[Id].Pos), Location) < Radius)
+		if (C->Minds[Id].Kind >= 0 && C->Minds[Id].Held >= 0 && FVector::Dist(LyudSimUnits::ToUE(W->Birds[Id].Pos), Location) < Radius)
 		{
 			Out.Add(Id);
 		}
 	}
-	Out.Sort([W, &Location](int32 A, int32 B) { return FVector::DistSquared(ToUE(W->Birds[A].Pos), Location) < FVector::DistSquared(ToUE(W->Birds[B].Pos), Location); });
+	Out.Sort([W, &Location](int32 A, int32 B) { return FVector::DistSquared(LyudSimUnits::ToUE(W->Birds[A].Pos), Location) < FVector::DistSquared(LyudSimUnits::ToUE(W->Birds[B].Pos), Location); });
 	return Out;
 }
 
@@ -427,7 +426,7 @@ void UCorvidLifeSubsystem::Take(int32 Item)
 	{
 		FActorSpawnParameters P;
 		P.ObjectFlags |= RF_Transient;
-		AStaticMeshActor* A = GetWorld()->SpawnActor<AStaticMeshActor>(ToUE(It.Pos), FRotator(0.f, FMath::RadiansToDegrees(It.Yaw), 0.f), P);
+		AStaticMeshActor* A = GetWorld()->SpawnActor<AStaticMeshActor>(LyudSimUnits::ToUE(It.Pos), FRotator(0.f, FMath::RadiansToDegrees(It.Yaw), 0.f), P);
 		if (A)
 		{
 			A->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
@@ -495,7 +494,7 @@ bool UCorvidLifeSubsystem::ThrowFeed(bool bFromInventory)
 	}
 	if (C)
 	{
-		C->PlayerDrop(*W, EItem::FeedPile, FromUE(At));      // (the crows' own heap of it, which they find and take)
+		C->PlayerDrop(*W, EItem::FeedPile, LyudSimUnits::FromUE<LyudBirds::V3>(At));      // (the crows' own heap of it, which they find and take)
 	}
 	if (UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this))
 	{
@@ -518,7 +517,7 @@ int32 UCorvidLifeSubsystem::SpawnItem(FName Kind, FVector Location)
 	{
 		if (Kind == FName(ItemName((EItem)K)))
 		{
-			return (EItem)K == EItem::Fish ? C->WashUp(*W, FromUE(Location)) : C->Spawn(*W, (EItem)K, FromUE(Location));
+			return (EItem)K == EItem::Fish ? C->WashUp(*W, LyudSimUnits::FromUE<LyudBirds::V3>(Location)) : C->Spawn(*W, (EItem)K, LyudSimUnits::FromUE<LyudBirds::V3>(Location));
 		}
 	}
 	return -1;
@@ -554,7 +553,7 @@ void UCorvidLifeSubsystem::SetFeelings(FVector Location, float Radius, float Bon
 	}
 	for (int32 Id = 0; Id < (int32)C->Minds.size(); Id++)
 	{
-		if (C->Minds[Id].Kind >= 0 && (ToUE(W->Birds[Id].Pos) - Location).Size() < Radius)
+		if (C->Minds[Id].Kind >= 0 && (LyudSimUnits::ToUE(W->Birds[Id].Pos) - Location).Size() < Radius)
 		{
 			C->Minds[Id].Bond = Bond;
 			C->Minds[Id].Grudge = Grudge;
@@ -712,7 +711,7 @@ void ACorvidItemsRenderer::Draw(const FWorld& World, const FVector& Camera)
 		{
 			continue;
 		}
-		FVector P = ToUE(It.Pos);
+		FVector P = LyudSimUnits::ToUE(It.Pos);
 		if (FVector::DistSquared(P, Camera) > FMath::Square(It.Kind == EItem::Fish ? Far * 2.f : Far))
 		{
 			continue;

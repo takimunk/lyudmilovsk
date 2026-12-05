@@ -5,11 +5,6 @@
   "en": "The Far Light",
   "ja": "遠灯台"
  },
- "city.farlight.name.tamm": {
-  "ru": "Аугуст Тамм, смотритель маяка",
-  "en": "August Tamm, the lighthouse keeper",
-  "ja": "灯台守 アウグスト・タム"
- },
  "city.farlight.launch.prompt": {
   "ru": "E — катером на маяк",
   "en": "E — take the launch to the lighthouse",

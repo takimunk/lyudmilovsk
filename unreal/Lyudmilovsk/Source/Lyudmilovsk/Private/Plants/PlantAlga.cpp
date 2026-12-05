@@ -1,4 +1,5 @@
 #include "Plants/PlantHerb.h"
+#include "LyudMath.h"
 
 // Seaweeds and sea grass of the Sambian coast's shallow sea (EPlantHerbForm::Alga), built like the herbs: one mesh of the
 // three sections (fronds, stalks and holdfast, bladders and receptacles), a pure function of (species, seed, age, day).
@@ -13,11 +14,6 @@ namespace
 		uint32 H = Seed * 0x9E3779B1u ^ A * 0x85EBCA77u ^ B * 0xC2B2AE3Du ^ C * 0x27D4EB2Fu;
 		H ^= H >> 15; H *= 0x2C1B3C6Du; H ^= H >> 12; H *= 0x297A2D39u; H ^= H >> 15;
 		return float(H & 0xFFFFFF) / float(0x1000000);
-	}
-	float Smooth(float E0, float E1, float X)
-	{
-		const float T = FMath::Clamp((X - E0) / (E1 - E0), 0.f, 1.f);
-		return T * T * (3.f - 2.f * T);
 	}
 	FVector3f Rotate(const FVector3f& V, const FVector3f& Axis, float Rad)
 	{
@@ -410,10 +406,10 @@ PlantHerbs::FState PlantAlgae::State(const FPlantSpecies& S, uint32 Seed, float 
 	// tips brown and fray after the peak, through the autumn (eelgrass sheds its old leaves then)
 	float Since = D - A.PeakDay;
 	if (Since < 0.f) Since += 365.f;
-	St.Wither = A.TipBrown * Smooth(10.f, 70.f, Since) * (1.f - Smooth(150.f, 200.f, Since));
+	St.Wither = A.TipBrown * LyudMath::SmoothRange(10.f, 70.f, Since) * (1.f - LyudMath::SmoothRange(150.f, 200.f, Since));
 	St.LeafColour = S.SummerLeafColour;
 	const FPlantHerb& H = S.Herb;
-	St.Bloom = (A.Receptacles > 0.f && H.BloomStart > 0.f) ? Smooth(H.BloomStart, H.BloomStart + 15.f, D) * (1.f - Smooth(H.BloomEnd - 15.f, H.BloomEnd, D)) : 0.f;
+	St.Bloom = (A.Receptacles > 0.f && H.BloomStart > 0.f) ? LyudMath::SmoothRange(H.BloomStart, H.BloomStart + 15.f, D) * (1.f - LyudMath::SmoothRange(H.BloomEnd - 15.f, H.BloomEnd, D)) : 0.f;
 	auto Q = [](float V, float Steps) { return (uint32)FMath::RoundToInt(FMath::Clamp(V, 0.f, 1.f) * Steps); };
 	St.Key = HashCombineFast(HashCombineFast(Q(St.Maturity, 20.f), Q(St.LeafScale, 12.f)), HashCombineFast(Q(St.Present, 12.f), St.Bloom > 0.5f ? 7u : 3u));
 	return St;

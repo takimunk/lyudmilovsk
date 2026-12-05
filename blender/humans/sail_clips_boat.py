@@ -240,11 +240,6 @@ def crouch_state(B, x, y, yaw, z, lean, feet, twist=0.0, side=0.0, tilt=10.0):
     return st
 
 
-def _fix_feet(st, B):
-    """helm_state names the feet by fore/aft: give every state both sides' toes and poles."""
-    return st
-
-
 def tack_states(B, quick=False):
     """Keyed body states of a tack facing forward from port to starboard (a gybe: quicker, lower)."""
     k = kb(B)
@@ -445,12 +440,6 @@ def sail_opti_bail(r, t, T):
 
 
 # ---------------------------------------------------------------------------------------------- the cadet's crew
-
-def crew_state(B, s=1, h=0.3):
-    st = helm_state(B, s, h)
-    k = kb(B)
-    st["pelvis"] = st["pelvis"] + Vector((0, 0.0, 0.0))
-    return st
 
 
 @clip("Sail_Crew_Jib", 6.0, mirror=True, frame="boat", boat="cadet", scene="boat",

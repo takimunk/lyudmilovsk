@@ -33,7 +33,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(HERE, "export", "corvid_items")
 RENDERS = os.path.join(OUT, "renders")
-ICON_LANGS = ("en", "ru", "ja")
 sys.path.insert(0, os.path.join(ROOT, "blender", "birds"))
 import lint_bird  # noqa: E402
 

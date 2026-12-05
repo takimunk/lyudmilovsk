@@ -1276,7 +1276,7 @@ Who calls the functions:
 - **Festival voices**: 12 more lines in `17_festival_voices.txt`.
 - **New weather words**: `windy` (the area's mean wind 8 m/s or more) and `calm` (under 1.5 m/s). They come from
   `ULyudWindSubsystem::GetMeanSpeed` through `LyudBarks::WindWords(float MeanWindMs, std::vector<std::string>& Out)`,
-  which `ULyudTownTalk` calls after `WeatherWords`.
+  which `ULyudTownTalkSubsystem` calls after `WeatherWords`.
 - **Rumours** (`tools/rumours/rumours.py`, 19 kinds now). Each kind has paper and ask-in-shop lines and a letter
   postscript:
 

@@ -1,5 +1,6 @@
 // Wind tell-tales: the windsocks and pennants that show the local wind (see Public/Weather/LyudWindsock.h, docs/wind.md).
 #include "Weather/LyudWindsock.h"
+#include "LyudPrimitive.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "City/LyudCityThings.h"
@@ -59,41 +60,6 @@ namespace
 	};
 	constexpr int32 NumSockColours = UE_ARRAY_COUNT(SockColours);
 	constexpr int32 NumPennantColours = UE_ARRAY_COUNT(PennantColours);
-
-	void TellNoLumen(UPrimitiveComponent* C)
-	{
-		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		C->SetGenerateOverlapEvents(false);
-		C->SetMobility(EComponentMobility::Movable);
-		// it moves every frame: out of the Lumen scene and distance fields (the perf checklist)
-		C->bAffectDynamicIndirectLighting = false;
-		C->bAffectDistanceFieldLighting = false;
-		C->SetCanEverAffectNavigation(false);
-	}
-
-	/** Shared colours: one rooted material instance per colour for every tell-tale (never freed: a handful), as the kites'. */
-	UMaterialInstanceDynamic* TellPaint(const FLinearColor& Tint)
-	{
-		static TMap<FLinearColor, UMaterialInstanceDynamic*> Cache;
-		if (UMaterialInstanceDynamic** Found = Cache.Find(Tint))
-		{
-			return *Found;
-		}
-		static UMaterialInterface* Basic = nullptr;
-		if (!Basic)
-		{
-			Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-		}
-		if (!Basic)
-		{
-			return nullptr;
-		}
-		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Basic, GetTransientPackage());
-		M->SetVectorParameterValue(TEXT("Color"), Tint);
-		M->AddToRoot();
-		Cache.Add(Tint, M);
-		return M;
-	}
 
 	struct FTellBuilt
 	{
@@ -249,10 +215,10 @@ void ALyudWindTell::Build(ELyudWindTell InKind, float PoleHeightCm, int32 Colour
 	{
 		Pole = NewObject<UStaticMeshComponent>(this, TEXT("Pole"), RF_Transient);
 		Pole->SetupAttachment(Root);
-		TellNoLumen(Pole);
+		LyudPrimitive::MovingNoLumen(Pole);
 		Pole->SetStaticMesh(TellPoleMesh().Mesh);
 		Pole->SetRelativeScale3D(FVector(1.0, 1.0, PoleHeight / 100.0));
-		if (UMaterialInstanceDynamic* M = TellPaint(TellPoleTint))
+		if (UMaterialInstanceDynamic* M = LyudPrimitive::BasicPaint(TellPoleTint))
 		{
 			Pole->SetMaterial(0, M);
 		}
@@ -268,7 +234,7 @@ void ALyudWindTell::Build(ELyudWindTell InKind, float PoleHeightCm, int32 Colour
 	{
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this, FName(*FString::Printf(TEXT("Cloth%d"), I)), RF_Transient);
 		C->SetupAttachment(Root);
-		TellNoLumen(C);
+		LyudPrimitive::MovingNoLumen(C);
 		C->SetUsingAbsoluteLocation(true);
 		C->SetUsingAbsoluteRotation(true);
 		C->SetUsingAbsoluteScale(true);
@@ -278,7 +244,7 @@ void ALyudWindTell::Build(ELyudWindTell InKind, float PoleHeightCm, int32 Colour
 		Across *= bSock ? SockTaper : PennantTaper;
 		// the sock's bands alternate; the pennant is one colour with its last piece the tip's
 		const FLinearColor Tint = bSock ? ((I & 1) ? Col.B : Col.A) : (I == Num - 1 ? Col.B : Col.A);
-		if (UMaterialInstanceDynamic* M = TellPaint(Tint))
+		if (UMaterialInstanceDynamic* M = LyudPrimitive::BasicPaint(Tint))
 		{
 			C->SetMaterial(0, M);
 		}

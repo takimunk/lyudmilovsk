@@ -109,7 +109,6 @@ return base;
 
 
 def excel_material(base, art):
-    path = DEST + "/M_ClerkExcel"
     m = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
         "M_ClerkExcel", DEST, unreal.Material, unreal.MaterialFactoryNew())
     m.set_editor_property("used_with_skeletal_mesh", True)

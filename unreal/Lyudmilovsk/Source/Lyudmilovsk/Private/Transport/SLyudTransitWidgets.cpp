@@ -1,5 +1,6 @@
 // The cable-car metro's boards and route diagram (SLyudTransitWidgets.h).
 #include "SLyudTransitWidgets.h"
+#include "LyudStr.h"
 
 #include "CablewaySim.h"
 #include "TransportStd.h"
@@ -64,15 +65,10 @@ namespace
 		return FLinearColor(FColor::FromHex(FString(UTF8_TO_TCHAR(L.Color.c_str()))));
 	}
 
-	FString Key(const std::string& S)
-	{
-		return FString(UTF8_TO_TCHAR(S.c_str()));
-	}
-
 	FString StationName(int32 S)
 	{
 		const LyudTransport::FNetwork* N = Net();
-		return N && SimValid(N->Stations, S) ? LyudText::Get(Key(N->Stations[S].Name)).ToString() : FString();
+		return N && SimValid(N->Stations, S) ? LyudText::Get(LyudStr::Str(N->Stations[S].Name)).ToString() : FString();
 	}
 
 	struct FPainter
@@ -330,7 +326,7 @@ int32 SLyudTransitDiagram::OnPaint(const FPaintArgs& Args, const FGeometry& G, c
 	{
 		const FVector2D C(X + 22.f * U, Size.Y - 58.f * U);
 		P.Badge(LayerId + 13, C, 20.f * U, N->Lines[L]);
-		const FString Name = LyudText::Get(Key(N->Lines[L].Name)).ToString();
+		const FString Name = LyudText::Get(LyudStr::Str(N->Lines[L].Name)).ToString();
 		P.Text(LayerId + 13, Name, C + FVector2D(32.f * U, 0.f), LyudUI::Font(FMath::RoundToInt(22 * U)), Ink);
 		X += 64.f * U + P.TextSize(Name, LyudUI::Font(FMath::RoundToInt(22 * U))).X + 40.f * U;
 	}
@@ -395,7 +391,7 @@ int32 SLyudStationBoard::OnPaint(const FPaintArgs& Args, const FGeometry& G, con
 	const FLinearColor Amber(1.f, 0.72f, 0.3f);
 	P.Badge(LayerId + 2, FVector2D(60.f, 62.f) * U, 30.f * U, Ln);
 	P.Text(LayerId + 2, StationName(Station), FVector2D(108.f * U, 62.f * U), LyudUI::Font(FMath::RoundToInt(44 * U), "Bold"), FLinearColor(0.98f, 0.93f, 0.82f));
-	P.Text(LayerId + 2, LyudText::Get(Key(Ln.Name)).ToString(), FVector2D(Size.X - 34.f * U, 62.f * U), LyudUI::Font(FMath::RoundToInt(24 * U), "Italic"), LineColor(Ln), 1.f);
+	P.Text(LayerId + 2, LyudText::Get(LyudStr::Str(Ln.Name)).ToString(), FVector2D(Size.X - 34.f * U, 62.f * U), LyudUI::Font(FMath::RoundToInt(24 * U), "Italic"), LineColor(Ln), 1.f);
 	// a row for each way: towards the line's last stop (dir 0) and its first (dir 1)
 	int32 Row = 0;
 	for (int32 Dir = 0; Dir < 2; Dir++)

@@ -237,10 +237,6 @@ def ear_prim(base, tip, out, width, thick, cup=0.35):
     return Prim(fn, c - m, c + m)
 
 
-def oriented_ellipsoid(c, r, fwd, up=(0, 0, 1)):
-    return ellipsoid(c, r, frame(fwd, up))
-
-
 def body_piece(b, voxel=None):
     """The whole animal as one signed-distance piece, every primitive tied to its bone."""
     J = b["joints"]

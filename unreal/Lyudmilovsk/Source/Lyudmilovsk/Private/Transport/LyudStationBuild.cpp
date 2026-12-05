@@ -9,6 +9,7 @@
 //     the clock, a bench, a plant; the hi3d vestibule placed at the connector on a podium.
 // The pylons' shafts are lathes here too (the hi3d shaft streaked and tore when stretched).
 #include "Transport/LyudCableway.h"
+#include "LyudStationSides.h"
 #include "Transport/LyudStationHall.h"
 
 #include "CablewaySim.h"
@@ -45,8 +46,7 @@ using namespace LyudTransportKit;
 
 namespace
 {
-	/** Side K of the tower: its outward direction and its counterclockwise tangent (core frame). */
-	FVector SideOut(int32 K) { return FRotator(0.f, (K & 3) * 90.f, 0.f).Vector(); }
+	/** Side K of the tower: its counterclockwise tangent (core frame; LyudStationSides::SideOut is its outward direction). */
 	FVector SideAlong(int32 K) { return FRotator(0.f, (K & 3) * 90.f + 90.f, 0.f).Vector(); }
 
 	/** One piece of the stair: a level landing along a whole side, or a flight up along it. */
@@ -81,10 +81,7 @@ namespace
 	}
 
 	/** A point on side K's lane: U along it (-LaneIn..LaneIn), R out from the middle. */
-	FVector Lane(int32 K, float U, float R, float Z) { return SideOut(K) * R + SideAlong(K) * U + FVector(0, 0, Z); }
-
-	/** The corner between side K and side K+1 (counterclockwise), at distance R on both axes. */
-	FVector CornerAt(int32 K, float R, float Z) { return (SideOut(K) + SideOut(K + 1)) * R + FVector(0, 0, Z); }
+	FVector Lane(int32 K, float U, float R, float Z) { return LyudStationSides::SideOut(K) * R + SideAlong(K) * U + FVector(0, 0, Z); }
 }
 
 namespace
@@ -336,7 +333,7 @@ void ALyudCableway::BuildStation(const LyudTransport::FNetwork& Net, int32 S)
 					Side = Best;
 					break;
 				}
-				if (FVector::DotProduct(SideOut(E), Dir) > FVector::DotProduct(SideOut(Best), Dir))
+				if (FVector::DotProduct(LyudStationSides::SideOut(E), Dir) > FVector::DotProduct(LyudStationSides::SideOut(Best), Dir))
 				{
 					Best = E;
 				}
@@ -376,7 +373,7 @@ void ALyudCableway::BuildStation(const LyudTransport::FNetwork& Net, int32 S)
 		UPointLightComponent* Lt = NewObject<UPointLightComponent>(this);
 		Lt->SetupAttachment(RootComponent);
 		Lt->RegisterComponent();
-		Lt->SetWorldLocation(B.Core.TransformPosition(SideOut(Sides[K]) * 187.f + FVector(0, 0, Stops[K] + (K + 1 == Stops.Num() ? -60.f : 250.f))));
+		Lt->SetWorldLocation(B.Core.TransformPosition(LyudStationSides::SideOut(Sides[K]) * 187.f + FVector(0, 0, Stops[K] + (K + 1 == Stops.Num() ? -60.f : 250.f))));
 		Lt->SetIntensity(3000.f);
 		Lt->SetAttenuationRadius(700.f);
 		Lt->SetLightColor(FLinearColor(1.f, 0.82f, 0.6f));
@@ -400,7 +397,7 @@ void ALyudCableway::BuildStation(const LyudTransport::FNetwork& Net, int32 S)
 	}
 
 	// the street door at the tower's foot, steps down from it to the ground, the way in
-	const FVector GDir = B.Core.TransformVectorNoScale(SideOut(GroundSide));
+	const FVector GDir = B.Core.TransformVectorNoScale(LyudStationSides::SideOut(GroundSide));
 	{
 		const FVector2D Hole = ALyudDoor::HoleForClear(150.f, 230.f, true);
 		// in the kit's foot: in its wall just outside the clear square (tower.door.at: its distance from the axis)
@@ -415,7 +412,7 @@ void ALyudCableway::BuildStation(const LyudTransport::FNetwork& Net, int32 S)
 				DoorR = (*D)->GetNumberField(TEXT("at"));
 			}
 		}
-		const FTransform DoorT(FRotator(0.f, Yaw0 + GroundSide * 90.f, 0.f), B.Core.TransformPosition(SideOut(GroundSide) * DoorR));
+		const FTransform DoorT(FRotator(0.f, Yaw0 + GroundSide * 90.f, 0.f), B.Core.TransformPosition(LyudStationSides::SideOut(GroundSide) * DoorR));
 		// a stable name: the save keys actors by it (an auto-generated one differs from run to run in a packaged game)
 		FActorSpawnParameters DoorSP;
 		DoorSP.Name = FName(*FString::Printf(TEXT("LyudStationDoor_%d"), S));
@@ -435,11 +432,11 @@ void ALyudCableway::BuildStation(const LyudTransport::FNetwork& Net, int32 S)
 			B.Door = Door;
 		}
 		FLyudMeshKit Steps;
-		const FTransform OutF(FRotator(0.f, GroundSide * 90.f, 0.f), SideOut(GroundSide) * TowerOut);
+		const FTransform OutF(FRotator(0.f, GroundSide * 90.f, 0.f), LyudStationSides::SideOut(GroundSide) * TowerOut);
 		// a landing before the door, then steps down to the ground found there
 		FHitResult Hit;
 		FCollisionQueryParams Q(TEXT("StationSteps"), false, this);
-		const FVector Probe = B.Core.TransformPosition(SideOut(GroundSide) * (TowerOut + 260.f));
+		const FVector Probe = B.Core.TransformPosition(LyudStationSides::SideOut(GroundSide) * (TowerOut + 260.f));
 		float Drop = 0.f;
 		if (GetWorld()->LineTraceSingleByChannel(Hit, Probe + FVector(0, 0, 300.f), Probe - FVector(0, 0, 1500.f), ECC_WorldStatic, Q))
 		{
@@ -467,9 +464,9 @@ void ALyudCableway::BuildStation(const LyudTransport::FNetwork& Net, int32 S)
 				FVector(FMath::Sqrt(Run * Run + Drop * Drop) * 0.5f, 150.f, 4.f));
 		}
 		KitMesh(Steps, B.Core, FName(*FString::Printf(TEXT("SM_StationSteps_%d"), S)));
-		B.Entrance = B.Core.TransformPosition(SideOut(GroundSide) * (TowerOut + 150.f + 30.f * N + 120.f) - FVector(0, 0, Drop));
+		B.Entrance = B.Core.TransformPosition(LyudStationSides::SideOut(GroundSide) * (TowerOut + 150.f + 30.f * N + 120.f) - FVector(0, 0, Drop));
 		B.EntranceOut = GDir;
-		B.Vestibule = FTransform(FRotator(0.f, Yaw0 + GroundSide * 90.f + 180.f, 0.f), B.Core.TransformPosition(SideOut(GroundSide) * (TowerOut + 100.f)));
+		B.Vestibule = FTransform(FRotator(0.f, Yaw0 + GroundSide * 90.f + 180.f, 0.f), B.Core.TransformPosition(LyudStationSides::SideOut(GroundSide) * (TowerOut + 100.f)));
 	}
 	PlaceVestibule(Net, S);
 
@@ -524,10 +521,10 @@ void ALyudCableway::BuildStation(const LyudTransport::FNetwork& Net, int32 S)
 		// in front of the surface's most outward point under it
 		Widget(S, SNew(SLyudStationSign).Station(S), FTransform(N.Rotation(), C + N * 15.f), FVector2D(1600.f, 300.f), W / 1600.f, true);
 	};
-	Sign(FTransform(FRotator(0.f, Yaw0 + GroundSide * 90.f, 0.f), B.Core.TransformPosition(SideOut(GroundSide) * (TowerOut + 3.f) + FVector(0, 0, 285.f))), 300.f);
+	Sign(FTransform(FRotator(0.f, Yaw0 + GroundSide * 90.f, 0.f), B.Core.TransformPosition(LyudStationSides::SideOut(GroundSide) * (TowerOut + 3.f) + FVector(0, 0, 285.f))), 300.f);
 	for (const int32 E : { (GroundSide + 1) & 3, (GroundSide + 3) & 3 })
 	{
-		Sign(FTransform(FRotator(0.f, Yaw0 + E * 90.f, 0.f), B.Core.TransformPosition(SideOut(E) * (TowerOut + 3.f) + FVector(0, 0, FMath::Min(450.f, Top * 0.5f)))), 420.f);
+		Sign(FTransform(FRotator(0.f, Yaw0 + E * 90.f, 0.f), B.Core.TransformPosition(LyudStationSides::SideOut(E) * (TowerOut + 3.f) + FVector(0, 0, FMath::Min(450.f, Top * 0.5f)))), 420.f);
 	}
 
 	// per level: by each edge the call panel at the stop mark (vestibules.json "panels" or the fallback deck's) with
@@ -603,7 +600,7 @@ void ALyudCableway::BuildTower(FLyudMeshKit& K, const LyudTransport::FNetwork& N
 	{
 		const FStairPiece& P = Plan[N];
 		const int32 Sd = P.Side;
-		const FVector Out = SideOut(Sd), Along = SideAlong(Sd);
+		const FVector Out = LyudStationSides::SideOut(Sd), Along = SideAlong(Sd);
 		const FRotator SideRot(0.f, Sd * 90.f + 90.f, 0.f);     // X along the lane
 		if (P.bFlat)
 		{
@@ -639,7 +636,7 @@ void ALyudCableway::BuildTower(FLyudMeshKit& K, const LyudTransport::FNetwork& N
 		const float Zc = P.Z1;
 		if (Zc > 1.f)
 		{
-			K.BoxIn(TEXT("tx_concrete"), I, CornerAt(Sd, Mid, Zc - 12.5f), FVector(LaneW, LaneW, 25.f), true, TEXT("tx_terrazzo"));
+			K.BoxIn(TEXT("tx_concrete"), I, LyudStationSides::CornerAt(Sd, Mid, Zc - 12.5f), FVector(LaneW, LaneW, 25.f), true, TEXT("tx_terrazzo"));
 		}
 		// handrails, 90 cm over the pitch line, 6 cm off the walls; open where a door or the way out is
 		const float ROut = LaneOut - 6.f, RIn = LaneIn + 6.f;
@@ -665,7 +662,7 @@ void ALyudCableway::BuildTower(FLyudMeshKit& K, const LyudTransport::FNetwork& N
 		}
 		if (N + 1 < Plan.Num())
 		{
-			AddRail(RailOut, OutBreak, CornerAt(Sd, ROut, Zc + H), false);
+			AddRail(RailOut, OutBreak, LyudStationSides::CornerAt(Sd, ROut, Zc + H), false);
 		}
 	}
 	auto Rails = [&](const TArray<FVector>& R, const TArray<bool>& Br, float Off)
@@ -702,12 +699,12 @@ void ALyudCableway::BuildTower(FLyudMeshKit& K, const LyudTransport::FNetwork& N
 					Holes.Add({ ShaftHalf - 62.f, ShaftHalf + 62.f, Stops[Sp], Stops[Sp] + 222.f });
 				}
 			}
-			const FTransform WF(FRotator(0.f, E * 90.f + 90.f, 0.f), SideOut(E) * ShaftHalf - SideAlong(E) * ShaftHalf);
+			const FTransform WF(FRotator(0.f, E * 90.f + 90.f, 0.f), LyudStationSides::SideOut(E) * ShaftHalf - SideAlong(E) * ShaftHalf);
 			K.Wall(TEXT("glass"), WF, ShaftHalf * 2.f, 3.f, 0.f, Top + 280.f, Holes);
 			// a steel frame round each door hole on the landing's face
 			for (const FLyudMeshKit::FOpening& O : Holes)
 			{
-				const FVector C = SideOut(E) * (ShaftHalf + 3.f);
+				const FVector C = LyudStationSides::SideOut(E) * (ShaftHalf + 3.f);
 				for (const float U : { -65.f, 65.f })
 				{
 					K.BoxIn(TEXT("tx_steel"), I, C + SideAlong(E) * U + FVector(0, 0, O.Z0 + 112.f), FVector(6.f, 6.f, 224.f), false, NAME_None, FRotator(0.f, E * 90.f, 0.f));
@@ -718,7 +715,7 @@ void ALyudCableway::BuildTower(FLyudMeshKit& K, const LyudTransport::FNetwork& N
 		}
 		for (int32 E = 0; E < 4; E++)
 		{
-			K.BoxIn(TEXT("tx_steel"), I, CornerAt(E, ShaftHalf, (Top + 280.f) * 0.5f), FVector(9.f, 9.f, Top + 280.f), false);
+			K.BoxIn(TEXT("tx_steel"), I, LyudStationSides::CornerAt(E, ShaftHalf, (Top + 280.f) * 0.5f), FVector(9.f, 9.f, Top + 280.f), false);
 		}
 		K.BoxIn(TEXT("tx_concrete"), I, FVector(0, 0, Top + 300.f), FVector(ShaftHalf * 2.f + 10.f, ShaftHalf * 2.f + 10.f, 40.f), true);
 		K.BoxIn(TEXT("tx_concrete"), I, FVector(0, 0, -6.f), FVector(ShaftHalf * 2.f - 6.f, ShaftHalf * 2.f - 6.f, 12.f), false, TEXT("tx_steel"));
@@ -742,7 +739,7 @@ void ALyudCableway::BuildTower(FLyudMeshKit& K, const LyudTransport::FNetwork& N
 				Ways.Add({ TowerHalf - 100.f, TowerHalf + 100.f, Stops[Sp], Stops[Sp] + 230.f });
 			}
 		}
-		const FTransform WF(FRotator(0.f, E * 90.f + 90.f, 0.f), SideOut(E) * TowerHalf - SideAlong(E) * TowerHalf);
+		const FTransform WF(FRotator(0.f, E * 90.f + 90.f, 0.f), LyudStationSides::SideOut(E) * TowerHalf - SideAlong(E) * TowerHalf);
 		K.Wall(TEXT("glass"), WF, TowerHalf * 2.f, 4.f, 0.f, WallTop, Ways);
 		// spandrel bands at each stop, broken by the way out; an amber line under each
 		for (int32 Sp = 1; Sp + 1 < Stops.Num(); Sp++)
@@ -753,9 +750,9 @@ void ALyudCableway::BuildTower(FLyudMeshKit& K, const LyudTransport::FNetwork& N
 			{
 				Gap.Add({ TowerHalf - 100.f, TowerHalf + 100.f, Z - 60.f, Z + 1.f });
 			}
-			const FTransform SF(FRotator(0.f, E * 90.f + 90.f, 0.f), SideOut(E) * (TowerHalf + 4.f) - SideAlong(E) * (TowerHalf + 4.f));
+			const FTransform SF(FRotator(0.f, E * 90.f + 90.f, 0.f), LyudStationSides::SideOut(E) * (TowerHalf + 4.f) - SideAlong(E) * (TowerHalf + 4.f));
 			K.Wall(TEXT("tx_enamel"), SF, TowerHalf * 2.f + 8.f, 4.f, Z - 52.f, Z, Gap, false);
-			K.Wall(TEXT("tx_amber"), FTransform(SF.GetRotation(), SF.GetLocation() + SideOut(E) * 2.f), TowerHalf * 2.f + 8.f, 2.f, Z - 62.f, Z - 52.f, Gap, false);
+			K.Wall(TEXT("tx_amber"), FTransform(SF.GetRotation(), SF.GetLocation() + LyudStationSides::SideOut(E) * 2.f), TowerHalf * 2.f + 8.f, 2.f, Z - 62.f, Z - 52.f, Gap, false);
 		}
 		// mullions: at the corners and at the thirds of each side
 		for (const float U : { -TowerHalf * 0.34f, TowerHalf * 0.34f })
@@ -781,11 +778,11 @@ void ALyudCableway::BuildTower(FLyudMeshKit& K, const LyudTransport::FNetwork& N
 			{
 				if (Sp.Y - Sp.X > 2.f)
 				{
-					K.BoxIn(TEXT("tx_enamel"), I, SideOut(E) * (TowerHalf + 4.f) + SideAlong(E) * U + FVector(0, 0, (Sp.X + Sp.Y) * 0.5f), FVector(6.f, 7.f, Sp.Y - Sp.X), false, NAME_None, FRotator(0.f, E * 90.f, 0.f));
+					K.BoxIn(TEXT("tx_enamel"), I, LyudStationSides::SideOut(E) * (TowerHalf + 4.f) + SideAlong(E) * U + FVector(0, 0, (Sp.X + Sp.Y) * 0.5f), FVector(6.f, 7.f, Sp.Y - Sp.X), false, NAME_None, FRotator(0.f, E * 90.f, 0.f));
 				}
 			}
 		}
-		K.BoxIn(TEXT("tx_enamel"), I, CornerAt(E, TowerHalf + 2.f, WallTop * 0.5f), FVector(14.f, 14.f, WallTop), false);
+		K.BoxIn(TEXT("tx_enamel"), I, LyudStationSides::CornerAt(E, TowerHalf + 2.f, WallTop * 0.5f), FVector(14.f, 14.f, WallTop), false);
 	}
 	// round the stair's well at the top (the floor's opening over the core): glass on a steel shoe with a round top
 	// rail, open in the middle of the side the stair's last landing and the lift's door face
@@ -793,7 +790,7 @@ void ALyudCableway::BuildTower(FLyudMeshKit& K, const LyudTransport::FNetwork& N
 		const int32 Exit = Sides.Last() & 3;
 		for (int32 E = 0; E < 4; E++)
 		{
-			const FVector O = SideOut(E), A = SideAlong(E);
+			const FVector O = LyudStationSides::SideOut(E), A = SideAlong(E);
 			TArray<FVector2D> Runs;
 			if (E == Exit)
 			{
@@ -846,7 +843,7 @@ void ALyudCableway::BuildDeck(FLyudMeshKit& K, const LyudTransport::FNetwork& Ne
 	float HoleX0 = 1e9f, HoleX1 = -1e9f;
 	for (int32 E = 0; E < 4; E++)
 	{
-		const FVector P = F.InverseTransformPosition(CornerAt(E, TowerOut, 0.f) + FVector(0, 0, F.GetLocation().Z));
+		const FVector P = F.InverseTransformPosition(LyudStationSides::CornerAt(E, TowerOut, 0.f) + FVector(0, 0, F.GetLocation().Z));
 		Hole.Add(FVector2D(P.X, P.Y));
 		HoleX0 = FMath::Min(HoleX0, P.X);
 		HoleX1 = FMath::Max(HoleX1, P.X);
@@ -1100,7 +1097,7 @@ void ALyudCableway::PlaceVestibule(const LyudTransport::FNetwork& Net, int32 S)
 				{
 					const int32 E = (E0 + I) & 3;
 					// the room's edge on this side, from the core (the tower and the vestibule share their axes)
-					const FVector O = SideOut(E);
+					const FVector O = LyudStationSides::SideOut(E);
 					const float Edge = O.X > 0.5f ? Hi.X - CoreL.X : O.X < -0.5f ? CoreL.X - Lo.X : O.Y > 0.5f ? Hi.Y - CoreL.Y : CoreL.Y - Lo.Y;
 					const float Out = FMath::Min(TowerHalf + 250.f, Edge - 70.f);
 					if (Out < TowerHalf + 60.f)
@@ -1447,7 +1444,7 @@ bool ALyudCableway::View(int32 S, const FString& Name, FTransform& Out) const
 	if (Name == TEXT("lift"))
 	{
 		// on the ground landing by the lift's door, looking at it
-		Out = FTransform(FRotator(0.f, B.Core.Rotator().Yaw + G * 90.f + 180.f, 0.f), B.Core.TransformPosition(SideOut(G) * (Mid + 20.f) + FVector(0, 0, 100.f)));
+		Out = FTransform(FRotator(0.f, B.Core.Rotator().Yaw + G * 90.f + 180.f, 0.f), B.Core.TransformPosition(LyudStationSides::SideOut(G) * (Mid + 20.f) + FVector(0, 0, 100.f)));
 		return true;
 	}
 	if (Name == TEXT("liftin"))
@@ -1458,14 +1455,14 @@ bool ALyudCableway::View(int32 S, const FString& Name, FTransform& Out) const
 	if (Name == TEXT("top"))
 	{
 		const int32 T = B.StopSides.Last();
-		Out = FTransform(FRotator(-4.f, B.Core.Rotator().Yaw + T * 90.f, 0.f), B.Core.TransformPosition(SideOut(T) * Mid + FVector(0, 0, B.Stops.Last() + 100.f)));
+		Out = FTransform(FRotator(-4.f, B.Core.Rotator().Yaw + T * 90.f, 0.f), B.Core.TransformPosition(LyudStationSides::SideOut(T) * Mid + FVector(0, 0, B.Stops.Last() + 100.f)));
 		return true;
 	}
 	if (Name == TEXT("stair"))
 	{
 		// on the first corner landing up, looking up the stair
 		const int32 T = (G + 1) & 3;
-		Out = FTransform(FRotator(18.f, B.Core.Rotator().Yaw + T * 90.f + 90.f, 0.f), B.Core.TransformPosition(CornerAt(G, Mid, 0.f) + FVector(0, 0, 100.f)));
+		Out = FTransform(FRotator(18.f, B.Core.Rotator().Yaw + T * 90.f + 90.f, 0.f), B.Core.TransformPosition(LyudStationSides::CornerAt(G, Mid, 0.f) + FVector(0, 0, 100.f)));
 		return true;
 	}
 	if (Name == TEXT("tower"))
@@ -1516,13 +1513,13 @@ int32 ALyudCableway::Probe(int32 S) const
 	for (int32 K = 0; K < B.Stops.Num(); K++)
 	{
 		const int32 Sd = B.StopSides[K];
-		Down(TEXT("landing"), B.Core.TransformPosition(SideOut(Sd) * Mid + FVector(0, 0, B.Stops[K])), G + B.Stops[K], 8.f);
+		Down(TEXT("landing"), B.Core.TransformPosition(LyudStationSides::SideOut(Sd) * Mid + FVector(0, 0, B.Stops[K])), G + B.Stops[K], 8.f);
 		if (K > 0)
 		{
-			Down(TEXT("way out"), B.Core.TransformPosition(SideOut(Sd) * (TowerOut + 60.f) + FVector(0, 0, B.Stops[K])), G + B.Stops[K], 8.f);
+			Down(TEXT("way out"), B.Core.TransformPosition(LyudStationSides::SideOut(Sd) * (TowerOut + 60.f) + FVector(0, 0, B.Stops[K])), G + B.Stops[K], 8.f);
 		}
 		// three quarters round from this stop's side: on the stair's flight or a corner
-		Down(TEXT("corner"), B.Core.TransformPosition(CornerAt(Sd, Mid, 0.f) + FVector(0, 0, B.Stops[K])), G + B.Stops[K], 8.f);
+		Down(TEXT("corner"), B.Core.TransformPosition(LyudStationSides::CornerAt(Sd, Mid, 0.f) + FVector(0, 0, B.Stops[K])), G + B.Stops[K], 8.f);
 	}
 	// the boarding strips along each edge round the stop mark (where people wait and step in)
 	const LyudTransport::FNetwork* Net = Transport ? Transport->GetNet() : nullptr;
@@ -1545,7 +1542,7 @@ int32 ALyudCableway::Probe(int32 S) const
 	}
 	// the street door's landing outside
 	// (on a kit's podium: its steps go down from the door, up to its 45 cm)
-	Down(TEXT("door landing"), B.Core.TransformPosition(SideOut(B.StopSides[0]) * (TowerOut + 70.f)), G - 25.f, 30.f);
+	Down(TEXT("door landing"), B.Core.TransformPosition(LyudStationSides::SideOut(B.StopSides[0]) * (TowerOut + 70.f)), G - 25.f, 30.f);
 	return Fails;
 }
 
@@ -1767,7 +1764,7 @@ void ALyudStationLift::Setup(ALyudCableway* Way, const TArray<float>& InStops, c
 		for (int32 E = 0; E < 4; E++)
 		{
 			const FRotator R(0.f, E * 90.f, 0.f);
-			const FVector O = SideOut(E);
+			const FVector O = LyudStationSides::SideOut(E);
 			if (!Doors.Contains(E))
 			{
 				K.BoxIn(TEXT("glass"), FTransform::Identity, O * (H - 2.f) + FVector(0, 0, 116.f), FVector(3.f, H * 2.f, 232.f), true, NAME_None, R);
@@ -1784,7 +1781,7 @@ void ALyudStationLift::Setup(ALyudCableway* Way, const TArray<float>& InStops, c
 		}
 		for (int32 E = 0; E < 4; E++)
 		{
-			K.BoxIn(TEXT("tx_steel"), FTransform::Identity, CornerAt(E, H - 4.f, 116.f), FVector(8.f, 8.f, 232.f), false);
+			K.BoxIn(TEXT("tx_steel"), FTransform::Identity, LyudStationSides::CornerAt(E, H - 4.f, 116.f), FVector(8.f, 8.f, 232.f), false);
 		}
 		Way->KitMesh(K, FTransform::Identity, TEXT("SM_LiftCab"), true, Cab);
 	}
@@ -2042,7 +2039,7 @@ void ALyudStationLift::Tick(float DeltaTime)
 			}
 			const float Sg = Lr ? 1.f : -1.f;
 			const float U = Sg * (31.f + Ease * 60.f);
-			Lf->SetRelativeLocationAndRotation(SideOut(E) * (ShaftHalf - 5.f) + SideAlong(E) * U + FVector(0, 0, Stops[I]), FRotator(0.f, E * 90.f, 0.f));
+			Lf->SetRelativeLocationAndRotation(LyudStationSides::SideOut(E) * (ShaftHalf - 5.f) + SideAlong(E) * U + FVector(0, 0, Stops[I]), FRotator(0.f, E * 90.f, 0.f));
 			Lf->SetCollisionEnabled(Ease > 0.8f ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
 		}
 	}

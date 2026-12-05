@@ -20,7 +20,6 @@ def world():
 def tick(dt):
     state["tick"] += 1
     t = state["tick"]
-    w = unreal.GameplayStatics
     if t % 100 == 0:
         unreal.log_warning("PLAYTEST round %d frame %d" % (state["round"], t))
     if t == 30:

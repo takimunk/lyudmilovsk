@@ -1,4 +1,7 @@
 #include "South/LyudLighthouse.h"
+#include "LyudMath.h"
+#include "LyudPlayer.h"
+#include "LyudJson.h"
 
 #include "City/SLyudCityPage.h"
 #include "Dev/LyudDev.h"
@@ -59,17 +62,6 @@ namespace LyudLighthouseLocal
 	constexpr int32 LhLogDays = 7;
 	constexpr int32 LhReadingHours[3] = { 8, 14, 20 };
 
-	float LhDayHour(const FDateTime& T)
-	{
-		return T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f;
-	}
-
-	AHeroCharacter* LhHeroOf(const UWorld* World, APlayerController*& PC)
-	{
-		PC = World ? World->GetFirstPlayerController() : nullptr;
-		return PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
-	}
-
 	/** Of the lighthouse's spots in reach the nearest has the prompt (as the coast's seats do). */
 	uint64 LhGFrame = 0;
 	float LhGBestDist = 0.f;
@@ -99,16 +91,6 @@ namespace LyudLighthouseLocal
 		const FVector Feet = H->GetActorLocation() - FVector(0.0, 0.0, Half);
 		Dist = float(FVector::Dist2D(Feet, Here));
 		return Dist < Reach && FMath::Abs(Feet.Z - Here.Z) < 160.0;
-	}
-
-	FVector LhVec(const TSharedPtr<FJsonObject>& O, const TCHAR* Field)
-	{
-		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
-		if (O.IsValid() && O->TryGetArrayField(Field, A) && A->Num() == 3)
-		{
-			return FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber());
-		}
-		return FVector::ZeroVector;
 	}
 
 	FString LhClock(float Hour)
@@ -176,7 +158,7 @@ namespace LyudLighthouseLocal
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			APlayerController* PC = nullptr;
-			AHeroCharacter* H = LhHeroOf(World, PC);
+			AHeroCharacter* H = LyudPlayer::FirstHero(World, &PC);
 			const ULyudLighthouseSubsystem* S = ULyudLighthouseSubsystem::Get(World);
 			const bool bUp = Args.Num() == 0 || Args[0].ToLower() != TEXT("down");
 			ALyudLighthouseStair* St = S ? S->GetStair(bUp) : nullptr;
@@ -189,7 +171,7 @@ namespace LyudLighthouseLocal
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			APlayerController* PC = nullptr;
-			AHeroCharacter* H = LhHeroOf(World, PC);
+			AHeroCharacter* H = LyudPlayer::FirstHero(World, &PC);
 			const ULyudLighthouseSubsystem* S = ULyudLighthouseSubsystem::Get(World);
 			if (!H || !S)
 			{
@@ -357,7 +339,7 @@ void ALyudLighthouse::SampleSky()
 	{
 		VisibilityM = ForcedVisibilityM;
 	}
-	bLampTime = Forced >= 0 ? Forced == 1 : LH::LampTime(LhDayHour(Now), Sunrise, Sunset, VisibilityM);
+	bLampTime = Forced >= 0 ? Forced == 1 : LH::LampTime(LyudMath::DayHour(Now), Sunrise, Sunset, VisibilityM);
 }
 
 void ALyudLighthouse::ShowParts(bool bShow)
@@ -506,7 +488,7 @@ bool ALyudLighthouseStair::IsOpen() const
 	{
 		return true;
 	}
-	const float H = LhDayHour(UGameCalendar::NowIn(GetWorld()));
+	const float H = LyudMath::DayHour(UGameCalendar::NowIn(GetWorld()));
 	return H >= LhOpenFrom && H < LhOpenTo;
 }
 
@@ -581,7 +563,7 @@ void ALyudLighthouseStair::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	APlayerController* PC = nullptr;
-	AHeroCharacter* H = LhHeroOf(GetWorld(), PC);
+	AHeroCharacter* H = LyudPlayer::FirstHero(GetWorld(), &PC);
 	if (!H || ArriveAt > 0.0)
 	{
 		SetPrompt(nullptr);
@@ -662,7 +644,7 @@ void ALyudLighthouseLog::PageText(int32 DaysBack, FText& Title, FText& Body) con
 	const FDateTime Now = W ? W->WeatherTime() : UGameCalendar::NowIn(World);
 	const FDateTime Today(Now.GetYear(), Now.GetMonth(), Now.GetDay());
 	const FDateTime Day = Today - FTimespan::FromDays(FMath::Max(DaysBack, 0));
-	const float NowH = DaysBack > 0 ? 24.f : LhDayHour(Now);
+	const float NowH = DaysBack > 0 ? 24.f : LyudMath::DayHour(Now);
 	Title = LyudText::Get(FString::Printf(TEXT("lh.log.date.%d"), Day.GetMonth()), { FStringFormatArg(Day.GetDay()) });
 
 	TArray<FString> Lines;
@@ -785,7 +767,7 @@ void ALyudLighthouseLog::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	APlayerController* PC = nullptr;
-	AHeroCharacter* H = LhHeroOf(GetWorld(), PC);
+	AHeroCharacter* H = LyudPlayer::FirstHero(GetWorld(), &PC);
 	if (!H)
 	{
 		SetPrompt(nullptr);
@@ -861,7 +843,7 @@ void ULyudLighthouseSubsystem::Spawn(UWorld& World)
 		UE_LOG(LogTemp, Warning, TEXT("LIGHTHOUSE: no %s (python3 tools/lighthouse/lighthouse.py)"), *Path);
 		return;
 	}
-	const FVector Lamp = LhVec(Root, TEXT("lamp"));
+	const FVector Lamp = LyudJson::Vec3Exact(Root, TEXT("lamp"));
 	Horn = Lamp;
 	bHorn = true;
 	ALyudLighthouse* L = World.SpawnActor<ALyudLighthouse>(ALyudLighthouse::StaticClass(), FTransform(Lamp));
@@ -899,7 +881,7 @@ void ULyudLighthouseSubsystem::Spawn(UWorld& World)
 			{
 				continue;
 			}
-			const FVector At = LhVec(O, TEXT("at"));
+			const FVector At = LyudJson::Vec3Exact(O, TEXT("at"));
 			const FRotator Rot(0.0, O->GetNumberField(TEXT("yaw")), 0.0);
 			ALyudLighthouseStair* S = World.SpawnActorDeferred<ALyudLighthouseStair>(ALyudLighthouseStair::StaticClass(), FTransform(Rot, At),
 				nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
@@ -908,7 +890,7 @@ void ULyudLighthouseSubsystem::Spawn(UWorld& World)
 				continue;
 			}
 			S->bUp = O->GetStringField(TEXT("id")) == TEXT("up");
-			S->To = LhVec(O, TEXT("to"));
+			S->To = LyudJson::Vec3Exact(O, TEXT("to"));
 			S->ToYaw = (float)O->GetNumberField(TEXT("to_yaw"));
 			S->Reach = O->HasField(TEXT("reach")) ? (float)O->GetNumberField(TEXT("reach")) : 120.f;
 			S->FinishSpawning(FTransform(Rot, At));
@@ -918,7 +900,7 @@ void ULyudLighthouseSubsystem::Spawn(UWorld& World)
 	const TSharedPtr<FJsonObject>* LogField = nullptr;
 	if (Root->TryGetObjectField(TEXT("log"), LogField))
 	{
-		const FVector At = LhVec(*LogField, TEXT("at"));
+		const FVector At = LyudJson::Vec3Exact(*LogField, TEXT("at"));
 		const FRotator Rot(0.0, (*LogField)->GetNumberField(TEXT("yaw")), 0.0);
 		Log = World.SpawnActor<ALyudLighthouseLog>(ALyudLighthouseLog::StaticClass(), FTransform(Rot, At));
 	}
@@ -927,7 +909,7 @@ void ULyudLighthouseSubsystem::Spawn(UWorld& World)
 	bool bView = false;
 	if (Root->TryGetObjectField(TEXT("view"), ViewObj))
 	{
-		const FVector At = LhVec(*ViewObj, TEXT("at"));
+		const FVector At = LyudJson::Vec3Exact(*ViewObj, TEXT("at"));
 		const FRotator Rot(0.0, (*ViewObj)->GetNumberField(TEXT("yaw")), 0.0);
 		ALyudSouthSpot* V = World.SpawnActorDeferred<ALyudSouthSpot>(ALyudSouthSpot::StaticClass(), FTransform(Rot, At), nullptr, nullptr,
 			ESpawnActorCollisionHandlingMethod::AlwaysSpawn);

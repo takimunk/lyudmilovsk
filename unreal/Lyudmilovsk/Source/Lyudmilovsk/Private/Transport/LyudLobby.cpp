@@ -5,6 +5,7 @@
 // what moves. docs/transport.md "Lobbies".
 
 #include "Transport/LyudCableway.h"
+#include "LyudJson.h"
 #include "Misc/ScopeExit.h"
 
 #include "Components/PointLightComponent.h"
@@ -27,20 +28,6 @@ using namespace LyudTransportKit;
 
 namespace
 {
-	FVector JsonVec3(const TSharedPtr<FJsonObject>& O, const TCHAR* Key)
-	{
-		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
-		FVector V = FVector::ZeroVector;
-		if (O.IsValid() && O->TryGetArrayField(Key, A))
-		{
-			for (int32 I = 0; I < A->Num() && I < 3; I++)
-			{
-				V[I] = (*A)[I]->AsNumber();
-			}
-		}
-		return V;
-	}
-
 	/** The machine's paint by what it sells. */
 	FLinearColor SkinOf(const FString& Stock)
 	{
@@ -361,7 +348,7 @@ void ALyudCableway::LobbyCentre(int32 S, const TSharedPtr<FJsonObject>& V, const
 	}
 	const TSharedPtr<FJsonObject> Room = V->GetObjectField(TEXT("room"));
 	// the hall's middle is the glazed core: the piece hangs in the ring beside it (lobby_layout.py place_centre: "at")
-	FVector Mid = JsonVec3(Room, TEXT("centre"));
+	FVector Mid = LyudJson::Vec3Upto(Room, TEXT("centre"));
 	const TArray<TSharedPtr<FJsonValue>>* AtArr = nullptr;
 	if ((*Lobby)->TryGetArrayField(TEXT("at"), AtArr) && AtArr->Num() >= 2)
 	{

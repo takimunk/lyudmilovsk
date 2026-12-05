@@ -205,7 +205,7 @@ namespace LyudSailKit
 			return nullptr;
 		}
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Body, TEXT("LifeJacket"), RF_Transient);
-		NoLumen(C);
+		LyudPrimitive::MovingNoLumen(C);
 		C->SetStaticMesh(Vest);
 		C->SetupAttachment(Body->Mesh, Chest);
 		C->LightingChannels.bChannel0 = true;

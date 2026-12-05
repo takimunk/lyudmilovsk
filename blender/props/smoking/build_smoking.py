@@ -133,12 +133,6 @@ def boolean(target, cutter, op="DIFFERENCE"):
     bpy.data.objects.remove(cutter)
 
 
-def cut_z(x):
-    """Height of the lid's cut at depth x (front +D/2 low, back -D/2 high)."""
-    t = (x + D / 2) / D
-    return CUT_BACK + (CUT_FRONT - CUT_BACK) * t
-
-
 def split_by_plane(obj, keep_above, offset):
     """Cuts obj along the slanted lid plane (moved by offset along Z) and keeps the part above or below."""
     bm = bmesh.new()
@@ -491,7 +485,7 @@ def main():
     pack = build_pack(mats)
     cigs = build_cigarettes(mats)
     lighter = build_lighter(mats)
-    # the ten in the pack, as the game puts them (UE: SmokingKit::CigaretteSlot): for the overlap check only
+    # the ten in the pack, as the game puts them (UE: SmokingKit::Slot): for the overlap check only
     probes = []
     for row in range(2):
         for col in range(5):

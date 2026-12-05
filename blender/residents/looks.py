@@ -28,7 +28,6 @@ Both go into town_looks.json under their key (no t_), so the build, check_export
 import argparse
 import hashlib
 import json
-import math
 import os
 import random
 import subprocess

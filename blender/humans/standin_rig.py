@@ -9,7 +9,6 @@ Blender character space: faces -Y, its left is +X, up +Z; metres.
 
     import standin_rig; arm = standin_rig.build()      (in an empty scene)
 """
-import math
 
 import bpy
 import bmesh

@@ -1325,11 +1325,6 @@
   "en": "The tower is empty and so looks taller. The flag on the mast hangs like a folded wing.",
   "ja": "塔は無人で、そのぶん高く見える。マストの旗は畳んだ翼のように垂れている。"
  },
- "city.lgx.closed.deck.1": {
-  "ru": "Снизу виден люк в полу будки: он закрыт, и на нём лежит ключ. Значит, сегодня здесь никого нет.",
-  "en": "From below you see the hatch in the cabin floor: it is shut with a key lying on it. So nobody is here today.",
-  "ja": "下から小屋の床の跳ね上げ戸が見える。閉まっていて、上に鍵が置いてある。つまり今日は誰もいない。"
- },
  "quest.lifeguard_rounds.title": {
   "ru": "Обход двух вышек",
   "en": "A round of two towers",

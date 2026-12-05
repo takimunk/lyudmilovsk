@@ -32,6 +32,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import town_activities as TA  # noqa: E402
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CONTENT = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content")
 FOLK = os.path.join(CONTENT, "PeopleData", "townsfolk.json")
@@ -152,13 +155,10 @@ ROLE = {"ru": ("отдыхающий в санатории", "отдыхающа
         "ja": ("療養所の滞在客", "療養所の滞在客")}
 
 
-def load(path):
-    with open(path, encoding="utf-8") as f:
-        return json.load(f, object_pairs_hook=OD)
+load = TA.load
 
 
-def dump(d):
-    return json.dumps(d, ensure_ascii=False, indent=1) + "\n"
+dump = TA.dump
 
 
 def short(g):
@@ -234,9 +234,7 @@ def inhale_duty(n):
 def inhale_place(things, door, yaw):
     """The inhalation room: in by the sanatorium's door, along the hall and through the wing's door (the building's frame from
     its export and interiors.json, as tools/town/town_activities.py finds it), a slot at each of the guests' chairs."""
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import town_activities
-    frame = town_activities.Frame("P-SANATORIUM", load(town_activities.PLAN), things)
+    frame = TA.Frame("P-SANATORIUM", load(TA.PLAN), things)
     slots = []
     for i, tid in enumerate(INHALE_CHAIRS):
         t = things[tid]

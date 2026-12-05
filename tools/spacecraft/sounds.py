@@ -27,6 +27,9 @@ import wave
 import numpy as np
 from scipy import signal
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from food_sounds import write_pcm16_rounded  # noqa: E402  (the repo's shared WAV writer)
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 RATE = 48000
 GROUP = "spacecraft"
@@ -937,7 +940,6 @@ def chute_open(seed):
 def chute_creak(seed):
     L = Loop(6.0, seed)
     r = L.rng
-    swing = L.lfo(2)                          # two swings (one there and back each 3 s) in the loop
     speed = np.abs(L.lfo(2, math.pi / 2))
     bed = L.noise(lambda f: lp_mag(f, 600, 2) * pink_mag(f) * 20) * (0.25 + 0.15 * speed ** 2 + 0.05 * L.wander(3))
     rustle = L.noise(lambda f: bump(f, 3000, 1.5)) * 0.03 * (1 + L.wander(12, 2))
@@ -1241,14 +1243,9 @@ def write(name, x, seed, params, loop, rate=RATE):
         hf = round(10 * math.log10((np.sum(X[f > rate / 2 * 0.9]) or 1e-30) / np.sum(X)), 1)
         x = signal.resample(x, len(x) * rate // RATE)
     x = x / (np.max(np.abs(x)) or 1.0) * db(PEAK_DB)
-    pcm = np.clip(np.round(x * 32767), -32768, 32767).astype("<i2")
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, name + ".wav")
-    with wave.open(path, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(rate)
-        w.writeframes(pcm.tobytes())
+    pcm = write_pcm16_rounded(path, x, rate)
     with open(path, "rb") as f:
         sha = hashlib.sha256(f.read()).hexdigest()
     m = measure(pcm, loop, rate)

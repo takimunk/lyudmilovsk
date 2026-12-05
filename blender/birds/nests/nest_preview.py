@@ -134,7 +134,6 @@ def pack_eggs(rng, n, L, B, rf):
 
 
 def run(objs, table, out, only=None, mat=None):
-    import json
     pdir = os.path.join(out, "previews")
     os.makedirs(pdir, exist_ok=True)
     cam = setup(480)

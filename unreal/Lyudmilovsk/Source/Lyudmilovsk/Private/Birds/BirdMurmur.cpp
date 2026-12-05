@@ -1,4 +1,5 @@
 #include "BirdMurmur.h"
+#include "../Common/LyudModelMath.h"
 
 #include <algorithm>
 #include <chrono>
@@ -26,7 +27,7 @@ namespace LyudBirds
 		constexpr float Cell = 2.f;
 		constexpr int HBits = 14, HSize = 1 << HBits, HMask = HSize - 1;
 
-		float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
+		using LyudModelMath::F::Clamp;
 		float Hyp3(float A, float B, float C) { return std::sqrt(A * A + B * B + C * C); }
 		float Smooth(float A, float B, float X) { const float T = Clamp((X - A) / (B - A), 0.f, 1.f); return T * T * (3.f - 2.f * T); }
 		uint32_t Hash(int X, int Y, int Z) { return ((uint32_t)X * 73856093u ^ (uint32_t)Y * 19349663u ^ (uint32_t)Z * 83492791u) & HMask; }

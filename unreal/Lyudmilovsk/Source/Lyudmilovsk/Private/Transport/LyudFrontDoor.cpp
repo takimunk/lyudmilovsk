@@ -1,4 +1,5 @@
 #include "Transport/LyudFrontDoor.h"
+#include "LyudStr.h"
 
 #include "CablewaySim.h"
 #include "FrontDoor.h"
@@ -36,8 +37,6 @@ DEFINE_LOG_CATEGORY_STATIC(LogLyudFrontDoor, Log, All);
 
 namespace LyudFrontDoorImpl
 {
-	FString Str(const std::string& S) { return UTF8_TO_TCHAR(S.c_str()); }
-	std::string Std(const FString& S) { return TCHAR_TO_UTF8(*S); }
 
 	constexpr float ReturnEvery = 0.25f;    // s between two looks for a lost thing's owner near him
 	constexpr float ReturnCm = 260.f;       // he hands a thing back within this of its owner
@@ -113,11 +112,11 @@ void ULyudFrontDoor::OnGameSaving_Implementation()
 		return;
 	}
 	Saved.Reset();
-	Saved.Add(TEXT("usual"), FrontDoorImpl::Str(Usual->Save()));
-	Saved.Add(TEXT("card"), FrontDoorImpl::Str(Card->Save()));
+	Saved.Add(TEXT("usual"), LyudStr::Str(Usual->Save()));
+	Saved.Add(TEXT("card"), LyudStr::Str(Card->Save()));
 	if (bOwners)
 	{
-		Saved.Add(TEXT("lost"), FrontDoorImpl::Str(Lost->Save()));
+		Saved.Add(TEXT("lost"), LyudStr::Str(Lost->Save()));
 	}
 	else if (const FString* Old = Saved.Find(TEXT("lost")))
 	{
@@ -133,11 +132,11 @@ void ULyudFrontDoor::OnGameLoaded_Implementation()
 	}
 	if (const FString* S = Saved.Find(TEXT("usual")))
 	{
-		Usual->Load(FrontDoorImpl::Std(*S));
+		Usual->Load(LyudStr::Std(*S));
 	}
 	if (const FString* S = Saved.Find(TEXT("card")))
 	{
-		Card->Load(FrontDoorImpl::Std(*S));
+		Card->Load(LyudStr::Std(*S));
 	}
 	// the lost things name their owners: they wait till the station life is up (EnsureOwners)
 	bSavedPending = true;
@@ -179,7 +178,7 @@ bool ULyudFrontDoor::EnsureOwners()
 		bSavedPending = false;
 		if (const FString* S = Saved.Find(TEXT("lost")))
 		{
-			Lost->Load(FrontDoorImpl::Std(*S));
+			Lost->Load(LyudStr::Std(*S));
 		}
 	}
 	UE_LOG(LogLyudFrontDoor, Display, TEXT("FrontDoor: %d people could lose things at Aton"), (int32)Lost->Owners.size());
@@ -217,7 +216,7 @@ void ULyudFrontDoor::OnBought(FName Id, int32 Count)
 	const ULyudCounterService* Counter = ULyudCounterService::Get(this);
 	if (Counter && !Counter->OpenCounter().IsEmpty() && Usual)
 	{
-		Usual->Add(FrontDoorImpl::Std(Counter->OpenCounter()), FrontDoorImpl::Std(Id.ToString()), FMath::Max(1, Count));
+		Usual->Add(LyudStr::Std(Counter->OpenCounter()), LyudStr::Std(Id.ToString()), FMath::Max(1, Count));
 	}
 }
 
@@ -227,8 +226,8 @@ FName ULyudFrontDoor::UsualAt(const FString& Counter, int32* OutTimes) const
 	{
 		return NAME_None;
 	}
-	const std::string Item = Usual->Of(FrontDoorImpl::Std(Counter), OutTimes);
-	return Item.empty() ? NAME_None : FName(*FrontDoorImpl::Str(Item));
+	const std::string Item = Usual->Of(LyudStr::Std(Counter), OutTimes);
+	return Item.empty() ? NAME_None : FName(*LyudStr::Str(Item));
 }
 
 bool ULyudFrontDoor::BuyUsual(const FString& Counter, FName Item, int32 Price, AActor* ServerBody, int32 ServerPid)
@@ -249,7 +248,7 @@ bool ULyudFrontDoor::BuyUsual(const FString& Counter, FName Item, int32 Price, A
 		return false;
 	}
 	Inv->Add(Item);
-	Usual->Add(FrontDoorImpl::Std(Counter), FrontDoorImpl::Std(Item.ToString()));
+	Usual->Add(LyudStr::Std(Counter), LyudStr::Std(Item.ToString()));
 	ULyudCounterService* Service = ULyudCounterService::Get(this);
 	if (Service)
 	{
@@ -338,7 +337,7 @@ bool ULyudFrontDoor::Punch(int32 St, const FVector& Where)
 	// the collections' set «Все станции» (its HUD note counts, its last stamp pays the badge)
 	if (ULyudCityThings* Things = ULyudCityThings::Get(this))
 	{
-		Things->GiveStamp(FString::Printf(TEXT("stations/%s"), *FrontDoorImpl::Str(Id)));
+		Things->GiveStamp(FString::Printf(TEXT("stations/%s"), *LyudStr::Str(Id)));
 	}
 	Toast(LyudText::Get(TEXT("frontdoor.punch.done"), { FStringFormatArg(Tr->StationName(St).ToString()), FStringFormatArg((int32)Card->Stamps.size()),
 		FStringFormatArg((int32)N->Stations.size()) }));
@@ -371,14 +370,14 @@ bool ULyudFrontDoor::TakeFromShelf(AActor* From, int32 FromPid)
 	}
 	const FName Item(LyudFrontDoor::LostKinds[L.Kind]);
 	Inv->Add(Item);
-	const FString Key = FrontDoorImpl::Str(Lost->Owners[(size_t)L.Owner]);
+	const FString Key = LyudStr::Str(Lost->Owners[(size_t)L.Owner]);
 	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
 	const int32 Pid = Life ? Life->FindPerson(Key) : -1;
 	const FText Name = Life && Pid >= 0 ? Life->GetDisplayName(Pid) : FText::FromString(Key);
 	const float Hour = Lost->OwnerHour[(size_t)L.Owner];
 	Say(From, TEXT("line.frontdoor.shelf_take"), 3, FromPid);
 	Toast(LyudText::Get(TEXT("frontdoor.lost.whose"), { FStringFormatArg(ItemName(Item).ToString()), FStringFormatArg(Name.ToString()),
-		FStringFormatArg(FrontDoorImpl::Str(LyudFrontDoor::Clock(Hour))) }));
+		FStringFormatArg(LyudStr::Str(LyudFrontDoor::Clock(Hour))) }));
 	return true;
 }
 
@@ -399,7 +398,7 @@ void ULyudFrontDoor::TickReturn(AHeroCharacter* Hero)
 			{
 				continue;
 			}
-			const FString Key = FrontDoorImpl::Str(Lost->Owners[(size_t)L.Owner]);
+			const FString Key = LyudStr::Str(Lost->Owners[(size_t)L.Owner]);
 			int32* Cached = PidCache.Find(Key);
 			const int32 Pid = Cached ? *Cached : PidCache.Add(Key, Life->FindPerson(Key));
 			const AActor* Body = Service->BodyOf(Pid);
@@ -571,7 +570,7 @@ void ULyudFrontDoor::Tick(float DeltaTime)
 		const FText Name = Life ? Life->GetDisplayName(OfferPid) : FText::GetEmpty();
 		if (Inv && Inv->Remove(Item))
 		{
-			const FName Gift(*FrontDoorImpl::Str(Lost->GiveBack(OfferIndex)));
+			const FName Gift(*LyudStr::Str(Lost->GiveBack(OfferIndex)));
 			if (!Gift.IsNone())
 			{
 				Inv->Add(Gift);
@@ -603,12 +602,12 @@ FString ULyudFrontDoor::Report() const
 	for (const LyudFrontDoor::FLost& L : Lost->Shelf)
 	{
 		Shelf += FString::Printf(TEXT(" %s(%s, day %d)"), UTF8_TO_TCHAR(LyudFrontDoor::LostKinds[L.Kind]),
-			L.Owner >= 0 && L.Owner < (int32)Lost->Owners.size() ? *FrontDoorImpl::Str(Lost->Owners[(size_t)L.Owner]) : TEXT("?"), L.Day);
+			L.Owner >= 0 && L.Owner < (int32)Lost->Owners.size() ? *LyudStr::Str(Lost->Owners[(size_t)L.Owner]) : TEXT("?"), L.Day);
 	}
 	FString Stamps;
 	for (const std::string& S : Card->Stamps)
 	{
-		Stamps += TEXT(" ") + FrontDoorImpl::Str(S);
+		Stamps += TEXT(" ") + LyudStr::Str(S);
 	}
 	int32 Times = 0;
 	const FName U = UsualAt(TEXT("hall:") + FString::FromInt(FrontStation()), &Times);
@@ -640,7 +639,7 @@ void ULyudFrontDoor::DevStampAll()
 		{
 			if (ULyudCityThings* Things = ULyudCityThings::Get(this))
 			{
-				Things->GiveStamp(FString::Printf(TEXT("stations/%s"), *FrontDoorImpl::Str(N->Stations[(size_t)S].Id)));
+				Things->GiveStamp(FString::Printf(TEXT("stations/%s"), *LyudStr::Str(N->Stations[(size_t)S].Id)));
 			}
 		}
 	}
@@ -666,7 +665,7 @@ void ULyudFrontDoor::DevLost()
 void ULyudFrontDoor::DevUsual()
 {
 	const FString Counter = TEXT("hall:") + FString::FromInt(FrontStation());
-	Usual->Add(FrontDoorImpl::Std(Counter), "coffee", LyudFrontDoor::FUsual::Times);
+	Usual->Add(LyudStr::Std(Counter), "coffee", LyudFrontDoor::FUsual::Times);
 }
 
 namespace
