@@ -52,7 +52,10 @@ the shop's scraps at 9:30, 14:00 and 20:00, bins now and then, the beach; cats c
 at a bowl or the scraps it walks right up, its head's reach off, on the side it comes from, and turns to face it: `EatStand`),
 bask, roam, visit a friend, play, hunt (cats), rest. Pack dogs follow their leader's errand. Paths: A* on an 8 m grid
 (cats prefer yards and the bases of walls, dogs streets and paths), pulled straight, steered round obstacles on the 2 m
-grid, with local avoidance of each other and the player's feet.
+grid, with local avoidance of each other and the player's feet. Nothing stops dead: a flight, a chase or a game runs
+out to its path's end and pulls up past it (18 m/s2 over 3 m/s, then 12 for a cat, 9 for a dog), a call (E) brakes the
+dog as it turns, and the friends', the hero's dog's and the town cats' stops (`Stay`) glide a step or two on along
+the heading.
 
 **Meeting each other.** Packmates greet (nose to nose) and play: a play bow, then they chase each other round, the
 chaser and the chased swapping. Strangers stare; close up the one less sure of itself (bolder, nearer its home) gives
