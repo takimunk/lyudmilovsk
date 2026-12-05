@@ -2675,8 +2675,15 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 			Rot = FRotationMatrix::MakeFromXZ((Fingers[M] * 0.5f + Fwd * 0.7f - Up * 0.45f).GetSafeNormal(), Up).Rotator();
 			break;
 		}
-		Rot = FRotationMatrix::MakeFromXZ((Fwd * 0.85f + Up * 0.5f).GetSafeNormal(), Up).Rotator();
+	{
+		// a rod: from the main hand on through the other one when that hand is on it (the angler's), else up and ahead
+		const FVector Ahead = (Fwd * 0.85f + Up * 0.5f).GetSafeNormal();
+		const FVector ToOther = At[1 - M] - At[M];
+		const float Len = (float)ToOther.Size();
+		const FVector Along = Len > 8.f * S && Len < 45.f * S && FVector::DotProduct(ToOther / Len, Ahead) > 0.6f ? ToOther / Len : Ahead;
+		Rot = FRotationMatrix::MakeFromXZ(Along, Up).Rotator();
 		break;
+	}
 	case EHold::Shaft:
 		// a spade: its handle's top in the main hand, the shaft down through the other hand to the blade
 		Rot = FRotationMatrix::MakeFromXZ((At[1 - M] - At[M]).GetSafeNormal(UE_SMALL_NUMBER, (Fwd * 0.5f - Up * 0.85f).GetSafeNormal()), Fwd).Rotator();
