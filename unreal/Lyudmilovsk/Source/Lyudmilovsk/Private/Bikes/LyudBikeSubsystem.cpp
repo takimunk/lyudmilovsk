@@ -553,6 +553,10 @@ void ULyudBikeSubsystem::PresentPerson(int32 PersonId, ANpcBody* Body, float Del
 // --- ANpcBody on a bike (declared in PeopleLife.h) ---
 void ANpcBody::DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVector& Ground, float Yaw, float Speed, float DeltaTime)
 {
+	if (bCrowdRatePending)
+	{
+		UseCrowdUpdateRate();
+	}
 	ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance());
 	if (!Bike)
 	{

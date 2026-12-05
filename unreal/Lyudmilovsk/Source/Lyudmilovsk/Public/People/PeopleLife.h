@@ -350,12 +350,13 @@ private:
 	/** Free townsfolk bodies by model, to be given to whoever of that look comes near. */
 	TMap<FString, TArray<TObjectPtr<ANpcBody>>> TownPool;
 	/** Every parked body in TownPool, the longest parked first, with the world's real time it was parked at. Only so many
-	 *  are kept (lyud.People.ParkedBodies), and one parked longer than lyud.People.ParkedMinutes goes unless its look
-	 *  is down to its last few (TrimParked): a crowd met once no longer leaves its bodies behind for good. */
+	 *  are kept (lyud.People.SpareBodies after 10 s parked, lyud.People.ParkedBodies at once), and one parked longer than
+	 *  lyud.People.ParkedMinutes goes unless its look is down to its last few (TrimParked): a crowd met once no longer
+	 *  leaves its bodies, their meshes and textures behind for good. */
 	struct FParkedBody { TWeakObjectPtr<ANpcBody> Body; double Since = 0.0; };
 	TArray<FParkedBody> Parked;
 	float ParkedTrimTimer = 0.f;
-	/** Destroys up to two of the longest parked bodies over the cap, else one parked too long beyond its look's reserve.
+	/** Destroys up to two of the longest parked bodies over the caps, else one parked too long beyond its look's reserve.
 	 *  True if it destroyed one (there may be more to do). */
 	bool TrimParked();
 	/** Forgets Parked[Index] and destroys its body if it is still parked; true if it did. */
@@ -517,7 +518,9 @@ public:
 	 *  but its tick was still run every frame for every body kept hidden). */
 	void SetShown(bool bShow);
 	/** Under lyud.Anim.Smooth: the townsfolk's animation update rate (posed every frame within ~20 m, every second frame to
-	 *  ~45 m, every third beyond, the frames between interpolated). Without it, nothing changes. */
+	 *  ~45 m, every third beyond, the frames between interpolated). Without it, nothing changes. On a body already
+	 *  registered the mesh may not have its update rate parameters yet: then Drive / DriveBike try again each frame until
+	 *  it has them. */
 	void UseCrowdUpdateRate();
 	/** Body size against the clips' body (pelvis height / the clips'). */
 	float GetBodyScale() const { return BodyScale; }
@@ -569,6 +572,9 @@ private:
 	float FacingVel = 0.f;
 	float RecentSpeed = 0.f;
 	bool bShownValid = false;
+	/** UseCrowdUpdateRate found no update rate parameters on the mesh yet (turned on after it registered): tried again
+	 *  by Drive and DriveBike until they are there. */
+	bool bCrowdRatePending = false;
 	/** Body size against the body the shared clips are baked on (Guy_a: pelvis height / 93.7 cm). */
 	float BodyScale = 1.f;
 	/** Standing, looking and talking take turns among a few clips (a nod, folded arms) so nobody loops one gesture. */

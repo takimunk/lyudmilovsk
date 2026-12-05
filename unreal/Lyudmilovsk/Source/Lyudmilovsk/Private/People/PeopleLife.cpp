@@ -91,7 +91,11 @@ static TAutoConsoleVariable<int32> CVarPeopleTownBodies(TEXT("lyud.People.TownBo
 // a body handed back by a townsperson waits, hidden, for the next one of its look to come near: enough are kept for the
 // crowd's edge to change hands without spawning, not every body a crowd ever needed
 static TAutoConsoleVariable<int32> CVarPeopleParkedBodies(TEXT("lyud.People.ParkedBodies"), 24,
-	TEXT("At most this many hidden townsfolk bodies are kept for reuse; past it the longest parked (for over half a minute) is destroyed, two every quarter second."), ECVF_Default);
+	TEXT("Hard ceiling of hidden townsfolk bodies kept for reuse; past it the longest parked is destroyed at once, two every quarter second (lyud.People.SpareBodies: how many are kept past 10 s)."), ECVF_Default);
+// the warm spares: past this many parked bodies the longest parked go after a short wait, so a parked body's mesh and
+// textures (TEXTUREGROUP_Character) are freed instead of held by the pool for minutes; ParkedBodies stays the hard ceiling
+static TAutoConsoleVariable<int32> CVarPeopleSpareBodies(TEXT("lyud.People.SpareBodies"), 8,
+	TEXT("Hidden townsfolk bodies kept loaded for reuse; past it the longest parked (for over 10 s) is destroyed, its model and textures freed (lyud.People.ParkedBodies: the hard ceiling)."), ECVF_Default);
 static TAutoConsoleVariable<float> CVarPeopleParkedMinutes(TEXT("lyud.People.ParkedMinutes"), 3.f,
 	TEXT("A hidden townsfolk body unused for this many minutes is destroyed, unless it is one of the last two of its look."), ECVF_Default);
 static TAutoConsoleVariable<float> CVarPeopleTownDraw(TEXT("lyud.People.TownDrawDistance"), 110.f,
@@ -1650,11 +1654,15 @@ void UPeopleLifeSubsystem::ReleaseBody(int32 Id)
 bool UPeopleLifeSubsystem::TrimParked()
 {
 	const double Now = GetWorld()->GetRealTimeSeconds();
-	// over the cap: the longest parked go first, once they have been parked for half a minute (a body handed back a moment
-	// ago is the likeliest to be wanted again)
-	const int32 Cap = FMath::Max(0, CVarPeopleParkedBodies.GetValueOnGameThread());
+	// over the hard ceiling (lyud.People.ParkedBodies): the longest parked go first, however recently; over the spares
+	// (lyud.People.SpareBodies): the longest parked go once parked for 10 s (a body handed back a moment ago is the
+	// likeliest to be wanted again). A destroyed body lets go of its mesh: a look of its own is freed with its textures
+	// (BodyFor gave its prefetch up), a shared look stays held by the prefetch for the next of that look.
+	const int32 Ceiling = FMath::Max(0, CVarPeopleParkedBodies.GetValueOnGameThread());
+	const int32 Spares = FMath::Clamp(CVarPeopleSpareBodies.GetValueOnGameThread(), 0, Ceiling);
 	int32 Gone = 0;
-	while (Parked.Num() > Cap && Gone < 2 && Now - Parked[0].Since >= 30.0)
+	while (Gone < 2 && Parked.Num() > 0
+		&& (Parked.Num() > Ceiling || (Parked.Num() > Spares && Now - Parked[0].Since >= 10.0)))
 	{
 		Gone += DestroyParked(0) ? 1 : 0;
 	}
@@ -2914,6 +2922,7 @@ void ANpcBody::SetShown(bool bShow)
 
 void ANpcBody::UseCrowdUpdateRate()
 {
+	bCrowdRatePending = false;
 	if (!LyudMotion::Smooth())
 	{
 		return;
@@ -2925,6 +2934,12 @@ void ANpcBody::UseCrowdUpdateRate()
 		// (the engine's own thresholds drop to every third from ~8 m: a street of people moving in jerks)
 		Rate->BaseVisibleDistanceFactorThesholds = { 0.05f, 0.022f };
 		Rate->MaxEvalRateForInterpolation = 4;
+	}
+	else
+	{
+		// turned on after the mesh registered (the station hall's, the yard's kids, the cable car's riders, the townsfolk):
+		// the parameters come later, and these distances would never be given them. Drive tries again next frame.
+		bCrowdRatePending = true;
 	}
 }
 
@@ -3114,6 +3129,10 @@ void ANpcBody::PlayVaried(FName InRole, std::initializer_list<FName> Variants, f
 
 void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int32 Transit, float Speed, float SeatHeight, float DeltaTime, bool bSnap)
 {
+	if (bCrowdRatePending)
+	{
+		UseCrowdUpdateRate();
+	}
 	const bool bSmooth = LyudMotion::Smooth();
 	FVector Location = InLocation;
 	// the seat clips stand 30 cm in front of the seat's point (SitDown's first frame, StandUp's last; life_anims.py), which
