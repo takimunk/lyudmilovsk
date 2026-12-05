@@ -75,13 +75,29 @@ namespace LyudDraw
 	 * The engine culls a primitive by the distance from the view to its bounds' centre, against its draw distance x
 	 * r.ViewDistanceScale; an instance at the edge of the bounds is up to the bounds' radius nearer. So the distance is the
 	 * end cull plus the radius / the scale: the component goes exactly when its nearest possible instance does. A
-	 * component without an end cull (0) or without instances is left as it is. Call after the instances are in (the bounds
+	 * component without instances is left as it is; one without an end cull (0) is left as it is unless it was fitted
+	 * before, then its distance is taken off. Call after the instances are in (the bounds
 	 * follow them) and after any SetCullDistances; it moves only the draw distance (no render state is made again), and
 	 * the graphics subsystem fits every tagged component again when the scale changes. Never per frame.
 	 */
 	inline void FitInstanced(UInstancedStaticMeshComponent* C)
 	{
-		if (!C || C->InstanceEndCullDistance <= 0 || C->GetInstanceCount() == 0)
+		if (!C)
+		{
+			return;
+		}
+		if (C->InstanceEndCullDistance <= 0)
+		{
+			// a fitted component whose instances lost their end cull (a forest at lyud.Bench.ForestCullM 0, a level without
+			// one): its old fitted distance would now hide instances that draw at any range, so it gets none
+			if (C->ComponentHasTag(FitTag()) && C->CachedMaxDrawDistance > 0.f)
+			{
+				C->LDMaxDrawDistance = 0.f;
+				C->SetCachedMaxDrawDistance(0.f);
+			}
+			return;
+		}
+		if (C->GetInstanceCount() == 0)
 		{
 			return;
 		}
