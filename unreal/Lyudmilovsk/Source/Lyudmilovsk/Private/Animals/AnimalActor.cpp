@@ -715,6 +715,8 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 		ShownPos = Location;
 		ShownVel = FVector::ZeroVector;
 		ShownYaw = YawDeg;
+		LastYawTarget = YawDeg;
+		bYawCatchUp = false;
 		ShownPitch = PitchDeg;
 		ShownRoll = RollDeg;
 		YawVel = PitchVel = RollVel = 0.f;
@@ -734,7 +736,20 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 	Z = LyudMotion::Damp(Z, (float)Location.Z, ZVel, bFar ? 0.3f : 0.08f, Dt);
 	ShownPos = FVector(Flat.X, Flat.Y, Z);
 	ShownVel = FVector(FlatVel.X, FlatVel.Y, ZVel);
-	ShownYaw = FRotator::NormalizeAxis(LyudMotion::DampAngle(ShownYaw, YawDeg, YawVel, bFar ? 0.3f : 0.05f, Dt));
+	// a jump in its life's yaw while it is (nearly) standing (Arrive laying it down to face out from a wall, a turn set
+	// outright) is turned round in a third of a second, stepping on the spot, instead of the near spring's 0.05 s snap;
+	// its own eased turns (at most 5 rad/s, under 30 degrees a frame even at 10 fps) are followed closely as before
+	if (FMath::Abs(FRotator::NormalizeAxis(YawDeg - LastYawTarget)) > 40.f && Speed < 60.f)
+	{
+		bYawCatchUp = true;
+	}
+	LastYawTarget = YawDeg;
+	if (bYawCatchUp && (FMath::Abs(FRotator::NormalizeAxis(YawDeg - ShownYaw)) < 2.f || Speed >= 60.f))
+	{
+		bYawCatchUp = false;
+	}
+	const float YawTime = bFar ? 0.3f : (bYawCatchUp ? 0.3f : 0.05f);
+	ShownYaw = FRotator::NormalizeAxis(LyudMotion::DampAngle(ShownYaw, YawDeg, YawVel, YawTime, Dt));
 	ShownPitch = LyudMotion::Damp(ShownPitch, PitchDeg, PitchVel, 0.22f, Dt);
 	ShownRoll = LyudMotion::Damp(ShownRoll, RollDeg, RollVel, 0.22f, Dt);
 	// the gait's speed: the ground covered, plus a turn on the spot as the steps of the legs round the middle (a cat

@@ -89,6 +89,10 @@ private:
 	bool bPlaced = false;
 	FVector ShownPos = FVector::ZeroVector, ShownVel = FVector::ZeroVector;
 	float ShownYaw = 0.f, ShownPitch = 0.f, ShownRoll = 0.f, YawVel = 0.f, PitchVel = 0.f, RollVel = 0.f;
+	/** The yaw its life last asked for, and whether the body is easing round after a jump in it (its life turned it at once
+	 *  standing: laid down facing out from the wall it lies by) instead of following its own eased turns closely. */
+	float LastYawTarget = 0.f;
+	bool bYawCatchUp = false;
 	EAnimalActivity Act = EAnimalActivity::Stand;
 	/** The pounce clip has played out (Tick turned it to grooming): its life still saying Pounce does not start it again. */
 	bool bPounceDone = false;
