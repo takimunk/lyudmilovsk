@@ -329,7 +329,7 @@ def build(d, level):
     gfx = [l[l.index("GFXTEST") + 8:] for l in lines if "GFXTEST" in l]
     readback = [l for l in lines if re.match(r"r\.(Streaming\.PoolSize|ScreenPercentage)\s*=", l)]
     r = {
-        "level": int(level), "spot": probe.get("spot"), "setup": probe.get("setup"), "settle_s": probe.get("settle_s"),
+        "level": int(level), "start_at": probe.get("start_at"), "spot": probe.get("spot"), "setup": probe.get("setup"), "settle_s": probe.get("settle_s"),
         "pawn": probe.get("pawn"), "probe_frame_ms": probe.get("frame_ms"), "cvars": probe.get("cvars"),
         "streaming_pool_size_mb": (probe.get("cvars") or {}).get("r.Streaming.PoolSize"),
         "gfx": gfx[0] if gfx else None, "cvar_readback": readback or None,

@@ -523,7 +523,9 @@ it only while it wants less than the level's and gives it back to the scalabilit
   before any game code (`FEngineLoop::PreInit`, `UGameEngine::Init`) and every `-game` run saves its levels back there
   when it exits (`UGameEngine::PreExit`), so without this an offscreen test would render at the level of the last run
   of the checkout that changed it, windowed or a test's own `scalability 1`. `-ExecCmds` run at the first tick, after
-  this, so a test's own levels still apply. Not the page's stored levels either (they share the checkout's
+  this, so a test's own levels still apply. `-LyudLevel=<0..4>` on such a run's command line starts it at that level
+  at every group instead, applied already at engine init like a player's levels, so no frame is drawn at Epic
+  (`tools/bench_mem.sh` passes it, docs/benchmark.md). Not the page's stored levels either (they share the checkout's
   `GameUserSettings.ini` with Play);
   `r.ScreenPercentage=75` of `DefaultEngine.ini`, their own `t.MaxFPS` and vsync. `lyud.Gfx.*` commands still change
   the run's levels, and `GameUserSettings.ini` is not written.
