@@ -1,4 +1,5 @@
 #include "People/LyudBodyAnim.h"
+#include "People/LyudBodyBones.h"
 #include "BodyGestures.h"
 #include "LyudMotion.h"
 
@@ -230,6 +231,55 @@ const TArray<FName>& FaceCurveNames()
 {
 	static const TArray<FName> Names = { BlinkL, BlinkR, JawOpen, MouthFunnel, MouthSmile, BrowUp };
 	return Names;
+}
+
+// --- the game thread's bones ------------------------------------------------------------------------------
+
+FName FLyudBodyBones::Name(EBone B)
+{
+	static const FName Names[Num] = { TEXT("head"), TEXT("foot_l"), TEXT("foot_r"), TEXT("hand_l"), TEXT("hand_r"), TEXT("middle_01_l"),
+		TEXT("middle_01_r"), TEXT("thumb_01_l"), TEXT("thumb_01_r"), TEXT("pinky_01_l"), TEXT("pinky_01_r") };
+	return Names[B];
+}
+
+void FLyudBodyBones::Refresh(const USkeletalMeshComponent* Mesh)
+{
+	const USkeletalMesh* Asset = Mesh ? Mesh->GetSkeletalMeshAsset() : nullptr;
+	if (bFound && For.Get() == Asset)
+	{
+		return;
+	}
+	bFound = Asset != nullptr;
+	For = Asset;
+	SocketMask = 0;
+	for (int32 B = 0; B < Num; B++)
+	{
+		Index[B] = Asset ? Mesh->GetBoneIndex(Name((EBone)B)) : INDEX_NONE;
+		if (Asset && Asset->FindSocket(Name((EBone)B)))
+		{
+			SocketMask |= 1u << B;
+		}
+	}
+}
+
+FVector FLyudBodyBones::Bone(const USkeletalMeshComponent* Mesh, EBone B)
+{
+	Refresh(Mesh);
+	return Index[B] == INDEX_NONE ? FVector::ZeroVector : Mesh->GetBoneTransform(Index[B]).GetLocation();
+}
+
+FVector FLyudBodyBones::Socket(const USkeletalMeshComponent* Mesh, EBone B)
+{
+	Refresh(Mesh);
+	if (!Mesh)
+	{
+		return FVector::ZeroVector;
+	}
+	if (SocketMask & (1u << B))
+	{
+		return Mesh->GetSocketLocation(Name(B));
+	}
+	return Index[B] == INDEX_NONE ? Mesh->GetComponentLocation() : Mesh->GetBoneTransform(Index[B]).GetLocation();
 }
 
 // --- the worker side ------------------------------------------------------------------------------------
@@ -908,8 +958,9 @@ void ULyudBodyAnimInstance::UpdateGamepad(USkeletalMeshComponent* Mesh)
 	if (bShow)
 	{
 		// between the palms, its length from the right hand to the left, the sticks up toward the face
-		const FVector L = Mesh->GetSocketLocation(TEXT("hand_l")), R = Mesh->GetSocketLocation(TEXT("hand_r"));
-		const FVector Ml = Mesh->GetSocketLocation(TEXT("middle_01_l")), Mr = Mesh->GetSocketLocation(TEXT("middle_01_r"));
+		using B = FLyudBodyBones;
+		const FVector L = Bones.Socket(Mesh, B::HandL), R = Bones.Socket(Mesh, B::HandR);
+		const FVector Ml = Bones.Socket(Mesh, B::MiddleL), Mr = Bones.Socket(Mesh, B::MiddleR);
 		const FVector Mid = (L + R + Ml + Mr) * 0.25f;
 		const FVector Across = (L - R).GetSafeNormal();
 		const FVector Fwd = ((Ml + Mr) * 0.5f - (L + R) * 0.5f).GetSafeNormal();
@@ -997,12 +1048,11 @@ void ULyudBodyAnimInstance::UpdateBody(USkeletalMeshComponent* Mesh, float Dt)
 				Q.AddIgnoredActor(Player);
 			}
 		}
-		static const FName Feet[2] = { TEXT("foot_l"), TEXT("foot_r") };
 		for (int32 S = 0; S < 2; S++)
 		{
 			if (bTrace)
 			{
-				const FVector F = Mesh->GetSocketLocation(Feet[S]);
+				const FVector F = Bones.Socket(Mesh, S == 0 ? FLyudBodyBones::FootL : FLyudBodyBones::FootR);
 				FHitResult Hit;
 				float Off = 0.f;
 				FVector N = FVector::UpVector;
@@ -1169,8 +1219,8 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 	// where the attention goes: the candidate (the player) for 2-6 s at a time, 3-8 s elsewhere, while they are in
 	// front within 70 deg; otherwise an idle look about every 3-8 s
 	const FTransform C = Mesh->GetComponentTransform();
-	// (the bone's name made once: from text it was hashed and looked up in the name table for every body every frame)
-	const FVector HeadAt = Mesh->GetSocketLocation(BodyBoneName(BB_Head));
+	// (the bone's index found once per mesh: by name it was a socket search and a lookup in the mesh's bones for every body every frame)
+	const FVector HeadAt = Bones.Socket(Mesh, FLyudBodyBones::Head);
 	FVector2D Want = FVector2D::ZeroVector;
 	float HeadShare = 0.55f;
 	bool bTarget = false;

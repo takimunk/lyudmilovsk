@@ -10,6 +10,8 @@ terrace segment for frame and GPU times). Driven by environment variables that b
   LYUD_MEMPROBE_BENCH    1: after the capture run "lyud.Bench <level>" (the command line carries -LyudBenchSegments
                          and -LyudBenchOut), which writes its JSON and quits; 0: quit after the capture
   LYUD_MEMPROBE_SETUP    console commands (';'-separated) run after the preset, before the wait: a variant to measure
+  LYUD_MEMPROBE_START    how the process started, recorded in the JSON: "level" (-LyudLevel=<level> on the command line,
+                         at the level from engine init on) or "default" (at the default levels, Epic, until the preset)
 
 Log lines: "MEMPROBE ..." (steps), "MEMPROBE capture begin" / "MEMPROBE capture end" around the dumps, so that
 tools/mem_report.py can cut the rhi.DumpMemory / rhi.DumpResourceMemory output out of the log.
@@ -26,6 +28,7 @@ SETTLE = float(os.environ.get("LYUD_MEMPROBE_SETTLE", "60"))
 FRAMES = float(os.environ.get("LYUD_MEMPROBE_FRAMES", "10"))
 OUT = os.environ.get("LYUD_MEMPROBE_OUT", "")
 BENCH = os.environ.get("LYUD_MEMPROBE_BENCH", "1") == "1"
+START_AT = os.environ.get("LYUD_MEMPROBE_START", "default")
 SETUP = [c.strip() for c in os.environ.get("LYUD_MEMPROBE_SETUP", "").split(";") if c.strip()]
 
 START = 3.0  # seconds after the pawn appears: the level, the teleport
@@ -68,7 +71,7 @@ def capture(w):
         cv[n] = unreal.SystemLibrary.get_console_variable_float_value(n)
     f = state["frames"]
     data = {
-        "level": LEVEL, "spot": SPOT, "setup": ";".join(SETUP), "settle_s": SETTLE, "capture_epoch": time.time(),
+        "level": LEVEL, "start_at": START_AT, "spot": SPOT, "setup": ";".join(SETUP), "settle_s": SETTLE, "capture_epoch": time.time(),
         "pawn": [loc.x, loc.y, loc.z] if loc else None,
         "frame_ms": {"frames": len(f), "median": pct(f, 50), "p95": pct(f, 95), "p99": pct(f, 99),
                      "mean": sum(f) / len(f) if f else 0.0, "max": max(f) if f else 0.0},
@@ -100,7 +103,7 @@ def tick(dt):
     t = state["t"]
     if state["phase"] == 0 and t > START:
         state["phase"] = 1
-        unreal.log_warning("MEMPROBE level %d, spot '%s', settle %.0f s" % (LEVEL, SPOT, SETTLE))
+        unreal.log_warning("MEMPROBE level %d (started at %s), spot '%s', settle %.0f s" % (LEVEL, START_AT, SPOT, SETTLE))
         run(w, "lyud.Gfx.Preset %d" % LEVEL)
         run(w, "r.VSync 0")
         run(w, "t.MaxFPS 0")

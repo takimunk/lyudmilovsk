@@ -95,6 +95,19 @@ weak-hardware work can be checked: per level one offscreen `-game` run (exclusiv
 segment for frame and GPU times (`BENCH=0`: quit instead). Meanwhile the script samples the process every `SAMPLE=5` s
 from outside: `footprint` (or `vmmap --summary`) and `ps` RSS on macOS, `VmRSS` / `VmHWM` on Linux.
 
+Each run starts at the level it measures (`START_AT=level`, the default since 2026-12-05): the command line carries
+`-LyudLevel=<n>`, which `LyudGraphics.cpp` applies to every scalability group at engine init
+(`FCoreDelegates::OnPostEngineInit`, `ApplyBeforeFirstFrame`), before the first map and the first frame, and which the
+offscreen reset at the first world (`StartUnwatched`) keeps instead of the default levels. Without it an offscreen run
+starts at Epic (docs/graphics.md, "What runs where") and switches after the first frames, so a Low figure carried what
+Epic had allocated: ~80 MB of Lumen view-state targets UE 5.8 never frees and, on a Mac, ~1.7 GB of Metal heap slack.
+`START_AT=default` keeps that old way (to compare with results from before, or to see what a mid-game drop holds);
+`L<n>.probe.json` and `L<n>.json` record it as `start_at` (absent in older runs: they started at the defaults).
+A switch of the game's own rather than `-dpcvars=sg.*`: how those interact with the engine's start-up levels and the
+offscreen reset is not checked (the reset reads the device profile's own sg.* values), and `-ExecCmds` runs at the
+first tick, after the first frames. Not yet run on a Mac: the first run should show the log line
+`Graphics: -LyudLevel=0 applied before the first map` and a lower Low figure than the table's first row (started at Epic).
+
 Results: `bench/results/<machine>/mem/<date>_<commit>[_<label>]/`: `L<n>.json` (everything parsed), `summary.md` (one
 row per level: settled and peak footprint, textures in memory, the pool's cvar, Lumen / VSM / distance-field / Nanite
 GPU resources by name, frame ms standing and on the terrace, GPU ms), the raw `L<n>.memreport.gz`, `L<n>.samples.csv`,

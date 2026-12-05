@@ -1326,8 +1326,11 @@ void AForestFloor::CommitKind(int32 Index)
 	}
 	const ULyudWinterSubsystem* Winter = ULyudWinterSubsystem::Get(this);
 	const bool bSnow = Winter && Winter->IsReady() && Winter->GetNow().LevelCm > 0.5f;
-	TArray<FTransform> Xfs;
-	TArray<float> Custom;
+	// members, so a commit allocates nothing once the biggest kind has been sent (thousands of transforms, every relayout)
+	TArray<FTransform>& Xfs = CommitXfs;
+	TArray<float>& Custom = CommitCustom;
+	Xfs.Reset();
+	Custom.Reset();
 	const float Reach2 = FMath::Square(K.Cull + Margin);
 	if (K.Type == EKindType::Falling)
 	{
@@ -1373,6 +1376,14 @@ void AForestFloor::CommitKind(int32 Index)
 				Custom.Add(It.Custom1);
 			}
 		}
+	}
+	if (Xfs.IsEmpty() && C->GetInstanceCount() == 0)
+	{
+		// nothing before and nothing now (the falling leaves out of autumn, a kind with none round here, all of it under the
+		// snow): ClearInstances would resend the empty component's render state at every relayout
+		K.Instances = 0;
+		K.CommittedAt = Centre;
+		return;
 	}
 	C->ClearInstances();
 	if (!Xfs.IsEmpty())
@@ -1683,6 +1694,8 @@ void AForestFloor::ResetLayout()
 	for (UHierarchicalInstancedStaticMeshComponent* C : Comps) C->DestroyComponent();
 	Comps.Reset();
 	KeepAlive.Reset();
+	CommitXfs.Empty();
+	CommitCustom.Empty();
 	Centre = FVector(1e12);
 	LitterCentre = FVector2D(1e12, 1e12);
 	LitterRow = -1;

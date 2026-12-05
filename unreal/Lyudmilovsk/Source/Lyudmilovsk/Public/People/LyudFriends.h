@@ -176,6 +176,8 @@ private:
 	bool bSavedPending = false;
 
 	float StepClock = 0.f;
+	/** Each host's home quest as a name (none: no quest, or one an earlier host has), made once for StepQuests. */
+	TArray<FName> HostQuests;
 	float NearClock = 0.f;
 	float OfferClock = 0.f;
 	float BenchClock = 0.f;

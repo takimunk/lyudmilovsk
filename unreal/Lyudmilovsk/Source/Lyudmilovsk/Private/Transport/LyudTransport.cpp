@@ -897,6 +897,8 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				}
 				ANpcBody::ReleaseModel(this, Model);      // the body holds it now
 				Body->Tags.Add(TEXT("StationLife"));
+				// seated in a cabin seen mostly from the ground below or the next pylon: posed every frame only within ~20 m
+				Body->UseCrowdUpdateRate();
 				Slot = Body;
 				PresentPerson(Pid, true);
 				Body->Drive(T.GetLocation(), T.Rotator().Yaw, EPersonPose::Sit, 0, 0.f, 44.f, 0.f, true);
@@ -1001,6 +1003,7 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 			Announce(RidingCabin, ViewWhat, -1);
 		}
 	}
+	WarmNextAnnouncement();
 	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
 	for (int32 I = 0; I < Cabins.Num() && I < SimNum(Net->Cabins); I++)
 	{
@@ -1010,9 +1013,19 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		{
 			continue;
 		}
-		if (C.State == LT::ECabinState::Depot)
+		if (CabinParked.Num() != Cabins.Num()) CabinParked.Init(-1, Cabins.Num());
+		if (C.State != LT::ECabinState::Depot)
+		{
+			CabinParked[I] = -1;
+		}
+		if (C.State == LT::ECabinState::Depot && CabinParked[I] == C.DepotSlot)
+		{
+			// standing in its depot slot since it was put there: nothing to move (all night, every parked cabin)
+		}
+		else if (C.State == LT::ECabinState::Depot)
 		{
 			// parked in a row on the depot's storage rail
+			CabinParked[I] = C.DepotSlot;
 			const LT::FLine& Ln = Net->Lines[C.Line];
 			const FLyudBuiltStation* B = Cableway && Cableway->Built.IsValidIndex(Ln.Depot) ? &Cableway->Built[Ln.Depot] : nullptr;
 			const int32 K = B ? B->DeckLines.Find(C.Line) : INDEX_NONE;
@@ -1266,6 +1279,12 @@ void ULyudTransportSubsystem::HandleEvents()
 				if (Next >= 0)
 				{
 					Announce(E.Cabin, FName(*FString::Printf(TEXT("next_%s"), *Key(Net->Stations[Next].Id))), Next);
+					// Announce let go of that line once playing; another warmed for a stop it didn't leave for is let go too
+					if (WarmedNext >= 0 && WarmedNext != Next && SimValid(Net->Stations, WarmedNext))
+					{
+						LyudText::CoolVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *Key(Net->Stations[WarmedNext].Id)));
+					}
+					WarmedNext = -1;
 					if (SimValid(Net->Stations, E.Station))
 					{
 						ViewWhat = FName(*FString::Printf(TEXT("view_%s_%s"), *Key(Net->Stations[E.Station].Id), *Key(Net->Stations[Next].Id)));
@@ -1300,6 +1319,53 @@ void ULyudTransportSubsystem::HandleEvents()
 		{
 			Net->ReleaseRider(E.Rider);
 		}
+	}
+}
+
+void ULyudTransportSubsystem::WarmNextAnnouncement()
+{
+	// "Next: <station>" is said the moment the player's cabin departs: LoadVoice read it synchronously right then, a
+	// hitch as the cabin pulled out. While it stands, the stop it will leave for (the nearest target ahead other than
+	// the one it stands at, what NextStation answers once it has left) is loaded in the background; a stop that changes
+	// (a rider got in for a nearer one) lets go of the old one.
+	int32 Want = -1;
+	if (RidingCabin >= 0 && SimValid(Net->Cabins, RidingCabin) && Net->Cabins[RidingCabin].State != LT::ECabinState::Moving)
+	{
+		const LT::FCabin& C = Net->Cabins[RidingCabin];
+		const LT::FLine& L = Net->Lines[C.Line];
+		int32 Best = -1;
+		float BestD = 1e30f;
+		for (const int T : C.Targets)
+		{
+			if (T == C.AtStop)
+			{
+				continue;
+			}
+			const float D = L.Ahead(C.S, L.Stops[T].S);
+			if (D < BestD)
+			{
+				BestD = D;
+				Best = T;
+			}
+		}
+		if (Best < 0 && C.bToDepot)
+		{
+			Best = L.DepotStop;
+		}
+		Want = Best >= 0 ? L.Stops[Best].Station : -1;
+	}
+	if (Want == WarmedNext || (Want < 0 && RidingCabin >= 0))
+	{
+		return;     // the same stop, or moving (its line was said at the departure) / nowhere to go aboard
+	}
+	if (WarmedNext >= 0 && SimValid(Net->Stations, WarmedNext))
+	{
+		LyudText::CoolVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *Key(Net->Stations[WarmedNext].Id)));
+	}
+	WarmedNext = Want;
+	if (Want >= 0 && SimValid(Net->Stations, Want))
+	{
+		LyudText::WarmVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *Key(Net->Stations[Want].Id)));
 	}
 }
 

@@ -488,7 +488,9 @@ void ALyudBike::RiderPose(const USkeletalMeshComponent* Mesh, const FLyudBikeRid
 
 	// the hands on the bar's tops either side of the stem (as the bars are turned now): palms on top, fingers round the front
 	const FTransform SteerW = SteerPart->GetComponentTransform();
-	const FVector SteerPivot = G.Pivot(TEXT("SM_Bike_Steer"));
+	// (the part's name made once: RiderPose is asked for every rider every frame)
+	static const FName SteerName(TEXT("SM_Bike_Steer"));
+	const FVector SteerPivot = G.Pivot(SteerName);
 	const FVector BarAxis = M.InverseTransformVectorNoScale(SteerW.TransformVectorNoScale(FVector::YAxisVector)).GetSafeNormal();
 	const FVector BarFwd = M.InverseTransformVectorNoScale(SteerW.TransformVectorNoScale(FVector::XAxisVector)).GetSafeNormal();
 	for (int32 Side = 0; Side < 2; ++Side)

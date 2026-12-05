@@ -32,6 +32,13 @@ public:
 	AProceduralPlant();
 	virtual ~AProceduralPlant() override;
 
+	/**
+	 * The frame's re-shaping budget every live plant shares (lyud.Plants.ShapeBudgetMs): whether any is left this frame, and
+	 * spending some. A forest swapping a baked tree for a live plant builds it in the frame, and spends from it too.
+	 */
+	static bool ShapeBudgetLeft();
+	static void SpendShapeBudget(double Ms);
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Plant", meta = (GetOptions = "GetSpeciesNames"))
 	FName Species = TEXT("PyramidalPoplar");
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Plant") int32 Seed = 1;
@@ -188,6 +195,10 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Plant") TObjectPtr<UStaticMeshComponent> SummaryTrunk;
 	UPROPERTY(VisibleAnywhere, Category = "Plant") TObjectPtr<UStaticMeshComponent> SummaryCrown;
 	UPROPERTY(VisibleAnywhere, Category = "Plant") TObjectPtr<UCapsuleComponent> TrunkCollision;
+	/** The radius and half height last given to TrunkCollision (SetTrunkCapsule): below 0 before the first. */
+	FVector2f TrunkCapsuleShown = FVector2f(-1.f, -1.f);
+	/** Sizes TrunkCollision and stands it on the ground, only when the size has changed. */
+	void SetTrunkCapsule(float Radius, float HalfHeight);
 
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> CrownEllipsoid;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> CrownCone;

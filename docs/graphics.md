@@ -523,7 +523,9 @@ it only while it wants less than the level's and gives it back to the scalabilit
   before any game code (`FEngineLoop::PreInit`, `UGameEngine::Init`) and every `-game` run saves its levels back there
   when it exits (`UGameEngine::PreExit`), so without this an offscreen test would render at the level of the last run
   of the checkout that changed it, windowed or a test's own `scalability 1`. `-ExecCmds` run at the first tick, after
-  this, so a test's own levels still apply. Not the page's stored levels either (they share the checkout's
+  this, so a test's own levels still apply. `-LyudLevel=<0..4>` on such a run's command line starts it at that level
+  at every group instead, applied already at engine init like a player's levels, so no frame is drawn at Epic
+  (`tools/bench_mem.sh` passes it, docs/benchmark.md). Not the page's stored levels either (they share the checkout's
   `GameUserSettings.ini` with Play);
   `r.ScreenPercentage=75` of `DefaultEngine.ini`, their own `t.MaxFPS` and vsync. `lyud.Gfx.*` commands still change
   the run's levels, and `GameUserSettings.ini` is not written.
@@ -628,6 +630,15 @@ the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`
   motion blur, brightness and FOV set, clamped and put back, with `GFXTEST check` lines.
 - `tools/bench_mem.sh [levels]`: memory (footprint, texture pool, Lumen / VSM / distance-field resources) and frame
   times per level at one spot. See [benchmark.md](benchmark.md), "Memory per level".
+- `unreal/scripts/check_low_firstframe.sh [worktree] [--from-epic]` (on the Mac, in a real 1280x720 window for ~30 s):
+  that a Low stored by the page applies before the first frame (`ApplyBeforeFirstFrame` at `OnPostEngineInit`). It
+  backs up `Saved/Config/MacEditor/GameUserSettings.ini`, writes `[Lyudmilovsk.Graphics] Levels=0,...` with
+  `Auto=False` and `[ScalabilityGroups] sg.*=0` (`--from-epic`: `sg.*=3`, so the engine starts at Epic and the log must
+  say "the player's levels applied before the first map"), runs the game through the queue and the watchdog without
+  `-RenderOffscreen`/`-unattended` (an offscreen run is not `Interactive()` and skips the stored levels), and after 20 s
+  (`WAIT=`) logs `r.DumpRenderTargetPoolMemory` and `lyud.Gfx` (`unreal/scripts/low_firstframe_probe.py`) and quits.
+  PASS: applied (or already matched) and no `Lumen.` target in the pool; prints the pool's total. The ini is put back
+  in any case.
 
 ## Open (2026-12-05)
 

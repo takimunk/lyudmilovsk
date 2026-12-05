@@ -10,6 +10,9 @@
 #      SPOT (console command placing the hero, default "Dev.TpMap 0 30 -90": the bench route's terrace; any Dev.Tp <id>
 #      of Content/Dev/teleports works), BENCH (1: the terrace segment after the capture, 0: quit), SAMPLE (s, 5),
 #      SETUP (console commands, ';'-separated, run after the level is set and before the wait),
+#      START_AT (level: the process starts at the measured level, -LyudLevel=<n> applies it at engine init before the
+#      first frame, so a Low run holds nothing Epic allocated; default: the old way, it starts at the default levels
+#      (Epic) and switches after the first frames, keeping Epic's never-freed Lumen targets and heap slack; default level),
 #      RES, MAP, LABEL, EXTRA, UE_ROOT as bench.sh, MEM_TIMEOUT (s per level, default 900).
 # Output: bench/results/<machine>/mem/<date>_<commit>[_<label>]/ with L<n>.json (tools/mem_report.py --build),
 #      L<n>.memreport.gz, L<n>.samples.csv (epoch, s, RSS, footprint, peak: footprint's peak on macOS, VmHWM on
@@ -39,6 +42,8 @@ if [ "$1" = "--parse-footprint" ]; then fp_parse; exit 0; fi
 LEVELS="${1:-0,3}"
 SETTLE="${SETTLE:-60}"; FRAMES="${FRAMES:-10}"; SAMPLE="${SAMPLE:-5}"; BENCH="${BENCH:-1}"
 SPOT="${SPOT:-Dev.TpMap 0 30 -90}"
+START_AT="${START_AT:-level}"
+case "$START_AT" in level|default) ;; *) echo "bench_mem: START_AT is level or default, not '$START_AT'"; exit 2 ;; esac
 RES="${RES:-1920x1080}"
 MAP="${MAP:-/Game/Scene01/Lvl_Scene01}"
 UE="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.8}"
@@ -97,7 +102,7 @@ restore() { rm -f "$GUS"; if [ -f "$GUS.bench-backup" ]; then mv "$GUS.bench-bac
 trap 'restore' EXIT
 trap 'exit 130' INT TERM HUP
 
-echo "bench_mem: levels $LEVELS, spot '$SPOT', settle ${SETTLE}s, $RES, commit $COMMIT -> $DIR"
+echo "bench_mem: levels $LEVELS, start at $START_AT, spot '$SPOT', settle ${SETTLE}s, $RES, commit $COMMIT -> $DIR"
 for L in $(echo "$LEVELS" | tr ',' ' '); do
     TAG="lyudmem-$STAMP-L$L"
     LOG="$SAVED/Logs/benchmem_${STAMP}_L$L.log"
@@ -106,12 +111,14 @@ for L in $(echo "$LEVELS" | tr ',' ' '); do
     : > "$MARK"
     echo "epoch,t_s,rss_mb,footprint_mb,peak_mb" > "$CSV"
     echo "bench_mem: level $L"
+    # START_AT=level: the run is at the level from engine init on (LyudGraphics.cpp, StartLevelSwitch)
+    STARTARG=""; if [ "$START_AT" = level ]; then STARTARG="-LyudLevel=$L"; fi
     set -f  # ue_quiet_args.sh prints -ini:...[Section]... arguments: no globbing of the brackets
     LYUD_MEMPROBE_LEVEL="$L" LYUD_MEMPROBE_SPOT="$SPOT" LYUD_MEMPROBE_SETTLE="$SETTLE" LYUD_MEMPROBE_FRAMES="$FRAMES" \
-    LYUD_MEMPROBE_OUT="$DIR/L$L.probe.json" LYUD_MEMPROBE_BENCH="$BENCH" LYUD_MEMPROBE_SETUP="$SETUP" \
+    LYUD_MEMPROBE_OUT="$DIR/L$L.probe.json" LYUD_MEMPROBE_BENCH="$BENCH" LYUD_MEMPROBE_SETUP="$SETUP" LYUD_MEMPROBE_START="$START_AT" \
     "$ROOT/tools/ue_watchdog.sh" "$LOG" "${MEM_TIMEOUT:-900}" \
         "$BIN" "$PROJ" "$MAP" -game -RenderOffscreen -windowed -ResX="${RES%x*}" -ResY="${RES#*x}" \
-        $("$ROOT/tools/ue_quiet_args.sh") -dpcvars=lyud.MainMenuOnStart=0,r.SetRes=${RES}w -ueexclusive -LyudMemProbe="$TAG" \
+        $("$ROOT/tools/ue_quiet_args.sh") -dpcvars=lyud.MainMenuOnStart=0,r.SetRes=${RES}w -ueexclusive -LyudMemProbe="$TAG" $STARTARG \
         -LyudBenchSegments=terrace -LyudBenchPresets="$L" -LyudBenchOut="$DIR/L$L.bench.json" -LyudBenchLabel="$COMMIT mem L$L${LABEL:+ $LABEL}" \
         "-ExecCmds=py $ROOT/unreal/scripts/mem_probe.py" $EXTRA -abslog="$LOG" > "$LOG.stdout" 2>&1 &
     WPID=$!

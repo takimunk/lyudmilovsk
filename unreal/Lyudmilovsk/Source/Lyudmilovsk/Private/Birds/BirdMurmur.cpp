@@ -29,7 +29,46 @@ namespace LyudBirds
 		float Clamp(float V, float A, float B) { return V < A ? A : (V > B ? B : V); }
 		float Hyp3(float A, float B, float C) { return std::sqrt(A * A + B * B + C * C); }
 		float Smooth(float A, float B, float X) { const float T = Clamp((X - A) / (B - A), 0.f, 1.f); return T * T * (3.f - 2.f * T); }
-		uint32_t Hash(int X, int Y, int Z) { return ((uint32_t)X * 73856093u ^ (uint32_t)Y * 19349663u ^ (uint32_t)Z * 83492791u) & HMask; }
+		constexpr uint32_t HX = 73856093u, HY = 19349663u, HZ = 83492791u;
+		uint32_t Hash(int X, int Y, int Z) { return ((uint32_t)X * HX ^ (uint32_t)Y * HY ^ (uint32_t)Z * HZ) & HMask; }
+
+		/** The cells of the neighbour search's shells round a bird's cell, ring R = 0..MaxShell, in the order the nested
+		 *  DX, DY, DZ loops met them (the shell's faces whole, its inside only at DZ = -R and R), each offset already
+		 *  multiplied by its hash factor: (C + D) * F = C * F + D * F in unsigned arithmetic, so the bucket of a cell is
+		 *  the same as Hash gives. One flat run per ring instead of three loops whose ends the CPU kept mispredicting. */
+		constexpr int MaxShell = 8;
+		struct FShellCell { uint32_t X, Y, Z; };
+		struct FShells
+		{
+			std::vector<FShellCell> Cells;
+			int Begin[MaxShell + 2] = {};
+			FShells()
+			{
+				for (int R = 0; R <= MaxShell; R++)
+				{
+					Begin[R] = (int)Cells.size();
+					for (int DX = -R; DX <= R; DX++)
+					{
+						for (int DY = -R; DY <= R; DY++)
+						{
+							const bool bShell = DX == -R || DX == R || DY == -R || DY == R;
+							const int Step = bShell ? 1 : std::max(1, 2 * R);
+							for (int DZ = -R; DZ <= R; DZ += Step)
+							{
+								Cells.push_back({ (uint32_t)DX * HX, (uint32_t)DY * HY, (uint32_t)DZ * HZ });
+							}
+						}
+					}
+				}
+				Begin[MaxShell + 1] = (int)Cells.size();
+			}
+		};
+		constexpr int MaxRing = (2 * MaxShell + 1) * (2 * MaxShell + 1) * (2 * MaxShell + 1) - (2 * MaxShell - 1) * (2 * MaxShell - 1) * (2 * MaxShell - 1);
+		const FShells& Shells()
+		{
+			static const FShells S;
+			return S;
+		}
 		float HashRnd(uint32_t A, uint32_t B)
 		{
 			uint32_t Hh = A * 0x9E3779B1u ^ (B + 0x7F4A7C15u) * 0x85EBCA77u;
@@ -350,72 +389,79 @@ namespace LyudBirds
 		const float Fx = B.Vel.X / Sp, Fy = B.Vel.Y / Sp, Fz = B.Vel.Z / Sp;
 		const int Cx = (int)std::floor(X / Cell), Cy = (int)std::floor(Y / Cell), Cz = (int)std::floor(Z / Cell);
 		const float Edge = std::min({ X - Cx * Cell, (Cx + 1) * Cell - X, Y - Cy * Cell, (Cy + 1) * Cell - Y, Z - Cz * Cell, (Cz + 1) * Cell - Z });
-		const int MaxR = std::min(8, (int)std::ceil(MaxRange / Cell));
+		const int MaxR = std::min(MaxShell, (int)std::ceil(MaxRange / Cell));
+		const FShells& Sh = Shells();
+		const uint32_t CHX = (uint32_t)Cx * HX, CHY = (uint32_t)Cy * HY, CHZ = (uint32_t)Cz * HZ;
 		const float Range2 = MaxRange * MaxRange;
 		const uint32_t Q = ++Query;
+		// the list keeps the sorted slots of its birds; who they are and whether each is in front of the blind angle (a
+		// square root and a division) is worked out once at the end for those that stayed in, not for every bird that
+		// was listed on the way and pushed out again by nearer ones
+		int NSlot[64];
+		Kn = std::min(Kn, 64);
+		int Run[MaxRing];
 		int N = 0;
 		for (int R = 0; R <= MaxR; R++)
 		{
-			for (int DX = -R; DX <= R; DX++)
+			// First the ring's buckets that have birds and that this search has not read yet, in the order its cells come,
+			// without a branch per cell (half the cells are empty, at random, and the CPU guessed each one wrong half the
+			// time); then those buckets, in that order. Nothing below changes what goes in the run, so the buckets are
+			// read just as they were cell by cell.
+			// A bucket this search has read already (another cell hashed into it) is passed over: each of its birds then
+			// is either listed, or was turned away for being out of range or no nearer than the k-th, and that k-th
+			// distance only shrinks, or was listed and pushed out by nearer ones, which again leaves the k-th no farther
+			// than it. So no bird could be listed twice, and no duplicate check is needed.
+			int NRun = 0;
 			{
-				for (int DY = -R; DY <= R; DY++)
+				const FShellCell* const CEnd = Sh.Cells.data() + Sh.Begin[R + 1];
+				for (const FShellCell* Ce = Sh.Cells.data() + Sh.Begin[R]; Ce != CEnd; Ce++)
 				{
-					const bool bShell = DX == -R || DX == R || DY == -R || DY == R;
-					const int Step = bShell ? 1 : std::max(1, 2 * R);
-					for (int DZ = -R; DZ <= R; DZ += Step)
+					const uint32_t Hh = ((CHX + Ce->X) ^ (CHY + Ce->Y) ^ (CHZ + Ce->Z)) & HMask;
+					const int S0 = Span[Hh].S;
+					const int bNew = (int)(S0 != Span[Hh].E) & (int)(Seen[S0] != Q);    // (an empty bucket has S0 = 0, a real slot)
+					Run[NRun] = (int)Hh;
+					NRun += bNew;
+					Seen[S0] = bNew ? Q : Seen[S0];
+				}
+			}
+			for (int RI = 0; RI < NRun; RI++)
+			{
+				const int S0 = Span[Run[RI]].S, S1 = Span[Run[RI]].E;
+				// Skip the bucket when even the nearest corner of its birds' box is out of range or no nearer than the
+				// k-th neighbour found so far. Float subtraction, squaring and adding are monotonic, so every bird
+				// in the box has a distance at least this large and would be turned away below anyway: the list
+				// (and its order, ties included) comes out exactly as without the skip. The box is of the birds
+				// themselves, not of the cell, so birds of other cells hashed into this bucket are covered too.
+				{
+					const float* Lo = &Box[S0 * 6];
+					const float* Hi = Lo + 3;
+					// (the gap past the low side, or the negative gap past the high side; at most one is not zero)
+					const float GX = std::max(Lo[0] - X, 0.f) + std::min(Hi[0] - X, 0.f);
+					const float GY = std::max(Lo[1] - Y, 0.f) + std::min(Hi[1] - Y, 0.f);
+					const float GZ = std::max(Lo[2] - Z, 0.f) + std::min(Hi[2] - Z, 0.f);
+					const float G2 = GX * GX + GY * GY + GZ * GZ;
+					if (G2 > Range2 || (N == Kn && G2 >= ND2[Kn - 1]))
 					{
-						const uint32_t Hh = Hash(Cx + DX, Cy + DY, Cz + DZ);
-						const int S0 = Span[Hh].S, S1 = Span[Hh].E;
-						// A bucket this search has read already (another cell hashed into it) is passed over: each of its
-						// birds then is either listed, or was turned away for being out of range or no nearer than the
-						// k-th, and that k-th distance only shrinks, or was listed and pushed out by nearer ones, which
-						// again leaves the k-th no farther than it. So no bird could be listed twice, and no duplicate
-						// check is needed.
-						if (S0 == S1 || Seen[S0] == Q)
-						{
-							continue;
-						}
-						Seen[S0] = Q;
-						// Skip the bucket when even the nearest corner of its birds' box is out of range or no nearer than the
-						// k-th neighbour found so far. Float subtraction, squaring and adding are monotonic, so every bird
-						// in the box has a distance at least this large and would be turned away below anyway: the list
-						// (and its order, ties included) comes out exactly as without the skip. The box is of the birds
-						// themselves, not of the cell, so birds of other cells hashed into this bucket are covered too.
-						{
-							const float* Lo = &Box[S0 * 6];
-							const float* Hi = Lo + 3;
-							// (the gap past the low side, or the negative gap past the high side; at most one is not zero)
-							const float GX = std::max(Lo[0] - X, 0.f) + std::min(Hi[0] - X, 0.f);
-							const float GY = std::max(Lo[1] - Y, 0.f) + std::min(Hi[1] - Y, 0.f);
-							const float GZ = std::max(Lo[2] - Z, 0.f) + std::min(Hi[2] - Z, 0.f);
-							const float G2 = GX * GX + GY * GY + GZ * GZ;
-							if (G2 > Range2 || (N == Kn && G2 >= ND2[Kn - 1]))
-							{
-								continue;
-							}
-						}
-						for (int S = S0; S < S1; S++)
-						{
-							const float DDX = SX[S] - X, DDY = SY[S] - Y, DDZ = SZ[S] - Z;
-							const float D2 = DDX * DDX + DDY * DDY + DDZ * DDZ;
-							if (D2 > Range2 || D2 < 1e-8f || (N == Kn && D2 >= ND2[Kn - 1]))
-							{
-								continue;
-							}
-							const int J = Sorted[S];
-							int Pq = N < Kn ? N++ : Kn - 1;
-							while (Pq > 0 && ND2[Pq - 1] > D2)
-							{
-								ND2[Pq] = ND2[Pq - 1];
-								NIdx[Pq] = NIdx[Pq - 1];
-								NVis[Pq] = NVis[Pq - 1];
-								Pq--;
-							}
-							ND2[Pq] = D2;
-							NIdx[Pq] = J;
-							NVis[Pq] = (DDX * Fx + DDY * Fy + DDZ * Fz) / std::sqrt(D2) >= CosBlind ? 1 : 0;
-						}
+						continue;
 					}
+				}
+				for (int S = S0; S < S1; S++)
+				{
+					const float DDX = SX[S] - X, DDY = SY[S] - Y, DDZ = SZ[S] - Z;
+					const float D2 = DDX * DDX + DDY * DDY + DDZ * DDZ;
+					if (D2 > Range2 || D2 < 1e-8f || (N == Kn && D2 >= ND2[Kn - 1]))
+					{
+						continue;
+					}
+					int Pq = N < Kn ? N++ : Kn - 1;
+					while (Pq > 0 && ND2[Pq - 1] > D2)
+					{
+						ND2[Pq] = ND2[Pq - 1];
+						NSlot[Pq] = NSlot[Pq - 1];
+						Pq--;
+					}
+					ND2[Pq] = D2;
+					NSlot[Pq] = S;
 				}
 			}
 			const float Reach = R * Cell + Edge;
@@ -423,6 +469,13 @@ namespace LyudBirds
 			{
 				break;
 			}
+		}
+		for (int Q2 = 0; Q2 < N; Q2++)
+		{
+			const int S = NSlot[Q2];
+			const float DDX = SX[S] - X, DDY = SY[S] - Y, DDZ = SZ[S] - Z;
+			NIdx[Q2] = Sorted[S];
+			NVis[Q2] = (DDX * Fx + DDY * Fy + DDZ * Fz) / std::sqrt(ND2[Q2]) >= CosBlind ? 1 : 0;
 		}
 		return N;
 	}

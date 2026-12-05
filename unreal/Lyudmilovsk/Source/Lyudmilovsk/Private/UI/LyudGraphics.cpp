@@ -847,26 +847,70 @@ namespace LyudGraphics::Local
 	 * of the checkout at Medium, windowed or a test's `scalability 1`, the next offscreen test would render at Medium.
 	 * (-ExecCmds run at the first tick, after this: a test's own levels still apply.)
 	 */
-	void StartUnwatched()
+	/**
+	 * -LyudLevel=N (0 Low .. 4 Cinematic) on the command line of a run nobody watches: it starts at that level at every
+	 * group instead of the default levels, already at engine init (ApplyBeforeFirstFrame), so not a frame is drawn at Epic
+	 * (tools/bench_mem.sh: a Low measurement without Epic's Lumen targets and heap slack). -1 without it. Not for a player's
+	 * window, whose levels are the stored ones.
+	 */
+	int32 StartLevelSwitch()
 	{
-		int32 Epic[NumGroups];
-		for (int32& L : Epic)
-		{
-			L = 3;
-		}
-		int32 Want[NumGroups];
-		DeviceProfileLevels(Want, Epic);
+		static const int32 Level = [] {
+			int32 V = -1;
+			return FParse::Value(FCommandLine::Get(), TEXT("LyudLevel="), V) ? FMath::Clamp(V, 0, NumLevels - 1) : -1;
+		}();
+		return Level;
+	}
+
+	/** The engine's levels to Want's, true when they differed. */
+	bool SetEngineLevels(const int32 (&Want)[NumGroups])
+	{
 		int32 Now[NumGroups];
 		EngineLevels(Now);
-		if (FMemory::Memcmp(Want, Now, sizeof(Want)) != 0)
+		if (FMemory::Memcmp(Want, Now, sizeof(Want)) == 0)
 		{
-			Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
-			for (int32 I = 0; I < NumGroups; ++I)
+			return false;
+		}
+		Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
+		for (int32 I = 0; I < NumGroups; ++I)
+		{
+			LevelRef(Q, static_cast<EGroup>(I)) = Want[I];
+		}
+		Scalability::SetQualityLevels(Q);
+		return true;
+	}
+
+	/** Where a run nobody watches starts: -LyudLevel's level, else the device profile's levels (Epic where it sets none). */
+	void UnwatchedStartLevels(int32 (&Want)[NumGroups])
+	{
+		const int32 Switch = StartLevelSwitch();
+		int32 Base[NumGroups];
+		for (int32& L : Base)
+		{
+			L = Switch >= 0 ? Switch : 3;
+		}
+		if (Switch >= 0)
+		{
+			FMemory::Memcpy(Want, Base, sizeof(Want));
+			return;
+		}
+		DeviceProfileLevels(Want, Base);
+	}
+
+	void StartUnwatched()
+	{
+		int32 Want[NumGroups];
+		UnwatchedStartLevels(Want);
+		if (SetEngineLevels(Want))
+		{
+			if (StartLevelSwitch() >= 0)
 			{
-				LevelRef(Q, static_cast<EGroup>(I)) = Want[I];
+				UE_LOG(LogTemp, Log, TEXT("Graphics: a run nobody watches starts at -LyudLevel=%d, not GameUserSettings.ini's"), StartLevelSwitch());
 			}
-			Scalability::SetQualityLevels(Q);
-			UE_LOG(LogTemp, Log, TEXT("Graphics: a run nobody watches starts at the default levels, not GameUserSettings.ini's"));
+			else
+			{
+				UE_LOG(LogTemp, Log, TEXT("Graphics: a run nobody watches starts at the default levels, not GameUserSettings.ini's"));
+			}
 		}
 		// the engine's frame limit from that file came at the scalability's priority (UEngine::SetMaxFPS keeps the last
 		// priority, the scalability's over the constructor's); one from the console or the command line stays
@@ -1037,8 +1081,23 @@ namespace LyudGraphics
 	 */
 	void ApplyBeforeFirstFrame()
 	{
-		if (GIsEditor || bApplied || !GEngine || !FApp::CanEverRender() || IsRunningDedicatedServer() || !Interactive())
+		if (GIsEditor || bApplied || !GEngine || !FApp::CanEverRender() || IsRunningDedicatedServer())
 		{
+			return;
+		}
+		if (!Interactive())
+		{
+			// a run nobody watches goes to its start levels at the first world (StartUnwatched); with -LyudLevel already
+			// now, so its first frame is not drawn at the engine's (Epic without GameUserSettings.ini)
+			if (StartLevelSwitch() >= 0)
+			{
+				int32 Want[NumGroups];
+				UnwatchedStartLevels(Want);
+				if (SetEngineLevels(Want))
+				{
+					UE_LOG(LogTemp, Log, TEXT("Graphics: -LyudLevel=%d applied before the first map"), StartLevelSwitch());
+				}
+			}
 			return;
 		}
 		ResolvePlayerLevels();

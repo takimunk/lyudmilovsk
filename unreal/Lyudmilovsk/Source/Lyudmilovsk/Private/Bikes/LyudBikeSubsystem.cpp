@@ -574,12 +574,14 @@ void ANpcBody::DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVect
 		Anim->SetGesture(FLyudGesturePose());
 	}
 	PlaceMannerProp(false);
+	// the clips' names made once: from text each was hashed and looked up in the name table per rider every frame
+	static const FName SitIdleClip(TEXT("SitIdle")), StandIdleClip(TEXT("StandIdle")), WalkClip(TEXT("Walk"));
 	const bool bOnIt = Ride.Act == ELyudBikeAct::Ride || Ride.Act == ELyudBikeAct::Mount || Ride.Act == ELyudBikeAct::Dismount;
 	if (bOnIt)
 	{
 		// the body hangs on the bike's ground frame (it leans with it); the targets put it on the saddle
 		SetActorTransform(FTransform(FRotator(0.f, -90.f, 0.f)) * Bike->GroundFrame());
-		Play(Ride.Act == ELyudBikeAct::Ride ? FName(TEXT("SitIdle")) : FName(TEXT("StandIdle")), true);
+		Play(Ride.Act == ELyudBikeAct::Ride ? SitIdleClip : StandIdleClip, true);
 	}
 	else
 	{
@@ -589,14 +591,14 @@ void ANpcBody::DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVect
 			// the walk clip's name is looked at once per body (ANpcBody::SharedWalk), not made into a string every frame
 			if (SharedWalk < 0)
 			{
-				if (const UAnimSequence* W = Clip(TEXT("Walk"))) SharedWalk = W->GetName().StartsWith(TEXT("A_Human")) ? 1 : 0;
+				if (const UAnimSequence* W = Clip(WalkClip)) SharedWalk = W->GetName().StartsWith(TEXT("A_Human")) ? 1 : 0;
 			}
 			const bool bShared = SharedWalk == 1;
-			Play(TEXT("Walk"), true, FMath::Clamp(Speed / (bShared ? 93.f * BodyScale : 75.f), 0.3f, 2.5f));
+			Play(WalkClip, true, FMath::Clamp(Speed / (bShared ? 93.f * BodyScale : 75.f), 0.3f, 2.5f));
 		}
 		else
 		{
-			Play(TEXT("StandIdle"), true);
+			Play(StandIdleClip, true);
 		}
 	}
 	if (Anim)

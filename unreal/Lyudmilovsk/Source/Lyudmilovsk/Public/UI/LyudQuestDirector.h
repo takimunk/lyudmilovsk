@@ -60,6 +60,8 @@ private:
 	struct FPickup
 	{
 		FName Id;
+		/** pickup.<id>: the quests' flag once it is taken (made at load). */
+		FName Flag;
 		FName Item;
 		FName Quest;
 		TArray<FName> Stages;
@@ -137,6 +139,8 @@ private:
 	TArray<FSpeech> Speeches;
 	/** Birds on the hero's feeders at the last look (bird life ids): a visit is told once, when a bird comes down. */
 	TSet<int32> OnTrays;
+	/** The next look's birds, filled in place and swapped with OnTrays (no new set each second by a feeder). */
+	TSet<int32> TraysScratch;
 	bool bStarted = false;
 	bool bPrompt = false;
 	/** The pickup the prompt is written for (not rewritten every frame). */
@@ -144,5 +148,9 @@ private:
 	/** E is the talk's while the hero faces somebody or is talking. */
 	TWeakObjectPtr<class ANpcTalkDirector> TalkDirector;
 	float SlowTimer = 0.f;
+	/** The listeners' lines are warmed (the hero is a bird), in this language: done again only when that changes or a line
+	 *  was said. */
+	bool bListenersWarm = false;
+	FString ListenersWarmLanguage;
 	FDelegateHandle CallHandle;
 };
