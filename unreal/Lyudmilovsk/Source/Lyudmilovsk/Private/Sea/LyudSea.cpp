@@ -186,6 +186,7 @@ void ALyudSea::ApplyQuality(int32 Quality)
 		return;
 	}
 	AppliedQuality = Quality;
+	ForgetSample();
 	const FQuality& Q = Qualities[Quality];
 	Segments = Q.Segments;
 	MinStepCm = Q.MinStepCm;
@@ -316,6 +317,7 @@ void ALyudSea::EnsureMaterial()
 
 void ALyudSea::UpdateWaves(bool bForce)
 {
+	ForgetSample();
 	FVector Wind(0.0, 6.0, 0.0);
 	if (const ULyudWindSubsystem* W = ULyudWindSubsystem::Get(this))
 	{
@@ -387,6 +389,7 @@ void ALyudSea::WriteDriftPhases()
 	};
 	Shift(Field->Geo, BasePhaseGeo);
 	Shift(Field->Detail, BasePhaseDetail);
+	ForgetSample();
 }
 
 void ALyudSea::ResetSurfaceDrift()
@@ -398,6 +401,7 @@ void ALyudSea::ResetSurfaceDrift()
 	}
 	bDrifted = false;
 	DriftX = DriftY = 0.0;
+	ForgetSample();
 	for (int32 I = 0; I < FMath::Min<int32>(int32(Field->Geo.size()), BasePhaseGeo.Num()); I++)
 	{
 		Field->Geo[I].Phase = BasePhaseGeo[I];
@@ -796,6 +800,7 @@ void ALyudSea::SetCalmFootprint(const FVector2D& CentreCm, float YawDeg, float H
 void ALyudSea::PushCalm()
 {
 	// how much of this sea may stay inside the patch; the material and SampleSurface read the same eight numbers
+	ForgetSample();
 	Calm->Inner = LyudWeather::FCalmFootprint::InnerFor(Field->Hs, CalmKeepM);
 	if (SeaMID)
 	{
@@ -887,8 +892,12 @@ double ALyudSea::WaveClock() const
 
 FLyudSeaSample ALyudSea::SampleSurface(const FVector& Location) const
 {
-	FLyudSeaSample S;
 	const float SeaZ = SeaLevel();
+	if (SampleMemoFrame == GFrameCounter && SampleMemoAt == Location && SampleMemoSeaZ == SeaZ)
+	{
+		return SampleMemo;
+	}
+	FLyudSeaSample S;
 	const double X = Location.X * 0.01, Y = Location.Y * 0.01;
 	const float D = WaterDepthAtM(X, Y);
 	S.Depth = D * 100.f;
@@ -902,6 +911,10 @@ FLyudSeaSample ALyudSea::SampleSurface(const FVector& Location) const
 		S.Velocity = FVector(W.Velocity[0], W.Velocity[1], W.Velocity[2]) * 100.f;
 	}
 	S.Immersion = S.SurfaceZ - Location.Z;
+	SampleMemo = S;
+	SampleMemoAt = Location;
+	SampleMemoSeaZ = SeaZ;
+	SampleMemoFrame = GFrameCounter;
 	return S;
 }
 
@@ -1147,6 +1160,8 @@ void ALyudSea::Tick(float DeltaSeconds)
 		WriteDriftPhases();
 		UploadWaveTable();
 	}
+	// the clock, the tide, the depth map and the waves have stepped: a sample taken earlier this frame is stale
+	ForgetSample();
 	EnsureMaterial();
 
 	if (GetWorld() && GetWorld()->IsGameWorld())

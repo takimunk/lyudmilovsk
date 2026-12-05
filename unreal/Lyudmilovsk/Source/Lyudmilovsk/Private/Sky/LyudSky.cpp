@@ -327,8 +327,7 @@ void ALyudSky::UpdateSky()
 		SunLight->SetLightSourceAngle(Angle);
 	}
 	const FDateTime Utc = ShownTime() - FTimespan::FromHours(UtcOffsetHours);
-	SunPos = LyudEphemeris::Sun(Utc, LatitudeDeg, LongitudeDeg);
-	MoonPos = LyudEphemeris::Moon(Utc, LatitudeDeg, LongitudeDeg, &MoonPhaseEphemeris);
+	UpdateEphemeris(Utc);
 	if (bSpaceView && SpaceObserver)
 	{
 		// seen from another world: its own sky (the planet takes the moon's place, its light stays off)
@@ -471,6 +470,63 @@ void ALyudSky::UpdateSky()
 	MoonLight->SetForwardShadingPriority(bSunShadows ? 0 : 1);
 	// (space view: moon light off, SpaceSkyLight and no god rays are already in the values above)
 	UpdateSkyMaterial();
+}
+
+void ALyudSky::UpdateEphemeris(const FDateTime& Utc)
+{
+	// ten game seconds: the ephemeris (a couple of hundred sines) six times a game minute instead of every frame
+	constexpr double EphemerisStepSeconds = 10.0;
+	auto Key = [this](int32 I, const FDateTime& When)
+	{
+		EphemSun[I] = LyudEphemeris::Sun(When, LatitudeDeg, LongitudeDeg);
+		EphemMoon[I] = LyudEphemeris::Moon(When, LatitudeDeg, LongitudeDeg, &EphemPhase[I]);
+	};
+	const bool bSamePlace = bEphemKeys && EphemLat == LatitudeDeg && EphemLon == LongitudeDeg;
+	double Since = (Utc - EphemUtc0).GetTotalSeconds();
+	if (bSamePlace && bEphemKey1 && Since > EphemerisStepSeconds && Since <= 2.0 * EphemerisStepSeconds)
+	{
+		// the clock ran on into the next step: the later key becomes the earlier one, one new key
+		EphemSun[0] = EphemSun[1];
+		EphemMoon[0] = EphemMoon[1];
+		EphemPhase[0] = EphemPhase[1];
+		EphemUtc0 += FTimespan::FromSeconds(EphemerisStepSeconds);
+		Key(1, EphemUtc0 + FTimespan::FromSeconds(EphemerisStepSeconds));
+		Since -= EphemerisStepSeconds;
+	}
+	else if (!bSamePlace || Since < 0.0 || Since > EphemerisStepSeconds)
+	{
+		// a first look, a jump of the clock (either way, or a fast clock running past a step a frame) or another place:
+		// the sky right now, and the later key only once the clock stays inside the step (a fast clock pays one
+		// ephemeris a frame, as before, not two)
+		EphemUtc0 = Utc;
+		EphemLat = LatitudeDeg;
+		EphemLon = LongitudeDeg;
+		bEphemKeys = true;
+		bEphemKey1 = false;
+		Key(0, Utc);
+		SunPos = EphemSun[0];
+		MoonPos = EphemMoon[0];
+		MoonPhaseEphemeris = EphemPhase[0];
+		return;
+	}
+	if (!bEphemKey1)
+	{
+		bEphemKey1 = true;
+		Key(1, EphemUtc0 + FTimespan::FromSeconds(EphemerisStepSeconds));
+	}
+	const double T = FMath::Clamp(Since / EphemerisStepSeconds, 0.0, 1.0);
+	auto Lerp = [T](const FSkyPosition& A, const FSkyPosition& B)
+	{
+		FSkyPosition P;
+		P.AltitudeDeg = FMath::Lerp(A.AltitudeDeg, B.AltitudeDeg, T);
+		// the azimuth the short way round (it wraps at north), back into 0..360
+		const double Az = A.AzimuthDeg + FMath::UnwindDegrees(B.AzimuthDeg - A.AzimuthDeg) * T;
+		P.AzimuthDeg = Az - FMath::FloorToDouble(Az / 360.0) * 360.0;
+		return P;
+	};
+	SunPos = Lerp(EphemSun[0], EphemSun[1]);
+	MoonPos = Lerp(EphemMoon[0], EphemMoon[1]);
+	MoonPhaseEphemeris = FMath::Lerp(EphemPhase[0], EphemPhase[1], T);
 }
 
 void ALyudSky::SetSpaceView(bool bOn)

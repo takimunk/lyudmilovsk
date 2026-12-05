@@ -270,6 +270,14 @@ private:
 	float CalmKeepM = 0.15f;
 	bool bCalmSent = false;
 	void PushCalm();
+	/** The last SampleSurface of this frame (the camera's spot is asked by the sea, the seabed and the swim each frame;
+	 *  a sample is six passes over up to 48 wave trains). Valid for the same frame, place and water level; the
+	 *  field's changes (the tick's steps, PushCalm, ApplyQuality, UpdateWaves) let it go. */
+	mutable FLyudSeaSample SampleMemo;
+	mutable FVector SampleMemoAt = FVector::ZeroVector;
+	mutable float SampleMemoSeaZ = 0.f;
+	mutable uint64 SampleMemoFrame = 0;
+	void ForgetSample() { SampleMemoFrame = 0; }
 	float HsCapM = 0.f;
 	float HsCapWind = -1.f;
 

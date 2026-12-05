@@ -107,6 +107,17 @@ struct FBirdAnimProxy : public FAnimInstanceProxy
 	/** Where the folded wings and the lowered legs come from (Idle) and the tucked legs (Glide), sampled at 0. */
 	UAnimSequence* FoldSeq = nullptr;
 	UAnimSequence* TuckSeq = nullptr;
+
+	/** The bones the wings, the tail, the feet and the head work on (body, neck, head, tail, then each side's arm, primaries,
+	 *  secondaries, legs, toe tips and tail feathers) as compact pose indices, worked out once per bone container (its serial
+	 *  number changes with the LOD's bones): a flying bird otherwise made ~150 names and bone lookups per evaluation. */
+	static constexpr int32 SideBones = 55;
+	static constexpr int32 NumBones = 4 + 2 * SideBones;
+	int32 BoneIdx[NumBones] = {};
+	const FBoneContainer* BonesFor = nullptr;
+	uint16 BonesSerial = 0;
+	void CacheBones(const FBoneContainer& Bones);
+	FCompactPoseBoneIndex Bone(int32 I) const { return FCompactPoseBoneIndex(BoneIdx[I]); }
 };
 
 UCLASS(Transient, NotBlueprintable)

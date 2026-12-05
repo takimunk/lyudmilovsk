@@ -371,9 +371,11 @@ void ULyudPets::TickDogs(float DeltaTime, const FVector& Camera)
 		{
 			if (const USkeletalMeshComponent* Mesh = Body->FindComponentByClass<USkeletalMeshComponent>())
 			{
-				if (Mesh->GetBoneIndex(TEXT("hand_l")) != INDEX_NONE)
+				// (made once: a name built from text is hashed and looked up, for every dog out each frame)
+				static const FName HandBone(TEXT("hand_l"));
+				if (Mesh->GetBoneIndex(HandBone) != INDEX_NONE)
 				{
-					Hand = Mesh->GetSocketLocation(TEXT("hand_l"));
+					Hand = Mesh->GetSocketLocation(HandBone);
 				}
 			}
 		}

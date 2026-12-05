@@ -1511,7 +1511,10 @@ UTexture2D* PlantMeshes::SharedLeafDetail(const FPlantSpecies& S)
 	{
 		return Found;
 	}
+	// rooted: a 256 px texture per species, and held only by its users it was collected with the last of them (the forest
+	// floor's and the vines' kinds come and go with the camera) and painted again on the next pass
 	UTexture2D* Made = BuildLeafDetail(GetTransientPackage(), S.Leaf);
+	if (Made) Made->AddToRoot();
 	Shared.Add(S.Name, Made);
 	return Made;
 }

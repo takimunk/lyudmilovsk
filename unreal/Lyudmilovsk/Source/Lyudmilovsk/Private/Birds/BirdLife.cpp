@@ -1732,7 +1732,7 @@ FString UBirdLifeSubsystem::Report() const
 	}
 	return FString::Printf(TEXT("BirdLife: %s; calls played %d, sounds loaded %d; drawn %d (%s), bodies %d; pops %d, body spawns %d releases %d"), UTF8_TO_TCHAR(Sim->Report().c_str()), CallsPlayed, SoundRefs.Num(),
 		Renderer ? Renderer->DrawnLastFrame : 0, Renderer ? *Renderer->Describe() : TEXT(""), Renderer ? Renderer->BodiesLastFrame : 0,
-		Renderer ? Renderer->Pops : 0, Renderer ? Renderer->BodySpawns : 0, Renderer ? Renderer->BodyReleases : 0) + (NestRenderer ? TEXT("; ") + NestRenderer->Describe() : FString()) + (Renderer && Renderer->PopLog.Num() ? TEXT(" (last pops: ") + FString::Join(Renderer->PopLog, TEXT("; ")) + TEXT(")") : TEXT(""));
+		Renderer ? Renderer->Pops : 0, Renderer ? Renderer->BodySpawns : 0, Renderer ? Renderer->BodyReleases : 0) + (NestRenderer ? TEXT("; ") + NestRenderer->Describe() : FString()) + (Renderer && Renderer->PopLog.Num() ? TEXT(" (last pops: ") + Renderer->PopLogText() + TEXT(")") : TEXT(""));
 }
 
 void UBirdLifeSubsystem::DumpDay(float StartHour, float Hours, const FString& OutCsv)
@@ -2057,14 +2057,34 @@ void ABirdLifeRenderer::Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransfo
 	// nothing to send, and a component that is not written to is not updated by the renderer
 	if (Want == Prev && Want == Sent.Num())
 	{
-		bool bSame = true;
-		for (int32 J = 0; J < Want && bSame; J++)
+		const auto Moved = [&Arr, &Sent](int32 J)
 		{
-			bSame = Arr[J].GetTranslation() == Sent[J].GetTranslation() && Arr[J].GetRotation() == Sent[J].GetRotation()
-				&& Arr[J].GetScale3D() == Sent[J].GetScale3D();
+			return !(Arr[J].GetTranslation() == Sent[J].GetTranslation() && Arr[J].GetRotation() == Sent[J].GetRotation()
+				&& Arr[J].GetScale3D() == Sent[J].GetScale3D());
+		};
+		int32 NumMoved = 0;
+		for (int32 J = 0; J < Want; J++)
+		{
+			NumMoved += Moved(J) ? 1 : 0;
 		}
-		if (bSame)
+		if (NumMoved == 0)
 		{
+			return;
+		}
+		// A perched flock where one bird pecks or one lands: only the instances that changed are written. The batch
+		// below marks every instance it is given as changed, so the renderer re-uploads the whole pose and the
+		// shadow-casting perched poses invalidate their cached shadow pages under every bird of the pose, not just
+		// under the one that moved. Past a quarter of the pose one batch is the cheaper call.
+		if (NumMoved * 4 <= Want)
+		{
+			for (int32 J = 0; J < Want; J++)
+			{
+				if (Moved(J))
+				{
+					ISM->UpdateInstanceTransform(J, Arr[J], false, false, true);
+					Sent[J] = Arr[J];
+				}
+			}
 			return;
 		}
 	}
@@ -2119,6 +2139,7 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 	// the reach's easing factor depends only on the frame's time, so it is worked out once here and not for each of
 	// the ~1000 birds below
 	const float Ease = FMath::Exp(Dt * 0.2f);
+	MarkBodies(NumBirds);
 	for (const FBird& B : World.Birds)
 	{
 		if (B.Act == EAct::Claimed && BodyOf(B.Id))
@@ -2159,7 +2180,7 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 			continue;            // too small to see, or a cormorant under water (a gull pecking at the tide's edge is not)
 		}
 		Why[B.Id] = 0;
-		const bool bHadBody = BodyOf(B.Id) != nullptr;
+		const bool bHadBody = BodyMark[B.Id] == 2;     // (as BodyOf: a body that is still there)
 		if (MaxBodies > 0 && Young >= 1.f && (Dist < (bHadBody ? BodyOut : BodyIn) || B.Act == EAct::Approach || B.Act == EAct::Eat))
 		{
 			Near.Emplace(B.Act == EAct::Approach || B.Act == EAct::Eat ? -1000.f : Dist - (bHadBody ? BodyHold : 0.f), B.Id);
@@ -2261,12 +2282,15 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 		}
 	}
 	BodiesLastFrame = Bodies.Num();
+	// the bodies made and let go above
+	MarkBodies(NumBirds);
 	// a bird with a body is not drawn instanced as well, except the frame or two its new body needs to show posed
 	NowPx.Init(0.f, NumBirds);
 	for (const FItem& I : Items)
 	{
-		const uint64* Born = BodyBorn.Find(I.Id);
-		const bool bBodyReady = Bodies.Contains(I.Id) && (!Born || GFrameCounter > *Born + (bSteady ? 1 : 0));
+		const bool bHasBody = BodyMark[I.Id] != 0;
+		const uint64* Born = bHasBody ? BodyBorn.Find(I.Id) : nullptr;
+		const bool bBodyReady = bHasBody && (!Born || GFrameCounter > *Born + (bSteady ? 1 : 0));
 		NowPx[I.Id] = I.Px;
 		if (!bBodyReady)
 		{
@@ -2295,15 +2319,13 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 	for (int32 K = FMath::Max(0, PopIds.Num() - 12); K < PopIds.Num(); K++)
 	{
 		const int32 Id = PopIds[K];
-		static const TCHAR* const Whys[] = { TEXT("drawn"), TEXT("gone"), TEXT("tier"), TEXT("claimed"), TEXT("range"), TEXT("underwater") };
 		const FBird& B = World.Birds[Id];
-		PopLog.Add(FString::Printf(TEXT("%s#%d %s->%s act%d tier%d %.0fm %.1fpx->%.1fpx"), UTF8_TO_TCHAR(SpeciesTable()[B.Species].Id.c_str()), Id,
-			Whys[FMath::Min<int32>(LastWhy[Id], 5)], Whys[FMath::Min<int32>(Why[Id], 5)], (int32)B.Act, B.Tier,
-			(float)FVector::Dist(ToUE(World.RenderPos(B)), Camera) * 0.01f, LastPx[Id], NowPx[Id]));
-		if (PopLog.Num() > 12)
+		if (PopLog.Num() >= 12)
 		{
-			PopLog.RemoveAt(0);
+			PopLog.RemoveAt(0, 1, EAllowShrinking::No);
 		}
+		PopLog.Add({ Id, (int32)B.Species, (int32)B.Act, (int32)B.Tier, LastWhy[Id], Why[Id],
+			(float)FVector::Dist(ToUE(World.RenderPos(B)), Camera) * 0.01f, LastPx[Id], NowPx[Id] });
 	}
 	for (int32 Id = 0; Id < NumBirds; Id++)
 	{
@@ -2320,6 +2342,19 @@ void ABirdLifeRenderer::Draw(const FWorld& World, const FVector& Camera, float P
 			}
 		}
 	}
+}
+
+FString ABirdLifeRenderer::PopLogText() const
+{
+	static const TCHAR* const Whys[] = { TEXT("drawn"), TEXT("gone"), TEXT("tier"), TEXT("claimed"), TEXT("range"), TEXT("underwater") };
+	FString Out;
+	for (const FPop& P : PopLog)
+	{
+		Out += FString::Printf(TEXT("%s%s#%d %s->%s act%d tier%d %.0fm %.1fpx->%.1fpx"), Out.IsEmpty() ? TEXT("") : TEXT("; "),
+			UTF8_TO_TCHAR(SpeciesTable()[P.Species].Id.c_str()), P.Id, Whys[FMath::Min<int32>(P.From, 5)], Whys[FMath::Min<int32>(P.To, 5)],
+			P.Act, P.Tier, P.Dist, P.FromPx, P.ToPx);
+	}
+	return Out;
 }
 
 FString ABirdLifeRenderer::Describe() const
@@ -2340,6 +2375,19 @@ FString ABirdLifeRenderer::Describe() const
 		}
 	}
 	return Out.Left(600);
+}
+
+void ABirdLifeRenderer::MarkBodies(int32 NumBirds)
+{
+	// a dozen bodies or so against ~1000 birds: two lookups in the map per drawn bird were most of the frame's map work
+	BodyMark.Init(0, NumBirds);
+	for (const TPair<int32, TObjectPtr<AActor>>& Body : Bodies)
+	{
+		if (BodyMark.IsValidIndex(Body.Key))
+		{
+			BodyMark[Body.Key] = Body.Value ? 2 : 1;
+		}
+	}
 }
 
 AActor* ABirdLifeRenderer::BodyOf(int32 Id) const

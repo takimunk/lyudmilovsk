@@ -203,6 +203,8 @@ private:
 	void FinishLitterField();
 	/** Smoothed weather the materials see: wet, rime, dry, rain, snow, leaf fall. */
 	float Weather[6] = {};
+	/** What UpdateWeather last put on the collection (below 0: nothing yet). */
+	float SentWeather[6] = { -1.f, -1.f, -1.f, -1.f, -1.f, -1.f };
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> Comps;
 	UPROPERTY(Transient) TArray<TObjectPtr<UObject>> KeepAlive;

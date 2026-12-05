@@ -139,6 +139,8 @@ public:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
+	/** Hidden, it ticks seldom (IdleTickInterval); shown again, it takes its usual rate at once. */
+	virtual void SetActorHiddenInGame(bool bNewHidden) override;
 
 private:
 	const FPlantSpecies& GetSpecies() const;
@@ -245,6 +247,11 @@ private:
 	void DropFruit(const FPendingFruit& P);
 	/** Ticks every frame only while something moves (leaves or fruit falling, fruit near the player); else once per UpdateInterval. */
 	void UpdateTickRate();
+	/**
+	 * The least tick interval while nothing moves (0: UpdateInterval): longer while it is hidden, or far from the camera
+	 * and drawn as its bake, where nothing it does shows from tick to tick.
+	 */
+	float IdleTickInterval() const;
 
 	struct FFallingLeaf
 	{
@@ -260,6 +267,8 @@ private:
 	float ReleaseRate = 0.f, ReleaseAcc = 0.f;
 	/** Leaves that have landed since the litter was last laid out (it includes them from then on). */
 	TArray<FTransform> Landed[FPlantSeason::NumBuckets];
+	/** TickFallingLeaves' lists of the leaves in the air and on the ground per bucket, kept while leaves fall. */
+	TArray<FTransform> AirScratch[FPlantSeason::NumBuckets];
 	double LastDropTime = -1.0;
 	bool bLitterDirty = false;
 	bool bLandedChanged = false;

@@ -300,6 +300,9 @@ UStaticMeshComponent* UBirdSelfBody::AddPart(UStaticMesh* Mesh, USceneComponent*
 void UBirdSelfBody::Build(FName SpeciesId, float LengthCm, float WingspanCm, USceneComponent* Head)
 {
 	const FLook& Look = BirdLook::Get(SpeciesId);
+	// new parts and a new feather material: shown and lit afresh at the next ask
+	ShownState = -1;
+	SkyFillShown = -1.f;
 	Wing = Look.Wing;
 	TailShape = Look.TailShape;
 	FeatherMaterial = LoadObject<UMaterialInterface>(nullptr, *FeatherMaterialPath.ToString());
@@ -504,6 +507,12 @@ void UBirdSelfBody::BuildBodyFeathers(const FLook& Look)
 
 void UBirdSelfBody::SetShown(bool bShown, bool bWithHead)
 {
+	const int8 Want = (bShown ? 1 : 0) | (bWithHead ? 2 : 0);
+	if (Want == ShownState)
+	{
+		return;
+	}
+	ShownState = Want;
 	TArray<USceneComponent*> Children;
 	GetChildrenComponents(true, Children);
 	for (USceneComponent* C : Children)
@@ -512,6 +521,7 @@ void UBirdSelfBody::SetShown(bool bShown, bool bWithHead)
 	}
 	if (Beak)
 	{
+		static const FName HeadTag(TEXT("BirdHead"));
 		TArray<USceneComponent*> HeadParts;
 		if (USceneComponent* Head = Beak->GetAttachParent())
 		{
@@ -521,7 +531,7 @@ void UBirdSelfBody::SetShown(bool bShown, bool bWithHead)
 		{
 			// the beak always shows; the head only from outside (the camera is inside it)
 			if (C == Beak) C->SetVisibility(bShown);
-			else if (C->ComponentHasTag(TEXT("BirdHead"))) C->SetVisibility(bShown && bWithHead);
+			else if (C->ComponentHasTag(HeadTag)) C->SetVisibility(bShown && bWithHead);
 		}
 	}
 }
@@ -739,8 +749,10 @@ FVector UBirdSelfBody::Squeeze(const FVector& Local) const
 
 void UBirdSelfBody::SetSkyFill(float Amount)
 {
-	if (FeatherMID)
+	if (FeatherMID && Amount != SkyFillShown)
 	{
-		FeatherMID->SetScalarParameterValue(TEXT("SkyFill"), Amount);
+		static const FName SkyFillName(TEXT("SkyFill"));
+		SkyFillShown = Amount;
+		FeatherMID->SetScalarParameterValue(SkyFillName, Amount);
 	}
 }

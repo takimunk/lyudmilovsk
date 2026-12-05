@@ -396,8 +396,17 @@ public:
 	int32 Pops = 0;
 	int32 BodySpawns = 0;
 	int32 BodyReleases = 0;
-	/** The last few pops (species#id, why it went or came, distance, size before and after) for the report. */
-	TArray<FString> PopLog;
+	/** The last few pops (species#id, why it went or came, distance, size before and after) for the report: kept as
+	 *  numbers and written out only when the report asks (PopLogText), since a murmuration easing its reach pops a dozen
+	 *  a frame. */
+	struct FPop
+	{
+		int32 Id = 0, Species = 0, Act = 0, Tier = 0;
+		uint8 From = 0, To = 0;
+		float Dist = 0.f, FromPx = 0.f, ToPx = 0.f;
+	};
+	TArray<FPop> PopLog;
+	FString PopLogText() const;
 
 	static constexpr int32 NumPoses = 7;   // Perch, Peck, Sleep, Flap0, Flap1, Flap2, Glide
 
@@ -447,6 +456,10 @@ private:
 	TArray<int32> Keep;
 	TArray<float> NowPx;
 	TArray<int32> PopIds;
+	/** Per bird this frame: 0 no entry in Bodies, 1 an entry whose actor is gone, 2 a body; the loops over every bird ask
+	 *  this array, not the map. */
+	TArray<uint8> BodyMark;
+	void MarkBodies(int32 NumBirds);
 
 	void Sync(UInstancedStaticMeshComponent* ISM, TArray<FTransform>& Arr, int32& Shown, TArray<FTransform>& Sent, float& Idle, float Dt);
 	void DriveBody(AActor* Body, const LyudBirds::FWorld& World, int32 Id);
