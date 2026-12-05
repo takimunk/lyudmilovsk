@@ -18,6 +18,7 @@
 #include "UI/LyudQuests.h"
 #include "World/LyudPrefetch.h"
 
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
@@ -529,6 +530,16 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 			{
 				Sound->PlayEffect(TEXT("ticket_punch"), Hero->GetActorLocation(), 0.8f);
+			}
+			// the conductor's hand goes out for the ticket as it is punched (the hands hung at his sides while the punch
+			// clicked), toward the hero at waist height, halfway between them
+			if (Body && !Body->IsHidden())
+			{
+				static const FName PelvisName(TEXT("pelvis"));
+				const FVector From = Body->Mesh->GetBoneLocation(PelvisName);
+				FVector Mid = (From + Hero->GetActorLocation()) * 0.5;
+				Mid.Z = From.Z + 20.0 * Body->GetBodyScale();
+				Body->ReachTo(Mid, 1.3f);
 			}
 		}
 		if (LyudTicket::FModel::IsOffence(Res.Verdict))
