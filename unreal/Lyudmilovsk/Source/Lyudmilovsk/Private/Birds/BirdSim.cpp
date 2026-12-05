@@ -1453,6 +1453,7 @@ namespace LyudBirds
 				continue;
 			}
 			B.Delay = Rand(B.Rng) * 1.5f;
+			B.bFlushDue = false;
 			B.Site = -1;
 			B.Spot = C + V3((Rand(B.Rng) - 0.5f) * 60.f, (Rand(B.Rng) - 0.5f) * 60.f, 0.f);
 			B.Spot.Z = std::max(GroundZ(B.Spot.X, B.Spot.Y), SeaZ) + 45.f;
@@ -1480,6 +1481,7 @@ namespace LyudBirds
 				}
 				B.Site = RoostSpotSite(G, B);   // a reedbed: its own stems, anywhere in the bed
 				B.Delay = Rand(B.Rng) * (S.FlockMax > 4 ? 1.5f : 0.6f);
+				B.bFlushDue = false;
 				B.Spot = SpotFor(B, B.Site);
 				B.Target = -2;
 				continue;
@@ -1490,6 +1492,7 @@ namespace LyudBirds
 			}
 			// the flock leaves together, a bird at a time over a second or two
 			B.Delay = Rand(B.Rng) * (S.FlockMax > 4 ? 1.5f : 0.6f);
+			B.bFlushDue = false;
 			B.Site = Site;
 			B.Spot = SpotFor(B, Site);
 			B.Target = -2;            // -2: fly to Spot when Delay runs out
@@ -1858,6 +1861,7 @@ namespace LyudBirds
 			if (B.Alert >= 1.f && B.Delay <= 0.f)
 			{
 				B.Delay = 0.08f + Rand(B.Rng) * 0.25f + D * 0.015f;   // the wave spreads through the flock
+				B.bFlushDue = false;
 				B.FlyFrom = Danger;
 				B.Target = -3;
 			}
@@ -1877,6 +1881,7 @@ namespace LyudBirds
 			if (B.Alert >= 1.f)
 			{
 				B.Delay = 0.05f + Rand(B.Rng) * 0.2f;
+				B.bFlushDue = false;
 				B.FlyFrom = P;
 				B.Target = -3;
 			}
@@ -2096,6 +2101,7 @@ namespace LyudBirds
 		else if (B.Alert >= 1.f && !bOnFoot && B.Delay <= 0.f && B.Act != EAct::Flee)
 		{
 			B.Delay = 0.05f + Rand(B.Rng) * 0.2f;
+			B.bFlushDue = false;
 			B.FlyFrom = Body;
 			B.Target = -1;
 		}
@@ -2262,6 +2268,7 @@ namespace LyudBirds
 		if (B.Alert >= 1.f && B.Delay <= 0.f && B.Act != EAct::Flee)
 		{
 			B.Delay = 0.04f + Rand(B.Rng) * 0.15f;
+			B.bFlushDue = false;
 			B.FlyFrom = From;
 			B.Target = -4;
 		}
