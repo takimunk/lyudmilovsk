@@ -117,6 +117,9 @@ private:
 		bool bLook = false;
 		FVector LookAt = FVector::ZeroVector;
 		TWeakObjectPtr<UAudioComponent> Voice;
+		/** A remark's lines (none: any other speech): marked said, its diary note written, once the last line is begun. */
+		FName Remark;
+		FString Note;
 	};
 
 	void Load();
@@ -126,6 +129,8 @@ private:
 	void TickRemarks(const class APawn* Pawn);
 	void TickSpeech();
 	void DropPickup(FPickup& P);
+	/** A speech ends (Spoken: its last line was begun): a remark is marked said, else it waits until the hero comes near again. */
+	void EndSpeech(const FSpeech& S, bool bSpoken);
 	AActor* PersonActor(int32 PersonId) const;
 
 	TArray<FPickup> Pickups;

@@ -565,14 +565,11 @@ void ULyudQuestDirector::TickRemarks(const APawn* Pawn)
 		{
 			continue;
 		}
-		// one at a time; said once, kept with the save
+		// one at a time; said once (marked when its last line is begun: EndSpeech), kept with the save
 		if (Say(R.Person, R.Lines, &HeroAt))
 		{
-			Quests->SetFlag(Flag);
-			if (!R.Note.IsEmpty())
-			{
-				Quests->AddNote(R.Note);
-			}
+			Speeches.Last().Remark = R.Id;
+			Speeches.Last().Note = R.Note;
 			UE_LOG(LogTemp, Log, TEXT("QuestDirector: remark %s by %s (%.1f m)"), *R.Id.ToString(), *R.Person, D * 0.01f);
 			return;
 		}
@@ -668,6 +665,7 @@ void ULyudQuestDirector::HandleBirdCall(FName Species, const FVector& At, bool b
 					{
 						Speeches[SI].Voice->Stop();
 					}
+					EndSpeech(Speeches[SI], Speeches[SI].Next >= Speeches[SI].Keys.Num());
 					Speeches.RemoveAt(SI);
 				}
 			}
@@ -708,6 +706,30 @@ bool ULyudQuestDirector::Say(const FString& PersonKey, const TArray<FString>& Ke
 	return true;
 }
 
+void ULyudQuestDirector::EndSpeech(const FSpeech& S, bool bSpoken)
+{
+	if (S.Remark.IsNone())
+	{
+		return;
+	}
+	if (!bSpoken)
+	{
+		// cut short (a talk began, they went out of sight): said again once the hero has been away and comes near
+		ArmedRemarks.Remove(S.Remark);
+		return;
+	}
+	ULyudQuests* Quests = ULyudQuests::Get(this);
+	const FName Flag(*(TEXT("remark.") + S.Remark.ToString()));
+	if (Quests && !Quests->HasFlag(Flag))
+	{
+		Quests->SetFlag(Flag);
+		if (!S.Note.IsEmpty())
+		{
+			Quests->AddNote(S.Note);
+		}
+	}
+}
+
 void ULyudQuestDirector::TickSpeech()
 {
 	if (Speeches.Num() == 0)
@@ -729,6 +751,7 @@ void ULyudQuestDirector::TickSpeech()
 			{
 				ULyudBodyAnimInstance::StopLine(Speaker->FindComponentByClass<USkeletalMeshComponent>());
 			}
+			EndSpeech(Cut, Cut.Next >= Cut.Keys.Num());
 		}
 		Speeches.Reset();
 		return;
@@ -745,6 +768,7 @@ void ULyudQuestDirector::TickSpeech()
 			{
 				S.Voice->Stop();
 			}
+			EndSpeech(S, S.Next >= S.Keys.Num());
 			Speeches.RemoveAt(I);
 			continue;
 		}
@@ -768,6 +792,11 @@ void ULyudQuestDirector::TickSpeech()
 			continue;
 		}
 		const FString Key = QuestDirectorLocal::FullKey(S.Keys[S.Next++]);
+		if (S.Next >= S.Keys.Num())
+		{
+			// the last line is begun: the remark is said (a talk that cuts the line now does not bring it back)
+			EndSpeech(S, true);
+		}
 		const FString Words = LyudText::Get(Key).ToString();
 		// up as long as the voice takes, else as long as it takes to read
 		float Seconds = FMath::Clamp(2.2f + 0.06f * (float)Words.Len(), 2.5f, 7.f);
