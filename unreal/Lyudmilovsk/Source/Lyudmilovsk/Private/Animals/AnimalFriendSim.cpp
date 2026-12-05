@@ -822,7 +822,19 @@ namespace LyudAnimals
 		auto Ground = [&]() { A.Up = 0.f; A.Pos.Z = ZAt(A); };
 		auto Stay = [&]()
 		{
-			A.Speed = std::max(0.f, A.Speed - 8.f * Dt);
+			// pulls up over a step or two along its way (the speed ran down where it stood: the body stopped dead from a
+			// trot while its legs ran on)
+			A.Speed = std::max(0.f, A.Speed - (A.Speed > 3.f ? 18.f : 10.f) * Dt);
+			const V3 P = A.Pos + FrDir(A.Yaw) * (A.Speed * Dt);
+			if (A.Speed > 0.f && Walkable(P.X, P.Y))
+			{
+				A.Pos.X = P.X;
+				A.Pos.Y = P.Y;
+			}
+			else
+			{
+				A.Speed = 0.f;
+			}
 			A.Vel = FrDir(A.Yaw) * A.Speed;
 			A.YawRate = 0.f;
 		};
@@ -1093,8 +1105,12 @@ namespace LyudAnimals
 					return true;
 				}
 			}
-			const float Depth = Player.WaterZ - GroundZ(A.Pos.X, A.Pos.Y);
-			const bool bDeep = Depth > 0.38f;
+			// afloat once the water is over her back (by her size: 0.34 m for every dog put a small one's head under), on her
+			// feet again only 6 cm shallower: on the old line (0.38 m) the swell flipped her between paddling and wading
+			// every frame, each flip a fresh clip blend and a 4 cm step in her height
+			const float Ground0 = GroundZ(A.Pos.X, A.Pos.Y), Sink = SwimSink(A);
+			const float Depth = Player.WaterZ - Ground0;
+			const bool bDeep = Depth > Sink - (A.Act == EAct::Swim ? 0.06f : 0.f);
 			if (bBack && bDry && (To - A.Pos).Len2D() < 1.f)
 			{
 				Stay();
@@ -1115,7 +1131,8 @@ namespace LyudAnimals
 				Steer(A, To, bDeep ? 1.15f : GaitSpeed(A, EAct::Trot), Dt, true);
 			}
 			A.Up = 0.f;
-			A.Pos.Z = bDeep ? Player.WaterZ - 0.34f : GroundZ(A.Pos.X, A.Pos.Y);
+			// (afloat at her back's depth, never under the bottom: the step between wading and swimming is gone)
+			A.Pos.Z = bDeep ? std::max(Ground0, Player.WaterZ - Sink) : Ground0;
 			return true;
 		}
 		case EFriend::BySeat:

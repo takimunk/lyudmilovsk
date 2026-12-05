@@ -286,7 +286,14 @@ namespace LyudAnimals
 		const bool bFeed = FeedingTime(Hour);
 		const bool bDay = Hour >= Sunrise + 0.5f && Hour < Sunset;
 		// the sill by the weather: not in the rain, and in the cold only when the sun is on it
-		const EPet Want = bFeed ? EPet::Door : (bDay && SillWeather() ? EPet::Sill : EPet::Indoors);
+		EPet Want = bFeed ? EPet::Door : (bDay && SillWeather() ? EPet::Sill : EPet::Indoors);
+		// from the sill to the door and back it goes through the flat: in at the window, out at the door a while later
+		// (it vanished off the sill and was at the door in the same frame)
+		const bool bThrough = (A.Pet == EPet::Sill && Want == EPet::Door) || (A.Pet == EPet::Door && Want == EPet::Sill);
+		if (bThrough || (A.Pet == EPet::Indoors && A.PetTime < 0.f))
+		{
+			Want = EPet::Indoors;
+		}
 		if (Want != A.Pet)
 		{
 			A.Pet = Want;
@@ -315,6 +322,10 @@ namespace LyudAnimals
 				A.Hunger = 0.1f;        // fed
 				A.Meals++;
 				SetAct(A, EAct::Rest, 1e9f);
+			}
+			if (bThrough)
+			{
+				A.PetTime = -20.f;      // 20 s in the flat before it shows at the other side
 			}
 		}
 		if (A.Pet == EPet::Door)
@@ -821,8 +832,19 @@ namespace LyudAnimals
 		};
 		auto Stay = [&](const V3& Face)
 		{
-			A.Speed = 0.f;
-			A.Vel = V3();
+			// pulls up over a step or two (she stopped dead from the run up to him, in one frame)
+			A.Speed = std::max(0.f, A.Speed - (A.Speed > 3.f ? 18.f : 10.f) * Dt);
+			const V3 P = A.Pos + PtDir(A.Yaw) * (A.Speed * Dt);
+			if (A.Speed > 0.f && Walkable(P.X, P.Y))
+			{
+				A.Pos.X = P.X;
+				A.Pos.Y = P.Y;
+			}
+			else
+			{
+				A.Speed = 0.f;
+			}
+			A.Vel = PtDir(A.Yaw) * A.Speed;
 			const V3 D = (Face - A.Pos).Flat();
 			if (D.Len2D() > 0.05f)
 			{
@@ -921,6 +943,7 @@ namespace LyudAnimals
 				{
 					A.bMomentThere = true;
 					A.MomentTime = 0.f;
+					Stay(Player.Feet);      // (and on, pulling up: this step stood still)
 				}
 				break;
 			}
@@ -1320,8 +1343,19 @@ namespace LyudAnimals
 		};
 		auto Stay = [&](const V3& Face)
 		{
-			A.Speed = 0.f;
-			A.Vel = V3();
+			// pulls up over a step (a cat trotting after its resident stopped dead at the door, in one frame)
+			A.Speed = std::max(0.f, A.Speed - 10.f * Dt);
+			const V3 P = A.Pos + PtDir(A.Yaw) * (A.Speed * Dt);
+			if (A.Speed > 0.f && Walkable(P.X, P.Y))
+			{
+				A.Pos.X = P.X;
+				A.Pos.Y = P.Y;
+			}
+			else
+			{
+				A.Speed = 0.f;
+			}
+			A.Vel = PtDir(A.Yaw) * A.Speed;
 			const V3 D = (Face - A.Pos).Flat();
 			if (D.Len2D() > 0.05f)
 			{

@@ -2600,6 +2600,27 @@ namespace LyudAnimals
 				A.YawRate = Turn / std::max(Dt, 1e-4f);
 			}
 		}
+		// crouched for the pounce: it keeps its eyes and body on the bird as it hops about (the leap swung it round to where
+		// the bird had got to, up to half a turn, in its first frame)
+		if (A.Act == EAct::Crouch && A.TargetBird >= 0)
+		{
+			for (const FPrey& Pr : Prey)
+			{
+				if (Pr.Id == A.TargetBird)
+				{
+					const V3 To = (Pr.Pos - A.Pos).Flat();
+					if (To.Len2D() > 0.1f)
+					{
+						const float Turn = Clamp(WrapPi(std::atan2(To.Y, To.X) - A.Yaw), -2.f * Dt, 2.f * Dt);
+						A.Yaw = WrapPi(A.Yaw + Turn);
+						A.YawRate = Turn / std::max(Dt, 1e-4f);
+					}
+					A.Look = Pr.Pos;
+					A.bLook = true;
+					break;
+				}
+			}
+		}
 		if (A.Act == EAct::Pounce)
 		{
 			const float T = Clamp01(A.ActTime / A.ActLen);
@@ -2793,6 +2814,9 @@ namespace LyudAnimals
 				if (A.PathI >= (int)A.Path.size())
 				{
 					A.Path.clear();
+					// (a flight, a chase or a game runs flat out to its end, with no slowing for the last metres: it pulls up
+					// past it below instead of being cut to a walk's crawl in one step, from up to 8 m/s)
+					const bool bFlatOut = A.Act == EAct::Flee || A.Act == EAct::Chase || A.Act == EAct::Play;
 					if (A.Act == EAct::Flee)
 					{
 						A.Goal = EGoal::None;
@@ -2833,7 +2857,7 @@ namespace LyudAnimals
 					{
 						Arrive(A);
 					}
-					A.Speed = std::min(A.Speed, 0.3f);
+					A.Speed = bFlatOut ? A.Speed : std::min(A.Speed, 0.3f);
 					bGo = false;
 				}
 			}
@@ -2974,7 +2998,8 @@ namespace LyudAnimals
 			A.YawRate = 0.f;
 		}
 		const float Acc = (A.Act == EAct::Flee || A.Act == EAct::Chase || A.Act == EAct::Pounce) ? (bCat ? 14.f : 9.f) : 3.5f;
-		const float Brake = A.Speed > 3.f ? 18.f : Acc * 1.5f;       // a dog pulling up skids to a stop
+		// a dog pulling up skids to a stop; standing (a flight run out, a call) the last of it goes as quickly
+		const float Brake = A.Speed > 3.f ? 18.f : (bGo ? Acc * 1.5f : (bCat ? 12.f : 9.f));
 		A.Speed += Clamp(Target - A.Speed, -Brake * Dt, Acc * Dt);
 		if (A.Speed > 0.01f)
 		{
@@ -3135,7 +3160,7 @@ namespace LyudAnimals
 		// it wakes if it slept, stops where it is and turns to the player
 		A.Path.clear();
 		A.PathI = 0;
-		A.Speed = 0.f;
+		// (its speed runs down in Move: zeroed here, a dog trotting by stopped dead at the call)
 		A.Target = -1;
 		A.Goal = EGoal::Person;
 		A.Trust = std::min(1.f, A.Trust + 0.03f);

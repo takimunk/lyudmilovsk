@@ -8,6 +8,7 @@
 #include "Birds/BirdFlightSubsystem.h"
 #include "Birds/BirdLife.h"
 #include "Birds/BirdSpecies.h"
+#include "City/LyudCityThings.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
@@ -431,7 +432,16 @@ void UAnimalLifeSubsystem::UpdatePlayer()
 		// the seat's frame: origin on the floor under the cushion's front edge, X the way the sitter faces
 		const FTransform Seat = Hero->SeatWorld();
 		const FVector Fwd = Seat.GetUnitAxis(EAxis::X);
-		P.Lap = FromUE(Seat.GetLocation() - Fwd * 16.0 + FVector(0.0, 0.0, 57.0));
+		// (the lap is the thighs' top, 15 cm over the cushion: a fixed 57 cm, right on a 42 cm bench, floated a cat over the
+		// lap of a low deck chair and sank it into a high stool's sitter)
+		P.Lap = FromUE(Seat.GetLocation() - Fwd * 16.0 + FVector(0.0, 0.0, (double)Hero->GetSeatZ() + 15.0));
+		const ULyudCityThings* Things = ULyudCityThings::Get(World);
+		if (Things && Things->IsLyingOnThing())
+		{
+			// lying on a bed (his body hidden, the bed's frame 40 cm out from its middle): a lap cat curls up on the bed's
+			// surface beside him, a hand in from the edge, instead of on a sitter's lap, floating at the edge
+			P.Lap = FromUE(Seat.GetLocation() - Fwd * 22.0 + FVector(0.0, 0.0, (double)Hero->GetSeatZ()));
+		}
 		P.SeatYaw = FMath::DegreesToRadians((float)Fwd.Rotation().Yaw);
 		P.Feet = FromUE(Seat.GetLocation() + Fwd * 12.0);
 	}

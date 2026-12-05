@@ -612,7 +612,7 @@ void AAnimalActor::UpdateClip(float BlendTime)
 		return;
 	}
 	static const FName WalkN(TEXT("Walk")), TrotN(TEXT("Trot")), RunN(TEXT("Run")), StalkN(TEXT("Stalk")), RubN(TEXT("Rub")),
-		PlayN(TEXT("Play")), SniffN(TEXT("Sniff")), IdleN(TEXT("Idle"));
+		PlayN(TEXT("Play")), SniffN(TEXT("Sniff")), IdleN(TEXT("Idle")), CrouchN(TEXT("Crouch"));
 	FName Want;
 	float Rate = 1.f;
 	bool bLoop = true;
@@ -636,6 +636,13 @@ void AAnimalActor::UpdateClip(float BlendTime)
 		{
 			Want = StalkN;
 			Rate = S / *St;
+		}
+		else if (bReal && Act == EAnimalActivity::Swim)
+		{
+			// paddling is the walk's stride whatever the pace (a small dog or a pup keeping up in the sea broke into a trot
+			// in the water) (lyud.Anim.Smooth 0: by speed, as it was)
+			Want = WalkN;
+			Rate = FMath::Max(S / Ws, 0.6f);     // never slower than treading water (below)
 		}
 		else if (Act == EAnimalActivity::Rub && Clip(RubN))
 		{
@@ -663,7 +670,9 @@ void AAnimalActor::UpdateClip(float BlendTime)
 			}
 		}
 		// (the old floor of 0.35 slid the feet below a third of the stride speed: 20 cm/s for a cat, 43 for a big dog)
-		Rate = FMath::Clamp(Rate, bReal ? 0.05f : 0.35f, 2.2f);
+		// (and the old ceiling of 2.2 slid a kitten's feet in a flat-out flight: 6.4 m/s on a body of 0.6, 2.6 times the
+		// run's stride speed; a grown animal's sprint stays under 1.9)
+		Rate = FMath::Clamp(Rate, bReal ? 0.05f : 0.35f, bReal ? 2.7f : 2.2f);
 	}
 	else
 	{
@@ -673,6 +682,23 @@ void AAnimalActor::UpdateClip(float BlendTime)
 		if (IsMovingActivity(Act))
 		{
 			Want = Act == EAnimalActivity::Play && !IsCat() ? PlayN : (Act == EAnimalActivity::Sniff ? SniffN : IdleN);
+			// a cat rubbing the legs it stands at (its life keeps it on the spot: 6-14 s of Idle with a purr) rubs in place
+			// (lyud.Anim.Smooth 0: Idle, as it was)
+			if (bReal && Act == EAnimalActivity::Rub && Clip(RubN))
+			{
+				Want = RubN;
+			}
+			// a stalking cat held up stays low (it stood up tall in Idle between creeps); a dog afloat beside the swimmer
+			// treads water (it hung still in the sea, legs straight down in Idle) (lyud.Anim.Smooth 0: Idle, as it was)
+			else if (bReal && Act == EAnimalActivity::Stalk && IsCat())
+			{
+				Want = CrouchN;
+			}
+			else if (bReal && Act == EAnimalActivity::Swim)
+			{
+				Want = WalkN;
+				Rate = 0.6f;
+			}
 		}
 	}
 	UAnimSequence* Seq = Clip(Want);
@@ -715,6 +741,8 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 		ShownPos = Location;
 		ShownVel = FVector::ZeroVector;
 		ShownYaw = YawDeg;
+		LastYawTarget = YawDeg;
+		bYawCatchUp = false;
 		ShownPitch = PitchDeg;
 		ShownRoll = RollDeg;
 		YawVel = PitchVel = RollVel = 0.f;
@@ -734,7 +762,20 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 	Z = LyudMotion::Damp(Z, (float)Location.Z, ZVel, bFar ? 0.3f : 0.08f, Dt);
 	ShownPos = FVector(Flat.X, Flat.Y, Z);
 	ShownVel = FVector(FlatVel.X, FlatVel.Y, ZVel);
-	ShownYaw = FRotator::NormalizeAxis(LyudMotion::DampAngle(ShownYaw, YawDeg, YawVel, bFar ? 0.3f : 0.05f, Dt));
+	// a jump in its life's yaw while it is (nearly) standing (Arrive laying it down to face out from a wall, a turn set
+	// outright) is turned round in a third of a second, stepping on the spot, instead of the near spring's 0.05 s snap;
+	// its own eased turns (at most 5 rad/s, under 30 degrees a frame even at 10 fps) are followed closely as before
+	if (FMath::Abs(FRotator::NormalizeAxis(YawDeg - LastYawTarget)) > 40.f && Speed < 60.f)
+	{
+		bYawCatchUp = true;
+	}
+	LastYawTarget = YawDeg;
+	if (bYawCatchUp && (FMath::Abs(FRotator::NormalizeAxis(YawDeg - ShownYaw)) < 2.f || Speed >= 60.f))
+	{
+		bYawCatchUp = false;
+	}
+	const float YawTime = bFar ? 0.3f : (bYawCatchUp ? 0.3f : 0.05f);
+	ShownYaw = FRotator::NormalizeAxis(LyudMotion::DampAngle(ShownYaw, YawDeg, YawVel, YawTime, Dt));
 	ShownPitch = LyudMotion::Damp(ShownPitch, PitchDeg, PitchVel, 0.22f, Dt);
 	ShownRoll = LyudMotion::Damp(ShownRoll, RollDeg, RollVel, 0.22f, Dt);
 	// the gait's speed: the ground covered, plus a turn on the spot as the steps of the legs round the middle (a cat
