@@ -1,5 +1,6 @@
 // The public buildings' rooms lived in (docs/town_rooms.md): tools/town/town_rooms.py makes the library, the café
-// «Тарелка», the department store, both clubs, the sports block, the clinic, the hall and the sanatorium walked interiors
+// «Тарелка», the department store, both clubs, the sports block, the clinic, the hall, the sanatorium, the school, the
+// bridge house's lobby and the two commune canteens walked interiors
 // with posts, seats, back slots and chores; PeopleShift.cpp moves the staff about. Included by peoplesim.cpp: run.sh rooms.
 //
 // Checked over a Wednesday (9:00 to 21:00): every room is a walked place with staff posts; its staff are seen at their
@@ -8,7 +9,12 @@
 // and come back to a post; a counter nobody stands behind gets somebody within a minute of the hero's standing there; no
 // slot is overbooked; with FOptions::Chores 0 nobody leaves a post.
 
-static const char* RoomIds[] = { "P-LIBRARY", "P-CAFE", "P-STORE", "P-CLUB2", "P-CLUB3", "P-T3SPORT", "P-CLINIC", "P-HALL", "P-SANATORIUM" };
+static const char* RoomIds[] = { "P-LIBRARY", "P-CAFE", "P-STORE", "P-CLUB2", "P-CLUB3", "P-T3SPORT", "P-CLINIC", "P-HALL", "P-SANATORIUM",
+	"P-BRIDGEHOUSE", "P-SCHOOL", "P-T2H2", "P-T3H3" };
+// the first rooms of the list are those the townsfolk visit (the school's pupils are its own, a commune canteen has only
+// its cook so far)
+static const int RoomsWithVisitors = 10;
+static const int RoomBridge = 9, RoomSchool = 10, RoomCanteen = 11;
 
 static float RoomSegDist(const V3& P, const V3& A, const V3& B)
 {
@@ -54,7 +60,7 @@ static int RoomsDay(float ChoresOpt, bool bPrint)
 	}
 	if (bPrint)
 	{
-		CHECK(Walked == N, "the nine rooms are walked interiors, every slot with its way in (%d of %d)", Walked, N);
+		CHECK(Walked == N, "the rooms are walked interiors, every slot with its way in (%d of %d)", Walked, N);
 		CHECK(WithPosts == N && WithChores == N, "each has staff posts in sight and chores (%d, %d of %d)", WithPosts, WithChores, N);
 	}
 	if (Walked != N)
@@ -77,7 +83,7 @@ static int RoomsDay(float ChoresOpt, bool bPrint)
 	W.Resettle();
 	struct FRoom
 	{
-		double StaffSeen = 0, StaffBack = 0, Seated = 0, Standing = 0, Back = 0, ChoreMin = 0;
+		double StaffSeen = 0, StaffBack = 0, Seated = 0, Standing = 0, Back = 0, ChoreMin = 0, PupilsSat = 0, PupilsBack = 0;
 		int Chores = 0, WrongRole = 0, Short = 0, Returned = 0, PeakSeen = 0;
 		std::set<std::string> Kinds;
 	};
@@ -86,7 +92,7 @@ static int RoomsDay(float ChoresOpt, bool bPrint)
 	std::vector<FAt> At(W.People.size());
 	int Overbooked = 0, OffWay = 0, BackSeen = 0, SatOnAir = 0, WalkChecks = 0;
 	float WorstOff = 0.f;
-	std::string WorstWho;
+	std::string WorstWho, ShortWho;
 	int HeroTries = 0, HeroServed = 0;
 	double HeroSince = -1;
 	V3 HeroPos;
@@ -217,12 +223,20 @@ static int RoomsDay(float ChoresOpt, bool bPrint)
 					Rm.WrongRole += !Sl.Tag.empty() && ("," + Sl.Tag + ",").find("," + W.RoleNow(P) + ",") == std::string::npos ? 1 : 0;
 					BackSeen += W.InsideShell(P) ? 1 : 0;
 				}
+				else if (Sl.bPost && P.Path.empty() && Sl.Tag == "pupil")
+				{
+					// the pupils: at a desk or a bench in sight, or in the classes out of sight
+					(Sl.bBack ? Rm.PupilsBack : Rm.PupilsSat) += 1.0 / 60.0;
+					SatOnAir += !Sl.bBack && IsSeated(P.Pose) && Sl.Height <= 0.05f ? 1 : 0;
+					BackSeen += Sl.bBack != W.InsideShell(P) ? 1 : 0;
+				}
 				else if (Sl.bPost && P.Path.empty())
 				{
 					(Sl.bBack ? Rm.StaffBack : Rm.StaffSeen) += 1.0 / 60.0;
 				}
 				// a chore's visit: begun, ended, how long
-				const uint8_t Now = P.Chore == 2 && P.Path.empty() ? 2 : (P.Chore == 0 && P.Path.empty() ? 0 : 1);
+				// (FPerson::Chore is stale till FWorld::Shift's first look of a new stretch: at a chore only at a chore's slot)
+				const uint8_t Now = P.Chore == 2 && Sl.bChore && P.Path.empty() ? 2 : (P.Chore == 0 && P.Path.empty() ? 0 : 1);
 				if (Now == 2 && A.Was != 2)
 				{
 					A.Since = C.Seconds;
@@ -230,7 +244,14 @@ static int RoomsDay(float ChoresOpt, bool bPrint)
 				}
 				if (A.Was == 2 && Now != 2)
 				{
-					Rm.Short += C.Seconds - A.Since < 25.0 && W.WantedPost(P) < 0 && P.State == EState::Doing ? 1 : 0;
+					if (C.Seconds - A.Since < 25.0 && W.WantedPost(P) < 0 && P.State == EState::Doing)
+					{
+						Rm.Short++;
+						char Buf[256];
+						std::snprintf(Buf, sizeof Buf, "; %s (%s) in %s at %.2f after %.0f s, chore state %d, slot %s", P.Key.c_str(), W.RoleNow(P).c_str(), RoomIds[Ri], W.Hour,
+							C.Seconds - A.Since, (int)P.Chore, Sl.bChore ? Sl.Chore.c_str() : (Sl.bBack ? "back" : "post"));
+						ShortWho = Buf;
+					}
 				}
 				if (Now == 0 && A.Was == 1 && Sl.bPost)
 				{
@@ -314,6 +335,10 @@ static int RoomsDay(float ChoresOpt, bool bPrint)
 		{
 			std::printf("  %-13s staff at posts %5.0f min (back %4.0f), chores %3d (%4.0f min, %zu kinds), visitors seated %5.0f standing %5.0f back %5.0f min, at most %d in sight\n",
 				RoomIds[K], Rm.StaffSeen, Rm.StaffBack, Rm.Chores, Rm.ChoreMin, Rm.Kinds.size(), Rm.Seated, Rm.Standing, Rm.Back, Rm.PeakSeen);
+			if (Rm.PupilsSat + Rm.PupilsBack > 0.0)
+			{
+				std::printf("  %-13s pupils in sight %5.0f min, in the classes beyond %6.0f min\n", RoomIds[K], Rm.PupilsSat, Rm.PupilsBack);
+			}
 		}
 		Chores += Rm.Chores;
 		WrongRole += Rm.WrongRole;
@@ -321,7 +346,7 @@ static int RoomsDay(float ChoresOpt, bool bPrint)
 		Returned += Rm.Returned;
 		RoomsStaffSeen += Rm.StaffSeen > 120.0 ? 1 : 0;
 		RoomsChores += Rm.Chores >= 3 ? 1 : 0;
-		RoomsVisited += Rm.Seated + Rm.Standing + Rm.Back > 30.0 ? 1 : 0;
+		RoomsVisited += K < RoomsWithVisitors && Rm.Seated + Rm.Standing + Rm.Back > 30.0 ? 1 : 0;
 		Kinds.insert(Rm.Kinds.begin(), Rm.Kinds.end());
 	}
 	if (!bPrint)
@@ -330,17 +355,24 @@ static int RoomsDay(float ChoresOpt, bool bPrint)
 		return 0;
 	}
 	CHECK(RoomsStaffSeen == N, "in every room the staff are seen at their posts for hours of the day (%d of %d rooms)", RoomsStaffSeen, N);
-	CHECK(RoomsVisited >= N - 1, "visitors come to the rooms (%d of %d with more than half an hour of them)", RoomsVisited, N);
+	CHECK(RoomsVisited >= RoomsWithVisitors - 1, "visitors come to the rooms (%d of %d with more than half an hour of them)", RoomsVisited, RoomsWithVisitors);
 	CHECK(R[1].Seated > 300.0, "the café's guests sit at its tables (%.0f person-minutes)", R[1].Seated);
 	CHECK(R[0].Seated > 120.0, "the library's readers sit on its seats (%.0f person-minutes)", R[0].Seated);
 	CHECK(R[2].Standing > 60.0, "the store's shoppers stand at its counters (%.0f person-minutes)", R[2].Standing);
+	CHECK(R[RoomSchool].PupilsSat > 600.0 && R[RoomSchool].PupilsBack > R[RoomSchool].PupilsSat,
+		"the school's pupils sit at the desks and benches in sight, the rest in the classes beyond (%.0f and %.0f person-minutes)", R[RoomSchool].PupilsSat, R[RoomSchool].PupilsBack);
+	CHECK(R[RoomSchool].Kinds.count("board") && R[RoomSchool].Kinds.count("look"), "a teacher wipes the board, a pupil goes to look at something (%zu kinds of chores at school)",
+		R[RoomSchool].Kinds.size());
+	CHECK(R[RoomBridge].StaffSeen > 300.0, "the bridge house's desk has a clerk by day, the guard in the evening (%.0f person-minutes)", R[RoomBridge].StaffSeen);
+	CHECK(R[RoomCanteen].Kinds.count("wipe") && R[RoomCanteen + 1].Kinds.count("wipe"), "the commune canteens' cooks wipe the tables (%d and %d chores)",
+		R[RoomCanteen].Chores, R[RoomCanteen + 1].Chores);
 	CHECK(SatOnAir == 0, "nobody sits where there is no seat (%d)", SatOnAir);
 	CHECK(BackSeen == 0, "whoever is at a back slot is out of sight, whoever is at a chore in sight (%d wrong)", BackSeen);
 	CHECK(WalkChecks > 2000 && OffWay == 0, "everybody walking inside keeps to the rooms' ways (%d off of %d looks; worst %.2f m%s%s)", OffWay, WalkChecks, WorstOff,
 		WorstWho.empty() ? "" : ", ", WorstWho.c_str());
 	CHECK(RoomsChores >= N - 1 && Chores >= 60, "the staff do chores through the day (%d in all; %d of %d rooms with three or more; %zu kinds)", Chores, RoomsChores, N, Kinds.size());
 	CHECK(WrongRole == 0, "... each a chore of their own role (%d not)", WrongRole);
-	CHECK(Short == 0, "... staying at it a while unless a customer calls (%d left within 25 s uncalled)", Short);
+	CHECK(Short == 0, "... staying at it a while unless a customer calls (%d left within 25 s uncalled%s)", Short, ShortWho.c_str());
 	CHECK(Returned >= Chores * 8 / 10, "... and coming back to a post (%d of %d)", Returned, Chores);
 	CHECK(HeroTries >= 4 && HeroServed >= HeroTries - 1, "the hero at a counter nobody stands behind: somebody comes within a minute and a half (%d of %d)", HeroServed, HeroTries);
 	CHECK(Overbooked == 0, "no slot of a room overbooked (%d)", Overbooked);

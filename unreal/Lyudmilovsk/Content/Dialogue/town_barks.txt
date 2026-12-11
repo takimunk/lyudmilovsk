@@ -6241,6 +6241,7 @@ say = town.pev_after.1..2
 # The staff's chores in the public buildings' rooms (docs/town_rooms.md "Chores"): what somebody at work says to
 # themselves while they put the books back, wipe a table, go through the cards (manner = shelve | wipe | sort, the
 # chores' own manners), and over the tea in the back room
+# the school (a walked room too): the teacher at the blackboard, a pupil gone to look at the hamster
 # The rooms' own counters (LyudBarks::AtCounter now sees them, the rooms being walked): the coach and whoever trains
 # in the sports hall, the librarian and whoever brings a book back
 # Neighbours inside the rooms, now that they are seen: two at a café table, two in the club's hall before it starts
@@ -6259,8 +6260,23 @@ say = town.chore_shelve.6..7
 
 [chore_wipe]
 manner = wipe
+at = !school
 weight = 3
 say = town.chore_wipe.1..5
+
+[chore_board]
+job = teacher
+manner = wipe
+at = school
+weight = 4
+say = town.chore_board.1..4
+
+[chore_look_pupil]
+job = pupil
+manner = hands_back fold_arms
+at = school
+weight = 3
+say = town.chore_look.1..3
 
 [chore_sort]
 manner = sort

@@ -5,9 +5,10 @@ vanished till they left, and the librarian was never seen at her desk. The build
 before (docs/city_interiors.md: seats, counters, desks, shelves in every export). This layer puts the people on that
 furniture and gives the staff something to do between customers.
 
-Nine places are walked rooms now: the café (P-CAFE), the department store (P-STORE), the two clubs (P-CLUB2, P-CLUB3),
-the clinic (P-CLINIC), the sports hall (P-T3SPORT), the library (P-LIBRARY), the commune's hall (P-HALL) and the
-sanatorium (P-SANATORIUM).
+Thirteen places are walked rooms now: the café (P-CAFE), the department store (P-STORE), the two clubs (P-CLUB2,
+P-CLUB3), the clinic (P-CLINIC), the sports hall (P-T3SPORT), the library (P-LIBRARY), the commune's hall (P-HALL), the
+sanatorium (P-SANATORIUM), the school (P-SCHOOL), the bridge house's lobby (P-BRIDGEHOUSE) and the two commune
+canteens (P-T2H2, P-T3H3).
 
 ## What you see
 
@@ -17,7 +18,8 @@ sanatorium (P-SANATORIUM).
 - **Chores.** Between customers a staffer leaves the post for a minute or two: shelves books, wipes the tables, sorts
   the card index, looks out of the window, checks the notice board, has tea in the corner, walks the hall. The first
   chore comes 1.5 to 8.5 minutes into a shift, later ones every 4 to 12 minutes (each person has their own pace);
-  about 1150 chores a day in the whole town, 27 kinds.
+  about 3300 chores a day in the whole town, 30 kinds (1150 in the first nine rooms; the school's pupils and the
+  bridge house's twelve clerks make most of the rest).
 - **Service comes first.** A chore is not started while somebody waits (the hero stands at a counter, or a queue has
   somebody at its front), and it is dropped at once when a customer comes: the staffer walks back, to the counter
   where the customer stands if nobody is behind it.
@@ -27,6 +29,21 @@ sanatorium (P-SANATORIUM).
   that have no furniture (a full film night) still wait in the back.
 - **They walk in.** Everybody goes from the street door to their spot along the room's ways (round the furniture, up
   the stairs), not through the walls.
+
+- **The school.** A teacher stands at the board of the classroom, of the biology room and of the music room, one has
+  the gym and one the canteen's counter; the director is in the staff room, the janitor at the watch desk. They wipe
+  the board (`board`), water the plants (`water`), read the rota and the journal, watch the yard; the janitor mops,
+  tidies and keeps the cloakroom. The pupils are the school's own (`school_town`, slots tagged `pupil`): four in five
+  of the desks, the canteen's and the court's benches and the class chess are theirs, the rest of the 600 places are
+  the classes out of sight (a back slot, as the shell was). A pupil goes to look at the hamster, the microscope, the
+  pendulum, the weather board, the bird feeder, or to the ping-pong table (`look`).
+- **The bridge house.** A clerk at the lobby's desk and one by the radio behind it, the other ten in the offices
+  upstairs (back); at 18:00 the guard takes the desk (the same spot, a slot of his own). Clerks water the plants, sort
+  the mail, put the swap shelf in order, read the lost-and-found board; the guard walks to the switch and the map.
+  A pensioner comes to the desk's counter (`pension_office`). The gallery and Hargreaves's flat are not the lobby's.
+- **The commune canteens.** The cook stands behind the counter (the place was a shell that only kept the counter's
+  talk open: tools/town/commune_canteens.py, which now leaves a canteen a room once it is one), wipes the six tables,
+  looks to the samovar and the bread. The kind `canteen` has no visitors' activity yet.
 
 ## How it is made
 
@@ -49,6 +66,14 @@ sanatorium (P-SANATORIUM).
 The `ROOMS` table says per plot: which spots are whose posts (by spot name pattern, or `t:<thing>`), the back room's
 point, which spots are chores of which roles, the share of seats. `VISITORS` says per place kind which spots take the
 visitors of which activity. To make another building a room: add it to `ROOMS`, build its glb, `--ways`, run.
+
+More keys of a `ROOMS` entry, made for the school, the bridge house and the canteens: `counts` (how many of a role the
+place holds when the city plan does not say; a role named here and not among the place's roles, the pupils, gets its
+slots too), `seated` (the roles that sit on the seats among their posts: the townsfolk's share of them, each holding
+the hero's seat thing), `things` (`{thing id: floor z}`: the floor by any thing as a point `x:<thing id>`, for a post
+or a chore: a blackboard, a samovar), `door` (the street entrance the room is come into by when it is not `main`),
+`shared_posts` (a post two roles name is a slot of each: shifts that never meet), `post_capacity` (two cooks, one
+counter). A plot with an export of its own (`commune_slab__p_t2h2`) is found by `town_activities.export_name`.
 
 Spots the walk does not reach are listed by `--summary` (a spot behind a closed counter, an outdoor bench) and left out.
 
@@ -73,7 +98,9 @@ belongs, a waiter mutters about crumbs).
 
 ## Tests
 
-`tools/peoplesim/run.sh rooms` (15 checks): staff stand at posts in every room, chores happen and are of many kinds,
+`tools/peoplesim/run.sh rooms` (19 checks): staff stand at posts in every room, the pupils sit at the desks in sight
+and the rest are in the classes beyond, a teacher wipes the board, the bridge house's desk is manned, the canteens'
+cooks wipe the tables, chores happen and are of many kinds,
 nobody is seen off the ways, nobody sits where there is no seat, no slot holds more than its capacity, the hero at a
 counter is served while a chore is on, with `Chores = 0` nobody leaves the post. It prints a table per room and who is
 where at 14:00.
@@ -81,6 +108,15 @@ where at 14:00.
 ## Owed
 
 - A look in the engine on the Mac (the ways were only checked against the collision grid), frame time against main
-  with the nine rooms full (docs/perf: bodies inside are new bodies to draw).
-- The school and the bridge house are still shells.
+  with the thirteen rooms full (docs/perf: bodies inside are new bodies to draw; the school shows up to some forty
+  people at once, the bridge house seven).
+- The school, the bridge house and the canteens were never looked at in the engine either: where the teacher stands
+  against the board, whether a pupil's chair height (0.45 m, the class seats have no seat thing) fits the desks, the
+  cook and the hero's `buy_canteen` at the same counter.
+- The lighthouse (P-PIER, `hyperboloid_tower`, 20 spots) is the last furnished shell.
+- A pupil leaves the desk for a look every 4 to 12 minutes like any staffer (there is one pace for all chores:
+  `FOptions::Chores`); only eight `look` spots keep it to eight pupils out at a time. A pace per role would be better.
+- The bridge house's upper floors (the gallery at 32.4 m, lift only) are not reached by the walk; `lobby_board_stand`
+  neither (see `--summary`).
+- The canteens have no diners among the townsfolk (no activity goes to the kind `canteen` but the cook's).
 - Spots not reached today: see `python3 tools/town/town_rooms.py --summary`.

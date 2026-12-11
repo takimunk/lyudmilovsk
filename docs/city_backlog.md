@@ -176,7 +176,7 @@ rental, souvenirs, a dumpling house, a cheburek house, a beer bar). Each is now 
   store's night watchman in town life; still open: Mac build and shots, the market and the school
 - [ ] Seasonal dressing (wet umbrellas by doors on rain days, coats on racks in winter)
 - [~] Townsfolk use every new seat, table and counter (spots follow the furniture): nine big rooms 2026-12-11
-  (docs/town_rooms.md); the school and the bridge house are still shells
+  (docs/town_rooms.md); the school, the bridge house and the commune canteens followed, the lighthouse is still a shell
 - [ ] New goods with their own icons (needs the paid icon generation to be approved): stationery, toys, records,
   fabrics, pharmacy goods, market vegetables, bakery, flowers
 - [ ] Perf audit per plot after each pass (triangles of detail meshes, lamps in reach, things per plot)

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The public buildings' rooms lived in (docs/town_rooms.md): the library, the café «Тарелка», the department store, both
-clubs, the sports block, the clinic, the hall «Своды» and the sanatorium were shells for the town's life: whoever went in
+clubs, the sports block, the clinic, the hall «Своды», the sanatorium, and after them the school, the bridge house's
+lobby and the two commune canteens were shells for the town's life: whoever went in
 vanished at the door, and the hero found furnished rooms with nobody in them. This add-on makes each a walked interior
 (like the restaurant and the promenade's units): the staff stand at their work spots behind the counters, the visitors
 sit on the real seats and stand at the shelves and counters, and everybody walks in by the street door along the room's
@@ -64,12 +65,21 @@ VISITORS = {
     "culture": [("visit", ("stand", "view"), False)],
     "clinic": [("visit", ("seat", "bench"), True)],
     "hotel": [("visit", ("stand", "counter"), False)],
+    "school": [("visit", ("bench",), True)],
+    "office": [("visit", ("counter", "stand"), False)],
+    # (a canteen's own kind has no visitors' activity yet: the cook alone)
 }
 
 # the rooms. staff: role -> spots (regexes on spot ids; "t:<thing id>" the staff's side of that counter thing); a role
 # not named, or with no spot reached, gets a back slot. skip: visitors' spots left out (regex). back: where whoever is
 # out of sight goes ("s:<spot>", "e:<entrance>", "t:<thing>"; none: just inside the door). crowd: the back slot for the
 # visitors a hall beyond holds (slot kind, capacity). seats: the share of the seats the townsfolk use (0.6). chores: (what, roles, spots regex or "t:<thing regex>")
+# counts: how many of a role the place holds where the city plan does not say (the school's pupils, who are no role of its
+# staff; a canteen's two cooks). seated: the roles that sit on the seats and benches among their posts (the pupils at
+# their desks: the seats' share of them). things: {thing id: floor z}: the floor by a thing as a point "x:<thing id>" (a
+# blackboard to wipe). door: the street entrance the room is come into by ("main"). shared_posts: a post two roles name
+# is a slot of each (shifts that never meet). post_capacity: how many a post holds (a canteen's two cooks have the one
+# counter: the late shift's comes as the early one's goes, and is not sent to the back for the whole shift).
 ROOMS = OD([
     ("P-LIBRARY", {
         "staff": {"librarian": [r"librarian(_2)?$"]},
@@ -140,6 +150,49 @@ ROOMS = OD([
         "chores": [("keys", ["receptionist"], "t:cloakroom$"), ("brochure", ["receptionist"], r"brochure$"),
                    ("mop", ["cleaner"], r"dance_floor$|exercise_\d$|oxygen_bar$"), ("rounds", ["doctor"], r"pump_attendant$|inhale_nurse$")],
     }),
+    ("P-SCHOOL", {
+        "staff": {"teacher": [r"teacher$", r"bio_teacher$", r"music_teacher$", r"gym_whistle$", r"canteen_duty$"], "director": [r"staff_table$"],
+                  "janitor": [r"hall_watch_spot$"],
+                  "pupil": [r"seat_\d_\d$", r"canteen_bench_\d$", r"court_bench_\d$", r"class_chess_[ab]$"]},
+        "counts": {"pupil": 600},
+        "seated": ["pupil"],
+        "seats": 0.8,
+        "skip": r"hall_duty$",
+        "things": {"teacher": 0.0, "bio_blackboard": 0.0, "music_blackboard": 0.0},
+        "chores": [("board", ["teacher"], r"x:(teacher|bio_blackboard|music_blackboard)$"), ("water", ["teacher"], r"bio_plants_stand$|yard_garden_stand$"),
+                   ("rota", ["teacher", "director"], r"staff_rota_stand$|staff_journal_stand$"),
+                   ("watch", ["teacher", "director"], r"yard_hop_stand$|canteen_return_stand$|gym_vault_run$"),
+                   ("rounds", ["director"], r"hall_lost_stand$|canteen_drawings_stand$|gym_records_stand$"),
+                   ("cloak", ["janitor"], r"hall_cloak_work$"), ("mop", ["janitor"], r"canteen_tea_stand$|gym_lockers_stand$|canteen_queue_1$"),
+                   ("tidy", ["janitor"], r"canteen_dishes_stand$|gym_balls_stand$|yard_bikes_stand$"),
+                   ("look", ["pupil"], r"bio_hamster_stand$|bio_scope_stand$|class_pendulum_stand$|yard_weather_stand$|yard_feeder_stand$|music_glock_stand$"
+                                       r"|gym_pingpong_[ab]$")],
+    }),
+    ("P-BRIDGEHOUSE", {
+        "staff": {"clerk": [r"lobby_clerk_post$", r"x:lobby_radio$"], "guard": [r"lobby_clerk_post$"]},
+        "shared_posts": True,
+        "skip": r"gallery_|hargreaves_|view$|lobby_chess_",
+        "things": {"lobby_radio": 0.0, "lobby_swap_shelf": 0.0, "lobby_board_lost": 0.0, "lobby_board_map": 0.0, "lobby_switch": 0.0},
+        "chores": [("notice", ["clerk", "guard"], r"x:lobby_board_lost$"), ("water", ["clerk"], r"lobby_plants_stand$"),
+                   ("shelve", ["clerk"], r"x:lobby_swap_shelf$"), ("mail", ["clerk"], r"lobby_mail_stand$"),
+                   ("rounds", ["guard"], r"x:(lobby_switch|lobby_board_map)$")],
+    }),
+    ("P-T2H2", {
+        "door": "hall",
+        "staff": {"cook": ["t:canteen_counter$"]},
+        "counts": {"cook": 2},
+        "post_capacity": 2,
+        "things": {"hall_samovar": 0.0, "canteen_bread": 0.0},
+        "chores": [("wipe", ["cook"], r"table\d$"), ("tea", ["cook"], r"x:hall_samovar$"), ("stock", ["cook"], r"x:canteen_bread$")],
+    }),
+    ("P-T3H3", {
+        "door": "hall",
+        "staff": {"cook": ["t:canteen_counter$"]},
+        "counts": {"cook": 2},
+        "post_capacity": 2,
+        "things": {"hall_samovar": 0.0, "canteen_bread": 0.0},
+        "chores": [("wipe", ["cook"], r"table\d$"), ("tea", ["cook"], r"x:hall_samovar$"), ("stock", ["cook"], r"x:canteen_bread$")],
+    }),
 ])
 PLOT_IDS = list(ROOMS)
 MIN_VISITORS = 12       # a shell held this many of each kind of visitor: a room holds no fewer
@@ -159,14 +212,15 @@ def facing(yaw):
     return math.sin(a), -math.cos(a)
 
 
-def street_door(export):
+def street_door(plot, export):
+    """The street door a room is come into by: "main", or the one its ROOMS entry names ("door")."""
     ents = [e for e in export.get("entrances", []) if e.get("kind") == "street"]
-    return next((e for e in ents if e["id"] == "main"), ents[0])
+    return next((e for e in ents if e["id"] == ROOMS[plot].get("door", "main")), ents[0])
 
 
 def wanted(plot, export):
     """Every point of a room a way is wanted to: key -> {pos, yaw, seat}. Keys: s:<spot>, t:<thing> (the staff's side of a
-    counter), e:<entrance>."""
+    counter), e:<entrance>, x:<thing> (the floor by a thing the room's "things" names: a blackboard, a samovar)."""
     out = OD()
     for s in export.get("spots", []):
         out["s:" + s["id"]] = {"pos": [float(v) for v in s["pos"]], "yaw": float(s.get("yaw", 0.0)),
@@ -177,6 +231,10 @@ def wanted(plot, export):
             x, y, _z = t["pos"]
             out["t:" + t["id"]] = {"pos": [round(x - fx * 0.9, 3), round(y - fy * 0.9, 3), None], "yaw": float(t.get("yaw", 0.0)),
                                    "seat": False, "thing": [float(v) for v in t["pos"]]}
+    floors = ROOMS[plot].get("things", {})
+    for t in export.get("things", []):
+        if t["id"] in floors:
+            out["x:" + t["id"]] = {"pos": [float(t["pos"][0]), float(t["pos"][1]), float(floors[t["id"]])], "yaw": float(t.get("yaw", 0.0)), "seat": False}
     for e in export.get("entrances", []):
         if e.get("kind") != "street":
             fx, fy = facing(e.get("yaw", 0.0))
@@ -197,7 +255,7 @@ def build_ways(plan):
                        "point (at) of a spot (s:), of the staff's side of a counter thing (t:), of an inner door (e:), with the way "
                        "to it from the root, or reach 0 when no way leads there on foot."), ("plots", OD())])
     for plot in PLOT_IDS:
-        btype = next(p["building"] for p in plan["plots"] if p["id"] == plot)
+        btype = TA.export_name(plot, next(p["building"] for p in plan["plots"] if p["id"] == plot))
         export = load(os.path.join(EXPORTS, btype + ".json"))
         glb = os.path.join(EXPORTS, btype + ".glb")
         if not os.path.exists(glb):
@@ -258,7 +316,7 @@ def build_ways(plan):
                             c.append((dd, i))
             return c
 
-        ent = street_door(export)
+        ent = street_door(plot, export)
         fx, fy = facing(ent.get("yaw", 0.0))
         ex, ey, ez = ent["pos"]
         c = nodes_near(ex - fx * ENTER, ey - fy * ENTER, ez, 0.7, 0.4)
@@ -446,7 +504,7 @@ class Room:
 
     def keys_for(self, pat):
         """The wanted keys a config pattern names, in the export's order."""
-        if pat.startswith(("t:", "e:")):
+        if pat.startswith(("t:", "e:", "x:")):
             pre, rx = pat[:2], re.compile(pat[2:])
         else:
             pre, rx = "s:", re.compile(pat)
@@ -475,7 +533,7 @@ class Room:
             if more.pop("face", False):
                 # stood beside the thing (a table's edge, a shelf's front): turned to it
                 spot = self.f.world([w["pos"][0], w["pos"][1], v["at"][2]])
-                if math.hypot(spot[0] - at[0], spot[1] - at[1]) > 0.25:
+                if math.hypot(spot[0] - at[0], spot[1] - at[1]) > (0.05 if key.startswith("x:") else 0.25):
                     s["yaw"] = round(math.degrees(math.atan2(spot[1] - at[1], spot[0] - at[0])) % 360.0, 1)
         way = [self.f.world(p) for p in v["path"]]
         if way and way[-1] == at and not seated:
@@ -501,6 +559,10 @@ class Room:
         slots = []
         staff_keys = set()
         counts = {r[0]: int(r[1]) for r in self.plan_plot.get("staff") or []}
+        counts.update(cfg.get("counts", {}))
+        # (the pupils are no role of the school's staff, but they have their slots there)
+        roles = list(base["roles"]) + [r for r in cfg.get("counts", {}) if r not in base["roles"]]
+        share = int(cfg.get("seats", 0.6) * 100)
         back_key = cfg.get("back")
         back_v = self.reached(back_key) if back_key else None
         back_at = self.f.world(back_v["at"]) if back_v else self.f.world(self.w["root"])
@@ -515,35 +577,48 @@ class Room:
                 s["via"] = self.node(back_way)
             return s
 
-        for role in base["roles"]:
-            mine = []
+        for role in roles:
+            mine, mine_keys = [], set()
             for pat in cfg.get("staff", {}).get(role, []):
                 for key in self.keys_for(pat):
-                    if key in staff_keys:
+                    # (a post two roles name is both's: the clerk's desk by day, the guard's by night)
+                    if key in mine_keys or key in staff_keys and not cfg.get("shared_posts"):
                         continue
                     more = {"tag": role}
                     if cfg.get("seated_staff") and key.startswith("s:"):
                         more["height"] = cfg["seated_staff"]
+                    elif role in cfg.get("seated", ()) and self.want[key]["seat"]:
+                        # the pupils' desks and benches: the townsfolk's share of them, each holding the hero's seat thing
+                        staff_keys.add(key)
+                        if zlib.crc32(("%s/%s" % (self.plot, key[2:])).encode()) % 100 >= share or self.is_taken(self.f.world(self.want[key]["pos"])):
+                            continue
+                        tid, more["height"] = self.seat_thing(key)
+                        if tid:
+                            more["thing"] = tid
                     s = self.slot("staff", key, seated=bool(more.get("height")), **more)
                     if s:
                         if key.startswith("t:"):
                             s["yaw"] = self.f.wyaw(self.want[key]["yaw"])
+                        if cfg.get("post_capacity"):
+                            s["capacity"] = cfg["post_capacity"]
                         mine.append(s)
                         staff_keys.add(key)
+                        mine_keys.add(key)
             n = counts.get(role, 1)
             slots += mine
-            if len(mine) < n:
-                slots.append(back("staff", n - len(mine), tag=role))
+            have = sum(s.get("capacity", 1) for s in mine)
+            if have < n:
+                slots.append(back("staff", n - have, tag=role))
         # the chores: where the staff go for a few minutes of their shift
         chore_keys = set()
-        for what, roles, pat in cfg.get("chores", []):
+        for what, who, pat in cfg.get("chores", []):
             for key in self.keys_for(pat):
                 if key in staff_keys or key in chore_keys:
                     continue
                 w = self.want[key]
                 if key.startswith("s:") and self.is_taken(self.f.world(w["pos"])):
                     continue
-                mine = [r for r in roles if r in base["roles"]]
+                mine = [r for r in who if r in roles]
                 if not mine:
                     continue
                 # (a table is stood by, not sat at); the tag: the roles it is for
@@ -555,7 +630,7 @@ class Room:
         by_kind = {}
         for s in self.export.get("spots", []):
             by_kind.setdefault(s["kind"], []).append(s)
-        for slot_kind, spot_kinds, seated in VISITORS[kind]:
+        for slot_kind, spot_kinds, seated in VISITORS.get(kind, []):
             for sk in spot_kinds:
                 for sp in by_kind.get(sk, []):
                     key = "s:" + sp["id"]
@@ -565,7 +640,7 @@ class Room:
                         continue
                     # a share of the seats is the townsfolk's (always the same ones); the rest stay free: room for the
                     # hero, and a room is never full to the last chair
-                    if seated and zlib.crc32(("%s/%s" % (self.plot, sp["id"])).encode()) % 100 >= int(cfg.get("seats", 0.6) * 100):
+                    if seated and zlib.crc32(("%s/%s" % (self.plot, sp["id"])).encode()) % 100 >= share:
                         continue
                     more = {}
                     if seated:
@@ -580,7 +655,7 @@ class Room:
             slots.append(back(cfg["crowd"][0], cfg["crowd"][1]))
         # a room holds at least what its shell did (12 of each kind of visitor): whoever finds no spot in sight waits in
         # the back (the sanatorium's newcomers beyond the one at the reception, the clinic's thirteenth patient)
-        for slot_kind in OD((v[0], 1) for v in VISITORS[kind]):
+        for slot_kind in OD((v[0], 1) for v in VISITORS.get(kind, [])):
             have = sum(s.get("capacity", 1) for s in slots if s["kind"] == slot_kind)
             if have < MIN_VISITORS:
                 slots.append(back(slot_kind, MIN_VISITORS - have))
@@ -594,12 +669,12 @@ MANNERS = os.path.join(TA.CONTENT, "PeopleData", "manners.json")
 # what the hands do at a chore (manners.json "chore": FWorld::ChoreOf; PeopleManners.h Shelve, Wipe, Sort)
 MANNER_ROWS = [
     '{"id": "shelve", "poses": ["stand"], "chore": ["shelve"], "force": 1, "prop": "book", "from": "town_rooms"}',
-    '{"id": "wipe", "poses": ["stand"], "chore": ["wipe"], "force": 1, "from": "town_rooms"}',
+    '{"id": "wipe", "poses": ["stand"], "chore": ["wipe", "board"], "force": 1, "from": "town_rooms"}',
     '{"id": "mop", "poses": ["stand"], "chore": ["mop"], "force": 1, "prop": "mop", "from": "town_rooms"}',
     '{"id": "drink", "poses": ["stand"], "chore": ["tea"], "seconds": [20, 60], "weight": 6.0, "cooldown": 15, "prop": "cup", "from": "town_rooms"}',
-    '{"id": "sort", "poses": ["stand"], "chore": ["cards", "stock", "keys", "lost", "cloak", "ice", "buffet", "cafe", "tidy", "notice", "posters", "results", "games", "dress_window", "chart", "rota", "brochure", "hatch"], "force": 1, "from": "town_rooms"}',
-    '{"id": "hands_back", "poses": ["stand"], "chore": ["window", "watch", "court", "stage", "rounds", "dance", "water", "call"], "seconds": [15, 50], "weight": 4.0, "cooldown": 20, "from": "town_rooms"}',
-    '{"id": "fold_arms", "poses": ["stand"], "chore": ["window", "watch", "court", "stage", "dance"], "seconds": [15, 50], "weight": 3.0, "cooldown": 20, "from": "town_rooms"}',
+    '{"id": "sort", "poses": ["stand"], "chore": ["cards", "stock", "keys", "lost", "cloak", "ice", "buffet", "cafe", "tidy", "notice", "posters", "results", "games", "dress_window", "chart", "rota", "brochure", "hatch", "mail"], "force": 1, "from": "town_rooms"}',
+    '{"id": "hands_back", "poses": ["stand"], "chore": ["window", "watch", "court", "stage", "rounds", "dance", "water", "call", "look"], "seconds": [15, 50], "weight": 4.0, "cooldown": 20, "from": "town_rooms"}',
+    '{"id": "fold_arms", "poses": ["stand"], "chore": ["window", "watch", "court", "stage", "dance", "look"], "seconds": [15, 50], "weight": 3.0, "cooldown": 20, "from": "town_rooms"}',
 ]
 
 

@@ -23,12 +23,33 @@ say town.chore_shelve.7 | На верхнюю полку всё равно ни�
 
 [chore_wipe]
 manner = wipe
+at = !school
 weight = 3
 say town.chore_wipe.1 | Крошки, крошки... Зато видно, что было вкусно. | Crumbs, crumbs... Well, it shows they liked it. | パンくず、パンくず…。まあ、おいしかった証拠だね。
 say town.chore_wipe.2 | Кто-то сахаром нарисовал чайку. Жалко стирать. | Somebody's drawn a gull in sugar. A pity to wipe it off. | 誰かが砂糖でカモメを描いてる。拭くのがもったいない。
 say town.chore_wipe.3 | Этот столик качается. Третий год собираюсь подложить картонку. | This table wobbles. Three years I've meant to put a bit of card under it. | このテーブル、がたつくんだ。厚紙を挟もうと思って三年目。
 say town.chore_wipe.4 | Чисто. Минут на десять. | Clean. For about ten minutes. | きれいになった。十分くらいはね。
 say town.chore_wipe.5 | Круг от стакана. У каждого столика свои кольца, как у дерева. | A ring from a glass. Every table has its rings, like a tree. | コップの輪じみ。テーブルごとに年輪みたいな輪がある。
+
+## the school (a walked room too): the teacher at the blackboard, a pupil gone to look at the hamster
+[chore_board]
+job = teacher
+manner = wipe
+at = school
+weight = 4
+say town.chore_board.1 | Кто-то дорисовал к уравнению рожицу. Ответ, между прочим, верный. | Somebody's added a little face to the equation. The answer's right, mind you. | 誰かが方程式に顔を描き足してる。答えは、ちゃんと合ってるけど。
+say town.chore_board.2 | Мел опять кончается. Он всегда кончается на самом интересном месте. | The chalk's running out again. It always runs out at the best part. | またチョークがなくなりそう。いつも一番いいところでなくなる。
+say town.chore_board.3 | Стираю вчерашнее. Жалко, хорошая была задача. | Wiping off yesterday's. A pity, it was a good problem. | 昨日の分を消す。惜しいな、いい問題だったのに。
+say town.chore_board.4 | В углу с прошлой четверти написано «не стирать». Не стираю. | It's said "do not wipe" in the corner since last term. So I don't. | 隅に先学期から「消さないで」と書いてある。だから消さない。
+
+[chore_look_pupil]
+job = pupil
+manner = hands_back fold_arms
+at = school
+weight = 3
+say town.chore_look.1 | Хомяк опять спит. Вот у кого каникулы. | The hamster's asleep again. Now there's somebody on holiday. | ハムスター、また寝てる。あの子は毎日が休みだ。
+say town.chore_look.2 | Я только посмотрю и сразу назад. | I'll just have a look and go straight back. | ちょっと見るだけ。すぐ戻るから。
+say town.chore_look.3 | До звонка ещё сто лет. | The bell's a hundred years off. | チャイムまで、あと百年ある。
 
 [chore_sort]
 manner = sort

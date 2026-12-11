@@ -100,6 +100,13 @@ def r2(v):
     return [round(v[0], 2), round(v[1], 2), round(v[2], 2)]
 
 
+def export_name(plot, building):
+    """The export a plot's building is made from: the plot's own variant of the type (blender/city/build_city.py
+    variant_name: commune_slab__p_t2h2) when there is one, else the type's."""
+    own = "%s__%s" % (building, plot.lower().replace("-", "_"))
+    return own if os.path.exists(EXPORT % own) else building
+
+
 class Frame:
     """A building's frame in the world (x along the front, y into the plot, z up; metres): found from the things both the
     building's export and interiors.json have, so it is the frame the game's things really stand in."""
@@ -107,7 +114,7 @@ class Frame:
     def __init__(self, plot, plan, things):
         p = next(q for q in plan["plots"] if q["id"] == plot)
         self.plot, self.yaw = plot, p["yaw"]
-        self.export = load(EXPORT % p["building"])
+        self.export = load(EXPORT % export_name(plot, p["building"]))
         a = math.radians(self.yaw)
         self.s, self.c = math.sin(a), math.cos(a)
         os_ = []
