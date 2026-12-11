@@ -406,7 +406,7 @@ namespace
 	 *  once when the module DLL loads later, in the editor): FCoreDelegates is not safe to touch from a static constructor. */
 	FDelayedAutoRegisterHelper GPrefetchAtEngineInit(EDelayedRegisterRunPhase::StartOfEnginePreInit, []()
 	{
-		FCoreDelegates::OnPostEngineInit.AddLambda([]()
+		FCoreDelegates::GetOnPostEngineInit().AddLambda([]()
 		{
 			if (IsInGameThread() && !IsRunningCommandlet())     // not for the cook
 			{
