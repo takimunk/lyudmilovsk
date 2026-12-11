@@ -406,6 +406,9 @@ riders; a passer-by is 18..78) and takes the best:
 - rain: 2..4 more passers-by out of the weather (`HallFiller`), the windows and the counter fuller, words of the rain
   (`line.transport.wait.rain.N`); the wind stop: tea at the counter, words with the neighbour, the attendant talking to the hall;
 - walking out of a cabin: never a seat or the queue, a look at the window or the diagram on the way.
+- the reading and eating clips are seated ones (`ANpcBody::Drive`), so on a standing place (the paper rack, a standing
+  table, the railing) and for the standing staff the hall shows a look or plain standing instead (`PoseAt`, `TickStaff`).
+  **Owed, the animations thread's**: standing clips for reading a paper and eating at a high table.
 
 The staff's routines (`TickStaff`, every 20..45 s): the barista works the counter while anyone waits at it (at once when a
 queue forms), else wipes, looks about, reads in a late quiet hour; the attendant keeps the logbook in a quiet hour, looks up
