@@ -416,10 +416,12 @@ void ULyudFrontDoor::TickReturn(AHeroCharacter* Hero)
 			}
 		}
 	}
-	if (Best != OfferPid || BestIndex != OfferIndex)
+	// (and again in the new language when the settings change it while he stands by the same owner)
+	if (Best != OfferPid || BestIndex != OfferIndex || (Best >= 0 && OfferLanguage != LyudText::Language()))
 	{
 		OfferPid = Best;
 		OfferIndex = BestIndex;
+		OfferLanguage = LyudText::Language();
 		if (UI)
 		{
 			UI->SetPrompt(this, Best >= 0 ? LyudText::Get(TEXT("frontdoor.lost.prompt"), { FStringFormatArg(ItemName(FName(LyudFrontDoor::LostKinds[Lost->Carried[(size_t)BestIndex].Kind])).ToString()),
