@@ -577,6 +577,14 @@ void ULyudFestivalSubsystem::Update()
 		bDayOffSent = false;
 		bStayUpSent = false;
 	}
+	// three lanterns a night, also while a market or a fair of many days keeps a festival on: the night turns at noon, not
+	// at midnight, or an evening that runs past 0:00 would give three more
+	const int32 NightNow = (int32)((Now - FTimespan::FromHours(12.0)).GetTicks() / ETimespan::TicksPerDay);
+	if (NightNow != LanternNight)
+	{
+		LanternNight = NightNow;
+		HeroLanternsTonight = 0;
+	}
 	const FString DayKeyNow = FestivalDateKey(Today);
 	if (DayKeyNow != HeroDay)
 	{
@@ -585,7 +593,6 @@ void ULyudFestivalSubsystem::Update()
 		HeroWatched.Reset();
 		Watched.Reset();
 		HeroWished = false;
-		HeroLanternsTonight = 0;       // three a night, also while a market or a fair of many days keeps a festival on
 		QuestStarted.Reset();
 		SavedHeroEvents.RemoveAll([this](const FString& M) { return !M.StartsWith(HeroDay); });
 		// every mark of HeroEvents begins with a day's key: the day before's can never match again, and keeping them would
@@ -1487,7 +1494,7 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 		if (Active.Num() == 0)
 		{
 			HeroLanternsTonight = 0;       // (not while the player is a bird for a while: the night's three stay counted)
-			if (!HeroDay.IsEmpty() && SavedHeroDay == HeroDay)
+			if (LanternNight >= 0 && SavedLanternNight == LanternNight)
 			{
 				SavedLanterns = 0;
 			}
@@ -1575,6 +1582,9 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	{
 		// what a loaded save says he did tonight (restored after Update may already have begun the day)
 		HeroWished = HeroWished || bSavedWished;
+	}
+	if (LanternNight >= 0 && SavedLanternNight == LanternNight)
+	{
 		HeroLanternsTonight = FMath::Max(HeroLanternsTonight, SavedLanterns);
 	}
 	int32 Kind = (Lanterns && bLanternHere && HeroLanternsTonight < 3 && bFree && Lanterns->HasFree()) ? (bWaterLantern ? 2 : 1) : 0;
@@ -1629,11 +1639,7 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	{
 		// a strip of paper with his wish on it, tied on a branch (once a festival day)
 		HeroWished = true;
-		if (SavedHeroDay != HeroDay)
-		{
-			SavedHeroDay = HeroDay;
-			SavedLanterns = 0;
-		}
+		SavedHeroDay = HeroDay;
 		bSavedWished = true;
 		HeroEvent(HeroDay, TEXT("festival_wish"), TEXT("tanabata"));
 		if (Screen) Screen->Toast(LyudText::Get(TEXT("ui.festival.wish_tied")));
@@ -1648,11 +1654,7 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	else if (Lanterns->Release(Hero->EyeLocation() + Hero->GetActorForwardVector() * 90.f - FVector(0.f, 0.f, 60.f), true))
 	{
 		HeroLanternsTonight++;
-		if (SavedHeroDay != HeroDay)
-		{
-			SavedHeroDay = HeroDay;
-			bSavedWished = false;
-		}
+		SavedLanternNight = LanternNight;
 		SavedLanterns = HeroLanternsTonight;
 		HeroEvent(HeroDay + FString::FromInt(HeroLanternsTonight), TEXT("festival_lantern"), bWaterLantern ? TEXT("water_lantern") : TEXT("sky_lantern"));
 		if (Screen) Screen->Toast(LyudText::Get(bWaterLantern ? TEXT("ui.festival.water_lantern_up") : TEXT("ui.festival.lantern_up")));
