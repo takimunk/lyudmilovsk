@@ -1800,6 +1800,69 @@
    "aspect": "1:1",
    "prompt": "A green shard of sea glass, rolled frosted and smooth.",
    "source": "rendered, not generated: blender/props/corvid_items.py + blender/props/corvid_items_sheet.py (the corvids' finds, 3D models of our own)"
+  },
+  "icon_candy_apple": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A glossy bright red candy apple on a wooden stick, a hard shiny caramel shell with a highlight, standing on a small square of waxed paper.",
+   "source": "design/icons_wfair/sheet_1.json: cell 1 (row 1, left), one 3x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_candy_apple_nut": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A caramel apple on a wooden stick, golden brown caramel shell rolled in chopped hazelnuts, standing on a small square of waxed paper.",
+   "source": "design/icons_wfair/sheet_1.json: cell 2 (row 1, middle), one 3x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_lollipop_rooster": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A translucent amber-red hard sugar lollipop moulded in the shape of a rooster, on a thin wooden stick.",
+   "source": "design/icons_wfair/sheet_1.json: cell 3 (row 1, right), one 3x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_sugar_nuts": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A cone of plain brown paper filled with glazed sugar-roasted hazelnuts and peanuts, a few nuts spilled beside it.",
+   "source": "design/icons_wfair/sheet_1.json: cell 4 (row 2, left), one 3x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_fair_pryanik": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A flat rectangular honey gingerbread stamped with a relief pattern of a sun over waves, thin white sugar glaze.",
+   "source": "design/icons_wfair/sheet_1.json: cell 5 (row 2, middle), one 3x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_balloon": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A single shiny red rubber balloon on a thin white string, the string curled at the bottom.",
+   "source": "design/icons_wfair/sheet_1.json: cell 6 (row 2, right), one 3x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_toy_pinwheel": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A paper pinwheel toy with four curled blades in blue, yellow, red and white, pinned to a thin wooden stick.",
+   "source": "design/icons_wfair/sheet_1.json: cell 7 (row 3, left), one 3x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_paper_lantern": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A small round folding paper lantern of warm yellow paper with a wire handle, softly glowing from a candle inside.",
+   "source": "design/icons_wfair/sheet_1.json: cell 8 (row 3, middle), one 3x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_fair_ticket": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A small pink paper fairground ticket torn from a roll, with perforated edges and a tiny printed star, no words.",
+   "source": "design/icons_wfair/sheet_1.json: cell 9 (row 3, right), one 3x3 Higgsfield grid (the game-assets rule)"
   }
  }
 }

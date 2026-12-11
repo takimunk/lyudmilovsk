@@ -1,0 +1,85 @@
+{
+ "teleports": [
+  {
+   "id": "wfair.lane",
+   "group": "wfair",
+   "name": "dev.tp.wfair.lane",
+   "x": 149.4,
+   "y": 1157.8,
+   "yaw": 83.9,
+   "time": "12:00"
+  },
+  {
+   "id": "wfair.evening",
+   "group": "wfair",
+   "name": "dev.tp.wfair.evening",
+   "x": 162.3,
+   "y": 1279.1,
+   "yaw": 263.9,
+   "time": "20:30"
+  },
+  {
+   "id": "wfair.apples",
+   "group": "wfair",
+   "name": "dev.tp.wfair.apples",
+   "x": 152.8,
+   "y": 1181.1,
+   "yaw": 353.9,
+   "time": "12:00"
+  },
+  {
+   "id": "wfair.cash",
+   "group": "wfair",
+   "name": "dev.tp.wfair.cash",
+   "x": 149.0,
+   "y": 1169.4,
+   "yaw": 173.9,
+   "time": "12:00"
+  },
+  {
+   "id": "wfair.chain",
+   "group": "wfair",
+   "name": "dev.tp.wfair.chain",
+   "x": 151.1,
+   "y": 1189.6,
+   "yaw": 173.9,
+   "time": "12:00"
+  },
+  {
+   "id": "wfair.boats",
+   "group": "wfair",
+   "name": "dev.tp.wfair.boats",
+   "x": 155.0,
+   "y": 1229.6,
+   "yaw": 173.9,
+   "time": "12:00"
+  },
+  {
+   "id": "wfair.organ",
+   "group": "wfair",
+   "name": "dev.tp.wfair.organ",
+   "x": 157.5,
+   "y": 1247.4,
+   "yaw": 173.9,
+   "time": "18:00"
+  },
+  {
+   "id": "wfair.carousel",
+   "group": "wfair",
+   "name": "dev.tp.wfair.carousel",
+   "x": 39.7,
+   "y": 1217.9,
+   "yaw": 180.0,
+   "time": "12:00"
+  },
+  {
+   "id": "wfair.wheel",
+   "group": "wfair",
+   "name": "dev.tp.wfair.wheel",
+   "x": 45.3,
+   "y": 1268.3,
+   "yaw": 173.4,
+   "time": "12:00"
+  }
+ ]
+}

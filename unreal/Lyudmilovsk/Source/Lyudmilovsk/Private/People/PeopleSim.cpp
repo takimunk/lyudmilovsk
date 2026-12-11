@@ -393,6 +393,12 @@ namespace LyudPeople
 				A.LoopMin = V["loop"][0].F();
 				A.LoopMax = std::max(A.LoopMin, V["loop"][1].F());
 			}
+			if (V["cycle"].Size() >= 2)
+			{
+				A.CycleRun = std::max(0.f, V["cycle"][0].F());
+				A.CycleStand = std::max(1.f, V["cycle"][1].F());
+				A.CycleOffset = V["cycle"].Size() > 2 ? V["cycle"][2].F() : 0.f;
+			}
 			if (V["dip"].Size() == 2)
 			{
 				A.DipMin = V["dip"][0].F();
@@ -645,6 +651,7 @@ namespace LyudPeople
 			Sl.Capacity = std::max(1, S["capacity"].I(1));
 			Sl.Tag = S["tag"].S();
 			Sl.Thing = S["thing"].S();
+			Sl.Seat = S["seat"].I(-1);
 			if (Pl.bIndoor)
 			{
 				Sl.Inside = Prefix;
@@ -1458,6 +1465,7 @@ namespace LyudPeople
 				Sl.Capacity = std::max(1, S["capacity"].I(1));
 				Sl.Tag = S["tag"].S();
 				Sl.Thing = S["thing"].S();
+				Sl.Seat = S["seat"].I(-1);
 				Sl.OwnerKey = S["owner"].S();
 				if (S.Find("queue") && S.Find("q"))
 				{
@@ -1589,6 +1597,7 @@ namespace LyudPeople
 				const int Cap = Sl.Kind == "stand" || Sl.Kind == "banya_shelf" ? 3 : (Sl.Kind == "skate" ? 2 : 1);
 				Sl.Capacity = std::max(1, S["capacity"].I(Cap));
 				Sl.Tag = S["tag"].S();
+				Sl.Seat = S["seat"].I(-1);
 				// its own way on (a door, then the room; the slip down to the water): walked as a line from its first point
 				Sl.Reach = Line(S["reach"]);
 				Pl.Slots.push_back((int)Slots.size());
@@ -4387,6 +4396,28 @@ namespace LyudPeople
 		}
 	}
 
+	bool FWorld::CycleStands(const FActivity& A) const
+	{
+		if (!(A.CycleRun > 0.0))
+		{
+			return true;
+		}
+		double X = std::fmod(Time - A.CycleOffset, A.CycleRun + A.CycleStand);
+		X += X < 0.0 ? A.CycleRun + A.CycleStand : 0.0;
+		return X >= A.CycleRun;
+	}
+
+	double FWorld::CycleStandLeft(const FActivity& A) const
+	{
+		if (!(A.CycleRun > 0.0))
+		{
+			return 0.0;
+		}
+		double X = std::fmod(Time - A.CycleOffset, A.CycleRun + A.CycleStand);
+		X += X < 0.0 ? A.CycleRun + A.CycleStand : 0.0;
+		return X >= A.CycleRun ? A.CycleRun + A.CycleStand - X : 0.0;
+	}
+
 	void FWorld::Arrive(FPerson& P)
 	{
 		DropBike(P);
@@ -4435,6 +4466,24 @@ namespace LyudPeople
 			Emit(EEvent::Away, P);
 			return;
 		}
+		P.bCycleWait = false;
+		if (A.CycleRun > 0.0)
+		{
+			if (!CycleStands(A))
+			{
+				// the ride is turning: at its gate (the slot's approach) till it stops, then onto the seat (Step, Doing)
+				P.bCycleWait = true;
+				P.State = EState::Doing;
+				P.Pose = EPose::Stand;
+				P.Pos = Sl.Approach;
+				P.Yaw = YawTo(Sl.Approach, Sl.Pos);
+				// the wait is not the go: time for the stop to come and one whole go after it
+				P.Until = std::max(P.Until, Time + A.CycleRun + A.CycleStand + A.CycleRun + 2.0);
+				return;
+			}
+			// it stands: on they get, and one whole go at least
+			P.Until = std::max(P.Until, Time + CycleStandLeft(A) + A.CycleRun + 2.0);
+		}
 		if (IsSeated(A.Pose) || A.Pose == EPose::Sleep || A.Pose == EPose::Work)
 		{
 			P.State = EState::Settling;
@@ -4472,6 +4521,7 @@ namespace LyudPeople
 	void FWorld::Leave(FPerson& P)
 	{
 		const EPose Was = P.Pose;
+		P.bCycleWait = false;
 		P.PrevActivity = P.Activity;
 		P.PrevActivityEnd = Time;
 		// called away half way along a stretch of snow: somebody else will finish it
@@ -5666,6 +5716,31 @@ namespace LyudPeople
 				}
 				// a stretch of snow half cleared is finished first
 				const bool bMidSweep = P.SweepT >= 0.f;
+				// a fair ride (an activity with "cycle"): from its gate onto the seat when it stops; nobody gets off while it turns
+				const FActivity& Ride = Activities[(size_t)P.Activity];
+				if (Ride.CycleRun > 0.0)
+				{
+					const bool bStands = CycleStands(Ride);
+					if (P.bCycleWait && bStands && Time < P.Until && ConditionOk(Ride) && P.Slot >= 0)
+					{
+						P.bCycleWait = false;
+						P.Until = std::max(P.Until, Time + CycleStandLeft(Ride) + Ride.CycleRun + 2.0);
+						P.StateStart = Time;
+						if (IsSeated(Ride.Pose))
+						{
+							P.State = EState::Settling;
+							P.Transit = SitSeconds;
+						}
+						P.Pos = SpotOf(P, P.Slot);
+						P.Yaw = YawAt(P, P.Slot, Ride.Pose);
+						P.Pose = Ride.Pose;
+						break;
+					}
+					if (!P.bCycleWait && !bStands)
+					{
+						break;      // mid-go: whatever calls them waits for the stop (a go is two minutes)
+					}
+				}
 				if ((Time >= P.Until && !bMidSweep) || bDutyCalls || (P.Path.empty() && !bMidSweep && Interrupt(P, Dt)))
 				{
 					Leave(P);
