@@ -124,6 +124,8 @@ private:
 	bool bLocked = false;
 	void Lock(bool bLock);
 	int32 Base = 60;
+	/** The volume the voice was last set to (the menu's master slider); -1 = not set yet. */
+	float VoiceLevel = -1.f;
 	TSet<int32> Down;
 	void Keys();
 	void FreeKey(int32 Midi, bool bPressed);

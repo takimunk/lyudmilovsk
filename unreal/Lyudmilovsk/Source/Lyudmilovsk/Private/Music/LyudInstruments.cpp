@@ -303,7 +303,8 @@ bool ULyudInstruments::Open(bool bGuitar)
 	if (Voice)
 	{
 		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-		Voice->SetVolumeMultiplier(Scape ? FMath::Clamp(Scape->MasterVolume, 0.f, 1.f) : 1.f);
+		VoiceLevel = Scape ? FMath::Clamp(Scape->MasterVolume, 0.f, 1.f) : 1.f;
+		Voice->SetVolumeMultiplier(VoiceLevel);
 		if (!Voice->IsPlaying())
 		{
 			Wave->ResetAudio();
@@ -484,6 +485,14 @@ void ULyudInstruments::Pump(float DeltaTime)
 	{
 		Voice->Stop();
 		return;
+	}
+	// the menu's volume slider can be moved over an open instrument: the voice follows it, not only the level it was opened at
+	const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+	const float Level = Scape ? FMath::Clamp(Scape->MasterVolume, 0.f, 1.f) : 1.f;
+	if (Level != VoiceLevel)
+	{
+		VoiceLevel = Level;
+		Voice->SetVolumeMultiplier(Level);
 	}
 	const int32 Have = Wave->GetAvailableAudioByteCount() / (int32)sizeof(int16);
 	const int32 Want = (int32)(LyudInstrImpl::Rate * LyudInstrImpl::AheadSeconds) - Have;
