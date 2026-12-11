@@ -58,7 +58,7 @@ ROWS = [
     '{"id": "circle_paint", "places": ["pier"], "slots": ["stand"], "pose": "look", "minutes": [80, 130], "hours": [9.5, 13], "daylight": 1, "meets": {"mind": 0.4, "nature": 0.5, "sun": 0.3, "fun": 0.3}, "base": 0.2, "trait": "nature", "circle": 1, "temp": [6, 40], "draws": 0.6}',
     '{"id": "circle_naturalists", "places": ["park"], "slots": ["stand"], "pose": "look", "minutes": [50, 80], "hours": [10, 13], "daylight": 1, "meets": {"nature": 0.8, "mind": 0.5, "fun": 0.4}, "base": 0.2, "trait": "nature", "circle": 1, "temp": [0, 40], "draws": 0.25}',
     '{"id": "circle_guitar", "places": ["bonfire"], "slots": ["stand"], "pose": "stand", "minutes": [70, 120], "hours": [19, 22], "meets": {"social": 1.0, "fun": 0.8}, "base": 0.2, "trait": "social", "circle": 1, "talk": 1, "temp": [7, 40], "draws": 0.5}',
-    '{"id": "circle_choir", "places": ["choir_stand"], "slots": ["choir_seat"], "pose": "sit", "minutes": [80, 100], "hours": [17.5, 20], "meets": {"social": 0.9, "fun": 0.7, "mind": 0.3}, "base": 0.2, "trait": "social", "circle": 1, "rain": "ok"}',
+    '{"id": "circle_choir", "places": ["choir_stand"], "slots": ["choir_seat"], "pose": "sit", "minutes": [80, 100], "hours": [18, 20.5], "meets": {"social": 0.9, "fun": 0.7, "mind": 0.3}, "base": 0.2, "trait": "social", "circle": 1, "rain": "ok"}',
 ]
 IDS = [json.loads(r)["id"] for r in ROWS]
 
@@ -66,7 +66,7 @@ IDS = [json.loads(r)["id"] for r in ROWS]
 PATCH = {
     "feed_birds": {"needs": "bread", "uses": "bread", "draws": 0.5},
     "read_bench": {"with": {"book": 0.3}},
-    "read_home": {"with": {"book": 0.25}},
+    "read_home": {"with": {"book": 0.0}},
     "fish_shore": {"gives": {"thing": "catch", "chance": 0.35}, "draws": 0.3},
     "eat_home": {"uses": "catch"},
     "sketch_yard": {"draws": 0.5},
@@ -93,7 +93,8 @@ CIRCLE_DEFS = [
     ("guitar", "circle_guitar", "S-BONFIRE", [4, 5], 20.0, 7,
      lambda p: 15 <= p["age"] <= 28 and p["bed"] >= 22.5,
      lambda p: (2 if p.get("occupation") in ("student", "musician") else 0) + p["temper"]["social"]),
-    ("choir", "circle_choir", "P-HALL-CHOIR", [2], 18.5, 12,
+    # (the Surf choir of the club boards' notice: "rehearsals on Thursdays at seven", tools/paper/strings_src.py)
+    ("choir", "circle_choir", "P-HALL-CHOIR", [3], 19.0, 12,
      lambda p: 25 <= p["age"] <= 75,
      lambda p: (2 if p.get("occupation") in ("musician", "teacher") else 0) + p["temper"]["social"]),
 ]
@@ -101,7 +102,7 @@ CIRCLE_DEFS = [
 MANNER_MARK = ', "from": "town_pursuits"}'
 # flowers go first among the things carried (a forced row: the first that fits wins); the circles' own before the reactions
 MANNERS_FIRST = [
-    '{"id": "carry_bag", "poses": ["walk", "stand", "look"], "has": "flowers", "ages": [14, 200], "force": 1, "prop": "flowers"' + MANNER_MARK,
+    '{"id": "carry_bag", "poses": ["walk", "stand", "look"], "has": "flowers", "going": ["visit_home"], "ages": [14, 200], "force": 1, "prop": "flowers"' + MANNER_MARK,
 ]
 MANNERS_LAST = [
     '{"id": "fish", "poses": ["look"], "doing": ["circle_anglers"], "force": 1, "prop": "rod"' + MANNER_MARK,
@@ -156,6 +157,9 @@ def busy(p, days, hour, hours_len):
         if "stay_day" in d or not set(d.get("days", range(7))) & set(days):
             continue
         a, b = d["hours"]
+        if "sun" in d:
+            # hours counted from the sunrise or the sunset: wherever that falls in the year (the Baltic's 54 N)
+            a, b = (a + 3.5, b + 8.75) if d["sun"] == "rise" else (a + 15.5, b + 21.5)
         if b < a:
             b += 24
         if a < hi and b > lo:
@@ -218,6 +222,10 @@ def build_manners(text):
     # (before the ship's rows, which tools/ship/cruise_people.py keeps just before the reactions at the end)
     last = next(n for n, l in enumerate(lines) if '"from": "cruise_people"' in l or l.lstrip().startswith('{"id": "wave", "react": 1'))
     lines[last:last] = ["    " + r + "," for r in MANNERS_LAST]
+    # the habit feeder on a bench throws crumbs only with bread in the pocket
+    for n, l in enumerate(lines):
+        if '"id": "feed_birds"' in l and '"habit": "feeder", ' in l and '"has"' not in l:
+            lines[n] = l.replace('"habit": "feeder", ', '"habit": "feeder", "has": "bread", ')
     return "\n".join(lines)
 
 

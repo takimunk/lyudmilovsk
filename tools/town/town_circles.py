@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The choir of the hall «Своды» gets a place the player can see (docs/circles.md): until now the circle `choir`
 (tools/town/town_pursuits.py) met inside the hall's shell, where nobody is drawn. This adds the stage's two rows of
-choir chairs as a place of its own, so on Wednesday evening the singers really sit there and the hero can come up
+choir chairs as a place of its own, so on Thursday evening the singers really sit there and the hero can come up
 and sing with them (ULyudCircles).
 
 Like tools/town/town_dances.py this adds to the town generator's output and is idempotent (tools/town/town_life.py runs

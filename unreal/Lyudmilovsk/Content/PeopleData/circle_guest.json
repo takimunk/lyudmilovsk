@@ -9,6 +9,6 @@
   {"id": "painters", "days": [6], "hour": 10.5, "place": "S-PIER-HEAD", "rounds": 3, "sets": 2, "invites": 2, "gift": {"item": "postcard", "count": 1}, "deed": {"event": "photo", "target": "", "stamp": "painters_shot"}},
   {"id": "naturalists", "days": [5], "hour": 11.0, "place": "S-PARK", "rounds": 3, "sets": 2, "invites": 2, "lead": "old", "young": ["come", "again", "missed", "regular"], "gift": {"item": "feed_suet", "count": 1}, "deed": {"event": "bird_seen", "target": "", "stamp": "naturalists_bird"}},
   {"id": "guitar", "days": [4, 5], "hour": 20.0, "place": "S-BONFIRE", "rounds": 3, "sets": 2, "invites": 2, "gift": {"item": "notebook", "count": 1}, "deed": {"event": "play_tune", "target": "bonfire", "stamp": "guitar_song"}},
-  {"id": "choir", "days": [2], "hour": 18.5, "place": "P-HALL-CHOIR", "rounds": 3, "sets": 2, "invites": 2, "gift": {"item": "candy", "count": 1}}
+  {"id": "choir", "days": [3], "hour": 19.0, "place": "P-HALL-CHOIR", "rounds": 3, "sets": 2, "invites": 2, "gift": {"item": "candy", "count": 1}}
  ]
 }

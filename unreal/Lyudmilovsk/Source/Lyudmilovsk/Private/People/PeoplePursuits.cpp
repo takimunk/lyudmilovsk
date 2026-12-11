@@ -44,6 +44,14 @@ namespace LyudPeople
 		/** 0 .. 1 */
 		float PursuitUnit(uint32_t H) { return (float)(H >> 8) / 16777216.f; }
 
+		// with time on their hands: not on the way to what is on only for a while (the kvass barrel on a hot day, the yard's
+		// dominoes), to a line, to an errand or to what is done once a day
+		bool PursuitIdle(const FWorld& W, const FPerson& P)
+		{
+			const FActivity& A = W.Activities[(size_t)P.Activity];
+			return A.WhenId < 0 && !A.bGet && !A.bOnce && !A.bGather && !(P.Slot >= 0 && W.Slots[(size_t)P.Slot].Queue >= 0);
+		}
+
 		bool PursuitLikes(const FPerson& P, const std::string& Activity)
 		{
 			for (const auto& L : P.Likes)
@@ -202,8 +210,24 @@ namespace LyudPeople
 				}
 			}
 		}
+		// what the household's outing needs they take from home on its day (crumbs for the birds on Sunday at noon: nobody
+		// sends the whole family round by the baker's)
+		const auto FromHome = [this, Day]()
+		{
+			for (FPerson& P : People)
+			{
+				const int T = P.OutingAct >= 0 && Weekday == P.OutingDay ? Activities[(size_t)P.OutingAct].NeedsThing : -1;
+				if (T >= 0 && T < (int)Things.size() && !P.Things[T])
+				{
+					P.Things[T] = 1;
+					P.ThingDay[T] = Day;
+					P.ThingUse[T] = 0;
+				}
+			}
+		};
 		if (bThingsSeeded && !bJump)
 		{
+			FromHome();
 			return;
 		}
 		// the world begins (a new game, a load, the calendar set to another day): everybody has what they would have by now,
@@ -249,6 +273,15 @@ namespace LyudPeople
 				P.ThingUse[T] = Th.DoneMinutes > 0 ? (uint16_t)((H >> 11) % (uint32_t)(Th.DoneMinutes * 3 / 4 + 1)) : 0;
 			}
 		}
+		FromHome();
+	}
+
+	bool FWorld::AppointmentNear(const FPerson& P, float Within, bool bRitual) const
+	{
+		const auto Near = [this, Within](float At) { return Hour > At - Within && Hour < At + 1.25f; };
+		return (bRitual && P.RitualAct >= 0 && Near(P.RitualHour)) || (P.DateAct >= 0 && Weekday == P.DateDay && Near(P.DateHour))
+			|| (P.PlanAct >= 0 && Near(P.PlanHour)) || (P.OutingAct >= 0 && Weekday == P.OutingDay && Near(P.OutingHour))
+			|| (P.CircleAct >= 0 && ((P.CircleDays >> Weekday) & 1) && Near(P.CircleHour));
 	}
 
 	void FWorld::Onlookers()
@@ -275,7 +308,7 @@ namespace LyudPeople
 			else if (P.State == EState::Going && !P.bIndoors && P.Pose == EPose::Walk && P.Bike < 0 && P.BikeAct == EBikeAct::None && !P.bHurry
 				&& !P.bTrain && P.MeetFor <= 0.f && P.DoorFor <= 0.f && P.HoldFor <= 0.f && P.WatchFor <= 0.f && P.OffGrid < 0 && Time >= P.WatchAgainAt
 				&& P.Activity != SleepAct && P.PathI < (int)P.Path.size() && P.Path[(size_t)P.PathI].Kind == 0 && Activities[(size_t)P.Activity].bFree
-				&& !(P.Today & TodayCold) && Walk.size() < 400)
+				&& !(P.Today & TodayCold) && Walk.size() < 400 && !AppointmentNear(P, 0.6f) && PursuitIdle(*this, P))
 			{
 				Walk.push_back(P.Id);
 			}
@@ -381,6 +414,17 @@ namespace LyudPeople
 			A.UsesThing = ThingId(A.UsesName, true);
 			A.GivesThing = ThingId(A.GivesName, true);
 			A.WithThing = ThingId(A.WithName, true);
+		}
+		for (FThing& Th : Things)
+		{
+			Th.bErrand = false;
+		}
+		for (const FActivity& A : Activities)
+		{
+			if (A.bGet && A.GivesThing >= 0 && A.GivesThing < (int)Things.size())
+			{
+				Things[(size_t)A.GivesThing].bErrand = true;
+			}
 		}
 		for (FPerson& P : People)
 		{

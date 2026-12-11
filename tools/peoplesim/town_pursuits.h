@@ -266,6 +266,17 @@ static int TownPursuits(int Argc, char** Argv)
 		std::printf(" %s %s %d/%d;", W.Circles[(size_t)M.Circle].Id.c_str(), DayNames[M.Day], M.There, M.Of);
 		MeetOk += M.There * 2 >= M.Of ? 1 : 0;
 	}
+	// every circle has a meeting with half of its members there (none of them dead behind the others' numbers)
+	int CirclesAlive = 0;
+	for (int Ci = 0; Ci < (int)W.Circles.size(); Ci++)
+	{
+		bool bAlive = false;
+		for (const FMeeting& M : Meetings)
+		{
+			bAlive |= M.Circle == Ci && M.There * 2 >= M.Of;
+		}
+		CirclesAlive += bAlive ? 1 : 0;
+	}
 	std::printf("\nminutes:");
 	for (const char* Id : { "feed_birds", "buy_bread", "library_borrow", "library_return", "buy_flowers", "treat_cats", "read_bench", "read_home", "fish_shore",
 		"circle_anglers", "circle_knit", "circle_paint", "circle_naturalists", "circle_guitar", "circle_choir" })
@@ -282,15 +293,16 @@ static int TownPursuits(int Argc, char** Argv)
 		CHECK(Used[(size_t)Bread] > 0 && Got[(size_t)Bread] > 0, "bread is bought and used up (%d, %d)", Got[(size_t)Bread], Used[(size_t)Bread]);
 		CHECK(NumDays < 5 || (Got[(size_t)Book] > 20 && Used[(size_t)Book] > 10), "books are borrowed and taken back (%d, %d)", Got[(size_t)Book], Used[(size_t)Book]);
 		CHECK(ReturnNotDue == 0 && GetWithFill == 0, "no book goes back before it is due, nobody borrows a second (%d, %d)", ReturnNotDue, GetWithFill);
-		CHECK(ReadWithBook > 0.0, "library books are read on benches and at home (%.0f person-minutes)", ReadWithBook);
-		CHECK(NumDays < 5 || FlowersBought > 0, "a birthday's guests buy flowers (%d; %d carried to the visit)", FlowersBought, FlowerVisits);
-		CHECK(NumDays < 6 || Got[(size_t)Catch] > 0, "the anglers catch something (%d)", Got[(size_t)Catch]);
-		CHECK(NumDays < 7 || ((int)Meetings.size() >= 8 && MeetOk * 4 >= (int)Meetings.size() * 3), "the circles meet: at least half of the members at three meetings in four (%d of %d)", MeetOk, (int)Meetings.size());
+		CHECK(ReadWithBook > 1000.0 && Minutes["read_bench"] > 500.0, "library books are read on benches and at home (%.0f person-minutes with a book; the benches %.0f)", ReadWithBook, Minutes["read_bench"]);
+		CHECK(NumDays < 5 || (FlowersBought > 0 && FlowerVisits * 2 >= FlowersBought), "a birthday's guests buy flowers and carry them to the visit (%d; %d)", FlowersBought, FlowerVisits);
+		CHECK(NumDays < 6 || (Got[(size_t)Catch] > 0 && Used[(size_t)Catch] > 0), "the anglers catch something, and it is eaten or goes to the cats (%d, %d)", Got[(size_t)Catch], Used[(size_t)Catch]);
+		CHECK(NumDays < 7 || ((int)Meetings.size() >= 8 && MeetOk * 4 >= (int)Meetings.size() * 3 && CirclesAlive == (int)W.Circles.size()),
+			"the circles meet: at least half of the members at three meetings in four, every circle at one or more (%d of %d; %d of %d circles)", MeetOk, (int)Meetings.size(), CirclesAlive, (int)W.Circles.size());
 		CHECK(W.Watches > 30 && WatchCrowdMax <= 4 && WatchLong == 0, "passers-by stop to watch, a few at a time and not for long (%d stops, %d at most, %d over three minutes)", W.Watches, WatchCrowdMax, WatchLong);
 	}
 	else
 	{
-		CHECK(W.Gots == 0 && W.Watches == 0 && Meetings.empty() == W.Circles.empty(), "off: no things, no onlookers (%d, %d)", W.Gots, W.Watches);
+		CHECK(W.Gots == 0 && W.Watches == 0 && W.Wants == 0 && MeetOk == 0, "off: no things, no errands for a want, no onlookers, no circle gathers (%d, %d, %d, %d)", W.Gots, W.Wants, W.Watches, MeetOk);
 	}
 	std::printf("  a step of %.0f s costs %.3f ms (%ld steps, %d people)\n", Dt, Ms / std::max(1L, Steps), Steps, N);
 	std::printf(Failures ? "%d FAILED\n" : "ok\n", Failures);
