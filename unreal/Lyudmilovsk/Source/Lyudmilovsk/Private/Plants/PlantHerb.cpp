@@ -15,10 +15,10 @@ namespace
 {
 	using PlantModel::Hash01;
 	using namespace PlantHerbs;
-	const FVector3f Up(0.f, 0.f, 1.f);
+	const FVector3f PlantHerbUp(0.f, 0.f, 1.f);
 	constexpr float Golden = 2.39996323f;
 
-	float Smooth(float E0, float E1, float X)
+	float PlantHerbSmooth(float E0, float E1, float X)
 	{
 		const float T = FMath::Clamp((X - E0) / FMath::Max(E1 - E0, 1e-4f), 0.f, 1.f);
 		return T * T * (3.f - 2.f * T);
@@ -27,7 +27,7 @@ namespace
 	/** A horizontal side for a direction (cross with up), or by azimuth when the direction is vertical. */
 	FVector3f SideOf(const FVector3f& Dir, float Azimuth)
 	{
-		FVector3f S = FVector3f::CrossProduct(Dir, Up);
+		FVector3f S = FVector3f::CrossProduct(Dir, PlantHerbUp);
 		if (S.SizeSquared() < 1e-6f)
 		{
 			S = FVector3f(-FMath::Sin(Azimuth), FMath::Cos(Azimuth), 0.f);
@@ -42,11 +42,11 @@ namespace
 	}
 
 	/** A tube along P (m) with radii R, Sides around (ring frames by parallel transport); Ribs > 0 fluted (a cactus). */
-	void Tube(FHerbGeometry& G, int32 Slot, const TArray<FVector3f>& P, const TArray<float>& R, int32 Sides, int32 Ribs = 0, float RibDepth = 0.f, float UVTile = 0.1f)
+	void PlantHerbTube(FHerbGeometry& G, int32 Slot, const TArray<FVector3f>& P, const TArray<float>& R, int32 Sides, int32 Ribs = 0, float RibDepth = 0.f, float UVTile = 0.1f)
 	{
 		const int32 N = P.Num();
 		if (N < 2) return;
-		FVector3f Dir = (P[1] - P[0]).GetSafeNormal(UE_SMALL_NUMBER, Up);
+		FVector3f Dir = (P[1] - P[0]).GetSafeNormal(UE_SMALL_NUMBER, PlantHerbUp);
 		FVector3f Nf = SideOf(Dir, 0.f);
 		const int32 Base = G.Pos.Num();
 		float Arc = 0.f;
@@ -98,7 +98,7 @@ namespace
 			P.Add(At);
 			R.Add(Radius * (1.f - 0.4f * I / Steps));
 		}
-		Tube(G, Stems, P, R, 4);
+		PlantHerbTube(G, Stems, P, R, 4);
 		if (OutDir) *OutDir = D;
 		return At;
 	}
@@ -116,7 +116,7 @@ namespace
 	};
 
 	/** The half-width profile of a blade, 0..1 along it. */
-	float Profile(const FBlade& B, float T)
+	float PlantHerbProfile(const FBlade& B, float T)
 	{
 		const float A = FMath::Clamp(B.WidestAt, 0.05f, 0.95f), Al = 2.2f * A, Be = 2.2f * (1.f - A);
 		const float Norm = FMath::Pow(A, Al) * FMath::Pow(1.f - A, Be);
@@ -168,7 +168,7 @@ namespace
 			Sd = Side * FMath::Cos(Tw) + Nn * FMath::Sin(Tw);
 			Nn = Nn * FMath::Cos(Tw) - Side * FMath::Sin(Tw);
 			if (I > 0) P += D * (B.Length / Samples);
-			const float W = B.HalfWidth * Profile(B, T);
+			const float W = B.HalfWidth * PlantHerbProfile(B, T);
 			const float U = W / FMath::Max(2.f * B.HalfWidth, 1e-4f);
 			for (int32 Row = 0; Row < Rows; Row++)
 			{
@@ -247,7 +247,7 @@ namespace
 			P.Add(Q); R.Add(FMath::Max(0.0008f, 0.01f * Length * (1.f - 0.7f * I / Steps)));
 			Dirs.Add(Dq); Norms.Add(N0 * FMath::Cos(Ang) + D * FMath::Sin(Ang));
 		}
-		Tube(G, Stems, P, R, 3);
+		PlantHerbTube(G, Stems, P, R, 3);
 		FBlade LB = B;
 		LB.Lobes = 0; LB.Teeth = 0; LB.Thickness = 0.f; LB.bRound = false; LB.Twist = 0.f;
 		LB.Arch = FMath::DegreesToRadians(25.f);
@@ -303,7 +303,7 @@ namespace
 	}
 
 	/** A small dome (a daisy's disc, a flower's centre) of radius R facing Axis. */
-	void Disc(FHerbGeometry& G, const FVector3f& P, const FVector3f& Axis, float R, float Height, const FFlowerUV& UV)
+	void PlantHerbDisc(FHerbGeometry& G, const FVector3f& P, const FVector3f& Axis, float R, float Height, const FFlowerUV& UV)
 	{
 		const FVector3f X = SideOf(Axis, 0.f), Y = FVector3f::CrossProduct(Axis, X);
 		const float Uc = 0.5f * (UV.U0 + UV.U1);
@@ -323,7 +323,7 @@ namespace
 	{
 		// 8 round, 5 bands (four rings and two pole fans): 34 vertices, 64 triangles
 		constexpr int32 Sides = 8, Rings = 4;
-		const int32 Top = G.Add((P + Up * (0.92f * R)) * 100.f, Up, FVector3f(1.f, 0.f, 0.f), FVector2f(U, V));
+		const int32 Top = G.Add((P + PlantHerbUp * (0.92f * R)) * 100.f, PlantHerbUp, FVector3f(1.f, 0.f, 0.f), FVector2f(U, V));
 		const int32 First = G.Pos.Num();
 		for (int32 J = 1; J <= Rings; J++)
 		{
@@ -333,11 +333,11 @@ namespace
 			{
 				const float A = 2.f * PI * I / Sides;
 				const FVector3f Rd(FMath::Cos(A), FMath::Sin(A), 0.f);
-				const FVector3f N = Rd * Rr + Up * Z;
-				G.Add((P + Rd * (R * Rr) + Up * (0.92f * R * Z)) * 100.f, N, FVector3f(-Rd.Y, Rd.X, 0.f), FVector2f(U, V));
+				const FVector3f N = Rd * Rr + PlantHerbUp * Z;
+				G.Add((P + Rd * (R * Rr) + PlantHerbUp * (0.92f * R * Z)) * 100.f, N, FVector3f(-Rd.Y, Rd.X, 0.f), FVector2f(U, V));
 			}
 		}
-		const int32 Bottom = G.Add((P - Up * (0.92f * R)) * 100.f, -Up, FVector3f(1.f, 0.f, 0.f), FVector2f(U, V));
+		const int32 Bottom = G.Add((P - PlantHerbUp * (0.92f * R)) * 100.f, -PlantHerbUp, FVector3f(1.f, 0.f, 0.f), FVector2f(U, V));
 		for (int32 I = 0; I < Sides; I++)
 		{
 			const int32 I1 = (I + 1) % Sides;
@@ -371,7 +371,7 @@ namespace
 			const FVector3f Xd = SideOf(Ax, Spin), Yd = FVector3f::CrossProduct(Ax, Xd);
 			auto RadialD = [&](float A) { return bBig ? Xd * FMath::Cos(A) + Yd * FMath::Sin(A) : Radial(A); };
 			const float Rc = (bBig ? 0.3f : 0.15f) * Size;
-			Disc(G, P, Ax, Rc, 0.06f * Size, UV);
+			PlantHerbDisc(G, P, Ax, Rc, 0.06f * Size, UV);
 			const int32 N = FMath::Max(5, H.Petals);
 			for (int32 K = 0; K < N; K++)
 			{
@@ -385,7 +385,7 @@ namespace
 			if (Hash01(Seed, Key, 0, 67) * 10.f < (float)FMath::Clamp(H.Petals, 0, 10))
 			{
 				// a small open flower, still to set fruit: a flat five-pointed star in the centre colour, facing out along Axis
-				const FVector3f Ax = (Axis + Up * 0.5f).GetSafeNormal();
+				const FVector3f Ax = (Axis + PlantHerbUp * 0.5f).GetSafeNormal();
 				const FVector3f Sx = SideOf(Ax, Spin), Sy = FVector3f::CrossProduct(Ax, Sx);
 				const float Uc = 0.5f * (UV.U0 + UV.U1);
 				const int32 C = G.Add(P * 100.f, Ax, Sx, FVector2f(Uc, 0.84f));
@@ -401,7 +401,7 @@ namespace
 			}
 			// the fruit hangs a little under the end of its stalk, in its colour (the petals' column of the atlas)
 			const float R = 0.5f * Size;
-			HerbBall(G, P - Up * (0.6f * R), R, 0.5f * (UV.U0 + UV.U1), 0.2f);
+			HerbBall(G, P - PlantHerbUp * (0.6f * R), R, 0.5f * (UV.U0 + UV.U1), 0.2f);
 			break;
 		}
 		case EPlantFlowerForm::Trumpet:
@@ -438,7 +438,7 @@ namespace
 					const FVector3f D = (X5 * FMath::Cos(A) + Y5 * FMath::Sin(A) + Ax * 0.2f).GetSafeNormal();
 					Petal(G, At, D, Ax, 0.5f * Sz, 0.24f * Sz, -0.25f, UV, 0.45f);
 				}
-				Disc(G, At, Ax, 0.08f * Sz, 0.04f * Sz, UV);
+				PlantHerbDisc(G, At, Ax, 0.08f * Sz, 0.04f * Sz, UV);
 			};
 			if (H.Flower == EPlantFlowerForm::Five)
 			{
@@ -487,7 +487,7 @@ namespace
 		case EPlantFlowerForm::Disc:
 		{
 			// a flat umbel, nearly level: a low dome of an inner ring and a rim scalloped into its umbellets
-			const FVector3f Ax = (Axis + Up * 2.f).GetSafeNormal();
+			const FVector3f Ax = (Axis + PlantHerbUp * 2.f).GetSafeNormal();
 			const FVector3f Dx = SideOf(Ax, Spin), Dy = FVector3f::CrossProduct(Ax, Dx);
 			const float R = 0.5f * Size;
 			const float Uc = 0.5f * (UV.U0 + UV.U1);
@@ -541,12 +541,12 @@ namespace
 		for (int32 I = 1; I <= Steps; I++)
 		{
 			P.Add(P.Last() + D * (Length / Steps));
-			D = (D + Up * (Lift / Steps)).GetSafeNormal();
+			D = (D + PlantHerbUp * (Lift / Steps)).GetSafeNormal();
 		}
 		return P;
 	}
 
-	void BuildRosette(const FPlantSpecies& S, uint32 Seed, const FState& St, FHerbGeometry& G)
+	void BuildRosette(const FPlantSpecies& S, uint32 Seed, const PlantHerbs::FState& St, FHerbGeometry& G)
 	{
 		const FPlantHerb& H = S.Herb;
 		const float M = St.Maturity;
@@ -593,12 +593,12 @@ namespace
 				const TArray<FVector3f> P = StemCurve(FVector3f(0.f, 0.f, 0.f), Len, 8.f + 12.f * Hash01(Seed, K, 0, 8), Az, 0.1f, 5);
 				TArray<float> R;
 				for (int32 I = 0; I < P.Num(); I++) R.Add(FMath::Max(0.0015f, H.ScapeRadius * (1.f - 0.5f * I / P.Num())));
-				Tube(G, Stems, P, R, 4);
-				const FVector3f Top = P.Last(), Axis = (Up * 0.6f + FromAngles(70.f, Az)).GetSafeNormal();
+				PlantHerbTube(G, Stems, P, R, 4);
+				const FVector3f Top = P.Last(), Axis = (PlantHerbUp * 0.6f + FromAngles(70.f, Az)).GetSafeNormal();
 				Flower(G, H, Seed, 5000 + K, Top, Axis, H.FlowerSize);
 				if (H.Flower == EPlantFlowerForm::Trumpet && Hash01(Seed, K, 0, 9) < St.Bloom)
 				{
-					Flower(G, H, Seed, 6000 + K, Lerp3(P, 0.85f) + FromAngles(90.f, Az + 1.3f) * 0.05f, (Up * 0.4f + FromAngles(90.f, Az + 1.3f)).GetSafeNormal(), H.FlowerSize * 0.9f);
+					Flower(G, H, Seed, 6000 + K, Lerp3(P, 0.85f) + FromAngles(90.f, Az + 1.3f) * 0.05f, (PlantHerbUp * 0.4f + FromAngles(90.f, Az + 1.3f)).GetSafeNormal(), H.FlowerSize * 0.9f);
 				}
 			}
 		}
@@ -612,7 +612,7 @@ namespace
 		{
 			const float T = Bare + (1.f - Bare) * (K + 0.5f) / Count;
 			const FVector3f At = Lerp3(P, T);
-			const FVector3f Along = (Lerp3(P, FMath::Min(T + 0.05f, 1.f)) - Lerp3(P, FMath::Max(T - 0.05f, 0.f))).GetSafeNormal(UE_SMALL_NUMBER, Up);
+			const FVector3f Along = (Lerp3(P, FMath::Min(T + 0.05f, 1.f)) - Lerp3(P, FMath::Max(T - 0.05f, 0.f))).GetSafeNormal(UE_SMALL_NUMBER, PlantHerbUp);
 			const float Low = Count > 1 ? 1.f - (float)K / (Count - 1) : 1.f;
 			for (int32 J = 0; J < FMath::Max(1, H.PerNode); J++)
 			{
@@ -624,7 +624,7 @@ namespace
 				{
 					// leaves of a hanging stem stand out from it and turn to the light
 					const FVector3f Out = SideOf(Along, Az) * (J % 2 ? -1.f : 1.f);
-					Dir = (Out + Up * 0.6f).GetSafeNormal();
+					Dir = (Out + PlantHerbUp * 0.6f).GetSafeNormal();
 				}
 				else
 				{
@@ -637,7 +637,7 @@ namespace
 		}
 	}
 
-	void BuildBush(const FPlantSpecies& S, uint32 Seed, const FState& St, FHerbGeometry& G, bool bTrailing)
+	void BuildBush(const FPlantSpecies& S, uint32 Seed, const PlantHerbs::FState& St, FHerbGeometry& G, bool bTrailing)
 	{
 		const FPlantHerb& H = S.Herb;
 		const float M = St.Maturity;
@@ -684,11 +684,11 @@ namespace
 			TArray<float> R;
 			const float R0 = FMath::Max(0.0015f, H.StemRadius * (0.5f + 0.5f * M));
 			for (int32 I = 0; I < P.Num(); I++) R.Add(R0 * (1.f - 0.6f * I / (P.Num() - 1)));
-			Tube(G, Stems, P, R, R0 > 0.006f ? 6 : 4);
+			PlantHerbTube(G, Stems, P, R, R0 > 0.006f ? 6 : 4);
 			StemLeaves(G, S, Seed, Sn + 1, P, LeavesPer, Size, St.Present, bTrailing ? 0.08f : H.BareStem, bTrailing);
 			if (bTrailing) continue;
 			const FVector3f TipDir = (P.Last() - P[P.Num() - 2]).GetSafeNormal();
-			Bloom(P.Last(), (TipDir + Up).GetSafeNormal(), 1.f);
+			Bloom(P.Last(), (TipDir + PlantHerbUp).GetSafeNormal(), 1.f);
 			// side branches, shorter higher up, each with its leaves and a flower
 			const int32 NumBranches = FMath::RoundToInt(H.Branches * M);
 			for (int32 B = 0; B < NumBranches; B++)
@@ -698,9 +698,9 @@ namespace
 				const TArray<FVector3f> Q = StemCurve(Lerp3(P, T), Len * (0.55f - 0.35f * T) * (0.8f + 0.4f * Hash01(Seed, Sn, B, 21)), 40.f, BAz, 0.6f, 5);
 				TArray<float> Rq;
 				for (int32 I = 0; I < Q.Num(); I++) Rq.Add(FMath::Max(0.0012f, R0 * 0.6f * (1.f - 0.6f * I / (Q.Num() - 1))));
-				Tube(G, Stems, Q, Rq, 4);
+				PlantHerbTube(G, Stems, Q, Rq, 4);
 				StemLeaves(G, S, Seed, 100 + Sn * 16 + B, Q, FMath::Max(1, LeavesPer / 2), Size * 0.8f, St.Present, 0.2f, false);
-				Bloom(Q.Last(), ((Q.Last() - Q[Q.Num() - 2]).GetSafeNormal() + Up).GetSafeNormal(), 0.9f);
+				Bloom(Q.Last(), ((Q.Last() - Q[Q.Num() - 2]).GetSafeNormal() + PlantHerbUp).GetSafeNormal(), 0.9f);
 			}
 			// more flowers on short stalks round the top of the stem (an aster's sprays)
 			for (int32 F = 1 + NumBranches; F < H.Flowers; F++)
@@ -710,8 +710,8 @@ namespace
 				const FVector3f Tip = Lerp3(P, T) + Out * (0.07f * H.Height);
 				TArray<FVector3f> Q = { Lerp3(P, T), Tip };
 				TArray<float> Rq = { FMath::Max(0.001f, R0 * 0.35f), 0.001f };
-				Tube(G, Stems, Q, Rq, 3);
-				Bloom(Tip, (Out + Up).GetSafeNormal(), 0.85f);
+				PlantHerbTube(G, Stems, Q, Rq, 3);
+				Bloom(Tip, (Out + PlantHerbUp).GetSafeNormal(), 0.85f);
 			}
 		}
 	}
@@ -720,7 +720,7 @@ namespace
 	 * A clipped hedge's face: the leaves that clipping makes it grow thick at its surface, over the sides and top
 	 * of its box (scaled down while it is young), each standing out a little.
 	 */
-	void HedgeShell(const FPlantSpecies& S, uint32 Seed, const FState& St, FHerbGeometry& G)
+	void HedgeShell(const FPlantSpecies& S, uint32 Seed, const PlantHerbs::FState& St, FHerbGeometry& G)
 	{
 		const float M = St.Maturity;
 		const FVector3f Half(0.5f * S.CrownBox.X * (0.4f + 0.6f * M), 0.5f * S.CrownBox.Y * (0.4f + 0.6f * M), S.CrownBox.Z * (0.3f + 0.7f * M));
@@ -774,7 +774,7 @@ namespace
 				At.Z = FMath::Max(At.Z, 0.04f);
 				const float Az = Hash01(Seed, K, 0, 86) * 2.f * PI;
 				const FVector3f Tang = F.U * FMath::Cos(Az) + F.V * FMath::Sin(Az);
-				const FVector3f Dir = (F.N * 0.55f + Tang + Up * 0.3f).GetSafeNormal();
+				const FVector3f Dir = (F.N * 0.55f + Tang + PlantHerbUp * 0.3f).GetSafeNormal();
 				B.Length = S.Leaf.Length * St.LeafScale * (0.8f + 0.4f * Hash01(Seed, K, 0, 87));
 				B.HalfWidth = 0.5f * B.Length * S.Leaf.Width;
 				Blade(G, At, Dir, SideOf(Dir, Az), B);
@@ -782,7 +782,7 @@ namespace
 		}
 	}
 
-	void BuildColumn(const FPlantSpecies& S, uint32 Seed, const FState& St, FHerbGeometry& G)
+	void BuildColumn(const FPlantSpecies& S, uint32 Seed, const PlantHerbs::FState& St, FHerbGeometry& G)
 	{
 		const FPlantHerb& H = S.Herb;
 		const float M = St.Maturity;
@@ -806,7 +806,7 @@ namespace
 				P.Add(Top + Dir * (0.7f * R * FMath::Sin(A)));
 				Rr.Add(FMath::Max(R * FMath::Cos(A), 0.002f));
 			}
-			Tube(G, Leaves, P, Rr, Sides, H.Ribs, 0.25f, 0.06f);
+			PlantHerbTube(G, Leaves, P, Rr, Sides, H.Ribs, 0.25f, 0.06f);
 		};
 		TArray<FVector3f> Body;
 		for (int32 I = 0; I <= 10; I++) Body.Add(FVector3f(0.f, 0.f, (Height - 0.7f * Radius) * I / 10.f));
@@ -829,21 +829,21 @@ namespace
 	FColor Srgb(const FLinearColor& C) { return FLinearColor(C.R, C.G, C.B, 1.f).ToFColor(true); }
 }
 
-FState PlantHerbs::State(const FPlantSpecies& S, uint32 Seed, float Age, float Day)
+PlantHerbs::FState PlantHerbs::State(const FPlantSpecies& S, uint32 Seed, float Age, float Day)
 {
 	const FPlantHerb& H = S.Herb;
 	if (H.Form == EPlantHerbForm::Alga)
 	{
 		return PlantAlgae::State(S, Seed, Age, Day);
 	}
-	FState St;
+	PlantHerbs::FState St;
 	const float D = Day - (Hash01(Seed, 0x5EA5u) * 2.f - 1.f) * S.PhenologyJitter;
 	St.Maturity = FMath::Clamp(1.f - FMath::Exp(-FMath::Max(Age, 0.f) / FMath::Max(H.MatureYears, 0.05f)), 0.05f, 1.f);
 	auto BloomOn = [&](float Dd)
 	{
 		if (H.Flower == EPlantFlowerForm::None) return 0.f;
 		if (H.BloomStart <= 0.f) return 0.8f;
-		return Smooth(H.BloomStart, H.BloomStart + 12.f, Dd) * (1.f - Smooth(H.BloomEnd - 12.f, H.BloomEnd, Dd));
+		return PlantHerbSmooth(H.BloomStart, H.BloomStart + 12.f, Dd) * (1.f - PlantHerbSmooth(H.BloomEnd - 12.f, H.BloomEnd, Dd));
 	};
 	if (S.bIndoor)
 	{
@@ -854,10 +854,10 @@ FState PlantHerbs::State(const FPlantSpecies& S, uint32 Seed, float Age, float D
 	{
 		// sown in spring, grown up two months later, browned and gone with the first frost
 		St.bAlive = D >= H.SowDay && D < H.FrostDay + 8.f;
-		St.Maturity = FMath::Clamp(Smooth(H.SowDay, H.SowDay + 65.f, D), 0.08f, 1.f);
-		St.Wither = Smooth(H.FrostDay - 1.f, H.FrostDay + 3.f, D);
-		St.Present = 1.f - 0.6f * Smooth(H.FrostDay + 2.f, H.FrostDay + 8.f, D);
-		St.Bloom = BloomOn(D) * (1.f - St.Wither) * Smooth(0.45f, 0.75f, St.Maturity);
+		St.Maturity = FMath::Clamp(PlantHerbSmooth(H.SowDay, H.SowDay + 65.f, D), 0.08f, 1.f);
+		St.Wither = PlantHerbSmooth(H.FrostDay - 1.f, H.FrostDay + 3.f, D);
+		St.Present = 1.f - 0.6f * PlantHerbSmooth(H.FrostDay + 2.f, H.FrostDay + 8.f, D);
+		St.Bloom = BloomOn(D) * (1.f - St.Wither) * PlantHerbSmooth(0.45f, 0.75f, St.Maturity);
 		St.LeafColour = FMath::Lerp(S.SummerLeafColour, S.AutumnLeafColourLate, St.Wither);
 	}
 	else
@@ -875,7 +875,7 @@ FState PlantHerbs::State(const FPlantSpecies& S, uint32 Seed, float Age, float D
 	return St;
 }
 
-FState PlantHerbs::GrownState(const FPlantSpecies& S, uint32 Seed, float Growth01, float Day)
+PlantHerbs::FState PlantHerbs::GrownState(const FPlantSpecies& S, uint32 Seed, float Growth01, float Day)
 {
 	const FPlantHerb& H = S.Herb;
 	const float Gr = FMath::Clamp(Growth01, 0.f, 1.f);
@@ -885,22 +885,22 @@ FState PlantHerbs::GrownState(const FPlantSpecies& S, uint32 Seed, float Growth0
 	}
 	// no sowing day, no frost, no season: the leaves are out and green, the plant as big as its growth, flowering (and
 	// fruiting) by its growth
-	FState St;
+	PlantHerbs::FState St;
 	St.bAlive = true;
 	St.Maturity = FMath::Lerp(0.08f, 1.f, Gr);
 	St.LeafScale = 1.f;
 	St.Present = 1.f;
 	St.Wither = 0.f;
-	St.Bloom = H.Flower == EPlantFlowerForm::None ? 0.f : Smooth(0.4f, 0.9f, Gr);
-	St.LeafColour = FMath::Lerp(S.SpringLeafColour, S.SummerLeafColour, Smooth(0.1f, 0.6f, Gr));
+	St.Bloom = H.Flower == EPlantFlowerForm::None ? 0.f : PlantHerbSmooth(0.4f, 0.9f, Gr);
+	St.LeafColour = FMath::Lerp(S.SpringLeafColour, S.SummerLeafColour, PlantHerbSmooth(0.1f, 0.6f, Gr));
 	// the builders never draw a stem under a third of its height: a sprout is the young plant made smaller
-	St.Scale = FMath::Lerp(0.35f, 1.f, Smooth(0.f, 0.6f, Gr));
+	St.Scale = FMath::Lerp(0.35f, 1.f, PlantHerbSmooth(0.f, 0.6f, Gr));
 	auto Q = [](float V, float Steps) { return (uint32)FMath::RoundToInt(FMath::Clamp(V, 0.f, 1.f) * Steps); };
 	St.Key = HashCombineFast(HashCombineFast(Q(St.Maturity, 40.f), Q(St.LeafScale, 20.f)), HashCombineFast(HashCombineFast(Q(St.Present, 20.f), Q(St.Bloom, 20.f)), St.bAlive ? 1u : 0u));
 	return St;
 }
 
-void PlantHerbs::Build(const FPlantSpecies& S, uint32 Seed, const FState& St, FHerbGeometry& Out, float& OutHeight, float& OutRadius)
+void PlantHerbs::Build(const FPlantSpecies& S, uint32 Seed, const PlantHerbs::FState& St, FHerbGeometry& Out, float& OutHeight, float& OutRadius)
 {
 	if (St.bAlive)
 	{
@@ -1005,7 +1005,7 @@ namespace
 			const FVertexID V = MD.CreateVertex();
 			VPos[V] = G.Pos[I].ContainsNaN() ? FVector3f::ZeroVector : G.Pos[I];
 			const FVertexInstanceID VI = MD.CreateVertexInstance(V);
-			const FVector3f N = G.Nrm[I].GetSafeNormal(UE_SMALL_NUMBER, Up);
+			const FVector3f N = G.Nrm[I].GetSafeNormal(UE_SMALL_NUMBER, PlantHerbUp);
 			VNrm[VI] = N;
 			FVector3f T = (G.Tan[I] - N * FVector3f::DotProduct(G.Tan[I], N)).GetSafeNormal();
 			if (T.IsNearlyZero()) T = SideOf(N, 0.f);
@@ -1021,7 +1021,7 @@ namespace
 			const FVertexID V = MD.CreateVertex();
 			VPos[V] = FVector3f::ZeroVector;
 			const FVertexInstanceID VI = MD.CreateVertexInstance(V);
-			VNrm[VI] = Up; VTan[VI] = FVector3f::XAxisVector; VSign[VI] = 1.f; VUV.Set(VI, 0, FVector2f::ZeroVector);
+			VNrm[VI] = PlantHerbUp; VTan[VI] = FVector3f::XAxisVector; VSign[VI] = 1.f; VUV.Set(VI, 0, FVector2f::ZeroVector);
 			Inst.Add(VI);
 		}
 		for (int32 K = 0; K < PlantHerbs::NumSlots; K++)
@@ -1079,7 +1079,7 @@ UStaticMesh* PlantHerbs::BuildMesh(UObject* Outer, UStaticMesh* Mesh, FName Name
 		const FVertexID V = MD.CreateVertex();
 		VPos[V] = G.Pos[I].ContainsNaN() ? FVector3f::ZeroVector : G.Pos[I];
 		const FVertexInstanceID VI = MD.CreateVertexInstance(V);
-		const FVector3f N = G.Nrm[I].GetSafeNormal(UE_SMALL_NUMBER, Up);
+		const FVector3f N = G.Nrm[I].GetSafeNormal(UE_SMALL_NUMBER, PlantHerbUp);
 		VNrm[VI] = N;
 		FVector3f T = (G.Tan[I] - N * FVector3f::DotProduct(G.Tan[I], N)).GetSafeNormal();
 		if (T.IsNearlyZero()) T = SideOf(N, 0.f);
@@ -1095,7 +1095,7 @@ UStaticMesh* PlantHerbs::BuildMesh(UObject* Outer, UStaticMesh* Mesh, FName Name
 		const FVertexID V = MD.CreateVertex();
 		VPos[V] = FVector3f::ZeroVector;
 		const FVertexInstanceID VI = MD.CreateVertexInstance(V);
-		VNrm[VI] = Up; VTan[VI] = FVector3f::XAxisVector; VSign[VI] = 1.f; VUV.Set(VI, 0, FVector2f::ZeroVector);
+		VNrm[VI] = PlantHerbUp; VTan[VI] = FVector3f::XAxisVector; VSign[VI] = 1.f; VUV.Set(VI, 0, FVector2f::ZeroVector);
 		Inst.Add(VI);
 	}
 	for (int32 K = 0; K < NumSlots; K++)
@@ -1161,21 +1161,21 @@ UTexture2D* PlantHerbs::BuildLeafTexture(UObject* Outer, const FPlantSpecies& S)
 				float Mask = 0.f;
 				switch (H.Variegation)
 				{
-				case EPlantVariegation::CentralStripe: Mask = 1.f - Smooth(0.1f, 0.16f, Dx); break;
-				case EPlantVariegation::Margin: Mask = Smooth(0.36f, 0.42f, Dx); break;
+				case EPlantVariegation::CentralStripe: Mask = 1.f - PlantHerbSmooth(0.1f, 0.16f, Dx); break;
+				case EPlantVariegation::Margin: Mask = PlantHerbSmooth(0.36f, 0.42f, Dx); break;
 				case EPlantVariegation::Bands:
 				{
 					const float Wave = FMath::Sin(V * 46.f + FMath::Sin(U * 9.f + V * 3.f) * 1.6f);
-					Mask = Smooth(0.2f, 0.6f, Wave) * 0.85f;
+					Mask = PlantHerbSmooth(0.2f, 0.6f, Wave) * 0.85f;
 					break;
 				}
 				case EPlantVariegation::Blotches:
 				{
 					const float N = 0.5f + 0.25f * FMath::Sin(U * 23.f + FMath::Sin(V * 17.f) * 2.f) + 0.25f * FMath::Sin(V * 31.f + U * 7.f);
-					Mask = Smooth(0.55f, 0.7f, N) * (1.f - Smooth(0.0f, 0.04f, 0.04f - Dx)) * Smooth(0.42f, 0.3f, Dx);
+					Mask = PlantHerbSmooth(0.55f, 0.7f, N) * (1.f - PlantHerbSmooth(0.0f, 0.04f, 0.04f - Dx)) * PlantHerbSmooth(0.42f, 0.3f, Dx);
 					break;
 				}
-				case EPlantVariegation::Stripes: Mask = Smooth(0.12f, 0.16f, Dx) * (1.f - Smooth(0.3f, 0.35f, Dx)); break;
+				case EPlantVariegation::Stripes: Mask = PlantHerbSmooth(0.12f, 0.16f, Dx) * (1.f - PlantHerbSmooth(0.3f, 0.35f, Dx)); break;
 				default: break;
 				}
 				C = FMath::Lerp(Green, H.Variegation == EPlantVariegation::Bands ? Green * 0.35f : Var, Mask);
@@ -1241,7 +1241,7 @@ UTexture2D* PlantHerbs::BuildFlowerAtlas(UObject* Outer, const FPlantSpecies& S)
 				const float T = FMath::Clamp((0.62f - V) / 0.57f, 0.f, 1.f);
 				const float Lu = FMath::Frac(U * 4.f);
 				const float Vein = 0.06f * FMath::Cos(Lu * 2.f * PI * 6.f);
-				C = FMath::Lerp(FMath::Lerp(Petal, H.CentreColour, 0.25f) * 0.75f, Petal * 1.05f, Smooth(0.f, 0.4f, T)) * (1.f + Vein);
+				C = FMath::Lerp(FMath::Lerp(Petal, H.CentreColour, 0.25f) * 0.75f, Petal * 1.05f, PlantHerbSmooth(0.f, 0.4f, T)) * (1.f + Vein);
 			}
 			else
 			{
@@ -1265,13 +1265,13 @@ UStaticMesh* PlantHerbs::BuildPot(UObject* Outer, float Diameter)
 	// a lathe of the pot's profile (r, z) in cm: the base, the wall, the rim's lip, its top, the inner wall down to
 	// the soil; section 0 the pot, section 1 the soil's disc
 	const float D = Diameter, H = 0.8f * D;
-	const TArray<FVector2f> Profile = { { 0.f, 0.f }, { 0.36f * D, 0.f }, { 0.47f * D, 0.86f * H }, { 0.52f * D, 0.87f * H }, { 0.52f * D, H },
+	const TArray<FVector2f> PlantHerbProfile = { { 0.f, 0.f }, { 0.36f * D, 0.f }, { 0.47f * D, 0.86f * H }, { 0.52f * D, 0.87f * H }, { 0.52f * D, H },
 		{ 0.46f * D, H }, { 0.45f * D, 0.9f * H } };
 	FHerbGeometry G;
 	constexpr int32 Sides = 28;
-	for (int32 K = 0; K + 1 < Profile.Num(); K++)
+	for (int32 K = 0; K + 1 < PlantHerbProfile.Num(); K++)
 	{
-		const FVector2f A = Profile[K], B = Profile[K + 1];
+		const FVector2f A = PlantHerbProfile[K], B = PlantHerbProfile[K + 1];
 		const FVector2f T = (B - A).GetSafeNormal();
 		const FVector2f N2(T.Y, -T.X); // outward on the outside, inward-facing on the way back in
 		const int32 Base = G.Pos.Num();
@@ -1279,9 +1279,9 @@ UStaticMesh* PlantHerbs::BuildPot(UObject* Outer, float Diameter)
 		{
 			const float Ang = 2.f * PI * S / Sides;
 			const FVector3f Rd(FMath::Cos(Ang), FMath::Sin(Ang), 0.f);
-			const FVector3f Nrm = (Rd * N2.X + Up * N2.Y).GetSafeNormal(UE_SMALL_NUMBER, Up);
-			G.Add(Rd * A.X + Up * A.Y, Nrm, FVector3f(-Rd.Y, Rd.X, 0.f), FVector2f((float)S / Sides, A.Y / H));
-			G.Add(Rd * B.X + Up * B.Y, Nrm, FVector3f(-Rd.Y, Rd.X, 0.f), FVector2f((float)S / Sides, B.Y / H));
+			const FVector3f Nrm = (Rd * N2.X + PlantHerbUp * N2.Y).GetSafeNormal(UE_SMALL_NUMBER, PlantHerbUp);
+			G.Add(Rd * A.X + PlantHerbUp * A.Y, Nrm, FVector3f(-Rd.Y, Rd.X, 0.f), FVector2f((float)S / Sides, A.Y / H));
+			G.Add(Rd * B.X + PlantHerbUp * B.Y, Nrm, FVector3f(-Rd.Y, Rd.X, 0.f), FVector2f((float)S / Sides, B.Y / H));
 		}
 		for (int32 S = 0; S < Sides; S++)
 		{
@@ -1290,11 +1290,11 @@ UStaticMesh* PlantHerbs::BuildPot(UObject* Outer, float Diameter)
 			G.Tris[0].Add(FIntVector3(I2, I1, I3));
 		}
 	}
-	const int32 C = G.Add(Up * (0.9f * H), Up, FVector3f::XAxisVector, FVector2f(0.5f, 0.5f));
+	const int32 C = G.Add(PlantHerbUp * (0.9f * H), PlantHerbUp, FVector3f::XAxisVector, FVector2f(0.5f, 0.5f));
 	for (int32 S = 0; S <= Sides; S++)
 	{
 		const float Ang = 2.f * PI * S / Sides;
-		G.Add(FVector3f(FMath::Cos(Ang), FMath::Sin(Ang), 0.f) * (0.45f * D) + Up * (0.9f * H), Up, FVector3f::XAxisVector, FVector2f(0.5f + 0.5f * FMath::Cos(Ang), 0.5f + 0.5f * FMath::Sin(Ang)));
+		G.Add(FVector3f(FMath::Cos(Ang), FMath::Sin(Ang), 0.f) * (0.45f * D) + PlantHerbUp * (0.9f * H), PlantHerbUp, FVector3f::XAxisVector, FVector2f(0.5f + 0.5f * FMath::Cos(Ang), 0.5f + 0.5f * FMath::Sin(Ang)));
 		if (S > 0) G.Tris[1].Add(FIntVector3(C, C + S + 1, C + S));
 	}
 	// positions above are already cm; BuildMesh takes them as they are

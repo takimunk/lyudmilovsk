@@ -3,6 +3,7 @@
 
 #include "NpcDialogue.h"
 #include "Audio/LyudSoundscape.h"
+#include "Bikes/HeroBike.h"
 #include "Components/CapsuleComponent.h"
 #include "Doors/LyudDoor.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -413,6 +414,14 @@ void ULyudLadderClimber::GrabByPlayer(ULyudLadderComponent* InLadder)
 	{
 		return;
 	}
+	// a bicycle led by the bars stays down on its stand (it climbed along beside him, his hands kept to its bars)
+	if (const AHeroCharacter* Hero = Cast<AHeroCharacter>(C))
+	{
+		if (UHeroBikeComponent* LedBike = Hero->FindBike(); LedBike && LedBike->IsLeading())
+		{
+			LedBike->LetGo();
+		}
+	}
 	// from where the feet are now: on the floor, or (from above) at the top
 	const float Z = InLadder->FromWorld(C->GetActorLocation() - FVector(0.f, 0.f, C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight())).Z;
 	const float Start = FMath::Clamp(Z, 0.f, InLadder->TopRungZ() - HandAboveFeet + InLadder->RungSpacing);
@@ -622,6 +631,11 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 			BestD = float(Local.X);
 			Best = L;
 		}
+	}
+	// from a seat or a saddle the ladder is not taken (GrabByPlayer): no prompt offers what E would not do
+	if (const AHeroCharacter* Sitter = Cast<AHeroCharacter>(Hero); Sitter && (Sitter->IsSeated() || Sitter->IsOnBike()))
+	{
+		Best = nullptr;
 	}
 	// a door in view takes E: the ladder steps aside (its prompt and its grab)
 	if (Best)

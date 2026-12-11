@@ -135,7 +135,7 @@ namespace LyudDevTabs
 
 	TSharedRef<SWidget> GroupTitle(const FText& Text)
 	{
-		return SNew(STextBlock).Text(Text).Font(Font(12)).ColorAndOpacity(Heading);
+		return SNew(STextBlock).Text(Text).Font(Font(12)).ColorAndOpacity(PlantDevUI::Heading);
 	}
 
 	/** A group's or an action's words: "dev.group.<g>" in the tables, else the raw name. */
@@ -216,7 +216,7 @@ namespace LyudDevTabs
 			[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-				[SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Heading).Text_Lambda([Title, Quest, Progress, Line = MakeShared<FRowLine>()]()
+				[SNew(STextBlock).Font(Font(12)).ColorAndOpacity(PlantDevUI::Heading).Text_Lambda([Title, Quest, Progress, Line = MakeShared<FRowLine>()]()
 					{
 						const FLyudQuestProgress* P = Progress();
 						const ELyudQuestState Now = P ? P->State : ELyudQuestState::Inactive;

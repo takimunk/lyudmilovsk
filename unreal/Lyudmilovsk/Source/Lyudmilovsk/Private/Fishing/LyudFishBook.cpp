@@ -469,7 +469,8 @@ void ULyudFishBookScreen::Tick(float DeltaTime)
 		}
 		return;
 	}
-	if (bN && !UGameplayStatics::IsGamePaused(World) && !(Menu && Menu->IsOpen()))
+	// (not over a page that holds the keys: a letter being written, the allotment's or the kitchen's page, a telescope)
+	if (bN && !PC->IsMoveInputIgnored() && !UGameplayStatics::IsGamePaused(World) && !(Menu && Menu->IsOpen()))
 	{
 		Open();
 	}

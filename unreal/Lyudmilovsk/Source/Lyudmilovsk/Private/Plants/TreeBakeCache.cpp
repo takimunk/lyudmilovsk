@@ -8,6 +8,7 @@
 #include "Plants/PlantSpecies.h"
 #include "HAL/IConsoleManager.h"
 #include "Tasks/Task.h"
+#include "Winter/LyudWinter.h"
 
 struct UTreeBakeCache::FJob
 {
@@ -220,7 +221,9 @@ void UTreeBakeCache::Finish(FJob& Job)
 		Out.Leaf->SetScalarParameterValue(TEXT("Flutter"), 0.6f);
 	}
 	const FPlantSeason Season = PlantModel::Season(S, Job.Key.Seed, Job.Day);
-	Out.Wood->SetScalarParameterValue(TEXT("Snow"), Season.Snow);
+	// where the winter runs, the bark takes the branches' snow from MPC_LyudWinter as it is now (docs/winter.md): the
+	// calendar's guess baked in here would keep every far tree's wood white from December to March, snow or none
+	Out.Wood->SetScalarParameterValue(TEXT("Snow"), ULyudWinterSubsystem::SnowOnBranches(GetWorld(), -1.f) < 0.f ? Season.Snow : 0.f);
 	// in bloom, the crown and twigs seen from afar take on the colour of the flowers (the real ones are on the nearest LODs only)
 	FLinearColor LeafColour = Season.Colour[1], TwigColour = S.Bark.TwigColour;
 	if (S.Blossom.Form != EPlantBlossomForm::None && Season.Bloom > 0.f)

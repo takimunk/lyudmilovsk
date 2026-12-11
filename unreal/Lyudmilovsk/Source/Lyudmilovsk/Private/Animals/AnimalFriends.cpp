@@ -492,6 +492,10 @@ void UAnimalFriendSubsystem::PickTarget(const AHeroCharacter& Hero, const APlaye
 	float BestScore = -1e9f;
 	for (const FAnimal& A : Sim.Animals)
 	{
+		if (A.Pet == LyudAnimals::EPet::Indoors || A.Pet == LyudAnimals::EPet::Sill)
+		{
+			continue;       // behind its door (not drawn, kept at the doorstep) or up on its sill: nobody to hold a hand out to
+		}
 		const FVector P = LyudSimUnits::ToUE(A.Pos);
 		const float D = (float)FVector::Dist2D(P, Feet);
 		if (D > 600.f || FMath::Abs(P.Z - Feet.Z) > 220.0 || A.Up > 0.f || A.bInCellar || A.Cellar >= 0)

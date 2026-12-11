@@ -880,9 +880,9 @@ void ALyudCableway::BuildDeck(FLyudMeshKit& K, const LyudTransport::FNetwork& Ne
 		K.BoxIn(TEXT("tx_steel"), F, (A + Bv) * 0.5f + FVector(0, 0, 5.f), FVector(Len, 7.f, 10.f), false, NAME_None, FRotator(0.f, Yaw, 0.f));
 		K.Rod(TEXT("tx_steel"), F.TransformPosition(A + FVector(0, 0, 110.f)), F.TransformPosition(Bv + FVector(0, 0, 110.f)), 3.2f, 10, true);
 		const int32 Posts = FMath::Max(1, FMath::CeilToInt(Len / 150.f));
-		for (int32 Pi = 0; Pi <= Posts; Pi++)
+		for (int32 PiIdx = 0; PiIdx <= Posts; PiIdx++)
 		{
-			const FVector P = A + (Bv - A) * (float(Pi) / Posts);
+			const FVector P = A + (Bv - A) * (float(PiIdx) / Posts);
 			K.Rod(TEXT("tx_steel"), F.TransformPosition(P), F.TransformPosition(P + FVector(0, 0, 107.f)), 2.5f, 8, false);
 		}
 	};

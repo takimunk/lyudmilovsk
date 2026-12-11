@@ -81,8 +81,8 @@ const FLyudSunsetLook& ULyudSunset::Update(ALyudSky* Sky, const FDateTime& Local
 		Take(W.Mid, Drawn.Mid);
 		Take(W.High, Drawn.High);
 	}
-	const FAir Air = AirOf(W, CVarSunsetClean.GetValueOnGameThread(), CVarSunsetHaze.GetValueOnGameThread());
-	const FLook L = LyudSunset::Look(*Profile, Air, SunAltDeg, Strength);
+	const LyudSunset::FAir Air = AirOf(W, CVarSunsetClean.GetValueOnGameThread(), CVarSunsetHaze.GetValueOnGameThread());
+	const LyudSunset::FLook L = LyudSunset::Look(*Profile, Air, SunAltDeg, Strength);
 
 	ApplyAtmosphere(Atmosphere, L.RayleighScale, L.MieAbsScale, L.MieHeightScale, L.OzoneScale, ToLinear(L.SkyTint), false);
 	bApplied = true;

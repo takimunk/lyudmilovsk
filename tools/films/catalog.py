@@ -21,7 +21,8 @@ FILMS = [
         "title": ("Прибытие поезда на вокзал Ла-Сьота", "The Arrival of a Train at La Ciotat", "ラ・シオタ駅への列車の到着"),
         "maker": ("Огюст и Луи Люмьер", "Auguste and Louis Lumière", "オーギュスト＆ルイ・リュミエール"),
         "died": [1954, 1948], "year": 1896, "country": "FR",
-        "commons": ["Arrivée d'un train en gare de La Ciotat", "Arrival of a Train at La Ciotat"],
+        "commons": ["L'arrivée d'un train à La Ciotat", "Arrivée d'un train à La Ciotat", "Arrivée d'un train en gare de La Ciotat",
+                    "Arrival of a Train at La Ciotat"],
         "seconds": [35, 120],
         "lector": [
             (0.08, ("Смотрите: вокзал маленького городка у моря. Сейчас покажется паровоз.",
@@ -41,7 +42,8 @@ FILMS = [
         "title": ("Выход рабочих с фабрики Люмьер в Лионе", "Workers Leaving the Lumière Factory in Lyon", "リュミエール工場の出口"),
         "maker": ("Луи Люмьер", "Louis Lumière", "ルイ・リュミエール"),
         "died": [1948], "year": 1895, "country": "FR",
-        "commons": ["La Sortie de l'usine Lumière à Lyon", "Workers Leaving the Lumière Factory"],
+        "commons": ["La Sortie de l'usine Lumière à Lyon", "Sortie de l'usine Lumière", "Sortie des usines Lumière",
+                    "Workers Leaving the Lumière Factory"],
         "seconds": [30, 120],
         "lector": [
             (0.10, ("Это самый первый фильм на свете. Обеденный перерыв, ворота фабрики открываются.",

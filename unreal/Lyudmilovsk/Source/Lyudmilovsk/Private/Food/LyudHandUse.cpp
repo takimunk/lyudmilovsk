@@ -29,7 +29,7 @@ namespace
 
 	TAutoConsoleVariable<int32> CVarHandDebug(TEXT("lyud.HandUse.Debug"), 0, TEXT("1: log how far the thing at the lips is from them (HANDUSE debug)."));
 
-	FHeroHoldPose Blend(const FHeroHoldPose& A, const FHeroHoldPose& B, float T)
+	FHeroHoldPose HandUseBlend(const FHeroHoldPose& A, const FHeroHoldPose& B, float T)
 	{
 		FHeroHoldPose P = A;
 		P.Pos = FMath::Lerp(A.Pos, B.Pos, T);
@@ -260,7 +260,7 @@ FHeroHoldPose ULyudHandUse::PoseNow(float Push) const
 	const FQuat Q = FRotationMatrix::MakeFromXZ(AtMouth.FingerDir, AtMouth.PalmNormal).ToQuat();
 	AtMouth.Pos = LipsPos - FVector(Push, 0.f, 0.f) - Q.RotateVector(InPalmNow().TransformPosition(MouthPoint()));
 	// the way there arcs a little low and out, so the thing doesn't come up through the chin
-	FHeroHoldPose P = Blend(Thing.Carry, AtMouth, LyudMath::Ease(AtLips));
+	FHeroHoldPose P = HandUseBlend(Thing.Carry, AtMouth, LyudMath::Ease(AtLips));
 	P.Pos += FVector(0.f, 4.f, -5.f) * FMath::Sin(PI * FMath::Clamp(AtLips, 0.f, 1.f));
 	P.Shape = Thing.Carry.Shape;
 	P.BlendTime = Thing.Carry.BlendTime;

@@ -30,14 +30,14 @@ namespace
 {
 	// lamp colours behind the curtains: warm incandescent, a cooler LED, a TV's blue, the shops' strip lights
 	struct FTint { FLinearColor Color; float Intensity; };
-	const FTint Tints[] = {
+	const FTint CityWindowsTints[] = {
 		{ FLinearColor(1.f, 0.58f, 0.24f), 3.2f },
 		{ FLinearColor(1.f, 0.82f, 0.6f), 2.6f },
 		{ FLinearColor(0.38f, 0.5f, 1.f), 1.2f },
 		{ FLinearColor(1.f, 0.92f, 0.78f), 4.5f },
 		{ FLinearColor(1.f, 0.72f, 0.42f), 8.f },      // street lamps (warm LED)
 	};
-	constexpr int32 NumTints = UE_ARRAY_COUNT(Tints);
+	constexpr int32 NumTints = UE_ARRAY_COUNT(CityWindowsTints);
 
 	uint32 HashName(const FString& S)
 	{
@@ -56,7 +56,7 @@ namespace
 		return float(X & 0xffffff) / float(0xffffff);
 	}
 
-	FVector V3(const TArray<TSharedPtr<FJsonValue>>& A) { return FVector(A[0]->AsNumber(), A[1]->AsNumber(), A[2]->AsNumber()); }
+	FVector CityWindowsV3(const TArray<TSharedPtr<FJsonValue>>& A) { return FVector(A[0]->AsNumber(), A[1]->AsNumber(), A[2]->AsNumber()); }
 }
 
 ALyudCityWindows::ALyudCityWindows()
@@ -106,7 +106,7 @@ bool ALyudCityWindows::Build()
 				Win.bShop = bShop;
 				Win.bUpper = W->GetIntegerField(TEXT("storey")) > 0;
 				// the pane: 1 cm in front of the glass, the size of the opening less its frame
-				const FVector At = V3(*Ue) + N * 1.0;
+				const FVector At = CityWindowsV3(*Ue) + N * 1.0;
 				const FVector Scale((*Size)[0]->AsNumber() - 0.08, (*Size)[1]->AsNumber() - 0.08, 1.0);
 				Win.Pane = FTransform(Rot, At, Scale);
 				// each flat keeps one lamp colour, now and then a window shows the TV
@@ -147,7 +147,7 @@ bool ALyudCityWindows::Build()
 			Lamp.bLamp = true;
 			Lamp.Tint = 4;
 			Lamp.Pane = FTransform(FRotationMatrix::MakeFromZX(FVector(0.0, 0.0, -1.0), Along).Rotator(),
-				V3(*Head) - FVector(0.0, 0.0, 9.0), FVector(0.4, 0.55, 1.0));
+				CityWindowsV3(*Head) - FVector(0.0, 0.0, 9.0), FVector(0.4, 0.55, 1.0));
 			ById.Add(Lamp.Id, Windows.Add(Lamp));
 		}
 	}
@@ -163,8 +163,8 @@ bool ALyudCityWindows::Build()
 		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, *FString::Printf(TEXT("Panes%d"), T), RF_Transient | RF_DuplicateTransient);
 		C->SetStaticMesh(Plane);
 		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Base, this);
-		M->SetVectorParameterValue(TEXT("Color"), Tints[T].Color);
-		M->SetScalarParameterValue(TEXT("Intensity"), Tints[T].Intensity);
+		M->SetVectorParameterValue(TEXT("Color"), CityWindowsTints[T].Color);
+		M->SetScalarParameterValue(TEXT("Intensity"), CityWindowsTints[T].Intensity);
 		C->SetMaterial(0, M);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetCastShadow(false);

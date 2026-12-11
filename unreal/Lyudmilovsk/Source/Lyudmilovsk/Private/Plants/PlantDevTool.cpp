@@ -30,8 +30,6 @@
 #include "Widgets/SViewport.h"
 #include "Widgets/SWindow.h"
 
-using namespace PlantDevUI;
-
 namespace
 {
 	FText DayText(float Day)
@@ -168,11 +166,11 @@ void APlantDevTool::ToggleHelp()
 	// the game's keys; it takes no input, so the game goes on under it
 	TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
-		[SNew(STextBlock).Text(LyudText::Get(TEXT("ui.help.title"))).Font(Font(13)).ColorAndOpacity(Heading)];
+		[SNew(STextBlock).Text(LyudText::Get(TEXT("ui.help.title"))).Font(PlantDevUI::Font(13)).ColorAndOpacity(PlantDevUI::Heading)];
 	for (const TCHAR* Key : { TEXT("ui.help.move"), TEXT("ui.help.use"), TEXT("ui.help.palm"), TEXT("ui.help.throw"), TEXT("ui.help.screen"), TEXT("ui.help.guide"), TEXT("ui.help.fishing"), TEXT("ui.help.wear"), TEXT("ui.help.camera"),
 		TEXT("ui.help.menu"), TEXT("ui.help.dev"), TEXT("ui.help.help") })
 	{
-		Lines->AddSlot().AutoHeight().Padding(0, 2)[SNew(STextBlock).AutoWrapText(true).Text(LyudText::Get(Key)).Font(Font(11)).ColorAndOpacity(FLinearColor::White)];
+		Lines->AddSlot().AutoHeight().Padding(0, 2)[SNew(STextBlock).AutoWrapText(true).Text(LyudText::Get(Key)).Font(PlantDevUI::Font(11)).ColorAndOpacity(FLinearColor::White)];
 	}
 	// bottom right: clear of the HUD's date and quest (top right) and the held item (bottom left)
 	Help = SNew(SBox).HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(24.f, 24.f)).Visibility(EVisibility::HitTestInvisible)
@@ -234,11 +232,11 @@ void APlantDevTool::Open()
 				[
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-					[SNew(STextBlock).Text(LyudText::Get(TEXT("ui.dev.title"))).Font(Font(14)).ColorAndOpacity(FLinearColor::White)]
-					+ SHorizontalBox::Slot().AutoWidth()[Button(LyudText::Get(TEXT("ui.plants.close")), [Self]() { if (Self.IsValid()) Self->Toggle(); })]
+					[SNew(STextBlock).Text(LyudText::Get(TEXT("ui.dev.title"))).Font(PlantDevUI::Font(14)).ColorAndOpacity(FLinearColor::White)]
+					+ SHorizontalBox::Slot().AutoWidth()[PlantDevUI::Button(LyudText::Get(TEXT("ui.plants.close")), [Self]() { if (Self.IsValid()) Self->Toggle(); })]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
-				[SNew(STextBlock).AutoWrapText(true).Text(LyudText::Get(TEXT("ui.dev.keys_hint"))).Font(Font(10)).ColorAndOpacity(FLinearColor(0.75f, 0.8f, 0.9f))]
+				[SNew(STextBlock).AutoWrapText(true).Text(LyudText::Get(TEXT("ui.dev.keys_hint"))).Font(PlantDevUI::Font(10)).ColorAndOpacity(FLinearColor(0.75f, 0.8f, 0.9f))]
 				// the tabs: World (below), Teleport, Quests, Pocket, Birds, Actions (LyudDevPanel.cpp)
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[LyudDevPanel::TabBar(this)]
 				+ SVerticalBox::Slot().AutoHeight()[LyudDevPanel::Tabs(this)]
@@ -246,12 +244,12 @@ void APlantDevTool::Open()
 				[
 				SNew(SVerticalBox).Visibility_Lambda([Self]() { return Self.IsValid() && Self->Tab == 0 ? EVisibility::Visible : EVisibility::Collapsed; })
 				// the world's date, time of day and how fast time runs: everything that reads the calendar follows
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[SectionHeader(TEXT("ui.dev.world"), &bWorldOpen, this)]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[PlantDevUI::SectionHeader(TEXT("ui.dev.world"), &bWorldOpen, this)]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 				SNew(SVerticalBox).Visibility(Shown(&APlantDevTool::bWorldOpen))
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3)
-				[SliderRow(LyudText::Get(TEXT("ui.dev.date")), 1.f, 365.f,
+				[PlantDevUI::SliderRow(LyudText::Get(TEXT("ui.dev.date")), 1.f, 365.f,
 					[Cal]() { return Cal() ? (float)Cal()->Now().GetDayOfYear() : 1.f; },
 					[Cal](float V)
 					{
@@ -261,12 +259,12 @@ void APlantDevTool::Open()
 					},
 					[Cal]() { return Cal() ? FText::FromString(Cal()->Now().ToString(TEXT("%d.%m.%Y"))) : FText::GetEmpty(); })]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3)
-				[SliderRow(LyudText::Get(TEXT("ui.dev.hour")), 0.f, 23.99f,
+				[PlantDevUI::SliderRow(LyudText::Get(TEXT("ui.dev.hour")), 0.f, 23.99f,
 					[Cal]() { return Cal() ? (float)Cal()->Now().GetTimeOfDay().GetTotalHours() : 0.f; },
 					[Cal](float V) { if (Cal()) Cal()->SetNow(Cal()->Now().GetDate() + FTimespan::FromHours(V)); },
 					[Cal]() { return Cal() ? FText::FromString(Cal()->Now().ToString(TEXT("%H:%M"))) : FText::GetEmpty(); })]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3)
-				[SliderRow(LyudText::Get(TEXT("ui.dev.speed")), 0.f, 1.f,
+				[PlantDevUI::SliderRow(LyudText::Get(TEXT("ui.dev.speed")), 0.f, 1.f,
 					// one to a hundred thousand game seconds per second, on a log scale
 					[Cal]() { return Cal() ? FMath::LogX(10.f, FMath::Max(Cal()->TimeScale, 1.f)) / 5.f : 0.f; },
 					[Cal](float V) { if (Cal()) Cal()->SetTimeScale(FMath::Pow(10.f, V * 5.f)); },
@@ -274,56 +272,56 @@ void APlantDevTool::Open()
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3)
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth()[Button(LyudText::Get(TEXT("ui.dev.speed_real")), [Cal]() { if (Cal()) Cal()->SetTimeScale(1.f); })]
+					+ SHorizontalBox::Slot().AutoWidth()[PlantDevUI::Button(LyudText::Get(TEXT("ui.dev.speed_real")), [Cal]() { if (Cal()) Cal()->SetTimeScale(1.f); })]
 				]
 				]
 				// the weather: presets, weather types, phenomena on top, values, Auto
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0).HAlign(HAlign_Left)[SectionHeader(TEXT("ui.dev.wx.title"), &bWeatherOpen, this)]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0).HAlign(HAlign_Left)[PlantDevUI::SectionHeader(TEXT("ui.dev.wx.title"), &bWeatherOpen, this)]
 				+ SVerticalBox::Slot().AutoHeight()
 				[SNew(SBox).Visibility(Shown(&APlantDevTool::bWeatherOpen))[PlantDevWeather::Build(this)]]
 				// one tree
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0).HAlign(HAlign_Left)[SectionHeader(TEXT("ui.plants.title"), &bTreesOpen, this)]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0).HAlign(HAlign_Left)[PlantDevUI::SectionHeader(TEXT("ui.plants.title"), &bTreesOpen, this)]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 				SNew(SVerticalBox).Visibility(Shown(&APlantDevTool::bTreesOpen))
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth()[Button(LyudText::Get(TEXT("ui.dev.prev")), [Self]() { if (Self.IsValid()) Self->Step(-1); })]
+					+ SHorizontalBox::Slot().AutoWidth()[PlantDevUI::Button(LyudText::Get(TEXT("ui.dev.prev")), [Self]() { if (Self.IsValid()) Self->Step(-1); })]
 					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(8, 0)
-					[SNew(STextBlock).Font(Font(12)).ColorAndOpacity(FLinearColor::White).Text_Lambda([P]()
+					[SNew(STextBlock).Font(PlantDevUI::Font(12)).ColorAndOpacity(FLinearColor::White).Text_Lambda([P]()
 						{ return P() ? FText::FromString(P()->GetActorNameOrLabel()) : LyudText::Get(TEXT("ui.plants.none")); })]
-					+ SHorizontalBox::Slot().AutoWidth()[Button(LyudText::Get(TEXT("ui.dev.next")), [Self]() { if (Self.IsValid()) Self->Step(1); })]
-					+ SHorizontalBox::Slot().AutoWidth().Padding(6, 0, 0, 0)[Button(LyudText::Get(TEXT("ui.plants.in_view")), [Self]() { if (Self.IsValid()) Self->SelectInView(); })]
+					+ SHorizontalBox::Slot().AutoWidth()[PlantDevUI::Button(LyudText::Get(TEXT("ui.dev.next")), [Self]() { if (Self.IsValid()) Self->Step(1); })]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(6, 0, 0, 0)[PlantDevUI::Button(LyudText::Get(TEXT("ui.plants.in_view")), [Self]() { if (Self.IsValid()) Self->SelectInView(); })]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6)
-				[SNew(STextBlock).AutoWrapText(true).Font(Font(10)).ColorAndOpacity(FLinearColor(0.85f, 0.9f, 0.8f)).Text_Lambda([P]()
+				[SNew(STextBlock).AutoWrapText(true).Font(PlantDevUI::Font(10)).ColorAndOpacity(FLinearColor(0.85f, 0.9f, 0.8f)).Text_Lambda([P]()
 					{ return P() ? FText::FromString(P()->DescribeState()) : FText::GetEmpty(); })]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3)
-				[SliderRow(LyudText::Get(TEXT("ui.plants.age")), 0.f, 500.f,
+				[PlantDevUI::SliderRow(LyudText::Get(TEXT("ui.plants.age")), 0.f, 500.f,
 					[P]() { return P() ? P()->GetAge() : 0.f; },
 					[P](float V) { if (P()) P()->DevAge = V; },
 					[P]() { return FText::AsNumber(P() ? FMath::RoundToInt(P()->GetAge() * 10.f) / 10.f : 0.f); })]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3)
-				[SliderRow(LyudText::Get(TEXT("ui.plants.age_speed")), 0.f, 5.f,
+				[PlantDevUI::SliderRow(LyudText::Get(TEXT("ui.plants.age_speed")), 0.f, 5.f,
 					[Self]() { return Self.IsValid() ? Self->AgeSpeed : 0.f; },
 					[Self](float V) { if (Self.IsValid()) Self->AgeSpeed = V; },
 					[Self]() { return FText::AsNumber(Self.IsValid() ? FMath::RoundToInt(Self->AgeSpeed * 100.f) / 100.f : 0.f); })]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3)
-				[SliderRow(LyudText::Get(TEXT("ui.plants.day")), 1.f, 365.f,
+				[PlantDevUI::SliderRow(LyudText::Get(TEXT("ui.plants.day")), 1.f, 365.f,
 					[P]() { return P() ? P()->CurrentDay() : 1.f; },
 					[P](float V) { if (P()) P()->DevDay = V; },
 					[P]() { return P() ? DayText(P()->CurrentDay()) : FText::GetEmpty(); })]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3)
-				[SliderRow(LyudText::Get(TEXT("ui.plants.day_speed")), 0.f, 10.f,
+				[PlantDevUI::SliderRow(LyudText::Get(TEXT("ui.plants.day_speed")), 0.f, 10.f,
 					[Self]() { return Self.IsValid() ? Self->DaySpeed : 0.f; },
 					[Self](float V) { if (Self.IsValid()) Self->DaySpeed = V; },
 					[Self]() { return FText::AsNumber(Self.IsValid() ? FMath::RoundToInt(Self->DaySpeed * 100.f) / 100.f : 0.f); })]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6)
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth()[Label(LyudText::Get(TEXT("ui.plants.species")), 190.f)]
-					+ SHorizontalBox::Slot().AutoWidth()[Button(LyudText::Get(TEXT("ui.dev.prev")), [P, SpeciesNames]()
+					+ SHorizontalBox::Slot().AutoWidth()[PlantDevUI::Label(LyudText::Get(TEXT("ui.plants.species")), 190.f)]
+					+ SHorizontalBox::Slot().AutoWidth()[PlantDevUI::Button(LyudText::Get(TEXT("ui.dev.prev")), [P, SpeciesNames]()
 						{
 							if (!P()) return;
 							const int32 I = SpeciesNames.IndexOfByKey(P()->Species);
@@ -331,12 +329,12 @@ void APlantDevTool::Open()
 							P()->Refresh();
 						})]
 					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(8, 0)
-					[SNew(STextBlock).Font(Font()).ColorAndOpacity(FLinearColor::White).Text_Lambda([P]()
+					[SNew(STextBlock).Font(PlantDevUI::Font()).ColorAndOpacity(FLinearColor::White).Text_Lambda([P]()
 						{
 							const FPlantSpecies* S = P() ? PlantSpeciesLibrary::Find(P()->Species) : nullptr;
 							return S ? PlantSpeciesLibrary::DisplayName(*S) : FText::GetEmpty();
 						})]
-					+ SHorizontalBox::Slot().AutoWidth()[Button(LyudText::Get(TEXT("ui.dev.next")), [P, SpeciesNames]()
+					+ SHorizontalBox::Slot().AutoWidth()[PlantDevUI::Button(LyudText::Get(TEXT("ui.dev.next")), [P, SpeciesNames]()
 						{
 							if (!P()) return;
 							const int32 I = SpeciesNames.IndexOfByKey(P()->Species);
@@ -347,23 +345,23 @@ void APlantDevTool::Open()
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3)
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth()[Label(LyudText::Get(TEXT("ui.plants.seed")), 190.f)]
-					+ SHorizontalBox::Slot().AutoWidth()[Button(LyudText::Get(TEXT("ui.dev.minus")), [P]() { if (P()) { P()->Seed = FMath::Max(0, P()->Seed - 1); P()->Refresh(); } })]
+					+ SHorizontalBox::Slot().AutoWidth()[PlantDevUI::Label(LyudText::Get(TEXT("ui.plants.seed")), 190.f)]
+					+ SHorizontalBox::Slot().AutoWidth()[PlantDevUI::Button(LyudText::Get(TEXT("ui.dev.minus")), [P]() { if (P()) { P()->Seed = FMath::Max(0, P()->Seed - 1); P()->Refresh(); } })]
 					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(8, 0)
-					[SNew(STextBlock).Font(Font()).ColorAndOpacity(FLinearColor::White).Text_Lambda([P]() { return FText::AsNumber(P() ? P()->Seed : 0); })]
-					+ SHorizontalBox::Slot().AutoWidth()[Button(LyudText::Get(TEXT("ui.dev.plus")), [P]() { if (P()) { P()->Seed++; P()->Refresh(); } })]
+					[SNew(STextBlock).Font(PlantDevUI::Font()).ColorAndOpacity(FLinearColor::White).Text_Lambda([P]() { return FText::AsNumber(P() ? P()->Seed : 0); })]
+					+ SHorizontalBox::Slot().AutoWidth()[PlantDevUI::Button(LyudText::Get(TEXT("ui.dev.plus")), [P]() { if (P()) { P()->Seed++; P()->Refresh(); } })]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6)
 				[
 					SNew(SCheckBox).IsFocusable(false)
 					.IsChecked_Lambda([P]() { return P() && P()->bForceSummary ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
 					.OnCheckStateChanged_Lambda([P](ECheckBoxState State) { if (P()) { P()->bForceSummary = State == ECheckBoxState::Checked; P()->Refresh(); } })
-					[SNew(STextBlock).Font(Font()).ColorAndOpacity(FLinearColor::White).Text(LyudText::Get(TEXT("ui.plants.summary")))]
+					[SNew(STextBlock).Font(PlantDevUI::Font()).ColorAndOpacity(FLinearColor::White).Text(LyudText::Get(TEXT("ui.plants.summary")))]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth()[Button(LyudText::Get(TEXT("ui.plants.live")), [Self, P]()
+					+ SHorizontalBox::Slot().AutoWidth()[PlantDevUI::Button(LyudText::Get(TEXT("ui.plants.live")), [Self, P]()
 						{
 							if (Self.IsValid()) { Self->AgeSpeed = 0.f; Self->DaySpeed = 0.f; }
 							if (P()) { P()->DevAge = -1.f; P()->DevDay = -1.f; P()->Refresh(); }
@@ -371,7 +369,7 @@ void APlantDevTool::Open()
 				]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
-				[SNew(STextBlock).AutoWrapText(true).Font(Font(9)).ColorAndOpacity(FLinearColor(0.7f, 0.7f, 0.7f))
+				[SNew(STextBlock).AutoWrapText(true).Font(PlantDevUI::Font(9)).ColorAndOpacity(FLinearColor(0.7f, 0.7f, 0.7f))
 					.Text(LyudText::Get(TEXT("ui.plants.hint")))]
 				]
 				]

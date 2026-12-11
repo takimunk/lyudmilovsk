@@ -21,9 +21,9 @@ namespace
 	// the pieces, cm (tools/academ_wires.py has the layout: pole height, crossarm height, conductors across it)
 	constexpr float PoleBaseW = 26.f, PoleBaseD = 18.f;     // SV-95: a tapered rectangular post, wide across the line
 	constexpr float PoleTopW = 16.f, PoleTopD = 14.f;
-	constexpr float ArmLen = 190.f, ArmT = 6.3f;            // steel angle 63 x 63
+	constexpr float WiresArmLen = 190.f, ArmT = 6.3f;            // steel angle 63 x 63
 	constexpr float WireR = 0.55f;                          // aluminium conductor, ~11 mm across
-	const float Phases[] = { -75.f, -25.f, 25.f, 75.f };
+	const float WiresPhases[] = { -75.f, -25.f, 25.f, 75.f };
 
 	FVector V(const TArray<TSharedPtr<FJsonValue>>& A) { return FVector(A[0]->AsNumber(), A[1]->AsNumber(), A[2]->AsNumber()) * 100.0; }
 
@@ -157,12 +157,12 @@ bool ALyudWires::Build()
 			FVector(PoleBaseD * 0.5f, PoleBaseW * 0.5f, (PoleH + 60.f) * 0.5f));
 		// the crossarm on the pole's face, its two braces, the insulators on top
 		const FVector ArmC = Base + FVector(0.f, 0.f, 60.f + ArmZ) + Dir * (PoleTopD * 0.5f + ArmT * 0.5f);
-		P.Box(TEXT("steel"), FTransform(FRotator(0.f, FMath::RadiansToDegrees(Along), 0.f), ArmC), FVector(ArmT * 0.5f, ArmLen * 0.5f, ArmT * 0.5f), false);
+		P.Box(TEXT("steel"), FTransform(FRotator(0.f, FMath::RadiansToDegrees(Along), 0.f), ArmC), FVector(ArmT * 0.5f, WiresArmLen * 0.5f, ArmT * 0.5f), false);
 		for (const float S : { -1.f, 1.f })
 		{
 			P.Rod(TEXT("steel"), ArmC + Across * (S * 55.f), Base + FVector(0.f, 0.f, 60.f + ArmZ - 55.f) + Dir * (PoleTopD * 0.5f + 1.f), 1.4f, 6, true, false);
 		}
-		for (const float Ph : Phases)
+		for (const float Ph : WiresPhases)
 		{
 			Insulator(P, ArmC + Across * Ph + FVector(0.f, 0.f, ArmT * 0.5f));
 		}
