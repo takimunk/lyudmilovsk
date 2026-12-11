@@ -511,7 +511,8 @@ class _P:
             items = []
             self.B.kit_items = items
         items.append({"name": self.name, "foot": foot, "z0": self.z + z0, "z1": self.z + z1, "kind": self.kind,
-                      "solid": out["solid"]})
+                      "solid": out["solid"], "pos": out["pos"], "yaw": self.yaw, "cell": extra.get("cell"),
+                      "dress": getattr(self.B, "_dressing", None)})     # cell, dress: the art and dress audits
         return out
 
 
@@ -2960,9 +2961,10 @@ def wall_map(B, x, y, z=0.0, yaw=0.0, w=1.6, h=1.2, zc=1.7, name="map_coast", so
     p.kind = "wall"
     p.rod(WOOD, (-w / 2 - 0.05, -0.03, zc + h / 2), (w / 2 + 0.05, -0.03, zc + h / 2), 0.03, 4, caps=True)
     p.rod(WOOD, (-w / 2 - 0.05, -0.03, zc - h / 2), (w / 2 + 0.05, -0.03, zc - h / 2), 0.035, 4, caps=True)
-    p.card_front(cell(name), -w / 2, w / 2, zc - h / 2 + 0.015, zc + h / 2 - 0.015, -0.025)
+    cn = cell(name)
+    p.card_front(cn, -w / 2, w / 2, zc - h / 2 + 0.015, zc + h / 2 - 0.015, -0.025)
     p.rod("CT_Paper", (0.0, -0.03, zc + h / 2), (0.0, -0.01, zc + h / 2 + 0.25), 0.006, 3)
-    return p.done()
+    return p.done(cell=cn)
 
 
 def skeleton(B, x, y, z=0.0, yaw=0.0, solid=False):
@@ -3530,6 +3532,9 @@ class Room:
         xs = [p[0] for p in self.poly]
         ys = [p[1] for p in self.poly]
         self.box = (min(xs), min(ys), max(xs), max(ys))
+        if not hasattr(B, "kit_rooms"):
+            B.kit_rooms = []
+        B.kit_rooms.append(self)                        # the declared rooms (art_audit: one room = one Room)
 
     def keep(self, x0, y0, x1, y1):
         self.kept.append(_rect_poly(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)))

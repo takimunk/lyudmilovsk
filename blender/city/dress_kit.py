@@ -39,6 +39,11 @@ CATALOGUE
   class_register    [prop] the class register (a thick bound book), a duster and a stub of chalk on the teacher's desk
   ticket_stubs      [prop] torn cinema ticket stubs and a sweet wrapper on a seat or the floor after a show
   sheet_music       [prop] a book of music open on a stand or a lid, a loose sheet beside it
+  floor_wet         w x d [decal] the damp floor inside a door on a rain day: shiny puddle shapes and wet footprints going in
+  skis              0.45x0.25x1.75 [wall] a pair of wooden skis and bamboo poles leaning on the wall (winter)
+  desk_fan          d0.26 x0.38 [prop] a small table fan, cage and three blades (out on a desk in the July heat)
+
+  audit(B)          the sets' placing (build_city lint): in a door's clear zone, on a spot, into the shell, on nothing
 """
 import math
 import os
@@ -244,6 +249,7 @@ def coats_on_rail(B, x, y, z=0.0, yaw=0.0, w=2.4, share=0.8, season="winter", se
     """The coats of a cloakroom rail (kit.coat_rack placed with coats=0 at the same x, y, z, yaw, w): one coat on `share`
     of its hooks, the hook pitch and height of the kit (first hook at -w/2 + 0.12, every 0.24 m, hanging from z 1.65)."""
     p = _P(B, x, y, z, yaw, "coats_on_rail")
+    p.kind = "rail"                                     # hangs on the kit's coat_rack: the rack's footprint is the one that counts
     rnd = _rng(seed, x, y, "rail_" + season)
     hw = w / 2
     pal = COATS_WINTER if season == "winter" else COATS_AUTUMN if season == "autumn" else \
@@ -294,6 +300,7 @@ def boots(B, x, y, z=0.0, yaw=0.0, kind="rubber", mat=None, seed=0, solid=False)
 def doormat_wet(B, x, y, z=0.0, yaw=0.0, w=0.8, d=0.5, solid=False):
     """A ribbed rubber mat inside a door with a dark wet patch trodden into it (rain days)."""
     p = _P(B, x, y, z, yaw, "doormat_wet")
+    p.kind = "decal"                                    # 1.7 cm of rubber: lies in the doorway, blocks nobody
     p.box("CT_Rubber", -w / 2, w / 2, -d / 2, d / 2, 0.0, 0.012, f="xXyYZ")
     for k in range(int(w / 0.06)):
         xa = -w / 2 + 0.03 + k * 0.06
@@ -720,7 +727,172 @@ def sheet_music(B, x, y, z=0.0, yaw=0.0, tilt=0.0, seed=0, solid=False):
     return p.done(top=0.01 + dz)
 
 
+# ------------------------------------------------------------------------------------------------ the season's extras
+# (city_backlog P5 "seasonal dressing", 2026-12-11: the floor a rain day leaves, winter's skis, July's fan)
+
+def floor_wet(B, x, y, z=0.0, yaw=0.0, w=1.2, d=1.0, seed=0, solid=False):
+    """[decal] A damp patch trodden in from the street: two or three shiny puddle shapes and a trail of wet footprints
+    going in (+y) from the door, 4 mm over the floor. It lies where people walk, so it is no obstacle (kind "decal":
+    kit.check and the dress audit do not count it as blocking a door)."""
+    p = _P(B, x, y, z, yaw, "floor_wet")
+    p.kind = "decal"
+    rnd = _rng(seed, x, y, "floorwet")
+    zz = 0.004
+    for k in range(rnd.choice((2, 3))):
+        cx, cy = rnd.uniform(-w * 0.3, w * 0.3), rnd.uniform(-d * 0.35, d * 0.1)
+        rx, ry = rnd.uniform(0.12, 0.24), rnd.uniform(0.08, 0.16)
+        pts = []
+        for j in range(9):
+            a = 2 * math.pi * j / 9
+            f = rnd.uniform(0.75, 1.15)
+            pts.append((cx + math.cos(a) * rx * f, cy + math.sin(a) * ry * f, zz + 0.0005 * k))
+        p.face("CT_Glass", pts)
+    for k in range(6):                                  # footprints going in, left and right
+        s = -1 if k % 2 else 1
+        cx, cy = s * 0.09 + rnd.uniform(-0.02, 0.02), -d / 2 + 0.1 + k * (d - 0.2) / 5
+        pts = [(cx + math.cos(2 * math.pi * j / 6) * 0.045, cy + math.sin(2 * math.pi * j / 6) * 0.11, zz + 0.002)
+               for j in range(6)]
+        p.face("CT_Glass", pts)
+    return p.done(top=zz)
+
+
+def skis(B, x, y, z=0.0, yaw=0.0, mat=None, seed=0, solid=False):
+    """[wall] A pair of wooden cross-country skis with their poles leaning against the wall (winter lobbies)."""
+    p = _P(B, x, y, z, yaw, "skis")
+    p.kind = "wall"
+    rnd = _rng(seed, x, y, "skis")
+    m = mat or rnd.choice(["CT_PlasterRed", "CT_Wood", "CT_PlasterBlue"])
+    lean = 0.2                                          # the foot 0.2 m out, the tips at the wall
+    for s in (-1, 1):
+        cx = s * 0.05
+        # the ski: a thin slab from the tail on the floor up to the bent tip by the wall (four sections)
+        secs = [(0.0, -lean), (1.2, -lean * 0.3), (1.6, -0.03), (1.75, -0.05)]
+        for (za, ya), (zb, yb) in zip(secs, secs[1:]):
+            p.slab(m, (cx - 0.032, ya, za), (cx + 0.032, ya, za), (cx + 0.032, yb, zb), (cx - 0.032, yb, zb), 0.012)
+        p.box("CT_Rubber", cx - 0.033, cx + 0.033, -lean * 0.62 - 0.05, -lean * 0.62 + 0.05, 0.52, 0.56)    # the binding
+    for s in (-1, 1):                                   # the poles: bamboo, a basket near the foot, a strap at the top
+        bx = s * 0.17
+        p.rod("CT_WoodLight", (bx, -0.24, 0.0), (bx * 0.8, -0.03, 1.32), 0.016, 4)
+        p.cyl("CT_Rubber", bx * 0.99, -0.225, 0.1, 0.11, 0.055, 6)
+        p.tube("CT_Leather", [(bx * 0.8, -0.03, 1.32), (bx * 0.8 + 0.03, -0.06, 1.22), (bx * 0.8, -0.05, 1.18)], 0.01, 3)
+    return p.done()
+
+
+def desk_fan(B, x, y, z=0.0, yaw=0.0, mat="CT_PlasterGreen", seed=0, solid=False):
+    """[prop] A small table fan of the time (a round base, a stem, the motor, a wire cage with three blades), facing -y:
+    out on a desk or a counter in the July heat."""
+    p = _P(B, x, y, z, yaw, "desk_fan")
+    p.kind = "prop"
+    p.lathe(mat, 0, 0.02, [(0.09, 0.0), (0.09, 0.02), (0.05, 0.04), (0.0, 0.045)], 10)
+    p.cyl("CT_Steel", 0, 0.02, 0.04, 0.2, 0.012, 6)
+    p.lathe(mat, 0, 0.04, [(0.0, 0.2), (0.05, 0.2), (0.055, 0.24), (0.05, 0.28), (0.0, 0.29)], 8)     # the motor's back
+    cy, cz, r = -0.04, 0.245, 0.13
+    p.cyl(mat, 0, 0.0, cz - 0.02, cz + 0.02, 0.02, 6)
+    p.rod("CT_Steel", (0.0, 0.03, cz), (0.0, cy, cz), 0.02, 6)
+    for k in range(3):                                  # the blades: three tilted paddles round the hub
+        a = 2 * math.pi * k / 3
+        ca, sa = math.cos(a), math.sin(a)
+        tip = [(0.03 * ca - 0.03 * sa, cy, cz + 0.03 * sa + 0.03 * ca), (0.11 * ca - 0.045 * sa, cy - 0.012, cz + 0.11 * sa + 0.045 * ca),
+               (0.11 * ca + 0.045 * sa, cy + 0.012, cz + 0.11 * sa - 0.045 * ca), (0.03 * ca + 0.03 * sa, cy, cz + 0.03 * sa - 0.03 * ca)]
+        p.face("CT_TileWhite", tip)
+        p.face("CT_TileWhite", list(reversed(tip)))
+    for yy in (cy - 0.035, cy + 0.035):                 # the cage: two rims and the wires between
+        ring = [(r * math.cos(2 * math.pi * j / 8), yy, cz + r * math.sin(2 * math.pi * j / 8)) for j in range(9)]
+        p.tube("CT_Steel", ring, 0.005, 3)
+    for j in range(4):
+        a = 2 * math.pi * j / 4 + math.pi / 4
+        p.rod("CT_Steel", (r * math.cos(a), cy - 0.035, cz + r * math.sin(a)), (r * math.cos(a), cy + 0.035, cz + r * math.sin(a)),
+              0.005, 3)
+    return p.done(top=cz + r)
+
+
+# ------------------------------------------------------------------------------------------------ the dress audit
+def audit(B, door_clear=(1.2, 1.4)):
+    """Where the sets stand (build_city lint): a floor piece of a set in an entrance's clear zone (the kit.check zone), on a
+    townsperson's spot (a floor piece within 0.35 m of a spot on its floor), into the shell (a wall, a stair, a column:
+    rays along the piece's outline, 3 cm in, from 8 cm over its foot up to 1 m), or a floor prop not standing on anything.
+    Seats in a set (the day's chairs) may stand at spots; a set shown only while the building is shut (open=False) may
+    stand on its daytime spots. Decals (a mat, a wet floor) and coats on a rack's rail are not obstacles. Returns one line
+    per problem."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    items = [it for it in getattr(B, "kit_items", []) if it.get("dress") and it["kind"] in ("floor", "wall")]
+    closed = {d["id"] for d in B.dresses if d["when"].get("open") is False}
+    if not items:
+        return []
+
+    def tree(meshes):
+        vs, tris = [], []
+        for me in meshes:
+            o = len(vs)
+            vs += [tuple(v) for v in me.verts]
+            for f in me.faces:
+                idx = f[1]
+                for j in range(1, len(idx) - 1):
+                    tris.append((o + idx[0], o + idx[j], o + idx[j + 1]))
+        return BVHTree.FromPolygons(vs, tris) if tris else None
+    shell = tree([B.m])
+    under = tree([B.m, B.detail])
+    out = []
+    w, d = door_clear
+    for it in items:
+        tag = "dress %s: %s at (%.1f, %.1f)" % (it["dress"], it["name"], it["pos"][0], it["pos"][1])
+        foot = it["foot"]
+        cx, cy = sum(p[0] for p in foot) / 4, sum(p[1] for p in foot) / 4
+        if it["kind"] == "floor":
+            for e in B.entrances:
+                a = math.radians(e["yaw"])
+                ox, oy = math.sin(a), -math.cos(a)
+                px, py = -oy, ox
+                x, y = e["pos"][0], e["pos"][1]
+                zone = [(x + px * s * w / 2 - ox * t, y + py * s * w / 2 - oy * t) for s, t in ((-1, 0.3), (1, 0.3), (1, d + 0.3), (-1, d + 0.3))]
+                if sum(zone[i][0] * zone[(i + 1) % 4][1] - zone[(i + 1) % 4][0] * zone[i][1] for i in range(4)) < 0:
+                    zone = zone[::-1]
+                if e["pos"][2] - 0.3 < it["z0"] < e["pos"][2] + 2.0 and kit._overlap(foot, zone, 0.0):
+                    out.append("%s blocks entrance %s" % (tag, e["id"]))
+            for sp in ([] if it["name"] in SEATS or it["dress"] in closed else B.spots):
+                if abs(sp["pos"][2] - it["z0"]) < 0.2:
+                    q = sp["pos"][:2]
+                    if kit._inside(q, foot) or min(_seg_d(q, foot[k], foot[(k + 1) % 4]) for k in range(4)) < 0.2:
+                        out.append("%s on spot %s" % (tag, sp["id"]))
+            if under is not None and it["name"].startswith(STANDING):
+                hit = under.ray_cast(Vector((cx, cy, it["z0"] + 0.05)), Vector((0, 0, -1)), 0.2)
+                if hit[0] is None:
+                    out.append("%s stands on nothing" % tag)
+        if shell is not None:
+            ins = [(cx + (p[0] - cx) * 0.9 - 0.03 * _sgn(p[0] - cx), cy + (p[1] - cy) * 0.9 - 0.03 * _sgn(p[1] - cy)) for p in foot]
+            if it["kind"] == "wall":                     # a wall piece's back is on the wall (a coat's back a little in it)
+                fa = math.radians(it["yaw"])
+                ins = [(q[0] + math.sin(fa) * 0.08, q[1] - math.cos(fa) * 0.08) for q in ins]
+            z1 = min(it["z1"], it["z0"] + 1.0)
+            hit_any = False
+            for zz in (it["z0"] + 0.08, (it["z0"] + z1) / 2, z1 - 0.02):
+                for k in range(4):
+                    a, b = Vector((ins[k][0], ins[k][1], zz)), Vector((ins[(k + 1) % 4][0], ins[(k + 1) % 4][1], zz))
+                    L = (b - a).length
+                    if L > 0.01 and shell.ray_cast(a, (b - a).normalized(), L)[0] is not None:
+                        hit_any = True
+            if hit_any:
+                out.append("%s cuts into the shell" % tag)
+    return out
+
+
+SEATS = ("chair", "bar_stool", "stool", "bench", "armchair", "sofa")     # a set of chairs is where the spots sit
+STANDING = ("umbrella_open", "umbrella_stand", "boots_", "school_bag", "sledge", "skis")   # floor props that must touch a floor
+
+
+def _sgn(v):
+    return 1.0 if v > 0 else -1.0 if v < 0 else 0.0
+
+
+def _seg_d(q, a, b):
+    ax, ay = b[0] - a[0], b[1] - a[1]
+    L2 = ax * ax + ay * ay or 1e-9
+    t = max(0.0, min(1.0, ((q[0] - a[0]) * ax + (q[1] - a[1]) * ay) / L2))
+    return math.hypot(q[0] - a[0] - ax * t, q[1] - a[1] - ay * t)
+
+
 PIECES = {f.__name__: f for f in (coats_on_rail, umbrella_open, umbrella_closed, umbrella_stand, wall_hooks, boots, doormat_wet, jigsaw,
                                    vase_wilted, plate_crumbs, book_face_down, sledge, towel_hat, school_bag, mitten_pair,
                                    chess_left, dominoes_left, tea_in_holder, spectacles, exercise_books, class_register,
-                                   ticket_stubs, sheet_music)}
+                                   ticket_stubs, sheet_music, floor_wet, skis, desk_fan)}
