@@ -305,7 +305,8 @@ def _furnish_hall(B, hall, t):
     for (rr, cls) in ((16.5, "coat"),):
         cx_, cy_ = pol(rr, th_l1)
         tx, ty = _tan(th_l1)
-        cr = kit.coat_rack(B, cx_ - 0.07 * tx - 0.32 * tx, cy_ - 0.07 * ty - 0.32 * ty, yaw=th_l1, w=1.7, coats=0.6)
+        _ANCH["rack"] = (cx_ - 0.07 * tx - 0.32 * tx, cy_ - 0.07 * ty - 0.32 * ty, th_l1)       # coats by the months: _dress
+        cr = kit.coat_rack(B, *_ANCH["rack"][:2], yaw=th_l1, w=1.7, coats=0)
         B.thing("cloakroom", "counter", (cr["pos"][0], cr["pos"][1], 1.2), th_l1, role="receptionist",
                 service="cloakroom")
     nbx, nby = _at(13.2, th_l1, -0.075)
@@ -1031,6 +1032,13 @@ def _dress(B):
             bx, by = cx + nx * 0.55 + 0.35 * math.cos(math.radians(phi)), cy + ny * 0.55 + 0.35 * math.sin(math.radians(phi))
             if _free(B, bx, by, 0.3):
                 dk.boots(B, bx, by, 0.0, math.degrees(math.atan2(nx, -ny)), kind="sandals", seed=n)
+    # the cloakroom rail by the months (2026-12-11): winter coats from November to March, raincoats in spring and
+    # autumn, a bare rail in the summer (holidaymakers come in shirtsleeves)
+    if "rack" in _ANCH:
+        rx, ry, ryaw = _ANCH["rack"]
+        for nm, months, share, sea in (("cold", (11, 12, 1, 2, 3), 0.6, "winter"), ("mild", (4, 5, 9, 10), 0.4, "autumn")):
+            with B.dress("cloak_" + nm, months=months):
+                dk.coats_on_rail(B, rx, ry, 0.0, ryaw, w=1.7, share=share, season=sea, seed=6)
     # rain: a mat, an umbrella stand and an open umbrella at the street door
     with B.dress("door_rain", weather=("rain", "wet")):
         dk.doormat_wet(B, 0.0, 9.0, 0.015, 0.0, w=1.0)

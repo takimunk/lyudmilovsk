@@ -888,7 +888,7 @@ def _dress(B):
     with B.dress("door_rain", weather=("rain", "wet")):
         dk.doormat_wet(B, -0.45, 3.9, 0.022, 0.0)
         dk.doormat_wet(B, 0.45, 3.9, 0.022, 0.0)
-        dk.umbrella_open(B, -1.3, 5.3, 0.0, 30, seed=1)
+        dk.umbrella_open(B, -1.15, 4.95, 0.0, 30, seed=1)      # off the notice board's spot (dress audit)
         dk.umbrella_open(B, 1.7, 5.5, 0.0, 200, seed=2)
         dk.umbrella_stand(B, 1.4, 3.55, 0.0, 0, n=3, seed=3)
     with B.dress("door_winter", months=(12, 1, 2), weather_not=("rain",)):

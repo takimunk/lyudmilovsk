@@ -590,13 +590,17 @@ def _depth2(B, H):
 
 
 def _dress_hall(B, H):
-    """Lived-in sets of the communal hall (H mirrors the west-variant coordinates): a wet day at the door, the children's
+    """Lived-in sets of the communal hall (H mirrors the west-variant coordinates): a wet day and a winter one at the door, the children's
     drawings of the week on the west wall, a book left in the reading nook, cups on the dominoes table after lunch."""
     with B.dress("hall_rain", weather=("rain", "wet")):
         H.p(dk.doormat_wet, -28.5, 1.95, z=0.015)
         H.p(dk.umbrella_stand, -27.1, 1.72, n=3, seed=2)
         H.p(dk.umbrella_open, -30.4, 3.95, 30, seed=1)
         H.p(dk.umbrella_closed, -27.6, 1.4, 180.0, seed=3)
+    with B.dress("hall_winter", months=(12, 1, 2), weather_not=("rain",)):     # 2026-12-11: the winter by the door
+        H.p(dk.sledge, -27.5, 1.4, 180.0)
+        H.p(dk.boots, -26.9, 1.66, 180.0, kind="felt", seed=4)
+        H.p(dk.boots, -26.35, 1.7, 170.0, kind="galoshes", seed=5)
     WEEK_DRAWINGS = ("kids_2", "kids_3", "paper_drawing", "kids_2")   # the atlas has five children's drawings
     for k in range(4):                           # drawings of the week, round and round (the school group's wall)
         with B.dress("hall_drawings_%d" % k, phase=(28, 7 * k, 7 * k + 7)):

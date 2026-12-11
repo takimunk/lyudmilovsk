@@ -895,7 +895,8 @@ def audit(B, door_clear=(1.2, 1.4)):
                         out.append("%s on spot %s" % (tag, sp["id"]))
             if under is not None and it["name"].startswith(STANDING):
                 hit = under.ray_cast(Vector((cx, cy, it["z0"] + 0.05)), Vector((0, 0, -1)), 0.2)
-                if hit[0] is None:
+                ground = it["z0"] < 0.06 and under.ray_cast(Vector((cx, cy, it["z0"] + 0.05)), Vector((0, 0, -1)), 3.0)[0] is None
+                if hit[0] is None and not ground:          # (a ground floor left to the plot's paving is a floor)
                     out.append("%s stands on nothing" % tag)
         if shell is not None:
             ins = [(cx + (p[0] - cx) * 0.9 - 0.03 * _sgn(p[0] - cx), cy + (p[1] - cy) * 0.9 - 0.03 * _sgn(p[1] - cy)) for p in foot]
