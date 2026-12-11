@@ -7,8 +7,8 @@ namespace LyudWeather
 {
 	namespace
 	{
-		constexpr double Pi = 3.14159265358979323846;
-		constexpr double TwoPi = 2.0 * Pi;
+		constexpr double WindFieldPi = 3.14159265358979323846;
+		constexpr double TwoPi = 2.0 * WindFieldPi;
 
 		float Sat(float V) { return std::min(std::max(V, 0.f), 1.f); }
 		float Smooth(float A, float B, float X)
@@ -308,7 +308,7 @@ namespace LyudWeather
 	FWindState Shifted(const FWindState& Regime, const FWindShift& Shift)
 	{
 		FWindState S = Regime;
-		const double A = double(Shift.VeerDeg) * Pi / 180.0;
+		const double A = double(Shift.VeerDeg) * WindFieldPi / 180.0;
 		const double C = std::cos(A), Sn = std::sin(A);
 		// a turn by +A about Z is clockwise on the compass in this frame (east = -X)
 		S.DirX = float(Regime.DirX * C - Regime.DirY * Sn);
@@ -380,7 +380,7 @@ namespace LyudWeather
 			Out.Speed = S.Speed * G.Factor * HeightFactor(H, false);
 			Out.VX = DX * Out.Speed;
 			Out.VY = DY * Out.Speed;
-			Out.FromDeg = Wrap360(S.FromDeg + G.Veer * float(180.0 / Pi));
+			Out.FromDeg = Wrap360(S.FromDeg + G.Veer * float(180.0 / WindFieldPi));
 			Out.Turbulence = S.Speed * S.Gustiness * 0.6f * (1.f - 0.4f * Smooth(20.f, 120.f, H));
 			Out.HeightM = H;
 			return Out;
@@ -547,7 +547,7 @@ namespace LyudWeather
 		const float C = std::cos(Turn), Sn = std::sin(Turn);
 		Out.VX = (S.DirX * C - S.DirY * Sn) * Out.Speed;
 		Out.VY = (S.DirX * Sn + S.DirY * C) * Out.Speed;
-		Out.FromDeg = Wrap360(S.FromDeg + Turn * float(180.0 / Pi));
+		Out.FromDeg = Wrap360(S.FromDeg + Turn * float(180.0 / WindFieldPi));
 
 		// what the mean does not carry: the gusts' own spread (less over open water, more over woods and roofs, less
 		// high up) and the tumbling of a lee, a sixth of the open wind or so
@@ -745,13 +745,13 @@ namespace LyudWeather
 	float BearingFrom(float VX, float VY)
 	{
 		// the bearing of the point the air comes from: opposite to where it goes (north +Y, east -X)
-		const float D = std::atan2(VX, -VY) * float(180.0 / Pi);
+		const float D = std::atan2(VX, -VY) * float(180.0 / WindFieldPi);
 		return D < 0.f ? D + 360.f : (D >= 360.f ? 0.f : D);
 	}
 
 	void TowardOf(float FromDeg, float& OutX, float& OutY)
 	{
-		const float R = FromDeg * float(Pi / 180.0);
+		const float R = FromDeg * float(WindFieldPi / 180.0);
 		OutX = std::sin(R);
 		OutY = -std::cos(R);
 	}

@@ -7,10 +7,10 @@ namespace LyudWeather
 {
 	namespace
 	{
-		constexpr double Pi = 3.14159265358979323846;
-		constexpr double G = 9.81;
+		constexpr double WaveModelPi = 3.14159265358979323846;
+		constexpr double WaveModelG = 9.81;
 
-		double Clamp01(double V) { return std::min(std::max(V, 0.0), 1.0); }
+		double WaveModelClamp01(double V) { return std::min(std::max(V, 0.0), 1.0); }
 
 		double HashPhase(uint32_t I, uint32_t Seed)
 		{
@@ -25,20 +25,20 @@ namespace LyudWeather
 		void Lattice(std::vector<FWaveTrain>& Out, int N, double LambdaMin, double LambdaMax, double Loop, uint32_t Seed, double Turn)
 		{
 			Out.assign(std::max(N, 0), FWaveTrain());
-			const double LnKMin = std::log(2.0 * Pi / LambdaMax), LnKMax = std::log(2.0 * Pi / LambdaMin);
-			const double W0 = 2.0 * Pi / Loop;
+			const double LnKMin = std::log(2.0 * WaveModelPi / LambdaMax), LnKMax = std::log(2.0 * WaveModelPi / LambdaMin);
+			const double W0 = 2.0 * WaveModelPi / Loop;
 			for (int I = 0; I < N; I++)
 			{
 				FWaveTrain& T = Out[I];
 				const double Jit = HashPhase(I, Seed + 1) - 0.5;
 				const double K = std::exp(LnKMin + (LnKMax - LnKMin) * (I + 0.5 + 0.6 * Jit) / N);
-				const double A = 2.0 * Pi * std::fmod(I * 0.6180339887498949 + Turn, 1.0);
+				const double A = 2.0 * WaveModelPi * std::fmod(I * 0.6180339887498949 + Turn, 1.0);
 				T.DirX = float(std::cos(A));
 				T.DirY = float(std::sin(A));
 				T.K = float(K);
-				T.Lambda = float(2.0 * Pi / K);
+				T.Lambda = float(2.0 * WaveModelPi / K);
 				T.Omega = float(std::max(1.0, std::round(DispersionOmega(K) / W0)) * W0);
-				T.Phase = float(2.0 * Pi * HashPhase(I, Seed));
+				T.Phase = float(2.0 * WaveModelPi * HashPhase(I, Seed));
 			}
 		}
 
@@ -48,7 +48,7 @@ namespace LyudWeather
 			const double W = DispersionOmega(K);
 			const double Sigma = W <= Wp ? 0.07 : 0.09;
 			const double R = std::exp(-(W - Wp) * (W - Wp) / (2.0 * Sigma * Sigma * Wp * Wp));
-			const double Sw = Alpha * G * G / std::pow(W, 5.0) * std::exp(-1.25 * std::pow(Wp / W, 4.0)) * std::pow(Gamma, R);
+			const double Sw = Alpha * WaveModelG * WaveModelG / std::pow(W, 5.0) * std::exp(-1.25 * std::pow(Wp / W, 4.0)) * std::pow(Gamma, R);
 			// dω/dk from the dispersion relation (numerically: it includes surface tension)
 			const double Dk = K * 1e-3;
 			const double DwDk = (DispersionOmega(K + Dk) - DispersionOmega(K - Dk)) / (2.0 * Dk);
@@ -63,8 +63,8 @@ namespace LyudWeather
 				return;
 			}
 			// each train stands for an equal cell of (log k, angle): a^2/2 = S(k) k dlnk dθ D(θ)
-			const double Cell = (std::log(LambdaMax) - std::log(LambdaMin)) * 2.0 * Pi / Set.size();
-			const double Norm = std::tgamma(Spread + 1.0) / (2.0 * std::sqrt(Pi) * std::tgamma(Spread + 0.5));
+			const double Cell = (std::log(LambdaMax) - std::log(LambdaMin)) * 2.0 * WaveModelPi / Set.size();
+			const double Norm = std::tgamma(Spread + 1.0) / (2.0 * std::sqrt(WaveModelPi) * std::tgamma(Spread + 0.5));
 			for (FWaveTrain& T : Set)
 			{
 				const double CosA = std::min(std::max(T.DirX * DirX + T.DirY * DirY, -1.0), 1.0);
@@ -78,7 +78,7 @@ namespace LyudWeather
 
 	double DispersionOmega(double K)
 	{
-		return std::sqrt(G * K + 7.4e-5 * K * K * K);
+		return std::sqrt(WaveModelG * K + 7.4e-5 * K * K * K);
 	}
 
 	void FWaveField::Init(const FWaveParams& P)
@@ -100,12 +100,12 @@ namespace LyudWeather
 		WindDirY = DirY;
 		const double U = std::max(double(Speed), 0.4);
 		const double F = Params.FetchKm * 1000.0;
-		const double Chi = G * F / (U * U);
+		const double Chi = WaveModelG * F / (U * U);
 		// fetch-limited peak, never below the fully developed (Pierson-Moskowitz) one
-		double Wp = 22.0 * std::cbrt(G * G / (U * F));
+		double Wp = 22.0 * std::cbrt(WaveModelG * WaveModelG / (U * F));
 		double Alpha = 0.076 * std::pow(Chi, -0.22);
 		double Gamma = 3.3;
-		const double WpPM = 0.855 * G / U;
+		const double WpPM = 0.855 * WaveModelG / U;
 		if (Wp < WpPM)
 		{
 			Wp = WpPM;
@@ -113,14 +113,14 @@ namespace LyudWeather
 			Gamma = 1.0;
 		}
 		Alpha = std::max(Alpha, 0.0081);
-		PeakLambda = float(2.0 * Pi * G / (Wp * Wp));
+		PeakLambda = float(2.0 * WaveModelPi * WaveModelG / (Wp * Wp));
 		const double Dn = std::sqrt(double(DirX) * DirX + double(DirY) * DirY);
 		const double DX = Dn > 1e-6 ? DirX / Dn : 1.0, DY = Dn > 1e-6 ? DirY / Dn : 0.0;
 		Amplitudes(Geo, Params.GeoLambdaMin, Params.GeoLambdaMax, Wp, Alpha, Gamma, Params.Spread, DX, DY);
 		// the ripples answer the wind faster and wider than the swell: broader spread
 		Amplitudes(Detail, Params.DetailLambdaMin, Params.DetailLambdaMax, Wp, Alpha, Gamma, std::max(1.0, Params.Spread * 0.5), DX, DY);
 		// below ~1 m/s the water goes glassy: no new ripples
-		const double Ripple = Clamp01((U - 0.7) / 1.8);
+		const double Ripple = WaveModelClamp01((U - 0.7) / 1.8);
 		for (FWaveTrain& T : Detail)
 		{
 			T.Amp *= float(Ripple);
@@ -138,7 +138,7 @@ namespace LyudWeather
 	float FWaveField::DepthAtten(float K, float DepthM)
 	{
 		// only the longest trains in the shallowest water lose height: the rest shoal on until they break
-		return float(std::sqrt(Clamp01(K * DepthM * 4.0)));
+		return float(std::sqrt(WaveModelClamp01(K * DepthM * 4.0)));
 	}
 
 	float FWaveField::SurfZone(float DepthM) const
@@ -147,19 +147,19 @@ namespace LyudWeather
 		{
 			return 0.f;
 		}
-		return float(Clamp01(1.0 - DepthM / std::max(Hs * 1.5 + 0.2, 0.25)));
+		return float(WaveModelClamp01(1.0 - DepthM / std::max(Hs * 1.5 + 0.2, 0.25)));
 	}
 
 	float FWaveField::BreakCap(float DepthM) const
 	{
 		// under the breaking height, and in the surf zone the breakers take over from the trains
-		return float(Clamp01(0.4 * std::max(DepthM, 0.f) / std::max(0.5 * Hs, 1e-3)) * (1.0 - 0.6 * SurfZone(DepthM)));
+		return float(WaveModelClamp01(0.4 * std::max(DepthM, 0.f) / std::max(0.5 * Hs, 1e-3)) * (1.0 - 0.6 * SurfZone(DepthM)));
 	}
 
 	float FWaveField::SurfHeight(float DepthM, double T, float* OutRate) const
 	{
 		const float Zone = SurfZone(DepthM);
-		const double A = Zone * std::min(0.3 * DepthM, 0.35 * Hs) * Clamp01(Hs * 3.0);
+		const double A = Zone * std::min(0.3 * DepthM, 0.35 * Hs) * WaveModelClamp01(Hs * 3.0);
 		if (A <= 0.0)
 		{
 			if (OutRate) *OutRate = 0.f;
@@ -309,13 +309,13 @@ namespace LyudWeather
 		{
 			return 1.f;
 		}
-		const double S = Clamp01(D / std::max(Edge, 1e-3));
+		const double S = WaveModelClamp01(D / std::max(Edge, 1e-3));
 		return float(Inner + (1.0 - Inner) * S * S * (3.0 - 2.0 * S));
 	}
 
 	float FCalmFootprint::InnerFor(float HsM, float KeepM)
 	{
 		// the highest crests of a sea stand about 0.9 Hs over the level
-		return float(Clamp01(KeepM / std::max(0.9 * double(HsM), 1e-3)));
+		return float(WaveModelClamp01(KeepM / std::max(0.9 * double(HsM), 1e-3)));
 	}
 }

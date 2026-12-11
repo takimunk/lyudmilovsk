@@ -29,7 +29,7 @@ namespace
 		return V == INDEX_NONE ? Fallback : (E)V;
 	}
 
-	void Load()
+	void BirdSpeciesLoad()
 	{
 		GLoaded = true;
 		GSpecies.Reset();
@@ -166,14 +166,14 @@ const TArray<FBirdSpecies>& UBirdSpeciesLibrary::All()
 {
 	if (!GLoaded)
 	{
-		Load();
+		BirdSpeciesLoad();
 	}
 	return GSpecies;
 }
 
 void UBirdSpeciesLibrary::Reload()
 {
-	Load();
+	BirdSpeciesLoad();
 }
 
 const FBirdSpecies* UBirdSpeciesLibrary::Find(FName Id)

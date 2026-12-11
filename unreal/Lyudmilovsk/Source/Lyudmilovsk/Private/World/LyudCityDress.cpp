@@ -74,7 +74,7 @@ namespace
 	}
 
 	/** The game's clock as hours since day 0 (FWhen Day * 24 + Hour): when a visit ended, how long ago. */
-	double HoursOf(const LyudCity::FWhen& W)
+	double CityDressHoursOf(const LyudCity::FWhen& W)
 	{
 		return (double)W.Day * 24.0 + (double)W.Hour;
 	}
@@ -149,7 +149,7 @@ namespace
 	/** Shows or hides each set of B for the moment W; returns how many are shown. */
 	int32 ApplyTo(ALyudCityBuilding* B, int32 Mode, const LyudCity::FWhen& W, const ULyudCityDress& D)
 	{
-		const double Now = HoursOf(W);
+		const double Now = CityDressHoursOf(W);
 		const int32 N = B->NumDress();
 		if (B->DressComps.Num() != N)
 		{

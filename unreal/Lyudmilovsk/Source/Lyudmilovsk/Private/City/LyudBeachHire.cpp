@@ -26,7 +26,7 @@
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 
-DEFINE_LOG_CATEGORY_STATIC(LogLyudBeach, Log, All);
+DEFINE_LOG_CATEGORY_STATIC(LogLyudBeachHire, Log, All);
 
 namespace LyudBeachImpl
 {
@@ -36,7 +36,7 @@ namespace LyudBeachImpl
 	constexpr float SandUpDown = 300.f;
 	/** The set stands this far in front of him; the prompt to sit within this of the chair; to move it beyond this. */
 	constexpr float Ahead = 120.f;
-	constexpr float Reach = 170.f;
+	constexpr float BeachHireReach = 170.f;
 	constexpr float MoveBeyond = 1200.f;
 	/** The chair's cushion over the sand (the kit's lounger), the parasol's place beside it. */
 	constexpr float SeatHeight = 35.f;
@@ -93,7 +93,7 @@ void ULyudBeachHire::ReadSand()
 			Sand.Add(Seat.GetLocation());
 		}
 	}
-	UE_LOG(LogLyudBeach, Display, TEXT("Beach hire: %d places mark the sand"), Sand.Num());
+	UE_LOG(LogLyudBeachHire, Display, TEXT("Beach hire: %d places mark the sand"), Sand.Num());
 }
 
 bool ULyudBeachHire::IsOnBeach(const AHeroCharacter* Hero) const
@@ -160,7 +160,7 @@ bool ULyudBeachHire::EnsureSet()
 		CityKit::BuildProp(Parasol, TEXT("umbrella"), 2, nullptr);
 		if (Chair.Idx.Num() == 0 || Parasol.Idx.Num() == 0)
 		{
-			UE_LOG(LogLyudBeach, Warning, TEXT("Beach hire: the kit has no lounger or umbrella"));
+			UE_LOG(LogLyudBeachHire, Warning, TEXT("Beach hire: the kit has no lounger or umbrella"));
 			return false;
 		}
 		ChairMesh = Chair.Build(this, TEXT("SM_BeachHire_Chair"), false);
@@ -229,7 +229,7 @@ bool ULyudBeachHire::SetUpHere(AHeroCharacter* Hero)
 	Set->SetActorLocationAndRotation(At, FRotator(0.f, Yaw, 0.f));
 	Set->SetActorHiddenInGame(false);
 	StillSince = -1.0;
-	UE_LOG(LogLyudBeach, Display, TEXT("Beach hire: the set stands at %s, yaw %.0f"), *At.ToCompactString(), Yaw);
+	UE_LOG(LogLyudBeachHire, Display, TEXT("Beach hire: the set stands at %s, yaw %.0f"), *At.ToCompactString(), Yaw);
 	ULyudQuests::Notify(this, TEXT("do"), TEXT("beach_set"));
 	return true;
 }
@@ -252,7 +252,7 @@ bool ULyudBeachHire::SitInChair(AHeroCharacter* Hero)
 	}
 	SeatedHero = Hero;
 	SunSince = -1.0;
-	UE_LOG(LogLyudBeach, Display, TEXT("Beach hire: he sits in the deck chair"));
+	UE_LOG(LogLyudBeachHire, Display, TEXT("Beach hire: he sits in the deck chair"));
 	return true;
 }
 
@@ -363,7 +363,7 @@ void ULyudBeachHire::Tick(float DeltaTime)
 		StillSince = bStandsStill ? (StillSince < 0.0 ? Now : StillSince) : -1.0;
 		const bool bSetStands = IsValid(Set);
 		const float ToSet = bSetStands ? (float)FVector::Dist2D(Hero->GetActorLocation(), Set->GetActorLocation()) : 0.f;
-		if (bSetStands && ToSet <= LyudBeachImpl::Reach)
+		if (bSetStands && ToSet <= LyudBeachImpl::BeachHireReach)
 		{
 			Offer = 2;
 		}
@@ -402,7 +402,7 @@ static FAutoConsoleCommandWithWorldAndArgs GBeachHire(TEXT("lyud.Beach.Hire"),
 		{
 			const int32 Days = Args.Num() > 0 ? FCString::Atoi(*Args[0]) : 1;
 			Things->StartStay(LyudBeachImpl::StayId, Days);
-			UE_LOG(LogLyudBeach, Display, TEXT("Beach hire: %d days, hired=%d"), Days, Things->IsOnStay(LyudBeachImpl::StayId) ? 1 : 0);
+			UE_LOG(LogLyudBeachHire, Display, TEXT("Beach hire: %d days, hired=%d"), Days, Things->IsOnStay(LyudBeachImpl::StayId) ? 1 : 0);
 		}
 	}));
 
@@ -413,7 +413,7 @@ static FAutoConsoleCommandWithWorldAndArgs GBeachSet(TEXT("lyud.Beach.Set"),
 		if (ULyudBeachHire* B = ULyudBeachHire::Get(World))
 		{
 			AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
-			UE_LOG(LogLyudBeach, Display, TEXT("Beach hire: set up here: %d (hired %d, on the beach %d)"), B->SetUpHere(Hero) ? 1 : 0, B->IsHired() ? 1 : 0, B->IsOnBeach(Hero) ? 1 : 0);
+			UE_LOG(LogLyudBeachHire, Display, TEXT("Beach hire: set up here: %d (hired %d, on the beach %d)"), B->SetUpHere(Hero) ? 1 : 0, B->IsHired() ? 1 : 0, B->IsOnBeach(Hero) ? 1 : 0);
 		}
 	}));
 
@@ -423,7 +423,7 @@ static FAutoConsoleCommandWithWorldAndArgs GBeachSit(TEXT("lyud.Beach.Sit"),
 	{
 		if (ULyudBeachHire* B = ULyudBeachHire::Get(World))
 		{
-			UE_LOG(LogLyudBeach, Display, TEXT("Beach hire: sit: %d"), B->SitInChair(Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0))) ? 1 : 0);
+			UE_LOG(LogLyudBeachHire, Display, TEXT("Beach hire: sit: %d"), B->SitInChair(Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0))) ? 1 : 0);
 		}
 	}));
 

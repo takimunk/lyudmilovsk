@@ -15,7 +15,7 @@ namespace LyudBirds
 	namespace
 	{
 		/** "Meadow 1, Beach .2" -> weights per habitat. */
-		void Prefs(float (&Out)[NumHabitats], const char* Spec)
+		void BirdEcologyPrefs(float (&Out)[NumHabitats], const char* Spec)
 		{
 			for (float& V : Out)
 			{
@@ -51,7 +51,7 @@ namespace LyudBirds
 			}
 		}
 
-		struct FDef
+		struct FBirdEcologyDef
 		{
 			const char* Id;
 			float Length, Mass;
@@ -78,7 +78,7 @@ namespace LyudBirds
 		// hawk low over the pools, drinking on the wing, rooks and jackdaws come down now and then to drink, and the cormorant
 		// may stand drying its wings on a roof (the fishermen's shed by the mouth among them)
 		// clang-format off
-		const FDef Defs[] = {
+		const FBirdEcologyDef BirdEcologyDefs[] = {
 			// Id             len   kg     pop min max  range  forage                                       perch                                         roost                     comm  flight              cruise clear hops gait  flee sight tame curio dom klep mobs pred prey  wake roost rest calls dawn  colour   migr
 			{ "Rook",         0.46f, 0.45f, 60, 8, 24,  1500, "Meadow 1, Beach .2, Street .15, Brook .15",   "Broadleaf 1, Conifer .5, Wire .3, Roof .2",    "Broadleaf 1, Conifer .6", true,  EFlight::Flap,      11.f, 22.f, false, 0.9f, 30.f, 90.f, 0.15f, 0.2f, 70, false, true,  false, 0.f,  -25.f, 5.f,  0.3f, 3.f,  1.f,  0x18181c, false },
 			{ "HoodedCrow",   0.47f, 0.55f, 24, 1, 3,   900,  "Beach 1, Meadow .8, Street .6, Sea .1",       "Conifer .8, Broadleaf .8, Roof .5, Tower .3, Wire .3", "Conifer 1",   true,  EFlight::Flap,      11.f, 16.f, false, 1.0f, 28.f, 100.f,0.15f, 0.4f, 85, true,  true,  false, 0.f,  -20.f, 0.f,  0.3f, 1.5f, 0.5f, 0x8a8a8a, false },
@@ -223,10 +223,10 @@ namespace LyudBirds
 		};
 		// clang-format on
 
-		std::vector<FSpecies> MakeTable()
+		std::vector<FSpecies> BirdEcologyMakeTable()
 		{
 			std::vector<FSpecies> Out;
-			for (const FDef& D : Defs)
+			for (const FBirdEcologyDef& D : BirdEcologyDefs)
 			{
 				FSpecies S;
 				S.Id = D.Id;
@@ -236,9 +236,9 @@ namespace LyudBirds
 				S.FlockMin = D.FlockMin;
 				S.FlockMax = D.FlockMax;
 				S.HomeRange = D.HomeRange;
-				Prefs(S.Forage, D.Forage);
-				Prefs(S.Perch, D.Perch);
-				Prefs(S.Roost, D.Roost);
+				BirdEcologyPrefs(S.Forage, D.Forage);
+				BirdEcologyPrefs(S.Perch, D.Perch);
+				BirdEcologyPrefs(S.Roost, D.Roost);
 				S.bCommunalRoost = D.bCommunal;
 				S.Flight = D.Flight;
 				S.Cruise = D.Cruise;
@@ -269,7 +269,7 @@ namespace LyudBirds
 				{
 					if (S.Id == R.Id)
 					{
-						Prefs(S.Stage, R.Stage);
+						BirdEcologyPrefs(S.Stage, R.Stage);
 						S.StageMinutes = R.StageMinutes;
 						S.WakeSpread = R.WakeSpread;
 						S.Bathe = R.Bathe;
@@ -278,7 +278,7 @@ namespace LyudBirds
 						S.bSleepsAloft = R.bAloft;
 						S.bDriesWings = R.bDry;
 						S.bWinterForage = R.WinterForage[0] != 0;
-						Prefs(S.WinterForage, R.WinterForage);
+						BirdEcologyPrefs(S.WinterForage, R.WinterForage);
 						S.WinterFlock = R.WinterFlock;
 					}
 				}
@@ -303,7 +303,7 @@ namespace LyudBirds
 
 	std::vector<FSpecies>& MutableSpeciesTable()
 	{
-		static std::vector<FSpecies> Table = MakeTable();
+		static std::vector<FSpecies> Table = BirdEcologyMakeTable();
 		return Table;
 	}
 

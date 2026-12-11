@@ -10,15 +10,15 @@ namespace LyudSail
 {
 	namespace
 	{
-		constexpr double Deg = Pi / 180.0;
+		constexpr double SailModelDeg = Pi / 180.0;
 		constexpr double MaxSub = 1.0 / 60.0;          // the model's longest inner step
-		constexpr double RudderMax = 45.0 * Deg;       // blade angle at Rudder = 1
-		constexpr double TrimAlpha = 18.0 * Deg;       // the angle of attack a well trimmed sail sits at
-		constexpr double StallAlpha = 21.0 * Deg;      // where the flow starts to leave the sail's lee side
+		constexpr double RudderMax = 45.0 * SailModelDeg;       // blade angle at Rudder = 1
+		constexpr double TrimAlpha = 18.0 * SailModelDeg;       // the angle of attack a well trimmed sail sits at
+		constexpr double StallAlpha = 21.0 * SailModelDeg;      // where the flow starts to leave the sail's lee side
 		constexpr double ClMaxMain = 1.35;
-		constexpr double CapsizeHeel = 70.0 * Deg;
-		constexpr double FormVanish = 80.0 * Deg;      // the hull's own righting moment is gone here
-		constexpr double LeeGybe = 24.0 * Deg;         // by the lee by this much and the boom comes over
+		constexpr double CapsizeHeel = 70.0 * SailModelDeg;
+		constexpr double FormVanish = 80.0 * SailModelDeg;      // the hull's own righting moment is gone here
+		constexpr double LeeGybe = 24.0 * SailModelDeg;         // by the lee by this much and the boom comes over
 		constexpr double AutoHeelMax = 0.24;           // the auto-sheet starts to ease over this heel
 
 		using LyudModelMath::D::Clamp;
@@ -41,16 +41,16 @@ namespace LyudSail
 			return double(S & 0xFFFFFFu) / double(0x1000000u);
 		}
 
-		const FBoatDef Defs[BoatCount] = {
+		const FBoatDef SailModelDefs[BoatCount] = {
 			// «Оптимист»: a pram with a sprit sail, a daggerboard, a child
-			{ "optimist", 2.30, 2.15, 1.13, 3.3, 0.0, 35.0, 1, 35.0, 2.00, 1.35, 0.62, 15.0 * Deg, 88.0 * Deg, 0.0, 0.0,
-			  0.22, 0.70, 0.085, 1.05, 0.12, 0.20, 2.1, 0.40, 0.30, 0.13, 0.16, 0.45, 30.0 * Deg, 110.0, 0.75, 0.0, 14.0, 2.35 },
+			{ "optimist", 2.30, 2.15, 1.13, 3.3, 0.0, 35.0, 1, 35.0, 2.00, 1.35, 0.62, 15.0 * SailModelDeg, 88.0 * SailModelDeg, 0.0, 0.0,
+			  0.22, 0.70, 0.085, 1.05, 0.12, 0.20, 2.1, 0.40, 0.30, 0.13, 0.16, 0.45, 30.0 * SailModelDeg, 110.0, 0.75, 0.0, 14.0, 2.35 },
 			// «Кадет»: two children, mainsail and jib, a pivoting centreboard, shrouds stop the boom
-			{ "cadet", 3.22, 3.00, 1.27, 3.9, 1.3, 54.0, 2, 90.0, 1.95, 1.85, 0.35, 12.0 * Deg, 75.0 * Deg, 14.0 * Deg, 60.0 * Deg,
-			  0.26, 0.80, 0.10, 1.45, 0.14, 0.30, 3.0, 0.60, 0.75, 0.11, 0.14, 0.62, 32.0 * Deg, 150.0, 0.5, 0.02, 16.0, 4.9 },
+			{ "cadet", 3.22, 3.00, 1.27, 3.9, 1.3, 54.0, 2, 90.0, 1.95, 1.85, 0.35, 12.0 * SailModelDeg, 75.0 * SailModelDeg, 14.0 * SailModelDeg, 60.0 * SailModelDeg,
+			  0.26, 0.80, 0.10, 1.45, 0.14, 0.30, 3.0, 0.60, 0.75, 0.11, 0.14, 0.62, 32.0 * SailModelDeg, 150.0, 0.5, 0.02, 16.0, 4.9 },
 			// «Луч»: the single-hander, an unstayed mast, a self-draining cockpit
-			{ "luch", 4.23, 3.85, 1.37, 7.06, 0.0, 59.0, 1, 75.0, 2.75, 2.30, 0.85, 15.0 * Deg, 90.0 * Deg, 0.0, 0.0,
-			  0.33, 0.85, 0.13, 1.90, 0.15, 0.40, 4.0, 0.60, 1.00, 0.10, 0.13, 0.95, 28.0 * Deg, 45.0, 0.25, 0.05, 11.0, 6.1 },
+			{ "luch", 4.23, 3.85, 1.37, 7.06, 0.0, 59.0, 1, 75.0, 2.75, 2.30, 0.85, 15.0 * SailModelDeg, 90.0 * SailModelDeg, 0.0, 0.0,
+			  0.33, 0.85, 0.13, 1.90, 0.15, 0.40, 4.0, 0.60, 1.00, 0.10, 0.13, 0.95, 28.0 * SailModelDeg, 45.0, 0.25, 0.05, 11.0, 6.1 },
 		};
 
 		struct FAir
@@ -94,7 +94,7 @@ namespace LyudSail
 		inline double BoomLimit(const FBoatDef& D, double Sheet) { return D.BoomMin + (D.BoomMax - D.BoomMin) * Sheet; }
 
 		/** How full the cloth is at an angle of attack: under a few degrees it only flaps. */
-		inline double SailFill(double Alpha) { return Smooth(8.0 * Deg, 16.0 * Deg, Alpha); }
+		inline double SailFill(double Alpha) { return Smooth(8.0 * SailModelDeg, 16.0 * SailModelDeg, Alpha); }
 
 		/** The share of a trimmed sail's pull that is left when it is eased to a smaller angle of attack (half luffing). */
 		inline double EasedPull(double Alpha)
@@ -112,7 +112,7 @@ namespace LyudSail
 			{
 				return TrimAlpha;
 			}
-			double Lo = 8.0 * Deg, Hi = TrimAlpha;
+			double Lo = 8.0 * SailModelDeg, Hi = TrimAlpha;
 			for (int I = 0; I < 12; I++)
 			{
 				const double Mid = 0.5 * (Lo + Hi);
@@ -140,7 +140,7 @@ namespace LyudSail
 			const double CdA = 0.05 + 0.16 * ClA * ClA;
 			const double Sa = std::sin(Alpha), Ca = std::cos(Alpha);
 			const double Cn = 1.15 * Sa / (0.5 + 0.5 * Sa);
-			const double T = Smooth(StallAlpha, StallAlpha + 16.0 * Deg, Alpha);
+			const double T = Smooth(StallAlpha, StallAlpha + 16.0 * SailModelDeg, Alpha);
 			Attach = Fill * (1.0 - T);
 			Cl = (ClA * (1.0 - T) + Cn * Ca * T) * Fill;
 			// a flapping sail still drags
@@ -179,13 +179,13 @@ namespace LyudSail
 		inline double AutoHikeTarget(const FBoat& B, const FBoatDef& D)
 		{
 			// against the sail's push as it is felt, and a little for the heel that is left
-			const double Need = B.HeelMoment / (B.CrewMass * Gravity * D.HikeArm);
+			const double Need = B.HeelMoment / (B.CrewMass * GravityAccel * D.HikeArm);
 			return -Clamp(Need + (B.Heel - B.WaveRoll) / 1.5, -1.0, 1.0);
 		}
 		/** How much more the sail heels her than the crew's whole weight on the rail can hold (1 = just held). */
 		inline double PowerRatio(const FBoat& B, const FBoatDef& D)
 		{
-			return std::fabs(B.HeelMoment) / (B.CrewMass * Gravity * D.HikeArm);
+			return std::fabs(B.HeelMoment) / (B.CrewMass * GravityAccel * D.HikeArm);
 		}
 
 		void SetState(FBoat& B, EState S)
@@ -220,7 +220,7 @@ namespace LyudSail
 				// no way on and the bow near the wind: a full sail would only screw her up into it. Let it fly until she has paid off
 				const double Fwd = (B.VX * std::cos(B.Yaw) + B.VY * std::sin(B.Yaw));
 				// (going astern she must come right round to beam-on first: sheeted in sooner she luffs before she moves)
-				if ((Fwd < 0.25 && AbsBeta < 60.0 * Deg) || (Fwd < -0.2 && AbsBeta < 92.0 * Deg))
+				if ((Fwd < 0.25 && AbsBeta < 60.0 * SailModelDeg) || (Fwd < -0.2 && AbsBeta < 92.0 * SailModelDeg))
 				{
 					SheetT = 1.0;
 				}
@@ -285,7 +285,7 @@ namespace LyudSail
 			const double U = Wx * Cy + Wy * Sy, V = -Wx * Sy + Wy * Cy;
 			const double R = B.YawRate;
 			const double Mass = TotalMass(B, D);
-			const double Weight = Mass * Gravity;
+			const double Weight = Mass * GravityAccel;
 			const double Ch = std::cos(B.Heel), Sh = std::sin(B.Heel);
 			const double Spill = Ch * Ch;               // a heeled sail shows less of itself to the wind
 			const double Q = 0.5 * AirDensity * A.Va * A.Va;
@@ -380,7 +380,7 @@ namespace LyudSail
 				SailCoef(std::fabs(JTheta), 1.25, JCl, JCd, JFill, JibAttach);
 				JFill *= Breath;
 				// behind the mainsail on a run it hangs in its lee
-				const double Blanket = 1.0 - 0.65 * Smooth(135.0 * Deg, 160.0 * Deg, std::fabs(A.Beta));
+				const double Blanket = 1.0 - 0.65 * Smooth(135.0 * SailModelDeg, 160.0 * SailModelDeg, std::fabs(A.Beta));
 				const double JS = JTheta >= 0.0 ? 1.0 : -1.0;
 				const double JL = Q * D.JibArea * JCl * Spill * Blanket * Breath, JD = Q * D.JibArea * JCd * Blanket * Breath;
 				const double JFx = JL * JS * Fyn + JD * Fxn, JFy = -JL * JS * Fxn + JD * Fyn;
@@ -407,7 +407,7 @@ namespace LyudSail
 			}
 
 			// ---- hull resistance
-			const double Fn = std::fabs(U) / std::sqrt(Gravity * D.Lwl);
+			const double Fn = std::fabs(U) / std::sqrt(GravityAccel * D.Lwl);
 			const double Plan = U > 0.0 ? D.Planing * Smooth(0.50, 0.85, Fn) : 0.0;
 			{
 				const double Rf = 0.5 * WaterDensity * 0.0045 * D.Wetted * (1.0 - 0.3 * Plan) * U * U;
@@ -456,13 +456,13 @@ namespace LyudSail
 
 			// ---- heel
 			B.HeelMoment = Mh;
-			const double Run = Smooth(60.0 * Deg, 85.0 * Deg, Alpha) * Fill;    // a stalled sail square to the wind
+			const double Run = Smooth(60.0 * SailModelDeg, 85.0 * SailModelDeg, Alpha) * Fill;    // a stalled sail square to the wind
 			const double FormMax = Weight * D.Beam * D.FormK * (1.0 - 0.45 * B.Water);
 			const double Ixx = 1.3 * (Mass * (0.32 * D.Beam) * (0.32 * D.Beam) + 0.12 * D.HullMass * D.MastLen * D.MastLen * 0.25);
 			{
 				const double Rel = Clamp(Pi * (B.Heel - B.WaveRoll) / FormVanish, -1.2 * Pi, 1.2 * Pi);
 				double M = Mh - FormMax * std::sin(Rel);
-				M += B.CrewMass * Gravity * (B.Hike * D.HikeArm * Ch + 0.25 * Sh);     // the crew sits above the water: over she leans, over they pull
+				M += B.CrewMass * GravityAccel * (B.Hike * D.HikeArm * Ch + 0.25 * Sh);     // the crew sits above the water: over she leans, over they pull
 				// dead before the wind the eddies off the sail roll her from side to side
 				const double Stiff = FormMax * Pi / FormVanish;
 				const double Wn = std::sqrt(Stiff / Ixx);
@@ -706,15 +706,15 @@ namespace LyudSail
 			O.TrueWindSpeed = std::sqrt(E.WindX * E.WindX + E.WindY * E.WindY);
 			O.TrueWindAngle = O.TrueWindSpeed > 0.05 ? TrueWindAngle(B.Yaw, E.WindX, E.WindY) : 0.0;
 			const double Twa = std::fabs(O.TrueWindAngle);
-			O.Point = Twa < 32.0 * Deg ? EPoint::InIrons : Twa < 56.0 * Deg ? EPoint::CloseHauled : Twa < 80.0 * Deg ? EPoint::CloseReach
-				: Twa < 105.0 * Deg ? EPoint::BeamReach : Twa < 150.0 * Deg ? EPoint::BroadReach : EPoint::Run;
-			O.bByTheLee = bAfloat && A.Beta * B.Boom > 0.0 && std::fabs(A.Beta) > 0.5 * Pi && Pi - std::fabs(A.Beta) > 4.0 * Deg && std::fabs(B.Boom) > 0.3;
+			O.Point = Twa < 32.0 * SailModelDeg ? EPoint::InIrons : Twa < 56.0 * SailModelDeg ? EPoint::CloseHauled : Twa < 80.0 * SailModelDeg ? EPoint::CloseReach
+				: Twa < 105.0 * SailModelDeg ? EPoint::BeamReach : Twa < 150.0 * SailModelDeg ? EPoint::BroadReach : EPoint::Run;
+			O.bByTheLee = bAfloat && A.Beta * B.Boom > 0.0 && std::fabs(A.Beta) > 0.5 * Pi && Pi - std::fabs(A.Beta) > 4.0 * SailModelDeg && std::fabs(B.Boom) > 0.3;
 			const double Ideal = IdealBoom(D, std::fabs(A.Beta));
 			O.TrimError = bAfloat && A.Va > 0.7 ? Clamp((Ideal - std::fabs(B.Boom)) / 0.30, -1.0, 1.0) : 0.0;
-			O.TellWindward = O.MainLuff > 0.35 ? ETell::Lifting : (Alpha > 60.0 * Deg ? ETell::Stalled : ETell::Flowing);
-			O.TellLeeward = Alpha > StallAlpha + 5.0 * Deg ? ETell::Stalled : (O.MainLuff > 0.8 ? ETell::Lifting : ETell::Flowing);
+			O.TellWindward = O.MainLuff > 0.35 ? ETell::Lifting : (Alpha > 60.0 * SailModelDeg ? ETell::Stalled : ETell::Flowing);
+			O.TellLeeward = Alpha > StallAlpha + 5.0 * SailModelDeg ? ETell::Stalled : (O.MainLuff > 0.8 ? ETell::Lifting : ETell::Flowing);
 			O.SheetLoad01 = Clamp(O.SheetLoad / (22.0 * (D.MainArea + 2.0)), 0.0, 1.0);
-			const double Hull = std::sqrt(Gravity * D.Lwl);
+			const double Hull = std::sqrt(GravityAccel * D.Lwl);
 			O.Wake = bAfloat ? Clamp(std::fabs(U) / (0.75 * Hull), 0.0, 1.0) : 0.0;
 			O.Spray = bAfloat ? Clamp(0.7 * O.Planing + 0.25 * std::max(0.0, U - 1.0) * Clamp(E.WaveHs, 0.0, 1.0) + O.SlapStrength, 0.0, 1.0) : 0.0;
 			O.Water = B.Water;
@@ -751,14 +751,14 @@ namespace LyudSail
 
 	// ---- public: the basics -------------------------------------------------------------------------------------------
 
-	const FBoatDef& Def(EBoat Class) { return Defs[std::min(int(Class), BoatCount - 1)]; }
+	const FBoatDef& Def(EBoat Class) { return SailModelDefs[std::min(int(Class), BoatCount - 1)]; }
 	const char* BoatId(EBoat Class) { return Def(Class).Id; }
 
 	bool BoatById(const char* Id, EBoat& Out)
 	{
 		for (int I = 0; I < BoatCount; I++)
 		{
-			if (Id && std::strcmp(Id, Defs[I].Id) == 0)
+			if (Id && std::strcmp(Id, SailModelDefs[I].Id) == 0)
 			{
 				Out = EBoat(I);
 				return true;
@@ -997,12 +997,12 @@ namespace LyudSail
 			B.Sheet = B.JibSheet = SheetForBoom(D, std::fabs(B.Boom));
 			B.BoomSide = B.Boom >= 0.0 ? 1 : -1;
 			B.Hike = Toward(B.Hike, -Clamp(B.Heel / 0.09, -1.0, 1.0), 1.5 * Dt);
-			B.HeelMoment = -B.Hike * B.CrewMass * Gravity * D.HikeArm;    // what the crew is holding down, for the hand-over
+			B.HeelMoment = -B.Hike * B.CrewMass * GravityAccel * D.HikeArm;    // what the crew is holding down, for the hand-over
 			B.Rudder = Clamp(B.YawRate * 2.0, -1.0, 1.0);
-			const double Fill = std::fabs(WrapAngle(A.Free - B.Boom)) > 8.0 * Deg && A.Va > 0.7 ? 1.0 : 0.0;
+			const double Fill = std::fabs(WrapAngle(A.Free - B.Boom)) > 8.0 * SailModelDeg && A.Va > 0.7 ? 1.0 : 0.0;
 			B.Out.MainLuff += ((1.0 - Fill) - B.Out.MainLuff) * std::min(1.0, Dt / 0.4);
 			B.Out.JibLuff = B.Out.MainLuff;
-			const double Fn = std::fabs(B.FarSpeed) / std::sqrt(Gravity * D.Lwl);
+			const double Fn = std::fabs(B.FarSpeed) / std::sqrt(GravityAccel * D.Lwl);
 			B.Out.Planing = D.Planing * Smooth(0.50, 0.85, Fn);
 			B.Out.SheetLoad = 0.2 * AirDensity * A.Va * A.Va * D.MainArea * Fill;
 			B.Out.HelmLoad = 0.0;
@@ -1119,7 +1119,7 @@ namespace LyudSail
 
 		double Bilinear(const FPolar& P, const float (*T)[PolarAngles], double Twa, double Tws)
 		{
-			const double A = Clamp(std::fabs(WrapAngle(Twa)) / (10.0 * Deg), 0.0, double(PolarAngles - 1));
+			const double A = Clamp(std::fabs(WrapAngle(Twa)) / (10.0 * SailModelDeg), 0.0, double(PolarAngles - 1));
 			const int A0 = std::min(int(A), PolarAngles - 2);
 			const double Af = A - A0;
 			int W0 = 0;
@@ -1142,7 +1142,7 @@ namespace LyudSail
 			for (int W = 0; W < PolarWinds; W++)
 			{
 				P.Wind[W] = PolarWind[W];
-				P.BeatAngle[W] = float(45.0 * Deg);
+				P.BeatAngle[W] = float(45.0 * SailModelDeg);
 				P.RunAngle[W] = float(Pi);
 				if (W == 0)
 				{
@@ -1154,7 +1154,7 @@ namespace LyudSail
 				// (nothing sails closer than 30 degrees: those columns stay zero)
 				for (int Ai = 3; Ai < PolarAngles; Ai++)
 				{
-					const double Twa = Ai * 10.0 * Deg;
+					const double Twa = Ai * 10.0 * SailModelDeg;
 					FBoat B;
 					Init(B, Class, 0.0, 0.85, 77u + uint32_t(Ai) * 13u + uint32_t(W) * 101u);
 					B.Assist.bAutoSheet = B.Assist.bAutoHike = B.Assist.bNoCapsize = true;
@@ -1169,7 +1169,7 @@ namespace LyudSail
 					{
 						const double Err = WrapAngle(-Twa - B.Yaw);
 						C.Rudder = Clamp(2.5 * Err - 1.2 * B.YawRate, -1.0, 1.0) * (B.Out.Speed < -0.05 ? -1.0 : 1.0);
-						C.Board = Twa < 75.0 * Deg ? 1.0 : (Twa < 130.0 * Deg ? 0.7 : 0.4);
+						C.Board = Twa < 75.0 * SailModelDeg ? 1.0 : (Twa < 130.0 * SailModelDeg ? 0.7 : 0.4);
 						Step(B, C, E, Dt);
 						if (I >= 1050)
 						{
@@ -1186,23 +1186,23 @@ namespace LyudSail
 			}
 			for (int W = 1; W < PolarWinds; W++)
 			{
-				double BestUp = 0.0, BestDn = 0.0, Up = 45.0 * Deg, Dn = Pi;
+				double BestUp = 0.0, BestDn = 0.0, Up = 45.0 * SailModelDeg, Dn = Pi;
 				for (int A = 30; A <= 70; A++)
 				{
-					const double V = Bilinear(P, P.Speed, A * Deg, P.Wind[W]) * std::cos(A * Deg);
+					const double V = Bilinear(P, P.Speed, A * SailModelDeg, P.Wind[W]) * std::cos(A * SailModelDeg);
 					if (V > BestUp)
 					{
 						BestUp = V;
-						Up = A * Deg;
+						Up = A * SailModelDeg;
 					}
 				}
 				for (int A = 120; A <= 180; A++)
 				{
-					const double V = -Bilinear(P, P.Speed, A * Deg, P.Wind[W]) * std::cos(A * Deg);
+					const double V = -Bilinear(P, P.Speed, A * SailModelDeg, P.Wind[W]) * std::cos(A * SailModelDeg);
 					if (V > BestDn)
 					{
 						BestDn = V;
-						Dn = A * Deg;
+						Dn = A * SailModelDeg;
 					}
 				}
 				// not worth gybing down the angles for a few per cent
@@ -1340,11 +1340,11 @@ namespace LyudSail
 		{
 			return EAdvice::Bail;
 		}
-		if (O.TrueWindSpeed > 1.0 && Twa < 30.0 * Deg && O.Speed < 0.4)
+		if (O.TrueWindSpeed > 1.0 && Twa < 30.0 * SailModelDeg && O.Speed < 0.4)
 		{
 			return EAdvice::InIrons;
 		}
-		if (O.bByTheLee && Pi - std::fabs(O.AppWindAngle) > 10.0 * Deg)
+		if (O.bByTheLee && Pi - std::fabs(O.AppWindAngle) > 10.0 * SailModelDeg)
 		{
 			return EAdvice::ByTheLee;
 		}
@@ -1374,7 +1374,7 @@ namespace LyudSail
 				return EAdvice::SheetIn;
 			}
 		}
-		if (Twa < 70.0 * Deg && B.Board < 0.5 && E.Depth > D.HullDraft + D.BoardLen + 0.4 && std::fabs(O.Leeway) > 8.0 * Deg)
+		if (Twa < 70.0 * SailModelDeg && B.Board < 0.5 && E.Depth > D.HullDraft + D.BoardLen + 0.4 && std::fabs(O.Leeway) > 8.0 * SailModelDeg)
 		{
 			return EAdvice::BoardDown;
 		}
@@ -1451,8 +1451,8 @@ namespace LyudSail
 			const FBoatDef& D = Def(B.Class);
 			const double From = WindFromYaw(H.FastX, H.FastY);
 			const double SlowFrom = std::sqrt(H.SlowX * H.SlowX + H.SlowY * H.SlowY) > 0.3 ? WindFromYaw(H.SlowX, H.SlowY) : From;
-			const double Up = BeatAngle(B.Class, Tws) + 2.0 * Deg;
-			const double Lee = bFar ? 0.0 : Clamp(std::fabs(B.Out.Leeway), 0.0, 12.0 * Deg);
+			const double Up = BeatAngle(B.Class, Tws) + 2.0 * SailModelDeg;
+			const double Lee = bFar ? 0.0 : Clamp(std::fabs(B.Out.Leeway), 0.0, 12.0 * SailModelDeg);
 			const double UpCog = Up + 0.7 * Lee;
 			const double Dn = H.Skill < 0.35 ? Pi : RunAngle(B.Class, Tws);
 			const double G = Pi - Dn;
@@ -1462,7 +1462,7 @@ namespace LyudSail
 
 			if (H.Mode == 1)
 			{
-				if (AbsRel > UpCog + 7.0 * Deg)
+				if (AbsRel > UpCog + 7.0 * SailModelDeg)
 				{
 					H.Mode = 0;
 				}
@@ -1473,12 +1473,12 @@ namespace LyudSail
 			}
 			if (H.Mode == 2)
 			{
-				if (G < 4.0 * Deg || Down > G + 8.0 * Deg)
+				if (G < 4.0 * SailModelDeg || Down > G + 8.0 * SailModelDeg)
 				{
 					H.Mode = 0;
 				}
 			}
-			else if (H.Mode == 0 && G > 4.0 * Deg && Down < G - 2.0 * Deg)
+			else if (H.Mode == 0 && G > 4.0 * SailModelDeg && Down < G - 2.0 * SailModelDeg)
 			{
 				H.Mode = 2;
 			}
@@ -1494,7 +1494,7 @@ namespace LyudSail
 				const bool bLay = Side > UpCog + H.Overstand;
 				const bool bLane = Side > 0.0 && Dist * std::sin(std::min(AbsRel, 0.5 * Pi)) > H.Order.Lane;
 				const double Shift = WrapAngle(From - SlowFrom);
-				const bool bHeaded = -H.Tack * Shift > H.HeaderDeg * Deg && Side > -10.0 * Deg;
+				const bool bHeaded = -H.Tack * Shift > H.HeaderDeg * SailModelDeg && Side > -10.0 * SailModelDeg;
 				// HelmUpdate counts how long the header has lasted
 				const bool bHeader = !bFar && H.Skill > 0.3 && bHeaded && H.HeaderTime > 3.0 + 10.0 * (1.0 - H.Skill) && H.SinceManeuver > 20.0;
 				if ((bLay || bLane || bHeader) && H.SinceManeuver > 5.0)
@@ -1519,12 +1519,12 @@ namespace LyudSail
 			if (!bFar && B.Out.Sog > 0.6 && Dist > 3.0 * D.Loa)
 			{
 				// hold the crab angle the leeway and the current need
-				Want = WrapAngle(Bearing + Clamp(WrapAngle(B.Yaw - std::atan2(B.VY, B.VX)), -15.0 * Deg, 15.0 * Deg));
+				Want = WrapAngle(Bearing + Clamp(WrapAngle(B.Yaw - std::atan2(B.VY, B.VX)), -15.0 * SailModelDeg, 15.0 * SailModelDeg));
 			}
 			const double Off = WrapAngle(Want - From);
 			if (std::fabs(Off) < Up)
 			{
-				const double Side = std::fabs(Off) < 4.0 * Deg ? -double(H.Tack) : Sign(Off);
+				const double Side = std::fabs(Off) < 4.0 * SailModelDeg ? -double(H.Tack) : Sign(Off);
 				Want = WrapAngle(From + Side * Up);
 			}
 			return Want;
@@ -1574,7 +1574,7 @@ namespace LyudSail
 			case EOrder::Idle:
 				// lie with the wind on the beam and the sheet flying
 				H.Mode = 0;
-				H.CourseYaw = WrapAngle(From - H.Tack * 75.0 * Deg);
+				H.CourseYaw = WrapAngle(From - H.Tack * 75.0 * SailModelDeg);
 				H.SpeedScale = 0.0;
 				return;
 			case EOrder::SailTo:
@@ -1685,9 +1685,9 @@ namespace LyudSail
 				{
 					break;
 				}
-				const double Off = bTack ? 0.0 : Offs[I] * Deg;
+				const double Off = bTack ? 0.0 : Offs[I] * SailModelDeg;
 				const double Yaw = bTack ? WrapAngle(From + H.Tack * Up) : WrapAngle(Want + Off);
-				if (!bTack && I > 0 && Tws > 0.5 && std::fabs(WrapAngle(From - Yaw)) < Up - 4.0 * Deg)
+				if (!bTack && I > 0 && Tws > 0.5 && std::fabs(WrapAngle(From - Yaw)) < Up - 4.0 * SailModelDeg)
 				{
 					continue;       // nobody sails there
 				}
@@ -1783,7 +1783,7 @@ namespace LyudSail
 		uint32_t S = H.Seed * 2654435761u + 12345u;
 		S = S ? S : 1u;
 		Rand01(S);
-		H.Overstand = (2.0 + 5.0 * Rand01(S) + 5.0 * (1.0 - H.Skill)) * Deg;
+		H.Overstand = (2.0 + 5.0 * Rand01(S) + 5.0 * (1.0 - H.Skill)) * SailModelDeg;
 		H.HeelPref = 0.19 + 0.08 * Rand01(S);
 		H.React = 0.12 + 1.3 * (1.0 - H.Skill) * (0.6 + 0.8 * Rand01(S));
 		H.Timid = (1.0 - H.Skill) * (0.3 + 0.7 * Rand01(S));
@@ -1809,13 +1809,13 @@ namespace LyudSail
 			return;
 		}
 		const double Twa = TrueWindAngle(B.Yaw, H.FastX, H.FastY);
-		if (H.SinceManeuver > 8.0 && std::fabs(Twa) > 15.0 * Deg)
+		if (H.SinceManeuver > 8.0 && std::fabs(Twa) > 15.0 * SailModelDeg)
 		{
 			H.Tack = Twa >= 0.0 ? 1 : -1;
 		}
 		H.Maneuver = EManeuver::None;
 		// the feel of the boat, kept fresh for the moment the full model takes her back
-		H.PushSeen = B.HeelMoment / (B.CrewMass * Gravity * Def(B.Class).HikeArm);
+		H.PushSeen = B.HeelMoment / (B.CrewMass * GravityAccel * Def(B.Class).HikeArm);
 		H.PowerFull = std::fabs(H.PushSeen);
 		H.HeelSeen = B.Heel;
 		H.Ease = std::max(0.0, H.Ease - 0.2 * Dt);
@@ -1897,7 +1897,7 @@ namespace LyudSail
 
 		const double Twa = TrueWindAngle(B.Yaw, H.FastX, H.FastY);
 		const double AbsTwa = std::fabs(Twa);
-		if (H.Maneuver == EManeuver::None && H.SinceManeuver > 3.0 && AbsTwa > 15.0 * Deg)
+		if (H.Maneuver == EManeuver::None && H.SinceManeuver > 3.0 && AbsTwa > 15.0 * SailModelDeg)
 		{
 			H.Tack = Twa >= 0.0 ? 1 : -1;
 		}
@@ -1907,7 +1907,7 @@ namespace LyudSail
 		if (H.Mode == 1 && H.Maneuver == EManeuver::None)
 		{
 			const double Shift = WrapAngle(From - WindFromYaw(H.SlowX, H.SlowY));
-			H.HeaderTime = -H.Tack * Shift > H.HeaderDeg * Deg ? H.HeaderTime + Dt : 0.0;
+			H.HeaderTime = -H.Tack * Shift > H.HeaderDeg * SailModelDeg ? H.HeaderTime + Dt : 0.0;
 		}
 		else
 		{
@@ -1927,7 +1927,7 @@ namespace LyudSail
 			H.bAvoidTack = false;
 		}
 
-		const double Up = BeatAngle(B.Class, std::max(Tws, 1.0)) + 2.0 * Deg;
+		const double Up = BeatAngle(B.Class, std::max(Tws, 1.0)) + 2.0 * SailModelDeg;
 		// turning round on station: through the wind
 		if (H.Order.Kind == EOrder::Station && H.StationSide != StationWas && H.Maneuver == EManeuver::None && Tws > 0.5)
 		{
@@ -1956,7 +1956,7 @@ namespace LyudSail
 				{
 					H.Maneuver = EManeuver::WearRound;
 					H.WearPhase = 0;
-					H.WearYaw = WrapAngle(From - H.Tack * (Up + 4.0 * Deg));
+					H.WearYaw = WrapAngle(From - H.Tack * (Up + 4.0 * SailModelDeg));
 				}
 				else
 				{
@@ -1975,7 +1975,7 @@ namespace LyudSail
 		}
 
 		// in irons? (head to wind and stopped)
-		if (AbsTwa < 50.0 * Deg && O.Speed < 0.25 && Tws > 0.8 && H.Maneuver != EManeuver::Irons)
+		if (AbsTwa < 50.0 * SailModelDeg && O.Speed < 0.25 && Tws > 0.8 && H.Maneuver != EManeuver::Irons)
 		{
 			H.IronsTime += Dt;
 			if (H.IronsTime > 1.2)
@@ -1983,7 +1983,7 @@ namespace LyudSail
 				H.Maneuver = EManeuver::Irons;
 				H.ManeuverTime = 0.0;
 				H.WearPhase = 0;
-				if (AbsTwa > 3.0 * Deg)
+				if (AbsTwa > 3.0 * SailModelDeg)
 				{
 					H.Tack = Twa >= 0.0 ? 1 : -1;
 				}
@@ -2002,8 +2002,8 @@ namespace LyudSail
 			break;
 		case EManeuver::Tack:
 			H.ManeuverTime += Dt;
-			Want = WrapAngle(From - H.Tack * (Up + 6.0 * Deg));     // a little free to gather way
-			if ((Twa * H.Tack > 0.0 && AbsTwa > Up - 8.0 * Deg) || H.ManeuverTime > 14.0)
+			Want = WrapAngle(From - H.Tack * (Up + 6.0 * SailModelDeg));     // a little free to gather way
+			if ((Twa * H.Tack > 0.0 && AbsTwa > Up - 8.0 * SailModelDeg) || H.ManeuverTime > 14.0)
 			{
 				if (H.ManeuverTime <= 14.0)
 				{
@@ -2015,7 +2015,7 @@ namespace LyudSail
 			break;
 		case EManeuver::Gybe:
 			H.ManeuverTime += Dt;
-			bSheetHalf = H.Skill > 0.5 && AbsTwa > 150.0 * Deg;
+			bSheetHalf = H.Skill > 0.5 && AbsTwa > 150.0 * SailModelDeg;
 			if ((B.BoomSide == -H.Tack && Twa * H.Tack > 0.0) || H.ManeuverTime > 14.0)
 			{
 				if (H.ManeuverTime <= 14.0)
@@ -2031,8 +2031,8 @@ namespace LyudSail
 			if (H.WearPhase == 0)
 			{
 				// up to close-hauled on the old tack first
-				Want = WrapAngle(From + H.Tack * (Up + 4.0 * Deg));
-				if (std::fabs(WrapAngle(Want - B.Yaw)) < 20.0 * Deg || H.ManeuverTime > 12.0)
+				Want = WrapAngle(From + H.Tack * (Up + 4.0 * SailModelDeg));
+				if (std::fabs(WrapAngle(Want - B.Yaw)) < 20.0 * SailModelDeg || H.ManeuverTime > 12.0)
 				{
 					H.Maneuver = EManeuver::Tack;
 					H.ManeuverTime = 0.0;
@@ -2043,10 +2043,10 @@ namespace LyudSail
 			// let the sheet fly and steer backwards until she has paid off; then sheet in on a reach and gather way
 			H.ManeuverTime += Dt;
 			// (with sternway on, right round to beam-on before the sheet comes in, or she luffs again before she moves)
-			H.WearPhase = AbsTwa > (H.WearPhase ? 50.0 : (O.Speed < -0.2 ? 90.0 : 62.0)) * Deg && Twa * H.Tack > 0.0 ? 1 : 0;
+			H.WearPhase = AbsTwa > (H.WearPhase ? 50.0 : (O.Speed < -0.2 ? 90.0 : 62.0)) * SailModelDeg && Twa * H.Tack > 0.0 ? 1 : 0;
 			bSheetOut = H.WearPhase == 0;
-			Want = WrapAngle(From - H.Tack * (H.WearPhase ? 80.0 : 105.0) * Deg);
-			if ((H.WearPhase == 1 && O.Speed > std::max(0.5, 0.4 * PolarSpeed(B.Class, 75.0 * Deg, Tws))) || H.ManeuverTime > 90.0)
+			Want = WrapAngle(From - H.Tack * (H.WearPhase ? 80.0 : 105.0) * SailModelDeg);
+			if ((H.WearPhase == 1 && O.Speed > std::max(0.5, 0.4 * PolarSpeed(B.Class, 75.0 * SailModelDeg, Tws))) || H.ManeuverTime > 90.0)
 			{
 				H.Maneuver = EManeuver::None;
 				H.SinceManeuver = 0.0;
@@ -2056,12 +2056,12 @@ namespace LyudSail
 		// no way on: off the wind a little until she moves
 		if (H.Mode == 1 && H.Maneuver == EManeuver::None && Tws > 1.0 && O.Speed < 0.45 * PolarSpeed(B.Class, Up, Tws))
 		{
-			Want = WrapAngle(From - H.Tack * (Up + 14.0 * Deg));
+			Want = WrapAngle(From - H.Tack * (Up + 14.0 * SailModelDeg));
 		}
 
 		// what the helmsman feels of the heel, late if he is green
 		H.HeelSeen += (B.HeelSlow - H.HeelSeen) * std::min(1.0, Dt / H.React);
-		H.PushSeen += (B.HeelMoment / (B.CrewMass * Gravity * D.HikeArm) - H.PushSeen) * std::min(1.0, Dt / (0.1 + 0.6 * H.React));
+		H.PushSeen += (B.HeelMoment / (B.CrewMass * GravityAccel * D.HikeArm) - H.PushSeen) * std::min(1.0, Dt / (0.1 + 0.6 * H.React));
 		const double AbsHeel = std::fabs(H.HeelSeen);
 		const double LeeHeel = H.HeelSeen * Sign(H.PushSeen);
 
@@ -2071,13 +2071,13 @@ namespace LyudSail
 			if (H.Mode == 1 && H.Maneuver == EManeuver::None && H.Skill > 0.5)
 			{
 				// a good helmsman feathers up in the puffs
-				W = WrapAngle(W + H.Tack * Clamp((AbsHeel - H.HeelPref) * 0.6, 0.0, 6.0 * Deg) * H.Skill);
+				W = WrapAngle(W + H.Tack * Clamp((AbsHeel - H.HeelPref) * 0.6, 0.0, 6.0 * SailModelDeg) * H.Skill);
 			}
-			if (H.Mode != 1 && AbsTwa > 140.0 * Deg && H.Maneuver == EManeuver::None && Tws > 6.0)
+			if (H.Mode != 1 && AbsTwa > 140.0 * SailModelDeg && H.Maneuver == EManeuver::None && Tws > 6.0)
 			{
 				// rolling to windward on a run: head up before she gybes herself
 				const double ToWindward = std::max(0.0, H.HeelSeen * H.Tack);
-				W = WrapAngle(W + H.Tack * H.Skill * Clamp(ToWindward * 1.2, 0.0, 15.0 * Deg));
+				W = WrapAngle(W + H.Tack * H.Skill * Clamp(ToWindward * 1.2, 0.0, 15.0 * SailModelDeg));
 			}
 			const double Err = WrapAngle(W - B.Yaw);
 			double Rud = 1.8 * Err - 0.9 * B.YawRate;
@@ -2140,7 +2140,7 @@ namespace LyudSail
 
 		// ---- crew weight, board, bailer
 		C.Hike = -Clamp(H.PushSeen + (B.Heel - B.WaveRoll) / 1.5, -1.0, 1.0) * (0.6 + 0.4 * H.Skill);
-		C.Board = H.Mode == 1 || AbsTwa < 65.0 * Deg ? 1.0 : (AbsTwa < 130.0 * Deg ? 0.7 : (H.Skill > 0.5 ? 0.4 : 0.8));
+		C.Board = H.Mode == 1 || AbsTwa < 65.0 * SailModelDeg ? 1.0 : (AbsTwa < 130.0 * SailModelDeg ? 0.7 : (H.Skill > 0.5 ? 0.4 : 0.8));
 		C.Board = std::min(C.Board, BoardMax);
 		C.bBail = B.Water > 0.25 || (B.State == EState::Swamped && B.Water > 0.05);
 		return C;

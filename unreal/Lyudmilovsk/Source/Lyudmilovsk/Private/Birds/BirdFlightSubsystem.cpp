@@ -43,11 +43,11 @@ namespace
 	TAutoConsoleVariable<int32> CVarForceAnswer(TEXT("lyud.Bird.ForceAnswer"), 0, TEXT("Tests: how a called bird answers (1 look, 2 court, 3 fight, 4 call back; 0 by chance)."));
 	TAutoConsoleVariable<int32> CVarQuitAfterLoad(TEXT("lyud.Bird.QuitAfterLoad"), 0, TEXT("1: quit two seconds after a save is loaded (the save test)."));
 	const FName SaveKey(TEXT("BirdFlight"));
-	const FName HeadBone(TEXT("head"));
+	const FName BirdFlightSubsystemHeadBone(TEXT("head"));
 	/** The hero's view (AHeroCharacter::Fov). */
 	constexpr float HeroFov = 90.f;
 	/** The portal face's Y in Unreal (tools/world_map.py frame, as ULyudBenchmark's Map). */
-	constexpr double PortalFaceY = 790.0;
+	constexpr double BirdFlightSubsystemPortalFaceY = 790.0;
 
 	APlayerController* FirstPC(UWorld* World)
 	{
@@ -90,14 +90,14 @@ struct UBirdFlightSubsystem::FScript
 
 namespace
 {
-	using FCtx = UBirdFlightSubsystem::FScript::FCtx;
+	using FBirdFlightSubsystemCtx = UBirdFlightSubsystem::FScript::FCtx;
 
 	/** The hero on the terrace in front of the club's door, facing the sea (west, +X), and a bird on his hand. */
 	void Start(UBirdFlightSubsystem::FScript& S, FName Species, float MapX = 0.f, float MapY = 30.f)
 	{
-		S.Add(0.1f, [MapX, MapY](FCtx& X) { X.Sys->PlaceHero(MapX, MapY, 0.f); return true; });
-		S.Add(0.6f, [](FCtx&) { return false; });
-		S.Add(0.1f, [Species](FCtx& X)
+		S.Add(0.1f, [MapX, MapY](FBirdFlightSubsystemCtx& X) { X.Sys->PlaceHero(MapX, MapY, 0.f); return true; });
+		S.Add(0.6f, [](FBirdFlightSubsystemCtx&) { return false; });
+		S.Add(0.1f, [Species](FBirdFlightSubsystemCtx& X)
 		{
 			APawn* HP = X.Sys->GetHero();
 			if (!HP && X.PC) HP = X.PC->GetPawn();
@@ -108,7 +108,7 @@ namespace
 			X.Sys->BecomeSpecies(X.PC, Species, Hand, Yaw.Yaw, FVector::ZeroVector, true);
 			return true;
 		});
-		S.Add(UBirdFlightSubsystem::ArrivalSeconds + 0.3f, [](FCtx&) { return false; });
+		S.Add(UBirdFlightSubsystem::ArrivalSeconds + 0.3f, [](FBirdFlightSubsystemCtx&) { return false; });
 	}
 
 	void CVar(const TCHAR* Name, float Value)
@@ -117,7 +117,7 @@ namespace
 	}
 
 	/** Clicking both buttons in a steady rhythm (a player flapping by hand). */
-	void Rhythm(FCtx& X, float Period)
+	void Rhythm(FBirdFlightSubsystemCtx& X, float Period)
 	{
 		const bool Down = FMath::Fmod(X.T, Period) < Period * 0.35f;
 		X.C.Left = X.C.Right = Down;
@@ -138,28 +138,28 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 		// everything once: off the hand, out over the cliff, the wind on the cliff, a look at the wing,
 		// rowing, a dive, back to the hero, landing, hopping, home
 		Start(*S, Species);
-		S->Add(2.6f, [](FCtx& X) { X.bAim = true; X.AimRate = 90.f; X.Aim = X.T < 1.3f ? FRotator(-8.f, -70.f, 0.f) : FRotator(-4.f, 0.f, 0.f); return false; });
-		S->Add(3.2f, [](FCtx& X) { X.C.Space = true; X.bAim = true; X.Aim = FRotator(14.f, 0.f, 0.f); return false; });
-		S->Add(25.f, [](FCtx& X)
+		S->Add(2.6f, [](FBirdFlightSubsystemCtx& X) { X.bAim = true; X.AimRate = 90.f; X.Aim = X.T < 1.3f ? FRotator(-8.f, -70.f, 0.f) : FRotator(-4.f, 0.f, 0.f); return false; });
+		S->Add(3.2f, [](FBirdFlightSubsystemCtx& X) { X.C.Space = true; X.bAim = true; X.Aim = FRotator(14.f, 0.f, 0.f); return false; });
+		S->Add(25.f, [](FBirdFlightSubsystemCtx& X)
 		{
 			// out to the cliff edge into the sea wind: flapping in the species' rhythm, then a glide
 			X.bAim = true; X.Aim = FRotator(X.Bird->GetAirspeed() > 11.f ? -6.f : 3.f, 0.f, 0.f);
 			X.C.Space = X.Bird->GetActorLocation().X < 6000.f || X.Bird->GetAirspeed() < 9.f;
 			return X.Bird && X.Bird->GetActorLocation().X > 8600.f;
 		});
-		S->Add(1.6f, [](FCtx& X) { Rhythm(X, 0.32f); X.bAim = true; X.Aim = FRotator(4.f, 20.f, 0.f); return false; });
-		S->Add(4.5f, [](FCtx& X) { X.bAim = true; X.AimRate = 60.f; X.Aim = FRotator(-2.f, 90.f, 0.f); return false; });
-		S->Add(3.f, [](FCtx& X)
+		S->Add(1.6f, [](FBirdFlightSubsystemCtx& X) { Rhythm(X, 0.32f); X.bAim = true; X.Aim = FRotator(4.f, 20.f, 0.f); return false; });
+		S->Add(4.5f, [](FBirdFlightSubsystemCtx& X) { X.bAim = true; X.AimRate = 60.f; X.Aim = FRotator(-2.f, 90.f, 0.f); return false; });
+		S->Add(3.f, [](FBirdFlightSubsystemCtx& X)
 		{
 			X.bAim = true; X.Aim = FRotator(-2.f, 90.f, 0.f);
 			const float A = FMath::Sin(PI * FMath::Clamp(X.T / 3.f, 0.f, 1.f));
 			X.Bird->SetFakeHead(FRotator(-12.f * A, -88.f * A, -6.f * A), X.T < 2.95f);
 			return false;
 		});
-		S->Add(1.6f, [](FCtx& X) { X.C.Left = FMath::Fmod(X.T, 0.5f) < 0.12f; X.bAim = true; X.Aim = FRotator(-2.f, 110.f, 0.f); return false; });
-		S->Add(1.3f, [](FCtx& X) { X.C.Left = X.C.Right = true; X.bAim = true; X.Aim = FRotator(-35.f, 150.f, 0.f); return false; });
-		S->Add(2.2f, [](FCtx& X) { X.C.Space = true; X.bAim = true; X.Aim = FRotator(12.f, 170.f, 0.f); return false; });
-		S->Add(20.f, [](FCtx& X)
+		S->Add(1.6f, [](FBirdFlightSubsystemCtx& X) { X.C.Left = FMath::Fmod(X.T, 0.5f) < 0.12f; X.bAim = true; X.Aim = FRotator(-2.f, 110.f, 0.f); return false; });
+		S->Add(1.3f, [](FBirdFlightSubsystemCtx& X) { X.C.Left = X.C.Right = true; X.bAim = true; X.Aim = FRotator(-35.f, 150.f, 0.f); return false; });
+		S->Add(2.2f, [](FBirdFlightSubsystemCtx& X) { X.C.Space = true; X.bAim = true; X.Aim = FRotator(12.f, 170.f, 0.f); return false; });
+		S->Add(20.f, [](FBirdFlightSubsystemCtx& X)
 		{
 			// home: a spot two metres in front of the hero, braking from twelve metres out
 			const APawn* H = X.Sys->GetHero();
@@ -173,7 +173,7 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 			X.C.Shift = To.Size() < 1200.f;
 			return X.Bird->GetMode() == EBirdMode::Ground;
 		});
-		S->Add(4.f, [](FCtx& X)
+		S->Add(4.f, [](FBirdFlightSubsystemCtx& X)
 		{
 			X.C.Move = X.T < 1.4f ? FVector2D(0, 1) : FVector2D::ZeroVector;
 			X.C.Peck = FMath::Abs(X.T - 1.9f) < X.Dt * 0.5f || FMath::Abs(X.T - 2.6f) < X.Dt * 0.5f;
@@ -181,22 +181,22 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 			X.Aim = X.T < 3.f ? FRotator(-10.f, X.Bird->GetActorRotation().Yaw + (X.T < 1.4f ? 0.f : 70.f), 0.f) : FRotator(10.f, 180.f, 0.f);
 			return false;
 		});
-		S->Add(2.f, [](FCtx& X) { X.C.Return = true; return X.Bird->GetMode() == EBirdMode::Leaving; });
-		S->Add(3.5f, [](FCtx& X) { return X.Bird == nullptr; });
+		S->Add(2.f, [](FBirdFlightSubsystemCtx& X) { X.C.Return = true; return X.Bird->GetMode() == EBirdMode::Leaving; });
+		S->Add(3.5f, [](FBirdFlightSubsystemCtx& X) { return X.Bird == nullptr; });
 	}
 	else if (Kind == TEXT("ridge"))
 	{
 		// hands off in front of the sea cliff, along it: the cliff wind should hold the bird up
-		S->Add(0.1f, [](FCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
-		S->Add(0.5f, [](FCtx&) { return false; });
-		S->Add(0.1f, [Species](FCtx& X)
+		S->Add(0.1f, [](FBirdFlightSubsystemCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
+		S->Add(0.5f, [](FBirdFlightSubsystemCtx&) { return false; });
+		S->Add(0.1f, [Species](FBirdFlightSubsystemCtx& X)
 		{
-			const FVector At(10500.f, PortalFaceY + 3000.f, 0.f);
+			const FVector At(10500.f, BirdFlightSubsystemPortalFaceY + 3000.f, 0.f);
 			X.Sys->BecomeSpecies(X.PC, Species, At + FVector(0, 0, FBirdAir::SeaZ + 4500.f), 90.f, FVector(0, 1000.f, 0), false, nullptr, true);
 			X.PC->SetControlRotation(FRotator(-3.f, 90.f, 0.f));
 			return true;
 		});
-		S->Add(30.f, [](FCtx& X)
+		S->Add(30.f, [](FBirdFlightSubsystemCtx& X)
 		{
 			X.bAim = true; X.Aim = FRotator(-3.f, 90.f, 0.f);
 			if (FMath::Fmod(X.T, 1.f) < X.Dt) UE_LOG(LogTemp, Warning, TEXT("BIRD ridge t=%.0f %s z=%.1f m"), X.T, *X.Bird->DebugLine(), X.Bird->GetActorLocation().Z / 100.f);
@@ -208,32 +208,32 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 		// high over the sea off the cliff, hands off: a glide, a look straight down (the wings fold by themselves and the
 		// bird falls as fast as its kind does), a look back to level (they open, it pulls out), a look up (the speed
 		// zooms back into height on spread wings)
-		S->Add(0.1f, [](FCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
-		S->Add(0.5f, [](FCtx&) { return false; });
-		S->Add(0.1f, [Species](FCtx& X)
+		S->Add(0.1f, [](FBirdFlightSubsystemCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
+		S->Add(0.5f, [](FBirdFlightSubsystemCtx&) { return false; });
+		S->Add(0.1f, [Species](FBirdFlightSubsystemCtx& X)
 		{
-			const FVector At(26000.f, PortalFaceY + 3000.f, FBirdAir::SeaZ + 42000.f);
+			const FVector At(26000.f, BirdFlightSubsystemPortalFaceY + 3000.f, FBirdAir::SeaZ + 42000.f);
 			X.Sys->BecomeSpecies(X.PC, Species, At, 90.f, FVector(0, 1200.f, 0), false, nullptr, true);
 			X.PC->SetControlRotation(FRotator(-3.f, 90.f, 0.f));
 			return true;
 		});
-		auto Log = [](FCtx& X, const TCHAR* Phase)
+		auto Log = [](FBirdFlightSubsystemCtx& X, const TCHAR* Phase)
 		{
 			if (X.Bird && FMath::Fmod(X.T, 0.5f) < X.Dt)
 			{
 				UE_LOG(LogTemp, Warning, TEXT("BIRD stoop %s t=%.1f z=%.0f m %s"), Phase, X.T, (X.Bird->GetActorLocation().Z - FBirdAir::SeaZ) / 100.f, *X.Bird->DebugLine());
 			}
 		};
-		S->Add(3.f, [Log](FCtx& X) { X.bAim = true; X.Aim = FRotator(-3.f, 90.f, 0.f); Log(X, TEXT("glide")); return false; });
-		S->Add(25.f, [Log](FCtx& X)
+		S->Add(3.f, [Log](FBirdFlightSubsystemCtx& X) { X.bAim = true; X.Aim = FRotator(-3.f, 90.f, 0.f); Log(X, TEXT("glide")); return false; });
+		S->Add(25.f, [Log](FBirdFlightSubsystemCtx& X)
 		{
 			X.bAim = true; X.Aim = FRotator(-78.f, 90.f, 0.f); Log(X, TEXT("dive"));
 			// (out in time: the faster it falls, the more room the pull-out needs)
 			return !X.Bird || X.Bird->GetActorLocation().Z - FBirdAir::SeaZ < 6000.f + X.Bird->GetAirspeed() * 180.f;
 		});
-		S->Add(3.f, [Log](FCtx& X) { X.bAim = true; X.AimRate = 220.f; X.Aim = FRotator(0.f, 90.f, 0.f); Log(X, TEXT("pull-out")); return false; });
-		S->Add(7.f, [Log](FCtx& X) { X.bAim = true; X.Aim = FRotator(32.f, 90.f, 0.f); Log(X, TEXT("zoom")); return false; });
-		S->Add(4.f, [Log](FCtx& X) { X.bAim = true; X.Aim = FRotator(-4.f, 90.f, 0.f); Log(X, TEXT("glide")); return false; });
+		S->Add(3.f, [Log](FBirdFlightSubsystemCtx& X) { X.bAim = true; X.AimRate = 220.f; X.Aim = FRotator(0.f, 90.f, 0.f); Log(X, TEXT("pull-out")); return false; });
+		S->Add(7.f, [Log](FBirdFlightSubsystemCtx& X) { X.bAim = true; X.Aim = FRotator(32.f, 90.f, 0.f); Log(X, TEXT("zoom")); return false; });
+		S->Add(4.f, [Log](FBirdFlightSubsystemCtx& X) { X.bAim = true; X.Aim = FRotator(-4.f, 90.f, 0.f); Log(X, TEXT("glide")); return false; });
 	}
 	else if (Kind == TEXT("styles"))
 	{
@@ -241,27 +241,27 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 		static const TCHAR* Ids[] = { TEXT("HouseSparrow"), TEXT("Goldfinch"), TEXT("GreatTit"), TEXT("Starling"), TEXT("SongThrush"), TEXT("FeralPigeon"),
 		                              TEXT("Rook"), TEXT("Magpie"), TEXT("HerringGull"), TEXT("CommonSwift"), TEXT("BarnSwallow"), TEXT("Cormorant"),
 		                              TEXT("WhiteTailedEagle"), TEXT("BlackBrowedAlbatross"), TEXT("GreyHeron") };
-		S->Add(0.1f, [](FCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); CVar(TEXT("lyud.Bird.ChaseCam"), 1); return true; });
+		S->Add(0.1f, [](FBirdFlightSubsystemCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); CVar(TEXT("lyud.Bird.ChaseCam"), 1); return true; });
 		for (const TCHAR* Id : Ids)
 		{
 			const FName Sp(Id);
-			S->Add(0.1f, [Sp](FCtx& X)
+			S->Add(0.1f, [Sp](FBirdFlightSubsystemCtx& X)
 			{
 				X.Sys->ReturnToHero(true);
-				X.Sys->BecomeSpecies(X.PC, Sp, FVector(2000.f, PortalFaceY + 3000.f, 2500.f), 0.f, FVector(1000.f, 0, 0), false, nullptr, true);
+				X.Sys->BecomeSpecies(X.PC, Sp, FVector(2000.f, BirdFlightSubsystemPortalFaceY + 3000.f, 2500.f), 0.f, FVector(1000.f, 0, 0), false, nullptr, true);
 				X.PC->SetControlRotation(FRotator(0.f, 0.f, 0.f));
 				return true;
 			});
-			S->Add(3.f, [](FCtx& X) { X.C.Space = true; X.bAim = true; X.Aim = FRotator(2.f, 0.f, 0.f); return false; });
-			S->Add(1.5f, [](FCtx& X) { X.bAim = true; X.Aim = FRotator(-6.f, 0.f, 0.f); return false; });
-			S->Add(1.2f, [](FCtx& X) { X.C.Left = FMath::Fmod(X.T, 0.6f) < 0.12f; return false; });
+			S->Add(3.f, [](FBirdFlightSubsystemCtx& X) { X.C.Space = true; X.bAim = true; X.Aim = FRotator(2.f, 0.f, 0.f); return false; });
+			S->Add(1.5f, [](FBirdFlightSubsystemCtx& X) { X.bAim = true; X.Aim = FRotator(-6.f, 0.f, 0.f); return false; });
+			S->Add(1.2f, [](FBirdFlightSubsystemCtx& X) { X.C.Left = FMath::Fmod(X.T, 0.6f) < 0.12f; return false; });
 		}
-		S->Add(0.1f, [](FCtx& X) { X.Sys->ReturnToHero(true); CVar(TEXT("lyud.Bird.ChaseCam"), 0); return true; });
+		S->Add(0.1f, [](FBirdFlightSubsystemCtx& X) { X.Sys->ReturnToHero(true); CVar(TEXT("lyud.Bird.ChaseCam"), 0); return true; });
 	}
 	else if (Kind == TEXT("pose"))
 	{
 		// the bird held still in the air: round it from outside, then its own wings from its eye
-		S->Add(0.1f, [Species](FCtx& X)
+		S->Add(0.1f, [Species](FBirdFlightSubsystemCtx& X)
 		{
 			X.Sys->ReturnToHero(true);
 			X.Sys->BecomeSpecies(X.PC, Species, FVector(0.f, 0.f, 600.f), 0.f, FVector(1000.f, 0, 0), false, nullptr, true);
@@ -269,22 +269,22 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 			CVar(TEXT("lyud.Bird.Freeze"), 1); CVar(TEXT("lyud.Bird.ChaseCam"), 1); CVar(TEXT("lyud.Bird.ChasePitch"), 12); CVar(TEXT("lyud.Bird.ChaseDist"), 0.6f);
 			return true;
 		});
-		S->Add(4.f, [](FCtx& X) { CVar(TEXT("lyud.Bird.ChaseYaw"), X.T / 4.f * 360.f); return false; });
-		S->Add(3.f, [](FCtx& X) { X.C.Space = true; CVar(TEXT("lyud.Bird.ChaseYaw"), X.T / 3.f * 180.f); return false; });
-		S->Add(1.5f, [](FCtx& X) { X.C.Left = X.C.Right = true; CVar(TEXT("lyud.Bird.ChaseYaw"), 90.f); return false; });
-		S->Add(1.5f, [](FCtx& X) { X.C.Shift = true; CVar(TEXT("lyud.Bird.ChaseYaw"), 60.f); return false; });
-		S->Add(1.5f, [](FCtx& X) { X.C.Left = X.T > 0.2f && X.T < 0.3f; CVar(TEXT("lyud.Bird.ChaseYaw"), 180.f); CVar(TEXT("lyud.Bird.ChasePitch"), 25); return false; });
-		S->Add(3.f, [](FCtx& X) { CVar(TEXT("lyud.Bird.ChaseCam"), 0); X.Bird->SetFakeHead(FRotator(-30.f, -95.f, 0.f), true); return false; });
-		S->Add(3.f, [](FCtx& X) { X.C.Space = true; X.Bird->SetFakeHead(FRotator(-30.f, -95.f, 0.f), true); return false; });
-		S->Add(2.f, [](FCtx& X) { X.Bird->SetFakeHead(FRotator(-70.f, 0.f, 0.f), true); return false; });
-		S->Add(2.f, [](FCtx& X) { X.C.Space = true; X.Bird->SetFakeHead(FRotator(-10.f, 100.f, 0.f), true); return false; });
-		S->Add(2.f, [](FCtx& X) { X.Bird->SetFakeHead(FRotator::ZeroRotator, false); return false; });
-		S->Add(0.1f, [](FCtx&) { CVar(TEXT("lyud.Bird.Freeze"), 0); CVar(TEXT("lyud.Bird.ChaseYaw"), 0); CVar(TEXT("lyud.Bird.ChaseDist"), 1); CVar(TEXT("lyud.Bird.ChasePitch"), 12); return true; });
+		S->Add(4.f, [](FBirdFlightSubsystemCtx& X) { CVar(TEXT("lyud.Bird.ChaseYaw"), X.T / 4.f * 360.f); return false; });
+		S->Add(3.f, [](FBirdFlightSubsystemCtx& X) { X.C.Space = true; CVar(TEXT("lyud.Bird.ChaseYaw"), X.T / 3.f * 180.f); return false; });
+		S->Add(1.5f, [](FBirdFlightSubsystemCtx& X) { X.C.Left = X.C.Right = true; CVar(TEXT("lyud.Bird.ChaseYaw"), 90.f); return false; });
+		S->Add(1.5f, [](FBirdFlightSubsystemCtx& X) { X.C.Shift = true; CVar(TEXT("lyud.Bird.ChaseYaw"), 60.f); return false; });
+		S->Add(1.5f, [](FBirdFlightSubsystemCtx& X) { X.C.Left = X.T > 0.2f && X.T < 0.3f; CVar(TEXT("lyud.Bird.ChaseYaw"), 180.f); CVar(TEXT("lyud.Bird.ChasePitch"), 25); return false; });
+		S->Add(3.f, [](FBirdFlightSubsystemCtx& X) { CVar(TEXT("lyud.Bird.ChaseCam"), 0); X.Bird->SetFakeHead(FRotator(-30.f, -95.f, 0.f), true); return false; });
+		S->Add(3.f, [](FBirdFlightSubsystemCtx& X) { X.C.Space = true; X.Bird->SetFakeHead(FRotator(-30.f, -95.f, 0.f), true); return false; });
+		S->Add(2.f, [](FBirdFlightSubsystemCtx& X) { X.Bird->SetFakeHead(FRotator(-70.f, 0.f, 0.f), true); return false; });
+		S->Add(2.f, [](FBirdFlightSubsystemCtx& X) { X.C.Space = true; X.Bird->SetFakeHead(FRotator(-10.f, 100.f, 0.f), true); return false; });
+		S->Add(2.f, [](FBirdFlightSubsystemCtx& X) { X.Bird->SetFakeHead(FRotator::ZeroRotator, false); return false; });
+		S->Add(0.1f, [](FBirdFlightSubsystemCtx&) { CVar(TEXT("lyud.Bird.Freeze"), 0); CVar(TEXT("lyud.Bird.ChaseYaw"), 0); CVar(TEXT("lyud.Bird.ChaseDist"), 1); CVar(TEXT("lyud.Bird.ChasePitch"), 12); return true; });
 	}
 	else if (Kind == TEXT("savetest"))
 	{
 		// G7: save as a bird in the air, load, and be that bird again where it was (the log says)
-		S->Add(0.1f, [Species](FCtx& X)
+		S->Add(0.1f, [Species](FBirdFlightSubsystemCtx& X)
 		{
 			X.Sys->PlaceHero(0.f, 30.f, 0.f);
 			const APawn* H = X.PC ? X.PC->GetPawn() : nullptr;
@@ -292,46 +292,46 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 			X.Sys->BecomeSpecies(X.PC, Species, H->GetActorLocation() + FVector(300.f, 0.f, 400.f), 0.f, FVector(900.f, 0, 0), false, nullptr, true);
 			return true;
 		});
-		S->Add(1.5f, [](FCtx& X) { X.C.Space = true; return false; });
-		S->Add(0.1f, [](FCtx& X)
+		S->Add(1.5f, [](FBirdFlightSubsystemCtx& X) { X.C.Space = true; return false; });
+		S->Add(0.1f, [](FBirdFlightSubsystemCtx& X)
 		{
 			UE_LOG(LogTemp, Warning, TEXT("BIRD saving as %s at %s, hero at %s"), *X.Bird->GetSpecies().ToString(), *X.Bird->FeetLocation().ToCompactString(),
 				X.Sys->GetHero() ? *X.Sys->GetHero()->GetActorLocation().ToCompactString() : TEXT("-"));
 			GEngine->Exec(X.Sys->GetWorld(), TEXT("lyud.Save birdflight_test"));
 			return true;
 		});
-		S->Add(0.5f, [](FCtx&) { return false; });
-		S->Add(0.1f, [](FCtx& X) { CVar(TEXT("lyud.Bird.QuitAfterLoad"), 1); GEngine->Exec(X.Sys->GetWorld(), TEXT("lyud.Load 0")); return true; });
+		S->Add(0.5f, [](FBirdFlightSubsystemCtx&) { return false; });
+		S->Add(0.1f, [](FBirdFlightSubsystemCtx& X) { CVar(TEXT("lyud.Bird.QuitAfterLoad"), 1); GEngine->Exec(X.Sys->GetWorld(), TEXT("lyud.Load 0")); return true; });
 	}
 	else if (Kind == TEXT("water"))
 	{
 		// over the sea low and slow: settle on the water, paddle, patter off it (swans) and fly
-		S->Add(0.1f, [](FCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
-		S->Add(0.5f, [](FCtx&) { return false; });
-		S->Add(0.1f, [Species](FCtx& X)
+		S->Add(0.1f, [](FBirdFlightSubsystemCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
+		S->Add(0.5f, [](FBirdFlightSubsystemCtx&) { return false; });
+		S->Add(0.1f, [Species](FBirdFlightSubsystemCtx& X)
 		{
-			X.Sys->BecomeSpecies(X.PC, Species, FVector(40000.f, PortalFaceY + 3000.f, FBirdAir::SeaZ + 300.f), 0.f, FVector(900.f, 0, 0), false, nullptr, true);
+			X.Sys->BecomeSpecies(X.PC, Species, FVector(40000.f, BirdFlightSubsystemPortalFaceY + 3000.f, FBirdAir::SeaZ + 300.f), 0.f, FVector(900.f, 0, 0), false, nullptr, true);
 			X.PC->SetControlRotation(FRotator(-15.f, 0.f, 0.f));
 			return true;
 		});
-		S->Add(8.f, [](FCtx& X) { X.C.Shift = true; X.bAim = true; X.Aim = FRotator(-15.f, 0.f, 0.f); return X.Bird->GetMode() == EBirdMode::Swimming; });
-		S->Add(4.f, [](FCtx& X) { X.C.Move = FVector2D(0.f, 1.f); X.bAim = true; X.Aim = FRotator(-5.f, 60.f, 0.f); return false; });
-		S->Add(10.f, [](FCtx& X) { X.C.Space = true; X.bAim = true; X.Aim = FRotator(8.f, 60.f, 0.f); return X.Bird->GetMode() == EBirdMode::Air && X.Bird->GetActorLocation().Z > FBirdAir::SeaZ + 400.f; });
-		S->Add(3.f, [](FCtx& X) { X.C.Space = true; return false; });
+		S->Add(8.f, [](FBirdFlightSubsystemCtx& X) { X.C.Shift = true; X.bAim = true; X.Aim = FRotator(-15.f, 0.f, 0.f); return X.Bird->GetMode() == EBirdMode::Swimming; });
+		S->Add(4.f, [](FBirdFlightSubsystemCtx& X) { X.C.Move = FVector2D(0.f, 1.f); X.bAim = true; X.Aim = FRotator(-5.f, 60.f, 0.f); return false; });
+		S->Add(10.f, [](FBirdFlightSubsystemCtx& X) { X.C.Space = true; X.bAim = true; X.Aim = FRotator(8.f, 60.f, 0.f); return X.Bird->GetMode() == EBirdMode::Air && X.Bird->GetActorLocation().Z > FBirdAir::SeaZ + 400.f; });
+		S->Add(3.f, [](FBirdFlightSubsystemCtx& X) { X.C.Space = true; return false; });
 	}
 	else if (Kind == TEXT("drown"))
 	{
 		// a land bird into the sea: the hero is in the water there and swims; ashore he can call the bird back
-		S->Add(0.1f, [](FCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
-		S->Add(0.5f, [](FCtx&) { return false; });
-		S->Add(0.1f, [Species](FCtx& X)
+		S->Add(0.1f, [](FBirdFlightSubsystemCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
+		S->Add(0.5f, [](FBirdFlightSubsystemCtx&) { return false; });
+		S->Add(0.1f, [Species](FBirdFlightSubsystemCtx& X)
 		{
-			X.Sys->BecomeSpecies(X.PC, Species, FVector(40000.f, PortalFaceY + 3000.f, FBirdAir::SeaZ + 300.f), 0.f, FVector(900.f, 0, 0), false, nullptr, true);
+			X.Sys->BecomeSpecies(X.PC, Species, FVector(40000.f, BirdFlightSubsystemPortalFaceY + 3000.f, FBirdAir::SeaZ + 300.f), 0.f, FVector(900.f, 0, 0), false, nullptr, true);
 			X.PC->SetControlRotation(FRotator(-30.f, 0.f, 0.f));
 			return true;
 		});
-		S->Add(10.f, [](FCtx& X) { X.C.Left = X.C.Right = true; X.bAim = true; X.Aim = FRotator(-40.f, 0.f, 0.f); return X.Bird == nullptr; });
-		S->Add(4.f, [](FCtx& X)
+		S->Add(10.f, [](FBirdFlightSubsystemCtx& X) { X.C.Left = X.C.Right = true; X.bAim = true; X.Aim = FRotator(-40.f, 0.f, 0.f); return X.Bird == nullptr; });
+		S->Add(4.f, [](FBirdFlightSubsystemCtx& X)
 		{
 			if (FMath::Fmod(X.T, 1.f) < X.Dt && X.Sys->GetHero())
 			{
@@ -345,15 +345,15 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 	else if (Kind == TEXT("tire"))
 	{
 		// Space held level until the wings are spent: the bird must glide down
-		S->Add(0.1f, [](FCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
-		S->Add(0.5f, [](FCtx&) { return false; });
-		S->Add(0.1f, [Species](FCtx& X)
+		S->Add(0.1f, [](FBirdFlightSubsystemCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
+		S->Add(0.5f, [](FBirdFlightSubsystemCtx&) { return false; });
+		S->Add(0.1f, [Species](FBirdFlightSubsystemCtx& X)
 		{
-			X.Sys->BecomeSpecies(X.PC, Species, FVector(-20000.f, PortalFaceY + 60000.f, 3000.f), 90.f, FVector(0, 900.f, 0), false, nullptr, true);
+			X.Sys->BecomeSpecies(X.PC, Species, FVector(-20000.f, BirdFlightSubsystemPortalFaceY + 60000.f, 3000.f), 90.f, FVector(0, 900.f, 0), false, nullptr, true);
 			X.PC->SetControlRotation(FRotator(0.f, 90.f, 0.f));
 			return true;
 		});
-		S->Add(120.f, [](FCtx& X)
+		S->Add(120.f, [](FBirdFlightSubsystemCtx& X)
 		{
 			X.C.Space = true; X.bAim = true; X.Aim = FRotator(2.f, 90.f, 0.f);
 			if (FMath::Fmod(X.T, 5.f) < X.Dt) UE_LOG(LogTemp, Warning, TEXT("BIRD tire t=%.0f energy %.2f z=%.0f"), X.T, X.Bird ? X.Bird->GetEnergy() : -1.f, X.Bird ? X.Bird->GetActorLocation().Z : 0.f);
@@ -363,11 +363,11 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 	else if (Kind == TEXT("magnet"))
 	{
 		// over the upland's forest, then Q held: pulled onto the nearest twig or treetop; off again, Q onto the next
-		S->Add(0.1f, [](FCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
-		S->Add(0.5f, [](FCtx&) { return false; });
-		S->Add(0.1f, [Species](FCtx& X)
+		S->Add(0.1f, [](FBirdFlightSubsystemCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
+		S->Add(0.5f, [](FBirdFlightSubsystemCtx&) { return false; });
+		S->Add(0.1f, [Species](FBirdFlightSubsystemCtx& X)
 		{
-			const FVector At(-6000.f, PortalFaceY - 9000.f, 0.f);
+			const FVector At(-6000.f, BirdFlightSubsystemPortalFaceY - 9000.f, 0.f);
 			FBirdAir A; A.Init(X.Sys->GetWorld());
 			X.Sys->BecomeSpecies(X.PC, Species, At + FVector(0, 0, A.GroundZ(FVector2D(At)) + 2500.f), -100.f, FVector(-200.f, -1000.f, 0), false, nullptr, true);
 			X.PC->SetControlRotation(FRotator(-20.f, -100.f, 0.f));
@@ -375,21 +375,21 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 		});
 		for (int32 K = 0; K < 3; K++)
 		{
-			S->Add(15.f, [](FCtx& X)
+			S->Add(15.f, [](FBirdFlightSubsystemCtx& X)
 			{
 				X.C.Magnet = true;
 				if (FMath::Fmod(X.T, 1.f) < X.Dt) UE_LOG(LogTemp, Warning, TEXT("BIRD magnet t=%.0f %s at %s"), X.T, *X.Bird->DebugLine().Left(60), *X.Bird->GetActorLocation().ToCompactString());
 				return X.Bird->GetMode() == EBirdMode::Ground;
 			});
-			S->Add(2.f, [](FCtx& X) { if (FMath::Fmod(X.T, 1.f) < X.Dt) UE_LOG(LogTemp, Warning, TEXT("BIRD perched at %s"), *X.Bird->FeetLocation().ToCompactString()); return false; });
-			S->Add(1.5f, [](FCtx& X) { X.C.Space = true; X.bAim = true; X.Aim = FRotator(10.f, -100.f + 60.f * FMath::FRand(), 0.f); return false; });
+			S->Add(2.f, [](FBirdFlightSubsystemCtx& X) { if (FMath::Fmod(X.T, 1.f) < X.Dt) UE_LOG(LogTemp, Warning, TEXT("BIRD perched at %s"), *X.Bird->FeetLocation().ToCompactString()); return false; });
+			S->Add(1.5f, [](FBirdFlightSubsystemCtx& X) { X.C.Space = true; X.bAim = true; X.Aim = FRotator(10.f, -100.f + 60.f * FMath::FRand(), 0.f); return false; });
 		}
 	}
 	else if (Kind == TEXT("perch"))
 	{
 		// Q onto a branch of the upland's forest; the feet checked against the branch's surface (within 1 cm), then the
 		// feet seen from the eye and from beside; off again and onto another branch
-		auto Check = [](FCtx& X)
+		auto Check = [](FBirdFlightSubsystemCtx& X)
 		{
 			FVector Axis, Dir;
 			float R = 0.f;
@@ -414,15 +414,15 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 			UE_LOG(LogTemp, Warning, TEXT("BIRDPERCH branch r=%.2f cm at %s; feet %.2f;%s -> worst %.2f cm %s"), R, *Axis.ToCompactString(), Feet, *Line, Worst,
 				Worst <= 1.f ? TEXT("PASS") : TEXT("FAIL"));
 		};
-		auto Mark = [](FCtx& X, const TCHAR* Name, float Len)
+		auto Mark = [](FBirdFlightSubsystemCtx& X, const TCHAR* Name, float Len)
 		{
 			if (X.T + X.Dt >= Len) UE_LOG(LogTemp, Warning, TEXT("BIRD fpv %s frame %d"), Name, X.Sys->GetRecordFrame());
 		};
-		S->Add(0.1f, [](FCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
-		S->Add(0.5f, [](FCtx&) { return false; });
-		S->Add(0.1f, [Species](FCtx& X)
+		S->Add(0.1f, [](FBirdFlightSubsystemCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
+		S->Add(0.5f, [](FBirdFlightSubsystemCtx&) { return false; });
+		S->Add(0.1f, [Species](FBirdFlightSubsystemCtx& X)
 		{
-			const FVector At(-6000.f, PortalFaceY - 9000.f, 0.f);
+			const FVector At(-6000.f, BirdFlightSubsystemPortalFaceY - 9000.f, 0.f);
 			FBirdAir A; A.Init(X.Sys->GetWorld());
 			X.Sys->BecomeSpecies(X.PC, Species, At + FVector(0, 0, A.GroundZ(FVector2D(At)) + 2500.f), -100.f, FVector(-200.f, -1000.f, 0), false, nullptr, true);
 			X.PC->SetControlRotation(FRotator(-20.f, -100.f, 0.f));
@@ -430,46 +430,46 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 		});
 		for (int32 K = 0; K < 2; K++)
 		{
-			S->Add(20.f, [](FCtx& X)
+			S->Add(20.f, [](FBirdFlightSubsystemCtx& X)
 			{
 				X.C.Magnet = true;
 				if (FMath::Fmod(X.T, 1.f) < X.Dt) UE_LOG(LogTemp, Warning, TEXT("BIRD magnet t=%.0f %s at %s"), X.T, *X.Bird->DebugLine().Left(60), *X.Bird->GetActorLocation().ToCompactString());
 				return X.Bird->GetMode() == EBirdMode::Ground;
 			});
-			S->Add(1.5f, [Mark, K](FCtx& X) { Mark(X, K == 0 ? TEXT("perch1_landed") : TEXT("perch2_landed"), 1.5f); return false; });
-			S->Add(0.05f, [Check](FCtx& X) { Check(X); return true; });
-			S->Add(2.f, [Mark, K](FCtx& X)
+			S->Add(1.5f, [Mark, K](FBirdFlightSubsystemCtx& X) { Mark(X, K == 0 ? TEXT("perch1_landed") : TEXT("perch2_landed"), 1.5f); return false; });
+			S->Add(0.05f, [Check](FBirdFlightSubsystemCtx& X) { Check(X); return true; });
+			S->Add(2.f, [Mark, K](FBirdFlightSubsystemCtx& X)
 			{
 				X.Bird->SetFakeHead(FRotator(-75.f, 0.f, 0.f) * FMath::SmoothStep(0.f, 1.f, X.T), true);
 				Mark(X, K == 0 ? TEXT("perch1_fp_down") : TEXT("perch2_fp_down"), 2.f);
 				return false;
 			});
-			S->Add(2.f, [Mark, K](FCtx& X)
+			S->Add(2.f, [Mark, K](FBirdFlightSubsystemCtx& X)
 			{
 				X.Bird->SetFakeHead(FRotator::ZeroRotator, false);
 				CVar(TEXT("lyud.Bird.ChaseCam"), 1); CVar(TEXT("lyud.Bird.ChaseDist"), 0.22f); CVar(TEXT("lyud.Bird.ChasePitch"), 8); CVar(TEXT("lyud.Bird.ChaseYaw"), 90);
 				Mark(X, K == 0 ? TEXT("perch1_side") : TEXT("perch2_side"), 2.f);
 				return false;
 			});
-			S->Add(2.f, [Mark, K](FCtx& X)
+			S->Add(2.f, [Mark, K](FBirdFlightSubsystemCtx& X)
 			{
 				CVar(TEXT("lyud.Bird.ChaseYaw"), 30); CVar(TEXT("lyud.Bird.ChasePitch"), -12);
 				Mark(X, K == 0 ? TEXT("perch1_below") : TEXT("perch2_below"), 2.f);
 				return false;
 			});
-			S->Add(0.05f, [Check](FCtx& X)
+			S->Add(0.05f, [Check](FBirdFlightSubsystemCtx& X)
 			{
 				Check(X);
 				CVar(TEXT("lyud.Bird.ChaseCam"), 0); CVar(TEXT("lyud.Bird.ChaseDist"), 1); CVar(TEXT("lyud.Bird.ChasePitch"), 12); CVar(TEXT("lyud.Bird.ChaseYaw"), 0);
 				return true;
 			});
-			S->Add(1.5f, [](FCtx& X) { X.C.Space = true; X.bAim = true; X.Aim = FRotator(15.f, -100.f + 120.f * FMath::FRand(), 0.f); return false; });
+			S->Add(1.5f, [](FBirdFlightSubsystemCtx& X) { X.C.Space = true; X.bAim = true; X.Aim = FRotator(15.f, -100.f + 120.f * FMath::FRand(), 0.f); return false; });
 		}
 	}
 	else if (Kind == TEXT("call"))
 	{
 		// on the ground among birds of the kind (lyud.Birds.SpawnNear puts them there): call, three times
-		S->Add(0.1f, [Species](FCtx& X)
+		S->Add(0.1f, [Species](FBirdFlightSubsystemCtx& X)
 		{
 			const APawn* H = X.PC ? X.PC->GetPawn() : nullptr;
 			if (!H) return true;
@@ -483,16 +483,16 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 		});
 		for (int32 K = 0; K < 3; K++)
 		{
-			S->Add(8.f, [](FCtx& X) { X.C.Call = X.T < X.Dt * 1.5f; if (FMath::Fmod(X.T, 1.f) < X.Dt) UE_LOG(LogTemp, Warning, TEXT("BIRD call t=%.0f energy %.2f note %s"), X.T, X.Bird->GetEnergy(), *X.Bird->GetNote()); return false; });
+			S->Add(8.f, [](FBirdFlightSubsystemCtx& X) { X.C.Call = X.T < X.Dt * 1.5f; if (FMath::Fmod(X.T, 1.f) < X.Dt) UE_LOG(LogTemp, Warning, TEXT("BIRD call t=%.0f energy %.2f note %s"), X.T, X.Bird->GetEnergy(), *X.Bird->GetNote()); return false; });
 		}
 	}
 	else if (Kind == TEXT("fpv"))
 	{
 		// the first-person view held still: ahead, a wing, down at the breast, a beat; then standing on the ground.
 		// "BIRD fpv <view> frame <n>" marks the frame to look at
-		S->Add(0.1f, [](FCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
-		S->Add(0.5f, [](FCtx&) { return false; });
-		S->Add(0.1f, [Species](FCtx& X)
+		S->Add(0.1f, [](FBirdFlightSubsystemCtx& X) { X.Sys->PlaceHero(0.f, 30.f, 0.f); return true; });
+		S->Add(0.5f, [](FBirdFlightSubsystemCtx&) { return false; });
+		S->Add(0.1f, [Species](FBirdFlightSubsystemCtx& X)
 		{
 			const APawn* H = X.PC ? X.PC->GetPawn() : nullptr;
 			const FVector At = (H ? H->GetActorLocation() : FVector::ZeroVector) + FVector(400.f, 0.f, 500.f);
@@ -502,7 +502,7 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 			return true;
 		});
 		struct FView { const TCHAR* Name; FRotator Head; bool bBeat; };
-		auto Hold = [](FCtx& X, const FView& V, float Len)
+		auto Hold = [](FBirdFlightSubsystemCtx& X, const FView& V, float Len)
 		{
 			X.C.Space = V.bBeat;
 			const float A = FMath::SmoothStep(0.f, 1.f, FMath::Clamp(X.T / (Len * 0.5f), 0.f, 1.f));
@@ -519,17 +519,17 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 		for (const FView V : { FView{ TEXT("air_ahead"), FRotator::ZeroRotator, false }, FView{ TEXT("air_side"), FRotator(-15.f, -85.f, 0.f), false },
 		                        FView{ TEXT("air_down"), FRotator(-70.f, 0.f, 0.f), false }, FView{ TEXT("air_beat"), FRotator::ZeroRotator, true } })
 		{
-			S->Add(2.f, [V, Hold](FCtx& X) { return Hold(X, V, 2.f); });
+			S->Add(2.f, [V, Hold](FBirdFlightSubsystemCtx& X) { return Hold(X, V, 2.f); });
 		}
-		S->Add(0.1f, [Species](FCtx& X)
+		S->Add(0.1f, [Species](FBirdFlightSubsystemCtx& X)
 		{
 			CVar(TEXT("lyud.Bird.Freeze"), 0);
 			X.Bird->SetFakeHead(FRotator::ZeroRotator, false);
 			X.Sys->ReturnToHero(true);
 			return true;
 		});
-		S->Add(0.3f, [](FCtx&) { return false; });
-		S->Add(0.1f, [Species](FCtx& X)
+		S->Add(0.3f, [](FBirdFlightSubsystemCtx&) { return false; });
+		S->Add(0.1f, [Species](FBirdFlightSubsystemCtx& X)
 		{
 			const APawn* H = X.PC ? X.PC->GetPawn() : nullptr;
 			if (!H) return true;
@@ -541,23 +541,23 @@ TSharedPtr<UBirdFlightSubsystem::FScript> UBirdFlightSubsystem::FScript::Make(co
 			X.PC->SetControlRotation(FRotator(-5.f, 0.f, 0.f));
 			return true;
 		});
-		S->Add(0.5f, [](FCtx&) { return false; });
+		S->Add(0.5f, [](FBirdFlightSubsystemCtx&) { return false; });
 		for (const FView V : { FView{ TEXT("ground_ahead"), FRotator::ZeroRotator, false }, FView{ TEXT("ground_down"), FRotator(-65.f, 0.f, 0.f), false },
 		                        FView{ TEXT("ground_side"), FRotator(-10.f, 90.f, 0.f), false } })
 		{
-			S->Add(2.f, [V, Hold](FCtx& X) { return Hold(X, V, 2.f); });
+			S->Add(2.f, [V, Hold](FBirdFlightSubsystemCtx& X) { return Hold(X, V, 2.f); });
 		}
 	}
 	else if (Kind == TEXT("look"))
 	{
 		// perched on the hand: the wing, the breast and the feet up close, from the bird's eye
 		Start(*S, Species);
-		S->Add(1.f, [](FCtx& X) { X.C.Space = X.T < 0.05f; return false; });
-		S->Add(2.5f, [](FCtx& X) { X.C.Space = true; X.bAim = true; X.Aim = FRotator(8.f, 0.f, 0.f); return false; });
-		S->Add(3.f, [](FCtx& X) { X.C.Space = true; const float A = FMath::Sin(PI * FMath::Clamp(X.T / 3.f, 0.f, 1.f)); X.Bird->SetFakeHead(FRotator(-25.f * A, -95.f * A, 0.f), X.T < 2.95f); return false; });
-		S->Add(3.f, [](FCtx& X) { const float A = FMath::Sin(PI * FMath::Clamp(X.T / 3.f, 0.f, 1.f)); X.Bird->SetFakeHead(FRotator(-20.f * A, 100.f * A, 0.f), X.T < 2.95f); return false; });
-		S->Add(2.f, [](FCtx& X) { X.C.Left = X.C.Right = true; return false; });
-		S->Add(2.f, [](FCtx& X) { X.C.Shift = true; return false; });
+		S->Add(1.f, [](FBirdFlightSubsystemCtx& X) { X.C.Space = X.T < 0.05f; return false; });
+		S->Add(2.5f, [](FBirdFlightSubsystemCtx& X) { X.C.Space = true; X.bAim = true; X.Aim = FRotator(8.f, 0.f, 0.f); return false; });
+		S->Add(3.f, [](FBirdFlightSubsystemCtx& X) { X.C.Space = true; const float A = FMath::Sin(PI * FMath::Clamp(X.T / 3.f, 0.f, 1.f)); X.Bird->SetFakeHead(FRotator(-25.f * A, -95.f * A, 0.f), X.T < 2.95f); return false; });
+		S->Add(3.f, [](FBirdFlightSubsystemCtx& X) { const float A = FMath::Sin(PI * FMath::Clamp(X.T / 3.f, 0.f, 1.f)); X.Bird->SetFakeHead(FRotator(-20.f * A, 100.f * A, 0.f), X.T < 2.95f); return false; });
+		S->Add(2.f, [](FBirdFlightSubsystemCtx& X) { X.C.Left = X.C.Right = true; return false; });
+		S->Add(2.f, [](FBirdFlightSubsystemCtx& X) { X.C.Shift = true; return false; });
 	}
 	else
 	{
@@ -650,8 +650,8 @@ void UBirdFlightSubsystem::SetHeroHeadShown(bool bShown)
 	{
 		if (USkeletalMeshComponent* M = C->GetMesh(); M && M->GetSkeletalMeshAsset())
 		{
-			if (bShown) M->UnHideBoneByName(HeadBone);
-			else M->HideBoneByName(HeadBone, PBO_None);
+			if (bShown) M->UnHideBoneByName(BirdFlightSubsystemHeadBone);
+			else M->HideBoneByName(BirdFlightSubsystemHeadBone, PBO_None);
 		}
 	}
 }
@@ -796,7 +796,7 @@ void UBirdFlightSubsystem::PlaceHero(float MapX, float MapY, float YawDeg)
 	}
 	FBirdAir A;
 	A.Init(GetWorld());
-	const FVector2D XY(MapX * 100.0, PortalFaceY + MapY * 100.0);
+	const FVector2D XY(MapX * 100.0, BirdFlightSubsystemPortalFaceY + MapY * 100.0);
 	const float Z = A.GroundZ(XY);
 	const float Half = Cast<ACharacter>(H) ? Cast<ACharacter>(H)->GetDefaultHalfHeight() : 96.f;
 	H->SetActorLocation(FVector(XY, Z + Half + 2.f), false, nullptr, ETeleportType::TeleportPhysics);
