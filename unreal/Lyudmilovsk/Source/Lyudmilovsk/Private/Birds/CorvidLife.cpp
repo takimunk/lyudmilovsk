@@ -20,7 +20,6 @@
 #include "HeroReachComponent.h"
 #include "Transport/LyudTransport.h"
 #include "InputCoreTypes.h"
-#include "LyudGameMenu.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
