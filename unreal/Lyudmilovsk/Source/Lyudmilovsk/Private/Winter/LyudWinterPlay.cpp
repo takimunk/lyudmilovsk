@@ -449,7 +449,8 @@ void ULyudWinterPlay::SetPrompt(const FText& Text)
 		return;
 	}
 	const bool bWant = !Text.IsEmpty();
-	if (bWant == bPrompt && (!bWant || Text.EqualTo(PromptShown)))
+	// (the same words again when the slot fell empty: another prompt took the screen's one line and went)
+	if (bWant == bPrompt && (!bWant || (Text.EqualTo(PromptShown) && !UI->IsPromptFree())))
 	{
 		return;
 	}
@@ -462,8 +463,10 @@ void ULyudWinterPlay::SetPromptKey(const TCHAR* Key, int32 Arg)
 {
 	// a held prompt is asked for every frame: its words are looked up (and formatted) only when the key or its number changes
 	// ...or when the language was switched (kept here, not in the header)
+	// ...or when the slot fell empty (another prompt took the screen's one line and went)
 	static FString PromptLanguage;
-	if (bPrompt && PromptKey == Key && PromptArg == Arg && LyudText::Language() == PromptLanguage)
+	const ULyudInventoryUI* SlotUI = ULyudInventoryUI::Get(this);
+	if (bPrompt && PromptKey == Key && PromptArg == Arg && LyudText::Language() == PromptLanguage && !(SlotUI && SlotUI->IsPromptFree()))
 	{
 		return;
 	}

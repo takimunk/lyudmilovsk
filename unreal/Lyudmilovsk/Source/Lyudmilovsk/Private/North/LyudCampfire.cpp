@@ -305,9 +305,10 @@ void ALyudCampfire::UpdatePrompt()
 	{
 		bShow = false;
 	}
-	if (bShow && bPrompt && (bPromptLit != bLit || PromptLanguage != LyudText::Language()))
+	if (bShow && bPrompt && (bPromptLit != bLit || PromptLanguage != LyudText::Language() || (UI && UI->IsPromptFree())))
 	{
 		// the words follow the fire (lit / out) and the language while the prompt stays up
+		// (and come back when the slot fell empty: another prompt took the screen's one line and went)
 		bPromptLit = bLit;
 		PromptLanguage = LyudText::Language();
 		if (ULyudInventoryUI* Ui = ULyudInventoryUI::Get(this))
