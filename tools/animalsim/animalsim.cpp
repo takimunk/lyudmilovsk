@@ -3,6 +3,7 @@
 //   tools/animalsim/run.sh test
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Animals/AnimalSim.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -11,6 +12,7 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <vector>
 
 using namespace LyudAnimals;
 
@@ -2324,6 +2326,105 @@ static int Trace(int Argc, char** Argv)
 	return 0;
 }
 
+/**
+ * bench [hour seconds hz]: the cost of FWorld::Step as the game calls it (UAnimalLifeSubsystem::Tick: once a frame with
+ * the frame's time). The world is loaded and populated as UAnimalLifeSubsystem::Start does; the hero walks a slow circle
+ * where the most animals are within the near tier (they think every 0.15 s and move every frame). The engine's
+ * callbacks (Sight, Probe: traces), the birds and the townsfolk's pets are not here, so this is the sim's own cost.
+ * Prints ms per step and a checksum of the final state: an optimisation that changes anything changes the checksum.
+ */
+static int Bench(int Argc, char** Argv)
+{
+	const float Start = Argc > 2 ? (float)std::atof(Argv[2]) : 12.f;
+	const float Seconds = Argc > 3 ? (float)std::atof(Argv[3]) : 60.f;
+	const float Hz = Argc > 4 ? (float)std::atof(Argv[4]) : 60.f;
+	const float Dt = 1.f / Hz;
+	FWorld W;
+	if (!W.Load(DataDir))
+	{
+		std::printf("load failed: %s\n", W.LastError.c_str());
+		return 1;
+	}
+	W.Hour = Start;
+	W.Populate();
+	V3 Centre;
+	int Most = -1;
+	for (const FAnimal& A : W.Animals)
+	{
+		int Near = 0;
+		for (const FAnimal& B : W.Animals)
+		{
+			Near += (B.Pos - A.Pos).Len() < W.Opt.NearDist ? 1 : 0;
+		}
+		if (Near > Most)
+		{
+			Most = Near;
+			Centre = A.Pos;
+		}
+	}
+	std::printf("animalsim bench: %zu animals in %zu packs, %zu places; hero circles (%.0f, %.0f, %.0f) with %d animals within %.0f m; hour %.1f, %.0f s at %.0f Hz\n",
+		W.Animals.size(), W.Packs.size(), W.Places.size(), Centre.X, Centre.Y, Centre.Z, Most, W.Opt.NearDist, Start, Seconds, Hz);
+	const int Steps = (int)(Seconds * Hz);
+	const int Warm = (int)(5.f * Hz);          // the first seconds (everybody's first thought) are not timed
+	std::vector<double> Ms;
+	Ms.reserve((size_t)Steps);
+	float Hour = Start;
+	for (int I = -Warm; I < Steps; I++)
+	{
+		const float T = (float)(I + Warm) * Dt;
+		Hour += Dt / 3600.f;
+		SetClock(W, Hour);
+		// the hero at a walk (1.4 m/s) round a circle of 12 m
+		const float Ang = T * 1.4f / 12.f;
+		const V3 Feet = Centre + V3(12.f * std::cos(Ang), 12.f * std::sin(Ang), 0.f);
+		W.Player.bPresent = true;
+		W.Player.Feet = Feet;
+		W.Player.Eye = Feet + V3(0.f, 0.f, 1.6f);
+		W.Player.Vel = V3(-1.4f * std::sin(Ang), 1.4f * std::cos(Ang), 0.f);
+		W.Player.Facing = V3(-std::sin(Ang), std::cos(Ang), 0.f);
+		W.Player.Palm = Feet + W.Player.Facing * 0.45f + V3(0.f, 0.f, 0.8f);
+		W.Camera = W.Player.Eye;
+		const auto T0 = std::chrono::steady_clock::now();
+		W.Step(Dt);
+		const double StepMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - T0).count();
+		W.Events.clear();
+		if (I >= 0)
+		{
+			Ms.push_back(StepMs);
+		}
+	}
+	// FNV-1a over every animal's state
+	uint64_t Sum = 1469598103934665603ull;
+	auto Mix = [&Sum](const void* P, size_t N)
+	{
+		const unsigned char* C = (const unsigned char*)P;
+		for (size_t K = 0; K < N; K++)
+		{
+			Sum = (Sum ^ C[K]) * 1099511628211ull;
+		}
+	};
+	for (const FAnimal& A : W.Animals)
+	{
+		const float F[] = { A.Pos.X, A.Pos.Y, A.Pos.Z, A.Vel.X, A.Vel.Y, A.Vel.Z, A.Yaw, A.Speed, A.ActTime, A.ActLen, A.GoalPos.X, A.GoalPos.Y, A.GoalPos.Z, A.Up,
+			A.Hunger, A.Tired, A.Playful, A.Lonely, A.Curious, A.Fear, A.Alert, A.Excite };
+		const int N[] = { (int)A.Act, (int)A.Goal, A.GoalPlace, A.Target, A.TargetBird, A.Refuge, A.Meals };
+		Mix(F, sizeof F);
+		Mix(N, sizeof N);
+	}
+	std::vector<double> Sorted = Ms;
+	std::sort(Sorted.begin(), Sorted.end());
+	double Total = 0.0;
+	for (double M : Ms)
+	{
+		Total += M;
+	}
+	const size_t Count = Ms.size();
+	std::printf("animalsim bench: %zu steps: mean %.4f ms, p50 %.4f, p95 %.4f, p99 %.4f, max %.4f ms per step\n", Count, Total / (double)Count,
+		Sorted[Count / 2], Sorted[Count * 95 / 100], Sorted[Count * 99 / 100], Sorted.back());
+	std::printf("animalsim bench: checksum %016llx\n", (unsigned long long)Sum);
+	return 0;
+}
+
 int main(int Argc, char** Argv)
 {
 	std::setvbuf(stdout, nullptr, _IOLBF, 0);
@@ -2335,6 +2436,10 @@ int main(int Argc, char** Argv)
 	if (!std::strcmp(Mode, "day"))
 	{
 		return Day(Argc, Argv);
+	}
+	if (!std::strcmp(Mode, "bench"))
+	{
+		return Bench(Argc, Argv);
 	}
 	const char* Only = std::getenv("ANIM_ONLY");
 	if (!Only || !std::strcmp(Only, "life"))
