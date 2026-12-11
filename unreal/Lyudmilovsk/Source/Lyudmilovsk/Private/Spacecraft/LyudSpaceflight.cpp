@@ -306,7 +306,7 @@ struct ULyudSpaceflightSubsystem::FImpl
 
 	// ---- sounds
 	float LoopVol[LoopCount] = {};
-	float LoopSet[LoopCount] = {};
+	float LoopSet[LoopCount] = {};          // the level last sent, sliders included
 	float LoopPitchSet[LoopCount] = {};
 	TArray<FLater> Later;
 	float GyroSpin = 0.f;
@@ -2637,7 +2637,7 @@ void ULyudSpaceflightSubsystem::FImpl::TickSounds(ULyudSpaceflightSubsystem& O, 
 		{
 			A = SS->AttachLoop(FName(Def.Pool), O.Cabin->GetRootComponent(), LoopVol[i]);
 			O.Loops[i] = A;
-			LoopSet[i] = LoopVol[i];
+			LoopSet[i] = LoopVol[i] * Bus;
 			LoopPitchSet[i] = A ? 1.f : -1.f;
 			if (A)
 			{
@@ -2648,10 +2648,12 @@ void ULyudSpaceflightSubsystem::FImpl::TickSounds(ULyudSpaceflightSubsystem& O, 
 		{
 			continue;
 		}
-		if (FMath::Abs(LoopVol[i] - LoopSet[i]) > 0.004f)
+		// the level heard is what is compared: a steady loop follows the volume sliders too
+		const float LoopHeard = LoopVol[i] * Bus;
+		if (FMath::Abs(LoopHeard - LoopSet[i]) > 0.004f)
 		{
-			LoopSet[i] = LoopVol[i];
-			A->SetVolumeMultiplier(LoopVol[i] * Bus);
+			LoopSet[i] = LoopHeard;
+			A->SetVolumeMultiplier(LoopHeard);
 		}
 		if (FMath::Abs(Pitch[i] - LoopPitchSet[i]) > 0.004f)
 		{
