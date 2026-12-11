@@ -15,14 +15,6 @@
  "fish_splash": "swim_stroke",
  "fish_flap": "sail_alu_slap",
  "fish_bag": "food_wrap",
- "firework_launch": "sail_start_clap",
- "firework_boom": "sail_gybe_slam",
- "firecrackers": "sail_start_clap",
- "cheer": "sail_crowd_cheer",
- "bonfire_loop": "north_campfire",
- "drums_loop": "sail_fanfare",
- "bells": "sail_bell_double",
- "crowd_loop": "rest_room",
  "MU_festival": "rest_music",
  "north_river": "sail_hull_chuckle"
 }
