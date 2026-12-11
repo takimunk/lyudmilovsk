@@ -22,6 +22,7 @@ from citykit import prism, band, band_down, ring, DOOR_W, DOOR_H, geom
 from geom import Mesh, Facade, wall_with_holes, reveal
 import furn_int3 as fu
 import interior_kit
+import dress_kit as dk
 from furn_int3 import Fr, lbox, cyl, blob
 from interior_kit import _ring_rect
 
@@ -178,6 +179,7 @@ def base(B):
               BASE_H - 0.4, BASE_H, top=True, bottom=True)
     keeper_room(B)
     keeper_extras(B)
+    keeper_dress(B)
     B.spot("door_bench", "bench", (CX + 2.2, CY - R_WALL - 1.8, 0.0), 180)
 
 
@@ -620,6 +622,31 @@ def _lights_lectern(B, x, y, z, yaw):
     return p.done(footprint=(-0.35, 0.35, -0.25, 0.25), top=1.2)
 
 
+def keeper_dress(B):
+    """The season in the keeper's room (docs/city_dress.md): his coats on the hat stand by the months, felt boots under
+    the bench and mittens on it in winter, wellingtons under the bench and the floor trodden wet inside the door on
+    rain days, a fan on the radio table in the July heat."""
+    z0 = 0.03
+    hx, hy = _wallpt(1, -0.5, 0.4)
+    for nm, months, n in (("winter", (11, 12, 1, 2, 3), 2), ("autumn", (4, 5, 9, 10), 1)):
+        with B.dress("keeper_stand_" + nm, months=months):
+            dk.coats_on_stand(B, hx, hy, z0, 0.0, season=nm, n=n, seed=3)
+    a3 = -90.0 + 22.5 * 3
+    bx, by = _pol(A_IN - 0.75, a3)
+    tx, ty = -math.sin(math.radians(a3)), math.cos(math.radians(a3))     # along the bench
+    with B.dress("keeper_winter", months=(12, 1, 2)):
+        dk.boots(B, bx - 0.3 * tx, by - 0.3 * ty, z0, _yin(a3), kind="felt", seed=4)
+        dk.mitten_pair(B, bx + 0.35 * tx, by + 0.35 * ty, z0 + 0.45, _yin(a3), seed=4)
+    with B.dress("keeper_rain", weather=("rain", "wet")):
+        dk.boots(B, bx + 0.25 * tx, by + 0.25 * ty, z0, _yin(a3), kind="rubber", seed=5)
+        dk.floor_wet(B, 0.0, 1.704 + 0.75, z0, 0.0, w=0.9, d=0.9, seed=5)
+    pr = -90.0 + 22.5 * 7
+    rx, ry = _pol(A_IN - 0.27, pr)
+    with B.dress("keeper_fan", months=(7, 8), weather=("warm",)):
+        dk.desk_fan(B, rx - 0.28 * math.cos(math.radians(pr + 90)), ry - 0.28 * math.sin(math.radians(pr + 90)),
+                    z0 + 0.75, _yin(pr))
+
+
 def keeper_extras(B):
     """More life in the keeper's room: stove and kettle, cat, oilskins, barometer, tide board, flag locker, ship in a
     bottle, the lantern's clockwork, a storm picture; their things (acts in tools/city/content/x_p_pier.json)."""
@@ -937,7 +964,7 @@ def gallery_extras2(B, r_out):
     mx, my = _pol(r_out - 0.45, ma)
     _morse_post(B, mx, my, z, _yin(ma))
     B.thing("gallery_morse", "machine", (mx, my, z + 1.1), _yin(ma), what="morse")
-    B.spot("morse_stand", "stand", _pol(r_out - 1.1, ma), _yout(ma))
+    B.spot("morse_stand", "stand", _pol(r_out - 1.1, ma) + (z,), _yout(ma))
     ga = 140.0
     gx, gy = _pol(r_out - 0.42, ga)
     _tide_staff(B, gx, gy, z, _yin(ga))
@@ -946,7 +973,7 @@ def gallery_extras2(B, r_out):
     bx, by = _pol(r_out - 0.5, ba)
     _bottle_box(B, bx, by, z, _yin(ba))
     B.thing("gallery_bottlepost", "machine", (bx, by, z + 0.6), _yin(ba), what="bottle_post")
-    B.spot("bottle_stand", "stand", _pol(r_out - 1.2, ba), _yout(ba))
+    B.spot("bottle_stand", "stand", _pol(r_out - 1.2, ba) + (z,), _yout(ba))
     pa = 232.0
     px, py = _pol(r_out - 0.5, pa)
     _plaque_stand(B, px, py, z, _yin(pa))
@@ -976,7 +1003,7 @@ def gallery_extras(B, r_out):
     _fog_bell(B, bx, by, z, _yin(bell) + 180.0)
     B.thing("gallery_bell", "machine", (bx - 0.2 * math.cos(math.radians(bell)), by - 0.2 * math.sin(math.radians(bell)), z + 1.2),
             _yout(bell), what="fog_bell")
-    B.spot("bell_stand", "stand", _pol(r_out - 1.35, bell), _yout(bell))
+    B.spot("bell_stand", "stand", _pol(r_out - 1.35, bell) + (z,), _yout(bell))   # on the gallery floor (was 2-D)
     sa = 8.0
     sx, sy = _pol(r_out - 0.5, sa)
     _signal_lamp(B, sx, sy, z, _yout(sa))
@@ -991,7 +1018,7 @@ def gallery_extras(B, r_out):
     lx, ly = _pol(r_out - 0.55, la)
     _lights_lectern(B, lx, ly, z, _yin(la) + 180.0)
     B.thing("gallery_ships", "board", (lx, ly, z + 1.12), _yout(la), topic="ships")
-    B.spot("ships_watch", "view", _pol(r_out - 1.2, la), _yout(la))
+    B.spot("ships_watch", "view", _pol(r_out - 1.2, la) + (z,), _yout(la))
     gx, gy = _pol(r_out - 0.2, 190.0)
     B.lamp((gx, gy, z + 2.3), lumens=600, colour="#FFE2B8", kind="lobby", radius=8.0)
     lbox(B.detail, "CT_Steel", Fr(gx, gy), -0.03, 0.03, -0.03, 0.03, z, z + 2.15, faces="xXyY")

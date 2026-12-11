@@ -889,7 +889,7 @@ def audit(B, door_clear=(1.2, 1.4)):
                 if e["pos"][2] - 0.3 < it["z0"] < e["pos"][2] + 2.0 and kit._overlap(foot, zone, 0.0):
                     out.append("%s blocks entrance %s" % (tag, e["id"]))
             for sp in ([] if it["name"] in SEATS or it["dress"] in closed else B.spots):
-                if abs(sp["pos"][2] - it["z0"]) < 0.2:
+                if abs((sp["pos"][2] if len(sp["pos"]) > 2 else 0.0) - it["z0"]) < 0.2:
                     q = sp["pos"][:2]
                     if kit._inside(q, foot) or min(_seg_d(q, foot[k], foot[(k + 1) % 4]) for k in range(4)) < 0.2:
                         out.append("%s on spot %s" % (tag, sp["id"]))
