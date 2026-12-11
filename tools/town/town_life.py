@@ -13,8 +13,12 @@ Writes
   unreal/Lyudmilovsk/Content/Localization/town/strings_<lang>.json   npc.<key>.name|role (LyudText merges them)
 
     python3 tools/town/town_life.py [--seed N] [--wall-occupancy 0.55] [--house-occupancy 0.8] [--summary]
+    python3 tools/town/town_life.py --addons     only the post-steps over the committed town (what the suites check)
 
-Everything is seeded: the same plan and seed give the same town (names, homes, jobs, days).
+Everything is seeded: the same plan and seed give the same town (names, homes, jobs, days). The committed town was made
+once and has been kept by its post-steps since: a full run on today's plan gives another town (another shuffle of homes,
+jobs and friends), so it is not rerun and its output is not committed (docs/lighthouse.md, docs/yard_games.md); rerun
+the post-step you changed, or --addons for all of them.
 """
 import argparse
 import json
@@ -989,6 +993,24 @@ def write(path, data):
         f.write("\n")
 
 
+def run_addons():
+    """The post-steps over the town that is there (each idempotent: on the committed town they change nothing). This is
+    what is rerun after a change (--addons); the seeded town above them is made once and not again."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    # the market's stalls and the queues at the counters (docs/counters.md): a post-pass on town_places.json
+    subprocess.check_call([sys.executable, os.path.join(here, "counters.py")])
+    # what is added to the town after it is made: the sanatorium's guests, the new things to do, the night jobs, the pets,
+    # the Aton coast's people, the Mayak lighthouse's keeper, the commune canteens' cooks (all idempotent; each keeps the later
+    # ones' rows after its own)
+    for extra_script in ("sanatorium_guests.py", "town_activities.py", "town_night.py", "town_pets.py", "south_people.py", "lighthouse_keeper.py", "shift_cover.py",
+                         "street_life.py", "town_days.py", "town_dances.py", "town_promenade.py", "commune_canteens.py"):
+        subprocess.run([sys.executable, os.path.join(here, extra_script)], check=True)
+    # the library's book club (docs/books.md "The book club"): its members, its seats round the lounge's table
+    subprocess.run([sys.executable, os.path.join(here, "..", "reading", "build_reading.py")], check=True)
+    # the sailing school's members, its places and its activities (docs/yacht_school.md "People (part F)"; after sailing.py)
+    subprocess.run([sys.executable, os.path.join(here, "..", "sailing", "sailing_people.py")], check=True)
+
+
 def main():
     global REFS_FIRST
     ap = argparse.ArgumentParser()
@@ -1000,9 +1022,13 @@ def main():
     ap.add_argument("--ref", action="append", default=[], help="a branch to read inputs from that aren't in the working tree yet")
     ap.add_argument("--refs-first", action="store_true", help="the --ref branches win over the working tree (their inputs are newer)")
     ap.add_argument("--refit-days", action="store_true", help="only fit the wake and bed hours of the townsfolk already made (fit_day)")
+    ap.add_argument("--addons", action="store_true", help="only the post-steps over the town already made (run_addons): the seeded town is not made again")
     args = ap.parse_args()
     if args.refit_days:
         refit_days()
+        return
+    if args.addons:
+        run_addons()
         return
     GIT_REFS.extend(args.ref)
     REFS_FIRST = args.refs_first
@@ -1051,18 +1077,7 @@ def main():
         write(os.path.join(OUT_STRINGS, "strings_%s.json" % lang), table)
 
     write_counters(people, workplaces)
-    # the market's stalls and the queues at the counters (docs/counters.md): a post-pass on town_places.json
-    subprocess.check_call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "counters.py")])
-    # what is added to the town after it is made: the sanatorium's guests, the new things to do, the night jobs, the pets,
-    # the Aton coast's people, the Mayak lighthouse's keeper, the commune canteens' cooks (all idempotent; each keeps the later
-    # ones' rows after its own)
-    for extra_script in ("sanatorium_guests.py", "town_activities.py", "town_night.py", "town_pets.py", "south_people.py", "lighthouse_keeper.py", "shift_cover.py",
-                         "street_life.py", "town_days.py", "town_dances.py", "town_promenade.py", "commune_canteens.py"):
-        subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), extra_script)], check=True)
-    # the library's book club (docs/books.md "The book club"): its members, its seats round the lounge's table
-    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "reading", "build_reading.py")], check=True)
-    # the sailing school's members, its places and its activities (docs/yacht_school.md "People (part F)"; after sailing.py)
-    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sailing", "sailing_people.py")], check=True)
+    run_addons()
 
     jobs = sum(1 for p in people if any(d.get("place") for d in p["duties"]) and p["occupation"] != "pupil")
     open_posts = sum(sum(c for _, c, _, _ in w["staff"]) for w in workplaces)
