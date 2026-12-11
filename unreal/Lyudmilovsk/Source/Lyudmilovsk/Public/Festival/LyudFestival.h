@@ -354,6 +354,9 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Effigy;
 	UPROPERTY(Transient) TObjectPtr<UPointLightComponent> Light;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> FlameMat;
+	/** The fire's crackle and the volume (the player's sliders) it plays at. */
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> CrackleLoop;
+	float CrackleLevel = 1.f;
 	double StartsAt = 0.0, EndsAt = 0.0;
 	float Clock = 0.f;
 };
