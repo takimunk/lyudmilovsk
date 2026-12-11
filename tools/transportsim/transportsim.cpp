@@ -149,6 +149,7 @@ static int Test()
 	auto Rnd = [&Seed]() { Seed = Seed * 1103515245u + 12345u; return (Seed >> 16) & 0x7fff; };
 	std::vector<int> Trips;
 	double MinGap = 1e9;
+	int SeatClash = 0;
 	for (int I = 0; I < 4800 * 2; I++)
 	{
 		if (I % 60 == 0 && Trips.size() < 40)
@@ -160,6 +161,11 @@ static int Test()
 			}
 		}
 		N.Step(0.25f);
+		// nobody sits on a neighbour's lap: the riders of one cabin have a seat each
+		for (const FCabin& Cc : N.Cabins)
+			for (size_t A = 0; A < Cc.Riders.size(); A++)
+				for (size_t B = A + 1; B < Cc.Riders.size(); B++)
+					SeatClash += N.Riders[Cc.Riders[A]].Seat == N.Riders[Cc.Riders[B]].Seat ? 1 : 0;
 		for (int A = 0; A < (int)N.Cabins.size(); A++)
 			for (int B = 0; B < (int)N.Cabins.size(); B++)
 			{
@@ -180,6 +186,7 @@ static int Test()
 	std::printf("crowd: %d of %zu trips done (%d unplannable), closest cabins %.1f m\n%s", Done, Trips.size(), Fail, MinGap, N.Report().c_str());
 	CHECK(Done + Fail == (int)Trips.size(), "trips left unfinished");
 	CHECK(MinGap > 8.0, "cabins came within %.1f m", MinGap);
+	CHECK(SeatClash == 0, "two riders of a cabin on one seat (%d rider-steps)", SeatClash);
 	(void)Wait; (void)Polar; (void)Zenit; (void)Mayak;
 
 	// 6. the rope sags under a cabin crossing a span and sways in the wind; the cabin swings when it speeds up

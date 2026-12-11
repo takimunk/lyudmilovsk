@@ -286,10 +286,54 @@ bool ULyudTransportSubsystem::Start(UWorld& World)
 		A->Setup(Cableway, I, C.Number, LyudText::Get(LyudStr::Str(C.Name)), TransportLineColor(Net->Lines[C.Line]));
 		Cabins.Add(A);
 	}
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&World))
+	{
+		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save) { SaveRiderAshore(Save); });
+	}
 	StartLife();
 	Tick(0.f);
 	UE_LOG(LogTemp, Display, TEXT("Transport: %d stations, %d lines, %d cabins\n%s"), SimNum(Net->Stations), SimNum(Net->Lines), SimNum(Net->Cabins), *Report());
 	return true;
+}
+
+void ULyudTransportSubsystem::SaveRiderAshore(ULyudSaveGame* Save)
+{
+	// The cabins are not saved (a loaded game starts them at their stands), so a hero saved aboard was put back in the
+	// air where the cabin had been and fell off the rope. He is saved on the platform his cabin stands at or goes to next.
+	const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	const AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
+	if (!Save || !Hero || !Net || !Cableway || RidingCabin < 0 || RidingCabin >= SimNum(Net->Cabins))
+	{
+		return;
+	}
+	const LT::FCabin& C = Net->Cabins[RidingCabin];
+	if (!SimValid(Net->Lines, C.Line))
+	{
+		return;
+	}
+	const LT::FLine& L = Net->Lines[C.Line];
+	int32 Station = SimValid(L.Stops, C.AtStop) ? L.Stops[C.AtStop].Station : Net->NextStation(RidingCabin);
+	if (Station < 0)
+	{
+		// going nowhere in particular: the next stop along the rope
+		float Best = 1e30f;
+		for (const LT::FStop& Sp : L.Stops)
+		{
+			const float D = L.Ahead(C.S, Sp.S);
+			if (D < Best)
+			{
+				Best = D;
+				Station = Sp.Station;
+			}
+		}
+	}
+	if (!Cableway->Built.IsValidIndex(Station) || Cableway->Built[Station].DeckLines.Find(C.Line) == INDEX_NONE)
+	{
+		return;
+	}
+	const FTransform Spot = Cableway->WaitSpot(Station, C.Line, 0);
+	Save->PlayerTransform = FTransform(Spot.GetRotation(), Spot.GetLocation() + FVector(0.f, 0.f, 100.f));
+	Save->ControlRotation = Spot.Rotator();
 }
 
 void ULyudTransportSubsystem::Deinitialize()

@@ -11,6 +11,7 @@ class ALyudCableway;
 class ALyudCabin;
 class ACharacter;
 class SLyudTransitScreen;
+class ULyudSaveGame;
 
 /** A station as the maps and boards show it. */
 USTRUCT(BlueprintType)
@@ -230,6 +231,8 @@ private:
 	float PromptRefresh = 0.f;
 
 	bool Start(UWorld& World);
+	/** A game saved aboard a cabin keeps the hero on the platform it stands at or goes to (the cabins are not saved). */
+	void SaveRiderAshore(ULyudSaveGame* Save);
 	void UpdatePlayer(float DeltaTime);
 	void HandleEvents();
 	void Announce(int32 Cabin, FName What, int32 Station);

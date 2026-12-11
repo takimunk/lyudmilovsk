@@ -794,6 +794,7 @@ namespace LyudTransport
 		}
 	}
 
+
 	int FNetwork::PlayerBoard(int CI, int ToStation)
 	{
 		if (CI < 0 || CI >= (int)Cabins.size())
@@ -1257,10 +1258,8 @@ namespace LyudTransport
 						{
 							Leave(C, CI);
 						}
-						else
-						{
-							C.bToDepot = false;
-						}
+						// (the rope not clear yet: it waits shut. Giving the way home up here opened the doors a step and
+						// shut them the next, over and over, for as long as another cabin passed the station)
 					}
 					break;
 				}
