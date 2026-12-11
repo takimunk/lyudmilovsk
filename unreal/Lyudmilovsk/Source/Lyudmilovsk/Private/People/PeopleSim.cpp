@@ -59,7 +59,7 @@ namespace LyudPeople
 			}
 		}
 
-		float YawTo(const V3& From, const V3& To)
+		float PeopleSimYawTo(const V3& From, const V3& To)
 		{
 			return std::atan2(To.Y - From.Y, To.X - From.X) * 57.29578f;
 		}
@@ -1945,11 +1945,11 @@ namespace LyudPeople
 			Flags(A.SlotK, A.SlotKOn);
 			Flags(A.PlaceK, A.PlaceKOn);
 			A.PlaceIdx.clear();
-			for (int Pi = 0; Pi < (int)Places.size(); Pi++)
+			for (int PiIdx = 0; PiIdx < (int)Places.size(); PiIdx++)
 			{
-				if (Has(A.Places, Places[Pi].Kind))
+				if (Has(A.Places, Places[PiIdx].Kind))
 				{
-					A.PlaceIdx.push_back(Pi);
+					A.PlaceIdx.push_back(PiIdx);
 				}
 			}
 			// the one far island (4 or beyond: the motor ship) all of its places are on, -1 otherwise (Score)
@@ -1957,9 +1957,9 @@ namespace LyudPeople
 			if (!A.bHome && !A.PlaceIdx.empty() && Places[(size_t)A.PlaceIdx[0]].Island >= 4)
 			{
 				A.FarIsland = Places[(size_t)A.PlaceIdx[0]].Island;
-				for (const int Pi : A.PlaceIdx)
+				for (const int PiIdx : A.PlaceIdx)
 				{
-					A.FarIsland = Places[(size_t)Pi].Island == A.FarIsland ? A.FarIsland : -1;
+					A.FarIsland = Places[(size_t)PiIdx].Island == A.FarIsland ? A.FarIsland : -1;
 				}
 			}
 		}
@@ -2766,16 +2766,16 @@ namespace LyudPeople
 		}
 		else
 		{
-			for (int Pi = 0; Pi < (int)Places.size(); Pi++)
+			for (int PiIdx = 0; PiIdx < (int)Places.size(); PiIdx++)
 			{
 				bool bKind = false;
 				for (const std::string& K : A.Places)
 				{
-					bKind |= K == "home" ? Pi == P.Home : K == Places[Pi].Kind;
+					bKind |= K == "home" ? PiIdx == P.Home : K == Places[PiIdx].Kind;
 				}
 				if (bKind)
 				{
-					Cand.push_back(Pi);
+					Cand.push_back(PiIdx);
 				}
 			}
 		}
@@ -2845,20 +2845,20 @@ namespace LyudPeople
 		const bool bElsewhere = bDays && ((uint32_t)(P.Id * 2654435761u) ^ (uint32_t)(TodayDay * 97u + 13u) * 2246822519u) % 5u == 0u;
 		// (the half hour the variety below changes with: the same for every slot, worked out once)
 		const uint32_t HalfHour = (uint32_t)(Time / 1800.0);
-		for (const int Pi : Cand)
+		for (const int PiIdx : Cand)
 		{
-			const FPlace& Pl = Places[Pi];
+			const FPlace& Pl = Places[PiIdx];
 			// what depends on the place alone (the weather's pull, how fond they are of it) is the same for each of its slots:
 			// worked out once here, not per slot (this loop runs for thousands of slots a step through Interrupt's rescoring)
-			const bool bPull = Pl.Pull >= 0 && Pi != P.Home && !A.bGather && !A.bStaff;
+			const bool bPull = Pl.Pull >= 0 && PiIdx != P.Home && !A.bGather && !A.bStaff;
 			// (the product stays in the slot's own expression below, as it was: a compiler that fuses a multiply into the
 			// subtraction (arm64) then rounds exactly as before)
-			const float Pull = bPull ? WeatherPull(Pi) : 0.f;
+			const float Pull = bPull ? WeatherPull(PiIdx) : 0.f;
 			float Fondness = 0.f;
 			bool bFond = false;
-			if (Opt.OwnSpots > 0.f && Pi != P.Home && !A.bGather && !A.bStaff && Pl.Kind != "club" && !bElsewhere)
+			if (Opt.OwnSpots > 0.f && PiIdx != P.Home && !A.bGather && !A.bStaff && Pl.Kind != "club" && !bElsewhere)
 			{
-				uint32_t Own = ((uint32_t)Pi * 2246822519u) ^ ((uint32_t)P.Id * 3266489917u) ^ 0x9e3779b9u;
+				uint32_t Own = ((uint32_t)PiIdx * 2246822519u) ^ ((uint32_t)P.Id * 3266489917u) ^ 0x9e3779b9u;
 				Own |= 1u;
 				const float Fond = Rand(Own);
 				if (Fond > 0.88f)
@@ -2871,7 +2871,7 @@ namespace LyudPeople
 			float Company = 0.f;
 			const FSlot* FriendAt = nullptr;
 			// (out of doors, and at a cafe's or a restaurant's tables)
-			if (bCompany && !P.FriendIds.empty() && Pi != P.Home && (!Pl.bIndoor || Pl.Kind == "cafe" || Pl.Kind == "restaurant"))
+			if (bCompany && !P.FriendIds.empty() && PiIdx != P.Home && (!Pl.bIndoor || Pl.Kind == "cafe" || Pl.Kind == "restaurant"))
 			{
 				for (const int S : Pl.Slots)
 				{
@@ -2898,7 +2898,7 @@ namespace LyudPeople
 					// and of that place's seats, one by the friend (up to 15 m of walking's worth)
 					Score += std::min(15.f, (Sl.Approach - FriendAt->Approach).Len2D());
 				}
-				if (bOuting && Pi == MeetAt)
+				if (bOuting && PiIdx == MeetAt)
 				{
 					// where the household goes, where the friend waits: by them if they are there
 					Score = (MeetBy ? (Sl.Approach - MeetBy->Approach).Len2D() : Score) - 3000.f;
@@ -2909,7 +2909,7 @@ namespace LyudPeople
 					// (a child still on the way out: by where they are going)
 					const FPerson& Kid = People[(size_t)MindKid];
 					const V3& KidAt = Kid.State == EState::Going && Kid.Slot >= 0 ? Slots[(size_t)Kid.Slot].Approach : Kid.Pos;
-					Score = (Sl.Approach - KidAt).Len2D() - (Pi == MindPlace ? 200.f : 0.f);
+					Score = (Sl.Approach - KidAt).Len2D() - (PiIdx == MindPlace ? 200.f : 0.f);
 				}
 				if (Pl.Island != Island)
 				{
@@ -3901,7 +3901,7 @@ namespace LyudPeople
 		if (KidOut >= 0 && (Time - P.StateStart > 120.0 || People[(size_t)KidOut].State == EState::Going))
 		{
 			int SlotThere = -1, SlotHere = -1;
-			if (Score(P, Activities[(size_t)MindAct], SlotThere) > Score(P, Cur, SlotHere))
+			if (Score(P, Activities[(size_t)MindAct], SlotThere) > Score(P, Cur, SlotHere, nullptr, Cur.bForWant))
 			{
 				return true;
 			}
@@ -3921,7 +3921,7 @@ namespace LyudPeople
 			if (Cur.bFree && !Cur.bGather)
 			{
 				int SlotThere = -1, SlotHere = -1;
-				if (Score(P, Activities[(size_t)MeetAct], SlotThere) > Score(P, Cur, SlotHere))
+				if (Score(P, Activities[(size_t)MeetAct], SlotThere) > Score(P, Cur, SlotHere, nullptr, Cur.bForWant))
 				{
 					return true;
 				}
@@ -3933,7 +3933,7 @@ namespace LyudPeople
 			return false;
 		}
 		int S = -1;
-		const float Now = Score(P, Cur, S) + 0.25f;
+		const float Now = Score(P, Cur, S, nullptr, Cur.bForWant) + 0.25f;     // (bWant: an errand for a want scores as it did when chosen, not -1e9)
 		for (int I = 0; I < (int)Activities.size(); I++)
 		{
 			if (I == P.Activity)
@@ -4345,7 +4345,7 @@ namespace LyudPeople
 			if (P.WatchFor > 0.f && Q && Q->State == EState::Doing && (Q->Pos - P.Pos).Len2D() < 14.f)
 			{
 				P.Speed = 0.f;
-				P.Yaw = YawTo(P.Pos, Q->Pos);
+				P.Yaw = PeopleSimYawTo(P.Pos, Q->Pos);
 				P.Pose = EPose::Look;
 				return;
 			}
@@ -4366,7 +4366,7 @@ namespace LyudPeople
 			if (For > 0.f && bStill)
 			{
 				P.Speed = 0.f;
-				P.Yaw = YawTo(P.Pos, Q->Pos);
+				P.Yaw = PeopleSimYawTo(P.Pos, Q->Pos);
 				P.Pose = P.DoorFor > 0.f ? EPose::Stand : EPose::Talk;
 				return;
 			}
@@ -4406,7 +4406,7 @@ namespace LyudPeople
 			const float L = bLine ? D.Len() : D.Len2D();
 			if (L > 0.01f)
 			{
-				P.Yaw = YawTo(P.Pos, W.P);
+				P.Yaw = PeopleSimYawTo(P.Pos, W.P);
 			}
 			P.bIndoors = bIn;
 			if (L <= Budget)
@@ -4634,7 +4634,7 @@ namespace LyudPeople
 		{
 			// a holiday: face the stage (or the fireworks over the sea) if there is one, else the spot's way
 			const FGathering* G = GatheringAt(Sl.Place);
-			P.Yaw = G && G->bFace ? YawTo(P.Pos, G->Face) : Sl.Yaw;
+			P.Yaw = G && G->bFace ? PeopleSimYawTo(P.Pos, G->Face) : Sl.Yaw;
 		}
 	}
 
@@ -4920,7 +4920,7 @@ namespace LyudPeople
 		const float T = Seg > 1e-4f ? (S - Pl.LoopS[I]) / Seg : 0.f;
 		if (OutYaw)
 		{
-			*OutYaw = YawTo(A, B);
+			*OutYaw = PeopleSimYawTo(A, B);
 		}
 		return A + (B - A) * T;
 	}
@@ -4975,8 +4975,8 @@ namespace LyudPeople
 	void FWorld::Skate(FPerson& P, float Dt)
 	{
 		const FActivity& A = Activities[(size_t)P.Activity];
-		const int Pi = Slots[(size_t)P.Slot].Place;
-		const FPlace& Pl = Places[(size_t)Pi];
+		const int PiIdx = Slots[(size_t)P.Slot].Place;
+		const FPlace& Pl = Places[(size_t)PiIdx];
 		const float L = Pl.LoopLen;
 		if (Pl.Loop.size() < 3 || L < 1.f)
 		{
@@ -5002,7 +5002,7 @@ namespace LyudPeople
 					P.Pose = EPose::Talk;
 					if ((Q.Pos - P.Pos).Len2D() > 0.05f)
 					{
-						P.Yaw = YawTo(P.Pos, Q.Pos);
+						P.Yaw = PeopleSimYawTo(P.Pos, Q.Pos);
 					}
 				}
 			}
@@ -5039,7 +5039,7 @@ namespace LyudPeople
 		// gliding round
 		const FPerson* With = P.SkateWith >= 0 && P.SkateWith < (int)People.size() ? &People[(size_t)P.SkateWith] : nullptr;
 		if (With && (With->Activity != P.Activity || With->State != EState::Doing || With->LoopAt < 0.f || With->bLoopStop || With->Slot < 0
-			|| Slots[(size_t)With->Slot].Place != Pi))
+			|| Slots[(size_t)With->Slot].Place != PiIdx))
 		{
 			// the one they skated with stops: they stop too, at the next free slot (theirs, if there's room for two)
 			With = nullptr;
@@ -5260,7 +5260,7 @@ namespace LyudPeople
 		V3 At = Sl.Pos + (Sl.SnowTo - Sl.Pos) * P.SweepT;
 		At.Z = GroundAt(At);
 		P.Pos = At;
-		P.Yaw = YawTo(Sl.Pos, Sl.SnowTo);
+		P.Yaw = PeopleSimYawTo(Sl.Pos, Sl.SnowTo);
 		P.Pose = EPose::Shovel;
 		P.Speed = Pace;
 		if (P.SweepT >= 1.f || P.SweepT - P.SweepSent > 0.04f)
@@ -5289,34 +5289,34 @@ namespace LyudPeople
 		{
 			return;
 		}
-		int Pi = FindPlace("snow_jobs");
-		if (Pi < 0)
+		int PiIdx = FindPlace("snow_jobs");
+		if (PiIdx < 0)
 		{
 			// one outdoor place whose slots stand for the stretches of path that want clearing now
 			FPlace Pl;
 			Pl.Id = "snow_jobs";
 			Pl.Kind = "snow";
 			Pl.Portal = Near;
-			Pi = (int)Places.size();
+			PiIdx = (int)Places.size();
 			Places.push_back(Pl);
 			for (int K = 0; K < 6; K++)
 			{
 				FSlot Sl;
 				Sl.Kind = "shovel";
 				Sl.K = KindId(Sl.Kind);
-				Sl.Place = Pi;
+				Sl.Place = PiIdx;
 				Sl.Pos = Sl.Approach = Sl.SnowTo = Near;
-				Places[Pi].Slots.push_back((int)Slots.size());
+				Places[PiIdx].Slots.push_back((int)Slots.size());
 				Slots.push_back(Sl);
 			}
 			// the index stays whole (Index ran before this place was there): its kind, the activities that go to it.
 			// Without this every choice of every person looked over all the places by name from here on
-			Places[Pi].K = KindId(Places[Pi].Kind);
+			Places[PiIdx].K = KindId(Places[PiIdx].Kind);
 			for (FActivity& A : Activities)
 			{
-				if (Has(A.Places, Places[Pi].Kind))
+				if (Has(A.Places, Places[PiIdx].Kind))
 				{
-					A.PlaceIdx.push_back(Pi);
+					A.PlaceIdx.push_back(PiIdx);
 				}
 			}
 			if (FlatLit.size() == Indexed)
@@ -5328,7 +5328,7 @@ namespace LyudPeople
 				Indexed = Places.size();
 			}
 		}
-		FPlace& Pl = Places[Pi];
+		FPlace& Pl = Places[PiIdx];
 		std::vector<int> Held, Free;
 		for (const int S : Pl.Slots)
 		{
@@ -5372,7 +5372,7 @@ namespace LyudPeople
 					Sl.SnowJob = Jb.Job;
 					Sl.Pos = Sl.Approach = Jb.From;
 					Sl.SnowTo = Jb.To;
-					Sl.Yaw = YawTo(Jb.From, Jb.To);
+					Sl.Yaw = PeopleSimYawTo(Jb.From, Jb.To);
 					J++;
 					break;
 				}
@@ -5462,8 +5462,8 @@ namespace LyudPeople
 				{
 					Q.Pose = EPose::Talk;
 				}
-				P.Yaw = YawTo(P.Pos, Q.Pos);
-				Q.Yaw = YawTo(Q.Pos, P.Pos);
+				P.Yaw = PeopleSimYawTo(P.Pos, Q.Pos);
+				Q.Yaw = PeopleSimYawTo(Q.Pos, P.Pos);
 				Emit(EEvent::TalkStart, P, Q.Id);
 			}
 		}
@@ -5873,7 +5873,7 @@ namespace LyudPeople
 						const float L = D.Len();
 						if (L > 0.01f)
 						{
-							P.Yaw = YawTo(P.Pos, P.Path[P.PathI].P);
+							P.Yaw = PeopleSimYawTo(P.Pos, P.Path[P.PathI].P);
 						}
 						if (L <= Budget)
 						{
@@ -5921,7 +5921,7 @@ namespace LyudPeople
 						else if (P.Partner >= 0)
 						{
 							P.Pose = EPose::Talk;
-							P.Yaw = YawTo(P.Pos, People[P.Partner].Pos);
+							P.Yaw = PeopleSimYawTo(P.Pos, People[P.Partner].Pos);
 						}
 						else
 						{
@@ -5956,7 +5956,7 @@ namespace LyudPeople
 					const int Kid = ChildToMind(P);
 					if (Kid >= 0 && (People[(size_t)Kid].Pos - P.Pos).Len2D() > 1.f)
 					{
-						P.Yaw = YawTo(P.Pos, People[(size_t)Kid].Pos);
+						P.Yaw = PeopleSimYawTo(P.Pos, People[(size_t)Kid].Pos);
 					}
 				}
 				break;

@@ -31,7 +31,7 @@
 namespace LyudSail
 {
 	constexpr double Pi = 3.14159265358979323846;
-	constexpr double Gravity = 9.81;
+	constexpr double GravityAccel = 9.81;
 	constexpr double AirDensity = 1.225;
 	constexpr double WaterDensity = 1010.0;   // the Baltic is brackish
 

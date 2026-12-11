@@ -129,6 +129,15 @@ void ULyudDayLog::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		Saves->RegisterSaveObject(TEXT("DayLog"), this);
 		Saves->OnNewGame.AddWeakLambda(this, [this]() { Forget(); });
+		// a save made before the diary wrote its days has no record (OnGameLoaded is never called): the days of the game
+		// left must not carry into the one loaded (this subsystem lives through the load)
+		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			if (Save && !Save->Records.Contains(TEXT("DayLog")))
+			{
+				Forget();
+			}
+		});
 	}
 	// the sky once an hour of game time is all it needs; looked at every few seconds
 	TickHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &ULyudDayLog::Tick), 4.f);

@@ -865,7 +865,7 @@ void ULyudFriends::OpenTea(const LyudFriends::FHost& Host)
 	TeaHost = LyudStr::Str(Host.Id);
 	TeaClosedSeat = LyudStr::Str(Host.Chair);
 	// (the topics and the gift after them are asked with the digit keys: eight topics at most)
-	TeaAsked.Init(false, FMath::Clamp(Host.Topics, 1, PageSize - 1));
+	TeaAsked.Init(false, FMath::Clamp(Host.Topics, 1, LyudFriendsImpl::PageSize - 1));
 	TeaShown = -1;
 	TeaLine = LyudText::Get(TEXT("friends.tea.") + TeaHost + TEXT(".welcome"));
 	bTeaBye = false;
@@ -1173,8 +1173,8 @@ void ULyudFriends::ShowGift()
 		return;
 	}
 	FString Body;
-	const int32 First = GiftPage * PageSize;
-	for (int32 I = First; I < FMath::Min(First + PageSize, GiftItems.Num()); ++I)
+	const int32 First = GiftPage * LyudFriendsImpl::PageSize;
+	for (int32 I = First; I < FMath::Min(First + LyudFriendsImpl::PageSize, GiftItems.Num()); ++I)
 	{
 		Body += FString::Printf(TEXT("%d. %s\n"), I - First + 1, *ULyudInventory::ItemName(GiftItems[I]).ToString());
 	}
@@ -1408,18 +1408,18 @@ void ULyudFriends::TickMode(APlayerController* PC, float DeltaTime)
 			}
 			return;
 		}
-		const int32 Pages = FMath::Max(1, (GiftItems.Num() + PageSize - 1) / PageSize);
+		const int32 Pages = FMath::Max(1, (GiftItems.Num() + LyudFriendsImpl::PageSize - 1) / LyudFriendsImpl::PageSize);
 		if (PC->WasInputKeyJustPressed(EKeys::D) || PC->WasInputKeyJustPressed(EKeys::A))
 		{
 			GiftPage = (GiftPage + (PC->WasInputKeyJustPressed(EKeys::D) ? 1 : Pages - 1)) % Pages;
 			ShowGift();
 			return;
 		}
-		for (int32 I = 0; I < PageSize; ++I)
+		for (int32 I = 0; I < LyudFriendsImpl::PageSize; ++I)
 		{
 			if (PC->WasInputKeyJustPressed(Digits[I]))
 			{
-				GiveChosen(GiftPage * PageSize + I);
+				GiveChosen(GiftPage * LyudFriendsImpl::PageSize + I);
 				return;
 			}
 		}
@@ -1456,7 +1456,7 @@ void ULyudFriends::TickMode(APlayerController* PC, float DeltaTime)
 			return;
 		}
 	}
-	if (TeaAsked.Num() < PageSize && PC->WasInputKeyJustPressed(Digits[TeaAsked.Num()]))
+	if (TeaAsked.Num() < LyudFriendsImpl::PageSize && PC->WasInputKeyJustPressed(Digits[TeaAsked.Num()]))
 	{
 		const LyudFriends::FHost* H = Model->Data.HostById(LyudStr::Std(TeaHost));
 		if (H)

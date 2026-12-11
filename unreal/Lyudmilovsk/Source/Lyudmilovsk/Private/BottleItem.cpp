@@ -58,7 +58,7 @@ namespace
 		return L;
 	}
 
-	UStaticMesh* BuildMesh(UObject* Outer, FName Name, const FLathe& D)
+	UStaticMesh* BottleItemBuildMesh(UObject* Outer, FName Name, const FLathe& D)
 	{
 		FMeshDescription MD;
 		FStaticMeshAttributes Attr(MD);
@@ -108,7 +108,7 @@ namespace
 	};
 
 	/** Built once and kept (rooted): every bottle shares them. z = 0 at the middle of the bottle. */
-	const FBottleMeshes& Meshes()
+	const FBottleMeshes& BottleItemMeshes()
 	{
 		static FBottleMeshes M;
 		if (M.Glass)
@@ -128,11 +128,11 @@ namespace
 		const TArray<FVector2f> Band = { { 3.24f, Z(3.2f) }, { 3.24f, Z(11.2f) } };
 		const TArray<FVector2f> Crown = { { 0.f, Z(22.0f) }, { 1.6f, Z(22.0f) }, { 1.65f, Z(21.5f) }, { 1.55f, Z(21.2f) }, { 1.55f, Z(21.0f) } };
 		UObject* Pkg = GetTransientPackage();
-		M.Glass = BuildMesh(Pkg, TEXT("Lyud_BottleGlass"), Lathe(Outer, 0.f, 2.f * PI, 36, Z(0.f), Z(22.f)));
-		M.Liquid = BuildMesh(Pkg, TEXT("Lyud_BottleLiquid"), Lathe(Inner, 0.f, 2.f * PI, 28, 0.f, 18.4f));
+		M.Glass = BottleItemBuildMesh(Pkg, TEXT("Lyud_BottleGlass"), Lathe(Outer, 0.f, 2.f * PI, 36, Z(0.f), Z(22.f)));
+		M.Liquid = BottleItemBuildMesh(Pkg, TEXT("Lyud_BottleLiquid"), Lathe(Inner, 0.f, 2.f * PI, 28, 0.f, 18.4f));
 		const float Span = FMath::DegreesToRadians(230.f);
-		M.Label = BuildMesh(Pkg, TEXT("Lyud_BottleLabel"), Lathe(Band, -0.5f * Span, Span, 28, Z(3.2f), Z(11.2f)));
-		M.Cap = BuildMesh(Pkg, TEXT("Lyud_BottleCap"), Lathe(Crown, 0.f, 2.f * PI, 20, Z(21.0f), Z(22.0f)));
+		M.Label = BottleItemBuildMesh(Pkg, TEXT("Lyud_BottleLabel"), Lathe(Band, -0.5f * Span, Span, 28, Z(3.2f), Z(11.2f)));
+		M.Cap = BottleItemBuildMesh(Pkg, TEXT("Lyud_BottleCap"), Lathe(Crown, 0.f, 2.f * PI, 20, Z(21.0f), Z(22.0f)));
 		for (UStaticMesh* S : { M.Glass, M.Liquid, M.Label, M.Cap })
 		{
 			S->AddToRoot();
@@ -142,7 +142,7 @@ namespace
 	}
 
 	struct FFlavorLook { FLinearColor Glass, Liquid, Cap; };
-	FFlavorLook LookOf(FName Flavor)
+	FFlavorLook BottleItemLookOf(FName Flavor)
 	{
 		if (Flavor == TEXT("dyushes")) return { FLinearColor(0.75f, 0.85f, 0.7f), FLinearColor(0.85f, 0.8f, 0.3f), FLinearColor(0.7f, 0.65f, 0.2f) };
 		if (Flavor == TEXT("buratino")) return { FLinearColor(0.45f, 0.3f, 0.12f), FLinearColor(0.35f, 0.15f, 0.04f), FLinearColor(0.55f, 0.1f, 0.05f) };
@@ -201,12 +201,12 @@ ABottleItem::ABottleItem()
 void ABottleItem::Init(FName InFlavor, float InLevel)
 {
 	Flavor = InFlavor;
-	const FBottleMeshes& M = Meshes();
+	const FBottleMeshes& M = BottleItemMeshes();
 	Glass->SetStaticMesh(M.Glass);
 	Liquid->SetStaticMesh(M.Liquid);
 	Label->SetStaticMesh(M.Label);
 	Cap->SetStaticMesh(M.Cap);
-	const FFlavorLook Look = LookOf(Flavor);
+	const FFlavorLook Look = BottleItemLookOf(Flavor);
 	const FBottleBases& B = Bases();
 	// shared per flavour (ALyudGoodsItem::SharedMaterial): bottles of one drink draw with the same materials; nothing tints one bottle alone
 	Glass->SetMaterial(0, ALyudGoodsItem::SharedMaterial(B.Glass, Look.Glass));

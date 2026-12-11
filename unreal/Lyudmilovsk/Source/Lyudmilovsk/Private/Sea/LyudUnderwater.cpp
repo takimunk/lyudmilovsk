@@ -39,12 +39,12 @@ namespace
 	TAutoConsoleVariable<int32> CVarMotes(TEXT("lyud.SeaLife.Motes"), 1, TEXT("0: no motes drifting in the water (graphics levels: Effects)."), ECVF_Scalability);
 
 	/** How each species' mesh swims in M_LyudFish (the generator's species are blender/fish/species/<Id>.py). */
-	struct FLook
+	struct FUnderwaterLook
 	{
 		float Silver;
 		float Amp;
 	};
-	FLook LookOf(const LyudFish::FSpecies& S)
+	FUnderwaterLook UnderwaterLookOf(const LyudFish::FSpecies& S)
 	{
 		using LyudFish::EWay;
 		const FString Id = ANSI_TO_TCHAR(S.Id);
@@ -270,7 +270,7 @@ UInstancedStaticMeshComponent* ALyudSeaLife::SpeciesMesh(int32 Species)
 	if (Mesh && Body)
 	{
 		C->SetStaticMesh(Mesh);
-		const FLook L = LookOf(S);
+		const FUnderwaterLook L = UnderwaterLookOf(S);
 		for (int32 Slot = 0; Slot < Mesh->GetStaticMaterials().Num(); Slot++)
 		{
 			const bool bFin = Mesh->GetStaticMaterials()[Slot].MaterialSlotName.ToString().Contains(TEXT("Fin"));

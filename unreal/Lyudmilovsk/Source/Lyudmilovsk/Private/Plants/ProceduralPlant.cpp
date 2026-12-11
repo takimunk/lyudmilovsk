@@ -124,7 +124,7 @@ namespace
 	}
 
 	/** Scene 01's outside sun lights channel 1 only; channel 0 keeps the default lights too. */
-	void OutdoorLighting(UPrimitiveComponent* C)
+	void ProceduralPlantOutdoorLighting(UPrimitiveComponent* C)
 	{
 		C->LightingChannels.bChannel0 = true;
 		C->LightingChannels.bChannel1 = true;
@@ -138,7 +138,7 @@ namespace
 		ISM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		ISM->bDisableCollision = true;
 		ISM->SetMobility(EComponentMobility::Movable);
-		OutdoorLighting(ISM);
+		ProceduralPlantOutdoorLighting(ISM);
 		return ISM;
 	}
 
@@ -197,7 +197,7 @@ AProceduralPlant::AProceduralPlant()
 	Wood->SetupAttachment(Body);
 	Wood->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Wood->SetMobility(EComponentMobility::Movable);
-	OutdoorLighting(Wood);
+	ProceduralPlantOutdoorLighting(Wood);
 	for (int32 K = 0; K < FPlantSeason::NumBuckets; K++)
 	{
 		LeafComponents.Add(MakeInstanced(this, *FString::Printf(TEXT("Leaves%d"), K), Body));
@@ -227,7 +227,7 @@ AProceduralPlant::AProceduralPlant()
 	FarTree->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	FarTree->SetMobility(EComponentMobility::Movable);
 	FarTree->SetVisibility(false);
-	OutdoorLighting(FarTree);
+	ProceduralPlantOutdoorLighting(FarTree);
 	SummaryTrunk = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SummaryTrunk"));
 	SummaryCrown = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SummaryCrown"));
 	for (UStaticMeshComponent* C : { SummaryTrunk.Get(), SummaryCrown.Get() })
@@ -236,7 +236,7 @@ AProceduralPlant::AProceduralPlant()
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetMobility(EComponentMobility::Movable);
 		C->SetVisibility(false);
-		OutdoorLighting(C);
+		ProceduralPlantOutdoorLighting(C);
 	}
 	SummaryTrunk->SetStaticMesh(Cylinder.Object);
 	Herb = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Herb"));
@@ -248,7 +248,7 @@ AProceduralPlant::AProceduralPlant()
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetMobility(EComponentMobility::Movable);
 		C->SetVisibility(false);
-		OutdoorLighting(C);
+		ProceduralPlantOutdoorLighting(C);
 	}
 	SummaryCrown->SetStaticMesh(Sphere.Object);
 
@@ -735,7 +735,9 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 		}
 	}
 
-	WoodMaterial->SetScalarParameterValue(TEXT("Snow"), ULyudWinterSubsystem::SnowOnBranches(GetWorld(), Season.Snow));
+	// where the winter runs the bark takes the branches' snow from MPC_LyudWinter as it is now (it shows the larger of the two:
+	// a value set here stayed till the next re-shape, white wood under needles the wind had already shaken bare)
+	WoodMaterial->SetScalarParameterValue(TEXT("Snow"), ULyudWinterSubsystem::SnowOnBranches(GetWorld(), -1.f) < 0.f ? Season.Snow : 0.f);
 	// a dead tree's wood greys as it stands
 	WoodMaterial->SetVectorParameterValue(TEXT("Tint"), FMath::Lerp(FLinearColor(0.82f, 0.82f, 0.86f, 1.f), FLinearColor::White, Sum.Vigour > 0.f ? 1.f : 0.f));
 	// past its snag years it is gone

@@ -20,6 +20,7 @@
 #include "Railway/LyudTrain.h"
 #include "Sea/LyudSea.h"
 #include "Transport/LyudCableway.h"
+#include "World/LyudLadder.h"
 
 namespace
 {
@@ -34,7 +35,7 @@ namespace
 	constexpr float AirDrag = 0.00011f;
 	/** The steering: most the bars turn standing, the sideways grip a turn may ask of the tyres (cm/s2), the wheelbase. */
 	constexpr float MaxSteer = 32.f;
-	constexpr float Grip = 420.f;
+	constexpr float HeroBikeGrip = 420.f;
 	constexpr float Wheelbase = 100.f;
 	constexpr float MountSeconds = 1.7f;
 	constexpr float DismountSeconds = 1.4f;
@@ -305,7 +306,9 @@ void UHeroBikeComponent::UpdateKeys()
 	const bool bFree = !PC->IsMoveInputIgnored() && !(UI && UI->IsOpen());
 	const UHeroReachComponent* Reach = UHeroReachComponent::Get(H);
 	// (nor with the film camera at the eye: R there winds the film on, ULyudPhoto)
-	const bool bBusy = (Reach && Reach->IsBusy()) || H->IsSeated() || H->IsHidden() || ULyudPhoto::IsUp(PC);
+	// (on a ladder too: E at a bicycle standing by its foot put him in the saddle with the hands and boots still on the rungs)
+	const ULyudLadderClimber* OnLadder = H->FindComponentByClass<ULyudLadderClimber>();
+	const bool bBusy = (Reach && Reach->IsBusy()) || H->IsSeated() || H->IsHidden() || ULyudPhoto::IsUp(PC) || (OnLadder && OnLadder->IsOnLadder());
 	// on his feet a person in front of him holds E (only a talk going on does once he rides), and a door in view takes it
 	const bool bE = bFree && ANpcTalkDirector::UsePressed(PC, IsOnBike());
 	const bool bR = bFree && PC->WasInputKeyJustPressed(EKeys::R);
@@ -541,7 +544,7 @@ void UHeroBikeComponent::Ride(float DeltaSeconds)
 
 	// steering: less of the bars the faster it goes (the tyres' grip), the bars come back by themselves
 	const float V2 = FMath::Max(Speed * Speed, 1.f);
-	const float Limit = FMath::Min(MaxSteer, FMath::RadiansToDegrees(FMath::Atan(Wheelbase * Grip / V2)));
+	const float Limit = FMath::Min(MaxSteer, FMath::RadiansToDegrees(FMath::Atan(Wheelbase * HeroBikeGrip / V2)));
 	const float WantSteer = SteerIn * Limit;
 	Steer = FMath::FInterpConstantTo(Steer, WantSteer, DeltaSeconds, SteerIn != 0.f ? 70.f : 50.f);
 	const float YawRate = Speed * FMath::Tan(FMath::DegreesToRadians(Steer)) / Wheelbase;       // rad/s

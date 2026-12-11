@@ -134,24 +134,24 @@ int32 SLyudInstrument::OnPaint(const FPaintArgs& Args, const FGeometry& Geo, con
 	// the heading: the instrument, the tune playing, by the fire
 	const LyudTunes::FRhythm* R = I->Rhythm();
 	const int32 TuneIx = Titles.IsValidIndex(I->PlayingTune()) ? I->PlayingTune() : -1;
-	Text(Out, Layer + 2, Geo, Panel + FVector2f(18.f, 10.f), Name, Big, LyudUI::Text);
+	LyudInstrUI::Text(Out, Layer + 2, Geo, Panel + FVector2f(18.f, 10.f), Name, Big, LyudUI::Text);
 	if (TuneIx >= 0)
 	{
-		Text(Out, Layer + 2, Geo, Panel + FVector2f(200.f, 12.f), Titles[TuneIx], LyudUI::Font(15), LyudUI::Bright);
+		LyudInstrUI::Text(Out, Layer + 2, Geo, Panel + FVector2f(200.f, 12.f), Titles[TuneIx], LyudUI::Font(15), LyudUI::Bright);
 	}
 	else if (I->FinishedStars() >= 0)
 	{
 		const int32 Done = I->FinishedTuneIndex();
 		if (Titles.IsValidIndex(Done))
 		{
-			Text(Out, Layer + 2, Geo, Panel + FVector2f(200.f, 12.f), Titles[Done], LyudUI::Font(15), LyudUI::Body);
+			LyudInstrUI::Text(Out, Layer + 2, Geo, Panel + FVector2f(200.f, 12.f), Titles[Done], LyudUI::Font(15), LyudUI::Body);
 		}
-		Text(Out, Layer + 2, Geo, Panel + FVector2f(W - 130.f, 6.f), StarStrings[FMath::Clamp(I->FinishedStars(), 0, 3)], LyudUI::Font(24, "Bold"),
+		LyudInstrUI::Text(Out, Layer + 2, Geo, Panel + FVector2f(W - 130.f, 6.f), StarStrings[FMath::Clamp(I->FinishedStars(), 0, 3)], LyudUI::Font(24, "Bold"),
 			I->FinishedStars() > 0 ? LyudUI::Text : LyudUI::Dim);
 	}
 	if (I->IsByBonfire())
 	{
-		Text(Out, Layer + 2, Geo, Panel + FVector2f(W - 300.f, 14.f), ByFire, Small, LyudUI::Good);
+		LyudInstrUI::Text(Out, Layer + 2, Geo, Panel + FVector2f(W - 300.f, 14.f), ByFire, Small, LyudUI::Good);
 	}
 
 	// the lane over the instrument
@@ -165,7 +165,7 @@ int32 SLyudInstrument::OnPaint(const FPaintArgs& Args, const FGeometry& Geo, con
 	}
 	PaintKeys(Out, Layer + 1, Geo, Panel + FVector2f(14.f, Y), FVector2f(W - 28.f, KeysH), *I);
 	Y += KeysH + 8.f;
-	Text(Out, Layer + 2, Geo, Panel + FVector2f(18.f, Y), I->IsListOpen() ? HintList : (R ? HintTune : HintFree), Small, LyudUI::Dim);
+	LyudInstrUI::Text(Out, Layer + 2, Geo, Panel + FVector2f(18.f, Y), I->IsListOpen() ? HintList : (R ? HintTune : HintFree), Small, LyudUI::Dim);
 
 	if (I->IsListOpen())
 	{
@@ -196,14 +196,14 @@ void SLyudInstrument::PaintKeys(FSlateWindowElementList& Out, int32 Layer, const
 		const bool bDown = I.IsKeyDown(I.BaseMidi() + Semi);
 		const FVector2f P = At + FVector2f(K * WW + 1.f, 0.f);
 		Box(Out, Layer, Geo, P, FVector2f(WW - 2.f, Size.Y), (bDown ? Lit : Ivory) * FLinearColor(Fade, Fade, Fade, 1.f), true);
-		Text(Out, Layer + 3, Geo, P + FVector2f(WW * 0.5f - 6.f, Size.Y - (bGuitar ? 22.f : 28.f)), KeyLetters[Semi], Letter,
+		LyudInstrUI::Text(Out, Layer + 3, Geo, P + FVector2f(WW * 0.5f - 6.f, Size.Y - (bGuitar ? 22.f : 28.f)), KeyLetters[Semi], Letter,
 			bGuitar ? LyudUI::Bright : FLinearColor(0.2f, 0.15f, 0.1f, Fade));
 		if (Semi % 12 == 0)
 		{
 			const int32 Oct = (I.BaseMidi() + Semi) / 12 - 1;
 			if (NoteNames.IsValidIndex(Oct))
 			{
-				Text(Out, Layer + 3, Geo, P + FVector2f(4.f, BH + 2.f), NoteNames[Oct], Small, bGuitar ? LyudUI::Dim : FLinearColor(0.45f, 0.38f, 0.3f));
+				LyudInstrUI::Text(Out, Layer + 3, Geo, P + FVector2f(4.f, BH + 2.f), NoteNames[Oct], Small, bGuitar ? LyudUI::Dim : FLinearColor(0.45f, 0.38f, 0.3f));
 			}
 		}
 	}
@@ -213,7 +213,7 @@ void SLyudInstrument::PaintKeys(FSlateWindowElementList& Out, int32 Layer, const
 		const bool bDown = I.IsKeyDown(I.BaseMidi() + Semi);
 		const FVector2f P = At + FVector2f((Left + 1) * WW - BW * 0.5f, 0.f);
 		Box(Out, Layer + 1, Geo, P, FVector2f(BW, BH), bDown ? Lit : Ebony, true);
-		Text(Out, Layer + 4, Geo, P + FVector2f(BW * 0.5f - 5.f, BH - 22.f), KeyLetters[Semi], LyudUI::Font(11, "Bold"), LyudUI::Body * FLinearColor(1.f, 1.f, 1.f, Fade));
+		LyudInstrUI::Text(Out, Layer + 4, Geo, P + FVector2f(BW * 0.5f - 5.f, BH - 22.f), KeyLetters[Semi], LyudUI::Font(11, "Bold"), LyudUI::Body * FLinearColor(1.f, 1.f, 1.f, Fade));
 	}
 	if (I.IsSustain())
 	{
@@ -237,7 +237,7 @@ void SLyudInstrument::PaintStrings(FSlateWindowElementList& Out, int32 Layer, co
 	{
 		const FVector2f P = At + FVector2f(C * CW + 6.f, Size.Y * 0.5f - 16.f);
 		Box(Out, Layer + 1, Geo, P, FVector2f(CW - 12.f, 32.f), FLinearColor(0.09f, 0.07f, 0.05f, bFree ? 0.92f : 0.5f), true);
-		Text(Out, Layer + 2, Geo, P + FVector2f(10.f, 6.f), ChordLabels[C], LyudUI::Font(14, "Bold"), bFree ? LyudUI::Text : LyudUI::Faint);
+		LyudInstrUI::Text(Out, Layer + 2, Geo, P + FVector2f(10.f, 6.f), ChordLabels[C], LyudUI::Font(14, "Bold"), bFree ? LyudUI::Text : LyudUI::Faint);
 	}
 }
 
@@ -304,7 +304,7 @@ void SLyudInstrument::PaintLane(FSlateWindowElementList& Out, int32 Layer, const
 	if (Beat < 0.0)
 	{
 		const int32 K = FMath::Clamp((int32)FMath::CeilToDouble(-Beat), 1, 4) - 1;
-		Text(Out, Layer + 3, Geo, FVector2f(At.X + Size.X * 0.5f - 10.f, At.Y + Size.Y * 0.5f - 24.f), Count[K], Big, LyudUI::Bright);
+		LyudInstrUI::Text(Out, Layer + 3, Geo, FVector2f(At.X + Size.X * 0.5f - 10.f, At.Y + Size.Y * 0.5f - 24.f), Count[K], Big, LyudUI::Bright);
 	}
 	const double Since = Now - I.LastHitAt();
 	if (I.LastHit() > 0 && Since < 0.6)
@@ -312,7 +312,7 @@ void SLyudInstrument::PaintLane(FSlateWindowElementList& Out, int32 Layer, const
 		const float A = (float)(1.0 - Since / 0.6);
 		const FText& Word = I.LastHit() == 1 ? Perfect : (I.LastHit() == 2 ? Good : Miss);
 		const FLinearColor C = I.LastHit() == 1 ? LyudUI::Bright : (I.LastHit() == 2 ? LyudUI::Good : LyudUI::Bad);
-		Text(Out, Layer + 3, Geo, FVector2f(HitX - 40.f, At.Y + 2.f - (1.f - A) * 10.f), Word, LyudUI::Font(16, "Bold"), C * FLinearColor(1.f, 1.f, 1.f, A));
+		LyudInstrUI::Text(Out, Layer + 3, Geo, FVector2f(HitX - 40.f, At.Y + 2.f - (1.f - A) * 10.f), Word, LyudUI::Font(16, "Bold"), C * FLinearColor(1.f, 1.f, 1.f, A));
 	}
 	// how far through
 	const float Through = T.Beats > 0.0 ? FMath::Clamp((float)(Beat / T.Beats), 0.f, 1.f) : 0.f;
@@ -324,7 +324,7 @@ void SLyudInstrument::PaintList(FSlateWindowElementList& Out, int32 Layer, const
 {
 	using namespace LyudInstrUI;
 	FSlateDrawElement::MakeBox(Out, Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), LyudUI::PanelBrush());
-	Text(Out, Layer + 2, Geo, At + FVector2f(18.f, 12.f), ListTitle, LyudUI::Font(17, "Bold"), LyudUI::Text);
+	LyudInstrUI::Text(Out, Layer + 2, Geo, At + FVector2f(18.f, 12.f), ListTitle, LyudUI::Font(17, "Bold"), LyudUI::Text);
 	int32 Shown = 0;
 	const FSlateFontInfo Font = LyudUI::Font(15);
 	const FSlateFontInfo Num = LyudUI::Font(13, "Bold");
@@ -343,13 +343,13 @@ void SLyudInstrument::PaintList(FSlateWindowElementList& Out, int32 Layer, const
 		}
 		if (TuneNumbers.IsValidIndex(Shown))
 		{
-			Text(Out, Layer + 2, Geo, At + FVector2f(22.f, Y + 1.f), TuneNumbers[Shown], Num, LyudUI::Dim);
+			LyudInstrUI::Text(Out, Layer + 2, Geo, At + FVector2f(22.f, Y + 1.f), TuneNumbers[Shown], Num, LyudUI::Dim);
 		}
-		Text(Out, Layer + 2, Geo, At + FVector2f(48.f, Y), Titles[T], Font, bCursor ? LyudUI::Bright : LyudUI::Body);
+		LyudInstrUI::Text(Out, Layer + 2, Geo, At + FVector2f(48.f, Y), Titles[T], Font, bCursor ? LyudUI::Bright : LyudUI::Body);
 		++Shown;
 	}
 	if (Shown == 0)
 	{
-		Text(Out, Layer + 2, Geo, At + FVector2f(22.f, 54.f), ListEmpty, Font, LyudUI::Dim);
+		LyudInstrUI::Text(Out, Layer + 2, Geo, At + FVector2f(22.f, 54.f), ListEmpty, Font, LyudUI::Dim);
 	}
 }

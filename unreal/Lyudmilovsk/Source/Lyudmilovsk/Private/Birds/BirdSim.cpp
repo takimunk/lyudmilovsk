@@ -17,7 +17,7 @@ namespace LyudBirds
 {
 	namespace
 	{
-		constexpr float Pi = 3.14159265f;
+		constexpr float BirdSimPi = 3.14159265f;
 
 		using LyudModelMath::F::Clamp;
 		using LyudModelMath::F::Smooth;
@@ -124,8 +124,8 @@ namespace LyudBirds
 		bool IsOpenSky(EHabitat H) { return IsExposed(H) || H == EHabitat::Street; }
 		float AngleDiff(float A, float B)
 		{
-			float D = std::fmod(A - B + Pi, 2.f * Pi);
-			return (D < 0.f ? D + 2.f * Pi : D) - Pi;
+			float D = std::fmod(A - B + BirdSimPi, 2.f * BirdSimPi);
+			return (D < 0.f ? D + 2.f * BirdSimPi : D) - BirdSimPi;
 		}
 	}
 
@@ -172,7 +172,7 @@ namespace LyudBirds
 		V3 Out;
 		for (int K = 0; K < 16; K++)
 		{
-			const float A = K * Pi / 8.f;
+			const float A = K * BirdSimPi / 8.f;
 			const V3 D(std::cos(A), std::sin(A), 0.f);
 			// (the drop on that side, near and a little further out)
 			Out += D * (C.Z - std::max(GroundZ(C.X + D.X * 12.f, C.Y + D.Y * 12.f), SeaZ) + 0.5f * (C.Z - std::max(GroundZ(C.X + D.X * 30.f, C.Y + D.Y * 30.f), SeaZ)));
@@ -397,7 +397,7 @@ namespace LyudBirds
 		V3 P = Site.A + (Site.B - Site.A) * T;
 		if (Site.Radius > 0.f)
 		{
-			const float A = Rand(Rng) * 2.f * Pi, R = Site.Radius * std::sqrt(Rand(Rng));
+			const float A = Rand(Rng) * 2.f * BirdSimPi, R = Site.Radius * std::sqrt(Rand(Rng));
 			P.X += std::cos(A) * R;
 			P.Y += std::sin(A) * R;
 			if (Site.Flags & SiteFeeder)
@@ -1100,7 +1100,7 @@ namespace LyudBirds
 			B.Boldness = Count > 1 ? 0.7f + 0.6f * Rand(B.Rng) : 1.f;
 			B.Hunger = 0.6f + 0.3f * Rand(B.Rng);
 			B.bFemale = Rand(B.Rng) < 0.5f;
-			B.Yaw = Rand(B.Rng) * 2.f * Pi;
+			B.Yaw = Rand(B.Rng) * 2.f * BirdSimPi;
 			B.Phase = Rand(B.Rng) * 10.f;
 			B.CallTimer = 3.f + Rand(B.Rng) * 20.f;
 			SetAct(B, EAct::Peck, 0.5f + Rand(B.Rng) * 1.5f);
@@ -1209,7 +1209,7 @@ namespace LyudBirds
 		}
 		B.Spot = SpotFor(B, B.Site);
 		B.Pos = B.Spot;
-		B.Yaw = Rand(B.Rng) * 2.f * Pi;
+		B.Yaw = Rand(B.Rng) * 2.f * BirdSimPi;
 		Settle(B);
 		if (Plan == 4 && Murm)
 		{
@@ -1669,7 +1669,7 @@ namespace LyudBirds
 		{
 			// a row on the wire: everybody faces the same way, across it
 			const V3 Along = (Site.B - Site.A).Flat().Norm();
-			B.Yaw = std::atan2(Along.Y, Along.X) + ((G.Slot0 & 1) ? 0.5f : -0.5f) * Pi + (Rand(B.Rng) - 0.5f) * 0.3f;
+			B.Yaw = std::atan2(Along.Y, Along.X) + ((G.Slot0 & 1) ? 0.5f : -0.5f) * BirdSimPi + (Rand(B.Rng) - 0.5f) * 0.3f;
 		}
 		if (G.Plan == 2 && InRoost(G, B.Site))
 		{
@@ -1958,7 +1958,7 @@ namespace LyudBirds
 		{
 			const V3 Head = B.bLook ? (B.Look - B.Pos).Norm() : V3(std::cos(B.Yaw), std::sin(B.Yaw), 0.f);
 			const float Cos = Head.Dot((Body - B.Pos).Norm());
-			bSeen = Cos > std::cos(S.Fov * 0.5f * Pi / 180.f);
+			bSeen = Cos > std::cos(S.Fov * 0.5f * BirdSimPi / 180.f);
 			if (bSeen && B.Tier == 0 && Sight)
 			{
 				// near birds think every frame: the trace is kept for 0.15 s (too short to see a lag in their reactions)
@@ -3450,7 +3450,7 @@ namespace LyudBirds
 				// a new turn of its beat over the site
 				const FGroup& G = Groups[B.Group];
 				const V3 C = B.Site >= 0 ? Sites[B.Site].Center() : B.Pos;
-				const float A = Rand(B.Rng) * 2.f * Pi, R = 15.f + Rand(B.Rng) * (S.Id == "CommonSwift" ? 90.f : 45.f);
+				const float A = Rand(B.Rng) * 2.f * BirdSimPi, R = 15.f + Rand(B.Rng) * (S.Id == "CommonSwift" ? 90.f : 45.f);
 				V3 P = C + V3(std::cos(A) * R, std::sin(A) * R, 0.f);
 				P.Z = std::max(GroundZ(P.X, P.Y), SeaZ) + S.HawkAlt * (0.4f + 1.2f * Rand(B.Rng));
 				P.Z = std::max(P.Z, TopZ(P.X, P.Y) + 3.f);
@@ -3613,8 +3613,8 @@ namespace LyudBirds
 				if (At.Kind == EHabitat::Wire)
 				{
 					const V3 Along = (At.B - At.A).Flat().Norm();
-					const float Across = std::atan2(Along.Y, Along.X) + 0.5f * Pi;
-					Want = std::cos(AngleDiff(Across, Want)) >= 0.f ? Across : Across + Pi;
+					const float Across = std::atan2(Along.Y, Along.X) + 0.5f * BirdSimPi;
+					Want = std::cos(AngleDiff(Across, Want)) >= 0.f ? Across : Across + BirdSimPi;
 				}
 				else
 				{

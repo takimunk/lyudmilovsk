@@ -46,7 +46,7 @@ static int TownPursuits(int Argc, char** Argv)
 	const int Bread = W.ThingId("bread"), Book = W.ThingId("book"), Flowers = W.ThingId("flowers"), Catch = W.ThingId("catch");
 	const int Feed = W.FindActivity("feed_birds"), BuyBread = W.FindActivity("buy_bread"), Borrow = W.FindActivity("library_borrow"),
 		Return = W.FindActivity("library_return"), ReadBench = W.FindActivity("read_bench"), ReadHome = W.FindActivity("read_home"),
-		VisitHome = W.FindActivity("visit_home"), Treat = W.FindActivity("treat_cats");
+		VisitHome = W.FindActivity("visit_home");
 	std::map<std::string, double> Minutes;
 	std::vector<int> Got((size_t)std::max(1, NT), 0), Used((size_t)std::max(1, NT), 0);
 	int HadAtStart[FPerson::MaxThings] = {};

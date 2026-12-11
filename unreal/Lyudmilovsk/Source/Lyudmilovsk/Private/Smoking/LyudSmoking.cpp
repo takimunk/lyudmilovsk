@@ -250,6 +250,9 @@ void ULyudSmoking::TakeOneFromPack()
 	{
 		// the last one: the empty pack is crumpled and gone
 		Inv->Remove(PackId);
+		// ... and the next pack in the pocket is a whole one (the share left was the gone pack's: with it kept, a fresh pack
+		// opened with a single cigarette in it)
+		Inv->Started.Remove(PackId);
 	}
 	else
 	{
@@ -265,7 +268,9 @@ void ULyudSmoking::ReturnOneToPack()
 	{
 		return;
 	}
-	if (Inv->Count(PackId) < 1)
+	// its pack is gone (it was the last one in it): the pack is back with that one cigarette, beside any whole packs he has
+	// (a whole pack has no room for it: put "back" into one, it was lost)
+	if (Inv->Count(PackId) < 1 || !Inv->Started.Contains(PackId))
 	{
 		Inv->Add(PackId);
 		Inv->Started.Add(PackId, 1.f / SmokingKit::PerPack);
@@ -746,6 +751,12 @@ void ULyudSmoking::Smoke(float DeltaTime)
 			const FVector Tip = C->TipLocation();
 			Fx()->Emit(Tip, FVector(FMath::FRandRange(-2.f, 2.f), FMath::FRandRange(-2.f, 2.f), 9.f), 0.5f, 5.f, 0.16f, 2.6f, 11.f);
 		}
+	}
+	// smouldered down to the filter between drags: flicked away (the hand's OnPutAway throws the butt). The smoulder stops at
+	// 0.02, so without this it burned on at the filter for good.
+	if (bLit && Step == EStep::Held && Left <= 0.02f && Hand && Hand->IsHolding() && !Hand->IsAtLips())
+	{
+		Hand->PutAway();
 	}
 }
 

@@ -366,6 +366,15 @@ void ALyudCampfire::Tick(float DeltaTime)
 	}
 	if (!bFireShown)
 	{
+		// the embers still in the air go out with the fire (nothing moved them after this: they hung over the dead fire, glowing)
+		for (int32 I = 0; I < Embers.Num() && I < EmberParts.Num(); I++)
+		{
+			if (Embers[I].Life >= 0.f)
+			{
+				Embers[I].Life = -1.f;
+				EmberParts[I]->SetVisibility(false);
+			}
+		}
 		return;
 	}
 	for (int32 I = 0; I < Flames.Num(); I++)

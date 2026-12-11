@@ -41,9 +41,9 @@ namespace
 	TAutoConsoleVariable<int32> CVarHeroDebugBones(TEXT("lyud.HeroDebugBones"), 0, TEXT("Draws the hero's leg bones over the body (checks of the crouch and the skin)"));
 	const FName EyeL(TEXT("eye_l"));
 	const FName EyeR(TEXT("eye_r"));
-	const FName HeadBone(TEXT("head"));
+	const FName HeroCharacterHeadBone(TEXT("head"));
 	/** Murmuration's near plane: your own hands and chest are a few centimetres from the eye. */
-	constexpr float NearClip = 4.f;
+	constexpr float HeroCharacterNearClip = 4.f;
 
 	float Wrap180(float A)
 	{
@@ -113,16 +113,16 @@ void AHeroCharacter::BeginPlay()
 	if (USkeletalMesh* Mesh = BodyMesh.LoadSynchronous())
 	{
 		GetMesh()->SetSkeletalMesh(Mesh);
-		GetMesh()->HideBoneByName(HeadBone, PBO_None);
+		GetMesh()->HideBoneByName(HeroCharacterHeadBone, PBO_None);
 		ShadowBody->Follow(GetMesh());
 	}
 	else
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Hero: %s not found (import it with unreal/scripts/import_hero.sh)"), *BodyMesh.ToString());
 	}
-	if (GEngine && !FMath::IsNearlyEqual(GNearClippingPlane, NearClip))
+	if (GEngine && !FMath::IsNearlyEqual(GNearClippingPlane, HeroCharacterNearClip))
 	{
-		GEngine->Exec(GetWorld(), *FString::Printf(TEXT("r.SetNearClipPlane %g"), NearClip));
+		GEngine->Exec(GetWorld(), *FString::Printf(TEXT("r.SetNearClipPlane %g"), HeroCharacterNearClip));
 	}
 	BodyYaw = GetActorRotation().Yaw;
 }
@@ -313,6 +313,11 @@ void AHeroCharacter::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	ReadInput(DeltaSeconds);
 	UHeroBikeComponent* Bike = FindBike();
+	if (Bike && Bike->IsLeading() && Swim && Swim->IsSwimming())
+	{
+		// walked into deep water with a bicycle by the bars: it is let go (the arms kept to its bars through the strokes)
+		Bike->LetGo();
+	}
 	if (bSeatHeld && !IsSeated())
 	{
 		// the seat went from under him (its actor was destroyed): on his feet again where he is
@@ -390,6 +395,14 @@ void AHeroCharacter::ReadInput(float DeltaSeconds)
 	Move->MaxWalkSpeedCrouched = (bWantsWalk ? CrouchCreepSpeed : CrouchSpeed) * SpeedScale * WadeScale;
 
 	if (IsSeated() || IsOnBike() || IsLeadingBike())
+	{
+		bCrouchToggled = false;
+		CrouchAlpha = FMath::FInterpConstantTo(CrouchAlpha, 0.f, DeltaSeconds, 2.2f);
+		return;
+	}
+	// on a ladder the rungs hold the body: taken crouched (the movement is off there, so the crouch could not end) he climbed
+	// folded on his haunches, the trunk tipped into the rungs
+	if (const ULyudLadderClimber* OnLadder = FindComponentByClass<ULyudLadderClimber>(); OnLadder && OnLadder->IsOnLadder())
 	{
 		bCrouchToggled = false;
 		CrouchAlpha = FMath::FInterpConstantTo(CrouchAlpha, 0.f, DeltaSeconds, 2.2f);
@@ -489,6 +502,18 @@ void AHeroCharacter::SitOn(USceneComponent* Base, const FTransform& InSeatLocal,
 	if (!Base || IsOnBike())
 	{
 		return;
+	}
+	// a bicycle led by the bars is stood on its stand first: seated, his arms stayed out on its bars and it stood glued to the seat
+	if (UHeroBikeComponent* LedBike = FindBike(); LedBike && LedBike->IsLeading())
+	{
+		LedBike->LetGo();
+	}
+	// a ladder lets go of him first (a seat taken from the rungs: the climb went on placing the body, and its end dropped him
+	// through the seat with the movement handed back)
+	// (LetGo does nothing unless the climb is his own; the step over the top is still the climb's)
+	if (ULyudLadderClimber* Rungs = FindComponentByClass<ULyudLadderClimber>())
+	{
+		Rungs->LetGo();
 	}
 	if (bIsCrouched)
 	{
@@ -656,7 +681,7 @@ void AHeroCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 	if ((Behind > 0.f) != bHeadShown && GetMesh()->GetSkeletalMeshAsset())
 	{
 		bHeadShown = Behind > 0.f;
-		bHeadShown ? GetMesh()->UnHideBoneByName(HeadBone) : GetMesh()->HideBoneByName(HeadBone, PBO_None);
+		bHeadShown ? GetMesh()->UnHideBoneByName(HeroCharacterHeadBone) : GetMesh()->HideBoneByName(HeroCharacterHeadBone, PBO_None);
 	}
 	if (Behind > 0.f)
 	{
@@ -740,14 +765,14 @@ static FAutoConsoleCommandWithWorldAndArgs GHeroSideCam(TEXT("Hero.SideCam"),
 		{
 			if (Body)
 			{
-				Body->HideBoneByName(HeadBone, PBO_None);
+				Body->HideBoneByName(HeroCharacterHeadBone, PBO_None);
 			}
 			PC->SetViewTarget(Pawn);
 			return;
 		}
 		if (Body)
 		{
-			Body->UnHideBoneByName(HeadBone);
+			Body->UnHideBoneByName(HeroCharacterHeadBone);
 		}
 		const float R = Args.Num() > 0 ? FCString::Atof(*Args[0]) : 200.f;
 		const float F = Args.Num() > 1 ? FCString::Atof(*Args[1]) : 120.f;

@@ -111,6 +111,11 @@ void ULyudFrontDoor::OnGameSaving_Implementation()
 	{
 		return;
 	}
+	// the loaded shelf not yet handed to the model (the station life is not up, EnsureOwners): kept as it was loaded.
+	// Copied out before the reset (looked up after it, it was never found and such a save lost the shelf)
+	const FString* OldLost = Saved.Find(TEXT("lost"));
+	const bool bHadLost = OldLost != nullptr;
+	const FString KeptLost = bHadLost ? *OldLost : FString();
 	Saved.Reset();
 	Saved.Add(TEXT("usual"), LyudStr::Str(Usual->Save()));
 	Saved.Add(TEXT("card"), LyudStr::Str(Card->Save()));
@@ -118,9 +123,9 @@ void ULyudFrontDoor::OnGameSaving_Implementation()
 	{
 		Saved.Add(TEXT("lost"), LyudStr::Str(Lost->Save()));
 	}
-	else if (const FString* Old = Saved.Find(TEXT("lost")))
+	else if (bHadLost)
 	{
-		Saved.Add(TEXT("lost"), *Old);
+		Saved.Add(TEXT("lost"), KeptLost);
 	}
 }
 

@@ -14,15 +14,15 @@ namespace LyudWeather
 {
 	namespace
 	{
-		constexpr double Pi = 3.14159265358979323846;
+		constexpr double WeatherModelPi = 3.14159265358979323846;
 		constexpr int NR = int(ERegime::Count);
 
-		double Clamp(double V, double A, double B) { return std::min(std::max(V, A), B); }
-		double Clamp01(double V) { return Clamp(V, 0.0, 1.0); }
+		double WeatherModelClamp(double V, double A, double B) { return std::min(std::max(V, A), B); }
+		double WeatherModelClamp01(double V) { return WeatherModelClamp(V, 0.0, 1.0); }
 		using LyudModelMath::D::Lerp;
-		double SmoothStep(double A, double B, double X)
+		double WeatherModelSmoothStep(double A, double B, double X)
 		{
-			const double T = Clamp01((X - A) / (B - A));
+			const double T = WeatherModelClamp01((X - A) / (B - A));
 			return T * T * (3.0 - 2.0 * T);
 		}
 
@@ -37,7 +37,7 @@ namespace LyudWeather
 		double Hash01(uint32_t X, uint32_t Y, uint32_t Seed) { return double(HashU(X, Y, Seed) >> 8) * (1.0 / 16777215.0); }
 
 		/** 1 in mid-winter (the coldest day) .. 0 in mid-summer. */
-		double Winterness(double Doy, double Coldest) { return 0.5 + 0.5 * std::cos(2.0 * Pi * (Doy - Coldest) / 365.25); }
+		double Winterness(double Doy, double Coldest) { return 0.5 + 0.5 * std::cos(2.0 * WeatherModelPi * (Doy - Coldest) / 365.25); }
 
 		/** Month 0..11 of a day of the year (near enough for climate tables). */
 		int MonthOf(double Doy) { return std::min(11, std::max(0, int((Doy - 1.0) / 30.44))); }
@@ -47,11 +47,11 @@ namespace LyudWeather
 		{
 			const double Doy = DayOfYearOf(Hours);
 			const double Hod = Hours - std::floor(Hours / 24.0) * 24.0;
-			const double Decl = 23.44 * std::sin(2.0 * Pi * (284.0 + Doy) / 365.0) * Pi / 180.0;
+			const double Decl = 23.44 * std::sin(2.0 * WeatherModelPi * (284.0 + Doy) / 365.0) * WeatherModelPi / 180.0;
 			const double Solar = Hod - 2.0 + C.LongitudeDeg / 15.0;
-			const double Ha = (Solar - 12.0) * 15.0 * Pi / 180.0;
-			const double Lat = C.LatitudeDeg * Pi / 180.0;
-			return std::asin(std::sin(Lat) * std::sin(Decl) + std::cos(Lat) * std::cos(Decl) * std::cos(Ha)) * 180.0 / Pi;
+			const double Ha = (Solar - 12.0) * 15.0 * WeatherModelPi / 180.0;
+			const double Lat = C.LatitudeDeg * WeatherModelPi / 180.0;
+			return std::asin(std::sin(Lat) * std::sin(Decl) + std::cos(Lat) * std::cos(Decl) * std::cos(Ha)) * 180.0 / WeatherModelPi;
 		}
 
 		/** Saturation vapour pressure (Magnus), hPa. */
@@ -92,7 +92,7 @@ namespace LyudWeather
 		std::mutex ClimateLock;
 		FClimate CurrentClimate;
 		std::atomic<uint32_t> ClimateVersion{ 1 };
-		std::atomic<double> Shift{ 0.0 };
+		std::atomic<double> WeatherModelShift{ 0.0 };
 	}
 
 	const char* RegimeName(ERegime R)
@@ -151,8 +151,8 @@ namespace LyudWeather
 		return CurrentClimate;
 	}
 
-	void SetHourShift(double Hours) { Shift.store(Hours); }
-	double GetHourShift() { return Shift.load(); }
+	void SetHourShift(double Hours) { WeatherModelShift.store(Hours); }
+	double GetHourShift() { return WeatherModelShift.load(); }
 
 	FChain& SharedChain()
 	{
@@ -313,8 +313,8 @@ namespace LyudWeather
 
 		void AddBearing(FProf& F, double FromDeg, double Weight)
 		{
-			F.FromX += std::sin(FromDeg * Pi / 180.0) * Weight;
-			F.FromY += std::cos(FromDeg * Pi / 180.0) * Weight;
+			F.FromX += std::sin(FromDeg * WeatherModelPi / 180.0) * Weight;
+			F.FromY += std::cos(FromDeg * WeatherModelPi / 180.0) * Weight;
 		}
 		/** From bearing A to B the short way round (veering when it is nearly a reversal). */
 		double LerpBearing(double A, double B, double T)
@@ -327,20 +327,20 @@ namespace LyudWeather
 		void SteerBearing(FProf& F, double ToDeg, double A, double RefDeg)
 		{
 			const double Mag = std::sqrt(F.FromX * F.FromX + F.FromY * F.FromY);
-			const double Cur = std::atan2(F.FromX, F.FromY) * 180.0 / Pi;
+			const double Cur = std::atan2(F.FromX, F.FromY) * 180.0 / WeatherModelPi;
 			// the short way, but a near-reversal (judged from the episode's own bearing, so it can't flicker) backs
 			const double RefArc = std::fmod(ToDeg - RefDeg + 540.0, 360.0) - 180.0;
 			double Arc = std::fmod(ToDeg - Cur + 540.0, 360.0) - 180.0;
 			if (RefArc > 140.0 && Arc > 90.0) Arc -= 360.0;
 			if (RefArc < -140.0 && Arc < -90.0) Arc += 360.0;
-			const double D = (Cur + Arc * A) * Pi / 180.0;
+			const double D = (Cur + Arc * A) * WeatherModelPi / 180.0;
 			F.FromX = std::sin(D) * Mag;
 			F.FromY = std::cos(D) * Mag;
 		}
 		void AddUpper(FProf& F, double FromDeg, double Weight)
 		{
-			F.UpX += std::sin(FromDeg * Pi / 180.0) * Weight;
-			F.UpY += std::cos(FromDeg * Pi / 180.0) * Weight;
+			F.UpX += std::sin(FromDeg * WeatherModelPi / 180.0) * Weight;
+			F.UpY += std::cos(FromDeg * WeatherModelPi / 180.0) * Weight;
 		}
 
 		struct FCtx
@@ -363,7 +363,7 @@ namespace LyudWeather
 			{
 				// behind a front the ridge builds from the north-west; later the wind comes from wherever the centre lies
 				const bool bBehind = Prev == ERegime::ColdFront || Prev == ERegime::Showery || Prev == ERegime::Occluded;
-				const double Build = bBehind ? SmoothStep(0.0, 0.35, T) : 1.0;
+				const double Build = bBehind ? WeatherModelSmoothStep(0.0, 0.35, T) : 1.0;
 				F.P = Lerp(1012.0, 1020.0 + 12.0 * I, Build);
 				F.TA = -2.5 * W + 2.5 * S + 1.5 * B;
 				F.Spread = 3.0 + 4.0 * S - 1.5 * W;
@@ -377,7 +377,7 @@ namespace LyudWeather
 				F.HighType = ECloud::Cirrus;
 				// a winter high under its inversion: a flat grey Sc deck for days ('anticyclonic gloom')
 				{
-					const double G = SmoothStep(0.55, 0.8, W) * SmoothStep(0.1, 0.3, B);
+					const double G = WeatherModelSmoothStep(0.55, 0.8, W) * WeatherModelSmoothStep(0.1, 0.3, B);
 					if (W > 0.5)
 					{
 						F.LowCov = 0.92 * G;
@@ -392,12 +392,12 @@ namespace LyudWeather
 				// the next front's cirrus streams in over the last day, then thickens; the wind backs and freshens
 				if (Next == ERegime::WarmFront || Next == ERegime::Occluded)
 				{
-					const double A = SmoothStep(22.0, 0.0, Hours);
+					const double A = WeatherModelSmoothStep(22.0, 0.0, Hours);
 					F.HighCov = Lerp(F.HighCov, 0.75, A);
 					F.HighType = A > 0.6 ? ECloud::Cirrostratus : (A > 0.25 ? ECloud::Cirrus : F.HighType);
-					F.HighSheet = Lerp(0.1, 1.0, SmoothStep(0.35, 0.85, A));
+					F.HighSheet = Lerp(0.1, 1.0, WeatherModelSmoothStep(0.35, 0.85, A));
 					F.HighDen = Lerp(0.15, 0.3, A);
-					F.MidCov = 0.25 * SmoothStep(0.6, 1.0, A);
+					F.MidCov = 0.25 * WeatherModelSmoothStep(0.6, 1.0, A);
 					F.MidType = ECloud::Altocumulus;
 					F.P -= 6.0 * A;
 					SteerBearing(F, 165.0, A, 90.0 + 120.0 * B);
@@ -411,28 +411,28 @@ namespace LyudWeather
 				// cirrostratus (halo) -> altostratus -> nimbostratus and steady rain, then the front passes
 				F.P = Lerp(1012.0 - 4.0 * I, 1000.0 - 16.0 * I, T);
 				F.TA = 1.0 * W + 0.2 * S + Lerp(0.0, 2.0 * W, T) + 1.0 * B;
-				F.Spread = Lerp(3.5, 0.4, SmoothStep(0.1, 0.65, T));
+				F.Spread = Lerp(3.5, 0.4, WeatherModelSmoothStep(0.1, 0.65, T));
 				AddBearing(F, Lerp(155.0, 195.0, T) + 15.0 * B, 1.0);
 				F.Speed = Base * (1.0 + 0.6 * I) * Lerp(0.85, 1.15, T);
 				F.Gust = 0.05;
 				AddUpper(F, 240.0 + 15.0 * B, 1.0);
 				F.UpSpeed = Jet * 1.1;
 				F.Stable = 0.6;
-				F.WarmNose = SmoothStep(0.45, 0.8, T);
-				F.HighCov = Lerp(0.8, 1.0, SmoothStep(0.0, 0.25, T));
+				F.WarmNose = WeatherModelSmoothStep(0.45, 0.8, T);
+				F.HighCov = Lerp(0.8, 1.0, WeatherModelSmoothStep(0.0, 0.25, T));
 				F.HighType = ECloud::Cirrostratus;
 				F.HighDen = Lerp(0.3, 0.5, T);
-				F.MidCov = SmoothStep(0.1, 0.45, T);
+				F.MidCov = WeatherModelSmoothStep(0.1, 0.45, T);
 				F.MidType = ECloud::Altostratus;
 				F.MidBase = Lerp(4500.0, 2200.0, T);
 				F.MidTop = 5500.0;
-				F.MidDen = Lerp(0.35, 0.85, SmoothStep(0.15, 0.6, T));
-				F.LowCov = SmoothStep(0.4, 0.7, T);
+				F.MidDen = Lerp(0.35, 0.85, WeatherModelSmoothStep(0.15, 0.6, T));
+				F.LowCov = WeatherModelSmoothStep(0.4, 0.7, T);
 				F.LowType = ECloud::Nimbostratus;
 				F.LowBase = Lerp(900.0, 350.0, T);
 				F.LowTop = 4500.0;
 				F.LowDen = 0.9;
-				F.Strat = SmoothStep(0.45, 0.65, T) * (0.27 + 0.75 * I) * (1.0 - 0.6 * SmoothStep(0.9, 1.0, T));
+				F.Strat = WeatherModelSmoothStep(0.45, 0.65, T) * (0.27 + 0.75 * I) * (1.0 - 0.6 * WeatherModelSmoothStep(0.9, 1.0, T));
 				break;
 			}
 			case ERegime::WarmSector:
@@ -450,7 +450,7 @@ namespace LyudWeather
 				F.WarmNose = 0.8;
 				F.LowCov = Lerp(0.95, 0.55, S * (0.5 + 0.5 * B));
 				F.LowType = S > 0.6 && B > 0.0 ? ECloud::Stratocumulus : ECloud::Stratus;
-				F.LowSheet = Lerp(1.0, 0.7, SmoothStep(0.5, 0.7, S) * SmoothStep(-0.1, 0.1, B));
+				F.LowSheet = Lerp(1.0, 0.7, WeatherModelSmoothStep(0.5, 0.7, S) * WeatherModelSmoothStep(-0.1, 0.1, B));
 				F.LowBase = Lerp(250.0, 700.0, S);
 				F.LowTop = F.LowBase + 700.0;
 				F.LowDen = 0.6;
@@ -463,11 +463,11 @@ namespace LyudWeather
 			case ERegime::ColdFront:
 			{
 				// the squall: towering cloud, a burst of heavy rain (snow in winter), gusts, the veer
-				const double Core = SmoothStep(0.05, 0.35, T) * (1.0 - SmoothStep(0.65, 1.0, T));
-				F.P = Lerp(998.0 - 12.0 * I, 1006.0 - 6.0 * I, SmoothStep(0.3, 1.0, T));
-				F.TA = Lerp(3.5 * W + 1.5 * S, -1.0, SmoothStep(0.3, 0.9, T));
+				const double Core = WeatherModelSmoothStep(0.05, 0.35, T) * (1.0 - WeatherModelSmoothStep(0.65, 1.0, T));
+				F.P = Lerp(998.0 - 12.0 * I, 1006.0 - 6.0 * I, WeatherModelSmoothStep(0.3, 1.0, T));
+				F.TA = Lerp(3.5 * W + 1.5 * S, -1.0, WeatherModelSmoothStep(0.3, 0.9, T));
 				F.Spread = 0.6;
-				AddBearing(F, Lerp(235.0, 295.0, SmoothStep(0.25, 0.75, T)), 1.0);
+				AddBearing(F, Lerp(235.0, 295.0, WeatherModelSmoothStep(0.25, 0.75, T)), 1.0);
 				F.Speed = Base * (1.35 + 0.75 * I) * (0.85 + 0.3 * Core);
 				F.Gust = 0.25 * Core + 0.1;
 				AddUpper(F, 260.0, 1.0);
@@ -492,7 +492,7 @@ namespace LyudWeather
 			case ERegime::Showery:
 			{
 				// cold air behind the front: towers and blue gaps, showers (off the warm sea in autumn and winter)
-				const double Settle = SmoothStep(0.4, 1.0, T);
+				const double Settle = WeatherModelSmoothStep(0.4, 1.0, T);
 				F.P = Lerp(1006.0, 1016.0, T);
 				F.TA = -2.5 + 0.5 * B - 1.5 * W * I;
 				F.Spread = 3.5;
@@ -516,10 +516,10 @@ namespace LyudWeather
 				F.ThunderBoost = 0.25 * S * S;
 				if (Next == ERegime::WarmFront)
 				{
-					const double A = SmoothStep(20.0, 0.0, Hours);
+					const double A = WeatherModelSmoothStep(20.0, 0.0, Hours);
 					F.HighCov = Lerp(F.HighCov, 0.7, A);
 					F.HighType = A > 0.5 ? ECloud::Cirrostratus : ECloud::Cirrus;
-					F.HighSheet = Lerp(0.1, 1.0, SmoothStep(0.25, 0.75, A));
+					F.HighSheet = Lerp(0.1, 1.0, WeatherModelSmoothStep(0.25, 0.75, A));
 					F.Cells *= 1.0 - A;
 					F.P -= 5.0 * A;
 					SteerBearing(F, 170.0, A, 302.0 + 20.0 * B);
@@ -539,16 +539,16 @@ namespace LyudWeather
 				F.Stable = 0.4;
 				F.Instab = 0.3;
 				F.WarmNose = 0.5 * (1.0 - T);
-				F.LowCov = 1.0 - 0.4 * SmoothStep(0.75, 1.0, T);
+				F.LowCov = 1.0 - 0.4 * WeatherModelSmoothStep(0.75, 1.0, T);
 				F.LowType = T < 0.7 ? ECloud::Nimbostratus : ECloud::Stratocumulus;
-				F.LowSheet = Lerp(1.0, 0.7, SmoothStep(0.6, 0.8, T));
+				F.LowSheet = Lerp(1.0, 0.7, WeatherModelSmoothStep(0.6, 0.8, T));
 				F.LowBase = 450.0;
 				F.LowTop = 3500.0;
 				F.LowDen = 0.85;
 				F.MidCov = 0.9;
 				F.MidType = ECloud::Altostratus;
 				F.MidDen = 0.7;
-				F.Strat = (0.25 + 0.6 * I) * (1.0 - SmoothStep(0.6, 0.95, T));
+				F.Strat = (0.25 + 0.6 * I) * (1.0 - WeatherModelSmoothStep(0.6, 0.95, T));
 				F.Drizzle = 0.5;
 				break;
 			}
@@ -556,7 +556,7 @@ namespace LyudWeather
 			{
 				const double Sev = X.C->WinterSeverity;
 				F.P = 1028.0 + 12.0 * I;
-				F.TA = -(6.0 + 9.0 * I) * Sev * SmoothStep(0.2, 0.8, W) - 2.0 * (1.0 - W) + 1.5 * B;
+				F.TA = -(6.0 + 9.0 * I) * Sev * WeatherModelSmoothStep(0.2, 0.8, W) - 2.0 * (1.0 - W) + 1.5 * B;
 				F.Spread = 3.0;
 				AddBearing(F, 75.0 + 25.0 * B, 1.0);
 				F.Speed = Base * (0.7 + 0.4 * I);
@@ -573,7 +573,7 @@ namespace LyudWeather
 				F.Instab = 0.3;
 				if (Next == ERegime::WarmFront)
 				{
-					const double A = SmoothStep(20.0, 0.0, Hours);
+					const double A = WeatherModelSmoothStep(20.0, 0.0, Hours);
 					F.HighCov = 0.7 * A;
 					F.HighType = ECloud::Cirrostratus;
 					F.P -= 8.0 * A;
@@ -637,14 +637,14 @@ namespace LyudWeather
 			auto Turn = [K, bAEarlier, Sense](double& X, double& Y, double BX, double BY)
 			{
 				const double MA = std::sqrt(X * X + Y * Y), MB = std::sqrt(BX * BX + BY * BY);
-				const double DA = std::atan2(X, Y) * 180.0 / Pi, DB = std::atan2(BX, BY) * 180.0 / Pi;
+				const double DA = std::atan2(X, Y) * 180.0 / WeatherModelPi, DB = std::atan2(BX, BY) * 180.0 / WeatherModelPi;
 				const double Early = bAEarlier ? DA : DB, Late = bAEarlier ? DB : DA;
 				double Arc = std::fmod(Late - Early + 540.0, 360.0) - 180.0;
 				if (Sense > 0.0 && Arc < -90.0) Arc += 360.0;
 				if (Sense < 0.0 && Arc > 90.0) Arc -= 360.0;
 				if (Sense == 0.0 && Arc < -165.0) Arc += 360.0;
 				const double Deg = bAEarlier ? Early + Arc * K : Late - Arc * K;
-				const double D = Deg * Pi / 180.0;
+				const double D = Deg * WeatherModelPi / 180.0;
 				const double M = MA + (MB - MA) * K;
 				X = std::sin(D) * M;
 				Y = std::cos(D) * M;
@@ -653,8 +653,8 @@ namespace LyudWeather
 			auto TurnUp = [K, bAEarlier](double& X, double& Y, double BX, double BY)
 			{
 				const double MA = std::sqrt(X * X + Y * Y), MB = std::sqrt(BX * BX + BY * BY);
-				const double D = (bAEarlier ? LerpBearing(std::atan2(X, Y) * 180.0 / Pi, std::atan2(BX, BY) * 180.0 / Pi, K)
-					: LerpBearing(std::atan2(BX, BY) * 180.0 / Pi, std::atan2(X, Y) * 180.0 / Pi, 1.0 - K)) * Pi / 180.0;
+				const double D = (bAEarlier ? LerpBearing(std::atan2(X, Y) * 180.0 / WeatherModelPi, std::atan2(BX, BY) * 180.0 / WeatherModelPi, K)
+					: LerpBearing(std::atan2(BX, BY) * 180.0 / WeatherModelPi, std::atan2(X, Y) * 180.0 / WeatherModelPi, 1.0 - K)) * WeatherModelPi / 180.0;
 				const double M = MA + (MB - MA) * K;
 				X = std::sin(D) * M;
 				Y = std::cos(D) * M;
@@ -695,7 +695,7 @@ namespace LyudWeather
 			const ERegime PP = I > 1 ? Chain.Index(I - 2).Regime : Prev.Regime;
 			const FCtx X = MakeCtx(Hours, Chain.GetClimate());
 			const double Len = std::max(E.End - E.Start, 0.1);
-			const double T = Clamp01((Hours - E.Start) / Len);
+			const double T = WeatherModelClamp01((Hours - E.Start) / Len);
 			FProf F = Profile(E, Prev.Regime, Next.Regime, T, X);
 			const double WL = std::min(EdgeHours(Prev.Regime, E.Regime), 0.45 * std::min(Len, Prev.End - Prev.Start));
 			const double WR = std::min(EdgeHours(E.Regime, Next.Regime), 0.45 * std::min(Len, Next.End - Next.Start));
@@ -704,7 +704,7 @@ namespace LyudWeather
 			// it backs ahead of a warm front or an occlusion, veers otherwise), so both sides of it agree
 			auto SenseOf = [](const FProf& Early, const FProf& Late, ERegime LateRegime)
 			{
-				const double A = std::atan2(Early.FromX, Early.FromY) * 180.0 / Pi, B = std::atan2(Late.FromX, Late.FromY) * 180.0 / Pi;
+				const double A = std::atan2(Early.FromX, Early.FromY) * 180.0 / WeatherModelPi, B = std::atan2(Late.FromX, Late.FromY) * 180.0 / WeatherModelPi;
 				const double Arc = std::fmod(B - A + 540.0, 360.0) - 180.0;
 				if (std::fabs(Arc) < 120.0) return Arc >= 0.0 ? 1.0 : -1.0;
 				return LateRegime == ERegime::WarmFront || LateRegime == ERegime::Occluded ? -1.0 : 1.0;
@@ -713,13 +713,13 @@ namespace LyudWeather
 			{
 				const FProf PEnd = Profile(Prev, PP, E.Regime, 1.0, X);
 				const FProf EStart = Profile(E, Prev.Regime, Next.Regime, 0.0, X);
-				Mix(F, PEnd, 0.5 * (1.0 - SmoothStep(0.0, 1.0, DL / WL)), false, SenseOf(PEnd, EStart, E.Regime));
+				Mix(F, PEnd, 0.5 * (1.0 - WeatherModelSmoothStep(0.0, 1.0, DL / WL)), false, SenseOf(PEnd, EStart, E.Regime));
 			}
 			if (DR < WR)
 			{
 				const FProf EEnd = Profile(E, Prev.Regime, Next.Regime, 1.0, X);
 				const FProf NStart = Profile(Next, E.Regime, Next2.Regime, 0.0, X);
-				Mix(F, NStart, 0.5 * (1.0 - SmoothStep(0.0, 1.0, DR / WR)), true, SenseOf(EEnd, NStart, Next.Regime));
+				Mix(F, NStart, 0.5 * (1.0 - WeatherModelSmoothStep(0.0, 1.0, DR / WR)), true, SenseOf(EEnd, NStart, Next.Regime));
 			}
 			if (OutIndex) *OutIndex = I;
 			return F;
@@ -727,12 +727,12 @@ namespace LyudWeather
 
 		double PrevailingTempC(double Doy, const FClimate& C)
 		{
-			return C.MeanTempC - C.YearSwingC * std::cos(2.0 * Pi * (Doy - C.ColdestDay) / 365.25);
+			return C.MeanTempC - C.YearSwingC * std::cos(2.0 * WeatherModelPi * (Doy - C.ColdestDay) / 365.25);
 		}
 
 		double ClimateSeaC(double Doy, const FClimate& C)
 		{
-			return std::max(C.SeaMeanC - C.SeaSwingC * std::cos(2.0 * Pi * (Doy - C.SeaColdestDay) / 365.25), 0.5);
+			return std::max(C.SeaMeanC - C.SeaSwingC * std::cos(2.0 * WeatherModelPi * (Doy - C.SeaColdestDay) / 365.25), 0.5);
 		}
 
 		/** The geomagnetic Kp: quiet days, 27-day recurrent coronal-hole storms and CME storms, by the solar cycle. */
@@ -759,7 +759,7 @@ namespace LyudWeather
 					const double Dt = Hours - Onset;
 					if (Dt > -3.0)
 					{
-						const double Rise = SmoothStep(-3.0, 0.0, Dt);
+						const double Rise = WeatherModelSmoothStep(-3.0, 0.0, Dt);
 						const double Decay = Dt <= 0.0 ? 1.0 : std::exp(-Dt / (10.0 + 12.0 * U));
 						Kp = std::max(Kp, 2.0 + (Peak - 2.0) * Rise * Decay);
 					}
@@ -773,7 +773,7 @@ namespace LyudWeather
 			const double D = std::fabs(Phase - HolePhase);
 			const double Near = std::exp(-std::pow(std::min(D, 1.0 - D) * 27.27 / 0.8, 2.0));
 			Kp = std::max(Kp, 2.0 + (2.2 + 1.6 * Hash01(RotI, 22, Seed)) * Near * (0.4 + 0.6 * Act));
-			return Clamp(Kp, 0.0, 9.0);
+			return WeatherModelClamp(Kp, 0.0, 9.0);
 		}
 	}
 
@@ -793,7 +793,7 @@ namespace LyudWeather
 			const FEpisode N = Chain.Index(I + 1);
 			S.Regime = E.Regime;
 			S.NextRegime = N.Regime;
-			S.RegimeProgress = float(Clamp01((Hours - E.Start) / std::max(E.End - E.Start, 0.1)));
+			S.RegimeProgress = float(WeatherModelClamp01((Hours - E.Start) / std::max(E.End - E.Start, 0.1)));
 			S.HoursToNext = float(E.End - Hours);
 			S.Intensity = E.Intensity;
 			S.PressureHPa = float(F.P + 2.0 * SmoothNoise1(Hours / 11.0, Seed + 40));
@@ -805,58 +805,58 @@ namespace LyudWeather
 			const FCtx X = MakeCtx(Hours, C);
 			const double Hod = Hours - std::floor(Hours / 24.0) * 24.0;
 			const double Sun = SunElevation(Hours, C);
-			const double SunUp = SmoothStep(-2.0, 25.0, Sun);
+			const double SunUp = WeatherModelSmoothStep(-2.0, 25.0, Sun);
 
 			// wind of the weather
-			double FromDeg = std::atan2(F.FromX, F.FromY) * 180.0 / Pi;
+			double FromDeg = std::atan2(F.FromX, F.FromY) * 180.0 / WeatherModelPi;
 			FromDeg += 14.0 * SmoothNoise1(Hours / 7.0, Seed + 41);
 			if (FromDeg < 0.0) FromDeg += 360.0;
 			S.WindFromDeg = float(std::fmod(FromDeg, 360.0));
-			S.WindSpeed = float(Clamp(F.Speed * (1.0 + 0.15 * SmoothNoise1(Hours / 5.0, Seed + 42)), 0.3, 24.0));
+			S.WindSpeed = float(WeatherModelClamp(F.Speed * (1.0 + 0.15 * SmoothNoise1(Hours / 5.0, Seed + 42)), 0.3, 24.0));
 			S.WindGustiness = float(F.Gust);
-			double UpDeg = std::atan2(F.UpX, F.UpY) * 180.0 / Pi;
+			double UpDeg = std::atan2(F.UpX, F.UpY) * 180.0 / WeatherModelPi;
 			if (UpDeg < 0.0) UpDeg += 360.0;
 			S.UpperFromDeg = float(UpDeg);
 			S.UpperSpeed = float(F.UpSpeed * (1.0 + 0.12 * SmoothNoise1(Hours / 9.0, Seed + 43)));
 
 			// clouds before the sun's effect on the air (the day's swing needs the cover)
-			double LowCov = Clamp01(F.LowCov + 0.12 * SmoothNoise1(Hours / 3.0, Seed + 44) * F.LowCov);
-			double MidCov = Clamp01(F.MidCov * (1.0 + 0.25 * SmoothNoise1(Hours / 4.0, Seed + 45)));
-			double HighCov = Clamp01(F.HighCov * (1.0 + 0.3 * SmoothNoise1(Hours / 5.0, Seed + 46)));
+			double LowCov = WeatherModelClamp01(F.LowCov + 0.12 * SmoothNoise1(Hours / 3.0, Seed + 44) * F.LowCov);
+			double MidCov = WeatherModelClamp01(F.MidCov * (1.0 + 0.25 * SmoothNoise1(Hours / 4.0, Seed + 45)));
+			double HighCov = WeatherModelClamp01(F.HighCov * (1.0 + 0.3 * SmoothNoise1(Hours / 5.0, Seed + 46)));
 
 			// the air: the season, the air mass, the day's swing (damped by cloud and wind), the sea's pull onshore
 			const double Air = PrevailingTempC(X.Doy, C) + F.TA + 1.6 * SmoothNoise1(Hours / 90.0, Seed + 47);
-			const double Opaque = Clamp01(LowCov * F.LowDen + 0.6 * MidCov * F.MidDen + 0.15 * HighCov);
+			const double Opaque = WeatherModelClamp01(LowCov * F.LowDen + 0.6 * MidCov * F.MidDen + 0.15 * HighCov);
 			const double Swing = C.DaySwingC * (0.65 + 0.7 * X.Summer) * (1.0 - 0.75 * Opaque)
-				* (1.0 - 0.5 * SmoothStep(3.0, 12.0, S.WindSpeed));
+				* (1.0 - 0.5 * WeatherModelSmoothStep(3.0, 12.0, S.WindSpeed));
 			// over snow the nights go much colder
-			const double SnowCold = SmoothStep(3.0, 20.0, SnowDepthCm) * (1.0 - Opaque) * (1.0 - SmoothStep(2.0, 7.0, S.WindSpeed));
-			const double Daily = Swing * std::cos(2.0 * Pi * (Hod - 15.0) / 24.0) - SnowCold * 4.0 * (1.0 - SunUp);
+			const double SnowCold = WeatherModelSmoothStep(3.0, 20.0, SnowDepthCm) * (1.0 - Opaque) * (1.0 - WeatherModelSmoothStep(2.0, 7.0, S.WindSpeed));
+			const double Daily = Swing * std::cos(2.0 * WeatherModelPi * (Hod - 15.0) / 24.0) - SnowCold * 4.0 * (1.0 - SunUp);
 			// onshore wind (from the sea, west) brings the sea's temperature in
-			const double Onshore = SmoothStep(0.3, 0.8, std::cos((S.WindFromDeg - 270.0) * Pi / 180.0));
+			const double Onshore = WeatherModelSmoothStep(0.3, 0.8, std::cos((S.WindFromDeg - 270.0) * WeatherModelPi / 180.0));
 			const double OpenSea = 1.0 - IceCover;
 			double T = Air + Daily;
-			T = Lerp(T, SeaTempC, 0.25 * Onshore * OpenSea * SmoothStep(1.0, 8.0, S.WindSpeed));
+			T = Lerp(T, SeaTempC, 0.25 * Onshore * OpenSea * WeatherModelSmoothStep(1.0, 8.0, S.WindSpeed));
 			S.TempC = float(T);
 
 			// moisture: the air mass's dew point stays put while the day swings the temperature, so nights get damp
 			double Td = Air - F.Spread - 0.5 * SmoothNoise1(Hours / 6.0, Seed + 48);
 			Td = std::min(Td, T);
 			S.DewPointC = float(Td);
-			S.Humidity = float(Clamp01(Es(Td) / Es(T)));
+			S.Humidity = float(WeatherModelClamp01(Es(Td) / Es(T)));
 			S.FreezingLevelM = float(std::max(0.0, T * 150.0 + (F.WarmNose > 0.5 && T < 0.0 ? 900.0 : 0.0)));
-			S.Inversion = float(Clamp01(F.Stable + 0.3 * (1.0 - SunUp) * (1.0 - Opaque)));
+			S.Inversion = float(WeatherModelClamp01(F.Stable + 0.3 * (1.0 - SunUp) * (1.0 - Opaque)));
 
 			// convection: the sun on the land, cold air over the warm sea (day and night)
-			const double SeaHeat = OpenSea * SmoothStep(3.0, 12.0, SeaTempC - T);
-			const double SunHeat = SmoothStep(15.0, 50.0, Sun) * (0.35 + 0.65 * X.Summer) * std::sin(Pi * Clamp01((Hod - 8.0) / 11.0));
-			S.Convection = float(Clamp01(F.Instab * std::max(SunHeat, 0.8 * SeaHeat) * (1.0 - 0.6 * S.Inversion)));
+			const double SeaHeat = OpenSea * WeatherModelSmoothStep(3.0, 12.0, SeaTempC - T);
+			const double SunHeat = WeatherModelSmoothStep(15.0, 50.0, Sun) * (0.35 + 0.65 * X.Summer) * std::sin(WeatherModelPi * WeatherModelClamp01((Hod - 8.0) / 11.0));
+			S.Convection = float(WeatherModelClamp01(F.Instab * std::max(SunHeat, 0.8 * SeaHeat) * (1.0 - 0.6 * S.Inversion)));
 
 			// the low layer: stratiform from the episode, cumulus grown by convection (base from the dew-point spread)
-			const double CuBase = Clamp(125.0 * (T - Td), 250.0, 2600.0);
+			const double CuBase = WeatherModelClamp(125.0 * (T - Td), 250.0, 2600.0);
 			// the episode's own low cloud (a deck gets its base from the damp air: 125 m per degree of spread) and the
 			// cumulus the convection grows, blended by how much of each there is, so neither base nor look ever jumps
-			const double DeckBase = Lerp(F.LowBase, std::min(F.LowBase, std::max(120.0, 125.0 * (T - Td) + 80.0)), SmoothStep(0.4, 0.6, F.LowSheet));
+			const double DeckBase = Lerp(F.LowBase, std::min(F.LowBase, std::max(120.0, 125.0 * (T - Td) + 80.0)), WeatherModelSmoothStep(0.4, 0.6, F.LowSheet));
 			const double Cu = S.Convection * (0.35 + 0.4 * F.Instab);
 			const double CuTop = CuBase + 800.0 + 7000.0 * S.Convection * std::min(F.Instab, 1.2);
 			const double CuDen = 0.4 + 0.5 * S.Convection;
@@ -884,12 +884,12 @@ namespace LyudWeather
 			S.CloudCover = float(1.0 - (1.0 - LowCov) * (1.0 - MidCov) * (1.0 - 0.8 * HighCov));
 
 			// lenticulars: strong stable flow aloft with a moist middle layer; a quarter of such episodes show them
-			const double LensOk = 0.15 + 0.85 * SmoothStep(0.35, 0.65, 0.5 + 0.5 * SmoothNoise1(Hours / 30.0, Seed + 60));
-			S.Lenticular = float(SmoothStep(20.0, 34.0, S.UpperSpeed) * SmoothStep(0.35, 0.75, F.Stable) * LensOk
-				* (1.0 - 0.8 * LowCov) * SmoothStep(-0.3, 0.6, SmoothNoise1(Hours / 4.0, Seed + 50)));
+			const double LensOk = 0.15 + 0.85 * WeatherModelSmoothStep(0.35, 0.65, 0.5 + 0.5 * SmoothNoise1(Hours / 30.0, Seed + 60));
+			S.Lenticular = float(WeatherModelSmoothStep(20.0, 34.0, S.UpperSpeed) * WeatherModelSmoothStep(0.35, 0.75, F.Stable) * LensOk
+				* (1.0 - 0.8 * LowCov) * WeatherModelSmoothStep(-0.3, 0.6, SmoothNoise1(Hours / 4.0, Seed + 50)));
 			{
 				// lenses take over a thin middle layer gradually (the renderer can draw them from Lenticular alone)
-				const float K = float(SmoothStep(0.1, 0.4, S.Lenticular) * SmoothStep(0.7, 0.4, S.Mid.Cover));
+				const float K = float(WeatherModelSmoothStep(0.1, 0.4, S.Lenticular) * WeatherModelSmoothStep(0.7, 0.4, S.Mid.Cover));
 				if (K > 0.f)
 				{
 					if (K > 0.5f) S.Mid.Type = ECloud::AltocumulusLenticular;
@@ -902,7 +902,7 @@ namespace LyudWeather
 			}
 
 			// precipitation: the episode's steady fall and the shower cells passing over (heavier when warm)
-			const double Cells = Clamp01(F.Cells * (0.4 + 0.9 * S.Convection + 0.3 * SeaHeat));
+			const double Cells = WeatherModelClamp01(F.Cells * (0.4 + 0.9 * S.Convection + 0.3 * SeaHeat));
 			S.ShowerCells = float(Cells);
 			double Conv = 0.0;
 			if (Cells > 0.0)
@@ -911,7 +911,7 @@ namespace LyudWeather
 				const double Over = (Cell - (1.0 - Cells)) / std::max(Cells, 0.05);
 				if (Over > 0.0)
 				{
-					Conv = F.CellRate * std::pow(Clamp01(Over), 1.5) * (0.5 + 0.7 * std::max(S.Convection, float(SeaHeat)));
+					Conv = F.CellRate * std::pow(WeatherModelClamp01(Over), 1.5) * (0.5 + 0.7 * std::max(S.Convection, float(SeaHeat)));
 				}
 			}
 			double Strat = F.Strat * (0.75 + 0.45 * (0.5 + 0.5 * SmoothNoise1(Hours / 1.3, Seed + 53)));
@@ -919,7 +919,7 @@ namespace LyudWeather
 			if (F.Drizzle > 0.0 && LowCov > 0.85)
 			{
 				const double D = 0.5 + 0.5 * SmoothNoise1(Hours / 2.5, Seed + 54);
-				Strat += F.Drizzle * 0.35 * SmoothStep(0.55, 0.9, D) * SmoothStep(0.9, 0.98, S.Humidity + 0.05);
+				Strat += F.Drizzle * 0.35 * WeatherModelSmoothStep(0.55, 0.9, D) * WeatherModelSmoothStep(0.9, 0.98, S.Humidity + 0.05);
 			}
 			const double Rate = (Strat + Conv) * C.Wetness;
 			S.PrecipRate = float(Rate);
@@ -927,15 +927,15 @@ namespace LyudWeather
 			// its kind: snow and sleet by the wet-bulb, freezing rain under a warm nose, hail and graupel in showers
 			const double Tw = T - (T - Td) / 3.0;
 			// (the warm layer aloft melts the flakes; they freeze again on the ground: a smooth weight, not a switch)
-			const double Freeze = SmoothStep(0.3, 0.7, F.WarmNose) * SmoothStep(0.5, -0.5, T) * SmoothStep(-7.0, -5.0, T)
+			const double Freeze = WeatherModelSmoothStep(0.3, 0.7, F.WarmNose) * WeatherModelSmoothStep(0.5, -0.5, T) * WeatherModelSmoothStep(-7.0, -5.0, T)
 				* (E.Regime == ERegime::ArcticHigh ? 0.0 : 1.0);
-			const double SnowFrac = Lerp(SmoothStep(2.0, -0.2, Tw), SmoothStep(-3.0, -6.0, T), Freeze);
+			const double SnowFrac = Lerp(WeatherModelSmoothStep(2.0, -0.2, Tw), WeatherModelSmoothStep(-3.0, -6.0, T), Freeze);
 			const bool bFreezing = Freeze > 0.5;
 			S.SnowFraction = float(SnowFrac);
-			S.Thunder = float(Clamp01(SmoothStep(0.5, 3.0, Conv) * SmoothStep(9.0, 16.0, T) * (0.8 + F.ThunderBoost)
-				+ F.ThunderBoost * SmoothStep(1.0, 5.0, Conv) * SmoothStep(14.0, 20.0, T)));
-			S.Hail = float(Clamp01(SmoothStep(6.0, 18.0, Conv) * SmoothStep(14.0, 22.0, T) + 0.6 * SmoothStep(1.0, 4.0, Conv) * SmoothStep(5.0, 1.0, T) * SmoothStep(-1.0, 1.0, T)));
-			const double Ratio = 1.0 + 1.0 * SmoothStep(0.0, -10.0, T);   // cm of snow per mm of water
+			S.Thunder = float(WeatherModelClamp01(WeatherModelSmoothStep(0.5, 3.0, Conv) * WeatherModelSmoothStep(9.0, 16.0, T) * (0.8 + F.ThunderBoost)
+				+ F.ThunderBoost * WeatherModelSmoothStep(1.0, 5.0, Conv) * WeatherModelSmoothStep(14.0, 20.0, T)));
+			S.Hail = float(WeatherModelClamp01(WeatherModelSmoothStep(6.0, 18.0, Conv) * WeatherModelSmoothStep(14.0, 22.0, T) + 0.6 * WeatherModelSmoothStep(1.0, 4.0, Conv) * WeatherModelSmoothStep(5.0, 1.0, T) * WeatherModelSmoothStep(-1.0, 1.0, T)));
+			const double Ratio = 1.0 + 1.0 * WeatherModelSmoothStep(0.0, -10.0, T);   // cm of snow per mm of water
 			S.SnowfallCmPerHour = float(Rate * SnowFrac * Ratio);
 			if (Rate < 0.03)
 			{
@@ -955,14 +955,14 @@ namespace LyudWeather
 			}
 
 			// fog by its cause
-			const double Calm = SmoothStep(4.5, 1.5, S.WindSpeed);
+			const double Calm = WeatherModelSmoothStep(4.5, 1.5, S.WindSpeed);
 			const double Spread = T - Td;
-			const double Night = 1.0 - SmoothStep(-1.0, 12.0, Sun);
-			const double Radiation = SmoothStep(1.8, 0.2, Spread) * Calm * (1.0 - 0.8 * Opaque) * Night;
-			const double Advection = SmoothStep(0.5, 3.0, Td - SeaTempC) * Onshore * OpenSea * SmoothStep(1.0, 3.0, S.WindSpeed)
-				* SmoothStep(11.0, 6.0, S.WindSpeed) * SmoothStep(0.85, 0.97, S.Humidity);
-			const double Steam = OpenSea * SmoothStep(8.0, 16.0, SeaTempC - T) * SmoothStep(12.0, 4.0, S.WindSpeed);
-			const double Frontal = SmoothStep(0.8, 3.0, Strat) * SmoothStep(0.93, 1.0, S.Humidity) * 0.45;
+			const double Night = 1.0 - WeatherModelSmoothStep(-1.0, 12.0, Sun);
+			const double Radiation = WeatherModelSmoothStep(1.8, 0.2, Spread) * Calm * (1.0 - 0.8 * Opaque) * Night;
+			const double Advection = WeatherModelSmoothStep(0.5, 3.0, Td - SeaTempC) * Onshore * OpenSea * WeatherModelSmoothStep(1.0, 3.0, S.WindSpeed)
+				* WeatherModelSmoothStep(11.0, 6.0, S.WindSpeed) * WeatherModelSmoothStep(0.85, 0.97, S.Humidity);
+			const double Steam = OpenSea * WeatherModelSmoothStep(8.0, 16.0, SeaTempC - T) * WeatherModelSmoothStep(12.0, 4.0, S.WindSpeed);
+			const double Frontal = WeatherModelSmoothStep(0.8, 3.0, Strat) * WeatherModelSmoothStep(0.93, 1.0, S.Humidity) * 0.45;
 			// the strongest cause names it; the depth is the causes' weighted mean so it never jumps
 			double Fog = Radiation;
 			S.FogType = Radiation > 0.05 ? EFog::Radiation : EFog::None;
@@ -974,36 +974,36 @@ namespace LyudWeather
 				const double Sum = WR + WA + WS + WF;
 				S.FogTopM = float((WR * (5.0 + 120.0 * Radiation) + WA * (150.0 + 250.0 * Advection) + WS * (8.0 + 40.0 * Steam) + WF * LowBase + 1e-3 * 5.0) / (Sum + 1e-3));
 			}
-			S.Fog = float(Clamp01(Fog));
+			S.Fog = float(WeatherModelClamp01(Fog));
 			if (S.Fog < 0.03) S.FogType = EFog::None;
 			// visibility: the extinctions add up (fog 1 -> 80 m; 1 mm/h of rain ~ 12 km, of snow ~ 1.5 km)
 			const double KFog = 3.912 / (30000.0 * std::pow(10.0, -2.57 * S.Fog));
 			const double KRain = 3.912 / 12000.0 * std::pow(std::max(Rate * (1.0 - SnowFrac), 0.0), 0.6);
 			const double KSnow = 3.912 / 1500.0 * std::pow(std::max(Rate * SnowFrac, 0.0), 0.8);
-			S.VisibilityM = float(Clamp(3.912 / (KFog + KRain + KSnow), 30.0, 50000.0));
+			S.VisibilityM = float(WeatherModelClamp(3.912 / (KFog + KRain + KSnow), 30.0, 50000.0));
 
 			// the sea's surge: the inverse barometer and the wind piling water on the coast (a westerly gale ~ +0.6 m)
-			S.SeaSurgeM = float((1013.0 - S.PressureHPa) * 0.01 + 0.0016 * S.WindSpeed * S.WindSpeed * std::cos((S.WindFromDeg - 270.0) * Pi / 180.0) * OpenSea);
+			S.SeaSurgeM = float((1013.0 - S.PressureHPa) * 0.01 + 0.0016 * S.WindSpeed * S.WindSpeed * std::cos((S.WindFromDeg - 270.0) * WeatherModelPi / 180.0) * OpenSea);
 
 			// frost on surfaces: clear calm frozen nights near saturation, rime in freezing fog
-			S.Frost = float(Clamp01(SmoothStep(0.5, -3.0, T) * (SmoothStep(2.5, 0.5, Spread) * Calm * (1.0 - Opaque) * Night + S.Fog * SmoothStep(0.0, -2.0, T))));
+			S.Frost = float(WeatherModelClamp01(WeatherModelSmoothStep(0.5, -3.0, T) * (WeatherModelSmoothStep(2.5, 0.5, Spread) * Calm * (1.0 - Opaque) * Night + S.Fog * WeatherModelSmoothStep(0.0, -2.0, T))));
 
 			// the sky beyond the weather
 			S.Kp = float(KpAt(Hours, C));
-			S.Aurora = float(SmoothStep(5.3, 8.5, S.Kp) * (0.65 + 0.35 * (0.5 + 0.5 * SmoothNoise1(Hours / 0.4, Seed + 55))));
-			S.Halo = float(Clamp01(0.8 * S.High.Cover * SmoothStep(0.6, 0.9, S.High.Sheet) * (1.0 - MidCov * F.MidDen * 1.5) * (1.0 - LowCov)));
-			S.Rainbow = float(Clamp01(Cells * 5.0 * SmoothStep(0.05, 0.6, Rate + Cells) * (1.0 - LowCov * 0.7) * SmoothStep(1.0, 6.0, Sun) * SmoothStep(44.0, 30.0, Sun)));
+			S.Aurora = float(WeatherModelSmoothStep(5.3, 8.5, S.Kp) * (0.65 + 0.35 * (0.5 + 0.5 * SmoothNoise1(Hours / 0.4, Seed + 55))));
+			S.Halo = float(WeatherModelClamp01(0.8 * S.High.Cover * WeatherModelSmoothStep(0.6, 0.9, S.High.Sheet) * (1.0 - MidCov * F.MidDen * 1.5) * (1.0 - LowCov)));
+			S.Rainbow = float(WeatherModelClamp01(Cells * 5.0 * WeatherModelSmoothStep(0.05, 0.6, Rate + Cells) * (1.0 - LowCov * 0.7) * WeatherModelSmoothStep(1.0, 6.0, Sun) * WeatherModelSmoothStep(44.0, 30.0, Sun)));
 			{
 				const bool bNlcSeason = X.Doy > 145.0 && X.Doy < 225.0;
-				const double Twilight = SmoothStep(-4.0, -7.0, Sun) * SmoothStep(-17.0, -13.0, Sun);
+				const double Twilight = WeatherModelSmoothStep(-4.0, -7.0, Sun) * WeatherModelSmoothStep(-17.0, -13.0, Sun);
 				const uint32_t NightKey = uint32_t(int64_t(std::floor((Hours - 12.0) / 24.0)));
 				const double Show = Hash01(NightKey, 31, Seed);
-				S.Noctilucent = float(bNlcSeason ? Twilight * SmoothStep(0.65, 0.9, Show) * std::sin(Pi * (X.Doy - 145.0) / 80.0) : 0.0);
+				S.Noctilucent = float(bNlcSeason ? Twilight * WeatherModelSmoothStep(0.65, 0.9, Show) * std::sin(WeatherModelPi * (X.Doy - 145.0) / 80.0) : 0.0);
 			}
 			{
 				const double Doy = X.Doy;
-				const double LateSummer = SmoothStep(180.0, 210.0, Doy) * SmoothStep(290.0, 255.0, Doy);
-				S.Waterspout = float(LateSummer * OpenSea * SmoothStep(3.0, 8.0, SeaTempC - T) * Cells * 2.0 * SmoothStep(0.3, 0.8, S.Convection));
+				const double LateSummer = WeatherModelSmoothStep(180.0, 210.0, Doy) * WeatherModelSmoothStep(290.0, 255.0, Doy);
+				S.Waterspout = float(LateSummer * OpenSea * WeatherModelSmoothStep(3.0, 8.0, SeaTempC - T) * Cells * 2.0 * WeatherModelSmoothStep(0.3, 0.8, S.Convection));
 			}
 			return S;
 		}
@@ -1020,10 +1020,10 @@ namespace LyudWeather
 		Hours += GetHourShift();
 		const FProf F = Blended(Hours, Chain);
 		const uint32_t Seed = Chain.GetClimate().Seed;
-		double FromDeg = std::atan2(F.FromX, F.FromY) * 180.0 / Pi + 14.0 * SmoothNoise1(Hours / 7.0, Seed + 41);
+		double FromDeg = std::atan2(F.FromX, F.FromY) * 180.0 / WeatherModelPi + 14.0 * SmoothNoise1(Hours / 7.0, Seed + 41);
 		if (FromDeg < 0.0) FromDeg += 360.0;
 		OutFromDeg = float(std::fmod(FromDeg, 360.0));
-		OutSpeed = float(Clamp(F.Speed * (1.0 + 0.15 * SmoothNoise1(Hours / 5.0, Seed + 42)), 0.3, 24.0));
+		OutSpeed = float(WeatherModelClamp(F.Speed * (1.0 + 0.15 * SmoothNoise1(Hours / 5.0, Seed + 42)), 0.3, 24.0));
 	}
 
 	// ------------------------------------------------------------------------------------------------ the season
@@ -1066,7 +1066,7 @@ namespace LyudWeather
 		// snow pack: fresh snow light and fluffy, settling over weeks, melted by warm air, rain and the spring sun
 		if (SnowW > 0.0)
 		{
-			const double Fresh = Clamp(60.0 + 6.0 * T, 50.0, 160.0);
+			const double Fresh = WeatherModelClamp(60.0 + 6.0 * T, 50.0, 160.0);
 			const double OldD = Cur.SnowDepth;
 			Cur.SnowWater += SnowW;
 			Cur.SnowDepth += SnowW / Fresh * 100.0;
@@ -1077,7 +1077,7 @@ namespace LyudWeather
 		if (Cur.SnowWater > 0.0)
 		{
 			const double Sun = SunElevation(Hours, C);
-			const double Rad = SmoothStep(5.0, 45.0, Sun) * (1.0 - 0.8 * S.CloudCover) * 0.35 * SmoothStep(-4.0, 0.0, T);
+			const double Rad = WeatherModelSmoothStep(5.0, 45.0, Sun) * (1.0 - 0.8 * S.CloudCover) * 0.35 * WeatherModelSmoothStep(-4.0, 0.0, T);
 			Melt = std::max(0.0, 3.5 / 24.0 * T) + 0.0125 * RainW / std::max(Dt, 1e-3) * std::max(T, 0.0) + Rad;
 			Melt = std::min(Cur.SnowWater, Melt * Dt);
 			const double Rho = Cur.SnowDepth > 0.01 ? Cur.SnowWater / (Cur.SnowDepth / 100.0) : 100.0;
@@ -1095,7 +1095,7 @@ namespace LyudWeather
 		Cur.Fdd = std::max(0.0, Cur.Fdd + (T < 0.0 ? -T : -0.5 * T) * Dt / 24.0);
 		// frozen soil: grows under bare frozen ground, insulated by snow, thaws from the top
 		const double Insul = 1.0 / (1.0 + Cur.SnowDepth / 8.0);
-		Cur.GroundFrost = Clamp(Cur.GroundFrost + (T < 0.0 ? 0.06 * -T * Insul / (1.0 + Cur.GroundFrost / 15.0) : -0.08 * T) * Dt, 0.0, 120.0);
+		Cur.GroundFrost = WeatherModelClamp(Cur.GroundFrost + (T < 0.0 ? 0.06 * -T * Insul / (1.0 + Cur.GroundFrost / 15.0) : -0.08 * T) * Dt, 0.0, 120.0);
 
 		// the sea: pulled to its climate over two months, cooled or warmed by the air (faster in wind), frozen at -0.3
 		const double Wind = S.WindSpeed;
@@ -1117,7 +1117,7 @@ namespace LyudWeather
 		}
 		if (Wind > 11.0 && Cur.SeaIce < 6.0) Cur.SeaIce -= 0.05 * (Wind - 11.0) * Dt;
 		Cur.SeaIce = std::max(Cur.SeaIce, 0.0);
-		Cur.IceCover = SmoothStep(0.5, 6.0, Cur.SeaIce);
+		Cur.IceCover = WeatherModelSmoothStep(0.5, 6.0, Cur.SeaIce);
 		if (Cur.IceCover > 0.02)
 		{
 			Cur.SeaTemp = std::min(Cur.SeaTemp, -0.3 + 1.5 * (1.0 - Cur.IceCover));
@@ -1125,12 +1125,12 @@ namespace LyudWeather
 
 		// glaze from freezing rain, gone in a thaw or a sunny day
 		if (S.Precip == EPrecip::FreezingRain || S.Precip == EPrecip::FreezingDrizzle) Cur.Glaze += RainW * 0.6;
-		Cur.Glaze = Clamp(Cur.Glaze - (std::max(T, 0.0) * 0.15 + 0.01) * Dt, 0.0, 1.0);
+		Cur.Glaze = WeatherModelClamp(Cur.Glaze - (std::max(T, 0.0) * 0.15 + 0.01) * Dt, 0.0, 1.0);
 
 		// the ground's water: rain and melt in, out to evaporation and soaking (dries in hours on a warm windy day)
 		Cur.Wet += RainW + Melt * 0.5;
 		const double Evap = (0.04 + 0.025 * std::max(T, 0.0) + 0.015 * Wind) * (1.0 - S.Humidity + 0.1) + 0.03;
-		Cur.Wet = Clamp(Cur.Wet - Evap * Dt * (T < 0.0 ? 0.2 : 1.0), 0.0, 6.0);
+		Cur.Wet = WeatherModelClamp(Cur.Wet - Evap * Dt * (T < 0.0 ? 0.2 : 1.0), 0.0, 6.0);
 
 		Now = Hours + Dt;
 	}
@@ -1152,15 +1152,15 @@ namespace LyudWeather
 	void FSeason::Apply(FWeatherState& S, FChain& Chain) const
 	{
 		(void)Chain;
-		const double K = Clamp(S.Hours - Now, 0.0, 1.0);
+		const double K = WeatherModelClamp(S.Hours - Now, 0.0, 1.0);
 		auto E = [K](double A, double B) { return float(A + (B - A) * K); };
 		// the ground wets at once in rain (the season's water follows an hour late)
 		const double RainNow = S.PrecipRate * (1.0 - S.SnowFraction);
 		S.SnowWaterMm = E(Prev.SnowWater, Cur.SnowWater);
 		S.SnowDepthCm = E(Prev.SnowDepth, Cur.SnowDepth);
-		S.SnowDensity = float(S.SnowDepthCm > 0.1f ? Clamp(S.SnowWaterMm / (S.SnowDepthCm / 100.0), 50.0, 500.0) : 100.0);
-		S.SnowAgeDays = float(E(Prev.SnowAge, Cur.SnowAge) * SmoothStep(0.3, 0.05, S.SnowfallCmPerHour));
-		S.Melt = float(Clamp01(E(Prev.Melt, Cur.Melt) / 0.5));
+		S.SnowDensity = float(S.SnowDepthCm > 0.1f ? WeatherModelClamp(S.SnowWaterMm / (S.SnowDepthCm / 100.0), 50.0, 500.0) : 100.0);
+		S.SnowAgeDays = float(E(Prev.SnowAge, Cur.SnowAge) * WeatherModelSmoothStep(0.3, 0.05, S.SnowfallCmPerHour));
+		S.Melt = float(WeatherModelClamp01(E(Prev.Melt, Cur.Melt) / 0.5));
 		S.Glaze = E(Prev.Glaze, Cur.Glaze);
 		S.GroundFrostCm = E(Prev.GroundFrost, Cur.GroundFrost);
 		S.SeaTempC = E(Prev.SeaTemp, Cur.SeaTemp);
@@ -1169,7 +1169,7 @@ namespace LyudWeather
 		S.SeaIceCover = E(Prev.IceCover, Cur.IceCover);
 		const double Water = E(Prev.Wet, Cur.Wet) + std::min(RainNow, 2.0) * 0.6;
 		// under frozen snow the ground shows no wet
-		S.Wet = float(Clamp01(Water / 2.5) * (1.0 - 0.8 * SmoothStep(0.5, 3.0, S.SnowDepthCm) * SmoothStep(1.5, -0.5, S.TempC)));
+		S.Wet = float(WeatherModelClamp01(Water / 2.5) * (1.0 - 0.8 * WeatherModelSmoothStep(0.5, 3.0, S.SnowDepthCm) * WeatherModelSmoothStep(1.5, -0.5, S.TempC)));
 	}
 
 	FWeatherState LerpState(const FWeatherState& A, const FWeatherState& B, float K)
@@ -1209,14 +1209,14 @@ namespace LyudWeather
 		const double W = WindSpeed;
 		const double Fall = S.SnowfallCmPerHour;
 		// loose snow to lift: fresh and dry (crusted, wet or glazed snow stays put); falling snow is loose by itself
-		double Loose = (S.Melt > 0.2f || S.Glaze > 0.3f) ? 0.08 : Clamp(1.0 - S.SnowAgeDays / 6.0, 0.2, 1.0);
-		Loose = std::max(Loose, SmoothStep(0.2, 1.0, Fall));
-		S.BlowingSnow = float(SmoothStep(6.5, 14.0, W) * Clamp01(S.SnowDepthCm / 4.0) * Loose);
+		double Loose = (S.Melt > 0.2f || S.Glaze > 0.3f) ? 0.08 : WeatherModelClamp(1.0 - S.SnowAgeDays / 6.0, 0.2, 1.0);
+		Loose = std::max(Loose, WeatherModelSmoothStep(0.2, 1.0, Fall));
+		S.BlowingSnow = float(WeatherModelSmoothStep(6.5, 14.0, W) * WeatherModelClamp01(S.SnowDepthCm / 4.0) * Loose);
 		// a gale drives the falling snow across the view (the flakes' path through the air lengthens)
-		const double KFall = 3.912 / 1500.0 * std::pow(std::max(double(S.PrecipRate) * S.SnowFraction, 0.0), 0.8) * 2.5 * SmoothStep(6.0, 16.0, W);
+		const double KFall = 3.912 / 1500.0 * std::pow(std::max(double(S.PrecipRate) * S.SnowFraction, 0.0), 0.8) * 2.5 * WeatherModelSmoothStep(6.0, 16.0, W);
 		const double KBlow = 3.912 / 15.0 * S.BlowingSnow * S.BlowingSnow;
 		const double K = 3.912 / std::max(double(S.VisibilityM), 1.0) + KFall + KBlow;
-		S.VisibilityM = float(Clamp(3.912 / K, 8.0, 50000.0));
+		S.VisibilityM = float(WeatherModelClamp(3.912 / K, 8.0, 50000.0));
 	}
 
 	FWeatherState Full(double Hours, FChain& Chain, FSeason& Season)

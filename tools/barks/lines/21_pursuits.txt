@@ -85,7 +85,7 @@ say town.pursuit_guitar.3 | Давай ту, про маяк. Её все пом
 
 [pursuit_choir]
 doing = circle_choir
-say town.pursuit_choir.1 | Хор по средам, в «Сводах». Басов вечно не хватает. | Choir on Wednesdays, at the Vaults. Never enough basses. | 合唱は水曜、「スヴォーディ」で。バスがいつも足りない。
+say town.pursuit_choir.1 | Хор по средам, в «Сводах». Басов вечно не хватает. | Choir on Wednesdays, at the Vaults. Never enough basses. | 合唱は水曜、「ヴォールト」で。バスがいつも足りない。
 say town.pursuit_choir.2 | Распеваемся. Ми-мэ-ма-мо-му. | Warming up. Mi-meh-ma-mo-moo. | 発声練習中。ミ、メ、マ、モ、ム。
 
 [pursuit_watch]

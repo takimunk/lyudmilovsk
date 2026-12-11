@@ -7,9 +7,9 @@
 
 namespace
 {
-	const TCHAR* Section = TEXT("Lyudmilovsk.Settings");
+	const TCHAR* SettingsSection = TEXT("Lyudmilovsk.Settings");
 
-	void SetCVar(const TCHAR* Name, const FString& Value)
+	void SettingsSetCVar(const TCHAR* Name, const FString& Value)
 	{
 		if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Name))
 		{
@@ -21,9 +21,9 @@ namespace
 	// the soundscape's own defaults
 	const float VolumeDefaults[] = { 1.f, 1.f, 0.45f, 1.f };
 
-	void Store(const TCHAR* Key, const FString& Value, bool bFlush = true)
+	void SettingsStore(const TCHAR* Key, const FString& Value, bool bFlush = true)
 	{
-		GConfig->SetString(Section, Key, *Value, GGameUserSettingsIni);
+		GConfig->SetString(SettingsSection, Key, *Value, GGameUserSettingsIni);
 		if (bFlush)
 		{
 			GConfig->Flush(false, GGameUserSettingsIni);
@@ -76,37 +76,37 @@ namespace LyudSettings
 		}
 		bApplied = true;
 		FString Value;
-		if (GConfig->GetString(Section, TEXT("Language"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
+		if (GConfig->GetString(SettingsSection, TEXT("Language"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
 		{
-			SetCVar(TEXT("lyud.Language"), Value);
+			SettingsSetCVar(TEXT("lyud.Language"), Value);
 			LyudText::Prefetch();      // the saved language's tables on a worker before the first word in it (docs/startup.md finding 5)
 		}
-		if (GConfig->GetString(Section, TEXT("Hud"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
+		if (GConfig->GetString(SettingsSection, TEXT("Hud"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
 		{
-			SetCVar(TEXT("lyud.Hud"), Value);
+			SettingsSetCVar(TEXT("lyud.Hud"), Value);
 		}
-		if (GConfig->GetString(Section, TEXT("SunGlare"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
+		if (GConfig->GetString(SettingsSection, TEXT("SunGlare"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
 		{
-			SetCVar(TEXT("lyud.Sun.Glare"), Value);
+			SettingsSetCVar(TEXT("lyud.Sun.Glare"), Value);
 		}
-		if (GConfig->GetString(Section, TEXT("HeadSteer"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
+		if (GConfig->GetString(SettingsSection, TEXT("HeadSteer"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
 		{
-			SetCVar(TEXT("lyud.Bird.HeadSteer"), Value);
+			SettingsSetCVar(TEXT("lyud.Bird.HeadSteer"), Value);
 		}
 		for (const LyudSettingsTune::FTuneVar& TuneEntry : LyudSettingsTune::TuneVars)
 		{
-			if (GConfig->GetString(Section, TuneEntry.IniKey, Value, GGameUserSettingsIni) && !Value.IsEmpty())
+			if (GConfig->GetString(SettingsSection, TuneEntry.IniKey, Value, GGameUserSettingsIni) && !Value.IsEmpty())
 			{
-				SetCVar(TuneEntry.CVarName, Value);
+				SettingsSetCVar(TuneEntry.CVarName, Value);
 			}
 		}
 	}
 
 	void SetLanguage(const FString& Lang)
 	{
-		SetCVar(TEXT("lyud.Language"), Lang);
+		SettingsSetCVar(TEXT("lyud.Language"), Lang);
 		LyudText::Reload();
-		Store(TEXT("Language"), Lang);
+		SettingsStore(TEXT("Language"), Lang);
 	}
 
 	bool HudShown()
@@ -117,8 +117,8 @@ namespace LyudSettings
 
 	void SetHudShown(bool bShow)
 	{
-		SetCVar(TEXT("lyud.Hud"), bShow ? TEXT("1") : TEXT("0"));
-		Store(TEXT("Hud"), bShow ? TEXT("1") : TEXT("0"));
+		SettingsSetCVar(TEXT("lyud.Hud"), bShow ? TEXT("1") : TEXT("0"));
+		SettingsStore(TEXT("Hud"), bShow ? TEXT("1") : TEXT("0"));
 	}
 
 	bool SunGlareOn()
@@ -129,8 +129,8 @@ namespace LyudSettings
 
 	void SetSunGlareOn(bool bOn)
 	{
-		SetCVar(TEXT("lyud.Sun.Glare"), bOn ? TEXT("1") : TEXT("0"));
-		Store(TEXT("SunGlare"), bOn ? TEXT("1") : TEXT("0"));
+		SettingsSetCVar(TEXT("lyud.Sun.Glare"), bOn ? TEXT("1") : TEXT("0"));
+		SettingsStore(TEXT("SunGlare"), bOn ? TEXT("1") : TEXT("0"));
 	}
 
 	bool HeadSteerOn()
@@ -141,8 +141,8 @@ namespace LyudSettings
 
 	void SetHeadSteerOn(bool bOn)
 	{
-		SetCVar(TEXT("lyud.Bird.HeadSteer"), bOn ? TEXT("1") : TEXT("0"));
-		Store(TEXT("HeadSteer"), bOn ? TEXT("1") : TEXT("0"));
+		SettingsSetCVar(TEXT("lyud.Bird.HeadSteer"), bOn ? TEXT("1") : TEXT("0"));
+		SettingsStore(TEXT("HeadSteer"), bOn ? TEXT("1") : TEXT("0"));
 	}
 
 	float Tune(ETune Which)
@@ -156,8 +156,8 @@ namespace LyudSettings
 	{
 		const LyudSettingsTune::FTuneVar& TuneEntry = LyudSettingsTune::TuneVar(Which);
 		const FString Stored = LyudSettingsTune::TuneString(NewValue);
-		SetCVar(TuneEntry.CVarName, Stored);
-		Store(TuneEntry.IniKey, Stored);
+		SettingsSetCVar(TuneEntry.CVarName, Stored);
+		SettingsStore(TuneEntry.IniKey, Stored);
 	}
 
 	const TArray<float>& TuneSteps(ETune Which)
@@ -198,7 +198,7 @@ namespace LyudSettings
 	{
 		const int32 I = static_cast<int32>(Which);
 		FString Value;
-		if (GConfig && GConfig->GetString(Section, VolumeKeys[I], Value, GGameUserSettingsIni) && !Value.IsEmpty())
+		if (GConfig && GConfig->GetString(SettingsSection, VolumeKeys[I], Value, GGameUserSettingsIni) && !Value.IsEmpty())
 		{
 			return FMath::Clamp(FCString::Atof(*Value), 0.f, 1.f);
 		}
@@ -208,7 +208,7 @@ namespace LyudSettings
 	void SetVolume(UWorld* World, EVolume Which, float Value)
 	{
 		// a slider drag sets it every mouse move: keep it in memory, written to disk by FlushStored (drag end, menu close)
-		Store(VolumeKeys[static_cast<int32>(Which)], FString::SanitizeFloat(FMath::Clamp(Value, 0.f, 1.f)), false);
+		SettingsStore(VolumeKeys[static_cast<int32>(Which)], FString::SanitizeFloat(FMath::Clamp(Value, 0.f, 1.f)), false);
 		ApplyVolumes(World);
 	}
 

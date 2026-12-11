@@ -6,8 +6,8 @@ namespace
 	/** lyud.PlantBloom 0 hides every plant's flowering (to measure what it costs; plants re-shape to follow). */
 	TAutoConsoleVariable<int32> CVarPlantBloom(TEXT("lyud.PlantBloom"), 1, TEXT("Flowering of trees and shrubs: catkins, blossom, flowering cones (0 off)"), ECVF_Default);
 	constexpr float Never = TNumericLimits<float>::Max();
-	constexpr float GoldenAngle = 2.39996323f;
-	const FVector3f Up(0.f, 0.f, 1.f);
+	constexpr float PlantModelGoldenAngle = 2.39996323f;
+	const FVector3f PlantModelUp(0.f, 0.f, 1.f);
 
 	FORCEINLINE uint64 SplitMix(uint64 X)
 	{
@@ -17,23 +17,23 @@ namespace
 		return X ^ (X >> 31);
 	}
 
-	float Smooth(float E0, float E1, float X)
+	float PlantModelSmooth(float E0, float E1, float X)
 	{
 		const float T = FMath::Clamp((X - E0) / FMath::Max(E1 - E0, 1e-4f), 0.f, 1.f);
 		return T * T * (3.f - 2.f * T);
 	}
 
 	/** Order-1 length cap along the mature trunk: Profile at u = 0, 0.45 and 1 of MaxHeight. */
-	float Profile(const FVector& P, float U)
+	float PlantModelProfile(const FVector& P, float U)
 	{
-		return U < 0.45f ? FMath::Lerp((float)P.X, (float)P.Y, Smooth(0.f, 0.45f, U))
-		                 : FMath::Lerp((float)P.Y, (float)P.Z, Smooth(0.45f, 1.f, U));
+		return U < 0.45f ? FMath::Lerp((float)P.X, (float)P.Y, PlantModelSmooth(0.f, 0.45f, U))
+		                 : FMath::Lerp((float)P.Y, (float)P.Z, PlantModelSmooth(0.45f, 1.f, U));
 	}
 
 	/** A unit vector perpendicular to D, rotated by Angle about it. */
 	FVector3f Perp(const FVector3f& D, float Angle)
 	{
-		const FVector3f Ref = FMath::Abs(D.Z) < 0.9f ? Up : FVector3f(1.f, 0.f, 0.f);
+		const FVector3f Ref = FMath::Abs(D.Z) < 0.9f ? PlantModelUp : FVector3f(1.f, 0.f, 0.f);
 		const FVector3f A = FVector3f::CrossProduct(Ref, D).GetSafeNormal();
 		const FVector3f B = FVector3f::CrossProduct(D, A);
 		return A * FMath::Cos(Angle) + B * FMath::Sin(Angle);
@@ -61,13 +61,13 @@ namespace
 			const FVector3f R(PlantModel::Hash01(Seed, Key, I, 1) * 2.f - 1.f, PlantModel::Hash01(Seed, Key, I, 2) * 2.f - 1.f, PlantModel::Hash01(Seed, Key, I, 3) * 2.f - 1.f);
 			const FVector3f Side = R - Dir * FVector3f::DotProduct(R, Dir);
 			const float S0 = I * Step;
-			Dir = (Dir + Up * ((Tropism - Sh.Droop * S0) * Step) + Side * (Wobble * Step)).GetSafeNormal(UE_SMALL_NUMBER, Up);
+			Dir = (Dir + PlantModelUp * ((Tropism - Sh.Droop * S0) * Step) + Side * (Wobble * Step)).GetSafeNormal(UE_SMALL_NUMBER, PlantModelUp);
 			if (Sh.Kink > 0.f && FMath::FloorToInt((S0 + Step) / Sh.KinkSpacing) > FMath::FloorToInt(S0 / Sh.KinkSpacing))
 			{
 				const FVector3f K(PlantModel::Hash01(Seed, Key, I, 4) * 2.f - 1.f, PlantModel::Hash01(Seed, Key, I, 5) * 2.f - 1.f, PlantModel::Hash01(Seed, Key, I, 6) * 2.f - 1.f);
 				const FVector3f KSide = (K - Dir * FVector3f::DotProduct(K, Dir)).GetSafeNormal();
 				const float A = Sh.Kink * (0.4f + 0.6f * PlantModel::Hash01(Seed, Key, I, 7));
-				Dir = (Dir * FMath::Cos(A) + KSide * FMath::Sin(A)).GetSafeNormal(UE_SMALL_NUMBER, Up);
+				Dir = (Dir * FMath::Cos(A) + KSide * FMath::Sin(A)).GetSafeNormal(UE_SMALL_NUMBER, PlantModelUp);
 			}
 		}
 		return P;
@@ -116,12 +116,12 @@ float PlantModel::Hash01(uint32 Seed, uint32 A, uint32 B, uint32 C)
 
 float PlantModel::SnowCover(float Day)
 {
-	return FMath::Max(Smooth(325.f, 345.f, Day), 1.f - Smooth(65.f, 90.f, Day));
+	return FMath::Max(PlantModelSmooth(325.f, 345.f, Day), 1.f - PlantModelSmooth(65.f, 90.f, Day));
 }
 
 float PlantModel::SmoothStep(float E0, float E1, float X)
 {
-	return Smooth(E0, E1, X);
+	return PlantModelSmooth(E0, E1, X);
 }
 
 float PlantModel::Height(const FPlantSpecies& S, float Age)
@@ -156,11 +156,11 @@ FPlantSeason PlantModel::Season(const FPlantSpecies& S, uint32 Seed, float Day)
 	}
 	// this tree's own calendar: some trees are always a few days ahead of their neighbours
 	const float D = Day - (Hash01(Seed, 0x5EA5u) * 2.f - 1.f) * S.PhenologyJitter;
-	const float Unfold = Smooth(S.BudBreakDay, S.FullLeafDay, D);
+	const float Unfold = PlantModelSmooth(S.BudBreakDay, S.FullLeafDay, D);
 	Out.LeafScale = S.bEvergreen ? 1.f : (Unfold > 0.f ? 0.25f + 0.75f * Unfold : 0.f);
 	// an evergreen's new shoots are light in May; the rest of the year it wears its summer or, from autumn to
 	// spring, its winter colour (AutumnLeafColour) and nothing falls
-	const float NewShoots = S.bEvergreen ? Unfold * (1.f - Smooth(S.FullLeafDay, S.FullLeafDay + 35.f, D)) : 1.f - Smooth(S.FullLeafDay, S.FullLeafDay + 35.f, D);
+	const float NewShoots = S.bEvergreen ? Unfold * (1.f - PlantModelSmooth(S.FullLeafDay, S.FullLeafDay + 35.f, D)) : 1.f - PlantModelSmooth(S.FullLeafDay, S.FullLeafDay + 35.f, D);
 	const FLinearColor Base = FMath::Lerp(S.SummerLeafColour, S.SpringLeafColour, NewShoots);
 	for (int32 K = 0; K < FPlantSeason::NumBuckets; K++)
 	{
@@ -168,15 +168,29 @@ FPlantSeason PlantModel::Season(const FPlantSpecies& S, uint32 Seed, float Day)
 		const FLinearColor Autumn = FMath::Lerp(S.AutumnLeafColour, S.AutumnLeafColourLate, K / (FPlantSeason::NumBuckets - 1.f));
 		if (S.bEvergreen)
 		{
-			const float Winter = FMath::Max(Smooth(S.ColourStartDay + Off, S.ColourFullDay + Off, D), 1.f - Unfold);
+			const float Winter = FMath::Max(PlantModelSmooth(S.ColourStartDay + Off, S.ColourFullDay + Off, D), 1.f - Unfold);
 			Out.Colour[K] = FMath::Lerp(Base, Autumn, Winter);
 			continue;
 		}
-		Out.Colour[K] = FMath::Lerp(Base, Autumn, Smooth(S.ColourStartDay + Off, S.ColourFullDay + Off, D));
+		Out.Colour[K] = FMath::Lerp(Base, Autumn, PlantModelSmooth(S.ColourStartDay + Off, S.ColourFullDay + Off, D));
 		// a few leaves let go first, then more and more
-		auto FallenOn = [&](float Dd) { return Smooth(S.BudBreakDay, S.FullLeafDay, Dd) <= 0.f ? 1.f : FMath::Pow(Smooth(S.LeafDropStartDay + Off, S.BareDay + Off, Dd), 1.6f); };
+		auto FallenOn = [&](float Dd) -> float
+		{
+			if (PlantModelSmooth(S.BudBreakDay, S.FullLeafDay, Dd) <= 0.f)
+			{
+				return 1.f;
+			}
+			return FMath::Pow(PlantModelSmooth(S.LeafDropStartDay + Off, S.BareDay + Off, Dd), 1.6f);
+		};
 		Out.Fallen[K] = FallenOn(D);
-		Out.LitterFrom[K] = D - S.LitterDays < S.BudBreakDay ? 0.f : FallenOn(D - S.LitterDays);
+		if (D - S.LitterDays < S.BudBreakDay)
+		{
+			Out.LitterFrom[K] = 0.f;
+		}
+		else
+		{
+			Out.LitterFrom[K] = FallenOn(D - S.LitterDays);
+		}
 	}
 	Out.Day = D;
 	if (S.FruitSize > 0.f)
@@ -186,8 +200,8 @@ FPlantSeason PlantModel::Season(const FPlantSpecies& S, uint32 Seed, float Day)
 		const float Df = bKept && D < S.FruitSetDay ? D + 366.f : D;
 		if (Df >= S.FruitSetDay && Df < S.FruitFallDay + (bKept ? 0.f : S.FruitRotDays))
 		{
-			Out.FruitScale = 0.3f + 0.7f * Smooth(S.FruitSetDay, S.FruitRipeDay, Df);
-			Out.FruitRipeness = Smooth(S.FruitRipeDay - 40.f, S.FruitRipeDay, Df);
+			Out.FruitScale = 0.3f + 0.7f * PlantModelSmooth(S.FruitSetDay, S.FruitRipeDay, Df);
+			Out.FruitRipeness = PlantModelSmooth(S.FruitRipeDay - 40.f, S.FruitRipeDay, Df);
 			Out.FruitColour = FMath::Lerp(S.FruitUnripeColour, S.FruitColour, Out.FruitRipeness);
 		}
 	}
@@ -195,8 +209,8 @@ FPlantSeason PlantModel::Season(const FPlantSpecies& S, uint32 Seed, float Day)
 	if (Bl.Form != EPlantBlossomForm::None && CVarPlantBloom.GetValueOnAnyThread() != 0)
 	{
 		// opens from StartDay, full at PeakDay, then falls away until EndDay: size follows the opening, how much is out follows both
-		Out.BloomOpen = Smooth(Bl.StartDay, Bl.PeakDay, D);
-		Out.BloomAge = Smooth(Bl.PeakDay, Bl.EndDay, D);
+		Out.BloomOpen = PlantModelSmooth(Bl.StartDay, Bl.PeakDay, D);
+		Out.BloomAge = PlantModelSmooth(Bl.PeakDay, Bl.EndDay, D);
 		Out.Bloom = Out.BloomOpen * (1.f - Out.BloomAge * Out.BloomAge);
 		if (Bl.Form == EPlantBlossomForm::Blossom)
 		{
@@ -226,7 +240,7 @@ float PlantModel::Lifespan(const FPlantSpecies& S, uint32 Seed)
 float PlantModel::Vigour(const FPlantSpecies& S, uint32 Seed, float Age)
 {
 	const float L = Lifespan(S, Seed);
-	return 1.f - Smooth(L - S.DeclineYears, L, Age);
+	return 1.f - PlantModelSmooth(L - S.DeclineYears, L, Age);
 }
 
 bool PlantModel::IsGone(const FPlantSpecies& S, uint32 Seed, float Age)
@@ -247,7 +261,7 @@ FPlantSummary PlantModel::Summary(const FPlantSpecies& S, uint32 Seed, float Age
 	const float Leader = S.MaxHeight * S.LeaderFraction;
 	const float Z = FMath::Min(Out.CrownBaseHeight + 0.35f * (Out.Height - Out.CrownBaseHeight), Leader * 0.9f);
 	const float T = FMath::Max(0.f, Age - AgeAtHeight(S, Z));
-	const float L = S.Branch1MaxLength * Profile(S.Branch1Profile, Z / Leader) * (1.f - FMath::Exp(-T / S.LengthTau));
+	const float L = S.Branch1MaxLength * PlantModelProfile(S.Branch1Profile, Z / Leader) * (1.f - FMath::Exp(-T / S.LengthTau));
 	Out.CrownRadius = L * FMath::Sin(FMath::DegreesToRadians(S.Branch1Angle) * 0.8f) + FMath::Min(L, 1.f) * S.Branch2MaxLength * 0.3f + S.LeafClusterSize * 0.5f;
 	if (S.CrownWidth > 0.f)
 	{
@@ -283,7 +297,7 @@ FVector3f FPlantSkeleton::FBranch::At(float L) const
 FVector3f FPlantSkeleton::FBranch::DirAt(float L) const
 {
 	const int32 I = FMath::Clamp(FMath::FloorToInt(FMath::Max(L, 0.f) / Step), 0, Points.Num() - 2);
-	return (Points[I + 1] - Points[I]).GetSafeNormal(UE_SMALL_NUMBER, Up);
+	return (Points[I + 1] - Points[I]).GetSafeNormal(UE_SMALL_NUMBER, PlantModelUp);
 }
 
 void FPlantSkeleton::Build(const FPlantSpecies& Species, uint32 InSeed)
@@ -303,7 +317,7 @@ void FPlantSkeleton::Build(const FPlantSpecies& Species, uint32 InSeed)
 	TrunkShoot.Wobble = S.Wobble * 0.3f;
 	TrunkShoot.Kink = S.Kink * 0.3f;
 	TrunkShoot.KinkSpacing = S.KinkSpacing * 2.f;
-	Trunk.Points = GrowCurve(FVector3f::ZeroVector, Up, Leader * 1.02f, Trunk.Step, TrunkShoot, Seed, 0);
+	Trunk.Points = GrowCurve(FVector3f::ZeroVector, PlantModelUp, Leader * 1.02f, Trunk.Step, TrunkShoot, Seed, 0);
 	FShoot Shoot1;
 	Shoot1.Tropism = S.Tropism;
 	Shoot1.Wobble = S.Wobble;
@@ -333,13 +347,13 @@ void FPlantSkeleton::Build(const FPlantSpecies& Species, uint32 InSeed)
 			{
 				continue;
 			}
-			B.MaxLength = S.Branch1MaxLength * Profile(S.Branch1Profile, Z / Leader) * (0.8f + 0.4f * Hash01(Seed, Key1, 1));
+			B.MaxLength = S.Branch1MaxLength * PlantModelProfile(S.Branch1Profile, Z / Leader) * (0.8f + 0.4f * Hash01(Seed, Key1, 1));
 			B.Tau = S.LengthTau * (0.85f + 0.3f * Hash01(Seed, Key1, 2));
 			B.Step = 0.35f;
 			const FVector3f TrunkDir = Branches[0].DirAt(Z);
 			const float AngleHere = S.Branch1AngleTop < 0.f ? S.Branch1Angle : FMath::Lerp(S.Branch1Angle, S.Branch1AngleTop, Z / Leader);
 			const float Angle = FMath::DegreesToRadians(AngleHere * (0.85f + 0.3f * Hash01(Seed, Key1, 3)));
-			const FVector3f Dir0 = TrunkDir * FMath::Cos(Angle) + Perp(TrunkDir, Node * GoldenAngle + Whorl * (2.f * PI / S.WhorlSize) + Hash01(Seed, Key1, 4) * 0.4f) * FMath::Sin(Angle);
+			const FVector3f Dir0 = TrunkDir * FMath::Cos(Angle) + Perp(TrunkDir, Node * PlantModelGoldenAngle + Whorl * (2.f * PI / S.WhorlSize) + Hash01(Seed, Key1, 4) * 0.4f) * FMath::Sin(Angle);
 			B.Points = GrowCurve(Branches[0].At(Z), Dir0, B.MaxLength + B.Step, B.Step, Shoot1, Seed, Key1);
 			B.MaxLength = FMath::Min(B.MaxLength, EnvelopeLength(S, B.Points, B.Step));
 			if (B.MaxLength < 0.3f)
@@ -372,7 +386,7 @@ void FPlantSkeleton::Build(const FPlantSpecies& Species, uint32 InSeed)
 				C.Step = S.TwigHang > 0.5f ? 0.4f : 0.25f;
 				const FVector3f PDir = P.DirAt(S2);
 				const float Angle2 = FMath::DegreesToRadians(S.Branch2Angle * (0.8f + 0.4f * Hash01(Seed, Key2, 2)));
-				const FVector3f Dir2 = PDir * FMath::Cos(Angle2) + Perp(PDir, Twig * GoldenAngle + Branch + Hash01(Seed, Key2, 3)) * FMath::Sin(Angle2);
+				const FVector3f Dir2 = PDir * FMath::Cos(Angle2) + Perp(PDir, Twig * PlantModelGoldenAngle + Branch + Hash01(Seed, Key2, 3)) * FMath::Sin(Angle2);
 				C.Points = GrowCurve(P.At(S2), Dir2, C.MaxLength + C.Step, C.Step, Shoot2, Seed, Key2);
 				C.MaxLength = FMath::Min(C.MaxLength, EnvelopeLength(S, C.Points, C.Step));
 				if (C.MaxLength < 0.12f)
@@ -391,29 +405,29 @@ void FPlantSkeleton::Build(const FPlantSpecies& Species, uint32 InSeed)
 		SpurShoot.Tropism = 0.6f;
 		SpurShoot.Wobble = S.Wobble;
 		const int32 NumBase = Branches.Num();
-		for (int32 Pi = 0; Pi < NumBase; Pi++)
+		for (int32 PiIdx = 0; PiIdx < NumBase; PiIdx++)
 		{
-			if (Branches[Pi].Order != 1 && Branches[Pi].Order != 2) continue;
+			if (Branches[PiIdx].Order != 1 && Branches[PiIdx].Order != 2) continue;
 			int32 Sp = 0;
-			for (float S3 = S.SpurSpacing * 0.5f; S3 < Branches[Pi].MaxLength - 0.1f; S3 += S.SpurSpacing * (0.6f + 0.8f * Hash01(Seed, 7000 + Pi, Sp, 1)), Sp++)
+			for (float S3 = S.SpurSpacing * 0.5f; S3 < Branches[PiIdx].MaxLength - 0.1f; S3 += S.SpurSpacing * (0.6f + 0.8f * Hash01(Seed, 7000 + PiIdx, Sp, 1)), Sp++)
 			{
-				const FBranch& P = Branches[Pi];
+				const FBranch& P = Branches[PiIdx];
 				const float T = P.TimeAtLength(S3);
 				if (T >= Never * 0.5f) break;
 				FBranch C;
-				C.Parent = Pi;
+				C.Parent = PiIdx;
 				C.Order = 3;
 				C.BaseS = S3;
 				C.Birth = P.Birth + T + S.SpurAge;
 				C.Death = P.Death;
 				if (C.Death < C.Birth + 0.5f) continue;
-				C.MaxLength = S.SpurLength * (0.6f + 0.8f * Hash01(Seed, 7000 + Pi, Sp, 2));
+				C.MaxLength = S.SpurLength * (0.6f + 0.8f * Hash01(Seed, 7000 + PiIdx, Sp, 2));
 				C.Tau = 1.5f;
 				C.Step = FMath::Max(C.MaxLength * 0.5f, 0.03f);
 				const FVector3f PDir = P.DirAt(S3);
-				const float A = FMath::DegreesToRadians(60.f + 25.f * Hash01(Seed, 7000 + Pi, Sp, 3));
-				const FVector3f Dir = PDir * FMath::Cos(A) + Perp(PDir, Sp * GoldenAngle + Hash01(Seed, 7000 + Pi, Sp, 4)) * FMath::Sin(A);
-				C.Points = GrowCurve(P.At(S3), Dir, C.MaxLength + C.Step, C.Step, SpurShoot, Seed, 900000 + Pi * 512 + Sp);
+				const float A = FMath::DegreesToRadians(60.f + 25.f * Hash01(Seed, 7000 + PiIdx, Sp, 3));
+				const FVector3f Dir = PDir * FMath::Cos(A) + Perp(PDir, Sp * PlantModelGoldenAngle + Hash01(Seed, 7000 + PiIdx, Sp, 4)) * FMath::Sin(A);
+				C.Points = GrowCurve(P.At(S3), Dir, C.MaxLength + C.Step, C.Step, SpurShoot, Seed, 900000 + PiIdx * 512 + Sp);
 				Branches.Add(MoveTemp(C));
 			}
 		}
