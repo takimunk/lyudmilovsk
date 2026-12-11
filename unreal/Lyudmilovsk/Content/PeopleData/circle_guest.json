@@ -1,0 +1,14 @@
+{
+ "_doc": "The hero at the circles' meetings (docs/circles.md; written by tools/circles/build_circles.py from tools/circles/content.py): rules (CircleGuestModel.h FRules), bond: what a visit adds to each member there, circles: days, hour and place as circles.json has them, the rounds, the wordings of the town invitation, who speaks (lead old: the oldest there says the leader's lines; young: the lines the youngest there says), the gift on becoming a regular, the deed (a game event beside the meeting) and its stamp. Words: Localization/circles.",
+ "rules": {"min_there": 2, "near_m": 9.0, "watch_sec": 4.0, "invite_near_m": 5.0, "invite_near_sec": 3.0, "invite_ahead_days": 2, "first_round_sec": 4.0, "prompt_sec": 2.5, "round_gap_sec": 8.0, "bye_sec": 4.0, "away_m": 16.0, "away_sec": 20.0, "rounds_for_visit": 2, "regular_visits": 3, "member_visits": 6, "missed_ask": 2, "remind_ahead_h": 2.0, "early_hour": 8.0, "eve_hour": 20.0},
+ "bond": 5,
+ "set": "circles",
+ "circles": [
+  {"id": "anglers", "days": [5], "hour": 6.5, "place": "S-PIER-HEAD", "rounds": 3, "invites": 2, "gift": {"item": "lure_spoon", "count": 1}, "deed": {"event": "fish_caught", "target": "", "stamp": "anglers_catch"}},
+  {"id": "knitters", "days": [1, 4], "hour": 11.0, "place": "S-POND", "rounds": 3, "invites": 2, "gift": {"item": "wool_ball", "count": 1}},
+  {"id": "painters", "days": [6], "hour": 10.5, "place": "S-PIER-HEAD", "rounds": 3, "invites": 2, "gift": {"item": "postcard", "count": 1}, "deed": {"event": "photo", "target": "", "stamp": "painters_shot"}},
+  {"id": "naturalists", "days": [5], "hour": 11.0, "place": "S-PARK", "rounds": 3, "invites": 2, "lead": "old", "young": ["come", "again", "missed", "regular"], "gift": {"item": "feed_suet", "count": 1}, "deed": {"event": "bird_seen", "target": "", "stamp": "naturalists_bird"}},
+  {"id": "guitar", "days": [4, 5], "hour": 20.0, "place": "S-BONFIRE", "rounds": 3, "invites": 2, "gift": {"item": "notebook", "count": 1}, "deed": {"event": "play_tune", "target": "bonfire", "stamp": "guitar_song"}},
+  {"id": "choir", "days": [2], "hour": 18.5, "place": "P-HALL-CHOIR", "rounds": 3, "invites": 2, "gift": {"item": "candy", "count": 1}}
+ ]
+}

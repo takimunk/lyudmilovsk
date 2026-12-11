@@ -58,7 +58,7 @@ ROWS = [
     '{"id": "circle_paint", "places": ["pier"], "slots": ["stand"], "pose": "look", "minutes": [80, 130], "hours": [9.5, 13], "daylight": 1, "meets": {"mind": 0.4, "nature": 0.5, "sun": 0.3, "fun": 0.3}, "base": 0.2, "trait": "nature", "circle": 1, "temp": [6, 40], "draws": 0.6}',
     '{"id": "circle_naturalists", "places": ["park"], "slots": ["stand"], "pose": "look", "minutes": [50, 80], "hours": [10, 13], "daylight": 1, "meets": {"nature": 0.8, "mind": 0.5, "fun": 0.4}, "base": 0.2, "trait": "nature", "circle": 1, "temp": [0, 40], "draws": 0.25}',
     '{"id": "circle_guitar", "places": ["bonfire"], "slots": ["stand"], "pose": "stand", "minutes": [70, 120], "hours": [19, 22], "meets": {"social": 1.0, "fun": 0.8}, "base": 0.2, "trait": "social", "circle": 1, "talk": 1, "temp": [7, 40], "draws": 0.5}',
-    '{"id": "circle_choir", "places": ["hall"], "slots": ["visit"], "pose": "stand", "minutes": [80, 100], "hours": [17.5, 20], "meets": {"social": 0.9, "fun": 0.7, "mind": 0.3}, "base": 0.2, "trait": "social", "circle": 1, "rain": "ok"}',
+    '{"id": "circle_choir", "places": ["choir_stand"], "slots": ["choir_seat"], "pose": "sit", "minutes": [80, 100], "hours": [17.5, 20], "meets": {"social": 0.9, "fun": 0.7, "mind": 0.3}, "base": 0.2, "trait": "social", "circle": 1, "rain": "ok"}',
 ]
 IDS = [json.loads(r)["id"] for r in ROWS]
 
@@ -93,7 +93,7 @@ CIRCLE_DEFS = [
     ("guitar", "circle_guitar", "S-BONFIRE", [4, 5], 20.0, 7,
      lambda p: 15 <= p["age"] <= 28 and p["bed"] >= 22.5,
      lambda p: (2 if p.get("occupation") in ("student", "musician") else 0) + p["temper"]["social"]),
-    ("choir", "circle_choir", "P-HALL", [2], 18.5, 12,
+    ("choir", "circle_choir", "P-HALL-CHOIR", [2], 18.5, 12,
      lambda p: 25 <= p["age"] <= 75,
      lambda p: (2 if p.get("occupation") in ("musician", "teacher") else 0) + p["temper"]["social"]),
 ]
