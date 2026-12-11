@@ -180,6 +180,10 @@ void ALyudRareSky::EndPlay(const EEndPlayReason::Type Reason)
 
 void ALyudRareSky::OnLightning(FVector Location, float DistanceFromViewM)
 {
+	if (Sky && Sky->IsSpaceView())
+	{
+		return;
+	}
 	// most strikes flash inside the cloud; the near ones are more often seen reaching the ground
 	const float Cg = CloudToGround * (DistanceFromViewM < 8000.f ? 1.f : 0.5f);
 	StrikeAt(Location, DistanceFromViewM, FMath::FRand() < Cg);
@@ -345,6 +349,17 @@ void ALyudRareSky::Tick(float DeltaSeconds)
 		S.Flare.Peak = FMath::Max(S.Flare.Strength, 0.6f);
 		S.Flare.Lat = 0.3f;
 		S.Flare.Lon = -0.35f;
+	}
+	// the space view (out on the Europa trip): the town's air is far below, so none of its aurora, noctilucent cloud,
+	// halo, rainbow or lightning (they were drawn round the camera out in space); the sun's flare stays
+	const bool bSpace = Sky->IsSpaceView();
+	if (bSpace)
+	{
+		S.Aurora.Visible = 0.f;
+		S.Noctilucent = 0.f;
+		S.Halo.Strength = 0.f;
+		S.Rainbow.Strength = 0.f;
+		Strikes.Reset();
 	}
 
 	Now.Kp = In.Kp;

@@ -356,7 +356,7 @@ private:
 	/** Ice creams eaten outdoors near the player offered to the gulls (UBirdLifeSubsystem::AddMorsel), once a second. */
 	void RefreshMorsels(const FVector& Cam);
 	TSet<int32> MorselPeople;
-	int32 LastMorselSnatched = -1;
+	int32 MorselSerialSeen = 0;
 	/** Person's key -> the game day they last met the player on (NoteMet counts a day once). Saved, so a reload the same day is not a second day. */
 	UPROPERTY(SaveGame) TMap<FString, int32> MetDay;
 	void LoadManners();

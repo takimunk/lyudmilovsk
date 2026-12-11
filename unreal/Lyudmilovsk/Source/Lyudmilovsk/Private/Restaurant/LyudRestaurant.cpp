@@ -1349,8 +1349,12 @@ void ALyudRestaurant::Toast(const FText& Text) const
 void ALyudRestaurant::SetPrompt(const TCHAR* Key)
 {
 	// TickHero asks for the same plain line every frame (a chair by him, the card or "stand up" in view): compared with the
-	// line up now as it is, so no FString is built for it until the line really changes
-	if (Prompted == Key)
+	// line up now as it is, so no FString is built for it until the line really changes. The line up is kept as
+	// "<language>|<key>" (below): compared with the bare key it never matched, and two strings were built every frame
+	const FString& Lang = LyudText::Language();
+	const int32 KeyLen = FCString::Strlen(Key);
+	if (KeyLen > 0 && Prompted.Len() == Lang.Len() + 1 + KeyLen && Prompted.StartsWith(Lang, ESearchCase::CaseSensitive)
+		&& Prompted[Lang.Len()] == TEXT('|') && Prompted.EndsWith(Key, ESearchCase::CaseSensitive))
 	{
 		return;
 	}

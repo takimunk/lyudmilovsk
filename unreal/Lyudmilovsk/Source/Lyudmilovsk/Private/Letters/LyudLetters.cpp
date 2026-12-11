@@ -667,10 +667,14 @@ void ULyudLetters::SetPrompt(ALyudPostbox* Box)
 	// the mailbox's words carry the count of unread letters: said again only when the count changes (this is called
 	// eight times a second while a box is in view)
 	const int32 Unread = Box && Box->IsMailbox() && Model ? Model->NumUnread() : 0;
-	if (Box == OfferedWeak.Get() && Unread == OfferedUnread)
+	// ...and when the language was switched in the menu with the box in view (the line stayed in the old one)
+	static FString OfferedLang;
+	const bool bLangChanged = OfferedLang != LyudText::Language();
+	if (Box == OfferedWeak.Get() && Unread == OfferedUnread && !bLangChanged)
 	{
 		return;
 	}
+	OfferedLang = LyudText::Language();
 	OfferedWeak = Box;
 	OfferedUnread = Unread;
 	if (!UI)

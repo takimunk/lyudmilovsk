@@ -7,6 +7,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Audio/LyudSoundscape.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -247,7 +248,10 @@ void ALyudMotorShip::Horn(int32 Blasts)
 	USoundBase* S = Blasts >= 3 ? HornThree.Get() : HornOne.Get();
 	if (S && bShown)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, S, GetActorLocation() + FVector(0.0, 0.0, 1300.0), 1.f, 1.f, 0.f, HornAtten);
+		// played straight, not through the soundscape: the player's volume sliders are applied here
+		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+		const float HornVol = Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f;
+		UGameplayStatics::PlaySoundAtLocation(this, S, GetActorLocation() + FVector(0.0, 0.0, 1300.0), HornVol, 1.f, 0.f, HornAtten);
 	}
 }
 
