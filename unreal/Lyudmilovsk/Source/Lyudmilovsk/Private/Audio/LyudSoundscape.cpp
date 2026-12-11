@@ -294,6 +294,11 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		{ TEXT("City"), TEXT("washer_hum") }, { TEXT("City"), TEXT("water_sip") }, { TEXT("City"), TEXT("weights_clank") },
 		{ TEXT("City"), TEXT("wheel_hum") }, { TEXT("City"), TEXT("whistle_short") }, { TEXT("City"), TEXT("wind_soft") },
 		{ TEXT("City"), TEXT("wood_creak") },
+		// tools/town_sounds.py: the punching bag, the pool, the rake in the leaves, the store's tannoy, a radio through a wall
+		{ TEXT("City"), TEXT("bag_punch") }, { TEXT("City"), TEXT("pool_splash") }, { TEXT("City"), TEXT("leaves_rustle") },
+		{ TEXT("City"), TEXT("tannoy_chime") }, { TEXT("City"), TEXT("radio_wall") },
+		// the sound points (Content/Audio/sound_points.json: no reader yet, docs/sound.md "Sound points")
+		{ TEXT("Animals"), TEXT("bees_hive") }, { TEXT("Animals"), TEXT("frogs_reed") },
 		// the Rassvet's newsreel (ULyudCinema): the hall laughing at a silent comedy
 		{ TEXT("City"), TEXT("cinema_laugh") },
 		// the station's departure board flapping (ALyudStationHall; audio/sounds.json "board_flap": plays once made)

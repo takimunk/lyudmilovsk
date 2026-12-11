@@ -3171,7 +3171,7 @@
    "volume": 0.06
   },
   "sport_hall": {
-   "about": "a sports hall: a ball bouncing, a whistle (ball_bounce, whistle_short do not exist yet: silent until made)",
+   "about": "a sports hall: a ball bouncing (ball_bounce: tools/town_sounds.py, the stand-in plays until it is imported)",
    "loop": "station_hall",
    "volume": 0.14,
    "shots": [
@@ -3185,7 +3185,7 @@
    "windows": 0.3
   },
   "clock_room": {
-   "about": "a clockmaker's or a keeper's room: ticking (clock_tick does not exist yet: silent until made)",
+   "about": "a clockmaker's or a keeper's room: a wall clock ticking once a second (clock_tick: tools/town_sounds.py; the stopwatch stands in until it is imported)",
    "loop": "clock_tick",
    "volume": 0.18,
    "windows": 0.3
@@ -3223,6 +3223,29 @@
    ],
    "shot_volume": 0.45,
    "closed": "empty_room",
+   "windows": 0.5
+  },
+  "store_floor": {
+   "about": "the department store's floor: the hall's hush, the tills, now and then the tannoy's chime before an announcement (tannoy_chime: tools/town_sounds.py; the cable car's station chime stands in until it is imported)",
+   "loop": "station_hall",
+   "volume": 0.14,
+   "shots": [
+    "rest_coins",
+    "rest_coins",
+    "rest_coins",
+    "tannoy_chime"
+   ],
+   "every": [
+    14,
+    40
+   ],
+   "shot_volume": 0.35,
+   "windows": 0.4
+  },
+  "flat_radio": {
+   "about": "a block of flats' stairs and rooms: a neighbour's radio through the wall, mostly its bass and beat (radio_wall: tools/town_sounds.py; silent until it is imported)",
+   "loop": "radio_wall",
+   "volume": 0.1,
    "windows": 0.5
   },
   "lighthouse_room": {
@@ -3274,7 +3297,7 @@
   "P-HALL": "hall_quiet",
   "P-CLUB2": "hall_quiet",
   "P-CLUB3": "hall_quiet",
-  "P-STORE": "shop_room",
+  "P-STORE": "store_floor",
   "P-MARKET": "shop_room",
   "P-CAFE": "cafe_room",
   "P-WAVE": "shop_room",
@@ -3297,7 +3320,8 @@
   "unit:photo": "shop_room",
   "unit:barber": "shop_room",
   "unit:rental": "shop_room",
-  "unit:workshop": "clock_room"
+  "unit:workshop": "clock_room",
+  "residential": "flat_radio"
  },
  "sound_alias": {
   "_doc": "an act's sound the soundscape has no pool for -> an existing pool of the same kind (interiors.py writes the alias)",

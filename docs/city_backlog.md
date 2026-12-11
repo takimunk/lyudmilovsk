@@ -165,7 +165,11 @@ rental, souvenirs, a dumpling house, a cheburek house, a beer bar). Each is now 
   by data (`tones`, `tone_by`: a quiet loop and sparse one-shots per plot, its own when shut; one pooled 2D component,
   checked five times a second), ten tones on 50 plots from existing sounds; every act `sound` checked, 16 aliases onto
   existing ids, the 56 still missing listed in docs "Sound ids". Not built on the Mac yet. Still open: no reverb, no
-  clock tick or radio files (no new audio in this pass), the tannoy; the Diary wavs (page turns) are not imported yet
+  clock tick or radio files (no new audio in this pass), the tannoy; the Diary wavs (page turns) are not imported yet.
+  2026-12-11: `tools/town_sounds.py` made `clock_tick` (the `clock_room` loop), `radio_wall` (new tone `flat_radio` for
+  every residential plot) and `tannoy_chime` (new tone `store_floor` for P-STORE), and 33 more act sounds
+  (docs/sound_backlog.md); the tones' loops load through `LoadOrStandIn`. Still open: the Mac import and a listen, reverb
+  by room size
 - [~] Wall clocks and light switches (2026-11-13): `look_clock` with `{time}` lines, `what=switch` turns the room lamps
   (`B.lamp`) round it on or off till the hero leaves the plot. Still open: no building declares a clock or a switch yet
   (the building modules' things), no ticking sound (no file), the lamp's fitting does not change, only its light

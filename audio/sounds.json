@@ -946,6 +946,42 @@
    "variants": 3,
    "duration": 2.5,
    "prompt": "Old wooden floorboards creaking under two slow steps, quiet house, close"
+  },
+  {
+   "id": "bag_punch",
+   "group": "city",
+   "variants": 3,
+   "duration": 1.4,
+   "prompt": "A boxing glove punching a heavy leather punching bag in a gym, a deep thump, the chains jingling as it swings, close"
+  },
+  {
+   "id": "pool_splash",
+   "group": "city",
+   "variants": 3,
+   "duration": 2.4,
+   "prompt": "Someone jumping into an indoor swimming pool, a big splash, water falling back, tiled hall echo"
+  },
+  {
+   "id": "leaves_rustle",
+   "group": "city",
+   "variants": 3,
+   "duration": 3.0,
+   "prompt": "A rake drawn through dry fallen leaves on the ground, two or three slow pulls, crisp crackle, outdoors, close"
+  },
+  {
+   "id": "tannoy_chime",
+   "group": "city",
+   "variants": 2,
+   "duration": 3.5,
+   "prompt": "A department store's public address chime before an announcement, three soft bell tones through a ceiling speaker, shop floor reverb, no voice"
+  },
+  {
+   "id": "radio_wall",
+   "group": "city",
+   "variants": 1,
+   "duration": 30.0,
+   "loop": true,
+   "prompt": "A neighbour's radio playing old dance band music heard through a brick wall, muffled, mostly bass and beat, quiet flat, seamless loop"
   }
  ],
  "music": [

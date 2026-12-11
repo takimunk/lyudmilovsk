@@ -159,7 +159,12 @@ def state(path, endpoint, body):
     if not os.path.exists(path) or not os.path.exists(side):
         return "missing"
     with open(side, encoding="utf-8") as f:
-        return "ok" if json.load(f).get("hash") == digest(endpoint, body) else "stale"
+        meta = json.load(f)
+    # a take made by a procedural generator (tools/festival_sounds.py, tools/town_sounds.py: "generator" in its sidecar)
+    # is kept: only --force (or naming the id) replaces it with a paid one
+    if meta.get("generator") and meta.get("generator") != "tools/gen_sounds.py":
+        return "procedural"
+    return "ok" if meta.get("hash") == digest(endpoint, body) else "stale"
 
 
 def generate(man, kind, sid, n, path, endpoint, body, entry):
@@ -211,7 +216,14 @@ def write_sources(man):
              "| Field crickets (Dolbear's law) | AmbienceDSP.cpp FAmbience::RenderCrickets |",
              "| Thunder: crack and rolling rumble | AmbienceDSP.cpp FAmbience::RenderThunder |",
              "| Ventilation hum and air | tools/gen_vent_hum.py, tools/gen_vent_air.py |",
-             "| Bird calls (29 species) | tools/birdsim/bird_calls.py |", "",
+             "| Bird calls (29 species) | tools/birdsim/bird_calls.py |",
+             "| Festival: fireworks, firecrackers, cheer, bonfire, drums, bells, crowd (`sfx/festival`) | tools/festival_sounds.py (seeded; sidecar per wav) |",
+             "| Town acts: table tennis, chalk, pencil, scissors, kettle, rotary dial, projector, music box, sewing machine (`sfx/city`) | tools/festival_sounds.py (seeded; sidecar per wav) |",
+             "| Town acts and rooms: punching bag, table football, weights, running steps, pool splash, basketball, gym mat, darts, "
+             "billiards, air rifle, chess, brush, plane, stamp, drawer, paper tear, scales, hangers, sheets, rake in leaves, TV hiss, "
+             "washing machine, hood dryer, morse key, slide projector, camera, split-flap board, soft wind, piano chord, choir hum, "
+             "tannoy chime, birds at a feeder, wall clock (loop), radio through a wall (loop) (`sfx/city`); bees at the hives, frogs "
+             "in the reeds (loops, `sfx/animals`) | tools/town_sounds.py (seeded; sidecar per wav) |", "",
              "## Generated", "",
              "| File | Model | Seed | fal request | Prompt |", "|---|---|---|---|---|"]
     for kind, sid, n, path, endpoint, body, entry in outputs(man):
@@ -220,6 +232,8 @@ def write_sources(man):
             continue
         with open(side, encoding="utf-8") as f:
             s = json.load(f)
+        if s.get("generator") and s.get("generator") != "tools/gen_sounds.py":
+            continue   # procedural: listed under "Procedural", not as a model's output
         prompt = body.get("text") or body.get("prompt")
         lines.append("| %s | %s | %s | %s | %s |" % (s["file"], endpoint, s.get("seed") or "", s.get("fal_request_id", ""), prompt.replace("|", "/")))
     lines += ["", "## Licenses of the generators", ""]
@@ -247,7 +261,7 @@ def main():
         if a.list:
             print("%-8s %-6s %s" % (st, kind, os.path.relpath(path, ROOT)))
         want = (a.sfx and kind == "sfx") or (a.music and kind == "music")
-        if want and (not a.ids or sid in a.ids) and (a.force or st != "ok"):
+        if want and (not a.ids or sid in a.ids) and (a.force or st not in ("ok", "procedural") or (st == "procedural" and sid in a.ids)):
             todo.append(o)
             cost += 0.2 if kind == "music" else 0.002 * body.get("duration_seconds", 5)
     if todo:
