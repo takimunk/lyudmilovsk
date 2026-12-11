@@ -2,6 +2,7 @@
 //
 //   tools/birdsim/run.sh day  [start_hour hours]      a simulated day -> Saved/BirdSim/day.csv (+ maps via render_birds.py)
 //   tools/birdsim/run.sh test                        scripted player scenarios (approach, run, offer food) -> pass/fail
+//   tools/birdsim/run.sh bench [hour seconds hz]     ms per FWorld::Step as the game steps it, and a checksum of the end state
 //
 // The player stands at the club's door unless a scenario moves them. The sun times come from a simple
 // solar formula for the game's place (54.96 N, 20.40 E, UTC+2) on the game's date.
@@ -11,6 +12,7 @@
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Birds/BirdCorvid.h"
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Birds/BirdNest.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -2029,6 +2031,152 @@ std::string BirdDataDir()
 	return Dir();
 }
 
+/**
+ * bench [hour seconds hz]: the cost of FWorld::Step as the game calls it (UBirdLifeSubsystem::Tick: once a frame with the
+ * frame's time). The world is set up as UBirdLifeSubsystem::Start does (the month's migrants away, the long wire pieces
+ * removed, a fifth of the groups round the club's door, the door's pigeons); the hero walks a slow circle where the most
+ * birds are within the near tier (40 m: they think every frame). The engine's callbacks (Perch, Probe, Sight: traces)
+ * are not here, so this is the sim's own cost. Prints ms per step and a checksum of the final state: an optimisation
+ * that changes anything changes the checksum.
+ */
+static int Bench(int Argc, char** Argv)
+{
+	const float Start = Argc > 2 ? (float)std::atof(Argv[2]) : 12.f;
+	const float Seconds = Argc > 3 ? (float)std::atof(Argv[3]) : 60.f;
+	const float Hz = Argc > 4 ? (float)std::atof(Argv[4]) : 60.f;
+	const float Dt = 1.f / Hz;
+	FWorld W;
+	if (!W.LoadHabitats(Dir()))
+	{
+		std::fprintf(stderr, "birdsim: %s\n", W.LastError.c_str());
+		return 1;
+	}
+	W.Opt.Seed = 20261024u;
+	W.Opt.bMigration = true;
+	W.DayOfYear = 297.f;
+	ApplyMonths(W.DayOfYear);
+	for (FSite& Site : W.Sites)
+	{
+		if (Site.Kind == EHabitat::Wire && (Site.B - Site.A).Len() > 5.f)
+		{
+			Site.Flags |= 8;
+		}
+	}
+	W.RemoveSites(8);
+	SunTimes(W.DayOfYear, W.Sunrise, W.Sunset);
+	W.Hour = Start;
+	W.Opt.Focus = V3(0.f, 12.f, 0.f);
+	W.Opt.FocusShare = 0.2f;
+	W.Camera = Door + V3(0.f, 0.f, 1.7f);
+	W.Populate();
+	const int Pigeon = FindSpecies("FeralPigeon");
+	if (Pigeon >= 0)
+	{
+		V3 Terrace = Door + V3(0.f, 6.f, 0.f);
+		Terrace.Z = W.GroundZ(Terrace.X, Terrace.Y);
+		W.AddFlock(Pigeon, Terrace, 6, 1.1f);
+	}
+	// the busiest spot: the bird with the most others within the near tier
+	V3 Centre = Door;
+	int Most = -1;
+	for (const FBird& A : W.Birds)
+	{
+		if (A.bGone)
+		{
+			continue;
+		}
+		int Near = 0;
+		for (const FBird& B : W.Birds)
+		{
+			Near += !B.bGone && (B.Pos - A.Pos).Len() < W.Opt.NearDist ? 1 : 0;
+		}
+		if (Near > Most)
+		{
+			Most = Near;
+			Centre = A.Pos;
+		}
+	}
+	Centre.Z = W.GroundZ(Centre.X, Centre.Y);
+	int Live = 0;
+	for (const FBird& B : W.Birds)
+	{
+		Live += B.bGone ? 0 : 1;
+	}
+	std::printf("birdsim bench: %zu sites, %zu birds (%d here this month) in %zu groups; hero circles (%.0f, %.0f, %.0f) with %d birds within %.0f m; hour %.1f, %.0f s at %.0f Hz\n",
+		W.Sites.size(), W.Birds.size(), Live, W.Groups.size(), Centre.X, Centre.Y, Centre.Z, Most, W.Opt.NearDist, Start, Seconds, Hz);
+	const int Steps = (int)(Seconds * Hz);
+	const int Warm = (int)(5.f * Hz);          // the first seconds (everybody's first thought) are not timed
+	std::vector<double> Ms;
+	Ms.reserve((size_t)Steps);
+	long TierSum[4] = {};
+	float MigrationTimer = 0.f;
+	for (int I = -Warm; I < Steps; I++)
+	{
+		const float T = (float)(I + Warm) * Dt;
+		W.Hour = std::fmod(Start + T / 3600.f, 24.f);
+		// the hero at a walk (1.4 m/s) round a circle of 12 m
+		const float Ang = T * 1.4f / 12.f;
+		V3 Feet = Centre + V3(12.f * std::cos(Ang), 12.f * std::sin(Ang), 0.f);
+		Feet.Z = W.GroundZ(Feet.X, Feet.Y);
+		W.Player.bPresent = true;
+		W.Player.Feet = Feet;
+		W.Player.Eye = Feet + V3(0.f, 0.f, 1.65f);
+		W.Player.Vel = V3(-1.4f * std::sin(Ang), 1.4f * std::cos(Ang), 0.f);
+		W.Player.Facing = V3(-std::sin(Ang), std::cos(Ang), 0.f);
+		W.Player.Palm = W.Player.Eye + V3(0.45f, 0.f, -0.3f);
+		W.Camera = W.Player.Eye;
+		MigrationTimer -= Dt;
+		if (MigrationTimer <= 0.f)
+		{
+			MigrationTimer = 5.f;
+			W.UpdateMigration();
+		}
+		const auto A = std::chrono::steady_clock::now();
+		W.Step(Dt);
+		const double StepMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - A).count();
+		W.Events.clear();
+		if (I >= 0)
+		{
+			Ms.push_back(StepMs);
+			for (const FBird& B : W.Birds)
+			{
+				TierSum[B.Tier & 3] += B.bGone ? 0 : 1;
+			}
+		}
+	}
+	// FNV-1a over every bird's state
+	uint64_t Sum = 1469598103934665603ull;
+	auto Mix = [&Sum](const void* P, size_t N)
+	{
+		const unsigned char* C = (const unsigned char*)P;
+		for (size_t K = 0; K < N; K++)
+		{
+			Sum = (Sum ^ C[K]) * 1099511628211ull;
+		}
+	};
+	for (const FBird& B : W.Birds)
+	{
+		const int Act = (int)B.Act;
+		const float F[] = { B.Pos.X, B.Pos.Y, B.Pos.Z, B.Vel.X, B.Vel.Y, B.Vel.Z, B.Yaw, B.Alert, B.Trust, B.Hunger, B.ActTime, B.ActLen, B.Spot.X, B.Spot.Y, B.Spot.Z, B.CallTimer };
+		const int N[] = { Act, B.Site, B.Target, (int)B.Tier, (int)B.bGone, (int)B.Habit, (int)B.Rng, (int)B.VoiceRng };
+		Mix(F, sizeof F);
+		Mix(N, sizeof N);
+	}
+	std::vector<double> Sorted = Ms;
+	std::sort(Sorted.begin(), Sorted.end());
+	double Total = 0.0;
+	for (double M : Ms)
+	{
+		Total += M;
+	}
+	const size_t Count = Ms.size();
+	std::printf("birdsim bench: tiers on average near %ld mid %ld far %ld dormant %ld\n", TierSum[0] / (long)Count, TierSum[1] / (long)Count, TierSum[2] / (long)Count, TierSum[3] / (long)Count);
+	std::printf("birdsim bench: %zu steps: mean %.4f ms, p50 %.4f, p95 %.4f, p99 %.4f, max %.4f ms per step\n", Count, Total / (double)Count,
+		Sorted[Count / 2], Sorted[Count * 95 / 100], Sorted[Count * 99 / 100], Sorted.back());
+	std::printf("birdsim bench: checksum %016llx\n", (unsigned long long)Sum);
+	return 0;
+}
+
 int main(int Argc, char** Argv)
 {
 	const char* Mode = Argc > 1 ? Argv[1] : "day";
@@ -2053,6 +2201,10 @@ int main(int Argc, char** Argv)
 	{
 		return Test();
 	}
-	std::fprintf(stderr, "usage: birdsim day [start hours] | test\n");
+	if (!std::strcmp(Mode, "bench"))
+	{
+		return Bench(Argc, Argv);
+	}
+	std::fprintf(stderr, "usage: birdsim day [start hours] | test | bench [hour seconds hz]\n");
 	return 2;
 }

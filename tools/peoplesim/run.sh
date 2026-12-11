@@ -13,6 +13,7 @@
 #   tools/peoplesim/run.sh dances                the dances at the Vaults on Friday and Saturday evenings (dance_people.h)
 #   tools/peoplesim/run.sh promenade             the summer evenings: dances on the square, the Sunday band, the evening walk (promenade_people.h)
 #   tools/peoplesim/run.sh sailing               the sailing school's members over a May and a July week (sailing_people.h, docs/yacht_school.md)
+#   tools/peoplesim/run.sh bench [weekday hour seconds hz]  ms per step as the game steps it (Wednesday noon, 60 s at 60 Hz) and a checksum (bench_people.h)
 #   tools/peoplesim/run.sh day [start_hour hours] -> Saved/PeopleSim/day.csv + acts.txt
 #   tools/peoplesim/run.sh trace <key> [start_hour hours]
 #   tools/peoplesim/run.sh summary [start_hour hours [weekday]]   a day of the Academgorodok's residents, one line each
