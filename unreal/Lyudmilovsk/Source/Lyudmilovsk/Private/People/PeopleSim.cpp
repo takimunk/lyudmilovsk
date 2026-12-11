@@ -4476,7 +4476,7 @@ namespace LyudPeople
 				P.State = EState::Doing;
 				P.Pose = EPose::Stand;
 				P.Pos = Sl.Approach;
-				P.Yaw = YawTo(Sl.Approach, Sl.Pos);
+				P.Yaw = PeopleSimYawTo(Sl.Approach, Sl.Pos);
 				// the wait is not the go: time for the stop to come and one whole go after it
 				P.Until = std::max(P.Until, Time + A.CycleRun + A.CycleStand + A.CycleRun + 2.0);
 				return;
