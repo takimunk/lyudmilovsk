@@ -116,13 +116,35 @@ namespace LyudDevTabs
 		FText Text;
 	};
 
+	/** A text box's key handler: a typed letter, digit or space stays in the box. Unhandled it bubbles up to the game's
+	 *  viewport, and R turns the hero into a bird, E uses what is near, H flips the help, WASD walks while a name is typed.
+	 *  The editing keys (arrows, Backspace, Enter, Esc, Ctrl+C...) and the F keys go on as before. */
+	FReply TypedKeyStaysInBox(const FGeometry&, const FKeyEvent& Event)
+	{
+		const FKey K = Event.GetKey();
+		if (Event.IsControlDown() || Event.IsCommandDown() || Event.IsAltDown() || K.IsModifierKey())
+		{
+			return FReply::Unhandled();
+		}
+		for (const FKey& Edit : { EKeys::BackSpace, EKeys::Delete, EKeys::Enter, EKeys::Escape, EKeys::Tab, EKeys::Left, EKeys::Right, EKeys::Up, EKeys::Down,
+			EKeys::Home, EKeys::End, EKeys::PageUp, EKeys::PageDown, EKeys::Insert, EKeys::F1, EKeys::F2, EKeys::F3, EKeys::F4, EKeys::F5, EKeys::F6, EKeys::F7,
+			EKeys::F8, EKeys::F9, EKeys::F10, EKeys::F11, EKeys::F12 })
+		{
+			if (K == Edit)
+			{
+				return FReply::Unhandled();
+			}
+		}
+		return FReply::Handled();
+	}
+
 	TSharedRef<SWidget> SearchBox(TSharedRef<FString> Filter)
 	{
 		return SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()[Label(LyudText::Get(TEXT("ui.dev.search")), 90.f)]
 			+ SHorizontalBox::Slot().FillWidth(1.f)
 			[
-				SNew(SEditableTextBox).Font(Font())
+				SNew(SEditableTextBox).Font(Font()).OnKeyDownHandler_Static(&TypedKeyStaysInBox)
 				.OnTextChanged_Lambda([Filter](const FText& Typed) { *Filter = Typed.ToString(); })
 				.OnTextCommitted_Lambda([](const FText&, ETextCommit::Type) { FSlateApplication::Get().SetAllUserFocusToGameViewport(); })
 			];
@@ -412,7 +434,7 @@ namespace LyudDevTabs
 			+ SHorizontalBox::Slot().AutoWidth()[Label(LyudText::Get(TEXT("ui.dev.search")), 90.f)]
 			+ SHorizontalBox::Slot().FillWidth(1.f)
 			[
-				SNew(SEditableTextBox).Font(Font()).HintText(LyudText::Get(TEXT("ui.dev.town.people_hint")))
+				SNew(SEditableTextBox).Font(Font()).HintText(LyudText::Get(TEXT("ui.dev.town.people_hint"))).OnKeyDownHandler_Static(&TypedKeyStaysInBox)
 				.OnTextChanged_Lambda([Tool, List](const FText& Typed) { FillPeople(Tool, *List, Typed.ToString()); })
 				.OnTextCommitted_Lambda([](const FText&, ETextCommit::Type) { FSlateApplication::Get().SetAllUserFocusToGameViewport(); })
 			]
@@ -587,7 +609,7 @@ namespace LyudDevTabs
 			+ SHorizontalBox::Slot().AutoWidth()[Label(LyudText::Get(TEXT("ui.dev.console")), 90.f)]
 			+ SHorizontalBox::Slot().FillWidth(1.f)
 			[
-				SNew(SEditableTextBox).Font(Font()).ClearKeyboardFocusOnCommit(false).SelectAllTextOnCommit(true)
+				SNew(SEditableTextBox).Font(Font()).ClearKeyboardFocusOnCommit(false).SelectAllTextOnCommit(true).OnKeyDownHandler_Static(&TypedKeyStaysInBox)
 				.HintText(LyudText::Get(TEXT("ui.dev.console_hint")))
 				.OnTextCommitted_Lambda([Tool, History](const FText& Typed, ETextCommit::Type How)
 				{
