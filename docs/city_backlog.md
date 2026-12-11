@@ -182,7 +182,14 @@ rental, souvenirs, a dumpling house, a cheburek house, a beer bar). Each is now 
 - [ ] Townsfolk use every new seat, table and counter (spots follow the furniture)
 - [ ] New goods with their own icons (needs the paid icon generation to be approved): stationery, toys, records,
   fabrics, pharmacy goods, market vegetables, bakery, flowers
-- [ ] Perf audit per plot after each pass (triangles of detail meshes, lamps in reach, things per plot)
+- [x] 2026-12-11 Perf audit per plot after each pass (triangles of detail meshes, lamps in reach, things per plot):
+  `python3 tools/city/plot_perf_audit.py [--check]` writes `docs/audits/plot_perf.md` (every plot, promenade unit,
+  street machine and extra place: shell/detail/window tris, the dressing's worst case shown together, lamps and the
+  lamps lit at once within the engine's `LampReach` 45 m of where a hero stands, things, spots, room tone; budgets and
+  how they were chosen in its docstring; a `gen.plot_perf` row in `run_all_suites.sh`). First run: no hard fault, no
+  duplicate lamps, no stacked things; soft: P-WAVE's shell (50 k tris, 134 k in all), the café's day/night table swap
+  (6.3 k tris in one set), more lit lamps than the pool's 24 within 45 m at the library, store, school, both clubs and
+  the café (the farthest take turns going dark), P-KIOSK4's detail 1.9x its siblings'
 
 ## Notes for whoever works on a building
 
