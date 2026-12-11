@@ -735,6 +735,17 @@ void ALyudRainFx::Tick(float DeltaSeconds)
 	{
 		SetActorLocation(Camera);
 	}
+	// the sea as it stands now: read once at BeginPlay it stayed at that tide's level, so over the flat the ebb bares the
+	// rain stopped and splashed in the air where the water had been (and the flood's water was dry ground); in steps of
+	// 2 cm, so nothing downstream changes every frame the tide creeps
+	if (const ALyudSea* SeaNow = ALyudSea::Get(this))
+	{
+		const float LevelNow = SeaNow->SeaLevel();
+		if (FMath::Abs(LevelNow - SeaZ) > 2.f)
+		{
+			SeaZ = LevelNow;
+		}
+	}
 	UpdateRoofMap(Camera);
 	OpenSky += (OpenSkyRaw - OpenSky) * (1.f - FMath::Exp(-DeltaSeconds / 0.5f));
 	const ULyudRainFogSubsystem* Sub = ULyudRainFogSubsystem::Get(this);
