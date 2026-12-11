@@ -1451,6 +1451,7 @@ namespace LyudPeople
 				Ways.push_back(Vec(W));
 				WayUp.push_back(W.Size() > 3 ? W[3].I(-1) : -1);
 			}
+			Pl.bWays = !Pl.bShell && !Ways.empty();
 			for (const LyudJson::FValue& S : V["slots"].Items)
 			{
 				FSlot Sl;
@@ -5701,7 +5702,10 @@ namespace LyudPeople
 				}
 				// a stretch of snow half cleared is finished first
 				const bool bMidSweep = P.SweepT >= 0.f;
-				if ((Time >= P.Until && !bMidSweep) || bDutyCalls || (P.Path.empty() && !bMidSweep && Interrupt(P, Dt)))
+				// ... and so are the few steps between two spots of a visit (PeopleBrowse.cpp): nobody turns for the door
+				// in the middle of the room, off the slot's way out
+				const bool bMidBrowse = Browsing(P);
+				if ((Time >= P.Until && !bMidSweep && !bMidBrowse) || (bDutyCalls && !bMidBrowse) || (P.Path.empty() && !bMidSweep && Interrupt(P, Dt)))
 				{
 					Leave(P);
 					break;
@@ -5779,6 +5783,10 @@ namespace LyudPeople
 						{
 							// at a chore's spot, or back at a post (PeopleShift.cpp)
 						}
+						else if (BrowseArrive(P))
+						{
+							// at the next spot of a visit (PeopleBrowse.cpp)
+						}
 						else
 						{
 							P.Pose = A.Pose;
@@ -5818,6 +5826,10 @@ namespace LyudPeople
 					{
 						P.Yaw = PeopleSimYawTo(P.Pos, People[(size_t)Kid].Pos);
 					}
+				}
+				else if (Opt.Browse > 0.f && P.Slot >= 0 && Places[(size_t)Slots[(size_t)P.Slot].Place].bWays)
+				{
+					Browse(P);      // a room's visitor: on to another spot now and then (PeopleBrowse.cpp)
 				}
 				break;
 			}
