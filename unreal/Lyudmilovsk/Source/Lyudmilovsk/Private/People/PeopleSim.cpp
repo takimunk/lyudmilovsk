@@ -4345,7 +4345,7 @@ namespace LyudPeople
 			if (P.WatchFor > 0.f && Q && Q->State == EState::Doing && (Q->Pos - P.Pos).Len2D() < 14.f)
 			{
 				P.Speed = 0.f;
-				P.Yaw = YawTo(P.Pos, Q->Pos);
+				P.Yaw = PeopleSimYawTo(P.Pos, Q->Pos);
 				P.Pose = EPose::Look;
 				return;
 			}

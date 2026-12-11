@@ -2433,6 +2433,7 @@ void UPeopleLifeSubsystem::LoadManners()
 	M->PropsReady = 1u;
 	Manners = MoveTemp(M);
 	MannerClock = 0.f;
+	CrumbsAt.Reset();       // (times of the manners' clock, which starts over here: kept, nobody threw crumbs till it caught up)
 	NoticeTimer = PassingTimer = 0.f;
 	PropMeshes.Reset();
 	PropMeshes.SetNum((int32)LP::EProp::Num);
