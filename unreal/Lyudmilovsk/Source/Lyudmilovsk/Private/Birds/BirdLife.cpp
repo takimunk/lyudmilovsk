@@ -1084,6 +1084,7 @@ void UBirdLifeSubsystem::DispatchEvents()
 				if (E.Habit == LyudBirds::EHabit::GullSnatch)
 				{
 					LastSnatchedMorsel = E.Arg;
+					++SnatchCount;
 				}
 				if (FCStringAnsi::Strcmp(LyudBirds::HabitDef(E.Habit).Clip, "Call") == 0)
 				{
