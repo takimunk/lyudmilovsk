@@ -123,6 +123,9 @@ private:
 	float Clock = 0.f;
 	int32 Prompted = -1;                    // 0 barista (T; E the usual), 1 attendant (E), 2 the punch, 3 the lost and found shelf,
 	                                        // 4 the bell on a shut hall's desk (E)
+	/** The regular's usual last looked up in the buffet's stock and its price there (-1: not sold here). */
+	FName UsualLooked;
+	int32 UsualLookedPrice = -1;
 	FVector BellAt = FVector::ZeroVector;
 	float BellQuiet = 0.f;
 	uint32 Seed = 0;

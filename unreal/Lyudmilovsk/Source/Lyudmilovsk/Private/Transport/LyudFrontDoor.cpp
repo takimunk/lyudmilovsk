@@ -416,10 +416,12 @@ void ULyudFrontDoor::TickReturn(AHeroCharacter* Hero)
 			}
 		}
 	}
-	if (Best != OfferPid || BestIndex != OfferIndex)
+	// (and again in the new language when the settings change it while he stands by the same owner)
+	if (Best != OfferPid || BestIndex != OfferIndex || (Best >= 0 && OfferLanguage != LyudText::Language()))
 	{
 		OfferPid = Best;
 		OfferIndex = BestIndex;
+		OfferLanguage = LyudText::Language();
 		if (UI)
 		{
 			UI->SetPrompt(this, Best >= 0 ? LyudText::Get(TEXT("frontdoor.lost.prompt"), { FStringFormatArg(ItemName(FName(LyudFrontDoor::LostKinds[Lost->Carried[(size_t)BestIndex].Kind])).ToString()),
@@ -592,6 +594,12 @@ void ULyudFrontDoor::Tick(float DeltaTime)
 		OfferPid = -1;
 		OfferIndex = -1;
 		ReturnClock = 0.f;
+		// the "give it back" line goes with the offer: the next look finds nobody to give to, the same "nobody" as is
+		// remembered now, and so would never take the line down
+		if (ULyudInventoryUI* DoneUI = ULyudInventoryUI::Get(this))
+		{
+			DoneUI->SetPrompt(this, FText::GetEmpty());
+		}
 	}
 }
 
