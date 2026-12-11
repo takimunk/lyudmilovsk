@@ -86,7 +86,8 @@ CASH = (-52.0, 19.3)
 CANS = (-12.0, 19.6)
 ORGAN = (28.0, 20.0)
 LUCK = (48.0, 19.6)
-CHAIN_AT = (-32.2, 24.0)
+CHAIN_AT = (-16.0, 30.0)    # clear of P-KIOSK5 (the bus-stop kiosk at a -32.8, i 24.5 on the inland deck)
+CHAIN_GATE_I = CHAIN_AT[1] - 6.1
 BOATS_AT = (8.0, 23.6)
 LOOK = (58.0, 1.3)
 ARCH_A = (-70.0, 70.0)
@@ -248,7 +249,7 @@ def lane_place(taken):
         s = slot("stand", W(a, i), NORTH_YAW if k % 2 else NORTH_YAW + 180.0)
         s["capacity"] = 3
         slots.append(s)
-    watch = [(CHAIN_AT[0] + d, 17.0, IN_YAW) for d in (-5.2, -3.6, 3.6, 5.2)] + [(BOATS_AT[0] + d, 17.4, IN_YAW) for d in (-4.6, -3.2, 3.2, 4.6)]
+    watch = [(CHAIN_AT[0] + d, CHAIN_AT[1] - 7.0, IN_YAW) for d in (-5.2, -3.6, 3.6, 5.2)] + [(BOATS_AT[0] + d, 17.4, IN_YAW) for d in (-4.6, -3.2, 3.2, 4.6)]
     for a, i, yaw in watch:
         slots.append(slot("watch_spot", W(a, i), yaw))
     for _, a in STALLS:
@@ -330,7 +331,7 @@ def funfair_doc(old_rides):
 
 
 def chain_gate():
-    return W(CHAIN_AT[0], 17.9)
+    return W(CHAIN_AT[0], CHAIN_GATE_I)
 
 
 def boats_gate():
@@ -469,6 +470,23 @@ def check_clear(doc, pub, places):
         for x, y, r in solid:
             if math.hypot(rd["at"][0] - x, rd["at"][1] - y) < r + reach:
                 sys.exit("weekend_fair: the %s reaches a promenade prop at %.1f, %.1f" % (rd["id"], x, y))
+    # the town's plots (kiosks, the lifeguards' towers, buildings): a square of the footprint's longer side about the plot's
+    # middle, turned by its yaw (Unreal metres in "ue"; which of w and d runs along the yaw differs between kinds)
+    plan = TA.load(os.path.join(CONTENT, "City", "city_plan.json"))
+    plots = [(q["ue"][0] / 100.0, q["ue"][1] / 100.0, 0.5 * max(q.get("w", 4), q.get("d", 4)), q.get("yaw", 0.0), q["id"]) for q in plan["plots"]
+             if q.get("ue") and abs(q["ue"][1] / 100.0 - K0[1]) < 160]
+
+    def outside(at, x, y, half, yaw):
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        dx, dy = at[0] - x, at[1] - y
+        u, v = abs(dx * c + dy * s) - half, abs(-dx * s + dy * c) - half
+        return math.hypot(max(u, 0.0), max(v, 0.0)) if max(u, v) > 0 else min(u, v)
+    things = [(it["at"], size[it["kind"]], it["kind"]) for it in doc["props"]] + [(rd["at"], reach, rd["id"]) for rd, reach in
+                                                                                  ((doc["rides"][0], 6.6), (doc["rides"][1], 4.6))]
+    for at, r0, what in things:
+        for x, y, half, yaw, pid in plots:
+            if outside(at, x, y, half, yaw) < r0:
+                sys.exit("weekend_fair: the %s at %.1f, %.1f stands on the plot %s" % (what, at[0], at[1], pid))
     return [(x, y) for x, y, _ in solid] + [(it["at"][0], it["at"][1]) for it in doc["props"] if it["kind"] in ("pole", "poster", "ride_hut")]
 
 
@@ -557,8 +575,12 @@ def build():
         ex["places"] = rest[:at] + mine + rest[at:]
     out[EXTRA] = json.dumps(ex, ensure_ascii=False, indent=1) + "\n"
 
+    # Dev.Tp reads map metres (ULyudQuests::Frame: Unreal y = map y + the portal's face_y), the fair is built in Unreal metres
+    face_y = pub.get("face_y", 7.9)
+
     def tp(i, at, yaw, time=None):
-        t = OD([("id", "wfair." + i), ("group", "wfair"), ("name", "dev.tp.wfair." + i), ("x", round(at[0], 1)), ("y", round(at[1], 1)), ("yaw", yaw360(yaw))])
+        t = OD([("id", "wfair." + i), ("group", "wfair"), ("name", "dev.tp.wfair." + i), ("x", round(at[0], 1)), ("y", round(at[1] - face_y, 1)),
+                ("yaw", yaw360(yaw))])
         if time:
             t["time"] = time
         return t
@@ -567,7 +589,7 @@ def build():
         tp("evening", W(60.0, LANE_I), NORTH_YAW + 180.0, "20:30"),
         tp("apples", W(STALLS[0][1] + 1.5, 13.6), SEA_YAW, "12:00"),
         tp("cash", W(CASH[0] + 1.5, 16.2), IN_YAW, "12:00"),
-        tp("chain", W(CHAIN_AT[0] + 2.0, 16.2), IN_YAW, "12:00"),
+        tp("chain", W(CHAIN_AT[0] + 2.0, CHAIN_GATE_I - 1.7), IN_YAW, "12:00"),
         tp("boats", W(BOATS_AT[0] + 2.0, 16.6), IN_YAW, "12:00"),
         tp("organ", W(ORGAN[0], 16.0), IN_YAW, "18:00"),
         tp("carousel", [car["at"][0] + 7.0, car["at"][1]], 180.0, "12:00"),

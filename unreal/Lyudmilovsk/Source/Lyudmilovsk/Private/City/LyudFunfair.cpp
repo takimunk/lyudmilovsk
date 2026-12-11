@@ -136,6 +136,8 @@ bool ALyudFunfair::Build(const TSharedPtr<FJsonObject>& Doc)
 	{
 		return false;
 	}
+	// the props are static: a movable root refused them ("AttachTo: Root is not static") and left them unattached
+	RootComponent->SetMobility(EComponentMobility::Static);
 	CondOut = Doc->GetStringField(TEXT("when"));
 	CondOpen = Doc->GetStringField(TEXT("open"));
 	CondEve = Doc->GetStringField(TEXT("evening"));
