@@ -219,6 +219,11 @@ def two_bone(pose, upper, lower, end, target):
     if bend.length < 1e-4:
         bend = Vector((0.0, -1.0, 0.0)) + u * u.y                   # straight leg: the knee forward (-Y)
     v = bend.normalized()
+    if upper.startswith("thigh") and v.y > 0.0:                 # a knee never bends backward: a leg the donor held
+        f = Vector((0.0, -1.0, 0.0))                             # a hair past straight bends forward when shortened
+        f = f - u * f.dot(u)
+        if f.length > 1e-4:
+            v = f.normalized()
     ca = (a * a + d * d - b * b) / (2 * a * d)
     k2 = H + u * (a * ca) + v * (a * math.sqrt(max(0.0, 1 - ca * ca)))
     r1 = (K - H).rotation_difference(k2 - H)
@@ -266,6 +271,116 @@ def plant_feet(pose, names, parent_of, stance):
             pose[b] = delta[b] @ old[b]
 
 
+# hand shapes (deg of bend toward the palm added to the rest pose's, per joint 01/02/03): the donors' fingers don't
+# carry over (UAL's idles clench crumpled fists through the rig's already curled rest fingers; the old MakeHuman clips
+# bend them backward), so clips.json `hands` [left, right] sets each hand's shape for the whole clip
+HAND_SHAPES = {
+    "relax": {"index": (10, 14, 8), "middle": (13, 17, 10), "ring": (16, 20, 10), "pinky": (19, 22, 12),
+              "thumb": (0, 8, 8), "thumb_in": 22},
+    "book": {"index": (6, 10, 6), "middle": (8, 12, 6), "ring": (10, 14, 8), "pinky": (12, 16, 8), "thumb": (0, 4, 4)},
+    "pinch": {"index": (30, 38, 22), "middle": (36, 46, 26), "ring": (44, 52, 28), "pinky": (50, 54, 28),
+              "thumb": (8, 22, 18), "thumb_in": 18},
+    "phone": {"index": (22, 30, 18), "middle": (28, 36, 20), "ring": (34, 40, 22), "pinky": (40, 44, 22),
+              "thumb": (6, 16, 12), "thumb_in": 15},
+    "grip": {"index": (44, 52, 32), "middle": (48, 56, 34), "ring": (52, 58, 34), "pinky": (56, 58, 34),
+             "thumb": (10, 24, 20), "thumb_in": 15},
+}
+
+
+def palm_normal(mats, s):
+    """Out of the palm (the side the thumb's tip is on) in armature space, as BodyGestures.cpp's PalmFrame."""
+    wr, kn = mats["hand_" + s].translation, mats["middle_01_" + s].translation
+    fd = (kn - wr).normalized()
+    across = mats["thumb_01_" + s].translation - mats["pinky_01_" + s].translation
+    across = (across - fd * across.dot(fd)).normalized()
+    pn = across.cross(fd)
+    if (mats["thumb_03_" + s].translation - (wr + (kn - wr) * 0.6)).dot(pn) < 0:
+        pn = -pn
+    return pn
+
+
+def hand_curls(trest, shapes):
+    """{finger bone: local rotation matrix} bending each finger joint toward the palm by its shape's angle."""
+    out = {}
+    for s, shape in zip("lr", shapes):
+        if not shape:
+            continue
+        pn = palm_normal(trest, s)
+        fd = (trest["middle_01_" + s].translation - trest["hand_" + s].translation).normalized()
+        for f, angs in HAND_SHAPES[shape].items():
+            if f == "thumb_in":                                      # the thumb drawn in alongside the index
+                R = trest["thumb_01_" + s].to_3x3()
+                axis = R.col[1].normalized().cross(fd)
+                if axis.length > 1e-6:
+                    local = (R.inverted() @ axis.normalized()).normalized()
+                    b = "thumb_01_" + s
+                    out[b] = Matrix.Rotation(math.radians(angs), 4, local) @ out.get(b, Matrix())
+                continue
+            for j, a in enumerate(angs):
+                b = "%s_0%d_%s" % (f, j + 1, s)
+                R = trest[b].to_3x3()
+                d = R.col[1].normalized()                            # the bone's own Y, along it
+                axis = d.cross(pn)
+                if axis.length < 1e-6:
+                    continue
+                local = (R.inverted() @ axis.normalized()).normalized()
+                out[b] = Matrix.Rotation(math.radians(a), 4, local)
+    return out
+
+
+def arms_out(pose, names, parent_of, deg):
+    """Both arms swung out from the body by deg at the shoulder (the arm and the hand with it): UAL's idles hang the
+    hands against the thighs, which relaxed fingers then poke into."""
+    for s, sign in (("l", 1.0), ("r", -1.0)):
+        root = "upperarm_" + s
+        piv = pose[root].translation.copy()
+        R = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(-sign * deg), 4, "Y") @ Matrix.Translation(-piv)
+        moved = {root}
+        for b in names:                                          # names are parents first
+            if b == root or parent_of.get(b) in moved:
+                moved.add(b)
+                pose[b] = R @ pose[b]
+
+
+def on_floor(pose, names, parent_of, trest):
+    """Each foot of a standing or seated clip down onto the floor (z 0): its lowest point (the heel under the ankle, or
+    the ball) as low as the rest pose's, by leg IK. The donors' feet hover 1.5-2 cm over the floor when seated and sink
+    2.4 cm into it when standing (UAL's idles re-planted), and nothing in the game puts a seated foot down."""
+    for s in "lr":
+        c = min(pose["foot_" + s].translation.z - trest["foot_" + s].translation.z,
+                pose["ball_" + s].translation.z - trest["ball_" + s].translation.z)
+        if abs(c) < 1e-3 or abs(c) > 0.05:                       # a foot lifted on purpose stays lifted
+            continue
+        old = dict(pose)
+        want = pose["foot_" + s].translation - Vector((0.0, 0.0, c))
+        delta = {}
+        for b, m in two_bone(pose, "thigh_" + s, "calf_" + s, "foot_" + s, want).items():
+            delta[b] = m @ old[b].inverted()
+            pose[b] = m
+        for b in names:
+            p = parent_of.get(b)
+            if b not in delta and p in delta:
+                delta[b] = delta[p]
+                pose[b] = delta[b] @ old[b]
+
+
+def close_loop(rows, k):
+    """A loop whose end doesn't come back to its start: its last k frames eased onto the first frame's pose (rotations
+    and translations), so the wrap neither jumps nor snaps."""
+    for b, fr in rows.items():
+        n = len(fr)
+        if n < k + 2 or k < 1:
+            continue
+        t0, r0 = fr[0]
+        for i in range(n - k, n):
+            x = (i - (n - k - 1)) / k
+            w = x * x * (3 - 2 * x)
+            t, r = fr[i]
+            if r.dot(r0) < 0:
+                r = -r
+            fr[i] = (t.lerp(t0, w), r.slerp(r0, w))
+
+
 def bake(target, src, name, spec):
     act = src.acts[spec["action"]] if spec.get("action") else next(iter(src.acts.values()))
     tarm = target
@@ -302,10 +417,11 @@ def bake(target, src, name, spec):
     calm = (src.acts[spec["calm"][0]], spec["calm"][1]) if spec.get("calm") else None
     calm_keep = set(spec.get("calm_keep", ()))                   # bones that keep all of this clip's motion
     hand_of = {c.name for s_ in "lr" for c in tarm.data.bones["hand_" + s_].children_recursive}
+    curls = hand_curls(trest, spec.get("hands", (None, None)))
     parent_of = {b: tarm.data.bones[b].parent.name for b in names if tarm.data.bones[b].parent}
     new = bpy.data.actions.new("Life_" + name)
     set_action(tarm, new)
-    prev = {}
+    rows = {}
     for i in range(n):
         f = f0 + (f1 - f0) * i / max(1, n - 1)
         P = src.pose(act, f)
@@ -313,7 +429,9 @@ def bake(target, src, name, spec):
         if calm:                                                     # the calmer clip at the same moment of its loop
             ca, cw = calm
             g0, g1 = ca.frame_range
-            C = src.pose(ca, g0 + ((f - f0) % (g1 - g0)))
+            # stretched over this clip's loop: wrapping it by its own length (Idle_Loop 2.5 s under Talk's 2.93 s) left
+            # its pose of 0.4 s in at Talk's seam, a jump every loop (audit_clips.py)
+            C = src.pose(ca, g0 + (f - f0) / max(1e-6, f1 - f0) * (g1 - g0))
         pose = {}
         for b in names:
             parent = tarm.data.bones[b].parent
@@ -329,8 +447,10 @@ def bake(target, src, name, spec):
                 q = d @ tref[b]
             else:                                                    # jaw, eyes: ride on the parent
                 q = (pose[parent.name] @ rl[b]).to_quaternion() if parent else trest[b].to_quaternion()
+            if b in curls:                                           # the clip's hand shape: the rest bent by it
+                q = (pose[parent.name] @ rl[b] @ curls[b]).to_quaternion()
             side = b[-1]
-            if b in hand_of and side in flip:                        # a finger of a flipped hand turns with it
+            if b in hand_of and side in flip and b not in curls:     # a finger of a flipped hand turns with it
                 q = flip[side] @ q
             if b in ("hand_l", "hand_r"):
                 q = wrist(pose, b, q, flip, rl, trest)
@@ -350,16 +470,26 @@ def bake(target, src, name, spec):
             pose[b] = Matrix.Translation(loc) @ q.to_matrix().to_4x4()
         if spec.get("stance"):
             plant_feet(pose, names, parent_of, spec["stance"])
+        if spec.get("arms_out"):
+            arms_out(pose, names, parent_of, spec["arms_out"])
+        if spec.get("floor"):
+            on_floor(pose, names, parent_of, trest)
         for b in names:
-            pb = tarm.pose.bones[b]
             parent = tarm.data.bones[b].parent
             local = (pose[parent.name].inverted() @ pose[b]) if parent else pose[b]
             basis = rl[b].inverted() @ local
             t, r, _ = basis.decompose()
-            if b in prev and prev[b].dot(r) < 0:
+            rows.setdefault(b, []).append((t, r))
+    if spec.get("loop_blend"):
+        close_loop(rows, int(round(spec["loop_blend"] * FPS)))
+    for b in names:
+        pb = tarm.pose.bones[b]
+        pb.rotation_mode = "QUATERNION"
+        last = None
+        for i, (t, r) in enumerate(rows[b]):
+            if last is not None and last.dot(r) < 0:
                 r = -r
-            prev[b] = r
-            pb.rotation_mode = "QUATERNION"
+            last = r
             pb.rotation_quaternion = r
             pb.keyframe_insert("rotation_quaternion", frame=i + 1, group=b)
             if b in ("root", "pelvis") or t.length > 1e-4:
