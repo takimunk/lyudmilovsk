@@ -592,15 +592,18 @@ void ALyudRestDish::SetEdible(bool bOn)
 
 void ALyudRestDish::ShowPrompt(bool bOn)
 {
-	if (bOn == bPrompted)
+	// (written again when the language was switched with the line up, or the slot fell empty after another prompt took it)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (bOn == bPrompted && !(bOn && PromptMemo.Lost(UI, this)))
 	{
 		return;
 	}
 	bPrompted = bOn;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, bOn ? LyudText::Get(Def.IsCup() ? TEXT("ui.rest.drink_prompt") : TEXT("ui.rest.eat_prompt"),
 			{ FStringFormatArg(ULyudInventory::ItemName(Def.Id).ToString()) }) : FText::GetEmpty());
+		PromptMemo.Wrote();
 	}
 }
 
@@ -1353,7 +1356,9 @@ void ALyudRestaurant::SetPrompt(const TCHAR* Key)
 	// "<language>|<key>" (below): compared with the bare key it never matched, and two strings were built every frame
 	const FString& Lang = LyudText::Language();
 	const int32 KeyLen = FCString::Strlen(Key);
-	if (KeyLen > 0 && Prompted.Len() == Lang.Len() + 1 + KeyLen && Prompted.StartsWith(Lang, ESearchCase::CaseSensitive)
+	// (not when the slot fell empty, another prompt having taken the screen's one line and gone: the line is written again)
+	const ULyudInventoryUI* SlotUI = ULyudInventoryUI::Get(this);
+	if (!(SlotUI && SlotUI->IsPromptFree()) && KeyLen > 0 && Prompted.Len() == Lang.Len() + 1 + KeyLen && Prompted.StartsWith(Lang, ESearchCase::CaseSensitive)
 		&& Prompted[Lang.Len()] == TEXT('|') && Prompted.EndsWith(Key, ESearchCase::CaseSensitive))
 	{
 		return;
@@ -1373,7 +1378,9 @@ void ALyudRestaurant::SetPrompt(const FString& Key, const TArray<FStringFormatAr
 	{
 		Full += TEXT("|") + (A.Type == FStringFormatArg::String ? A.StringValue : FString::FromInt((int32)A.IntValue));
 	}
-	if (Full == Prompted)
+	// (the same line again when the slot fell empty: another prompt, a dish's, took the screen's one line and went)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (Full == Prompted && !(!Key.IsEmpty() && UI && UI->IsPromptFree()))
 	{
 		return;
 	}
@@ -1381,7 +1388,7 @@ void ALyudRestaurant::SetPrompt(const FString& Key, const TArray<FStringFormatAr
 	// another line is up now: what TickHero remembered of the last one no longer holds
 	PromptDish = nullptr;
 	PromptTab = -1;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Key.IsEmpty() ? FText::GetEmpty() : LyudText::Get(Key, Args));
 	}
@@ -1969,8 +1976,10 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	const bool bCard = !Dish && Card && Looked(Card->GetActorLocation(), 0.94f);
 	const bool bBill = !Dish && !bCard && BillFolder && Looked(BillFolder->GetActorLocation(), 0.94f);
 	// a language switch: the remembered dish / tab line was built in the old one, build it again
+	// (and so when the slot fell empty: another prompt, a dish's own, took the screen's one line and went)
 	static FString PromptLanguage;
-	if (PromptLanguage != LyudText::Language())
+	const ULyudInventoryUI* SlotUI = ULyudInventoryUI::Get(this);
+	if (PromptLanguage != LyudText::Language() || (SlotUI && SlotUI->IsPromptFree()))
 	{
 		PromptLanguage = LyudText::Language();
 		PromptDish = nullptr;

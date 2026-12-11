@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "LyudSave.h"
+#include "UI/LyudPromptMemo.h"
 #include "LyudRestaurant.generated.h"
 
 struct FStreamableHandle;
@@ -107,6 +108,8 @@ private:
 	bool bEating = false;
 	bool bEdible = false;
 	bool bPrompted = false;
+	/** The line's language and slot: written again after a language switch, or when another prompt took the one slot. */
+	FLyudPromptMemo PromptMemo;
 	float EmptyFor = 0.f;
 
 	void ShowPrompt(bool bOn);
