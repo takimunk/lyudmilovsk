@@ -408,7 +408,9 @@ riders; a passer-by is 18..78) and takes the best:
 - walking out of a cabin: never a seat or the queue, a look at the window or the diagram on the way.
 - the reading and eating clips are seated ones (`ANpcBody::Drive`), so on a standing place (the paper rack, a standing
   table, the railing) and for the standing staff the hall shows a look or plain standing instead (`PoseAt`, `TickStaff`).
-  **Owed, the animations thread's**: standing clips for reading a paper and eating at a high table.
+  The same for the barista's work at the counter: `EPersonPose::Work` is the clerk typing, seated at a desk, so she is
+  drawn standing while she works (`ALyudStationHall::Tick`).
+  **Owed, the animations thread's**: standing clips for reading a paper, eating at a high table and working a counter.
 
 The staff's routines (`TickStaff`, every 20..45 s): the barista works the counter while anyone waits at it (at once when a
 queue forms), else wipes, looks about, reads in a late quiet hour; the attendant keeps the logbook in a quiet hour, looks up
