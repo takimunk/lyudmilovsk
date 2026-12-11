@@ -16,7 +16,7 @@ import os
 
 import unreal
 
-SCENES = [s for s in os.environ.get("SCENES", "kites,garden,instruments,rounds,cinema,home,window,night").split(",") if s]
+SCENES = [s for s in (os.environ.get("SCENES") or "kites,garden,instruments,rounds,cinema,home,window,night").split(",") if s]
 st = {"t": 0.0, "i": 0, "t0": 0.0, "wait": 0.0}
 STEPS = []
 
@@ -165,6 +165,7 @@ for s in SCENES:
         c("Dev.Do winter.report", 1.0)
         tp("winter.rink", 10.0)
         c("lyud.WinterPlay.Ice 18", 6.0)
+        clock(2027, 1, 24, 13, 0, 20.0)     # a Sunday: the clock jump puts the town where it would be, skaters on the ice
         c("Dev.Do winter.report", 1.0)
         around("winter_rink", -8.0)
         back(600.0, 300.0)
@@ -245,7 +246,8 @@ for s in SCENES:
         look(0.0, -10.0)
         c("lyud.WinterPlay.Ice -1", 8.0)
         measure("rink weather ice a")
-        c("lyud.WinterPlay.Ice 18", 20.0)
+        c("lyud.WinterPlay.Ice 18", 6.0)
+        clock(2027, 1, 24, 13, 0, 20.0)
         c("Dev.Do winter.report", 1.0)
         measure("rink 18 cm skaters")
         c("lyud.WinterPlay.Ice -1", 10.0)

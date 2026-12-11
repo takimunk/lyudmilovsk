@@ -1,5 +1,9 @@
 # Icon backlog: the 49 items with no pocket icon (2026-12-05)
 
+**Closed 2026-12-11 on the Mac (branch mac-debts-1211):** all 49 cut, sketched and imported; `check_data` 0 problems.
+B and C cut from their paid grids (the kite dragon from the bottom-right cell), D generated as `design/icons_1127/sheet_5.json`
+(job `faba389f…`, 0.75 credits) with the row 1 right ticket kept and the spare cell dropped. The rest of this page is the plan as it was.
+
 `python3 tools/check_data.py` reports one problem: 49 items have no `/Game/Inventory/Localized/ru/T_Icon_<id>`, so the
 pocket shows a grey square. This is the plan to close it. **Nothing here has been generated for this doc.** A new paid
 generation needs Dima's OK (the `game-assets` skill).

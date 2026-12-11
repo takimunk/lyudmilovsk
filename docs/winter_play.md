@@ -88,7 +88,13 @@ from the steam room), `winter.report`. Console: `lyud.WinterPlay.Report`, `lyud.
 - `python3 tools/city/interiors.py --check` (the collection "winter" is given by code: each piece must be named in the cpp).
 - `tools/musicsim/run.sh` (the radio's rink and walrus lines).
 
-## On the Mac (not done yet: the cloud cannot build or reach the image CDN)
+## On the Mac
+
+2026-12-11 (branch mac-debts-1211): 1-4 done. The built terrain still leaves no point along the pier deep enough
+(bed -44.95 m at the head: 1.25 m under winter low water against `depth_m` 1.4), so `shallow_guess` stays and the hole
+sits near the head; lowering `depth_m` to 1.2 or lengthening the search is a design call. Shots: `unreal/scripts/shoot_debts.sh`
+(`SCENES=winter WINTER=1`).
+
 
 1. Build; fix what the blind-written code needs.
 2. `python3 tools/winter_play/winter_play.py` with the terrain (the ice hole's real place), then `tools/city/interiors.py`.

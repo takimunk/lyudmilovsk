@@ -7,6 +7,9 @@ How an id plays: docs/sound.md; the town's `sound_alias`: docs/city_interiors.md
 
 ## Made procedurally, waiting for the Mac's import
 
+**Imported 2026-12-11 (branch mac-debts-1211):** `Audio/Festival` (12), `Audio/City` (28) and `Audio/Winter` (31); the 8
+festival ids dropped from `Content/City/sound_alias.json`. Kept below as the recipe for a re-import.
+
 `tools/festival_sounds.py` (numpy, pinned seeds, the same bytes every run, nothing paid) makes these; the wavs and their
 sidecars are committed (LFS, like every other procedural group: sailing, north, food) and checked (peak, RMS, no
 clipping, loops that wrap without a seam). They play once imported. On the Mac, from the repo root:
