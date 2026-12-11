@@ -524,6 +524,12 @@ void ULyudCityThings::StartOver()
 
 void ULyudCityThings::OnGameSaving_Implementation()
 {
+	// the save keeps the money as spent and the use as counted, but a load brings back neither the bed's hour chooser nor
+	// a game nobody has played yet: what the load must give back goes into the save with them
+	SavedSleepPaid = SleepHour >= 0 && !bSleeping ? FMath::Max(SleepPaid, 0) : 0;
+	SavedSleepPaidAct = SavedSleepPaid > 0 ? SleepPaidAct : -1;
+	SavedGamePaid = Playing.IsValid() && Playing->Def >= 0 && Playing->BeatSerial == 0 && !Playing->bOver ? FMath::Max(GamePaid, 0) : 0;
+	SavedGamePaidAct = SavedGamePaid > 0 ? GamePaidAct : -1;
 	if (Loading.IsValid() || !Model)
 	{
 		// still parsing: what was restored (or nothing) is what there is
@@ -546,6 +552,15 @@ void ULyudCityThings::OnGameLoaded_Implementation()
 {
 	// the pawn is where the save had him by now: whatever he was in the middle of here is let go (never stuck on a seat)
 	ResetHeroState();
+	// (the live object keeps the Saved fields after a save: only a load's are paid back, in Tick)
+	LoadedSleepPaid = SavedSleepPaid;
+	LoadedSleepPaidAct = SavedSleepPaidAct;
+	LoadedGamePaid = SavedGamePaid;
+	LoadedGamePaidAct = SavedGamePaidAct;
+	SavedSleepPaid = 0;
+	SavedSleepPaidAct = -1;
+	SavedGamePaid = 0;
+	SavedGamePaidAct = -1;
 	// while the file is still being parsed, Saved waits for AdoptLoaded
 	if (!Loading.IsValid())
 	{
@@ -1769,6 +1784,29 @@ void ULyudCityThings::Tick(float DeltaTime)
 	{
 		bPayCollections = false;
 		PayCollections();
+	}
+	// saved with a paid bed's chooser up or a paid game not begun: the load has no chooser and no game, the money and the
+	// day's use come back (as EndLie and EndGame give them back when he leaves)
+	if (LoadedSleepPaid > 0 || LoadedGamePaid > 0)
+	{
+		if (ULyudInventory* LoadedInv = ULyudInventory::Get(this); LoadedInv && UGameplayStatics::GetPlayerPawn(World, 0))
+		{
+			if (LoadedSleepPaid > 0)
+			{
+				LoadedInv->Earn(LoadedSleepPaid);
+				Model->Uncount(LoadedSleepPaidAct, LyudCityThingsImpl::When(World).Day);
+			}
+			if (LoadedGamePaid > 0)
+			{
+				LoadedInv->Earn(LoadedGamePaid);
+				Model->UncountGame(LoadedGamePaidAct, LyudCityThingsImpl::When(World, false).Day);
+			}
+			UE_LOG(LogLyudCity, Display, TEXT("CityThings: loaded mid-choice: %d for the bed, %d for the game back"), LoadedSleepPaid, LoadedGamePaid);
+			LoadedSleepPaid = 0;
+			LoadedSleepPaidAct = -1;
+			LoadedGamePaid = 0;
+			LoadedGamePaidAct = -1;
+		}
 	}
 	const double Now = World->GetTimeSeconds();
 	// a fade round a jump of the clock: black, (the pillow's view), the jump, hold a moment, back
