@@ -28,5 +28,6 @@
   "paper_lantern",
   "fair_ticket"
  ],
- "note": "Cut by tools/icons_from_sheets.py design/icons_wfair/sheet_1.json on the Mac (this cloud box cannot reach the CDN); it fills sha256 and saves the picture as sheet_1.png next to this file."
+ "note": "Cut by tools/icons_from_sheets.py design/icons_wfair/sheet_1.json on the Mac (this cloud box cannot reach the CDN); it fills sha256 and saves the picture as sheet_1.png next to this file.",
+ "sha256": "b8cd27036bf49597757969c22cab7d176f757c82ac12f696eddec400a8603ce9"
 }
