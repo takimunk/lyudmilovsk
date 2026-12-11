@@ -264,6 +264,14 @@ def build():
     places = [p for p in pd["places"] if p["id"] not in (PLACE_ID, PLATFORM_ID, INHALE_PLACE)]
     at = next(i for i, p in enumerate(places) if p["id"] == "P-SANATORIUM")
     san = places[at]
+    # the lobby's film nights (the act san_film, Wed and Sat 20-23) are run by a projectionist (people.json: Ivan Korneev's
+    # duty there), and a duty's role is only taken at a staff slot of that tag: the town plan gives a hotel none, so he
+    # never came (tools/town/never_happens_audit.py). The sanatorium is a shell place: its slots have no positions.
+    if not any(sl["kind"] == "staff" and sl.get("tag") == "projectionist" for sl in san["slots"]):
+        last = max(i for i, sl in enumerate(san["slots"]) if sl["kind"] == "staff")
+        san["slots"].insert(last + 1, collections.OrderedDict([("kind", "staff"), ("tag", "projectionist"), ("capacity", 1)]))
+    if "projectionist" not in san.get("roles", []):
+        san["roles"] = sorted(san.get("roles", []) + ["projectionist"])
     places.insert(at + 1, dining_place(things, san["door"], san["yaw"]))
     places.insert(at + 2, inhale_place(things, san["door"], san["yaw"]))
     places.insert(at + 3, platform_place())
