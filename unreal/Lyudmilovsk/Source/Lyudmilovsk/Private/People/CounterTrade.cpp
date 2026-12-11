@@ -182,8 +182,10 @@ void ULyudCounterTradeSubsystem::SetPrompted(int32 Counter)
 		}
 	}
 	// a switch of the language in the menu rebuilds a line that is up as well
+	// (and so does a slot fallen empty: another prompt took the screen's one line and went, the counter's is still meant)
 	static FString TradePromptLang;
-	const bool bTradeLang = Counter >= 0 && TradePromptLang != LyudText::Language();
+	const ULyudInventoryUI* SlotUI = ULyudInventoryUI::Get(this);
+	const bool bTradeLang = Counter >= 0 && (TradePromptLang != LyudText::Language() || (SlotUI && SlotUI->IsPromptFree()));
 	if (Key == PromptedKey && !bTradeLang)
 	{
 		return;
