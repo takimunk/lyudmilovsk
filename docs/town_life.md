@@ -17,6 +17,7 @@ the café, the market and the square, and switch their flats' window lights on i
 | Their names and jobs in ru/en/ja | `Content/Localization/town/strings_<lang>.json` (generated, merged by `LyudText`) |
 | Activities (shared with the residents) | `Content/PeopleData/activities.json` |
 | The days: colds, pay, plans, errands | `Private/People/PeopleDays.cpp`, `tools/town/town_days.py` |
+| The pursuits: things carried, errands for them, circles, onlookers (docs/town_pursuits.md) | `Private/People/PeoplePursuits.cpp`, `tools/town/town_pursuits.py` |
 | Test outside the engine | `tools/peoplesim/run.sh town`, `run.sh days` |
 
 Regenerate whenever the city plan, the buildings' flats, the public spaces or the restaurant's seats change:

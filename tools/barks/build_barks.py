@@ -31,6 +31,8 @@ EVENTS = {"rest_sit", "rest_carry", "rest_serve", "rest_bill", "rest_bye",
           # somebody noticed the player (PeopleManners.h ENoticeEvent, docs/town_manners.md)
           # two of them on the way (docs/town_life.md "The days", the life's StreetNod and DoorHold)
           "street_nod", "door_hold",
+          # somebody stops on the way to watch somebody at something (docs/town_pursuits.md, the life's Watch)
+          "watch",
           "hero_runs", "hero_close", "hero_lamp", "hero_sneaks", "hero_rides", "hero_fishes", "hero_swims", "hero_sits", "thunder", "counter_hello",
           # the service scene and the lines at counters (docs/counters.md, ULyudCounterService)
           "counter_give", "queue_next", "queue_join",

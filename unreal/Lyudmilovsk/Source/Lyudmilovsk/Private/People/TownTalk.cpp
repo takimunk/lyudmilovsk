@@ -415,6 +415,20 @@ void ULyudTownTalkSubsystem::OnLifeEvent(int32 PersonId, FName Event, int32 Othe
 		}
 		return;
 	}
+	// somebody stops on the way to watch somebody at something (docs/town_pursuits.md): a word from the onlooker now and then
+	static const FName WatchName(TEXT("Watch")), WatchMoment(TEXT("watch"));
+	if (bStarted && Event == WatchName)
+	{
+		if (Clock >= NextStreetAt && !Busy(PersonId))
+		{
+			AActor* Onlooker = ActorOf(PersonId);
+			if (Onlooker && SayMoment(Onlooker, WatchMoment, PersonId, NAME_None))
+			{
+				NextStreetAt = Clock + 30.f;
+			}
+		}
+		return;
+	}
 	// somebody noticed the player: a word about it now and then (never a chorus)
 	if (!bStarted || Clock < NextNoticeAt || !(Event.ToString().StartsWith(TEXT("hero_")) || Event == ThunderName) || Busy(PersonId))
 	{

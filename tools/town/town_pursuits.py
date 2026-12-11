@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""The pursuits of the town's life (docs/town_pursuits.md): things people carry and what they do with them, the circles
+that meet every week, and what is worth stopping to watch.
+
+Like tools/town/town_days.py this works on the generated files as they stand and is idempotent (tools/town/town_life.py
+runs it after town_days.py):
+    python3 tools/town/town_pursuits.py            add or refresh
+    python3 tools/town/town_pursuits.py --check    exit 1 when the files are not as this script makes them
+    python3 tools/town/town_pursuits.py --summary  who is in which circle
+
+What it writes:
+  Content/PeopleData/activities.json   the "things" list (before "activities"), the rows of ROWS (after town_days.py's
+                                       last row, one a line) and the keys of PATCH on rows written by hand
+  Content/PeopleData/circles.json      the circles and their members (chosen from townsfolk.json: the same people while
+                                       the town is the same)
+  Content/PeopleData/manners.json      the rows marked "from": "town_pursuits" (flowers in the hand of whoever has
+                                       them; the rod, the brush, the knitting and the binoculars at the circles)
+
+The keys are read by FWorld::LoadActivities / LoadCircles (Private/People/PeopleSim.cpp, PeoplePursuits.cpp).
+Rows of other add-ons that take part (library_return, visit_home, chess_bench) are written by tools/town/town_days.py.
+"""
+import collections
+import hashlib
+import json
+import os
+import sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+DATA = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content", "PeopleData")
+ACTIVITIES = os.path.join(DATA, "activities.json")
+FOLK = os.path.join(DATA, "townsfolk.json")
+PLACES = os.path.join(DATA, "town_places.json")
+CIRCLES = os.path.join(DATA, "circles.json")
+MANNERS = os.path.join(DATA, "manners.json")
+OD = collections.OrderedDict
+
+# what people carry. max: how many at most; keep: days it keeps; due: [min, max] days till it is due back; done_minutes:
+# minutes of use after which it is done with; seed: the share who have one when the world begins (of whoever its errand
+# is for, or of those with a like for seed_likes)
+THINGS = [
+    '{"id": "bread", "max": 2, "keep": 2, "seed": 0.45, "seed_likes": "feed_birds"}',
+    '{"id": "book", "max": 1, "due": [7, 21], "done_minutes": 600, "seed": 0.7}',
+    '{"id": "flowers", "max": 1, "keep": 1}',
+    '{"id": "catch", "max": 1, "keep": 1}',
+    '{"id": "sweet", "max": 1, "keep": 1}',
+]
+
+ROWS = [
+    # errands for a thing: "get" (its point is the thing), "for_want" (never for itself: a step on the way to what needs it)
+    '{"id": "buy_bread", "places": ["shop", "market"], "slots": ["visit"], "pose": "stand", "minutes": [4, 9], "hours": [7, 19], "ages": [7, 200], "meets": {"hunger": 0.2, "social": 0.2}, "base": 0.3, "trait": "", "gives": {"thing": "bread", "n": 2}, "get": 1, "for_want": 1}',
+    '{"id": "library_borrow", "places": ["library"], "slots": ["visit"], "pose": "stand", "minutes": [8, 16], "hours": [10, 19], "days": [0, 1, 2, 3, 4, 5], "ages": [8, 200], "meets": {"mind": 0.5, "social": 0.2}, "base": 0.15, "trait": "studious", "regulars": 0.5, "own_day": 0.4, "gives": "book", "get": 1}',
+    '{"id": "buy_flowers", "places": ["market", "kiosk"], "slots": ["visit"], "pose": "stand", "minutes": [4, 9], "hours": [8, 18.5], "ages": [14, 200], "meets": {"social": 0.3}, "base": 1.2, "trait": "", "once": 1, "today": ["guest"], "gives": "flowers", "get": 1}',
+    # a fish from the catch for the yard cats at their bowls
+    '{"id": "treat_cats", "places": ["cat_feeder"], "slots": ["stand"], "pose": "stand", "minutes": [4, 9], "hours": [7, 21], "meets": {"nature": 0.5, "fun": 0.3}, "base": 0.25, "trait": "nature", "needs": "catch", "uses": "catch", "draws": 0.3}',
+    # the circles' meetings: "circle" (only as their circle's meeting, round its hour, at its place)
+    '{"id": "circle_anglers", "places": ["pier"], "slots": ["stand"], "pose": "look", "minutes": [100, 150], "hours": [5.5, 9], "meets": {"nature": 0.6, "social": 0.5, "fun": 0.3}, "base": 0.2, "trait": "nature", "circle": 1, "rain": "ok", "temp": [-8, 40], "gives": {"thing": "catch", "chance": 0.6}, "draws": 0.3}',
+    '{"id": "circle_knit", "places": ["pond"], "slots": ["bench"], "pose": "sit", "minutes": [60, 100], "hours": [10, 13], "meets": {"social": 0.9, "fun": 0.4, "nature": 0.2}, "base": 0.2, "trait": "social", "circle": 1, "temp": [8, 40], "draws": 0.15}',
+    '{"id": "circle_paint", "places": ["pier"], "slots": ["stand"], "pose": "look", "minutes": [80, 130], "hours": [9.5, 13], "daylight": 1, "meets": {"mind": 0.4, "nature": 0.5, "sun": 0.3, "fun": 0.3}, "base": 0.2, "trait": "nature", "circle": 1, "temp": [6, 40], "draws": 0.6}',
+    '{"id": "circle_naturalists", "places": ["park"], "slots": ["stand"], "pose": "look", "minutes": [50, 80], "hours": [10, 13], "daylight": 1, "meets": {"nature": 0.8, "mind": 0.5, "fun": 0.4}, "base": 0.2, "trait": "nature", "circle": 1, "temp": [0, 40], "draws": 0.25}',
+    '{"id": "circle_guitar", "places": ["bonfire"], "slots": ["stand"], "pose": "stand", "minutes": [70, 120], "hours": [19, 22], "meets": {"social": 1.0, "fun": 0.8}, "base": 0.2, "trait": "social", "circle": 1, "talk": 1, "temp": [7, 40], "draws": 0.5}',
+    '{"id": "circle_choir", "places": ["hall"], "slots": ["visit"], "pose": "stand", "minutes": [80, 100], "hours": [17.5, 20], "meets": {"social": 0.9, "fun": 0.7, "mind": 0.3}, "base": 0.2, "trait": "social", "circle": 1, "rain": "ok"}',
+]
+IDS = [json.loads(r)["id"] for r in ROWS]
+
+# keys put on rows written by hand (never on another add-on's rows: it would write them back)
+PATCH = {
+    "feed_birds": {"needs": "bread", "uses": "bread", "draws": 0.5},
+    "read_bench": {"with": {"book": 0.3}},
+    "read_home": {"with": {"book": 0.25}},
+    "fish_shore": {"gives": {"thing": "catch", "chance": 0.35}, "draws": 0.3},
+    "eat_home": {"uses": "catch"},
+    "sketch_yard": {"draws": 0.5},
+    "paint_island": {"draws": 0.5},
+    "fly_kite": {"draws": 0.5},
+    "beach_castle": {"draws": 0.3},
+}
+
+# the circles: who (a predicate and what counts for more), how many, when and where
+#   id, activity, place, weekdays (0 Monday), hour, how many, who
+CIRCLE_DEFS = [
+    ("anglers", "circle_anglers", "S-PIER-HEAD", [5], 6.5, 7,
+     lambda p: p["age"] >= 30 and p.get("occupation") != "fisherman" and p["wake"] <= 6.6,
+     lambda p: p.get("likes", {}).get("fish_shore", 0) + p["temper"]["nature"]),
+    ("knitters", "circle_knit", "S-POND", [1, 4], 11.0, 6,
+     lambda p: p.get("female") and p["age"] >= 55,
+     lambda p: p["temper"]["social"]),
+    ("painters", "circle_paint", "S-PIER-HEAD", [6], 10.5, 5,
+     lambda p: p["age"] >= 16,
+     lambda p: (3 if p.get("occupation") == "artist" else 0) + p["temper"]["nature"] + p["temper"]["studious"]),
+    ("naturalists", "circle_naturalists", "S-PARK", [5], 11.0, 7,
+     lambda p: 8 <= p["age"] <= 14 or (p.get("occupation") in ("teacher", "researcher") and 28 <= p["age"] <= 65),
+     lambda p: p["temper"]["nature"]),
+    ("guitar", "circle_guitar", "S-BONFIRE", [4, 5], 20.0, 7,
+     lambda p: 15 <= p["age"] <= 28 and p["bed"] >= 22.5,
+     lambda p: (2 if p.get("occupation") in ("student", "musician") else 0) + p["temper"]["social"]),
+    ("choir", "circle_choir", "P-HALL", [2], 18.5, 12,
+     lambda p: 25 <= p["age"] <= 75,
+     lambda p: (2 if p.get("occupation") in ("musician", "teacher") else 0) + p["temper"]["social"]),
+]
+
+MANNER_MARK = ', "from": "town_pursuits"}'
+# flowers go first among the things carried (a forced row: the first that fits wins); the circles' own before the reactions
+MANNERS_FIRST = [
+    '{"id": "carry_bag", "poses": ["walk", "stand", "look"], "has": "flowers", "ages": [14, 200], "force": 1, "prop": "flowers"' + MANNER_MARK,
+]
+MANNERS_LAST = [
+    '{"id": "fish", "poses": ["look"], "doing": ["circle_anglers"], "force": 1, "prop": "rod"' + MANNER_MARK,
+    '{"id": "paint", "poses": ["look"], "doing": ["circle_paint"], "force": 1, "prop": "brush"' + MANNER_MARK,
+    '{"id": "knit", "poses": ["sit"], "doing": ["circle_knit"], "rain": 0, "seconds": [240, 700], "weight": 9.0, "cooldown": 40, "prop": "knitting"' + MANNER_MARK,
+    '{"id": "binoculars", "poses": ["look"], "doing": ["circle_naturalists"], "seconds": [10, 30], "weight": 8.0, "cooldown": 12, "prop": "binoculars"' + MANNER_MARK,
+]
+
+
+def build_activities(text):
+    lines = text.split("\n")
+    # the things: one block before "activities"
+    lines = [l for l in lines if not l.startswith('  "things": [')]
+    start = next(n for n, l in enumerate(lines) if l.startswith('  "activities": ['))
+    things = ['  "things": [' + ", ".join(THINGS) + "],"]
+    lines[start:start] = things
+    have = {i: next((n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "%s"' % i)), -1) for i in IDS}
+    if all(n >= 0 for n in have.values()):
+        # each row stays where it stands, with its comma as it is
+        for i, r in zip(IDS, ROWS):
+            lines[have[i]] = "    " + r + ("," if lines[have[i]].rstrip().endswith(",") else "")
+    else:
+        # after town_days.py's last row (the birthday's cake): never the last row of the file
+        lines = [l for l in lines if not any(l.lstrip().startswith('{"id": "%s"' % i) for i in IDS)]
+        at = next(n for n, l in enumerate(lines) if '"id": "buy_cake"' in l)
+        if not lines[at].rstrip().endswith(","):
+            raise SystemExit("town_pursuits: buy_cake is the file's last row (run tools/town/town_days.py first)")
+        lines[at + 1:at + 1] = ["    " + r + "," for r in ROWS]
+    for n, l in enumerate(lines):
+        s = l.strip()
+        if not s.startswith('{"id": '):
+            continue
+        comma = s.endswith(",")
+        row = json.loads(s[:-1] if comma else s, object_pairs_hook=OD)
+        patch = PATCH.get(row["id"])
+        if patch:
+            row.update(patch)
+            lines[n] = "    " + json.dumps(row, ensure_ascii=False) + ("," if comma else "")
+    return "\n".join(lines)
+
+
+def rank(circle, key):
+    return int(hashlib.sha1((circle + "/" + key).encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+
+
+def busy(p, days, hour, hours_len):
+    """A duty on one of the days that cuts into the meeting, or the meeting outside their waking day."""
+    lo, hi = hour - 0.75, hour + hours_len
+    if p["wake"] > lo or (p["bed"] if p["bed"] > 12 else p["bed"] + 24) < hi + 0.5:
+        return True
+    for d in p.get("duties", []):
+        if "stay_day" in d or not set(d.get("days", range(7))) & set(days):
+            continue
+        a, b = d["hours"]
+        if b < a:
+            b += 24
+        if a < hi and b > lo:
+            return True
+    return False
+
+
+def build_circles(folk, places, old):
+    """The circles with their members. Whoever was a member stays one while they still fit (a town made again keeps what
+    it can); free places go to the best of the rest by the circle's own order."""
+    ids = set(p["id"] for p in places)
+    acts = {json.loads(r)["id"]: json.loads(r) for r in ROWS}
+    taken = set()
+    out = []
+    people = [p for p in folk if p.get("town") and "stay" not in p and not p.get("night_job") and p.get("home")]
+    by_key = {p["key"]: p for p in people}
+    old_members = {c["id"]: c.get("members", []) for c in old}
+    for cid, act, place, days, hour, count, who, more in CIRCLE_DEFS:
+        if place not in ids:
+            raise SystemExit("town_pursuits: no place %s for the circle %s" % (place, cid))
+        length = acts[act]["minutes"][1] / 60.0
+        fits = lambda p: p["key"] not in taken and who(p) and not busy(p, days, hour, length)
+        members = [k for k in old_members.get(cid, []) if k in by_key and fits(by_key[k])][:count]
+        taken.update(members)
+        rest = sorted((p for p in people if fits(p)), key=lambda p: (-(more(p) + 0.8 * rank(cid, p["key"])), p["key"]))
+        if cid == "naturalists":
+            # a grown-up leads the children: one leader, the rest children
+            have_leader = any(by_key[k]["age"] > 14 for k in members)
+            kids = [p for p in rest if p["age"] <= 14]
+            leaders = [p for p in rest if p["age"] > 14]
+            members = [k for k in members if by_key[k]["age"] <= 14 or have_leader]
+            add = ([] if have_leader or not leaders else [leaders[0]]) + kids
+            for p in add:
+                if len(members) >= count:
+                    break
+                members.append(p["key"])
+        else:
+            for p in rest:
+                if len(members) >= count:
+                    break
+                members.append(p["key"])
+        taken.update(members)
+        out.append(OD([("id", cid), ("activity", act), ("place", place), ("days", days), ("hour", hour), ("members", members)]))
+    return out
+
+
+def circles_text(circles):
+    doc = ("The circles (docs/town_pursuits.md; written by tools/town/town_pursuits.py): people who meet every week at the same "
+           "place for the same thing. days: weekdays (0 Monday); hour: when they meet; members: townsfolk.json keys.")
+    lines = ["{", '  "_doc": %s,' % json.dumps(doc), '  "circles": [']
+    lines += ["    " + json.dumps(c, ensure_ascii=False) + ("," if n + 1 < len(circles) else "") for n, c in enumerate(circles)]
+    lines += ["  ]", "}", ""]
+    return "\n".join(lines)
+
+
+def build_manners(text):
+    lines = [l for l in text.split("\n") if not l.rstrip().rstrip(",").endswith(MANNER_MARK)]
+    first = next(n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "carry_bag"'))
+    lines[first:first] = ["    " + r + "," for r in MANNERS_FIRST]
+    # (before the ship's rows, which tools/ship/cruise_people.py keeps just before the reactions at the end)
+    last = next(n for n, l in enumerate(lines) if '"from": "cruise_people"' in l or l.lstrip().startswith('{"id": "wave", "react": 1'))
+    lines[last:last] = ["    " + r + "," for r in MANNERS_LAST]
+    return "\n".join(lines)
+
+
+def main():
+    acts = open(ACTIVITIES, encoding="utf-8").read()
+    acts_out = build_activities(acts)
+    json.loads(acts_out)
+    folk = json.load(open(FOLK, encoding="utf-8"), object_pairs_hook=OD)["people"]
+    places = json.load(open(PLACES, encoding="utf-8"))["places"]
+    old_text = open(CIRCLES, encoding="utf-8").read() if os.path.exists(CIRCLES) else ""
+    old = json.loads(old_text)["circles"] if old_text else []
+    circles = build_circles(folk, places, old)
+    circles_out = circles_text(circles)
+    manners = open(MANNERS, encoding="utf-8").read()
+    manners_out = build_manners(manners)
+    json.loads(manners_out)
+    if "--summary" in sys.argv:
+        by_key = {p["key"]: p for p in folk}
+        for c in circles:
+            print("%s (%s at %s, days %s, %.2f):" % (c["id"], c["activity"], c["place"], c["days"], c["hour"]))
+            for k in c["members"]:
+                p = by_key[k]
+                print("    %-28s %2d %s %s" % (k, p["age"], "f" if p.get("female") else "m", p.get("occupation", "")))
+    changed = [n for n, a, b in (("activities.json", acts, acts_out), ("circles.json", old_text, circles_out), ("manners.json", manners, manners_out)) if a != b]
+    if "--check" in sys.argv:
+        if changed:
+            print("town_pursuits: %s not up to date (python3 tools/town/town_pursuits.py)" % ", ".join(changed))
+            sys.exit(1)
+        print("town_pursuits: activities.json, circles.json, manners.json are up to date")
+        return
+    for path, text, out in ((ACTIVITIES, acts, acts_out), (CIRCLES, old_text, circles_out), (MANNERS, manners, manners_out)):
+        if text != out:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(out)
+    print("town pursuits: %d things, %d rows, %d rows patched, %d circles (%s)" % (
+        len(THINGS), len(ROWS), len(PATCH), len(circles), ", ".join("%s %d" % (c["id"], len(c["members"])) for c in circles)))
+
+
+if __name__ == "__main__":
+    main()

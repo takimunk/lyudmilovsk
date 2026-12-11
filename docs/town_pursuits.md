@@ -1,0 +1,120 @@
+# The town's pursuits
+
+What the townsfolk set out to do by themselves, over more than one step and with things in their hands. It sits on top
+of the life (docs/people.md, docs/town_life.md): the needs, the days, the plans and the manners stay as they are; this
+adds *why* somebody goes to the baker's before the pond, *what* they carry home from the library, *who* they meet every
+Saturday on the pier, and who stops to look.
+
+| What | Where |
+|---|---|
+| The model (plain C++, part of `LyudPeople::FWorld`) | `Private/People/PeoplePursuits.cpp`, the hooks in `PeopleSim.cpp` (`Score`, `Think`, `Leave`, `Move`) |
+| Data add-on (idempotent, `--check`, `--summary`; `town_life.py` runs it after `town_days.py`) | `tools/town/town_pursuits.py` |
+| Things, the rows, the patched keys | `Content/PeopleData/activities.json` (`"things"`, rows from `buy_bread` to `circle_choir`) |
+| The circles and their members | `Content/PeopleData/circles.json` |
+| Things in the hands | `Content/PeopleData/manners.json` (rows `"from": "town_pursuits"`, the condition `"has"`) |
+| Lines (ru, en, ja) | `tools/barks/lines/21_pursuits.txt` |
+| The game's side: crumbs for the birds, console, developer mode | `PeopleLife.cpp` (`RefreshMorsels`), `Private/People/LyudTownPursuits.cpp` |
+| Test outside the engine | `tools/peoplesim/run.sh pursuits [days] [off]` (`tools/peoplesim/town_pursuits.h`) |
+
+## Things
+
+A person carries a few kinds of things (`FWorld::Things`, eight kinds at most; `FPerson::Things` is a count a kind).
+They are declared in `activities.json`:
+
+| thing | most | keeps | what it is for |
+|---|---|---|---|
+| `bread` | 2 | 2 days | the birds: `feed_birds` needs one and uses one up |
+| `book` | 1 | due back in 7 to 21 days, or after 600 minutes of reading | a library book: read on a bench and at home, changed at the library |
+| `flowers` | 1 | 1 day | a birthday's guest buys them in the morning and carries them to the visit |
+| `catch` | 1 | 1 day | a fish from the shore or the pier: fried at home, or given to the yard cats |
+| `sweet` | 1 | 1 day | kept for the weekend fair's stalls (nothing gives it yet) |
+
+An activity's keys:
+
+- `"gives": "book"` or `{"thing", "n", "chance", "likes"}`: doing it (a minute or more) gives the thing;
+- `"needs": "bread"`: only whoever has one does it;
+- `"uses": "bread"`: one is used up by doing it;
+- `"with": {"book": 0.3}`: liked that much more with the thing in hand, and the minutes spent count as its use;
+- `"get": 1`: the activity's point is the thing (nobody with their fill of it does it);
+- `"for_want": 1`: never done for itself, only as a step to something that needs the thing;
+- `"due": 1`: only once the thing it uses is due (`FWorld::ThingDue`).
+
+**Wants.** When somebody thinks what to do next, an activity that needs a thing they have not got is still weighed
+(`Score`'s `OutLack`). If it comes out best (0.3 off for the detour), they go for the thing first by the best errand
+that gives it (`"get"`), and keep the want in mind for four hours (`FPerson::IntentAct`, +0.7). So nobody feeds the
+ducks from an empty hand: `buy_bread` at a shop or the market, then the bench by the pond. The reason shows in the
+debug line (`for feed_birds`). With no errand open (the shops shut) the want is dropped and they do the next best thing.
+
+**The library.** `library_borrow` (the library's regulars, about half of the studious) gives a book; with it, `read_bench`
+and `read_home` are liked more and count as reading; `library_return` (once a day, liked more on their own weekday) is
+open only when the book is due, takes it back and, three times in four, gives the next one. Each book has a number of
+its own (`FPerson::ThingTag`) for the game to name a title by.
+
+**Nothing is saved.** When the world begins (a new game, a load, the calendar set to another day) `FWorld::RollThings`
+gives everybody what they would have by then, from the day and who they are: seven in ten of the library's regulars
+hold a book borrowed some days ago and partly read, nearly half of those who feed the birds have a crust. Every
+midnight it takes away what went stale.
+
+## Circles
+
+A circle is a handful of people who meet every week at the same place for the same thing. A meeting works as a date
+does (`FWorld::MeetNow` gives 4): from half an hour before its hour the members are drawn to its activity (`"circle": 1`:
+never chosen otherwise) at its place, and stand or sit by whoever is there already.
+
+| circle | when | where | who |
+|---|---|---|---|
+| `anglers` | Saturday 6:30 | the pier's head | 7 early risers of 30 and over (rods; they catch) |
+| `knitters` | Tuesday and Friday 11:00 | the pond's benches | 6 women of 55 and over (knitting) |
+| `painters` | Sunday 10:30 | the pier's head | 5, the town's artists first (brushes) |
+| `naturalists` | Saturday 11:00 | the park | 6 children of 8 to 14 and a researcher who leads them (binoculars) |
+| `guitar` | Friday and Saturday 20:00 | the beach bonfire | 7 of 15 to 28, students and musicians first |
+| `choir` | Wednesday 18:30 | the hall «Своды» | 12 grown-ups, musicians and teachers first |
+
+`tools/town/town_pursuits.py` chooses the members from `townsfolk.json` (nobody with a duty or asleep at that hour,
+nobody on a stay, one circle each; whoever was a member stays one while they still fit) and writes `circles.json`.
+To add a circle: a row in `ROWS` with `"circle": 1`, a line in `CIRCLE_DEFS`, lines in `21_pursuits.txt`.
+
+## Onlookers
+
+`FWorld::Onlookers` (every three seconds, over those out walking only): whoever passes within nine metres of somebody
+doing something with `"draws"` out of doors, with time on their hands, may stop for 18 to 90 seconds turned to them
+in the look pose, then goes on (`FPerson::WatchFor`, the event `Watch`). The curious more (the same people every day),
+children twice as much and for longer, the old a little more; four at one show at most; not in the rain, not when
+late, not whoever is bound for the same place. What draws: chess on a bench (0.6), the painters (0.6), the guitar at the
+bonfire (0.5), birds being fed, a kite, a sketcher (0.5), anglers, a castle on the beach, a fish for the cats (0.3).
+
+## In the game
+
+- Somebody feeding the birds near the player (the manner `feed_birds` with bread in the life) throws a pinch of crumbs
+  on the ground before them once a minute (`UBirdLifeSubsystem::AddFeedPile`, a fifth of the hero's handful): the birds
+  round about that like it come down.
+- Flowers are in the hand of whoever has them (manners.json `"has": "flowers"`), not conjured on the way to a visit.
+- The life's events `Got`, `Used` (Other: the thing's index) and `Watch` (Other: whom) go out through
+  `UPeopleLifeSubsystem::OnPersonEvent`; an onlooker says a line now and then (`on = watch`).
+- Console: `lyud.People.Things [key [thing [n]]]`. Developer mode, group `pursuits`: a report, the nearest resident
+  feeds the birds, the nearest goes for bread first, the nearest circle meets now.
+
+## Test
+
+`tools/peoplesim/run.sh pursuits [days] [off]` runs the town from a Monday (7 days), prints a few people's stories and
+checks: bread bought before the birds are fed and never fed without, books borrowed, read and returned only when due,
+flowers bought by guests, the anglers' catch, the circles' meetings attended, onlookers few and brief, a step's cost.
+
+A week of the same town and seed (cloud Linux, 984 people):
+
+| | |
+|---|---|
+| errands for bread made, and the birds fed after | WANTS |
+| books out when the week begins, borrowed, returned | BOOKS |
+| flowers bought, carried to the visit | FLOWERS |
+| stops to watch | WATCH |
+| circle meetings with half or more of the members there | MEET |
+| a step of 2 s: with the pursuits, without | STEP |
+
+## Not done
+
+- A library book has a number, not yet a title shown to the player (the catalogue of docs/books.md could name it).
+- The choir is silent and inside a shell; the guitar at the bonfire has no guitar in anybody's hands.
+- `sweet` waits for the weekend fair's stalls.
+- A catch has no prop: it is carried unseen.
+- The story's people (Academgorodok) have no pursuits: townsfolk only begin with things, though anybody may buy bread.
