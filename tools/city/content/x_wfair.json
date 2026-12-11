@@ -147,11 +147,7 @@
    "collect": "wfair/organ",
    "lines": [
     {
-     "k": "city.wf.organ.day.*",
-     "h": [
-      10,
-      17
-     ]
+     "k": "city.wf.organ.day.*"
     },
     {
      "k": "city.wf.organ.eve.*",
@@ -179,7 +175,7 @@
    "lines": [
     {
      "k": "city.wf.poster.fri.*",
-     "d": "fri"
+     "d": "mon-fri"
     },
     {
      "k": "city.wf.poster.sat.*",
