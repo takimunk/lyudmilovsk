@@ -178,14 +178,17 @@ void ULyudHandUse::SetHidden(bool bHide)
 
 void ULyudHandUse::SetPrompted(bool bOn)
 {
-	if (bOn == bPrompted)
+	// (written again when the language was switched with the line up, or another prompt took the screen's one slot)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (bOn == bPrompted && !(bOn && PromptMemo.Lost(UI, this)))
 	{
 		return;
 	}
 	bPrompted = bOn;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, bOn ? (Thing.Prompt.IsEmpty() ? LyudText::Get(TEXT("ui.hand.prompt")) : Thing.Prompt) : FText::GetEmpty());
+		PromptMemo.Wrote();
 	}
 }
 
