@@ -1,0 +1,10 @@
+{
+ "id": "icon_fair_pryanik",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A flat rectangular honey gingerbread stamped with a relief pattern of a sun over waves, thin white sugar glaze.",
+ "source": "design/icons_wfair/sheet_1.png (sidecar design/icons_wfair/sheet_1.json), cell 5 (row 2, middle), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "e4b31acd003f17a8ab6a41f2f19ce12c973f956afec08987caeeef3eb239f9ee",
+ "strings": {}
+}

@@ -1,0 +1,10 @@
+{
+ "id": "icon_paper_lantern",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A small round folding paper lantern of warm yellow paper with a wire handle, softly glowing from a candle inside.",
+ "source": "design/icons_wfair/sheet_1.png (sidecar design/icons_wfair/sheet_1.json), cell 8 (row 3, middle), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "1eaf146d1f901ecfdab4ef9d3ebb09cd83ff94aa4efe606ed1f6f255848f9457",
+ "strings": {}
+}

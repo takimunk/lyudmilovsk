@@ -1,0 +1,10 @@
+{
+ "id": "icon_candy_apple",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A glossy bright red candy apple on a wooden stick, a hard shiny caramel shell with a highlight, standing on a small square of waxed paper.",
+ "source": "design/icons_wfair/sheet_1.png (sidecar design/icons_wfair/sheet_1.json), cell 1 (row 1, left), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "3ce095337d5b63c4277342db6fc800166277b41a7be972300b6f12b4036e1f48",
+ "strings": {}
+}
