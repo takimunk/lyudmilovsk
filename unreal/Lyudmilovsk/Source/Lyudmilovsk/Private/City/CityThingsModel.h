@@ -3867,6 +3867,20 @@ namespace LyudCity
 				ItUses->second -= 1;
 			}
 		}
+		/** A mini-game left before anything was played: the run and today's game no longer count (FOutcome::Game took one). */
+		void UncountGame(int Act, long long Day)
+		{
+			if (Act < 0 || Act >= (int)Acts.size())
+			{
+				return;
+			}
+			const auto ItGame = Today.find(GameCountKey(Acts[(size_t)Act].Id));
+			if (Day == CountDay && ItGame != Today.end() && ItGame->second > 0)
+			{
+				ItGame->second -= 1;
+			}
+			Uncount(Act, Day);
+		}
 		/** A new game: nothing used, nothing read. */
 		void ResetState()
 		{

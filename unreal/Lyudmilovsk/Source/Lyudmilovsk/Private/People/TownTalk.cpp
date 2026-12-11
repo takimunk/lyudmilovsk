@@ -507,9 +507,14 @@ namespace TownTalkLocal
 	}
 
 	/** A line of Set is about to be said by Id: if it is a remark about the player (heard_of), the rumour is told by them now
-	 *  and its detail (the line's {1}) comes back; else empty. */
-	FString TakeHeard(const UObject* Context, const LyudBarks::FSet& Set, int32 Id, const LyudBarks::FWho& W)
+	 *  and its detail (the line's {1}) comes back; else empty. With Later the rumour is only found (its index there, -1 none)
+	 *  and not yet spent: the caller tells it (ULyudTownRumours::RemarkTold) once the line is really on the screen. */
+	FString TakeHeard(const UObject* Context, const LyudBarks::FSet& Set, int32 Id, const LyudBarks::FWho& W, int32* Later = nullptr)
 	{
+		if (Later)
+		{
+			*Later = -1;
+		}
 		ULyudTownRumours* Rumours = Set.A.Heard.Empty() || W.Heard.empty() ? nullptr : ULyudTownRumours::Get(Context);
 		if (!Rumours)
 		{
@@ -523,7 +528,19 @@ namespace TownTalkLocal
 				Kinds.Add(FString(UTF8_TO_TCHAR(K.c_str())));
 			}
 		}
-		return Rumours->Remarked(Id, Kinds);
+		return Later ? Rumours->RemarkOf(Id, Kinds, *Later) : Rumours->Remarked(Id, Kinds);
+	}
+
+	/** The line TakeHeard found a rumour for (Later) is on the screen: now it is told. */
+	void ToldHeard(const UObject* Context, int32 Id, int32 Rumour)
+	{
+		if (Rumour >= 0)
+		{
+			if (ULyudTownRumours* Rumours = ULyudTownRumours::Get(Context))
+			{
+				Rumours->RemarkTold(Rumour, Id);
+			}
+		}
 	}
 }
 
@@ -915,11 +932,14 @@ void ULyudTownTalkSubsystem::Scan()
 			State->Who.bHeroNear = true;
 			int SetIx = -1;
 			const std::string* Key = State->Book.PickLine(LyudBarks::EKind::Greet, State->Who, State->Now, nullptr, &SetIx);
-			PendingDetail = Key && SetIx >= 0 ? TownTalkLocal::TakeHeard(this, State->Book.Sets[(size_t)SetIx], Id, State->Who) : FString();
+			// (the rumour is spent only if the bubble comes up: a remark nobody saw was lost with the town's pause begun)
+			int32 HeardRumour = -1;
+			PendingDetail = Key && SetIx >= 0 ? TownTalkLocal::TakeHeard(this, State->Book.Sets[(size_t)SetIx], Id, State->Who, &HeardRumour) : FString();
 			const bool bShown = Key && Show(Actor, Id, LyudStr::Str(*Key));
 			PendingDetail.Reset();
 			if (bShown)
 			{
+				TownTalkLocal::ToldHeard(this, Id, HeardRumour);
 				// with a wave from the warm, a nod from the rest (if their hands are free)
 				const bool bWave = Warmth > 0.62f || Met >= 5 || bFriend;
 				Life->ReactManner(Id, bWave ? TEXT("wave") : TEXT("nod"), bWave ? 2.4f : 1.6f);
@@ -976,11 +996,13 @@ void ULyudTownTalkSubsystem::Scan()
 		}
 		int SetIx = -1;
 		const std::string* Key = State->Book.PickLine(LyudBarks::EKind::Say, State->Who, State->Now, nullptr, &SetIx);
-		PendingDetail = Key && SetIx >= 0 ? TownTalkLocal::TakeHeard(this, State->Book.Sets[(size_t)SetIx], Id, State->Who) : FString();
+		int32 HeardRumour = -1;
+		PendingDetail = Key && SetIx >= 0 ? TownTalkLocal::TakeHeard(this, State->Book.Sets[(size_t)SetIx], Id, State->Who, &HeardRumour) : FString();
 		const bool bShown = Key && Show(Actor, Id, LyudStr::Str(*Key));
 		PendingDetail.Reset();
 		if (bShown)
 		{
+			TownTalkLocal::ToldHeard(this, Id, HeardRumour);
 			CountSaid(SetIx);
 			// a line of theirs he heard close by: they come to know him a little (docs/friends.md)
 			if (State->Who.bHeroNear && FVector::Dist(At, HeroAt) < 600.0)

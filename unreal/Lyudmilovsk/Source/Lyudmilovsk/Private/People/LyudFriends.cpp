@@ -95,6 +95,10 @@ void ULyudFriends::OnWorldBeginPlay(UWorld& InWorld)
 				Model->Reset();
 			}
 			Saved.Reset();
+			WavedToday.Reset();
+			CardSaid.Reset();
+			GiftSaid.Reset();
+			NearDay = -1;
 		});
 	}
 }
@@ -168,9 +172,7 @@ void ULyudFriends::OnGameLoaded_Implementation()
 		In[LyudStr::Std(KV.Key)] = LyudStr::Std(KV.Value);
 	}
 	Model->LoadState(In);
-	WavedToday.Reset();
-	CardSaid.Reset();
-	GiftSaid.Reset();
+	// (WavedToday, CardSaid, GiftSaid and NearDay are the save's own: read with Saved before this)
 	BenchFriend = -1;
 }
 

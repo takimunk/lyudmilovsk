@@ -88,7 +88,8 @@ namespace LyudTransport
 
 		/** Who is in station S's hall now: runs (indices into Today) waiting there or walking out. */
 		void InHall(int Station, std::vector<int>& Out) const;
-		/** The staff member of station S in Role ("attendant", "barista") on shift at Hour of Weekday, -1 none. */
+		/** The staff member of station S in Role ("attendant", "barista") on shift at Hour of Weekday, -1 none. Hour and
+		 *  Weekday are the station day's: past midnight still yesterday's weekday with the hour over 24 (not wrapped). */
 		int OnShift(int Station, const std::string& Role, int Weekday, float Hour) const;
 		bool IsOpen(float Hour) const;
 		std::string Report(const FNetwork& N) const;

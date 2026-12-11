@@ -47,5 +47,8 @@ private:
 	/** The fish pictures loaded in the background once the book is owned (checked once a second until they are). */
 	bool bIconsReady = false;
 	float IconsIn = 0.f;
+	/** The icons asked for while they load, and the language they were written for. */
+	TArray<FString> IconPaths;
+	FString IconPathsLanguage;
 	void Lock(bool bLock);
 };

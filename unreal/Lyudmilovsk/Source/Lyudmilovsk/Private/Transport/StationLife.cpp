@@ -161,9 +161,17 @@ namespace LyudTransport
 
 	bool FStationLife::IsOpen(float Hour) const
 	{
-		const float H = std::fmod(Hour + 24.f, 24.f);
-		const float Close = CloseHour - 24.f;       // past midnight
-		return H >= OpenHour || H < Close;
+		// Hour is the station day's (4:00..28:00 in the game) or a clock hour: the same hour of the day before and of the
+		// day after is tried too, so a closing before midnight and one after it both hold
+		for (int K = -1; K <= 1; K++)
+		{
+			const float H = Hour + 24.f * (float)K;
+			if (H >= OpenHour && H < CloseHour)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	void FStationLife::Step(FNetwork& N, float Hour)
@@ -285,7 +293,10 @@ namespace LyudTransport
 
 	int FStationLife::OnShift(int Station, const std::string& Role, int InWeekday, float Hour) const
 	{
-		const float H = std::fmod(Hour + 24.f, 24.f);
+		// Hour is not wrapped: past midnight the game's station day is still yesterday's and its hour runs on past 24, so
+		// a shift to 24:15 or an overnight one is its own day's. A clock hour of the small hours with the calendar's
+		// weekday (Hour under the shift's start) is the day before's shift, 24 hours on.
+		const int Yesterday = (InWeekday + 6) % 7;
 		for (int I = 0; I < (int)Staff.size(); I++)
 		{
 			const FLifeStaff& S = Staff[I];
@@ -293,21 +304,11 @@ namespace LyudTransport
 			{
 				continue;
 			}
-			if (S.To > S.From)
+			const float To = S.To > S.From ? S.To : S.To + 24.f;
+			if ((((S.Days >> InWeekday) & 1) && Hour >= S.From && Hour < To)
+				|| (((S.Days >> Yesterday) & 1) && Hour + 24.f >= S.From && Hour + 24.f < To))
 			{
-				if (((S.Days >> InWeekday) & 1) && H >= S.From && H < S.To)
-				{
-					return I;
-				}
-			}
-			else
-			{
-				// past midnight: the evening part today, the small hours as yesterday's shift
-				const int Yesterday = (InWeekday + 6) % 7;
-				if ((((S.Days >> InWeekday) & 1) && H >= S.From) || (((S.Days >> Yesterday) & 1) && H < S.To))
-				{
-					return I;
-				}
+				return I;
 			}
 		}
 		return -1;

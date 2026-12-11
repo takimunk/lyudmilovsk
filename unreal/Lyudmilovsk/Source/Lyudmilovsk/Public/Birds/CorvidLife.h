@@ -89,6 +89,8 @@ private:
 	int32 SimStart = -1;
 	float SaveTimer = 0.f;
 	int32 Prompted = -1;
+	/** The language the find's prompt was written in (written again when the settings change it under the same find). */
+	FString PromptedLanguage;
 	double LastScoldToast = -1e9;
 	double LastGiftToast = -1e9;
 	LyudBirds::FWorld* Sim() const;
