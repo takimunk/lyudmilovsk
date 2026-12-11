@@ -358,8 +358,15 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 		// punched (a game saved on the ride and loaded) counts as checked on this stretch: else the next departure took the
 		// punch away and the conductor wanted a new ticket for the ride he had paid
 		bCheckedThisRide = bPunchedThisRide;
-		bOffenceThisRide = false;
-		bSettledThisRide = false;
+		// warned or fined on this ride before the game was saved: still so after the load (forgotten, the next stretch's
+		// check counted the same ride as one more offence and took the fine a second time)
+		bOffenceThisRide = In >= 0 && In == OffenceTrain;
+		if (!bOffenceThisRide)
+		{
+			OffenceTrain = -1;
+			bOffenceSettled = false;
+		}
+		bSettledThisRide = bOffenceThisRide && bOffenceSettled;
 		ConductorAt = -1.0;
 	}
 	if (RideTrain < 0)
@@ -567,6 +574,8 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 			}
 			bOffenceThisRide = true;
 			bSettledThisRide = Res.Verdict != LyudTicket::EVerdict::Broke;
+			OffenceTrain = RideTrain;
+			bOffenceSettled = bSettledThisRide;
 		}
 		bCheckedThisRide = true;
 		const FText Line = Res.Verdict == LyudTicket::EVerdict::Fine ? LyudText::Get(LyudStr::Str(Res.Line), { FStringFormatArg(Res.Fine) })
