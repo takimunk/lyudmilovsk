@@ -42,6 +42,8 @@ CATALOGUE
   floor_wet         w x d [decal] the damp floor inside a door on a rain day: shiny puddle shapes and wet footprints going in
   skis              0.45x0.25x1.75 [wall] a pair of wooden skis and bamboo poles leaning on the wall (winter)
   desk_fan          d0.26 x0.38 [prop] a small table fan, cage and three blades (out on a desk in the July heat)
+  coats_on_stand    the coats alone for a kit.hat_stand at the same x, y, z, yaw: n coats on its hooks, a fur or straw
+                    hat on a hook tip (winter, summer); season winter | autumn | summer
 
   audit(B)          the sets' placing (build_city lint): in a door's clear zone, on a spot, into the shell, on nothing
 """
@@ -750,8 +752,9 @@ def floor_wet(B, x, y, z=0.0, yaw=0.0, w=1.2, d=1.0, seed=0, solid=False):
     for k in range(6):                                  # footprints going in, left and right
         s = -1 if k % 2 else 1
         cx, cy = s * 0.09 + rnd.uniform(-0.02, 0.02), -d / 2 + 0.1 + k * (d - 0.2) / 5
-        pts = [(cx + math.cos(2 * math.pi * j / 6) * 0.045, cy + math.sin(2 * math.pi * j / 6) * 0.11, zz + 0.002)
-               for j in range(6)]
+        # a sole: wide at the toe (+y, going in), narrow at the heel
+        pts = [(cx + math.cos(2 * math.pi * j / 8) * 0.042 * (1.0 if math.sin(2 * math.pi * j / 8) >= 0 else 0.75),
+                cy + math.sin(2 * math.pi * j / 8) * 0.12, zz + 0.002) for j in range(8)]
         p.face("CT_Glass", pts)
     return p.done(top=zz)
 
@@ -779,31 +782,66 @@ def skis(B, x, y, z=0.0, yaw=0.0, mat=None, seed=0, solid=False):
 
 
 def desk_fan(B, x, y, z=0.0, yaw=0.0, mat="CT_PlasterGreen", seed=0, solid=False):
-    """[prop] A small table fan of the time (a round base, a stem, the motor, a wire cage with three blades), facing -y:
+    """[prop] A small table fan of the time (a round base, a stem, the motor, a wire guard with three blades), facing -y:
     out on a desk or a counter in the July heat."""
     p = _P(B, x, y, z, yaw, "desk_fan")
     p.kind = "prop"
-    p.lathe(mat, 0, 0.02, [(0.09, 0.0), (0.09, 0.02), (0.05, 0.04), (0.0, 0.045)], 10)
-    p.cyl("CT_Steel", 0, 0.02, 0.04, 0.2, 0.012, 6)
-    p.lathe(mat, 0, 0.04, [(0.0, 0.2), (0.05, 0.2), (0.055, 0.24), (0.05, 0.28), (0.0, 0.29)], 8)     # the motor's back
-    cy, cz, r = -0.04, 0.245, 0.13
-    p.cyl(mat, 0, 0.0, cz - 0.02, cz + 0.02, 0.02, 6)
-    p.rod("CT_Steel", (0.0, 0.03, cz), (0.0, cy, cz), 0.02, 6)
-    for k in range(3):                                  # the blades: three tilted paddles round the hub
-        a = 2 * math.pi * k / 3
+    p.lathe(mat, 0, 0.03, [(0.085, 0.0), (0.085, 0.018), (0.05, 0.035), (0.016, 0.045)], 10)          # the base
+    p.cyl("CT_Steel", 0, 0.03, 0.04, 0.19, 0.012, 6)                                                    # the stem
+    cy, cz, r = -0.05, 0.23, 0.11
+    kit._ax(p, mat, (0.0, 0.0, cz), "y", -0.005, 0.085, 0.05, 0.03, 8)                                   # the motor
+    kit._ax(p, mat, (0.0, 0.0, cz), "y", cy - 0.012, cy + 0.02, 0.022, 0.018, 6)                         # the hub
+    for k in range(3):                                  # the blades: three rounded petals round the hub, both sides
+        a = 2 * math.pi * k / 3 + 0.3
         ca, sa = math.cos(a), math.sin(a)
-        tip = [(0.03 * ca - 0.03 * sa, cy, cz + 0.03 * sa + 0.03 * ca), (0.11 * ca - 0.045 * sa, cy - 0.012, cz + 0.11 * sa + 0.045 * ca),
-               (0.11 * ca + 0.045 * sa, cy + 0.012, cz + 0.11 * sa - 0.045 * ca), (0.03 * ca + 0.03 * sa, cy, cz + 0.03 * sa - 0.03 * ca)]
-        p.face("CT_TileWhite", tip)
-        p.face("CT_TileWhite", list(reversed(tip)))
-    for yy in (cy - 0.035, cy + 0.035):                 # the cage: two rims and the wires between
-        ring = [(r * math.cos(2 * math.pi * j / 8), yy, cz + r * math.sin(2 * math.pi * j / 8)) for j in range(9)]
+        pet = []
+        for (u, v) in ((0.02, -0.018), (0.06, -0.04), (0.095, -0.03), (0.1, 0.0), (0.09, 0.03), (0.05, 0.035), (0.02, 0.016)):
+            pet.append((u * ca - v * sa, cy + 0.004 * (1 if v > 0 else -1), cz + u * sa + v * ca))
+        p.face("CT_TileWhite", pet)
+        p.face("CT_TileWhite", list(reversed(pet)))
+    for yy in (cy - 0.03, cy + 0.035):                  # the guard: two rims
+        ring = [(r * math.cos(2 * math.pi * j / 10), yy, cz + r * math.sin(2 * math.pi * j / 10)) for j in range(11)]
         p.tube("CT_Steel", ring, 0.005, 3)
-    for j in range(4):
-        a = 2 * math.pi * j / 4 + math.pi / 4
-        p.rod("CT_Steel", (r * math.cos(a), cy - 0.035, cz + r * math.sin(a)), (r * math.cos(a), cy + 0.035, cz + r * math.sin(a)),
-              0.005, 3)
+    for j in range(6):                                  # front wires from the badge to the rim, bowed out
+        a = 2 * math.pi * j / 6
+        p.tube("CT_Steel", [(0.0, cy - 0.05, cz), (0.6 * r * math.cos(a), cy - 0.045, cz + 0.6 * r * math.sin(a)),
+                            (r * math.cos(a), cy - 0.03, cz + r * math.sin(a)), (r * math.cos(a), cy + 0.035, cz + r * math.sin(a))],
+               0.004, 3)
+    kit._ax(p, "CT_Brass", (0.0, 0.0, cz), "y", cy - 0.056, cy - 0.048, 0.022, 0.022, 8)                 # the badge
     return p.done(top=cz + r)
+
+
+def coats_on_stand(B, x, y, z=0.0, yaw=0.0, season="winter", n=2, seed=0, solid=False):
+    """The coats on a kit.hat_stand placed at the same x, y, z, yaw: n (1..3) coats hung from its hooks (the kit's four
+    hooks at 0.17 m, 1.78 m), a hat on a hook tip in winter (fur) or summer (straw). The stand itself stays in the room."""
+    p = _P(B, x, y, z, yaw, "coats_on_stand")
+    p.kind = "rail"                                     # hangs on the stand: the stand's footprint is the one that counts
+    rnd = _rng(seed, x, y, "stand_" + season)
+    pal = COATS_WINTER if season == "winter" else COATS_AUTUMN if season == "autumn" else \
+        ["CT_PlasterYellow", "CT_TileWhite", "CT_PlasterBlue"]
+    for k in range(max(1, min(3, n))):
+        a = 2 * math.pi * k / 4 + 0.4
+        n0 = len(p.m.verts)
+        L = rnd.uniform(0.85, 1.05) if season == "winter" else rnd.uniform(0.6, 0.85)
+        _coat(p, rnd.choice(pal), 0.0, L, puffy=season == "winter" and rnd.random() < 0.5)
+        # the coat hangs from a hook 0.17 m out and 0.1 m higher than a wall hook: lift it, push its back off the pole,
+        # turn its back to the pole (local -y is the coat's front: the front looks out along the hook)
+        out = []
+        ca, sa = math.cos(a + math.pi / 2), math.sin(a + math.pi / 2)
+        for (vx, vy, vz) in p.m.verts[n0:]:
+            vy -= 0.19
+            out.append((vx * ca - vy * sa, vx * sa + vy * ca, vz + 0.1))
+        p.m.verts[n0:] = out
+    if season in ("winter", "summer"):                  # a hat on the hook tip opposite the coats
+        a = 2 * math.pi * 3 / 4 + 0.4
+        hx, hy = 0.15 * math.cos(a), 0.15 * math.sin(a)
+        if season == "winter":
+            hm = rnd.choice(["CT_Wood", "CT_ConcreteDark", "CT_PlasterGrey"])
+            p.lathe(hm, hx, hy, [(0.1, 1.7), (0.11, 1.75), (0.095, 1.81), (0.0, 1.84)], 8)
+        else:
+            p.cyl("CT_WoodLight", hx, hy, 1.74, 1.745, 0.17, 10)
+            p.lathe("CT_WoodLight", hx, hy, [(0.09, 1.745), (0.085, 1.81), (0.0, 1.825)], 10)
+    return p.done()
 
 
 # ------------------------------------------------------------------------------------------------ the dress audit
@@ -895,4 +933,4 @@ def _seg_d(q, a, b):
 PIECES = {f.__name__: f for f in (coats_on_rail, umbrella_open, umbrella_closed, umbrella_stand, wall_hooks, boots, doormat_wet, jigsaw,
                                    vase_wilted, plate_crumbs, book_face_down, sledge, towel_hat, school_bag, mitten_pair,
                                    chess_left, dominoes_left, tea_in_holder, spectacles, exercise_books, class_register,
-                                   ticket_stubs, sheet_music, floor_wet, skis, desk_fan)}
+                                   ticket_stubs, sheet_music, floor_wet, skis, desk_fan, coats_on_stand)}

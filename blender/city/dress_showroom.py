@@ -48,6 +48,9 @@ def build(B):
     with B.dress("season_extras"):                     # 2026-12-11: the damp floor, winter's skis, July's fan
         dk.floor_wet(B, -2.4, 1.0, 0.0, 0, seed=1)
         dk.skis(B, 4.6, 5.0, 0.0, 0, seed=2)
+    kit.hat_stand(B, 4.3, 3.6, 0.0, 0.0)
+    with B.dress("stand_winter"):
+        dk.coats_on_stand(B, 4.3, 3.6, 0.0, 0.0, season="winter", n=2, seed=3)
     t2 = kit.table(B, 3.4, 2.2, 0.0, 0, w=1.2, d=0.8, solid=False)
     for k, st in enumerate((0, 2, 4, 6)):
         tj = kit.table(B, -0.2 + k * 0.85 - 1.2, 3.4, 0.0, 0, w=0.8, d=0.65, solid=False)
