@@ -1346,7 +1346,8 @@ bool UBirdLifeSubsystem::DevHabit(FName Habit)
 			const LyudBirds::FHabitDef& D = LyudBirds::HabitTable()[Di];
 			if ((Want == LyudBirds::EHabit::None ? D.From == LyudBirds::EHabitFrom::Dice : D.Id == Want) && H->Start(S, B, D.Id, true))
 			{
-				UE_LOG(LogTemp, Display, TEXT("Birds: bird %d starts %s, %.0f m off"), Id, UTF8_TO_TCHAR(D.Name), (B.Pos - S.Camera).Len());
+				const FVector At = LyudSimUnits::ToUE(B.Pos);
+				UE_LOG(LogTemp, Display, TEXT("Birds: bird %d starts %s, %.0f m off, at (%.0f %.0f %.0f)"), Id, UTF8_TO_TCHAR(D.Name), (B.Pos - S.Camera).Len(), At.X, At.Y, At.Z);
 				return true;
 			}
 		}
