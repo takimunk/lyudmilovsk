@@ -2670,7 +2670,11 @@ void UPeopleLifeSubsystem::RefreshMorsels(const FVector& Cam)
 		Now.Add(P.Id);
 		Birds->AddMorsel(MorselBase + P.Id, Hand, false);
 	}
-	const int32 Snatched = Birds->LastSnatched() - MorselBase;
+	// (a snatch not yet answered here: the birds keep the last snatched id until the next snatch, and taken as news on every
+	// pass it kept that person's ice cream off the gulls' list for good and a second snatch from them went unseen)
+	const int32 SnatchSerial = Birds->SnatchSerial();
+	const int32 Snatched = SnatchSerial != MorselSerialSeen ? Birds->LastSnatched() - MorselBase : -1;
+	MorselSerialSeen = SnatchSerial;
 	for (const int32 Id : MorselPeople)
 	{
 		if (!Now.Contains(Id) || Id == Snatched)
@@ -2679,10 +2683,9 @@ void UPeopleLifeSubsystem::RefreshMorsels(const FVector& Cam)
 			Now.Remove(Id);
 		}
 	}
-	if (Snatched >= 0 && MorselPeople.Contains(Snatched) && Snatched != LastMorselSnatched)
+	if (Snatched >= 0 && MorselPeople.Contains(Snatched))
 	{
 		// the gull got it: the ice cream is gone from the hand
-		LastMorselSnatched = Snatched;
 		UE_LOG(LogTemp, Display, TEXT("PEOPLE gull snatched the ice cream of person %d"), Snatched);
 		if (Snatched < (int32)Manners->States.size())
 		{
