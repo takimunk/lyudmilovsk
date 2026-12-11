@@ -96,14 +96,51 @@ through a drawer). Tea uses `drink`, the window and the rounds `hands_back` / `f
 Town talk: `tools/barks/lines/22_room_chores.txt` (`manner = shelve` and the like: a librarian says where a book
 belongs, a waiter mutters about crumbs).
 
+## Visitors browse
+
+A visitor used to stand at one spot for the whole visit: a shopper at one place of the department store for twenty
+minutes, a library's visitor at one shelf. Now they move on (`Private/People/PeopleBrowse.cpp`, a part of
+`LyudPeople::FWorld` like the shift; every `tools/*/run.sh` that lists `PeopleShift.cpp` lists it after it).
+
+- **Who.** Somebody at a free (not staff) standing activity, standing on a plain `visit` slot of a walked room (a place
+  with `"ways"`: `FPlace::bWays`): not a seat, not a back slot, not a spot of a counter's line. Today that is the
+  store's five spots off the lines, the library's nine shelves and the sports hall's three; the other rooms' visitors
+  sit.
+- **When.** Every 1.5 to 5 minutes, each person at their own pace (some drift from shelf to shelf, some stand long), two
+  to four times a visit, never within the last minute of it (the walk is over before that too).
+- **Where.** To another free plain `visit` slot of the same room, by the room's ways (`Reserve` + `Route`, as the staff's
+  chores): the nearest along the ways they have not stood at this visit, with a little chance in it; none further than
+  50 m of way (the ways are a tree, so the next shelf can be 40 m round; another floor of the store is over 100 m and
+  out). A slot somebody holds or is coming to is never taken, so nothing is overbooked.
+- **Not now.** While they talk to somebody (`FPerson::Partner`), are there on a date, a plan or the household's outing
+  (`FWorld::MeetNow`), in a group's programme, stopped by the hero, or a step off their spot after a talk. Whoever
+  stands in a counter's line (its front, being served, or behind) stays in it: the line is `StepQueues`' business, and
+  no browser ever takes a spot of one.
+- **Finished first.** The few steps between two spots are walked to the end before they leave (the activity's end or a
+  duty's call waits those seconds), so nobody turns for the door in the middle of the room, off the slot's way out.
+- `FWorld::Browsing(P)`: walking between two spots of a visit (for whoever draws or voices them).
+- `FOptions::Browse` scales how often (1 as above, 2 twice as often, 0 off: then the model does nothing and the town
+  runs exactly as before).
+- The dice are the visit's own (`FPerson::BrowseRng`, seeded from `FOptions::Seed`, the person and the visit's start),
+  not `FPerson::Rng`: browsing does not shift what people choose to do next.
+- State (`FPerson::BrowseLeg`, `BrowseN`, `BrowseSeen`, `BrowseAt`, `BrowseFor`) belongs to one stretch of the activity
+  (`StateStart`) and is forgotten with it. Nothing is saved: a loaded game starts everybody standing. No allocation per
+  step; somebody who is not due costs two comparisons a step, somebody in a place without ways one.
+
+The store has few plain spots (most of its `visit` slots are the counters' lines), so about half of the standing visits
+there have a move; in the library nine in ten.
+
 ## Tests
 
-`tools/peoplesim/run.sh rooms` (19 checks): staff stand at posts in every room, the pupils sit at the desks in sight
+`tools/peoplesim/run.sh rooms` (28 checks): staff stand at posts in every room, the pupils sit at the desks in sight
 and the rest are in the classes beyond, a teacher wipes the board, the bridge house's desk is manned, the canteens'
 cooks wipe the tables, chores happen and are of many kinds,
 nobody is seen off the ways, nobody sits where there is no seat, no slot holds more than its capacity, the hero at a
-counter is served while a chore is on, with `Chores = 0` nobody leaves the post. It prints a table per room and who is
-where at 14:00.
+counter is served while a chore is on, with `Chores = 0` nobody leaves the post. Browsing: the store's shoppers and the
+library's visitors change spot (the moves, and how many standing visits had one), each move after a minute and a half
+or more, not in the last minute, four at most a visit, never to or from a line, the back room or a seat, never while
+talking; whoever is between two spots is on the ways at every step and ends on the spot; nobody at the front of a line
+leaves it; with `Browse = 0` nobody moves. It prints a table per room and who is where at 14:00.
 
 ## Owed
 
