@@ -2732,6 +2732,28 @@
    ]
   },
   {
+   "id": "santos_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 209,
+   "bounds": [
+    [
+     -7.011,
+     2.78,
+     -0.001
+    ],
+    [
+     -5.084,
+     3.82,
+     0.95
+    ]
+   ]
+  },
+  {
    "id": "santos_hall_winter",
    "when": {
     "months": [
@@ -2808,6 +2830,6 @@
   "shell": 7168,
   "detail": 14338,
   "windows": 280,
-  "dress": 2948
+  "dress": 3157
  }
 }

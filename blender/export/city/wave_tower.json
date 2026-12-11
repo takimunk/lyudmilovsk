@@ -26704,9 +26704,199 @@
  "notes": [
   "142 flats on 16 storeys, S-curved slab with undulating brise-soleil bands"
  ],
+ "dress": [
+  {
+   "id": "core1_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 193,
+   "bounds": [
+    [
+     -26.608,
+     4.946,
+     0.0
+    ],
+    [
+     -23.945,
+     6.653,
+     0.87
+    ]
+   ]
+  },
+  {
+   "id": "core1_winter",
+   "when": {
+    "weather_not": [
+     "rain"
+    ],
+    "months": [
+     1,
+     2,
+     12
+    ]
+   },
+   "tris": 366,
+   "bounds": [
+    [
+     -27.34,
+     8.502,
+     0.0
+    ],
+    [
+     -26.61,
+     8.902,
+     0.976
+    ]
+   ]
+  },
+  {
+   "id": "core2_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 193,
+   "bounds": [
+    [
+     -1.559,
+     7.111,
+     0.0
+    ],
+    [
+     1.055,
+     9.251,
+     0.87
+    ]
+   ]
+  },
+  {
+   "id": "core2_winter",
+   "when": {
+    "weather_not": [
+     "rain"
+    ],
+    "months": [
+     1,
+     2,
+     12
+    ]
+   },
+   "tris": 366,
+   "bounds": [
+    [
+     -2.34,
+     11.1,
+     0.0
+    ],
+    [
+     -1.61,
+     11.5,
+     0.976
+    ]
+   ]
+  },
+  {
+   "id": "core3_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 200,
+   "bounds": [
+    [
+     23.572,
+     10.115,
+     0.0
+    ],
+    [
+     26.216,
+     11.692,
+     0.87
+    ]
+   ]
+  },
+  {
+   "id": "core3_winter",
+   "when": {
+    "weather_not": [
+     "rain"
+    ],
+    "months": [
+     1,
+     2,
+     12
+    ]
+   },
+   "tris": 366,
+   "bounds": [
+    [
+     22.66,
+     13.698,
+     0.0
+    ],
+    [
+     23.39,
+     14.098,
+     0.976
+    ]
+   ]
+  },
+  {
+   "id": "arcade_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 271,
+   "bounds": [
+    [
+     -30.547,
+     1.776,
+     0.004
+    ],
+    [
+     33.58,
+     8.322,
+     0.012
+    ]
+   ]
+  },
+  {
+   "id": "arcade_umbrellas",
+   "when": {
+    "weather": [
+     "rain"
+    ]
+   },
+   "tris": 429,
+   "bounds": [
+    [
+     -2.783,
+     4.962,
+     0.0
+    ],
+    [
+     30.097,
+     8.037,
+     0.87
+    ]
+   ]
+  }
+ ],
  "tris": {
   "shell": 49792,
   "detail": 80809,
-  "windows": 3804
+  "windows": 3804,
+  "dress": 2384
  }
 }

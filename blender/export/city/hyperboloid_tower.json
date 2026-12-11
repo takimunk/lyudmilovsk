@@ -219,7 +219,8 @@
    "kind": "stand",
    "pos": [
     2.719,
-    5.732
+    5.732,
+    20.0
    ],
    "yaw": 65.0
   },
@@ -228,7 +229,8 @@
    "kind": "view",
    "pos": [
     -0.547,
-    10.102
+    10.102,
+    20.0
    ],
    "yaw": 190.0
   },
@@ -237,7 +239,8 @@
    "kind": "stand",
    "pos": [
     3.013,
-    8.217
+    8.217,
+    20.0
    ],
    "yaw": 112.0
   },
@@ -246,7 +249,8 @@
    "kind": "stand",
    "pos": [
     0.655,
-    3.919
+    3.919,
+    20.0
    ],
    "yaw": 12.0
   },
@@ -1201,11 +1205,131 @@
   "ship landing stage at the pier head's seaward edge: balcony + 14 steps down to a platform at z -2.30; things ship_ticket_box, ship_timetable, launch_gate (-> P-SHIP/gangway)",
   "118 stair treads up to 20.0 m; lattice 20 bars x2 x3 sections"
  ],
- "dress": [],
+ "dress": [
+  {
+   "id": "keeper_stand_winter",
+   "when": {
+    "months": [
+     1,
+     2,
+     3,
+     11,
+     12
+    ]
+   },
+   "tris": 440,
+   "bounds": [
+    [
+     0.891,
+     2.407,
+     0.721
+    ],
+    [
+     1.681,
+     3.114,
+     1.87
+    ]
+   ]
+  },
+  {
+   "id": "keeper_stand_autumn",
+   "when": {
+    "months": [
+     4,
+     5,
+     9,
+     10
+    ]
+   },
+   "tris": 190,
+   "bounds": [
+    [
+     1.321,
+     2.507,
+     1.059
+    ],
+    [
+     1.681,
+     2.988,
+     1.8
+    ]
+   ]
+  },
+  {
+   "id": "keeper_winter",
+   "when": {
+    "months": [
+     1,
+     2,
+     12
+    ]
+   },
+   "tris": 340,
+   "bounds": [
+    [
+     3.536,
+     4.969,
+     0.03
+    ],
+    [
+     4.075,
+     5.883,
+     0.507
+    ]
+   ]
+  },
+  {
+   "id": "keeper_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 193,
+   "bounds": [
+    [
+     -0.354,
+     1.984,
+     0.03
+    ],
+    [
+     4.077,
+     5.813,
+     0.37
+    ]
+   ]
+  },
+  {
+   "id": "keeper_fan",
+   "when": {
+    "weather": [
+     "warm"
+    ],
+    "months": [
+     7,
+     8
+    ]
+   },
+   "tris": 386,
+   "bounds": [
+    [
+     1.894,
+     11.048,
+     0.78
+    ],
+    [
+     2.127,
+     11.279,
+     1.116
+    ]
+   ]
+  }
+ ],
  "tris": {
   "shell": 5046,
   "detail": 17351,
   "windows": 32,
-  "dress": 0
+  "dress": 1549
  }
 }

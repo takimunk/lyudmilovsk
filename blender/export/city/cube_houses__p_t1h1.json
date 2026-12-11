@@ -1974,9 +1974,129 @@
  "notes": [
   "5 cube houses on hexagonal pillars, deck at z 3.0, max height 13.8 m"
  ],
+ "dress": [
+  {
+   "id": "hall_stand_winter",
+   "when": {
+    "months": [
+     1,
+     2,
+     3,
+     11,
+     12
+    ]
+   },
+   "tris": 440,
+   "bounds": [
+    [
+     -9.107,
+     8.506,
+     0.759
+    ],
+    [
+     -8.33,
+     9.215,
+     1.84
+    ]
+   ]
+  },
+  {
+   "id": "hall_stand_autumn",
+   "when": {
+    "months": [
+     4,
+     5,
+     9,
+     10
+    ]
+   },
+   "tris": 380,
+   "bounds": [
+    [
+     -9.072,
+     8.595,
+     0.933
+    ],
+    [
+     -8.33,
+     9.179,
+     1.77
+    ]
+   ]
+  },
+  {
+   "id": "hall_stand_summer",
+   "when": {
+    "months": [
+     6,
+     7,
+     8
+    ]
+   },
+   "tris": 248,
+   "bounds": [
+    [
+     -8.866,
+     8.446,
+     0.989
+    ],
+    [
+     -8.33,
+     9.079,
+     1.825
+    ]
+   ]
+  },
+  {
+   "id": "hall_winter",
+   "when": {
+    "months": [
+     1,
+     2,
+     12
+    ]
+   },
+   "tris": 168,
+   "bounds": [
+    [
+     -7.218,
+     7.804,
+     0.0
+    ],
+    [
+     -6.941,
+     8.091,
+     0.45
+    ]
+   ]
+  },
+  {
+   "id": "hall_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 186,
+   "bounds": [
+    [
+     -8.261,
+     7.632,
+     0.0
+    ],
+    [
+     -6.949,
+     8.581,
+     0.34
+    ]
+   ]
+  }
+ ],
  "tris": {
   "shell": 1591,
   "detail": 12713,
-  "windows": 140
+  "windows": 140,
+  "dress": 1422
  }
 }

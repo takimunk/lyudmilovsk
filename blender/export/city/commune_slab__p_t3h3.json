@@ -3556,6 +3556,32 @@
    ]
   },
   {
+   "id": "hall_winter",
+   "when": {
+    "weather_not": [
+     "rain"
+    ],
+    "months": [
+     1,
+     2,
+     12
+    ]
+   },
+   "tris": 406,
+   "bounds": [
+    [
+     26.208,
+     1.41,
+     0.0
+    ],
+    [
+     27.7,
+     1.859,
+     0.976
+    ]
+   ]
+  },
+  {
    "id": "hall_drawings_0",
    "when": {
     "phase": [
@@ -3723,6 +3749,6 @@
   "shell": 2662,
   "detail": 16428,
   "windows": 408,
-  "dress": 1203
+  "dress": 1609
  }
 }
