@@ -7,6 +7,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Dom/JsonObject.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -385,6 +386,14 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 				BestDot = Dot;
 				At = &P;
 			}
+		}
+	}
+	// a door in view takes E (it toggles on the same press): the offer steps aside, as the other E offers do
+	if (At)
+	{
+		if (const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this); DoorSys && DoorSys->DoorInView())
+		{
+			At = nullptr;
 		}
 	}
 	if (!At)
