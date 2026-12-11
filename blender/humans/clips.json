@@ -44,7 +44,8 @@
     "relax",
     "relax"
    ],
-   "arms_out": 3
+   "arms_out": 3,
+   "stride": 0.912
   },
   "StandIdle": {
    "source": "ual1",
@@ -59,7 +60,8 @@
    ],
    "arms_out": 5,
    "loop_blend": 0.3,
-   "floor": true
+   "floor": true,
+   "pin_feet": true
   },
   "Talk": {
    "source": "ual1",
@@ -76,7 +78,8 @@
     "relax",
     "relax"
    ],
-   "floor": true
+   "floor": true,
+   "pin_feet": true
   },
   "SitDown": {
    "source": "ual1",
@@ -85,7 +88,9 @@
    "hands": [
     "relax",
     "relax"
-   ]
+   ],
+   "pin_feet": true,
+   "clear": 1.5
   },
   "SitIdle": {
    "source": "ual1",
@@ -95,7 +100,9 @@
     "relax",
     "relax"
    ],
-   "floor": true
+   "floor": true,
+   "pin_feet": true,
+   "clear": 1.5
   },
   "SitTalk": {
    "source": "ual1",
@@ -109,7 +116,8 @@
     "relax",
     "relax"
    ],
-   "floor": true
+   "floor": true,
+   "pin_feet": true
   },
   "StandUp": {
    "source": "ual1",
@@ -118,7 +126,9 @@
    "hands": [
     "relax",
     "relax"
-   ]
+   ],
+   "pin_feet": true,
+   "clear": 1.5
   },
   "Nod": {
    "source": "ual2",
@@ -140,7 +150,8 @@
     "relax"
    ],
    "arms_out": 5,
-   "floor": true
+   "floor": true,
+   "pin_feet": true
   },
   "ShakeHead": {
    "source": "ual2",
@@ -154,7 +165,8 @@
     "relax"
    ],
    "arms_out": 5,
-   "floor": true
+   "floor": true,
+   "pin_feet": true
   },
   "FoldArms": {
    "source": "ual2",
@@ -167,7 +179,9 @@
     "relax",
     "relax"
    ],
-   "floor": true
+   "floor": true,
+   "pin_feet": true,
+   "clear": 2.5
   },
   "Phone": {
    "source": "ual2",
@@ -180,7 +194,8 @@
     "relax",
     "phone"
    ],
-   "floor": true
+   "floor": true,
+   "pin_feet": true
   },
   "Eat": {
    "source": "old",
@@ -204,7 +219,9 @@
   "LieDown": {
    "source": "side",
    "action": "Side_LieDown",
-   "pelvis": "abs"
+   "pelvis": "abs",
+   "clear": 3.0,
+   "elbows": true
   },
   "Sleep": {
    "source": "side",
@@ -214,7 +231,9 @@
   "GetUp": {
    "source": "side",
    "action": "Side_GetUp",
-   "pelvis": "abs"
+   "pelvis": "abs",
+   "clear": 3.0,
+   "elbows": true
   },
   "PC_Type": {
    "source": "pc",
@@ -244,7 +263,8 @@
    "source": "pc",
    "action": "Pc_PC_LeanBack",
    "pelvis": "abs",
-   "floor": true
+   "floor": true,
+   "clear": 2.0
   },
   "PC_Stretch": {
    "source": "pc",
@@ -256,12 +276,14 @@
    "source": "pc",
    "action": "Pc_PC_Gamepad",
    "pelvis": "abs",
-   "floor": true
+   "floor": true,
+   "clear": 1.0
   },
   "Run": {
    "source": "run",
    "action": "Run_Run",
-   "walk": true
+   "walk": true,
+   "clear": 1.0
   },
   "Push": {
    "source": "push",
@@ -283,7 +305,8 @@
   },
   "SwimFwd": {
    "source": "ual1",
-   "action": "Swim_Fwd_Loop"
+   "action": "Swim_Fwd_Loop",
+   "clear": 1.0
   },
   "Sail_Helm_Port": {
    "source": "sail",

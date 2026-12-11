@@ -287,7 +287,14 @@ def pc_stretch(p, t, T):
     for s, sign in (("l", 1), ("r", -1)):
         kw = Vector((sign * 0.10, -0.47, KEYS_Z))
         hw = Vector((sign * 0.12, 0.02, 1.78))
-        w = kw.lerp(hw, poser.ease(up * 1.15))
+        w = kw.lerp(hw, poser.ease(up))
+        # the arm kept a little bent at the top: straightened out (the target past its reach) the IK's elbow had no
+        # side to bend to and the forearm swung 42 deg in a frame as it locked (audit_clips.py: pop at frame 34)
+        sh = p.head("upperarm_" + s)
+        full = (p.head("lowerarm_" + s) - sh).length + (p.head("hand_" + s) - p.head("lowerarm_" + s)).length
+        d, r0, r1 = (w - sh).length, 0.65 * full, 0.95 * full
+        if d > r0:                                               # eased onto the reach, not stopped at it
+            w = sh + (w - sh).normalized() * (r0 + (r1 - r0) * math.tanh((d - r0) / (r1 - r0)))
         arm(p, s, w, Vector((-sign * 0.25, -1.0, -0.35)).lerp(Vector((-sign * 0.6, 0.0, 1.0)), up),
             palm=Vector((0, 0, -1)).lerp(Vector((0, -1, 0)), up), pole=Vector(ELBOW[s]).lerp(Vector((sign, 0.2, 0.0)), up))
         p.curl(s, 28.0 * (1 - up) + 5.0 * up, thumb=10.0)
@@ -298,7 +305,8 @@ def pc_gamepad(p, t, T):
     seated(p, lean=12.0 + 6.0 * jolt, look=(0.0, -4.0 * jolt))
     for s, sign in (("l", 1), ("r", -1)):
         w = Vector((sign * 0.075, -0.30 - 0.04 * jolt, 0.72 + 0.05 * jolt))
-        arm(p, s, w, (-sign * 0.55, -0.80, 0.20), palm=(-sign * 0.75, 0.0, -0.65), pole=(sign * 0.15, 0.4, -1.0))
+        # the fingers forward round the grips, not inward under the pad (their tips met in the middle)
+        arm(p, s, w, (-sign * 0.36, -0.90, 0.22), palm=(-sign * 0.75, 0.0, -0.65), pole=(sign * 0.15, 0.4, -1.0))
         # round the pad's grips, not crushed through them (40/70/75/78 on the curled rest fingers: >200 deg a finger)
         p.curl(s, {"index": 28.0, "middle": 52.0, "ring": 56.0, "pinky": 60.0}, thumb=None)
     # the thumbs on the sticks and buttons

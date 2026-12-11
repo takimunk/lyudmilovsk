@@ -166,6 +166,14 @@ weights before importing.
   arms off the thighs; `floor` puts each foot's lowest point on the floor by leg IK (a knee shortened by IK bends
   forward only); `loop_blend` eases a loop's end onto its start; a `calm` clip is stretched over the loop, not wrapped.
   BodyGestures' `CloseFingers` adds its grip on top of these relaxed hands.
+- **Whole-clip fixes** (`clip_fix.py`, after the poses are made): `stride` scales a walk's steps so its planted feet
+  move at the game's 93 cm/s (UAL's Walk_Loop's go 1.02 m/s: 0.912); `pin_feet` holds each planted foot still through
+  its contact (leg IK, eased over 3 frames: the donors' standing/seated feet crept 5-19 cm/s); `clear` cm pushes the
+  forearms and hands out of the torso/thigh proxies (`audit_clips.Body` on the target mesh) to at most that deep, by
+  arm IK or about the shoulder, and `elbows` unbends elbows bent backward; the arm corrections are smoothed over time.
+  The pelvis is never moved (the seat logic's 30 cm approach and pelvis path stay). `retarget_clips.py --name trial`
+  bakes beside `life_anims.glb` for a trial audit. `run_clip.py`'s ball of the foot moves back at exactly 2.60 m/s
+  on the ground and the swing leaves and lands at that speed.
 
 ## Face
 

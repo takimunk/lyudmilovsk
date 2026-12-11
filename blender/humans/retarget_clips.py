@@ -34,6 +34,9 @@ import sys
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import clip_fix  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 OUT = os.path.join(ROOT, "Saved", "LifeAnims")
@@ -207,15 +210,15 @@ def wrist(pose, b, q, flip, rl, trest):
     return q
 
 
-def two_bone(pose, upper, lower, end, target):
+def two_bone(pose, upper, lower, end, target, bend=None):
     """Bends upper/lower (armature-space mats in pose) so end's joint lands on target, the knee turning the way it
-    already bends; end keeps its rotation. Returns {bone: new matrix}."""
+    already bends (or toward `bend`); end keeps its rotation. Returns {bone: new matrix}."""
     H, K, A = (pose[b].translation for b in (upper, lower, end))
     a, b = (K - H).length, (A - K).length
     to = target - H
     d = max(abs(a - b) + 1e-4, min(to.length, (a + b) * 0.9999))
     u = to.normalized()
-    bend = (K - H) - u * (K - H).dot(u)
+    bend = (K - H) - u * (K - H).dot(u) if bend is None else Vector(bend) - u * Vector(bend).dot(u)
     if bend.length < 1e-4:
         bend = Vector((0.0, -1.0, 0.0)) + u * u.y                   # straight leg: the knee forward (-Y)
     v = bend.normalized()
@@ -422,6 +425,7 @@ def bake(target, src, name, spec):
     new = bpy.data.actions.new("Life_" + name)
     set_action(tarm, new)
     rows = {}
+    poses = []
     for i in range(n):
         f = f0 + (f1 - f0) * i / max(1, n - 1)
         P = src.pose(act, f)
@@ -474,6 +478,20 @@ def bake(target, src, name, spec):
             arms_out(pose, names, parent_of, spec["arms_out"])
         if spec.get("floor"):
             on_floor(pose, names, parent_of, trest)
+        poses.append(pose)
+    loop = name not in ONCE
+    if spec.get("stride"):
+        clip_fix.stride(poses, names, parent_of, two_bone, spec["stride"])
+    if spec.get("pin_feet"):
+        clip_fix.pin_feet(poses, names, parent_of, two_bone, loop)
+    if spec.get("clear") is not None or spec.get("elbows"):
+        bend = None
+        if spec.get("elbows"):                                   # the side the elbow folds to, in the upper arm's frame
+            bend = {s_: (trest["upperarm_" + s_].to_3x3().inverted() @ Vector((0, -1, 0))).normalized() for s_ in "lr"}
+        allow = spec["clear"] / 100.0 if spec.get("clear") is not None else None
+        clip_fix.clear_arms(poses, names, parent_of, two_bone, body_proxy if allow is not None else None, allow, loop,
+                            bend)
+    for pose in poses:
         for b in names:
             parent = tarm.data.bones[b].parent
             local = (pose[parent.name].inverted() @ pose[b]) if parent else pose[b]
@@ -572,6 +590,8 @@ def proxy(arm):
 
 target_hip = None
 GUY_HIP = None
+body_proxy = None
+ONCE = {"SitDown", "StandUp", "LieDown", "GetUp"}               # not loops: the rest are
 
 
 def own_config(cid):
@@ -590,12 +610,14 @@ def own_config(cid):
 
 
 def main():
-    global target_hip, GUY_HIP
+    global target_hip, GUY_HIP, body_proxy
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     cfg = json.load(open(os.path.join(HERE, "clips.json")))
     out_name = "life_anims"
     if "--own" in argv:
         cfg, out_name = own_config(argv[argv.index("--own") + 1])
+    if "--name" in argv:                                         # a trial bake beside life_anims.glb
+        out_name = argv[argv.index("--name") + 1]
     only = None
     if "--only" in argv:
         only = argv[argv.index("--only") + 1].split(",")
@@ -611,6 +633,13 @@ def main():
         b.matrix_basis = Matrix()
     bpy.context.view_layer.update()
     target_hip = tarm.data.bones["thigh_l"].head_local.z
+    if any("clear" in c for n, c in cfg["clips"].items() if not only or n in only):
+        import audit_clips
+        body = max((o for o in tobjs if o.type == "MESH"), key=lambda o: len(o.data.vertices))
+        log("arm clearance proxies from %s (%d verts), armature world identity: %s" % (
+            body.name, len(body.data.vertices), tarm.matrix_world == Matrix()))
+        trest0 = {b.name: b.matrix_local.copy() for b in tarm.data.bones}
+        body_proxy = clip_fix.Proxy(audit_clips.Body(body, tarm), body, tarm, trest0)
     GUY_HIP = cfg.get("seat_hip", target_hip)
     log("target %s, hip %.3f" % (cfg["target"], target_hip))
     # only the sources the clips being made use (a hand-made source may not exist yet: push_clip.py makes its own)
