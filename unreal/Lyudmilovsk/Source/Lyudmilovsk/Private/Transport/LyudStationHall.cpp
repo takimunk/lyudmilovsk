@@ -1120,16 +1120,22 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		Usual = FrontDoor->UsualAt(CounterKey);
 		if (Usual != NAME_None)
 		{
-			bool bSold = false;
-			for (const FLyudShopGood& G : StockOf(Shop))
+			// the stock is lobby.json read from the disk and parsed (StockOf): asked once per usual, not on every frame
+			// he stands at the counter
+			if (Usual != UsualLooked)
 			{
-				if (G.Item == Usual)
+				UsualLooked = Usual;
+				UsualLookedPrice = -1;
+				for (const FLyudShopGood& G : StockOf(Shop))
 				{
-					UsualPrice = G.Price;
-					bSold = true;
+					if (G.Item == Usual)
+					{
+						UsualLookedPrice = FMath::Max(G.Price, 0);
+					}
 				}
 			}
-			Usual = bSold ? Usual : NAME_None;
+			UsualPrice = FMath::Max(UsualLookedPrice, 0);
+			Usual = UsualLookedPrice >= 0 ? Usual : NAME_None;
 		}
 	}
 	const bool bCardFirst = Best == 1 && bFront && FrontDoor && !FrontDoor->HasCard();
