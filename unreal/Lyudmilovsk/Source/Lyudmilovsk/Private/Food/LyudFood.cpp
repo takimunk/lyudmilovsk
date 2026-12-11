@@ -381,7 +381,8 @@ bool ULyudFoodSubsystem::HoldFromPocket(FName Id)
 			return;
 		}
 		S->Holding = NAME_None;
-		if (Rest < 0.999f)
+		// (none left in the pocket: the one in the hand was handed over, and the next one bought is whole)
+		if (Rest < 0.999f && I->Count(Id) > 0)
 		{
 			I->Started.Add(Id, Rest);
 		}
