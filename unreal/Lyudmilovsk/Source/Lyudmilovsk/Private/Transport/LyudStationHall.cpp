@@ -1178,7 +1178,9 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		Prompted = -1;
 		UI->SetPrompt(this, FText::GetEmpty());
 	};
-	if (Best == 0 && PC->WasInputKeyJustPressed(EKeys::T))
+	// (only when the trade screen can open: with the hand busy, a drink at the lips, it stays shut, and she took the order,
+	// said her word and turned to the machine for nothing)
+	if (Best == 0 && PC->WasInputKeyJustPressed(EKeys::T) && UI->CanOpen())
 	{
 		const TArray<FLyudShopGood> Goods = StockOf(Shop);
 		if (Goods.Num())
