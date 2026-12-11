@@ -77,10 +77,14 @@ same clock), meshes `Private/City/CityKitFair.cpp`.
 
 `tools/funfair_sounds.py` makes the organ's waltz (our own tune, a seamless loop) and the keeper's bell; the wavs are made
 and imported on the Mac (`IMPORT_ONLY=funfair unreal/scripts/import_audio.py`). Barks:
-`tools/barks/lines/21_weekend_fair.txt` (sets `wf_*` by activity).
+`tools/barks/lines/21_weekend_fair.txt` (sets `wf_*` by activity). The boards carry a year-round notice (`tools/paper/strings_src.py`, `lost/wfair`).
+
+Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday and a Wednesday).
 
 ## Open
 
 - Riders sit upright: a resident's body takes only the seat's yaw, not the chain's or the boat's tilt.
-- No notice in the town paper yet; the poster by the cash booth starts the quest.
+- Residents waiting for a ride all stand on the gate's one spot, and step from the gate straight onto their seats.
+- The crew's duty runs by the clock, not by `wfair_open`: in a shower they stay at closed tents.
+- A game saved aboard before the go began loads with the hero ashore and the fare spent.
 - The organ grinder's act plays no tune of its own (the loop is the music).
