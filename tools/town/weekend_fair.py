@@ -197,8 +197,9 @@ def boat_seats():
     for b in range(BOATS["boats"]):
         mid = off(c, NORTH_YAW, (b - (BOATS["boats"] - 1) / 2.0) * BOATS["gap"], 0.0, BOATS["beam"] - BOATS["hang"])
         for k in range(2):
-            sgn = 1.0 if k == 0 else -1.0
-            out.append((off(mid, SEA_YAW, sgn * BOATS["seat_off"]), SEA_YAW + (180.0 if k == 0 else 0.0)))
+            # as ALyudFunfair::SeatOf seats them: the even seat at -seat_off facing +X (the frame's yaw), the odd one opposite
+            sgn = -1.0 if k == 0 else 1.0
+            out.append((off(mid, SEA_YAW, sgn * BOATS["seat_off"]), SEA_YAW + (0.0 if k == 0 else 180.0)))
     return c, out
 
 

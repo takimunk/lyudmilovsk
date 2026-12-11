@@ -3578,6 +3578,7 @@ namespace LyudPeople
 		P.bLoopStop = false;
 		P.SkateWith = -1;
 		P.Dips = 0;
+		P.bCycleWait = false;       // (a ride's gate is waited at only from Arrive on: no flag of the last ride snapped onto this one)
 		if (bSnap)
 		{
 			P.Path.clear();
