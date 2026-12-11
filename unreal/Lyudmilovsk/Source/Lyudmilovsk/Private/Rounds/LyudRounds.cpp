@@ -535,7 +535,8 @@ void ULyudRounds::TickDoors()
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	// a language switch: the line showing is said again in the new language (the codes alone never changed)
 	static FString PromptLang;
-	if (PromptLang != LyudText::Language())
+	// (and so when the slot fell empty: another prompt took the screen's one line and went, the round's is still meant)
+	if (PromptLang != LyudText::Language() || (Prompted != -2 && UI && UI->IsPromptFree()))
 	{
 		PromptLang = LyudText::Language();
 		if (Prompted != -2)

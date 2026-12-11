@@ -308,7 +308,8 @@ void UCorvidLifeSubsystem::UpdatePlayer()
 		}
 	}
 	// (and again in the new language when the settings change it while the same find is in front of him)
-	if (UI && (Best != Prompted || (Best >= 0 && PromptedLanguage != LyudText::Language())))
+	// (and again when the slot fell empty: another prompt took the screen's one line and went)
+	if (UI && (Best != Prompted || (Best >= 0 && (PromptedLanguage != LyudText::Language() || UI->IsPromptFree()))))
 	{
 		Prompted = Best;
 		PromptedLanguage = LyudText::Language();

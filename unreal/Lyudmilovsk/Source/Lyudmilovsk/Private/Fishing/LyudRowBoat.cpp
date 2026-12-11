@@ -649,7 +649,8 @@ void ALyudRowBoat::Prompt(AHeroCharacter* Hero)
 	else if (bAboard && HintLeft > 0.f) Key = 4;
 	// the language in the key's high half: a switch puts the line up again in the new one
 	if (Key != 0) Key |= uint64(GetTypeHash(LyudText::Language())) << 32;
-	if (Key == PromptKey)
+	// (the same line again when the slot fell empty: another prompt took the screen's one line and went)
+	if (Key == PromptKey && !(Key != 0 && UI->IsPromptFree()))
 	{
 		return;
 	}

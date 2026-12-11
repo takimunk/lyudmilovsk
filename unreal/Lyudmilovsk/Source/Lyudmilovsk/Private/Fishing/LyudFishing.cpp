@@ -987,9 +987,10 @@ void ULyudFishing::Kitchens(float DeltaTime, APawn* Hero, APlayerController* PC)
 	const uint64 Key = 2 | (uint64(bOpen) << 2) | (uint64(N) << 3) | (uint64(FMath::Min(Held, 255)) << 11) | (uint64(Roubles + VegRoubles) << 20)
 		| (uint64(FMath::Min(Veg, 255)) << 44);
 	static FString KitchenLang;
-	if (KitchenLang != LyudText::Language())
+	if (KitchenLang != LyudText::Language() || UI->IsPromptFree())
 	{
 		// a language switch: the offer is put up again in the new one
+		// (and so when the slot fell empty: another prompt took the screen's one line and went)
 		KitchenLang = LyudText::Language();
 		if (KitchenKey != 1) KitchenKey = 0;
 	}
@@ -1430,7 +1431,8 @@ void ULyudFishing::Prompt()
 		| (uint64(SayCount) << 32);
 	// a language switch puts the line up again in the new one (the key alone never changed)
 	static FString FishPromptLang;
-	if (FishPromptLang != LyudText::Language())
+	// (and so does a slot fallen empty: another prompt took the screen's one line and went, the rod's hint is still meant)
+	if (FishPromptLang != LyudText::Language() || (!LastPrompt.IsEmpty() && UI->IsPromptFree()))
 	{
 		FishPromptLang = LyudText::Language();
 		PromptKey = ~0ull;

@@ -913,13 +913,15 @@ int32 ULyudGarden::CellInView(const FVector& Eye, const FVector& Dir) const
 
 void ULyudGarden::SetPrompt(EPrompt Kind, const FText& Text)
 {
-	if (Kind == Prompt && Text.EqualTo(PromptText))
+	// (the text is compared, so a language switch shows by itself; the slot is asked: another prompt may have taken it and gone)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (Kind == Prompt && Text.EqualTo(PromptText) && !(Kind != EPrompt::None && !Text.IsEmpty() && UI && UI->IsPromptFree()))
 	{
 		return;
 	}
 	Prompt = Kind;
 	PromptText = Text;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Kind == EPrompt::None ? FText::GetEmpty() : Text);
 	}
