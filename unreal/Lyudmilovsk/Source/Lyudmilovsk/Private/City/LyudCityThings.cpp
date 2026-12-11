@@ -273,6 +273,12 @@ namespace LyudCityThingsImpl
 	}
 
 	/** Another screen came up over ours (the game screen, a shop): our own hold of the screen (SyncScreenHold) is not one. */
+	/** Esc or Tab: the keys that leave a page, a show, a game or a chooser (the diary's Tab does not open over them). */
+	bool LeavePressed(const APlayerController* PC)
+	{
+		return PC && (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab));
+	}
+
 	bool OtherScreenUp(const UObject* WorldContext)
 	{
 		const ULyudInventoryUI* UI = ULyudInventoryUI::Get(WorldContext);
@@ -1197,7 +1203,7 @@ void ULyudCityThings::TickShow(AHeroCharacter* Hero, APlayerController* PC, bool
 		EndShow();
 		return;
 	}
-	if (GFrameCounter != PageFrame && ((!bTalk && PC->WasInputKeyJustPressed(EKeys::E)) || PC->WasInputKeyJustPressed(EKeys::Escape)))
+	if (GFrameCounter != PageFrame && ((!bTalk && PC->WasInputKeyJustPressed(EKeys::E)) || LyudCityThingsImpl::LeavePressed(PC)))
 	{
 		EndShow();
 		return;
@@ -1958,7 +1964,7 @@ void ULyudCityThings::Tick(float DeltaTime)
 	if (Page)
 	{
 		SetPrompted(-1);
-		if (PC && FadeMinutes == 0 && !bFadingIn && GFrameCounter != PageFrame && PC->WasInputKeyJustPressed(EKeys::Escape))
+		if (PC && FadeMinutes == 0 && !bFadingIn && GFrameCounter != PageFrame && LyudCityThingsImpl::LeavePressed(PC))
 		{
 			ClosePage();     // Esc reaches the game only where the F10 menu lets it (docs "Modes and exits")
 		}
@@ -2662,7 +2668,7 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 		EndGame(false);
 		return;
 	}
-	if (GFrameCounter != GameFrame && PC->WasInputKeyJustPressed(EKeys::Escape))
+	if (GFrameCounter != GameFrame && LyudCityThingsImpl::LeavePressed(PC))
 	{
 		if (G.bOver)
 		{
@@ -3871,7 +3877,7 @@ void ULyudCityThings::TickSleepChoice(AHeroCharacter* Hero, APlayerController* P
 		EndSleepChoice(true);
 		return;
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S) || PC->WasInputKeyJustPressed(EKeys::Escape)
+	if (PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S) || LyudCityThingsImpl::LeavePressed(PC)
 		|| PC->WasInputKeyJustPressed(EKeys::Up) || PC->WasInputKeyJustPressed(EKeys::Down))
 	{
 		EndSleepChoice(false);
@@ -4202,7 +4208,7 @@ void ULyudCityThings::TickBook(AHeroCharacter* Hero, APlayerController* PC, bool
 	{
 		return;
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S)
+	if (LyudCityThingsImpl::LeavePressed(PC) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S)
 		|| PC->WasInputKeyJustPressed(EKeys::Up) || PC->WasInputKeyJustPressed(EKeys::Down) || PC->WasInputKeyJustPressed(EKeys::SpaceBar))
 	{
 		CloseBook();
@@ -4627,7 +4633,7 @@ void ULyudCityThings::TickLiftChoice(AHeroCharacter* Hero, APlayerController* PC
 	{
 		return;
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S)
+	if (LyudCityThingsImpl::LeavePressed(PC) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S)
 		|| PC->WasInputKeyJustPressed(EKeys::SpaceBar))
 	{
 		EndLiftChoice();
@@ -4970,7 +4976,7 @@ void ULyudCityThings::TickTalk(AHeroCharacter* Hero, APlayerController* PC, bool
 	{
 		return;     // the keys are another screen's now; the talk waits
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S)
+	if (LyudCityThingsImpl::LeavePressed(PC) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S)
 		|| PC->WasInputKeyJustPressed(EKeys::SpaceBar))
 	{
 		EndTalk();
