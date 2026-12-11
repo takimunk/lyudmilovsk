@@ -299,7 +299,8 @@ def pc_gamepad(p, t, T):
     for s, sign in (("l", 1), ("r", -1)):
         w = Vector((sign * 0.075, -0.30 - 0.04 * jolt, 0.72 + 0.05 * jolt))
         arm(p, s, w, (-sign * 0.55, -0.80, 0.20), palm=(-sign * 0.75, 0.0, -0.65), pole=(sign * 0.15, 0.4, -1.0))
-        p.curl(s, {"index": 40.0, "middle": 70.0, "ring": 75.0, "pinky": 78.0}, thumb=None)
+        # round the pad's grips, not crushed through them (40/70/75/78 on the curled rest fingers: >200 deg a finger)
+        p.curl(s, {"index": 28.0, "middle": 52.0, "ring": 56.0, "pinky": 60.0}, thumb=None)
     # the thumbs on the sticks and buttons
     for s, sign in (("l", 1), ("r", -1)):
         w = TAU * round((5.0 if s == "l" else 7.3) * T / TAU) / T           # whole wiggles over the loop
