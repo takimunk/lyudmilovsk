@@ -592,6 +592,12 @@ void ULyudFrontDoor::Tick(float DeltaTime)
 		OfferPid = -1;
 		OfferIndex = -1;
 		ReturnClock = 0.f;
+		// the "give it back" line goes with the offer: the next look finds nobody to give to, the same "nobody" as is
+		// remembered now, and so would never take the line down
+		if (ULyudInventoryUI* DoneUI = ULyudInventoryUI::Get(this))
+		{
+			DoneUI->SetPrompt(this, FText::GetEmpty());
+		}
 	}
 }
 
