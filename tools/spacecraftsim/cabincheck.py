@@ -60,7 +60,15 @@ kit = json.load(open(KIT, encoding="utf-8"))
 records = json.load(open(RECORDS, encoding="utf-8")) if os.path.isfile(RECORDS) else None
 
 glb_nodes, glb_materials = set(), set()
+glb_is_lfs_pointer = False
 if os.path.isfile(GLB):
+    with open(GLB, "rb") as f:
+        glb_is_lfs_pointer = f.read(40).startswith(b"version https://git-lfs.github.com/spec/")
+if glb_is_lfs_pointer:
+    # a checkout without LFS: the glb is a pointer file, there are no nodes or materials to read
+    notes.append("SKIP the glb's part: %s is a git-lfs pointer here (git lfs pull --include=%s); mesh and slot names are checked "
+                 "against kit.json only" % (os.path.relpath(GLB, ROOT), os.path.relpath(GLB, ROOT)))
+elif os.path.isfile(GLB):
     with open(GLB, "rb") as f:
         magic, _version, _length = struct.unpack("<III", f.read(12))
         chunk_len, chunk_type = struct.unpack("<II", f.read(8))
@@ -511,8 +519,15 @@ if shutil.which("clang++") and "--no-parse" not in sys.argv:
     stub = os.path.join(ROOT, "Saved", "SpacecraftSim", "cabinstub")
     os.makedirs(stub, exist_ok=True)
     shutil.copy(os.path.join(ROOT, "tools", "spacecraftsim", "cabinstub", "CoreMinimal.h"), stub)
-    own = {"Spacecraft/LyudSpacecraft.h", "Spacecraft/FlightModel.h", "LyudMath.h"}
-    for inc in set(re.findall(r'#include "([^"]+)"', cpp + header)) - own - {"CoreMinimal.h"}:
+    # the module's own headers that are parsed as they are; every other include (the engine's, a *.generated.h, the rest
+    # of the module) is a stub that gives CoreMinimal.h, also when one of these own headers is what includes it
+    own = {"Spacecraft/LyudSpacecraft.h", "Spacecraft/FlightModel.h", "LyudMath.h", "World/LyudFrontEnd.h"}
+    included = cpp + header
+    for inc in sorted(own):
+        for folder in ("Public", "Private"):
+            if os.path.isfile(os.path.join(SRC, folder, inc)):
+                included += open(os.path.join(SRC, folder, inc), encoding="utf-8").read()
+    for inc in set(re.findall(r'#include "([^"]+)"', included)) - own - {"CoreMinimal.h"}:
         os.makedirs(os.path.dirname(os.path.join(stub, inc)), exist_ok=True)
         with open(os.path.join(stub, inc), "w") as f:
             f.write('#include "CoreMinimal.h"\n')
