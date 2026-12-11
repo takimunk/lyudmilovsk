@@ -33,6 +33,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "Audio/LyudSoundscape.h"
 #include "LyudSave.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Dom/JsonObject.h"
@@ -1494,7 +1495,9 @@ void UBirdLifeSubsystem::PlayCall(int32 Id, uint8 Voice)
 	case LyudBirds::EVoice::Chatter: Loud *= 0.7f; PitchLo = 0.9f; PitchHi = 1.15f; break;    // a jumble
 	default: break;
 	}
-	UGameplayStatics::PlaySoundAtLocation(this, Sound, LyudSimUnits::ToUE(B.Pos), Loud, FMath::FRandRange(PitchLo, PitchHi), 0.f, Attenuation);
+	// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
+	const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+	UGameplayStatics::PlaySoundAtLocation(this, Sound, LyudSimUnits::ToUE(B.Pos), Loud * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f), FMath::FRandRange(PitchLo, PitchHi), 0.f, Attenuation);
 	SoundsThisSecond++;
 	CallsPlayed++;
 }

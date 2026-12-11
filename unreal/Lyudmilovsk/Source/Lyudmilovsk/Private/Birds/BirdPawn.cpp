@@ -35,6 +35,7 @@
 #include "InputActionValue.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
+#include "Audio/LyudSoundscape.h"
 #include "LyudInventory.h"
 #include "Sound/SoundBase.h"
 
@@ -519,7 +520,9 @@ void ABirdPawn::Tick(float DeltaSeconds)
 		const FVector AirVel = LastAir + FVector(0, 0, LastUpdraft);
 		const float Rel = Mode == EBirdMode::Air ? GetAirspeed() : (Mode == EBirdMode::Leaving ? 0.f : (float)LastAir.Size() * 0.5f);
 		const float Fade = bInside ? 1.f : FMath::Clamp(1.f - TransT / FMath::Max(TransDur, 0.1f), 0.f, 1.f);
-		if (Sound) Sound->Tick(Dt, Rel, 1.f + 0.4f * FMath::Sin(Time * 0.7f), Fade);
+		// the wingbeats at the player's volume sliders (a procedural wave of its own: nothing else applies them)
+		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+		if (Sound) Sound->Tick(Dt, Rel, 1.f + 0.4f * FMath::Sin(Time * 0.7f), Fade * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f));
 		if (WindVoice)
 		{
 			const ULyudWindSubsystem* W = ULyudWindSubsystem::Get(this);
@@ -1572,7 +1575,8 @@ void ABirdPawn::PlayCall()
 	UBirdLifeSubsystem* Life = GetWorld() ? GetWorld()->GetSubsystem<UBirdLifeSubsystem>() : nullptr;
 	if (USoundBase* CallSound = Life ? Life->CallSound(Species, Call) : nullptr)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, CallSound, Head->GetComponentLocation());
+		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+		UGameplayStatics::PlaySoundAtLocation(this, CallSound, Head->GetComponentLocation(), Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f);
 	}
 }
 
