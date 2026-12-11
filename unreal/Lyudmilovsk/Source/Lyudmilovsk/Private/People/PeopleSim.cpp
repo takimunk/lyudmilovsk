@@ -3901,7 +3901,7 @@ namespace LyudPeople
 		if (KidOut >= 0 && (Time - P.StateStart > 120.0 || People[(size_t)KidOut].State == EState::Going))
 		{
 			int SlotThere = -1, SlotHere = -1;
-			if (Score(P, Activities[(size_t)MindAct], SlotThere) > Score(P, Cur, SlotHere))
+			if (Score(P, Activities[(size_t)MindAct], SlotThere) > Score(P, Cur, SlotHere, nullptr, Cur.bForWant))
 			{
 				return true;
 			}
@@ -3921,7 +3921,7 @@ namespace LyudPeople
 			if (Cur.bFree && !Cur.bGather)
 			{
 				int SlotThere = -1, SlotHere = -1;
-				if (Score(P, Activities[(size_t)MeetAct], SlotThere) > Score(P, Cur, SlotHere))
+				if (Score(P, Activities[(size_t)MeetAct], SlotThere) > Score(P, Cur, SlotHere, nullptr, Cur.bForWant))
 				{
 					return true;
 				}
@@ -3933,7 +3933,7 @@ namespace LyudPeople
 			return false;
 		}
 		int S = -1;
-		const float Now = Score(P, Cur, S) + 0.25f;
+		const float Now = Score(P, Cur, S, nullptr, Cur.bForWant) + 0.25f;     // (bWant: an errand for a want scores as it did when chosen, not -1e9)
 		for (int I = 0; I < (int)Activities.size(); I++)
 		{
 			if (I == P.Activity)
