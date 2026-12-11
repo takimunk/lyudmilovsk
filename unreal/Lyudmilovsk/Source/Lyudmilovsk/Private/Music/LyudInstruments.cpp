@@ -603,6 +603,7 @@ void ULyudInstruments::Keys()
 	}
 
 	// free play
+	const int32 WasBase = Base;
 	if (Pressed(EKeys::Z))
 	{
 		Base = FMath::Max(36, Base - 12);
@@ -610,6 +611,16 @@ void ULyudInstruments::Keys()
 	else if (Pressed(EKeys::X))
 	{
 		Base = FMath::Min(72, Base + 12);
+	}
+	if (Base != WasBase)
+	{
+		// the keys held in the old octave are let go: below they are looked for in the new one only, and would ring
+		// (and stay pressed on the keyboard) until he came back to that octave
+		for (const int32 M : Down)
+		{
+			Synth->NoteOff(M);
+		}
+		Down.Reset();
 	}
 	for (const LyudInstrImpl::FKeyNote& K : LyudInstrImpl::KeyNotes())
 	{
