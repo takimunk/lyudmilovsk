@@ -317,8 +317,19 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 {
 	UWorld* World = GetWorld();
 	ULyudRailwaySubsystem* R = ULyudRailwaySubsystem::Get(this);
-	if (!World || !R || !R->IsRunning() || !Hero)
+	if (!World || !R || !R->IsRunning())
 	{
+		return;
+	}
+	if (!Hero)
+	{
+		// the player flies as a bird, the body they left rides on (ALyudTrain carries it): the conductor on his way to it is
+		// not walked any more, so he goes (left as he was, he stood where the train had been, out over the sea, and jumped
+		// back into the car when the player came back). The ride itself stands: he comes again on the next stretch.
+		if (Walk != EWalk::None)
+		{
+			EndConductor();
+		}
 		return;
 	}
 	// which car he is in (none: the ride is over)
