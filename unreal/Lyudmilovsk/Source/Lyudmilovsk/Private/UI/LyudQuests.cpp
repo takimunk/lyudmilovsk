@@ -403,6 +403,20 @@ void ULyudQuests::Initialize(FSubsystemCollectionBase& Collection)
 					UE_LOG(LogTemp, Log, TEXT("LyudQuests: %s begun after the load (a reward in the save begins it; the save predates that)"), *Q.ToString());
 				}
 			}
+			// the same for a quest that begins with the game and was written after the save was made: no new game is coming
+			// for this save. (Names first: Start grows Progress.)
+			TArray<FName> AutoOwed;
+			for (const FLyudQuestDef& AutoDef : Defs())
+			{
+				if (AutoDef.bAutoStart && State(AutoDef.Id) == ELyudQuestState::Inactive)
+				{
+					AutoOwed.Add(AutoDef.Id);
+				}
+			}
+			for (const FName& Q : AutoOwed)
+			{
+				Start(Q);
+			}
 			OnChanged.Broadcast();
 		});
 	}
