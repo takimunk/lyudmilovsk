@@ -130,7 +130,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "City") FString DebugReport() const;
 	virtual void Tick(float DeltaSeconds) override;
 
-	// --- riding them (docs/weekend_fair.md; ULyudFunfair seats the hero, the people's life its residents) ---------------
+	// --- riding them (docs/weekend_fair.md; ULyudFunfairSubsystem seats the hero, the people's life its residents) ---------------
 	/** The ride of a kind ("carousel", "wheel"), or -1. */
 	int32 RideIndex(const FString& Kind) const;
 	/** Its go by the game's clock (Private/City/FunfairModel.h): Run seconds turning Turns whole turns with ramps of Ramp, Stand

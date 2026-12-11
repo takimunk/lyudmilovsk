@@ -134,12 +134,12 @@ private:
 
 /** Spawns the weekend fair in Lvl_Scene01 and hands the city things' "ride" acts over to it. */
 UCLASS()
-class LYUDMILOVSK_API ULyudFunfair : public ULyudTownSubsystem
+class LYUDMILOVSK_API ULyudFunfairSubsystem : public ULyudTownSubsystem
 {
 	GENERATED_BODY()
 
 public:
-	static ULyudFunfair* Get(const UObject* WorldContext);
+	static ULyudFunfairSubsystem* Get(const UObject* WorldContext);
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual void Deinitialize() override;
 	ALyudFunfair* Fair() const { return Actor.Get(); }

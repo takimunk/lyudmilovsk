@@ -12,7 +12,7 @@ runs it last):
     python3 tools/town/weekend_fair.py --check    exit 1 when the files are not as this script makes them
 
 What it writes:
-  Content/City/funfair.json             what ULyudFunfair builds and turns: the props (tents, booths, poles, arches), the
+  Content/City/funfair.json             what ULyudFunfairSubsystem builds and turns: the props (tents, booths, poles, arches), the
                                         rides (their kind, place, cycle and seat geometry: the ONE source for the game's
                                         ride and the town's seats), the garlands, the pooled lights, the music's place
   Content/PeopleData/town_places.json   P-WFAIR (the lane: strolling, watching and snack spots), P-WFAIR-<stall> (a vendor

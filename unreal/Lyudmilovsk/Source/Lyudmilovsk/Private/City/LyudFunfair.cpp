@@ -113,7 +113,7 @@ namespace LyudFunfairImpl
 
 	ALyudFunfair* FairOf(UWorld* W)
 	{
-		ULyudFunfair* S = ULyudFunfair::Get(W);
+		ULyudFunfairSubsystem* S = ULyudFunfairSubsystem::Get(W);
 		return S ? S->Fair() : nullptr;
 	}
 }
@@ -1028,15 +1028,15 @@ FString ALyudFunfair::DebugReport() const
 
 // --- the subsystem -------------------------------------------------------------------------------------------------
 
-ULyudFunfair* ULyudFunfair::Get(const UObject* WorldContext)
+ULyudFunfairSubsystem* ULyudFunfairSubsystem::Get(const UObject* WorldContext)
 {
 	const UWorld* W = WorldContext ? WorldContext->GetWorld() : nullptr;
-	return W ? W->GetSubsystem<ULyudFunfair>() : nullptr;
+	return W ? W->GetSubsystem<ULyudFunfairSubsystem>() : nullptr;
 }
 
 static TAutoConsoleVariable<int32> CVarFunfair(TEXT("lyud.Funfair"), 1, TEXT("lyud.Funfair 0: no weekend fair on the promenade (read when the level opens)"));
 
-void ULyudFunfair::OnWorldBeginPlay(UWorld& InWorld)
+void ULyudFunfairSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	if (CVarFunfair.GetValueOnGameThread() == 0 || !InWorld.GetMapName().Contains(TEXT("Lvl_Scene01")))
@@ -1063,11 +1063,11 @@ void ULyudFunfair::OnWorldBeginPlay(UWorld& InWorld)
 	Actor = A;
 	if (ULyudCityThings* Things = ULyudCityThings::Get(&InWorld))
 	{
-		OpenHandle = Things->OnOpen.AddUObject(this, &ULyudFunfair::OnCityOpen);
+		OpenHandle = Things->OnOpen.AddUObject(this, &ULyudFunfairSubsystem::OnCityOpen);
 	}
 }
 
-void ULyudFunfair::Deinitialize()
+void ULyudFunfairSubsystem::Deinitialize()
 {
 	if (ULyudCityThings* Things = ULyudCityThings::Get(this))
 	{
@@ -1077,7 +1077,7 @@ void ULyudFunfair::Deinitialize()
 	Super::Deinitialize();
 }
 
-void ULyudFunfair::OnCityOpen(FName Screen, int32 Thing)
+void ULyudFunfairSubsystem::OnCityOpen(FName Screen, int32 Thing)
 {
 	if (Screen != TEXT("ride") || !Actor)
 	{

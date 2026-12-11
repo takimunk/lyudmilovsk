@@ -70,7 +70,7 @@ The hero boards with E at a gate while the ride stands (otherwise a toast says h
 
 Engine: `ALyudFunfair` (the lane's actor: props as static instances, bulbs as instances in two materials that take turns,
 moving parts out of Lumen and shadowless, a frame-rate tick only while a ride turns within 350 m or the hero is aboard),
-`ULyudFunfair` (spawns it in Lvl_Scene01, takes the acts with `"open": "ride"`), `ALyudFairRides` (the old rides on the
+`ULyudFunfairSubsystem` (spawns it in Lvl_Scene01, takes the acts with `"open": "ride"`), `ALyudFairRides` (the old rides on the
 same clock), meshes `Private/City/CityKitFair.cpp`.
 
 ## Sounds and voices

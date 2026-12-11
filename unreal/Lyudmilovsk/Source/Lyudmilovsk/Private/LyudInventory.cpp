@@ -276,7 +276,7 @@ namespace
 		Good(TEXT("rubber_ball"), K::Misc, L::Pack, FVector(16.f, 16.f, 16.f), FLinearColor(0.85f, 0.15f, 0.1f), 45, 8.f);
 		Good(TEXT("shell_box"), K::Misc, L::Pack, FVector(6.f, 8.f, 10.f), FLinearColor(0.9f, 0.85f, 0.75f), 60, 5.f);
 		// the weekend fair on the promenade (docs/weekend_fair.md, tools/city/content/x_wfair.json): the tents' sweets, the balloon
-		// tent's things and the ticket for a go on the chain swing or the swing boats (ULyudFunfair takes it at the gate)
+		// tent's things and the ticket for a go on the chain swing or the swing boats (ULyudFunfairSubsystem takes it at the gate)
 		Good(TEXT("candy_apple"), K::Food, L::Cone, FVector(8.f, 8.f, 20.f), FLinearColor(0.78f, 0.1f, 0.08f), 12, 3.f);
 		Good(TEXT("candy_apple_nut"), K::Food, L::Cone, FVector(8.f, 8.f, 20.f), FLinearColor(0.62f, 0.32f, 0.12f), 15, 3.f);
 		Good(TEXT("lollipop_rooster"), K::Food, L::Flat, FVector(0.8f, 6.f, 15.f), FLinearColor(0.9f, 0.25f, 0.1f), 4, 2.f);
