@@ -352,7 +352,11 @@ def on_floor(pose, names, parent_of, trest):
     for s in "lr":
         c = min(pose["foot_" + s].translation.z - trest["foot_" + s].translation.z,
                 pose["ball_" + s].translation.z - trest["ball_" + s].translation.z)
-        if abs(c) < 1e-3 or abs(c) > 0.05:                       # a foot lifted on purpose stays lifted
+        if c > 0.0:                                              # a foot lifted on purpose stays lifted: the pull
+            c *= max(0.0, min(1.0, (0.06 - c) / 0.03))           # fades out from 3 to 6 cm up (a cut-off popped)
+        elif c < -0.05:
+            continue
+        if abs(c) < 1e-3:
             continue
         old = dict(pose)
         want = pose["foot_" + s].translation - Vector((0.0, 0.0, c))
@@ -368,20 +372,24 @@ def on_floor(pose, names, parent_of, trest):
 
 
 def close_loop(rows, k):
-    """A loop whose end doesn't come back to its start: its last k frames eased onto the first frame's pose (rotations
-    and translations), so the wrap neither jumps nor snaps."""
+    """A loop whose end doesn't come back to its start: over its last k frames the gap between its last frame and its
+    first is added in, eased (rotations and translations), so the last frame lands on the first and the clip keeps its
+    own motion up to the wrap (easing the pose itself onto frame 0 stopped it dead before the wrap: a velocity snap)."""
     for b, fr in rows.items():
         n = len(fr)
         if n < k + 2 or k < 1:
             continue
         t0, r0 = fr[0]
+        tl, rl_ = fr[-1]
+        if rl_.dot(r0) < 0:
+            rl_ = -rl_
+        dt = t0 - tl
+        dr = rl_.inverted() @ r0
         for i in range(n - k, n):
             x = (i - (n - k - 1)) / k
             w = x * x * (3 - 2 * x)
             t, r = fr[i]
-            if r.dot(r0) < 0:
-                r = -r
-            fr[i] = (t.lerp(t0, w), r.slerp(r0, w))
+            fr[i] = (t + dt * w, r @ Quaternion().slerp(dr, w))
 
 
 def bake(target, src, name, spec):
@@ -483,7 +491,9 @@ def bake(target, src, name, spec):
     if spec.get("stride"):
         clip_fix.stride(poses, names, parent_of, two_bone, spec["stride"])
     if spec.get("pin_feet"):
-        clip_fix.pin_feet(poses, names, parent_of, two_bone, loop)
+        pf = spec["pin_feet"]                                    # true, or the belt (m/s) a walking clip's feet go back at
+        clip_fix.pin_feet(poses, names, parent_of, two_bone, loop, belt=0.0 if pf is True else float(pf),
+                           edge=spec.get("pin_edge", 3))
     if spec.get("clear") is not None or spec.get("elbows"):
         bend = None
         if spec.get("elbows"):                                   # the side the elbow folds to, in the upper arm's frame

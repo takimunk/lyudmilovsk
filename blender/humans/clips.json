@@ -59,7 +59,7 @@
     "relax"
    ],
    "arms_out": 5,
-   "loop_blend": 0.3,
+   "loop_blend": 0.4,
    "floor": true,
    "pin_feet": true
   },
@@ -195,7 +195,8 @@
     "phone"
    ],
    "floor": true,
-   "pin_feet": true
+   "pin_feet": true,
+   "clear": 2.0
   },
   "Eat": {
    "source": "old",
@@ -292,7 +293,11 @@
    "hands": [
     "grip",
     "grip"
-   ]
+   ],
+   "stride": 1.088,
+   "pin_feet": 0.36,
+   "floor": true,
+   "pin_edge": 6
   },
   "PushSource": {
    "source": "ual1",
@@ -301,12 +306,20 @@
   },
   "SwimIdle": {
    "source": "ual1",
-   "action": "Swim_Idle_Loop"
+   "action": "Swim_Idle_Loop",
+   "hands": [
+    "book",
+    "book"
+   ]
   },
   "SwimFwd": {
    "source": "ual1",
    "action": "Swim_Fwd_Loop",
-   "clear": 1.0
+   "clear": 1.0,
+   "hands": [
+    "book",
+    "book"
+   ]
   },
   "Sail_Helm_Port": {
    "source": "sail",
