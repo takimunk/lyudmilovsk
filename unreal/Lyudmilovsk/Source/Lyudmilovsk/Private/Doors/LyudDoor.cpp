@@ -1063,9 +1063,14 @@ void ULyudDoorSubsystem::UpdateAgents(float DeltaTime)
 					bWants = bInDoorway || bComing;
 				}
 			}
-			if (bWants && !bHolding)
+			if (bWants && (!bHolding || !Door->IsOpen()))
 			{
-				A.Holding.Add(Door);
+				// (held but shut: the player or a script shut it in the walker's face, or it was unlocked since: asked again,
+				// or the walker stood before it, "holding" a shut door, for as long as it wanted through)
+				if (!bHolding)
+				{
+					A.Holding.Add(Door);
+				}
 				Door->RequestPassage(Actor);
 			}
 			else if (bWants && bHolding && !Door->IsOpen())

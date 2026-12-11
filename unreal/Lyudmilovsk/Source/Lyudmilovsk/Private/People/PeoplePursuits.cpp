@@ -415,6 +415,17 @@ namespace LyudPeople
 			A.GivesThing = ThingId(A.GivesName, true);
 			A.WithThing = ThingId(A.WithName, true);
 		}
+		for (FThing& Th : Things)
+		{
+			Th.bErrand = false;
+		}
+		for (const FActivity& A : Activities)
+		{
+			if (A.bGet && A.GivesThing >= 0 && A.GivesThing < (int)Things.size())
+			{
+				Things[(size_t)A.GivesThing].bErrand = true;
+			}
+		}
 		for (FPerson& P : People)
 		{
 			P.Circle = P.CircleAct = P.CirclePlace = -1;

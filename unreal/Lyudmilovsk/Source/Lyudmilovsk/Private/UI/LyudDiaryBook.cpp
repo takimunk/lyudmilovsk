@@ -10,14 +10,14 @@
 
 namespace
 {
-	struct FMeshData
+	struct FDiaryBookMeshData
 	{
 		TArray<FVector3f> Pos, Nrm;
 		TArray<FVector2f> UV;
 		TArray<int32> Tris;
 	};
 
-	UStaticMesh* BuildMesh(FName Name, const FMeshData& D)
+	UStaticMesh* DiaryBookBuildMesh(FName Name, const FDiaryBookMeshData& D)
 	{
 		FMeshDescription MD;
 		FStaticMeshAttributes Attr(MD);
@@ -65,9 +65,9 @@ namespace
 	 * pulled in to the inner box and pushed out again by the radius along its offset (so the faces stay flat and the edges
 	 * and corners are round). Planar UVs from the face it came from.
 	 */
-	FMeshData RoundedBox(const FVector3f& HalfExtent, float Radius, int32 N = 6)
+	FDiaryBookMeshData RoundedBox(const FVector3f& HalfExtent, float Radius, int32 N = 6)
 	{
-		FMeshData D;
+		FDiaryBookMeshData D;
 		const FVector3f Inner = HalfExtent - FVector3f(Radius);
 		static const FVector3f Axes[6][3] = {
 			{ FVector3f(1, 0, 0), FVector3f(0, 1, 0), FVector3f(0, 0, 1) }, { FVector3f(-1, 0, 0), FVector3f(0, -1, 0), FVector3f(0, 0, 1) },
@@ -107,9 +107,9 @@ namespace
 	}
 
 	/** A flat rectangle facing +X: Y from Y0 to Y1, Z from -H/2 to H/2; U from U0 to U1 along Y, V from 0 at the top. */
-	FMeshData Quad(float Y0, float Y1, float H, float U0, float U1)
+	FDiaryBookMeshData DiaryBookQuad(float Y0, float Y1, float H, float U0, float U1)
 	{
-		FMeshData D;
+		FDiaryBookMeshData D;
 		D.Pos = { FVector3f(0, Y0, H * 0.5f), FVector3f(0, Y1, H * 0.5f), FVector3f(0, Y1, -H * 0.5f), FVector3f(0, Y0, -H * 0.5f) };
 		D.Nrm = { FVector3f(1, 0, 0), FVector3f(1, 0, 0), FVector3f(1, 0, 0), FVector3f(1, 0, 0) };
 		D.UV = { FVector2f(U0, 0), FVector2f(U1, 0), FVector2f(U1, 1), FVector2f(U0, 1) };
@@ -127,7 +127,7 @@ namespace
 		UStaticMesh* RightQuad = nullptr;
 	};
 
-	const FBookMeshes& Meshes()
+	const FBookMeshes& DiaryBookMeshes()
 	{
 		static FBookMeshes M;
 		if (M.BoardMesh)
@@ -135,12 +135,12 @@ namespace
 			return M;
 		}
 		using B = ALyudDiaryBook;
-		M.BoardMesh = BuildMesh(TEXT("Lyud_DiaryBoard"), RoundedBox(FVector3f(B::Board * 0.5f, (B::PageW + B::Overhang) * 0.5f, (B::PageH + 2.f * B::Overhang) * 0.5f), 0.12f));
-		M.BlockMesh = BuildMesh(TEXT("Lyud_DiaryBlock"), RoundedBox(FVector3f(B::Block * 0.5f, B::PageW * 0.5f, B::PageH * 0.5f), 0.08f, 3));
-		M.TabMesh = BuildMesh(TEXT("Lyud_DiaryTab"), RoundedBox(FVector3f(0.04f, 0.75f, 2.3f), 0.035f, 3));
+		M.BoardMesh = DiaryBookBuildMesh(TEXT("Lyud_DiaryBoard"), RoundedBox(FVector3f(B::Board * 0.5f, (B::PageW + B::Overhang) * 0.5f, (B::PageH + 2.f * B::Overhang) * 0.5f), 0.12f));
+		M.BlockMesh = DiaryBookBuildMesh(TEXT("Lyud_DiaryBlock"), RoundedBox(FVector3f(B::Block * 0.5f, B::PageW * 0.5f, B::PageH * 0.5f), 0.08f, 3));
+		M.TabMesh = DiaryBookBuildMesh(TEXT("Lyud_DiaryTab"), RoundedBox(FVector3f(0.04f, 0.75f, 2.3f), 0.035f, 3));
 		// facing the reader, the book's +Y is on his left: the left page runs to +Y, the right one to -Y
-		M.LeftQuad = BuildMesh(TEXT("Lyud_DiaryPageL"), Quad(0.f, B::PageW, B::PageH, 0.5f, 0.f));
-		M.RightQuad = BuildMesh(TEXT("Lyud_DiaryPageR"), Quad(-B::PageW, 0.f, B::PageH, 1.f, 0.5f));
+		M.LeftQuad = DiaryBookBuildMesh(TEXT("Lyud_DiaryPageL"), DiaryBookQuad(0.f, B::PageW, B::PageH, 0.5f, 0.f));
+		M.RightQuad = DiaryBookBuildMesh(TEXT("Lyud_DiaryPageR"), DiaryBookQuad(-B::PageW, 0.f, B::PageH, 1.f, 0.5f));
 		return M;
 	}
 
@@ -207,7 +207,7 @@ void ALyudDiaryBook::Build()
 		return;
 	}
 	bBuilt = true;
-	const FBookMeshes& M = Meshes();
+	const FBookMeshes& M = DiaryBookMeshes();
 	UMaterialInterface* Base = Basic();
 	auto Tinted = [this, Base](const FLinearColor& C)
 	{

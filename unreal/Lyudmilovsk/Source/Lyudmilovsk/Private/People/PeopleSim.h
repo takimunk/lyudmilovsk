@@ -723,6 +723,7 @@ namespace LyudPeople
 		/** A kind of thing people carry (activities.json "things"): bread for the birds, a library book, flowers, a catch. */
 		struct FThing
 		{
+			bool bErrand = false;      // some "get" errand gives it (IndexPursuits): only then is lacking it a want
 			std::string Id;
 			int Max = 1;                // how many of it somebody has at most
 			int Keep = 0;               // days it keeps (the bread goes stale, the flowers wilt); 0 for good

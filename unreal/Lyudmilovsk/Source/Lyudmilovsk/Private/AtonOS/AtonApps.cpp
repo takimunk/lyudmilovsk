@@ -34,7 +34,7 @@ namespace
 	FString L(const TCHAR* Key, const TArray<FStringFormatArg>& Args = {}) { return LyudText::Get(Key, Args).ToString(); }
 
 	/** A full-width row in a list; highlighted when selected. */
-	TSharedRef<SWidget> Row(const FString& Text, TFunction<void()> OnClick, TFunction<bool()> IsSelected = nullptr, bool bBold = false)
+	TSharedRef<SWidget> AtonAppsRow(const FString& Text, TFunction<void()> OnClick, TFunction<bool()> IsSelected = nullptr, bool bBold = false)
 	{
 		return SNew(SBorder)
 			.BorderImage(AtonStyle::Flat())
@@ -270,7 +270,7 @@ private:
 			const FString File = Shown[i];
 			List->AddSlot().AutoHeight()
 			[
-				Row(AtonApps::NoteTitle(Dir, File), [this, File] { Select(File); }, [this, File] { return Current == File; })
+				AtonAppsRow(AtonApps::NoteTitle(Dir, File), [this, File] { Select(File); }, [this, File] { return Current == File; })
 			];
 		}
 	}
@@ -1230,7 +1230,7 @@ public:
 private:
 	void Add(const FString& Name, TFunction<void()> OnClick)
 	{
-		List->AddSlot().AutoHeight()[Row(Name, OnClick)];
+		List->AddSlot().AutoHeight()[AtonAppsRow(Name, OnClick)];
 	}
 
 	void Open(const FString& InFolder)

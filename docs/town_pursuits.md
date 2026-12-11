@@ -106,12 +106,12 @@ A week of the same town and seed (cloud Linux, 984 people):
 
 | | |
 |---|---|
-| errands for bread made, and the birds fed after | WANTS |
-| books out when the week begins, borrowed, returned | BOOKS |
-| flowers bought, carried to the visit | FLOWERS |
-| stops to watch | WATCH |
-| circle meetings with half or more of the members there | MEET |
-| a step of 2 s: with the pursuits, without | STEP |
+| errands for bread made, and the birds fed after | 634 errands, 625 fed the birds within four hours |
+| books out when the week begins, borrowed, returned | 286 out, 156 borrowed, 113 returned |
+| flowers bought, carried to the visit | 13 bought, 11 carried |
+| stops to watch | 1529 stops, 2 at one show at most, none over three minutes |
+| circle meetings with half or more of the members there | 8 of 8, all 6 circles |
+| a step of 2 s: with the pursuits, without | 0.637 ms, 0.635 ms |
 
 ## Not done
 
@@ -120,3 +120,21 @@ A week of the same town and seed (cloud Linux, 984 people):
 - `sweet` waits for the weekend fair's stalls.
 - A catch has no prop: it is carried unseen.
 - The story's people (Academgorodok) have no pursuits: townsfolk only begin with things, though anybody may buy bread.
+
+## What keeps out of whose way
+
+Found by the older suites once the pursuits were on (2026-12-11), and now rules of the model:
+
+- **Fixed things first.** A want's errand is not begun within an hour and a half of a date, a plan, the household's outing
+  or a circle's meeting (`FWorld::AppointmentNear`); an onlooker does not stop on the way to any of these, nor to their ritual.
+- **A ritual is thought of beforehand.** Whoever feeds the birds at their own hour every day and has no bread is off to the
+  baker's up to an hour and a half before it (Think, "their ritual needs a thing"), so the ritual is kept on time
+  (mannersim: 260 of 890 at their ritual at its hour; 224 on main without the pursuits).
+- **The household's outing takes its bread from home** (`RollThings`, on the outing's day).
+- **Only people with time on their hands stop to watch**: not on the way to a line, an errand, a once-a-day thing, a gathering
+  or anything that is on only for a while (the kvass barrel, the yard's dominoes).
+- **Only a thing an errand can get is a want.** Fish for the cats comes from the rod: lacking it sends nobody anywhere.
+- **A library book draws to a bench, not to the sofa.** `read_home` counts the reading but gives no pull: with one the
+  evening's yard life (dominoes) thinned out.
+- `tools/barksim` does not count the pursuits' sets nobody fits on its one Wednesday (the circles' weekdays; no likes there),
+  but checks that what they are said at exists.

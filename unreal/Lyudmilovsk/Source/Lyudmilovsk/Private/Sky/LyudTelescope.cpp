@@ -421,6 +421,14 @@ void ULyudSkyLog::Initialize(FSubsystemCollectionBase& Collection)
 		Saves->RegisterSaveObject(TEXT("SkyLog"), this);
 		// this subsystem outlives the level: a new game starts with an empty log
 		Saves->OnNewGame.AddWeakLambda(this, [this]() { Reset(); });
+		// a save made before the telescopes has no record: the log of the game left must not carry into the one loaded
+		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			if (Save && !Save->Records.Contains(TEXT("SkyLog")))
+			{
+				Reset();
+			}
+		});
 	}
 }
 

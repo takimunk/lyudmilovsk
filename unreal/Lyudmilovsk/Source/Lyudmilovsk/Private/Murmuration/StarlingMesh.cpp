@@ -219,12 +219,12 @@ namespace
 	}
 
 	/** three.js metres -> Unreal centimetres: (x, y, z) -> (x, z, y) * 100 (a mirror, so windings flip). */
-	FVector3f ToUnreal(const FP& P) { return FVector3f(P.X, P.Z, P.Y) * 100.f; }
+	FVector3f StarlingMeshToUnreal(const FP& P) { return FVector3f(P.X, P.Z, P.Y) * 100.f; }
 }
 
 namespace
 {
-	UStaticMesh* MakeMesh(UObject* Outer, FName Name, const TArray<FShell>& Shells, UMaterialInterface* Material);
+	UStaticMesh* StarlingMeshMakeMesh(UObject* Outer, FName Name, const TArray<FShell>& Shells, UMaterialInterface* Material);
 }
 
 UStaticMesh* StarlingMesh::Build(UObject* Outer, FName Name, float Beat, float Amp, UMaterialInterface* Material)
@@ -238,7 +238,7 @@ UStaticMesh* StarlingMesh::Build(UObject* Outer, FName Name, float Beat, float A
 	{
 		for (FP& V : S.V) V = Flap(V, Beat, Amp);
 	}
-	return MakeMesh(Outer, Name, Shells, Material);
+	return StarlingMeshMakeMesh(Outer, Name, Shells, Material);
 }
 
 UStaticMesh* StarlingMesh::BuildPerched(UObject* Outer, FName Name, UMaterialInterface* Material)
@@ -260,19 +260,19 @@ UStaticMesh* StarlingMesh::BuildPerched(UObject* Outer, FName Name, UMaterialInt
 	{
 		for (FP& V : S.V) V.Y += 0.0466f;
 	}
-	return MakeMesh(Outer, Name, Shells, Material);
+	return StarlingMeshMakeMesh(Outer, Name, Shells, Material);
 }
 
 namespace
 {
-UStaticMesh* MakeMesh(UObject* Outer, FName Name, const TArray<FShell>& Shells, UMaterialInterface* Material)
+UStaticMesh* StarlingMeshMakeMesh(UObject* Outer, FName Name, const TArray<FShell>& Shells, UMaterialInterface* Material)
 {
 	TArray<FVector3f> Pos;
 	TArray<FIntVector3> Tris;
 	for (const FShell& S : Shells)
 	{
 		const int32 Base = Pos.Num();
-		for (const FP& P : S.V) Pos.Add(ToUnreal(P));
+		for (const FP& P : S.V) Pos.Add(StarlingMeshToUnreal(P));
 		// every part is a closed shell: orient it so that (P2 - P0) x (P1 - P0), Unreal's front
 		// face normal, points out (negative signed volume)
 		double Vol = 0.0;

@@ -66,7 +66,7 @@ float ULyudSunActivity::Update(UMaterialInstanceDynamic* SkyMID, const FDateTime
 	using namespace LyudSunActivity;
 	if (!State)
 	{
-		State = MakeShared<FState>();
+		State = MakeShared<LyudSunActivity::FState>();
 	}
 	FSettings Set;
 	Set.RotationDays = RotationDays;
@@ -95,7 +95,7 @@ float ULyudSunActivity::Update(UMaterialInstanceDynamic* SkyMID, const FDateTime
 	Forced.Peak = ForcedPeak;
 	Forced.bNearLimb = CVarSunForceFlareLimb.GetValueOnGameThread() != 0;
 
-	FState& S = *State;
+	LyudSunActivity::FState& S = *State;
 	Evaluate(GameHours, Set, S, &Forced);
 	FlareLight = S.FlareLight;
 	LimbProms = S.LimbProms;

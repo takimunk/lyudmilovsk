@@ -2,16 +2,16 @@
 
 namespace
 {
-	constexpr double Rad = PI / 180.0;
+	constexpr double EphemerisRad = PI / 180.0;
 
 	double Rev(double Deg)
 	{
 		return Deg - FMath::FloorToDouble(Deg / 360.0) * 360.0;
 	}
 
-	double SinD(double D) { return FMath::Sin(D * Rad); }
-	double CosD(double D) { return FMath::Cos(D * Rad); }
-	double Atan2D(double Y, double X) { return FMath::Atan2(Y, X) / Rad; }
+	double SinD(double D) { return FMath::Sin(D * EphemerisRad); }
+	double CosD(double D) { return FMath::Cos(D * EphemerisRad); }
+	double Atan2D(double Y, double X) { return FMath::Atan2(Y, X) / EphemerisRad; }
 
 	double Obliquity(double D)
 	{
@@ -31,7 +31,7 @@ namespace
 		double M, W;
 		SunElements(D, M, W);
 		const double E0 = 0.016709 - 1.151e-9 * D;
-		const double E = M + E0 / Rad * SinD(M) * (1.0 + E0 * CosD(M));
+		const double E = M + E0 / EphemerisRad * SinD(M) * (1.0 + E0 * CosD(M));
 		const double Xv = CosD(E) - E0;
 		const double Yv = FMath::Sqrt(1.0 - E0 * E0) * SinD(E);
 		return Rev(Atan2D(Yv, Xv) + W);
@@ -108,10 +108,10 @@ namespace
 		const double E0 = 0.054900;
 		const double M = Rev(115.3654 + 13.0649929509 * D);
 
-		double E = M + E0 / Rad * SinD(M) * (1.0 + E0 * CosD(M));
+		double E = M + E0 / EphemerisRad * SinD(M) * (1.0 + E0 * CosD(M));
 		for (int32 It = 0; It < 4; ++It)
 		{
-			E = E - (E - E0 / Rad * SinD(E) - M) / (1.0 - E0 * CosD(E));
+			E = E - (E - E0 / EphemerisRad * SinD(E) - M) / (1.0 - E0 * CosD(E));
 		}
 		const double Xv = A * (CosD(E) - E0);
 		const double Yv = A * FMath::Sqrt(1.0 - E0 * E0) * SinD(E);
@@ -145,7 +145,7 @@ FSkyPosition LyudEphemeris::Moon(const FDateTime& Utc, double LatitudeDeg, doubl
 	MoonEcliptic(D, Lon, Lat, R);
 	FSkyPosition P = Horizon(Lon, Lat, D, SiderealTime(D, LongitudeDeg, Utc), LatitudeDeg);
 	// seen from the surface, not the Earth's centre: the moon sits up to a degree lower
-	P.AltitudeDeg -= FMath::Asin(1.0 / R) / Rad * CosD(P.AltitudeDeg);
+	P.AltitudeDeg -= FMath::Asin(1.0 / R) / EphemerisRad * CosD(P.AltitudeDeg);
 
 	if (PhaseFraction)
 	{

@@ -6,6 +6,6 @@
     {"id": "painters", "activity": "circle_paint", "place": "S-PIER-HEAD", "days": [6], "hour": 10.5, "members": ["t_devries_maricel", "t_gelashvili_mads", "t_kim_marketa", "t_jansen_kaveh", "t_nikolaidis_minh"]},
     {"id": "naturalists", "activity": "circle_naturalists", "place": "S-PARK", "days": [5], "hour": 11.0, "members": ["t_toth_zhanar", "t_zhang_santiago", "t_lukashevich_tatiana", "t_schneider_ingrid", "t_hernandez_caio", "t_ferreira_kofi", "t_okafor_nurlan"]},
     {"id": "guitar", "activity": "circle_guitar", "place": "S-BONFIRE", "days": [4, 5], "hour": 20.0, "members": ["t_okonkwo_lars", "t_schneider_priya", "t_sharma_ruta", "t_reyes_mehmet", "t_colombo_oksana", "t_zhaksybekov_fernanda", "t_nascimento_levan"]},
-    {"id": "choir", "activity": "circle_choir", "place": "P-HALL", "days": [3], "hour": 19.0, "members": ["t_haile_maarja", "t_ferrari_arkady", "t_fernandez_yumiko", "t_sokolov_kwame", "t_lund_joaquin", "t_novotny_dmitry", "t_seitkali_ales", "t_ferreira_kwame", "t_nasser_ilze", "t_kobayashi_zeynep", "t_balogun_mindaugas", "t_gonzalez_giuseppe"]}
+    {"id": "choir", "activity": "circle_choir", "place": "P-HALL", "days": [3], "hour": 19.0, "members": ["t_haile_maarja", "t_ferrari_arkady", "t_fernandez_yumiko", "t_sokolov_kwame", "t_lund_joaquin", "t_novotny_dmitry", "t_seitkali_ales", "t_ferreira_kwame", "t_nasser_ilze", "t_balogun_mindaugas", "t_gonzalez_giuseppe", "t_hoffmann_guadalupe"]}
   ]
 }

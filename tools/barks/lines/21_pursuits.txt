@@ -62,7 +62,7 @@ say town.pursuit_knit.3 | Носки внуку. Третья пара, а он 
 doing = circle_paint
 say town.pursuit_paint.1 | Море каждое воскресенье другое. Вот и пишем каждое воскресенье. | The sea is different every Sunday. So we paint it every Sunday. | 海は日曜ごとに違う。だから日曜ごとに描くんだ。
 say town.pursuit_paint.2 | Не заглядывай через плечо. Хотя ладно, смотри. | Don't look over my shoulder. Oh, all right, look. | 肩ごしに覗かないで。…まあいいか、どうぞ。
-say town.pursuit_paint.3 | Свет уходит. Ещё десять минут — и всё серое. | The light is going. Ten more minutes and it's all grey. | 光が逃げていく。あと十分で全部灰色だ。
+say town.pursuit_paint.3 | Свет меняется. Ещё десять минут, и тени уже не те. | The light keeps changing. Ten more minutes and the shadows are all wrong. | 光が変わっていく。あと十分で影が別物だ。
 
 [pursuit_naturalists]
 doing = circle_naturalists
@@ -79,7 +79,7 @@ say town.pursuit_naturalists_lead.2 | Каждую субботу в одинн�
 
 [pursuit_guitar]
 doing = circle_guitar
-say town.pursuit_guitar.1 | По пятницам тут костёр и гитара. Приходи, места хватит. | Fridays there's a fire and a guitar here. Come along, there's room. | 金曜はここで焚き火とギター。おいでよ、場所はある。
+say town.pursuit_guitar.1 | По пятницам и субботам тут костёр и гитара. Приходи, места хватит. | Fridays and Saturdays there's a fire and a guitar here. Come along, there's room. | 金曜と土曜はここで焚き火とギター。おいでよ、場所はある。
 say town.pursuit_guitar.2 | Три аккорда знаем на всех. Зато громко. | Three chords between the lot of us. But loud. | みんな合わせてコード三つ。でも声は大きい。
 say town.pursuit_guitar.3 | Давай ту, про маяк. Её все помнят. | Let's have the one about the lighthouse. Everybody knows it. | 灯台のあの歌にしよう。みんな覚えてる。
 

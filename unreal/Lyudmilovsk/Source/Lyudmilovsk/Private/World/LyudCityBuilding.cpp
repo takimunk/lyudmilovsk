@@ -70,7 +70,7 @@ namespace
 		}));
 
 	/** A stable 0..1 from a string and a salt. */
-	float Hash01(const FString& S, uint32 Salt)
+	float CityBuildingHash01(const FString& S, uint32 Salt)
 	{
 		const uint32 H = HashCombine(GetTypeHash(S), Salt * 2654435761u);
 		return float((H * 747796405u + 2891336453u) >> 8) / float(1 << 24);
@@ -132,12 +132,12 @@ void ALyudCityBuilding::BeginPlay()
 	{
 		FWindowSeed& D = Seeds[S];
 		const FString Full = Plot + TEXT("/") + (WindowFlats.IsValidIndex(S) ? WindowFlats[S] : FString());
-		D.Nobody = Hash01(Full, 1);
-		D.Bed = 21.5f + Hash01(Full, 2) * 4.0f;            // 21:30 .. 01:30
-		D.Home = 15.5f + Hash01(Full, 3) * 4.0f;           // 15:30 .. 19:30
-		D.Early = Hash01(Full, 4);
-		D.Up = 5.0f + Hash01(Full, 6) * 2.5f;
-		D.bRoom = Hash01(WindowIds[S], 5) < 0.7f;          // not every room of a lit flat burns
+		D.Nobody = CityBuildingHash01(Full, 1);
+		D.Bed = 21.5f + CityBuildingHash01(Full, 2) * 4.0f;            // 21:30 .. 01:30
+		D.Home = 15.5f + CityBuildingHash01(Full, 3) * 4.0f;           // 15:30 .. 19:30
+		D.Early = CityBuildingHash01(Full, 4);
+		D.Up = 5.0f + CityBuildingHash01(Full, 6) * 2.5f;
+		D.bRoom = CityBuildingHash01(WindowIds[S], 5) < 0.7f;          // not every room of a lit flat burns
 	}
 	if (ULyudWindowLights* L = ULyudWindowLights::Get(this))
 	{
@@ -183,8 +183,8 @@ void ALyudCityBuilding::MakeLightTexture()
 		// per window, fixed: how warm its lamp is and how much curtain it has (the shader reads G and B)
 		const FString Key = PlotId.ToString() + TEXT("/") + WindowIds[S];
 		const int32 T = TexelOf(S);
-		Texels[T + 1] = uint8(FMath::Clamp(Hash01(Key, 11) * 255.f, 0.f, 255.f));
-		Texels[T + 0] = uint8(FMath::Clamp(Hash01(Key, 23) * 255.f, 0.f, 255.f));
+		Texels[T + 1] = uint8(FMath::Clamp(CityBuildingHash01(Key, 11) * 255.f, 0.f, 255.f));
+		Texels[T + 0] = uint8(FMath::Clamp(CityBuildingHash01(Key, 23) * 255.f, 0.f, 255.f));
 		Texels[T + 3] = 255;
 	}
 	LightTex = UTexture2D::CreateTransient(N, N, PF_B8G8R8A8, FName(*FString::Printf(TEXT("T_CityLights_%s"), *PlotId.ToString())));

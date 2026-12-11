@@ -63,11 +63,11 @@ static TAutoConsoleVariable<int32> CVarFestivals(TEXT("lyud.Festivals"), 1,
 
 namespace
 {
-	const TCHAR* PaintPath = TEXT("/Game/Transport/Materials/M_TR_Paint.M_TR_Paint");
-	const TCHAR* GlowPath = TEXT("/Game/Transport/Materials/M_TR_Glow.M_TR_Glow");
+	const TCHAR* FestivalPaintPath = TEXT("/Game/Transport/Materials/M_TR_Paint.M_TR_Paint");
+	const TCHAR* FestivalGlowPath = TEXT("/Game/Transport/Materials/M_TR_Glow.M_TR_Glow");
 
 	// the festive palette: flags, bulbs, the fireworks' colours
-	const FLinearColor Palette[] = {
+	const FLinearColor FestivalPalette[] = {
 		FLinearColor(0.80f, 0.06f, 0.05f),      // red
 		FLinearColor(0.95f, 0.70f, 0.05f),      // yellow
 		FLinearColor(0.05f, 0.25f, 0.75f),      // blue
@@ -82,11 +82,11 @@ namespace
 
 	FDateTime ToDateTime(const LyudFest::FDate& D) { return FDateTime(D.Y, D.M, D.D); }
 	LyudFest::FDate ToDate(const FDateTime& T) { return LyudFest::FDate{ T.GetYear(), T.GetMonth(), T.GetDay() }; }
-	FString DateKey(const LyudFest::FDate& D) { return FString::Printf(TEXT("%04d-%02d-%02d"), D.Y, D.M, D.D); }
+	FString FestivalDateKey(const LyudFest::FDate& D) { return FString::Printf(TEXT("%04d-%02d-%02d"), D.Y, D.M, D.D); }
 	/** Calendar seconds since 2000 (what the shows end by). */
 	double CalSeconds(const UWorld* World) { return (UGameCalendar::NowIn(World) - FDateTime(2000, 1, 1)).GetTotalSeconds(); }
 
-	uint32 Hash(const FString& S) { return GetTypeHash(S) | 1u; }
+	uint32 FestivalHash(const FString& S) { return GetTypeHash(S) | 1u; }
 
 	/** A show's sound by its /Game/Audio path; while it isn't made, the soundscape's stand-in for the id it names
 	 *  (Content/City/sound_alias.json, ULyudSoundscapeSubsystem::LoadOrStandIn); null when neither is there. */
@@ -370,8 +370,8 @@ void ULyudFestivalSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			TEXT("/Game/Audio/Festival/S_crowd_loop_01.S_crowd_loop_01"),
 			TEXT("/Game/Audio/Music/MU_festival_1.MU_festival_1"),
 			TEXT("/Game/Audio/Music/MU_festival_2.MU_festival_2"),
-			PaintPath,
-			GlowPath,
+			FestivalPaintPath,
+			FestivalGlowPath,
 		};
 		for (const TCHAR* const Asset : Prefetch)
 		{
@@ -439,7 +439,7 @@ void ULyudFestivalSubsystem::Fire(FName Trigger)
 	{
 		return;
 	}
-	const FString Key = Trigger.ToString() + TEXT("|") + DateKey(ToDate(UGameCalendar::NowIn(GetWorld())));
+	const FString Key = Trigger.ToString() + TEXT("|") + FestivalDateKey(ToDate(UGameCalendar::NowIn(GetWorld())));
 	FiredTriggers.AddUnique(Key);
 	LoadFired();
 	UE_LOG(LogTemp, Display, TEXT("Festivals: fired %s"), *Key);
@@ -565,7 +565,7 @@ void ULyudFestivalSubsystem::Update()
 		bDayOffSent = false;
 		bStayUpSent = false;
 	}
-	const FString DayKeyNow = DateKey(Today);
+	const FString DayKeyNow = FestivalDateKey(Today);
 	if (DayKeyNow != HeroDay)
 	{
 		HeroDay = DayKeyNow;
@@ -668,9 +668,9 @@ void ULyudFestivalSubsystem::Update()
 		Entry.Id = *FId;
 		Entry.Name = FestivalName(Entry.Id);
 		Entry.Hours = A.Rel;
-		for (const int32 Pi : A.Phases)
+		for (const int32 PiIdx : A.Phases)
 		{
-			const LyudFest::FPhase& P = F.Phases[Pi];
+			const LyudFest::FPhase& P = F.Phases[PiIdx];
 			const FString V = UTF8_TO_TCHAR(P.Venue.c_str());
 			if (!Claim(V))
 			{
@@ -756,7 +756,7 @@ void ULyudFestivalSubsystem::Update()
 					if (Show == TEXT("fireworks") || Show == TEXT("sky_lanterns") || Show == TEXT("bonfire") || Show == TEXT("firecrackers") ||
 						Show == TEXT("water_lanterns"))
 					{
-						const FString Mark = DateKey(Today) + TEXT("|") + FId + TEXT(".") + UTF8_TO_TCHAR(P.Id.c_str());
+						const FString Mark = FestivalDateKey(Today) + TEXT("|") + FId + TEXT(".") + UTF8_TO_TCHAR(P.Id.c_str());
 						if (!Announced.Contains(Mark))
 						{
 							Announced.Add(Mark);
@@ -790,12 +790,12 @@ void ULyudFestivalSubsystem::Update()
 			}
 			if (Hour >= 7.f && Hour < 22.f && A.Rel >= 0.f)
 			{
-				Announce(DateKey(Today), FId);
+				Announce(FestivalDateKey(Today), FId);
 			}
 			else if (A.Rel < 0.f && A.Phase >= 0 && F.Phases[A.Phase].Id == "eve")
 			{
 				// its eve has a program of its own (the Big Sun's: the town looks at the star the evening before)
-				Announce(DateKey(Today), FId, TEXT("eve"));
+				Announce(FestivalDateKey(Today), FId, TEXT("eve"));
 			}
 		}
 	}
@@ -877,7 +877,7 @@ void ULyudFestivalSubsystem::Update()
 			const FLyudVenue& Ve = DecorVenue[W.Key];
 			if (ALyudFestivalDecor* D = World->SpawnActor<ALyudFestivalDecor>(FVector::ZeroVector, FRotator::ZeroRotator, SP))
 			{
-				D->Build(Ve, W.Value, Hash(W.Key.ToString()));
+				D->Build(Ve, W.Value, FestivalHash(W.Key.ToString()));
 				Decor.Add(W.Key, D);
 			}
 		}
@@ -914,7 +914,7 @@ void ULyudFestivalSubsystem::Update()
 		SP.ObjectFlags |= RF_Transient;
 		if (ALyudStreetBunting* Street = World->SpawnActor<ALyudStreetBunting>(FVector::ZeroVector, FRotator::ZeroRotator, SP))
 		{
-			Street->Build(Hash(TEXT("street_bunting")));
+			Street->Build(FestivalHash(TEXT("street_bunting")));
 			StreetBunting = Street;
 		}
 	}
@@ -1135,7 +1135,7 @@ void ULyudFestivalSubsystem::StubGather(UPeopleLifeSubsystem* People, FName Key,
 			continue;
 		}
 		StubOrdered.Add(Mark);
-		uint32 H = Hash(Mark);
+		uint32 H = FestivalHash(Mark);
 		if (LyudFestParts::Rand01(H) > Chance * (P.bChild ? 0.8f : 1.f))
 		{
 			continue;
@@ -1274,7 +1274,7 @@ void ULyudFestivalSubsystem::StartMusic(FName Key, const FLyudVenue& V)
 	{
 		return;     // no festival music imported yet: the festival is quiet
 	}
-	USoundBase* Sound = MusicSounds[((Hash(Key.ToString()) >> 3) & 1) % MusicSounds.Num()];
+	USoundBase* Sound = MusicSounds[((FestivalHash(Key.ToString()) >> 3) & 1) % MusicSounds.Num()];
 	FActorSpawnParameters SP;
 	SP.ObjectFlags |= RF_Transient;
 	AActor* Holder = GetWorld()->SpawnActor<AActor>(AActor::StaticClass(), V.Center + FVector(0.f, 0.f, 300.f), FRotator::ZeroRotator, SP);
@@ -1968,7 +1968,7 @@ TArray<FString> ULyudFestivalSubsystem::Upcoming(int32 Days) const
 		const LyudFest::FFestival& F = Calendar->Festivals[U.second];
 		if (F.Rule != "weekly")
 		{
-			Out.Add(DateKey(U.first) + TEXT(" ") + UTF8_TO_TCHAR(F.Id.c_str()));
+			Out.Add(FestivalDateKey(U.first) + TEXT(" ") + UTF8_TO_TCHAR(F.Id.c_str()));
 		}
 	}
 	return Out;
@@ -2104,7 +2104,7 @@ UMaterialInterface* ALyudFestivalDecor::Mat(FName Name)
 	auto Index = [&S]() { return FCString::Atoi(*S.Right(1)); };
 	if (S.StartsWith(TEXT("glow")))
 	{
-		UMaterialInterface* G = LoadObject<UMaterialInterface>(nullptr, GlowPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UMaterialInterface* G = LoadObject<UMaterialInterface>(nullptr, FestivalGlowPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 		M = UMaterialInstanceDynamic::Create(G ? G : Basic, this);
 		FLinearColor C(1.f, 0.72f, 0.38f);
 		float Base = 6.f, Min = 0.f;
@@ -2155,13 +2155,13 @@ UMaterialInterface* ALyudFestivalDecor::Mat(FName Name)
 	}
 	else
 	{
-		UMaterialInterface* P = LoadObject<UMaterialInterface>(nullptr, PaintPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UMaterialInterface* P = LoadObject<UMaterialInterface>(nullptr, FestivalPaintPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 		M = UMaterialInstanceDynamic::Create(P ? P : Basic, this);
 		FLinearColor C(0.25f, 0.25f, 0.26f);
 		float Rough = 0.6f, Metal = 0.f;
 		if (S.StartsWith(TEXT("flag_")))
 		{
-			C = Palette[Index() % UE_ARRAY_COUNT(Palette)];
+			C = FestivalPalette[Index() % UE_ARRAY_COUNT(FestivalPalette)];
 			Rough = 0.85f;
 		}
 		else if (S == TEXT("pole"))
@@ -2227,7 +2227,7 @@ UMaterialInterface* ALyudFestivalDecor::Mat(FName Name)
 		}
 		else if (S.StartsWith(TEXT("balloon_")))
 		{
-			C = Palette[Index() % UE_ARRAY_COUNT(Palette)];
+			C = FestivalPalette[Index() % UE_ARRAY_COUNT(FestivalPalette)];
 			Rough = 0.25f;
 		}
 		else if (S == TEXT("pumpkin"))
@@ -2343,7 +2343,7 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 				const float T0 = (I - 0.36f) / NF, T1 = (I + 0.36f) / NF;
 				const FVector P0 = LyudFestParts::Hang(A, B, Sag, T0), P1 = LyudFestParts::Hang(A, B, Sag, T1);
 				const FVector Tip = (P0 + P1) * 0.5f - FVector(0.f, 0.f, 34.f) + FVector(LyudFestParts::Rand01(Rng) - 0.5f, LyudFestParts::Rand01(Rng) - 0.5f, 0.f) * 6.f;
-				Cloth.Pennant(P0, P1, Tip, Palette[(I + Si) % UE_ARRAY_COUNT(Palette)], LyudFestParts::Rand01(Rng));
+				Cloth.Pennant(P0, P1, Tip, FestivalPalette[(I + Si) % UE_ARRAY_COUNT(FestivalPalette)], LyudFestParts::Rand01(Rng));
 			}
 		}
 	}
@@ -2409,7 +2409,7 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 			K.Rod(TEXT("pole"), Base - FVector(0.f, 0.f, 40.f), Base + FVector(0.f, 0.f, H), 5.f, 8, true, false);
 			K.CollideBox(FTransform(Base + FVector(0.f, 0.f, H * 0.5f)), FVector(6.f, 6.f, H * 0.5f));
 			// the flag flies downwind from its hoist and droops in a calm (the material turns it)
-			Cloth.Flag(Base + FVector(0.f, 0.f, H - 15.f), 170.f, 110.f, Palette[I % UE_ARRAY_COUNT(Palette)], LyudFestParts::Rand01(Rng));
+			Cloth.Flag(Base + FVector(0.f, 0.f, H - 15.f), 170.f, 110.f, FestivalPalette[I % UE_ARRAY_COUNT(FestivalPalette)], LyudFestParts::Rand01(Rng));
 		}
 	}
 	if (Kinds.Contains(TEXT("sun_discs")))
@@ -2700,15 +2700,15 @@ void ALyudFestivalDecor::Build(const FLyudVenue& V, const TArray<FString>& Kinds
 	if (Kinds.Contains(TEXT("balloons")))
 	{
 		// a bunch of balloons tied to every pole's top (Children's Day)
-		for (int32 Pi = 0; Pi < Tops.Num(); Pi++)
+		for (int32 PiIdx = 0; PiIdx < Tops.Num(); PiIdx++)
 		{
-			const FVector T = Tops[Pi] + FVector(0.f, 0.f, 16.f);
+			const FVector T = Tops[PiIdx] + FVector(0.f, 0.f, 16.f);
 			for (int32 I = 0; I < 6; I++)
 			{
-				const float A = Pi + I * 2.39996f;
+				const float A = PiIdx + I * 2.39996f;
 				const FVector At = T + FVector(FMath::Cos(A) * 34.f, FMath::Sin(A) * 34.f, 70.f + I * 24.f + LyudFestParts::Rand01(Rng) * 8.f);
 				K.Rod(TEXT("rope"), T, At - FVector(0.f, 0.f, 19.f), 0.3f, 3, false, false);
-				Ball(K, *FString::Printf(TEXT("balloon_%d"), (I + Pi) % 5), At, 15.f, 38.f, 10);
+				Ball(K, *FString::Printf(TEXT("balloon_%d"), (I + PiIdx) % 5), At, 15.f, 38.f, 10);
 			}
 		}
 	}
@@ -2936,7 +2936,7 @@ void ALyudFireworks::Setup(const FVector& InLaunch, const FVector& SeaDir, doubl
 	Launch = InLaunch;
 	Sea = SeaDir;
 	EndsAt = InEndsAt;
-	Rng = Hash(InLaunch.ToString()) ^ (uint32)InEndsAt;
+	Rng = FestivalHash(InLaunch.ToString()) ^ (uint32)InEndsAt;
 	// the sounds once (they may not be imported yet: then the shells are silent)
 	LaunchSound = LyudFestLoadSound(this, TEXT("/Game/Audio/Festival/S_firework_launch_01.S_firework_launch_01"));
 	LaunchAtt = MakeAttenuation(this, 3000.f, 60000.f);
@@ -2963,7 +2963,7 @@ void ALyudFireworks::Setup(const FVector& InLaunch, const FVector& SeaDir, doubl
 	TArray<FName> Slots;
 	BurstMesh = B.Build(this, TEXT("FireworkBurst"), Slots);
 	TrailMesh = T.Build(this, TEXT("FireworkTrail"), Slots);
-	UMaterialInterface* G = LoadObject<UMaterialInterface>(nullptr, GlowPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UMaterialInterface* G = LoadObject<UMaterialInterface>(nullptr, FestivalGlowPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	UMaterialInstanceDynamic* TrailMat = UMaterialInstanceDynamic::Create(G, this);
 	TrailMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.f, 0.7f, 0.35f));
 	TrailMat->SetScalarParameterValue(TEXT("Intensity"), 25.f);
@@ -3176,7 +3176,7 @@ void ALyudSkyLanterns::Setup(const FVector& InBeach, const FVector& SeaDir, doub
 	Sea = SeaDir;
 	EndsAt = InEndsAt;
 	bWater = bOnWater;
-	Rng = Hash(InBeach.ToString()) ^ 0x5bd1e995u;
+	Rng = FestivalHash(InBeach.ToString()) ^ 0x5bd1e995u;
 	FLyudMeshKit K;
 	if (bWater)
 	{
@@ -3194,14 +3194,14 @@ void ALyudSkyLanterns::Setup(const FVector& InBeach, const FVector& SeaDir, doub
 	}
 	TArray<FName> Slots;
 	Mesh = K.Build(this, bWater ? TEXT("WaterLantern") : TEXT("SkyLantern"), Slots);
-	UMaterialInterface* G = LoadObject<UMaterialInterface>(nullptr, GlowPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UMaterialInterface* G = LoadObject<UMaterialInterface>(nullptr, FestivalGlowPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	Glow = UMaterialInstanceDynamic::Create(G, this);
 	Glow->SetVectorParameterValue(TEXT("Color"), bWater ? FLinearColor(1.f, 0.62f, 0.22f) : FLinearColor(1.f, 0.48f, 0.14f));
 	Glow->SetScalarParameterValue(TEXT("Intensity"), bWater ? 6.f : 9.f);
 	UMaterialInstanceDynamic* Wood = nullptr;
 	if (bWater)
 	{
-		UMaterialInterface* Paint = LoadObject<UMaterialInterface>(nullptr, PaintPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UMaterialInterface* Paint = LoadObject<UMaterialInterface>(nullptr, FestivalPaintPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 		Wood = UMaterialInstanceDynamic::Create(Paint, this);
 		Wood->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.3f, 0.19f, 0.1f));
 		Wood->SetScalarParameterValue(TEXT("Roughness"), 0.8f);
@@ -3368,8 +3368,8 @@ void ALyudBonfire::Setup(const FVector& At, bool bEffigy, double InEndsAt)
 	StartsAt = CalSeconds(GetWorld());
 	EndsAt = InEndsAt;
 	SetActorLocation(At);
-	UMaterialInterface* Paint = LoadObject<UMaterialInterface>(nullptr, PaintPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
-	UMaterialInterface* G = LoadObject<UMaterialInterface>(nullptr, GlowPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UMaterialInterface* Paint = LoadObject<UMaterialInterface>(nullptr, FestivalPaintPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UMaterialInterface* G = LoadObject<UMaterialInterface>(nullptr, FestivalGlowPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	auto PaintMat = [&](const FLinearColor& C)
 	{
 		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Paint, this);
@@ -3492,7 +3492,7 @@ void ALyudMeteors::Setup(double InEndsAt)
 	K.Rod(TEXT("glow"), FVector::ZeroVector, FVector(100.f, 0.f, 0.f), 1.f, 4, false, false);
 	TArray<FName> Slots;
 	UStaticMesh* Mesh = K.Build(this, TEXT("Meteor"), Slots);
-	UMaterialInterface* G = LoadObject<UMaterialInterface>(nullptr, GlowPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UMaterialInterface* G = LoadObject<UMaterialInterface>(nullptr, FestivalGlowPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	Glow = UMaterialInstanceDynamic::Create(G, this);
 	Glow->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.85f, 0.92f, 1.f));
 	Streak = NewObject<UStaticMeshComponent>(this);
@@ -3586,7 +3586,7 @@ void ALyudFirecrackers::Setup(const FVector& At, const FVector& Facing, double I
 	Base = At;
 	Side = FVector::CrossProduct(FVector::UpVector, Facing.GetSafeNormal2D());
 	EndsAt = InEndsAt;
-	Rng = Hash(At.ToString()) ^ 0x2545F491u;
+	Rng = FestivalHash(At.ToString()) ^ 0x2545F491u;
 	// two poles with long strings of red crackers hanging off a crossbar (static, solid), and a pool of sparks (moving)
 	FLyudMeshKit K, S;
 	for (const float Y : { -180.f, 180.f })
@@ -3615,8 +3615,8 @@ void ALyudFirecrackers::Setup(const FVector& At, const FVector& Facing, double I
 	UStaticMesh* PoleMesh = K.Build(this, TEXT("Firecrackers"), Slots);
 	UStaticMeshComponent* PC = NewObject<UStaticMeshComponent>(this);
 	PC->SetStaticMesh(PoleMesh);
-	UMaterialInterface* Paint = LoadObject<UMaterialInterface>(nullptr, PaintPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
-	UMaterialInterface* G = LoadObject<UMaterialInterface>(nullptr, GlowPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UMaterialInterface* Paint = LoadObject<UMaterialInterface>(nullptr, FestivalPaintPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UMaterialInterface* G = LoadObject<UMaterialInterface>(nullptr, FestivalGlowPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	for (int32 I = 0; I < Slots.Num(); I++)
 	{
 		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Paint, this);
@@ -3746,7 +3746,7 @@ void ALyudColorPowder::Setup(const FVector& At, float InRadius, double InEndsAt)
 	Center = At;
 	Radius = InRadius;
 	EndsAt = InEndsAt;
-	Rng = Hash(At.ToString()) ^ 0x68E31DA4u;
+	Rng = FestivalHash(At.ToString()) ^ 0x68E31DA4u;
 	// a lumpy cloud: three overlapping balls
 	FLyudMeshKit K;
 	Ball(K, TEXT("powder"), FVector(0.f, 0.f, 50.f), 50.f, 80.f, 10);
@@ -3754,7 +3754,7 @@ void ALyudColorPowder::Setup(const FVector& At, float InRadius, double InEndsAt)
 	Ball(K, TEXT("powder"), FVector(-22.f, -20.f, 62.f), 34.f, 50.f, 8);
 	TArray<FName> Slots;
 	Mesh = K.Build(this, TEXT("ColorPowder"), Slots);
-	UMaterialInterface* Paint = LoadObject<UMaterialInterface>(nullptr, PaintPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UMaterialInterface* Paint = LoadObject<UMaterialInterface>(nullptr, FestivalPaintPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	for (int32 I = 0; I < 28; I++)
 	{
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);

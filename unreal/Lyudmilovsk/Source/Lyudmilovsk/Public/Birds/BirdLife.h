@@ -241,6 +241,9 @@ public:
 	/** The morsel the last gull_snatch beat took (-1 none yet). */
 	UFUNCTION(BlueprintPure, Category = "Birds")
 	int32 LastSnatched() const { return LastSnatchedMorsel; }
+	/** Counts the snatches: LastSnatched keeps its value until the next one, so whoever reuses morsel ids (the people's ice
+	 *  creams: one id a person) tells a new snatch of the same id from the old one by this. */
+	int32 SnatchSerial() const { return SnatchCount; }
 	/** Developer mode: the nearest bird that can starts a habit of its species now (the hour, season, weather and the day's
 	 *  budget don't count); Habit none = any. False when no bird within 80 m can. Console: lyud.Birds.Habit [name]. */
 	bool DevHabit(FName Habit = NAME_None);
@@ -363,6 +366,7 @@ private:
 	TMap<int32, float> HabitWatch;
 	float HabitWatchTimer = 0.f;
 	int32 LastSnatchedMorsel = -1;
+	int32 SnatchCount = 0;
 	/** The sim's events are swapped into these each frame, not copied into new vectors (DispatchEvents). */
 	TPimplPtr<FBirdDispatchBuffers> Dispatched;
 	bool bDispatching = false;

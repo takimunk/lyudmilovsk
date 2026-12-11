@@ -102,7 +102,7 @@ CIRCLE_DEFS = [
 MANNER_MARK = ', "from": "town_pursuits"}'
 # flowers go first among the things carried (a forced row: the first that fits wins); the circles' own before the reactions
 MANNERS_FIRST = [
-    '{"id": "carry_bag", "poses": ["walk", "stand", "look"], "has": "flowers", "ages": [14, 200], "force": 1, "prop": "flowers"' + MANNER_MARK,
+    '{"id": "carry_bag", "poses": ["walk", "stand", "look"], "has": "flowers", "going": ["visit_home"], "ages": [14, 200], "force": 1, "prop": "flowers"' + MANNER_MARK,
 ]
 MANNERS_LAST = [
     '{"id": "fish", "poses": ["look"], "doing": ["circle_anglers"], "force": 1, "prop": "rod"' + MANNER_MARK,
@@ -157,6 +157,9 @@ def busy(p, days, hour, hours_len):
         if "stay_day" in d or not set(d.get("days", range(7))) & set(days):
             continue
         a, b = d["hours"]
+        if "sun" in d:
+            # hours counted from the sunrise or the sunset: wherever that falls in the year (the Baltic's 54 N)
+            a, b = (a + 3.5, b + 8.75) if d["sun"] == "rise" else (a + 15.5, b + 21.5)
         if b < a:
             b += 24
         if a < hi and b > lo:
@@ -219,6 +222,10 @@ def build_manners(text):
     # (before the ship's rows, which tools/ship/cruise_people.py keeps just before the reactions at the end)
     last = next(n for n, l in enumerate(lines) if '"from": "cruise_people"' in l or l.lstrip().startswith('{"id": "wave", "react": 1'))
     lines[last:last] = ["    " + r + "," for r in MANNERS_LAST]
+    # the habit feeder on a bench throws crumbs only with bread in the pocket
+    for n, l in enumerate(lines):
+        if '"id": "feed_birds"' in l and '"habit": "feeder", ' in l and '"has"' not in l:
+            lines[n] = l.replace('"habit": "feeder", ', '"habit": "feeder", "has": "bread", ')
     return "\n".join(lines)
 
 

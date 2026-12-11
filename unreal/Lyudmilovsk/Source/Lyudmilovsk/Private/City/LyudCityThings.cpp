@@ -676,10 +676,15 @@ void ULyudCityThings::SetPrompted(int32 Thing)
 {
 	// the act offered: the thing's own, or the words of its closed act while its plot is shut (only the clock is asked)
 	const int32 Act = Model && Thing >= 0 ? Model->ActIndexNow(Thing, LyudCityThingsImpl::When(GetWorld(), false), bOpenAllHours) : -1;
-	if (Thing == Prompted && Act == PromptedAct)
+	// a language switched in the menu while a thing is in view: its line is written again in the new one (it stayed in the
+	// old one until he looked at something else)
+	static FString PromptedLang;
+	const bool bLangChanged = PromptedLang != LyudText::Language();
+	if (Thing == Prompted && Act == PromptedAct && !bLangChanged)
 	{
 		return;
 	}
+	PromptedLang = LyudText::Language();
 	Prompted = Thing;
 	PromptedAct = Act;
 	FText Line;

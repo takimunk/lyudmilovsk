@@ -3,6 +3,7 @@
 
 #include "Audio/LyudSoundscape.h"
 #include "BeachModel.h"
+#include "City/LyudBeachHire.h"
 #include "City/LyudCityThings.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
@@ -296,6 +297,15 @@ void ULyudBeachBook::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		Saves->RegisterSaveObject(TEXT("Beach"), this);
 		Saves->OnNewGame.AddWeakLambda(this, [this]() { Reset(); });
+		// a save made before the beach kept a book has no record: the book of the game left must not carry into the one
+		// loaded (this subsystem lives through the load)
+		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			if (Save && !Save->Records.Contains(TEXT("Beach")))
+			{
+				Reset();
+			}
+		});
 	}
 }
 
@@ -643,6 +653,11 @@ void ULyudBeach::Tick(float DeltaTime)
 	{
 		Hud->Line = FText::GetEmpty();
 		Hud->Count = FText::GetEmpty();
+		if (RaceState == static_cast<uint8>(LyudBeach::ERace::Idle))
+		{
+			// a finished swim's time goes with its line (it stayed on the screen for good)
+			Hud->Clock = FText::GetEmpty();
+		}
 	}
 	SlowClock -= DeltaTime;
 	if (SlowClock <= 0.f)
@@ -1089,7 +1104,7 @@ void ULyudBeach::UpdateRace(AHeroCharacter& Hero, ALyudSea& Sea, float Dt)
 	In.bSwimming = Swim && Swim->IsSwimming();
 	In.bAshore = !In.bSwimming && Move && Move->IsMovingOnGround();
 	In.ToBuoyM = FVector::Dist2D(Hero.GetActorLocation(), Posts[RacePost].Buoy) / 100.0;
-	const ERaceEvent Event = RaceStep(Race, In, Dt);
+	const LyudBeach::ERaceEvent Event = RaceStep(Race, In, Dt);
 	RaceState = static_cast<uint8>(Race.State);
 	RaceSeconds = static_cast<float>(Race.Seconds);
 	RaceReadyFor = static_cast<float>(Race.ReadyFor);
@@ -1102,14 +1117,14 @@ void ULyudBeach::UpdateRace(AHeroCharacter& Hero, ALyudSea& Sea, float Dt)
 	UpdateRivals(Sea);
 	switch (Event)
 	{
-	case ERaceEvent::Started:
+	case LyudBeach::ERaceEvent::Started:
 		Say(LyudText::Get(TEXT("beach.race.go")), 4.f);
 		break;
-	case ERaceEvent::Turned:
+	case LyudBeach::ERaceEvent::Turned:
 		Play(TEXT("fish_splash"), Posts[RacePost].Buoy);
 		Say(LyudText::Get(TEXT("beach.race.turn")), 4.f);
 		break;
-	case ERaceEvent::GaveUp:
+	case LyudBeach::ERaceEvent::GaveUp:
 		Say(LyudText::Get(TEXT("beach.race.gave_up")));
 		HideRivals();
 		if (Hud.IsValid())
@@ -1118,7 +1133,7 @@ void ULyudBeach::UpdateRace(AHeroCharacter& Hero, ALyudSea& Sea, float Dt)
 		}
 		RaceState = static_cast<uint8>(ERace::Idle);
 		break;
-	case ERaceEvent::Finished:
+	case LyudBeach::ERaceEvent::Finished:
 	{
 		Play(TEXT("whistle_short"), Posts[RacePost].At);
 		ULyudBeachBook* Book = ULyudBeachBook::Get(this);
@@ -1608,7 +1623,9 @@ void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerControl
 		return;
 	}
 	// (E shared with the people about: not while one is being talked to)
-	if (bCanAct && !bScreenUp && ANpcTalkDirector::UsePressed(&PC))
+	// (nor the press that sets the hired deck chair up, moves it or sits him in it)
+	const ULyudBeachHire* Hire = ULyudBeachHire::Get(this);
+	if (bCanAct && !bScreenUp && !(Hire && Hire->HoldsUseKey()) && ANpcTalkDirector::UsePressed(&PC))
 	{
 		if (NearFind >= 0)
 		{

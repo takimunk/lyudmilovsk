@@ -50,7 +50,7 @@ namespace
 	}
 
 	/** Scene 01's outside sun lights channel 1 only; channel 0 keeps the default lights too (as AProceduralPlant). */
-	void OutdoorLighting(UPrimitiveComponent* C)
+	void ProceduralVineOutdoorLighting(UPrimitiveComponent* C)
 	{
 		C->LightingChannels.bChannel0 = true;
 		C->LightingChannels.bChannel1 = true;
@@ -275,7 +275,7 @@ namespace
 			ForEachVine(ConsoleWorld(), [&](AProceduralVine* V) { V->DevAge = Age; V->DevDay = Day; });
 		}));
 
-	FAutoConsoleCommand CmdReport(TEXT("Vine.Report"), TEXT("Logs every vine's state."),
+	FAutoConsoleCommand ProceduralVineCmdReport(TEXT("Vine.Report"), TEXT("Logs every vine's state."),
 		FConsoleCommandDelegate::CreateLambda([]()
 		{
 			ForEachVine(ConsoleWorld(), [](AProceduralVine* V) { UE_LOG(LogVine, Warning, TEXT("Vine %s: %s"), *V->GetName(), *V->DescribeState()); });
@@ -299,7 +299,7 @@ AProceduralVine::AProceduralVine()
 	// the parts stay where they were built (world space): the actor is only the root's place
 	Wood = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Wood"));
 	Wood->SetupAttachment(RootComponent);
-	OutdoorLighting(Wood);
+	ProceduralVineOutdoorLighting(Wood);
 	for (int32 K = 0; K < FPlantSeason::NumBuckets; K++)
 	{
 		UHierarchicalInstancedStaticMeshComponent* L = CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(*FString::Printf(TEXT("Leaves%d"), K));
@@ -307,7 +307,7 @@ AProceduralVine::AProceduralVine()
 		L->bDisableCollision = true;
 		L->NumCustomDataFloats = 1;
 		L->SetWorldPositionOffsetDisableDistance(2500); // the leaves flutter near the camera only
-		OutdoorLighting(L);
+		ProceduralVineOutdoorLighting(L);
 		// they flutter (WPO): no Lumen cards or distance fields for them (perf checklist)
 		L->bAffectDistanceFieldLighting = false;
 		L->bAffectDynamicIndirectLighting = false;
@@ -318,7 +318,7 @@ AProceduralVine::AProceduralVine()
 	Berries->SetStaticMesh(Sphere.Object);
 	Berries->bDisableCollision = true;
 	Berries->SetCastShadow(false);
-	OutdoorLighting(Berries);
+	ProceduralVineOutdoorLighting(Berries);
 	Berries->bAffectDistanceFieldLighting = false;
 	Berries->bAffectDynamicIndirectLighting = false;
 }
@@ -942,7 +942,9 @@ void AProceduralVine::Apply(float G, float Day, bool bWood)
 		Wood->SetVisibility(!Tubes.IsEmpty());
 		WoodG = G;
 	}
-	WoodMaterial->SetScalarParameterValue(TEXT("Snow"), ULyudWinterSubsystem::SnowOnBranches(GetWorld(), Season.Snow));
+	// where the winter runs the bark takes the branches' snow from MPC_LyudWinter as it is now (it shows the larger of the two:
+	// a value set here stayed till the next re-shape, white wood under needles the wind had already shaken bare)
+	WoodMaterial->SetScalarParameterValue(TEXT("Snow"), ULyudWinterSubsystem::SnowOnBranches(GetWorld(), -1.f) < 0.f ? Season.Snow : 0.f);
 	WoodMaterial->SetVectorParameterValue(TEXT("Tint"), FLinearColor::White);
 
 	// leaves on every other step or so, facing out of the wall, their tips hanging down it

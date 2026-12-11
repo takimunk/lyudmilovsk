@@ -196,7 +196,7 @@ void FStarlingFlock::StepViewer(float Dt)
 		const uint8 St = State[I];
 		if (St != Grounded && St != Visiting && St != Perched) continue;
 		const float DXV = Px[I] - ViewerPos.X, DZV = Pz[I] - ViewerPos.Z;
-		const float D = Hyp3(DXV, (Py[I] - ViewerPos.Y) * 0.5f, DZV);
+		const float D = StarlingFlockMath::Hyp3(DXV, (Py[I] - ViewerPos.Y) * 0.5f, DZV);
 		if (D > 30.f) continue;
 		if (St == Visiting)
 		{
@@ -384,7 +384,7 @@ void FStarlingFlock::SeekStep(int32 I, const FVector3f& T, float DL, float Dt, f
 	float Ax = Sfx[I] * Social + (UX * Want - Vx[I]) * K2;
 	float Ay = Sfy[I] * Social + (UY * Want - Vy[I]) * K2;
 	float Az = Sfz[I] * Social + (UZ * Want - Vz[I]) * K2;
-	const float AL = Hyp3(Ax, Ay, Az);
+	const float AL = StarlingFlockMath::Hyp3(Ax, Ay, Az);
 	if (AL > 25.f) { Ax *= 25.f / AL; Ay *= 25.f / AL; Az *= 25.f / AL; }
 	Vx[I] += Ax * Dt; Vy[I] += Ay * Dt; Vz[I] += Az * Dt;
 	Px[I] += Vx[I] * Dt; Py[I] += Vy[I] * Dt; Pz[I] += Vz[I] * Dt;
@@ -400,7 +400,7 @@ void FStarlingFlock::FloorClamp(int32 I, float Min)
 		if (Vy[I] < 0.f)
 		{
 			// keep the speed, but level
-			const float S = Hyp3(Vx[I], Vy[I], Vz[I]), H = Hyp2(Vx[I], Vz[I]) + 1e-3f;
+			const float S = StarlingFlockMath::Hyp3(Vx[I], Vy[I], Vz[I]), H = Hyp2(Vx[I], Vz[I]) + 1e-3f;
 			Vy[I] = 0.f; Vx[I] *= S / H; Vz[I] *= S / H;
 		}
 	}

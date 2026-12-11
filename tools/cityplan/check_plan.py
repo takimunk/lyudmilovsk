@@ -773,10 +773,16 @@ hh = defaultdict(set)
 for p in FOLK:
     hh[p["household"]].add(p["home"])
 probs += ["household %s in %d homes" % (k, len(v)) for k, v in hh.items() if len(v) != 1]
+# places outside the town plan that bring their own spots for the people's life (the yacht school's boathouse:
+# PeopleData/sailing_spots.json, written by tools/sailing/sailing_people.py)
+extra_places = set()
+_sail = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "unreal", "Lyudmilovsk", "Content", "PeopleData", "sailing_spots.json")
+if os.path.exists(_sail):
+    extra_places = {sp["id"] for sp in json.load(open(_sail, encoding="utf-8")).get("spots", [])}
 for p in FOLK:
     for d in p["duties"]:
         pl = d.get("place")
-        if pl and pl not in places and not any(q["kind"] == pl for q in TP["places"]):
+        if pl and pl not in places and pl not in extra_places and not any(q["kind"] == pl for q in TP["places"]):
             probs.append("%s works at %s" % (p["key"], pl))
 check("people: every resident's home is a flat with a bed for them, households share one home, workplaces exist", probs)
 

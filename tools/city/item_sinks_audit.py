@@ -152,7 +152,7 @@ def main():
         if s in items:
             src[s].add("restaurant")
     garden = load("Garden", "garden.json")
-    for it in garden["items"]:
+    for it in garden.get("items", []):      # (older data: the shop's own list; now the shop sells through interiors.json)
         src[it["id"]].add("garden shop")
     for c in garden["crops"]:
         src[c["yield"]].add("garden bed")

@@ -16,7 +16,7 @@
 
 namespace
 {
-	const TCHAR* AllClips[] = { TEXT("Idle"), TEXT("Look"), TEXT("Alert"), TEXT("Hop"), TEXT("Walk"), TEXT("Peck"), TEXT("Eat"), TEXT("Preen"),
+	const TCHAR* BirdActorAllClips[] = { TEXT("Idle"), TEXT("Look"), TEXT("Alert"), TEXT("Hop"), TEXT("Walk"), TEXT("Peck"), TEXT("Eat"), TEXT("Preen"),
 		TEXT("Call"), TEXT("Takeoff"), TEXT("Flap"), TEXT("Glide"), TEXT("Bound"), TEXT("Land"), TEXT("Sleep") };
 }
 
@@ -85,7 +85,7 @@ bool ABirdActor::SetSpecies(FName Id)
 	Body->SetSkinnedAssetAndUpdate(Mesh);
 	Body->SetAnimInstanceClass(UBirdAnimInstance::StaticClass());
 	Clips.Reset();
-	for (const TCHAR* C : AllClips)
+	for (const TCHAR* C : BirdActorAllClips)
 	{
 		if (UAnimSequence* Seq = UBirdSpeciesLibrary::LoadClip(Id, C))
 		{

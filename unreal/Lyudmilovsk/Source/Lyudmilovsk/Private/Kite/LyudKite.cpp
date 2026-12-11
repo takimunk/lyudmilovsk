@@ -83,8 +83,8 @@ namespace
 		return Fallback;
 	}
 
-	LyudKite::FVec ToM(const FVector& Cm) { return LyudKite::FVec(Cm.X * 0.01, Cm.Y * 0.01, Cm.Z * 0.01); }
-	FVector ToCm(const LyudKite::FVec& M) { return FVector(M.X * 100.0, M.Y * 100.0, M.Z * 100.0); }
+	LyudKite::FVec KiteToM(const FVector& Cm) { return LyudKite::FVec(Cm.X * 0.01, Cm.Y * 0.01, Cm.Z * 0.01); }
+	FVector KiteToCm(const LyudKite::FVec& M) { return FVector(M.X * 100.0, M.Y * 100.0, M.Z * 100.0); }
 	FVector ToDir(const LyudKite::FVec& V) { return FVector(V.X, V.Y, V.Z); }
 
 	/** The colourways: the sail's two halves (the box kite's two cells), the tail's bows. Our own, bright against the sky. */
@@ -106,7 +106,7 @@ namespace
 	const FLinearColor DrumTint(0.80f, 0.78f, 0.70f);
 
 	/** Both sides of a thin sheet (a sail, a tail bow). */
-	void Sheet(FLyudMeshKit& K, FName Mat, const FVector& A, const FVector& B, const FVector& C)
+	void KiteSheet(FLyudMeshKit& K, FName Mat, const FVector& A, const FVector& B, const FVector& C)
 	{
 		K.Tri(Mat, A, B, C);
 		K.Tri(Mat, A, C, B);
@@ -118,7 +118,7 @@ namespace
 		TArray<FName> Slots;
 	};
 
-	FBuilt Keep(const FLyudMeshKit& K, const TCHAR* Name)
+	FBuilt KiteKeep(const FLyudMeshKit& K, const TCHAR* Name)
 	{
 		FBuilt B;
 		B.Mesh = K.Build(GetTransientPackage(), FName(Name), B.Slots);
@@ -140,13 +140,13 @@ namespace
 		{
 			FLyudMeshKit K;
 			const FVector Nose(55.f, 0.f, 0.f), Tail(-40.f, 0.f, 0.f), L(22.f, -36.f, 6.f), R(22.f, 36.f, 6.f), Mid(22.f, 0.f, 0.f);
-			Sheet(K, TEXT("SailA"), Nose, L, Mid);
-			Sheet(K, TEXT("SailA"), Nose, Mid, R);
-			Sheet(K, TEXT("SailB"), Tail, Mid, L);
-			Sheet(K, TEXT("SailB"), Tail, R, Mid);
+			KiteSheet(K, TEXT("SailA"), Nose, L, Mid);
+			KiteSheet(K, TEXT("SailA"), Nose, Mid, R);
+			KiteSheet(K, TEXT("SailB"), Tail, Mid, L);
+			KiteSheet(K, TEXT("SailB"), Tail, R, Mid);
 			K.Rod(TEXT("Spar"), Tail + FVector(0, 0, -0.6f), Nose + FVector(0, 0, -0.6f), 0.45f, 5, true, false);
 			K.Rod(TEXT("Spar"), L + FVector(0, 0, -0.6f), R + FVector(0, 0, -0.6f), 0.4f, 5, true, false);
-			B = Keep(K, TEXT("SM_KiteDiamond"));
+			B = KiteKeep(K, TEXT("SM_KiteDiamond"));
 		}
 		return B;
 	}
@@ -171,8 +171,8 @@ namespace
 				for (int32 I = 0; I < 4; ++I)
 				{
 					const int32 J = (I + 1) % 4;
-					Sheet(K, Mat, Corner(I, X0), Corner(J, X0), Corner(J, X1));
-					Sheet(K, Mat, Corner(I, X0), Corner(J, X1), Corner(I, X1));
+					KiteSheet(K, Mat, Corner(I, X0), Corner(J, X0), Corner(J, X1));
+					KiteSheet(K, Mat, Corner(I, X0), Corner(J, X1), Corner(I, X1));
 				}
 			}
 			for (int32 I = 0; I < 4; ++I)
@@ -184,7 +184,7 @@ namespace
 				K.Rod(TEXT("Spar"), Corner(0, X), Corner(2, X), 0.35f, 4, true, false);
 				K.Rod(TEXT("Spar"), Corner(1, X), Corner(3, X), 0.35f, 4, true, false);
 			}
-			B = Keep(K, TEXT("SM_KiteBox"));
+			B = KiteKeep(K, TEXT("SM_KiteBox"));
 		}
 		return B;
 	}
@@ -192,8 +192,8 @@ namespace
 	/** A sheet with four corners (A B C D round its edge). */
 	void Sheet4(FLyudMeshKit& K, FName Mat, const FVector& A, const FVector& B, const FVector& C, const FVector& D)
 	{
-		Sheet(K, Mat, A, B, C);
-		Sheet(K, Mat, A, C, D);
+		KiteSheet(K, Mat, A, B, C);
+		KiteSheet(K, Mat, A, C, D);
 	}
 
 	/**
@@ -208,14 +208,14 @@ namespace
 			FLyudMeshKit K;
 			const float W = 24.f;
 			const FVector Nose(48.f, 0.f, W), Tail(-32.f, 0.f, W), L(-32.f, -78.f, W + 7.f), R(-32.f, 78.f, W + 7.f);
-			Sheet(K, TEXT("SailA"), Nose, L, Tail);
-			Sheet(K, TEXT("SailB"), Nose, Tail, R);
-			Sheet(K, TEXT("Tail"), FVector(30.f, 0.f, W - 0.5f), FVector(-22.f, 0.f, W - 0.5f), FVector::ZeroVector);     // the keel
+			KiteSheet(K, TEXT("SailA"), Nose, L, Tail);
+			KiteSheet(K, TEXT("SailB"), Nose, Tail, R);
+			KiteSheet(K, TEXT("Tail"), FVector(30.f, 0.f, W - 0.5f), FVector(-22.f, 0.f, W - 0.5f), FVector::ZeroVector);     // the keel
 			K.Rod(TEXT("Spar"), Tail + FVector(0, 0, -0.6f), Nose + FVector(0, 0, -0.6f), 0.45f, 5, true, false);
 			K.Rod(TEXT("Spar"), Nose, L, 0.4f, 5, true, false);
 			K.Rod(TEXT("Spar"), Nose, R, 0.4f, 5, true, false);
 			K.Rod(TEXT("Spar"), (Nose + L) * 0.5f + FVector(0, 0, -0.8f), (Nose + R) * 0.5f + FVector(0, 0, -0.8f), 0.35f, 4, true, false);
-			B = Keep(K, TEXT("SM_KiteDelta"));
+			B = KiteKeep(K, TEXT("SM_KiteDelta"));
 		}
 		return B;
 	}
@@ -234,14 +234,14 @@ namespace
 			for (const float S : { -1.f, 1.f })
 			{
 				const FVector Tip(-38.f, 92.f * S, 5.f), Mid(2.f, 46.f * S, 2.5f), Back(-28.f, 46.f * S, 2.5f);
-				Sheet(K, TEXT("SailA"), Nose, Mid, Centre);
-				Sheet(K, TEXT("SailB"), Mid, Back, Centre);
-				Sheet(K, TEXT("Tail"), Mid, Tip, Back);
+				KiteSheet(K, TEXT("SailA"), Nose, Mid, Centre);
+				KiteSheet(K, TEXT("SailB"), Mid, Back, Centre);
+				KiteSheet(K, TEXT("Tail"), Mid, Tip, Back);
 				K.Rod(TEXT("Spar"), Nose, Tip, 0.4f, 5, true, false);
 			}
 			K.Rod(TEXT("Spar"), Centre + FVector(0, 0, -0.6f), Nose + FVector(0, 0, -0.6f), 0.4f, 5, true, false);
 			K.Rod(TEXT("Spar"), FVector(2.f, -46.f, 1.5f), FVector(2.f, 46.f, 1.5f), 0.35f, 4, true, false);
-			B = Keep(K, TEXT("SM_KiteStunt"));
+			B = KiteKeep(K, TEXT("SM_KiteStunt"));
 		}
 		return B;
 	}
@@ -263,7 +263,7 @@ namespace
 			{
 				const FName Mat = (I % 2) == 0 ? FName(TEXT("SailA")) : FName(TEXT("SailB"));
 				Sheet4(K, Mat, Rim(I, R * 0.5f), Rim(I, R), Rim(I + 1, R), Rim(I + 1, R * 0.5f));
-				Sheet(K, TEXT("Tail"), FVector::ZeroVector, Rim(I, R * 0.5f), Rim(I + 1, R * 0.5f));
+				KiteSheet(K, TEXT("Tail"), FVector::ZeroVector, Rim(I, R * 0.5f), Rim(I + 1, R * 0.5f));
 				K.Rod(TEXT("Spar"), Rim(I, R), Rim(I + 1, R), 0.35f, 4, true, false);
 			}
 			for (const float S : { -1.f, 1.f })
@@ -272,7 +272,7 @@ namespace
 				Sheet4(K, TEXT("Eye"), FVector(15.f, Y, -0.6f), FVector(9.f, Y - 4.5f, -0.6f), FVector(3.f, Y, -0.6f), FVector(9.f, Y + 4.5f, -0.6f));
 				Sheet4(K, TEXT("Spar"), FVector(11.f, Y, -1.f), FVector(9.f, Y - 1.8f, -1.f), FVector(7.f, Y, -1.f), FVector(9.f, Y + 1.8f, -1.f));
 			}
-			B = Keep(K, TEXT("SM_KiteDragon"));
+			B = KiteKeep(K, TEXT("SM_KiteDragon"));
 		}
 		return B;
 	}
@@ -286,7 +286,7 @@ namespace
 			FLyudMeshKit K;
 			Sheet4(K, TEXT("Tail"), FVector(-30.f, -8.f, 0.f), FVector(-15.f, -8.f, 0.f), FVector(-15.f, 8.f, 0.f), FVector(-30.f, 8.f, 0.f));
 			Sheet4(K, TEXT("SailB"), FVector(-15.f, -8.f, 0.f), FVector(0.f, -8.f, 0.f), FVector(0.f, 8.f, 0.f), FVector(-15.f, 8.f, 0.f));
-			B = Keep(K, TEXT("SM_KiteRibbon"));
+			B = KiteKeep(K, TEXT("SM_KiteRibbon"));
 		}
 		return B;
 	}
@@ -301,7 +301,7 @@ namespace
 			K.Rod(TEXT("Reel"), FVector(0.f, 0.f, -5.5f), FVector(0.f, 0.f, 5.5f), 1.3f, 8, true, false);
 			K.Rod(TEXT("Drum"), FVector(0.f, 0.f, 5.5f), FVector(0.f, 0.f, 6.5f), 1.7f, 8, true, false);
 			K.Rod(TEXT("Drum"), FVector(0.f, 0.f, -6.5f), FVector(0.f, 0.f, -5.5f), 1.7f, 8, true, false);
-			B = Keep(K, TEXT("SM_KiteHandle"));
+			B = KiteKeep(K, TEXT("SM_KiteHandle"));
 		}
 		return B;
 	}
@@ -322,7 +322,7 @@ namespace
 				{ TEXT("Reel"), TEXT("Reel"), TEXT("Reel"), TEXT("Drum"), TEXT("Reel"), TEXT("Reel"), TEXT("Reel") }, 16, false, false);
 			K.Rod(TEXT("Spar"), FVector(0.f, 0.f, 0.f), FVector(0.f, 0.f, -9.f), 1.2f, 8, true, false);
 			K.Rod(TEXT("Spar"), FVector(4.6f, 0.f, 3.8f), FVector(4.6f, 0.f, 6.3f), 0.5f, 6, true, false);  // the winding knob
-			B = Keep(K, TEXT("SM_KiteReel"));
+			B = KiteKeep(K, TEXT("SM_KiteReel"));
 		}
 		return B;
 	}
@@ -335,7 +335,7 @@ namespace
 		{
 			FLyudMeshKit K;
 			K.Rod(TEXT("Line"), FVector::ZeroVector, FVector(1.f, 0.f, 0.f), 1.f, 4, false, false);
-			B = Keep(K, TEXT("SM_KiteLinePiece"));
+			B = KiteKeep(K, TEXT("SM_KiteLinePiece"));
 		}
 		return B;
 	}
@@ -347,9 +347,9 @@ namespace
 		if (!B.Mesh)
 		{
 			FLyudMeshKit K;
-			Sheet(K, TEXT("Tail"), FVector(0.f, 0.f, 0.f), FVector(-2.f, -4.5f, 0.f), FVector(2.f, -4.5f, 0.f));
-			Sheet(K, TEXT("Tail"), FVector(0.f, 0.f, 0.f), FVector(2.f, 4.5f, 0.f), FVector(-2.f, 4.5f, 0.f));
-			B = Keep(K, TEXT("SM_KiteBow"));
+			KiteSheet(K, TEXT("Tail"), FVector(0.f, 0.f, 0.f), FVector(-2.f, -4.5f, 0.f), FVector(2.f, -4.5f, 0.f));
+			KiteSheet(K, TEXT("Tail"), FVector(0.f, 0.f, 0.f), FVector(2.f, 4.5f, 0.f), FVector(-2.f, 4.5f, 0.f));
+			B = KiteKeep(K, TEXT("SM_KiteBow"));
 		}
 		return B;
 	}
@@ -382,7 +382,7 @@ namespace
 	}
 
 	/** A palm's frame from the hand's bones (X the fingers, Z out of the palm), as the feed bag's (BirdTame.cpp). */
-	bool HandPalm(const USkeletalMeshComponent* Body, const FHandBones& Bones, const FVector& Normal, const FVector& Finger, FTransform& Out)
+	bool KiteHandPalm(const USkeletalMeshComponent* Body, const FHandBones& Bones, const FVector& Normal, const FVector& Finger, FTransform& Out)
 	{
 		if (!Body || Body->GetBoneIndex(Bones.Hand) == INDEX_NONE || Body->GetBoneIndex(Bones.Middle) == INDEX_NONE)
 		{
@@ -860,7 +860,7 @@ int32 ULyudKiteFlying::Fly(FFlight& F, float Reel, float DeltaTime, const AActor
 	if (K.State == LyudKite::EState::Wound)
 	{
 		LyudKite::FKiteInput In;
-		In.Hand = ToM(F.Hand);
+		In.Hand = KiteToM(F.Hand);
 		LyudKite::Step(K, In, DeltaTime);
 		if (Actor)
 		{
@@ -868,7 +868,7 @@ int32 ULyudKiteFlying::Fly(FFlight& F, float Reel, float DeltaTime, const AActor
 		}
 		return 0;
 	}
-	const FVector Before = ToCm(K.Pos);
+	const FVector Before = KiteToCm(K.Pos);
 	// the ground under the kite now and then (sand, the cliff top, a roof), the sea where it is over water
 	F.GroundIn -= DeltaTime;
 	if (F.GroundIn <= 0.f)
@@ -908,7 +908,7 @@ int32 ULyudKiteFlying::Fly(FFlight& F, float Reel, float DeltaTime, const AActor
 		}
 	}
 	LyudKite::FKiteInput In;
-	In.Hand = ToM(F.Hand);
+	In.Hand = KiteToM(F.Hand);
 	In.Wind = LyudKite::FVec(F.Wind.X, F.Wind.Y, F.Wind.Z);
 	In.GroundZ = F.GroundZ * 0.01;
 	In.Reel = Reel;
@@ -916,7 +916,7 @@ int32 ULyudKiteFlying::Fly(FFlight& F, float Reel, float DeltaTime, const AActor
 	In.Pull = F.Pull;
 	In.Turbulence = F.Turbulence;
 	LyudKite::Step(K, In, DeltaTime);
-	const FVector After = ToCm(K.Pos);
+	const FVector After = KiteToCm(K.Pos);
 
 	// what it flew into: anything static that isn't the ground (a tree's trunk, a lamp post, a wall, a roof), or into a
 	// tree's crown (the leaves have no collision: their ellipsoids, as the birds' perches know them)
@@ -969,7 +969,7 @@ int32 ULyudKiteFlying::Fly(FFlight& F, float Reel, float DeltaTime, const AActor
 	const FVector Side = FVector::CrossProduct(Forward, Normal) * ALyudKite::StuntBridle;
 	if (bTwo)
 	{
-		LyudKite::LineBetween(K, In.Hand, ToM(After + Side), ALyudKite::LinePieces, Pts);
+		LyudKite::LineBetween(K, In.Hand, KiteToM(After + Side), ALyudKite::LinePieces, Pts);
 	}
 	else
 	{
@@ -977,7 +977,7 @@ int32 ULyudKiteFlying::Fly(FFlight& F, float Reel, float DeltaTime, const AActor
 	}
 	for (int32 I = 0; I <= ALyudKite::LinePieces; ++I)
 	{
-		FVector P = ToCm(Pts[I]);
+		FVector P = KiteToCm(Pts[I]);
 		// a slack line lies on the ground, not through it
 		P.Z = FMath::Max(P.Z, double(F.GroundZ) + 2.0);
 		Points[I] = P;
@@ -989,11 +989,11 @@ int32 ULyudKiteFlying::Fly(FFlight& F, float Reel, float DeltaTime, const AActor
 		return Got;
 	}
 	const FVector Left = F.Hand2.IsZero() ? F.Hand : F.Hand2;
-	LyudKite::LineBetween(K, ToM(Left), ToM(After - Side), ALyudKite::LinePieces, Pts);
+	LyudKite::LineBetween(K, KiteToM(Left), KiteToM(After - Side), ALyudKite::LinePieces, Pts);
 	Points2.SetNum(ALyudKite::LinePieces + 1, EAllowShrinking::No);
 	for (int32 I = 0; I <= ALyudKite::LinePieces; ++I)
 	{
-		FVector P = ToCm(Pts[I]);
+		FVector P = KiteToCm(Pts[I]);
 		P.Z = FMath::Max(P.Z, double(F.GroundZ) + 2.0);
 		Points2[I] = P;
 	}
@@ -1033,11 +1033,11 @@ void ULyudKiteFlying::FlyItself(FFlight& F, float DeltaTime, const AActor* Ignor
 				{
 					At = Hit.ImpactPoint;
 				}
-				LyudKite::LongLaunch(K, ToM(F.Hand), ToM(At + FVector(0, 0, 60.f)), W);
+				LyudKite::LongLaunch(K, KiteToM(F.Hand), KiteToM(At + FVector(0, 0, 60.f)), W);
 			}
 			else
 			{
-				LyudKite::Launch(K, ToM(F.Hand), W);
+				LyudKite::Launch(K, KiteToM(F.Hand), W);
 			}
 			F.RelaunchIn = 4.f;
 			F.Lain = 0.f;
@@ -1052,7 +1052,7 @@ void ULyudKiteFlying::FlyItself(FFlight& F, float DeltaTime, const AActor* Ignor
 	else if (bStunt)
 	{
 		const LyudKite::FVec W(F.Wind.X, F.Wind.Y, F.Wind.Z);
-		F.Steer = F.Demo == 1 ? 1.f : F.Demo == 2 ? -1.f : (float)LyudKite::AutoSteer(K, ToM(F.Hand), W, F.GroundZ * 0.01);
+		F.Steer = F.Demo == 1 ? 1.f : F.Demo == 2 ? -1.f : (float)LyudKite::AutoSteer(K, KiteToM(F.Hand), W, F.GroundZ * 0.01);
 		// the pull that sends it up, held through its first second
 		F.Pull = (K.State == LyudKite::EState::Held || (K.State == LyudKite::EState::Flying && K.Clock < 1.2)) ? 1.f : 0.f;
 		F.Lain = K.State == LyudKite::EState::Grounded ? F.Lain + DeltaTime : 0.f;
@@ -1066,7 +1066,7 @@ void ULyudKiteFlying::FlyItself(FFlight& F, float DeltaTime, const AActor* Ignor
 	}
 	else
 	{
-		Reel = (float)LyudKite::AutoReel(K, ToM(F.Hand), F.Want);
+		Reel = (float)LyudKite::AutoReel(K, KiteToM(F.Hand), F.Want);
 	}
 	Fly(F, Reel, DeltaTime, Ignore);
 }
@@ -1394,7 +1394,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 	if (!bAttached && !bHandElsewhere && Reach && Reach->HoldWeight() > 0.6f)
 	{
 		FTransform Palm;
-		if (HandPalm(H->GetMesh(), RightHand(), Reach->HoldNormal(), Reach->HoldFinger(), Palm))
+		if (KiteHandPalm(H->GetMesh(), RightHand(), Reach->HoldNormal(), Reach->HoldFinger(), Palm))
 		{
 			K->SetActorTransform(Palm);
 			K->AttachToComponent(H->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));
@@ -1407,7 +1407,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 			if (UStaticMeshComponent* L = K->GetLeftHandle())
 			{
 				FTransform LeftPalm;
-				if (HandPalm(H->GetMesh(), LeftHand(), Reach->HoldNormal(), Reach->HoldFinger(), LeftPalm))
+				if (KiteHandPalm(H->GetMesh(), LeftHand(), Reach->HoldNormal(), Reach->HoldFinger(), LeftPalm))
 				{
 					L->SetWorldTransform(ReelInPalm() * LeftPalm);
 					L->AttachToComponent(H->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_l"));
@@ -1563,25 +1563,25 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 			}
 			if (Mode == 1)
 			{
-				LyudKite::Launch(Sim, ToM(Hero.Hand), W);
+				LyudKite::Launch(Sim, KiteToM(Hero.Hand), W);
 				Say(Wind.Size() < 2.5f ? TEXT("ui.kite.toss_calm") : TEXT("ui.kite.toss"), 3.f);
 			}
 			else if (Mode == 2)
 			{
-				LyudKite::LayDown(Sim, ToM(Hero.Hand), ToM(GroundAt(150.f) + FVector(0, 0, 5.f)), W);
+				LyudKite::LayDown(Sim, KiteToM(Hero.Hand), KiteToM(GroundAt(150.f) + FVector(0, 0, 5.f)), W);
 				bLaid = true;
 				Say(TEXT("ui.kite.laid"), 4.f);
 			}
 			else if (Mode == 3)
 			{
-				LyudKite::LongLaunch(Sim, ToM(Hero.Hand), ToM(GroundAt(2000.f) + FVector(0, 0, 200.f)), W);
+				LyudKite::LongLaunch(Sim, KiteToM(Hero.Hand), KiteToM(GroundAt(2000.f) + FVector(0, 0, 200.f)), W);
 				Say(TEXT("ui.kite.held"), 4.f);
 			}
 			else if (Mode == 4)
 			{
 				Helper = NearHelper;
 				HelperAt = Body->GetActorLocation();
-				LyudKite::LongLaunch(Sim, ToM(Hero.Hand), ToM(HelperAt + FVector(0, 0, 200.f)), W);
+				LyudKite::LongLaunch(Sim, KiteToM(Hero.Hand), KiteToM(HelperAt + FVector(0, 0, 200.f)), W);
 				Bark(Helper, TEXT("kite_hold_yes"));
 				Say(TEXT("ui.kite.helper_holds"), 4.f);
 			}
@@ -1655,7 +1655,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 				}
 				else
 				{
-					Sim.HeldAt = ToM(Body->GetActorLocation() + FVector(0, 0, 200.f));
+					Sim.HeldAt = KiteToM(Body->GetActorLocation() + FVector(0, 0, 200.f));
 					if (ANpcBody* Npc = Cast<ANpcBody>(Body))
 					{
 						Npc->LookAtPoint(H->EyeLocation(), 1.f);
@@ -1669,7 +1669,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 			else if (!bGone)
 			{
 				// the line runs off as he backs away, a little slack in it: only his pull sends the kite up
-				const double Far = FVector::Dist(Hero.Hand, ToCm(Sim.Pos)) * 0.01 + 0.3;
+				const double Far = FVector::Dist(Hero.Hand, KiteToCm(Sim.Pos)) * 0.01 + 0.3;
 				Sim.Line = FMath::Max(Sim.Line, FMath::Min(Far, Sim.Def.LineMax));
 			}
 		}
@@ -1963,7 +1963,7 @@ FString ULyudKiteFlying::DebugState() const
 		return FString::Printf(TEXT("KITE none in hand; town %d, tests %d, caught %d (line held %d)"), Town.Num(), Tests.Num(), Caught.Num(), HeldLine);
 	}
 	const LyudKite::FKite& K = *Hero.Sim;
-	const LyudKite::FVec Hand = ToM(Hero.Hand);
+	const LyudKite::FVec Hand = KiteToM(Hero.Hand);
 	const LyudKite::FVec W(Hero.Wind.X, Hero.Wind.Y, Hero.Wind.Z);
 	double Az = 0.0, El = 0.0;
 	LyudKite::Window(K, Hand, W, Az, El);
@@ -2138,7 +2138,7 @@ void ULyudKiteFlying::TickTown(float DeltaTime)
 			}
 			else if (F.Demo == 0)
 			{
-				const bool bRoom = K.Pos.Z - F.GroundZ * 0.01 > 11.0 && FMath::Abs(K.Twist) < 0.5 && FMath::Abs(LyudKite::Heading(K, ToM(F.Hand))) < 35.0;
+				const bool bRoom = K.Pos.Z - F.GroundZ * 0.01 > 11.0 && FMath::Abs(K.Twist) < 0.5 && FMath::Abs(LyudKite::Heading(K, KiteToM(F.Hand))) < 35.0;
 				if (F.HeroNear > 4.f && bRoom)
 				{
 					F.Demo = 1;
@@ -2262,12 +2262,12 @@ void ULyudKiteFlying::AddCaught(const TSharedPtr<LyudKite::FKite>& Sim, ALyudKit
 	C.Person = Person;
 	C.Item = Item;
 	LyudKite::FVec Fwd, Nrm;
-	LyudKite::Frame(*Sim, ToM(Hand), LyudKite::FVec(Wind.X, Wind.Y, Wind.Z), Fwd, Nrm);
+	LyudKite::Frame(*Sim, KiteToM(Hand), LyudKite::FVec(Wind.X, Wind.Y, Wind.Z), Fwd, Nrm);
 	C.Forward = ToDir(Fwd);
 	C.Normal = ToDir(Nrm);
 	C.Wind = Wind;
 	// its line hangs to the ground a step downwind of it
-	const FVector At = ToCm(Sim->Pos);
+	const FVector At = KiteToCm(Sim->Pos);
 	FVector Foot = At + Wind.GetSafeNormal2D() * 120.f;
 	FHitResult Hit;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(KiteCaught), false);
@@ -2385,7 +2385,7 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 			FCaught& C = Caught[I];
 			LyudKite::FKite& K = *C.Sim;
 			ALyudKite* Actor = C.Actor.Get();
-			const FVector At = ToCm(K.Pos);
+			const FVector At = KiteToCm(K.Pos);
 			C.GoneIn -= DeltaTime;
 			if (!Actor || C.GoneIn <= 0.f || FVector::DistSquared(Cam, At) > FMath::Square(25000.f))
 			{
@@ -2405,7 +2405,7 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 			{
 				// free: it rocks down like a leaf, and lies
 				LyudKite::FKiteInput In;
-				In.Hand = ToM(C.Foot);
+				In.Hand = KiteToM(C.Foot);
 				In.Wind = LyudKite::FVec(C.Wind.X, C.Wind.Y, C.Wind.Z);
 				In.GroundZ = C.Foot.Z * 0.01;
 				if (K.State == LyudKite::EState::Loose)
@@ -2420,7 +2420,7 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 				LyudKite::FVec Fwd, Nrm;
 				LyudKite::Frame(K, In.Hand, In.Wind, Fwd, Nrm);
 				Points.Reset();
-				Actor->Show(ToCm(K.Pos), ToDir(Fwd), ToDir(Nrm), Points, C.Wind, DeltaTime);
+				Actor->Show(KiteToCm(K.Pos), ToDir(Fwd), ToDir(Nrm), Points, C.Wind, DeltaTime);
 				continue;
 			}
 			// hanging: it stirs in the air, and shakes at a tug
@@ -2519,7 +2519,7 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 			{
 				bRescuePrompt = true;
 				FCaught& C = Caught[HeldLine];
-				const LyudKite::FVec Puller = ToM(HeroAt);
+				const LyudKite::FVec Puller = KiteToM(HeroAt);
 				const LyudKite::FVec W(C.Wind.X, C.Wind.Y, C.Wind.Z);
 				const bool bTug = bTugQueued || (TugIn <= 0.f && (bUse || (TugIn <= -0.4f && PC->IsInputKeyDown(EKeys::E))));
 				if (bTug)
@@ -2565,7 +2565,7 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 						{
 							ShowPrompt(LyudText::Get(TEXT("ui.kite.rescue.now")));
 						}
-						else if (WindSys && WindSys->GetNextGust(ToCm(C.Sim->Pos), 12.f, InSeconds, Factor, bLull) && !bLull)
+						else if (WindSys && WindSys->GetNextGust(KiteToCm(C.Sim->Pos), 12.f, InSeconds, Factor, bLull) && !bLull)
 						{
 							ShowPrompt(LyudText::Get(TEXT("ui.kite.rescue.wait_gust"), { FStringFormatArg(FMath::Max(1, FMath::CeilToInt(InSeconds))) }));
 						}
@@ -2627,7 +2627,7 @@ void ULyudKiteFlying::SnagNow()
 	{
 		// as if it had flown into a branch here (the next tick finds it caught)
 		LyudKite::FKiteInput In;
-		In.Hand = ToM(Hero.Hand);
+		In.Hand = KiteToM(Hero.Hand);
 		In.bHitObstacle = true;
 		LyudKite::Step(*Hero.Sim, In, 0.0);
 		return;
@@ -2654,7 +2654,7 @@ void ULyudKiteFlying::SnagNow()
 	TSharedPtr<LyudKite::FKite> Sim = MakeShared<LyudKite::FKite>();
 	Sim->Def = LyudKite::Diamond();
 	Sim->Seed = 11u + uint32(Caught.Num()) * 7919u;
-	Sim->Pos = ToM(At);
+	Sim->Pos = KiteToM(At);
 	Sim->Line = 20.0;
 	Sim->State = LyudKite::EState::Snagged;
 	AddCaught(Sim, A, -1, FName(), Pawn->GetActorLocation(), Wind);
