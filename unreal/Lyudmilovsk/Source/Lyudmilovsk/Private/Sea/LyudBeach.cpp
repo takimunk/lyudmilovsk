@@ -3,6 +3,7 @@
 
 #include "Audio/LyudSoundscape.h"
 #include "BeachModel.h"
+#include "City/LyudBeachHire.h"
 #include "City/LyudCityThings.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
@@ -1622,7 +1623,9 @@ void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerControl
 		return;
 	}
 	// (E shared with the people about: not while one is being talked to)
-	if (bCanAct && !bScreenUp && ANpcTalkDirector::UsePressed(&PC))
+	// (nor the press that sets the hired deck chair up, moves it or sits him in it)
+	const ULyudBeachHire* Hire = ULyudBeachHire::Get(this);
+	if (bCanAct && !bScreenUp && !(Hire && Hire->HoldsUseKey()) && ANpcTalkDirector::UsePressed(&PC))
 	{
 		if (NearFind >= 0)
 		{

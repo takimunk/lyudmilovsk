@@ -382,6 +382,7 @@ void ULyudBeachHire::Tick(float DeltaTime)
 	{
 		const int32 Do = Offer;
 		Offer = 0;
+		UseFrame = GFrameCounter;
 		SetPrompt(0);
 		if (Do == 2)
 		{
