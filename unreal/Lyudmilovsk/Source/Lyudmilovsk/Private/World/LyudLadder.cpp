@@ -647,13 +647,15 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 	}
 	const bool bShow = Best != nullptr;
 	// (written again when the language was switched while it is up: the menu's Settings page, shut with the ladder still in view)
-	if (bShow != bPrompt || (bShow && PromptLanguage != LyudText::Language()))
+	// (and again if another prompt took the one slot while this one was up: the line was gone for good, E still climbing)
+	ULyudInventoryUI* PromptUI = ULyudInventoryUI::Get(this);
+	if (bShow != bPrompt || (bShow && (PromptLanguage != LyudText::Language() || (PromptUI && PromptUI->GetPromptOwner() != this))))
 	{
 		bPrompt = bShow;
 		PromptLanguage = LyudText::Language();
-		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		if (PromptUI)
 		{
-			UI->SetPrompt(this, bShow ? LyudText::Get(TEXT("ui.ladder.climb")) : FText::GetEmpty());
+			PromptUI->SetPrompt(this, bShow ? LyudText::Get(TEXT("ui.ladder.climb")) : FText::GetEmpty());
 		}
 	}
 	// not while a trade or game screen is up (E there belongs to the screen), as the doors
