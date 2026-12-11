@@ -1,0 +1,15 @@
+{
+ "dev.group.wfair": "Выходная ярмарка",
+ "dev.tp.wfair.lane": "Ярмарка: начало аллеи (12:00)",
+ "dev.tp.wfair.evening": "Ярмарка: вечерние гирлянды (20:30)",
+ "dev.tp.wfair.apples": "Ярмарка: палатка с яблоками в карамели",
+ "dev.tp.wfair.cash": "Ярмарка: касса",
+ "dev.tp.wfair.chain": "Ярмарка: цепочная карусель",
+ "dev.tp.wfair.boats": "Ярмарка: качели-лодочки",
+ "dev.tp.wfair.organ": "Ярмарка: шарманщик (18:00)",
+ "dev.tp.wfair.carousel": "Парк аттракционов: карусель",
+ "dev.tp.wfair.wheel": "Парк аттракционов: колесо обозрения",
+ "dev.action.wfair.open": "Ярмарка: поставить и открыть (вкл/выкл)",
+ "dev.action.wfair.evening": "Ярмарка: вечер с гирляндами (вкл/выкл)",
+ "dev.action.wfair.ticket": "Ярмарка: 3 билета и 30 ₽"
+}

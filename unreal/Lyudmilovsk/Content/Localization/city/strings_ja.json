@@ -12685,7 +12685,8 @@
  "wfair.ride.done.wheel": "てっぺんからはリュドミロフスクがぜんぶ見える。段々の町、灯台、海の果て。",
  "wfair.ride.go": "出発！止まったら降りられる",
  "wfair.ride.no_money": "お金が足りない：{0} ₽",
- "wfair.ride.off": "E：降りる",
+ "wfair.ride.no_ticket": "切符が必要。縁日の入口の売り場で買える",
+ "wfair.ride.off": "スペース：止まっている間に降りる",
  "wfair.ride.pump": "W / S：タイミングよくこぐ。鐘まで届け！",
  "wfair.ride.soon": "あと{0}秒で動きだす",
  "wfair.ride.wait": "まだ回っている。あと{0}秒で止まる"

@@ -12685,7 +12685,8 @@
  "wfair.ride.done.wheel": "From the very top you can see all of Lyudmilovsk: the terraces, the lighthouse and the edge of the sea.",
  "wfair.ride.go": "Off we go! You can get off when it stops",
  "wfair.ride.no_money": "Not enough for the fare: {0} ₽",
- "wfair.ride.off": "E — get off",
+ "wfair.ride.no_ticket": "You need a ticket. They sell them at the booth by the fair's entrance",
+ "wfair.ride.off": "Space: get off while it stands",
  "wfair.ride.pump": "W / S — pump in time. Reach the bell!",
  "wfair.ride.soon": "It starts in {0} s",
  "wfair.ride.wait": "Still turning. It stops in {0} s"

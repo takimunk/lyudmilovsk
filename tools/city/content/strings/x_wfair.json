@@ -234,6 +234,11 @@
   "en": "Not enough for the fare: {0} ₽",
   "ja": "お金が足りない：{0} ₽"
  },
+ "wfair.ride.no_ticket": {
+  "ru": "Нужен билет. Билеты продают в кассе у входа на ярмарку",
+  "en": "You need a ticket. They sell them at the booth by the fair's entrance",
+  "ja": "切符が必要。縁日の入口の売り場で買える"
+ },
  "wfair.ride.go": {
   "ru": "Поехали! Сойти можно, когда остановится",
   "en": "Off we go! You can get off when it stops",
@@ -245,9 +250,9 @@
   "ja": "あと{0}秒で動きだす"
  },
  "wfair.ride.off": {
-  "ru": "E — сойти",
-  "en": "E — get off",
-  "ja": "E：降りる"
+  "ru": "Пробел: сойти, пока стоит",
+  "en": "Space: get off while it stands",
+  "ja": "スペース：止まっている間に降りる"
  },
  "wfair.ride.pump": {
   "ru": "W / S — раскачивать в такт. Достань до колокольчика!",

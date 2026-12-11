@@ -1,0 +1,32 @@
+{
+ "service": "higgsfield MCP",
+ "tool": "generate_image",
+ "model": "gpt_image_2_5",
+ "arguments": {
+  "aspect_ratio": "1:1",
+  "resolution": "2k",
+  "quality": "medium",
+  "prompt": "Nine inventory icons for a moody adventure game, arranged as a 3 by 3 grid of equal square cells on one picture: in every cell one object centred and filling most of the cell, softly lit from the upper left, painterly realistic style, plain dark warm-grey cloth background with a faint vignette, the same background and the same scale in every cell (every object drawn at the same icon size, as large as the cell allows with a margin), no borders, frames or lines between the cells, nothing crossing a cell edge, exactly one object or one small group per cell, no text, letters, numbers or logos anywhere, not even on the objects. Things from a small weekend funfair of a 1970s-80s Soviet seaside town, no real brands. Row 1, left: a glossy bright red candy apple on a wooden stick, a hard shiny caramel shell with a highlight, standing on a small square of waxed paper. Row 1, middle: a caramel apple on a wooden stick, golden brown caramel shell rolled in chopped hazelnuts, standing on a small square of waxed paper. Row 1, right: a translucent amber-red hard sugar lollipop moulded in the shape of a rooster, on a thin wooden stick. Row 2, left: a cone of plain brown paper filled with glazed sugar-roasted hazelnuts and peanuts, a few nuts spilled beside it. Row 2, middle: a flat rectangular honey gingerbread stamped with a relief pattern of a sun over waves, thin white sugar glaze. Row 2, right: a single shiny red rubber balloon on a thin white string, the string curled at the bottom. Row 3, left: a paper pinwheel toy with four curled blades in blue, yellow, red and white, pinned to a thin wooden stick. Row 3, middle: a small round folding paper lantern of warm yellow paper with a wire handle, softly glowing from a candle inside. Row 3, right: a small pink paper fairground ticket torn from a roll, with perforated edges and a tiny printed star, no words."
+ },
+ "job_id": "be93d334-9b8d-4ee1-a07f-1889cd648f63",
+ "output_url": "https://d8j0ntlcm91z4.cloudfront.net/user_36I3ndR5QeKPyjKAdSKVfbd04n2/hf_20261211_205950_be93d334-9b8d-4ee1-a07f-1889cd648f63.png",
+ "credits": 0.75,
+ "date": "2026-12-11",
+ "what": "the weekend fair's sweets, toys and ticket",
+ "grid": [
+  3,
+  3
+ ],
+ "cells_row_major": [
+  "candy_apple",
+  "candy_apple_nut",
+  "lollipop_rooster",
+  "sugar_nuts",
+  "fair_pryanik",
+  "balloon",
+  "toy_pinwheel",
+  "paper_lantern",
+  "fair_ticket"
+ ],
+ "note": "Cut by tools/icons_from_sheets.py design/icons_wfair/sheet_1.json on the Mac (this cloud box cannot reach the CDN); it fills sha256 and saves the picture as sheet_1.png next to this file."
+}

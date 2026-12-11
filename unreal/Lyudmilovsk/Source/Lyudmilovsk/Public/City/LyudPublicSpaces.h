@@ -130,14 +130,38 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "City") FString DebugReport() const;
 	virtual void Tick(float DeltaSeconds) override;
 
+	// --- riding them (docs/weekend_fair.md; ULyudFunfair seats the hero, the people's life its residents) ---------------
+	/** The ride of a kind ("carousel", "wheel"), or -1. */
+	int32 RideIndex(const FString& Kind) const;
+	/** Its go by the game's clock (Private/City/FunfairModel.h): Run seconds turning Turns whole turns with ramps of Ramp, Stand
+	 *  seconds at rest, shifted by Offset; the same numbers as the town's activities.json "cycle" (Content/City/funfair.json). */
+	void SetCycle(int32 Ride, double Run, double Stand, double Offset, double Turns, double Ramp);
+	/** A seat's place now: world cm on the seat's top, X the way the sitter faces, Z up. The carousel's seats 0..7 round the
+	 *  deck; the wheel's 0..3 in the gondola that stands at the platform between goes (two benches facing each other). */
+	bool SeatTransform(int32 Ride, int32 Seat, FTransform& Out) const;
+	/** Does it stand for boarding now (it does all the time while the rides are shut), seconds till it next stands, seconds of
+	 *  this stand left, and are the rides open (their hours; ULyudStreetLife's fair_rides). */
+	bool RideStands(int32 Ride) const;
+	double RideUntilStand(int32 Ride) const;
+	double RideStandLeft(int32 Ride) const;
+	bool RidesOpen() const { return bOpen; }
+	/** The hero's seat: a frame kept on Seat while he rides (AHeroCharacter::SitOn's base); Seat -1 lets it go. */
+	USceneComponent* HoldHeroSeat(int32 Ride, int32 Seat, float SeatCm);
+
 private:
 	struct FRide
 	{
 		bool bWheel = false;
 		FVector Hub = FVector::ZeroVector;     // the carousel's foot / the wheel's axle, world cm
 		float Yaw = 0.f, Radius = 0.f;
-		double Angle = 0.0, V = 0.0, Target = 0.0;     // degrees (unwrapped), deg/s, where it is braking to
-		bool bStopping = false;
+		double Angle = 0.0, V = 0.0;           // degrees within the go (0 at rest), deg/s
+		// its go by the game's clock (SetCycle; the defaults are funfair.json's)
+		double Run = 150.0, Stand = 90.0, Offset = 0.0, Turns = 10.0, Ramp = 8.0;
+		/** Turning this go: taken from the rides' hours only while it stands, so a go begun is finished. */
+		bool bGo = false;
+		TWeakObjectPtr<USceneComponent> HeroSeat;
+		int32 HeroSeatNo = -1;
+		float HeroSeatCm = 45.f;
 		TWeakObjectPtr<UStaticMeshComponent> Rotor;
 		TWeakObjectPtr<UInstancedStaticMeshComponent> Gondolas;
 		int32 NumGondolas = 0;
@@ -146,7 +170,6 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> Meshes;
 	UPROPERTY(Transient) TArray<TObjectPtr<USceneComponent>> Parts;
 	float Speed = 0.f;          // 0..1 of full speed
-	float Cycle = 0.f;          // seconds into the run/board cycle
 	bool bOpenKnown = false, bOpen = false;
 	float OpenCheck = 0.f;
 	/** The camera is within sight of the rides (checked with the hours): far away the angles still run, nothing is posed. */
@@ -154,6 +177,8 @@ private:
 
 	bool OpenNow() const;
 	void Pose(FRide& R);
+	/** The game's clock as the people's life counts it: seconds since the calendar's first day. */
+	double ClockSeconds() const;
 };
 
 /** One public place people use: a bench, the fountain's rim, a railing, a stall's counter, a crowd's square. */
