@@ -346,6 +346,8 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 		// punched (a game saved on the ride and loaded) counts as checked on this stretch: else the next departure took the
 		// punch away and the conductor wanted a new ticket for the ride he had paid
 		bCheckedThisRide = bPunchedThisRide;
+		bOffenceThisRide = false;
+		bSettledThisRide = false;
 		ConductorAt = -1.0;
 	}
 	if (RideTrain < 0)
@@ -377,7 +379,8 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 		// a punched ticket holds for the whole stay aboard (one ride): it is not taken away because the conductor missed a
 		// stretch (still walking out from the last check when the train left), or the next check wanted a new ticket
 		bCheckedThisRide = false;
-		if (Model && Walk == EWalk::None)
+		// one warning or one fine a ride: he was fined again on every stretch (four times on a round trip)
+		if (Model && Walk == EWalk::None && !bSettledThisRide)
 		{
 			ConductorAt = Now + Model->StartAfter;
 		}
@@ -410,6 +413,8 @@ bool ULyudTrainPassenger::CallConductor()
 		return false;
 	}
 	bCheckedThisRide = false;
+	bOffenceThisRide = false;
+	bSettledThisRide = false;
 	EndConductor();
 	StartConductor();
 	return Walk != EWalk::None;
@@ -543,7 +548,13 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 		}
 		if (LyudTicket::FModel::IsOffence(Res.Verdict))
 		{
-			++Offences;
+			// counted once a ride (the warnings are per ride, not per stretch between two halts)
+			if (!bOffenceThisRide)
+			{
+				++Offences;
+			}
+			bOffenceThisRide = true;
+			bSettledThisRide = Res.Verdict != LyudTicket::EVerdict::Broke;
 		}
 		bCheckedThisRide = true;
 		const FText Line = Res.Verdict == LyudTicket::EVerdict::Fine ? LyudText::Get(LyudStr::Str(Res.Line), { FStringFormatArg(Res.Fine) })
