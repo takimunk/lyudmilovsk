@@ -4,6 +4,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/PimplPtr.h"
 #include "World/LyudFrontEnd.h"
+#include "UI/LyudPromptMemo.h"
 #include "LyudKitchen.generated.h"
 
 class APlayerController;
@@ -137,6 +138,8 @@ private:
 	float SoundIn = 0.f;
 	bool bAwayWarned = false;
 	FText PromptText;
+	/** The line's language and slot: written again after a language switch, or when another prompt took the one slot. */
+	FLyudPromptMemo PromptMemo;
 	FDelegateHandle OpenHandle;
 	FDelegateHandle NewGameHandle;
 	FDelegateHandle BeforeSaveHandle;

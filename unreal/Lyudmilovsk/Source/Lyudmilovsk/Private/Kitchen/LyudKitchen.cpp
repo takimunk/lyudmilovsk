@@ -296,14 +296,17 @@ bool ULyudKitchen::KnowsRecipe(int32 Recipe) const
 
 void ULyudKitchen::SetPrompt(const FText& Text)
 {
-	if (Text.EqualTo(PromptText))
+	// (the text is compared, so a language switch shows by itself; the slot is asked: another prompt may have taken it and gone)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (Text.EqualTo(PromptText) && !(!Text.IsEmpty() && PromptMemo.Lost(UI, this)))
 	{
 		return;
 	}
 	PromptText = Text;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Text);
+		PromptMemo.Wrote();
 	}
 }
 
