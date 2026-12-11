@@ -1353,7 +1353,10 @@ void ALyudStationHall::Tick(float DeltaTime)
 		{
 			if (B->WasRecentlyRendered(0.5f))
 			{
-				B->Drive(P.At, P.Yaw, (EPersonPose)P.Pose, 0, 0.f, P.SeatHeight, DeltaTime, false);
+				// (ANpcBody's Work is the town's clerk typing, seated at a desk: the barista working the counter sat down on
+				// the air behind it. She stands while she works, until there is a standing clip for it)
+				const EPersonPose DrawnPose = P.Pose == (uint8)EPersonPose::Work ? EPersonPose::Stand : (EPersonPose)P.Pose;
+				B->Drive(P.At, P.Yaw, DrawnPose, 0, 0.f, P.SeatHeight, DeltaTime, false);
 			}
 		}
 	}
