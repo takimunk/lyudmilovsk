@@ -327,18 +327,25 @@ namespace LyudCircleGuest
 
 		// --- the invitation in town
 
+		/** A member of circle C met in town now would invite him (nobody did today, the circle has not yet, its next meeting is near). */
+		bool CouldInvite(int C, int Day, int Weekday, float Hour) const
+		{
+			const FState* St = Sc(C);
+			if (!Ok(C) || !St || In >= 0 || LastInviteDay == Day || St->InvitedDay >= 0 || St->Visits > 0)
+			{
+				return false;
+			}
+			const int To = DaysToNext(C, Weekday, Hour);
+			return To >= 0 && To <= Data.R.InviteAheadDays;
+		}
+
 		/**
 		 * A member of circle C is NearSec seconds within InviteNearM of him somewhere in town (not at the meeting). bKnows:
 		 * they know him already (acquainted or more). True (and the event): they invite him now.
 		 */
 		bool TownInvite(int C, int Day, int Weekday, float Hour, bool bKnows, float NearSec, std::vector<FEvent>& Out)
 		{
-			if (!Ok(C) || In >= 0 || LastInviteDay == Day || S(C).InvitedDay >= 0 || S(C).Visits > 0)
-			{
-				return false;
-			}
-			const int To = DaysToNext(C, Weekday, Hour);
-			if (To < 0 || To > Data.R.InviteAheadDays || (!bKnows && NearSec < Data.R.InviteNearSec))
+			if (!CouldInvite(C, Day, Weekday, Hour) || (!bKnows && NearSec < Data.R.InviteNearSec))
 			{
 				return false;
 			}
@@ -514,6 +521,20 @@ namespace LyudCircleGuest
 					Out.push_back({ EEvent::Remind, C, 1, 0 });
 				}
 			}
+		}
+
+		/** Developer mode: a meeting of the circle counted as if he had stayed to its end (invited if he was not). */
+		void CountVisit(int C, int Day, std::vector<FEvent>& Out)
+		{
+			if (!Ok(C) || In >= 0)
+			{
+				return;
+			}
+			FState& St = S(C);
+			St.InvitedDay = St.InvitedDay < 0 ? Day : St.InvitedDay;
+			St.LastDay = St.LastDay == Day ? Day - 1 : St.LastDay;
+			In = C;
+			Finish(Day, true, Out);
 		}
 
 		// --- saving

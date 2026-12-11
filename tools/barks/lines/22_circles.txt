@@ -1,0 +1,13 @@
+## ---------------------------------------------------------------------------------------------------------------
+## The hero at the circles' meetings (docs/circles.md, ULyudCircles): what the town says once it has heard he goes
+## to one (the rumour kind "circle", tools/rumours/rumours.py). The circles' own lines to him (the invitation, the
+## rounds) are not barks: tools/circles/content.py.
+## No first-person past tense here: the lines are said by men and women alike.
+## ---------------------------------------------------------------------------------------------------------------
+
+[rumour_circle_greet]
+to = hero
+heard_of = circle
+weight = 7
+say town.rumour_circle_greet.1 | Говорят, тебя в кружок приняли. Там просто так не зовут! | They say a circle took you in. They don't ask just anybody! | サークルに入れてもらったって？誰でも誘われるわけじゃないよ！
+say town.rumour_circle_greet.2 | Слышно, ты теперь живёшь по расписанию: кружок, встреча. Молодец. | I hear you live by a timetable now: the circle, the meeting. Good for you. | このごろは予定どおりに暮らしてるって？サークルに集まり。えらいね。

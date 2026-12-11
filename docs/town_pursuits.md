@@ -68,7 +68,7 @@ never chosen otherwise) at its place, and stand or sit by whoever is there alrea
 | `painters` | Sunday 10:30 | the pier's head | 5, the town's artists first (brushes) |
 | `naturalists` | Saturday 11:00 | the park | 6 children of 8 to 14 and a researcher who leads them (binoculars) |
 | `guitar` | Friday and Saturday 20:00 | the beach bonfire | 7 of 15 to 28, students and musicians first |
-| `choir` | Wednesday 18:30 | the hall «Своды» | 12 grown-ups, musicians and teachers first |
+| `choir` | Wednesday 18:30 | the stage of the hall «Своды» (`P-HALL-CHOIR`, tools/town/town_circles.py) | 12 grown-ups, musicians and teachers first |
 
 `tools/town/town_pursuits.py` chooses the members from `townsfolk.json` (nobody with a duty or asleep at that hour,
 nobody on a stay, one circle each; whoever was a member stays one while they still fit) and writes `circles.json`.
@@ -114,7 +114,8 @@ A week of the same town and seed (cloud Linux, 984 people):
 ## Not done
 
 - A library book has a number, not yet a title shown to the player (the catalogue of docs/books.md could name it).
-- The choir is silent and inside a shell; the guitar at the bonfire has no guitar in anybody's hands.
+- The choir is silent (it sits on the stage's chairs now, docs/circles.md); the guitar at the bonfire has no guitar in anybody's hands.
+- The hero's side of the circles (the invitation, the meeting's rounds, the stamps) is docs/circles.md.
 - `sweet` waits for the weekend fair's stalls.
 - A catch has no prop: it is carried unseen.
 - The story's people (Academgorodok) have no pursuits: townsfolk only begin with things, though anybody may buy bread.

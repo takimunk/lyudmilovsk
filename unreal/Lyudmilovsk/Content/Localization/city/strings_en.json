@@ -994,6 +994,7 @@
  "city.ask.town_talk.beat": "\"They say you beat one of our lot. {detail} practises every day now.\"",
  "city.ask.town_talk.capsize": "\"They say you capsized by the pier and the whole pier saw. Never mind, dry clothes come and go.\"",
  "city.ask.town_talk.catch": "\"They say you've had a catch: {detail}. The anglers on the pier are jealous already.\"",
+ "city.ask.town_talk.circle": "\"They say you were seen at a circle's meeting. Our lot have gone for years; they don't ask just anybody.\"",
  "city.ask.town_talk.crows": "\"They say the crows bring you presents. Tell them our spoons are counted.\"",
  "city.ask.town_talk.cup": "\"{detail} won by a schoolboy! The customers keep asking if it's true.\"",
  "city.ask.town_talk.cure": "\"They say you did the whole course at the sanatorium, to the last stamp. That's stamina.\"",
