@@ -627,6 +627,14 @@ void ULyudWinterPlay::Tick(float DeltaTime)
 					ExitBanya(What == 3);
 				}
 			}
+			else if (What == 1)
+			{
+				// no hero at the end of the fade (a bird was flown in its dark half): the door was paid at before it, the money back
+				if (ULyudInventory* Back = ULyudInventory::Get(this))
+				{
+					Back->Earn(M->P.BanyaPrice);
+				}
+			}
 			if (PC && PC->PlayerCameraManager)
 			{
 				PC->PlayerCameraManager->StartCameraFade(1.f, 0.f, 0.6f, FLinearColor::Black, false, false);

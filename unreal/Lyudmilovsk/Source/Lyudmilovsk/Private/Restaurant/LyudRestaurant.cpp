@@ -1877,6 +1877,7 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	if (!H || !PC)
 	{
 		SetPrompt(FString());       // a bird is flown: "sit" / "stand up" does not stay on the screen
+		CloseMenu();                // nor the menu card, which holds the inventory's lock and nobody is left to put down
 		return;
 	}
 	// the seat let go of him another way (Space, a step)

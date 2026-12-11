@@ -917,13 +917,19 @@ void ULyudCruise::Poll(float DeltaTime)
 		// the landing at the Far Light: on the rock he is neither overboard nor gone ashore
 		const bool bOnRock = Model.AshoreStop >= 0 && FVector::DistSquared2D(At, RockWorld()) < FMath::Square(LyudCruiseImpl::RockCm) && !bAtShip;
 		bHeroOnRock = bOnRock;
-		const int32 Due = bAboard && bOnRock && Work->SeenVoyage == H.Voyage ? Model.AshoreWarnings(Work->SeenTv) : 0;
-		if (Due > Work->WarnSaid)
+		// what is due at this landing, on the rock or off it: a warning he has heard is not said again each time he steps
+		// off the rock's circle and back (the count was zeroed off the rock before); it starts over once the landing is over
+		const int32 Due = bAboard && Work->SeenVoyage == H.Voyage ? Model.AshoreWarnings(Work->SeenTv) : 0;
+		if (Due == 0)
+		{
+			Work->WarnSaid = 0;
+		}
+		else if (bOnRock && Due > Work->WarnSaid)
 		{
 			static const TCHAR* const WarnKeys[3] = { TEXT("cruise.say.ashore_warn.1"), TEXT("cruise.say.ashore_warn.2"), TEXT("cruise.say.ashore_warn.3") };
 			Say(LyudText::Get(TEXT("cruise.speaker.bosun")), LyudText::Get(WarnKeys[FMath::Clamp(Due, 1, 3) - 1]), 8.f);
+			Work->WarnSaid = Due;
 		}
-		Work->WarnSaid = Due;
 		Work->RockSwimFor = bOnRock && bSwims ? Work->RockSwimFor + DeltaTime : 0.f;
 		if (bOnRock && !(bAboard && Model.MustGoAshore(Now, H)))
 		{

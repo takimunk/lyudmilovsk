@@ -364,18 +364,28 @@ void ULyudWinterSubsystem::ReadWeather(float DeltaTime)
 	if (S.LastWeatherHours < 0.0 || Hours < S.LastWeatherHours - 1.0 || Hours > S.LastWeatherHours + 72.0)
 	{
 		// the history: this season from 1 September, every 3 hours
-		S.TransportSum = 0.f;
-		FMemory::Memzero(S.RoseHistory);
 		const FDateTime WNow = Weather->WeatherTime();
 		const int32 Year = WNow.GetMonth() >= 9 ? WNow.GetYear() : WNow.GetYear() - 1;
 		const double Start = (FDateTime(Year, 9, 1) - FDateTime(2000, 1, 1)).GetTotalHours();
+		// a jump forward within the season the rose already holds (days slept or travelled through): only the days
+		// jumped over are replayed onto it, not the whole season again in one frame
+		double From = Start;
+		if (S.LastWeatherHours >= Start && Hours > S.LastWeatherHours && W.SnowDepthCm > 0.5f)
+		{
+			From = S.LastWeatherHours;
+		}
+		else
+		{
+			S.TransportSum = 0.f;
+			FMemory::Memzero(S.RoseHistory);
+		}
 		// no snow lying now (summer, a thaw): the rose is zero, as the next Drift of this very state would make it, so
 		// the season's replay (thousands of weather steps in one frame) cannot matter
 		if (W.SnowDepthCm > 0.5f)
 		{
 			LyudWeather::FChain& Chain = LyudWeather::SharedChain();
 			LyudWeather::FSeason Season;
-			for (double H = Start; H < Hours; H += 3.0)
+			for (double H = From; H < Hours; H += 3.0)
 			{
 				Drift(LyudWeather::Full(H, Chain, Season), 3.f);
 			}
