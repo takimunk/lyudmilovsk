@@ -836,21 +836,35 @@ void ULyudRounds::Throw()
 	{
 		return;
 	}
+	// a paper of the six that is not in the air (the next in turn took over one still flying: it vanished unjudged)
+	int32 FreeFlight = INDEX_NONE;
+	for (int32 I = 0; I < MaxFlights && FreeFlight == INDEX_NONE; ++I)
+	{
+		const int32 K = (NextFlight + I) % MaxFlights;
+		if (!Flights[K].bFlying)
+		{
+			FreeFlight = K;
+		}
+	}
+	if (FreeFlight == INDEX_NONE)
+	{
+		return;     // six in the air: no throw, no paper spent
+	}
 	FVector Eye;
 	FRotator View;
 	PC->GetPlayerViewPoint(Eye, View);
 	// from the right hand, along the view, a little up; with the speed he rides at
 	const FVector Dir = View.Vector();
-	FFlight& F = Flights[NextFlight];
+	FFlight& F = Flights[FreeFlight];
 	F.At = Eye + Dir * 40.f + FRotationMatrix(View).GetUnitAxis(EAxis::Y) * 25.f - FVector(0.f, 0.f, 25.f);
 	F.Vel = Dir * LyudRoundsImpl::ThrowSpeed + FVector(0.f, 0.f, 180.f) + Pawn->GetVelocity();
 	F.Spin = FRotator(FMath::FRandRange(-30.f, 30.f), View.Yaw, 90.f);
 	F.Age = 0.f;
 	F.bFlying = true;
 	F.bLying = false;
-	PaperMeshes[NextFlight]->SetWorldLocationAndRotation(F.At, F.Spin);
-	PaperMeshes[NextFlight]->SetVisibility(true);
-	NextFlight = (NextFlight + 1) % MaxFlights;
+	PaperMeshes[FreeFlight]->SetWorldLocationAndRotation(F.At, F.Spin);
+	PaperMeshes[FreeFlight]->SetVisibility(true);
+	NextFlight = (FreeFlight + 1) % MaxFlights;
 	--Round->Papers;
 }
 

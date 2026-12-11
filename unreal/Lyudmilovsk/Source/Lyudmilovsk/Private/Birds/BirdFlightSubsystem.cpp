@@ -944,6 +944,11 @@ void UBirdFlightSubsystem::OnBeforeSave(ULyudSaveGame* Save)
 		{
 			Save->bHasPlayer = true;
 			Save->PlayerTransform = H->GetActorTransform();
+			// (seated: where he would stand up, as the save itself takes it when the hero is the pawn)
+			if (const AHeroCharacter* SeatedHero = Cast<AHeroCharacter>(H))
+			{
+				Save->PlayerTransform.SetLocation(SeatedHero->GetStandUpSpot());
+			}
 		}
 		Save->ControlRotation = HeroControl;
 	}
