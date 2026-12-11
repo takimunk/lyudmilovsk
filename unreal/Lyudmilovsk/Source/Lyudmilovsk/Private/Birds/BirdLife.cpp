@@ -97,10 +97,29 @@ namespace
 
 	EBirdActivity ToActivity(LyudBirds::EAct A) { return (EBirdActivity)(uint8)A; }
 
+	/** The sim's species ids as FNames, by species index: made once per Start (FillSpeciesFromTable), so the row and the
+	 *  info of a bird are not an FName hashed from a std::string on every ask. Only read after that (game thread). */
+	TArray<FName> BirdLifeSpeciesNames;
+
+	void BirdLifeCacheSpeciesNames()
+	{
+		const std::vector<FSpecies>& Table = SpeciesTable();
+		BirdLifeSpeciesNames.Reset((int32)Table.size());
+		for (const FSpecies& Sp : Table)
+		{
+			BirdLifeSpeciesNames.Add(FName(Sp.Id.c_str()));
+		}
+	}
+
+	FName BirdLifeSpeciesName(int32 Species)
+	{
+		return BirdLifeSpeciesNames.IsValidIndex(Species) ? BirdLifeSpeciesNames[Species] : FName(SpeciesTable()[Species].Id.c_str());
+	}
+
 	/** Our species row (the ecology), and the species thread's (size, wingbeat, months). */
 	const FBirdSpecies* BirdLifeRow(int32 Species)
 	{
-		return UBirdSpeciesLibrary::Find(FName(SpeciesTable()[Species].Id.c_str()));
+		return UBirdSpeciesLibrary::Find(BirdLifeSpeciesName(Species));
 	}
 
 	bool BirdLifeIsConifer(FName Species)
@@ -381,6 +400,7 @@ bool UBirdLifeSubsystem::Start()
 /** The species thread's table: real sizes and wingbeats; who is away this month (lyud.Birds.Migration). */
 void UBirdLifeSubsystem::FillSpeciesFromTable()
 {
+	BirdLifeCacheSpeciesNames();
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	for (int32 I = 0; I < (int32)SpeciesTable().size(); I++)
 	{
@@ -1818,7 +1838,7 @@ bool UBirdLifeSubsystem::GetBird(int32 Id, FBirdLifeInfo& Out) const
 	}
 	const FBird& B = Sim->Birds[Id];
 	Out.Id = Id;
-	Out.SpeciesId = FName(SpeciesTable()[B.Species].Id.c_str());
+	Out.SpeciesId = BirdLifeSpeciesName(B.Species);
 	Out.Location = LyudSimUnits::ToUE(Sim->RenderPos(B));
 	Out.Velocity = LyudSimUnits::ToUE(B.Vel);
 	Out.HeadDirection = B.bLook ? (LyudSimUnits::ToUE(B.Look) - Out.Location).GetSafeNormal() : FVector(FMath::Cos(B.Yaw), FMath::Sin(B.Yaw), 0.0);
@@ -2098,7 +2118,7 @@ void ABirdLifeRenderer::Setup(const LyudBirds::FWorld& World)
 	for (int32 I = 0; I < NumSpecies; I++)
 	{
 		FSpeciesDraw& D = Species[I];
-		const FName Id(SpeciesTable()[I].Id.c_str());
+		const FName Id = BirdLifeSpeciesName(I);
 		const FBirdSpecies* R = UBirdSpeciesLibrary::Find(Id);
 		const float Length = R ? R->LengthM() : SpeciesTable()[I].Length;
 		UMaterialInstanceDynamic* Mat = UMaterialInstanceDynamic::Create(Base, this);
@@ -2767,7 +2787,7 @@ AActor* ABirdLifeRenderer::EnsureBody(const LyudBirds::FWorld& World, int32 Id)
 	ABirdActor* Body = GetWorld()->SpawnActorDeferred<ABirdActor>(ABirdActor::StaticClass(), At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 	if (Body)
 	{
-		Body->Species = FName(SpeciesTable()[B.Species].Id.c_str());
+		Body->Species = BirdLifeSpeciesName(B.Species);
 		Body->Seed = Id;
 		Body->InitialState = BodyState(B, SpeciesTable()[B.Species]);
 		Body->SetFlags(RF_Transient);
@@ -3066,7 +3086,7 @@ namespace
 	{
 		const FBreedKind& K = BreedTable()[Nest.Kind];
 		Out.Id = Nest.Id;
-		Out.SpeciesId = FName(SpeciesTable()[Nest.Species].Id.c_str());
+		Out.SpeciesId = BirdLifeSpeciesName(Nest.Species);
 		Out.Kind = FName(NestName(K.Nest));
 		Out.Stage = FName(StageName(Nest.State.Stage));
 		Out.Location = LyudSimUnits::ToUE(Nest.Pos);
@@ -3121,7 +3141,7 @@ int32 UBirdLifeSubsystem::FindNest(FName Species, FVector Location) const
 		for (const FNest& Nest : N->Nests)
 		{
 			const double D = FVector::DistSquared(LyudSimUnits::ToUE(Nest.Pos), Location);
-			if (FName(SpeciesTable()[Nest.Species].Id.c_str()) == Species && D < BestD)
+			if (BirdLifeSpeciesName(Nest.Species) == Species && D < BestD)
 			{
 				BestD = D;
 				Best = Nest.Id;
