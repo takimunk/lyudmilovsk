@@ -11,6 +11,7 @@
 #   tools/peoplesim/run.sh cruise                the motor ship's people over a voyage: watches, meals, berths, the twins (cruise_people.h)
 #   tools/peoplesim/run.sh street                the street's everyday life: the barrel and the cart, the dawn, the yards, the seasons (street_people.h)
 #   tools/peoplesim/run.sh dances                the dances at the Vaults on Friday and Saturday evenings (dance_people.h)
+#   tools/peoplesim/run.sh rooms                 the public buildings' rooms: staff at posts, chores, visitors on the seats (room_people.h, docs/town_rooms.md)
 #   tools/peoplesim/run.sh promenade             the summer evenings: dances on the square, the Sunday band, the evening walk (promenade_people.h)
 #   tools/peoplesim/run.sh sailing               the sailing school's members over a May and a July week (sailing_people.h, docs/yacht_school.md)
 #   tools/peoplesim/run.sh day [start_hour hours] -> Saved/PeopleSim/day.csv + acts.txt
@@ -32,7 +33,7 @@ if [ -z "$LYUD_ANIMALS_DIR" ] && [ "$(head -c 7 "$GRID" 2>/dev/null)" = "version
 	fi
 	export LYUD_ANIMALS_DIR
 fi
-clang++ -std=c++17 -O2 $EXTRA_CXXFLAGS -Wall -Wno-unused-function -o "$ROOT/Saved/PeopleSim/peoplesim" "$ROOT/tools/peoplesim/peoplesim.cpp" "$SRC/People/PeopleSim.cpp" "$SRC/People/PeopleDays.cpp" "$SRC/People/PeopleManners.cpp" "$SRC/Animals/AnimalSim.cpp" "$SRC/Animals/AnimalFriendSim.cpp" "$SRC/Animals/AnimalPetsSim.cpp" "$SRC/Railway/RailRun.cpp" "$SRC/Weather/WindModel.cpp" "$SRC/Weather/WeatherModel.cpp" "$SRC/Weather/RainModel.cpp" -I"$SRC/Weather"
+clang++ -std=c++17 -O2 $EXTRA_CXXFLAGS -Wall -Wno-unused-function -o "$ROOT/Saved/PeopleSim/peoplesim" "$ROOT/tools/peoplesim/peoplesim.cpp" "$SRC/People/PeopleSim.cpp" "$SRC/People/PeopleDays.cpp" "$SRC/People/PeopleShift.cpp" "$SRC/People/PeopleManners.cpp" "$SRC/Animals/AnimalSim.cpp" "$SRC/Animals/AnimalFriendSim.cpp" "$SRC/Animals/AnimalPetsSim.cpp" "$SRC/Railway/RailRun.cpp" "$SRC/Weather/WindModel.cpp" "$SRC/Weather/WeatherModel.cpp" "$SRC/Weather/RainModel.cpp" -I"$SRC/Weather"
 cd "$ROOT"
 if [ "$1" = "week" ]; then
 	# the generated data first (check_town_data.py), then the week; both run, either failing fails

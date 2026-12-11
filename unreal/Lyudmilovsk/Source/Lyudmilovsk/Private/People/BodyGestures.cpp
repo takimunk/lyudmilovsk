@@ -166,8 +166,8 @@ namespace LyudGesture
 		static const FName Sail[] = { TEXT("Sail_Rig_Mast"), TEXT("Sail_Rig_Knot"), TEXT("Sail_Hose"), TEXT("Sail_Knots_Sit"),
 			TEXT("Sail_Listen_Class"), TEXT("Sail_Coach_Point"), TEXT("Sail_Coach_Megaphone"), TEXT("Sail_Whistle"), TEXT("Sail_Flag_Hoist"),
 			TEXT("Sail_Watch_Sea"), TEXT("Sail_Cheer") };
-		static_assert(sizeof(Sail) / sizeof(Sail[0]) == (int)EManner::Num - (int)EManner::SailRig, "a clip per sail manner");
-		if (Manner >= EManner::SailRig && Manner < EManner::Num)
+		static_assert(sizeof(Sail) / sizeof(Sail[0]) == (int)EManner::SailCheer + 1 - (int)EManner::SailRig, "a clip per sail manner");
+		if (Manner >= EManner::SailRig && Manner <= EManner::SailCheer)
 		{
 			return Sail[(int)Manner - (int)EManner::SailRig];
 		}
@@ -523,6 +523,40 @@ namespace LyudGesture
 			G.SpinePitch = (Body.bWalking ? 4.f : 12.f) * E;
 			G.SpineRoll = -4.f * Sw * E;
 			G.HeadPitch = -16.f * E;
+			break;
+		}
+		case EManner::Shelve:
+		{
+			// the books in the crook of the other arm; one taken, lifted to the shelf at the eyes' height, pushed in, the
+			// hand back for the next
+			const float Up = Trip(T + Ph, 5.5f, 2.f, 1.1f, 0.9f);
+			BodyGesturesHand(G, M, E, BodyGesturesChest, BodyGesturesMix({ 6.f, 24.f, -10.f }, { 13.f, 50.f, 17.f }, Up), { 0.f, 1.f, 0.25f * Up }, { -1.f, 0.f, 0.f }, 0.75f - 0.35f * Up);
+			BodyGesturesHand(G, O, 0.9f * E, BodyGesturesChest, { 12.f, 20.f, -14.f }, { -0.5f, 0.85f, 0.1f }, { 0.f, 0.f, 1.f }, 0.5f);
+			G.HeadPitch = (-7.f + 15.f * Up) * E;
+			G.SpinePitch = -2.f * Up * E;
+			break;
+		}
+		case EManner::Wipe:
+		{
+			// bent over the table: the flat hand round and round on its top, further along with every round; the other hand
+			// propped on the table's edge
+			const float A = (T + Ph) * 3.1f;
+			const float Along = 9.f * FMath::Sin((T + Ph) * 0.45f);
+			BodyGesturesHand(G, M, E, BodyGesturesPelvis, { 12.f + Along + 9.f * FMath::Cos(A), 46.f + 7.f * FMath::Sin(A), -8.f }, { 0.f, 1.f, -0.1f }, { 0.f, 0.f, -1.f }, 0.12f);
+			BodyGesturesHand(G, O, 0.8f * E, BodyGesturesPelvis, { 16.f, 30.f, -8.f }, { 0.1f, 1.f, -0.2f }, { 0.f, 0.f, -1.f }, 0.3f);
+			G.SpinePitch = (22.f + 2.f * FMath::Sin(A)) * E;
+			G.HeadPitch = -6.f * E;
+			break;
+		}
+		case EManner::Sort:
+		{
+			// both hands before the chest: the one flips through, takes one out; the other holds, then they change over
+			const float Flip = FMath::Sin((T + Ph) * 4.2f);
+			const float Take = Trip(T + Ph, 4.6f, 1.6f, 0.5f, 0.6f);
+			BodyGesturesHand(G, M, E, BodyGesturesChest, { 8.f + 9.f * Take, 31.f + 3.f * Take, -13.f + 1.5f * Flip + 5.f * Take }, { -0.3f, 0.9f, -0.2f }, { -0.4f, 0.f, -0.9f }, 0.45f + 0.15f * Flip);
+			BodyGesturesHand(G, O, E, BodyGesturesChest, { 7.f, 30.f, -14.f - 1.5f * Flip }, { -0.3f, 0.9f, -0.2f }, { -0.4f, 0.f, -0.9f }, 0.5f);
+			G.HeadPitch = -13.f * E;
+			G.SpinePitch = 3.f * E;
 			break;
 		}
 		case EManner::Torch:

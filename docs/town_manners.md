@@ -45,6 +45,8 @@ what it puts in the hands. The file's `_doc` lists every key.
   a flat stone sent over the water, the dominoes put down in the sanatorium's lounge, the cup at its pump room, the
   spade, the watering can and the weeding at the allotment's beds.
 - **react** rows are never picked: the game starts them (`ReactManner`): a wave, a nod.
+- `chore` rows fit only while a staffer does that chore between customers (docs/town_rooms.md): `shelve`, `wipe`,
+  `sort`, the mop, tea in the corner.
 
 Only people who have a body now are updated (a few dozen); between picks an update is a couple of comparisons
 (~0.1 µs a person in mannersim). Nothing allocates after `Bind`.

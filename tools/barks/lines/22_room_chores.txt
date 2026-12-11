@@ -1,0 +1,178 @@
+## ---------------------------------------------------------------------------------------------------------------
+## The staff's chores in the public buildings' rooms (docs/town_rooms.md "Chores"): what somebody at work says to
+## themselves while they put the books back, wipe a table, go through the cards (manner = shelve | wipe | sort, the
+## chores' own manners), and over the tea in the back room
+## ---------------------------------------------------------------------------------------------------------------
+
+[chore_shelve_librarian]
+job = librarian
+manner = shelve
+weight = 3
+say town.chore_shelve.1 | Жюль Верн опять стоит на «Ж». Ладно, по-своему логично. | Jules Verne under J again. Well, it has its own logic. | ジュール・ヴェルヌがまた「ジ」の棚に。まあ、理屈は通ってる。
+say town.chore_shelve.2 | Эту брали четырнадцать раз. А соседнюю ни разу. Обидно за соседнюю. | This one's been out fourteen times. The one next to it, never. I feel for the one next to it. | この本は十四回借りられた。隣のは一度もなし。隣がかわいそう。
+say town.chore_shelve.3 | Закладка из трамвайного билета. Значит, читали в дороге. | A tram ticket for a bookmark. So it was read on the way somewhere. | 栞が路面電車の切符。移動中に読んでたんだね。
+say town.chore_shelve.4 | Кто-то подчеркнул карандашом. Аккуратно, по линейке. Даже ругать не хочется. | Somebody's underlined in pencil. Neatly, with a ruler. I can't even be cross. | 誰かが鉛筆で線を引いてる。定規できっちり。怒る気にもなれない。
+say town.chore_shelve.5 | Птицы к птицам, море к морю. Порядок держится до обеда. | Birds with birds, sea with sea. The order lasts till lunch. | 鳥は鳥、海は海。この並びがもつのは昼までだけど。
+
+[chore_shelve]
+job = clerk seller bookseller
+manner = shelve
+weight = 2
+say town.chore_shelve.6 | Так, это сюда. А это откуда вообще? | Right, this goes here. And where did this one come from? | ええと、これはここ。で、こっちは一体どこから？
+say town.chore_shelve.7 | На верхнюю полку всё равно никто не смотрит. Туда и поставлю. | Nobody looks at the top shelf anyway. That's where it's going. | どうせ誰も一番上の棚は見ない。そこに置いちゃおう。
+
+[chore_wipe]
+manner = wipe
+weight = 3
+say town.chore_wipe.1 | Крошки, крошки... Зато видно, что было вкусно. | Crumbs, crumbs... Well, it shows they liked it. | パンくず、パンくず…。まあ、おいしかった証拠だね。
+say town.chore_wipe.2 | Кто-то сахаром нарисовал чайку. Жалко стирать. | Somebody's drawn a gull in sugar. A pity to wipe it off. | 誰かが砂糖でカモメを描いてる。拭くのがもったいない。
+say town.chore_wipe.3 | Этот столик качается. Третий год собираюсь подложить картонку. | This table wobbles. Three years I've meant to put a bit of card under it. | このテーブル、がたつくんだ。厚紙を挟もうと思って三年目。
+say town.chore_wipe.4 | Чисто. Минут на десять. | Clean. For about ten minutes. | きれいになった。十分くらいはね。
+say town.chore_wipe.5 | Круг от стакана. У каждого столика свои кольца, как у дерева. | A ring from a glass. Every table has its rings, like a tree. | コップの輪じみ。テーブルごとに年輪みたいな輪がある。
+
+[chore_sort]
+manner = sort
+weight = 2
+say town.chore_sort.1 | Сорок семь, сорок восемь... сбился. Раз, два... | Forty-seven, forty-eight... lost count. One, two... | 四十七、四十八…わからなくなった。一、二…
+say town.chore_sort.2 | Это лежит не на месте. И это. Тут вообще всё лежит не на месте. | That's in the wrong place. So is that. Everything here is in the wrong place. | これは置き場所が違う。これも。ここは全部置き場所が違う。
+say town.chore_sort.3 | По алфавиту или по датам? Вчера было по датам. | By alphabet or by date? Yesterday it was by date. | 五十音順か、日付順か。昨日は日付順だった。
+
+[chore_sort_nurse]
+job = nurse doctor
+manner = sort
+weight = 3
+say town.chore_sort.4 | Карточка Петрова лежит в карточке Петровой. Семейное. | Mr Petrov's card is inside Mrs Petrova's. It runs in the family. | ペトロフさんのカルテがペトロワさんのカルテの中に。家族だからね。
+say town.chore_sort.5 | Почерк у доктора, как кардиограмма. | The doctor's handwriting looks like a cardiogram. | 先生の字、心電図みたい。
+
+[chore_sort_reception]
+job = receptionist cashier
+manner = sort
+weight = 3
+say town.chore_sort.6 | Ключ от двенадцатой опять на крючке одиннадцатой. | The key to twelve is on the hook for eleven again. | 十二号室の鍵がまた十一号室のフックに。
+say town.chore_sort.7 | Варежка, зонт, ещё варежка. Не пара. | A mitten, an umbrella, another mitten. Not a pair. | 手袋、傘、また手袋。左右そろってない。
+
+[chore_tea]
+doing = work
+manner = drink
+at = library hall
+weight = 2
+say town.chore_tea.1 | Пять минут. Чай сам себя не выпьет. | Five minutes. The tea won't drink itself. | 五分だけ。お茶は自分じゃ飲まれてくれないから。
+say town.chore_tea.2 | Если что, я слышу. Отсюда всё слышно. | If anyone needs me, I can hear. You can hear everything from here. | 何かあれば聞こえるよ。ここからは全部聞こえる。
+
+## ---------------------------------------------------------------------------------------------------------------
+## The rooms' own counters (LyudBarks::AtCounter now sees them, the rooms being walked): the coach and whoever trains
+## in the sports hall, the librarian and whoever brings a book back
+## ---------------------------------------------------------------------------------------------------------------
+
+[room_sport]
+doing = sport
+doing2 = work
+at = culture
+weight = 3
+talk
+- town.room_sport1.1 | Сколько кругов сегодня? | How many laps today? | 今日は何周ですか？
+- town.room_sport1.2 | Сколько вчера, и ещё один. Так всю жизнь. | As many as yesterday, and one more. That's how it goes, all your life. | 昨日と同じだけ、それにもう一周。人生ずっとそうだよ。
+talk
+- town.room_sport2.1 | Я, кажется, потянул плечо. | I think I've pulled my shoulder. | 肩を痛めたみたいです。
+- town.room_sport2.2 | Тогда сегодня ноги. У тебя их две, выбирай любую. | Legs today, then. You've got two, take your pick. | じゃあ今日は脚だ。二本あるから、好きなほうを選べ。
+talk
+- town.room_sport3.1 | Мяч опять на балконе застрял. | The ball's stuck on the gallery again. | ボールがまた二階席に引っかかりました。
+- town.room_sport3.2 | Пусть отдохнёт. Он сегодня работал больше всех. | Let it rest. It's worked harder than anyone today. | 休ませてやれ。今日いちばん働いたのはあいつだ。
+talk
+- town.room_sport4.1 | Спину ровнее. Ещё. Вот, теперь ты выше на два сантиметра. | Back straighter. More. There, now you're two centimetres taller. | 背筋を伸ばして。もっと。ほら、二センチ背が伸びた。
+- town.room_sport4.2 | А можно так и оставить? | Can I keep it like that? | このままにしておけますか？
+- town.room_sport4.3 | Можно. Но придётся приходить. | You can. But you'll have to keep coming. | できるよ。ただし、通い続けないとね。
+talk
+- town.room_sport5.1 | Окно открыть? Душно. | Shall I open a window? It's stuffy. | 窓、開けましょうか？蒸しますね。
+- town.room_sport5.2 | Открой. Только сетку не задень, её чайки и так не любят. | Do. Just mind the net, the gulls dislike it enough as it is. | 開けてくれ。ネットには触るなよ、ただでさえカモメに嫌われてるんだ。
+
+[room_library_return]
+doing = library_return
+doing2 = work
+at = library
+weight = 3
+talk
+- town.room_library1.1 | Вот, возвращаю. Простите, на день позже. | Here, I'm bringing it back. Sorry, a day late. | これ、返します。すみません、一日遅れました。
+- town.room_library1.2 | Если дочитали, то не поздно. | If you finished it, it isn't late. | 読み終えたのなら、遅れたうちに入りません。
+talk
+- town.room_library2.1 | А продолжение есть? | Is there a sequel? | 続きはありますか？
+- town.room_library2.2 | Есть. На руках. Запишу вас вторым. | There is. It's out. I'll put you down as second. | あります。貸出中です。二番目に予約を入れておきますね。
+- town.room_library2.3 | А кто первый? | Who's first? | 一番目は誰です？
+- town.room_library2.4 | Я. | I am. | 私です。
+talk
+- town.room_library3.1 | Там на сорок второй странице пятно. Это было до меня. | There's a stain on page forty-two. It was there before me. | 四十二ページに染みがあります。私の前からですよ。
+- town.room_library3.2 | Знаю. Это варенье, шестьдесят восьмой год. Мы им гордимся. | I know. It's jam, from sixty-eight. We're proud of it. | 知ってます。六十八年のジャムです。うちの自慢なんですよ。
+talk
+- town.room_library4.1 | Что бы взять на дождливую неделю? | What should I take for a rainy week? | 雨の一週間に、何を借りたらいいでしょう？
+- town.room_library4.2 | Что-нибудь толстое и про море. Дождь тогда кажется частью книги. | Something thick, about the sea. Then the rain feels like part of the book. | 厚くて海の出てくる本を。そうすると雨も本の一部に思えますから。
+
+## ---------------------------------------------------------------------------------------------------------------
+## Neighbours inside the rooms, now that they are seen: two at a café table, two in the club's hall before it starts
+## ---------------------------------------------------------------------------------------------------------------
+
+[room_cafe_table]
+doing = coffee eat_out
+doing2 = coffee eat_out
+at = cafe
+weight = 3
+talk
+- town.room_cafe1.1 | Здесь кофе стал лучше, или я стал добрее? | Has the coffee got better here, or have I got kinder? | ここのコーヒーがおいしくなったのかな、それとも私が丸くなった？
+- town.room_cafe1.2 | Кофе тот же. Это окно помыли. | The coffee's the same. They've washed the window. | コーヒーは同じ。窓を洗ったのよ。
+talk
+- town.room_cafe2.1 | Ты пирожное будешь доедать? | Are you going to finish that pastry? | そのケーキ、最後まで食べる？
+- town.room_cafe2.2 | Буду. Я его растягиваю. | I am. I'm making it last. | 食べるよ。長持ちさせてるんだ。
+- town.room_cafe2.3 | Ты его растягиваешь уже полчаса. | You've been making it last for half an hour. | もう三十分も長持ちさせてるじゃない。
+- town.room_cafe2.4 | Значит, получается. | So it's working. | つまり、うまくいってる。
+talk
+- town.room_cafe3.1 | Смотри, чайка на карнизе. Опять та, с пятном. | Look, a gull on the ledge. The one with the spot again. | 見て、ひさしにカモメ。また、あの斑のある子。
+- town.room_cafe3.2 | Она тут чаще нас бывает. Ей бы скидку. | She's here more often than we are. She ought to get a discount. | 私たちよりよく来てる。割引してあげなきゃ。
+talk
+- town.room_cafe4.1 | Сахар? | Sugar? | 砂糖は？
+- town.room_cafe4.2 | Нет, я бросил. | No, I've given it up. | いや、やめたんだ。
+- town.room_cafe4.3 | Давно? | Long ago? | いつから？
+- town.room_cafe4.4 | С этой чашки. | Since this cup. | この一杯から。
+talk
+- town.room_cafe5.1 | Хорошо сидим. Даже говорить не обязательно. | This is nice. We needn't even talk. | いいねえ、こうしてるの。話さなくてもいいくらい。
+- town.room_cafe5.2 | Угу. | Mm. | うん。
+talk
+- town.room_cafe6.1 | Я этот столик люблю. Отсюда видно, кто идёт по улице. | I like this table. You can see who's coming down the street. | この席が好きなんだ。通りを誰が歩いてくるか見えるから。
+- town.room_cafe6.2 | И кто идёт? | And who's coming? | で、誰が来るの？
+- town.room_cafe6.3 | Пока никто. Но видно хорошо. | Nobody yet. But the view's good. | 今のところ誰も。でも、よく見える。
+talk
+- town.room_cafe7.1 | Ещё по одной, и по домам? | One more each, and then home? | もう一杯ずつ飲んで、帰ろうか？
+- town.room_cafe7.2 | Ты это уже говорил. Две чашки назад. | You've said that already. Two cups ago. | それ、もう言ったよ。二杯前に。
+
+[room_cafe_table_rain]
+doing = coffee eat_out
+doing2 = coffee eat_out
+at = cafe
+weather = rain
+weight = 4
+talk
+- town.room_cafe_rain1.1 | Пока льёт, никуда не пойдём. | We're not going anywhere while it's pouring. | 降ってるあいだは、どこにも行かないことにしよう。
+- town.room_cafe_rain1.2 | Какая удача. Закажи ещё булочку. | What luck. Order another bun. | なんて運がいいの。パンをもう一つ頼んで。
+talk
+- town.room_cafe_rain2.1 | Слышишь, как по крыше стучит? | Hear it drumming on the roof? | 屋根を叩く音、聞こえる？
+- town.room_cafe_rain2.2 | Слышу. Под это даже остывший чай вкусный. | I do. Even cold tea tastes good to that. | 聞こえる。あの音があれば、冷めたお茶でもおいしい。
+
+[room_hall_seats]
+doing = culture_evening
+doing2 = culture_evening
+at = culture_club hall
+weight = 3
+talk
+- town.room_hall1.1 | Уже начинают? | Are they starting? | もう始まる？
+- town.room_hall1.2 | Нет, это стул скрипнул. | No, that was a chair creaking. | いや、椅子がきしんだだけ。
+talk
+- town.room_hall2.1 | В прошлый раз было длиннее. | It was longer last time. | この前はもっと長かったね。
+- town.room_hall2.2 | В прошлый раз ты уснул. Во сне всё длиннее. | Last time you fell asleep. Everything's longer in your sleep. | この前は寝てたでしょう。寝てると何でも長いの。
+talk
+- town.room_hall3.1 | Подвинься чуть-чуть, мне из-за шляпы не видно. | Move over a bit, I can't see for the hat. | 少し寄って。帽子で見えないの。
+- town.room_hall3.2 | Чьей шляпы? | Whose hat? | 誰の帽子？
+- town.room_hall3.3 | Своей. Но снимать не буду. | Mine. But I'm not taking it off. | 私の。でも脱がないわよ。
+talk
+- town.room_hall4.1 | Хлопать уже можно? | Can we clap yet? | もう拍手していい？
+- town.room_hall4.2 | Подожди, пока кто-нибудь первый начнёт. Обычно это я. | Wait till somebody starts. Usually that's me. | 誰かが始めるまで待って。たいていは私だけど。
+talk
+- town.room_hall5.1 | Мне нравится, как тут пахнет. Занавесом и мандаринами. | I like the smell in here. Curtain and tangerines. | ここの匂いが好き。緞帳とみかんの匂い。
+- town.room_hall5.2 | Мандарины мои. Будешь? | The tangerines are mine. Want one? | みかんは私の。食べる？

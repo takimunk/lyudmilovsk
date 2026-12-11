@@ -116,6 +116,14 @@ namespace LyudPeople
 		std::string OwnerKey;       // "owner" in town_places.json: that person's key (ReserveOwnSlots looks it up: an allotment bed's keeper)
 		std::vector<int> Users;     // who is using or going to it now
 		int K = -1;                 // Kind interned (FWorld::Index; -1 not yet: compared by name)
+		// a public building's room (tools/town/town_rooms.py, docs/town_rooms.md). bBack ("back": 1): out of sight, in the
+		// back room or the hall beyond: whoever is at it is not drawn (FWorld::InsideShell), as in a shell. bPost: a staff
+		// slot. bChore (kind chore, "chore": the word for what is done there; Tag: the roles it is for, comma separated):
+		// where the staff go for a few minutes of their shift (FWorld::Shift, PeopleShift.cpp)
+		bool bBack = false;
+		bool bPost = false;
+		bool bChore = false;
+		std::string Chore;
 		bool Free(int Person) const;
 	};
 
@@ -159,6 +167,7 @@ namespace LyudPeople
 		std::vector<float> LoopS;
 		float LoopLen = 0.f;
 		int K = -1;                 // Kind interned
+		bool bChores = false;       // it has chore slots (FSlot::bChore): its staff move about (FWorld::Shift)
 		int Pull = -1;              // its row of weather_pull.json (docs/indoor_weather.md), -1 none
 	};
 
@@ -452,6 +461,17 @@ namespace LyudPeople
 		std::string StaffRole;
 		int Program = -1;
 		int Choices = 0;
+		// a chore of their shift (FWorld::Shift, PeopleShift.cpp; a room with chore slots only). Chore: 0 at their post, 1 on
+		// the way to a chore's spot, 2 at it, 3 on the way back to a post. Post: the post they left (taken again if still
+		// free). ChoreAt: at the post, when they next think of a chore; at a chore, when it is done. ChoreLook: when they
+		// next look whether somebody waits at a counter. ChoreFor: the StateStart these belong to (another: forgotten).
+		// LastChore: the chore slot they were at last (not the same twice running)
+		uint8_t Chore = 0;
+		int Post = -1;
+		int LastChore = -1;
+		double ChoreAt = 0.0;
+		double ChoreLook = 0.0;
+		double ChoreFor = -1e18;
 	};
 
 	// StreetMeet: two who know each other stop on the way for a word (Other: whom; once, by the one with the lower id);
@@ -473,6 +493,7 @@ namespace LyudPeople
 		float Jitter = 0.15f;
 		float OwnSpots = 110.f;         // m: how far out of their way people go for a spot of their own (their bench, their cafe); 0 none
 		float PullMeters = 160.f;       // m: how far out of their way a weather pull of 1 takes people (the cafe in the rain)
+		float Chores = 1.f;             // how often the staff of a room leave their post for a chore (1 as written, 2 twice as often; 0 never)
 	};
 
 	class FWorld
@@ -572,8 +593,24 @@ namespace LyudPeople
 		void Index();
 		/** A place under a roof: indoors and not an open yard (FPlace::bOpen). */
 		bool Roofed(int Place) const { return Places[(size_t)Place].bIndoor && !Places[(size_t)Place].bOpen; }
-		/** Somebody inside a shell (a town building): not drawn. */
+		/** Somebody inside a shell (a town building), or at a back slot of a room (FSlot::bBack): not drawn. */
 		bool InsideShell(const FPerson& P) const;
+		// --- the staff's shift in a room with chores (PeopleShift.cpp, docs/town_rooms.md "Chores") ---
+		/** A step of somebody at work (Doing, standing still): off to a chore now and then, back to a post when it is done or
+		 *  when somebody waits at a counter nobody stands behind. */
+		void Shift(FPerson& P);
+		/** They have come to the end of a way within their shift (a chore's spot, a post): what they look like there. False:
+		 *  it was no way of the shift's. */
+		bool ShiftArrive(FPerson& P);
+		/** The chore somebody is at now ("" none): shelve, wipe, tea... (the slot's "chore"). */
+		const std::string& ChoreOf(const FPerson& P) const;
+		/** Their role at the work they are at now (their duty's: librarian, seller), "" none. */
+		const std::string& RoleNow(const FPerson& P) const;
+		/** A free post of theirs by which somebody waits (the hero, the front of a line) with nobody behind the counter; -1 none. */
+		int WantedPost(const FPerson& P) const;
+		/** Where the hero stands (SetHeroAt tells it), for WantedPost. */
+		V3 HeroAt;
+		bool bHeroAt = false;
 		/** Who works at a place now (in their role, "" any), on their shift and there. */
 		void StaffOnShift(const std::string& PlaceId, const std::string& Role, std::vector<int>& Out) const;
 		/** Window lights: whether each flat with windows is lit (somebody home and awake after dusk); the flats that changed

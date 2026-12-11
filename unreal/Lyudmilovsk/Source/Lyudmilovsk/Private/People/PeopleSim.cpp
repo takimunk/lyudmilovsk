@@ -1444,6 +1444,13 @@ namespace LyudPeople
 				Pl.Roles.push_back(R.S());
 			}
 			const int PlaceIdx = (int)Places.size();
+			std::vector<V3> Ways;
+			std::vector<int> WayUp;
+			for (const LyudJson::FValue& W : V["ways"].Items)
+			{
+				Ways.push_back(Vec(W));
+				WayUp.push_back(W.Size() > 3 ? W[3].I(-1) : -1);
+			}
 			for (const LyudJson::FValue& S : V["slots"].Items)
 			{
 				FSlot Sl;
@@ -1459,6 +1466,12 @@ namespace LyudPeople
 				Sl.Tag = S["tag"].S();
 				Sl.Thing = S["thing"].S();
 				Sl.OwnerKey = S["owner"].S();
+				// a room's slots (tools/town/town_rooms.py): out of sight, a staff post, a chore's spot
+				Sl.bBack = !Pl.bShell && S["back"].F() > 0.f;
+				Sl.bPost = Sl.Kind == "staff";
+				Sl.bChore = Sl.Kind == "chore";
+				Sl.Chore = S["chore"].S();
+				Pl.bChores |= Sl.bChore;
 				if (S.Find("queue") && S.Find("q"))
 				{
 					// a counter's line: interned, its spots put in order once everything is loaded
@@ -1476,6 +1489,22 @@ namespace LyudPeople
 				if (!Prefix.empty())
 				{
 					Sl.Inside = Prefix;
+					// a room's tree of ways ("ways": [x, y, z, parent]): down it to the slot's point ("via")
+					if (S.Find("via") && !Ways.empty())
+					{
+						std::vector<V3> Down;
+						for (int N = S["via"].I(-1), Guard = 0; N >= 0 && N < (int)Ways.size() && Guard < 4096; N = WayUp[(size_t)N], Guard++)
+						{
+							Down.push_back(Ways[(size_t)N]);
+						}
+						for (size_t I = Down.size(); I-- > 0;)
+						{
+							if (!Same(Sl.Inside.back(), Down[I]))
+							{
+								Sl.Inside.push_back(Down[I]);
+							}
+						}
+					}
 					// its own way on from the place's (an aisle of the cinema, a doorway further in)
 					for (const V3& Pt : Line(S["path"]))
 					{
@@ -1996,7 +2025,7 @@ namespace LyudPeople
 
 	bool FWorld::InsideShell(const FPerson& P) const
 	{
-		return P.Place >= 0 && P.Slot >= 0 && Places[P.Place].bShell
+		return P.Place >= 0 && P.Slot >= 0 && (Places[P.Place].bShell || Slots[P.Slot].bBack)
 			&& (P.State == EState::Doing || P.State == EState::Settling || P.State == EState::Leaving);
 	}
 
@@ -2859,6 +2888,10 @@ namespace LyudPeople
 				if (Pl.Island != Island)
 				{
 					Score += 600.f;     // the cable car
+				}
+				if (Sl.bBack)
+				{
+					Score += 60.f;      // a room's places in sight first, then the hall beyond
 				}
 				// their usual seat in the club; others' usual seats only if they're free
 				if (Sl.Kind == "club_seat")
@@ -5327,6 +5360,8 @@ namespace LyudPeople
 
 	void FWorld::SetHeroAt(const V3& P, bool bOn)
 	{
+		HeroAt = P;
+		bHeroAt = bOn;
 		for (const std::vector<int>& L : Queues)
 		{
 			for (const int S : L)
@@ -5740,6 +5775,10 @@ namespace LyudPeople
 							P.Pose = EPose::Talk;
 							P.Yaw = PeopleSimYawTo(P.Pos, People[P.Partner].Pos);
 						}
+						else if (A.bStaff && ShiftArrive(P))
+						{
+							// at a chore's spot, or back at a post (PeopleShift.cpp)
+						}
 						else
 						{
 							P.Pose = A.Pose;
@@ -5766,6 +5805,10 @@ namespace LyudPeople
 				else if (Activities[P.Activity].bWander)
 				{
 					Wander(P);
+				}
+				else if (Activities[P.Activity].bStaff && Opt.Chores > 0.f && P.Slot >= 0 && Places[(size_t)Slots[(size_t)P.Slot].Place].bChores)
+				{
+					Shift(P);       // a room's staff: a chore now and then (PeopleShift.cpp)
 				}
 				else if (P.Activity == MindAct)
 				{

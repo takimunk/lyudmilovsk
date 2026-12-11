@@ -1,0 +1,360 @@
+// The public buildings' rooms lived in (docs/town_rooms.md): tools/town/town_rooms.py makes the library, the café
+// «Тарелка», the department store, both clubs, the sports block, the clinic, the hall and the sanatorium walked interiors
+// with posts, seats, back slots and chores; PeopleShift.cpp moves the staff about. Included by peoplesim.cpp: run.sh rooms.
+//
+// Checked over a Wednesday (9:00 to 21:00): every room is a walked place with staff posts; its staff are seen at their
+// posts; visitors sit on the real seats and stand at the real spots; whoever is at a back slot is out of sight; everybody
+// walking inside keeps to the room's ways (nobody through a wall); the staff do chores of their own role, a while each,
+// and come back to a post; a counter nobody stands behind gets somebody within a minute of the hero's standing there; no
+// slot is overbooked; with FOptions::Chores 0 nobody leaves a post.
+
+static const char* RoomIds[] = { "P-LIBRARY", "P-CAFE", "P-STORE", "P-CLUB2", "P-CLUB3", "P-T3SPORT", "P-CLINIC", "P-HALL", "P-SANATORIUM" };
+
+static float RoomSegDist(const V3& P, const V3& A, const V3& B)
+{
+	const V3 D = B - A;
+	const float L2 = D.X * D.X + D.Y * D.Y + D.Z * D.Z;
+	float T = L2 > 1e-6f ? ((P.X - A.X) * D.X + (P.Y - A.Y) * D.Y + (P.Z - A.Z) * D.Z) / L2 : 0.f;
+	T = std::max(0.f, std::min(1.f, T));
+	return (P - (A + D * T)).Len();
+}
+
+static int RoomsDay(float ChoresOpt, bool bPrint)
+{
+	FWorld W;
+	W.Opt.Chores = ChoresOpt;
+	if (!W.Load(DataDir, AnimalsDir))
+	{
+		std::printf("load failed: %s\n", W.LastError.c_str());
+		return 1;
+	}
+	W.AssignHomes();
+	AttachRail(W);
+	const int N = (int)(sizeof RoomIds / sizeof RoomIds[0]);
+	std::vector<int> Room;
+	int Walked = 0, WithPosts = 0, WithChores = 0;
+	for (int I = 0; I < N; I++)
+	{
+		const int Pl = W.FindPlace(RoomIds[I]);
+		Room.push_back(Pl);
+		if (Pl < 0)
+		{
+			continue;
+		}
+		const FPlace& P = W.Places[(size_t)Pl];
+		bool bPost = false, bInside = true;
+		for (const int S : P.Slots)
+		{
+			bPost |= W.Slots[(size_t)S].bPost && !W.Slots[(size_t)S].bBack;
+			bInside &= W.Slots[(size_t)S].Inside.size() >= 2;
+		}
+		Walked += !P.bShell && P.bIndoor && bInside ? 1 : 0;
+		WithPosts += bPost ? 1 : 0;
+		WithChores += P.bChores ? 1 : 0;
+	}
+	if (bPrint)
+	{
+		CHECK(Walked == N, "the nine rooms are walked interiors, every slot with its way in (%d of %d)", Walked, N);
+		CHECK(WithPosts == N && WithChores == N, "each has staff posts in sight and chores (%d, %d of %d)", WithPosts, WithChores, N);
+	}
+	if (Walked != N)
+	{
+		return 1;
+	}
+	auto RoomOf = [&](int Place)
+	{
+		for (int I = 0; I < N; I++)
+		{
+			if (Room[(size_t)I] == Place)
+			{
+				return I;
+			}
+		}
+		return -1;
+	};
+	FClock C = FClock::At(2, 9.f);
+	C.Set(W);
+	W.Resettle();
+	struct FRoom
+	{
+		double StaffSeen = 0, StaffBack = 0, Seated = 0, Standing = 0, Back = 0, ChoreMin = 0;
+		int Chores = 0, WrongRole = 0, Short = 0, Returned = 0, PeakSeen = 0;
+		std::set<std::string> Kinds;
+	};
+	std::vector<FRoom> R((size_t)N);
+	struct FAt { int Slot = -1; double Since = 0; uint8_t Was = 0; };
+	std::vector<FAt> At(W.People.size());
+	int Overbooked = 0, OffWay = 0, BackSeen = 0, SatOnAir = 0, WalkChecks = 0;
+	float WorstOff = 0.f;
+	std::string WorstWho;
+	int HeroTries = 0, HeroServed = 0;
+	double HeroSince = -1;
+	V3 HeroPos;
+	int HeroRoom = -1;
+	const int Steps = 12 * 3600;
+	for (int I = 0; I < Steps; I++)
+	{
+		C.Seconds += 1.0;
+		C.Set(W);
+		W.Step(1.f);
+		W.Events.clear();
+		// the hero at a counter nobody stands behind, in the store and the café, every half hour from eleven
+		if (ChoresOpt > 0.f && I % 1800 == 0 && W.Hour > 11.f && W.Hour < 18.f && HeroSince < 0)
+		{
+			const int Pl = Room[(size_t)((I / 1800) % 2 ? 1 : 2)];
+			for (const int S : W.Places[(size_t)Pl].Slots)
+			{
+				const FSlot& Sl = W.Slots[(size_t)S];
+				if (Sl.QueueN != 0 || !Sl.Users.empty())
+				{
+					continue;
+				}
+				bool bManned = false, bPost = false;
+				for (const int T : W.Places[(size_t)Pl].Slots)
+				{
+					const FSlot& St = W.Slots[(size_t)T];
+					if (St.bPost && !St.bBack && (St.Pos - Sl.Pos).Len2D() < 3.f && std::fabs(St.Pos.Z - Sl.Pos.Z) < 1.2f)
+					{
+						bPost = true;
+						bManned |= !St.Users.empty();
+					}
+				}
+				std::vector<int> On;
+				W.StaffOnShift(W.Places[(size_t)Pl].Id, "", On);
+				if (bPost && !bManned && !On.empty())
+				{
+					HeroPos = Sl.Pos;
+					HeroSince = C.Seconds;
+					HeroRoom = Pl;
+					HeroTries++;
+					W.SetHeroAt(HeroPos, true);
+					break;
+				}
+			}
+		}
+		if (HeroSince >= 0)
+		{
+			bool bServed = false;
+			for (const FPerson& P : W.People)
+			{
+				if (P.Place == HeroRoom && P.Slot >= 0 && P.State == EState::Doing && P.Path.empty() && W.Slots[(size_t)P.Slot].bPost
+					&& !W.Slots[(size_t)P.Slot].bBack && (P.Pos - HeroPos).Len2D() < 3.2f && P.Activity >= 0 && W.Activities[(size_t)P.Activity].bStaff)
+				{
+					bServed = true;
+				}
+			}
+			if (bServed || C.Seconds - HeroSince > 90.0)
+			{
+				HeroServed += bServed ? 1 : 0;
+				HeroSince = -1;
+				W.SetHeroAt(V3(), false);
+			}
+		}
+		for (const FPerson& P : W.People)
+		{
+			const int Ri = P.Place >= 0 ? RoomOf(P.Place) : -1;
+			FAt& A = At[(size_t)P.Id];
+			if (Ri < 0 || P.Slot < 0 || P.Activity < 0)
+			{
+				A = FAt();
+				continue;
+			}
+			FRoom& Rm = R[(size_t)Ri];
+			const FSlot& Sl = W.Slots[(size_t)P.Slot];
+			const FActivity& Act = W.Activities[(size_t)P.Activity];
+			const bool bDoing = P.State == EState::Doing || P.State == EState::Settling;
+			// on a way inside: by one of the room's ways (a slot's way in, or its last step to the seat)
+			if ((P.State == EState::Going || (P.State == EState::Doing && !P.Path.empty())) && P.bIndoors && I % 3 == 0
+				&& (P.Pos - W.Places[(size_t)P.Place].Portal).Len2D() < 80.f && std::fabs(P.Pos.Z - Sl.Pos.Z) < 30.f && P.PathI < (int)P.Path.size()
+				&& P.Path[(size_t)P.PathI].Kind == 1)
+			{
+				// (a leg of this room's ways: not the way out of another building on the way here)
+				const V3& Next = P.Path[(size_t)P.PathI].P;
+				bool bOurs = false;
+				for (const int S : W.Places[(size_t)P.Place].Slots)
+				{
+					const FSlot& Q = W.Slots[(size_t)S];
+					for (size_t K = 0; K < Q.Inside.size() && !bOurs; K++)
+					{
+						bOurs = (Q.Inside[K] - Next).Len() < 0.05f;
+					}
+				}
+				if (!bOurs)
+				{
+					continue;
+				}
+				float Best = 1e9f;
+				for (const int S : W.Places[(size_t)P.Place].Slots)
+				{
+					const FSlot& Q = W.Slots[(size_t)S];
+					for (size_t K = 0; K + 1 < Q.Inside.size() && Best > 0.05f; K++)
+					{
+						Best = std::min(Best, RoomSegDist(P.Pos, Q.Inside[K], Q.Inside[K + 1]));
+					}
+					Best = std::min(Best, RoomSegDist(P.Pos, Q.Approach, Q.Pos));
+				}
+				WalkChecks++;
+				if (Best > 0.25f)
+				{
+					OffWay++;
+					if (Best > WorstOff)
+					{
+						WorstOff = Best;
+						WorstWho = P.Key + " in " + W.Places[(size_t)P.Place].Id;
+					}
+				}
+			}
+			if (!bDoing)
+			{
+				continue;
+			}
+			if (Act.bStaff)
+			{
+				if (P.Chore == 2 && Sl.bChore && P.Path.empty())
+				{
+					Rm.ChoreMin += 1.0 / 60.0;
+					Rm.Kinds.insert(Sl.Chore);
+					Rm.WrongRole += !Sl.Tag.empty() && ("," + Sl.Tag + ",").find("," + W.RoleNow(P) + ",") == std::string::npos ? 1 : 0;
+					BackSeen += W.InsideShell(P) ? 1 : 0;
+				}
+				else if (Sl.bPost && P.Path.empty())
+				{
+					(Sl.bBack ? Rm.StaffBack : Rm.StaffSeen) += 1.0 / 60.0;
+				}
+				// a chore's visit: begun, ended, how long
+				const uint8_t Now = P.Chore == 2 && P.Path.empty() ? 2 : (P.Chore == 0 && P.Path.empty() ? 0 : 1);
+				if (Now == 2 && A.Was != 2)
+				{
+					A.Since = C.Seconds;
+					Rm.Chores++;
+				}
+				if (A.Was == 2 && Now != 2)
+				{
+					Rm.Short += C.Seconds - A.Since < 25.0 && W.WantedPost(P) < 0 && P.State == EState::Doing ? 1 : 0;
+				}
+				if (Now == 0 && A.Was == 1 && Sl.bPost)
+				{
+					Rm.Returned++;
+				}
+				A.Was = Now;
+			}
+			else if (Sl.bBack)
+			{
+				Rm.Back += 1.0 / 60.0;
+				BackSeen += W.InsideShell(P) ? 0 : 1;
+			}
+			else if (IsSeated(P.Pose))
+			{
+				Rm.Seated += 1.0 / 60.0;
+				SatOnAir += Sl.Height > 0.05f ? 0 : 1;
+			}
+			else
+			{
+				Rm.Standing += 1.0 / 60.0;
+			}
+		}
+		if (bPrint && I == 5 * 3600)
+		{
+			// two o'clock: who of each room's staff is where
+			for (int K = 0; K < N; K++)
+			{
+				int Duty = 0, AtWork = 0, OnWay = 0, Else = 0;
+				std::string What;
+				for (const FPerson& P : W.People)
+				{
+					bool bHere = false;
+					for (const FDuty& D : P.Duties)
+					{
+						bHere |= D.Place == Room[(size_t)K] && (D.Days >> W.Weekday & 1) && (D.From <= D.To ? W.Hour >= D.From && W.Hour < D.To : W.Hour >= D.From || W.Hour < D.To);
+					}
+					if (!bHere)
+					{
+						continue;
+					}
+					Duty++;
+					const bool bAt = P.Place == Room[(size_t)K] && P.Activity >= 0 && W.Activities[(size_t)P.Activity].bStaff;
+					AtWork += bAt && P.State != EState::Going ? 1 : 0;
+					OnWay += bAt && P.State == EState::Going ? 1 : 0;
+					if (!bAt)
+					{
+						Else++;
+						What += " " + (P.Activity >= 0 ? W.Activities[(size_t)P.Activity].Id : std::string("idle"));
+					}
+				}
+				std::printf("  %-13s 14:00: %d on duty, %d at work, %d on the way, %d elsewhere:%s\n", RoomIds[K], Duty, AtWork, OnWay, Else, What.c_str());
+			}
+		}
+		if (I % 60 == 0)
+		{
+			std::vector<int> Seen((size_t)N, 0);
+			for (const FPerson& P : W.People)
+			{
+				const int Ri = P.Place >= 0 && P.Slot >= 0 ? RoomOf(P.Place) : -1;
+				if (Ri >= 0 && (P.State == EState::Doing || P.State == EState::Settling) && !W.InsideShell(P))
+				{
+					Seen[(size_t)Ri]++;
+				}
+			}
+			for (int K = 0; K < N; K++)
+			{
+				R[(size_t)K].PeakSeen = std::max(R[(size_t)K].PeakSeen, Seen[(size_t)K]);
+				for (const int S : W.Places[(size_t)Room[(size_t)K]].Slots)
+				{
+					Overbooked += (int)W.Slots[(size_t)S].Users.size() > W.Slots[(size_t)S].Capacity ? 1 : 0;
+				}
+			}
+		}
+	}
+	int Chores = 0, WrongRole = 0, Short = 0, Returned = 0, RoomsStaffSeen = 0, RoomsChores = 0, RoomsVisited = 0;
+	std::set<std::string> Kinds;
+	for (int K = 0; K < N; K++)
+	{
+		const FRoom& Rm = R[(size_t)K];
+		if (bPrint)
+		{
+			std::printf("  %-13s staff at posts %5.0f min (back %4.0f), chores %3d (%4.0f min, %zu kinds), visitors seated %5.0f standing %5.0f back %5.0f min, at most %d in sight\n",
+				RoomIds[K], Rm.StaffSeen, Rm.StaffBack, Rm.Chores, Rm.ChoreMin, Rm.Kinds.size(), Rm.Seated, Rm.Standing, Rm.Back, Rm.PeakSeen);
+		}
+		Chores += Rm.Chores;
+		WrongRole += Rm.WrongRole;
+		Short += Rm.Short;
+		Returned += Rm.Returned;
+		RoomsStaffSeen += Rm.StaffSeen > 120.0 ? 1 : 0;
+		RoomsChores += Rm.Chores >= 3 ? 1 : 0;
+		RoomsVisited += Rm.Seated + Rm.Standing + Rm.Back > 30.0 ? 1 : 0;
+		Kinds.insert(Rm.Kinds.begin(), Rm.Kinds.end());
+	}
+	if (!bPrint)
+	{
+		CHECK(Chores == 0, "with the chores off nobody leaves a post (%d chores)", Chores);
+		return 0;
+	}
+	CHECK(RoomsStaffSeen == N, "in every room the staff are seen at their posts for hours of the day (%d of %d rooms)", RoomsStaffSeen, N);
+	CHECK(RoomsVisited >= N - 1, "visitors come to the rooms (%d of %d with more than half an hour of them)", RoomsVisited, N);
+	CHECK(R[1].Seated > 300.0, "the café's guests sit at its tables (%.0f person-minutes)", R[1].Seated);
+	CHECK(R[0].Seated > 120.0, "the library's readers sit on its seats (%.0f person-minutes)", R[0].Seated);
+	CHECK(R[2].Standing > 60.0, "the store's shoppers stand at its counters (%.0f person-minutes)", R[2].Standing);
+	CHECK(SatOnAir == 0, "nobody sits where there is no seat (%d)", SatOnAir);
+	CHECK(BackSeen == 0, "whoever is at a back slot is out of sight, whoever is at a chore in sight (%d wrong)", BackSeen);
+	CHECK(WalkChecks > 2000 && OffWay == 0, "everybody walking inside keeps to the rooms' ways (%d off of %d looks; worst %.2f m%s%s)", OffWay, WalkChecks, WorstOff,
+		WorstWho.empty() ? "" : ", ", WorstWho.c_str());
+	CHECK(RoomsChores >= N - 1 && Chores >= 60, "the staff do chores through the day (%d in all; %d of %d rooms with three or more; %zu kinds)", Chores, RoomsChores, N, Kinds.size());
+	CHECK(WrongRole == 0, "... each a chore of their own role (%d not)", WrongRole);
+	CHECK(Short == 0, "... staying at it a while unless a customer calls (%d left within 25 s uncalled)", Short);
+	CHECK(Returned >= Chores * 8 / 10, "... and coming back to a post (%d of %d)", Returned, Chores);
+	CHECK(HeroTries >= 4 && HeroServed >= HeroTries - 1, "the hero at a counter nobody stands behind: somebody comes within a minute and a half (%d of %d)", HeroServed, HeroTries);
+	CHECK(Overbooked == 0, "no slot of a room overbooked (%d)", Overbooked);
+	return 0;
+}
+
+static int Rooms()
+{
+	std::printf("the public buildings' rooms (a Wednesday, 9:00 to 21:00):\n");
+	if (RoomsDay(1.f, true))
+	{
+		Failures++;
+		return 1;
+	}
+	RoomsDay(0.f, false);
+	return Failures ? 1 : 0;
+}
