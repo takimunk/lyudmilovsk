@@ -218,15 +218,25 @@ def two_bone(pose, upper, lower, end, target, bend=None):
     to = target - H
     d = max(abs(a - b) + 1e-4, min(to.length, (a + b) * 0.9999))
     u = to.normalized()
-    bend = (K - H) - u * (K - H).dot(u) if bend is None else Vector(bend) - u * Vector(bend).dot(u)
+    if bend is not None:
+        bend = Vector(bend) - u * Vector(bend).dot(u)
+    else:
+        bend = (K - H) - u * (K - H).dot(u)
+        if upper.startswith("thigh") and upper[-1] in KNEE_FWD:
+            # a knee never bends backward: the body's forward (the pelvis's rest -Y, turned with it: right for a
+            # body lying or leaning too); the bend's way eases onto it as the knee turns sideways or back (a sign
+            # test on world Y flipped the knees of raised or lying legs and popped)
+            f = pose["pelvis"].to_3x3() @ KNEE_FWD[upper[-1]]
+            f = f - u * f.dot(u)
+            if f.length > 1e-4:
+                f.normalize()
+                c = bend.normalized().dot(f) if bend.length > 1e-4 else -1.0
+                w = max(0.0, min(1.0, (c + 0.3) / 0.6))
+                w = w * w * (3 - 2 * w)                          # bent clearly forward: its own way; sideways or
+                bend = f * (1.0 - w) + (bend.normalized() if w > 0.0 else f) * w     # back: eased onto forward
     if bend.length < 1e-4:
         bend = Vector((0.0, -1.0, 0.0)) + u * u.y                   # straight leg: the knee forward (-Y)
     v = bend.normalized()
-    if upper.startswith("thigh") and v.y > 0.0:                 # a knee never bends backward: a leg the donor held
-        f = Vector((0.0, -1.0, 0.0))                             # a hair past straight bends forward when shortened
-        f = f - u * f.dot(u)
-        if f.length > 1e-4:
-            v = f.normalized()
     ca = (a * a + d * d - b * b) / (2 * a * d)
     k2 = H + u * (a * ca) + v * (a * math.sqrt(max(0.0, 1 - ca * ca)))
     r1 = (K - H).rotation_difference(k2 - H)
@@ -601,6 +611,7 @@ def proxy(arm):
 target_hip = None
 GUY_HIP = None
 body_proxy = None
+KNEE_FWD = {}                                                    # side -> the knees' forward in the pelvis's frame
 ONCE = {"SitDown", "StandUp", "LieDown", "GetUp"}               # not loops: the rest are
 
 
@@ -643,6 +654,8 @@ def main():
         b.matrix_basis = Matrix()
     bpy.context.view_layer.update()
     target_hip = tarm.data.bones["thigh_l"].head_local.z
+    for s_ in "lr":
+        KNEE_FWD[s_] = (tarm.data.bones["pelvis"].matrix_local.to_3x3().inverted() @ Vector((0, -1, 0))).normalized()
     if any("clear" in c for n, c in cfg["clips"].items() if not only or n in only):
         import audit_clips
         body = max((o for o in tobjs if o.type == "MESH"), key=lambda o: len(o.data.vertices))
