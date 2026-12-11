@@ -1102,19 +1102,21 @@ void ULyudFriends::TickOffer(AHeroCharacter* Hero, APlayerController* PC)
 void ULyudFriends::SetPrompt(int32 PersonId, bool bTalk, bool bSoft)
 {
 	bOfferSoft = PersonId >= 0 && bSoft;
-	if (PersonId == OfferedPerson && (PersonId < 0 || bTalk == bOfferTalk))
+	// (written again when the language was switched with the line up, or the slot fell empty after another prompt took it)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (PersonId == OfferedPerson && (PersonId < 0 || (bTalk == bOfferTalk && !OfferMemo.Lost(UI, this))))
 	{
 		return;
 	}
 	OfferedPerson = PersonId;
 	bOfferTalk = PersonId >= 0 && bTalk;
-	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	if (!UI)
 	{
 		return;
 	}
 	UI->SetPrompt(this, PersonId < 0 ? FText::GetEmpty()
 		: LyudText::Get(bOfferTalk ? TEXT("townchat.prompt") : TEXT("friends.gift.prompt"), { FStringFormatArg(NameOf(KeyOf(PersonId)).ToString()) }));
+	OfferMemo.Wrote();
 }
 
 void ULyudFriends::OpenGift(int32 PersonId, const FString& Key)
