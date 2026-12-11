@@ -273,8 +273,12 @@ def main():
         if shop and not any(g.get("item") == it for g in counters.get(shop, {}).get("goods", [])):
             err("item %s: shop %s does not sell it (tools/city/content/counters.json)" % (it, shop))
     if data.get("ice_hole", {}).get("shallow_guess"):
-        print("winter_play: note: no point along the pier is deep enough by tools/terrain.py's ground (the macro shape "
-              "without Saved/World/terrain_out.bin?); the ice hole is put near the head; the game checks the real depth")
+        ih = data["ice_hole"]
+        print("winter_play: note: no point along the pier is deep enough by %s (bed %.2f m, wanted %.2f m under winter low "
+              "water); the ice hole is put near the head; the game checks the real depth" % (
+                  "the built ground (Saved/World/terrain_out.bin)" if T._OUT is not None
+                  else "tools/terrain.py's macro shape (no Saved/World/terrain_out.bin)",
+                  ih["bed_z"], content["ice_hole"]["depth_m"]))
     outs = {OUT_DATA: dump(data),
             OUT_SPOTS: dump({"_doc": "Built by tools/winter_play/winter_play.py (docs/winter_play.md): the people's winter "
                                      "places, the same format as town_plan.json's spots. Do not edit by hand.",
