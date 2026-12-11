@@ -4,7 +4,7 @@
 
 namespace
 {
-	float Noise(uint32& S)
+	float BirdSoundNoise(uint32& S)
 	{
 		S = S * 1664525u + 1013904223u;
 		return ((S >> 9) & 0x7fff) / 16383.5f - 1.f;
@@ -75,7 +75,7 @@ void FBirdSound::Generate(int32 Samples)
 	{
 		Clock += Dt;
 		const float Gusting = 0.8f + 0.2f * FMath::Sin((float)Clock * 1.7f) * GustNow;
-		const float N = Noise(Seed);
+		const float N = BirdSoundNoise(Seed);
 		Lp1 += A1 * (N - Lp1);
 		Lp2 += A1 * (Lp1 - Lp2);
 		Rumble += ARumble * (N - Rumble);

@@ -29518,6 +29518,11 @@
      "capacity": 3
     },
     {
+     "kind": "staff",
+     "tag": "projectionist",
+     "capacity": 1
+    },
+    {
      "kind": "visit",
      "capacity": 12
     }
@@ -29525,6 +29530,7 @@
    "roles": [
     "cleaner",
     "doctor",
+    "projectionist",
     "receptionist"
    ],
    "building": "P-SANATORIUM",
@@ -140210,11 +140216,11 @@
     {
      "kind": "ride_seat",
      "pos": [
-      148.46,
-      1228.3,
+      147.23,
+      1228.43,
       -38.75
      ],
-     "yaw": 173.9,
+     "yaw": 353.9,
      "height": 0.4,
      "seat": 2,
      "approach": [
@@ -140226,29 +140232,13 @@
     {
      "kind": "ride_seat",
      "pos": [
-      147.23,
-      1228.43,
-      -38.75
-     ],
-     "yaw": 353.9,
-     "height": 0.4,
-     "seat": 3,
-     "approach": [
-      152.82,
-      1227.83,
-      -39.5
-     ]
-    },
-    {
-     "kind": "ride_seat",
-     "pos": [
-      148.72,
-      1230.68,
+      148.46,
+      1228.3,
       -38.75
      ],
      "yaw": 173.9,
      "height": 0.4,
-     "seat": 4,
+     "seat": 3,
      "approach": [
       152.82,
       1227.83,
@@ -140263,6 +140253,22 @@
       -38.75
      ],
      "yaw": 353.9,
+     "height": 0.4,
+     "seat": 4,
+     "approach": [
+      152.82,
+      1227.83,
+      -39.5
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      148.72,
+      1230.68,
+      -38.75
+     ],
+     "yaw": 173.9,
      "height": 0.4,
      "seat": 5,
      "approach": [

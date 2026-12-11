@@ -56,7 +56,7 @@ namespace
 	TAutoConsoleVariable<float> CVarTideSpeed(TEXT("lyud.TideSpeed"), 1.f,
 		TEXT("The tide's clock runs this many times faster than the sky's (1 = with it; 3600 = an hour a second)."));
 
-	const TCHAR* CollectionPath = TEXT("/Game/Weather/MPC_LyudWeather.MPC_LyudWeather");
+	const TCHAR* SeaCollectionPath = TEXT("/Game/Weather/MPC_LyudWeather.MPC_LyudWeather");
 	constexpr int32 TableHalf = 64;   // columns per train set in the wave table (geometry 0..63, detail 64..127)
 
 	struct FQuality
@@ -1013,7 +1013,7 @@ void ALyudSea::BeginPlay()
 		AppliedQuality = -2;
 	}
 	ApplyQuality(CVarSeaQuality.GetValueOnGameThread());
-	Collection = LoadObject<UMaterialParameterCollection>(nullptr, CollectionPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	Collection = LoadObject<UMaterialParameterCollection>(nullptr, SeaCollectionPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (bWaterVolume)
 	{
 		SpawnWaterVolume();

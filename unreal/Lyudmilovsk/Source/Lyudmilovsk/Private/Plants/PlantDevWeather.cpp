@@ -13,7 +13,6 @@
 #include "Widgets/Input/SCheckBox.h"
 #include "Widgets/Layout/SWrapBox.h"
 
-using namespace PlantDevUI;
 
 namespace
 {
@@ -91,7 +90,7 @@ namespace
 	};
 	constexpr float AutoZone = 0.04f;
 
-	const FValue Values[] = {
+	const FValue PlantDevWeatherValues[] = {
 		{ TEXT("cloud"), TEXT("lyud.Weather.Cloud"), 0.f, 1.f, 0.f, 100.f, [](const FLyudWeatherState& S) { return S.CloudCover; } },
 		{ TEXT("rain"), TEXT("lyud.Weather.Rain"), 0.f, 20.f, 0.f, 1.f, [](const FLyudWeatherState& S) { return S.PrecipRate; } },
 		{ TEXT("fog"), TEXT("lyud.Weather.Fog"), 0.f, 1.f, 0.f, 100.f, [](const FLyudWeatherState& S) { return S.Fog; } },
@@ -106,7 +105,7 @@ namespace
 		return FText::AsNumber(V, &O);
 	}
 
-	FText PresetName(const FString& Name)
+	FText PlantDevWeatherPresetName(const FString& Name)
 	{
 		if (Name.StartsWith(TEXT("regime:")))
 		{
@@ -117,7 +116,7 @@ namespace
 
 	bool AnyForced()
 	{
-		for (const FValue& V : Values)
+		for (const FValue& V : PlantDevWeatherValues)
 		{
 			if (GetCVar(V.CVar) >= V.AutoBelow) return true;
 		}
@@ -166,7 +165,7 @@ namespace PlantDevWeather
 		{
 			W->SetPreset(TEXT("off"));
 		}
-		for (const FValue& V : Values)
+		for (const FValue& V : PlantDevWeatherValues)
 		{
 			LyudCVar::SetFloat(V.CVar, V.AutoBelow < -1.f ? -100.f : -1.f);
 		}
@@ -192,7 +191,7 @@ namespace PlantDevWeather
 				Out += TEXT(" ") + FString(T.Key);
 			}
 		}
-		for (const FValue& V : Values)
+		for (const FValue& V : PlantDevWeatherValues)
 		{
 			const float C = GetCVar(V.CVar);
 			if (C >= V.AutoBelow)
@@ -220,22 +219,22 @@ namespace PlantDevWeather
 		for (const TCHAR* Name : Presets)
 		{
 			const FString N(Name);
-			PresetRow->AddSlot()[Button(LyudText::Get(TEXT("ui.dev.wx.preset.") + N), [Choose, N]() { Choose(N); },
+			PresetRow->AddSlot()[PlantDevUI::Button(LyudText::Get(TEXT("ui.dev.wx.preset.") + N), [Choose, N]() { Choose(N); },
 				[Self, N]() { return Self.IsValid() && Self->WeatherChoice == N; }, 10)];
 		}
 		TSharedRef<SWrapBox> RegimeRow = Wrap();
 		for (const TCHAR* Name : Regimes)
 		{
 			const FString N = FString(TEXT("regime:")) + Name;
-			RegimeRow->AddSlot()[Button(LyudText::Get(TEXT("ui.dev.wx.regime.") + FString(Name).ToLower()), [Choose, N]() { Choose(N); },
+			RegimeRow->AddSlot()[PlantDevUI::Button(LyudText::Get(TEXT("ui.dev.wx.regime.") + FString(Name).ToLower()), [Choose, N]() { Choose(N); },
 				[Self, N]() { return Self.IsValid() && Self->WeatherChoice == N; }, 10)];
 		}
 
 		TSharedRef<SWrapBox> ToggleRow = Wrap();
 		// two moments rather than states: a strike, and a flare starting on the star's disk
-		ToggleRow->AddSlot()[Button(LyudText::Get(TEXT("ui.dev.wx.ph.lightning")), [Weather]()
+		ToggleRow->AddSlot()[PlantDevUI::Button(LyudText::Get(TEXT("ui.dev.wx.ph.lightning")), [Weather]()
 			{ if (Weather()) Weather()->Strike(FMath::FRandRange(900.f, 3000.f)); }, nullptr, 10)];
-		ToggleRow->AddSlot()[Button(LyudText::Get(TEXT("ui.dev.wx.ph.sunflare")), [World]()
+		ToggleRow->AddSlot()[PlantDevUI::Button(LyudText::Get(TEXT("ui.dev.wx.ph.sunflare")), [World]()
 			{ if (ULyudSunActivity* Sun = World() ? ULyudSunActivity::Get(World()) : nullptr) Sun->ForceFlare(1.f); }, nullptr, 10)];
 		for (const FToggle& T : Toggles)
 		{
@@ -249,16 +248,16 @@ namespace PlantDevWeather
 					TP->Set(State == ECheckBoxState::Checked);
 					if (Self.IsValid() && Self->WeatherChoice.IsEmpty()) Self->WeatherChoice = TEXT("values");
 				})
-				[SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FLinearColor::White).Text(LyudText::Get(TEXT("ui.dev.wx.ph.") + FString(T.Key)))]
+				[SNew(STextBlock).Font(PlantDevUI::Font(10)).ColorAndOpacity(FLinearColor::White).Text(LyudText::Get(TEXT("ui.dev.wx.ph.") + FString(T.Key)))]
 			];
 		}
 
 		TSharedRef<SVerticalBox> ValueRows = SNew(SVerticalBox);
-		for (const FValue& V : Values)
+		for (const FValue& V : PlantDevWeatherValues)
 		{
 			const FValue* VP = &V;
 			ValueRows->AddSlot().AutoHeight().Padding(0, 2)
-			[SliderRow(LyudText::Get(TEXT("ui.dev.wx.") + FString(V.Key)), 0.f, 1.f,
+			[PlantDevUI::SliderRow(LyudText::Get(TEXT("ui.dev.wx.") + FString(V.Key)), 0.f, 1.f,
 				[VP]()
 				{
 					const float C = GetCVar(VP->CVar);
@@ -280,14 +279,14 @@ namespace PlantDevWeather
 				})];
 		}
 		ValueRows->AddSlot().AutoHeight().Padding(0, 2)
-		[SliderRow(LyudText::Get(TEXT("ui.dev.wx.blend")), 0.f, 120.f,
+		[PlantDevUI::SliderRow(LyudText::Get(TEXT("ui.dev.wx.blend")), 0.f, 120.f,
 			[]() { return GetCVar(TEXT("lyud.Weather.PresetBlend")); },
 			[](float V) { LyudCVar::SetFloat(TEXT("lyud.Weather.PresetBlend"), FMath::RoundToFloat(V)); },
 			[]() { return FText::AsNumber(FMath::RoundToInt(GetCVar(TEXT("lyud.Weather.PresetBlend")))); })];
 
 		auto Sub = [](const TCHAR* Key)
 		{
-			return SNew(STextBlock).Text(LyudText::Get(Key)).Font(Font(10)).ColorAndOpacity(FLinearColor(0.75f, 0.8f, 0.9f));
+			return SNew(STextBlock).Text(LyudText::Get(Key)).Font(PlantDevUI::Font(10)).ColorAndOpacity(FLinearColor(0.75f, 0.8f, 0.9f));
 		};
 
 		return SNew(SVerticalBox)
@@ -295,18 +294,18 @@ namespace PlantDevWeather
 			[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-				[SNew(STextBlock).Font(Font(11)).ColorAndOpacity(FLinearColor::White).Text_Lambda([Self]()
+				[SNew(STextBlock).Font(PlantDevUI::Font(11)).ColorAndOpacity(FLinearColor::White).Text_Lambda([Self]()
 					{
 						// a preset stays chosen until Auto; loose values (set here or in the console) while one is still forced
 						const bool bPreset = Self.IsValid() && !Self->WeatherChoice.IsEmpty() && Self->WeatherChoice != TEXT("values");
 						if (bPreset || AnyForced())
 						{
-							return LyudText::Get(TEXT("ui.dev.wx.mode_forced"), { FStringFormatArg(PresetName(bPreset ? Self->WeatherChoice : FString(TEXT("values"))).ToString()) });
+							return LyudText::Get(TEXT("ui.dev.wx.mode_forced"), { FStringFormatArg(PlantDevWeatherPresetName(bPreset ? Self->WeatherChoice : FString(TEXT("values"))).ToString()) });
 						}
 						return LyudText::Get(TEXT("ui.dev.wx.mode_auto"));
 					})]
 				+ SHorizontalBox::Slot().AutoWidth()
-				[Button(LyudText::Get(TEXT("ui.dev.wx.auto")), [Self]()
+				[PlantDevUI::Button(LyudText::Get(TEXT("ui.dev.wx.auto")), [Self]()
 					{
 						if (!Self.IsValid()) return;
 						PlantDevWeather::Auto(Self->GetWorld());
@@ -314,7 +313,7 @@ namespace PlantDevWeather
 					}, [Self]() { return Self.IsValid() && Self->WeatherChoice.IsEmpty(); })]
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
-			[SNew(STextBlock).AutoWrapText(true).Font(Font(10)).ColorAndOpacity(FLinearColor(0.85f, 0.9f, 0.8f)).Text_Lambda([World]() { return StateLine(World()); })]
+			[SNew(STextBlock).AutoWrapText(true).Font(PlantDevUI::Font(10)).ColorAndOpacity(FLinearColor(0.85f, 0.9f, 0.8f)).Text_Lambda([World]() { return StateLine(World()); })]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 2)[Sub(TEXT("ui.dev.wx.presets"))]
 			+ SVerticalBox::Slot().AutoHeight()[PresetRow]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 2)[Sub(TEXT("ui.dev.wx.regimes"))]
@@ -324,6 +323,6 @@ namespace PlantDevWeather
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 2)[Sub(TEXT("ui.dev.wx.values"))]
 			+ SVerticalBox::Slot().AutoHeight()[ValueRows]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
-			[SNew(STextBlock).AutoWrapText(true).Font(Font(9)).ColorAndOpacity(FLinearColor(0.7f, 0.7f, 0.7f)).Text(LyudText::Get(TEXT("ui.dev.wx.note")))];
+			[SNew(STextBlock).AutoWrapText(true).Font(PlantDevUI::Font(9)).ColorAndOpacity(FLinearColor(0.7f, 0.7f, 0.7f)).Text(LyudText::Get(TEXT("ui.dev.wx.note")))];
 	}
 }

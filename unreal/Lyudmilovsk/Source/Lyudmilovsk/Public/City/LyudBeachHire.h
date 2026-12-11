@@ -46,6 +46,8 @@ public:
 	/** Is the set standing on the sand? */
 	bool IsSetUp() const { return Set != nullptr; }
 	bool IsInChair() const { return SeatedHero.IsValid(); }
+	/** E is the set's now (its prompt is offered, or this frame's press was taken for it). */
+	bool HoldsUseKey() const { return PromptShown != 0 || UseFrame == GFrameCounter; }
 	/** Is he on the beach (near one of its places, on the sand's level)? */
 	bool IsOnBeach(const AHeroCharacter* Hero) const;
 	/** Sets the set up a step in front of him (console, developer mode: anywhere, hired or not); false: no hero, or seated. */
@@ -76,6 +78,7 @@ private:
 	/** What the prompt says now (0 none, 1 set up, 2 sit, 3 move here): set only when it changes. */
 	int32 PromptShown = 0;
 	int32 Offer = 0;
+	uint64 UseFrame = 0;
 	double NextLook = 0.0;
 	double StillSince = -1.0;
 	/** Seated in the sun since (world seconds; < 0: not), and the game day the sunbath was last counted (saved, "BeachHire":

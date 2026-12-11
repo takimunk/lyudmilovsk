@@ -306,7 +306,7 @@ struct ULyudSpaceflightSubsystem::FImpl
 
 	// ---- sounds
 	float LoopVol[LoopCount] = {};
-	float LoopSet[LoopCount] = {};
+	float LoopSet[LoopCount] = {};          // the level last sent, sliders included
 	float LoopPitchSet[LoopCount] = {};
 	TArray<FLater> Later;
 	float GyroSpin = 0.f;
@@ -2179,6 +2179,8 @@ void ULyudSpaceflightSubsystem::FImpl::TickSky(ULyudSpaceflightSubsystem& O, flo
 	const bool bSunMoved = !PlanetSun.Equals(LastPlanetSun, 2.0e-4);
 	const float Gain = 2.2f * SkyDim;
 	const float Haze = FMath::Lerp(0.3f, 1.f, ScSmoothStep(2.f, 30.f, float(St.RangeKm)));
+	// the gain last sent is kept, not last frame's: a slow fade of a few thousandths a frame was otherwise never sent at all
+	const bool bGainMoved = !FMath::IsNearlyEqual(Gain, LastGain, 0.005f);
 	if (O.PlanetMID)
 	{
 		if (bSunMoved)
@@ -2190,7 +2192,7 @@ void ULyudSpaceflightSubsystem::FImpl::TickSky(ULyudSpaceflightSubsystem& O, flo
 			O.PlanetMID->SetVectorParameterValue(TEXT("SunLight"), SunLight);
 			O.PlanetMID->SetScalarParameterValue(TEXT("CloudShift"), float(FMath::Fmod(St.T * 2.0e-5, 1.0)));
 		}
-		if (!FMath::IsNearlyEqual(Gain, LastGain, 0.005f))
+		if (bGainMoved)
 		{
 			O.PlanetMID->SetScalarParameterValue(TEXT("Gain"), Gain);
 		}
@@ -2222,7 +2224,7 @@ void ULyudSpaceflightSubsystem::FImpl::TickSky(ULyudSpaceflightSubsystem& O, flo
 		{
 			O.AirMID->SetVectorParameterValue(TEXT("SunLight"), SunLight);
 		}
-		if (!FMath::IsNearlyEqual(Gain, LastGain, 0.005f))
+		if (bGainMoved)
 		{
 			O.AirMID->SetScalarParameterValue(TEXT("Gain"), Gain);
 		}
@@ -2231,7 +2233,10 @@ void ULyudSpaceflightSubsystem::FImpl::TickSky(ULyudSpaceflightSubsystem& O, flo
 	{
 		LastPlanetSun = PlanetSun;
 	}
-	LastGain = Gain;
+	if (bGainMoved)
+	{
+		LastGain = Gain;
+	}
 
 	// Europa astern, once the real ice has been left
 	const bool bEuropa = bSiteHiddenByFlight && St.EuropaVisible > 0.01;
@@ -2632,7 +2637,7 @@ void ULyudSpaceflightSubsystem::FImpl::TickSounds(ULyudSpaceflightSubsystem& O, 
 		{
 			A = SS->AttachLoop(FName(Def.Pool), O.Cabin->GetRootComponent(), LoopVol[i]);
 			O.Loops[i] = A;
-			LoopSet[i] = LoopVol[i];
+			LoopSet[i] = LoopVol[i] * Bus;
 			LoopPitchSet[i] = A ? 1.f : -1.f;
 			if (A)
 			{
@@ -2643,10 +2648,12 @@ void ULyudSpaceflightSubsystem::FImpl::TickSounds(ULyudSpaceflightSubsystem& O, 
 		{
 			continue;
 		}
-		if (FMath::Abs(LoopVol[i] - LoopSet[i]) > 0.004f)
+		// the level heard is what is compared: a steady loop follows the volume sliders too
+		const float LoopHeard = LoopVol[i] * Bus;
+		if (FMath::Abs(LoopHeard - LoopSet[i]) > 0.004f)
 		{
-			LoopSet[i] = LoopVol[i];
-			A->SetVolumeMultiplier(LoopVol[i] * Bus);
+			LoopSet[i] = LoopHeard;
+			A->SetVolumeMultiplier(LoopHeard);
 		}
 		if (FMath::Abs(Pitch[i] - LoopPitchSet[i]) > 0.004f)
 		{

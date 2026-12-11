@@ -4,7 +4,7 @@
 
 namespace
 {
-	FLinearColor C(float R, float G, float B) { return FLinearColor(R, G, B); }
+	FLinearColor GrassSpeciesC(float R, float G, float B) { return FLinearColor(R, G, B); }
 
 	/** Festuca rubra, red fescue (овсяница красная): the fine, tufted turf of the grey dunes and the clearings behind them. */
 	FGrassSpecies RedFescue()
@@ -20,10 +20,10 @@ namespace
 		S.Density = 9.f;
 		S.Sway = 6.f;
 		S.WinterHeight = 0.5f;
-		S.GreenBase = C(0.025f, 0.07f, 0.015f);
-		S.GreenTip = C(0.1f, 0.2f, 0.04f);
-		S.DryBase = C(0.12f, 0.09f, 0.035f);
-		S.DryTip = C(0.4f, 0.3f, 0.1f);
+		S.GreenBase = GrassSpeciesC(0.025f, 0.07f, 0.015f);
+		S.GreenTip = GrassSpeciesC(0.1f, 0.2f, 0.04f);
+		S.DryBase = GrassSpeciesC(0.12f, 0.09f, 0.035f);
+		S.DryTip = GrassSpeciesC(0.4f, 0.3f, 0.1f);
 		return S;
 	}
 
@@ -46,10 +46,10 @@ namespace
 		S.Sway = 2.f;
 		S.WinterHeight = 0.6f;
 		S.CullScale = 0.45f;
-		S.GreenBase = C(0.025f, 0.07f, 0.015f);
-		S.GreenTip = C(0.07f, 0.17f, 0.03f);
-		S.DryBase = C(0.1f, 0.08f, 0.03f);
-		S.DryTip = C(0.26f, 0.2f, 0.08f);
+		S.GreenBase = GrassSpeciesC(0.025f, 0.07f, 0.015f);
+		S.GreenTip = GrassSpeciesC(0.07f, 0.17f, 0.03f);
+		S.DryBase = GrassSpeciesC(0.1f, 0.08f, 0.03f);
+		S.DryTip = GrassSpeciesC(0.26f, 0.2f, 0.08f);
 		S.GreenUpStart = 90.f;
 		S.GreenUpFull = 120.f;
 		S.YellowStart = 285.f;
@@ -71,10 +71,10 @@ namespace
 		S.Density = 6.f;
 		S.Sway = 7.f;
 		S.WinterHeight = 0.4f;
-		S.GreenBase = C(0.03f, 0.075f, 0.015f);
-		S.GreenTip = C(0.11f, 0.22f, 0.04f);
-		S.DryBase = C(0.13f, 0.1f, 0.04f);
-		S.DryTip = C(0.42f, 0.32f, 0.11f);
+		S.GreenBase = GrassSpeciesC(0.03f, 0.075f, 0.015f);
+		S.GreenTip = GrassSpeciesC(0.11f, 0.22f, 0.04f);
+		S.DryBase = GrassSpeciesC(0.13f, 0.1f, 0.04f);
+		S.DryTip = GrassSpeciesC(0.42f, 0.32f, 0.11f);
 		S.YellowStart = 240.f;
 		S.YellowFull = 292.f;
 		return S;
@@ -96,10 +96,10 @@ namespace
 		S.Density = 2.5f;
 		S.Sway = 9.f;
 		S.WinterHeight = 0.75f;
-		S.GreenBase = C(0.03f, 0.06f, 0.03f);
-		S.GreenTip = C(0.11f, 0.17f, 0.07f);
-		S.DryBase = C(0.13f, 0.1f, 0.05f);
-		S.DryTip = C(0.45f, 0.37f, 0.17f);
+		S.GreenBase = GrassSpeciesC(0.03f, 0.06f, 0.03f);
+		S.GreenTip = GrassSpeciesC(0.11f, 0.17f, 0.07f);
+		S.DryBase = GrassSpeciesC(0.13f, 0.1f, 0.05f);
+		S.DryTip = GrassSpeciesC(0.45f, 0.37f, 0.17f);
 		S.GreenUpStart = 105.f;
 		S.GreenUpFull = 140.f;
 		S.YellowStart = 255.f;
@@ -122,10 +122,10 @@ namespace
 		S.Density = 1.8f;
 		S.Sway = 10.f;
 		S.WinterHeight = 0.7f;
-		S.GreenBase = C(0.03f, 0.06f, 0.05f);
-		S.GreenTip = C(0.1f, 0.17f, 0.13f);
-		S.DryBase = C(0.14f, 0.11f, 0.06f);
-		S.DryTip = C(0.5f, 0.42f, 0.2f);
+		S.GreenBase = GrassSpeciesC(0.03f, 0.06f, 0.05f);
+		S.GreenTip = GrassSpeciesC(0.1f, 0.17f, 0.13f);
+		S.DryBase = GrassSpeciesC(0.14f, 0.11f, 0.06f);
+		S.DryTip = GrassSpeciesC(0.5f, 0.42f, 0.2f);
 		S.GreenUpStart = 105.f;
 		S.GreenUpFull = 140.f;
 		S.YellowStart = 250.f;
@@ -149,10 +149,10 @@ namespace
 		S.Density = 1.2f;
 		S.Sway = 22.f;
 		S.WinterHeight = 0.85f;
-		S.GreenBase = C(0.03f, 0.08f, 0.015f);
-		S.GreenTip = C(0.1f, 0.2f, 0.04f);
-		S.DryBase = C(0.17f, 0.12f, 0.05f);
-		S.DryTip = C(0.5f, 0.38f, 0.14f);
+		S.GreenBase = GrassSpeciesC(0.03f, 0.08f, 0.015f);
+		S.GreenTip = GrassSpeciesC(0.1f, 0.2f, 0.04f);
+		S.DryBase = GrassSpeciesC(0.17f, 0.12f, 0.05f);
+		S.DryTip = GrassSpeciesC(0.5f, 0.38f, 0.14f);
 		S.YellowStart = 240.f;
 		S.YellowFull = 290.f;
 		return S;
@@ -173,10 +173,10 @@ namespace
 		S.Density = 7.f;
 		S.Sway = 5.f;
 		S.WinterHeight = 0.6f;
-		S.GreenBase = C(0.03f, 0.08f, 0.02f);
-		S.GreenTip = C(0.12f, 0.22f, 0.05f);
-		S.DryBase = C(0.13f, 0.1f, 0.04f);
-		S.DryTip = C(0.38f, 0.29f, 0.1f);
+		S.GreenBase = GrassSpeciesC(0.03f, 0.08f, 0.02f);
+		S.GreenTip = GrassSpeciesC(0.12f, 0.22f, 0.05f);
+		S.DryBase = GrassSpeciesC(0.13f, 0.1f, 0.04f);
+		S.DryTip = GrassSpeciesC(0.38f, 0.29f, 0.1f);
 		return S;
 	}
 
@@ -194,10 +194,10 @@ namespace
 		S.Density = 6.f;
 		S.Sway = 9.f;
 		S.WinterHeight = 0.55f;
-		S.GreenBase = C(0.025f, 0.065f, 0.02f);
-		S.GreenTip = C(0.09f, 0.19f, 0.05f);
-		S.DryBase = C(0.12f, 0.085f, 0.04f);
-		S.DryTip = C(0.4f, 0.28f, 0.11f);
+		S.GreenBase = GrassSpeciesC(0.025f, 0.065f, 0.02f);
+		S.GreenTip = GrassSpeciesC(0.09f, 0.19f, 0.05f);
+		S.DryBase = GrassSpeciesC(0.12f, 0.085f, 0.04f);
+		S.DryTip = GrassSpeciesC(0.4f, 0.28f, 0.11f);
 		return S;
 	}
 
@@ -226,10 +226,10 @@ namespace
 		S.Density = 28.f;
 		S.Sway = 0.4f;
 		S.CullScale = 0.4f;
-		S.GreenBase = C(0.012f, 0.03f, 0.008f);
-		S.GreenTip = C(0.05f, 0.11f, 0.02f);
-		S.DryBase = C(0.04f, 0.035f, 0.015f);
-		S.DryTip = C(0.14f, 0.1f, 0.035f);
+		S.GreenBase = GrassSpeciesC(0.012f, 0.03f, 0.008f);
+		S.GreenTip = GrassSpeciesC(0.05f, 0.11f, 0.02f);
+		S.DryBase = GrassSpeciesC(0.04f, 0.035f, 0.015f);
+		S.DryTip = GrassSpeciesC(0.14f, 0.1f, 0.035f);
 		Evergreen(S);
 		return S;
 	}
@@ -249,10 +249,10 @@ namespace
 		S.Density = 34.f;
 		S.Sway = 0.2f;
 		S.CullScale = 0.35f;
-		S.GreenBase = C(0.03f, 0.05f, 0.01f);
-		S.GreenTip = C(0.13f, 0.2f, 0.035f);
-		S.DryBase = C(0.06f, 0.05f, 0.02f);
-		S.DryTip = C(0.2f, 0.17f, 0.06f);
+		S.GreenBase = GrassSpeciesC(0.03f, 0.05f, 0.01f);
+		S.GreenTip = GrassSpeciesC(0.13f, 0.2f, 0.035f);
+		S.DryBase = GrassSpeciesC(0.06f, 0.05f, 0.02f);
+		S.DryTip = GrassSpeciesC(0.2f, 0.17f, 0.06f);
 		Evergreen(S);
 		return S;
 	}
@@ -272,10 +272,10 @@ namespace
 		S.Density = 20.f;
 		S.Sway = 0.f;
 		S.CullScale = 0.35f;
-		S.GreenBase = C(0.28f, 0.29f, 0.24f);
-		S.GreenTip = C(0.55f, 0.57f, 0.5f);
-		S.DryBase = C(0.3f, 0.29f, 0.24f);
-		S.DryTip = C(0.6f, 0.58f, 0.5f);
+		S.GreenBase = GrassSpeciesC(0.28f, 0.29f, 0.24f);
+		S.GreenTip = GrassSpeciesC(0.55f, 0.57f, 0.5f);
+		S.DryBase = GrassSpeciesC(0.3f, 0.29f, 0.24f);
+		S.DryTip = GrassSpeciesC(0.6f, 0.58f, 0.5f);
 		Evergreen(S);
 		return S;
 	}

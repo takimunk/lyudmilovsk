@@ -629,16 +629,16 @@ namespace LyudPeople
 			// the four nearest places of its kinds on their side of the water
 			int Near[4] = { -1, -1, -1, -1 };
 			float NearD[4] = { 1e30f, 1e30f, 1e30f, 1e30f };
-			for (int Pi = 0; Pi < (int)W.Places.size(); Pi++)
+			for (int PiIdx = 0; PiIdx < (int)W.Places.size(); PiIdx++)
 			{
-				const FPlace& Pl = W.Places[(size_t)Pi];
+				const FPlace& Pl = W.Places[(size_t)PiIdx];
 				if (Pl.Island != W.Places[(size_t)First.Home].Island || std::find(A.Places.begin(), A.Places.end(), Pl.Kind) == A.Places.end()
 					|| Room(A, Pl) < (int)House.second.size())
 				{
 					continue;
 				}
 				float D = (Pl.Portal - HomeAt).Len2D();
-				int Put = Pi;
+				int Put = PiIdx;
 				for (int K = 0; K < 4; K++)
 				{
 					if (D < NearD[K])
@@ -755,16 +755,16 @@ namespace LyudPeople
 				const V3 Mid = (W.Places[(size_t)P.Home].Portal + W.Places[(size_t)F.Home].Portal) * 0.5f;
 				int Near[3] = { -1, -1, -1 };
 				float NearD[3] = { 1e30f, 1e30f, 1e30f };
-				for (int Pi = 0; Pi < (int)W.Places.size(); Pi++)
+				for (int PiIdx = 0; PiIdx < (int)W.Places.size(); PiIdx++)
 				{
-					const FPlace& Pl = W.Places[(size_t)Pi];
+					const FPlace& Pl = W.Places[(size_t)PiIdx];
 					if (Pl.Island != W.Places[(size_t)P.Home].Island || std::find(A.Places.begin(), A.Places.end(), Pl.Kind) == A.Places.end()
 						|| Room(A, Pl) < 2)
 					{
 						continue;
 					}
 					float Dist = (Pl.Portal - Mid).Len2D();
-					int Put = Pi;
+					int Put = PiIdx;
 					for (int K = 0; K < 3; K++)
 					{
 						if (Dist < NearD[K])

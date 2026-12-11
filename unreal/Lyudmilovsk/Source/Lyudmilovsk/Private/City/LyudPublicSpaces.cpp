@@ -72,14 +72,14 @@ namespace
 		M.Tri(B, B + 2, B + 3, N);
 	}
 
-	FVector Vec(const TArray<TSharedPtr<FJsonValue>>& A, double Scale = 100.0)
+	FVector PublicSpacesVec(const TArray<TSharedPtr<FJsonValue>>& A, double Scale = 100.0)
 	{
 		return A.Num() >= 3 ? FVector(A[0]->AsNumber(), A[1]->AsNumber(), A[2]->AsNumber()) * Scale : FVector::ZeroVector;
 	}
 	FVector VecField(const TSharedPtr<FJsonObject>& O, const TCHAR* K, double Scale = 100.0)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
-		return O->TryGetArrayField(K, A) ? Vec(*A, Scale) : FVector::ZeroVector;
+		return O->TryGetArrayField(K, A) ? PublicSpacesVec(*A, Scale) : FVector::ZeroVector;
 	}
 	TSharedPtr<FJsonObject> LoadLayout()
 	{
@@ -518,7 +518,7 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 				float T = 0.f;
 				for (int32 I = 0; I + 1 < Pts.Num(); I++)
 				{
-					const FVector A = Vec(Pts[I]->AsArray(), 1.0), B = Vec(Pts[I + 1]->AsArray(), 1.0);
+					const FVector A = PublicSpacesVec(Pts[I]->AsArray(), 1.0), B = PublicSpacesVec(Pts[I + 1]->AsArray(), 1.0);
 					const FVector D = (B - A).GetSafeNormal2D(), S(-D.Y, D.X, 0.0);
 					const int32 Segs = FMath::Max(1, FMath::CeilToInt((B - A).Size2D() / 4.0));
 					for (int32 J = 0; J < Segs; J++)
@@ -1317,7 +1317,7 @@ void ULyudPublicSpotsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		const TArray<TSharedPtr<FJsonValue>>* Path = nullptr;
 		if (O->TryGetArrayField(TEXT("path"), Path))
 		{
-			for (const TSharedPtr<FJsonValue>& PV : *Path) S.Path.Add(Vec(PV->AsArray()));
+			for (const TSharedPtr<FJsonValue>& PV : *Path) S.Path.Add(PublicSpacesVec(PV->AsArray()));
 		}
 		S.Taken.SetNum(S.Capacity);
 		ById.Add(S.Id, Spots.Add(MoveTemp(S)));

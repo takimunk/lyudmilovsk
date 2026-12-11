@@ -16,7 +16,7 @@ namespace
 {
 	TAutoConsoleVariable<int32> CVarGrade(TEXT("lyud.Grade"), 1, TEXT("0: no seasonal/weather colour grade outdoors (A/B)."));
 	TAutoConsoleVariable<float> CVarStrength(TEXT("lyud.Grade.Strength"), 1.f, TEXT("Scales the seasonal/weather colour grade (1 = as designed; it is meant to go unnoticed)."));
-	TAutoConsoleVariable<int32> CVarDebug(TEXT("lyud.Grade.Debug"), 0, TEXT("1: print the colour grade's inputs on screen."));
+	TAutoConsoleVariable<int32> CVarGradeDebug(TEXT("lyud.Grade.Debug"), 0, TEXT("1: print the colour grade's inputs on screen."));
 
 	FVector4 Tint(float R, float G, float B) { return FVector4(R, G, B, 1.f); }
 }
@@ -153,7 +153,7 @@ void ULyudGradeSubsystem::Tick(float DeltaTime)
 		const float Want = K > 0.f ? 0.85f + 0.1f * Summer + 0.35f * Humid + 1.2f * LyudMath::SmoothRange(20000.f, 3000.f, W.VisibilityM) : 1.f;
 		HazeScale = HazeScale < 0.f ? Want : FMath::FInterpTo(HazeScale, Want, DeltaTime, 0.2f);
 	}
-	if (CVarDebug.GetValueOnGameThread() > 0 && GEngine)
+	if (CVarGradeDebug.GetValueOnGameThread() > 0 && GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(int32(0x6AADE), 0.f, FColor::Orange, DebugReport());
 	}

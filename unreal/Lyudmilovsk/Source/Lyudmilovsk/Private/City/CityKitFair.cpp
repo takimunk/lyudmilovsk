@@ -538,7 +538,7 @@ namespace CityKit
 		M.Lathe(FVector::ZeroVector, Canopy, Seats * 2, [&](int32, int32 S) { return (S / 2) % 2 ? Red : Wh; });
 		TArray<FVector2D> Under = { { 0.0, 1.47 }, { Rim - 0.02, 0.32 } };
 		M.Lathe(FVector::ZeroVector, Under, Seats * 2, [&](int32, int32 S) { FSkin K = (S / 2) % 2 ? Red : Wh; K.Color *= 0.55f; return K; });
-		M.Sphere(FVector(0, 0, 1.58f), 0.14f, 8, Lamp(255, 220, 130));
+		M.Sphere(FVector(0, 0, 1.58f), 0.14f, 8, LyudFairKit::Lamp(255, 220, 130));
 	}
 
 	void BuildChainSeat(FMesh& M, float Chain, int32 Variant)
@@ -578,7 +578,7 @@ namespace CityKit
 				M.Collide(FVector(X * 0.8f, Y, 0.7f), FVector(0.3f, 0.12f, 0.7f));
 			}
 			M.Bar(FVector(-1.35f, Y, Beam * 0.42f), FVector(1.35f, Y, Beam * 0.42f), 0.07f, 0.07f, Wh);
-			M.Sphere(FVector(0, Y, Beam + 0.22f), 0.1f, 8, Lamp(255, 220, 150));
+			M.Sphere(FVector(0, Y, Beam + 0.22f), 0.1f, 8, LyudFairKit::Lamp(255, 220, 150));
 		}
 		for (int32 I = 0; I < Boats * 6; I++) M.Sphere(FVector(0.0f, -Half + 2 * Half * (I + 0.5f) / (Boats * 6), Beam + 0.13f), 0.045f, 5, Bulb(I));
 		// the deck between the frames: boarding boards either side of the boats' way
@@ -611,7 +611,7 @@ namespace CityKit
 		{
 			M.Box(FVector(X, 0, Z + 0.0f), FVector(0.02f, 0.38f, 0.42f), Hull, FRotator::ZeroRotator, true);
 			M.Box(FVector(X * 1.12f, 0, Z + 0.2f), FVector(0.14f, 0.3f, 0.03f), Trim, FRotator(X > 0 ? 35.f : -35.f, 0.f, 0.f), true);
-			M.Sphere(FVector(X * 1.22f, 0, Z + 0.34f), 0.07f, 6, Lamp(255, 214, 130));
+			M.Sphere(FVector(X * 1.22f, 0, Z + 0.34f), 0.07f, 6, LyudFairKit::Lamp(255, 214, 130));
 		}
 		for (float X : { -0.72f, 0.72f })
 		{

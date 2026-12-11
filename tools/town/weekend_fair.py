@@ -106,8 +106,8 @@ ACTIVITIES_ROWS = [
     '{"id": "wfair_vend", "places": ["wfair_stall", "wfair_cash", "wfair_game", "wfair_organ", "wfair_chain", "wfair_boats"], "slots": ["staff"], "pose": "stand", "minutes": [60, 60], "meets": {"social": 0.5, "hunger": 0.15}, "free": 0, "staff": 1, "when": "wfair_open", "rain": "ok"}',
     '{"id": "wfair_stroll", "places": ["wfair"], "slots": ["stand"], "pose": "walk", "minutes": [25, 70], "hours": [10.0, 21.4], "ages": [3, 200], "meets": {"fun": 0.8, "social": 0.6, "sun": 0.2}, "costs": {"tired": 0.02, "hunger": 0.04}, "base": 0.3, "trait": "social", "when": "wfair_open", "wander": 1, "wander_m": [4, 40], "wander_pause": [15, 70]}',
     '{"id": "wfair_eve_stroll", "places": ["wfair"], "slots": ["stand"], "pose": "walk", "minutes": [30, 80], "hours": [16.5, 21.6], "ages": [3, 200], "meets": {"fun": 0.9, "social": 0.7, "nature": 0.3}, "costs": {"tired": 0.02, "hunger": 0.04}, "base": 0.55, "trait": "social", "when": "wfair_eve", "wander": 1, "wander_m": [4, 40], "wander_pause": [20, 80]}',
-    '{"id": "wfair_buy", "places": ["wfair_stall"], "slots": ["visit"], "pose": "stand", "minutes": [2, 5], "hours": [10.2, 21.6], "ages": [5, 200], "meets": {"hunger": 0.6, "fun": 0.5, "social": 0.2}, "base": 0.15, "trait": "social", "when": "wfair_open", "gives": "sweet"}',
-    '{"id": "wfair_ticket", "places": ["wfair_cash"], "slots": ["visit"], "pose": "stand", "minutes": [1, 3], "hours": [10.2, 21.4], "ages": [7, 200], "meets": {"fun": 0.4, "social": 0.2}, "base": 0.0, "trait": "active", "when": "wfair_open"}',
+    '{"id": "wfair_buy", "places": ["wfair_stall"], "slots": ["visit"], "pose": "stand", "minutes": [2, 5], "hours": [10.2, 21.6], "ages": [5, 200], "meets": {"hunger": 0.6, "fun": 0.5, "social": 0.2}, "base": 0.3, "trait": "social", "when": "wfair_open", "gives": "sweet"}',
+    '{"id": "wfair_ticket", "places": ["wfair_cash"], "slots": ["visit"], "pose": "stand", "minutes": [1, 3], "hours": [10.2, 21.4], "ages": [7, 200], "meets": {"fun": 0.8, "social": 0.3}, "base": 0.25, "trait": "active", "when": "wfair_open"}',
     '{"id": "wfair_snack", "places": ["wfair"], "slots": ["snack_spot"], "pose": "stand", "minutes": [5, 12], "hours": [10.3, 21.7], "ages": [4, 200], "meets": {"hunger": 0.7, "fun": 0.4, "social": 0.4}, "base": 0.1, "trait": "social", "when": "wfair_open", "talk": 1}',
     '{"id": "wfair_watch", "places": ["wfair"], "slots": ["watch_spot"], "pose": "look", "minutes": [5, 20], "hours": [10.2, 21.7], "ages": [3, 200], "meets": {"fun": 0.6, "social": 0.4}, "base": 0.1, "trait": "social", "when": "wfair_open", "talk": 1}',
     '{"id": "wfair_ride_chain", "places": ["wfair_chain"], "slots": ["ride_seat"], "pose": "sit", "minutes": [3, 3], "hours": [10.2, 21.6], "ages": [7, 62], "meets": {"fun": 1.0, "social": 0.3}, "costs": {"tired": 0.03}, "base": 0.3, "trait": "active", "when": "wfair_open", "cycle": [110, 70, 30]}',
@@ -197,8 +197,9 @@ def boat_seats():
     for b in range(BOATS["boats"]):
         mid = off(c, NORTH_YAW, (b - (BOATS["boats"] - 1) / 2.0) * BOATS["gap"], 0.0, BOATS["beam"] - BOATS["hang"])
         for k in range(2):
-            sgn = 1.0 if k == 0 else -1.0
-            out.append((off(mid, SEA_YAW, sgn * BOATS["seat_off"]), SEA_YAW + (180.0 if k == 0 else 0.0)))
+            # as ALyudFunfair::SeatOf seats them: the even seat at -seat_off facing +X (the frame's yaw), the odd one opposite
+            sgn = -1.0 if k == 0 else 1.0
+            out.append((off(mid, SEA_YAW, sgn * BOATS["seat_off"]), SEA_YAW + (0.0 if k == 0 else 180.0)))
     return c, out
 
 

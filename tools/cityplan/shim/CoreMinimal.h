@@ -101,6 +101,7 @@ struct FMath
 	template <typename T> static T Clamp(T X, T A, T B) { return X < A ? A : (X > B ? B : X); }
 	template <typename T> static T Abs(T X) { return X < 0 ? -X : X; }
 	template <typename T> static T Square(T X) { return X * X; }
+	template <typename T> static T Sign(T X) { return X > 0 ? (T)1 : (X < 0 ? (T)-1 : (T)0); }
 	template <typename T, typename U> static T Lerp(const T& A, const T& B, U Alpha) { return A + (B - A) * Alpha; }
 	static float Cos(float X) { return std::cos(X); }
 	static float Sin(float X) { return std::sin(X); }

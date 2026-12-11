@@ -141,7 +141,7 @@ namespace
 	TAutoConsoleVariable<float> CVarFeederFindHours(TEXT("lyud.Feeder.FindHours"), 1.5f,
 		TEXT("Game hours after a feed goes into a feeder before the first birds round about find it (all of them have an hour later)."));
 
-	UMaterialInstanceDynamic* Paint(UPrimitiveComponent* C, UObject* Outer, const FLinearColor& Color)
+	UMaterialInstanceDynamic* BirdFeederPaint(UPrimitiveComponent* C, UObject* Outer, const FLinearColor& Color)
 	{
 		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 		if (!Base || !C)
@@ -291,15 +291,15 @@ void ABirdFeeder::BeginPlay()
 {
 	Super::BeginPlay();
 	// weathered pine, the roof a shade darker
-	Paint(Post, this, FLinearColor(0.36f, 0.27f, 0.17f));
-	Paint(Tray, this, FLinearColor(0.5f, 0.38f, 0.24f));
+	BirdFeederPaint(Post, this, FLinearColor(0.36f, 0.27f, 0.17f));
+	BirdFeederPaint(Tray, this, FLinearColor(0.5f, 0.38f, 0.24f));
 	for (UStaticMeshComponent* C : Wood)
 	{
-		Paint(C, this, FLinearColor(0.46f, 0.35f, 0.22f));
+		BirdFeederPaint(C, this, FLinearColor(0.46f, 0.35f, 0.22f));
 	}
 	for (UStaticMeshComponent* C : Roof)
 	{
-		Paint(C, this, FLinearColor(0.3f, 0.22f, 0.14f));
+		BirdFeederPaint(C, this, FLinearColor(0.3f, 0.22f, 0.14f));
 	}
 }
 
@@ -329,7 +329,7 @@ void ABirdFeeder::ShowFeed(FName Feed, float Handfuls)
 	}
 	if (!HeapMat)
 	{
-		HeapMat = Paint(Heap, this, GrainColor(Feed, 1));
+		HeapMat = BirdFeederPaint(Heap, this, GrainColor(Feed, 1));
 		HeapFeed = Feed;
 	}
 	else if (HeapFeed != Feed)

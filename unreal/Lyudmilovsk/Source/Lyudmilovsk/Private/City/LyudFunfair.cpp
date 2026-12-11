@@ -20,6 +20,7 @@
 #include "HeroCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
+#include "LyudSave.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
@@ -45,11 +46,11 @@ DEFINE_LOG_CATEGORY_STATIC(LogLyudFunfair, Log, All);
 namespace LyudFunfairImpl
 {
 	const TCHAR* LayoutFile = TEXT("City/funfair.json");
-	const TCHAR* PropMatPath = TEXT("/Game/City/M_CityProp.M_CityProp");
+	const TCHAR* FunfairPropMatPath = TEXT("/Game/City/M_CityProp.M_CityProp");
 	/** Seconds of the stand that must be left to sit down. */
 	const double MinBoard = 4.0;
 	/** The camera's distance within which the rides are posed every frame, cm. */
-	const double NearCm = 35000.0;
+	const double FunfairNearCm = 35000.0;
 
 	FVector Vec(const TSharedPtr<FJsonObject>& O, const TCHAR* K, double Scale = 100.0)
 	{
@@ -138,7 +139,7 @@ bool ALyudFunfair::Build(const TSharedPtr<FJsonObject>& Doc)
 	CondOut = Doc->GetStringField(TEXT("when"));
 	CondOpen = Doc->GetStringField(TEXT("open"));
 	CondEve = Doc->GetStringField(TEXT("evening"));
-	PropMaterial = LoadObject<UMaterialInterface>(nullptr, PropMatPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	PropMaterial = LoadObject<UMaterialInterface>(nullptr, FunfairPropMatPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (PropMaterial)
 	{
 		GlowA = UMaterialInstanceDynamic::Create(PropMaterial, this);
@@ -495,7 +496,7 @@ void ALyudFunfair::UpdateState(bool bForce)
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	const FVector Cam = PC && PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraLocation() : FVector(1e9);
 	const FVector Middle = MusicAt ? MusicAt->GetComponentLocation() : GetActorLocation();
-	bNear = !PC || !PC->PlayerCameraManager || FVector::DistSquared(Cam, Middle) < FMath::Square(LyudFunfairImpl::NearCm);
+	bNear = !PC || !PC->PlayerCameraManager || FVector::DistSquared(Cam, Middle) < FMath::Square(LyudFunfairImpl::FunfairNearCm);
 
 	// the barrel organ plays while the fair is open and the hero is within earshot
 	const bool bPlay = bOpen && !MusicPool.IsNone() && MusicAt && FVector::DistSquared(Cam, Middle) < FMath::Square(double(MusicRadius) * 2.0);
@@ -629,6 +630,7 @@ void ALyudFunfair::PoseRide(FRide& R, double Now, float Dt)
 		}
 		if (R.bPosed && !bNear && bMoving && !bHeroBoat)
 		{
+			R.V = 1.0;      // (it runs, unseen: coming near in the middle of a go is not the go's beginning, no keeper's bell)
 			return;
 		}
 		R.bPosed = true;
@@ -694,6 +696,18 @@ bool ALyudFunfair::AskRide(const FString& ThingId)
 		}
 	}
 	return false;
+}
+
+bool ALyudFunfair::HeroAshore(FTransform& Out) const
+{
+	if (!Rides.IsValidIndex(HeroRide))
+	{
+		return false;
+	}
+	// by his ride's gate, facing the ride, the capsule's middle a metre over the ground (as the cable car's platform spot)
+	const FRide& R = Rides[HeroRide];
+	Out = FTransform(FRotator(0.f, (float)(R.At - R.Gate).Rotation().Yaw, 0.f), R.Gate + FVector(0.0, 0.0, 100.0));
+	return true;
 }
 
 void ALyudFunfair::PlaceHeroSeat()
@@ -1065,6 +1079,20 @@ void ULyudFunfairSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		OpenHandle = Things->OnOpen.AddUObject(this, &ULyudFunfairSubsystem::OnCityOpen);
 	}
+	// The rides are not saved (a loaded game finds them where the clock has them and the hero on his feet), and a seated
+	// hero is saved where he would stand getting up: his seat's exit, which a turning ride carries round and up with the
+	// seat (the wheel: 15 m into the air, and a fall on loading). Aboard, he is saved on the ground by his ride's gate.
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
+	{
+		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			FTransform Ashore;
+			if (Save && Save->bHasPlayer && Actor && Actor->HeroAshore(Ashore))
+			{
+				Save->PlayerTransform = Ashore;
+			}
+		});
+	}
 }
 
 void ULyudFunfairSubsystem::Deinitialize()
@@ -1072,6 +1100,11 @@ void ULyudFunfairSubsystem::Deinitialize()
 	if (ULyudCityThings* Things = ULyudCityThings::Get(this))
 	{
 		Things->OnOpen.Remove(OpenHandle);
+	}
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: no hook into a fair that is gone
+		Saves->OnBeforeSave.RemoveAll(this);
 	}
 	Actor = nullptr;
 	Super::Deinitialize();

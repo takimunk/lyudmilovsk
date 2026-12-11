@@ -60,7 +60,7 @@ namespace
 
 	const TCHAR* PlanetLine = TEXT("line.hero.europa_planet.1");
 	const TCHAR* MusicPath = TEXT("/Game/Audio/Music/MU_europa_1.MU_europa_1");
-	const TCHAR* Meshes = TEXT("/Game/Europa/Meshes/");
+	const TCHAR* EuropaMeshFolder = TEXT("/Game/Europa/Meshes/");
 	/** The ground's meshes (unreal/scripts/import_moon.py). */
 	const TCHAR* MoonMeshes = TEXT("/Game/Europa/Moon/");
 
@@ -139,7 +139,7 @@ namespace
 		return K;
 	}
 
-	UStaticMesh* Mesh(const TCHAR* Name, const TCHAR* Folder = Meshes)
+	UStaticMesh* Mesh(const TCHAR* Name, const TCHAR* Folder = EuropaMeshFolder)
 	{
 		const FString Path = FString(Folder) + Name + TEXT(".") + Name;
 		UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *Path);

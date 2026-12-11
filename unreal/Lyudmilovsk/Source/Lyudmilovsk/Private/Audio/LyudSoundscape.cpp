@@ -46,7 +46,7 @@ namespace
 	TAutoConsoleVariable<int32> CVarMusic(TEXT("lyud.Music"), 1, TEXT("1: ambient music between silences; 0: none."));
 	TAutoConsoleVariable<float> CVarMusicGap(TEXT("lyud.Music.Gap"), 1.f, TEXT("Scale on the silences between music cues (0.1 = almost back to back)."));
 	TAutoConsoleVariable<FString> CVarMusicMood(TEXT("lyud.Music.Mood"), TEXT(""), TEXT("Force the music's mood (club, dawn, day, dusk, night, rain, storm, snow, sea, flight); empty = by the moment."));
-	TAutoConsoleVariable<int32> CVarDebug(TEXT("lyud.Sound.Debug"), 0, TEXT("1: print what the soundscape hears on screen."));
+	TAutoConsoleVariable<int32> CVarSoundscapeDebug(TEXT("lyud.Sound.Debug"), 0, TEXT("1: print what the soundscape hears on screen."));
 	TAutoConsoleVariable<int32> CVarSteps(TEXT("lyud.Sound.Steps"), 1, TEXT("1: the player's footsteps outdoors (snow, slush, puddles, ice, earth); 0: none."));
 	TAutoConsoleVariable<float> CVarUmbrella(TEXT("lyud.Sound.Umbrella"), -1.f, TEXT("Force an umbrella over the listener 0..1 (rain drums on it); -1 = as SetUmbrella says."));
 	TAutoConsoleVariable<float> CVarWindows(TEXT("lyud.Sound.Windows"), -1.f, TEXT("Force windows near the listener indoors 0..1 (rain ticks on the glass); -1 = as SetNearWindows says."));
@@ -101,7 +101,7 @@ namespace
 
 	/** 0 at A .. 1 at B, either way round (UE's FMath::SmoothStep is 0 for any X under A, so it can't go downhill). */
 	const TCHAR* Conifers[] = { TEXT("ScotsPine"), TEXT("DunePine"), TEXT("NorwaySpruce"), TEXT("Juniper"), TEXT("SiberianDwarfPine") };
-	bool IsConifer(FName Species)
+	bool SoundscapeIsConifer(FName Species)
 	{
 		for (const TCHAR* C : Conifers)
 		{
@@ -119,7 +119,7 @@ namespace
 		return S.Contains(TEXT("Aspen")) || S.Contains(TEXT("Poplar")) ? 1.6f : 1.f;
 	}
 
-	constexpr float TreeCell = 2000.f;   // cm
+	constexpr float SoundscapeTreeCell = 2000.f;   // cm
 
 }
 
@@ -638,8 +638,8 @@ void ULyudSoundscapeSubsystem::BuildTreeGrid()
 	TreeGrid.Reset();
 	auto Add = [this](FName Species, const FVector& L, float Weight)
 	{
-		FTreeCell& C = TreeGrid.FindOrAdd(FIntPoint(FMath::FloorToInt(L.X / TreeCell), FMath::FloorToInt(L.Y / TreeCell)));
-		if (IsConifer(Species))
+		FTreeCell& C = TreeGrid.FindOrAdd(FIntPoint(FMath::FloorToInt(L.X / SoundscapeTreeCell), FMath::FloorToInt(L.Y / SoundscapeTreeCell)));
+		if (SoundscapeIsConifer(Species))
 		{
 			C.Conifer += Weight;
 		}
@@ -669,14 +669,14 @@ void ULyudSoundscapeSubsystem::UpdateTrees()
 	}
 	// crowns within ~35 m, the near ones weigh most
 	float L = 0.f, C = 0.f;
-	const FIntPoint Me(FMath::FloorToInt(Listener.X / TreeCell), FMath::FloorToInt(Listener.Y / TreeCell));
+	const FIntPoint Me(FMath::FloorToInt(Listener.X / SoundscapeTreeCell), FMath::FloorToInt(Listener.Y / SoundscapeTreeCell));
 	for (int32 DY = -2; DY <= 2; DY++)
 	{
 		for (int32 DX = -2; DX <= 2; DX++)
 		{
 			if (const FTreeCell* Cell = TreeGrid.Find(Me + FIntPoint(DX, DY)))
 			{
-				const FVector Centre((Me.X + DX + 0.5f) * TreeCell, (Me.Y + DY + 0.5f) * TreeCell, Listener.Z);
+				const FVector Centre((Me.X + DX + 0.5f) * SoundscapeTreeCell, (Me.Y + DY + 0.5f) * SoundscapeTreeCell, Listener.Z);
 				const float D = float(FVector::Dist2D(Centre, Listener)) / 100.f;
 				const float W = 1.f / (1.f + FMath::Square(D / 15.f));
 				L += Cell->Leafy * W;
@@ -1515,7 +1515,7 @@ void ULyudSoundscapeSubsystem::Tick(float DeltaTime)
 		UpdateClub();
 		UpdateMusic();
 	}
-	if (CVarDebug.GetValueOnGameThread() > 0 && GEngine)
+	if (CVarSoundscapeDebug.GetValueOnGameThread() > 0 && GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(int32(0x50D5C), 0.f, FColor::Emerald, DebugReport());
 	}

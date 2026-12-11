@@ -122,7 +122,7 @@ namespace PhotoContest
 		std::vector<std::string> Species;
 		for (const PhotoModel::FSubject& S : Shot.Subjects)
 		{
-			const float Sharp = Clamp01(S.Sharp);
+			const float Sharp = PhotoContest::ContestDetail::Clamp01(S.Sharp);
 			if (S.Tag == "sea")
 			{
 				Sea = std::max(Sea, Sharp);
@@ -186,7 +186,7 @@ namespace PhotoContest
 			More = 5.f * float(People);
 			break;
 		}
-		const float FrameSharp = Clamp01(Shot.Sharp);
+		const float FrameSharp = PhotoContest::ContestDetail::Clamp01(Shot.Sharp);
 		if (Own >= 0.f)
 		{
 			Marks.Subject = 30.f + 10.f * Own + std::min(10.f, More);
