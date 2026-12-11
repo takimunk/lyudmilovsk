@@ -20,6 +20,7 @@ import random
 
 from citykit import box, prism, ring, DOOR_W, DOOR_H, Facade, Mesh, wall_with_holes
 import interior_kit as kit
+import dress_kit as dk
 import _homekit as hk
 
 INFO = {
@@ -205,6 +206,17 @@ def _furnish_lobby(B, lx0, lx1, ly0, ly1, lh):
     f(kit.plant, 3.4, 11.0, 0.0, kind="ficus", pot="CT_PlasterGreen", h=1.5, seed=16)
     f(kit.magazine_rack, 0.0, 14.68, 0.0, w=0.9)
     _deepen_lobby(B, H, f, rd, ck, ct, c2, sh)
+    # ---- the season (docs/city_dress.md): coats on the hat stand by the months, skis on the lift front and felt boots
+    # in winter, a wet runner and an umbrella drying by the west bench on rain days
+    for nm, months, n in (("winter", (12, 1, 2), 3), ("autumn", (3, 4, 10, 11), 2), ("summer", (5, 6, 7, 8, 9), 1)):
+        with B.dress("stand_" + nm, months=months):
+            dk.coats_on_stand(B, 3.6, 5.4, 0.0, 0.0, season=nm, n=n, seed=5)
+    with B.dress("lobby_winter", months=(12, 1, 2), weather_not=("rain",)):
+        dk.skis(B, -1.5, 6.15, 0.0, 0.0, seed=6)
+        dk.boots(B, 3.0, 5.75, 0.0, 200.0, kind="felt", seed=7)
+    with B.dress("lobby_rain", weather=("rain", "wet")):
+        dk.floor_wet(B, 0.0, 4.2, 0.012, 0.0, w=1.1, d=1.4, seed=8)      # on the runner (6 mm)
+        dk.umbrella_open(B, -3.9, 5.5, 0.0, 40, seed=9)
     # ---- lights: the building's six lobby lamps (pendants with a real lamp)
     for x, y, lm in ((-4.2, 5.0, 800), (4.2, 5.0, 800), (0.0, 4.6, 800), (-4.4, 11.5, 800), (4.8, 10.0, 800), (0.0, 13.2, 800)):
         kit.pendant(B, x, y, lh, drop=0.3, light=True, lumens=lm, colour=W, radius=7.0, kind="cone")
