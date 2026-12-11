@@ -78,6 +78,7 @@ void ULyudFrontDoor::OnWorldBeginPlay(UWorld& InWorld)
 			Lost->Returned = 0;
 			Lost->Day = -1;
 			Usual->Bought.clear();
+			bUsualCached = false;
 			*Card = LyudFrontDoor::FTravelCard();
 			Saved.Reset();
 			Day = -1;
@@ -138,6 +139,7 @@ void ULyudFrontDoor::OnGameLoaded_Implementation()
 	if (const FString* S = Saved.Find(TEXT("usual")))
 	{
 		Usual->Load(LyudStr::Std(*S));
+		bUsualCached = false;
 	}
 	if (const FString* S = Saved.Find(TEXT("card")))
 	{
@@ -222,6 +224,7 @@ void ULyudFrontDoor::OnBought(FName Id, int32 Count)
 	if (Counter && !Counter->OpenCounter().IsEmpty() && Usual)
 	{
 		Usual->Add(LyudStr::Std(Counter->OpenCounter()), LyudStr::Std(Id.ToString()), FMath::Max(1, Count));
+		bUsualCached = false;
 	}
 }
 
@@ -231,8 +234,21 @@ FName ULyudFrontDoor::UsualAt(const FString& Counter, int32* OutTimes) const
 	{
 		return NAME_None;
 	}
-	const std::string Item = Usual->Of(LyudStr::Std(Counter), OutTimes);
-	return Item.empty() ? NAME_None : FName(*LyudStr::Str(Item));
+	// asked on every frame he stands at a counter: the answer is kept until something is bought (or a load, a new game)
+	if (!bUsualCached || UsualCachedCounter != Counter)
+	{
+		int UsualTimes = 0;
+		const std::string Item = Usual->Of(LyudStr::Std(Counter), &UsualTimes);
+		UsualCachedItem = Item.empty() ? NAME_None : FName(*LyudStr::Str(Item));
+		UsualCachedTimes = UsualTimes;
+		UsualCachedCounter = Counter;
+		bUsualCached = true;
+	}
+	if (OutTimes)
+	{
+		*OutTimes = UsualCachedTimes;
+	}
+	return UsualCachedItem;
 }
 
 bool ULyudFrontDoor::BuyUsual(const FString& Counter, FName Item, int32 Price, AActor* ServerBody, int32 ServerPid)
@@ -254,6 +270,7 @@ bool ULyudFrontDoor::BuyUsual(const FString& Counter, FName Item, int32 Price, A
 	}
 	Inv->Add(Item);
 	Usual->Add(LyudStr::Std(Counter), LyudStr::Std(Item.ToString()));
+	bUsualCached = false;
 	ULyudCounterService* Service = ULyudCounterService::Get(this);
 	if (Service)
 	{
@@ -679,6 +696,7 @@ void ULyudFrontDoor::DevUsual()
 {
 	const FString Counter = TEXT("hall:") + FString::FromInt(FrontStation());
 	Usual->Add(LyudStr::Std(Counter), "coffee", LyudFrontDoor::FUsual::Times);
+	bUsualCached = false;
 }
 
 namespace

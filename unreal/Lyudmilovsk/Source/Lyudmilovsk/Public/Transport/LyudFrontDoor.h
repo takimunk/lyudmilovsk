@@ -98,6 +98,11 @@ private:
 
 	TPimplPtr<LyudFrontDoor::FLostFound> Lost;
 	TPimplPtr<LyudFrontDoor::FUsual> Usual;
+	// UsualAt's last answer (set false wherever Usual changes)
+	mutable bool bUsualCached = false;
+	mutable FString UsualCachedCounter;
+	mutable FName UsualCachedItem;
+	mutable int32 UsualCachedTimes = 0;
 	TPimplPtr<LyudFrontDoor::FTravelCard> Card;
 	bool bOwners = false;
 	bool bSavedPending = false;

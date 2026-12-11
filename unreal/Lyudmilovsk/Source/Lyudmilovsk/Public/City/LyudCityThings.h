@@ -385,6 +385,18 @@ protected:
 	/** The model's state as a flat map ("CityThings"): counts, pages, uses, plots visited. */
 	UPROPERTY(SaveGame) TMap<FString, FString> Saved;
 
+	/** Saved while a paid bed's hour chooser was up, or a paid mini-game stood with nothing played yet: the price and the act
+	 *  whose money and day's use the load gives back (it does not bring the chooser or the game back). 0: nothing. */
+	UPROPERTY(SaveGame) int32 SavedSleepPaid = 0;
+	UPROPERTY(SaveGame) int32 SavedSleepPaidAct = -1;
+	UPROPERTY(SaveGame) int32 SavedGamePaid = 0;
+	UPROPERTY(SaveGame) int32 SavedGamePaidAct = -1;
+	/** The same, taken from a load: given back on the first tick with the model and the hero there. */
+	int32 LoadedSleepPaid = 0;
+	int32 LoadedSleepPaidAct = -1;
+	int32 LoadedGamePaid = 0;
+	int32 LoadedGamePaidAct = -1;
+
 	TArray<FActHook> MoreActHooks;
 
 private:

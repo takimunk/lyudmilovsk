@@ -151,6 +151,7 @@ void ULyudDayLog::Deinitialize()
 		if (ULyudSaveSubsystem* Saves = GI->GetSubsystem<ULyudSaveSubsystem>())
 		{
 			Saves->OnNewGame.RemoveAll(this);
+			Saves->OnAfterLoad.RemoveAll(this);
 			Saves->UnregisterSaveObject(TEXT("DayLog"));
 		}
 	}
