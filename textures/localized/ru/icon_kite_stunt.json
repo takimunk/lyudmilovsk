@@ -1,0 +1,10 @@
+{
+ "id": "icon_kite_stunt",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5",
+ "aspect": "1:1",
+ "prompt": "A two-line stunt kite of teal and white ripstop, two coiled lines, two padded wrist-strap handles.",
+ "source": "design/kites/icon_kites_grid_2.png (sidecar design/kites/icon_kites_grid_2.json), cell 2 (top right) of a 2x2 grid, a 3 % margin trimmed, resized to 512x512",
+ "sha256": "2c9aad79716b484f89b8ebf6add6fd066c33f0899e55860265cfa481f94ed537",
+ "strings": {}
+}

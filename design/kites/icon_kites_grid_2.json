@@ -13,8 +13,8 @@
  "output_url": "https://d8j0ntlcm91z4.cloudfront.net/user_36I3ndR5QeKPyjKAdSKVfbd04n2/hf_20261128_031519_2d5b828e-54d2-4e4d-891b-4e50cb60684b.png",
  "date": "2026-11-28",
  "why_2x2": "three new items (kite_delta, kite_stunt, kite_dragon) in one 2x2 grid: the dragon, the hardest to fit in a square, gets both bottom cells and the better one becomes its icon",
- "todo": "GENERATED 2026-11-28 (the cloud cannot reach the CDN). On the Mac: download output_url as design/kites/icon_kites_grid_2.png, fill in sha256 here, cut the cells (tools/characters/cut_grid.py) to textures/localized/ru/icon_kite_delta|kite_stunt|kite_dragon.jpg with a sidecar each (as icon_kite_box.json), unreal/scripts/import_hall_assets.py, then the diary sketches (python3 tools/ui_diary_icons.py kite_delta kite_stunt kite_dragon, unreal/scripts/import_diary_assets.py).",
- "sha256": null,
+ "todo": "DONE 2026-12-11 on the Mac: downloaded, cut; kite_dragon = cell 4 (bottom right: compact, nothing crosses the cell edge; cell 3 whisker touches the edge)",
+ "sha256": "b8e39634c8e8125d77783d718bddcaca34bfcc720c4f491db98999359d1869df",
  "cells": {
   "kite_delta": "1 (top left)",
   "kite_stunt": "2 (top right)",

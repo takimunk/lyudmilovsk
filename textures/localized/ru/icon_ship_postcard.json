@@ -1,0 +1,10 @@
+{
+ "id": "icon_ship_postcard",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A vintage postcard of a small white two-deck passenger motor ship with a yellow sun disc on its funnel band, at anchor on a calm sea, a postage stamp corner showing, no lettering.",
+ "source": "design/icons_1127/sheet_5.png (sidecar design/icons_1127/sheet_5.json), cell 6 (row 2, right), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "ff755359962cdf6953a0a8c52fb3f65f58acf039cd8964a848b6da318ae915e8",
+ "strings": {}
+}

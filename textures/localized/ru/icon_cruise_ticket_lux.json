@@ -1,0 +1,10 @@
+{
+ "id": "icon_cruise_ticket_lux",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A long cream card steamship ticket with a perforated counterfoil, a gold sun disc emblem and a thin gold border, crisp and new, no lettering.",
+ "source": "design/icons_1127/sheet_5.png (sidecar design/icons_1127/sheet_5.json), cell 3 (row 1, right), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "d1c14622caa085ae438eacbcb14f2f38109bfc0e11fd5bb50d220f08bda0fba4",
+ "strings": {}
+}

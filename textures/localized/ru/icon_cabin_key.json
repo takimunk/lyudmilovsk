@@ -1,0 +1,10 @@
+{
+ "id": "icon_cabin_key",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "An old brass cabin key on a short chain with a heavy pear-shaped varnished wooden fob, a small round brass number plate on the fob, no lettering.",
+ "source": "design/icons_1127/sheet_5.png (sidecar design/icons_1127/sheet_5.json), cell 4 (row 2, left), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "490989a357e9df2707d307a68153515c1a5227a2f936dd5f2accece990eaaaa7",
+ "strings": {}
+}

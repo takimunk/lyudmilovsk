@@ -1,0 +1,10 @@
+{
+ "id": "icon_keeper_whistle",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A small nickel-plated pea whistle on a short loop of faded cord, a damp yellow birch leaf stuck to it.",
+ "source": "design/icons_1127/sheet_5.png (sidecar design/icons_1127/sheet_5.json), cell 8 (row 3, middle), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "5f01ffc8df31b7b91f836e276cd50c662f3019c416aac29a8e9d78a93c8f1081",
+ "strings": {}
+}

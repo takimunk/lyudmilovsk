@@ -1,0 +1,10 @@
+{
+ "id": "icon_kite_dragon",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5",
+ "aspect": "1:1",
+ "prompt": "A dragon kite: painted crimson-and-gold paper dragon head, long crimson tail in loops, a small line reel.",
+ "source": "design/kites/icon_kites_grid_2.png (sidecar design/kites/icon_kites_grid_2.json), cell 4 (bottom right) of a 2x2 grid, a 3 % margin trimmed, resized to 512x512",
+ "sha256": "a86e42cb8435a6f227c09d927dc55eca252566ece76bd6744a1112e8cf25226f",
+ "strings": {}
+}

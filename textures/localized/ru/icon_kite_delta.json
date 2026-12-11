@@ -1,0 +1,10 @@
+{
+ "id": "icon_kite_delta",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5",
+ "aspect": "1:1",
+ "prompt": "A 1970s delta kite of light orange ripstop with one pale yellow stripe, wooden spars, a small line reel beside it.",
+ "source": "design/kites/icon_kites_grid_2.png (sidecar design/kites/icon_kites_grid_2.json), cell 1 (top left) of a 2x2 grid, a 3 % margin trimmed, resized to 512x512",
+ "sha256": "acb0088d48a317792c349a5e9cfafb4d7d1ccd7e8b0297c9b6037dbe30461092",
+ "strings": {}
+}

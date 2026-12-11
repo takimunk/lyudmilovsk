@@ -1,0 +1,10 @@
+{
+ "id": "icon_milk_cocktail",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A tall ribbed glass of pale apricot milk cocktail with thick foam to the brim, a striped paper straw and a small nickel-plated shaker beside it.",
+ "source": "design/icons_1127/sheet_5.png (sidecar design/icons_1127/sheet_5.json), cell 7 (row 3, left), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "2abb5f598c95e571468a955c6529f8917d60dcfff9cb5e58b0504a84f4dc67bd",
+ "strings": {}
+}

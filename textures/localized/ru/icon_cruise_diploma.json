@@ -1,0 +1,10 @@
+{
+ "id": "icon_cruise_diploma",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A cream paper diploma sheet with an ornamental blue border of ropes and anchors, a round seal with a sun disc and a small drawing of a white motor ship at the top, a curling ink signature at the bottom, no lettering.",
+ "source": "design/icons_1127/sheet_5.png (sidecar design/icons_1127/sheet_5.json), cell 5 (row 2, middle), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "0d9b102764db803066877dc6cdb833bd0287d8694b4be3e20f3d78913c3e8b92",
+ "strings": {}
+}

@@ -1,0 +1,10 @@
+{
+ "id": "icon_cruise_ticket",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A long pale blue paper steamship ticket with a perforated counterfoil, a small printed sun disc emblem and a blue wave stripe along the edge, no lettering.",
+ "source": "design/icons_1127/sheet_5.png (sidecar design/icons_1127/sheet_5.json), cell 1 (row 1, left), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "80a9e734ffc07311081551313ef030245bf062c8892bf202123ef5090c27b63a",
+ "strings": {}
+}

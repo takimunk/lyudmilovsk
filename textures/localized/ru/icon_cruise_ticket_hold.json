@@ -1,0 +1,10 @@
+{
+ "id": "icon_cruise_ticket_hold",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A long pale buff paper steamship ticket with a perforated counterfoil, a small printed sun disc emblem and a plain brown stripe along the edge, slightly creased, no lettering.",
+ "source": "design/icons_1127/sheet_5.png (sidecar design/icons_1127/sheet_5.json), cell 2 (row 1, middle), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "41df2db49bddff1ed573cf21f8976d13d06a06dca10ef5abaf97bad3a39001a3",
+ "strings": {}
+}
