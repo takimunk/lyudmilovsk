@@ -509,8 +509,13 @@ void ULyudReading::StepSlow()
 	for (const FString& Key : Books->Borrowed())
 	{
 		const int32 Since = Books->BorrowedOn(Key);
+		// (the mark is written only for a loan that is overdue: this runs every second for every book out)
+		if (!LyudReading::IsOverdue(Since, Today))
+		{
+			continue;
+		}
 		const FString Mark = FString::Printf(TEXT("%s@%d"), *Key, Since);
-		if (!LyudReading::IsOverdue(Since, Today) || Books->OverdueNoticed.Contains(Mark))
+		if (Books->OverdueNoticed.Contains(Mark))
 		{
 			continue;
 		}
