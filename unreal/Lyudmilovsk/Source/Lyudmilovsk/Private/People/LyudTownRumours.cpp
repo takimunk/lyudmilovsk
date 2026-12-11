@@ -287,27 +287,43 @@ void ULyudTownRumours::KindsFor(int32 Person, TArray<FString>& Out) const
 
 FString ULyudTownRumours::Remarked(int32 Person, const TArray<FString>& Kinds)
 {
+	int32 Rumour = -1;
+	const FString Detail = RemarkOf(Person, Kinds, Rumour);
+	RemarkTold(Rumour, Person);
+	return Detail;
+}
+
+FString ULyudTownRumours::RemarkOf(int32 Person, const TArray<FString>& Kinds, int32& OutRumour) const
+{
+	OutRumour = -1;
 	if (!bLoaded || Person < 0)
 	{
 		return FString();
 	}
-	const int32 Day = Today();
-	Town->Mentionable(Person, Day, Scratch);
+	Town->Mentionable(Person, Today(), Scratch);
 	for (const int I : Scratch)
 	{
 		const LyudRumour::FRumour& R = Town->Rumours[(size_t)I];
 		if (Kinds.Contains(LyudStr::Str(Town->Kinds[(size_t)R.Kind].Id)))
 		{
-			const std::string Detail = R.Detail;
-			Town->MarkTold(I, Person, Day);
-			if (const UWorld* World = GetWorld())
-			{
-				LastRemarkAt = World->GetTimeSeconds();
-			}
-			return DetailText(Detail);
+			OutRumour = I;
+			return DetailText(R.Detail);
 		}
 	}
 	return FString();
+}
+
+void ULyudTownRumours::RemarkTold(int32 Rumour, int32 Person)
+{
+	if (!bLoaded || Rumour < 0 || Person < 0)
+	{
+		return;
+	}
+	Town->MarkTold(Rumour, Person, Today());
+	if (const UWorld* World = GetWorld())
+	{
+		LastRemarkAt = World->GetTimeSeconds();
+	}
 }
 
 FString ULyudTownRumours::DetailText(const std::string& Detail) const
