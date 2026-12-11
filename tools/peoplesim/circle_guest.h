@@ -165,6 +165,9 @@ static int CircleGuest(int Argc, char** Argv)
 	Ev.clear();
 	PlayMeeting(M, Guitar, 5, 5, Ev, 2);
 	CHECK(Count(Ev, CG::EEvent::Visit) == 1 && Count(Ev, CG::EEvent::Bye) == 0 && Count(Ev, CG::EEvent::Left) == 0 && M.S(Guitar).Visits == 2, "two rounds of three and away: a visit all the same");
+	// the sets of rounds take turns by his visits; the day's set holds when the visit is counted
+	CHECK(M.Data.Circles[(size_t)Guitar].Sets >= 2 && M.SetNow(Guitar, 5) == 1 && M.WordsOf(Guitar, 5, 2) == 5 && M.SetNow(Guitar, 11) == 0 && M.WordsOf(Guitar, 11, 3) == 3,
+		"the second visit played the second set of rounds, the third plays the first again (set %d on day 5, %d on day 11)", M.SetNow(Guitar, 5), M.SetNow(Guitar, 11));
 	// the third visit: a regular, the gift once
 	Ev.clear();
 	PlayMeeting(M, Guitar, 11, 4, Ev);

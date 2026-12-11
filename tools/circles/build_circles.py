@@ -117,9 +117,11 @@ def build():
         for what in ("again", "missed", "member"):
             if "{0}" not in c[what][0]:
                 err("%s%s: names him ({0})" % (b, what))
-        if len(c["rounds"]) != 3:
-            err("%s: three rounds" % cid)
-        for n, (line, prompt, hero) in enumerate(c["rounds"], 1):
+        more = C.MORE.get(cid, [])
+        if len(c["rounds"]) != 3 or len(more) % 3:
+            err("%s: three rounds a set" % cid)
+        # the sets one after another: set k's round n is number k * 3 + n (ULyudCircles asks for it so)
+        for n, (line, prompt, hero) in enumerate(c["rounds"] + more, 1):
             put(b + "r%d" % n, line, True)
             put(u + "do%d" % n, prompt)
             put(u + "hero%d" % n, hero)
@@ -138,7 +140,7 @@ def build():
         put_city("city.coll.%s.%s" % (SET, cid), c["piece"])
         put_city("city.coll.%s.%s.hint" % (SET, cid), c["hint"])
         pieces.append(cid)
-        row = OD([("id", cid), ("days", t["days"]), ("hour", t["hour"]), ("place", t["place"]), ("rounds", len(c["rounds"])), ("invites", len(c["invite"]))])
+        row = OD([("id", cid), ("days", t["days"]), ("hour", t["hour"]), ("place", t["place"]), ("rounds", len(c["rounds"])), ("sets", 1 + len(more) // 3), ("invites", len(c["invite"]))])
         if c["lead"]:
             row["lead"] = c["lead"]
         if c["young"]:

@@ -289,3 +289,76 @@ CIRCLES = [
         deed=None,
     ),
 ]
+
+
+# The second meeting's rounds (and every other one after it): a circle does not say the same three things every week.
+# The first visit always plays "rounds"; after it the sets take turns by the visits he has (CircleGuestModel.h SetNow).
+# Same shape as "rounds": three of (the member's line, the prompt, the hero's own line).
+MORE = {
+    "anglers": [
+        (("Червя насаживать умеешь? Бери из банки, не стесняйся.", "Know how to bait a worm? Take one from the tin, don't be shy.", "ミミズ、付けられる？缶から取りな、遠慮せずに。"),
+         ("E — насадить червя", "E — bait the hook", "E：針にミミズを付ける"),
+         ("Насадил. Мы с червём оба не в восторге.", "Done. Neither the worm nor I enjoyed it.", "付けました。ミミズも僕も、うれしくはない。")),
+        (("Чайки сели на воду — значит, мелочь подошла. Смотри левее.", "The gulls have settled on the water: the small fry are in. Look to the left.", "カモメが水に降りた。小魚が来てる。左を見て。"),
+         ("E — посмотреть, куда показывают", "E — look where they point", "E：指さす方を見る"),
+         ("Вижу, рябит. Как будто дождь идёт в одном месте.", "I see it, the water's shivering. Like rain falling in one spot.", "見えた、水面がざわざわしてる。そこだけ雨みたいだ。")),
+        (("Клюёт у соседа! Подсачек возьми, заводи снизу, тихо.", "Next rod's got a bite! Take the landing net, bring it up from under, gently.", "隣に来た！たも網を持って、下からそっと。"),
+         ("E — подвести подсачек", "E — bring the landing net under", "E：たも網を差し入れる"),
+         ("Есть! Не моя рыба, а руки дрожат как от своей.", "Got it! Not my fish, and my hands shake as if it were.", "入った！自分の魚じゃないのに、手が震えてる。")),
+    ],
+    "knitters": [
+        (("Узор считать умеешь? Две лицевых, две изнаночных. Считай вслух.", "Can you count a pattern? Knit two, purl two. Count out loud.", "模様、数えられる？表二目、裏二目。声に出してね。"),
+         ("E — считать петли вслух", "E — count the stitches aloud", "E：声に出して目を数える"),
+         ("Две, две, две… три? Нет, две. Начну сначала.", "Two, two, two… three? No, two. I'll start again.", "二、二、二…三？いや、二だ。最初から数えます。")),
+        (("Клубок убежал под скамейку. Достань, у тебя спина молодая.", "The ball's rolled under the bench. Fetch it, your back is young.", "毛糸玉がベンチの下に逃げたわ。取って、腰が若いんだから。"),
+         ("E — достать клубок", "E — fetch the ball of wool", "E：毛糸玉を拾う"),
+         ("Поймал. Он успел подружиться с утиным пером.", "Caught it. It had made friends with a duck's feather.", "つかまえた。もうアヒルの羽と仲良くなってました。")),
+        (("Примерь-ка. Нам рост нужен, а не мнение. Руки в стороны.", "Try this on. We need your height, not your opinion. Arms out.", "ちょっと着てみて。要るのは背丈で、意見じゃないの。腕を横に。"),
+         ("E — примерить недовязанный свитер", "E — try on the half-knitted jumper", "E：編みかけのセーターを着てみる"),
+         ("Один рукав до локтя, второго нет. По-моему, мне идёт.", "One sleeve to the elbow and no other. I think it suits me.", "袖は片方ひじまで、もう片方はなし。似合ってると思う。")),
+    ],
+    "painters": [
+        (("Сегодня рисуем небо. Намочи лист целиком, вода сделает полдела.", "Today it's the sky. Wet the whole sheet, the water does half the work.", "今日は空。紙を全部ぬらして。半分は水が描いてくれる。"),
+         ("E — намочить лист", "E — wet the sheet", "E：紙をぬらす"),
+         ("Мокрый. Теперь он блестит, и в нём уже есть небо.", "It's wet. Now it shines, and there's a sky in it already.", "ぬれた。光ってて、もう空が映ってる。")),
+        (("Капни синей сверху и наклони. Пусть течёт, не помогай ей.", "Drop some blue at the top and tilt it. Let it run, don't help it.", "上に青を落として、傾けて。流れるままに、手は出さない。"),
+         ("E — наклонить планшет", "E — tilt the board", "E：画板を傾ける"),
+         ("Течёт! Получилась туча. Я хотел не тучу, но туча хорошая.", "It runs! It made a cloud. I didn't mean a cloud, but it's a good cloud.", "流れた！雲になった。雲のつもりじゃなかったけど、いい雲だ。")),
+        (("Теперь отойди на три шага и прищурься. Издали видно, что вышло.", "Now step back three paces and squint. From a distance you see what you've made.", "三歩下がって、目を細めて。離れると出来が見える。"),
+         ("E — отойти и прищуриться", "E — step back and squint", "E：下がって目を細める"),
+         ("Издали это почти море. Вблизи лучше не смотреть.", "From here it's almost the sea. Best not look up close.", "離れると、ほとんど海だ。近くでは見ないほうがいい。")),
+    ],
+    "naturalists": [
+        (("Сегодня следы. Вот тут, на мокром песке. Кто прошёл?", "Tracks today. Here, in the wet sand. Who walked past?", "今日は足あと。ここ、ぬれた砂の上。誰が通った？"),
+         ("E — присесть к следам", "E — crouch by the tracks", "E：足あとのそばにしゃがむ"),
+         ("Три пальца вперёд, один назад. Птица. Большая или важная.", "Three toes forward, one back. A bird. A big one, or an important one.", "前に三本、後ろに一本。鳥だ。大きいか、えらいか。")),
+        (("Кормушку надо пополнить. Насыпь семечек, только не с горкой.", "The feeder needs filling. Pour in some seed, not heaped.", "えさ台を足さないと。種を入れて、山盛りはだめ。"),
+         ("E — насыпать семечек", "E — pour in the seed", "E：種を入れる"),
+         ("Насыпал. Синица уже сидит рядом и торопит.", "Done. A tit is already sitting by and hurrying me up.", "入れた。もうシジュウカラが隣で急かしてる。")),
+        (("Теперь стоим тихо и считаем, кто прилетит. Пальцем не показывать.", "Now we stand still and count who comes. No pointing.", "静かに立って、来た鳥を数えよう。指ささないこと。"),
+         ("E — замереть и считать", "E — stand still and count", "E：じっとして数える"),
+         ("Четыре синицы, поползень и воробей, который пришёл пешком.", "Four tits, a nuthatch and a sparrow that came on foot.", "シジュウカラ四羽、ゴジュウカラ一羽、歩いて来たスズメ一羽。")),
+    ],
+    "guitar": [
+        (("Держи гитару, пока я чай налью. Струны не трогай. Ладно, трогай.", "Hold the guitar while I pour the tea. Don't touch the strings. All right, touch them.", "お茶をつぐ間、ギター持ってて。弦は触るな。…いいよ、触って。"),
+         ("E — тронуть струну", "E — touch a string", "E：弦に触れる"),
+         ("Одна нота. Зато какая долгая.", "One note. But what a long one.", "一音だけ。でも、ずいぶん長い一音だ。")),
+        (("Картошка в углях готова. Выкати палкой, руками не лезь.", "The potatoes in the embers are done. Roll one out with a stick, keep your hands off.", "熾火のじゃがいもが焼けた。棒で転がして、手は出すな。"),
+         ("E — выкатить картошку", "E — roll a potato out", "E：じゃがいもを転がし出す"),
+         ("Чёрная снаружи, золотая внутри. Соль есть у кого-нибудь?", "Black outside, gold inside. Has anybody got salt?", "外は真っ黒、中は金色。誰か塩、持ってる？")),
+        (("Заказывай песню. Любую, какую знаешь. Мы подхватим.", "Call a song. Any you know. We'll pick it up.", "一曲リクエストして。知ってるのなら何でも。合わせるから。"),
+         ("E — заказать песню", "E — call a song", "E：曲をリクエストする"),
+         ("Про поезд, который идёт на остров. Её тут все знают.", "The one about the train that goes to the island. Everybody here knows it.", "島へ行く列車の歌。ここじゃみんな知ってる。")),
+    ],
+    "choir": [
+        (("Раздай ноты, пожалуйста. Альтам синие папки, остальным серые.", "Hand out the music, please. Blue folders for the altos, grey for the rest.", "楽譜を配ってくれる？アルトは青、ほかは灰色のファイル。"),
+         ("E — раздать ноты", "E — hand out the music", "E：楽譜を配る"),
+         ("Раздал. Кто здесь альты, я понял по тому, кто обиделся.", "Done. I found out who the altos were by who took offence.", "配りました。誰がアルトかは、むっとした顔で分かった。")),
+        (("Дай нам «ля». Вон камертон, стукни о колено и держи повыше.", "Give us an A. There's the tuning fork, tap it on your knee and hold it up.", "「ラ」をちょうだい。その音叉、ひざで叩いて高く上げて。"),
+         ("E — стукнуть камертоном", "E — strike the tuning fork", "E：音叉を鳴らす"),
+         ("Звенит. Весь хор смотрит на мою коленку.", "It rings. The whole choir is looking at my knee.", "鳴ってる。合唱団の全員が僕のひざを見てる。")),
+        (("Канон. Мы начинаем, ты вступаешь через два такта. Не догоняй нас!", "A round. We start, you come in two bars later. Don't catch us up!", "輪唱。私たちが先、あなたは二小節あと。追いつかないで！"),
+         ("E — вступить через два такта", "E — come in two bars later", "E：二小節遅れて入る"),
+         ("Вступил вовремя. Догнал на третьей строчке, но все сделали вид, что так и надо.", "Came in on time. Caught them up by the third line, and they all pretended that was the idea.", "ちゃんと入れた。三行目で追いついたけど、みんな知らん顔をしてくれた。")),
+    ],
+}

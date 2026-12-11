@@ -27,7 +27,10 @@ the hour, the weather; nothing here moves them). Invited and near, he gets "E" t
 line, an "E" of his own (hold the skein, mix the paint, clap on one and three), his own line; then the goodbye.
 About a minute if he presses at once; the rounds wait for him. Sixteen metres away for twenty seconds, or the meeting
 over, and he has left: two rounds of three still count, fewer do not, and he may come back the same day and go on from
-the next round. One visit a circle a day.
+the next round. One visit a circle a day. A circle has more than one set of three rounds
+(`MORE` in `tools/circles/content.py`, `"sets"` in the json): the first visit plays the first set, after it the sets take
+turns by the visits he has (`FModel::SetNow`), so two meetings running are not the same. Set k's round n has the words
+`r<k*3+n>`, `do<k*3+n>`, `hero<k*3+n>`.
 
 "E" is his only while nothing else before him wants it: a door, a thing of the room in view (on the stage of the Vaults
 the riser and the piano have their own), an open page, a line in the water, a guitar in his hands, the camera raised.

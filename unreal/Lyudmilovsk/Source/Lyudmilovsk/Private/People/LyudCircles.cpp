@@ -392,7 +392,7 @@ void ULyudCircles::Tick(float DeltaTime)
 			&& !(Friends && Friends->HasModeUp()) && !(Fishing && Fishing->IsLineOut()) && !(Music && Music->IsOpen()) && !(Photo && Photo->IsRaised());
 		if (bFree)
 		{
-			SetPrompt(Offer, Offer == 1 ? Model->By : Model->In, Model->PromptRound());
+			SetPrompt(Offer, Offer == 1 ? Model->By : Model->In, Model->PromptRound() > 0 ? Model->WordsOf(Model->In, Day, Model->PromptRound()) : 0);
 			if (ANpcTalkDirector::UsePressed(PC))
 			{
 				SetPrompt(0);
@@ -541,10 +541,11 @@ void ULyudCircles::Handle(const TArray<CircleG::FEvent>& Events, const TArray<FT
 			Say(C, E.N == 1 ? TEXT("first") : E.N == 2 ? TEXT("missed") : TEXT("again"), There);
 			break;
 		case CircleG::EEvent::RoundLine:
-			Say(C, FString::Printf(TEXT("r%d"), E.N), There);
+			// the day's set of rounds: the first visit's three, then the sets in turn (FModel::SetNow)
+			Say(C, FString::Printf(TEXT("r%d"), Model->WordsOf(C, Today(), E.N)), There);
 			break;
 		case CircleG::EEvent::HeroLine:
-			Toast(LyudText::Get(FString::Printf(TEXT("circles.%s.hero%d"), *Id, E.N)));
+			Toast(LyudText::Get(FString::Printf(TEXT("circles.%s.hero%d"), *Id, Model->WordsOf(C, Today(), E.N))));
 			break;
 		case CircleG::EEvent::Bye:
 			if (!bBigLine)

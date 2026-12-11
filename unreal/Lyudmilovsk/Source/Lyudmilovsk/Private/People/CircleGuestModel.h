@@ -75,6 +75,8 @@ namespace LyudCircleGuest
 		float Hour = 0.f;
 		std::string Place;
 		int Rounds = 3;
+		/** Sets of rounds ("sets"): the first visit plays the first, after it they take turns by his visits (FModel::SetNow). */
+		int Sets = 1;
 		/** A deed of the circle's kind: a game event (ULyudQuests::Notify) while he is at the meeting; "" none. Target "" any. */
 		std::string DeedEvent, DeedTarget;
 		/** The gift on becoming a regular: an item id and how many. */
@@ -128,6 +130,7 @@ namespace LyudCircleGuest
 				FCircle C;
 				C.Id = V["id"].Str;
 				C.Rounds = std::max(1, V["rounds"].I(3));
+				C.Sets = std::max(1, V["sets"].I(1));
 				C.DeedEvent = V["deed"]["event"].Str;
 				C.DeedTarget = V["deed"]["target"].Str;
 				C.Gift = V["gift"]["item"].Str;
@@ -368,6 +371,20 @@ namespace LyudCircleGuest
 			return St && St->InvitedDay >= 0 && !St->bVisitedToday(Day) ? 1 : 0;
 		}
 		/** The round whose "E" is offered (1-based; 0 none). */
+		/** Which set of rounds this day's meeting of the circle plays, from 0: by the visits he had before it, so the day's
+		 *  set stays the same when the visit is counted, when he leaves and comes back, and over a save. */
+		int SetNow(int C, int Day) const
+		{
+			if (!Ok(C))
+			{
+				return 0;
+			}
+			const FState& St = States[(size_t)C];
+			const int Before = std::max(0, St.Visits - (St.LastDay == Day ? 1 : 0));
+			return Before % std::max(1, Data.Circles[(size_t)C].Sets);
+		}
+		/** The number of a round's words (r<n>, do<n>, hero<n>): the sets one after another. */
+		int WordsOf(int C, int Day, int RoundN) const { return Ok(C) ? SetNow(C, Day) * Data.Circles[(size_t)C].Rounds + RoundN : RoundN; }
 		int PromptRound() const { return In >= 0 && Phase == EPhase::Prompt ? Round : 0; }
 
 		void Tick(float Dt, int Day, int Weekday, const FSeen& Seen, std::vector<FEvent>& Out)
