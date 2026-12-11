@@ -1,0 +1,19 @@
+{
+ "id": "paper_tear",
+ "kind": "sfx",
+ "file": "audio/sfx/city/paper_tear_03.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "paper_tear",
+ "seed": 8253,
+ "seconds": 1.2,
+ "sha256": "ea1d1b9a145e619602fb8775530319858b80f6184a8c228d091cac4e48d92231",
+ "loop": false,
+ "levels": {
+  "peak_db": -8.0,
+  "rms_db": -40.9,
+  "active_rms_db": -37.52,
+  "dc": 0.0
+ },
+ "replaces": "stand-in food_wrap",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

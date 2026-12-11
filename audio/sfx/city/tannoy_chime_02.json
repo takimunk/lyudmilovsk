@@ -1,0 +1,19 @@
+{
+ "id": "tannoy_chime",
+ "kind": "sfx",
+ "file": "audio/sfx/city/tannoy_chime_02.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "tannoy_chime",
+ "seed": 8402,
+ "seconds": 3.5,
+ "sha256": "afb5af4a9ad89bf39169d09d2922fb1a7ada82fefd17fd7519220f078e4559d8",
+ "loop": false,
+ "levels": {
+  "peak_db": -6.0,
+  "rms_db": -17.11,
+  "active_rms_db": -16.58,
+  "dc": 0.0
+ },
+ "replaces": "new: the department store's announcement chime",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

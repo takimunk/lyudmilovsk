@@ -1,0 +1,19 @@
+{
+ "id": "birds_morning",
+ "kind": "sfx",
+ "file": "audio/sfx/city/birds_morning_01.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "birds_morning",
+ "seed": 8411,
+ "seconds": 6.0,
+ "sha256": "54aa91a580b51d6dde2849abf225d009b62daddb0724509aa5329f43b8f4127e",
+ "loop": false,
+ "levels": {
+  "peak_db": -9.0,
+  "rms_db": -25.68,
+  "active_rms_db": -21.66,
+  "dc": 0.0
+ },
+ "replaces": "silent",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

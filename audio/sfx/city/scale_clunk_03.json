@@ -1,0 +1,19 @@
+{
+ "id": "scale_clunk",
+ "kind": "sfx",
+ "file": "audio/sfx/city/scale_clunk_03.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "scale",
+ "seed": 8263,
+ "seconds": 1.8,
+ "sha256": "513a32251352e9d973e6af4bc563c1c2a25646fb4323eb2404da69c359bd3a07",
+ "loop": false,
+ "levels": {
+  "peak_db": -6.0,
+  "rms_db": -30.12,
+  "active_rms_db": -26.62,
+  "dc": 1e-05
+ },
+ "replaces": "stand-in rest_tray",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

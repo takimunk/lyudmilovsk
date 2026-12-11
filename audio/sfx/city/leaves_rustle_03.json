@@ -1,0 +1,19 @@
+{
+ "id": "leaves_rustle",
+ "kind": "sfx",
+ "file": "audio/sfx/city/leaves_rustle_03.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "leaves",
+ "seed": 8293,
+ "seconds": 3.0,
+ "sha256": "c6f5601523dd7f8cbee0d36686a7e6b77dda1178ab302153bd161577ba57283b",
+ "loop": false,
+ "levels": {
+  "peak_db": -7.0,
+  "rms_db": -34.43,
+  "active_rms_db": -31.42,
+  "dc": 0.0
+ },
+ "replaces": "silent (no pool)",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

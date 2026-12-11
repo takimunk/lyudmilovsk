@@ -1,0 +1,19 @@
+{
+ "id": "foosball_rattle",
+ "kind": "sfx",
+ "file": "audio/sfx/city/foosball_rattle_01.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "foosball",
+ "seed": 8111,
+ "seconds": 2.5,
+ "sha256": "8ec33bb8d103fd0628735e8038997d782015fcbeb123bab5bd27208bb0efc486",
+ "loop": false,
+ "levels": {
+  "peak_db": -5.0,
+  "rms_db": -36.46,
+  "active_rms_db": -34.4,
+  "dc": 0.0
+ },
+ "replaces": "silent",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}
