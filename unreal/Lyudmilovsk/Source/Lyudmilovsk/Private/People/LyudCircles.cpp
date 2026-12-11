@@ -360,6 +360,12 @@ void ULyudCircles::Tick(float DeltaTime)
 	TArray<FThere> There;
 	Look(Hero, Seen, There);
 	bNear = Seen.Circle >= 0 && (double)Seen.NearestM * 100.0 < CirclesWideCm;
+	// what the circle is glad of, in his pocket (worms for the anglers): it is handed over when he joins
+	if (Seen.Circle >= 0 && !Model->Data.Circles[(size_t)Seen.Circle].Bring.empty())
+	{
+		const ULyudInventory* Pocket = ULyudInventory::Get(World);
+		Seen.bBring = Pocket && Pocket->Count(FName(*LyudStr::Str(Model->Data.Circles[(size_t)Seen.Circle].Bring))) > 0;
+	}
 
 	std::vector<CircleG::FEvent> Out;
 	Model->Tick(Dt, Day, Weekday, Seen, Out);
@@ -538,8 +544,39 @@ void ULyudCircles::Handle(const TArray<CircleG::FEvent>& Events, const TArray<FT
 			UE_LOG(LogLyudCircles, Display, TEXT("Circles: %s invited the hero (%s)"), *Id, E.N == 0 ? TEXT("in town") : TEXT("at the meeting"));
 			break;
 		case CircleG::EEvent::Welcome:
-			Say(C, E.N == 1 ? TEXT("first") : E.N == 2 ? TEXT("missed") : TEXT("again"), There);
+		{
+			// come with something for the circle: the thanks in place of the usual hello (a first hello stays)
+			bool bWithThing = false;
+			for (const CircleG::FEvent& Other : Events)
+			{
+				bWithThing |= Other.What == CircleG::EEvent::Brought && Other.Circle == C;
+			}
+			Say(C, E.N == 1 ? TEXT("first") : E.N == 2 ? TEXT("missed") : bWithThing ? TEXT("thanks") : TEXT("again"), There);
 			break;
+		}
+		case CircleG::EEvent::Brought:
+			if (ULyudInventory* Inv = ULyudInventory::Get(World))
+			{
+				Inv->Remove(FName(*LyudStr::Str(Model->Data.Circles[(size_t)C].Bring)), 1);
+			}
+			Toast(LyudText::Get(CircleKey(*Model, C, TEXT("brought"))));
+			if (E.N == 1 && Quests)
+			{
+				Quests->AddNote(CircleKey(*Model, C, TEXT("note.brought")));
+			}
+			UE_LOG(LogLyudCircles, Display, TEXT("Circles: the hero brought %hs to %s (%d times so far)"), Model->Data.Circles[(size_t)C].Bring.c_str(), *Id, E.N);
+			break;
+		case CircleG::EEvent::Back:
+		{
+			const CircleG::FCircle& Giver = Model->Data.Circles[(size_t)C];
+			const FName BackItem(*LyudStr::Str(Giver.Back));
+			if (ULyudInventory* Inv = ULyudInventory::Get(World))
+			{
+				Inv->Add(BackItem, Giver.BackCount);
+			}
+			Toast(LyudText::Get(TEXT("circles.toast.back"), { FStringFormatArg(ULyudInventory::ItemName(BackItem).ToString()) }));
+			break;
+		}
 		case CircleG::EEvent::RoundLine:
 			// the day's set of rounds: the first visit's three, then the sets in turn (FModel::SetNow)
 			Say(C, FString::Printf(TEXT("r%d"), Model->WordsOf(C, Today(), E.N)), There);

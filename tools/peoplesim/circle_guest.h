@@ -21,6 +21,9 @@ namespace CircleGuestTest
 		return N;
 	}
 
+	/** He carries what the circle is glad of (FSeen::bBring) in the meetings PlayMeeting plays. */
+	static bool bCarries = false;
+
 	/** Plays a whole meeting on the model alone: he stands by, joins, presses every "E". Returns the seconds it took. */
 	static float PlayMeeting(CG::FModel& M, int C, int Day, int Weekday, std::vector<CG::FEvent>& Ev, int LeaveAfterRounds = 99)
 	{
@@ -28,6 +31,7 @@ namespace CircleGuestTest
 		Seen.Circle = C;
 		Seen.There = 4;
 		Seen.NearestM = 2.f;
+		Seen.bBring = bCarries;
 		float T = 0.f;
 		int Rounds = 0;
 		for (; T < 600.f; T += 0.25f)
@@ -203,6 +207,31 @@ static int CircleGuest(int Argc, char** Argv)
 		Seen.Circle = M.Data.Find("naturalists");
 		M.Tick(0.25f, 33, 5, Seen, Ev);
 		CHECK(!M.OnGameEvent("bird_seen", "GreatTit", 33, Ev), "no deed with a circle that has not spoken to him yet");
+	}
+	// something brought for the circle: it is taken when he joins, a thing for the road at the goodbye, once a day
+	{
+		CHECK(!M.Data.Circles[(size_t)Guitar].Bring.empty() && !M.Data.Circles[(size_t)Guitar].Back.empty(), "the guitar circle is glad of something and gives something back");
+		Ev.clear();
+		bCarries = true;
+		PlayMeeting(M, Guitar, 39, 4, Ev);
+		CHECK(Ev.size() > 1 && Ev[0].What == CG::EEvent::Welcome && Ev[1].What == CG::EEvent::Brought && Ev[1].N == 1 && Count(Ev, CG::EEvent::Brought) == 1,
+			"come with potatoes: they are taken with the hello, once");
+		CHECK(Count(Ev, CG::EEvent::Back) == 1 && Count(Ev, CG::EEvent::Bye) == 1, "and a thing for the road at the goodbye");
+		Ev.clear();
+		PlayMeeting(M, Guitar, 40, 5, Ev, 2);
+		CHECK(Count(Ev, CG::EEvent::Brought) == 1 && Count(Ev, CG::EEvent::Back) == 0 && Count(Ev, CG::EEvent::Visit) == 1 && M.S(Guitar).Brought == 2,
+			"brought and gone before the goodbye: the visit counts, nothing for the road");
+		Ev.clear();
+		bCarries = false;
+		PlayMeeting(M, Guitar, 46, 4, Ev);
+		CHECK(Count(Ev, CG::EEvent::Brought) == 0 && Count(Ev, CG::EEvent::Back) == 0 && Count(Ev, CG::EEvent::Bye) == 1, "empty-handed: a meeting as ever");
+		// a save from before the things brought (nine numbers) reads, the new numbers at their defaults
+		CG::FModel Old;
+		Old.Data = M.Data;
+		std::map<std::string, std::string> Nine;
+		Nine["guitar"] = "3,4,26,1,32,1,25,26,3";
+		Old.LoadState(Nine);
+		CHECK(Old.S(Guitar).Visits == 4 && Old.S(Guitar).Brought == 0 && Old.S(Guitar).BringDay == -1 && Old.S(Guitar).BackDay == -1, "an older save's row of nine numbers is read");
 	}
 	// saving
 	{

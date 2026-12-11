@@ -27,6 +27,7 @@ COMMON = {
     "circles.toast.left": ("Ты ушёл со встречи раньше времени. Можно вернуться, пока все здесь.",
                            "You left the meeting early. You can come back while they're still here.",
                            "集まりを途中で抜けた。みんながいるうちなら戻れる。"),
+    "circles.toast.back": ("Тебе дали с собой: {0}.", "For the road they gave you: {0}.", "お土産にもらった：{0}。"),
     "circles.level.1": ("позвали", "invited", "誘われた"),
     "circles.level.2": ("гость", "a guest", "お客さん"),
     "circles.level.3": ("завсегдатай", "a regular", "常連"),
@@ -361,4 +362,54 @@ MORE = {
          ("E — вступить через два такта", "E — come in two bars later", "E：二小節遅れて入る"),
          ("Вступил вовремя. Догнал на третьей строчке, но все сделали вид, что так и надо.", "Came in on time. Caught them up by the third line, and they all pretended that was the idea.", "ちゃんと入れた。三行目で追いついたけど、みんな知らん顔をしてくれた。")),
     ],
+}
+
+
+# Something of his pocket a circle is glad of, and a thing for the road at the goodbye (once a day; CircleGuestModel.h
+# Brought / Back). item: what he brings (one leaves his pocket when he joins); back: (item, count) given at the goodbye;
+# thanks: the members' hello when he comes with it (in place of "again"); brought: his own line (a toast);
+# note: the diary, the first time.
+BRING = {
+    "anglers": dict(
+        item="bait_worm", back=("dried_fish", 1),
+        thanks=("О, {0} с червями! Ставь банку посередине, на всех.", "Oh, {0} with worms! Put the tin in the middle, for everybody.", "お、{0}がミミズ持参だ！缶は真ん中に、みんなの分。"),
+        brought=("Я принёс червей. На пирсе это вместо «здравствуйте».", "I brought worms. On the pier that does for a good morning.", "ミミズを持ってきた。桟橋ではこれが「おはよう」の代わりだ。"),
+        note=("Принёс рыбакам банку червей. Уходил с вяленой рыбой в кармане: у них не принято оставаться в долгу.",
+              "Brought the anglers a tin of worms. Left with a dried fish in my pocket: they don't like to stay in debt.",
+              "釣り人たちにミミズを一缶持っていった。帰りは干し魚がポケットに。借りを作らない人たちだ。")),
+    "knitters": dict(
+        item="buttons_card", back=("vatrushka", 1),
+        thanks=("{0}, пуговицы! Как раз на кофту не хватало. Садись скорее.", "{0}, buttons! Just what the cardigan was short of. Sit down, quick.", "{0}、ボタン！カーディガンにちょうど足りなかったの。早く座って。"),
+        brought=("Я принёс пуговицы. Их тут же разобрали по цветам.", "I brought buttons. They were sorted by colour at once.", "ボタンを持ってきた。あっという間に色分けされた。"),
+        note=("Отнёс вязальщицам карточку пуговиц. Меня накормили ватрушкой и ещё одну дали с собой.",
+              "Took the knitters a card of buttons. They fed me a curd bun and gave me another for the road.",
+              "編み物の会にボタンを一枚持っていった。ヴァトルーシカをごちそうになり、もう一つお土産にもらった。")),
+    "painters": dict(
+        item="apple", back=("postcard", 1),
+        thanks=("Яблоко! {0}, клади на табурет, это наш натюрморт. Не есть!", "An apple! {0}, put it on the stool, that's our still life. No eating!", "りんご！{0}、腰掛けに置いて。今日の静物よ。食べちゃだめ！"),
+        brought=("Я принёс яблоко. Теперь оно позирует.", "I brought an apple. Now it's sitting for its portrait.", "りんごを持ってきた。今はモデルをつとめている。"),
+        note=("Принёс художникам яблоко, и его весь час рисовали. Мне подарили открытку с этим самым яблоком, ещё сырую.",
+              "Brought the painters an apple and they painted it the whole hour. I was given a postcard of that very apple, still wet.",
+              "絵描きたちにりんごを持っていったら、一時間ずっと描かれていた。まだ乾いていない、そのりんごの絵はがきをもらった。")),
+    "naturalists": dict(
+        item="feed_grain", back=("feed_peanuts", 1),
+        thanks=("Зерно для кормушек! {0}, ты настоящий юннат.", "Grain for the feeders! {0}, you're a real young naturalist.", "えさ台の穀物だ！{0}、もう立派な自然観察隊員だね。"),
+        brought=("Я принёс зерно. Птицы узнали об этом раньше юннатов.", "I brought grain. The birds knew before the naturalists did.", "穀物を持ってきた。隊員たちより先に鳥たちが気づいた。"),
+        note=("Принёс юннатам зерна для кормушек. Взамен мне отсыпали арахиса — «для синиц, они его любят больше».",
+              "Brought the young naturalists grain for the feeders. They poured me some peanuts in return: for the tits, they like them better.",
+              "自然観察隊にえさ台用の穀物を持っていった。お返しにピーナッツを分けてくれた。「シジュウカラはこっちが好きだから」。")),
+    "guitar": dict(
+        item="potatoes", back=("smoked_fish", 1),
+        thanks=("{0} с картошкой! В угли её, к припеву будет готова.", "{0} with potatoes! Into the embers with them, done by the chorus.", "{0}がじゃがいも持参！熾火に入れて、サビまでには焼ける。"),
+        brought=("Я принёс картошку. У костра это лучший билет.", "I brought potatoes. By the fire there's no better ticket.", "じゃがいもを持ってきた。焚き火ではいちばんの入場券だ。"),
+        note=("Принёс к костру картошки. Её испекли в углях, а мне с собой завернули копчёную рыбу.",
+              "Brought potatoes to the bonfire. They baked them in the embers, and wrapped me a smoked fish to take home.",
+              "焚き火にじゃがいもを持っていった。熾火で焼いてくれて、帰りには燻製の魚を包んでくれた。")),
+    "choir": dict(
+        item="gingerbread", back=("candy", 2),
+        thanks=("Пряники к чаю! {0}, после репетиции — все к самовару.", "Gingerbread for tea! {0}, after rehearsal, everybody to the samovar.", "お茶うけのプリャーニク！{0}、練習のあとは皆でサモワールへ。"),
+        brought=("Я принёс пряники. Хор запел заметно бодрее.", "I brought gingerbread. The choir sang noticeably brisker.", "プリャーニクを持ってきた。合唱団の声が目に見えて元気になった。"),
+        note=("Принёс хору пряников к чаю. После репетиции пили чай всем хором, а мне дали леденцов — «для горла».",
+              "Brought the choir gingerbread for tea. After rehearsal the whole choir had tea, and I was given sweets, for the throat.",
+              "合唱団にお茶うけのプリャーニクを持っていった。練習のあと全員でお茶を飲み、「のどのために」と飴をもらった。")),
 }

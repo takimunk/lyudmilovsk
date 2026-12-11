@@ -82,6 +82,10 @@ namespace LyudCircleGuest
 		/** The gift on becoming a regular: an item id and how many. */
 		std::string Gift;
 		int GiftCount = 1;
+		/** Something of his pocket the circle is glad of ("bring": worms for the anglers), and what he is given for the road
+		 *  at the goodbye when he brought it ("back"). "" none. Once a day. */
+		std::string Bring, Back;
+		int BackCount = 1;
 		/** Who speaks first when they can: "adult" (the naturalists' leader), "" anybody. */
 		std::string Lead;
 		/** How many wordings of the town invitation there are (line.town.circle.<id>.invite.<n>). */
@@ -135,6 +139,9 @@ namespace LyudCircleGuest
 				C.DeedTarget = V["deed"]["target"].Str;
 				C.Gift = V["gift"]["item"].Str;
 				C.GiftCount = std::max(1, V["gift"]["count"].I(1));
+				C.Bring = V["bring"]["item"].Str;
+				C.Back = V["bring"]["back"].Str;
+				C.BackCount = std::max(1, V["bring"]["count"].I(1));
 				C.Lead = V["lead"].Str;
 				C.Invites = std::max(1, V["invites"].I(2));
 				// (the days, the hour and the place are circles.json's: Bind)
@@ -211,6 +218,10 @@ namespace LyudCircleGuest
 		Deed,
 		/** The reminder (N 0: today, 1: tomorrow at dawn). */
 		Remind,
+		/** Joining, he had the thing the circle is glad of: it leaves his pocket (N: how many times so far). With Welcome. */
+		Brought,
+		/** At the goodbye of a meeting he brought something to: the circle's thing for the road. */
+		Back,
 	};
 
 	struct FEvent
@@ -229,6 +240,8 @@ namespace LyudCircleGuest
 		int There = 0;
 		/** The nearest of them (m). */
 		float NearestM = 1e9f;
+		/** He carries the thing this circle is glad of (FCircle::Bring). */
+		bool bBring = false;
 	};
 
 	struct FState
@@ -242,6 +255,9 @@ namespace LyudCircleGuest
 		int RemindDay = -1;     // the meeting day last reminded of
 		int RoundsDay = -1;     // the day RoundsDone is of
 		int RoundsDone = 0;
+		int Brought = 0;        // how many meetings he brought the circle's thing to
+		int BringDay = -1;      // the last of them
+		int BackDay = -1;       // the day he was last given the thing for the road
 		bool bVisitedToday(int Day) const { return LastDay == Day; }
 	};
 
@@ -263,6 +279,7 @@ namespace LyudCircleGuest
 		// --- the meeting he stands by
 		int By = -1;
 		float Watch = 0.f;
+		bool bByBring = false;  // he carries what the circle he stands by is glad of (the last Tick's FSeen)
 		/** The meeting he was at at the last Tick (a deed counts there), whether he joined or not. */
 		int At = -1;
 
@@ -393,6 +410,7 @@ namespace LyudCircleGuest
 			const bool bMeeting = Ok(Seen.Circle) && Seen.There >= R.MinThere;
 			const bool bNear = bMeeting && Seen.NearestM <= R.NearM;
 			At = bNear ? Seen.Circle : -1;
+			bByBring = bMeeting && Seen.bBring;
 			if (In >= 0)
 			{
 				// in a meeting: gone when it is over, or he is away from it too long
@@ -492,6 +510,12 @@ namespace LyudCircleGuest
 			Round = 0;
 			const int Missed = St.Visits > 0 ? MeetingsBetween(In, St.LastDay, Day, Weekday) : 0;
 			Out.push_back({ EEvent::Welcome, In, St.Visits == 0 ? 1 : (Missed >= R.MissedAsk ? 2 : 0), Missed });
+			if (bByBring && !Data.Circles[(size_t)In].Bring.empty() && St.BringDay != Day)
+			{
+				St.BringDay = Day;
+				St.Brought++;
+				Out.push_back({ EEvent::Brought, In, St.Brought, 0 });
+			}
 			return true;
 		}
 
@@ -567,8 +591,8 @@ namespace LyudCircleGuest
 				{
 					continue;
 				}
-				std::snprintf(Buf, sizeof Buf, "%d,%d,%d,%d,%d,%d,%d,%d,%d", St.InvitedDay, St.Visits, St.LastDay, St.Deeds, St.DeedDay, St.bGift ? 1 : 0, St.RemindDay,
-					St.RoundsDay, St.RoundsDone);
+				std::snprintf(Buf, sizeof Buf, "%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d", St.InvitedDay, St.Visits, St.LastDay, St.Deeds, St.DeedDay, St.bGift ? 1 : 0, St.RemindDay,
+					St.RoundsDay, St.RoundsDone, St.Brought, St.BringDay, St.BackDay);
 				Out[Data.Circles[(size_t)C].Id] = Buf;
 			}
 			std::snprintf(Buf, sizeof Buf, "%d", LastInviteDay);
@@ -590,9 +614,10 @@ namespace LyudCircleGuest
 				{
 					continue;       // a circle the data no longer has
 				}
-				int V[9] = { -1, 0, -1, 0, -1, 0, -1, -1, 0 };
+				// (saves from before the things brought have nine numbers: the rest keep these)
+				int V[12] = { -1, 0, -1, 0, -1, 0, -1, -1, 0, 0, -1, -1 };
 				size_t At_ = 0;
-				for (int I = 0; I < 9 && At_ <= KV.second.size(); I++)
+				for (int I = 0; I < 12 && At_ <= KV.second.size(); I++)
 				{
 					const size_t End = std::min(KV.second.find(',', At_), KV.second.size());
 					if (End > At_)
@@ -611,6 +636,9 @@ namespace LyudCircleGuest
 				St.RemindDay = V[6];
 				St.RoundsDay = V[7];
 				St.RoundsDone = std::max(0, std::min(V[8], Data.Circles[(size_t)C].Rounds));
+				St.Brought = std::max(0, V[9]);
+				St.BringDay = V[10];
+				St.BackDay = V[11];
 				// (a visit is never without an invitation)
 				if (St.Visits > 0 && St.InvitedDay < 0)
 				{
@@ -632,6 +660,11 @@ namespace LyudCircleGuest
 			if (bStayed)
 			{
 				Out.push_back({ EEvent::Bye, C, 0, 0 });
+				if (St.BringDay == Day && St.BackDay != Day && !Data.Circles[(size_t)C].Back.empty())
+				{
+					St.BackDay = Day;
+					Out.push_back({ EEvent::Back, C, 0, 0 });
+				}
 			}
 			if (St.bVisitedToday(Day))
 			{

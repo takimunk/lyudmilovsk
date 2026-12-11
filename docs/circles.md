@@ -32,6 +32,14 @@ the next round. One visit a circle a day. A circle has more than one set of thre
 turns by the visits he has (`FModel::SetNow`), so two meetings running are not the same. Set k's round n has the words
 `r<k*3+n>`, `do<k*3+n>`, `hero<k*3+n>`.
 
+**Something brought.** Every circle is glad of one thing of his pocket (`BRING` in `tools/circles/content.py`, `"bring"`
+in the json): worms for the anglers, a card of buttons for the knitters, an apple for the painters' still life, grain
+for the naturalists' feeders, potatoes for the bonfire, gingerbread for the choir's tea. If he has it when he joins, one
+leaves his pocket, the hello is the thanks (`line.town.circle.<id>.thanks`; a first hello and "where have you been"
+stay), and if he stays to the goodbye he is given a thing for the road (dried fish, a curd bun, a postcard, peanuts,
+smoked fish, sweets). Once a day a circle; the first time writes the diary (`circles.<id>.note.brought`). Nothing tells
+him what a circle wants but the circle's own lines and the town's talk.
+
 "E" is his only while nothing else before him wants it: a door, a thing of the room in view (on the stage of the Vaults
 the riser and the piano have their own), an open page, a line in the water, a guitar in his hands, the camera raised.
 While it is offered, the talk with whoever of the circle he faces steps aside (`ULyudFriends::TickOffer`).

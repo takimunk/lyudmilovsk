@@ -152,6 +152,18 @@ def build():
         if item not in items:
             err("%s: the gift %s is not an item" % (cid, item))
         row["gift"] = OD([("item", item), ("count", count)])
+        g = C.BRING.get(cid)
+        if g:
+            back, back_count = g["back"]
+            for it in (g["item"], back):
+                if it not in items:
+                    err("%s: bring: %s is not an item" % (cid, it))
+            if "{0}" not in g["thanks"][0]:
+                err("%sthanks: names him ({0})" % b)
+            put(b + "thanks", g["thanks"], True)
+            put(u + "brought", g["brought"])
+            put(u + "note.brought", g["note"])
+            row["bring"] = OD([("item", g["item"]), ("back", back), ("count", back_count)])
         d = c.get("deed")
         if d:
             if d["event"] not in events:
