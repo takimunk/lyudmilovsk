@@ -579,10 +579,10 @@ void ULyudFestivalSubsystem::Update()
 	}
 	// three lanterns a night, also while a market or a fair of many days keeps a festival on: the night turns at noon, not
 	// at midnight, or an evening that runs past 0:00 would give three more
-	const int32 NightNow = (int32)((Now - FTimespan::FromHours(12.0)).GetTicks() / ETimespan::TicksPerDay);
-	if (NightNow != LanternNight)
+	const int32 LanternNightNow = (int32)((Now - FTimespan::FromHours(12.0)).GetTicks() / ETimespan::TicksPerDay);
+	if (LanternNightNow != LanternNight)
 	{
-		LanternNight = NightNow;
+		LanternNight = LanternNightNow;
 		HeroLanternsTonight = 0;
 	}
 	const FString DayKeyNow = FestivalDateKey(Today);
