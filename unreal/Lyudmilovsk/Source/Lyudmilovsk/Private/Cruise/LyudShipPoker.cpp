@@ -152,6 +152,25 @@ void ULyudShipPoker::BeforeSave()
 	// a hand in play does not outlive the load either: what he had put into its pot is his again (not once folded: that was lost)
 	const int32 InPot = bOnTable && LyudPokerImpl::HandInPlay(*Table) && Table->Seats[0].Live() ? Table->Seats[0].Total : 0;
 	SavedStake = bOnTable ? FMath::Max(0, Table->Seats[0].Stack + InPot) : 0;
+	if (bOnTable)
+	{
+		// the regulars' purses go into the save as they stand at the table too: the record held them as they sat down (it is
+		// written on getting up), so a save in the middle of a sitting gave him his winnings back on loading and the losers
+		// their money as well, for him to win again. What they put into a hand in play is theirs again, as his is his.
+		LyudPoker::FRecord AtTable = *Record;
+		Table->Purses(AtTable.Night.Purse);
+		if (LyudPokerImpl::HandInPlay(*Table))
+		{
+			for (const LyudPoker::FSeat& Seat : Table->Seats)
+			{
+				if (Seat.Opp >= 0 && Seat.Opp < LyudPoker::NumOpponents)
+				{
+					AtTable.Night.Purse[Seat.Opp] += Seat.Total;
+				}
+			}
+		}
+		Saved = LyudPokerImpl::Str(AtTable.ToString().c_str());
+	}
 }
 
 void ULyudShipPoker::Drop(bool bPay)
