@@ -1259,7 +1259,7 @@
    },
    "spectators_beach": {
     "pos": [
-     157.374,
+     157.373,
      875.755,
      -42.868
     ],
@@ -1503,36 +1503,6 @@
     "pos": [
      156.01,
      883.9
-    ]
-   },
-   {
-    "by": "park",
-    "file": "City/public_spaces.json",
-    "id": "S-TOWEL-07",
-    "kind": "lie",
-    "pos": [
-     155.67,
-     892.3
-    ]
-   },
-   {
-    "by": "park",
-    "file": "City/public_spaces.json",
-    "id": "S-TOWEL-07",
-    "kind": "beach",
-    "pos": [
-     155.72,
-     892.9
-    ]
-   },
-   {
-    "by": "park",
-    "file": "City/public_spaces.json",
-    "id": "S-TOWEL-07",
-    "kind": "lie",
-    "pos": [
-     155.76,
-     893.5
     ]
    },
    {
