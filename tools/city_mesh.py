@@ -209,9 +209,17 @@ def walls(mesh):
                 continue
             openings = []
             full = b["mask"] >= 0.999
+            # an open flat (city_plan.WALL_FLATS, docs/wall_flats.md): its doorway is open (the rooms of
+            # blender/city/buildings/wall_flat.py stand in the hollow block, their own door actor in the hole) and its
+            # windows are see-through like the shop units' (the lit pane of ALyudCityWindows still covers them at night)
+            flat_open = bool(full and i > 0 and C._bay_flat(i, b))
             if full and b["kind"] == "dwelling":
                 for kind, u, sill, ww, wh in C.DWELLING_OPENINGS:
-                    openings.append((u - ww / 2, u + ww / 2, lower + sill, lower + sill + wh, door_mat if kind == "door" else GLASS))
+                    if flat_open:
+                        mat_o = None if kind == "door" else SHOPGLASS
+                    else:
+                        mat_o = door_mat if kind == "door" else GLASS
+                    openings.append((u - ww / 2, u + ww / 2, lower + sill, lower + sill + wh, mat_o))
                     if kind == "door":                # a little concrete canopy over the door
                         _box(prim_c, o, a, n, u - ww / 2 - 0.35, u + ww / 2 + 0.35, 0.0, 0.85, lower + sill + wh + 0.15,
                              lower + sill + wh + 0.27)
@@ -239,8 +247,12 @@ def walls(mesh):
                   (a[0], a[1], 0.0))
             # a plinth line and a drip course: the face is not a flat sheet
             # (open at a unit's doorway: nothing to trip over on the way in)
-            for p0, p1 in _gaps(-half, half, [(u - ww / 2, u + ww / 2) for kind, u, _s, ww, _h in C.UNIT_OPENINGS
-                                              if kind == "door"] if full and b["kind"] == "unit" else []):
+            door_gaps = []
+            if full and b["kind"] == "unit":
+                door_gaps = [(u - ww / 2, u + ww / 2) for kind, u, _s, ww, _h in C.UNIT_OPENINGS if kind == "door"]
+            elif flat_open:
+                door_gaps = [(u - ww / 2, u + ww / 2) for kind, u, _s, ww, _h in C.DWELLING_OPENINGS if kind == "door"]
+            for p0, p1 in _gaps(-half, half, door_gaps):
                 _box(prim_c, o, a, n, p0, p1, 0.0, 0.06, lower - 0.1, lower + 0.35)
             if upper - lower > 4.0:
                 zc = lower + 3.7
