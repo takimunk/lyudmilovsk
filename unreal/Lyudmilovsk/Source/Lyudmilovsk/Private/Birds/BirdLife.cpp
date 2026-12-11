@@ -970,8 +970,18 @@ void UBirdLifeSubsystem::Tick(float DeltaTime)
 	// a roof or wall perch checked earlier whose thing has since gone (a festival stall taken down, a prop moved): every
 	// 2 s the sitting birds near the camera look under their feet, and one with nothing there is checked again (Step:
 	// onto what is under it, or off elsewhere) instead of sitting on air for good
-	if (S.Perch && FMath::FloorToInt(GetWorld()->GetTimeSeconds() * 0.5) != FMath::FloorToInt((GetWorld()->GetTimeSeconds() - DeltaTime) * 0.5))
+	// (not all of them in one frame: by its id a bird has one of the 16 eighths of a second of the 2 s, and looks in the
+	// frame its eighth begins; still once every 2 s each. After a hitch every eighth that began meanwhile is due.)
+	const double PerchNow = GetWorld()->GetTimeSeconds();
+	const int64 PerchSlot = FMath::FloorToInt64(PerchNow * 8.0);
+	const int64 PerchSlotWas = FMath::FloorToInt64((PerchNow - (double)DeltaTime) * 8.0);
+	if (S.Perch && PerchSlot != PerchSlotWas)
 	{
+		uint32 PerchDue = 0;
+		for (int64 Eighth = FMath::Max(PerchSlotWas + 1, PerchSlot - 15); Eighth <= PerchSlot; Eighth++)
+		{
+			PerchDue |= 1u << (uint32)(Eighth & 15);
+		}
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdPerchGone), false);
 		if (APawn* Pawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
 		{
@@ -984,7 +994,7 @@ void UBirdLifeSubsystem::Tick(float DeltaTime)
 		}
 		for (FBird& B : S.Birds)
 		{
-			if (!B.bSpotChecked || B.Tier != 0 || B.bGone || B.Site < 0 || B.Site >= (int)S.Sites.size() || IsAirborne(B.Act) || B.Act == LyudBirds::EAct::Claimed
+			if (!(PerchDue & (1u << ((uint32)B.Id & 15u))) || !B.bSpotChecked || B.Tier != 0 || B.bGone || B.Site < 0 || B.Site >= (int)S.Sites.size() || IsAirborne(B.Act) || B.Act == LyudBirds::EAct::Claimed
 				|| B.Act == LyudBirds::EAct::Eat || B.Act == LyudBirds::EAct::Swim || SpeciesTable()[B.Species].bClings)
 			{
 				continue;
