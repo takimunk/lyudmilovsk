@@ -463,7 +463,7 @@ void ULyudFishBookScreen::Tick(float DeltaTime)
 	{
 		const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(World);
 		const bool bOther = (Menu && Menu->IsOpen()) || (GameScreen && GameScreen->IsOpen());
-		if (OpenedFrame != GFrameCounter && (bN || PC->WasInputKeyJustPressed(EKeys::Escape) || bOther || !IsOwned(World)))
+		if (OpenedFrame != GFrameCounter && (bN || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab) || bOther || !IsOwned(World)))
 		{
 			Close();
 		}
