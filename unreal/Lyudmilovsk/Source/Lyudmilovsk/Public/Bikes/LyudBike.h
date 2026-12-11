@@ -158,6 +158,8 @@ protected:
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> ChainMID;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> TyreSound;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> FreeSound;
+	/** The sliders' level FreeSound was last set to (it is set again only when they move). */
+	float FreeLevel = -1.f;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> ChainSound;
 	UPROPERTY(Transient) TObjectPtr<USoundAttenuation> Atten;
 	UPROPERTY(Transient) TObjectPtr<class USoundBase> TyreAsphalt;
