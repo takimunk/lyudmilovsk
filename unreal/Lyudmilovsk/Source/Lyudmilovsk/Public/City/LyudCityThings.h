@@ -648,6 +648,9 @@ private:
 	FVector GameFrom = FVector::ZeroVector;
 	bool bGameSeated = false;
 	uint64 GameFrame = 0;
+	/** What the game on screen cost and the act that took it: given back when it is left before a single throw (EndGame). */
+	int32 GamePaid = 0;
+	int32 GamePaidAct = -1;
 	int32 GameBeatShown = -1;
 	FText GameTitle;
 	FText GameOpponent;

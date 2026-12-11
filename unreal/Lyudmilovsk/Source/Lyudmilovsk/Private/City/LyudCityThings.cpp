@@ -314,6 +314,8 @@ void ULyudCityThings::OnWorldBeginPlay(UWorld& InWorld)
 
 void ULyudCityThings::Deinitialize()
 {
+	GamePaidAct = -1;     // no refund on the way out (a load may already have set the money)
+	GamePaid = 0;
 	EndGame(false);
 	if (GamePanel.IsValid() && bGamePanelAdded)
 	{
@@ -1462,6 +1464,15 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 			}
 		}
 		BeginGame(Thing, O.Minutes, Hero && Hero->IsSeated() && SeatedOn >= 0 && (SeatedOn == Thing || SeatedOn == GameSeat));
+		if (IsPlayingGame())
+		{
+			GamePaid = O.Price;
+			GamePaidAct = O.Act;
+		}
+		else if (O.Price > 0 && Inv)
+		{
+			Inv->Earn(O.Price);     // no game came up: nothing was sold
+		}
 		return;
 	}
 	if (!O.Shop.empty())
@@ -2922,6 +2933,19 @@ void ULyudCityThings::EndGame(bool bFinished)
 		if (!bFinished && Playing->Def >= 0)
 		{
 			UE_LOG(LogLyudCity, Display, TEXT("CityThings: game left unfinished"));
+			// left before a single throw, point or turn (Esc at once, a screen came up over it): the coin and today's try back
+			if (GamePaid > 0 && Playing->BeatSerial == 0 && !Playing->bOver)
+			{
+				if (ULyudInventory* Inv = ULyudInventory::Get(this))
+				{
+					Inv->Earn(GamePaid);
+				}
+				if (Model && GetWorld())
+				{
+					Model->UncountGame(GamePaidAct, LyudCityThingsImpl::When(GetWorld()).Day);
+				}
+				UE_LOG(LogLyudCity, Display, TEXT("CityThings: nothing played: %d back"), GamePaid);
+			}
 		}
 		*Playing = LyudCity::FGameState();
 	}
@@ -2930,6 +2954,8 @@ void ULyudCityThings::EndGame(bool bFinished)
 		GamePanel->SetVisibility(EVisibility::Collapsed);
 	}
 	GameBeatShown = -1;
+	GamePaid = 0;
+	GamePaidAct = -1;
 }
 
 bool ULyudCityThings::StartGameAt(const FString& ThingId)
@@ -3739,6 +3765,8 @@ void ULyudCityThings::ResetHeroState()
 	bSleeping = false;
 	SleepPaidAct = -1;     // the load brought back its own money and counts
 	SleepPaid = 0;
+	GamePaidAct = -1;
+	GamePaid = 0;
 	EndGame(false);
 	// a procedure's bed is let go below with the other seats (EndLie(false), then up where the save had him): EndProcedure's
 	// own EndLie(true) would stand him up beside the sanatorium's bed after a load elsewhere
