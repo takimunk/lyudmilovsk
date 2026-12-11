@@ -135,16 +135,19 @@ void ALyudSouthSpot::SetAwake(bool bInAwake, bool bInNear)
 
 void ALyudSouthSpot::SetPrompt(int32 Mode)
 {
-	if (Mode == Prompted)
+	// (written again when the language was switched with the line up, or the slot fell empty after another prompt took it)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (Mode == Prompted && !(Mode != 0 && PromptMemo.Lost(UI, this)))
 	{
 		return;
 	}
 	Prompted = Mode;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		const TCHAR* Key = IsSeat() ? (Mode == 1 ? TEXT("ui.south.sit") : TEXT("ui.south.stand"))
 			: (Mode == 1 ? TEXT("ui.south.view") : TEXT("ui.south.view_stop"));
 		UI->SetPrompt(this, Mode == 0 ? FText::GetEmpty() : LyudText::Get(Key));
+		PromptMemo.Wrote();
 	}
 }
 

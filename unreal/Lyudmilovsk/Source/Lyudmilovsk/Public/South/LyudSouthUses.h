@@ -4,6 +4,7 @@
 #include "North/LyudNorth.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "World/LyudFrontEnd.h"
+#include "UI/LyudPromptMemo.h"
 #include "LyudSouthUses.generated.h"
 
 class AHeroCharacter;
@@ -59,6 +60,8 @@ private:
 	TSharedPtr<SLyudCityPage> Page;
 	int32 PageIndex = -1;
 	const TCHAR* Prompted = nullptr;
+	/** The line's language and slot: written again after a language switch, or when another prompt took the one slot. */
+	FLyudPromptMemo PromptMemo;
 	/** The crouch of a drink: when he straightens up again (world seconds; 0 none). */
 	double StandAt = 0.0;
 	TWeakObjectPtr<AHeroCharacter> Drinker;
