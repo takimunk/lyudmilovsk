@@ -1,0 +1,648 @@
+{
+ "type": "wall_flat",
+ "info": {
+  "name_ru": "Квартира в подпорной стене",
+  "name_en": "Wall flat",
+  "style": "1960s-70s flats built into a terrace's retaining wall",
+  "use": "residential",
+  "inspired_by": "terrace housing dug into hillsides (Japanese danchi balconies, Black Sea retaining-wall flats)"
+ },
+ "frame": "x along the street front, y into the plot, z up; origin on the front line, mid-frontage, z 0 = ground at the main entrance",
+ "footprint": [
+  [
+   -3.6,
+   0.0
+  ],
+  [
+   3.6,
+   0.0
+  ],
+  [
+   3.6,
+   5.2
+  ],
+  [
+   -3.6,
+   5.2
+  ]
+ ],
+ "height": 6.5,
+ "entrances": [
+  {
+   "id": "door",
+   "pos": [
+    2.0,
+    0.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "width": 1.0999999999999999,
+   "height": 2.2,
+   "kind": "street",
+   "leaves": 1,
+   "to": null
+  }
+ ],
+ "spots": [
+  {
+   "id": "way_in",
+   "kind": "way",
+   "pos": [
+    2.0,
+    2.15,
+    0.05
+   ],
+   "yaw": 180.0
+  },
+  {
+   "id": "way_stair_foot",
+   "kind": "way",
+   "pos": [
+    2.95,
+    4.605,
+    0.05
+   ],
+   "yaw": 270.0
+  },
+  {
+   "id": "way_stair_top",
+   "kind": "way",
+   "pos": [
+    -2.75,
+    4.605,
+    3.4
+   ],
+   "yaw": 270.0
+  },
+  {
+   "id": "way_up",
+   "kind": "way",
+   "pos": [
+    -2.85,
+    3.55,
+    3.4
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "kitchen_1",
+   "kind": "kitchen_seat",
+   "pos": [
+    -1.45,
+    0.655,
+    0.05
+   ],
+   "yaw": 180.0
+  },
+  {
+   "id": "kitchen_1__via1",
+   "kind": "way",
+   "pos": [
+    -0.35,
+    2.25,
+    0.05
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "kitchen_2",
+   "kind": "kitchen_seat",
+   "pos": [
+    -0.63,
+    1.3,
+    0.05
+   ],
+   "yaw": 270.0
+  },
+  {
+   "id": "kitchen_2__via1",
+   "kind": "way",
+   "pos": [
+    -0.35,
+    2.25,
+    0.05
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "sofa",
+   "kind": "sofa",
+   "pos": [
+    -0.06,
+    3.56,
+    0.05
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "sofa__via1",
+   "kind": "way",
+   "pos": [
+    1.0,
+    2.9,
+    0.05
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "desk",
+   "kind": "desk_seat",
+   "pos": [
+    0.17,
+    1.38,
+    0.05
+   ],
+   "yaw": 180.0
+  },
+  {
+   "id": "desk__via1",
+   "kind": "way",
+   "pos": [
+    1.0,
+    2.2,
+    0.05
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "bed_1",
+   "kind": "bed",
+   "pos": [
+    -2.4,
+    2.05,
+    3.4
+   ],
+   "yaw": 90.0
+  },
+  {
+   "id": "bed_1__via1",
+   "kind": "way",
+   "pos": [
+    -1.9,
+    3.1,
+    3.4
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "armchair",
+   "kind": "armchair",
+   "pos": [
+    2.707,
+    3.475,
+    3.4
+   ],
+   "yaw": 300.0
+  },
+  {
+   "id": "armchair__via1",
+   "kind": "way",
+   "pos": [
+    -0.6,
+    3.2,
+    3.4
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "armchair__via2",
+   "kind": "way",
+   "pos": [
+    1.5,
+    3.2,
+    3.4
+   ],
+   "yaw": 0.0
+  }
+ ],
+ "lamps": [
+  {
+   "pos": [
+    0.25,
+    2.5,
+    2.5
+   ],
+   "lumens": 1400,
+   "colour": "#FFD9A8",
+   "kind": "public",
+   "radius": 7.5
+  },
+  {
+   "pos": [
+    0.35,
+    3.1,
+    5.65
+   ],
+   "lumens": 1100,
+   "colour": "#FFD9A8",
+   "kind": "public",
+   "radius": 7.5
+  }
+ ],
+ "things": [
+  {
+   "id": "piano_switch",
+   "kind": "machine",
+   "pos": [
+    2.8,
+    0.43,
+    1.35
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "switch",
+    "switch": "room"
+   }
+  },
+  {
+   "id": "piano_cupboard",
+   "kind": "board",
+   "pos": [
+    -2.7,
+    1.9,
+    0.65
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "cupboard"
+   }
+  },
+  {
+   "id": "piano_kettle",
+   "kind": "machine",
+   "pos": [
+    -2.65,
+    2.97,
+    1.1
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "kettle"
+   }
+  },
+  {
+   "id": "piano_tap",
+   "kind": "machine",
+   "pos": [
+    -3.15,
+    2.5,
+    1.0
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "tap"
+   }
+  },
+  {
+   "id": "piano_kitchen_seat",
+   "kind": "seat",
+   "pos": [
+    -0.63,
+    1.3,
+    0.5
+   ],
+   "yaw": 270.0,
+   "props": {
+    "height": 0.45
+   }
+  },
+  {
+   "id": "piano_note",
+   "kind": "take",
+   "pos": [
+    -1.15,
+    1.2,
+    0.85
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "note"
+   }
+  },
+  {
+   "id": "piano_sofa",
+   "kind": "seat",
+   "pos": [
+    -0.06,
+    3.56,
+    0.48
+   ],
+   "yaw": 0.0,
+   "props": {
+    "height": 0.43
+   }
+  },
+  {
+   "id": "piano_piano",
+   "kind": "play",
+   "pos": [
+    0.17,
+    0.9,
+    0.85
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "piano"
+   }
+  },
+  {
+   "id": "piano_metronome",
+   "kind": "machine",
+   "pos": [
+    -0.35,
+    0.7,
+    1.4
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "metronome"
+   }
+  },
+  {
+   "id": "piano_jar",
+   "kind": "board",
+   "pos": [
+    0.7,
+    0.7,
+    1.4
+   ],
+   "yaw": 180.0,
+   "props": {
+    "topic": "sweet_jar"
+   }
+  },
+  {
+   "id": "piano_lessons",
+   "kind": "board",
+   "pos": [
+    3.4,
+    3.2,
+    1.6
+   ],
+   "yaw": 270.0,
+   "props": {
+    "topic": "lessons"
+   }
+  },
+  {
+   "id": "piano_scores",
+   "kind": "shelf",
+   "pos": [
+    -2.9,
+    4.65,
+    1.15
+   ],
+   "yaw": 0.0,
+   "props": {
+    "topic": "music"
+   }
+  },
+  {
+   "id": "piano_bed",
+   "kind": "bed",
+   "pos": [
+    -2.4,
+    2.05,
+    3.9
+   ],
+   "yaw": 90.0,
+   "props": {
+    "height": 0.5
+   }
+  },
+  {
+   "id": "piano_photo",
+   "kind": "take",
+   "pos": [
+    -2.91,
+    2.92,
+    4.05
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "photo"
+   }
+  },
+  {
+   "id": "piano_wardrobe",
+   "kind": "board",
+   "pos": [
+    -0.4,
+    1.25,
+    4.6
+   ],
+   "yaw": 270.0,
+   "props": {
+    "what": "wardrobe"
+   }
+  },
+  {
+   "id": "piano_stand",
+   "kind": "board",
+   "pos": [
+    1.9,
+    1.45,
+    4.7
+   ],
+   "yaw": 180.0,
+   "props": {
+    "topic": "music_stand"
+   }
+  },
+  {
+   "id": "piano_records",
+   "kind": "machine",
+   "pos": [
+    3.15,
+    2.3,
+    4.4
+   ],
+   "yaw": 270.0,
+   "props": {
+    "what": "record_player"
+   }
+  },
+  {
+   "id": "piano_poster",
+   "kind": "board",
+   "pos": [
+    3.4,
+    1.2,
+    5.0
+   ],
+   "yaw": 270.0,
+   "props": {
+    "topic": "concert_poster"
+   }
+  }
+ ],
+ "flats": [],
+ "windows": [],
+ "light_tex": 64,
+ "notes": [
+  "wall flat, variant piano: placed at the wall dwelling whose plan variant is piano (city_plan.WALL_FLATS)"
+ ],
+ "dress": [
+  {
+   "id": "piano_coats",
+   "when": {
+    "months": [
+     1,
+     2,
+     3,
+     11,
+     12
+    ]
+   },
+   "tris": 1180,
+   "bounds": [
+    [
+     3.18,
+     2.548,
+     0.579
+    ],
+    [
+     3.557,
+     3.932,
+     2.07
+    ]
+   ]
+  },
+  {
+   "id": "piano_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 427,
+   "bounds": [
+    [
+     1.6,
+     0.6,
+     0.05
+    ],
+    [
+     3.036,
+     3.693,
+     0.92
+    ]
+   ]
+  },
+  {
+   "id": "piano_lesson",
+   "when": {
+    "months": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     9,
+     10,
+     11,
+     12
+    ],
+    "weekdays": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "hours": [
+     15.0,
+     18.0
+    ]
+   },
+   "tris": 146,
+   "bounds": [
+    [
+     0.041,
+     1.769,
+     0.05
+    ],
+    [
+     1.162,
+     2.882,
+     0.476
+    ]
+   ]
+  },
+  {
+   "id": "piano_flowers",
+   "when": {
+    "phase": [
+     7,
+     0,
+     4
+    ]
+   },
+   "tris": 180,
+   "bounds": [
+    [
+     -1.554,
+     1.199,
+     0.8
+    ],
+    [
+     -1.335,
+     1.407,
+     1.285
+    ]
+   ]
+  },
+  {
+   "id": "piano_wilted",
+   "when": {
+    "phase": [
+     7,
+     4,
+     7
+    ]
+   },
+   "tris": 202,
+   "bounds": [
+    [
+     -1.597,
+     1.136,
+     0.8
+    ],
+    [
+     -1.283,
+     1.456,
+     1.132
+    ]
+   ]
+  },
+  {
+   "id": "piano_morning",
+   "when": {
+    "hours": [
+     5.5,
+     8.0
+    ]
+   },
+   "tris": 94,
+   "bounds": [
+    [
+     -1.217,
+     1.033,
+     0.8
+    ],
+    [
+     -1.083,
+     1.167,
+     0.87
+    ]
+   ]
+  }
+ ],
+ "tris": {
+  "shell": 524,
+  "detail": 4760,
+  "windows": 0,
+  "dress": 2229
+ }
+}

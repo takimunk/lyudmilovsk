@@ -1,0 +1,653 @@
+{
+ "type": "wall_flat",
+ "info": {
+  "name_ru": "Квартира в подпорной стене",
+  "name_en": "Wall flat",
+  "style": "1960s-70s flats built into a terrace's retaining wall",
+  "use": "residential",
+  "inspired_by": "terrace housing dug into hillsides (Japanese danchi balconies, Black Sea retaining-wall flats)"
+ },
+ "frame": "x along the street front, y into the plot, z up; origin on the front line, mid-frontage, z 0 = ground at the main entrance",
+ "footprint": [
+  [
+   -3.6,
+   0.0
+  ],
+  [
+   3.6,
+   0.0
+  ],
+  [
+   3.6,
+   5.2
+  ],
+  [
+   -3.6,
+   5.2
+  ]
+ ],
+ "height": 6.5,
+ "entrances": [
+  {
+   "id": "door",
+   "pos": [
+    2.0,
+    0.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "width": 1.0999999999999999,
+   "height": 2.2,
+   "kind": "street",
+   "leaves": 1,
+   "to": null
+  }
+ ],
+ "spots": [
+  {
+   "id": "way_in",
+   "kind": "way",
+   "pos": [
+    2.0,
+    2.15,
+    0.05
+   ],
+   "yaw": 180.0
+  },
+  {
+   "id": "way_stair_foot",
+   "kind": "way",
+   "pos": [
+    2.95,
+    4.605,
+    0.05
+   ],
+   "yaw": 270.0
+  },
+  {
+   "id": "way_stair_top",
+   "kind": "way",
+   "pos": [
+    -2.75,
+    4.605,
+    3.4
+   ],
+   "yaw": 270.0
+  },
+  {
+   "id": "way_up",
+   "kind": "way",
+   "pos": [
+    -2.85,
+    3.55,
+    3.4
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "kitchen_1",
+   "kind": "kitchen_seat",
+   "pos": [
+    -1.45,
+    0.655,
+    0.05
+   ],
+   "yaw": 180.0
+  },
+  {
+   "id": "kitchen_1__via1",
+   "kind": "way",
+   "pos": [
+    -0.35,
+    2.25,
+    0.05
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "kitchen_2",
+   "kind": "kitchen_seat",
+   "pos": [
+    -1.45,
+    1.945,
+    0.05
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "kitchen_2__via1",
+   "kind": "way",
+   "pos": [
+    -0.35,
+    2.25,
+    0.05
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "kitchen_3",
+   "kind": "kitchen_seat",
+   "pos": [
+    -0.63,
+    1.3,
+    0.05
+   ],
+   "yaw": 270.0
+  },
+  {
+   "id": "kitchen_3__via1",
+   "kind": "way",
+   "pos": [
+    -0.35,
+    2.25,
+    0.05
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "sofa",
+   "kind": "sofa",
+   "pos": [
+    -0.52,
+    3.56,
+    0.05
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "sofa__via1",
+   "kind": "way",
+   "pos": [
+    1.0,
+    2.9,
+    0.05
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "bed_1",
+   "kind": "bed",
+   "pos": [
+    -2.4,
+    2.05,
+    3.4
+   ],
+   "yaw": 90.0
+  },
+  {
+   "id": "bed_1__via1",
+   "kind": "way",
+   "pos": [
+    -1.9,
+    3.1,
+    3.4
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "bed_2",
+   "kind": "bed",
+   "pos": [
+    2.95,
+    1.45,
+    3.4
+   ],
+   "yaw": 180.0
+  },
+  {
+   "id": "bed_2__via1",
+   "kind": "way",
+   "pos": [
+    -0.6,
+    3.2,
+    3.4
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "bed_2__via2",
+   "kind": "way",
+   "pos": [
+    2.0,
+    3.0,
+    3.4
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "desk",
+   "kind": "desk_seat",
+   "pos": [
+    1.05,
+    1.3,
+    3.4
+   ],
+   "yaw": 180.0
+  },
+  {
+   "id": "desk__via1",
+   "kind": "way",
+   "pos": [
+    -0.6,
+    3.2,
+    3.4
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "desk__via2",
+   "kind": "way",
+   "pos": [
+    1.4,
+    2.6,
+    3.4
+   ],
+   "yaw": 0.0
+  }
+ ],
+ "lamps": [
+  {
+   "pos": [
+    0.1,
+    2.5,
+    2.5
+   ],
+   "lumens": 1400,
+   "colour": "#FFD9A8",
+   "kind": "public",
+   "radius": 7.5
+  },
+  {
+   "pos": [
+    0.35,
+    3.1,
+    5.65
+   ],
+   "lumens": 1100,
+   "colour": "#FFD9A8",
+   "kind": "public",
+   "radius": 7.5
+  }
+ ],
+ "things": [
+  {
+   "id": "doctor_switch",
+   "kind": "machine",
+   "pos": [
+    2.8,
+    0.43,
+    1.35
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "switch",
+    "switch": "room"
+   }
+  },
+  {
+   "id": "doctor_chart",
+   "kind": "board",
+   "pos": [
+    3.37,
+    2.0,
+    1.65
+   ],
+   "yaw": 270.0,
+   "props": {
+    "topic": "home_eye_chart"
+   }
+  },
+  {
+   "id": "doctor_marks",
+   "kind": "board",
+   "pos": [
+    1.12,
+    1.2,
+    1.3
+   ],
+   "yaw": 270.0,
+   "props": {
+    "topic": "height_marks"
+   }
+  },
+  {
+   "id": "doctor_cupboard",
+   "kind": "board",
+   "pos": [
+    -2.7,
+    1.9,
+    0.65
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "cupboard"
+   }
+  },
+  {
+   "id": "doctor_kettle",
+   "kind": "machine",
+   "pos": [
+    -2.65,
+    2.97,
+    1.1
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "kettle"
+   }
+  },
+  {
+   "id": "doctor_tap",
+   "kind": "machine",
+   "pos": [
+    -3.15,
+    2.5,
+    1.0
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "tap"
+   }
+  },
+  {
+   "id": "doctor_kitchen_seat",
+   "kind": "seat",
+   "pos": [
+    -0.63,
+    1.3,
+    0.5
+   ],
+   "yaw": 270.0,
+   "props": {
+    "height": 0.45
+   }
+  },
+  {
+   "id": "doctor_note",
+   "kind": "take",
+   "pos": [
+    -1.15,
+    1.2,
+    0.85
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "note"
+   }
+  },
+  {
+   "id": "doctor_sofa",
+   "kind": "seat",
+   "pos": [
+    0.1,
+    3.56,
+    0.48
+   ],
+   "yaw": 0.0,
+   "props": {
+    "height": 0.43
+   }
+  },
+  {
+   "id": "doctor_books",
+   "kind": "shelf",
+   "pos": [
+    -1.6,
+    3.75,
+    1.05
+   ],
+   "yaw": 0.0,
+   "props": {
+    "topic": "medicine"
+   }
+  },
+  {
+   "id": "doctor_aid",
+   "kind": "board",
+   "pos": [
+    -3.33,
+    4.55,
+    1.55
+   ],
+   "yaw": 90.0,
+   "props": {
+    "topic": "home_aid"
+   }
+  },
+  {
+   "id": "doctor_bed",
+   "kind": "bed",
+   "pos": [
+    -2.4,
+    2.05,
+    3.9
+   ],
+   "yaw": 90.0,
+   "props": {
+    "height": 0.5
+   }
+  },
+  {
+   "id": "doctor_photo",
+   "kind": "take",
+   "pos": [
+    -2.91,
+    2.92,
+    4.05
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "photo"
+   }
+  },
+  {
+   "id": "doctor_wardrobe",
+   "kind": "board",
+   "pos": [
+    -0.4,
+    1.25,
+    4.6
+   ],
+   "yaw": 270.0,
+   "props": {
+    "what": "wardrobe"
+   }
+  },
+  {
+   "id": "doctor_diary",
+   "kind": "craft",
+   "pos": [
+    1.3,
+    0.95,
+    4.2
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "nature_diary"
+   }
+  },
+  {
+   "id": "doctor_toys",
+   "kind": "board",
+   "pos": [
+    1.2,
+    3.3,
+    3.8
+   ],
+   "yaw": 0.0,
+   "props": {
+    "topic": "home_toys"
+   }
+  },
+  {
+   "id": "doctor_plane",
+   "kind": "board",
+   "pos": [
+    2.0,
+    2.3,
+    5.3
+   ],
+   "yaw": 0.0,
+   "props": {
+    "topic": "model_plane"
+   }
+  },
+  {
+   "id": "doctor_kids_books",
+   "kind": "shelf",
+   "pos": [
+    2.45,
+    4.75,
+    4.3
+   ],
+   "yaw": 0.0,
+   "props": {
+    "topic": "kids"
+   }
+  }
+ ],
+ "flats": [],
+ "windows": [],
+ "light_tex": 64,
+ "notes": [
+  "wall flat, variant doctor: placed at the wall dwelling whose plan variant is doctor (city_plan.WALL_FLATS)"
+ ],
+ "dress": [
+  {
+   "id": "doctor_coats",
+   "when": {
+    "months": [
+     1,
+     2,
+     3,
+     11,
+     12
+    ]
+   },
+   "tris": 854,
+   "bounds": [
+    [
+     3.18,
+     2.6,
+     0.692
+    ],
+    [
+     3.5,
+     3.969,
+     2.07
+    ]
+   ]
+  },
+  {
+   "id": "doctor_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 427,
+   "bounds": [
+    [
+     1.6,
+     0.6,
+     0.05
+    ],
+    [
+     3.036,
+     3.693,
+     0.92
+    ]
+   ]
+  },
+  {
+   "id": "doctor_bag",
+   "when": {
+    "months": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     9,
+     10,
+     11,
+     12
+    ],
+    "weekdays": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "hours": [
+     14.0,
+     21.5
+    ]
+   },
+   "tris": 100,
+   "bounds": [
+    [
+     1.345,
+     1.738,
+     0.05
+    ],
+    [
+     1.663,
+     1.991,
+     0.393
+    ]
+   ]
+  },
+  {
+   "id": "doctor_breakfast",
+   "when": {
+    "hours": [
+     7.0,
+     9.5
+    ]
+   },
+   "tris": 280,
+   "bounds": [
+    [
+     -1.705,
+     1.033,
+     0.8
+    ],
+    [
+     -1.183,
+     1.56,
+     0.87
+    ]
+   ]
+  },
+  {
+   "id": "doctor_sledge",
+   "when": {
+    "weather": [
+     "snow"
+    ]
+   },
+   "tris": 198,
+   "bounds": [
+    [
+     0.569,
+     0.586,
+     0.05
+    ],
+    [
+     0.984,
+     0.99,
+     1.026
+    ]
+   ]
+  }
+ ],
+ "tris": {
+  "shell": 536,
+  "detail": 5281,
+  "windows": 0,
+  "dress": 1859
+ }
+}
