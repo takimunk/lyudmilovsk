@@ -131,6 +131,25 @@ void AHeroSeat::OnGameLoaded_Implementation()
 	}
 }
 
+void AHeroSeat::StandUp(bool bKeepSequence)
+{
+	if (!bSitting)
+	{
+		return;
+	}
+	bSitting = false;
+	if (!bKeepSequence && IsValid(SequenceActor))
+	{
+		if (ULevelSequencePlayer* Player = SequenceActor->GetSequencePlayer())
+		{
+			// Stop gives back what the playback settings took: the hidden player, the HUD, movement and look input, the view
+			Player->Stop();
+		}
+		SequenceActor->Destroy();
+		SequenceActor = nullptr;
+	}
+}
+
 void AHeroSeat::StartSit(APlayerController* PC, bool bSkipToEnd)
 {
 	ULevelSequence* Sequence = SitSequence.LoadSynchronous();

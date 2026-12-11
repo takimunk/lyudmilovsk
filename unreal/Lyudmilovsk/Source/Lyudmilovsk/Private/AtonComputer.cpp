@@ -85,7 +85,8 @@ void AAtonComputer::MakeDesktop()
 		.ScreenSize(FVector2D(Resolution))
 		.Profile(Profile)
 		.World(GetWorld())
-		.CanLeave_Lambda([Self] { return Self.IsValid() && (Self->OnLeave.IsBound() || !Self->bUseSeat); })
+		// the way out never depends on a Blueprint being bound: with nobody listening the seat itself stands the hero up
+		.CanLeave_Lambda([Self] { return Self.IsValid(); })
 		.OnLeave_Lambda([Self]
 		{
 			if (AAtonComputer* Me = Self.Get())
@@ -95,6 +96,12 @@ void AAtonComputer::MakeDesktop()
 				if (Me->bUseSeat)
 				{
 					ULyudQuests::Notify(Me, TEXT("leave_computer"));
+				}
+				if (Me->bUseSeat && Me->Seat)
+				{
+					// a listener (a Blueprint that plays the sit backwards) keeps the sequence; otherwise the seat ends it here.
+					// Either way the seat is free again: it stayed "sitting" for good before, with no prompt to sit down twice.
+					Me->Seat->StandUp(Me->OnLeave.IsBound());
 				}
 				Me->OnLeave.Broadcast(PC);
 			}
