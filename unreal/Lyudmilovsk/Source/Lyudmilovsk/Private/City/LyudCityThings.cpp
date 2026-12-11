@@ -2948,7 +2948,7 @@ void ULyudCityThings::EndGame(bool bFinished)
 				}
 				if (Model && GetWorld())
 				{
-					Model->UncountGame(GamePaidAct, LyudCityThingsImpl::When(GetWorld()).Day);
+					Model->UncountGame(GamePaidAct, LyudCityThingsImpl::When(GetWorld(), false).Day);
 				}
 				UE_LOG(LogLyudCity, Display, TEXT("CityThings: nothing played: %d back"), GamePaid);
 			}
