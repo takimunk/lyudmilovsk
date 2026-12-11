@@ -653,24 +653,52 @@ namespace LyudTransport
 
 	int FNetwork::Travel(int Who, int From, int To)
 	{
-		const int Old = FindRider(Who);
-		if (Old >= 0)
+		// the player asking from inside a cabin that stands at From (the route map in the cabin): the ride starts there, or
+		// the one it was given when they walked in is changed. (It was refused as "already aboard", so a station picked
+		// inside a cabin did nothing, and a trip asked for after getting there waited for them to walk in.)
+		int Aboard = -1;
+		if (Who == PlayerId)
 		{
-			if (Riders[Old].State == ERiderState::Riding)
+			for (int CI = 0; CI < (int)Cabins.size(); CI++)
 			{
-				return -1;      // already aboard: not from a platform
+				const FCabin& C = Cabins[CI];
+				if (C.bPlayerAboard && C.AtStop >= 0 && C.State != ECabinState::Moving && Lines[C.Line].Stops[C.AtStop].Station == From)
+				{
+					Aboard = CI;
+				}
 			}
-			Cancel(Old);
+		}
+		const int Old = FindRider(Who);
+		const bool bRiding = Old >= 0 && Riders[Old].State == ERiderState::Riding;
+		if (bRiding && (Aboard < 0 || Riders[Old].Cabin != Aboard))
+		{
+			return -1;      // already aboard and under way: not from a platform
 		}
 		FRider R;
 		R.Who = Who;
 		if (!Plan(From, To, R.Legs))
 		{
+			if (Old >= 0 && !bRiding)
+			{
+				Cancel(Old);
+			}
 			return -1;
+		}
+		if (bRiding)
+		{
+			PlayerAlight(Aboard);
+		}
+		else if (Old >= 0)
+		{
+			Cancel(Old);
 		}
 		R.Asked = Time;
 		const int RI = AddRider(R);
 		StartLeg(Riders[RI]);
+		if (Aboard >= 0 && Riders[RI].Legs[0].Line == Cabins[Aboard].Line)
+		{
+			return PlayerBoard(Aboard, Riders[RI].Legs[0].To);
+		}
 		Assign(Riders[RI], RI);
 		return RI;
 	}

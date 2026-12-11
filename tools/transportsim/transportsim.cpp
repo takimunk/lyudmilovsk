@@ -104,6 +104,38 @@ static int Test()
 	std::printf("after 10 min quiet: %d in depot, %d idle\n%s", Home, Idle, N.Report().c_str());
 	CHECK(Idle <= (int)N.Lines.size(), "%d cabins idle out of the depot", Idle);
 
+	// 3b. the route map inside a cabin: the player walks into the cabin waiting at Aton (it would take them one stop),
+	// picks the Polar Star on the map there, and is taken to it; picked after a ride's end, aboard, it works too
+	N.Reset();
+	{
+		int Cab = -1;
+		for (int C = 0; C < (int)N.Cabins.size(); C++)
+		{
+			const FCabin& Cc = N.Cabins[C];
+			if (Cc.State == ECabinState::Idle && Cc.AtStop >= 0 && N.Lines[Cc.Line].Stops[Cc.AtStop].Station == Aton) Cab = C;
+		}
+		CHECK(Cab >= 0, "no cabin waits at Aton");
+		if (Cab >= 0)
+		{
+			N.Cabins[Cab].bPlayerAboard = true;
+			const int Walk = N.PlayerBoard(Cab, -1);
+			CHECK(Walk >= 0 && N.Riders[Walk].Legs.back().To == Academ, "walking in goes one stop");
+			RI = N.Travel(PlayerId, Aton, Polar);
+			CHECK(RI >= 0 && N.Riders[RI].State == ERiderState::Riding && N.Riders[RI].Cabin == Cab && N.Riders[RI].Legs.back().To == Polar,
+				"a station picked inside the cabin is not where it goes (rider %d)", RI);
+			T = RI >= 0 ? RunTrip(N, RI, 1800) : -1.0;
+			CHECK(T > 0 && N.Cabins[Cab].AtStop >= 0 && N.Lines[N.Cabins[Cab].Line].Stops[N.Cabins[Cab].AtStop].Station == Polar,
+				"picked inside the cabin: not at the Polar Star (%.0f s)", T);
+			std::printf("player picks the Polar Star inside the cabin at Aton: there in %.0f s\n", T);
+			// still aboard at the Polar Star, the ride over: back to Zenit from the map
+			RI = N.Travel(PlayerId, Polar, Zenit);
+			CHECK(RI >= 0 && N.Riders[RI].State == ERiderState::Riding && N.Riders[RI].Cabin == Cab, "a new ride asked aboard at the stop did not start (rider %d)", RI);
+			T = RI >= 0 ? RunTrip(N, RI, 1800) : -1.0;
+			CHECK(T > 0, "aboard at the Polar Star -> Zenit never got there");
+			N.Cabins[Cab].bPlayerAboard = false;
+		}
+	}
+
 	// 4. an NPC across two lines: Aton -> Horizon (change at Zenit)
 	RI = N.Travel(7, Aton, Horizon);
 	CHECK(RI >= 0 && N.Riders[RI].Legs.size() == 2, "two legs");
