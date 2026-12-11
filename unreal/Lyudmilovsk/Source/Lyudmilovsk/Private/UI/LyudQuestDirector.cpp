@@ -395,10 +395,13 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 		bPrompt = false;
 		return;
 	}
-	if (!bPrompt || PromptFor != At->Id)
+	// (said again in the new language when the menu changes it, and when another owner took the line and then cleared it:
+	// only once nobody holds it, so two owners do not take it from each other every frame)
+	if (!bPrompt || PromptFor != At->Id || TakePromptLang != LyudText::Language() || (UI && !UI->GetPromptOwner()))
 	{
 		UI->SetPrompt(this, LyudText::Get(TEXT("ui.quest.take"), { FStringFormatArg(ULyudInventory::ItemName(At->Item).ToString()) }));
 		PromptFor = At->Id;
+		TakePromptLang = LyudText::Language();
 	}
 	bPrompt = true;
 	if (ANpcTalkDirector::UsePressed(PC))

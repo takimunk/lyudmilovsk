@@ -253,9 +253,11 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 		}
 	}
 	const int32 Fare = Model ? Model->Fare : 5;
-	if (Near != PromptBox && UI)
+	// (said again in the new language when the menu changes it under the same box)
+	if ((Near != PromptBox || (Near >= 0 && BoxPromptLang != LyudText::Language())) && UI)
 	{
 		PromptBox = Near;
+		BoxPromptLang = LyudText::Language();
 		const bool bHave = Inv && Inv->Count(LyudPassengerImpl::Ticket) > 0;
 		UI->SetPrompt(this, Near >= 0 ? LyudText::Get(bHave ? TEXT("rail.ticket.have") : TEXT("rail.ticket.prompt"), { FStringFormatArg(Fare) }) : FText::GetEmpty());
 	}

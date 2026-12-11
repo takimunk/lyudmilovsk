@@ -152,6 +152,7 @@ private:
 	bool bPrompt = false;
 	/** The pickup the prompt is written for (not rewritten every frame). */
 	FName PromptFor;
+	FString TakePromptLang;
 	/** E is the talk's while the hero faces somebody or is talking. */
 	TWeakObjectPtr<class ANpcTalkDirector> TalkDirector;
 	float SlowTimer = 0.f;

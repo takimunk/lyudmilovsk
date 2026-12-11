@@ -76,6 +76,7 @@ private:
 	TArray<FBox> Boxes;
 	UPROPERTY(Transient) TArray<TObjectPtr<AActor>> BoxActors;
 	int32 PromptBox = -1;
+	FString BoxPromptLang;
 
 	// the hero's ride: which train, its last state
 	int32 RideTrain = -1;

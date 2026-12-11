@@ -109,6 +109,7 @@ private:
 	/** The owner offered a thing now (-1 none): their person id, and which carried thing. */
 	int32 OfferPid = -1;
 	int32 OfferIndex = -1;
+	FString OfferLang;
 	TMap<FString, int32> PidCache;
 
 	// the club's sign over the forecourt (built once near the club's route board)

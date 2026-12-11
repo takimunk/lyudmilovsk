@@ -416,10 +416,12 @@ void ULyudFrontDoor::TickReturn(AHeroCharacter* Hero)
 			}
 		}
 	}
-	if (Best != OfferPid || BestIndex != OfferIndex)
+	// (said again in the new language when the menu changes it under the same offer)
+	if (Best != OfferPid || BestIndex != OfferIndex || (Best >= 0 && OfferLang != LyudText::Language()))
 	{
 		OfferPid = Best;
 		OfferIndex = BestIndex;
+		OfferLang = LyudText::Language();
 		if (UI)
 		{
 			UI->SetPrompt(this, Best >= 0 ? LyudText::Get(TEXT("frontdoor.lost.prompt"), { FStringFormatArg(ItemName(FName(LyudFrontDoor::LostKinds[Lost->Carried[(size_t)BestIndex].Kind])).ToString()),

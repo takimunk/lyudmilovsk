@@ -251,6 +251,8 @@ struct FDayResult
 {
 	int Today = 0, Started = 0, Finished = 0, Cut = 0, Unfinished = 0, DepartsInStop = 0, MaxWaiting = 0, MaxAboard = 0;
 	int StuckInHall = 0;
+	int MovedInStop = 0;        // cabins standing at a stop or in the depot that were moving a step later, the wind stop on
+	int SlotsOut = 0;           // cabin-steps parked in a depot slot the depot has no room for
 	double MaxWait = 0.0, AvgWait = 0.0;
 	int PeakHour = -1, PeakTrips = 0;
 };
@@ -288,8 +290,27 @@ static FDayResult RunDay(const std::string& LifeText, int Weekday, bool bWarm, f
 		}
 		L.SetWind(N, Wind(Hour));
 		const bool bHeld = N.bWindHold;
+		std::vector<ECabinState> Was;
+		for (const FCabin& C : N.Cabins)
+		{
+			Was.push_back(C.State);
+		}
 		N.Step(Dt);
 		L.Step(N, Hour);
+		for (size_t CI = 0; CI < N.Cabins.size() && CI < Was.size(); CI++)
+		{
+			const FCabin& C = N.Cabins[CI];
+			Out.MovedInStop += bHeld && N.bWindHold && Was[CI] != ECabinState::Moving && C.State == ECabinState::Moving ? 1 : 0;
+			if (C.State == ECabinState::Depot)
+			{
+				int OnLine = 0;
+				for (const FCabin& O : N.Cabins)
+				{
+					OnLine += O.Line == C.Line ? 1 : 0;
+				}
+				Out.SlotsOut += C.DepotSlot >= OnLine ? 1 : 0;
+			}
+		}
 		int Waiting = 0;
 		for (const FRider& R : N.Riders)
 		{
@@ -597,6 +618,8 @@ static int Town()
 	auto Gale = [](float H) { return H > 8.f && H < 9.1f ? 21.f : (H > 7.8f && H < 9.4f ? 13.f : 5.f); };
 	const FDayResult Windy = RunDay(Life, 1, false, 0.f, Gale, "Tuesday, a gale 8:00-9:10");
 	CHECK(Windy.DepartsInStop == 0, "%d cabins left a station during the wind stop", Windy.DepartsInStop);
+	CHECK(Windy.MovedInStop == 0, "%d standing cabins set off during the wind stop (a called idle cabin)", Windy.MovedInStop);
+	CHECK(Mon.SlotsOut == 0 && Windy.SlotsOut == 0, "cabins parked past the depot's last slot (%d and %d cabin-steps)", Mon.SlotsOut, Windy.SlotsOut);
 	CHECK(Windy.Unfinished == 0 && Windy.StuckInHall == 0, "the gale day: %d unfinished, %d in a hall at closing", Windy.Unfinished, Windy.StuckInHall);
 	CHECK(Windy.MaxWait > Mon.MaxWait, "the gale kept nobody waiting longer (%.0f s vs %.0f s)", Windy.MaxWait, Mon.MaxWait);
 	// the stop's own rule: on above 17 m/s, off only after 5 minutes under 12
