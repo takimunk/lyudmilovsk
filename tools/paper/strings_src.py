@@ -1231,3 +1231,27 @@ NOTICES += [
      "The astronomy circle: 22 April, the Lyrids. A modest shower, but the first warm one. We meet at the lighthouse lookout at midnight.",
      "天文サークルより：4月22日はこと座流星群。控えめですが、最初の暖かい流星群です。真夜中に灯台の展望台で集合。"),
 ]
+# The circles (docs/town_pursuits.md, tools/town/town_pursuits.py CIRCLE_DEFS: the days, hours and places here are the
+# life's own, so whoever reads a notice finds the circle there)
+NOTICES += [
+    ("club", "circle_anglers", _monthly(1, 10), None,
+     "Рыболовы-любители собираются по субботам в половине седьмого утра на оголовке пирса. Снасти свои, термос общий. Кто проспал, тот слушает рассказы.",
+     "The amateur anglers meet on Saturdays at half past six in the morning at the head of the pier. Bring your own tackle; the flask is shared. Whoever oversleeps gets the stories instead.",
+     "釣り愛好会：毎週土曜の朝六時半、桟橋の先端に集合。道具は各自、魔法瓶は共用。寝坊した人は土産話を聞く係です。"),
+    ("club", "circle_knit", _monthly(8, 17), None,
+     "Кружок вязания: вторник и пятница, одиннадцать утра, лавки у пруда. В дождь и в холод не собираемся. Пряжу приносите, узорами делимся.",
+     "The knitting circle: Tuesdays and Fridays, eleven in the morning, the benches by the pond. Not in rain or cold. Bring your yarn; patterns are shared.",
+     "編み物サークル：火曜と金曜の午前十一時、池のほとりのベンチで。雨と寒い日はお休み。毛糸は持参、編み図は分け合います。"),
+    ("club", "circle_paint", _monthly(12, 21, range(4, 11)), None,
+     "Пленэр по воскресеньям: художники пишут море с пирса с половины одиннадцатого. Зрителям можно, советчикам нельзя.",
+     "Open-air painting on Sundays: the painters do the sea from the pier from half past ten. Onlookers welcome, advisers not.",
+     "日曜の野外写生：十時半から桟橋で海を描きます。見物は歓迎、助言はご遠慮ください。"),
+    ("club", "circle_guitar", _monthly(18, 27, range(5, 10)), None,
+     "По пятницам и субботам в восемь вечера у костра на пляже поют под гитару. Приходите со своей песней, дрова есть.",
+     "Fridays and Saturdays at eight in the evening there is singing to a guitar by the bonfire on the beach. Bring a song of your own; there is firewood.",
+     "金曜と土曜の夜八時、浜の焚き火でギターに合わせて歌います。持ち歌をどうぞ。薪はあります。"),
+    ("school", "circle_naturalists", _monthly(3, 12, [9, 10, 11, 12, 1, 2, 3, 4, 5]), None,
+     "Кружок юннатов: по субботам в одиннадцать в парке. Считаем птиц, ведём дневник наблюдений. Бинокли выдаём, тишину приносите с собой.",
+     "The young naturalists: Saturdays at eleven in the park. We count the birds and keep a field diary. Binoculars are lent; bring your own quiet.",
+     "少年自然科学クラブ：毎週土曜十一時、公園で。鳥を数え、観察日記をつけます。双眼鏡は貸し出し。静けさは各自で持参のこと。"),
+]

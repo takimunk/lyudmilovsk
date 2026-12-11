@@ -68,11 +68,13 @@ never chosen otherwise) at its place, and stand or sit by whoever is there alrea
 | `painters` | Sunday 10:30 | the pier's head | 5, the town's artists first (brushes) |
 | `naturalists` | Saturday 11:00 | the park | 6 children of 8 to 14 and a researcher who leads them (binoculars) |
 | `guitar` | Friday and Saturday 20:00 | the beach bonfire | 7 of 15 to 28, students and musicians first |
-| `choir` | Wednesday 18:30 | the hall «Своды» | 12 grown-ups, musicians and teachers first |
+| `choir` | Thursday 19:00 | the hall «Своды» | 12 grown-ups, musicians and teachers first (the Surf choir of the club boards' notice) |
 
 `tools/town/town_pursuits.py` chooses the members from `townsfolk.json` (nobody with a duty or asleep at that hour,
 nobody on a stay, one circle each; whoever was a member stays one while they still fit) and writes `circles.json`.
-To add a circle: a row in `ROWS` with `"circle": 1`, a line in `CIRCLE_DEFS`, lines in `21_pursuits.txt`.
+To add a circle: a row in `ROWS` with `"circle": 1`, a line in `CIRCLE_DEFS`, lines in `21_pursuits.txt`, and a notice
+for the boards in `tools/paper/strings_src.py` (the anglers, the knitters, the painters and the guitar hang on the club
+boards ten days a month in their season, the naturalists on the school's; the choir's notice was there already).
 
 ## Onlookers
 

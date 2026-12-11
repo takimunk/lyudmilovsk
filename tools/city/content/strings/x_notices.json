@@ -245,6 +245,26 @@
   "en": "The astronomy circle: 22 April, the Lyrids. A modest shower, but the first warm one. We meet at the lighthouse lookout at midnight.",
   "ja": "天文サークルより：4月22日はこと座流星群。控えめですが、最初の暖かい流星群です。真夜中に灯台の展望台で集合。"
  },
+ "city.note.club.circle_anglers": {
+  "ru": "Рыболовы-любители собираются по субботам в половине седьмого утра на оголовке пирса. Снасти свои, термос общий. Кто проспал, тот слушает рассказы.",
+  "en": "The amateur anglers meet on Saturdays at half past six in the morning at the head of the pier. Bring your own tackle; the flask is shared. Whoever oversleeps gets the stories instead.",
+  "ja": "釣り愛好会：毎週土曜の朝六時半、桟橋の先端に集合。道具は各自、魔法瓶は共用。寝坊した人は土産話を聞く係です。"
+ },
+ "city.note.club.circle_knit": {
+  "ru": "Кружок вязания: вторник и пятница, одиннадцать утра, лавки у пруда. В дождь и в холод не собираемся. Пряжу приносите, узорами делимся.",
+  "en": "The knitting circle: Tuesdays and Fridays, eleven in the morning, the benches by the pond. Not in rain or cold. Bring your yarn; patterns are shared.",
+  "ja": "編み物サークル：火曜と金曜の午前十一時、池のほとりのベンチで。雨と寒い日はお休み。毛糸は持参、編み図は分け合います。"
+ },
+ "city.note.club.circle_paint": {
+  "ru": "Пленэр по воскресеньям: художники пишут море с пирса с половины одиннадцатого. Зрителям можно, советчикам нельзя.",
+  "en": "Open-air painting on Sundays: the painters do the sea from the pier from half past ten. Onlookers welcome, advisers not.",
+  "ja": "日曜の野外写生：十時半から桟橋で海を描きます。見物は歓迎、助言はご遠慮ください。"
+ },
+ "city.note.club.circle_guitar": {
+  "ru": "По пятницам и субботам в восемь вечера у костра на пляже поют под гитару. Приходите со своей песней, дрова есть.",
+  "en": "Fridays and Saturdays at eight in the evening there is singing to a guitar by the bonfire on the beach. Bring a song of your own; there is firewood.",
+  "ja": "金曜と土曜の夜八時、浜の焚き火でギターに合わせて歌います。持ち歌をどうぞ。薪はあります。"
+ },
  "city.notices.health.title": {
   "ru": "Доска здоровья",
   "en": "Health board",
@@ -359,6 +379,11 @@
   "ru": "1 июня — детская регата «Оптимистов» у пирса, начало в 11:00. Болельщиков просим приносить флажки и не свистеть под руку.",
   "en": "1 June: the children's Optimist regatta off the pier, starting at 11:00. Supporters, bring flags and please don't whistle at the wrong moment.",
   "ja": "6月1日、桟橋沖で子どものオプティミスト・レガッタ、11時開始。応援の方は旗を持って、ここぞという時に口笛は控えて。"
+ },
+ "city.note.school.circle_naturalists": {
+  "ru": "Кружок юннатов: по субботам в одиннадцать в парке. Считаем птиц, ведём дневник наблюдений. Бинокли выдаём, тишину приносите с собой.",
+  "en": "The young naturalists: Saturdays at eleven in the park. We count the birds and keep a field diary. Binoculars are lent; bring your own quiet.",
+  "ja": "少年自然科学クラブ：毎週土曜十一時、公園で。鳥を数え、観察日記をつけます。双眼鏡は貸し出し。静けさは各自で持参のこと。"
  },
  "city.notices.photo.title": {
   "ru": "Фотокружок: конкурс месяца",

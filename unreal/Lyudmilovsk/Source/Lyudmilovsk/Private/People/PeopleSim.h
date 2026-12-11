@@ -999,6 +999,9 @@ namespace LyudPeople
 		int DutyNow(const FPerson& P, bool& bSleep) const;
 		/** Hours of free time left: till bed, or till today's next duty begins. */
 		float FreeHoursLeft(const FPerson& P) const;
+		// the pursuits keep out of the way of what is fixed in their day: a date, a plan, the household's outing, a circle or
+		// (bRitual) their ritual falls within Within hours from now (or is on)
+		bool AppointmentNear(const FPerson& P, float Within, bool bRitual = true) const;
 		bool InHours(float From, float To, float H) const;
 		/** OutLack: when the only thing against it is a thing they have not got ("needs"), that thing's index goes there and
 		 *  the score is what it would be with it (without OutLack such an activity is not chosen); bWant: asked on the way to

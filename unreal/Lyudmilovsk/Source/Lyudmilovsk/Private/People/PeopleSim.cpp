@@ -4035,7 +4035,7 @@ namespace LyudPeople
 		// the pursuits: what they'd do if they had what it needs (Want, its score a little off for the errand first)
 		int Want = -1, WantThing = -1;
 		float WantScore = -1e8f;
-		const bool bWantOk = bPursuits && !bBreakNow && !bSnap && FreeHoursLeft(P) > 1.4f;
+		const bool bWantOk = bPursuits && !bBreakNow && !bSnap && FreeHoursLeft(P) > 1.4f && !AppointmentNear(P, 1.5f, false);
 		if (bBreakNow)
 		{
 			Urgent = P.N[(int)ENeed::Hunger] >= P.N[(int)ENeed::Tired] ? (int)ENeed::Hunger : (int)ENeed::Tired;
@@ -4099,6 +4099,16 @@ namespace LyudPeople
 					BestSlot = S;
 				}
 			}
+		}
+		// their ritual needs a thing they have not got (crumbs for the birds at nine): they think of it beforehand, and are
+		// off for it in good time, whatever else the hour offers
+		if (bWantOk && Urgent < 0 && P.RitualAct >= 0 && Activities[(size_t)P.RitualAct].NeedsThing >= 0
+			&& !P.Things[Activities[(size_t)P.RitualAct].NeedsThing] && Hour > P.RitualHour - 1.5f && Hour < P.RitualHour + 0.5f
+			&& !(bDays && ((uint32_t)(P.Id * 40503u) ^ (uint32_t)(TodayDay * 2654435761u)) % 6u == 0u))
+		{
+			Want = P.RitualAct;
+			WantThing = Activities[(size_t)P.RitualAct].NeedsThing;
+			WantScore = 1e7f;
 		}
 		if (Want >= 0 && WantScore > BestScore && Urgent < 0)
 		{
