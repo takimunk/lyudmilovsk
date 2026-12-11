@@ -24,6 +24,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudText.h"
+#include "Photo/LyudPhoto.h"
 #include "Sea/LyudSea.h"
 #include "Sound/SoundBase.h"
 #include "Styling/CoreStyle.h"
@@ -1160,10 +1161,14 @@ void UBirdFlightSubsystem::TickHero(float Dt)
 	// the hero again, with a befriended bird somewhere: in the water, swim ashore; ashore, hold R to call it
 	HintShowT = FMath::Max(0.f, HintShowT - Dt);
 	const bool bWater = IsHeroInWater();
-	if (ACharacter* HC = Cast<ACharacter>(Hero.Get()); HC && HC->GetCharacterMovement() && HC->GetCharacterMovement()->IsSwimming())
+	// (not while he dives: ULyudSwimComponent tells the sea so, and the sea's own float steps aside the same way; lifted
+	// here regardless, once a bird had ever been flown he could not dive at all, nor reach the hatch on the sea bed)
+	const ALyudSea* DiveSea = ALyudSea::Get(this);
+	if (ACharacter* HC = Cast<ACharacter>(Hero.Get()); HC && HC->GetCharacterMovement() && HC->GetCharacterMovement()->IsSwimming()
+		&& !(DiveSea && DiveSea->IsSwimmerDiving()))
 	{
 		// swimming, the head stays out of the water (the waves lift and drop him with them)
-		const ALyudSea* Sea = ALyudSea::Get(this);
+		const ALyudSea* Sea = DiveSea;
 		const float Surface = Sea ? Sea->SurfaceZ(HC->GetActorLocation()) : FBirdAir::SeaZ;
 		const FVector L = HC->GetActorLocation();
 		if (L.Z < Surface - HeroFloatDepth)
@@ -1186,8 +1191,11 @@ void UBirdFlightSubsystem::TickHero(float Dt)
 	const AHeroCharacter* HeroBody = Cast<AHeroCharacter>(Hero.Get());
 	const ULyudInventoryUI* Screen = ULyudInventoryUI::Get(this);
 	const ULyudGameMenuSubsystem* GameMenu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
+	// (nor with the camera at the eye: R rewinds its film there, ULyudPhoto)
+	const ULyudPhoto* PhotoCamera = ULyudPhoto::Get(this);
 	const bool bHandFree = !(Screen && Screen->IsOpen()) && !(GameMenu && GameMenu->IsOpen()) && !PC->IsMoveInputIgnored()
-		&& !Hero->IsHidden() && !(HeroBody && (HeroBody->IsOnBike() || HeroBody->IsLeadingBike()));
+		&& !Hero->IsHidden() && !(HeroBody && (HeroBody->IsOnBike() || HeroBody->IsLeadingBike()))
+		&& !(PhotoCamera && PhotoCamera->IsRaised());
 	const bool bRDown = PC->IsInputKeyDown(EKeys::R);
 	bRecallArmed = bRecallArmed || !bRDown;
 	const bool bR = bRecallArmed && bHandFree && bRDown;

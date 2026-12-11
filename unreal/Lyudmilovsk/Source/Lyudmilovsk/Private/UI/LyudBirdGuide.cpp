@@ -435,7 +435,7 @@ void ULyudBirdGuideScreen::Tick(float)
 		const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 		const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(World);
 		const bool bOther = (Menu && Menu->IsOpen()) || (GameScreen && GameScreen->IsOpen());
-		if (OpenedFrame != GFrameCounter && (bB || PC->WasInputKeyJustPressed(EKeys::Escape) || bOther || !ULyudBirdGuide::IsOwned(World)))
+		if (OpenedFrame != GFrameCounter && (bB || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab) || bOther || !ULyudBirdGuide::IsOwned(World)))
 		{
 			Close();
 		}

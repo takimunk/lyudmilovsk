@@ -185,11 +185,12 @@ private:
 	float TeaChairClock = 0.f;
 	/** Person ids by key, looked up once (the life's ids don't change in a session). */
 	mutable TMap<FString, int32> PersonIds;
-	/** Who waved first today / mentioned his card / remembered his present (keys; refreshed each day). */
-	TSet<FString> WavedToday;
-	TSet<FString> CardSaid;
-	TSet<FString> GiftSaid;
-	int32 NearDay = -1;
+	/** Who waved first today (keys; emptied when the day NearDay changes) / mentioned his card / remembered his present (until
+	 *  the next card or present). Saved: a load on the same day does not have every friend wave and say it all again. */
+	UPROPERTY(SaveGame) TSet<FString> WavedToday;
+	UPROPERTY(SaveGame) TSet<FString> CardSaid;
+	UPROPERTY(SaveGame) TSet<FString> GiftSaid;
+	UPROPERTY(SaveGame) int32 NearDay = -1;
 	/** The friend on the bench beside him (-1 none), when they sat down, how many lines since. */
 	int32 BenchFriend = -1;
 	bool bBenchSat = false;

@@ -78,6 +78,7 @@ void ULyudFrontDoor::OnWorldBeginPlay(UWorld& InWorld)
 			Lost->Returned = 0;
 			Lost->Day = -1;
 			Usual->Bought.clear();
+			bUsualCached = false;
 			*Card = LyudFrontDoor::FTravelCard();
 			Saved.Reset();
 			Day = -1;
@@ -138,6 +139,7 @@ void ULyudFrontDoor::OnGameLoaded_Implementation()
 	if (const FString* S = Saved.Find(TEXT("usual")))
 	{
 		Usual->Load(LyudStr::Std(*S));
+		bUsualCached = false;
 	}
 	if (const FString* S = Saved.Find(TEXT("card")))
 	{
@@ -222,6 +224,7 @@ void ULyudFrontDoor::OnBought(FName Id, int32 Count)
 	if (Counter && !Counter->OpenCounter().IsEmpty() && Usual)
 	{
 		Usual->Add(LyudStr::Std(Counter->OpenCounter()), LyudStr::Std(Id.ToString()), FMath::Max(1, Count));
+		bUsualCached = false;
 	}
 }
 
@@ -231,8 +234,21 @@ FName ULyudFrontDoor::UsualAt(const FString& Counter, int32* OutTimes) const
 	{
 		return NAME_None;
 	}
-	const std::string Item = Usual->Of(LyudStr::Std(Counter), OutTimes);
-	return Item.empty() ? NAME_None : FName(*LyudStr::Str(Item));
+	// asked on every frame he stands at a counter: the answer is kept until something is bought (or a load, a new game)
+	if (!bUsualCached || UsualCachedCounter != Counter)
+	{
+		int UsualTimes = 0;
+		const std::string Item = Usual->Of(LyudStr::Std(Counter), &UsualTimes);
+		UsualCachedItem = Item.empty() ? NAME_None : FName(*LyudStr::Str(Item));
+		UsualCachedTimes = UsualTimes;
+		UsualCachedCounter = Counter;
+		bUsualCached = true;
+	}
+	if (OutTimes)
+	{
+		*OutTimes = UsualCachedTimes;
+	}
+	return UsualCachedItem;
 }
 
 bool ULyudFrontDoor::BuyUsual(const FString& Counter, FName Item, int32 Price, AActor* ServerBody, int32 ServerPid)
@@ -254,6 +270,7 @@ bool ULyudFrontDoor::BuyUsual(const FString& Counter, FName Item, int32 Price, A
 	}
 	Inv->Add(Item);
 	Usual->Add(LyudStr::Std(Counter), LyudStr::Std(Item.ToString()));
+	bUsualCached = false;
 	ULyudCounterService* Service = ULyudCounterService::Get(this);
 	if (Service)
 	{
@@ -416,12 +433,12 @@ void ULyudFrontDoor::TickReturn(AHeroCharacter* Hero)
 			}
 		}
 	}
-	// (said again in the new language when the menu changes it under the same offer)
-	if (Best != OfferPid || BestIndex != OfferIndex || (Best >= 0 && OfferLang != LyudText::Language()))
+	// (and again in the new language when the settings change it while he stands by the same owner)
+	if (Best != OfferPid || BestIndex != OfferIndex || (Best >= 0 && OfferLanguage != LyudText::Language()))
 	{
 		OfferPid = Best;
 		OfferIndex = BestIndex;
-		OfferLang = LyudText::Language();
+		OfferLanguage = LyudText::Language();
 		if (UI)
 		{
 			UI->SetPrompt(this, Best >= 0 ? LyudText::Get(TEXT("frontdoor.lost.prompt"), { FStringFormatArg(ItemName(FName(LyudFrontDoor::LostKinds[Lost->Carried[(size_t)BestIndex].Kind])).ToString()),
@@ -594,6 +611,12 @@ void ULyudFrontDoor::Tick(float DeltaTime)
 		OfferPid = -1;
 		OfferIndex = -1;
 		ReturnClock = 0.f;
+		// the "give it back" line goes with the offer: the next look finds nobody to give to, the same "nobody" as is
+		// remembered now, and so would never take the line down
+		if (ULyudInventoryUI* DoneUI = ULyudInventoryUI::Get(this))
+		{
+			DoneUI->SetPrompt(this, FText::GetEmpty());
+		}
 	}
 }
 
@@ -673,6 +696,7 @@ void ULyudFrontDoor::DevUsual()
 {
 	const FString Counter = TEXT("hall:") + FString::FromInt(FrontStation());
 	Usual->Add(LyudStr::Std(Counter), "coffee", LyudFrontDoor::FUsual::Times);
+	bUsualCached = false;
 }
 
 namespace

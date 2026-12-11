@@ -1,5 +1,6 @@
 #include "Bikes/LyudBike.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -348,6 +349,9 @@ void ALyudBike::Roll(float DeltaSeconds, float InSpeed, float SteerDeg, bool bPe
 		MakeSounds();
 	}
 	const float Mps = FMath::Abs(Speed) / 100.f;
+	// the player's volume sliders: the bike's sounds play straight, not through the soundscape, so nothing else applies them
+	const ULyudSoundscapeSubsystem* BikeScape = ULyudSoundscapeSubsystem::Get(this);
+	const float BikeLevel = BikeScape ? BikeScape->MasterVolume * BikeScape->EffectsVolume : 1.f;
 	// the parameters go to the audio thread only while a loop plays (each setter is a command there); a stood bike's
 	// tyre loop stops instead of playing on at volume 0.001, and its sound is swapped only when the ground changes (it
 	// was set again every frame while the bike stood)
@@ -369,7 +373,7 @@ void ALyudBike::Roll(float DeltaSeconds, float InSpeed, float SteerDeg, bool bPe
 		}
 		if (TyreSound->IsPlaying())
 		{
-			TyreSound->SetVolumeMultiplier(FMath::Clamp(Mps / 7.f, 0.f, 1.f) * (bLoose ? 0.9f : 0.6f) + 0.001f);
+			TyreSound->SetVolumeMultiplier((FMath::Clamp(Mps / 7.f, 0.f, 1.f) * (bLoose ? 0.9f : 0.6f) + 0.001f) * BikeLevel);
 			TyreSound->SetPitchMultiplier(0.8f + FMath::Clamp(Mps / 12.f, 0.f, 0.6f));
 		}
 	}
@@ -378,7 +382,7 @@ void ALyudBike::Roll(float DeltaSeconds, float InSpeed, float SteerDeg, bool bPe
 		const bool bTick = !bPedal && Mps > 0.4f;
 		if (bTick && !FreeSound->IsPlaying())
 		{
-			FreeSound->SetVolumeMultiplier(0.45f);
+			FreeSound->SetVolumeMultiplier(0.45f * BikeLevel);
 			FreeSound->Play();
 		}
 		else if (!bTick && FreeSound->IsPlaying())
@@ -405,13 +409,13 @@ void ALyudBike::Roll(float DeltaSeconds, float InSpeed, float SteerDeg, bool bPe
 		if (bRun)
 		{
 			ChainSound->SetPitchMultiplier(FMath::Clamp(0.7f + Mps / 12.f, 0.7f, 1.4f));
-			ChainSound->SetVolumeMultiplier(FMath::Clamp(Mps / 6.f, 0.1f, 0.6f));
+			ChainSound->SetVolumeMultiplier(FMath::Clamp(Mps / 6.f, 0.1f, 0.6f) * BikeLevel);
 		}
 	}
 	BrakeCooldown -= DeltaSeconds;
 	if (bBraking && Mps > 2.f && BrakeCooldown <= 0.f && BrakeSound)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, BrakeSound, WheelR->GetComponentLocation(), FMath::Clamp(Mps / 8.f, 0.3f, 0.8f), FMath::FRandRange(0.94f, 1.06f), 0.f, Atten);
+		UGameplayStatics::PlaySoundAtLocation(this, BrakeSound, WheelR->GetComponentLocation(), FMath::Clamp(Mps / 8.f, 0.3f, 0.8f) * BikeLevel, FMath::FRandRange(0.94f, 1.06f), 0.f, Atten);
 		BrakeCooldown = 2.5f;
 	}
 }

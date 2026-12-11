@@ -600,6 +600,34 @@ static int Town()
 			CHECK(L.OnShift(S, "attendant", D, 3.f) < 0, "%s: an attendant at 3:00", N.Stations[S].Id.c_str());
 		}
 	}
+	// past midnight the station's day is still yesterday's and its hour runs on over 24 (the game's day turns at 4:00)
+	{
+		FStationLife R;
+		FLifeStaff Late;        // Monday only, to 0:15
+		Late.Station = 0;
+		Late.Role = "barista";
+		Late.From = 14.f;
+		Late.To = 24.25f;
+		Late.Days = 1;
+		FLifeStaff Night;       // Wednesday night only, 22:00..2:00
+		Night.Station = 0;
+		Night.Role = "guard";
+		Night.From = 22.f;
+		Night.To = 2.f;
+		Night.Days = 1 << 2;
+		R.Staff = { Late, Night };
+		CHECK(R.OnShift(0, "barista", 0, 23.9f) == 0 && R.OnShift(0, "barista", 0, 24.1f) == 0, "the barista to 0:15 is gone at midnight");
+		CHECK(R.OnShift(0, "barista", 0, 24.3f) < 0 && R.OnShift(0, "barista", 1, 24.1f) < 0, "the barista to 0:15 stays on, or works Tuesday night too");
+		CHECK(R.OnShift(0, "barista", 1, 0.1f) == 0 && R.OnShift(0, "barista", 1, 5.f) < 0, "a clock hour after midnight with the calendar's weekday");
+		CHECK(R.OnShift(0, "guard", 2, 23.f) == 1 && R.OnShift(0, "guard", 2, 25.f) == 1, "the night shift is not its own day's past midnight");
+		CHECK(R.OnShift(0, "guard", 3, 25.f) < 0 && R.OnShift(0, "guard", 2, 26.5f) < 0 && R.OnShift(0, "guard", 3, 1.f) == 1 && R.OnShift(0, "guard", 2, 1.f) < 0,
+			"the night shift on the wrong night");
+		R.OpenHour = 5.75f;
+		R.CloseHour = 24.25f;
+		CHECK(R.IsOpen(6.f) && R.IsOpen(24.1f) && R.IsOpen(0.1f) && !R.IsOpen(24.5f) && !R.IsOpen(0.5f) && !R.IsOpen(5.f) && !R.IsOpen(27.9f), "open 5:45..0:15");
+		R.CloseHour = 23.f;
+		CHECK(R.IsOpen(22.9f) && !R.IsOpen(23.5f) && !R.IsOpen(24.1f) && !R.IsOpen(0.1f) && !R.IsOpen(4.5f), "a station that shuts at 23:00 is open after it");
+	}
 	auto Calm = [](float) { return 4.f; };
 	// a weekday: the researchers and the out-of-town workers in the morning and the evening
 	const FDayResult Mon = RunDay(Life, 0, false, 0.f, Calm, "Monday");

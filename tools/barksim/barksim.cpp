@@ -475,7 +475,10 @@ static int Run(bool bDay, const std::string& Lang)
 	CHECK(OwnsTalk * 2 >= Owns, "a grown-up and the child they mind have a word (%d of %d)", OwnsTalk, Owns);
 	// (the bars of this and of the sets' check below are set from the spread over seeds, docs/town_talk.md "Tests":
 	// SIM_SEED 0-11 gave 29.2-30.5% (mean 29.7, sd 0.4) and 67-71 sets of 694 unfitted (mean 68.6, sd 1.6))
-	CHECK(Pairs > 0 && PairsTalk > Pairs * 0.28, "pairs side by side or talking find an exchange (%.0f%% of %d)", Pairs ? 100.0 * PairsTalk / Pairs : 0.0, Pairs);
+	// (since breaks from a duty are really taken and nobody starts the day worn out, half as many pairs again are out
+	// together, 48-49 thousand for 33; the exchanges grew too, 11.4-11.9 thousand for 9.8, but not as fast: SIM_SEED 0-5
+	// gave 23.8-24.6%, mean 24.1, sd 0.3)
+	CHECK(Pairs > 0 && PairsTalk > Pairs * 0.22, "pairs side by side or talking find an exchange (%.0f%% of %d)", Pairs ? 100.0 * PairsTalk / Pairs : 0.0, Pairs);
 	CHECK(EventAsks > 0 && EventLines == EventAsks, "the restaurant's waiter and cook have a line at every moment (%d of %d)", EventLines, EventAsks);
 	int Never = 0, GuestSets = 0, Moments = 0;
 	for (size_t I = 0; I < Book.Sets.size(); I++)

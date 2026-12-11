@@ -1,4 +1,5 @@
 #include "UI/LyudQuestDirector.h"
+#include "Audio/LyudSoundscape.h"
 
 #include "Birds/BirdFeeder.h"
 #include "Birds/BirdFlightSubsystem.h"
@@ -395,13 +396,12 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 		bPrompt = false;
 		return;
 	}
-	// (said again in the new language when the menu changes it, and when another owner took the line and then cleared it:
-	// only once nobody holds it, so two owners do not take it from each other every frame)
-	if (!bPrompt || PromptFor != At->Id || TakePromptLang != LyudText::Language() || (UI && !UI->GetPromptOwner()))
+	// (again when the language was switched with the thing still looked at: the menu stops this tick, so the line stayed up)
+	if (!bPrompt || PromptFor != At->Id || PromptLanguage != LyudText::Language())
 	{
 		UI->SetPrompt(this, LyudText::Get(TEXT("ui.quest.take"), { FStringFormatArg(ULyudInventory::ItemName(At->Item).ToString()) }));
 		PromptFor = At->Id;
-		TakePromptLang = LyudText::Language();
+		PromptLanguage = LyudText::Language();
 	}
 	bPrompt = true;
 	if (ANpcTalkDirector::UsePressed(PC))
@@ -832,7 +832,9 @@ void ULyudQuestDirector::TickSpeech()
 		}
 		if (USoundBase* Sound = LyudText::LoadVoice(Key))
 		{
-			S.Voice = UGameplayStatics::SpawnSound2D(this, Sound);
+			// at the player's volume sliders, as the soundscape plays a voice (PlayVoiceAt)
+			const ULyudSoundscapeSubsystem* VoiceScape = ULyudSoundscapeSubsystem::Get(this);
+			S.Voice = UGameplayStatics::SpawnSound2D(this, Sound, VoiceScape ? VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f);
 			// warmed ahead of the scene: the sound component holds it from here
 			LyudText::CoolVoice(this, Key);
 			// (a listener's line may be the one let go: they are warmed again at the next slow tick while he is a bird)

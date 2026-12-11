@@ -343,6 +343,17 @@ private:
 	float SaveTimer = 0.f;
 	struct FSightCache { double Time = -1.0; bool bClear = true; };
 	TMap<int32, FSightCache> Sight;
+	/** The sight lines the sim asked for in the last 0.15 s, by their two ends (the sim's Sight: a bird on its twig that
+	 *  looks for a cat it cannot see asks again every frame). Small and fixed: looked through, not hashed. */
+	struct FSightKept
+	{
+		FVector From = FVector::ZeroVector;
+		FVector To = FVector::ZeroVector;
+		double Until = -1.0;
+		bool bClear = true;
+	};
+	TArray<FSightKept> SightKept;
+	int32 SightKeptNext = 0;
 	/** The real branches and roofs under the wild birds' perches near the camera (the bird life's Perch check). */
 	TSharedPtr<FBirdPerches> Perches;
 	/** The sim's Perch check (kept while lyud.Birds.PerchCheck switches it off and on). */

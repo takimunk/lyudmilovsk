@@ -308,15 +308,56 @@ bool UBirdLifeSubsystem::Start()
 		}
 		return false;
 	};
+	SightKept.Reset();
+	SightKeptNext = 0;
 	S.Sight = [this, World](const LyudBirds::V3& From, const LyudBirds::V3& To)
 	{
+		// The same line asked again within 0.14 s gets the same answer without a trace (as the sim itself keeps a near
+		// bird's line to the player's eye for 0.15 s): a bird on a twig or a roof that looks for a cat it cannot see
+		// asked every frame it thinks, which near the camera is every frame, each bird a trace through the whole town.
+		// The same line: both ends where they were, to 5 cm at the bird and 15 cm at what it looks at (a cat walking).
+		const FVector SightFrom = LyudSimUnits::ToUE(From), SightTo = LyudSimUnits::ToUE(To);
+		const double SightNow = World->GetTimeSeconds();
+		int32 SpareSlot = INDEX_NONE;
+		for (int32 KeptIndex = 0; KeptIndex < SightKept.Num(); KeptIndex++)
+		{
+			const FSightKept& Kept = SightKept[KeptIndex];
+			if (Kept.Until <= SightNow || Kept.Until > SightNow + 1.0)
+			{
+				SpareSlot = KeptIndex;       // run out (or left from before the clock was set back): its place is free
+			}
+			else if (FVector::DistSquared(Kept.From, SightFrom) < 25.0 && FVector::DistSquared(Kept.To, SightTo) < 225.0)
+			{
+				return Kept.bClear;
+			}
+		}
 		FHitResult Hit;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdSight), false);
 		if (const APawn* Pawn = UGameplayStatics::GetPlayerPawn(World, 0))
 		{
 			Q.AddIgnoredActor(Pawn);
 		}
-		return !World->LineTraceSingleByChannel(Hit, LyudSimUnits::ToUE(From), LyudSimUnits::ToUE(To), ECC_Visibility, Q);
+		const bool bSightClear = !World->LineTraceSingleByChannel(Hit, SightFrom, SightTo, ECC_Visibility, Q);
+		// 64 lines at most (a flock in a tree over a cat is a few dozen): past that the oldest written goes first
+		constexpr int32 MaxSightKept = 64;
+		if (SpareSlot == INDEX_NONE)
+		{
+			if (SightKept.Num() < MaxSightKept)
+			{
+				SpareSlot = SightKept.AddDefaulted();
+			}
+			else
+			{
+				SightKeptNext = (SightKeptNext + 1) % MaxSightKept;
+				SpareSlot = SightKeptNext;
+			}
+		}
+		FSightKept& Slot = SightKept[SpareSlot];
+		Slot.From = SightFrom;
+		Slot.To = SightTo;
+		Slot.Until = SightNow + 0.14;      // (a little under the sim's own 0.15 s: its next look at the player is a new trace)
+		Slot.bClear = bSightClear;
+		return bSightClear;
 	};
 	UpdateClock();
 	S.Populate();
