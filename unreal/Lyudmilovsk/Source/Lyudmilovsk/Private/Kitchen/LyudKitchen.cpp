@@ -741,7 +741,23 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 		Toast(LyudText::Get(TEXT("ui.cook.away"), { FStringFormatArg(DishName()) }));
 	}
 	// the prompt line follows the pot's state every tick: a language changed in the settings, or a line cleared while he was
-	// out of the hero (Tick without a hero), comes back right instead of staying stale until the pot's next event
+	// out of the hero (Tick without a hero), comes back right instead of staying stale until the pot's next event. Its words
+	// are looked up (and the dish's name formatted into them) only when the state, the step, the dish or the language change,
+	// not every frame the pot is on
+	static int32 WantKey = MIN_int32;
+	static FString WantLang;
+	static FText WantText;
+	const int32 Key = (static_cast<int32>(Pot->State) * 256 + Pot->OpenStep + 1) * 256 + Pot->Recipe;
+	if (Key == WantKey && WantLang == LyudText::Language())
+	{
+		if (!Page)
+		{
+			SetPrompt(WantText);
+		}
+		return;
+	}
+	WantKey = Key;
+	WantLang = LyudText::Language();
 	FText Want;
 	switch (Pot->State)
 	{
@@ -762,6 +778,7 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	default:
 		break;
 	}
+	WantText = Want;
 	if (!Page)
 	{
 		SetPrompt(Want);
