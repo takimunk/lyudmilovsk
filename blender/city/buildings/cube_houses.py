@@ -23,6 +23,7 @@ from citykit import box, prism, offset_polyline, extrude_profile, Frame, Mesh, D
 import geom
 import furn_int3 as fu
 import interior_kit as kit
+import dress_kit as dk
 from _surrounds import add_surrounds
 
 INFO = {
@@ -757,6 +758,16 @@ def _street_room(B, fr, th, who):
     h.thing("cu_hall_plant", "board", 0.88, 1.12, 0.6, 0.0, topic="hall_plant")
     B.lamp(h.w(0.0, 0.45, 2.35), lumens=240, colour="#FFD9A8", kind="public", radius=3.6)
     h.spot("cu_hall", "stand", 0.0, 0.5, 0.0, 180.0)
+    # the season (docs/city_dress.md): the coats on the hat stand by the months, felt boots under the bench in winter,
+    # wellingtons under the bench and a trodden-wet floor on rain days (no room for an umbrella in a 2.3 x 1.4 m hall)
+    for nm, months, n in (("winter", (11, 12, 1, 2, 3), 2), ("autumn", (4, 5, 9, 10), 2), ("summer", (6, 7, 8), 1)):
+        with B.dress("hall_stand_" + nm, months=months):
+            h.kp(dk.coats_on_stand, -0.82, 1.05, 0.0, 0.0, season=nm, n=n, seed=1 if A else 2)
+    with B.dress("hall_winter", months=(12, 1, 2)):
+        h.kp(dk.boots, u1 - 0.24, 0.35, 0.0, 270.0, kind="felt", seed=3)
+    with B.dress("hall_rain", weather=("rain", "wet")):
+        h.kp(dk.floor_wet, 0.0, 0.45, 0.0, 0.0, w=0.9, d=0.9, seed=4)
+        h.kp(dk.boots, u1 - 0.24, 0.35, 0.0, 270.0, kind="rubber", seed=5)
 
 
 def _living(B, fr, th, zb, who):

@@ -3639,6 +3639,9 @@ def check(B, door_clear=(1.2, 1.4)):
             a, b = items[i], items[j]
             if a.get("dress") and b.get("dress") and a["dress"] != b["dress"]:
                 continue                        # two dress sets in one place show on different days (winter / rain boots)
+            if any(p.get("dress") and p["name"].startswith("boots_") and q["name"] in ("bench", "shoe_rack")
+                   for p, q in ((a, b), (b, a))):
+                continue                        # a dressing's boots under a bench or on a shoe rack
             if a["z1"] <= b["z0"] + 0.02 or b["z1"] <= a["z0"] + 0.02:
                 continue
             if _overlap(a["foot"], b["foot"], 0.03):
