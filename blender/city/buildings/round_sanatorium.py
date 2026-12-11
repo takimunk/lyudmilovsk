@@ -356,7 +356,7 @@ def _furnish_hall(B, hall, t):
     B.thing("dining_menu", "board", (wx, wy, 1.7), _ytan(th_d0), topic="prices")
     wx, wy = _at(13.1, th_d0, 0.075)
     kit.picture(B, wx, wy, yaw=_ytan(th_d0), name="painting_still_life", w=0.7, zc=1.75)
-    for e, nm in ((1, "painting_dunes"), (2, "map_coast")):
+    for e, nm in ((1, "painting_lighthouse"), (2, "map_coast")):
         pt, yw, L = _edge_pt(q, e, L_of(q, e) / 2)
         (kit.picture if e == 1 else kit.poster)(B, pt[0], pt[1], yaw=yw, name=nm, w=0.9, zc=4.12)
     # curtains on the courtyard windows and radiators below
@@ -467,7 +467,7 @@ def _furnish_hall(B, hall, t):
     B.thing("treat_cabinet", "shelf", (dc["pos"][0], dc["pos"][1], 1.0), _yin(tc), topic="medicine")
     # east end wall (solid, face 0.4 m off the radial line, room on the -theta side)
     t1 = _tan(th_t1)
-    for R, nm, w_ in ((14.2, "chart_anatomy", 0.8), (16.1, "poster_health", 0.55)):
+    for R, nm, w_ in ((14.2, "chart_anatomy", 0.8), (16.1, "chart_eye", 0.55)):
         ex, ey = pol(R, th_t1)
         kit.poster(B, ex - t1[0] * 0.4, ey - t1[1] * 0.4, yaw=th_t1, name=nm, w=w_, zc=1.7)
     B.thing("treat_chart", "board", (*[v - 0.4 * tt for v, tt in zip(pol(14.2, th_t1), t1)], 1.7), th_t1, topic="health")

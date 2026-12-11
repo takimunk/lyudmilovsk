@@ -449,9 +449,9 @@ def _dress(B, i):
                 kit.vase(B, -3.07, 11.52, stop, 0.0, flowers=(nm == "fresh"), seed=7)
     with B.dress("santos_book", chance=0.5):
         dk.book_face_down(B, -4.12, 5.28, ctop, 90.0, seed=3)
-    for k in range(4):               # the children's drawings change weekly on the hall wall
+    for k in range(4):               # the children's drawings change weekly on the hall wall (never the kept-up kids_2)
         with B.dress("santos_drawings_%d" % k, phase=(28, 7 * k, 7 * k + 7)):
-            kit.poster(B, WW, 6.0, 0.0, 90.0, name="kids_%d" % k, w=0.42, zc=1.55)
+            kit.poster(B, WW, 6.0, 0.0, 90.0, name=("kids_0", "kids_1", "kids_3", "paper_drawing")[k], w=0.42, zc=1.55)
     for nm, months, kind, sea in (("winter", (12, 1, 2), "felt", "winter"),
                                   ("mild", (3, 4, 5, 9, 10, 11), "rubber", "autumn"),
                                   ("summer", (6, 7, 8), "sandals", "summer")):

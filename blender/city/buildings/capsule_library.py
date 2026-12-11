@@ -215,6 +215,7 @@ LEVEL_TOPIC = {1: "library", 2: "poetry", 3: "sea"}
 WARM = ["CT_PlasterRed", "CT_PlasterYellow", "CT_Leather"]
 QUIET = ["CT_PlasterGreen", "CT_PlasterBlue", "CT_Leather"]
 SEA_PICS = ["painting_sea_calm", "painting_sea_storm", "painting_sea_night", "painting_dunes", "painting_lighthouse"]
+L3_PICS = SEA_PICS + ["painting_pines", "painting_abstract"]
 
 
 class _PodRoom:
@@ -338,8 +339,9 @@ class _PodRoom:
     def l3(self):
         t, k = self.topic, self.k
         self.put(kit.rug, 0.0, 2.3, 0.0, w=2.0, d=2.0, round=True, name="rug_round_%d" % (k % 2), seed=k)
-        pic = SEA_PICS[k % len(SEA_PICS)]
-        pic2 = SEA_PICS[(k + 2) % len(SEA_PICS)]
+        # two pictures a pod, never the same one in pods that see each other across the ring (art_audit)
+        pic = L3_PICS[(2 * k) % len(L3_PICS)]
+        pic2 = L3_PICS[(2 * k + 1) % len(L3_PICS)]
         if t == "local":
             self.rw(kit.wall_map, 2.4, w=1.3, h=0.9, zc=1.6, name="map_town")
         elif t == "travel":

@@ -248,11 +248,14 @@ def _furnish_gallery(B, z=32.4):
     f = H.f
     # pictures and charts on the piers between the windows (piers y 5.6..6.4, 8.6..9.4 ... on both walls)
     piers = [6.0 + 3.0 * k for k in range(8)]
-    cells = ["map_coast", "chart_birds", "painting_sea_calm", "map_town", "poster_birds_1", "painting_sea_night",
+    # sixteen piers, sixteen different pictures (one room: art_audit); the coast map hangs on the core (below)
+    cells = ["map_world", "chart_birds", "painting_sea_calm", "map_town", "poster_birds_1", "painting_sea_night",
              "chart_calendar", "painting_lighthouse"]
+    cells2 = ["travel_0", "poster_birds_0", "painting_sea_storm", "travel_2", "poster_birds_2", "painting_dunes",
+              "travel_3", "painting_pines"]
     for k, py in enumerate(piers):
         f(kit.picture if cells[k].startswith("painting") else kit.poster, 4.17, py, 270.0, z=z, name=cells[k], w=0.55, zc=1.6)
-        c2 = cells[(k + 3) % 8]
+        c2 = cells2[k]
         f(kit.picture if c2.startswith("painting") else kit.poster, -4.17, py, 90.0, z=z, name=c2, w=0.55, zc=1.6)
     # benches facing the windows, pairs between plants
     benches = []

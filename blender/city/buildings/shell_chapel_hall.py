@@ -784,7 +784,7 @@ def deepen(B, F):
     # ---- the lobby: the weekly programme of the evenings, a pennant over the doors
     kit.notice_stand(B, xc + 2.1, 4.95, yaw=0.0, w=1.2, h=0.85, front="notice_0", back="poster_cons_4", seed=2)
     T("programme_wall", "board", (xc + 2.1, 4.95, 1.4), 0.0, topic="programme")
-    kit.banner(B, cr, 3.6, yaw=270.0, name="poster_cons_2", w=0.55, zc=2.4)
+    kit.banner(B, cr, 3.6, yaw=270.0, name="poster_sun_2", w=0.75, zc=2.4)
     kit.notice_board(B, cr, 6.45, yaw=270.0, w=0.55, zc=1.45, seed=12)
     T("rehearsal_board", "board", (cr - 0.2, 6.45, 1.45), 270.0, topic="rehearsal")
     # ---- the foyer: exhibition lights and plaques, a case, a statue, the guest book

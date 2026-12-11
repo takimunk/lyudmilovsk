@@ -30,7 +30,16 @@ def is_art(cell):
 
 def art_items(B):
     """The pieces that hang an atlas picture (the product labels, spines and tiles some modules put on posters are not)."""
-    return [it for it in getattr(B, "kit_items", []) if it["name"] in ART and it.get("cell") and is_art(it["cell"])]
+    return [it for it in getattr(B, "kit_items", []) if it["name"] in ART and it.get("cell") and is_art(it["cell"])
+            and _span(it) >= MIN_W]
+
+
+MIN_W = 0.2          # postcards on a spinner and other goods under 20 cm are merchandise: copies of one card are right
+
+
+def _span(it):
+    f = it["foot"]
+    return max(math.dist(f[i], f[(i + 1) % len(f)]) for i in range(len(f)))
 
 
 def _front(it, off=0.12):
@@ -99,7 +108,15 @@ def audit(B):
     perm = {}
     for it in items:
         perm.setdefault(it["cell"], []).append(it)
-    building = {c: len(v) for c, v in perm.items() if len(v) > 1}
+    building = {}
+    for c, v in perm.items():               # the permanent pieces and the largest one set's (sets may exclude each other)
+        sets = {}
+        for it in v:
+            if it.get("dress"):
+                sets[it["dress"]] = sets.get(it["dress"], 0) + 1
+        n = sum(1 for it in v if not it.get("dress")) + max(sets.values(), default=0)
+        if n > 1:
+            building[c] = n
     stats = {"pieces": len(items), "cells": len(perm), "room": room, "building": building}
     line = "art: %d pieces, %d cells; room repeats %d" % (len(items), len(perm), len(room))
     if room:

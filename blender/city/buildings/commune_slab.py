@@ -357,8 +357,8 @@ def _depth(B, H):
     # ---- laundry: the queue list on the west wall
     H.thing("laundry_queue", "board", -34.5, 3.6, 1.8, 90.0, topic="timetable")
     # ---- kids' drawings on the west wall above the armchair
-    H.p(kit.poster, -34.6, 2.0, 90.0, name="kids", w=0.62, zc=1.85, seed=1)
-    H.p(kit.poster, -34.6, 2.65, 90.0, name="kids", w=0.62, zc=1.75, seed=2)
+    H.p(kit.poster, -34.6, 2.0, 90.0, name="kids_0", w=0.62, zc=1.85, seed=1)      # two kept up, the week's third is
+    H.p(kit.poster, -34.6, 2.65, 90.0, name="kids_1", w=0.62, zc=1.75, seed=2)     # never one of them (art_audit)
     H.thing("hall_kids_wall", "board", -34.5, 2.35, 1.8, 90.0, topic="kids")
     # ---- sewing and mending corner (west wall, back)
     H.p(kit.sewing_table, -34.2, 10.95, 90.0)
@@ -597,9 +597,10 @@ def _dress_hall(B, H):
         H.p(dk.umbrella_stand, -27.1, 1.72, n=3, seed=2)
         H.p(dk.umbrella_open, -30.4, 3.95, 30, seed=1)
         H.p(dk.umbrella_closed, -27.6, 1.4, 180.0, seed=3)
+    WEEK_DRAWINGS = ("kids_2", "kids_3", "paper_drawing", "kids_2")   # the atlas has five children's drawings
     for k in range(4):                           # drawings of the week, round and round (the school group's wall)
         with B.dress("hall_drawings_%d" % k, phase=(28, 7 * k, 7 * k + 7)):
-            H.p(kit.poster, -34.6, 7.3, 90.0, name="kids_%d" % k, w=0.42, zc=1.7)
+            H.p(kit.poster, -34.6, 7.3, 90.0, name=WEEK_DRAWINGS[k], w=0.42, zc=1.7)
     with B.dress("hall_nook_book", chance=0.5):
         H.p(dk.book_face_down, -33.75, 2.8, 90.0, z=0.45, seed=2)
     with B.dress("hall_dominoes_cups", hours=(13.5, 18.0)):
