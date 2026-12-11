@@ -13,7 +13,7 @@ mkdir -p "$OUT"
 python3 "$ROOT/tools/cityplan/extract.py" "$OUT"
 CXX="${CXX:-clang++}"
 "$CXX" -std=c++17 -O2 -Wall -Wextra -Wshadow -Wunreachable-code-loop-increment -Wno-unused-parameter -Wno-unused-function -I "$ROOT/tools/cityplan/shim" -I "$SRC/City" -I "$OUT" \
-	-o "$OUT/cityplan" "$ROOT/tools/cityplan/cityplan.cpp" "$OUT/CityKit_free.cpp"
+	-o "$OUT/cityplan" "$ROOT/tools/cityplan/cityplan.cpp" "$OUT/CityKit_free.cpp" "$SRC/City/CityKitStreet.cpp"
 FAIL=0
 "$OUT/cityplan" "$OUT" || FAIL=1
 python3 "$ROOT/tools/cityplan/check_plan.py" "$@" || FAIL=1

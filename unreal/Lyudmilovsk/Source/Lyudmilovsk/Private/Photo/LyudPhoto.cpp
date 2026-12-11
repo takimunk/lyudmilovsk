@@ -825,7 +825,8 @@ void ULyudPhoto::Tick(float DeltaTime)
 		{
 			SetRaised(!bRaised);
 		}
-		if (!bRaised && Raise <= 0.f && PC->WasInputKeyJustPressed(EKeys::P))
+		// (not over a page that holds the keys: a letter, the allotment's or the kitchen's page)
+		if (!bRaised && Raise <= 0.f && !PC->IsMoveInputIgnored() && PC->WasInputKeyJustPressed(EKeys::P))
 		{
 			ToggleAlbum();
 			return;

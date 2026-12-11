@@ -84,6 +84,8 @@ private:
 	int32 LastDir = 1;
 	bool bPunchedThisRide = false;
 	bool bCheckedThisRide = false;
+	bool bOffenceThisRide = false;      // a ride without a ticket counts once, however many stretches it lasts
+	bool bSettledThisRide = false;      // warned or fined this ride: the conductor does not come for it again
 	double ConductorAt = -1.0;          // world seconds when the conductor sets off (-1 none due)
 
 	// the conductor walking: offsets along the line from the train's reference point (cm)

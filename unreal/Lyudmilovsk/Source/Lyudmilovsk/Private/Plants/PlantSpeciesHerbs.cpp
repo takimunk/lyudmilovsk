@@ -5,7 +5,7 @@
 
 namespace
 {
-	FLinearColor C(float R, float G, float B) { return FLinearColor(R, G, B); }
+	FLinearColor PlantSpeciesHerbsC(float R, float G, float B) { return FLinearColor(R, G, B); }
 
 	/** A herbaceous perennial's year: leaves up in May, dying back after the first frosts. */
 	void Perennial(FPlantSpecies& S, float Up, float Down)
@@ -56,11 +56,11 @@ namespace
 		H.FlowerSize = 0.11f;
 		H.Flowers = 6;
 		H.ScapeHeight = 0.35f;
-		H.FlowerColours = { C(0.85f, 0.22f, 0.03f), C(0.8f, 0.3f, 0.04f) };
-		H.CentreColour = C(0.8f, 0.5f, 0.02f);
+		H.FlowerColours = { PlantSpeciesHerbsC(0.85f, 0.22f, 0.03f), PlantSpeciesHerbsC(0.8f, 0.3f, 0.04f) };
+		H.CentreColour = PlantSpeciesHerbsC(0.8f, 0.5f, 0.02f);
 		H.BloomStart = 178.f;
 		H.BloomEnd = 222.f;
-		H.StemColour = C(0.07f, 0.13f, 0.03f);
+		H.StemColour = PlantSpeciesHerbsC(0.07f, 0.13f, 0.03f);
 		S.Leaf.Length = 0.6f;
 		S.Leaf.Width = 0.045f;
 		S.Leaf.WidestAt = 0.3f;
@@ -68,10 +68,10 @@ namespace
 		S.Leaf.Petiole = 0.f;
 		S.Leaf.Fold = 0.35f;
 		Perennial(S, 100.f, 305.f);
-		S.SpringLeafColour = C(0.12f, 0.26f, 0.05f);
-		S.SummerLeafColour = C(0.06f, 0.15f, 0.03f);
-		S.AutumnLeafColour = C(0.3f, 0.26f, 0.06f);
-		S.AutumnLeafColourLate = C(0.22f, 0.13f, 0.05f);
+		S.SpringLeafColour = PlantSpeciesHerbsC(0.12f, 0.26f, 0.05f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.06f, 0.15f, 0.03f);
+		S.AutumnLeafColour = PlantSpeciesHerbsC(0.3f, 0.26f, 0.06f);
+		S.AutumnLeafColourLate = PlantSpeciesHerbsC(0.22f, 0.13f, 0.05f);
 		return S;
 	}
 
@@ -101,17 +101,17 @@ namespace
 		H.Flower = EPlantFlowerForm::Pompon;
 		H.FlowerSize = 0.045f;
 		H.Flowers = 4;
-		H.FlowerColours = { C(0.9f, 0.33f, 0.01f), C(0.95f, 0.62f, 0.02f), C(0.42f, 0.06f, 0.02f), C(0.9f, 0.45f, 0.01f) };
-		H.CentreColour = C(0.6f, 0.25f, 0.01f);
+		H.FlowerColours = { PlantSpeciesHerbsC(0.9f, 0.33f, 0.01f), PlantSpeciesHerbsC(0.95f, 0.62f, 0.02f), PlantSpeciesHerbsC(0.42f, 0.06f, 0.02f), PlantSpeciesHerbsC(0.9f, 0.45f, 0.01f) };
+		H.CentreColour = PlantSpeciesHerbsC(0.6f, 0.25f, 0.01f);
 		H.BloomStart = 165.f;
 		H.BloomEnd = 400.f;
-		H.StemColour = C(0.09f, 0.12f, 0.03f);
+		H.StemColour = PlantSpeciesHerbsC(0.09f, 0.12f, 0.03f);
 		S.Leaf.Length = 0.07f;
 		S.Leaf.Width = 0.3f;
 		S.Leaf.Petiole = 0.1f;
 		S.Leaf.Teeth = 0;
-		S.SummerLeafColour = C(0.035f, 0.09f, 0.02f);
-		S.AutumnLeafColourLate = C(0.12f, 0.08f, 0.03f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.035f, 0.09f, 0.02f);
+		S.AutumnLeafColourLate = PlantSpeciesHerbsC(0.12f, 0.08f, 0.03f);
 		return S;
 	}
 
@@ -142,17 +142,17 @@ namespace
 		H.FlowerSize = 0.075f;
 		H.Petals = 8;
 		H.Flowers = 7;
-		H.FlowerColours = { C(0.8f, 0.25f, 0.45f), C(0.85f, 0.84f, 0.8f), C(0.55f, 0.04f, 0.25f), C(0.85f, 0.45f, 0.62f) };
-		H.CentreColour = C(0.8f, 0.55f, 0.02f);
+		H.FlowerColours = { PlantSpeciesHerbsC(0.8f, 0.25f, 0.45f), PlantSpeciesHerbsC(0.85f, 0.84f, 0.8f), PlantSpeciesHerbsC(0.55f, 0.04f, 0.25f), PlantSpeciesHerbsC(0.85f, 0.45f, 0.62f) };
+		H.CentreColour = PlantSpeciesHerbsC(0.8f, 0.55f, 0.02f);
 		H.BloomStart = 185.f;
 		H.BloomEnd = 400.f;
-		H.StemColour = C(0.09f, 0.16f, 0.04f);
+		H.StemColour = PlantSpeciesHerbsC(0.09f, 0.16f, 0.04f);
 		S.Leaf.Length = 0.1f;
 		S.Leaf.Width = 0.05f;
 		S.Leaf.Petiole = 0.1f;
 		S.Leaf.Teeth = 0;
-		S.SummerLeafColour = C(0.06f, 0.15f, 0.03f);
-		S.AutumnLeafColourLate = C(0.12f, 0.08f, 0.03f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.06f, 0.15f, 0.03f);
+		S.AutumnLeafColourLate = PlantSpeciesHerbsC(0.12f, 0.08f, 0.03f);
 		return S;
 	}
 
@@ -178,20 +178,20 @@ namespace
 		H.FlowerSize = 0.032f;
 		H.Petals = 24;
 		H.Flowers = 14;
-		H.FlowerColours = { C(0.35f, 0.2f, 0.65f), C(0.22f, 0.1f, 0.55f), C(0.62f, 0.25f, 0.5f), C(0.4f, 0.28f, 0.7f) };
-		H.CentreColour = C(0.85f, 0.6f, 0.03f);
+		H.FlowerColours = { PlantSpeciesHerbsC(0.35f, 0.2f, 0.65f), PlantSpeciesHerbsC(0.22f, 0.1f, 0.55f), PlantSpeciesHerbsC(0.62f, 0.25f, 0.5f), PlantSpeciesHerbsC(0.4f, 0.28f, 0.7f) };
+		H.CentreColour = PlantSpeciesHerbsC(0.85f, 0.6f, 0.03f);
 		H.BloomStart = 245.f;
 		H.BloomEnd = 305.f;
-		H.StemColour = C(0.12f, 0.1f, 0.05f);
+		H.StemColour = PlantSpeciesHerbsC(0.12f, 0.1f, 0.05f);
 		S.Leaf.Length = 0.09f;
 		S.Leaf.Width = 0.25f;
 		S.Leaf.WidestAt = 0.45f;
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 0.f;
 		Perennial(S, 110.f, 320.f);
-		S.SummerLeafColour = C(0.05f, 0.12f, 0.03f);
-		S.AutumnLeafColour = C(0.15f, 0.12f, 0.04f);
-		S.AutumnLeafColourLate = C(0.12f, 0.07f, 0.03f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.05f, 0.12f, 0.03f);
+		S.AutumnLeafColour = PlantSpeciesHerbsC(0.15f, 0.12f, 0.04f);
+		S.AutumnLeafColourLate = PlantSpeciesHerbsC(0.12f, 0.07f, 0.03f);
 		return S;
 	}
 
@@ -221,7 +221,7 @@ namespace
 		H.PerNode = 2;
 		H.Rise = FVector2D(50.0, 80.0);
 		H.Arch = 15.f;
-		H.StemColour = C(0.07f, 0.06f, 0.045f);
+		H.StemColour = PlantSpeciesHerbsC(0.07f, 0.06f, 0.045f);
 		S.Leaf.Length = 0.06f;
 		S.Leaf.Width = 0.45f;
 		S.Leaf.WidestAt = 0.45f;
@@ -234,10 +234,10 @@ namespace
 		S.ColourFullDay = 340.f;
 		S.LeafDropStartDay = 335.f;
 		S.BareDay = 365.f;
-		S.SpringLeafColour = C(0.1f, 0.22f, 0.05f);
-		S.SummerLeafColour = C(0.04f, 0.1f, 0.025f);
-		S.AutumnLeafColour = C(0.06f, 0.07f, 0.03f);
-		S.AutumnLeafColourLate = C(0.12f, 0.06f, 0.06f);
+		S.SpringLeafColour = PlantSpeciesHerbsC(0.1f, 0.22f, 0.05f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.04f, 0.1f, 0.025f);
+		S.AutumnLeafColour = PlantSpeciesHerbsC(0.06f, 0.07f, 0.03f);
+		S.AutumnLeafColourLate = PlantSpeciesHerbsC(0.12f, 0.06f, 0.06f);
 		S.LifeMedian = 60.f;
 		S.LifeMax = 100.f;
 		return S;
@@ -272,9 +272,9 @@ namespace
 		S.Bark.TileWidth = 0.05f;
 		S.Bark.TileHeight = 0.1f;
 		S.Bark.Depth = 0.3f;
-		S.Bark.RidgeColour = C(0.07f, 0.065f, 0.055f);
-		S.Bark.FurrowColour = C(0.03f, 0.028f, 0.024f);
-		S.SpringLeafColour = C(0.1f, 0.22f, 0.05f);
+		S.Bark.RidgeColour = PlantSpeciesHerbsC(0.07f, 0.065f, 0.055f);
+		S.Bark.FurrowColour = PlantSpeciesHerbsC(0.03f, 0.028f, 0.024f);
+		S.SpringLeafColour = PlantSpeciesHerbsC(0.1f, 0.22f, 0.05f);
 		S.LifeMedian = 60.f;
 		S.LifeMax = 100.f;
 		return S;
@@ -304,9 +304,9 @@ namespace
 		S.Leaf.LobeDepth = 0.15f;
 		S.Leaf.Teeth = 6;
 		S.Leaf.TeethDepth = 0.2f;
-		S.SummerLeafColour = C(0.05f, 0.11f, 0.05f);
-		S.AutumnLeafColour = C(0.45f, 0.15f, 0.03f);
-		S.AutumnLeafColourLate = C(0.4f, 0.07f, 0.03f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.05f, 0.11f, 0.05f);
+		S.AutumnLeafColour = PlantSpeciesHerbsC(0.45f, 0.15f, 0.03f);
+		S.AutumnLeafColourLate = PlantSpeciesHerbsC(0.4f, 0.07f, 0.03f);
 		S.BudBreakDay = 108.f;
 		S.FullLeafDay = 132.f;
 		S.ColourStartDay = 280.f;
@@ -323,9 +323,9 @@ namespace
 		S.FruitRipeDay = 140.f;
 		S.FruitFallDay = 166.f;
 		S.FruitRotDays = 0.f;
-		S.FruitUnripeColour = C(0.75f, 0.78f, 0.7f);
-		S.FruitGroundColour = C(0.85f, 0.85f, 0.8f);
-		S.FruitColour = C(0.85f, 0.85f, 0.8f);
+		S.FruitUnripeColour = PlantSpeciesHerbsC(0.75f, 0.78f, 0.7f);
+		S.FruitGroundColour = PlantSpeciesHerbsC(0.85f, 0.85f, 0.8f);
+		S.FruitColour = PlantSpeciesHerbsC(0.85f, 0.85f, 0.8f);
 		S.Sway = 6.f;
 		S.LeafSpacing = 0.022f;
 		S.LeafClusterSize = 0.15f;
@@ -351,14 +351,14 @@ namespace
 		H.Leaves = 22;
 		H.Rise = FVector2D(40.0, 80.0);
 		H.Arch = 25.f;
-		H.StemColour = C(0.07f, 0.08f, 0.04f);
+		H.StemColour = PlantSpeciesHerbsC(0.07f, 0.08f, 0.04f);
 		S.Leaf.Length = 0.28f;
 		S.Leaf.Width = 0.45f;
 		S.Leaf.WidestAt = 0.5f;
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 0.18f;
 		S.Leaf.Fold = 0.12f;
-		S.SummerLeafColour = C(0.015f, 0.05f, 0.015f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.015f, 0.05f, 0.015f);
 		return S;
 	}
 
@@ -410,9 +410,9 @@ namespace
 		S.Bark.TileWidth = 0.05f;
 		S.Bark.TileHeight = 0.1f;
 		S.Bark.Depth = 0.2f;
-		S.Bark.RidgeColour = C(0.12f, 0.11f, 0.09f);
-		S.Bark.FurrowColour = C(0.06f, 0.055f, 0.045f);
-		S.SummerLeafColour = C(0.04f, 0.1f, 0.025f);
+		S.Bark.RidgeColour = PlantSpeciesHerbsC(0.12f, 0.11f, 0.09f);
+		S.Bark.FurrowColour = PlantSpeciesHerbsC(0.06f, 0.055f, 0.045f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.04f, 0.1f, 0.025f);
 		S.Sway = 0.f;
 		S.LifeMedian = 40.f;
 		S.LifeMax = 80.f;
@@ -443,8 +443,8 @@ namespace
 		S.Leaf.WidestAt = 0.45f;
 		S.Leaf.Petiole = 0.12f;
 		S.Leaf.PerCluster = 7;
-		S.Bark.RidgeColour = C(0.08f, 0.09f, 0.05f);
-		S.SummerLeafColour = C(0.02f, 0.06f, 0.015f);
+		S.Bark.RidgeColour = PlantSpeciesHerbsC(0.08f, 0.09f, 0.05f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.02f, 0.06f, 0.015f);
 		S.FruitSize = 0.065f;
 		S.FruitAspect = 1.3f;
 		S.FruitChance = 0.3f;
@@ -452,9 +452,9 @@ namespace
 		S.FruitSetDay = 1.f;
 		S.FruitRipeDay = 2.f;
 		S.FruitFallDay = 700.f; // never falls: lemons are picked, and on the tree they keep
-		S.FruitColour = C(0.85f, 0.62f, 0.04f);
-		S.FruitGroundColour = C(0.85f, 0.62f, 0.04f);
-		S.FruitUnripeColour = C(0.2f, 0.35f, 0.05f);
+		S.FruitColour = PlantSpeciesHerbsC(0.85f, 0.62f, 0.04f);
+		S.FruitGroundColour = PlantSpeciesHerbsC(0.85f, 0.62f, 0.04f);
+		S.FruitUnripeColour = PlantSpeciesHerbsC(0.2f, 0.35f, 0.05f);
 		S.LeafyTipLength = 1.f;
 		return S;
 	}
@@ -477,15 +477,15 @@ namespace
 		H.Arch = 70.f;
 		H.ProfilePower = 0.6f;
 		H.Variegation = EPlantVariegation::CentralStripe;
-		H.VariegationColour = C(0.5f, 0.45f, 0.1f);
-		H.StemColour = C(0.1f, 0.085f, 0.06f);
+		H.VariegationColour = PlantSpeciesHerbsC(0.5f, 0.45f, 0.1f);
+		H.StemColour = PlantSpeciesHerbsC(0.1f, 0.085f, 0.06f);
 		S.Leaf.Length = 0.6f;
 		S.Leaf.Width = 0.12f;
 		S.Leaf.WidestAt = 0.5f;
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 0.f;
 		S.Leaf.Fold = 0.15f;
-		S.SummerLeafColour = C(0.03f, 0.09f, 0.025f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.03f, 0.09f, 0.025f);
 		return S;
 	}
 
@@ -500,7 +500,7 @@ namespace
 		H.Leaves = 9;
 		H.Rise = FVector2D(15.0, 55.0);
 		H.Arch = 75.f;
-		H.StemColour = C(0.05f, 0.11f, 0.03f);
+		H.StemColour = PlantSpeciesHerbsC(0.05f, 0.11f, 0.03f);
 		S.Leaf.Length = 0.42f;
 		S.Leaf.Width = 0.9f;
 		S.Leaf.WidestAt = 0.42f;
@@ -509,7 +509,7 @@ namespace
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 1.1f;
 		S.Leaf.Fold = 0.1f;
-		S.SummerLeafColour = C(0.02f, 0.07f, 0.02f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.02f, 0.07f, 0.02f);
 		return S;
 	}
 
@@ -535,7 +535,7 @@ namespace
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 0.f;
 		S.Leaf.Fold = 0.35f;
-		S.SummerLeafColour = C(0.06f, 0.13f, 0.05f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.06f, 0.13f, 0.05f);
 		return S;
 	}
 
@@ -550,14 +550,14 @@ namespace
 		H.Leaves = 14;
 		H.Rise = FVector2D(8.0, 40.0);
 		H.Arch = 50.f;
-		H.StemColour = C(0.04f, 0.09f, 0.025f);
+		H.StemColour = PlantSpeciesHerbsC(0.04f, 0.09f, 0.025f);
 		S.Leaf.Length = 0.45f;
 		S.Leaf.Width = 0.2f;
 		S.Leaf.WidestAt = 0.45f;
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 0.5f;
 		S.Leaf.Fold = 0.2f;
-		S.SummerLeafColour = C(0.02f, 0.065f, 0.02f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.02f, 0.065f, 0.02f);
 		return S;
 	}
 
@@ -574,14 +574,14 @@ namespace
 		H.Arch = 110.f;
 		H.ProfilePower = 0.5f;
 		H.Variegation = EPlantVariegation::CentralStripe;
-		H.VariegationColour = C(0.7f, 0.72f, 0.55f);
+		H.VariegationColour = PlantSpeciesHerbsC(0.7f, 0.72f, 0.55f);
 		S.Leaf.Length = 0.35f;
 		S.Leaf.Width = 0.06f;
 		S.Leaf.WidestAt = 0.35f;
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 0.f;
 		S.Leaf.Fold = 0.25f;
-		S.SummerLeafColour = C(0.08f, 0.2f, 0.04f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.08f, 0.2f, 0.04f);
 		return S;
 	}
 
@@ -598,15 +598,15 @@ namespace
 		H.Leaves = 16;
 		H.StemRadius = 0.0025f;
 		H.Variegation = EPlantVariegation::Stripes;
-		H.VariegationColour = C(0.4f, 0.45f, 0.42f);
-		H.StemColour = C(0.16f, 0.06f, 0.09f);
+		H.VariegationColour = PlantSpeciesHerbsC(0.4f, 0.45f, 0.42f);
+		H.StemColour = PlantSpeciesHerbsC(0.16f, 0.06f, 0.09f);
 		S.Leaf.Length = 0.065f;
 		S.Leaf.Width = 0.45f;
 		S.Leaf.WidestAt = 0.4f;
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 0.f;
 		S.Leaf.Fold = 0.1f;
-		S.SummerLeafColour = C(0.09f, 0.08f, 0.09f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.09f, 0.08f, 0.09f);
 		return S;
 	}
 
@@ -629,9 +629,9 @@ namespace
 		H.Flower = EPlantFlowerForm::Umbel;
 		H.FlowerSize = 0.1f;
 		H.Flowers = 2;
-		H.FlowerColours = { C(0.85f, 0.05f, 0.035f), C(0.8f, 0.08f, 0.05f), C(0.85f, 0.3f, 0.4f) };
-		H.CentreColour = C(0.9f, 0.7f, 0.6f);
-		H.StemColour = C(0.1f, 0.15f, 0.05f);
+		H.FlowerColours = { PlantSpeciesHerbsC(0.85f, 0.05f, 0.035f), PlantSpeciesHerbsC(0.8f, 0.08f, 0.05f), PlantSpeciesHerbsC(0.85f, 0.3f, 0.4f) };
+		H.CentreColour = PlantSpeciesHerbsC(0.9f, 0.7f, 0.6f);
+		H.StemColour = PlantSpeciesHerbsC(0.1f, 0.15f, 0.05f);
 		S.Leaf.Form = EPlantLeafForm::Palmate;
 		S.Leaf.Length = 0.085f;
 		S.Leaf.Width = 1.0f;
@@ -640,7 +640,7 @@ namespace
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 1.2f;
 		S.Leaf.Fold = 0.25f;
-		S.SummerLeafColour = C(0.05f, 0.12f, 0.03f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.05f, 0.12f, 0.03f);
 		return S;
 	}
 
@@ -663,16 +663,16 @@ namespace
 		H.Flower = EPlantFlowerForm::Five;
 		H.FlowerSize = 0.028f;
 		H.Flowers = 5;
-		H.FlowerColours = { C(0.85f, 0.3f, 0.45f), C(0.75f, 0.05f, 0.08f), C(0.85f, 0.83f, 0.8f) };
-		H.CentreColour = C(0.9f, 0.7f, 0.05f);
-		H.StemColour = C(0.18f, 0.08f, 0.06f);
+		H.FlowerColours = { PlantSpeciesHerbsC(0.85f, 0.3f, 0.45f), PlantSpeciesHerbsC(0.75f, 0.05f, 0.08f), PlantSpeciesHerbsC(0.85f, 0.83f, 0.8f) };
+		H.CentreColour = PlantSpeciesHerbsC(0.9f, 0.7f, 0.05f);
+		H.StemColour = PlantSpeciesHerbsC(0.18f, 0.08f, 0.06f);
 		S.Leaf.Length = 0.06f;
 		S.Leaf.Width = 0.85f;
 		S.Leaf.WidestAt = 0.45f;
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 0.3f;
 		S.Leaf.Fold = 0.1f;
-		S.SummerLeafColour = C(0.04f, 0.1f, 0.02f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.04f, 0.1f, 0.02f);
 		return S;
 	}
 
@@ -692,9 +692,9 @@ namespace
 		H.FlowerSize = 0.03f;
 		H.Flowers = 6;
 		H.ScapeHeight = 0.04f;
-		H.FlowerColours = { C(0.3f, 0.07f, 0.55f), C(0.15f, 0.05f, 0.42f), C(0.7f, 0.2f, 0.45f) };
-		H.CentreColour = C(0.9f, 0.75f, 0.05f);
-		H.StemColour = C(0.08f, 0.1f, 0.05f);
+		H.FlowerColours = { PlantSpeciesHerbsC(0.3f, 0.07f, 0.55f), PlantSpeciesHerbsC(0.15f, 0.05f, 0.42f), PlantSpeciesHerbsC(0.7f, 0.2f, 0.45f) };
+		H.CentreColour = PlantSpeciesHerbsC(0.9f, 0.75f, 0.05f);
+		H.StemColour = PlantSpeciesHerbsC(0.08f, 0.1f, 0.05f);
 		S.Leaf.Form = EPlantLeafForm::Palmate;
 		S.Leaf.Length = 0.06f;
 		S.Leaf.Width = 0.95f;
@@ -702,7 +702,7 @@ namespace
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 0.9f;
 		S.Leaf.Fold = 0.2f;
-		S.SummerLeafColour = C(0.03f, 0.075f, 0.03f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.03f, 0.075f, 0.03f);
 		return S;
 	}
 
@@ -721,12 +721,12 @@ namespace
 		H.Arch = 70.f;
 		H.Leaflets = 16;
 		H.Leaflet = FVector2D(0.35, 0.07);
-		H.StemColour = C(0.05f, 0.1f, 0.03f);
+		H.StemColour = PlantSpeciesHerbsC(0.05f, 0.1f, 0.03f);
 		S.Leaf.Length = 1.0f;
 		S.Leaf.Width = 0.5f;
 		S.Leaf.Petiole = 0.45f;
 		S.Leaf.Teeth = 0;
-		S.SummerLeafColour = C(0.03f, 0.08f, 0.025f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.03f, 0.08f, 0.025f);
 		return S;
 	}
 
@@ -748,7 +748,7 @@ namespace
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 0.f;
 		S.Leaf.Fold = -0.15f;
-		S.SummerLeafColour = C(0.11f, 0.17f, 0.08f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.11f, 0.17f, 0.08f);
 		return S;
 	}
 
@@ -762,7 +762,7 @@ namespace
 		H.MatureYears = 6.f;
 		H.Ribs = 9;
 		H.Arms = 2;
-		S.SummerLeafColour = C(0.05f, 0.12f, 0.045f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.05f, 0.12f, 0.045f);
 		return S;
 	}
 
@@ -783,15 +783,15 @@ namespace
 		H.Rise = FVector2D(30.0, 65.0);
 		H.Arch = 40.f;
 		H.Variegation = EPlantVariegation::Blotches;
-		H.VariegationColour = C(0.55f, 0.6f, 0.32f);
-		H.StemColour = C(0.1f, 0.16f, 0.06f);
+		H.VariegationColour = PlantSpeciesHerbsC(0.55f, 0.6f, 0.32f);
+		H.StemColour = PlantSpeciesHerbsC(0.1f, 0.16f, 0.06f);
 		S.Leaf.Length = 0.3f;
 		S.Leaf.Width = 0.42f;
 		S.Leaf.WidestAt = 0.45f;
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 0.6f;
 		S.Leaf.Fold = 0.1f;
-		S.SummerLeafColour = C(0.03f, 0.1f, 0.025f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.03f, 0.1f, 0.025f);
 		return S;
 	}
 
@@ -807,14 +807,14 @@ namespace
 		H.Leaves = 26;
 		H.PerNode = 4;
 		H.StemRadius = 0.002f;
-		H.StemColour = C(0.06f, 0.13f, 0.03f);
+		H.StemColour = PlantSpeciesHerbsC(0.06f, 0.13f, 0.03f);
 		S.Leaf.Length = 0.035f;
 		S.Leaf.Width = 0.2f;
 		S.Leaf.WidestAt = 0.4f;
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 0.f;
 		S.Leaf.Fold = 0.f;
-		S.SummerLeafColour = C(0.06f, 0.15f, 0.03f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.06f, 0.15f, 0.03f);
 		return S;
 	}
 
@@ -837,16 +837,16 @@ namespace
 		H.ScapeHeight = 0.2f;
 		H.BloomStart = 1.f;
 		H.BloomEnd = 95.f;
-		H.FlowerColours = { C(0.8f, 0.03f, 0.03f), C(0.85f, 0.15f, 0.15f), C(0.9f, 0.55f, 0.55f) };
-		H.CentreColour = C(0.75f, 0.75f, 0.35f);
-		H.StemColour = C(0.1f, 0.18f, 0.05f);
+		H.FlowerColours = { PlantSpeciesHerbsC(0.8f, 0.03f, 0.03f), PlantSpeciesHerbsC(0.85f, 0.15f, 0.15f), PlantSpeciesHerbsC(0.9f, 0.55f, 0.55f) };
+		H.CentreColour = PlantSpeciesHerbsC(0.75f, 0.75f, 0.35f);
+		H.StemColour = PlantSpeciesHerbsC(0.1f, 0.18f, 0.05f);
 		S.Leaf.Length = 0.5f;
 		S.Leaf.Width = 0.075f;
 		S.Leaf.WidestAt = 0.5f;
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 0.f;
 		S.Leaf.Fold = 0.3f;
-		S.SummerLeafColour = C(0.03f, 0.11f, 0.03f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.03f, 0.11f, 0.03f);
 		return S;
 	}
 
@@ -866,14 +866,14 @@ namespace
 		H.Leaves = 26;
 		H.Rise = FVector2D(35.0, 70.0);
 		H.Arch = 30.f;
-		H.StemColour = C(0.09f, 0.1f, 0.04f);
+		H.StemColour = PlantSpeciesHerbsC(0.09f, 0.1f, 0.04f);
 		S.Leaf.Length = 0.3f;
 		S.Leaf.Width = 0.5f;
 		S.Leaf.WidestAt = 0.45f;
 		S.Leaf.Teeth = 0;
 		S.Leaf.Petiole = 0.2f;
 		S.Leaf.Fold = 0.15f;
-		S.SummerLeafColour = C(0.02f, 0.075f, 0.02f);
+		S.SummerLeafColour = PlantSpeciesHerbsC(0.02f, 0.075f, 0.02f);
 		return S;
 	}
 }

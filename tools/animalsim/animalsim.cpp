@@ -349,6 +349,59 @@ static void TestStalk()
 	CHECK(bPounce, "it pounced");
 	CHECK(LeapTurn < 0.25f, "crouched, it turned after the hopping bird: the leap turned it %.0f degrees in its first frame", LeapTurn * 57.3f);
 	CHECK(bScared, "the bird was put up");
+	// the bird goes up onto a roof 40 m off while the cat is crouched: the pounce is a short leap, not a flight after it
+	{
+		FWorld W2 = Empty();
+		const int Cat2 = W2.AddAnimal(EKind::Cat, 0, 0, V3(0.f, 0.f, 0.f));
+		W2.Animals[Cat2].Hunter = 1.f;
+		W2.Animals[Cat2].Tired = 0.f;
+		W2.Animals[Cat2].Lively = 1.f;
+		W2.Animals[Cat2].GoalPos = V3(-60.f, 0.f, 0.f);      // where it was going before it saw the bird
+		FPrey B2;
+		B2.Id = 78;
+		B2.Pos = V3(9.f, 3.f, 0.f);
+		B2.Size = 0.15f;
+		W2.Prey.push_back(B2);
+		float H2 = 17.5f;
+		V3 CrouchAt;
+		bool bCrouched = false, bLeapt = false;
+		float Far = 0.f, Fast = 0.f;
+		for (int Gone = 0; Gone < 2; Gone++)
+		{
+			bCrouched = false;
+			Run(W2, 240.f, 0.05f, H2, [&](float)
+			{
+				const FAnimal& C = W2.Animals[Cat2];
+				if (C.Act == EAct::Crouch && !bCrouched)
+				{
+					bCrouched = true;
+					CrouchAt = C.Pos;
+					if (Gone == 0)
+					{
+						W2.Prey[0].Pos = V3(40.f, 3.f, 9.f);     // up on the roof
+						W2.Prey[0].bGround = false;
+					}
+					else
+					{
+						W2.Prey.clear();                         // out of sight altogether
+					}
+				}
+				if (bCrouched && C.Act == EAct::Pounce)
+				{
+					bLeapt = true;
+					Far = std::max(Far, (C.Pos - CrouchAt).Len2D());
+					Fast = std::max(Fast, C.Speed);
+				}
+				W2.ScaredBirds.clear();
+			});
+			W2.Prey.clear();
+			B2.Pos = W2.Animals[Cat2].Pos + V3(9.f, 3.f, 0.f);
+			W2.Prey.push_back(B2);
+			W2.Animals[Cat2].Cooldown = 0.f;
+			W2.Animals[Cat2].GoalPos = V3(-60.f, 0.f, 0.f);
+		}
+		CHECK(bLeapt && Far < 3.2f && Fast < 8.f, "the bird left while it crouched: a short leap (%.1f m, %.1f m/s)", Far, Fast);
+	}
 }
 
 static void TestPlayer()
@@ -2110,6 +2163,16 @@ static void TestMaruMoments()
 	W.Player.bPresent = false;
 	Run(W, 60.f, 0.1f, Hour, [&](float) { Again += W.Animals[Dog].Moment == EMoment::WaitLate ? 1 : 0; });
 	CHECK(Again == 0, "one waiting an evening");
+	// he sleeps the night through elsewhere (the clock jumps to the morning): she is not still waiting up at noon
+	Fresh();
+	Hour = 22.f;
+	W.Animals[Dog].Pos = Home;
+	Run(W, 30.f, 0.1f, Hour);
+	const bool bWaited = W.Animals[Dog].Moment == EMoment::WaitLate;
+	Hour = 9.f;
+	W.Resettle();
+	Run(W, 30.f, 0.1f, Hour);
+	CHECK(bWaited && W.Animals[Dog].Moment != EMoment::WaitLate, "the night is over (a jump to nine): she no longer waits up");
 
 	// a gift: she goes off, finds a thing, lays it at his feet
 	Fresh();

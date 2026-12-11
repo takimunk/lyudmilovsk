@@ -777,7 +777,7 @@ namespace LyudBarks
 		{
 			return false;
 		}
-		if (P.State == EState::Idle || P.State == EState::Riding || P.State == EState::Away)
+		if (P.State == LyudPeople::EState::Idle || P.State == LyudPeople::EState::Riding || P.State == LyudPeople::EState::Away)
 		{
 			return false;
 		}
@@ -787,7 +787,7 @@ namespace LyudBarks
 	bool AtCounter(const LyudPeople::FWorld& W, const LyudPeople::FPerson& A, const LyudPeople::FPerson& B)
 	{
 		using namespace LyudPeople;
-		if (A.Place < 0 || A.Place != B.Place || A.State != EState::Doing || B.State != EState::Doing || A.Activity < 0 || B.Activity < 0
+		if (A.Place < 0 || A.Place != B.Place || A.State != LyudPeople::EState::Doing || B.State != LyudPeople::EState::Doing || A.Activity < 0 || B.Activity < 0
 			|| A.Activity >= (int)W.Activities.size() || B.Activity >= (int)W.Activities.size())
 		{
 			return false;
@@ -805,7 +805,7 @@ namespace LyudBarks
 	bool WithTheirOwn(const LyudPeople::FWorld& W, const LyudPeople::FPerson& A, const LyudPeople::FPerson& B)
 	{
 		using namespace LyudPeople;
-		if (A.Id == B.Id || A.State != EState::Doing || B.State != EState::Doing || A.Activity < 0 || B.Activity < 0 || A.bIndoors || B.bIndoors
+		if (A.Id == B.Id || A.State != LyudPeople::EState::Doing || B.State != LyudPeople::EState::Doing || A.Activity < 0 || B.Activity < 0 || A.bIndoors || B.bIndoors
 			|| (A.Pos - B.Pos).Len2D() > 4.f)
 		{
 			return false;
@@ -844,7 +844,7 @@ namespace LyudBarks
 		Who.Age = P.Age;
 		Who.bFemale = P.bFemale;
 		// at the place of what they do (walking there doesn't count; a walk is at the spot it goes to next)
-		const bool bThere = P.State == EState::Doing || P.State == EState::Settling || P.State == EState::Leaving;
+		const bool bThere = P.State == LyudPeople::EState::Doing || P.State == LyudPeople::EState::Settling || P.State == LyudPeople::EState::Leaving;
 		bool bWork = false;
 		if (P.Activity >= 0 && P.Activity < (int)W.Activities.size())
 		{
@@ -872,9 +872,9 @@ namespace LyudBarks
 		// under the sky or under a roof (a flat, the club, the restaurant's hall, the diner)
 		const bool bRoof = P.bIndoors || (bThere && P.Place >= 0 && P.Place < (int)W.Places.size() && W.Places[(size_t)P.Place].bIndoor);
 		Who.At.push_back(bRoof ? "indoors" : "outdoors");
-		if (P.Place >= 0 && P.Place < (int)W.Places.size() && (bThere || P.State == EState::Waiting))
+		if (P.Place >= 0 && P.Place < (int)W.Places.size() && (bThere || P.State == LyudPeople::EState::Waiting))
 		{
-			const FPlace& Pl = W.Places[(size_t)P.Place];
+			const LyudPeople::FPlace& Pl = W.Places[(size_t)P.Place];
 			Who.At.push_back(Pl.Kind);
 			Who.At.push_back(Pl.Id);
 			if (!Pl.Building.empty() && Pl.Building != Pl.Id)

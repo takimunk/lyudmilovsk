@@ -19,16 +19,16 @@
 
 namespace
 {
-	TAutoConsoleVariable<float> CVarKp(TEXT("lyud.Rare.Kp"), -1.f, TEXT("Force the geomagnetic Kp 0..9 (negative: the weather's)."));
+	TAutoConsoleVariable<float> CVarRareSkyKp(TEXT("lyud.Rare.Kp"), -1.f, TEXT("Force the geomagnetic Kp 0..9 (negative: the weather's)."));
 	TAutoConsoleVariable<float> CVarAurora(TEXT("lyud.Rare.Aurora"), -1.f,
 		TEXT("Force the aurora's strength at our latitude 0..1 (negative: the weather's, or from a forced Kp)."));
 	TAutoConsoleVariable<float> CVarOnset(TEXT("lyud.Rare.AuroraOnset"), -1e9f,
 		TEXT("Stage a substorm whose breakup was this many minutes ago (negative = before it; below -1e8: none)."));
-	TAutoConsoleVariable<float> CVarHalo(TEXT("lyud.Rare.Halo"), -1.f, TEXT("Force the halo's chance 0..1 (negative: the weather's)."));
+	TAutoConsoleVariable<float> CVarRareSkyHalo(TEXT("lyud.Rare.Halo"), -1.f, TEXT("Force the halo's chance 0..1 (negative: the weather's)."));
 	TAutoConsoleVariable<float> CVarRainbow(TEXT("lyud.Rare.Rainbow"), -1.f, TEXT("Force the rainbow's chance 0..1 (negative: the weather's)."));
 	TAutoConsoleVariable<float> CVarNlc(TEXT("lyud.Rare.Noctilucent"), -1.f, TEXT("Force the noctilucent clouds' chance 0..1 (negative: the weather's)."));
 	TAutoConsoleVariable<float> CVarFlare(TEXT("lyud.Rare.Flare"), -1.f, TEXT("Force a flare on the star at this strength 0..1 (negative: the calendar's)."));
-	TAutoConsoleVariable<int32> CVarDebug(TEXT("lyud.Rare.Debug"), 0, TEXT("1: print the rare sky on screen."));
+	TAutoConsoleVariable<int32> CVarRareSkyDebug(TEXT("lyud.Rare.Debug"), 0, TEXT("1: print the rare sky on screen."));
 	TAutoConsoleVariable<int32> CVarOpticsSharp(TEXT("lyud.Rare.OpticsSharp"), 0,
 		TEXT("1: rainbows and halos drawn sharp, Earth-like (0.1 of the light's real size); 0: physical, broad and pale under the 10-degree star."));
 	TAutoConsoleVariable<float> CVarStrikeHold(TEXT("lyud.Rare.StrikeHold"), -1.f,
@@ -40,7 +40,7 @@ namespace
 		return It ? *It : nullptr;
 	}
 
-	FAutoConsoleCommandWithWorldAndArgs StrikeCommand(TEXT("lyud.Rare.Strike"),
+	FAutoConsoleCommandWithWorldAndArgs RareSkyStrikeCommand(TEXT("lyud.Rare.Strike"),
 		TEXT("Lightning now: lyud.Rare.Strike [distance m, default 2000] [1 = to the ground (default), 0 = in the cloud] [bearing deg from the view, default random]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
@@ -58,14 +58,14 @@ namespace
 			Rare->StrikeAt(Cam + Dir * Dist * 100.f, Dist, bGround);
 		}));
 
-	float Smooth(float A, float B, float X) { return FMath::SmoothStep(A, B, X); }
+	float RareSkySmooth(float A, float B, float X) { return FMath::SmoothStep(A, B, X); }
 
 	/** The air's transmittance toward an altitude (rgb), as the sky material's (sky_hlsl.TRANS_HLSL). */
 	FLinearColor Transmittance(float AltDeg)
 	{
 		const float H = FMath::Max(AltDeg, 0.f);
 		const float Am = 1.f / (FMath::Sin(FMath::DegreesToRadians(H)) + 0.50572f * FMath::Pow(H + 6.07995f, -1.6364f));
-		const float K = Smooth(-6.f, 0.5f, AltDeg);
+		const float K = RareSkySmooth(-6.f, 0.5f, AltDeg);
 		return FLinearColor(FMath::Exp(-0.07f * (Am - 1.f)) * K, FMath::Exp(-0.14f * (Am - 1.f)) * K, FMath::Exp(-0.30f * (Am - 1.f)) * K);
 	}
 
@@ -322,7 +322,7 @@ void ALyudRareSky::Tick(float DeltaSeconds)
 		In.PrecipRate = Wx.PrecipRate;
 		In.ShowerCells = Wx.ShowerCells;
 	}
-	const float FKp = CVarKp.GetValueOnGameThread();
+	const float FKp = CVarRareSkyKp.GetValueOnGameThread();
 	if (FKp >= 0.f)
 	{
 		In.Kp = FKp;
@@ -331,7 +331,7 @@ void ALyudRareSky::Tick(float DeltaSeconds)
 	}
 	auto Force = [](float& V, const TAutoConsoleVariable<float>& C) { if (C.GetValueOnGameThread() >= 0.f) { V = C.GetValueOnGameThread(); } };
 	Force(In.Aurora, CVarAurora);
-	Force(In.Halo, CVarHalo);
+	Force(In.Halo, CVarRareSkyHalo);
 	Force(In.Rainbow, CVarRainbow);
 	Force(In.Noctilucent, CVarNlc);
 	In.ForceOnsetMinutes = CVarOnset.GetValueOnGameThread();
@@ -399,7 +399,7 @@ void ALyudRareSky::Tick(float DeltaSeconds)
 
 	UpdateLightning(DeltaSeconds, Camera);
 
-	if (CVarDebug.GetValueOnGameThread() > 0 && GEngine)
+	if (CVarRareSkyDebug.GetValueOnGameThread() > 0 && GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(int32(0x7A2E5), 0.f, FColor::Emerald, DebugReport());
 	}

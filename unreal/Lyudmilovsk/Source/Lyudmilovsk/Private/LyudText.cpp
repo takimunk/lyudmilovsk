@@ -190,7 +190,7 @@ namespace
 		Pending.Task = UE::Tasks::Launch(UE_SOURCE_LOCATION, [Job]() { RunTableJob(*Job); });
 	}
 
-	const TMap<FString, FString>& Table(const FString& Lang)
+	const TMap<FString, FString>& TextTable(const FString& Lang)
 	{
 		// a read started earlier (at engine init, a level start or a language change): take it, waiting if the worker is not done.
 		// A pending re-check is taken before the cached table is used, so an edited file shows from the first Get, as before.
@@ -349,10 +349,10 @@ namespace LyudText
 
 	FText Get(const FString& Key, const TArray<FStringFormatArg>& Args)
 	{
-		const FString* Found = Table(Language()).Find(Key);
+		const FString* Found = TextTable(Language()).Find(Key);
 		if (!Found)
 		{
-			Found = Table(TEXT("ru")).Find(Key);
+			Found = TextTable(TEXT("ru")).Find(Key);
 		}
 		if (!Found)
 		{
@@ -406,7 +406,7 @@ namespace
 	 *  once when the module DLL loads later, in the editor): FCoreDelegates is not safe to touch from a static constructor. */
 	FDelayedAutoRegisterHelper GPrefetchAtEngineInit(EDelayedRegisterRunPhase::StartOfEnginePreInit, []()
 	{
-		FCoreDelegates::OnPostEngineInit.AddLambda([]()
+		FCoreDelegates::GetOnPostEngineInit().AddLambda([]()
 		{
 			if (IsInGameThread() && !IsRunningCommandlet())     // not for the cook
 			{

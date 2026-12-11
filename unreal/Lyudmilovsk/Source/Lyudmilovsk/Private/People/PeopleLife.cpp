@@ -585,7 +585,8 @@ void UPeopleLifeSubsystem::PresentTrainRider(int32 Id, const FVector& Cam, float
 			for (int32 K = 0; K < N && Pick < 0; K++)
 			{
 				const int32 S = (Id * 7 + K * 5) % N;
-				bool bTaken = false;
+				// (the hero's own seat is taken too: a resident was sat down in him)
+				bool bTaken = Tr->GetPlayerSeat() == S;
 				for (const TPair<int32, FIntPoint>& Other : TrainSeats)
 				{
 					bTaken |= Other.Value == FIntPoint(Train, S);

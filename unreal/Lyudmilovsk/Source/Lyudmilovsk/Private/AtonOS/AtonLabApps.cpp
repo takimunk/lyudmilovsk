@@ -646,7 +646,15 @@ namespace AtonLabUI
 					.BorderBackgroundColor_Lambda([this, N] { return Level == N ? AtonStyle::Ink : FLinearColor::Transparent; })
 					.Padding(2)
 					[
-						AtonWidgets::Button(FString::FromInt(N), [this, N] { Level = N; StateOf(Shell).ChessLevel = N; }, 14)
+						// (not in the middle of a game: one begun against level 1 and mated after a click on 3 was counted as a win at 3)
+						AtonWidgets::Button(FString::FromInt(N), [this, N]
+						{
+							if (Game.Plies() == 0 || Game.Result() != AtonLab::Chess::EChessResult::Playing)
+							{
+								Level = N;
+								StateOf(Shell).ChessLevel = N;
+							}
+						}, 14)
 					]
 				];
 			}

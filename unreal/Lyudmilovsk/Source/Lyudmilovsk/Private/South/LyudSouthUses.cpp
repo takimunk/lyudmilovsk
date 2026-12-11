@@ -44,7 +44,7 @@ namespace
 	TWeakObjectPtr<const ALyudSouthUse> GUseBest;
 	TWeakObjectPtr<const ALyudSouthUse> GUseWinner;
 
-	bool ClaimNearest(const ALyudSouthUse* Spot, float Dist)
+	bool SouthUsesClaimNearest(const ALyudSouthUse* Spot, float Dist)
 	{
 		if (GUseFrame != GFrameCounter)
 		{
@@ -343,7 +343,7 @@ void ALyudSouthUse::Tick(float DeltaTime)
 		return;
 	}
 	const bool bClose = Dist < Reach && FMath::Abs(Feet.Z - Here.Z) < 160.0;
-	bool bMine = bClose && !bScreen && StandAt <= 0.0 && !H->IsSeated() && !H->IsOnBike() && ClaimNearest(this, Dist);
+	bool bMine = bClose && !bScreen && StandAt <= 0.0 && !H->IsSeated() && !H->IsOnBike() && SouthUsesClaimNearest(this, Dist);
 	// a door in view takes E: no offer then, or one press opens it and drinks or reads too
 	if (const ULyudDoorSubsystem* Doors = bMine ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
 	{

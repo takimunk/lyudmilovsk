@@ -61,11 +61,11 @@ namespace LyudRoundsImpl
 {
 	using namespace LyudRounds;
 
-	FVector At(const FStop& S) { return FVector(S.X, S.Y, S.Z); }
+	FVector At(const LyudRounds::FStop& S) { return FVector(S.X, S.Y, S.Z); }
 
-	FStop ReadStop(const TSharedPtr<FJsonObject>& O)
+	LyudRounds::FStop ReadStop(const TSharedPtr<FJsonObject>& O)
 	{
-		FStop S;
+		LyudRounds::FStop S;
 		if (!O.IsValid())
 		{
 			return S;
@@ -245,6 +245,10 @@ void ULyudRounds::ResumeRound()
 	{
 		bValid = false;     // a save of another day (or the clock past its end): no round to go on with
 	}
+	// taken before the saved fields are wiped: the round is begun from these (read after the wipe it resumed route -1/0 with
+	// no papers, no stray count and a deadline of 0:00, which the next tick called late)
+	const int32 Route = SavedRoute, Papers = SavedPapers, Stray = SavedStray, Terrace = SavedTerrace;
+	const double Started = SavedStarted, Deadline = SavedDeadline;
 	ClearSavedRound();
 	if (!bValid)
 	{
@@ -252,11 +256,10 @@ void ULyudRounds::ResumeRound()
 		return;
 	}
 	LyudRounds::FRound& R = *Round;
-	R.Begin(bPaper ? LyudRounds::EKind::Paper : LyudRounds::EKind::Post, bPaper ? SavedRoute : -1, Stops, FMath::Max(0, SavedPapers),
-		SavedStarted, SavedDeadline);
+	R.Begin(bPaper ? LyudRounds::EKind::Paper : LyudRounds::EKind::Post, bPaper ? Route : -1, Stops, FMath::Max(0, Papers), Started, Deadline);
 	R.Results = Results;
-	R.Stray = FMath::Max(0, SavedStray);
-	RoundTerrace = SavedTerrace;
+	R.Stray = FMath::Max(0, Stray);
+	RoundTerrace = Terrace;
 	Prompted = -1;
 	UE_LOG(LogLyudRounds, Display, TEXT("Rounds: resumed the %s round: %d left, %d papers, by %.2f"), bPaper ? TEXT("paper") : TEXT("post"),
 		R.Left(), R.Papers, R.Deadline);

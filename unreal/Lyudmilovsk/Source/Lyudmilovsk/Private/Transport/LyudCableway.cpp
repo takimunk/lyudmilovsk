@@ -124,8 +124,8 @@ UMaterialInterface* ALyudCableway::Mat(FName Name)
 	{
 		UMaterialInterface* P = LoadObject<UMaterialInterface>(nullptr, PaintPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(P ? P : Basic, this);
-		FPaint Paint = { FLinearColor(0.7f, 0.7f, 0.7f), 0.5f, 0.f };
-		if (const FPaint* Found = Palette().Find(Name))
+		LyudTransportKit::FPaint Paint = { FLinearColor(0.7f, 0.7f, 0.7f), 0.5f, 0.f };
+		if (const LyudTransportKit::FPaint* Found = Palette().Find(Name))
 		{
 			Paint = *Found;
 		}
