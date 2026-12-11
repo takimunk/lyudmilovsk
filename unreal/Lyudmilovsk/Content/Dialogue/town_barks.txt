@@ -6316,9 +6316,35 @@ say = town.pursuit_watch_kid.1..2
 # to one (the rumour kind "circle", tools/rumours/rumours.py). The circles' own lines to him (the invitation, the
 # rounds) are not barks: tools/circles/content.py.
 # No first-person past tense here: the lines are said by men and women alike.
+# What each circle is glad of (tools/circles/content.py BRING): said among themselves at the meeting, so whoever
+# listens learns what to bring next time.
 
 [rumour_circle_greet]
 to = hero
 heard_of = circle
 weight = 7
 say = town.rumour_circle_greet.1..2
+
+[pursuit_wish_anglers]
+doing = circle_anglers
+say = town.pursuit_wish_anglers.1..2
+
+[pursuit_wish_knit]
+doing = circle_knit
+say = town.pursuit_wish_knit.1..2
+
+[pursuit_wish_paint]
+doing = circle_paint
+say = town.pursuit_wish_paint.1..2
+
+[pursuit_wish_naturalists]
+doing = circle_naturalists
+say = town.pursuit_wish_naturalists.1..2
+
+[pursuit_wish_guitar]
+doing = circle_guitar
+say = town.pursuit_wish_guitar.1..2
+
+[pursuit_wish_choir]
+doing = circle_choir
+say = town.pursuit_wish_choir.1..2
