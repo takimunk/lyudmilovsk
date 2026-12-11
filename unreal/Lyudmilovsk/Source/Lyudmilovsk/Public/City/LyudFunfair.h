@@ -52,6 +52,8 @@ public:
 	bool AskRide(const FString& ThingId);
 	/** Is the hero on one of the rides now. */
 	bool HeroAboard() const { return HeroRide != INDEX_NONE; }
+	/** Where a save puts a hero who is aboard: on the ground by his ride's gate (the rides are not saved). False ashore. */
+	bool HeroAshore(FTransform& Out) const;
 	FString DebugReport() const;
 
 private:
