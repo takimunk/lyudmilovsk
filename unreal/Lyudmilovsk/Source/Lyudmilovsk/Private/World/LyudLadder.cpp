@@ -632,6 +632,11 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 			Best = L;
 		}
 	}
+	// from a seat or a saddle the ladder is not taken (GrabByPlayer): no prompt offers what E would not do
+	if (const AHeroCharacter* Sitter = Cast<AHeroCharacter>(Hero); Sitter && (Sitter->IsSeated() || Sitter->IsOnBike()))
+	{
+		Best = nullptr;
+	}
 	// a door in view takes E: the ladder steps aside (its prompt and its grab)
 	if (Best)
 	{
