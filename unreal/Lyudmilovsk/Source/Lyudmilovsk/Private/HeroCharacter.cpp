@@ -22,6 +22,7 @@
 #include "HeroSeat.h"
 #include "HeroShadowMesh.h"
 #include "LyudInventory.h"
+#include "Sailing/LyudDinghy.h"
 #include "Sea/LyudSwim.h"
 #include "UI/LyudGraphics.h"
 #include "World/LyudLadder.h"
@@ -225,7 +226,8 @@ bool AHeroCharacter::IsLeadingBike() const
 
 bool AHeroCharacter::IsHandTaken() const
 {
-	if (IsOnBike() || IsLeadingBike() || (Swim && Swim->IsSwimming()))
+	// (at a dinghy's helm: the tiller and the sheet; the left button there lets the sheet fly, Q and E move his weight)
+	if (IsOnBike() || IsLeadingBike() || (Swim && Swim->IsSwimming()) || ALyudDinghy::HeroBoat(this))
 	{
 		return true;
 	}
