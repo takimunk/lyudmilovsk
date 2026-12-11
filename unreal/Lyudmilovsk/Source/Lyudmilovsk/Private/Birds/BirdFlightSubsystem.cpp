@@ -24,6 +24,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudText.h"
+#include "Photo/LyudPhoto.h"
 #include "Sea/LyudSea.h"
 #include "Sound/SoundBase.h"
 #include "Styling/CoreStyle.h"
@@ -1181,8 +1182,11 @@ void UBirdFlightSubsystem::TickHero(float Dt)
 	const AHeroCharacter* HeroBody = Cast<AHeroCharacter>(Hero.Get());
 	const ULyudInventoryUI* Screen = ULyudInventoryUI::Get(this);
 	const ULyudGameMenuSubsystem* GameMenu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
+	// (nor with the camera at the eye: R rewinds its film there, ULyudPhoto)
+	const ULyudPhoto* PhotoCamera = ULyudPhoto::Get(this);
 	const bool bHandFree = !(Screen && Screen->IsOpen()) && !(GameMenu && GameMenu->IsOpen()) && !PC->IsMoveInputIgnored()
-		&& !Hero->IsHidden() && !(HeroBody && (HeroBody->IsOnBike() || HeroBody->IsLeadingBike()));
+		&& !Hero->IsHidden() && !(HeroBody && (HeroBody->IsOnBike() || HeroBody->IsLeadingBike()))
+		&& !(PhotoCamera && PhotoCamera->IsRaised());
 	const bool bRDown = PC->IsInputKeyDown(EKeys::R);
 	bRecallArmed = bRecallArmed || !bRDown;
 	const bool bR = bRecallArmed && bHandFree && bRDown;

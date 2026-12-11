@@ -1317,8 +1317,8 @@ void ULyudTelescope::Tick(float DeltaTime)
 		UpdateCamera(DeltaTime);
 		return;
 	}
-	// E or Esc: step back (not the press that began the look)
-	if (GFrameCounter != BeginFrame && (PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::Escape)))
+	// E, Esc or Tab: step back (not the press that began the look)
+	if (GFrameCounter != BeginFrame && (PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab)))
 	{
 		End();
 		return;

@@ -200,13 +200,28 @@ void ULyudSmoking::OnWorldBeginPlay(UWorld& InWorld)
 	}
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
 	{
+		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			// the pack gave it up when the lips took it (PackDown on); lit, it is simply smoked
+			if (ULyudSmokingState* Kept = ULyudSmokingState::Get(this))
+			{
+				Kept->bUnlitOut = !bLit && Step != EStep::None && Step != EStep::PackUp;
+			}
+		});
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
 		{
-			const ULyudSmokingState* State = ULyudSmokingState::Get(this);
-			if (State && State->bTerraceTaken)
+			ULyudSmokingState* Kept = ULyudSmokingState::Get(this);
+			if (Kept && Kept->bTerraceTaken)
 			{
 				if (TerracePack.IsValid()) { TerracePack->Destroy(); }
 				if (TerraceLighter.IsValid()) { TerraceLighter->Destroy(); }
+			}
+			// the unlit cigarette he held when he saved: no hand holds it now, back into the pack (the inventory is restored
+			// before this)
+			if (Kept && Kept->bUnlitOut)
+			{
+				Kept->bUnlitOut = false;
+				ReturnOneToPack();
 			}
 		});
 	}
@@ -222,6 +237,7 @@ void ULyudSmoking::Deinitialize()
 	// the save subsystem outlives the world: its hook to this one goes with it
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
 	{
+		Saves->OnBeforeSave.RemoveAll(this);
 		Saves->OnAfterLoad.RemoveAll(this);
 	}
 	Super::Deinitialize();

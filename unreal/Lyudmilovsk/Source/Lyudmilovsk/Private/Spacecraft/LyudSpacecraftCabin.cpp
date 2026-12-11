@@ -2020,11 +2020,12 @@ void ALyudSpacecraft::ApplyState(const LyudFlight::FState& State, float DeltaSec
 
 // ---- what the hero looks at
 
-FString ALyudSpacecraft::ActionAt(const FVector& Eye, const FVector& LookDir, FVector* OutWhere) const
+const FString& ALyudSpacecraft::ActionAt(const FVector& Eye, const FVector& LookDir, FVector* OutWhere) const
 {
+	static const FString NoAction;
 	if (!Data || !bBuilt)
 	{
-		return FString();
+		return NoAction;
 	}
 	const FTransform& ToWorld = GetActorTransform();
 	const FVector E = ToWorld.InverseTransformPosition(Eye);
@@ -2059,7 +2060,7 @@ FString ALyudSpacecraft::ActionAt(const FVector& Eye, const FVector& LookDir, FV
 	}
 	if (Best == INDEX_NONE)
 	{
-		return FString();
+		return NoAction;
 	}
 	if (OutWhere)
 	{

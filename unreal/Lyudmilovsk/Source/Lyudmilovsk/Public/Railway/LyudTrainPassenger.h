@@ -76,6 +76,8 @@ private:
 	TArray<FBox> Boxes;
 	UPROPERTY(Transient) TArray<TObjectPtr<AActor>> BoxActors;
 	int32 PromptBox = -1;
+	/** The language the ticket box's prompt was written in: said again when it changes. */
+	FString PromptBoxLanguage;
 
 	// the hero's ride: which train, its last state
 	int32 RideTrain = -1;

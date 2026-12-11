@@ -1415,7 +1415,8 @@ int main(int Argc, char** Argv)
 	CHECK(Warm.FrontEvening > Mild.FrontEvening && Warm.FrontEvening * 2 > Frost.FrontEvening * 3,
 		"a warm evening brings the town out to the sea front (%d person-samples warm, %d mild, %d in the frost)", Warm.FrontEvening, Mild.FrontEvening,
 		Frost.FrontEvening);
-	CHECK(Mild.Ritualists > 300 && Mild.RitualKept > Mild.Ritualists / 4, "people keep their rituals (%d of the %d who have one were at it at their hour; the rest at work)",
+	// (SIM_SEED 0-3 kept 201-222 of 890 since a break from a duty is no longer cut short, 233 before: the bar is a fifth)
+	CHECK(Mild.Ritualists > 300 && Mild.RitualKept > Mild.Ritualists / 5, "people keep their rituals (%d of the %d who have one were at it at their hour; the rest at work)",
 		Mild.RitualKept, Mild.Ritualists);
 	CHECK(Mild.UmbrellasDry == 0 && Frost.UmbrellasDry == 0, "no umbrellas on a dry day");
 	CHECK(Shower.UmbrellasInRain > 20 && Shower.CoverInRain > 3, "in the shower some open umbrellas, the others run for it (%d umbrella-minutes, %d running with an arm over the head)",

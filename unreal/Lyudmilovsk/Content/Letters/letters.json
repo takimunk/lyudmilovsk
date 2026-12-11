@@ -538,17 +538,25 @@
    "T0",
    "7"
   ],
-  "P-TIDALPOOL": [
+  "P-FARLIGHT": [
    "B",
    "1"
   ],
-  "P-LIFEGUARD1": [
+  "P-SHIP": [
    "B",
    "2"
   ],
-  "P-LIFEGUARD2": [
+  "P-TIDALPOOL": [
    "B",
    "3"
+  ],
+  "P-LIFEGUARD1": [
+   "B",
+   "4"
+  ],
+  "P-LIFEGUARD2": [
+   "B",
+   "5"
   ],
   "P-RESTAURANT": [
    "T1",

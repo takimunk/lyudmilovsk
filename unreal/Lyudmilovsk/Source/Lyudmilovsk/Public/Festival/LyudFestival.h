@@ -125,10 +125,12 @@ public:
 	UPROPERTY(SaveGame) TArray<FString> FiredTriggers;
 	/** Saved: the days whose "today" note was shown (YYYY-MM-DD|id), so a reload doesn't repeat it. */
 	UPROPERTY(SaveGame) TArray<FString> Announced;
-	/** Saved: the hero's festival day (YYYY-MM-DD) with his Tanabata wish tied and lanterns let go that night, so a reload gives neither again. */
+	/** Saved: the hero's festival day (YYYY-MM-DD) with his Tanabata wish tied, so a reload gives no second one. */
 	UPROPERTY(SaveGame) FString SavedHeroDay;
 	UPROPERTY(SaveGame) bool bSavedWished = false;
+	/** Saved: the lanterns let go in the festival night SavedLanternNight (LanternNight's count), so a reload gives no more. */
 	UPROPERTY(SaveGame) int32 SavedLanterns = 0;
+	UPROPERTY(SaveGame) int32 SavedLanternNight = -1;
 	/** Saved: today's hero events already sent ("day|event|target": the quest's start, visits, shows watched), so a reload doesn't send them again. */
 	UPROPERTY(SaveGame) TArray<FString> SavedHeroEvents;
 
@@ -215,6 +217,8 @@ private:
 	TWeakObjectPtr<class ANpcTalkDirector> TalkDirector;
 	bool HeroWished = false;
 	int32 HeroLanternsTonight = 0;
+	/** The festival night the count is of: calendar days counted from noon to noon (an evening past midnight is one night). */
+	int32 LanternNight = -1;
 	void HeroEvent(const FString& Day, FName Event, const FString& Target);
 	/** The stand-in for the people's gatherings: orders free people to the venue (lyud.Festival.Stub). */
 	void StubGather(class UPeopleLifeSubsystem* People, FName Key, const FLyudVenue& V, const FString& Mode, float Pull);
@@ -354,6 +358,9 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Effigy;
 	UPROPERTY(Transient) TObjectPtr<UPointLightComponent> Light;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> FlameMat;
+	/** The fire's crackle and the volume (the player's sliders) it plays at. */
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> CrackleLoop;
+	float CrackleLevel = 1.f;
 	double StartsAt = 0.0, EndsAt = 0.0;
 	float Clock = 0.f;
 };

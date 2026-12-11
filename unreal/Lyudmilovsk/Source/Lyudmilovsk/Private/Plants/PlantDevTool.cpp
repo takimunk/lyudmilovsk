@@ -37,6 +37,16 @@ namespace
 		const FDateTime D = FDateTime(2026, 1, 1) + FTimespan::FromDays(FMath::Max(Day, 1.f) - 1.f);
 		return FText::FromString(D.ToString(TEXT("%d.%m")));
 	}
+
+	/** The open panel's input: the mouse cursor on the screen, the game's keys still the game's. */
+	void DevPanelTakesMouse(APlayerController* PC)
+	{
+		PC->SetShowMouseCursor(true);
+		FInputModeGameAndUI Mode;
+		Mode.SetHideCursorDuringCapture(true);
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		PC->SetInputMode(Mode);
+	}
 }
 
 APlantDevTool::APlantDevTool()
@@ -379,11 +389,7 @@ void APlantDevTool::Open()
 	// over the HUD, the diary and the transit screen (85, 86), under the game menu (100)
 	Viewport->AddViewportWidgetContent(Panel.ToSharedRef(), 95);
 	SetActorTickEnabled(true);
-	PC->SetShowMouseCursor(true);
-	FInputModeGameAndUI Mode;
-	Mode.SetHideCursorDuringCapture(true);
-	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-	PC->SetInputMode(Mode);
+	DevPanelTakesMouse(PC);
 }
 
 void APlantDevTool::Close()
@@ -424,6 +430,17 @@ void APlantDevTool::Tick(float DeltaSeconds)
 			{
 				Plant = Keep;
 			}
+		}
+	}
+	// a page opened over the panel (the diary, a shop, the bird guide, an instrument) hides the mouse cursor and goes back
+	// to game-only input as it shuts: the panel stayed on the screen with nothing to click it with until F7 was pressed twice
+	if (Panel.IsValid())
+	{
+		APlayerController* PanelPC = UGameplayStatics::GetPlayerController(this, 0);
+		const ULyudInventoryUI* Pages = ULyudInventoryUI::Get(this);
+		if (PanelPC && !PanelPC->bShowMouseCursor && !(Pages && Pages->IsOpen()))
+		{
+			DevPanelTakesMouse(PanelPC);
 		}
 	}
 	// nothing to do with the panel shut and no time-lapse running: no tick until the panel opens again

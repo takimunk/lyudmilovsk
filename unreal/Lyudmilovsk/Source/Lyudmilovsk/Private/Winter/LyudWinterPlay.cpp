@@ -301,6 +301,7 @@ void ULyudWinterPlay::Deinitialize()
 
 void ULyudWinterPlay::OnGameSaving_Implementation()
 {
+	bSavedBanyaPaid = Pending == 1;
 	if (!M || !bLoaded)
 	{
 		return;
@@ -314,6 +315,9 @@ void ULyudWinterPlay::OnGameSaving_Implementation()
 
 void ULyudWinterPlay::OnGameLoaded_Implementation()
 {
+	// (the live object keeps the flag after a save: only a load's is paid back)
+	bLoadedBanyaPaid = bLoadedBanyaPaid || bSavedBanyaPaid;
+	bSavedBanyaPaid = false;
 	if (!M || !bLoaded)
 	{
 		return;
@@ -608,6 +612,18 @@ void ULyudWinterPlay::Tick(float DeltaTime)
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
 
+	// the save was made between paying at the banya's door and the steam: this world has no such fade, the fee back
+	if (bLoadedBanyaPaid)
+	{
+		if (ULyudInventory* LoadedPurse = ULyudInventory::Get(this))
+		{
+			bLoadedBanyaPaid = false;
+			if (Pending != 1)
+			{
+				LoadedPurse->Earn(M->P.BanyaPrice);
+			}
+		}
+	}
 	// a fade's dark half: do what waited for it, then fade back in
 	if (Pending != 0)
 	{
@@ -625,6 +641,14 @@ void ULyudWinterPlay::Tick(float DeltaTime)
 				else if (What == 2 || What == 3)
 				{
 					ExitBanya(What == 3);
+				}
+			}
+			else if (What == 1)
+			{
+				// no hero at the end of the fade (a bird was flown in its dark half): the door was paid at before it, the money back
+				if (ULyudInventory* Back = ULyudInventory::Get(this))
+				{
+					Back->Earn(M->P.BanyaPrice);
 				}
 			}
 			if (PC && PC->PlayerCameraManager)

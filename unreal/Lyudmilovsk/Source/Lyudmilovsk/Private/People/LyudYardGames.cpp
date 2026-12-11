@@ -610,9 +610,16 @@ void ULyudYardGames::Prompt(const FText& Text)
 void ULyudYardGames::PromptByKey(const TCHAR* Key, int32 Arg)
 {
 	// a held prompt is asked for every frame: its words are looked up (and formatted) only when the key or its number changes
-	if (PromptKey == Key && PromptArg == Arg)
+	// ... or when the language was switched in the menu while the line was up
+	static FString YardPromptLang;
+	const bool bYardLang = Key && YardPromptLang != LyudText::Language();
+	if (PromptKey == Key && PromptArg == Arg && !bYardLang)
 	{
 		return;
+	}
+	if (bYardLang)
+	{
+		YardPromptLang = LyudText::Language();
 	}
 	PromptKey = Key;
 	PromptArg = Arg;

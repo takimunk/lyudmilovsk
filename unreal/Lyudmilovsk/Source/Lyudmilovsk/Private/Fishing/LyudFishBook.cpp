@@ -448,13 +448,23 @@ void ULyudFishBookScreen::Tick(float DeltaTime)
 	{
 		IconsIn = 1.f;
 		bIconsReady = true;
-		for (int32 C = 0; C < LyudFishing::NumCatchable(); C++)
+		// the paths are written once (and again for another language), not on every second of the wait
+		if (IconPaths.Num() == 0 || IconPathsLanguage != LyudText::Language())
 		{
-			const FString Name = FString(TEXT("T_Icon_")) + LyudFishBook::ItemOfFish(C).ToString();
-			for (const FString& Lang : { LyudText::Language(), FString(TEXT("ru")) })
+			IconPathsLanguage = LyudText::Language();
+			IconPaths.Reset();
+			for (int32 C = 0; C < LyudFishing::NumCatchable(); C++)
 			{
-				bIconsReady &= ULyudPrefetch::Ready(World, FString::Printf(TEXT("/Game/Inventory/Localized/%s/%s.%s"), *Lang, *Name, *Name));
+				const FString Name = FString(TEXT("T_Icon_")) + LyudFishBook::ItemOfFish(C).ToString();
+				for (const FString& Lang : { IconPathsLanguage, FString(TEXT("ru")) })
+				{
+					IconPaths.Add(FString::Printf(TEXT("/Game/Inventory/Localized/%s/%s.%s"), *Lang, *Name, *Name));
+				}
 			}
+		}
+		for (const FString& IconPath : IconPaths)
+		{
+			bIconsReady = ULyudPrefetch::Ready(World, IconPath) && bIconsReady;
 		}
 	}
 	const bool bN = PC->WasInputKeyJustPressed(EKeys::N);
@@ -463,7 +473,7 @@ void ULyudFishBookScreen::Tick(float DeltaTime)
 	{
 		const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(World);
 		const bool bOther = (Menu && Menu->IsOpen()) || (GameScreen && GameScreen->IsOpen());
-		if (OpenedFrame != GFrameCounter && (bN || PC->WasInputKeyJustPressed(EKeys::Escape) || bOther || !IsOwned(World)))
+		if (OpenedFrame != GFrameCounter && (bN || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab) || bOther || !IsOwned(World)))
 		{
 			Close();
 		}
