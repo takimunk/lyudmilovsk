@@ -2179,6 +2179,8 @@ void ULyudSpaceflightSubsystem::FImpl::TickSky(ULyudSpaceflightSubsystem& O, flo
 	const bool bSunMoved = !PlanetSun.Equals(LastPlanetSun, 2.0e-4);
 	const float Gain = 2.2f * SkyDim;
 	const float Haze = FMath::Lerp(0.3f, 1.f, ScSmoothStep(2.f, 30.f, float(St.RangeKm)));
+	// the gain last sent is kept, not last frame's: a slow fade of a few thousandths a frame was otherwise never sent at all
+	const bool bGainMoved = !FMath::IsNearlyEqual(Gain, LastGain, 0.005f);
 	if (O.PlanetMID)
 	{
 		if (bSunMoved)
@@ -2190,7 +2192,7 @@ void ULyudSpaceflightSubsystem::FImpl::TickSky(ULyudSpaceflightSubsystem& O, flo
 			O.PlanetMID->SetVectorParameterValue(TEXT("SunLight"), SunLight);
 			O.PlanetMID->SetScalarParameterValue(TEXT("CloudShift"), float(FMath::Fmod(St.T * 2.0e-5, 1.0)));
 		}
-		if (!FMath::IsNearlyEqual(Gain, LastGain, 0.005f))
+		if (bGainMoved)
 		{
 			O.PlanetMID->SetScalarParameterValue(TEXT("Gain"), Gain);
 		}
@@ -2222,7 +2224,7 @@ void ULyudSpaceflightSubsystem::FImpl::TickSky(ULyudSpaceflightSubsystem& O, flo
 		{
 			O.AirMID->SetVectorParameterValue(TEXT("SunLight"), SunLight);
 		}
-		if (!FMath::IsNearlyEqual(Gain, LastGain, 0.005f))
+		if (bGainMoved)
 		{
 			O.AirMID->SetScalarParameterValue(TEXT("Gain"), Gain);
 		}
@@ -2231,7 +2233,10 @@ void ULyudSpaceflightSubsystem::FImpl::TickSky(ULyudSpaceflightSubsystem& O, flo
 	{
 		LastPlanetSun = PlanetSun;
 	}
-	LastGain = Gain;
+	if (bGainMoved)
+	{
+		LastGain = Gain;
+	}
 
 	// Europa astern, once the real ice has been left
 	const bool bEuropa = bSiteHiddenByFlight && St.EuropaVisible > 0.01;
