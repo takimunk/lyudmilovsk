@@ -155,6 +155,17 @@ weights before importing.
   them onto the generated body, `LIFE_OWNER=<Name> LIFE_GLB=Saved/LifeAnims/own_<id>.glb import_life_anims.py`.
 - Check without the engine: `retarget_clips.py --preview` renders each clip on the target body
   (`Saved/LifeAnims/frames`).
+- **Audit** (2026-12-11): `Blender -b -P blender/humans/audit_clips.py -- --glb Saved/LifeAnims/life_anims.glb --tag now`
+  measures every clip (foot slide, belt speed against the game's 93/260 cm/s, floor penetration/float, loop seams,
+  angular pops, forearms/hands inside the torso/head/thighs, hyperextended knees/elbows, flat/crumpled/backward fingers,
+  stance, shrug, drift) into `Saved/LifeAnims/audit/audit_<tag>.md|json`, with contact sheets of the failing clips
+  (`audit_sheets.py` joins them) and hand close-ups (`audit_hands.py`).
+- **Hands, feet, loops** (clips.json): the donors' fingers don't carry over (UAL's idles clench crumpled fists through
+  the rig's curled rest fingers, the old Eat/Read bend them backward), so `hands` [left, right] gives each hand a shape
+  for the whole clip (`HAND_SHAPES`: relax, book, pinch for the spoon, phone, grip). `arms_out` swings the hanging
+  arms off the thighs; `floor` puts each foot's lowest point on the floor by leg IK (a knee shortened by IK bends
+  forward only); `loop_blend` eases a loop's end onto its start; a `calm` clip is stretched over the loop, not wrapped.
+  BodyGestures' `CloseFingers` adds its grip on top of these relaxed hands.
 
 ## Face
 
