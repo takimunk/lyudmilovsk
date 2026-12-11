@@ -264,16 +264,27 @@ void AHeroCharacter::OnMove(const FInputActionValue& Value)
 {
 	// as the template, but along the look (the body turns on its own)
 	const FVector2D V = Value.Get<FVector2D>();
+	// a page is up or something else holds the walk (the controller ignores the move input, but this action still fires):
+	// the keys pressed there are the page's (A / D turn the diary's leaves, W / S pick a row in a shop), not the bars and
+	// pedals of the bicycle under him nor a climb up the rungs. The walk and the strokes below are held by the controller.
+	const APlayerController* HeldPC = Cast<APlayerController>(GetController());
+	const bool bMoveHeld = HeldPC && HeldPC->IsMoveInputIgnored();
 	if (UHeroBikeComponent* Bike = FindBike(); Bike && Bike->IsOnBike())
 	{
 		// pedals, brakes and bars
-		Bike->SetMoveInput(V);
+		if (!bMoveHeld)
+		{
+			Bike->SetMoveInput(V);
+		}
 		return;
 	}
 	if (ULyudLadderClimber* Climber = FindComponentByClass<ULyudLadderClimber>(); Climber && Climber->IsPlayerClimbing())
 	{
 		// W and S climb
-		Climber->SetClimbInput(V.Y);
+		if (!bMoveHeld)
+		{
+			Climber->SetClimbInput(V.Y);
+		}
 		return;
 	}
 	if (IsSeated() && SeatMove)
@@ -284,8 +295,7 @@ void AHeroCharacter::OnMove(const FInputActionValue& Value)
 	if (IsSeated())
 	{
 		// a step gets you up (not a key typed into a screen, nor while a reach holds the hero still)
-		const APlayerController* PC = Cast<APlayerController>(GetController());
-		if (V.Size() > 0.5f && !(PC && PC->IsMoveInputIgnored()))
+		if (V.Size() > 0.5f && !bMoveHeld)
 		{
 			StandUp();
 		}
