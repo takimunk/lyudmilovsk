@@ -184,12 +184,19 @@ def build():
                                                           ("days", list(DUTY_DAYS))]))
         out[TA.FOLK] = TA.dump(folk)
         text = open(TA.ACTIVITIES, encoding="utf-8").read()
-        lines = [l for l in text.split("\n") if '"id": "book_club"' not in l]
-        end = max(i for i, l in enumerate(lines) if l.strip() == "]")
-        last = max(i for i in range(end) if lines[i].strip())
-        if not lines[last].rstrip().endswith(","):
-            lines[last] = lines[last].rstrip() + ","
-        lines[last + 1:end] = ["    " + ACT_ROW]
+        lines = text.split("\n")
+        rows = [i for i, l in enumerate(lines) if '"id": "book_club"' in l]
+        if len(rows) == 1:
+            # the row stays where it is, like the place and the duties above (rows added after it by the later add-ons
+            # must not send it to the end on a rerun), with the comma its place needs
+            lines[rows[0]] = "    " + ACT_ROW + ("," if lines[rows[0]].rstrip().endswith(",") else "")
+        else:
+            lines = [l for l in lines if '"id": "book_club"' not in l]
+            end = max(i for i, l in enumerate(lines) if l.strip() == "]")
+            last = max(i for i in range(end) if lines[i].strip())
+            if not lines[last].rstrip().endswith(","):
+                lines[last] = lines[last].rstrip() + ","
+            lines[last + 1:end] = ["    " + ACT_ROW]
         out[TA.ACTIVITIES] = "\n".join(lines)
         json.loads(out[TA.ACTIVITIES])
 

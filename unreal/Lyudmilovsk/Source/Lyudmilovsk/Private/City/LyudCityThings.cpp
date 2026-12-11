@@ -273,6 +273,12 @@ namespace LyudCityThingsImpl
 	}
 
 	/** Another screen came up over ours (the game screen, a shop): our own hold of the screen (SyncScreenHold) is not one. */
+	/** Esc or Tab: the keys that leave a page, a show, a game or a chooser (the diary's Tab does not open over them). */
+	bool LeavePressed(const APlayerController* PC)
+	{
+		return PC && (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab));
+	}
+
 	bool OtherScreenUp(const UObject* WorldContext)
 	{
 		const ULyudInventoryUI* UI = ULyudInventoryUI::Get(WorldContext);
@@ -314,6 +320,8 @@ void ULyudCityThings::OnWorldBeginPlay(UWorld& InWorld)
 
 void ULyudCityThings::Deinitialize()
 {
+	GamePaidAct = -1;     // no refund on the way out (a load may already have set the money)
+	GamePaid = 0;
 	EndGame(false);
 	if (GamePanel.IsValid() && bGamePanelAdded)
 	{
@@ -516,6 +524,12 @@ void ULyudCityThings::StartOver()
 
 void ULyudCityThings::OnGameSaving_Implementation()
 {
+	// the save keeps the money as spent and the use as counted, but a load brings back neither the bed's hour chooser nor
+	// a game nobody has played yet: what the load must give back goes into the save with them
+	SavedSleepPaid = SleepHour >= 0 && !bSleeping ? FMath::Max(SleepPaid, 0) : 0;
+	SavedSleepPaidAct = SavedSleepPaid > 0 ? SleepPaidAct : -1;
+	SavedGamePaid = Playing.IsValid() && Playing->Def >= 0 && Playing->BeatSerial == 0 && !Playing->bOver ? FMath::Max(GamePaid, 0) : 0;
+	SavedGamePaidAct = SavedGamePaid > 0 ? GamePaidAct : -1;
 	if (Loading.IsValid() || !Model)
 	{
 		// still parsing: what was restored (or nothing) is what there is
@@ -538,6 +552,15 @@ void ULyudCityThings::OnGameLoaded_Implementation()
 {
 	// the pawn is where the save had him by now: whatever he was in the middle of here is let go (never stuck on a seat)
 	ResetHeroState();
+	// (the live object keeps the Saved fields after a save: only a load's are paid back, in Tick)
+	LoadedSleepPaid = SavedSleepPaid;
+	LoadedSleepPaidAct = SavedSleepPaidAct;
+	LoadedGamePaid = SavedGamePaid;
+	LoadedGamePaidAct = SavedGamePaidAct;
+	SavedSleepPaid = 0;
+	SavedSleepPaidAct = -1;
+	SavedGamePaid = 0;
+	SavedGamePaidAct = -1;
 	// while the file is still being parsed, Saved waits for AdoptLoaded
 	if (!Loading.IsValid())
 	{
@@ -1195,7 +1218,7 @@ void ULyudCityThings::TickShow(AHeroCharacter* Hero, APlayerController* PC, bool
 		EndShow();
 		return;
 	}
-	if (GFrameCounter != PageFrame && ((!bTalk && PC->WasInputKeyJustPressed(EKeys::E)) || PC->WasInputKeyJustPressed(EKeys::Escape)))
+	if (GFrameCounter != PageFrame && ((!bTalk && PC->WasInputKeyJustPressed(EKeys::E)) || LyudCityThingsImpl::LeavePressed(PC)))
 	{
 		EndShow();
 		return;
@@ -1462,6 +1485,15 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 			}
 		}
 		BeginGame(Thing, O.Minutes, Hero && Hero->IsSeated() && SeatedOn >= 0 && (SeatedOn == Thing || SeatedOn == GameSeat));
+		if (IsPlayingGame())
+		{
+			GamePaid = O.Price;
+			GamePaidAct = O.Act;
+		}
+		else if (O.Price > 0 && Inv)
+		{
+			Inv->Earn(O.Price);     // no game came up: nothing was sold
+		}
 		return;
 	}
 	if (!O.Shop.empty())
@@ -1753,6 +1785,29 @@ void ULyudCityThings::Tick(float DeltaTime)
 		bPayCollections = false;
 		PayCollections();
 	}
+	// saved with a paid bed's chooser up or a paid game not begun: the load has no chooser and no game, the money and the
+	// day's use come back (as EndLie and EndGame give them back when he leaves)
+	if (LoadedSleepPaid > 0 || LoadedGamePaid > 0)
+	{
+		if (ULyudInventory* LoadedInv = ULyudInventory::Get(this); LoadedInv && UGameplayStatics::GetPlayerPawn(World, 0))
+		{
+			if (LoadedSleepPaid > 0)
+			{
+				LoadedInv->Earn(LoadedSleepPaid);
+				Model->Uncount(LoadedSleepPaidAct, LyudCityThingsImpl::When(World).Day);
+			}
+			if (LoadedGamePaid > 0)
+			{
+				LoadedInv->Earn(LoadedGamePaid);
+				Model->UncountGame(LoadedGamePaidAct, LyudCityThingsImpl::When(World, false).Day);
+			}
+			UE_LOG(LogLyudCity, Display, TEXT("CityThings: loaded mid-choice: %d for the bed, %d for the game back"), LoadedSleepPaid, LoadedGamePaid);
+			LoadedSleepPaid = 0;
+			LoadedSleepPaidAct = -1;
+			LoadedGamePaid = 0;
+			LoadedGamePaidAct = -1;
+		}
+	}
 	const double Now = World->GetTimeSeconds();
 	// a fade round a jump of the clock: black, (the pillow's view), the jump, hold a moment, back
 	if (FadeMinutes > 0 && Now >= FadeAt)
@@ -1947,7 +2002,7 @@ void ULyudCityThings::Tick(float DeltaTime)
 	if (Page)
 	{
 		SetPrompted(-1);
-		if (PC && FadeMinutes == 0 && !bFadingIn && GFrameCounter != PageFrame && PC->WasInputKeyJustPressed(EKeys::Escape))
+		if (PC && FadeMinutes == 0 && !bFadingIn && GFrameCounter != PageFrame && LyudCityThingsImpl::LeavePressed(PC))
 		{
 			ClosePage();     // Esc reaches the game only where the F10 menu lets it (docs "Modes and exits")
 		}
@@ -2651,7 +2706,7 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 		EndGame(false);
 		return;
 	}
-	if (GFrameCounter != GameFrame && PC->WasInputKeyJustPressed(EKeys::Escape))
+	if (GFrameCounter != GameFrame && LyudCityThingsImpl::LeavePressed(PC))
 	{
 		if (G.bOver)
 		{
@@ -2922,6 +2977,19 @@ void ULyudCityThings::EndGame(bool bFinished)
 		if (!bFinished && Playing->Def >= 0)
 		{
 			UE_LOG(LogLyudCity, Display, TEXT("CityThings: game left unfinished"));
+			// left before a single throw, point or turn (Esc at once, a screen came up over it): the coin and today's try back
+			if (GamePaid > 0 && Playing->BeatSerial == 0 && !Playing->bOver)
+			{
+				if (ULyudInventory* Inv = ULyudInventory::Get(this))
+				{
+					Inv->Earn(GamePaid);
+				}
+				if (Model && GetWorld())
+				{
+					Model->UncountGame(GamePaidAct, LyudCityThingsImpl::When(GetWorld(), false).Day);
+				}
+				UE_LOG(LogLyudCity, Display, TEXT("CityThings: nothing played: %d back"), GamePaid);
+			}
 		}
 		*Playing = LyudCity::FGameState();
 	}
@@ -2930,6 +2998,8 @@ void ULyudCityThings::EndGame(bool bFinished)
 		GamePanel->SetVisibility(EVisibility::Collapsed);
 	}
 	GameBeatShown = -1;
+	GamePaid = 0;
+	GamePaidAct = -1;
 }
 
 bool ULyudCityThings::StartGameAt(const FString& ThingId)
@@ -3739,6 +3809,8 @@ void ULyudCityThings::ResetHeroState()
 	bSleeping = false;
 	SleepPaidAct = -1;     // the load brought back its own money and counts
 	SleepPaid = 0;
+	GamePaidAct = -1;
+	GamePaid = 0;
 	EndGame(false);
 	// a procedure's bed is let go below with the other seats (EndLie(false), then up where the save had him): EndProcedure's
 	// own EndLie(true) would stand him up beside the sanatorium's bed after a load elsewhere
@@ -3843,7 +3915,7 @@ void ULyudCityThings::TickSleepChoice(AHeroCharacter* Hero, APlayerController* P
 		EndSleepChoice(true);
 		return;
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S) || PC->WasInputKeyJustPressed(EKeys::Escape)
+	if (PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S) || LyudCityThingsImpl::LeavePressed(PC)
 		|| PC->WasInputKeyJustPressed(EKeys::Up) || PC->WasInputKeyJustPressed(EKeys::Down))
 	{
 		EndSleepChoice(false);
@@ -4174,7 +4246,7 @@ void ULyudCityThings::TickBook(AHeroCharacter* Hero, APlayerController* PC, bool
 	{
 		return;
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S)
+	if (LyudCityThingsImpl::LeavePressed(PC) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S)
 		|| PC->WasInputKeyJustPressed(EKeys::Up) || PC->WasInputKeyJustPressed(EKeys::Down) || PC->WasInputKeyJustPressed(EKeys::SpaceBar))
 	{
 		CloseBook();
@@ -4599,7 +4671,7 @@ void ULyudCityThings::TickLiftChoice(AHeroCharacter* Hero, APlayerController* PC
 	{
 		return;
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S)
+	if (LyudCityThingsImpl::LeavePressed(PC) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S)
 		|| PC->WasInputKeyJustPressed(EKeys::SpaceBar))
 	{
 		EndLiftChoice();
@@ -4942,7 +5014,7 @@ void ULyudCityThings::TickTalk(AHeroCharacter* Hero, APlayerController* PC, bool
 	{
 		return;     // the keys are another screen's now; the talk waits
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S)
+	if (LyudCityThingsImpl::LeavePressed(PC) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::S)
 		|| PC->WasInputKeyJustPressed(EKeys::SpaceBar))
 	{
 		EndTalk();

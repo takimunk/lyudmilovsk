@@ -104,8 +104,9 @@ public:
 	 * offers `stand` itself), buckle, sw_power, sw_air, sw_gyro, sw_seal, sw_arm, cover, launch, sw_light, sw_crt,
 	 * sw_radio, port_big, port_left, port_right, player, needle, thermos, book, nap (the couch's headrest/blanket),
 	 * chute_cover, chute_handle. OutWhere (optional): the point's world location (sounds are played there).
+	 * The id is the point's own string (asked every frame aboard: no copy); it lives as long as the cabin's data.
 	 */
-	FString ActionAt(const FVector& Eye, const FVector& LookDir, FVector* OutWhere = nullptr) const;
+	const FString& ActionAt(const FVector& Eye, const FVector& LookDir, FVector* OutWhere = nullptr) const;
 
 	/** The world location of an action's point (same ids as ActionAt, plus: speaker, panel, couch, fan_0, fan_1,
 	 *  hull_0..hull_3 (random hull points for creaks), jets). Unknown id: the cabin's middle. */

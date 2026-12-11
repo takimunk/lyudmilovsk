@@ -303,7 +303,8 @@ bool ULyudInstruments::Open(bool bGuitar)
 	if (Voice)
 	{
 		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-		Voice->SetVolumeMultiplier(Scape ? FMath::Clamp(Scape->MasterVolume, 0.f, 1.f) : 1.f);
+		VoiceLevel = Scape ? FMath::Clamp(Scape->MasterVolume, 0.f, 1.f) : 1.f;
+		Voice->SetVolumeMultiplier(VoiceLevel);
 		if (!Voice->IsPlaying())
 		{
 			Wave->ResetAudio();
@@ -485,6 +486,14 @@ void ULyudInstruments::Pump(float DeltaTime)
 		Voice->Stop();
 		return;
 	}
+	// the menu's volume slider can be moved over an open instrument: the voice follows it, not only the level it was opened at
+	const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+	const float Level = Scape ? FMath::Clamp(Scape->MasterVolume, 0.f, 1.f) : 1.f;
+	if (Level != VoiceLevel)
+	{
+		VoiceLevel = Level;
+		Voice->SetVolumeMultiplier(Level);
+	}
 	const int32 Have = Wave->GetAvailableAudioByteCount() / (int32)sizeof(int16);
 	const int32 Want = (int32)(LyudInstrImpl::Rate * LyudInstrImpl::AheadSeconds) - Have;
 	if (Want <= 0)
@@ -594,6 +603,7 @@ void ULyudInstruments::Keys()
 	}
 
 	// free play
+	const int32 WasBase = Base;
 	if (Pressed(EKeys::Z))
 	{
 		Base = FMath::Max(36, Base - 12);
@@ -601,6 +611,16 @@ void ULyudInstruments::Keys()
 	else if (Pressed(EKeys::X))
 	{
 		Base = FMath::Min(72, Base + 12);
+	}
+	if (Base != WasBase)
+	{
+		// the keys held in the old octave are let go: below they are looked for in the new one only, and would ring
+		// (and stay pressed on the keyboard) until he came back to that octave
+		for (const int32 M : Down)
+		{
+			Synth->NoteOff(M);
+		}
+		Down.Reset();
 	}
 	for (const LyudInstrImpl::FKeyNote& K : LyudInstrImpl::KeyNotes())
 	{
