@@ -98,7 +98,7 @@ namespace CityKit
 	void BuildWheelRotor(FMesh& M, float R, int32 Gondolas);
 	void BuildGondola(FMesh& M, int32 Variant);
 	/** The weekend fair's things (CityKitFair.cpp, docs/weekend_fair.md): tent (Variant 0..4: the trade), cash_booth, poster,
-	 *  cans_booth, luck_booth, organ, ride_hut, pole, arch. False for another kind. A string's bulb (Variant: its colour). */
+	 *  cans_booth, luck_booth, rings_booth, bench_table, organ, ride_hut, pole, arch. False for another kind. A string's bulb (Variant: its colour). */
 	bool BuildFairProp(FMesh& M, const FString& Kind, int32 Variant);
 	void BuildFairBulb(FMesh& M, int32 Variant);
 	/** The chain swing (ALyudFunfair moves the crown and the chairs): the deck, mast and fence with its gate toward +X; the

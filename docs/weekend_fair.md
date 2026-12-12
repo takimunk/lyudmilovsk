@@ -1,8 +1,8 @@
 # The weekend fair on the promenade
 
 A small travelling fair stands on the promenade's middle lane from Friday evening to Sunday night: five tents, a ticket
-booth, a chain swing, swing boats, tin can alley, a wheel of luck, a barrel organ, and strings of coloured bulbs between
-poles and two arches. Residents put it up, work in it and come to it; the hero buys, plays and rides. On weekdays there is
+booth, a chain swing, swing boats, tin can alley, a wheel of luck, a hoopla, a barrel organ, a long table by the tea tent,
+and strings of coloured bulbs between poles and two arches. Residents put it up, work in it and come to it; the hero buys, plays and rides. On weekdays there is
 nothing there.
 
 Everything is generated: `python3 tools/town/weekend_fair.py` (idempotent, `--check`; `tools/town/town_life.py` calls it
@@ -11,10 +11,10 @@ with the other add-ons) writes
 | File | What |
 |---|---|
 | `Content/City/funfair.json` | the game's file: props, rides, garlands, lights, music |
-| `Content/PeopleData/town_places.json` | 14 places `P-WFAIR*`, `P-RIDE-CAROUSEL`, `P-RIDE-WHEEL` |
+| `Content/PeopleData/town_places.json` | 15 places `P-WFAIR*`, `P-RIDE-CAROUSEL`, `P-RIDE-WHEEL` |
 | `Content/PeopleData/activities.json` | 14 rows `wfair_*`, `fair_ride_*` |
-| `Content/PeopleData/townsfolk.json` | 11 residents get a weekend job at the fair (duties Fri 17-20, Sat, Sun) |
-| `Content/City/extra_places.json` | the plots of the city things (tents, gates, the poster, the look-out) |
+| `Content/PeopleData/townsfolk.json` | 12 residents get a weekend job at the fair (duties Fri 17-20, Sat, Sun) |
+| `tools/city/extra_places.json` | the plots of the city things (tents, games, the table, gates, the poster, the look-out) |
 | `Content/Dev/teleports/wfair.json` | developer mode's points |
 
 The things, shops, quest and words are `tools/city/content/x_wfair.json` and `tools/city/content/strings/x_wfair.json`
@@ -40,11 +40,23 @@ before the level opens leaves the fair out.
 ## The lane
 
 Frame: `K0 = (170.46, 1217.9)`, a metres north along the kerb, i metres inland. Tents at i 9.6 facing inland (a -40 toffee
-apples, -20 candy floss, 0 tea and bagels, 20 sweets, 40 balloons and toys); across the lane the cash booth with the poster,
-tin can alley, the organ, the wheel of luck; behind them the chain swing and the boats. Poles every 20 m on both sides carry
+apples, -20 candy floss, 0 tea and bagels, 20 sweets, 40 balloons and toys), the hoopla at a -57 on the same side, a long
+table with two benches at a 5 beside the tea tent; across the lane the cash booth with the poster, tin can alley, the organ,
+the wheel of luck; behind them the chain swing and the boats. Poles every 20 m on both sides carry
 27 strings (about 780 bulbs).
 
 Each tent has a seller (a resident with a weekend job), a counter with a queue of three (docs/counters.md) and a shop.
+
+| Thing | Act | What |
+|---|---|---|
+| `P-WFAIR-<tent>/<tent>_counter` | `buy_wfair_*` | the tent's shop while its seller is there |
+| `P-WFAIR-APPLE/apple_watch`, `P-WFAIR-COTTON/cotton_watch` | `wf_apple_watch`, `wf_cotton_watch` | free, 3 min, the seller on shift: apples dipped in the caramel pan, floss spun on the drum; lines by day, under the bulbs, in the rain, on wet ground; stamps `wfair/caramel`, `wfair/floss` |
+| `P-WFAIR-CANS/cans_shelf` | `wf_cans` | 3 ₽, aim: 3 balls, 4 points, a rooster lollipop, 4 a day |
+| `P-WFAIR-LUCK/luck_wheel` | `wf_luck` | 2 ₽, aim: one spin, two sweets, 3 a day |
+| `P-WFAIR-RINGS/rings_counter` | `wf_rings` | 3 ₽, aim: 5 rings, 6 points (faster, narrower than the cans), a pinwheel, 3 a day; its own barker |
+| `P-WFAIR-TABLE/table_town`, `table_sea` | `wf_table` | sit 10 min at the long table (eat what you bought from the pocket); lines by day, evening, Sunday's last evening, wet benches. Residents do not use it |
+| `P-WFAIR-ORGAN/organ_box` | `wf_organ` | 1 ₽ in the hat, 4 min |
+| `P-WFAIR-LOOK/wfair_view` | `wf_view` | the lights from the kerb (any hour) |
 The goods are items with icons: `candy_apple`, `candy_apple_nut`, `lollipop_rooster`, `sugar_nuts`, `fair_pryanik`,
 `balloon`, `toy_pinwheel`, `paper_lantern`, `fair_ticket` (icon sheet `design/icons_wfair/sheet_1.json`, cut on the Mac
 by `tools/icons_from_sheets.py`).
@@ -82,7 +94,7 @@ The hero boards with E at a gate while the ride stands (otherwise a toast says h
 (Space lets him off only while it stands; off before the start gives the fare back; a game saved aboard loads with him
 ashore by the gate and, when his go had not begun yet, the fare given back: the save's record `Funfair`, read after the
 pocket is restored, while the running game is left as it was) and gets the stamp
-`wfair_rides/<ride>` for a whole go. Collections `wfair` (the tents and games) and `wfair_rides`; quest `wfair_weekend`.
+`wfair_rides/<ride>` for a whole go. Collections `wfair` (the tents, the games, the caramel and the floss watched, the lights: 12 pieces) and `wfair_rides`; quest `wfair_weekend`.
 
 Engine: `ALyudFunfair` (the lane's actor: props as static instances, bulbs as instances in two materials, moving parts out
 of Lumen and shadowless, a frame-rate tick only while a ride turns within 350 m or the hero is aboard),
@@ -120,3 +132,5 @@ Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (th
 - Residents waiting for a ride all stand on the gate's one spot, and step from the gate straight onto their seats.
 - The crew's duty runs by the clock, not by `wfair_open`: in a shower they stay at closed tents.
 - The organ grinder's act plays no tune of its own (the loop is the music).
+- Nobody of the town sits at the long table; the watch acts have no resident counterpart (their snack spots and queues are as before).
+- The hoopla's barker stands at the booth's open front corner like the cans' (no animation of throwing rings for residents playing).

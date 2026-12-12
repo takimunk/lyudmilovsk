@@ -1,5 +1,5 @@
 // The weekend fair's kit (docs/weekend_fair.md): striped tents with their goods, the ticket booth, tin can alley, the wheel
-// of luck, the barrel organ, the garland poles and arches, and the two rides' parts (the chain swing's foot, crown and seat,
+// of luck, the hoopla, the long table, the barrel organ, the garland poles and arches, and the two rides' parts (the chain swing's foot, crown and seat,
 // the swing boats' frame and boat). Built in code like the rest of the kit (CityKit.h): metres, front +X, origin on the ground,
 // colours in the vertex colour, glowing glass in UV2.x.
 #include "CityKit.h"
@@ -336,6 +336,94 @@ namespace LyudFairKit
 		M.Collide(FVector(0.8f, 0, 0.4f), FVector(0.3f, 0.5f, 0.4f));
 	}
 
+	/** The hoopla: a striped booth open at the front, a counter with a peg of wooden rings, behind it three steps of bottles
+	 *  (rings already on a few necks) and pinwheels on nails for prizes (the thing rings_counter at 0.98 m). Faces +X. */
+	void RingsBooth(FMesh& M)
+	{
+		const FSkin A = Paint(52, 128, 84, 0.85f), B = Cream(), Post = DarkWood();
+		const float Hx = 1.1f, Hy = 1.5f;
+		for (float X : { -Hx, Hx }) for (float Y : { -Hy, Hy }) M.Bar(FVector(X, Y, 0), FVector(X, Y, 2.35f), 0.07f, 0.07f, Post);
+		StripedRoof(M, Hx + 0.2f, Hy + 0.12f, 2.3f, 2.9f, A, B, 10);
+		M.Box(FVector(-Hx, 0, 1.15f), FVector(0.012f, Hy, 1.15f), Paint(36, 80, 56, 0.9f), FRotator::ZeroRotator, true);
+		// the sides only behind the keeper's corner (+Y at the front stays open: tools/town/weekend_fair.py puts the barker there)
+		for (float Y : { -Hy, Hy }) M.Box(FVector(-0.5f, Y, 1.15f), FVector(0.6f, 0.012f, 1.15f), A, FRotator::ZeroRotator, true);
+		// the counter, a peg with a stack of rings on it
+		M.Box(FVector(0.95f, 0, 0.47f), FVector(0.16f, Hy - 0.05f, 0.47f), Wood());
+		M.Box(FVector(0.95f, 0, 0.96f), FVector(0.22f, Hy, 0.02f), Post);
+		M.Box(FVector(1.12f, 0, 0.5f), FVector(0.012f, Hy - 0.05f, 0.4f), A, FRotator::ZeroRotator, true);
+		static const uint8 RC[4][3] = { { 196, 44, 40 }, { 240, 196, 40 }, { 52, 96, 140 }, { 236, 228, 208 } };
+		M.Tube(FVector(0.95f, -0.9f, 0.98f), FVector(0.95f, -0.9f, 1.2f), 0.012f, 0.012f, 4, Post, false, true);
+		for (int32 I = 0; I < 6; I++)
+		{
+			M.Disc(FVector(0.95f, -0.9f, 0.99f + I * 0.018f), 0.03f, 0.075f, 10, Paint(RC[I % 4][0], RC[I % 4][1], RC[I % 4][2], 0.6f));
+		}
+		// the steps and the bottles: five, five and four, the far rows higher
+		for (int32 Row = 0; Row < 3; Row++)
+		{
+			const float X = -0.15f - Row * 0.3f, Top = 0.55f + Row * 0.25f;
+			M.Box(FVector(X, 0, Top - 0.02f), FVector(0.14f, Hy - 0.2f, 0.02f), Wood());
+			M.Box(FVector(X + 0.135f, 0, Top * 0.5f), FVector(0.005f, Hy - 0.2f, Top * 0.5f - 0.02f), Paint(36, 80, 56, 0.9f));
+			const int32 N = Row == 2 ? 4 : 5;
+			for (int32 I = 0; I < N; I++)
+			{
+				const float Y = (I - (N - 1) * 0.5f) * 0.42f;
+				const FSkin Glass = (I + Row) % 3 == 0 ? Paint(60, 120, 70, 0.15f) : ((I + Row) % 3 == 1 ? Paint(130, 80, 40, 0.15f) : Paint(170, 200, 190, 0.1f));
+				TArray<FVector2D> Bottle = { { 0.045, Top }, { 0.045, Top + 0.17 }, { 0.016, Top + 0.24 }, { 0.016, Top + 0.3 } };
+				M.Lathe(FVector(X, Y, 0), Bottle, 8, [&](int32, int32) { return Glass; });
+				if ((I * 3 + Row) % 4 == 1)
+				{
+					M.Disc(FVector(X, Y, Top + 0.2f), 0.025f, 0.075f, 10, Paint(RC[(I + Row) % 4][0], RC[(I + Row) % 4][1], RC[(I + Row) % 4][2], 0.6f));
+				}
+			}
+		}
+		// the prizes: pinwheels on nails along the back wall, a few rings dropped on the floor
+		for (int32 I = 0; I < 6; I++)
+		{
+			const FVector P(-Hx + 0.03f, -1.15f + I * 0.46f, 1.85f);
+			for (int32 Bl = 0; Bl < 4; Bl++)
+			{
+				M.Box(P + FRotator(0.f, 0.f, 90.f * Bl).RotateVector(FVector(0.012f, 0.045f, 0.045f)), FVector(0.004f, 0.05f, 0.03f),
+					Paint(RC[(I + Bl) % 4][0], RC[(I + Bl) % 4][1], RC[(I + Bl) % 4][2], 0.6f), FRotator(0.f, 0.f, 90.f * Bl + 20.f), true);
+			}
+		}
+		for (int32 I = 0; I < 3; I++) M.Disc(FVector(0.3f - I * 0.2f, -0.6f + I * 0.5f, 0.01f), 0.03f, 0.075f, 10, Paint(RC[I][0], RC[I][1], RC[I][2], 0.7f));
+		BulbRow(M, Hx + 0.22f, Hy + 0.05f, 2.08f, 8, 1);
+		M.Collide(FVector(0.95f, 0, 0.5f), FVector(0.22f, Hy, 0.5f));
+		M.Collide(FVector(-Hx, 0, 1.15f), FVector(0.06f, Hy, 1.15f));
+		for (float Y : { -Hy, Hy }) M.Collide(FVector(-0.5f, Y, 1.15f), FVector(0.6f, 0.06f, 1.15f));
+	}
+
+	/** A long trestle table with a bench on each side (the things table_town and table_sea sit at +-0.62 m, 0.45 m up), a
+	 *  checked oilcloth, two glasses and a paper cone left on it. The table runs along Y; faces +X. */
+	void BenchTable(FMesh& M)
+	{
+		const FSkin Top = Wood(), Leg = DarkWood(), Cloth = Paint(196, 60, 52, 0.8f), Cloth2 = Paint(236, 228, 208, 0.8f);
+		const float Hy = 1.0f;
+		M.Box(FVector(0, 0, 0.74f), FVector(0.4f, Hy, 0.025f), Top);
+		// the oilcloth: a check of two colours
+		for (int32 I = 0; I < 4; I++) for (int32 J = 0; J < 8; J++)
+		{
+			M.Box(FVector(-0.3f + I * 0.2f, -0.875f + J * 0.25f, 0.767f), FVector(0.1f, 0.125f, 0.002f), (I + J) % 2 ? Cloth : Cloth2, FRotator::ZeroRotator, false);
+		}
+		for (float Y : { -Hy + 0.15f, Hy - 0.15f })
+		{
+			M.Bar(FVector(-0.3f, Y, 0), FVector(0.f, Y, 0.72f), 0.05f, 0.05f, Leg);
+			M.Bar(FVector(0.3f, Y, 0), FVector(0.f, Y, 0.72f), 0.05f, 0.05f, Leg);
+		}
+		M.Bar(FVector(0, -Hy + 0.15f, 0.3f), FVector(0, Hy - 0.15f, 0.3f), 0.04f, 0.04f, Leg);
+		// the benches
+		for (float X : { -0.62f, 0.62f })
+		{
+			M.Box(FVector(X, 0, 0.43f), FVector(0.14f, Hy, 0.02f), Top, FRotator::ZeroRotator, true);
+			for (float Y : { -Hy + 0.12f, Hy - 0.12f }) M.Box(FVector(X, Y, 0.205f), FVector(0.1f, 0.03f, 0.205f), Leg);
+		}
+		// a tea glass in its holder, an empty glass, a paper cone of nuts
+		M.Tube(FVector(0.15f, -0.5f, 0.77f), FVector(0.15f, -0.5f, 0.86f), 0.03f, 0.034f, 8, Brass(), false, true);
+		M.Tube(FVector(-0.2f, 0.3f, 0.77f), FVector(-0.2f, 0.3f, 0.86f), 0.03f, 0.034f, 8, Paint(224, 232, 232, 0.1f), false, true);
+		M.Bar(FVector(0.1f, 0.55f, 0.79f), FVector(-0.05f, 0.62f, 0.79f), 0.05f, 0.05f, Paint(150, 118, 84, 0.9f));
+		M.Collide(FVector(0, 0, 0.38f), FVector(0.4f, Hy, 0.38f));
+	}
+
 	/** The barrel organ on its cart: a painted box with a row of pipes, a crank, two spoked wheels, a hat for coins. Faces +X. */
 	void Organ(FMesh& M)
 	{
@@ -480,6 +568,8 @@ namespace CityKit
 		else if (Kind == TEXT("poster")) LyudFairKit::Poster(M);
 		else if (Kind == TEXT("cans_booth")) LyudFairKit::CansBooth(M);
 		else if (Kind == TEXT("luck_booth")) LyudFairKit::LuckBooth(M);
+		else if (Kind == TEXT("rings_booth")) LyudFairKit::RingsBooth(M);
+		else if (Kind == TEXT("bench_table")) LyudFairKit::BenchTable(M);
 		else if (Kind == TEXT("organ")) LyudFairKit::Organ(M);
 		else if (Kind == TEXT("ride_hut")) LyudFairKit::RideHut(M, Variant);
 		else if (Kind == TEXT("pole")) LyudFairKit::Pole(M);
