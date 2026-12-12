@@ -212,6 +212,11 @@ UHeroReachComponent* AHeroCharacter::FindReach() const
 	return FindCachedComponent(this, ReachCache, ReachScanCount);
 }
 
+ULyudLadderClimber* AHeroCharacter::FindClimber() const
+{
+	return FindCachedComponent(this, ClimberCache, ClimberScanCount);
+}
+
 bool AHeroCharacter::IsOnBike() const
 {
 	const UHeroBikeComponent* B = FindBike();
@@ -231,7 +236,7 @@ bool AHeroCharacter::IsHandTaken() const
 	{
 		return true;
 	}
-	const ULyudLadderClimber* Climber = FindCachedComponent(this, ClimberCache, ClimberScanCount);
+	const ULyudLadderClimber* Climber = FindClimber();
 	return Climber && Climber->IsOnLadder();
 }
 
@@ -255,7 +260,7 @@ void AHeroCharacter::OnJumpPressed()
 		return;
 	}
 	// on a ladder Space lets go (ULyudLadderSubsystem); a scripted climb ignores it
-	if (const ULyudLadderClimber* Climber = FindComponentByClass<ULyudLadderClimber>(); Climber && Climber->IsOnLadder())
+	if (const ULyudLadderClimber* Climber = FindClimber(); Climber && Climber->IsOnLadder())
 	{
 		return;
 	}
@@ -280,7 +285,7 @@ void AHeroCharacter::OnMove(const FInputActionValue& Value)
 		}
 		return;
 	}
-	if (ULyudLadderClimber* Climber = FindComponentByClass<ULyudLadderClimber>(); Climber && Climber->IsPlayerClimbing())
+	if (ULyudLadderClimber* Climber = FindClimber(); Climber && Climber->IsPlayerClimbing())
 	{
 		// W and S climb
 		if (!bMoveHeld)
@@ -414,7 +419,7 @@ void AHeroCharacter::ReadInput(float DeltaSeconds)
 	}
 	// on a ladder the rungs hold the body: taken crouched (the movement is off there, so the crouch could not end) he climbed
 	// folded on his haunches, the trunk tipped into the rungs
-	if (const ULyudLadderClimber* OnLadder = FindComponentByClass<ULyudLadderClimber>(); OnLadder && OnLadder->IsOnLadder())
+	if (const ULyudLadderClimber* OnLadder = FindClimber(); OnLadder && OnLadder->IsOnLadder())
 	{
 		bCrouchToggled = false;
 		CrouchAlpha = FMath::FInterpConstantTo(CrouchAlpha, 0.f, DeltaSeconds, 2.2f);
@@ -523,7 +528,7 @@ void AHeroCharacter::SitOn(USceneComponent* Base, const FTransform& InSeatLocal,
 	// a ladder lets go of him first (a seat taken from the rungs: the climb went on placing the body, and its end dropped him
 	// through the seat with the movement handed back)
 	// (LetGo does nothing unless the climb is his own; the step over the top is still the climb's)
-	if (ULyudLadderClimber* Rungs = FindComponentByClass<ULyudLadderClimber>())
+	if (ULyudLadderClimber* Rungs = FindClimber())
 	{
 		Rungs->LetGo();
 	}

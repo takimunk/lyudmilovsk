@@ -112,6 +112,8 @@ public:
 	/** The bike / reach component if the hero has one (FindComponentByClass, remembered: the hero asks several times a frame). */
 	UHeroBikeComponent* FindBike() const;
 	UHeroReachComponent* FindReach() const;
+	/** The ladder climber if the hero has one (remembered as FindBike: read on every frame of input). */
+	class ULyudLadderClimber* FindClimber() const;
 	/** The way the body faces (a bike turns it). */
 	void SetBodyYaw(float Yaw) { BodyYaw = Yaw; }
 	/** Keep the body at its yaw whatever the look (on a ladder: ULyudLadderClimber). */
