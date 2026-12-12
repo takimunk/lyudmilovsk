@@ -38,8 +38,7 @@ inline void HomeTouchChecks(const std::string& Path)
 	W.Weekday = 2;
 	W.MonthDay = 1015;
 	W.Weather = WeatherClear;
-	for (const char* Home : { "P-T1H2/flat", "P-T4H1/flat", "P-SERPENTINE/bauer", "P-UNITE/tul", "P-SERPENTINE/pem" })
-	for (const char* Home : { "P-T1H2/flat", "P-T4H1/flat", "P-SERPENTINE/bauer", "P-UNITE/tul", "P-T3H2/sol" })
+	for (const char* Home : { "P-T1H2/flat", "P-T4H1/flat", "P-SERPENTINE/bauer", "P-UNITE/tul", "P-SERPENTINE/pem", "P-T3H2/sol" })
 	{
 		const int Photo = M.FindThing(std::string(Home) + "_photo");
 		const int Note = M.FindThing(std::string(Home) + "_note");
@@ -165,10 +164,6 @@ inline void RoomTouchChecks(const std::string& Path)
 // window sells stamps and is shut on Sundays, Priya's desk shows her parcel notice first and her letters after, and the quest's
 // three steps (desk, post window, the red napkin) are each made by a thing of the block.
 inline void UniteChecks(const std::string& Path)
-// The Duboviks' deep cube (P-T2H1, cube_houses DEEP: x_p_t2h1.json): the steep stair in the pillar links the street room
-// and the hatch in the living floor both ways; the kettle gives a tea once a day (its whistle off at night); the note on the
-// worktop changes each day; the photo turns over; the snail and the telescope answer the weather and the hour.
-inline void CubeHomeChecks(const std::string& Path)
 {
 	std::string Text, Error, Ru;
 	if (!ReadFile(Path, Text))
@@ -176,7 +171,6 @@ inline void CubeHomeChecks(const std::string& Path)
 		return;
 	}
 	std::printf("the unite block's laundry, post window, duplex and roof (real data)\n");
-	std::printf("the deep cube house (real data)\n");
 	FModel M;
 	CHECK(M.Load(Text, Error), "it loads (%s)", Error.c_str());
 	ReadFile("unreal/Lyudmilovsk/Content/Localization/city/strings_ru.json", Ru);
@@ -227,6 +221,26 @@ inline void CubeHomeChecks(const std::string& Path)
 	const int Napkin = M.FindThing("P-UNITE/tul_parcel");
 	CHECK(Desk >= 0 && D1 == "city.un.desk.1" && D2 == "city.un.desk.2" && Napkin >= 0 && Has(M.NextLine(Napkin, Day)),
 		"Priya's desk shows the parcel notice first, then her letters (%s, %s); the red napkin has its words", D1.c_str(), D2.c_str());
+}
+
+// The Duboviks' deep cube (P-T2H1, cube_houses DEEP: x_p_t2h1.json): the steep stair in the pillar links the street room
+// and the hatch in the living floor both ways; the kettle gives a tea once a day (its whistle off at night); the note on the
+// worktop changes each day; the photo turns over; the snail and the telescope answer the weather and the hour.
+inline void CubeHomeChecks(const std::string& Path)
+{
+	std::string Text, Error, Ru;
+	if (!ReadFile(Path, Text))
+	{
+		return;
+	}
+	std::printf("the deep cube house (real data)\n");
+	FModel M;
+	CHECK(M.Load(Text, Error), "it loads (%s)", Error.c_str());
+	ReadFile("unreal/Lyudmilovsk/Content/Localization/city/strings_ru.json", Ru);
+	auto Has = [&Ru](const std::string& Key) { return !Key.empty() && Ru.find("\"" + Key + "\"") != std::string::npos; };
+	FWhen W;
+	W.Day = 1000;
+	W.Since = 3;
 	W.Hour = 14.f;
 	W.Weekday = 2;
 	W.MonthDay = 1015;
