@@ -3970,12 +3970,21 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	const UAnimSequence* PoseClip = Pose == EPersonPose::Read ? Clip(PeopleClip::Read) : (Pose == EPersonPose::Eat ? Clip(PeopleClip::Eat) : nullptr);
 	const bool bRealPoseClip = PoseClip && PoseClip->GetFName() == (Pose == EPersonPose::Read ? RealRead : RealEat);
 	PlacePoseProp(Transit != 0 || MannerProp->IsVisible() || !bRealPoseClip ? 0 : (Pose == EPersonPose::Read ? 1 : 2));
+	// the life gives sitting down and getting up SitSeconds, lying down and getting up from a bed 3 s (PeopleSim.cpp): the clip
+	// really played is fitted to that (the shared seat clips are UAL's Sitting_Enter / Exit, not the old 2.4 s ones the
+	// life's time was made for: one longer was cut before its end and sprung into the next clip, one shorter stood frozen)
+	auto FitTo = [this](FName FitName, float FitSeconds)
+	{
+		const UAnimSequence* FitClip = Clip(FitName);
+		const float FitLen = FitClip ? FitClip->GetPlayLength() : 0.f;
+		return FitLen > 0.1f ? FMath::Clamp(FitLen / FitSeconds, 0.75f, 1.6f) : 1.f;
+	};
 	switch (Transit)
 	{
-	case 1: Play(PeopleClip::SitDown, false); return;
-	case 2: Play(PeopleClip::StandUp, false); return;
-	case 3: Play(PeopleClip::LieDown, false); return;
-	case 4: Play(PeopleClip::GetUp, false); return;
+	case 1: Play(PeopleClip::SitDown, false, FitTo(PeopleClip::SitDown, SitSeconds)); return;
+	case 2: Play(PeopleClip::StandUp, false, FitTo(PeopleClip::StandUp, SitSeconds)); return;
+	case 3: Play(PeopleClip::LieDown, false, FitTo(PeopleClip::LieDown, 3.f)); return;
+	case 4: Play(PeopleClip::GetUp, false, FitTo(PeopleClip::GetUp, 3.f)); return;
 	default: break;
 	}
 	ULyudBodyAnimInstance* Legs = bSmooth ? Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()) : nullptr;

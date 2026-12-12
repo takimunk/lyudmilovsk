@@ -535,6 +535,9 @@ public:
 	 *  (cm/s) and the seat's or mattress's height (cm, 0 = the clips' own). Skate: on the ice, gliding at Speed; Walrus:
 	 *  Location is the water's surface, the body stands in it to the shoulders. */
 	void Drive(const FVector& Location, float Yaw, EPersonPose Pose, int32 Transit, float Speed, float SeatHeight, float DeltaTime, bool bSnap);
+	/** How long a sit-down or a stand-up (Transit 1, 2) is given (the life's SitSeconds, PeopleSim.cpp): Drive plays those
+	 *  clips to fit it. Whoever drives a body into a seat by hand keeps Transit 1 that long. */
+	static constexpr float SitSeconds = 2.4f;
 	/** On a bicycle, getting on or off it, or leading it by the bars (ULyudBikeSubsystem::PresentPerson does this instead of
 	 *  Drive while the person has their bike in hand); a null Bike lets go of it. Ground: the feet's point, cm. */
 	void DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVector& Ground, float Yaw, float Speed, float DeltaTime);
