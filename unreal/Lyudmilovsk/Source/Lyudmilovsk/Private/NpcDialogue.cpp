@@ -78,6 +78,10 @@ void UNpcDialogueSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	if (ULyudSaveSubsystem* Saves = Collection.InitializeDependency<ULyudSaveSubsystem>())
 	{
 		Saves->RegisterSaveObject(TEXT("NpcDialogue"), this);
+		// this outlives the level: a new game (and a load, before the save's counts go in) starts with nobody met, not with
+		// the talks of the game left
+		Saves->OnNewGame.AddWeakLambda(this, [this]() { TalkCounts.Reset(); });
+		Saves->OnBeforeLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { TalkCounts.Reset(); });
 	}
 }
 
