@@ -309,13 +309,14 @@ namespace
 		float TurnRate = 0.f;
 		bool bOffer = false;
 		float Wait = 0.f;   // s standing still at To
+		bool bAtBird = false;   // keeps walking at the bird where it is now (it may have wandered off To), up to it
 	};
 
 	/** Moves the player along Walk, steps the world; returns the first time an event happened (or -1) and the distance then. */
 	float Run(FWorld& W, const FWalk& Wk, EEvent Want, float& DistAt, std::map<int, float>* Firsts = nullptr)
 	{
 		const float Dt = 1.f / 60.f;
-		const V3 Dir = (Wk.To - Wk.From).Norm();
+		V3 Dir = (Wk.To - Wk.From).Norm();
 		const float Len = (Wk.To - Wk.From).Len();
 		V3 Feet = Wk.From;
 		float T = 0.f, Walked = 0.f;
@@ -324,7 +325,17 @@ namespace
 		float Found = -1.f;
 		while (T < Total + 2.f)
 		{
-			const bool bMoving = Walked < Len;
+			bool bMoving = Walked < Len;
+			if (Wk.bAtBird)
+			{
+				// a person walking at a bird walks at where it stands, not where it stood when they set off
+				const V3 To = (W.Birds[0].Pos - Feet).Flat();
+				bMoving = To.Len() > 0.5f && !IsAirborne(W.Birds[0].Act);
+				if (bMoving)
+				{
+					Dir = To.Norm();
+				}
+			}
 			W.Player.bPresent = true;
 			W.Player.Feet = Feet;
 			W.Player.Eye = Feet + V3(0.f, 0.f, Wk.bCrouch ? 1.0f : 1.65f);
@@ -1763,7 +1774,7 @@ namespace
 		for (const char* Sp : Species)
 		{
 			Lone(W, Sp, P);
-			Run(W, { P + V3(-60.f, 0.f, 0.f), P, 1.4f, false }, EEvent::Flee, D);
+			Run(W, { P + V3(-60.f, 0.f, 0.f), P, 1.4f, false, 0.f, false, 0.f, true }, EEvent::Flee, D);
 			Walk[Sp] = D;
 			Lone(W, Sp, P);
 			Run(W, { P + V3(-60.f, 0.f, 0.f), P, 5.5f, false }, EEvent::Flee, D);

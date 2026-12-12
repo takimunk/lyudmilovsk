@@ -174,10 +174,12 @@ void UCorvidLifeSubsystem::SyncFeelings(bool bToSave)
 	{
 		return;
 	}
+	const LyudBirds::FWorld* W = Sim();
 	if (bToSave)
 	{
 		SavedBond.Reset();
 		SavedGrudge.Reset();
+		SavedFeelingSpecies.Reset();
 		for (int32 Id = 0; Id < (int32)C->Minds.size(); Id++)
 		{
 			const FCorvid& M = C->Minds[Id];
@@ -189,19 +191,29 @@ void UCorvidLifeSubsystem::SyncFeelings(bool bToSave)
 			{
 				SavedGrudge.Add(Id, M.Grudge);
 			}
+			if (M.Kind >= 0 && (M.Bond > 0.01f || M.Grudge > 0.01f) && W && Id < (int32)W->Birds.size())
+			{
+				SavedFeelingSpecies.Add(Id, W->Birds[Id].Species);
+			}
 		}
 		return;
 	}
+	// loaded in another season the same id may be another bird: a jay's bond never goes onto a crow (as with the trust)
+	auto SameBird = [this, W](int32 Id)
+	{
+		const int32* WasSpecies = SavedFeelingSpecies.Find(Id);
+		return !WasSpecies || !W || Id < 0 || Id >= (int32)W->Birds.size() || *WasSpecies == W->Birds[Id].Species;
+	};
 	for (const TPair<int32, float>& It : SavedBond)
 	{
-		if (FCorvid* M = C->Mind(It.Key); M && FMath::IsFinite(It.Value))
+		if (FCorvid* M = C->Mind(It.Key); M && FMath::IsFinite(It.Value) && SameBird(It.Key))
 		{
 			M->Bond = FMath::Clamp(It.Value, 0.f, 1.f);     // a hand-edited slot stays in range
 		}
 	}
 	for (const TPair<int32, float>& It : SavedGrudge)
 	{
-		if (FCorvid* M = C->Mind(It.Key); M && FMath::IsFinite(It.Value))
+		if (FCorvid* M = C->Mind(It.Key); M && FMath::IsFinite(It.Value) && SameBird(It.Key))
 		{
 			M->Grudge = FMath::Clamp(It.Value, 0.f, 1.f);     // a hand-edited slot stays in range
 		}

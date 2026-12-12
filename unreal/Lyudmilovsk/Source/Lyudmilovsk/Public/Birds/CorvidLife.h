@@ -41,6 +41,8 @@ public:
 	/** Bond (0..1, from food) and grudge (0..1, from harm) toward the player per bird id, kept with the save. */
 	UPROPERTY(SaveGame) TMap<int32, float> SavedBond;
 	UPROPERTY(SaveGame) TMap<int32, float> SavedGrudge;
+	/** The species each saved bond or grudge was felt by: a save loaded when the ids name other birds never puts it onto another species. */
+	UPROPERTY(SaveGame) TMap<int32, int32> SavedFeelingSpecies;
 
 	/** Throws a handful of feed onto the ground in front of the player (G with feed in the hand; tests call it directly). */
 	UFUNCTION(BlueprintCallable, Category = "Birds")

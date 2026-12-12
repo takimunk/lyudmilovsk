@@ -1710,11 +1710,11 @@ namespace LyudBirds
 			SetAct(B, EAct::Preen, 6.f + Rand(B.Rng) * 10.f);     // the bath at the water's edge, then a long preen
 			return;
 		}
-		if (Site.Kind == EHabitat::Sea)
+		if (Site.Kind == EHabitat::Sea && !(G.Plan == 1 && IsAerial(S)))
 		{
 			SetAct(B, EAct::Swim, 3.f + Rand(B.Rng) * 8.f);
 		}
-		else if (G.Plan == 1 && IsAerial(S))
+		else if (G.Plan == 1 && IsAerial(S))      // (over the sea too: swallows and martins feeding there never sit on the water)
 		{
 			SetAct(B, EAct::Hawk, 2.f + Rand(B.Rng) * 3.f);
 			B.Spot = B.Pos + V3(0.f, 0.f, 3.f);
@@ -2069,7 +2069,8 @@ namespace LyudBirds
 		const bool bCanWatch = !IsAirborne(B.Act) && B.Act != EAct::Sleep && B.Act != EAct::Eat;
 		// curious: food held out near it is worth a long look (and a call) even when it is not afraid
 		const bool bCurious = B.bNoticed && Player.bOffer && PalmDist < 16.f && B.Seen > 1.f && Rand(B.Rng) < Dt * (0.3f + S.Curiosity);
-		if (bCanWatch && !B.bWatching && (B.Alert > 0.35f || bCurious))
+		const bool bOutOfTheWay = B.Act == EAct::Forage && Time < B.OutOfTheWayUntil;   // (else it stopped to watch on the next frame and never moved)
+		if (bCanWatch && !B.bWatching && !bOutOfTheWay && (B.Alert > 0.35f || bCurious))
 		{
 			B.bWatching = true;
 			SetAct(B, EAct::Watch, 1.f + Rand(B.Rng) * 2.f);
@@ -2128,6 +2129,7 @@ namespace LyudBirds
 			}
 			SetAct(B, EAct::Forage, 0.f);
 			B.bWatching = false;
+			B.OutOfTheWayUntil = Time + 3.0;
 			B.Alert = 0.85f;
 		}
 		else if (B.Alert >= 1.f && !bOnFoot && B.Delay <= 0.f && B.Act != EAct::Flee)
