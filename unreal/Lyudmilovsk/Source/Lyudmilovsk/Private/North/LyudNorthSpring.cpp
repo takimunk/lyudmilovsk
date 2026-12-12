@@ -280,7 +280,7 @@ float ALyudNorthSpring::HeroEyeAboveWater() const
 bool ALyudNorthSpring::SitHero(int32 Seat, bool bWade)
 {
 	AHeroCharacter* H = Hero();
-	if (!H || H->IsSeated() || H->IsOnBike() || !Carrier)
+	if (!H || H->IsSeated() || H->IsOnBike() || H->IsLeadingBike() || !Carrier)
 	{
 		return false;
 	}
@@ -519,7 +519,7 @@ void ALyudNorthSpring::UpdateHero(float DeltaTime)
 	const float Half = H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	const FVector Feet = H->GetActorLocation() - FVector(0.0, 0.0, Half);
 	const bool bClose = FVector::Dist2D(Feet, Data.Center) < double(RadiusCm + Reach) && FMath::Abs(Feet.Z - WaterZ) < 250.0;
-	bool bCan = bClose && bWaterKnown && !bScreen && !H->IsSeated() && !H->IsOnBike() && FindFreeSeat(Feet) >= 0;
+	bool bCan = bClose && bWaterKnown && !bScreen && !H->IsSeated() && !H->IsOnBike() && !H->IsLeadingBike() && FindFreeSeat(Feet) >= 0;
 	// a door in view takes E: no seat offered then, or one press opens it and sits him in the water
 	if (const ULyudDoorSubsystem* Doors = bCan ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
 	{

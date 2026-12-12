@@ -532,7 +532,7 @@ bool ALyudDinghy::FImpl::MayLeave(ALyudDinghy& D)
 bool ALyudDinghy::Board(AHeroCharacter* InHero, bool bCheckReach)
 {
 	FImpl& I = *Impl;
-	if (!InHero || bHeroAboard || bOnTrolley || !I.Hull || !I.HeroSeat || InHero->IsSeated() || InHero->IsOnBike())
+	if (!InHero || bHeroAboard || bOnTrolley || !I.Hull || !I.HeroSeat || InHero->IsSeated() || InHero->IsOnBike() || InHero->IsLeadingBike())
 	{
 		return false;
 	}

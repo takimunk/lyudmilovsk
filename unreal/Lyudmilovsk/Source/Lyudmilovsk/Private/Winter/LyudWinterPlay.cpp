@@ -1219,7 +1219,7 @@ void ULyudWinterPlay::TickBanya(AHeroCharacter* Hero, float Dt)
 	// he has just come out of, is taken down here when it no longer holds
 	// (a ball being rolled keeps E and the prompt for itself: one press must not both leave the ball and pay at the door; on a
 	// bicycle no seat takes him, so nothing is sold)
-	if (Hero->IsSeated() || Hero->IsOnBike() || Pending != 0 || Rolling >= 0 || (UI && UI->IsOpen()))
+	if (Hero->IsSeated() || Hero->IsOnBike() || Hero->IsLeadingBike() || Pending != 0 || Rolling >= 0 || (UI && UI->IsOpen()))
 	{
 		if (Rolling < 0)
 		{
@@ -2034,10 +2034,10 @@ void ULyudWinterPlay::TickSnowman(AHeroCharacter* Hero, float Dt)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudWinterSubsystem* Winter = ULyudWinterSubsystem::Get(this);
 	const LyudWinterPlay::FParams& P = M->P;
-	if (!PC || !Winter || bInSteam || bOnIce || Pending != 0 || (UI && UI->IsOpen()) || Hero->IsSeated() || Hero->IsOnBike())
+	if (!PC || !Winter || bInSteam || bOnIce || Pending != 0 || (UI && UI->IsOpen()) || Hero->IsSeated() || Hero->IsOnBike() || Hero->IsLeadingBike())
 	{
 		// a ball being rolled is left when he sits, steps on the ice or gets on a bike (and its slow walk with it)
-		if (Rolling >= 0 && (bInSteam || bOnIce || Hero->IsSeated() || Hero->IsOnBike()))
+		if (Rolling >= 0 && (bInSteam || bOnIce || Hero->IsSeated() || Hero->IsOnBike() || Hero->IsLeadingBike()))
 		{
 			Rolling = -1;
 			if (RollPart) RollPart->SetVisibility(false);

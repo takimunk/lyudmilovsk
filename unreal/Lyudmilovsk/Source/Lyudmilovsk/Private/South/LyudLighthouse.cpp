@@ -518,7 +518,7 @@ bool ALyudLighthouseStair::IsOpen() const
 bool ALyudLighthouseStair::Go(AHeroCharacter* H, bool bForce)
 {
 	UWorld* World = GetWorld();
-	if (!H || !World || ArriveAt > 0.0 || H->IsSeated() || H->IsOnBike())
+	if (!H || !World || ArriveAt > 0.0 || H->IsSeated() || H->IsOnBike() || H->IsLeadingBike())
 	{
 		return false;
 	}
@@ -595,7 +595,7 @@ void ALyudLighthouseStair::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const bool bScreen = UI && UI->IsOpen();
 	float Dist = 0.f;
-	bool bMine = LhNear(H, GetActorLocation(), Reach, Dist) && !bScreen && !H->IsSeated() && !H->IsOnBike() && LhClaimNearest(this, Dist);
+	bool bMine = LhNear(H, GetActorLocation(), Reach, Dist) && !bScreen && !H->IsSeated() && !H->IsOnBike() && !H->IsLeadingBike() && LhClaimNearest(this, Dist);
 	// a door in view takes E: no offer then, or one press opens it and climbs too
 	if (const ULyudDoorSubsystem* Doors = bMine ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
 	{
@@ -823,7 +823,7 @@ void ALyudLighthouseLog::Tick(float DeltaTime)
 		}
 		return;
 	}
-	bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && LhClaimNearest(this, Dist);
+	bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && !H->IsLeadingBike() && LhClaimNearest(this, Dist);
 	if (const ULyudDoorSubsystem* Doors = bMine ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
 	{
 		bMine = false;
