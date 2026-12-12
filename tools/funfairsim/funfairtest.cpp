@@ -1,14 +1,18 @@
 // The fair's rides (Private/City/FunfairModel.h, docs/weekend_fair.md) outside the engine.
 #include "FunfairModel.h"
+#include "../People/StreetLifeModel.h"
 
 #include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
 
 using namespace LyudFunfair;
 
 static int Failures = 0;
 #define CHECK(Cond, ...) do { if (!(Cond)) { Failures++; std::printf("FAIL: "); } else std::printf("  ok: "); std::printf(__VA_ARGS__); std::printf("\n"); } while (0)
 
-int main()
+static int ModelChecks()
 {
 	std::printf("the fair's rides (FunfairModel.h):\n");
 	// the cycle
@@ -204,6 +208,31 @@ int main()
 			&& GateNow(G, 120.0, false) == EGate::Closed, "the gate: wait while it turns, board while it stands, not in its last seconds, shut when closed");
 		CHECK(std::fabs(GateWait(G, 50.0) - 60.0) < 1e-9 && GateWait(G, 120.0) == 0.0 && std::fabs(GateWait(G, 178.0) - 112.0) < 1e-9,
 			"how long the wait is");
+	}
+	return Failures;
+}
+
+#include "clockchecks.h"
+
+int main(int Argc, char** Argv)
+{
+	const std::string Mode = Argc > 1 ? Argv[1] : "model";
+	if (Mode == "model")
+	{
+		ModelChecks();
+	}
+	else if (Mode == "clock")
+	{
+		ClockChecks();
+	}
+	else if (Mode == "calendar")
+	{
+		CalendarChecks();
+	}
+	else
+	{
+		std::printf("unknown mode %s (model, clock, calendar)\n", Mode.c_str());
+		return 2;
 	}
 	std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 	return Failures ? 1 : 0;

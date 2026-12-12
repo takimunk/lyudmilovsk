@@ -483,6 +483,53 @@ static void HallMoods(const FStationLife& L)
 	FHallMood Stop = Rush;
 	Stop.bStopped = true;
 	CHECK(AttendantPose(5, Stop, 0.1f) == EHallPose::Talk, "the attendant silent at the wind stop");
+	// the seated clips (Sit, Read, Eat, Work: ANpcBody plays them seated) only ever on a seat: every spot, age, hour, mood
+	// and roll (2026-12-11: readers and eaters sat on the air at the paper rack, the standing tables and the railing, the
+	// attendant over the logbook, the barista working the counter)
+	{
+		auto SeatedClip = [](EHallPose Q) { return Q == EHallPose::Sit || Q == EHallPose::Read || Q == EHallPose::Eat || Q == EHallPose::Work; };
+		const EHallSpot Spots[] = { EHallSpot::Seat, EHallSpot::TableSeat, EHallSpot::Counter, EHallSpot::Rail, EHallSpot::Window, EHallSpot::Diagram,
+			EHallSpot::Read, EHallSpot::StandTable, EHallSpot::Queue };
+		int Asked = 0, OnAir = 0, SeatStands = 0, LineTalk = 0, StaffOnAir = 0, Looks = 0;
+		for (const EHallSpot K : Spots)
+		{
+			const bool bSeat = K == EHallSpot::Seat || K == EHallSpot::TableSeat, bLine = K == EHallSpot::Counter || K == EHallSpot::Queue;
+			for (int Hour = 5; Hour < 24; Hour++)
+			{
+				for (int Flags = 0; Flags < 16; Flags++)
+				{
+					FHallMood M;
+					M.Hour = (float)Hour + 0.25f;
+					M.bWeekend = Flags & 1; M.bRain = Flags & 2; M.bStopped = Flags & 4; M.bBuffet = !(Flags & 8);
+					for (const int Age : { 8, 30, 75 })
+					{
+						for (int R = 0; R <= 20; R++)
+						{
+							const EHallPose Pose = HallPoseAtPlace(HallPose(Age, K, M, R / 20.f), bSeat, bLine);
+							Asked++;
+							OnAir += !bSeat && SeatedClip(Pose) ? 1 : 0;
+							SeatStands += bSeat && !SeatedClip(Pose) ? 1 : 0;
+							LineTalk += bLine && Pose == EHallPose::Talk ? 1 : 0;
+							Looks += K == EHallSpot::Read && Pose == EHallPose::Look ? 1 : 0;
+						}
+					}
+					for (int R = 0; R <= 20; R++)
+					{
+						for (const int Waiting : { 0, 2, 5 })
+						{
+							const EHallPose B = HallStaffPose(BaristaPose(Waiting, M, R / 20.f), false), A = HallStaffPose(AttendantPose(Waiting, M, R / 20.f), false);
+							StaffOnAir += (B != EHallPose::Work && SeatedClip(B)) || SeatedClip(A) ? 1 : 0;
+						}
+					}
+				}
+			}
+		}
+		CHECK(OnAir == 0, "%d of %d poses at a standing place are seated clips (sat on the air)", OnAir, Asked);
+		CHECK(SeatStands == 0, "%d poses on a seat are not seated", SeatStands);
+		CHECK(LineTalk == 0, "%d chats in the counter's line", LineTalk);
+		CHECK(Looks > 0, "the paper rack's readers never look at the papers");
+		CHECK(StaffOnAir == 0, "%d staff poses at their standing places are seated clips (the barista's Work is drawn standing)", StaffOnAir);
+	}
 	// the riders' ages came with the data
 	int Kids = 0, Old = 0;
 	for (const FLifeRider& R : L.Riders)

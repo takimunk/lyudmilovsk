@@ -6,7 +6,8 @@
 #
 #   tools/run_all_suites.sh             everything (~20 min; birdsim alone ~6)
 #   tools/run_all_suites.sh --quick     skips the slow rows (birdsim, barksim's en/ja days, peoplesim summary,
-#                                       audiosim render, underwater bed, peoplesim sailing, sailfleetsim test): ~6 min
+#                                       audiosim render, underwater bed, peoplesim sailing, wfair_edges, circles, pursuits'
+#                                       week and two weeks, sailfleetsim test): ~6 min
 #   tools/run_all_suites.sh --only peoplesim,check_data    rows whose name contains one of these words
 #   tools/run_all_suites.sh --keep      leaves a generator's changed output in the tree (default: put back as committed)
 #   tools/run_all_suites.sh --no-werror warnings are not errors
@@ -37,7 +38,7 @@ while [ $# -gt 0 ]; do
 	--keep) KEEP=1 ;;
 	--no-werror) WERROR=0 ;;
 	--only) shift; ONLY="${1:-}" ;;
-	-h|--help) sed -n '2,21p' "$0"; exit 0 ;;
+	-h|--help) sed -n '2,24p' "$0"; exit 0 ;;
 	*) echo "unknown option $1 (see --help)"; exit 2 ;;
 	esac
 	shift
@@ -175,6 +176,8 @@ suite railsim.test                - bash tools/railsim/run.sh test
 suite railsim.table               - bash tools/railsim/run.sh table
 suite sailschoolsim.test          - bash tools/sailschoolsim/run.sh
 suite sailschoolsim.week          - bash tools/sailschoolsim/run.sh week 2026 7 6
+suite sailschoolsim.scenario      - bash tools/sailschoolsim/run.sh scenario
+suite sailsoundsim.test           - bash tools/sailsoundsim/run.sh
 suite cruisesim.test              - bash tools/cruisesim/run.sh test
 suite cruisesim.table             - bash tools/cruisesim/run.sh table
 suite pokersim.test               - bash tools/pokersim/run.sh test
@@ -186,6 +189,8 @@ if wanted peoplesim; then
 	[ -f "$RAIL" ] || python3 tools/railway.py > /dev/null 2>&1
 fi
 suite homesim.test                - bash tools/homesim/run.sh
+suite circlesim.rules             - bash tools/circlesim/run.sh rules
+suite circlesim.data              - bash tools/circlesim/run.sh data
 suite lettersim.test              - bash tools/lettersim/run.sh
 suite lettersim.story             - bash tools/lettersim/run.sh story ru
 grid_suite mannersim.test           - bash tools/mannersim/run.sh
@@ -199,9 +204,15 @@ suite peoplesim.bookclub          - bash tools/peoplesim/run.sh bookclub
 suite peoplesim.sailing           slow bash tools/peoplesim/run.sh sailing
 suite peoplesim.wfair             - bash tools/peoplesim/run.sh wfair
 suite peoplesim.festcrowd         - bash tools/peoplesim/run.sh festcrowd
+suite peoplesim.wfair_edges       slow bash tools/peoplesim/run.sh wfair_edges
 suite peoplesim.cruise            - bash tools/peoplesim/run.sh cruise
+suite peoplesim.circles           slow bash tools/peoplesim/run.sh circles 14
 suite peoplesim.day               - bash tools/peoplesim/run.sh day 6 2
 suite peoplesim.summary           slow bash tools/peoplesim/run.sh summary
+suite peoplesim.pursuits_rules    - bash tools/peoplesim/run.sh pursuits_rules
+suite peoplesim.pursuits.off      - bash tools/peoplesim/run.sh pursuits 1 off
+suite peoplesim.pursuits          slow bash tools/peoplesim/run.sh pursuits 7
+suite peoplesim.pursuits.weeks    slow bash tools/peoplesim/run.sh pursuits 14
 if wanted peoplesim.test.norail && [ -f "$RAIL" ]; then
 	mv "$RAIL" "$RAIL.suites"
 	trap 'mv -f "$ROOT/$RAIL.suites" "$ROOT/$RAIL" 2>/dev/null' EXIT INT TERM
@@ -224,6 +235,8 @@ suite sea.days                    - bash tools/sea/run.sh days
 suite sea.field                   - bash tools/sea/run.sh field
 suite telescopesim.test           - bash tools/telescopesim/run.sh test
 suite transportsim.test           - bash tools/transportsim/run.sh test
+suite transportsim.town           - bash tools/transportsim/run.sh town
+suite transportsim.board          - bash tools/transportsim/run.sh board
 suite togethersim.data            - bash tools/togethersim/run.sh data
 suite togethersim.week            slow bash tools/togethersim/run.sh brief
 suite yardsim.rules               - bash tools/yardsim/run.sh rules
@@ -294,11 +307,14 @@ suite transport.check         - python3 tools/transport.py --check
 suite sailing.check           - python3 tools/sailing/sailing.py --check
 suite sailing_people.check    - python3 tools/sailing/sailing_people.py --check
 suite weekend_fair.check      - python3 tools/town/weekend_fair.py --check
+suite circles.check           - python3 tools/circles/build_circles.py --check
+suite town_circles.check      - python3 tools/town/town_circles.py --check
 
 # --- 3. the data's cross-checks and the string tables -----------------------------------------------------------------
 suite check_data              - python3 tools/check_data.py
 suite check_localization      - python3 tools/check_localization.py
 suite check_console_names     - python3 tools/check_console_names.py
+suite check_engine_data       - python3 tools/check_engine_data.py
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo

@@ -17,8 +17,8 @@ say town.rumour_circle_greet.2 | Слышно, ты теперь живёшь п
 
 [pursuit_wish_anglers]
 doing = circle_anglers
-say town.pursuit_wish_anglers.1 | Червей опять в обрез. Хоть бы кто банку принёс. | Short of worms again. If only somebody brought a tin. | またミミズが足りない。誰か一缶持ってきてくれたらな。
-say town.pursuit_wish_anglers.2 | Кто с червями пришёл, тому лучшее место. Закон пирса. | Whoever comes with worms gets the best place. The law of the pier. | ミミズ持参の人にいちばんいい場所。桟橋の掟だ。
+say town.pursuit_wish_anglers.1 | Червей опять в обрез. Хоть бы кто банку принёс. | Short of worms again. If only somebody brought a tin. | またゴカイが足りない。誰か一缶持ってきてくれたらな。
+say town.pursuit_wish_anglers.2 | Кто с червями пришёл, тому лучшее место. Закон пирса. | Whoever comes with worms gets the best place. The law of the pier. | ゴカイ持参の人にいちばんいい場所。桟橋の掟だ。
 
 [pursuit_wish_knit]
 doing = circle_knit

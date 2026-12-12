@@ -72,8 +72,8 @@
  },
  "city.note.lost.wfair": {
   "ru": "По субботам и воскресеньям на набережной ярмарка: яблоки в карамели, цепочная карусель, лодочки, шарманка. Вечером зажигают гирлянды. Билеты в кассе у арки.",
-  "en": "A fair on the promenade every Saturday and Sunday: toffee apples, the chain swing, swing boats, a barrel organ. The lights come on in the evening. Tickets at the booth by the arch.",
-  "ja": "毎週土曜と日曜、遊歩道に縁日が立ちます。りんご飴、チェーンブランコ、舟形ブランコ、手回しオルガン。夜は電飾がともります。切符はアーチ横の売り場で。"
+  "en": "A fair on the promenade every Saturday and Sunday: candy apples, the chain swing, swing boats, a barrel organ. The lights come on in the evening. Tickets at the booth by the arch.",
+  "ja": "毎週土曜と日曜、遊歩道に縁日が立ちます。りんご飴、回転ブランコ、舟ブランコ、手回しオルガン。夜は電飾がともります。切符はアーチ横の売り場で。"
  },
  "city.note.lost.nh_ony_done": {
   "ru": "В пельменной на набережной после Старого Нового года остались: варежка, два шарфа и пуговица из вареника, которую никто не признал своей. Восковые фигурки сохнут на подоконнике, забрать до конца недели.",
@@ -381,28 +381,28 @@
   "ja": "写真サークルのコンクール。テーマは毎月替わる。海、鳥、働く人びと、祭り、そしてまた最初から。出品は一人一枚、1日から25日までに映写機の机の箱へ。26日にサークルの会員が審査する。何が写っているか、光はどうか、ピントは合っているか。上位三点は次のコンクールまで、干し紐のそばの壁に掛かる。"
  },
  "city.note.club.circle_anglers": {
-  "ru": "Рыболовы-любители собираются по субботам в половине седьмого утра на оголовке пирса. Снасти свои, термос общий. Кто проспал, тот слушает рассказы.",
-  "en": "The amateur anglers meet on Saturdays at half past six in the morning at the head of the pier. Bring your own tackle; the flask is shared. Whoever oversleeps gets the stories instead.",
-  "ja": "釣り愛好会：毎週土曜の朝六時半、桟橋の先端に集合。道具は各自、魔法瓶は共用。寝坊した人は土産話を聞く係です。"
+  "ru": "Субботние рыбаки: по субботам в половине седьмого утра на оголовке пирса. Снасти свои, термос общий. Кто проспал, тот слушает рассказы.",
+  "en": "The Saturday anglers: Saturdays at half past six in the morning at the head of the pier. Bring your own tackle; the flask is shared. Whoever oversleeps gets the stories instead.",
+  "ja": "土曜の釣り仲間：毎週土曜の朝六時半、桟橋の先に集合。道具は各自、魔法瓶は共用。寝坊した人は土産話を聞く係です。"
  },
  "city.note.club.circle_knit": {
-  "ru": "Кружок вязания: вторник и пятница, одиннадцать утра, лавки у пруда. В дождь и в холод не собираемся. Пряжу приносите, узорами делимся.",
-  "en": "The knitting circle: Tuesdays and Fridays, eleven in the morning, the benches by the pond. Not in rain or cold. Bring your yarn; patterns are shared.",
-  "ja": "編み物サークル：火曜と金曜の午前十一時、池のほとりのベンチで。雨と寒い日はお休み。毛糸は持参、編み図は分け合います。"
+  "ru": "Вязальщицы у пруда: вторник и пятница, одиннадцать утра, на лавочках. В дождь и в холод не собираемся. Пряжу приносите, узорами делимся.",
+  "en": "The knitters by the pond: Tuesdays and Fridays, eleven in the morning, on the benches. Not in rain or cold. Bring your yarn; patterns are shared.",
+  "ja": "池のほとりの編み物の会：火曜と金曜の午前十一時、池のベンチで。雨と寒い日はお休み。毛糸は持参、編み図は分け合います。"
  },
  "city.note.club.circle_paint": {
-  "ru": "Пленэр по воскресеньям: художники пишут море с пирса с половины одиннадцатого. Зрителям можно, советчикам нельзя.",
-  "en": "Open-air painting on Sundays: the painters do the sea from the pier from half past ten. Onlookers welcome, advisers not.",
-  "ja": "日曜の野外写生：十時半から桟橋で海を描きます。見物は歓迎、助言はご遠慮ください。"
+  "ru": "Воскресные художники: по воскресеньям с половины одиннадцатого пишем море с пирса. Зрителям можно, советчикам нельзя.",
+  "en": "The Sunday painters: on Sundays from half past ten we paint the sea from the pier. Onlookers welcome, advisers not.",
+  "ja": "日曜の絵描きたち：毎週日曜の十時半から、桟橋で海を描きます。見物は歓迎、助言はご遠慮ください。"
  },
  "city.note.club.circle_guitar": {
-  "ru": "По пятницам и субботам в восемь вечера у костра на пляже поют под гитару. Приходите со своей песней, дрова есть.",
-  "en": "Fridays and Saturdays at eight in the evening there is singing to a guitar by the bonfire on the beach. Bring a song of your own; there is firewood.",
-  "ja": "金曜と土曜の夜八時、浜の焚き火でギターに合わせて歌います。持ち歌をどうぞ。薪はあります。"
+  "ru": "Гитара у костра: по пятницам и субботам в восемь вечера поём на пляже. Приходите со своей песней, дрова есть.",
+  "en": "The guitar by the bonfire: Fridays and Saturdays at eight in the evening, singing on the beach. Bring a song of your own; there is firewood.",
+  "ja": "焚き火のギターの輪：金曜と土曜の夜八時、浜でギターに合わせて歌います。持ち歌をどうぞ。薪はあります。"
  },
  "city.note.school.circle_naturalists": {
-  "ru": "Кружок юннатов: по субботам в одиннадцать в парке. Считаем птиц, ведём дневник наблюдений. Бинокли выдаём, тишину приносите с собой.",
+  "ru": "Юннаты: по субботам в одиннадцать в парке. Считаем птиц, ведём дневник наблюдений. Бинокли выдаём, тишину приносите с собой.",
   "en": "The young naturalists: Saturdays at eleven in the park. We count the birds and keep a field diary. Binoculars are lent; bring your own quiet.",
-  "ja": "少年自然科学クラブ：毎週土曜十一時、公園で。鳥を数え、観察日記をつけます。双眼鏡は貸し出し。静けさは各自で持参のこと。"
+  "ja": "少年少女自然観察クラブ：毎週土曜の十一時、公園で。鳥を数え、観察日記をつけます。双眼鏡は貸し出し。静けさは各自で持参のこと。"
  }
 }
