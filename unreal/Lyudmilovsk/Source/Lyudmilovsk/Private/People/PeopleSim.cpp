@@ -2571,15 +2571,22 @@ namespace LyudPeople
 		for (const FDuty& D : P.Duties)
 		{
 			const float In = D.From - Hour;
-			const int DutyAct = (P.Today & TodayCold) ? ActOf(D) : -1;
-			if (DutyAct >= 0 && Activities[(size_t)DutyAct].bSickOff)
+			if (!((D.Days >> Weekday) & 1) || In <= 0.f || In >= Left || (D.StayDay >= 0 && D.StayDay != StayDayOf(P)))
 			{
 				continue;
 			}
-			if (((D.Days >> Weekday) & 1) && (D.StayDay < 0 || D.StayDay == StayDayOf(P)) && In > 0.f && In < Left)
+			// a duty DutyNow skips today ends nobody's free time either (a public holiday's school, the book club out of its
+			// season, work with a cold): the morning of a holiday was cut short at the school's hour, nothing longer chosen
+			const int DutyAct = ActOf(D);
+			if (DutyAct >= 0)
 			{
-				Left = In;
+				const FActivity& DA = Activities[(size_t)DutyAct];
+				if ((bDayOff && DA.bHolidayOff) || !ConditionOk(DA) || ((P.Today & TodayCold) && DA.bSickOff))
+				{
+					continue;
+				}
 			}
+			Left = In;
 		}
 		return Left;
 	}
