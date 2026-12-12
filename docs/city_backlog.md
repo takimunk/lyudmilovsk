@@ -78,7 +78,10 @@ furniture tells their story, and they have something small for the hero to do.
   Valentina Tadesse's fish (quest `home_tadesse`), Mads Okonkwo's pottery and Emiliano's clay whale (quest `home_okonkwo`)
 - [~] P-T1H5 origami_row: one folded house (a family with three children). Stories 2026-11-13: the Santos family (quest
   `home_santos`: Venus through the loft telescope)
-- [ ] P-T3H2 stacked_boxes: canyon stair-streets, a roof-garden flat
+- [~] P-T3H2 stacked_boxes: canyon stair-streets, a roof-garden flat (2026-12-12, branch interiors-1212-boxes): Solveig Pham
+  (3-03) keeps her grandmother Agata's roof garden (garden tap and can, daily beds, deck chair, feeder, photo, note of the
+  day; quests `home_brandt`, `t3_tomato`); letter boxes at every canyon door, five neighbours' doors with plates and sounds
+  by the hour, chalk, bowls, lamps, lobby radio and letter boxes
 - [~] P-T4H1 pilotis_curve_slab: lobby with the azulejo panel, the caretaker's room. Stories 2026-11-13: Lev Markovich Okada,
   retired painter (quest `home_okada`), the caretaker Toivo Asanov
 - [ ] P-BRIDGEHOUSE stacked_beam_tower: lobby, the gallery view room at 32 m

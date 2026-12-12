@@ -38,7 +38,7 @@ inline void HomeTouchChecks(const std::string& Path)
 	W.Weekday = 2;
 	W.MonthDay = 1015;
 	W.Weather = WeatherClear;
-	for (const char* Home : { "P-T1H2/flat", "P-T4H1/flat", "P-SERPENTINE/bauer", "P-UNITE/tul" })
+	for (const char* Home : { "P-T1H2/flat", "P-T4H1/flat", "P-SERPENTINE/bauer", "P-UNITE/tul", "P-T3H2/sol" })
 	{
 		const int Photo = M.FindThing(std::string(Home) + "_photo");
 		const int Note = M.FindThing(std::string(Home) + "_note");

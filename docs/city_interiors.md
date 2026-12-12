@@ -646,6 +646,17 @@ on a table top. Citysim "things to pick up in the club rooms and the sanatorium"
 Aton club's own rooms, the station halls' staff corners and the Mayak keeper's annex are built by other systems (club
 hall, `ALyudStationHall`, `south.py`) and do not take city things yet.
 
+### Shut doors of real neighbours
+
+A house with many flats keeps most doors shut but lets the hero hear who lives behind them (the stacked boxes, P-T3H2,
+2026-12-12): every canyon door has its letter box and number card (geometry only), and a few doors of residents of
+`PeopleData/townsfolk.json` get a brass name plate and a `door` thing (`door_<flat>`, `to=flat`) whose act (prompt
+`city.t3.p.listen`) reads the plate (the first line, no condition) and then a sound of the hour that follows the
+resident's life data: Akosua Virtanen's kettle at dawn (a lark), the empty flat while the Bakkers are at work and school
+(`d: mon-fri`), the bosun's snoring after 22. Use only people who live in that flat, never invented ones. The open flat
+next to them is the one whose resident lives there too (Solveig Pham, 3-03); a quest may send the hero to knock at a shut
+door (`t3_tomato`: `have tomatoes` + `do t3_d304` in one stage). Checked in citysim `StackedBoxesChecks`.
+
 ### Sitting and lying
 
 What is a real pose and what is a stand-in:
