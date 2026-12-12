@@ -250,6 +250,7 @@ namespace LyudBirds
 		float GustHeld = 0.f;       // s it has sat crouched through gusts without a lull (GustHolds lets go at 20 s)
 		double SightUntil = -1.0;   // the sight line to the player is taken as it was until then (a trace per bird per frame was too many)
 		double OutOfTheWayUntil = -1.0;   // a town bird walking out of someone's way: it doesn't stop to watch until there (or this passes)
+		double NervousStepAt = -1e9;     // when it last took a nervous step back from the player (one per 12 s; the next rise in alarm flies)
 		bool bSightClear = true;
 		// food it spotted (the feed in the player's hand, a handful thrown): it comes and waits or pecks (FWorld::LureThink)
 		int Lure = -2;              // -2 none, -1 the player's hand, k >= 0 the thrown pile Piles[k]

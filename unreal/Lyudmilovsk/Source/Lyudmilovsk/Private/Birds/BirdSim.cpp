@@ -2091,8 +2091,9 @@ namespace LyudBirds
 			Settle(B);
 		}
 		// almost too close: a nervous step away first (the player can still stop)
-		if (B.Act == EAct::Watch && B.Alert > 0.75f && B.Alert < 1.f && B.ActTime > 0.6f && B.Site >= 0 && IsGroundHabitat(Sites[B.Site].Kind)
-			&& Sites[B.Site].Kind != EHabitat::Sea)
+		// one step at a time: then it stands its ground and watches, and if the player keeps coming it flies
+		if (B.Act == EAct::Watch && B.Alert > 0.75f && B.Alert < 1.f && B.ActTime > 0.6f && Time - B.NervousStepAt > 12.0 && B.Site >= 0
+			&& IsGroundHabitat(Sites[B.Site].Kind) && Sites[B.Site].Kind != EHabitat::Sea)
 		{
 			const V3 Away = (B.Pos - Body).Flat().Norm();
 			B.Spot = B.Pos + Away * (0.6f + Rand(B.Rng) * 0.8f);
@@ -2106,6 +2107,8 @@ namespace LyudBirds
 			}
 			SetAct(B, EAct::Forage, 0.f);
 			B.bWatching = false;
+			B.NervousStepAt = Time;
+			B.OutOfTheWayUntil = Time + 2.0;   // (else it stopped to watch again on the next frame and never stepped)
 		}
 		// town birds (pigeons, sparrows) walk out of the way of someone strolling past rather than fly
 		// passing by = their straight line misses the bird by a metre or more
