@@ -67,6 +67,8 @@ RISE = (F2 - FL) / RISERS
 SX1 = SX0 - GOING * (RISERS - 1)     # -2.30: the upper floor's edge
 HOLE_X1 = 1.45                # the slab is open over the flight from SX1 to here
 PAR_T = 0.06                  # the parapet's thickness (y SY0..SY0+PAR_T)
+NOOK_X, NOOK_TX = -2.875, -2.625     # the nook under the stair's upper end (open toward the room, -y): its middle, its things
+CT_Y = 2.3                           # the low table's middle
 STUB = (1.15, 1.25, 1.60)     # the hall's stub of wall: x0, x1, its end y
 UP_STUB = (0.30, 0.40, 2.30)  # the upper partition between the bedroom and the second room
 
@@ -558,7 +560,7 @@ def _kitchen(F, front, seats=(1, 1, 0, 1), cloth=None, note=True):
         F.spot("kitchen_%d" % (k + 1), "kitchen_seat", s[0], s[1], s[3], via=[(-0.35, 2.25)])
     F.seat_thing("kitchen_seat", cs[-1])
     if note:
-        hk.note_left(B, "%s_note" % F.v, tx + 0.3, ty - 0.1, t["top"])
+        hk.note_left(B, "%s_note" % F.v, tx + 0.3, ty - 0.1, t["top"], 90.0)
     kit.pendant(F.B, tx, ty, C1, drop=0.9, kind="cone")
     return t
 
@@ -572,8 +574,8 @@ def _living(F, sofa_mat, rug_name, seats=3, tv="screen_tv_sea", armchair=None, s
     F.spot("sofa", "sofa", s[0], s[1], s[3], via=[(1.0, 2.9)])
     s2 = so["seats"][-1]
     F.spot("sofa_2", "sofa", s2[0], s2[1], s2[3], via=[(1.0, 2.9)])
-    ct = F.f(kit.coffee_table, sofa_x, 2.55)
-    F.f(kit.rug, sofa_x, 2.6, 90.0, w=1.5, d=2.3, name=rug_name)
+    ct = F.f(kit.coffee_table, sofa_x, CT_Y)
+    F.f(kit.rug, sofa_x, 2.55, 90.0, w=1.5, d=2.3, name=rug_name)
     if tv_piece:
         F.f(kit.tv_set, 0.15, 0.68, 180.0, screen=tv)
     if armchair:
@@ -633,7 +635,7 @@ def clocks(F):
     _hall(F)
     t = _kitchen(F, STYLE[F.v][4])
     sm = kit.samovar(B, -1.75, 1.42, t["top"])
-    F.thing("samovar", "machine", (-1.75, 1.3, t["top"] + 0.25), 0.0, what="samovar")
+    F.thing("samovar", "machine", (-1.75, 1.3, t["top"] + 0.25), 270.0, what="samovar")
     _living(F, "CT_PlasterGreen", "rug_2", seats=2, armchair="CT_PlasterRed", tv_piece=False, sofa_x=0.25)
     # no television: a valve radio on a shelf, and the wall of clocks over the shoes
     sh = F.f(kit.wall_shelf, 0.15, YF, 180.0, w=0.9, zt=1.1, props=False)
@@ -644,8 +646,8 @@ def clocks(F):
         F.f(kit.wall_clock, XR, yy, 270.0, zc=zz, r=r, face=face)
     F.thing("wall", "board", (XR - 0.06, 1.6, FL + 1.8), 270.0, what="clock")
     # the long-case clock that stopped, in the nook's mouth, and her wool by the armchair
-    F.f(grandfather_clock, XL, 4.55, 90.0)
-    F.thing("longcase", "board", (XL + 0.42, 4.55, FL + 1.5), 90.0, topic="longcase")
+    F.f(grandfather_clock, NOOK_X, YB, 0.0)
+    F.thing("longcase", "board", (NOOK_TX, YB - 0.42, FL + 1.5), 0.0, topic="longcase")
     F.f(basket, -1.0, 3.72, r=0.22, h=0.2, balls=("CT_PlasterRed", "CT_PlasterBlue", "CT_PlasterYellow"))
     F.thing("wool", "board", (-1.0, 3.72, FL + 0.3), 0.0, topic="wool")
     # upstairs: their bed, and his bench at the window: a desk with a lamp, tools, a clock in pieces
@@ -653,7 +655,7 @@ def clocks(F):
     d, _ = _desk_room(F, typewriter=False, papers=False)
     kit.tools(B, 1.55, 0.72, d["top"], 15.0)
     watch_parts(B, 2.15, 0.85, d["top"], 10.0)
-    F.thing("bench", "craft", (1.9, 0.9, F2 + 0.85), 0.0, what="watch_bench")
+    F.thing("bench", "craft", (1.9, 0.9, F2 + 0.85), 180.0, what="watch_bench")
     F.f(kit.bookshelf, 2.45, YB, 0.0, up=True, w=1.6, topic="old", seed=4)
     F.thing("books", "shelf", (2.45, YB - 0.3, F2 + 1.2), 0.0, topic="clockwork")
     F.f(kit.wall_clock, XR, 2.4, 270.0, up=True, zc=1.9, r=0.2, face="clock_2")
@@ -678,9 +680,9 @@ def bosun(F):
     F.f(basket, -1.0, 3.72, r=0.3, h=0.16, pad="CT_PlasterRed")
     F.thing("basket", "board", (-1.0, 3.72, FL + 0.25), 0.0, topic="dog_basket")
     # the chest under the landing, the ship in a bottle on it, a coil of rope
-    ch = F.f(sea_chest, XL + 0.6, 4.6, 90.0)
-    bottle_ship(B, XL + 0.6, 4.6, ch["top"], 90.0)
-    F.thing("chest", "board", (XL + 0.95, 4.6, FL + 0.55), 90.0, topic="sea_chest")
+    ch = F.f(sea_chest, NOOK_X, 4.6, 0.0)
+    bottle_ship(B, NOOK_X, 4.6, ch["top"], 0.0)
+    F.thing("chest", "board", (NOOK_TX, 4.25, FL + 0.55), 0.0, topic="sea_chest")
     F.f(kit.rope_coil, XL + 0.45, 4.25 + 0.0, 0.0)
     F.f(knot_board, -0.6, YF, 180.0, zc=1.6)
     F.thing("knots", "board", (-0.5, YF + 0.08, FL + 1.6), 180.0, topic="knots")
@@ -718,9 +720,9 @@ def doctor(F):
     _living(F, "CT_PlasterYellow", "rug_1", seats=3, tv="screen_tv_news")
     F.f(kit.bookshelf, -1.6, SY0, 0.0, w=1.0, h=1.6, levels=4, topic="encyclopaedia", seed=2)
     F.thing("books", "shelf", (-1.6, SY0 - 0.35, FL + 1.0), 0.0, topic="medicine")
-    F.f(kit.first_aid_box, XL, 4.55, 90.0, zc=1.5)
-    F.thing("aid", "board", (XL + 0.12, 4.55, FL + 1.5), 90.0, topic="home_aid")
-    F.f(kit.washing_machine, XL + 0.35, 4.5, 90.0)
+    F.f(kit.first_aid_box, NOOK_TX, YB, 0.0, zc=1.6)
+    F.thing("aid", "board", (NOOK_TX, YB - 0.72, FL + 1.5), 0.0, topic="home_aid")
+    F.f(kit.washing_machine, NOOK_X, 4.7, 0.0)
     # upstairs: the father's bed; the boy's room: a bed, a desk with his nature diary, toys, a plane from the ceiling
     _bedroom(F, "CT_PlasterGreen", size="single", curtains="CT_PlasterGreen")
     F.f(kit.bed, XR - 0.5, 1.45, 180.0, up=True, size="single", blanket="CT_PlasterRed")
@@ -752,15 +754,15 @@ def toys(F):
     _hall(F)
     t = _kitchen(F, STYLE[F.v][4], seats=(1, 0, 0, 1))
     so, ct = _living(F, "CT_PlasterRed", "rug_3", seats=2, tv_piece=False, sofa_x=0.25)
-    teddy(B, 0.25, 2.55, ct["top"], 5.0, eyes=False)
-    F.thing("bear", "board", (0.25, 2.5, ct["top"] + 0.2), 0.0, topic="bear")
+    teddy(B, 0.25, CT_Y, ct["top"], 5.0, eyes=False)
+    F.thing("bear", "board", (0.25, CT_Y, ct["top"] + 0.2), 0.0, topic="bear")
     # her machine at the light, the bolts of cloth in the nook, the box for the fair by the door
     sw = F.f(kit.sewing_table, 0.2, 0.72, 180.0)
     F.thing("machine", "craft", (0.2, 0.9, FL + 0.85), 180.0, what="toy_sewing")
     c = F.f(kit.stool, 0.2, 1.3, 180.0)
     F.spot("desk", "desk_seat", 0.2, 1.3, 180.0, via=[(1.0, 2.2)])
-    F.f(kit.shop_shelf, XL, 4.58, 90.0, w=0.9, h=1.9, goods="fabric", seed=3)
-    F.thing("cloth", "board", (XL + 0.6, 4.58, FL + 1.1), 90.0, topic="cloth")
+    F.f(kit.shop_shelf, NOOK_X, YB, 0.0, w=0.9, h=1.9, goods="fabric", seed=3)
+    F.thing("cloth", "board", (NOOK_TX, YB - 0.6, FL + 1.1), 0.0, topic="cloth")
     F.f(kit.cardboard_box, 3.05, 3.3, 10.0, w=0.5, d=0.4, h=0.35)
     teddy(B, 3.05, 3.3, FL + 0.35, 200.0, mat="CT_PlasterYellow", s=0.8)
     F.thing("box", "board", (3.0, 3.25, FL + 0.5), 270.0, topic="fair_box")
@@ -783,7 +785,7 @@ def toys(F):
         teddy(B, 2.05, 0.75, tb["top"], 170.0, mat="CT_WoodLight", s=0.7)
     with B.dress("toys_late", hours=(22.5, 2.0)):
         kit.cup(B, -1.2, 1.2, t["top"])
-        dk.book_face_down(B, 0.3, 2.5, ct["top"], 20.0, seed=1)
+        dk.book_face_down(B, 0.3, CT_Y, ct["top"], 20.0, seed=1)
 
 
 def photo(F):
@@ -797,10 +799,10 @@ def photo(F):
     print_line(B, -2.6, 2.3, 1.0, 3.0, FL + 2.25, ("painting_sea_calm", "painting_dunes", "painting_lighthouse", "painting_pines",
                                                     "painting_sea_night"))
     F.thing("line", "board", (-0.8, 2.65, FL + 2.0), 0.0, topic="print_line")
-    F.f(darkroom_bench, XL, 4.57, 90.0, w=0.9)
-    F.thing("trays", "craft", (XL + 0.75, 4.57, FL + 0.95), 90.0, what="home_darkroom")
-    kit.books_stack(B, 0.0, 2.5, ct["top"], 20.0, n=3, seed=3)
-    F.thing("mags", "shelf", (0.0, 2.5, ct["top"] + 0.1), 0.0, topic="photo_mags")
+    F.f(darkroom_bench, NOOK_X, YB, 0.0, w=0.9)
+    F.thing("trays", "craft", (NOOK_TX, YB - 0.75, FL + 0.95), 0.0, what="home_darkroom")
+    kit.books_stack(B, 0.0, CT_Y, ct["top"], 20.0, n=3, seed=3)
+    F.thing("mags", "shelf", (0.0, CT_Y, ct["top"] + 0.1), 0.0, topic="photo_mags")
     for k, cn in enumerate(("painting_portrait", "painting_sea_storm", "painting_still_life")):
         F.f(kit.picture, -0.55 + k * 0.62, YF, 180.0, name=cn, w=0.5, zc=1.6 + 0.12 * (k % 2), frame=LAQ)
     F.thing("wall", "board", (0.07, YF + 0.06, FL + 1.65), 180.0, topic="photo_wall")
@@ -824,7 +826,7 @@ def photo(F):
         kit.cup(B, -1.2, 1.15, t["top"])
         thermos(B, -1.6, 1.45, t["top"])
     with B.dress("photo_film", chance=0.5):
-        kit.cardboard_box(B, 0.45, 2.6, ct["top"], 15.0, w=0.12, d=0.09, h=0.05)
+        kit.cardboard_box(B, 0.45, CT_Y + 0.05, ct["top"], 15.0, w=0.12, d=0.09, h=0.05)
     with B.dress("photo_wet", weather=("rain", "wet")):
         dk.towel_hat(B, 2.9, 0.95, FL, seed=3)
 
@@ -835,7 +837,7 @@ def fisher(F):
     _hall(F)
     t = _kitchen(F, STYLE[F.v][4], seats=(1, 1, 0, 1))
     tackle_box(B, -1.75, 1.45, t["top"], 15.0)
-    F.thing("tackle", "board", (-1.75, 1.45, t["top"] + 0.12), 0.0, topic="tackle")
+    F.thing("tackle", "board", (-1.75, 1.45, t["top"] + 0.12), 270.0, topic="tackle")
     _living(F, "CT_PlasterGreen", "rug_4", seats=2, armchair="CT_PlasterBlue", tv="screen_tv_sea", sofa_x=0.25)
     # rods and waders under the landing, the tide table by the door, the net he is mending over the sofa's arm
     F.f(kit.rod_rack, XL + 0.6, YB, 0.0, w=1.0, n=5)
@@ -849,7 +851,7 @@ def fisher(F):
     _bedroom(F, "CT_PlasterBlue", size="single", curtains="CT_PlasterBlue", open_=0.2)
     tb = F.f(kit.table, 1.9, 1.6, 0.0, up=True, w=0.9, d=0.9)
     cs = kit.around_table(B, 1.9, 1.6, 0.9, 0.9, 0.0, z=F2, per_side=(1, 1, 0, 0))
-    F.thing("dominoes", "play", (1.9, 1.6, tb["top"] + 0.05), 0.0, what="dominoes")
+    F.thing("dominoes", "play", (1.9, 1.6, tb["top"] + 0.05), 90.0, what="dominoes")
     s = cs[1]["seats"][0]
     F.spot("desk", "desk_seat", s[0], s[1], s[3], up=True, via=[(-0.6, 3.2), (1.2, 3.0)])
     dk.dominoes_left(B, 1.9, 1.6, tb["top"], 0.0, players=2, seed=4)
@@ -878,18 +880,18 @@ def writer(F):
     so, ct = _living(F, "CT_PlasterYellow", "rug_0", seats=3, tv="screen_tv_news")
     F.f(kit.bookshelf, -1.6, SY0, 0.0, w=1.0, h=2.0, topic="paperback", seed=11)
     F.thing("books", "shelf", (-1.6, SY0 - 0.35, FL + 1.2), 0.0, topic="poetry")
-    kit.chess_set(B, 0.1, 2.55, ct["top"], 0.0, board=0.36, seed=3)
-    F.thing("chess", "play", (0.1, 2.55, ct["top"] + 0.08), 0.0, what="chess")
+    kit.chess_set(B, 0.1, CT_Y, ct["top"], 0.0, board=0.36, seed=3)
+    F.thing("chess", "play", (0.1, CT_Y, ct["top"] + 0.08), 0.0, what="chess")
     F.f(kit.wardrobe, XL + 0.55, YB, 0.0)
     hk.wardrobe_thing(B, "writer_coats", XL + 0.55, YB, 0.0, z=FL)
     # upstairs: two beds in the bedroom (hers and the boy's), the study: the typewriter at the window, drafts on the wall
     _bedroom(F, "CT_PlasterGreen", size="single", second="CT_PlasterRed", wardrobe=False, curtains="CT_PlasterGreen")
     d, c = _desk_room(F)
-    F.thing("typewriter", "craft", (1.8, 0.95, F2 + 0.9), 0.0, what="typewriter")
+    F.thing("typewriter", "craft", (1.8, 0.95, F2 + 0.9), 180.0, what="typewriter")
     F.f(paper_basket, 2.9, 0.85, up=True)
     paper_ball(B, 2.6, 1.3, F2, 0.0)
     paper_ball(B, 2.95, 1.45, F2, 40.0)
-    F.thing("basket", "board", (2.9, 0.95, F2 + 0.35), 0.0, topic="drafts_basket")
+    F.thing("basket", "board", (2.9, 0.95, F2 + 0.35), 180.0, topic="drafts_basket")
     for k in range(4):
         F.f(kit.poster, XR, 1.9 + k * 0.42, 270.0, up=True, name="paper_typed", w=0.3, zc=1.6 - 0.05 * (k % 2))
     F.thing("drafts", "board", (XR - 0.05, 2.5, F2 + 1.6), 270.0, topic="drafts")
@@ -942,7 +944,7 @@ def piano(F):
     F.f(kit.bookshelf, 2.45, YB, 0.0, up=True, w=1.6, h=1.2, levels=3, topic="modern", seed=3)
     with B.dress("piano_lesson", weekdays=(0, 1, 2, 3, 4), hours=(15.0, 18.0), months=(9, 10, 11, 12, 1, 2, 3, 4, 5)):
         dk.school_bag(B, 1.0, 1.9, FL, 30.0, seed=7)
-        dk.sheet_music(B, 0.25, 2.55, ct["top"], 10.0, seed=2)
+        dk.sheet_music(B, 0.25, CT_Y, ct["top"], 10.0, seed=2)
     with B.dress("piano_flowers", phase=(7, 0, 4)):
         kit.vase(B, -1.45, 1.3, t["top"], 0.0, seed=5)
     with B.dress("piano_wilted", phase=(7, 4, 7)):
@@ -957,9 +959,8 @@ def coder(F):
     _hall(F)
     t = _kitchen(F, STYLE[F.v][4])
     so, ct = _living(F, "CT_PlasterGrey", "rug_1", seats=3, armchair="CT_PlasterGreen", tv="screen_tv_test")
-    ch = F.f(kit.chess_table, XL + 0.6, 4.55, 90.0)
-    F.thing("chess", "play", (XL + 0.6, 4.55, FL + 0.8), 90.0, what="chess")
-    F.f(kit.stool, XL + 0.6 + 0.62, 4.55, 270.0)
+    ch = F.f(kit.chess_table, NOOK_X + 0.1, 4.6, 0.0)
+    F.thing("chess", "play", (NOOK_X + 0.1, 4.6, FL + 0.8), 0.0, what="chess")
     F.f(kit.poster, XR, 2.05, 270.0, name="chart_periodic", w=0.7, zc=1.6)
     # her plants on the sill side, his science magazines by the sofa
     F.f(kit.plant, -2.6, 0.72, kind="monstera", pot="CT_PlasterGreen", h=1.2, seed=3)
@@ -1006,9 +1007,9 @@ def keeper(F):
     kit.radio(B, -0.1, YF + 0.12, FL + 0.95, 180.0)
     kit.books_stack(B, 0.5, YF + 0.12, FL + 0.95, 180.0, n=3, seed=2)
     F.thing("log", "shelf", (0.5, YF + 0.25, FL + 1.05), 180.0, topic="keeper_copy")
-    c = F.f(sea_chest, XL + 0.6, 4.6, 90.0, w=0.9, mat=WOODL)
-    violin_case(B, XL + 0.6, 4.6, c["top"], 90.0)
-    F.thing("violin", "board", (XL + 0.95, 4.6, FL + 0.65), 90.0, topic="violin")
+    c = F.f(sea_chest, NOOK_X, 4.6, 0.0, w=0.9, mat=WOODL)
+    violin_case(B, NOOK_X, 4.6, c["top"], 0.0)
+    F.thing("violin", "board", (NOOK_TX, 4.25, FL + 0.65), 0.0, topic="violin")
     # upstairs: the dark bedroom (the curtains drawn by day); her room: a stand, the feeder she is making, the notebook
     _bedroom(F, "CT_PlasterBlue", curtains="CT_Lacquer", open_=0.06)
     F.thing("curtains", "board", ((WIN_U[0][0] + WIN_U[0][1]) / 2, YF + 0.25, F2 + 1.5), 180.0, topic="dark_curtains")

@@ -390,7 +390,7 @@
     1.2,
     0.85
    ],
-   "yaw": 0.0,
+   "yaw": 90.0,
    "props": {
     "what": "note"
    }
@@ -425,11 +425,11 @@
    "id": "doctor_aid",
    "kind": "board",
    "pos": [
-    -3.33,
-    4.55,
+    -2.625,
+    4.33,
     1.55
    ],
-   "yaw": 90.0,
+   "yaw": 0.0,
    "props": {
     "topic": "home_aid"
    }

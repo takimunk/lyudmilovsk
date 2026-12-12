@@ -384,7 +384,7 @@
     1.2,
     0.85
    ],
-   "yaw": 0.0,
+   "yaw": 90.0,
    "props": {
     "what": "note"
    }
@@ -406,11 +406,11 @@
    "id": "coder_chess",
    "kind": "play",
    "pos": [
-    -2.85,
-    4.55,
+    -2.775,
+    4.6,
     0.85
    ],
-   "yaw": 90.0,
+   "yaw": 0.0,
    "props": {
     "what": "chess"
    }
@@ -654,7 +654,7 @@
  ],
  "tris": {
   "shell": 560,
-  "detail": 6191,
+  "detail": 6137,
   "windows": 0,
   "dress": 1691
  }

@@ -384,7 +384,7 @@
     1.2,
     0.85
    ],
-   "yaw": 0.0,
+   "yaw": 90.0,
    "props": {
     "what": "note"
    }
@@ -397,7 +397,7 @@
     1.3,
     1.05
    ],
-   "yaw": 0.0,
+   "yaw": 270.0,
    "props": {
     "what": "samovar"
    }
@@ -497,11 +497,11 @@
    "id": "clocks_longcase",
    "kind": "board",
    "pos": [
-    -3.03,
-    4.55,
+    -2.625,
+    4.63,
     1.55
    ],
-   "yaw": 90.0,
+   "yaw": 0.0,
    "props": {
     "topic": "longcase"
    }
@@ -566,7 +566,7 @@
     0.9,
     4.25
    ],
-   "yaw": 0.0,
+   "yaw": 180.0,
    "props": {
     "what": "watch_bench"
    }

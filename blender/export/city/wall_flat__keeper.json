@@ -397,7 +397,7 @@
     1.2,
     0.85
    ],
-   "yaw": 0.0,
+   "yaw": 90.0,
    "props": {
     "what": "note"
    }
@@ -458,11 +458,11 @@
    "id": "keeper_violin",
    "kind": "board",
    "pos": [
-    -2.5,
-    4.6,
+    -2.625,
+    4.25,
     0.7
    ],
-   "yaw": 90.0,
+   "yaw": 0.0,
    "props": {
     "topic": "violin"
    }

@@ -357,7 +357,7 @@
     1.2,
     0.85
    ],
-   "yaw": 0.0,
+   "yaw": 90.0,
    "props": {
     "what": "note"
    }
@@ -392,11 +392,11 @@
    "id": "bosun_chest",
    "kind": "board",
    "pos": [
-    -2.5,
-    4.6,
+    -2.625,
+    4.25,
     0.6
    ],
-   "yaw": 90.0,
+   "yaw": 0.0,
    "props": {
     "topic": "sea_chest"
    }
