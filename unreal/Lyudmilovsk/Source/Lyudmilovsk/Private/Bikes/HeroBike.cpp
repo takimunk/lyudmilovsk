@@ -312,7 +312,7 @@ void UHeroBikeComponent::UpdateKeys()
 	// on his feet a person in front of him holds E (only a talk going on does once he rides), and a door in view takes it
 	const bool bE = bFree && ANpcTalkDirector::UsePressed(PC, IsOnBike());
 	const bool bR = bFree && PC->WasInputKeyJustPressed(EKeys::R);
-	FText Prompt;
+	const TCHAR* Prompt = nullptr;
 	switch (Act)
 	{
 	case ELyudBikeAct::None:
@@ -323,7 +323,7 @@ void UHeroBikeComponent::UpdateKeys()
 				const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
 				if (!(Doors && Doors->DoorInView()))
 				{
-					Prompt = LyudText::Get(TEXT("ui.bike.prompt"));
+					Prompt = TEXT("ui.bike.prompt");
 					if (bE)
 					{
 						Mount(B);
@@ -340,7 +340,7 @@ void UHeroBikeComponent::UpdateKeys()
 		// not while sat down (a cabin's seat), reaching, or with the film camera up (R winds the film on there)
 		if (!bBusy)
 		{
-			Prompt = LyudText::Get(TEXT("ui.bike.prompt_lead"));
+			Prompt = TEXT("ui.bike.prompt_lead");
 			const ULyudDoorSubsystem* Doors = bE ? ULyudDoorSubsystem::Get(this) : nullptr;
 			if (bE && !(Doors && Doors->DoorInView()))
 			{
@@ -355,7 +355,7 @@ void UHeroBikeComponent::UpdateKeys()
 	case ELyudBikeAct::Ride:
 		if (Speed < 60.f)
 		{
-			Prompt = LyudText::Get(TEXT("ui.bike.prompt_off"));
+			Prompt = TEXT("ui.bike.prompt_off");
 		}
 		if (bE)
 		{
@@ -368,11 +368,27 @@ void UHeroBikeComponent::UpdateKeys()
 	// no line over an open screen or while something else holds the hero (a cutscene): its keys don't answer there
 	if (!bFree)
 	{
-		Prompt = FText::GetEmpty();
+		Prompt = nullptr;
 	}
 	if (UI && !(IsOnBike() && Act != ELyudBikeAct::Ride))
 	{
-		UI->SetPrompt(this, Prompt);
+		// written when the line changes (or the language did), and again once the slot came free after another
+		// prompt took it: not a new text every frame, nor taken back every frame from another line that is up
+		const UObject* LineOwner = UI->GetPromptOwner();
+		if (!Prompt)
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+		}
+		else if (Prompt != WantedPrompt || !LineOwner || (LineOwner == this && WantedLanguage != LyudText::Language()))
+		{
+			UI->SetPrompt(this, LyudText::Get(Prompt));
+			WantedLanguage = LyudText::Language();
+		}
+		WantedPrompt = Prompt;
+	}
+	else
+	{
+		WantedPrompt = nullptr;
 	}
 }
 
