@@ -371,7 +371,9 @@ void ALyudSouthUse::Tick(float DeltaTime)
 		}
 	}
 	SetPrompt(Key);
-	if (bMine && ANpcTalkDirector::UsePressed(PC))
+	// only while this thing's line is the one showing: another line up over it (a talk offer, a bench) has that press, or one
+	// E did that and drank, filled a bottle or opened a page unseen
+	if (bMine && !(UI && !UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		Use(H);
 	}

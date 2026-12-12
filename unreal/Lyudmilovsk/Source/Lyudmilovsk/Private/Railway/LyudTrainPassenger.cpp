@@ -266,8 +266,9 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 		const bool bHave = Inv && Inv->Count(LyudPassengerImpl::Ticket) > 0;
 		UI->SetPrompt(this, Near >= 0 ? LyudText::Get(bHave ? TEXT("rail.ticket.have") : TEXT("rail.ticket.prompt"), { FStringFormatArg(Fare) }) : FText::GetEmpty());
 	}
-	// a press that moves a talk on (somebody waiting on the platform) does not also buy a ticket
-	if (Near >= 0 && ANpcTalkDirector::UsePressed(PC))
+	// a press that moves a talk on (somebody waiting on the platform) does not also buy a ticket; nor one while another line is
+	// up over the ticket line (a door, a talk offer, a bench): one E did that and paid a fare unseen
+	if (Near >= 0 && UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
 	{
 		ULyudGameScreen* Screen = ULyudGameScreen::Get(this);
 		if (!Inv->Spend(Fare))

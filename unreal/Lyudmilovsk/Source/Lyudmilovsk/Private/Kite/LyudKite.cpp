@@ -1568,7 +1568,10 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 			{
 				Mode = 2;
 			}
+			// (only while the kite's line, which asks the helper, is the one showing: another line up over it, a talk offer or a
+			// bench, has that press, or one E did that and handed the kite over unseen)
 			else if (NearHelper >= 0 && !bRescuePrompt && !(ULyudDoorSubsystem::Get(World) && ULyudDoorSubsystem::Get(World)->DoorInView())
+				&& !(ULyudInventoryUI::Get(World) && !ULyudInventoryUI::Get(World)->PromptAllows(this))
 				&& ANpcTalkDirector::UsePressed(PC))
 			{
 				Mode = 4;
