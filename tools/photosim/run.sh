@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds and runs the checks of the film camera outside the engine (docs/photo.md): the camera's model (the lens and
 # sharpness, the film of 36 frames, the studio and the darkroom, the album, the stamps, the save line) and the string
-# tables tools/photo/strings.py writes. Run from anywhere:
+# tables tools/photo/strings.py writes, and that the album's sets cover every species, sky and festival. Run from anywhere:
 #   tools/photosim/run.sh [test]        everything; exits nonzero if anything fails
 #   tools/photosim/run.sh model|strings
 set -e
@@ -27,5 +27,8 @@ if want strings; then
 	if [ -f tools/photo/strings.py ]; then
 		python3 tools/photo/strings.py --check || RC=1
 	fi
+	# the album's hand-kept piece lists (tools/city/content/photo.json) still cover every bird species, weather regime
+	# and festival the camera can stamp
+	python3 tools/city/code_collections_audit.py || RC=1
 fi
 exit $RC
