@@ -27,6 +27,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "TimerManager.h"
 #include "Photo/LyudPhoto.h"
 #include "Plants/GameCalendar.h"
 #include "Plants/ProceduralPlant.h"
@@ -418,12 +419,29 @@ void ULyudHeroRoom::OnGameLoaded_Implementation()
 		In[LyudStr::Std(KV.Key)] = LyudStr::Std(KV.Value);
 	}
 	Model->LoadState(In);
-	// a thing whose place the data no longer has goes back to the pocket
-	if (ULyudInventory* Inv = ULyudInventory::Get(this))
+	// a thing whose place the data no longer has goes back to the pocket: on the next tick, as the pockets are read from the
+	// save after this (the save's objects come in no set order) and would overwrite an Add made here
+	if (!Model->Lost.empty())
 	{
+		TArray<FName> GiveBack;
 		for (const std::string& Id : Model->Lost)
 		{
-			Inv->Add(FName(*LyudStr::Str(Id)));
+			GiveBack.Add(FName(*LyudStr::Str(Id)));
+		}
+		if (UWorld* World = GetWorld())
+		{
+			TWeakObjectPtr<ULyudHeroRoom> Self(this);
+			World->GetTimerManager().SetTimerForNextTick([Self, GiveBack]()
+			{
+				ULyudInventory* Inv = Self.IsValid() ? ULyudInventory::Get(Self.Get()) : nullptr;
+				for (const FName& Item : GiveBack)
+				{
+					if (Inv)
+					{
+						Inv->Add(Item, 1, false);     // his own thing back, not a new find for the quests
+					}
+				}
+			});
 		}
 	}
 	Model->Lost.clear();
