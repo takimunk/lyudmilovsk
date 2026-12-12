@@ -76,6 +76,10 @@ a good round on every terrace (reward 60 ₽ and a postcard).
     finds where each paper lands.
   - **Saving and events.** The save key is `"Rounds"`. Quest events are `round_start` paper|post and `round_done`
     paper|post|t1..t4; `interiors.py` knows both.
+- **Sounds.** E at a parcel's door rings the flat's bell (pool `door_bell`, at the door); a paper that comes down on
+  something lands with a slap (pool `paper_land`, where it hit). Both are made by `tools/rounds_sounds.py` (numpy, seeded,
+  `audio/sfx/rounds`, group `Rounds`); until the Mac imports them they play their stand-ins in
+  `Content/City/sound_alias.json` (`lift_ding`, `food_wrap`).
 - The diary's map draws the round under way (`SLyudMapView`, `ULyudRounds::GetMarks`).
 - Strings are in `Content/Localization/rounds/` (ru/en/ja). The collection and quest are in `tools/city/content/x_rounds.json`.
 - A bike (paint 5, orange) stands by kiosk 1 (`Content/Bikes/bikes.json`, id `kiosk1`).
@@ -88,5 +92,6 @@ a good round on every terrace (reward 60 ₽ and a postcard).
 ## Open
 
 - Mac: the first compile, and ride-through shots of a paper round on T1 and a post round.
-- A sound for the paper landing and for the doorbell. The soundscape has `bicycle_bell` and `stamp_thump` ids with no pool yet.
+- Mac: import the rounds' sounds (`IMPORT_ONLY=audio/sfx/rounds/`, see docs/sound_backlog.md), then drop `door_bell` and
+  `paper_land` from `Content/City/sound_alias.json`.
 - Mac: see the postman on his step in the window (9:00-12:00 Tuesday to Saturday) and that E there starts the round.

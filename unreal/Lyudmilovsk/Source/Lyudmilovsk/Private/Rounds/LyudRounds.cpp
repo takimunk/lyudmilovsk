@@ -3,6 +3,7 @@
 #include "Rounds/LyudRounds.h"
 #include "LyudJson.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "Bikes/HeroBike.h"
 #include "City/LyudCityThings.h"
 #include "Components/StaticMeshComponent.h"
@@ -748,6 +749,10 @@ void ULyudRounds::TickDoors()
 				&& (Pose == EPersonPose::Sleep || (Act == Sleep && Sleep >= 0));
 			RingingEntry = I;
 			RingWait = (float)LyudRounds::WaitSeconds(Nerve, bAsleep, Day * 31 + I);
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("door_bell"), At(S), 0.8f);
+			}
 			SetPrompt(-4, LyudText::Get(TEXT("rounds.prompt.rang")));
 		}
 		return;
@@ -945,6 +950,10 @@ void ULyudRounds::TickFlights(float DeltaTime)
 			F.Age = 0.f;
 			const FVector Down = Hit.ImpactPoint + Hit.ImpactNormal * 3.5f;
 			PaperMeshes[I]->SetWorldLocationAndRotation(Down, FRotator(0.f, F.Spin.Yaw, 90.f));
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("paper_land"), Hit.ImpactPoint, 0.9f);
+			}
 			Land(I, Hit.ImpactPoint);
 		}
 		else if (F.Age > 6.f)
