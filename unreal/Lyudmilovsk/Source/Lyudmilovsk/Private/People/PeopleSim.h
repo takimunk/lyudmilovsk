@@ -414,6 +414,7 @@ namespace LyudPeople
 		float Think = 0.f;
 		float Recheck = 60.f;       // s till they next look up from what they do
 		bool bBreak = false;        // wants a break from a duty (to eat)
+		int8_t BreakNeed = -1;      // ... for which need (ENeed): what the break is spent on
 		bool bOnBreak = false;      // on it: the duty waits till this activity ends
 		bool bRideExternal = false; // the ride is the cable car's (RideHook took it): it ends with EndRide
 		bool bTrain = false;        // waiting for or riding the train

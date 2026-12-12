@@ -3787,6 +3787,7 @@ namespace LyudPeople
 						continue;
 					}
 					P.bBreak = true;    // a break from work to eat; back to it after
+					P.BreakNeed = (int8_t)N;
 				}
 				return true;
 			}
@@ -3944,7 +3945,11 @@ namespace LyudPeople
 		int Urgent = -1;
 		if (bBreakNow)
 		{
-			Urgent = P.N[(int)ENeed::Hunger] >= P.N[(int)ENeed::Tired] ? (int)ENeed::Hunger : (int)ENeed::Tired;
+			// the need that called them off the duty (hungry and only a little more tired, a rest at home was picked: it
+			// didn't feed them, the hunger had them up from it at once and back to the duty, and off again: every few minutes)
+			Urgent = P.BreakNeed >= 0 ? (int)P.BreakNeed
+				: (P.N[(int)ENeed::Hunger] >= P.N[(int)ENeed::Tired] ? (int)ENeed::Hunger : (int)ENeed::Tired);
+			P.BreakNeed = -1;
 		}
 		else if (P.N[(int)ENeed::Hunger] > 0.85f)
 		{
