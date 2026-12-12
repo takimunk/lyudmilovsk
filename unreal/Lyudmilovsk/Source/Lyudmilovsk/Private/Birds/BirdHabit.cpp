@@ -431,7 +431,7 @@ namespace LyudBirds
 			for (const V3& Wt : *List)
 			{
 				const float D = (Wt - P).Len2D();
-				if (D < BestD && D > 6.f)
+				if (D < BestD && D > 8.f)
 				{
 					BestD = D;
 					Out = Wt;
@@ -679,6 +679,7 @@ namespace LyudBirds
 			{
 				if (!WaterNear(W, B.Pos, D.Reach, Seed, To))
 				{
+					if (getenv("HT")) printf("HT %d no water within %.0f\n", B.Id, D.Reach);
 					return false;
 				}
 				To.Z += D.Id == EHabit::SeaEagleSnatch ? 0.35f : 0.06f;
@@ -731,6 +732,7 @@ namespace LyudBirds
 					To.Z = std::max(To.Z, W.TopZ(To.X, To.Y)) + 2.f;     // over the ridge, never into the wall under it
 				}
 			}
+			if (getenv("HT")) printf("HT %d to %.1f %.1f %.1f from %.1f %.1f %.1f\n", B.Id, To.X,To.Y,To.Z,B.Pos.X,B.Pos.Y,B.Pos.Z);
 			if ((To - B.Pos).Len2D() < 8.f)
 			{
 				return false;
@@ -755,6 +757,7 @@ namespace LyudBirds
 				}
 				// (a pool lies lower than the ground's grid has it there: the way is looked along to a point over both)
 				const V3 Low(To.X, To.Y, std::max(To.Z, W.GroundZ(To.X, To.Y)) + 0.3f);
+				if (getenv("HT")) printf("HT  try %d exit %.1f %.1f %.1f over %.1f clear1 %d clear2 %d\n", Try, Exit.X, Exit.Y, Exit.Z, Over, Clear(W, B.Pos, Low), Clear(W, Low, Exit));
 				if (Clear(W, B.Pos, Low) && Clear(W, Low, Exit))
 				{
 					R.To = To;
@@ -969,6 +972,7 @@ namespace LyudBirds
 		{
 			return Begin(W, B, D, true, D.LenMax);
 		}
+		if (getenv("HT")) printf("HT %d fits %d alert %.2f act %d\n", B.Id, Fits(W, B, D, bFree), B.Alert, (int)B.Act);
 		return Fits(W, B, D, bFree) && Begin(W, B, D, false, 0.f);
 	}
 
