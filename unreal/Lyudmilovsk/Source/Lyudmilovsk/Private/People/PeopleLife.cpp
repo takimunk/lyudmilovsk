@@ -2695,7 +2695,7 @@ void UPeopleLifeSubsystem::RefreshMorsels(const FVector& Cam)
 		}
 		Last = MannerClock;
 		const FVector Ahead = Body->GetActorForwardVector().GetSafeNormal2D();
-		Birds->AddFeedPile(FVector(At.X + Ahead.X * 140.f, At.Y + Ahead.Y * 140.f, P.Pos.Z * 100.f + 2.f), FName(TEXT("bird_feed")), 0.2f);
+		Birds->AddFeedPile(FVector(At.X + Ahead.X * 140.f, At.Y + Ahead.Y * 140.f, P.Pos.Z * 100.f + 2.f), FName(TEXT("bird_feed")), 0.2f, true);
 	}
 	// (a snatch not yet answered here: the birds keep the last snatched id until the next snatch, and taken as news on every
 	// pass it kept that person's ice cream off the gulls' list for good and a second snatch from them went unseen)

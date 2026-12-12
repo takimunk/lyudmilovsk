@@ -138,3 +138,6 @@ Found by the older suites once the pursuits were on (2026-12-11), and now rules 
   evening's yard life (dominoes) thinned out.
 - `tools/barksim` does not count the pursuits' sets nobody fits on its one Wednesday (the circles' weekdays; no likes there),
   but checks that what they are said at exists.
+- **A resident's crumbs tame nobody for the player.** The pile is thrown as somebody else's (`AddFeedPile(..., bSomebodyElses)`,
+  `FPile::bOther`): the birds come down to it, but pecking it adds nothing to their trust in the player (the bird feed
+  balance; tools/birdsim "somebody else's crumbs").
