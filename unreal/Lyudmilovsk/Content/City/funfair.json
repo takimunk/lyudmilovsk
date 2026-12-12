@@ -1,5 +1,5 @@
 {
- "_doc": "Written by tools/town/weekend_fair.py (docs/weekend_fair.md): do not edit by hand. The weekend fair on the promenade: props (CityKitFair meshes; shown while wfair_out), rides (ALyudFunfairRides and the old fair's ALyudFairRides: cycle = [run, stand, offset] game seconds, the seats' geometry in metres; the town's seats in PeopleData/town_places.json are made from the same numbers), garlands (catenaries of bulbs: from, to, sag m, a bulb every step m), lights (warm lights at dusk), music (the organ's loop, its evening tune loop_eve). Unreal metres, yaw Unreal degrees.",
+ "_doc": "Written by tools/town/weekend_fair.py (docs/weekend_fair.md): do not edit by hand. The weekend fair on the promenade: props (CityKitFair meshes; shown while wfair_out), rides (ALyudFunfairRides and the old fair's ALyudFairRides: cycle = [run, stand, offset] game seconds, the seats' geometry in metres; the town's seats in PeopleData/town_places.json are made from the same numbers), garlands (catenaries of bulbs: from, to, sag m, a bulb every step m), lights (warm lights at dusk), music (the organ's loop, its evening tune loop_eve), emitters (the lane's loops while open: the crowd, the caramel pan, the floss drum; gain by day, gain_eve in the evening, close: a stall's small reach). Unreal metres, yaw Unreal degrees.",
  "version": 1,
  "when": "wfair_out",
  "open": "wfair_open",
@@ -887,5 +887,59 @@
   "loop": "wfair_organ",
   "loop_eve": "wfair_organ_eve",
   "radius": 55.0
- }
+ },
+ "emitters": [
+  {
+   "loop": "wfair_crowd",
+   "at": [
+    151.69,
+    1179.68,
+    -37.9
+   ],
+   "gain": 0.4,
+   "gain_eve": 0.65
+  },
+  {
+   "loop": "wfair_crowd",
+   "at": [
+    155.94,
+    1219.45,
+    -37.9
+   ],
+   "gain": 0.4,
+   "gain_eve": 0.65
+  },
+  {
+   "loop": "wfair_crowd",
+   "at": [
+    160.19,
+    1259.22,
+    -37.9
+   ],
+   "gain": 0.4,
+   "gain_eve": 0.65
+  },
+  {
+   "loop": "wfair_sizzle",
+   "at": [
+    155.87,
+    1178.53,
+    -38.35
+   ],
+   "gain": 0.55,
+   "gain_eve": 0.55,
+   "close": true
+  },
+  {
+   "loop": "wfair_floss",
+   "at": [
+    158.01,
+    1198.56,
+    -38.35
+   ],
+   "gain": 0.45,
+   "gain_eve": 0.45,
+   "close": true
+  }
+ ]
 }
