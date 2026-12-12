@@ -109,7 +109,13 @@ public:
 
 private:
 	struct FTreeCell { float Leafy = 0.f, Conifer = 0.f; };
-	struct FPool { TArray<TObjectPtr<USoundBase>> Sounds; int32 Last = -1; };
+	/**
+	 * A pool's takes. A pool of a place or a pastime the player may never reach (the yacht school, the ship, Europa, winter
+	 * play...) is only named at the start (LazyGroup) and loaded by the first Pick that asks for it.
+	 */
+	struct FPool { TArray<TObjectPtr<USoundBase>> Sounds; int32 Last = -1; const TCHAR* LazyGroup = nullptr; };
+	/** Loads a pool named at the start but not loaded yet (its takes kept by CueRefs, as the start's are). */
+	void LoadLazyPool(FName Id, FPool& P);
 
 	UPROPERTY(Transient) TObjectPtr<AActor> Holder;
 	UPROPERTY(Transient) TObjectPtr<ULyudAmbienceSynth> Bed;

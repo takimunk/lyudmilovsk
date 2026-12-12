@@ -144,6 +144,10 @@ private:
 	bool bWasVisible = true;
 	/** The cars were put on the line once (Place skips a car whose S has not moved since only after that). */
 	bool bCarsPlaced = false;
+	/** Seconds since a far train's cars were last moved (Place moves them 20 or 10 times a second from 300 m or 1.5 km). */
+	float CarsUnplaced = 0.f;
+	/** A far frame left some car short of its S: the next placing frame moves every car, standing or not. */
+	bool bCarsBehind = false;
 	// Place's per-frame scratch (Reset, not reallocated): the cars' transforms before the move, the wheels for the wake
 	TArray<FTransform> OldCars;
 	TArray<FVector> WakeWheels;
