@@ -1009,6 +1009,8 @@ def run_addons():
     subprocess.run([sys.executable, os.path.join(here, "..", "reading", "build_reading.py")], check=True)
     # the sailing school's members, its places and its activities (docs/yacht_school.md "People (part F)"; after sailing.py)
     subprocess.run([sys.executable, os.path.join(here, "..", "sailing", "sailing_people.py")], check=True)
+    # the ten open wall flats (docs/wall_flats.md): walked homes, not shells (rewrites those ten places where they stand)
+    subprocess.run([sys.executable, os.path.join(here, "wall_flats.py")], check=True)
 
 
 def main():

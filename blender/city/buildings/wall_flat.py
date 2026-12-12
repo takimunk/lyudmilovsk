@@ -570,6 +570,8 @@ def _living(F, sofa_mat, rug_name, seats=3, tv="screen_tv_sea", armchair=None, s
     F.seat_thing("sofa", so, 1 if seats > 2 else 0)
     s = so["seats"][0]
     F.spot("sofa", "sofa", s[0], s[1], s[3], via=[(1.0, 2.9)])
+    s2 = so["seats"][-1]
+    F.spot("sofa_2", "sofa", s2[0], s2[1], s2[3], via=[(1.0, 2.9)])
     ct = F.f(kit.coffee_table, sofa_x, 2.55)
     F.f(kit.rug, sofa_x, 2.6, 90.0, w=1.5, d=2.3, name=rug_name)
     if tv_piece:

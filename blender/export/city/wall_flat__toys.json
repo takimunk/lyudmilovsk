@@ -145,6 +145,26 @@
    "yaw": 0.0
   },
   {
+   "id": "sofa_2",
+   "kind": "sofa",
+   "pos": [
+    0.56,
+    3.56,
+    0.05
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "sofa_2__via1",
+   "kind": "way",
+   "pos": [
+    1.0,
+    2.9,
+    0.05
+   ],
+   "yaw": 0.0
+  },
+  {
    "id": "desk",
    "kind": "desk_seat",
    "pos": [
