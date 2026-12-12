@@ -716,6 +716,18 @@ bool ALyudFunfair::HeroAshore(FTransform& Out) const
 	return true;
 }
 
+bool ALyudFunfair::HeroFareOwed(FName& Ticket, int32& Rubles) const
+{
+	if (!Rides.IsValidIndex(HeroRide) || bHeroRan)
+	{
+		return false;
+	}
+	const FRide& R = Rides[HeroRide];
+	Ticket = R.Ticket;
+	Rubles = R.Ticket.IsNone() ? FMath::Max(0, R.Price) : 0;
+	return !Ticket.IsNone() || Rubles > 0;
+}
+
 void ALyudFunfair::PlaceHeroSeat()
 {
 	if (!Rides.IsValidIndex(HeroRide) || !HeroSeat)
@@ -1093,6 +1105,9 @@ void ULyudFunfairSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	// The rides are not saved (a loaded game finds them where the clock has them and the hero on his feet), and a seated
 	// hero is saved where he would stand getting up: his seat's exit, which a turning ride carries round and up with the
 	// seat (the wheel: 15 m into the air, and a fall on loading). Aboard, he is saved on the ground by his ride's gate.
+	// Aboard before his go began, the save also owes him the fare (the record "Funfair"): the pocket it holds has paid for a
+	// go the load does not give him, so loading it gives the ticket or the coins back; the running game keeps him aboard,
+	// paid, as he was.
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
 	{
 		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save)
@@ -1102,6 +1117,30 @@ void ULyudFunfairSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			{
 				Save->PlayerTransform = Ashore;
 			}
+			if (Save && Actor && Actor->HeroFareOwed(FareTicket, FareRubles))
+			{
+				Save->WriteObject(TEXT("Funfair"), this);
+			}
+			FareTicket = NAME_None;
+			FareRubles = 0;
+		});
+		// (after the save's objects, the pocket among them, are restored)
+		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			FareTicket = NAME_None;
+			FareRubles = 0;
+			if (!Save || !Save->ReadObject(TEXT("Funfair"), this))
+			{
+				return;
+			}
+			if (ULyudInventory* Inv = ULyudInventory::Get(this))
+			{
+				if (!FareTicket.IsNone()) Inv->Add(FareTicket, 1, false);
+				else if (FareRubles > 0) Inv->Earn(FareRubles);
+				UE_LOG(LogLyudFunfair, Display, TEXT("FUNFAIR fare back on load: %s %d"), *FareTicket.ToString(), FareRubles);
+			}
+			FareTicket = NAME_None;
+			FareRubles = 0;
 		});
 	}
 }

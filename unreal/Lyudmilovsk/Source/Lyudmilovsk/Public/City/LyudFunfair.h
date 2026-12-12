@@ -54,6 +54,9 @@ public:
 	bool HeroAboard() const { return HeroRide != INDEX_NONE; }
 	/** Where a save puts a hero who is aboard: on the ground by his ride's gate (the rides are not saved). False ashore. */
 	bool HeroAshore(FTransform& Out) const;
+	/** What a save made now gives back on loading: the hero is aboard and his go has not begun, so the load (which finds him
+	 *  ashore by the gate) owes him the ticket (Ticket) or the coins (Rubles). False otherwise. */
+	bool HeroFareOwed(FName& Ticket, int32& Rubles) const;
 	FString DebugReport() const;
 
 private:
@@ -149,5 +152,9 @@ public:
 private:
 	UPROPERTY(Transient) TObjectPtr<ALyudFunfair> Actor;
 	FDelegateHandle OpenHandle;
+	/** The fare a save owes the hero (HeroFareOwed): set only while the save writes its record "Funfair", given back on
+	 *  loading it; the live game's pocket is never touched. */
+	UPROPERTY(SaveGame) FName FareTicket;
+	UPROPERTY(SaveGame) int32 FareRubles = 0;
 	void OnCityOpen(FName Screen, int32 Thing);
 };
