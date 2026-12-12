@@ -968,7 +968,7 @@ FText ULyudHeroRoom::TakeBack(int32 Slot)
 	{
 		if (ULyudInventory* Inv = ULyudInventory::Get(this))
 		{
-			Inv->Add(FName(*What.Mid(5)));
+			Inv->Add(FName(*What.Mid(5)), 1, false);     // his own thing off the shelf: not a new find (quests, the diary's day)
 		}
 	}
 	RefreshSlot(Slot);
@@ -1008,7 +1008,7 @@ void ULyudHeroRoom::Do(int32 Slot, const FOption& Option)
 		}
 		if (bItem)
 		{
-			Inv->Remove(Id, 1);
+			Inv->Remove(Id, 1, false);     // put on show, not used up ("myroom_put" below tells the quests)
 		}
 		RefreshSlot(Slot);
 		if (Sound)
