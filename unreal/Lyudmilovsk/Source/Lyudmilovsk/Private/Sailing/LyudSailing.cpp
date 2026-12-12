@@ -1079,7 +1079,7 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 			// put up once (and again when another thing took the line): not a new text every frame
 			// (and again after a language switch: the line stayed in the old language)
 			static FString BoardLang;
-			if (!H.bPrompt || UI->GetPromptOwner() != this || BoardLang != LyudText::Language())
+			if (!H.bPrompt || !UI->GetPromptOwner() || BoardLang != LyudText::Language())
 			{
 				H.bPrompt = true;
 				BoardLang = LyudText::Language();
