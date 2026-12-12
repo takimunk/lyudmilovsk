@@ -50,7 +50,7 @@
     {"id": "check_watch", "poses": ["stand", "look", "sit"], "trait": "nerve", "ages": [14, 200], "seconds": [3, 4], "weight": 0.3, "cooldown": 240},
     {"id": "check_watch", "poses": ["stand", "look"], "waiting": 1, "ages": [14, 200], "seconds": [3, 4], "weight": 3.0, "cooldown": 45},
     {"id": "look_sky", "poses": ["stand", "look", "sit"], "outdoors": 1, "trait": "curiosity", "seconds": [4, 9], "weight": 0.4, "cooldown": 150},
-    {"id": "look_sky", "poses": ["stand", "look", "sit"], "outdoors": 1, "sun_up": 0, "clear": 1, "doing": ["night_walk", "sit_bench", "sea_air"], "seconds": [6, 14], "weight": 1.2, "cooldown": 60},
+    {"id": "look_sky", "poses": ["stand", "look", "sit"], "outdoors": 1, "sun_up": 0, "clear": 1, "doing": ["night_walk", "sit_bench", "sun_watch"], "seconds": [6, 14], "weight": 1.2, "cooldown": 60},
     {"id": "look_sky", "poses": ["stand", "look", "sit", "talk", "walk"], "sky_show": 1, "seconds": [6, 16], "weight": 9, "cooldown": 10},
     {"id": "point_sky", "poses": ["stand", "look", "talk"], "sky_show": 1, "trait": "curiosity", "seconds": [3, 5], "weight": 2.5, "cooldown": 45},
     {"id": "point_sky", "poses": ["stand", "look", "talk"], "sky_show": 1, "ages": [0, 13], "seconds": [3, 6], "weight": 4, "cooldown": 25},

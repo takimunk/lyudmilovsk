@@ -11805,6 +11805,7 @@
  "quest.home_okafor.cafe.obj": "Play the jukebox at the Saucer café",
  "quest.home_okafor.desc": "In the capsule house on the slope, one pair of capsules has been turned into a radio amateur's den. A plate: \"Gunnar Okafor. Lyudmilovsk-11.\" The door's open and something inside is hissing softly.",
  "quest.home_okafor.done": "The neighbour from the capsule opposite looked out at the rustling. \"You found him that tune? He's been looking for half a year!\" And she pressed thirty roubles on me \"from the whole building\". I didn't cross out \"unknown\" on the reel: let it be both.",
+ "quest.home_okafor.go_cafe.obj": "Go up to the Saucer café",
  "quest.home_okafor.record.log": "That's the one, right to the end, no static! Now to find the record on Gunnar's shelf and write the title on the reel.",
  "quest.home_okafor.record.obj": "Find the record on the music shelf",
  "quest.home_okafor.tape.log": "There's a reel on the tape recorder. I'll switch it on, just to listen.",
