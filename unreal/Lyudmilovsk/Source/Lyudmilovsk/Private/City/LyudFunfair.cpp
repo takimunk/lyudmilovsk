@@ -1265,8 +1265,10 @@ void ULyudFunfairSubsystem::Deinitialize()
 	}
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
 	{
-		// the save subsystem outlives the level: no hook into a fair that is gone
+		// the save subsystem outlives the level: no hook into a fair that is gone (a left level's subsystem not yet collected
+		// would otherwise give the fare back a second time on the load that left it)
 		Saves->OnBeforeSave.RemoveAll(this);
+		Saves->OnAfterLoad.RemoveAll(this);
 	}
 	Actor = nullptr;
 	Super::Deinitialize();
