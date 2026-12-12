@@ -3861,7 +3861,9 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		Shown = ShownPos;
 		// the gait goes by the ground really covered, never faster than the life moved them lately allows for
 		RecentSpeed = FMath::Max(Speed, RecentSpeed - 300.f * DeltaTime);
-		GaitSpeed = bFeet ? FMath::Min((float)ShownVel.Size2D(), RecentSpeed * 1.3f) : 0.f;
+		// (snapped onto their point, as anybody carried is every frame (the conductor walking down a moving car), there is no
+		// spring speed: they went by in the standing clip, gliding; then the speed they are given is what the legs walk)
+		GaitSpeed = !bFeet ? 0.f : (bSnap ? Speed : FMath::Min((float)ShownVel.Size2D(), RecentSpeed * 1.3f));
 	}
 	// turn smoothly, except into a bed (the clip starts from the slot's facing); into a seat they turn round on the spot
 	// as the clip begins (it stands for its first third)
