@@ -14,6 +14,7 @@
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "NpcDialogue.h"
+#include "People/LyudCircles.h"
 #include "World/LyudLadder.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudBench, Log, All);
@@ -247,7 +248,10 @@ void ULyudBenchSit::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudCityThings* Things = ULyudCityThings::Get(World);
 	const ULyudBookScreen* BookScreen = ULyudBookScreen::Get(World);
-	const bool bBusy = (UI && UI->IsOpen()) || (Things && (Things->HasThingInView() || Things->HasModeUp())) || (BookScreen && BookScreen->IsOpen());
+	// (a circle's "E" at a meeting on the benches, the knitters': join first, the bench is not offered under it)
+	const ULyudCircles* Circles = ULyudCircles::Get(World);
+	const bool bBusy = (UI && UI->IsOpen()) || (Things && (Things->HasThingInView() || Things->HasModeUp())) || (BookScreen && BookScreen->IsOpen())
+		|| (Circles && Circles->IsOffering());
 	if (bBusy)
 	{
 		SetPrompt(0);

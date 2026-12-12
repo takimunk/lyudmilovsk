@@ -2127,6 +2127,8 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 #include "cruise_people.h"
 #include "street_people.h"
 #include "town_days.h"
+#include "town_pursuits.h"
+#include "circle_guest.h"
 #include "dance_people.h"
 #include "promenade_people.h"
 #include "wfair_people.h"
@@ -2156,6 +2158,16 @@ int main(int Argc, char** Argv)
 	if (Mode == "days")
 	{
 		return TownDays(Argc - 2, Argv + 2);
+	}
+	if (Mode == "pursuits")
+	{
+		return TownPursuits(Argc - 2, Argv + 2);
+	}
+	if (Mode == "circles")
+	{
+		const int R = CircleGuest(Argc - 2, Argv + 2);
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return R;
 	}
 	if (Mode == "bookclub")
 	{

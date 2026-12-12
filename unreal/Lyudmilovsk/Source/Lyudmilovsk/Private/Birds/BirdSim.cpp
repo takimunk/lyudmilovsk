@@ -2361,8 +2361,32 @@ namespace LyudBirds
 		return S.FoodNotice * (0.7f + 0.3f * B.Boldness) * (0.6f + 0.8f * B.Hunger) * (bThrown ? 1.25f : (Player.bOffer ? 1.15f : 1.f));
 	}
 
-	int FWorld::AddPile(const V3& P, float Handfuls, const float* Like)
+	int FWorld::AddPile(const V3& P, float Handfuls, const float* Like, bool bOther)
 	{
+		// somebody else's pinch thrown where their last one still lies (a resident feeding the birds from a bench, a pinch a
+		// minute): added to it, not a pile more at the same spot for every bird to look over every step (at most a handful)
+		if (bOther)
+		{
+			for (int J = 0; J < (int)Piles.size(); J++)
+			{
+				FPile& Old = Piles[J];
+				if (!Old.bActive || !Old.bOther || Old.Food <= 0.f || (Old.Pos - P).Len2D() > 1.f)
+				{
+					continue;
+				}
+				bool bSame = true;
+				for (int I = 0; I < 64 && bSame; I++)
+				{
+					bSame = Old.Like[I] == (Like ? Like[I] : 1.f);
+				}
+				if (bSame)
+				{
+					Old.Food = std::min(1.f, Old.Food + Handfuls);
+					Old.Until = Time + 900.0;
+					return J;
+				}
+			}
+		}
 		int K = 0;
 		while (K < (int)Piles.size() && Piles[K].bActive)
 		{
@@ -2381,6 +2405,7 @@ namespace LyudBirds
 			Pile.Like[I] = Like ? Like[I] : 1.f;
 		}
 		Pile.Until = Time + 900.0;
+		Pile.bOther = bOther;
 		return K;
 	}
 
@@ -2619,7 +2644,8 @@ namespace LyudBirds
 				const float Bite = std::min(P.Food, Dt * 0.001f);
 				P.Food -= Bite;
 				PileEaten += Bite;
-				if (Player.bPresent && !Player.bClaimedBird && B.bNoticed && B.Alert < 0.3f && (B.Pos - Player.Feet).Len() < 30.f)
+				// (the player's own feed only: standing by a resident who feeds the birds tames nobody)
+				if (!P.bOther && Player.bPresent && !Player.bClaimedBird && B.bNoticed && B.Alert < 0.3f && (B.Pos - Player.Feet).Len() < 30.f)
 				{
 					B.Trust = std::min(0.6f, B.Trust + Dt * 0.006f * S.Tameness * (0.5f + 0.5f * B.Boldness));
 				}

@@ -682,6 +682,262 @@
      }
     ],
     [
+     {
+      "k": "city.note.club.circle_anglers",
+      "date": [
+       "01-01",
+       "01-10"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_anglers",
+      "date": [
+       "02-01",
+       "02-10"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_anglers",
+      "date": [
+       "03-01",
+       "03-10"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_anglers",
+      "date": [
+       "04-01",
+       "04-10"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_anglers",
+      "date": [
+       "05-01",
+       "05-10"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_anglers",
+      "date": [
+       "06-01",
+       "06-10"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_anglers",
+      "date": [
+       "07-01",
+       "07-10"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_anglers",
+      "date": [
+       "08-01",
+       "08-10"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_anglers",
+      "date": [
+       "09-01",
+       "09-10"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_anglers",
+      "date": [
+       "10-01",
+       "10-10"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_anglers",
+      "date": [
+       "11-01",
+       "11-10"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_anglers",
+      "date": [
+       "12-01",
+       "12-10"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_paint",
+      "date": [
+       "04-12",
+       "04-21"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_paint",
+      "date": [
+       "05-12",
+       "05-21"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_paint",
+      "date": [
+       "06-12",
+       "06-21"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_paint",
+      "date": [
+       "07-12",
+       "07-21"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_paint",
+      "date": [
+       "08-12",
+       "08-21"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_paint",
+      "date": [
+       "09-12",
+       "09-21"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_paint",
+      "date": [
+       "10-12",
+       "10-21"
+      ]
+     }
+    ],
+    [
+     {
+      "k": "city.note.club.circle_knit",
+      "date": [
+       "01-08",
+       "01-17"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_knit",
+      "date": [
+       "02-08",
+       "02-17"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_knit",
+      "date": [
+       "03-08",
+       "03-17"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_knit",
+      "date": [
+       "04-08",
+       "04-17"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_knit",
+      "date": [
+       "05-08",
+       "05-17"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_knit",
+      "date": [
+       "06-08",
+       "06-17"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_knit",
+      "date": [
+       "07-08",
+       "07-17"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_knit",
+      "date": [
+       "08-08",
+       "08-17"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_knit",
+      "date": [
+       "09-08",
+       "09-17"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_knit",
+      "date": [
+       "10-08",
+       "10-17"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_knit",
+      "date": [
+       "11-08",
+       "11-17"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_knit",
+      "date": [
+       "12-08",
+       "12-17"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_guitar",
+      "date": [
+       "05-18",
+       "05-27"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_guitar",
+      "date": [
+       "06-18",
+       "06-27"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_guitar",
+      "date": [
+       "07-18",
+       "07-27"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_guitar",
+      "date": [
+       "08-18",
+       "08-27"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_guitar",
+      "date": [
+       "09-18",
+       "09-27"
+      ]
+     }
+    ],
+    [
      "city.look.club.1",
      "city.look.club.2",
      "city.look.club.3",
@@ -873,6 +1129,71 @@
       "date": [
        "05-20",
        "06-01"
+      ]
+     }
+    ],
+    [
+     {
+      "k": "city.note.school.circle_naturalists",
+      "date": [
+       "09-03",
+       "09-12"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists",
+      "date": [
+       "10-03",
+       "10-12"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists",
+      "date": [
+       "11-03",
+       "11-12"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists",
+      "date": [
+       "12-03",
+       "12-12"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists",
+      "date": [
+       "01-03",
+       "01-12"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists",
+      "date": [
+       "02-03",
+       "02-12"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists",
+      "date": [
+       "03-03",
+       "03-12"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists",
+      "date": [
+       "04-03",
+       "04-12"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists",
+      "date": [
+       "05-03",
+       "05-12"
       ]
      }
     ],

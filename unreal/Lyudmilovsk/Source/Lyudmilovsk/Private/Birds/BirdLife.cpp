@@ -1675,7 +1675,7 @@ void UBirdLifeSubsystem::PinPalmBody(int32 Id, const FVector& Palm)
 	}
 }
 
-int32 UBirdLifeSubsystem::AddFeedPile(FVector Location, FName Feed, float Handfuls)
+int32 UBirdLifeSubsystem::AddFeedPile(FVector Location, FName Feed, float Handfuls, bool bSomebodyElses)
 {
 	if (!Sim)
 	{
@@ -1683,7 +1683,7 @@ int32 UBirdLifeSubsystem::AddFeedPile(FVector Location, FName Feed, float Handfu
 	}
 	float Like[64];
 	LyudBirdFeeds::LikeTable(Feed, Like);
-	return Sim->AddPile(LyudSimUnits::FromUE<LyudBirds::V3>(Location), Handfuls, Like);
+	return Sim->AddPile(LyudSimUnits::FromUE<LyudBirds::V3>(Location), Handfuls, Like, bSomebodyElses);
 }
 
 FString UBirdLifeSubsystem::PerchAudit(float Radius)
