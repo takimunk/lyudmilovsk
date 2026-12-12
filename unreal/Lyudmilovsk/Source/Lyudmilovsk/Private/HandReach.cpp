@@ -662,17 +662,30 @@ namespace HandReach
 			if (Reach.bHasShape && bContact)
 			{
 				Amount = 1.f;
+				// the points already on the shape with the finger open (food lying across the palm over the fingers' roots) do not
+				// stop it: counted, they held every finger flat under a braid or a cob in the carry pose
+				TArray<bool, TInlineAllocator<24>> Start;
 				for (float T = 0.f; T <= 1.f; T += 0.04f)
 				{
 					TArray<FVector, TInlineAllocator<4>> Pts;
 					FingerPoints(Pose, F, Idx, Axis, T, Cur.FingerDir, Pts);
 					bool bTouch = false;
+					int32 N = 0;
 					for (int32 K = 1; K < Pts.Num() && !bTouch; ++K)
 					{
 						// along each bone, not only at the joints: a ~3 cm bone steps over a thin board (a book's cover) between them
 						for (const float S : { 0.25f, 0.5f, 0.75f, 1.f })
 						{
-							bTouch |= DistanceToShape(Reach.Shape, FMath::Lerp(Pts[K - 1], Pts[K], S)) <= HandReachFingerSkin;   // the bone line is FingerSkin inside the finger's skin
+							const bool bOn = DistanceToShape(Reach.Shape, FMath::Lerp(Pts[K - 1], Pts[K], S)) <= HandReachFingerSkin;   // the bone line is FingerSkin inside the finger's skin
+							if (T == 0.f)
+							{
+								Start.Add(bOn);
+							}
+							else
+							{
+								bTouch |= bOn && !(Start.IsValidIndex(N) && Start[N]);
+							}
+							++N;
 						}
 					}
 					if (bTouch)
