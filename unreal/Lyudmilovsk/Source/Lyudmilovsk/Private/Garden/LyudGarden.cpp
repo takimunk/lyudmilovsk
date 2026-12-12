@@ -490,7 +490,9 @@ void ULyudGarden::Tick(float DeltaTime)
 			PromptClock = 0.12f;
 			TickPrompt(PC);
 		}
-		if (Prompt != EPrompt::None && ANpcTalkDirector::UsePressed(PC))
+		// only while the garden's line is the one showing: another line up over it (a talk offer, a fruit pick-up) has that press
+		const ULyudInventoryUI* LineUI = ULyudInventoryUI::Get(this);
+		if (Prompt != EPrompt::None && (!LineUI || LineUI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 		{
 			Act(PC);
 		}

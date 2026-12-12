@@ -1091,7 +1091,8 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 				BoardLang = LyudText::Language();
 				UI->SetPrompt(this, LyudText::Get(TEXT("ui.sail.board")));
 			}
-			if (ANpcTalkDirector::UsePressed(PC))
+			// only while the boarding line is the one showing: another line up over it (a talk offer, a pick-up) has that press
+			if (UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
 			{
 				if (!HeroHasJacket())
 				{

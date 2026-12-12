@@ -304,7 +304,8 @@ void UCorvidLifeSubsystem::UpdatePlayer()
 		// got him off and took the find too)
 		const AHeroCharacter* Picker = Cast<AHeroCharacter>(Hero);
 		Best = (Doors && Doors->DoorInView()) || (Picker && Picker->IsHandTaken()) ? -1 : Pickable();
-		if (Best >= 0 && ANpcTalkDirector::UsePressed(PC))
+		// only while the find's line is the one showing: another line up over it (a talk offer, a bench) has that press
+		if (Best >= 0 && UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
 		{
 			Take(Best);
 			Best = -1;
