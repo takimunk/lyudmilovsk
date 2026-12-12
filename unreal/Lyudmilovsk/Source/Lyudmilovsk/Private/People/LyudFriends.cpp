@@ -1102,15 +1102,18 @@ void ULyudFriends::TickOffer(AHeroCharacter* Hero, APlayerController* PC)
 void ULyudFriends::SetPrompt(int32 PersonId, bool bTalk, bool bSoft)
 {
 	bOfferSoft = PersonId >= 0 && bSoft;
-	// (written again when the language was switched while it is up: it stayed in the old one)
-	if (PersonId == OfferedPerson && (PersonId < 0 || (bTalk == bOfferTalk && OfferedLanguage == LyudText::Language())))
+	// (written again when the language was switched while it is up and still ours: it stayed in the old one; and once the
+	// slot came free after another prompt took it. Not taken back while another line is up, or the two traded the slot)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (PersonId == OfferedPerson && (PersonId < 0 || (bTalk == bOfferTalk && LineOwner
+		&& (LineOwner != this || OfferedLanguage == LyudText::Language()))))
 	{
 		return;
 	}
 	OfferedLanguage = LyudText::Language();
 	OfferedPerson = PersonId;
 	bOfferTalk = PersonId >= 0 && bTalk;
-	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	if (!UI)
 	{
 		return;
