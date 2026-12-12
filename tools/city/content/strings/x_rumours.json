@@ -109,5 +109,15 @@
   "ru": "— Говорят, ты теперь рулевой со свидетельством. Если в лодке место будет, меня возьми.",
   "en": "\"They say you're a certified helmsman now. If there's room in the boat, take me along.\"",
   "ja": "「証明書持ちの舵手になったって？艇に空きがあったら乗せてよ。」"
+ },
+ "city.ask.town_talk.ride": {
+  "ru": "— Говорят, ты катался {detail}. Мой младший теперь до субботы спать не будет.",
+  "en": "\"They say you rode {detail}. My youngest won't sleep till Saturday now.\"",
+  "ja": "「{detail}に乗ったんだって？うちの末っ子、土曜まで眠れないってさ。」"
+ },
+ "city.ask.town_talk.prize": {
+  "ru": "— Говорят, ты приз выиграл {detail}. Зазывала не расстроился? Ничего, у него их целый ящик.",
+  "en": "\"They say you won a prize {detail}. Was the barker upset? Never mind, he has a whole box of them.\"",
+  "ja": "「{detail}で景品を取ったって？呼びこみはがっかりしてた？大丈夫、箱いっぱい持ってるから。」"
  }
 }

@@ -485,8 +485,9 @@ static int Run(bool bDay, const std::string& Lang)
 	{
 		// the sanatorium's guests in turn (16_sanatorium_guests.txt): each one's own pieces, a piece a weekday, and most
 		// of the dozen away on any day: not counted
-		// the same for the weekend cruise's sets (18_cruise.txt): nobody is aboard the motor ship on this day, and for the
-		// weekend fair's (21_weekend_fair.txt, wf_*): it stands from Friday evening to Sunday (peoplesim wfair runs its days)
+		// the same for the weekend cruise's sets (18_cruise.txt): nobody is aboard the motor ship on this day
+		// and for the weekend fair's (21_weekend_fair.txt, wf_*): it stands Friday to Sunday, the town talks of it from Thursday
+		// to Monday, and this day is a Wednesday (tools/peoplesim/run.sh wfair runs its own Friday and Saturday)
 		if (Book.Sets[I].Name.rfind("guest_", 0) == 0 || Book.Sets[I].Name.rfind("cruise_", 0) == 0 || Book.Sets[I].Name.rfind("wf_", 0) == 0)
 		{
 			GuestSets++;

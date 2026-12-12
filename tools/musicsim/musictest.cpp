@@ -297,6 +297,42 @@ int main(int Argc, char** Argv)
 		SailResultsAm, SailResultsPm);
 	CHECK(SailRaceNoon >= 10 && SailRaceNoon < 1000 && SailSpecial >= 5 && SailSpecial < 1000, "a race day is announced at noon, the school's own days at sign-on (%lld, %lld)", SailRaceNoon, SailSpecial);
 	CHECK(SailWrong == 0, "no word of sailing on a day the school says nothing (%lld)", SailWrong);
+	// the weekend fair's items (docs/weekend_fair.md "In the town"): every news segment of every day laid out (a caption is
+	// too short for the 15 s samples above): Friday any bulletin, Saturday the morning's and noon's and its own in the
+	// evening's, Sunday the morning's and noon's, never Monday to Thursday, and only in the news
+	long long FairDays[7] = { 0, 0, 0, 0, 0, 0, 0 }, FairWrong = 0, FairEve = 0;
+	std::set<std::string> FairKeys;
+	for (long long Day = 0; Day < 120; ++Day)
+	{
+		const int Wd = (int)(Day % 7);
+		const FFacts F = Facts(Day);
+		for (int Seg = 0; Seg < (int)M.Schedule.size(); ++Seg)
+		{
+			FTimeline TL;
+			M.Lay(Seg, Day, Wd, false, F, TL);
+			for (const FCaption& C : TL.Caps)
+			{
+				const std::string& K = C.Key;
+				if (K.compare(0, 18, "music.radio.wfair.") != 0)
+				{
+					continue;
+				}
+				const bool bEve = K.compare(0, 26, "music.radio.wfair.sat_eve.") == 0;
+				const int At = M.Schedule[(size_t)Seg].AtMin;
+				const bool bRight = TL.Kind == EKind::News && ((Wd == 4 && K.compare(0, 22, "music.radio.wfair.fri.") == 0)
+					|| (Wd == 5 && At < 16 * 60 && K.compare(0, 22, "music.radio.wfair.sat.") == 0)
+					|| (Wd == 5 && At > 16 * 60 && bEve) || (Wd == 6 && At < 16 * 60 && K.compare(0, 22, "music.radio.wfair.sun.") == 0));
+				FairWrong += bRight ? 0 : 1;
+				FairEve += bEve ? 1 : 0;
+				FairDays[Wd]++;
+				FairKeys.insert(K);
+			}
+		}
+	}
+	CHECK(FairDays[4] == 17 * 3 && FairDays[5] == 17 * 3 && FairDays[6] == 17 * 2 && FairDays[0] + FairDays[1] + FairDays[2] + FairDays[3] == 0 && FairWrong == 0 && FairEve == 17,
+		"the weekend fair in every bulletin of 17 Fridays and Saturdays, Sunday's morning and noon, never Monday to Thursday (%lld, %lld, %lld; %lld elsewhere, %lld wrong)",
+		FairDays[4], FairDays[5], FairDays[6], FairDays[0] + FairDays[1] + FairDays[2] + FairDays[3], FairWrong);
+	CHECK(FairKeys.size() == 7, "all seven of the fair's items are read over the 120 days (%zu)", FairKeys.size());
 	{
 		// every family of the school's words is said on some day: the calls, the reasons, the shifts, the results
 		int Calls = 0, Others = 0;

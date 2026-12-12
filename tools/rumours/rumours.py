@@ -51,6 +51,9 @@ KINDS = collections.OrderedDict([
     ("regatta", {"hops": 3, "life": 5, "pass": 0.65, "news": 0.3, "rank": 8}),
     ("tow",     {"hops": 2, "life": 3, "pass": 0.6, "rank": 3}),
     ("skipper", {"hops": 3, "life": 5, "pass": 0.6, "once": 1, "rank": 6}),
+    # the weekend fair on the promenade (docs/weekend_fair.md "In the town"): a ride's first whole go, a prize won at a game
+    ("ride",    {"hops": 2, "life": 3, "pass": 0.55, "once": 1, "rank": 3}),
+    ("prize",   {"hops": 2, "life": 3, "pass": 0.5, "once": 1, "rank": 3}),
 ])
 
 # Game events (ULyudQuests::Notify) -> a kind; the first rule that matches wins. target: "*", "prefix*" or the target itself;
@@ -80,6 +83,10 @@ RULES = [
     {"event": "sail", "target": "race_win", "kind": "regatta", "detail": ""},
     {"event": "sail", "target": "towed", "kind": "tow", "detail": ""},
     {"event": "sail", "target": "certificate", "kind": "skipper", "detail": ""},
+    # the weekend fair: the stamps of the rides (wfair_rides/<ride>, a whole go) and of the games won (wfair/rings, wfair/cans)
+    {"event": "stamp", "target": "wfair_rides/*", "kind": "ride", "detail": "rumour.ride.{p}"},
+    {"event": "stamp", "target": "wfair/rings", "kind": "prize", "detail": "rumour.prize.rings"},
+    {"event": "stamp", "target": "wfair/cans", "kind": "prize", "detail": "rumour.prize.cans"},
 ]
 
 SETTINGS = {
@@ -100,6 +107,18 @@ JOBS = {
     "lighthouse": ("на маяке", "at the lighthouse", "灯台で"),
     "cafe": ("в кафе", "at the café", "カフェで"),
     "cinema": ("в «Рассвете»", "at the Rassvet", "『ラスヴェート』で"),
+}
+
+# The fair's rides and games, as "rode {1}" / "won a prize {1}" (Japanese: the plain name; the line adds に or で).
+RIDES = {
+    "chain": ("на цепочной карусели", "on the chain swing", "回転ブランコ"),
+    "boats": ("на лодочках", "on the swing boats", "舟ブランコ"),
+    "carousel": ("на карусели с лошадками", "on the carousel", "回転木馬"),
+    "wheel": ("на колесе обозрения", "on the Ferris wheel", "観覧車"),
+}
+PRIZES = {
+    "rings": ("на колечках", "at the hoopla", "輪投げ"),
+    "cans": ("на жестянках", "at tin can alley", "缶当て"),
 }
 
 # The paper's column «Говорят в городе» (the town page): the talk of the day before, the kinds the front page doesn't already
@@ -189,6 +208,19 @@ PAPER = {
          "At the old newsreel in the Rassvet the whole hall laughed, loudest of all a schoolboy in the third row.",
          "『ラスヴェート』の古いニュース映画で客席じゅうが笑った。いちばん大きな声は三列目の少年。"),
     ],
+    "ride": [
+        ("На выходной ярмарке школьник прокатился {0}. Говорят, сначала долго стоял у ограды и считал круги.",
+         "At the weekend fair a schoolboy rode {0}. They say he stood at the fence a long while first, counting the turns.",
+         "週末の縁日で、少年が{0}に乗った。はじめは柵のそばで長いこと回る数を数えていたそうだ。"),
+        ("Аттракционщик с набережной рассказывает: мальчик катался {0} и смеялся громче шарманки.",
+         "The ride keeper on the promenade says a boy rode {0} and laughed louder than the barrel organ.",
+         "遊歩道の係員の話では、{0}に乗った少年が手回しオルガンより大きな声で笑っていたそうだ。"),
+    ],
+    "prize": [
+        ("На выходной ярмарке школьник выиграл приз {0}. Зазывала пожал ему руку и попросил не рассказывать друзьям.",
+         "At the weekend fair a schoolboy won a prize {0}. The barker shook his hand and asked him not to tell his friends.",
+         "週末の縁日で、少年が{0}で景品を取った。呼びこみは握手して、友だちには内緒にしてくれと頼んだ。"),
+    ],
     "dance": [
         ("На субботних танцах в «Сводах» новенький школьник не пропустил ни одного вальса. Партнёрша — {0} — говорит, что он ни разу не наступил ей на ногу.",
          "At the Saturday dance at the Vaults a new schoolboy didn't miss a single waltz. His partner, {0}, says he never once trod on her foot.",
@@ -248,6 +280,10 @@ PS = {
                 "レースに勝ったって？新聞の切り抜きを送ってね。"),
     "tow": ("Говорят, тебя катер на буксире домой привёл. Бывает, ветер переменчив.", "They say the launch towed you home. It happens; the wind's fickle.",
             "ボートに引かれて帰ってきたって？よくあることさ、風は気まぐれだから。"),
+    "ride": ("Говорят, ты катался {0}. А мы в твои годы боялись даже смотреть.", "They say you rode {0}. At your age we were scared even to watch.",
+             "{0}に乗ったんだって？私たちは君の年ごろ、見るのもこわかったよ。"),
+    "prize": ("Говорят, ты выиграл приз {0}. Метко! Береги его.", "They say you won a prize {0}. Good aim! Look after it.",
+              "{0}で景品を取ったって？いい腕だね！大事にしてね。"),
     "skipper": ("Слышали, у тебя теперь свидетельство рулевого. Покатаешь летом?", "We heard you've got your helmsman's certificate now. Will you take us out in summer?",
                 "舵手の証明書をもらったって？夏に乗せてくれる？"),
 }
@@ -314,6 +350,12 @@ STAFF = {
     "tow": ("Говорят, тебя катер на буксире вёл. Ничего, тренер говорит, это лучше, чем грести.",
             "They say the launch had you on a tow. Never mind, the coach says it beats rowing.",
             "ボートに引かれてたって？気にしない、コーチいわく、こぐよりましだって。"),
+    "ride": ("Говорят, ты катался {detail}. Мой младший теперь до субботы спать не будет.",
+             "They say you rode {detail}. My youngest won't sleep till Saturday now.",
+             "{detail}に乗ったんだって？うちの末っ子、土曜まで眠れないってさ。"),
+    "prize": ("Говорят, ты приз выиграл {detail}. Зазывала не расстроился? Ничего, у него их целый ящик.",
+              "They say you won a prize {detail}. Was the barker upset? Never mind, he has a whole box of them.",
+              "{detail}で景品を取ったって？呼びこみはがっかりしてた？大丈夫、箱いっぱい持ってるから。"),
     "skipper": ("Говорят, ты теперь рулевой со свидетельством. Если в лодке место будет, меня возьми.",
                 "They say you're a certified helmsman now. If there's room in the boat, take me along.",
                 "証明書持ちの舵手になったって？艇に空きがあったら乗せてよ。"),
@@ -337,6 +379,10 @@ def build():
 
     for k, w in JOBS.items():
         put("rumour.job.%s" % k, w)
+    for k, w in RIDES.items():
+        put("rumour.ride.%s" % k, w)
+    for k, w in PRIZES.items():
+        put("rumour.prize.%s" % k, w)
     put("rumour.paper.title", PAPER_TITLE)
     for k, variants in PAPER.items():
         for i, w in enumerate(variants, 1):

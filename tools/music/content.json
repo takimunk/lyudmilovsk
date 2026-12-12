@@ -534,6 +534,13 @@
    "storm": "storm"
   },
   "news_per_bulletin": 3,
+  "_news_days_doc": "Items of the weekday read in the bulletins of their days (0 the morning's, 1 noon's, 2 the evening's), one of the keys by the day's dice: the weekend fair on the promenade (docs/weekend_fair.md 'In the town').",
+  "news_days": [
+   {"days": "fri", "keys": ["music.radio.wfair.fri.1", "music.radio.wfair.fri.2"]},
+   {"days": "sat", "bulletins": [0, 1], "keys": ["music.radio.wfair.sat.1", "music.radio.wfair.sat.2"]},
+   {"days": "sat", "bulletins": [2], "keys": ["music.radio.wfair.sat_eve.1", "music.radio.wfair.sat_eve.2"]},
+   {"days": "sun", "bulletins": [0, 1], "keys": ["music.radio.wfair.sun.1"]}
+  ],
   "requests_per_hour": 4,
   "shipping_areas": 6,
   "auto_on_hours": [
