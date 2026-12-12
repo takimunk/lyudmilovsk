@@ -942,6 +942,9 @@ namespace LyudBirds
 						// the stragglers leave one by one over their days
 						const float K = ((float)(LateBefore + M) + 0.5f + (Rand(B.Rng) - 0.5f) * 0.8f) / (float)std::max(S.Stragglers, 1);
 						B.LeaveDay = S.LeaveFrom + (S.LeaveUntil - S.LeaveFrom) * Clamp(K, 0.f, 1.f);
+						// made after its day (a game loaded, or the month turned, in the stragglers' weeks): already south,
+						// not back on the wires only to vanish again when it is next out of sight
+						B.bGone = DayOfYear >= B.LeaveDay;
 					}
 					B.Trust = S.Tameness > 0.7f && S.Population > 60 ? 0.1f : 0.f;   // town pigeons and sparrows know people
 					G.Members.push_back(B.Id);
