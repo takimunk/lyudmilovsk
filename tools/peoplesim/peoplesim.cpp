@@ -1380,6 +1380,16 @@ static int Town()
 	std::map<std::string, double> Keeper;
 	int KeeperLampOff = 0, KeeperObsOff = 0;
 	const bool bKeeper = std::any_of(W.People.begin(), W.People.end(), [](const FPerson& P) { return P.Key == "vetrov_gordey"; });
+	// the old postman of the post round (tools/rounds/rounds.py, docs/rounds.md): on his step 9-12 Tuesday to Saturday
+	int OldPostman = -1, PostmanWindow = 0, PostmanOnStep = 0, PostmanOffHours = 0;
+	const int PostmanStep = W.FindPlace("R-POSTMAN-STEP");
+	for (const FPerson& P : W.People)
+	{
+		for (const FDuty& D : P.Duties)
+		{
+			OldPostman = D.Activity == "post_wait" ? P.Id : OldPostman;
+		}
+	}
 	std::set<int> DogWalkers;      // who was out with the dog (tools/town/town_pets.py)
 	int DogOff = 0;                 // ... and person-minutes of it off its hours
 	for (double T = 0.0; T < 36.0 * 3600.0; T += Dt)
@@ -1519,6 +1529,16 @@ static int Town()
 						}
 					}
 				}
+			}
+			if (OldPostman >= 0)
+			{
+				// Wednesday and Thursday (a day off for the town, not for him): the window less ten minutes at either end
+				const FPerson& P = W.People[(size_t)OldPostman];
+				const bool bOnStep = P.Place == PostmanStep && P.State == EState::Doing && P.Activity >= 0 && W.Activities[(size_t)P.Activity].Id == "post_wait";
+				const bool bWindow = (Day == 2 || Day == 3) && H > 9.17f && H < 11.83f;
+				PostmanWindow += bWindow ? 1 : 0;
+				PostmanOnStep += bWindow && bOnStep ? 1 : 0;
+				PostmanOffHours += bOnStep && (H < 8.5f || H > 12.5f) ? 1 : 0;
 			}
 			for (const FPerson& P : W.People)
 			{
@@ -1728,6 +1748,9 @@ static int Town()
 	CHECK(BackLine >= 0 && AheadOfBack == 0 && BackSent >= 1 && BehindBack >= 1,
 		"the hero at the back of an empty line holds his place: nobody steps in front of him (%d person-minutes), newcomers join behind (%d sent, %d behind)",
 		AheadOfBack, BackSent, BehindBack);
+	CHECK(OldPostman >= 0 && PostmanStep >= 0 && PostmanOnStep >= PostmanWindow * 9 / 10 && PostmanOffHours == 0,
+		"the old postman waits on his step for the post round (%d of %d minutes of 9:10-11:50 Wednesday and Thursday, %d off its hours)",
+		PostmanOnStep, PostmanWindow, PostmanOffHours);
 	CHECK(Pupils10 > 10, "Wednesday 10:00: pupils at school (%d)", Pupils10);
 	CHECK(PupilsOff == 0, "Thursday (a day off) 10:00: nobody at school (%d)", PupilsOff);
 	CHECK(AtSquare > 40, "a holiday on the square at 20:00 draws the town (%d there)", AtSquare);

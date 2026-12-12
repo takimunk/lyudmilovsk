@@ -40425,7 +40425,24 @@
    "wake": 4.56,
    "bed": 21.3,
    "spread": 0.52,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "post_wait",
+     "place": "R-POSTMAN-STEP",
+     "role": "postman",
+     "hours": [
+      9.0,
+      12.0
+     ],
+     "days": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   ],
    "friends": [
     "t_watanabe_ursula"
    ],

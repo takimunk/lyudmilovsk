@@ -715,7 +715,7 @@ bool ANpcTalkDirector::InSight(const FVector& From, const FVector& To, const AAc
 
 bool ANpcTalkDirector::CanTalkTo(const FNpc& Npc, const FVector& Head, const FVector& CamLoc, const FVector& CamDir) const
 {
-	if (!IsThere(Npc))
+	if (!IsThere(Npc) || (HeldBack.IsValid() && Npc.Actor.Get() == HeldBack.Get()))
 	{
 		return false;
 	}
