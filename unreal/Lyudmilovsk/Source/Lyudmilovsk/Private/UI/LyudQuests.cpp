@@ -574,6 +574,16 @@ void ULyudQuests::BeginStage(FLyudQuestProgress& P, const FLyudQuestDef& Def)
 		{
 			P.Counts[I] = O.Need;
 		}
+		// already on (the head lamp bought and put on before the quest asked: "wear" is told only when it changes)
+		else if (O.Event == TEXT("wear"))
+		{
+			const ULyudInventory* WornInv = ULyudInventory::Get(GetGameInstance()->GetWorld());
+			const FName WornItem(*O.Target);
+			if (WornInv && (WornInv->IsWorn(WornItem) || WornInv->EquippedItem() == WornItem))
+			{
+				P.Counts[I] = O.Need;
+			}
+		}
 	}
 	// Everything this stage asks for is there already (the items in the pocket, the hero in the place): stages only finish
 	// while an event is handled, so without one of its own the stage stood "done but open" until some unrelated event came.

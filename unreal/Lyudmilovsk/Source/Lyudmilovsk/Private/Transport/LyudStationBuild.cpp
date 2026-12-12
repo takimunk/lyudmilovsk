@@ -18,6 +18,7 @@
 #include "TransportKit.h"
 #include "TransportStd.h"
 #include "Audio/LyudSoundscape.h"
+#include "Birds/BirdFlightSubsystem.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
@@ -1857,11 +1858,21 @@ void ALyudStationLift::Tick(float DeltaTime)
 	// somebody on their feet only: a bird flying through the tower neither rides the cab nor calls it away from where
 	// the player's own body stands
 	const APawn* Pawn = PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
+	// the player flies as a bird: the body they left is the rider. Nobody plays it, so it has no movement of its own:
+	// it goes with a moving cab by hand below and the cab never comes down onto it, but it starts no ride and calls
+	// no cab (before, the floor of a cab already under way left it hanging in the shaft or rose through it)
+	bool bAway = false;
+	if (!Pawn && PC && PC->GetPawn())
+	{
+		const UBirdFlightSubsystem* Flight = UBirdFlightSubsystem::Get(this);
+		Pawn = Flight ? Cast<ACharacter>(Flight->GetHero()) : nullptr;
+		bAway = Pawn != nullptr;
+	}
 	const FVector Local = Pawn ? GetActorTransform().InverseTransformPosition(Pawn->GetActorLocation()) : FVector(1e6f);
 	const float HalfIn = ShaftHalf - 15.f;
 	// a load (the save keeps the hero's spot, not the cab's) or a teleport can put the hero in the shaft over the
 	// cab: the cab comes to the stop under them at once, or (no stop between: on the cab's roof) they go into it
-	if (Pawn && Target < 0 && FMath::Abs(Local.X) < HalfIn && FMath::Abs(Local.Y) < HalfIn && Local.Z >= Z + 260.f && Local.Z < Stops.Last() + 300.f)
+	if (Pawn && !bAway && Target < 0 && FMath::Abs(Local.X) < HalfIn && FMath::Abs(Local.Y) < HalfIn && Local.Z >= Z + 260.f && Local.Z < Stops.Last() + 300.f)
 	{
 		int32 Under = 0;
 		for (int32 I = 1; I < Stops.Num(); I++)
@@ -1893,9 +1904,10 @@ void ALyudStationLift::Tick(float DeltaTime)
 	const bool bDoorsShut = Open.IsValidIndex(Here) ? Open[Here] < 0.02f : true;
 	if (Target < 0)
 	{
-		if (bIn && bRode)
+		if (bIn && (bRode || bAway))
 		{
-			// just brought here: it waits until the rider has stepped out (and in again)
+			// just brought here: it waits until the rider has stepped out (and in again); so it does under a body the
+			// player left to fly as a bird
 		}
 		else if (bIn)
 		{
@@ -1920,7 +1932,7 @@ void ALyudStationLift::Tick(float DeltaTime)
 			bRode = bRode && OutTime < 0.6f;
 			// somebody waiting by a landing door the cab is not at: it comes
 			const int32 Near = StopNear(Local.Z);
-			if (Pawn && Near != Here && FMath::Abs(Local.Z - Stops[Near]) < 150.f && FVector2D(Local.X, Local.Y).Size() < 420.f)
+			if (Pawn && !bAway && Near != Here && FMath::Abs(Local.Z - Stops[Near]) < 150.f && FVector2D(Local.X, Local.Y).Size() < 420.f)
 			{
 				Target = Near;
 				Dwell = 0.f;

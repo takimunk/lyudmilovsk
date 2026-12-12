@@ -1,0 +1,1088 @@
+{
+ "_doc": "The Santos home (P-T1H5, origami_row house 3) second pass: the front garden (swing, sandpit, bikes, the hopscotch played with Santiago Hakobyan from number four, a real resident), the row's name plates with the neighbours' sounds by the hour (townsfolk.json: the Hakobyans at 0-04, the Nowaks at 0-06), the hall's bags and height marks, the kitchen (kettle, cupboard, fridge, the table set by the hour, the note of the day), the parents' photo and wardrobe, the toy box and the drawing of the week, the loft's railway and dolls' house. Quest t1h5_express builds on home_santos. Things: blender/city/buildings/origami_row.py and _santos.py.",
+ "acts": {
+  "t1h5_swing": {
+   "like": "sit",
+   "minutes": 10,
+   "any_hour": true,
+   "collect": "t1h5_santos/swing",
+   "lines": [
+    {
+     "k": "city.t1h5.swing.1",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h5.swing.2",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h5.swing.n",
+     "h": [
+      21,
+      6
+     ]
+    },
+    {
+     "k": "city.t1h5.swing.rain",
+     "weather": "rain"
+    }
+   ]
+  },
+  "t1h5_sand": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.sand",
+   "minutes": 3,
+   "rotate": "daily",
+   "any_hour": true,
+   "collect": "t1h5_santos/sandpit",
+   "lines": [
+    {
+     "k": "city.t1h5.sand.1"
+    },
+    {
+     "k": "city.t1h5.sand.2"
+    },
+    {
+     "k": "city.t1h5.sand.3"
+    },
+    {
+     "k": "city.t1h5.sand.4"
+    },
+    {
+     "k": "city.t1h5.sand.5"
+    },
+    {
+     "k": "city.t1h5.sand.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.t1h5.sand.cold",
+     "weather": "cold"
+    },
+    {
+     "k": "city.t1h5.sand.n",
+     "h": [
+      21,
+      6
+     ]
+    }
+   ]
+  },
+  "t1h5_bikes": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.bikes",
+   "minutes": 1,
+   "any_hour": true,
+   "collect": "t1h5_santos/bikes",
+   "lines": [
+    {
+     "k": "city.t1h5.bikes.1"
+    },
+    {
+     "k": "city.t1h5.bikes.2"
+    },
+    {
+     "k": "city.t1h5.bikes.3"
+    },
+    {
+     "k": "city.t1h5.bikes.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.t1h5.bikes.n",
+     "h": [
+      21,
+      6
+     ]
+    }
+   ]
+  },
+  "t1h5_chalk": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.chalk",
+   "minutes": 5,
+   "target": "t1h5_chalk",
+   "collect": "t1h5_santos/chalk",
+   "lines": [
+    {
+     "k": "city.t1h5.chalk.1"
+    },
+    {
+     "k": "city.t1h5.chalk.2"
+    },
+    {
+     "k": "city.t1h5.chalk.rain",
+     "weather": "rain"
+    }
+   ],
+   "game": {
+    "type": "aim",
+    "vs": "hopscotch",
+    "title": "city.t1h5.game.title",
+    "rounds": 5,
+    "speed": 0.75,
+    "zone": 0.24,
+    "daily": 3,
+    "win": "city.t1h5.game.win",
+    "lose": "city.t1h5.game.lose",
+    "draw": "city.t1h5.game.draw"
+   }
+  },
+  "t1h5_plate_santos": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.plate",
+   "minutes": 1,
+   "any_hour": true,
+   "collect": "t1h5_santos/plates",
+   "lines": [
+    {
+     "k": "city.t1h5.plate.santos.1"
+    },
+    {
+     "k": "city.t1h5.plate.santos.m",
+     "h": [
+      7,
+      9
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.t1h5.plate.santos.d",
+     "h": [
+      9,
+      13
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.t1h5.plate.santos.w",
+     "h": [
+      9,
+      13
+     ],
+     "d": "sat,sun"
+    },
+    {
+     "k": "city.t1h5.plate.santos.a",
+     "h": [
+      13,
+      18
+     ]
+    },
+    {
+     "k": "city.t1h5.plate.santos.e",
+     "h": [
+      18,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h5.plate.santos.n",
+     "h": [
+      21,
+      7
+     ]
+    }
+   ]
+  },
+  "t1h5_plate_hakobyan": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.plate",
+   "minutes": 1,
+   "any_hour": true,
+   "collect": "t1h5_santos/plates",
+   "lines": [
+    {
+     "k": "city.t1h5.plate.hakobyan.1"
+    },
+    {
+     "k": "city.t1h5.plate.hakobyan.m",
+     "h": [
+      7,
+      9
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.t1h5.plate.hakobyan.d",
+     "h": [
+      9,
+      15
+     ],
+     "d": "wed-sun"
+    },
+    {
+     "k": "city.t1h5.plate.hakobyan.off",
+     "h": [
+      9,
+      15
+     ],
+     "d": "mon,tue"
+    },
+    {
+     "k": "city.t1h5.plate.hakobyan.a",
+     "h": [
+      15,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h5.plate.hakobyan.n",
+     "h": [
+      21,
+      7
+     ]
+    }
+   ]
+  },
+  "t1h5_plate_nowak": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.plate",
+   "minutes": 1,
+   "any_hour": true,
+   "collect": "t1h5_santos/plates",
+   "lines": [
+    {
+     "k": "city.t1h5.plate.nowak.1"
+    },
+    {
+     "k": "city.t1h5.plate.nowak.m",
+     "h": [
+      7,
+      10
+     ]
+    },
+    {
+     "k": "city.t1h5.plate.nowak.d",
+     "h": [
+      10,
+      16
+     ],
+     "d": "wed-sun"
+    },
+    {
+     "k": "city.t1h5.plate.nowak.off",
+     "h": [
+      10,
+      16
+     ],
+     "d": "mon,tue"
+    },
+    {
+     "k": "city.t1h5.plate.nowak.a",
+     "h": [
+      16,
+      22
+     ]
+    },
+    {
+     "k": "city.t1h5.plate.nowak.n",
+     "h": [
+      22,
+      7
+     ]
+    }
+   ]
+  },
+  "t1h5_plate_quiet": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.plate",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t1h5.plate.quiet.1"
+    },
+    {
+     "k": "city.t1h5.plate.quiet.2"
+    },
+    {
+     "k": "city.t1h5.plate.quiet.e",
+     "h": [
+      18,
+      23
+     ]
+    },
+    {
+     "k": "city.t1h5.plate.quiet.rain",
+     "weather": "rain"
+    }
+   ]
+  },
+  "t1h5_bags": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.bags",
+   "minutes": 1,
+   "any_hour": true,
+   "collect": "t1h5_santos/bags",
+   "lines": [
+    {
+     "k": "city.t1h5.bags.1",
+     "h": [
+      13,
+      8
+     ]
+    },
+    {
+     "k": "city.t1h5.bags.2",
+     "h": [
+      13,
+      8
+     ]
+    },
+    {
+     "k": "city.t1h5.bags.school",
+     "h": [
+      8,
+      13
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.t1h5.bags.weekend",
+     "h": [
+      8,
+      13
+     ],
+     "d": "sat,sun"
+    }
+   ]
+  },
+  "t1h5_heights": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.heights",
+   "minutes": 2,
+   "any_hour": true,
+   "collect": "t1h5_santos/heights",
+   "lines": [
+    {
+     "k": "city.t1h5.heights.1"
+    },
+    {
+     "k": "city.t1h5.heights.2"
+    },
+    {
+     "k": "city.t1h5.heights.3"
+    },
+    {
+     "k": "city.t1h5.heights.4"
+    }
+   ]
+  },
+  "t1h5_fridge": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.fridge",
+   "minutes": 2,
+   "any_hour": true,
+   "rotate": "daily",
+   "sound": "paper_rustle",
+   "collect": "t1h5_santos/fridge",
+   "lines": [
+    {
+     "k": "city.t1h5.fridge.1"
+    },
+    {
+     "k": "city.t1h5.fridge.2"
+    },
+    {
+     "k": "city.t1h5.fridge.3"
+    },
+    {
+     "k": "city.t1h5.fridge.4"
+    },
+    {
+     "k": "city.t1h5.fridge.5"
+    },
+    {
+     "k": "city.t1h5.fridge.fest",
+     "festival": "any"
+    },
+    {
+     "k": "city.t1h5.fridge.cold",
+     "weather": "cold"
+    }
+   ]
+  },
+  "t1h5_table": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.table",
+   "minutes": 1,
+   "any_hour": true,
+   "collect": "t1h5_santos/table",
+   "lines": [
+    {
+     "k": "city.t1h5.table.1"
+    },
+    {
+     "k": "city.t1h5.table.2"
+    },
+    {
+     "k": "city.t1h5.table.b",
+     "h": [
+      7,
+      9
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.t1h5.table.w",
+     "h": [
+      9,
+      12
+     ],
+     "d": "sat,sun"
+    },
+    {
+     "k": "city.t1h5.table.d",
+     "h": [
+      18,
+      21
+     ]
+    }
+   ]
+  },
+  "t1h5_kettle": {
+   "like": "put_kettle",
+   "collect": "t1h5_santos/kettle",
+   "lines": [
+    {
+     "k": "city.t1h5.kettle.1"
+    },
+    {
+     "k": "city.t1h5.kettle.2"
+    },
+    {
+     "k": "city.t1h5.kettle.n",
+     "h": [
+      22,
+      6
+     ]
+    },
+    {
+     "k": "city.t1h5.kettle.cold",
+     "weather": "cold"
+    }
+   ]
+  },
+  "t1h5_cupboard": {
+   "like": "open_cupboard",
+   "lines": [
+    {
+     "k": "city.t1h5.cupboard.1"
+    },
+    {
+     "k": "city.t1h5.cupboard.2"
+    },
+    {
+     "k": "city.t1h5.cupboard.3"
+    },
+    {
+     "k": "city.t1h5.cupboard.m",
+     "h": [
+      6,
+      11
+     ]
+    },
+    {
+     "k": "city.t1h5.cupboard.fest",
+     "festival": "any"
+    }
+   ]
+  },
+  "t1h5_note": {
+   "like": "note_holm",
+   "lines": [
+    {
+     "k": "city.t1h5.note.1"
+    },
+    {
+     "k": "city.t1h5.note.2"
+    },
+    {
+     "k": "city.t1h5.note.3"
+    },
+    {
+     "k": "city.t1h5.note.4"
+    },
+    {
+     "k": "city.t1h5.note.5"
+    }
+   ]
+  },
+  "t1h5_photo": {
+   "like": "photo_holm",
+   "lines": [
+    {
+     "k": "city.t1h5.photo.1"
+    },
+    {
+     "k": "city.t1h5.photo.2"
+    }
+   ]
+  },
+  "t1h5_wardrobe": {
+   "like": "open_wardrobe",
+   "lines": [
+    {
+     "k": "city.t1h5.wardrobe.cold",
+     "weather": "cold"
+    },
+    {
+     "k": "city.t1h5.wardrobe.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.t1h5.wardrobe.1"
+    },
+    {
+     "k": "city.t1h5.wardrobe.2"
+    },
+    {
+     "k": "city.t1h5.wardrobe.3"
+    }
+   ]
+  },
+  "t1h5_toybox": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.toybox",
+   "minutes": 3,
+   "any_hour": true,
+   "sound": "wood_creak",
+   "collect": "t1h5_santos/toybox",
+   "lines": [
+    {
+     "k": "city.t1h5.toybox.1"
+    },
+    {
+     "k": "city.t1h5.toybox.2"
+    },
+    {
+     "k": "city.t1h5.toybox.3"
+    },
+    {
+     "k": "city.t1h5.toybox.4"
+    }
+   ]
+  },
+  "t1h5_drawing": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.drawing",
+   "minutes": 1,
+   "any_hour": true,
+   "collect": "t1h5_santos/drawing",
+   "lines": [
+    {
+     "k": "city.t1h5.drawing.2",
+     "every": [
+      28,
+      0
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.2",
+     "every": [
+      28,
+      1
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.2",
+     "every": [
+      28,
+      2
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.2",
+     "every": [
+      28,
+      3
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.2",
+     "every": [
+      28,
+      4
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.2",
+     "every": [
+      28,
+      5
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.2",
+     "every": [
+      28,
+      6
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.3",
+     "every": [
+      28,
+      7
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.3",
+     "every": [
+      28,
+      8
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.3",
+     "every": [
+      28,
+      9
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.3",
+     "every": [
+      28,
+      10
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.3",
+     "every": [
+      28,
+      11
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.3",
+     "every": [
+      28,
+      12
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.3",
+     "every": [
+      28,
+      13
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.0",
+     "every": [
+      28,
+      14
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.0",
+     "every": [
+      28,
+      15
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.0",
+     "every": [
+      28,
+      16
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.0",
+     "every": [
+      28,
+      17
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.0",
+     "every": [
+      28,
+      18
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.0",
+     "every": [
+      28,
+      19
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.0",
+     "every": [
+      28,
+      20
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.1",
+     "every": [
+      28,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.1",
+     "every": [
+      28,
+      22
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.1",
+     "every": [
+      28,
+      23
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.1",
+     "every": [
+      28,
+      24
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.1",
+     "every": [
+      28,
+      25
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.1",
+     "every": [
+      28,
+      26
+     ]
+    },
+    {
+     "k": "city.t1h5.drawing.1",
+     "every": [
+      28,
+      27
+     ]
+    }
+   ]
+  },
+  "t1h5_railway": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.railway",
+   "minutes": 10,
+   "any_hour": true,
+   "collect": "t1h5_santos/railway",
+   "lines": [
+    {
+     "k": "city.t1h5.railway.1",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h5.railway.2",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h5.railway.3",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h5.railway.4",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h5.railway.n",
+     "h": [
+      21,
+      6
+     ]
+    }
+   ]
+  },
+  "t1h5_express": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.signal",
+   "minutes": 10,
+   "target": "t1h5_express",
+   "collect": "t1h5_santos/express",
+   "lines": [
+    {
+     "k": "city.t1h5.express.1"
+    },
+    {
+     "k": "city.t1h5.express.2"
+    }
+   ]
+  },
+  "t1h5_trainlog": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.log",
+   "minutes": 3,
+   "any_hour": true,
+   "sound": "page_turn",
+   "target": "t1h5_trainlog",
+   "lines": [
+    {
+     "k": "city.t1h5.log.1"
+    },
+    {
+     "k": "city.t1h5.log.2"
+    },
+    {
+     "k": "city.t1h5.log.mine",
+     "did": "t1h5_express"
+    }
+   ]
+  },
+  "t1h5_dolls": {
+   "like": "look_misc",
+   "prompt": "city.t1h5.p.dolls",
+   "minutes": 5,
+   "any_hour": true,
+   "collect": "t1h5_santos/dollhouse",
+   "lines": [
+    {
+     "k": "city.t1h5.dolls.1"
+    },
+    {
+     "k": "city.t1h5.dolls.2"
+    },
+    {
+     "k": "city.t1h5.dolls.3"
+    },
+    {
+     "k": "city.t1h5.dolls.m",
+     "h": [
+      7,
+      9
+     ]
+    },
+    {
+     "k": "city.t1h5.dolls.n",
+     "h": [
+      21,
+      6
+     ]
+    }
+   ]
+  }
+ },
+ "rules": {
+  "P-T1H5/garden_swing": {
+   "act": "t1h5_swing"
+  },
+  "P-T1H5/garden_sandpit": {
+   "act": "t1h5_sand"
+  },
+  "P-T1H5/garden_bikes": {
+   "act": "t1h5_bikes"
+  },
+  "P-T1H5/hall_bags": {
+   "act": "t1h5_bags"
+  },
+  "P-T1H5/hall_heights": {
+   "act": "t1h5_heights"
+  },
+  "P-T1H5/kitchen_fridge": {
+   "act": "t1h5_fridge"
+  },
+  "P-T1H5/kitchen_table": {
+   "act": "t1h5_table"
+  },
+  "P-T1H5/kitchen_kettle": {
+   "act": "t1h5_kettle"
+  },
+  "P-T1H5/kitchen_cupboard": {
+   "act": "t1h5_cupboard"
+  },
+  "P-T1H5/kitchen_note": {
+   "act": "t1h5_note"
+  },
+  "P-T1H5/parents_photo": {
+   "act": "t1h5_photo"
+  },
+  "P-T1H5/parents_wardrobe": {
+   "act": "t1h5_wardrobe"
+  },
+  "P-T1H5/kids_toybox": {
+   "act": "t1h5_toybox"
+  },
+  "P-T1H5/kids_drawing": {
+   "act": "t1h5_drawing"
+  },
+  "P-T1H5/loft_railway": {
+   "act": "t1h5_railway"
+  },
+  "P-T1H5/loft_trainlog": {
+   "act": "t1h5_trainlog"
+  },
+  "P-T1H5/loft_dollhouse": {
+   "act": "t1h5_dolls"
+  },
+  "P-T1H5/plate_3": {
+   "act": "t1h5_plate_santos"
+  },
+  "P-T1H5/plate_4": {
+   "act": "t1h5_plate_hakobyan"
+  },
+  "P-T1H5/plate_6": {
+   "act": "t1h5_plate_nowak"
+  },
+  "P-T1H5/plate_1": {
+   "act": "t1h5_plate_quiet"
+  },
+  "P-T1H5/plate_2": {
+   "act": "t1h5_plate_quiet"
+  },
+  "P-T1H5/plate_5": {
+   "act": "t1h5_plate_quiet"
+  },
+  "P-T1H5/plate_7": {
+   "act": "t1h5_plate_quiet"
+  },
+  "P-T1H5/garden_chalk": {
+   "act": "t1h5_chalk",
+   "hours": [
+    9,
+    20
+   ],
+   "closed": "city.t1h5.chalk.closed.*"
+  },
+  "P-T1H5/loft_signal": {
+   "act": "t1h5_express",
+   "hours": [
+    18,
+    21
+   ],
+   "closed": "city.t1h5.express.closed.*"
+  }
+ },
+ "regulars": {
+  "santiago": {
+   "name": "npc.t_hakobyan_santiago.name",
+   "style": "bold",
+   "skill": 0.45,
+   "plays": [
+    "hopscotch"
+   ],
+   "plots": [
+    "P-T1H5"
+   ],
+   "hello": "city.player.santiago.hello",
+   "win": "city.player.santiago.win",
+   "lose": "city.player.santiago.lose"
+  }
+ },
+ "collections": {
+  "t1h5_santos": {
+   "title": "city.coll.t1h5_santos.title",
+   "pieces": [
+    "swing",
+    "sandpit",
+    "bikes",
+    "chalk",
+    "plates",
+    "bags",
+    "heights",
+    "fridge",
+    "table",
+    "kettle",
+    "toybox",
+    "drawing",
+    "railway",
+    "express",
+    "dollhouse"
+   ]
+  }
+ },
+ "rewards": {
+  "t1h5_santos": {
+   "item": "lollipop",
+   "count": 3
+  }
+ },
+ "quests": [
+  {
+   "id": "t1h5_express",
+   "kind": "side",
+   "start_on": {
+    "event": "do",
+    "target": "t1h5_fridge"
+   },
+   "stages": [
+    {
+     "id": "express",
+     "objectives": [
+      {
+       "id": "signal",
+       "event": "do",
+       "target": "t1h5_express"
+      }
+     ],
+     "dev": {
+      "tp": "city.pt.t1h5_signal",
+      "time": "18:30"
+     }
+    },
+    {
+     "id": "log",
+     "objectives": [
+      {
+       "id": "entry",
+       "event": "do",
+       "target": "t1h5_trainlog"
+      }
+     ],
+     "reward": {
+      "items": {
+       "lollipop": 1
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "dev_points": {
+  "t1h5_garden": {
+   "thing": "P-T1H5/garden_chalk",
+   "name": "city.t1h5.pt.garden"
+  },
+  "t1h5_kitchen": {
+   "thing": "P-T1H5/kitchen_fridge",
+   "name": "city.t1h5.pt.kitchen"
+  },
+  "t1h5_kids": {
+   "thing": "P-T1H5/kids_toybox",
+   "name": "city.t1h5.pt.kids"
+  },
+  "t1h5_loft": {
+   "thing": "P-T1H5/loft_railway",
+   "name": "city.t1h5.pt.loft"
+  },
+  "t1h5_signal": {
+   "thing": "P-T1H5/loft_signal",
+   "name": "city.t1h5.pt.signal",
+   "time": "18:30"
+  }
+ }
+}

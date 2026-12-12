@@ -675,7 +675,8 @@ namespace LyudPeople
 		{
 			if (P.State == EState::Going && !P.bIndoors && P.Pose == EPose::Walk && P.Bike < 0 && P.BikeAct == EBikeAct::None && !P.bHurry
 				&& !P.bTrain && P.MeetFor <= 0.f && P.DoorFor <= 0.f && P.HoldFor <= 0.f && P.OffGrid < 0 && Time >= P.MeetAgainAt && P.Activity >= 0
-				&& P.Activity != SleepAct && P.PathI < (int)P.Path.size() && P.Path[(size_t)P.PathI].Kind == 0 && Walk.size() < 400)
+				&& P.Activity != SleepAct && P.PathI < (int)P.Path.size() && P.Path[(size_t)P.PathI].Kind == 0 && Walk.size() < 400
+				&& !P.bTether)     // (beside one of theirs: they stop when that one does)
 			{
 				Walk.push_back(P.Id);
 			}

@@ -82,13 +82,21 @@ EXTRA_LINES = [
 ]
 EXTRA_IDS = ("san_arrive", "san_depart", "stay_gone", "san_promenade", "san_postcards")
 
-# the stay: the Saturday train in, a fortnight, the Saturday train out
+# the stay: the Saturday train in, a fortnight, the Saturday train out. The trains are the sea railway's own
+# (Content/Railway/railway_built.json, docs/railway.md "The timetable": a single train, out of the tunnel on the hour, the
+# beach halt a minute later outbound, gone into the haze past the island; back out of it at half past and at the beach
+# again at ten to the hour inbound). The pair that leaves gets on the 10:01 out to sea; the same train brings the next pair
+# back and puts them off at the beach at 10:51. tools/peoplesim/run.sh guests checks these hours against the timetable.
 CYCLE_WEEKS = 6
 STAY_DAYS = 14
-ARRIVE = 11.0           # off the train (the hour they are back in the world, on the platform)
-LEAVE = 10.75           # the train out: gone from the platform
-ARRIVE_DUTY = [11.0, 12.4]      # the walk to «Корона» and the reception
-DEPART_DUTY = [9.45, 10.75]     # after breakfast: the walk to the halt, the wait on the platform
+ARRIVE = 10.85          # off the 10:51 inbound at the beach halt (its doors open 10:50:52): back in the world on the platform
+LEAVE = 10.025          # into the 10:01 outbound (doors 10:01:04 to 10:01:41): gone from the platform as the doors shut
+# the hours they are on that train, seen in its seats while it is drawn (FWorld::OnGuestTrain): out of the haze at 10:30
+# to the beach at 10:51 coming; from the beach at 10:01 till it is gone into the haze at 10:23 leaving
+RIDE_IN = 0.35
+RIDE_OUT = 0.36
+ARRIVE_DUTY = [ARRIVE, 12.4]    # the walk to «Корона» and the reception
+DEPART_DUTY = [9.3, LEAVE]      # after breakfast: the walk to the halt, the wait on the platform
 # the calendar week (mod CYCLE_WEEKS) a pair comes in: the game begins in week 2 of the cycle
 PAIR_WEEK = {"tamm": 0, "gromov": 1, "krylova": 2, "levin": 3, "beketov": 4, "kovalchuk": 5}
 # the two tables: their chairs (a, b) and their rooms
@@ -182,7 +190,8 @@ def person(g):
         ("key", g["key"]), ("town", 1), ("mesh", g["mesh"]), ("age", g["age"]), ("female", g["female"]),
         ("household", "t_guest_" + short(g) + ("" if g["seat"] == 0 else "_b")), ("home", home), ("chronotype", "lark"),
         ("wake", g["wake"]), ("bed", g["bed"]), ("spread", 0.25),
-        ("stay", OD([("cycle", CYCLE_WEEKS * 7), ("from", PAIR_WEEK[g["pair"]] * 7 + 5), ("days", STAY_DAYS), ("arrive", ARRIVE), ("leave", LEAVE)])),
+        ("stay", OD([("cycle", CYCLE_WEEKS * 7), ("from", PAIR_WEEK[g["pair"]] * 7 + 5), ("days", STAY_DAYS), ("arrive", ARRIVE), ("leave", LEAVE),
+                    ("ride_in", RIDE_IN), ("ride_out", RIDE_OUT)])),
         ("duties", duties + [inhale_duty(GUESTS.index(g))]),
         ("friends", list(g["friends"])), ("temper", OD(g["temper"])), ("walk_speed", g["walk_speed"]),
         ("occupation", "guest"), ("likes", OD(g["likes"])),

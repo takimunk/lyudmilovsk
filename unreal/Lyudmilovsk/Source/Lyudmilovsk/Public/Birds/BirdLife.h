@@ -342,8 +342,6 @@ private:
 	float HandSpeed = 0.f;
 	FVector HandVelocity = FVector::ZeroVector;
 	float SaveTimer = 0.f;
-	struct FSightCache { double Time = -1.0; bool bClear = true; };
-	TMap<int32, FSightCache> Sight;
 	/** The sight lines the sim asked for in the last 0.15 s, by their two ends (the sim's Sight: a bird on its twig that
 	 *  looks for a cat it cannot see asks again every frame). Small and fixed: looked through, not hashed. */
 	struct FSightKept

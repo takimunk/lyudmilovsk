@@ -155,6 +155,25 @@ weights before importing.
   them onto the generated body, `LIFE_OWNER=<Name> LIFE_GLB=Saved/LifeAnims/own_<id>.glb import_life_anims.py`.
 - Check without the engine: `retarget_clips.py --preview` renders each clip on the target body
   (`Saved/LifeAnims/frames`).
+- **Audit** (2026-12-11): `Blender -b -P blender/humans/audit_clips.py -- --glb Saved/LifeAnims/life_anims.glb --tag now`
+  measures every clip (foot slide, belt speed against the game's 93/260 cm/s, floor penetration/float, loop seams,
+  angular pops, forearms/hands inside the torso/head/thighs, hyperextended knees/elbows, flat/crumpled/backward fingers,
+  stance, shrug, drift) into `Saved/LifeAnims/audit/audit_<tag>.md|json`, with contact sheets of the failing clips
+  (`audit_sheets.py` joins them) and hand close-ups (`audit_hands.py`).
+- **Hands, feet, loops** (clips.json): the donors' fingers don't carry over (UAL's idles clench crumpled fists through
+  the rig's curled rest fingers, the old Eat/Read bend them backward), so `hands` [left, right] gives each hand a shape
+  for the whole clip (`HAND_SHAPES`: relax, book, pinch for the spoon, phone, grip). `arms_out` swings the hanging
+  arms off the thighs; `floor` puts each foot's lowest point on the floor by leg IK (a knee shortened by IK bends
+  forward only); `loop_blend` eases a loop's end onto its start; a `calm` clip is stretched over the loop, not wrapped.
+  BodyGestures' `CloseFingers` adds its grip on top of these relaxed hands.
+- **Whole-clip fixes** (`clip_fix.py`, after the poses are made): `stride` scales a walk's steps so its planted feet
+  move at the game's 93 cm/s (UAL's Walk_Loop's go 1.02 m/s: 0.912); `pin_feet` holds each planted foot still through
+  its contact (leg IK, eased over 3 frames: the donors' standing/seated feet crept 5-19 cm/s); `clear` cm pushes the
+  forearms and hands out of the torso/thigh proxies (`audit_clips.Body` on the target mesh) to at most that deep, by
+  arm IK or about the shoulder, and `elbows` unbends elbows bent backward; the arm corrections are smoothed over time.
+  The pelvis is never moved (the seat logic's 30 cm approach and pelvis path stay). `retarget_clips.py --name trial`
+  bakes beside `life_anims.glb` for a trial audit. `run_clip.py`'s ball of the foot moves back at exactly 2.60 m/s
+  on the ground and the swing leaves and lands at that speed.
 
 ## Face
 

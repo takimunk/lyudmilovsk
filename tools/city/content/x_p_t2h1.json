@@ -1,5 +1,5 @@
 {
- "_doc": "Cube houses, plot P-T2H1 (third cube, flat 0-02: the Dubovik family, Thibault, Ananya and Mette): rules for the street room, the living level, the tip and the deck, the fisherman's ledger, the observation notebook, Mette's notebook, quest home_cube_b. Shared acts (lift, view, tea, mirror, fern, deck post/planter/view) are defined in x_p_t1h1.json.",
+ "_doc": "Cube houses, plot P-T2H1 (third cube, flat 0-02: the Dubovik family, Thibault, Ananya and Mette). The deep cube (cube_houses DEEP): the street room with the steep stair into the pillar (stair_g <-> stair_living, the hatch in the living floor), the living level (window bench and Thibault's binoculars, the sofa in the slope, the kitchen with the kettle, a cupboard and the tap, the window that opens, the record player and the radio, the tackle cupboard under the flight), the bedroom level (two low beds under the right slope, the photo on the bedside table, Mette's greenhouse with Lift the snail), the nook under the ridge glass (Ananya's telescope, the night books, Mette's chest, pots). Quest home_cube_b. Shared acts (view, mirror, fern, deck post/planter/view) are defined in x_p_t1h1.json.",
  "acts": {
   "t2h1_slate": {
    "prompt": "city.t2.p.slate",
@@ -162,8 +162,7 @@
    ],
    "read": {
     "texts": [
-     "t2h1_fishing_log",
-     "t2h1_night_book"
+     "t2h1_fishing_log"
     ]
    }
   },
@@ -273,12 +272,17 @@
   "t2h1_tipshelf": {
    "like": "read_misc",
    "prompt": "city.t2.p.tipshelf",
-   "minutes": 2,
+   "minutes": 3,
    "any_hour": true,
    "lines": [
     "city.t2.tipshelf.1",
     "city.t2.tipshelf.2"
-   ]
+   ],
+   "read": {
+    "texts": [
+     "t2h1_night_book"
+    ]
+   }
   },
   "t2h1_bed": {
    "prompt": "city.t2.p.bed",
@@ -328,53 +332,226 @@
      "after": 5
     }
    ]
+  },
+  "t2h1_stair_up": {
+   "like": "door_any",
+   "prompt": "city.t2.p.stair_up",
+   "lines": [
+    "city.t2.stair_up.1",
+    "city.t2.stair_up.2"
+   ]
+  },
+  "t2h1_stair_down": {
+   "like": "door_any",
+   "prompt": "city.t2.p.stair_down",
+   "lines": [
+    "city.t2.stair_down.1",
+    "city.t2.stair_down.2"
+   ]
+  },
+  "t2h1_starlings": {
+   "like": "look_view",
+   "prompt": "city.t2.p.starlings",
+   "minutes": 5,
+   "any_hour": true,
+   "collect": "cube_homes/b_starlings",
+   "lines": [
+    {
+     "k": "city.t2.starlings.eve",
+     "h": [
+      16,
+      21
+     ]
+    },
+    {
+     "k": "city.t2.starlings.day",
+     "h": [
+      7,
+      16
+     ]
+    },
+    {
+     "k": "city.t2.starlings.night",
+     "h": [
+      21,
+      7
+     ]
+    },
+    {
+     "k": "city.t2.starlings.fog",
+     "weather": "fog"
+    },
+    {
+     "k": "city.t2.starlings.rain",
+     "weather": "rain"
+    }
+   ]
+  },
+  "t2h1_note": {
+   "prompt": "city.act.note.prompt",
+   "minutes": 0,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    "city.t2.note.1",
+    "city.t2.note.2",
+    "city.t2.note.3",
+    "city.t2.note.4",
+    "city.t2.note.5",
+    "city.t2.note.6",
+    "city.t2.note.7"
+   ]
+  },
+  "t2h1_tea": {
+   "prompt": "city.t2.p.tea",
+   "minutes": 8,
+   "sound": "kettle_whistle",
+   "give": [
+    [
+     "tea",
+     1
+    ]
+   ],
+   "daily": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t2.tea.night",
+     "h": [
+      22,
+      6
+     ]
+    },
+    {
+     "k": "city.t2.tea.cold",
+     "weather": "cold"
+    },
+    "city.t2.tea.1",
+    "city.t2.tea.2"
+   ]
+  },
+  "t2h1_understair": {
+   "prompt": "city.t2.p.understair",
+   "minutes": 1,
+   "sound": "wood_creak",
+   "any_hour": true,
+   "lines": [
+    "city.t2.understair.1",
+    "city.t2.understair.2",
+    {
+     "k": "city.t2.understair.wet",
+     "weather": [
+      "rain",
+      "wet"
+     ]
+    }
+   ]
+  },
+  "t2h1_snail": {
+   "prompt": "city.t2.p.snail",
+   "minutes": 2,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t2.snail.rain",
+     "weather": [
+      "rain",
+      "wet"
+     ]
+    },
+    {
+     "k": "city.t2.snail.night",
+     "h": [
+      21,
+      7
+     ]
+    },
+    "city.t2.snail.1",
+    "city.t2.snail.2"
+   ]
+  },
+  "t2h1_mette_bed": {
+   "prompt": "city.t2.p.mette_bed",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t2.mbed.night",
+     "h": [
+      20,
+      7
+     ]
+    },
+    "city.t2.mbed.1",
+    "city.t2.mbed.2"
+   ]
+  },
+  "t2h1_photo": {
+   "prompt": "city.act.photo.prompt",
+   "minutes": 1,
+   "sound": "page_turn",
+   "any_hour": true,
+   "lines": [
+    "city.t2.photo_b.1",
+    "city.t2.photo_b.2"
+   ]
+  },
+  "t2h1_scope": {
+   "prompt": "city.t2.p.scope",
+   "minutes": 6,
+   "any_hour": true,
+   "collect": "cube_homes/b_scope",
+   "lines": [
+    {
+     "k": "city.t2.scope.stars",
+     "weather": "clear",
+     "h": [
+      21,
+      6
+     ]
+    },
+    {
+     "k": "city.t2.scope.cloud",
+     "weather": [
+      "!clear"
+     ]
+    },
+    {
+     "k": "city.t2.scope.day",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.t2.scope.night",
+     "h": [
+      21,
+      6
+     ]
+    }
+   ]
+  },
+  "t2h1_nookplants": {
+   "prompt": "city.t2.p.nookplants",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    "city.t2.nookplants.1",
+    {
+     "k": "city.t2.nookplants.snow",
+     "weather": "snow"
+    }
+   ]
   }
  },
  "rules": {
-  "P-T2H1/lift_g": {
-   "act": "t1h1_cube_lift",
-   "props": {
-    "floors": [
-     {
-      "k": "city.lift.cube.living",
-      "to": "lift_living"
-     },
-     {
-      "k": "city.lift.cube.tip",
-      "to": "lift_tip"
-     }
-    ]
-   }
+  "P-T2H1/stair_g": {
+   "act": "t2h1_stair_up"
   },
-  "P-T2H1/lift_living": {
-   "act": "t1h1_cube_lift",
-   "props": {
-    "floors": [
-     {
-      "k": "city.lift.cube.street",
-      "to": "lift_g"
-     },
-     {
-      "k": "city.lift.cube.tip",
-      "to": "lift_tip"
-     }
-    ]
-   }
-  },
-  "P-T2H1/lift_tip": {
-   "act": "t1h1_cube_lift",
-   "props": {
-    "floors": [
-     {
-      "k": "city.lift.cube.street",
-      "to": "lift_g"
-     },
-     {
-      "k": "city.lift.cube.living",
-      "to": "lift_living"
-     }
-    ]
-   }
+  "P-T2H1/stair_living": {
+   "act": "t2h1_stair_down"
   },
   "P-T2H1/cu_hall_mirror": {
    "act": "t1h1_cube_mirror"
@@ -397,20 +574,38 @@
   "P-T2H1/cu_liv_view_back": {
    "act": "t1h1_cube_vback"
   },
-  "P-T2H1/cu_liv_stove": {
-   "act": "t1h1_cube_tea"
+  "P-T2H1/cu_d_binoculars": {
+   "act": "t2h1_starlings"
+  },
+  "P-T2H1/cu_d_note": {
+   "act": "t2h1_note"
+  },
+  "P-T2H1/cu_d_kettle": {
+   "act": "t2h1_tea"
+  },
+  "P-T2H1/cu_d_understair": {
+   "act": "t2h1_understair"
   },
   "P-T2H1/cu_liv_fridge": {
    "act": "t2h1_fridge"
-  },
-  "P-T2H1/cu_liv_play": {
-   "act": "t2h1_toys"
   },
   "P-T2H1/cu_liv_photos": {
    "act": "t2h1_photos"
   },
   "P-T2H1/cu_liv_shelf": {
    "act": "t2h1_ledger"
+  },
+  "P-T2H1/cu_liv_play": {
+   "act": "t2h1_toys"
+  },
+  "P-T2H1/cu_d_snail": {
+   "act": "t2h1_snail"
+  },
+  "P-T2H1/cu_d_mette_bed": {
+   "act": "t2h1_mette_bed"
+  },
+  "P-T2H1/cu_d_photo": {
+   "act": "t2h1_photo"
   },
   "P-T2H1/cu_tip_view_floor": {
    "act": "t1h1_cube_vfloor"
@@ -419,6 +614,9 @@
    "act": "t2h1_sky"
   },
   "P-T2H1/cu_tip_sky_l": {
+   "act": "t2h1_sky"
+  },
+  "P-T2H1/cu_d_nook_sky": {
    "act": "t2h1_sky"
   },
   "P-T2H1/cu_tip_trays": {
@@ -439,6 +637,12 @@
   "P-T2H1/cu_tip_bed": {
    "act": "t2h1_bed"
   },
+  "P-T2H1/cu_d_scope": {
+   "act": "t2h1_scope"
+  },
+  "P-T2H1/cu_d_nook_plants": {
+   "act": "t2h1_nookplants"
+  },
   "P-T2H1/deck_postbox": {
    "act": "t1h1_deck_post"
   },
@@ -450,6 +654,9 @@
   },
   "P-T2H1/deck_planter": {
    "act": "t1h1_deck_planter"
+  },
+  "P-T2H1/deck_bikes": {
+   "act": "t1h1_deck_bikes"
   }
  },
  "texts": {
@@ -574,5 +781,20 @@
     }
    ]
   }
- ]
+ ],
+ "dev_points": {
+  "cube_b_living": {
+   "thing": "P-T2H1/cu_liv_fridge",
+   "name": "city.t2.pt.living"
+  },
+  "cube_b_bedroom": {
+   "thing": "P-T2H1/cu_d_photo",
+   "name": "city.t2.pt.bedroom"
+  },
+  "cube_b_nook": {
+   "thing": "P-T2H1/cu_d_scope",
+   "name": "city.t2.pt.nook",
+   "time": "22:30"
+  }
+ }
 }

@@ -52,6 +52,8 @@ namespace LyudStreetImpl
 		{ TEXT("P-WFAIR-CASH"), LyudStreet::WfairOut },
 		{ TEXT("P-WFAIR-CANS"), LyudStreet::WfairOpen },
 		{ TEXT("P-WFAIR-LUCK"), LyudStreet::WfairOpen },
+		{ TEXT("P-WFAIR-RINGS"), LyudStreet::WfairOpen },
+		{ TEXT("P-WFAIR-TABLE"), LyudStreet::WfairOpen },
 		{ TEXT("P-WFAIR-ORGAN"), LyudStreet::WfairOpen },
 		{ TEXT("P-WFAIR-CHAIN"), LyudStreet::WfairOpen },
 		{ TEXT("P-WFAIR-BOATS"), LyudStreet::WfairOpen },

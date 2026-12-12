@@ -123,6 +123,8 @@ private:
 	float Clock = 0.f;
 	int32 Prompted = -1;                    // 0 barista (T; E the usual), 1 attendant (E), 2 the punch, 3 the lost and found shelf,
 	                                        // 4 the bell on a shut hall's desk (E)
+	/** The language this hall's prompt was last written in (each hall its own: a shared one missed a switch at the second). */
+	FString PromptLangSeen;
 	/** The regular's usual last looked up in the buffet's stock and its price there (-1: not sold here). */
 	FName UsualLooked;
 	FName PromptedUsual;                    // the usual the prompt (kind 10) names: another one rewrites it

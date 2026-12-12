@@ -158,7 +158,8 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 				{
 					continue;
 				}
-				Inv->Add(PotBackItems[I], 1);
+				// (given back, not found: no "get" told to the quests again at every load of this save)
+				Inv->Add(PotBackItems[I], 1, false);
 				const FName Species = PotBackSpecies.IsValidIndex(I) ? PotBackSpecies[I] : NAME_None;
 				if (Fish && !Species.IsNone() && PotBackGrams.IsValidIndex(I) && PotBackGrams[I] > 0.f)
 				{
@@ -296,12 +297,15 @@ bool ULyudKitchen::KnowsRecipe(int32 Recipe) const
 
 void ULyudKitchen::SetPrompt(const FText& Text)
 {
-	if (Text.EqualTo(PromptText))
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	// the same line again: written only when the slot has come free (another prompt, a door, the vending machine, took it
+	// meanwhile and let go), else the pot's line stayed gone until its next event
+	if (Text.EqualTo(PromptText) && (Text.IsEmpty() || !UI || UI->GetPromptOwner()))
 	{
 		return;
 	}
 	PromptText = Text;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Text);
 	}
@@ -540,7 +544,6 @@ void ULyudKitchen::TickPage(APlayerController* PC)
 	}
 	// the page's words are baked in when it is built: a change of the language (from the menu, under it) builds it again;
 	// OpenPage keeps the widget, the move block and the screen hold it already has
-	static FString PageLang;
 	const bool bLangChanged = !PageLang.IsEmpty() && PageLang != LyudText::Language();
 	PageLang = LyudText::Language();
 	if (bLangChanged)
@@ -744,11 +747,11 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	// out of the hero (Tick without a hero), comes back right instead of staying stale until the pot's next event. Its words
 	// are looked up (and the dish's name formatted into them) only when the state, the step, the dish or the language change,
 	// not every frame the pot is on
-	static int32 WantKey = MIN_int32;
-	static FString WantLang;
-	static FText WantText;
 	const int32 Key = (static_cast<int32>(Pot->State) * 256 + Pot->OpenStep + 1) * 256 + Pot->Recipe;
-	if (Key == WantKey && WantLang == LyudText::Language())
+	// (a language switch rewrites the line only while it is ours or the slot is free: another prompt up meanwhile keeps it)
+	const ULyudInventoryUI* PotUI = ULyudInventoryUI::Get(this);
+	const UObject* PotLineOwner = PotUI ? PotUI->GetPromptOwner() : nullptr;
+	if (Key == WantKey && (WantLang == LyudText::Language() || (PotLineOwner && PotLineOwner != this)))
 	{
 		if (!Page)
 		{

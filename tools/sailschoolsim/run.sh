@@ -5,6 +5,9 @@
 #   tools/sailschoolsim/run.sh                  the checks (exit 1 on a failure)
 #   tools/sailschoolsim/run.sh week 2026 5 11   the timetable of the seven days from a date
 #   tools/sailschoolsim/run.sh season 2026      a season's race days resolved: the cups' tables
+#   tools/sailschoolsim/run.sh scenario         scenarios: three years ticked as the engine does (decided once, recalled),
+#                                               the wind limits, the classes, race order, marks clear of land / pier /
+#                                               moorings / bathers, the log saved before each lesson (~15 s)
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 mkdir -p "$ROOT/Saved/SailSchoolSim"

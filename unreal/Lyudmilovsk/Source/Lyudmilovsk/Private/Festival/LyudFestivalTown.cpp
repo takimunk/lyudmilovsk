@@ -483,7 +483,11 @@ void ALyudKites::Tick(float DeltaTime)
 	const double Now = (UGameCalendar::NowIn(World) - FDateTime(2000, 1, 1)).GetTotalSeconds();
 	const bool bFlying = EndsAt > Now;
 	// far from the camera a couple of moves a second are enough
-	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); Cam && Kites.Num() > 0)
+	if (!PlayerCam.IsValid())
+	{
+		PlayerCam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+	}
+	if (const APlayerCameraManager* Cam = PlayerCam.Get(); Cam && Kites.Num() > 0)
 	{
 		const bool bFar = FVector::DistSquared(Cam->GetCameraLocation(), Kites[0].Hand) > FMath::Square(60000.0);
 		SetActorTickInterval(bFar ? 0.5f : 0.f);

@@ -1098,7 +1098,10 @@ void ULyudFriends::TickOffer(AHeroCharacter* Hero, APlayerController* PC)
 		}
 		SetPrompt(Offer, Offer >= 0 && bOffTalk, Offer >= 0 && bOffTalk && bOffSoft);
 	}
-	if (OfferedPerson >= 0 && ANpcTalkDirector::UsePressed(PC))
+	// only while the gift / talk line is the one showing: another line up over it (a bench, a vending machine, a bicycle by
+	// him) has that press, or one E sat him down and opened a talk he was never offered
+	const ULyudInventoryUI* LineUI = ULyudInventoryUI::Get(World);
+	if (OfferedPerson >= 0 && (!LineUI || LineUI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		if (!bOfferTalk)
 		{
@@ -1118,13 +1121,23 @@ void ULyudFriends::TickOffer(AHeroCharacter* Hero, APlayerController* PC)
 void ULyudFriends::SetPrompt(int32 PersonId, bool bTalk, bool bSoft)
 {
 	bOfferSoft = PersonId >= 0 && bSoft;
-	if (PersonId == OfferedPerson && (PersonId < 0 || bTalk == bOfferTalk))
+	// (written again when the language was switched while it is this one's line: it stayed in the old one; not over another
+	// line that is up, it took the slot from it. And put back once the one slot is free after a door or another line
+	// borrowed it: the talk / gift line stayed gone while he stood by the same person)
+	if (PersonId < 0 && OfferedPerson < 0)
 	{
 		return;
 	}
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (PersonId == OfferedPerson && (PersonId < 0 || (bTalk == bOfferTalk
+		&& !(UI && (!LineOwner || (LineOwner == this && OfferedLanguage != LyudText::Language()))))))
+	{
+		return;
+	}
+	OfferedLanguage = LyudText::Language();
 	OfferedPerson = PersonId;
 	bOfferTalk = PersonId >= 0 && bTalk;
-	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	if (!UI)
 	{
 		return;

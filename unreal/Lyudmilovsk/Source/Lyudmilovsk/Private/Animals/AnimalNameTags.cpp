@@ -18,9 +18,11 @@
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "HeroCharacter.h"
 #include "HeroSeat.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
+#include "LyudInventory.h"
 #include "LyudText.h"
 #include "NpcDialogue.h"
 #include "Rendering/DrawElements.h"
@@ -171,6 +173,11 @@ bool AAnimalNameTags::PlayerBusy() const
 	{
 		return true;
 	}
+	// from the saddle or with a bicycle led by hand E is the bike's (one press got him off or on and called her too)
+	if (const AHeroCharacter* Rider = Cast<AHeroCharacter>(Pawn); Rider && (Rider->IsOnBike() || Rider->IsLeadingBike()))
+	{
+		return true;
+	}
 	if (const UAnimalFriendSubsystem* Friends = UAnimalFriendSubsystem::Get(this))
 	{
 		if (Friends->TakesE())      // E there is the hand held out, a stroke, "come along"
@@ -226,6 +233,12 @@ void AAnimalNameTags::Tick(float DeltaSeconds)
 		// not drawn: too far (asked first, without strings: GetAnimal builds her name, breed and text every call)
 		AAnimalActor* Body = Life->BodyOf(A.Id);
 		if (!Body)
+		{
+			continue;
+		}
+		// far past the label's range by her root (the body, at her feet; the head is within a couple of metres of it):
+		// skipped before the head bone's transform is worked out (every named animal in town, every frame)
+		if (FVector::DistSquared(Body->GetActorLocation(), Cam) > FMath::Square(LabelRange + 500.f))
 		{
 			continue;
 		}
@@ -299,6 +312,12 @@ void AAnimalNameTags::Call()
 {
 	// (the same press is not also the next line of a talk with somebody of the town)
 	if (Target < 0 || CallCooldown > 0.f || PlayerBusy() || !ANpcTalkDirector::UsePressed(UGameplayStatics::GetPlayerController(this, 0)))
+	{
+		return;
+	}
+	// the call has no line of its own: while another system's line is up (a bench, a pick-up, a talk offer) that press is
+	// that line's, and one E did it and called her unseen as well
+	if (const ULyudInventoryUI* LineUI = ULyudInventoryUI::Get(this); LineUI && LineUI->GetPromptOwner())
 	{
 		return;
 	}

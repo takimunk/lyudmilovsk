@@ -449,7 +449,9 @@ void ULyudWinterPlay::SetPrompt(const FText& Text)
 		return;
 	}
 	const bool bWant = !Text.IsEmpty();
-	if (bWant == bPrompt && (!bWant || Text.EqualTo(PromptShown)))
+	// the same line: put back only once the one slot came free after another prompt (a door, a bench) took it, else it
+	// stayed gone while E still worked; not taken back while the other line is up (the two traded the slot every frame)
+	if (bWant == bPrompt && (!bWant || (Text.EqualTo(PromptShown) && UI->GetPromptOwner())))
 	{
 		return;
 	}
@@ -460,15 +462,30 @@ void ULyudWinterPlay::SetPrompt(const FText& Text)
 
 void ULyudWinterPlay::SetPromptKey(const TCHAR* Key, int32 Arg)
 {
-	// a held prompt is asked for every frame: its words are looked up (and formatted) only when the key or its number changes
-	// ...or when the language was switched (kept here, not in the header)
-	static FString PromptLanguage;
-	if (bPrompt && PromptKey == Key && PromptArg == Arg && LyudText::Language() == PromptLanguage)
+	// a held prompt is asked for every frame: its words are looked up (and formatted) only when the key or its number changes,
+	// when the language was switched while the line is this one's (not over another line that is up: it took the slot from
+	// it), or once the one slot is free again after a door or another line borrowed it (the line stayed gone till it changed)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (!UI)
+	{
+		return;
+	}
+	const UObject* LineOwner = UI->GetPromptOwner();
+	const bool bSame = bPrompt && PromptKey == Key && PromptArg == Arg;
+	if (bSame && LineOwner && !(LineOwner == this && PromptLanguage != LyudText::Language()))
 	{
 		return;
 	}
 	PromptLanguage = LyudText::Language();
-	SetPrompt(Arg != MIN_int32 ? LyudText::Get(Key, { FString::FromInt(Arg) }) : LyudText::Get(Key));
+	const FText Text = Arg != MIN_int32 ? LyudText::Get(Key, { FString::FromInt(Arg) }) : LyudText::Get(Key);
+	if (bSame)
+	{
+		// the same line, put back or rewritten (SetPrompt would skip it as already shown)
+		PromptShown = Text;
+		UI->SetPrompt(this, Text);
+		return;
+	}
+	SetPrompt(Text);
 	PromptKey = bPrompt ? Key : nullptr;
 	PromptArg = Arg;
 }
@@ -951,9 +968,10 @@ void ULyudWinterPlay::ShowBlades(AHeroCharacter* Hero, bool bShow)
 void ULyudWinterPlay::TickRink(AHeroCharacter* Hero, float Dt)
 {
 	const ULyudInventory* Inv = ULyudInventory::Get(this);
-	const bool bWorn = Inv && Inv->IsWorn(TEXT("skates"));
+	static const FName SkatesId(TEXT("skates"));    // made once, not a name-table lookup every frame
+	const bool bWorn = Inv && Inv->IsWorn(SkatesId);
 	ShowBlades(Hero, bWorn);
-	const ULyudSwimComponent* Swim = Hero->FindComponentByClass<ULyudSwimComponent>();
+	const ULyudSwimComponent* Swim = Hero->GetSwim();
 	const bool bSwimming = Swim && Swim->IsSwimming();
 	const bool bOn = HeroOnPondIce(Hero);
 	if (bOn && !bOnIce)
@@ -1073,6 +1091,9 @@ void ULyudWinterPlay::TickRink(AHeroCharacter* Hero, float Dt)
 	const double V = K.Speed();
 	Hero->SetAnimSpeedScale(!bWorn ? 0.8f : (K.bDown ? 0.f : (K.bStroking ? 0.32f : (V > 0.6 ? 0.f : 1.f))));
 	// the blades' hiss on the ice
+	// (at the player's volume sliders: its own component, so nothing else applies them)
+	const ULyudSoundscapeSubsystem* GlideScape = ULyudSoundscapeSubsystem::Get(this);
+	const float GlideSliders = GlideScape ? GlideScape->MasterVolume * GlideScape->EffectsVolume : 1.f;
 	if (bWorn && !K.bDown && V > 0.4)
 	{
 		if (!Glide && Holder)
@@ -1091,14 +1112,14 @@ void ULyudWinterPlay::TickRink(AHeroCharacter* Hero, float Dt)
 			{
 				Glide->Play();
 			}
-			Glide->SetVolumeMultiplier(GlideVolume);
+			Glide->SetVolumeMultiplier(GlideVolume * GlideSliders);
 			Glide->SetPitchMultiplier(0.85f + 0.06f * (float)V);
 		}
 	}
 	else if (Glide && Glide->IsPlaying())
 	{
 		GlideVolume = FMath::FInterpTo(GlideVolume, 0.f, Dt, 8.f);
-		Glide->SetVolumeMultiplier(GlideVolume);
+		Glide->SetVolumeMultiplier(GlideVolume * GlideSliders);
 		if (GlideVolume < 0.02f)
 		{
 			Glide->Stop();
@@ -1216,7 +1237,7 @@ void ULyudWinterPlay::TickBanya(AHeroCharacter* Hero, float Dt)
 	// he has just come out of, is taken down here when it no longer holds
 	// (a ball being rolled keeps E and the prompt for itself: one press must not both leave the ball and pay at the door; on a
 	// bicycle no seat takes him, so nothing is sold)
-	if (Hero->IsSeated() || Hero->IsOnBike() || Pending != 0 || Rolling >= 0 || (UI && UI->IsOpen()))
+	if (Hero->IsSeated() || Hero->IsOnBike() || Hero->IsLeadingBike() || Pending != 0 || Rolling >= 0 || (UI && UI->IsOpen()))
 	{
 		if (Rolling < 0)
 		{
@@ -1414,7 +1435,7 @@ void ULyudWinterPlay::TickBody(AHeroCharacter* Hero, float Dt)
 {
 	LyudWinterPlay::FBody& B = M->Body;
 	const LyudWinterPlay::FParams& P = M->P;
-	const ULyudSwimComponent* Swim = Hero->FindComponentByClass<ULyudSwimComponent>();
+	const ULyudSwimComponent* Swim = Hero->GetSwim();
 	const bool bSwimming = Swim && Swim->IsSwimming();
 	const FVector L = Hero->GetActorLocation();
 	ECool Cool = ECool::Air;
@@ -1491,6 +1512,30 @@ void ULyudWinterPlay::TickBody(AHeroCharacter* Hero, float Dt)
 		break;
 	}
 	case EBodyEvent::SwimCounted:
+		break;    // below: a swim counted on the step of a round comes back as Round
+	case EBodyEvent::Cold:
+		Say(TEXT("winter.walrus.cold"));
+		break;
+	case EBodyEvent::ColdOut:
+		if (Pending == 0)
+		{
+			Pending = 3;
+			PendingT = 0.5f;
+			bInSteam = false;
+			if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()))
+			{
+				if (PC->PlayerCameraManager)
+				{
+					PC->PlayerCameraManager->StartCameraFade(0.f, 1.f, 0.45f, FLinearColor::Black, false, true);
+				}
+			}
+		}
+		break;
+	default:
+		break;
+	}
+	// a counted swim (also on the step that finished a round, which the switch saw as Round)
+	if (B.bSwamNow)
 	{
 		// a winter swim: New Year's morning, or with the walruses' club on a Sunday
 		if (IsNewYearMorning(P, Month, Day, Hour))
@@ -1538,28 +1583,6 @@ void ULyudWinterPlay::TickBody(AHeroCharacter* Hero, float Dt)
 			Say(TEXT("winter.walrus.counted"));
 		}
 		Event(TEXT("swim"));
-		break;
-	}
-	case EBodyEvent::Cold:
-		Say(TEXT("winter.walrus.cold"));
-		break;
-	case EBodyEvent::ColdOut:
-		if (Pending == 0)
-		{
-			Pending = 3;
-			PendingT = 0.5f;
-			bInSteam = false;
-			if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()))
-			{
-				if (PC->PlayerCameraManager)
-				{
-					PC->PlayerCameraManager->StartCameraFade(0.f, 1.f, 0.45f, FLinearColor::Black, false, true);
-				}
-			}
-		}
-		break;
-	default:
-		break;
 	}
 }
 
@@ -1611,6 +1634,17 @@ float ULyudWinterPlay::PacksAt(const FVector& Feet) const
 void ULyudWinterPlay::TickSnow(AHeroCharacter* Hero, float Dt)
 {
 	ThrowCooldown = FMath::Max(0.f, ThrowCooldown - Dt);
+	// no snow in the town and nothing of it left (no ball in the air or in his hands, no crumbs, no fight, no snowman): the
+	// rest of the year this was a dozen lookups a frame for nothing. Its prompt line is let go once, as TickSnowman does.
+	if (SnowCm <= 0.f && ScoopT < 0.f && Rolling < 0 && M->Balls.empty() && Puffs.Num() == 0 && !M->Fight.bOn
+		&& M->Save.Snowmen.empty())
+	{
+		if (!bInSteam && !bNearDoor && bPrompt)
+		{
+			SetPrompt(FText());
+		}
+		return;
+	}
 	APlayerController* PC = Cast<APlayerController>(Hero->GetController());
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudInventory* Inv = ULyudInventory::Get(this);
@@ -1762,6 +1796,28 @@ void ULyudWinterPlay::TickBalls(AHeroCharacter* Hero, float Dt)
 	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
 	const FVector HeroAt = Hero->GetActorLocation();
 	const LyudWinterPlay::FParams& P = M->P;
+	// where the children are: asked of the life once a frame while a ball of his is in the air (each ball used to ask it
+	// of every child in the town)
+	KidSpots.Reset();
+	bool bHisBall = false;
+	for (const FBall& HisB : M->Balls)
+	{
+		bHisBall = bHisBall || HisB.Owner < 0;
+	}
+	if (bHisBall && People)
+	{
+		for (int32 Kid : Kids)
+		{
+			int32 Act = -1;
+			bool bDoing = false;
+			EPersonPose Pose = EPersonPose::Hidden;
+			FVector At;
+			if (People->GetActivityState(Kid, Act, bDoing, Pose, At) && Pose != EPersonPose::Hidden)
+			{
+				KidSpots.Add(MakeTuple(Kid, At, Pose != EPersonPose::Sit && Pose != EPersonPose::Sleep));
+			}
+		}
+	}
 	// the hit tests on him and on the children come before the world's: a wall or a fence between the ball and its mark
 	// keeps it off (it bursts on the wall below)
 	auto Clear = [this, Hero](const FVector& From, const FVector& To)
@@ -1793,13 +1849,11 @@ void ULyudWinterPlay::TickBalls(AHeroCharacter* Hero, float Dt)
 		}
 		else if (People)
 		{
-			for (int32 Kid : Kids)
+			for (const TTuple<int32, FVector, bool>& Spot : KidSpots)
 			{
-				int32 Act = -1;
-				bool bDoing = false;
-				EPersonPose Pose = EPersonPose::Hidden;
-				FVector At;
-				if (!People->GetActivityState(Kid, Act, bDoing, Pose, At) || Pose == EPersonPose::Hidden || FVector::DistSquared(At, Bc) > 9.0e4)
+				const int32 Kid = Spot.Get<0>();
+				const FVector& At = Spot.Get<1>();
+				if (FVector::DistSquared(At, Bc) > 9.0e4)
 				{
 					continue;
 				}
@@ -1846,14 +1900,10 @@ void ULyudWinterPlay::TickBalls(AHeroCharacter* Hero, float Dt)
 			// a ball of his landing near children at play draws them in
 			if (B.Owner < 0 && People)
 			{
-				for (int32 Kid : Kids)
+				for (const TTuple<int32, FVector, bool>& Spot : KidSpots)
 				{
-					int32 Act = -1;
-					bool bDoing = false;
-					EPersonPose Pose = EPersonPose::Hidden;
-					FVector At;
-					if (People->GetActivityState(Kid, Act, bDoing, Pose, At) && Pose != EPersonPose::Hidden && Pose != EPersonPose::Sit
-						&& Pose != EPersonPose::Sleep && FVector::Dist(At, Hit.ImpactPoint) < P.JoinM * 100.0 * 0.5)
+					const int32 Kid = Spot.Get<0>();
+					if (Spot.Get<2>() && FVector::Dist(Spot.Get<1>(), Hit.ImpactPoint) < P.JoinM * 100.0 * 0.5)
 					{
 						if (M->Fight.Join(P, Kid, WorldTime))
 						{
@@ -1975,7 +2025,8 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 		F.End();
 		return;
 	}
-	for (int32 Id : F.Due(P, WorldTime))
+	F.Due(P, WorldTime, M->FightDue);
+	for (const int Id : M->FightDue)
 	{
 		int32 Act = -1;
 		bool bDoing = false;
@@ -2004,10 +2055,10 @@ void ULyudWinterPlay::TickSnowman(AHeroCharacter* Hero, float Dt)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudWinterSubsystem* Winter = ULyudWinterSubsystem::Get(this);
 	const LyudWinterPlay::FParams& P = M->P;
-	if (!PC || !Winter || bInSteam || bOnIce || Pending != 0 || (UI && UI->IsOpen()) || Hero->IsSeated() || Hero->IsOnBike())
+	if (!PC || !Winter || bInSteam || bOnIce || Pending != 0 || (UI && UI->IsOpen()) || Hero->IsSeated() || Hero->IsOnBike() || Hero->IsLeadingBike())
 	{
 		// a ball being rolled is left when he sits, steps on the ice or gets on a bike (and its slow walk with it)
-		if (Rolling >= 0 && (bInSteam || bOnIce || Hero->IsSeated() || Hero->IsOnBike()))
+		if (Rolling >= 0 && (bInSteam || bOnIce || Hero->IsSeated() || Hero->IsOnBike() || Hero->IsLeadingBike()))
 		{
 			Rolling = -1;
 			if (RollPart) RollPart->SetVisibility(false);

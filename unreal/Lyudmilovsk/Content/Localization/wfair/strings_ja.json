@@ -4,12 +4,14 @@
  "dev.tp.wfair.evening": "縁日：夜の電飾（20:30）",
  "dev.tp.wfair.apples": "縁日：りんご飴の屋台",
  "dev.tp.wfair.cash": "縁日：切符売り場",
- "dev.tp.wfair.chain": "縁日：チェーンブランコ",
- "dev.tp.wfair.boats": "縁日：舟形ブランコ",
+ "dev.tp.wfair.rings": "縁日：輪投げ",
+ "dev.tp.wfair.table": "縁日：お茶の屋台のテーブル",
+ "dev.tp.wfair.chain": "縁日：回転ブランコ",
+ "dev.tp.wfair.boats": "縁日：舟ブランコ",
  "dev.tp.wfair.organ": "縁日：手回しオルガン弾き（18:00）",
- "dev.tp.wfair.carousel": "遊園地：メリーゴーランド",
- "dev.tp.wfair.wheel": "遊園地：観覧車",
+ "dev.tp.wfair.carousel": "市場広場：メリーゴーラウンド",
+ "dev.tp.wfair.wheel": "市場広場：観覧車",
  "dev.action.wfair.open": "縁日：設営して開く（切替）",
  "dev.action.wfair.evening": "縁日：電飾の夜（切替）",
- "dev.action.wfair.ticket": "縁日：切符3枚と30₽"
+ "dev.action.wfair.ticket": "縁日：切符3枚と30ルーブル"
 }

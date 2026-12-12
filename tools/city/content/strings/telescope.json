@@ -170,6 +170,11 @@
   "en": "Caught the aurora in a telescope. It does not fit in the eyepiece, but you can see the rays tremble.",
   "ja": "望遠鏡でオーロラをとらえた。視野には収まらないけれど、光の筋が震えるのが見える。"
  },
+ "journal.sky.comet": {
+  "ru": "Комета! В трубе — туманное зеленоватое пятнышко с ярким зёрнышком посередине и бледным хвостом, отвёрнутым от Солнца. Энке: возвращается каждые три года и четыре месяца.",
+  "en": "A comet! In the tube, a misty greenish patch with a bright grain in the middle and a pale tail turned away from the sun. Encke: it comes back every three years and four months.",
+  "ja": "彗星だ！望遠鏡の中に、まんなかに明るい粒のある緑がかったぼんやりした斑点。太陽と反対側に淡い尾がのびている。エンケ彗星。三年と四か月ごとに戻ってくる。"
+ },
  "journal.sky.noctilucent": {
   "ru": "Серебристые облака в телескоп: тонкая голубая рябь, выше всех других облаков.",
   "en": "Noctilucent clouds through a telescope: a thin blue ripple, higher than any other cloud.",

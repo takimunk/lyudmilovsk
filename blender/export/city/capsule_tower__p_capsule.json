@@ -997,6 +997,149 @@
    "props": {
     "topic": "view"
    }
+  },
+  {
+   "id": "capsule_porthole",
+   "kind": "board",
+   "pos": [
+    5.65,
+    2.84,
+    1.45
+   ],
+   "yaw": 180.0,
+   "props": {
+    "topic": "porthole"
+   }
+  },
+  {
+   "id": "capsule_rack",
+   "kind": "machine",
+   "pos": [
+    6.45,
+    2.94,
+    1.45
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "radio_set"
+   }
+  },
+  {
+   "id": "capsule_kettle",
+   "kind": "machine",
+   "pos": [
+    6.74,
+    3.04,
+    0.9
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "kettle"
+   }
+  },
+  {
+   "id": "capsule_drawer",
+   "kind": "board",
+   "pos": [
+    5.8,
+    4.3,
+    0.35
+   ],
+   "yaw": 270.0,
+   "props": {
+    "topic": "drawer"
+   }
+  },
+  {
+   "id": "capsule_photo",
+   "kind": "take",
+   "pos": [
+    5.26,
+    3.2,
+    2.0
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "photo"
+   }
+  },
+  {
+   "id": "capsule_note",
+   "kind": "take",
+   "pos": [
+    6.14,
+    2.6,
+    0.8
+   ],
+   "yaw": 10.0,
+   "props": {
+    "what": "note"
+   }
+  },
+  {
+   "id": "capsule_qsl",
+   "kind": "board",
+   "pos": [
+    6.82,
+    5.05,
+    1.95
+   ],
+   "yaw": 270.0,
+   "props": {
+    "topic": "qsl"
+   }
+  },
+  {
+   "id": "lobby_radio_log",
+   "kind": "board",
+   "pos": [
+    2.6,
+    4.25,
+    0.82
+   ],
+   "yaw": 0.0,
+   "props": {
+    "topic": "log"
+   }
+  },
+  {
+   "id": "s7_door",
+   "kind": "door",
+   "pos": [
+    1.0,
+    7.82,
+    20.8
+   ],
+   "yaw": 270.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "top_door",
+   "kind": "door",
+   "pos": [
+    1.0,
+    7.82,
+    37.6
+   ],
+   "yaw": 270.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "top_thermo",
+   "kind": "board",
+   "pos": [
+    -1.0,
+    9.0,
+    37.9
+   ],
+   "yaw": 90.0,
+   "props": {
+    "topic": "weather"
+   }
   }
  ],
  "flats": [
@@ -6329,7 +6472,7 @@
  ],
  "tris": {
   "shell": 2110,
-  "detail": 20040,
+  "detail": 20848,
   "windows": 632,
   "dress": 1264
  }

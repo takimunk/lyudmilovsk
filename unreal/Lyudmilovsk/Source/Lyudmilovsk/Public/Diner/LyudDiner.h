@@ -59,6 +59,12 @@ public:
 	void SetReady(bool bIn) { bReady = bIn; }
 	/** The fill shows (coffee being poured): 0..1 of the vessel. */
 	void SetPoured(float Share);
+	/** The roubles the hero paid for it (-1: not known, the item's usual price is given back for it untouched on a save). */
+	int32 PaidRoubles = -1;
+	/** The hero's own fish the cook fried for it (none: not a fried fish) and its grams: a save gives the fish back with the fee. */
+	FName FriedFrom;
+	float FriedGrams = 0.f;
+
 	/** Starts eating it (the left button went down while the hero looks at it). */
 	bool StartEating();
 	float HalfHeight() const;
@@ -87,6 +93,7 @@ private:
 	bool bEating = false;
 	bool bReady = true;
 	bool bPrompted = false;
+	FString PromptLanguage;             // the language the eat / drink line was written in
 	float EmptyFor = 0.f;
 	/** Seconds it has stood unfinished with the hero far from it (cleared away after a while, as an empty one is). */
 	float LeftAloneFor = 0.f;
@@ -164,6 +171,11 @@ public:
 	virtual void OnGameLoaded_Implementation() override;
 	UPROPERTY(SaveGame)
 	int32 SavedRefund = 0;
+	/** The fish the cook took for plates not eaten yet (fish items, and each one's grams): back into the pocket on loading. */
+	UPROPERTY(SaveGame)
+	TArray<FName> SavedFish;
+	UPROPERTY(SaveGame)
+	TArray<float> SavedFishGrams;
 
 private:
 	struct FServing
@@ -188,6 +200,9 @@ private:
 		FName Item;
 		int32 Spot = -1;
 		float Due = 0.f;
+		int32 Paid = -1;        // roubles paid for it (-1: not known)
+		FName FriedFrom;        // the hero's fish the cook took for it (the fried fish), and its grams
+		float FriedGrams = 0.f;
 	};
 	enum class EPour : uint8 { None, ToTray, Carry, Lever, Pour, Back };
 
@@ -198,6 +213,7 @@ private:
 	float SeatPollIn = 0.f;
 	float StandPromptFor = 0.f;
 	int32 SeatLooked = -1;
+	FString SeatPromptLanguage;         // the language the "sit" line was written in
 	/** The prompt key of the seats (the coffee's is the actor itself). */
 	UPROPERTY(Transient)
 	TObjectPtr<USceneComponent> SeatPromptKey;
@@ -224,6 +240,7 @@ private:
 	float StateEvery = 0.f;
 	FString SignLanguage;
 	bool bCoffeePrompt = false;
+	FString CoffeePromptLanguage;       // the language the coffee line was written in
 
 	EPour Pour = EPour::None;
 	float PourT = 0.f;

@@ -414,13 +414,13 @@ bool ALyudRowBoat::Blocked(const FVector2D& From, const FVector2D& To, float AtY
 
 bool ALyudRowBoat::Board(AHeroCharacter* Hero, bool bCheckReach)
 {
-	if (!Hero || bAboard || Hero->IsSeated() || Hero->IsOnBike())
+	if (!Hero || bAboard || Hero->IsSeated() || Hero->IsOnBike() || Hero->IsLeadingBike())
 	{
 		return false;
 	}
 	// (not asked when he is put back in it on a load: placed out over the water he may be swimming for a frame before the seat
 	// holds him, and refused he was left in the open sea)
-	if (const ULyudSwimComponent* Swim = Hero->FindComponentByClass<ULyudSwimComponent>(); bCheckReach && Swim && Swim->IsSwimming())
+	if (const ULyudSwimComponent* Swim = Hero->GetSwim(); bCheckReach && Swim && Swim->IsSwimming())
 	{
 		return false;
 	}
@@ -639,17 +639,24 @@ void ALyudRowBoat::Prompt(AHeroCharacter* Hero)
 		return;
 	}
 	// what it says: a word for a moment (no money, too deep), else E close by, else the oars' keys a while after boarding
-	const ULyudSwimComponent* Swim = Hero ? Hero->FindComponentByClass<ULyudSwimComponent>() : nullptr;
-	const bool bNear = !bAboard && Hero && !Hero->IsSeated() && !(Swim && Swim->IsSwimming())
+	const ULyudSwimComponent* Swim = Hero ? Hero->GetSwim() : nullptr;
+	const bool bNear = !bAboard && Hero && !Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike() && !(Swim && Swim->IsSwimming())
 		&& FVector::Dist2D(Hero->GetActorLocation(), GetActorLocation()) < 280.f && !BoatUseBlocked(this);
-	const bool bRent = bNear && NearMooring() && PaidDay != BoatDay(GetWorld()) && !HiredAtCounter(GetWorld());
 	uint64 Key = 0;
 	if (NoteLeft > 0.f) Key = 1;
-	else if (bNear) Key = bRent ? 2 : 3;
+	// (the rent's day and the rental's stay are asked only when the line by the boat is the one shown)
+	else if (bNear) Key = NearMooring() && PaidDay != BoatDay(GetWorld()) && !HiredAtCounter(GetWorld()) ? 2 : 3;
 	else if (bAboard && HintLeft > 0.f) Key = 4;
 	// the language in the key's high half: a switch puts the line up again in the new one
 	if (Key != 0) Key |= uint64(GetTypeHash(LyudText::Language())) << 32;
-	if (Key == PromptKey)
+	// the same line is put back once the one slot is free after a door or another line borrowed it (it stayed gone while he
+	// stood by the boat); in a new language it is not put over another line that holds the slot (it took the slot from it)
+	const UObject* LineOwner = UI->GetPromptOwner();
+	if (Key == PromptKey && (Key == 0 || LineOwner))
+	{
+		return;
+	}
+	if (Key != 0 && PromptKey != 0 && (Key & 0xFFFFFFFFull) == (PromptKey & 0xFFFFFFFFull) && LineOwner && LineOwner != this)
 	{
 		return;
 	}
@@ -756,9 +763,12 @@ void ALyudRowBoat::Tick(float DeltaTime)
 	{
 		HandsOnOars(DeltaTime);
 	}
-	// E close by gets in (read, not consumed: the key stays everyone's)
+	// E close by gets in (read, not consumed: the key stays everyone's), only while the boat's line (or none) is showing:
+	// another line up over it (a talk offer, a pick-up) has that press, or one E did that and put him in the boat unseen
 	APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
-	if (!bAboard && PC && !PC->IsMoveInputIgnored() && ANpcTalkDirector::UsePressed(PC) && !BoatUseBlocked(this))
+	const ULyudInventoryUI* LineUI = ULyudInventoryUI::Get(this);
+	if (!bAboard && PC && !PC->IsMoveInputIgnored() && ANpcTalkDirector::UsePressed(PC) && !BoatUseBlocked(this)
+		&& (!LineUI || LineUI->PromptAllows(this)))
 	{
 		Board(Hero);
 	}

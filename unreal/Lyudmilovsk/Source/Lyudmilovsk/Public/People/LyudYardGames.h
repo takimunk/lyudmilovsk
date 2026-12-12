@@ -108,6 +108,8 @@ private:
 	FText LastPrompt;
 	/** PromptByKey's last key (a literal's address: compared, never read) and number. */
 	const TCHAR* PromptKey = nullptr;
+	/** The language the prompt line was last written in (a switch writes it again). */
+	FString YardPromptLang;
 	int32 PromptArg = MIN_int32;
 	/** Children whose body could not be made (the spawn or its setup failed: a missing mesh): not tried again every frame. */
 	TSet<int32> NoBody;

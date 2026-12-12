@@ -1003,13 +1003,14 @@ def run_addons():
     # the Aton coast's people, the Mayak lighthouse's keeper, the commune canteens' cooks (all idempotent; each keeps the later
     # ones' rows after its own)
     for extra_script in ("sanatorium_guests.py", "town_activities.py", "town_night.py", "town_pets.py", "south_people.py", "lighthouse_keeper.py", "shift_cover.py",
-                         "street_life.py", "town_days.py", "town_circles.py", "town_pursuits.py", "town_dances.py", "town_promenade.py", "commune_canteens.py",
-                         "weekend_fair.py"):
+                         "street_life.py", "town_days.py", "town_circles.py", "town_pursuits.py", "town_dances.py", "town_promenade.py", "commune_canteens.py", "weekend_fair.py"):
         subprocess.run([sys.executable, os.path.join(here, extra_script)], check=True)
     # the library's book club (docs/books.md "The book club"): its members, its seats round the lounge's table
     subprocess.run([sys.executable, os.path.join(here, "..", "reading", "build_reading.py")], check=True)
     # the sailing school's members, its places and its activities (docs/yacht_school.md "People (part F)"; after sailing.py)
     subprocess.run([sys.executable, os.path.join(here, "..", "sailing", "sailing_people.py")], check=True)
+    # the bicycle rounds (docs/rounds.md): rounds.json, and the old postman's step and duty in the round's hours
+    subprocess.run([sys.executable, os.path.join(here, "..", "rounds", "rounds.py")], check=True)
 
 
 def main():

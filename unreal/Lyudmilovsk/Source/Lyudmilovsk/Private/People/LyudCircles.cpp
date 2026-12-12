@@ -31,6 +31,7 @@
 #include "Plants/GameCalendar.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
+#include "Weather/LyudWeather.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudCircles, Log, All);
 
@@ -112,6 +113,11 @@ void ULyudCircles::Load()
 	YoungLines.Reset();
 	Lead.Reset();
 	DeedStamp.Reset();
+	BringItem.Reset();
+	for (const CircleG::FCircle& Ci : Model->Data.Circles)
+	{
+		BringItem.Add(Ci.Bring.empty() ? NAME_None : FName(*LyudStr::Str(Ci.Bring)));
+	}
 	for (const LyudJson::FValue& V : Root["circles"].Items)
 	{
 		TArray<FString>& Young = YoungLines.AddDefaulted_GetRef();
@@ -150,6 +156,57 @@ void ULyudCircles::Bind()
 		}
 		Model->Data.Bind(C.Id, C.Days, C.Hour, C.PlaceId);
 	}
+	// an outdoor circle stays home outside its activity's "temp" (FWorld Score: the frost empties the benches): nobody
+	// invites him to, or reminds him of, a meeting the forecast says won't be held
+	CircleTemp.Init(FVector2f(-99.f, 99.f), (int32)Model->Data.Circles.size());
+	for (const LyudPeople::FWorld::FCircle& C : Sim->Circles)
+	{
+		const int32 M = Model->Data.Find(C.Id);
+		const int A = Sim->FindActivity(C.Activity);
+		if (CircleTemp.IsValidIndex(M) && A >= 0)
+		{
+			const LyudPeople::FActivity& Act = Sim->Activities[(size_t)A];
+			// (a circle with a roof for the cold, FCircle::Alts "Below", meets under it in the frost: not called off)
+			bool bColdRoof = false;
+			for (const LyudPeople::FWorld::FCircle::FAlt& Alt : C.Alts)
+			{
+				bColdRoof |= Alt.Below > -1e8f && !Alt.Activity.empty();
+			}
+			CircleTemp[M] = FVector2f(bColdRoof ? -99.f : Act.TempMin, Act.TempMax);
+		}
+	}
+	FitsCache.Reset();
+	Model->WeatherFits = [this](int C, int DaysAhead) { return MeetingWeatherFits(C, DaysAhead); };
+}
+
+bool ULyudCircles::MeetingWeatherFits(int32 C, int32 DaysAhead)
+{
+	if (!Model || !CircleTemp.IsValidIndex(C) || (CircleTemp[C].X <= -90.f && CircleTemp[C].Y >= 90.f))
+	{
+		return true;
+	}
+	const ULyudWeatherSubsystem* Weather = ULyudWeatherSubsystem::Get(this);
+	if (!Weather)
+	{
+		return true;
+	}
+	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
+	const int64 Key = ((int64)(LyudMath::DaysOf(Now) + DaysAhead) << 8) | (int64)C;
+	if (const bool* Hit = FitsCache.Find(Key))
+	{
+		return *Hit;
+	}
+	// the forecast at the meeting's hour (a whole weather step: asked once a circle and day, then remembered)
+	const FDateTime When = FDateTime(Now.GetYear(), Now.GetMonth(), Now.GetDay()) + FTimespan::FromDays((double)DaysAhead)
+		+ FTimespan::FromHours((double)Model->Data.Circles[(size_t)C].Hour);
+	const float TempC = Weather->GetStateAt(When).TempC;
+	const bool bFits = TempC >= CircleTemp[C].X && TempC <= CircleTemp[C].Y;
+	if (FitsCache.Num() >= 64)
+	{
+		FitsCache.Reset();
+	}
+	FitsCache.Add(Key, bFits);
+	return bFits;
 }
 
 void ULyudCircles::OnGameSaving_Implementation()
@@ -391,10 +448,11 @@ void ULyudCircles::Tick(float DeltaTime)
 	}
 	bNear = Seen.Circle >= 0 && (double)Seen.NearestM * 100.0 < CirclesWideCm;
 	// what the circle is glad of, in his pocket (worms for the anglers): it is handed over when he joins
-	if (Seen.Circle >= 0 && !Model->Data.Circles[(size_t)Seen.Circle].Bring.empty())
+	// (the item's name made once in Load(): this runs every frame near a meeting)
+	if (Seen.Circle >= 0 && BringItem.IsValidIndex(Seen.Circle) && !BringItem[Seen.Circle].IsNone())
 	{
 		const ULyudInventory* Pocket = ULyudInventory::Get(World);
-		Seen.bBring = Pocket && Pocket->Count(FName(*LyudStr::Str(Model->Data.Circles[(size_t)Seen.Circle].Bring))) > 0;
+		Seen.bBring = Pocket && Pocket->Count(BringItem[Seen.Circle]) > 0;
 	}
 
 	std::vector<CircleG::FEvent> Out;
@@ -404,6 +462,21 @@ void ULyudCircles::Tick(float DeltaTime)
 	SlowClock += Dt;
 	if (SlowClock >= 1.f)
 	{
+		// the circles' day as the life has it (the weather's place, the month's occasion, the choir's concert evening)
+		if (const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this))
+		{
+			if (const LyudPeople::FWorld* SimNow = Life->GetSim())
+			{
+				for (int32 SimC = 0; SimC < (int32)SimNow->Circles.size() && SimC < SimToModel.Num(); ++SimC)
+				{
+					const LyudPeople::FWorld::FCircle& Ci = SimNow->Circles[(size_t)SimC];
+					if (Ci.NowDay == SimNow->DayIndex())
+					{
+						Model->SetToday(SimToModel[SimC], Day, Ci.bNow, Ci.NowHour, Ci.NowWhy == LyudPeople::FWorld::ECircleWhy::Occasion);
+					}
+				}
+			}
+		}
 		Model->Remind(Day, Weekday, Hour, Out);
 		if (Seen.Circle < 0 || Seen.NearestM > Model->Data.R.AwayM)
 		{
@@ -449,7 +522,7 @@ void ULyudCircles::Tick(float DeltaTime)
 	{
 		TArray<CircleG::FEvent> Events;
 		Events.Append(Out.data(), (int32)Out.size());
-		Handle(Events, There);
+		Handle(Events, There, Seen.Circle);
 	}
 }
 
@@ -471,9 +544,11 @@ void ULyudCircles::TickTown(const AHeroCharacter* Hero, float DeltaTime)
 	int32 BestCircle = -1, BestPerson = -1;
 	AActor* BestBody = nullptr;
 	double BestD = (double)Model->Data.R.InviteNearM * 100.0;
-	for (const LyudPeople::FWorld::FCircle& Ci : Sim->Circles)
+	for (int32 SimC = 0; SimC < (int32)Sim->Circles.size(); ++SimC)
 	{
-		const int32 C = Model->Data.Find(Ci.Id);
+		const LyudPeople::FWorld::FCircle& Ci = Sim->Circles[(size_t)SimC];
+		// (the sim's circle to the model's, made once in Bind(): no string compares a second)
+		const int32 C = SimToModel.IsValidIndex(SimC) ? SimToModel[SimC] : -1;
 		if (!Model->CouldInvite(C, Day, Weekday, Hour))
 		{
 			continue;
@@ -513,7 +588,7 @@ void ULyudCircles::TickTown(const AHeroCharacter* Hero, float DeltaTime)
 		Events.Append(Out.data(), (int32)Out.size());
 		TArray<FThere> Who;
 		Who.Add({ BestPerson, BestBody, Sim->People[(size_t)BestPerson].Age });
-		Handle(Events, Who);
+		Handle(Events, Who, BestCircle);
 		TownCircle = TownPerson = -1;
 		TownNear = 0.f;
 	}
@@ -548,7 +623,7 @@ void ULyudCircles::Say(int32 Circle, const FString& What, const TArray<FThere>& 
 	}
 }
 
-void ULyudCircles::Handle(const TArray<CircleG::FEvent>& Events, const TArray<FThere>& There)
+void ULyudCircles::Handle(const TArray<CircleG::FEvent>& Events, const TArray<FThere>& ThereIn, int32 ThereCircle)
 {
 	UWorld* World = GetWorld();
 	ULyudQuests* Quests = ULyudQuests::Get(World);
@@ -559,9 +634,13 @@ void ULyudCircles::Handle(const TArray<CircleG::FEvent>& Events, const TArray<FT
 	{
 		bBigLine |= E.What == CircleG::EEvent::Regular || E.What == CircleG::EEvent::Member;
 	}
+	// (ThereIn is the nearest meeting's: an event of another circle, the one he just walked away from towards it, is
+	// neither said by its members nor counted to them)
+	const TArray<FThere> NoOne;
 	for (const CircleG::FEvent& E : Events)
 	{
 		const int32 C = E.Circle;
+		const TArray<FThere>& There = C == ThereCircle ? ThereIn : NoOne;
 		const FString Id = CircleIdOf(*Model, C);
 		switch (E.What)
 		{
@@ -699,8 +778,49 @@ void ULyudCircles::Handle(const TArray<CircleG::FEvent>& Events, const TArray<FT
 			ULyudQuests::Notify(World, TEXT("circle_deed"), Id);
 			break;
 		case CircleG::EEvent::Remind:
-			Toast(LyudText::Get(CircleKey(*Model, C, E.N == 1 ? TEXT("eve") : TEXT("remind"))));
+			Toast(LyudText::Get(CircleKey(*Model, C, E.N == 1 ? TEXT("eve") : E.N == 2 ? TEXT("occ.remind") : TEXT("remind"))));
 			break;
+		case CircleG::EEvent::Occasion:
+		{
+			// the month's occasion: the contest's outcome said by one of them, the diary, the prize and its stamp on a win
+			const CircleG::FCircle& Ci = Model->Data.Circles[(size_t)C];
+			if (E.Arg == 1 || E.Arg == 2 || E.Arg == 3)
+			{
+				Say(C, E.Arg == 1 ? TEXT("occ.won") : E.Arg == 2 ? TEXT("occ.lost") : TEXT("occ.guest"), There);
+			}
+			if (E.Arg == 1 && !Ci.Prize.empty())
+			{
+				const FName Item(*LyudStr::Str(Ci.Prize));
+				if (ULyudInventory* Inv = ULyudInventory::Get(World))
+				{
+					Inv->Add(Item, Ci.PrizeCount);
+				}
+				Toast(LyudText::Get(TEXT("circles.toast.prize"), { FStringFormatArg(ULyudInventory::ItemName(Item).ToString()) }));
+				const CircleG::FState* St = Model->Sc(C);
+				if (St && St->Won == 1)
+				{
+					if (City && !Ci.PrizeStamp.empty())
+					{
+						City->GiveStamp(Set + TEXT("/") + LyudStr::Str(Ci.PrizeStamp));
+					}
+					if (Quests)
+					{
+						Quests->AddNote(CircleKey(*Model, C, TEXT("note.won")));
+					}
+				}
+			}
+			else
+			{
+				Toast(LyudText::Get(CircleKey(*Model, C, TEXT("occ.toast"))));
+			}
+			if (E.N == 1 && Quests)
+			{
+				Quests->AddNote(CircleKey(*Model, C, TEXT("note.occ")));
+			}
+			ULyudQuests::Notify(World, TEXT("circle_occasion"), Id);
+			UE_LOG(LogLyudCircles, Display, TEXT("Circles: the hero was at %s's occasion (%d so far, outcome %d)"), *Id, E.N, E.Arg);
+			break;
+		}
 		}
 	}
 }
@@ -717,7 +837,7 @@ void ULyudCircles::OnGameEvent(const UObject* WorldContext, FName Event, const F
 	{
 		TArray<CircleG::FEvent> Events;
 		Events.Append(Out.data(), (int32)Out.size());
-		Self->Handle(Events, TArray<FThere>());
+		Self->Handle(Events, TArray<FThere>(), -1);
 	}
 }
 
@@ -829,7 +949,7 @@ void ULyudCircles::DevVisit()
 	{
 		There.Reset();
 	}
-	Handle(Events, There);
+	Handle(Events, There, C);
 	UE_LOG(LogLyudCircles, Warning, TEXT("%s"), *Report());
 }
 

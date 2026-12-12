@@ -2,7 +2,7 @@
 """The weekend fair on the promenade (docs/weekend_fair.md): on Friday evening a travelling fair is set up on the
 promenade's north stretch (north of the beach, in front of the old fair's terrace), on Saturday and Sunday it is open
 from ten till late, and on Sunday night it is gone. A lane of five striped tents (candy apples, candy floss, tea and
-doughnuts, sweets, balloons) and, across it under the trees, the ticket booth, the chain swing, the tin cans, the swing
+doughnuts, sweets, balloons), the hoopla at the lane's south end and a long table by the tea tent, and, across it under the trees, the ticket booth, the chain swing, the tin cans, the swing
 boats, the barrel organ and the wheel of luck; garlands of bulbs over the lane. The old fair's carousel and Ferris wheel
 (P-FAIR, on the terrace above) get riders too.
 
@@ -16,12 +16,12 @@ What it writes:
                                         rides (their kind, place, cycle and seat geometry: the ONE source for the game's
                                         ride and the town's seats), the garlands, the pooled lights, the music's place
   Content/PeopleData/town_places.json   P-WFAIR (the lane: strolling, watching and snack spots), P-WFAIR-<stall> (a vendor
-                                        and a line), P-WFAIR-CASH, P-WFAIR-CANS, P-WFAIR-LUCK, P-WFAIR-ORGAN, P-WFAIR-CHAIN and
+                                        and a line), P-WFAIR-CASH, P-WFAIR-CANS, P-WFAIR-LUCK, P-WFAIR-RINGS, P-WFAIR-ORGAN, P-WFAIR-CHAIN and
                                         P-WFAIR-BOATS (an operator, the seats: slots with "seat" and the gate as "approach"),
                                         P-RIDE-CAROUSEL and P-RIDE-WHEEL (the old fair's rides' seats)
   Content/PeopleData/activities.json    its rows (each "when" a condition of ULyudStreetLife: wfair_setup, wfair_open,
                                         wfair_eve, fair_rides; the rides' rows carry "cycle": [run, stand, offset] s)
-  Content/PeopleData/townsfolk.json     the fair's eleven: residents with a weekend duty ("wfair_job")
+  Content/PeopleData/townsfolk.json     the fair's twelve: residents with a weekend duty ("wfair_job")
   Content/Localization/town/strings_<lang>.json   their roles
   tools/city/extra_places.json          the hero's city things (P-WFAIR-*, P-RIDE-WHEEL)
   Content/Dev/teleports/wfair.json      developer mode's points (group "wfair")
@@ -86,6 +86,8 @@ CASH = (-52.0, 19.3)
 CANS = (-12.0, 19.6)
 ORGAN = (28.0, 20.0)
 LUCK = (48.0, 19.6)
+RINGS = (-57.0, STALL_I)    # the hoopla on the sea side between the poles at a -66 and -50, facing the town like the tents
+TABLE = (5.0, 9.2)          # the long table with two benches beside the tea tent, along the kerb
 CHAIN_AT = (-16.0, 30.0)    # clear of P-KIOSK5 (the bus-stop kiosk at a -32.8, i 24.5 on the inland deck)
 CHAIN_GATE_I = CHAIN_AT[1] - 6.1
 BOATS_AT = (8.0, 23.6)
@@ -120,9 +122,10 @@ ACTIVITIES_ROWS = [
 ]
 ACT_IDS = [json.loads(r)["id"] for r in ACTIVITIES_ROWS]
 PLACE_IDS = (["P-WFAIR"] + ["P-WFAIR-" + t.upper() for t, _ in STALLS]
-             + ["P-WFAIR-CASH", "P-WFAIR-CANS", "P-WFAIR-LUCK", "P-WFAIR-ORGAN", "P-WFAIR-CHAIN", "P-WFAIR-BOATS", "P-RIDE-CAROUSEL", "P-RIDE-WHEEL"])
+             + ["P-WFAIR-CASH", "P-WFAIR-CANS", "P-WFAIR-LUCK", "P-WFAIR-RINGS", "P-WFAIR-ORGAN", "P-WFAIR-CHAIN", "P-WFAIR-BOATS", "P-RIDE-CAROUSEL", "P-RIDE-WHEEL"])
 EXTRA_IDS = (["P-WFAIR-" + t.upper() for t, _ in STALLS]
-             + ["P-WFAIR-CASH", "P-WFAIR-CANS", "P-WFAIR-LUCK", "P-WFAIR-ORGAN", "P-WFAIR-CHAIN", "P-WFAIR-BOATS", "P-WFAIR-LOOK", "P-RIDE-WHEEL"])
+             + ["P-WFAIR-CASH", "P-WFAIR-CANS", "P-WFAIR-LUCK", "P-WFAIR-RINGS", "P-WFAIR-TABLE", "P-WFAIR-ORGAN", "P-WFAIR-CHAIN",
+                "P-WFAIR-BOATS", "P-WFAIR-LOOK", "P-RIDE-WHEEL"])
 
 # the fair's people: (job, place, the slot's tag, ages, a woman / a man / either)
 JOBS = [
@@ -131,12 +134,12 @@ JOBS = [
     ("balloon", "P-WFAIR-BALLOON", "vendor", (18, 66), None), ("cash", "P-WFAIR-CASH", "cashier", (35, 72), True),
     ("cans", "P-WFAIR-CANS", "barker", (20, 66), False), ("luck", "P-WFAIR-LUCK", "barker", (26, 70), None),
     ("organ", "P-WFAIR-ORGAN", "organ_grinder", (50, 80), False), ("chain", "P-WFAIR-CHAIN", "ride_operator", (24, 66), False),
-    ("boats", "P-WFAIR-BOATS", "ride_operator", (22, 66), False),
+    ("boats", "P-WFAIR-BOATS", "ride_operator", (22, 66), False), ("rings", "P-WFAIR-RINGS", "barker", (18, 66), None),
 ]
 ROLE = {
     "apple": {"ru": ("продавец карамельных яблок", "продавщица карамельных яблок"), "en": ("candy apple seller", "candy apple seller"), "ja": ("りんご飴売り", "りんご飴売り")},
     "cotton": {"ru": ("продавец сахарной ваты", "продавщица сахарной ваты"), "en": ("candy floss seller", "candy floss seller"), "ja": ("綿あめ売り", "綿あめ売り")},
-    "tea": {"ru": ("чайханщик ярмарки", "хозяйка чайной палатки"), "en": ("tea tent keeper", "tea tent keeper"), "ja": ("お茶の屋台の主", "お茶の屋台の主")},
+    "tea": {"ru": ("хозяин чайной палатки", "хозяйка чайной палатки"), "en": ("tea tent keeper", "tea tent keeper"), "ja": ("お茶の屋台の主", "お茶の屋台の主")},
     "sweets": {"ru": ("продавец леденцов", "продавщица леденцов"), "en": ("sweets seller", "sweets seller"), "ja": ("飴売り", "飴売り")},
     "balloon": {"ru": ("продавец воздушных шаров", "продавщица воздушных шаров"), "en": ("balloon seller", "balloon seller"), "ja": ("風船売り", "風船売り")},
     "cash": {"ru": ("кассир ярмарки", "кассирша ярмарки"), "en": ("fair cashier", "fair cashier"), "ja": ("縁日の切符係", "縁日の切符係")},
@@ -145,6 +148,7 @@ ROLE = {
     "organ": {"ru": ("шарманщик", "шарманщица"), "en": ("organ grinder", "organ grinder"), "ja": ("手回しオルガン弾き", "手回しオルガン弾き")},
     "chain": {"ru": ("карусельщик цепочной карусели", "карусельщица цепочной карусели"), "en": ("chain swing operator", "chain swing operator"), "ja": ("回転ブランコの係", "回転ブランコの係")},
     "boats": {"ru": ("смотритель качелей-лодочек", "смотрительница качелей-лодочек"), "en": ("swing boats attendant", "swing boats attendant"), "ja": ("舟ブランコの係", "舟ブランコの係")},
+    "rings": {"ru": ("зазывала у колечек", "зазывала у колечек"), "en": ("hoopla barker", "hoopla barker"), "ja": ("輪投げの呼び込み", "輪投げの呼び込み")},
 }
 SETUP = ([17.0, 20.0], [4])
 SHIFTS = (([9.75, 22.2], [5]), ([9.75, 21.2], [6]))
@@ -277,6 +281,8 @@ def funfair_doc(old_rides):
     prop("cans_booth", W(*CANS), SEA_YAW)
     prop("organ", W(*ORGAN), SEA_YAW)
     prop("luck_booth", W(*LUCK), SEA_YAW)
+    prop("rings_booth", W(*RINGS), IN_YAW)
+    prop("bench_table", W(*TABLE), IN_YAW)
     prop("ride_hut", off(W(*CHAIN_AT), SEA_YAW, 6.0, 4.3), SEA_YAW, variant=0)
     prop("ride_hut", off(W(*BOATS_AT), SEA_YAW, 5.0, -5.0), SEA_YAW, variant=1)
     for a in ARCH_A:
@@ -302,7 +308,12 @@ def funfair_doc(old_rides):
             string(W(a0, POLE_I[0], POLE_H), W(a1, POLE_I[1], POLE_H), 0.9)
         else:
             string(W(a0, POLE_I[1], POLE_H), W(a1, POLE_I[0], POLE_H), 0.9)
-    lights = [OD([("at", r2(W(a, LANE_I, 3.4))), ("radius", 14.0)]) for a in POLE_A[1:-1]]
+    # six warm lights (shadowless; the town's lamp budget is the city's): one before each tent's counter, where the queue
+    # stands and the goods are, and one before the cash booth at the lane's south end, which no other pool reaches. (On the
+    # lane's middle between the tents they lit the counters from 11 m, at a third of their strength; the bulbs and the
+    # booths' own lamps carry the lane between the pools.)
+    lights = [OD([("at", r2(W(a, STALL_I + 3.0, 3.3))), ("radius", 12.0)]) for _, a in STALLS]
+    lights.append(OD([("at", r2(W(CASH[0], CASH[1] - 2.6, 3.3))), ("radius", 12.0)]))
     c_chain, _ = chain_seats()
     c_boats, _ = boat_seats()
     car = next(r for r in old_rides if r["kind"] == "carousel")
@@ -323,11 +334,11 @@ def funfair_doc(old_rides):
                         "promenade: props (CityKitFair meshes; shown while wfair_out), rides (ALyudFunfairRides and the old fair's "
                         "ALyudFairRides: cycle = [run, stand, offset] game seconds, the seats' geometry in metres; the town's seats in "
                         "PeopleData/town_places.json are made from the same numbers), garlands (catenaries of bulbs: from, to, sag m, a "
-                        "bulb every step m), lights (pooled warm lights at dusk), music. Unreal metres, yaw Unreal degrees."),
+                        "bulb every step m), lights (warm lights at dusk), music (the organ's loop, its evening tune loop_eve). Unreal metres, yaw Unreal degrees."),
                ("version", 1), ("when", "wfair_out"), ("open", "wfair_open"), ("evening", "wfair_eve"),
                ("frame", OD([("kerb", [K0[0], K0[1], Z]), ("sea_yaw", SEA_YAW), ("lane", LANE_I)])),
                ("props", props), ("rides", rides), ("garlands", garlands), ("lights", lights),
-               ("music", OD([("at", r2(W(ORGAN[0], ORGAN[1], 1.2))), ("loop", "wfair_organ"), ("radius", 55.0)]))]), poles
+               ("music", OD([("at", r2(W(ORGAN[0], ORGAN[1], 1.2))), ("loop", "wfair_organ"), ("loop_eve", "wfair_organ_eve"), ("radius", 55.0)]))]), poles
 
 
 def chain_gate():
@@ -374,6 +385,8 @@ def extra(pid, building, front, name_ru, name_en, things, staff=None):
     return d
 
 
+# the tents where the hero may stand and watch the goods made: (forward, left of the tent's middle, height) of the pan / drum
+WATCH = {"apple": (0.72, 0.7, 1.15), "cotton": (0.72, 0.55, 1.15)}
 STALL_NAMES = {"apple": ("Карамельные яблоки", "Candy apples"), "cotton": ("Сахарная вата", "Candy floss"), "tea": ("Чай и пончики", "Tea and doughnuts"),
                "sweets": ("Леденцы и орехи", "Sweets and nuts"), "balloon": ("Шары и вертушки", "Balloons and pinwheels")}
 
@@ -382,8 +395,12 @@ def extras(whl):
     out = []
     for tag, a in STALLS:
         at = W(a, STALL_I)
-        out.append(extra("P-WFAIR-" + tag.upper(), "wfair_" + tag, at, STALL_NAMES[tag][0], STALL_NAMES[tag][1], [
-            (tag + "_counter", "counter", off(at, IN_YAW, 0.75), 0.98, IN_YAW, OD([("shop", "wfair_" + tag), ("role", "vendor")]))], "vendor"))
+        things = [(tag + "_counter", "counter", off(at, IN_YAW, 0.75), 0.98, IN_YAW, OD([("shop", "wfair_" + tag), ("role", "vendor")]))]
+        if tag in WATCH:
+            # what is made at the counter (CityKitFair's Tent: the caramel pan, the floss drum), to watch the seller at work
+            fwd, left, z = WATCH[tag]
+            things.append((tag + "_watch", "machine", off(at, IN_YAW, fwd, left), z, IN_YAW, OD([("what", "wfair_" + tag + "_watch")])))
+        out.append(extra("P-WFAIR-" + tag.upper(), "wfair_" + tag, at, STALL_NAMES[tag][0], STALL_NAMES[tag][1], things, "vendor"))
     at = W(*CASH)
     out.append(extra("P-WFAIR-CASH", "wfair_cash", at, "Касса ярмарки", "The fair's ticket booth", [
         ("cash_window", "counter", off(at, SEA_YAW, 0.75), 1.05, SEA_YAW, OD([("shop", "wfair_tickets"), ("role", "cashier")])),
@@ -394,6 +411,14 @@ def extras(whl):
     at = W(*LUCK)
     out.append(extra("P-WFAIR-LUCK", "wfair_luck", at, "Колесо удачи", "The wheel of luck", [
         ("luck_wheel", "play", off(at, SEA_YAW, 0.9), 1.3, SEA_YAW, OD([("what", "luck")]))], "barker"))
+    at = W(*RINGS)
+    out.append(extra("P-WFAIR-RINGS", "wfair_rings", at, "Колечки", "Hoopla", [
+        ("rings_counter", "play", off(at, IN_YAW, 0.95), 0.98, IN_YAW, OD([("what", "rings")]))], "barker"))
+    at = W(*TABLE)
+    # the two benches' middles (the hero sits on either and faces across the table)
+    out.append(extra("P-WFAIR-TABLE", "wfair_table", at, "Стол у чайной палатки", "The table by the tea tent", [
+        ("table_town", "seat", off(at, IN_YAW, 0.62), 0.45, SEA_YAW, OD([("what", "fair_table"), ("height", 0.45)])),
+        ("table_sea", "seat", off(at, IN_YAW, -0.62), 0.45, IN_YAW, OD([("what", "fair_table"), ("height", 0.45)]))]))
     at = W(*ORGAN)
     out.append(extra("P-WFAIR-ORGAN", "wfair_organ", at, "Шарманка", "The barrel organ", [
         ("organ_box", "machine", off(at, SEA_YAW, 0.7), 1.0, SEA_YAW, OD([("what", "organ")]))], "organ_grinder"))
@@ -461,7 +486,8 @@ def check_clear(doc, pub, places):
     """Nothing of the fair on a lamp, a tree, a bench or a bin of the promenade, and no tent on a stroll path."""
     solid = [(p["at"][0], p["at"][1], 2.2 if p["kind"] == "tree_grate" else 0.9) for p in pub["props"]
              if p["kind"] in ("lamp", "tree_grate", "bench_promenade", "bin", "flowerbed") and abs(p["at"][1] - K0[1]) < 110]
-    size = {"tent": 2.0, "cash_booth": 1.3, "cans_booth": 1.7, "organ": 1.0, "luck_booth": 1.5, "ride_hut": 0.9, "pole": 0.2, "arch": 0.3, "poster": 0.6}
+    size = {"tent": 2.0, "cash_booth": 1.3, "cans_booth": 1.7, "organ": 1.0, "luck_booth": 1.5, "rings_booth": 1.7, "bench_table": 1.2, "ride_hut": 0.9,
+            "pole": 0.2, "arch": 0.3, "poster": 0.6}
     for it in doc["props"]:
         for x, y, r in solid:
             if math.hypot(it["at"][0] - x, it["at"][1] - y) < r + size[it["kind"]]:
@@ -487,7 +513,7 @@ def check_clear(doc, pub, places):
         for x, y, half, yaw, pid in plots:
             if outside(at, x, y, half, yaw) < r0:
                 sys.exit("weekend_fair: the %s at %.1f, %.1f stands on the plot %s" % (what, at[0], at[1], pid))
-    return [(x, y) for x, y, _ in solid] + [(it["at"][0], it["at"][1]) for it in doc["props"] if it["kind"] in ("pole", "poster", "ride_hut")]
+    return [(x, y) for x, y, _ in solid] + [(it["at"][0], it["at"][1]) for it in doc["props"] if it["kind"] in ("pole", "poster", "ride_hut", "bench_table")]
 
 
 def build():
@@ -504,10 +530,10 @@ def build():
     for tag, a in STALLS:
         new.append(counter_place("P-WFAIR-" + tag.upper(), "wfair_stall", W(a, STALL_I), IN_YAW, "vendor"))
     new.append(counter_place("P-WFAIR-CASH", "wfair_cash", W(*CASH), SEA_YAW, "cashier", back=0.2, first=1.7))
-    for pid, at in (("P-WFAIR-CANS", CANS), ("P-WFAIR-LUCK", LUCK)):
+    for pid, at, face in (("P-WFAIR-CANS", CANS, SEA_YAW), ("P-WFAIR-LUCK", LUCK, SEA_YAW), ("P-WFAIR-RINGS", RINGS, IN_YAW)):
         c = W(*at)
-        new.append(place(pid, "wfair_game", c, SEA_YAW, [slot("staff", off(c, SEA_YAW, 0.5, 1.5), SEA_YAW - 35.0, tag="barker"),
-                                                        slot("game_spot", off(c, SEA_YAW, 1.9, -0.7), IN_YAW), slot("game_spot", off(c, SEA_YAW, 2.1, -1.5), IN_YAW)], ["barker"]))
+        new.append(place(pid, "wfair_game", c, face, [slot("staff", off(c, face, 0.5, 1.5), face - 35.0, tag="barker"),
+                                                     slot("game_spot", off(c, face, 1.9, -0.7), face + 180.0), slot("game_spot", off(c, face, 2.1, -1.5), face + 180.0)], ["barker"]))
     c = W(*ORGAN)
     listen = [slot("listen_spot", off(c, SEA_YAW + d, 3.3 + 0.5 * (n % 2)), SEA_YAW + d + 180.0) for n, d in enumerate((-50.0, -30.0, -10.0, 10.0, 30.0, 50.0))]
     listen = [s for s in listen if min(math.hypot(s["pos"][0] - q[0], s["pos"][1] - q[1]) for q in taken_xy) >= 0.8]
@@ -589,6 +615,8 @@ def build():
         tp("evening", W(60.0, LANE_I), NORTH_YAW + 180.0, "20:30"),
         tp("apples", W(STALLS[0][1] + 1.5, 13.6), SEA_YAW, "12:00"),
         tp("cash", W(CASH[0] + 1.5, 16.2), IN_YAW, "12:00"),
+        tp("rings", W(RINGS[0] + 1.5, 13.4), SEA_YAW, "12:00"),
+        tp("table", W(TABLE[0] - 2.5, 12.0), SEA_YAW, "12:00"),
         tp("chain", W(CHAIN_AT[0] + 2.0, CHAIN_GATE_I - 1.7), IN_YAW, "12:00"),
         tp("boats", W(BOATS_AT[0] + 2.0, 16.6), IN_YAW, "12:00"),
         tp("organ", W(ORGAN[0], 16.0), IN_YAW, "18:00"),

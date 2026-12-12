@@ -383,7 +383,14 @@ void ALyudBike::Roll(float DeltaSeconds, float InSpeed, float SteerDeg, bool bPe
 		if (bTick && !FreeSound->IsPlaying())
 		{
 			FreeSound->SetVolumeMultiplier(0.45f * BikeLevel);
+			FreeLevel = BikeLevel;
 			FreeSound->Play();
+		}
+		// a volume slider moved while it ticks (a long coast downhill): taken now, not at the next start
+		else if (bTick && FreeLevel != BikeLevel)
+		{
+			FreeSound->SetVolumeMultiplier(0.45f * BikeLevel);
+			FreeLevel = BikeLevel;
 		}
 		else if (!bTick && FreeSound->IsPlaying())
 		{

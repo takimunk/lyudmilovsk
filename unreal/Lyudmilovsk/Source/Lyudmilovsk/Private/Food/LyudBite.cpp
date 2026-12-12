@@ -13,6 +13,7 @@
 #include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
+#include "Audio/LyudSoundscape.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -565,7 +566,9 @@ void ULyudBiteSubsystem::Play(const TCHAR* Kind, float Volume)
 	}
 	if (S)
 	{
-		UGameplayStatics::PlaySound2D(this, S, Volume, FMath::FRandRange(0.95f, 1.05f));
+		// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
+		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+		UGameplayStatics::PlaySound2D(this, S, Volume * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f), FMath::FRandRange(0.95f, 1.05f));
 	}
 }
 

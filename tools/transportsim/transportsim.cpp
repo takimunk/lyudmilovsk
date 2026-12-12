@@ -251,6 +251,8 @@ struct FDayResult
 {
 	int Today = 0, Started = 0, Finished = 0, Cut = 0, Unfinished = 0, DepartsInStop = 0, MaxWaiting = 0, MaxAboard = 0;
 	int StuckInHall = 0;
+	int MovedInStop = 0;        // cabins standing at a stop or in the depot that were moving a step later, the wind stop on
+	int SlotsOut = 0;           // cabin-steps parked in a depot slot the depot has no room for
 	double MaxWait = 0.0, AvgWait = 0.0;
 	int PeakHour = -1, PeakTrips = 0;
 };
@@ -288,8 +290,27 @@ static FDayResult RunDay(const std::string& LifeText, int Weekday, bool bWarm, f
 		}
 		L.SetWind(N, Wind(Hour));
 		const bool bHeld = N.bWindHold;
+		std::vector<ECabinState> Was;
+		for (const FCabin& C : N.Cabins)
+		{
+			Was.push_back(C.State);
+		}
 		N.Step(Dt);
 		L.Step(N, Hour);
+		for (size_t CI = 0; CI < N.Cabins.size() && CI < Was.size(); CI++)
+		{
+			const FCabin& C = N.Cabins[CI];
+			Out.MovedInStop += bHeld && N.bWindHold && Was[CI] != ECabinState::Moving && C.State == ECabinState::Moving ? 1 : 0;
+			if (C.State == ECabinState::Depot)
+			{
+				int OnLine = 0;
+				for (const FCabin& O : N.Cabins)
+				{
+					OnLine += O.Line == C.Line ? 1 : 0;
+				}
+				Out.SlotsOut += C.DepotSlot >= OnLine ? 1 : 0;
+			}
+		}
 		int Waiting = 0;
 		for (const FRider& R : N.Riders)
 		{
@@ -462,6 +483,53 @@ static void HallMoods(const FStationLife& L)
 	FHallMood Stop = Rush;
 	Stop.bStopped = true;
 	CHECK(AttendantPose(5, Stop, 0.1f) == EHallPose::Talk, "the attendant silent at the wind stop");
+	// the seated clips (Sit, Read, Eat, Work: ANpcBody plays them seated) only ever on a seat: every spot, age, hour, mood
+	// and roll (2026-12-11: readers and eaters sat on the air at the paper rack, the standing tables and the railing, the
+	// attendant over the logbook, the barista working the counter)
+	{
+		auto SeatedClip = [](EHallPose Q) { return Q == EHallPose::Sit || Q == EHallPose::Read || Q == EHallPose::Eat || Q == EHallPose::Work; };
+		const EHallSpot Spots[] = { EHallSpot::Seat, EHallSpot::TableSeat, EHallSpot::Counter, EHallSpot::Rail, EHallSpot::Window, EHallSpot::Diagram,
+			EHallSpot::Read, EHallSpot::StandTable, EHallSpot::Queue };
+		int Asked = 0, OnAir = 0, SeatStands = 0, LineTalk = 0, StaffOnAir = 0, Looks = 0;
+		for (const EHallSpot K : Spots)
+		{
+			const bool bSeat = K == EHallSpot::Seat || K == EHallSpot::TableSeat, bLine = K == EHallSpot::Counter || K == EHallSpot::Queue;
+			for (int Hour = 5; Hour < 24; Hour++)
+			{
+				for (int Flags = 0; Flags < 16; Flags++)
+				{
+					FHallMood M;
+					M.Hour = (float)Hour + 0.25f;
+					M.bWeekend = Flags & 1; M.bRain = Flags & 2; M.bStopped = Flags & 4; M.bBuffet = !(Flags & 8);
+					for (const int Age : { 8, 30, 75 })
+					{
+						for (int R = 0; R <= 20; R++)
+						{
+							const EHallPose Pose = HallPoseAtPlace(HallPose(Age, K, M, R / 20.f), bSeat, bLine);
+							Asked++;
+							OnAir += !bSeat && SeatedClip(Pose) ? 1 : 0;
+							SeatStands += bSeat && !SeatedClip(Pose) ? 1 : 0;
+							LineTalk += bLine && Pose == EHallPose::Talk ? 1 : 0;
+							Looks += K == EHallSpot::Read && Pose == EHallPose::Look ? 1 : 0;
+						}
+					}
+					for (int R = 0; R <= 20; R++)
+					{
+						for (const int Waiting : { 0, 2, 5 })
+						{
+							const EHallPose B = HallStaffPose(BaristaPose(Waiting, M, R / 20.f), false), A = HallStaffPose(AttendantPose(Waiting, M, R / 20.f), false);
+							StaffOnAir += (B != EHallPose::Work && SeatedClip(B)) || SeatedClip(A) ? 1 : 0;
+						}
+					}
+				}
+			}
+		}
+		CHECK(OnAir == 0, "%d of %d poses at a standing place are seated clips (sat on the air)", OnAir, Asked);
+		CHECK(SeatStands == 0, "%d poses on a seat are not seated", SeatStands);
+		CHECK(LineTalk == 0, "%d chats in the counter's line", LineTalk);
+		CHECK(Looks > 0, "the paper rack's readers never look at the papers");
+		CHECK(StaffOnAir == 0, "%d staff poses at their standing places are seated clips (the barista's Work is drawn standing)", StaffOnAir);
+	}
 	// the riders' ages came with the data
 	int Kids = 0, Old = 0;
 	for (const FLifeRider& R : L.Riders)
@@ -625,6 +693,8 @@ static int Town()
 	auto Gale = [](float H) { return H > 8.f && H < 9.1f ? 21.f : (H > 7.8f && H < 9.4f ? 13.f : 5.f); };
 	const FDayResult Windy = RunDay(Life, 1, false, 0.f, Gale, "Tuesday, a gale 8:00-9:10");
 	CHECK(Windy.DepartsInStop == 0, "%d cabins left a station during the wind stop", Windy.DepartsInStop);
+	CHECK(Windy.MovedInStop == 0, "%d standing cabins set off during the wind stop (a called idle cabin)", Windy.MovedInStop);
+	CHECK(Mon.SlotsOut == 0 && Windy.SlotsOut == 0, "cabins parked past the depot's last slot (%d and %d cabin-steps)", Mon.SlotsOut, Windy.SlotsOut);
 	CHECK(Windy.Unfinished == 0 && Windy.StuckInHall == 0, "the gale day: %d unfinished, %d in a hall at closing", Windy.Unfinished, Windy.StuckInHall);
 	CHECK(Windy.MaxWait > Mon.MaxWait, "the gale kept nobody waiting longer (%.0f s vs %.0f s)", Windy.MaxWait, Mon.MaxWait);
 	// the stop's own rule: on above 17 m/s, off only after 5 minutes under 12

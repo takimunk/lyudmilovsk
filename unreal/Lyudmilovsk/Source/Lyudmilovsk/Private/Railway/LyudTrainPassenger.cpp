@@ -238,7 +238,8 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	int32 Near = -1;
-	if (Hero && PC && UI && Inv && !UI->IsOpen() && !Hero->IsSeated())
+	// (not from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off and bought a ticket)
+	if (Hero && PC && UI && Inv && !UI->IsOpen() && !Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike())
 	{
 		const FVector Eye = Hero->GetPawnViewLocation();
 		const FVector View = PC->GetControlRotation().Vector();
@@ -253,15 +254,21 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 		}
 	}
 	const int32 Fare = Model ? Model->Fare : 5;
-	if ((Near != PromptBox || (Near >= 0 && PromptBoxLanguage != LyudText::Language())) && UI)
+	// (said again after a language switch while the line is still ours, and once the one slot came free after a door or
+	// another prompt took it: the line was gone for good, E still buying; not taken back while the other line is up, or the
+	// two would trade the slot every frame)
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (UI && (Near != PromptBox
+		|| (Near >= 0 && (!LineOwner || (LineOwner == this && PromptBoxLanguage != LyudText::Language())))))
 	{
 		PromptBox = Near;
 		PromptBoxLanguage = LyudText::Language();
 		const bool bHave = Inv && Inv->Count(LyudPassengerImpl::Ticket) > 0;
 		UI->SetPrompt(this, Near >= 0 ? LyudText::Get(bHave ? TEXT("rail.ticket.have") : TEXT("rail.ticket.prompt"), { FStringFormatArg(Fare) }) : FText::GetEmpty());
 	}
-	// a press that moves a talk on (somebody waiting on the platform) does not also buy a ticket
-	if (Near >= 0 && ANpcTalkDirector::UsePressed(PC))
+	// a press that moves a talk on (somebody waiting on the platform) does not also buy a ticket; nor one while another line is
+	// up over the ticket line (a door, a talk offer, a bench): one E did that and paid a fare unseen
+	if (Near >= 0 && UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
 	{
 		ULyudGameScreen* Screen = ULyudGameScreen::Get(this);
 		if (!Inv->Spend(Fare))

@@ -32,6 +32,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/StringBuilder.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "Styling/CoreStyle.h"
@@ -429,8 +430,15 @@ void ULyudTownTalkSubsystem::OnLifeEvent(int32 PersonId, FName Event, int32 Othe
 		}
 		return;
 	}
-	// somebody noticed the player: a word about it now and then (never a chorus)
-	if (!bStarted || Clock < NextNoticeAt || !(Event.ToString().StartsWith(TEXT("hero_")) || Event == ThunderName) || Busy(PersonId))
+	// somebody noticed the player: a word about it now and then (never a chorus). The name read into a buffer on the
+	// stack: every event of the life comes here (each arrival, leaving, talk), and an FString was made of each
+	if (!bStarted || Clock < NextNoticeAt || Busy(PersonId))
+	{
+		return;
+	}
+	TStringBuilder<NAME_SIZE> EventName;
+	Event.ToString(EventName);
+	if (!EventName.ToView().StartsWith(TEXT("hero_")) && Event != ThunderName)
 	{
 		return;
 	}
@@ -711,13 +719,10 @@ bool ULyudTownTalkSubsystem::Busy(int32 Person) const
 
 AActor* ULyudTownTalkSubsystem::ActorOf(int32 Person) const
 {
+	// the actor alone (GetPerson's FPersonInfo::Actor), not the whole info: GetPerson builds a dozen strings, names and a
+	// map of needs, and this is asked for every pair weighed for an exchange and every line put up
 	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
-	FPersonInfo Info;
-	if (!Life || !Life->GetPerson(Person, Info))
-	{
-		return nullptr;
-	}
-	AActor* A = Info.Actor.Get();
+	AActor* A = Life ? Life->GetPersonActor(Person) : nullptr;
 	return IsValid(A) && !A->IsHidden() ? A : nullptr;
 }
 
@@ -803,6 +808,26 @@ bool ULyudTownTalkSubsystem::Show(AActor* Actor, int32 Person, const FString& Ke
 			return false;   // the book went back since the line was picked, or its title has no words
 		}
 		Text.ReplaceInline(TEXT("{8}"), *BookTitle);
+	}
+	// a line asking after a member of their circle who has stayed away names them ({9}: their given name, docs/town_pursuits.md
+	// "Absent members")
+	if (Text.Contains(TEXT("{9}")))
+	{
+		const UPeopleLifeSubsystem* LifeNow = UPeopleLifeSubsystem::Get(this);
+		const LyudPeople::FWorld* Sim = LifeNow ? LifeNow->GetSim() : nullptr;
+		const int AtCircle = Sim ? Sim->AtCircleMeeting(Person) : -1;
+		const int Gone = AtCircle >= 0 ? Sim->Circles[(size_t)AtCircle].Missing : -1;
+		if (Gone < 0 || Gone >= (int)Sim->People.size())
+		{
+			return false;   // they have left the meeting since the line was picked, or the one missed has come back
+		}
+		const FString NameKey = FString::Printf(TEXT("townchat.fn.%s.nom"), *LyudStr::Str(LyudTownChat::NameId(Sim->People[(size_t)Gone].Key)));
+		const FString GoneName = LyudText::Get(NameKey).ToString();
+		if (GoneName.IsEmpty() || GoneName == NameKey)
+		{
+			return false;   // a name without its words
+		}
+		Text.ReplaceInline(TEXT("{9}"), *GoneName);
 	}
 	// the speaker's own place on screen if they have one up, else a free one
 	int32 Slot = INDEX_NONE;

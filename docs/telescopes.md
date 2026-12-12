@@ -40,7 +40,7 @@ a sight (`Target`, `StepWatch`: in the field, sharp, enough power, dark enough, 
 the moons' drawing (`MoonsDiagram`), the field stars and the planets' pictures (`Draw`, rasterised once per changed look,
 never per frame). The sun and the moon come from `ALyudSky` so the eyepiece and the dome agree.
 
-`tools/telescopesim/run.sh test` (159 checks; reference positions from astropy), `night <y> <m> <d>` (a table of the night:
+`tools/telescopesim/run.sh test` (180 checks; reference positions from astropy), `night <y> <m> <d>` (a table of the night:
 what is up and when), `preview <dir>` (eyepiece mock pictures as PPM).
 
 The sky in late October 2026: Saturn all evening in the south-east and south (ring 6.9°, nearly edge-on); Jupiter and Mars
@@ -51,8 +51,8 @@ from November. The town's words say the same (the café's talk, the Santos note)
 
 `ULyudSkyLog` (save record "SkyLog"). Sights: `moon_crescent`, `moon_quarter`, `moon_gibbous`, `moon_full`, `venus`,
 `venus_phase` (×60), `mars`, `jupiter`, `jupiter_moons` (×12), `saturn`, `saturn_ring` (×60), `sunspots` (the filter),
-`aurora`, `noctilucent`. A first sight writes a diary line (`journal.sky.<sight>`), gives the stamp `sky/<sight>` of the
-collection «Небо в окуляре» (`sky`, 14 pieces; `noctilucent` is logged but is not a piece: a summer sight) and tells the
+`aurora`, `noctilucent`, `comet`. A first sight writes a diary line (`journal.sky.<sight>`), gives the stamp `sky/<sight>` of the
+collection «Небо в окуляре» (`sky`, 15 pieces; `noctilucent` is logged but is not a piece: a summer sight) and tells the
 quests `observe <sight>`. Jupiter's moons are drawn anew on every night they are looked at: a diary line with the drawing
 (`---o-o-O--o--o---`), `observe jupiter_night`, and on the fourth night the stamp `sky/jupiter_four`.
 
@@ -75,7 +75,7 @@ his "four nights" talk after the quest's second night. Jupiter is up from about 
 ## Console and developer mode
 
 `lyud.Scope.Look [coin|sun]` (a telescope where the hero stands, looking where he looks), `lyud.Scope.Aim <moon|venus|mars|
-jupiter|saturn|sun>` or `<alt> <az>`, `lyud.Scope.Power <0..3>`, `lyud.Scope.Focus <0..1>`, `lyud.Scope.End`,
+jupiter|saturn|comet|sun>` or `<alt> <az>`, `lyud.Scope.Power <0..3>`, `lyud.Scope.Focus <0..1>`, `lyud.Scope.End`,
 `lyud.Scope.Log [clear|all]`, `lyud.Scope.Dof 0|1`, `lyud.Scope.Debug 1` (the state on the log every second). F7, Actions,
 group `scope`: `scope.look` (toggle), `scope.best` (aim at a planet that is up and focus).
 
@@ -107,8 +107,32 @@ Found on the first Mac run (2026-11-21) and fixed:
 * Saturn at x60 (a 4 px ball) was a dot: a picture is drawn when the whole picture (ring included) is over 6 px.
 
 Known limits: the moon is Europa, 14 degrees across, so from x12 its surface fills the field and the phase shows only
-at x3; at x60 its 4096 px map is blocky. The tube's horizon at x12 by day is mostly haze.
+at x3; at x60 its 4096 px map is blocky. Its face turns through the month by the real moon's libration (docs/sky_events.md). The tube's horizon at x12 by day is mostly haze.
 
-## Not done yet
+## The comet
 
-The comet (the brief's "if added").
+2P/Encke (`LyudScope::Comet()`, `EBody::Comet`, `ESight::Comet`): a Keplerian ellipse from JPL's elements of its 2023
+return (q 0.339 AU, e 0.847, i 11.35°, node 334.2° moved on by the precession, perihelion 2027-02-10 06:00 UT, period
+3.30 years), no planet's pull. Its total magnitude is 11.5 + 5 log Δ + 10 log r; its head 80,000 km across; a tail of
+up to two million km inside 1.6 AU, foreshortened by the phase angle and pointing away from the sun.
+
+- **When:** the evenings of 19–28 January 2027, low in the west-south-west in Aquarius once the sun is 14° down (about
+  18:45 local time): eighth magnitude, 30° from the sun on the 25th, as the forecasts have it; then it is lost in the
+  sun's glare for its perihelion. Its next good return is December 2036 (the 2030 and 2033 ones are poor from 55° N).
+- **Seen:** a fuzzy patch two magnitudes harder than a star of its light, dimmed low down (`Visibility`), at any power:
+  x3 and x12 show the tail best. `Target` gives `comet`: the diary's `journal.sky.comet`, the stamp `sky/comet`,
+  `observe comet`. `sky/comet` is a bonus piece (`"bonus": ["comet"]` in x_telescope.json): the sky set is whole
+  without it, so missing January 2027 does not lock the set until 2036. Drop `bonus` to make it required.
+- **Drawn:** `Draw(EBody::Comet)` (a greenish head with a bright grain, a bluish tail widening and fading to the left),
+  turned like Venus' and Mars' pictures so the sun's side is to the right; the picture is `CometPictureOverDisk` head
+  widths across (2.5–24) and is redrawn as that changes.
+- **Told:** at dusk on the first night of a return that it is brighter than the ninth magnitude and 22° clear of the sun,
+  `ALyudSkyEvents` writes once a year `journal.sky.eye_comet_west` (east of the sun: an evening comet) or `_east`.
+- **Checks:** `tools/telescopesim/run.sh test` (`TestComet`: both perihelia, the night of 25 January against the
+  forecasts, nothing in November–December 2026 or the summer of 2030, by day or at perihelion, the sight at x3 and x12,
+  the picture).
+- **Looking:** `lyud.Street.Date 01-25`, an evening hour (`lyud.Birds.Time 18.75`), `lyud.Scope.Look`,
+  `lyud.Scope.Aim comet`, `lyud.Scope.Power 1`, `lyud.Scope.Focus 0.85`.
+
+The collection «Небо в окуляре» now asks for the comet too: a player who misses the January 2027 window cannot fill it
+until the next good return.

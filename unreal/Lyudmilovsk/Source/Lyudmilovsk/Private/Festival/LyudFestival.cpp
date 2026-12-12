@@ -418,8 +418,15 @@ void ULyudFestivalSubsystem::Deinitialize()
 void ULyudFestivalSubsystem::Tick(float DeltaTime)
 {
 	TickHero(DeltaTime);
+	// the calendar moved since the last frame (a sleep, a developer's jump, a load): the new hour's phases and day off go to
+	// the people's life at once, not up to two seconds later, so the townsfolk it re-places over the next frames after a jump
+	// already see the gatherings (at noon of the Big Sun the square had a handful of people for a game half-hour: they had all
+	// been given other things to do before the zenith's gathering came; tools/peoplesim/run.sh festcrowd)
+	const double CalNowTick = CalSeconds(GetWorld());
+	const bool bCalJumped = TickCal > 0.0 && (CalNowTick < TickCal - 1.0 || CalNowTick - TickCal > 900.0);
+	TickCal = CalNowTick;
 	Timer -= DeltaTime;
-	if (Timer > 0.f)
+	if (Timer > 0.f && !bCalJumped)
 	{
 		return;
 	}
@@ -519,12 +526,25 @@ void ULyudFestivalSubsystem::CheckAfterStorm(const FDateTime& Now)
 	Fire(TEXT("after_storm"));
 }
 
+ALyudSky* ULyudFestivalSubsystem::FindSky() const
+{
+	ALyudSky* Sky = SkyCache.Get();
+	if (!Sky)
+	{
+		if (TActorIterator<ALyudSky> It(GetWorld()); It)
+		{
+			Sky = *It;
+			SkyCache = Sky;
+		}
+	}
+	return Sky;
+}
+
 float ULyudFestivalSubsystem::Night() const
 {
-	TActorIterator<ALyudSky> It(GetWorld());
-	if (It)
+	if (const ALyudSky* Sky = FindSky())
 	{
-		return FMath::Clamp((3.f - It->SunAltitude()) / 9.f, 0.f, 1.f);
+		return FMath::Clamp((3.f - Sky->SunAltitude()) / 9.f, 0.f, 1.f);
 	}
 	const float H = UGameCalendar::NowIn(GetWorld()).GetTimeOfDay().GetTotalHours();
 	return (H < 7.f || H > 18.f) ? 1.f : 0.f;
@@ -553,9 +573,9 @@ void ULyudFestivalSubsystem::Update()
 		const LyudFest::FSky Sky = CVarFestivalSky.GetValueOnGameThread() != 0 ? Calendar->SkyAt(Today, Hour) : LyudFest::FSky();
 		SkySun = Sky.SunApproach;
 		SkyClear = Sky.Clear;
-		if (TActorIterator<ALyudSky> SkyIt(World); SkyIt)
+		if (ALyudSky* SkyActor = FindSky())
 		{
-			SkyIt->SetSunApproach(1.f + SkySun, 1.f + 0.25f * SkySun);
+			SkyActor->SetSunApproach(1.f + SkySun, 1.f + 0.25f * SkySun);
 		}
 		if (ULyudWeatherSubsystem* Weather = ULyudWeatherSubsystem::Get(World))
 		{
@@ -1477,7 +1497,9 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	auto Prompt = [&](int32 Kind)
 	{
 		// built again on a change, or when the language was switched while it shows
-		if (UI && (Kind != PromptKind || (Kind != 0 && PromptLanguage != LyudText::Language())))
+		// (and once the slot came free after another prompt took it; the language only while the line is still ours)
+		const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+		if (UI && (Kind != PromptKind || (Kind != 0 && (!LineOwner || (LineOwner == this && PromptLanguage != LyudText::Language())))))
 		{
 			PromptLanguage = LyudText::Language();
 			FText Text;
@@ -1575,7 +1597,7 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	}
 	const bool bTalk = TalkDirector.IsValid() && TalkDirector->IsEngaged();
 	// seated, E is the seat's (getting up), on a bicycle the bike's (getting off): the same press must not buy a lantern too
-	const bool bFree = !(UI && UI->IsOpen()) && Inv && !bTalk && !Hero->IsSeated() && !Hero->IsOnBike();
+	const bool bFree = !(UI && UI->IsOpen()) && Inv && !bTalk && !Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike();
 	const bool bWaterLantern = Lanterns && Lanterns->IsOnWater();
 	const int32 Price = bWaterLantern ? 20 : 30;
 	if (!HeroDay.IsEmpty() && SavedHeroDay == HeroDay)
@@ -1618,8 +1640,8 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	if (Kind == 1)
 	{
 		// a sky lantern goes up from under the open sky only (not inside a café by the beach, up through its ceiling)
-		TActorIterator<ALyudSky> SkyIt(World);
-		if (SkyIt && !SkyIt->IsPlayerOutdoors())
+		const ALyudSky* SkyActor = FindSky();
+		if (SkyActor && !SkyActor->IsPlayerOutdoors())
 		{
 			Kind = 0;
 		}
@@ -1630,7 +1652,8 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 		return;
 	}
 	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
-	if (!PC || !ANpcTalkDirector::UsePressed(PC))
+	// only while the lantern's / wish's line is the one showing: another line up over it (a talk offer, a stall) has that press
+	if (!PC || (UI && !UI->PromptAllows(this)) || !ANpcTalkDirector::UsePressed(PC))
 	{
 		return;
 	}

@@ -25,7 +25,9 @@ A landing farther than 7 m from every waiting door is a stray paper and counts f
 has its paper or the bag is empty. If neither happens, it ends an hour after the 8:00 deadline.
 
 **The post round.** Tuesday to Saturday, from 9:00 to 12:00, the old postman gives out the day's 5 parcels at his door.
-He is a retired postman: forty years with the bag, and his knees are gone now. At each flat on the round, E rings the bell.
+He is a retired postman: forty years with the bag, and his knees are gone now. In those hours he waits on his step,
+looking down the street; while the hero is at the door he is not talked to, so E takes the parcels from him. At each flat
+on the round, E rings the bell.
 
 After a short wait, whoever lives there opens the door:
 
@@ -56,17 +58,28 @@ a good round on every terrace (reward 60 ₽ and a postcard).
   - **The post flats.** The flats on the same stretches with somebody living there (not away, 16 or older). The parcel is
     for the eldest.
   - **The postman.** The oldest man among the pensioners living in a T1 flat.
+  - **His step.** The script also gives the people's life the place `R-POSTMAN-STEP` (one staff spot 0.7 m out from his
+    door, facing the street; `town_places.json`, at the end), the activity `post_wait` (`activities.json`, just before the
+    sailing school's rows, which stay last) and his duty `post_wait` there in the round's hours and days
+    (`townsfolk.json`). `--check` covers these too; `tools/town/town_life.py --addons` runs the script after the town's
+    add-ons.
 - `Private/Rounds/RoundsModel.h` holds the rules: judging a throw, the day's route, the day's parcels, who opens and how,
   the pay and the stamps. It is plain C++ with no engine types.
+- `tools/peoplesim/run.sh town` checks that the old postman stands on his step through the window (Wednesday and Thursday).
 - `tools/roundsim/run.sh` is the offline test. It checks the rules and rides every route as a careful, a sloppy and a lazy
   paper boy. It also plays 60 days of post and checks every round fits its window at bicycle speed.
 - `ULyudRounds` (`Public/Rounds/LyudRounds.h`, a world subsystem) does the rest:
   - **Prompts.** They go through `ULyudInventoryUI::SetPrompt`, and E is read with `ANpcTalkDirector::UsePressed`, which
-    never consumes it.
+    never consumes it. While the post prompt is up at the postman's door, his drawn body is held back from talk
+    (`ANpcTalkDirector::SetHeldBack`), or the person in front of the hero would keep E.
   - **The papers.** Six reused meshes on one transient actor, with no collision, no shadow and out of Lumen. A line trace
     finds where each paper lands.
   - **Saving and events.** The save key is `"Rounds"`. Quest events are `round_start` paper|post and `round_done`
     paper|post|t1..t4; `interiors.py` knows both.
+- **Sounds.** E at a parcel's door rings the flat's bell (pool `door_bell`, at the door); a paper that comes down on
+  something lands with a slap (pool `paper_land`, where it hit). Both are made by `tools/rounds_sounds.py` (numpy, seeded,
+  `audio/sfx/rounds`, group `Rounds`); until the Mac imports them they play their stand-ins in
+  `Content/City/sound_alias.json` (`lift_ding`, `food_wrap`).
 - The diary's map draws the round under way (`SLyudMapView`, `ULyudRounds::GetMarks`).
 - Strings are in `Content/Localization/rounds/` (ru/en/ja). The collection and quest are in `tools/city/content/x_rounds.json`.
 - A bike (paint 5, orange) stands by kiosk 1 (`Content/Bikes/bikes.json`, id `kiosk1`).
@@ -79,5 +92,6 @@ a good round on every terrace (reward 60 ₽ and a postcard).
 ## Open
 
 - Mac: the first compile, and ride-through shots of a paper round on T1 and a post round.
-- A sound for the paper landing and for the doorbell. The soundscape has `bicycle_bell` and `stamp_thump` ids with no pool yet.
-- The postman standing at his door during the window (today the bundle and the parcels are proximity points).
+- Mac: import the rounds' sounds (`IMPORT_ONLY=audio/sfx/rounds/`, see docs/sound_backlog.md), then drop `door_bell` and
+  `paper_land` from `Content/City/sound_alias.json`.
+- Mac: see the postman on his step in the window (9:00-12:00 Tuesday to Saturday) and that E there starts the round.

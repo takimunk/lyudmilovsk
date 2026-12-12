@@ -97,7 +97,9 @@ private:
 	/** The meeting he is nearest (the model's FSeen) and who of it is there with a body to speak from. */
 	void Look(const AHeroCharacter* Hero, LyudCircleGuest::FSeen& Seen, TArray<FThere>& There);
 	void TickTown(const AHeroCharacter* Hero, float DeltaTime);
-	void Handle(const TArray<LyudCircleGuest::FEvent>& Events, const TArray<FThere>& There);
+	/** The events, with who of the nearest meeting is there (ThereIn: the people of circle ThereCircle; other circles'
+	 *  events have nobody to speak or count). */
+	void Handle(const TArray<LyudCircleGuest::FEvent>& Events, const TArray<FThere>& ThereIn, int32 ThereCircle);
 	/** A member says a line of the circle's (line.town.circle.<id>.<What>): the leader, the youngest or whoever's turn it is. */
 	void Say(int32 Circle, const FString& What, const TArray<FThere>& There);
 	void SetPrompt(int32 What, int32 Circle = -1, int32 Round = 0);
@@ -112,6 +114,8 @@ private:
 	TArray<TArray<FString>> YoungLines;
 	TArray<FString> Lead;
 	TArray<FString> DeedStamp;
+	/** Per circle (the data's order): what it is glad of as an item's name (NAME_None nothing), made once in Load(). */
+	TArray<FName> BringItem;
 	FString Set;
 	int32 PromptShown = 0;
 	/** The frame our "E" was taken in: nobody else acts on the same press (GFrameCounter). */
@@ -121,6 +125,11 @@ private:
 	TArray<FThere> LookScratch;
 	/** The sim's circles (FWorld::Circles' order) to the model's index, made once in Bind(). */
 	TArray<int32> SimToModel;
+	/** Per circle (the data's order): its activity's "temp" range, C (Bind); the forecasts asked, by day << 8 | circle. */
+	TArray<FVector2f> CircleTemp;
+	TMap<int64, bool> FitsCache;
+	/** The model's WeatherFits: the forecast at the meeting's hour DaysAhead days on is inside the activity's "temp". */
+	bool MeetingWeatherFits(int32 C, int32 DaysAhead);
 	/** The people last seen at the meeting he is in (and its circle): a meeting that breaks up under him still counts them. */
 	TArray<int32> MeetingPeople;
 	int32 MeetingCircle = -1;

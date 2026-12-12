@@ -72,8 +72,8 @@
  },
  "city.note.lost.wfair": {
   "ru": "По субботам и воскресеньям на набережной ярмарка: яблоки в карамели, цепочная карусель, лодочки, шарманка. Вечером зажигают гирлянды. Билеты в кассе у арки.",
-  "en": "A fair on the promenade every Saturday and Sunday: toffee apples, the chain swing, swing boats, a barrel organ. The lights come on in the evening. Tickets at the booth by the arch.",
-  "ja": "毎週土曜と日曜、遊歩道に縁日が立ちます。りんご飴、チェーンブランコ、舟形ブランコ、手回しオルガン。夜は電飾がともります。切符はアーチ横の売り場で。"
+  "en": "A fair on the promenade every Saturday and Sunday: candy apples, the chain swing, swing boats, a barrel organ. The lights come on in the evening. Tickets at the booth by the arch.",
+  "ja": "毎週土曜と日曜、遊歩道に縁日が立ちます。りんご飴、回転ブランコ、舟ブランコ、手回しオルガン。夜は電飾がともります。切符はアーチ横の売り場で。"
  },
  "city.note.lost.nh_ony_done": {
   "ru": "В пельменной на набережной после Старого Нового года остались: варежка, два шарфа и пуговица из вареника, которую никто не признал своей. Восковые фигурки сохнут на подоконнике, забрать до конца недели.",
@@ -91,9 +91,9 @@
   "ja": "日曜の演奏会のあと、ステージに折りたたみ譜面台の忘れもの。ワルツ「秋の夢」の楽譜つき。楽団は次の日曜までに楽譜が必要です。楽長か「ヴォールト」の夜警へ。"
  },
  "city.note.lost.sail_cup": {
-  "ru": "Кубок Людмиловска по парусному спорту — в выходные после 20 июня, гонки у пирса с 11 до 16. Нашедшего синий бинокль с надписью «Луч» просят вернуть боцману.",
-  "en": "The Lyudmilovsk Cup in sailing: the weekend after 20 June, racing off the pier from 11 to 4. Whoever found blue binoculars marked “Luch”, please return them to the bosun.",
-  "ja": "ヨットのリュドミロフスク杯は6月20日以降の週末、桟橋沖で11時〜16時。「ルーチ」と書かれた青い双眼鏡を拾った方は甲板長まで。"
+  "ru": "Кубок Людмиловска по парусному спорту — в первые выходные начиная с 20 июня, гонки у пирса с 11 до 16. Нашедшего синий бинокль с надписью «Луч» просят вернуть боцману.",
+  "en": "The Lyudmilovsk Cup in sailing: the first weekend on or after 20 June, racing off the pier from 11 to 4. Whoever found blue binoculars marked “Luch”, please return them to the bosun.",
+  "ja": "ヨットのリュドミロフスク杯は6月20日以降の最初の週末、桟橋沖で11時〜16時。「ルーチ」と書かれた青い双眼鏡を拾った方は甲板長まで。"
  },
  "city.note.lost.sail_layup": {
   "ru": "Найдена детская перчатка с вышитым якорем — у эллинга после закрытия сезона. Хозяина ждёт боцман, по субботам.",
@@ -191,9 +191,9 @@
   "ja": "写真コンクールの結果が出ました。上位三点は「歯車」の写真室、干し紐のそばの壁に。一日からは新しいテーマです。"
  },
  "city.note.club.nh_ony_soon": {
-  "ru": "13 января, Старый Новый год. С половины пятого дети ходят по дворам с бумажным солнцем. Солнце клеят в клубе в четверг, клей и фольга есть, нужны руки. В полночь встречаемся у ёлки, она стоит последнюю ночь.",
-  "en": "13 January, the Old New Year. From half past four the children go round the yards with a paper sun. The sun is being glued at the club on Thursday; there is glue and foil, hands are wanted. At midnight we meet at the tree, on its last night.",
-  "ja": "一月十三日は古い新年。四時半から子どもたちが紙の太陽を持って中庭をまわります。太陽は木曜にクラブで作ります。のりと銀紙はあり、人手を募集。真夜中はツリーの下で。ツリーは今夜かぎりです。"
+  "ru": "13 января, Старый Новый год. С половины пятого дети ходят по дворам с бумажным солнцем. Солнце клеят в клубе по вечерам до двенадцатого, клей и фольга есть, нужны руки. В полночь встречаемся у ёлки, она стоит последнюю ночь.",
+  "en": "13 January, the Old New Year. From half past four the children go round the yards with a paper sun. The sun is being glued at the club in the evenings up to the 12th; there is glue and foil, hands are wanted. At midnight we meet at the tree, on its last night.",
+  "ja": "一月十三日は古い新年。四時半から子どもたちが紙の太陽を持って中庭をまわります。太陽は十二日までの夕方、クラブで作ります。のりと銀紙はあり、人手を募集。真夜中はツリーの下で。ツリーは今夜かぎりです。"
  },
  "city.note.club.pev_band": {
   "ru": "Духовой оркестр Дома культуры: с июня по август, по воскресеньям с трёх до пяти, на эстраде площади Солнца. «Амурские волны», «На сопках Маньчжурии», «Прощание славянки». Вход свободный, квас у фонтана.",
@@ -211,8 +211,8 @@
   "ja": "ヨット学校「ルーチ」の大人班が初心者を募集：火曜と木曜の夕方。最初の授業は陸上で、ロープワークと艇のしくみ。"
  },
  "city.note.club.sail_opening": {
-  "ru": "Открытие навигации — в первую субботу после 25 апреля: флаг на мачте в 10:00, парад парусов у пирса в 11:00, потом чай у эллинга. Приходите всей семьёй.",
-  "en": "The sailing season opens on the first Saturday after 25 April: the flag up at 10:00, the parade of sail past the pier at 11:00, then tea at the boathouse. Bring the family.",
+  "ru": "Открытие навигации — в первую субботу начиная с 25 апреля: флаг на мачте в 10:00, парад парусов у пирса в 11:00, потом чай у эллинга. Приходите всей семьёй.",
+  "en": "The sailing season opens on the first Saturday on or after 25 April: the flag up at 10:00, the parade of sail past the pier at 11:00, then tea at the boathouse. Bring the family.",
   "ja": "シーズン開きは4月25日以降の最初の土曜日。10時に旗揚げ、11時に桟橋沖で帆のパレード、そのあと艇庫で紅茶。ご家族でどうぞ。"
  },
  "city.note.club.sail_closing": {
@@ -250,25 +250,50 @@
   "en": "The astronomy circle: 22 April, the Lyrids. A modest shower, but the first warm one. We meet at the lighthouse lookout at midnight.",
   "ja": "天文サークルより：4月22日はこと座流星群。控えめですが、最初の暖かい流星群です。真夜中に灯台の展望台で集合。"
  },
+ "city.note.club.sky_satellites": {
+  "ru": "Астрокружок сообщает: в сумерках, через час после заката, по небу идёт медленная звёздочка и не мигает. Это спутник. Летит несколько минут и гаснет, не дойдя до горизонта: ушёл в тень Земли.",
+  "en": "The astronomy circle reports: at dusk, an hour after sunset, a slow little star crosses the sky and does not blink. It is a satellite. It flies for a few minutes and goes out before it reaches the horizon: it has entered the earth's shadow.",
+  "ja": "天文サークルより：日没の一時間ほどあと、またたかない小さな星がゆっくり空を横切ります。人工衛星です。数分飛んで、地平線に届く前に消えます。地球の影に入ったのです。"
+ },
  "city.note.club.circle_anglers": {
-  "ru": "Рыболовы-любители собираются по субботам в половине седьмого утра на оголовке пирса. Снасти свои, термос общий. Кто проспал, тот слушает рассказы.",
-  "en": "The amateur anglers meet on Saturdays at half past six in the morning at the head of the pier. Bring your own tackle; the flask is shared. Whoever oversleeps gets the stories instead.",
-  "ja": "釣り愛好会：毎週土曜の朝六時半、桟橋の先端に集合。道具は各自、魔法瓶は共用。寝坊した人は土産話を聞く係です。"
+  "ru": "Субботние рыбаки: по субботам в половине седьмого утра на оголовке пирса. Снасти свои, термос общий. Кто проспал, тот слушает рассказы.",
+  "en": "The Saturday anglers: Saturdays at half past six in the morning at the head of the pier. Bring your own tackle; the flask is shared. Whoever oversleeps gets the stories instead.",
+  "ja": "土曜の釣り仲間：毎週土曜の朝六時半、桟橋の先に集合。道具は各自、魔法瓶は共用。寝坊した人は土産話を聞く係です。"
  },
  "city.note.club.circle_knit": {
-  "ru": "Кружок вязания: вторник и пятница, одиннадцать утра, лавки у пруда. В дождь и в холод не собираемся. Пряжу приносите, узорами делимся.",
-  "en": "The knitting circle: Tuesdays and Fridays, eleven in the morning, the benches by the pond. Not in rain or cold. Bring your yarn; patterns are shared.",
-  "ja": "編み物サークル：火曜と金曜の午前十一時、池のほとりのベンチで。雨と寒い日はお休み。毛糸は持参、編み図は分け合います。"
+  "ru": "Вязальщицы у пруда: вторник и пятница, одиннадцать утра, на лавочках. В дождь и в холод — в зале «Сводов». Пряжу приносите, узорами делимся.",
+  "en": "The knitters by the pond: Tuesdays and Fridays, eleven in the morning, on the benches; in rain or cold, the hall of the Vaults. Bring your yarn; patterns are shared.",
+  "ja": "池のほとりの編み物の会：火曜と金曜の午前十一時、池のベンチで。雨や寒い日は「スヴォーディ」のホールで。毛糸は持参、編み図は分け合います。"
  },
  "city.note.club.circle_paint": {
-  "ru": "Пленэр по воскресеньям: художники пишут море с пирса с половины одиннадцатого. Зрителям можно, советчикам нельзя.",
-  "en": "Open-air painting on Sundays: the painters do the sea from the pier from half past ten. Onlookers welcome, advisers not.",
-  "ja": "日曜の野外写生：十時半から桟橋で海を描きます。見物は歓迎、助言はご遠慮ください。"
+  "ru": "Воскресные художники: по воскресеньям с половины одиннадцатого пишем море с пирса. Зрителям можно, советчикам нельзя.",
+  "en": "The Sunday painters: on Sundays from half past ten we paint the sea from the pier. Onlookers welcome, advisers not.",
+  "ja": "日曜の絵描きたち：毎週日曜の十時半から、桟橋で海を描きます。見物は歓迎、助言はご遠慮ください。"
  },
  "city.note.club.circle_guitar": {
-  "ru": "По пятницам и субботам в восемь вечера у костра на пляже поют под гитару. Приходите со своей песней, дрова есть.",
-  "en": "Fridays and Saturdays at eight in the evening there is singing to a guitar by the bonfire on the beach. Bring a song of your own; there is firewood.",
-  "ja": "金曜と土曜の夜八時、浜の焚き火でギターに合わせて歌います。持ち歌をどうぞ。薪はあります。"
+  "ru": "Гитара у костра: по пятницам и субботам в восемь вечера поём на пляже. Приходите со своей песней, дрова есть.",
+  "en": "The guitar by the bonfire: Fridays and Saturdays at eight in the evening, singing on the beach. Bring a song of your own; there is firewood.",
+  "ja": "焚き火のギターの輪：金曜と土曜の夜八時、浜でギターに合わせて歌います。持ち歌をどうぞ。薪はあります。"
+ },
+ "city.note.club.circle_occ_winter": {
+  "ru": "Кружки в конце месяца. Рыбаки: конкурс в последнюю субботу, с половины седьмого до девяти на пирсе; члены кружка ловят на приз. Вязальщицы: в последний вторник или пятницу в два дарят шарфы малышам на детской площадке. Хор «Прибой»: концерт в «Сводах» в праздничный вечер, а без праздника в последний четверг, в шесть. Вход свободный.",
+  "en": "The circles at the month's end. Anglers: the contest on the last Saturday, on the pier from half past six till nine; members fish for the prize. Knitters: scarves for the little ones at the playground, the last Tuesday or Friday at two. The Surf choir: a concert at the Vaults on the holiday evening, or the last Thursday if there is none, at six. Admission free.",
+  "ja": "月末のサークル。釣りの会：月末の土曜、六時半から九時まで桟橋で大会。会員は賞品を争う。編み物の会：月末の火曜か金曜の二時、遊び場で小さい子にマフラーを。合唱団「寄せ波」：祝日の夕べ（なければ最終木曜）六時から「スヴォーディ」で演奏会。入場無料。"
+ },
+ "city.note.club.circle_occ_spring": {
+  "ru": "Кружки в конце месяца. Рыбаки: конкурс в последнюю субботу, с половины седьмого до девяти на пирсе; члены кружка ловят на приз. Вязальщицы: в последний вторник или пятницу в два дарят шарфы малышам на детской площадке. Художники: выставка в последнее воскресенье на вечерней набережной, с половины одиннадцатого. Хор «Прибой»: концерт в «Сводах» в праздничный вечер, а без праздника в последний четверг, в шесть. Вход свободный.",
+  "en": "The circles at the month's end. Anglers: the contest on the last Saturday, on the pier from half past six till nine; members fish for the prize. Knitters: scarves for the little ones at the playground, the last Tuesday or Friday at two. Painters: a show on the evening promenade, the last Sunday from half past ten. The Surf choir: a concert at the Vaults on the holiday evening, or the last Thursday if there is none, at six. Admission free.",
+  "ja": "月末のサークル。釣りの会：月末の土曜、六時半から九時まで桟橋で大会。会員は賞品を争う。編み物の会：月末の火曜か金曜の二時、遊び場で小さい子にマフラーを。絵描きたち：月末の日曜十時半から夕べの遊歩道で展示会。合唱団「寄せ波」：祝日の夕べ（なければ最終木曜）六時から「スヴォーディ」で演奏会。入場無料。"
+ },
+ "city.note.club.circle_occ_summer": {
+  "ru": "Кружки в конце месяца. Рыбаки: конкурс в последнюю субботу, с половины седьмого до девяти на пирсе; члены кружка ловят на приз. Художники: выставка в последнее воскресенье на вечерней набережной, с половины одиннадцатого. Гитара: долгий вечер у костра в последнюю субботу, с восьми и до последнего полена. Хор «Прибой»: концерт в «Сводах» в праздничный вечер, а без праздника в последний четверг, в шесть. Вход свободный.",
+  "en": "The circles at the month's end. Anglers: the contest on the last Saturday, on the pier from half past six till nine; members fish for the prize. Painters: a show on the evening promenade, the last Sunday from half past ten. Guitar: the long evening by the fire, the last Saturday from eight till the last log. The Surf choir: a concert at the Vaults on the holiday evening, or the last Thursday if there is none, at six. Admission free.",
+  "ja": "月末のサークル。釣りの会：月末の土曜、六時半から九時まで桟橋で大会。会員は賞品を争う。絵描きたち：月末の日曜十時半から夕べの遊歩道で展示会。ギター：月末の土曜、八時から最後の薪まで焚き火の長い夜。合唱団「寄せ波」：祝日の夕べ（なければ最終木曜）六時から「スヴォーディ」で演奏会。入場無料。"
+ },
+ "city.note.club.circle_occ_september": {
+  "ru": "Кружки в конце месяца. Рыбаки: конкурс в последнюю субботу, с половины седьмого до девяти на пирсе; члены кружка ловят на приз. Вязальщицы: в последний вторник или пятницу в два дарят шарфы малышам на детской площадке. Художники: выставка в последнее воскресенье на вечерней набережной, с половины одиннадцатого. Гитара: долгий вечер у костра в последнюю субботу, с восьми и до последнего полена. Хор «Прибой»: концерт в «Сводах» в праздничный вечер, а без праздника в последний четверг, в шесть. Вход свободный.",
+  "en": "The circles at the month's end. Anglers: the contest on the last Saturday, on the pier from half past six till nine; members fish for the prize. Knitters: scarves for the little ones at the playground, the last Tuesday or Friday at two. Painters: a show on the evening promenade, the last Sunday from half past ten. Guitar: the long evening by the fire, the last Saturday from eight till the last log. The Surf choir: a concert at the Vaults on the holiday evening, or the last Thursday if there is none, at six. Admission free.",
+  "ja": "月末のサークル。釣りの会：月末の土曜、六時半から九時まで桟橋で大会。会員は賞品を争う。編み物の会：月末の火曜か金曜の二時、遊び場で小さい子にマフラーを。絵描きたち：月末の日曜十時半から夕べの遊歩道で展示会。ギター：月末の土曜、八時から最後の薪まで焚き火の長い夜。合唱団「寄せ波」：祝日の夕べ（なければ最終木曜）六時から「スヴォーディ」で演奏会。入場無料。"
  },
  "city.notices.health.title": {
   "ru": "Доска здоровья",
@@ -386,9 +411,14 @@
   "ja": "6月1日、桟橋沖で子どものオプティミスト・レガッタ、11時開始。応援の方は旗を持って、ここぞという時に口笛は控えて。"
  },
  "city.note.school.circle_naturalists": {
-  "ru": "Кружок юннатов: по субботам в одиннадцать в парке. Считаем птиц, ведём дневник наблюдений. Бинокли выдаём, тишину приносите с собой.",
+  "ru": "Юннаты: по субботам в одиннадцать в парке. Считаем птиц, ведём дневник наблюдений. Бинокли выдаём, тишину приносите с собой.",
   "en": "The young naturalists: Saturdays at eleven in the park. We count the birds and keep a field diary. Binoculars are lent; bring your own quiet.",
-  "ja": "少年自然科学クラブ：毎週土曜十一時、公園で。鳥を数え、観察日記をつけます。双眼鏡は貸し出し。静けさは各自で持参のこと。"
+  "ja": "少年少女自然観察クラブ：毎週土曜の十一時、公園で。鳥を数え、観察日記をつけます。双眼鏡は貸し出し。静けさは各自で持参のこと。"
+ },
+ "city.note.school.circle_naturalists_trip": {
+  "ru": "Юннаты: в последнюю субботу месяца в одиннадцать экскурсия на каменистый берег вместо парка. Тёплая одежда и коробка для находок.",
+  "en": "The young naturalists: the last Saturday of the month at eleven, an outing to the stony shore instead of the park. Warm clothes and a box for finds.",
+  "ja": "少年自然科学クラブ：月末の土曜十一時、公園のかわりに石の浜へ遠足。暖かい服と発見用の箱を。"
  },
  "city.notices.photo.title": {
   "ru": "Фотокружок: конкурс месяца",

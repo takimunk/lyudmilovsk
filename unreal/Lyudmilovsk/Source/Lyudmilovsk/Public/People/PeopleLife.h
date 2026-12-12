@@ -187,6 +187,8 @@ public:
 	 */
 	UFUNCTION(BlueprintPure, Category = "People")
 	FString ShownModel(int32 Id) const;
+	/** ShownModel without the copy (an empty string if none), for callers asking every frame. */
+	const FString& ShownModelRef(int32 Id) const;
 
 	/** Whose model this is (-1 nobody's). */
 	UFUNCTION(BlueprintPure, Category = "People")
@@ -353,12 +355,17 @@ private:
 	TWeakObjectPtr<class ALyudRareSky> RareSky;
 	int32 RareSkySeek = 0;
 	void RefreshSkyShow(float Cloud, bool bSunUp);
-	/** Ice creams eaten outdoors near the player offered to the gulls (UBirdLifeSubsystem::AddMorsel), once a second. */
+	/** Ice creams and meals eaten outdoors and anglers' catches near the player offered to the gulls (UBirdLifeSubsystem::AddMorsel), once a second. */
 	void RefreshMorsels(const FVector& Cam);
 	TSet<int32> MorselPeople;
 	int32 MorselSerialSeen = 0;
+	/** Person -> MannerClock until which they offer the gulls nothing (a gull has just taken theirs). */
+	TMap<int32, float> MorselRestUntil;
 	/** When each person feeding the birds last threw them crumbs (the manners' clock; RefreshMorsels). */
 	TMap<int32, float> CrumbsAt;
+	/** Per activity of the life, the birds' feed its doers throw ("feed" in activities.json: seeds for the pigeons, grain for
+	 *  the swans, an angler's scraps, lard in the yards; NAME_None: none). Made once when the activities are first seen. */
+	TArray<FName> ActFeeds;
 	/** Person's key -> the game day they last met the player on (NoteMet counts a day once). Saved, so a reload the same day is not a second day. */
 	UPROPERTY(SaveGame) TMap<FString, int32> MetDay;
 	void LoadManners();
@@ -440,6 +447,8 @@ private:
 	double LastSeconds = 0.0;
 	bool bClockSeen = false;
 	int32 SunDay = -1;
+	/** The day the circles were last told the festivals' days (FWorld::SetFestivalDays; INT32_MIN not yet: no calendar). */
+	int32 CircleFestDay = INT32_MIN;
 	float SaveTimer = 0.f;
 	float DialogueTimer = 0.f;
 	/** The sailing school's rules (Content/City/sailing.json, loaded once; null: none) and the programmes they give the school's
@@ -454,6 +463,16 @@ private:
 	TArray<FThingHold> ThingHolds;
 	float ThingHoldTimer = 0.f;
 	void UpdateThingHolds(bool bReleaseAll);
+	/** The sanatorium's guests (a stay, a room at P-SANATORIUM/...) and the city things' flags that say which of them are in the
+	 *  town now: "guest_<name>" (t_gromov_pyotr: guest_gromov) while here, "guest_<name>_last" on the day they leave too, so the
+	 *  hero's table stories are told only by those who sit there (docs/town_life.md "The sanatorium's guests"). Listed at
+	 *  the first update after a start or a load, pushed once a second on a change and every half minute anyway (the flags
+	 *  are not saved; ULyudCityThings::SetFlag is false till its data is read: sent again next time). */
+	struct FGuestFlag { int32 Person = -1; FName Here, Last; int8 SentHere = -1, SentLast = -1; };
+	TArray<FGuestFlag> GuestFlags;
+	bool bGuestFlagsListed = false;
+	float GuestFlagResend = 0.f;
+	void UpdateGuestFlags(float Dt, bool bClearAll);
 	/** The railway's timetable clock minus the life's (both seconds; the railway's counts whole days of the calendar). */
 	double RailOffset = 0.0;
 	bool bRailSynced = false;
@@ -468,6 +487,8 @@ private:
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<AActor>> ClubActors;
 	/** The same actors by slot index (null where a slot has none): Present looks them up without building strings. */
 	UPROPERTY(Transient) TArray<TObjectPtr<AActor>> ClubSlotActors;
+	/** The person whose key is "owner" (the booth's ABoothOwner stands in for him), found once in BindClub. */
+	int32 OwnerPersonId = INDEX_NONE;
 	/** Present's scratch: the placed actors shown this frame (kept to reuse its memory). */
 	TSet<AActor*> PlacedShown;
 	/** Present's ground trace under each outdoor person: the spot traced (cm) and the ground's height found there; reused
@@ -547,6 +568,10 @@ public:
 	 *  (cm/s) and the seat's or mattress's height (cm, 0 = the clips' own). Skate: on the ice, gliding at Speed; Walrus:
 	 *  Location is the water's surface, the body stands in it to the shoulders. */
 	void Drive(const FVector& Location, float Yaw, EPersonPose Pose, int32 Transit, float Speed, float SeatHeight, float DeltaTime, bool bSnap);
+	/** Carried on a seat that tilts (a fair ride's swing chair or boat): the next Drive (one only) turns the seated body by
+	 *  Tilt (the seat's rotation against its upright yaw) about Pivot (world cm, the seat's top), so the hips stay on the seat
+	 *  and the body leans with it instead of sitting upright on a leaning chair. */
+	void TiltNextDrive(const FQuat& Tilt, const FVector& Pivot) { CarryTilt = Tilt; CarryPivot = Pivot; bCarryTilt = true; }
 	/** On a bicycle, getting on or off it, or leading it by the bars (ULyudBikeSubsystem::PresentPerson does this instead of
 	 *  Drive while the person has their bike in hand); a null Bike lets go of it. Ground: the feet's point, cm. */
 	void DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVector& Ground, float Yaw, float Speed, float DeltaTime);
@@ -663,6 +688,10 @@ private:
 	float BedTop = 50.f;
 	/** On skates (EPersonPose::Skate): how far into the glide's forward lean they are, 0..1 (eased in and out). */
 	float SkateLean = 0.f;
+	/** TiltNextDrive's turn and its pivot, used by the next Drive and then forgotten. */
+	FQuat CarryTilt = FQuat::Identity;
+	FVector CarryPivot = FVector::ZeroVector;
+	bool bCarryTilt = false;
 
 	/** The keys or the table top under a pianist's or a domino player's hands (world z), traced now and then (Clock). */
 	float SurfaceZ = 0.f;

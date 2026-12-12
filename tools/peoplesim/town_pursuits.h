@@ -86,9 +86,66 @@ static int TownPursuits(int Argc, char** Argv)
 	int FlowerVisits = 0, FlowersBought = 0;
 	double ReadWithBook = 0.0, ReadWithout = 0.0;
 	int Readers = 0, NonReaders = 0;
+	// company (docs/town_pursuits.md "Company"): every step, how far each follower is from the one they walk with while both
+	// walk; gatherings: per minute, the chats on (their size, how long each lasts); the birds' other feeders
+	const int Seeds = W.ThingId("seeds"), Lard = W.ThingId("lard");
+	const int FeedPigeons = W.FindActivity("feed_pigeons"), SeedsBench = W.FindActivity("seeds_bench"), FeedSwans = W.FindActivity("feed_swans"),
+		TossScraps = W.FindActivity("toss_scraps"), BuySeeds = W.FindActivity("buy_seeds");
+	long WalkSteps = 0, WalkNear = 0, WalkFar = 0;
+	double WalkMaxApart = 0.0, CompanyMinutes = 0.0;
+	int FedNoSeeds = 0, ScrapsNoCatch = 0, SwanMinutes = 0, SwanWithKin = 0, SeedWants = 0;
+	std::vector<double> HuddleSince((size_t)N, -1.0);
+	std::vector<int> Level((size_t)N, 0);     // (beside whom they were last level: their leader's id + 1)
+	std::vector<double> HuddleLives;
+	int HuddleBiggest = 0, HuddleMembersMax = 0;
+	std::map<std::string, int> HuddleWhere, CompanyWhat;     // (where the chats gathered, what was walked together)
+	std::vector<int> WalkWas((size_t)N, -1);
 	// the circles: per meeting (circle, day) how many of its members were at it half an hour in
 	struct FMeeting { int Circle; int Day; int There; int Of; };
 	std::vector<FMeeting> Meetings;
+	// what keeps out of whose way (docs/town_pursuits.md), watched over the whole run: nobody over a thing's most or with
+	// it past its keep; a want's errand not begun near a date, a plan, the outing or a circle, and nobody on one (or on the
+	// want) while that is on; onlookers only among the idle; the birds' bread used up by the feeding; a ritual that
+	// needs a thing has it in time; a library book back within a few days of being due; nobody on the way for hours
+	int OverMax = 0, Stale = 0, ErrandNearAppt = 0, ClashErrand = 0, ClashWant = 0, WatchNotIdle = 0;
+	int FeedStints = 0, FeedStintsUsed = 0;
+	std::vector<double> FeedSince((size_t)N, -1.0), BreadUsedAt((size_t)N, -1e18), GoingSince((size_t)N, -1.0), DueSince((size_t)N, -1.0);
+	int LongWays = 0;
+	double LongestWay = 0.0;
+	std::string LongestWho;
+	std::vector<double> ReturnLags;
+	int RitualLacking = 0, RitualKept = 0, RitualHad = 0, RitualHadKept = 0;
+	std::vector<uint8_t> RitualLack((size_t)N, 0), RitualDid((size_t)N, 0);
+	// a date, a plan, the household's outing or the circle's meeting within Within hours from now, or on (as
+	// FWorld::AppointmentNear, written out here so the test does not lean on the model's own); Act: which
+	const auto ApptNear = [&W](const FPerson& P, float Within, int* Act = nullptr)
+	{
+		const auto Near = [&W, Within](float At) { return W.Hour > At - Within && W.Hour < At + 1.25f; };
+		int A = -1;
+		if (P.DateAct >= 0 && W.Weekday == P.DateDay && Near(P.DateHour))
+		{
+			A = P.DateAct;
+		}
+		else if (P.PlanAct >= 0 && Near(P.PlanHour))
+		{
+			A = P.PlanAct;
+		}
+		else if (P.OutingAct >= 0 && W.Weekday == P.OutingDay && Near(P.OutingHour))
+		{
+			A = P.OutingAct;
+		}
+		else if (P.CircleAct >= 0 && ((P.CircleDays >> W.Weekday) & 1) && Near(P.CircleHour))
+		{
+			A = P.CircleAct;
+		}
+		if (Act)
+		{
+			*Act = A;
+		}
+		return A >= 0;
+	};
+	float LastMinuteHour = -1.f;
+	const auto ForWant = [](const FPerson& P) { return P.Why.compare(0, 4, "for ") == 0; };
 	double Ms = 0.0;
 	long Steps = 0;
 	const float Dt = 2.f;
@@ -117,6 +174,36 @@ static int TownPursuits(int Argc, char** Argv)
 		W.Step(Dt);
 		Ms += std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - T0).count();
 		Steps++;
+		for (const int F : W.Walkers)
+		{
+			const FPerson& P = W.People[(size_t)F];
+			const FPerson& L = W.People[(size_t)P.WalkWith];
+			if (WalkWas[(size_t)F] != P.WalkWith && P.Activity >= 0)
+			{
+				CompanyWhat[W.Activities[(size_t)P.Activity].Id]++;
+			}
+			WalkWas[(size_t)F] = P.WalkWith;
+			const double Apart = (L.Pos - P.Pos).Len2D();
+			// (once they are level: coming up to them, after joining or after waiting at a spot, is not counted in the most)
+			if (!P.bTether)
+			{
+				Level[(size_t)F] = 0;
+			}
+			else if (Apart < 2.0)
+			{
+				Level[(size_t)F] = P.WalkWith + 1;
+			}
+			if (P.bTether && L.Speed > 0.05f && L.Pose == EPose::Walk && P.State == EState::Doing)
+			{
+				WalkSteps++;
+				WalkNear += Apart < 2.f ? 1 : 0;
+				WalkFar += Apart > 5.f ? 1 : 0;
+				if (Level[(size_t)F] == P.WalkWith + 1)
+				{
+					WalkMaxApart = std::max(WalkMaxApart, Apart);
+				}
+			}
+		}
 		const int Day = std::min(NumDays - 1, (int)((T + 4.0 * 3600.0) / 86400.0));
 		if (!bCounted)
 		{
@@ -169,6 +256,15 @@ static int TownPursuits(int Argc, char** Argv)
 				FlowerVisits += E.Other == Flowers && P.Activity == VisitHome ? 1 : 0;
 				WantsKept += E.Other == Bread && P.Activity == Feed && T - WantAt[(size_t)P.Id] < 4.0 * 3600.0 ? 1 : 0;
 				WantAt[(size_t)P.Id] = E.Other == Bread ? -1e18 : WantAt[(size_t)P.Id];
+				BreadUsedAt[(size_t)P.Id] = E.Other == Bread ? T : BreadUsedAt[(size_t)P.Id];
+				if (E.Other == Book)
+				{
+					if (DueSince[(size_t)P.Id] >= 0.0)
+					{
+						ReturnLags.push_back((T - DueSince[(size_t)P.Id]) / 86400.0);
+					}
+					DueSince[(size_t)P.Id] = -1.0;
+				}
 				if (E.Other == Sweet)
 				{
 					SweetEaten++;
@@ -183,6 +279,10 @@ static int TownPursuits(int Argc, char** Argv)
 				std::snprintf(Buf, sizeof Buf, " %s %02d:%02d watches %s", DayNames[W.Weekday], (int)W.Hour, (int)((W.Hour - (int)W.Hour) * 60.f),
 					W.People[(size_t)E.Other].Activity >= 0 ? W.Activities[(size_t)W.People[(size_t)E.Other].Activity].Id.c_str() : "?");
 				Story[(size_t)P.Id] += Buf;
+				// (only whoever has time on their hands: out walking at something free, not on the way to an errand, a line,
+				// a once-a-day thing, a gathering, what is on only for a while, nor to anything fixed in their day)
+				const FActivity& A = W.Activities[(size_t)std::max(0, P.Activity)];
+				WatchNotIdle += P.Activity < 0 || P.State != EState::Going || !A.bFree || A.WhenId >= 0 || A.bGet || A.bOnce || A.bGather || ApptNear(P, 0.6f) ? 1 : 0;
 			}
 		}
 		W.Events.clear();
@@ -192,10 +292,19 @@ static int TownPursuits(int Argc, char** Argv)
 			if (P.Activity != LastAct[(size_t)P.Id])
 			{
 				LastAct[(size_t)P.Id] = P.Activity;
-				if (P.Activity == BuyBread && P.Why.compare(0, 4, "for ") == 0)
+				if (P.Activity == BuyBread && ForWant(P))
 				{
 					WantsMade++;
 					WantAt[(size_t)P.Id] = T;
+				}
+				// a want's errand is not begun within an hour and a half of what is fixed in their day
+				if (P.Activity >= 0 && W.Activities[(size_t)P.Activity].bGet && ForWant(P) && ApptNear(P, 1.5f))
+				{
+					ErrandNearAppt++;
+					if (ErrandNearAppt <= 3)
+					{
+						std::printf("(errand near an appointment: %s %s at %.2f)\n", P.Key.c_str(), P.Why.c_str(), W.Hour);
+					}
 				}
 				if (P.Activity == Return && Book >= 0 && !W.ThingDue(P, Book))
 				{
@@ -226,6 +335,18 @@ static int TownPursuits(int Argc, char** Argv)
 					}
 					FriendsJoined += bJoined ? 1 : 0;
 				}
+				SeedWants += P.Activity == BuySeeds && P.Why.compare(0, 4, "for ") == 0 ? 1 : 0;
+				// the feeding left: the bread it took is gone (a stint of two minutes or more)
+				if (FeedSince[(size_t)P.Id] >= 0.0 && T - FeedSince[(size_t)P.Id] >= 120.0)
+				{
+					FeedStints++;
+					FeedStintsUsed += BreadUsedAt[(size_t)P.Id] >= FeedSince[(size_t)P.Id] ? 1 : 0;
+				}
+				FeedSince[(size_t)P.Id] = -1.0;
+			}
+			if (P.Activity == Feed && P.State == EState::Doing && FeedSince[(size_t)P.Id] < 0.0)
+			{
+				FeedSince[(size_t)P.Id] = T;
 			}
 			if (P.WatchFor > 0.f)
 			{
@@ -278,6 +399,28 @@ static int TownPursuits(int Argc, char** Argv)
 				continue;
 			}
 			Minutes[W.Activities[(size_t)P.Activity].Id] += 1.0;
+			CompanyMinutes += P.WalkWith >= 0 && P.bTether ? 1.0 : 0.0;
+			if ((P.Activity == FeedPigeons || P.Activity == SeedsBench || P.Activity == FeedSwans) && P.WalkWith < 0 && P.Why != "company" && Seeds >= 0 && !P.Things[Seeds])
+			{
+				FedNoSeeds++;
+			}
+			if (P.Activity == TossScraps && Catch >= 0 && !P.Things[Catch])
+			{
+				ScrapsNoCatch++;
+			}
+			if (P.Activity == FeedSwans && P.Age < 12)
+			{
+				// a child at the swans: a grown-up of theirs by
+				SwanMinutes++;
+				for (const FPerson& Q : W.People)
+				{
+					if (Q.Age >= 18 && Q.Household == P.Household && (Q.Pos - P.Pos).Len2D() < 4.f)
+					{
+						SwanWithKin++;
+						break;
+					}
+				}
+			}
 			if (P.Activity == Feed && Bread >= 0 && !P.Things[Bread] && !bOff)
 			{
 				FeedNoBread++;
@@ -313,6 +456,102 @@ static int TownPursuits(int Argc, char** Argv)
 			}
 		}
 		WatchCrowdMax = std::max(WatchCrowdMax, Crowd);
+		for (const FPerson& P : W.People)
+		{
+			const size_t I = (size_t)P.Id;
+			for (int K = 0; K < NT; K++)
+			{
+				OverMax += P.Things[K] > W.Things[(size_t)K].Max ? 1 : 0;
+				Stale += P.Things[K] && W.Things[(size_t)K].Keep > 0 && W.DayIndex() - P.ThingDay[K] >= W.Things[(size_t)K].Keep ? 1 : 0;
+			}
+			if (!P.bTown)
+			{
+				continue;
+			}
+			// on a want's errand, or at the want, while a date, a plan, the outing or the circle is on (and it is not that)
+			int Appt = -1;
+			if (ApptNear(P, 0.f, &Appt) && P.Activity >= 0 && P.Activity != Appt && P.State == EState::Doing)
+			{
+				ClashErrand += W.Activities[(size_t)P.Activity].bGet && ForWant(P) ? 1 : 0;
+				ClashWant += P.Activity == P.IntentAct && W.Time < P.IntentUntil ? 1 : 0;
+			}
+			// on the way for more than an hour and a half (not on a train)
+			if (P.State == EState::Going && !P.bTrain)
+			{
+				GoingSince[I] = GoingSince[I] < 0.0 ? T : GoingSince[I];
+				if (T - GoingSince[I] > 5400.0)
+				{
+					LongWays++;
+					if (T - GoingSince[I] > LongestWay)
+					{
+						LongestWay = T - GoingSince[I];
+						LongestWho = P.Key + " to " + (P.Activity >= 0 ? W.Activities[(size_t)P.Activity].Id : std::string("?"));
+					}
+					GoingSince[I] = T + 1e9;
+				}
+			}
+			else
+			{
+				GoingSince[I] = -1.0;
+			}
+			// a library book due: since when
+			if (Book >= 0 && P.Things[Book] && W.ThingDue(P, Book))
+			{
+				DueSince[I] = DueSince[I] < 0.0 ? T : DueSince[I];
+			}
+			else if (Book >= 0 && !P.Things[Book])
+			{
+				DueSince[I] = -1.0;
+			}
+			// a ritual that needs a thing (crumbs for the birds at nine): lacking it an hour and a half before, done at its hour?
+			if (P.RitualAct >= 0 && P.RitualHour >= 2.f && P.RitualHour <= 21.f && !bOff)
+			{
+				const int Need = W.Activities[(size_t)P.RitualAct].NeedsThing;
+				const float From = P.RitualHour - 1.5f, To = P.RitualHour + 0.75f;
+				if (Need >= 0 && Need < NT)
+				{
+					if (LastMinuteHour < From && W.Hour >= From)
+					{
+						RitualLack[I] = P.Things[Need] ? 1 : 2;
+						RitualDid[I] = 0;
+					}
+					RitualDid[I] |= P.Activity == P.RitualAct && P.State == EState::Doing && W.Hour > P.RitualHour - 0.75f ? 1 : 0;
+					if (RitualLack[I] && W.Hour >= To)
+					{
+						(RitualLack[I] == 2 ? RitualLacking : RitualHad)++;
+						(RitualLack[I] == 2 ? RitualKept : RitualHadKept) += RitualDid[I];
+						RitualLack[I] = 0;
+					}
+				}
+			}
+		}
+		LastMinuteHour = W.Hour;
+		// the gatherings' chats: who they gathered round, how many, since when
+		for (const FPerson& P : W.People)
+		{
+			const bool bRound = P.Huddle == P.Id;
+			double& Since = HuddleSince[(size_t)P.Id];
+			if (bRound && Since < 0.0)
+			{
+				Since = T;
+				HuddleWhere[P.Place >= 0 ? W.Places[(size_t)P.Place].Kind : std::string("?")]++;
+			}
+			else if (!bRound && Since >= 0.0)
+			{
+				HuddleLives.push_back((T - Since) / 60.0);
+				Since = -1.0;
+			}
+			if (bRound)
+			{
+				HuddleBiggest = std::max(HuddleBiggest, 1 + (int)P.HuddleN);
+				int Members = 1;
+				for (const FPerson& Q : W.People)
+				{
+					Members += Q.Huddle == P.Id && Q.Id != P.Id ? 1 : 0;
+				}
+				HuddleMembersMax = std::max(HuddleMembersMax, Members);
+			}
+		}
 		(void)Day;
 	}
 	for (const FPerson& P : W.People)
@@ -396,14 +635,65 @@ static int TownPursuits(int Argc, char** Argv)
 		}
 		CirclesAlive += bAlive ? 1 : 0;
 	}
+	double HuddleMean = 0.0, HuddleLongest = 0.0;
+	for (const double Life : HuddleLives)
+	{
+		HuddleMean += Life / std::max<size_t>(1, HuddleLives.size());
+		HuddleLongest = std::max(HuddleLongest, Life);
+	}
+	int HuddlesOn = 0;
+	for (const FPerson& P : W.People)
+	{
+		HuddlesOn += P.Huddle == P.Id ? 1 : 0;
+	}
+	std::printf("company: %d walks set out with theirs, %d fell in with a walker; %.0f person-minutes beside somebody; walking beside: of %ld steps %.1f%% within 2 m, %.2f%% over 5 m, %.1f m at most once level\n",
+		W.Companies, W.WalkJoins, CompanyMinutes, WalkSteps, 100.0 * WalkNear / std::max(1L, WalkSteps), 100.0 * WalkFar / std::max(1L, WalkSteps), WalkMaxApart);
+	std::printf("gatherings: %d chats, %d came up to one; %d over (%.1f minutes on average, %.0f the longest), %d on at the end; %d together at most\n",
+		W.Huddles, W.HuddleJoins, (int)HuddleLives.size(), HuddleMean, HuddleLongest, HuddlesOn, HuddleMembersMax);
+	std::printf("  walked together:");
+	for (const auto& It : CompanyWhat)
+	{
+		std::printf(" %s %d", It.first.c_str(), It.second);
+	}
+	std::printf("\n  the chats gathered at:");
+	for (const auto& It : HuddleWhere)
+	{
+		if (It.second >= 20)
+		{
+			std::printf(" %s %d", It.first.c_str(), It.second);
+		}
+	}
+	std::printf("\n");
+	std::printf("the birds' other feeders: seeds had %d times (%d errands for a want), used %d times; a child at the swans %d minutes, %d of them with a grown-up of theirs by\n",
+		Seeds >= 0 ? Got[(size_t)Seeds] : -1, SeedWants, Seeds >= 0 ? Used[(size_t)Seeds] : -1, SwanMinutes, SwanWithKin);
 	std::printf("\nminutes:");
 	for (const char* Id : { "feed_birds", "buy_bread", "library_borrow", "library_return", "buy_flowers", "treat_cats", "read_bench", "read_home", "fish_shore",
-		"circle_anglers", "circle_knit", "circle_paint", "circle_naturalists", "circle_guitar", "circle_choir", "wfair_sweet", "eat_sweet",
-		"wfair_family_day", "wfair_family_eve", "wfair_friends", "wfair_buy" })
+		"circle_anglers", "circle_knit", "circle_paint", "circle_naturalists", "circle_guitar", "circle_choir", "buy_seeds", "feed_pigeons", "seeds_bench",
+		"feed_swans", "toss_scraps", "huddle_chat", "huddle_sit", "stroll", "walk", "buy_lard", "hang_feeder",
+		"wfair_sweet", "eat_sweet", "wfair_family_day", "wfair_family_eve", "wfair_friends", "wfair_buy" })
 	{
 		std::printf(" %s %.0f", Id, Minutes[Id]);
 	}
 	std::printf("\n");
+	std::sort(ReturnLags.begin(), ReturnLags.end());
+	int OverdueAtEnd = 0;
+	for (const FPerson& P : W.People)
+	{
+		if (Book >= 0 && P.Things[Book] && DueSince[(size_t)P.Id] >= 0.0 && NumDays * 86400.0 - DueSince[(size_t)P.Id] > 7.0 * 86400.0)
+		{
+			if (++OverdueAtEnd <= 5)
+			{
+				std::printf("(a week past due: %s (%d, %s), %s)\n", P.Key.c_str(), P.Age, P.Occupation.c_str(), W.DescribeThings(P.Id).c_str());
+			}
+		}
+	}
+	std::printf("out of each other's way: %d over a thing's most, %d kept past its days; %d errands for a want begun near an appointment, %d person-minutes on "
+		"one and %d at the want while the appointment is on; %d onlookers not idle\n", OverMax, Stale, ErrandNearAppt, ClashErrand, ClashWant, WatchNotIdle);
+	std::printf("the feeding: %d stints, the bread used up in %d; rituals needing a thing: %d lacking it 1.5 h before, %d of them kept it (%d had it, %d kept)\n",
+		FeedStints, FeedStintsUsed, RitualLacking, RitualKept, RitualHad, RitualHadKept);
+	std::printf("books back: %d returned after being due, in %.1f days at the median, %.1f at most; %d held a week past due at the end\n", (int)ReturnLags.size(),
+		ReturnLags.empty() ? 0.0 : ReturnLags[ReturnLags.size() / 2], ReturnLags.empty() ? 0.0 : ReturnLags.back(), OverdueAtEnd);
+	std::printf("on the way over an hour and a half: %d (longest %.0f min: %s)\n", LongWays, LongestWay / 60.0, LongestWho.c_str());
 	if (!bOff)
 	{
 		CHECK(NT >= 4 && Bread >= 0 && Book >= 0 && Flowers >= 0 && Catch >= 0, "the things are known (%d)", NT);
@@ -434,6 +724,18 @@ static int TownPursuits(int Argc, char** Argv)
 		CHECK(NumDays < 6 || (Got[(size_t)Catch] > 0 && Used[(size_t)Catch] > 0), "the anglers catch something, and it is eaten or goes to the cats (%d, %d)", Got[(size_t)Catch], Used[(size_t)Catch]);
 		CHECK(NumDays < 7 || ((int)Meetings.size() >= 8 && MeetOk * 4 >= (int)Meetings.size() * 3 && CirclesAlive == (int)W.Circles.size()),
 			"the circles meet: at least half of the members at three meetings in four, every circle at one or more (%d of %d; %d of %d circles)", MeetOk, (int)Meetings.size(), CirclesAlive, (int)W.Circles.size());
+		CHECK(OverMax == 0 && Stale == 0, "nobody holds more of a thing than its most, nor keeps it past its days (%d, %d person-minutes)", OverMax, Stale);
+		CHECK(FeedStints > 20 && FeedStintsUsed == FeedStints, "every feeding of the birds uses the bread up (%d of %d)", FeedStintsUsed, FeedStints);
+		CHECK(ErrandNearAppt == 0 && ClashErrand == 0 && ClashWant <= 60,
+			"a want's errand is not begun within 1.5 h of a date, a plan, the outing or a circle, nor done (or the want) while one is on (%d; %d, %d person-minutes)",
+			ErrandNearAppt, ClashErrand, ClashWant);
+		CHECK(WatchNotIdle == 0, "only the idle stop to watch: out walking at something free, not bound for an errand or anything fixed (%d not)", WatchNotIdle);
+		CHECK(NumDays < 3 || (RitualLacking > 20 && RitualKept * 10 >= RitualLacking * 3 && RitualKept * RitualHad * 10 >= RitualHadKept * RitualLacking * 9),
+			"a ritual that needs a thing is kept without it in hand 1.5 h before about as often as with it (%d of %d; with it %d of %d)", RitualKept, RitualLacking,
+			RitualHadKept, RitualHad);
+		CHECK(OverdueAtEnd == 0 && (ReturnLags.empty() || ReturnLags.back() < 8.0), "a library book goes back within a week of being due (at most %.1f days; %d a week past due)",
+			ReturnLags.empty() ? 0.0 : ReturnLags.back(), OverdueAtEnd);
+		CHECK(LongWays == 0, "nobody is on the way for more than an hour and a half (%d; %s)", LongWays, LongestWho.c_str());
 		if (NumDays >= 7)
 		{
 			CHECK(Sweet >= 0 && WfSweet >= 0 && EatSweet >= 0 && FamDay >= 0 && FamEve >= 0 && FairFriends >= 0 && KeysOnFair == 6,
@@ -452,12 +754,75 @@ static int TownPursuits(int Argc, char** Argv)
 			CHECK(RideWatches > 0, "passers-by stop to watch the fair's rides and games (%d)", RideWatches);
 		}
 		CHECK(W.Watches > 30 && WatchCrowdMax <= 4 && WatchLong == 0, "passers-by stop to watch, a few at a time and not for long (%d stops, %d at most, %d over three minutes)", W.Watches, WatchCrowdMax, WatchLong);
+		// company: walks set out on together and joined on the way, and those beside somebody keep beside them
+		CHECK(W.Companies > 20 && W.WalkJoins > 5 && CompanyMinutes > 1000.0, "walks are walked in company (%d set out together, %d joined, %.0f person-minutes)", W.Companies, W.WalkJoins, CompanyMinutes);
+		CHECK(WalkSteps > 1000 && WalkNear >= WalkSteps * 9 / 10 && WalkFar * 100 <= WalkSteps && WalkMaxApart < 8.0,
+			"walking together they keep within a step or two (%.1f%% within 2 m, %.2f%% over 5 m, %.1f m at most once level)", 100.0 * WalkNear / std::max(1L, WalkSteps),
+			100.0 * WalkFar / std::max(1L, WalkSteps), WalkMaxApart);
+		// gatherings: chats form, a few at a time, and break up again
+		CHECK(W.Huddles > 30 && W.HuddleJoins > W.Huddles && HuddleMembersMax <= 4 && HuddleBiggest <= 4, "people who know each other stop together for a chat, four at most (%d chats, %d came up, %d at most)",
+			W.Huddles, W.HuddleJoins, HuddleMembersMax);
+		CHECK(HuddleLives.size() * 10 >= (size_t)W.Huddles * 9 && HuddleLongest < 60.0 && HuddleMean > 3.0 && HuddleMean < 25.0,
+			"and the chats break up again (%d of %d over, %.1f minutes on average, %.0f the longest)", (int)HuddleLives.size(), W.Huddles, HuddleMean, HuddleLongest);
+		// the birds' other feeders: each happens, and only with what it needs bought first
+		CHECK(Minutes["feed_pigeons"] > 60.0 && Minutes["seeds_bench"] > 60.0 && Minutes["feed_swans"] > 30.0 && Minutes["toss_scraps"] > 20.0,
+			"the pigeons on the square, the old ones' seeds on a bench, the children's swans, the anglers' gulls (%.0f, %.0f, %.0f, %.0f person-minutes)",
+			Minutes["feed_pigeons"], Minutes["seeds_bench"], Minutes["feed_swans"], Minutes["toss_scraps"]);
+		CHECK(FedNoSeeds == 0 && ScrapsNoCatch == 0 && Seeds >= 0 && Got[(size_t)Seeds] > 10 && SeedWants > 5, "seeds are bought before they are thrown, scraps only from a catch (%d, %d without; %d bought, %d for a want)",
+			FedNoSeeds, ScrapsNoCatch, Seeds >= 0 ? Got[(size_t)Seeds] : -1, SeedWants);
+		CHECK(SwanMinutes > 30 && SwanWithKin * 2 >= SwanMinutes, "a child feeds the swans with a grown-up of theirs by (%d of %d minutes)", SwanWithKin, SwanMinutes);
 	}
 	else
 	{
 		CHECK(W.Gots == 0 && W.Watches == 0 && W.Wants == 0 && MeetOk == 0, "off: no things, no errands for a want, no onlookers, no circle gathers (%d, %d, %d, %d)", W.Gots, W.Wants, W.Watches, MeetOk);
 	}
 	std::printf("  a step of %.0f s costs %.3f ms (%ld steps, %d people)\n", Dt, Ms / std::max(1L, Steps), Steps, N);
-	std::printf(Failures ? "%d FAILED\n" : "ok\n", Failures);
+	if (!bOff && NumDays >= 7)
+	{
+		// a frost (two days from a Monday at -5 C): the yards' feeders hung with lard, bought first
+		FWorld Cold;
+		Cold.Load(DataDir, AnimalsDir);
+		Cold.AssignHomes();
+		AttachRail(Cold);
+		if (Manners.Load(ReadFile(std::string(DataDir) + "/manners.json")))
+		{
+			Manners.Bind(Cold);
+			Manners.ApplyLikes(Cold);
+		}
+		FClock CC = FClock::At(0, 4.f);
+		CC.Set(Cold);
+		Cold.TempC = -5.f;
+		Cold.Resettle();
+		const int Hang = Cold.FindActivity("hang_feeder"), LardT = Cold.ThingId("lard");
+		int Hung = 0, HungNoLard = 0, LardBought = 0;
+		std::vector<int> Was(Cold.People.size(), -1);
+		for (double T = 0.0; T < 2 * 86400.0; T += Dt)
+		{
+			CC.Seconds += Dt;
+			CC.Set(Cold);
+			Cold.TempC = -5.f;
+			Cold.Step(Dt);
+			for (const LyudPeople::FEvent& E : Cold.Events)
+			{
+				LardBought += E.Kind == LyudPeople::EEvent::Got && E.Other == LardT ? 1 : 0;
+			}
+			Cold.Events.clear();
+			for (const FPerson& P : Cold.People)
+			{
+				if (P.Activity != Was[(size_t)P.Id])
+				{
+					Was[(size_t)P.Id] = P.Activity;
+					if (P.Activity == Hang)
+					{
+						Hung++;
+						HungNoLard += LardT >= 0 && !P.Things[LardT] ? 1 : 0;
+					}
+				}
+			}
+		}
+		std::printf("a frost: lard bought %d times, the yards' feeders hung %d times (%d without lard)\n", LardBought, Hung, HungNoLard);
+		CHECK(Lard >= 0 && LardBought > 0 && Hung > 0 && HungNoLard == 0, "in a frost lard is bought and hung on the yards' feeders, never without (%d, %d, %d)", LardBought, Hung, HungNoLard);
+	}
+	std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 	return Failures ? 1 : 0;
 }

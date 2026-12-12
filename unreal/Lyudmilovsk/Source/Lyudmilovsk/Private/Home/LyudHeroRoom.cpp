@@ -4,6 +4,7 @@
 #include "Home/HomeModel.h"
 #include "../World/LyudDrawDistance.h"
 #include "Audio/LyudSoundscape.h"
+#include "Books/LyudBooks.h"
 #include "City/CityKit.h"
 #include "City/LyudCityThings.h"
 #include "Components/PointLightComponent.h"
@@ -122,6 +123,7 @@ void ULyudHeroRoom::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		Saves->RegisterSaveObject(TEXT("HeroRoom"), this);
 		Saves->OnNewGame.AddUObject(this, &ULyudHeroRoom::StartOver);
+		Saves->OnAfterLoad.AddUObject(this, &ULyudHeroRoom::OnSaveRestored);
 	}
 	BindCity();
 }
@@ -141,6 +143,7 @@ void ULyudHeroRoom::Deinitialize()
 	{
 		Saves->UnregisterSaveObject(TEXT("HeroRoom"));
 		Saves->OnNewGame.RemoveAll(this);
+		Saves->OnAfterLoad.RemoveAll(this);
 	}
 	Super::Deinitialize();
 }
@@ -431,6 +434,16 @@ void ULyudHeroRoom::OnGameLoaded_Implementation()
 	PrintTextures.Reset();
 	bMindNote = false;
 	MindDay = -1;
+	RefreshAll();
+}
+
+void ULyudHeroRoom::OnSaveRestored(ULyudSaveGame* /*Save*/)
+{
+	if (!Model || !bLoaded)
+	{
+		return;
+	}
+	PrintTextures.Reset();
 	RefreshAll();
 }
 
@@ -866,6 +879,12 @@ void ULyudHeroRoom::BeginChoice(int32 Slot)
 			for (const TPair<FName, int32>& Held : Inv->Held())
 			{
 				const FLyudItemDef* Def = Held.Value > 0 ? ULyudInventory::FindDef(Held.Key) : nullptr;
+				// (not a library book on loan: the library counts its books in the pocket and put one back there at the
+				// next loan, return or load, with the shelf's copy staying for good)
+				if (Held.Key == ULyudBooks::ItemId)
+				{
+					continue;
+				}
 				if (Def && LyudHome::FModel::Fits(S.Type, LyudHomeImpl::LookOf(*Def)))
 				{
 					Offer(TEXT("item:") + Held.Key.ToString());

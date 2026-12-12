@@ -114,6 +114,7 @@ private:
 	void Arrive();
 
 	const TCHAR* Prompted = nullptr;
+	FString PromptedLanguage;
 	TWeakObjectPtr<AHeroCharacter> Climber;
 	double ArriveAt = 0.0;
 };
@@ -153,6 +154,7 @@ private:
 	TSharedPtr<SLyudCityPage> Page;
 	int32 PageIndex = -1;
 	const TCHAR* Prompted = nullptr;
+	FString PromptedLanguage;
 };
 
 /**
