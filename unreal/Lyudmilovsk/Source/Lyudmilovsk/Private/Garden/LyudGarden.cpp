@@ -1431,7 +1431,6 @@ void ULyudGarden::TickSow(APlayerController* PC)
 		return;
 	}
 	// a language switched in the menu redraws the open page (the notice or the seeds) in the new one
-	static FString SowPageLang;
 	if (SowPageLang != LyudText::Language())
 	{
 		const bool bFirst = SowPageLang.IsEmpty();

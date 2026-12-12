@@ -205,6 +205,8 @@ private:
 	int32 SowCell = -1;
 	TArray<FName> SowItems;
 	uint64 PageFrame = 0;
+	/** The language the sowing page was last drawn in (empty: not yet, in this world). */
+	FString SowPageLang;
 	TWeakObjectPtr<APlayerController> MoveBlockedBy;
 	FString LastAdvice;
 };
