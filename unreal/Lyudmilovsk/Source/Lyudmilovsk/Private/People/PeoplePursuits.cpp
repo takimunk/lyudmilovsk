@@ -399,6 +399,21 @@ namespace LyudPeople
 				Circles.push_back(C);
 			}
 		}
+		// what the things are: {"book": {"key": "book.title.", "ids": [...]}}
+		for (FThing& Th : Things)
+		{
+			Th.TitleKey.clear();
+			Th.Titles.clear();
+			const LyudJson::FValue* T = J["titles"].Find(Th.Id);
+			if (T)
+			{
+				Th.TitleKey = (*T)["key"].S();
+				for (const LyudJson::FValue& Id : (*T)["ids"].Items)
+				{
+					Th.Titles.push_back(Id.S());
+				}
+			}
+		}
 		if (!bLoading)
 		{
 			IndexPursuits();
@@ -459,6 +474,21 @@ namespace LyudPeople
 		}
 	}
 
+	std::string FWorld::ThingTitle(int Person, const std::string& Thing) const
+	{
+		int T = -1;
+		for (int I = 0; I < (int)Things.size(); I++)
+		{
+			T = Things[(size_t)I].Id == Thing ? I : T;
+		}
+		if (Person < 0 || Person >= (int)People.size() || T < 0 || T >= (int)Things.size() || !People[(size_t)Person].Things[T] || Things[(size_t)T].Titles.empty())
+		{
+			return std::string();
+		}
+		const FThing& Th = Things[(size_t)T];
+		return Th.TitleKey + Th.Titles[(size_t)People[(size_t)Person].ThingTag[T] % Th.Titles.size()];
+	}
+
 	std::string FWorld::DescribeThings(int Person) const
 	{
 		if (Person < 0 || Person >= (int)People.size())
@@ -475,6 +505,10 @@ namespace LyudPeople
 				std::snprintf(Buf, sizeof Buf, "%s%s x%d (day %d, #%u, %u min%s)", Out.empty() ? "has " : ", ", Things[(size_t)T].Id.c_str(), (int)P.Things[T],
 					DayIndex() - P.ThingDay[T], (unsigned)P.ThingTag[T], (unsigned)P.ThingUse[T], ThingDue(P, T) ? ", due" : "");
 				Out += Buf;
+				if (!Things[(size_t)T].Titles.empty())
+				{
+					Out += " " + ThingTitle(Person, Things[(size_t)T].Id);
+				}
 			}
 		}
 		if (P.IntentAct >= 0 && P.IntentAct < (int)Activities.size() && Time < P.IntentUntil)

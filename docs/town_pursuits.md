@@ -113,9 +113,17 @@ A week of the same town and seed (cloud Linux, 984 people):
 | circle meetings with half or more of the members there | 8 of 8, all 6 circles |
 | a step of 2 s: with the pursuits, without | 0.637 ms, 0.635 ms |
 
+## The book's title
+
+Every library book a resident holds is one of the library's own classics (`"titles"` in circles.json: 342 works of
+tools/books/catalog.json whose title is short in all three languages; `FWorld::ThingTitle` picks by the book's tag, so the
+same person holds the same book until it goes back). A bark set may ask `has = book` (any thing: `has = bread`) and its
+lines may hold `{8}`, the title in the player's language (`book.title.<work>`): "Читаю «Грозовой перевал». Не спрашивай,
+чем кончится." Sets `pursuit_read_title`, `pursuit_return_title`, `pursuit_carry_title` in 21_pursuits.txt.
+`lyud.People.Things <key>` prints the title's key.
+
 ## Not done
 
-- A library book has a number, not yet a title shown to the player (the catalogue of docs/books.md could name it).
 - The choir is silent (it sits on the stage's chairs now, docs/circles.md); the guitar at the bonfire has no guitar in anybody's hands.
 - The hero's side of the circles (the invitation, the meeting's rounds, the stamps) is docs/circles.md.
 - `sweet` waits for the weekend fair's stalls.
@@ -139,3 +147,6 @@ Found by the older suites once the pursuits were on (2026-12-11), and now rules 
   evening's yard life (dominoes) thinned out.
 - `tools/barksim` does not count the pursuits' sets nobody fits on its one Wednesday (the circles' weekdays; no likes there),
   but checks that what they are said at exists.
+- **A resident's crumbs tame nobody for the player.** The pile is thrown as somebody else's (`AddFeedPile(..., bSomebodyElses)`,
+  `FPile::bOther`): the birds come down to it, but pecking it adds nothing to their trust in the player (the bird feed
+  balance; tools/birdsim "somebody else's crumbs").
