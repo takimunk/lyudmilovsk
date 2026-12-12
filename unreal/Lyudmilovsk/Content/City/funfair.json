@@ -1,5 +1,5 @@
 {
- "_doc": "Written by tools/town/weekend_fair.py (docs/weekend_fair.md): do not edit by hand. The weekend fair on the promenade: props (CityKitFair meshes; shown while wfair_out), rides (ALyudFunfairRides and the old fair's ALyudFairRides: cycle = [run, stand, offset] game seconds, the seats' geometry in metres; the town's seats in PeopleData/town_places.json are made from the same numbers), garlands (catenaries of bulbs: from, to, sag m, a bulb every step m), lights (pooled warm lights at dusk), music. Unreal metres, yaw Unreal degrees.",
+ "_doc": "Written by tools/town/weekend_fair.py (docs/weekend_fair.md): do not edit by hand. The weekend fair on the promenade: props (CityKitFair meshes; shown while wfair_out), rides (ALyudFunfairRides and the old fair's ALyudFairRides: cycle = [run, stand, offset] game seconds, the seats' geometry in metres; the town's seats in PeopleData/town_places.json are made from the same numbers), garlands (catenaries of bulbs: from, to, sag m, a bulb every step m), lights (warm lights at dusk), music (the organ's loop, its evening tune loop_eve). Unreal metres, yaw Unreal degrees.",
  "version": 1,
  "when": "wfair_out",
  "open": "wfair_open",
@@ -113,6 +113,24 @@
     -39.5
    ],
    "yaw": 353.9
+  },
+  {
+   "kind": "rings_booth",
+   "at": [
+    154.86,
+    1162.24,
+    -39.5
+   ],
+   "yaw": 173.9
+  },
+  {
+   "kind": "bench_table",
+   "at": [
+    161.84,
+    1223.85,
+    -39.5
+   ],
+   "yaw": 173.9
   },
   {
    "kind": "ride_hut",
@@ -813,51 +831,51 @@
  "lights": [
   {
    "at": [
-    150.63,
-    1169.73,
-    -36.1
+    153.68,
+    1179.47,
+    -36.2
    ],
-   "radius": 14.0
+   "radius": 12.0
   },
   {
    "at": [
-    152.75,
-    1189.62,
-    -36.1
+    155.81,
+    1199.35,
+    -36.2
    ],
-   "radius": 14.0
+   "radius": 12.0
   },
   {
    "at": [
-    154.88,
-    1209.51,
-    -36.1
+    157.93,
+    1219.24,
+    -36.2
    ],
-   "radius": 14.0
+   "radius": 12.0
   },
   {
    "at": [
-    157.01,
-    1229.39,
-    -36.1
+    160.06,
+    1239.13,
+    -36.2
    ],
-   "radius": 14.0
+   "radius": 12.0
   },
   {
    "at": [
-    159.13,
-    1249.28,
-    -36.1
+    162.18,
+    1259.01,
+    -36.2
    ],
-   "radius": 14.0
+   "radius": 12.0
   },
   {
    "at": [
-    161.26,
-    1269.17,
-    -36.1
+    148.33,
+    1167.97,
+    -36.2
    ],
-   "radius": 14.0
+   "radius": 12.0
   }
  ],
  "music": {
@@ -867,6 +885,7 @@
    -38.3
   ],
   "loop": "wfair_organ",
+  "loop_eve": "wfair_organ_eve",
   "radius": 55.0
  }
 }

@@ -85,14 +85,13 @@ void ULyudBooks::Initialize(FSubsystemCollectionBase& Collection)
 	if (ULyudSaveSubsystem* Saves = Collection.InitializeDependency<ULyudSaveSubsystem>())
 	{
 		Saves->RegisterSaveObject(TEXT("Books"), this);
+		// this subsystem lives through a load: it starts from nothing before the save is read in, and the save's record fills
+		// only the fields it has (a save from before the library lent books has none, an older one lacks the quotes, pages
+		// read, club months or advice: those of the game played before this load must not stay). The pocket is set right
+		// after the load (SyncPocket below), when the inventory has been read in too.
+		BeforeLoadHandle = Saves->OnBeforeLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { ResetAll(); });
 		LoadHandle = Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
 		{
-			if (Save && !Save->Records.Contains(TEXT("Books")))
-			{
-				// a save from before the library lent books: nothing on loan, and nothing of the game played before this
-				// load either (this subsystem lives through it: its quotes, pages read, club months and advice would stay)
-				ResetAll();
-			}
 			if (Save && Save->Records.Contains(TEXT("Books")))
 			{
 				// a save from before reading anywhere: its loans count from today
@@ -122,6 +121,7 @@ void ULyudBooks::Deinitialize()
 	{
 		if (ULyudSaveSubsystem* Saves = GI->GetSubsystem<ULyudSaveSubsystem>())
 		{
+			Saves->OnBeforeLoad.Remove(BeforeLoadHandle);
 			Saves->OnAfterLoad.Remove(LoadHandle);
 			Saves->OnNewGame.Remove(NewGameHandle);
 			Saves->UnregisterSaveObject(TEXT("Books"));

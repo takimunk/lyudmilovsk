@@ -262,6 +262,20 @@ void ULyudSwimComponent::BeginPlay()
 			// a fall before the load is not a plunge into the water the save put him in (he went under with a dive)
 			bWasFalling = false;
 			FallSpeed = 0.f;
+			// saved while diving: the load stands him back down there, and the sea (not told he dives) would float his head
+			// out at once. Eyes well under the water where it is the sea's: he is diving again.
+			const AHeroCharacter* Hero = Cast<AHeroCharacter>(GetOwner());
+			const ALyudSea* Sea = ALyudSea::Get(this);
+			if (Hero && Sea && !Hero->IsHidden() && CVarSwim.GetValueOnGameThread() != 0
+				&& !Sea->IsInDryZone(Hero->GetActorLocation()))
+			{
+				const FVector LoadedEye = Hero->EyeLocation();
+				const FLyudSeaSample S = Sea->SampleSurface(LoadedEye);
+				if (S.bIsSea && LoadedEye.Z < FMath::Min(S.SurfaceZ, IceUndersideZ(LoadedEye)) - 2.f * SurfaceWithinCm)
+				{
+					EnterUnder();
+				}
+			}
 		});
 	}
 }
@@ -592,6 +606,7 @@ void ULyudSwimComponent::UpdateAir(ACharacter& C, float DeltaTime)
 	{
 		Air = 1.f;
 		bChoking = false;
+		DiplomaLookIn = 0.f;     // (the next dive looks again at once)
 		MeterAlpha = FMath::FInterpConstantTo(MeterAlpha, 0.f, DeltaTime, 1.f);
 		return;
 	}
@@ -604,10 +619,17 @@ void ULyudSwimComponent::UpdateAir(ACharacter& C, float DeltaTime)
 		float Seconds = CVarSwimBreath.GetValueOnGameThread() > 0.f ? CVarSwimBreath.GetValueOnGameThread() : BreathSeconds;
 		// the sanatorium's diploma for a full course of cure (docs/city_interiors.md "Stays"): a quarter more air while carried
 		static const FName DiplomaId(TEXT("san_diploma"));
-		const ULyudInventory* Pocket = ULyudInventory::Get(this);
-		// (or hung on a nail of his room, where docs/hero_room.md sends it: the pocket alone was asked, the bonus went)
-		const ULyudHeroRoom* DiplomaRoom = ULyudHeroRoom::Get(this);
-		if ((Pocket && Pocket->Count(DiplomaId) > 0) || (DiplomaRoom && DiplomaRoom->Holds(DiplomaId)))
+		DiplomaLookIn -= DeltaTime;
+		if (DiplomaLookIn <= 0.f)
+		{
+			// (the room's ask builds strings: once a second, not on every frame he is under)
+			DiplomaLookIn = 1.f;
+			const ULyudInventory* Pocket = ULyudInventory::Get(this);
+			// (or hung on a nail of his room, where docs/hero_room.md sends it: the pocket alone was asked, the bonus went)
+			const ULyudHeroRoom* DiplomaRoom = ULyudHeroRoom::Get(this);
+			bDiplomaAir = (Pocket && Pocket->Count(DiplomaId) > 0) || (DiplomaRoom && DiplomaRoom->Holds(DiplomaId));
+		}
+		if (bDiplomaAir)
 		{
 			Seconds *= 1.25f;
 		}

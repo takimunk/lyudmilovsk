@@ -147,6 +147,8 @@ private:
 	TPimplPtr<LyudFest::FCalendar> Calendar;
 	bool bRunning = false;
 	float Timer = 0.f;
+	/** The calendar's seconds at the last tick (0 before the first): a jump of the clock between two frames updates at once. */
+	double TickCal = 0.0;
 	bool bDayOff = false;
 	bool bDayOffSent = false;
 	int32 LastDay = -1;
@@ -232,6 +234,9 @@ private:
 	FVector SeaDirAt(const FVector& At) const;
 	/** 0 by day .. 1 at night (for the lights). */
 	float Night() const;
+	/** The world's sky, found once (TickHero asks every frame while a lantern prompt can show). */
+	class ALyudSky* FindSky() const;
+	mutable TWeakObjectPtr<class ALyudSky> SkyCache;
 };
 
 /** One venue's decorations for a festival: built once in code (FLyudMeshKit) from the decor kinds, lit at night. */

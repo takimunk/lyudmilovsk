@@ -174,10 +174,12 @@ void UCorvidLifeSubsystem::SyncFeelings(bool bToSave)
 	{
 		return;
 	}
+	const LyudBirds::FWorld* W = Sim();
 	if (bToSave)
 	{
 		SavedBond.Reset();
 		SavedGrudge.Reset();
+		SavedFeelingSpecies.Reset();
 		for (int32 Id = 0; Id < (int32)C->Minds.size(); Id++)
 		{
 			const FCorvid& M = C->Minds[Id];
@@ -189,19 +191,29 @@ void UCorvidLifeSubsystem::SyncFeelings(bool bToSave)
 			{
 				SavedGrudge.Add(Id, M.Grudge);
 			}
+			if (M.Kind >= 0 && (M.Bond > 0.01f || M.Grudge > 0.01f) && W && Id < (int32)W->Birds.size())
+			{
+				SavedFeelingSpecies.Add(Id, W->Birds[Id].Species);
+			}
 		}
 		return;
 	}
+	// loaded in another season the same id may be another bird: a jay's bond never goes onto a crow (as with the trust)
+	auto SameBird = [this, W](int32 Id)
+	{
+		const int32* WasSpecies = SavedFeelingSpecies.Find(Id);
+		return !WasSpecies || !W || Id < 0 || Id >= (int32)W->Birds.size() || *WasSpecies == W->Birds[Id].Species;
+	};
 	for (const TPair<int32, float>& It : SavedBond)
 	{
-		if (FCorvid* M = C->Mind(It.Key); M && FMath::IsFinite(It.Value))
+		if (FCorvid* M = C->Mind(It.Key); M && FMath::IsFinite(It.Value) && SameBird(It.Key))
 		{
 			M->Bond = FMath::Clamp(It.Value, 0.f, 1.f);     // a hand-edited slot stays in range
 		}
 	}
 	for (const TPair<int32, float>& It : SavedGrudge)
 	{
-		if (FCorvid* M = C->Mind(It.Key); M && FMath::IsFinite(It.Value))
+		if (FCorvid* M = C->Mind(It.Key); M && FMath::IsFinite(It.Value) && SameBird(It.Key))
 		{
 			M->Grudge = FMath::Clamp(It.Value, 0.f, 1.f);     // a hand-edited slot stays in range
 		}
@@ -288,7 +300,10 @@ void UCorvidLifeSubsystem::UpdatePlayer()
 	{
 		// a door in view takes E: the find beside it is not offered (one press opened the door and took the find)
 		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(GetWorld());
-		Best = Doors && Doors->DoorInView() ? -1 : Pickable();
+		// nor from the saddle or with a bicycle led by hand, a ladder's rungs or in the water: E there is the bike's (one press
+		// got him off and took the find too)
+		const AHeroCharacter* Picker = Cast<AHeroCharacter>(Hero);
+		Best = (Doors && Doors->DoorInView()) || (Picker && Picker->IsHandTaken()) ? -1 : Pickable();
 		if (Best >= 0 && ANpcTalkDirector::UsePressed(PC))
 		{
 			Take(Best);
@@ -308,7 +323,11 @@ void UCorvidLifeSubsystem::UpdatePlayer()
 		}
 	}
 	// (and again in the new language when the settings change it while the same find is in front of him)
-	if (UI && (Best != Prompted || (Best >= 0 && PromptedLanguage != LyudText::Language())))
+	// (and once the one slot came free after a door or another prompt took it: the line was gone for good while E still
+	// worked; not taken back while the other line is up, or the two would trade the slot every frame. A language switch
+	// rewrites it only while it is still ours)
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (UI && (Best != Prompted || (Best >= 0 && (!LineOwner || (LineOwner == this && PromptedLanguage != LyudText::Language())))))
 	{
 		Prompted = Best;
 		PromptedLanguage = LyudText::Language();
@@ -684,6 +703,7 @@ void ACorvidItemsRenderer::Setup()
 		// small, and some move every frame (in a bill, falling): out of Lumen (docs/benchmark.md)
 		ISM->bAffectDynamicIndirectLighting = false;
 		ISM->bAffectDistanceFieldLighting = false;
+		ISM->bVisibleInRayTracing = false;
 		ISM->SetStaticMesh(Mesh ? Mesh : Sphere);
 		ISM->RegisterComponent();
 		Kinds[K] = ISM;
@@ -825,7 +845,6 @@ void ACorvidItemsRenderer::Draw(const LyudBirds::FWorld& World, const FVector& C
 			}
 		}
 	}
-	static const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 	int32 Drawn = 0;
 	for (int32 K = 0; K < NumItems; K++)
 	{
@@ -845,6 +864,10 @@ void ACorvidItemsRenderer::Draw(const LyudBirds::FWorld& World, const FVector& C
 		Had = Want;
 		UInstancedStaticMeshComponent* ISM = Kinds[K];
 		const int32 Have = ISM->GetInstanceCount();
+		// spares are parked at zero scale where an item of the kind is (none: by the camera), not at the world origin: a
+		// zero-scale instance still counts in the component's bounds, and parking them at the origin stretched the bounds
+		// of every kind from the origin to its items (as ABirdLifeRenderer::Sync parks its spares)
+		const FTransform Hidden(FQuat::Identity, Want.Num() > 0 ? Want[0].GetTranslation() : Camera, FVector::ZeroVector);
 		if (Want.Num() > Have)
 		{
 			TArray<FTransform> Extra;

@@ -91,8 +91,9 @@ this is the order.
    seat positions, the hero's seat lag, the cadet's board swing, key clashes at the helm (E/Q lean, Z/X board, Left Alt bail).
 8. Bench against main with the fleet afloat (`lyud.Sail.Fleet 22`) and with `lyud.Sail 0`, alone, per docs/benchmark.md.
 
-Known and left: `SailModel.cpp` `Heading()` mode 1 `Side = -Rel * H.Tack` may be sign-inverted (the fleet brain works round it;
-all suites pass); NPCs run dead downwind (no gybing angles); the people's walk grid does not know the boathouse;
+Known and left: NPCs run dead downwind: the polars put a dead run within 3 % of the best downwind VMG for all three classes
+in every wind, so `RunAngle` is 180 and `Heading()` mode 2 (gybing down the angles, its side sign checked) never starts; the
+people's walk grid does not know the boathouse;
 the fleet still samples `GetWindAt` per boat (main now has batched `GetWindsAt`); 133 spoken lines are unvoiced; the wind thread's new calls (shifts, gust fronts, batched queries) are not used yet.
 
 ## First run in the engine (2026-12-11)
@@ -1832,3 +1833,8 @@ command of the engine):
 | `easy` | `lyud.Sail.Easy 1` |
 | `night` | `lyud.Sail.Night 1` (the head coach's leave for a night sail; quest event `sail night`) |
 | `off` | `lyud.Sail.Off` |
+
+Fixed 2026-12-12: `Heading()` mode 1 read the tack's side the wrong way round (`Side = -Rel * Tack`; this tack points at
+`From - Tack * Up`, so the mark is laid at `Rel * Tack > UpCog`): nobody ever tacked on a layline; boats sailed past it until
+the mark lay 7 degrees free and reached in. `tools/sailsim` "the beat" checks it (24 beats: all tack, at most 0.62 of the room
+to the layline out, was 0.88 and no tacks).

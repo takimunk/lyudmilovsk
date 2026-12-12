@@ -18,6 +18,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "HeroCharacter.h"
 #include "HeroSeat.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
@@ -171,6 +172,11 @@ bool AAnimalNameTags::PlayerBusy() const
 	{
 		return true;
 	}
+	// from the saddle or with a bicycle led by hand E is the bike's (one press got him off or on and called her too)
+	if (const AHeroCharacter* Rider = Cast<AHeroCharacter>(Pawn); Rider && (Rider->IsOnBike() || Rider->IsLeadingBike()))
+	{
+		return true;
+	}
 	if (const UAnimalFriendSubsystem* Friends = UAnimalFriendSubsystem::Get(this))
 	{
 		if (Friends->TakesE())      // E there is the hand held out, a stroke, "come along"
@@ -226,6 +232,12 @@ void AAnimalNameTags::Tick(float DeltaSeconds)
 		// not drawn: too far (asked first, without strings: GetAnimal builds her name, breed and text every call)
 		AAnimalActor* Body = Life->BodyOf(A.Id);
 		if (!Body)
+		{
+			continue;
+		}
+		// far past the label's range by her root (the body, at her feet; the head is within a couple of metres of it):
+		// skipped before the head bone's transform is worked out (every named animal in town, every frame)
+		if (FVector::DistSquared(Body->GetActorLocation(), Cam) > FMath::Square(LabelRange + 500.f))
 		{
 			continue;
 		}

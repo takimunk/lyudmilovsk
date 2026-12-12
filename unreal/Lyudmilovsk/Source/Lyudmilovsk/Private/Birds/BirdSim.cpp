@@ -921,7 +921,11 @@ namespace LyudBirds
 					B.Id = (int)Birds.size();
 					B.Species = Sp;
 					B.Group = (int)Groups.size();
-					B.Rng = (R ^ (uint32_t)(B.Id * 0x9E3779B9u)) | 1u;
+					// its own dice from the seed and its id alone, not from R: R has rolled for every group before it, and
+					// their number changes with the season (winter flocks, the stragglers' own groups), so the same id came
+					// out with another sex and boldness a month on (a hen jay in the bird book called in as a cock)
+					B.Rng = ((Opt.Seed * 0x85EBCA6Bu + 0x6A09E667u) ^ (uint32_t)(B.Id * 0x9E3779B9u)) | 1u;
+					Rand(B.Rng);
 					Rand(B.Rng);
 					B.Boldness = 0.6f + 0.8f * Rand(B.Rng);
 					B.bFemale = Rand(B.Rng) < 0.5f;
@@ -1706,11 +1710,11 @@ namespace LyudBirds
 			SetAct(B, EAct::Preen, 6.f + Rand(B.Rng) * 10.f);     // the bath at the water's edge, then a long preen
 			return;
 		}
-		if (Site.Kind == EHabitat::Sea)
+		if (Site.Kind == EHabitat::Sea && !(G.Plan == 1 && IsAerial(S)))
 		{
 			SetAct(B, EAct::Swim, 3.f + Rand(B.Rng) * 8.f);
 		}
-		else if (G.Plan == 1 && IsAerial(S))
+		else if (G.Plan == 1 && IsAerial(S))      // (over the sea too: swallows and martins feeding there never sit on the water)
 		{
 			SetAct(B, EAct::Hawk, 2.f + Rand(B.Rng) * 3.f);
 			B.Spot = B.Pos + V3(0.f, 0.f, 3.f);
@@ -2065,7 +2069,8 @@ namespace LyudBirds
 		const bool bCanWatch = !IsAirborne(B.Act) && B.Act != EAct::Sleep && B.Act != EAct::Eat;
 		// curious: food held out near it is worth a long look (and a call) even when it is not afraid
 		const bool bCurious = B.bNoticed && Player.bOffer && PalmDist < 16.f && B.Seen > 1.f && Rand(B.Rng) < Dt * (0.3f + S.Curiosity);
-		if (bCanWatch && !B.bWatching && (B.Alert > 0.35f || bCurious))
+		const bool bOutOfTheWay = B.Act == EAct::Forage && Time < B.OutOfTheWayUntil;   // (else it stopped to watch on the next frame and never moved)
+		if (bCanWatch && !B.bWatching && !bOutOfTheWay && (B.Alert > 0.35f || bCurious))
 		{
 			B.bWatching = true;
 			SetAct(B, EAct::Watch, 1.f + Rand(B.Rng) * 2.f);
@@ -2086,8 +2091,9 @@ namespace LyudBirds
 			Settle(B);
 		}
 		// almost too close: a nervous step away first (the player can still stop)
-		if (B.Act == EAct::Watch && B.Alert > 0.75f && B.Alert < 1.f && B.ActTime > 0.6f && B.Site >= 0 && IsGroundHabitat(Sites[B.Site].Kind)
-			&& Sites[B.Site].Kind != EHabitat::Sea)
+		// one step at a time: then it stands its ground and watches, and if the player keeps coming it flies
+		if (B.Act == EAct::Watch && B.Alert > 0.75f && B.Alert < 1.f && B.ActTime > 0.6f && Time - B.NervousStepAt > 12.0 && B.Site >= 0
+			&& IsGroundHabitat(Sites[B.Site].Kind) && Sites[B.Site].Kind != EHabitat::Sea)
 		{
 			const V3 Away = (B.Pos - Body).Flat().Norm();
 			B.Spot = B.Pos + Away * (0.6f + Rand(B.Rng) * 0.8f);
@@ -2101,6 +2107,8 @@ namespace LyudBirds
 			}
 			SetAct(B, EAct::Forage, 0.f);
 			B.bWatching = false;
+			B.NervousStepAt = Time;
+			B.OutOfTheWayUntil = Time + 2.0;   // (else it stopped to watch again on the next frame and never stepped)
 		}
 		// town birds (pigeons, sparrows) walk out of the way of someone strolling past rather than fly
 		// passing by = their straight line misses the bird by a metre or more
@@ -2124,6 +2132,7 @@ namespace LyudBirds
 			}
 			SetAct(B, EAct::Forage, 0.f);
 			B.bWatching = false;
+			B.OutOfTheWayUntil = Time + 3.0;
 			B.Alert = 0.85f;
 		}
 		else if (B.Alert >= 1.f && !bOnFoot && B.Delay <= 0.f && B.Act != EAct::Flee)
@@ -2336,6 +2345,7 @@ namespace LyudBirds
 		B.Vel = To * 2.f + V3(0.f, 0.f, 2.f);
 		SetAct(B, EAct::Approach, 0.f);
 		B.bAte = false;
+		B.bWatching = false;     // (left set, it never stopped to watch anyone again once back with its flock)
 	}
 
 	// --- food the player brings: feed in the hand, thrown handfuls -------------------------------------
@@ -2518,6 +2528,7 @@ namespace LyudBirds
 			return;
 		}
 		B.LureTime = 0.f;
+		B.bWatching = false;     // it stops watching the person and goes for the food
 		Groups[B.Group].Lured++;
 		if (Best == -1)
 		{

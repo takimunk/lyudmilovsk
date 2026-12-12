@@ -537,8 +537,11 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 	const ULyudGameMenuSubsystem* Menu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
 	// a door in view takes E: the feeder beside it steps aside (else one press opened the door and filled or took the feeder)
 	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(GetWorld());
+	// nor from the saddle or with a bicycle led by hand: E there is the bike's (one press got him off or on and filled or
+	// emptied the feeder too)
+	const AHeroCharacter* Filler = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
 	const int32 At = PC && UI && Inv && !UI->IsOpen() && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored()
-		&& !(Doors && Doors->DoorInView()) ? FeederInReach() : -1;
+		&& !(Doors && Doors->DoorInView()) && !(Filler && (Filler->IsOnBike() || Filler->IsLeadingBike())) ? FeederInReach() : -1;
 	if (At < 0)
 	{
 		if (bPrompt && UI)
@@ -558,7 +561,9 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 	const int32 Handfuls = FMath::CeilToInt(S.Handfuls);
 	const int32 Case = (bFeed ? 1 : 0) | (bHas ? 2 : 0) | (bFull ? 4 : 0);
 	// formatted only when what it says changes (standing at a feeder it was every frame)
-	if (Held != PromptHeld || S.Feed != PromptFeed || Handfuls != PromptLeft || Case != PromptCase || LyudText::Language() != PromptLanguage)
+	const bool bChanged = Held != PromptHeld || S.Feed != PromptFeed || Handfuls != PromptLeft || Case != PromptCase;
+	const bool bRelang = LyudText::Language() != PromptLanguage;
+	if (bChanged || bRelang)
 	{
 		PromptHeld = Held;
 		PromptFeed = S.Feed;
@@ -578,10 +583,17 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 			PromptText = bHas ? LyudText::Get(TEXT("ui.feeder.take"), { In, Left }) : LyudText::Get(TEXT("ui.feeder.take_empty"));
 		}
 	}
-	// set every frame all the same: another prompt (a door, the vending machine) may have taken the line meanwhile
-	UI->SetPrompt(this, PromptText);
+	// put up on a change, on coming to the feeder, and again once the line is free after another prompt (a door,
+	// the vending machine) took it meanwhile; not every frame, or the feeder and that prompt traded the slot each frame;
+	// after a language switch rewritten only while the line is the feeder's (it snatched the slot from whatever was up)
+	const UObject* LineOwner = UI->GetPromptOwner();
+	if (bChanged || !bPrompt || !LineOwner || (bRelang && LineOwner == this))
+	{
+		UI->SetPrompt(this, PromptText);
+	}
 	bPrompt = true;
-	if (ANpcTalkDirector::UsePressed(PC))
+	// (only while the feeder's line is the one showing: the vending machine's or a talk offer's line up over it has the press)
+	if (UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
 	{
 		if (bFeed)
 		{

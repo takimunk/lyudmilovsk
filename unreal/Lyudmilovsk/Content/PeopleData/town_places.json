@@ -139917,6 +139917,50 @@
    ]
   },
   {
+   "id": "P-WFAIR-RINGS",
+   "kind": "wfair_game",
+   "pos": [
+    154.86,
+    1162.24,
+    -39.5
+   ],
+   "yaw": 173.9,
+   "island": 0,
+   "roles": [
+    "barker"
+   ],
+   "slots": [
+    {
+     "kind": "staff",
+     "pos": [
+      154.2,
+      1160.8,
+      -39.5
+     ],
+     "yaw": 138.9,
+     "tag": "barker"
+    },
+    {
+     "kind": "game_spot",
+     "pos": [
+      153.04,
+      1163.14,
+      -39.5
+     ],
+     "yaw": 353.9
+    },
+    {
+     "kind": "game_spot",
+     "pos": [
+      152.93,
+      1163.96,
+      -39.5
+     ],
+     "yaw": 353.9
+    }
+   ]
+  },
+  {
    "id": "P-WFAIR-ORGAN",
    "kind": "wfair_organ",
    "pos": [
@@ -140462,6 +140506,30 @@
       1268.62,
       -36.16
      ]
+    }
+   ]
+  },
+  {
+   "id": "R-POSTMAN-STEP",
+   "kind": "postman_step",
+   "pos": [
+    -411.04,
+    609.4,
+    -36.2
+   ],
+   "yaw": 357.4,
+   "island": 0,
+   "building": "W2",
+   "slots": [
+    {
+     "kind": "staff",
+     "tag": "postman",
+     "pos": [
+      -411.04,
+      609.4,
+      -36.2
+     ],
+     "yaw": 357.4
     }
    ]
   }

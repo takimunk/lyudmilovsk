@@ -532,11 +532,11 @@ bool ALyudDinghy::FImpl::MayLeave(ALyudDinghy& D)
 bool ALyudDinghy::Board(AHeroCharacter* InHero, bool bCheckReach)
 {
 	FImpl& I = *Impl;
-	if (!InHero || bHeroAboard || bOnTrolley || !I.Hull || !I.HeroSeat || InHero->IsSeated() || InHero->IsOnBike())
+	if (!InHero || bHeroAboard || bOnTrolley || !I.Hull || !I.HeroSeat || InHero->IsSeated() || InHero->IsOnBike() || InHero->IsLeadingBike())
 	{
 		return false;
 	}
-	if (const ULyudSwimComponent* Swim = InHero->FindComponentByClass<ULyudSwimComponent>(); Swim && Swim->IsSwimming())
+	if (const ULyudSwimComponent* Swim = InHero->GetSwim(); Swim && Swim->IsSwimming())
 	{
 		return false;
 	}
@@ -837,11 +837,10 @@ void ALyudDinghy::FImpl::FillHud(ALyudDinghy& D, float DeltaTime)
 	FLyudSailHudData& H = Hud;
 	const int32 Point = FMath::Clamp(int32(O.Point), 0, 5);
 	// a language switch while aboard puts the point of sail and the key legend up again in the new one
-	static FString HudLang;
 	bool bNewLang = false;
-	if (HudLang != LyudText::Language())
+	if (HudLang != &LyudText::Language())
 	{
-		HudLang = LyudText::Language();
+		HudLang = &LyudText::Language();
 		bNewLang = true;
 		if (H.KeysLeft > 0.f)
 		{
@@ -1049,11 +1048,22 @@ void ALyudDinghy::FImpl::Sounds(ALyudDinghy& D, float DeltaTime)
 			Loop = Scape->AttachLoop(LoopNames[I], Hull, 0.01f);
 			D.Loops[I] = Loop;
 			LoopQuiet[I] = 0.f;
+			LoopSentVol[I] = LoopSentPitch[I] = -1.f;
 		}
 		if (Loop)
 		{
-			Loop->SetVolumeMultiplier(FMath::Max(LoopGain[I] * Vol, 0.001f));
-			Loop->SetPitchMultiplier(Mix.Pitch[I]);
+			// (each set is a command queued to the audio thread: sent only when it has moved, not every frame)
+			const float LoopVol = FMath::Max(LoopGain[I] * Vol, 0.001f);
+			if (FMath::Abs(LoopVol - LoopSentVol[I]) > 0.004f)
+			{
+				LoopSentVol[I] = LoopVol;
+				Loop->SetVolumeMultiplier(LoopVol);
+			}
+			if (FMath::Abs(Mix.Pitch[I] - LoopSentPitch[I]) > 0.002f)
+			{
+				LoopSentPitch[I] = Mix.Pitch[I];
+				Loop->SetPitchMultiplier(Mix.Pitch[I]);
+			}
 			LoopQuiet[I] = Want < 0.01f ? LoopQuiet[I] + DeltaTime : 0.f;
 			if (LoopQuiet[I] > 2.f)
 			{

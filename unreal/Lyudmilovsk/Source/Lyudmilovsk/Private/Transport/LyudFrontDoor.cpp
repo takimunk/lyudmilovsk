@@ -410,7 +410,8 @@ void ULyudFrontDoor::TickReturn(AHeroCharacter* Hero)
 	const ULyudCounterService* Service = ULyudCounterService::Get(this);
 	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
 	int32 Best = -1, BestIndex = -1;
-	if (UI && Inv && Service && Life && !UI->IsOpen() && bOwners && !Hero->IsHidden())
+	// (not from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off and handed the thing over)
+	if (UI && Inv && Service && Life && !UI->IsOpen() && bOwners && !Hero->IsHidden() && !Hero->IsOnBike() && !Hero->IsLeadingBike())
 	{
 		double BestD = (double)FrontDoorImpl::ReturnCm * FrontDoorImpl::ReturnCm;
 		for (int32 I = 0; I < (int32)Lost->Carried.size(); I++)
@@ -434,7 +435,10 @@ void ULyudFrontDoor::TickReturn(AHeroCharacter* Hero)
 		}
 	}
 	// (and again in the new language when the settings change it while he stands by the same owner)
-	if (Best != OfferPid || BestIndex != OfferIndex || (Best >= 0 && OfferLanguage != LyudText::Language()))
+	// (and once more when another prompt, a door or a bench, took the slot meanwhile and has let it go: it stayed gone)
+	// (the language only while the line is still ours: another prompt up meanwhile keeps the slot)
+	if (Best != OfferPid || BestIndex != OfferIndex || (Best >= 0 && UI && OfferLanguage != LyudText::Language() && UI->GetPromptOwner() == this)
+		|| (Best >= 0 && UI && !UI->GetPromptOwner()))
 	{
 		OfferPid = Best;
 		OfferIndex = BestIndex;
@@ -585,7 +589,7 @@ void ULyudFrontDoor::Tick(float DeltaTime)
 	const ULyudInventoryUI* OpenUI = ULyudInventoryUI::Get(this);
 	const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this);
 	if (OfferPid >= 0 && OfferIndex >= 0 && OfferIndex < (int32)Lost->Carried.size() && PC && ANpcTalkDirector::UsePressed(PC)
-		&& !(OpenUI && OpenUI->IsOpen()) && !(DoorSys && DoorSys->DoorInView()))
+		&& !(OpenUI && OpenUI->IsOpen()) && !(DoorSys && DoorSys->DoorInView()) && !Hero->IsOnBike() && !Hero->IsLeadingBike())
 	{
 		ULyudInventory* Inv = ULyudInventory::Get(this);
 		const FName Item(LyudFrontDoor::LostKinds[Lost->Carried[(size_t)OfferIndex].Kind]);

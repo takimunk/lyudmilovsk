@@ -913,13 +913,16 @@ int32 ULyudGarden::CellInView(const FVector& Eye, const FVector& Dir) const
 
 void ULyudGarden::SetPrompt(EPrompt Kind, const FText& Text)
 {
-	if (Kind == Prompt && Text.EqualTo(PromptText))
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	// the same line: put back only when another prompt (a door, a bench) took the slot meanwhile and has let it go, else
+	// the bed's or the barrel's line stayed gone until it changed
+	if (Kind == Prompt && Text.EqualTo(PromptText) && (Kind == EPrompt::None || !UI || UI->GetPromptOwner()))
 	{
 		return;
 	}
 	Prompt = Kind;
 	PromptText = Text;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Kind == EPrompt::None ? FText::GetEmpty() : Text);
 	}
@@ -933,7 +936,7 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 	const ULyudCityThings* City = World ? ULyudCityThings::Get(World) : nullptr;
 	const ULyudLetters* Letters = World ? ULyudLetters::Get(World) : nullptr;
 	const ULyudFriends* Friends = World ? ULyudFriends::Get(World) : nullptr;
-	const bool bCalm = Hero && UI && UI->CanOpen(true) && !Hero->IsOnBike() && !(City && City->HasModeUp())
+	const bool bCalm = Hero && UI && UI->CanOpen(true) && !Hero->IsOnBike() && !Hero->IsLeadingBike() && !(City && City->HasModeUp())
 		&& !(Letters && (Letters->IsOffering() || Letters->HasModeUp())) && !(Friends && (Friends->IsOffering() || Friends->HasModeUp()));
 	// a door in view takes E: the bed, the board, the barrel and the scales step aside
 	const ULyudDoorSubsystem* Doors = World ? ULyudDoorSubsystem::Get(World) : nullptr;
@@ -1039,7 +1042,6 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 	float Coldest, Hottest;
 	Soon(Coldest, Hottest);
 	const LyudGarden::FCell& C = Model->Bed.Cells[(size_t)Cell];
-	const FString Crop = LyudText::Get(TEXT("garden.crop.") + LyudStr::Str(C.Crop)).ToString();
 	const TCHAR* Key = nullptr;
 	switch (Model->Need(Cell, Coldest, Hottest))
 	{
@@ -1068,6 +1070,27 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 	{
 		Key = TEXT("garden.prompt.compost");
 	}
+	// the same cell said the same way as last pass (the usual case while he stands looking at it): the line kept, not
+	// formatted again (8 times a second)
+	const int32 St = LyudGarden::Stage(C);
+	const uint32 Look = Key ? 0u : (1u | (uint32)(C.Water > 0.6f ? 0 : (C.Water > 0.3f ? 1 : 2)) << 1
+		| (uint32)(C.Weeds > 0.6f ? 2 : (C.Weeds > 0.25f ? 1 : 0)) << 3 | (Model->Bed.bCovered ? 1u : 0u) << 5 | (uint32)(St + 1) << 6);
+	const uint32 CropCrc = FCrc::MemCrc32(C.Crop.data(), (int32)C.Crop.size());
+	const FString& Lang = LyudText::Language();
+	if (Prompt == EPrompt::Cell && CellMemo.Cell == Cell && CellMemo.Key == Key && CellMemo.Look == Look && CellMemo.Crop == CropCrc
+		&& CellMemo.Lang == Lang)
+	{
+		const FText Same = PromptText;
+		SetPrompt(EPrompt::Cell, Same);
+		PromptCell = Key ? Cell : -1;
+		return;
+	}
+	CellMemo.Cell = Cell;
+	CellMemo.Key = Key;
+	CellMemo.Look = Look;
+	CellMemo.Crop = CropCrc;
+	CellMemo.Lang = Lang;
+	const FString Crop = LyudText::Get(TEXT("garden.crop.") + LyudStr::Str(C.Crop)).ToString();
 	if (Key)
 	{
 		SetPrompt(EPrompt::Cell, LyudText::Get(Key, { FStringFormatArg(Crop) }));
@@ -1087,7 +1110,6 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 	{
 		Soil += TEXT(" ") + LyudText::Get(TEXT("garden.cover.down")).ToString();
 	}
-	const int32 St = LyudGarden::Stage(C);
 	const FString Stage = LyudText::Get(St < 0 ? TEXT("garden.stage.0") : *FString::Printf(TEXT("garden.stage.%d"), St)).ToString();
 	SetPrompt(EPrompt::Cell, LyudText::Get(TEXT("garden.prompt.look"), { FStringFormatArg(
 		LyudText::Get(TEXT("garden.look.crop"), { FStringFormatArg(Crop), FStringFormatArg(Stage), FStringFormatArg(Soil) }).ToString()) }));

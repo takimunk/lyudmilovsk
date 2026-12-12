@@ -693,9 +693,23 @@ void ULyudPhoto::EnsureOverlay()
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
-					// read as it is drawn: the overlay outlives a change of the language
+					// read as it is drawn (the overlay outlives a change of the language): looked up again only after a switch
 					SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f, 0.85f))
-					.Text_Lambda([Self] { return Self.IsValid() && Self->InDarkroom() ? LyudText::Get(TEXT("ui.photo.dark.hint")) : FText::GetEmpty(); })
+					.Text_Lambda([Self, Cache = MakeShared<LyudPhotoDetail::FFinderTextCache>()]
+					{
+						if (!Self.IsValid() || !Self->InDarkroom())
+						{
+							return FText::GetEmpty();
+						}
+						const FString& Lang = LyudText::Language();
+						if (!Cache->bValid || Cache->Lang != Lang)
+						{
+							Cache->Text = LyudText::Get(TEXT("ui.photo.dark.hint"));
+							Cache->bValid = true;
+							Cache->Lang = Lang;
+						}
+						return Cache->Text;
+					})
 				]
 			]
 		];

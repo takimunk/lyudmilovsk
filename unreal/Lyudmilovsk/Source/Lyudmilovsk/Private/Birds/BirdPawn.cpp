@@ -796,6 +796,13 @@ void ABirdPawn::StepAir(const FBirdControls& InC, float Dt)
 		{
 			SetActorLocation(GetActorLocation() + Hit.Normal * (Hit.PenetrationDepth + 0.5f));
 		}
+		else if (Nrm.Z > 0.6f && FBirdPerches::IsMover(Hit.GetActor()) && Into <= FMath::Max(8.f, (float)P.Cruise * 0.75f))
+		{
+			// the top of something that moves on (a cabin, the train, a boat, a person): no perch for the player's bird either
+			// (it stood in the air once that went on); it brushes off with a flutter and flies on
+			Flight->Vel.Z = FMath::Max(Flight->Vel.Z, 1.0);
+			Ruffle = FMath::Max(Ruffle, 0.5f);
+		}
 		else if (Nrm.Z > 0.6f && TakeoffAssist <= 0.f && Flight->Vel.Z < 0.3 && ((Speed < P.Stall * 1.9f && Into < 4.5f) || Flare > 0.5f))
 		{
 			Land(Hit.ImpactPoint, Nrm);
@@ -1007,7 +1014,8 @@ void ABirdPawn::StepGround(const FBirdControls& C, float Dt)
 		// (from the height the feet had before this frame's hop: off a wall or a bench a small bird falls farther in a
 		// frame than it stands tall, the look down then began under the ground, found none, and it fell through the world)
 		const FVector Top = FVector(Feet.X, Feet.Y, FMath::Max(Feet.Z, HopFromZ) + Body->StandHeight());
-		const bool bHit = W->LineTraceSingleByChannel(Ground, Top, Feet - FVector(0, 0, bHopping ? 2.f : 25.f), ECC_Visibility, Q);
+		// (through what moves on: walked onto a boat or a person's head, the bird stood in the air once it went)
+		const bool bHit = FBirdPerches::TraceStill(W, Ground, Top, Feet - FVector(0, 0, bHopping ? 2.f : 25.f), Q);
 		if (bHit && Ground.ImpactNormal.Z > 0.5f)
 		{
 			if (!bHopping || (HopVel.Z < 0.f && Feet.Z <= Ground.ImpactPoint.Z + 0.5f))

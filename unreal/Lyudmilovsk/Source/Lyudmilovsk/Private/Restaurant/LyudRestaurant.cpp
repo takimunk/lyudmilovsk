@@ -47,7 +47,7 @@ namespace LyudRest
 	void ApplyShown(IConsoleVariable* Var);
 
 	TAutoConsoleVariable<int32> CVarRestaurant(TEXT("lyud.Restaurant"), 1,
-		TEXT("The restaurant «Янтарь»: shown (1) or hidden with no collision (0): the benchmark's A/B."),
+		TEXT("The restaurant «Янтарь»: shown (1) or hidden with no collision (0): the benchmark's A/B."), // lyud:not-text
 		FConsoleVariableDelegate::CreateStatic(&ApplyShown), ECVF_Default);
 	TAutoConsoleVariable<int32> CVarFestival(TEXT("lyud.Restaurant.Festival"), -1,
 		TEXT("-1 the holidays' own calendar, 0 an ordinary day, 1 a festival day (the festival menu)."), ECVF_Default);
@@ -1356,6 +1356,12 @@ void ALyudRestaurant::SetPrompt(const TCHAR* Key)
 	if (KeyLen > 0 && Prompted.Len() == Lang.Len() + 1 + KeyLen && Prompted.StartsWith(Lang, ESearchCase::CaseSensitive)
 		&& Prompted[Lang.Len()] == TEXT('|') && Prompted.EndsWith(Key, ESearchCase::CaseSensitive))
 	{
+		// the same line: put back only when another prompt took the slot meanwhile and has let it go
+		ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+		if (UI && !UI->GetPromptOwner())
+		{
+			UI->SetPrompt(this, LyudText::Get(Key));
+		}
 		return;
 	}
 	SetPrompt(FString(Key));
@@ -1373,15 +1379,31 @@ void ALyudRestaurant::SetPrompt(const FString& Key, const TArray<FStringFormatAr
 	{
 		Full += TEXT("|") + (A.Type == FStringFormatArg::String ? A.StringValue : FString::FromInt((int32)A.IntValue));
 	}
-	if (Full == Prompted)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	// the same line: put back only when another prompt took the slot meanwhile and has let it go
+	if (Full == Prompted && (Full.IsEmpty() || !UI || LineOwner))
 	{
 		return;
+	}
+	// the same line in another language (a switch in the menu) while another line holds the slot: not put over it, only
+	// remembered, so that it is said in the new language once the slot is free again (it took the slot from that line)
+	if (!Full.IsEmpty() && LineOwner && LineOwner != this)
+	{
+		const int32 Bar = Prompted.Find(TEXT("|"), ESearchCase::CaseSensitive);
+		const int32 LangLen = LyudText::Language().Len();
+		if (Bar != INDEX_NONE && Prompted.Len() - Bar == Full.Len() - LangLen
+			&& FCString::Strcmp(*Prompted + Bar, *Full + LangLen) == 0)
+		{
+			Prompted = Full;
+			return;
+		}
 	}
 	Prompted = Full;
 	// another line is up now: what TickHero remembered of the last one no longer holds
 	PromptDish = nullptr;
 	PromptTab = -1;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Key.IsEmpty() ? FText::GetEmpty() : LyudText::Get(Key, Args));
 	}
@@ -1472,7 +1494,7 @@ FVector ALyudRestaurant::StandOffsetFor(int32 Seat) const
 bool ALyudRestaurant::SitHero(int32 Seat)
 {
 	AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld());
-	if (!H || H->IsSeated() || H->IsOnBike())
+	if (!H || H->IsSeated() || H->IsOnBike() || H->IsLeadingBike())
 	{
 		return false;
 	}
@@ -1928,15 +1950,16 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	if (HeroSeatIx < 0)
 	{
 		// standing inside by a free chair of a free table: E sits down
-		int32 Seat = bInside && !H->IsSeated() && !bEating ? SeatNearHero(95.f) : -1;
+		int32 Seat = bInside && !H->IsSeated() && !H->IsOnBike() && !H->IsLeadingBike() && !bEating ? SeatNearHero(95.f) : -1;
 		// a door in view takes E (the doors poll it): no chair offered then, or one press opens it and sits him down
 		if (const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this); Seat >= 0 && DoorSys && DoorSys->DoorInView())
 		{
 			Seat = -1;
 		}
 		SetPrompt(Seat >= 0 ? TEXT("ui.rest.sit_prompt") : FString());
-		// standing: a person in front of him has the press (bOverTarget is for getting up)
-		if (Seat >= 0 && ANpcTalkDirector::UsePressed(PC))
+		// standing: a person in front of him has the press (bOverTarget is for getting up); so has another line up over the
+		// chair's (a talk offer with a waiter or guest): one E did that and sat him down unseen
+		if (Seat >= 0 && (!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 		{
 			SitHero(Seat);
 		}
@@ -1969,17 +1992,18 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	const bool bCard = !Dish && Card && Looked(Card->GetActorLocation(), 0.94f);
 	const bool bBill = !Dish && !bCard && BillFolder && Looked(BillFolder->GetActorLocation(), 0.94f);
 	// a language switch: the remembered dish / tab line was built in the old one, build it again
-	static FString PromptLanguage;
 	if (PromptLanguage != LyudText::Language())
 	{
 		PromptLanguage = LyudText::Language();
 		PromptDish = nullptr;
 		PromptTab = -1;
 	}
+	// another prompt took the slot meanwhile and has let it go: the dish's or the bill's line is said again
+	const bool bSlotFree = !Prompted.IsEmpty() && UI && !UI->GetPromptOwner();
 	if (Dish)
 	{
 		// the line is built only when another dish comes under the look (not its name and arguments every frame)
-		if (PromptDish.Get() != Dish)
+		if (PromptDish.Get() != Dish || bSlotFree)
 		{
 			const FLyudRestDishDef& D = Dish->GetDef();
 			SetPrompt(D.IsCup() ? TEXT("ui.rest.drink_prompt") : TEXT("ui.rest.eat_prompt"), { FStringFormatArg(ULyudInventory::ItemName(D.Id).ToString()) });
@@ -2001,7 +2025,7 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	}
 	else if (bBill)
 	{
-		if (PromptTab != Tab)
+		if (PromptTab != Tab || bSlotFree)
 		{
 			SetPrompt(TEXT("ui.rest.bill_prompt"), { FStringFormatArg(Tab) });
 			PromptTab = Tab;

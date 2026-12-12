@@ -47,9 +47,9 @@ namespace Cruise
 		std::vector<FWho> Out;
 		for (const FPerson& P : W.People)
 		{
-			if (P.Home < 0 || W.Places[(size_t)P.Home].Island < 4)
+			if (P.Home < 0 || W.Places[(size_t)P.Home].Island < 4 || P.Key.rfind("f_", 0) == 0)
 			{
-				continue;
+				continue;       // (f_: a lander's twin on the Far Light's rock, checked on its own)
 			}
 			FWho X;
 			X.Id = P.Id;
@@ -143,7 +143,8 @@ static int CruisePeople()
 	for (const FPerson& P : W.People)
 	{
 		// nobody of the town was given a cabin, nobody of the ship a flat ashore
-		bTownHomes &= P.Home < 0 || (W.Places[(size_t)P.Home].Island >= 4) == (P.Key.rfind("ship_", 0) == 0 || P.Key.rfind("c_", 0) == 0);
+		bTownHomes &= P.Home < 0 || (W.Places[(size_t)P.Home].Island >= 4)
+			== (P.Key.rfind("ship_", 0) == 0 || P.Key.rfind("c_", 0) == 0 || P.Key.rfind("f_", 0) == 0);
 	}
 	CHECK(bHomes && bPrivate, "everybody aboard has the cabin or the berth the data gives them (private: never handed out)");
 	CHECK(bBeds && bOwnBed, "a berth each, no berth twice (%zu berths)", BedsTaken.size());
@@ -171,6 +172,29 @@ static int CruisePeople()
 	int PierWait = 0, PierOf = 0, TownGoneWrong = 0, TownBackLate = 0, OtherSetAboard = 0, OtherTownGone = 0, AboardBy1750 = 0, PaxOf = 0;
 	int StillAboard = -1;
 	std::string PierWho, GoneWho;
+	// the landing at the Far Light on Saturday: the landers' twins on the rock (f_<key>) and their records aboard
+	struct FLander { int Rock = -1, Aboard = -1; };
+	std::vector<FLander> Landers;
+	for (const FPerson& P : W.People)
+	{
+		if (P.Key.rfind("f_", 0) == 0)
+		{
+			FLander L;
+			L.Rock = P.Id;
+			L.Aboard = W.FindPerson(P.Key.substr(2));
+			Landers.push_back(L);
+		}
+	}
+	const int RockAshore = W.FindPlace("P-FARLIGHT-ASHORE"), RockShore = W.FindPlace("S-FARLIGHT-SHORE"), Launch = W.FindPlace("P-SHIP-LAUNCH");
+	const int AshoreAct = W.FindActivity("cruise_ashore");
+	bool bLandersOk = !Landers.empty() && RockAshore >= 0 && RockShore >= 0 && Launch >= 0 && AshoreAct >= 0;
+	for (const FLander& L : Landers)
+	{
+		bLandersOk &= L.Aboard >= 0 && W.People[(size_t)L.Aboard].Body == W.People[(size_t)L.Rock].Body;
+	}
+	CHECK(bLandersOk, "the Far Light's landers: each a twin on the rock with the body of its record aboard (%zu)", Landers.size());
+	int RockBoth = 0, RockOff = 0, RockNoWay = 0, OnRock = -1, OnRockOf = 0, BackAboard = -1, BackOf = 0;
+	std::string RockWho;
 	const double End = (7.0 * 24.0 + 12.0) * 3600.0;
 	long Steps = 0;
 	const auto T0 = std::chrono::steady_clock::now();
@@ -204,6 +228,63 @@ static int CruisePeople()
 		if (Steps % 60 != 0)
 		{
 			continue;
+		}
+		// the landers: never on the rock and aboard at once, on the rock only near it, a way everywhere
+		for (const FLander& L : Landers)
+		{
+			const FPerson& R = W.People[(size_t)L.Rock];
+			const FPerson& A = W.People[(size_t)L.Aboard];
+			if (Here(R) && Here(A))
+			{
+				RockBoth++;
+				RockWho = R.Key;
+			}
+			if (Here(R) && (R.Pos - W.Places[(size_t)RockAshore].Portal).Len2D() > 120.f)
+			{
+				RockOff++;
+				RockWho = R.Key;
+			}
+			if (R.Why.rfind("no way", 0) == 0)
+			{
+				RockNoWay++;
+				RockWho = R.Key + ": " + R.Why;
+			}
+		}
+		if (OnRock < 0 && W.Weekday == 5 && W.Hour >= 17.25f)
+		{
+			// this week's landers (the other set's twins are in town): on the rock at a spot, their records away at the launch
+			OnRock = 0;
+			for (const FLander& L : Landers)
+			{
+				const FPerson& R = W.People[(size_t)L.Rock];
+				const FPerson& A = W.People[(size_t)L.Aboard];
+				if (W.Gone(A))
+				{
+					continue;
+				}
+				OnRockOf++;
+				const bool bOn = R.Place == RockAshore && R.State == EState::Doing && A.Activity == AshoreAct && !Here(A);
+				OnRock += bOn ? 1 : 0;
+				if (!bOn)
+				{
+					RockWho += " " + R.Key + "(" + ActName(W, R) + ") " + A.Key + "(" + ActName(W, A) + ")";
+				}
+			}
+		}
+		if (BackAboard < 0 && W.Weekday == 5 && W.Hour >= 18.5f)
+		{
+			BackAboard = 0;
+			for (const FLander& L : Landers)
+			{
+				const FPerson& R = W.People[(size_t)L.Rock];
+				const FPerson& A = W.People[(size_t)L.Aboard];
+				if (W.Gone(A))
+				{
+					continue;
+				}
+				BackOf++;
+				BackAboard += !Here(R) && R.Activity == W.GoneAct && Here(A) ? 1 : 0;
+			}
 		}
 		const bool bVoyage = (Day == 4 && H >= 14.f) || Day == 5 || (Day == 6 && H < 20.f);
 		const bool bUnderWay = (Day == 4 && H >= 18.f) || Day == 5 || (Day == 6 && H >= 6.f && H < 18.f);
@@ -563,6 +644,11 @@ static int CruisePeople()
 	CHECK(ShortNight == 0, "every passenger sleeps both nights in their own berth, five hours and more (%d short%s)", ShortNight, ShortWho.c_str());
 	CHECK(ShortSleep == 0, "everybody aboard (the watches too) sleeps ten hours and more over the voyage in their own berth (%d short%s)", ShortSleep, ShortWho.c_str());
 	CHECK(StillAboard == 0, "Sunday 20:06: everybody has gone ashore (%d still aboard)", StillAboard);
+	CHECK(OnRockOf >= 4 && OnRock == OnRockOf, "Saturday 17:15, the Far Light: this week's landers on the rock, their records away at the launch (%d of %d%s)",
+		OnRock, OnRockOf, OnRock == OnRockOf ? "" : RockWho.c_str());
+	CHECK(BackOf >= 4 && BackAboard == BackOf, "Saturday 18:30: the landers back aboard, nobody left on the rock (%d of %d)", BackAboard, BackOf);
+	CHECK(RockBoth == 0 && RockOff == 0 && RockNoWay == 0, "a lander is never on the rock and aboard at once, never off the rock, never without a way (%d, %d, %d %s)",
+		RockBoth, RockOff, RockNoWay, RockWho.c_str());
 	std::printf("  %ld steps, %.4f ms a step for %d people (%d of them the ship's, %d slots aboard)\n", Steps, Ms / (double)Steps, (int)W.People.size(), (int)Ship.size(), ShipSlots);
 
 	// ---- a Wednesday in season: nobody aboard, the cruising townsfolk in town

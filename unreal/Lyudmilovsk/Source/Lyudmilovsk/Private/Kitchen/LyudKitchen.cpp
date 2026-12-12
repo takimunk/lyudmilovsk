@@ -297,12 +297,15 @@ bool ULyudKitchen::KnowsRecipe(int32 Recipe) const
 
 void ULyudKitchen::SetPrompt(const FText& Text)
 {
-	if (Text.EqualTo(PromptText))
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	// the same line again: written only when the slot has come free (another prompt, a door, the vending machine, took it
+	// meanwhile and let go), else the pot's line stayed gone until its next event
+	if (Text.EqualTo(PromptText) && (Text.IsEmpty() || !UI || UI->GetPromptOwner()))
 	{
 		return;
 	}
 	PromptText = Text;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Text);
 	}
@@ -749,7 +752,10 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	static FString WantLang;
 	static FText WantText;
 	const int32 Key = (static_cast<int32>(Pot->State) * 256 + Pot->OpenStep + 1) * 256 + Pot->Recipe;
-	if (Key == WantKey && WantLang == LyudText::Language())
+	// (a language switch rewrites the line only while it is ours or the slot is free: another prompt up meanwhile keeps it)
+	const ULyudInventoryUI* PotUI = ULyudInventoryUI::Get(this);
+	const UObject* PotLineOwner = PotUI ? PotUI->GetPromptOwner() : nullptr;
+	if (Key == WantKey && (WantLang == LyudText::Language() || (PotLineOwner && PotLineOwner != this)))
 	{
 		if (!Page)
 		{

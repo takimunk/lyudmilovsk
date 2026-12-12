@@ -489,13 +489,31 @@ bool ULyudFishingState::Cook(const UObject* WorldContext, FName Item, int32 Fee)
 		return false;
 	}
 	const float Grams = TakeOne(WorldContext, Item);
+	CookedItem = Item;
+	CookedGrams = Grams;
 	// the plate goes the way of anything ordered at the diner: into the pocket for a moment, then ALyudDiner takes it back out
 	// and the waitress brings it to the counter in front of the hero
 	Inv->Add(DinerFishId);
+	UI->LastBoughtPrice = Fee;
 	UI->OnShopBought.Broadcast(DinerFishId, 1);
 	Cooked++;
 	UE_LOG(LogTemp, Display, TEXT("FISHING cooked %s (%.0f g) for %d roubles"), *Item.ToString(), Grams, Fee);
 	return true;
+}
+
+void ULyudFishingState::GiveBackFish(const UObject* WorldContext, FName Item, float Grams)
+{
+	ULyudInventory* Inv = ULyudInventory::Get(WorldContext);
+	const int32 C = FishNames().Items.IndexOfByKey(Item);
+	if (!Inv || C == INDEX_NONE)
+	{
+		return;
+	}
+	Inv->Add(Item, 1, false);
+	if (Grams > 0.f)
+	{
+		Pocket(FishSpeciesName(C), Grams);
+	}
 }
 
 FLyudCatchRecord* ULyudFishingState::Find(FName Species)
@@ -993,9 +1011,10 @@ void ULyudFishing::Kitchens(float DeltaTime, APawn* Hero, APlayerController* PC)
 		KitchenLang = LyudText::Language();
 		if (KitchenKey != 1) KitchenKey = 0;
 	}
-	if (Key == KitchenKey || KitchenKey == 1)
+	// the "sold" line stays until the hero steps away and back; the offer is put up again (once) when another prompt took
+	// the slot meanwhile and has let it go, else it stayed gone until the offer changed
+	if ((Key == KitchenKey && UI->GetPromptOwner()) || KitchenKey == 1)
 	{
-		// the "sold" line stays until the hero steps away and back
 		return;
 	}
 	KitchenKey = Key;
@@ -1431,8 +1450,11 @@ void ULyudFishing::Prompt()
 		| (uint64(bRunHint) << 18) | (uint64(St == LyudF::EState::Fighting && !bRunHint ? FMath::RoundToInt(Session->Tension() * 20.f) : 0) << 19)
 		| (uint64(SayCount) << 32);
 	// a language switch puts the line up again in the new one (the key alone never changed)
+	// (only while the line is ours or the slot is free: another prompt up meanwhile keeps it, ours comes back in the new
+	// words once it lets go)
 	static FString FishPromptLang;
-	if (FishPromptLang != LyudText::Language())
+	const UObject* FishLineOwner = UI->GetPromptOwner();
+	if (FishPromptLang != LyudText::Language() && (FishLineOwner == this || !FishLineOwner))
 	{
 		FishPromptLang = LyudText::Language();
 		PromptKey = ~0ull;
@@ -1440,6 +1462,11 @@ void ULyudFishing::Prompt()
 	}
 	if (Key == PromptKey)
 	{
+		// the same line: put back only when another prompt took the slot meanwhile and has let it go
+		if (!LastPrompt.IsEmpty() && !UI->GetPromptOwner())
+		{
+			UI->SetPrompt(this, LastPrompt);
+		}
 		return;
 	}
 	PromptKey = Key;

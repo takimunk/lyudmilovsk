@@ -368,7 +368,9 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 	FPickup* At = nullptr;
 	const ULyudGameMenuSubsystem* Menu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
 	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
-	if (Hero && UI && Reach && !Hero->IsHidden() && !UI->IsOpen() && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored() && !Reach->IsBusy() && !bTalk)
+	// (nor with the hands on a bicycle's bars, a ladder's rungs or in the water: the reach refuses there, so the line offered
+	// what E would not do, and on the bike the press only got him off)
+	if (Hero && UI && Reach && !Hero->IsHidden() && !Hero->IsHandTaken() && !UI->IsOpen() && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored() && !Reach->IsBusy() && !bTalk)
 	{
 		const FVector Eye = Hero->EyeLocation();
 		const FVector Look = PC->GetControlRotation().Vector();
@@ -406,8 +408,10 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 		return;
 	}
 	// (again when the language was switched with the thing still looked at: the menu stops this tick, so the line stayed up)
-	// (and again if another prompt took the one slot while this one was up)
-	if (!bPrompt || PromptFor != At->Id || PromptLanguage != LyudText::Language() || UI->GetPromptOwner() != this)
+	// (and again once the one slot came free after another prompt took it; not taken back while that line is up,
+	// or the two would trade the slot every frame)
+	const UObject* LineOwner = UI->GetPromptOwner();
+	if (!bPrompt || !LineOwner || (LineOwner == this && (PromptFor != At->Id || PromptLanguage != LyudText::Language())))
 	{
 		UI->SetPrompt(this, LyudText::Get(TEXT("ui.quest.take"), { FStringFormatArg(ULyudInventory::ItemName(At->Item).ToString()) }));
 		PromptFor = At->Id;

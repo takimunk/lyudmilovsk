@@ -134,8 +134,9 @@ public:
 	void ReleaseSteer() { bSteerForced = false; bPullForced = false; ForcedSteer = 0.f; }
 	/** 0 toss it up, 1 stand it on the sand, 2 a long launch (held up 20 m downwind as a helper would; pull to let go). */
 	void ForceLaunch(int32 Mode = 0) { LaunchQueued = Mode + 1; }
-	/** The hero's flying kite is caught where it is; with none up, a caught kite is hung 10 m ahead for the rescue. */
-	void SnagNow();
+	/** The hero's flying kite is caught where it is; with none up, a caught kite is hung 10 m ahead for the rescue.
+	 *  bTheirs: the kite hung ahead is the nearest townsperson's within 30 m (they ask him to get it down). */
+	void SnagNow(bool bTheirs = false);
 	/** E on a caught kite's line without a keyboard: take it, then a tug each time. */
 	void ForceTug() { bTugQueued = true; }
 
@@ -143,6 +144,10 @@ public:
 	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(ULyudKiteFlying, STATGROUP_Tickables); }
+
+	/** Saved ("KiteCaught"): the hero's own kites hanging in a tree when the game was saved. The tree is not in the save and
+	 *  the pocket no longer has them: a load gives them back to the pocket. */
+	UPROPERTY(SaveGame) TArray<FName> SavedCaughtOwn;
 
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override
@@ -197,6 +202,7 @@ private:
 		float Shake = 0.f;          // a tug just shook it
 		float LookIn = 0.f;
 		float HintIn = 0.f;         // s to the next look at what to tell the hero who holds its line
+		bool bAsked = false;        // its owner has asked the hero to get it down ("kite ask")
 	};
 
 	void TickHero(float DeltaTime);
@@ -229,7 +235,13 @@ private:
 	bool Bark(int32 Person, const TCHAR* InEvent);
 	/** The prompt while a kite is out: what the keys do now, and under it what the air is like where the hero stands. */
 	void RefreshPrompt(const AHeroCharacter* H);
-	FText WindLine(const AHeroCharacter* H) const;
+	/** What WindLine says: its key and its number (seconds, turns) or Beaufort force (-1 where it has none). */
+	struct FKiteWindSay { const TCHAR* Key = nullptr; int32 Num = -1; int32 Force = -1; };
+	void WindSay(const AHeroCharacter* H, FKiteWindSay& Out) const;
+	FText WindLine(const FKiteWindSay& In) const;
+	/** The last prompt RefreshPrompt made and what it was made from (kept while the same). */
+	struct FKitePromptMemo { const TCHAR* Keys = nullptr; int32 AskHelper = -1; FKiteWindSay Wind; FString Lang; FText Line; };
+	FKitePromptMemo PromptMemo;
 	void ShowPrompt(const FText& Text);
 	ALyudKite* MakeActor(int32 Shape, int32 Colours, bool bReel);
 	void Park(ALyudKite* Kite);
@@ -261,6 +273,7 @@ private:
 	float ClickIn = 0.f;
 	float PromptIn = 0.f;
 	FString LastPrompt;
+	FString LastPromptLang;             // the language LastPrompt was in
 	int32 PrevState = 0;
 	bool bWasSpinning = false;
 	/** These stamps were asked for with this kite out (asked once, not every frame it is up). */

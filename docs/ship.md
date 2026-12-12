@@ -197,6 +197,14 @@ collection `farlight` has five stamps (memorial plate, gallery, lens, log, bird)
   open under `cruise_ashore_open` (from 5 minutes after anchoring to the last launch). The crossing is a fade.
 - Coming back: the bosun warns three times from 18:00 (`warn_s`); the last launch is 18:20. A hero still on the rock when he
   may no longer be there is faded to the gangway with one line. Swimming off the rock for 2.5 s puts him back on the jetty.
+- Passengers ashore (people's life, `tools/ship/cruise_people.py` `ASHORE`): Харуто, Инга and two of the week's twins
+  (Новотный and О'Брайен, or Зелинская and Грабовская) land on Saturday. Each one's record aboard walks to the launch by the
+  gangway at 16:36 and is away there (`cruise_ashore`, place `P-SHIP-LAUNCH`, an `away` duty) till 18:12-18:21; meanwhile a
+  twin `f_<key>` (same body, cabin and name, a stay of its own, Saturday 16:45-18:05) comes off the launch at the jetty
+  (`S-FARLIGHT-SHORE`, their stay_gone), stands at one of the rock's `ashore_N` spots, then at another
+  (`farlight_ashore`, `farlight_ashore_2`, place `P-FARLIGHT-ASHORE`, island 4 like the ship: walked up the jetty path
+  round the tower, never through it) and goes back down to the jetty. The two are never in the world at once (peoplesim
+  cruise checks it, with 17:15 on the rock and 18:30 back aboard).
   Man overboard and "left the ship" do not fire while he is on the rock.
 - The hand-over: the real rock is hidden with collision off except (a) while the ship lies at the stop, (b) while the hero
   stands on it, (c) near a hero who is no passenger (within 1.2 km: a dev teleport). While it is shown the far copy hides
@@ -832,16 +840,18 @@ Never seen in the engine: all of it. Compiled: none of the Unreal code (only the
 Everything below is what is known to be missing, unverified or soft.
 
 The ship and the rock
-- **Cruise UI strings with no screen** (`tools/ship/cruise.py`, `Content/Localization/ship/`): 15 `cruise.ui.*` keys are
-  generated in three languages but no C++ reads them; no widget, Slate panel or formatter for them exists (checked
-  `Private/Cruise/*`, `Private/UI/*`, `SLyudMapView`). They were written for a status/HUD line and the town map, fed by
-  ULyudCruise's API: `cruise.ui.next` ({0} event name, {1} minutes: `SecondsToNextEvent`) and `cruise.ui.next_none` for a
-  "next on the programme" readout (the programme board or the purser's desk); `cruise.ui.at_sea` for a HUD/diary line while
-  `IsHeroAboard`; `cruise.ui.phase.laid|port|boarding|underway|circling|anchored|landing` for `View().Phase`
-  (ELyudCruisePhase, same order); `cruise.ui.class.hold|std|lux` for `HeroClass()` on a ticket/cabin readout;
-  `cruise.ui.map.roads` and `cruise.ui.map.farlight` for map labels at the roads anchorage and the Far Light. Nothing is
-  wired: the programme board (`ship_programme`) and the timetable (`ship_timetable`) read fixed texts. A screen for them is
-  to be built, or the keys dropped.
+- **Cruise UI strings** (`tools/ship/cruise.py`, `Content/Localization/ship/`): 15 `cruise.ui.*` keys. Wired to the HUD's
+  toasts (`ULyudGameScreen::Toast`, `LyudCruiseImpl::NoteNext`): on boarding `cruise.ui.at_sea` with the ticket's
+  `cruise.ui.class.hold|std|lux` ("X — Y", ja "X：Y"), then `cruise.ui.next` (the next programme event's
+  `cruise.event.<id>.name` and whole minutes, `SecondsToNextEvent`); `cruise.ui.next` again once a step in which an
+  event began with the hero aboard (one note for a jump's several). Aboard, a status line at the bottom left
+  (`ULyudCruise::TickStatus`, 4 Hz, the text rebuilt only when the phase, the next event, its whole minutes or the language
+  change; hidden while the game screen is open or a fade moves him): `cruise.ui.at_sea` — `cruise.ui.phase.*`, then
+  `cruise.ui.next` or `cruise.ui.next_none`. The M-map (`SLyudMapView`, also the diary's) marks the roads
+  (`cruise.ui.map.roads`, the route's beginning, not while laid up) and the Far Light (`cruise.ui.map.farlight`, the ashore
+  island) from `ULyudCruise::GetMapMarks`; past the screen's edge they are an arrowhead at the edge with the name. Unseen in the
+  engine. The programme board (`ship_programme`) and the timetable (`ship_timetable`) still read
+  fixed texts (a reading view: the act hooks do not run for texts).
 - Collision of the thin rail bars, the stairs under the character mover, lamp brightness, the window cards at night,
   texel density, the furnished rooms' fit, lying and sitting cameras, NPC use of the spots: unchecked in the engine.
   Interiors were reviewed only in Blender previews with smudged stand-in textures (the repo's textures and atlas cells are
@@ -857,7 +867,7 @@ The ship and the rock
   ensign is a design of our own, not an approved town flag; the lifeboats have no inside, the davits do not move, nothing aboard
   is animated; no sofa in the vestibule, no rug before the purser's desk; the galley has no lamp of its own.
 - The bridge previews' magenta chart and flat wheelhouse panelling: believed a preview effect, not proven.
-- The Far Light: no launch boat is drawn and there is no ride (a fade); no passenger walks the rock and Tamm has no people
+- The Far Light: no launch boat is drawn and there is no ride (a fade; the landers pop in and out at the jetty); Tamm has no people
   record or body (his table plays the act's own lines; the 8-topic chooser opens only with someone on shift at the plot); the far
   copy lacks the paths, the hut's furniture and the small props, so small things appear at the swap 330 m away; 16 faces of the
   rock shell report stretched UVs; no room tone for `P-FARLIGHT`; the ship reaches the stop by passing 3.4 km off and turning

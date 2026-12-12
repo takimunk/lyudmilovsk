@@ -210,6 +210,12 @@ demo ends with `kite_lesson`.
   in a little while) and they say thanks (bark event `kite_rescue_thanks`). Both give the stamp `rescue`.
 - A child whose kite hangs in a tree looks up at it. If they go home first, the kite is nobody's and is gone in three
   minutes.
+- **Asked to get it down.** When the hero comes within 15 m of whoever's kite hangs there, his hands free, they ask him
+  (bark event `kite_snag_ask`: a child's words, or a grown-up's) and the quests hear `kite ask`, once a kite; taking the
+  line of one nobody asked about yet counts as asked. Got down and given back, a townsperson's kite also gives the
+  stamp `theirs` and `kite rescue_theirs`. The content quest `kite_tree` «Снимите змея!» (`tools/city/content/x_kites.json`,
+  words in `strings/kites.json`) begins on the first `kite ask` and ends on `kite rescue_theirs`: they give him a
+  lollipop cockerel (`lollipop_rooster`). Its dev block: the kite beach at 14:00, `lyud.Kite.Snag kid`.
 
 **Lines:** the hero's lines go through the prompt line (`ui.kite.*`): tossed, stood on the sand, held, flying, fell, the
 wind dropped, crashed, a spar out, spinning, steady again, caught, snapped, in the sea, the tricks, the rescue. When
@@ -227,6 +233,8 @@ nothing has been said, the prompt shows what the keys do now and the air.
 | `landed` | a landing |
 | `helper_launch` | 5 s up after somebody held it |
 | `rescue` | a caught kite got down |
+| `ask` | whoever's kite hangs in a tree asks him to get it down (or he took its line unasked) |
+| `rescue_theirs` | a townsperson's caught kite got down and given back |
 
 **Stamps:** the set "Воздушный змей", `kites/` in `tools/city/content/collections.json`. The engine gives its pieces
 (`"by"`), so `interiors.py --check` doesn't look for a giver in town.
@@ -242,6 +250,7 @@ nothing has been said, the prompt shows what the keys do now and the air.
 | `low_pass` | a low pass |
 | `helper_launch` | a launch from somebody's hands, 5 s up |
 | `rescue` | a caught kite got down |
+| `theirs` | a townsperson's kite got down and given back to them |
 | `lesson` | standing 4 s within 6 m of a townsperson flying a stunt kite: they fly a loop right and one back left |
 | `delta_calm` | the delta up for a minute in under 3 m/s at the kite |
 | `dragon` | the dragon up for a minute |
@@ -338,7 +347,8 @@ the deltas and the dragon (`tools/paper/strings_src.py` `TOWN`).
 - whoever came to look (`kite_onlooker`, `kite_parent`, `kite_onlooker_elder`), and the grown-ups on the beach;
 - at a moment the engine raises (`on = ...`, `ULyudKiteFlying::Bark`): `kite_hold_yes` and `kite_hold_go` (somebody
   holds the hero's kite for a long launch and lets it go), `kite_lesson` (a stunt flier has shown him a loop and its
-  undoing), `kite_rescue_thanks` (a child whose kite he got down), `kite_loop_cheer`, `kite_low_pass`.
+  undoing), `kite_rescue_thanks` (a child whose kite he got down), `kite_snag_ask` (whose kite hangs in a tree asks him
+  to get it down), `kite_loop_cheer`, `kite_low_pass`.
 
 The barks know no wind, so what is said about it is said as a rule ("with the wind off the land it won't fly under the
 cliff"), never as what the air does this minute.
@@ -405,7 +415,8 @@ Three side quests, one after another (`Content/UI/quests.json`; lines in `Conten
 - `lyud.Kite.Reel -1|0|1|off`: pull, hold or let out without the mouse; `off` gives the mouse back.
 - `lyud.Kite.Steer -1..1|off`: a stunt kite's lines (-1 the left one); `off` gives the mouse back.
 - `lyud.Kite.Pull 0|1`: a pull on both lines.
-- `lyud.Kite.Snag`: the hero's flying kite is caught where it is. With none up, a caught kite hangs 10 m ahead.
+- `lyud.Kite.Snag [kid]`: the hero's flying kite is caught where it is. With none up, a caught kite hangs 10 m ahead;
+  `kid`: always the hung one, and it is the nearest shown townsperson's within 30 m (they ask, and get it back).
 - `lyud.Kite.Tug`: E on a caught kite's line (take it, then a tug each time).
 - `lyud.Kite.Tricks`: the tricks flown with the kite in the hand, in the log (`KITE tricks ...`).
 - `lyud.Kite.State`: the state in the log (`KITE ...`: the window, the air, steer, pull, twist).

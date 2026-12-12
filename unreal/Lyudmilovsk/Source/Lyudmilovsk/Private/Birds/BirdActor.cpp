@@ -54,6 +54,12 @@ ABirdActor::ABirdActor()
 	// brightness when it switches between instance and body
 	Body->LightingChannels.bChannel0 = true;
 	Body->LightingChannels.bChannel1 = true;
+	// a small animated body out of Lumen and the ray-traced scene (docs/benchmark.md): skinned meshes there get their
+	// cards recaptured and their geometry rebuilt every frame, for no bounce light worth having (the instanced birds
+	// and the player's own bird body are out already)
+	Body->bAffectDynamicIndirectLighting = false;
+	Body->bAffectDistanceFieldLighting = false;
+	Body->bVisibleInRayTracing = false;
 }
 
 void ABirdActor::BeginPlay()

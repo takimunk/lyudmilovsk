@@ -522,6 +522,8 @@ def main():
                     out.add(o["target"])
                 elif o["event"] in ("do", "win"):
                     out |= {acts[t["act"]]["needs_item"] for t in maker_things(o["event"], o["target"])} - {""}
+                elif o["event"] == "photo":
+                    out.add("camera")        # a frame is only taken with the film camera (ULyudPhoto::CameraId)
             return out
         # a generic act (things in several plots) whose things are all away from the quest's own building: the journal
         # sends the hero to a room that cannot do it there (the school's "piano in the music room" with no piano at school)
@@ -537,7 +539,9 @@ def main():
                 for o in st["objectives"]:
                     if o["event"] in ("do", "win"):
                         ps = {t["plot"] for t in maker_things(o["event"], o["target"])}
-                        if len(ps) > 1 and hp not in ps:
+                        # a visit of one of those plots in the same stage sends the hero there on purpose
+                        sent = {x["target"] for x in st["objectives"] if x["event"] == "visit"}
+                        if len(ps) > 1 and hp not in ps and not (sent & ps):
                             warn("quest %s stage %s (%s %s): every other step is at %s, this generic act is only at %s"
                                  % (qid, st["id"], o["event"], o["target"], hp, ", ".join(sorted(ps)[:5])))
         stg_list = q["stages"]
@@ -546,6 +550,10 @@ def main():
                 if o["event"] != "have" or st.get("no_skip"):  # no_skip: later steps never jump over it (LyudQuests.cpp)
                     continue
                 for m in range(n + 1, len(stg_list)):
+                    # the engine never jumps past a no_skip stage (nor a side quest's talk/bring stage) between them
+                    if m - 1 > n and (stg_list[m - 1].get("no_skip") or (q.get("kind") != "main" and any(
+                            x["event"] in ("talk", "bring") for x in stg_list[m - 1]["objectives"]))):
+                        break
                     if not any(x["event"] != "have" for x in stg_list[m]["objectives"]):
                         continue
                     if not any(o["target"] in needs_of(stg_list[k]) for k in range(m, len(stg_list))):

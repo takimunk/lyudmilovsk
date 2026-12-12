@@ -49,8 +49,26 @@ namespace LyudFunfairImpl
 	const TCHAR* FunfairPropMatPath = TEXT("/Game/City/M_CityProp.M_CityProp");
 	/** Seconds of the stand that must be left to sit down. */
 	const double MinBoard = 4.0;
+	/** How much of his chair's or boat's lean the hero's view takes (the body takes all of it): a whole roll with a swing
+	 *  chair's 30 degrees and a boat's 60 is hard on the stomach; a third tips the horizon enough to feel the ride. */
+	TAutoConsoleVariable<float> CVarViewTilt(TEXT("lyud.Funfair.ViewTilt"), 0.3f,
+		TEXT("lyud.Funfair.ViewTilt 0..1: the share of his seat's lean the hero's view takes on the chain swing and the boats (the body leans fully)"));
 	/** The camera's distance within which the rides are posed every frame, cm. */
 	const double FunfairNearCm = 35000.0;
+	/** The bulbs in the evening: seconds between two sets of their scalars, the dusk fade (and the closing one), a breath
+	 *  (one half swells while the other ebbs), its middle and depth, a chase's seconds (a ride's bell). */
+	const float BulbStep = 0.15f;
+	const float BulbFadeSeconds = 20.f;
+	const float BulbBreath = 4.2f;
+	const float BulbMid = 0.72f;
+	const float BulbDepth = 0.28f;
+	const float BulbChaseSeconds = 2.4f;
+	/** The warm lights under the strings at full glow, lumens. */
+	const float FairLightLumens = 2600.f;
+	/** The organ: the day's and the evening's loudness, the cross-fade between the two tunes and at closing, seconds. */
+	const float OrganGain = 0.8f;
+	const float OrganGainEve = 0.75f;
+	const float OrganCrossfade = 4.f;
 
 	FVector Vec(const TSharedPtr<FJsonObject>& O, const TCHAR* K, double Scale = 100.0)
 	{
@@ -108,6 +126,7 @@ namespace LyudFunfairImpl
 		C->SetCastShadow(false);
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
+		C->bVisibleInRayTracing = false;
 		C->SetCachedMaxDrawDistance(30000.f);
 		C->LightingChannels.bChannel1 = true;
 	}
@@ -281,7 +300,7 @@ bool ALyudFunfair::Build(const TSharedPtr<FJsonObject>& Doc)
 				L->SetMobility(EComponentMobility::Movable);
 				L->SetCastShadows(false);
 				L->SetIntensityUnits(ELightUnits::Lumens);
-				L->SetIntensity(2600.f);
+				L->SetIntensity(FairLightLumens);
 				L->SetAttenuationRadius((float)Num(O, TEXT("radius"), 14.0) * 100.f);
 				L->SetSourceRadius(60.f);
 				L->SetLightColor(FLinearColor(1.f, 0.74f, 0.46f));
@@ -301,6 +320,11 @@ bool ALyudFunfair::Build(const TSharedPtr<FJsonObject>& Doc)
 		if (Doc->TryGetObjectField(TEXT("music"), Mu))
 		{
 			MusicPool = FName(*(*Mu)->GetStringField(TEXT("loop")));
+			FString Eve;
+			if ((*Mu)->TryGetStringField(TEXT("loop_eve"), Eve) && !Eve.IsEmpty())
+			{
+				MusicPoolEve = FName(*Eve);
+			}
 			MusicRadius = (float)Num(*Mu, TEXT("radius"), 55.0) * 100.f;
 			MusicAt = NewObject<USceneComponent>(this, TEXT("FairMusic"));
 			MusicAt->SetMobility(EComponentMobility::Movable);
@@ -351,6 +375,7 @@ bool ALyudFunfair::Build(const TSharedPtr<FJsonObject>& Doc)
 					R.Chain = (float)Num(O, TEXT("chain"), 3.3) * 100.f;
 					R.Top = (float)Num(O, TEXT("top"), 3.95) * 100.f;
 					R.Lift = (float)Num(O, TEXT("lift"), 1.5) * 100.f;
+					R.TrailRadius = LyudFunfair::ChainTrailRadius(TurningOf(R.Run, R.Stand, R.Offset, R.Turns, R.Ramp), R.Arm / 100.0, R.Chain / 100.0);
 					const float GateR = (float)FVector::Dist2D(R.Gate, R.At) / 100.f;
 					CityKit::FMesh Foot;
 					CityKit::BuildChainSwingFoot(Foot, FMath::Max(4.5f, GateR - 0.5f), (R.Top + R.Lift) / 100.f + 0.6f);
@@ -464,12 +489,118 @@ void ALyudFunfair::Toast(const FString& Key, const TArray<FStringFormatArg>& Arg
 	}
 }
 
-void ALyudFunfair::SetGlow()
+void ALyudFunfair::StepGlow(float Dt, bool bSnap)
 {
-	// in the evening the two halves of the bulbs take turns (one full, one dim); by day they are plain glass
-	const float Full = bEve && bOut ? 1.f : 0.f, Dim = bEve && bOut ? 0.4f : 0.f;
-	if (GlowA) GlowA->SetScalarParameterValue(TEXT("Glow"), bBlinkA ? Full : Dim);
-	if (GlowB) GlowB->SetScalarParameterValue(TEXT("Glow"), bBlinkA ? Dim : Full);
+	using namespace LyudFunfairImpl;
+	GlowClock += Dt;
+	if (!bSnap && GlowClock < BulbStep * 0.9f)
+	{
+		return;
+	}
+	const float Step = GlowClock;
+	GlowClock = 0.f;
+	// at dusk the bulbs warm up over ~20 s, at closing they go down as slowly; out of sight (or at a build) at once
+	const float Target = bEve && bOut ? 1.f : 0.f;
+	const float WasFade = GlowFade;
+	GlowFade = bSnap || !bNear ? Target : FMath::FInterpConstantTo(GlowFade, Target, Step, 1.f / BulbFadeSeconds);
+	const bool bFadeMoved = bSnap || GlowFade != WasFade;
+	if (bFadeMoved)
+	{
+		// the rides' and the props' lamps glow steadily, the warm lights under the strings come up with them
+		for (UPointLightComponent* L : Lights)
+		{
+			if (!L) continue;
+			L->SetVisibility(GlowFade > 0.f);
+			L->SetIntensity(FairLightLumens * GlowFade);
+		}
+		if (GlowProps) GlowProps->SetScalarParameterValue(TEXT("Glow"), GlowFade);
+	}
+	float GlowOfA = BulbMid, GlowOfB = BulbMid;
+	if (GlowFade > 0.f && bNear)
+	{
+		bGlowSteady = false;
+		GlowPhase = FMath::Fmod(GlowPhase + Step, BulbBreath);
+		if (GlowChase > 0.f)
+		{
+			// a chase: the halves swap at every step, bright against dim
+			GlowChase -= Step;
+			bChaseA = !bChaseA;
+			GlowOfA = bChaseA ? 1.f : 0.2f;
+			GlowOfB = bChaseA ? 0.2f : 1.f;
+		}
+		else
+		{
+			// a breath: one half swells while the other ebbs, never dark
+			const float Swell = FMath::Sin(2.f * PI * GlowPhase / BulbBreath);
+			GlowOfA = BulbMid + BulbDepth * Swell;
+			GlowOfB = BulbMid - BulbDepth * Swell;
+		}
+	}
+	else
+	{
+		// unlit, or too far to see a breath: one steady set, then none until the fade moves
+		if (!bFadeMoved && bGlowSteady)
+		{
+			return;
+		}
+		bGlowSteady = true;
+	}
+	if (GlowA) GlowA->SetScalarParameterValue(TEXT("Glow"), GlowOfA * GlowFade);
+	if (GlowB) GlowB->SetScalarParameterValue(TEXT("Glow"), GlowOfB * GlowFade);
+}
+
+void ALyudFunfair::ChaseBulbs()
+{
+	if (bEve && bNear && GlowFade > 0.5f)
+	{
+		GlowChase = LyudFunfairImpl::BulbChaseSeconds;
+	}
+}
+
+void ALyudFunfair::SetMusic(bool bPlay)
+{
+	using namespace LyudFunfairImpl;
+	if (!bPlay)
+	{
+		if (MusicLoop)
+		{
+			ULyudSoundscapeSubsystem::ReleaseLoop(MusicLoop, 3.f);
+			MusicLoop = nullptr;
+		}
+		bMusicPlaysEve = false;
+		return;
+	}
+	// the evening's tune once the bulbs are lit; asked once per change, so a tune not imported is not asked for every second
+	const bool bWantEve = bEve && !MusicPoolEve.IsNone();
+	if (MusicLoop && bWantEve == bMusicEve)
+	{
+		return;
+	}
+	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
+	if (!Sound)
+	{
+		return;
+	}
+	const bool bFirst = !MusicLoop;
+	UAudioComponent* Next = bWantEve ? Sound->AttachLoop(MusicPoolEve, MusicAt, OrganGainEve) : nullptr;
+	const bool bGotEve = Next != nullptr;
+	if (!Next && (bFirst || bMusicPlaysEve))
+	{
+		// the day's waltz (and in the evening while its own tune has no sound: a playing waltz just goes on)
+		Next = Sound->AttachLoop(MusicPool, MusicAt, OrganGain);
+	}
+	bMusicEve = bWantEve;
+	if (!Next)
+	{
+		return;
+	}
+	if (MusicLoop)
+	{
+		ULyudSoundscapeSubsystem::ReleaseLoop(MusicLoop, OrganCrossfade);
+	}
+	Next->FadeIn(bFirst ? 1.5f : OrganCrossfade, 1.f);
+	MusicLoop = Next;
+	bMusicPlaysEve = bGotEve;
 }
 
 void ALyudFunfair::UpdateState(bool bForce)
@@ -484,36 +615,21 @@ void ALyudFunfair::UpdateState(bool bForce)
 		SetActorHiddenInGame(!bOut);
 		SetActorEnableCollision(bOut);
 	}
-	if (bForce || !bStateKnown || bEve != bWasEve || bOut != bWasOut)
-	{
-		for (UPointLightComponent* L : Lights)
-		{
-			if (L) L->SetVisibility(bEve);
-		}
-		if (GlowProps) GlowProps->SetScalarParameterValue(TEXT("Glow"), bEve ? 1.f : 0.f);
-		SetGlow();
-	}
+	const bool bSnapGlow = bForce || !bStateKnown || bOut != bWasOut;
 	bStateKnown = true;
 
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	const FVector Cam = PC && PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraLocation() : FVector(1e9);
 	const FVector Middle = MusicAt ? MusicAt->GetComponentLocation() : GetActorLocation();
 	bNear = !PC || !PC->PlayerCameraManager || FVector::DistSquared(Cam, Middle) < FMath::Square(LyudFunfairImpl::FunfairNearCm);
+	if (bSnapGlow || bEve != bWasEve)
+	{
+		// put up or taken down: the glow at once; dusk and closing: the tick fades it (StepGlow)
+		StepGlow(0.f, bSnapGlow);
+	}
 
 	// the barrel organ plays while the fair is open and the hero is within earshot
-	const bool bPlay = bOpen && !MusicPool.IsNone() && MusicAt && FVector::DistSquared(Cam, Middle) < FMath::Square(double(MusicRadius) * 2.0);
-	if (bPlay && !MusicLoop)
-	{
-		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
-		{
-			MusicLoop = Sound->AttachLoop(MusicPool, MusicAt, 0.8f);
-		}
-	}
-	else if (!bPlay && MusicLoop)
-	{
-		ULyudSoundscapeSubsystem::ReleaseLoop(MusicLoop, 2.f);
-		MusicLoop = nullptr;
-	}
+	SetMusic(bOpen && !MusicPool.IsNone() && MusicAt && FVector::DistSquared(Cam, Middle) < FMath::Square(double(MusicRadius) * 2.0));
 }
 
 ALyudFairRides* ALyudFunfair::OldRides()
@@ -559,10 +675,19 @@ bool ALyudFunfair::SeatOf(const FRide& R, int32 Seat, FTransform& Out) const
 		const double Up01 = U * U * (3.0 - 2.0 * U);
 		const double Psi = FMath::DegreesToRadians(double(R.Yaw) + FMath::Fmod(R.Angle, 360.0) + 360.0 * (Seat % R.Seats) / R.Seats);
 		const FVector Radial(FMath::Cos(Psi), FMath::Sin(Psi), 0.0), Tangent(-FMath::Sin(Psi), FMath::Cos(Psi), 0.0);
-		const double Fly = LyudFunfair::FlyOutRad(R.V, R.Arm / 100.0, R.Chain / 100.0);
-		const FVector UpDir = FVector::UpVector * FMath::Cos(Fly) - Radial * FMath::Sin(Fly);
+		if (R.FlyV != R.V)
+		{
+			R.FlyV = R.V;
+			R.FlyRad = LyudFunfair::FlyOutRad(R.V, R.Arm / 100.0, R.Chain / 100.0);
+		}
+		const double Fly = R.FlyRad;
+		// out by the speed's fly-out angle, back (speeding up) or ahead (slowing down) by the trail, with a little sway
+		const double Trail = R.bGo ? LyudFunfair::ChainTrailRadAt(LyudFunfairImpl::TurningOf(R.Run, R.Stand, R.Offset, R.Turns, R.Ramp),
+			ClockSeconds(), R.TrailRadius, R.Chain / 100.0, Seat % R.Seats) : 0.0;
+		const FVector Out0 = FVector::UpVector * FMath::Cos(Fly) - Radial * FMath::Sin(Fly);
+		const FVector UpDir = Out0 * FMath::Cos(Trail) + Tangent * FMath::Sin(Trail);
 		const FVector HangAt = R.At + FVector(0.0, 0.0, R.Top + R.Lift * Up01) + Radial * R.Arm;
-		Out = FTransform(FRotationMatrix::MakeFromXZ(Tangent, UpDir).ToQuat(), HangAt - UpDir * R.Chain);
+		Out = FTransform(FRotationMatrix::MakeFromZX(UpDir, Tangent).ToQuat(), HangAt - UpDir * R.Chain);
 		return true;
 	}
 	if (R.Kind == TEXT("boats"))
@@ -570,7 +695,7 @@ bool ALyudFunfair::SeatOf(const FRide& R, int32 Seat, FTransform& Out) const
 		const int32 B = (Seat / 2) % R.Boats;
 		const float Sx = (Seat % 2) ? 1.f : -1.f;
 		const double Deg = B == 0 ? double(R.HeroBoatDeg)
-			: (R.bGo ? LyudFunfair::BoatSwingDeg(LyudFunfair::Phase(LyudFunfairImpl::CycleOf(R.Run, R.Stand, R.Offset), ClockSeconds()), R.Run, R.Hang / 100.0, R.Swing, B) : 0.0);
+			: (R.bGo ? LyudFunfair::BoatGoSwingDeg(LyudFunfairImpl::CycleOf(R.Run, R.Stand, R.Offset), ClockSeconds(), R.Hang / 100.0, R.Swing, B) : 0.0);
 		const FQuat Base = FRotator(0.f, R.Yaw, 0.f).Quaternion();
 		// a swing forward carries the keel toward the frame's +X: a turn of -Deg about its Y
 		const FQuat Q = Base * FQuat(FVector::YAxisVector, -FMath::DegreesToRadians(Deg));
@@ -594,10 +719,13 @@ void ALyudFunfair::PoseRide(FRide& R, double Now, float Dt)
 		const double Was = R.Angle, WasV = R.V;
 		R.Angle = R.bGo ? LyudFunfair::AngleDeg(T, Now) : 0.0;
 		R.V = R.bGo ? LyudFunfair::SpeedDeg(T, Now) : 0.0;
-		if (R.bPosed && R.Angle == Was && R.V == WasV)
+		// (the chairs' last swing settles in the first seconds of the stand: posed until it has)
+		const bool bSettling = R.bGo && LyudFunfair::Phase(T.Cycle, Now) < R.Run + LyudFunfair::ChainSettle;
+		if (R.bPosed && R.Angle == Was && R.V == WasV && !bSettling && !R.bSwaying)
 		{
 			return;
 		}
+		R.bSwaying = bSettling;
 		if (R.bPosed && !bNear && R.V > 0.0)
 		{
 			return;     // out of sight only the pose it rests in is set
@@ -642,12 +770,12 @@ void ALyudFunfair::PoseRide(FRide& R, double Now, float Dt)
 			R.HeroBoatDeg = 0.f;
 		}
 		const FQuat Base = FRotator(0.f, R.Yaw, 0.f).Quaternion();
-		const double P = LyudFunfair::Phase(LyudFunfairImpl::CycleOf(R.Run, R.Stand, R.Offset), Now);
+		const LyudFunfair::FCycle Cyc = LyudFunfairImpl::CycleOf(R.Run, R.Stand, R.Offset);
 		for (int32 B = 0; B < R.BoatParts.Num(); B++)
 		{
 			if (UStaticMeshComponent* C = R.BoatParts[B].Get())
 			{
-				const double Deg = B == 0 ? double(R.HeroBoatDeg) : (bMoving ? LyudFunfair::BoatSwingDeg(P, R.Run, R.Hang / 100.0, R.Swing, B) : 0.0);
+				const double Deg = B == 0 ? double(R.HeroBoatDeg) : (bMoving ? LyudFunfair::BoatGoSwingDeg(Cyc, Now, R.Hang / 100.0, R.Swing, B) : 0.0);
 				const FVector Pivot = R.At + Base.RotateVector(FVector(0.0, (B - (R.Boats - 1) * 0.5) * R.Gap, R.Beam));
 				C->SetWorldLocationAndRotation(Pivot, Base * FQuat(FVector::YAxisVector, -FMath::DegreesToRadians(Deg)));
 			}
@@ -712,6 +840,27 @@ bool ALyudFunfair::HeroAshore(FTransform& Out) const
 	return true;
 }
 
+bool ALyudFunfair::HeroFareOwed(FName& Ticket, int32& Rubles) const
+{
+	if (!Rides.IsValidIndex(HeroRide) || bHeroRan)
+	{
+		return false;
+	}
+	const FRide& R = Rides[HeroRide];
+	Ticket = R.Ticket;
+	Rubles = R.Ticket.IsNone() ? FMath::Max(0, R.Price) : 0;
+	return !Ticket.IsNone() || Rubles > 0;
+}
+
+void ALyudFunfair::DropHeroGoForLoad()
+{
+	if (Rides.IsValidIndex(HeroRide))
+	{
+		bHeroRan = true;     // (no fare back: EndGo refunds only a go that has not run)
+		EndGo(false);
+	}
+}
+
 void ALyudFunfair::PlaceHeroSeat()
 {
 	if (!Rides.IsValidIndex(HeroRide) || !HeroSeat)
@@ -722,10 +871,10 @@ void ALyudFunfair::PlaceHeroSeat()
 	FTransform S;
 	if (SeatOf(R, 0, S))
 	{
-		// the seat's frame for AHeroCharacter::SitOn: on the floor under the cushion's front edge, X the way he faces
-		const FVector Fwd = S.GetRotation().GetForwardVector();
-		const FVector Flat = FVector(Fwd.X, Fwd.Y, 0.0).GetSafeNormal();
-		HeroSeat->SetWorldLocationAndRotation(S.GetLocation() + Fwd * 18.0 - FVector(0.0, 0.0, R.SeatCm), Flat.Rotation());
+		// the seat's frame for AHeroCharacter::SitOn: on the "floor" under the cushion's front edge, X the way he faces, all
+		// of it leaning with the chair or the boat (SetSeatTilt: the body is rigid in this frame, the hips stay on the seat)
+		const FQuat Q = S.GetRotation();
+		HeroSeat->SetWorldLocationAndRotation(S.GetLocation() + Q.GetForwardVector() * 18.0 - Q.GetUpVector() * R.SeatCm, Q);
 	}
 }
 
@@ -792,6 +941,11 @@ void ALyudFunfair::Board(int32 Ride)
 	if (Base)
 	{
 		H->SitOn(Base, FTransform::Identity, R.SeatCm, Base->GetComponentTransform().InverseTransformPosition(R.Gate));
+		if (bOurs && H->IsSeated())
+		{
+			// he leans with the chair or the boat; the view takes only a share of it (lyud.Funfair.ViewTilt)
+			H->SetSeatTilt(LyudFunfairImpl::CVarViewTilt.GetValueOnGameThread());
+		}
 	}
 	if (!Base || !H->IsSeated())
 	{
@@ -913,6 +1067,7 @@ void ALyudFunfair::TickHero(double Now, float Dt)
 				{
 					Sound->PlayEffect(TEXT("wfair_bell"), R.At + FVector(0.0, 0.0, R.Beam), 1.f);
 				}
+				ChaseBulbs();
 			}
 			BoatAngle = B.AngleRad;
 			BoatSpeed = B.SpeedRad;
@@ -964,9 +1119,12 @@ void ALyudFunfair::Tick(float DeltaSeconds)
 	{
 		StateCheck = 1.f;
 		UpdateState(false);
-		if (!Old.IsValid())
+		OldSearch -= 1.f;
+		if (!Old.IsValid() && OldSearch <= 0.f)
 		{
-			// the old fair's rides are spawned by the public spaces: found once, then given the json's cycles
+			// the old fair's rides are spawned by the public spaces: found once, then given the json's cycles (looked for
+			// every ten seconds while there are none, not every second all game)
+			OldSearch = 10.f;
 			TActorIterator<ALyudFairRides> It(GetWorld());
 			if (It)
 			{
@@ -986,16 +1144,7 @@ void ALyudFunfair::Tick(float DeltaSeconds)
 			RegisterCarriers();
 		}
 	}
-	if (bEve)
-	{
-		Blink -= DeltaSeconds;
-		if (Blink <= 0.f)
-		{
-			Blink = 0.7f;
-			bBlinkA = !bBlinkA;
-			SetGlow();
-		}
-	}
+	StepGlow(DeltaSeconds, false);
 	const double Now = ClockSeconds();
 	bool bMoving = false;
 	for (FRide& R : Rides)
@@ -1016,22 +1165,27 @@ void ALyudFunfair::Tick(float DeltaSeconds)
 			{
 				Sound->PlayEffect(TEXT("wfair_bell"), R.Gate + FVector(0.0, 0.0, 150.0), 0.7f);
 			}
+			ChaseBulbs();
 		}
 		const bool bHeroBoat = HeroRide != INDEX_NONE && &Rides[HeroRide] == &R && R.Kind == TEXT("boats");
 		if (!bHeroBoat)
 		{
 			PoseRide(R, Now, DeltaSeconds);
 		}
-		bMoving |= R.bGo && !bStands;
+		bMoving |= (R.bGo && !bStands) || R.bSwaying;      // (the chairs' last swing settling: smooth, not twice a second)
 	}
 	TickHero(Now, DeltaSeconds);
-	SetActorTickInterval((bMoving && bNear && bOut) || HeroRide != INDEX_NONE ? 0.f : (bEve ? 0.35f : 0.5f));
+	// the bulbs breathe while they are lit and seen (a set every BulbStep), otherwise twice a second is plenty
+	// (taken down, or out of sight: nothing to pose or light but the state's check, once a second)
+	const bool bBulbsLive = bNear && (bEve || GlowFade > 0.f);
+	SetActorTickInterval((bMoving && bNear && bOut) || HeroRide != INDEX_NONE ? 0.f
+		: (bBulbsLive ? LyudFunfairImpl::BulbStep : (bOut && bNear ? 0.5f : 1.f)));
 }
 
 FString ALyudFunfair::DebugReport() const
 {
-	FString S = FString::Printf(TEXT("FUNFAIR out %d open %d eve %d near %d, parts %d, lights %d, music %d, hero ride %d"),
-		bOut ? 1 : 0, bOpen ? 1 : 0, bEve ? 1 : 0, bNear ? 1 : 0, Parts.Num(), Lights.Num(), MusicLoop ? 1 : 0, HeroRide);
+	FString S = FString::Printf(TEXT("FUNFAIR out %d open %d eve %d near %d, parts %d, lights %d, glow %.2f, music %d (evening tune %d), hero ride %d"),
+		bOut ? 1 : 0, bOpen ? 1 : 0, bEve ? 1 : 0, bNear ? 1 : 0, Parts.Num(), Lights.Num(), GlowFade, MusicLoop ? 1 : 0, bMusicPlaysEve ? 1 : 0, HeroRide);
 	const double Now = ClockSeconds();
 	for (const FRide& R : Rides)
 	{
@@ -1084,6 +1238,9 @@ void ULyudFunfairSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	// The rides are not saved (a loaded game finds them where the clock has them and the hero on his feet), and a seated
 	// hero is saved where he would stand getting up: his seat's exit, which a turning ride carries round and up with the
 	// seat (the wheel: 15 m into the air, and a fall on loading). Aboard, he is saved on the ground by his ride's gate.
+	// Aboard before his go began, the save also owes him the fare (the record "Funfair"): the pocket it holds has paid for a
+	// go the load does not give him, so loading it gives the ticket or the coins back; the running game keeps him aboard,
+	// paid, as he was.
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
 	{
 		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save)
@@ -1093,6 +1250,39 @@ void ULyudFunfairSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			{
 				Save->PlayerTransform = Ashore;
 			}
+			if (Save && Actor && Actor->HeroFareOwed(FareTicket, FareRubles))
+			{
+				Save->WriteObject(TEXT("Funfair"), this);
+			}
+			FareTicket = NAME_None;
+			FareRubles = 0;
+		});
+		// the live game's go ends first, its fare not given back: the load's pocket never paid it (else the "stood up by a
+		// load" check in TickHero refunded it into the loaded pocket, on top of the save's own fare below)
+		Saves->OnBeforeLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			if (Actor)
+			{
+				Actor->DropHeroGoForLoad();
+			}
+		});
+		// (after the save's objects, the pocket among them, are restored)
+		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			FareTicket = NAME_None;
+			FareRubles = 0;
+			if (!Save || !Save->ReadObject(TEXT("Funfair"), this))
+			{
+				return;
+			}
+			if (ULyudInventory* Inv = ULyudInventory::Get(this))
+			{
+				if (!FareTicket.IsNone()) Inv->Add(FareTicket, 1, false);
+				else if (FareRubles > 0) Inv->Earn(FareRubles);
+				UE_LOG(LogLyudFunfair, Display, TEXT("FUNFAIR fare back on load: %s %d"), *FareTicket.ToString(), FareRubles);
+			}
+			FareTicket = NAME_None;
+			FareRubles = 0;
 		});
 	}
 }
@@ -1107,6 +1297,8 @@ void ULyudFunfairSubsystem::Deinitialize()
 	{
 		// the save subsystem outlives the level: no hook into a fair that is gone
 		Saves->OnBeforeSave.RemoveAll(this);
+		Saves->OnBeforeLoad.RemoveAll(this);
+		Saves->OnAfterLoad.RemoveAll(this);
 	}
 	Actor = nullptr;
 	Super::Deinitialize();

@@ -953,10 +953,14 @@ void ULyudSmoking::TickTerrace()
 			}
 		}
 	}
-	// set every frame while up, so a language switch shows at once
-	if ((bNear || bTerracePrompt) && UI)
+	// put up on coming to the pack, again once the one slot is free after a door or another line borrowed it, and after a
+	// language switch only while it is the pack's line (it was set every frame: it and any other line in reach traded the
+	// slot each frame, and the line was looked up each frame)
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (UI && (bNear != bTerracePrompt || (bNear && (!LineOwner || (LineOwner == P && TerracePromptLang != LyudText::Language())))))
 	{
 		bTerracePrompt = bNear;
+		TerracePromptLang = LyudText::Language();
 		UI->SetPrompt(P, bNear ? LyudText::Get(TEXT("ui.smoke.take_pack")) : FText::GetEmpty());
 	}
 }

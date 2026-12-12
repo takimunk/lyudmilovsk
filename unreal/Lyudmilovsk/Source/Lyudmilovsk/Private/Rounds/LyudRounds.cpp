@@ -3,6 +3,7 @@
 #include "Rounds/LyudRounds.h"
 #include "LyudJson.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "Bikes/HeroBike.h"
 #include "City/LyudCityThings.h"
 #include "Components/StaticMeshComponent.h"
@@ -12,6 +13,7 @@
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Fishing/LyudFishing.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -499,12 +501,15 @@ void ULyudRounds::Finish(bool bInTime)
 
 void ULyudRounds::SetPrompt(int32 What, const FText& Text)
 {
-	if (What == Prompted)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	// the same line: put back only when another prompt (a door, a bench) took the slot meanwhile and has let it go, else
+	// the bundle's or the bell's line stayed gone until it changed
+	if (What == Prompted && (Text.IsEmpty() || !UI || UI->GetPromptOwner()))
 	{
 		return;
 	}
 	Prompted = What;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Text);
 	}
@@ -524,6 +529,40 @@ void ULyudRounds::Tick(float DeltaTime)
 		Finish(false);
 	}
 	TickDoors();
+	HoldPostman(bHoldPostman);
+}
+
+void ULyudRounds::HoldPostman(bool bHold)
+{
+	// the body drawn for him now (a new one when he comes out again): only looked up while the hero is at his door
+	AActor* Shown = nullptr;
+	if (bHold)
+	{
+		if (const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this))
+		{
+			if (PostmanId < 0)
+			{
+				PostmanId = Life->FindPerson(Data->Postman);
+			}
+			Shown = PostmanId >= 0 ? Life->GetShownBody(PostmanId) : nullptr;
+		}
+	}
+	if (Shown == HeldPostman.Get())
+	{
+		return;
+	}
+	if (!TalkDirector.IsValid())
+	{
+		for (TActorIterator<ANpcTalkDirector> It(GetWorld()); It; ++It)
+		{
+			TalkDirector = *It;
+		}
+	}
+	if (TalkDirector.IsValid())
+	{
+		TalkDirector->SetHeldBack(Shown);
+	}
+	HeldPostman = Shown;
 }
 
 void ULyudRounds::TickDoors()
@@ -533,12 +572,14 @@ void ULyudRounds::TickDoors()
 	APlayerController* PC = World->GetFirstPlayerController();
 	AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
-	// a language switch: the line showing is said again in the new language (the codes alone never changed)
-	static FString PromptLang;
+	bHoldPostman = false;
+	// a language switch: the line showing is said again in the new language (the codes alone never changed); only while the
+	// slot is still the round's (another line up keeps it: the round's comes back, in the new words, once it is free). The
+	// language seen is the round's own, not one shared by every world (a second PIE window never said it again)
 	if (PromptLang != LyudText::Language())
 	{
 		PromptLang = LyudText::Language();
-		if (Prompted != -2)
+		if (Prompted != -2 && UI && UI->GetPromptOwner() == this)
 		{
 			Prompted = -1;
 		}
@@ -548,15 +589,19 @@ void ULyudRounds::TickDoors()
 		SetPrompt(-2, FText::GetEmpty());
 		return;
 	}
+	// another prompt (a door, a bench) took the slot meanwhile and has let it go: the line showing is said again
+	const bool bSlotFree = Prompted != -2 && UI && !UI->GetPromptOwner();
 	const FVector HeroAt = Hero->GetActorLocation();
 	auto Near = [&HeroAt](const FVector& P, double R) { return FVector::Dist2D(HeroAt, P) < R && FMath::Abs(HeroAt.Z - P.Z) < 300.0; };
 	const double H = HourNow();
 	const int32 Day = Today();
 	// a door in view takes E (it would open with the same press): the bundle, the postman and the bell step aside
-	auto DoorTakesE = [World]
+	// ...and so does a bicycle ridden or led by hand: E there is the bike's (one press got him off and took the bundle or
+	// rang the bell too)
+	auto DoorTakesE = [World, Hero]
 	{
 		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
-		return Doors && Doors->DoorInView() != nullptr;
+		return (Doors && Doors->DoorInView() != nullptr) || Hero->IsOnBike() || Hero->IsLeadingBike();
 	};
 
 	// a door rung: the wait, then whoever is in opens
@@ -580,7 +625,7 @@ void ULyudRounds::TickDoors()
 				SetPrompt(-2, FText::GetEmpty());
 				return;
 			}
-			if (Prompted != -10)
+			if (Prompted != -10 || bSlotFree)
 			{
 				SetPrompt(-10, LyudText::Get(TEXT("rounds.prompt.bundle")));
 			}
@@ -593,12 +638,14 @@ void ULyudRounds::TickDoors()
 		const int32 Weekday = (int32)UGameCalendar::NowIn(World).GetDayOfWeek() + 1;
 		if (Near(At(Data->PostmanDoor), ReachCm) && PostDay != Day && H >= Data->PostFrom && H <= Data->PostUntil && Data->PostDays.Contains(Weekday))
 		{
+			// he waits on his step (his duty post_wait): E here is the parcels, not a talk with him
+			bHoldPostman = true;
 			if (DoorTakesE())
 			{
 				SetPrompt(-2, FText::GetEmpty());
 				return;
 			}
-			if (Prompted != -11)
+			if (Prompted != -11 || bSlotFree)
 			{
 				SetPrompt(-11, LyudText::Get(TEXT("rounds.prompt.postman")));
 			}
@@ -654,7 +701,7 @@ void ULyudRounds::TickDoors()
 		}
 		// the words are looked up and filled only when the prompt changes, not every frame of the round
 		const int32 PaperPrompt = Best >= 0 ? 100 + R.Papers * 1000 : -3 - R.Papers;
-		if (Prompted != PaperPrompt)
+		if (Prompted != PaperPrompt || bSlotFree)
 		{
 			SetPrompt(PaperPrompt, Best >= 0
 				? LyudText::Get(TEXT("rounds.prompt.throw"), { FStringFormatArg(R.Papers) })
@@ -686,13 +733,13 @@ void ULyudRounds::TickDoors()
 		}
 		// who lives here is looked up only when the prompt is first said and when the bell is pressed, not every frame at the door
 		const bool bPressed = ANpcTalkDirector::UsePressed(PC);
-		if (Prompted == 200 + I && !bPressed)
+		if (Prompted == 200 + I && !bPressed && !bSlotFree)
 		{
 			return;
 		}
 		const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
 		const int32 Id = Life ? Life->FindPerson(UTF8_TO_TCHAR(S.Person.c_str())) : -1;
-		if (Prompted != 200 + I)
+		if (Prompted != 200 + I || bSlotFree)
 		{
 			const FText Name = Id >= 0 && Life ? Life->GetDisplayName(Id) : FText::GetEmpty();
 			SetPrompt(200 + I, LyudText::Get(TEXT("rounds.prompt.ring"), { FStringFormatArg(Name.ToString()) }));
@@ -710,11 +757,15 @@ void ULyudRounds::TickDoors()
 				&& (Pose == EPersonPose::Sleep || (Act == Sleep && Sleep >= 0));
 			RingingEntry = I;
 			RingWait = (float)LyudRounds::WaitSeconds(Nerve, bAsleep, Day * 31 + I);
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("door_bell"), At(S), 0.8f);
+			}
 			SetPrompt(-4, LyudText::Get(TEXT("rounds.prompt.rang")));
 		}
 		return;
 	}
-	if (const int32 ParcelPrompt = -5 - R.Left(); Prompted != ParcelPrompt)
+	if (const int32 ParcelPrompt = -5 - R.Left(); Prompted != ParcelPrompt || bSlotFree)
 	{
 		SetPrompt(ParcelPrompt, LyudText::Get(TEXT("rounds.prompt.parcels"), { FStringFormatArg(R.Left()) }));
 	}
@@ -907,6 +958,10 @@ void ULyudRounds::TickFlights(float DeltaTime)
 			F.Age = 0.f;
 			const FVector Down = Hit.ImpactPoint + Hit.ImpactNormal * 3.5f;
 			PaperMeshes[I]->SetWorldLocationAndRotation(Down, FRotator(0.f, F.Spin.Yaw, 90.f));
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("paper_land"), Hit.ImpactPoint, 0.9f);
+			}
 			Land(I, Hit.ImpactPoint);
 		}
 		else if (F.Age > 6.f)

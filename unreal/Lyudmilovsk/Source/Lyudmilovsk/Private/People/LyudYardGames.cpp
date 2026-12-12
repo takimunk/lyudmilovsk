@@ -18,6 +18,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "HeroCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
@@ -611,10 +612,23 @@ void ULyudYardGames::PromptByKey(const TCHAR* Key, int32 Arg)
 {
 	// a held prompt is asked for every frame: its words are looked up (and formatted) only when the key or its number changes
 	// ... or when the language was switched in the menu while the line was up
+	// (only while the line is ours or the slot is free: another prompt up meanwhile keeps it, ours comes back in the new
+	// words once it lets go)
 	static FString YardPromptLang;
-	const bool bYardLang = Key && YardPromptLang != LyudText::Language();
+	const ULyudInventoryUI* LangUI = ULyudInventoryUI::Get(GetWorld());
+	const UObject* YardLineOwner = LangUI ? LangUI->GetPromptOwner() : nullptr;
+	const bool bYardLang = Key && YardPromptLang != LyudText::Language() && (YardLineOwner == this || !YardLineOwner);
 	if (PromptKey == Key && PromptArg == Arg && !bYardLang)
 	{
+		// the same line: put back only when another prompt (a door, a bench) took the slot meanwhile and has let it go
+		if (Key && !LastPrompt.IsEmpty())
+		{
+			ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld());
+			if (UI && !UI->GetPromptOwner())
+			{
+				UI->SetPrompt(this, LastPrompt);
+			}
+		}
 		return;
 	}
 	if (bYardLang)
@@ -775,6 +789,10 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 	// under an open page or screen E joins no game and finds nobody
 	const ULyudInventoryUI* Screens = ULyudInventoryUI::Get(GetWorld());
 	const bool bScreen = Screens && Screens->IsOpen();
+	// from the saddle or with a bicycle led by hand E is the bike's: no join or find offered (one press got him off and
+	// joined the game too)
+	const AHeroCharacter* YardHero = Cast<AHeroCharacter>(PC->GetPawn());
+	const bool bOnBike = YardHero && (YardHero->IsOnBike() || YardHero->IsLeadingBike());
 	const int Gi = Model->HeroGame();
 	if (Gi < 0)
 	{
@@ -790,7 +808,7 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 				Near = I;
 			}
 		}
-		if (Near < 0)
+		if (Near < 0 || bOnBike)
 		{
 			PromptByKey(nullptr);
 			return;
@@ -846,6 +864,7 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 	{
 		bNear = bNear || (K.Role == LyudYard::ERole::Hider && (K.Pos - Model->HeroPos).Len() < 2.6f);
 	}
+	bNear = bNear && !bOnBike;
 	PromptByKey(bNear ? TEXT("yard.prompt.find") : nullptr);
 	if (bNear && !bScreen && ANpcTalkDirector::UsePressed(PC))
 	{
@@ -915,13 +934,14 @@ void ULyudYardGames::Present(float DeltaTime)
 				{
 					continue;
 				}
-				const FString ModelName = Life->ShownModel(K.Id);
 				// the model loaded in the background first (asked again next frame): Setup's load would stall the frame,
-				// once for every kid of a game coming into view
-				if (ModelName.IsEmpty() || !ANpcBody::IsModelReady(this, ModelName))
+				// once for every kid of a game coming into view (the name copied only once it is ready, not every frame of the wait)
+				const FString& WaitModel = Life->ShownModelRef(K.Id);
+				if (WaitModel.IsEmpty() || !ANpcBody::IsModelReady(this, WaitModel))
 				{
 					continue;
 				}
+				const FString ModelName = WaitModel;
 				FActorSpawnParameters SP;
 				SP.ObjectFlags |= RF_Transient;
 				SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -1126,7 +1146,7 @@ TArray<LyudYard::FCandidate> ULyudYardGames::NearestChildren(const FVector& Wher
 	TArray<TPair<double, int32>> Kids;
 	for (const LyudPeople::FPerson& P : S->People)
 	{
-		if (P.Age >= 5 && P.Age <= 13 && Model->InGame(P.Id) < 0 && !Life->ShownModel(P.Id).IsEmpty())
+		if (P.Age >= 5 && P.Age <= 13 && Model->InGame(P.Id) < 0 && !Life->ShownModelRef(P.Id).IsEmpty())
 		{
 			Kids.Add(TPair<double, int32>(FVector::Dist2D(FVector(P.Pos.X * 100.0, P.Pos.Y * 100.0, 0.0), Where), P.Id));
 		}

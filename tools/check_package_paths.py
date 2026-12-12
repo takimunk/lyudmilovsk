@@ -212,10 +212,13 @@ ENGINE_ALWAYS = (
     "/Engine/EngineMaterials/DefaultNormal.DefaultNormal",
 )
 
+# engine maps listed in +MapsToCook (filled from DefaultGame.ini): cooked as maps, so a literal naming one needs no folder
+ENGINE_MAPS = set()
+
 
 def check_asset(lit, where, game, engine_cook, cook_dirs, rep, covered):
     """One "/Game/..." or "/Engine/..." literal."""
-    if lit in ENGINE_ALWAYS:
+    if lit in ENGINE_ALWAYS or lit.split(".", 1)[0] in ENGINE_MAPS:
         rep.ok += 1
         return
     if lit.startswith("/Engine/"):
@@ -417,6 +420,10 @@ def main():
         rep.error("NO MAPS", "Config/DefaultGame.ini", "no +MapsToCook: without it (and without -map=) the cooker takes every map under Content")
     for m in maps:
         key, v = m if isinstance(m, tuple) else ("MapsToCook", m)
+        if v.startswith("/Engine/"):
+            ENGINE_MAPS.add(v.split(".", 1)[0])   # ships with the engine: not in this repository
+            rep.ok += 1
+            continue
         pkg = v[len("/Game/"):].split(".", 1)[0]
         if pkg not in game.asset_set:
             real = game.real_case(pkg + ".umap") or game.real_case(pkg + ".uasset")

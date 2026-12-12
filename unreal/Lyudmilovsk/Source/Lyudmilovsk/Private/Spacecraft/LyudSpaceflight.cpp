@@ -1321,7 +1321,10 @@ void ULyudSpaceflightSubsystem::FImpl::SetWheel(ULyudSpaceflightSubsystem& O, bo
 void ULyudSpaceflightSubsystem::FImpl::UpdateAction(ULyudSpaceflightSubsystem& O, ACharacter& Hero, APlayerController& PC)
 {
 	const bool bNearHatch = bBuilt && FVector::DistSquared(Hero.GetActorLocation(), O.Cabin->HatchExit()) < FMath::Square(500.0);
-	if (bBuilt && !Move.bOn && (O.bAboard || bNearHatch))
+	// (not from the saddle or with a bicycle led by hand at the hatch: E there is the bike's, one press got him off and in)
+	const AHeroCharacter* Rider = Cast<AHeroCharacter>(&Hero);
+	const bool bBike = Rider && (Rider->IsOnBike() || Rider->IsLeadingBike());
+	if (bBuilt && !Move.bOn && (O.bAboard || (bNearHatch && !bBike)))
 	{
 		const AHeroCharacter* H = Cast<AHeroCharacter>(&Hero);
 		const FVector Eye = PC.PlayerCameraManager ? PC.PlayerCameraManager->GetCameraLocation() : (H ? H->EyeLocation() : Hero.GetPawnViewLocation());
@@ -1532,7 +1535,12 @@ void ULyudSpaceflightSubsystem::FImpl::UpdateAction(ULyudSpaceflightSubsystem& O
 		O.Action = Now;
 	}
 	// (and again in the new language when the settings change it under the same prompt)
-	if (Key != O.ShownPrompt || (!Key.IsEmpty() && PromptLanguage != LyudText::Language()))
+	// (and once the one slot came free after a door or another prompt took it: the line was gone for good while E still
+	// worked; not taken back while the other line is up, or the two would trade the slot every frame. A language switch
+	// rewrites it only while it is still ours)
+	const ULyudInventoryUI* OwnerUI = ULyudInventoryUI::Get(&O);
+	const UObject* LineOwner = OwnerUI ? OwnerUI->GetPromptOwner() : nullptr;
+	if (Key != O.ShownPrompt || (!Key.IsEmpty() && (!LineOwner || (LineOwner == &O && PromptLanguage != LyudText::Language()))))
 	{
 		O.ShownPrompt = Key;
 		PromptLanguage = LyudText::Language();

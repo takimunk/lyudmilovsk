@@ -309,13 +309,14 @@ namespace
 		float TurnRate = 0.f;
 		bool bOffer = false;
 		float Wait = 0.f;   // s standing still at To
+		bool bAtBird = false;   // keeps walking at the bird where it is now (it may have wandered off To), up to it
 	};
 
 	/** Moves the player along Walk, steps the world; returns the first time an event happened (or -1) and the distance then. */
 	float Run(FWorld& W, const FWalk& Wk, EEvent Want, float& DistAt, std::map<int, float>* Firsts = nullptr)
 	{
 		const float Dt = 1.f / 60.f;
-		const V3 Dir = (Wk.To - Wk.From).Norm();
+		V3 Dir = (Wk.To - Wk.From).Norm();
 		const float Len = (Wk.To - Wk.From).Len();
 		V3 Feet = Wk.From;
 		float T = 0.f, Walked = 0.f;
@@ -324,7 +325,17 @@ namespace
 		float Found = -1.f;
 		while (T < Total + 2.f)
 		{
-			const bool bMoving = Walked < Len;
+			bool bMoving = Walked < Len;
+			if (Wk.bAtBird)
+			{
+				// a person walking at a bird walks at where it stands, not where it stood when they set off
+				const V3 To = (W.Birds[0].Pos - Feet).Flat();
+				bMoving = To.Len() > 0.5f && !IsAirborne(W.Birds[0].Act);
+				if (bMoving)
+				{
+					Dir = To.Norm();
+				}
+			}
 			W.Player.bPresent = true;
 			W.Player.Feet = Feet;
 			W.Player.Eye = Feet + V3(0.f, 0.f, Wk.bCrouch ? 1.0f : 1.65f);
@@ -377,6 +388,68 @@ namespace
 			W.Events.clear();
 			Fn();
 		}
+	}
+
+	/** A robin the player walks up to and stops just short of its flight distance: it takes one nervous step back (it used to go
+	 *  straight back to watching on the next frame and never moved), then holds its ground. */
+	void Nervous(FResult& R)
+	{
+		const float Stop = std::getenv("BIRD_STOP") ? (float)std::atof(std::getenv("BIRD_STOP")) : 3.9f;
+		FWorld W;
+		V3 P(0.f, 0.f, 0.f);
+		Lone(W, "Robin", P);
+		const float Dt = 1.f / 60.f;
+		const V3 Dir(1.f, 0.f, 0.f);
+		V3 Feet = W.Birds[0].Pos - Dir * 25.f;
+		Feet.Z = W.Birds[0].Pos.Z;
+		V3 AtStep;
+		int Steps = 0;
+		double LastStep = W.Birds[0].NervousStepAt;
+		float Back = 0.f;
+		bool bFled = false, bStopped = false;
+		for (int K = 0; K < 20 * 60; K++)
+		{
+			const FBird& B = W.Birds[0];
+			const bool bMoving = (B.Pos - Feet).Len2D() > Stop;
+			bStopped |= !bMoving;
+			W.Player.bPresent = true;
+			W.Player.Feet = Feet;
+			W.Player.Eye = Feet + V3(0.f, 0.f, 1.65f);
+			W.Player.Vel = bMoving && !bStopped ? Dir * 1.4f : V3();
+			W.Player.Facing = (B.Pos - W.Player.Eye).Norm();
+			W.Player.bCrouched = false;
+			W.Player.TurnRate = 0.f;
+			W.Player.bOffer = false;
+			W.Player.Palm = W.Player.Eye + Dir * 0.55f;
+			W.Player.HandSpeed = 0.f;
+			W.Camera = W.Player.Eye;
+			W.Step(Dt);
+			for (const FEvent& E : W.Events)
+			{
+				bFled |= E.Kind == EEvent::Flee && E.Bird == 0;
+			}
+			W.Events.clear();
+			if (B.NervousStepAt != LastStep)
+			{
+				Steps++;
+				LastStep = B.NervousStepAt;
+				AtStep = B.Pos;
+			}
+			if (Steps > 0)
+			{
+				Back = std::max(Back, (B.Pos - AtStep).Flat().Dot(Dir));
+			}
+			if (std::getenv("BIRD_TRACE") && K % 30 == 0)
+			{
+				std::printf("    t %5.1f d %5.1f act %-8s alert %.2f watch %d steps %d back %.2f\n", K * Dt, (B.Pos - Feet).Len2D(), ActName(B.Act), B.Alert, B.bWatching, Steps, Back);
+			}
+			if (bMoving && !bStopped)
+			{
+				Feet += Dir * (1.4f * Dt);
+			}
+		}
+		std::printf("robin, walked up to %.1f m and stood: %d nervous step(s), %.2f m back, %s\n", Stop, Steps, Back, bFled ? "flew" : "stayed");
+		Check(R, !bFled && Steps == 1 && Back > 0.5f, "a nervous robin you stop just short of takes one visible step back, then holds its ground");
 	}
 
 	void Wind(FResult& R);
@@ -678,12 +751,14 @@ namespace
 			// and nobody stays on in winter (any day before the leaving date counted as the stragglers' season)
 			{
 				std::vector<int> SpeciesOfId;
+				std::vector<bool> FemaleOfId;
 				for (const FBird& B : W.Birds)
 				{
 					SpeciesOfId.push_back(B.Species);
+					FemaleOfId.push_back(B.bFemale);
 				}
 				const struct { int M, D; } Days[] = { { 9, 20 }, { 11, 20 }, { 1, 15 }, { 3, 20 }, { 7, 1 } };
-				int Moved = 0, WinterSwallows = 0;
+				int Moved = 0, Changed = 0, WinterSwallows = 0;
 				for (const auto& Day : Days)
 				{
 					FWorld O;
@@ -702,10 +777,12 @@ namespace
 					for (size_t I = 0; I < O.Birds.size() && I < SpeciesOfId.size(); I++)
 					{
 						Moved += O.Birds[I].Species != SpeciesOfId[I] ? 1 : 0;
+						Changed += O.Birds[I].bFemale != FemaleOfId[I] ? 1 : 0;
 						WinterSwallows += Day.M <= 3 && (O.Birds[I].Species == Sw || O.Birds[I].Species == Sm) && !O.Birds[I].bGone ? 1 : 0;
 					}
 				}
 				Check(R, Moved == 0, "the same id is the same species on any day of the year");
+				Check(R, Changed == 0, "and the same sex (a friend in the bird book stays a hen or a cock)");
 				Check(R, WinterSwallows == 0, "no swallows or martins in January and March");
 			}
 			ApplyMonths(Doy(10, 29));
@@ -1119,7 +1196,10 @@ namespace
 			for (const FBird& B : W.Birds)
 			{
 				const FSpecies& S = SpeciesTable()[B.Species];
-				if (!std::isfinite(B.Pos.X) || !std::isfinite(B.Pos.Z) || B.Pos.Z < W.GroundZ(B.Pos.X, B.Pos.Y) - 3.f) C.Bad++;
+				// (a bird sitting on its own cliff ledge is where the habitats put it: the 8 m ground grid over a cliff face
+				// can stand a few metres above the ledge, e.g. a cormorant at the North's rocks)
+				const bool bOnLedge = !IsAirborne(B.Act) && B.Site >= 0 && W.Sites[B.Site].Kind == EHabitat::Cliff && (B.Pos - B.Spot).Len() < 0.5f;
+				if (!std::isfinite(B.Pos.X) || !std::isfinite(B.Pos.Z) || (B.Pos.Z < W.GroundZ(B.Pos.X, B.Pos.Y) - 3.f && !bOnLedge)) C.Bad++;
 				if (B.bGone || IsAirborne(B.Act) || B.Site < 0 || S.Length >= 0.3f || S.Flight == EFlight::Aerial) continue;
 				const EHabitat K = W.Sites[B.Site].Kind;
 				C.Small++;
@@ -1741,6 +1821,7 @@ namespace
 		{
 			// BIRD_ONLY=routines (or murm: the starlings' evening and morning only; wind: the gale only)
 			if (!std::strcmp(std::getenv("BIRD_ONLY"), "wind")) Wind(R);
+			else if (!std::strcmp(std::getenv("BIRD_ONLY"), "nervous")) Nervous(R);
 			else if (!std::strcmp(std::getenv("BIRD_ONLY"), "brook")) Brook(R);
 			else Routines(R);
 			std::printf("birdsim test: %d passed, %d failed\n", R.Pass, R.Fail);
@@ -1756,7 +1837,7 @@ namespace
 		for (const char* Sp : Species)
 		{
 			Lone(W, Sp, P);
-			Run(W, { P + V3(-60.f, 0.f, 0.f), P, 1.4f, false }, EEvent::Flee, D);
+			Run(W, { P + V3(-60.f, 0.f, 0.f), P, 1.4f, false, 0.f, false, 0.f, true }, EEvent::Flee, D);
 			Walk[Sp] = D;
 			Lone(W, Sp, P);
 			Run(W, { P + V3(-60.f, 0.f, 0.f), P, 5.5f, false }, EEvent::Flee, D);
@@ -1770,6 +1851,7 @@ namespace
 		Check(R, Walk["FeralPigeon"] < 6.f && Walk["FeralPigeon"] > 0.f, "town pigeons let you come within a few metres");
 		Check(R, RunD["HouseSparrow"] > Walk["HouseSparrow"] * 1.8f, "running flushes a sparrow from much farther");
 		Check(R, Creep["Robin"] < 0.f || Creep["Robin"] < Walk["Robin"] * 0.6f, "creeping crouched lets you come closer to a robin");
+		Nervous(R);
 
 		// the befriending sequence: crouch, hold out food, wait
 		{
@@ -1785,6 +1867,16 @@ namespace
 			Check(R, At(EEvent::Flee) < 0.f, "without flying off");
 			const V3 Palm = W.Player.Palm;
 			Check(R, W.Birds[0].Act == EAct::Eat && (W.Birds[0].Pos - Palm).Len() < 0.05f, "it sits on the palm");
+			// the hand goes in: back with its flock it is not left "watching" (it would never watch or step back from anyone again)
+			W.Player.bOffer = W.Player.bFeed = false;
+			for (int K = 0; K < 10 * 60; K++)
+			{
+				W.Step(1.f / 60.f);
+				W.Events.clear();
+			}
+			const FBird& Tit = W.Birds[0];
+			std::printf("  the hand went in: act %s watching %d alert %.2f\n", ActName(Tit.Act), Tit.bWatching, Tit.Alert);
+			Check(R, !Tit.bWatching || Tit.Act == EAct::Watch, "fed and back with its flock, it can watch the player again");
 		}
 		// called from the diary (no food): a befriended bird comes to the empty palm, from near and from far
 		for (const float Far : { 25.f, 600.f })

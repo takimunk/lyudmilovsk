@@ -182,15 +182,20 @@ void ULyudBenchSit::Release()
 void ULyudBenchSit::SetPrompt(int32 What)
 {
 	// a language switch puts the prompt up again in the new one (the offer alone never changed)
+	// (only while the line is ours or the slot is free: another prompt up meanwhile keeps it; and put back once the slot
+	// came free after another prompt took it: the line was gone for good while E still sat him down. Not taken back while
+	// the other line is up, or the two would trade the slot every frame)
 	static FString BenchPromptLang;
-	const bool bLangChanged = BenchPromptLang != LyudText::Language();
-	BenchPromptLang = LyudText::Language();
-	if (What == PromptShown && !bLangChanged)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* BenchLineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	const bool bLangChanged = BenchPromptLang != LyudText::Language() && (BenchLineOwner == this || !BenchLineOwner);
+	const bool bSlotFree = What != 0 && UI && !BenchLineOwner;
+	if (What == PromptShown && !bLangChanged && !bSlotFree)
 	{
 		return;
 	}
+	BenchPromptLang = LyudText::Language();
 	PromptShown = What;
-	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	if (!UI)
 	{
 		return;
@@ -234,7 +239,7 @@ void ULyudBenchSit::Tick(float DeltaTime)
 	{
 		Release();
 	}
-	if (!Hero || Hero->IsHidden() || Hero->IsOnBike() || UGameplayStatics::IsGamePaused(World))
+	if (!Hero || Hero->IsHidden() || Hero->IsOnBike() || Hero->IsLeadingBike() || UGameplayStatics::IsGamePaused(World))
 	{
 		SetPrompt(0);
 		return;
@@ -254,7 +259,7 @@ void ULyudBenchSit::Tick(float DeltaTime)
 		const ULyudBooks* Books = ULyudBooks::Get(World);
 		const bool bBook = Books && Books->Borrowed().Num() > 0;
 		SetPrompt(bBook ? 2 : 0);
-		if (bBook && ANpcTalkDirector::UsePressed(PC))
+		if (bBook && (!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 		{
 			SetPrompt(0);
 			if (ULyudBookScreen* Screen = ULyudBookScreen::Get(World))
@@ -291,7 +296,9 @@ void ULyudBenchSit::Tick(float DeltaTime)
 		}
 	}
 	SetPrompt(Offered >= 0 ? 1 : 0);
-	if (Offered >= 0 && ANpcTalkDirector::UsePressed(PC))
+	// (only while the bench's line is the one showing: a talk offer or another line up over it has that press, or one E
+	// sat him down unseen and did that thing too)
+	if (Offered >= 0 && (!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		SetPrompt(0);
 		SitOn(Offered, Hero);
