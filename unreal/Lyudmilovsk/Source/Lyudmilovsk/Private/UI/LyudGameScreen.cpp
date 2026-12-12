@@ -359,6 +359,9 @@ void ULyudGameScreen::Finish()
 		// opening (the pages load them again then)
 		ULyudBirdBook::ReleaseDrawings();
 		ULyudAnimalFriends::ReleasePortraits();
+		// and the three pictures of a spread (the turning pages' two and the book's own; at the default picture scale each
+		// a whole spread's size): only the open diary draws into them, PictureTarget makes them again at the next opening
+		Pictures.Reset();
 	}
 	if (Book)
 	{
