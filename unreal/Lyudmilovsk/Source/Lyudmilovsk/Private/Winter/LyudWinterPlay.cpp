@@ -460,15 +460,30 @@ void ULyudWinterPlay::SetPrompt(const FText& Text)
 
 void ULyudWinterPlay::SetPromptKey(const TCHAR* Key, int32 Arg)
 {
-	// a held prompt is asked for every frame: its words are looked up (and formatted) only when the key or its number changes
-	// ...or when the language was switched (kept here, not in the header)
-	static FString PromptLanguage;
-	if (bPrompt && PromptKey == Key && PromptArg == Arg && LyudText::Language() == PromptLanguage)
+	// a held prompt is asked for every frame: its words are looked up (and formatted) only when the key or its number changes,
+	// when the language was switched while the line is this one's (not over another line that is up: it took the slot from
+	// it), or once the one slot is free again after a door or another line borrowed it (the line stayed gone till it changed)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (!UI)
+	{
+		return;
+	}
+	const UObject* LineOwner = UI->GetPromptOwner();
+	const bool bSame = bPrompt && PromptKey == Key && PromptArg == Arg;
+	if (bSame && LineOwner && !(LineOwner == this && PromptLanguage != LyudText::Language()))
 	{
 		return;
 	}
 	PromptLanguage = LyudText::Language();
-	SetPrompt(Arg != MIN_int32 ? LyudText::Get(Key, { FString::FromInt(Arg) }) : LyudText::Get(Key));
+	const FText Text = Arg != MIN_int32 ? LyudText::Get(Key, { FString::FromInt(Arg) }) : LyudText::Get(Key);
+	if (bSame)
+	{
+		// the same line, put back or rewritten (SetPrompt would skip it as already shown)
+		PromptShown = Text;
+		UI->SetPrompt(this, Text);
+		return;
+	}
+	SetPrompt(Text);
 	PromptKey = bPrompt ? Key : nullptr;
 	PromptArg = Arg;
 }

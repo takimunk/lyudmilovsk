@@ -245,6 +245,7 @@ private:
 	bool bPrompt = false;
 	const TCHAR* PromptKey = nullptr;   // SetPromptKey's last key (a literal's address: compared, never read) and number
 	int32 PromptArg = 0;
+	FString PromptLanguage;             // the language the line up was written in
 
 	UPROPERTY(Transient) TObjectPtr<AActor> Holder;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInterface> PropMaterial;
