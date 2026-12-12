@@ -449,7 +449,7 @@ void ULyudCircles::Tick(float DeltaTime)
 	{
 		TArray<CircleG::FEvent> Events;
 		Events.Append(Out.data(), (int32)Out.size());
-		Handle(Events, There);
+		Handle(Events, There, Seen.Circle);
 	}
 }
 
@@ -513,7 +513,7 @@ void ULyudCircles::TickTown(const AHeroCharacter* Hero, float DeltaTime)
 		Events.Append(Out.data(), (int32)Out.size());
 		TArray<FThere> Who;
 		Who.Add({ BestPerson, BestBody, Sim->People[(size_t)BestPerson].Age });
-		Handle(Events, Who);
+		Handle(Events, Who, BestCircle);
 		TownCircle = TownPerson = -1;
 		TownNear = 0.f;
 	}
@@ -548,7 +548,7 @@ void ULyudCircles::Say(int32 Circle, const FString& What, const TArray<FThere>& 
 	}
 }
 
-void ULyudCircles::Handle(const TArray<CircleG::FEvent>& Events, const TArray<FThere>& There)
+void ULyudCircles::Handle(const TArray<CircleG::FEvent>& Events, const TArray<FThere>& ThereIn, int32 ThereCircle)
 {
 	UWorld* World = GetWorld();
 	ULyudQuests* Quests = ULyudQuests::Get(World);
@@ -559,9 +559,13 @@ void ULyudCircles::Handle(const TArray<CircleG::FEvent>& Events, const TArray<FT
 	{
 		bBigLine |= E.What == CircleG::EEvent::Regular || E.What == CircleG::EEvent::Member;
 	}
+	// (ThereIn is the nearest meeting's: an event of another circle, the one he just walked away from towards it, is
+	// neither said by its members nor counted to them)
+	const TArray<FThere> NoOne;
 	for (const CircleG::FEvent& E : Events)
 	{
 		const int32 C = E.Circle;
+		const TArray<FThere>& There = C == ThereCircle ? ThereIn : NoOne;
 		const FString Id = CircleIdOf(*Model, C);
 		switch (E.What)
 		{
@@ -717,7 +721,7 @@ void ULyudCircles::OnGameEvent(const UObject* WorldContext, FName Event, const F
 	{
 		TArray<CircleG::FEvent> Events;
 		Events.Append(Out.data(), (int32)Out.size());
-		Self->Handle(Events, TArray<FThere>());
+		Self->Handle(Events, TArray<FThere>(), -1);
 	}
 }
 
@@ -829,7 +833,7 @@ void ULyudCircles::DevVisit()
 	{
 		There.Reset();
 	}
-	Handle(Events, There);
+	Handle(Events, There, C);
 	UE_LOG(LogLyudCircles, Warning, TEXT("%s"), *Report());
 }
 

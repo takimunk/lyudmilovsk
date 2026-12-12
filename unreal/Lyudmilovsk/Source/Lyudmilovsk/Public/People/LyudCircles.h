@@ -97,7 +97,9 @@ private:
 	/** The meeting he is nearest (the model's FSeen) and who of it is there with a body to speak from. */
 	void Look(const AHeroCharacter* Hero, LyudCircleGuest::FSeen& Seen, TArray<FThere>& There);
 	void TickTown(const AHeroCharacter* Hero, float DeltaTime);
-	void Handle(const TArray<LyudCircleGuest::FEvent>& Events, const TArray<FThere>& There);
+	/** The events, with who of the nearest meeting is there (ThereIn: the people of circle ThereCircle; other circles'
+	 *  events have nobody to speak or count). */
+	void Handle(const TArray<LyudCircleGuest::FEvent>& Events, const TArray<FThere>& ThereIn, int32 ThereCircle);
 	/** A member says a line of the circle's (line.town.circle.<id>.<What>): the leader, the youngest or whoever's turn it is. */
 	void Say(int32 Circle, const FString& What, const TArray<FThere>& There);
 	void SetPrompt(int32 What, int32 Circle = -1, int32 Round = 0);
