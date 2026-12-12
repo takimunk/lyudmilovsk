@@ -993,9 +993,10 @@ void ULyudFishing::Kitchens(float DeltaTime, APawn* Hero, APlayerController* PC)
 		KitchenLang = LyudText::Language();
 		if (KitchenKey != 1) KitchenKey = 0;
 	}
-	if (Key == KitchenKey || KitchenKey == 1)
+	// the "sold" line stays until the hero steps away and back; the offer is put up again (once) when another prompt took
+	// the slot meanwhile and has let it go, else it stayed gone until the offer changed
+	if ((Key == KitchenKey && UI->GetPromptOwner()) || KitchenKey == 1)
 	{
-		// the "sold" line stays until the hero steps away and back
 		return;
 	}
 	KitchenKey = Key;
@@ -1440,6 +1441,11 @@ void ULyudFishing::Prompt()
 	}
 	if (Key == PromptKey)
 	{
+		// the same line: put back only when another prompt took the slot meanwhile and has let it go
+		if (!LastPrompt.IsEmpty() && !UI->GetPromptOwner())
+		{
+			UI->SetPrompt(this, LastPrompt);
+		}
 		return;
 	}
 	PromptKey = Key;
