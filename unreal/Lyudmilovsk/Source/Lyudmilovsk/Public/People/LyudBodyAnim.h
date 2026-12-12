@@ -233,6 +233,9 @@ public:
 		bFidgetLeft = bInLeftHanded;
 		FidgetSeed = InSeed != 0u ? InSeed : 1u;
 	}
+	/** No idle fidgets while set (a walrus swimmer in the ice hole: no collar, sleeve or watch in swim trunks, no hand up
+	 *  out of the water to the face). ANpcBody's Drive sets it every frame from the pose; ResetForNewPerson clears it. */
+	void SetFidgetsOff(bool bOff) { bFidgetsOff = bOff; }
 	/** The hand (0 left, 1 right) holds something as it swings (a leash): its fingers close round it for the next Seconds;
 	 *  call it every frame it is held, and they open again by themselves when it no longer is. */
 	void HoldInFist(int32 Side, float Seconds = 0.3f)
@@ -288,6 +291,8 @@ private:
 	float FidgetNerve = 0.5f, FidgetCuriosity = 0.5f, FidgetTidy = 0.5f;
 	bool bFidgetLeft = false;
 	uint32 FidgetSeed = 0;
+	/** SetFidgetsOff's: no fidget at all (an undressed or in-water pose). */
+	bool bFidgetsOff = false;
 	/** The mesh's hips against the clips' body (as KidTempo's, once per mesh): under 0.8 a child, who does no grown-up
 	 *  fidget, and the hands' goals' scale. */
 	float FidgetBodyScale = 1.f;

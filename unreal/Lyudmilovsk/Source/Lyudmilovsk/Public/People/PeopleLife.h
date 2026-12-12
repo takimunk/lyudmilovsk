@@ -613,7 +613,7 @@ public:
 	 *  WorldYaw; look_sky, point_sky and photo then look that way (BodyGestures' FBody::bSkyDir). */
 	void SetMannerSky(bool bOn, float WorldYaw) { bMannerSky = bOn; MannerSkyYaw = WorldYaw; }
 	/** keep_time's beat shared by a band (UPeopleLifeSubsystem, after SetManner, for the next Drive only): the phase,
-	 *  radians 0..2pi, that puts this body's manner time on the band's beat (BodyGestures' KeepTime); negative: its own. */
+	 *  radians 0..4pi (the sway is on every other beat), that puts this body's manner time on the band's beat (BodyGestures' KeepTime); negative: its own. */
 	void SetMannerBeat(float Phase) { MannerBeatPh = Phase; }
 	/** Whose idle fidgets the body does (UPeopleLifeSubsystem every frame it draws a person with a persona):
 	 *  forwarded to ULyudBodyAnimInstance::SetFidgetPersona. */

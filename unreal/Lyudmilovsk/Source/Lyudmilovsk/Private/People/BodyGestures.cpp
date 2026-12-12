@@ -576,7 +576,10 @@ namespace LyudGesture
 			// a musician of the band (no instrument mesh yet: nothing mimed in the air): the beat kept at ~100 a minute, the
 			// back swaying on every other beat, the head nodding on each, the main hand patting the thigh, the other hanging
 			// easy; now and then a bar or two rested, the pat stilled (seated: the thigh is ahead, the hand on the knee)
-			const float Beat = T * 10.47f + Ph;                 // 100 beats a minute, 2 pi a beat
+			// (the beat's phase over 4 pi, Seed % 1257 hundredths: the sway below is on every other beat, so a band's beat told
+			// mod 2 pi only put the nods in step and left half the players swaying in mirror; PeopleLife tells it mod 4 pi)
+			const float KeepPh = (float)(Body.Seed % 1257u) * 0.01f;
+			const float Beat = T * 10.47f + KeepPh;             // 100 beats a minute, 2 pi a beat
 			const float Rest = Trip(T + Ph, 13.f, 9.f, 2.5f, 0.6f);
 			const float Pat = (1.f - Rest) * FMath::Max(0.f, FMath::Sin(Beat));
 			if (Body.bSeated)

@@ -2076,6 +2076,16 @@ void ALyudRestaurant::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	if (!bLayout || LyudRest::CVarRestaurant.GetValueOnGameThread() == 0)
 	{
+		// (dev: `lyud.Restaurant 0` with a guest posed: nothing below runs any more, so the hands are let go here, once, as
+		// when the camera leaves; bNear off, so the next frames return at once and it is worked out afresh when turned on)
+		if (bNear)
+		{
+			bNear = false;
+			for (FProp& OffProp : Props)
+			{
+				ReleaseGuestHands(OffProp);
+			}
+		}
 		return;
 	}
 	StaffEvery -= DeltaTime;

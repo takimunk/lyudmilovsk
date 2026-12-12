@@ -1489,8 +1489,9 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				// musicians who began at other times nod and pat together (each one's rests stay their own)
 				if (St.Cur == LP::EManner::KeepTime)
 				{
-					const double BandPh = (double)(((uint32)(P.Place + 1) * 2654435761u) % 628u) * 0.01;
-					Body->SetMannerBeat((float)FMath::Fmod((double)St.Start * 10.47 + BandPh, 2.0 * UE_DOUBLE_PI));
+					// (mod 4 pi, not 2 pi: the back's sway is on every other beat, Sin(Beat / 2), and must be in step too)
+					const double BandPh = (double)(((uint32)(P.Place + 1) * 2654435761u) % 1257u) * 0.01;
+					Body->SetMannerBeat((float)FMath::Fmod((double)St.Start * 10.47 + BandPh, 4.0 * UE_DOUBLE_PI));
 				}
 				// what they noticed: the head goes there; a child (or anybody run at) turns round to look
 				if (St.LookAt >= -1 && MNow.Clock < St.LookUntil)
@@ -3207,10 +3208,10 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 		B.bLeftHanded = bMannerLeft;
 		B.Scale = BodyScale;
 		B.Seed = Seed;
-		// (keep_time with the band's beat told: the seed whose phase, Seed % 628 hundredths, is that beat's)
+		// (keep_time with the band's beat told: the seed whose phase, Seed % 1257 hundredths (KeepTime's, over 4 pi), is that beat's)
 		if (M == EManner::KeepTime && BeatPhase >= 0.f)
 		{
-			B.Seed = (uint32)FMath::Clamp(FMath::FloorToInt32(BeatPhase * 100.f), 0, 627);
+			B.Seed = (uint32)FMath::Clamp(FMath::FloorToInt32(BeatPhase * 100.f), 0, 1256);
 		}
 		// (the sky show's bearing from where the body faces now: + to its right, as FBody wants)
 		B.bSkyDir = bMannerSky && (M == EManner::LookSky || M == EManner::PointSky || M == EManner::Photo);
@@ -4169,6 +4170,9 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 	{
 		Anim->SetEyesShut(Pose == EPersonPose::Sleep && Transit == 0);
+		// a walrus swimmer (in the ice hole, or going in and out of it in trunks): no collar, sleeve or watch fidget, no hand
+		// up out of the water to the face; every other pose (and the body's next person) fidgets again
+		Anim->SetFidgetsOff(Pose == EPersonPose::Walrus);
 		// lying down and getting up (on their side, eyes open) the head doesn't turn to the player on the pillow: no look
 		// candidate till they are down or up; then back to whatever is given (LookAtPoint) or the player now and then
 		if (Transit == 3 || Transit == 4)

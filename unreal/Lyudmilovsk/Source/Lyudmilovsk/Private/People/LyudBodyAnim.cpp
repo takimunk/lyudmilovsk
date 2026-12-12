@@ -942,6 +942,7 @@ void ULyudBodyAnimInstance::ResetForNewPerson()
 	FidgetNerve = FidgetCuriosity = FidgetTidy = 0.5f;
 	bFidgetLeft = false;
 	FidgetSeed = 0;
+	bFidgetsOff = false;
 	ForgetComputer();
 	for (int32 S = 0; S < 2; S++)
 	{
@@ -1466,7 +1467,7 @@ bool ULyudBodyAnimInstance::UpdateFidget()
 	// and nothing else on: no manner's gesture (a manner-holder never fidgets), no feature's hands (a guest's fork, a
 	// rider's bars), no leash in the fist, no voice line or chatter, no look given (somebody talked to, listened to,
 	// noticed), not asleep, nothing in a hand
-	const bool bFidgetFree = CVarLyudFidgets.GetValueOnGameThread() != 0 && bFidgetIdleClip && !GestureWant.IsActive() && !HandsPosed()
+	const bool bFidgetFree = CVarLyudFidgets.GetValueOnGameThread() != 0 && !bFidgetsOff && bFidgetIdleClip && !GestureWant.IsActive() && !HandsPosed()
 		&& Clock >= FistUntil[0] && Clock >= FistUntil[1] && SpeakStart < 0.f && !bChatter && !bEyesShut
 		&& !(bLookExplicit && bCandidate) && !(bAttending && Clock < AttendUntil)
 		&& !(FidgetKind != 0 && bFidgetSeated != bFidgetSeatedClip) && !FidgetHandHolds();
