@@ -1761,10 +1761,13 @@ void ULyudBeach::UpdatePrompt()
 	{
 		Sig = { 7, Offer };
 	}
-	if (Sig == LastSig && LastSigLanguage == LyudText::Language())
+	// (a language switch rewrites it only while the line is ours or the slot is free: another prompt up keeps the slot, ours
+	// comes back in the new words once it lets go)
+	const UObject* LineOwner = UI->GetPromptOwner();
+	if (Sig == LastSig && (LastSigLanguage == LyudText::Language() || (LineOwner && LineOwner != this)))
 	{
 		// the same line: put back only once the one slot came free after another prompt took it
-		if (!LastPrompt.IsEmpty() && !UI->GetPromptOwner())
+		if (!LastPrompt.IsEmpty() && !LineOwner)
 		{
 			UI->SetPrompt(this, LastPrompt);
 		}

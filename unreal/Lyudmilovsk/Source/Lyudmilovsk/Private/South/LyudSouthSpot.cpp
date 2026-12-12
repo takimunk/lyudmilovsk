@@ -157,7 +157,7 @@ void ALyudSouthSpot::SetPrompt(int32 Mode)
 
 bool ALyudSouthSpot::Use(AHeroCharacter* H)
 {
-	if (!H || bUsing || H->IsSeated() || H->IsOnBike())
+	if (!H || bUsing || H->IsSeated() || H->IsOnBike() || H->IsLeadingBike())
 	{
 		return false;
 	}
@@ -269,7 +269,7 @@ void ALyudSouthSpot::Tick(float DeltaTime)
 		return;
 	}
 	const bool bClose = Dist < Reach && FMath::Abs(Feet.Z - Here.Z) < 160.0;
-	bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && SouthSpotClaimNearest(this, Dist);
+	bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && !H->IsLeadingBike() && SouthSpotClaimNearest(this, Dist);
 	// a door in view takes E (the bird hide's): no seat offered then, or one press opens it and sits him down
 	if (const ULyudDoorSubsystem* Doors = bMine ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
 	{

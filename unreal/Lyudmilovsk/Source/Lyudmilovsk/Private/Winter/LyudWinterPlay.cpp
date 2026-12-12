@@ -449,7 +449,9 @@ void ULyudWinterPlay::SetPrompt(const FText& Text)
 		return;
 	}
 	const bool bWant = !Text.IsEmpty();
-	if (bWant == bPrompt && (!bWant || Text.EqualTo(PromptShown)))
+	// the same line: put back only once the one slot came free after another prompt (a door, a bench) took it, else it
+	// stayed gone while E still worked; not taken back while the other line is up (the two traded the slot every frame)
+	if (bWant == bPrompt && (!bWant || (Text.EqualTo(PromptShown) && UI->GetPromptOwner())))
 	{
 		return;
 	}
@@ -462,9 +464,19 @@ void ULyudWinterPlay::SetPromptKey(const TCHAR* Key, int32 Arg)
 {
 	// a held prompt is asked for every frame: its words are looked up (and formatted) only when the key or its number changes
 	// ...or when the language was switched (kept here, not in the header)
+	// (the language only while the line is ours or the slot is free: another prompt up keeps the slot, ours comes back in
+	// the new words once it lets go; the same line with the slot come free is put back by SetPrompt)
 	static FString PromptLanguage;
-	if (bPrompt && PromptKey == Key && PromptArg == Arg && LyudText::Language() == PromptLanguage)
+	const ULyudInventoryUI* KeyUI = ULyudInventoryUI::Get(this);
+	const UObject* KeyLineOwner = KeyUI ? KeyUI->GetPromptOwner() : nullptr;
+	if (bPrompt && PromptKey == Key && PromptArg == Arg && KeyLineOwner
+		&& (LyudText::Language() == PromptLanguage || KeyLineOwner != this))
 	{
+		return;
+	}
+	if (bPrompt && PromptKey == Key && PromptArg == Arg && !KeyLineOwner && LyudText::Language() == PromptLanguage)
+	{
+		SetPrompt(PromptShown);
 		return;
 	}
 	PromptLanguage = LyudText::Language();
@@ -1220,7 +1232,7 @@ void ULyudWinterPlay::TickBanya(AHeroCharacter* Hero, float Dt)
 	// he has just come out of, is taken down here when it no longer holds
 	// (a ball being rolled keeps E and the prompt for itself: one press must not both leave the ball and pay at the door; on a
 	// bicycle no seat takes him, so nothing is sold)
-	if (Hero->IsSeated() || Hero->IsOnBike() || Pending != 0 || Rolling >= 0 || (UI && UI->IsOpen()))
+	if (Hero->IsSeated() || Hero->IsOnBike() || Hero->IsLeadingBike() || Pending != 0 || Rolling >= 0 || (UI && UI->IsOpen()))
 	{
 		if (Rolling < 0)
 		{
@@ -2035,10 +2047,10 @@ void ULyudWinterPlay::TickSnowman(AHeroCharacter* Hero, float Dt)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudWinterSubsystem* Winter = ULyudWinterSubsystem::Get(this);
 	const LyudWinterPlay::FParams& P = M->P;
-	if (!PC || !Winter || bInSteam || bOnIce || Pending != 0 || (UI && UI->IsOpen()) || Hero->IsSeated() || Hero->IsOnBike())
+	if (!PC || !Winter || bInSteam || bOnIce || Pending != 0 || (UI && UI->IsOpen()) || Hero->IsSeated() || Hero->IsOnBike() || Hero->IsLeadingBike())
 	{
 		// a ball being rolled is left when he sits, steps on the ice or gets on a bike (and its slow walk with it)
-		if (Rolling >= 0 && (bInSteam || bOnIce || Hero->IsSeated() || Hero->IsOnBike()))
+		if (Rolling >= 0 && (bInSteam || bOnIce || Hero->IsSeated() || Hero->IsOnBike() || Hero->IsLeadingBike()))
 		{
 			Rolling = -1;
 			if (RollPart) RollPart->SetVisibility(false);
