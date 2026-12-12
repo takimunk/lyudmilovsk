@@ -66,6 +66,7 @@ static int TownPursuits(int Argc, char** Argv)
 	// the circles: per meeting (circle, day) how many of its members were at it half an hour in
 	struct FMeeting { int Circle; int Day; int There; int Of; };
 	std::vector<FMeeting> Meetings;
+	int RingSeen = 0, RingOk = 0;
 	double Ms = 0.0;
 	long Steps = 0;
 	const float Dt = 2.f;
@@ -173,6 +174,31 @@ static int TownPursuits(int Argc, char** Argv)
 					There += P.Activity == P.CircleAct && P.Place == P.CirclePlace && (P.State == EState::Doing || P.State == EState::Settling) ? 1 : 0;
 				}
 				Meetings.push_back({ Ci, W.Weekday, There, (int)Cc.People.size() });
+				// the guitar's circle stands round the fire: each on a spot of the ring, turned to the middle
+				if (Cc.Id == "guitar")
+				{
+					std::vector<V3> Stood;
+					for (const int M : Cc.People)
+					{
+						const FPerson& P = W.People[(size_t)M];
+						if (P.Activity != P.CircleAct || P.Place != P.CirclePlace || P.State != EState::Doing)
+						{
+							continue;
+						}
+						const V3 Fire = W.Places[(size_t)P.Place].Portal;
+						const float Far = (Fire - P.Pos).Len2D();
+						float Turn = std::atan2(Fire.Y - P.Pos.Y, Fire.X - P.Pos.X) * 57.29578f - P.Yaw;
+						Turn = std::fabs(std::remainder(Turn, 360.f));
+						bool bAlone = true;
+						for (const V3& Q : Stood)
+						{
+							bAlone &= (Q - P.Pos).Len2D() > 0.8f;
+						}
+						Stood.push_back(P.Pos);
+						RingSeen++;
+						RingOk += Far > 1.8f && Far < 3.2f && Turn < 20.f && bAlone ? 1 : 0;
+					}
+				}
 			}
 		}
 		if (T < NextMinute)
@@ -324,6 +350,7 @@ static int TownPursuits(int Argc, char** Argv)
 		CHECK(NumDays < 6 || (Got[(size_t)Catch] > 0 && Used[(size_t)Catch] > 0), "the anglers catch something, and it is eaten or goes to the cats (%d, %d)", Got[(size_t)Catch], Used[(size_t)Catch]);
 		CHECK(NumDays < 7 || ((int)Meetings.size() >= 8 && MeetOk * 4 >= (int)Meetings.size() * 3 && CirclesAlive == (int)W.Circles.size()),
 			"the circles meet: at least half of the members at three meetings in four, every circle at one or more (%d of %d; %d of %d circles)", MeetOk, (int)Meetings.size(), CirclesAlive, (int)W.Circles.size());
+		CHECK(NumDays < 7 || (RingSeen >= 6 && RingOk == RingSeen), "the guitar's circle stands in a ring round the fire, everybody turned to it (%d of %d)", RingOk, RingSeen);
 		CHECK(W.Watches > 30 && WatchCrowdMax <= 4 && WatchLong == 0, "passers-by stop to watch, a few at a time and not for long (%d stops, %d at most, %d over three minutes)", W.Watches, WatchCrowdMax, WatchLong);
 	}
 	else

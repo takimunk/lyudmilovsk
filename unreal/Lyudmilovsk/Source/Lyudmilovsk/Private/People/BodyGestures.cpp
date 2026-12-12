@@ -209,6 +209,7 @@ namespace LyudGesture
 		case EProp::Whistle: return EHold::Fingers;
 		case EProp::HoseNozzle: return EHold::Pointing;
 		case EProp::KnotCord: return EHold::TwoHands;
+		case EProp::Guitar: return EHold::TwoHands;
 		default: return EHold::Upright;
 		}
 	}
@@ -428,6 +429,19 @@ namespace LyudGesture
 			BodyGesturesHand(G, M, E, BodyGesturesChest, { 5.f, 24.f + 1.2f * K, -22.f + 1.f * K }, { -0.6f, 0.75f, 0.2f }, { -0.5f, -0.3f, -0.8f }, 0.75f);
 			BodyGesturesHand(G, O, E, BodyGesturesChest, { 5.f, 24.f - 1.2f * K, -22.f - 1.f * K }, { -0.6f, 0.75f, 0.2f }, { -0.5f, -0.3f, -0.8f }, 0.75f);
 			G.HeadPitch = -22.f * E;
+			break;
+		}
+		case EManner::Guitar:
+		{
+			// the strumming hand low before the belly, down and up over the strings; the other up and out on the neck, a
+			// chord changed now and then; the head a little to the fretboard, the body rocking with the beat
+			const float Beat = FMath::Sin(T * 5.2f + Ph);
+			const float Chord = FMath::Sin(T * 0.9f + Ph);
+			BodyGesturesHand(G, M, E, BodyGesturesChest, { 3.f, 23.f, -30.f + 3.2f * Beat }, { -0.75f, 0.15f, -0.6f }, { -0.1f, -0.95f, -0.2f }, 0.45f);
+			BodyGesturesHand(G, O, E, BodyGesturesChest, { 33.f + 2.5f * Chord, 17.f, -13.f }, { -0.55f, 0.35f, 0.75f }, { -0.3f, -0.8f, 0.5f }, 0.85f);
+			G.HeadPitch = -8.f * E;
+			G.HeadYaw = (M == 1 ? 14.f : -14.f) * E;
+			G.HeadRoll = 3.f * Beat * E;
 			break;
 		}
 		case EManner::IceCream:

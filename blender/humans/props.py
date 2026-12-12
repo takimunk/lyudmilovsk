@@ -3,7 +3,7 @@ umbrella, a fishing rod, a brush, binoculars, a newspaper, a book, knitting, an 
 bag, the painter's easel, the allotment's spade and watering can, the cleaner's mop and bucket, the night watchman's torch,
 the yard keeper's broom and rake; the days' things (docs/town_life.md "The days"): the folding chess board set out on a
 bench between two players, the birthday cake in its tied box carried home and the cake itself for a table, the guest's
-carnations;
+carnations; the guitar of the bonfire evenings (docs/town_pursuits.md);
 the yacht school's megaphone, whistle, bailer, knot cord, hose nozzle, stopwatch, start flag, clipboard and the worn
 life jacket (docs/yacht_school.md "Clips (part D)").
 
@@ -40,6 +40,9 @@ Metres. How each lies in its own frame is what ANpcBody::PlaceMannerProp expects
     cake_box                   origin at the string's loop (the grip), the box hangs along -Z (EHold::Hanging, as the bag)
     cake                       origin on the table under its middle, +Z up (for a table spot; the town's flats are shells)
     flowers                    origin at the grip round the stems, the blooms hang along -Z (carried heads down, Hanging)
+    guitar                     between the hands along X (the strumming hand over the sound hole at -0.18, the other on
+                               the neck at +0.18), the strings' side +Z, the body toward -X (ANpcBody::PlaceMannerProp
+                               lays the neck from one hand to the other and turns the strings away from the chest)
 """
 import math
 import os
@@ -1126,10 +1129,51 @@ def life_jacket():
     return p
 
 
+def guitar():
+    """The six-string of the bonfire evenings (EHold::TwoHands, the manner guitar): between the hands along X, the
+    strumming hand over the sound hole at -0.18, the other on the neck at +0.18; the strings' side +Z (turned away from
+    the player's chest), the body toward -X, the head at +0.5; 0.99 m long."""
+    p = Prop("guitar")
+    top = p.mat("top", (0.78, 0.56, 0.3), 0.45)
+    side = p.mat("side", (0.36, 0.2, 0.1), 0.5)
+    dark = p.mat("dark", (0.07, 0.05, 0.04), 0.6)
+    bone = p.mat("bone", (0.86, 0.83, 0.74), 0.5)
+    steel = p.mat("steel", (0.7, 0.7, 0.68), 0.35)
+    # the body: the lower and the upper bout, each a shallow drum (the upper one a shade thinner: no faces in one plane),
+    # each with its own lid of spruce standing 2 mm proud of the sides
+    for cx, r, zb, zt, seg in ((-0.37, 0.18, -0.094, 0.0, 16), (-0.14, 0.138, -0.09, -0.004, 14)):
+        p.rod(side, (cx, 0.0, zb), (cx, 0.0, zt), r, seg=seg)
+        p.rod(top, (cx, 0.0, zt - 0.006), (cx, 0.0, zt + 0.002), r - 0.006, seg=seg)
+    # the sound hole (a dark plug a little proud of the lid, under the strings) and the bridge with its saddle
+    p.rod(dark, (-0.21, 0.0, -0.02), (-0.21, 0.0, 0.0045), 0.043, seg=12)
+    p.box(dark, (-0.44, -0.075, -0.01), (-0.415, 0.075, 0.009))
+    p.box(bone, (-0.431, -0.04, 0.0), (-0.425, 0.04, 0.013))
+    # the neck out of the upper bout, the fingerboard over it and on over the lid to the hole, the nut
+    p.box(side, (-0.03, -0.024, -0.028), (0.338, 0.024, 0.0055))
+    p.box(dark, (-0.16, -0.027, -0.0113), (0.335, 0.027, 0.0105))
+    p.box(bone, (0.333, -0.026, -0.006), (0.3395, 0.026, 0.0135))
+    # the heel under the neck against the body
+    p.box(side, (-0.025, -0.02, -0.085), (0.03, 0.02, -0.02))
+    # the head, tipped back a little, with six pegs
+    tip = Matrix.Rotation(math.radians(12.0), 3, "Y")
+    p.box(side, (0.33, -0.036, -0.03), (0.495, 0.036, -0.008), rot=tip)
+    for k in range(6):
+        x = 0.375 + 0.042 * (k // 2)
+        y = 0.036 if k % 2 else -0.036
+        z = -0.024 - (x - 0.4125) * math.tan(math.radians(12.0))
+        p.rod(steel, (x, y * 0.6, z), (x, y * 1.35, z), 0.004, seg=5)
+        p.ball(bone, (x, y * 1.5, z), 0.009, scale=(1.0, 0.6, 1.0), seg=6)
+    # the strings: six from the saddle to the nut
+    for k in range(6):
+        y = -0.03 + 0.012 * k
+        p.rod(steel, (-0.428, y * 1.15, 0.0145), (0.3365, y * 0.72, 0.015), 0.0007, seg=3, smooth=False, caps=False)
+    return p
+
+
 SAIL_MAKERS = [megaphone, whistle, bailer, knot_cord, hose_nozzle, stopwatch, start_flag, clipboard, life_jacket]
 
 MAKERS = [phone, cigarette, camera, umbrella, rod, brush, binoculars, newspaper, book, knitting, ice_cream, cup, bag, easel,
-          spade, watering_can, mop, torch, bucket, suitcase, broom, rake, chess, cake_box, cake, flowers] + SAIL_MAKERS
+          spade, watering_can, mop, torch, bucket, suitcase, broom, rake, chess, cake_box, cake, flowers, guitar] + SAIL_MAKERS
 
 
 def preview(o, name):

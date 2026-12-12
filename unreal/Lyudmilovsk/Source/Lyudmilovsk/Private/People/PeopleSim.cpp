@@ -472,6 +472,7 @@ namespace LyudPeople
 				A.WithName = F.first;
 				A.WithMore = F.second.F();
 			}
+			A.bFacePlace = V["face"].S() == "place";
 			A.bGet = V["get"].F() > 0.f;
 			A.bForWant = V["for_want"].F() > 0.f;
 			A.bDue = V["due"].F() > 0.f;
@@ -4749,6 +4750,10 @@ namespace LyudPeople
 			// in the water so long; on the deck first (the water's full): a moment to get ready
 			const bool bIn = P.Pose == EPose::Walrus;
 			P.WanderAt = Time + (bIn ? A.DipMin + (A.DipMax - A.DipMin) * Rand(P.Rng) : 10.0 + 30.0 * Rand(P.Rng));
+		}
+		if (A.bFacePlace && (Places[(size_t)Sl.Place].Portal - P.Pos).Len2D() > 0.3f)
+		{
+			P.Yaw = PeopleSimYawTo(P.Pos, Places[(size_t)Sl.Place].Portal);
 		}
 		if (A.bGather)
 		{
