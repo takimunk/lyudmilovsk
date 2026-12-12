@@ -757,6 +757,18 @@ read `notices_<board>` (`tools/city/content/x_notices.json`, written by `tools/p
 The course's procedures are played as scenes on the voucher (the pump room, inhalation, the mud bath, the Charcot shower,
 massage, the doctor's check, the evening waltz): docs/sanatorium_procedures.md.
 
+### A corridor house: shut leaves, landings, a draft that grows
+
+The ribbon block (P-T4H2, `ribbon_corner_block.py` `_house`, 2026-12-12): every flat door of the corridor house gets a closed
+leaf in the shell (4 cm, recessed 10 cm from the corridor face, two faces only: its edges sit against the reveals), a lever
+and a white number card; four doors of real residents of `townsfolk.json` (2-01, 3-02, 3-08, 3-10) also a brass plate and
+a `door` thing whose act reads the plate, then a sound of the hour from the residents' life data (the pattern of the
+stacked boxes' shut doors). The one open flat (3-01) keeps its leaf swung in against the wall. The landings of the glass
+drum are ring floors only 0.75 m wide inside a railing: their things face along the ring (yaw = the angle) where a thing
+facing the axis could only be reached from beside it (reach audit). The resident's draft is a text whose later pages carry
+`did` of the quest's acts (`rcb_m_draft`: a page per landing looked at, the last once typed), so the reading view shows the
+quest's progress in her words; the laundry's old serial gets its last page the same way. Citysim `RibbonCornerChecks`.
+
 ### Lifts and storey links
 
 Upper rooms behind solid cores (the shopping street of the unite block at z ~24 m, its flat at ~19 m and roof at ~52 m,
