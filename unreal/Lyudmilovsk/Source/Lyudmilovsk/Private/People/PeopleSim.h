@@ -104,7 +104,8 @@ namespace LyudPeople
 		std::vector<V3> Reach;
 		int SnowJob = -1;           // a snow place's slot: the stretch of path it stands for (its near end is Pos), -1 none
 		// a counter's queue (tools/town/counters.py, docs/counters.md): which line (FWorld::Queues) and the place in it, 0 the
-		// one being served; bHeld: the hero stands there (FWorld::SetHeroAt), so it counts as taken
+		// one being served; bHeld: the hero stands there (FWorld::SetHeroAt), or sits on the slot's thing (the game's
+		// UPeopleLifeSubsystem::UpdateThingHolds), so it counts as taken
 		int Queue = -1;
 		int QueueN = -1;
 		bool bHeld = false;

@@ -1739,9 +1739,16 @@ void UPeopleLifeSubsystem::UpdateThingHolds(bool bReleaseAll)
 	{
 		return;
 	}
-	const LP::FWorld& S = *Sim;
+	LP::FWorld& S = *Sim;
+	// the seat the hero sits on is taken for the life too (as the counters' spots he stands on): nobody is sent to it to sit
+	// down in him (a resident's own armchair at the library, a guest's chair); those already on their way go on
+	const FString HeroSeat = !bReleaseAll && Things->IsSittingOnThing() ? Things->SeatedThingId() : FString();
 	for (FThingHold& H : ThingHolds)
 	{
+		if (H.Slot >= 0 && H.Slot < (int32)S.Slots.size() && S.Slots[(size_t)H.Slot].Queue < 0)
+		{
+			S.Slots[(size_t)H.Slot].bHeld = !HeroSeat.IsEmpty() && H.Thing == HeroSeat;
+		}
 		bool bAt = false;
 		if (!bReleaseAll && H.Slot >= 0 && H.Slot < (int32)S.Slots.size())
 		{
