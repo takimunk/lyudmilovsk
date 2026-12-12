@@ -1012,7 +1012,10 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 			Reset();
 			if (AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
 			{
-				UHeroReachComponent::Get(Hero)->ClearHold(this);
+				if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
+				{
+					Reach->ClearHold(this);
+				}
 			}
 		}
 		UpdateHud(nullptr);
