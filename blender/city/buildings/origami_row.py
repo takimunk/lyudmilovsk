@@ -20,6 +20,7 @@ import dress_kit as dk
 import interior_kit as kit
 from citykit import box, prism, triangulate, DOOR_H
 import _homekit as hk
+import _santos as sk
 from _cons_util import wall, win
 from _sheet import thick_sheet
 from _surrounds import add_surrounds
@@ -49,6 +50,7 @@ FL = math.hypot(W / 2, YF - YC)      # facet length
 YS = 7.25                            # front edge of the stairwell void
 FAMILY = 2                           # the furnished house (index; flat 0-03, the blue one)
 CEIL0, CEIL1 = 2.75, 5.75            # ceilings (floor slab undersides) of the ground and first floor
+KIDS_DRAWING = (2, 3, 0, 1)          # the atlas kids_<n> on the children's room wall in week k of the 28-day round
 
 
 def roof_z(x):
@@ -148,6 +150,7 @@ def build(B):
     B.height = max(ZR)
     add_surrounds(B, bounds=(X0, -X0, 0.7, 6.0), seed=7, max_lamps=3, hedges=False, bikes=True)
     _family(B, FAMILY)
+    _plates(B)
     B.note("7 flats over 3 storeys, one folded concrete plate roof, rear stairs; house %d furnished (a family with three children)" % (FAMILY + 1))
 
 
@@ -320,7 +323,6 @@ def _family(B, i):
         f(kit.plant, -4.9, 3.55, 0.0, kind="monstera", pot="CT_PlasterRed", h=0.8, seed=3)
         # dining kitchen: table with five chairs, kitchen run on the rear wall
         dt = f(kit.table, -4.3, 9.4, 90.0, w=1.5, d=0.85)
-        f(kit.plates, -4.55, 9.2, 0.0, z=0.75, n=3)
         f(kit.vase, -4.3, 9.6, 0.0, z=0.75)
         f(kit.teapot, -4.1, 9.2, 0.0, z=0.75)
         c1 = f(kit.chair, -5.05, 8.95, 90.0, kind="wood", mat="CT_PlasterBlue")
@@ -329,7 +331,7 @@ def _family(B, i):
         c4 = f(kit.chair, -3.55, 9.85, 270.0, kind="wood", mat="CT_PlasterRed")
         c5 = f(kit.chair, -4.3, 10.55, 0.0, kind="wood", mat="CT_PlasterPink")
         ku = f(kit.kitchen_unit, -4.3, RW, 0.0, modules="fridge,cupboard,sink,stove", wall_cupboards=False)
-        f(kit.samovar, -4.05, 12.0, 0.0, z=0.9)
+        f(kit.samovar, -4.62, 12.02, 0.0, z=0.9)                 # on the cupboard's counter, clear of the sink
         sb = f(kit.table, EW - 0.2, 11.2, 270.0, w=0.9, d=0.4, h=0.8)
         f(kit.radio, EW - 0.2, 11.2, 270.0, z=0.8)
         f(kit.wall_clock, EW, 8.2, 270.0, zc=2.3, face="clock_2")
@@ -351,6 +353,21 @@ def _family(B, i):
         # small things that answer a touch (backlog item 31): the switch between the living room and the kitchen, the tap
         hk.switch(B, "home_switch", EW, 7.4, 270.0)
         hk.tap_thing(B, "home_tap", -4.3 + 0.3, RW, 0.0)
+        # the Santos kitchen answers the touch: the kettle on the hob, the cupboard, the fridge door with its notes and
+        # a drawing, the family table (set by the hour: _dress), the note of the day on it
+        KM = "fridge,cupboard,sink,stove"
+        hk.kettle(B, "kitchen_kettle", -4.3, RW, 0.0, modules=KM)
+        hk.cupboard_thing(B, "kitchen_cupboard", -4.3, RW, 0.0, modules=KM, k=1)
+        fy = RW - 0.62                                      # the fridge door's face (kit.kitchen_unit)
+        sk.fridge_notes(B, -5.2, fy, 0.0, 0.0)
+        f(kit.poster, -5.28, fy, 0.0, z=0.0, name="kids_2", w=0.18, zc=0.98)
+        B.thing("kitchen_fridge", "board", (-5.2, fy - 0.25, 1.3), 0.0, what="fridge")
+        B.thing("kitchen_table", "board", (-4.3, 8.72, 0.8), 0.0, what="table")
+        hk.note_left(B, "kitchen_note", -4.0, 9.45, 0.75, 0.0)
+        # the hall: the school bags dropped by the door (_dress), the height marks on the door's frame
+        B.thing("hall_bags", "board", (-4.8, 3.3, 0.3), 180.0, what="bags")
+        sk.door_marks(B, gx - 0.6, gx + 0.6, YF + TH, 0.0, top=DOOR_H + 0.2)
+        B.thing("hall_heights", "board", (gx + 0.66, YF + TH + 0.3, 1.15), 180.0, what="marks")
     run(0, ground_floor)
 
     # ------------------------------------------------------------------------------------ first floor
@@ -361,7 +378,7 @@ def _family(B, i):
         f(kit.rug, -4.6, 5.3, 90.0, z=z, w=2.2, d=2.8, name="rug_4")
         bed = f(kit.bed, EW - 1.1, 5.3, 270.0, z=z, size="double", blanket="CT_PlasterRed")
         b1 = f(kit.bedside_table, EW - 0.25, 4.15, 270.0, z=z, lamp=True)
-        b2 = f(kit.bedside_table, EW - 0.25, 6.45, 270.0, z=z, lamp=True)
+        b2 = f(kit.bedside_table, EW - 0.25, 6.45, 270.0, z=z, lamp=False)     # Dad's side: the photo, no lamp
         wr = f(kit.wardrobe, WW, 4.5, 90.0, z=z, w=1.1)
         cot = f(hk.cot, -6.5, 3.55, 0.0, z=z)
         f(kit.floor_lamp, -3.3, 3.65, 0.0, z=z)
@@ -386,6 +403,13 @@ def _family(B, i):
         B.thing("home_wardrobe_poster", "board", (EW, 9.6, z + 1.6), 270.0, topic="wallpaper")
         hk.switch(B, "home_switch_up", WW, 6.5, 90.0, z=z)
         hk.window_latch(B, "home_window_kids", (-4.3, RW), z=z, room=lambda x_, y_: tests[1](x_, y_, 0.02))
+        # the parents' corner: the photo on the bedside table, the wardrobe that opens
+        hk.photo_frame(B, "parents_photo", EW - 0.25, 6.45, 270.0, z=z, top=b2["top"] - z, side=0.0)
+        hk.wardrobe_thing(B, "parents_wardrobe", WW, 4.5, 90.0, z=z)
+        # the children's room: the toy box at its door, the drawing of the week over it (_dress)
+        f(kit.toy_bin, -4.0, 7.62, 180.0, z=z, mat="CT_PlasterBlue", seed=5)
+        B.thing("kids_toybox", "board", (-4.0, 7.95, z + 0.5), 180.0, what="toybox")
+        B.thing("kids_drawing", "board", (EW - 0.05, 7.62, z + 1.5), 270.0, what="drawing")
     run(1, first_floor)
 
     # ------------------------------------------------------------------------------------ the loft
@@ -418,10 +442,45 @@ def _family(B, i):
         B.thing("loft_bird_poster", "board", (EW, 10.4, z + 1.7), 270.0, topic="view")
         B.thing("loft_mats", "bed", mt["pos"][:2] + (z + 0.1,), 0.0, height=0.1, rest="nap")
         B.thing("loft_beanbag", "seat", (-5.1, 8.3, z + 0.4), 0.0, height=0.4)
+        # the children's corner under the folded roof by the stair head: the model railway along the west wall, the
+        # dolls' house at the railing (the hero comes up between them)
+        rw = sk.model_railway(B, -7.42, 4.6, z, 90.0)
+        sk.dolls_house(B, -7.6, 6.55, z, 90.0)
+        B.thing("loft_railway", "play", (-7.42, 4.6, z + 0.5), 90.0, what="railway")
+        B.thing("loft_signal", "machine", (-7.07, 5.48, z + 0.55), 90.0, what="signal")
+        B.thing("loft_trainlog", "board", (-7.09, 3.73, z + 0.47), 90.0, what="logbook")
+        B.thing("loft_dollhouse", "play", (-7.6, 6.55, z + 0.62), 90.0, what="dollhouse")
     run(2, loft)
+    _garden(B, i)
     _dress(B, i)
     for w_ in kit.check(B):
         print("KIT origami", w_)
+
+
+def _garden(B, i):
+    """The Santos front garden (between the garden wall at y 0.6 and the street wall at 2.6, round the surrounds' lamp,
+    planter and bike rack, drawn after them): the swing, the sandpit, the children's bikes in a heap by the gate, a
+    chalk hopscotch on the door's paving and a chalk sun."""
+    gx = _door_x(i)
+    sw = sk.swing(B, -3.72, 1.08, 0.0, 0.0)
+    sk.sandpit(B, -5.0, 1.15, 0.0, 0.0, w=0.86, d=0.8)
+    sk.bike_pile(B, -5.78, 1.08, 0.0, 0.0)
+    sk.hopscotch(B, gx + 0.15, 0.78, 0.034, 0.0)
+    sk.chalk_sun(B, gx + 0.82, 2.25, 0.034, 0.0)
+    s = sw["seats"][0]
+    B.thing("garden_swing", "seat", s[:3], s[3], height=round(s[2], 2))
+    B.thing("garden_sandpit", "board", (-5.0, 1.15, 0.25), 180.0, what="sandpit")
+    B.thing("garden_bikes", "board", (-5.78, 1.08, 0.2), 270.0, what="bikes")
+    B.thing("garden_chalk", "play", (gx + 0.15, 1.45, 0.1), 0.0, what="hopscotch")
+
+
+def _plates(B):
+    """A brass name plate (and a bell push) beside every door of the row, on the wall left of the door; its thing
+    reads the plate and listens at the door (who lives there: townsfolk.json)."""
+    for i in range(N):
+        px = _door_x(i) - 0.76
+        sk.name_plate(B, px, YF, 0.0, 0.0, zc=1.25)
+        B.thing("plate_%d" % (i + 1), "board", (px, YF - 0.25, 1.3), 0.0, what="nameplate")
 
 
 def _dress(B, i):
@@ -429,6 +488,7 @@ def _dress(B, i):
     flowers on the sideboard, a book left on the coffee table, the weekly drawings, boots and coats in the hall."""
     xe = XE[i]
     WW = xe + 0.15 + 0.02
+    EW = XE[i + 1] - 0.15 - 0.02
     ttop, ctop, stop = 0.75, 0.42, 0.80
     with B.dress("santos_breakfast", weekdays=(0, 1, 2, 3, 4), hours=(7.0, 9.5)):
         dk.plate_crumbs(B, -4.55, 8.85, ttop, 0.0, seed=1)
@@ -441,6 +501,16 @@ def _dress(B, i):
         dk.plate_crumbs(B, -4.05, 10.0, ttop, 0.0, seed=4)
         kit.glass(B, -4.55, 10.0, ttop, 0.0)
         kit.glass(B, -4.05, 8.85, ttop, 0.0)
+    with B.dress("santos_dinner", hours=(18.5, 20.5)):          # five places, the soup in the middle
+        for (px, py) in ((-4.55, 8.93), (-4.05, 8.93), (-4.55, 9.8), (-4.05, 9.8), (-4.3, 10.03)):
+            kit.plates(B, px, py, ttop, 0.0, n=1)
+        for (gx_, gy_) in ((-4.78, 9.12), (-3.82, 9.12), (-4.78, 9.62), (-3.82, 9.62)):
+            kit.glass(B, gx_, gy_, ttop, 0.0)
+        sk.soup_pot(B, -4.52, 9.36, ttop, 0.0)
+    with B.dress("santos_bags", hours=(13.0, 8.0)):              # dropped by the door after school, gone in the morning
+        for k, bx in enumerate((-5.15, -4.8, -4.45)):
+            dk.school_bag(B, bx, YF + TH + 0.1, 0.0, 180.0 + (k - 1) * 8.0, mat=("CT_PlasterRed", "CT_PlasterBlue",
+                                                                                 "CT_Leather")[k], seed=k)
     for nm, (a, b) in (("fresh", (0, 5)), ("wilt", (5, 7)), ("empty", (7, 8))):
         with B.dress("santos_flowers_" + nm, phase=(8, a, b)):
             if nm == "wilt":
@@ -449,9 +519,10 @@ def _dress(B, i):
                 kit.vase(B, -3.07, 11.52, stop, 0.0, flowers=(nm == "fresh"), seed=7)
     with B.dress("santos_book", chance=0.5):
         dk.book_face_down(B, -4.12, 5.28, ctop, 90.0, seed=3)
-    for k in range(4):               # the children's drawings change weekly on the hall wall
+    for k in range(4):               # the children's drawings change weekly on the hall wall and in their room
         with B.dress("santos_drawings_%d" % k, phase=(28, 7 * k, 7 * k + 7)):
             kit.poster(B, WW, 6.0, 0.0, 90.0, name="kids_%d" % k, w=0.42, zc=1.55)
+            kit.poster(B, EW, 7.62, 3.0, 270.0, name="kids_%d" % KIDS_DRAWING[k], w=0.4, zc=1.5)
     for nm, months, kind, sea in (("winter", (12, 1, 2), "felt", "winter"),
                                   ("mild", (3, 4, 5, 9, 10, 11), "rubber", "autumn"),
                                   ("summer", (6, 7, 8), "sandals", "summer")):
