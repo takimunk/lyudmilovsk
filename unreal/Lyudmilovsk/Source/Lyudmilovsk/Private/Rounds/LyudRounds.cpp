@@ -629,7 +629,8 @@ void ULyudRounds::TickDoors()
 			{
 				SetPrompt(-10, LyudText::Get(TEXT("rounds.prompt.bundle")));
 			}
-			if (ANpcTalkDirector::UsePressed(PC))
+			// only while the bundle's line is the one showing: another line up over it (a bench, a talk offer) has that press
+			if ((!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 			{
 				StartPaper(false);
 			}
@@ -649,7 +650,8 @@ void ULyudRounds::TickDoors()
 			{
 				SetPrompt(-11, LyudText::Get(TEXT("rounds.prompt.postman")));
 			}
-			if (ANpcTalkDirector::UsePressed(PC))
+			// only while the parcels' line is the one showing, as the bundle
+			if ((!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 			{
 				if (StartPost(false))
 				{
@@ -732,7 +734,8 @@ void ULyudRounds::TickDoors()
 			return;
 		}
 		// who lives here is looked up only when the prompt is first said and when the bell is pressed, not every frame at the door
-		const bool bPressed = ANpcTalkDirector::UsePressed(PC);
+		// the bell only while the ring line is the one showing (or none is up yet): another line over it has that press
+		const bool bPressed = (!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC);
 		if (Prompted == 200 + I && !bPressed && !bSlotFree)
 		{
 			return;
