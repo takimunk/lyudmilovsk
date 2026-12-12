@@ -1147,7 +1147,32 @@ def stair(B):
         if prev:
             _prism_pt(d, "CT_Steel", prev, top, 0.04)
         prev = top
+    stair_landings(B, th0, dth, rise)
     return th0 + dth * (n - 1), n
+
+
+def stair_landings(B, th0, dth, rise):
+    """Three stops on the spiral (pass 4): each a small thing on the outer rail at hand height, facing the post: a gulls'
+    nest in the lattice at 5 m, the brass half-way plate at 10 m, the painters' signatures on a ring at 15 m."""
+    for i, tid, topic in ((30, "stair_nest", "nest"), (59, "stair_plate", "halfway"), (88, "stair_names", "painters")):
+        a = th0 + dth * (i + 0.5)
+        deg = math.degrees(a)
+        z = rise * (i + 1)
+        x, y = _pol(STAIR_R1 - 0.03, deg)
+        p = interior_kit._P(B, x, y, z, _yin(deg), tid)
+        p.kind = "wall"
+        if topic == "nest":
+            p.cyl("CT_WoodLight", 0.0, 0.03, 1.02, 1.12, 0.12, segs=8, r1=0.16, bottom=True)
+            p.cyl("CT_TileWhite", 0.0, 0.03, 1.12, 1.13, 0.08, segs=6)
+        elif topic == "halfway":
+            p.box("CT_Steel", -0.015, 0.015, -0.015, 0.015, 0.0, 1.0, f="xXyY")
+            p.box("CT_Brass", -0.14, 0.14, -0.03, -0.015, 1.0, 1.18, f="xXyYzZ")
+        else:
+            p.box("CT_WoodLight", -0.18, 0.18, -0.03, -0.01, 0.8, 0.98, f="xXyYzZ")
+            p.rod("CT_Steel", (-0.12, -0.02, 0.98), (-0.12, -0.02, 1.02), w=0.01)
+            p.rod("CT_Steel", (0.12, -0.02, 0.98), (0.12, -0.02, 1.02), w=0.01)
+        p.done()
+        B.thing(tid, "board", (x, y, z + 1.1), _yin(deg), topic=topic)
 
 
 def platform(B, th_end):

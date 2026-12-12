@@ -1297,3 +1297,14 @@ choice: Nora's cassette rack (`cap3_cassette`: three tapes, each with its own an
 `singh_qsl`), so a later line elsewhere can say what the hero heard (`have`: the QSL wall's new card). The neighbours'
 shut doors on the lift landings follow "Shut doors of real neighbours" (townsfolk.json residents of storeys 7, 13, 15).
 Checked in citysim `CapsuleChecks` (tools/citysim/capsulechecks.h).
+### A paid chore at a fixed hour (the pier lantern)
+
+The pier tower's fourth pass (P-PIER, 2026-12-12, `tools/city/content/x_p_pier.json`) adds a chore the hero can do once a
+day at dusk: the pier lantern (`pier_lantern`, act `px_lantern`) is a `scene` proc (`say` lower it, `pour` the paraffin to
+the mark, `tap` the pump five times, `say` raise it), `daily: 1`, and its three act lines are mutually exclusive by the
+weather (`fog`; `rain`/`snow` and `!fog`; only `!words` for the rest, so unknown weather still has a line) and each `pay`s
+(25 r in fog, 20 otherwise). The hours come from the thing's rule (`"hours": [17, 24]`), and outside them the rule's
+`closed` act (`px_lantern_day`) says when to come back, so a morning visit never spends the day's run. The same pass puts
+three looked-at stops on the walkable spiral stair (things on the outer rail at hand height above treads 30, 59, 88:
+reach_audit finds them from the treads) and a side quest (`px_evening`) that walks the room's work in order: forecast,
+log, flags, lantern. Checked in citysim `PierChecks` (tools/citysim/pierchecks.h).

@@ -913,6 +913,45 @@
    }
   },
   {
+   "id": "stair_nest",
+   "kind": "board",
+   "pos": [
+    1.222,
+    8.211,
+    6.354
+   ],
+   "yaw": 314.7,
+   "props": {
+    "topic": "nest"
+   }
+  },
+  {
+   "id": "stair_plate",
+   "kind": "board",
+   "pos": [
+    -1.181,
+    8.25,
+    11.269
+   ],
+   "yaw": 43.4,
+   "props": {
+    "topic": "halfway"
+   }
+  },
+  {
+   "id": "stair_names",
+   "kind": "board",
+   "pos": [
+    -1.278,
+    5.849,
+    16.185
+   ],
+   "yaw": 132.0,
+   "props": {
+    "topic": "painters"
+   }
+  },
+  {
    "id": "tower_telescope",
    "kind": "machine",
    "pos": [
@@ -1340,7 +1379,7 @@
  "dress": [],
  "tris": {
   "shell": 5046,
-  "detail": 18465,
+  "detail": 18557,
   "windows": 32,
   "dress": 0
  }

@@ -1444,5 +1444,100 @@
   "ru": "Зажечь фонарь на пирсе (с 17:00)",
   "en": "Light the pier lantern (from 17:00)",
   "ja": "桟橋のランタンを灯す（17時から）"
+ },
+ "city.px.nest.prompt": {
+  "ru": "E — заглянуть в гнездо на перилах",
+  "en": "E — peek into the nest on the rail",
+  "ja": "E：手すりの巣をのぞく"
+ },
+ "city.px.nest.spring": {
+  "ru": "В гнезде из водорослей и обрывков лески сидит чайка и смотрит на меня так, будто это я у неё в гостях. Так и есть. Смотрители обходят этот виток по внутреннему краю.",
+  "en": "In a nest of seaweed and bits of fishing line sits a gull, looking at me as if I were the guest. Which I am. The keepers take this turn of the stair on the inside edge.",
+  "ja": "海藻と釣り糸の切れ端の巣にカモメが座り、まるで私が客であるかのようにこちらを見る。実際そうなのだ。灯台守はこの一巻きを内側の端を通って上る。"
+ },
+ "city.px.nest.rest": {
+  "ru": "Гнездо пустое: чайка вывела птенцов и улетела. Смотрители его не трогают: весной она вернётся сюда же, на пятый метр.",
+  "en": "The nest is empty: the gull raised her chicks and flew. The keepers leave it be: in spring she'll be back, here, at five metres.",
+  "ja": "巣は空だ。カモメはひなを育てて飛び立った。灯台守は手を触れない。春になれば、彼女はまたこの五メートルの所に戻ってくる。"
+ },
+ "city.px.halfway.prompt": {
+  "ru": "E — прочитать латунную табличку",
+  "en": "E — read the brass plate",
+  "ja": "E：真鍮の札を読む"
+ },
+ "city.px.halfway.1": {
+  "ru": "На латуни выбито: «10 м. Половина. Дальше легче». Табличку натирают ладонями все, кто поднимается, и буквы блестят ярче остального.",
+  "en": "Stamped into the brass: \"10 m. Half way. Easier from here.\" Everyone who climbs rubs it with a palm, and the letters shine brighter than the rest.",
+  "ja": "真鍮に打ち込まれた文字。「10メートル。半分。ここから楽になる」。上る人は皆手のひらでこすり、文字だけが周りより明るく光っている。"
+ },
+ "city.px.halfway.2": {
+  "ru": "Отсюда через решётку видно крыши набережной и канатную дорогу. Ветер здесь уже другой: пахнет не рыбой, а только морем.",
+  "en": "From here, through the lattice, you can see the promenade's roofs and the cable car. The wind is different up here: it smells not of fish, only of the sea.",
+  "ja": "ここから格子越しに遊歩道の屋根とロープウェイが見える。風もここでは違う。魚の匂いではなく、海だけの匂い。"
+ },
+ "city.px.halfway.night": {
+  "ru": "Ночью табличка холодная, а внизу пирс как светлая линейка на чёрной воде: видно каждый фонарь, и тот, у входа в башню, тоже.",
+  "en": "At night the plate is cold, and below, the pier is a bright ruler on black water: every lamp shows, the one by the tower door too.",
+  "ja": "夜の札は冷たい。下の桟橋は黒い水の上の明るい定規のようだ。街灯がひとつ残らず見える。塔の入口のものも。"
+ },
+ "city.px.painters.prompt": {
+  "ru": "E — рассмотреть дощечку с подписями",
+  "en": "E — look at the board of signatures",
+  "ja": "E：署名の板を見る"
+ },
+ "city.px.painters.1": {
+  "ru": "Дощечка на проволоке, на ней краской подписи маляров, по одной на каждую покраску башни: 1931, 1949, 1962, 1977, 1990. Последняя строчка пустая, но кисть кто-то уже приложил.",
+  "en": "A board on wires, with the painters' names in paint, one for every time the tower was painted: 1931, 1949, 1962, 1977, 1990. The last line is empty, though someone has already touched a brush to it.",
+  "ja": "針金で吊られた板に、塔を塗るたびの塗装工の署名がペンキで並ぶ。1931、1949、1962、1977、1990。最後の行は空いているが、誰かがもう筆を当てている。"
+ },
+ "city.px.painters.2": {
+  "ru": "Под пустой строчкой мелко карандашом: «Арам, если опять полезешь красить один, я скажу твоей жене». Почерк смотрителя с журнала.",
+  "en": "Under the empty line, small, in pencil: \"Aram, if you climb up to paint alone again, I'll tell your wife.\" The hand from the keepers' log.",
+  "ja": "空いた行の下に小さく鉛筆で。「アラム、また一人で塗りに登ったら、奥さんに言うからね」。日誌と同じ灯台守の筆跡だ。"
+ },
+ "city.px.stair.prompt": {
+  "ru": "E — посмотреть на винтовую лестницу",
+  "en": "E — look up the spiral stair",
+  "ja": "E：らせん階段を見上げる"
+ },
+ "city.px.stair.1": {
+  "ru": "Сто восемнадцать ступеней вокруг стального столба до площадки. На пятом метре гнездо, на десятом табличка, на пятнадцатом подписи маляров. Наверху ветер.",
+  "en": "A hundred and eighteen steps round a steel post up to the platform. A nest at five metres, a plate at ten, the painters' names at fifteen. Wind at the top.",
+  "ja": "鋼の柱を回る百十八段で展望台へ。五メートルに巣、十メートルに札、十五メートルに塗装工の署名。てっぺんには風。"
+ },
+ "city.px.stair.2": {
+  "ru": "Ступени звенят под ногой, будто кто-то идёт следом. Смотрители говорят, что это башня считает гостей.",
+  "en": "The steps ring underfoot as if someone were following. The keepers say it's the tower counting its guests.",
+  "ja": "段が足もとで鳴る。誰かが後ろからついてくるように。灯台守は、塔が客を数えているのだと言う。"
+ },
+ "city.px.stair.wind": {
+  "ru": "В непогоду ступени мокрые, и ветер поёт в решётке на разные голоса. Держаться за перила, обе руки по очереди.",
+  "en": "In bad weather the steps are wet and the wind sings in the lattice in several voices. Hold the rail, hand over hand.",
+  "ja": "悪天候では段が濡れ、風が格子の中でいくつもの声で歌う。手すりを、両手で交互に。"
+ },
+ "city.px.abench.prompt": {
+  "ru": "E — сесть на скамейку рыбаков",
+  "en": "E — sit on the anglers' bench",
+  "ja": "E：釣り人のベンチに座る"
+ },
+ "city.px.abench.dawn": {
+  "ru": "На рассвете на скамейке тесно: удочки торчат, как антенны, термос ходит по кругу. Мне молча подвинулись.",
+  "en": "At dawn the bench is crowded: rods sticking up like aerials, a flask going round. They moved up for me without a word.",
+  "ja": "夜明けのベンチは混んでいる。釣り竿がアンテナのように突き出て、魔法瓶が回される。皆黙って詰めてくれた。"
+ },
+ "city.px.abench.day": {
+  "ru": "Днём клюёт плохо, и на скамейке говорят обо всём, кроме рыбы: о ценах, о детях, о том, что раньше вода была теплее.",
+  "en": "In the daytime the bite is poor, and on the bench they talk about everything but fish: prices, children, how the water used to be warmer.",
+  "ja": "昼は食いが悪く、ベンチでは魚以外のことが話される。値段のこと、子どものこと、昔は水がもっと温かかったこと。"
+ },
+ "city.px.abench.dusk": {
+  "ru": "Вечером скамейка смотрит прямо на закат. Сзади щёлкает ворот: если фонарь уже горит, кто-то его зажёг.",
+  "en": "In the evening the bench faces straight into the sunset. Behind it the winch clicks: if the lantern is lit, someone lit it.",
+  "ja": "夕方、ベンチはまっすぐ夕日のほうを向いている。背後で巻き上げ機がかちりと鳴る。ランタンがともっていれば、誰かが灯したのだ。"
+ },
+ "city.px.abench.night": {
+  "ru": "Ночью скамейка холодная и пустая, доски влажные от росы. Слышно, как под пирсом дышит море.",
+  "en": "At night the bench is cold and empty, the boards damp with dew. You can hear the sea breathing under the pier.",
+  "ja": "夜のベンチは冷たく空っぽで、板は露で湿っている。桟橋の下で海が息をしているのが聞こえる。"
  }
 }

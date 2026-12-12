@@ -1,5 +1,5 @@
 {
- "_doc": "Lighthouse tower (P-PIER, hyperboloid_tower) depth pass: the keeper's room as a lived-in place (stove and kettle, cat, oilskins, barometer, tide board, signal flags, ship model, storm picture, the lantern's clockwork with its watch book, a cup for tea), and the lamp gallery (fog bell, signal lamp, instrument screen, table of ships' lights). The watch book tells one eight-day story (every [8, r]): the seiner Maria overdue, a storm, her return, a bottle with a note. Words: strings/x_p_pier.json. Pass 4 (2026-12-12): the room works: mooring log by the weather (px_moor), shipping forecast by the hour (px_radio), choose a flag hoist (scene px_flags), binoculars at the door (px_binoc), knots (scene px_rope), and round the drum the pier lantern (px_lantern: lit 17-24, a paid chore once a day, 20 r, 25 in fog), a bollard, the lifebuoy, the anglers' bench, a crab bucket; quest px_evening (forecast, log, flags, lantern).",
+ "_doc": "Lighthouse tower (P-PIER, hyperboloid_tower) depth pass: the keeper's room as a lived-in place (stove and kettle, cat, oilskins, barometer, tide board, signal flags, ship model, storm picture, the lantern's clockwork with its watch book, a cup for tea), and the lamp gallery (fog bell, signal lamp, instrument screen, table of ships' lights). The watch book tells one eight-day story (every [8, r]): the seiner Maria overdue, a storm, her return, a bottle with a note. Words: strings/x_p_pier.json. Pass 4 (2026-12-12): the room works: mooring log by the weather (px_moor), shipping forecast by the hour (px_radio), choose a flag hoist (scene px_flags), binoculars at the door (px_binoc), knots (scene px_rope), and round the drum the pier lantern (px_lantern: lit 17-24, a paid chore once a day, 20 r, 25 in fog), a bollard, the lifebuoy, the anglers' bench, a crab bucket; quest px_evening (forecast, log, flags, lantern). The spiral's three stops (stair_nest by the season, stair_plate, stair_names) and the stair's own words (px_stair_up).",
  "acts": {
   "keeper_stove": {
    "like": "look_misc",
@@ -1300,7 +1300,14 @@
      ]
     },
     {
-     "k": "city.px.moor.any"
+     "k": "city.px.moor.any",
+     "weather": [
+      "!fog",
+      "!rain",
+      "!snow",
+      "!warm",
+      "!clear"
+     ]
     }
    ]
   },
@@ -1642,6 +1649,115 @@
      ]
     }
    ]
+  },
+  "px_nest": {
+   "like": "look_misc",
+   "prompt": "city.px.nest.prompt",
+   "any_hour": true,
+   "minutes": 2,
+   "sound": "wood_creak",
+   "lines": [
+    {
+     "k": "city.px.nest.spring",
+     "date": [
+      "04-01",
+      "07-15"
+     ]
+    },
+    {
+     "k": "city.px.nest.rest",
+     "date": [
+      "07-16",
+      "03-31"
+     ]
+    }
+   ]
+  },
+  "px_halfway": {
+   "like": "look_misc",
+   "prompt": "city.px.halfway.prompt",
+   "any_hour": true,
+   "minutes": 2,
+   "sound": "wood_creak",
+   "rotate": "use",
+   "lines": [
+    "city.px.halfway.1",
+    "city.px.halfway.2",
+    {
+     "k": "city.px.halfway.night",
+     "h": [
+      21,
+      6
+     ]
+    }
+   ]
+  },
+  "px_painters": {
+   "like": "look_misc",
+   "prompt": "city.px.painters.prompt",
+   "any_hour": true,
+   "minutes": 3,
+   "sound": "page_turn",
+   "lines": [
+    {
+     "k": "city.px.painters.1"
+    },
+    {
+     "k": "city.px.painters.2",
+     "after": 3
+    }
+   ]
+  },
+  "px_stair_up": {
+   "like": "door_any",
+   "prompt": "city.px.stair.prompt",
+   "rotate": "use",
+   "lines": [
+    "city.px.stair.1",
+    "city.px.stair.2",
+    {
+     "k": "city.px.stair.wind",
+     "weather": [
+      "rain",
+      "snow"
+     ]
+    }
+   ]
+  },
+  "px_angler_bench": {
+   "like": "sit",
+   "prompt": "city.px.abench.prompt",
+   "minutes": 15,
+   "lines": [
+    {
+     "k": "city.px.abench.dawn",
+     "h": [
+      4,
+      10
+     ]
+    },
+    {
+     "k": "city.px.abench.day",
+     "h": [
+      10,
+      18
+     ]
+    },
+    {
+     "k": "city.px.abench.dusk",
+     "h": [
+      18,
+      23
+     ]
+    },
+    {
+     "k": "city.px.abench.night",
+     "h": [
+      23,
+      4
+     ]
+    }
+   ]
   }
  },
  "rules": {
@@ -1769,6 +1885,21 @@
   },
   "P-PIER/keeper_speaker": {
    "act": "px_radio"
+  },
+  "P-PIER/stair_nest": {
+   "act": "px_nest"
+  },
+  "P-PIER/stair_plate": {
+   "act": "px_halfway"
+  },
+  "P-PIER/stair_names": {
+   "act": "px_painters"
+  },
+  "P-PIER/tower_stair": {
+   "act": "px_stair_up"
+  },
+  "P-PIER/pier_bench": {
+   "act": "px_angler_bench"
   }
  },
  "quests": [
