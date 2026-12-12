@@ -198,6 +198,7 @@ suite peoplesim.weather           - bash tools/peoplesim/run.sh weather
 suite peoplesim.bookclub          - bash tools/peoplesim/run.sh bookclub
 suite peoplesim.sailing           slow bash tools/peoplesim/run.sh sailing
 suite peoplesim.wfair             - bash tools/peoplesim/run.sh wfair
+suite peoplesim.festcrowd         - bash tools/peoplesim/run.sh festcrowd
 suite peoplesim.cruise            - bash tools/peoplesim/run.sh cruise
 suite peoplesim.day               - bash tools/peoplesim/run.sh day 6 2
 suite peoplesim.summary           slow bash tools/peoplesim/run.sh summary

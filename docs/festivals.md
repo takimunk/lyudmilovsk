@@ -259,7 +259,11 @@ captions and lines, the club's summer screen on festival nights (docs/cinema.md)
   tools/gen_sounds.py --music festival_1 festival_2, about $0.40). Without them the festival is quiet.
 - **People.** Each running phase becomes a gathering in the people's life: `UPeopleLifeSubsystem::SetGathering(Id, venue,
   from, to, pull, mode, face point)` / `ClearGathering(Id)` and `SetDayOff(bool)` (the town-life branch). The festival code
-  calls them only if they exist (a compile-time check), so it builds on main before they land.
+  calls them only if they exist (a compile-time check), so it builds on main before they land. The festival updates every
+  two seconds, and at once on a frame where the calendar jumped (a sleep, a developer's jump, a load): the people's life
+  re-places the townsfolk over some forty frames after a jump, and they must already see the new hour's gatherings and day
+  off (before this, a jump to the Big Sun's noon left about twenty people on the square for half an hour). Tested by
+  `tools/peoplesim/run.sh festcrowd` (`fest_people.h`): the zenith and City Day's concert, played through and jumped to.
 - **Notes.** The morning's note (`festival.<id>.today`) once a day, and "soon" notes ten minutes before fireworks, sky
   lanterns and a bonfire. `ULyudQuests::Notify("festival", id)` at each phase's start; `OnPhaseStart` / `OnPhaseEnd`.
 - **Saved**: the fired triggers (first snow) and the notes already shown.
