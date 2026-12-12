@@ -491,6 +491,8 @@ private:
 	/** A rider of the train: seated on a seat of the train they board while it is drawn, else hidden. */
 	void PresentTrainRider(int32 Id, const FVector& Cam, float Draw, float DeltaTime);
 	void ApplySaved();
+	/** Everybody placed anew (a load, a clock jump: Resettle): each body drawn takes its new place, facing and clip at once. */
+	void ForgetBodyPoses();
 	ANpcBody* BodyFor(int32 Id);
 	void ShowPlaced(AActor* Actor, bool bShow);
 };

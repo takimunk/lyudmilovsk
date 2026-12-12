@@ -129,6 +129,11 @@ private:
 
 	EState State = EState::Seated;
 	float StateTime = 0.f;
+	/** The length of the clip Play last started (the shared one's when it stands in for his own). */
+	float ClipSeconds = 0.f;
+	/** How far in front of the chair point the shared standing-up clip ends and the sitting-down one starts (30 cm on a
+	 *  grown-up, scaled with his body); 0 till one of them is played (his own clips': StandOffset). */
+	float SharedSeatLead = 0.f;
 	float AwayTime = 0.f;
 	FVector Pos = FVector::ZeroVector;
 	FVector StandSpot() const;

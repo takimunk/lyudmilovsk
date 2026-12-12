@@ -650,7 +650,22 @@ void UPeopleLifeSubsystem::ApplySaved()
 	UpdateClock(true);
 	S.Resettle();
 	SyncMemory(false);      // the needs as saved (Resettle guesses tiredness and hunger from the hour)
+	ForgetBodyPoses();
 	UE_LOG(LogTemp, Display, TEXT("PeopleLife: restored %d homes; %s"), Homes.Num(), UTF8_TO_TCHAR(S.Report().c_str()));
+}
+
+void UPeopleLifeSubsystem::ForgetBodyPoses()
+{
+	// (a body drawn on is otherwise sprung over from where it was: somebody walking before the load, sitting at the same
+	// spot after it, turned round on the seat and slid back into it out of the walk clip, a sleeper blended from their
+	// standing; the bodies of the hidden are told afresh as they are shown anyway)
+	for (ANpcBody* Body : Bodies)
+	{
+		if (IsValid(Body))
+		{
+			Body->ForgetPose();
+		}
+	}
 }
 
 void UPeopleLifeSubsystem::SyncMemory(bool bToSave)
@@ -787,6 +802,7 @@ bool UPeopleLifeSubsystem::UpdateClock(bool bFirst)
 		UE_LOG(LogTemp, Display, TEXT("PeopleLife: the clock jumped %.2f h; people resettled"), (Seconds - LastSeconds) / 3600.0);
 		UpdateSailing();        // the sailing school's groups as at the new hour, so its people are placed at their session
 		S.Resettle();
+		ForgetBodyPoses();
 		LastSeconds = Seconds;
 		return true;
 	}
@@ -1357,8 +1373,10 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			// on a seat or a bed the trace from above finds the seat itself (they were then lifted the seat's height
 			// again: sitting in the air over a bench): the ground is looked for a step in front of it and a step behind,
 			// the lower of the two
-			const bool bOnSeat = Sl && P.State != LP::EState::Going && P.Pose != LP::EPose::Stand && P.Pose != LP::EPose::Walk
-				&& P.Pose != LP::EPose::Talk && P.Pose != LP::EPose::Look;
+			// (only a seat or a bed: whoever clears the snow along a path is on their feet, and stood on the lower of the ground
+			// 75 cm before and behind them, kept for 3 s: sunk into a slope and the steps)
+			const bool bOnSeat = Sl && P.State != LP::EState::Going
+				&& (LP::IsSeated(P.Pose) || P.Pose == LP::EPose::Sleep || P.Pose == LP::EPose::Work);
 			// Within 25 m every step a walker takes is traced again, as before. Further off the ground found is kept until they
 			// have gone 15 cm from where it was traced (a walker's few frames): a kerb's edge there is met a moment late, and
 			// the body's own height spring (Drive) smooths it in the same way, where a few centimetres are under a pixel. A

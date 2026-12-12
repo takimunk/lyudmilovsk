@@ -3541,6 +3541,11 @@ namespace LyudPeople
 			if (Q.Partner == P.Id)
 			{
 				Q.Partner = -1;
+				// (as Leave: the one left behind stops talking; they talked on to nobody till their own activity ended)
+				if (Q.Pose == EPose::Talk)
+				{
+					Q.Pose = EPose::Stand;
+				}
 				Emit(EEvent::TalkEnd, Q, P.Id);
 			}
 			P.Partner = -1;
@@ -3573,7 +3578,8 @@ namespace LyudPeople
 		{
 			P.Path.clear();
 			P.PathI = 0;
-			P.Pos = IsSeated(A.Pose) || A.Pose == EPose::Sleep || A.Pose == EPose::Work ? SpotOf(P, Slot) : Sl.Approach;
+			const EPose SnapPose = PoseAt(A, Slot);
+			P.Pos = IsSeated(SnapPose) || SnapPose == EPose::Sleep || SnapPose == EPose::Work ? SpotOf(P, Slot) : Sl.Approach;
 			P.Yaw = YawAt(P, Slot, A.Pose);
 			P.bIndoors = Roofed(Sl.Place);
 			P.Island = std::max(0, Places[Sl.Place].Island);
@@ -3765,7 +3771,10 @@ namespace LyudPeople
 		}
 		for (const ENeed N : { ENeed::Hunger, ENeed::Tired })
 		{
-			if (P.N[(int)N] > (N == ENeed::Hunger ? 0.85f : 0.96f) && Cur.Need[(int)N] <= 0.f)
+			// (nothing open met it a moment ago: they were up from what they chose instead every couple of minutes, to
+			// choose it again, all night)
+			if (P.N[(int)N] > (N == ENeed::Hunger ? 0.85f : 0.96f) && Cur.Need[(int)N] <= 0.f
+				&& !(P.UnmetNeed == (int8_t)N && Time < P.UnmetUntil))
 			{
 				// whoever works where food is (the restaurant's, the café's, the fair's people) eats there, in the kitchen
 				if (N == ENeed::Hunger && Duty == P.Activity && P.bTown && P.Place >= 0)
@@ -3786,6 +3795,7 @@ namespace LyudPeople
 						continue;
 					}
 					P.bBreak = true;    // a break from work to eat; back to it after
+					P.BreakNeed = (int8_t)N;
 				}
 				return true;
 			}
@@ -3941,17 +3951,25 @@ namespace LyudPeople
 		int Best = -1, BestSlot = -1;
 		float BestScore = -1e8f;
 		int Urgent = -1;
+		bool bRestAtHome = false;
 		if (bBreakNow)
 		{
-			Urgent = P.N[(int)ENeed::Hunger] >= P.N[(int)ENeed::Tired] ? (int)ENeed::Hunger : (int)ENeed::Tired;
+			// the need that called them off the duty (hungry and only a little more tired, a rest at home was picked: it
+			// didn't feed them, the hunger had them up from it at once and back to the duty, and off again: every few minutes)
+			Urgent = P.BreakNeed >= 0 ? (int)P.BreakNeed
+				: (P.N[(int)ENeed::Hunger] >= P.N[(int)ENeed::Tired] ? (int)ENeed::Hunger : (int)ENeed::Tired);
+			P.BreakNeed = -1;
 		}
 		else if (P.N[(int)ENeed::Hunger] > 0.85f)
 		{
 			Urgent = (int)ENeed::Hunger;    // past what Interrupt calls them away for: not back to something that doesn't meet it
 		}
-		else if (P.N[(int)ENeed::Tired] > 0.96f && FreeHoursLeft(P) < 3.f)
+		else if (P.N[(int)ENeed::Tired] > 0.96f)
 		{
-			Urgent = (int)ENeed::Tired;     // the evening's tiredness (bed, or the next duty, near): rest at home (below)
+			// worn out, past what Interrupt calls them away for: something restful (they were called off their game and
+			// went back to it every couple of minutes); the evening's tiredness (bed, or the next duty, near): rest at home
+			Urgent = (int)ENeed::Tired;
+			bRestAtHome = FreeHoursLeft(P) < 3.f;
 		}
 		// a break from work is taken at the work's own place when it has what's needed (the owner eats in the club, not
 		// at home); otherwise anywhere
@@ -3965,7 +3983,12 @@ namespace LyudPeople
 				{
 					break;
 				}
-				Urgent = -1;
+				P.UnmetNeed = (int8_t)Urgent;
+				P.UnmetUntil = Time + 0.5 * HourS;
+				// hungry with nothing open, and worn out too: a rest at home (the hunger had the tiredness forgotten, and they
+				// went on with a night walk, called off it by the tiredness every few minutes to choose it again)
+				Urgent = Urgent == (int)ENeed::Hunger && P.N[(int)ENeed::Tired] > 0.96f ? (int)ENeed::Tired : -1;
+				bRestAtHome = true;
 			}
 			for (int I = 0; I < (int)Activities.size(); I++)
 			{
@@ -3988,7 +4011,7 @@ namespace LyudPeople
 				}
 				// worn out (not on a break): rest at home, not a long way off to something restful (the North's hot spring);
 				// nothing at home: the usual pick (Pass 2)
-				if (Urgent == (int)ENeed::Tired && !bBreakNow && (S < 0 || Slots[(size_t)S].Place != P.Home))
+				if (Urgent == (int)ENeed::Tired && !bBreakNow && bRestAtHome && (S < 0 || Slots[(size_t)S].Place != P.Home))
 				{
 					continue;
 				}
@@ -4451,13 +4474,14 @@ namespace LyudPeople
 			Emit(EEvent::Away, P);
 			return;
 		}
-		if (IsSeated(A.Pose) || A.Pose == EPose::Sleep || A.Pose == EPose::Work)
+		const EPose ArrivePose = PoseAt(A, P.Slot);
+		if (IsSeated(ArrivePose) || ArrivePose == EPose::Sleep || ArrivePose == EPose::Work)
 		{
 			P.State = EState::Settling;
-			P.Transit = A.Pose == EPose::Sleep ? LieSeconds : (A.Pose == EPose::Work ? 0.5f : SitSeconds);
+			P.Transit = ArrivePose == EPose::Sleep ? LieSeconds : (ArrivePose == EPose::Work ? 0.5f : SitSeconds);
 			P.Pos = SpotOf(P, P.Slot);
-			P.Yaw = YawAt(P, P.Slot, A.Pose);
-			P.Pose = A.Pose;
+			P.Yaw = YawAt(P, P.Slot, ArrivePose);
+			P.Pose = ArrivePose;
 			return;
 		}
 		P.State = EState::Doing;
@@ -4776,6 +4800,13 @@ namespace LyudPeople
 			const FSlot& Sl = Slots[(size_t)Slot];
 			const bool bFirst = A.bK && Sl.K >= 0 && !A.SlotK.empty() ? Sl.K == A.SlotK[0] : Sl.Kind == A.Slots[0];
 			return bFirst ? A.Pose : EPose::Stand;
+		}
+		// a sitting activity at a spot outdoors with nothing to sit on (mending the nets at the net racks, stood by): they
+		// stand there (they sat down on the air at a chair's height)
+		if (IsSeated(A.Pose) && Slot >= 0 && Slot < (int)Slots.size() && Slots[(size_t)Slot].Height <= 0.f
+			&& !Places[(size_t)Slots[(size_t)Slot].Place].bIndoor)
+		{
+			return EPose::Stand;
 		}
 		return A.Pose;
 	}
@@ -5305,8 +5336,16 @@ namespace LyudPeople
 				{
 					Q.Pose = EPose::Talk;
 				}
-				P.Yaw = PeopleSimYawTo(P.Pos, Q.Pos);
-				Q.Yaw = PeopleSimYawTo(Q.Pos, P.Pos);
+				// (whoever sits keeps the seat's facing: turned to somebody standing behind the bench they sat through its
+				// back, and stayed turned so for the rest of their sitting; the head turns by itself)
+				if (!IsSeated(P.Pose))
+				{
+					P.Yaw = PeopleSimYawTo(P.Pos, Q.Pos);
+				}
+				if (!IsSeated(Q.Pose))
+				{
+					Q.Yaw = PeopleSimYawTo(Q.Pos, P.Pos);
+				}
 				Emit(EEvent::TalkStart, P, Q.Id);
 			}
 		}
@@ -5758,7 +5797,7 @@ namespace LyudPeople
 						}
 						else
 						{
-							P.Pose = A.Pose;
+							P.Pose = PoseAt(A, P.Slot);
 						}
 					}
 					else
@@ -5885,6 +5924,11 @@ namespace LyudPeople
 			P.DutyBlockedUntil = -1e18;
 			P.PrevActivity = -1;
 			P.PrevActivityEnd = -1e18;
+			// (a break asked for as they got up from their work before the load: not the first thing they do after it)
+			P.bBreak = false;
+			P.BreakNeed = -1;
+			P.UnmetNeed = -1;
+			P.UnmetUntil = -1e18;
 			// how tired and hungry they'd be at this hour
 			float Awake = Hour - WakeOf(P);
 			if (Awake < 0.f)
