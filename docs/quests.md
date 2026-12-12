@@ -356,6 +356,18 @@ barrel, `buy_street_kvass`); the second topic is offered only on the last stage.
 
 The citysim count of topics offered on a fresh save allows for the two answers (`citytest.cpp`).
 
+### The evening card
+
+One content-file quest (`tools/city/content/x_card_quests.json`, words in `strings/x_card_quests.json`) that gives the
+promenade's board and evening light (`P-PROM-BOARD`, `P-PROM-LIGHT`) a second, quieter use and ends in the hero's room
+(`P-HOME`). It is a staff topic like the edge quests: the topic set `card_evening` is listed on the souvenir counter's
+act (`buy_souvenirs`) in talk.json. The seller says the evening postcards sell out in summer, and that one is worth
+having only after seeing that evening yourself. It is offered on a fresh save, so the citysim topic allowance is unchanged.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `prom_evening_card` «Вечерняя открытка» | `ask souvenir.evening` (a souvenir seller: see the evening first, then pin the card up at home) | `do pev_poster` (`no_skip`); `do pev_light` (`no_skip`); `have postcard` + `do myroom_place` | the board by the dance floor, the evening light, the hero's pin board | 10 rubles, a badge |
+
 ### The edge quests
 
 Two content-file quests (`tools/city/content/x_edge_quests.json`, words in `strings/x_edge_quests.json`) for the map's two
