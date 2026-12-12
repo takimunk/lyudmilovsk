@@ -220,8 +220,49 @@ ULyudYardGames* ULyudYardGames::Get(const UObject* WorldContext)
 	return World ? World->GetSubsystem<ULyudYardGames>() : nullptr;
 }
 
+void ULyudYardGames::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
+	{
+		// the bushes are planted one a tick near the camera, most of them after the load is applied: their records wait
+		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			BushRecords.Reset();
+			if (!Save)
+			{
+				return;
+			}
+			for (const TPair<FName, FLyudSaveRecord>& R : Save->Actors)
+			{
+				if (R.Key.ToString().StartsWith(TEXT("LyudYardBush_")) && !FindObjectFast<AProceduralPlant>(GetWorld()->PersistentLevel, R.Key))
+				{
+					BushRecords.Add(R.Key, R.Value);
+				}
+			}
+		});
+		// after the actors were written: the bushes not planted yet keep what the loaded game had for them
+		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			for (const TPair<FName, FLyudSaveRecord>& R : BushRecords)
+			{
+				if (Save && !Save->Actors.Contains(R.Key))
+				{
+					Save->Actors.Add(R.Key, R.Value);
+				}
+			}
+		});
+	}
+}
+
 void ULyudYardGames::Deinitialize()
 {
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: its hooks to this one go with it
+		Saves->OnAfterLoad.RemoveAll(this);
+		Saves->OnBeforeSave.RemoveAll(this);
+	}
 	TArray<int32> Ids;
 	Shown.GetKeys(Ids);
 	for (int32 Id : Ids)
@@ -331,6 +372,7 @@ void ULyudYardGames::BuildThings()
 	// the yards' things: one instanced set per kind (the town's own kit meshes), the trees in one forest, the bushes queued
 	TMap<FString, UInstancedStaticMeshComponent*> ByKind;
 	AProceduralForest* Forest = nullptr;
+	int32 NumBushes = 0;
 	for (const LyudYard::FArea& A : Model->Areas)
 	{
 		for (const LyudYard::FKit& K : A.Kit)
@@ -365,6 +407,7 @@ void ULyudYardGames::BuildThings()
 				B.Seed = K.Seed;
 				B.Age = K.Age;
 				B.At = At;
+				B.Index = NumBushes++;
 				PendingBushes.Add(B);
 				continue;
 			}
@@ -504,6 +547,10 @@ void ULyudYardGames::PlantBushes()
 	PSP.ObjectFlags |= RF_Transient;
 	PSP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	PSP.bDeferConstruction = true;
+	// the save keys actors by name, and these are planted nearest the camera first: a name from the data's order (an
+	// automatic one went by the planting order, and a load gave one bush's picked berries to another, or to a garden plant)
+	PSP.Name = FName(*FString::Printf(TEXT("LyudYardBush_%d"), B.Index));
+	PSP.NameMode = FActorSpawnParameters::ESpawnActorNameMode::Requested;
 	const FTransform Xf(FRotator(0.f, (float)(B.Seed % 360), 0.f), B.At);
 	if (AProceduralPlant* Pl = GetWorld()->SpawnActor<AProceduralPlant>(AProceduralPlant::StaticClass(), Xf, PSP))
 	{
@@ -516,6 +563,13 @@ void ULyudYardGames::PlantBushes()
 		Pl->SummaryDistance = 3500.f;
 		Pl->Tags.Add(TEXT("City"));
 		Pl->FinishSpawning(Xf);
+		// a loaded game's record for this bush (it was planted after the load was applied)
+		FLyudSaveRecord Rec;
+		if (BushRecords.RemoveAndCopyValue(Pl->GetFName(), Rec))
+		{
+			ULyudSaveGame::Restore(Pl, Rec);
+			ILyudSaveable::Execute_OnGameLoaded(Pl);
+		}
 	}
 }
 

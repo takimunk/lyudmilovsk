@@ -9,6 +9,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "World/LyudFrontEnd.h"
+#include "LyudSave.h"
 #include "LyudYardGames.generated.h"
 
 namespace LyudYard { class FYard; struct FGame; struct FKid; struct FEvent; struct FCandidate; }
@@ -49,6 +50,7 @@ public:
 	virtual ~ULyudYardGames() override;
 	static ULyudYardGames* Get(const UObject* WorldContext);
 
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(ULyudYardGames, STATGROUP_Tickables); }
@@ -97,8 +99,11 @@ private:
 	/** The games drawn now (their Uids), nearest the camera first. */
 	TArray<int32> Drawn;
 	/** Bushes waiting to be planted (one a tick near the camera). */
-	struct FBush { FName Species; int32 Seed = 0; float Age = 0.f; FVector At = FVector::ZeroVector; };
+	struct FBush { FName Species; int32 Seed = 0; float Age = 0.f; FVector At = FVector::ZeroVector; int32 Index = 0; };
 	TArray<FBush> PendingBushes;
+	/** A loaded game's records of the bushes not planted yet (the save keys them by their names, "LyudYardBush_<n>" in the
+	 *  data's order): restored as each is planted, and written again into a save made before that. */
+	TMap<FName, FLyudSaveRecord> BushRecords;
 
 	// the hero's part (hide-and-seek)
 	bool bHeroFoundThisRound = false;
