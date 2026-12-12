@@ -2096,19 +2096,22 @@ void ULyudCityThings::AnnounceStamps(const TArray<FString>& Stamps)
 		{
 			continue;
 		}
-		const int32 Got = Model->CountStamps(Set);
-		const int32 All = (int32)C->Pieces.size();
-		UE_LOG(LogLyudCity, Display, TEXT("CityThings: stamp %s (%d of %d)"), *Stamp, Got, All);
+		// a bonus piece (the sky set's comet) is not needed for the set to be whole
+		const int32 Got = Model->CountNeededStamps(Set);
+		const int32 All = (int32)C->Needed();
+		UE_LOG(LogLyudCity, Display, TEXT("CityThings: stamp %s (%d of %d needed)"), *Stamp, Got, All);
 		// the quests (and the talk of the town, docs/town_rumours.md) hear of a stamp, and of a collection made whole
 		ULyudQuests::Notify(this, TEXT("stamp"), Stamp);
-		if (Got >= All)
+		// a bonus piece found after the set was whole does not make it whole again
+		const bool bWholeNow = Got >= All && !C->IsBonus(Piece);
+		if (bWholeNow)
 		{
 			ULyudQuests::Notify(this, TEXT("stamp_set"), LyudCityThingsImpl::Str(Set));
 		}
 		if (Screen)
 		{
 			const FString Title = LyudText::Get(LyudCityThingsImpl::Str(C->Title)).ToString();
-			Screen->Toast(LyudText::Get(Got >= All ? TEXT("city.coll.complete") : TEXT("city.coll.got"),
+			Screen->Toast(LyudText::Get(bWholeNow ? TEXT("city.coll.complete") : TEXT("city.coll.got"),
 				{ FStringFormatArg(Title), FStringFormatArg(Got), FStringFormatArg(All) }));
 		}
 	}
@@ -2357,7 +2360,7 @@ bool ULyudCityThings::AreCollectionsComplete() const
 	}
 	for (const LyudCity::FCollection& C : Model->Collections)
 	{
-		if (Model->CountStamps(C.Id) < (int)C.Pieces.size())
+		if (Model->CountNeededStamps(C.Id) < C.Needed())
 		{
 			return false;
 		}

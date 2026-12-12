@@ -1048,6 +1048,24 @@ static void RealChecks(const std::string& Path)
 	// (tools/city/content/x_place_quests.json)
 	// + 2: the edge quests' "I have seen it" (library.topi.done, lifeguard.hatch.done: offered at their quest's last stage,
 	// tools/city/content/x_edge_quests.json)
+	{
+		// the sky set's comet is a bonus piece: the set is whole without it, and the comet still stamps
+		FModel Sky = M;
+		const FCollection* C = Sky.FindCollection("sky");
+		bool bOk = C && C->IsBonus("comet") && C->Needed() == (int)C->Pieces.size() - 1;
+		if (C)
+		{
+			for (const std::string& P : C->Pieces)
+			{
+				if (!C->IsBonus(P))
+				{
+					Sky.GiveStamp("sky/" + P);
+				}
+			}
+			bOk = bOk && Sky.IsComplete("sky") && Sky.GiveStamp("sky/comet") && Sky.CountStamps("sky") == (int)C->Pieces.size();
+		}
+		CHECK(bOk, "the sky set is whole without its bonus comet, and the comet still stamps");
+	}
 	int Festive = 0;
 	for (int I = 0; I < (int)M.Topics.size(); ++I)
 	{

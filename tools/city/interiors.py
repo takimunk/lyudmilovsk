@@ -2264,7 +2264,7 @@ def build_collections(src, things, acts, strings, regs=None, texts=None, cups=No
         if title not in strings and title not in MAIN:
             err("collection %s: title string %s is missing" % (sid, title))
         for k in c:
-            if k not in ("title", "pieces", "by", "code"):
+            if k not in ("title", "pieces", "by", "code", "bonus"):
                 err("collection %s: unknown field %s" % (sid, k))
         if c.get("by") and not c.get("pieces"):
             err("collection %s: given by %s: list its pieces" % (sid, c["by"]))
@@ -2295,6 +2295,15 @@ def build_collections(src, things, acts, strings, regs=None, texts=None, cups=No
         if not pieces:
             err("collection %s: no pieces (nothing in town gives one)" % sid)
         out[sid] = {"title": title, "pieces": pieces}
+        # "bonus": pieces shown and stamped but not needed for the set to be whole (the sky set's comet)
+        if c.get("bonus"):
+            bonus = [str(b) for b in c["bonus"]]
+            for b in bonus:
+                if b not in pieces:
+                    err("collection %s: bonus piece %s is not one of its pieces" % (sid, b))
+            if len(bonus) >= len(pieces):
+                err("collection %s: every piece is a bonus" % sid)
+            out[sid]["bonus"] = bonus
         # every piece's name (the diary names what was found) and, for one not found, a hint: its own clue string
         # (city.coll.<set>.<piece>.hint) or the place of the thing that gives it (never for a set of places)
         spec = (names or {}).get(sid)
