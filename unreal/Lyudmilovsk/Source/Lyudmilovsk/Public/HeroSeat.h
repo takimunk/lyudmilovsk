@@ -32,6 +32,8 @@ public:
 	FString PromptKey = TEXT("ui.seat.prompt");
 
 	bool bPromptShown = false;
+	/** The language the prompt line was written in (written again after a switch). */
+	FString PromptLanguage;
 
 	/** bSkipToEnd: the hero is seated at once (a loaded save), the cutscene jumps to its last frame. */
 	UFUNCTION(BlueprintCallable, Category = "Seat")
