@@ -1368,6 +1368,15 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	if (O.Price > 0 && (!Inv || !Inv->Spend(O.Price)))
 	{
+		// Run counted the use (and today's game): nothing was bought, so they no longer count
+		if (O.Game >= 0)
+		{
+			Model->UncountGame(O.Act, Now.Day);
+		}
+		else
+		{
+			Model->Uncount(O.Act, Now.Day);
+		}
 		Refuse(LyudText::Get(TEXT("city.act.no_money"), { FStringFormatArg(O.Price) }));
 		return;
 	}
@@ -1503,9 +1512,14 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 			GamePaid = O.Price;
 			GamePaidAct = O.Act;
 		}
-		else if (O.Price > 0 && Inv)
+		else
 		{
-			Inv->Earn(O.Price);     // no game came up: nothing was sold
+			// no game came up: nothing was sold, and the use and today's game no longer count
+			if (O.Price > 0 && Inv)
+			{
+				Inv->Earn(O.Price);
+			}
+			Model->UncountGame(O.Act, Now.Day);
 		}
 		return;
 	}
