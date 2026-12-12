@@ -261,7 +261,9 @@ stale or a footprint collides. The rules are `Private/Sailing/SailSchoolModel.h`
 FLesson* / FSeason* / FTimetable*` and `School* / Race* / Season* / Lesson*` so they cannot meet part A's `SailModel`.
 Boat classes are the ints `SchoolOptimist = 0, SchoolCadet = 1, SchoolLuch = 2` in `EBoat`'s order (a class set is a
 bit per class, 7 = all). Tests: `tools/sailschoolsim/run.sh` (451 checks on the real data; `week Y M D` prints a week's
-timetable, `season 2026` a resolved season's table).
+timetable, `season 2026` a resolved season's table; `scenario`: three years ticked as the engine ticks them, the wind
+limits, the classes, race order, marks clear of the beach, the pier, the moorings and the bathers, the log saved before
+each lesson).
 
 Frame everywhere: Unreal world metres, +X to sea (compass west), +Y north. A wind is given as the vector it blows
 **to**: `SchoolWindTo(fromCompassDeg)`. The frame is mirrored, so "left" of V is `(V.Y, -V.X)` and a mark left to port
@@ -300,7 +302,8 @@ towed out to the race area if the wind is under 6 m/s (`bTowOut`), else they sta
 
 Mast states (`SchoolSignalAt`, flags top first, horn blasts on entering): `closed` (bare), `fitout` (flag_school),
 `shore` (flag_school, flag_shore), `wait` (flag_school, flag_ap; 2), `sail` (flag_school + the class flags afloat:
-flag_optimist / flag_cadet / flag_luch; 1), `race` (flag_school, flag_race + class flags; 1), `recall` (flag_school,
+flag_optimist / flag_cadet / flag_luch; 1; kept while a session that was decided to sail is on and not recalled, whatever
+the wind has done since short of the recall), `race` (flag_school, flag_race + class flags; 1), `recall` (flag_school,
 flag_recall; 3), `storm` (storm_cone). The coach launch's errand: `SchoolLaunchTask` (keep station; right a boat capsized
 over 60 s, a child's over 20 s, children first; shepherd a boat more than 40 m out of the water's bounds; on a recall tow
 the children home).

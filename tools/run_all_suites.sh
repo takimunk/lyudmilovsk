@@ -175,6 +175,8 @@ suite railsim.test                - bash tools/railsim/run.sh test
 suite railsim.table               - bash tools/railsim/run.sh table
 suite sailschoolsim.test          - bash tools/sailschoolsim/run.sh
 suite sailschoolsim.week          - bash tools/sailschoolsim/run.sh week 2026 7 6
+suite sailschoolsim.scenario      - bash tools/sailschoolsim/run.sh scenario
+suite sailsoundsim.test           - bash tools/sailsoundsim/run.sh
 suite cruisesim.test              - bash tools/cruisesim/run.sh test
 suite cruisesim.table             - bash tools/cruisesim/run.sh table
 suite pokersim.test               - bash tools/pokersim/run.sh test
