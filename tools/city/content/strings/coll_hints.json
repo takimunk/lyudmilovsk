@@ -1651,39 +1651,39 @@
   "ja": "積み箱の家の峡谷：上のロープを見上げる"
  },
  "city.coll.t3_garden.tomato.hint": {
-  "ru": "сад Агаты на крыше: полить двенадцать кустов на колышках",
-  "en": "Agata's roof garden: water twelve staked bushes",
-  "ja": "アガタの屋上庭園：支柱の12株に水やり"
+  "ru": "сад на крыше 3-03: полить двенадцать кустов на колышках",
+  "en": "the roof garden of 3-03: water twelve staked bushes",
+  "ja": "3-03の屋上庭園：支柱の12株に水やり"
  },
  "city.coll.t3_garden.herbs.hint": {
-  "ru": "сад Агаты на крыше: полить мяту, шалфей и «Нино»",
-  "en": "Agata's roof garden: water the mint, sage and 'Nino'",
-  "ja": "アガタの屋上庭園：ミント、セージと「ニノ」に水やり"
+  "ru": "сад на крыше 3-03: полить мяту, шалфей и «Нино»",
+  "en": "the roof garden of 3-03: water the mint, sage and 'Nino'",
+  "ja": "3-03の屋上庭園：ミント、セージと「ニノ」に水やり"
  },
  "city.coll.t3_garden.sunflower.hint": {
-  "ru": "сад Агаты: полить высоких, что смотрят на восток",
-  "en": "Agata's garden: water the tall ones facing east",
-  "ja": "アガタの庭：東を向く背の高い花に水やり"
+  "ru": "сад на крыше 3-03: полить высоких, что смотрят на восток",
+  "en": "the roof garden of 3-03: water the tall ones facing east",
+  "ja": "3-03の屋上庭園：東を向く背の高い花に水やり"
  },
  "city.coll.t3_garden.apple.hint": {
-  "ru": "сад Агаты: подобрать упавший плод под деревцем в кадке",
-  "en": "Agata's garden: pick up the windfall under the tub tree",
-  "ja": "アガタの庭：鉢植えの木の下の落ちた実を拾う"
+  "ru": "сад на крыше 3-03: подобрать упавший плод под деревцем в кадке",
+  "en": "the roof garden of 3-03: pick up the windfall under the tub tree",
+  "ja": "3-03の屋上庭園：鉢植えの木の下の落ちた実を拾う"
  },
  "city.coll.t3_garden.seedlings.hint": {
-  "ru": "сад Агаты: приподнять стекло над ящиком",
-  "en": "Agata's garden: lift the glass over the box",
-  "ja": "アガタの庭：箱のガラスを持ち上げる"
+  "ru": "сад на крыше 3-03: приподнять стекло над ящиком",
+  "en": "the roof garden of 3-03: lift the glass over the box",
+  "ja": "3-03の屋上庭園：箱のガラスを持ち上げる"
  },
  "city.coll.t3_garden.notebook.hint": {
-  "ru": "квартира Агаты: «Семена, которые не уехали», до конца",
-  "en": "Agata's flat: 'Seeds that didn't leave', to the end",
-  "ja": "アガタの部屋：「旅立たなかった種」を最後まで"
+  "ru": "квартира 3-03: бабушкина тетрадь «Семена, которые не уехали», до конца",
+  "en": "flat 3-03: Grandma's 'Seeds that didn't leave', to the end",
+  "ja": "3-03の部屋：祖母の「旅立たなかった種」を最後まで"
  },
  "city.coll.t3_garden.letters.hint": {
-  "ru": "квартира Агаты: разобрать конверты с семенами, до конца",
-  "en": "Agata's flat: sort the seed envelopes, to the end",
-  "ja": "アガタの部屋：種の入った封筒を最後まで"
+  "ru": "квартира 3-03: разобрать конверты с семенами, до конца",
+  "en": "flat 3-03: sort the seed envelopes, to the end",
+  "ja": "3-03の部屋：種の入った封筒を最後まで"
  },
  "city.coll.wall_stamps.cafe.hint": {
   "ru": "набережная: где рыбаки пьют утренний кофе, 8–21",
