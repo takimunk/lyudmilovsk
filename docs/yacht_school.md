@@ -1626,7 +1626,7 @@ nothing to the pocket and tells no quest; every boat goes back to the park, and 
 
 ### Host test
 
-`tools/sailfleetsim/run.sh [test]` (a few minutes; `quick` 45 s, 95 checks): 201 checks, 0 failed. Skills by group and
+`tools/sailfleetsim/run.sh [test]` (a minute and a half; `quick` 45 s, 120 checks): 257 checks, 0 failed. Skills by group and
 their growth; LOD buckets and the budget; hull contacts and the pier; unwatched sessions (deterministic, more capsizes
 near the limit); seventeen two-hour sessions, each group with two drills (kids 3 to 5 m/s, juniors 4 and 6.5, adults 6
 and 8.5, from two or three directions: all ashore within 22 minutes of the recall, nobody over 15 m outside the area,
@@ -1634,7 +1634,11 @@ buoys laid, at most 10 contacts a boat, laps sailed); twenty-four races of the t
 and triangle, at 3, 6 and 9 m/s from eight directions, and four of the optimists at 4.5 m/s (everybody finishes, but for
 one boat at most from 8 m/s up and among the optimists; the first inside the time limit, the last inside the finish
 window, the worst start under 200 s late, nobody over 15 m outside the area, at most 30 contacts, all ashore within 30
-minutes). The winds given are the school's: means at 10 m (the sail feels the
+minutes). Every session and race also proves that no hull comes within a metre of the pier or half a metre of the
+moored rowing boats' line, nobody is out in the bathers' strip but in the corridor, and nobody sticks on the bottom
+away from the beach (2026-12-12: boats coming home with the board up slid to leeward along the shore through the
+moorings onto the pier; now the crews wade her in once in wading water within 30 m of the trolleys, or when she makes
+nothing toward the beach in the shallows, and the moorings are the brain's second obstacle). The winds given are the school's: means at 10 m (the sail feels the
 wind at 2 m, about 0.8 of it, in the game's own gust field).
 
 ### Mac checklist
