@@ -68,6 +68,9 @@ void ULyudAnimalFriends::Initialize(FSubsystemCollectionBase& Collection)
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { OnChanged.Broadcast(); });
 		// this outlives the level: a new game starts with nobody, not the last game's friends
 		Saves->OnNewGame.AddWeakLambda(this, [this]() { Reset(); });
+		// ...and a load starts from nobody too (a save from before the animal friends has no record: none of the friends of
+		// the game left stay)
+		Saves->OnBeforeLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { Reset(); });
 	}
 }
 

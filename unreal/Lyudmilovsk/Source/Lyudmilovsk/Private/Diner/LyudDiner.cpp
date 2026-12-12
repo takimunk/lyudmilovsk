@@ -7,6 +7,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Doors/LyudDoor.h"
+#include "Fishing/LyudFishing.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -818,10 +819,15 @@ void ALyudDiner::DishGone(ALyudDinerDish* Dish)
 
 void ALyudDiner::OnGameSaving_Implementation()
 {
-	// what the hero paid for (the counter's prices are the goods' usual ones, the fried fish's the cook's fee, the coffee's
-	// CoffeePrice) and hasn't had yet: on order, or on the counter untouched (a mug being poured too)
-	auto PriceOf = [](FName Item)
+	// what the hero paid for (what the counter charged, the fried fish's the cook's fee, the coffee's CoffeePrice) and hasn't
+	// had yet: on order, or on the counter untouched (a mug being poured too). The price is the one paid, kept with the order;
+	// the item's usual one only for a dish that came without (the console's)
+	auto PriceOf = [](FName Item, int32 Paid)
 	{
+		if (Paid >= 0)
+		{
+			return Paid;
+		}
 		if (Item == TEXT("diner_coffee"))
 		{
 			return CoffeePrice;
@@ -830,15 +836,28 @@ void ALyudDiner::OnGameSaving_Implementation()
 		return ID ? ID->Price : 0;
 	};
 	SavedRefund = 0;
+	SavedFish.Reset();
+	SavedFishGrams.Reset();
+	// (a fried fish gives back the hero's own fish too: Cook took it out of the pocket)
+	auto KeepFish = [this](FName Fish, float Grams)
+	{
+		if (!Fish.IsNone())
+		{
+			SavedFish.Add(Fish);
+			SavedFishGrams.Add(Grams);
+		}
+	};
 	for (const FPending& P : Pending)
 	{
-		SavedRefund += PriceOf(P.Item);
+		SavedRefund += PriceOf(P.Item, P.Paid);
+		KeepFish(P.FriedFrom, P.FriedGrams);
 	}
 	for (const ALyudDinerDish* D : Dishes)
 	{
 		if (IsValid(D) && D->GetLeft() >= 1.f)
 		{
-			SavedRefund += PriceOf(D->GetItem());
+			SavedRefund += PriceOf(D->GetItem(), D->PaidRoubles);
+			KeepFish(D->FriedFrom, D->FriedGrams);
 		}
 	}
 }
@@ -851,7 +870,21 @@ void ALyudDiner::OnGameLoaded_Implementation()
 	GetWorldTimerManager().SetTimerForNextTick([Self]()
 	{
 		ALyudDiner* D = Self.Get();
-		if (!D || D->SavedRefund <= 0)
+		if (!D)
+		{
+			return;
+		}
+		if (ULyudFishingState* State = D->SavedFish.Num() > 0 ? ULyudFishingState::Get(D) : nullptr)
+		{
+			for (int32 I = 0; I < D->SavedFish.Num(); ++I)
+			{
+				State->GiveBackFish(D, D->SavedFish[I], D->SavedFishGrams.IsValidIndex(I) ? D->SavedFishGrams[I] : 0.f);
+			}
+			UE_LOG(LogTemp, Display, TEXT("DINERTEST fish given back on load: %d"), D->SavedFish.Num());
+		}
+		D->SavedFish.Reset();
+		D->SavedFishGrams.Reset();
+		if (D->SavedRefund <= 0)
 		{
 			return;
 		}
@@ -878,10 +911,21 @@ void ALyudDiner::OnBought(FName Item, int32 Count)
 	{
 		Inv->Remove(Item, Count, false);
 	}
+	// what was paid, all the units together: shared out among them (the odd roubles on the first)
+	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const int32 PaidAll = UI ? FMath::Max(UI->LastBoughtPrice, 0) : -1;
+	ULyudFishingState* FishState = ULyudFishingState::Get(this);
 	for (int32 I = 0; I < Count; ++I)
 	{
 		FPending P;
 		P.Item = Item;
+		P.Paid = PaidAll < 0 ? -1 : PaidAll / Count + (I == 0 ? PaidAll % Count : 0);
+		if (Item == ULyudFishingState::DinerFishId && FishState && I == 0)
+		{
+			P.FriedFrom = FishState->CookedItem;
+			P.FriedGrams = FishState->CookedGrams;
+			FishState->CookedItem = NAME_None;
+		}
 		P.Spot = SpotForHero();
 		P.Due = GetWorld()->GetTimeSeconds() + FMath::FRandRange(5.f, 9.f) + 3.f * Pending.Num();
 		Pending.Add(P);
@@ -922,6 +966,9 @@ void ALyudDiner::Tick(float DeltaTime)
 		if (D)
 		{
 			Serving[Spot].Dish = D;
+			D->PaidRoubles = P.Paid;
+			D->FriedFrom = P.FriedFrom;
+			D->FriedGrams = P.FriedGrams;
 			if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
 			{
 				Screen->Toast(LyudText::Get(TEXT("ui.diner.served"), { FStringFormatArg(ULyudInventory::ItemName(P.Item).ToString()) }));
