@@ -1257,7 +1257,10 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			// up from his chair (at the window for the hero, on his way to or from it): his hour waits till he has sat down
 			// again, so the hand-back to the life's body (its StandUp at the chair) is seated to seated, never a jump from the
 			// window. Once it is over (or something calls him off it) he goes back to the chair at once and stays there.
-			S.HoldStay(P.Id, Owner->IsUp() ? 600.f : 0.f);
+			// (the hold is given anew every frame, so it only has to outlast the most the life is stepped between two of them:
+			// Tick's 900 s catch-up after a hitch or at the developer's time scale. 600 s ran out there, the sim walked him
+			// off and SetAway hid him at the window with the shop screen still open, the life's body standing up at the chair)
+			S.HoldStay(P.Id, Owner->IsUp() ? 1200.f : 0.f);
 			Owner->SetHourOver(P.bStayHeld || S.Time >= P.Until);
 			if (P.Id < Bodies.Num() && Bodies[P.Id])
 			{
@@ -1457,6 +1460,9 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				Body->SetManner((uint8)St.Cur, (uint8)Prop, MNow.Clock - St.Start, bNoEnd ? -1.f : St.Until - MNow.Clock, Mn->Personas[P.Id].bLeftHanded,
 					PropMeshes.IsValidIndex(Prop) ? PropMeshes[Prop].Get() : nullptr, St.Cur == LP::EManner::Paint ? EaselMesh.Get() : (St.Cur == LP::EManner::Mop ? BucketMesh.Get() : nullptr));
 				Body->SetPoseProps(PropMeshes.IsValidIndex((int32)LP::EProp::Book) ? PropMeshes[(int32)LP::EProp::Book].Get() : nullptr, SpoonMesh.Get());
+				// whose idle fidgets (docs/town_manners.md "Idle fidgets"): the persona's traits and hand, by their own number
+				const LP::FPersona& FidgetOf = Mn->Personas[P.Id];
+				Body->SetFidgetPersona(FidgetOf.Nerve, FidgetOf.Curiosity, FidgetOf.Tidy, FidgetOf.bLeftHanded, (uint32)P.Id * 2654435761u + 1u);
 				// a sky show's row (look_sky, point_sky, photo at the fireworks, the aurora, a rainbow): the head, the pointing hand
 				// and the camera go to where it is (BodyGestures' FBody::bSkyDir); on their feet, with it more than 45 degrees
 				// round, they turn to face it (the head alone reaches 60). A sunset photo is no sky-show row: straight ahead.
@@ -1473,6 +1479,14 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 					}
 				}
 				Body->SetMannerSky(bSkyRow, ShowYaw);
+				// keep_time: one beat for the band (BodyGestures' KeepTime nods on T * 10.47 + its seed's phase, T since the row
+				// began): the phase that puts this musician's T on the manners' clock's beat, offset by the place's own, so the
+				// musicians who began at other times nod and pat together (each one's rests stay their own)
+				if (St.Cur == LP::EManner::KeepTime)
+				{
+					const double BandPh = (double)(((uint32)(P.Place + 1) * 2654435761u) % 628u) * 0.01;
+					Body->SetMannerBeat((float)FMath::Fmod((double)St.Start * 10.47 + BandPh, 2.0 * UE_DOUBLE_PI));
+				}
 				// what they noticed: the head goes there; a child (or anybody run at) turns round to look
 				if (St.LookAt >= -1 && MNow.Clock < St.LookUntil)
 				{
@@ -3167,6 +3181,9 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 	// the step the hand props fade by (PlaceMannerProp, then Drive's PlacePoseProp)
 	PropDt = FMath::Clamp(Clock - PropFadeClock, 0.f, 0.1f);
 	PropFadeClock = Clock;
+	// SetMannerBeat's, for this Drive only
+	const float BeatPhase = MannerBeatPh;
+	MannerBeatPh = -1.f;
 	const bool bCan = M != EManner::None && Transit == 0 && Pose != EPersonPose::Hidden && Pose != EPersonPose::Sleep && Pose != EPersonPose::Computer
 		&& Pose != EPersonPose::Work && Pose != EPersonPose::Shovel && Pose != EPersonPose::Skate && Pose != EPersonPose::Walrus;
 	// the yacht school's hold their prop in the right hand (their clips are made so): always, not only once their own clip
@@ -3185,6 +3202,11 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 		B.bLeftHanded = bMannerLeft;
 		B.Scale = BodyScale;
 		B.Seed = Seed;
+		// (keep_time with the band's beat told: the seed whose phase, Seed % 628 hundredths, is that beat's)
+		if (M == EManner::KeepTime && BeatPhase >= 0.f)
+		{
+			B.Seed = (uint32)FMath::Clamp(FMath::FloorToInt32(BeatPhase * 100.f), 0, 627);
+		}
 		// (the sky show's bearing from where the body faces now: + to its right, as FBody wants)
 		B.bSkyDir = bMannerSky && (M == EManner::LookSky || M == EManner::PointSky || M == EManner::Photo);
 		B.SkyYaw = B.bSkyDir ? FMath::FindDeltaAngleDegrees(Facing, MannerSkyYaw) : 0.f;
@@ -3412,6 +3434,14 @@ void ANpcBody::SetPoseProps(UStaticMesh* InBook, UStaticMesh* InSpoon)
 	PoseSpoon = InSpoon;
 }
 
+void ANpcBody::SetFidgetPersona(float Nerve, float Curiosity, float Tidy, bool bLeftHanded, uint32 InSeed)
+{
+	if (ULyudBodyAnimInstance* Anim = Mesh ? Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()) : nullptr)
+	{
+		Anim->SetFidgetPersona(Nerve, Curiosity, Tidy, bLeftHanded, InSeed);
+	}
+}
+
 void ANpcBody::PlacePoseProp(int32 Which)
 {
 	static const FName HandN[2] = { TEXT("hand_l"), TEXT("hand_r") }, KnuckleN[2] = { TEXT("middle_01_l"), TEXT("middle_01_r") },
@@ -3570,12 +3600,15 @@ void ANpcBody::ResetForNewPerson()
 	ChatterUntil = 0.f;
 	LeashUntil = -1.f;
 	bMannerSky = false;
+	MannerBeatPh = -1.f;
 	TalkTurn = -1;
 	RecentSpeed = 0.f;
 	bLookHeldOff = false;
 	Wearer++;
 	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 	{
+		// (this also drops any feature's arm pose, SetBikeRider's: a restaurant guest's card or fork, a cook's pan, a rider's
+		// bars; a feature still posing the body after this frame is its own to stop, see GetWearer)
 		Anim->ResetForNewPerson();
 	}
 }

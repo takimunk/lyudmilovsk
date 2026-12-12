@@ -404,6 +404,8 @@ private:
 		float SipIn = -1.f;
 		float SipT = -1.f;
 		int32 Sips = 0;
+		/** TickProps: rounds their leaving was put off for the hands to come down first (at most 2). */
+		int32 LeaveWaits = 0;
 	};
 	TArray<FProp> Props;
 	/** TickProps: the indices of the eating-out activities, looked up once per run of the people's life (EatActsRun: its sim). */
@@ -412,6 +414,9 @@ private:
 	/** The table the waiter's job is for. */
 	int32 JobTable = -1;
 	void TickGuests(float DeltaTime);
+	/** Lets a guest's hands go at once (the body's own clips again), the cup back at its rest mid-sip and the card and the fork
+	 *  put down on the table: TickGuests when they get up, Tick when the camera leaves (bNear off; TickGuests stops then). */
+	void ReleaseGuestHands(FProp& Pr);
 	/** bPaid: they got up and paid (coins); false when the visit is just dropped (EndPlay, a load). */
 	void GuestLeft(FProp& P, bool bPaid);
 	/** Staff of the place on shift that the restaurant hides (all but the waiter and the cook it draws). */

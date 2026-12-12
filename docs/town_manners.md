@@ -235,6 +235,51 @@ dozen birthdays (the cake box and the carnations carried).
 ["visit_home"]` with walking poses, so it was never seen. A `"doing"` row can't fit on the way, because the activity
 counts only once they are at it.
 
+### Idle fidgets
+
+Somebody with no manner, standing in `StandIdle` or sitting in `SitIdle` / `Sitting_Idle_Loop`, used to stay in the bare
+clip for minutes. Now they do a small thing now and then, on top of the clip. No new clips and no caller are needed:
+`ULyudBodyAnimInstance::UpdateFidget` (LyudBodyAnim.cpp) drives it, and `LyudGesture::EvalFidget` (BodyGestures.cpp)
+writes it as a `FLyudGesturePose`. `UpdateGesture` then eases toward that pose, the same way it eases toward a manner's
+gesture, so a fidget melts in and out on the gesture springs. The `lyud.Anim.Smooth 0` path is unchanged.
+
+| Standing | Seated |
+|---|---|
+| `WeightShift`: the back rolls about 3 deg, the head stays level | `LeanBack`: about -5 deg |
+| `Glance`: the head turns 20-34 deg to one side and back | `LeanForward`: about 6 deg |
+| `TouchFace`: the main hand to the chin | `HandsKnees`: the hands from the lap to the knees |
+| `ScratchNeck`: the main hand to the back of the neck | `SitGlance` |
+| `Sleeve`: the main hand pulls the other cuff straight | `SitStretch`: the back arches, the head goes back, no arms |
+| `Collar`: both hands to the collar | |
+| `HandsBack` / `HandsFront`: the hands clasped for a moment | |
+| `Watch`: a look at the other wrist, a short `check_watch` | |
+
+- **When.** One fidget every 8-25 s. The nervous fidget at the short end of that range, the calm at the long end. Each
+  one lasts 1-3 s. Every body draws from a hash of its own seed and its fidget count. The first fidget falls 2 s plus a
+  random part of a gap, so people who came in together don't start together.
+- **Who does which.** The choice follows the persona. High `nerve` means more weight shifts, face touches, neck
+  scratches, watch checks and forward leans. High `curiosity` means more glances. High `tidy` means more sleeve and
+  collar fixes and hands in front. A calm person puts their hands behind the back more often.
+- **Children.** A child is a mesh whose hips are under 0.8 of the clips' grown-up, the same test as `KidTempo`. They
+  never get `Watch`, `Collar`, `Sleeve` or `HandsBack`.
+- **Size.** Hands peak at weight 0.8. The back stays within 7 deg and the head within 34 deg (a glance). The head's
+  yaw uses the gesture convention (+ toward the body's left), so Apply turns it with sign3's `-HeadYaw`. The hands
+  follow `bLeftHanded`, so a left-hander mirrors the fidget.
+- **Never while** any of these is true:
+  - a manner's gesture is on (`GestureWant.IsActive()`), so a manner-holder never fidgets;
+  - a feature has the hands (`HandsPosed`: a guest's fork, a cook's pan, a rider's bars);
+  - a leash is in a fist (`HoldInFist`);
+  - a voice line or chatter is playing;
+  - a look was given this frame (`SetLookCandidate`: a talk partner, a counter, something noticed), or `Attend` is on;
+  - the eyes are shut;
+  - any other clip is playing, such as Talk, SitTalk, Nod, FoldArms, Read, Eat, Walk or a computer.
+
+  When one of these comes on, the fidget eases out. The next one waits at least 4-10 s after the body is free again.
+- **Persona.** `ULyudBodyAnimInstance::SetFidgetPersona(Nerve, Curiosity, Tidy, bLeftHanded, Seed)` is optional.
+  Without it, a body fidgets as an average person (0.5 for every trait), right-handed, with a seed from the instance.
+  `ResetForNewPerson` sets these back to the defaults.
+- **Off switch.** `lyud.Anim.Fidgets 0` turns fidgets off.
+
 ## API
 
 `UPeopleLifeSubsystem`: `GetManner(Id)`, `GetTrait(Id, "warmth")`, `ReactManner(Id, "wave", Seconds)`,

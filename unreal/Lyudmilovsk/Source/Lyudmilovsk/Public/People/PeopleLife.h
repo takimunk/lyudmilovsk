@@ -612,6 +612,12 @@ public:
 	/** A sky show's direction (UPeopleLifeSubsystem, after SetManner, for that frame's Drive): bOn, the show is at world yaw
 	 *  WorldYaw; look_sky, point_sky and photo then look that way (BodyGestures' FBody::bSkyDir). */
 	void SetMannerSky(bool bOn, float WorldYaw) { bMannerSky = bOn; MannerSkyYaw = WorldYaw; }
+	/** keep_time's beat shared by a band (UPeopleLifeSubsystem, after SetManner, for the next Drive only): the phase,
+	 *  radians 0..2pi, that puts this body's manner time on the band's beat (BodyGestures' KeepTime); negative: its own. */
+	void SetMannerBeat(float Phase) { MannerBeatPh = Phase; }
+	/** Whose idle fidgets the body does (UPeopleLifeSubsystem every frame it draws a person with a persona):
+	 *  forwarded to ULyudBodyAnimInstance::SetFidgetPersona. */
+	void SetFidgetPersona(float Nerve, float Curiosity, float Tidy, bool bLeftHanded, uint32 InSeed);
 
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerProp;
@@ -710,6 +716,8 @@ private:
 	/** SetMannerSky's. */
 	bool bMannerSky = false;
 	float MannerSkyYaw = 0.f;
+	/** SetMannerBeat's (DriveManner takes it and puts it back to -1). */
+	float MannerBeatPh = -1.f;
 	bool bLookGiven = false;
 	bool bStandPlaced = false;
 	/** The gesture of the manner for this pose (none in a transition, asleep, at a computer, on a bike); true if a clip of

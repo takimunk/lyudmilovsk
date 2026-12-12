@@ -50,4 +50,51 @@ namespace LyudGesture
 		Shaft,      // gripped by both hands, running from the main hand through the other and on (a spade)
 	};
 	EHold HoldOf(LyudPeople::EProp Prop);
+
+	/** An idle fidget (docs/town_manners.md "Idle fidgets"): a small thing done now and then by somebody standing or sitting
+	 *  idle with no manner, nothing in the hands and nobody to talk to. Driven by ULyudBodyAnimInstance itself, so it
+	 *  needs no clip and no caller. */
+	enum class EFidget : uint8
+	{
+		None,
+		// standing
+		WeightShift,    // the weight onto the other leg: the back rolls a little, the head stays level
+		Glance,         // the head turned to a side and back
+		TouchFace,      // the main hand to the chin
+		ScratchNeck,    // the main hand to the back of the neck
+		Sleeve,         // the other hand's cuff pulled straight
+		Collar,         // both hands to the collar
+		HandsBack,      // hands clasped behind the back for a moment
+		HandsFront,     // hands clasped in front
+		Watch,          // a look at the watch on the other wrist
+		// seated
+		LeanBack,
+		LeanForward,
+		HandsKnees,     // the hands from the lap onto the knees
+		SitGlance,
+		SitStretch,     // the back arched, the head back: a small stretch without the arms
+		Num
+	};
+
+	/** Whom the fidgets belong to (PeopleManners' FPersona; 0.5 each without one). */
+	struct FFidgetTraits
+	{
+		float Nerve = 0.5f;
+		float Curiosity = 0.5f;
+		float Tidy = 0.5f;
+		/** A child: nothing grown-up (no watch, no collar, no sleeve, no hands behind the back). */
+		bool bChild = false;
+	};
+
+	/** The fidget to do, from a random Roll (0..1): by the persona's weights, for a seated or standing body. */
+	EFidget PickFidget(const FFidgetTraits& Traits, bool bSeated, float Roll);
+	/** Seconds to the next fidget (8..25: sooner for the nervous), from a random Roll (0..1). */
+	float FidgetGap(const FFidgetTraits& Traits, float Roll);
+	/** How long a fidget lasts (1..3 s), from a random Roll (0..1). */
+	float FidgetLength(EFidget Fidget, float Roll);
+	/** The fidget's pose T seconds into one Length long: small, easing in and out to nothing at both ends. Body.Seed picks
+	 *  the side (a glance's, a weight shift's); the hands go by Body.bLeftHanded. */
+	void EvalFidget(EFidget Fidget, float T, float Length, const FBody& Body, FLyudGesturePose& Out);
+	/** A fidget fit for a child (PickFidget never gives them another). */
+	bool FidgetForChild(EFidget Fidget);
 }

@@ -222,6 +222,17 @@ public:
 
 	/** A manner's gesture (ANpcBody every frame; a default pose = none): eased toward, so one gesture melts into the next. */
 	void SetGesture(const FLyudGesturePose& Pose) { GestureWant = Pose; }
+	/** Whose idle fidgets this body does (docs/town_manners.md "Idle fidgets"): PeopleManners' FPersona traits (0..1), the
+	 *  hand, and their own number so no two are in step. Optional: without it each body fidgets as an average person, by a
+	 *  number of its own; call it when a person takes the body (after ResetForNewPerson). */
+	void SetFidgetPersona(float Nerve, float Curiosity, float Tidy, bool bLeftHanded, uint32 Seed)
+	{
+		FidgetNerve = Nerve;
+		FidgetCuriosity = Curiosity;
+		FidgetTidy = Tidy;
+		bFidgetLeft = bLeftHanded;
+		FidgetSeed = Seed != 0u ? Seed : 1u;
+	}
 	/** The hand (0 left, 1 right) holds something as it swings (a leash): its fingers close round it for the next Seconds;
 	 *  call it every frame it is held, and they open again by themselves when it no longer is. */
 	void HoldInFist(int32 Side, float Seconds = 0.3f)
@@ -260,6 +271,26 @@ private:
 	float FistUntil[2] = { -1.f, -1.f };
 	float FistNow[2] = { 0.f, 0.f };
 	void UpdateGesture(float Dt);
+	/** Idle fidgets (BodyGestures' EvalFidget): with no manner's gesture, no talk, nothing in the hands, on the stand or sit
+	 *  idle clip, one now and then (8..25 s apart, 1..3 s long) by the persona; false (and none playing) otherwise.
+	 *  Writes FidgetPose, which UpdateGesture then eases toward instead of GestureWant. */
+	bool UpdateFidget();
+	FLyudGesturePose FidgetPose;
+	/** LyudGesture::EFidget playing (0 none), when it began and for how long (Clock), when the next is due (< 0: not yet
+	 *  timed), how many so far (each one's random draw), and whether it is a seated one. */
+	uint8 FidgetKind = 0;
+	float FidgetStart = 0.f;
+	float FidgetLen = 0.f;
+	float FidgetNext = -1.f;
+	uint32 FidgetCount = 0;
+	bool bFidgetSeated = false;
+	/** SetFidgetPersona's (0 seed: worked out from the instance on first use). */
+	float FidgetNerve = 0.5f, FidgetCuriosity = 0.5f, FidgetTidy = 0.5f;
+	bool bFidgetLeft = false;
+	uint32 FidgetSeed = 0;
+	/** The mesh's hips against the clips' body (as KidTempo's, once per mesh): under 0.8 a child, who does no grown-up
+	 *  fidget, and the hands' goals' scale. */
+	float FidgetBodyScale = 1.f;
 	bool bFace = false;
 	/** The head, the feet and the hands as the mesh's bone indices (the look, the feet's traces, the gamepad every frame). */
 	FLyudBodyBones Bones;

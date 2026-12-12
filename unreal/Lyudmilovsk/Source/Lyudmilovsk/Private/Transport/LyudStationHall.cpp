@@ -402,8 +402,9 @@ uint8 ALyudStationHall::PoseAt(int32 K, int32 Age, float Roll) const
 		return (uint8)EPersonPose::Stand;
 	}
 	EPersonPose P = PersonPose(LyudTransport::HallPose(Age, (LyudTransport::EHallSpot)Slots[K].Kind, Mood(), Roll));
-	// a seat holds a seated pose (Sit, Read, Eat play seated; a word with the neighbour sits as Sit); a standing place never sits
-	if (Slots[K].SeatHeight > 0.f && P != EPersonPose::Read && P != EPersonPose::Eat)
+	// a seat holds a seated pose (Sit, Read, Eat play seated; a word with the neighbour stays Talk here and is played seated,
+	// in turns, by DriveBody); a standing place never sits
+	if (Slots[K].SeatHeight > 0.f && P != EPersonPose::Read && P != EPersonPose::Eat && P != EPersonPose::Talk)
 	{
 		P = EPersonPose::Sit;
 	}
@@ -502,6 +503,43 @@ void ALyudStationHall::DriveBody(FPerson& P, ANpcBody* B, const FVector& At, flo
 			P.MannerFrom = Clock;
 		}
 		B->SetManner((uint8)M, (uint8)Prop, Clock - P.MannerFrom, -1.f, false, PropMesh, nullptr);
+	}
+	// a word with the neighbour on a seat (PoseAt keeps Talk there): played seated, the pair taking turns as the town's own
+	// talking pairs do (ANpcBody plays SitTalk only in a turn told: with nobody near they sit quiet, not talking at nobody),
+	// the head to the other one's
+	if (Shown == EPersonPose::Talk && InSeatHeight > 0.f)
+	{
+		Shown = EPersonPose::Sit;
+		const FPerson* HallMate = nullptr;
+		float HallMateD2 = FMath::Square(180.f);
+		for (const FPerson& O : People)
+		{
+			if (&O == &P || O.Slot < 0 || O.bWalking || O.SeatHeight <= 0.f || O.Pose != (uint8)EPersonPose::Talk || !O.Body.IsValid())
+			{
+				continue;
+			}
+			const float D2 = (float)FVector::DistSquared2D(O.At, At);
+			if (D2 < HallMateD2)
+			{
+				HallMateD2 = D2;
+				HallMate = &O;
+			}
+		}
+		if (HallMate && P.Slot >= 0)
+		{
+			// (the same turns seen from both sides: the pair's own slow, uneven rhythm on the world's clock, ~4-8 s a turn)
+			const int32 HallTalkLo = FMath::Min(P.Slot, HallMate->Slot), HallTalkHi = FMath::Max(P.Slot, HallMate->Slot);
+			const uint32 HallPairKey = ((uint32)HallTalkLo * 2654435761u) ^ (((uint32)HallTalkHi + 0x9E3779B9u) * 40503u) ^ (uint32)Station * 97u;
+			const double HallTalkW = 2.0 * UE_DOUBLE_PI / (9.0 + 6.0 * (double)(HallPairKey & 1023u) / 1023.0);
+			const double HallTalkPh = 2.0 * UE_DOUBLE_PI * (double)((HallPairKey >> 10) & 1023u) / 1023.0;
+			const double HallTalkT = GetWorld() ? GetWorld()->GetTimeSeconds() : (double)Clock;
+			const bool bHallLoSpeaks = FMath::Sin(HallTalkT * HallTalkW + HallTalkPh) + 0.55 * FMath::Sin(HallTalkT * HallTalkW * 2.37 + HallTalkPh * 3.0) > 0.0;
+			// (a line said over the head, TownTalk's bubble: the one saying it has the turn)
+			const ANpcBody* HallMateBody = HallMate->Body.Get();
+			B->SetTalkTurn(B->IsChattering() ? 1 : HallMateBody && HallMateBody->IsChattering() ? 0 : bHallLoSpeaks == (P.Slot == HallTalkLo) ? 1 : 0);
+			// (At is the floor under the seat: the other's head ~75 cm over their seat)
+			B->LookAtPoint(HallMate->At + FVector(0.f, 0.f, HallMate->SeatHeight + 75.f), 0.5f);
+		}
 	}
 	B->Drive(At, InYaw, Shown, 0, Speed, InSeatHeight, DeltaTime, bSnap);
 }

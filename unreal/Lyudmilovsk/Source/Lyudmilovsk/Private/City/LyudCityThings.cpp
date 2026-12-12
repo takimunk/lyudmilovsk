@@ -279,10 +279,6 @@ namespace LyudCityThingsImpl
 		const ULyudGameScreen* Screen = ULyudGameScreen::Get(WorldContext);
 		return (UI && UI->IsShopOpen()) || (Screen && Screen->IsOpen());
 	}
-
-	/** The staff talk's speaker drawn by the counter (BeginTalk; null: nobody near): they look at the hero every frame the
-	 *  talk is up (TickTalk) and move the mouth as an answer comes (ShowTalkAnswer). One talk at a time, game thread only. */
-	TWeakObjectPtr<ANpcBody> GCityTalkSpeaker;
 }
 
 ULyudCityThings::ULyudCityThings() = default;
@@ -4813,7 +4809,7 @@ void ULyudCityThings::BeginTalk(int32 Thing, const TArray<int32>& Topics, const 
 	TalkFrame = GFrameCounter;
 	// who answers (the one on shift drawn nearest the counter, as TalkSpeaker; only somebody within 6 m of it): they turn
 	// their head to him while the talk is up, not answering into the air
-	LyudCityThingsImpl::GCityTalkSpeaker.Reset();
+	TalkSpeakerBody.Reset();
 	if (const UPeopleLifeSubsystem* SpeakerLife = UPeopleLifeSubsystem::Get(this))
 	{
 		const std::string SpeakerRole = Model->TalkRole(Thing);
@@ -4828,7 +4824,7 @@ void ULyudCityThings::BeginTalk(int32 Thing, const TArray<int32>& Topics, const 
 			if (CandidateDist < SpeakerDist)
 			{
 				SpeakerDist = CandidateDist;
-				LyudCityThingsImpl::GCityTalkSpeaker = Candidate;
+				TalkSpeakerBody = Candidate;
 			}
 		}
 	}
@@ -4886,7 +4882,7 @@ void ULyudCityThings::ShowTalkAnswer()
 		return;
 	}
 	// the one answering says it (the mouth moves over the page's line)
-	if (ANpcBody* Speaker = LyudCityThingsImpl::GCityTalkSpeaker.Get(); Speaker && !Speaker->IsHidden())
+	if (ANpcBody* Speaker = TalkSpeakerBody.Get(); Speaker && !Speaker->IsHidden())
 	{
 		Speaker->Chatter(2.f);
 	}
@@ -4965,7 +4961,7 @@ void ULyudCityThings::TickTalk(AHeroCharacter* Hero, APlayerController* PC, bool
 		return;
 	}
 	// the one answering watches him the whole talk (given every frame: a look lasts one anim update of the body)
-	if (ANpcBody* Speaker = LyudCityThingsImpl::GCityTalkSpeaker.Get(); Speaker && !Speaker->IsHidden())
+	if (ANpcBody* Speaker = TalkSpeakerBody.Get(); Speaker && !Speaker->IsHidden())
 	{
 		Speaker->LookAtPoint(Hero->EyeLocation(), 0.5f);
 	}
@@ -5053,7 +5049,7 @@ void ULyudCityThings::EndTalk()
 		return;
 	}
 	TalkThing = -1;
-	LyudCityThingsImpl::GCityTalkSpeaker.Reset();
+	TalkSpeakerBody.Reset();
 	TalkTopics.Reset();
 	TalkAnswer.Reset();
 	TalkAnswerAt = 0;

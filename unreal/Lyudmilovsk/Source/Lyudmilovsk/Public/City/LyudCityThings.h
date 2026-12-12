@@ -11,6 +11,7 @@
 class AActor;
 class ACameraActor;
 class AHeroCharacter;
+class ANpcBody;
 class ANpcTalkDirector;
 class APlayerController;
 class UAudioComponent;
@@ -711,6 +712,9 @@ private:
 	 *  the shop offered first (empty: none) and its title key, the page's title (the speaker) and opener, the answer's lines
 	 *  (empty: the chooser shows) and the one shown, where the hero stood, the frame it opened (its own E must not ask). */
 	int32 TalkThing = -1;
+	/** The talk's speaker drawn by the counter (BeginTalk; null: nobody near): they look at the hero every frame the talk is
+	 *  up (TickTalk) and move the mouth as an answer comes (ShowTalkAnswer); EndTalk clears it. */
+	TWeakObjectPtr<ANpcBody> TalkSpeakerBody;
 	TArray<int32> TalkTopics;
 	int32 TalkSel = 0;
 	FString TalkShop;

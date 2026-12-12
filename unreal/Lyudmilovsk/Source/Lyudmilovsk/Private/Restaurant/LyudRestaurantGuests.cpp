@@ -169,6 +169,26 @@ void ALyudRestaurant::TickProps()
 				continue;
 			}
 			Seen.Add(Best);
+			// somebody else in the chair already (the one before got up and this one sat down between two looks, or the
+			// one before's leaving is still put off for their hands): the one before leaves first, else this one carried on
+			// with their card, dish and bite timing under the old person's id
+			const int32 OldGuestIx = Props.IndexOfByPredicate([Best, Id](const FProp& Pr) { return Pr.Seat == Best && Pr.Person != Id; });
+			if (OldGuestIx != INDEX_NONE)
+			{
+				// (the one before still eating there: two sitting so close that both come nearest this chair. The first keeps
+				// it; their dish and card were made and destroyed every look else)
+				int32 OldAct = -1;
+				bool bOldDoing = false;
+				EPersonPose OldPose = EPersonPose::Hidden;
+				FVector OldLoc = FVector::ZeroVector;
+				if (People->GetActivityState(Props[OldGuestIx].Person, OldAct, bOldDoing, OldPose, OldLoc) && bOldDoing
+					&& EatActs.Contains(OldAct) && FVector::Dist2D(OldLoc, ToWorld(Seats[Best].At)) < 90.f)
+				{
+					continue;
+				}
+				GuestLeft(Props[OldGuestIx], true);
+				Props.RemoveAt(OldGuestIx);
+			}
 			if (FProp* Known = Props.FindByPredicate([Best](const FProp& Pr) { return Pr.Seat == Best; }))
 			{
 				ANpcBody* NowBody = Cast<ANpcBody>(P.Actor);
@@ -239,6 +259,13 @@ void ALyudRestaurant::TickProps()
 		FProp& Pr = Props[I];
 		if (!Seen.Contains(Pr.Seat))
 		{
+			// got up with the hands still easing off the fork or the card (TickGuests lets go over about a second): one more
+			// round (2 s, at most twice) for them to come down, else GuestLeft snapped the arms to the clip mid-ease
+			if (Pr.bHandsOn && Pr.HandW > 0.01f && Pr.LeaveWaits < 2)
+			{
+				++Pr.LeaveWaits;
+				continue;
+			}
 			UE_LOG(LogTemp, Display, TEXT("RESTTEST guest %d leaves seat %d"), Pr.Person, Pr.Seat);
 			GuestLeft(Pr, true);
 			Props.RemoveAt(I);
@@ -282,6 +309,54 @@ void ALyudRestaurant::TickProps()
 			UE_LOG(LogTemp, Display, TEXT("RESTTEST guest %d orders"), Pr.Person);
 		}
 	}
+}
+
+void ALyudRestaurant::ReleaseGuestHands(FProp& Pr)
+{
+	// a sip under way: the cup stands back where it stood
+	if (Pr.SipT >= 0.f)
+	{
+		if (ALyudRestDish* SipCup = Pr.Cup.Get())
+		{
+			SipCup->SetActorTransform(SipCup->RestTransform());
+		}
+		Pr.SipT = -1.f;
+	}
+	if (Pr.bHandsOn)
+	{
+		if (const ANpcBody* HandsBody = Pr.Body.Get())
+		{
+			if (ULyudBodyAnimInstance* HandsAnim = HandsBody->Mesh ? Cast<ULyudBodyAnimInstance>(HandsBody->Mesh->GetAnimInstance()) : nullptr)
+			{
+				HandsAnim->SetBikeRider(FBikeRiderPose());
+			}
+		}
+		Pr.bHandsOn = false;
+		// what was in the hands is put down on the table, not left hanging in the air where the hands let go (the card flat
+		// at their place as it was dealt, the fork beside the plate, its handle toward them)
+		if (Seats.IsValidIndex(Pr.Seat))
+		{
+			const FSeat& DownSeat = Seats[Pr.Seat];
+			if (AStaticMeshActor* DownCard = Pr.Card.Get())
+			{
+				DownCard->SetActorTransform(FTransform(ToWorld(DownSeat.Place)));
+			}
+			AStaticMeshActor* DownFork = Pr.Fork.Get();
+			const ALyudRestDish* DownDish = Pr.Dish.Get();
+			if (DownFork && DownDish)
+			{
+				const float DownA = FMath::DegreesToRadians(DownSeat.Yaw);
+				const FVector DownFwd = (ToWorld(DownSeat.At + FVector(FMath::Cos(DownA), FMath::Sin(DownA), 0.f)) - ToWorld(DownSeat.At)).GetSafeNormal2D();
+				const FVector DownRight = FVector::CrossProduct(FVector::UpVector, DownFwd).GetSafeNormal();
+				const FVector DishAt = DownDish->RestTransform().GetLocation();
+				DownFork->SetActorLocationAndRotation(FVector(DishAt.X, DishAt.Y, ToWorld(DownSeat.Place).Z + 0.5f) + DownRight * 16.f - DownFwd * 9.f,
+					FRotationMatrix::MakeFromXZ(DownFwd, FVector::UpVector).ToQuat());
+			}
+		}
+	}
+	Pr.HandW = 0.f;
+	Pr.HandWVel = 0.f;
+	Pr.bHandsSet = false;
 }
 
 void ALyudRestaurant::TickGuests(float DeltaTime)
@@ -347,31 +422,7 @@ void ALyudRestaurant::TickGuests(float DeltaTime)
 		if (!bAtTable && Pr.HandW < 0.01f)
 		{
 			// let go: the body's own clips again (not left frozen mid-bite)
-			if (Pr.bHandsOn)
-			{
-				Anim->SetBikeRider(FBikeRiderPose());
-				Pr.bHandsOn = false;
-				// what was in the hands is put down on the table, not left hanging in the air where the hands let go (the
-				// card flat at their place as it was dealt, the fork beside the plate, its handle toward them)
-				if (AStaticMeshActor* DownCard = Pr.Card.Get())
-				{
-					DownCard->SetActorTransform(FTransform(ToWorld(S.Place)));
-				}
-				AStaticMeshActor* DownFork = Pr.Fork.Get();
-				const ALyudRestDish* DownDish = Pr.Dish.Get();
-				if (DownFork && DownDish)
-				{
-					const float DownA = FMath::DegreesToRadians(S.Yaw);
-					const FVector DownFwd = (ToWorld(S.At + FVector(FMath::Cos(DownA), FMath::Sin(DownA), 0.f)) - ToWorld(S.At)).GetSafeNormal2D();
-					const FVector DownRight = FVector::CrossProduct(FVector::UpVector, DownFwd).GetSafeNormal();
-					const FVector DishAt = DownDish->RestTransform().GetLocation();
-					DownFork->SetActorLocationAndRotation(FVector(DishAt.X, DishAt.Y, ToWorld(S.Place).Z + 0.5f) + DownRight * 16.f - DownFwd * 9.f,
-						FRotationMatrix::MakeFromXZ(DownFwd, FVector::UpVector).ToQuat());
-				}
-			}
-			Pr.HandW = 0.f;
-			Pr.HandWVel = 0.f;
-			Pr.bHandsSet = false;
+			ReleaseGuestHands(Pr);
 			continue;
 		}
 		const float A = FMath::DegreesToRadians(S.Yaw);

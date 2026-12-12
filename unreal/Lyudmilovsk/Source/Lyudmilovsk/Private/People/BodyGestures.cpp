@@ -738,3 +738,192 @@ namespace LyudGesture
 		}
 	}
 }
+
+// --- idle fidgets (docs/town_manners.md "Idle fidgets"): small, rare, by the persona; no clips ---
+
+namespace LyudGesture
+{
+	bool FidgetForChild(EFidget Fidget)
+	{
+		return Fidget != EFidget::Watch && Fidget != EFidget::Collar && Fidget != EFidget::Sleeve && Fidget != EFidget::HandsBack;
+	}
+
+	EFidget PickFidget(const FFidgetTraits& Traits, bool bSeated, float Roll)
+	{
+		const float N = FMath::Clamp(Traits.Nerve, 0.f, 1.f), C = FMath::Clamp(Traits.Curiosity, 0.f, 1.f), Td = FMath::Clamp(Traits.Tidy, 0.f, 1.f);
+		// each one's share: the nervous shift and touch their face, the curious look round, the tidy put their clothes right
+		float W[(int32)EFidget::Num] = {};
+		if (bSeated)
+		{
+			W[(int32)EFidget::LeanBack] = 0.8f + 0.5f * (1.f - N);
+			W[(int32)EFidget::LeanForward] = 0.5f + 0.5f * N;
+			W[(int32)EFidget::HandsKnees] = 0.4f + 0.4f * N;
+			W[(int32)EFidget::SitGlance] = 0.6f + 1.4f * C;
+			W[(int32)EFidget::SitStretch] = Traits.bChild ? 0.5f : 0.3f;
+		}
+		else
+		{
+			W[(int32)EFidget::WeightShift] = 1.f + 0.5f * N;
+			W[(int32)EFidget::Glance] = 0.6f + 1.4f * C;
+			W[(int32)EFidget::TouchFace] = 0.2f + 0.6f * N;
+			W[(int32)EFidget::ScratchNeck] = 0.15f + 0.5f * N;
+			W[(int32)EFidget::Sleeve] = 0.1f + 0.8f * Td;
+			W[(int32)EFidget::Collar] = 0.1f + 0.6f * Td;
+			W[(int32)EFidget::HandsBack] = 0.2f + 0.5f * (1.f - N);
+			W[(int32)EFidget::HandsFront] = 0.3f + 0.3f * Td;
+			W[(int32)EFidget::Watch] = 0.1f + 0.8f * N;
+		}
+		float Sum = 0.f;
+		for (int32 I = 1; I < (int32)EFidget::Num; I++)
+		{
+			if (Traits.bChild && !FidgetForChild((EFidget)I))
+			{
+				W[I] = 0.f;
+			}
+			Sum += W[I];
+		}
+		float Pick = FMath::Clamp(Roll, 0.f, 0.9999f) * Sum;
+		EFidget Last = EFidget::None;
+		for (int32 I = 1; I < (int32)EFidget::Num; I++)
+		{
+			if (W[I] <= 0.f)
+			{
+				continue;
+			}
+			Last = (EFidget)I;
+			if (Pick < W[I])
+			{
+				return Last;
+			}
+			Pick -= W[I];
+		}
+		return Last;
+	}
+
+	float FidgetGap(const FFidgetTraits& Traits, float Roll)
+	{
+		// 8..25 s, the nervous at the short end, the calm at the long
+		const float N = FMath::Clamp(Traits.Nerve, 0.f, 1.f);
+		return FMath::Clamp(FMath::Lerp(8.f, 25.f, FMath::Clamp(Roll, 0.f, 1.f)) * (1.25f - 0.5f * N), 8.f, 25.f);
+	}
+
+	float FidgetLength(EFidget Fidget, float Roll)
+	{
+		const float R = FMath::Clamp(Roll, 0.f, 1.f);
+		switch (Fidget)
+		{
+		case EFidget::Glance:
+		case EFidget::SitGlance: return FMath::Lerp(1.2f, 2.2f, R);
+		case EFidget::TouchFace:
+		case EFidget::ScratchNeck: return FMath::Lerp(1.4f, 2.4f, R);
+		case EFidget::Watch: return FMath::Lerp(1.8f, 2.6f, R);
+		default: return FMath::Lerp(1.8f, 3.f, R);
+		}
+	}
+
+	void EvalFidget(EFidget Fidget, float T, float Length, const FBody& Body, FLyudGesturePose& G)
+	{
+		G = FLyudGesturePose();
+		G.Scale = Body.Scale;
+		const int32 M = Body.bLeftHanded ? 0 : 1, O = 1 - M;
+		const float MainSide = Body.bLeftHanded ? 1.f : -1.f;
+		// a side of its own for each fidget of each person (the seed changes from one to the next): + the left
+		const float Way = (Body.Seed & 1u) ? 1.f : -1.f;
+		const float Ph = (float)(Body.Seed % 628u) * 0.01f;
+		const float Left = Length - T;
+		const float Ramp = FMath::Clamp(Length * 0.3f, 0.3f, 0.6f);
+		const float E = Left <= 0.f ? 0.f : Envelope(T, Left, Ramp, Ramp);
+		// the hands go at 0.8 at most: a fidget is half done, never the manner's full gesture
+		const float H = 0.8f * E;
+		switch (Fidget)
+		{
+		case EFidget::WeightShift:
+			G.SpineRoll = Way * 3.f * E;
+			G.HeadRoll = -Way * 1.5f * E;           // the head kept level over it
+			break;
+		case EFidget::Glance:
+		case EFidget::SitGlance:
+		{
+			// a quick turn, a look, back; the amount from the seed (20..34 deg), a little up or down
+			const float Amount = 20.f + (float)((Body.Seed >> 3) % 15u);
+			const float Q = Envelope(T, Left, 0.3f, 0.4f);
+			G.HeadYaw = Way * Amount * Q;
+			G.HeadPitch = (FMath::Sin(Ph) * 4.f) * Q;
+			if (Fidget == EFidget::SitGlance)
+			{
+				G.SpinePitch = -1.5f * Q;
+			}
+			break;
+		}
+		case EFidget::TouchFace:
+			// the fingers' backs along the chin, a thoughtful moment
+			BodyGesturesHand(G, M, H, BodyGesturesHead, { 3.f, 12.f, -7.f }, { -0.5f, 0.2f, 0.85f }, { -0.3f, -0.9f, 0.f }, 0.55f);
+			G.HeadPitch = -3.f * E;
+			G.HeadRoll = MainSide * 2.f * E;
+			break;
+		case EFidget::ScratchNeck:
+		{
+			const float Rub = FMath::Sin(T * 17.f) * 1.f;
+			BodyGesturesHand(G, M, H, BodyGesturesHead, { 5.f, -6.f + Rub, -8.f }, { -0.7f, -0.2f, 0.3f }, { -0.4f, 0.9f, 0.f }, 0.45f);
+			G.HeadPitch = -6.f * E;
+			G.HeadRoll = -MainSide * 3.f * E;
+			break;
+		}
+		case EFidget::Sleeve:
+		{
+			// the other arm held out a little, the main hand tugging its cuff straight
+			const float Tug = FMath::Max(0.f, FMath::Sin(T * 9.f)) * 1.2f;
+			BodyGesturesHand(G, O, H, BodyGesturesChest, { 6.f, 24.f, -22.f }, { -0.5f, 0.85f, 0.f }, { 0.f, 0.f, -1.f }, 0.2f);
+			BodyGesturesHand(G, M, H, BodyGesturesChest, { -8.f + Tug, 23.f, -20.f }, { -1.f, 0.2f, 0.f }, { 0.f, -0.3f, -0.9f }, 0.65f);
+			G.HeadPitch = -14.f * E;
+			break;
+		}
+		case EFidget::Collar:
+			// both hands at the collar, a small pull down
+			for (int32 S = 0; S < 2; S++)
+			{
+				BodyGesturesHand(G, S, H, BodyGesturesChest, { 7.f, 11.f, 9.f - 1.5f * FMath::Max(0.f, FMath::Sin(T * 6.f)) }, { -0.3f, 0.2f, 0.9f }, { 0.f, -1.f, 0.f }, 0.55f);
+			}
+			G.HeadPitch = 4.f * E;
+			break;
+		case EFidget::HandsBack:
+			BodyGesturesHand(G, M, E, BodyGesturesPelvis, { 2.f, -15.f, -1.f }, { -0.8f, -0.1f, -0.6f }, { 0.f, -1.f, 0.f }, 0.5f);
+			BodyGesturesHand(G, O, E, BodyGesturesPelvis, { 5.f, -14.f, 1.f }, { -0.8f, -0.1f, -0.6f }, { 0.f, -1.f, 0.f }, 0.3f);
+			G.SpinePitch = 1.f * E;
+			break;
+		case EFidget::HandsFront:
+			// one hand loosely in the other in front of the hips
+			BodyGesturesHand(G, M, H, BodyGesturesPelvis, { 3.f, 15.f, -6.f }, { -0.8f, 0.2f, -0.5f }, { 0.f, 1.f, 0.f }, 0.45f);
+			BodyGesturesHand(G, O, H, BodyGesturesPelvis, { 5.f, 14.f, -8.f }, { -0.8f, 0.2f, -0.5f }, { 0.f, 1.f, 0.f }, 0.35f);
+			break;
+		case EFidget::Watch:
+			// as the CheckWatch manner, shorter: the watch is on the other wrist
+			BodyGesturesHand(G, O, E, BodyGesturesChest, { -3.f, 23.f, -9.f }, { -1.f, 0.15f, 0.f }, { 0.f, 0.2f, -1.f }, 0.5f);
+			G.HeadPitch = -22.f * E;
+			G.HeadYaw = MainSide * 7.f * E;
+			break;
+		case EFidget::LeanBack:
+			G.SpinePitch = -5.f * E;
+			G.HeadPitch = 3.f * E;
+			break;
+		case EFidget::LeanForward:
+			G.SpinePitch = 6.f * E;
+			G.HeadPitch = -3.f * E;
+			break;
+		case EFidget::HandsKnees:
+			for (int32 S = 0; S < 2; S++)
+			{
+				BodyGesturesHand(G, S, H, BodyGesturesPelvis, { 12.f, 38.f, 12.f }, { 0.f, 0.6f, -0.8f }, { 0.f, 0.f, -1.f }, 0.3f);
+			}
+			G.SpinePitch = 5.f * E;
+			break;
+		case EFidget::SitStretch:
+			G.SpinePitch = -7.f * E;
+			G.HeadPitch = 9.f * E;
+			G.HeadRoll = Way * 3.f * E;
+			break;
+		default:
+			break;
+		}
+	}
+}

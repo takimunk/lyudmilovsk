@@ -11,6 +11,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Dev/LyudDev.h"
 #include "Doors/LyudDoor.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -433,7 +434,38 @@ namespace
 		{
 			return;
 		}
-		if (W <= 0.f || Mesh->GetBoneIndex(KiteFlyerHead) == INDEX_NONE)
+		// the head bone's index, looked up by name once per mesh asset (a few kinds of body: a small ring of the last ones)
+		struct FKiteHeadIndex
+		{
+			TWeakObjectPtr<const USkeletalMesh> Asset;
+			int32 Index = INDEX_NONE;
+		};
+		constexpr int32 KiteHeadKinds = 8;
+		static FKiteHeadIndex KiteHeadIndexes[KiteHeadKinds];
+		static int32 KiteHeadNext = 0;
+		const USkeletalMesh* HeadAsset = Mesh->GetSkeletalMeshAsset();
+		int32 HeadBone = INDEX_NONE;
+		if (HeadAsset)
+		{
+			bool bCached = false;
+			for (const FKiteHeadIndex& Known : KiteHeadIndexes)
+			{
+				if (Known.Asset.Get() == HeadAsset)
+				{
+					HeadBone = Known.Index;
+					bCached = true;
+					break;
+				}
+			}
+			if (!bCached)
+			{
+				HeadBone = Mesh->GetBoneIndex(KiteFlyerHead);
+				KiteHeadIndexes[KiteHeadNext].Asset = HeadAsset;
+				KiteHeadIndexes[KiteHeadNext].Index = HeadBone;
+				KiteHeadNext = (KiteHeadNext + 1) % KiteHeadKinds;
+			}
+		}
+		if (W <= 0.f || HeadBone == INDEX_NONE)
 		{
 			Anim->SetBikeRider(FBikeRiderPose());
 			return;
@@ -443,7 +475,7 @@ namespace
 		const FVector Fwd = CS.TransformVectorNoScale(FVector::YAxisVector).GetSafeNormal2D(UE_SMALL_NUMBER, FVector::ForwardVector);
 		const FVector Right = FVector::CrossProduct(FVector::UpVector, Fwd);
 		const float BodyS = Npc.GetBodyScale();
-		const FVector Chest = Mesh->GetBoneLocation(KiteFlyerHead) - FVector(0.f, 0.f, 38.f * BodyS);
+		const FVector Chest = Mesh->GetBoneTransform(HeadBone).GetLocation() - FVector(0.f, 0.f, 38.f * BodyS);
 		// toward the kite, but no further round than 60 degrees from the way they face (the life turns the body, not this),
 		// and the higher it flies the higher the hands
 		const FVector To = KiteAt - Chest;

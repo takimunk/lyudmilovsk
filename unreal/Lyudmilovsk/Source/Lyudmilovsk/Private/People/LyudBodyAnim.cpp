@@ -268,6 +268,8 @@ static TAutoConsoleVariable<float> CVarEyeDistance(TEXT("lyud.People.EyeDistance
 	TEXT("Past this many metres from the camera a face's eyeballs are hidden and only the dark sockets behind the eye openings ")
 	TEXT("are drawn (half the face's eye primitives; no gaze writes). 0: always drawn (graphics levels: View distance; Low 12, Medium 20)."),
 	ECVF_Scalability);
+static TAutoConsoleVariable<int32> CVarLyudFidgets(TEXT("lyud.Anim.Fidgets"), 1,
+	TEXT("1: people idle with no manner fidget now and then (BodyGestures' EvalFidget, docs/town_manners.md); 0: never."));
 static TAutoConsoleVariable<int32> CVarEyesShut(TEXT("lyud.Face.Shut"), 0, TEXT("1: every face keeps its eyes shut (tests)."));
 
 const TArray<FName>& FaceCurveNames()
@@ -934,6 +936,12 @@ void ULyudBodyAnimInstance::ResetForNewPerson()
 	Chest = ChestVel = 0.f;
 	Head = FVector2D::ZeroVector;
 	BikePose = FBikeRiderPose();       // a cook's pan grip, a rider's bars: the next person's hands are their own
+	// the last person's fidget gone, the next one timed afresh; the persona the next person's (SetFidgetPersona) or average
+	FidgetKind = 0;
+	FidgetNext = -1.f;
+	FidgetNerve = FidgetCuriosity = FidgetTidy = 0.5f;
+	bFidgetLeft = false;
+	FidgetSeed = 0;
 	ForgetComputer();
 	for (int32 S = 0; S < 2; S++)
 	{
@@ -1043,6 +1051,7 @@ void ULyudBodyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 				}
 				const float HipsScale = (float)HipsAt.GetLocation().Z / 93.7f;    // the clips' Guy_a: hips 93.7 cm up
 				KidTempo = HipsScale > 0.3f ? 1.f + 0.12f * FMath::Clamp((0.85f - HipsScale) / 0.2f, 0.f, 1.f) : 1.f;
+				FidgetBodyScale = HipsScale > 0.3f ? FMath::Clamp(HipsScale, 0.5f, 1.3f) : 1.f;
 			}
 		}
 		// the loop's rate as asked, through this person's tempo now (on the move or not: UpdateBody's Vel)
@@ -1416,6 +1425,96 @@ void ULyudBodyAnimInstance::UpdateBody(USkeletalMeshComponent* Mesh, float Dt)
 	}
 }
 
+bool ULyudBodyAnimInstance::UpdateFidget()
+{
+	using LyudGesture::EFidget;
+	// only standing or sitting idle (the stand and sit idle clips): not walking, talking (Talk, SitTalk), reading, eating,
+	// at a computer, on a bike, nodding, the arms folded
+	static const FName FidgetStandClip(TEXT("A_Human_StandIdle")), FidgetSitClip(TEXT("A_Human_SitIdle")), FidgetSitLoopClip(TEXT("A_Human_Sitting_Idle_Loop"));
+	const UAnimSequence* FidgetSeq = CurrentClip();
+	const FName FidgetClipName = FidgetSeq ? FidgetSeq->GetFName() : NAME_None;
+	const bool bFidgetSeatedClip = FidgetClipName == FidgetSitClip || FidgetClipName == FidgetSitLoopClip;
+	const bool bFidgetIdleClip = bFidgetSeatedClip || FidgetClipName == FidgetStandClip;
+	// and nothing else on: no manner's gesture (a manner-holder never fidgets), no feature's hands (a guest's fork, a
+	// rider's bars), no leash in the fist, no voice line or chatter, no look given (somebody talked to, listened to,
+	// noticed), not asleep
+	const bool bFidgetFree = CVarLyudFidgets.GetValueOnGameThread() != 0 && bFidgetIdleClip && !GestureWant.IsActive() && !HandsPosed()
+		&& Clock >= FistUntil[0] && Clock >= FistUntil[1] && SpeakStart < 0.f && !bChatter && !bEyesShut
+		&& !(bLookExplicit && bCandidate) && !(bAttending && Clock < AttendUntil)
+		&& !(FidgetKind != 0 && bFidgetSeated != bFidgetSeatedClip);
+	if (FidgetSeed == 0u)
+	{
+		FidgetSeed = (uint32)GetUniqueID() * 2654435761u ^ 0x9E3779B9u;
+		FidgetSeed = FidgetSeed != 0u ? FidgetSeed : 1u;
+	}
+	// this person's n-th draw, 0..1 (a hash: the same body draws the same, two bodies never in step)
+	auto FidgetRoll = [this](uint32 FidgetSalt) -> float
+	{
+		uint32 FidgetHash = FidgetSeed ^ (FidgetCount * 0x85EBCA6Bu) ^ (FidgetSalt * 0xC2B2AE35u);
+		FidgetHash ^= FidgetHash >> 16;
+		FidgetHash *= 0x7FEB352Du;
+		FidgetHash ^= FidgetHash >> 15;
+		FidgetHash *= 0x846CA68Bu;
+		FidgetHash ^= FidgetHash >> 16;
+		return (float)(FidgetHash & 0xFFFFFFu) / 16777216.f;
+	};
+	LyudGesture::FFidgetTraits FidgetTraits;
+	FidgetTraits.Nerve = FidgetNerve;
+	FidgetTraits.Curiosity = FidgetCuriosity;
+	FidgetTraits.Tidy = FidgetTidy;
+	FidgetTraits.bChild = FidgetBodyScale < 0.8f;
+	if (!bFidgetFree)
+	{
+		// stopped (it eases out as a gesture does); once free again, a few seconds' rest first, not a fidget at once
+		FidgetKind = 0;
+		if (FidgetNext < Clock + 4.f)
+		{
+			FidgetNext = Clock + 4.f + 6.f * FidgetRoll(1u);
+		}
+		return false;
+	}
+	if (FidgetNext < 0.f)
+	{
+		// the first one somewhere in a whole gap: bodies that came in together don't start together
+		FidgetNext = Clock + 2.f + LyudGesture::FidgetGap(FidgetTraits, FidgetRoll(2u)) * FidgetRoll(3u);
+	}
+	if (FidgetKind == 0)
+	{
+		if (Clock < FidgetNext)
+		{
+			return false;
+		}
+		const EFidget FidgetPick = LyudGesture::PickFidget(FidgetTraits, bFidgetSeatedClip, FidgetRoll(4u));
+		FidgetKind = (uint8)FidgetPick;
+		FidgetStart = Clock;
+		FidgetLen = LyudGesture::FidgetLength(FidgetPick, FidgetRoll(5u));
+		bFidgetSeated = bFidgetSeatedClip;
+		if (FidgetKind == 0)
+		{
+			FidgetNext = Clock + LyudGesture::FidgetGap(FidgetTraits, FidgetRoll(6u));
+			FidgetCount++;
+			return false;
+		}
+	}
+	const float FidgetT = Clock - FidgetStart;
+	if (FidgetT >= FidgetLen)
+	{
+		FidgetKind = 0;
+		FidgetNext = Clock + LyudGesture::FidgetGap(FidgetTraits, FidgetRoll(6u));
+		FidgetCount++;
+		return false;
+	}
+	LyudGesture::FBody FidgetBody;
+	FidgetBody.bSeated = bFidgetSeated;
+	FidgetBody.bLeftHanded = bFidgetLeft;
+	FidgetBody.Scale = FidgetBodyScale;
+	// a side of its own per fidget (EvalFidget reads the low bits)
+	FidgetBody.Seed = FidgetSeed ^ (FidgetCount * 0x9E3779B1u);
+	FidgetBody.Seed ^= FidgetBody.Seed >> 13;
+	LyudGesture::EvalFidget((EFidget)FidgetKind, FidgetT, FidgetLen, FidgetBody, FidgetPose);
+	return true;
+}
+
 void ULyudBodyAnimInstance::UpdateGesture(float Dt)
 {
 	// the weights (a gesture coming in and going) and the back eased toward what is wanted; a hand's goal and the head
@@ -1423,13 +1522,15 @@ void ULyudBodyAnimInstance::UpdateGesture(float Dt)
 	// clap's hands meet, a wave waves, a nod nods: the old ease, ~0.14 s, left a third of them), while a goal that jumps
 	// under a hand already at it is crossed at that pace instead of throwing the arm across
 	const float K = FMath::Min(1.f, Dt * 5.f);
+	// with no manner's gesture: an idle fidget now and then (UpdateFidget), eased toward as a gesture is
+	const FLyudGesturePose& GW = UpdateFidget() ? FidgetPose : GestureWant;
 	// the gesture's own pace (FLyudGesturePose::HandPace: a throw's whip ~450 cm/s; at 180 it came through late and short)
-	const float HandPace = FMath::Clamp(GestureWant.HandPace, 60.f, 600.f);
+	const float HandPace = FMath::Clamp(GW.HandPace, 60.f, 600.f);
 	const float TurnPace = 12.f * HandPace / 180.f;
 	for (int32 S = 0; S < 2; S++)
 	{
 		FLyudArmGoal& N = GestureNow.Arm[S];
-		const FLyudArmGoal& W = GestureWant.Arm[S];
+		const FLyudArmGoal& W = GW.Arm[S];
 		if (N.Weight < 0.02f)
 		{
 			const float Was = N.Weight;
@@ -1455,14 +1556,14 @@ void ULyudBodyAnimInstance::UpdateGesture(float Dt)
 		N.Weight += (W.Weight - N.Weight) * K;
 	}
 	// a nod (~2 Hz, +-10 deg) nearly whole; a head let go by a gesture comes back at no more than 150 deg/s
-	GestureNow.HeadPitch = BodyAnimFollow(GestureNow.HeadPitch, GestureWant.HeadPitch, GestureHeadVel[0], 0.06f, 150.f, Dt);
-	GestureNow.HeadYaw = BodyAnimFollow(GestureNow.HeadYaw, GestureWant.HeadYaw, GestureHeadVel[1], 0.06f, 150.f, Dt);
-	GestureNow.HeadRoll = BodyAnimFollow(GestureNow.HeadRoll, GestureWant.HeadRoll, GestureHeadVel[2], 0.06f, 150.f, Dt);
-	GestureNow.SpinePitch += (GestureWant.SpinePitch - GestureNow.SpinePitch) * K;
-	GestureNow.SpineRoll += (GestureWant.SpineRoll - GestureNow.SpineRoll) * K;
-	GestureNow.Jaw += (GestureWant.Jaw - GestureNow.Jaw) * FMath::Min(1.f, Dt * 8.f);
-	GestureNow.bEyesShut = GestureWant.bEyesShut;
-	GestureNow.Scale = GestureWant.Scale;
+	GestureNow.HeadPitch = BodyAnimFollow(GestureNow.HeadPitch, GW.HeadPitch, GestureHeadVel[0], 0.06f, 150.f, Dt);
+	GestureNow.HeadYaw = BodyAnimFollow(GestureNow.HeadYaw, GW.HeadYaw, GestureHeadVel[1], 0.06f, 150.f, Dt);
+	GestureNow.HeadRoll = BodyAnimFollow(GestureNow.HeadRoll, GW.HeadRoll, GestureHeadVel[2], 0.06f, 150.f, Dt);
+	GestureNow.SpinePitch += (GW.SpinePitch - GestureNow.SpinePitch) * K;
+	GestureNow.SpineRoll += (GW.SpineRoll - GestureNow.SpineRoll) * K;
+	GestureNow.Jaw += (GW.Jaw - GestureNow.Jaw) * FMath::Min(1.f, Dt * 8.f);
+	GestureNow.bEyesShut = GW.bEyesShut;
+	GestureNow.Scale = GW.Scale;
 	// a hand closed round what it holds (HoldInFist) closes and opens over a fraction of a second, not in a frame
 	for (int32 S = 0; S < 2; S++)
 	{
