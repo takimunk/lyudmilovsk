@@ -434,7 +434,8 @@ void ULyudFrontDoor::TickReturn(AHeroCharacter* Hero)
 		}
 	}
 	// (and again in the new language when the settings change it while he stands by the same owner)
-	if (Best != OfferPid || BestIndex != OfferIndex || (Best >= 0 && OfferLanguage != LyudText::Language()))
+	// (and when another prompt took the screen's one slot and let it go: the line stayed gone while E still gave it back)
+	if (Best != OfferPid || BestIndex != OfferIndex || (Best >= 0 && (OfferLanguage != LyudText::Language() || (UI && !UI->GetPromptOwner()))))
 	{
 		OfferPid = Best;
 		OfferIndex = BestIndex;
