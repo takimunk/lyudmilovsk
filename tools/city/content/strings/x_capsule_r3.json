@@ -88,7 +88,7 @@
  "city.cap3.port.nora.rain": {
   "ru": "Дождь: Нора подставила под окно банку и подписала её «осадки, мм».",
   "en": "Rain: Nora has put a jar under the window and labelled it \"precipitation, mm\".",
-  "ja": "雨。ノーラは窓の下に瓶を置き、「降水量 mm」とラベルを貼っている。"
+  "ja": "雨。ノーラは窓の下に瓶を置き、「降水量（ミリ）」とラベルを貼っている。"
  },
  "city.cap3.tune.title": {
   "ru": "Приёмник Ильмара",
@@ -396,9 +396,9 @@
   "ja": "ドアの向こうでコーヒーミルが回り、カバンがパチンと閉まる。出勤の支度だ。"
  },
  "city.cap3.door.hargreaves.w": {
-  "ru": "Тихо. В щели под дверью темно: Алеш в институте до вечера.",
+  "ru": "Тихо. В щели под дверью темно: Алесь в институте до вечера.",
   "en": "Silence. Dark under the door: Ales is at the institute till evening.",
-  "ja": "静か。ドアの下の隙間は暗い。アレシュは夕方まで研究所だ。"
+  "ja": "静か。ドアの下の隙間は暗い。アレシは夕方まで研究所だ。"
  },
  "city.cap3.door.hargreaves.h": {
   "ru": "За дверью шуршат бумаги и бормочет радио: выходной, а он всё равно что-то считает.",
@@ -448,12 +448,12 @@
  "city.cap3.door.lomidze.m": {
   "ru": "Утреннее радио и шипение утюга: Валентина гладит форму кассира.",
   "en": "Morning radio and the hiss of an iron: Valentina is pressing her cashier's uniform.",
-  "ja": "朝のラジオとアイロンのシュー音。ヴァレンティーナがレジ係の制服にアイロンをかけている。"
+  "ja": "朝のラジオとアイロンのシュー音。ワレンチナがレジ係の制服にアイロンをかけている。"
  },
  "city.cap3.door.lomidze.w1": {
   "ru": "Тишина. Валентина на кассе до восьми вечера.",
   "en": "Silence. Valentina is on the till until eight.",
-  "ja": "静か。ヴァレンティーナは夜八時までレジだ。"
+  "ja": "静か。ワレンチナは夜八時までレジだ。"
  },
  "city.cap3.door.lomidze.h1": {
   "ru": "Выходной: за дверью гремит таз, пахнет стиркой и мятой.",
@@ -473,7 +473,7 @@
  "city.cap3.door.lomidze.e": {
   "ru": "Щёлкают счёты: Валентина пересчитывает что-то своё, домашнее, и напевает.",
   "en": "An abacus clicks: Valentina is counting something of her own, at home, humming.",
-  "ja": "そろばんがパチパチ鳴る。ヴァレンティーナが家計の何かを数えながら鼻歌を歌っている。"
+  "ja": "そろばんがパチパチ鳴る。ワレンチナが家計の何かを数えながら鼻歌を歌っている。"
  },
  "city.cap3.door.lomidze.n": {
   "ru": "Тихо. Будильник тикает так громко, что слышно сквозь дверь.",
