@@ -394,24 +394,13 @@ static EPersonPose PersonPose(LyudTransport::EHallPose P)
 	}
 }
 
-// Read, Eat, Work (and Computer) are seated clips: somebody on a standing place (the staff behind the counter, a rail, a
-// standing table) reads, eats or works on their feet as one who looks about or simply stands
+// The pose as drawn: a waiting person's pose is already fitted to the place (LyudTransport::HallPoseAtPlace) and the staff's
+// to their standing place (HallStaffPose); what is left is Work (and Computer), ANpcBody's clerk typing seated at a desk:
+// the barista working the counter keeps Work (the hall's own state) and is drawn standing, not sat on the air behind it
 static EPersonPose HallShownPose(uint8 Pose, float SeatHeight)
 {
 	const EPersonPose P = (EPersonPose)Pose;
-	if (SeatHeight > 0.f)
-	{
-		return P;
-	}
-	switch (P)
-	{
-	case EPersonPose::Read: return EPersonPose::Look;
-	case EPersonPose::Sit:
-	case EPersonPose::Eat:
-	case EPersonPose::Work:
-	case EPersonPose::Computer: return EPersonPose::Stand;
-	default: return P;
-	}
+	return SeatHeight <= 0.f && (P == EPersonPose::Work || P == EPersonPose::Computer) ? EPersonPose::Stand : P;
 }
 
 uint8 ALyudStationHall::PoseAt(int32 K, int32 Age, float Roll) const
@@ -420,23 +409,12 @@ uint8 ALyudStationHall::PoseAt(int32 K, int32 Age, float Roll) const
 	{
 		return (uint8)EPersonPose::Stand;
 	}
-	EPersonPose P = PersonPose(LyudTransport::HallPose(Age, (LyudTransport::EHallSpot)Slots[K].Kind, Mood(), Roll));
-	// a seat holds a seated pose (Sit, Read, Eat play seated; a word with the neighbour sits as Sit); a standing place never sits
-	if (Slots[K].SeatHeight > 0.f && P != EPersonPose::Read && P != EPersonPose::Eat)
-	{
-		P = EPersonPose::Sit;
-	}
-	else if (Slots[K].SeatHeight <= 0.f && (P == EPersonPose::Sit || P == EPersonPose::Read || P == EPersonPose::Eat))
-	{
-		// (the reading and eating clips are seated ones too, ANpcBody::Drive: at the paper rack, a standing table or the
-		// railing they sat on the air; there they look at the papers, or stand)
-		P = P == EPersonPose::Read ? EPersonPose::Look : EPersonPose::Stand;
-	}
-	// in the counter's line (the counter place too) they stand and wait their turn; the barista does the talking
-	if (Slots[K].Line >= 0 && P == EPersonPose::Talk)
-	{
-		P = EPersonPose::Stand;
-	}
+	// a seat holds a seated pose (Sit, Read, Eat play seated; a word with the neighbour sits as Sit); a standing place never
+	// sits: the reading and eating clips are seated ones too (ANpcBody::Drive), at the paper rack, a standing table or the
+	// railing they sat on the air, so there they look at the papers, or stand; in the counter's line (the counter place
+	// too) they stand and wait their turn, the barista does the talking (LyudTransport::HallPoseAtPlace, tools/transportsim)
+	const EPersonPose P = PersonPose(LyudTransport::HallPoseAtPlace(LyudTransport::HallPose(Age, (LyudTransport::EHallSpot)Slots[K].Kind, Mood(), Roll),
+		Slots[K].SeatHeight > 0.f, Slots[K].Line >= 0));
 	return (uint8)P;
 }
 
@@ -473,13 +451,10 @@ void ALyudStationHall::TickStaff()
 		}
 		const float Roll = LyudTransport::LifeHash(TCHAR_TO_UTF8(*P.Role.ToString()), (uint32)(Clock * 10.f) + Seed);
 		P.NextRoutine = Clock + 20.f + 25.f * Roll;
-		const LyudTransport::EHallPose HP = bBarista ? LyudTransport::BaristaPose(Customers, M, Roll) : LyudTransport::AttendantPose(Waiting, M, Roll);
-		P.BasePose = (uint8)PersonPose(HP);
 		// the staff stand: the logbook and the late quiet read are a look down, not the seated reading clip (it sat them on the air)
-		if (P.SeatHeight <= 0.f && (P.BasePose == (uint8)EPersonPose::Read || P.BasePose == (uint8)EPersonPose::Sit || P.BasePose == (uint8)EPersonPose::Eat))
-		{
-			P.BasePose = (uint8)EPersonPose::Look;
-		}
+		const LyudTransport::EHallPose HP = LyudTransport::HallStaffPose(bBarista ? LyudTransport::BaristaPose(Customers, M, Roll) : LyudTransport::AttendantPose(Waiting, M, Roll),
+			P.SeatHeight > 0.f);
+		P.BasePose = (uint8)PersonPose(HP);
 		if (P.TalkLeft <= 0.f)
 		{
 			P.Pose = P.BasePose;
@@ -1068,13 +1043,15 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		const FVector Eye = Pawn->GetPawnViewLocation();
 		const FVector Look = PC->GetControlRotation().Vector();
 		const FVector Feet = Pawn->GetActorLocation();
+		// (the role names made once: compared for every person every frame the hall's people are up)
+		static const FName PassengerRole(TEXT("passenger")), AttendantRole(TEXT("attendant")), BaristaRole(TEXT("barista"));
 		for (FPerson& P : People)
 		{
-			if (P.Role == TEXT("passenger") || !P.Body.IsValid())
+			if (P.Role == PassengerRole || !P.Body.IsValid())
 			{
 				continue;
 			}
-			Attendant = P.Role == TEXT("attendant") ? &P : Attendant;
+			Attendant = P.Role == AttendantRole ? &P : Attendant;
 			const float Dist = FVector::Dist2D(Feet, P.At);
 			const FVector To = (P.At + FVector(0, 0, 140.f) - Eye).GetSafeNormal();
 			const bool bLooks = FVector::DotProduct(Look, To) > 0.6f;
@@ -1099,7 +1076,7 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 			}
 			if (Dist < 330.f && bLooks)
 			{
-				Best = P.Role == TEXT("barista") ? 0 : 1;
+				Best = P.Role == BaristaRole ? 0 : 1;
 				BestP = &P;
 			}
 		}
@@ -1343,7 +1320,12 @@ void ALyudStationHall::Tick(float DeltaTime)
 		ClearPeople();
 	}
 	// near: every frame (the prompt, the greetings); far: four times a second is plenty
-	SetActorTickInterval(bPeopleOn ? 0.f : 0.25f + 0.03f * (Station % 5));
+	// (set on a change only: each call takes the tick out of the tick manager's lists and schedules it again)
+	const float WantInterval = bPeopleOn ? 0.f : 0.25f + 0.03f * (Station % 5);
+	if (PrimaryActorTick.TickInterval != WantInterval)
+	{
+		SetActorTickInterval(WantInterval);
+	}
 	if (!bPeopleOn)
 	{
 		return;
@@ -1379,9 +1361,10 @@ void ALyudStationHall::Tick(float DeltaTime)
 		}
 		if (ANpcBody* B = P.Body.Get(); B && !P.bWalking)
 		{
+			P.SitLeft = FMath::Max(P.SitLeft - DeltaTime, 0.f);
 			if (B->WasRecentlyRendered(0.5f))
 			{
-				B->Drive(P.At, P.Yaw, HallShownPose(P.Pose, P.SeatHeight), 0, 0.f, P.SeatHeight, DeltaTime, false);
+				B->Drive(P.At, P.Yaw, HallShownPose(P.Pose, P.SeatHeight), P.SitLeft > 0.f ? 1 : 0, 0.f, P.SeatHeight, DeltaTime, false);
 			}
 		}
 	}
@@ -1703,6 +1686,7 @@ void ALyudStationHall::StartWalk(FPerson& P, const FVector& To, float Yaw, uint8
 	P.bWalking = true;
 	P.SeatHeight = 0.f;
 	P.TalkLeft = 0.f;
+	P.SitLeft = 0.f;
 }
 
 void ALyudStationHall::TickWalks(float DeltaTime)
@@ -1714,17 +1698,22 @@ void ALyudStationHall::TickWalks(float DeltaTime)
 		{
 			continue;
 		}
-		const float Len = FVector::Dist(P.WalkFrom, P.At);
+		// to a seat: up to where the sit-down clip stands (30 cm in front of the seat's point, ANpcBody::Drive), not through the
+		// chair onto the seat; there the clip sits them down (they dropped from the walk straight into the seated loop)
+		const bool bToSeat = Slots.IsValidIndex(P.Slot) && Slots[P.Slot].SeatHeight > 0.f;
+		const FVector End = bToSeat ? P.At + FRotator(0.f, P.Yaw, 0.f).Vector() * (30.f * B->GetBodyScale()) : P.At;
+		const float Len = FVector::Dist(P.WalkFrom, End);
 		P.WalkT = Len < 1.f ? 1.f : P.WalkT + DeltaTime * LyudHallFront::WalkSpeed / Len;
 		if (P.WalkT >= 1.f)
 		{
 			P.bWalking = false;
 			P.Pose = P.WalkPose;
 			P.SeatHeight = Slots.IsValidIndex(P.Slot) ? Slots[P.Slot].SeatHeight : 0.f;
-			B->Drive(P.At, P.Yaw, HallShownPose(P.Pose, P.SeatHeight), 0, 0.f, P.SeatHeight, DeltaTime, false);
+			P.SitLeft = bToSeat ? ANpcBody::SitSeconds : 0.f;
+			B->Drive(P.At, P.Yaw, HallShownPose(P.Pose, P.SeatHeight), bToSeat ? 1 : 0, 0.f, P.SeatHeight, DeltaTime, false);
 			continue;
 		}
-		const FVector Now = FMath::Lerp(P.WalkFrom, P.At, P.WalkT);
+		const FVector Now = FMath::Lerp(P.WalkFrom, End, P.WalkT);
 		B->Drive(Now, (P.At - P.WalkFrom).Rotation().Yaw, EPersonPose::Walk, 0, LyudHallFront::WalkSpeed, 0.f, DeltaTime, false);
 	}
 }

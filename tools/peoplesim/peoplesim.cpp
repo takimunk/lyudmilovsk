@@ -560,6 +560,18 @@ static void Checks(FWorld& W, bool bReal)
 	CHECK(MaxOut > 2.2f, "late for work: the clerk runs outdoors (%.2f m/s)", MaxOut);
 	// rain: people on their way outdoors hurry
 	W.bRain = true;
+	// (the yard's benches free for him: whoever chats or watches birds there at this moment goes home; which of them it is
+	// is down to the whole made-up town's last hours)
+	for (const FSlot& Sl : W.Slots)
+	{
+		if (Sl.Kind == "bench")
+		{
+			for (const int U : std::vector<int>(Sl.Users))
+			{
+				W.Order(U, "rest_home");
+			}
+		}
+	}
 	W.Order(W.FindPerson("guy_a"), "sit_bench");
 	MaxOut = 0.f;
 	Run(W, C, 0.05f, 0.5f, W3, [&]()
@@ -2131,6 +2143,7 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 #include "street_people.h"
 #include "town_days.h"
 #include "town_pursuits.h"
+#include "pursuits_rules.h"
 #include "circle_guest.h"
 #include "dance_people.h"
 #include "promenade_people.h"
@@ -2166,6 +2179,10 @@ int main(int Argc, char** Argv)
 	if (Mode == "pursuits")
 	{
 		return TownPursuits(Argc - 2, Argv + 2);
+	}
+	if (Mode == "pursuits_rules")
+	{
+		return PursuitsRules();
 	}
 	if (Mode == "circles")
 	{
@@ -2212,6 +2229,12 @@ int main(int Argc, char** Argv)
 	if (Mode == "festcrowd")
 	{
 		const int R = FestCrowd();
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return R;
+	}
+	if (Mode == "wfair_edges")
+	{
+		const int R = WeekendFairEdges();
 		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 		return R;
 	}

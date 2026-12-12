@@ -377,7 +377,7 @@
  "ui.sail.launch_boat": "E：船台を水ぎわへ押す",
  "ui.sail.launch_far": "引き潮。水ぎわまで{0}m。船台を押していくことになる。",
  "ui.sail.lesson_done": "授業修了：{0}",
- "ui.sail.lesson_start": "E：授業を始める：{0}",
+ "ui.sail.lesson_start": "E：授業「{0}」を始める",
  "ui.sail.need_card": "まず入会を。ヘッドコーチのところへ。",
  "ui.sail.need_jacket": "ライフジャケットなしでは海に出られない。艇庫の更衣室に掛かっている。",
  "ui.sail.night_ok": "夜の出艇、許可済み。ヘッドコーチが手帳にサインした。",

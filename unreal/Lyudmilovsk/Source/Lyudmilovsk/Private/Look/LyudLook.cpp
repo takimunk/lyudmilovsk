@@ -133,6 +133,25 @@ void ULyudLook::OnWorldBeginPlay(UWorld& InWorld)
 		{
 			ClosePage(true);
 			SayPerson = -1;
+			// saved in the barber's chair with the page up: the money went with the chair's act, the load has no page; the cut
+			// he would have had leaving it is his (as ClosePage gives it), quietly
+			if (bSavedChairPaid && State)
+			{
+				bSavedChairPaid = false;
+				SyncState();
+				const double Now = Day();
+				const std::string Was = LyudLook::CutNow(*State, Now);
+				if (LyudLook::GetCut(*State, Was == "shaggy" ? std::string("short") : Was, Now))
+				{
+					Keep();
+					bGrownTold = false;
+					SyncIn = 0.f;
+				}
+			}
+		});
+		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			bSavedChairPaid = PageKind == EPage::Barber;
 		});
 	}
 	if (ULyudCityThings* Things = ULyudCityThings::Get(&InWorld))
@@ -153,6 +172,7 @@ void ULyudLook::Deinitialize()
 	{
 		Saves->OnNewGame.RemoveAll(this);
 		Saves->OnAfterLoad.RemoveAll(this);
+		Saves->OnBeforeSave.RemoveAll(this);
 	}
 	bBegun = false;
 	Super::Deinitialize();

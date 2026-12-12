@@ -176,6 +176,8 @@ private:
 	/** The line about the view from the player's cabin (line.transport.view_<from>_<to>), said a while after it leaves. */
 	float ViewTimer = -1.f;
 	FName ViewWhat;
+	/** Lets go of the view's warmed line that was not said (and stops its timer). */
+	void DropView();
 	/** The station whose "next" line is loading for the player's standing cabin (-1: none); see WarmNextAnnouncement. */
 	int32 WarmedNext = -1;
 	void WarmNextAnnouncement();
