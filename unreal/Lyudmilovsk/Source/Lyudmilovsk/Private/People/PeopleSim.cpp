@@ -4492,8 +4492,17 @@ namespace LyudPeople
 				P.bCycleWait = true;
 				P.State = EState::Doing;
 				P.Pose = EPose::Stand;
-				P.Pos = Sl.Approach;
-				P.Yaw = PeopleSimYawTo(Sl.Approach, Sl.Pos);
+				// not all on the gate's one spot: a loose line outside it, three abreast, each seat's rider at their own place in it
+				{
+					V3 Out = Sl.Approach - Places[(size_t)P.Place].Portal;
+					Out.Z = 0.f;
+					const float OutLen = Out.Len2D();
+					Out = OutLen > 0.1f ? Out * (1.f / OutLen) : V3(1.f, 0.f, 0.f);
+					const int N = std::max(0, Sl.Seat);
+					const float Back = 0.5f + 0.75f * (float)(N / 3), Lat = 0.7f * (float)(N % 3 - 1);
+					P.Pos = Sl.Approach + Out * Back + V3(-Out.Y * Lat, Out.X * Lat, 0.f);
+				}
+				P.Yaw = PeopleSimYawTo(P.Pos, Places[(size_t)P.Place].Portal);
 				// the wait is not the go: time for the stop to come and one whole go after it
 				P.Until = std::max(P.Until, Time + A.CycleRun + A.CycleStand + A.CycleRun + 2.0);
 				return;

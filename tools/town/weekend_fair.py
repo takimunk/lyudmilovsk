@@ -123,8 +123,8 @@ WHEEL = OD([("price", 5), ("gondolas", 12), ("radius", 7.5), ("hub", 9.2), ("bot
 
 # --- activities ("when": ULyudStreetLife's conditions, StreetLifeModel.h) -----------------------------------------
 ACTIVITIES_ROWS = [
-    '{"id": "wfair_set_up", "places": ["wfair_stall", "wfair_cash", "wfair_game", "wfair_organ", "wfair_chain", "wfair_boats"], "slots": ["staff"], "pose": "stand", "minutes": [60, 60], "meets": {"social": 0.4, "mind": 0.1}, "costs": {"tired": 0.05}, "free": 0, "staff": 1, "when": "wfair_setup", "rain": "ok"}',
-    '{"id": "wfair_vend", "places": ["wfair_stall", "wfair_cash", "wfair_game", "wfair_organ", "wfair_chain", "wfair_boats"], "slots": ["staff"], "pose": "stand", "minutes": [60, 60], "meets": {"social": 0.5, "hunger": 0.15}, "free": 0, "staff": 1, "when": "wfair_open", "rain": "ok"}',
+    '{"id": "wfair_set_up", "places": ["wfair_stall", "wfair_cash", "wfair_game", "wfair_organ", "wfair_chain", "wfair_boats"], "slots": ["staff"], "pose": "stand", "minutes": [60, 60], "meets": {"social": 0.4, "mind": 0.1}, "costs": {"tired": 0.05}, "free": 0, "staff": 1, "rain": "ok"}',
+    '{"id": "wfair_vend", "places": ["wfair_stall", "wfair_cash", "wfair_game", "wfair_organ", "wfair_chain", "wfair_boats"], "slots": ["staff"], "pose": "stand", "minutes": [60, 60], "meets": {"social": 0.5, "hunger": 0.15}, "free": 0, "staff": 1, "rain": "ok"}',
     '{"id": "wfair_stroll", "places": ["wfair"], "slots": ["stand"], "pose": "walk", "minutes": [25, 70], "hours": [10.0, 21.4], "ages": [3, 200], "meets": {"fun": 0.8, "social": 0.6, "sun": 0.2}, "costs": {"tired": 0.02, "hunger": 0.04}, "base": 0.3, "trait": "social", "when": "wfair_open", "wander": 1, "wander_m": [4, 40], "wander_pause": [15, 70]}',
     '{"id": "wfair_eve_stroll", "places": ["wfair"], "slots": ["stand"], "pose": "walk", "minutes": [30, 80], "hours": [16.5, 21.6], "ages": [3, 200], "meets": {"fun": 0.9, "social": 0.7, "nature": 0.3}, "costs": {"tired": 0.02, "hunger": 0.04}, "base": 0.55, "trait": "social", "when": "wfair_eve", "wander": 1, "wander_m": [4, 40], "wander_pause": [20, 80]}',
     '{"id": "wfair_buy", "places": ["wfair_stall"], "slots": ["visit"], "pose": "stand", "minutes": [2, 5], "hours": [10.2, 21.6], "ages": [5, 200], "meets": {"hunger": 0.6, "fun": 0.5, "social": 0.2}, "base": 0.3, "trait": "social", "when": "wfair_open", "gives": "sweet"}',
@@ -567,7 +567,19 @@ def extras(whl):
 
 # --- people ------------------------------------------------------------------------------------------------------
 
+# a job picked again after the first town was made (the pick is a hash: a salt gives the next candidate)
+PICK_SALT = {"balloon": "2"}
+
+
+def own_calling(p):
+    """Somebody the town already knows by what they do with their days (the beekeeper at the hives on a warm Saturday: a
+    like this strong is a role another generator gave): not taken from it for a weekend at the fair."""
+    return any(v >= 2.0 for v in (p.get("likes") or {}).values())
+
+
 def free(p, ages, female, taken):
+    if own_calling(p):
+        return False
     late = p.get("bed", 23.0) >= 22.4 or p.get("bed", 23.0) < 5.0
     return (p.get("occupation") in FREE_JOBS and not p.get("duties") and not p.get("night_job") and not p.get("street_job")
             and not p.get("band_job") and p.get("stay") is None and p.get("town", 1) and ages[0] <= p["age"] <= ages[1]
@@ -710,8 +722,11 @@ def build():
     had_job = {}
     for p in people:
         if p.get("wfair_job"):
-            had_job[p["wfair_job"]] = p
             p["duties"] = [d for d in p.get("duties", []) if d.get("activity") not in ACT_IDS]
+            if own_calling(p):
+                p.pop("wfair_job")      # (picked before the rule: the job goes to somebody else)
+                continue
+            had_job[p["wfair_job"]] = p
     taken = {p["key"] for p in had_job.values()}
     crew = OD()
     for job, plc, role, ages, female in JOBS:
@@ -720,7 +735,7 @@ def build():
             fit = [q for q in people if free(q, ages, female, taken)]
             if not fit:
                 sys.exit("weekend_fair: nobody free for the %s job" % job)
-            p = sorted(fit, key=lambda q: zlib.crc32(("wfair" + job + q["key"]).encode()))[0]
+            p = sorted(fit, key=lambda q: zlib.crc32(("wfair" + PICK_SALT.get(job, "") + job + q["key"]).encode()))[0]
         taken.add(p["key"])
         crew[job] = p
         p["wfair_job"] = job
