@@ -117,8 +117,10 @@ A row in `town_pursuits.py` (`ROWS`, `CIRCLE_DEFS`), then a `dict` in `tools/cir
 - No page of the diary lists the circles and what he is to each (`ULyudCircles::LevelOf` is there for it;
   `circles.level.<n>` are its words).
 - The painters' deed counts a photograph the camera names a place for (`photo`), not any frame.
-- The hero's side knows nothing of the weather. The life does: the knitters gather from 8 °C, the guitar from 7 °C, the
-  painters from 6 °C (`temp` in activities.json; an outdoor activity out of its range is never chosen), so on the
-  Kaliningrad coast's climate they hardly meet from about November to March. The town's invitations and the reminders
-  for them still come then, and he finds nobody there.
+- The cold season (decided 2026-12-12, thresholds kept): the life keeps an outdoor circle home outside its activity's
+  `temp` (knitters from 8 °C, guitar 7 °C, painters 6 °C), so on this coast they hardly meet from about November to
+  March. The hero's side follows the forecast: `FModel::WeatherFits` (set by ULyudCircles::Bind to the weather's
+  `GetStateAt` at the meeting's hour, once a circle and day) stops the town invitation and both reminders for a meeting
+  the frost will call off. circlesim `rules` tests it (RulesWeather). The forecast can still miss by a degree against
+  the weather of the hour; then he finds nobody, as a real forecast would allow.
 - Never run in the level when written: the first look is the Mac's (see the PR).

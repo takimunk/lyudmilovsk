@@ -31,6 +31,7 @@
 #include "Plants/GameCalendar.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
+#include "Weather/LyudWeather.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudCircles, Log, All);
 
@@ -150,6 +151,51 @@ void ULyudCircles::Bind()
 		}
 		Model->Data.Bind(C.Id, C.Days, C.Hour, C.PlaceId);
 	}
+	// an outdoor circle stays home outside its activity's "temp" (FWorld Score: the frost empties the benches): nobody
+	// invites him to, or reminds him of, a meeting the forecast says won't be held
+	CircleTemp.Init(FVector2f(-99.f, 99.f), (int32)Model->Data.Circles.size());
+	for (const LyudPeople::FWorld::FCircle& C : Sim->Circles)
+	{
+		const int32 M = Model->Data.Find(C.Id);
+		const int A = Sim->FindActivity(C.Activity);
+		if (CircleTemp.IsValidIndex(M) && A >= 0)
+		{
+			const LyudPeople::FActivity& Act = Sim->Activities[(size_t)A];
+			CircleTemp[M] = FVector2f(Act.TempMin, Act.TempMax);
+		}
+	}
+	FitsCache.Reset();
+	Model->WeatherFits = [this](int C, int DaysAhead) { return MeetingWeatherFits(C, DaysAhead); };
+}
+
+bool ULyudCircles::MeetingWeatherFits(int32 C, int32 DaysAhead)
+{
+	if (!Model || !CircleTemp.IsValidIndex(C) || (CircleTemp[C].X <= -90.f && CircleTemp[C].Y >= 90.f))
+	{
+		return true;
+	}
+	const ULyudWeatherSubsystem* Weather = ULyudWeatherSubsystem::Get(this);
+	if (!Weather)
+	{
+		return true;
+	}
+	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
+	const int64 Key = ((int64)(LyudMath::DaysOf(Now) + DaysAhead) << 8) | (int64)C;
+	if (const bool* Hit = FitsCache.Find(Key))
+	{
+		return *Hit;
+	}
+	// the forecast at the meeting's hour (a whole weather step: asked once a circle and day, then remembered)
+	const FDateTime When = FDateTime(Now.GetYear(), Now.GetMonth(), Now.GetDay()) + FTimespan::FromDays((double)DaysAhead)
+		+ FTimespan::FromHours((double)Model->Data.Circles[(size_t)C].Hour);
+	const float TempC = Weather->GetStateAt(When).TempC;
+	const bool bFits = TempC >= CircleTemp[C].X && TempC <= CircleTemp[C].Y;
+	if (FitsCache.Num() >= 64)
+	{
+		FitsCache.Reset();
+	}
+	FitsCache.Add(Key, bFits);
+	return bFits;
 }
 
 void ULyudCircles::OnGameSaving_Implementation()

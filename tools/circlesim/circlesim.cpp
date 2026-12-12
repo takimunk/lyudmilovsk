@@ -884,6 +884,66 @@ static void RulesSave(const CG::FModel& Proto)
 	}
 }
 
+static void RulesWeather(const CG::FModel& Proto)
+{
+	std::printf("the weather: no invitation to, and no reminder of, a meeting the forecast keeps home (WeatherFits)\n");
+	const CG::FRules& R = Proto.Data.R;
+	for (int C = 0; C < (int)Proto.Data.Circles.size(); C++)
+	{
+		const CG::FCircle& Ci = Proto.Data.Circles[(size_t)C];
+		const bool bEarly = Ci.Hour < R.EarlyHour;
+		// a frost on the meeting's day only: the forecast is asked about that day, by how many days ahead it is
+		CG::FModel M = Fresh(Proto);
+		const int Day = NextMeeting(M, C, 3);
+		int Asked = 0, AskedFrom = 0;
+		M.WeatherFits = [&](int Cc, int Ahead) { Asked++; return !(Cc == C && AskedFrom + Ahead == Day); };
+		std::vector<CG::FEvent> Ev;
+		int Invites = 0;
+		for (int D = Day - R.InviteAheadDays; D < Day; D++)
+		{
+			AskedFrom = D;
+			CHECK(!M.CouldInvite(C, D, Wd(D), 12.f), "%s: not asked in town %d day(s) before a meeting in the frost", Ci.Id.c_str(), Day - D);
+			Invites += M.TownInvite(C, D, Wd(D), 12.f, true, 99.f, Ev) ? 1 : 0;
+		}
+		CHECK(Invites == 0 && Ev.empty() && Asked > 0, "%s: nobody invites him to a meeting the frost calls off (asked %d)", Ci.Id.c_str(), Asked);
+		// invited before the frost was forecast: no reminder either, the eve nor the day
+		M.S(C).InvitedDay = Day - 5;
+		for (int D = Day - 1; D <= Day; D++)
+		{
+			AskedFrom = D;
+			for (float H = 0.f; H < 24.f; H += 0.25f)
+			{
+				M.Remind(D, Wd(D), H, Ev);
+			}
+		}
+		CHECK(Count(Ev, CG::EEvent::Remind, C) == 0, "%s: no reminder of a meeting the frost calls off", Ci.Id.c_str());
+		// a later meeting is mild (not the day after the frost: the guitar meets two evenings running): invited and reminded
+		const int Next = NextMeeting(M, C, Day + 2);
+		CG::FModel M2 = Fresh(Proto);
+		M2.WeatherFits = [&](int Cc, int Ahead) { return !(Cc == C && AskedFrom + Ahead == Day); };
+		AskedFrom = Next - 1;
+		Ev.clear();
+		CHECK(M2.TownInvite(C, Next - 1, Wd(Next - 1), 12.f, true, 99.f, Ev) && Count(Ev, CG::EEvent::Invited, C) == 1, "%s: a mild week: invited", Ci.Id.c_str());
+		Ev.clear();
+		M2.S(C).InvitedDay = Next - 3;
+		for (int D = Next - 1; D <= Next; D++)
+		{
+			AskedFrom = D;
+			for (float H = 0.f; H < 24.f; H += 0.25f)
+			{
+				M2.Remind(D, Wd(D), H, Ev);
+			}
+		}
+		CHECK(Count(Ev, CG::EEvent::Remind, C) == 1, "%s: a mild week: reminded once (%s)", Ci.Id.c_str(), bEarly ? "the eve" : "the day");
+		// no forecast given (null): as before
+		CG::FModel M3 = Fresh(Proto);
+		M3.WeatherFits = nullptr;
+		Ev.clear();
+		CHECK(M3.TownInvite(C, Day - 1, Wd(Day - 1), 12.f, true, 99.f, Ev), "%s: without a forecast the invitation goes as before", Ci.Id.c_str());
+	}
+	CHECKV(true, "the weather gate for every circle");
+}
+
 static void Rules(const CG::FModel& Proto)
 {
 	RulesLevels(Proto);
@@ -891,6 +951,7 @@ static void Rules(const CG::FModel& Proto)
 	RulesMissed(Proto);
 	RulesReminders(Proto);
 	RulesInvites(Proto);
+	RulesWeather(Proto);
 	RulesSets(Proto);
 	RulesBring(Proto);
 	RulesSave(Proto);

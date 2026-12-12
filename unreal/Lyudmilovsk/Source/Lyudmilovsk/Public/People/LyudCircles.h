@@ -121,6 +121,11 @@ private:
 	TArray<FThere> LookScratch;
 	/** The sim's circles (FWorld::Circles' order) to the model's index, made once in Bind(). */
 	TArray<int32> SimToModel;
+	/** Per circle (the data's order): its activity's "temp" range, C (Bind); the forecasts asked, by day << 8 | circle. */
+	TArray<FVector2f> CircleTemp;
+	TMap<int64, bool> FitsCache;
+	/** The model's WeatherFits: the forecast at the meeting's hour DaysAhead days on is inside the activity's "temp". */
+	bool MeetingWeatherFits(int32 C, int32 DaysAhead);
 	/** The people last seen at the meeting he is in (and its circle): a meeting that breaks up under him still counts them. */
 	TArray<int32> MeetingPeople;
 	int32 MeetingCircle = -1;

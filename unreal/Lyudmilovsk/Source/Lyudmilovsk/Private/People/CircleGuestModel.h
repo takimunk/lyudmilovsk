@@ -22,6 +22,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -283,6 +284,14 @@ namespace LyudCircleGuest
 		bool bByBring = false;  // he carries what the circle he stands by is glad of (the last Tick's FSeen)
 		/** The meeting he was at at the last Tick (a deed counts there), whether he joined or not. */
 		int At = -1;
+		/**
+		 * Whether circle C's meeting DaysAhead days from today will be held in the weather forecast for it (the town's
+		 * life keeps an outdoor circle home in the frost: the activity's "temp"). Null: always. The game sets it
+		 * (ULyudCircles: the weather's forecast at the meeting's hour); nobody invites him to, or reminds him of, a
+		 * meeting that won't happen.
+		 */
+		std::function<bool(int C, int DaysAhead)> WeatherFits;
+		bool Fits(int C, int DaysAhead) const { return !WeatherFits || WeatherFits(C, DaysAhead); }
 
 		void Reset()
 		{
@@ -357,7 +366,7 @@ namespace LyudCircleGuest
 				return false;
 			}
 			const int To = DaysToNext(C, Weekday, Hour);
-			return To >= 0 && To <= Data.R.InviteAheadDays;
+			return To >= 0 && To <= Data.R.InviteAheadDays && Fits(C, To);
 		}
 
 		/**
@@ -560,12 +569,13 @@ namespace LyudCircleGuest
 					St.RemindDay = std::max(St.RemindDay, Day);
 					continue;
 				}
-				if (MeetsOn(C, Weekday) && St.RemindDay != Day && !St.bVisitedToday(Day) && Hour >= Ci.Hour - R.RemindAheadH && Hour < Ci.Hour - 0.25f)
+				if (MeetsOn(C, Weekday) && St.RemindDay != Day && !St.bVisitedToday(Day) && Hour >= Ci.Hour - R.RemindAheadH && Hour < Ci.Hour - 0.25f
+					&& Fits(C, 0))
 				{
 					St.RemindDay = Day;
 					Out.push_back({ EEvent::Remind, C, 0, 0 });
 				}
-				else if (Ci.Hour < R.EarlyHour && MeetsOn(C, Weekday + 1) && St.RemindDay != Day + 1 && Hour >= R.EveHour)
+				else if (Ci.Hour < R.EarlyHour && MeetsOn(C, Weekday + 1) && St.RemindDay != Day + 1 && Hour >= R.EveHour && Fits(C, 1))
 				{
 					St.RemindDay = Day + 1;
 					Out.push_back({ EEvent::Remind, C, 1, 0 });
