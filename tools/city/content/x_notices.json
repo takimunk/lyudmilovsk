@@ -674,6 +674,11 @@
        "10-18",
        "10-22"
       ]
+     },
+     {
+      "k": "city.note.club.sky_satellites",
+      "after": 5,
+      "before": 20
      }
     ],
     [
