@@ -163,8 +163,9 @@ def main():
                 if it not in items:
                     err("quest %s: reward item %s is not in the item table" % (q["id"], it))
 
-    # items that come from outside the town's things: the corvids' gifts (CorvidLife.cpp), the catch (LyudFishing)
-    outside = {i for i in items if i.startswith("find_") or i.startswith("fish_")}
+    # items that come from outside the town's things: the corvids' gifts (CorvidLife.cpp), the catch (LyudFishing), the lost
+    # things of the station's lost and found (FrontDoor.cpp FLostFound; the red mitten is also an animal's gift, AnimalLife.cpp)
+    outside = {i for i in items if i.startswith("find_") or i.startswith("fish_") or i.startswith("lost_")}
 
     def item_ok(it, quest=None, upto=None):
         if item_src.get(it) or it in outside or it.startswith("fish_"):

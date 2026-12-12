@@ -81,6 +81,9 @@ inline void RibbonCornerChecks(const std::string& Path)
 	const int Kettle = M.FindThing("P-T4H2/flat_kettle");
 	const FAct* KA = Kettle >= 0 ? M.ActOf(Kettle) : nullptr;
 	CHECK(KA && KA->Daily == 1 && KA->Give.size() == 1 && KA->Give[0].first == "tea", "their kettle gives a tea once a day");
+	// the red mitten's slip (quest rcb_mitten) has its words
+	const int Slip = M.FindThing("P-T4H2/landing_2_slip");
+	CHECK(Slip >= 0 && Has(M.NextLine(Slip, W)), "the slip under the red mitten asks whose it is");
 	// the draft grows a page with each landing looked at, and the last at the typewriter
 	const int Draft = M.FindThing("P-T4H2/flat_draft");
 	const FAct* DA = Draft >= 0 ? M.ActOf(Draft) : nullptr;

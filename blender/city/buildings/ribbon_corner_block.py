@@ -1180,8 +1180,15 @@ def _landings(B):
     a = 67.5
     rx, ry = DP(a, 3.62)
     rd = kit.radiator(B, rx, ry, z, _face_c(a), w=1.0, h=0.6)
-    _mittens(B, *DP(a, 3.55), z + 0.6, _face_c(a))
+    _mittens(B, *hk._local(rx, ry, _face_c(a), 0.0, -0.08), rd["top"], _face_c(a))
     T("landing_2_mittens", "board", DP(a - 4.0, 3.3) + (z + 0.75,), a, topic="mittens")     # faces down the ring
+    # the slip under the red mitten, taped to the radiator's front at its far end: "Whose?" (quest rcb_mitten)
+    sx, sy = hk._local(rx, ry, _face_c(a), 0.38, -0.123)
+    sp = kit._P(B, sx, sy, z, _face_c(a), "slip")
+    sp.kind = "prop"
+    sp.box("CT_Paper", -0.06, 0.06, -0.004, 0.0, 0.42, 0.5, f="xXyzZ")
+    sp.done()
+    T("landing_2_slip", "board", DP(a + 9.0, 3.3) + (z + 0.6,), a + 9.0, topic="mittens")
     a = 112.5
     bx, by = DP(a, 3.22)
     kit.bicycle(B, bx, by, z, a + 180.0, kind="stand", mat="CT_PlasterBlue")

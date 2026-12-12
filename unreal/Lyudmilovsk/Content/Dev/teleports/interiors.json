@@ -337,6 +337,8 @@
   {"id": "city.q.home_mansour.1", "group": "interiors", "name": "dev.tp.city.q.home_mansour.1", "x": -525.03, "y": 1395.25, "z": -635.0, "yaw": -8.4},
   {"id": "city.q.home_mansour.2", "group": "interiors", "name": "dev.tp.city.q.home_mansour.2", "x": -535.24, "y": 1358.46, "z": -1260.0, "yaw": -165.9},
   {"id": "city.q.home_mansour.3", "group": "interiors", "name": "dev.tp.city.q.home_mansour.3", "x": -525.16, "y": 1394.78, "z": -573.0, "yaw": -8.4},
+  {"id": "city.q.rcb_mitten.1", "group": "interiors", "name": "dev.tp.city.q.rcb_mitten.1", "x": -536.35, "y": 1356.71, "z": -955.0, "yaw": 104.1},
+  {"id": "city.q.rcb_mitten.2", "group": "interiors", "name": "dev.tp.city.q.rcb_mitten.2", "x": -536.69, "y": 1357.41, "z": -970.0, "yaw": 95.1},
   {"id": "city.q.capsule_cassette.1", "group": "interiors", "name": "dev.tp.city.q.capsule_cassette.1", "x": -928.55, "y": 558.01, "z": -745.0, "yaw": 177.6},
   {"id": "city.q.capsule_cassette.2", "group": "interiors", "name": "dev.tp.city.q.capsule_cassette.2", "x": -932.93, "y": 559.65, "z": 1072.0, "yaw": -2.4},
   {"id": "city.q.capsule_cassette.3", "group": "interiors", "name": "dev.tp.city.q.capsule_cassette.3", "x": -928.5, "y": 553.14, "z": -800.0, "yaw": 177.6},

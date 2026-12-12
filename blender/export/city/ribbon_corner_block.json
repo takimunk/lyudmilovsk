@@ -1899,6 +1899,19 @@
    }
   },
   {
+   "id": "landing_2_slip",
+   "kind": "board",
+   "pos": [
+    21.69,
+    10.409,
+    6.8
+   ],
+   "yaw": 76.5,
+   "props": {
+    "topic": "mittens"
+   }
+  },
+  {
    "id": "landing_2_bike",
    "kind": "board",
    "pos": [
@@ -6781,7 +6794,7 @@
  "dress": [],
  "tris": {
   "shell": 14332,
-  "detail": 48333,
+  "detail": 48343,
   "windows": 724,
   "dress": 0
  }

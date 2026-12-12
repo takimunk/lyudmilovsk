@@ -1843,5 +1843,60 @@
   "ru": "Дом с лентой: двери соседей (3-й этаж)",
   "en": "Ribbon block: the neighbours' doors (3rd floor)",
   "ja": "リボンの家：隣人のドア（三階）"
+ },
+ "city.rcb.p.slip": {
+  "ru": "E — прочесть бумажку «Чья?»",
+  "en": "E — read the \"Whose?\" slip",
+  "ja": "E：「誰の？」の紙を読む"
+ },
+ "city.rcb.slip.1": {
+  "ru": "К батарее приклеена бумажка: «Чья красная варежка? Нашла в холле. А. М.» Ниже приписка: «На станции, в бюро находок, варежек целая корзина. И вороны таскают их по всему берегу».",
+  "en": "A slip taped to the radiator: \"Whose is the red mitten? Found in the hall. A. M.\" Added below: \"The station's lost and found has a whole basket of mittens. And the crows carry them all along the shore.\"",
+  "ja": "暖房に紙が貼ってある。「赤い手袋は誰の？ ホールで拾いました。A・M」。下に書き足し。「駅の遺失物係には手袋がかごいっぱい。それにカラスが浜じゅうに運んでいく」"
+ },
+ "city.rcb.slip.2": {
+  "ru": "Детским почерком: «Красные — у Норико!» И другим, сердитым: «Не мои. Мои синие. Н.»",
+  "en": "In a child's hand: \"Noriko's are red!\" And in another, cross one: \"Not mine. Mine are blue. N.\"",
+  "ja": "子どもの字で。「赤いのは典子の！」。そして別の、怒った字で。「私のじゃない。私のは青。N」"
+ },
+ "quest.rcb_mitten.title": {
+  "ru": "Варежка без пары",
+  "en": "The mitten without a partner",
+  "ja": "相方のいない手袋"
+ },
+ "quest.rcb_mitten.desc": {
+  "ru": "На батарее во второй площадке стеклянной лестницы сохнет красная варежка без пары. Её хозяйку ищут уже неделю.",
+  "en": "On the radiator of the glass stair's second landing a red mitten without a partner is drying. They have been looking for its owner for a week.",
+  "ja": "ガラスの階段の二階の踊り場、暖房の上で、相方のいない赤い手袋が乾いている。持ち主を探してもう一週間になる。"
+ },
+ "quest.rcb_mitten.whose.log": {
+  "ru": "На батарее на второй площадке сохнут варежки. Одна красная — без пары. Посмотрю поближе.",
+  "en": "Mittens are drying on the radiator on the second landing. One red one has no partner. I'll take a closer look.",
+  "ja": "二階の踊り場の暖房の上で手袋が乾いている。赤いのが一つ、相方がいない。近くで見てみよう。"
+ },
+ "quest.rcb_mitten.slip.obj": {
+  "ru": "Посмотреть варежки на второй площадке",
+  "en": "Look at the mittens on the second landing",
+  "ja": "二階の踊り場の手袋を見る"
+ },
+ "quest.rcb_mitten.pair.log": {
+  "ru": "Вторую красную варежку можно поискать в бюро находок на станции или у ворон на берегу. Найду — принесу к батарее.",
+  "en": "A second red mitten might turn up in the station's lost and found, or with the crows on the shore. If I find one, I'll bring it to the radiator.",
+  "ja": "もう片方の赤い手袋は、駅の遺失物係か、浜のカラスのところで見つかるかもしれない。見つけたら暖房のところへ持っていこう。"
+ },
+ "quest.rcb_mitten.mitten.obj": {
+  "ru": "Найти красную варежку",
+  "en": "Find a red mitten",
+  "ja": "赤い手袋を見つける"
+ },
+ "quest.rcb_mitten.bring.obj": {
+  "ru": "Принести её к бумажке «Чья?» у батареи",
+  "en": "Bring it to the \"Whose?\" slip by the radiator",
+  "ja": "暖房のそばの「誰の？」の紙のところへ持っていく"
+ },
+ "quest.rcb_mitten.done": {
+  "ru": "Положил красную варежку рядом с найдёнышем — правая и левая, одна вязка. Вечером на бумажке появилось: «Пара нашлась! Это бабушкины, Лусия. Спасибо!» и леденец, приклеенный скотчем.",
+  "en": "I laid the red mitten beside the foundling: a right and a left, the same knitting. In the evening the slip said: \"The pair is found! They're Granny's. Lucía. Thank you!\" with a sweet stuck on with tape.",
+  "ja": "赤い手袋を拾われた片方の隣に置いた。右と左、同じ編み目。夕方、紙に書き足してあった。「対が見つかった！ おばあちゃんのなの。ルシア。ありがとう！」。テープで飴が貼りつけてある。"
  }
 }

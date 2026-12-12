@@ -1,5 +1,5 @@
 {
- "_doc": "Second pass of P-T4H2 (ribbon_corner_block): shop, laundry, roof acts. Third pass (round 5): trade-labelled shop shelving with four shelf things, the credit ledger (text), switches, soap shelf and the dryer's notice story, bench serial (text), the red corner's draughts, deck chairs with views by hour and weather, the north view, weather post, seed table, peg basket, closed lines, quest rcb_sheet (laundry to roof and back). The shop and the laundry have no staff, so no talk and no work spot. Words city.rcb.*. Round 6 (P2, 2026-12-12): the lived-in house: the lobby's duty corner (chair, radio, duty book), the four landings of the glass drum (Almaz's pram, the Kovalenko mittens and Kofi's bike, Ilze's bench, Nino's geraniums), cork boards at the drum end of each corridor, shut doors with plates and sounds by the hour of four real neighbours (2-01, 3-02, 3-08, 3-10), and the open corner flat 3-01 of Ilze and Soren Mansour (townsfolk t_mansour_ilze, t_mansour_soren); quest home_mansour; dev points rcb_*.",
+ "_doc": "Second pass of P-T4H2 (ribbon_corner_block): shop, laundry, roof acts. Third pass (round 5): trade-labelled shop shelving with four shelf things, the credit ledger (text), switches, soap shelf and the dryer's notice story, bench serial (text), the red corner's draughts, deck chairs with views by hour and weather, the north view, weather post, seed table, peg basket, closed lines, quest rcb_sheet (laundry to roof and back). The shop and the laundry have no staff, so no talk and no work spot. Words city.rcb.*. Round 6 (P2, 2026-12-12): the lived-in house: the lobby's duty corner (chair, radio, duty book), the four landings of the glass drum (Almaz's pram, the Kovalenko mittens and Kofi's bike, Ilze's bench, Nino's geraniums), cork boards at the drum end of each corridor, shut doors with plates and sounds by the hour of four real neighbours (2-01, 3-02, 3-08, 3-10), and the open corner flat 3-01 of Ilze and Soren Mansour (townsfolk t_mansour_ilze, t_mansour_soren); quests home_mansour and rcb_mitten (a red mitten from the lost and found or the crows); dev points rcb_*.",
  "acts": {
   "rcb_scale": {
    "prompt": "city.rcb.scale.prompt",
@@ -1711,6 +1711,17 @@
      ]
     }
    ]
+  },
+  "rcb_l2_whose": {
+   "like": "look_misc",
+   "prompt": "city.rcb.p.slip",
+   "minutes": 1,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "lines": [
+    "city.rcb.slip.1",
+    "city.rcb.slip.2"
+   ]
   }
  },
  "rules": {
@@ -2054,6 +2065,9 @@
   },
   "ribbon_corner_block/flat_tea_chair": {
    "act": "rcb_m_tea"
+  },
+  "ribbon_corner_block/landing_2_slip": {
+   "act": "rcb_l2_whose"
   }
  },
  "quests": [
@@ -2260,6 +2274,47 @@
        "notebook": 1,
        "cookies": 1
       }
+     }
+    }
+   ]
+  },
+  {
+   "id": "rcb_mitten",
+   "kind": "side",
+   "start_on": {
+    "event": "visit",
+    "target": "P-T4H2"
+   },
+   "stages": [
+    {
+     "id": "whose",
+     "objectives": [
+      {
+       "id": "slip",
+       "event": "do",
+       "target": "rcb_l2_mittens"
+      }
+     ]
+    },
+    {
+     "id": "pair",
+     "objectives": [
+      {
+       "id": "mitten",
+       "event": "have",
+       "target": "lost_mitten"
+      },
+      {
+       "id": "bring",
+       "event": "do",
+       "target": "rcb_l2_whose"
+      }
+     ],
+     "reward": {
+      "items": {
+       "lollipop": 1
+      },
+      "rubles": 10
      }
     }
    ]

@@ -83,7 +83,8 @@ furniture tells their story, and they have something small for the hero to do.
   retired painter (quest `home_okada`), the caretaker Toivo Asanov
 - [~] P-T4H2 ribbon_corner_block: the lived-in house (2026-12-12, branch interiors-1212-corner): the open corner flat 3-01 of
   Ilze Mansour (writer) and Soren Mansour (programmer, an owl), who talk in notes (window seat where the ribbon meets the end
-  window, typewriter and draft, terminal, kettle, photo; quest `home_mansour`: the landings for her chapter), the glass drum's
+  window, typewriter and draft, terminal, kettle, photo; quest `home_mansour`: the landings for her chapter; `rcb_mitten`: a pair
+  for the red mitten on the landing's radiator), the glass drum's
   four different landings, the lobby's duty corner, closed leaves in every flat door, four real neighbours sounding by the hour
 - [ ] P-BRIDGEHOUSE stacked_beam_tower: lobby, the gallery view room at 32 m
 - [~] P-RISER1, P-RISER2 terrace_riser_housing: terrace gardens, one maisonette. Stories 2026-11-13: the Girmas' sunspots
