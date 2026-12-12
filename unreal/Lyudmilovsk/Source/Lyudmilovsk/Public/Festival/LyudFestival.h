@@ -357,6 +357,10 @@ public:
 	ALyudBonfire();
 	void Setup(const FVector& At, bool bEffigy, double InEndsAt);
 	virtual void Tick(float DeltaTime) override;
+	/** The clock Setup's InEndsAt is on: calendar seconds. */
+	static double NowCal(const UWorld* World);
+	/** Whoever sits by it feeds it: it burns till then at least (it never ends sooner for this). */
+	void KeepUntil(double InEndsAt) { EndsAt = FMath::Max(EndsAt, InEndsAt); }
 
 private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Flames;

@@ -17,7 +17,7 @@ DEST = "/Game/Characters/Humans/Props"
 NAMES = ["phone", "cigarette", "camera", "umbrella", "rod", "brush", "binoculars", "newspaper", "book", "knitting",
          "ice_cream", "cup", "bag", "easel", "spade", "watering_can", "mop", "torch", "bucket", "suitcase", "broom", "rake",
          # the days (docs/town_life.md "The days"): the chess board on a bench, the birthday's cake box and cake, the carnations
-         "chess", "cake_box", "cake", "flowers",
+         "chess", "cake_box", "cake", "flowers", "guitar",
          # the yacht school's (docs/yacht_school.md "Clips (part D)"); life_jacket is worn, attached to spine_03
          "megaphone", "whistle", "bailer", "knot_cord", "hose_nozzle", "stopwatch", "start_flag", "clipboard", "life_jacket",
          # the hedgehog, walking and curled up (blender/animals/hedgehog.py writes them into the same folder; ULyudPets draws them)

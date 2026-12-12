@@ -57,6 +57,8 @@ static int TownPursuits(int Argc, char** Argv)
 	std::vector<int> LastAct((size_t)N, -1);
 	std::vector<double> WantAt((size_t)N, -1e18);
 	std::vector<double> WatchSince((size_t)N, -1.0);
+	const int Paper = W.ThingId("paper"), ReadPaper = W.FindActivity("read_paper");
+	int PaperNone = 0;
 	int WantsMade = 0, WantsKept = 0, FeedNoBread = 0, ReturnNotDue = 0, GetWithFill = 0, WatchLong = 0, WatchCrowdMax = 0;
 	int FlowerVisits = 0, FlowersBought = 0;
 	double ReadWithBook = 0.0, ReadWithout = 0.0;
@@ -64,6 +66,7 @@ static int TownPursuits(int Argc, char** Argv)
 	// the circles: per meeting (circle, day) how many of its members were at it half an hour in
 	struct FMeeting { int Circle; int Day; int There; int Of; };
 	std::vector<FMeeting> Meetings;
+	int RingSeen = 0, RingOk = 0;
 	// what keeps out of whose way (docs/town_pursuits.md), watched over the whole run: nobody over a thing's most or with
 	// it past its keep; a want's errand not begun near a date, a plan, the outing or a circle, and nobody on one (or on the
 	// want) while that is on; onlookers only among the idle; the birds' bread used up by the feeding; a ritual that
@@ -247,6 +250,31 @@ static int TownPursuits(int Argc, char** Argv)
 					There += P.Activity == P.CircleAct && P.Place == P.CirclePlace && (P.State == EState::Doing || P.State == EState::Settling) ? 1 : 0;
 				}
 				Meetings.push_back({ Ci, W.Weekday, There, (int)Cc.People.size() });
+				// the guitar's circle stands round the fire: each on a spot of the ring, turned to the middle
+				if (Cc.Id == "guitar")
+				{
+					std::vector<V3> Stood;
+					for (const int M : Cc.People)
+					{
+						const FPerson& P = W.People[(size_t)M];
+						if (P.Activity != P.CircleAct || P.Place != P.CirclePlace || P.State != EState::Doing)
+						{
+							continue;
+						}
+						const V3 Fire = W.Places[(size_t)P.Place].Portal;
+						const float Far = (Fire - P.Pos).Len2D();
+						float Turn = std::atan2(Fire.Y - P.Pos.Y, Fire.X - P.Pos.X) * 57.29578f - P.Yaw;
+						Turn = std::fabs(std::remainder(Turn, 360.f));
+						bool bAlone = true;
+						for (const V3& Q : Stood)
+						{
+							bAlone &= (Q - P.Pos).Len2D() > 0.8f;
+						}
+						Stood.push_back(P.Pos);
+						RingSeen++;
+						RingOk += Far > 1.8f && Far < 3.2f && Turn < 20.f && bAlone ? 1 : 0;
+					}
+				}
 			}
 		}
 		if (T < NextMinute)
@@ -270,6 +298,10 @@ static int TownPursuits(int Argc, char** Argv)
 			if (P.Activity == Feed && Bread >= 0 && !P.Things[Bread] && !bOff)
 			{
 				FeedNoBread++;
+			}
+			if (P.Activity == ReadPaper && Paper >= 0 && !P.Things[Paper] && !bOff)
+			{
+				PaperNone++;
 			}
 			if ((P.Activity == ReadBench || P.Activity == ReadHome) && Book >= 0)
 			{
@@ -425,7 +457,7 @@ static int TownPursuits(int Argc, char** Argv)
 		CirclesAlive += bAlive ? 1 : 0;
 	}
 	std::printf("\nminutes:");
-	for (const char* Id : { "feed_birds", "buy_bread", "library_borrow", "library_return", "buy_flowers", "treat_cats", "read_bench", "read_home", "fish_shore",
+	for (const char* Id : { "feed_birds", "buy_bread", "buy_paper", "read_paper", "library_borrow", "library_return", "buy_flowers", "treat_cats", "read_bench", "read_home", "fish_shore",
 		"circle_anglers", "circle_knit", "circle_paint", "circle_naturalists", "circle_guitar", "circle_choir" })
 	{
 		std::printf(" %s %.0f", Id, Minutes[Id]);
@@ -474,12 +506,16 @@ static int TownPursuits(int Argc, char** Argv)
 			}
 			CHECK(Held > 40 && Titled == Held && (int)Different.size() * 2 > Held, "every book held has a title (%d of %d, %d different)", Titled, Held, (int)Different.size());
 		}
+		CHECK(Paper >= 0 && HadAtStart[Paper] > 30 && Got[(size_t)Paper] > 10 && Minutes["read_paper"] > 300.0 && PaperNone == 0,
+			"the morning paper: some take it by post, the others buy it at a kiosk, and nobody reads the air (%d had it, %d bought, %.0f person-minutes read, %d without)",
+			Paper >= 0 ? HadAtStart[Paper] : 0, Paper >= 0 ? Got[(size_t)Paper] : 0, Minutes["read_paper"], PaperNone);
 		CHECK(ReturnNotDue == 0 && GetWithFill == 0, "no book goes back before it is due, nobody borrows a second (%d, %d)", ReturnNotDue, GetWithFill);
 		CHECK(ReadWithBook > 1000.0 && Minutes["read_bench"] > 500.0, "library books are read on benches and at home (%.0f person-minutes with a book; the benches %.0f)", ReadWithBook, Minutes["read_bench"]);
 		CHECK(NumDays < 5 || (FlowersBought > 0 && FlowerVisits * 2 >= FlowersBought), "a birthday's guests buy flowers and carry them to the visit (%d; %d)", FlowersBought, FlowerVisits);
 		CHECK(NumDays < 6 || (Got[(size_t)Catch] > 0 && Used[(size_t)Catch] > 0), "the anglers catch something, and it is eaten or goes to the cats (%d, %d)", Got[(size_t)Catch], Used[(size_t)Catch]);
 		CHECK(NumDays < 7 || ((int)Meetings.size() >= 8 && MeetOk * 4 >= (int)Meetings.size() * 3 && CirclesAlive == (int)W.Circles.size()),
 			"the circles meet: at least half of the members at three meetings in four, every circle at one or more (%d of %d; %d of %d circles)", MeetOk, (int)Meetings.size(), CirclesAlive, (int)W.Circles.size());
+		CHECK(NumDays < 7 || (RingSeen >= 6 && RingOk == RingSeen), "the guitar's circle stands in a ring round the fire, everybody turned to it (%d of %d)", RingOk, RingSeen);
 		CHECK(OverMax == 0 && Stale == 0, "nobody holds more of a thing than its most, nor keeps it past its days (%d, %d person-minutes)", OverMax, Stale);
 		CHECK(FeedStints > 20 && FeedStintsUsed == FeedStints, "every feeding of the birds uses the bread up (%d of %d)", FeedStintsUsed, FeedStints);
 		CHECK(ErrandNearAppt == 0 && ClashErrand == 0 && ClashWant <= 60,

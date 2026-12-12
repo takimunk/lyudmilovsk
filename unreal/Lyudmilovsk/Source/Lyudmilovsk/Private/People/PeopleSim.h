@@ -258,6 +258,7 @@ namespace LyudPeople
 		float GivesChance = 1.f, WithMore = 0.f;
 		std::string GivesLikes, NeedsName, UsesName, GivesName, WithName;
 		bool bGet = false, bForWant = false, bDue = false, bCircle = false;
+		bool bFacePlace = false;            // "face": "place": whoever is at it is turned to the place's middle (the fire they stand round)
 		float Draws = 0.f;
 		std::vector<int> PlaceIdx;          // the places of its kinds (built after loading; "home" and gatherings aside)
 		std::vector<int> SlotK, PlaceK;     // Slots and Places interned
@@ -764,6 +765,7 @@ namespace LyudPeople
 			int DoneMinutes = 0;        // minutes of use after which it is done with (a book read): due at once; 0 never
 			float Seed = 0.f;           // the share of those who could have got one who have one when the world begins
 			std::string SeedLikes;      // ... of those with a like for this activity only ("" anybody the errand is for)
+			float Daily = 0.f;          // the share of those the errand is for who have one every morning without it (the paper they take by post)
 		};
 		std::vector<FThing> Things;
 		bool bPursuits = true;          // false: no pursuits (the tests of what was there before)

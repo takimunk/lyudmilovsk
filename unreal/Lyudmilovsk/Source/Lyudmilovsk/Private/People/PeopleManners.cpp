@@ -15,11 +15,11 @@ namespace LyudPeople
 			"cover_head", "phone_call", "phone_scroll", "smoke", "photo", "feed_birds", "umbrella", "fish", "paint", "binoculars",
 			"newspaper", "book", "knit", "ice_cream", "drink", "carry_bag", "point_sky", "skip_stone", "dominoes", "piano", "dig",
 			"water", "weed", "mop", "torch", "sail_rig", "sail_knot", "sail_hose", "sail_knots", "sail_listen", "sail_point", "sail_megaphone",
-			"sail_whistle", "sail_flag", "sail_watch", "sail_cheer" };
+			"sail_whistle", "sail_flag", "sail_watch", "sail_cheer", "guitar" };
 		const char* PropNames[(int)EProp::Num] = { "none", "phone", "cigarette", "camera", "umbrella", "rod", "brush", "binoculars",
 			"newspaper", "book", "knitting", "ice_cream", "cup", "bag", "spade", "watering_can", "mop", "torch", "suitcase",
 			"broom", "rake", "cake_box", "flowers", "megaphone", "whistle",
-			"stopwatch", "clipboard", "start_flag", "hose_nozzle", "knot_cord", "bailer" };
+			"stopwatch", "clipboard", "start_flag", "hose_nozzle", "knot_cord", "bailer", "guitar" };
 		const char* HabitNames[] = { "smoker", "phone", "reader", "feeder", "photographer", "knitter", "umbrella", "sweet", "dozer",
 			"hands_back" };
 		constexpr int NumHabits = (int)(sizeof(HabitNames) / sizeof(HabitNames[0]));
@@ -347,6 +347,7 @@ namespace LyudPeople
 				Warnings.push_back(Id + ": unknown today " + J["today"].S());
 			}
 			D.Has = J["has"].S();
+			D.bLead = J["lead"].F() > 0.f;
 			D.Trait = J["trait"].S();
 			D.Weight = J["weight"].F(1.f);
 			if (J["seconds"].Size() == 2)
@@ -867,6 +868,10 @@ namespace LyudPeople
 			return 0.f;
 		}
 		if (!D.Has.empty() && !W.HasThing(P.Id, D.Has))
+		{
+			return 0.f;
+		}
+		if (D.bLead && (P.Circle < 0 || P.Circle >= (int)W.Circles.size() || W.Circles[(size_t)P.Circle].People.empty() || W.Circles[(size_t)P.Circle].People[0] != P.Id))
 		{
 			return 0.f;
 		}

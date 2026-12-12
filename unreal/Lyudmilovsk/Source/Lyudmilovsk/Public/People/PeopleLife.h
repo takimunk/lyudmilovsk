@@ -357,6 +357,9 @@ private:
 	void RefreshSkyShow(float Cloud, bool bSunUp);
 	/** Ice creams and meals eaten outdoors and anglers' catches near the player offered to the gulls (UBirdLifeSubsystem::AddMorsel), once a second. */
 	void RefreshMorsels(const FVector& Cam);
+	/** The fire of a circle that meets at the bonfire place (the guitar's evenings): lit when two of them are there, fed while they stay, once a second. */
+	void RefreshCircleFire(const FVector& Cam);
+	TWeakObjectPtr<class ALyudBonfire> CircleFire;
 	TSet<int32> MorselPeople;
 	int32 MorselSerialSeen = 0;
 	/** Person -> MannerClock until which they offer the gulls nothing (a gull has just taken theirs). */

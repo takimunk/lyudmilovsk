@@ -86,6 +86,8 @@ namespace LyudPeople
 		SailFlag,       // a flag hoisted on the signal mast, hand over hand
 		SailWatch,      // a hand shading the eyes, the sea scanned
 		SailCheer,      // fists up, a bounce, clapping (the finish)
+		// the pursuits (docs/town_pursuits.md): the guitar at the circle's bonfire, strummed (prop guitar; the circle's first member)
+		Guitar,
 		Num
 	};
 	const char* MannerName(EManner M);
@@ -102,7 +104,9 @@ namespace LyudPeople
 		// the days (docs/town_life.md "The days"): the birthday's cake box carried home, a birthday guest's carnations
 		CakeBox, Flowers,
 		// the yacht school's (props.py); EProp::Num stays <= 32 (FManners::PropsReady is a bit per prop)
-		Megaphone, Whistle, Stopwatch, Clipboard, StartFlag, HoseNozzle, KnotCord, Bailer, Num
+		Megaphone, Whistle, Stopwatch, Clipboard, StartFlag, HoseNozzle, KnotCord, Bailer,
+		// the guitar circle's (the last bit: EProp::Num is 32 now)
+		Guitar, Num
 	};
 	static_assert((int)EProp::Num <= 32, "FManners::PropsReady holds a bit per prop");
 	const char* PropName(EProp P);
@@ -197,6 +201,7 @@ namespace LyudPeople
 		int Gather = -1;                // EGatherMode: only at a gathering of this mode
 		bool bWaiting = false;          // only waiting for the train
 		uint8_t Today = 0;              // "today": only whoever has this today (ETodayBit: sleepy, cold, guest; PeopleDays.cpp)
+		bool bLead = false;             // "lead": only the first member of a circle (FWorld::Circles: whoever brings the guitar)
 		std::string Has;                // "has": only whoever carries this thing (FWorld::Things: flowers, a book; PeoplePursuits.cpp)
 		std::string Trait;              // warmth, nerve, curiosity, tidy: the more of it, the likelier
 		float Weight = 1.f;

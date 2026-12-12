@@ -145,7 +145,7 @@ lines may hold `{8}`, the title in the player's language (`book.title.<work>`): 
 
 ## Not done
 
-- The choir is silent (it sits on the stage's chairs now, docs/circles.md); the guitar at the bonfire has no guitar in anybody's hands.
+- The choir is silent (it sits on the stage's chairs now, docs/circles.md). The guitar is seen and not heard: LyudInstruments plays only for the hero.
 - The hero's side of the circles (the invitation, the meeting's rounds, the stamps) is docs/circles.md.
 - `sweet` waits for the weekend fair's stalls.
 - A catch has no prop: it is carried unseen.
@@ -171,3 +171,37 @@ Found by the older suites once the pursuits were on (2026-12-11), and now rules 
 - **A resident's crumbs tame nobody for the player.** The pile is thrown as somebody else's (`AddFeedPile(..., bSomebodyElses)`,
   `FPile::bOther`): the birds come down to it, but pecking it adds nothing to their trust in the player (the bird feed
   balance; tools/birdsim "somebody else's crumbs").
+
+## The morning paper
+
+`paper` (keeps a day). `read_paper` needs it. Four in ten of those the kiosk's errand is for (30 and older) take the town
+paper by post and have it every morning (`"daily"` on the thing, `RollThings`); the others who feel like a bench and a
+paper buy one at a kiosk first (`buy_paper`, 6:30 to 11:30). Lines: `pursuit_buy_paper`, `pursuit_read_paper` (`has = paper`).
+A week of the town: 240 have it by post, 73 bought, nobody reads without one.
+
+Rows added to activities.json after 2026-12-12 go LAST in the file (`ROWS_LAST` in town_pursuits.py): a row put in the
+middle moves every later activity's number and the people's dice with it (`peoplesim test` then failed "everybody eats"
+and "Stas hurries to the bench" for the club's regulars, with nothing else changed).
+
+Suites on main 2b06e9e9 + this branch (2026-12-12): `peoplesim street` passes again (kvass 44 person-minutes, dominoes 5):
+the two peak checks that failed after the earlier merge moved back with the dice, nothing else. They still want a spread
+over seeds. `mannersim` with the default seed fails "friends keep their weekly date" (21 of 71, the bar is over 30%);
+over SIM_SEED 1-4 the branch keeps 26, 24, 33, 29 dates and main 29, 28, 22, 27: the same spread, and main itself sits at
+32% on seed 3. The bar was set when the mean was 43%; on today's main it is about 40%.
+
+## The fire and the guitar
+
+The guitar's evenings looked like seven people in a row looking at the sea. Now:
+
+- `S-BONFIRE` has nine slots of kind `fire_ring` (2.4 m from the middle, 40 degrees apart, one person each; written by
+  `town_pursuits.py` `build_places`), and `circle_guitar` uses only them. The activity key `"face": "place"` turns
+  whoever arrives to the place's middle (FActivity::bFacePlace), whatever the slot's own yaw.
+- The manner `guitar` (prop `guitar`, EHold::TwoHands) has `"lead": 1`: only the circle's first member plays
+  (FMannerDef::bLead). The others sway and now and then clap (rows in MANNERS_LAST). The prop is
+  `blender/humans/props.py` `guitar` (842 triangles); until SM_Prop_guitar is imported the manner is never picked.
+- The fire: `UPeopleLifeSubsystem::RefreshCircleFire` (once a second) lights an `ALyudBonfire` in the middle while two or
+  more of the circle stand there and keeps feeding it (`KeepUntil`, 15 minutes ahead); it dies down over its last ten
+  minutes once they have gone. A holiday's own bonfire on the place is used as it is. The hero's guitar finds this fire
+  like any other (ULyudInstruments::FindBonfire).
+- Test: `peoplesim pursuits` "the guitar's circle stands in a ring round the fire, everybody turned to it"; mannersim
+  sees `guitar` on its festival Friday.

@@ -3404,6 +3404,11 @@ ALyudBonfire::ALyudBonfire()
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 }
 
+double ALyudBonfire::NowCal(const UWorld* World)
+{
+	return CalSeconds(World);
+}
+
 void ALyudBonfire::Setup(const FVector& At, bool bEffigy, double InEndsAt)
 {
 	StartsAt = CalSeconds(GetWorld());

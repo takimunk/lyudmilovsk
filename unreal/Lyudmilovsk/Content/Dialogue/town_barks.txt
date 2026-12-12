@@ -6260,6 +6260,15 @@ say = town.pev_after.1..2
 doing = buy_bread
 say = town.pursuit_buy_bread.1..3
 
+[pursuit_buy_paper]
+doing = buy_paper
+say = town.pursuit_buy_paper.1..3
+
+[pursuit_read_paper]
+doing = read_paper
+has = paper
+say = town.pursuit_read_paper.1..2
+
 [pursuit_feed]
 doing = feed_birds
 say = town.pursuit_feed.1..4

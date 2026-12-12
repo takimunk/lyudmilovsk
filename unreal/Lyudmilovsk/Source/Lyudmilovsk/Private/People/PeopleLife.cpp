@@ -55,6 +55,7 @@
 #include "Sea/LyudSwim.h"
 #include "HeroCharacter.h"
 #include "Weather/LyudWeather.h"
+#include "Festival/LyudFestival.h"
 #include "Winter/LyudWinter.h"
 #include "Sea/LyudSea.h"
 #include "Camera/PlayerCameraManager.h"
@@ -1283,6 +1284,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			SkyShowTimer = 1.f;
 			RefreshSkyShow(MNow.Cloud, S.bSunUp);
 			RefreshMorsels(Cam);
+			RefreshCircleFire(Cam);
 		}
 		MNow.SkyShow = SkyShow;
 	}
@@ -2873,6 +2875,75 @@ void UPeopleLifeSubsystem::SetSkyShow(FName What, float Strength, float Seconds)
 	SkyShowTimer = 0.f;
 }
 
+void UPeopleLifeSubsystem::RefreshCircleFire(const FVector& Cam)
+{
+	// a circle whose meeting turns its people to the middle of a bonfire place ("face": "place" in activities.json, the
+	// guitar's evenings) has a fire there: lit once two of them stand by it, fed while they do, dying down a quarter of
+	// an hour after the last one has gone (docs/town_pursuits.md)
+	UWorld* World = GetWorld();
+	if (!Sim || !World)
+	{
+		return;
+	}
+	for (const LP::FWorld::FCircle& C : Sim->Circles)
+	{
+		int32 There = 0, Place = -1;
+		for (const int M : C.People)
+		{
+			if (M < 0 || M >= (int)Sim->People.size())
+			{
+				continue;
+			}
+			const LP::FPerson& P = Sim->People[(size_t)M];
+			if (P.State == LP::EState::Doing && P.Activity >= 0 && P.Activity == P.CircleAct && P.Place >= 0 && P.Place == P.CirclePlace
+				&& Sim->Activities[(size_t)P.Activity].bFacePlace && Sim->Places[(size_t)P.Place].Kind == "bonfire")
+			{
+				There++;
+				Place = P.Place;
+			}
+		}
+		if (There < 2)
+		{
+			continue;
+		}
+		const LP::V3& Mid = Sim->Places[(size_t)Place].Portal;
+		const FVector At(Mid.X * 100.f, Mid.Y * 100.f, Mid.Z * 100.f);
+		if (FVector::DistSquared2D(At, Cam) > FMath::Square(60000.0))
+		{
+			return;
+		}
+		const double Until = ALyudBonfire::NowCal(World) + 900.0;
+		if (!CircleFire.IsValid())
+		{
+			// a holiday's own bonfire on the place serves as well
+			for (TActorIterator<ALyudBonfire> It(World); It; ++It)
+			{
+				if (FVector::DistSquared2D(It->GetActorLocation(), At) < FMath::Square(800.0))
+				{
+					CircleFire = *It;
+					break;
+				}
+			}
+			if (!CircleFire.IsValid())
+			{
+				FActorSpawnParameters Params;
+				Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+				Params.ObjectFlags |= RF_Transient;
+				if (ALyudBonfire* Fire = World->SpawnActor<ALyudBonfire>(At, FRotator::ZeroRotator, Params))
+				{
+					Fire->Setup(At, false, Until);
+					CircleFire = Fire;
+				}
+			}
+		}
+		if (ALyudBonfire* Fire = CircleFire.Get())
+		{
+			Fire->KeepUntil(Until);
+		}
+		return;
+	}
+}
+
 void UPeopleLifeSubsystem::RefreshMorsels(const FVector& Cam)
 {
 	// an ice cream eaten outdoors near the player is food a herring gull may snatch (the bird habit gull_snatch,
@@ -3520,6 +3591,15 @@ void ANpcBody::PlaceMannerProp(bool bShow)
 		{
 			// a newspaper stands up before the eyes (only tipped back a little), not lying in the hands like a tray
 			Face.Z *= 0.3f;
+		}
+		if ((LyudPeople::EProp)MannerPropKind == LyudPeople::EProp::Guitar)
+		{
+			// a guitar: its neck from the strumming hand towards the hand on the frets, a little up; the soundboard out
+			// from the body (tipped up a little to the player's eyes), the body's back against the belly
+			const FVector Neck = (At[1 - M] - At[M]).GetSafeNormal(UE_SMALL_NUMBER, Q.GetAxisX());
+			Loc = (At[0] + At[1]) * 0.5 - Fwd * (5.f * S);
+			Rot = FRotationMatrix::MakeFromXZ(Neck, (Fwd + Up * 0.25f).GetSafeNormal()).Rotator();
+			break;
 		}
 		Rot = FRotationMatrix::MakeFromXZ(Across, Face).Rotator();
 		break;
