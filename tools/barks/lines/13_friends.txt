@@ -3,7 +3,8 @@
 ## bond = friendly | friend | close: how close the speaker is to the hero (absent: anyone). {0} is the nickname the
 ## friend gave him (friends.nick.*), only in sets with bond = friend close. Greetings (to = hero), a wave from afar
 ## (on = friend_wave), the friend's day told on a bench (on = friend_bench), at their family's weekend outing
-## (on = friend_outing), his postcard came (on = friend_card), his present remembered (on = friend_gift).
+## (on = friend_outing), his postcard came (on = friend_card), his present remembered (on = friend_gift), the weekend fair
+## together (on = friend_fair_*).
 ## Russian: the speaker's own words never agree in gender (no past tense about themselves); the hero is a boy.
 ## ---------------------------------------------------------------------------------------------------------------
 
@@ -443,3 +444,108 @@ on = friend_gift
 bond = friend close
 say town.friend_gift_named.1 | {0}, твой подарок у меня до сих пор на виду. Ну, что от него осталось. | {0}, your present is still on show at mine. Well, what's left of it. | {0}、贈り物はまだ飾ってるよ。残った分だけね。
 say town.friend_gift_named.2 | {0}, ты меня тогда так обрадовал! Теперь моя очередь что-нибудь придумать. | {0}, you made me so happy that time! Now it's my turn to think of something. | {0}、あのときはほんとにうれしかった！今度はこっちが何か考える番だね。
+
+## --- the weekend fair together (docs/weekend_fair.md "With a friend", ULyudFriends::TickFair): met at the cash booth,
+## along the lane, the garlands coming on, the next seat on the chain swing or across his boat, off again, a prize of his
+## at the hoopla or the cans, a candy apple at the long table, goodbye ---
+
+[friend_fair_meet]
+on = friend_fair_meet
+bond = friend close
+sun = day cloudy
+say town.friend_fair_meet.1 | {0}, вот и ты! Билеты здесь, очередь маленькая, всё идёт по плану. | {0}, there you are! The tickets are here, the queue's short, everything's going to plan. | {0}、来た来た！切符はここ。行列も短いし、計画どおり。
+say town.friend_fair_meet.2 | Пришёл! А я уже думаю, с чего начнём: с цепочной карусели или с лодочек? | You came! I'm already wondering where to start: the chain swing or the boats? | 来てくれた！どこから行こうか考えてたんだ。チェーンブランコ？それともブランコ船？
+say town.friend_fair_meet.3 | {0}! Слышишь шарманку? Пойдём, пока весь город не набежал. | {0}! Hear the barrel organ? Come on, before the whole town turns up. | {0}！手回しオルガン、聞こえる？町じゅうが来る前に行こう。
+
+[friend_fair_meet_eve]
+on = friend_fair_meet
+bond = friend close
+sun = low night
+say town.friend_fair_meet_eve.1 | {0}, успел! Сейчас зажгут гирлянды: ради этого всё и затевалось. | {0}, just in time! They're about to light the garlands: that's what it was all for. | {0}、間に合った！もうすぐ電飾がつくよ。このために来たんだ。
+say town.friend_fair_meet_eve.2 | Вечером здесь совсем другое место. Пойдём, сам увидишь. | In the evening it's a different place altogether. Come on, you'll see. | 夜はまるで別の場所になるんだ。行こう、見ればわかる。
+say town.friend_fair_meet_eve.3 | {0}! Шарманщик играет вечерний вальс. Это значит, мы как раз вовремя. | {0}! The organ grinder's playing the evening waltz. That means we're right on time. | {0}！オルガン弾きが夜のワルツを弾いてる。ちょうどいい時間ってことだね。
+
+[friend_fair_meet_kid]
+on = friend_fair_meet
+bond = friend close
+age = kid
+weight = 2
+say town.friend_fair_meet_kid.1 | {0}! Мне дали денег на две карусели и одно яблоко! Пошли, пошли! | {0}! I've got money for two rides and one apple! Come on, come on! | {0}！乗り物ふたつとりんごあめひとつ分のお金もらったよ！行こう行こう！
+say town.friend_fair_meet_kid.2 | Ты правда пришёл! А я всем говорю, что мы идём на ярмарку вместе! | You really came! I keep telling everyone we're going to the fair together! | ほんとに来た！いっしょに縁日に行くって、みんなに言っちゃった！
+
+[friend_fair_walk]
+on = friend_fair_walk
+bond = friend close
+say town.friend_fair_walk.1 | Пахнет карамелью на всю набережную. Как тут пройти мимо? | The whole promenade smells of caramel. How can anyone walk past? | 遊歩道じゅうがキャラメルのにおい。素通りなんてできないよ。
+say town.friend_fair_walk.2 | Смотри, кольца у зазывалы опять летят мимо. Попробуешь? | Look, the rings are missing again at the hoopla. Will you have a go? | 見て、輪投げの輪がまた外れてる。やってみる？
+say town.friend_fair_walk.3 | В детстве мне казалось, что ярмарка — это целый город. Сейчас кажется так же. | When I was little the fair seemed a whole town. It still does. | 子どものころ、縁日はひとつの町みたいに思えた。いまでもそう思う。
+say town.friend_fair_walk.4 | {0}, давай ещё раз до конца ряда и обратно. Не спешим же? | {0}, once more to the end of the row and back? We're not in a hurry, are we? | {0}、列の端までもう一往復しない？急いでないでしょ？
+say town.friend_fair_walk.5 | Шарманщик меня уже узнаёт. Значит, я хожу сюда слишком часто. Или как раз. | The organ grinder knows me by now. Either I come here too often, or just enough. | オルガン弾きにもう顔を覚えられちゃった。来すぎなのか、ちょうどいいのか。
+say town.friend_fair_walk.6 | Сладкую вату надо есть быстро, пока ветер не съел её первым. | Candy floss has to be eaten fast, before the wind eats it first. | 綿あめは早く食べなきゃ。風に先を越される前にね。
+
+[friend_fair_walk_eve]
+on = friend_fair_walk
+bond = friend close
+sun = low night
+weight = 2
+say town.friend_fair_walk_eve.1 | Под лампочками даже очередь за яблоками красивая. | Under the bulbs even the queue for apples looks lovely. | 電球の下だと、りんごあめの行列まできれいに見える。
+say town.friend_fair_walk_eve.2 | Слышишь, вальс стал медленнее? Вечером он всегда такой. | Hear how the waltz has slowed down? It always does in the evening. | ワルツがゆっくりになったの、聞こえる？夜はいつもこうなんだ。
+say town.friend_fair_walk_eve.3 | Море уже тёмное, а здесь светло. Как будто мы на корабле. | The sea's dark already, but it's bright here. As if we were on a ship. | 海はもう暗いのに、ここは明るい。まるで船の上にいるみたい。
+
+[friend_fair_lights]
+on = friend_fair_lights
+bond = friend close
+say town.friend_fair_lights.1 | Смотри, смотри — зажглись! Красная, жёлтая, голубая... | Look, look, they're on! Red, yellow, blue... | 見て見て、ついた！赤、黄、青…
+say town.friend_fair_lights.2 | {0}, гирлянды! Вот ради этого стоило ждать вечера. | {0}, the garlands! That's what it was worth waiting for the evening for. | {0}、電飾だ！これのために夜まで待ったかいがあった。
+say town.friend_fair_lights.3 | Будто кто-то рассыпал по набережной бусы. Красиво, правда? | As if someone had scattered beads along the promenade. Lovely, isn't it? | 遊歩道にビーズをばらまいたみたい。きれいだね。
+
+[friend_fair_chain]
+on = friend_fair_chain
+bond = friend close
+say town.friend_fair_chain.1 | Я на соседнее кресло! Держись за цепи, {0}! | I'll take the chair next to you! Hold on to the chains, {0}! | 隣の席にするね！鎖につかまって、{0}！
+say town.friend_fair_chain.2 | Рядом с тобой! Если закружится голова — смотри на горизонт. | Right next to you! If your head spins, look at the horizon. | 君の隣！目が回ったら水平線を見てね。
+say town.friend_fair_chain.3 | Ну всё, полетели. Кто громче крикнет — тот и победил. | That's it, we're off. Whoever shouts loudest wins. | よし、飛ぶよ。大きな声を出したほうが勝ち。
+
+[friend_fair_boats]
+on = friend_fair_boats
+bond = friend close
+say town.friend_fair_boats.1 | Я напротив! Раскачивай сильнее, {0}, до колокольчика! | I'm across from you! Swing harder, {0}, right up to the bell! | 向かいに乗るね！もっとこいで、{0}、ベルが鳴るまで！
+say town.friend_fair_boats.2 | Садимся вдвоём! Только не раскачивай так, что я выпаду. Хотя... раскачивай! | Two of us in one boat! Just don't swing so hard I fall out. Actually... swing! | ふたりで乗ろう！落ちるほどこがないでね。…やっぱり、こいで！
+say town.friend_fair_boats.3 | Лодочка на двоих. Ты гребёшь ногами, я смеюсь — честное разделение труда. | A boat for two. You pump, I laugh: a fair division of labour. | ふたり乗りの船。君がこいで、ぼくが笑う。公平な分担でしょ。
+
+[friend_fair_rode]
+on = friend_fair_rode
+bond = friend close
+say town.friend_fair_rode.1 | Ух! Земля ещё качается. Это нормально? | Whoa! The ground's still swaying. Is that normal? | うわあ！まだ地面がゆれてる。これって普通？
+say town.friend_fair_rode.2 | Видел, как сверху выглядит море? Ещё раз пойдём? | Did you see what the sea looks like from up there? Shall we go again? | 上から海がどう見えたか見た？もう一回行く？
+say town.friend_fair_rode.3 | {0}, у тебя лицо такое, будто ты сам летел, без кресла. | {0}, you look as if you'd flown by yourself, without the chair. | {0}、椅子なしで自分で飛んだみたいな顔してる。
+say town.friend_fair_rode.4 | Вот это было здорово. Я бы ещё, но сначала надо отдышаться. | That was great. I'd go again, but first I need to get my breath back. | 最高だった。もう一回乗りたいけど、まず息を整えなきゃ。
+
+[friend_fair_win]
+on = friend_fair_win
+bond = friend close
+say town.friend_fair_win.1 | Приз! {0}, да у тебя рука верная! | A prize! {0}, you've got a steady hand! | 景品だ！{0}、腕がたしかだね！
+say town.friend_fair_win.2 | Зазывала даже присвистнул. Всё на моих глазах, я свидетель! | The barker even whistled. I saw it all, I'm the witness! | 呼びこみのおじさんが口笛吹いてた。ちゃんと見てたよ、証人だからね！
+say town.friend_fair_win.3 | Вот это бросок! Научишь меня потом? | What a throw! Will you teach me later? | すごい投げ方！あとで教えてくれる？
+
+[friend_fair_table]
+on = friend_fair_table
+bond = friend close
+say town.friend_fair_table.1 | Держи яблоко. Одно тебе, одно мне — так честнее. | Here's an apple. One for you, one for me: that's fairer. | りんごあめ、どうぞ。ひとつは君に、ひとつはぼくに。そのほうが公平でしょ。
+say town.friend_fair_table.2 | Самое трудное — откусить так, чтобы карамель не досталась носу. | The hardest bit is biting so the caramel doesn't get your nose. | いちばんむずかしいのは、鼻にキャラメルがつかないようにかじること。
+say town.friend_fair_table.3 | {0}, посидим немного. Отсюда видно и карусель, и море. | {0}, let's sit a while. You can see the swing and the sea from here. | {0}、ちょっと座ろう。ここからブランコも海も見えるよ。
+
+[friend_fair_table_eve]
+on = friend_fair_table
+bond = friend close
+sun = low night
+weight = 2
+say town.friend_fair_table_eve.1 | Яблоко в карамели под гирляндами — вкуснее, чем днём. Проверено. | A candy apple under the garlands tastes better than by day. It's been tested. | 電飾の下で食べるりんごあめは、昼よりおいしい。実証済み。
+say town.friend_fair_table_eve.2 | Держи, пока тёплое. Посидим, посмотрим на огоньки. | Here, while it's warm. Let's sit and watch the lights. | はい、温かいうちに。座って明かりをながめよう。
+
+[friend_fair_bye]
+on = friend_fair_bye
+bond = friend close
+say town.friend_fair_bye.1 | Хороший вышел день, {0}. Спасибо, что пришёл. | It turned out a good day, {0}. Thanks for coming. | いい日になったね、{0}。来てくれてありがとう。
+say town.friend_fair_bye.2 | Ярмарка закрывается, а уходить не хочется. В следующий раз — снова вместе? | The fair's closing and I don't want to leave. Next time together again? | 縁日はおしまい。でも帰りたくないな。次もいっしょに行こうね？
+say town.friend_fair_bye.3 | Ну всё, пора. Карамель на пальцах — это надолго. | That's it, time to go. Caramel on your fingers lasts a long time. | さあ、帰ろう。指のキャラメルはなかなか取れないよ。

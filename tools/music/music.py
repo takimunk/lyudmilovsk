@@ -166,6 +166,15 @@ def main():
     fixed += ["music.radio.sail.class.%s" % k for k in ("optimist", "cadet", "luch")]
     for k in fixed:
         need(k, "used by the game")
+    # the weekday's items in the bulletins (the weekend fair, docs/weekend_fair.md "In the town"; MusicModel.h FDayNews)
+    days = {"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
+    for nd in st.get("news_days", []):
+        if not nd.get("keys") or any(d not in days for d in nd["days"].replace("-", ",").split(",")):
+            err("news_days %s: no keys or a bad day" % nd.get("days"))
+        if any(b not in (0, 1, 2) for b in nd.get("bulletins", [])):
+            err("news_days %s: bulletins are 0 (morning), 1 (noon), 2 (evening)" % nd["days"])
+        for k in nd.get("keys", []):
+            need(k, "weekday news item")
 
     roles = {k: v for k, v in content["players"].items() if not k.startswith("_")}
     data = {
@@ -179,7 +188,7 @@ def main():
             "schedule": st["schedule"], "weather_pools": st["weather_pools"], "news_per_bulletin": st["news_per_bulletin"],
             "requests_per_hour": st["requests_per_hour"], "shipping_areas": st["shipping_areas"],
             "request_collect": st.get("request_collect", ""),
-            "news": news, "news_season": seasons, "requests": requests, "dedications": dedications, "ship_areas": ship,
+            "news": news, "news_season": seasons, "news_days": st.get("news_days", []), "requests": requests, "dedications": dedications, "ship_areas": ship,
         },
     }
 

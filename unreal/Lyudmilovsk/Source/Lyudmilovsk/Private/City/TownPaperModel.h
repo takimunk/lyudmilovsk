@@ -144,6 +144,20 @@ namespace LyudPaper
 		bool Fits(int M) const { return Months.empty() || std::find(Months.begin(), Months.end(), M) != Months.end(); }
 	};
 
+	/** A line of the week (town_paper.json "weekly"): printed on the holidays page on its weekdays (0 Monday .. 6 Sunday) and
+	 *  months; of the entries of one day, one a week in turn (the weekend fair's: docs/weekend_fair.md "In the town"). */
+	struct FWeeklyEntry
+	{
+		std::string Key;
+		std::vector<int> Days;
+		std::vector<int> Months;   // empty: any month
+		bool Fits(int Weekday, int M) const
+		{
+			return std::find(Days.begin(), Days.end(), Weekday) != Days.end()
+				&& (Months.empty() || std::find(Months.begin(), Months.end(), M) != Months.end());
+		}
+	};
+
 	struct FBirthday
 	{
 		std::string Who;   // townsfolk key (npc.<key>.name)
@@ -181,6 +195,7 @@ namespace LyudPaper
 		std::vector<FAnniversary> Anniversaries;
 		std::vector<FGood> Market;
 		std::vector<FPoolEntry> Fronts, Town, Ads;
+		std::vector<FWeeklyEntry> Weekly;
 		/** How many variants (1..n) each template kind has: "front.fest_today" -> 3 means paper.front.fest_today.1..3. */
 		std::vector<std::pair<std::string, int>> Variants;
 		std::vector<std::string> CinemaKeys;      // by weekday Mon..Sun, then the festival one
@@ -232,6 +247,14 @@ namespace LyudPaper
 			ReadPool(Root["fronts"], Fronts);
 			ReadPool(Root["town"], Town);
 			ReadPool(Root["ads"], Ads);
+			for (const LyudJson::FValue& V : Root["weekly"].Items)
+			{
+				FWeeklyEntry W;
+				W.Key = V["k"].S();
+				for (const LyudJson::FValue& D : V["days"].Items) W.Days.push_back(D.I(-1));
+				for (const LyudJson::FValue& M : V["months"].Items) W.Months.push_back(M.I());
+				if (!W.Key.empty() && !W.Days.empty()) Weekly.push_back(W);
+			}
 			for (const auto& F : Root["variants"].Fields) Variants.push_back({ F.first, std::max(1, F.second.I(1)) });
 			if (Fronts.size() < 2 || Town.empty() || Ads.size() < 3 || CinemaKeys.size() < 7)
 			{
@@ -998,6 +1021,21 @@ namespace LyudPaper
 				else if (F.SailSeason == 3)
 				{
 					Page.push_back({ "paper.sail.layup", {} });
+				}
+			}
+			// the line of the weekday (the weekend fair: Friday it goes up, Saturday and Sunday it is open, Monday it has gone):
+			// one of the day's entries, the next one each week
+			{
+				const int WeekWd = LyudFest::Weekday(F.Date);
+				std::vector<const FWeeklyEntry*> Today;
+				for (const FWeeklyEntry& W : Weekly)
+				{
+					if (W.Fits(WeekWd, F.Date.M)) Today.push_back(&W);
+				}
+				if (!Today.empty())
+				{
+					const size_t Week = (size_t)(std::max(0, F.Since) / 7);
+					Page.push_back({ Today[Week % Today.size()]->Key, {} });
 				}
 			}
 			// the first of the month: the photo club's contest opens with the month's theme

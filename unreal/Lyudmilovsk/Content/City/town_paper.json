@@ -555,6 +555,74 @@
    ]
   }
  ],
+ "weekly": [
+  {
+   "k": "paper.wfair.fri.1",
+   "days": [
+    4
+   ]
+  },
+  {
+   "k": "paper.wfair.fri.2",
+   "days": [
+    4
+   ]
+  },
+  {
+   "k": "paper.wfair.fri.3",
+   "days": [
+    4
+   ]
+  },
+  {
+   "k": "paper.wfair.sat.1",
+   "days": [
+    5
+   ]
+  },
+  {
+   "k": "paper.wfair.sat.2",
+   "days": [
+    5
+   ]
+  },
+  {
+   "k": "paper.wfair.sat.3",
+   "days": [
+    5
+   ]
+  },
+  {
+   "k": "paper.wfair.sun.1",
+   "days": [
+    6
+   ]
+  },
+  {
+   "k": "paper.wfair.sun.2",
+   "days": [
+    6
+   ]
+  },
+  {
+   "k": "paper.wfair.mon.1",
+   "days": [
+    0
+   ]
+  },
+  {
+   "k": "paper.wfair.mon.2",
+   "days": [
+    0
+   ]
+  },
+  {
+   "k": "paper.wfair.mon.3",
+   "days": [
+    0
+   ]
+  }
+ ],
  "market": [
   {
    "item": "apple",

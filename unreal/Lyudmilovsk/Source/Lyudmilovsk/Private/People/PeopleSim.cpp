@@ -2969,9 +2969,13 @@ namespace LyudPeople
 				{
 					Score -= Pull * Opt.PullMeters;
 				}
-				// a little variety among equal spots
-				uint32_t H = (uint32_t)(S * 2654435761u) ^ (uint32_t)(P.Id * 40503u) ^ HalfHour;
-				Score += Rand(H) * 25.f;
+				// a little variety among equal spots (not by whoever they meet: up to 25 m of it outweighed the seat beside
+				// them, and the chess partner sat down at the next bench)
+				if (!(bOuting && PiIdx == MeetAt && MeetBy))
+				{
+					uint32_t H = (uint32_t)(S * 2654435761u) ^ (uint32_t)(P.Id * 40503u) ^ HalfHour;
+					Score += Rand(H) * 25.f;
+				}
 				// and spots of their own: everybody has a few places out of the many (their bench, their cafe, their stretch of
 				// the promenade) they go a little out of their way for, the same ones every day (Fondness, above)
 				if (bFond)
@@ -4714,8 +4718,17 @@ namespace LyudPeople
 				P.bCycleWait = true;
 				P.State = EState::Doing;
 				P.Pose = EPose::Stand;
-				P.Pos = Sl.Approach;
-				P.Yaw = PeopleSimYawTo(Sl.Approach, Sl.Pos);
+				// not all on the gate's one spot: a loose line outside it, three abreast, each seat's rider at their own place in it
+				{
+					V3 Out = Sl.Approach - Places[(size_t)P.Place].Portal;
+					Out.Z = 0.f;
+					const float OutLen = Out.Len2D();
+					Out = OutLen > 0.1f ? Out * (1.f / OutLen) : V3(1.f, 0.f, 0.f);
+					const int N = std::max(0, Sl.Seat);
+					const float Back = 0.5f + 0.75f * (float)(N / 3), Lat = 0.7f * (float)(N % 3 - 1);
+					P.Pos = Sl.Approach + Out * Back + V3(-Out.Y * Lat, Out.X * Lat, 0.f);
+				}
+				P.Yaw = PeopleSimYawTo(P.Pos, Places[(size_t)P.Place].Portal);
 				// the wait is not the go: time for the stop to come and one whole go after it
 				P.Until = std::max(P.Until, Time + A.CycleRun + A.CycleStand + A.CycleRun + 2.0);
 				return;
@@ -4913,7 +4926,8 @@ namespace LyudPeople
 			for (const int SI : Pl.Slots)
 			{
 				const FSlot& Sl = Slots[SI];
-				if (SI == P.Slot || !Sl.Free(P.Id) || (Pl.Kind == "snow" && Sl.SnowJob < 0))
+				// (a friend's spot at the weekend fair is kept for the friend the game orders there: nobody wanders onto it)
+				if (SI == P.Slot || !Sl.Free(P.Id) || (Pl.Kind == "snow" && Sl.SnowJob < 0) || (Pl.Kind.size() == 5 && Pl.Kind == "wfair" && Sl.Kind == "friend_spot"))
 				{
 					continue;
 				}
@@ -6296,7 +6310,7 @@ namespace LyudPeople
 		}
 	}
 
-	bool FWorld::Order(int Person, const std::string& Activity, const std::string& PlaceId)
+	bool FWorld::Order(int Person, const std::string& Activity, const std::string& PlaceId, const V3* Near)
 	{
 		if (Person < 0 || Person >= (int)People.size())
 		{
@@ -6320,7 +6334,7 @@ namespace LyudPeople
 			{
 				continue;
 			}
-			const float D = (Slots[S].Approach - Where(P)).Len2D() - (Slots[S].Tag == P.ClubSeat ? 1000.f : 0.f);
+			const float D = (Slots[S].Approach - (Near ? *Near : Where(P))).Len2D() - (Slots[S].Tag == P.ClubSeat ? 1000.f : 0.f);
 			if (D < BestD)
 			{
 				BestD = D;

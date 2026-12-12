@@ -23,6 +23,11 @@ struct FLyudFoodDef
 	 *  eaten from its end lies along the palm toward the face: fingers to the left, palm up. Zero: the default. */
 	FVector MouthFingers = FVector::ZeroVector;
 	FVector MouthPalm = FVector::ZeroVector;
+	/** The palm's turn while it is carried, if not the default's (palm up), and where (look frame): a thing on a stick is carried
+	 *  thumb up in the fist, lower, the sweet standing up over it (the fair's candy apple: LyudFairGoods). Zero: the default. */
+	FVector CarryFingers = FVector::ZeroVector;
+	FVector CarryPalm = FVector::ZeroVector;
+	FVector CarryPos = FVector::ZeroVector;
 	float Small = 0.1f, Big = 0.22f, SteadyEach = 0.08f, SteadyEvery = 0.85f;
 	/** What it sounds like bitten: crisp (corn), soft (bread, pie), squeak (fresh cheese), chewy (smoked cheese), crunch (chips). */
 	FName Texture = TEXT("soft");

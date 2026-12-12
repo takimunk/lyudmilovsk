@@ -254,6 +254,15 @@ namespace LyudMusic
 		std::vector<FSegment> Schedule;
 		std::map<std::string, std::vector<std::string>> Roles;   // jukebox, player, radio, not_radio, request, auto_on, replace
 		std::vector<std::string> News, Requests, Dedications, ShipAreas;
+		/** Items of the weekday (station "news_days": the weekend fair, docs/weekend_fair.md "In the town"): read in the bulletins
+		 *  (0 the morning's, 1 noon's, 2 the evening's) of their days, one of the keys by the day's dice. */
+		struct FDayNews
+		{
+			int DaysMask = 0x7f;
+			int Bulletins = 7;
+			std::vector<std::string> Keys;
+		};
+		std::vector<FDayNews> DayNews;
 		std::vector<std::string> SeasonNews[4];
 		std::map<std::string, std::string> WeatherPools;
 		double RangeM = 7.0;
@@ -345,6 +354,25 @@ namespace LyudMusic
 			Strings(St["requests"], Requests);
 			Strings(St["dedications"], Dedications);
 			Strings(St["ship_areas"], ShipAreas);
+			DayNews.clear();
+			for (const LyudJson::FValue& V : St["news_days"].Items)
+			{
+				FDayNews D;
+				D.DaysMask = DaysMask(V["days"].S());
+				if (V["bulletins"].Size() > 0)
+				{
+					D.Bulletins = 0;
+					for (const LyudJson::FValue& B : V["bulletins"].Items)
+					{
+						D.Bulletins |= 1 << std::max(0, std::min(2, B.I(0)));
+					}
+				}
+				Strings(V["keys"], D.Keys);
+				if (!D.Keys.empty())
+				{
+					DayNews.push_back(D);
+				}
+			}
 			static const char* const SeasonNames[4] = { "winter", "spring", "summer", "autumn" };
 			for (int S = 0; S < 4; ++S)
 			{
@@ -1018,6 +1046,14 @@ namespace LyudMusic
 				if (Bulletin == 0 && !F.PaperHeadline.empty())
 				{
 					Say("music.radio.news.paper", { Lit(F.PaperHeadline) });
+				}
+				// the weekday's own items (the weekend fair on Friday and at the weekend)
+				for (const FDayNews& D : DayNews)
+				{
+					if ((D.DaysMask & (1 << SegWeekday)) && (D.Bulletins & (1 << Bulletin)))
+					{
+						Say(D.Keys[Hash((uint32_t)SegDay, 919u, (uint32_t)Bulletin) % D.Keys.size()]);
+					}
 				}
 				std::vector<std::string> Items;
 				NewsOfDay(SegDay, Bulletin, F.Season, Items);

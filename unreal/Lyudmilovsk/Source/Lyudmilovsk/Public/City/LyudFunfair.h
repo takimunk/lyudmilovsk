@@ -7,6 +7,7 @@
 
 class AHeroCharacter;
 class ALyudFairRides;
+class ALyudFireworks;
 class FJsonObject;
 class UAudioComponent;
 class UInstancedStaticMeshComponent;
@@ -37,7 +38,12 @@ class UStaticMeshComponent;
  * The barrel organ plays the day's waltz, and its evening tune once the bulbs are lit (a cross-fade; the day's loop
  * while the evening's sound is not imported).
  *
- * Console: lyud.Funfair.Info; dev actions wfair.open, wfair.evening, wfair.ticket (docs/dev_mode.md).
+ * On Sunday at 20:45, in a sky fit for it and on no holiday (the street's wfair_fireworks), a small closing firework goes
+ * up over the sea: the festival fireworks (ULyudFestivalSubsystem::LaunchFireworks), so the town looks up as at any; the
+ * people on the lane gather to watch it, the organ falls silent for the rest of the day, and the hero on the lane gets the
+ * stamp "wfair/fireworks". The data's flag "wfair_fireworks" is set while it lasts.
+ *
+ * Console: lyud.Funfair.Info; dev actions wfair.open, wfair.evening, wfair.ticket, wfair.fireworks (docs/dev_mode.md).
  */
 UCLASS(NotPlaceable, Transient)
 class LYUDMILOVSK_API ALyudFunfair : public AActor
@@ -55,6 +61,10 @@ public:
 	bool AskRide(const FString& ThingId);
 	/** Is the hero on one of the rides now. */
 	bool HeroAboard() const { return HeroRide != INDEX_NONE; }
+	/** The people's place of the ride he is on (P-WFAIR-CHAIN, ...; empty ashore): a friend with him takes the next seat. */
+	FString HeroRidePlace() const { return Rides.IsValidIndex(HeroRide) ? Rides[HeroRide].Place : FString(); }
+	/** The people's place of the chain swing or the boats whose gate is within MaxCm of At (empty: none). */
+	FString RideGateNear(const FVector& At, double MaxCm) const;
 	/** Where a save puts a hero who is aboard: on the ground by his ride's gate (the rides are not saved). False ashore. */
 	bool HeroAshore(FTransform& Out) const;
 	/** What a save made now gives back on loading: the hero is aboard and his go has not begun, so the load (which finds him
@@ -64,6 +74,16 @@ public:
 	 *  restores never paid it; EndGo's refund after the load put the live game's fare into it, on top of the save's own). */
 	void DropHeroGoForLoad();
 	FString DebugReport() const;
+	/**
+	 * What the film camera may find of the fair now (ULyudPhoto, docs/weekend_fair.md "Photographs"), as (tag, world cm):
+	 * "wfair_lights" at each warm light while the bulbs are lit, "wfair_chain" at the crown while the chain swing turns at
+	 * three quarters of its cruise or more, "wfair_boats" at a boat near the top of its swing (a town boat past four fifths of
+	 * that go's height, the hero's own past 40 degrees). Nothing while the fair is away. Reads the rides, moves nothing.
+	 */
+	void PhotoSights(TArray<TPair<FName, FVector>>& Out) const;
+	/** The photo board while the fair stands (funfair.json's prop photo_board: origin on the ground, X the way its painted face
+	 *  looks); false when it is away or there is none. */
+	bool PhotoBoard(FTransform& Out) const;
 
 private:
 	/** A ride as the json describes it; the chain swing and the boats are ours, the carousel and the wheel ALyudFairRides'. */
@@ -95,9 +115,45 @@ private:
 		 *  angle at the speed FlyV (asked for each chair of a pose and each rider: worked out once per speed). */
 		double TrailRadius = 0.0;
 		mutable double FlyV = -1.0, FlyRad = 0.0;
+		/** It stood at the last tick (a stand begun after a go: its operator waves the next riders in). */
+		bool bStood = true;
+		/** The chain swing's drive and chains: loops on the crown while it turns within earshot, pitched and faded by the
+		 *  speed every SoundStep (owned by the actor). */
+		TWeakObjectPtr<UAudioComponent> Motor, Jingle;
+		/** The boats: each one's angle and way at its last pose (a creak where a swing turns back); sized at the build. */
+		TArray<float> CreakDeg;
+		TArray<int8> CreakDir;
 	};
 	TArray<FRide> Rides;
 	FString CondOut, CondOpen, CondEve;
+	/** A loop of the lane's while it is open and within earshot (funfair.json "emitters": the crowd, the caramel pan, the
+	 *  floss drum): its pool, its gain by day and in the evening, a stall's small reach (bClose). */
+	struct FEmitter
+	{
+		FName Pool;
+		float Gain = 0.5f, GainEve = 0.5f;
+		bool bClose = false;
+		TWeakObjectPtr<USceneComponent> At;
+		TWeakObjectPtr<UAudioComponent> Loop;
+	};
+	TArray<FEmitter> Emitters;
+	/** The photo board's place (PhotoBoard). */
+	FTransform PhotoBoardAt;
+	bool bPhotoBoard = false;
+	/** Sunday's closing firework (funfair.json "fireworks"): its condition, where the watchers stand on the kerb (cm), the
+	 *  gathering's place and pull, the lane's box in the frame (a along the kerb, i inland, metres), the stamp. */
+	FString CondFireworks, FireworksStamp;
+	FVector FireworksWatch = FVector::ZeroVector;
+	FName FireworksPlace;
+	float FireworksPull = 0.6f;
+	FVector2D LaneA = FVector2D(-72.0, 72.0), LaneI = FVector2D(-3.0, 36.0);
+	/** The frame (funfair.json "frame"): the kerb at the fair's middle (cm), the way to the sea and north along the kerb. */
+	FVector FrameKerb = FVector::ZeroVector, FrameSea = FVector(1.0, 0.0, 0.0), FrameAlong = FVector(0.0, 1.0, 0.0);
+	/** The show now (the festival's actor; it goes by itself), whether the flag is set, the hero's seconds on the lane during
+	 *  it, the organ silent till the fair shuts (it fell silent for the firework). */
+	TWeakObjectPtr<ALyudFireworks> FireworksShow;
+	bool bFireworks = false, bFireworksFlag = false, bOrganDone = false;
+	float FireworksOnLane = 0.f;
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> Meshes;
 	UPROPERTY(Transient) TArray<TObjectPtr<USceneComponent>> Parts;
@@ -118,7 +174,12 @@ private:
 	bool bMusicEve = false, bMusicPlaysEve = false;
 
 	bool bOut = false, bOpen = false, bEve = false, bStateKnown = false, bNear = true, bCarriers = false;
+	/** The camera is near enough to hear the lane's loops and the machines (decided with the state, once a second); the
+	 *  evening's level the emitters were last set to. */
+	bool bEarshot = false, bLaneEve = false;
 	float StateCheck = 0.f, OldSearch = 0.f;
+	/** Seconds to the next set of the machines' pitch and volume (SoundStep apart, however fast the actor ticks). */
+	float SoundClock = 0.f;
 	/** The bulbs: the dusk fade 0..1, the breath's clock, seconds since the last scalar set, a chase's seconds left. */
 	float GlowFade = 0.f, GlowPhase = 0.f, GlowClock = 0.f, GlowChase = 0.f;
 	bool bChaseA = false, bGlowSteady = false;
@@ -140,10 +201,25 @@ private:
 	/** A quick chase along the strings (a ride's bell), in the evening only. */
 	void ChaseBulbs();
 	void SetMusic(bool bPlay);
+	/** The lane's emitters on (fading in, the evening's level once lit) or off. */
+	void SetLaneSounds(bool bPlay);
+	/** The chain swing's drive and chains: on while it turns within earshot, off (faded) when it stands or is out of it. */
+	void SetMachines();
+	/** Lets every loop but the organ's go (the fade in seconds; 0: at once). */
+	void ReleaseSounds(float Fade);
+	/** The closing firework begins (the show, the gathering, the organ's silence) or ends (the show told to stop). */
+	void SetFireworks(bool bOn);
+	/** Once a second while it lasts: the data's flag, the hero's stamp. */
+	void StepFireworks(float Dt);
+	/** Is the hero on the lane (the frame's box)? */
+	bool HeroOnLane() const;
 	ALyudFairRides* OldRides();
 	int32 OldIndex(const FRide& R);
 	void RegisterCarriers();
 	void PoseRide(FRide& R, double Now, float Dt);
+	/** The ride's operator on shift (town_places.json staff "ride_operator") does a manner for Secs, over whatever they
+	 *  were doing: a wave as a go starts with the bell, a point at the gate when it is over (UPeopleLifeSubsystem::ReactManner). */
+	void CueOperator(const FRide& R, FName Gesture, float Secs);
 	/** A seat's place now: world cm on the seat's top, X the way the sitter faces (tilted with the chain or the boat). */
 	bool SeatOf(const FRide& R, int32 Seat, FTransform& Out) const;
 	bool RideStands(FRide& R, double Now);

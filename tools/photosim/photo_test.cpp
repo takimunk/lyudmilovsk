@@ -230,6 +230,9 @@ int main()
 	Expect(StampFor("festival:maslenitsa") == "photo_life/fest_maslenitsa", "festival stamp");
 	Expect(StampFor("fish") == "photo_life/fish", "fish stamp");
 	Expect(StampFor("maru") == "photo_life/maru", "maru stamp");
+	Expect(StampFor("wfair_lights") == "photo_life/wfair_lights" && StampFor("wfair_chain") == "photo_life/wfair_chain"
+		&& StampFor("wfair_boats") == "photo_life/wfair_boats" && StampFor("wfair_board") == "photo_life/wfair_board", "the weekend fair's stamps");
+	Expect(StampFor("wfair_").empty() && StampFor("wfair_tent").empty(), "no stamp for a fair tag that is no sight");
 	Expect(StampFor("person:olga").empty(), "a person earns no stamp");
 	Expect(StampFor("place:pier").empty(), "a place earns no stamp");
 	Expect(StampFor("").empty() && StampFor("bird:").empty() && StampFor("sunset:").empty() && StampFor("festival:").empty(), "empty names earn nothing");

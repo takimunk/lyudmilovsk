@@ -9,9 +9,12 @@
  "dev.tp.wfair.chain": "Fair: the chain swing",
  "dev.tp.wfair.boats": "Fair: the swing boats",
  "dev.tp.wfair.organ": "Fair: the organ grinder (18:00)",
+ "dev.tp.wfair.photo": "Fair: the photo board",
+ "dev.tp.wfair.fireworks": "Fair: Sunday's fireworks (20:44)",
  "dev.tp.wfair.carousel": "Fairground: the carousel",
  "dev.tp.wfair.wheel": "Fairground: the Ferris wheel",
  "dev.action.wfair.open": "Fair: put it up and open it (toggle)",
  "dev.action.wfair.evening": "Fair: evening with the lights on (toggle)",
- "dev.action.wfair.ticket": "Fair: 3 tickets and 30 ₽"
+ "dev.action.wfair.ticket": "Fair: 3 tickets and 30 ₽",
+ "dev.action.wfair.fireworks": "Fair: the closing fireworks now (toggle)"
 }

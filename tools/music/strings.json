@@ -1778,5 +1778,40 @@
   "ru": "«Луч»",
   "en": "Luch",
   "ja": "ルーチ"
+ },
+ "music.radio.wfair.fri.1": {
+  "ru": "Сегодня вечером на набережной ставят выходную ярмарку. Завтра и в воскресенье — с десяти утра: цепочная карусель, лодочки, колечки и шарманка.",
+  "en": "This evening the weekend fair goes up on the promenade. Tomorrow and Sunday it opens at ten: the chain swing, the swing boats, the hoopla and the barrel organ.",
+  "ja": "今晩、遊歩道に週末の縁日が組み立てられます。あすとあさっては朝十時から。回転ブランコ、舟ブランコ、輪投げに手回しオルガンです。"
+ },
+ "music.radio.wfair.fri.2": {
+  "ru": "Выходные обещают быть шумными: на набережную приезжает ярмарка. В этом сезоне у колечек свой зазывала, а по вечерам шарманщик играет медленный вальс.",
+  "en": "The weekend promises to be lively: the fair is coming to the promenade. This season the hoopla has a barker of its own, and in the evenings the organ grinder plays a slow waltz.",
+  "ja": "にぎやかな週末になりそうです。遊歩道に縁日がやって来ます。今季は輪投げに専属の呼びこみがつき、夕方にはオルガン弾きがゆっくりしたワルツを弾きます。"
+ },
+ "music.radio.wfair.sat.1": {
+  "ru": "Ярмарка на набережной открыта до десяти вечера. Билет на аттракционы — четыре рубля в кассе у входа.",
+  "en": "The fair on the promenade is open till ten tonight. A ride ticket is four roubles at the booth by the entrance.",
+  "ja": "遊歩道の縁日は夜十時まで開いています。乗り物の切符は入口の売り場で四ルーブルです。"
+ },
+ "music.radio.wfair.sat.2": {
+  "ru": "Для тех, кто собирается на ярмарку: яблоки в карамели макают с утра, гирлянды зажгут на закате. В ливень аттракционы стоят, а чай горячий в любую погоду.",
+  "en": "For those heading to the fair: the candy apples have been dipped since morning, and the garlands go on at sunset. In a downpour the rides stand still, but the tea is hot in any weather.",
+  "ja": "縁日へお出かけの方へ。りんご飴は朝からつくっています。電飾は日没に点灯。どしゃ降りの間は乗り物はお休みですが、お茶はどんな天気でも熱いままです。"
+ },
+ "music.radio.wfair.sat_eve.1": {
+  "ru": "Сегодня вечером на ярмарке, как стемнеет, зажгут гирлянды, а шарманщик перейдёт на вечерний вальс. Ярмарка открыта до десяти.",
+  "en": "Tonight at the fair, once it's dark, the garlands come on and the organ grinder turns to his evening waltz. The fair is open till ten.",
+  "ja": "今夜の縁日は、暗くなると電飾がともり、オルガン弾きは夕べのワルツに切りかえます。縁日は十時までです。"
+ },
+ "music.radio.wfair.sat_eve.2": {
+  "ru": "Вечер на ярмарке: огни над набережной, лодочки до колокольчика и длинный стол у чайной палатки. Сегодня до десяти, завтра — до девяти.",
+  "en": "An evening at the fair: lights over the promenade, boats swung up to the bell and a long table by the tea tent. Open till ten tonight, till nine tomorrow.",
+  "ja": "縁日の夜。遊歩道の上の明かり、鐘まで揺れる舟ブランコ、お茶の屋台のそばの長いテーブル。今夜は十時まで、あすは九時までです。"
+ },
+ "music.radio.wfair.sun.1": {
+  "ru": "Сегодня последний день ярмарки на набережной: она работает до девяти вечера и вернётся в пятницу.",
+  "en": "Today is the fair's last day on the promenade: it is open till nine tonight and back on Friday.",
+  "ja": "今日は遊歩道の縁日の最終日です。夜九時まで開いていて、金曜にまた戻ってきます。"
  }
 }
