@@ -32,7 +32,10 @@
   "outing_every": 21,
   "bench_level": 3,
   "wave_level": 2,
-  "nick_level": 3
+  "nick_level": 3,
+  "fair": 12,
+  "fair_level": 3,
+  "fair_every": 14
  },
  "nicknames": [
   {

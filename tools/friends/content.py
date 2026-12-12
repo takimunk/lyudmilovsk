@@ -535,6 +535,28 @@ T("friends.festival.diary", "{1}. В толпе меня нашёл друг: {0
   "{1}。人ごみの中で友だちが見つけてくれた：{0}。それからはいっしょに回った。祝日は半分の短さになり、二倍よくなった。")
 T("friends.outing.toast", "{0} машет тебе: вся семья в сборе.", "{0} waves to you: the whole family's here.", "{0}が手をふっている。家族がそろった。")
 
+# --- the weekend fair with a friend (docs/weekend_fair.md "With a friend"; the letter: {0} day phrase, {1} time, {2} the
+# sender's name; the toasts and the diary: {0} the friend's name). Russian: no past tense of the friend (either gender).
+T("friends.fair.invite.day",
+  "Привет!\n\nНа набережной опять ярмарка. Пойдём {0}? Цепочная карусель, лодочки, яблоки в карамели. Жду тебя у кассы в {1}, билеты возьмём вместе.\n\n{2}",
+  "Hi!\n\nThe fair is on the promenade again. Shall we go {0}? The chain swing, the boats, apples in caramel. I'll wait for you at the ticket booth at {1}: we'll get our tickets together.\n\n{2}",
+  "やあ！\n\n遊歩道にまた縁日が来てるよ。{0}、いっしょに行かない？チェーンブランコに、ブランコ船に、りんごあめ。{1}に切符売り場で待ってる。切符はいっしょに買おう。\n\n{2}")
+T("friends.fair.invite.eve",
+  "Привет!\n\n{0} вечером пойдём на ярмарку? Говорят, когда зажигают гирлянды, там совсем другое место. Жду у кассы в {1}. Возьми что-нибудь тёплое.\n\n{2}",
+  "Hi!\n\nShall we go to the fair {0} evening? They say when the garlands come on it's a different place altogether. I'll wait at the ticket booth at {1}. Bring something warm.\n\n{2}",
+  "やあ！\n\n{0}の夕方、縁日に行かない？電飾がつくと、まるで別の場所になるんだって。{1}に切符売り場で待ってる。なにか暖かいものを持ってきてね。\n\n{2}")
+T("friends.fair.toast", "{0} ждёт тебя у кассы ярмарки.", "{0} is waiting for you at the fair's ticket booth.", "{0}が縁日の切符売り場で待っている。")
+T("friends.fair.apple", "{0} протягивает тебе яблоко в карамели: «Одно тебе, одно мне».", "{0} hands you a candy apple: \"One for you, one for me.\"",
+  "{0}がりんごあめを差しだす。「ひとつは君に、ひとつはぼくに」")
+T("friends.fair.left", "{0} остаётся на ярмарке.", "{0} stays on at the fair.", "{0}は縁日に残る。")
+T("friends.fair.diary.day", "Были на ярмарке вдвоём: {0} и я. Катались, ели яблоки в карамели за длинным столом, болтали обо всём.",
+  "Went to the fair together, {0} and I. We rode, ate candy apples at the long table and talked about everything.",
+  "{0}とふたりで縁日へ。乗り物に乗って、長いテーブルでりんごあめを食べて、いろんな話をした。")
+T("friends.fair.diary.eve", "Вечер на ярмарке вдвоём: {0} и я. Гирлянды горели красным, жёлтым и голубым, а мы никуда не спешили.",
+  "An evening at the fair, {0} and I. The garlands shone red, yellow and blue, and we were in no hurry at all.",
+  "{0}とふたりで夜の縁日。電飾が赤、黄、青に光って、ぼくたちはちっとも急がなかった。")
+T("friends.fact.fair", "на ярмарке вместе: {0}", "at the fair together: {0}", "いっしょに縁日へ：{0}回")
+
 # --- the diary page "People" (pencil notes about each friend) --------------------------------------------------------
 
 T("friends.diary.title", "Люди", "People", "人びと")
