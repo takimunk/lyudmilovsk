@@ -126,6 +126,7 @@ namespace LyudFunfairImpl
 		C->SetCastShadow(false);
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
+		C->bVisibleInRayTracing = false;
 		C->SetCachedMaxDrawDistance(30000.f);
 		C->LightingChannels.bChannel1 = true;
 	}
@@ -374,6 +375,7 @@ bool ALyudFunfair::Build(const TSharedPtr<FJsonObject>& Doc)
 					R.Chain = (float)Num(O, TEXT("chain"), 3.3) * 100.f;
 					R.Top = (float)Num(O, TEXT("top"), 3.95) * 100.f;
 					R.Lift = (float)Num(O, TEXT("lift"), 1.5) * 100.f;
+					R.TrailRadius = LyudFunfair::ChainTrailRadius(TurningOf(R.Run, R.Stand, R.Offset, R.Turns, R.Ramp), R.Arm / 100.0, R.Chain / 100.0);
 					const float GateR = (float)FVector::Dist2D(R.Gate, R.At) / 100.f;
 					CityKit::FMesh Foot;
 					CityKit::BuildChainSwingFoot(Foot, FMath::Max(4.5f, GateR - 0.5f), (R.Top + R.Lift) / 100.f + 0.6f);
@@ -673,10 +675,15 @@ bool ALyudFunfair::SeatOf(const FRide& R, int32 Seat, FTransform& Out) const
 		const double Up01 = U * U * (3.0 - 2.0 * U);
 		const double Psi = FMath::DegreesToRadians(double(R.Yaw) + FMath::Fmod(R.Angle, 360.0) + 360.0 * (Seat % R.Seats) / R.Seats);
 		const FVector Radial(FMath::Cos(Psi), FMath::Sin(Psi), 0.0), Tangent(-FMath::Sin(Psi), FMath::Cos(Psi), 0.0);
-		const double Fly = LyudFunfair::FlyOutRad(R.V, R.Arm / 100.0, R.Chain / 100.0);
+		if (R.FlyV != R.V)
+		{
+			R.FlyV = R.V;
+			R.FlyRad = LyudFunfair::FlyOutRad(R.V, R.Arm / 100.0, R.Chain / 100.0);
+		}
+		const double Fly = R.FlyRad;
 		// out by the speed's fly-out angle, back (speeding up) or ahead (slowing down) by the trail, with a little sway
-		const double Trail = R.bGo ? LyudFunfair::ChainTrailRad(LyudFunfairImpl::TurningOf(R.Run, R.Stand, R.Offset, R.Turns, R.Ramp),
-			ClockSeconds(), R.Arm / 100.0, R.Chain / 100.0, Seat % R.Seats) : 0.0;
+		const double Trail = R.bGo ? LyudFunfair::ChainTrailRadAt(LyudFunfairImpl::TurningOf(R.Run, R.Stand, R.Offset, R.Turns, R.Ramp),
+			ClockSeconds(), R.TrailRadius, R.Chain / 100.0, Seat % R.Seats) : 0.0;
 		const FVector Out0 = FVector::UpVector * FMath::Cos(Fly) - Radial * FMath::Sin(Fly);
 		const FVector UpDir = Out0 * FMath::Cos(Trail) + Tangent * FMath::Sin(Trail);
 		const FVector HangAt = R.At + FVector(0.0, 0.0, R.Top + R.Lift * Up01) + Radial * R.Arm;
@@ -1103,9 +1110,12 @@ void ALyudFunfair::Tick(float DeltaSeconds)
 	{
 		StateCheck = 1.f;
 		UpdateState(false);
-		if (!Old.IsValid())
+		OldSearch -= 1.f;
+		if (!Old.IsValid() && OldSearch <= 0.f)
 		{
-			// the old fair's rides are spawned by the public spaces: found once, then given the json's cycles
+			// the old fair's rides are spawned by the public spaces: found once, then given the json's cycles (looked for
+			// every ten seconds while there are none, not every second all game)
+			OldSearch = 10.f;
 			TActorIterator<ALyudFairRides> It(GetWorld());
 			if (It)
 			{
@@ -1157,8 +1167,10 @@ void ALyudFunfair::Tick(float DeltaSeconds)
 	}
 	TickHero(Now, DeltaSeconds);
 	// the bulbs breathe while they are lit and seen (a set every BulbStep), otherwise twice a second is plenty
+	// (taken down, or out of sight: nothing to pose or light but the state's check, once a second)
 	const bool bBulbsLive = bNear && (bEve || GlowFade > 0.f);
-	SetActorTickInterval((bMoving && bNear && bOut) || HeroRide != INDEX_NONE ? 0.f : (bBulbsLive ? LyudFunfairImpl::BulbStep : 0.5f));
+	SetActorTickInterval((bMoving && bNear && bOut) || HeroRide != INDEX_NONE ? 0.f
+		: (bBulbsLive ? LyudFunfairImpl::BulbStep : (bOut && bNear ? 0.5f : 1.f)));
 }
 
 FString ALyudFunfair::DebugReport() const

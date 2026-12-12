@@ -88,6 +88,10 @@ private:
 		bool bPosed = false;
 		/** The chain swing's chairs were still swinging at the last pose (one more brings them to rest). */
 		bool bSwaying = false;
+		/** The chain swing's sums that hold for every chair: the trail's radius (m, a constant of the ride) and the fly-out
+		 *  angle at the speed FlyV (asked for each chair of a pose and each rider: worked out once per speed). */
+		double TrailRadius = 0.0;
+		mutable double FlyV = -1.0, FlyRad = 0.0;
 	};
 	TArray<FRide> Rides;
 	FString CondOut, CondOpen, CondEve;
