@@ -761,7 +761,33 @@ void ULyudKiteFlying::OnWorldBeginPlay(UWorld& InWorld)
 				PutAway();
 			}
 		};
-		Saves->OnAfterLoad.AddWeakLambda(this, [DropOwnCaught](ULyudSaveGame*) { DropOwnCaught(); });
+		// his own kites up a tree when he saved: the save's pocket is without them and the tree is not saved, so they went for
+		// good with the load; they come back to the pocket instead (as if got down)
+		Saves->RegisterSaveObject(TEXT("KiteCaught"), this);
+		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			SavedCaughtOwn.Reset();
+			for (const FCaught& C : Caught)
+			{
+				if (C.Person < 0 && !C.Item.IsNone())
+				{
+					SavedCaughtOwn.Add(C.Item);
+				}
+			}
+		});
+		Saves->OnAfterLoad.AddWeakLambda(this, [this, DropOwnCaught](ULyudSaveGame*)
+		{
+			DropOwnCaught();
+			// (read back with the inventory, before this)
+			if (ULyudInventory* Inv = ULyudInventory::Get(GetWorld()))
+			{
+				for (const FName& Item : SavedCaughtOwn)
+				{
+					Inv->Add(Item, 1, false);
+				}
+			}
+			SavedCaughtOwn.Reset();
+		});
 		Saves->OnNewGame.AddWeakLambda(this, [DropOwnCaught]() { DropOwnCaught(); });
 	}
 }
@@ -784,8 +810,10 @@ void ULyudKiteFlying::Deinitialize()
 	// the save subsystem outlives the world: its hooks to this one go with it
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
 	{
+		Saves->OnBeforeSave.RemoveAll(this);
 		Saves->OnAfterLoad.RemoveAll(this);
 		Saves->OnNewGame.RemoveAll(this);
+		Saves->UnregisterSaveObject(TEXT("KiteCaught"));
 	}
 	Super::Deinitialize();
 }

@@ -144,6 +144,10 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(ULyudKiteFlying, STATGROUP_Tickables); }
 
+	/** Saved ("KiteCaught"): the hero's own kites hanging in a tree when the game was saved. The tree is not in the save and
+	 *  the pocket no longer has them: a load gives them back to the pocket. */
+	UPROPERTY(SaveGame) TArray<FName> SavedCaughtOwn;
+
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override
 	{
