@@ -156,6 +156,9 @@ static int CircleGuest(int Argc, char** Argv)
 			M.Tick(0.25f, 4, 4, Seen, Ev);
 		}
 		CHECK(Count(Ev, CG::EEvent::Invited, Guitar) == 1 && Ev[0].N == 1 && M.Prompt(4) == 1, "standing by a meeting four seconds he is called over, and may join");
+		Ev.clear();
+		M.Remind(4, 4, 19.f, Ev);
+		CHECK(Count(Ev, CG::EEvent::Remind, Guitar) == 0, "no \"meets today\" a moment after the invitation, standing by it");
 	}
 	// leaving after one round: nothing counted, the round kept; back again: goes on from the second
 	Ev.clear();
@@ -165,6 +168,7 @@ static int CircleGuest(int Argc, char** Argv)
 	PlayMeeting(M, Guitar, 4, 4, Ev);
 	CHECK(Count(Ev, CG::EEvent::RoundLine) == 2 && Ev[1].What == CG::EEvent::RoundLine && Ev[1].N == 2 && Count(Ev, CG::EEvent::Visit) == 1,
 		"back the same evening: the rounds go on from the second (%d lines)", Count(Ev, CG::EEvent::RoundLine));
+	CHECK(Ev[0].What == CG::EEvent::Welcome && Ev[0].N == 0, "... and he is not welcomed as the first time again (%d)", Ev.empty() ? -1 : Ev[0].N);
 	// leaving after two rounds: it counts, with no goodbye
 	Ev.clear();
 	PlayMeeting(M, Guitar, 5, 5, Ev, 2);

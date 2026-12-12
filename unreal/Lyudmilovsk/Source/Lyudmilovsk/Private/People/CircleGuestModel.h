@@ -509,7 +509,9 @@ namespace LyudCircleGuest
 			Away = 0.f;
 			Round = 0;
 			const int Missed = St.Visits > 0 ? MeetingsBetween(In, St.LastDay, Day, Weekday) : 0;
-			Out.push_back({ EEvent::Welcome, In, St.Visits == 0 ? 1 : (Missed >= R.MissedAsk ? 2 : 0), Missed });
+			// back the same day after a round or two and a walk away: not "the first time" again
+			const bool bBackToday = St.RoundsDone > 0;
+			Out.push_back({ EEvent::Welcome, In, St.Visits == 0 && !bBackToday ? 1 : (Missed >= R.MissedAsk && !bBackToday ? 2 : 0), Missed });
 			if (bByBring && !Data.Circles[(size_t)In].Bring.empty() && St.BringDay != Day)
 			{
 				St.BringDay = Day;
@@ -549,6 +551,12 @@ namespace LyudCircleGuest
 				const FCircle& Ci = Data.Circles[(size_t)C];
 				if (St.InvitedDay < 0 || In == C)
 				{
+					continue;
+				}
+				// asked today, or standing by the meeting now: he knows (no "meets today" a second after the invitation)
+				if (MeetsOn(C, Weekday) && (St.InvitedDay == Day || By == C || At == C))
+				{
+					St.RemindDay = std::max(St.RemindDay, Day);
 					continue;
 				}
 				if (MeetsOn(C, Weekday) && St.RemindDay != Day && !St.bVisitedToday(Day) && Hour >= Ci.Hour - R.RemindAheadH && Hour < Ci.Hour - 0.25f)

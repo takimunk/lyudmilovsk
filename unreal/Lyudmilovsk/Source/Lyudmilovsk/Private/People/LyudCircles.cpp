@@ -140,8 +140,10 @@ void ULyudCircles::Bind()
 		return;
 	}
 	bBound = true;
+	SimToModel.Reset();
 	for (const LyudPeople::FWorld::FCircle& C : Sim->Circles)
 	{
+		SimToModel.Add(Model->Data.Find(C.Id));
 		if (Model->Data.Find(C.Id) < 0)
 		{
 			UE_LOG(LogLyudCircles, Warning, TEXT("Circles: the town's circle %hs has no words for the hero (tools/circles/content.py)"), C.Id.c_str());
@@ -199,6 +201,11 @@ int32 ULyudCircles::Today(float* Hour, int32* Weekday) const
 	return LyudMath::DaysOf(N);
 }
 
+bool ULyudCircles::IsOffering() const
+{
+	return PromptShown != 0 || TookFrame == GFrameCounter;
+}
+
 bool ULyudCircles::IsInMeeting() const
 {
 	return Model && Model->In >= 0;
@@ -211,7 +218,7 @@ int32 ULyudCircles::LevelOf(const FString& Circle) const
 
 // ---------------------------------------------------------------------------------------------------------------- looking
 
-void ULyudCircles::Look(const AHeroCharacter* Hero, CircleG::FSeen& Seen, TArray<FThere>& There) const
+void ULyudCircles::Look(const AHeroCharacter* Hero, CircleG::FSeen& Seen, TArray<FThere>& There)
 {
 	Seen = CircleG::FSeen();
 	There.Reset();
@@ -222,10 +229,11 @@ void ULyudCircles::Look(const AHeroCharacter* Hero, CircleG::FSeen& Seen, TArray
 		return;
 	}
 	const FVector HeroAt = Hero->GetActorLocation();
-	TArray<FThere, TInlineAllocator<12>> Now;
-	for (const LyudPeople::FWorld::FCircle& Ci : Sim->Circles)
+	TArray<FThere>& Now = LookScratch;
+	for (int32 SimC = 0; SimC < (int32)Sim->Circles.size(); ++SimC)
 	{
-		const int32 C = Model->Data.Find(Ci.Id);
+		const LyudPeople::FWorld::FCircle& Ci = Sim->Circles[(size_t)SimC];
+		const int32 C = SimToModel.IsValidIndex(SimC) ? SimToModel[SimC] : -1;
 		if (C < 0)
 		{
 			continue;
@@ -298,7 +306,10 @@ void ULyudCircles::SetPrompt(int32 What, int32 Circle, int32 Round)
 {
 	// the line is made again when the language changes under it
 	const FString& Lang = LyudText::Language();
-	if (What == PromptShown && (What == 0 || (Circle == PromptCircle && Round == PromptRound && PromptLang == Lang)))
+	ULyudInventoryUI* PromptUI = ULyudInventoryUI::Get(this);
+	// (another took the line and gave it up while ours was up: ours is written again on the free line)
+	const bool bLineLost = What != 0 && PromptUI && !PromptUI->GetPromptOwner();
+	if (!bLineLost && What == PromptShown && (What == 0 || (Circle == PromptCircle && Round == PromptRound && PromptLang == Lang)))
 	{
 		return;
 	}
@@ -306,7 +317,7 @@ void ULyudCircles::SetPrompt(int32 What, int32 Circle, int32 Round)
 	PromptCircle = Circle;
 	PromptRound = Round;
 	PromptLang = Lang;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (ULyudInventoryUI* UI = PromptUI)
 	{
 		UI->SetPrompt(this, What == 1 && Model ? LyudText::Get(CircleKey(*Model, Circle, TEXT("join")))
 			: What == 2 && Model ? LyudText::Get(FString::Printf(TEXT("circles.%s.do%d"), *CircleIdOf(*Model, Circle), Round)) : FText::GetEmpty());
@@ -341,6 +352,11 @@ void ULyudCircles::Tick(float DeltaTime)
 	if (!Hero || Hero->IsHidden() || UGameplayStatics::IsGamePaused(World))
 	{
 		SetPrompt(0);
+		// flown off as a bird, or gone from the pawn: a deed done now is nobody's circle's (OnGameEvent reads At)
+		if (!Hero || Hero->IsHidden())
+		{
+			Model->At = -1;
+		}
 		return;
 	}
 	// away from every meeting, the town is looked over twice a second, not every frame (the look-up walks the circles'
@@ -357,8 +373,22 @@ void ULyudCircles::Tick(float DeltaTime)
 	int32 Weekday = 0;
 	const int32 Day = Today(&Hour, &Weekday);
 	CircleG::FSeen Seen;
-	TArray<FThere> There;
+	TArray<FThere>& There = ThereNow;
 	Look(Hero, Seen, There);
+	// who sat at the meeting he is in, last seen: if it breaks up under him, they are the ones who knew him there
+	if (Model->In >= 0 && Seen.Circle == Model->In && There.Num() > 0)
+	{
+		MeetingPeople.Reset();
+		MeetingCircle = Model->In;
+		for (const FThere& T : There)
+		{
+			MeetingPeople.Add(T.Person);
+		}
+	}
+	else if (Model->In < 0)
+	{
+		MeetingPeople.Reset();
+	}
 	bNear = Seen.Circle >= 0 && (double)Seen.NearestM * 100.0 < CirclesWideCm;
 	// what the circle is glad of, in his pocket (worms for the anglers): it is handed over when he joins
 	if (Seen.Circle >= 0 && !Model->Data.Circles[(size_t)Seen.Circle].Bring.empty())
@@ -402,6 +432,7 @@ void ULyudCircles::Tick(float DeltaTime)
 			if (ANpcTalkDirector::UsePressed(PC))
 			{
 				SetPrompt(0);
+				TookFrame = GFrameCounter;
 				Model->Press(Day, Weekday, Out);
 			}
 		}
@@ -598,6 +629,14 @@ void ULyudCircles::Handle(const TArray<CircleG::FEvent>& Events, const TArray<FT
 				{
 					Friends->OnCircle(T.Person);
 				}
+				// (the meeting dissolved under him: those last seen at it)
+				if (There.Num() == 0 && E.Circle == MeetingCircle)
+				{
+					for (const int32 Who : MeetingPeople)
+					{
+						Friends->OnCircle(Who);
+					}
+				}
 			}
 			ULyudQuests::Notify(World, TEXT("circle"), Id);
 			UE_LOG(LogLyudCircles, Display, TEXT("Circles: the hero was at a meeting of %s (%d so far, %d members there)"), *Id, E.N, There.Num());
@@ -739,6 +778,7 @@ void ULyudCircles::DevMeetNow()
 	CircleG::FState& St = Model->S(C);
 	St.InvitedDay = St.InvitedDay < 0 ? Day : St.InvitedDay;
 	St.LastDay = St.LastDay == Day ? Day - 1 : St.LastDay;     // (so a second meeting can be tried the same day)
+	St.RoundsDone = 0;                                          // (and its three rounds are played, not counted as done)
 	int32 Sent = 0, Of = 0;
 	for (const LyudPeople::FWorld::FCircle& Ci : Sim->Circles)
 	{

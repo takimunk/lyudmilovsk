@@ -54,8 +54,9 @@ public:
 	virtual void OnGameSaving_Implementation() override;
 	virtual void OnGameLoaded_Implementation() override;
 
-	/** "E" is offered on the prompt line now (join, or a round's doing): others who use E on people step aside. */
-	bool IsOffering() const { return PromptShown != 0; }
+	/** "E" is offered on the prompt line now (join, or a round's doing), or was taken by us this frame: others who use E
+	 *  on people (a talk, a bench) step aside. */
+	bool IsOffering() const;
 	/** He is in a meeting's rounds. */
 	bool IsInMeeting() const;
 	/** What he is to a circle (its id): 0 a stranger, 1 invited, 2 a guest, 3 a regular, 4 one of their own. */
@@ -94,7 +95,7 @@ private:
 	void Bind();
 	int32 Today(float* Hour = nullptr, int32* Weekday = nullptr) const;
 	/** The meeting he is nearest (the model's FSeen) and who of it is there with a body to speak from. */
-	void Look(const AHeroCharacter* Hero, LyudCircleGuest::FSeen& Seen, TArray<FThere>& There) const;
+	void Look(const AHeroCharacter* Hero, LyudCircleGuest::FSeen& Seen, TArray<FThere>& There);
 	void TickTown(const AHeroCharacter* Hero, float DeltaTime);
 	void Handle(const TArray<LyudCircleGuest::FEvent>& Events, const TArray<FThere>& There);
 	/** A member says a line of the circle's (line.town.circle.<id>.<What>): the leader, the youngest or whoever's turn it is. */
@@ -113,6 +114,16 @@ private:
 	TArray<FString> DeedStamp;
 	FString Set;
 	int32 PromptShown = 0;
+	/** The frame our "E" was taken in: nobody else acts on the same press (GFrameCounter). */
+	uint64 TookFrame = 0;
+	/** Kept between ticks (no allocation a frame near a meeting): who of the nearest meeting is there, and the scratch. */
+	TArray<FThere> ThereNow;
+	TArray<FThere> LookScratch;
+	/** The sim's circles (FWorld::Circles' order) to the model's index, made once in Bind(). */
+	TArray<int32> SimToModel;
+	/** The people last seen at the meeting he is in (and its circle): a meeting that breaks up under him still counts them. */
+	TArray<int32> MeetingPeople;
+	int32 MeetingCircle = -1;
 	int32 PromptCircle = -1;
 	int32 PromptRound = 0;
 	FString PromptLang;
