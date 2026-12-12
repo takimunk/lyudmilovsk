@@ -32,10 +32,10 @@ for _r in _m:
         MANNERS.append(_r["id"])
 if os.environ.get("LAYER_MANNERS"):
     MANNERS = os.environ["LAYER_MANNERS"].split(",")
-WHEN = unreal.DateTime(2026, 10, 21, 15, 0, 0, 0)
+WHEN = unreal.DateTime(2026, 10, 21, 12, 30, 0, 0)
 T1 = -36.2
 TIPS = ["index_03_%s", "middle_03_%s", "thumb_03_%s"]
-SEAT_EVERY = float(os.environ.get("SEAT_EVERY", "1.5"))
+SEAT_EVERY = float(os.environ.get("SEAT_EVERY", "0.8"))
 st = {"t": 0.0, "i": 0, "t0": 0.0, "wait": 0.0}
 
 
@@ -114,20 +114,40 @@ def person_of(w, a):
     return best[1] if best and best[0] < 300.0 else None
 
 
-def three(w):
-    """The smallest, the tallest and the middle one of the drawn bodies (fewer if fewer are drawn)."""
-    bs = [(height(a), a) for a in drawn(w)]
-    bs = [b for b in bs if b[0] > 50.0]
-    if not bs:
-        return []
-    bs.sort(key=lambda x: x[0])
-    pick = [("small", bs[0]), ("tall", bs[-1]), ("mid", bs[len(bs) // 2])]
-    out, seen = [], set()
-    for k, (h, a) in pick:
-        if a.get_name() not in seen:
-            seen.add(a.get_name())
-            out.append((k, h, a))
+def three(w, poses=None):
+    """A child (under 14), the tallest grown-up and another grown-up among the drawn townsfolk (the club's placed
+    people have no manners)."""
+    kids, adults = [], []
+    for a in drawn(w):
+        r = person_of(w, a)
+        if not r or not r.key.startswith("t_"):
+            continue
+        if poses and str(r.pose).split(".")[-1].upper() not in poses:
+            continue
+        h = height(a)
+        if h < 50.0:
+            continue
+        (kids if r.age < 14 else adults).append((h, a))
+    out = []
+    if kids:
+        h, a = min(kids, key=lambda x: x[0])
+        out.append(("small", h, a))
+    if adults:
+        adults.sort(key=lambda x: x[0])
+        out.append(("tall",) + adults[-1])
+        if len(adults) > 1:
+            out.append(("mid",) + adults[len(adults) // 2 - (1 if len(adults) // 2 == len(adults) - 1 else 0)])
     return out
+
+
+def hand_of(a):
+    """The hand a prop hangs on (hand_r if none)."""
+    m = mesh_of(a)
+    for c in props(a, m):
+        sk = str(c.get_attach_socket_name())
+        if sk.startswith("hand_"):
+            return sk
+    return "hand_r"
 
 
 def place(w, eye, target):
@@ -136,6 +156,7 @@ def place(w, eye, target):
     if hasattr(pawn, "character_movement"):
         pawn.character_movement.set_movement_mode(unreal.MovementMode.MOVE_FLYING)
     pawn.set_actor_enable_collision(False)
+    pawn.set_actor_hidden_in_game(True)                  # the hero's own body in front of the lens
     off = 0.0
     cam = pawn.get_component_by_class(unreal.CameraComponent)
     if cam:
@@ -150,7 +171,7 @@ def cam_loc(w):
     return unreal.GameplayStatics.get_player_controller(w, 0).player_camera_manager.get_camera_location()
 
 
-def frame(w, a, back=210.0, side=0.6, aim=0.62):
+def frame(w, a, back=165.0, side=0.5, aim=0.62):
     """In front of the body, a little to the side, looking at its hands' height (aim: share of its height)."""
     t = a.get_actor_location()
     f = a.root_component.get_right_vector()
@@ -189,8 +210,12 @@ def box_dist(comp, pt):
 def props(a, m):
     out = []
     for c in a.get_components_by_class(unreal.StaticMeshComponent):
-        if c.is_visible() and c.get_name() not in ("Blanket",) and c.static_mesh:
-            out.append(c)
+        if not c.is_visible() or c.get_name() in ("Blanket",) or not c.static_mesh:
+            continue
+        sock = str(c.get_attach_socket_name())
+        if c.static_mesh.get_name() == "Sphere" or "eye" in sock or sock == "head":
+            continue                                         # the runtime eyeballs
+        out.append(c)
     return out
 
 
@@ -273,50 +298,65 @@ if "manners" in STAGES:
                 measure(w, "manner %s %s" % (mn, kind), a)
                 cmd(w, "HighResShot 1600x900 filename=layers_manner_%s_%s" % (mn, kind))
             step(_shoot, 2.2)
+
+            def _hand(w, mn=mn, k=k):
+                who = st.get("who") or []
+                if k >= len(who) or not props(who[k][2], mesh_of(who[k][2])):
+                    return
+                kind, h, a = who[k]
+                m = mesh_of(a)
+                if not m:
+                    return
+                hp = m.get_socket_location(hand_of(a))
+                f = a.root_component.get_right_vector()
+                place(w, (hp.x + f.x * 70.0 - f.y * 30.0, hp.y + f.y * 70.0 + f.x * 30.0, hp.z + 25.0), (hp.x, hp.y, hp.z))
+                cmd(w, "HighResShot 1600x900 filename=layers_hand_%s_%s" % (mn, kind))
+            step(_hand, 2.0)
     step(lambda w: cmd(w, "lyud.People.Manner auto"), 3.0)
 
 if "seats" in STAGES:
-    def s_seat(w):
-        st["seat"] = []
-        for kind, h, a in three(w):
-            r = person_of(w, a)
-            if r:
-                ok = life(w).order(r.id, "sit_bench", "")
-                st["seat"].append((kind, r.id, r.key))
-                log("seat %s %s age %d h %.0f: sit_bench %s" % (kind, r.key, r.age, h, ok))
-    step(s_seat, 1.0)
-
-    def follow(tag, k):
+    def follow(tag, k, n):
         def fn(w):
             seat = st.get("seat", [])
             if k >= len(seat):
                 return
             kind, pid, key = seat[k]
-            l = life(w)
-            r = l.get_person(pid)
+            r = life(w).get_person(pid)
             if isinstance(r, tuple):
                 r = r[1] if r[0] else None
             if not r or not r.actor:
                 log("%s %s %s: not drawn (%s)" % (tag, kind, key, r.state if r else "?"))
                 return
             always_tick(w)
-            frame(w, r.actor, back=260.0, side=1.6, aim=0.45)
-            n = st.setdefault("n", {}).get(k, 0)
-            st["n"][k] = n + 1
+            frame(w, r.actor, back=190.0, side=1.2, aim=0.4)
             measure(w, "%s %s %s %s" % (tag, kind, r.state, r.activity), r.actor)
             cmd(w, "HighResShot 1600x900 filename=layers_%s_%s_%03d" % (tag, kind, n))
         return fn
-    for i in range(int(float(os.environ.get("SEAT_FOLLOW", "45")) / SEAT_EVERY)):
-        for k in range(3):
-            step(follow("sit", k), SEAT_EVERY / 3.0)
 
-    def s_stand(w):
-        for kind, pid, key in st.get("seat", []):
-            log("stand %s %s: walk %s" % (kind, key, life(w).order(pid, "walk", "")))
-    step(s_stand, 0.3)
-    for i in range(8):
-        for k in range(3):
-            step(follow("stand", k), 0.4)
+    def s_seat(w):
+        st["seat"] = []
+        for kind, h, a in three(w, poses=("STAND", "WALK", "TALK", "LOOK")):
+            r = person_of(w, a)
+            if r:
+                st["seat"].append((kind, r.id, r.key))
+                log("seat %s %s age %d h %.0f" % (kind, r.key, r.age, h))
+    step(s_seat, 0.5)
+    for k in range(3):
+        def _order(w, k=k):
+            seat = st.get("seat", [])
+            if k < len(seat):
+                log("order %s %s sit_bench: %s" % (seat[k][0], seat[k][2], life(w).order(seat[k][1], "sit_bench", "")))
+        step(_order, 0.3)
+        for n in range(int(float(os.environ.get("SEAT_FOLLOW", "24")) / SEAT_EVERY)):
+            step(follow("sit", k, n), SEAT_EVERY)
+
+        def _stand(w, k=k):
+            seat = st.get("seat", [])
+            if k < len(seat):
+                log("order %s %s walk: %s" % (seat[k][0], seat[k][2], life(w).order(seat[k][1], "walk", "")))
+        step(_stand, 0.2)
+        for n in range(10):
+            step(follow("stand", k, n), 0.4)
 
 
 def s_end(w):
