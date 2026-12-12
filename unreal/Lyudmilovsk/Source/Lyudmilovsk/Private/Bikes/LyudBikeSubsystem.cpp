@@ -464,6 +464,9 @@ void ULyudBikeSubsystem::PresentPerson(int32 PersonId, ANpcBody* Body, float Del
 	ALyudBike* B = P.Bike >= 0 && I != INDEX_NONE ? Bikes[I].Get() : nullptr;
 	if (!B)
 	{
+		// (its eased heading goes too: kept, the next ride started from the last one's and the bike swung round under
+		// them at 90 degrees a second as they got on)
+		RideTurn.Remove(PersonId);
 		Body->DriveBike(nullptr, FLyudBikeRide(), FVector::ZeroVector, 0.f, 0.f, DeltaTime);
 		return;
 	}
@@ -491,6 +494,7 @@ void ULyudBikeSubsystem::PresentPerson(int32 PersonId, ANpcBody* Body, float Del
 	if (Ride.Act == ELyudBikeAct::None)
 	{
 		// on their way to it: it stands where it is
+		RideTurn.Remove(PersonId);
 		Body->DriveBike(nullptr, FLyudBikeRide(), FVector::ZeroVector, 0.f, 0.f, DeltaTime);
 		return;
 	}
@@ -502,15 +506,23 @@ void ULyudBikeSubsystem::PresentPerson(int32 PersonId, ANpcBody* Body, float Del
 	{
 		At.Z = Z;
 	}
-	FVector2D& Turn = RideTurn.FindOrAdd(PersonId, FVector2D(P.Yaw, 0.f));
-	const float D = FMath::FindDeltaAngleDegrees(Turn.X, P.Yaw);
+	// (a rider not shown for a while (out of sight, indoors) starts again from their own heading, not the one they were
+	// last seen at: the bike swung round under them at 90 degrees a second when they came back into view)
+	const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	FRideTurn& Turn = RideTurn.FindOrAdd(PersonId, FRideTurn{ P.Yaw, 0.f, Now });
+	if (Now - Turn.Seen > 0.5f)
+	{
+		Turn = FRideTurn{ P.Yaw, 0.f, Now };
+	}
+	Turn.Seen = Now;
+	const float D = FMath::FindDeltaAngleDegrees(Turn.Yaw, P.Yaw);
 	const float Step = FMath::Clamp(D, -90.f * DeltaTime, 90.f * DeltaTime);
-	Turn.X = FRotator::NormalizeAxis(Turn.X + Step);
+	Turn.Yaw = FRotator3f::NormalizeAxis(Turn.Yaw + Step);
 	const float V = P.Speed * 100.f;
 	const float YawRate = DeltaTime > 0.f ? FMath::DegreesToRadians(Step / DeltaTime) : 0.f;
 	const float WantLean = Ride.Act == ELyudBikeAct::Ride ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan(V * YawRate / 980.f)), -20.f, 20.f) : 0.f;
-	Turn.Y = FMath::FInterpTo(Turn.Y, WantLean, DeltaTime, 4.f);
-	const float Yaw = Turn.X;
+	Turn.Lean = FMath::FInterpTo(Turn.Lean, WantLean, DeltaTime, 4.f);
+	const float Yaw = Turn.Yaw;
 	const bool bOnIt = Ride.Act == ELyudBikeAct::Ride || Ride.Act == ELyudBikeAct::Mount || Ride.Act == ELyudBikeAct::Dismount;
 	if (P.BikeAct == LPB::EBikeAct::Park)
 	{
@@ -527,7 +539,7 @@ void ULyudBikeSubsystem::PresentPerson(int32 PersonId, ANpcBody* Body, float Del
 		const float Stand = Ride.Act == ELyudBikeAct::Mount ? 1.f - FMath::SmoothStep(0.72f, 0.92f, Ride.Phase)
 			: (Ride.Act == ELyudBikeAct::Dismount ? FMath::SmoothStep(0.05f, 0.3f, Ride.Phase) : 0.f);
 		B->SetHolder(Body);
-		B->Place(At, Yaw, 0.f, Turn.Y, Stand);
+		B->Place(At, Yaw, 0.f, Turn.Lean, Stand);
 		const bool bPedal = Ride.Act == ELyudBikeAct::Ride && V > 50.f;
 		B->Roll(DeltaTime, Ride.Act == ELyudBikeAct::Ride ? V : 0.f, FMath::Clamp(D * 0.5f, -20.f, 20.f), bPedal, bPedal ? -1.f : -40.f, false, false);
 	}

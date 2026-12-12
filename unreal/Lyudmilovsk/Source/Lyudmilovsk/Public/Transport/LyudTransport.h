@@ -176,6 +176,8 @@ private:
 	/** The line about the view from the player's cabin (line.transport.view_<from>_<to>), said a while after it leaves. */
 	float ViewTimer = -1.f;
 	FName ViewWhat;
+	/** Lets go of the view's warmed line that was not said (and stops its timer). */
+	void DropView();
 	/** The station whose "next" line is loading for the player's standing cabin (-1: none); see WarmNextAnnouncement. */
 	int32 WarmedNext = -1;
 	void WarmNextAnnouncement();
@@ -231,8 +233,6 @@ private:
 	float PromptRefresh = 0.f;
 
 	bool Start(UWorld& World);
-	/** A game saved aboard a cabin keeps the hero on the platform it stands at or goes to (the cabins are not saved). */
-	void SaveRiderAshore(ULyudSaveGame* Save);
 	void UpdatePlayer(float DeltaTime);
 	void HandleEvents();
 	void Announce(int32 Cabin, FName What, int32 Station);

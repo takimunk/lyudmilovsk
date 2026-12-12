@@ -238,7 +238,8 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	int32 Near = -1;
-	if (Hero && PC && UI && Inv && !UI->IsOpen() && !Hero->IsSeated())
+	// (not from a bicycle's saddle or leading it: E there gets off or on the bike, and one press paid for a ticket too)
+	if (Hero && PC && UI && Inv && !UI->IsOpen() && !Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike())
 	{
 		const FVector Eye = Hero->GetPawnViewLocation();
 		const FVector View = PC->GetControlRotation().Vector();
@@ -253,7 +254,8 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 		}
 	}
 	const int32 Fare = Model ? Model->Fare : 5;
-	if ((Near != PromptBox || (Near >= 0 && PromptBoxLanguage != LyudText::Language())) && UI)
+	// (said again when another prompt took the screen's one slot and let it go: the line was gone, E still bought)
+	if (UI && (Near != PromptBox || (Near >= 0 && (PromptBoxLanguage != LyudText::Language() || !UI->GetPromptOwner()))))
 	{
 		PromptBox = Near;
 		PromptBoxLanguage = LyudText::Language();

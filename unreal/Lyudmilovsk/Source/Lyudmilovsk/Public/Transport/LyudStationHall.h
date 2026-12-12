@@ -126,6 +126,8 @@ private:
 	/** The regular's usual last looked up in the buffet's stock and its price there (-1: not sold here). */
 	FName UsualLooked;
 	FName PromptedUsual;                    // the usual the prompt (kind 10) names: another one rewrites it
+	FString PromptLangSeen;                 // the language the prompt was written in (each hall its own: one shared static let
+	                                        // the first hall to rewrite take the switch, and the others kept the old words)
 	int32 UsualLookedPrice = -1;
 	FVector BellAt = FVector::ZeroVector;
 	float BellQuiet = 0.f;

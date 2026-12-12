@@ -292,6 +292,18 @@ bool UHeroBikeComponent::OnCarryingFloor(const FVector& At, const ALyudBike* Whi
 		&& IsCarryingFloor(Hit.GetActor());
 }
 
+const FText& UHeroBikeComponent::KeyLine(int32 Which)
+{
+	if (KeyLinesLanguage != LyudText::Language())
+	{
+		KeyLinesLanguage = LyudText::Language();
+		KeyLines[0] = LyudText::Get(TEXT("ui.bike.prompt"));
+		KeyLines[1] = LyudText::Get(TEXT("ui.bike.prompt_lead"));
+		KeyLines[2] = LyudText::Get(TEXT("ui.bike.prompt_off"));
+	}
+	return KeyLines[FMath::Clamp(Which, 0, 2)];
+}
+
 void UHeroBikeComponent::UpdateKeys()
 {
 	AHeroCharacter* H = Hero();
@@ -323,7 +335,7 @@ void UHeroBikeComponent::UpdateKeys()
 				const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
 				if (!(Doors && Doors->DoorInView()))
 				{
-					Prompt = LyudText::Get(TEXT("ui.bike.prompt"));
+					Prompt = KeyLine(0);
 					if (bE)
 					{
 						Mount(B);
@@ -340,7 +352,7 @@ void UHeroBikeComponent::UpdateKeys()
 		// not while sat down (a cabin's seat), reaching, or with the film camera up (R winds the film on there)
 		if (!bBusy)
 		{
-			Prompt = LyudText::Get(TEXT("ui.bike.prompt_lead"));
+			Prompt = KeyLine(1);
 			const ULyudDoorSubsystem* Doors = bE ? ULyudDoorSubsystem::Get(this) : nullptr;
 			if (bE && !(Doors && Doors->DoorInView()))
 			{
@@ -355,7 +367,7 @@ void UHeroBikeComponent::UpdateKeys()
 	case ELyudBikeAct::Ride:
 		if (Speed < 60.f)
 		{
-			Prompt = LyudText::Get(TEXT("ui.bike.prompt_off"));
+			Prompt = KeyLine(2);
 		}
 		if (bE)
 		{

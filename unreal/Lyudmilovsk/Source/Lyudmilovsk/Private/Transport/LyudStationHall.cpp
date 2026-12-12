@@ -1045,13 +1045,15 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		const FVector Eye = Pawn->GetPawnViewLocation();
 		const FVector Look = PC->GetControlRotation().Vector();
 		const FVector Feet = Pawn->GetActorLocation();
+		// (the role names made once: compared for every person every frame the hall's people are up)
+		static const FName PassengerRole(TEXT("passenger")), AttendantRole(TEXT("attendant")), BaristaRole(TEXT("barista"));
 		for (FPerson& P : People)
 		{
-			if (P.Role == TEXT("passenger") || !P.Body.IsValid())
+			if (P.Role == PassengerRole || !P.Body.IsValid())
 			{
 				continue;
 			}
-			Attendant = P.Role == TEXT("attendant") ? &P : Attendant;
+			Attendant = P.Role == AttendantRole ? &P : Attendant;
 			const float Dist = FVector::Dist2D(Feet, P.At);
 			const FVector To = (P.At + FVector(0, 0, 140.f) - Eye).GetSafeNormal();
 			const bool bLooks = FVector::DotProduct(Look, To) > 0.6f;
@@ -1076,7 +1078,7 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 			}
 			if (Dist < 330.f && bLooks)
 			{
-				Best = P.Role == TEXT("barista") ? 0 : 1;
+				Best = P.Role == BaristaRole ? 0 : 1;
 				BestP = &P;
 			}
 		}
@@ -1148,8 +1150,8 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 	const bool bCardFirst = Best == 1 && bFront && FrontDoor && !FrontDoor->HasCard();
 	const int32 Shown = Best == 0 && Usual != NAME_None ? 10 : Best == 1 && bCardFirst ? 11 : Best;
 	// a language switch (the menu) rewrites the prompt too: the shown key alone doesn't change
-	static FString PromptLangSeen;
-	if (Prompted >= 0 && (PromptLangSeen != LyudText::Language() || (Shown == 10 && Usual != PromptedUsual)))
+	// (and when another prompt took the screen's one slot and let it go: the line was gone for good while E still served)
+	if (Prompted >= 0 && (PromptLangSeen != LyudText::Language() || (Shown == 10 && Usual != PromptedUsual) || (UI && !UI->GetPromptOwner())))
 	{
 		Prompted = -2;      // differs from any Shown (-1 included): set again below, or cleared
 	}

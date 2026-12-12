@@ -1102,7 +1102,13 @@ void ALyudTrain::UpdateSeatPrompt(float DeltaSeconds)
 	{
 		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 		{
-			UI->SetPrompt(this, bSeated ? LyudText::Get(TEXT("ui.train.stand")) : (bCan ? LyudText::Get(TEXT("ui.train.sit")) : FText::GetEmpty()));
+			if (SeatLinesLanguage != LyudText::Language())
+			{
+				SeatLinesLanguage = LyudText::Language();
+				SeatLines[0] = LyudText::Get(TEXT("ui.train.stand"));
+				SeatLines[1] = LyudText::Get(TEXT("ui.train.sit"));
+			}
+			UI->SetPrompt(this, bSeated ? SeatLines[0] : (bCan ? SeatLines[1] : FText::GetEmpty()));
 			bPromptShown = bSeated || bCan;
 		}
 	}
