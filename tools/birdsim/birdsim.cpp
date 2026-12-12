@@ -673,6 +673,41 @@ namespace
 				Left += (B.Species == Sw || B.Species == Sm) && !B.bGone;
 			}
 			Check(R, Left == 0, "by 6 November the last stragglers have left");
+			// a bird's id is its place in the world's list and the save keeps friends by it: whatever the day, the same
+			// id is a bird of the same species (the straggler season made fewer swallows and moved everyone after them);
+			// and nobody stays on in winter (any day before the leaving date counted as the stragglers' season)
+			{
+				std::vector<int> SpeciesOfId;
+				for (const FBird& B : W.Birds)
+				{
+					SpeciesOfId.push_back(B.Species);
+				}
+				const struct { int M, D; } Days[] = { { 9, 20 }, { 11, 20 }, { 1, 15 }, { 3, 20 }, { 7, 1 } };
+				int Moved = 0, WinterSwallows = 0;
+				for (const auto& Day : Days)
+				{
+					FWorld O;
+					O.Opt.bMigration = true;
+					ApplyMonths(Doy(Day.M, Day.D));
+					if (!O.LoadHabitats(Dir()))
+					{
+						return;
+					}
+					O.DayOfYear = Doy(Day.M, Day.D);
+					SunTimes(O.DayOfYear, O.Sunrise, O.Sunset);
+					O.Hour = 11.f;
+					O.Camera = Door;
+					O.Populate();
+					Moved += O.Birds.size() != SpeciesOfId.size() ? 1 : 0;
+					for (size_t I = 0; I < O.Birds.size() && I < SpeciesOfId.size(); I++)
+					{
+						Moved += O.Birds[I].Species != SpeciesOfId[I] ? 1 : 0;
+						WinterSwallows += Day.M <= 3 && (O.Birds[I].Species == Sw || O.Birds[I].Species == Sm) && !O.Birds[I].bGone ? 1 : 0;
+					}
+				}
+				Check(R, Moved == 0, "the same id is the same species on any day of the year");
+				Check(R, WinterSwallows == 0, "no swallows or martins in January and March");
+			}
 			ApplyMonths(Doy(10, 29));
 			for (FSpecies& S : MutableSpeciesTable())
 			{
