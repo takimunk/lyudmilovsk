@@ -268,8 +268,8 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		{ TEXT("Far"), TEXT("ship_horn_far") }, { TEXT("Far"), TEXT("foghorn_far") }, { TEXT("Far"), TEXT("buoy_bell") }, { TEXT("Far"), TEXT("town_far") },
 		{ TEXT("Club"), TEXT("club_room_tone") }, { TEXT("Club"), TEXT("keyboard_typing") }, { TEXT("Club"), TEXT("mouse_clicks") },
 		{ TEXT("Club"), TEXT("console_game_far") }, { TEXT("Club"), TEXT("vending_hum") }, { TEXT("Club"), TEXT("vending_drop") },
-		// the weekend fair (ALyudFunfair; tools/funfair_sounds.py): the barrel organ's loop, the keeper's bell
-		{ TEXT("Funfair"), TEXT("wfair_organ") }, { TEXT("Funfair"), TEXT("wfair_bell") },
+		// the weekend fair (ALyudFunfair; tools/funfair_sounds.py): the barrel organ's loop and its evening tune, the keeper's bell
+		{ TEXT("Funfair"), TEXT("wfair_organ") }, { TEXT("Funfair"), TEXT("wfair_organ_eve") }, { TEXT("Funfair"), TEXT("wfair_bell") },
 		// the cable car (ULyudTransportSubsystem plays them through PlayEffect / AttachLoop)
 		{ TEXT("Transport"), TEXT("cabin_motor") }, { TEXT("Transport"), TEXT("cabin_sheave") }, { TEXT("Transport"), TEXT("cabin_door") },
 		{ TEXT("Transport"), TEXT("station_chime") }, { TEXT("Transport"), TEXT("station_wheel") }, { TEXT("Transport"), TEXT("lift_start") },

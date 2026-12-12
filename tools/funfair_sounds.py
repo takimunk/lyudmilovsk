@@ -2,6 +2,9 @@
 
   audio/sfx/funfair/wfair_organ_01.wav    the barrel organ's waltz (our own tune, 16 bars in 3/4): flute pipes with a
                                           chiff, an oom-pah-pah of stopped pipes, the crank's uneven wind; a seamless loop
+  audio/sfx/funfair/wfair_organ_eve_01.wav the evening's tune once the bulbs are lit (our own, 32 bars of a slow waltz in A
+                                          minor turning to C major and back): soft stopped pipes with a tremulant, a
+                                          celesta rank, held chords; a seamless loop of ~63 s
   audio/sfx/funfair/wfair_bell_01..02.wav the keeper's brass bell (one stroke; the swing boats' bell rings the same)
 
     python3 tools/funfair_sounds.py                 # into audio/sfx/funfair (same bytes every run)
@@ -41,16 +44,18 @@ CHORDS = [
 ]
 
 
-def pipe(f, secs, rng, stopped=False):
+def pipe(f, secs, rng, stopped=False, chiff=0.5, attack=0.025, release=0.1, trem=0.0):
     """An organ pipe speaking for secs: a flute's few harmonics (a stopped pipe: the odd ones), a breathy chiff at the
-    start, a short release."""
-    n = int((secs + 0.12) * RATE)
+    start, a short release; trem: the tremulant's depth (a 5.6 Hz flutter of the wind)."""
+    n = int((secs + release + 0.02) * RATE)
     t = np.arange(n) / RATE
     parts = ((1, 1.0), (3, 0.28), (5, 0.1)) if stopped else ((1, 1.0), (2, 0.42), (3, 0.2), (4, 0.08))
     x = sum(g * np.sin(2 * np.pi * f * k * t + rng.random() * 6.28) for k, g in parts)
-    x += band(rng.standard_normal(n), f * 2, f * 6) * np.exp(-t / 0.03) * 0.5      # the chiff
-    x += band(rng.standard_normal(n), 1500, 6000) * 0.03                           # the wind
-    e = np.minimum(1.0, t / 0.025) * np.minimum(1.0, np.maximum(0.0, (secs + 0.1 - t) / 0.1))
+    x += band(rng.standard_normal(n), f * 2, f * 6) * np.exp(-t / 0.03) * chiff      # the chiff
+    x += band(rng.standard_normal(n), 1500, 6000) * 0.03                             # the wind
+    if trem:
+        x *= 1.0 + trem * np.sin(2 * np.pi * 5.6 * t + rng.random() * 6.28)
+    e = np.minimum(1.0, t / attack) * np.minimum(1.0, np.maximum(0.0, (secs + release - t) / release))
     return x * e
 
 
@@ -82,6 +87,66 @@ def organ(rng):
     # a wooden box's voice
     x = band(x, 110, 7000)
     return norm(x, -7.0)
+
+
+# The evening's tune: a slow waltz, ours, written for the game (semitones from C5, beats per note; 32 bars of 3/4).
+# A: A minor, the line climbs and sighs; B: the same turned to C major; A': higher; coda: home to A.
+EVE_BPM = 92.0
+EVE_TUNE = [
+    [(-3, 1), (0, 1), (4, 1)], [(9, 2), (7, 1)], [(5, 1), (4, 1), (2, 1)], [(5, 3)],
+    [(2, 1), (4, 1), (5, 1)], [(8, 2), (11, 1)], [(9, 1), (4, 1), (0, 1)], [(4, 3)],
+    [(4, 1), (7, 1), (12, 1)], [(11, 2), (12, 1)], [(9, 1), (12, 1), (16, 1)], [(14, 3)],
+    [(11, 1), (14, 1), (17, 1)], [(16, 2), (14, 1)], [(12, 1), (11, 1), (9, 1)], [(8, 3)],
+    [(-3, 1), (0, 1), (4, 1)], [(9, 2), (11, 1)], [(12, 1), (9, 1), (5, 1)], [(2, 3)],
+    [(2, 1), (7, 1), (11, 1)], [(12, 2), (7, 1)], [(9, 1), (5, 1), (2, 1)], [(4, 2), (8, 1)],
+    [(9, 2), (12, 1)], [(14, 2), (12, 1)], [(9, 1), (5, 1), (9, 1)], [(4, 3)],
+    [(2, 1), (5, 1), (9, 1)], [(11, 2), (8, 1)], [(14, 1), (11, 1), (8, 1)], [(9, 3)],
+]
+# bass and chord per bar (semitones from C3): Am Am Dm Dm | E7 E7 Am Am | C C F F | G G C E7 | Am Am Dm Dm |
+# G C F E7 | Am Dm Dm Am | Dm E7 E7 Am
+_AM, _DM, _E7, _C, _F, _G = (-3, (4, 9, 12)), (2, (5, 9, 14)), (-8, (2, 8, 11)), (0, (4, 7, 12)), (5, (9, 12, 17)), (-5, (2, 7, 11))
+EVE_CHORDS = [_AM, _AM, _DM, _DM, _E7, _E7, _AM, _AM, _C, _C, _F, _F, _G, _G, _C, _E7,
+              _AM, _AM, _DM, _DM, _G, _C, _F, _E7, _AM, _DM, _DM, _AM, _DM, _E7, _E7, _AM]
+
+
+def organ_eve(rng):
+    beat = 60.0 / EVE_BPM
+    total = int(round(len(EVE_TUNE) * 3 * beat * RATE))
+    x = np.zeros(total)
+
+    def put(seg, at, gain):
+        a = int(round(at * RATE)) % total
+        idx = (a + np.arange(len(seg))) % total      # a tail past the end wraps to the start: the loop has no seam
+        np.add.at(x, idx, seg * gain)
+
+    def celesta(f, rng_):
+        n = int(1.6 * RATE)
+        t = np.arange(n) / RATE
+        y = sum(g * np.sin(2 * np.pi * f * k * t + rng_.random() * 6.28) * np.exp(-t / d) for k, g, d in ((1, 1.0, 0.55), (4, 0.18, 0.12), (6.8, 0.05, 0.05)))
+        return y * np.minimum(1.0, t / 0.003)
+
+    for bar, notes in enumerate(EVE_TUNE):
+        at = bar * 3 * beat
+        for semi, beats in notes:
+            f = 523.25 * 2 ** (semi / 12.0)
+            # the tune on soft stopped pipes with a tremulant, legato (the release overlaps the next note)
+            put(pipe(f, beats * beat * 0.97, rng, stopped=True, chiff=0.15, attack=0.06, release=0.22, trem=0.07), at, 0.5)
+            put(pipe(f / 2, beats * beat * 0.97, rng, chiff=0.1, attack=0.06, release=0.22, trem=0.07), at, 0.16)   # an octave under
+            if bar % 8 >= 4:
+                put(celesta(f * 2, rng), at, 0.1)      # the celesta joins in the second half of each phrase
+            at += beats * beat
+        bass, chord = EVE_CHORDS[bar]
+        at = bar * 3 * beat
+        put(pipe(130.81 * 2 ** (bass / 12.0), beat * 1.6, rng, stopped=True, chiff=0.2, attack=0.04, release=0.3), at, 0.55)
+        # the chord held over beats two and three, soft, swelling a little
+        for semi in chord:
+            put(pipe(130.81 * 2 ** (semi / 12.0), beat * 1.9, rng, stopped=True, chiff=0.05, attack=0.12, release=0.3, trem=0.05), at + beat, 0.13)
+    # the crank's wind: one slow swell a bar (a whole number of them in the loop)
+    t = np.arange(total) / RATE
+    x *= 1.0 + 0.06 * np.sin(2 * np.pi * t / (3 * beat))
+    # a wooden box's voice, darker than by day
+    x = band(x, 90, 5200)
+    return norm(x, -8.0)
 
 
 def bell(rng, f):
@@ -118,6 +183,7 @@ def main():
     a = ap.parse_args()
     SFX = os.path.abspath(a.out)
     write("wfair_organ_01", organ(np.random.default_rng(7101)), 7101, loop=True)
+    write("wfair_organ_eve_01", organ_eve(np.random.default_rng(7111)), 7111, loop=True)
     write("wfair_bell_01", bell(np.random.default_rng(7201), 1318.5), 7201)
     write("wfair_bell_02", bell(np.random.default_rng(7202), 1244.5), 7202)
 

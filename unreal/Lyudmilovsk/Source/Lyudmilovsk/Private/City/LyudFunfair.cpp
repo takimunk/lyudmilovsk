@@ -55,6 +55,20 @@ namespace LyudFunfairImpl
 		TEXT("lyud.Funfair.ViewTilt 0..1: the share of his seat's lean the hero's view takes on the chain swing and the boats (the body leans fully)"));
 	/** The camera's distance within which the rides are posed every frame, cm. */
 	const double FunfairNearCm = 35000.0;
+	/** The bulbs in the evening: seconds between two sets of their scalars, the dusk fade (and the closing one), a breath
+	 *  (one half swells while the other ebbs), its middle and depth, a chase's seconds (a ride's bell). */
+	const float BulbStep = 0.15f;
+	const float BulbFadeSeconds = 20.f;
+	const float BulbBreath = 4.2f;
+	const float BulbMid = 0.72f;
+	const float BulbDepth = 0.28f;
+	const float BulbChaseSeconds = 2.4f;
+	/** The warm lights under the strings at full glow, lumens. */
+	const float FairLightLumens = 2600.f;
+	/** The organ: the day's and the evening's loudness, the cross-fade between the two tunes and at closing, seconds. */
+	const float OrganGain = 0.8f;
+	const float OrganGainEve = 0.75f;
+	const float OrganCrossfade = 4.f;
 
 	FVector Vec(const TSharedPtr<FJsonObject>& O, const TCHAR* K, double Scale = 100.0)
 	{
@@ -285,7 +299,7 @@ bool ALyudFunfair::Build(const TSharedPtr<FJsonObject>& Doc)
 				L->SetMobility(EComponentMobility::Movable);
 				L->SetCastShadows(false);
 				L->SetIntensityUnits(ELightUnits::Lumens);
-				L->SetIntensity(2600.f);
+				L->SetIntensity(FairLightLumens);
 				L->SetAttenuationRadius((float)Num(O, TEXT("radius"), 14.0) * 100.f);
 				L->SetSourceRadius(60.f);
 				L->SetLightColor(FLinearColor(1.f, 0.74f, 0.46f));
@@ -305,6 +319,11 @@ bool ALyudFunfair::Build(const TSharedPtr<FJsonObject>& Doc)
 		if (Doc->TryGetObjectField(TEXT("music"), Mu))
 		{
 			MusicPool = FName(*(*Mu)->GetStringField(TEXT("loop")));
+			FString Eve;
+			if ((*Mu)->TryGetStringField(TEXT("loop_eve"), Eve) && !Eve.IsEmpty())
+			{
+				MusicPoolEve = FName(*Eve);
+			}
 			MusicRadius = (float)Num(*Mu, TEXT("radius"), 55.0) * 100.f;
 			MusicAt = NewObject<USceneComponent>(this, TEXT("FairMusic"));
 			MusicAt->SetMobility(EComponentMobility::Movable);
@@ -468,12 +487,118 @@ void ALyudFunfair::Toast(const FString& Key, const TArray<FStringFormatArg>& Arg
 	}
 }
 
-void ALyudFunfair::SetGlow()
+void ALyudFunfair::StepGlow(float Dt, bool bSnap)
 {
-	// in the evening the two halves of the bulbs take turns (one full, one dim); by day they are plain glass
-	const float Full = bEve && bOut ? 1.f : 0.f, Dim = bEve && bOut ? 0.4f : 0.f;
-	if (GlowA) GlowA->SetScalarParameterValue(TEXT("Glow"), bBlinkA ? Full : Dim);
-	if (GlowB) GlowB->SetScalarParameterValue(TEXT("Glow"), bBlinkA ? Dim : Full);
+	using namespace LyudFunfairImpl;
+	GlowClock += Dt;
+	if (!bSnap && GlowClock < BulbStep * 0.9f)
+	{
+		return;
+	}
+	const float Step = GlowClock;
+	GlowClock = 0.f;
+	// at dusk the bulbs warm up over ~20 s, at closing they go down as slowly; out of sight (or at a build) at once
+	const float Target = bEve && bOut ? 1.f : 0.f;
+	const float WasFade = GlowFade;
+	GlowFade = bSnap || !bNear ? Target : FMath::FInterpConstantTo(GlowFade, Target, Step, 1.f / BulbFadeSeconds);
+	const bool bFadeMoved = bSnap || GlowFade != WasFade;
+	if (bFadeMoved)
+	{
+		// the rides' and the props' lamps glow steadily, the warm lights under the strings come up with them
+		for (UPointLightComponent* L : Lights)
+		{
+			if (!L) continue;
+			L->SetVisibility(GlowFade > 0.f);
+			L->SetIntensity(FairLightLumens * GlowFade);
+		}
+		if (GlowProps) GlowProps->SetScalarParameterValue(TEXT("Glow"), GlowFade);
+	}
+	float GlowOfA = BulbMid, GlowOfB = BulbMid;
+	if (GlowFade > 0.f && bNear)
+	{
+		bGlowSteady = false;
+		GlowPhase = FMath::Fmod(GlowPhase + Step, BulbBreath);
+		if (GlowChase > 0.f)
+		{
+			// a chase: the halves swap at every step, bright against dim
+			GlowChase -= Step;
+			bChaseA = !bChaseA;
+			GlowOfA = bChaseA ? 1.f : 0.2f;
+			GlowOfB = bChaseA ? 0.2f : 1.f;
+		}
+		else
+		{
+			// a breath: one half swells while the other ebbs, never dark
+			const float Swell = FMath::Sin(2.f * PI * GlowPhase / BulbBreath);
+			GlowOfA = BulbMid + BulbDepth * Swell;
+			GlowOfB = BulbMid - BulbDepth * Swell;
+		}
+	}
+	else
+	{
+		// unlit, or too far to see a breath: one steady set, then none until the fade moves
+		if (!bFadeMoved && bGlowSteady)
+		{
+			return;
+		}
+		bGlowSteady = true;
+	}
+	if (GlowA) GlowA->SetScalarParameterValue(TEXT("Glow"), GlowOfA * GlowFade);
+	if (GlowB) GlowB->SetScalarParameterValue(TEXT("Glow"), GlowOfB * GlowFade);
+}
+
+void ALyudFunfair::ChaseBulbs()
+{
+	if (bEve && bNear && GlowFade > 0.5f)
+	{
+		GlowChase = LyudFunfairImpl::BulbChaseSeconds;
+	}
+}
+
+void ALyudFunfair::SetMusic(bool bPlay)
+{
+	using namespace LyudFunfairImpl;
+	if (!bPlay)
+	{
+		if (MusicLoop)
+		{
+			ULyudSoundscapeSubsystem::ReleaseLoop(MusicLoop, 3.f);
+			MusicLoop = nullptr;
+		}
+		bMusicPlaysEve = false;
+		return;
+	}
+	// the evening's tune once the bulbs are lit; asked once per change, so a tune not imported is not asked for every second
+	const bool bWantEve = bEve && !MusicPoolEve.IsNone();
+	if (MusicLoop && bWantEve == bMusicEve)
+	{
+		return;
+	}
+	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
+	if (!Sound)
+	{
+		return;
+	}
+	const bool bFirst = !MusicLoop;
+	UAudioComponent* Next = bWantEve ? Sound->AttachLoop(MusicPoolEve, MusicAt, OrganGainEve) : nullptr;
+	const bool bGotEve = Next != nullptr;
+	if (!Next && (bFirst || bMusicPlaysEve))
+	{
+		// the day's waltz (and in the evening while its own tune has no sound: a playing waltz just goes on)
+		Next = Sound->AttachLoop(MusicPool, MusicAt, OrganGain);
+	}
+	bMusicEve = bWantEve;
+	if (!Next)
+	{
+		return;
+	}
+	if (MusicLoop)
+	{
+		ULyudSoundscapeSubsystem::ReleaseLoop(MusicLoop, OrganCrossfade);
+	}
+	Next->FadeIn(bFirst ? 1.5f : OrganCrossfade, 1.f);
+	MusicLoop = Next;
+	bMusicPlaysEve = bGotEve;
 }
 
 void ALyudFunfair::UpdateState(bool bForce)
@@ -488,36 +613,21 @@ void ALyudFunfair::UpdateState(bool bForce)
 		SetActorHiddenInGame(!bOut);
 		SetActorEnableCollision(bOut);
 	}
-	if (bForce || !bStateKnown || bEve != bWasEve || bOut != bWasOut)
-	{
-		for (UPointLightComponent* L : Lights)
-		{
-			if (L) L->SetVisibility(bEve);
-		}
-		if (GlowProps) GlowProps->SetScalarParameterValue(TEXT("Glow"), bEve ? 1.f : 0.f);
-		SetGlow();
-	}
+	const bool bSnapGlow = bForce || !bStateKnown || bOut != bWasOut;
 	bStateKnown = true;
 
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	const FVector Cam = PC && PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraLocation() : FVector(1e9);
 	const FVector Middle = MusicAt ? MusicAt->GetComponentLocation() : GetActorLocation();
 	bNear = !PC || !PC->PlayerCameraManager || FVector::DistSquared(Cam, Middle) < FMath::Square(LyudFunfairImpl::FunfairNearCm);
+	if (bSnapGlow || bEve != bWasEve)
+	{
+		// put up or taken down: the glow at once; dusk and closing: the tick fades it (StepGlow)
+		StepGlow(0.f, bSnapGlow);
+	}
 
 	// the barrel organ plays while the fair is open and the hero is within earshot
-	const bool bPlay = bOpen && !MusicPool.IsNone() && MusicAt && FVector::DistSquared(Cam, Middle) < FMath::Square(double(MusicRadius) * 2.0);
-	if (bPlay && !MusicLoop)
-	{
-		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
-		{
-			MusicLoop = Sound->AttachLoop(MusicPool, MusicAt, 0.8f);
-		}
-	}
-	else if (!bPlay && MusicLoop)
-	{
-		ULyudSoundscapeSubsystem::ReleaseLoop(MusicLoop, 2.f);
-		MusicLoop = nullptr;
-	}
+	SetMusic(bOpen && !MusicPool.IsNone() && MusicAt && FVector::DistSquared(Cam, Middle) < FMath::Square(double(MusicRadius) * 2.0));
 }
 
 ALyudFairRides* ALyudFunfair::OldRides()
@@ -941,6 +1051,7 @@ void ALyudFunfair::TickHero(double Now, float Dt)
 				{
 					Sound->PlayEffect(TEXT("wfair_bell"), R.At + FVector(0.0, 0.0, R.Beam), 1.f);
 				}
+				ChaseBulbs();
 			}
 			BoatAngle = B.AngleRad;
 			BoatSpeed = B.SpeedRad;
@@ -1014,16 +1125,7 @@ void ALyudFunfair::Tick(float DeltaSeconds)
 			RegisterCarriers();
 		}
 	}
-	if (bEve)
-	{
-		Blink -= DeltaSeconds;
-		if (Blink <= 0.f)
-		{
-			Blink = 0.7f;
-			bBlinkA = !bBlinkA;
-			SetGlow();
-		}
-	}
+	StepGlow(DeltaSeconds, false);
 	const double Now = ClockSeconds();
 	bool bMoving = false;
 	for (FRide& R : Rides)
@@ -1044,6 +1146,7 @@ void ALyudFunfair::Tick(float DeltaSeconds)
 			{
 				Sound->PlayEffect(TEXT("wfair_bell"), R.Gate + FVector(0.0, 0.0, 150.0), 0.7f);
 			}
+			ChaseBulbs();
 		}
 		const bool bHeroBoat = HeroRide != INDEX_NONE && &Rides[HeroRide] == &R && R.Kind == TEXT("boats");
 		if (!bHeroBoat)
@@ -1053,13 +1156,15 @@ void ALyudFunfair::Tick(float DeltaSeconds)
 		bMoving |= (R.bGo && !bStands) || R.bSwaying;      // (the chairs' last swing settling: smooth, not twice a second)
 	}
 	TickHero(Now, DeltaSeconds);
-	SetActorTickInterval((bMoving && bNear && bOut) || HeroRide != INDEX_NONE ? 0.f : (bEve ? 0.35f : 0.5f));
+	// the bulbs breathe while they are lit and seen (a set every BulbStep), otherwise twice a second is plenty
+	const bool bBulbsLive = bNear && (bEve || GlowFade > 0.f);
+	SetActorTickInterval((bMoving && bNear && bOut) || HeroRide != INDEX_NONE ? 0.f : (bBulbsLive ? LyudFunfairImpl::BulbStep : 0.5f));
 }
 
 FString ALyudFunfair::DebugReport() const
 {
-	FString S = FString::Printf(TEXT("FUNFAIR out %d open %d eve %d near %d, parts %d, lights %d, music %d, hero ride %d"),
-		bOut ? 1 : 0, bOpen ? 1 : 0, bEve ? 1 : 0, bNear ? 1 : 0, Parts.Num(), Lights.Num(), MusicLoop ? 1 : 0, HeroRide);
+	FString S = FString::Printf(TEXT("FUNFAIR out %d open %d eve %d near %d, parts %d, lights %d, glow %.2f, music %d (evening tune %d), hero ride %d"),
+		bOut ? 1 : 0, bOpen ? 1 : 0, bEve ? 1 : 0, bNear ? 1 : 0, Parts.Num(), Lights.Num(), GlowFade, MusicLoop ? 1 : 0, bMusicPlaysEve ? 1 : 0, HeroRide);
 	const double Now = ClockSeconds();
 	for (const FRide& R : Rides)
 	{

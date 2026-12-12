@@ -75,7 +75,7 @@ namespace CityKit
 		Col.Add(FVector4f(S.Color.R, S.Color.G, S.Color.B, S.Rough));
 		UV0.Add(UV);
 		UV1.Add(FVector2f((float)S.Pattern, S.Tile));
-		UV2.Add(FVector2f(S.Glow, 0.f));
+		UV2.Add(FVector2f(S.Glow, S.GlowTint));
 		return Pos.Num() - 1;
 	}
 

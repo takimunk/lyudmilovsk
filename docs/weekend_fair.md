@@ -29,7 +29,7 @@ The street's conditions (`Private/People/StreetLifeModel.h`, `tools/streetsim`):
 | `wfair_setup` | Friday 17:00-20:00: the crew carries poles and canvas |
 | `wfair_out` | Friday 17:00 to Sunday 22:30: the fair stands (the actor is shown, its plots exist) |
 | `wfair_open` | Saturday 10-22, Sunday 10-21, not while a shower lasts: tents trade, rides run, the organ plays |
-| `wfair_eve` | open and later than 45 minutes before sunset: the bulbs glow, warm lights under the strings |
+| `wfair_eve` | open and later than 45 minutes before sunset: the bulbs and the rides' lamps fade up, warm lights before the tents, the evening tune |
 | `fair_rides` | the old fair's carousel and wheel (their own hours; residents ride by the same condition) |
 
 Try it: `lyud.City.Weekday sat`, or `lyud.Street.Force wfair_out 1` + `wfair_open 1` (+ `wfair_eve 1`), or developer
@@ -84,15 +84,33 @@ ashore by the gate and, when his go had not begun yet, the fare given back: the 
 pocket is restored, while the running game is left as it was) and gets the stamp
 `wfair_rides/<ride>` for a whole go. Collections `wfair` (the tents and games) and `wfair_rides`; quest `wfair_weekend`.
 
-Engine: `ALyudFunfair` (the lane's actor: props as static instances, bulbs as instances in two materials that take turns,
-moving parts out of Lumen and shadowless, a frame-rate tick only while a ride turns within 350 m or the hero is aboard),
+Engine: `ALyudFunfair` (the lane's actor: props as static instances, bulbs as instances in two materials, moving parts out
+of Lumen and shadowless, a frame-rate tick only while a ride turns within 350 m or the hero is aboard),
 `ULyudFunfairSubsystem` (spawns it in Lvl_Scene01, takes the acts with `"open": "ride"`), `ALyudFairRides` (the old rides on the
 same clock), meshes `Private/City/CityKitFair.cpp`.
 
+## The evening
+
+When `wfair_eve` comes on, the fair lights up over ~20 real seconds (and goes down as slowly at closing): the strings'
+bulbs, the props' and the rides' lamps and the six warm lights all follow one fade (`ALyudFunfair::StepGlow`). The bulbs
+glow in their own four colours (`FSkin::GlowTint`, UV2.y of M_CityProp: warm white, red, yellow, blue); the two halves of
+every string breathe in turn (a 4.2 s swell between 0.44 and 1.0 of full glow), and when a ride's bell rings they run a
+quick chase for 2.4 s. The chain swing's crown carries a row of bulbs up every seam of its canopy and a ring round the rim
+(they turn with it), the swing boats' A-frames a row down every leg; these are glass in the kit meshes (no lights of
+their own) and glow steadily. Cost: three scalar sets every 0.15 s while the camera is within 350 m, none farther; the
+warm lights' intensity changes only during the fade. The six warm lights (2600 lm, 12 m, shadowless) stand before the
+five tents' counters, where the queues and the goods are, and before the cash booth; they used to hang over the lane's
+middle between the tents and lit the counters from 11 m at a third of their strength.
+
 ## Sounds and voices
 
-`tools/funfair_sounds.py` makes the organ's waltz (our own tune, a seamless loop) and the keeper's bell; the wavs are made
-and imported on the Mac (`IMPORT_ONLY=funfair unreal/scripts/import_audio.py`). Barks:
+`tools/funfair_sounds.py` makes the organ's waltz (our own tune, a seamless 21 s loop), its evening tune
+`wfair_organ_eve` (our own slow waltz, 32 bars in A minor turning to C major, soft stopped pipes with a tremulant and a
+celesta, a seamless 63 s loop) and the keeper's bell; the files are the same bytes on every machine (seeded), the wavs are
+imported on the Mac (`IMPORT_ONLY=funfair unreal/scripts/import_audio.py`; pools `wfair_organ`, `wfair_organ_eve`,
+`wfair_bell` in `LyudSoundscape.cpp`). funfair.json's `music` names both loops (`loop`, `loop_eve`): the organ plays the
+waltz while `wfair_open` lasts and the hero is within 110 m, and cross-fades (4 s) to the evening tune when `wfair_eve`
+comes on and back if it goes off while open; while the evening's sound is not imported the waltz plays on. Barks:
 `tools/barks/lines/21_weekend_fair.txt` (sets `wf_*` by activity). The boards carry a year-round notice (`tools/paper/strings_src.py`, `lost/wfair`).
 
 Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday and a Wednesday).
