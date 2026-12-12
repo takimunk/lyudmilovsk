@@ -270,6 +270,8 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		{ TEXT("Club"), TEXT("console_game_far") }, { TEXT("Club"), TEXT("vending_hum") }, { TEXT("Club"), TEXT("vending_drop") },
 		// the weekend fair (ALyudFunfair; tools/funfair_sounds.py): the barrel organ's loop, the keeper's bell
 		{ TEXT("Funfair"), TEXT("wfair_organ") }, { TEXT("Funfair"), TEXT("wfair_bell") },
+		// the bicycle rounds (ULyudRounds; tools/rounds_sounds.py): a flat's doorbell rung, a paper landing on a step
+		{ TEXT("Rounds"), TEXT("door_bell") }, { TEXT("Rounds"), TEXT("paper_land") },
 		// the cable car (ULyudTransportSubsystem plays them through PlayEffect / AttachLoop)
 		{ TEXT("Transport"), TEXT("cabin_motor") }, { TEXT("Transport"), TEXT("cabin_sheave") }, { TEXT("Transport"), TEXT("cabin_door") },
 		{ TEXT("Transport"), TEXT("station_chime") }, { TEXT("Transport"), TEXT("station_wheel") }, { TEXT("Transport"), TEXT("lift_start") },

@@ -3,6 +3,7 @@
 #include "Rounds/LyudRounds.h"
 #include "LyudJson.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "Bikes/HeroBike.h"
 #include "City/LyudCityThings.h"
 #include "Components/StaticMeshComponent.h"
@@ -12,6 +13,7 @@
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Fishing/LyudFishing.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -524,6 +526,40 @@ void ULyudRounds::Tick(float DeltaTime)
 		Finish(false);
 	}
 	TickDoors();
+	HoldPostman(bHoldPostman);
+}
+
+void ULyudRounds::HoldPostman(bool bHold)
+{
+	// the body drawn for him now (a new one when he comes out again): only looked up while the hero is at his door
+	AActor* Shown = nullptr;
+	if (bHold)
+	{
+		if (const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this))
+		{
+			if (PostmanId < 0)
+			{
+				PostmanId = Life->FindPerson(Data->Postman);
+			}
+			Shown = PostmanId >= 0 ? Life->GetShownBody(PostmanId) : nullptr;
+		}
+	}
+	if (Shown == HeldPostman.Get())
+	{
+		return;
+	}
+	if (!TalkDirector.IsValid())
+	{
+		for (TActorIterator<ANpcTalkDirector> It(GetWorld()); It; ++It)
+		{
+			TalkDirector = *It;
+		}
+	}
+	if (TalkDirector.IsValid())
+	{
+		TalkDirector->SetHeldBack(Shown);
+	}
+	HeldPostman = Shown;
 }
 
 void ULyudRounds::TickDoors()
@@ -533,6 +569,7 @@ void ULyudRounds::TickDoors()
 	APlayerController* PC = World->GetFirstPlayerController();
 	AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
+	bHoldPostman = false;
 	// a language switch: the line showing is said again in the new language (the codes alone never changed)
 	static FString PromptLang;
 	if (PromptLang != LyudText::Language())
@@ -593,6 +630,8 @@ void ULyudRounds::TickDoors()
 		const int32 Weekday = (int32)UGameCalendar::NowIn(World).GetDayOfWeek() + 1;
 		if (Near(At(Data->PostmanDoor), ReachCm) && PostDay != Day && H >= Data->PostFrom && H <= Data->PostUntil && Data->PostDays.Contains(Weekday))
 		{
+			// he waits on his step (his duty post_wait): E here is the parcels, not a talk with him
+			bHoldPostman = true;
 			if (DoorTakesE())
 			{
 				SetPrompt(-2, FText::GetEmpty());
@@ -710,6 +749,10 @@ void ULyudRounds::TickDoors()
 				&& (Pose == EPersonPose::Sleep || (Act == Sleep && Sleep >= 0));
 			RingingEntry = I;
 			RingWait = (float)LyudRounds::WaitSeconds(Nerve, bAsleep, Day * 31 + I);
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("door_bell"), At(S), 0.8f);
+			}
 			SetPrompt(-4, LyudText::Get(TEXT("rounds.prompt.rang")));
 		}
 		return;
@@ -907,6 +950,10 @@ void ULyudRounds::TickFlights(float DeltaTime)
 			F.Age = 0.f;
 			const FVector Down = Hit.ImpactPoint + Hit.ImpactNormal * 3.5f;
 			PaperMeshes[I]->SetWorldLocationAndRotation(Down, FRotator(0.f, F.Spin.Yaw, 90.f));
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("paper_land"), Hit.ImpactPoint, 0.9f);
+			}
 			Land(I, Hit.ImpactPoint);
 		}
 		else if (F.Age > 6.f)

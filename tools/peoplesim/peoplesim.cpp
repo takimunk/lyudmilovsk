@@ -1326,6 +1326,7 @@ static int Town()
 	// counters' queues (docs/counters.md): the longest line seen, minutes somebody stood behind a gap, market shoppers served,
 	// and the hero holding a front spot (nobody else takes it meanwhile)
 	int LongestLine = 0, CrowdSent = 0, GapMinutes = 0, MarketServed = 0, HeroLine = -1, HeroSpotTaken = 0, BehindHero = 0;
+	int BackLine = -1, BackN = -1, BackSent = 0, AheadOfBack = 0, BehindBack = 0;
 	std::vector<int> Line;
 	int Waiters12 = -1, Sellers10 = -1, Pupils10 = -1, PupilsOff = -1, AtSquare = -1, Overbooked = 0;
 	// the sanatorium's guests who are here now (tools/town/sanatorium_guests.py: four at a time): at their table's chairs at lunch, not there before it
@@ -1379,6 +1380,16 @@ static int Town()
 	std::map<std::string, double> Keeper;
 	int KeeperLampOff = 0, KeeperObsOff = 0;
 	const bool bKeeper = std::any_of(W.People.begin(), W.People.end(), [](const FPerson& P) { return P.Key == "vetrov_gordey"; });
+	// the old postman of the post round (tools/rounds/rounds.py, docs/rounds.md): on his step 9-12 Tuesday to Saturday
+	int OldPostman = -1, PostmanWindow = 0, PostmanOnStep = 0, PostmanOffHours = 0;
+	const int PostmanStep = W.FindPlace("R-POSTMAN-STEP");
+	for (const FPerson& P : W.People)
+	{
+		for (const FDuty& D : P.Duties)
+		{
+			OldPostman = D.Activity == "post_wait" ? P.Id : OldPostman;
+		}
+	}
 	std::set<int> DogWalkers;      // who was out with the dog (tools/town/town_pets.py)
 	int DogOff = 0;                 // ... and person-minutes of it off its hours
 	for (double T = 0.0; T < 36.0 * 3600.0; T += Dt)
@@ -1445,6 +1456,43 @@ static int Town()
 			{
 				W.SetHeroAt(V3(), false);
 			}
+			// ... and at 15:00 he stands at the back of another empty line (its next-to-last spot) for twenty minutes:
+			// nobody takes a spot in front of him, the newcomers line up behind
+			if (Day == 2 && Sec == 15 * 3600)
+			{
+				for (int Q = 0; Q < (int)W.Queues.size() && BackLine < 0; Q++)
+				{
+					const std::vector<int>& L = W.Queues[(size_t)Q];
+					bool bEmpty = L.size() >= 3 && Q != HeroLine;
+					for (const int S : L)
+					{
+						bEmpty = bEmpty && W.Slots[(size_t)S].Users.empty();
+					}
+					if (bEmpty)
+					{
+						BackLine = Q;
+						BackN = (int)L.size() - 2;
+						W.SetHeroAt(W.Slots[(size_t)L[(size_t)BackN]].Pos, true);
+						BackSent = W.SendToQueue(Q, 3);
+					}
+				}
+			}
+			if (Day == 2 && Sec == 15 * 3600 + 20 * 60)
+			{
+				W.SetHeroAt(V3(), false);
+			}
+			if (BackLine >= 0 && Day == 2 && Sec > 15 * 3600 && Sec < 15 * 3600 + 20 * 60)
+			{
+				const std::vector<int>& L = W.Queues[(size_t)BackLine];
+				int Behind = 0;
+				for (int N = 0; N < (int)L.size(); N++)
+				{
+					const bool bTaken = !W.Slots[(size_t)L[(size_t)N]].Users.empty();
+					AheadOfBack += N < BackN && bTaken ? 1 : 0;
+					Behind += N > BackN && bTaken ? 1 : 0;
+				}
+				BehindBack = std::max(BehindBack, Behind);
+			}
 			for (int Q = 0; Q < (int)W.Queues.size(); Q++)
 			{
 				W.QueueState(Q, Line);
@@ -1481,6 +1529,16 @@ static int Town()
 						}
 					}
 				}
+			}
+			if (OldPostman >= 0)
+			{
+				// Wednesday and Thursday (a day off for the town, not for him): the window less ten minutes at either end
+				const FPerson& P = W.People[(size_t)OldPostman];
+				const bool bOnStep = P.Place == PostmanStep && P.State == EState::Doing && P.Activity >= 0 && W.Activities[(size_t)P.Activity].Id == "post_wait";
+				const bool bWindow = (Day == 2 || Day == 3) && H > 9.17f && H < 11.83f;
+				PostmanWindow += bWindow ? 1 : 0;
+				PostmanOnStep += bWindow && bOnStep ? 1 : 0;
+				PostmanOffHours += bOnStep && (H < 8.5f || H > 12.5f) ? 1 : 0;
 			}
 			for (const FPerson& P : W.People)
 			{
@@ -1687,6 +1745,12 @@ static int Town()
 	CHECK(HeroLine >= 0 && HeroSpotTaken == 0, "the hero at a kiosk's window: nobody takes his spot (%d minutes; %d in the line behind him)",
 		HeroSpotTaken, BehindHero);
 	CHECK(CrowdSent == 3 && BehindHero >= 2, "a crowd sent to his line stands behind him (%d sent, %d behind)", CrowdSent, BehindHero);
+	CHECK(BackLine >= 0 && AheadOfBack == 0 && BackSent >= 1 && BehindBack >= 1,
+		"the hero at the back of an empty line holds his place: nobody steps in front of him (%d person-minutes), newcomers join behind (%d sent, %d behind)",
+		AheadOfBack, BackSent, BehindBack);
+	CHECK(OldPostman >= 0 && PostmanStep >= 0 && PostmanOnStep >= PostmanWindow * 9 / 10 && PostmanOffHours == 0,
+		"the old postman waits on his step for the post round (%d of %d minutes of 9:10-11:50 Wednesday and Thursday, %d off its hours)",
+		PostmanOnStep, PostmanWindow, PostmanOffHours);
 	CHECK(Pupils10 > 10, "Wednesday 10:00: pupils at school (%d)", Pupils10);
 	CHECK(PupilsOff == 0, "Thursday (a day off) 10:00: nobody at school (%d)", PupilsOff);
 	CHECK(AtSquare > 40, "a holiday on the square at 20:00 draws the town (%d there)", AtSquare);
