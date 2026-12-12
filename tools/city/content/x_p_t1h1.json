@@ -1,5 +1,5 @@
 {
- "_doc": "Cube houses, plot P-T1H1 (second cube, flat 0-02: Hokon Cohen and Gennady Lefebvre) and the parts the second plot P-T2H1 shares (acts t1h1_cube_*, the deck acts): the street room, the living level and the tip, three lifts, the greenhouse, quest home_cube_a, the collection cube_homes. Household B lives in x_p_t2h1.json.",
+ "_doc": "Cube houses, plot P-T1H1 (second cube, flat 0-02: Hokon Cohen and Gennady Lefebvre) and the parts the second plot P-T2H1 shares (acts t1h1_cube_*, the deck acts): the street room, the living level and the tip, three lifts, the greenhouse, quest home_cube_a, the collection cube_homes. Household B lives in x_p_t2h1.json. The last cube (c5, flat 0-05) is a deep home like the Duboviks' (cube_houses DEEP2, STORY berzins; things cz_*): the sisters Isla (the choir leader) and Marketa Berzins: the metronome, the choir's scores and the music stand, the kettle that whistles an A, the keyboard and Marketa's homework in the bedroom, her glockenspiel, song book and tin in the nook. Quest home_cube_c.",
  "acts": {
   "t1h1_cube_lift": {
    "like": "door_any",
@@ -644,6 +644,371 @@
     "city.cu.bikes.1",
     "city.cu.bikes.2"
    ]
+  },
+  "t1h1b_stair_up": {
+   "like": "door_any",
+   "prompt": "city.t1b.p.stair_up",
+   "lines": [
+    "city.t1b.stair_up.1",
+    "city.t1b.stair_up.2"
+   ]
+  },
+  "t1h1b_stair_down": {
+   "like": "door_any",
+   "prompt": "city.t1b.p.stair_down",
+   "lines": [
+    "city.t1b.stair_down.1",
+    "city.t1b.stair_down.2"
+   ]
+  },
+  "t1h1b_slate": {
+   "prompt": "city.t1b.p.slate",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t1b.slate.school",
+     "h": [
+      8,
+      14
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.t1b.slate.choir",
+     "h": [
+      16,
+      22
+     ],
+     "d": "wed,thu,fri,sat,sun"
+    },
+    {
+     "k": "city.t1b.slate.night",
+     "h": [
+      22,
+      7
+     ]
+    },
+    "city.t1b.slate.1"
+   ]
+  },
+  "t1h1b_shoes": {
+   "prompt": "city.t1b.p.shoes",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    "city.t1b.shoes.1",
+    {
+     "k": "city.t1b.shoes.wet",
+     "weather": [
+      "rain",
+      "wet"
+     ]
+    }
+   ]
+  },
+  "t1h1b_hooks": {
+   "prompt": "city.t1b.p.hooks",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    "city.t1b.hooks.1",
+    "city.t1b.hooks.2"
+   ]
+  },
+  "t1h1b_metronome": {
+   "prompt": "city.t1b.p.metronome",
+   "minutes": 1,
+   "sound": "clock_tick",
+   "any_hour": true,
+   "collect": "cube_homes/c_metronome",
+   "lines": [
+    {
+     "k": "city.t1b.metronome.night",
+     "h": [
+      22,
+      7
+     ]
+    },
+    "city.t1b.metronome.1",
+    "city.t1b.metronome.2"
+   ]
+  },
+  "t1h1b_scores": {
+   "like": "read_misc",
+   "prompt": "city.t1b.p.scores",
+   "minutes": 3,
+   "any_hour": true,
+   "lines": [
+    "city.t1b.scores.1"
+   ],
+   "read": {
+    "texts": [
+     "t1h1b_choir_book"
+    ]
+   }
+  },
+  "t1h1b_note": {
+   "prompt": "city.act.note.prompt",
+   "minutes": 0,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    "city.t1b.note.1",
+    "city.t1b.note.2",
+    "city.t1b.note.3",
+    "city.t1b.note.4",
+    "city.t1b.note.5"
+   ]
+  },
+  "t1h1b_tea": {
+   "prompt": "city.t1b.p.tea",
+   "minutes": 8,
+   "sound": "kettle_whistle",
+   "give": [
+    [
+     "tea",
+     1
+    ]
+   ],
+   "daily": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t1b.tea.eve",
+     "h": [
+      21,
+      24
+     ]
+    },
+    "city.t1b.tea.1",
+    "city.t1b.tea.2"
+   ]
+  },
+  "t1h1b_understair": {
+   "prompt": "city.t1b.p.understair",
+   "minutes": 1,
+   "sound": "wood_creak",
+   "any_hour": true,
+   "lines": [
+    "city.t1b.understair.1",
+    "city.t1b.understair.2"
+   ]
+  },
+  "t1h1b_stand": {
+   "prompt": "city.t1b.p.stand",
+   "minutes": 2,
+   "any_hour": true,
+   "lines": [
+    "city.t1b.stand.1",
+    "city.t1b.stand.2"
+   ]
+  },
+  "t1h1b_fridge": {
+   "prompt": "city.cu.p.fridge",
+   "minutes": 2,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "collect": "cube_homes/c_fridge",
+   "lines": [
+    "city.t1b.fridge.1",
+    "city.t1b.fridge.2"
+   ]
+  },
+  "t1h1b_photos": {
+   "prompt": "city.t1b.p.photos",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    "city.t1b.photos.1",
+    "city.t1b.photos.2"
+   ]
+  },
+  "t1h1b_records": {
+   "like": "read_misc",
+   "prompt": "city.t1b.p.shelf",
+   "minutes": 2,
+   "any_hour": true,
+   "lines": [
+    "city.t1b.shelf.1",
+    "city.t1b.shelf.2"
+   ]
+  },
+  "t1h1b_toys": {
+   "like": "read_misc",
+   "prompt": "city.t1b.p.toys",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    "city.t1b.toys.1",
+    "city.t1b.toys.2"
+   ]
+  },
+  "t1h1b_keys": {
+   "prompt": "city.t1b.p.keys",
+   "minutes": 2,
+   "sound": "page_turn",
+   "any_hour": true,
+   "collect": "cube_homes/c_keys",
+   "lines": [
+    {
+     "k": "city.t1b.keys.night",
+     "h": [
+      21,
+      8
+     ]
+    },
+    "city.t1b.keys.1",
+    "city.t1b.keys.2"
+   ]
+  },
+  "t1h1b_homework": {
+   "prompt": "city.t1b.p.homework",
+   "minutes": 2,
+   "any_hour": true,
+   "lines": [
+    "city.t1b.homework.1",
+    "city.t1b.homework.2"
+   ]
+  },
+  "t1h1b_bed": {
+   "prompt": "city.t1b.p.bed",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    "city.t1b.bed.1"
+   ]
+  },
+  "t1h1b_mbed": {
+   "prompt": "city.t1b.p.mbed",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t1b.mbed.night",
+     "h": [
+      21,
+      7
+     ]
+    },
+    "city.t1b.mbed.1"
+   ]
+  },
+  "t1h1b_photo": {
+   "prompt": "city.act.photo.prompt",
+   "minutes": 1,
+   "sound": "page_turn",
+   "any_hour": true,
+   "lines": [
+    "city.t1b.photo.1",
+    "city.t1b.photo.2"
+   ]
+  },
+  "t1h1b_sky": {
+   "like": "look_view",
+   "prompt": "city.t2.p.sky",
+   "collect": "cube_homes/c_sky",
+   "minutes": 5,
+   "lines": [
+    {
+     "k": "city.cu.sky.d1",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.cu.sky.d2",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.cu.sky.n1",
+     "h": [
+      21,
+      6
+     ]
+    },
+    {
+     "k": "city.cu.sky.n2",
+     "h": [
+      21,
+      6
+     ]
+    },
+    {
+     "k": "city.cu.sky.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.cu.sky.snow",
+     "weather": "snow"
+    },
+    {
+     "k": "city.cu.sky.fog",
+     "weather": "fog"
+    },
+    "city.t1b.sky.1"
+   ]
+  },
+  "t1h1b_tipshelf": {
+   "like": "read_misc",
+   "prompt": "city.t1b.p.tipshelf",
+   "minutes": 3,
+   "any_hour": true,
+   "lines": [
+    "city.t1b.tipshelf.1"
+   ],
+   "read": {
+    "texts": [
+     "t1h1b_song_book"
+    ]
+   }
+  },
+  "t1h1b_glock": {
+   "prompt": "city.t1b.p.glock",
+   "minutes": 4,
+   "any_hour": true,
+   "collect": "cube_homes/c_solo",
+   "lines": [
+    {
+     "k": "city.t1b.glock.night",
+     "h": [
+      21,
+      7
+     ]
+    },
+    "city.t1b.glock.1",
+    "city.t1b.glock.2"
+   ]
+  },
+  "t1h1b_tin": {
+   "prompt": "city.t1b.p.tin",
+   "minutes": 1,
+   "sound": "paper_rustle",
+   "give": [
+    [
+     "candy",
+     1
+    ]
+   ],
+   "daily": 1,
+   "any_hour": true,
+   "lines": [
+    "city.t1b.tin.1",
+    "city.t1b.tin.2"
+   ]
+  },
+  "t1h1b_nookplants": {
+   "prompt": "city.t1b.p.nookplants",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    "city.t1b.nookplants.1"
+   ]
   }
  },
  "rules": {
@@ -772,6 +1137,102 @@
   },
   "P-T1H1/deck_bikes": {
    "act": "t1h1_deck_bikes"
+  },
+  "P-T1H1/cz_stair_g": {
+   "act": "t1h1b_stair_up"
+  },
+  "P-T1H1/cz_stair_living": {
+   "act": "t1h1b_stair_down"
+  },
+  "P-T1H1/cz_hall_note": {
+   "act": "t1h1b_slate"
+  },
+  "P-T1H1/cz_hall_shoes": {
+   "act": "t1h1b_shoes"
+  },
+  "P-T1H1/cz_hall_hooks": {
+   "act": "t1h1b_hooks"
+  },
+  "P-T1H1/cz_hall_mirror": {
+   "act": "t1h1_cube_mirror"
+  },
+  "P-T1H1/cz_hall_plant": {
+   "act": "t1h1_cube_fern"
+  },
+  "P-T1H1/cz_liv_view_front": {
+   "act": "t1h1_cube_vfront"
+  },
+  "P-T1H1/cz_liv_view_back": {
+   "act": "t1h1_cube_vback"
+  },
+  "P-T1H1/cz_tip_view_floor": {
+   "act": "t1h1_cube_vfloor"
+  },
+  "P-T1H1/cz_b_metronome": {
+   "act": "t1h1b_metronome"
+  },
+  "P-T1H1/cz_b_scores": {
+   "act": "t1h1b_scores"
+  },
+  "P-T1H1/cz_d_note": {
+   "act": "t1h1b_note"
+  },
+  "P-T1H1/cz_d_kettle": {
+   "act": "t1h1b_tea"
+  },
+  "P-T1H1/cz_d_understair": {
+   "act": "t1h1b_understair"
+  },
+  "P-T1H1/cz_b_stand": {
+   "act": "t1h1b_stand"
+  },
+  "P-T1H1/cz_liv_fridge": {
+   "act": "t1h1b_fridge"
+  },
+  "P-T1H1/cz_liv_photos": {
+   "act": "t1h1b_photos"
+  },
+  "P-T1H1/cz_liv_shelf": {
+   "act": "t1h1b_records"
+  },
+  "P-T1H1/cz_liv_play": {
+   "act": "t1h1b_toys"
+  },
+  "P-T1H1/cz_b_keys": {
+   "act": "t1h1b_keys"
+  },
+  "P-T1H1/cz_b_homework": {
+   "act": "t1h1b_homework"
+  },
+  "P-T1H1/cz_tip_bed": {
+   "act": "t1h1b_bed"
+  },
+  "P-T1H1/cz_b_marketa_bed": {
+   "act": "t1h1b_mbed"
+  },
+  "P-T1H1/cz_d_photo": {
+   "act": "t1h1b_photo"
+  },
+  "P-T1H1/cz_tip_sky": {
+   "act": "t1h1b_sky"
+  },
+  "P-T1H1/cz_tip_sky_l": {
+   "act": "t1h1b_sky"
+  },
+  "P-T1H1/cz_d_nook_sky": {
+   "act": "t1h1b_sky"
+  },
+  "P-T1H1/cz_tip_shelf": {
+   "act": "t1h1b_tipshelf"
+  },
+  "P-T1H1/cz_b_glock": {
+   "act": "t1h1b_glock"
+  },
+  "P-T1H1/cz_b_tin": {
+   "act": "t1h1b_tin"
+  },
+  "P-T1H1/cz_d_nook_plants": {
+   "act": "t1h1b_nookplants"
   }
  },
  "texts": {
@@ -821,6 +1282,48 @@
      "after": 9
     }
    ]
+  },
+  "t1h1b_choir_book": {
+   "title": "city.t1b.choir.title",
+   "kind": "book",
+   "minutes": 3,
+   "collect": "cube_homes/c_choir",
+   "pages": [
+    "city.t1b.choir.1",
+    {
+     "k": "city.t1b.choir.2",
+     "after": 1
+    },
+    {
+     "k": "city.t1b.choir.3",
+     "after": 3
+    },
+    {
+     "k": "city.t1b.choir.4",
+     "after": 6
+    }
+   ]
+  },
+  "t1h1b_song_book": {
+   "title": "city.t1b.song.title",
+   "kind": "book",
+   "minutes": 3,
+   "collect": "cube_homes/c_songs",
+   "pages": [
+    "city.t1b.song.1",
+    {
+     "k": "city.t1b.song.2",
+     "after": 1
+    },
+    {
+     "k": "city.t1b.song.3",
+     "after": 3
+    },
+    {
+     "k": "city.t1b.song.4",
+     "after": 6
+    }
+   ]
   }
  },
  "collections": {
@@ -838,7 +1341,14 @@
     "b_nights",
     "b_mette",
     "b_starlings",
-    "b_scope"
+    "b_scope",
+    "c_fridge",
+    "c_metronome",
+    "c_choir",
+    "c_keys",
+    "c_sky",
+    "c_songs",
+    "c_solo"
    ]
   }
  },
@@ -888,6 +1398,68 @@
      }
     }
    ]
+  },
+  {
+   "id": "home_cube_c",
+   "kind": "side",
+   "start_on": {
+    "event": "visit",
+    "target": "P-T1H1"
+   },
+   "stages": [
+    {
+     "id": "note",
+     "objectives": [
+      {
+       "id": "note",
+       "event": "do",
+       "target": "t1h1b_fridge"
+      }
+     ]
+    },
+    {
+     "id": "tune",
+     "objectives": [
+      {
+       "id": "metronome",
+       "event": "do",
+       "target": "t1h1b_metronome"
+      },
+      {
+       "id": "keys",
+       "event": "do",
+       "target": "t1h1b_keys"
+      }
+     ]
+    },
+    {
+     "id": "listen",
+     "objectives": [
+      {
+       "id": "listen",
+       "event": "do",
+       "target": "t1h1b_glock"
+      }
+     ],
+     "reward": {
+      "items": {
+       "candy": 2,
+       "tea": 1
+      }
+     }
+    }
+   ]
   }
- ]
+ ],
+ "dev_points": {
+  "cube_c_living": {
+   "thing": "P-T1H1/cz_liv_fridge",
+   "name": "city.t1b.pt.living"
+  },
+  "cube_c_nook": {
+   "thing": "P-T1H1/cz_b_glock",
+   "name": "city.t1b.pt.nook",
+   "time": "18:30"
+  }
+ }
 }

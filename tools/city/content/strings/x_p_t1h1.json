@@ -713,5 +713,560 @@
   "ru": "Ночью над стойкой горит фонарь настила, и тени спиц ложатся на бетон, как солнечные часы, которые остановились.",
   "en": "At night the deck lamp burns over the rack, and the shadows of the spokes fall on the concrete like a sundial that has stopped.",
   "ja": "夜はラックの上でデッキの灯がともり、スポークの影がコンクリートに落ちる。止まった日時計のように。"
+ },
+ "city.t1b.p.stair_up": {
+  "ru": "E — подняться по крутой лестнице",
+  "en": "E — climb the steep stair",
+  "ja": "E：急な階段を上る"
+ },
+ "city.t1b.stair_up.1": {
+  "ru": "Ступени поют: каждая на свою ноту. Нижняя — до, верхняя — почти до следующей октавы.",
+  "en": "The treads sing: each on its own note. The bottom one is a C, the top one nearly the next octave.",
+  "ja": "段がそれぞれ違う音で鳴る。いちばん下がド、いちばん上はほとんど次のオクターブ。"
+ },
+ "city.t1b.stair_up.2": {
+  "ru": "На стене у лестницы карандашом: «7 ступенек = гамма. Проверено. М.»",
+  "en": "Pencilled on the wall by the stair: \"7 steps = a scale. Checked. M.\"",
+  "ja": "階段わきの壁に鉛筆で「7段＝音階。たしかめ済み。M」。"
+ },
+ "city.t1b.p.stair_down": {
+  "ru": "E — спуститься к выходу",
+  "en": "E — go down to the door",
+  "ja": "E：出口へ下りる"
+ },
+ "city.t1b.stair_down.1": {
+  "ru": "Вниз гамма звучит наоборот. Маркета говорит, что так лестница прощается.",
+  "en": "Going down, the scale runs backwards. Marketa says that is how the stair says goodbye.",
+  "ja": "下りると音階が逆に鳴る。階段のさよならだ、とマルケタは言う。"
+ },
+ "city.t1b.stair_down.2": {
+  "ru": "Люк закрывается мягко: на краю приклеен войлок. «Чтобы не сбивать репетицию».",
+  "en": "The hatch closes softly: felt is glued to its edge. \"So as not to knock a rehearsal off the beat.\"",
+  "ja": "ハッチは静かに閉まる。縁にフェルトが貼ってある。「練習のリズムを崩さないように」。"
+ },
+ "city.t1b.p.slate": {
+  "ru": "E — прочесть доску у обуви",
+  "en": "E — read the board by the shoes",
+  "ja": "E：靴のそばの掲示板を読む"
+ },
+ "city.t1b.slate.school": {
+  "ru": "На доске: «М. — в школе до половины второго. Суп в синей кастрюле. Не забудь ключ на шнурке!» Ключ на шнурке висит тут же.",
+  "en": "The board: \"M. at school till half past one. Soup in the blue pot. Don't forget the key on the string!\" The key on the string hangs right beside it.",
+  "ja": "掲示板。「Mは一時半まで学校。スープは青い鍋。ひもの鍵を忘れずに！」そのひもの鍵がすぐ横にかかっている。"
+ },
+ "city.t1b.slate.choir": {
+  "ru": "На доске: «И. — хор в Зале, вернусь в девять. Уроки, потом можно глокеншпиль. ТИХО». Последнее слово обведено три раза.",
+  "en": "The board: \"I. at choir in the Hall, back at nine. Homework, then the glockenspiel is allowed. QUIETLY.\" The last word is circled three times.",
+  "ja": "掲示板。「I：ホールで合唱、九時に帰る。宿題のあとなら鉄琴いいよ。小さい音で」。最後の言葉が三重丸で囲んである。"
+ },
+ "city.t1b.slate.night": {
+  "ru": "На доске мелом нарисованы две ноты, держащиеся за руки. Подпись: «Спокойной ночи, сестрица».",
+  "en": "Two chalk notes holding hands are drawn on the board. Under them: \"Good night, little sister.\"",
+  "ja": "掲示板に手をつないだ二つの音符がチョークで描いてある。下に「おやすみ、妹」。"
+ },
+ "city.t1b.slate.1": {
+  "ru": "На доске расписание недели: среда–воскресенье — хор, пятница — «РЫБНЫЙ СУП», суббота — обведено сердцем, без слов.",
+  "en": "The board holds the week: Wednesday to Sunday, choir; Friday, \"FISH SOUP\"; Saturday ringed with a heart and no words.",
+  "ja": "一週間の予定。水曜から日曜は合唱、金曜は「魚のスープ」、土曜はハートで囲まれていて言葉はない。"
+ },
+ "city.t1b.p.shoes": {
+  "ru": "E — посмотреть на обувь",
+  "en": "E — look at the shoes",
+  "ja": "E：靴を見る"
+ },
+ "city.t1b.shoes.1": {
+  "ru": "Две пары: туфли на низком каблуке, сбитые по носкам (дирижёр отбивает ритм ногой), и кеды с нотами, нарисованными шариковой ручкой.",
+  "en": "Two pairs: low heels scuffed at the toes (a conductor taps the beat), and sneakers with notes drawn on them in ballpoint.",
+  "ja": "二足。つま先のすれたローヒール（指揮者は足で拍を取る）と、ボールペンで音符が描かれたスニーカー。"
+ },
+ "city.t1b.shoes.wet": {
+  "ru": "Кеды стоят на газете и сохнут. Ноты на них слегка поплыли — получился джаз.",
+  "en": "The sneakers dry on a newspaper. The notes on them have run a little: now it's jazz.",
+  "ja": "スニーカーが新聞の上で乾かしてある。音符が少しにじんで、ジャズになった。"
+ },
+ "city.t1b.p.hooks": {
+  "ru": "E — посмотреть на вешалку",
+  "en": "E — look at the coat stand",
+  "ja": "E：コート掛けを見る"
+ },
+ "city.t1b.hooks.1": {
+  "ru": "На вешалке длинный тёмный жакет с камертоном в кармане и школьная куртка, у которой один рукав подшит короче.",
+  "en": "A long dark jacket with a tuning fork in its pocket, and a school jacket with one sleeve taken up shorter.",
+  "ja": "ポケットに音叉の入った長い黒のジャケットと、片袖だけ短く詰めた学校の上着。"
+ },
+ "city.t1b.hooks.2": {
+  "ru": "На крючке шарф в цветах хора — синий с белым. Он длиннее, чем нужно: его вязал весь альтовый ряд.",
+  "en": "A scarf in the choir's colours, blue and white, longer than it needs to be: the whole alto row knitted it.",
+  "ja": "合唱団の色、青と白のマフラー。必要より長い。アルトの列全員で編んだから。"
+ },
+ "city.t1b.p.metronome": {
+  "ru": "E — завести метроном",
+  "en": "E — wind the metronome",
+  "ja": "E：メトロノームを巻く"
+ },
+ "city.t1b.metronome.1": {
+  "ru": "Метроном старый, деревянный, с латунным грузиком. Ставлю на шестьдесят: тик — шаг, тик — шаг. Куб будто дышит в такт.",
+  "en": "An old wooden metronome with a brass weight. I set it to sixty: tick, a step; tick, a step. The cube seems to breathe in time.",
+  "ja": "真ちゅうのおもりのついた古い木のメトロノーム。六十に合わせる。チク、一歩。チク、一歩。キューブがその拍で息をしているみたいだ。"
+ },
+ "city.t1b.metronome.2": {
+  "ru": "На основании выцарапано: «Для И. от бабушки. Не спеши». Сдвигаю грузик пониже — медленнее.",
+  "en": "Scratched on the base: \"For I. from Grandma. Don't hurry.\" I slide the weight lower: slower.",
+  "ja": "台に刻んである。「Iへ、おばあちゃんより。急がないで」。おもりを下げる。ゆっくりに。"
+ },
+ "city.t1b.metronome.night": {
+  "ru": "Ночью метроном не заводят: я только трогаю маятник пальцем. Тик. Тишина отвечает.",
+  "en": "Nobody winds it at night: I only touch the pendulum with a finger. Tick. The quiet answers.",
+  "ja": "夜は巻かない。振り子を指でそっと押すだけ。チク。静けさが答える。"
+ },
+ "city.t1b.p.scores": {
+  "ru": "E — полистать партитуры",
+  "en": "E — leaf through the scores",
+  "ja": "E：楽譜をめくる"
+ },
+ "city.t1b.scores.1": {
+  "ru": "Ноты хора разложены по скамье: у каждой партии своя стопка, карандашом — дыхание, акценты и «НЕ ТОРОПИТЬСЯ, БАСЫ».",
+  "en": "The choir's music lies along the bench, a pile for every part, pencilled with breaths, accents and \"DON'T RUSH, BASSES\".",
+  "ja": "合唱の楽譜がベンチに並ぶ。声部ごとの束に、鉛筆で息つぎ、アクセント、そして「バス、急がない」。"
+ },
+ "city.t1b.choir.title": {
+  "ru": "Тетрадь хора: кто где стоит",
+  "en": "The choir's notebook: who stands where",
+  "ja": "合唱団のノート：だれがどこに立つか"
+ },
+ "city.t1b.choir.1": {
+  "ru": "«Сопрано: восемь. Альты: шесть и одна, которая поёт альтом только потому, что рядом подруга. Пусть стоит».",
+  "en": "\"Sopranos: eight. Altos: six, and one who sings alto only because her friend does. Let her stay.\"",
+  "ja": "「ソプラノ八人。アルト六人と、友だちのとなりにいたいからアルトを歌う一人。そのままでいい」。"
+ },
+ "city.t1b.choir.2": {
+  "ru": "«Тенор Г. опаздывает, потому что работает на станции. Он приходит с запахом кофе. Хор это прощает: от него теплее».",
+  "en": "\"Tenor G. is late because he works at the station. He comes in smelling of coffee. The choir forgives it: the room is warmer for him.\"",
+  "ja": "「テノールのGは駅で働いているので遅れる。コーヒーのにおいで来る。合唱団は許す。彼がいると部屋が暖かい」。"
+ },
+ "city.t1b.choir.3": {
+  "ru": "«В зале на третьем такте эхо возвращается с той стороны. Не бороться — петь вместе с ним».",
+  "en": "\"In the Hall the echo comes back from the far side on the third bar. Don't fight it: sing along with it.\"",
+  "ja": "「ホールでは三小節目でこだまが向こうから戻ってくる。逆らわず、いっしょに歌うこと」。"
+ },
+ "city.t1b.choir.4": {
+  "ru": "На последней странице другим почерком: «Ты лучшая сестра и дирижёр. Но дирижёр немножко строже. М.»",
+  "en": "On the last page in another hand: \"You are the best sister and conductor. But the conductor is a bit stricter. M.\"",
+  "ja": "最後のページに別の字で。「いちばんのお姉ちゃんで指揮者。でも指揮者のほうがちょっときびしい。M」。"
+ },
+ "city.t1b.note.1": {
+  "ru": "Записка: «М., чай заваривай сама, только чайник на подставку, не на ноты. И.»",
+  "en": "A note: \"M., make your own tea, just put the kettle on its stand, not on the music. I.\"",
+  "ja": "メモ。「M、お茶は自分でいれてね。やかんは台の上に、楽譜の上はだめ。I」"
+ },
+ "city.t1b.note.2": {
+  "ru": "Записка: «И., я сделала уроки. Почти. Математика сама не хочет. М.»",
+  "en": "A note: \"I., I did my homework. Nearly. The maths doesn't want to do itself. M.\"",
+  "ja": "メモ。「I、宿題やったよ。ほぼ。算数が自分でやってくれない。M」"
+ },
+ "city.t1b.note.3": {
+  "ru": "Записка: «Кто взял камертон? Он звучит ля, а не „где-то тут“. И.»",
+  "en": "A note: \"Who took the tuning fork? It sounds an A, not 'somewhere about here'. I.\"",
+  "ja": "メモ。「音叉をとったのはだれ？あれはラの音で、『そのへん』の音じゃない。I」"
+ },
+ "city.t1b.note.4": {
+  "ru": "Записка: «В пятницу суп. В субботу — выступление. В воскресенье — спим до десяти. Это приказ».",
+  "en": "A note: \"Friday, soup. Saturday, the concert. Sunday, we sleep till ten. That is an order.\"",
+  "ja": "メモ。「金曜はスープ。土曜は本番。日曜は十時まで寝る。命令です」"
+ },
+ "city.t1b.note.5": {
+  "ru": "Записка с нарисованным солнцем: «Доброе утро, дирижёр! Я уже ушла. Поцелуй — в кастрюле». В кастрюле — блин.",
+  "en": "A note with a drawn sun: \"Good morning, conductor! I've gone already. A kiss is in the pot.\" In the pot, a pancake.",
+  "ja": "太陽の絵つきのメモ。「おはよう指揮者！もう出かけたよ。キスは鍋の中」。鍋の中にはパンケーキ。"
+ },
+ "city.t1b.p.tea": {
+  "ru": "E — поставить чайник",
+  "en": "E — put the kettle on",
+  "ja": "E：やかんをかける"
+ },
+ "city.t1b.tea.1": {
+  "ru": "Чайник свистит на ля — Айла нарочно купила такой. Чай с мёдом и лимоном: «для связок», написано на банке.",
+  "en": "The kettle whistles an A: Isla bought it on purpose. Tea with honey and lemon: \"for the voice\", says the jar.",
+  "ja": "やかんはラの音で鳴る。アイラはわざとこれを買った。はちみつとレモンの紅茶。瓶には「のどのために」。"
+ },
+ "city.t1b.tea.2": {
+  "ru": "Наливаю в кружку с надписью «Альты — сила». Вторая кружка, «Сопрано — свет», стоит с отбитой ручкой, но в ней кисточки.",
+  "en": "I pour into a mug that says \"Altos are strength\". The other, \"Sopranos are light\", has lost its handle and holds paintbrushes.",
+  "ja": "「アルトは力」と書かれたマグに注ぐ。もう一つの「ソプラノは光」は取っ手が欠けて、絵筆立てになっている。"
+ },
+ "city.t1b.tea.eve": {
+  "ru": "Вечерний чай без свиста: Айла снимает чайник за секунду до ля. «Соседи уже спят, а Маркета — почти».",
+  "en": "Evening tea without the whistle: Isla lifts the kettle a second before the A. \"The neighbours are asleep, and Marketa nearly.\"",
+  "ja": "夜のお茶は鳴らさない。アイラはラの一秒前にやかんを下ろす。「お隣はもう寝てる。マルケタももうすぐ」。"
+ },
+ "city.t1b.p.understair": {
+  "ru": "E — открыть шкафчик под лестницей",
+  "en": "E — open the cupboard under the stair",
+  "ja": "E：階段下の戸棚を開ける"
+ },
+ "city.t1b.understair.1": {
+  "ru": "Шкафчик набит синими папками хора, подписанными по именам. Одна папка без имени — «для того, кто придёт».",
+  "en": "The cupboard is full of the choir's blue folders, each with a name. One has none: \"for whoever comes\".",
+  "ja": "戸棚には名前を書いた合唱団の青いファイルがぎっしり。一冊だけ名前がない。「これから来る人のために」。"
+ },
+ "city.t1b.understair.2": {
+  "ru": "Внизу коробка с бумажными гирляндами и табличка «Хор Людмиловска». Буква «Х» приклеена заново скотчем.",
+  "en": "At the bottom, a box of paper garlands and a sign \"Lyudmilovsk Choir\". The first letter is taped back on.",
+  "ja": "下には紙のガーランドの箱と「リュドミロフスク合唱団」の看板。最初の文字はテープで貼り直してある。"
+ },
+ "city.t1b.p.stand": {
+  "ru": "E — посмотреть ноты на пюпитре",
+  "en": "E — look at the music on the stand",
+  "ja": "E：譜面台の楽譜を見る"
+ },
+ "city.t1b.stand.1": {
+  "ru": "На пюпитре песня на субботу: «Над морем фонари». В одном такте сверху карандашом: «соло — М.», и рядом маленький знак вопроса.",
+  "en": "On the stand, Saturday's song: \"Lanterns over the sea\". Over one bar in pencil: \"solo: M.\", and beside it a small question mark.",
+  "ja": "譜面台には土曜の歌『海の上の灯り』。ある小節の上に鉛筆で「ソロ：M」、そのとなりに小さな疑問符。"
+ },
+ "city.t1b.stand.2": {
+  "ru": "Знак вопроса стёрт и нарисован снова. Потом ещё раз. Бумага в этом месте почти прозрачная.",
+  "en": "The question mark has been rubbed out and drawn again. Then once more. The paper there is almost see-through.",
+  "ja": "疑問符は消されて、また書かれている。もう一度も。そこだけ紙がほとんど透けている。"
+ },
+ "city.t1b.fridge.1": {
+  "ru": "На холодильнике записка Айлы: «Если кто-то зайдёт: Маркета поёт соло в субботу и боится. Она репетирует в закутке наверху, когда думает, что никто не слышит. Заведите ей метроном на шестьдесят, дайте ля на синтезаторе — и просто послушайте».",
+  "en": "A note from Isla on the fridge: \"If anyone drops in: Marketa sings a solo on Saturday and she is scared. She rehearses in the nook upstairs when she thinks nobody hears. Set the metronome to sixty for her, give her an A on the keyboard, and just listen.\"",
+  "ja": "冷蔵庫にアイラのメモ。「だれか来たら。マルケタは土曜にソロを歌うけど、こわがってる。だれも聞いてないと思うと上の小部屋で練習してる。メトロノームを六十に、キーボードでラをあげて、ただ聞いてあげて」。"
+ },
+ "city.t1b.fridge.2": {
+  "ru": "Рядом рисунок Маркеты: сцена Зала, на ней человечек с огромным ртом и ноты, улетающие в окно, как птицы.",
+  "en": "Beside it, Marketa's drawing: the Hall's stage, a little figure with a huge mouth, and notes flying out of the window like birds.",
+  "ja": "となりにマルケタの絵。ホールの舞台に口の大きな小さな人、音符が鳥みたいに窓から飛んでいく。"
+ },
+ "city.t1b.p.photos": {
+  "ru": "E — посмотреть фотографии",
+  "en": "E — look at the photos",
+  "ja": "E：写真を見る"
+ },
+ "city.t1b.photos.1": {
+  "ru": "На фото бабушка за пианино, сёстры по бокам: Айла лет пятнадцати и Маркета в пелёнках на крышке инструмента.",
+  "en": "A photo: Grandma at the piano with the sisters either side, Isla about fifteen and baby Marketa swaddled on the piano lid.",
+  "ja": "写真。ピアノのおばあちゃん、両側に姉妹。十五歳くらいのアイラと、ピアノのふたの上でおくるみのマルケタ。"
+ },
+ "city.t1b.photos.2": {
+  "ru": "Второе фото — первый концерт хора в Зале. Половина хористов смотрит не в объектив, а на дирижёра.",
+  "en": "The second photo is the choir's first concert in the Hall. Half the singers look not at the camera but at the conductor.",
+  "ja": "二枚目は合唱団のホールでの初めての演奏会。半分の歌い手はカメラではなく指揮者を見ている。"
+ },
+ "city.t1b.p.shelf": {
+  "ru": "E — посмотреть полку с пластинками",
+  "en": "E — look at the record shelf",
+  "ja": "E：レコード棚を見る"
+ },
+ "city.t1b.shelf.1": {
+  "ru": "Пластинки стоят по голосам: сопрано слева, басы справа. Посередине — сборник колыбельных, затёртый до белизны.",
+  "en": "The records stand by voice: sopranos left, basses right. In the middle, a book of lullabies rubbed white with use.",
+  "ja": "レコードは声部順。左がソプラノ、右がバス。まん中に、すり切れて白くなった子守歌集。"
+ },
+ "city.t1b.shelf.2": {
+  "ru": "Между пластинками заложен школьный дневник: «Пение — 5. Поведение на пении — 3».",
+  "en": "Tucked between the records, a school report: \"Singing: A. Behaviour in singing: C.\"",
+  "ja": "レコードの間に通知表。「音楽：5。音楽の時間の態度：3」。"
+ },
+ "city.t1b.p.toys": {
+  "ru": "E — заглянуть в ящик",
+  "en": "E — look in the box",
+  "ja": "E：箱をのぞく"
+ },
+ "city.t1b.toys.1": {
+  "ru": "В ящике старые игрушки Маркеты: дудочка, бубен без одной тарелочки и мягкий кит. Ей одиннадцать, но кит остаётся.",
+  "en": "Marketa's old toys in the box: a recorder, a tambourine missing one jingle, a soft whale. She is eleven, but the whale stays.",
+  "ja": "箱にはマルケタの古いおもちゃ。たて笛、鈴が一つ欠けたタンバリン、ぬいぐるみのクジラ。十一歳だけど、クジラは残る。"
+ },
+ "city.t1b.toys.2": {
+  "ru": "На дне — коробка с надписью «НЕ ДЕТСКОЕ»: внутри новые струны для гитары, которой в доме нет. Пока нет.",
+  "en": "At the bottom, a box marked \"NOT A TOY\": new strings for a guitar the house does not have. Not yet.",
+  "ja": "底に「おもちゃじゃない」と書いた箱。中には、この家にまだないギターの新しい弦。まだ、ない。"
+ },
+ "city.t1b.p.keys": {
+  "ru": "E — нажать ля на синтезаторе",
+  "en": "E — press an A on the keyboard",
+  "ja": "E：キーボードでラを弾く"
+ },
+ "city.t1b.keys.1": {
+  "ru": "Нажимаю ля. Звук тонкий и чистый, и где-то наверху, в закутке, кто-то тихо подхватывает ту же ноту.",
+  "en": "I press an A. The sound is thin and clean, and somewhere above, in the nook, someone quietly picks up the same note.",
+  "ja": "ラを弾く。細く澄んだ音。どこか上の小部屋で、だれかがそっと同じ音をとる。"
+ },
+ "city.t1b.keys.2": {
+  "ru": "Синтезатор маленький, на батарейках. На клавишах фломастером подписаны ноты — почерк Маркеты, а «си» исправлено почерком Айлы.",
+  "en": "A small battery keyboard. The keys are labelled in felt pen in Marketa's hand; the B is corrected in Isla's.",
+  "ja": "電池式の小さなキーボード。鍵盤にマルケタの字でサインペンの音名。シだけアイラの字で直してある。"
+ },
+ "city.t1b.keys.night": {
+  "ru": "Ночью синтезатор переключён на наушники. Я слышу ля только у себя в голове — и этого хватает.",
+  "en": "At night the keyboard is switched to headphones. I hear the A only in my head, and that's enough.",
+  "ja": "夜はヘッドホンに切り替えてある。ラは頭の中だけで鳴る。それで足りる。"
+ },
+ "city.t1b.p.homework": {
+  "ru": "E — заглянуть в тетрадь",
+  "en": "E — look at the exercise book",
+  "ja": "E：ノートをのぞく"
+ },
+ "city.t1b.homework.1": {
+  "ru": "Тетрадь по математике. На полях каждой задачи — нотный стан. Ответ к задаче про поезда записан в ритме вальса.",
+  "en": "A maths book. Every problem has a stave in its margin. The answer about the trains is written in waltz time.",
+  "ja": "算数のノート。どの問題の余白にも五線。列車の問題の答えはワルツのリズムで書いてある。"
+ },
+ "city.t1b.homework.2": {
+  "ru": "Последняя страница: «Чего я боюсь в субботу: 1. забыть слова; 2. что голос дрогнет; 3. что все будут смотреть». Пункт три зачёркнут и подписан: «пусть».",
+  "en": "The last page: \"What I'm scared of on Saturday: 1. forgetting the words; 2. my voice shaking; 3. everyone looking.\" Number three is crossed out, and beside it: \"let them\".",
+  "ja": "最後のページ。「土曜にこわいこと。1. 歌詞を忘れる。2. 声がふるえる。3. みんなが見る」。3は線で消して、横に「見ればいい」。"
+ },
+ "city.t1b.p.bed": {
+  "ru": "E — посмотреть на кровать Айлы",
+  "en": "E — look at Isla's bed",
+  "ja": "E：アイラのベッドを見る"
+ },
+ "city.t1b.bed.1": {
+  "ru": "Кровать Айлы застелена наспех, на подушке — партитура, раскрытая на середине. Засыпает она, видимо, на третьем такте.",
+  "en": "Isla's bed is made in a hurry, a score open in the middle lying on the pillow. She falls asleep, it seems, on the third bar.",
+  "ja": "アイラのベッドは急いで整えてあり、枕の上にまん中で開いた楽譜。どうやら三小節目で眠ってしまうらしい。"
+ },
+ "city.t1b.p.mbed": {
+  "ru": "E — посмотреть на кровать Маркеты",
+  "en": "E — look at Marketa's bed",
+  "ja": "E：マルケタのベッドを見る"
+ },
+ "city.t1b.mbed.1": {
+  "ru": "Над кроватью Маркеты на скате приклеены звёзды из фольги в форме скрипичного ключа. Если лечь — он прямо над головой.",
+  "en": "Over Marketa's bed, foil stars on the slope make a treble clef. Lying down, it would be right overhead.",
+  "ja": "マルケタのベッドの上、斜めの壁にホイルの星でト音記号。寝ころぶとちょうど頭の上に来る。"
+ },
+ "city.t1b.mbed.night": {
+  "ru": "Под одеялом сопят и шёпотом поют. Похоже, во сне репетирует. Ухожу на цыпочках.",
+  "en": "Someone snuffles under the quilt and sings in a whisper: rehearsing in her sleep, by the look of it. I tiptoe away.",
+  "ja": "布団の中で寝息と、ささやくような歌。寝ながら練習しているらしい。つま先立ちで離れる。"
+ },
+ "city.t1b.photo.1": {
+  "ru": "В рамке у кровати — бабушка в синем платье хористки. На обороте: «Пой, даже если дрожит. Дрожь — это тоже музыка».",
+  "en": "In the frame by the bed, Grandma in a blue choir dress. On the back: \"Sing even if it shakes. The shaking is music too.\"",
+  "ja": "ベッドわきの写真立てに、合唱団の青いドレスのおばあちゃん。裏に「ふるえても歌いなさい。ふるえも音楽」。"
+ },
+ "city.t1b.photo.2": {
+  "ru": "Рамка самодельная, из нотной бумаги и лака. Ноты на ней — колыбельная, та самая, затёртая.",
+  "en": "The frame is home-made from music paper and varnish. The notes on it are the lullaby, the well-worn one.",
+  "ja": "手作りの写真立て、五線紙とニスでできている。その音符はあの、すり切れた子守歌。"
+ },
+ "city.t1b.sky.1": {
+  "ru": "Из стекла видно крышу Зала. Отсюда кажется, что от неё до куба — один длинный выдох.",
+  "en": "The Hall's roof shows through the glass. From here it looks one long breath away.",
+  "ja": "ガラスからホールの屋根が見える。ここからだと、ひと息の長さほどの距離に思える。"
+ },
+ "city.t1b.p.tipshelf": {
+  "ru": "E — взять песенник с полки",
+  "en": "E — take the song book off the shelf",
+  "ja": "E：棚の歌の本を取る"
+ },
+ "city.t1b.tipshelf.1": {
+  "ru": "На полке под скатом — книжки с картинками и толстая тетрадь: «Мои песни. Не читать (кроме Айлы)».",
+  "en": "On the shelf under the slope: picture books and a fat notebook, \"My songs. Do not read (except Isla)\".",
+  "ja": "斜めの下の棚に絵本と分厚いノート。「わたしの歌。読まないで（アイラはいい）」。"
+ },
+ "city.t1b.song.title": {
+  "ru": "Песенник Маркеты",
+  "en": "Marketa's song book",
+  "ja": "マルケタの歌の本"
+ },
+ "city.t1b.song.1": {
+  "ru": "«Песня про лифт, которого у нас нет. Припев: „вверх-вверх-вверх“, три раза, каждый раз выше».",
+  "en": "\"A song about the lift we haven't got. Chorus: 'up, up, up', three times, higher every time.\"",
+  "ja": "「うちにないエレベーターの歌。サビは『上へ上へ上へ』を三回、毎回高く」。"
+ },
+ "city.t1b.song.2": {
+  "ru": "«Песня для скворцов с палубы. Они поют лучше меня, но я пою громче».",
+  "en": "\"A song for the starlings on the deck. They sing better than me, but I sing louder.\"",
+  "ja": "「デッキのムクドリのための歌。あっちのほうが上手だけど、わたしのほうが大きい」。"
+ },
+ "city.t1b.song.3": {
+  "ru": "«Песня, чтобы Айла не грустила. Слов пока нет. Есть только ля, и оно долгое».",
+  "en": "\"A song so Isla isn't sad. No words yet. Only an A, and it is a long one.\"",
+  "ja": "「アイラが悲しくならない歌。まだ歌詞はない。ラだけ。長いラ」。"
+ },
+ "city.t1b.song.4": {
+  "ru": "«Если я спою в субботу, напишу песню про того, кто дал мне ля. Если не спою — тоже напишу. Но грустную».",
+  "en": "\"If I sing on Saturday, I'll write a song about whoever gave me the A. If I don't, I'll write one too. A sad one.\"",
+  "ja": "「土曜に歌えたら、ラをくれた人の歌を書く。歌えなくても書く。悲しいのを」。"
+ },
+ "city.t1b.p.glock": {
+  "ru": "E — послушать, как Маркета репетирует",
+  "en": "E — listen to Marketa rehearsing",
+  "ja": "E：マルケタの練習を聞く"
+ },
+ "city.t1b.glock.1": {
+  "ru": "Маркета стучит по глокеншпилю, находит ноту и поёт «Над морем фонари» — сначала шёпотом, потом в полный голос. На третьем такте голос дрожит. И не ломается.",
+  "en": "Marketa taps the glockenspiel, finds her note and sings \"Lanterns over the sea\": first in a whisper, then out loud. On the third bar her voice shakes. And does not break.",
+  "ja": "マルケタは鉄琴をたたいて音をさがし、『海の上の灯り』を歌う。最初はささやき声、それから大きな声で。三小節目で声がふるえる。でも、折れない。"
+ },
+ "city.t1b.glock.2": {
+  "ru": "Цветные пластинки звенят, как капли с карниза. Маркета делает вид, что меня тут нет, и поёт для куба — а куб для неё звучит, как Зал.",
+  "en": "The coloured bars ring like drops off a gutter. Marketa pretends I'm not here and sings to the cube, and for her the cube sounds like the Hall.",
+  "ja": "色とりどりの板が、軒から落ちるしずくみたいに鳴る。マルケタは僕がいないふりをして、キューブに向かって歌う。キューブは彼女のためにホールのように響く。"
+ },
+ "city.t1b.glock.night": {
+  "ru": "Глокеншпиль накрыт шарфом. Под шарфом одна пластинка тихо звякнула — наверное, от ветра.",
+  "en": "A scarf is laid over the glockenspiel. Under it one bar gives a quiet ping: the wind, probably.",
+  "ja": "鉄琴にマフラーがかけてある。その下で一枚の板が小さく鳴った。たぶん風のせい。"
+ },
+ "city.t1b.p.tin": {
+  "ru": "E — открыть синюю жестянку",
+  "en": "E — open the blue tin",
+  "ja": "E：青い缶を開ける"
+ },
+ "city.t1b.tin.1": {
+  "ru": "В жестянке значки хора, сломанный камертон и леденцы «для голоса». Записка: «Слушателям — один». Беру один.",
+  "en": "In the tin: choir badges, a broken tuning fork and throat sweets \"for the voice\". A note: \"Listeners: one each.\" I take one.",
+  "ja": "缶の中に合唱団のバッジ、折れた音叉、「のどのための」あめ。メモ。「聞いてくれた人に一つ」。一つもらう。"
+ },
+ "city.t1b.tin.2": {
+  "ru": "На крышке изнутри приклеен билет на первый концерт хора. Корешок оторван аккуратно — по линии.",
+  "en": "Inside the lid, a ticket to the choir's first concert is glued. Its stub is torn off neatly, along the line.",
+  "ja": "ふたの内側に合唱団の初めての演奏会のチケット。半券はきちんと線にそって切ってある。"
+ },
+ "city.t1b.p.nookplants": {
+  "ru": "E — посмотреть на горшки",
+  "en": "E — look at the pots",
+  "ja": "E：鉢を見る"
+ },
+ "city.t1b.nookplants.1": {
+  "ru": "У каждого горшка табличка с голосом: папоротник — «альт», кактус — «бас», монстера — «солистка». Солистка растёт быстрее всех.",
+  "en": "Every pot has a voice on its label: the fern 'alto', the cactus 'bass', the monstera 'soloist'. The soloist is growing fastest.",
+  "ja": "鉢ごとに声部の札。シダは「アルト」、サボテンは「バス」、モンステラは「ソリスト」。ソリストがいちばん早く伸びている。"
+ },
+ "quest.home_cube_c.title": {
+  "ru": "Ля для Маркеты",
+  "en": "An A for Marketa",
+  "ja": "マルケタにラを"
+ },
+ "quest.home_cube_c.desc": {
+  "ru": "В последнем кубе у палубы живут сёстры Берзинь: Айла ведёт хор в Зале, а одиннадцатилетняя Маркета в субботу поёт соло — и боится. Крутая лестница начинается в нише у ножки куба.",
+  "en": "The sisters Berzins live in the last cube by the deck: Isla leads the choir in the Hall, and eleven-year-old Marketa sings a solo on Saturday, and is scared. The steep stair starts in the niche at the cube's foot.",
+  "ja": "デッキのいちばん端のキューブにベルジンシュ姉妹が住んでいる。アイラはホールの合唱団の指揮者。十一歳のマルケタは土曜にソロを歌う。そしてこわがっている。急な階段はキューブの足元のくぼみから。"
+ },
+ "quest.home_cube_c.done": {
+  "ru": "Маркета спела до конца и только потом заметила меня. «Ты слушал? — Она покраснела. — Возьми. Айла говорит, слушателям положено». Две конфеты и пакетик чая «для связок».",
+  "en": "Marketa sang to the end and only then noticed me. \"Were you listening?\" She went red. \"Take these. Isla says listeners get some.\" Two sweets and a sachet of tea \"for the voice\".",
+  "ja": "マルケタは最後まで歌って、やっと僕に気づいた。「聞いてたの？」顔が赤くなる。「これ。聞いてくれた人にはあげるって、アイラが」。あめ二つと「のどのための」紅茶。"
+ },
+ "quest.home_cube_c.note.log": {
+  "ru": "Айла оставила записку на холодильнике в своём кубе.",
+  "en": "Isla left a note on the fridge in her cube.",
+  "ja": "アイラがキューブの冷蔵庫にメモを残した。"
+ },
+ "quest.home_cube_c.note.obj": {
+  "ru": "Прочесть записку на холодильнике",
+  "en": "Read the note on the fridge",
+  "ja": "冷蔵庫のメモを読む"
+ },
+ "quest.home_cube_c.tune.log": {
+  "ru": "Айла просит завести метроном на шестьдесят и дать Маркете ля на синтезаторе в спальне.",
+  "en": "Isla asks me to set the metronome to sixty and give Marketa an A on the keyboard in the bedroom.",
+  "ja": "アイラの頼み。メトロノームを六十に、寝室のキーボードでマルケタにラを。"
+ },
+ "quest.home_cube_c.metronome.obj": {
+  "ru": "Завести метроном на скамье у окна",
+  "en": "Wind the metronome on the window bench",
+  "ja": "窓のベンチのメトロノームを巻く"
+ },
+ "quest.home_cube_c.keys.obj": {
+  "ru": "Нажать ля на синтезаторе в спальне",
+  "en": "Press an A on the keyboard in the bedroom",
+  "ja": "寝室のキーボードでラを弾く"
+ },
+ "quest.home_cube_c.listen.log": {
+  "ru": "Наверху, в закутке под коньком, кто-то подхватил мою ноту. Осталось просто послушать.",
+  "en": "Up in the nook under the ridge someone picked up my note. All that's left is to listen.",
+  "ja": "棟の下の小部屋で、だれかが僕の音をとった。あとは聞くだけ。"
+ },
+ "quest.home_cube_c.listen.obj": {
+  "ru": "Послушать репетицию в закутке",
+  "en": "Listen to the rehearsal in the nook",
+  "ja": "小部屋の練習を聞く"
+ },
+ "city.coll.cube_homes.c_fridge": {
+  "ru": "Записка Айлы",
+  "en": "Isla's note",
+  "ja": "アイラのメモ"
+ },
+ "city.coll.cube_homes.c_fridge.hint": {
+  "ru": "Холодильник в последнем кубе.",
+  "en": "The fridge in the last cube.",
+  "ja": "いちばん端のキューブの冷蔵庫。"
+ },
+ "city.coll.cube_homes.c_metronome": {
+  "ru": "Бабушкин метроном",
+  "en": "Grandma's metronome",
+  "ja": "おばあちゃんのメトロノーム"
+ },
+ "city.coll.cube_homes.c_metronome.hint": {
+  "ru": "Он стоит на скамье у окна.",
+  "en": "It stands on the window bench.",
+  "ja": "窓のベンチの上。"
+ },
+ "city.coll.cube_homes.c_choir": {
+  "ru": "Тетрадь хора",
+  "en": "The choir's notebook",
+  "ja": "合唱団のノート"
+ },
+ "city.coll.cube_homes.c_choir.hint": {
+  "ru": "Ноты разложены на скамье у окна.",
+  "en": "The music lies on the window bench.",
+  "ja": "楽譜は窓のベンチに。"
+ },
+ "city.coll.cube_homes.c_keys": {
+  "ru": "Ля на синтезаторе",
+  "en": "An A on the keyboard",
+  "ja": "キーボードのラ"
+ },
+ "city.coll.cube_homes.c_keys.hint": {
+  "ru": "В спальне последнего куба, под стеклом.",
+  "en": "In the last cube's bedroom, under the glass.",
+  "ja": "いちばん端のキューブの寝室、ガラスの下。"
+ },
+ "city.coll.cube_homes.c_sky": {
+  "ru": "Небо над залом",
+  "en": "The sky over the Hall",
+  "ja": "ホールの上の空"
+ },
+ "city.coll.cube_homes.c_sky.hint": {
+  "ru": "Через скошенное стекло последнего куба.",
+  "en": "Through the sloping glass of the last cube.",
+  "ja": "いちばん端のキューブの斜めのガラスから。"
+ },
+ "city.coll.cube_homes.c_songs": {
+  "ru": "Песенник Маркеты",
+  "en": "Marketa's song book",
+  "ja": "マルケタの歌の本"
+ },
+ "city.coll.cube_homes.c_songs.hint": {
+  "ru": "Полка в закутке под коньком.",
+  "en": "The shelf in the nook under the ridge.",
+  "ja": "棟の下の小部屋の棚。"
+ },
+ "city.coll.cube_homes.c_solo": {
+  "ru": "Соло на третьем такте",
+  "en": "A solo on the third bar",
+  "ja": "三小節目のソロ"
+ },
+ "city.coll.cube_homes.c_solo.hint": {
+  "ru": "Наверху кто-то репетирует.",
+  "en": "Someone rehearses upstairs.",
+  "ja": "上でだれかが練習している。"
+ },
+ "city.t1b.pt.living": {
+  "ru": "Кубические дома: куб сестёр Берзинь",
+  "en": "Cube Houses: the Berzins sisters' cube",
+  "ja": "キューブハウス：ベルジンシュ姉妹のキューブ"
+ },
+ "city.t1b.pt.nook": {
+  "ru": "Кубические дома: закуток Маркеты",
+  "en": "Cube Houses: Marketa's nook",
+  "ja": "キューブハウス：マルケタの小部屋"
  }
 }
