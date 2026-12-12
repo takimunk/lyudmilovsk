@@ -244,14 +244,23 @@ void ALyudRestaurant::TickKitchen(float DeltaTime)
 	{
 		// at the open back door, facing out to the hero with his fish (the fishing's kitchen point; it buys them on Y)
 		const FVector Out = (ToWorld(BackDoorOut) - ToWorld(BackDoorIn)).GetSafeNormal2D();
-		CookBody->Drive(ToWorld(BackDoorIn), Out.Rotation().Yaw, EPersonPose::Talk, 0, 0.f, 0.f, DeltaTime, false);
+		// (standing, eyes on him: the talking pose moved the mouth and the hands the whole time he stood there, a word or not;
+		// what the cook says comes with its own line)
+		CookBody->Drive(ToWorld(BackDoorIn), Out.Rotation().Yaw, EPersonPose::Stand, 0, 0.f, 0.f, DeltaTime, false);
 		if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(CookBody->Mesh->GetAnimInstance()))
 		{
 			Anim->SetBikeRider(FBikeRiderPose());
 		}
+		const APlayerController* DoorPC = World ? World->GetFirstPlayerController() : nullptr;
+		if (const APawn* DoorHero = DoorPC ? DoorPC->GetPawn() : nullptr)
+		{
+			CookBody->LookAtPoint(DoorHero->GetActorLocation() + FVector(0, 0, 60), 0.5f);
+		}
 		return;
 	}
-	CookBody->Drive(ToWorld(CookAt), YawToWorld(CookYaw).Yaw, bCooking ? EPersonPose::Work : EPersonPose::Stand, 0, 0.f, 0.f, DeltaTime, false);
+	// on their feet at the range, cooking or not (EPersonPose::Work is the booth's and the clerk's seated desk: its computer
+	// loops sat the cook down on nothing in front of the stove, typing, with the right hand on the pan)
+	CookBody->Drive(ToWorld(CookAt), YawToWorld(CookYaw).Yaw, EPersonPose::Stand, 0, 0.f, 0.f, DeltaTime, false);
 
 	// the pan: on the range, shaken (a toss now and then) while anything cooks; the right hand on its handle
 	if (Pan)

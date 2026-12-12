@@ -1303,16 +1303,26 @@ namespace LyudPeople
 						SA.LookCool = SA.LookUntil + 4.f;
 						Goodbyes++;
 					}
-					if (SB.LookAt == -2)
+					// the answer: only from somebody awake whose hands are free, who can see them (the head turns 70 degrees at
+					// most; standing, they turn round to them), a beat after the greeting, not in the same frame
+					const FMannerDef* DefB = DefOf(SB);
+					const bool bBusyB = SB.Cur == EManner::Doze || SB.Cur == EManner::Piano || SB.Cur == EManner::Dominoes
+						|| SB.Cur == EManner::SkipStone || SB.Cur == EManner::Weed || SB.Cur >= EManner::SailRig || (DefB && DefB->bForce);
+					const float OffB = OffFacing(PB, PA.Pos);
+					const bool bCanTurnB = PB.Pose == EPose::Stand || PB.Pose == EPose::Look;
+					if (SB.LookAt == -2 && SB.Cur != EManner::Doze && (OffB <= 70.f || bCanTurnB))
 					{
 						SB.LookAt = A;
 						SB.LookUntil = Now.Clock + 2.5f;
 						SB.LookCool = SB.LookUntil + 4.f;
+						SB.bTurn = bCanTurnB && OffB > 60.f;
 					}
-					if (PB.Pose != EPose::Read && PB.Pose != EPose::Eat && PB.Pose != EPose::Computer && PB.Pose != EPose::Work)
+					if (SB.LookAt == A && !bBusyB && PB.Pose != EPose::Read && PB.Pose != EPose::Eat && PB.Pose != EPose::Computer
+						&& PB.Pose != EPose::Work)
 					{
 						const EManner Theirs = Personas[B].Warmth > 0.5f && !bNeighbour ? EManner::Wave : EManner::Nod;
-						React(B, Theirs, Now.Clock, Theirs == EManner::Wave ? 2.6f : 1.8f);
+						const float Beat = 0.35f + 0.5f * Rand(SB.Rng);
+						React(B, Theirs, Now.Clock + Beat, Theirs == EManner::Wave ? 2.6f : 1.8f);
 					}
 				}
 				else

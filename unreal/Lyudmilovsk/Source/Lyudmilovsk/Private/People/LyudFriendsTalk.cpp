@@ -365,6 +365,18 @@ bool ULyudFriends::TalkKeep(float DeltaTime)
 	{
 		return false;
 	}
+	// stopped on their way for the word (HoldWalk keeps the yaw they walked with): turned to him, not talking over a shoulder
+	// with only the head round (the body turns smoothly to it, ANpcBody::Drive); the way's next point turns them back after
+	LyudPeople::FPerson& Held = S->People[(size_t)TalkPerson];
+	if (Held.State == LyudPeople::EState::Going && Held.HoldFor > 0.f && Held.BikeMode == 0 && Held.Bike < 0)
+	{
+		const FVector HeroAt = Hero->GetActorLocation();
+		const FVector2D ToHero((float)(HeroAt.X * 0.01) - Held.Pos.X, (float)(HeroAt.Y * 0.01) - Held.Pos.Y);
+		if (ToHero.SizeSquared() > 0.04f)
+		{
+			Held.Yaw = FMath::RadiansToDegrees(FMath::Atan2((float)ToHero.Y, (float)ToHero.X));
+		}
+	}
 	if (ANpcBody* Body = Cast<ANpcBody>(Info.Actor.Get()))
 	{
 		Body->LookAtPoint(Hero->GetActorLocation() + FVector(0, 0, 60), LyudFriendsTalkImpl::LookEvery * 4.f);

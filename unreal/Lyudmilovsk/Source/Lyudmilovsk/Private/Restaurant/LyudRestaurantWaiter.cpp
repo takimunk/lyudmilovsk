@@ -156,8 +156,18 @@ bool ALyudRestaurant::WalkPath(float DeltaTime)
 FTransform ALyudRestaurant::TrayWorld() const
 {
 	const float S = WaiterBody ? WaiterBody->GetBodyScale() : 1.f;
-	const FRotator Y(0.f, WaiterYaw, 0.f);
-	return FTransform(Y, WaiterPos + Y.Vector() * LyudRestWaiter::TrayFwd * S + FVector(0.f, 0.f, LyudRestWaiter::TrayUp * S));
+	// where the body is shown and the way it faces (its actor: the model faces +Y, so the facing is its yaw + 90), not the
+	// waiter's own point: under lyud.Anim.Smooth the body follows that point a fifth of a second behind and turns after it,
+	// and a tray put by the point floated a step ahead of the hands walking, swung round before the body on a turn
+	FVector At = WaiterPos;
+	float Facing = WaiterYaw;
+	if (WaiterBody && !WaiterBody->IsHidden())
+	{
+		At = FVector(WaiterBody->GetActorLocation().X, WaiterBody->GetActorLocation().Y, WaiterPos.Z);
+		Facing = WaiterBody->GetActorRotation().Yaw + 90.f;
+	}
+	const FRotator Y(0.f, Facing, 0.f);
+	return FTransform(Y, At + Y.Vector() * LyudRestWaiter::TrayFwd * S + FVector(0.f, 0.f, LyudRestWaiter::TrayUp * S));
 }
 
 bool ALyudRestaurant::EnsureWaiter()

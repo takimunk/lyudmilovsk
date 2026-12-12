@@ -596,6 +596,9 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 		else
 		{
 			Yaw = (Hero->GetActorLocation() - At).GetSafeNormal2D().Rotation().Yaw;
+			// eyes on the hero's while he asks and says the verdict (the head stayed level ahead, the hero seated below his
+			// eye line; the mouth and hands go with his lines: Chatter)
+			Body->LookAtPoint(Hero->GetPawnViewLocation(), 0.5f);
 		}
 		Body->SetActorHiddenInGame(false);
 		Body->Drive(At, Yaw, Pose, 0, Pace, 0.f, DeltaTime, true);

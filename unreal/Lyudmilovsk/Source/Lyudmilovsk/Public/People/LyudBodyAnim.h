@@ -85,6 +85,9 @@ struct FLyudBodyAnimProxy : public FAnimInstanceProxy
 	 *  procedural), for the bone container PoseFor / PoseSerial. */
 	bool bTakeOffset = false;
 	bool bOffset = false;
+	/** How long (s of updates) bTakeOffset has waited for an evaluation: a body updated but not drawn (AlwaysTickPose, off
+	 *  screen) would otherwise start the blend, whenever it is next drawn, from the stale pose it showed long before. */
+	float TakeWait = 0.f;
 	TArray<FTransform> LastClip, Offset;
 	const FBoneContainer* PoseFor = nullptr;
 	uint16 PoseSerial = 0;
@@ -166,11 +169,13 @@ class LYUDMILOVSK_API ULyudBodyAnimInstance : public UAnimInstance
 	GENERATED_BODY()
 
 public:
-	/** Starts Seq (from its beginning) blending in over BlendTime seconds; the same clip again only changes the rate. */
+	/** Starts Seq (from StartTime) blending in over BlendTime seconds; the same clip again only changes the rate, unless
+	 *  it is a one-off that has played out (or BlendTime is 0: "at once"), which starts again. A body whose pose has not
+	 *  been updated for a while (unseen) takes the clip at once: the pose it would blend from is long gone. */
 	void PlayClip(UAnimSequence* Seq, bool bLoop, float Rate, float BlendTime = 0.3f, float StartTime = 0.f);
 	void SetClipRate(float Rate);
 	UAnimSequence* CurrentClip() const;
-	/** Where the current clip is, 0..1 of its length (0 with none). */
+	/** Where the current clip is, 0..1 of its length (0 with none; a one-off that has played out is at 1). */
 	float CurrentClipPhase() const;
 
 	/** Something worth a look (world cm), instead of the player's eyes when within 6 m (the default). Call every frame;
@@ -250,6 +255,9 @@ private:
 	bool bChatter = false;
 	FRandomStream Rng;
 	float Clock = 0.f;
+	/** The world's time at this body's last update (an unseen body's doesn't run): PlayClip tells from it that the pose
+	 *  last evaluated is stale and not to be blended from. */
+	double LastUpdateWorld = -1e9;
 	// blinking
 	float BlinkAt = 2.f;
 	float BlinkStart = -10.f;
@@ -291,6 +299,13 @@ private:
 	double SpeakStartWorld = 0.0;
 	float ChatterNext = 0.f;
 	bool bChatterOn = false;
+	/** This person's own moment of the voiceless chatter's syllables (s): two bodies made together don't mouth in step. */
+	float MouthPhase = 0.f;
+	/** This person's own tempo of the loops they idle in (0.93..1.07): two people side by side standing, sitting or reading
+	 *  don't sway in step for ever. Not for the walk or the run (their rate is the speed: the feet would slide) nor the
+	 *  one-offs (sitting down, standing up: timed to the life's transit). */
+	float RateJitter = 1.f;
+	float ShownRate(float Rate, bool bLoop) const;
 	FVector Mouth = FVector::ZeroVector;           // smoothed jaw, funnel, smile
 	float Morph[6] = {};                            // the face curves this frame (FaceCurveNames)
 

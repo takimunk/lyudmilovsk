@@ -195,6 +195,8 @@ private:
 	TWeakObjectPtr<AActor> ReplyBody;
 	bool bKidAtGlass = false;               // in the player's cabin, this frame
 	TWeakObjectPtr<AActor> GlassKid;        // that child (the "kid" words are theirs)
+	/** The book a rider reads (their Read clip's hands hold it: ANpcBody::SetPoseProps), found once. */
+	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> RiderBook;
 	UPROPERTY(Transient) TObjectPtr<ALyudCableway> Cableway;
 	UPROPERTY(Transient) TArray<TObjectPtr<ALyudCabin>> Cabins;
 	/** Seconds each cabin has gone undriven: far ones are moved a few times a second, not every frame. */

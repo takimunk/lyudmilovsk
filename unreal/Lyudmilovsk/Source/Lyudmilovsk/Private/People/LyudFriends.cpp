@@ -1014,7 +1014,9 @@ void ULyudFriends::DriveHostBody(float DeltaTime)
 		}
 		ANpcBody::ReleaseModel(this, ModelName);      // the body holds it now
 		Life->SetPresentedExternally(TeaPerson, true);
-		HostBody->Drive(At, Yaw, EPersonPose::Sit, 1, 0.f, H->HostChairHeight * 100.f, DeltaTime, true);
+		// (made already in the chair: seated from the first frame; a one-frame sit-down here stood the host up in front of
+		// the chair and dropped them into it as the seated idle blended in, every time the tea began)
+		HostBody->Drive(At, Yaw, EPersonPose::Sit, 0, 0.f, H->HostChairHeight * 100.f, DeltaTime, true);
 		return;
 	}
 	HostBody->Drive(At, Yaw, EPersonPose::Sit, 0, 0.f, H->HostChairHeight * 100.f, DeltaTime, false);

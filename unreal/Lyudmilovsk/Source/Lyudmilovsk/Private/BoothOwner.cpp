@@ -54,6 +54,7 @@ void ABoothOwner::Play(UAnimSequence* Anim, bool bLoop)
 		return;
 	}
 	ULyudBodyAnimInstance* Body2 = Cast<ULyudBodyAnimInstance>(Body->GetAnimInstance());
+	PlayedLength = -1.f;
 	if (!Body2)
 	{
 		Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
@@ -73,7 +74,14 @@ void ABoothOwner::Play(UAnimSequence* Anim, bool bLoop)
 	const TCHAR* Shared = Name.Contains(TEXT("StandUp")) ? TEXT("StandUp") : Name.Contains(TEXT("SitDown")) ? TEXT("SitDown")
 		: Name.Contains(TEXT("Walk")) ? TEXT("Walk") : TEXT("StandIdle");
 	UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Characters/Humans/Anims/A_Human_%s.A_Human_%s"), Shared, Shared));
-	Body2->PlayClip(Clip ? Clip : Anim, bLoop, 1.f, 0.3f);
+	UAnimSequence* Played = Clip ? Clip : Anim;
+	// the shared walk covers ~93 cm/s at rate 1 (ANpcBody::Drive): played at his pace (at rate 1 the feet slid ahead of the
+	// 75 cm/s he moves at)
+	const bool bWalkClip = Clip && FCString::Strcmp(Shared, TEXT("Walk")) == 0;
+	const float Rate = bWalkClip ? FMath::Clamp(WalkSpeed / 93.f, 0.4f, 1.6f) : 1.f;
+	Body2->PlayClip(Played, bLoop, Rate, 0.3f);
+	// (standing up and sitting down end with the clip really played, not with the level's own clip's length)
+	PlayedLength = bLoop ? -1.f : Played->GetPlayLength() / Rate;
 }
 
 void ABoothOwner::Enter(EState NewState)
@@ -97,14 +105,28 @@ void ABoothOwner::Enter(EState NewState)
 		Play(StandAnim, true);
 		break;
 	case EState::SittingDown:
+		// the shared sit-down is made from the chair's point (its first frame stands StandSpot's step in front of it, where
+		// he walked to): the body goes there for it, not seated a step in front of the chair and moved back after
+		if (SharedClips())
+		{
+			SetPose(SeatLocation, SeatYaw);
+		}
 		Play(SitDownAnim, false);
 		break;
 	}
 }
 
+bool ABoothOwner::SharedClips() const
+{
+	return Body && Cast<ULyudBodyAnimInstance>(Body->GetAnimInstance()) != nullptr;
+}
+
 FVector ABoothOwner::StandSpot() const
 {
-	return SeatLocation + FRotator(0.f, SeatYaw, 0.f).Vector() * StandOffset;
+	// the shared stand-up ends (and the sit-down starts) 30 cm in front of the chair's point (ANpcBody::Drive's seat lead):
+	// from the old 12 cm he stepped back 18 cm at once as he set off, and sat down 18 cm short of his chair
+	const float Lead = SharedClips() ? FMath::Max(StandOffset, 30.f) : StandOffset;
+	return SeatLocation + FRotator(0.f, SeatYaw, 0.f).Vector() * Lead;
 }
 
 bool ABoothOwner::PlayerAtWindow() const
@@ -222,7 +244,7 @@ void ABoothOwner::Tick(float DeltaSeconds)
 	AwayTime = bCalled ? 0.f : AwayTime + DeltaSeconds;
 	// without walking animations he just stays at his computer
 	const bool bCanGetUp = WalkAnim && StandAnim;
-	auto AnimDone = [this](UAnimSequence* Anim) { return !Anim || StateTime >= Anim->GetPlayLength(); };
+	auto AnimDone = [this](UAnimSequence* Anim) { return !Anim || StateTime >= (PlayedLength > 0.f ? PlayedLength : Anim->GetPlayLength()); };
 
 	switch (State)
 	{

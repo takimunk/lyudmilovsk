@@ -290,7 +290,23 @@ void FLyudBodyAnimProxy::Update(float DeltaSeconds)
 	if (Alpha < 1.f)
 	{
 		Advance(Prev, DeltaSeconds);
-		Alpha = BlendTime > 0.f ? FMath::Min(1.f, Alpha + DeltaSeconds / BlendTime) : 1.f;
+		// (a blend whose starting pose is still to be taken, at the next evaluation, hasn't begun: with a long frame or
+		// updates without evaluations between, it began part of the way in, a step of the pose)
+		if (!bTakeOffset)
+		{
+			Alpha = BlendTime > 0.f ? FMath::Min(1.f, Alpha + DeltaSeconds / BlendTime) : 1.f;
+		}
+		else
+		{
+			// ...but a body updated and not drawn (off screen, AlwaysTickPose: the sailing crews) has nothing on screen to
+			// blend from: once a whole blend's time has gone by unevaluated, the new clip is simply on
+			TakeWait += DeltaSeconds;
+			if (TakeWait > FMath::Max(BlendTime, 0.25f))
+			{
+				bTakeOffset = bOffset = false;
+				Alpha = 1.f;
+			}
+		}
 	}
 }
 
@@ -349,13 +365,18 @@ bool FLyudBodyAnimProxy::Evaluate(FPoseContext& Output)
 		PoseFor = &BC;
 		PoseSerial = BC.GetSerialNumber();
 	}
-	else if (Alpha < 1.f && Prev.Seq)
+	else
 	{
-		FPoseContext From(Output);
-		Sample(Prev, From);
-		const float W = FMath::SmoothStep(0.f, 1.f, Alpha);
-		FAnimationPoseData OutData(Output);
-		FAnimationRuntime::BlendTwoPosesTogetherInPlace(OutData, FAnimationPoseData(From), W);
+		// lyud.Anim.Smooth 0's cross-fade: LastClip is not kept here, so it is no pose to start a later blend from
+		PoseFor = nullptr;
+		if (Alpha < 1.f && Prev.Seq)
+		{
+			FPoseContext From(Output);
+			Sample(Prev, From);
+			const float W = FMath::SmoothStep(0.f, 1.f, Alpha);
+			FAnimationPoseData OutData(Output);
+			FAnimationRuntime::BlendTwoPosesTogetherInPlace(OutData, FAnimationPoseData(From), W);
+		}
 	}
 	// the face's morph targets as curves (SK_Human_Skeleton marks them morph target curves, import_character.py)
 	if (bFaceCurves)
@@ -639,15 +660,30 @@ void ULyudBodyAnimInstance::PlayClip(UAnimSequence* Seq, bool bLoop, float Rate,
 	FLyudBodyAnimProxy& P = GetProxyOnGameThread<FLyudBodyAnimProxy>();
 	if (P.Cur.Seq == Seq)
 	{
-		P.Cur.Rate = Rate;
+		P.Cur.Rate = ShownRate(Rate, bLoop);
 		P.Cur.bLoop = bLoop;
-		return;
+		// a one-off asked for again after it played out (or "at once": a pooled body's next wearer sitting down as the last
+		// one did) starts again: it used to stay on its last frame, and StartTime was dropped
+		const bool bAgain = Seq && !bLoop && (BlendTime <= 0.f || P.Cur.Time >= Seq->GetPlayLength() - 0.05f);
+		if (!bAgain)
+		{
+			return;
+		}
+	}
+	// an unseen body's pose isn't updated (OnlyTickPoseWhenRendered): what it showed last is from before it went out of
+	// view, and blending from it had somebody come into view rising out of a walk into the seat they had sat in for a minute
+	const UWorld* PlayWorld = GetWorld();
+	const bool bStale = !PlayWorld || PlayWorld->GetTimeSeconds() - LastUpdateWorld > 0.6;
+	if (bStale)
+	{
+		BlendTime = 0.f;
 	}
 	if (P.Cur.Seq && BlendTime > 0.f && LyudMotion::Smooth())
 	{
 		// from the pose on screen, whatever made it (FLyudBodyAnimProxy::Offset)
 		P.Prev = FLyudBodyClip();
 		P.bTakeOffset = true;
+		P.TakeWait = 0.f;
 		P.Alpha = 0.f;
 	}
 	else if (P.Cur.Seq && BlendTime > 0.f)
@@ -663,12 +699,21 @@ void ULyudBodyAnimInstance::PlayClip(UAnimSequence* Seq, bool bLoop, float Rate,
 		P.bTakeOffset = P.bOffset = false;
 	}
 	P.BlendTime = BlendTime;
-	P.Cur = FLyudBodyClip{ Seq, StartTime, Rate, bLoop };
+	P.Cur = FLyudBodyClip{ Seq, StartTime, ShownRate(Rate, bLoop), bLoop };
+}
+
+float ULyudBodyAnimInstance::ShownRate(float Rate, bool bLoop) const
+{
+	// a loop the body idles in (standing, sitting, reading, at a computer) goes at this person's own tempo; a gait on the
+	// move keeps the rate its speed asks for (the steps would slide), a one-off the time its transit has
+	const bool bGoing = bOnFeet && Vel.SizeSquared2D() > 20.f * 20.f;
+	return bLoop && !bGoing ? Rate * RateJitter : Rate;
 }
 
 void ULyudBodyAnimInstance::SetClipRate(float Rate)
 {
-	GetProxyOnGameThread<FLyudBodyAnimProxy>().Cur.Rate = Rate;
+	FLyudBodyAnimProxy& P = GetProxyOnGameThread<FLyudBodyAnimProxy>();
+	P.Cur.Rate = ShownRate(Rate, P.Cur.bLoop);
 }
 
 UAnimSequence* ULyudBodyAnimInstance::CurrentClip() const
@@ -680,7 +725,12 @@ float ULyudBodyAnimInstance::CurrentClipPhase() const
 {
 	const FLyudBodyClip& C = GetProxyOnGameThread<FLyudBodyAnimProxy>().Cur;
 	const float L = C.Seq ? C.Seq->GetPlayLength() : 0.f;
-	return L > 0.f ? FMath::Frac(C.Time / L) : 0.f;
+	if (L <= 0.f)
+	{
+		return 0.f;
+	}
+	// (a one-off at its end is at 1, not wrapped round to 0)
+	return C.bLoop ? FMath::Frac(C.Time / L) : FMath::Clamp(C.Time / L, 0.f, 1.f);
 }
 
 void ULyudBodyAnimInstance::DropProps()
@@ -724,6 +774,10 @@ void ULyudBodyAnimInstance::NativeInitializeAnimation()
 	USkeletalMeshComponent* Mesh = GetSkelMeshComponent();
 	Rng.Initialize((int32)GetTypeHash(GetOuter()->GetName()) ^ (int32)GetUniqueID());
 	BlinkAt = Rng.FRandRange(0.5f, 4.f);
+	// everybody made together (the club's placed people, a group shown at once) breathed in and mouthed in step
+	BreathPhase = Rng.FRand();
+	MouthPhase = Rng.FRandRange(0.f, 60.f);
+	RateJitter = Rng.FRandRange(0.93f, 1.07f);
 	// a generated character with face_rig.py's morph targets
 	bFace = Mesh && Mesh->GetSkeletalMeshAsset() && Mesh->GetSkeletalMeshAsset()->FindMorphTarget(BlinkL) != nullptr;
 	// a placed person (ULyudFaceSubsystem) keeps the clip it was given in the level; the instance can be made again
@@ -733,13 +787,16 @@ void ULyudBodyAnimInstance::NativeInitializeAnimation()
 		if (UAnimSequence* Clip = Cast<UAnimSequence>(Mesh->AnimationData.AnimToPlay))
 		{
 			// a person at a club computer (their own seated loop) works through the computer loops instead
+			const float At = Mesh->AnimationData.SavedPosition > 0.f ? Mesh->AnimationData.SavedPosition
+				: Rng.FRandRange(0.f, Clip->GetPlayLength());      // people in a row shouldn't move in step
 			if (Mesh->AnimationData.bSavedPlaying && (Clip->GetName().Contains(TEXT("_Sit_")) || Clip->GetName().Contains(TEXT("Excel"))))
 			{
+				// their own seated loop meanwhile: the computer loops are loaded in the background (UpdateComputer), and
+				// with no clip at all the body sat in its rest pose, arms out, until they came (for good if they never did)
+				PlayClip(Clip, true, Mesh->AnimationData.SavedPlayRate > 0.f ? Mesh->AnimationData.SavedPlayRate : 1.f, 0.f, At);
 				SetComputer(StyleOfClip(Clip->GetName()));
 				return;
 			}
-			const float At = Mesh->AnimationData.SavedPosition > 0.f ? Mesh->AnimationData.SavedPosition
-				: Rng.FRandRange(0.f, Clip->GetPlayLength());      // people in a row shouldn't move in step
 			PlayClip(Clip, Mesh->AnimationData.bSavedLooping, Mesh->AnimationData.bSavedPlaying ? Mesh->AnimationData.SavedPlayRate : 0.f, 0.f, At);
 		}
 	}
@@ -823,6 +880,13 @@ void ULyudBodyAnimInstance::ResetForNewPerson()
 	bAttending = false;
 	SpeakStart = -1.f;
 	bChatter = false;
+	// the next person's own tempo, breath and voiceless mouth (NativeInitializeAnimation's for the first)
+	RateJitter = Rng.FRandRange(0.93f, 1.07f);
+	BreathPhase = Rng.FRand();
+	MouthPhase = Rng.FRandRange(0.f, 60.f);
+	// the next clip at once, whoever starts it (a computer's loop is started here, not by the body): no blend out of the
+	// last wearer's pose
+	LastUpdateWorld = -1e9;
 	FLyudBodyAnimProxy& P = GetProxyOnGameThread<FLyudBodyAnimProxy>();
 	P.HandIKAlpha = 0.f;
 	P.HandOffset[0] = P.HandOffset[1] = FVector::ZeroVector;
@@ -858,6 +922,18 @@ void ULyudBodyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		return;
 	}
 	Clock += DeltaSeconds;
+	// back in view after a while unseen with a blend still to begin: its starting pose is the one from before (PlayClip)
+	const UWorld* BodyWorld = GetWorld();
+	const double NowWorld = BodyWorld ? BodyWorld->GetTimeSeconds() : 0.0;
+	if (NowWorld - LastUpdateWorld > 0.6)
+	{
+		FLyudBodyAnimProxy& Stale = GetProxyOnGameThread<FLyudBodyAnimProxy>();
+		if (Stale.bTakeOffset)
+		{
+			Stale.bTakeOffset = Stale.bOffset = false;
+			Stale.Alpha = 1.f;
+		}
+	}
 	if (!bCandidateGiven)
 	{
 		// nobody said what to look at: the player, when near (6 m)
@@ -866,7 +942,8 @@ void ULyudBodyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		bCandidate = Cam && FVector::DistSquared(Candidate, Mesh->GetComponentLocation()) < 600.f * 600.f;
 	}
 	bCandidateGiven = false;
-	UpdateComputer(Mesh);
+	UpdateComputer(Mesh);           // (may start a clip: before the update's time is noted, so after a gap it starts at once)
+	LastUpdateWorld = NowWorld;
 	UpdateGamepad(Mesh);
 	UpdateLook(Mesh, DeltaSeconds);
 	UpdateBody(Mesh, DeltaSeconds);
@@ -1003,8 +1080,11 @@ void ULyudBodyAnimInstance::UpdateComputer(USkeletalMeshComponent* Mesh)
 	}
 	PcClip = Pick;
 	const bool bOnce = Pick == TEXT("PC_Stretch");
-	PlayClip(Seq, !bOnce, Rng.FRandRange(0.9f, 1.1f), 0.6f, bOnce ? 0.f : Rng.FRandRange(0.f, Seq->GetPlayLength()));
-	PcUntil = Clock + (bOnce ? Seq->GetPlayLength() - 0.3f : Rng.FRandRange(6.f, 18.f) * (Pick == TEXT("PC_Gamepad") || Pick == TEXT("PC_Game") ? 1.6f : 1.f));
+	const float PcRate = Rng.FRandRange(0.9f, 1.1f);
+	PlayClip(Seq, !bOnce, PcRate, 0.6f, bOnce ? 0.f : Rng.FRandRange(0.f, Seq->GetPlayLength()));
+	// (the stretch's end at the rate it is played: at 0.9 it was cut a tenth short, arms still up, into the next loop)
+	PcUntil = Clock + (bOnce ? FMath::Max(Seq->GetPlayLength() / PcRate - 0.3f, 0.5f)
+		: Rng.FRandRange(6.f, 18.f) * (Pick == TEXT("PC_Gamepad") || Pick == TEXT("PC_Game") ? 1.6f : 1.f));
 }
 
 void ULyudBodyAnimInstance::UpdateGamepad(USkeletalMeshComponent* Mesh)
@@ -1167,7 +1247,9 @@ void ULyudBodyAnimInstance::UpdateBody(USkeletalMeshComponent* Mesh, float Dt)
 	P.FootIKAlpha = FootAlpha;
 	// at a computer with the hands on the desk: the surface under each hand
 	const bool bDeskHands = PcClip == NamePcType || PcClip == NamePcGame || PcClip == NamePcScroll;
-	HandAlpha += ((bDeskHands ? 1.f : 0.f) - HandAlpha) * FMath::Min(1.f, Dt * 3.f);
+	// (off the computer altogether, standing up: the hands let go of the desk at once, not pulled onto it through the
+	// first second of rising)
+	HandAlpha += ((bDeskHands ? 1.f : 0.f) - HandAlpha) * FMath::Min(1.f, Dt * (bDeskHands || !PcStyle.IsNone() ? 3.f : 10.f));
 	P.bDeskTop[0] = P.bDeskTop[1] = false;
 	if (HandAlpha > 0.01f && GetWorld())
 	{
@@ -1538,8 +1620,9 @@ void ULyudBodyAnimInstance::UpdateMouth(USkeletalMeshComponent* Mesh, float Dt)
 		}
 		if (bChatterOn)
 		{
-			const float S = 0.5f + 0.5f * FMath::Sin(Clock * 31.f) * FMath::Sin(Clock * 7.3f + 1.f);
-			Want = FVector(0.08f + 0.32f * S, 0.25f * (0.5f + 0.5f * FMath::Sin(Clock * 3.1f)), 0.2f * (0.5f + 0.5f * FMath::Sin(Clock * 4.7f + 2.f)));
+			const float Tc = Clock + MouthPhase;
+			const float S = 0.5f + 0.5f * FMath::Sin(Tc * 31.f) * FMath::Sin(Tc * 7.3f + 1.f);
+			Want = FVector(0.08f + 0.32f * S, 0.25f * (0.5f + 0.5f * FMath::Sin(Tc * 3.1f)), 0.2f * (0.5f + 0.5f * FMath::Sin(Tc * 4.7f + 2.f)));
 		}
 	}
 	Mouth += (Want - Mouth) * FMath::Min(1.f, Dt * 18.f);

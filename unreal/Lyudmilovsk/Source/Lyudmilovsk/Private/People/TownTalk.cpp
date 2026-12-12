@@ -1127,6 +1127,33 @@ void ULyudTownTalkSubsystem::TickExchange()
 			Read = B.Life;
 		}
 	}
+	// the two look at each other while it is said (side by side on a bench, a customer and the one at the counter, two of a
+	// household out together were each looking ahead the whole exchange): each head turns to the other's
+	AActor* Listener = Turn == 0 ? Second : First;
+	ANpcBody* SpeakerBody = Cast<ANpcBody>(Speaker);
+	ANpcBody* ListenerBody = Cast<ANpcBody>(Listener);
+	if (SpeakerBody || ListenerBody)
+	{
+		static const FName TownTalkHeadBone(TEXT("head"));
+		auto TalkHeadAt = [](AActor* Who, ANpcBody* Body) -> FVector
+		{
+			if (Body && Body->Mesh && Body->Mesh->GetBoneIndex(TownTalkHeadBone) != INDEX_NONE)
+			{
+				return Body->Mesh->GetBoneLocation(TownTalkHeadBone);
+			}
+			return Who->GetActorLocation() + FVector(0.0, 0.0, 150.0);
+		};
+		const FVector SpeakerHead = TalkHeadAt(Speaker, SpeakerBody);
+		const FVector ListenerHead = TalkHeadAt(Listener, ListenerBody);
+		if (SpeakerBody)
+		{
+			SpeakerBody->LookAtPoint(ListenerHead, Read);
+		}
+		if (ListenerBody)
+		{
+			ListenerBody->LookAtPoint(SpeakerHead, Read + 0.4f);
+		}
+	}
 	// the answer comes once the line has been read
 	Exchange.NextAt = Clock + Read * 0.8f + 0.3f;
 	Exchange.Next++;

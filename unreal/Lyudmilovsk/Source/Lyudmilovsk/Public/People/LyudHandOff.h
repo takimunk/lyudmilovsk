@@ -66,6 +66,8 @@ private:
 		float T = 0.f;
 		float Waited = 0.f;
 		FVector From = FVector::ZeroVector;
+		/** The person the body was given to when it was named (ANpcBody::GetWearer): a pooled body handed on is not them. */
+		uint32 Wearer = 0;
 	};
 
 	void TickNpcGives(FGive& G, AHeroCharacter* Hero, float DeltaTime);

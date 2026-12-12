@@ -133,4 +133,9 @@ private:
 	FVector Pos = FVector::ZeroVector;
 	FVector StandSpot() const;
 	float Facing = 0.f;
+	/** The length (s, at the rate played) of the one-shot clip really played last (the people's shared StandUp / SitDown
+	 *  stand in for the level's own clips): when standing up or sitting down is over. -1: none (the level's own clip). */
+	float PlayedLength = -1.f;
+	/** The people's body anim plays the shared clips (their stand-up ends a step in front of the chair: StandSpot). */
+	bool SharedClips() const;
 };

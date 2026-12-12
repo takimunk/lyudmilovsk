@@ -548,6 +548,8 @@ public:
 	float GetBodyScale() const { return BodyScale; }
 	/** Moves the mouth for Seconds whatever the pose: a line said over the head (ULyudTownTalkSubsystem, docs/town_talk.md). */
 	void Chatter(float Seconds) { ChatterUntil = Clock + Seconds; }
+	/** Saying such a line now (Chatter). */
+	bool IsChattering() const { return Clock < ChatterUntil; }
 	/** Their manner now (docs/town_manners.md; LyudPeople::EManner and EProp as numbers), told before Drive: Since seconds
 	 *  ago it began, Left to go (negative: no end in sight). PropMesh: what it puts in the hands (null: nothing, or not
 	 *  made yet), StandMesh: what stands before them (a painter's easel). Drive does the gesture and holds the prop. */
@@ -576,6 +578,18 @@ public:
 	/** A pooled body handed to somebody new (UPeopleLifeSubsystem::BodyFor): their first frame starts in their own clip, not
 	 *  blending from the last wearer's, and no prop is put by the last wearer's hands. */
 	void ForgetPose();
+	/** Two people talking (the life's Partner): told before each Drive, for that Drive only. 1 their turn to speak (the talk
+	 *  clip, the mouth moving; seated: SitTalk), 0 listening (a nod, standing easy, the mouth still), -1 no partner (the
+	 *  pose's own mix; a seated one alone doesn't gesture talking at nobody). */
+	void SetTalkTurn(int32 Turn) { TalkTurn = (int8)FMath::Clamp(Turn, -1, 1); }
+	/** A pooled body handed to somebody with another computer clip (their own seated loop): the clip and its styles again. */
+	void SetComputerClip(const FString& InComputerClip);
+	/** Both hands on the manner's prop (a newspaper, a spade, a rod), or the Read clip's book / the Eat clip's spoon in hand:
+	 *  no free hand to take or give a thing (ULyudHandOff). */
+	bool HandsFull() const;
+	/** Counts the people this body has been handed to (ResetForNewPerson): a hand-off started with one wearer is dropped
+	 *  once the body is somebody else's, even if that happened within one frame (ULyudHandOff). */
+	uint32 GetWearer() const { return Wearer; }
 
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerProp;
@@ -637,6 +651,11 @@ private:
 	float ChatterUntil = 0.f;
 	float VariantUntil = 0.f;
 	uint32 Seed = 0;
+	/** SetTalkTurn's, for the next Drive. */
+	int8 TalkTurn = -1;
+	uint32 Wearer = 0;
+	/** Drive put the look candidate off while lying down or getting up: given back once that is over. */
+	bool bLookHeldOff = false;
 
 	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> BlanketMesh;
 	float StillAsleep = 0.f;

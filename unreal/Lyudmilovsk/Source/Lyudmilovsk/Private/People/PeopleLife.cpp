@@ -162,7 +162,7 @@ using namespace PeopleLifeLocal;
 namespace PeopleClip
 {
 	static const FName Walk(TEXT("Walk")), Run(TEXT("Run")), Push(TEXT("Push")), SitDown(TEXT("SitDown")), StandUp(TEXT("StandUp")),
-		LieDown(TEXT("LieDown")), GetUp(TEXT("GetUp")), Talk(TEXT("Talk")), Nod(TEXT("Nod")), FoldArms(TEXT("FoldArms")), Look(TEXT("Look")),
+		LieDown(TEXT("LieDown")), GetUp(TEXT("GetUp")), Talk(TEXT("Talk")), Nod(TEXT("Nod")), ShakeHead(TEXT("ShakeHead")), FoldArms(TEXT("FoldArms")), Look(TEXT("Look")),
 		StandIdle(TEXT("StandIdle")), Stand(TEXT("Stand")), Sit(TEXT("Sit")), SitIdle(TEXT("SitIdle")), SitTalk(TEXT("SitTalk")),
 		Computer(TEXT("Computer")), Eat(TEXT("Eat")), Read(TEXT("Read")), Sleep(TEXT("Sleep"));
 }
@@ -1084,6 +1084,8 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 						Pooled->Mesh->SetComponentTickEnabled(true);
 						Pooled->ResetForNewPerson();
 						Pooled->ForgetPose();
+						// (the body was set up for its first wearer: this one's own computer loop, not theirs)
+						Pooled->SetComputerClip(UTF8_TO_TCHAR(P.ComputerClip.c_str()));
 						Bodies[Id] = Pooled;
 						return Pooled;
 					}
@@ -1459,6 +1461,31 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			Owed = bWasHidden ? DeltaTime : Owed + DeltaTime;
 			if (bWasHidden || Dist < 5000.f || (PresentFrame + (uint32)P.Id) % 3u == 0u || Owed > 0.25f)
 			{
+				// two talking (each the other's Partner, standing or seated): they take turns to speak, the same turns seen
+				// from both sides - the pair's own slow, uneven rhythm (two waves of its own period and phase, ~4-8 s a turn)
+				// on the world's clock, so nothing is kept and a body handed on or driven every third frame agrees
+				if (P.Partner >= 0 && P.Partner < (int32)S.People.size() && P.State == LP::EState::Doing
+					&& (P.Pose == LP::EPose::Talk || P.Pose == LP::EPose::Sit) && S.People[(size_t)P.Partner].Partner == P.Id)
+				{
+					const int32 TalkLo = FMath::Min((int32)P.Id, (int32)P.Partner), TalkHi = FMath::Max((int32)P.Id, (int32)P.Partner);
+					const uint32 PairKey = (uint32)TalkLo * 2654435761u ^ ((uint32)TalkHi + 0x9E3779B9u) * 40503u;
+					const double TalkW = 2.0 * UE_DOUBLE_PI / (9.0 + 6.0 * (double)(PairKey & 1023u) / 1023.0);
+					const double TalkPh = 2.0 * UE_DOUBLE_PI * (double)((PairKey >> 10) & 1023u) / 1023.0;
+					const double TalkT = World->GetTimeSeconds();
+					const bool bLoSpeaks = FMath::Sin(TalkT * TalkW + TalkPh) + 0.55 * FMath::Sin(TalkT * TalkW * 2.37 + TalkPh * 3.0) > 0.0;
+					int32 TalkTurnNow = bLoSpeaks == ((int32)P.Id == TalkLo) ? 1 : 0;
+					// a line said over the head (ULyudTownTalkSubsystem's bubble moves the mouth): the one saying it has the turn
+					const ANpcBody* MateBody = P.Partner < Bodies.Num() ? Bodies[P.Partner].Get() : nullptr;
+					if (Body->IsChattering())
+					{
+						TalkTurnNow = 1;
+					}
+					else if (MateBody && !MateBody->IsHidden() && MateBody->IsChattering())
+					{
+						TalkTurnNow = 0;
+					}
+					Body->SetTalkTurn(TalkTurnNow);
+				}
 				Body->Drive(At, Yaw, (EPersonPose)(uint8)P.Pose, Transit, P.Speed * 100.f, SeatH, Owed, bWasHidden);
 				Owed = 0.f;
 			}
@@ -3439,10 +3466,44 @@ void ANpcBody::ResetForNewPerson()
 	bShownValid = false;
 	bLookGiven = false;
 	ChatterUntil = 0.f;
+	TalkTurn = -1;
+	RecentSpeed = 0.f;
+	bLookHeldOff = false;
+	Wearer++;
 	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 	{
 		Anim->ResetForNewPerson();
 	}
+}
+
+void ANpcBody::SetComputerClip(const FString& InComputerClip)
+{
+	if (ComputerClip == InComputerClip)
+	{
+		return;
+	}
+	// (as Setup: the styles once, and the cached "Computer" clip looked up again for this person)
+	static const FName ComputerName(TEXT("Computer"));
+	ComputerClip = InComputerClip;
+	ComputerStyle = ULyudBodyAnimInstance::StyleOfClip(ComputerClip);
+	WorkStyle = ULyudBodyAnimInstance::StyleOfClip(ComputerClip.IsEmpty() ? FString(TEXT("Excel")) : ComputerClip);
+	Clips.Remove(ComputerName);
+}
+
+bool ANpcBody::HandsFull() const
+{
+	// as DriveManner's bBothHands, on what is shown now; the Read clip's book (both hands) and the Eat clip's spoon (the
+	// hand ReachHandBone would give) as well: no reach is made in those poses either
+	if (PoseProp && PoseProp->IsVisible())
+	{
+		return true;
+	}
+	if (!MannerProp || !MannerProp->IsVisible() || MannerProp->GetStaticMesh() == nullptr)
+	{
+		return false;
+	}
+	const LyudGesture::EHold Hold = LyudGesture::HoldOf((LyudPeople::EProp)MannerPropKind);
+	return Hold == LyudGesture::EHold::TwoHands || Hold == LyudGesture::EHold::Shaft || Hold == LyudGesture::EHold::Pointing;
 }
 
 void ANpcBody::PlaceTorchLight(bool bOn, const FVector& Loc, const FRotator& Rot)
@@ -3749,7 +3810,9 @@ void ANpcBody::PlayVaried(FName InRole, std::initializer_list<FName> Variants, f
 		const int32 N = (int32)Variants.size();
 		// a fresh role starts with its own clip; later ones pick among all
 		const int32 I = bNew ? 0 : (int32)((Seed >> 8) % (uint32)N);
-		const FName Pick = *(Variants.begin() + I);
+		// a child (a body under 0.8 of the clips' grown-up) doesn't stand about with the arms folded like a grown-up: the
+		// role's own clip instead
+		const FName Pick = BodyScale < 0.8f && *(Variants.begin() + I) == PeopleClip::FoldArms ? *Variants.begin() : *(Variants.begin() + I);
 		VariantUntil = Clock + 6.f + 6.f * (float)((Seed >> 16) & 1023) / 1023.f;
 		if (Clip(Pick))
 		{
@@ -3767,6 +3830,14 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		UseCrowdUpdateRate();
 	}
 	const bool bSmooth = LyudMotion::Smooth();
+	// whose turn it is to speak, told for this Drive only (SetTalkTurn): a caller that tells nothing gets the pose's own mix
+	int32 TurnTold = TalkTurn;
+	TalkTurn = -1;
+	if (TurnTold < 0 && Clock < ChatterUntil)
+	{
+		// saying a line (Chatter: a bark over the head, a host to the hero) with no partner told: speaking, the hands with it
+		TurnTold = 1;
+	}
 	// ForgetPose's first frame is over once a Drive has placed the body (at a computer no clip is started to take it)
 	bPoseFresh &= !bPlaced;
 	FVector Location = InLocation;
@@ -3839,7 +3910,9 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		Shown = ShownPos;
 		// the gait goes by the ground really covered, never faster than the life moved them lately allows for
 		RecentSpeed = FMath::Max(Speed, RecentSpeed - 300.f * DeltaTime);
-		GaitSpeed = bFeet ? FMath::Min((float)ShownVel.Size2D(), RecentSpeed * 1.3f) : 0.f;
+		// (a snapped body - carried by what it stands on, the train's conductor walking his car, or the first frame of one
+		// shown - has no spring speed to go by: its caller's speed is the gait's, else it glided along in the idle)
+		GaitSpeed = bFeet ? (bSnap ? Speed : FMath::Min((float)ShownVel.Size2D(), RecentSpeed * 1.3f)) : 0.f;
 	}
 	// turn smoothly, except into a bed (the clip starts from the slot's facing); into a seat they turn round on the spot
 	// as the clip begins (it stands for its first third)
@@ -3873,6 +3946,13 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		FVector At = Shown - R.RotateVector(FVector(-5.f, -55.f, 0.f) * S);
 		At.Z += (SeatHeight > 0.f ? SeatHeight : 50.f) - 50.f * S;
 		SetActorLocationAndRotation(At, R);
+		// the body stands up from the bed (GetUp's end) at the actor, facing its +Y: the walk away springs on from there, so
+		// the first step neither glides half a metre from the mattress's middle nor snaps a quarter turn (Facing is what
+		// +Y faces off the bed: the bed's yaw - 90)
+		ShownPos = FVector(At.X, At.Y, Shown.Z);
+		ShownVel = FVector::ZeroVector;
+		Facing = FRotator::NormalizeAxis(MeshYaw + 90.f);
+		FacingVel = 0.f;
 		BedCenter = Location;
 		BedYaw = Yaw;
 		BedTop = SeatHeight > 0.f ? SeatHeight : 50.f;
@@ -3929,7 +4009,24 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 	{
 		Anim->SetEyesShut(Pose == EPersonPose::Sleep && Transit == 0);
-		Anim->SetChatter((Pose == EPersonPose::Talk && Transit == 0) || Clock < ChatterUntil);
+		// lying down and getting up (on their side, eyes open) the head doesn't turn to the player on the pillow: no look
+		// candidate till they are down or up; then back to whatever is given (LookAtPoint) or the player now and then
+		if (Transit == 3 || Transit == 4)
+		{
+			Anim->SetLookCandidate(FVector::ZeroVector, false);
+			bLookHeldOff = true;
+		}
+		else if (bLookHeldOff)
+		{
+			bLookHeldOff = false;
+			if (!bLookGiven)
+			{
+				Anim->ClearLookCandidate();
+			}
+		}
+		// (the one listening keeps their mouth still; a seated pair's speaker moves theirs)
+		Anim->SetChatter((Transit == 0 && ((Pose == EPersonPose::Talk && TurnTold != 0) || (Pose == EPersonPose::Sit && TurnTold == 1)))
+			|| Clock < ChatterUntil);
 		if (Transit != 0 || (Pose != EPersonPose::Computer && Pose != EPersonPose::Work))
 		{
 			Anim->SetComputer(NAME_None);
@@ -4018,9 +4115,50 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		}
 		break;
 	}
-	case EPersonPose::Talk: PlayVaried(PeopleClip::Talk, { PeopleClip::Talk, PeopleClip::Talk, PeopleClip::Nod, PeopleClip::Talk, PeopleClip::FoldArms }); break;
+	case EPersonPose::Talk:
+	{
+		// two talking take turns (SetTalkTurn): the one speaking talks with the hands, the other listens - a nod, standing
+		// easy, now and then the arms folded. Told nothing (a word on the ice, waiting for one of theirs): the mix
+		static const FName SpeakRole(TEXT("TalkSpeak")), ListenRole(TEXT("TalkListen"));
+		if (TurnTold == 1)
+		{
+			PlayVaried(SpeakRole, { PeopleClip::Talk });
+		}
+		else if (TurnTold == 0)
+		{
+			// (a turn's listening starts with a nod or standing easy by the body's running seed, so not every listener nods
+			// through every turn)
+			if ((Seed >> 12) & 1u)
+			{
+				PlayVaried(ListenRole, { PeopleClip::Nod, PeopleClip::StandIdle, PeopleClip::StandIdle, PeopleClip::FoldArms, PeopleClip::Nod, PeopleClip::ShakeHead });
+			}
+			else
+			{
+				PlayVaried(ListenRole, { PeopleClip::StandIdle, PeopleClip::Nod, PeopleClip::StandIdle, PeopleClip::FoldArms, PeopleClip::Nod, PeopleClip::ShakeHead });
+			}
+		}
+		else
+		{
+			PlayVaried(PeopleClip::Talk, { PeopleClip::Talk, PeopleClip::Talk, PeopleClip::Nod, PeopleClip::Talk, PeopleClip::FoldArms });
+		}
+		break;
+	}
 	case EPersonPose::Look: PlayVaried(PeopleClip::Look, { PeopleClip::StandIdle, PeopleClip::StandIdle, PeopleClip::FoldArms }, 0.8f); break;
-	case EPersonPose::Sit: PlayVaried(PeopleClip::Sit, { PeopleClip::SitIdle, PeopleClip::SitIdle, PeopleClip::SitTalk }); break;
+	case EPersonPose::Sit:
+	{
+		// the seated talking clip only for one with somebody to talk to, in their turn (alone on a bench a third of the time
+		// they talked with their hands at nobody)
+		static const FName SitSpeakRole(TEXT("SitSpeak"));
+		if (TurnTold == 1 && Clip(PeopleClip::SitTalk))
+		{
+			PlayVaried(SitSpeakRole, { PeopleClip::SitTalk });
+		}
+		else
+		{
+			PlayVaried(PeopleClip::Sit, { PeopleClip::SitIdle });
+		}
+		break;
+	}
 	case EPersonPose::Computer:
 		if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 		{

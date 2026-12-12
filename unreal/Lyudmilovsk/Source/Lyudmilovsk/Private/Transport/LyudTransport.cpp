@@ -943,6 +943,17 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				}
 				ANpcBody::ReleaseModel(this, Model);      // the body holds it now
 				Body->Tags.Add(TEXT("StationLife"));
+				// the book in the hands of those who read on the way (the Read clip held its two hands round nothing: only the
+				// town's life gives its bodies their book)
+				if (!RiderBook)
+				{
+					RiderBook = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"));
+					if (!RiderBook)
+					{
+						RiderBook = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+					}
+				}
+				Body->SetPoseProps(RiderBook, nullptr);
 				// seated in a cabin seen mostly from the ground below or the next pylon: posed every frame only within ~20 m
 				Body->UseCrowdUpdateRate();
 				Slot = Body;

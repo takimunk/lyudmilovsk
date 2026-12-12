@@ -4,6 +4,7 @@
 
 #include "GardenModel.h"
 #include "../People/MiniJson.h"
+#include "../People/PeopleManners.h"
 #include "../Weather/WeatherModel.h"
 #include "../Weather/WindModel.h"
 #include "City/LyudCityThings.h"
@@ -468,7 +469,7 @@ void ULyudGarden::Tick(float DeltaTime)
 	}
 	if (NeighbourBody)
 	{
-		NeighbourBody->Drive(NeighbourStand, NeighbourYaw, EPersonPose::Shovel, 0, 0.f, 0.f, DeltaTime, false);
+		TickNeighbourWork(Hero ? Hero->GetActorLocation() : FVector::ZeroVector, Hero != nullptr, DeltaTime);
 		AdviceClock -= DeltaTime;
 		if (AdviceClock <= 0.f && Hero && FVector::Dist2D(Hero->GetActorLocation(), NeighbourStand) < AdviceNear)
 		{
@@ -1553,7 +1554,23 @@ void ULyudGarden::TickNeighbour(float DeltaTime)
 		}
 		ANpcBody::ReleaseModel(this, ModelName);      // the body holds it now
 		Life->SetPresentedExternally(NeighbourId, true);
-		NeighbourBody->Drive(NeighbourStand, NeighbourYaw, EPersonPose::Shovel, 1, 0.f, 0.f, DeltaTime, true);
+		// (standing at her bed, placed there: her work's gesture and tool come with TickNeighbourWork)
+		NeighbourBody->Drive(NeighbourStand, NeighbourYaw, EPersonPose::Stand, 0, 0.f, 0.f, DeltaTime, true);
+		NeighbourSpade = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_spade.SM_Prop_spade"));
+		NeighbourCan = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_watering_can.SM_Prop_watering_can"));
+		if (!NeighbourSpade)
+		{
+			NeighbourSpade = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_spade.SM_Prop_spade"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		}
+		if (!NeighbourCan)
+		{
+			NeighbourCan = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_watering_can.SM_Prop_watering_can"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		}
+		NeighbourWorkClock = 0.f;
+		NeighbourTask = 0;
+		NeighbourTaskStart = 0.f;
+		NeighbourTaskEnd = 2.f + (float)(LyudMath::Hash32((uint32)Today() * 31u + 7u) % 4u);
+		NeighbourTaskCount = (int32)(LyudMath::Hash32((uint32)Today()) % 3u);
 		AdviceClock = 4.f;
 		LastAdvice.Reset();
 		NeighbourSay(Pick(TEXT("line.garden.hello"), 3, LastAdvice, (uint32)Today()));
@@ -1563,6 +1580,63 @@ void ULyudGarden::TickNeighbour(float DeltaTime)
 		NeighbourBody->Destroy();
 		NeighbourBody = nullptr;
 		Life->SetPresentedExternally(NeighbourId, false);
+	}
+}
+
+void ULyudGarden::TickNeighbourWork(const FVector& HeroAt, bool bHero, float DeltaTime)
+{
+	// her morning at the bed: digging with the spade, weeding bent over the rows, the can over them, a breather standing
+	// between two tasks (was: the snow scraper's push clip, walked on the spot with the winter's pusher in her hands)
+	using LyudPeople::EManner;
+	using LyudPeople::EProp;
+	NeighbourWorkClock += DeltaTime;
+	const float Now = NeighbourWorkClock;
+	// the hero by her: the work is put by (its gesture eased out) and she turns her head to him
+	const bool bHeroBy = bHero && FVector::DistSquared2D(HeroAt, NeighbourStand) < FMath::Square(260.0);
+	if (bHeroBy && NeighbourTask != 0)
+	{
+		NeighbourTaskEnd = FMath::Min(NeighbourTaskEnd, Now + 0.6f);
+	}
+	if (Now >= NeighbourTaskEnd)
+	{
+		const uint32 H = LyudMath::Hash32((uint32)NeighbourTaskCount * 2654435761u + (uint32)Today());
+		if (NeighbourTask != 0 || bHeroBy)
+		{
+			// a breather (longer while he stands by: asked again when it ends)
+			NeighbourTask = 0;
+			NeighbourTaskEnd = Now + (bHeroBy ? 2.f : 4.f + (float)(H % 5u));
+		}
+		else
+		{
+			// the next task: dig, weed, water, weed again (more weeding than anything, as at any bed)
+			static const int32 Order[] = { 1, 2, 3, 2 };
+			NeighbourTask = Order[NeighbourTaskCount % 4];
+			NeighbourTaskCount++;
+			NeighbourTaskEnd = Now + 30.f + (float)(H % 31u);
+		}
+		NeighbourTaskStart = Now;
+	}
+	EManner M = EManner::None;
+	EProp P = EProp::None;
+	UStaticMesh* Tool = nullptr;
+	switch (NeighbourTask)
+	{
+	case 1: M = EManner::Dig; P = EProp::Spade; Tool = NeighbourSpade; break;
+	case 2: M = EManner::Weed; break;
+	case 3: M = EManner::Water; P = EProp::WateringCan; Tool = NeighbourCan; break;
+	default: break;
+	}
+	// a tool not loaded: that task is done with empty hands as a weeding (no spade's grip round nothing)
+	if (P != EProp::None && !Tool)
+	{
+		M = EManner::Weed;
+		P = EProp::None;
+	}
+	NeighbourBody->SetManner((uint8)M, (uint8)P, Now - NeighbourTaskStart, M == EManner::None ? -1.f : NeighbourTaskEnd - Now, false, Tool, nullptr);
+	NeighbourBody->Drive(NeighbourStand, NeighbourYaw, EPersonPose::Stand, 0, 0.f, 0.f, DeltaTime, false);
+	if (bHeroBy && NeighbourTask == 0)
+	{
+		NeighbourBody->LookAtPoint(HeroAt + FVector(0, 0, 60), 0.5f);
 	}
 }
 

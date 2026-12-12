@@ -119,6 +119,9 @@ private:
 	void TickNeighbour(float DeltaTime);
 	bool NeighbourHere() const { return NeighbourBody != nullptr; }
 	void NeighbourSay(const FString& Key);
+	/** Drives her body this frame: at work over the bed (a manner's gesture and its tool), a breather between tasks, the
+	 *  work put by while the hero stands by her. */
+	void TickNeighbourWork(const FVector& HeroAt, bool bHero, float DeltaTime);
 	void Advise();
 	void TickJam();
 	void TickContest();
@@ -186,6 +189,15 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<AProceduralPlant>> Plants;
 	UPROPERTY(Transient) TMap<uint32, TObjectPtr<UMaterialInstanceDynamic>> Mats;
 	UPROPERTY(Transient) TObjectPtr<ANpcBody> NeighbourBody;
+	/** The neighbour's work at her bed (TickNeighbourWork): her spade and can, the task now (0 a breather, 1 dig, 2 weed,
+	 *  3 water), how long she has been at it and until when (s, NeighbourWorkClock's). */
+	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> NeighbourSpade;
+	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> NeighbourCan;
+	float NeighbourWorkClock = 0.f;
+	float NeighbourTaskStart = 0.f;
+	float NeighbourTaskEnd = 0.f;
+	int32 NeighbourTask = 0;
+	int32 NeighbourTaskCount = 0;
 	UPROPERTY(Transient) TObjectPtr<AActor> JarActor;
 	/** What each plant slot shows (re-shaped only when it moves this much). */
 	TArray<float> PlantGrowth;

@@ -252,7 +252,8 @@ namespace LyudGesture
 		case EManner::Yawn:
 		{
 			const float W = Envelope(T, Left, 0.8f, 0.7f);
-			BodyGesturesHand(G, M, W, BodyGesturesHead, { 1.f, 11.5f, 3.f }, { -0.7f, 0.f, 0.7f }, { 0.f, -1.f, 0.f }, 0.25f);
+			// (the hand's middle ~1.5 cm behind its palm: the palm on the lips ~12 cm ahead, not in them)
+			BodyGesturesHand(G, M, W, BodyGesturesHead, { 1.f, 13.5f, 3.f }, { -0.7f, 0.f, 0.7f }, { 0.f, -1.f, 0.f }, 0.25f);
 			G.HeadPitch = 9.f * W;
 			G.Jaw = 0.85f * FMath::SmoothStep(0.5f, 1.3f, T) * (Left < 0.f ? 1.f : FMath::SmoothStep(0.2f, 0.9f, Left));
 			G.bEyesShut = G.Jaw > 0.5f;
@@ -284,8 +285,9 @@ namespace LyudGesture
 		case EManner::RubHands:
 		{
 			const float R = FMath::Sin(T * 15.f) * 2.2f;
-			BodyGesturesHand(G, M, E, BodyGesturesChest, { 1.f, 21.f + R, -7.f }, { -0.25f, 0.9f, 0.35f }, { -1.f, 0.f, 0.f }, 0.15f);
-			BodyGesturesHand(G, O, E, BodyGesturesChest, { 1.f, 21.f - R, -7.f }, { -0.25f, 0.9f, 0.35f }, { -1.f, 0.f, 0.f }, 0.15f);
+			// (each hand's middle ~1.5 cm behind its palm: 1.6 cm out each, the palms meet)
+			BodyGesturesHand(G, M, E, BodyGesturesChest, { 1.6f, 21.f + R, -7.f }, { -0.25f, 0.9f, 0.35f }, { -1.f, 0.f, 0.f }, 0.15f);
+			BodyGesturesHand(G, O, E, BodyGesturesChest, { 1.6f, 21.f - R, -7.f }, { -0.25f, 0.9f, 0.35f }, { -1.f, 0.f, 0.f }, 0.15f);
 			G.SpinePitch = 5.f * E;
 			G.HeadPitch = -8.f * E;
 			break;
@@ -324,9 +326,11 @@ namespace LyudGesture
 		}
 		case EManner::Clap:
 		{
+			// the main hand claps into the other, which meets it a little; the palms touch at the clap (each hand's middle
+			// ~1.5 cm behind its palm: 3.2 cm apart), never through each other
 			const float C = 3.5f + 3.5f * FMath::Sin(T * 21.f + Ph);
-			BodyGesturesHand(G, M, E, BodyGesturesChest, { C, 25.f, 0.f }, { -0.2f, 0.75f, 0.6f }, { -1.f, 0.f, 0.f }, 0.05f);
-			BodyGesturesHand(G, O, E, BodyGesturesChest, { C - 2.f, 25.f, 1.f }, { -0.2f, 0.75f, 0.6f }, { -1.f, 0.f, 0.f }, 0.05f);
+			BodyGesturesHand(G, M, E, BodyGesturesChest, { 1.6f + C, 25.f, 0.f }, { -0.2f, 0.75f, 0.6f }, { -1.f, 0.f, 0.f }, 0.05f);
+			BodyGesturesHand(G, O, E, BodyGesturesChest, { 1.6f + 0.6f * C, 25.f, 1.f }, { -0.2f, 0.75f, 0.6f }, { -1.f, 0.f, 0.f }, 0.05f);
 			break;
 		}
 		case EManner::Sway:
@@ -351,7 +355,8 @@ namespace LyudGesture
 			G.HeadPitch = -8.f * E;
 			break;
 		case EManner::PhoneCall:
-			BodyGesturesHand(G, M, E, BodyGesturesHead, { 9.5f, 2.f, 6.f }, { 0.f, -0.35f, 0.95f }, { -1.f, 0.f, 0.f }, 0.55f);
+			// (the phone lies ~3 cm in from the hand's middle, on the palm: at 12 cm out it is at the ear, not in the head)
+			BodyGesturesHand(G, M, E, BodyGesturesHead, { 12.f, 2.f, 6.f }, { 0.f, -0.35f, 0.95f }, { -1.f, 0.f, 0.f }, 0.55f);
 			G.HeadRoll = -MainSide * 4.f * E;
 			break;
 		case EManner::PhoneScroll:
@@ -366,7 +371,7 @@ namespace LyudGesture
 			// (the mouth is ~3 cm over the head bone's joint, ~12 cm ahead of it)
 			if (Up > 0.5f)
 			{
-				BodyGesturesHand(G, M, E, BodyGesturesHead, { 3.f, 12.5f, 3.f }, { -0.6f, 0.1f, 0.8f }, { 0.f, -1.f, 0.f }, 0.5f);
+				BodyGesturesHand(G, M, E, BodyGesturesHead, { 3.f, 13.5f, 3.f }, { -0.6f, 0.1f, 0.8f }, { 0.f, -1.f, 0.f }, 0.5f);
 			}
 			else
 			{
@@ -375,9 +380,11 @@ namespace LyudGesture
 			break;
 		}
 		case EManner::Photo:
+			// the camera between the hands (its middle ~3 cm up the fingers from theirs): its viewfinder, on its top, at the eye
+			// (~9 cm over the head's joint, ~10 ahead), its back a finger off the face
 			for (int32 S = 0; S < 2; S++)
 			{
-				BodyGesturesHand(G, S, E, BodyGesturesHead, { 7.5f, 15.f, 9.f }, { -0.1f, 0.3f, 0.95f }, { -1.f, 0.f, 0.f }, 0.5f);
+				BodyGesturesHand(G, S, E, BodyGesturesHead, { 7.5f, 12.f, 1.5f }, { -0.1f, 0.3f, 0.95f }, { -1.f, 0.f, 0.f }, 0.5f);
 			}
 			break;
 		case EManner::FeedBirds:
@@ -408,7 +415,8 @@ namespace LyudGesture
 		case EManner::Binoculars:
 			for (int32 S = 0; S < 2; S++)
 			{
-				BodyGesturesHand(G, S, E, BodyGesturesHead, { 6.5f, 12.f, 10.f }, { -0.2f, 0.2f, 0.95f }, { -1.f, 0.f, 0.f }, 0.6f);
+				// the eyepieces (~6 cm back from the glasses' middle) just off the eyes, not in them
+				BodyGesturesHand(G, S, E, BodyGesturesHead, { 6.5f, 17.f, 6.5f }, { -0.2f, 0.2f, 0.95f }, { -1.f, 0.f, 0.f }, 0.6f);
 			}
 			G.HeadPitch = 6.f * E;
 			G.HeadYaw = 18.f * FMath::Sin(T * 0.21f + Ph) * E;
@@ -434,14 +442,16 @@ namespace LyudGesture
 		case EManner::Drink:
 		{
 			const bool bCone = Manner == EManner::IceCream;
+			// the fingers round a 7 cm cup or a 3.5 cm cone
+			const float Grip = bCone ? 0.85f : 0.6f;
 			const float Up = Trip(T + Ph, bCone ? 6.f : 11.f, 2.f, bCone ? 1.4f : 1.1f, 0.9f);
 			if (Up > 0.5f)
 			{
-				BodyGesturesHand(G, M, E, BodyGesturesHead, { 3.f, 14.f, bCone ? -2.f : 0.f }, { -0.5f, 0.85f, 0.f }, { -0.85f, -0.5f, 0.f }, 0.85f);
+				BodyGesturesHand(G, M, E, BodyGesturesHead, { 3.f, 14.f, bCone ? -2.f : 0.f }, { -0.5f, 0.85f, 0.f }, { -0.85f, -0.5f, 0.f }, Grip);
 			}
 			else
 			{
-				BodyGesturesHand(G, M, E, BodyGesturesChest, { 12.f, 24.f, -8.f + 5.f * Sit }, { -0.3f, 0.95f, 0.f }, { -0.95f, -0.3f, 0.f }, 0.85f);
+				BodyGesturesHand(G, M, E, BodyGesturesChest, { 12.f, 24.f, -8.f + 5.f * Sit }, { -0.3f, 0.95f, 0.f }, { -0.95f, -0.3f, 0.f }, Grip);
 			}
 			G.HeadPitch = (bCone ? -8.f : 6.f) * Up;
 			break;
@@ -518,10 +528,12 @@ namespace LyudGesture
 			// side over the floor in a slow figure of eight; walking on, the mop carried still
 			const float Sw = Body.bWalking ? 0.f : FMath::Sin((T + Ph) * 1.6f);
 			const float Lift = Body.bWalking ? 0.f : 0.5f - 0.5f * FMath::Cos((T + Ph) * 3.2f);
-			BodyGesturesHand(G, M, E, BodyGesturesPelvis, { 5.f + 10.f * Sw, 22.f, 20.f + 3.f * Lift }, { 0.1f, 0.45f, -0.9f }, { -1.f, 0.f, 0.f }, 0.9f);
-			BodyGesturesHand(G, O, E, BodyGesturesPelvis, { 3.f + 18.f * Sw, 40.f, -8.f + 3.f * Lift }, { 0.1f, 0.45f, -0.9f }, { -1.f, 0.f, 0.f }, 0.9f);
+			// (both hands go the same way: "out" is mirrored, so the other hand's out goes down as the main hand's goes up;
+			// the low hand, nearer the mop's head, goes further)
+			BodyGesturesHand(G, M, E, BodyGesturesPelvis, { 4.f + 6.f * Sw, 22.f, 20.f + 3.f * Lift }, { 0.1f, 0.45f, -0.9f }, { -1.f, 0.f, 0.f }, 0.9f);
+			BodyGesturesHand(G, O, E, BodyGesturesPelvis, { 2.f - 16.f * Sw, 40.f, -8.f + 3.f * Lift }, { 0.1f, 0.45f, -0.9f }, { -1.f, 0.f, 0.f }, 0.9f);
 			G.SpinePitch = (Body.bWalking ? 4.f : 12.f) * E;
-			G.SpineRoll = -4.f * Sw * E;
+			G.SpineRoll = MainSide * 4.f * Sw * E;      // toward the main hand's side, as the hands go
 			G.HeadPitch = -16.f * E;
 			break;
 		}
