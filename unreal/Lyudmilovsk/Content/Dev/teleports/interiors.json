@@ -285,7 +285,7 @@
   {"id": "city.q.store_umbrella.3", "group": "interiors", "name": "dev.tp.city.q.store_umbrella.3", "x": -73.2, "y": 951.04, "z": -3130.0, "yaw": 174.7},
   {"id": "city.q.store_fitting.1", "group": "interiors", "name": "dev.tp.city.q.store_fitting.1", "x": -79.96, "y": 975.0, "z": -3130.0, "yaw": 84.7},
   {"id": "city.q.store_fitting.2", "group": "interiors", "name": "dev.tp.city.q.store_fitting.2", "x": -69.26, "y": 975.63, "z": -3130.0, "yaw": 84.7},
-  {"id": "city.q.home_cube_a.1", "group": "interiors", "name": "dev.tp.city.q.home_cube_a.1", "x": 27.34, "y": 457.34, "z": -2810.0, "yaw": 91.7},
+  {"id": "city.q.home_cube_a.1", "group": "interiors", "name": "dev.tp.city.q.home_cube_a.1", "x": 28.82, "y": 458.88, "z": -2810.0, "yaw": -178.3},
   {"id": "city.q.home_cube_a.2", "group": "interiors", "name": "dev.tp.city.q.home_cube_a.2", "x": 29.27, "y": 458.04, "z": -2580.0, "yaw": 91.7},
   {"id": "city.q.home_cube_a.3", "group": "interiors", "name": "dev.tp.city.q.home_cube_a.3", "x": 28.42, "y": 458.07, "z": -2580.0, "yaw": 91.7},
   {"id": "city.q.home_cube_c.1", "group": "interiors", "name": "dev.tp.city.q.home_cube_c.1", "x": 25.96, "y": 434.58, "z": -2900.0, "yaw": -97.5},

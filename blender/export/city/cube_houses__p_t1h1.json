@@ -661,8 +661,8 @@
    "id": "cu_liv_view_back",
    "kind": "board",
    "pos": [
-    -7.101,
-    9.954,
+    -6.801,
+    9.935,
     9.6
    ],
    "yaw": -3.7,
@@ -765,11 +765,11 @@
    "id": "cu_liv_fridge",
    "kind": "board",
    "pos": [
-    -8.73,
-    9.708,
+    -9.04,
+    9.398,
     9.4
    ],
-   "yaw": 86.3,
+   "yaw": -3.7,
    "props": {
     "topic": "fridge"
    }
@@ -857,11 +857,11 @@
    "id": "cu_tip_switch",
    "kind": "machine",
    "pos": [
-    -8.612,
-    9.52,
+    -8.504,
+    9.163,
     11.7
    ],
-   "yaw": 266.3,
+   "yaw": -3.7,
    "props": {
     "what": "switch",
     "switch": "room"

@@ -852,7 +852,7 @@ def _living(B, fr, th, zb, who):
     # reach audit: the seat thing sits on the right cushion, clear of the low dominoes table in front of the bench middle
     h.thing("cu_liv_window_seat", "seat", 0.45, -2.15, F + 0.52, 0.0, height=0.52)
     h.thing("cu_liv_view_front", "board", 0.0, -VE + 0.03, F + 1.5, 180.0, topic="view")
-    h.thing("cu_liv_view_back", "board", 0.75, VE - 0.03, F + 1.5, 0.0, topic="view")      # clear of the kitchen unit's end
+    h.thing("cu_liv_view_back", "board", 1.05, VE - 0.03, F + 1.5, 0.0, topic="view")      # beside the core, past the kitchen's end
     # --- the left ledge: a sofa built into the leaning wall, bolsters against the slope
     p = h.piece(F, "sofa_wedge", "floor")
     _wedge(p, -1, -1.8, -0.2, wl, 1.0, 0.42, "CT_Wood", "CT_Wood")
@@ -892,9 +892,10 @@ def _living(B, fr, th, zb, who):
     h.thing("cu_liv_sink", "machine", 1.2, 0.6, F + 0.95, 270.0, what="sink")
     # --- the left nook: the fridge with the household's notes; the middle of the left wall belongs to the household
     h.kp(kit.kitchen_unit, -1.48, 2.0, F, 90.0, modules="fridge")
-    h.kp(kit.poster, -0.86, 1.88, F, 90.0, name="notice", w=0.14, zc=1.42, seed=1)
-    h.kp(kit.poster, -0.86, 2.12, F, 90.0, name="notice", w=0.17, zc=1.25, seed=2)
-    h.thing("cu_liv_fridge", "board", -0.86, 2.0, F + 1.3, 90.0, topic="fridge")
+    # the notes hang on the fridge's side that faces the room (its front faces the core, 0.16 m away)
+    h.kp(kit.poster, -1.02, 1.705, F, 0.0, name="notice", w=0.14, zc=1.42, seed=1)
+    h.kp(kit.poster, -1.27, 1.705, F, 0.0, name="notice", w=0.17, zc=1.25, seed=2)
+    h.thing("cu_liv_fridge", "board", -1.15, 1.67, F + 1.3, 0.0, topic="fridge")
     if A:                                   # Gennady's arcade cabinet in the corner of the wall
         h.kp(kit.arcade, -1.05, 0.45, F, 90.0, mat="CT_PlasterBlue", seed=3)
         h.thing("cu_liv_play", "machine", -1.05, 0.45, F + 1.1, 90.0, what="arcade")
@@ -936,10 +937,10 @@ def _tip(B, fr, th, zb, who):
     h.kp(kit.wall_clock, 0.0, CORE_V, F, 0.0, zc=2.52, r=0.14, face="clock_2")
     h.thing("cu_tip_clock", "board", 0.0, CORE_V - 0.04, F + 2.52, 0.0, topic="clock")
     p = h.piece(F, "tip_switch")
-    p.box("CT_ConcreteWhite", -CORE_U - 0.025, -CORE_U, 1.78, 1.86, 1.2, 1.4)
-    p.box("CT_Steel", -CORE_U - 0.035, -CORE_U - 0.025, 1.8, 1.84, 1.27, 1.33)
+    p.box("CT_ConcreteWhite", -0.64, -0.56, CORE_V - 0.025, CORE_V, 1.2, 1.4)       # on the core's face (the garden bench
+    p.box("CT_Steel", -0.61, -0.59, CORE_V - 0.035, CORE_V - 0.025, 1.27, 1.33)     # fills the floor beside it)
     p.done()
-    h.thing("cu_tip_switch", "machine", -CORE_U - 0.03, 1.82, F + 1.3, 270.0, what="switch", switch="room")
+    h.thing("cu_tip_switch", "machine", -0.6, CORE_V - 0.03, F + 1.3, 0.0, what="switch", switch="room")
     # --- the bed under the right skylight, its head at the back wall
     h.kp(kit.bed, 1.4, 1.3, F, 0.0, size="single", blanket="CT_PlasterYellow" if A else "CT_PlasterPink")
     h.thing("cu_tip_bed", "bed", 1.4, 1.3, F + 0.5, 0.0, rest="private", height=0.5)
