@@ -1373,8 +1373,10 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			// on a seat or a bed the trace from above finds the seat itself (they were then lifted the seat's height
 			// again: sitting in the air over a bench): the ground is looked for a step in front of it and a step behind,
 			// the lower of the two
-			const bool bOnSeat = Sl && P.State != LP::EState::Going && P.Pose != LP::EPose::Stand && P.Pose != LP::EPose::Walk
-				&& P.Pose != LP::EPose::Talk && P.Pose != LP::EPose::Look;
+			// (only a seat or a bed: whoever clears the snow along a path is on their feet, and stood on the lower of the ground
+			// 75 cm before and behind them, kept for 3 s: sunk into a slope and the steps)
+			const bool bOnSeat = Sl && P.State != LP::EState::Going
+				&& (LP::IsSeated(P.Pose) || P.Pose == LP::EPose::Sleep || P.Pose == LP::EPose::Work);
 			// Within 25 m every step a walker takes is traced again, as before. Further off the ground found is kept until they
 			// have gone 15 cm from where it was traced (a walker's few frames): a kerb's edge there is met a moment late, and
 			// the body's own height spring (Drive) smooths it in the same way, where a few centimetres are under a pixel. A
