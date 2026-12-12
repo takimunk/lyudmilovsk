@@ -477,6 +477,14 @@ namespace LyudPeople
 			A.bDue = V["due"].F() > 0.f;
 			A.bCircle = V["circle"].F() > 0.f;
 			A.Draws = V["draws"].F(0.f);
+			A.bFamily = V["family"].F() > 0.f;
+			A.bKidsWith = V["kids_with"].F() > 0.f;
+			A.bFriends = V["friends"].F() > 0.f;
+			A.bTreat = V["treat"].F() > 0.f;
+			for (const LyudJson::FValue& G : V["gives_at"].Items)
+			{
+				A.GivesAt.push_back(G.S());
+			}
 			A.bAway = V["away"].F() > 0.f;
 			A.bFree = V.Find("free") ? V["free"].F() > 0.f : true;
 			if (V["days"].Size() > 0)
@@ -490,6 +498,24 @@ namespace LyudPeople
 			if (!A.Id.empty())
 			{
 				Activities.push_back(A);
+			}
+		}
+		// the pursuits' keys on rows another add-on writes (tools/town/town_pursuits.py "pursuit_keys": the weekend fair's
+		// rides draw onlookers, children ride and buy there only with a grown-up of theirs, a grown-up's sweet comes with one
+		// for each child of theirs by): {"activity": {"draws", "kids_with", "treat"}}
+		for (const auto& F : J["pursuit_keys"].Fields)
+		{
+			const int Ai = FindActivity(F.first);
+			if (Ai >= 0)
+			{
+				FActivity& A = Activities[(size_t)Ai];
+				A.Draws = F.second.Find("draws") ? F.second["draws"].F() : A.Draws;
+				A.bKidsWith |= F.second["kids_with"].F() > 0.f;
+				A.bTreat |= F.second["treat"].F() > 0.f;
+				for (const LyudJson::FValue& G : F.second["gives_at"].Items)
+				{
+					A.GivesAt.push_back(G.S());
+				}
 			}
 		}
 		// the things people carry (the pursuits): {"id", "max", "keep", "due": [min, max], "done_minutes", "seed"}
@@ -1961,6 +1987,15 @@ namespace LyudPeople
 					A.PlaceIdx.push_back(PiIdx);
 				}
 			}
+			A.GivesAtOn.clear();
+			if (!A.GivesAt.empty())
+			{
+				A.GivesAtOn.assign(Places.size(), 0);
+				for (int PiIdx = 0; PiIdx < (int)Places.size(); PiIdx++)
+				{
+					A.GivesAtOn[(size_t)PiIdx] = Has(A.GivesAt, Places[PiIdx].Id) ? 1 : 0;
+				}
+			}
 			// the one far island (4 or beyond: the motor ship) all of its places are on, -1 otherwise (Score)
 			A.FarIsland = -1;
 			if (!A.bHome && !A.PlaceIdx.empty() && Places[(size_t)A.PlaceIdx[0]].Island >= 4)
@@ -2692,6 +2727,10 @@ namespace LyudPeople
 		{
 			return false;
 		}
+		if (A.bForWant && !A.GivesHere(Sl.Place))
+		{
+			return false;       // an errand only for the thing: where it is given (the fair's sweet tents)
+		}
 		if (Sl.Owner != -1 && Sl.Owner != P.Id && !(bBed && bFlat && Sl.Place == P.Home && Sl.Capacity > 1))
 		{
 			return false;
@@ -3055,8 +3094,18 @@ namespace LyudPeople
 		{
 			return -1e9f;
 		}
+		// (together: the household's evening at the fair, friends met there, a child's ride only with theirs by)
+		float Together = 0.f;
 		if (bPursuits)
 		{
+			if (A.bFamily || A.bKidsWith || A.bFriends)
+			{
+				Together = TogetherScore(P, A);
+				if (Together < -1e8f)
+				{
+					return -1e9f;
+				}
+			}
 			if ((A.bForWant && !bWant) || (A.bGet && A.GivesThing >= 0 && P.Things[A.GivesThing] >= Things[(size_t)A.GivesThing].Max && A.UsesThing != A.GivesThing)
 				|| (A.bDue && !ThingDue(P, A.UsesThing)))
 			{
@@ -3071,7 +3120,7 @@ namespace LyudPeople
 				*OutLack = A.NeedsThing;
 			}
 		}
-		else if (A.bForWant || A.bDue || A.bGet)
+		else if (A.bForWant || A.bDue || A.bGet || A.bFamily || A.bFriends)
 		{
 			return -1e9f;
 		}
@@ -3178,6 +3227,7 @@ namespace LyudPeople
 			{
 				Score += 0.7f;
 			}
+			Score += Together;
 		}
 		// the days: their own weekday for it (the library on Thursdays), what today is for them (paid: the cafe; a cold:
 		// nowhere but home and the clinic), and what they feel like today
@@ -3767,6 +3817,16 @@ namespace LyudPeople
 					Q.Recheck = std::min(Q.Recheck, 1.f + 4.f * Rand(P.Rng));
 				}
 			}
+		}
+		if (bPursuits && (A.bFamily || A.bFriends) && Act != FromAct)
+		{
+			// setting out for the fair's evening with theirs, or to meet friends there: those near look up
+			TogetherCall(P, Act);
+		}
+		if (bPursuits && FromAct >= 0 && Activities[(size_t)FromAct].bFamily && Act != FromAct && P.Age >= 18)
+		{
+			// a grown-up leaves the household's fair: the children with them don't stay on alone
+			TogetherLeave(P, FromAct, Sl.Place == P.Home ? Act : -1);
 		}
 		if (Act == P.OutingAct && P.Home >= 0 && OutingNow(P, A))
 		{
@@ -4822,7 +4882,7 @@ namespace LyudPeople
 		// to the free spot nearest theirs, setting off a few seconds after
 		const FSlot* Toward = nullptr;
 		float TowardBest = 25.f;
-		const bool bWithHouse = P.OutingAct == P.Activity && Weekday == P.OutingDay && P.Home >= 0;
+		const bool bWithHouse = P.Home >= 0 && ((P.OutingAct == P.Activity && Weekday == P.OutingDay) || (bPursuits && A.bFamily));
 		const bool bWithFriend = P.DateAct == P.Activity && Weekday == P.DateDay && P.DateWith >= 0 && P.DateWith < P.Id;
 		const bool bWithPlan = P.PlanAct == P.Activity && P.PlanWith >= 0 && P.PlanWith < P.Id;     // a couple's stroll
 		if (bWithHouse || bWithFriend || bWithPlan)

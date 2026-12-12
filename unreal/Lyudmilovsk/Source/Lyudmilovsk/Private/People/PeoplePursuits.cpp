@@ -182,11 +182,179 @@ namespace LyudPeople
 		{
 			TakeThing(P, A.UsesThing, 1);
 		}
-		if (A.GivesThing >= 0 && (A.GivesLikes.empty() || PursuitLikes(P, A.GivesLikes))
+		// (nothing from a tent that has shut meanwhile or sells none, and nothing for a child whose grown-up has walked off)
+		if (A.GivesThing >= 0 && (A.GivesLikes.empty() || PursuitLikes(P, A.GivesLikes)) && ConditionOk(A)
+			&& A.GivesHere(P.Slot >= 0 ? Slots[(size_t)P.Slot].Place : P.Place)
+			&& !(A.bKidsWith && P.Age < 14 && !GrownUpBy(P, 40.f))
 			&& P.Things[A.GivesThing] < Things[(size_t)A.GivesThing].Max
 			&& PursuitUnit(PursuitMix((uint32_t)P.Id, (uint32_t)P.Activity, (uint32_t)(int64_t)(Time / 60.0))) < A.GivesChance)
 		{
 			GiveThing(P, A.GivesThing, A.GivesN);
+			if (A.bTreat && P.Age >= 18 && P.Home >= 0 && !P.Household.empty())
+			{
+				// one for each of the children of their home who came along (a sweet at the fair's tent)
+				for (const int R : Places[(size_t)P.Home].Residents)
+				{
+					FPerson& Q = People[(size_t)R];
+					if (R != P.Id && Q.Household == P.Household && Q.Age < 14 && !Q.Things[A.GivesThing] && !Q.bIndoors
+						&& (Q.State == EState::Doing || Q.State == EState::Going) && (Q.Pos - P.Pos).Len2D() < 40.f)
+					{
+						GiveThing(Q, A.GivesThing, 1);
+						Treats++;
+					}
+				}
+			}
+		}
+	}
+
+	void FWorld::TogetherLeave(FPerson& P, int FromAct, int HomeAct)
+	{
+		if (P.Home < 0 || P.Household.empty())
+		{
+			return;
+		}
+		const auto At = [FromAct](const FPerson& Q) { return Q.Activity == FromAct && (Q.State == EState::Doing || Q.State == EState::Settling); };
+		for (const int R : Places[(size_t)P.Home].Residents)
+		{
+			const FPerson& Q = People[(size_t)R];
+			if (R != P.Id && Q.Household == P.Household && Q.Age >= 18 && At(Q))
+			{
+				return;     // another grown-up of theirs stays with them
+			}
+		}
+		for (const int R : Places[(size_t)P.Home].Residents)
+		{
+			FPerson& Q = People[(size_t)R];
+			if (R != P.Id && Q.Household == P.Household && Q.Age < 18 && At(Q) && (Q.Pos - P.Pos).Len2D() < 80.f)
+			{
+				Q.HomeWith = HomeAct >= 0 ? HomeAct : Q.HomeWith;
+				Q.Until = std::min(Q.Until, Time + 1.0 + 4.0 * Rand(P.Rng));
+			}
+		}
+	}
+
+	bool FWorld::GrownUpBy(const FPerson& P, float Within) const
+	{
+		if (P.Home < 0 || P.Household.empty())
+		{
+			return false;
+		}
+		for (const int R : Places[(size_t)P.Home].Residents)
+		{
+			const FPerson& Q = People[(size_t)R];
+			if (R != P.Id && Q.Household == P.Household && Q.Age >= 18 && Q.bIndoors == P.bIndoors && Q.Island == P.Island
+				&& Q.State != EState::Away && Q.State != EState::Riding && Q.State != EState::Waiting && (Q.Pos - P.Pos).Len2D() < Within)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	float FWorld::TogetherScore(const FPerson& P, const FActivity& A) const
+	{
+		const int Ai = (int)(&A - Activities.data());
+		const bool bHouse = P.Home >= 0 && !P.Household.empty();
+		float More = 0.f;
+		if (A.bKidsWith && P.Age < 14 && !GrownUpBy(P, 40.f))
+		{
+			return -1e9f;       // a ride, a sweet at a tent: a child only with a grown-up of theirs by
+		}
+		if (A.bFamily)
+		{
+			if (!bHouse)
+			{
+				return -1e9f;
+			}
+			// a child of theirs about (awake, near: to bring along), and whoever of theirs is at it or on the way already
+			bool bKid = false, bGrownUpAt = false, bTheirsAt = false;
+			for (const int R : Places[(size_t)P.Home].Residents)
+			{
+				const FPerson& Q = People[(size_t)R];
+				if (R == P.Id || Q.Household != P.Household)
+				{
+					continue;
+				}
+				const bool bAt = Q.Activity == Ai && (Q.State == EState::Going || Q.State == EState::Doing || Q.State == EState::Settling);
+				bTheirsAt |= bAt;
+				bGrownUpAt |= bAt && Q.Age >= 18;
+				bKid |= Q.Age < 14 && Q.Activity != SleepAct && Q.State != EState::Away && Q.Island == P.Island && (Q.Pos - P.Pos).Len2D() < 60.f;
+			}
+			if (P.Age < 18)
+			{
+				// nobody under eighteen sets out for it: they come with theirs
+				if (!bGrownUpAt)
+				{
+					return -1e9f;
+				}
+				More += 1.5f;
+			}
+			else if (!bTheirsAt && !bKid)
+			{
+				return -1e9f;       // no child of theirs about to take
+			}
+			else
+			{
+				More += bTheirsAt ? 1.f : 0.f;
+			}
+		}
+		if (A.bFriends && !P.Friends.empty())
+		{
+			if (!P.bFriendIds)
+			{
+				P.bFriendIds = true;
+				P.FriendIds.clear();
+				for (const FPerson& Q : People)
+				{
+					if (Q.Id != P.Id && std::find(P.Friends.begin(), P.Friends.end(), Q.Key) != P.Friends.end())
+					{
+						P.FriendIds.push_back(Q.Id);
+					}
+				}
+			}
+			for (const int F : P.FriendIds)
+			{
+				const FPerson& Q = People[(size_t)F];
+				if (Q.Activity == Ai && (Q.State == EState::Going || Q.State == EState::Doing || Q.State == EState::Settling))
+				{
+					More += 1.f;    // a friend of theirs there already: off to join them
+					break;
+				}
+			}
+		}
+		return More;
+	}
+
+	void FWorld::TogetherCall(FPerson& P, int Act)
+	{
+		const FActivity& A = Activities[(size_t)Act];
+		// (the look-up: what they do now is weighed again within a few seconds; whoever has better to do stays)
+		const auto Call = [this, &P, Act](FPerson& Q, float Within)
+		{
+			if (Q.Id != P.Id && Q.Activity != Act && Q.State == EState::Doing && Q.Island == P.Island && (Q.Pos - P.Pos).Len2D() < Within
+				&& Q.Activity >= 0 && Activities[(size_t)Q.Activity].bFree && !Activities[(size_t)Q.Activity].bStaff)
+			{
+				Q.Recheck = std::min(Q.Recheck, 1.f + 5.f * Rand(P.Rng));
+			}
+		};
+		if (A.bFamily && P.Age >= 18 && P.Home >= 0 && !P.Household.empty())
+		{
+			// the grown-up takes the children (and whoever else of theirs is about)
+			for (const int R : Places[(size_t)P.Home].Residents)
+			{
+				if (People[(size_t)R].Household == P.Household)
+				{
+					Call(People[(size_t)R], 60.f);
+				}
+			}
+		}
+		if (A.bFriends && P.bFriendIds)
+		{
+			// friends about town hear of it (a call, a word in passing): those not far off may come too
+			for (const int F : P.FriendIds)
+			{
+				Call(People[(size_t)F], 300.f);
+			}
 		}
 	}
 

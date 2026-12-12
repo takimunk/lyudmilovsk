@@ -2,7 +2,10 @@
 // tools/peoplesim/run.sh pursuits [days] [off]: the town over several days, looked at for what people set out to do by
 // themselves (docs/town_pursuits.md, Private/People/PeoplePursuits.cpp): the things they carry (bread for the birds, a
 // library book, flowers, a catch), the errands they run for them, the circles' weekly meetings and whoever stops to
-// watch. "off" runs the same town without the pursuits (FWorld::bPursuits false): what it was before.
+// watch, and the weekend fair (its conditions switched as StreetLifeModel.h does: put up on Friday evening, open on
+// Saturday 10-22 and Sunday 10-21): sweets bought at its tents while it is open and eaten after on a promenade bench,
+// children there only with a grown-up of their home, households' afternoons and evenings, friends met there, onlookers
+// by the rides. "off" runs the same town without the pursuits (FWorld::bPursuits false): what it was before.
 // LYUD_PURSUITS_WHO=key,key prints those people's stories instead of the usual sample.
 // Included by peoplesim.cpp.
 
@@ -48,6 +51,28 @@ static int TownPursuits(int Argc, char** Argv)
 	const int Feed = W.FindActivity("feed_birds"), BuyBread = W.FindActivity("buy_bread"), Borrow = W.FindActivity("library_borrow"),
 		Return = W.FindActivity("library_return"), ReadBench = W.FindActivity("read_bench"), ReadHome = W.FindActivity("read_home"),
 		VisitHome = W.FindActivity("visit_home");
+	// the weekend fair's side (docs/town_pursuits.md "At the fair")
+	const int Sweet = W.ThingId("sweet");
+	const int WfSweet = W.FindActivity("wfair_sweet"), EatSweet = W.FindActivity("eat_sweet"), FamDay = W.FindActivity("wfair_family_day"),
+		FamEve = W.FindActivity("wfair_family_eve"), FairFriends = W.FindActivity("wfair_friends"), WfBuy = W.FindActivity("wfair_buy");
+	const std::set<std::string> SweetTents = { "P-WFAIR-APPLE", "P-WFAIR-COTTON", "P-WFAIR-SWEETS" };
+	std::set<int> RideActs;
+	for (const char* Id : { "wfair_ride_chain", "wfair_ride_boats", "fair_ride_carousel", "fair_ride_wheel", "wfair_game" })
+	{
+		RideActs.insert(W.FindActivity(Id));
+	}
+	int SweetGot = 0, SweetGotClosed = 0, SweetGotElsewhere = 0, SweetEaten = 0, SweetUsedElsewhere = 0, SweetWants = 0, SweetWantsKept = 0, KidSweets = 0, KidSweetsAlone = 0;
+	int KidsWithStarts = 0, KidsAlone = 0, FriendsStarts = 0, FriendsJoined = 0, RideWatches = 0, KeysOnFair = 0;
+	double EatNoSweet = 0.0, FamMinutes = 0.0, FamKidMinutes = 0.0, FamKidAlone = 0.0;
+	std::set<std::string> FamiliesTogether;
+	std::vector<double> SweetWantAt((size_t)N, -1e18);
+	bool bFairOpen = false;
+	int CondTick = 0;
+	for (const char* Id : { "wfair_ride_chain", "wfair_ride_boats", "fair_ride_carousel", "fair_ride_wheel", "wfair_game", "wfair_buy" })
+	{
+		const int Ai = W.FindActivity(Id);
+		KeysOnFair += Ai >= 0 && W.Activities[(size_t)Ai].bKidsWith ? 1 : 0;
+	}
 	std::map<std::string, double> Minutes;
 	std::vector<int> Got((size_t)std::max(1, NT), 0), Used((size_t)std::max(1, NT), 0);
 	int HadAtStart[FPerson::MaxThings] = {};
@@ -74,6 +99,19 @@ static int TownPursuits(int Argc, char** Argv)
 		C.Seconds += Dt;
 		C.Set(W);
 		W.TempC = 14.f;
+		if (CondTick-- <= 0)
+		{
+			// the weekend fair's conditions, as ULyudStreetLife works them out (a dry week: every weekend day fit for it)
+			CondTick = 15;
+			const int Wd = W.Weekday;
+			const float H = W.Hour;
+			bFairOpen = (Wd == 5 && H >= 10.f && H < 22.f) || (Wd == 6 && H >= 10.f && H < 21.f);
+			W.SetCondition("wfair_setup", Wd == 4 && H >= 17.f && H < 20.f);
+			W.SetCondition("wfair_out", (Wd == 4 && H >= 17.f) || Wd == 5 || (Wd == 6 && H < 22.5f));
+			W.SetCondition("wfair_open", bFairOpen);
+			W.SetCondition("wfair_eve", bFairOpen && H >= W.Sunset - 0.75f);
+			W.SetCondition("fair_rides", Wd >= 5 && H >= 10.f && H < 19.f);
+		}
 		const float HourBefore = W.PrevHour;
 		const auto T0 = std::chrono::high_resolution_clock::now();
 		W.Step(Dt);
@@ -101,6 +139,26 @@ static int TownPursuits(int Argc, char** Argv)
 					W.Things[(size_t)E.Other].Id.c_str(), P.Activity >= 0 ? W.Activities[(size_t)P.Activity].Id.c_str() : "?");
 				Story[(size_t)P.Id] += Buf;
 				FlowersBought += E.Other == Flowers ? 1 : 0;
+				if (E.Other == Sweet)
+				{
+					SweetGot++;
+					SweetGotClosed += bFairOpen ? 0 : 1;
+					if (P.Age >= 14 && (P.Activity == WfSweet || P.Activity == WfBuy))
+					{
+						// a sweet of their own (not a child's treat): at a tent that sells them, not the tea tent nor the balloons'
+						const int Pl = P.Slot >= 0 ? W.Slots[(size_t)P.Slot].Place : P.Place;
+						SweetGotElsewhere += Pl >= 0 && SweetTents.count(W.Places[(size_t)Pl].Id) ? 0 : 1;
+					}
+					if (P.Age < 14)
+					{
+						KidSweets++;
+						KidSweetsAlone += W.GrownUpBy(P, 45.f) ? 0 : 1;
+						if (!W.GrownUpBy(P, 45.f))
+						{
+							std::printf("  (a child's sweet alone: %s %d at %s, %s)\n", P.Key.c_str(), P.Age, P.Activity >= 0 ? W.Activities[(size_t)P.Activity].Id.c_str() : "?", P.Why.c_str());
+						}
+					}
+				}
 			}
 			else if (E.Kind == LyudPeople::EEvent::Used && E.Other >= 0 && E.Other < NT)
 			{
@@ -111,9 +169,17 @@ static int TownPursuits(int Argc, char** Argv)
 				FlowerVisits += E.Other == Flowers && P.Activity == VisitHome ? 1 : 0;
 				WantsKept += E.Other == Bread && P.Activity == Feed && T - WantAt[(size_t)P.Id] < 4.0 * 3600.0 ? 1 : 0;
 				WantAt[(size_t)P.Id] = E.Other == Bread ? -1e18 : WantAt[(size_t)P.Id];
+				if (E.Other == Sweet)
+				{
+					SweetEaten++;
+					SweetUsedElsewhere += P.Activity == EatSweet ? 0 : 1;
+					SweetWantsKept += P.Activity == EatSweet && T - SweetWantAt[(size_t)P.Id] < 4.0 * 3600.0 ? 1 : 0;
+					SweetWantAt[(size_t)P.Id] = -1e18;
+				}
 			}
 			else if (E.Kind == LyudPeople::EEvent::Watch)
 			{
+				RideWatches += RideActs.count(W.People[(size_t)E.Other].Activity) ? 1 : 0;
 				std::snprintf(Buf, sizeof Buf, " %s %02d:%02d watches %s", DayNames[W.Weekday], (int)W.Hour, (int)((W.Hour - (int)W.Hour) * 60.f),
 					W.People[(size_t)E.Other].Activity >= 0 ? W.Activities[(size_t)W.People[(size_t)E.Other].Activity].Id.c_str() : "?");
 				Story[(size_t)P.Id] += Buf;
@@ -138,6 +204,27 @@ static int TownPursuits(int Argc, char** Argv)
 				if (P.Activity == Borrow && Book >= 0 && P.Things[Book])
 				{
 					GetWithFill++;
+				}
+				if (P.Activity >= 0 && P.Activity == WfSweet && P.Why.compare(0, 4, "for ") == 0)
+				{
+					SweetWants++;
+					SweetWantAt[(size_t)P.Id] = T;
+				}
+				if (P.Activity >= 0 && P.Age < 14 && W.Activities[(size_t)P.Activity].bKidsWith)
+				{
+					KidsWithStarts++;
+					KidsAlone += W.GrownUpBy(P, 45.f) ? 0 : 1;
+				}
+				if (P.Activity >= 0 && P.Activity == FairFriends)
+				{
+					FriendsStarts++;
+					bool bJoined = false;
+					for (const int F : P.FriendIds)
+					{
+						const FPerson& Q = W.People[(size_t)F];
+						bJoined |= Q.Activity == FairFriends && (Q.State == EState::Doing || Q.State == EState::Settling);
+					}
+					FriendsJoined += bJoined ? 1 : 0;
 				}
 			}
 			if (P.WatchFor > 0.f)
@@ -199,6 +286,31 @@ static int TownPursuits(int Argc, char** Argv)
 			{
 				(P.Things[Book] ? ReadWithBook : ReadWithout) += 1.0;
 			}
+			if (P.Activity == EatSweet && Sweet >= 0 && !P.Things[Sweet])
+			{
+				EatNoSweet += 1.0;
+			}
+			if (P.Activity >= 0 && (P.Activity == FamDay || P.Activity == FamEve))
+			{
+				FamMinutes += 1.0;
+				// a child at it: with a grown-up of theirs at it too (a household with both there counts as a family's outing)
+				bool bGrownUp = false;
+				for (const int R : W.Places[(size_t)P.Home].Residents)
+				{
+					const FPerson& Q = W.People[(size_t)R];
+					bGrownUp |= R != P.Id && Q.Household == P.Household && Q.Age >= 18 && (Q.Activity == FamDay || Q.Activity == FamEve)
+						&& (Q.State == EState::Doing || Q.State == EState::Settling || Q.State == EState::Going);
+				}
+				if (P.Age < 14)
+				{
+					FamKidMinutes += 1.0;
+					FamKidAlone += bGrownUp ? 0.0 : 1.0;
+					if (bGrownUp)
+					{
+						FamiliesTogether.insert(P.Household);
+					}
+				}
+			}
 		}
 		WatchCrowdMax = std::max(WatchCrowdMax, Crowd);
 		(void)Day;
@@ -259,7 +371,13 @@ static int TownPursuits(int Argc, char** Argv)
 	std::printf("the library: %d hold a book at the end (%d do not); reading on a bench or at home with a library book %.0f person-minutes, without %.0f\n",
 		Readers, NonReaders, ReadWithBook, ReadWithout);
 	std::printf("flowers: %d bought, %d carried to a visit\n", FlowersBought, FlowerVisits);
-	std::printf("onlookers: %d stops to watch, %d at one show at most\n", W.Watches, WatchCrowdMax);
+	std::printf("onlookers: %d stops to watch, %d at one show at most (%d by the fair's rides and games)\n", W.Watches, WatchCrowdMax, RideWatches);
+	std::printf("the weekend fair: sweets %d got (%d while it was shut, %d not at a sweet tent; %d by children, %d of them without a grown-up of theirs by; %d treats), %d eaten (%d not on a bench);\n"
+		"  errands for a sweet %d, eaten within four hours %d; children starting a ride, a game or a tent's line %d (%d alone);\n"
+		"  households' afternoons and evenings %.0f person-minutes, children %.0f (%.0f without a grown-up of theirs at it), %d households with children there together;\n"
+		"  friends met there %d times, %d joining a friend\n",
+		SweetGot, SweetGotClosed, SweetGotElsewhere, KidSweets, KidSweetsAlone, W.Treats, SweetEaten, SweetUsedElsewhere, SweetWants, SweetWantsKept, KidsWithStarts, KidsAlone,
+		FamMinutes, FamKidMinutes, FamKidAlone, (int)FamiliesTogether.size(), FriendsStarts, FriendsJoined);
 	std::printf("the circles' meetings:");
 	int MeetOk = 0;
 	for (const FMeeting& M : Meetings)
@@ -280,7 +398,8 @@ static int TownPursuits(int Argc, char** Argv)
 	}
 	std::printf("\nminutes:");
 	for (const char* Id : { "feed_birds", "buy_bread", "library_borrow", "library_return", "buy_flowers", "treat_cats", "read_bench", "read_home", "fish_shore",
-		"circle_anglers", "circle_knit", "circle_paint", "circle_naturalists", "circle_guitar", "circle_choir" })
+		"circle_anglers", "circle_knit", "circle_paint", "circle_naturalists", "circle_guitar", "circle_choir", "wfair_sweet", "eat_sweet",
+		"wfair_family_day", "wfair_family_eve", "wfair_friends", "wfair_buy" })
 	{
 		std::printf(" %s %.0f", Id, Minutes[Id]);
 	}
@@ -315,6 +434,23 @@ static int TownPursuits(int Argc, char** Argv)
 		CHECK(NumDays < 6 || (Got[(size_t)Catch] > 0 && Used[(size_t)Catch] > 0), "the anglers catch something, and it is eaten or goes to the cats (%d, %d)", Got[(size_t)Catch], Used[(size_t)Catch]);
 		CHECK(NumDays < 7 || ((int)Meetings.size() >= 8 && MeetOk * 4 >= (int)Meetings.size() * 3 && CirclesAlive == (int)W.Circles.size()),
 			"the circles meet: at least half of the members at three meetings in four, every circle at one or more (%d of %d; %d of %d circles)", MeetOk, (int)Meetings.size(), CirclesAlive, (int)W.Circles.size());
+		if (NumDays >= 7)
+		{
+			CHECK(Sweet >= 0 && WfSweet >= 0 && EatSweet >= 0 && FamDay >= 0 && FamEve >= 0 && FairFriends >= 0 && KeysOnFair == 6,
+				"the fair's errands, households, friends and keys on its rows are in the town (%d of 6 keyed)", KeysOnFair);
+			CHECK(SweetGot > 20 && SweetGotClosed == 0 && SweetGotElsewhere == 0, "sweets are bought at the fair's sweet tents, and only while it is open (%d; %d while shut, %d at another tent)",
+				SweetGot, SweetGotClosed, SweetGotElsewhere);
+			CHECK(SweetWants > 5 && SweetWantsKept * 2 >= SweetWants, "whoever wants a sweet buys one at a tent first, and eats it after (%d of %d)", SweetWantsKept, SweetWants);
+			CHECK(SweetEaten > 10 && SweetUsedElsewhere == 0 && EatNoSweet == 0.0, "sweets are eaten on a promenade bench, never without one in hand (%d; %d elsewhere, %.0f minutes without)",
+				SweetEaten, SweetUsedElsewhere, EatNoSweet);
+			CHECK(KidSweets > 0 && KidSweetsAlone == 0 && KidsWithStarts > 0 && KidsAlone == 0,
+				"children get sweets, ride and play at the fair only with a grown-up of their home by (%d sweets, %d starts; %d and %d alone)", KidSweets, KidsWithStarts, KidSweetsAlone, KidsAlone);
+			CHECK((int)FamiliesTogether.size() >= 5 && FamKidAlone * 10.0 <= FamKidMinutes,
+				"households bring their children to the fair together (%d households; children %.0f of %.0f minutes with a grown-up of theirs)", (int)FamiliesTogether.size(),
+				FamKidMinutes - FamKidAlone, FamKidMinutes);
+			CHECK(FriendsStarts > 5 && FriendsJoined > 0, "friends meet at the fair (%d, %d joining a friend there)", FriendsStarts, FriendsJoined);
+			CHECK(RideWatches > 0, "passers-by stop to watch the fair's rides and games (%d)", RideWatches);
+		}
 		CHECK(W.Watches > 30 && WatchCrowdMax <= 4 && WatchLong == 0, "passers-by stop to watch, a few at a time and not for long (%d stops, %d at most, %d over three minutes)", W.Watches, WatchCrowdMax, WatchLong);
 	}
 	else

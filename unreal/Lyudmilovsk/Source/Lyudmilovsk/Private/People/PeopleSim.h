@@ -257,6 +257,17 @@ namespace LyudPeople
 		std::string GivesLikes, NeedsName, UsesName, GivesName, WithName;
 		bool bGet = false, bForWant = false, bDue = false, bCircle = false;
 		float Draws = 0.f;
+		// together (the weekend fair): "family": 1 the household's own (a grown-up of a home with children takes them: those
+		// of theirs near look up and come along, nobody under 18 sets out for it alone, they walk it together); "kids_with": 1
+		// nobody under 14 does it without a grown-up of their home by (a ride, a sweet at a stall); "friends": 1 liked more
+		// with a friend of theirs at it, and friends near look up when one sets out; "treat": 1 the thing it gives goes to
+		// the children of their home by them too (FWorld::TogetherScore, TogetherCall, ThingsOnLeave)
+		bool bFamily = false, bKidsWith = false, bFriends = false, bTreat = false;
+		// "gives_at": [place ids] the thing it gives comes only there (the fair's sweet tents, not the balloons'); a "for_want"
+		// row (an errand only for the thing) goes only there. GivesAtOn by place index (Index)
+		std::vector<std::string> GivesAt;
+		std::vector<uint8_t> GivesAtOn;
+		bool GivesHere(int Place) const { return GivesAt.empty() || (Place >= 0 && Place < (int)GivesAtOn.size() && GivesAtOn[(size_t)Place]); }
 		std::vector<int> PlaceIdx;          // the places of its kinds (built after loading; "home" and gatherings aside)
 		std::vector<int> SlotK, PlaceK;     // Slots and Places interned
 		// the same as flags by kind id (Index): SlotFits asks them for every slot of every place it weighs, many thousand
@@ -780,6 +791,17 @@ namespace LyudPeople
 		bool LoadCircles(const std::string& Text);
 		/** Binds things' names in the activities and the circles' people and places (Index calls it). */
 		void IndexPursuits();
+		/** "family", "kids_with", "friends" (FActivity): -1e9 when P may not do A now (a child without a grown-up of theirs),
+		 *  else what it is liked more for the company (theirs already at it). */
+		float TogetherScore(const FPerson& P, const FActivity& A) const;
+		/** P sets out for a "family" or "friends" activity: those of theirs near look up from what they do (Recheck). */
+		void TogetherCall(FPerson& P, int Act);
+		/** A grown-up gets up from a "family" activity (to HomeAct at home, -1 elsewhere): the children of theirs at it
+		 *  with no other grown-up of theirs left there go along home, or look for what to do next. */
+		void TogetherLeave(FPerson& P, int FromAct, int HomeAct);
+		/** A grown-up (18 or more) of P's home within Within metres, out and about. */
+		bool GrownUpBy(const FPerson& P, float Within) const;
+		int Treats = 0;                 // things given to the children with them ("treat"): counted for the tests
 		int Gots = 0, Useds = 0, Wants = 0, Watches = 0;   // counts for the tests
 		/** The text key of what Person's thing of this kind is (their library book's title), "" if they have none or it has no titles. */
 		std::string ThingTitle(int Person, const std::string& Thing) const;

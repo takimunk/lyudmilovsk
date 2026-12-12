@@ -9,8 +9,9 @@ runs it after town_days.py):
     python3 tools/town/town_pursuits.py --summary  who is in which circle
 
 What it writes:
-  Content/PeopleData/activities.json   the "things" list (before "activities"), the rows of ROWS (after town_days.py's
-                                       last row, one a line) and the keys of PATCH on rows written by hand
+  Content/PeopleData/activities.json   the "things" list and the "pursuit_keys" block (before "activities"), the rows of
+                                       ROWS (after town_days.py's last row, one a line) and the keys of PATCH on rows
+                                       written by hand
   Content/PeopleData/circles.json      the circles and their members (chosen from townsfolk.json: the same people while
                                        the town is the same)
   Content/PeopleData/manners.json      the rows marked "from": "town_pursuits" (flowers in the hand of whoever has
@@ -42,7 +43,7 @@ THINGS = [
     '{"id": "book", "max": 1, "due": [7, 21], "done_minutes": 600, "seed": 0.7}',
     '{"id": "flowers", "max": 1, "keep": 1}',
     '{"id": "catch", "max": 1, "keep": 1}',
-    '{"id": "sweet", "max": 1, "keep": 1}',
+    '{"id": "sweet", "max": 1, "keep": 1}',     # a sweet from the weekend fair's tents (wfair_sweet, the fair's own wfair_buy)
 ]
 
 ROWS = [
@@ -62,6 +63,23 @@ ROWS = [
 ]
 IDS = [json.loads(r)["id"] for r in ROWS]
 
+# the weekend fair's (one a line, before the sailing school's rows that tools/sailing/sailing_people.py keeps at the list's
+# end, or at the end: rows put in the middle move every later row's index, and the town's hashes with them)
+FAIR_ROWS = [
+    # the weekend fair on the promenade (tools/town/weekend_fair.py, docs/weekend_fair.md; "when": StreetLifeModel.h's
+    # conditions): a sweet from one of its tents while it is open (an errand only on the way to eating it; a child of
+    # 8 to 13 only with a grown-up of theirs by; "treat": the grown-up's sweet comes with one for each child of theirs by),
+    # eaten on a promenade bench while the fair stands
+    '{"id": "wfair_sweet", "places": ["wfair_stall"], "slots": ["visit"], "pose": "stand", "minutes": [2, 4], "hours": [10.2, 21.6], "ages": [8, 200], "meets": {"hunger": 0.3, "fun": 0.3}, "base": 0.2, "trait": "", "when": "wfair_open", "gives": "sweet", "get": 1, "for_want": 1, "kids_with": 1, "treat": 1, "gives_at": ["P-WFAIR-APPLE", "P-WFAIR-COTTON", "P-WFAIR-SWEETS"]}',
+    '{"id": "eat_sweet", "places": ["promenade"], "slots": ["bench"], "pose": "sit", "minutes": [6, 14], "hours": [10.3, 22.4], "ages": [3, 200], "meets": {"hunger": 0.3, "fun": 0.5, "social": 0.3, "sun": 0.2}, "base": 0.3, "trait": "social", "when": "wfair_out", "needs": "sweet", "uses": "sweet", "talk": 1}',
+    # the household's afternoon and evening at the fair ("family": a grown-up of a home with children takes them along,
+    # they walk the lane together; under the garlands from dusk), and friends met there ("friends")
+    '{"id": "wfair_family_day", "places": ["wfair"], "slots": ["stand"], "pose": "walk", "minutes": [40, 90], "hours": [11, 16.5], "ages": [3, 200], "meets": {"fun": 0.9, "social": 0.7, "sun": 0.2}, "costs": {"tired": 0.02}, "base": 0.25, "trait": "social", "when": "wfair_open", "wander": 1, "wander_m": [4, 30], "wander_pause": [20, 80], "family": 1}',
+    '{"id": "wfair_family_eve", "places": ["wfair"], "slots": ["stand"], "pose": "walk", "minutes": [40, 80], "hours": [16.5, 21.3], "ages": [3, 200], "meets": {"fun": 0.9, "social": 0.8, "nature": 0.3}, "costs": {"tired": 0.02}, "base": 0.5, "trait": "social", "when": "wfair_eve", "wander": 1, "wander_m": [4, 30], "wander_pause": [20, 80], "family": 1}',
+    '{"id": "wfair_friends", "places": ["wfair"], "slots": ["snack_spot"], "pose": "stand", "minutes": [20, 45], "hours": [12, 21.5], "ages": [14, 75], "meets": {"social": 1.0, "fun": 0.6}, "base": 0.1, "trait": "social", "when": "wfair_open", "talk": 1, "friends": 1}',
+]
+FAIR_IDS = [json.loads(r)["id"] for r in FAIR_ROWS]
+
 # keys put on rows written by hand (never on another add-on's rows: it would write them back)
 PATCH = {
     "feed_birds": {"needs": "bread", "uses": "bread", "draws": 0.5},
@@ -74,6 +92,21 @@ PATCH = {
     "fly_kite": {"draws": 0.5},
     "beach_castle": {"draws": 0.3},
 }
+
+# keys on rows another add-on writes (tools/town/weekend_fair.py runs after this script and writes its rows whole): one
+# block "pursuit_keys" before "activities", read by FWorld::LoadActivities. The fair's rides and games draw passers-by to
+# stop and watch; nobody under 14 rides, plays or buys at a tent there without a grown-up of their home by, and a grown-up
+# buying at a tent gets one for each child of theirs by ("treat"); a sweet comes only from the tents that sell them
+# ("gives_at": weekend_fair.py's STALLS candy apples, candy floss, lollipops and nuts; not the tea tent nor the balloons')
+SWEET_TENTS = ["P-WFAIR-APPLE", "P-WFAIR-COTTON", "P-WFAIR-SWEETS"]
+PURSUIT_KEYS = OD([
+    ("wfair_ride_chain", {"draws": 0.5, "kids_with": 1}),
+    ("wfair_ride_boats", {"draws": 0.4, "kids_with": 1}),
+    ("fair_ride_carousel", {"draws": 0.4, "kids_with": 1}),
+    ("fair_ride_wheel", {"draws": 0.3, "kids_with": 1}),
+    ("wfair_game", {"draws": 0.4, "kids_with": 1}),
+    ("wfair_buy", {"kids_with": 1, "treat": 1, "gives_at": SWEET_TENTS}),
+])
 
 # the circles: who (a predicate and what counts for more), how many, when and where
 #   id, activity, place, weekdays (0 Monday), hour, how many, who
@@ -115,9 +148,9 @@ MANNERS_LAST = [
 def build_activities(text):
     lines = text.split("\n")
     # the things: one block before "activities"
-    lines = [l for l in lines if not l.startswith('  "things": [')]
+    lines = [l for l in lines if not l.startswith('  "things": [') and not l.startswith('  "pursuit_keys": {')]
     start = next(n for n, l in enumerate(lines) if l.startswith('  "activities": ['))
-    things = ['  "things": [' + ", ".join(THINGS) + "],"]
+    things = ['  "things": [' + ", ".join(THINGS) + "],", '  "pursuit_keys": ' + json.dumps(PURSUIT_KEYS) + ","]
     lines[start:start] = things
     have = {i: next((n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "%s"' % i)), -1) for i in IDS}
     if all(n >= 0 for n in have.values()):
@@ -131,6 +164,22 @@ def build_activities(text):
         if not lines[at].rstrip().endswith(","):
             raise SystemExit("town_pursuits: buy_cake is the file's last row (run tools/town/town_days.py first)")
         lines[at + 1:at + 1] = ["    " + r + "," for r in ROWS]
+    have = {i: next((n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "%s"' % i)), -1) for i in FAIR_IDS}
+    if all(n >= 0 for n in have.values()):
+        for i, r in zip(FAIR_IDS, FAIR_ROWS):
+            lines[have[i]] = "    " + r + ("," if lines[have[i]].rstrip().endswith(",") else "")
+    else:
+        lines = [l for l in lines if not any(l.lstrip().startswith('{"id": "%s"' % i) for i in FAIR_IDS)]
+        later = later_rows()
+        at = next((n for n, l in enumerate(lines) if any(l.lstrip().startswith('{"id": "%s"' % x) for x in later)), None)
+        rows = ["    " + r + "," for r in FAIR_ROWS]
+        if at is None:
+            end = max(n for n, l in enumerate(lines) if l.strip() == "]")
+            at = max(n for n in range(end) if lines[n].strip()) + 1
+            if not lines[at - 1].rstrip().endswith(","):
+                lines[at - 1] = lines[at - 1].rstrip() + ","
+            rows[-1] = rows[-1][:-1]
+        lines[at:at] = rows
     for n, l in enumerate(lines):
         s = l.strip()
         if not s.startswith('{"id": '):
@@ -142,6 +191,16 @@ def build_activities(text):
             row.update(patch)
             lines[n] = "    " + json.dumps(row, ensure_ascii=False) + ("," if comma else "")
     return "\n".join(lines)
+
+
+def later_rows():
+    """The sailing school's rows (tools/sailing/sailing_people.py keeps them at the list's end)."""
+    sys.path.insert(0, os.path.join(ROOT, "tools", "sailing"))
+    try:
+        import sailing_people as SP
+        return list(SP.ACT_IDS)
+    except Exception:
+        return []
 
 
 def rank(circle, key):
@@ -275,7 +334,7 @@ def main():
             with open(path, "w", encoding="utf-8") as f:
                 f.write(out)
     print("town pursuits: %d things, %d rows, %d rows patched, %d circles (%s)" % (
-        len(THINGS), len(ROWS), len(PATCH), len(circles), ", ".join("%s %d" % (c["id"], len(c["members"])) for c in circles)))
+        len(THINGS), len(ROWS) + len(FAIR_ROWS), len(PATCH), len(circles), ", ".join("%s %d" % (c["id"], len(c["members"])) for c in circles)))
 
 
 if __name__ == "__main__":

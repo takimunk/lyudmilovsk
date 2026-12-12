@@ -9,7 +9,7 @@ Saturday on the pier, and who stops to look.
 |---|---|
 | The model (plain C++, part of `LyudPeople::FWorld`) | `Private/People/PeoplePursuits.cpp`, the hooks in `PeopleSim.cpp` (`Score`, `Think`, `Leave`, `Move`) |
 | Data add-on (idempotent, `--check`, `--summary`; `town_life.py` runs it after `town_days.py`) | `tools/town/town_pursuits.py` |
-| Things, the rows, the patched keys | `Content/PeopleData/activities.json` (`"things"`, rows from `buy_bread` to `circle_choir`) |
+| Things, the rows, the patched keys | `Content/PeopleData/activities.json` (`"things"`, `"pursuit_keys"`, rows from `buy_bread` to `circle_choir`; the fair's `wfair_sweet` to `wfair_friends` before the sailing school's rows) |
 | The circles and their members | `Content/PeopleData/circles.json` |
 | Things in the hands | `Content/PeopleData/manners.json` (rows `"from": "town_pursuits"`, the condition `"has"`) |
 | Lines (ru, en, ja) | `tools/barks/lines/21_pursuits.txt` |
@@ -27,7 +27,7 @@ They are declared in `activities.json`:
 | `book` | 1 | due back in 7 to 21 days, or after 600 minutes of reading | a library book: read on a bench and at home, changed at the library |
 | `flowers` | 1 | 1 day | a birthday's guest buys them in the morning and carries them to the visit |
 | `catch` | 1 | 1 day | a fish from the shore or the pier: fried at home, or given to the yard cats |
-| `sweet` | 1 | 1 day | kept for the weekend fair's stalls (nothing gives it yet) |
+| `sweet` | 1 | 1 day | from the weekend fair's tents while it is open (`wfair_sweet`, the fair's own `wfair_buy`): eaten on a promenade bench (`eat_sweet`) |
 
 An activity's keys:
 
@@ -38,6 +38,11 @@ An activity's keys:
 - `"get": 1`: the activity's point is the thing (nobody with their fill of it does it);
 - `"for_want": 1`: never done for itself, only as a step to something that needs the thing;
 - `"due": 1`: only once the thing it uses is due (`FWorld::ThingDue`).
+- `"family": 1`, `"kids_with": 1`, `"friends": 1`, `"treat": 1`: together, see "At the fair" below;
+- `"gives_at": [place ids]`: the thing comes only at those places, and a `for_want` row goes only there (`FActivity::GivesHere`).
+
+Rows another add-on writes (and writes back whole) get their keys from the block `"pursuit_keys"` before `"activities"`
+(`PURSUIT_KEYS` in town_pursuits.py: `{"activity": {"draws", "kids_with", "treat", "gives_at"}}`, read by `LoadActivities`).
 
 **Wants.** When somebody thinks what to do next, an activity that needs a thing they have not got is still weighed
 (`Score`'s `OutLack`). If it comes out best (0.3 off for the detour), they go for the thing first by the best errand
@@ -85,6 +90,40 @@ children twice as much and for longer, the old a little more; four at one show a
 late, not whoever is bound for the same place. What draws: chess on a bench (0.6), the painters (0.6), the guitar at the
 bonfire (0.5), birds being fed, a kite, a sketcher (0.5), anglers, a castle on the beach, a fish for the cats (0.3).
 
+## At the fair
+
+The weekend fair on the promenade (docs/weekend_fair.md, tools/town/weekend_fair.py: Saturday 10-22, Sunday 10-21) is
+where the town comes together at the weekend. Rows of town_pursuits.py, by the street's conditions (`"when"`):
+
+| row | when | what |
+|---|---|---|
+| `wfair_sweet` | `wfair_open` | the errand for a sweet at the candy apples', the candy floss or the lollipops-and-nuts tent (`gives_at`): only on the way to eating it (`for_want`) |
+| `eat_sweet` | `wfair_out` | a sweet eaten on a promenade bench, talking; needs one, uses it up |
+| `wfair_family_day` | `wfair_open`, 11-16:30 | a household's afternoon on the lane with the children (`family`) |
+| `wfair_family_eve` | `wfair_eve` | the same under the garlands from dusk |
+| `wfair_friends` | `wfair_open` | standing by the snack spots with friends (`friends`) |
+
+- **Sweets only while it is open.** A tent gives nothing once its condition is off (`ThingsOnLeave` asks `ConditionOk`):
+  whoever is in the line at closing goes empty-handed. A sweet keeps a day; `eat_sweet` is weighed as a want like the birds'
+  bread (the tent first, then a bench). The fair's own `wfair_buy` gives one too, but only at those three tents (`SWEET_TENTS`):
+  tea and doughnuts or a balloon is not a sweet to sit down with.
+- **The household's afternoon and evening** (`"family"`): a grown-up of a home with a child under 14 about (awake, within
+  60 m) may set out for it, and those of theirs near look up (`FWorld::TogetherCall`: Recheck, like the outing's start);
+  nobody under 18 sets out for it, they join a grown-up of theirs who is at it or on the way (+1.5). They walk the lane
+  together (Wander's household lead, as on the weekend outing). When the last grown-up of theirs gets up, the children do
+  too, and go home along with them if that is where they go (`TogetherLeave`, `HomeWith`).
+- **Children with a grown-up of their home** (`"kids_with"`, put on the fair's rides, games and tents by `pursuit_keys`,
+  and on `wfair_sweet`): nobody under 14 starts one without a grown-up of their home within 40 m (`FWorld::GrownUpBy`),
+  and a child's sweet is not given if theirs has walked off meanwhile. `"treat"` (`wfair_buy`, `wfair_sweet`): a grown-up's
+  sweet comes with one for each child of theirs within 40 m.
+- **Friends** (`"friends"`): liked +1 with a friend of theirs at it or on the way, and whoever sets out for it calls their
+  friends within 300 m who are at something free (they look up and may come).
+- **Onlookers by the rides**: the chain swing (0.5), the boats, the carousel, tin cans and the wheel of luck (0.4), the
+  Ferris wheel (0.3) draw passers-by (`pursuit_keys`).
+
+The children's sweets and rides are the household's: a child under 14 at the fair on their own (the fair's `wfair_stroll`
+is 3+) walks and watches but neither buys nor rides.
+
 ## In the game
 
 - Somebody feeding the birds near the player (the manner `feed_birds` with bread in the life) throws a pinch of crumbs
@@ -98,19 +137,27 @@ bonfire (0.5), birds being fed, a kite, a sketcher (0.5), anglers, a castle on t
 
 ## Test
 
-`tools/peoplesim/run.sh pursuits [days] [off]` runs the town from a Monday (7 days), prints a few people's stories and
-checks: bread bought before the birds are fed and never fed without, books borrowed, read and returned only when due,
-flowers bought by guests, the anglers' catch, the circles' meetings attended, onlookers few and brief, a step's cost.
+`tools/peoplesim/run.sh pursuits [days] [off]` runs the town from a Monday (7 days; the weekend fair's conditions switched
+as StreetLifeModel.h does), prints a few people's stories and checks: bread bought before the birds are fed and never fed
+without, books borrowed, read and returned only when due, flowers bought by guests, the anglers' catch, the circles'
+meetings attended, onlookers few and brief, a step's cost; and at the fair: sweets bought only while it is open and eaten
+after on a bench, never without one; children's sweets, rides and games only with a grown-up of their home by;
+households with children there together (children with a grown-up of theirs at it nine minutes in ten at least);
+friends met there; onlookers by the rides.
 
 A week of the same town and seed (cloud Linux, 984 people):
 
 | | |
 |---|---|
-| errands for bread made, and the birds fed after | 634 errands, 625 fed the birds within four hours |
-| books out when the week begins, borrowed, returned | 286 out, 156 borrowed, 113 returned |
-| flowers bought, carried to the visit | 13 bought, 11 carried |
-| stops to watch | 1529 stops, 2 at one show at most, none over three minutes |
+| errands for bread made, and the birds fed after | 606 errands, 594 fed the birds within four hours |
+| books out when the week begins, borrowed, returned | 286 out, 147 borrowed, 108 returned |
+| flowers bought, carried to the visit | 14 bought, 12 carried |
+| stops to watch | 1626 stops (291 by the fair's rides and games), 2 at one show at most, none over three minutes |
 | circle meetings with half or more of the members there | 8 of 8, all 6 circles |
+| sweets at the fair (only open, only at the three sweet tents), eaten on a bench | 488 got (18 errands for one, 6 treats), 359 eaten, none elsewhere |
+| children at the fair: sweets, rides, games, tents' lines | 10 sweets, 21 starts, none without a grown-up of their home by |
+| households' afternoons and evenings at the fair | 1775 person-minutes, 8 households with children, children 698 of 699 minutes with theirs |
+| friends met at the fair | 124 times, 90 joining a friend there |
 | a step of 2 s: with the pursuits, without | 0.637 ms, 0.635 ms |
 
 ## The book's title
@@ -126,7 +173,9 @@ lines may hold `{8}`, the title in the player's language (`book.title.<work>`): 
 
 - The choir is silent (it sits on the stage's chairs now, docs/circles.md); the guitar at the bonfire has no guitar in anybody's hands.
 - The hero's side of the circles (the invitation, the meeting's rounds, the stamps) is docs/circles.md.
-- `sweet` waits for the weekend fair's stalls.
+- A sweet has no prop: `manners.json` has the ice cream cone, nothing like a toffee apple on a stick, candy floss or a
+  gingerbread (owed: a prop in `blender/humans/props.py`, then a row `"has": "sweet"` in `MANNERS_FIRST`).
+- A child's ride is the child's alone: the grown-up who brought them walks the lane meanwhile, not by the fence.
 - A catch has no prop: it is carried unseen.
 - The story's people (Academgorodok) have no pursuits: townsfolk only begin with things, though anybody may buy bread.
 
