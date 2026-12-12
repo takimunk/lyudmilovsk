@@ -3913,8 +3913,19 @@ namespace LyudPeople
 				// whoever works where food is (the restaurant's, the café's, the fair's people) eats there, in the kitchen
 				if (N == ENeed::Hunger && Duty == P.Activity && P.bTown && P.Place >= 0)
 				{
-					const std::string& K = Places[P.Place].Kind;
-					if (K == "restaurant" || K == "cafe" || K == "fair_stall" || K == "kiosk" || K == "market")
+					auto FoodKind = [](const std::string& K)
+					{
+						return K == "restaurant" || K == "cafe" || K == "fair_stall" || K == "kiosk" || K == "market";
+					};
+					bool bFoodAhead = FoodKind(Places[P.Place].Kind);
+					// (and whoever is at a little duty before their shift there, the shutters before the kiosk opens: they
+					// eat at the counter in a moment, not off home and late for the shift)
+					for (const FDuty& D : P.Duties)
+					{
+						const float In = D.From - Hour;
+						bFoodAhead = bFoodAhead || (D.Place >= 0 && ((D.Days >> Weekday) & 1) && In >= 0.f && In < 0.75f && FoodKind(Places[(size_t)D.Place].Kind));
+					}
+					if (bFoodAhead)
 					{
 						P.N[(int)ENeed::Hunger] = 0.15f;
 						return false;
