@@ -3820,6 +3820,28 @@ namespace LyudPeople
 				return true;
 			}
 		}
+		// what they would choose instead must be what Think lets them choose: worn out or hungry past what calls them away,
+		// only what meets that need (worn out in the evening: at home), unless nothing open met it a moment ago. Called off
+		// a rest at home for their child at play, today's visit or a better game, they chose the rest again at once (the
+		// tiredness kept the others out of the choice) and were called off it again every couple of minutes all evening
+		int Urgent = -1;
+		if (P.N[(int)ENeed::Hunger] > 0.85f)
+		{
+			Urgent = (int)ENeed::Hunger;
+		}
+		else if (P.N[(int)ENeed::Tired] > 0.96f)
+		{
+			Urgent = (int)ENeed::Tired;
+		}
+		if (Urgent >= 0 && P.UnmetNeed == (int8_t)Urgent && Time < P.UnmetUntil)
+		{
+			Urgent = -1;
+		}
+		const bool bHomeOnly = Urgent == (int)ENeed::Tired && FreeHoursLeft(P) < 3.f;
+		const auto Choosable = [&](const FActivity& X, int AtSlot)
+		{
+			return Urgent < 0 || (X.Need[Urgent] > 0.f && (!bHomeOnly || (AtSlot >= 0 && Slots[(size_t)AtSlot].Place == P.Home)));
+		};
 		// caught by the rain out of doors at something they chose: they don't sit it out (each looks up at their own
 		// moment, so a square empties over a couple of minutes, not at once)
 		if (bRain && Cur.bFree && Duty < 0 && !Cur.bRainOk && !Cur.bGather && !P.bIndoors && P.Place >= 0 && !Roofed(P.Place))
@@ -3837,7 +3859,7 @@ namespace LyudPeople
 		if (KidOut >= 0 && (Time - P.StateStart > 120.0 || People[(size_t)KidOut].State == EState::Going))
 		{
 			int SlotThere = -1, SlotHere = -1;
-			if (Score(P, Activities[(size_t)MindAct], SlotThere) > Score(P, Cur, SlotHere))
+			if (Score(P, Activities[(size_t)MindAct], SlotThere) > Score(P, Cur, SlotHere) && Choosable(Activities[(size_t)MindAct], SlotThere))
 			{
 				return true;
 			}
@@ -3857,7 +3879,7 @@ namespace LyudPeople
 			if (Cur.bFree && !Cur.bGather)
 			{
 				int SlotThere = -1, SlotHere = -1;
-				if (Score(P, Activities[(size_t)MeetAct], SlotThere) > Score(P, Cur, SlotHere))
+				if (Score(P, Activities[(size_t)MeetAct], SlotThere) > Score(P, Cur, SlotHere) && Choosable(Activities[(size_t)MeetAct], SlotThere))
 				{
 					return true;
 				}
@@ -3877,7 +3899,7 @@ namespace LyudPeople
 				continue;
 			}
 			int S2 = -1;
-			if (Score(P, Activities[I], S2) > Now + 0.6f)
+			if (Score(P, Activities[I], S2) > Now + 0.6f && Choosable(Activities[I], S2))
 			{
 				return true;
 			}
