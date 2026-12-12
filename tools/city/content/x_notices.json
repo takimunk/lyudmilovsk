@@ -288,6 +288,13 @@
        "04-19",
        "04-23"
       ]
+     },
+     {
+      "k": "city.note.club.circle_occ_september",
+      "date": [
+       "09-20",
+       "09-30"
+      ]
      }
     ],
     [
@@ -649,6 +656,41 @@
        "12-10",
        "12-15"
       ]
+     },
+     {
+      "k": "city.note.club.circle_occ_winter",
+      "date": [
+       "11-20",
+       "11-30"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_occ_winter",
+      "date": [
+       "12-20",
+       "12-31"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_occ_winter",
+      "date": [
+       "01-20",
+       "01-31"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_occ_winter",
+      "date": [
+       "02-20",
+       "02-29"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_occ_winter",
+      "date": [
+       "03-20",
+       "03-31"
+      ]
      }
     ],
     [
@@ -921,6 +963,50 @@
        "09-18",
        "09-27"
       ]
+     },
+     {
+      "k": "city.note.club.circle_occ_spring",
+      "date": [
+       "04-20",
+       "04-30"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_occ_spring",
+      "date": [
+       "10-20",
+       "10-31"
+      ]
+     }
+    ],
+    [
+     {
+      "k": "city.note.club.circle_occ_summer",
+      "date": [
+       "05-20",
+       "05-31"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_occ_summer",
+      "date": [
+       "06-20",
+       "06-30"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_occ_summer",
+      "date": [
+       "07-20",
+       "07-31"
+      ]
+     },
+     {
+      "k": "city.note.club.circle_occ_summer",
+      "date": [
+       "08-20",
+       "08-31"
+      ]
      }
     ],
     [
@@ -1180,6 +1266,69 @@
       "date": [
        "05-03",
        "05-12"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists_trip",
+      "date": [
+       "09-20",
+       "09-30"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists_trip",
+      "date": [
+       "10-20",
+       "10-31"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists_trip",
+      "date": [
+       "11-20",
+       "11-30"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists_trip",
+      "date": [
+       "12-20",
+       "12-31"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists_trip",
+      "date": [
+       "01-20",
+       "01-31"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists_trip",
+      "date": [
+       "02-20",
+       "02-29"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists_trip",
+      "date": [
+       "03-20",
+       "03-31"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists_trip",
+      "date": [
+       "04-20",
+       "04-30"
+      ]
+     },
+     {
+      "k": "city.note.school.circle_naturalists_trip",
+      "date": [
+       "05-20",
+       "05-31"
       ]
      }
     ],

@@ -2962,6 +2962,11 @@ namespace LyudPeople
 			{
 				// they stay till the others have come and been there a while
 				OutMinutes = std::max(OutMinutes, std::min(150.f, (MeetHour + 1.25f - Hour) * 60.f));
+				// (a circle's longer evening: the choir rehearsing with a festival less than a week away)
+				if (Meet == 4 && P.Circle >= 0 && P.Circle < (int)Circles.size())
+				{
+					OutMinutes += Circles[(size_t)P.Circle].NowMore;
+				}
 			}
 		}
 		return Best;

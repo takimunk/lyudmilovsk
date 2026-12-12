@@ -404,6 +404,7 @@ namespace LyudPeople
 		double WatchAgainAt = -1e18;
 		int Circle = -1, CircleAct = -1, CirclePlace = -1, CircleDays = 0;
 		float CircleHour = 0.f;
+		float CircleLonger = 0.f;   // hours today's meeting keeps them past the usual (an occasion, a long rehearsal: MeetNow)
 		float DoorFor = 0.f;
 		bool bHeld = false;         // held a door on this way already
 		std::string OwnSlot;        // "club:9": a slot only they use
@@ -716,7 +717,7 @@ namespace LyudPeople
 				return 3;
 			}
 			// 4: their circle's meeting (the pursuits)
-			return bPursuits && P.CircleAct == Ai && ((P.CircleDays >> Weekday) & 1) && Hour > P.CircleHour - 0.5f && Hour < P.CircleHour + 1.25f ? 4 : 0;
+			return bPursuits && P.CircleAct == Ai && ((P.CircleDays >> Weekday) & 1) && Hour > P.CircleHour - 0.5f && Hour < P.CircleHour + 1.25f + P.CircleLonger ? 4 : 0;
 		}
 
 		// --- the pursuits (PeoplePursuits.cpp, docs/town_pursuits.md) ---
@@ -759,7 +760,7 @@ namespace LyudPeople
 		/** The circles: a handful of people who meet every week at the same place for the same thing (the anglers on the
 		 *  pier at Saturday's dawn, the knitters at the pond). circles.json (tools/town/town_pursuits.py). */
 		/** Why a circle meets where it meets today (FCircle::NowWhy). */
-		enum class ECircleWhy : uint8_t { Own, Weather };
+		enum class ECircleWhy : uint8_t { Own, Weather, Occasion };
 		struct FCircle
 		{
 			std::string Id, Activity, PlaceId;
@@ -777,14 +778,35 @@ namespace LyudPeople
 				int Act = -1, Place = -1;
 			};
 			std::vector<FAlt> Alts;
+			/** The month's occasion ("occasion"): on its day (OccasionDay) the circle meets at Activity in PlaceId from Hour
+			 *  (< 0: its own hour); while it is on, from CrowdFrom to CrowdTo hours after it begins, the condition When is on
+			 *  (its onlookers' rows: the contest's crowd on the pier, the concert's audience). Rain, Wind, Below: the weather
+			 *  that sends it under a roof that day (< 0: the weather places' own). bFestival: on the month's last festival
+			 *  evening (FestivalDays) in its last ten days, else its last meeting day; otherwise always its last meeting day. */
+			struct FOcc
+			{
+				std::string Id, Activity, PlaceId, When;
+				int Act = -1, Place = -1, WhenId = -1;
+				float Hour = -1.f, CrowdFrom = 0.f, CrowdTo = 0.f;
+				float Rain = -1.f, Wind = -1.f, Below = -1e9f;
+				float Longer = 0.f;             // "longer": minutes it keeps them past a meeting's usual hour and a quarter
+				int Months = 0;                 // "months": the months it is held in (bit 1 January .. 12 December); 0 all
+				bool bFestival = false;
+			};
+			FOcc Occ;
+			/** "festival_more": minutes longer when a festival is less than a week away (the choir rehearses for it). */
+			float FestivalMore = 0.f;
 			int Act = -1, Place = -1;           // its own activity and place (IndexPursuits)
+			int OccDay = INT_MIN;               // this month's occasion's day (CirclesNow), INT_MIN none
+			bool bCrowd = false;                // its occasion's condition is on
 			// today (CirclesNow): the day it was worked out for, whether it meets, at what and where, from what hour, how many
 			// minutes longer than usual, and why; bFixed once its members are about to set out (from then on the weather only
 			// ever sends it under a roof, never back out)
 			int NowDay = INT_MIN;
 			bool bNow = false, bFixed = false;
 			int NowAct = -1, NowPlace = -1;
-			float NowHour = 0.f, NowMore = 0.f;
+			float NowHour = 0.f, NowMore = 0.f;     // NowMore: minutes added to each one's stay (the choir rehearsing)
+			float NowLonger = 0.f;                  // hours the meeting's window is longer (MeetNow: an occasion, a rehearsal)
 			ECircleWhy NowWhy = ECircleWhy::Own;
 		};
 		std::vector<FCircle> Circles;
@@ -792,8 +814,18 @@ namespace LyudPeople
 		/** The circles' day (every step; cheap): whether each meets today, where (the weather may send it under a roof), and
 		 *  its members told (FPerson::CircleAct, CirclePlace, CircleHour, CircleDays: today's bit only, or none). */
 		void CirclesNow();
-		/** The first of the circle's weather places that the weather now calls for, -1 none. */
-		int CircleAltNow(const FCircle& C) const;
+		/** The first of the circle's weather places that the weather now calls for, -1 none (bOcc: by its occasion's own
+		 *  thresholds where it has them). */
+		int CircleAltNow(const FCircle& C, bool bOcc = false) const;
+		/** The day (DayIndex) of the circle's occasion in the month of Day, INT_MIN none. */
+		int CircleOccasionDay(const FCircle& C, int Day) const;
+		/** The festivals' days (DayIndex, sorted) round today, as the game's calendar has them (LyudPeople::CircleFestivalDays,
+		 *  CircleFestivals.h): the choir's concert, its long rehearsals. Set by the game once a day; a change works the
+		 *  circles' day out again. */
+		std::vector<int> FestivalDays;
+		void SetFestivalDays(const std::vector<int>& Days);
+		/** The calendar's date of a DayIndex (days since Monday 1 January 2001). */
+		static void DateOfDay(int Day, int& Y, int& M, int& D);
 		/** Its members told what CirclesNow decided. */
 		void TellCircle(int Circle);
 		/** Binds things' names in the activities and the circles' people and places (Index calls it). */

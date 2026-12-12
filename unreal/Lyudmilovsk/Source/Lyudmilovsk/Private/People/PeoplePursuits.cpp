@@ -405,6 +405,28 @@ namespace LyudPeople
 				Alt.PlaceId = A["place"].S();
 				C.Alts.push_back(Alt);
 			}
+			// the month's occasion
+			if (const LyudJson::FValue* O = V.Find("occasion"))
+			{
+				const LyudJson::FValue& Ov = *O;
+				C.Occ.Id = Ov["id"].S();
+				C.Occ.Activity = Ov["activity"].S();
+				C.Occ.PlaceId = Ov["place"].S();
+				C.Occ.When = Ov["crowd"].S();
+				C.Occ.Hour = Ov.Find("hour") ? Ov["hour"].F() : -1.f;
+				C.Occ.CrowdFrom = Ov["crowd_hours"][size_t(0)].F(0.f);
+				C.Occ.CrowdTo = Ov["crowd_hours"][size_t(1)].F(0.f);
+				C.Occ.Rain = Ov.Find("rain") ? Ov["rain"].F() : -1.f;
+				C.Occ.Wind = Ov.Find("wind") ? Ov["wind"].F() : -1.f;
+				C.Occ.Below = Ov.Find("below") ? Ov["below"].F() : -1e9f;
+				C.Occ.bFestival = Ov["day"].S() == "festival";
+				C.Occ.Longer = Ov["longer"].F(0.f);
+				for (const LyudJson::FValue& Mo : Ov["months"].Items)
+				{
+					C.Occ.Months |= Mo.I() >= 1 && Mo.I() <= 12 ? 1 << Mo.I() : 0;
+				}
+			}
+			C.FestivalMore = V["festival_more"].F(0.f);
 			if (!C.Id.empty() && !C.Activity.empty() && C.Days)
 			{
 				Circles.push_back(C);
@@ -471,6 +493,14 @@ namespace LyudPeople
 				Alt.Act = FindActivity(Alt.Activity);
 				Alt.Place = FindPlace(Alt.PlaceId);
 			}
+			Ci.Occ.Act = Ci.Occ.Activity.empty() ? -1 : FindActivity(Ci.Occ.Activity);
+			Ci.Occ.Place = Ci.Occ.PlaceId.empty() ? -1 : FindPlace(Ci.Occ.PlaceId);
+			Ci.Occ.WhenId = Ci.Occ.When.empty() ? -1 : ConditionId(Ci.Occ.When);
+			if (Ci.Occ.WhenId >= 0)
+			{
+				CondOn[(size_t)Ci.Occ.WhenId] = 0;     // (CirclesNow puts it on while the occasion is)
+				Ci.bCrowd = false;
+			}
 			if (Act < 0 || Place < 0)
 			{
 				continue;
@@ -493,17 +523,87 @@ namespace LyudPeople
 		}
 	}
 
-	int FWorld::CircleAltNow(const FCircle& C) const
+	void FWorld::DateOfDay(int Day, int& Y, int& M, int& D)
+	{
+		// (days from 1 March 0000, H. Hinnant's civil_from_days; DayIndex 0 is 1 January 2001, 11323 days after 1970)
+		const long long Z = (long long)Day + 11323 + 719468;
+		const long long Era = (Z >= 0 ? Z : Z - 146096) / 146097;
+		const unsigned Doe = (unsigned)(Z - Era * 146097);
+		const unsigned Yoe = (Doe - Doe / 1460 + Doe / 36524 - Doe / 146096) / 365;
+		const unsigned Doy = Doe - (365 * Yoe + Yoe / 4 - Yoe / 100);
+		const unsigned Mp = (5 * Doy + 2) / 153;
+		D = (int)(Doy - (153 * Mp + 2) / 5 + 1);
+		M = (int)(Mp < 10 ? Mp + 3 : Mp - 9);
+		Y = (int)(Yoe + Era * 400 + (M <= 2 ? 1 : 0));
+	}
+
+	int FWorld::CircleAltNow(const FCircle& C, bool bOcc) const
 	{
 		for (int I = 0; I < (int)C.Alts.size(); I++)
 		{
 			const FCircle::FAlt& A = C.Alts[(size_t)I];
-			if (A.Act >= 0 && A.Place >= 0 && (Rain >= A.Rain || Wind >= A.Wind || TempC < A.Below))
+			// (an occasion that has its own: the scarves are given out in the cold too)
+			const float R = bOcc && C.Occ.Rain >= 0.f ? C.Occ.Rain : A.Rain;
+			const float Wi = bOcc && C.Occ.Wind >= 0.f ? C.Occ.Wind : A.Wind;
+			const float B = bOcc && C.Occ.Below > -1e8f ? C.Occ.Below : A.Below;
+			if (A.Act >= 0 && A.Place >= 0 && (Rain >= R || Wind >= Wi || TempC < B))
 			{
 				return I;
 			}
 		}
 		return -1;
+	}
+
+	int FWorld::CircleOccasionDay(const FCircle& C, int Day) const
+	{
+		if (C.Occ.Act < 0 || C.Occ.Place < 0)
+		{
+			return INT_MIN;
+		}
+		int Y = 0, M = 0, D = 0;
+		DateOfDay(Day, Y, M, D);
+		if (C.Occ.Months && !((C.Occ.Months >> M) & 1))
+		{
+			return INT_MIN;     // (not in its season: no scarves in July)
+		}
+		static const int Len[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+		const bool bLeap = (Y % 4 == 0 && Y % 100 != 0) || Y % 400 == 0;
+		const int First = Day - (D - 1);
+		const int Last = First + Len[M - 1] + (M == 2 && bLeap ? 1 : 0) - 1;
+		if (C.Occ.bFestival)
+		{
+			// the last festival of the month's last ten days
+			for (int K = Last; K >= Last - 9; K--)
+			{
+				if (std::binary_search(FestivalDays.begin(), FestivalDays.end(), K))
+				{
+					return K;
+				}
+			}
+		}
+		// its last meeting day of the month (DayIndex 0 is a Monday)
+		for (int K = Last; K >= First; K--)
+		{
+			if ((C.Days >> (((K % 7) + 7) % 7)) & 1)
+			{
+				return K;
+			}
+		}
+		return INT_MIN;
+	}
+
+	void FWorld::SetFestivalDays(const std::vector<int>& Days)
+	{
+		if (Days == FestivalDays)
+		{
+			return;
+		}
+		FestivalDays = Days;
+		std::sort(FestivalDays.begin(), FestivalDays.end());
+		for (FCircle& Ci : Circles)
+		{
+			Ci.NowDay = INT_MIN;    // (worked out again at the next step: a concert, a long rehearsal)
+		}
 	}
 
 	void FWorld::TellCircle(int Circle)
@@ -515,6 +615,7 @@ namespace LyudPeople
 			P.CircleAct = Ci.NowAct;
 			P.CirclePlace = Ci.NowPlace;
 			P.CircleHour = Ci.NowHour;
+			P.CircleLonger = Ci.NowLonger;
 			P.CircleDays = Ci.bNow ? 1 << Weekday : 0;
 		}
 	}
@@ -532,35 +633,57 @@ namespace LyudPeople
 			bool bTell = false;
 			if (Ci.NowDay != Day)
 			{
-				// a new day: its own weekday, its own place and hour
+				// a new day: its own weekday, its own place and hour; or this month's occasion; or a long rehearsal with a
+				// festival less than a week away
 				Ci.NowDay = Day;
 				Ci.bFixed = false;
-				Ci.bNow = ((Ci.Days >> Weekday) & 1) != 0;
-				Ci.NowAct = Ci.Act;
-				Ci.NowPlace = Ci.Place;
-				Ci.NowHour = Ci.Hour;
+				Ci.OccDay = CircleOccasionDay(Ci, Day);
+				const bool bOcc = Ci.OccDay == Day;
+				Ci.bNow = bOcc || ((Ci.Days >> Weekday) & 1) != 0;
+				Ci.NowAct = bOcc ? Ci.Occ.Act : Ci.Act;
+				Ci.NowPlace = bOcc ? Ci.Occ.Place : Ci.Place;
+				Ci.NowHour = bOcc && Ci.Occ.Hour >= 0.f ? Ci.Occ.Hour : Ci.Hour;
+				Ci.NowWhy = bOcc ? ECircleWhy::Occasion : ECircleWhy::Own;
 				Ci.NowMore = 0.f;
-				Ci.NowWhy = ECircleWhy::Own;
+				if (Ci.FestivalMore > 0.f && Ci.bNow && !bOcc)
+				{
+					const auto Soon = std::upper_bound(FestivalDays.begin(), FestivalDays.end(), Day);
+					Ci.NowMore = Soon != FestivalDays.end() && *Soon <= Day + 7 ? Ci.FestivalMore : 0.f;
+				}
+				Ci.NowLonger = (Ci.NowMore + (bOcc ? Ci.Occ.Longer : 0.f)) / 60.f;
 				bTell = true;
 			}
 			if (Ci.bNow && Hour < Ci.NowHour + 1.25f)
 			{
 				// the weather: before its members set out it may send the meeting under a roof and back out again; once they
 				// are about to (three quarters of an hour before), it is fixed, and only a storm blowing up sends it indoors
-				const int Alt = Ci.Alts.empty() ? -1 : CircleAltNow(Ci);
+				const bool bOcc = Ci.OccDay == Day;
+				const int Alt = Ci.Alts.empty() ? -1 : CircleAltNow(Ci, bOcc);
 				if (!Ci.bFixed || (Alt >= 0 && Ci.NowWhy != ECircleWhy::Weather))
 				{
-					const int Act = Alt >= 0 ? Ci.Alts[(size_t)Alt].Act : Ci.Act;
-					const int Place = Alt >= 0 ? Ci.Alts[(size_t)Alt].Place : Ci.Place;
+					const int Act = Alt >= 0 ? Ci.Alts[(size_t)Alt].Act : bOcc ? Ci.Occ.Act : Ci.Act;
+					const int Place = Alt >= 0 ? Ci.Alts[(size_t)Alt].Place : bOcc ? Ci.Occ.Place : Ci.Place;
 					if (Act != Ci.NowAct || Place != Ci.NowPlace)
 					{
 						Ci.NowAct = Act;
 						Ci.NowPlace = Place;
-						Ci.NowWhy = Alt >= 0 ? ECircleWhy::Weather : ECircleWhy::Own;
+						Ci.NowWhy = Alt >= 0 ? ECircleWhy::Weather : bOcc ? ECircleWhy::Occasion : ECircleWhy::Own;
+						Ci.NowLonger = (Ci.NowMore + (Alt < 0 && bOcc ? Ci.Occ.Longer : 0.f)) / 60.f;
+						// (the occasion's own hour stays: a concert put off by nothing, scarves at two all the same)
 						bTell = true;
 					}
 				}
 				Ci.bFixed |= Hour >= Ci.NowHour - 0.75f;
+			}
+			// the occasion's onlookers: its condition on while it is (and only while it is the occasion, not in the rain)
+			if (Ci.Occ.WhenId >= 0)
+			{
+				const bool bCrowd = Ci.bNow && Ci.NowWhy == ECircleWhy::Occasion && Hour >= Ci.NowHour + Ci.Occ.CrowdFrom && Hour < Ci.NowHour + Ci.Occ.CrowdTo;
+				if (bCrowd != Ci.bCrowd)
+				{
+					Ci.bCrowd = bCrowd;
+					CondOn[(size_t)Ci.Occ.WhenId] = bCrowd ? 1 : 0;
+				}
 			}
 			if (bTell)
 			{

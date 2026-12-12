@@ -100,6 +100,26 @@ members set out; from then on it is fixed, except that rain or a gale blowing up
 (`P.CirclePlace`): the hero can join them at the Vaults as at the pier. Lines: `pursuit_*_tackle`, `_in` in
 `21_pursuits.txt`.
 
+**The month's occasion** (`"occasion"` in circles.json): once a month a circle's meeting is something more, on the
+circle's last meeting day of the month (`FWorld::CircleOccasionDay`; the date from `DayIndex`, `FWorld::DateOfDay`).
+The members go to the occasion's place at its hour and stay longer (`FPerson::CircleLonger`); whoever passes may be
+drawn to look (the crowd rows `circle_crowd_*`: their `"when"` condition is on only around the occasion's hours).
+
+| circle | occasion | when, where | who comes to look |
+|---|---|---|---|
+| anglers | the contest (`circle_anglers_contest`) | the last Saturday, on the pier; 1.5 h longer | the passers-by on the pier (`circle_crowd_contest`) |
+| knitters | scarves for the little ones (`circle_knit_scarves`) | the last Tuesday or Friday at two, at the playground; September to April; in rain or below -15 C they knit in the hall instead | children of 3 to 9 (`circle_crowd_scarves`) |
+| painters | the show on the evening promenade (`circle_paint_show`) | the last Sunday, April to October; 1.5 h longer | whoever walks there (`circle_crowd_show`) |
+| naturalists | an outing to the stony shore (`circle_naturalists_trip`) | the last Saturday; 1 h longer | - |
+| guitar | the long evening by the fire (`circle_guitar_long`) | the last Saturday, May to September; 100 min longer | the young (`circle_crowd_bonfire`) |
+| choir | the concert at the Vaults (`circle_choir_concert`) | at six on the month's last festival evening if it falls in the month's last ten days (festivals.json via `LyudFest::FCalendar`, `CircleFestivals.h`; `UPeopleLifeSubsystem` hands the days to `FWorld::SetFestivalDays` once a day), else on its last Thursday | an audience on the hall's seats and dance floor (`circle_crowd_concert`, `_stand`) |
+
+The weather still rules an occasion's day: a stormy last Saturday sends the anglers to mend tackle, not to the contest.
+The week before a festival the choir rehearses 40 minutes longer (`"festival_more"`). The club board says the month's
+occasions from the 20th (one notice a month, `circle_occ_*` in `tools/paper/strings_src.py`), the school's wall
+newspaper the naturalists' outing. Lines: `pursuit_anglers_contest`, `crowd_contest`, `knit_scarves`, `crowd_scarves`,
+`paint_show`, `crowd_show`, `naturalists_trip`, `guitar_long`, `crowd_bonfire`, `choir_concert`, `crowd_concert`.
+
 ## Onlookers
 
 `FWorld::Onlookers` (every three seconds, over those out walking only): whoever passes within nine metres of somebody

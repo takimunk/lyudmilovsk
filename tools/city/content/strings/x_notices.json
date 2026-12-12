@@ -265,6 +265,26 @@
   "en": "Fridays and Saturdays at eight in the evening there is singing to a guitar by the bonfire on the beach. Bring a song of your own; there is firewood.",
   "ja": "金曜と土曜の夜八時、浜の焚き火でギターに合わせて歌います。持ち歌をどうぞ。薪はあります。"
  },
+ "city.note.club.circle_occ_winter": {
+  "ru": "Кружки в конце месяца. Рыбаки: конкурс в последнюю субботу, с половины седьмого до девяти на пирсе; члены кружка ловят на приз. Вязальщицы: в последний вторник или пятницу в два дарят шарфы малышам на детской площадке. Хор «Прибой»: концерт в «Сводах» в праздничный вечер, а без праздника в последний четверг, в шесть. Вход свободный.",
+  "en": "The circles at the month's end. Anglers: the contest on the last Saturday, on the pier from half past six till nine; members fish for the prize. Knitters: scarves for the little ones at the playground, the last Tuesday or Friday at two. The Surf choir: a concert at the Vaults on the holiday evening, or the last Thursday if there is none, at six. Admission free.",
+  "ja": "月末のサークル。釣りの会：月末の土曜、六時半から九時まで桟橋で大会。会員は賞品を争う。編み物の会：月末の火曜か金曜の二時、遊び場で小さい子にマフラーを。合唱団「寄せ波」：祝日の夕べ（なければ最終木曜）六時から「スヴォーディ」で演奏会。入場無料。"
+ },
+ "city.note.club.circle_occ_spring": {
+  "ru": "Кружки в конце месяца. Рыбаки: конкурс в последнюю субботу, с половины седьмого до девяти на пирсе; члены кружка ловят на приз. Вязальщицы: в последний вторник или пятницу в два дарят шарфы малышам на детской площадке. Художники: выставка в последнее воскресенье на вечерней набережной, с половины одиннадцатого. Хор «Прибой»: концерт в «Сводах» в праздничный вечер, а без праздника в последний четверг, в шесть. Вход свободный.",
+  "en": "The circles at the month's end. Anglers: the contest on the last Saturday, on the pier from half past six till nine; members fish for the prize. Knitters: scarves for the little ones at the playground, the last Tuesday or Friday at two. Painters: a show on the evening promenade, the last Sunday from half past ten. The Surf choir: a concert at the Vaults on the holiday evening, or the last Thursday if there is none, at six. Admission free.",
+  "ja": "月末のサークル。釣りの会：月末の土曜、六時半から九時まで桟橋で大会。会員は賞品を争う。編み物の会：月末の火曜か金曜の二時、遊び場で小さい子にマフラーを。絵描きたち：月末の日曜十時半から夕べの遊歩道で展示会。合唱団「寄せ波」：祝日の夕べ（なければ最終木曜）六時から「スヴォーディ」で演奏会。入場無料。"
+ },
+ "city.note.club.circle_occ_summer": {
+  "ru": "Кружки в конце месяца. Рыбаки: конкурс в последнюю субботу, с половины седьмого до девяти на пирсе; члены кружка ловят на приз. Художники: выставка в последнее воскресенье на вечерней набережной, с половины одиннадцатого. Гитара: долгий вечер у костра в последнюю субботу, с восьми и до последнего полена. Хор «Прибой»: концерт в «Сводах» в праздничный вечер, а без праздника в последний четверг, в шесть. Вход свободный.",
+  "en": "The circles at the month's end. Anglers: the contest on the last Saturday, on the pier from half past six till nine; members fish for the prize. Painters: a show on the evening promenade, the last Sunday from half past ten. Guitar: the long evening by the fire, the last Saturday from eight till the last log. The Surf choir: a concert at the Vaults on the holiday evening, or the last Thursday if there is none, at six. Admission free.",
+  "ja": "月末のサークル。釣りの会：月末の土曜、六時半から九時まで桟橋で大会。会員は賞品を争う。絵描きたち：月末の日曜十時半から夕べの遊歩道で展示会。ギター：月末の土曜、八時から最後の薪まで焚き火の長い夜。合唱団「寄せ波」：祝日の夕べ（なければ最終木曜）六時から「スヴォーディ」で演奏会。入場無料。"
+ },
+ "city.note.club.circle_occ_september": {
+  "ru": "Кружки в конце месяца. Рыбаки: конкурс в последнюю субботу, с половины седьмого до девяти на пирсе; члены кружка ловят на приз. Вязальщицы: в последний вторник или пятницу в два дарят шарфы малышам на детской площадке. Художники: выставка в последнее воскресенье на вечерней набережной, с половины одиннадцатого. Гитара: долгий вечер у костра в последнюю субботу, с восьми и до последнего полена. Хор «Прибой»: концерт в «Сводах» в праздничный вечер, а без праздника в последний четверг, в шесть. Вход свободный.",
+  "en": "The circles at the month's end. Anglers: the contest on the last Saturday, on the pier from half past six till nine; members fish for the prize. Knitters: scarves for the little ones at the playground, the last Tuesday or Friday at two. Painters: a show on the evening promenade, the last Sunday from half past ten. Guitar: the long evening by the fire, the last Saturday from eight till the last log. The Surf choir: a concert at the Vaults on the holiday evening, or the last Thursday if there is none, at six. Admission free.",
+  "ja": "月末のサークル。釣りの会：月末の土曜、六時半から九時まで桟橋で大会。会員は賞品を争う。編み物の会：月末の火曜か金曜の二時、遊び場で小さい子にマフラーを。絵描きたち：月末の日曜十時半から夕べの遊歩道で展示会。ギター：月末の土曜、八時から最後の薪まで焚き火の長い夜。合唱団「寄せ波」：祝日の夕べ（なければ最終木曜）六時から「スヴォーディ」で演奏会。入場無料。"
+ },
  "city.notices.health.title": {
   "ru": "Доска здоровья",
   "en": "Health board",
@@ -384,6 +404,11 @@
   "ru": "Кружок юннатов: по субботам в одиннадцать в парке. Считаем птиц, ведём дневник наблюдений. Бинокли выдаём, тишину приносите с собой.",
   "en": "The young naturalists: Saturdays at eleven in the park. We count the birds and keep a field diary. Binoculars are lent; bring your own quiet.",
   "ja": "少年自然科学クラブ：毎週土曜十一時、公園で。鳥を数え、観察日記をつけます。双眼鏡は貸し出し。静けさは各自で持参のこと。"
+ },
+ "city.note.school.circle_naturalists_trip": {
+  "ru": "Юннаты: в последнюю субботу месяца в одиннадцать экскурсия на каменистый берег вместо парка. Тёплая одежда и коробка для находок.",
+  "en": "The young naturalists: the last Saturday of the month at eleven, an outing to the stony shore instead of the park. Warm clothes and a box for finds.",
+  "ja": "少年自然科学クラブ：月末の土曜十一時、公園のかわりに石の浜へ遠足。暖かい服と発見用の箱を。"
  },
  "city.notices.photo.title": {
   "ru": "Фотокружок: конкурс месяца",

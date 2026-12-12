@@ -5,6 +5,7 @@
 // "E" when it is offered, once leaves after two rounds and once stays away.
 // Included by peoplesim.cpp.
 
+#include "People/CircleFestivals.h"
 #include "People/CircleGuestModel.h"
 
 namespace CircleGuestTest
@@ -21,8 +22,21 @@ namespace CircleGuestTest
 		return N;
 	}
 
+	/** The last occasion's event of the events (its N and outcome), {-1, -1} none. */
+	static std::pair<int, int> OccOf(const std::vector<CG::FEvent>& Ev)
+	{
+		std::pair<int, int> R(-1, -1);
+		for (const CG::FEvent& E : Ev)
+		{
+			R = E.What == CG::EEvent::Occasion ? std::make_pair(E.N, E.Arg) : R;
+		}
+		return R;
+	}
+
 	/** He carries what the circle is glad of (FSeen::bBring) in the meetings PlayMeeting plays. */
 	static bool bCarries = false;
+	/** Fish he lands in the meetings PlayMeeting plays (a contest's count), one a round from the first. */
+	static int FishToLand = 0;
 
 	/** Plays a whole meeting on the model alone: he stands by, joins, presses every "E". Returns the seconds it took. */
 	static float PlayMeeting(CG::FModel& M, int C, int Day, int Weekday, std::vector<CG::FEvent>& Ev, int LeaveAfterRounds = 99)
@@ -46,6 +60,11 @@ namespace CircleGuestTest
 			{
 				Rounds += P == 2 ? 1 : 0;
 				M.Press(Day, Weekday, Ev);
+				for (int F = 0; F < 2 && FishToLand > 0 && P == 2; F++)
+				{
+					FishToLand--;
+					M.OnGameEvent("fish_caught", "fish_perch", Day, Ev);
+				}
 			}
 			if (M.In < 0 && (Count(Ev, CG::EEvent::Visit) || Count(Ev, CG::EEvent::Left)))
 			{
@@ -236,6 +255,68 @@ static int CircleGuest(int Argc, char** Argv)
 		Nine["guitar"] = "3,4,26,1,32,1,25,26,3";
 		Old.LoadState(Nine);
 		CHECK(Old.S(Guitar).Visits == 4 && Old.S(Guitar).Brought == 0 && Old.S(Guitar).BringDay == -1 && Old.S(Guitar).BackDay == -1, "an older save's row of nine numbers is read");
+	}
+	// the month's occasion (its day is the life's: SetToday, as ULyudCircles passes it on): its own rounds, the reminder
+	// of its day, the contest's outcome (only one of their own can win), saved
+	{
+		CG::FModel O;
+		O.Data = M.Data;
+		O.Reset();
+		const int Day = 60, Wd = 5;
+		O.SetToday(Anglers, Day, true, 6.5f, true);
+		O.SetToday(Knit, Day, false, 11.f, false);
+		CHECK(O.OccToday(Anglers, Day) && !O.OccToday(Anglers, Day + 7) && !O.OccToday(Knit, Day) && !O.Data.Circles[(size_t)Anglers].OccEvent.empty(),
+			"the occasion is the day the life gives, that circle's only; the anglers' is a contest");
+		O.S(Anglers).InvitedDay = 50;
+		O.S(Anglers).Visits = 2;
+		O.S(Anglers).LastDay = 53;
+		Ev.clear();
+		O.Remind(Day - 1, Wd - 1, 21.f, Ev);
+		O.Remind(Day, Wd, 5.f, Ev);
+		CHECK(Count(Ev, CG::EEvent::Remind, Anglers) == 1 && Ev.back().N == 1, "the dawn contest is told the evening before as ever (%d)", Count(Ev, CG::EEvent::Remind, Anglers));
+		O.S(Knit).InvitedDay = 50;
+		O.SetToday(Knit, Day + 1, true, 14.f, true);
+		Ev.clear();
+		O.Remind(Day + 1, Wd + 1, 12.5f, Ev);
+		CHECK(Count(Ev, CG::EEvent::Remind, Knit) == 1 && Ev.back().N == 2, "the knitters' scarves at two: the occasion's own reminder, by its own hour");
+		Ev.clear();
+		FishToLand = 4;
+		PlayMeeting(O, Anglers, Day, Wd, Ev);
+		int Words = 0;
+		for (const CG::FEvent& E : Ev)
+		{
+			Words += E.What == CG::EEvent::RoundLine && O.WordsOf(Anglers, Day, E.N) == CG::OccWords + E.N ? 1 : 0;
+		}
+		CHECK(Words == 3 && Count(Ev, CG::EEvent::Occasion, Anglers) == 1 && OccOf(Ev).second == 3 && O.S(Anglers).Won == 0,
+			"a guest at the contest: its own three rounds, and he fishes out of the contest (%d words, outcome %d)", Words, OccOf(Ev).second);
+		O.S(Anglers).Visits = 6;
+		O.SetToday(Anglers, Day + 28, true, 6.5f, true);
+		Ev.clear();
+		FishToLand = 4;
+		PlayMeeting(O, Anglers, Day + 28, Wd, Ev);
+		CHECK(Count(Ev, CG::EEvent::Occasion, Anglers) == 1 && OccOf(Ev).second == 1 && OccOf(Ev).first == 2 && O.S(Anglers).Won == 1,
+			"one of their own with four fish beats the best of them (%d): he wins the prize", CG::FModel::BestOf(Anglers, Day + 28));
+		O.SetToday(Anglers, Day + 56, true, 6.5f, true);
+		Ev.clear();
+		FishToLand = 0;
+		PlayMeeting(O, Anglers, Day + 56, Wd, Ev);
+		CHECK(Count(Ev, CG::EEvent::Occasion, Anglers) == 1 && OccOf(Ev).second == 2 && O.S(Anglers).Won == 1, "with nothing landed one of them wins");
+		Ev.clear();
+		PlayMeeting(O, Anglers, Day + 63, Wd, Ev);
+		CHECK(Count(Ev, CG::EEvent::Occasion) == 0 && Count(Ev, CG::EEvent::Visit) == 1, "a Saturday the life gives no occasion is a meeting as ever");
+		Ev.clear();
+		PlayMeeting(O, Knit, Day + 1, Wd + 1, Ev);
+		CHECK(Count(Ev, CG::EEvent::Occasion, Knit) == 1 && OccOf(Ev).second == 0, "the knitters' scarves: an occasion, no contest");
+		std::map<std::string, std::string> Saved;
+		O.Save(Saved);
+		CG::FModel L;
+		L.Data = O.Data;
+		L.LoadState(Saved);
+		CHECK(L.S(Anglers).Occs == 3 && L.S(Anglers).Won == 1 && L.S(Anglers).OccDay == Day + 56 && L.S(Knit).Occs == 1, "the occasions and the win are saved");
+		std::map<std::string, std::string> Twelve;
+		Twelve["anglers"] = "3,4,26,1,32,1,25,26,3,1,26,26";
+		L.LoadState(Twelve);
+		CHECK(L.S(Anglers).Visits == 4 && L.S(Anglers).Occs == 0 && L.S(Anglers).OccDay == -1 && L.S(Anglers).Won == 0, "a save from before the occasions (twelve numbers) is read");
 	}
 	// saving
 	{
@@ -498,5 +579,155 @@ static int CircleGuest(int Argc, char** Argv)
 	CHECK(GuitarMoved >= 1 && W.Circles[(size_t)CGuitar].NowPlace == W.FindPlace("P-HALL-CHOIR"), "rain blowing up mid-meeting sends it to the Vaults, and it stays there when the rain stops (%d there)",
 		GuitarMoved);
 	(void)KnitOut;
+
+	// ---------------------------------------------------------------- the circles over the weeks: the month's occasions
+	// the end of November 2026 and the start of December, mild and dry, the festivals as the game's calendar has them
+	// (the choir's concert on the evening of Loy Krathong, Tuesday the 24th; its long rehearsal before the Science day)
+	std::printf("the month's occasions (September, November 2026):\n");
+	LyudFest::FCalendar Cal;
+	const bool bCal = Cal.Load(ReadFile(std::string(DataDir) + "/festivals.json"));
+	CHECK(bCal, "festivals.json is read (%s)", bCal ? "ok" : Cal.LastError.c_str());
+	const int Nov23 = 9457;     // Monday 23 November 2026 (DayIndex: days since Monday 1 January 2001)
+	std::vector<int> FestDays;
+	int FestFor = INT_MIN;
+	// who of the town is at an activity at a place now
+	const auto Doing = [&W](const char* ActId, const char* PlaceId)
+	{
+		const int A = W.FindActivity(ActId), Pl = W.FindPlace(PlaceId);
+		int N = 0;
+		for (const FPerson& P : W.People)
+		{
+			N += A >= 0 && P.Activity == A && P.Place == Pl && (P.State == EState::Doing || P.State == EState::Settling) ? 1 : 0;
+		}
+		return N;
+	};
+	// the clock on to the day and hour, mild and dry; the most at the occasion and in its crowd; the model told the day
+	const auto RunOcc = [&](int ToDay, float ToHour, const char* Act, const char* PlaceId, const char* Crowd, const char* Crowd2, const char* CrowdPlace, int& Most, int& MostCrowd)
+	{
+		const double To = (ToDay * 24.0 + ToHour) * 3600.0;
+		if (To - C.Seconds > 8.0 * 3600.0)
+		{
+			C.Seconds = To - 6.0 * 3600.0;
+			C.Set(W);
+			LyudPeople::CircleFestivalDays(Cal, W.DayIndex(), FestDays);
+			W.SetFestivalDays(FestDays);
+			FestFor = W.DayIndex();
+			W.Resettle();
+		}
+		for (; C.Seconds < To; C.Seconds += Dt)
+		{
+			C.Set(W);
+			if (FestFor != W.DayIndex())
+			{
+				FestFor = W.DayIndex();
+				LyudPeople::CircleFestivalDays(Cal, W.DayIndex(), FestDays);
+				W.SetFestivalDays(FestDays);
+			}
+			W.Rain = 0.f;
+			W.bRain = false;
+			W.Wind = 5.f;
+			W.TempC = 12.f;
+			W.Step(Dt);
+			W.Events.clear();
+			if (Act)
+			{
+				Most = std::max(Most, Doing(Act, PlaceId));
+				MostCrowd = std::max(MostCrowd, (Crowd ? Doing(Crowd, CrowdPlace) : 0) + (Crowd2 ? Doing(Crowd2, CrowdPlace) : 0));
+			}
+		}
+	};
+	int Most = 0, Crowd = 0, Dummy = 0;
+	const int CChoir = CircleOf("choir"), CPaint = CircleOf("painters");
+	// the end of September first: the guitar's long evening (the last Saturday, 26th), the painters' show (Sunday 27th)
+	const int Sep26 = 9399;
+	RunOcc(Sep26, 18.f, nullptr, "", nullptr, nullptr, "", Dummy, Dummy);
+	RunOcc(Sep26, 22.3f, "circle_guitar_long", "S-BONFIRE", "circle_crowd_bonfire", nullptr, "S-BONFIRE", Most, Crowd);
+	const int StillAt = Doing("circle_guitar_long", "S-BONFIRE");
+	CHECK(Most >= 3 && Crowd >= 2 && StillAt >= 2, "the last Saturday of September: the guitar's long evening by the fire (%d) draws the young (%d); %d still there at 22:18",
+		Most, Crowd, StillAt);
+	Most = Crowd = 0;
+	RunOcc(Sep26 + 1, 9.f, nullptr, "", nullptr, nullptr, "", Dummy, Dummy);
+	RunOcc(Sep26 + 1, 13.f, "circle_paint_show", "S-PROM-EVENING", "circle_crowd_show", nullptr, "S-PROM-EVENING", Most, Crowd);
+	CHECK(Most >= 2 && Crowd >= 2 && W.Circles[(size_t)CPaint].NowWhy == FWorld::ECircleWhy::Occasion, "... and Sunday the painters' show on the promenade (%d) and the people who stop by it (%d)",
+		Most, Crowd);
+	Most = Crowd = 0;
+	RunOcc(Nov23 + 1, 15.f, nullptr, "", nullptr, nullptr, "", Dummy, Dummy);
+	CHECK(W.Circles[(size_t)CChoir].OccDay == Nov23 + 1 && W.Circles[(size_t)CChoir].bNow && W.Circles[(size_t)CChoir].NowHour == 18.f,
+		"the choir's concert is on the month's last festival evening (Loy Krathong, Tuesday 24th, 18:00; day %d)", W.Circles[(size_t)CChoir].OccDay - Nov23 + 23);
+	RunOcc(Nov23 + 1, 19.6f, "circle_choir_concert", "P-HALL-CHOIR", "circle_crowd_concert", "circle_crowd_concert_stand", "P-HALL-DANCE", Most, Crowd);
+	CHECK(Most >= 6 && Crowd >= 8, "... the choir sings on the stage of the Vaults (%d) to an audience in the hall (%d at most)", Most, Crowd);
+	Most = Crowd = 0;
+	RunOcc(Nov23 + 4, 13.f, nullptr, "", nullptr, nullptr, "", Dummy, Dummy);
+	RunOcc(Nov23 + 4, 15.5f, "circle_knit_scarves", "S-PLAYGROUND", "circle_crowd_scarves", nullptr, "S-PLAYGROUND", Most, Crowd);
+	CHECK(Most >= 3 && Crowd >= 2, "the last Friday at two: the knitters give out scarves at the playground (%d) to the little ones after school (%d)", Most, Crowd);
+	Most = Crowd = 0;
+	RunOcc(Nov23 + 5, 4.f, nullptr, "", nullptr, nullptr, "", Dummy, Dummy);
+	RunOcc(Nov23 + 5, 9.5f, "circle_anglers_contest", "S-PIER-HEAD", "circle_crowd_contest", nullptr, "S-PIER-HEAD", Most, Crowd);
+	CHECK(Most >= 3 && Crowd >= 3, "the last Saturday: the anglers' contest on the pier (%d) with a crowd (%d)", Most, Crowd);
+	Most = Crowd = 0;
+	RunOcc(Nov23 + 5, 13.f, "circle_naturalists_trip", "S-BEACH-STONES", nullptr, nullptr, "", Most, Crowd);
+	CHECK(Most >= 3, "... the naturalists' outing to the stony shore (%d)", Most);
+	RunOcc(Nov23 + 5, 18.f, nullptr, "", nullptr, nullptr, "", Dummy, Dummy);
+	CHECK(W.Circles[(size_t)CGuitar].NowWhy == FWorld::ECircleWhy::Own && W.Circles[(size_t)CGuitar].OccDay == INT_MIN,
+		"... but no long evening by the fire in November (in the warm months only)");
+	RunOcc(Nov23 + 6, 9.f, nullptr, "", nullptr, nullptr, "", Dummy, Dummy);
+	CHECK(W.Circles[(size_t)CPaint].NowWhy == FWorld::ECircleWhy::Own, "nor a painters' show on the last Sunday of November");
+	// the choir before the Science day (Saturday 5 December): Thursday the 3rd rehearses forty minutes longer
+	RunOcc(Nov23 + 10, 16.f, nullptr, "", nullptr, nullptr, "", Dummy, Dummy);
+	const float More = W.Circles[(size_t)CChoir].NowMore;
+	int Late = 0;
+	RunOcc(Nov23 + 10, 20.9f, nullptr, "", nullptr, nullptr, "", Dummy, Dummy);
+	Late = Doing("circle_choir", "P-HALL-CHOIR");
+	CHECK(More == 40.f && Late >= 3 && W.Circles[(size_t)CChoir].NowWhy == FWorld::ECircleWhy::Own, "with a festival two days off the choir rehearses longer (%.0f min more; %d still singing at 20:54)", More, Late);
+	// the hero at the contest: one of their own, four fish landed while he is with them: the prize
+	{
+		M.Reset();
+		const int Ang = M.Data.Find("anglers");
+		M.S(Ang).InvitedDay = 1;
+		M.S(Ang).Visits = 6;
+		M.S(Ang).LastDay = Nov23 - 30;
+		std::vector<CG::FEvent> Got;
+		C.Seconds = ((Nov23 + 33) * 24.0 + 3.0) * 3600.0;     // Saturday 26 December: the last of the month
+		C.Set(W);
+		LyudPeople::CircleFestivalDays(Cal, W.DayIndex(), FestDays);
+		W.SetFestivalDays(FestDays);
+		W.Resettle();
+		int Fish = 4;
+		for (; C.Seconds < ((Nov23 + 33) * 24.0 + 9.5) * 3600.0; C.Seconds += Dt)
+		{
+			C.Set(W);
+			W.TempC = 12.f;
+			W.Step(Dt);
+			W.Events.clear();
+			const int Day = (int)std::floor(C.Seconds / 86400.0);
+			const FWorld::FCircle& Ci = W.Circles[(size_t)CAnglers];
+			M.SetToday(Ang, Day, Ci.bNow, Ci.NowHour, Ci.NowWhy == FWorld::ECircleWhy::Occasion);
+			CG::FSeen Seen;
+			if (W.Hour > Ci.NowHour + 0.33f)
+			{
+				Seen.Circle = Ang;
+				Seen.There = AtMeeting(CAnglers, "S-PIER-HEAD");
+				Seen.NearestM = 2.f;
+			}
+			Ev.clear();
+			M.Tick(Dt, Day, W.Weekday, Seen, Ev);
+			if (M.Prompt(Day) && Seen.NearestM < 10.f)
+			{
+				const bool bRound = M.Prompt(Day) == 2;
+				M.Press(Day, W.Weekday, Ev);
+				for (int F = 0; F < 2 && bRound && Fish > 0; F++, Fish--)
+				{
+					M.OnGameEvent("fish_caught", "fish_perch", Day, Ev);
+				}
+			}
+			Got.insert(Got.end(), Ev.begin(), Ev.end());
+		}
+		int Won = -1;
+		for (const CG::FEvent& E : Got)
+		{
+			Won = E.What == CG::EEvent::Occasion ? E.Arg : Won;
+		}
+		CHECK(M.OccToday(Ang, (Nov23 + 33)) && Won == 1 && M.S(Ang).Won == 1, "the hero, one of the anglers, lands four at their contest in the town and wins it (outcome %d)", Won);
+	}
 	return Failures > Fails0 ? 1 : 0;
 }

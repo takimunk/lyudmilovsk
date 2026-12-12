@@ -428,6 +428,8 @@ private:
 	double LastSeconds = 0.0;
 	bool bClockSeen = false;
 	int32 SunDay = -1;
+	/** The day the circles were last told the festivals' days (FWorld::SetFestivalDays; INT32_MIN not yet: no calendar). */
+	int32 CircleFestDay = INT32_MIN;
 	float SaveTimer = 0.f;
 	float DialogueTimer = 0.f;
 	/** The sailing school's rules (Content/City/sailing.json, loaded once; null: none) and the programmes they give the school's

@@ -55,7 +55,19 @@ While it is offered, the talk with whoever of the circle he faces steps aside (`
 | the third | a regular: the circle's gift (a spoon lure, a ball of wool, a postcard, a tit cake, the songbook, candies for the throat); `circle_regular <id>` |
 | the sixth | one of their own: a line that names him by the nickname they gave him; `circle_member <id>` |
 | a deed beside the meeting | a fish landed with the anglers there (`fish_caught`), a photograph by the painters (`photo`), a bird new to him by the naturalists (`bird_seen`), a tune at the bonfire with the circle there (`play_tune bonfire`): a stamp of its own (`circles/<id>_...`), once a day a toast; `circle_deed <id>` |
-| all ten stamps | the collection «Кружки города» pays 120 roubles and the keepsake "a membership card for everything" |
+| all eleven stamps | the collection «Кружки города» pays 120 roubles and the keepsake "a membership card for everything" |
+
+**The month's occasion.** Once a month a circle's meeting is its occasion (docs/town_pursuits.md "The circles over the
+weeks": the anglers' contest, the knitters' scarves for the kindergarten's little ones, the painters' show on the
+promenade, the naturalists' outing to the shore, the long evening by the fire, the choir's concert at the Vaults on a
+festival evening). `ULyudCircles` hands the life's day to the rules once a second (`FModel::SetToday`: whether it meets
+today, from what hour, whether it is the occasion), and that day the rounds are the occasion's own (`r101`-`r103`,
+`do101`-`do103`, `hero101`-`hero103`), the reminder says so (`circles.<id>.occ.remind`), and the goodbye adds the
+event `Occasion` (toast `occ.toast`; the first time a note in the diary). **The contest**: fish landed beside the
+anglers during it count; one of their own (six visits before this one) who lands more than the day's best of the
+others (one to three, `FModel::BestOf`, from the date) wins it: a wobbler lure (`lure_wobbler`) and, the first
+time, a stamp of its own (`circles/anglers_contest`, a note in the diary); fewer, and he is told who won; a guest
+fishes out of the contest (`occ.guest`).
 
 **Remembering.** On a meeting's day, within two hours of it, a toast reminds him of a circle that asked him (the dawn
 anglers: the evening before, from eight). After two meetings missed in a row the welcome is "where have you been".
@@ -81,8 +93,9 @@ To see one: teleport `circle_knitters`, `circles.meet`, wait for two of them to 
 
 ## Test
 
-`tools/peoplesim/run.sh circles` (cloud: `EXTRA_CXXFLAGS="-include algorithm"`): the rules alone (36 checks: invitations,
-the reminders, a whole meeting, leaving early, coming back, the gift, meetings missed, the deeds, saving), then the real
+`tools/peoplesim/run.sh circles` (cloud: `EXTRA_CXXFLAGS="-include algorithm"`): the rules alone (56 checks: invitations,
+the reminders, a whole meeting, leaving early, coming back, the gift, meetings missed, the deeds, the occasions and
+the contest, saving), then the real
 town over two weeks with a hero who comes to every meeting twenty minutes in:
 
 | | |
@@ -95,7 +108,12 @@ town over two weeks with a hero who comes to every meeting twenty minutes in:
 
 Then the weather's places on the same town: a cold wet Friday (the knitters and the guitar at the Vaults), a stormy
 Saturday (the anglers at the Vaults, the naturalists at school), a dry Friday at the fire with rain blowing up
-mid-meeting (to the Vaults, and not back out).
+mid-meeting (to the Vaults, and not back out). Then the month's occasions on the same town, with the festivals of
+festivals.json: September 2026 (the long evening by the fire on the last Saturday, the painters' show on the last
+Sunday, each with people who come to look) and November 2026 (the choir's concert on Loy Krathong with an audience, the
+knitters' scarves at the playground, the anglers' contest with a crowd, the naturalists' outing, no long evening and no
+show out of season, the choir 40 minutes longer the week before a festival), and the hero, one of the anglers, winning
+the contest with four fish.
 
 ## Adding a circle
 

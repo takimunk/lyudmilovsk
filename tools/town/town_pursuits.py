@@ -74,6 +74,22 @@ CIRCLE_LIFE_ROWS = [
     '{"id": "circle_paint_in", "places": ["dance_floor"], "slots": ["watch_seat"], "pose": "sit", "minutes": [80, 120], "hours": [9.5, 13.5], "meets": {"mind": 0.5, "fun": 0.3, "social": 0.2}, "base": 0.2, "trait": "nature", "circle": 1, "rain": "ok"}',
     '{"id": "circle_naturalists_in", "places": ["school"], "slots": ["visit"], "pose": "stand", "minutes": [50, 80], "hours": [10, 13], "meets": {"mind": 0.7, "nature": 0.3, "fun": 0.4}, "base": 0.2, "trait": "nature", "circle": 1, "rain": "ok"}',
     '{"id": "circle_guitar_in", "places": ["choir_stand"], "slots": ["choir_seat"], "pose": "sit", "minutes": [70, 110], "hours": [19, 22.5], "meets": {"social": 1.0, "fun": 0.8}, "base": 0.2, "trait": "social", "circle": 1, "talk": 1, "rain": "ok"}',
+    # the month's occasions ("occasion" in CIRCLE_LIFE): the anglers' contest, the knitters' scarves for the little ones at
+    # the playground after school, the painters' show on the promenade, the naturalists' outing to the stony shore, the
+    # guitar's long evening, the choir's concert at the Vaults
+    '{"id": "circle_anglers_contest", "places": ["pier"], "slots": ["stand"], "pose": "look", "minutes": [150, 200], "hours": [5.5, 9], "meets": {"nature": 0.6, "social": 0.6, "fun": 0.5}, "base": 0.2, "trait": "nature", "circle": 1, "rain": "ok", "temp": [-8, 40], "gives": {"thing": "catch", "chance": 0.8}, "draws": 0.6}',
+    '{"id": "circle_knit_scarves", "places": ["playground"], "slots": ["stand"], "pose": "stand", "minutes": [50, 80], "hours": [13.5, 16], "meets": {"social": 1.0, "fun": 0.5}, "base": 0.2, "trait": "social", "circle": 1, "temp": [-15, 40], "draws": 0.4}',
+    '{"id": "circle_paint_show", "places": ["evening_promenade"], "slots": ["stand"], "pose": "stand", "minutes": [150, 200], "hours": [9.5, 13], "daylight": 1, "meets": {"social": 0.6, "mind": 0.4, "fun": 0.4, "sun": 0.2}, "base": 0.2, "trait": "nature", "circle": 1, "temp": [6, 40], "draws": 1.2}',
+    '{"id": "circle_naturalists_trip", "places": ["stone_shore"], "slots": ["stand"], "pose": "look", "minutes": [100, 150], "hours": [10, 13], "daylight": 1, "meets": {"nature": 1.0, "mind": 0.5, "fun": 0.6}, "base": 0.2, "trait": "nature", "circle": 1, "temp": [0, 40], "draws": 0.25}',
+    '{"id": "circle_guitar_long", "places": ["bonfire"], "slots": ["stand"], "pose": "stand", "minutes": [150, 200], "hours": [19, 22.5], "meets": {"social": 1.0, "fun": 0.9}, "base": 0.2, "trait": "social", "circle": 1, "talk": 1, "temp": [2, 40], "draws": 0.7}',
+    '{"id": "circle_choir_concert", "places": ["choir_stand"], "slots": ["choir_seat"], "pose": "sit", "minutes": [100, 120], "hours": [17, 20], "meets": {"social": 1.0, "fun": 0.8, "mind": 0.3}, "base": 0.2, "trait": "social", "circle": 1, "rain": "ok"}',
+    # who comes to look and listen while an occasion is on ("when": its condition, FWorld::CirclesNow sets it)
+    '{"id": "circle_crowd_contest", "places": ["pier"], "slots": ["stand"], "pose": "look", "minutes": [20, 60], "hours": [6.5, 10.5], "ages": [6, 200], "meets": {"fun": 0.7, "social": 0.5, "nature": 0.4}, "base": 0.5, "trait": "nature", "when": "circle_contest", "rain": "ok"}',
+    '{"id": "circle_crowd_scarves", "places": ["playground"], "slots": ["stand"], "pose": "stand", "minutes": [20, 45], "hours": [13.5, 16.5], "ages": [3, 9], "meets": {"fun": 0.8, "social": 0.6}, "base": 1.0, "trait": "social", "when": "circle_scarves"}',
+    '{"id": "circle_crowd_show", "places": ["evening_promenade"], "slots": ["stand"], "pose": "look", "minutes": [10, 30], "hours": [10.5, 13.5], "ages": [8, 200], "meets": {"mind": 0.5, "fun": 0.6, "social": 0.3}, "base": 0.5, "trait": "studious", "when": "circle_show"}',
+    '{"id": "circle_crowd_bonfire", "places": ["bonfire"], "slots": ["stand"], "pose": "stand", "minutes": [30, 90], "hours": [20, 23], "ages": [14, 45], "meets": {"social": 0.9, "fun": 0.8}, "base": 0.5, "trait": "social", "when": "circle_bonfire_night", "talk": 1, "temp": [2, 40]}',
+    '{"id": "circle_crowd_concert", "places": ["dance_floor"], "slots": ["watch_seat"], "pose": "sit", "minutes": [60, 100], "hours": [17.75, 19.5], "ages": [10, 200], "meets": {"fun": 0.9, "social": 0.6, "mind": 0.3}, "base": 0.8, "trait": "social", "when": "circle_concert", "rain": "ok"}',
+    '{"id": "circle_crowd_concert_stand", "places": ["dance_floor"], "slots": ["dance_spot"], "pose": "look", "minutes": [40, 90], "hours": [17.75, 19.5], "ages": [10, 70], "meets": {"fun": 0.9, "social": 0.6}, "base": 0.6, "trait": "social", "when": "circle_concert", "rain": "ok"}',
 ]
 CIRCLE_LIFE_IDS = [json.loads(r)["id"] for r in CIRCLE_LIFE_ROWS]
 
@@ -85,13 +101,30 @@ CIRCLE_LIFE_PATCH = {
 # per circle (CIRCLE_DEFS' ids): "weather": where it meets instead when it rains at least "rain" mm/h, the wind blows
 # at least "wind" m/s, or it is colder than "below" C (the first that fits; FWorld::CirclesNow decides it once its
 # members are about to set out, and only ever sends a meeting under way indoors, never back out)
+#
+# "occasion": once a month, on the circle's last meeting day of the month ("day": "last"), or for the choir on the last
+# festival day of the month's last ten days, else its last Thursday ("day": "festival"; the festivals the game's calendar
+# has, weekly and triggered ones aside): "activity" at "place" from "hour" (the circle's own if none); "crowd" is the
+# condition its onlookers' rows wait for, on from "crowd_hours"[0] to [1] hours after it begins. The weather's place
+# comes first (by the occasion's own "rain", "wind", "below" when it has them: scarves are given out in the cold too):
+# in a storm there is no contest that month.
+# "months": the months it is held in (none: every month; the scarves in the cold months, the show and the long evening
+# in the warm ones, as the circles' notices hang). "longer": minutes the occasion keeps them past a meeting's usual hour and a quarter (they stay to its end).
+# "festival_more": minutes a meeting lasts longer when a festival is less than a week away (the choir rehearses).
 CIRCLE_LIFE = {
-    "anglers": {"weather": [{"rain": 4.0, "wind": 13.0, "below": -8.0, "activity": "circle_anglers_tackle", "place": "P-HALL-DANCE"}]},
-    "knitters": {"weather": [{"rain": 0.25, "below": 8.0, "activity": "circle_knit_in", "place": "P-HALL-DANCE"}]},
-    "painters": {"weather": [{"rain": 0.25, "wind": 14.0, "below": 6.0, "activity": "circle_paint_in", "place": "P-HALL-DANCE"}]},
-    "naturalists": {"weather": [{"rain": 1.0, "wind": 15.0, "below": 0.0, "activity": "circle_naturalists_in", "place": "P-SCHOOL"}]},
-    "guitar": {"weather": [{"rain": 0.1, "wind": 14.0, "below": 2.0, "activity": "circle_guitar_in", "place": "P-HALL-CHOIR"}]},
-    "choir": {},
+    "anglers": {"weather": [{"rain": 4.0, "wind": 13.0, "below": -8.0, "activity": "circle_anglers_tackle", "place": "P-HALL-DANCE"}],
+                "occasion": {"id": "contest", "day": "last", "longer": 90, "activity": "circle_anglers_contest", "place": "S-PIER-HEAD", "crowd": "circle_contest", "crowd_hours": [0.25, 3.0]}},
+    "knitters": {"weather": [{"rain": 0.25, "below": 8.0, "activity": "circle_knit_in", "place": "P-HALL-DANCE"}],
+                 "occasion": {"id": "scarves", "day": "last", "months": [9, 10, 11, 12, 1, 2, 3, 4], "activity": "circle_knit_scarves", "place": "S-PLAYGROUND", "hour": 14.0, "crowd": "circle_scarves", "crowd_hours": [0.0, 1.5],
+                              "rain": 0.25, "below": -15.0}},
+    "painters": {"weather": [{"rain": 0.25, "wind": 14.0, "below": 6.0, "activity": "circle_paint_in", "place": "P-HALL-DANCE"}],
+                 "occasion": {"id": "show", "day": "last", "longer": 90, "months": [4, 5, 6, 7, 8, 9, 10], "activity": "circle_paint_show", "place": "S-PROM-EVENING", "crowd": "circle_show", "crowd_hours": [0.25, 3.0]}},
+    "naturalists": {"weather": [{"rain": 1.0, "wind": 15.0, "below": 0.0, "activity": "circle_naturalists_in", "place": "P-SCHOOL"}],
+                    "occasion": {"id": "trip", "day": "last", "longer": 60, "activity": "circle_naturalists_trip", "place": "S-BEACH-STONES"}},
+    "guitar": {"weather": [{"rain": 0.1, "wind": 14.0, "below": 2.0, "activity": "circle_guitar_in", "place": "P-HALL-CHOIR"}],
+               "occasion": {"id": "long", "day": "last", "longer": 100, "months": [5, 6, 7, 8, 9], "activity": "circle_guitar_long", "place": "S-BONFIRE", "crowd": "circle_bonfire_night", "crowd_hours": [0.0, 3.0]}},
+    "choir": {"occasion": {"id": "concert", "day": "festival", "longer": 45, "activity": "circle_choir_concert", "place": "P-HALL-CHOIR", "hour": 18.0, "crowd": "circle_concert", "crowd_hours": [-0.25, 1.75]},
+              "festival_more": 40},
 }
 # ================================================================================================ end of circles-deeper
 
@@ -254,7 +287,7 @@ def build_circles(folk, places, old):
     life_ids = set(IDS) | set(CIRCLE_LIFE_IDS)
     for c in out:
         for k, v in CIRCLE_LIFE.get(c["id"], {}).items():
-            for alt in v if k == "weather" else []:
+            for alt in v if k == "weather" else [v] if k == "occasion" else []:
                 if alt["place"] not in ids or alt["activity"] not in life_ids:
                     raise SystemExit("town_pursuits: %s: no place %s or activity %s" % (c["id"], alt["place"], alt["activity"]))
             c[k] = v

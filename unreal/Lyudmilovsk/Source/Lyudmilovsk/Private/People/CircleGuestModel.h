@@ -9,7 +9,10 @@
 //    (three visits), one of their own after six; a deed of the circle's kind done beside them (a fish caught on the pier
 //    with the anglers, a tune at the bonfire) is remembered apart; the members' bonds grow (the game's side: ULyudFriends);
 //  - the reminder on a meeting's day (the evening before for the dawn anglers), and "where have you been" after two
-//    meetings missed.
+//    meetings missed;
+//  - the month's occasion (the people's life decides its day: FWorld::CirclesNow; the game tells the model, SetToday):
+//    its own three rounds (words numbered from OccWords + 1), and at its end the occasion counted; at the anglers'
+//    contest whoever lands the most fish wins, and he may win the prize only as one of their own.
 // Saved as a flat map. Data: Content/PeopleData/circle_guest.json (tools/circles/build_circles.py). The game's side:
 // ULyudCircles (Public/People/LyudCircles.h).
 //
@@ -90,7 +93,15 @@ namespace LyudCircleGuest
 		std::string Lead;
 		/** How many wordings of the town invitation there are (line.town.circle.<id>.invite.<n>). */
 		int Invites = 2;
+		/** The month's occasion ("occasion": its id, "" none). Its rounds are words OccWords + 1 .. + Rounds. A contest
+		 *  ("contest": the game event that counts, fish_caught): he wins when he lands more than the best of them that day
+		 *  (BestOf), and is given Prize and the stamp PrizeStamp only as one of their own. */
+		std::string Occasion, OccEvent, Prize, PrizeStamp;
+		int PrizeCount = 1;
 	};
+
+	/** The number before an occasion's words: round n of it is r<OccWords + n>, do<..>, hero<..>. */
+	constexpr int OccWords = 100;
 
 	struct FData
 	{
@@ -144,6 +155,11 @@ namespace LyudCircleGuest
 				C.BackCount = std::max(1, V["bring"]["count"].I(1));
 				C.Lead = V["lead"].Str;
 				C.Invites = std::max(1, V["invites"].I(2));
+				C.Occasion = V["occasion"]["id"].Str;
+				C.OccEvent = V["occasion"]["contest"].Str;
+				C.Prize = V["occasion"]["prize"].Str;
+				C.PrizeStamp = V["occasion"]["stamp"].Str;
+				C.PrizeCount = std::max(1, V["occasion"]["count"].I(1));
 				// (the days, the hour and the place are circles.json's: Bind)
 				for (const LyudJson::FValue& D : V["days"].Items)
 				{
@@ -222,6 +238,10 @@ namespace LyudCircleGuest
 		Brought,
 		/** At the goodbye of a meeting he brought something to: the circle's thing for the road. */
 		Back,
+		/** An occasion he was at counted (N: how many of the circle's so far; Arg: 0 an occasion, a contest: 1 he won
+		 *  (the first win gives the stamp: Won), 2 one of them landed more, 3 he fished out of the contest, not yet one of
+		 *  their own). With Visit. */
+		Occasion,
 	};
 
 	struct FEvent
@@ -258,7 +278,22 @@ namespace LyudCircleGuest
 		int Brought = 0;        // how many meetings he brought the circle's thing to
 		int BringDay = -1;      // the last of them
 		int BackDay = -1;       // the day he was last given the thing for the road
+		int Occs = 0;           // the occasions he was at
+		int OccDay = -1;        // the day of the last of them
+		int Won = 0;            // the contests he won
+		int CatchDay = -1;      // the day Catch is of (not saved: a load the same morning starts the count again)
+		int Catch = 0;          // the contest's event (fish) counted by him at it today
 		bool bVisitedToday(int Day) const { return LastDay == Day; }
+	};
+
+	/** The circle's day as the people's life has it (FWorld::CirclesNow; SetToday): whether it meets, from what hour,
+	 *  and whether it is the month's occasion. Not saved: the game sends it again every second. */
+	struct FToday
+	{
+		int Day = -1;
+		bool bMeets = false;
+		float Hour = 0.f;
+		bool bOcc = false;
 	};
 
 	enum class EPhase : uint8_t { None, Welcome, Line, Prompt, Hero, Bye };
@@ -267,6 +302,7 @@ namespace LyudCircleGuest
 	{
 		FData Data;
 		std::vector<FState> States;
+		std::vector<FToday> Todays;
 		/** One town invitation a day at most. */
 		int LastInviteDay = -1;
 
@@ -294,6 +330,32 @@ namespace LyudCircleGuest
 		}
 
 		FState& S(int C) { if (States.size() != Data.Circles.size()) { States.resize(Data.Circles.size()); } return States[(size_t)C]; }
+
+		/** The people's life's day of circle C (ULyudCircles every second; the sim's test the same). */
+		void SetToday(int C, int Day, bool bMeets, float Hour, bool bOcc)
+		{
+			if (!Ok(C))
+			{
+				return;
+			}
+			if (Todays.size() != Data.Circles.size())
+			{
+				Todays.resize(Data.Circles.size());
+			}
+			FToday& T = Todays[(size_t)C];
+			T.Day = Day;
+			T.bMeets = bMeets;
+			T.Hour = Hour;
+			T.bOcc = bOcc && !Data.Circles[(size_t)C].Occasion.empty();
+		}
+		const FToday* TodayOf(int C, int Day) const { return C >= 0 && C < (int)Todays.size() && Todays[(size_t)C].Day == Day ? &Todays[(size_t)C] : nullptr; }
+		/** It meets today (the life's word when it has given it, else its weekdays) and from what hour. */
+		bool MeetsToday(int C, int Day, int Weekday) const { const FToday* T = TodayOf(C, Day); return T ? T->bMeets : MeetsOn(C, Weekday); }
+		float HourToday(int C, int Day) const { const FToday* T = TodayOf(C, Day); return T ? T->Hour : (Ok(C) ? Data.Circles[(size_t)C].Hour : 0.f); }
+		/** Today is the circle's occasion. */
+		bool OccToday(int C, int Day) const { const FToday* T = TodayOf(C, Day); return T && T->bOcc; }
+		/** The best of the members' catches at the contest of that day (1 to 3: the same for the same day). */
+		static int BestOf(int C, int Day) { return 1 + ((Day * 7 + C * 3) % 3 + 3) % 3; }
 		const FState* Sc(int C) const { return C >= 0 && C < (int)States.size() ? &States[(size_t)C] : nullptr; }
 		bool Ok(int C) const { return C >= 0 && C < (int)Data.Circles.size(); }
 
@@ -401,7 +463,10 @@ namespace LyudCircleGuest
 			return Before % std::max(1, Data.Circles[(size_t)C].Sets);
 		}
 		/** The number of a round's words (r<n>, do<n>, hero<n>): the sets one after another. */
-		int WordsOf(int C, int Day, int RoundN) const { return Ok(C) ? SetNow(C, Day) * Data.Circles[(size_t)C].Rounds + RoundN : RoundN; }
+		int WordsOf(int C, int Day, int RoundN) const
+		{
+			return !Ok(C) ? RoundN : OccToday(C, Day) ? OccWords + RoundN : SetNow(C, Day) * Data.Circles[(size_t)C].Rounds + RoundN;
+		}
 		int PromptRound() const { return In >= 0 && Phase == EPhase::Prompt ? Round : 0; }
 
 		void Tick(float Dt, int Day, int Weekday, const FSeen& Seen, std::vector<FEvent>& Out)
@@ -531,6 +596,12 @@ namespace LyudCircleGuest
 			}
 			const FCircle& Ci = Data.Circles[(size_t)C];
 			FState& St = S(C);
+			// the contest: every fish he lands at it today counts (whatever the deed's own once a day)
+			if (!Ci.OccEvent.empty() && Ci.OccEvent == Event && OccToday(C, Day) && St.InvitedDay >= 0)
+			{
+				St.Catch = St.CatchDay == Day ? St.Catch + 1 : 1;
+				St.CatchDay = Day;
+			}
 			if (Ci.DeedEvent.empty() || Ci.DeedEvent != Event || (!Ci.DeedTarget.empty() && Ci.DeedTarget != Target) || St.InvitedDay < 0 || St.DeedDay == Day)
 			{
 				return false;
@@ -554,15 +625,18 @@ namespace LyudCircleGuest
 					continue;
 				}
 				// asked today, or standing by the meeting now: he knows (no "meets today" a second after the invitation)
-				if (MeetsOn(C, Weekday) && (St.InvitedDay == Day || By == C || At == C))
+				const bool bToday = MeetsToday(C, Day, Weekday);
+				const float AtHour = HourToday(C, Day);
+				if (bToday && (St.InvitedDay == Day || By == C || At == C))
 				{
 					St.RemindDay = std::max(St.RemindDay, Day);
 					continue;
 				}
-				if (MeetsOn(C, Weekday) && St.RemindDay != Day && !St.bVisitedToday(Day) && Hour >= Ci.Hour - R.RemindAheadH && Hour < Ci.Hour - 0.25f)
+				// (N 2: today is its occasion)
+				if (bToday && St.RemindDay != Day && !St.bVisitedToday(Day) && Hour >= AtHour - R.RemindAheadH && Hour < AtHour - 0.25f)
 				{
 					St.RemindDay = Day;
-					Out.push_back({ EEvent::Remind, C, 0, 0 });
+					Out.push_back({ EEvent::Remind, C, OccToday(C, Day) ? 2 : 0, 0 });
 				}
 				else if (Ci.Hour < R.EarlyHour && MeetsOn(C, Weekday + 1) && St.RemindDay != Day + 1 && Hour >= R.EveHour)
 				{
@@ -599,8 +673,8 @@ namespace LyudCircleGuest
 				{
 					continue;
 				}
-				std::snprintf(Buf, sizeof Buf, "%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d", St.InvitedDay, St.Visits, St.LastDay, St.Deeds, St.DeedDay, St.bGift ? 1 : 0, St.RemindDay,
-					St.RoundsDay, St.RoundsDone, St.Brought, St.BringDay, St.BackDay);
+				std::snprintf(Buf, sizeof Buf, "%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d", St.InvitedDay, St.Visits, St.LastDay, St.Deeds, St.DeedDay, St.bGift ? 1 : 0,
+					St.RemindDay, St.RoundsDay, St.RoundsDone, St.Brought, St.BringDay, St.BackDay, St.Occs, St.OccDay, St.Won);
 				Out[Data.Circles[(size_t)C].Id] = Buf;
 			}
 			std::snprintf(Buf, sizeof Buf, "%d", LastInviteDay);
@@ -622,10 +696,10 @@ namespace LyudCircleGuest
 				{
 					continue;       // a circle the data no longer has
 				}
-				// (saves from before the things brought have nine numbers: the rest keep these)
-				int V[12] = { -1, 0, -1, 0, -1, 0, -1, -1, 0, 0, -1, -1 };
+				// (saves from before the things brought have nine numbers, from before the occasions twelve: the rest keep these)
+				int V[15] = { -1, 0, -1, 0, -1, 0, -1, -1, 0, 0, -1, -1, 0, -1, 0 };
 				size_t At_ = 0;
-				for (int I = 0; I < 12 && At_ <= KV.second.size(); I++)
+				for (int I = 0; I < 15 && At_ <= KV.second.size(); I++)
 				{
 					const size_t End = std::min(KV.second.find(',', At_), KV.second.size());
 					if (End > At_)
@@ -647,6 +721,9 @@ namespace LyudCircleGuest
 				St.Brought = std::max(0, V[9]);
 				St.BringDay = V[10];
 				St.BackDay = V[11];
+				St.Occs = std::max(0, V[12]);
+				St.OccDay = V[13];
+				St.Won = std::max(0, V[14]);
 				// (a visit is never without an invitation)
 				if (St.Visits > 0 && St.InvitedDay < 0)
 				{
@@ -678,9 +755,25 @@ namespace LyudCircleGuest
 			{
 				return;
 			}
+			// one of their own already before today: he may win their contest
+			const bool bOwn = St.Visits >= Data.R.MemberVisits;
 			St.LastDay = Day;
 			St.Visits++;
 			Out.push_back({ EEvent::Visit, C, St.Visits, 0 });
+			if (OccToday(C, Day) && St.OccDay != Day)
+			{
+				const FCircle& Ci = Data.Circles[(size_t)C];
+				St.OccDay = Day;
+				St.Occs++;
+				int How = 0;
+				if (!Ci.OccEvent.empty())
+				{
+					const int Mine = St.CatchDay == Day ? St.Catch : 0;
+					How = !bOwn ? 3 : Mine > BestOf(C, Day) ? 1 : 2;
+					St.Won += How == 1 ? 1 : 0;
+				}
+				Out.push_back({ EEvent::Occasion, C, St.Occs, How });
+			}
 			if (St.Visits == 1)
 			{
 				Out.push_back({ EEvent::FirstVisit, C, 0, 0 });

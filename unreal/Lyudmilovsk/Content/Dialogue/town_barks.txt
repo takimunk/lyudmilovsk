@@ -6246,6 +6246,7 @@ say = town.pev_after.1..2
 # No first-person past tense here: the lines are said by men and women alike.
 # The circles in bad weather (docs/town_pursuits.md "The circles over the weeks"): under a roof instead
 # (the naturalists' school is not drawn: no lines for it).
+# The circles' month's occasions (docs/town_pursuits.md "The circles over the weeks"), and who comes to look and listen.
 # The library book in their hands, by its title ({8}: FWorld::ThingTitle, one of the library's own classics).
 
 [pursuit_buy_bread]
@@ -6322,6 +6323,51 @@ say = town.pursuit_paint_in.1..2
 [pursuit_guitar_in]
 doing = circle_guitar_in
 say = town.pursuit_guitar_in.1..2
+
+[pursuit_anglers_contest]
+doing = circle_anglers_contest
+say = town.pursuit_anglers_contest.1..3
+
+[pursuit_crowd_contest]
+doing = circle_crowd_contest
+say = town.pursuit_crowd_contest.1..2
+
+[pursuit_knit_scarves]
+doing = circle_knit_scarves
+say = town.pursuit_knit_scarves.1..2
+
+[pursuit_crowd_scarves]
+doing = circle_crowd_scarves
+say = town.pursuit_crowd_scarves.1..2
+
+[pursuit_paint_show]
+doing = circle_paint_show
+say = town.pursuit_paint_show.1..2
+
+[pursuit_crowd_show]
+doing = circle_crowd_show
+say = town.pursuit_crowd_show.1..2
+
+[pursuit_naturalists_trip]
+doing = circle_naturalists_trip
+age = kid teen
+say = town.pursuit_naturalists_trip.1..2
+
+[pursuit_guitar_long]
+doing = circle_guitar_long
+say = town.pursuit_guitar_long.1..2
+
+[pursuit_crowd_bonfire]
+doing = circle_crowd_bonfire
+say = town.pursuit_crowd_bonfire.1..2
+
+[pursuit_choir_concert]
+doing = circle_choir_concert
+say = town.pursuit_choir_concert.1..2
+
+[pursuit_crowd_concert]
+doing = circle_crowd_concert circle_crowd_concert_stand
+say = town.pursuit_crowd_concert.1..2
 
 [pursuit_read_title]
 doing = read_bench
