@@ -366,9 +366,9 @@
   "ja": "手伝ってもらった打ち上げ"
  },
  "city.coll.kites.rescue": {
-  "ru": "Змей, спасённый у земли",
-  "en": "A kite saved near the ground",
-  "ja": "地面すれすれで立て直す"
+  "ru": "Змей, снятый с дерева",
+  "en": "A kite got down from a tree",
+  "ja": "木から下ろした凧"
  },
  "city.coll.kites.lesson": {
   "ru": "Урок управления змеем",
@@ -384,6 +384,11 @@
   "ru": "Змей-дракон",
   "en": "The dragon kite",
   "ja": "竜の凧"
+ },
+ "city.coll.kites.theirs": {
+  "ru": "Змей, возвращённый хозяину",
+  "en": "A kite given back to its owner",
+  "ja": "持ち主に返した凧"
  },
  "city.coll.sky.moon_crescent": {
   "ru": "Серп Луны",

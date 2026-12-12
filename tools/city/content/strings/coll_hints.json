@@ -615,6 +615,11 @@
   "en": "a minute up with a long-tailed kite",
   "ja": "長い尾の凧で一分間"
  },
+ "city.coll.kites.theirs.hint": {
+  "ru": "сними с дерева чужого змея и верни хозяину",
+  "en": "get somebody's kite down from a tree and give it back",
+  "ja": "木に引っかかった人の凧を下ろして返す"
+ },
  "city.coll.winter.first_glide.hint": {
   "ru": "на коньках по замёрзшему пруду в парке",
   "en": "on skates on the park's frozen pond",
