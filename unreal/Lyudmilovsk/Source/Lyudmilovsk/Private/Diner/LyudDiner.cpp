@@ -1446,7 +1446,7 @@ void ALyudDiner::TickSeats(float DeltaTime)
 	{
 		SeatPollIn = 0.12f;
 		const int32 Was = SeatLooked;
-		SeatLooked = bBusy || Hero->IsOnBike() ? -1 : SeatInView();
+		SeatLooked = bBusy || Hero->IsOnBike() || Hero->IsLeadingBike() ? -1 : SeatInView();
 		// a door in view takes E (ULyudDoorSubsystem polls it): no seat offered then, or one press opens it and sits him down
 		if (const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this); SeatLooked >= 0 && DoorSys && DoorSys->DoorInView())
 		{

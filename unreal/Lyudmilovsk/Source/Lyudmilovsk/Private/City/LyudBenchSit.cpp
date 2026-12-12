@@ -234,7 +234,7 @@ void ULyudBenchSit::Tick(float DeltaTime)
 	{
 		Release();
 	}
-	if (!Hero || Hero->IsHidden() || Hero->IsOnBike() || UGameplayStatics::IsGamePaused(World))
+	if (!Hero || Hero->IsHidden() || Hero->IsOnBike() || Hero->IsLeadingBike() || UGameplayStatics::IsGamePaused(World))
 	{
 		SetPrompt(0);
 		return;

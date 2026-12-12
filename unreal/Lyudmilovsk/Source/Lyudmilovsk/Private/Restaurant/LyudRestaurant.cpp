@@ -1480,7 +1480,7 @@ FVector ALyudRestaurant::StandOffsetFor(int32 Seat) const
 bool ALyudRestaurant::SitHero(int32 Seat)
 {
 	AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld());
-	if (!H || H->IsSeated() || H->IsOnBike())
+	if (!H || H->IsSeated() || H->IsOnBike() || H->IsLeadingBike())
 	{
 		return false;
 	}
@@ -1936,7 +1936,7 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	if (HeroSeatIx < 0)
 	{
 		// standing inside by a free chair of a free table: E sits down
-		int32 Seat = bInside && !H->IsSeated() && !bEating ? SeatNearHero(95.f) : -1;
+		int32 Seat = bInside && !H->IsSeated() && !H->IsOnBike() && !H->IsLeadingBike() && !bEating ? SeatNearHero(95.f) : -1;
 		// a door in view takes E (the doors poll it): no chair offered then, or one press opens it and sits him down
 		if (const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this); Seat >= 0 && DoorSys && DoorSys->DoorInView())
 		{
