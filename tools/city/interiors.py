@@ -46,6 +46,9 @@ MAP = os.path.join(CONTENT, "UI", "map.json")
 PEOPLE_FILES = (os.path.join(CONTENT, "PeopleData", "people.json"), os.path.join(CONTENT, "PeopleData", "townsfolk.json"))
 # what a quest's `photo <target>` may be besides a map place: the dog Maru, a resident's key (photo_subjects)
 PHOTO_ANIMALS = ("maru",)
+# the weekend fair's sights a sharp frame tells of (ULyudPhoto::TellPlaces, ALyudFunfair::PhotoSights; docs/weekend_fair.md
+# "Photographs"): the lit lane in the evening, the chain swing running, a swing boat at the top, a face in the photo board
+PHOTO_FAIR = ("wfair_lights", "wfair_chain", "wfair_boats", "wfair_board")
 FESTIVALS = os.path.join(CONTENT, "PeopleData", "festivals.json")
 RUMOURS = os.path.join(CONTENT, "PeopleData", "rumours.json")   # the talk of the town's kinds (tools/rumours/rumours.py)
 LANGS = ("ru", "en", "ja")
@@ -88,8 +91,9 @@ ACT_FIELDS = ("prompt", "minutes", "price", "lines", "pose", "sound", "event", "
 UNTIL_NAMES = ("cruise_event",)
 # screens of other systems an act may open instead of its page ("open"; ULyudCityThings::OnOpen): the library's classics, the
 # photo studio's counter service, the darkroom where the hero develops his own film, the photo club's monthly contest (its
-# table: hand a print in, hear the result) and the wall of its winners (Private/Photo/LyudPhoto.cpp, docs/photo.md)
-OPEN_SCREENS = ("books", "piano", "photo_lab", "photo_darkroom", "photo_contest", "photo_wall",
+# table: hand a print in, hear the result) and the wall of its winners (Private/Photo/LyudPhoto.cpp, docs/photo.md), the
+# weekend fair's photo board, where a passer-by takes the hero with his own camera (photo_pose, docs/weekend_fair.md)
+OPEN_SCREENS = ("books", "piano", "photo_lab", "photo_darkroom", "photo_contest", "photo_wall", "photo_pose",
                 "poker")   # the ship's card table (ULyudShipPoker, docs/ship.md "Poker")
 # the beach's own quest event (ULyudBeach, docs/beach.md): beach shell | amber | skip3 | skip5 | skip_record | castle | swim ...
 QUEST_EVENTS += ("beach",)
@@ -469,8 +473,8 @@ def prop_rule(rules, kind, props):
 
 def photo_subjects():
     """The subjects a quest's `photo <target>` may name besides a place of map.json (Private/Photo/LyudPhoto.cpp sends the
-    event for a sharp developed frame of them): the dog Maru and every resident's key."""
-    out = set(PHOTO_ANIMALS)
+    event for a sharp developed frame of them): the dog Maru, the weekend fair's sights and every resident's key."""
+    out = set(PHOTO_ANIMALS) | set(PHOTO_FAIR)
     for path in PEOPLE_FILES:
         if os.path.exists(path):
             out |= {p["key"] for p in load(path).get("people", []) if p.get("key")}

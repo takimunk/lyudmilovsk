@@ -24,8 +24,8 @@ static int WeekendFair()
 	AttachRail(W);
 	std::printf("the weekend fair (docs/weekend_fair.md):\n");
 	const char* ActNames[] = { "wfair_set_up", "wfair_vend", "wfair_stroll", "wfair_eve_stroll", "wfair_buy", "wfair_ticket", "wfair_snack",
-		"wfair_watch", "wfair_ride_chain", "wfair_ride_boats", "wfair_game", "wfair_listen", "fair_ride_carousel", "fair_ride_wheel" };
-	enum { SetUp, Vend, Stroll, EveStroll, Buy, Ticket, Snack, Watch, RideChain, RideBoats, Game, Listen, RideCarousel, RideWheel, NumActs };
+		"wfair_watch", "wfair_ride_chain", "wfair_ride_boats", "wfair_game", "wfair_listen", "fair_ride_carousel", "fair_ride_wheel", "wfair_pose" };
+	enum { SetUp, Vend, Stroll, EveStroll, Buy, Ticket, Snack, Watch, RideChain, RideBoats, Game, Listen, RideCarousel, RideWheel, Pose, NumActs };
 	int Act[NumActs];
 	bool bAll = true;
 	std::map<int, int> Which;
@@ -35,7 +35,7 @@ static int WeekendFair()
 		bAll = bAll && Act[I] >= 0;
 		Which[Act[I]] = I;
 	}
-	CHECK(bAll, "the fair's fourteen activities are in the town");
+	CHECK(bAll, "the fair's fifteen activities are in the town");
 	std::vector<int> FairPlaces;
 	for (int Pi = 0; Pi < (int)W.Places.size(); Pi++)
 	{
@@ -45,7 +45,7 @@ static int WeekendFair()
 			FairPlaces.push_back(Pi);
 		}
 	}
-	CHECK(FairPlaces.size() == 15, "the fair's fifteen places are in the town (%zu)", FairPlaces.size());
+	CHECK(FairPlaces.size() == 16, "the fair's sixteen places are in the town (%zu)", FairPlaces.size());
 	if (!bAll || FairPlaces.empty())
 	{
 		return 1;
@@ -168,7 +168,7 @@ static int WeekendFair()
 			}
 		}
 		std::printf("    Saturday person-minutes:");
-		for (int A = 0; A < NumActs; A++) std::printf(" %s %.0f", ActNames[A] + (A < 12 ? 6 : 0), Mins[A]);
+		for (int A = 0; A < NumActs; A++) std::printf(" %s %.0f", ActNames[A] + (std::strncmp(ActNames[A], "wfair_", 6) == 0 ? 6 : 0), Mins[A]);
 		std::printf("\n    at once: noon %d, evening %d (eve strollers %d), after closing %d; vendors never under %d; riders seated up to %d, waiting up to %d\n",
 			Noon.All, Eve.All, Eve.N[EveStroll], Late.All, MinVend, PeakSeated, PeakWait);
 		CHECK(Before.All - Before.N[Vend] == 0, "Saturday: nobody but the crew at the fair before it opens (%d)", Before.All - Before.N[Vend]);
@@ -179,6 +179,7 @@ static int WeekendFair()
 		CHECK(Mins[Buy] >= 60 && Mins[Ticket] >= 20 && Mins[Snack] >= 60, "Saturday: buying, tickets, snacks (%.0f, %.0f, %.0f person-minutes)", Mins[Buy], Mins[Ticket], Mins[Snack]);
 		CHECK(Mins[RideChain] >= 60 && Mins[RideBoats] >= 30, "Saturday: the chain swing and the boats are ridden (%.0f, %.0f person-minutes)", Mins[RideChain], Mins[RideBoats]);
 		CHECK(Mins[Game] >= 20 && Mins[Listen] >= 20 && Mins[Watch] >= 30, "Saturday: games, the organ, watchers by the fences (%.0f, %.0f, %.0f person-minutes)", Mins[Game], Mins[Listen], Mins[Watch]);
+		CHECK(Mins[Pose] >= 60, "Saturday: faces in the photo board's holes and friends before it (%.0f person-minutes, at least 60)", Mins[Pose]);
 		CHECK(PeakSeated >= 4, "Saturday: riders in the seats, up to %d at once (at least 4)", PeakSeated);
 		CHECK(MidRun == 0, "Saturday: nobody takes a seat while a ride turns (%d)", MidRun);
 		CHECK(Late.All == 0, "Saturday: half an hour after closing nobody is left (%d)", Late.All);

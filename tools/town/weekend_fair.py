@@ -3,7 +3,7 @@
 promenade's north stretch (north of the beach, in front of the old fair's terrace), on Saturday and Sunday it is open
 from ten till late, and on Sunday night it is gone. A lane of five striped tents (candy apples, candy floss, tea and
 doughnuts, sweets, balloons), the hoopla at the lane's south end and a long table by the tea tent, and, across it under the trees, the ticket booth, the chain swing, the tin cans, the swing
-boats, the barrel organ and the wheel of luck; garlands of bulbs over the lane. The old fair's carousel and Ferris wheel
+boats, the barrel organ, the wheel of luck and a painted photo board with holes for faces; garlands of bulbs over the lane. The old fair's carousel and Ferris wheel
 (P-FAIR, on the terrace above) get riders too.
 
 Like tools/town/town_promenade.py this adds to the town generator's output and is idempotent (tools/town/town_life.py
@@ -18,6 +18,7 @@ What it writes:
   Content/PeopleData/town_places.json   P-WFAIR (the lane: strolling, watching and snack spots), P-WFAIR-<stall> (a vendor
                                         and a line), P-WFAIR-CASH, P-WFAIR-CANS, P-WFAIR-LUCK, P-WFAIR-RINGS, P-WFAIR-ORGAN, P-WFAIR-CHAIN and
                                         P-WFAIR-BOATS (an operator, the seats: slots with "seat" and the gate as "approach"),
+                                        P-WFAIR-PHOTO (the photo board: two pose spots behind its holes, two before it),
                                         P-RIDE-CAROUSEL and P-RIDE-WHEEL (the old fair's rides' seats)
   Content/PeopleData/activities.json    its rows (each "when" a condition of ULyudStreetLife: wfair_setup, wfair_open,
                                         wfair_eve, fair_rides; the rides' rows carry "cycle": [run, stand, offset] s)
@@ -95,6 +96,14 @@ CHAIN_AT = (-16.0, 30.0)    # clear of P-KIOSK5 (the bus-stop kiosk at a -32.8, 
 CHAIN_GATE_I = CHAIN_AT[1] - 6.1
 BOATS_AT = (8.0, 23.6)
 LOOK = (58.0, 2.6)           # the look-out over the lane; its user stands 1.2 m nearer the kerb
+# the painted face-in-hole photo board (a sailor and a mermaid on a sea, CityKitFair's PhotoBoard) on the sea side of the lane
+# between the poles at a 50 and 66 (across the lane a tree stands at a 58), its painted face to the lane like the tents;
+# whoever poses stands behind it with the real sea at his back, the face in a hole; a picture is taken from the lane
+PHOTO = (62.0, STALL_I)
+PHOTO_FACE = IN_YAW
+PHOTO_HOLES = (-0.45, 0.45)     # the holes' middles along the board (its +Y, the mesh's), metres
+PHOTO_BEHIND = 0.32             # where the poser stands behind the board's face
+PHOTO_LENS = 3.2                # where a friend with a camera stands before it
 ARCH_A = (-70.0, 70.0)
 
 # the rides' cycles and geometry (Private/City/FunfairModel.h turns them by these numbers; metres, seconds)
@@ -121,6 +130,7 @@ ACTIVITIES_ROWS = [
     '{"id": "wfair_game", "places": ["wfair_game"], "slots": ["game_spot"], "pose": "stand", "minutes": [4, 10], "hours": [10.2, 21.6], "ages": [6, 200], "meets": {"fun": 0.9, "social": 0.3}, "base": 0.1, "trait": "gamer", "when": "wfair_open"}',
     '{"id": "wfair_listen", "places": ["wfair_organ"], "slots": ["listen_spot"], "pose": "look", "minutes": [6, 20], "hours": [10.2, 21.7], "ages": [3, 200], "meets": {"fun": 0.7, "social": 0.4, "mind": 0.2}, "base": 0.1, "trait": "studious", "when": "wfair_open"}',
     '{"id": "fair_ride_carousel", "places": ["fair_carousel"], "slots": ["ride_seat"], "pose": "sit", "minutes": [4, 4], "hours": [10.2, 20.6], "ages": [3, 70], "meets": {"fun": 1.0, "social": 0.3}, "base": 0.1, "trait": "active", "when": "fair_rides", "cycle": [150, 90, 0]}',
+    '{"id": "wfair_pose", "places": ["wfair_photo"], "slots": ["pose_spot", "photo_spot"], "pose": "stand", "minutes": [3, 6], "hours": [10.2, 21.6], "ages": [13, 200], "meets": {"fun": 0.7, "social": 0.5}, "base": 0.2, "trait": "social", "when": "wfair_open", "talk": 1}',
     '{"id": "fair_ride_wheel", "places": ["fair_wheel"], "slots": ["ride_seat"], "pose": "sit", "minutes": [4, 4], "hours": [10.2, 20.6], "ages": [5, 200], "meets": {"fun": 0.9, "nature": 0.5, "social": 0.3}, "base": 0.1, "trait": "nature", "when": "fair_rides", "cycle": [150, 90, 120]}',
 ]
 ACT_IDS = [json.loads(r)["id"] for r in ACTIVITIES_ROWS]
@@ -166,10 +176,10 @@ MANNER_ROWS = [
 ]
 MANNER_MARK = ', "from": "weekend_fair"}'
 PLACE_IDS = (["P-WFAIR"] + ["P-WFAIR-" + t.upper() for t, _ in STALLS]
-             + ["P-WFAIR-CASH", "P-WFAIR-CANS", "P-WFAIR-LUCK", "P-WFAIR-RINGS", "P-WFAIR-ORGAN", "P-WFAIR-CHAIN", "P-WFAIR-BOATS", "P-RIDE-CAROUSEL", "P-RIDE-WHEEL"])
+             + ["P-WFAIR-CASH", "P-WFAIR-CANS", "P-WFAIR-LUCK", "P-WFAIR-RINGS", "P-WFAIR-ORGAN", "P-WFAIR-CHAIN", "P-WFAIR-BOATS", "P-WFAIR-PHOTO", "P-RIDE-CAROUSEL", "P-RIDE-WHEEL"])
 EXTRA_IDS = (["P-WFAIR-" + t.upper() for t, _ in STALLS]
              + ["P-WFAIR-CASH", "P-WFAIR-CANS", "P-WFAIR-LUCK", "P-WFAIR-RINGS", "P-WFAIR-TABLE", "P-WFAIR-ORGAN", "P-WFAIR-CHAIN",
-                "P-WFAIR-BOATS", "P-WFAIR-LOOK", "P-RIDE-WHEEL"])
+                "P-WFAIR-BOATS", "P-WFAIR-LOOK", "P-WFAIR-PHOTO", "P-RIDE-WHEEL"])
 
 # the fair's people: (job, place, the slot's tag, ages, a woman / a man / either)
 JOBS = [
@@ -327,6 +337,7 @@ def funfair_doc(old_rides):
     prop("luck_booth", W(*LUCK), SEA_YAW)
     prop("rings_booth", W(*RINGS), IN_YAW)
     prop("bench_table", W(*TABLE), IN_YAW)
+    prop("photo_board", W(*PHOTO), PHOTO_FACE)
     prop("ride_hut", off(W(*CHAIN_AT), SEA_YAW, 6.0, 4.3), SEA_YAW, variant=0)
     prop("ride_hut", off(W(*BOATS_AT), SEA_YAW, 5.0, -5.0), SEA_YAW, variant=1)
     for a in ARCH_A:
@@ -501,6 +512,10 @@ def extras(whl):
     at = W(*LOOK)
     out.append(extra("P-WFAIR-LOOK", "wfair_look", at, "Огни ярмарки", "The fair's lights", [
         ("wfair_view", "board", at, 1.5, SEA_YAW, OD([("topic", "view")]))], stand=(off(at, SEA_YAW, STAND), IN_YAW)))
+    at = W(*PHOTO)
+    # the board's painted face: E before it, and a passer-by takes the hero with his own camera, his face in a hole (ULyudPhoto)
+    out.append(extra("P-WFAIR-PHOTO", "wfair_photo", at, "Фотостенд «Привет с моря»", "The seaside photo board", [
+        ("photo_board", "machine", off(at, PHOTO_FACE, 0.4), 1.2, PHOTO_FACE, OD([("what", "photo_board")]))]))
     g = wheel_gate(whl)
     out.append(extra("P-RIDE-WHEEL", "ride_wheel", g, "Колесо обозрения", "The Ferris wheel", [
         ("wheel_gate", "machine", g, 1.0, whl["yaw"] - 90.0, OD([("what", "ride")]))], stand=(off(g, whl["yaw"] - 90.0, STAND), whl["yaw"] + 90.0)))
@@ -572,7 +587,7 @@ def check_clear(doc, pub, places):
     solid = [(p["at"][0], p["at"][1], 2.2 if p["kind"] == "tree_grate" else 0.9) for p in pub["props"]
              if p["kind"] in ("lamp", "tree_grate", "bench_promenade", "bin", "flowerbed") and abs(p["at"][1] - K0[1]) < 110]
     size = {"tent": 2.0, "cash_booth": 1.3, "cans_booth": 1.7, "organ": 1.0, "luck_booth": 1.5, "rings_booth": 1.7, "bench_table": 1.2, "ride_hut": 0.9,
-            "pole": 0.2, "arch": 0.3, "poster": 0.6}
+            "pole": 0.2, "arch": 0.3, "poster": 0.6, "photo_board": 1.2}
     for it in doc["props"]:
         for x, y, r in solid:
             if math.hypot(it["at"][0] - x, it["at"][1] - y) < r + size[it["kind"]]:
@@ -598,7 +613,7 @@ def check_clear(doc, pub, places):
         for x, y, half, yaw, pid in plots:
             if outside(at, x, y, half, yaw) < r0:
                 sys.exit("weekend_fair: the %s at %.1f, %.1f stands on the plot %s" % (what, at[0], at[1], pid))
-    return [(x, y) for x, y, _ in solid] + [(it["at"][0], it["at"][1]) for it in doc["props"] if it["kind"] in ("pole", "poster", "ride_hut", "bench_table")]
+    return [(x, y) for x, y, _ in solid] + [(it["at"][0], it["at"][1]) for it in doc["props"] if it["kind"] in ("pole", "poster", "ride_hut", "bench_table", "photo_board")]
 
 
 def build():
@@ -628,6 +643,10 @@ def build():
     bc, bs = boat_seats()
     # boat 0 is the hero's (both its seats): the town takes boats 1 and 2
     new.append(ride_place("P-WFAIR-BOATS", "wfair_boats", bc, bs, boats_gate(), BOATS["seat_h"], (off(bc, SEA_YAW, 5.0, -3.9), IN_YAW - 60.0), first=2))
+    # the photo board: two behind it with their faces in the holes, two before it with a camera (one activity, wfair_pose)
+    c = W(*PHOTO)
+    new.append(place("P-WFAIR-PHOTO", "wfair_photo", c, PHOTO_FACE, [slot("pose_spot", off(c, PHOTO_FACE, -PHOTO_BEHIND, y), PHOTO_FACE) for y in PHOTO_HOLES]
+                     + [slot("photo_spot", off(c, PHOTO_FACE, PHOTO_LENS, y), PHOTO_FACE + 180.0) for y in (-0.7, 0.7)]))
     new.append(ride_place("P-RIDE-CAROUSEL", "fair_carousel", car["at"], carousel_seats(car), carousel_gate(car), CAROUSEL["seat_h"]))
     new.append(ride_place("P-RIDE-WHEEL", "fair_wheel", whl["at"], wheel_seats(whl), wheel_gate(whl), WHEEL["seat_h"]))
     assert [p["id"] for p in new] == PLACE_IDS, [p["id"] for p in new]
@@ -706,6 +725,7 @@ def build():
         tp("chain", W(CHAIN_AT[0] + 2.0, CHAIN_GATE_I - 1.7), IN_YAW, "12:00"),
         tp("boats", W(BOATS_AT[0] + 2.0, 16.6), IN_YAW, "12:00"),
         tp("organ", W(ORGAN[0], 16.0), IN_YAW, "18:00"),
+        tp("photo", off(W(*PHOTO), PHOTO_FACE, PHOTO_LENS + 1.0), PHOTO_FACE + 180.0, "12:00"),
         tp("carousel", [car["at"][0] + 7.0, car["at"][1]], 180.0, "12:00"),
         tp("wheel", off(whl["at"], whl["yaw"] - 90.0, 5.0), whl["yaw"] + 90.0, "12:00"),
     ])]))

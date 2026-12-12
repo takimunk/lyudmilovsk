@@ -74,6 +74,11 @@
   "en": "The Ferris wheel",
   "ja": "観覧車"
  },
+ "city.plot.p_wfair_photo.name": {
+  "ru": "Фотостенд «Привет с моря»",
+  "en": "The «Greetings from the sea» photo board",
+  "ja": "「海からこんにちは」の顔出しパネル"
+ },
  "city.shop.wfair_apple.title": {
   "ru": "Карамельные яблоки",
   "en": "Candy apples",
@@ -823,5 +828,90 @@
   "ru": "Старая ярмарка: колесо обозрения",
   "en": "Old fair: the Ferris wheel",
   "ja": "古い遊園地：観覧車"
+ },
+ "city.wf.photo_board.prompt": {
+  "ru": "E — сняться в фотостенде (свой аппарат)",
+  "en": "E — be taken in the photo board (your own camera)",
+  "ja": "E：顔出しパネルで撮ってもらう（自分のカメラ）"
+ },
+ "city.wf.pt.photo": {
+  "ru": "Ярмарка: фотостенд",
+  "en": "Fair: the photo board",
+  "ja": "縁日：顔出しパネル"
+ },
+ "city.ask.wfair.cash.photos": {
+  "ru": "Вам не нужны снимки ярмарки?",
+  "en": "Do you need pictures of the fair?",
+  "ja": "縁日の写真は要りませんか？"
+ },
+ "city.ask.wfair.cash.photos.1": {
+  "ru": "Ой, нужны! Хозяин к будущему году новую афишу хочет, а у нас одни рисунки.",
+  "en": "Oh, we do! The owner wants a new poster for next year, and all we have are drawings.",
+  "ja": "ええ、欲しいの！親方が来年の新しいポスターを作りたがってるのに、うちには絵しかなくて。"
+ },
+ "city.ask.wfair.cash.photos.2": {
+  "ru": "Сними вечерние огни над аллеей, цепочную карусель на полном ходу и лодочки, когда они взлетают под самое небо.",
+  "en": "Take the evening lights over the lane, the chain swing at full speed and the swing boats when they fly right up to the sky.",
+  "ja": "夕方の通りの電球と、全速で回る回転ブランコと、空まで振れた舟ブランコを撮ってきて。"
+ },
+ "city.ask.wfair.cash.photos.3": {
+  "ru": "Принесёшь отпечатки — заплачу, и билетов дам.",
+  "en": "Bring me the prints and I'll pay you, with tickets on top.",
+  "ja": "プリントを持ってきたら、お金と切符をあげるわ。"
+ },
+ "city.ask.wfair.cash.photos.done": {
+  "ru": "Вот снимки для афиши.",
+  "en": "Here are the pictures for the poster.",
+  "ja": "ポスター用の写真です。"
+ },
+ "city.ask.wfair.cash.photos.done.1": {
+  "ru": "Ну и огни! Вот это будет афиша. Держи, и катайся на здоровье.",
+  "en": "What lights! That will make a poster. Here, and enjoy the rides.",
+  "ja": "なんてきれいな灯り！いいポスターになるわ。はい、乗り物を楽しんでね。"
+ },
+ "quest.wfair_photos.title": {
+  "ru": "Огни ярмарки",
+  "en": "The fair's lights",
+  "ja": "縁日の灯り"
+ },
+ "quest.wfair_photos.desc": {
+  "ru": "Кассирша ярмарки собирает снимки для будущей афиши: хозяину нужны вечерние огни над аллеей, цепочная карусель на ходу и лодочки, взлетевшие под самое небо.",
+  "en": "The fair's cashier is collecting pictures for next year's poster: the owner wants the evening lights over the lane, the chain swing running and the swing boats flying up to the sky.",
+  "ja": "縁日の切符係さんが来年のポスター用の写真を集めている。親方が欲しいのは、夕方の通りの電球と、回っている回転ブランコと、空まで振れた舟ブランコ。"
+ },
+ "quest.wfair_photos.shots.log": {
+  "ru": "Лампочки зажигаются за три четверти часа до заката. Карусель ловить на полном ходу, лодочки — в верхней точке. Снимок считается, когда плёнка проявлена.",
+  "en": "The bulbs come on three quarters of an hour before sunset. Catch the chain swing at full speed and the boats at the top of their swing. A picture counts once the film is developed.",
+  "ja": "電球は日没の四十五分前に灯る。回転ブランコは全速のとき、舟ブランコはいちばん高いところで撮ること。写真はフィルムを現像してはじめて数に入る。"
+ },
+ "quest.wfair_photos.lights.obj": {
+  "ru": "Снять вечерние огни ярмарки",
+  "en": "Photograph the fair's lights in the evening",
+  "ja": "夕方の縁日の灯りを撮る"
+ },
+ "quest.wfair_photos.chain.obj": {
+  "ru": "Снять цепочную карусель на ходу",
+  "en": "Photograph the chain swing running",
+  "ja": "回っている回転ブランコを撮る"
+ },
+ "quest.wfair_photos.boats.obj": {
+  "ru": "Снять лодочки в верхней точке",
+  "en": "Photograph the swing boats at the top of their swing",
+  "ja": "いちばん高く振れた舟ブランコを撮る"
+ },
+ "quest.wfair_photos.show.log": {
+  "ru": "Все три кадра есть на отпечатках. Отнесу их в кассу ярмарки.",
+  "en": "All three are on the prints. I'll take them to the fair's ticket booth.",
+  "ja": "三枚ともプリントになった。縁日の切符売り場に持っていこう。"
+ },
+ "quest.wfair_photos.show_prints.obj": {
+  "ru": "Показать снимки кассирше ярмарки",
+  "en": "Show the prints to the fair's cashier",
+  "ja": "縁日の切符係さんに写真を見せる"
+ },
+ "quest.wfair_photos.done": {
+  "ru": "Кассирша разложила отпечатки на прилавке, как карты. «Вот эту на афишу, а эту себе оставлю: тут лодочка моей племянницы». Дала сорок рублей, два билета и плёнку: «Снимай ещё, у нас каждый выходной огни».",
+  "en": "The cashier laid the prints out on the counter like cards. \"This one goes on the poster, and this one I'll keep: that's my niece's boat.\" She gave me forty roubles, two tickets and a film: \"Keep shooting, we light up every weekend.\"",
+  "ja": "切符係さんはプリントをトランプみたいにカウンターに並べた。「これはポスターに。これはわたしがもらうわ、姪っ子の舟が写ってるの」。四十ルーブルと切符を二枚、それにフィルムを一本くれた。「また撮ってね。週末はいつも灯りがつくから」"
  }
 }

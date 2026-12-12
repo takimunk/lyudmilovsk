@@ -8,7 +8,10 @@
 #include "Birds/BirdSpecies.h"
 #include "Camera/PlayerCameraManager.h"
 #include "City/LyudCityThings.h"
+#include "City/LyudFunfair.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Dev/LyudDev.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -43,6 +46,7 @@
 #include "Sea/LyudSea.h"
 #include "Sea/LyudSwim.h"
 #include "Styling/CoreStyle.h"
+#include "TimerManager.h"
 #include "TextureResource.h"
 #include "UI/LyudDiaryStyle.h"
 #include "UI/LyudGameScreen.h"
@@ -83,6 +87,22 @@ namespace LyudPhotoDetail
 	}
 	/** People this near know they are being photographed. */
 	constexpr float PoseReach = 800.f;
+	/** The weekend fair's sights (ALyudFunfair::PhotoSights) further than this are lost in the frame, cm. */
+	constexpr float FairReach = 12000.f;
+	/** The fair's photo board (docs/weekend_fair.md "Photographs"): its holes' middles along its Y (CityKitFair's BoardHoleY;
+	 *  they are 1.62 m up), where the hero stands behind it (his capsule clear of the board's collision), where the
+	 *  passer-by's lens is before it and what it aims at, cm in the board's frame; when the head is shown and when the
+	 *  passer-by takes, seconds (the hero's move behind the board is drawn first). */
+	constexpr float BoardHoleY = 45.f, BoardBehind = 44.f;
+	const FVector BoardLens(550.0, 0.0, 150.0), BoardAim(0.0, 0.0, 135.0);
+	constexpr float BoardShowHead = 0.5f, BoardShutter = 0.12f;
+
+	/** The weekend fair's actor, when it is in this world. */
+	const ALyudFunfair* FunfairOf(const UObject* WorldContext)
+	{
+		const ULyudFunfairSubsystem* Funfair = ULyudFunfairSubsystem::Get(WorldContext);
+		return Funfair ? Funfair->Fair() : nullptr;
+	}
 	constexpr int32 AlbumPerPage = 4;
 
 	const TCHAR* RegimeTag(ELyudWeatherRegime Regime)
@@ -416,6 +436,10 @@ void ULyudPhoto::OnWorldBeginPlay(UWorld& InWorld)
 			else if (Screen == TEXT("photo_wall"))
 			{
 				ShowWall();
+			}
+			else if (Screen == TEXT("photo_pose"))
+			{
+				PoseAtBoard();
 			}
 		});
 	}
@@ -945,6 +969,125 @@ bool ULyudPhoto::Shoot()
 	return true;
 }
 
+void ULyudPhoto::PoseAtBoard()
+{
+	UWorld* World = GetWorld();
+	APlayerController* PC = nullptr;
+	AHeroCharacter* Hero = LyudPlayer::FirstHero(World, &PC);
+	const ALyudFunfair* Fair = LyudPhotoDetail::FunfairOf(this);
+	FTransform Board;
+	if (!World || !Hero || !PC || !Fair || !Fair->PhotoBoard(Board) || Dark > 0.f || IsAlbumOpen() || InDarkroom())
+	{
+		return;
+	}
+	ULyudInventory* Inv = ULyudInventory::Get(this);
+	if (!Inv || Inv->Count(CameraId) <= 0)
+	{
+		Say(TEXT("ui.photo.pose.no_camera"));
+		return;
+	}
+	PhotoModel::FState& S = State();
+	if (!S.HasFilm() && Inv->Count(FilmId) > 0 && Inv->Remove(FilmId) && S.LoadFilm())
+	{
+		Say(TEXT("ui.photo.loaded"));
+	}
+	if (!S.HasFilm())
+	{
+		Say(TEXT("ui.photo.no_film"));
+		return;
+	}
+	if (S.FramesLeft() <= 0)
+	{
+		Say(TEXT("ui.photo.film_end"));
+		return;
+	}
+	DropCamera();
+	// behind the hole on his side of the board's middle, facing the lane: his face in it
+	const float HoleY = Board.InverseTransformPosition(Hero->GetActorLocation()).Y < 0.0 ? -LyudPhotoDetail::BoardHoleY : LyudPhotoDetail::BoardHoleY;
+	const UCapsuleComponent* Capsule = Hero->GetCapsuleComponent();
+	const float HalfHeight = Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 96.f;
+	const FRotator Face(0.f, float(Board.Rotator().Yaw), 0.f);
+	Hero->SetActorLocationAndRotation(Board.TransformPosition(FVector(-LyudPhotoDetail::BoardBehind, HoleY, HalfHeight + 2.f)), Face, false, nullptr,
+		ETeleportType::TeleportPhysics);
+	PC->SetControlRotation(Face);
+	Say(TEXT("ui.photo.pose.smile"));
+	// the first-person view hides the hero's head: shown for the capture (drawn a frame first), hidden again after it
+	TWeakObjectPtr<AHeroCharacter> WeakHero(Hero);
+	FTimerHandle ShowHead;
+	World->GetTimerManager().SetTimer(ShowHead, FTimerDelegate::CreateWeakLambda(this, [this, WeakHero, Board, HoleY]()
+	{
+		const FName HeadBone(TEXT("head"));
+		AHeroCharacter* Posed = WeakHero.Get();
+		USkeletalMeshComponent* Body = Posed ? Posed->GetMesh() : nullptr;
+		const bool bWasHidden = Body && Body->IsBoneHiddenByName(HeadBone);
+		if (bWasHidden)
+		{
+			Body->UnHideBoneByName(HeadBone);
+		}
+		UWorld* ShotWorld = GetWorld();
+		if (!ShotWorld)
+		{
+			return;
+		}
+		FTimerHandle Shutter;
+		ShotWorld->GetTimerManager().SetTimer(Shutter, FTimerDelegate::CreateWeakLambda(this, [this, WeakHero, Board, HoleY, bWasHidden, HeadBone]()
+		{
+			ShootBoard(Board, HoleY);
+			AHeroCharacter* Again = WeakHero.Get();
+			USkeletalMeshComponent* Mesh = Again ? Again->GetMesh() : nullptr;
+			if (bWasHidden && Mesh)
+			{
+				Mesh->HideBoneByName(HeadBone, PBO_None);
+			}
+		}), LyudPhotoDetail::BoardShutter, false);
+	}), LyudPhotoDetail::BoardShowHead, false);
+}
+
+void ULyudPhoto::ShootBoard(const FTransform& Board, float HoleY)
+{
+	UWorld* World = GetWorld();
+	APlayerController* PC = nullptr;
+	AHeroCharacter* Hero = LyudPlayer::FirstHero(World, &PC);
+	PhotoModel::FState& S = State();
+	if (!Hero || !PC || !S.HasFilm() || S.FramesLeft() <= 0)
+	{
+		return;
+	}
+	// the passer-by stands on the lane a little toward the hero's hole, sets the ring for the board (the hero's own setting
+	// is given back) and holds still
+	const FVector Lens = Board.TransformPosition(LyudPhotoDetail::BoardLens + FVector(0.0, HoleY * 0.5, 0.0));
+	const FRotator Look = (Board.TransformPosition(LyudPhotoDetail::BoardAim + FVector(0.0, HoleY * 0.35, 0.0)) - Lens).Rotation();
+	const int32 HeroFocus = FocusIndex;
+	const float BoardM = float(LyudPhotoDetail::BoardLens.X) / 100.f;
+	FocusIndex = PhotoModel::FocusStopFor(BoardM);
+	const float FaceSharp = PhotoModel::Sharpness(FocusDistance(), BoardM, 0.f, 0.f);
+	PhotoModel::FShot Shot;
+	Shot.Hours = NowHours();
+	LookThrough(*Hero, Lens, Look, Shot);
+	FocusIndex = HeroFocus;
+	PhotoModel::FSubject InHole;
+	InHole.Tag = "wfair_board";
+	InHole.Sharp = FaceSharp;
+	Shot.Subjects.push_back(InHole);
+	Shot.Sharp = FaceSharp;
+	const int32 Frame = S.Shoot(MoveTemp(Shot));
+	if (Frame <= 0 || S.Rolls().empty())
+	{
+		return;
+	}
+	if (GameId.IsEmpty())
+	{
+		GameId = FGuid::NewGuid().ToString(EGuidFormats::Short);
+	}
+	TakePicture(Lens, Look, FaceSharp, PhotoFile(S.Rolls().back().Id, Frame), true);
+	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Sound->PlayEffect(TEXT("camera_flash"), Lens, 0.8f);
+	}
+	UE_LOG(LogTemp, Display, TEXT("PHOTO frame %d: the hero in the fair's photo board, sharp %.2f, %d left"), Frame, FaceSharp, S.FramesLeft());
+	Say(TEXT("ui.photo.pose.taken"), { FStringFormatArg(S.FramesLeft()) });
+}
+
 void ULyudPhoto::LookThrough(const AHeroCharacter& Hero, const FVector& Eye, const FRotator& Look, PhotoModel::FShot& Shot)
 {
 	UWorld* World = GetWorld();
@@ -1033,6 +1176,11 @@ void ULyudPhoto::LookThrough(const AHeroCharacter& Hero, const FVector& Eye, con
 	if (UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this))
 	{
 		const int32 Num = People->NumPeople();
+		// a face in the weekend fair's photo board: a resident posing behind it (wfair_pose), the lens before its painted face
+		const int32 PoseAct = People->FindActivity(TEXT("wfair_pose"));
+		const ALyudFunfair* PoseFair = PoseAct >= 0 ? LyudPhotoDetail::FunfairOf(this) : nullptr;
+		FTransform Board;
+		const bool bBoard = PoseFair && PoseFair->PhotoBoard(Board) && Board.InverseTransformPosition(Eye).X > 50.0;
 		for (int32 Id = 0; Id < Num; ++Id)
 		{
 			int32 Activity = -1;
@@ -1051,6 +1199,10 @@ void ULyudPhoto::LookThrough(const AHeroCharacter& Hero, const FVector& Eye, con
 			}
 			const float PersonSharp = PhotoModel::Sharpness(FocusM, Dist / 100.f, HeroSpeed, 0.f);
 			Add(TEXT("person:") + Info.Key, PersonSharp, Dist, true);
+			if (bBoard && bDoing && Activity == PoseAct && Board.InverseTransformPosition(Where).X < 0.0)
+			{
+				Add(TEXT("wfair_board"), PersonSharp, Dist, true);
+			}
 			if (bDoing)
 			{
 				// busy with something: "people at work" for the club's contest
@@ -1114,6 +1266,19 @@ void ULyudPhoto::LookThrough(const AHeroCharacter& Hero, const FVector& Eye, con
 	{
 		Add(TEXT("aurora"), SceneSharp, 1.e9f, false);
 	}
+	// the weekend fair: its lit lane in the evening, the chain swing running, a swing boat at the top of its swing
+	if (const ALyudFunfair* Fair = LyudPhotoDetail::FunfairOf(this))
+	{
+		TArray<TPair<FName, FVector>> Sights;
+		Fair->PhotoSights(Sights);
+		for (const TPair<FName, FVector>& Sight : Sights)
+		{
+			if (FVector::DistSquared(Sight.Value, Eye) < FMath::Square(LyudPhotoDetail::FairReach) && InFrame(Sight.Value, Dist) && Seen(Sight.Value))
+			{
+				Add(Sight.Key.ToString(), PhotoModel::Sharpness(FocusM, Dist / 100.f, HeroSpeed, 0.f), Dist, false);
+			}
+		}
+	}
 	// a festival's show: its running part, taken at its venue
 	const FVector2D OnMap = ULyudQuests::Frame().FromWorld(Hero.GetActorLocation());
 	if (const ULyudFestivalSubsystem* Festivals = ULyudFestivalSubsystem::Get(this))
@@ -1160,7 +1325,7 @@ void ULyudPhoto::LookThrough(const AHeroCharacter& Hero, const FVector& Eye, con
 	Shot.Sharp = MainSharp >= 0.f ? MainSharp : SceneSharp;
 }
 
-void ULyudPhoto::TakePicture(const FVector& Eye, const FRotator& Look, float Sharp, const FString& File)
+void ULyudPhoto::TakePicture(const FVector& Eye, const FRotator& Look, float Sharp, const FString& File, bool bWithHero)
 {
 	constexpr int32 PrintW = LyudPhotoDetail::PrintW, PrintH = LyudPhotoDetail::PrintH;
 	UWorld* World = GetWorld();
@@ -1188,7 +1353,8 @@ void ULyudPhoto::TakePicture(const FVector& Eye, const FRotator& Look, float Sha
 		Capture->RegisterComponentWithWorld(World);
 	}
 	Capture->HiddenActors.Reset();
-	if (AActor* Pawn = PC->GetPawn())
+	AActor* Pawn = PC->GetPawn();
+	if (Pawn && !bWithHero)
 	{
 		Capture->HiddenActors.Add(Pawn);
 	}
@@ -1314,6 +1480,11 @@ void ULyudPhoto::TellPlaces()
 			else if (Subject.Sharp >= PhotoModel::SharpEnough && Subject.Tag.compare(0, 7, "person:") == 0 && Subject.Tag.size() > 7)
 			{
 				Told.insert(Subject.Tag.substr(7));
+			}
+			else if (Subject.Sharp >= PhotoModel::SharpEnough && Subject.Tag.compare(0, 6, "wfair_") == 0)
+			{
+				// the weekend fair's sights and its photo board: "photo wfair_lights", "photo wfair_board"...
+				Told.insert(Subject.Tag);
 			}
 		}
 	}
