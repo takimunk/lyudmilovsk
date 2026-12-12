@@ -663,7 +663,8 @@
     "gives": {
      "collect": "staff/library"
     }
-   }
+   },
+   "@edge_topi"
   ],
   "buy_club_buffet": [
    "@rassvet",
@@ -2947,7 +2948,8 @@
     "gives": {
      "collect": "staff/lifeguard"
     }
-   }
+   },
+   "@edge_hatch"
   ],
   "lg2_tea": [
    {
@@ -2993,7 +2995,8 @@
     "gives": {
      "collect": "staff/lifeguard"
     }
-   }
+   },
+   "@edge_hatch"
   ],
   "keeper_cup": [
    {

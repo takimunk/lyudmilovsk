@@ -327,7 +327,8 @@ counter (`needs_staff`: the barber, the cook, the bartender, the seller). Dev bl
 
 The `no_skip` stages stop the last step (the haircut, the cook, the bartender, the seller) from jumping over the errand.
 Still uncovered after them: the hero's room (`P-HOME`, its own mechanics), the promenade board and light, the soda
-machines, the street carts, and the map places with no quest yet (`alley`, `europa_hatch`, `mayak_station`, ...).
+machines, the street carts, and the map places with no quest yet (`alley`, `europa_hatch`, `mayak_station`, `topi`; the
+edge quests below took `topi` and `europa_hatch`).
 
 ### The small quests
 
@@ -340,6 +341,22 @@ quest_coverage counts them as generic and the machines stay "uncovered"; the sod
 | `room_settle` «Обжиться» | `do myroom_map` (the coast map, the only thing on the walls) | `do myroom_place`; `do hot_plate` + `do myroom_pot`; `do record_player` + `do myroom_switch` | the hero's room | 10 rubles, a postcard |
 | `soda_round` «Сироп по расписанию» | `do soda_plain` (an old man at the machine: the syrup changes daily) | `do pev_poster` (`no_skip`: the pencilled syrup days); `do soda_syrup` ×3 (`no_skip`); `do pev_light` | the promenade poster, any soda machines, the evening light | 10 rubles |
 | `street_hot_day` «Жаркий день» | `do buy_street_kvass` (the barrel's vendor: take her friend at the cart a mug) | `do buy_street_kvass` + `have kvass` (`no_skip`); `have kvass` + `do buy_street_icecream` (`no_skip`); `do street_dominoes` | the kvass barrel, the ice-cream cart (hot days), the yard's domino table (evenings) | 6 rubles, an eskimo |
+
+### The edge quests
+
+Two content-file quests (`tools/city/content/x_edge_quests.json`, words in `strings/x_edge_quests.json`) for the map's two
+strange places, Topi (docs/topi.md) and the hatch on the sea bed (docs/europa.md). Each is a staff topic, like the photo
+quests: a librarian or a lifeguard is curious about a rumour and asks the hero only to look; the second topic ("I have seen
+it") is offered on the last stage. The topic sets `edge_topi` and `edge_hatch` are named from talk.json's lists of the
+lending desk (`buy_library_desk`) and the towers' tea (`lg1_tea`, `lg2_tea`). The words never say what lies past the dunes
+or under the hatch (the river of light, Europa): the game shows that itself, and the story's ending is not touched.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `topi_plates` «Таблички у песка» | `ask library.topi` (the librarian: nobody knows who put up the "Do not go further" plates; the local history folder has no photo of them) | `photo topi` (`no_skip`); `ask library.topi.done` | the plates at Topi's edge, the library (Tue-Sun 10-20) | 30 rubles, a film |
+| `sea_hatch` «Круглый люк» | `ask lifeguard.hatch` (a lifeguard: the boys swear there is a round hatch on the bottom past the buoys; he rowed out and saw nothing) | `reach europa_hatch` (`no_skip`; the map's reach is flat, so swimming over it counts); `ask lifeguard.hatch.done` | the sea off the club, a lifeguard tower (10-19) | 20 rubles, a shell |
+
+The citysim count of topics offered on a fresh save allows for the two answers (`citytest.cpp`).
 
 ### The season quest
 
