@@ -75,6 +75,8 @@ public:
 	UPROPERTY(SaveGame) FString Saved;
 	UPROPERTY(SaveGame) bool bDiaryCut = false;
 	UPROPERTY(SaveGame) bool bDiaryClothes = false;
+	/** Saved with the barber's page up: the chair was paid for and no cut given yet (the load gives the one "as you like"). */
+	UPROPERTY(SaveGame) bool bSavedChairPaid = false;
 
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override
