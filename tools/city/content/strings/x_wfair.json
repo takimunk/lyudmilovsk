@@ -1,0 +1,612 @@
+{
+ "city.plot.p_wfair_apple.name": {
+  "ru": "Палатка с карамельными яблоками",
+  "en": "The candy apple tent",
+  "ja": "りんご飴の屋台"
+ },
+ "city.plot.p_wfair_cotton.name": {
+  "ru": "Палатка с сахарной ватой",
+  "en": "The candy floss tent",
+  "ja": "綿あめの屋台"
+ },
+ "city.plot.p_wfair_tea.name": {
+  "ru": "Чайная палатка",
+  "en": "The tea tent",
+  "ja": "お茶の屋台"
+ },
+ "city.plot.p_wfair_sweets.name": {
+  "ru": "Палатка с леденцами",
+  "en": "The sweets tent",
+  "ja": "飴の屋台"
+ },
+ "city.plot.p_wfair_balloon.name": {
+  "ru": "Палатка с шарами",
+  "en": "The balloon tent",
+  "ja": "風船の屋台"
+ },
+ "city.plot.p_wfair_cash.name": {
+  "ru": "Касса ярмарки",
+  "en": "The fair's ticket booth",
+  "ja": "縁日の切符売り場"
+ },
+ "city.plot.p_wfair_cans.name": {
+  "ru": "Жестянки",
+  "en": "Tin can alley",
+  "ja": "缶当て"
+ },
+ "city.plot.p_wfair_luck.name": {
+  "ru": "Колесо удачи",
+  "en": "The wheel of luck",
+  "ja": "運試しの輪"
+ },
+ "city.plot.p_wfair_organ.name": {
+  "ru": "Шарманка",
+  "en": "The barrel organ",
+  "ja": "手回しオルガン"
+ },
+ "city.plot.p_wfair_chain.name": {
+  "ru": "Цепочная карусель",
+  "en": "The chain swing",
+  "ja": "回転ブランコ"
+ },
+ "city.plot.p_wfair_boats.name": {
+  "ru": "Качели-лодочки",
+  "en": "The swing boats",
+  "ja": "舟ブランコ"
+ },
+ "city.plot.p_wfair_look.name": {
+  "ru": "Огни ярмарки",
+  "en": "The fair's lights",
+  "ja": "縁日の灯り"
+ },
+ "city.plot.p_ride_wheel.name": {
+  "ru": "Колесо обозрения",
+  "en": "The Ferris wheel",
+  "ja": "観覧車"
+ },
+ "city.shop.wfair_apple.title": {
+  "ru": "Карамельные яблоки",
+  "en": "Candy apples",
+  "ja": "りんご飴"
+ },
+ "city.shop.wfair_cotton.title": {
+  "ru": "Сахарная вата",
+  "en": "Candy floss",
+  "ja": "綿あめ"
+ },
+ "city.shop.wfair_tea.title": {
+  "ru": "Чай из самовара",
+  "en": "Tea from the samovar",
+  "ja": "サモワールのお茶"
+ },
+ "city.shop.wfair_sweets.title": {
+  "ru": "Леденцы и орехи",
+  "en": "Sweets and nuts",
+  "ja": "飴とナッツ"
+ },
+ "city.shop.wfair_balloon.title": {
+  "ru": "Шары, вертушки, фонарики",
+  "en": "Balloons, pinwheels, lanterns",
+  "ja": "風船・かざぐるま・提灯"
+ },
+ "city.shop.wfair_tickets.title": {
+  "ru": "Билеты на аттракционы",
+  "en": "Tickets for the rides",
+  "ja": "乗り物の切符"
+ },
+ "city.coll.wfair.title": {
+  "ru": "Выходная ярмарка",
+  "en": "The weekend fair",
+  "ja": "週末の縁日"
+ },
+ "city.coll.reward.wfair.name": {
+  "ru": "Бумажный фонарик с ярмарки",
+  "en": "A paper lantern from the fair",
+  "ja": "縁日の紙提灯"
+ },
+ "city.coll.reward.wfair.note": {
+  "ru": "Обошёл всю ярмарку: и яблоко съел, и на цепочках летал, и жестянки сбил. Шарманщик подарил фонарик: «Чтобы вечер был с собой».",
+  "en": "I went round the whole fair: ate an apple, flew on the chains, knocked the cans down. The organ grinder gave me a lantern: \"So you can carry the evening with you.\"",
+  "ja": "縁日をぜんぶ回った。りんご飴を食べて、ブランコで飛んで、缶も倒した。オルガン弾きが提灯をくれた。「夕べを持って帰れるようにね」"
+ },
+ "city.coll.wfair_rides.title": {
+  "ru": "Аттракционы",
+  "en": "The rides",
+  "ja": "乗り物"
+ },
+ "city.coll.wfair.apple": {
+  "ru": "Карамельное яблоко",
+  "en": "A candy apple",
+  "ja": "りんご飴"
+ },
+ "city.coll.wfair.cotton": {
+  "ru": "Сахарная вата",
+  "en": "Candy floss",
+  "ja": "綿あめ"
+ },
+ "city.coll.wfair.tea": {
+  "ru": "Чай из самовара",
+  "en": "Tea from the samovar",
+  "ja": "サモワールのお茶"
+ },
+ "city.coll.wfair.sweets": {
+  "ru": "Петушок на палочке",
+  "en": "A rooster lollipop",
+  "ja": "にわとり飴"
+ },
+ "city.coll.wfair.balloon": {
+  "ru": "Воздушный шар",
+  "en": "A balloon",
+  "ja": "風船"
+ },
+ "city.coll.wfair.cans": {
+  "ru": "Сбитые жестянки",
+  "en": "The cans knocked down",
+  "ja": "倒した缶"
+ },
+ "city.coll.wfair.luck": {
+  "ru": "Звезда на колесе удачи",
+  "en": "The star on the wheel of luck",
+  "ja": "運試しの輪の星"
+ },
+ "city.coll.wfair.organ": {
+  "ru": "Вальс шарманки",
+  "en": "The organ's waltz",
+  "ja": "オルガンのワルツ"
+ },
+ "city.coll.wfair.lights": {
+  "ru": "Гирлянды на закате",
+  "en": "The garlands at sunset",
+  "ja": "日没の電飾"
+ },
+ "city.coll.wfair_rides.chain": {
+  "ru": "Цепочная карусель",
+  "en": "The chain swing",
+  "ja": "回転ブランコ"
+ },
+ "city.coll.wfair_rides.boats": {
+  "ru": "Качели-лодочки",
+  "en": "The swing boats",
+  "ja": "舟ブランコ"
+ },
+ "city.coll.wfair_rides.carousel": {
+  "ru": "Карусель с лошадками",
+  "en": "The carousel with horses",
+  "ja": "回転木馬"
+ },
+ "city.coll.wfair_rides.wheel": {
+  "ru": "Колесо обозрения",
+  "en": "The Ferris wheel",
+  "ja": "観覧車"
+ },
+ "city.coll.wfair_rides.chain.hint": {
+  "ru": "Цепочная карусель на выходной ярмарке: билет в кассе.",
+  "en": "The chain swing at the weekend fair: a ticket from the booth.",
+  "ja": "週末の縁日の回転ブランコ。切符は売り場で。"
+ },
+ "city.coll.wfair_rides.boats.hint": {
+  "ru": "Лодочки на выходной ярмарке: билет в кассе.",
+  "en": "The swing boats at the weekend fair: a ticket from the booth.",
+  "ja": "週末の縁日の舟ブランコ。切符は売り場で。"
+ },
+ "city.coll.wfair_rides.carousel.hint": {
+  "ru": "Карусель на старой ярмарке над набережной.",
+  "en": "The carousel at the old fair above the promenade.",
+  "ja": "遊歩道の上の古い遊園地の回転木馬。"
+ },
+ "city.coll.wfair_rides.wheel.hint": {
+  "ru": "Колесо обозрения на старой ярмарке: целый круг.",
+  "en": "The Ferris wheel at the old fair: one whole turn.",
+  "ja": "古い遊園地の観覧車。ひと回りぶん。"
+ },
+ "city.wf.chain.prompt": {
+  "ru": "E — на цепочную карусель (билет)",
+  "en": "E — ride the chain swing (a ticket)",
+  "ja": "E：回転ブランコに乗る（切符）"
+ },
+ "city.wf.boats.prompt": {
+  "ru": "E — в лодочку (билет)",
+  "en": "E — get into a swing boat (a ticket)",
+  "ja": "E：舟ブランコに乗る（切符）"
+ },
+ "city.wf.wheel.prompt": {
+  "ru": "E — на колесо обозрения",
+  "en": "E — ride the Ferris wheel",
+  "ja": "E：観覧車に乗る"
+ },
+ "city.wf.ride.1": {
+  "ru": "Сажусь.",
+  "en": "I get on.",
+  "ja": "乗りこむ。"
+ },
+ "wfair.ride.wait": {
+  "ru": "Ещё крутится. Остановится через {0} с",
+  "en": "Still turning. It stops in {0} s",
+  "ja": "まだ回っている。あと{0}秒で止まる"
+ },
+ "wfair.ride.closed": {
+  "ru": "Аттракцион сейчас не работает",
+  "en": "The ride is not running now",
+  "ja": "いまは動いていない"
+ },
+ "wfair.ride.no_money": {
+  "ru": "Не хватает на билет: нужно {0} ₽",
+  "en": "Not enough for the fare: {0} ₽",
+  "ja": "お金が足りない：{0} ₽"
+ },
+ "wfair.ride.no_ticket": {
+  "ru": "Нужен билет. Билеты продают в кассе у входа на ярмарку",
+  "en": "You need a ticket. They sell them at the booth by the fair's entrance",
+  "ja": "切符が必要。縁日の入口の売り場で買える"
+ },
+ "wfair.ride.go": {
+  "ru": "Поехали! Сойти можно, когда остановится",
+  "en": "Off we go! You can get off when it stops",
+  "ja": "出発！止まったら降りられる"
+ },
+ "wfair.ride.soon": {
+  "ru": "Отправление через {0} с",
+  "en": "It starts in {0} s",
+  "ja": "あと{0}秒で動きだす"
+ },
+ "wfair.ride.off": {
+  "ru": "Пробел: сойти, пока стоит",
+  "en": "Space: get off while it stands",
+  "ja": "スペース：止まっている間に降りる"
+ },
+ "wfair.ride.pump": {
+  "ru": "W / S — раскачивать в такт. Достань до колокольчика!",
+  "en": "W / S — pump in time. Reach the bell!",
+  "ja": "W / S：タイミングよくこぐ。鐘まで届け！"
+ },
+ "wfair.ride.bell": {
+  "ru": "Дзынь! Лодочка достала до колокольчика",
+  "en": "Ding! The boat reached the bell",
+  "ja": "カーン！舟が鐘に届いた"
+ },
+ "wfair.ride.done.chain": {
+  "ru": "Земля ещё немного кружится. Море с высоты было как на ладони.",
+  "en": "The ground is still turning a little. From up there the sea lay in the palm of my hand.",
+  "ja": "地面がまだ少し回っている。上からは海が手のひらにのるみたいだった。"
+ },
+ "wfair.ride.done.boats": {
+  "ru": "Руки гудят от поручней, а в животе до сих пор то вверх, то вниз.",
+  "en": "My hands hum from the rails, and my stomach is still going up and down.",
+  "ja": "手すりを握った手がじんじんする。お腹はまだ上がったり下がったり。"
+ },
+ "wfair.ride.done.carousel": {
+  "ru": "Лошадка честно проскакала свои десять кругов. Шарманка всё ещё играет в голове.",
+  "en": "The little horse honestly ran its ten rounds. The organ is still playing in my head.",
+  "ja": "木馬はきちんと十周走った。オルガンの音がまだ頭の中で鳴っている。"
+ },
+ "wfair.ride.done.wheel": {
+  "ru": "С самого верха видно весь Людмиловск: террасы, маяк и край моря.",
+  "en": "From the very top you can see all of Lyudmilovsk: the terraces, the lighthouse and the edge of the sea.",
+  "ja": "てっぺんからはリュドミロフスクがぜんぶ見える。段々の町、灯台、海の果て。"
+ },
+ "wfair.arch": {
+  "ru": "ЯРМАРКА",
+  "en": "FAIR",
+  "ja": "縁日"
+ },
+ "city.wf.cans.prompt": {
+  "ru": "E — сбить жестянки",
+  "en": "E — knock the cans down",
+  "ja": "E：缶を倒す"
+ },
+ "city.wf.cans.title": {
+  "ru": "Жестянки",
+  "en": "Tin can alley",
+  "ja": "缶当て"
+ },
+ "city.wf.cans.win.1": {
+  "ru": "Пирамида разлетается с грохотом. Зазывала вручает петушка на палочке: «Рука у тебя верная!»",
+  "en": "The pyramid flies apart with a crash. The barker hands me a rooster lollipop: \"You've a true hand!\"",
+  "ja": "缶の山が音を立ててくずれる。呼び込みがにわとり飴をくれる。「いい腕だ！」"
+ },
+ "city.wf.cans.win.2": {
+  "ru": "Последняя жестянка качается, качается и падает. Петушок мой.",
+  "en": "The last can wobbles, wobbles and falls. The rooster is mine.",
+  "ja": "最後の缶がぐらぐらして、倒れる。にわとり飴はぼくのものだ。"
+ },
+ "city.wf.cans.lose.1": {
+  "ru": "Две жестянки устояли. «Они у меня приклеенные, — подмигивает зазывала. — Шучу. Давай ещё».",
+  "en": "Two cans stay up. \"I glue them down,\" the barker winks. \"Joking. Have another go.\"",
+  "ja": "缶が二つ残った。「のりでくっつけてあるのさ」と呼び込みが片目をつぶる。「うそうそ。もう一回どうだい」"
+ },
+ "city.wf.cans.lose.2": {
+  "ru": "Мяч улетел в брезент. Жестянки даже не вздрогнули.",
+  "en": "The ball flew into the canvas. The cans didn't even flinch.",
+  "ja": "球は幕に飛んでいった。缶はびくともしない。"
+ },
+ "city.wf.cans.draw.1": {
+  "ru": "Половина пирамиды лежит, половина стоит. Ни приза, ни позора.",
+  "en": "Half the pyramid is down, half is standing. No prize, no shame.",
+  "ja": "山の半分は倒れ、半分は立っている。賞品もなし、恥もなし。"
+ },
+ "city.wf.cans.after.1": {
+  "ru": "Тряпичные мячи тяжёлые, набитые песком. Жестянки помятые: их сбивали много суббот подряд.",
+  "en": "The rag balls are heavy, stuffed with sand. The cans are dented: they've been knocked down many Saturdays in a row.",
+  "ja": "布の球は砂が詰まっていて重い。缶はへこんでいる。何度もの土曜日に倒されてきたのだ。"
+ },
+ "city.wf.cans.after.2": {
+  "ru": "Зазывала заново строит пирамиду и считает вслух: шесть, пять, четыре.",
+  "en": "The barker builds the pyramid again, counting aloud: six, five, four.",
+  "ja": "呼び込みが缶をまた積みなおす。声に出して数えながら。六、五、四。"
+ },
+ "city.wf.luck.prompt": {
+  "ru": "E — крутануть колесо удачи",
+  "en": "E — spin the wheel of luck",
+  "ja": "E：運試しの輪を回す"
+ },
+ "city.wf.luck.title": {
+  "ru": "Колесо удачи",
+  "en": "The wheel of luck",
+  "ja": "運試しの輪"
+ },
+ "city.wf.luck.keys": {
+  "ru": "E — остановить на звезде",
+  "en": "E — stop it on the star",
+  "ja": "E：星のところで止める"
+ },
+ "city.wf.luck.win.1": {
+  "ru": "Стрелка замирает на звезде. Две конфеты и поклон от хозяйки колеса.",
+  "en": "The pointer stops on the star. Two sweets and a bow from the wheel's keeper.",
+  "ja": "針が星で止まる。飴を二つ、係の人のおじぎ付きで。"
+ },
+ "city.wf.luck.lose.1": {
+  "ru": "Стрелка проскочила звезду и встала на «приходи завтра».",
+  "en": "The pointer slipped past the star and stopped on \"come back tomorrow\".",
+  "ja": "針は星を通りすぎて「また明日」で止まった。"
+ },
+ "city.wf.luck.lose.2": {
+  "ru": "Колесо трещит, как велосипедная трещотка, и останавливается на пустом секторе.",
+  "en": "The wheel rattles like a bicycle clacker and stops on an empty sector.",
+  "ja": "輪は自転車の音鳴らしみたいにカタカタいって、何もないところで止まる。"
+ },
+ "city.wf.luck.after.1": {
+  "ru": "Колесо раскрашено от руки: звёзды, якоря и одно солнце с лицом.",
+  "en": "The wheel is painted by hand: stars, anchors and one sun with a face.",
+  "ja": "輪は手描きだ。星、いかり、そして顔のある太陽がひとつ。"
+ },
+ "city.wf.organ.prompt": {
+  "ru": "E — послушать шарманку",
+  "en": "E — listen to the barrel organ",
+  "ja": "E：手回しオルガンを聴く"
+ },
+ "city.wf.organ.day.1": {
+  "ru": "Шарманщик крутит ручку ровно, как кофейную мельницу. Вальс выходит чуть хриплый и очень добрый.",
+  "en": "The organ grinder turns the handle evenly, like a coffee mill. The waltz comes out a little hoarse and very kind.",
+  "ja": "オルガン弾きはコーヒーミルみたいに同じ調子でハンドルを回す。ワルツは少しかすれて、とてもやさしい。"
+ },
+ "city.wf.organ.day.2": {
+  "ru": "Кладу монетку в шляпу. Шарманщик кивает, не сбиваясь с такта.",
+  "en": "I drop a coin into the hat. The organ grinder nods without losing the beat.",
+  "ja": "帽子に小銭を入れる。オルガン弾きは拍子をくずさずにうなずく。"
+ },
+ "city.wf.organ.eve.1": {
+  "ru": "Под гирляндами шарманка звучит иначе: будто музыка тоже зажглась.",
+  "en": "Under the garlands the organ sounds different: as if the music had been lit as well.",
+  "ja": "電飾の下だとオルガンはちがって聞こえる。音楽にも灯りがともったみたいだ。"
+ },
+ "city.wf.organ.eve.2": {
+  "ru": "Малыши танцуют перед шарманкой, взрослые делают вид, что просто стоят рядом.",
+  "en": "Little ones dance in front of the organ; grown-ups pretend they're only standing near.",
+  "ja": "小さい子たちがオルガンの前で踊る。大人はただ近くに立っているふりをしている。"
+ },
+ "city.wf.organ.sun.1": {
+  "ru": "Последний вальс воскресенья. «До пятницы», — говорит шарманщик и гладит ящик, как кота.",
+  "en": "The last waltz of Sunday. \"Till Friday,\" says the organ grinder and strokes the box like a cat.",
+  "ja": "日曜日の最後のワルツ。「また金曜に」とオルガン弾きは言って、箱を猫みたいになでる。"
+ },
+ "city.wf.poster.prompt": {
+  "ru": "E — прочитать афишу ярмарки",
+  "en": "E — read the fair's poster",
+  "ja": "E：縁日のポスターを読む"
+ },
+ "city.wf.poster.fri.1": {
+  "ru": "«Ярмарка на набережной. Суббота и воскресенье с десяти утра. Цепочная карусель, лодочки, шарманка. Билет — 4 ₽». Палатки ещё только ставят.",
+  "en": "\"The fair on the promenade. Saturday and Sunday from ten in the morning. Chain swing, swing boats, barrel organ. A ticket is 4 ₽.\" The tents are only going up.",
+  "ja": "「遊歩道の縁日。土曜と日曜、朝十時から。回転ブランコ、舟ブランコ、手回しオルガン。切符は4 ₽」。屋台はまだ組み立ての最中だ。"
+ },
+ "city.wf.poster.sat.1": {
+  "ru": "«Сегодня до десяти вечера. Гирлянды зажигаем на закате». Ниже карандашом: «Яблоки в карамели — свежие, варили утром».",
+  "en": "\"Today till ten in the evening. The garlands are lit at sunset.\" Below, in pencil: \"Candy apples are fresh, made this morning.\"",
+  "ja": "「本日は夜十時まで。電飾は日没に点灯」。下に鉛筆で「りんご飴は今朝こしらえたて」。"
+ },
+ "city.wf.poster.sun.1": {
+  "ru": "«Воскресенье — до девяти. Вечером разбираем, вернёмся в пятницу». Кто-то пририсовал карусели улыбку.",
+  "en": "\"Sunday: till nine. In the evening we pack up; back on Friday.\" Somebody has drawn a smile on the carousel.",
+  "ja": "「日曜は九時まで。夜に片づけ、金曜にまた来ます」。誰かがブランコに笑顔を描き足している。"
+ },
+ "city.wf.poster.rain.1": {
+  "ru": "Афиша намокла, буквы поплыли. Внизу приписка: «В ливень аттракционы стоят. Чай горячий в любую погоду».",
+  "en": "The poster is wet, the letters have run. A note at the bottom: \"In a downpour the rides stand still. The tea is hot in any weather.\"",
+  "ja": "ポスターはぬれて字がにじんでいる。下に書き足し。「どしゃ降りの間は乗り物は休み。お茶はどんな天気でも熱いよ」"
+ },
+ "city.wf.view.day.1": {
+  "ru": "С парапета ярмарку видно всю: полосатые палатки в ряд и карусель над ними, как цветной зонт.",
+  "en": "From the kerb I can see the whole fair: striped tents in a row and the swing over them like a coloured umbrella.",
+  "ja": "岸壁からは縁日がぜんぶ見える。しま模様の屋台が並び、その上にブランコが色とりどりの傘みたいに。"
+ },
+ "city.wf.view.eve.1": {
+  "ru": "Зажглись гирлянды. Лампочки отражаются в мокром после прибоя камне, и ярмарки становится две.",
+  "en": "The garlands are lit. The bulbs are mirrored in the stone still wet from the surf, and there are two fairs now.",
+  "ja": "電飾がともった。電球が波にぬれた石に映って、縁日が二つになる。"
+ },
+ "city.wf.view.eve.2": {
+  "ru": "Карусель кружит огни над головами, шарманка играет вальс, пахнет жжёным сахаром. Не хочется, чтобы вечер кончался.",
+  "en": "The swing whirls its lights over people's heads, the organ plays a waltz, the air smells of burnt sugar. I don't want the evening to end.",
+  "ja": "ブランコが頭の上で灯りを回し、オルガンがワルツを弾き、こげた砂糖の匂いがする。この夕べが終わらなければいいのに。"
+ },
+ "city.wf.view.fri.1": {
+  "ru": "Ставят ярмарку: стучат молотки, тянут гирлянды от столба к столбу. Завтра тут будет не протолкнуться.",
+  "en": "The fair is going up: hammers knock, garlands are pulled from pole to pole. Tomorrow you won't be able to squeeze through here.",
+  "ja": "縁日の準備中だ。金づちの音がして、電飾が柱から柱へ張られていく。あしたはここも人でいっぱいになる。"
+ },
+ "city.wf.view.rain.1": {
+  "ru": "Дождь. Гирлянды горят над пустой аллеей, и только в чайной палатке светло и тесно.",
+  "en": "Rain. The garlands burn over an empty lane, and only the tea tent is bright and crowded.",
+  "ja": "雨だ。人のいない通りの上で電飾が光り、お茶の屋台だけが明るくてこみあっている。"
+ },
+ "city.wf.view.empty.1": {
+  "ru": "Обычный вечер, набережная как набережная. Ярмарка приедет в пятницу.",
+  "en": "An ordinary evening, the promenade is just the promenade. The fair comes on Friday.",
+  "ja": "いつもの夕方、遊歩道はただの遊歩道。縁日は金曜に来る。"
+ },
+ "city.wf.view.night.1": {
+  "ru": "Ночь. Море шумит там, где днём играла шарманка.",
+  "en": "Night. The sea sounds where the organ played by day.",
+  "ja": "夜。昼間オルガンが鳴っていたところで、海が音を立てている。"
+ },
+ "city.ask.wfair.apple.how": {
+  "ru": "Как делают карамельные яблоки?",
+  "en": "How are candy apples made?",
+  "ja": "りんご飴はどうやって作るの？"
+ },
+ "city.ask.wfair.apple.how.1": {
+  "ru": "Яблоко на палочку, сахар в медный таз, и варить, пока капля не застынет в воде стёклышком. Окунул, повернул, поставил. Главное — не отвлекаться.",
+  "en": "An apple on a stick, sugar in a copper pan, and boil it till a drop sets like glass in water. Dip, turn, stand it up. The main thing is not to look away.",
+  "ja": "りんごを棒にさして、砂糖を銅の鍋で煮るの。しずくが水の中でガラスみたいに固まるまでね。くぐらせて、回して、立てる。よそ見をしないのがいちばん大事。"
+ },
+ "city.ask.wfair.apple.where": {
+  "ru": "Откуда яблоки?",
+  "en": "Where are the apples from?",
+  "ja": "りんごはどこの？"
+ },
+ "city.ask.wfair.apple.where.1": {
+  "ru": "С участков за городом. Мелкие, кислые: такие лучше всего. Сладкое яблоко в карамели никому не нужно.",
+  "en": "From the allotments outside town. Small and sour: those are the best. Nobody wants a sweet apple in caramel.",
+  "ja": "町はずれの菜園のよ。小さくて酸っぱいの。それがいちばん。甘いりんごを飴にしても誰も喜ばないからね。"
+ },
+ "city.ask.wfair.cash.rides": {
+  "ru": "На что билет?",
+  "en": "What is a ticket for?",
+  "ja": "切符で何に乗れるの？"
+ },
+ "city.ask.wfair.cash.rides.1": {
+  "ru": "Один билет — один раз на цепочную карусель или в лодочку. Жестянки и колесо удачи — за монетку на месте. Наверху, на старой ярмарке, карусель и колесо обозрения платят у себя.",
+  "en": "One ticket is one go on the chain swing or in a swing boat. The cans and the wheel of luck take a coin on the spot. Up on the old fair the carousel and the Ferris wheel are paid there.",
+  "ja": "切符一枚で回転ブランコか舟ブランコに一回。缶当てと運試しの輪はその場で小銭。上の古い遊園地の回転木馬と観覧車は向こうで払うの。"
+ },
+ "city.ask.wfair.cash.week": {
+  "ru": "А в будни вы где?",
+  "en": "Where are you on weekdays?",
+  "ja": "平日はどこにいるの？"
+ },
+ "city.ask.wfair.cash.week.1": {
+  "ru": "В будни мы все обычные людмиловцы. Ярмарку ставим в пятницу вечером, а в воскресенье ночью её будто и не было.",
+  "en": "On weekdays we're all ordinary townsfolk. We put the fair up on Friday evening, and by Sunday night it's as if it had never been.",
+  "ja": "平日はみんなふつうの町の人よ。金曜の夕方に縁日を組み立てて、日曜の夜にはもう何もなかったみたいになるの。"
+ },
+ "city.ask.wfair.tea.samovar": {
+  "ru": "Самовар настоящий?",
+  "en": "Is the samovar real?",
+  "ja": "そのサモワール、本物？"
+ },
+ "city.ask.wfair.tea.samovar.1": {
+  "ru": "Настоящий, на шишках. Чуешь дымок? Электрический так не умеет.",
+  "en": "Real, fired with pine cones. Smell the smoke? An electric one can't do that.",
+  "ja": "本物よ、松ぼっくりで沸かすの。煙の匂いがするでしょう？電気のじゃこうはいかないわ。"
+ },
+ "quest.wfair_weekend.title": {
+  "ru": "Выходные на ярмарке",
+  "en": "A weekend at the fair",
+  "ja": "縁日の週末"
+ },
+ "quest.wfair_weekend.desc": {
+  "ru": "На набережную по выходным приезжает ярмарка. Афиша обещает карусель на цепочках, яблоки в карамели и гирлянды на закате. Надо всё попробовать, пока она не уехала.",
+  "en": "At weekends a fair comes to the promenade. The poster promises a chain swing, candy apples and garlands at sunset. I should try it all before it leaves.",
+  "ja": "週末になると遊歩道に縁日がやって来る。ポスターには回転ブランコ、りんご飴、日没の電飾とある。行ってしまう前にぜんぶ試そう。"
+ },
+ "quest.wfair_weekend.done": {
+  "ru": "Билет, полёт над набережной, яблоко и огни над морем. Хорошие получились выходные.",
+  "en": "A ticket, a flight over the promenade, an apple and the lights over the sea. A good weekend.",
+  "ja": "切符、遊歩道の上を飛んだこと、りんご飴、海の上の灯り。いい週末になった。"
+ },
+ "quest.wfair_weekend.ticket.obj": {
+  "ru": "Купить билет в кассе ярмарки",
+  "en": "Buy a ticket at the fair's booth",
+  "ja": "縁日の切符売り場で切符を買う"
+ },
+ "quest.wfair_weekend.ticket.log": {
+  "ru": "Билет в кармане: розовый, с дырочкой для нитки.",
+  "en": "The ticket is in my pocket: pink, with a hole for a thread.",
+  "ja": "切符はポケットの中。ピンク色で、糸を通す穴があいている。"
+ },
+ "quest.wfair_weekend.ride.obj": {
+  "ru": "Прокатиться на цепочной карусели",
+  "en": "Ride the chain swing",
+  "ja": "回転ブランコに乗る"
+ },
+ "quest.wfair_weekend.ride.log": {
+  "ru": "Летал над набережной на цепочках. Кеды чуть не улетели отдельно.",
+  "en": "I flew over the promenade on the chains. My sneakers nearly flew off on their own.",
+  "ja": "鎖のブランコで遊歩道の上を飛んだ。スニーカーだけ別に飛んでいきそうだった。"
+ },
+ "quest.wfair_weekend.apple.obj": {
+  "ru": "Купить карамельное яблоко",
+  "en": "Buy a candy apple",
+  "ja": "りんご飴を買う"
+ },
+ "quest.wfair_weekend.apple.log": {
+  "ru": "Яблоко в карамели: хрустит, как тонкий лёд, а внутри кислое.",
+  "en": "A candy apple: it cracks like thin ice, and it's sour inside.",
+  "ja": "りんご飴。薄い氷みたいにぱりっと割れて、中は酸っぱい。"
+ },
+ "quest.wfair_weekend.lights.obj": {
+  "ru": "Вечером посмотреть на огни ярмарки с парапета",
+  "en": "In the evening look at the fair's lights from the kerb",
+  "ja": "夕方、岸壁から縁日の灯りをながめる"
+ },
+ "quest.wfair_weekend.lights.log": {
+  "ru": "Гирлянды зажглись на закате. Стоял у парапета, пока не доел яблоко.",
+  "en": "The garlands came on at sunset. I stood by the kerb till I'd finished my apple.",
+  "ja": "日没に電飾がともった。りんご飴を食べ終わるまで岸壁に立っていた。"
+ },
+ "city.wf.pt.cash": {
+  "ru": "Ярмарка: касса",
+  "en": "Fair: the ticket booth",
+  "ja": "縁日：切符売り場"
+ },
+ "city.wf.pt.apples": {
+  "ru": "Ярмарка: карамельные яблоки",
+  "en": "Fair: candy apples",
+  "ja": "縁日：りんご飴"
+ },
+ "city.wf.pt.chain": {
+  "ru": "Ярмарка: цепочная карусель",
+  "en": "Fair: the chain swing",
+  "ja": "縁日：回転ブランコ"
+ },
+ "city.wf.pt.boats": {
+  "ru": "Ярмарка: лодочки",
+  "en": "Fair: the swing boats",
+  "ja": "縁日：舟ブランコ"
+ },
+ "city.wf.pt.cans": {
+  "ru": "Ярмарка: жестянки",
+  "en": "Fair: tin can alley",
+  "ja": "縁日：缶当て"
+ },
+ "city.wf.pt.luck": {
+  "ru": "Ярмарка: колесо удачи",
+  "en": "Fair: the wheel of luck",
+  "ja": "縁日：運試しの輪"
+ },
+ "city.wf.pt.organ": {
+  "ru": "Ярмарка: шарманка",
+  "en": "Fair: the barrel organ",
+  "ja": "縁日：手回しオルガン"
+ },
+ "city.wf.pt.view": {
+  "ru": "Ярмарка: огни с парапета",
+  "en": "Fair: the lights from the kerb",
+  "ja": "縁日：岸壁からの灯り"
+ },
+ "city.wf.pt.wheel": {
+  "ru": "Старая ярмарка: колесо обозрения",
+  "en": "Old fair: the Ferris wheel",
+  "ja": "古い遊園地：観覧車"
+ }
+}

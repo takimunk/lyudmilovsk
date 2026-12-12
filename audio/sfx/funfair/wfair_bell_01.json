@@ -1,0 +1,11 @@
+{
+ "id": "wfair_bell",
+ "kind": "sfx",
+ "file": "audio/sfx/funfair/wfair_bell_01.wav",
+ "generator": "tools/funfair_sounds.py",
+ "seed": 7201,
+ "seconds": 2.6,
+ "sha256": "fa1cc94741e8a1382179e44f3af4f31b56229ae6da2045a64c57563d3a2a2b20",
+ "loop": false,
+ "license": "Procedural (tools/funfair_sounds.py); released by the project under CC BY 4.0."
+}

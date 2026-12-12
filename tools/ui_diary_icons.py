@@ -54,6 +54,15 @@ def cut_out(rgb):
     bgd, fgd = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
     cv2.grabCut(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), mask, None, bgd, fgd, 6, cv2.GC_INIT_WITH_MASK)
     m = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 1, 0).astype(np.uint8)
+    # a smooth bright thing (a balloon) has few edges and GrabCut gives half of it back to the cloth: what is far from the
+    # cloth's colour (median of the border) near the guess is the thing too
+    border = np.concatenate([rgb[:b].reshape(-1, 3), rgb[-b:].reshape(-1, 3), rgb[:, :b].reshape(-1, 3), rgb[:, -b:].reshape(-1, 3)])
+    far = (np.linalg.norm(rgb.astype(np.float32) - np.median(border, 0).astype(np.float32), axis=2) > 45).astype(np.uint8)
+    far = cv2.morphologyEx(far, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    # (only the far pieces that GrabCut's thing touches: the edges' hull can miss the smooth half)
+    nf, flab = cv2.connectedComponents(far)
+    touch = np.unique(flab[(m > 0) & (far > 0)])
+    m = np.maximum(m, np.isin(flab, touch[touch > 0]).astype(np.uint8))
     # a thing nearly the cloth's own colour and brightness (the navy winter coat: Lab within ~8 of the cloth) is eaten by
     # GrabCut down to a few fragments, and no colour key separates it either. When GrabCut keeps less than half of the
     # edges' hull, the whole cell is drawn: a rounded box a margin in from the edges (such things fill their cell)

@@ -4182,7 +4182,44 @@
    "wake": 7.8,
    "bed": 23.23,
    "spread": 0.82,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "wfair_set_up",
+     "place": "P-WFAIR-CHAIN",
+     "role": "ride_operator",
+     "hours": [
+      17.0,
+      20.0
+     ],
+     "days": [
+      4
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-CHAIN",
+     "role": "ride_operator",
+     "hours": [
+      9.75,
+      22.2
+     ],
+     "days": [
+      5
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-CHAIN",
+     "role": "ride_operator",
+     "hours": [
+      9.75,
+      21.2
+     ],
+     "days": [
+      6
+     ]
+    }
+   ],
    "friends": [
     "t_nikolaidis_minh"
    ],
@@ -4200,7 +4237,8 @@
     "swim_look": 0.58,
     "fair_visit": 0.59
    },
-   "body": "Town/R_savitsky_etienne"
+   "body": "Town/R_savitsky_etienne",
+   "wfair_job": "chain"
   },
   {
    "key": "t_savitsky_agustina",
@@ -9393,7 +9431,44 @@
    "wake": 7.43,
    "bed": 22.46,
    "spread": 0.84,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "wfair_set_up",
+     "place": "P-WFAIR-BALLOON",
+     "role": "vendor",
+     "hours": [
+      17.0,
+      20.0
+     ],
+     "days": [
+      4
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-BALLOON",
+     "role": "vendor",
+     "hours": [
+      9.75,
+      22.2
+     ],
+     "days": [
+      5
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-BALLOON",
+     "role": "vendor",
+     "hours": [
+      9.75,
+      21.2
+     ],
+     "days": [
+      6
+     ]
+    }
+   ],
    "friends": [
     "t_nowak_marketa"
    ],
@@ -9417,7 +9492,8 @@
     "yard_dominoes": 0.92,
     "tend_hives": 4.2
    },
-   "body": "Town/R_virtanen_xiaoming"
+   "body": "Town/R_virtanen_xiaoming",
+   "wfair_job": "balloon"
   },
   {
    "key": "t_kobayashi_malgorzata",
@@ -11079,7 +11155,44 @@
    "wake": 6.42,
    "bed": 23.36,
    "spread": 0.96,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "wfair_set_up",
+     "place": "P-WFAIR-CASH",
+     "role": "cashier",
+     "hours": [
+      17.0,
+      20.0
+     ],
+     "days": [
+      4
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-CASH",
+     "role": "cashier",
+     "hours": [
+      9.75,
+      22.2
+     ],
+     "days": [
+      5
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-CASH",
+     "role": "cashier",
+     "hours": [
+      9.75,
+      21.2
+     ],
+     "days": [
+      6
+     ]
+    }
+   ],
    "friends": [
     "t_patel_ximena"
    ],
@@ -11102,7 +11215,8 @@
     "shop_town": 0.21,
     "granny_bench": 0.95
    },
-   "body": "Town/R_ek_zsofia"
+   "body": "Town/R_ek_zsofia",
+   "wfair_job": "cash"
   },
   {
    "key": "t_mendoza_laszlo",
@@ -11376,7 +11490,44 @@
    "wake": 7.13,
    "bed": 23.75,
    "spread": 0.66,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "wfair_set_up",
+     "place": "P-WFAIR-SWEETS",
+     "role": "vendor",
+     "hours": [
+      17.0,
+      20.0
+     ],
+     "days": [
+      4
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-SWEETS",
+     "role": "vendor",
+     "hours": [
+      9.75,
+      22.2
+     ],
+     "days": [
+      5
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-SWEETS",
+     "role": "vendor",
+     "hours": [
+      9.75,
+      21.2
+     ],
+     "days": [
+      6
+     ]
+    }
+   ],
    "friends": [
     "t_belousov_alejandro",
     "t_macleod_colette",
@@ -11396,7 +11547,8 @@
     "fair_visit": 0.5,
     "eat_out": 0.68
    },
-   "body": "Town/R_romano_tatiana"
+   "body": "Town/R_romano_tatiana",
+   "wfair_job": "sweets"
   },
   {
    "key": "t_romano_brandon",
@@ -12273,7 +12425,44 @@
    "wake": 7.27,
    "bed": 22.52,
    "spread": 0.93,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "wfair_set_up",
+     "place": "P-WFAIR-COTTON",
+     "role": "vendor",
+     "hours": [
+      17.0,
+      20.0
+     ],
+     "days": [
+      4
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-COTTON",
+     "role": "vendor",
+     "hours": [
+      9.75,
+      22.2
+     ],
+     "days": [
+      5
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-COTTON",
+     "role": "vendor",
+     "hours": [
+      9.75,
+      21.2
+     ],
+     "days": [
+      6
+     ]
+    }
+   ],
    "friends": [
     "t_ferrari_arkady",
     "t_hernandez_janis"
@@ -12292,7 +12481,8 @@
     "eat_out": 0.62,
     "stroll": 0.78
    },
-   "body": "Town/R_fernandez_ales"
+   "body": "Town/R_fernandez_ales",
+   "wfair_job": "cotton"
   },
   {
    "key": "t_garcia_meiling",
@@ -13091,7 +13281,44 @@
    "wake": 7.38,
    "bed": 0.04,
    "spread": 0.7,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "wfair_set_up",
+     "place": "P-WFAIR-BOATS",
+     "role": "ride_operator",
+     "hours": [
+      17.0,
+      20.0
+     ],
+     "days": [
+      4
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-BOATS",
+     "role": "ride_operator",
+     "hours": [
+      9.75,
+      22.2
+     ],
+     "days": [
+      5
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-BOATS",
+     "role": "ride_operator",
+     "hours": [
+      9.75,
+      21.2
+     ],
+     "days": [
+      6
+     ]
+    }
+   ],
    "friends": [
     "t_esposito_aiko"
    ],
@@ -13109,7 +13336,8 @@
     "swim_look": 0.25,
     "fair_visit": 0.68
    },
-   "body": "Town/R_lindqvist_inigo"
+   "body": "Town/R_lindqvist_inigo",
+   "wfair_job": "boats"
   },
   {
    "key": "t_yilmaz_almaz",
@@ -14421,7 +14649,44 @@
    "wake": 7.36,
    "bed": 23.13,
    "spread": 0.74,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "wfair_set_up",
+     "place": "P-WFAIR-CANS",
+     "role": "barker",
+     "hours": [
+      17.0,
+      20.0
+     ],
+     "days": [
+      4
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-CANS",
+     "role": "barker",
+     "hours": [
+      9.75,
+      22.2
+     ],
+     "days": [
+      5
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-CANS",
+     "role": "barker",
+     "hours": [
+      9.75,
+      21.2
+     ],
+     "days": [
+      6
+     ]
+    }
+   ],
    "friends": [
     "t_chen_kalev",
     "t_pereira_sanne",
@@ -14441,7 +14706,8 @@
     "swim_look": 0.7,
     "fish_shore": 0.24
    },
-   "body": "Town/R_rahimi_giuseppe"
+   "body": "Town/R_rahimi_giuseppe",
+   "wfair_job": "cans"
   },
   {
    "key": "t_zhang_dawit",
@@ -18981,7 +19247,44 @@
    "wake": 6.59,
    "bed": 23.29,
    "spread": 0.5,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "wfair_set_up",
+     "place": "P-WFAIR-LUCK",
+     "role": "barker",
+     "hours": [
+      17.0,
+      20.0
+     ],
+     "days": [
+      4
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-LUCK",
+     "role": "barker",
+     "hours": [
+      9.75,
+      22.2
+     ],
+     "days": [
+      5
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-LUCK",
+     "role": "barker",
+     "hours": [
+      9.75,
+      21.2
+     ],
+     "days": [
+      6
+     ]
+    }
+   ],
    "friends": [
     "t_nasser_omar",
     "t_zielinski_ines"
@@ -19006,7 +19309,8 @@
     "coffee": 0.71,
     "granny_bench": 1.05
    },
-   "body": "Town/R_lebedev_lilit"
+   "body": "Town/R_lebedev_lilit",
+   "wfair_job": "luck"
   },
   {
    "key": "t_vinogradov_aiko",
@@ -19576,7 +19880,44 @@
    "wake": 7.18,
    "bed": 23.42,
    "spread": 0.46,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "wfair_set_up",
+     "place": "P-WFAIR-APPLE",
+     "role": "vendor",
+     "hours": [
+      17.0,
+      20.0
+     ],
+     "days": [
+      4
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-APPLE",
+     "role": "vendor",
+     "hours": [
+      9.75,
+      22.2
+     ],
+     "days": [
+      5
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-APPLE",
+     "role": "vendor",
+     "hours": [
+      9.75,
+      21.2
+     ],
+     "days": [
+      6
+     ]
+    }
+   ],
    "friends": [
     "t_adeyemi_eleni",
     "t_bekele_wei",
@@ -19602,7 +19943,8 @@
     "coffee": 0.61,
     "granny_bench": 1.05
    },
-   "body": "Town/R_le_ursula"
+   "body": "Town/R_le_ursula",
+   "wfair_job": "apple"
   },
   {
    "key": "t_lund_facundo",
@@ -23268,7 +23610,44 @@
    "wake": 7.86,
    "bed": 22.66,
    "spread": 0.94,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "wfair_set_up",
+     "place": "P-WFAIR-TEA",
+     "role": "vendor",
+     "hours": [
+      17.0,
+      20.0
+     ],
+     "days": [
+      4
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-TEA",
+     "role": "vendor",
+     "hours": [
+      9.75,
+      22.2
+     ],
+     "days": [
+      5
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-TEA",
+     "role": "vendor",
+     "hours": [
+      9.75,
+      21.2
+     ],
+     "days": [
+      6
+     ]
+    }
+   ],
    "friends": [
     "t_ferrari_arkady",
     "t_muller_soren",
@@ -23294,7 +23673,8 @@
     "coffee": 0.71,
     "granny_bench": 1.05
    },
-   "body": "Town/R_eze_carmen"
+   "body": "Town/R_eze_carmen",
+   "wfair_job": "tea"
   },
   {
    "key": "t_araujo_ama",
@@ -26690,7 +27070,44 @@
    "wake": 7.52,
    "bed": 23.22,
    "spread": 0.92,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "wfair_set_up",
+     "place": "P-WFAIR-ORGAN",
+     "role": "organ_grinder",
+     "hours": [
+      17.0,
+      20.0
+     ],
+     "days": [
+      4
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-ORGAN",
+     "role": "organ_grinder",
+     "hours": [
+      9.75,
+      22.2
+     ],
+     "days": [
+      5
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-ORGAN",
+     "role": "organ_grinder",
+     "hours": [
+      9.75,
+      21.2
+     ],
+     "days": [
+      6
+     ]
+    }
+   ],
    "friends": [],
    "temper": {
     "social": 0.86,
@@ -26710,7 +27127,8 @@
     "stroll": 0.37,
     "shop_town": 0.48
    },
-   "body": "Town/R_nielsen_soren"
+   "body": "Town/R_nielsen_soren",
+   "wfair_job": "organ"
   },
   {
    "key": "t_morales_egle",
