@@ -822,7 +822,8 @@
   "wf_table": {
    "thing": "P-WFAIR-TABLE/table_town",
    "name": "city.wf.pt.table",
-   "time": "12:00"
+   "time": "12:00",
+   "behind": true
   },
   "wf_chain": {
    "thing": "P-WFAIR-CHAIN/chain_gate",

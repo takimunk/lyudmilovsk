@@ -2485,8 +2485,8 @@ def check_quests(quests, acts, strings, items, plot_ids, map_places, existing_id
 
 def dev_points(points, things, plan, strings, gen_strings):
     """Developer mode: a teleport in front of a thing a content file names ("dev_points": {"<id>": {"thing": "<plot>/<id>",
-    "name": "<string key>"[, "time": "HH:MM"]}}), "city.pt.<id>" in the interiors group, the clock an hour after the thing
-    opens (or its "time"). For a small
+    "name": "<string key>"[, "time": "HH:MM"][, "behind": true]}}), "city.pt.<id>" in the interiors group, the clock an hour after
+    the thing opens (or its "time"); "behind": behind the thing facing its way (a bench at a table). For a small
     mechanic on one thing that no quest stage reaches (docs/city_interiors.md "Coins, scales and strips")."""
     pf = plan["portal_face_y"] / 100.0
     by_id = {t["id"]: t for t in things}
@@ -2504,8 +2504,14 @@ def dev_points(points, things, plan, strings, gen_strings):
             err("dev point %s: string %s is missing" % (pid, pt["name"]))
             continue
         floor = thing_floor(t, floors_of.get(t["plot"], []))
-        p = step([t["ue"][0] / 100.0, t["ue"][1] / 100.0, floor / 100.0], t["yaw"], 1.2 if t["kind"] not in ("seat", "bed") else 0.9)
-        yaw = (t["yaw"] + 180.0) % 360.0
+        d = 1.2 if t["kind"] not in ("seat", "bed") else 0.9
+        if pt.get("behind"):
+            # behind the thing, facing the way it faces: a bench at a table (in front of it is the table's top)
+            p = step([t["ue"][0] / 100.0, t["ue"][1] / 100.0, floor / 100.0], t["yaw"], -d)
+            yaw = t["yaw"] % 360.0
+        else:
+            p = step([t["ue"][0] / 100.0, t["ue"][1] / 100.0, floor / 100.0], t["yaw"], d)
+            yaw = (t["yaw"] + 180.0) % 360.0
         tid = "city.pt." + pid
         tp = {"id": tid, "group": "interiors", "name": "dev.tp." + tid, "x": round(p[0], 2), "y": round(p[1] - pf, 2),
               "z": round(floor, 1), "yaw": round(yaw - 360.0 if yaw > 180.0 else yaw, 1)}
