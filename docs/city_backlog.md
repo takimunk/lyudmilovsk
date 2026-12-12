@@ -74,7 +74,7 @@ furniture tells their story, and they have something small for the hero to do.
 - [ ] P-T1H1, P-T2H1 cube_houses: one tilted cube house inside (three levels, sloping walls)
 - [~] P-T1H2 cobogo_house: garden under the pilotis, the free curved stair, a flat with a breeze-block shadow pattern. Stories
   2026-11-13: Viktor Sergeyevich Holm, retired navigator (quest `home_holm`: the forecast for his watch log)
-- [~] P-T1H3, P-T3H1 twin_cylinder_house: the studio drum with the hexagon windows (a painter's workshop). Stories 2026-11-13:
+- [~] P-T1H3, P-T3H1 twin_cylinder_house: the studio drum with the hexagon windows (a painter's workshop). Stories 2026-11-13; deepened 2026-12-12 (branch interiors-1212-cyl): a weekly sun canvas, brushes, potter's wheel and kiln with a Saturday firing, a curved stair (creaky 7th step) to a furnished living drum (kitchen, tea, photos, notes, wardrobe), quest home_tadesse_sun.
   Valentina Tadesse's fish (quest `home_tadesse`), Mads Okonkwo's pottery and Emiliano's clay whale (quest `home_okonkwo`)
 - [~] P-T1H5 origami_row: one folded house (a family with three children). Stories 2026-11-13: the Santos family (quest
   `home_santos`: Venus through the loft telescope)

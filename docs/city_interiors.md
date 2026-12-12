@@ -119,6 +119,11 @@ really works there.
   A new cell: a `@cell(name, w, h)` function in `tools/city/atlas.py`, run `python3 tools/city/atlas.py --sheet`
   (rewrites the jpg and the json; all UVs come from the json, so nothing else changes). Text on cells is Russian.
 
+* Round rooms (twin_cylinder_house, 2026-12-12). A painting that moves on by weekday: several `B.dress` cards
+  on one easel, each with `weekdays`, plus an act whose `lines` key on `d`. A stair through a slab: cut the slot
+  out of the ceiling polygon (`_notched`, polar) and close the well with a parapet in `B.m`, so the reach audit sees
+  it. Where every wall is glass (hexagon panels), hang pictures on the straight partition, not on the drum.
+
 ## 2. Data
 
 `tools/city/interiors.py` (python3, stdlib) reads the plan (`Content/City/city_plan.json`), every building export
