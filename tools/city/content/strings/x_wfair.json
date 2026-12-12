@@ -649,6 +649,11 @@
   "en": "An ordinary evening, the promenade is just the promenade. The fair comes on Friday.",
   "ja": "いつもの夕方、遊歩道はただの遊歩道。縁日は金曜に来る。"
  },
+ "city.wf.view.shut.1": {
+  "ru": "Ярмарка закрылась: гирлянды погасли, в палатках опущены пологи, последние гуляющие расходятся по набережной.",
+  "en": "The fair has shut: the garlands are out, the tents' flaps are down, the last strollers drift off along the promenade.",
+  "ja": "縁日はもう店じまい。電球は消え、屋台の幕は下ろされ、最後の客たちが遊歩道を帰っていく。"
+ },
  "city.wf.view.night.1": {
   "ru": "Ночь. Море шумит там, где днём играла шарманка.",
   "en": "Night. The sea sounds where the organ played by day.",
