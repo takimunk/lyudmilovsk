@@ -13,6 +13,7 @@
 #include "People/TownTalk.h"
 #include "Plants/GameCalendar.h"
 #include "Sea/LyudSwim.h"
+#include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #include "World/LyudCityBuilding.h"
 
@@ -196,6 +197,31 @@ namespace LyudCruiseImpl
 		}
 		return NAME_None;
 	}
+	/** The HUD's notes (cruise.ui.*): a lead line first when given (on boarding: aboard, and the class of his ticket), then what
+	 *  comes next on the programme and in how many minutes (nothing when no event is ahead). Only when something happened
+	 *  aboard, never per frame. */
+	static void NoteNext(const ULyudCruise* InCruise, const FText& InLead)
+	{
+		ULyudGameScreen* NoteScreen = InCruise ? ULyudGameScreen::Get(InCruise) : nullptr;
+		if (!NoteScreen)
+		{
+			return;
+		}
+		if (!InLead.IsEmpty())
+		{
+			NoteScreen->Toast(InLead);
+		}
+		FName NextId;
+		const double NextSeconds = InCruise->SecondsToNextEvent(&NextId);
+		if (NextSeconds < 0.0 || NextId.IsNone())
+		{
+			return;
+		}
+		const int32 NextMinutes = FMath::Max(1, FMath::CeilToInt32(NextSeconds / 60.0));
+		const FText NextName = LyudText::Get(FString::Printf(TEXT("cruise.event.%s.name"), *NextId.ToString()));
+		NoteScreen->Toast(LyudText::Get(TEXT("cruise.ui.next"), { FStringFormatArg(NextName.ToString()), FStringFormatArg(NextMinutes) }));
+	}
+
 	/** A passenger this close to the hero (cm) may say it; the nearest few are tried (the lines want job = cruise_passenger). */
 	constexpr double CruiseBarkNearCm = 2500.0;
 	constexpr int32 CruiseBarkTries = 4;
@@ -309,6 +335,9 @@ struct ULyudCruise::FWork
 		float Seconds = 7.f;
 	};
 	TArray<FLine> Queue;
+	/** An event began with the hero aboard this step: the HUD notes what comes next once the step is done (not once per event
+	 *  of a jump). */
+	bool bNextNote = false;
 
 	// a move under way: 0 none, 1 ashore, 2 out of the sea
 	int32 MoveKind = 0;
@@ -666,6 +695,11 @@ void ULyudCruise::Step(double Now)
 	Work->bSeenOn = bOn;
 	Work->SeenVoyage = St.Voyage;
 	Work->SeenTv = St.Tv;
+	if (Work->bNextNote)
+	{
+		Work->bNextNote = false;
+		LyudCruiseImpl::NoteNext(this, FText::GetEmpty());
+	}
 }
 
 void ULyudCruise::FireEvent(int32 Index, bool bAnnounce)
@@ -701,6 +735,8 @@ void ULyudCruise::FireEvent(int32 Index, bool bAnnounce)
 	{
 		LyudCruiseImpl::CruiseBarkNear(this, Work->BarkEvents[Index]);
 	}
+	// and the HUD says what comes next (once the step's events are all fired)
+	Work->bNextNote |= bAnnounce;
 }
 
 // --- what others ask
@@ -1154,6 +1190,11 @@ void ULyudCruise::Board(double Now)
 	UE_LOG(LogLyudCruise, Log, TEXT("CRUISE hero aboard: class %s, cabin %d, voyage %lld"), LyudCruiseImpl::ClassNames[ClassIndex], HeroCabinNo, (long long)HeroVoyage);
 	ULyudQuests::Notify(this, TEXT("cruise_event"), TEXT("aboard"));
 	PushFlags(Now, true);
+	// the HUD: aboard, his class, and what comes next on the programme (ja: "X：Y", else "X — Y")
+	const FText AtSea = LyudText::Get(TEXT("cruise.ui.at_sea"));
+	const FText ClassWord = LyudText::Get(FString(TEXT("cruise.ui.class.")) + LyudCruiseImpl::ClassNames[ClassIndex]);
+	const TCHAR* const Sep = LyudText::Language() == TEXT("ja") ? TEXT("：") : TEXT(" — ");
+	LyudCruiseImpl::NoteNext(this, FText::FromString(AtSea.ToString() + Sep + ClassWord.ToString()));
 }
 
 void ULyudCruise::FinishAshore(double Now)

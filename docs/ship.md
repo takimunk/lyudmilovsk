@@ -840,16 +840,15 @@ Never seen in the engine: all of it. Compiled: none of the Unreal code (only the
 Everything below is what is known to be missing, unverified or soft.
 
 The ship and the rock
-- **Cruise UI strings with no screen** (`tools/ship/cruise.py`, `Content/Localization/ship/`): 15 `cruise.ui.*` keys are
-  generated in three languages but no C++ reads them; no widget, Slate panel or formatter for them exists (checked
-  `Private/Cruise/*`, `Private/UI/*`, `SLyudMapView`). They were written for a status/HUD line and the town map, fed by
-  ULyudCruise's API: `cruise.ui.next` ({0} event name, {1} minutes: `SecondsToNextEvent`) and `cruise.ui.next_none` for a
-  "next on the programme" readout (the programme board or the purser's desk); `cruise.ui.at_sea` for a HUD/diary line while
-  `IsHeroAboard`; `cruise.ui.phase.laid|port|boarding|underway|circling|anchored|landing` for `View().Phase`
-  (ELyudCruisePhase, same order); `cruise.ui.class.hold|std|lux` for `HeroClass()` on a ticket/cabin readout;
-  `cruise.ui.map.roads` and `cruise.ui.map.farlight` for map labels at the roads anchorage and the Far Light. Nothing is
-  wired: the programme board (`ship_programme`) and the timetable (`ship_timetable`) read fixed texts. A screen for them is
-  to be built, or the keys dropped.
+- **Cruise UI strings** (`tools/ship/cruise.py`, `Content/Localization/ship/`): 15 `cruise.ui.*` keys. Wired to the HUD's
+  toasts (`ULyudGameScreen::Toast`, `LyudCruiseImpl::NoteNext`): on boarding `cruise.ui.at_sea` with the ticket's
+  `cruise.ui.class.hold|std|lux` ("X — Y", ja "X：Y"), then `cruise.ui.next` (the next programme event's
+  `cruise.event.<id>.name` and whole minutes, `SecondsToNextEvent`); `cruise.ui.next` again once a step in which an
+  event began with the hero aboard (one note for a jump's several). Still read by nothing: `cruise.ui.next_none`,
+  `cruise.ui.phase.laid|port|boarding|underway|circling|anchored|landing` (for `View().Phase`, ELyudCruisePhase order) and
+  `cruise.ui.map.roads|farlight` (map labels): they want a status line and the M-map's labels (`SLyudMapView`; the roads lie
+  outside the map's frame), not built. The programme board (`ship_programme`) and the timetable (`ship_timetable`) still read
+  fixed texts (a reading view: the act hooks do not run for texts).
 - Collision of the thin rail bars, the stairs under the character mover, lamp brightness, the window cards at night,
   texel density, the furnished rooms' fit, lying and sitting cameras, NPC use of the spots: unchecked in the engine.
   Interiors were reviewed only in Blender previews with smudged stand-in textures (the repo's textures and atlas cells are
