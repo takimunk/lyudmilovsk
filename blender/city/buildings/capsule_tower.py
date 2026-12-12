@@ -7,6 +7,7 @@ import random
 import dress_kit as drs
 import furn_int3 as fu
 import interior_kit as kit
+import _homekit as hk
 from citykit import box, prism, ring, DOOR_W, DOOR_H
 from _surrounds import add_surrounds
 
@@ -685,6 +686,7 @@ def _deepen(B, lob, cores):
     _lobby_more(B, lob, cores)
     _capsule_more(B)
     _stops(B, cores)
+    _round3(B, lob)
     _dress(B, lob)
     for w in kit.check(B):
         print("capsule_tower kit.check:", w)
@@ -717,3 +719,148 @@ def _dress(B, lob):
         drs.sledge(B, -1.2, 8.2, 0.01, 90.0)
     with B.dress("lobby_paper", weekdays=(0, 1, 2, 3, 4), hours=(8.0, 18.0), chance=0.5):
         kit.newspaper(B, 2.4, 4.6, 0.45, 90.0, seed=6)
+
+
+# ================================================================================================ round 3: homes that answer
+def _rack(B, x, y, z, yaw, radio=True):
+    """[wall] A small wall shelf over the fold-down table (0.7 x 0.24, top z+1.38): a home-built transceiver with a
+    tuning dial, a morse key and headphones (radio) / a cassette rack of twelve cassettes and a pencil cup (student)."""
+    p = kit._P(B, x, y, z, yaw, "capsule_rack")
+    p.kind = "wall"
+    zt = 1.38
+    p.bev("CT_WoodLight", -0.35, 0.35, -0.24, 0.0, zt - 0.025, zt, 0.006)
+    for sx in (-0.25, 0.25):
+        p.box("CT_Steel", sx - 0.01, sx + 0.01, -0.18, 0.0, zt - 0.16, zt - 0.025, f="xXyz")
+    if radio:
+        p.bev("CT_ConcreteDark", -0.3, 0.06, -0.2, -0.02, zt, zt + 0.15, 0.008)
+        p.box("CT_Aluminium", -0.29, 0.05, -0.204, -0.2, zt + 0.01, zt + 0.14, f="y")
+        p.cyl("CT_Lacquer", -0.18, -0.21, zt + 0.075, zt + 0.075, 0.0, 6)
+        p.rod("CT_Lacquer", (-0.18, -0.204, zt + 0.075), (-0.18, -0.24, zt + 0.075), 0.035, 8)
+        p.rod("CT_Lacquer", (-0.04, -0.204, zt + 0.05), (-0.04, -0.225, zt + 0.05), 0.015, 6)
+        p.rod("CT_Lacquer", (0.0, -0.204, zt + 0.05), (0.0, -0.225, zt + 0.05), 0.015, 6)
+        p.box("CT_Opal", -0.09, 0.02, -0.205, -0.2, zt + 0.095, zt + 0.125, f="y")
+        p.box("CT_Wood", 0.12, 0.26, -0.16, -0.06, zt, zt + 0.015)
+        p.rod("CT_Brass", (0.15, -0.11, zt + 0.025), (0.25, -0.11, zt + 0.03), 0.008, 4)
+        p.cyl("CT_Lacquer", 0.255, -0.11, zt + 0.025, zt + 0.045, 0.012, 6)
+        p.tube("CT_Steel", [(0.1, -0.05, zt), (0.1, -0.05, zt + 0.12), (0.2, -0.05, zt + 0.12), (0.2, -0.05, zt)], 0.008, 4)
+    else:
+        cols = ("CT_PlasterRed", "CT_PlasterBlue", "CT_PlasterYellow", "CT_PlasterGreen", "CT_Paper", "CT_TileWhite")
+        for k in range(12):
+            u = -0.3 + k * 0.03
+            p.box(cols[k % 6], u, u + 0.026, -0.2, -0.13, zt, zt + 0.11 - (k % 2) * 0.005, f="xXyYZ")
+        p.cyl("CT_PlasterBlue", 0.2, -0.12, zt, zt + 0.1, 0.035, 8)
+        for k, (a, b) in enumerate(((0.01, 0.0), (-0.01, 0.01), (0.0, -0.012))):
+            p.rod("CT_PlasterYellow" if k else "CT_PlasterRed", (0.2, -0.12, zt + 0.05), (0.2 + a * 3, -0.12 + b * 3, zt + 0.17), 0.005, 3)
+    return p.done()
+
+
+def _bed_drawer(B, x, y0, y1, z=0.0):
+    """[wall] The built-in drawer front in the side of the capsule bed (its face at x, facing -x), with a steel pull."""
+    p = kit._P(B, x, (y0 + y1) / 2, z, 270.0, "bed_drawer")
+    p.kind = "wall"
+    h = (y1 - y0) / 2
+    p.box("CT_WoodLight", -h, h, -0.02, 0.0, 0.06, 0.3, f="xXyZz")
+    p.box("CT_Steel", -0.12, 0.12, -0.04, -0.02, 0.17, 0.19, f="xXyZz")
+    return p.done()
+
+
+def _qsl_wall(B, x, ya, yb, za, zb):
+    """[wall] QSL cards pinned in a grid on the east wall (face at x, facing -x): the atlas's coloured labels and
+    typed slips, each 0.12 x 0.08, 1 cm proud of the wall."""
+    p = kit._P(B, x, (ya + yb) / 2, 0.0, 270.0, "qsl_wall")
+    p.kind = "wall"
+    rnd = random.Random(73)
+    cols, rows = 4, 4
+    hw = (yb - ya) / 2
+    for r_ in range(rows):
+        for c_ in range(cols):
+            u0 = -hw + c_ * (2 * hw / cols) + 0.01
+            z0 = za + r_ * ((zb - za) / rows) + 0.01
+            nm = "label_%02d" % rnd.randrange(60) if (r_ + c_) % 3 else "paper_typed"
+            p.card_front(nm, u0, u0 + 0.12, z0, z0 + 0.08, -0.01 - 0.001 * ((r_ + c_) % 2))
+    return p.done()
+
+
+def _shut_door(B, x, y, z, yaw):
+    """[wall] A capsule's shut door in a core wall (face through (x, y), looking `yaw`): a steel leaf in a frame, a small
+    round spy glass, a brass name plate and a number card, a lever handle."""
+    p = kit._P(B, x, y, z, yaw, "shut_door")
+    p.kind = "wall"
+    p.box("CT_Steel", -0.46, 0.46, -0.03, 0.0, 0.0, 2.08, f="xXyZ")
+    p.box("CT_SteelWhite", -0.4, 0.4, -0.05, -0.03, 0.0, 2.02, f="xXyZ")
+    p.cyl("CT_Glass", 0.0, -0.05, 1.55, 1.55, 0.0, 8)
+    p.rod("CT_Brass", (0.0, -0.05, 1.55), (0.0, -0.065, 1.55), 0.025, 8)
+    p.box("CT_Brass", -0.12, 0.12, -0.056, -0.05, 1.3, 1.37, f="xXyZz")
+    p.box("CT_Paper", 0.24, 0.34, -0.056, -0.05, 1.68, 1.75, f="xXyZz")
+    p.box("CT_Steel", 0.27, 0.3, -0.08, -0.05, 0.98, 1.04, f="xXyZz")
+    p.box("CT_Steel", 0.15, 0.3, -0.1, -0.08, 0.99, 1.03, f="xXyZz")
+    return p.done()
+
+
+def _radio_log(B, x, y, z, yaw):
+    """[prop] The caretaker's radio log: a green squared notebook with a pencil across it."""
+    p = kit._P(B, x, y, z, yaw, "radio_log")
+    p.kind = "prop"
+    p.box("CT_PlasterGreen", -0.1, 0.1, -0.07, 0.07, 0.0, 0.018)
+    p.card_top("paper_typed", -0.07, 0.07, -0.04, 0.04, 0.0185)
+    p.rod("CT_PlasterYellow", (-0.08, 0.05, 0.023), (0.08, 0.02, 0.023), 0.005, 4)
+    return p.done()
+
+
+def _round3(B, lob):
+    """Round 3: the capsule answers the touch (the round window that opens, a kettle, the bed's drawer, a photo, a note
+    of the day, the rack over the table: the transceiver to tune or the cassettes to choose; Ilmar's QSL wall or Nora's
+    lecture notes), the radio log on the front desk, a shut door of a real neighbour on each lift landing."""
+    radio = RESIDENT == "radio"
+    ix0, ix1, iy0, iy1 = 4.80, 6.92, 2.49, 5.41
+    wx, wz = 5.35, 1.45
+    # the round window's latch: a lever on the bezel's right; the thing before it
+    p = kit._P(B, wx + 0.6, iy0, 0.0, 180.0, "porthole_latch")
+    p.kind = "prop"
+    p.box("CT_SteelWhite", -0.02, 0.02, -0.03, 0.0, wz - 0.05, wz + 0.05, f="xXyzZ")
+    p.box("CT_SteelWhite", -0.015, 0.015, -0.06, -0.03, wz - 0.14, wz - 0.03, f="xXyzZ")
+    p.done()
+    B.thing("capsule_porthole", "board", (wx + 0.3, iy0 + 0.35, wz), 180.0, topic="porthole")
+    # the rack over the fold-down table, the kettle on the table
+    _rack(B, 6.45, iy0, 0.0, 180.0, radio=radio)
+    B.thing("capsule_rack", "machine", (6.45, iy0 + 0.45, 1.45), 180.0, what="radio_set" if radio else "cassettes")
+    hk.table_kettle(B, "capsule_kettle", 6.74, 2.64, 0.75, 180.0, reach=0.4)
+    # the drawer in the bed's side
+    _bed_drawer(B, 5.955, 3.9, 4.7)
+    B.thing("capsule_drawer", "board", (5.8, 4.3, 0.35), 270.0, topic="drawer")
+    # the photo on the bookshelf's top, the note of the day on the fold-down table
+    hk.photo_frame(B, "capsule_photo", ix0 + 0.16, 3.2, 90.0, top=1.9, side=0.0)
+    hk.note_left(B, "capsule_note", 6.14, 2.6, 0.75, 10.0)
+    if radio:
+        _qsl_wall(B, ix1, 4.75, 5.35, 1.78, 2.18)
+        B.thing("capsule_qsl", "board", (ix1 - 0.1, 5.05, 1.95), 270.0, topic="qsl")
+    else:
+        kit.newspaper(B, 5.5, 2.88, 0.75, 85.0, cellname="paper_typed")
+        B.thing("capsule_lecture", "board", (5.62, 3.08, 0.85), 180.0, topic="notes")
+    # the front desk's radio log
+    _radio_log(B, 2.6, 4.2, 0.75, -6.0)
+    B.thing("lobby_radio_log", "board", (2.6, 4.25, 0.82), 0.0, topic="log")
+    # a shut door of a neighbour on each lift landing: the east core's west wall, between the bench and the planter
+    bx1 = cores_x0 + CORE + GAP
+    for tag, z0 in (("s7", LIFT_S7 * STOREY), ("top", STOREYS * STOREY)):
+        _shut_door(B, bx1, 7.82, z0, 270.0)
+        B.thing("%s_door" % tag, "door", (bx1 - 0.2, 7.82, z0 + 1.2), 270.0, to="flat")
+        if tag == "s7":
+            fu.doormat(B, fu.Fr(bx1, 7.82, 270.0, z0), 0.0, 0.4, size=(0.6, 0.45))
+            drs.boots(B, bx1 - 0.32, 8.05, z0 + 0.02, 85.0, kind="rubber", seed=9)
+        else:
+            _umbrella_stand(B, bx1 - 0.25, 7.25, z0)
+            _thermometer(B, cores_x0 + CORE, 9.0, z0, 90.0)
+            B.thing("top_thermo", "board", (cores_x0 + CORE + 0.2, 9.0, z0 + 1.5), 90.0, topic="weather")
+
+
+def _thermometer(B, x, y, z, yaw):
+    """[wall] A window thermometer on a wooden board: a glass tube with a red column, a brass scale."""
+    p = kit._P(B, x, y, z, yaw, "thermometer")
+    p.kind = "wall"
+    p.box("CT_Wood", -0.05, 0.05, -0.015, 0.0, 1.3, 1.72, f="xXyZz")
+    p.box("CT_Brass", -0.035, -0.02, -0.018, -0.015, 1.36, 1.66, f="xXyZz")
+    p.rod("CT_Glass", (0.0, -0.025, 1.34), (0.0, -0.025, 1.68), 0.008, 5)
+    p.cyl("CT_SteelRed", 0.0, -0.025, 1.33, 1.35, 0.012, 6)
+    p.rod("CT_SteelRed", (0.0, -0.025, 1.35), (0.0, -0.025, 1.5), 0.004, 4)
+    return p.done()

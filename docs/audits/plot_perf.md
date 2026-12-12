@@ -6,7 +6,7 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 
 | place | type | shell | detail | windows | dress worst (sets) | heaviest set | total | lamps (dup) | lit in 45 m / room | things (stacked) | spots | tone | flags |
 |---|---|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---|---|
-| P-WAVE | wave_tower | 49792 | 80809 | 3804 | 1955 (8) | arcade_umbrellas 429 | 136360 | 18 | 18 / 9 | 189 | 101 | shop_room | tris above the plots' fence 108760 |
+| P-WAVE | wave_tower | 50416 | 93531 | 3804 | 1955 (8) | arcade_umbrellas 429 | 149706 | 26 | 26 / 9 | 247 | 105 | shop_room | tris above the plots' fence 108760; things above the plots' fence 199; 26 lamps lit in reach > 24 |
 | P-UNITE | unite_block | 40812 | 69658 | 3740 | 1689 (10) | lobby1_stand_winter 440 | 115899 | 27 | 26 / 16 | 153 | 56 | flat_radio | tris above the plots' fence 108760; 26 lamps lit in reach > 24 |
 | P-SERPENTINE | serpentine_slab | 31820 | 70072 | 3324 | 3896 (19) | bauer_hall_winter 740 | 109112 | 19 | 13 / 8 | 111 | 25 | flat_radio | tris above the plots' fence 108760 |
 | P-SHIP | motor_ship | 23255 | 81571 | 584 | 0 (0) |  | 105410 | 24 | 24 / 19 | 223 | 479 | ship_room | things above the plots' fence 199 |
@@ -22,27 +22,27 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-CLUB2 | workers_club | 2228 | 39757 | 136 | 5976 (16) | cloak_winter 1400 | 48097 | 29 | 28 / 10 | 60 | 384 | hall_quiet | 28 lamps lit in reach > 24 |
 | P-RISER2 | terrace_riser_housing | 3848 | 40540 | 248 | 2658 (19) | garden_breakfast 1120 | 47294 | 7 | 7 / 5 | 74 | 17 | flat_radio |  |
 | P-RISER1 | terrace_riser_housing | 3824 | 40139 | 248 | 2450 (15) | garden_breakfast 1120 | 46661 | 7 | 9 / 5 | 71 | 17 | flat_radio |  |
+| P-T1H2 | cobogo_house | 9042 | 30794 | 328 | 2158 (16) | holm_stand_winter 440 | 42322 | 15 | 15 / 10 | 67 | 18 | flat_radio |  |
 | P-HALL | shell_chapel_hall | 4022 | 34358 | 100 | 2631 (8) | cloak_autumn 1560 | 41111 | 22 | 22 / 8 | 91 | 139 | hall_quiet | dress set cloak_autumn 1560 tris > 1500 |
-| P-T1H2 | cobogo_house | 9042 | 29416 | 328 | 2158 (16) | holm_stand_winter 440 | 40944 | 15 | 15 / 10 | 50 | 18 | flat_radio |  |
-| P-T4H1 | pilotis_curve_slab | 8886 | 27467 | 344 | 2823 (15) | lobby_rain 875 | 39520 | 15 | 15 / 7 | 56 | 10 | flat_radio |  |
+| P-T4H1 | pilotis_curve_slab | 8886 | 28817 | 344 | 2910 (19) | lobby_rain 875 | 40957 | 15 | 15 / 7 | 73 | 10 | flat_radio |  |
 | P-T3SPORT | culture_block | 10050 | 23756 | 460 | 1519 (6) | door_rain 793 | 35785 | 14 | 14 / 11 | 61 | 24 | sport_hall |  |
 | P-CAFE | saucer_pavilion | 3072 | 18750 | 296 | 11494 (16) | day_tables 6268 | 33612 | 24 | 25 / 23 | 48 | 61 | cafe_room | dress set day_tables 6268 tris > 1500 (a day/night swap); dressing worst case 11494 > 10000; 25 lamps lit in reach > 24 |
+| P-T1H3 | twin_cylinder_house | 5478 | 23756 | 696 | 2034 (18) | lobby_stand_winter 440 | 31964 | 7 | 8 / 7 | 52 | 6 | flat_radio |  |
 | P-BRIDGEHOUSE | stacked_beam_tower | 6574 | 20867 | 768 | 1172 (5) | stand_winter 640 | 29381 | 15 | 15 / 6 | 79 | 25 |  |  |
-| P-T1H4 | capsule_cluster | 6372 | 20193 | 232 | 1578 (6) | hall_a_winter 340 | 28375 | 22 | 22 / 9 | 62 | 16 | flat_radio |  |
-| P-T5H1 | capsule_tower | 2506 | 22292 | 772 | 1484 (11) | lobby_stand_winter 440 | 27054 | 7 | 7 / 5 | 60 | 9 | flat_radio |  |
+| P-T1H4 | capsule_cluster | 6372 | 21153 | 232 | 1578 (6) | hall_a_winter 340 | 29335 | 22 | 22 / 13 | 74 | 16 | flat_radio |  |
+| P-T3H1 | twin_cylinder_house | 4550 | 22208 | 524 | 2032 (16) | lobby_stand_winter 440 | 29314 | 7 | 7 / 7 | 54 | 6 | flat_radio |  |
+| P-T5H1 | capsule_tower | 2506 | 23118 | 772 | 1484 (11) | lobby_stand_winter 440 | 27880 | 7 | 7 / 5 | 71 | 9 | flat_radio |  |
 | P-T1H5 | origami_row | 7192 | 17506 | 280 | 1863 (16) | santos_breakfast 570 | 26841 | 22 | 22 / 18 | 59 | 6 | flat_radio |  |
-| P-T1H3 | twin_cylinder_house | 5056 | 18627 | 696 | 1666 (13) | lobby_stand_winter 440 | 26045 | 5 | 6 / 5 | 32 | 4 | flat_radio |  |
+| P-CAPSULE | capsule_tower | 2110 | 20848 | 632 | 1484 (11) | lobby_stand_winter 440 | 25074 | 7 | 7 / 5 | 71 | 9 | flat_radio |  |
 | P-CLINIC | clinic | 2024 | 20332 | 136 | 2238 (10) | hooks_winter 812 | 24730 | 15 | 15 / 15 | 95 | 51 | hall_quiet |  |
-| P-CAPSULE | capsule_tower | 2110 | 20040 | 632 | 1484 (11) | lobby_stand_winter 440 | 24266 | 7 | 7 / 5 | 60 | 9 | flat_radio |  |
-| P-PIER | hyperboloid_tower | 5046 | 17351 | 32 | 973 (5) | keeper_stand_winter 440 | 23402 | 9 | 9 / 5 | 49 | 20 | lighthouse_room |  |
-| P-T3H1 | twin_cylinder_house | 4104 | 16927 | 524 | 1666 (13) | lobby_stand_winter 440 | 23221 | 5 | 5 / 5 | 32 | 4 | flat_radio |  |
+| P-PIER | hyperboloid_tower | 5046 | 18557 | 32 | 973 (5) | keeper_stand_winter 440 | 24608 | 9 | 9 / 5 | 61 | 22 | lighthouse_room |  |
+| P-T1H1 | cube_houses | 2184 | 20684 | 148 | 794 (5) | hall_stand_winter 440 | 23810 | 12 | 14 / 5 | 110 | 21 | flat_radio |  |
 | P-T3H3 | commune_slab | 2662 | 16428 | 408 | 1603 (9) | hall_rain 1027 | 21101 | 13 | 13 / 13 | 52 | 24 | cafe_room |  |
 | P-T2H1 | cube_houses | 2320 | 18357 | 204 | 0 (0) |  | 20881 | 8 | 16 / 5 | 78 | 15 | flat_radio |  |
 | P-T2H2 | commune_slab | 2662 | 16178 | 408 | 1603 (9) | hall_rain 1027 | 20851 | 13 | 13 / 13 | 52 | 24 | cafe_room |  |
-| P-T1H1 | cube_houses | 1591 | 14813 | 140 | 794 (5) | hall_stand_winter 440 | 17338 | 7 | 9 / 5 | 65 | 15 | flat_radio |  |
 | P-FARLIGHT | far_light | 12474 | 3328 | 0 | 0 (0) |  | 15802 | 3 | 3 / 1 | 32 | 18 |  |  |
 | W5-D013 | wall_flat | 560 | 6137 | 0 | 1691 (5) | coder_coats 1136 | 8388 | 2 | 2 / 2 | 17 | 24 |  |  |
-| W1-U02 | promenade_unit:fish | 190 | 7818 | 0 | 291 (1) | unit_rain 291 | 8299 | 1 | 5 / 1 | 17 | 11 | cold_counter |  |
+| W1-U02 | promenade_unit:fish | 190 | 7818 | 0 | 291 (1) | unit_rain 291 | 8299 | 1 | 10 / 1 | 17 | 11 | cold_counter |  |
 | W1-U14 | promenade_unit:fish | 190 | 7818 | 0 | 291 (1) | unit_rain 291 | 8299 | 1 | 5 / 1 | 17 | 11 | cold_counter |  |
 | W1-U26 | promenade_unit:fish | 190 | 7818 | 0 | 291 (1) | unit_rain 291 | 8299 | 1 | 2 / 1 | 17 | 11 | cold_counter |  |
 | W1-U01 | promenade_unit:cafe | 238 | 6876 | 0 | 955 (4) | cafe_used 654 | 8069 | 1 | 2 / 1 | 19 | 18 | cafe_room |  |
@@ -79,7 +79,7 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | W1-U06 | promenade_unit:souvenirs | 250 | 3937 | 0 | 291 (1) | unit_rain 291 | 4478 | 1 | 4 / 1 | 14 | 8 | shop_room |  |
 | W1-U18 | promenade_unit:souvenirs | 250 | 3937 | 0 | 291 (1) | unit_rain 291 | 4478 | 1 | 5 / 1 | 14 | 8 | shop_room |  |
 | W1-U30 | promenade_unit:souvenirs | 250 | 3937 | 0 | 291 (1) | unit_rain 291 | 4478 | 1 | 3 / 1 | 14 | 8 | shop_room |  |
-| W1-U03 | promenade_unit:rental | 154 | 3756 | 0 | 291 (1) | unit_rain 291 | 4201 | 1 | 12 / 1 | 16 | 6 | shop_room |  |
+| W1-U03 | promenade_unit:rental | 154 | 3756 | 0 | 291 (1) | unit_rain 291 | 4201 | 1 | 17 / 1 | 16 | 6 | shop_room |  |
 | W1-U15 | promenade_unit:rental | 154 | 3756 | 0 | 291 (1) | unit_rain 291 | 4201 | 1 | 5 / 1 | 16 | 6 | shop_room |  |
 | W1-U27 | promenade_unit:rental | 154 | 3756 | 0 | 291 (1) | unit_rain 291 | 4201 | 1 | 5 / 1 | 16 | 6 | shop_room |  |
 | P-KIOSK1 | bus_stop_kiosk | 612 | 3155 | 8 | 386 (3) | seller_fan 386 | 4161 | 2 | 5 / 2 | 15 | 6 |  |  |
@@ -126,6 +126,6 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-STREET-DOMINO | street_domino | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 1 / 0 | 1 | 0 |  |  |
 | S-SAIL-SCHOOL | sail_boathouse | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 2 / 0 | 31 | 0 |  |  |
 
-Totals: 119 places, 2007619 tris at the worst dressing, 648 lamps, 3823 things.
+Totals: 119 places, 2046064 tris at the worst dressing, 665 lamps, 4048 things.
 
 Exports on no place (the stations' halls, the wall dwellings' block, kit pieces): `plain_block` 9362 tris, 4 lamps, `tr_hall__arches` 5932 tris, `tr_hall__dome` 5642 tris, `tr_hall__folded` 5760 tris, `tr_hall__lantern` 4176 tris, `tr_hall__saucer` 6100 tris, `tr_hall__star` 5218 tris, `tr_hall__wing` 3604 tris

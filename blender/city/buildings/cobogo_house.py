@@ -313,6 +313,7 @@ def build(B):
     _furnish_garden(B)
     _furnish_flat(B)
     _depth_pass(B)
+    _third_pass(B)
     _dress(B)
     B.footprint = [(-19.1, 1.9), (XE + 0.3, 1.9), (XE + 0.3, 16.7), (-19.1, 16.7)]
     B.height = roof_top(15.1) + 0.0
@@ -796,6 +797,125 @@ def _depth_pass(B):
     _switch_plate(B, -12.0, 13.04, 0.0, 0.0)
     T("flat_switch", "machine", (-12.0, 12.98, 1.3), 0.0, what="switch", switch="room")
     B.spot("flat_kettle_spot", "stand", (-10.0, 11.9, 0.0), 180)
+
+
+
+# ====================================================================== third pass (2026-12-12): garden, stair, doors, Holm's sea
+NEIGHBOURS = ("0-03", "1-02", "2-01", "2-04", "3-02")       # named doors on the gallery (townsfolk.json households)
+
+
+def _hammock(B, x0, x1, y, zr=1.05, zs=0.52, w=0.36, n=8):
+    """Two steel posts and a canvas hammock sagging between them (top and underside 8 mm apart)."""
+    m = B.detail
+    for x in (x0, x1):
+        box(m, "CT_Steel", x - 0.04, x + 0.04, y - 0.04, y + 0.04, 0.0, zr + 0.15, faces="xXyYZ")
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        pts.append((x0 + 0.06 + (x1 - x0 - 0.12) * t, zr - (zr - zs) * 4 * t * (1 - t)))
+    for (xa, za), (xb, zb) in zip(pts, pts[1:]):
+        wa = w * (0.35 + 0.65 * math.sin(math.pi * (xa - x0) / (x1 - x0)))
+        wb = w * (0.35 + 0.65 * math.sin(math.pi * (xb - x0) / (x1 - x0)))
+        face_up(m, "CT_PlasterBlue", [(xa, y - wa, za), (xb, y - wb, zb), (xb, y + wb, zb), (xa, y + wa, za)], True)
+        face_up(m, "CT_PlasterBlue", [(xa, y - wa, za - 0.008), (xb, y - wb, zb - 0.008), (xb, y + wb, zb - 0.008),
+                                       (xa, y + wa, za - 0.008)], False)
+
+
+def _birdbath(B, x, y):
+    p = _piece(B, x, y, 0.0, 0.0, "bird_bath")
+    p.cyl("CT_Concrete", 0.0, 0.0, 0.0, 0.08, 0.2, 10, bottom=False)
+    p.cyl("CT_ConcreteWhite", 0.0, 0.0, 0.08, 0.72, 0.09, 10, r1=0.07)
+    p.cyl("CT_ConcreteWhite", 0.0, 0.0, 0.72, 0.8, 0.07, 12, r1=0.34, top=False)
+    p.cyl("CT_ConcreteWhite", 0.0, 0.0, 0.8, 0.84, 0.34, 12, top=False)
+    p.cyl("CT_Glass", 0.0, 0.0, 0.8, 0.815, 0.3, 12)
+    return p.done(top=0.84)
+
+
+def _plan_chest(B, x0, x1, y0, y1, h=0.8):
+    """A navigator's plan chest against the west wall: four shallow drawers with brass pulls (front at +x)."""
+    m = B.detail
+    box(m, "CT_Wood", x0, x1, y0, y1, 0.0, h, faces="XyYZ")
+    for k in range(4):
+        za, zb = 0.06 + k * 0.18, 0.06 + k * 0.18 + 0.15
+        box(m, "CT_Wood", x1, x1 + 0.015, y0 + 0.04, y1 - 0.04, za, zb, faces="XyYzZ")
+        box(m, "CT_Brass", x1 + 0.015, x1 + 0.03, (y0 + y1) / 2 - 0.09, (y0 + y1) / 2 + 0.09, zb - 0.06, zb - 0.035,
+            faces="XyYzZ")
+
+
+def _chronometer(B, x, y, z):
+    p = _piece(B, x, y, z, 0.0, "chronometer")
+    p.box("CT_Wood", -0.1, 0.1, -0.1, 0.1, 0.0, 0.12, f="xXyYZ")
+    p.cyl("CT_Brass", 0.0, 0.0, 0.12, 0.135, 0.08, 12)
+    p.cyl("CT_Paper", 0.0, 0.0, 0.135, 0.14, 0.065, 12)
+    p.rod("CT_ConcreteDark", (0.0, 0.0, 0.142), (0.0, 0.05, 0.142), 0.006, 4)
+    p.rod("CT_ConcreteDark", (0.0, 0.0, 0.142), (0.035, 0.0, 0.142), 0.008, 4)
+    p.cyl("CT_Brass", 0.0, -0.1, 0.05, 0.07, 0.012, 6)
+    return p.done(top=0.14)
+
+
+def _ship_bottle(B, x, y, z):
+    """A ship in a bottle lying on two wooden chocks along y."""
+    p = _piece(B, x, y, z, 0.0, "ship_bottle")
+    for v in (-0.08, 0.08):
+        p.box("CT_Wood", -0.05, 0.05, v - 0.02, v + 0.02, 0.0, 0.03, f="xXyYZ")
+    p.rod("CT_Glass", (0.0, -0.14, 0.075), (0.0, 0.1, 0.075), 0.09, 8, caps=True)
+    p.rod("CT_Glass", (0.0, 0.1, 0.075), (0.0, 0.17, 0.075), 0.03, 6, caps=True)
+    p.rod("CT_Wood", (0.0, 0.17, 0.075), (0.0, 0.2, 0.075), 0.026, 6, caps=True)
+    p.rod("CT_Wood", (0.0, -0.09, 0.05), (0.0, 0.06, 0.05), 0.022, 4, caps=True)
+    p.box("CT_Paper", -0.002, 0.002, -0.06, 0.0, 0.06, 0.1, f="xX")
+    p.box("CT_Paper", -0.002, 0.002, 0.005, 0.05, 0.06, 0.095, f="xX")
+    return p.done(top=0.12)
+
+
+def _bell(B, x, y, z):
+    """A ship's brass bell on a bracket on the gallery parapet, a rope lanyard hanging from its clapper."""
+    p = _piece(B, x, y, z, 0.0, "ship_bell")
+    p.box("CT_Steel", -0.02, 0.02, -0.02, 0.02, 0.0, 0.42, f="xXyYZ")
+    p.rod("CT_Steel", (0.0, 0.0, 0.4), (0.0, -0.18, 0.4), 0.025, 4, caps=True)
+    p.lathe("CT_Brass", 0.0, -0.18, [(0.09, 0.18), (0.075, 0.24), (0.06, 0.34), (0.03, 0.38)], segs=12, top=True)
+    p.rod("CT_PlasterYellow", (0.0, -0.18, 0.2), (0.0, -0.18, 0.02), 0.012, 4)
+    return p.done(top=0.42)
+
+
+def _third_pass(B):
+    det = B.detail
+    T = B.thing
+    # ------------------------------------------------------------ the garden: hammock, bird bath, the kids' bikes, shade
+    _hammock(B, 13.0, 16.6, 2.95)
+    T("garden_hammock", "seat", (14.8, 2.95, 0.55), 0.0, height=0.55)
+    _birdbath(B, 16.3, 5.2)
+    T("garden_birdbath", "board", (16.3, 5.2, 0.85), 270.0, topic="garden")
+    _bike(B, 13.4, 13.3, 0.0, "CT_PlasterYellow")
+    fu.blob(det, "CT_PlasterRed", 14.45, 13.1, 0.11, 0.11)
+    T("garden_kids_bikes", "board", (13.4, 13.0, 0.6), 0.0, topic="local")
+    _shadow_lattice(B, 15.2, 16.9, 3.75)
+    T("garden_shade", "board", (16.0, 4.2, 0.5), 0.0, topic="view")
+    # ------------------------------------------------------------ the stair: something at every turn
+    fu.plant(B, -13.6, 14.55, ZF[1], 0.7, "CT_PlasterRed")
+    T("stair_turn_1", "board", (-13.6, 14.6, ZF[1] + 0.6), 0.0, topic="garden")
+    kit.cup(B, -13.62, 14.42, ZF[2], 0.0)
+    box(det, "CT_ConcreteWhite", -13.78, -13.48, 14.56, 14.7, ZF[2], ZF[2] + 0.02, faces="xXyYZ")
+    T("stair_turn_2", "board", (-13.6, 14.6, ZF[2] + 0.3), 0.0, topic="local")
+    _bell(B, -13.6, 14.865, ZF[3] + 1.0)
+    T("stair_bell", "machine", (-13.6, 14.56, ZF[3] + 1.25), 0.0, what="bell")
+    # ------------------------------------------------------------ the neighbours' doors on the gallery
+    for fid in NEIGHBOURS:
+        f = B.flats.get(fid)
+        if not f or not f.get("door"):
+            continue
+        x, _, z = f["door"]
+        box(det, "CT_Brass", x + 0.62, x + 0.8, YB, YB + 0.012, z + 1.45, z + 1.56, faces="xXYzZ")
+        T("door_" + fid.replace("-", "_"), "board", (x, YB + 0.2, z + 1.4), 180.0, topic="local")
+    # ------------------------------------------------------------ Holm's flat: the plan chest, the chronometer, the ship
+    _plan_chest(B, -13.7, -13.12, 6.72, 7.68)
+    T("flat_chart_drawer", "board", (-13.1, 7.2, 0.5), 90.0, topic="travel")
+    _chronometer(B, -13.4, 7.45, 0.8)
+    T("flat_chronometer", "machine", (-13.4, 7.45, 0.9), 90.0, what="clock")
+    _ship_bottle(B, -13.42, 6.98, 0.8)
+    T("flat_ship_bottle", "board", (-13.42, 6.98, 0.88), 90.0, topic="travel")
+    # ------------------------------------------------------------ the lobby: the house's own post boxes, the shared pram
+    T("lobby_mailboxes", "board", (bx(2) + 0.22, 7.0, 1.3), 90.0, topic="local")
+    T("lobby_pram", "board", (bx(2) + 0.6, 4.8, 0.7), 90.0, topic="local")
 
 
 # ====================================================================== lived-in dressing (docs/city_dress.md)

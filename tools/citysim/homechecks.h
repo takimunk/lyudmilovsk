@@ -38,7 +38,7 @@ inline void HomeTouchChecks(const std::string& Path)
 	W.Weekday = 2;
 	W.MonthDay = 1015;
 	W.Weather = WeatherClear;
-	for (const char* Home : { "P-T1H2/flat", "P-T4H1/flat", "P-SERPENTINE/bauer", "P-UNITE/tul", "P-SERPENTINE/pem", "P-T3H2/sol" })
+	for (const char* Home : { "P-T1H2/flat", "P-T4H1/flat", "P-SERPENTINE/bauer", "P-UNITE/tul", "P-T3H2/sol", "P-SERPENTINE/pem" })
 	{
 		const int Photo = M.FindThing(std::string(Home) + "_photo");
 		const int Note = M.FindThing(std::string(Home) + "_note");
@@ -159,6 +159,67 @@ inline void RoomTouchChecks(const std::string& Path)
 	CHECK(RK >= 0 && M.NextLine(RK, Night) == "city.room_kettle.radio.night.1", "at night the radio club's kettle is still warm");
 }
 
+// The Duboviks' deep cube (P-T2H1, cube_houses DEEP: x_p_t2h1.json): the steep stair in the pillar links the street room
+// and the hatch in the living floor both ways; the kettle gives a tea once a day (its whistle off at night); the note on the
+// worktop changes each day; the photo turns over; the snail and the telescope answer the weather and the hour.
+inline void CubeHomeChecks(const std::string& Path)
+{
+	std::string Text, Error, Ru;
+	if (!ReadFile(Path, Text))
+	{
+		return;
+	}
+	std::printf("the deep cube house (real data)\n");
+	FModel M;
+	CHECK(M.Load(Text, Error), "it loads (%s)", Error.c_str());
+	ReadFile("unreal/Lyudmilovsk/Content/Localization/city/strings_ru.json", Ru);
+	auto Has = [&Ru](const std::string& Key) { return !Key.empty() && Ru.find("\"" + Key + "\"") != std::string::npos; };
+	FWhen W;
+	W.Day = 1000;
+	W.Since = 3;
+	W.Hour = 14.f;
+	W.Weekday = 2;
+	W.MonthDay = 1015;
+	W.Weather = WeatherClear;
+	const int Up = M.FindThing("P-T2H1/stair_g"), Down = M.FindThing("P-T2H1/stair_living");
+	CHECK(M.IsLift(Up) && M.IsLift(Down) && M.Things[(size_t)Up].Floors[0].To == Down && M.Things[(size_t)Down].Floors[0].To == Up
+		&& M.LiftReturns(Up, Down) && M.LiftReturns(Down, Up), "the steep stair: up from the street room to the hatch and back down");
+	int Deep = 0;
+	for (int I = 0; I < (int)M.Things.size(); ++I)
+	{
+		const FThing& T = M.Things[(size_t)I];
+		Deep += T.Id.rfind("P-T2H1/cu_", 0) == 0 && M.ActOf(I) != nullptr;
+	}
+	CHECK(Deep >= 40, "the cube's own things each have an act (%d)", Deep);
+	const int Kettle = M.FindThing("P-T2H1/cu_d_kettle");
+	const FAct* KA = Kettle >= 0 ? M.ActOf(Kettle) : nullptr;
+	FWhen Night = W;
+	Night.Hour = 23.5f;
+	const std::string AtNight = M.NextLine(Kettle, Night);
+	CHECK(KA && KA->Daily == 1 && KA->Give.size() == 1 && KA->Give[0].first == "tea" && AtNight == "city.t2.tea.night"
+		&& Has(M.NextLine(Kettle, W)), "the whistling kettle: a tea once a day, its whistle off at night (%s)", AtNight.c_str());
+	const int Note = M.FindThing("P-T2H1/cu_d_note");
+	std::set<std::string> Week;
+	FWhen D = W;
+	for (int K = 0; K < 7; ++K)
+	{
+		D.Day = W.Day + K;
+		D.Since = W.Since + K;
+		D.Weekday = (W.Weekday + K) % 7;
+		Week.insert(M.NextLine(Note, D));
+	}
+	CHECK(Note >= 0 && M.NextLine(Note, W) == M.NextLine(Note, W) && Week.size() >= 5, "the note on the worktop: one all day, another each day (%d in 7 days)",
+		(int)Week.size());
+	const int Photo = M.FindThing("P-T2H1/cu_d_photo");
+	const std::string Front = M.NextLine(Photo, W), Back = M.NextLine(Photo, W);
+	CHECK(Photo >= 0 && Has(Front) && Has(Back) && Front != Back, "the photo on the bedside table turns over (%s, %s)", Front.c_str(), Back.c_str());
+	FWhen Rain = W;
+	Rain.Weather = WeatherRain;
+	const int Snail = M.FindThing("P-T2H1/cu_d_snail"), Scope = M.FindThing("P-T2H1/cu_d_scope");
+	CHECK(Snail >= 0 && M.NextLine(Snail, Rain) == "city.t2.snail.rain", "Lift the snail comes alive in the rain");
+	CHECK(Scope >= 0 && M.NextLine(Scope, W) == "city.t2.scope.day", "by day Ananya's telescope has its cap on");
+}
+
 // The unite block's third pass (P-UNITE, docs/city_backlog.md P2): the lap on the roof tells the clock, the paddling pool is
 // shut out of its season with its own winter words, the loungers lie, the laundry's folding gives a sweet once a day, the post
 // window sells stamps and is shut on Sundays, Priya's desk shows her parcel notice first and her letters after, and the quest's
@@ -221,65 +282,4 @@ inline void UniteChecks(const std::string& Path)
 	const int Napkin = M.FindThing("P-UNITE/tul_parcel");
 	CHECK(Desk >= 0 && D1 == "city.un.desk.1" && D2 == "city.un.desk.2" && Napkin >= 0 && Has(M.NextLine(Napkin, Day)),
 		"Priya's desk shows the parcel notice first, then her letters (%s, %s); the red napkin has its words", D1.c_str(), D2.c_str());
-}
-
-// The Duboviks' deep cube (P-T2H1, cube_houses DEEP: x_p_t2h1.json): the steep stair in the pillar links the street room
-// and the hatch in the living floor both ways; the kettle gives a tea once a day (its whistle off at night); the note on the
-// worktop changes each day; the photo turns over; the snail and the telescope answer the weather and the hour.
-inline void CubeHomeChecks(const std::string& Path)
-{
-	std::string Text, Error, Ru;
-	if (!ReadFile(Path, Text))
-	{
-		return;
-	}
-	std::printf("the deep cube house (real data)\n");
-	FModel M;
-	CHECK(M.Load(Text, Error), "it loads (%s)", Error.c_str());
-	ReadFile("unreal/Lyudmilovsk/Content/Localization/city/strings_ru.json", Ru);
-	auto Has = [&Ru](const std::string& Key) { return !Key.empty() && Ru.find("\"" + Key + "\"") != std::string::npos; };
-	FWhen W;
-	W.Day = 1000;
-	W.Since = 3;
-	W.Hour = 14.f;
-	W.Weekday = 2;
-	W.MonthDay = 1015;
-	W.Weather = WeatherClear;
-	const int Up = M.FindThing("P-T2H1/stair_g"), Down = M.FindThing("P-T2H1/stair_living");
-	CHECK(M.IsLift(Up) && M.IsLift(Down) && M.Things[(size_t)Up].Floors[0].To == Down && M.Things[(size_t)Down].Floors[0].To == Up
-		&& M.LiftReturns(Up, Down) && M.LiftReturns(Down, Up), "the steep stair: up from the street room to the hatch and back down");
-	int Deep = 0;
-	for (int I = 0; I < (int)M.Things.size(); ++I)
-	{
-		const FThing& T = M.Things[(size_t)I];
-		Deep += T.Id.rfind("P-T2H1/cu_", 0) == 0 && M.ActOf(I) != nullptr;
-	}
-	CHECK(Deep >= 40, "the cube's own things each have an act (%d)", Deep);
-	const int Kettle = M.FindThing("P-T2H1/cu_d_kettle");
-	const FAct* KA = Kettle >= 0 ? M.ActOf(Kettle) : nullptr;
-	FWhen Night = W;
-	Night.Hour = 23.5f;
-	const std::string AtNight = M.NextLine(Kettle, Night);
-	CHECK(KA && KA->Daily == 1 && KA->Give.size() == 1 && KA->Give[0].first == "tea" && AtNight == "city.t2.tea.night"
-		&& Has(M.NextLine(Kettle, W)), "the whistling kettle: a tea once a day, its whistle off at night (%s)", AtNight.c_str());
-	const int Note = M.FindThing("P-T2H1/cu_d_note");
-	std::set<std::string> Week;
-	FWhen D = W;
-	for (int K = 0; K < 7; ++K)
-	{
-		D.Day = W.Day + K;
-		D.Since = W.Since + K;
-		D.Weekday = (W.Weekday + K) % 7;
-		Week.insert(M.NextLine(Note, D));
-	}
-	CHECK(Note >= 0 && M.NextLine(Note, W) == M.NextLine(Note, W) && Week.size() >= 5, "the note on the worktop: one all day, another each day (%d in 7 days)",
-		(int)Week.size());
-	const int Photo = M.FindThing("P-T2H1/cu_d_photo");
-	const std::string Front = M.NextLine(Photo, W), Back = M.NextLine(Photo, W);
-	CHECK(Photo >= 0 && Has(Front) && Has(Back) && Front != Back, "the photo on the bedside table turns over (%s, %s)", Front.c_str(), Back.c_str());
-	FWhen Rain = W;
-	Rain.Weather = WeatherRain;
-	const int Snail = M.FindThing("P-T2H1/cu_d_snail"), Scope = M.FindThing("P-T2H1/cu_d_scope");
-	CHECK(Snail >= 0 && M.NextLine(Snail, Rain) == "city.t2.snail.rain", "Lift the snail comes alive in the rain");
-	CHECK(Scope >= 0 && M.NextLine(Scope, W) == "city.t2.scope.day", "by day Ananya's telescope has its cap on");
 }

@@ -119,6 +119,11 @@ really works there.
   A new cell: a `@cell(name, w, h)` function in `tools/city/atlas.py`, run `python3 tools/city/atlas.py --sheet`
   (rewrites the jpg and the json; all UVs come from the json, so nothing else changes). Text on cells is Russian.
 
+* Round rooms (twin_cylinder_house, 2026-12-12). A painting that moves on by weekday: several `B.dress` cards
+  on one easel, each with `weekdays`, plus an act whose `lines` key on `d`. A stair through a slab: cut the slot
+  out of the ceiling polygon (`_notched`, polar) and close the well with a parapet in `B.m`, so the reach audit sees
+  it. Where every wall is glass (hexagon panels), hang pictures on the straight partition, not on the drum.
+
 ## 2. Data
 
 `tools/city/interiors.py` (python3, stdlib) reads the plan (`Content/City/city_plan.json`), every building export
@@ -656,6 +661,16 @@ on a table top. Citysim "things to pick up in the club rooms and the sanatorium"
 Aton club's own rooms, the station halls' staff corners and the Mayak keeper's annex are built by other systems (club
 hall, `ALyudStationHall`, `south.py`) and do not take city things yet.
 
+### Shut doors of real neighbours
+
+A house with many flats keeps most doors shut but lets the hero hear who lives behind them (the stacked boxes, P-T3H2,
+2026-12-12): every canyon door has its letter box and number card (geometry only), and a few doors of residents of
+`PeopleData/townsfolk.json` get a brass name plate and a `door` thing (`door_<flat>`, `to=flat`) whose act (prompt
+`city.t3.p.listen`) reads the plate (the first line, no condition) and then a sound of the hour that follows the
+resident's life data: Akosua Virtanen's kettle at dawn (a lark), the empty flat while the Bakkers are at work and school
+(`d: mon-fri`), the bosun's snoring after 22. Use only people who live in that flat, never invented ones. The open flat
+next to them is the one whose resident lives there too (Solveig Pham, 3-03); a quest may send the hero to knock at a shut
+door (`t3_tomato`: `have tomatoes` + `do t3_d304` in one stage). Checked in citysim `StackedBoxesChecks`.
 ### A thing that grows over the week
 
 The terrace risers (`tools/city/content/x_p_riser.json`, 2026-12-12) show how to make one object change by the day, in both
@@ -693,16 +708,6 @@ pass and quest `home_santos` stay in `stories.json`). Patterns other homes may c
   loft's model railway (on a toy chest, collision inside it), its log (a `did` line once the express has run) and the
   dolls' house (five dolls). Collection `t1h5_santos` (15 pieces, a driver's pass and three lollipops), dev points
   `city.pt.t1h5_*`. Citysim `SantosChecks` (`tools/citysim/santoschecks.h`).
-### Shut doors of real neighbours
-
-A house with many flats keeps most doors shut but lets the hero hear who lives behind them (the stacked boxes, P-T3H2,
-2026-12-12): every canyon door has its letter box and number card (geometry only), and a few doors of residents of
-`PeopleData/townsfolk.json` get a brass name plate and a `door` thing (`door_<flat>`, `to=flat`) whose act (prompt
-`city.t3.p.listen`) reads the plate (the first line, no condition) and then a sound of the hour that follows the
-resident's life data: Akosua Virtanen's kettle at dawn (a lark), the empty flat while the Bakkers are at work and school
-(`d: mon-fri`), the bosun's snoring after 22. Use only people who live in that flat, never invented ones. The open flat
-next to them is the one whose resident lives there too (Solveig Pham, 3-03); a quest may send the hero to knock at a shut
-door (`t3_tomato`: `have tomatoes` + `do t3_d304` in one stage). Checked in citysim `StackedBoxesChecks`.
 
 ### Sitting and lying
 
@@ -829,6 +834,20 @@ facing the axis could only be reached from beside it (reach audit). The resident
 `did` of the quest's acts (`rcb_m_draft`: a page per landing looked at, the last once typed), so the reading view shows the
 quest's progress in her words; the laundry's old serial gets its last page the same way. Citysim `RibbonCornerChecks`.
 
+### A tower's landings by the lift
+
+A tall slab whose storeys are only a shell (the Wave Tower, P-WAVE, `wave_tower._house`, 2026-12-12) gets a few landings
+built where the lift stops, not whole storeys: per landing a floor slab and a ceiling slab over the core's plan (between the
+inner faces of the facades, `yfi`/`ybi`: each bay's chord moved 0.3 m in), the core's side walls with the flats' doors at
+the `B.flat` door points, a wall across the front with the stair's steel door (a `door` thing `to=staff` with words, the
+stair is not walkable), the lift's tiled surround on the back wall. The ground lift and every landing's lift are one ring of
+stops (`floors` with captions `city.lift.wave.*`, each a chooser of the others). Landings two storeys apart (5, 7, 9)
+so no slab is shared. The open flat is built next to its landing the same way (slab extended, its far partition), and its
+door is the hole in the core's wall. Citysim `WaveHouseChecks` (`tools/citysim/wavechecks.h`).
+Two landings on adjacent storeys (7 and 8, for flats 7-05 and 8-04 one above the other) share a plane: the upper floor
+slab's underside and the lower ceiling's underside coincide, so the upper slab is drawn without a bottom when the storey
+below is a landing too (`under` in `_landing`). A riser pipe at the same (x, y) in both flats carries a telegraph act each.
+
 ### Lifts and storey links
 
 Upper rooms behind solid cores (the shopping street of the unite block at z ~24 m, its flat at ~19 m and roof at ~52 m,
@@ -874,6 +893,10 @@ tread edge two steps up reads as one in the 0.45 m band; the stairwell is 0.2 m 
 0.25 m past its foot, or its rim and balustrade (grown by a cell) wall off the treads. The nook under the ridge has 1.3 m
 of headroom: nobody stands in it, so its things sit at the loft's edge facing the room below (yaw toward the bedroom) and
 are reached from the bedroom floor (looked-at and `take` things: up to 2.9 m over the floor), never seats or beds up there.
+The same deep home is built a second time on P-T1H1 (the last cube, c5, `DEEP2 = 4`, `STORY = "berzins"`: the sisters
+Isla and Marketa Berzins) beside the flatmates' lift cube: one set of functions, the household's own props behind
+`STORY` branches, and the thing and spot ids renamed by `_i` (`cu_*` -> `cz_*`, `stair_g` -> `cz_stair_g`) only while
+`_deep_house` runs, so the Duboviks' export stays byte-identical and the two homes on one plot never share an id.
 The serpentine slab (P-SERPENTINE, 2026-12-12) uses a pair per end lobby the cheap way: no shaft drawn, only steel doors
 on the lobby's back wall and on the core's back wall at the first-storey gallery (`serpentine_slab._lift_doors`), the
 things `core<c>_lift` (`to: gallery_lift_<c>`) and `gallery_lift_<c>` (`to: core<c>_lift`), one act per pair with its words
@@ -1058,6 +1081,15 @@ Rooms on no plot of the town plan are listed in `tools/city/extra_places.json` (
 and get their things like any plot: `P-HOME`, the hero's room in the club (`docs/hero_room.md`). An act with
 `"open": "<screen>"` hands E to another system through `ULyudCityThings::OnOpen` (`books`: the library's classics; `home`:
 the places of the hero's room).
+
+### Pieces that come only at some hours
+
+A collection piece can be tied to a line with an hour condition, so that it is earned only when that line can be shown:
+Gunnar Okafor's rotator box in the capsule cluster (P-T1H4, `t1h4_dx`, 2026-12-12) gives only a hiss and a hint by day
+(`h: [5, 20]`), the dusk line at 20..22, and after 22 one of three far stations, each line with its own
+`"collect": "okafor_radio/dx_<station>"`. Lines with hour conditions must still cover every hour together (citysim's
+"a line for every hour"). The same house has four shut doors of real neighbours (`door_<flat>`, the plate first, then
+the sound of the hour from their life data) on landings with room before them, and the citysim `CapsuleClusterChecks`.
 
 ## 3. Game
 
@@ -1274,3 +1306,23 @@ For the people's life (a townsperson who sits down in the café, reads at a libr
 27. The barber (`lyud.City.Go P-UNITE/barber_chair_1`, `interiors.open_all_hours`, E): he sits on the chair's spot facing
     the mirror (`sits on P-UNITE/barber_chair_1` in the log), not in the chair's middle; a garden chess table with no chair
     (`P-T1H1/deck_chess` has one; a garden board has none): the game is played standing.
+
+### A choice among a resident's things (pick scenes at home)
+
+The capsule towers (2026-12-12, `tools/city/content/x_capsule_r3.json`) reuse the payphone's `pick` step for a home's own
+choice: Nora's cassette rack (`cap3_cassette`: three tapes, each with its own answer) and Ilmar's transceiver
+(`cap3_tune`: three bands). A `scene` proc, `rotate: use`, an act-level `collect` stamp (`capsule_towers/kravets_cassettes`,
+`singh_qsl`), so a later line elsewhere can say what the hero heard (`have`: the QSL wall's new card). The neighbours'
+shut doors on the lift landings follow "Shut doors of real neighbours" (townsfolk.json residents of storeys 7, 13, 15).
+Checked in citysim `CapsuleChecks` (tools/citysim/capsulechecks.h).
+### A paid chore at a fixed hour (the pier lantern)
+
+The pier tower's fourth pass (P-PIER, 2026-12-12, `tools/city/content/x_p_pier.json`) adds a chore the hero can do once a
+day at dusk: the pier lantern (`pier_lantern`, act `px_lantern`) is a `scene` proc (`say` lower it, `pour` the paraffin to
+the mark, `tap` the pump five times, `say` raise it), `daily: 1`, and its three act lines are mutually exclusive by the
+weather (`fog`; `rain`/`snow` and `!fog`; only `!words` for the rest, so unknown weather still has a line) and each `pay`s
+(25 r in fog, 20 otherwise). The hours come from the thing's rule (`"hours": [17, 24]`), and outside them the rule's
+`closed` act (`px_lantern_day`) says when to come back, so a morning visit never spends the day's run. The same pass puts
+three looked-at stops on the walkable spiral stair (things on the outer rail at hand height above treads 30, 59, 88:
+reach_audit finds them from the treads) and a side quest (`px_evening`) that walks the room's work in order: forecast,
+log, flags, lantern. Checked in citysim `PierChecks` (tools/citysim/pierchecks.h).

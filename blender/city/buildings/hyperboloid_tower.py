@@ -181,6 +181,8 @@ def base(B):
     keeper_extras(B)
     keeper_dress(B)
     B.spot("door_bench", "bench", (CX + 2.2, CY - R_WALL - 1.8, 0.0), 180)
+    keeper_work(B)
+    pier_foot(B)
 
 
 A_IN = R_WALL * math.cos(math.pi / 16) - WALL_T      # distance of the drum's inner wall faces from the axis
@@ -918,7 +920,10 @@ def keeper_extras2(B):
     yw = _yaw_to(CX - dxp, CY - 4.4 - dyp)
     tb = kit.table(B, dxp, dyp, z0, yw, w=0.9, d=0.5, kind="steel")
     kit.cup(B, dxp - 0.28 * math.cos(math.radians(yw)), dyp - 0.28 * math.sin(math.radians(yw)), tb["top"])
-    kit.books_stack(B, dxp + 0.25 * math.cos(math.radians(yw)), dyp + 0.25 * math.sin(math.radians(yw)), tb["top"], yaw=yw + 10, n=2, seed=4)
+    kit.books_stack(B, dxp + 0.33 * math.cos(math.radians(yw)), dyp + 0.33 * math.sin(math.radians(yw)), tb["top"], yaw=yw + 10, n=2, seed=4)
+    # the mooring log lies on top of that stack (pass 4: px_moor, read by the weather)
+    B.thing("keeper_moorlog", "board", (dxp + 0.33 * math.cos(math.radians(yw)), dyp + 0.33 * math.sin(math.radians(yw)), tb["top"] + 0.08),
+            yw, topic="moorlog")
     B.thing("tower_desk", "counter", (dxp, dyp, z0 + 0.95), yw, role="lighthouse_keeper", service="visits")
     B.spot("desk_keeper", "stand", (dxp - 0.65 * math.sin(math.radians(yw)), dyp + 0.65 * math.cos(math.radians(yw)), z0), yw)
     # ship's wheel over the cot (facet 12), glass floats under the lifebuoy (facet 14)
@@ -951,6 +956,124 @@ def keeper_extras2(B):
     lx2, ly2 = _pol(3.15, 135.0)
     B.lamp((lx2, ly2, 2.3), lumens=520, colour="#FFD8A8", kind="public", radius=6.0)
     lbox(B.detail, "CT_Steel", Fr(lx2, ly2), -0.008, 0.008, -0.008, 0.008, 2.38, 2.6, faces="xXyY")
+
+
+# ------------------------------------------------------------------------------------------------ depth pass 4 (2026-12-12)
+# The keeper's room as a working room (binoculars by the door, the rope coil for knots) and the pier head round the
+# drum: the pier lantern on its post (lit at dusk: the paid chore px_lantern), two bollards, a lifebuoy on the outer
+# wall, the anglers' bench and a crab bucket. Pieces in interior_kit._P local metres, front -y.
+def _binoculars(B, x, y, z, yaw, zc):
+    """Marine binoculars hung by their strap on a hook (a wall piece, back at y = 0)."""
+    p = interior_kit._P(B, x, y, z, yaw, "keeper_binoculars")
+    p.kind = "wall"
+    p.box("CT_Steel", -0.01, 0.01, -0.04, 0.0, zc + 0.1, zc + 0.12, f="xXyYzZ")
+    p.rod("CT_Leather", (-0.06, -0.05, zc - 0.05), (0.0, -0.03, zc + 0.11), w=0.012)
+    p.rod("CT_Leather", (0.06, -0.05, zc - 0.05), (0.0, -0.03, zc + 0.11), w=0.012)
+    for sx in (-0.055, 0.055):
+        p.cyl("CT_ConcreteDark", sx, -0.07, zc - 0.17, zc - 0.03, 0.04, segs=8, bottom=True)
+        p.cyl("CT_Steel", sx, -0.07, zc - 0.03, zc + 0.0, 0.03, segs=8)
+    p.box("CT_ConcreteDark", -0.03, 0.03, -0.09, -0.05, zc - 0.1, zc - 0.05, f="xXyYzZ")
+    return p.done()
+
+
+def _radio_point(B, x, y, z, yaw, zc):
+    """A wired radio point: a small bakelite box speaker with a cloth grille and one knob (a wall piece)."""
+    p = interior_kit._P(B, x, y, z, yaw, "keeper_speaker")
+    p.kind = "wall"
+    p.box("CT_Wood", -0.13, 0.13, -0.09, 0.0, zc - 0.11, zc + 0.11, f="xXyYzZ")
+    p.box("CT_Leather", -0.1, 0.1, -0.095, -0.09, zc - 0.07, zc + 0.08, f="y")
+    p.cyl("CT_ConcreteDark", 0.08, -0.1, zc - 0.1, zc - 0.08, 0.015, segs=6)
+    p.rod("CT_ConcreteDark", (0.0, -0.01, zc + 0.11), (0.0, -0.01, 2.58), w=0.008)
+    return p.done()
+
+
+def _knot_board(B, x, y, z, yaw, zc):
+    """A board of sailors' knots: six short rope pieces tied on a varnished plank (a wall piece)."""
+    p = interior_kit._P(B, x, y, z, yaw, "keeper_knots")
+    p.kind = "wall"
+    w, h = 0.8, 0.5
+    p.box("CT_Wood", -w / 2, w / 2, -0.02, 0.0, zc - h / 2, zc + h / 2, f="xXyYzZ")
+    for k in range(6):
+        cx = -w / 2 + 0.14 + (k % 3) * 0.26
+        cz = zc + (0.1 if k < 3 else -0.12)
+        p.rod("CT_WoodLight", (cx - 0.08, -0.03, cz + 0.02), (cx + 0.08, -0.03, cz - 0.02), w=0.014, sides=5)
+        p.cyl("CT_WoodLight", cx, -0.04, cz - 0.025, cz + 0.025, 0.025, segs=6, bottom=True)
+    return p.done()
+
+
+def _pier_lantern(B, x, y, z, yaw):
+    """The pier lantern: a cast post 2.7 m, a glazed lantern on a bracket, a winch box at hand height."""
+    p = interior_kit._P(B, x, y, z, yaw, "pier_lantern")
+    p.kind = "floor"
+    p.cyl("CT_ConcreteDark", 0.0, 0.0, 0.0, 0.25, 0.16, segs=8)
+    p.cyl("CT_Steel", 0.0, 0.0, 0.25, 2.7, 0.07, segs=8, r1=0.05)
+    p.box("CT_Steel", -0.02, 0.02, -0.5, 0.0, 2.6, 2.64, f="xXyYzZ")
+    p.box("CT_Steel", -0.12, 0.12, -0.62, -0.38, 2.34, 2.36, f="xXyYzZ")
+    p.box("CT_Neon", -0.1, 0.1, -0.6, -0.4, 2.36, 2.56, f="xXyY")
+    p.cyl("CT_Steel", 0.0, -0.5, 2.56, 2.68, 0.15, segs=6, r1=0.02)
+    p.box("CT_PlasterGreen", -0.1, 0.1, -0.16, -0.05, 0.95, 1.2, f="xXyYzZ")
+    p.rod("CT_Steel", (0.1, -0.11, 1.08), (0.18, -0.11, 1.0), w=0.02)
+    return p.done(solid=True, footprint=(-0.16, 0.16, -0.16, 0.16))
+
+
+def _bollard(B, x, y, z):
+    """A cast-iron mooring bollard (a short post with a cap)."""
+    p = interior_kit._P(B, x, y, z, 0.0, "pier_bollard")
+    p.kind = "floor"
+    p.lathe("CT_ConcreteDark", 0.0, 0.0, [(0.2, 0.0), (0.16, 0.08), (0.14, 0.45), (0.2, 0.5), (0.2, 0.56), (0.0, 0.6)], segs=10, top=False)
+    return p.done(solid=True)
+
+
+def _crab_bucket(B, x, y, z):
+    """A zinc bucket with a few crabs under a wet sack, a hand line wound on a stick across it."""
+    p = interior_kit._P(B, x, y, z, 0.0, "pier_crabs")
+    p.kind = "floor"
+    p.cyl("CT_Steel", 0.0, 0.0, 0.0, 0.3, 0.13, segs=10, r1=0.16, top=False, bottom=True)
+    p.cyl("CT_PlasterRed", 0.0, 0.0, 0.2, 0.24, 0.14, segs=10, bottom=False)
+    p.box("CT_WoodLight", -0.2, 0.2, -0.015, 0.015, 0.3, 0.33, f="xXyYzZ")
+    return p.done()
+
+
+def keeper_work(B):
+    z0 = 0.03
+    # binoculars on a hook by the door (facet 1), the knots board over the rope coil (facet 14 side, under the floats: 15)
+    bx, by = _wallpt(0, -0.85, 0.0)
+    _binoculars(B, bx, by, z0, _yin(fac_(0)), 1.45)
+    B.thing("keeper_binoculars", "board", (bx, by, z0 + 1.4), _yin(fac_(0)), topic="binoculars")
+    # the wired radio point over them (a wall speaker of the town broadcast: the sea forecast by the hour, px_radio)
+    _radio_point(B, bx, by, z0, _yin(fac_(0)), 2.15)
+    B.thing("keeper_speaker", "board", (bx, by, z0 + 2.15), _yin(fac_(0)), topic="forecast")
+    rx, ry = _pol(A_IN - 0.55, fac_(14))
+    B.thing("keeper_rope", "board", (rx, ry, z0 + 0.4), _yin(fac_(14)), topic="rope")
+    kx, ky = _wallpt(1, -0.3, 0.0)
+    _knot_board(B, kx, ky, z0, _yin(fac_(1)), 2.25)
+
+
+def pier_foot(B):
+    """The pier head round the drum (outside, deck z = 0)."""
+    ro = R_WALL + 0.95
+    lx, ly = _pol(ro, -62.0)
+    _pier_lantern(B, lx, ly, 0.0, _yout(-62.0))
+    B.thing("pier_lantern", "machine", (lx, ly, 1.1), _yout(-62.0), what="pier_lantern")
+    B.spot("lantern_stand", "stand", _pol(ro + 0.7, -62.0), _yin(-62.0))
+    for k, a in enumerate((-128.0, -146.0)):
+        bx, by = _pol(ro + 0.2, a)
+        _bollard(B, bx, by, 0.0)
+        if k == 0:
+            B.thing("pier_bollard", "board", (bx, by, 0.6), _yin(a), topic="bollard")
+    wa = -112.5
+    wx, wy = _pol(R_WALL * math.cos(math.pi / 16), wa)
+    _lifebuoy(B, wx, wy, _yout(wa), 1.5)
+    B.thing("pier_lifebuoy", "board", (wx, wy, 1.5), _yout(wa), topic="lifebuoy")
+    # the anglers' bench facing the sea (east side), the crab bucket beside it
+    ba = -30.0
+    bx, by = _pol(ro + 0.4, ba)
+    interior_kit.bench(B, bx, by, 0.0, _yout(ba), w=1.5, kind="park")
+    B.thing("pier_bench", "seat", (bx, by, 0.45), _yout(ba), height=0.45)
+    B.spot("pier_bench_seat", "bench", (bx, by, 0.0), _yout(ba))
+    cx, cy = _pol(ro + 0.4, ba + 13.0)
+    _crab_bucket(B, cx, cy, 0.0)
+    B.thing("pier_crabs", "board", (cx, cy, 0.35), _yout(ba), topic="crabs")
 
 
 def fac_(k):
@@ -1051,7 +1174,32 @@ def stair(B):
         if prev:
             _prism_pt(d, "CT_Steel", prev, top, 0.04)
         prev = top
+    stair_landings(B, th0, dth, rise)
     return th0 + dth * (n - 1), n
+
+
+def stair_landings(B, th0, dth, rise):
+    """Three stops on the spiral (pass 4): each a small thing on the outer rail at hand height, facing the post: a gulls'
+    nest in the lattice at 5 m, the brass half-way plate at 10 m, the painters' signatures on a ring at 15 m."""
+    for i, tid, topic in ((30, "stair_nest", "nest"), (59, "stair_plate", "halfway"), (88, "stair_names", "painters")):
+        a = th0 + dth * (i + 0.5)
+        deg = math.degrees(a)
+        z = rise * (i + 1)
+        x, y = _pol(STAIR_R1 - 0.03, deg)
+        p = interior_kit._P(B, x, y, z, _yin(deg), tid)
+        p.kind = "wall"
+        if topic == "nest":
+            p.cyl("CT_WoodLight", 0.0, 0.03, 1.02, 1.12, 0.12, segs=8, r1=0.16, bottom=True)
+            p.cyl("CT_TileWhite", 0.0, 0.03, 1.12, 1.13, 0.08, segs=6)
+        elif topic == "halfway":
+            p.box("CT_Steel", -0.015, 0.015, -0.015, 0.015, 0.0, 1.0, f="xXyY")
+            p.box("CT_Brass", -0.14, 0.14, -0.03, -0.015, 1.0, 1.18, f="xXyYzZ")
+        else:
+            p.box("CT_WoodLight", -0.18, 0.18, -0.03, -0.01, 0.8, 0.98, f="xXyYzZ")
+            p.rod("CT_Steel", (-0.12, -0.02, 0.98), (-0.12, -0.02, 1.02), w=0.01)
+            p.rod("CT_Steel", (0.12, -0.02, 0.98), (0.12, -0.02, 1.02), w=0.01)
+        p.done()
+        B.thing(tid, "board", (x, y, z + 1.1), _yin(deg), topic=topic)
 
 
 def platform(B, th_end):
