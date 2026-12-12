@@ -2998,6 +2998,11 @@ namespace LyudPeople
 			{
 				// they stay till the others have come and been there a while
 				OutMinutes = std::max(OutMinutes, std::min(150.f, (MeetHour + 1.25f - Hour) * 60.f));
+				// (a circle's longer evening: the choir rehearsing with a festival less than a week away)
+				if (Meet == 4 && P.Circle >= 0 && P.Circle < (int)Circles.size())
+				{
+					OutMinutes += Circles[(size_t)P.Circle].NowMore;
+				}
 			}
 		}
 		return Best;
@@ -5947,6 +5952,11 @@ namespace LyudPeople
 		{
 			RollThings();
 		}
+		// the circles' day: whether each meets, and where in this weather
+		if (bPursuits && !Circles.empty())
+		{
+			CirclesNow();
+		}
 		for (int N = 0; N < Opt.SettleBatch && SettleI < SettleQueue.size(); N++)
 		{
 			FPerson& P = People[SettleQueue[SettleI++]];
@@ -6303,6 +6313,14 @@ namespace LyudPeople
 		if (bDays)
 		{
 			RollToday(true);    // (a load, a clock jump: the same day gives the same day)
+		}
+		if (bPursuits && !Circles.empty())
+		{
+			for (FCircle& Ci : Circles)
+			{
+				Ci.NowDay = INT_MIN;    // (the circles' day again, as at this hour)
+			}
+			CirclesNow();
 		}
 		for (FSlot& S : Slots)
 		{

@@ -10,6 +10,8 @@
 #include "Bikes/LyudBikeSubsystem.h"
 
 #include "PeopleSim.h"
+#include "CircleFestivals.h"
+#include "Festival/LyudFestival.h"
 #include "PeopleManners.h"
 #include "SailPeople.h"
 #include "BodyGestures.h"
@@ -768,6 +770,18 @@ bool UPeopleLifeSubsystem::UpdateClock(bool bFirst)
 	S.Weekday = (int)Now.GetDayOfWeek();     // Monday = 0
 	S.Week = (int)FMath::FloorToDouble((Now - FDateTime(2001, 1, 1)).GetTotalDays() / 7.0);     // 1 January 2001 was a Monday: who is on a stay now
 	S.Time = Seconds;
+	// the festivals' days for the circles (the choir's concert, its long rehearsals): once a day, once the calendar is read
+	if (S.DayIndex() != CircleFestDay && !S.Circles.empty())
+	{
+		const ULyudFestivalSubsystem* Fest = ULyudFestivalSubsystem::Get(GetWorld());
+		if (const LyudFest::FCalendar* Cal = Fest ? Fest->GetCalendar() : nullptr)
+		{
+			CircleFestDay = S.DayIndex();
+			std::vector<int> FestDays;
+			LyudPeople::CircleFestivalDays(*Cal, S.DayIndex(), FestDays);
+			S.SetFestivalDays(FestDays);
+		}
+	}
 	const int32 Day = Now.GetDayOfYear() + Now.GetYear() * 400;
 	if (Day != SunDay)
 	{

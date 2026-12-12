@@ -585,8 +585,9 @@ static int Week()
 			}
 			if (InSlots[P.Id] > 1 && TwoSlots++ == 0) TwoWho = P.Key;
 			// where they are agrees with what they do: at the slot's place, the slot held (away: none held; walking beside one of
-			// theirs or stood in a gathering's chat: the other's slot, not held, docs/town_pursuits.md)
-			const bool bAt = P.State == EState::Doing || P.State == EState::Settling;
+			// theirs or stood in a gathering's chat: the other's slot, not held, docs/town_pursuits.md; just left by the one they
+			// walked beside with no room at that spot: off at their next step, FWorld::DropCompany)
+			const bool bAt = (P.State == EState::Doing || P.State == EState::Settling) && P.Until > S.Time;
 			if (bAt && (P.Slot < 0 || P.Activity < 0 || S.Slots[P.Slot].Place != P.Place
 				|| (!S.Activities[P.Activity].bAway && P.Reserved != P.Slot && P.WalkWith < 0 && !S.Activities[P.Activity].bHuddle)))
 			{

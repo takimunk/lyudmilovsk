@@ -134,6 +134,73 @@ The manner `feed_birds` (the throw) goes with all but the feeder. Town talk: `fe
 `feed_buy_seeds`, `feed_pigeons`, `feed_pigeons_kid`, `feed_seeds_bench`, `feed_swans`, `feed_swans_kid`,
 `feed_toss_scraps`, `feed_buy_lard`, `feed_hang_feeder`.
 
+## The circles over the weeks
+
+A circle's week is not always the same (`FWorld::CirclesNow`, every step and cheap; `CIRCLE_LIFE` and `CIRCLE_LIFE_ROWS`
+in the marked block of `town_pursuits.py`, written into circles.json and activities.json). Each day it is worked out
+whether a circle meets, at what, where and from what hour, and its members are told (`FPerson::CircleAct`, `CirclePlace`,
+`CircleHour`; `CircleDays` holds today's bit only, or none).
+
+**The weather** (`"weather"` in circles.json: the first place whose rain in mm/h, wind in m/s or cold fits; the
+weather model's own `Rain`, `Wind`, `TempC` that people already choose by):
+
+| circle | when | instead |
+|---|---|---|
+| anglers | a storm: wind 13 m/s, rain 4 mm/h, or below -8 C | mend their tackle in the hall of the Vaults (`circle_anglers_tackle`, `P-HALL-DANCE`, its seats by the wall) |
+| knitters | rain (0.25 mm/h) or below 8 C | knit in the hall of the Vaults (`circle_knit_in`) |
+| painters | rain, a gale (14 m/s) or below 6 C | a still life in the hall of the Vaults (`circle_paint_in`) |
+| naturalists | heavy rain (1 mm/h), a gale (15 m/s) or frost | indoors at school (`circle_naturalists_in`, `P-SCHOOL`: not drawn) |
+| guitar | any rain (0.1 mm/h), a gale or below 2 C (the fire keeps them warm down to 2 C) | on the stage of the Vaults, on the choir's chairs (`circle_guitar_in`) |
+
+The weather may send a meeting under a roof and back out again until three quarters of an hour before it, when its
+members set out; from then on it is fixed, except that rain or a gale blowing up mid-meeting still sends it indoors
+(the members get up and go), and it never goes back out the same day. ULyudCircles finds its people wherever they are
+(`P.CirclePlace`): the hero can join them at the Vaults as at the pier. Lines: `pursuit_*_tackle`, `_in` in
+`21_pursuits.txt`.
+
+**The month's occasion** (`"occasion"` in circles.json): once a month a circle's meeting is something more, on the
+circle's last meeting day of the month (`FWorld::CircleOccasionDay`; the date from `DayIndex`, `FWorld::DateOfDay`).
+The members go to the occasion's place at its hour and stay longer (`FPerson::CircleLonger`); whoever passes may be
+drawn to look (the crowd rows `circle_crowd_*`: their `"when"` condition is on only around the occasion's hours).
+
+| circle | occasion | when, where | who comes to look |
+|---|---|---|---|
+| anglers | the contest (`circle_anglers_contest`) | the last Saturday, on the pier; 1.5 h longer | the passers-by on the pier (`circle_crowd_contest`) |
+| knitters | scarves for the little ones (`circle_knit_scarves`) | the last Tuesday or Friday at two, at the playground; September to April; in rain or below -15 C they knit in the hall instead | children of 3 to 9 (`circle_crowd_scarves`) |
+| painters | the show on the evening promenade (`circle_paint_show`) | the last Sunday, April to October; 1.5 h longer | whoever walks there (`circle_crowd_show`) |
+| naturalists | an outing to the stony shore (`circle_naturalists_trip`) | the last Saturday; 1 h longer | - |
+| guitar | the long evening by the fire (`circle_guitar_long`) | the last Saturday, May to September; 100 min longer | the young (`circle_crowd_bonfire`) |
+| choir | the concert at the Vaults (`circle_choir_concert`) | at six on the month's last festival evening if it falls in the month's last ten days (festivals.json via `LyudFest::FCalendar`, `CircleFestivals.h`; `UPeopleLifeSubsystem` hands the days to `FWorld::SetFestivalDays` once a day), else on its last Thursday | an audience on the hall's seats and dance floor (`circle_crowd_concert`, `_stand`) |
+
+The weather still rules an occasion's day: a stormy last Saturday sends the anglers to mend tackle, not to the contest.
+The week before a festival the choir rehearses 40 minutes longer (`"festival_more"`). The club board says the month's
+occasions from the 20th (one notice a month, `circle_occ_*` in `tools/paper/strings_src.py`), the school's wall
+newspaper the naturalists' outing. Lines: `pursuit_anglers_contest`, `crowd_contest`, `knit_scarves`, `crowd_scarves`,
+`paint_show`, `crowd_show`, `naturalists_trip`, `guitar_long`, `crowd_bonfire`, `choir_concert`, `crowd_concert`.
+
+## Absent members
+
+Who comes to a circle is worked out from the date alone (`FWorld::CircleRoster`, once a day a circle; nothing in the save).
+From Monday 19 October 2026 (`FWorld::CircleEpoch`, the eve of the game's first day; before it everybody comes, so the
+tests' weeks of 2001 are as they were) a member now and then misses a meeting (one in fourteen), and now and then is away
+for a spell of ten days to four and a half weeks (in one six-week stretch in twenty-five): `FWorld::CircleAway`, from the
+circle's id, the person's key and the day. A member away today is told there is no meeting (`CircleDays` 0) and lives
+their day.
+
+- **Asked after.** At a meeting where one of them has missed two running or more (today's among them), the others
+  there have `today = circle_missing` for the barks and may name the one away (`{9}`: the given name,
+  `townchat.fn.<name>.nom`; `ULyudTownTalkSubsystem::Show`): `pursuit_circle_missing` in `21_pursuits.txt`.
+- **Dropping out.** Four missed in a row (`CircleDropAfter`) and the place goes to the first of the circle's reserves
+  (`"reserves"` in circles.json: three of the town in no circle who fit it, written by `town_pursuits.py`'s marked
+  block, `circle_reserves`); the one who left goes to the end of that line and may come back one day. The circle never
+  grows or shrinks. The newcomer is told the circle's day like the rest (`P.Circle`, `CircleAct`, ...; the hero's side
+  finds them as members at once), and for four weeks has `today = circle_newcomer`, the others `circle_new`
+  (`pursuit_circle_new`, `pursuit_circle_newcomer`).
+
+The tests (`run.sh circles`): over the game's first year 68 meetings have one of them missed two running or more, 13
+of 44 drop out and are replaced, nobody keeps a place after four missed, nobody is in two circles; then in the town, a
+choir member stays home while the rest meet and ask after them, and a newcomer comes to the knitters.
+
 ## Onlookers
 
 `FWorld::Onlookers` (every three seconds, over those out walking only): whoever passes within nine metres of somebody

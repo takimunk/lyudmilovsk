@@ -240,6 +240,15 @@ static int TownPursuits(int Argc, char** Argv)
 						std::printf("(errand near an appointment: %s %s at %.2f)\n", P.Key.c_str(), P.Why.c_str(), W.Hour);
 					}
 				}
+				if (P.Activity == Return && Book >= 0 && !W.ThingDue(P, Book))
+				{
+					ReturnNotDue++;
+				}
+				if (P.Activity == Borrow && Book >= 0 && P.Things[Book])
+				{
+					GetWithFill++;
+				}
+				SeedWants += P.Activity == BuySeeds && P.Why.compare(0, 4, "for ") == 0 ? 1 : 0;
 				// the feeding left: the bread it took is gone (a stint of two minutes or more)
 				if (FeedSince[(size_t)P.Id] >= 0.0 && T - FeedSince[(size_t)P.Id] >= 120.0)
 				{
@@ -251,15 +260,6 @@ static int TownPursuits(int Argc, char** Argv)
 			if (P.Activity == Feed && P.State == EState::Doing && FeedSince[(size_t)P.Id] < 0.0)
 			{
 				FeedSince[(size_t)P.Id] = T;
-				if (P.Activity == Return && Book >= 0 && !W.ThingDue(P, Book))
-				{
-					ReturnNotDue++;
-				}
-				if (P.Activity == Borrow && Book >= 0 && P.Things[Book])
-				{
-					GetWithFill++;
-				}
-				SeedWants += P.Activity == BuySeeds && P.Why.compare(0, 4, "for ") == 0 ? 1 : 0;
 			}
 			if (P.WatchFor > 0.f)
 			{
