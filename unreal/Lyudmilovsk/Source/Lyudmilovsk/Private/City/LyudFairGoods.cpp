@@ -451,10 +451,10 @@ void ULyudFairToyMotion::StepGlow(float Dt)
 		static TWeakObjectPtr<ALyudSky> Sky;
 		if (!Sky.IsValid() && World)
 		{
-			for (TActorIterator<ALyudSky> It(World); It; ++It)
+			TActorIterator<ALyudSky> It(World);
+			if (It)
 			{
 				Sky = *It;
-				break;
 			}
 		}
 		const float Alt = Sky.IsValid() && Sky->GetWorld() == World ? Sky->SunAltitude() : 20.f;
