@@ -1,5 +1,5 @@
 // The weekend fair's kit (docs/weekend_fair.md): striped tents with their goods, the ticket booth, tin can alley, the wheel
-// of luck, the hoopla, the barrel organ, the garland poles and arches, and the two rides' parts (the chain swing's foot, crown and seat,
+// of luck, the hoopla, the long table, the barrel organ, the garland poles and arches, and the two rides' parts (the chain swing's foot, crown and seat,
 // the swing boats' frame and boat). Built in code like the rest of the kit (CityKit.h): metres, front +X, origin on the ground,
 // colours in the vertex colour, glowing glass in UV2.x.
 #include "CityKit.h"
@@ -391,6 +391,37 @@ namespace LyudFairKit
 		for (float Y : { -Hy, Hy }) M.Collide(FVector(-0.5f, Y, 1.15f), FVector(0.6f, 0.06f, 1.15f));
 	}
 
+	/** A long trestle table with a bench on each side (the things table_town and table_sea sit at +-0.62 m, 0.45 m up), a
+	 *  checked oilcloth, two glasses and a paper cone left on it. The table runs along Y; faces +X. */
+	void BenchTable(FMesh& M)
+	{
+		const FSkin Top = Wood(), Leg = DarkWood(), Cloth = Paint(196, 60, 52, 0.8f), Cloth2 = Paint(236, 228, 208, 0.8f);
+		const float Hy = 1.0f;
+		M.Box(FVector(0, 0, 0.74f), FVector(0.4f, Hy, 0.025f), Top);
+		// the oilcloth: a check of two colours
+		for (int32 I = 0; I < 4; I++) for (int32 J = 0; J < 8; J++)
+		{
+			M.Box(FVector(-0.3f + I * 0.2f, -0.875f + J * 0.25f, 0.767f), FVector(0.1f, 0.125f, 0.002f), (I + J) % 2 ? Cloth : Cloth2, FRotator::ZeroRotator, false);
+		}
+		for (float Y : { -Hy + 0.15f, Hy - 0.15f })
+		{
+			M.Bar(FVector(-0.3f, Y, 0), FVector(0.f, Y, 0.72f), 0.05f, 0.05f, Leg);
+			M.Bar(FVector(0.3f, Y, 0), FVector(0.f, Y, 0.72f), 0.05f, 0.05f, Leg);
+		}
+		M.Bar(FVector(0, -Hy + 0.15f, 0.3f), FVector(0, Hy - 0.15f, 0.3f), 0.04f, 0.04f, Leg);
+		// the benches
+		for (float X : { -0.62f, 0.62f })
+		{
+			M.Box(FVector(X, 0, 0.43f), FVector(0.14f, Hy, 0.02f), Top, FRotator::ZeroRotator, true);
+			for (float Y : { -Hy + 0.12f, Hy - 0.12f }) M.Box(FVector(X, Y, 0.205f), FVector(0.1f, 0.03f, 0.205f), Leg);
+		}
+		// a tea glass in its holder, an empty glass, a paper cone of nuts
+		M.Tube(FVector(0.15f, -0.5f, 0.77f), FVector(0.15f, -0.5f, 0.86f), 0.03f, 0.034f, 8, Brass(), false, true);
+		M.Tube(FVector(-0.2f, 0.3f, 0.77f), FVector(-0.2f, 0.3f, 0.86f), 0.03f, 0.034f, 8, Paint(224, 232, 232, 0.1f), false, true);
+		M.Bar(FVector(0.1f, 0.55f, 0.79f), FVector(-0.05f, 0.62f, 0.79f), 0.05f, 0.05f, Paint(150, 118, 84, 0.9f));
+		M.Collide(FVector(0, 0, 0.38f), FVector(0.4f, Hy, 0.38f));
+	}
+
 	/** The barrel organ on its cart: a painted box with a row of pipes, a crank, two spoked wheels, a hat for coins. Faces +X. */
 	void Organ(FMesh& M)
 	{
@@ -536,6 +567,7 @@ namespace CityKit
 		else if (Kind == TEXT("cans_booth")) LyudFairKit::CansBooth(M);
 		else if (Kind == TEXT("luck_booth")) LyudFairKit::LuckBooth(M);
 		else if (Kind == TEXT("rings_booth")) LyudFairKit::RingsBooth(M);
+		else if (Kind == TEXT("bench_table")) LyudFairKit::BenchTable(M);
 		else if (Kind == TEXT("organ")) LyudFairKit::Organ(M);
 		else if (Kind == TEXT("ride_hut")) LyudFairKit::RideHut(M, Variant);
 		else if (Kind == TEXT("pole")) LyudFairKit::Pole(M);

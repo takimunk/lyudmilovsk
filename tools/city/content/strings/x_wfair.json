@@ -44,6 +44,11 @@
   "en": "Hoopla",
   "ja": "輪投げ"
  },
+ "city.plot.p_wfair_table.name": {
+  "ru": "Стол у чайной палатки",
+  "en": "The table by the tea tent",
+  "ja": "お茶の屋台のそばのテーブル"
+ },
  "city.plot.p_wfair_organ.name": {
   "ru": "Шарманка",
   "en": "The barrel organ",
@@ -549,6 +554,46 @@
   "en": "The puddles by the tent reflect the pink clouds on sticks.",
   "ja": "屋台のそばの水たまりに、棒についたピンクの雲が映っている。"
  },
+ "city.wf.table.prompt": {
+  "ru": "E — присесть за длинный стол",
+  "en": "E — sit down at the long table",
+  "ja": "E：長いテーブルに座る"
+ },
+ "city.wf.table.day.1": {
+  "ru": "Длинный стол на козлах, скамьи без спинок. Рядом семья делит одно яблоко на четверых.",
+  "en": "A long trestle table, benches without backs. Next to me a family shares one apple between four.",
+  "ja": "架台の長いテーブルに、背もたれのないベンチ。となりの家族はりんご飴ひとつを四人で分けている。"
+ },
+ "city.wf.table.day.2": {
+  "ru": "Хозяйка чайной палатки приносит забытый стакан и забирает пустые. Стол липкий от карамели, и это правильно.",
+  "en": "The tea tent's keeper brings a forgotten glass back and takes the empty ones. The table is sticky with caramel, as it should be.",
+  "ja": "お茶の屋台の人が忘れ物のコップを持ってきて、空いたのを下げていく。テーブルは飴でべたべた。それでいいのだ。"
+ },
+ "city.wf.table.day.3": {
+  "ru": "Отсюда видно всю ярмарку: цепочки карусели взлетают над палатками, шарманка где-то за деревьями.",
+  "en": "From here I can see the whole fair: the swing's chains fly up over the tents, the organ plays somewhere behind the trees.",
+  "ja": "ここから縁日がぜんぶ見える。回転ブランコの鎖がテントの上に舞い上がり、オルガンは木のむこうのどこかで鳴っている。"
+ },
+ "city.wf.table.eve.1": {
+  "ru": "Над столом висят лампочки. Чай остывает медленнее, если держать стакан двумя руками.",
+  "en": "Bulbs hang over the table. The tea cools slower if you hold the glass in both hands.",
+  "ja": "テーブルの上に電球がさがっている。コップを両手で持つと、お茶がゆっくり冷める。"
+ },
+ "city.wf.table.eve.2": {
+  "ru": "За столом поют вполголоса, кто-то отбивает такт ложечкой. Чужие люди, а будто свои.",
+  "en": "At the table people sing under their breath, someone keeps time with a teaspoon. Strangers, and yet not.",
+  "ja": "テーブルでは小声で歌っていて、だれかがスプーンで拍子をとっている。知らない人たちなのに、身内みたいだ。"
+ },
+ "city.wf.table.sun.1": {
+  "ru": "Последний вечер ярмарки. За столом никто не торопится, будто так можно задержать понедельник.",
+  "en": "The fair's last evening. Nobody at the table hurries, as if that could hold Monday back.",
+  "ja": "縁日の最後の夕べ。テーブルのだれも急がない。そうすれば月曜を引きとめられるみたいに。"
+ },
+ "city.wf.table.wet.1": {
+  "ru": "Скамью вытерли рукавом, но она всё равно сырая. Зато стол весь мой.",
+  "en": "Someone wiped the bench with a sleeve, but it's still damp. The table is all mine, though.",
+  "ja": "ベンチはそででふいてあるけれど、まだしめっている。そのかわりテーブルはひとりじめだ。"
+ },
  "city.wf.poster.prompt": {
   "ru": "E — прочитать афишу ярмарки",
   "en": "E — read the fair's poster",
@@ -728,6 +773,11 @@
   "ru": "Ярмарка: сахарная вата",
   "en": "Fair: the candy floss tent",
   "ja": "縁日：綿あめの屋台"
+ },
+ "city.wf.pt.table": {
+  "ru": "Ярмарка: стол у чайной палатки",
+  "en": "Fair: the table by the tea tent",
+  "ja": "縁日：お茶の屋台のテーブル"
  },
  "city.wf.pt.chain": {
   "ru": "Ярмарка: цепочная карусель",

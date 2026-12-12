@@ -2,7 +2,7 @@
 """The weekend fair on the promenade (docs/weekend_fair.md): on Friday evening a travelling fair is set up on the
 promenade's north stretch (north of the beach, in front of the old fair's terrace), on Saturday and Sunday it is open
 from ten till late, and on Sunday night it is gone. A lane of five striped tents (candy apples, candy floss, tea and
-doughnuts, sweets, balloons), the hoopla at the lane's south end, and, across it under the trees, the ticket booth, the chain swing, the tin cans, the swing
+doughnuts, sweets, balloons), the hoopla at the lane's south end and a long table by the tea tent, and, across it under the trees, the ticket booth, the chain swing, the tin cans, the swing
 boats, the barrel organ and the wheel of luck; garlands of bulbs over the lane. The old fair's carousel and Ferris wheel
 (P-FAIR, on the terrace above) get riders too.
 
@@ -87,6 +87,7 @@ CANS = (-12.0, 19.6)
 ORGAN = (28.0, 20.0)
 LUCK = (48.0, 19.6)
 RINGS = (-57.0, STALL_I)    # the hoopla on the sea side between the poles at a -66 and -50, facing the town like the tents
+TABLE = (5.0, 9.2)          # the long table with two benches beside the tea tent, along the kerb
 CHAIN_AT = (-16.0, 30.0)    # clear of P-KIOSK5 (the bus-stop kiosk at a -32.8, i 24.5 on the inland deck)
 CHAIN_GATE_I = CHAIN_AT[1] - 6.1
 BOATS_AT = (8.0, 23.6)
@@ -123,7 +124,7 @@ ACT_IDS = [json.loads(r)["id"] for r in ACTIVITIES_ROWS]
 PLACE_IDS = (["P-WFAIR"] + ["P-WFAIR-" + t.upper() for t, _ in STALLS]
              + ["P-WFAIR-CASH", "P-WFAIR-CANS", "P-WFAIR-LUCK", "P-WFAIR-RINGS", "P-WFAIR-ORGAN", "P-WFAIR-CHAIN", "P-WFAIR-BOATS", "P-RIDE-CAROUSEL", "P-RIDE-WHEEL"])
 EXTRA_IDS = (["P-WFAIR-" + t.upper() for t, _ in STALLS]
-             + ["P-WFAIR-CASH", "P-WFAIR-CANS", "P-WFAIR-LUCK", "P-WFAIR-RINGS", "P-WFAIR-ORGAN", "P-WFAIR-CHAIN",
+             + ["P-WFAIR-CASH", "P-WFAIR-CANS", "P-WFAIR-LUCK", "P-WFAIR-RINGS", "P-WFAIR-TABLE", "P-WFAIR-ORGAN", "P-WFAIR-CHAIN",
                 "P-WFAIR-BOATS", "P-WFAIR-LOOK", "P-RIDE-WHEEL"])
 
 # the fair's people: (job, place, the slot's tag, ages, a woman / a man / either)
@@ -281,6 +282,7 @@ def funfair_doc(old_rides):
     prop("organ", W(*ORGAN), SEA_YAW)
     prop("luck_booth", W(*LUCK), SEA_YAW)
     prop("rings_booth", W(*RINGS), IN_YAW)
+    prop("bench_table", W(*TABLE), IN_YAW)
     prop("ride_hut", off(W(*CHAIN_AT), SEA_YAW, 6.0, 4.3), SEA_YAW, variant=0)
     prop("ride_hut", off(W(*BOATS_AT), SEA_YAW, 5.0, -5.0), SEA_YAW, variant=1)
     for a in ARCH_A:
@@ -407,6 +409,11 @@ def extras(whl):
     at = W(*RINGS)
     out.append(extra("P-WFAIR-RINGS", "wfair_rings", at, "Колечки", "Hoopla", [
         ("rings_counter", "play", off(at, IN_YAW, 0.95), 0.98, IN_YAW, OD([("what", "rings")]))], "barker"))
+    at = W(*TABLE)
+    # the two benches' middles (the hero sits on either and faces across the table)
+    out.append(extra("P-WFAIR-TABLE", "wfair_table", at, "Стол у чайной палатки", "The table by the tea tent", [
+        ("table_town", "seat", off(at, IN_YAW, 0.62), 0.45, SEA_YAW, OD([("what", "fair_table"), ("height", 0.45)])),
+        ("table_sea", "seat", off(at, IN_YAW, -0.62), 0.45, IN_YAW, OD([("what", "fair_table"), ("height", 0.45)]))]))
     at = W(*ORGAN)
     out.append(extra("P-WFAIR-ORGAN", "wfair_organ", at, "Шарманка", "The barrel organ", [
         ("organ_box", "machine", off(at, SEA_YAW, 0.7), 1.0, SEA_YAW, OD([("what", "organ")]))], "organ_grinder"))
@@ -474,7 +481,7 @@ def check_clear(doc, pub, places):
     """Nothing of the fair on a lamp, a tree, a bench or a bin of the promenade, and no tent on a stroll path."""
     solid = [(p["at"][0], p["at"][1], 2.2 if p["kind"] == "tree_grate" else 0.9) for p in pub["props"]
              if p["kind"] in ("lamp", "tree_grate", "bench_promenade", "bin", "flowerbed") and abs(p["at"][1] - K0[1]) < 110]
-    size = {"tent": 2.0, "cash_booth": 1.3, "cans_booth": 1.7, "organ": 1.0, "luck_booth": 1.5, "rings_booth": 1.7, "ride_hut": 0.9,
+    size = {"tent": 2.0, "cash_booth": 1.3, "cans_booth": 1.7, "organ": 1.0, "luck_booth": 1.5, "rings_booth": 1.7, "bench_table": 1.2, "ride_hut": 0.9,
             "pole": 0.2, "arch": 0.3, "poster": 0.6}
     for it in doc["props"]:
         for x, y, r in solid:
@@ -501,7 +508,7 @@ def check_clear(doc, pub, places):
         for x, y, half, yaw, pid in plots:
             if outside(at, x, y, half, yaw) < r0:
                 sys.exit("weekend_fair: the %s at %.1f, %.1f stands on the plot %s" % (what, at[0], at[1], pid))
-    return [(x, y) for x, y, _ in solid] + [(it["at"][0], it["at"][1]) for it in doc["props"] if it["kind"] in ("pole", "poster", "ride_hut")]
+    return [(x, y) for x, y, _ in solid] + [(it["at"][0], it["at"][1]) for it in doc["props"] if it["kind"] in ("pole", "poster", "ride_hut", "bench_table")]
 
 
 def build():
@@ -604,6 +611,7 @@ def build():
         tp("apples", W(STALLS[0][1] + 1.5, 13.6), SEA_YAW, "12:00"),
         tp("cash", W(CASH[0] + 1.5, 16.2), IN_YAW, "12:00"),
         tp("rings", W(RINGS[0] + 1.5, 13.4), SEA_YAW, "12:00"),
+        tp("table", W(TABLE[0] - 2.5, 12.0), SEA_YAW, "12:00"),
         tp("chain", W(CHAIN_AT[0] + 2.0, CHAIN_GATE_I - 1.7), IN_YAW, "12:00"),
         tp("boats", W(BOATS_AT[0] + 2.0, 16.6), IN_YAW, "12:00"),
         tp("organ", W(ORGAN[0], 16.0), IN_YAW, "18:00"),

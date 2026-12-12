@@ -710,6 +710,82 @@
    }
   },
   {
+   "id": "P-WFAIR-TABLE",
+   "kind": "yard",
+   "building": "wfair_table",
+   "front": [
+    161.84,
+    1223.85,
+    -39.5
+   ],
+   "yaw": 0.0,
+   "w": 3.0,
+   "d": 3.0,
+   "name_ru": "Стол у чайной палатки",
+   "name_en": "The table by the tea tent",
+   "export": {
+    "footprint": [
+     [
+      -1.57,
+      -2.12
+     ],
+     [
+      1.57,
+      -2.12
+     ],
+     [
+      1.57,
+      2.12
+     ],
+     [
+      -1.57,
+      2.12
+     ]
+    ],
+    "entrances": [
+     {
+      "id": "front",
+      "pos": [
+       0.0,
+       -1.2,
+       0.0
+      ],
+      "kind": "street"
+     }
+    ],
+    "things": [
+     {
+      "id": "table_town",
+      "kind": "seat",
+      "pos": [
+       -0.066,
+       0.616,
+       0.45
+      ],
+      "yaw": 6.1,
+      "props": {
+       "what": "fair_table",
+       "height": 0.45
+      }
+     },
+     {
+      "id": "table_sea",
+      "kind": "seat",
+      "pos": [
+       0.066,
+       -0.616,
+       0.45
+      ],
+      "yaw": 186.1,
+      "props": {
+       "what": "fair_table",
+       "height": 0.45
+      }
+     }
+    ]
+   }
+  },
+  {
    "id": "P-WFAIR-ORGAN",
    "kind": "stall",
    "building": "wfair_organ",
