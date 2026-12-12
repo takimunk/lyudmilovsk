@@ -99,6 +99,7 @@ private:
 		FVector WalkFrom = FVector::ZeroVector;
 		float WalkT = 0.f;
 		uint8 WalkPose = 0;                 // the pose once there
+		float SitLeft = 0.f;                // arrived at a seat: the sit-down clip still playing (s)
 		double FrontSince = -1.0;           // at the counter since (the barista serves them in a minute or so)
 		bool bServed = false;
 	};
