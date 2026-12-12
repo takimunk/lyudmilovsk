@@ -199,6 +199,8 @@ private:
 	/** The townsperson a gift or a talk is offered to (-1 none); a talk (a townsperson) or a gift (the story's people);
 	 *  softly (see IsOffering). */
 	int32 OfferedPerson = -1;
+	/** The language the offer's line was written in. */
+	FString OfferedLanguage;
 	bool bOfferTalk = false;
 	bool bOfferSoft = false;
 	double RefusedUntil = 0.0;

@@ -628,10 +628,13 @@ void UAnimalFriendSubsystem::UpdatePrompt()
 		return;
 	}
 	const FName ShowTreat = FAction == EKeyAction::Treat ? Treat : FName();
-	if (ShownTarget == Target && ShownE == EAction && ShownF == FAction && ShownTreat == ShowTreat)
+	// (and again when the language was switched while a line is up: it stayed in the old one)
+	if (ShownTarget == Target && ShownE == EAction && ShownF == FAction && ShownTreat == ShowTreat
+		&& (!bPromptUp || ShownLanguage == LyudText::Language()))
 	{
 		return;
 	}
+	ShownLanguage = LyudText::Language();
 	ShownTarget = Target;
 	ShownE = EAction;
 	ShownF = FAction;
