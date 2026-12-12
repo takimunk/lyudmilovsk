@@ -511,6 +511,9 @@ void ULyudCityThings::StartOver()
 	}
 	CupMatchCup = -1;
 	Saved.Reset();
+	// (a load's refund still waiting for the hero must not be paid into the new game)
+	LoadedSleepPaid = LoadedGamePaid = SavedSleepPaid = SavedGamePaid = 0;
+	LoadedSleepPaidAct = LoadedGamePaidAct = SavedSleepPaidAct = SavedGamePaidAct = -1;
 	GreetedPlot = NAME_None;
 	PlotThing = -1;
 	ResetHeroState();
@@ -533,8 +536,10 @@ void ULyudCityThings::OnGameSaving_Implementation()
 		SavedSleepPaid = SleepFadePaid;
 	}
 	SavedSleepPaidAct = SavedSleepPaid > 0 ? (bSleeping ? SleepFadePaidAct : SleepPaidAct) : -1;
-	SavedGamePaid = Playing.IsValid() && Playing->Def >= 0 && Playing->BeatSerial == 0 && !Playing->bOver ? FMath::Max(GamePaid, 0) : 0;
-	SavedGamePaidAct = SavedGamePaid > 0 ? GamePaidAct : -1;
+	// (a free game too: a small job's one shift a day, the morning exercises; its act with 0 roubles)
+	const bool bGameUnplayed = Playing.IsValid() && Playing->Def >= 0 && Playing->BeatSerial == 0 && !Playing->bOver;
+	SavedGamePaid = bGameUnplayed ? FMath::Max(GamePaid, 0) : 0;
+	SavedGamePaidAct = bGameUnplayed ? GamePaidAct : -1;
 	if (Loading.IsValid() || !Model)
 	{
 		// still parsing: what was restored (or nothing) is what there is
@@ -1489,7 +1494,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 				GameSeat = -1;
 			}
 		}
-		BeginGame(Thing, O.Minutes, Hero && Hero->IsSeated() && SeatedOn >= 0 && (SeatedOn == Thing || SeatedOn == GameSeat));
+		// (O.Act: the act that ran, a stay's "no_stay" act with its own game instead of the thing's own)
+		BeginGame(Thing, O.Minutes, Hero && Hero->IsSeated() && SeatedOn >= 0 && (SeatedOn == Thing || SeatedOn == GameSeat), O.Act);
 		if (IsPlayingGame())
 		{
 			GamePaid = O.Price;
@@ -1792,7 +1798,7 @@ void ULyudCityThings::Tick(float DeltaTime)
 	}
 	// saved with a paid bed's chooser up or a paid game not begun: the load has no chooser and no game, the money and the
 	// day's use come back (as EndLie and EndGame give them back when he leaves)
-	if (LoadedSleepPaid > 0 || LoadedGamePaid > 0)
+	if (LoadedSleepPaid > 0 || LoadedGamePaid > 0 || LoadedGamePaidAct >= 0)
 	{
 		if (ULyudInventory* LoadedInv = ULyudInventory::Get(this); LoadedInv && UGameplayStatics::GetPlayerPawn(World, 0))
 		{
@@ -1804,6 +1810,9 @@ void ULyudCityThings::Tick(float DeltaTime)
 			if (LoadedGamePaid > 0)
 			{
 				LoadedInv->Earn(LoadedGamePaid);
+			}
+			if (LoadedGamePaidAct >= 0)
+			{
 				Model->UncountGame(LoadedGamePaidAct, LyudCityThingsImpl::When(World, false).Day);
 			}
 			UE_LOG(LogLyudCity, Display, TEXT("CityThings: loaded mid-choice: %d for the bed, %d for the game back"), LoadedSleepPaid, LoadedGamePaid);
@@ -2608,7 +2617,7 @@ bool ULyudCityThings::HasModeUp() const
 	return Page.IsValid() || ShowThing >= 0 || bShowHeld || IsPlayingGame() || IsInProc() || IsReading() || IsTalking() || IsUsingLift() || IsChoosingSleep() || LyingOn >= 0;
 }
 
-void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated)
+void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 ActNow)
 {
 	UWorld* World = GetWorld();
 	if (!World || !Model || Thing < 0 || Thing >= NumThings())
@@ -2620,7 +2629,7 @@ void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated)
 		Playing = MakePimpl<LyudCity::FGameState>();
 	}
 	const LyudCity::FWhen GameWhen = LyudCityThingsImpl::When(World, false);
-	if (!Model->StartGame(Thing, GameWhen, *Playing))
+	if (!Model->StartGame(Thing, GameWhen, *Playing, ActNow))
 	{
 		UE_LOG(LogLyudCity, Warning, TEXT("CityThings: %s has no game"), *LyudCityThingsImpl::Str(Model->Things[(size_t)Thing].Id));
 		return;
