@@ -1535,7 +1535,12 @@ void ULyudSpaceflightSubsystem::FImpl::UpdateAction(ULyudSpaceflightSubsystem& O
 		O.Action = Now;
 	}
 	// (and again in the new language when the settings change it under the same prompt)
-	if (Key != O.ShownPrompt || (!Key.IsEmpty() && PromptLanguage != LyudText::Language()))
+	// (and once the one slot came free after a door or another prompt took it: the line was gone for good while E still
+	// worked; not taken back while the other line is up, or the two would trade the slot every frame. A language switch
+	// rewrites it only while it is still ours)
+	const ULyudInventoryUI* OwnerUI = ULyudInventoryUI::Get(&O);
+	const UObject* LineOwner = OwnerUI ? OwnerUI->GetPromptOwner() : nullptr;
+	if (Key != O.ShownPrompt || (!Key.IsEmpty() && (!LineOwner || (LineOwner == &O && PromptLanguage != LyudText::Language()))))
 	{
 		O.ShownPrompt = Key;
 		PromptLanguage = LyudText::Language();
