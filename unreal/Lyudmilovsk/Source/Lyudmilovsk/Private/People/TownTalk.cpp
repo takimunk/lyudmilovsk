@@ -32,6 +32,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/StringBuilder.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "Styling/CoreStyle.h"
@@ -415,8 +416,15 @@ void ULyudTownTalkSubsystem::OnLifeEvent(int32 PersonId, FName Event, int32 Othe
 		}
 		return;
 	}
-	// somebody noticed the player: a word about it now and then (never a chorus)
-	if (!bStarted || Clock < NextNoticeAt || !(Event.ToString().StartsWith(TEXT("hero_")) || Event == ThunderName) || Busy(PersonId))
+	// somebody noticed the player: a word about it now and then (never a chorus). The name read into a buffer on the
+	// stack: every event of the life comes here (each arrival, leaving, talk), and an FString was made of each
+	if (!bStarted || Clock < NextNoticeAt || Busy(PersonId))
+	{
+		return;
+	}
+	TStringBuilder<NAME_SIZE> EventName;
+	Event.ToString(EventName);
+	if (!EventName.ToView().StartsWith(TEXT("hero_")) && Event != ThunderName)
 	{
 		return;
 	}
