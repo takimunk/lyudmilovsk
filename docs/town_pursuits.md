@@ -161,3 +161,7 @@ A week of the town: 240 have it by post, 73 bought, nobody reads without one.
 Rows added to activities.json after 2026-12-12 go LAST in the file (`ROWS_LAST` in town_pursuits.py): a row put in the
 middle moves every later activity's number and the people's dice with it (`peoplesim test` then failed "everybody eats"
 and "Stas hurries to the bench" for the club's regulars, with nothing else changed).
+
+Open (2026-12-12): on main a9f25dc0 + this branch `peoplesim street` fails two peak checks that main passes (kvass 24 of 30
+person-minutes, dominoes 3 of 4 at most); before the merge with main the same branch passed them. With `needs` taken off
+`read_paper` they pass again: the paper only moves the dice. The checks want a spread over seeds, as barksim's have.
