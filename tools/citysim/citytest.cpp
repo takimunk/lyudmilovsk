@@ -1242,6 +1242,19 @@ static void GameChecks()
 	CHECK(R4.Game >= 0, "the next day: a game again");
 	M.ResetToday();
 	CHECK(M.Run(Darts, At(3, 12.f, 51), Ask).Game >= 0, "reset today: games again");
+	// a game left before anything was played (Esc at once, a screen over it) gives the day's try back, a free game's too
+	// (LyudCityThings::EndGame; a save made then gives it back on load: 2026-12-11, the small jobs' one shift a day)
+	{
+		const FOutcome G2 = M.Run(Darts, At(3, 12.2f, 51), Ask);
+		const FOutcome Plain = M.Run(Darts, At(3, 12.4f, 51), Ask);
+		CHECK(G2.Game >= 0 && Plain.Game < 0 && M.ActOf(Darts) && M.ActOf(Darts)->Price == 0, "two free games today, the third runs plainly (price %d)", M.ActOf(Darts) ? M.ActOf(Darts)->Price : -1);
+		const int Uses = M.TotalUses(M.Acts[(size_t)G2.Act].Id);
+		M.UncountGame(G2.Act, 51);
+		CHECK(M.TotalUses(M.Acts[(size_t)G2.Act].Id) == Uses - 1, "the game left unplayed is not a use");
+		CHECK(M.Run(Darts, At(3, 12.6f, 51), Ask).Game >= 0, "the free game left unplayed gave its try back: a game again");
+		M.UncountGame(G2.Act, 50);
+		CHECK(M.Run(Darts, At(3, 12.8f, 51), Ask).Game < 0, "yesterday's try is not given back today");
+	}
 	CHECK(M.Run(Darts, At(3, 23.f, 51), Ask).Verdict == EVerdict::Closed, "the club is shut at 23: no game");
 
 	// opponents: the plot's regulars first, else anybody who plays it
@@ -2105,6 +2118,7 @@ static void JobChecks(const std::string& Path)
 #include "clusterchecks.h"
 #include "pierchecks.h"
 #include "wavechecks.h"
+#include "fairchecks.h"
 
 // The photo club's contest and the photo quests on the real data (docs/photo.md, tools/city/content/photo.json): the table
 // with the box of prints and the wall of winners hand over to the camera's code ("open"), the lab's board reads the guide and
@@ -2317,6 +2331,12 @@ static void TouchChecks(const std::string& Path)
 
 int main(int Argc, char** Argv)
 {
+	if (Argc > 1 && std::string(Argv[1]) == "fair")
+	{
+		FairChecks(Argc > 2 ? Argv[2] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+		std::printf("%d passed, %d failed\n", Passed, Failures);
+		return Failures ? 1 : 0;
+	}
 	FixtureChecks();
 	UntilChecks();
 	WhenChecks();
@@ -2356,6 +2376,7 @@ int main(int Argc, char** Argv)
 	CapsuleChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	PierChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	WaveHouseChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	FairChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	std::printf("%d passed, %d failed\n", Passed, Failures);
 	return Failures ? 1 : 0;
 }

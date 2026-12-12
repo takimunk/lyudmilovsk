@@ -505,6 +505,28 @@ namespace LyudTransport
 		return N > 6 ? 6 : N;
 	}
 
+	EHallPose HallPoseAtPlace(EHallPose P, bool bSeat, bool bLine)
+	{
+		if (bSeat && P != EHallPose::Read && P != EHallPose::Eat)
+		{
+			P = EHallPose::Sit;
+		}
+		else if (!bSeat && (P == EHallPose::Sit || P == EHallPose::Read || P == EHallPose::Eat || P == EHallPose::Work))
+		{
+			P = P == EHallPose::Read ? EHallPose::Look : EHallPose::Stand;
+		}
+		if (bLine && P == EHallPose::Talk)
+		{
+			P = EHallPose::Stand;
+		}
+		return P;
+	}
+
+	EHallPose HallStaffPose(EHallPose P, bool bSeat)
+	{
+		return !bSeat && (P == EHallPose::Read || P == EHallPose::Sit || P == EHallPose::Eat) ? EHallPose::Look : P;
+	}
+
 	EHallPose BaristaPose(int Customers, const FHallMood& M, float Roll)
 	{
 		if (Customers > 0)

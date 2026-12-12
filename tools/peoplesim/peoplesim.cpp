@@ -2205,6 +2205,12 @@ int main(int Argc, char** Argv)
 		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 		return R;
 	}
+	if (Mode == "wfair_edges")
+	{
+		const int R = WeekendFairEdges();
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return R;
+	}
 	if (Mode == "promenade")
 	{
 		const int R = Promenade();

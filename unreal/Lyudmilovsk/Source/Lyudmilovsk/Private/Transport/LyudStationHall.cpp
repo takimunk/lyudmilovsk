@@ -394,24 +394,13 @@ static EPersonPose PersonPose(LyudTransport::EHallPose P)
 	}
 }
 
-// Read, Eat, Work (and Computer) are seated clips: somebody on a standing place (the staff behind the counter, a rail, a
-// standing table) reads, eats or works on their feet as one who looks about or simply stands
+// The pose as drawn: a waiting person's pose is already fitted to the place (LyudTransport::HallPoseAtPlace) and the staff's
+// to their standing place (HallStaffPose); what is left is Work (and Computer), ANpcBody's clerk typing seated at a desk:
+// the barista working the counter keeps Work (the hall's own state) and is drawn standing, not sat on the air behind it
 static EPersonPose HallShownPose(uint8 Pose, float SeatHeight)
 {
 	const EPersonPose P = (EPersonPose)Pose;
-	if (SeatHeight > 0.f)
-	{
-		return P;
-	}
-	switch (P)
-	{
-	case EPersonPose::Read: return EPersonPose::Look;
-	case EPersonPose::Sit:
-	case EPersonPose::Eat:
-	case EPersonPose::Work:
-	case EPersonPose::Computer: return EPersonPose::Stand;
-	default: return P;
-	}
+	return SeatHeight <= 0.f && (P == EPersonPose::Work || P == EPersonPose::Computer) ? EPersonPose::Stand : P;
 }
 
 uint8 ALyudStationHall::PoseAt(int32 K, int32 Age, float Roll) const
@@ -420,23 +409,12 @@ uint8 ALyudStationHall::PoseAt(int32 K, int32 Age, float Roll) const
 	{
 		return (uint8)EPersonPose::Stand;
 	}
-	EPersonPose P = PersonPose(LyudTransport::HallPose(Age, (LyudTransport::EHallSpot)Slots[K].Kind, Mood(), Roll));
-	// a seat holds a seated pose (Sit, Read, Eat play seated; a word with the neighbour sits as Sit); a standing place never sits
-	if (Slots[K].SeatHeight > 0.f && P != EPersonPose::Read && P != EPersonPose::Eat)
-	{
-		P = EPersonPose::Sit;
-	}
-	else if (Slots[K].SeatHeight <= 0.f && (P == EPersonPose::Sit || P == EPersonPose::Read || P == EPersonPose::Eat))
-	{
-		// (the reading and eating clips are seated ones too, ANpcBody::Drive: at the paper rack, a standing table or the
-		// railing they sat on the air; there they look at the papers, or stand)
-		P = P == EPersonPose::Read ? EPersonPose::Look : EPersonPose::Stand;
-	}
-	// in the counter's line (the counter place too) they stand and wait their turn; the barista does the talking
-	if (Slots[K].Line >= 0 && P == EPersonPose::Talk)
-	{
-		P = EPersonPose::Stand;
-	}
+	// a seat holds a seated pose (Sit, Read, Eat play seated; a word with the neighbour sits as Sit); a standing place never
+	// sits: the reading and eating clips are seated ones too (ANpcBody::Drive), at the paper rack, a standing table or the
+	// railing they sat on the air, so there they look at the papers, or stand; in the counter's line (the counter place
+	// too) they stand and wait their turn, the barista does the talking (LyudTransport::HallPoseAtPlace, tools/transportsim)
+	const EPersonPose P = PersonPose(LyudTransport::HallPoseAtPlace(LyudTransport::HallPose(Age, (LyudTransport::EHallSpot)Slots[K].Kind, Mood(), Roll),
+		Slots[K].SeatHeight > 0.f, Slots[K].Line >= 0));
 	return (uint8)P;
 }
 
@@ -473,13 +451,10 @@ void ALyudStationHall::TickStaff()
 		}
 		const float Roll = LyudTransport::LifeHash(TCHAR_TO_UTF8(*P.Role.ToString()), (uint32)(Clock * 10.f) + Seed);
 		P.NextRoutine = Clock + 20.f + 25.f * Roll;
-		const LyudTransport::EHallPose HP = bBarista ? LyudTransport::BaristaPose(Customers, M, Roll) : LyudTransport::AttendantPose(Waiting, M, Roll);
-		P.BasePose = (uint8)PersonPose(HP);
 		// the staff stand: the logbook and the late quiet read are a look down, not the seated reading clip (it sat them on the air)
-		if (P.SeatHeight <= 0.f && (P.BasePose == (uint8)EPersonPose::Read || P.BasePose == (uint8)EPersonPose::Sit || P.BasePose == (uint8)EPersonPose::Eat))
-		{
-			P.BasePose = (uint8)EPersonPose::Look;
-		}
+		const LyudTransport::EHallPose HP = LyudTransport::HallStaffPose(bBarista ? LyudTransport::BaristaPose(Customers, M, Roll) : LyudTransport::AttendantPose(Waiting, M, Roll),
+			P.SeatHeight > 0.f);
+		P.BasePose = (uint8)PersonPose(HP);
 		if (P.TalkLeft <= 0.f)
 		{
 			P.Pose = P.BasePose;

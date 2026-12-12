@@ -905,8 +905,8 @@ NOTICES = [
     # the weekend fair on the promenade (docs/weekend_fair.md): all the year round, the fair itself comes on Friday evenings
     ("lost", "wfair", ("01-01", "12-31"), None,
      "По субботам и воскресеньям на набережной ярмарка: яблоки в карамели, цепочная карусель, лодочки, шарманка. Вечером зажигают гирлянды. Билеты в кассе у арки.",
-     "A fair on the promenade every Saturday and Sunday: toffee apples, the chain swing, swing boats, a barrel organ. The lights come on in the evening. Tickets at the booth by the arch.",
-     "毎週土曜と日曜、遊歩道に縁日が立ちます。りんご飴、チェーンブランコ、舟形ブランコ、手回しオルガン。夜は電飾がともります。切符はアーチ横の売り場で。"),
+     "A fair on the promenade every Saturday and Sunday: candy apples, the chain swing, swing boats, a barrel organ. The lights come on in the evening. Tickets at the booth by the arch.",
+     "毎週土曜と日曜、遊歩道に縁日が立ちます。りんご飴、回転ブランコ、舟ブランコ、手回しオルガン。夜は電飾がともります。切符はアーチ横の売り場で。"),
     ("school", "ski_day", ("01-10", "02-14"), None,
      "День лыжника: если выпадет снег — гонка вокруг пруда. Если не выпадет — чай и надежда.",
      "Ski day: if the snow comes, a race round the pond. If not, tea and hope.",
@@ -1163,6 +1163,10 @@ TOWN += [
     ("Лето на рейде: «Оптимисты» каждое утро выходят за пирс стайкой, а тренерский катер пасёт их, как утка утят.",
      "Summer in the roads: every morning the Optimists go out past the pier in a flock, and the coach's launch herds them like a duck its ducklings.",
      "沖の夏：毎朝オプティミストが群れになって桟橋の先へ出ていき、コーチボートが親ガモのように見守る。", [6, 7, 8]),
+    # the weekend fair on the promenade (docs/weekend_fair.md)
+    ("Ярмарка выходного дня снова на набережной: в пятницу вечером ставят палатки, в субботу и воскресенье работают цепочная карусель и лодочки. Продавщица карамельных яблок просит не судить яблоки по первой очереди: «Вторая варка всегда лучше».",
+     "The weekend fair is back on the promenade: the tents go up on Friday evening, and on Saturday and Sunday the chain swing and the swing boats run. The candy apple seller asks people not to judge the apples by the first queue: “The second batch is always better.”",
+     "週末の縁日がまた遊歩道に。金曜の夕方に屋台が立ち、土曜と日曜は回転ブランコと舟ブランコが動く。りんご飴売りいわく、最初の行列でりんご飴を判断しないでほしい。「二回目に煮たほうがいつもおいしいの」", None),
 ]
 ADS += [
     ("ДЮСШ «Луч» набирает детей 7–11 лет в группу «Оптимистов». Плавать уметь желательно, бояться воды — нельзя.",
@@ -1173,7 +1177,7 @@ ADS += [
      "ヨット学校の大人班：火曜と木曜の夕方。年齢は問いません。船酔いも問いません。", [4, 5, 6]),
     ("Яхт-школе нужны старые простыни на ветошь и банка зелёной краски. Спросить боцмана.",
      "The sailing school needs old sheets for rags and a tin of green paint. Ask for the bosun.",
-     "ヨット学校がぼろ布用の古いシーツと緑のペンキ一缶を求めています。甲板長まで。", [3, 4, 10, 11]),
+     "ヨット学校がぼろ布用の古いシーツと緑のペンキ一缶を求めています。ボースンまで。", [3, 4, 10, 11]),
     ("Продаю детский спасательный жилет, почти новый. Ребёнок вырос, жилет нет.",
      "Child's life jacket for sale, nearly new. The child has grown; the jacket hasn't.",
      "子ども用ライフジャケット売ります。ほぼ新品。子は大きくなったが、ジャケットはそのまま。", [4, 5, 6, 7]),

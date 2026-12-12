@@ -1475,6 +1475,17 @@ namespace LyudSail
 			if (G.Go == ESchoolGo::Storm) Out.State = "storm";
 			else if (St && St->RecallHour >= 0.0 && Hour >= St->RecallHour) { Out.State = "recall"; Out.Reason = St->Reason; }
 			else if (St && St->Go != ESchoolGo::Sail) { Out.State = St->Reason == ESchoolReason::Calm || St->Reason == ESchoolReason::LowWater ? "wait" : "shore"; Out.Reason = St->Reason; }
+			else if (St && G.Go != ESchoolGo::Sail)
+			{
+				// decided to sail at the start and not recalled: the boats are out (or going) whatever the wind has done
+				// since, short of the recall (a lull is no postponement, a breeze under the recall's margin no shore lesson)
+				Out.State = Now.Kind == "race" ? "race" : "sail";
+				Out.Reason = ESchoolReason::None;
+				for (int C = 0; C < SchoolBoats; C++)
+				{
+					if ((Classes >> C & 1) && W.Wind <= P.Wind[C][1] + P.RecallMargin) ClassBits |= 1 << C;
+				}
+			}
 			else if (Now.bOn && !Now.Session.bAfloat && !St) Out.State = "shore";
 			else if (!Now.bOn && (Hour < P.HireFrom || Hour > SchoolDaylight(P, Date).Sunset - P.HireBeforeSunset)) Out.Reason = ESchoolReason::None;
 			else if (G.Go == ESchoolGo::Sail)
