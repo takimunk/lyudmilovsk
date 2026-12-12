@@ -1934,7 +1934,15 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 		{
 			Seat = -1;
 		}
-		SetPrompt(Seat >= 0 ? TEXT("ui.rest.sit_prompt") : FString());
+		// (not one ternary: it made an FString of the key every frame and took the overload that builds the full line to compare)
+		if (Seat >= 0)
+		{
+			SetPrompt(TEXT("ui.rest.sit_prompt"));
+		}
+		else
+		{
+			SetPrompt(FString());
+		}
 		// standing: a person in front of him has the press (bOverTarget is for getting up)
 		if (Seat >= 0 && ANpcTalkDirector::UsePressed(PC))
 		{
