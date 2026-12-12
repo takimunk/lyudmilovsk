@@ -1821,6 +1821,12 @@ void UPeopleLifeSubsystem::PickTownBodies(const FVector& Cam, float Draw)
 		}
 		const FVector At = LyudSimUnits::ToUE(P.Pos);
 		float D = FVector::Dist(At, Cam);
+		// indoors (a stair's flights, a room walked through) Present draws nobody past 40 m: none of the few bodies for them
+		// there (they took the places of people in the street the camera sees, who were then not drawn)
+		if (P.bIndoors && D >= 4000.f)
+		{
+			continue;
+		}
 		// whoever has a body keeps it a little longer (no flicker of bodies passed back and forth in a crowd)
 		const ANpcBody* Has = P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr;
 		const bool bHas = Has && !Has->IsHidden();
