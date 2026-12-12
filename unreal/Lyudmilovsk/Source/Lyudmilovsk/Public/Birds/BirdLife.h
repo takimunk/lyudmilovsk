@@ -111,10 +111,11 @@ public:
 	/**
 	 * A handful of feed (an item in Content/BirdsData/feeds.json) thrown on the ground at Location (cm, G): birds round about
 	 * that like it and spot it come and peck it up (docs/bird_taming.md "Birds come to the feed"). Returns its id, -1 if the
-	 * birds aren't running.
+	 * birds aren't running. bSomebodyElses: not the player's (a resident's crumbs): the birds come all the same, but eating
+	 * it earns the player none of their trust (the feed balance: docs/town_pursuits.md).
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Birds")
-	int32 AddFeedPile(FVector Location, FName Feed, float Handfuls = 1.f);
+	int32 AddFeedPile(FVector Location, FName Feed, float Handfuls = 1.f, bool bSomebodyElses = false);
 
 	/** Tests: the birds sitting near the camera and how many have nothing under their feet (console lyud.Birds.PerchAudit). */
 	UFUNCTION(BlueprintCallable, Category = "Birds")
@@ -341,8 +342,17 @@ private:
 	float HandSpeed = 0.f;
 	FVector HandVelocity = FVector::ZeroVector;
 	float SaveTimer = 0.f;
-	struct FSightCache { double Time = -1.0; bool bClear = true; };
-	TMap<int32, FSightCache> Sight;
+	/** The sight lines the sim asked for in the last 0.15 s, by their two ends (the sim's Sight: a bird on its twig that
+	 *  looks for a cat it cannot see asks again every frame). Small and fixed: looked through, not hashed. */
+	struct FSightKept
+	{
+		FVector From = FVector::ZeroVector;
+		FVector To = FVector::ZeroVector;
+		double Until = -1.0;
+		bool bClear = true;
+	};
+	TArray<FSightKept> SightKept;
+	int32 SightKeptNext = 0;
 	/** The real branches and roofs under the wild birds' perches near the camera (the bird life's Perch check). */
 	TSharedPtr<FBirdPerches> Perches;
 	/** The sim's Perch check (kept while lyud.Birds.PerchCheck switches it off and on). */

@@ -34,18 +34,22 @@ def log(m):
     print("RUNCLIP " + m, flush=True)
 
 
-def catmull(pts, u):
-    """A smooth curve through (u, y, z) points (u ascending), clamped ends."""
+def hermite(pts, u):
+    """A smooth curve through (u, y, z, vy, vz) points (u ascending; v per unit u, None: from the neighbours)."""
+    vel = []
+    for i, p in enumerate(pts):
+        if p[3] is not None:
+            vel.append((p[3], p[4]))
+        else:
+            a, b = pts[i - 1], pts[i + 1]
+            vel.append(((b[1] - a[1]) / (b[0] - a[0]), (b[2] - a[2]) / (b[0] - a[0])))
     for i in range(len(pts) - 1):
         if pts[i][0] <= u <= pts[i + 1][0]:
             break
-    p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
-    s = (u - p1[0]) / (p2[0] - p1[0])
-    out = []
-    for k in (1, 2):
-        a, b, c, d = p0[k], p1[k], p2[k], p3[k]
-        out.append(0.5 * (2 * b + (-a + c) * s + (2 * a - 5 * b + 4 * c - d) * s * s + (-a + 3 * b - 3 * c + d) * s ** 3))
-    return out
+    h = pts[i + 1][0] - pts[i][0]
+    t = (u - pts[i][0]) / h
+    h00, h10, h01, h11 = 2 * t ** 3 - 3 * t ** 2 + 1, t ** 3 - 2 * t ** 2 + t, -2 * t ** 3 + 3 * t ** 2, t ** 3 - t ** 2
+    return [h00 * pts[i][k] + h10 * h * vel[i][k - 1] + h01 * pts[i + 1][k] + h11 * h * vel[i + 1][k - 1] for k in (1, 2)]
 
 
 class Body:
@@ -71,18 +75,34 @@ class Body:
             self.thigh, self.shin, self.ankle_z, stance, self.land, self.off, self.pelvis_z, self.pelvis.z))
 
 
+def stance_pitch(s):
+    return 6.0 * (1 - poser.ease(s / 0.2)) - 38.0 * poser.ease((s - 0.55) / 0.45)
+
+
+def ball_dy(b, pitch):
+    """The ball's y from the ankle with the foot pitched (deg) as foot() aims it."""
+    a = math.radians(pitch)
+    c, s = math.cos(a), math.sin(a)
+    return -0.95 * c / math.hypot(0.95 * c, s - 0.42 * c) * b.foot_len
+
+
 def foot(b, ph):
-    """The ankle (y, z above its rest height) and the foot's pitch (deg, + toes up) at phase ph (0: touch-down)."""
+    """The ankle (y, z above its rest height) and the foot's pitch (deg, + toes up) at phase ph (0: touch-down).
+    On the ground the ball of the foot moves back at exactly SPEED (the ankle with it, less what the foot's roll
+    takes): the game's runner then doesn't skate. The swing leaves and lands at the stance's own speed (no pop)."""
     ph %= 1.0
+    ball0 = b.land + ball_dy(b, stance_pitch(0.0))
     if ph < DUTY:
         s = ph / DUTY
-        y = b.land + (b.off - b.land) * s                       # back at exactly SPEED: no sliding
+        pitch = stance_pitch(s)
+        y = ball0 + SPEED * T * DUTY * s - ball_dy(b, pitch)
         heel = 0.05 * poser.ease((s - 0.55) / 0.45)             # the heel peels off, the ball stays down
-        pitch = 6.0 * (1 - poser.ease(s / 0.2)) - 38.0 * poser.ease((s - 0.55) / 0.45)
         return y, heel, pitch
     u = (ph - DUTY) / (1 - DUTY)
-    y, z = catmull([(0.0, b.off, 0.05), (0.22, b.off + 0.04, 0.27), (0.48, 0.06, 0.26), (0.76, b.land - 0.07, 0.11),
-                    (1.0, b.land, 0.0)], u)
+    off = ball0 + SPEED * T * DUTY - ball_dy(b, stance_pitch(1.0))
+    v = SPEED * T * (1 - DUTY)                                  # the stance's ankle speed, per unit of the swing
+    y, z = hermite([(0.0, off, 0.05, v, 0.0), (0.22, off + 0.04, 0.27, None, None), (0.48, 0.06, 0.26, None, None),
+                    (0.76, b.land - 0.07, 0.11, None, None), (1.0, b.land, 0.0, 0.8 * v, -0.3)], u)
     pitch = -38.0 + 50.0 * poser.ease(u / 0.6) - 6.0 * poser.ease((u - 0.85) / 0.15)
     return y, max(z, 0.0), pitch
 

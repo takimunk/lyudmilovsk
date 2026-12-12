@@ -1,0 +1,10 @@
+{
+ "id": "icon_sugar_nuts",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A cone of plain brown paper filled with glazed sugar-roasted hazelnuts and peanuts, a few nuts spilled beside it.",
+ "source": "design/icons_wfair/sheet_1.png (sidecar design/icons_wfair/sheet_1.json), cell 4 (row 2, left), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "41920d1f18a2f549e746676e1e0736c0e14e90f22536edc019c154f5fd3421c7",
+ "strings": {}
+}

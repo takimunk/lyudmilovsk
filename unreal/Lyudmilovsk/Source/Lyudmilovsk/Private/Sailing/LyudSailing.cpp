@@ -327,8 +327,11 @@ void ULyudSailing::Tick(float DeltaTime)
 		ConditionsIn = 10.f;
 		PushConditions();
 	}
+	// (the eye is whoever the player is: as a bird over the beach the cast to the hero failed, the eye was "nowhere", and
+	// the boathouse, the slip and every boat on the water were put away under him, a race being watched dropped)
+	const APawn* EyePawn = UGameplayStatics::GetPlayerPawn(World, 0);
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
-	const FVector Eye = Hero ? Hero->GetActorLocation() : FVector(1.0e9, 1.0e9, 0.0);
+	const FVector Eye = EyePawn ? EyePawn->GetActorLocation() : FVector(1.0e9, 1.0e9, 0.0);
 	TickSite(Eye, Dt);
 	// the water is the school's while the hero is within a mile of the slip, or aboard his boat (wherever that takes him), or
 	// within a mile of her where he left her; a loaded game's boat is put back wherever he is
@@ -1069,17 +1072,20 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 	{
 		// E by the boat puts him aboard
 		const APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
-		const bool bReach = Hero && PC && !bTowedNow && !Hero->IsSeated() && FVector::DistSquared2D(Hero->GetActorLocation(), Boat->GetActorLocation()) < FMath::Square(330.0);
+		// (not from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off and aboard too)
+		const bool bReach = Hero && PC && !bTowedNow && !Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike() && FVector::DistSquared2D(Hero->GetActorLocation(), Boat->GetActorLocation()) < FMath::Square(330.0);
 		ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 		// a door in view takes E (the boathouse's, the slip's gate): one press would open it and board too
 		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
 		const ULyudGameScreen* Page = ULyudGameScreen::Get(this);
 		if (bReach && UI && !UI->IsOpen() && !(Page && Page->IsOpen()) && !(Doors && Doors->DoorInView()))
 		{
-			// put up once (and again when another thing took the line): not a new text every frame
+			// put up once (and again when the line came free after another thing took it): not a new text every frame,
+			// and not taken back while the other line is up (the two would trade the slot every frame)
 			// (and again after a language switch: the line stayed in the old language)
 			static FString BoardLang;
-			if (!H.bPrompt || UI->GetPromptOwner() != this || BoardLang != LyudText::Language())
+			const UObject* LineOwner = UI->GetPromptOwner();
+			if (!H.bPrompt || !LineOwner || (LineOwner == this && BoardLang != LyudText::Language()))
 			{
 				H.bPrompt = true;
 				BoardLang = LyudText::Language();

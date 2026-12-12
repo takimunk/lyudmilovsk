@@ -153,6 +153,12 @@ public:
 	/** A talk is going on, or its last press was just taken (narrower than IsEngaged: nobody merely in front of him). */
 	bool IsTalking() const { return TalkingIndex != INDEX_NONE || (bTookPress && GFrameCounter - TookPressAt <= 1); }
 
+	/**
+	 * Somebody who is not talked to for now (null: nobody), so E in front of them is free for what they do there: the old
+	 * postman on his step while E takes the post round from him (ULyudRounds). A talk already going on is not cut short.
+	 */
+	void SetHeldBack(AActor* Actor) { HeldBack = Actor; }
+
 	/** Whom the conversation is with (null: nobody). */
 	const AActor* TalkingTo() const { return People.IsValidIndex(TalkingIndex) ? People[TalkingIndex].Actor.Get() : nullptr; }
 	/** Nothing solid between From and To (looks through glass; Npc and the player's pawn do not count). */
@@ -207,6 +213,7 @@ private:
 	UNpcDialogueSubsystem* Dialogue() const;
 
 	TArray<FNpc> People;
+	TWeakObjectPtr<AActor> HeldBack;
 	int32 TargetIndex = INDEX_NONE;
 	int32 TalkingIndex = INDEX_NONE;
 	/** The frame Interact last did something with a press of E (IsEngaged). */
@@ -214,6 +221,8 @@ private:
 	bool bTookPress = false;
 	TArray<FNpcLine> Lines;
 	int32 LineIndex = 0;
+	/** The language the talk box's words were last looked up in (empty: look them up again). */
+	FString LineTextLanguage;
 
 	TSharedPtr<FNpcTalkView> View;
 	TSharedPtr<SWidget> Overlay;

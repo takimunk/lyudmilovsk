@@ -163,11 +163,18 @@ void ALyudSouthUse::SetAwake(bool bInAwake, bool bInNear)
 
 void ALyudSouthUse::SetPrompt(const TCHAR* Key)
 {
-	if (Key == Prompted)
+	// (written again when the language was switched while it is up: it stayed in the old one)
+	// (and once the one slot came free after a door or another prompt took it: the line was gone for good while E still
+	// worked; not taken back while the other line is up, or the two would trade the slot every frame. A language switch
+	// rewrites it only while it is still ours)
+	const ULyudInventoryUI* OwnerUI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = OwnerUI ? OwnerUI->GetPromptOwner() : nullptr;
+	if (Key == Prompted && (!Key || (LineOwner && (LineOwner != this || PromptedLanguage == LyudText::Language()))))
 	{
 		return;
 	}
 	Prompted = Key;
+	PromptedLanguage = LyudText::Language();
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->SetPrompt(this, Key ? LyudText::Get(Key) : FText::GetEmpty());
@@ -199,7 +206,7 @@ void ALyudSouthUse::Use(AHeroCharacter* H)
 
 void ALyudSouthUse::Drink(AHeroCharacter* H)
 {
-	if (StandAt > 0.0 || H->IsSeated() || H->IsOnBike())
+	if (StandAt > 0.0 || H->IsSeated() || H->IsOnBike() || H->IsLeadingBike())
 	{
 		return;
 	}
@@ -343,7 +350,7 @@ void ALyudSouthUse::Tick(float DeltaTime)
 		return;
 	}
 	const bool bClose = Dist < Reach && FMath::Abs(Feet.Z - Here.Z) < 160.0;
-	bool bMine = bClose && !bScreen && StandAt <= 0.0 && !H->IsSeated() && !H->IsOnBike() && SouthUsesClaimNearest(this, Dist);
+	bool bMine = bClose && !bScreen && StandAt <= 0.0 && !H->IsSeated() && !H->IsOnBike() && !H->IsLeadingBike() && SouthUsesClaimNearest(this, Dist);
 	// a door in view takes E: no offer then, or one press opens it and drinks or reads too
 	if (const ULyudDoorSubsystem* Doors = bMine ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
 	{

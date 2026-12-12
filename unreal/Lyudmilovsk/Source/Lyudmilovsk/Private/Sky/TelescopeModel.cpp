@@ -132,6 +132,7 @@ namespace LyudScope
 		case EBody::Mars: return "mars";
 		case EBody::Jupiter: return "jupiter";
 		case EBody::Saturn: return "saturn";
+		case EBody::Comet: return "comet";
 		default: return "";
 		}
 	}
@@ -304,6 +305,63 @@ namespace LyudScope
 			}
 		}
 
+		// the comet: a Keplerian ellipse (no planet pulls it about: Encke keeps well inside Jupiter's orbit), its node moved
+		// on by the precession, as Schlyter's elements are of the date
+		{
+			const FCometOrbit& Co = Comet();
+			const double A = Co.Q / (1.0 - Co.E);
+			const double Period = 365.25 * A * std::sqrt(A);
+			double M = 2.0 * Pi * std::fmod(Day - Co.PeriDay, Period) / Period;
+			M = std::remainder(M, 2.0 * Pi);
+			double Ea = M + 0.85 * Co.E * (M < 0.0 ? -1.0 : 1.0);
+			for (int Step = 0; Step < 40; ++Step)
+			{
+				const double Dx = (Ea - Co.E * std::sin(Ea) - M) / (1.0 - Co.E * std::cos(Ea));
+				Ea -= Dx;
+				if (std::fabs(Dx) < 1e-10)
+				{
+					break;
+				}
+			}
+			const double Xv = A * (std::cos(Ea) - Co.E);
+			const double Yv = A * std::sqrt(1.0 - Co.E * Co.E) * std::sin(Ea);
+			const double V = Atan2d(Yv, Xv);
+			const double R = std::sqrt(Xv * Xv + Yv * Yv);
+			const double N = Co.NodeDeg + 3.824e-5 * Day;
+			const double U = V + Co.PeriDeg;
+			const double Xh = R * (Cosd(N) * Cosd(U) - Sind(N) * Sind(U) * Cosd(Co.IncDeg));
+			const double Yh = R * (Sind(N) * Cosd(U) + Cosd(N) * Sind(U) * Cosd(Co.IncDeg));
+			const double Zh = R * Sind(U) * Sind(Co.IncDeg);
+			const double Xg = Xh + Xs, Yg = Yh + Ys, Zg = Zh;
+			const double Dist = std::sqrt(Xg * Xg + Yg * Yg + Zg * Zg);
+			const double Ye = Yg * Cosd(Ecl) - Zg * Sind(Ecl);
+			const double Ze = Yg * Sind(Ecl) + Zg * Cosd(Ecl);
+			FBody& C = S.Of(EBody::Comet);
+			C.RaDeg = Wrap360(Atan2d(Ye, Xg));
+			C.DecDeg = Atan2d(Ze, std::sqrt(Xg * Xg + Ye * Ye));
+			ToHorizontal(S, C.RaDeg, C.DecDeg, C.AltDeg, C.AzDeg);
+			C.DistanceAu = Dist;
+			C.SunDistanceAu = R;
+			const double Sd = S.SunDistanceAu;
+			C.PhaseAngleDeg = Acosd((R * R + Dist * Dist - Sd * Sd) / (2.0 * R * Dist));
+			C.ElongationDeg = Acosd((Sd * Sd + Dist * Dist - R * R) / (2.0 * Sd * Dist));
+			C.Lit = 1.0;
+			C.Magnitude = Co.H + 5.0 * std::log10(Dist) + Co.K * std::log10(R);
+			// a head some 80,000 km across; a dust and gas tail of up to two million km near the sun, none past 1.6 AU,
+			// foreshortened by the angle we see it at
+			C.DiameterArcsec = 8.0e4 / (Dist * 1.496e8) * 206265.0;
+			const double TailKm = 2.0e6 * Clamp01((1.6 - R) / 1.1);
+			C.TailDeg = Atan2d(TailKm * Sind(C.PhaseAngleDeg), Dist * 1.496e8);
+			C.BrightLimbDeg = Wrap360(Atan2d(Cosd(S.SunDecDeg) * Sind(S.SunRaDeg - C.RaDeg),
+				Sind(S.SunDecDeg) * Cosd(C.DecDeg) - Cosd(S.SunDecDeg) * Sind(C.DecDeg) * Cosd(S.SunRaDeg - C.RaDeg)));
+			double NAlt = 0.0, NAz = 0.0, Nx = 0.0, Ny = 1.0;
+			ToHorizontal(S, C.RaDeg, std::min(C.DecDeg + 0.05, 89.9), NAlt, NAz);
+			if (Project(C.AltDeg, C.AzDeg, NAlt, NAz, Nx, Ny))
+			{
+				C.ParallacticDeg = Atan2d(-Nx, Ny);
+			}
+		}
+
 		// Jupiter's moons (Meeus ch. 44, the low-accuracy method); its day count runs from 2000 January 1.5
 		{
 			FBody& Jb = S.Of(EBody::Jupiter);
@@ -461,6 +519,7 @@ namespace LyudScope
 		case ESight::Sunspots: return "sunspots";
 		case ESight::Aurora: return "aurora";
 		case ESight::Noctilucent: return "noctilucent";
+		case ESight::Comet: return "comet";
 		default: return "";
 		}
 	}
@@ -478,6 +537,14 @@ namespace LyudScope
 		if (MoonRadius > 0.0 && Separation(B.AltDeg, B.AzDeg, Moon.AltDeg, Moon.AzDeg) < MoonRadius)
 		{
 			return 0.0;
+		}
+		if (Body == EBody::Comet)
+		{
+			// a fuzzy patch: two magnitudes harder than a star of its light, dimmed by the air low down, and only once the
+			// twilight has gone far enough for the faint stars of the x60 eyepiece
+			const double Mag = B.Magnitude + 0.25 * (1.0 / Sind(std::max(B.AltDeg, 3.0)) - 1.0);
+			const double Faint = LimitMagnitude(2, S.SunAltDeg) - 2.0;
+			return Smooth(-0.5, 1.0, Faint - Mag) * Smooth(1.5, 5.0, B.AltDeg);
 		}
 		// the brighter the planet, the earlier in the dusk it comes out: Venus with the sun still up, Saturn in deep twilight
 		const double Limit = std::max(-9.0, std::min(3.0, -5.0 - 1.6 * B.Magnitude));
@@ -606,6 +673,9 @@ namespace LyudScope
 			case EBody::Saturn:
 				T.Sight = Ep.Power >= 60 ? ESight::SaturnRing : ESight::Saturn;
 				T.Hint = Ep.Power >= 60 ? 0 : 2;
+				break;
+			case EBody::Comet:
+				T.Sight = ESight::Comet;     // any power: the low ones show its tail best
 				break;
 			default:
 				break;
@@ -966,11 +1036,55 @@ namespace LyudScope
 		}
 	}
 
+	const FCometOrbit& Comet()
+	{
+		// 2P/Encke (JPL's elements of its 2023 return; the next perihelion 2027 February 10, then every 3.30 years)
+		static const FCometOrbit Encke = []()
+		{
+			FCometOrbit O;
+			O.PeriDay = DayNumber(2027, 2, 10, 6.0);
+			return O;
+		}();
+		return Encke;
+	}
+
+	double CometPictureOverDisk(const FBody& C)
+	{
+		const double Head = std::max(C.DiameterArcsec / 3600.0, 1e-4);
+		return std::max(2.5, std::min(24.0, 2.0 * C.TailDeg / Head + 1.0));
+	}
+
+	namespace
+	{
+		/** The comet's picture at (U, V) in head radii, the sun to the right: a bright core in a greenish head, the tail
+		 *  widening and fading to the left edge (Extent radii off). */
+		FRgba CometAt(double U, double V, double Extent)
+		{
+			const double R2 = U * U + V * V;
+			const double Head = 0.9 * std::exp(-R2 / 0.08) + 0.55 / (1.0 + R2 / 0.25) * (1.0 - Smooth(0.8, 1.6, std::sqrt(R2)));
+			double Tail = 0.0;
+			if (U < 0.0 && Extent > 2.6)
+			{
+				const double T = Clamp01(-U / Extent);
+				const double Width = 0.45 + 0.12 * (-U);
+				Tail = 0.45 * std::pow(1.0 - T, 1.5) * std::exp(-(V * V) / (Width * Width)) * Smooth(0.0, 0.6, -U + 0.3);
+			}
+			const double A = Clamp01(Head + Tail);
+			if (A <= 0.0)
+			{
+				return FRgba();
+			}
+			const double Green = Head / std::max(Head + Tail, 1e-6);
+			return { 0.80 - 0.05 * Green, 0.92 + 0.08 * Green, 1.0 - 0.15 * Green, A };
+		}
+	}
+
 	void Draw(EBody Body, const FBody& B, int Size, FImage& Out)
 	{
 		Out.Size = Size;
 		Out.Rgba.assign(static_cast<size_t>(Size) * Size * 4, 0);
-		const double HalfExtent = Body == EBody::Saturn ? 2.45 : 1.15;     // radii from the middle to the picture's edge
+		// radii from the middle to the picture's edge
+		const double HalfExtent = Body == EBody::Saturn ? 2.45 : (Body == EBody::Comet ? CometPictureOverDisk(B) : 1.15);
 		Out.DiskPixels = Size / HalfExtent;
 		const int Sub = 3;
 		for (int Py = 0; Py < Size; ++Py)
@@ -991,6 +1105,7 @@ namespace LyudScope
 						case EBody::Mars: C = MarsAt(U, V, B); break;
 						case EBody::Jupiter: C = JupiterAt(U, V, B); break;
 						case EBody::Saturn: C = SaturnAt(U, V, B); break;
+						case EBody::Comet: C = CometAt(U, V, HalfExtent); break;
 						default: break;
 						}
 						R += C.R * C.A;
@@ -1019,6 +1134,7 @@ namespace LyudScope
 		case EBody::Mars: return static_cast<uint32_t>(std::lround(B.SpinDeg / 8.0)) * 64u + static_cast<uint32_t>(std::lround(B.PhaseAngleDeg / 4.0));
 		case EBody::Jupiter: return static_cast<uint32_t>(std::lround(B.SpinDeg / 5.0));
 		case EBody::Saturn: return static_cast<uint32_t>(std::lround((B.RingTiltDeg + 40.0) * 4.0));
+		case EBody::Comet: return static_cast<uint32_t>(std::lround(CometPictureOverDisk(B) * 4.0));
 		default: return 0u;
 		}
 	}

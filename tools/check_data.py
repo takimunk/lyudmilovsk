@@ -326,6 +326,7 @@ ship_bodies = {p["body"] for p in ship_people if p.get("body") and not p.get("tw
 people = story + town + ship_people
 person_ids = dups("people.json + townsfolk.json + ship_people.json", [p["key"] for p in people])
 town_by_key = {p["key"]: p for p in town}
+ship_by_key = {p["key"]: p for p in ship_people}
 for p in ship_all:
     if not p.get("patch"):
         continue
@@ -405,7 +406,15 @@ for p in people:
         bad(w, "home %r is no place of ship_places.json" % p.get("home"))
     if k in ship_keys and not p.get("stay"):
         bad(w, "lives aboard without a stay (would never go ashore)")
-    if p.get("twin_of"):
+    if p.get("twin_of") and p["twin_of"] in ship_by_key:
+        # the Far Light's twins (f_<key>, tools/ship/cruise_people.py): somebody aboard, the same body and cabin, ashore an hour and a half
+        o = ship_by_key[p["twin_of"]]
+        for f in ("mesh", "body", "home"):
+            if p.get(f) != o.get(f):
+                bad(w, "%s %r differs from %s's %r aboard" % (f, p.get(f), p["twin_of"], o.get(f)))
+        if o.get("twin_of") and o["twin_of"] in ship_by_key:
+            bad(w, "twin of %s, who is a twin ashore himself" % p["twin_of"])
+    elif p.get("twin_of"):
         # a cruising townsperson's twin: the same body and model as the town record, which a patch sends away
         o = town_by_key.get(p["twin_of"])
         if not o:

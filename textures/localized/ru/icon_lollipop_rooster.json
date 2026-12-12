@@ -1,0 +1,10 @@
+{
+ "id": "icon_lollipop_rooster",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A translucent amber-red hard sugar lollipop moulded in the shape of a rooster, on a thin wooden stick.",
+ "source": "design/icons_wfair/sheet_1.png (sidecar design/icons_wfair/sheet_1.json), cell 3 (row 1, right), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "688682075a7e57cd4f6ffd9153c5b1ee032350c57d36c92c0393746b5a257128",
+ "strings": {}
+}

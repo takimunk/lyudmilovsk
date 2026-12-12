@@ -1,0 +1,181 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "World/LyudFrontEnd.h"
+#include "LyudFunfair.generated.h"
+
+class AHeroCharacter;
+class ALyudFairRides;
+class FJsonObject;
+class UAudioComponent;
+class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
+class UPointLightComponent;
+class USceneComponent;
+class UStaticMesh;
+class UStaticMeshComponent;
+
+/**
+ * The weekend fair on the promenade (docs/weekend_fair.md): tents, a cash booth, a chain swing, swing boats, a barrel
+ * organ, strings of bulbs between poles. It is put up on Friday evening and taken down on Sunday night (the street's
+ * conditions wfair_out / wfair_open / wfair_eve, ULyudStreetLife); on other days the actor is hidden and collides with
+ * nothing. Everything comes from Content/City/funfair.json (tools/town/weekend_fair.py); the meshes are CityKitFair's.
+ *
+ * The rides go by the game's clock alone (Private/City/FunfairModel.h), the same seconds the people's life counts, so
+ * the residents it seats (UPeopleLifeSubsystem::SetSeatCarrier) and the hero ride together. The hero boards at a gate
+ * (the city things' acts with "open": "ride"): a ticket from the cash booth for the chain swing and the boats, coins for
+ * the old fair's carousel and wheel (ALyudFairRides). He sits until the go is over (Space lets him off only while the
+ * ride stands); in his boat W and S pump the swing, and the bell rings at 58 degrees. A whole go gives the stamp
+ * "wfair_rides/<ride>".
+ *
+ * Cost: props are static instances; the bulbs are instances that never move (two materials breathe in turn in the
+ * evening, a quick chase when a ride's bell rings, a fade at dusk and at closing: a few scalar sets ~7 times a second while
+ * the camera is within 350 m, none farther; no mesh work); the moving parts are out of Lumen and shadowless and only their
+ * transforms change; the actor ticks every frame only while a ride turns within 350 m of the camera or the hero is aboard.
+ * The barrel organ plays the day's waltz, and its evening tune once the bulbs are lit (a cross-fade; the day's loop
+ * while the evening's sound is not imported).
+ *
+ * Console: lyud.Funfair.Info; dev actions wfair.open, wfair.evening, wfair.ticket (docs/dev_mode.md).
+ */
+UCLASS(NotPlaceable, Transient)
+class LYUDMILOVSK_API ALyudFunfair : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ALyudFunfair();
+	/** Builds everything from funfair.json's document; false when it holds nothing usable. */
+	bool Build(const TSharedPtr<FJsonObject>& Doc);
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+	/** The hero asks for a go at a gate (the thing's id, "<plot>/<thing>"); false when the thing is no ride's gate. */
+	bool AskRide(const FString& ThingId);
+	/** Is the hero on one of the rides now. */
+	bool HeroAboard() const { return HeroRide != INDEX_NONE; }
+	/** Where a save puts a hero who is aboard: on the ground by his ride's gate (the rides are not saved). False ashore. */
+	bool HeroAshore(FTransform& Out) const;
+	/** What a save made now gives back on loading: the hero is aboard and his go has not begun, so the load (which finds him
+	 *  ashore by the gate) owes him the ticket (Ticket) or the coins (Rubles). False otherwise. */
+	bool HeroFareOwed(FName& Ticket, int32& Rubles) const;
+	/** A load is about to replace the game: the hero's go (if any) ends without the fare back (the pocket the load
+	 *  restores never paid it; EndGo's refund after the load put the live game's fare into it, on top of the save's own). */
+	void DropHeroGoForLoad();
+	FString DebugReport() const;
+
+private:
+	/** A ride as the json describes it; the chain swing and the boats are ours, the carousel and the wheel ALyudFairRides'. */
+	struct FRide
+	{
+		FString Id, Kind, Thing, Place, When;
+		FName Ticket;
+		int32 Price = 0;
+		FVector At = FVector::ZeroVector, Gate = FVector::ZeroVector;      // world cm
+		float Yaw = 0.f, SeatCm = 45.f;
+		double Run = 150.0, Stand = 90.0, Offset = 0.0, Turns = 10.0, Ramp = 8.0;
+		// the chain swing (cm)
+		int32 Seats = 12;
+		float Arm = 300.f, Chain = 330.f, Top = 395.f, Lift = 150.f;
+		// the boats (cm, degrees)
+		int32 Boats = 3;
+		float Gap = 240.f, Beam = 390.f, Hang = 315.f, SeatOff = 62.f, Swing = 34.f;
+		/** Turning this go: taken from its hours only while it stands, so a go begun is finished. */
+		bool bGo = false;
+		double Angle = 0.0, V = 0.0;         // the chain swing: degrees within the go, deg/s
+		float HeroBoatDeg = 0.f;             // the hero's own boat (boat 0)
+		TWeakObjectPtr<UStaticMeshComponent> Crown;
+		TWeakObjectPtr<UInstancedStaticMeshComponent> Chairs;
+		TArray<TWeakObjectPtr<UStaticMeshComponent>> BoatParts;
+		bool bPosed = false;
+		/** The chain swing's chairs were still swinging at the last pose (one more brings them to rest). */
+		bool bSwaying = false;
+		/** The chain swing's sums that hold for every chair: the trail's radius (m, a constant of the ride) and the fly-out
+		 *  angle at the speed FlyV (asked for each chair of a pose and each rider: worked out once per speed). */
+		double TrailRadius = 0.0;
+		mutable double FlyV = -1.0, FlyRad = 0.0;
+	};
+	TArray<FRide> Rides;
+	FString CondOut, CondOpen, CondEve;
+
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> Meshes;
+	UPROPERTY(Transient) TArray<TObjectPtr<USceneComponent>> Parts;
+	UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> Lights;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInterface> PropMaterial;
+	/** The bulbs' two materials (odd and even bulbs breathe in turn), and the props' own (their lamps, the rides' rows of
+	 *  bulbs: a steady glow that fades up at dusk). */
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GlowA;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GlowB;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GlowProps;
+	UPROPERTY(Transient) TObjectPtr<USceneComponent> MusicAt;
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> MusicLoop;
+	UPROPERTY(Transient) TObjectPtr<USceneComponent> HeroSeat;
+	TWeakObjectPtr<ALyudFairRides> Old;
+	FName MusicPool, MusicPoolEve;
+	float MusicRadius = 5500.f;
+	/** The evening's tune asked for (decided once per change of bEve), and whether the loop playing is it. */
+	bool bMusicEve = false, bMusicPlaysEve = false;
+
+	bool bOut = false, bOpen = false, bEve = false, bStateKnown = false, bNear = true, bCarriers = false;
+	float StateCheck = 0.f, OldSearch = 0.f;
+	/** The bulbs: the dusk fade 0..1, the breath's clock, seconds since the last scalar set, a chase's seconds left. */
+	float GlowFade = 0.f, GlowPhase = 0.f, GlowClock = 0.f, GlowChase = 0.f;
+	bool bChaseA = false, bGlowSteady = false;
+
+	// the hero's go
+	int32 HeroRide = INDEX_NONE;
+	bool bHeroRan = false, bHeroBell = false, bHeroPumpTold = false;
+	float HeroInput = 0.f;
+	double BoatAngle = 0.0, BoatSpeed = 0.0, BoatPeak = 0.0;
+	int32 BoatSwings = 0;
+	bool bBoatBell = false;
+	bool bWantOff = false;
+
+	double ClockSeconds() const;
+	bool CondOn(const FString& Cond) const;
+	void UpdateState(bool bForce);
+	/** The bulbs' glow, the rides' lamps and the warm lights after GlowFade; Dt real seconds; bSnap: at once (a build, far). */
+	void StepGlow(float Dt, bool bSnap);
+	/** A quick chase along the strings (a ride's bell), in the evening only. */
+	void ChaseBulbs();
+	void SetMusic(bool bPlay);
+	ALyudFairRides* OldRides();
+	int32 OldIndex(const FRide& R);
+	void RegisterCarriers();
+	void PoseRide(FRide& R, double Now, float Dt);
+	/** A seat's place now: world cm on the seat's top, X the way the sitter faces (tilted with the chain or the boat). */
+	bool SeatOf(const FRide& R, int32 Seat, FTransform& Out) const;
+	bool RideStands(FRide& R, double Now);
+	double RideStandLeft(FRide& R, double Now);
+	double RideUntilStand(FRide& R, double Now);
+	bool RideOpen(FRide& R);
+	void Board(int32 Ride);
+	void TickHero(double Now, float Dt);
+	void EndGo(bool bWhole);
+	void PlaceHeroSeat();
+	void Toast(const FString& Key, const TArray<FStringFormatArg>& Args = TArray<FStringFormatArg>()) const;
+	AHeroCharacter* Hero() const;
+};
+
+/** Spawns the weekend fair in Lvl_Scene01 and hands the city things' "ride" acts over to it. */
+UCLASS()
+class LYUDMILOVSK_API ULyudFunfairSubsystem : public ULyudTownSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	static ULyudFunfairSubsystem* Get(const UObject* WorldContext);
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Deinitialize() override;
+	ALyudFunfair* Fair() const { return Actor.Get(); }
+
+private:
+	UPROPERTY(Transient) TObjectPtr<ALyudFunfair> Actor;
+	FDelegateHandle OpenHandle;
+	/** The fare a save owes the hero (HeroFareOwed): set only while the save writes its record "Funfair", given back on
+	 *  loading it; the live game's pocket is never touched. */
+	UPROPERTY(SaveGame) FName FareTicket;
+	UPROPERTY(SaveGame) int32 FareRubles = 0;
+	void OnCityOpen(FName Screen, int32 Thing);
+};

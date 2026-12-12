@@ -491,16 +491,25 @@ void ULyudAtonLab::SpawnTerminals(UWorld& World)
 
 void ULyudAtonLab::SetPrompt(bool bShow)
 {
-	// set every frame while up (as the hero's chair does), so a language switch shows at once
-	if (!bShow && !bPrompt)
+	// written when it comes up, when the language was switched while it is ours (shows at once), and again once the
+	// line is free after another prompt took it; not every frame, or it and that prompt traded the slot each frame
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (!bShow)
 	{
+		if (bPrompt && UI)
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+		}
+		bPrompt = false;
 		return;
 	}
-	bPrompt = bShow;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (UI && (!bPrompt || !LineOwner || (LineOwner == this && PromptLanguage != LyudText::Language())))
 	{
-		UI->SetPrompt(this, bShow ? LyudText::Get(TEXT("ui.aton.lab.prompt")) : FText::GetEmpty());
+		UI->SetPrompt(this, LyudText::Get(TEXT("ui.aton.lab.prompt")));
+		PromptLanguage = LyudText::Language();
 	}
+	bPrompt = true;
 }
 
 void ULyudAtonLab::Tick(float DeltaTime)
@@ -519,7 +528,8 @@ void ULyudAtonLab::Tick(float DeltaTime)
 	ALyudLabTerminal* Now = nullptr;
 	// a door in view takes E (it would open and the hero sit down by the same press)
 	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(GetWorld());
-	if (Hero && PC && !(UI && UI->IsOpen()) && !Hero->IsHidden() && !(Doors && Doors->DoorInView()))
+	// (nor from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off and sat him down)
+	if (Hero && PC && !(UI && UI->IsOpen()) && !Hero->IsHidden() && !(Doors && Doors->DoorInView()) && !Hero->IsOnBike() && !Hero->IsLeadingBike())
 	{
 		const FVector Eye = Hero->EyeLocation();
 		const FVector Look = PC->GetControlRotation().Vector();

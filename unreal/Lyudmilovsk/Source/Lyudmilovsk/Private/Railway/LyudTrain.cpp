@@ -427,7 +427,10 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 		}
 	}
 	const bool bShow = Info.bVisible || bAboard;
-	const bool bJustShown = bShow && !bWasVisible;
+	// (or placed afresh after a load: the clock was set back to the save's, the cars jump back along the line; carried by
+	// that jump, a rider just put on his saved spot landed metres behind it, in a wall or off the last car)
+	const bool bJustShown = bShow && (!bWasVisible || bPlaceAfresh);
+	bPlaceAfresh = false;
 	if (bShow != bWasVisible)
 	{
 		SetActorHiddenInGame(!bShow);
@@ -447,6 +450,24 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 	}
 	// the cars along the line (car 0 leads outbound); hidden (nobody aboard), only where they are along it: moving ~35
 	// components a car for nothing is skipped, they're placed again on the frame the train shows
+	// far from the camera with nobody aboard, the cars move 20 (beyond 300 m) or 10 (beyond 1.5 km) times a second, as the
+	// cable car's cabins do: a step of a metre or two there is a pixel or so, and each move carries ~35 components a car
+	bool bPlaceNow = true;
+	if (bShow && bCarsPlaced && !bJustShown && !bAboard && Cars.Num() > 0 && Cars[Cars.Num() / 2].Root)
+	{
+		const APlayerCameraManager* PlaceCam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+		const double CamDistSq = PlaceCam ? FVector::DistSquared(Cars[Cars.Num() / 2].Root->GetComponentLocation(), PlaceCam->GetCameraLocation()) : 0.0;
+		const float PlaceEvery = CamDistSq < FMath::Square(30000.0) ? 0.f : CamDistSq < FMath::Square(150000.0) ? 0.05f : 0.1f;
+		CarsUnplaced += DeltaSeconds;
+		bPlaceNow = CarsUnplaced >= PlaceEvery;
+	}
+	if (bPlaceNow)
+	{
+		CarsUnplaced = 0.f;
+	}
+	// cars left behind on a skipped frame are placed on the next placing one even if the train has stopped since
+	const bool bWereBehind = bCarsBehind;
+	bCarsBehind = false;
 	TArray<FTransform>& Old = OldCars;
 	Old.Reset();
 	for (int32 C = 0; C < Cars.Num(); C++)
@@ -454,10 +475,17 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 		const double Off = (double(Cars.Num() - 1) * 0.5 - C) * (CarLength + CarGap);
 		const double WasS = Cars[C].S;
 		Cars[C].S = Info.S + Off;
-		if (bShow && bCarsPlaced && !bJustShown && Cars[C].S == WasS)
+		if (bShow && bCarsPlaced && !bJustShown && Cars[C].S == WasS && !bWereBehind)
 		{
 			// standing (a halt's dwell, laid up): already there, no two line lookups and ~35 child transforms a car
 			Old.Add(Cars[C].Root->GetComponentTransform());
+			continue;
+		}
+		if (bShow && bCarsPlaced && !bJustShown && !bPlaceNow)
+		{
+			// far: left where it was this frame
+			Old.Add(Cars[C].Root->GetComponentTransform());
+			bCarsBehind = true;
 			continue;
 		}
 		if (bShow)
@@ -613,9 +641,12 @@ void ALyudTrain::UpdateDoors(float DeltaSeconds)
 		const bool bOpening = DoorOpen > Was;
 		if (USoundBase* S = Sounds.FindRef(bOpening ? TEXT("door_01") : TEXT("door_02")))
 		{
+			// at the player's volume sliders (played straight, not through the soundscape)
+			const ULyudSoundscapeSubsystem* DoorScape = ULyudSoundscapeSubsystem::Get(this);
+			const float DoorVolume = 0.7f * (DoorScape ? DoorScape->MasterVolume * DoorScape->EffectsVolume : 1.f);
 			for (int32 C = 0; C < Cars.Num(); C++)
 			{
-				UGameplayStatics::PlaySoundAtLocation(this, S, Cars[C].Root->GetComponentLocation() + FVector(0, -100.0, 200.0), 0.7f, 1.f, 0.f, JointAtten);
+				UGameplayStatics::PlaySoundAtLocation(this, S, Cars[C].Root->GetComponentLocation() + FVector(0, -100.0, 200.0), DoorVolume, 1.f, 0.f, JointAtten);
 			}
 		}
 	}
@@ -707,13 +738,14 @@ void ALyudTrain::UpdateSound(float DeltaSeconds, const FLyudTrainInfo& Prev)
 {
 	const float Speed = FMath::Abs(Info.Speed);
 	// a listener indoors (the club, a flat) hears the train faintly through the walls, aboard it fully
-	float Through = 1.f;
-	if (!Rider.IsValid())
+	// (and at the player's volume sliders: the train's sounds play straight, not through the soundscape, so nothing else
+	// applies the master and effects levels to them)
+	const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+	const float Sliders = Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f;
+	float Through = Sliders;
+	if (!Rider.IsValid() && Scape)
 	{
-		if (const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-		{
-			Through = FMath::Lerp(0.06f, 1.f, Scape->GetOutdoors());
-		}
+		Through *= FMath::Lerp(0.06f, 1.f, Scape->GetOutdoors());
 	}
 	// each setter sends a command to the audio thread: only when the value moved enough to be heard (standing at a
 	// halt or running at line speed, nothing moves)
@@ -795,7 +827,7 @@ void ALyudTrain::UpdateSound(float DeltaSeconds, const FLyudTrainInfo& Prev)
 	{
 		const int32 Lead = Info.Dir >= 0 ? 0 : Cars.Num() - 1;
 		UGameplayStatics::PlaySoundAtLocation(this, Sounds.FindRef(TEXT("horn_01")), Cars[Lead].Root->GetComponentLocation() + FVector(0, 0, 350.0),
-			FMath::Max(Through, 0.15f), 1.f, 0.f, HornAtten);
+			FMath::Max(Through, 0.15f * Sliders), 1.f, 0.f, HornAtten);
 	}
 }
 
@@ -918,7 +950,10 @@ void ALyudTrain::UpdateGulls(float DeltaSeconds)
 			}
 			if (USoundBase* Snd = Known->Get())
 			{
-				UGameplayStatics::PlaySoundAtLocation(this, Snd, NewP, 1.f, FMath::FRandRange(0.92f, 1.08f), 0.f, JointAtten);
+				// at the player's volume sliders (played straight, not through the soundscape)
+				const ULyudSoundscapeSubsystem* CallScape = ULyudSoundscapeSubsystem::Get(this);
+				const float CallVolume = CallScape ? CallScape->MasterVolume * CallScape->EffectsVolume : 1.f;
+				UGameplayStatics::PlaySoundAtLocation(this, Snd, NewP, CallVolume, FMath::FRandRange(0.92f, 1.08f), 0.f, JointAtten);
 			}
 		}
 		if (GullAway < 20.f)
@@ -1095,8 +1130,21 @@ void ALyudTrain::UpdateSeatPrompt(float DeltaSeconds)
 	{
 		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 		{
-			UI->SetPrompt(this, bSeated ? LyudText::Get(TEXT("ui.train.stand")) : (bCan ? LyudText::Get(TEXT("ui.train.sit")) : FText::GetEmpty()));
-			bPromptShown = bSeated || bCan;
+			// written on a change (sit / stand / none, or the language), and again once the line is free after another
+			// prompt took it: not taken back from a line that is up, or the two traded the slot every refresh
+			const int32 Kind = bSeated ? 2 : (bCan ? 1 : 0);
+			const UObject* LineOwner = UI->GetPromptOwner();
+			if (Kind == 0)
+			{
+				UI->SetPrompt(this, FText::GetEmpty());
+			}
+			else if (Kind != SeatPromptKind || !LineOwner || (LineOwner == this && SeatPromptLanguage != LyudText::Language()))
+			{
+				UI->SetPrompt(this, LyudText::Get(Kind == 2 ? TEXT("ui.train.stand") : TEXT("ui.train.sit")));
+				SeatPromptLanguage = LyudText::Language();
+			}
+			SeatPromptKind = Kind;
+			bPromptShown = Kind != 0;
 		}
 	}
 }

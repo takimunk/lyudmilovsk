@@ -1,0 +1,10 @@
+{
+ "id": "icon_candy_apple_nut",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A caramel apple on a wooden stick, golden brown caramel shell rolled in chopped hazelnuts, standing on a small square of waxed paper.",
+ "source": "design/icons_wfair/sheet_1.png (sidecar design/icons_wfair/sheet_1.json), cell 2 (row 1, middle), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "9036c5011b28f56abdfd050fcba4df9dc4bf2c5abd1b01f88f90c86ee6a1c095",
+ "strings": {}
+}

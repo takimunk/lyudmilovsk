@@ -280,7 +280,7 @@ float ALyudNorthSpring::HeroEyeAboveWater() const
 bool ALyudNorthSpring::SitHero(int32 Seat, bool bWade)
 {
 	AHeroCharacter* H = Hero();
-	if (!H || H->IsSeated() || H->IsOnBike() || !Carrier)
+	if (!H || H->IsSeated() || H->IsOnBike() || H->IsLeadingBike() || !Carrier)
 	{
 		return false;
 	}
@@ -439,7 +439,12 @@ void ALyudNorthSpring::Tick(float DeltaTime)
 void ALyudNorthSpring::SetPrompt(int32 Mode)
 {
 	// the same words in the same language: nothing to do (a language switch while it is up puts them up again)
-	if (Mode == Prompted && (Mode == 0 || PromptLanguage == LyudText::Language()))
+	// (and once the one slot came free after a door or another prompt took it: the line was gone for good while E still
+	// worked; not taken back while the other line is up, or the two would trade the slot every frame. A language switch
+	// rewrites it only while it is still ours)
+	const ULyudInventoryUI* OwnerUI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = OwnerUI ? OwnerUI->GetPromptOwner() : nullptr;
+	if (Mode == Prompted && (Mode == 0 || (LineOwner && (LineOwner != this || PromptLanguage == LyudText::Language()))))
 	{
 		return;
 	}
@@ -514,7 +519,7 @@ void ALyudNorthSpring::UpdateHero(float DeltaTime)
 	const float Half = H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	const FVector Feet = H->GetActorLocation() - FVector(0.0, 0.0, Half);
 	const bool bClose = FVector::Dist2D(Feet, Data.Center) < double(RadiusCm + Reach) && FMath::Abs(Feet.Z - WaterZ) < 250.0;
-	bool bCan = bClose && bWaterKnown && !bScreen && !H->IsSeated() && !H->IsOnBike() && FindFreeSeat(Feet) >= 0;
+	bool bCan = bClose && bWaterKnown && !bScreen && !H->IsSeated() && !H->IsOnBike() && !H->IsLeadingBike() && FindFreeSeat(Feet) >= 0;
 	// a door in view takes E: no seat offered then, or one press opens it and sits him in the water
 	if (const ULyudDoorSubsystem* Doors = bCan ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
 	{

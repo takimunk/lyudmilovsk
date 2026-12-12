@@ -175,7 +175,10 @@ void AStarlingMurmuration::StartFlock()
 	PoseTransforms.SetNum(NumPoses);
 	Flock = MakePimpl<FStarlingFlock>(BirdCount, Params, FVector2f(AreaHalfSize), (uint32)FMath::Rand() | 1u);
 	Flock->GroundProbe = [this](float X, float Z) { return ProbeGround(X, Z); };
-	SampleGround();
+	GroundRow = 0;
+	GroundLand = SampleGround();
+	GroundRecheckIn = 2.f;
+	GroundRechecks = 3;
 	Accumulator = 0.f;
 	PeregrineClock = 0.f;
 	PeregrineUntil = -1.f;
@@ -186,32 +189,53 @@ void AStarlingMurmuration::StartFlock()
 }
 
 /** Heights of the ground under and around the roaming area, from line traces (sea level = the actor's Z). */
-void AStarlingMurmuration::SampleGround()
+int32 AStarlingMurmuration::SampleGround(bool bOnlyIfChanged, int32 Rows)
 {
 	UWorld* World = GetWorld();
 	if (!World || !Flock)
 	{
-		return;
+		GroundRow = 0;
+		return 0;
 	}
 	// a wide margin, so the roost can be found on land beyond the area
 	const float Cell = 6.f, Margin = 150.f;
 	const float X0 = -AreaHalfSize.X - Margin, Z0 = -AreaHalfSize.Y - Margin;
 	const int32 NX = FMath::CeilToInt(2.f * (AreaHalfSize.X + Margin) / Cell) + 1;
 	const int32 NZ = FMath::CeilToInt(2.f * (AreaHalfSize.Y + Margin) / Cell) + 1;
-	TArray<float> Heights;
-	Heights.SetNumZeroed(NX * NZ);
-	int32 Land = 0;
-	for (int32 IZ = 0; IZ < NZ; IZ++)
+	if (GroundRow <= 0 || GroundHeights.Num() != NX * NZ)
+	{
+		GroundRow = 0;
+		GroundRowLand = 0;
+		GroundHeights.Reset();
+		GroundHeights.SetNumZeroed(NX * NZ);
+	}
+	// (the whole grid is ~17k traces: in play, Tick's looks again take it a few rows a frame, not as one hitch)
+	const int32 ToRow = Rows > 0 ? FMath::Min(NZ, GroundRow + Rows) : NZ;
+	for (int32 IZ = GroundRow; IZ < ToRow; IZ++)
 	{
 		for (int32 IX = 0; IX < NX; IX++)
 		{
 			const float H = ProbeGround(X0 + IX * Cell, Z0 + IZ * Cell);
-			Heights[IZ * NX + IX] = H;
-			Land += H > 0.5f;
+			GroundHeights[IZ * NX + IX] = H;
+			GroundRowLand += H > 0.5f;
 		}
 	}
-	Flock->SetGround(X0, Z0, Cell, NX, NZ, MoveTemp(Heights));
+	if (ToRow < NZ)
+	{
+		GroundRow = ToRow;
+		return -1;
+	}
+	GroundRow = 0;
+	const int32 Land = GroundRowLand;
+	if (bOnlyIfChanged && Land == GroundLand)
+	{
+		GroundHeights.Empty();
+		return Land;
+	}
+	Flock->SetGround(X0, Z0, Cell, NX, NZ, MoveTemp(GroundHeights));
+	GroundHeights.Empty();
 	UE_LOG(LogTemp, Display, TEXT("StarlingMurmuration %s: %d birds, ground %dx%d, %d land cells"), *GetName(), BirdCount, NX, NZ, Land);
+	return Land;
 }
 
 /** The ground (or sea, 0) under sim (x, z), sim metres; the player is not ground. */
@@ -266,6 +290,19 @@ void AStarlingMurmuration::Tick(float DeltaSeconds)
 		StartFlock();
 	}
 	Flock->P = Params;
+	// the ground again at 2, 10 and 30 s: what streamed in after the start is land too (stops once a look finds the same land again)
+	if (GroundRechecks > 0 && (GroundRecheckIn -= DeltaSeconds) <= 0.f)
+	{
+		// (eight rows of the grid a frame, ~1200 traces: the look is in after a dozen frames or so)
+		const int32 Was = GroundLand;
+		const int32 Land = SampleGround(true, 8);
+		if (Land >= 0)
+		{
+			GroundLand = Land;
+			GroundRechecks = GroundLand == Was && GroundLand > 0 ? 0 : GroundRechecks - 1;
+			GroundRecheckIn = GroundRechecks == 2 ? 8.f : 20.f;
+		}
+	}
 
 	if (bPeregrine)
 	{

@@ -296,6 +296,16 @@
    "topic": "sky"
   },
   {
+   "event": "flight",
+   "target": "landed",
+   "topic": "flight"
+  },
+  {
+   "event": "europa",
+   "target": "",
+   "topic": "europa"
+  },
+  {
    "event": "bird_habit",
    "target": "",
    "topic": "bird_habit"
@@ -319,6 +329,16 @@
    "event": "book_club",
    "target": "",
    "topic": "book_club"
+  },
+  {
+   "event": "circle",
+   "target": "",
+   "topic": "circle"
+  },
+  {
+   "event": "circle_deed",
+   "target": "",
+   "topic": "circle"
   },
   {
    "event": "round_done",
@@ -577,6 +597,28 @@
   }
  ],
  "topics": [
+  {
+   "id": "flight",
+   "rank": 97,
+   "slot": "",
+   "doodle": "",
+   "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "europa",
+   "rank": 96,
+   "slot": "",
+   "doodle": "",
+   "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
   {
    "id": "festival",
    "rank": 90,
@@ -1053,6 +1095,17 @@
   {
    "id": "book_club",
    "rank": 54,
+   "slot": "",
+   "doodle": "",
+   "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "circle",
+   "rank": 55,
    "slot": "",
    "doodle": "",
    "once": false,

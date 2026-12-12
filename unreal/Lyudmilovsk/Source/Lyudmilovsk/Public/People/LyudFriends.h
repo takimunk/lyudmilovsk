@@ -70,6 +70,8 @@ public:
 	/** They greeted him / he heard a line of theirs near him: the bond grows a little (once a day / a few a day). */
 	void OnGreeted(int32 PersonId);
 	void OnHeard(int32 PersonId);
+	/** He took part in their circle's meeting (ULyudCircles): the bond grows, once a day a member. */
+	void OnCircle(int32 PersonId);
 	/** A postcard of his reached them (ULyudLetters: the addressee's id, a person's key or a correspondent's). */
 	void OnCardDelivered(const FString& To);
 
@@ -199,6 +201,8 @@ private:
 	/** The townsperson a gift or a talk is offered to (-1 none); a talk (a townsperson) or a gift (the story's people);
 	 *  softly (see IsOffering). */
 	int32 OfferedPerson = -1;
+	/** The language the offer's line was written in. */
+	FString OfferedLanguage;
 	bool bOfferTalk = false;
 	bool bOfferSoft = false;
 	double RefusedUntil = 0.0;

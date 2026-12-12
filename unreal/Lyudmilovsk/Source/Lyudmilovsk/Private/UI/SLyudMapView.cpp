@@ -1,5 +1,6 @@
 #include "UI/SLyudMapView.h"
 
+#include "Cruise/LyudCruise.h"
 #include "Engine/Texture2D.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
@@ -495,6 +496,56 @@ int32 SLyudMapView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 				Label(KeyWords(St.NameKey), S + FVector2D(0.f, bInk ? 26.f : 16.f), bInk ? LyudDiary::Hand(24.f, true) : LyudUI::Font(12, "Bold"),
 					bInk ? LyudDiary::Red : FLinearColor(0.35f, 0.16f, 0.04f), LayerId + 3);
 			}
+		}
+	}
+
+	// the motor ship (docs/ship.md): her place on the roads (while in season) and the Far Light; both lie out at sea, past the
+	// picture's frame: off the screen they are an arrow at the edge pointing their way, with the name beside it
+	if (const ULyudCruise* Cruise = ULyudCruise::Get(Owner.Get()); Cruise && !bGuide)
+	{
+		FVector2D RoadsM, FarLightM;
+		if (Cruise->GetMapMarks(RoadsM, FarLightM))
+		{
+			const FLinearColor ShipC = bInk ? LyudDiary::Ink : FLinearColor(0.1f, 0.16f, 0.3f);
+			const FSlateFontInfo ShipFont = bInk ? LyudDiary::Hand(22.f) : LyudUI::Font(12, "Italic");
+			const float EdgeMargin = bInk ? 46.f : 30.f;
+			auto SeaMark = [&](const FVector2D& MapAt, const FString& Key)
+			{
+				const FString& Words = KeyWords(Key);
+				const FVector2D TS = Measure->Measure(Words, ShipFont);
+				const FVector2D S = ToScreen(MapAt, Size);
+				const FVector2D Mid = Size * 0.5;
+				const FVector2D Half = Mid - FVector2D(EdgeMargin, EdgeMargin);
+				const FVector2D D = S - Mid;
+				if (FMath::Abs(D.X) <= Half.X && FMath::Abs(D.Y) <= Half.Y)
+				{
+					Circle(Pts, S, 4.f, 10);
+					FSlateDrawElement::MakeLines(Out, LayerId + 2, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, Fade * ShipC, true, 2.5f);
+					Label(Words, S - FVector2D(0.f, bInk ? 22.f : 14.f), ShipFont, ShipC, LayerId + 3);
+					return;
+				}
+				// to the frame's edge along the way from the middle, an arrowhead there pointing out
+				const double T = FMath::Min(Half.X / FMath::Max(FMath::Abs(D.X), 1e-3), Half.Y / FMath::Max(FMath::Abs(D.Y), 1e-3));
+				const FVector2D E = Mid + D * T;
+				const FVector2D U = D.GetSafeNormal();
+				const FVector2D Side(-U.Y, U.X);
+				Pts = { E - U * 12.f + Side * 7.f, E, E - U * 12.f - Side * 7.f };
+				FSlateDrawElement::MakeLines(Out, LayerId + 5, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, Fade * Halo, false, 5.f);
+				FSlateDrawElement::MakeLines(Out, LayerId + 6, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, Fade * ShipC, false, 2.5f);
+				// the name inside the frame, behind the arrow, kept whole on the screen
+				FVector2D At = E - U * (20.f + 0.5f * FMath::Abs(U.X) * TS.X + 0.5f * FMath::Abs(U.Y) * TS.Y);
+				At.X = FMath::Clamp(At.X, TS.X * 0.5 + 6.0, FMath::Max(TS.X * 0.5 + 6.0, Size.X - TS.X * 0.5 - 6.0));
+				At.Y = FMath::Clamp(At.Y, TS.Y * 0.5 + 6.0, FMath::Max(TS.Y * 0.5 + 6.0, Size.Y - TS.Y * 0.5 - 6.0));
+				Label(Words, At, ShipFont, ShipC, LayerId + 5);
+			};
+			// the keys made once (no string is built per paint)
+			static const FString RoadsKey(TEXT("cruise.ui.map.roads"));
+			static const FString FarLightKey(TEXT("cruise.ui.map.farlight"));
+			if (Cruise->View().Phase != ELyudCruisePhase::Laid)
+			{
+				SeaMark(RoadsM, RoadsKey);
+			}
+			SeaMark(FarLightM, FarLightKey);
 		}
 	}
 

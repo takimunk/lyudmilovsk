@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+class AActor;
 class UWorld;
 struct FHitResult;
 struct FCollisionQueryParams;
@@ -54,6 +55,10 @@ public:
 	/** A trace down for a wild bird's feet that passes through things that move on (a cable-car cabin, the train, a boat,
 	 *  a bike, a person): a bird set down on one would sit in the air once it has gone. */
 	static bool TraceStill(UWorld* World, FHitResult& Hit, const FVector& From, const FVector& To, FCollisionQueryParams Q);
+
+	/** One of the things TraceStill passes through (a pawn, a person, a cabin, the station lift, the train, a ship, a boat,
+	 *  a bike, a kite): nothing a bird may perch on. */
+	static bool IsMover(const AActor* A);
 
 	/** The branches (cm) of every tree within Radius of At, for tests: Fn(A, B, RadiusA, RadiusB). */
 	void ForEachBranch(UWorld* World, const FVector& At, float Radius, TFunctionRef<void(const FVector&, const FVector&, float, float)> Fn);

@@ -183,6 +183,11 @@ public:
 	/** After a save has been restored into the world. */
 	FLyudSaveEvent OnAfterLoad;
 
+	/** Just before a save is restored into the world. Systems that outlive levels clear themselves here: a record only
+	 *  overwrites the fields it has, so whatever an older save lacks (or a whole record it doesn't have) would otherwise stay
+	 *  as the game left had it (a load from the menu after playing). */
+	FLyudSaveEvent OnBeforeLoad;
+
 	/** A New Game's level has begun play (systems that outlive levels start over). */
 	FSimpleMulticastDelegate OnNewGame;
 

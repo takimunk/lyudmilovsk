@@ -75,7 +75,7 @@ namespace CityKit
 		Col.Add(FVector4f(S.Color.R, S.Color.G, S.Color.B, S.Rough));
 		UV0.Add(UV);
 		UV1.Add(FVector2f((float)S.Pattern, S.Tile));
-		UV2.Add(FVector2f(S.Glow, 0.f));
+		UV2.Add(FVector2f(S.Glow, S.GlowTint));
 		return Pos.Num() - 1;
 	}
 
@@ -640,7 +640,7 @@ namespace CityKit
 			}
 			M.Tube(FVector(0, -1.35f, H), FVector(0, 1.35f, H), 0.18f, 0.18f, 12, Hub, true, true);
 			// the boarding platform under the lowest gondola
-			// its top (0.36 m) under the lowest gondola's floor (hub 9.2 m - radius 7.5 m - 1.29 m hanger and car = 0.41 m)
+			// its top (0.36 m) under the lowest gondola's floor (hub 9.2 m - radius 7.5 m - 1.32 m hanger and car = 0.38 m)
 			M.Box(FVector(0, 0, 0.18f), FVector(1.6f, 1.6f, 0.18f), Paint(120, 90, 60, 0.7f));
 			M.Collide(FVector(-3.6f, 0, 0.6f), FVector(0.6f, 2.0f, 0.6f));
 			M.Collide(FVector(3.6f, 0, 0.6f), FVector(0.6f, 2.0f, 0.6f));
@@ -707,15 +707,29 @@ namespace CityKit
 
 	void BuildGondola(FMesh& M, int32 Variant)
 	{
-		// hangs from its pivot at the origin: a hanger and an open car below
+		// hangs from its pivot at the origin: two hangers, an open car with two benches facing each other along the wheel's
+		// plane (their tops 0.94 m under the pivot, 0.36 m over the floor: ALyudFairRides::SeatTransform seats people there),
+		// and a little roof over the pivot, clear of the sitters' heads
 		const FSkin Fe = Paint(232, 228, 216, 0.5f), Car = Variant4(Variant), Seat = Paint(120, 90, 60, 0.7f);
-		for (float Y : { -0.5f, 0.5f }) M.Bar(FVector(0, Y, 0), FVector(0, Y * 0.9f, -1.0f), 0.04f, 0.04f, Fe);
-		M.Box(FVector(0, 0, -1.25f), FVector(0.65f, 0.55f, 0.04f), Car, FRotator::ZeroRotator, true);
-		for (float X : { -0.62f, 0.62f }) M.Box(FVector(X, 0, -1.05f), FVector(0.03f, 0.55f, 0.2f), Car, FRotator::ZeroRotator, true);
-		for (float Y : { -0.52f, 0.52f }) M.Box(FVector(0, Y, -1.05f), FVector(0.65f, 0.03f, 0.2f), Car, FRotator::ZeroRotator, true);
-		for (float X : { -0.4f, 0.4f }) M.Box(FVector(X, 0, -1.08f), FVector(0.15f, 0.5f, 0.06f), Seat, FRotator::ZeroRotator, true);
-		TArray<FVector2D> Canopy = { { 0.75, -0.25 }, { 0.0, -0.05 } };
+		for (float Y : { -0.56f, 0.56f }) M.Bar(FVector(0, Y, 0), FVector(0, Y, -0.82f), 0.04f, 0.04f, Fe);
+		M.Box(FVector(0, 0, -1.30f), FVector(0.68f, 0.58f, 0.02f), Car, FRotator::ZeroRotator, true);
+		for (float X : { -0.66f, 0.66f }) M.Box(FVector(X, 0, -1.04f), FVector(0.02f, 0.58f, 0.26f), Car, FRotator::ZeroRotator, true);
+		for (float Y : { -0.56f, 0.56f })
+		{
+			// the sides: low between the benches (the way in), full height behind them
+			M.Box(FVector(-0.45f, Y, -1.04f), FVector(0.21f, 0.02f, 0.26f), Car, FRotator::ZeroRotator, true);
+			M.Box(FVector(0.45f, Y, -1.04f), FVector(0.21f, 0.02f, 0.26f), Car, FRotator::ZeroRotator, true);
+			M.Box(FVector(0, Y, -1.16f), FVector(0.24f, 0.02f, 0.14f), Car, FRotator::ZeroRotator, true);
+		}
+		for (float X : { -0.46f, 0.46f })
+		{
+			M.Box(FVector(X, 0, -0.96f), FVector(0.17f, 0.52f, 0.02f), Seat, FRotator::ZeroRotator, true);
+			M.Box(FVector(X, 0, -1.13f), FVector(0.15f, 0.5f, 0.15f), Car, FRotator::ZeroRotator, false);
+		}
+		TArray<FVector2D> Canopy = { { 0.82, 0.03 }, { 0.0, 0.26 } };
 		M.Lathe(FVector::ZeroVector, Canopy, 8, [&](int32, int32 S) { return S % 2 ? Car : Fe; });
+		TArray<FVector2D> Under = { { 0.0, 0.25 }, { 0.8, 0.03 } };
+		M.Lathe(FVector::ZeroVector, Under, 8, [&](int32, int32 S) { FSkin K = S % 2 ? Car : Fe; K.Color *= 0.6f; return K; });
 	}
 
 	namespace

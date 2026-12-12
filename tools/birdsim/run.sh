@@ -2,6 +2,7 @@
 # Builds and runs the bird life outside the engine (tools/birdsim/birdsim.cpp). Run from the repo root.
 #   tools/birdsim/run.sh day [start_hour hours]   -> Saved/BirdSim/day.csv, then python3 tools/birdsim/render_birds.py
 #   tools/birdsim/run.sh test
+#   tools/birdsim/run.sh bench [hour seconds hz]    ms per step as the game steps it (60 s at 60 Hz, midday) and a checksum
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="$ROOT/unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Birds"

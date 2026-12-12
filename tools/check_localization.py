@@ -1,5 +1,5 @@
 """Checks the string tables: the same keys in every language, the same {0} placeholders, no empty values, every
-asset/voice placeholder known, and (--code) no literal Cyrillic or kana/kanji left in C++ UI code. The generated tables
+asset/voice placeholder known, and (--code) no literal Cyrillic or kana/kanji left in C++ UI code (a trailing // comment and a line marked "// lyud:not-text": glyph tables, console help, are not text). The generated tables
 in subfolders (Content/Localization/<sub>/strings_<lang>.json: the townsfolk's names, their lines) are checked the same
 way; LyudText merges them in, the hand-written keys winning.
 
@@ -68,6 +68,24 @@ for k in master:
     for l in langs:
         if l == "ru" and not os.path.exists(os.path.join(ROOT, "textures", "localized", "ru", icon + ".jpg")):
             print("item %s: icon picture textures/localized/ru/%s.jpg is missing (python3 tools/gen_localized.py %s)" % (m.group(1), icon, icon)); bad += 1
+
+
+def code_part(line):
+    """The line without a trailing // comment (a // inside a string literal stays)."""
+    q = None
+    for i, c in enumerate(line):
+        if q:
+            if c == "\\":
+                continue
+            if c == q and line[i - 1] != "\\":
+                q = None
+        elif c in "\"'":
+            q = c
+        elif line.startswith("//", i):
+            return line[:i]
+    return line
+
+
 if "--code" in sys.argv:
     cjk = re.compile(r"[Ѐ-ӿ぀-ヿ一-鿿]")
     src = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Source")
@@ -75,6 +93,10 @@ if "--code" in sys.argv:
         for f in fs:
             if f.endswith((".cpp", ".h")):
                 for n, line in enumerate(open(os.path.join(d, f), encoding="utf-8"), 1):
+                    # "// lyud:not-text" on the line: glyph tables, console help for developers (never shown to a player)
+                    if "lyud:not-text" in line:
+                        continue
+                    line = code_part(line)
                     if cjk.search(line) and not line.lstrip().startswith("//") and "/*" not in line and "*" != line.lstrip()[:1]:
                         print("literal text: %s:%d" % (os.path.relpath(os.path.join(d, f), ROOT), n)); bad += 1
 print("%d languages, %d keys, %d problems" % (len(langs), len(master), bad))

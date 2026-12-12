@@ -636,16 +636,19 @@ namespace LyudWinterPlay
 		bool bWarnedCold = false;
 		double SwimS = 0.0;         // this time in the cold water
 		bool bSwimCounted = false;
+		bool bSwamNow = false;      // the swim was counted on this very step (whatever event the step returns)
 		double TowelT = 0.0;        // s of the towel's rub left
 		void Reset() { *this = FBody(); }
 	};
 
 	/** One step of the body: where he is, what cools him (snow if he lies in it, the water if he swims in a cold sea),
-	 *  the air's and the sea's temperatures. Returns at most one event (the most important). */
+	 *  the air's and the sea's temperatures. Returns at most one event (the most important); a swim counted on the same step
+	 *  as a round (or a cold warning) is also flagged in B.bSwamNow, so its stamp is not lost. */
 	inline EBodyEvent StepBody(FBody& B, const FRoom& Room, const FParams& P, EWhere Where, bool bHat, ECool Cool, double AirC,
 		double SeaC, double Dt)
 	{
 		EBodyEvent Ev = EBodyEvent::None;
+		B.bSwamNow = false;
 		const bool bColdWater = Cool == ECool::Water && SeaC <= P.ColdSeaC;
 		if (Where == EWhere::Steam)
 		{
@@ -696,6 +699,7 @@ namespace LyudWinterPlay
 				if (!B.bSwimCounted && B.SwimS >= P.CountS)
 				{
 					B.bSwimCounted = true;
+					B.bSwamNow = true;
 					Ev = EBodyEvent::SwimCounted;
 				}
 				if (B.Cold >= P.OutCold)
@@ -855,10 +859,11 @@ namespace LyudWinterPlay
 			Ends = std::max(Ends, Now + P.FightS);
 			return true;
 		}
-		/** The kids whose turn it is now (each then waits a new while). */
-		std::vector<int> Due(const FParams& P, double Now)
+		/** The kids whose turn it is now, into Out (cleared first; reuse it across frames: no allocation once it has grown).
+		 *  Each then waits a new while. */
+		void Due(const FParams& P, double Now, std::vector<int>& Out)
 		{
-			std::vector<int> Out;
+			Out.clear();
 			for (FKid& K : Kids)
 			{
 				if (Now >= K.NextThrow)
@@ -868,7 +873,6 @@ namespace LyudWinterPlay
 					K.NextThrow = Now + Rng.Range(P.ThrowEvery[0], P.ThrowEvery[1]);
 				}
 			}
-			return Out;
 		}
 		void Drop(int Id)
 		{

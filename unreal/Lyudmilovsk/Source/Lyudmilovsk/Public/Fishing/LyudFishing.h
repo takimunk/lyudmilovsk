@@ -133,6 +133,12 @@ public:
 	/** The diner's cook fries one fish of Item for Fee roubles: paid, the fish goes, a plate of fried fish (diner_fish) is
 	 *  brought to the counter a few seconds later. False if there is no such fish or not the money. */
 	bool Cook(const UObject* WorldContext, FName Item, int32 Fee);
+	/** The fish the last Cook took and its grams (set before the plate is ordered: the diner keeps them to give back if a save
+	 *  is made before the hero has eaten it). */
+	FName CookedItem;
+	float CookedGrams = 0.f;
+	/** A fish of Item (a fishing item: fish_perch...) back into the pocket with its grams (the diner's refund on loading). */
+	void GiveBackFish(const UObject* WorldContext, FName Item, float Grams);
 	/** Writes a catch in the log; true if it is the first of its kind or the biggest yet. */
 	bool Record(FName Species, float Grams, float Cm, const FDateTime& When);
 };
@@ -360,6 +366,8 @@ private:
 	int32 GullMorsel = -1;
 	float GullMorselLeft = 0.f;
 	FName GullFish, GullSpecies;
+	int32 GullCatch = -1;
+	float GullGrams = 0.f;
 	void UpdateGullMorsel(float DeltaTime);
 	float FishWriggle = 0.f;
 	FVector EndPos = FVector::ZeroVector;

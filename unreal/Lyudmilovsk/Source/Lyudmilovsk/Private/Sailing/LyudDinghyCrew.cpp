@@ -120,6 +120,25 @@ namespace LyudSailKit
 		return Seq;
 	}
 
+	bool BodyReady(AActor* Boat, FName PersonKey, int32& InOutId)
+	{
+		UPeopleLifeSubsystem* Life = Boat ? UPeopleLifeSubsystem::Get(Boat) : nullptr;
+		if (!Life || PersonKey.IsNone())
+		{
+			return true;
+		}
+		if (InOutId < 0)
+		{
+			InOutId = Life->FindPerson(PersonKey.ToString());
+		}
+		if (InOutId < 0)
+		{
+			return true;
+		}
+		const FString Model = Life->ShownModel(InOutId);
+		return Model.IsEmpty() || ANpcBody::IsModelReady(Boat, Model);
+	}
+
 	ANpcBody* SpawnBody(AActor* Boat, FName PersonKey, int32& InOutId)
 	{
 		UWorld* W = Boat ? Boat->GetWorld() : nullptr;
@@ -155,6 +174,7 @@ namespace LyudSailKit
 			}
 			return nullptr;
 		}
+		ANpcBody::ReleaseModel(Boat, Model);      // the body holds it now
 		Body->Tags.Add(TEXT("Sailing"));
 		// a boat's crew is seen from afar more than from near: posed less often with the distance
 		Body->Mesh->bEnableUpdateRateOptimizations = true;
@@ -377,6 +397,12 @@ void ALyudDinghy::FImpl::CrewTick(ALyudDinghy& D, float DeltaTime)
 		if (!Body)
 		{
 			if (C.bTried)
+			{
+				continue;
+			}
+			// the model loaded in the background first (asked again next frame): a whole session's crews coming into view
+			// together stalled the frame with a synchronous load each
+			if (!LyudSailKit::BodyReady(&D, C.Key, C.PersonId))
 			{
 				continue;
 			}

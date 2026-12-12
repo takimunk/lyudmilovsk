@@ -12,6 +12,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
+#include "HeroCharacter.h"
 #include "InputCoreTypes.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
@@ -289,7 +290,9 @@ void ALyudCampfire::UpdatePrompt()
 	const ACharacter* Hero = PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	bool bShow = false;
-	if (Hero && !(UI && UI->IsOpen()))
+	// (not from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off or on and lit the fire)
+	const AHeroCharacter* Stoker = Cast<AHeroCharacter>(Hero);
+	if (Hero && !(UI && UI->IsOpen()) && !(Stoker && (Stoker->IsOnBike() || Stoker->IsLeadingBike())))
 	{
 		const FVector Me = GetActorLocation();
 		const FVector Feet = Hero->GetActorLocation();
@@ -305,9 +308,12 @@ void ALyudCampfire::UpdatePrompt()
 	{
 		bShow = false;
 	}
-	if (bShow && bPrompt && (bPromptLit != bLit || PromptLanguage != LyudText::Language()))
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (bShow && bPrompt && UI && (bPromptLit != bLit || !LineOwner || (LineOwner == this && PromptLanguage != LyudText::Language())))
 	{
-		// the words follow the fire (lit / out) and the language while the prompt stays up
+		// the words follow the fire (lit / out) while the prompt stays up, and the language while the line is the fire's
+		// (a switch took the slot from whatever other line was up); put back once the slot is free after a door or another
+		// prompt borrowed it (the line stayed gone while he stood by the fire)
 		bPromptLit = bLit;
 		PromptLanguage = LyudText::Language();
 		if (ULyudInventoryUI* Ui = ULyudInventoryUI::Get(this))

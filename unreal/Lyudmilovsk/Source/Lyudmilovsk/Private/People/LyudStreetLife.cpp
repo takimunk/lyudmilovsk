@@ -19,6 +19,7 @@
 #include "Plants/GameCalendar.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Sky/Ephemeris.h"
 #include "Weather/LyudWeather.h"
 
 // (named, not anonymous: unity builds put files of this folder together)
@@ -41,6 +42,21 @@ namespace LyudStreetImpl
 		// bench by the stage while the band plays (the poster and the evening light, P-PROM-BOARD and P-PROM-LIGHT, always)
 		{ TEXT("P-PROM-DANCE"), LyudStreet::PromDances },
 		{ TEXT("P-PROM-BAND"), LyudStreet::PromBand },
+		// the weekend fair on the promenade (tools/town/weekend_fair.py, docs/weekend_fair.md): its counters, games and gates
+		// while it is open; the poster by the ticket booth and the look from the kerb while it stands
+		{ TEXT("P-WFAIR-APPLE"), LyudStreet::WfairOpen },
+		{ TEXT("P-WFAIR-COTTON"), LyudStreet::WfairOpen },
+		{ TEXT("P-WFAIR-TEA"), LyudStreet::WfairOpen },
+		{ TEXT("P-WFAIR-SWEETS"), LyudStreet::WfairOpen },
+		{ TEXT("P-WFAIR-BALLOON"), LyudStreet::WfairOpen },
+		{ TEXT("P-WFAIR-CASH"), LyudStreet::WfairOut },
+		{ TEXT("P-WFAIR-CANS"), LyudStreet::WfairOpen },
+		{ TEXT("P-WFAIR-LUCK"), LyudStreet::WfairOpen },
+		{ TEXT("P-WFAIR-RINGS"), LyudStreet::WfairOpen },
+		{ TEXT("P-WFAIR-TABLE"), LyudStreet::WfairOpen },
+		{ TEXT("P-WFAIR-ORGAN"), LyudStreet::WfairOpen },
+		{ TEXT("P-WFAIR-CHAIN"), LyudStreet::WfairOpen },
+		{ TEXT("P-WFAIR-BOATS"), LyudStreet::WfairOpen },
 	};
 
 	LyudStreet::FSky SkyOf(const FLyudWeatherState& S)
@@ -156,8 +172,11 @@ void ULyudStreetLife::Update()
 		bHang = P.bHang;
 		bDanceEve = P.bDanceEve;
 		bBandDay = P.bBandDay;
+		bFairDay = P.bFairDay;
 		TakeAt = P.TakeAt;
 		HotMax = P.HotMax;
+		float Rise = 7.f;
+		LyudEphemeris::TownSunTimes(FDateTime(Y, M, D), Rise, SunsetHour);
 	}
 	LyudStreet::FNow N;
 	N.Year = T.GetYear();
@@ -165,6 +184,7 @@ void ULyudStreetLife::Update()
 	N.Day = T.GetDay();
 	N.Weekday = Weekday;
 	N.Hour = T.GetHour() + T.GetMinute() / 60.f;
+	N.Sunset = SunsetHour;
 	if (Wx)
 	{
 		const FLyudSkyWeather Sky = Wx->GetSky();
@@ -180,6 +200,7 @@ void ULyudStreetLife::Update()
 	P.TakeAt = TakeAt;
 	P.bDanceEve = bDanceEve;
 	P.bBandDay = bBandDay;
+	P.bFairDay = bFairDay;
 	uint32 Bits = LyudStreet::Conditions(N, P);
 	for (int32 I = 0; I < LyudStreet::NumConds; I++)
 	{
@@ -405,8 +426,8 @@ bool ULyudStreetLife::MoveToDate(int32 Month, int32 Day)
 
 FString ULyudStreetLife::Report() const
 {
-	FString Out = FString::Printf(TEXT("STREET plan %d: hot day %d (%.1f C), washing %d (in at %.2f), dance evening %d, band Sunday %d; things %d sets"), PlanKey,
-		bHotDay ? 1 : 0, HotMax, bHang ? 1 : 0, TakeAt, bDanceEve ? 1 : 0, bBandDay ? 1 : 0, Things.IsValid() ? Things->Sets.Num() : 0);
+	FString Out = FString::Printf(TEXT("STREET plan %d: hot day %d (%.1f C), washing %d (in at %.2f), dance evening %d, band Sunday %d, fair day %d (sunset %.2f); things %d sets"), PlanKey,
+		bHotDay ? 1 : 0, HotMax, bHang ? 1 : 0, TakeAt, bDanceEve ? 1 : 0, bBandDay ? 1 : 0, bFairDay ? 1 : 0, SunsetHour, Things.IsValid() ? Things->Sets.Num() : 0);
 	for (int32 I = 0; I < LyudStreet::NumConds; I++)
 	{
 		Out += FString::Printf(TEXT("\n  %s: %s%s"), UTF8_TO_TCHAR(LyudStreet::CondName(I)), (Now & (1u << I)) ? TEXT("on") : TEXT("off"),
@@ -418,7 +439,7 @@ FString ULyudStreetLife::Report() const
 namespace
 {
 	FAutoConsoleCommandWithWorldAndArgs GStreetForce(TEXT("lyud.Street.Force"),
-		TEXT("lyud.Street.Force <street_hot|street_sweep|laundry_hang|laundry_out|laundry_take|yard_grannies|yard_dominoes|leaf_raking|leaf_piles|subbotnik|trunks_white|prom_evening|prom_dances|prom_band|hall_dances> <1|0|-1>"),
+		TEXT("lyud.Street.Force <street_hot|street_sweep|laundry_hang|laundry_out|laundry_take|yard_grannies|yard_dominoes|leaf_raking|leaf_piles|subbotnik|trunks_white|prom_evening|prom_dances|prom_band|hall_dances|fair_rides|wfair_setup|wfair_out|wfair_open|wfair_eve> <1|0|-1>"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* W)
 		{
 			ULyudStreetLife* S = ULyudStreetLife::Get(W);

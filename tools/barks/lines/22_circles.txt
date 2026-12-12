@@ -1,0 +1,46 @@
+## ---------------------------------------------------------------------------------------------------------------
+## The hero at the circles' meetings (docs/circles.md, ULyudCircles): what the town says once it has heard he goes
+## to one (the rumour kind "circle", tools/rumours/rumours.py). The circles' own lines to him (the invitation, the
+## rounds) are not barks: tools/circles/content.py.
+## No first-person past tense here: the lines are said by men and women alike.
+## ---------------------------------------------------------------------------------------------------------------
+
+[rumour_circle_greet]
+to = hero
+heard_of = circle
+weight = 7
+say town.rumour_circle_greet.1 | Говорят, тебя в кружок приняли. Там просто так не зовут! | They say a circle took you in. They don't ask just anybody! | サークルに入れてもらったって？誰でも誘われるわけじゃないよ！
+say town.rumour_circle_greet.2 | Слышно, ты теперь живёшь по расписанию: кружок, встреча. Молодец. | I hear you live by a timetable now: the circle, the meeting. Good for you. | このごろは予定どおりに暮らしてるって？サークルに集まり。えらいね。
+
+## What each circle is glad of (tools/circles/content.py BRING): said among themselves at the meeting, so whoever
+## listens learns what to bring next time.
+
+[pursuit_wish_anglers]
+doing = circle_anglers
+say town.pursuit_wish_anglers.1 | Червей опять в обрез. Хоть бы кто банку принёс. | Short of worms again. If only somebody brought a tin. | またミミズが足りない。誰か一缶持ってきてくれたらな。
+say town.pursuit_wish_anglers.2 | Кто с червями пришёл, тому лучшее место. Закон пирса. | Whoever comes with worms gets the best place. The law of the pier. | ミミズ持参の人にいちばんいい場所。桟橋の掟だ。
+
+[pursuit_wish_knit]
+doing = circle_knit
+say town.pursuit_wish_knit.1 | Кофта готова, а пуговиц нет. Хоть карточку бы кто принёс. | The cardigan's done and no buttons. If only somebody brought a card of them. | カーディガンは編めたのにボタンがないの。誰か一枚持ってきて。
+say town.pursuit_wish_knit.2 | За пуговицы у нас кормят ватрушками. Так и передайте. | Here buttons are paid for in curd buns. Pass it on. | ボタンのお礼はヴァトルーシカ。そう伝えてね。
+
+[pursuit_wish_paint]
+doing = circle_paint
+say town.pursuit_wish_paint.1 | Натюрморт без яблока — просто табурет. Яблоко бы сюда. | A still life with no apple is just a stool. We could do with an apple. | りんごのない静物は、ただの腰掛け。りんごが欲しいな。
+say town.pursuit_wish_paint.2 | Прошлое яблоко съели, не дописав. Нужно новое. | The last apple was eaten before it was finished. We need a new one. | 前のりんごは描き終わる前に食べられた。新しいのが要る。
+
+[pursuit_wish_naturalists]
+doing = circle_naturalists
+say town.pursuit_wish_naturalists.1 | Зерно в кормушках кончается. Кто принесёт, тому арахис! | The feeders are running out of grain. Peanuts for whoever brings some! | えさ台の穀物がなくなりそう。持ってきた人にはピーナッツ！
+say town.pursuit_wish_naturalists.2 | Пустая кормушка — пустой список. Без зерна считать некого. | An empty feeder is an empty list. No grain, nobody to count. | えさ台が空だと記録も空。穀物がないと数える鳥がいない。
+
+[pursuit_wish_guitar]
+doing = circle_guitar
+say town.pursuit_wish_guitar.1 | Угли хорошие, а печь нечего. Картошки бы. | Good embers and nothing to bake. Potatoes would be the thing. | いい熾火なのに焼く物がない。じゃがいもがあればな。
+say town.pursuit_wish_guitar.2 | Кто с картошкой, тому песня на заказ и рыбы с собой. | Bring potatoes and you get a song of your choice and fish to take home. | じゃがいも持参なら、リクエスト一曲と魚のお土産つき。
+
+[pursuit_wish_choir]
+doing = circle_choir
+say town.pursuit_wish_choir.1 | Самовар есть, а к чаю ничего. Пряников бы кто принёс. | There's a samovar and nothing to go with the tea. If only somebody brought gingerbread. | サモワールはあるのにお茶うけがない。誰かプリャーニクを。
+say town.pursuit_wish_choir.2 | С пряниками хор поёт на полтона выше. Проверено. | With gingerbread the choir sings a semitone higher. It's been tested. | プリャーニクがあると合唱団は半音高く歌う。実証済み。

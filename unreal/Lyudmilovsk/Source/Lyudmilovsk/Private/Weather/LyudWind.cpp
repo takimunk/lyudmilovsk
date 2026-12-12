@@ -251,6 +251,9 @@ bool ULyudWindSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) 
 void ULyudWindSubsystem::Initialize(FSubsystemCollectionBase& Collection_)
 {
 	Super::Initialize(Collection_);
+	// the terrain mask (the relief's forest channel, the grass, the forest floor, the sea bed) loads in the background now,
+	// not with a game-thread read at the first ask
+	ULyudTerrainMask::PreloadAsync();
 }
 
 void ULyudWindSubsystem::Deinitialize()

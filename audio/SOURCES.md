@@ -20,6 +20,7 @@ tools/gen_sounds.py.
 | Festival: fireworks, firecrackers, cheer, bonfire, drums, bells, crowd (`sfx/festival`) | tools/festival_sounds.py (seeded; sidecar per wav) |
 | Town acts: table tennis, chalk, pencil, scissors, kettle, rotary dial, projector, music box, sewing machine (`sfx/city`) | tools/festival_sounds.py (seeded; sidecar per wav) |
 | Town acts and rooms: punching bag, table football, weights, running steps, pool splash, basketball, gym mat, darts, billiards, air rifle, chess, brush, plane, stamp, drawer, paper tear, scales, hangers, sheets, rake in leaves, TV hiss, washing machine, hood dryer, morse key, slide projector, camera, split-flap board, soft wind, piano chord, choir hum, tannoy chime, birds at a feeder, wall clock (loop), radio through a wall (loop) (`sfx/city`); bees at the hives, frogs in the reeds (loops, `sfx/animals`) | tools/town_sounds.py (seeded; sidecar per wav) |
+| The bicycle rounds: a flat's doorbell, a paper landing on a step (`sfx/rounds`) | tools/rounds_sounds.py (seeded; sidecar per wav) |
 
 ## Generated
 

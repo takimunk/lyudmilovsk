@@ -238,7 +238,8 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	int32 Near = -1;
-	if (Hero && PC && UI && Inv && !UI->IsOpen() && !Hero->IsSeated())
+	// (not from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off and bought a ticket)
+	if (Hero && PC && UI && Inv && !UI->IsOpen() && !Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike())
 	{
 		const FVector Eye = Hero->GetPawnViewLocation();
 		const FVector View = PC->GetControlRotation().Vector();
@@ -253,7 +254,12 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 		}
 	}
 	const int32 Fare = Model ? Model->Fare : 5;
-	if ((Near != PromptBox || (Near >= 0 && PromptBoxLanguage != LyudText::Language())) && UI)
+	// (said again after a language switch while the line is still ours, and once the one slot came free after a door or
+	// another prompt took it: the line was gone for good, E still buying; not taken back while the other line is up, or the
+	// two would trade the slot every frame)
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (UI && (Near != PromptBox
+		|| (Near >= 0 && (!LineOwner || (LineOwner == this && PromptBoxLanguage != LyudText::Language())))))
 	{
 		PromptBox = Near;
 		PromptBoxLanguage = LyudText::Language();
@@ -317,8 +323,19 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 {
 	UWorld* World = GetWorld();
 	ULyudRailwaySubsystem* R = ULyudRailwaySubsystem::Get(this);
-	if (!World || !R || !R->IsRunning() || !Hero)
+	if (!World || !R || !R->IsRunning())
 	{
+		return;
+	}
+	if (!Hero)
+	{
+		// the player flies as a bird, the body they left rides on (ALyudTrain carries it): the conductor on his way to it is
+		// not walked any more, so he goes (left as he was, he stood where the train had been, out over the sea, and jumped
+		// back into the car when the player came back). The ride itself stands: he comes again on the next stretch.
+		if (Walk != EWalk::None)
+		{
+			EndConductor();
+		}
 		return;
 	}
 	// which car he is in (none: the ride is over)
@@ -347,8 +364,15 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 		// punched (a game saved on the ride and loaded) counts as checked on this stretch: else the next departure took the
 		// punch away and the conductor wanted a new ticket for the ride he had paid
 		bCheckedThisRide = bPunchedThisRide;
-		bOffenceThisRide = false;
-		bSettledThisRide = false;
+		// warned or fined on this ride before the game was saved: still so after the load (forgotten, the next stretch's
+		// check counted the same ride as one more offence and took the fine a second time)
+		bOffenceThisRide = In >= 0 && In == OffenceTrain;
+		if (!bOffenceThisRide)
+		{
+			OffenceTrain = -1;
+			bOffenceSettled = false;
+		}
+		bSettledThisRide = bOffenceThisRide && bOffenceSettled;
 		ConductorAt = -1.0;
 	}
 	if (RideTrain < 0)
@@ -556,6 +580,8 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 			}
 			bOffenceThisRide = true;
 			bSettledThisRide = Res.Verdict != LyudTicket::EVerdict::Broke;
+			OffenceTrain = RideTrain;
+			bOffenceSettled = bSettledThisRide;
 		}
 		bCheckedThisRide = true;
 		const FText Line = Res.Verdict == LyudTicket::EVerdict::Fine ? LyudText::Get(LyudStr::Str(Res.Line), { FStringFormatArg(Res.Fine) })

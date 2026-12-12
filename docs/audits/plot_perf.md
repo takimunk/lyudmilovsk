@@ -100,6 +100,21 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | SM-SODA6 | soda_machine | 36 | 608 | 0 | 70 (2) | winter 70 | 714 | 0 | 12 / 0 | 2 | 1 |  |  |
 | P-TIDALPOOL | tidal_pool | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 0 / 0 | 0 | 0 |  |  |
 | P-RESTAURANT | amber_pavilion | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 2 / 0 | 0 | 0 |  |  |
+| P-WFAIR-APPLE | wfair_apple | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 5 / 0 | 2 | 0 |  |  |
+| P-WFAIR-COTTON | wfair_cotton | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 6 / 0 | 2 | 0 |  |  |
+| P-WFAIR-TEA | wfair_tea | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 3 / 0 | 1 | 0 |  |  |
+| P-WFAIR-SWEETS | wfair_sweets | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 0 / 0 | 1 | 0 |  |  |
+| P-WFAIR-BALLOON | wfair_balloon | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 1 / 0 | 1 | 0 |  |  |
+| P-WFAIR-CASH | wfair_cash | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 6 / 0 | 2 | 0 |  |  |
+| P-WFAIR-CANS | wfair_cans | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 4 / 0 | 1 | 0 |  |  |
+| P-WFAIR-LUCK | wfair_luck | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 2 / 0 | 1 | 0 |  |  |
+| P-WFAIR-RINGS | wfair_rings | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 6 / 0 | 1 | 0 |  |  |
+| P-WFAIR-TABLE | wfair_table | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 3 / 0 | 2 | 0 |  |  |
+| P-WFAIR-ORGAN | wfair_organ | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 1 / 0 | 1 | 0 |  |  |
+| P-WFAIR-CHAIN | wfair_chain | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 4 / 0 | 1 | 0 |  |  |
+| P-WFAIR-BOATS | wfair_boats | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 3 / 0 | 1 | 0 |  |  |
+| P-WFAIR-LOOK | wfair_look | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 0 / 0 | 1 | 0 |  |  |
+| P-RIDE-WHEEL | ride_wheel | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 9 / 0 | 1 | 0 |  |  |
 | P-PROM-DANCE | prom_dance | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 0 / 0 | 3 | 0 |  |  |
 | P-PROM-BAND | prom_band | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 0 / 0 | 1 | 0 |  |  |
 | P-PROM-BOARD | prom_board | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 0 / 0 | 2 | 0 |  |  |
@@ -111,6 +126,6 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-STREET-DOMINO | street_domino | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 1 / 0 | 1 | 0 |  |  |
 | S-SAIL-SCHOOL | sail_boathouse | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 2 / 0 | 31 | 0 |  |  |
 
-Totals: 104 places, 1966157 tris at the worst dressing, 632 lamps, 3577 things.
+Totals: 119 places, 1966157 tris at the worst dressing, 632 lamps, 3596 things.
 
 Exports on no place (the stations' halls, the wall dwellings' block, kit pieces): `plain_block` 9362 tris, 4 lamps, `tr_hall__arches` 5932 tris, `tr_hall__dome` 5642 tris, `tr_hall__folded` 5760 tris, `tr_hall__lantern` 4176 tris, `tr_hall__saucer` 6100 tris, `tr_hall__star` 5218 tris, `tr_hall__wing` 3604 tris

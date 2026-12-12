@@ -169,6 +169,31 @@ HERO_TABLE = ("ship_vera", "ship_senya", "ship_faina")         # at the hero's t
 CAPTAINS_TABLE = ("ship_gromov", "ship_haruto", "ship_inga")    # and one chair of it left free (an invitation)
 SMOKER_TWINS = ("navarro_tigran", "wisniewski_jihoon")
 
+# ---- the landing at the Far Light (docs/ship.md "The landing at the Far Light"): on Saturday a few passengers go ashore by
+# the launch (from 5 minutes after she anchors at 16:30 to the last launch at 18:20). The ship's record walks to the launch
+# by the gangway and is away (cruise_ashore) till it is back; meanwhile a twin of theirs (key f_<key>, the same body, a stay
+# of its own) comes off the launch at the rock's jetty and stands at two of the rock's spots (ashore_1..6 of the export, the
+# far_light.py builder's "people's standing places") in turn. Who (a tourist's key, or "twin<n>": that place in both twin
+# sets, so two land each week), the two spots, the hour the ship's record is back aboard:
+ASHORE = [("ship_haruto", ("ashore_6", "ashore_5")), ("ship_inga", ("ashore_2", "ashore_1")),
+          ("twin2", ("ashore_3", "ashore_6")), ("twin3", ("ashore_4", "ashore_3"))]
+ASHORE_OUT, ASHORE_SWAP = 16.6, 17.4        # off to the launch; the second spot from
+ROCK_ARRIVE, ROCK_LEAVE = 16.75, 18.0       # the rock's twin comes off the launch, goes down to it (+ 0.03 h a lander)
+ASHORE_BACK = 18.2                           # the ship's record back aboard (+ 0.03 h a lander): after the twin has gone
+ROCK_PLOT = "P-FARLIGHT"
+ROCK_EXPORT = os.path.join(ROOT, "blender", "export", "city", "far_light.json")
+LAUNCH = PLOT + "-LAUNCH"
+ROCK_SHORE, ROCK_ASHORE = "S-FARLIGHT-SHORE", ROCK_PLOT + "-ASHORE"
+# the rock's paths in its kit frame (blender/city/buildings/far_light.py PATHS, HALF_D, ZOFF: change them together)
+ROCK_HALF_D, ROCK_ZOFF = 72.0, -1.5
+ROCK_JETTY = [(14.0, 30.0, 2.3), (24.0, 66.0, 2.3)]          # J0 (the foot of the path) .. J1 (the sea end)
+ROCK_UP = [(12.5, 22.0, 4.0), (10.5, 13.0, 6.2), (9.0, 8.5, 7.2)]       # PATHS["jetty"] up to the tower's apron
+ROCK_HUT = [(1.0, 5.5, 7.2), (-8.0, 10.5, 6.2), (-16.0, 12.0, 5.5)]    # PATHS["hut"]
+ROCK_BELL = [(11.5, 0.0, 7.2), (20.0, -3.0, 6.0), (30.0, -9.5, 4.9)]   # PATHS["bell"]
+# the way from the jetty's foot to each spot (kit points; round the tower, never through it)
+ROCK_WAY = {"ashore_1": ROCK_UP[:1], "ashore_2": ROCK_UP, "ashore_3": ROCK_UP + ROCK_HUT[:2], "ashore_4": ROCK_UP + ROCK_HUT,
+            "ashore_5": ROCK_UP + ROCK_BELL[:2], "ashore_6": ROCK_UP + ROCK_BELL}
+
 
 def load(path):
     with open(path, encoding="utf-8") as f:
@@ -206,6 +231,37 @@ class Ship:
     def wyaw(self, ship_yaw):
         """Ship yaw (0 to the bow, 90 to starboard) -> Unreal degrees (interiors.py world_yaw of the kit yaw)."""
         return round((self.yaw - S.yaw(ship_yaw)) % 360.0, 1)
+
+
+class Rock:
+    """The Far Light's rock (plot P-FARLIGHT, blender/export/city/far_light.json): its building frame or kit frame -> the
+    world, as Ship does for the ship."""
+
+    def __init__(self):
+        plot = next((p for p in load(PLAN)["plots"] if p["id"] == ROCK_PLOT), None)
+        if plot is None:
+            sys.exit("cruise_people: %s is not in city_plan.json" % ROCK_PLOT)
+        self.front, self.yaw = list(plot["front"]), plot["yaw"]
+
+    def world(self, b):
+        """Building point (x along the front, y into the plot, z up) -> Unreal metres (interiors.py local_to_world)."""
+        a = math.radians(self.yaw)
+        x, y, z = b
+        return r2([self.front[0] + x * math.sin(a) - y * math.cos(a), self.front[1] - x * math.cos(a) - y * math.sin(a), self.front[2] + z])
+
+    def kit(self, k):
+        """A point of the rock's kit frame (far_light.py P: (kx, ky + HALF_D, kz + ZOFF)) -> the world."""
+        return self.world((k[0], k[1] + ROCK_HALF_D, k[2] + ROCK_ZOFF))
+
+    def jetty(self, ky):
+        """The jetty's middle line at kit y ky (on its deck) -> the world."""
+        (x0, y0, z0), (x1, y1, _z1) = ROCK_JETTY
+        t = (ky - y0) / (y1 - y0)
+        return self.kit((x0 + t * (x1 - x0), ky, z0))
+
+    def wyaw(self, kit_yaw):
+        """A kit yaw (0 = -y, 90 = +x) -> Unreal degrees, as Ship.wyaw."""
+        return round((self.yaw - kit_yaw) % 360.0, 1)
 
 
 def room_of(x, y, deck):
@@ -910,7 +966,10 @@ def pax_duties(key, seat, f, arrive, leave):
         out.append(D("cruise_deckgames", [SAT], 11.5, 12.9))
     if f.get("tour"):
         out.append(D("cruise_bridge_tour", [SAT], 15.0, 15.9))
-    if f.get("lighthouse"):
+    if f.get("ashore"):
+        tag, back = f["ashore"]
+        out.append(D("cruise_ashore", [SAT], ASHORE_OUT, back, LAUNCH, tag))
+    elif f.get("lighthouse"):
         out.append(D("cruise_isl_lighthouse", [SAT], 16.55, 17.5 if f["lighthouse"] == 2 else 17.2))
     if f.get("dance"):
         out.append(D("cruise_dance", [SAT], 21.0, 22.5))
@@ -1110,16 +1169,28 @@ def build(want_doc=False):
     friends = {"ship_faina": ["ship_senya", "ship_vera"], "ship_senya": ["ship_faina"], "ship_misha": ["ship_olya"], "ship_olya": ["ship_misha"],
                "ship_vera": ["ship_faina", "ship_haruto"], "ship_haruto": ["ship_vera", "ship_inga"], "ship_inga": ["ship_haruto"],
                "ship_albert": []}
+    # who goes ashore at the Far Light: (who, the spots) by who; each lander's tag at the launch and hour back aboard
+    ashore = {who: (i, spots) for i, (who, spots) in enumerate(ASHORE)}
+    landers = []        # (lander index, the ship's record, its person dict, the spots, the stay's cycle and first day)
+
+    def landing(who, f):
+        if who not in ashore:
+            return f
+        i = ashore[who][0]
+        return dict(f, ashore=("l%d" % i, round(ASHORE_BACK + 0.03 * i, 2)))
+
     for k, p in enumerate(TOURISTS):
         key = p["key"]
         arrive, leave = round(16.2 + 0.15 * k, 2), round(18.3 + 0.12 * k, 2)
         if key == "ship_senya":
             arrive, leave = round(16.2 + 0.15 * (k + 1), 2), round(18.3 + 0.12 * (k + 1), 2)     # with his grandmother
         rec = person(p, "%s/c-%02d" % (PLOT, CABINS[key]), households.get(key, key), chair[key],
-                     pax_duties(key, seat_tag(chair[key]), PAX[key], arrive, leave), stay(FRI, arrive, leave), friends=friends[key])
+                     pax_duties(key, seat_tag(chair[key]), landing(key, PAX[key]), arrive, leave), stay(FRI, arrive, leave), friends=friends[key])
         people.append(rec)
         gone_owner.append(key)
         everybody.append((key, "tourist", rec, p))
+        if key in ashore:
+            landers.append((ashore[key][0], rec, p, ashore[key][1], 7, SAT))
     patches, pier_owner = [], []
     for si, n, o, cabin in twins:
         name = o["key"][2:]
@@ -1132,11 +1203,13 @@ def build(want_doc=False):
                   speed=o.get("walk_speed"), role="passenger", name=tuple(t["npc.%s.name" % o["key"]] for t in town_names))
         mate = [("c_" + q["key"][2:]) for s2, _n2, q, c2 in twins if s2 == si and c2 == cabin and q is not o]
         rec = person(tw, "%s/c-%02d" % (PLOT, cabin), "cruise_" + o["household"] if mate else "cruise_" + name, ck,
-                     pax_duties(key, seat_tag(ck), TWIN_PAX[n], arrive, leave), stay(FRI + 7 * si, arrive, leave, 14),
+                     pax_duties(key, seat_tag(ck), landing("twin%d" % n, TWIN_PAX[n]), arrive, leave), stay(FRI + 7 * si, arrive, leave, 14),
                      mesh=o["mesh"], body=o.get("body", o["mesh"]), town=True, friends=mate, twin_of=o["key"])
         people.append(rec)
         gone_owner.append(key)
         everybody.append((key, "twin %s" % "AB"[si], rec, tw))
+        if "twin%d" % n in ashore:
+            landers.append((ashore["twin%d" % n][0], rec, tw, ashore["twin%d" % n][1], 14, SAT + 7 * si))
         # the town's own record: gone from the pier head on Friday afternoon (a quarter of an hour before the twin comes
         # aboard: the launch) till Sunday evening (a quarter of an hour after the twin goes ashore); here out of season
         patches.append(OD([("key", o["key"]), ("patch", 1),
@@ -1167,6 +1240,63 @@ def build(want_doc=False):
     # (waiting for the launch at the pier head: the town's own record, only in season)
     acts.append(act("cruise_board", ["guest_platform"], ["stand"], "stand", [30, 30], (("social", 0.2),), free=0, rain="ok", staff=1, when=SEASON))
 
+    # ---- the landing at the Far Light: the launch by the gangway (the ship's records go away there), the rock's jetty
+    # (where the rock's twins come off the launch and go back to it: their stay_gone), the rock's spots
+    rock, rock_spots = Rock(), {}
+    for sp in load(ROCK_EXPORT)["spots"]:
+        rock_spots[sp["id"]] = sp
+    missing = sorted({sid for _w, spots in ASHORE for sid in spots} - set(rock_spots))
+    if missing:
+        sys.exit("cruise_people: %s has no spot %s (blender/city/buildings/far_light.py)" % (os.path.relpath(ROCK_EXPORT, ROOT), ", ".join(missing)))
+    PL.places.append(OD([("id", LAUNCH), ("kind", "ship_launch"), ("pos", list(PL.door)), ("yaw", ship.wyaw(0)), ("island", ISLAND), ("open", 1),
+                         ("slots", [OD([("kind", "staff"), ("tag", "l%d" % i), ("pos", ship.world((gw[0] + 1.0 + 0.15 * i, ways.sg * 4.1, ZC))),
+                                        ("yaw", ship.wyaw(0)), ("height", 0.0)]) for i in range(len(ASHORE))]),
+                         ("roles", []), ("building", PLOT)]))
+    landers.sort(key=lambda t: (t[5], t[0]))
+    foot = rock.jetty(30.0)
+    PL.places.append(OD([("id", ROCK_SHORE), ("kind", "guest_platform"), ("pos", rock.jetty(56.0)), ("yaw", rock.wyaw(195.5)), ("island", ISLAND), ("open", 1),
+                         ("slots", [OD([("kind", "stand"), ("pos", rock.jetty(57.0 + 0.6 * k)), ("yaw", rock.wyaw(195.5)), ("height", 0.0),
+                                        ("owner", "f_" + rec["key"])]) for k, (_i, rec, _p, _s, _c, _f) in enumerate(landers)]),
+                         ("roles", []), ("building", ROCK_PLOT)]))
+    rock_slots, used = [], collections.Counter()
+    for i, (_who, spots) in enumerate(ASHORE):
+        for half, sid in enumerate(spots):
+            sp = rock_spots[sid]
+            # (two on one spot in a week: the second a step to its side)
+            nth = used[sid]
+            used[sid] += 1
+            a = math.radians(sp["yaw"])
+            x, y, z = sp["pos"][0] + 0.75 * nth * math.cos(a), sp["pos"][1] + 0.75 * nth * math.sin(a), sp["pos"][2]
+            rock_slots.append(OD([("kind", "staff"), ("tag", "f%d%s" % (i, "ab"[half])), ("pos", rock.world((x, y, z))), ("yaw", rock.wyaw(sp["yaw"])),
+                                  ("height", 0.0), ("approach", rock.world((x, y, z))),
+                                  ("path", [rock.kit(q) for q in ROCK_WAY[sid]])]))
+    PL.places.append(OD([("id", ROCK_ASHORE), ("kind", "farlight_ashore"), ("door", rock.jetty(55.0)), ("yaw", rock.wyaw(195.5)), ("island", ISLAND),
+                         ("open", 1), ("slots", rock_slots), ("roles", []), ("building", ROCK_PLOT), ("path", [foot])]))
+    acts += [
+        duty_act("cruise_ashore", ["ship_launch"], ["staff"], "hidden", staff=1, away=1),
+        duty_act("farlight_ashore", ["farlight_ashore"], ["staff"], "look", (("nature", 0.9), ("sun", 0.3), ("fun", 0.3)), staff=1),
+        duty_act("farlight_ashore_2", ["farlight_ashore"], ["staff"], "look", (("nature", 0.9), ("sun", 0.3), ("fun", 0.3)), staff=1),
+    ]
+    # the rock's twins: the same person, body and cabin (where they would sleep: never, they are here an hour and a half)
+    for i, rec, p, spots, cycle, first in landers:
+        fkey = "f_" + rec["key"]
+        fp = dict(p, key=fkey)
+        mates = ["f_" + r2_["key"] for _i2, r2_, _p2, _s2, _c2, f2 in landers if f2 == first and r2_ is not rec
+                 and r2_["household"] == rec["household"]]
+        frec = person(fp, rec["home"], "f_" + rec["household"], rec["dining_chair"],
+                      [D("farlight_ashore", [SAT], ASHORE_OUT, ASHORE_SWAP, ROCK_ASHORE, "f%da" % i),
+                       D("farlight_ashore_2", [SAT], ASHORE_SWAP, round(ROCK_LEAVE + 0.3, 2), ROCK_ASHORE, "f%db" % i)],
+                      OD([("cycle", cycle), ("from", first), ("days", 0), ("arrive", round(ROCK_ARRIVE + 0.03 * i, 2)),
+                          ("leave", round(ROCK_LEAVE + 0.03 * i, 2)), ("when", SEASON)]),
+                      mesh=rec["mesh"], body=rec["body"], town=bool(rec.get("town")), friends=mates, twin_of=rec["key"],
+                      occupation=rec["occupation"])
+        people.append(frec)
+        everybody.append((fkey, "ashore", frec, fp))
+        for k2, lang in enumerate(LANGS):
+            nm, role = names[lang]["npc.%s.name" % rec["key"]], names[lang]["npc.%s.role" % rec["key"]]
+            names[lang]["npc.%s.name" % fkey] = nm
+            names[lang]["npc.%s.role" % fkey] = role
+
     out = {}
     doc = ("The motor ship «Полдень» as the people's life sees her (tools/ship/cruise_people.py, docs/ship.md): island 4, no way to or "
            "from the town. P-SHIP: the crew's posts (FWorld::StaffOnShift); P-SHIP-DINING: a place a chair; cabins: private flats; "
@@ -1182,7 +1312,7 @@ def build(want_doc=False):
     for lang in LANGS:
         path = STRINGS % lang
         sd = load(path) if os.path.exists(path) else OD()
-        for k in [k for k in sd if re.match(r"npc\.(ship_|c_)", k)]:
+        for k in [k for k in sd if re.match(r"npc\.(ship_|c_|f_)", k)]:
             del sd[k]
         sd.update(names[lang])
         out[path] = dump(sd)
@@ -1197,10 +1327,10 @@ MANNER_ROWS = [
     '{"id": "piano", "poses": ["sit"], "doing": ["piano_concert", "piano_concert2", "piano_rehearsal", "piano_dinner_set"], "force": 1}',
     '{"id": "smoke", "poses": ["sit", "stand", "talk"], "doing": ["ship_smoke"], "force": 1, "prop": "cigarette"}',
     '{"id": "dominoes", "poses": ["sit"], "doing": ["cruise_cards"], "seconds": [2.4, 3.2], "weight": 5.0, "cooldown": 14}',
-    '{"id": "binoculars", "poses": ["look"], "doing": ["cruise_isl_brothers", "cruise_isl_arch", "cruise_isl_birds", "cruise_isl_lighthouse", "cruise_isl_seals", "cruise_isl_home", "ship_rail_look"], "seconds": [10, 30], "weight": 2.5, "cooldown": 40, "prop": "binoculars"}',
-    '{"id": "photo", "poses": ["look", "stand"], "doing": ["cruise_isl_brothers", "cruise_isl_arch", "cruise_isl_birds", "cruise_isl_lighthouse", "cruise_isl_seals", "cruise_departure"], "sun_up": 1, "seconds": [6, 12], "weight": 2.0, "cooldown": 60, "prop": "camera"}',
-    '{"id": "point", "poses": ["look", "stand"], "doing": ["cruise_isl_brothers", "cruise_isl_arch", "cruise_isl_birds", "cruise_isl_lighthouse", "cruise_isl_seals", "cruise_isl_home"], "seconds": [2, 4], "weight": 1.5, "cooldown": 50}',
-    '{"id": "shade_eyes", "poses": ["look", "stand"], "doing": ["cruise_isl_birds", "cruise_isl_lighthouse", "cruise_isl_seals", "cruise_isl_home", "cruise_departure", "ship_rail_look", "ship_deck_walk"], "sun_up": 1, "seconds": [4, 10], "weight": 1.2, "cooldown": 70}',
+    '{"id": "binoculars", "poses": ["look"], "doing": ["cruise_isl_brothers", "cruise_isl_arch", "cruise_isl_birds", "cruise_isl_lighthouse", "cruise_isl_seals", "cruise_isl_home", "ship_rail_look", "farlight_ashore", "farlight_ashore_2"], "seconds": [10, 30], "weight": 2.5, "cooldown": 40, "prop": "binoculars"}',
+    '{"id": "photo", "poses": ["look", "stand"], "doing": ["cruise_isl_brothers", "cruise_isl_arch", "cruise_isl_birds", "cruise_isl_lighthouse", "cruise_isl_seals", "cruise_departure", "farlight_ashore", "farlight_ashore_2"], "sun_up": 1, "seconds": [6, 12], "weight": 2.0, "cooldown": 60, "prop": "camera"}',
+    '{"id": "point", "poses": ["look", "stand"], "doing": ["cruise_isl_brothers", "cruise_isl_arch", "cruise_isl_birds", "cruise_isl_lighthouse", "cruise_isl_seals", "cruise_isl_home", "farlight_ashore", "farlight_ashore_2"], "seconds": [2, 4], "weight": 1.5, "cooldown": 50}',
+    '{"id": "shade_eyes", "poses": ["look", "stand"], "doing": ["cruise_isl_birds", "cruise_isl_lighthouse", "cruise_isl_seals", "cruise_isl_home", "cruise_departure", "ship_rail_look", "ship_deck_walk", "farlight_ashore", "farlight_ashore_2"], "sun_up": 1, "seconds": [4, 10], "weight": 1.2, "cooldown": 70}',
     '{"id": "wave", "poses": ["look", "stand"], "doing": ["cruise_departure", "cruise_isl_home"], "seconds": [3, 6], "weight": 3.0, "cooldown": 40}',
     '{"id": "sway", "poses": ["stand"], "doing": ["cruise_dance"], "seconds": [20, 60], "weight": 9.0, "cooldown": 4}',
     '{"id": "sway", "poses": ["sit"], "doing": ["band_concert", "band_concert2", "band_rehearsal", "band_dinner_set"], "seconds": [15, 45], "weight": 6.0, "cooldown": 6}',
@@ -1354,8 +1484,9 @@ def main():
             f.write(doc)
     places = json.loads(out[OUT_PLACES])
     people = json.loads(out[OUT_PEOPLE])["people"]
-    print("cruise people: %d aboard (%d crew, %d band, %d tourists, %d twins in two sets), %d places, %d slots%s"
-          % (len([p for p in people if not p.get("patch")]), len(CREW), len(BAND), len(TOURISTS), sum(len(s) for s in TWIN_SETS), len(places["places"]),
+    print("cruise people: %d aboard (%d crew, %d band, %d tourists, %d twins in two sets), %d landers' twins on the Far Light, %d places, %d slots%s"
+          % (len([p for p in people if not p.get("patch") and not p["key"].startswith("f_")]), len(CREW), len(BAND), len(TOURISTS),
+             sum(len(s) for s in TWIN_SETS), len([p for p in people if p["key"].startswith("f_")]), len(places["places"]),
              sum(len(p["slots"]) for p in places["places"]), "" if places["planned"] else "; P-SHIP is not in city_plan.json yet (stand-in stage)"))
     if places["standin"]:
         print("cruise people: stand-in positions for %d things the export lacks: %s" % (len(places["standin"]), ", ".join(places["standin"][:12])

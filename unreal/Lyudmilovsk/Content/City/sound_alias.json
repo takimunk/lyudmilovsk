@@ -44,5 +44,7 @@
  "tv_hiss": "radio_static",
  "washer_hum": "vending_hum",
  "wind_soft": "sail_flag_light",
- "tannoy_chime": "station_chime"
+ "tannoy_chime": "station_chime",
+ "door_bell": "lift_ding",
+ "paper_land": "food_wrap"
 }

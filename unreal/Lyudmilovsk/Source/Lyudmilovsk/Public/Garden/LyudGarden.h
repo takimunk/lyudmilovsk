@@ -197,6 +197,10 @@ private:
 	EPrompt Prompt = EPrompt::None;
 	int32 PromptCell = -1;
 	FText PromptText;
+	/** What the bed's cell prompt was last made from (cell, key, crop, how it looks, language): the same again keeps
+	 *  PromptText instead of formatting it anew on every prompt pass. */
+	struct FCellPromptMemo { int32 Cell = -1; const TCHAR* Key = nullptr; uint32 Look = 0; uint32 Crop = 0; FString Lang; };
+	FCellPromptMemo CellMemo;
 	TSharedPtr<SLyudCityPage> Page;
 	int32 SowCell = -1;
 	TArray<FName> SowItems;

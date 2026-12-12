@@ -457,7 +457,7 @@ private:
 	void Note(const FText& What);
 
 	// --- mini-games
-	void BeginGame(int32 Thing, int32 Minutes, bool bSeated);
+	void BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 GameAct = -1);
 	void TickGame(AHeroCharacter* Hero, APlayerController* PC, bool bTalk, float DeltaTime);
 	/** The panel's texts (only when a beat, a round or the score changed) and its bar (every frame). */
 	void UpdateGamePanel(bool bTexts);
@@ -570,6 +570,8 @@ private:
 	 *  last (re-picked every PickEvery seconds). */
 	int32 Prompted = -1;
 	int32 PromptedAct = -1;
+	/** The language the prompt line was last written in (a switch writes it again). */
+	FString PromptedLang;
 	int32 Picked = -1;
 	float PickClock = 0.f;
 	/** Past the town box: nothing is picked until the hero comes back. */
@@ -704,6 +706,9 @@ private:
 	/** A paid bed's act and the roubles it took (Run), given back with its day's use when the chooser is left without sleep. */
 	int32 SleepPaidAct = -1;
 	int32 SleepPaid = 0;
+	/** The same pair from the hour's confirmation on, for a save made before the clock has jumped (bSleeping, FadeMinutes > 0). */
+	int32 SleepFadePaidAct = -1;
+	int32 SleepFadePaid = 0;
 
 	/** The reading view (made once, collapsed while no text is open): the text (-1 none), its thing (-1: the console), the
 	 *  pages now (line keys), the page shown, where the hero stood, the frame it opened (its own E must not turn it), the plot it

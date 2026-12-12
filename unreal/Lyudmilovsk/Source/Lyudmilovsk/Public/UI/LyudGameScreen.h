@@ -133,7 +133,8 @@ private:
 
 	float PlaceTimer = 0.f;
 	bool bWasBird = false;
-	bool bLampOn = true;
+	/** The head lamp is switched on (L); kept over a save (written by hand in OnBeforeSave: this is a world subsystem). */
+	UPROPERTY(SaveGame) bool bLampOn = true;
 	float Binoculars = 0.f;
 	/** The right button is held from a press a hand's thing took (the cigarette put out): no binoculars till it is let go. */
 	bool bRmbTaken = false;

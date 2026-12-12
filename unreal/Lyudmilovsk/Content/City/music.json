@@ -352,7 +352,10 @@
    "rassvet_radio_bench",
    "rd_*",
    "radio_short",
-   "singh_radio"
+   "singh_radio",
+   "farlight_radio",
+   "kettle_radio",
+   "note_radio"
   ],
   "request": [
    "look_records_hits"
