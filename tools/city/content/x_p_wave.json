@@ -1,5 +1,5 @@
 {
- "_doc": "Wave Tower arcade, depth pass: a notice board with a running story, a weighing machine, a listening post, bond board, queue tickets, seasonal feeder advice, hood driers, a pattern album and a model railway. Things are declared in blender/city/buildings/wave_tower.py; words in strings/x_p_wave.json. Round 2b: the through passage as an amusement alley (three cabinets with their own games, pinball, change machine, prize counter and shelf, score board, a broken cabinet with a repair note over eight days, closed lines 9-22), a lift pair lift_g / lift_roof to the roof terrace with sea and town views by hour and weather, lobby switches; quests wave_record, wave_roof. Round 3 (the shops): savings bank (coin-counting game, bond-draw calendar over eight days, clock), hairdresser (style album, stylist's trolley, radio, waiting sofa by the hour), fabrics (cutting table measuring game, remnant basket, clock), bakery (bread of the day by weekday, order ledger text that grows by day, clock); collection wave_shops; quest wave_shops.",
+ "_doc": "Wave Tower arcade, depth pass: a notice board with a running story, a weighing machine, a listening post, bond board, queue tickets, seasonal feeder advice, hood driers, a pattern album and a model railway. Things are declared in blender/city/buildings/wave_tower.py; words in strings/x_p_wave.json. Round 2b: the through passage as an amusement alley (three cabinets with their own games, pinball, change machine, prize counter and shelf, score board, a broken cabinet with a repair note over eight days, closed lines 9-22), a lift pair lift_g / lift_roof to the roof terrace with sea and town views by hour and weather, lobby switches; quests wave_record, wave_roof. Round 3 (the shops): savings bank (coin-counting game, bond-draw calendar over eight days, clock), hairdresser (style album, stylist's trolley, radio, waiting sofa by the hour), fabrics (cutting table measuring game, remnant basket, clock), bakery (bread of the day by weekday, order ledger text that grows by day, clock); collection wave_shops; quest wave_shops. Round 4 (P2, the house): the lift of core2 stops at landings 5, 7 and 9 (lift_5/7/9, a chooser everywhere), shut doors with plates of real residents (5-04 Ozols, 5-05 Berzins, 7-04 Okonkwo, 9-05 Sharma, 9-06 MacLeod) and a sound of the hour, landing things (dominoes, the fair crate, shoes, bench, Femke's chair, the cello case); the open flat 7-05 of Malgorzata Vinogradova (acts wave_mv_*: net frame, the pipe telegraph to 8-04, note, homework, photo, radio, window); quest wave_net.",
  "acts": {
   "look_arcade_board": {
    "like": "look_misc",
@@ -1091,6 +1091,695 @@
     ],
     "rotate": "use"
    }
+  },
+  "wave_h_stair": {
+   "like": "look_misc",
+   "prompt": "city.wave.h.p.stair",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.h.stair.d",
+     "h": [
+      7,
+      22
+     ]
+    },
+    {
+     "k": "city.wave.h.stair.n",
+     "h": [
+      22,
+      7
+     ]
+    }
+   ]
+  },
+  "wave_h_d504": {
+   "like": "look_misc",
+   "prompt": "city.wave.h.p.listen",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.h.d504.1"
+    },
+    {
+     "h": [
+      5,
+      8
+     ],
+     "k": "city.wave.h.d504.m"
+    },
+    {
+     "h": [
+      8,
+      18
+     ],
+     "k": "city.wave.h.d504.d"
+    },
+    {
+     "h": [
+      18,
+      21
+     ],
+     "k": "city.wave.h.d504.e"
+    },
+    {
+     "h": [
+      21,
+      5
+     ],
+     "k": "city.wave.h.d504.n"
+    }
+   ]
+  },
+  "wave_h_d505": {
+   "like": "look_misc",
+   "prompt": "city.wave.h.p.listen",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.h.d505.1"
+    },
+    {
+     "h": [
+      8,
+      10
+     ],
+     "d": "sat,sun",
+     "k": "city.wave.h.d505.w"
+    },
+    {
+     "h": [
+      10,
+      19
+     ],
+     "d": "sat,sun",
+     "k": "city.wave.h.d505.f"
+    },
+    {
+     "h": [
+      8,
+      22
+     ],
+     "d": "mon-fri",
+     "k": "city.wave.h.d505.d"
+    },
+    {
+     "k": "city.wave.h.d505.d",
+     "h": [
+      19,
+      22
+     ],
+     "d": "sat,sun"
+    },
+    {
+     "h": [
+      22,
+      8
+     ],
+     "k": "city.wave.h.d505.n"
+    }
+   ]
+  },
+  "wave_h_d704": {
+   "like": "look_misc",
+   "prompt": "city.wave.h.p.listen",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.h.d704.1"
+    },
+    {
+     "h": [
+      5,
+      7
+     ],
+     "k": "city.wave.h.d704.m"
+    },
+    {
+     "h": [
+      7,
+      8
+     ],
+     "d": "mon-fri",
+     "k": "city.wave.h.d704.s"
+    },
+    {
+     "h": [
+      8,
+      14
+     ],
+     "d": "mon-fri",
+     "k": "city.wave.h.d704.d"
+    },
+    {
+     "h": [
+      14,
+      21
+     ],
+     "k": "city.wave.h.d704.a"
+    },
+    {
+     "h": [
+      21,
+      24
+     ],
+     "k": "city.wave.h.d704.e"
+    },
+    {
+     "h": [
+      0,
+      5
+     ],
+     "k": "city.wave.h.d704.n"
+    }
+   ]
+  },
+  "wave_h_d905": {
+   "like": "look_misc",
+   "prompt": "city.wave.h.p.listen",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.h.d905.1"
+    },
+    {
+     "h": [
+      7,
+      12
+     ],
+     "k": "city.wave.h.d905.m"
+    },
+    {
+     "h": [
+      12,
+      19
+     ],
+     "k": "city.wave.h.d905.d"
+    },
+    {
+     "h": [
+      19,
+      24
+     ],
+     "k": "city.wave.h.d905.e"
+    },
+    {
+     "h": [
+      0,
+      7
+     ],
+     "k": "city.wave.h.d905.n"
+    }
+   ]
+  },
+  "wave_h_d906": {
+   "like": "look_misc",
+   "prompt": "city.wave.h.p.listen",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.h.d906.1"
+    },
+    {
+     "h": [
+      7,
+      9
+     ],
+     "k": "city.wave.h.d906.m"
+    },
+    {
+     "h": [
+      9,
+      14
+     ],
+     "d": "mon-fri",
+     "k": "city.wave.h.d906.d"
+    },
+    {
+     "h": [
+      14,
+      20
+     ],
+     "k": "city.wave.h.d906.a"
+    },
+    {
+     "h": [
+      20,
+      24
+     ],
+     "k": "city.wave.h.d906.e"
+    },
+    {
+     "h": [
+      0,
+      7
+     ],
+     "k": "city.wave.h.d906.n"
+    }
+   ]
+  },
+  "wave_h_dominoes": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 2,
+   "sound": "chess_piece",
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    {
+     "k": "city.wave.h.dom.1"
+    },
+    {
+     "k": "city.wave.h.dom.2"
+    },
+    {
+     "k": "city.wave.h.dom.3"
+    }
+   ]
+  },
+  "wave_h_crate": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.h.crate.w",
+     "d": "sat,sun"
+    },
+    {
+     "k": "city.wave.h.crate.d",
+     "d": "mon-fri"
+    }
+   ]
+  },
+  "wave_h_shoes": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.h.shoes.d",
+     "h": [
+      8,
+      14
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.wave.h.shoes.o"
+    }
+   ]
+  },
+  "wave_h_bench": {
+   "like": "sit",
+   "prompt": "city.act.sit.prompt",
+   "minutes": 10,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.h.bench.a",
+     "h": [
+      13,
+      17
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.wave.h.bench.o"
+    }
+   ]
+  },
+  "wave_h_chair9": {
+   "like": "sit",
+   "prompt": "city.act.sit.prompt",
+   "minutes": 5,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.h.chair9.1"
+    }
+   ]
+  },
+  "wave_h_cello": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.h.cello.1"
+    },
+    {
+     "k": "city.wave.h.cello.e",
+     "h": [
+      18,
+      23
+     ]
+    }
+   ]
+  },
+  "wave_mv_door": {
+   "prompt": "city.wave.mv.p.door",
+   "minutes": 1,
+   "sound": "rest_door",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.mv.door.m",
+     "h": [
+      5,
+      13
+     ]
+    },
+    {
+     "k": "city.wave.mv.door.a",
+     "h": [
+      13,
+      20
+     ]
+    },
+    {
+     "k": "city.wave.mv.door.n",
+     "h": [
+      20,
+      5
+     ]
+    }
+   ]
+  },
+  "wave_mv_armchair": {
+   "like": "sit",
+   "prompt": "city.act.sit.prompt",
+   "minutes": 15,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.mv.chair.m",
+     "h": [
+      5,
+      11
+     ]
+    },
+    {
+     "k": "city.wave.mv.chair.d",
+     "h": [
+      11,
+      19
+     ]
+    },
+    {
+     "k": "city.wave.mv.chair.e",
+     "h": [
+      19,
+      23
+     ]
+    },
+    {
+     "k": "city.wave.mv.chair.n",
+     "h": [
+      23,
+      5
+     ]
+    },
+    {
+     "k": "city.wave.mv.chair.fog",
+     "weather": "fog"
+    }
+   ]
+  },
+  "wave_mv_net": {
+   "prompt": "city.wave.mv.p.net",
+   "minutes": 20,
+   "sound": "sack_rustle",
+   "pose": "sit",
+   "any_hour": true,
+   "daily": 1,
+   "lines": [
+    {
+     "k": "city.wave.mv.net.1"
+    },
+    {
+     "k": "city.wave.mv.net.2"
+    },
+    {
+     "k": "city.wave.mv.net.3",
+     "did": "wave_mv_pipe"
+    }
+   ]
+  },
+  "wave_mv_radio": {
+   "prompt": "city.wave.mv.p.radio",
+   "minutes": 3,
+   "sound": "radio_tune",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.mv.radio.m",
+     "h": [
+      5,
+      9
+     ]
+    },
+    {
+     "k": "city.wave.mv.radio.d",
+     "h": [
+      9,
+      18
+     ]
+    },
+    {
+     "k": "city.wave.mv.radio.e",
+     "h": [
+      18,
+      23
+     ]
+    },
+    {
+     "k": "city.wave.mv.radio.n",
+     "h": [
+      23,
+      5
+     ]
+    }
+   ]
+  },
+  "wave_mv_window": {
+   "like": "look_misc",
+   "prompt": "city.act.window_look.prompt",
+   "window": 0.5,
+   "minutes": 3,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.mv.win.d",
+     "h": [
+      6,
+      20
+     ]
+    },
+    {
+     "k": "city.wave.mv.win.n",
+     "h": [
+      20,
+      6
+     ]
+    },
+    {
+     "k": "city.wave.mv.win.r",
+     "weather": "rain"
+    }
+   ]
+  },
+  "wave_mv_note": {
+   "prompt": "city.act.note.prompt",
+   "minutes": 0,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    {
+     "k": "city.wave.mv.note.1"
+    },
+    {
+     "k": "city.wave.mv.note.2"
+    },
+    {
+     "k": "city.wave.mv.note.3"
+    },
+    {
+     "k": "city.wave.mv.note.4"
+    },
+    {
+     "k": "city.wave.mv.note.5"
+    }
+   ]
+  },
+  "wave_mv_homework": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 2,
+   "sound": "page_turn",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.mv.hw.s",
+     "h": [
+      8,
+      14
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.wave.mv.hw.o"
+    }
+   ]
+  },
+  "wave_mv_tea": {
+   "like": "sit",
+   "prompt": "city.act.sit.prompt",
+   "minutes": 10,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.mv.tea.d",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.wave.mv.tea.n",
+     "h": [
+      21,
+      6
+     ]
+    }
+   ]
+  },
+  "wave_mv_bed": {
+   "like": "bed_private",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.mv.bed.1"
+    }
+   ]
+  },
+  "wave_mv_photo": {
+   "prompt": "city.act.photo.prompt",
+   "minutes": 1,
+   "sound": "page_turn",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.mv.photo.1"
+    },
+    {
+     "k": "city.wave.mv.photo.2"
+    }
+   ]
+  },
+  "wave_mv_pipe": {
+   "prompt": "city.wave.mv.p.pipe",
+   "minutes": 1,
+   "sound": "ring_clink",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.mv.pipe.s",
+     "h": [
+      8,
+      14
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.wave.mv.pipe.a",
+     "h": [
+      14,
+      21
+     ]
+    },
+    {
+     "k": "city.wave.mv.pipe.a",
+     "h": [
+      8,
+      14
+     ],
+     "d": "sat,sun"
+    },
+    {
+     "k": "city.wave.mv.pipe.m",
+     "h": [
+      5,
+      8
+     ]
+    },
+    {
+     "k": "city.wave.mv.pipe.n",
+     "h": [
+      21,
+      5
+     ]
+    }
+   ]
+  },
+  "wave_mv_jars": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.mv.jars.1"
+    }
+   ]
+  },
+  "wave_h_pram": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    {
+     "k": "city.wave.h.pram.1"
+    },
+    {
+     "k": "city.wave.h.pram.2"
+    },
+    {
+     "k": "city.wave.h.pram.3"
+    }
+   ]
+  },
+  "wave_h_bike": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.h.bike.d",
+     "h": [
+      8,
+      14
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.wave.h.bike.o"
+    }
+   ]
   }
  },
  "rules": {
@@ -1254,6 +1943,99 @@
   },
   "wave_tower/bakery_orders": {
    "act": "wave_bakery_orders"
+  },
+  "wave_tower/door_5_04": {
+   "act": "wave_h_d504"
+  },
+  "wave_tower/door_5_05": {
+   "act": "wave_h_d505"
+  },
+  "wave_tower/door_7_04": {
+   "act": "wave_h_d704"
+  },
+  "wave_tower/door_9_05": {
+   "act": "wave_h_d905"
+  },
+  "wave_tower/door_9_06": {
+   "act": "wave_h_d906"
+  },
+  "wave_tower/landing5_stair": {
+   "act": "wave_h_stair"
+  },
+  "wave_tower/landing7_stair": {
+   "act": "wave_h_stair"
+  },
+  "wave_tower/landing9_stair": {
+   "act": "wave_h_stair"
+  },
+  "wave_tower/landing5_dominoes": {
+   "act": "wave_h_dominoes"
+  },
+  "wave_tower/landing5_crate": {
+   "act": "wave_h_crate"
+  },
+  "wave_tower/landing7_shoes": {
+   "act": "wave_h_shoes"
+  },
+  "wave_tower/landing7_bench": {
+   "act": "wave_h_bench"
+  },
+  "wave_tower/landing9_chair": {
+   "act": "wave_h_chair9"
+  },
+  "wave_tower/landing9_cello": {
+   "act": "wave_h_cello"
+  },
+  "wave_tower/mv_door": {
+   "act": "wave_mv_door"
+  },
+  "wave_tower/mv_armchair": {
+   "act": "wave_mv_armchair"
+  },
+  "wave_tower/mv_net": {
+   "act": "wave_mv_net"
+  },
+  "wave_tower/mv_radio": {
+   "act": "wave_mv_radio"
+  },
+  "wave_tower/mv_window": {
+   "act": "wave_mv_window"
+  },
+  "wave_tower/mv_note": {
+   "act": "wave_mv_note"
+  },
+  "wave_tower/mv_homework": {
+   "act": "wave_mv_homework"
+  },
+  "wave_tower/mv_tea_chair": {
+   "act": "wave_mv_tea"
+  },
+  "wave_tower/mv_bed": {
+   "act": "wave_mv_bed"
+  },
+  "wave_tower/mv_photo": {
+   "act": "wave_mv_photo"
+  },
+  "wave_tower/mv_pipe": {
+   "act": "wave_mv_pipe"
+  },
+  "wave_tower/mv_jars": {
+   "act": "wave_mv_jars"
+  },
+  "wave_tower/core2_pram": {
+   "act": "wave_h_pram"
+  },
+  "wave_tower/core2_bike": {
+   "act": "wave_h_bike"
+  },
+  "wave_tower/core1_mailboxes": {
+   "act": "peek_mailbox"
+  },
+  "wave_tower/core2_mailboxes": {
+   "act": "peek_mailbox"
+  },
+  "wave_tower/core3_mailboxes": {
+   "act": "peek_mailbox"
   }
  },
  "quests": [
@@ -1491,6 +2273,57 @@
      }
     }
    ]
+  },
+  {
+   "id": "wave_net",
+   "kind": "side",
+   "start_on": {
+    "event": "visit",
+    "target": "P-WAVE"
+   },
+   "stages": [
+    {
+     "id": "note",
+     "objectives": [
+      {
+       "id": "read",
+       "event": "do",
+       "target": "wave_mv_note"
+      }
+     ]
+    },
+    {
+     "id": "net",
+     "objectives": [
+      {
+       "id": "mend",
+       "event": "do",
+       "target": "wave_mv_net"
+      },
+      {
+       "id": "homework",
+       "event": "do",
+       "target": "wave_mv_homework"
+      }
+     ]
+    },
+    {
+     "id": "pipe",
+     "objectives": [
+      {
+       "id": "knock",
+       "event": "do",
+       "target": "wave_mv_pipe"
+      }
+     ],
+     "reward": {
+      "items": {
+       "pie": 1,
+       "tea": 1
+      }
+     }
+    }
+   ]
   }
  ],
  "shops": {
@@ -1602,6 +2435,28 @@
      "after": 8
     }
    ]
+  }
+ },
+ "dev_points": {
+  "wave_lobby": {
+   "thing": "P-WAVE/core2_pram",
+   "name": "city.wave.dev.lobby"
+  },
+  "wave_landing5": {
+   "thing": "P-WAVE/landing5_dominoes",
+   "name": "city.wave.dev.l5"
+  },
+  "wave_landing7": {
+   "thing": "P-WAVE/landing7_bench",
+   "name": "city.wave.dev.l7"
+  },
+  "wave_landing9": {
+   "thing": "P-WAVE/landing9_cello",
+   "name": "city.wave.dev.l9"
+  },
+  "wave_flat": {
+   "thing": "P-WAVE/mv_door",
+   "name": "city.wave.dev.flat"
   }
  }
 }
