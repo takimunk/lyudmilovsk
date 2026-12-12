@@ -1043,13 +1043,15 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		const FVector Eye = Pawn->GetPawnViewLocation();
 		const FVector Look = PC->GetControlRotation().Vector();
 		const FVector Feet = Pawn->GetActorLocation();
+		// (the role names made once: compared for every person every frame the hall's people are up)
+		static const FName PassengerRole(TEXT("passenger")), AttendantRole(TEXT("attendant")), BaristaRole(TEXT("barista"));
 		for (FPerson& P : People)
 		{
-			if (P.Role == TEXT("passenger") || !P.Body.IsValid())
+			if (P.Role == PassengerRole || !P.Body.IsValid())
 			{
 				continue;
 			}
-			Attendant = P.Role == TEXT("attendant") ? &P : Attendant;
+			Attendant = P.Role == AttendantRole ? &P : Attendant;
 			const float Dist = FVector::Dist2D(Feet, P.At);
 			const FVector To = (P.At + FVector(0, 0, 140.f) - Eye).GetSafeNormal();
 			const bool bLooks = FVector::DotProduct(Look, To) > 0.6f;
@@ -1074,7 +1076,7 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 			}
 			if (Dist < 330.f && bLooks)
 			{
-				Best = P.Role == TEXT("barista") ? 0 : 1;
+				Best = P.Role == BaristaRole ? 0 : 1;
 				BestP = &P;
 			}
 		}
@@ -1318,7 +1320,12 @@ void ALyudStationHall::Tick(float DeltaTime)
 		ClearPeople();
 	}
 	// near: every frame (the prompt, the greetings); far: four times a second is plenty
-	SetActorTickInterval(bPeopleOn ? 0.f : 0.25f + 0.03f * (Station % 5));
+	// (set on a change only: each call takes the tick out of the tick manager's lists and schedules it again)
+	const float WantInterval = bPeopleOn ? 0.f : 0.25f + 0.03f * (Station % 5);
+	if (PrimaryActorTick.TickInterval != WantInterval)
+	{
+		SetActorTickInterval(WantInterval);
+	}
 	if (!bPeopleOn)
 	{
 		return;
@@ -1354,9 +1361,10 @@ void ALyudStationHall::Tick(float DeltaTime)
 		}
 		if (ANpcBody* B = P.Body.Get(); B && !P.bWalking)
 		{
+			P.SitLeft = FMath::Max(P.SitLeft - DeltaTime, 0.f);
 			if (B->WasRecentlyRendered(0.5f))
 			{
-				B->Drive(P.At, P.Yaw, HallShownPose(P.Pose, P.SeatHeight), 0, 0.f, P.SeatHeight, DeltaTime, false);
+				B->Drive(P.At, P.Yaw, HallShownPose(P.Pose, P.SeatHeight), P.SitLeft > 0.f ? 1 : 0, 0.f, P.SeatHeight, DeltaTime, false);
 			}
 		}
 	}
@@ -1678,6 +1686,7 @@ void ALyudStationHall::StartWalk(FPerson& P, const FVector& To, float Yaw, uint8
 	P.bWalking = true;
 	P.SeatHeight = 0.f;
 	P.TalkLeft = 0.f;
+	P.SitLeft = 0.f;
 }
 
 void ALyudStationHall::TickWalks(float DeltaTime)
@@ -1689,17 +1698,22 @@ void ALyudStationHall::TickWalks(float DeltaTime)
 		{
 			continue;
 		}
-		const float Len = FVector::Dist(P.WalkFrom, P.At);
+		// to a seat: up to where the sit-down clip stands (30 cm in front of the seat's point, ANpcBody::Drive), not through the
+		// chair onto the seat; there the clip sits them down (they dropped from the walk straight into the seated loop)
+		const bool bToSeat = Slots.IsValidIndex(P.Slot) && Slots[P.Slot].SeatHeight > 0.f;
+		const FVector End = bToSeat ? P.At + FRotator(0.f, P.Yaw, 0.f).Vector() * (30.f * B->GetBodyScale()) : P.At;
+		const float Len = FVector::Dist(P.WalkFrom, End);
 		P.WalkT = Len < 1.f ? 1.f : P.WalkT + DeltaTime * LyudHallFront::WalkSpeed / Len;
 		if (P.WalkT >= 1.f)
 		{
 			P.bWalking = false;
 			P.Pose = P.WalkPose;
 			P.SeatHeight = Slots.IsValidIndex(P.Slot) ? Slots[P.Slot].SeatHeight : 0.f;
-			B->Drive(P.At, P.Yaw, HallShownPose(P.Pose, P.SeatHeight), 0, 0.f, P.SeatHeight, DeltaTime, false);
+			P.SitLeft = bToSeat ? ANpcBody::SitSeconds : 0.f;
+			B->Drive(P.At, P.Yaw, HallShownPose(P.Pose, P.SeatHeight), bToSeat ? 1 : 0, 0.f, P.SeatHeight, DeltaTime, false);
 			continue;
 		}
-		const FVector Now = FMath::Lerp(P.WalkFrom, P.At, P.WalkT);
+		const FVector Now = FMath::Lerp(P.WalkFrom, End, P.WalkT);
 		B->Drive(Now, (P.At - P.WalkFrom).Rotation().Yaw, EPersonPose::Walk, 0, LyudHallFront::WalkSpeed, 0.f, DeltaTime, false);
 	}
 }

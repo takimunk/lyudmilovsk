@@ -1489,8 +1489,10 @@ void ALyudDiner::TickSeats(float DeltaTime)
 		// "E: stand up" for a moment after sitting down; then the table's own prompts (eat, drink) have the line
 		if (StandPromptFor > 0.f)
 		{
+			// put up on its first frame and taken down on its last (not the line looked up every frame of the three seconds)
+			const bool bFirst = StandPromptFor >= 3.f;
 			StandPromptFor -= DeltaTime;
-			if (UI)
+			if (UI && (bFirst || StandPromptFor <= 0.f))
 			{
 				UI->SetPrompt(SeatPromptKey, StandPromptFor > 0.f ? LyudText::Get(TEXT("ui.diner.stand")) : FText::GetEmpty());
 			}

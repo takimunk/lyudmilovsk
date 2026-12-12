@@ -621,6 +621,18 @@ FVector AHeroCharacter::GetStandUpSpot() const
 		const FVector Floor = SeatExit.IsSet() && B ? B->GetComponentTransform().TransformPosition(*SeatExit) : W.TransformPosition(StandOffset);
 		return Floor + FVector(0.f, 0.f, Half + 2.f);
 	}
+	// on a ladder he climbs himself: at its foot, or where the climb steps off over its top when he is nearer that (saved
+	// by the rungs, he loaded hanging in the air there with nothing to hold, and fell)
+	if (const ULyudLadderClimber* Climber = FindClimber(); Climber && Climber->IsPlayerClimbing())
+	{
+		if (const ULyudLadderComponent* OnLadder = Climber->GetLadder(); OnLadder && OnLadder->bInteractive)
+		{
+			const bool bNearTop = Climber->GetFeetZ() > OnLadder->TopRungZ() * 0.5f;
+			const FVector LadderFeet = bNearTop ? OnLadder->ToWorld(OnLadder->TopExit + FVector(0.f, 0.f, OnLadder->TopRungZ() + OnLadder->RungSpacing * 0.5f))
+				: OnLadder->ToWorld(FVector(OnLadder->BodyStandoff, 0.f, 0.f));
+			return LadderFeet + FVector(0.f, 0.f, Half + 2.f);
+		}
+	}
 	const UHeroBikeComponent* BikeComp = FindBike();
 	if (BikeComp && BikeComp->IsOnBike())
 	{
