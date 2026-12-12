@@ -729,5 +729,705 @@
   "ru": "Проигравший поставил чай, и чай был крепкий. Говорят, обычно такой ставят только тому, кого принимают в игру.",
   "en": "The loser paid for the tea and the tea was strong. They say that's what you get only when you're taken into the game.",
   "ja": "負けた人がお茶をおごってくれて、そのお茶は濃かった。仲間として迎えられたときだけ出る濃さだそうだ。"
+ },
+ "city.sp.lift.prompt": {
+  "ru": "E — вызвать лифт",
+  "en": "E — call the lift",
+  "ja": "E：エレベーターを呼ぶ"
+ },
+ "city.sp.lift0.1": {
+  "ru": "Лифт приходит не сразу: сначала долго думает где-то на седьмом. Внутри пахнет рыбой и чужими духами.",
+  "en": "The lift takes its time: first it thinks for a long while somewhere on the seventh. Inside it smells of fish and someone else's perfume.",
+  "ja": "エレベーターはすぐには来ない。七階あたりでしばらく考えこんでから降りてくる。中は魚と誰かの香水のにおい。"
+ },
+ "city.sp.lift0.2": {
+  "ru": "На стенке кабины нацарапано: «Таня + море». Кто-то сверху аккуратно приписал: «и Лёша».",
+  "en": "Scratched on the cabin wall: 'Tanya + the sea'. Someone has neatly added under it: 'and Lyosha'.",
+  "ja": "かごの壁に「ターニャ＋海」と彫ってある。その下に誰かが丁寧に「とリョーシャ」と書き足している。"
+ },
+ "city.sp.lift0.3": {
+  "ru": "Кнопка первого этажа вдавлена до блеска: на галерею ездят чаще, чем куда-нибудь ещё.",
+  "en": "The first-floor button is worn to a shine: people ride to the gallery more than anywhere else.",
+  "ja": "一階のボタンだけがすり減って光っている。通路へ行く人がいちばん多いのだ。"
+ },
+ "city.sp.lift0.4": {
+  "ru": "На двери лифта листок: «Лифт починен. Механик просит не прыгать в кабине. Особенно с велосипедом».",
+  "en": "A sheet on the lift door: 'The lift is mended. The mechanic asks you not to jump in the cabin. Especially with a bicycle.'",
+  "ja": "エレベーターの扉に紙。「修理済み。かごの中で跳ねないでください。自転車を持ってはなおさら。整備士より」"
+ },
+ "city.sp.lift0.night": {
+  "ru": "Ночью лифт едет громче: гудит на весь дом, как будто извиняется.",
+  "en": "At night the lift is louder: it hums through the whole house as if it were apologising.",
+  "ja": "夜のエレベーターは音が大きい。家じゅうにうなりが響いて、謝っているみたいだ。"
+ },
+ "city.sp.lift2.1": {
+  "ru": "Кабина маленькая, на двоих с коляской. Зеркало в ней мутное, но все в него всё равно смотрятся.",
+  "en": "The cabin is small, room for two and a pram. Its mirror is cloudy, but everyone looks into it anyway.",
+  "ja": "かごは狭く、二人とベビーカーでいっぱい。鏡は曇っているが、それでも皆のぞきこむ。"
+ },
+ "city.sp.lift2.2": {
+  "ru": "Лифт вздрагивает и едет. Из шахты тянет тёплым воздухом и чьими-то котлетами.",
+  "en": "The lift shudders and goes. Warm air drifts up the shaft, and someone's cutlets.",
+  "ja": "エレベーターがぶるっと震えて動き出す。シャフトから暖かい空気と誰かのカツレツのにおい。"
+ },
+ "city.sp.lift2.3": {
+  "ru": "Табличка в кабине: «Грузоподъёмность 320 кг, или четыре человека, или Пембертон с аквариумом». Последнее дописано ручкой.",
+  "en": "A plate in the cabin: 'Capacity 320 kg, or four persons, or Pemberton with his aquarium.' The last part is added in biro.",
+  "ja": "かごの札。「積載320キロ、または四名、またはペンバートンと水槽」。最後の部分はボールペンの書き足し。"
+ },
+ "city.sp.lift2.night": {
+  "ru": "Свет в кабине мигает, но доезжает. На галерее тихо, только где-то гудит компрессор аквариума.",
+  "en": "The cabin light flickers but makes it. The gallery is quiet, only an aquarium pump hums somewhere.",
+  "ja": "かごの明かりがちらつくが、ちゃんと着く。通路は静かで、どこかで水槽のポンプがうなっている。"
+ },
+ "city.sp.pump.prompt": {
+  "ru": "E — подкачать колёса",
+  "en": "E — pump up the tyres",
+  "ja": "E：タイヤに空気を入れる"
+ },
+ "city.sp.pump.1": {
+  "ru": "Насос общий, подъездный. Шланг подмотан изолентой в трёх местах. Пять качков, и колесо звенит.",
+  "en": "The pump belongs to the whole entrance. Its hose is taped in three places. Five strokes and the tyre rings.",
+  "ja": "ポンプは棟の共用。ホースは三か所ビニールテープで巻いてある。五回押すとタイヤが張る。"
+ },
+ "city.sp.pump.2": {
+  "ru": "На ручке насоса чьим-то почерком: «Вернуть на место. Это не твой насос, это наш».",
+  "en": "On the pump handle in someone's hand: 'Put it back. It's not your pump, it's ours.'",
+  "ja": "ポンプの柄に誰かの字で「元の場所に戻すこと。君のではなく、みんなのポンプです」"
+ },
+ "city.sp.pump.3": {
+  "ru": "Насос сипит. Ты всё-таки накачиваешь колесо, и мальчишка с четвёртого этажа говорит тебе «спасибо, дядя» вместо «здрасте».",
+  "en": "The pump wheezes. You pump the tyre up anyway, and the boy from the fourth floor says 'thanks, mister' instead of 'hello'.",
+  "ja": "ポンプはぜいぜい言う。それでも空気を入れると、四階の男の子が「こんにちは」の代わりに「ありがとう、おじさん」と言う。"
+ },
+ "city.sp.kconc.1": {
+  "ru": "Консьержка наливает тебе из своего чайника, не спрашивая: «Пей. На лестнице сквозняк, а ты без шарфа».",
+  "en": "The concierge pours you a cup from her kettle without asking: 'Drink. There's a draught on the stairs and you've no scarf.'",
+  "ja": "管理人は何も聞かずに自分のやかんから注いでくれる。「飲みなさい。階段はすきま風なのに、マフラーもしてないじゃない」"
+ },
+ "city.sp.kconc.2": {
+  "ru": "Чайник щёлкает, консьержка достаёт вторую чашку из ящика с ключами. «Сахар не предлагаю, сахар у нас на собрании решают».",
+  "en": "The kettle clicks, and the concierge takes a second cup from the key drawer. 'I won't offer sugar, sugar is decided at the residents' meeting.'",
+  "ja": "やかんがカチッと鳴り、管理人は鍵の引き出しから二つ目のカップを出す。「砂糖はすすめないよ。砂糖は住民集会で決めることだから」"
+ },
+ "city.sp.kconc.night": {
+  "ru": "Консьержки нет, но чайник ещё тёплый. Ты наливаешь себе полчашки и чувствуешь себя немного вором.",
+  "en": "The concierge has gone, but the kettle is still warm. You pour yourself half a cup and feel a bit of a thief.",
+  "ja": "管理人はいないが、やかんはまだ温かい。半分だけ注いで、少し泥棒になった気分。"
+ },
+ "city.sp.cchair.prompt": {
+  "ru": "E — посмотреть на стул консьержки",
+  "en": "E — look at the concierge's chair",
+  "ja": "E：管理人の椅子を見る"
+ },
+ "city.sp.cchair.1": {
+  "ru": "Красная вязаная подушка, жёлтая шаль на спинке. Садиться сюда никто не садится: это не стул, это пост.",
+  "en": "A red knitted cushion, a yellow shawl over the back. Nobody sits here: it isn't a chair, it's a post.",
+  "ja": "赤い編みクッションと、背にかけた黄色いショール。誰も座らない。これは椅子ではなく持ち場なのだ。"
+ },
+ "city.sp.cchair.2": {
+  "ru": "Стул ещё тёплый. Консьержка отошла к почтовым ящикам и оттуда следит, чтобы ты на него не сел.",
+  "en": "The chair is still warm. The concierge has stepped over to the letter boxes and is watching from there to make sure you don't sit on it.",
+  "ja": "椅子はまだ温かい。管理人は郵便受けのほうへ行き、君が座らないかそこから見張っている。"
+ },
+ "city.sp.cchair.3": {
+  "ru": "Под подушкой виден краешек кроссворда. Восемь по горизонтали разгадано другим почерком: кто-то помогал.",
+  "en": "The edge of a crossword peeps from under the cushion. Eight across is filled in another hand: someone helped.",
+  "ja": "クッションの下からクロスワードの端がのぞく。横の八番だけ別の筆跡。誰かが手伝ったらしい。"
+ },
+ "city.sp.cchair.night": {
+  "ru": "Шаль сложена, подушка повёрнута к стене. Это значит: «пост закрыт, приходите утром».",
+  "en": "The shawl is folded, the cushion turned to the wall. It means: 'post closed, come in the morning'.",
+  "ja": "ショールはたたまれ、クッションは壁のほうを向いている。「本日の受付は終了、朝においで」という意味だ。"
+ },
+ "city.sp.keys.prompt": {
+  "ru": "E — посмотреть на доску с ключами",
+  "en": "E — look at the key board",
+  "ja": "E：鍵の板を見る"
+ },
+ "city.sp.keys.1": {
+  "ru": "Запасные ключи на гвоздиках, у каждого бирка: «17 — Бауэр (зап.)», «19 — Пембертон. РЫБЫ!», «Чердак — не давать».",
+  "en": "Spare keys on little nails, each with a tag: '17 — Bauer (spare)', '19 — Pemberton. FISH!', 'Attic — do not give out'.",
+  "ja": "予備の鍵が釘に掛かり、それぞれに札。「17・バウアー（予備）」「19・ペンバートン。魚！」「屋根裏・貸出禁止」"
+ },
+ "city.sp.keys.2": {
+  "ru": "Один гвоздик пустой, под ним бирка «Подвал». Консьержка говорит, ключ взял сантехник в восемьдесят шестом и обещал вернуть.",
+  "en": "One nail is empty, with a 'Cellar' tag under it. The concierge says the plumber took that key in eighty-six and promised to bring it back.",
+  "ja": "釘が一本だけ空いていて、札は「地下室」。管理人いわく、八十六年に配管工が持っていって、返すと約束したそうだ。"
+ },
+ "city.sp.keys.3": {
+  "ru": "У ключа Пембертонов на бирке приписка: «Если уедем — рыб кормить через день, щепоть. НЕ БОЛЬШЕ».",
+  "en": "The Pembertons' tag has a postscript: 'If we're away, feed the fish every other day, one pinch. NO MORE.'",
+  "ja": "ペンバートン家の札には追記がある。「留守のときは一日おきに魚に餌を、ひとつまみ。それ以上はだめ」"
+ },
+ "city.sp.pram2.prompt": {
+  "ru": "E — заглянуть в коляску",
+  "en": "E — peek into the pram",
+  "ja": "E：ベビーカーをのぞく"
+ },
+ "city.sp.pram2.1": {
+  "ru": "Зелёная коляска пустая, внутри плед и погремушка-рыбка. Хозяйка, видно, где-то рядом: колёса ещё мокрые.",
+  "en": "The green pram is empty: a rug inside and a fish-shaped rattle. Its owner must be close by, the wheels are still wet.",
+  "ja": "緑のベビーカーは空っぽで、毛布と魚の形のガラガラが入っている。車輪がまだぬれているから、持ち主は近くにいるらしい。"
+ },
+ "city.sp.pram2.2": {
+  "ru": "Коляска стоит у лифта: здесь её оставляют, когда несут ребёнка наверх на руках, а лифт опять думает.",
+  "en": "The pram stands by the lift: people leave it here when they carry the baby up in their arms because the lift is thinking again.",
+  "ja": "ベビーカーはエレベーターのそばにある。エレベーターがまた考えこんでいるとき、赤ん坊を抱いて上がる人がここに置いていく。"
+ },
+ "city.sp.pram2.3": {
+  "ru": "К ручке привязан пакет с хлебом и бантик. На бантике: «Не трогать, это Сашино».",
+  "en": "A bag of bread and a ribbon are tied to the handle. On the ribbon: 'Don't touch, it's Sasha's'.",
+  "ja": "取っ手にパンの袋とリボン。リボンには「さわらないで、サーシャのです」"
+ },
+ "city.sp.pram2.night": {
+  "ru": "Ночью коляска укрыта клеёнкой. Под ней тихо, как в маленьком домике.",
+  "en": "At night the pram is covered with oilcloth. Underneath it's as quiet as a little house.",
+  "ja": "夜、ベビーカーにはビニールのカバー。その下は小さな家のように静か。"
+ },
+ "city.sp.airer.prompt": {
+  "ru": "E — потрогать бельё",
+  "en": "E — feel the washing",
+  "ja": "E：洗濯物にさわってみる"
+ },
+ "city.sp.airer.1": {
+  "ru": "Сушилка из восемнадцатой: голубая наволочка, белая майка, розовое полотенце. Всё пахнет мылом и немного морем.",
+  "en": "The airer from no. 18: a blue pillowcase, a white vest, a pink towel. Everything smells of soap and a little of the sea.",
+  "ja": "十八号室の物干し。青い枕カバー、白い肌着、ピンクのタオル。どれも石けんと少し海のにおい。"
+ },
+ "city.sp.airer.2": {
+  "ru": "Бельё ещё влажное. На галерее всё сохнет медленно: тень и сквозняк спорят, кто главнее.",
+  "en": "The washing is still damp. Things dry slowly on the gallery: the shade and the draught argue about who's in charge.",
+  "ja": "洗濯物はまだ湿っている。通路では乾くのが遅い。日陰とすきま風がどちらが偉いか言い争っている。"
+ },
+ "city.sp.airer.3": {
+  "ru": "Полотенце высохло и стоит колом. Его можно было бы снять, но это чужое полотенце.",
+  "en": "The towel has dried stiff as a board. You could take it in, but it's someone else's towel.",
+  "ja": "タオルはかちかちに乾いている。取りこんでもいいけれど、人のタオルだ。"
+ },
+ "city.sp.airer.rain": {
+  "ru": "Дождь заносит косыми каплями даже сюда. Сушилку кто-то придвинул к стене и укрыл клеёнкой.",
+  "en": "The rain slants in even here. Someone has pushed the airer against the wall and covered it with oilcloth.",
+  "ja": "雨が斜めにここまで吹きこむ。誰かが物干しを壁際に寄せて、ビニールをかけていった。"
+ },
+ "city.sp.airer.night": {
+  "ru": "Ночью бельё висит, как флаги неизвестной страны. Ветер с моря их тихонько полощет.",
+  "en": "At night the washing hangs like the flags of an unknown country. The sea wind ripples them softly.",
+  "ja": "夜の洗濯物は知らない国の旗のよう。海風がそっとはためかせる。"
+ },
+ "city.sp.geran.prompt": {
+  "ru": "E — понюхать герань",
+  "en": "E — smell the geraniums",
+  "ja": "E：ゼラニウムの香りをかぐ"
+ },
+ "city.sp.geran.1": {
+  "ru": "Герань у Пембертонов красная и злая: пахнет так, что мухи облетают дверь стороной. Жанар говорит, для этого и держит.",
+  "en": "The Pembertons' geraniums are red and fierce: they smell so strong the flies go round the door. Zhanar says that's what she keeps them for.",
+  "ja": "ペンバートン家のゼラニウムは赤くて手ごわい。においが強くて、ハエがドアをよけて飛ぶ。ジャナルはそのために育てているという。"
+ },
+ "city.sp.geran.2": {
+  "ru": "Земля в ящике тёмная, политая: утром Жанар поливает её водой из аквариума. «Рыбы удобряют, герань благодарит».",
+  "en": "The soil in the box is dark and watered: in the mornings Zhanar waters it from the aquarium. 'The fish feed it, the geraniums say thank you.'",
+  "ja": "箱の土は黒くしめっている。朝、ジャナルが水槽の水をやるのだ。「魚が肥料をくれて、ゼラニウムがお礼を言う」"
+ },
+ "city.sp.geran.3": {
+  "ru": "Между стеблями воткнута палочка с бумажкой: «Сорт: Капитанская. Не рвать».",
+  "en": "Stuck among the stems is a stick with a paper label: 'Variety: Captain's. Do not pick'.",
+  "ja": "茎の間に紙をつけた棒が刺さっている。「品種・キャプテン。摘まないこと」"
+ },
+ "city.sp.pdoor.prompt": {
+  "ru": "E — прочитать записку на двери",
+  "en": "E — read the note on the door",
+  "ja": "E：ドアの貼り紙を読む"
+ },
+ "city.sp.pdoor.1": {
+  "ru": "На двери 19-й записка: «Звонок не работает с 1979 года. Стучите, мы слышим. Д. и Ж. Пембертон».",
+  "en": "A note on the door of no. 19: 'The bell hasn't worked since 1979. Knock, we can hear. D. and Zh. Pemberton.'",
+  "ja": "十九号室のドアに貼り紙。「呼び鈴は一九七九年から壊れています。ノックしてください、聞こえます。D・Zh・ペンバートン」"
+ },
+ "city.sp.pdoor.2": {
+  "ru": "Из-за двери слышно ровное гудение: где-то в квартире работает компрессор, как машина на маленьком судне.",
+  "en": "A steady hum comes through the door: somewhere in the flat a pump is running, like the engine of a small boat.",
+  "ja": "ドアの向こうから一定のうなり。部屋のどこかでポンプが動いている。小さな船の機関のようだ。"
+ },
+ "city.sp.pdoor.3": {
+  "ru": "Ниже приписка карандашом: «Рыбам — НЕ стучать. Только нам».",
+  "en": "Below, in pencil: 'Do NOT knock for the fish. Only for us.'",
+  "ja": "その下に鉛筆で。「魚のためにはノックしないで。わたしたちのためだけに」"
+ },
+ "city.sp.pdoor.night": {
+  "ru": "Под дверью полоска голубого света: Пембертоны спят, а аквариум нет.",
+  "en": "A strip of blue light under the door: the Pembertons are asleep, the aquarium isn't.",
+  "ja": "ドアの下に青い光の筋。ペンバートン夫妻は眠っているが、水槽は起きている。"
+ },
+ "city.sp.bend.1": {
+  "ru": "Здесь галерея поворачивает, и дом-змей видно почти целиком: семь этажей бельевых верёвок, цветов и чужих окон.",
+  "en": "Here the gallery bends and you can see nearly all of the serpent house: seven storeys of washing lines, flowers and other people's windows.",
+  "ja": "ここで通路が曲がり、ヘビの家がほとんど全部見渡せる。七階ぶんの物干し綱と花と、よその窓。"
+ },
+ "city.sp.bend.2": {
+  "ru": "С лавки видно, как по стене террасы ползёт тень дома. К вечеру она доберётся до моря.",
+  "en": "From the bench you watch the house's shadow crawl up the terrace wall. By evening it will reach the sea.",
+  "ja": "ベンチから、家の影がテラスの壁をはい上がるのが見える。夕方には海まで届くだろう。"
+ },
+ "city.sp.bend.3": {
+  "ru": "Внизу, под опорами, кто-то гоняет мяч. Эхо от бетона делает из двух мальчишек целую команду.",
+  "en": "Down below, under the pilotis, someone is kicking a ball. The echo off the concrete makes two boys sound like a whole team.",
+  "ja": "下のピロティで誰かがボールを蹴っている。コンクリートのこだまで、男の子二人がひとチームに聞こえる。"
+ },
+ "city.sp.bend.4": {
+  "ru": "Вечером на галерее зажигаются лампы, одна за другой, как огни на причале.",
+  "en": "In the evening the gallery lamps come on one after another, like the lights along a pier.",
+  "ja": "夕方、通路の灯りがひとつずつともる。桟橋の灯のように。"
+ },
+ "city.sp.bend.night": {
+  "ru": "Ночью отсюда видно только окна. В одном, на первом этаже, всю ночь горит голубое: это аквариум Пембертонов.",
+  "en": "At night you can only see windows from here. In one, on the first floor, a blue glow burns all night: the Pembertons' aquarium.",
+  "ja": "夜はここから窓しか見えない。一階のひとつだけ、一晩じゅう青く光っている。ペンバートン家の水槽だ。"
+ },
+ "city.sp.closed.pem": {
+  "ru": "У Пембертонов темно и тихо: они встают в пять и ложатся в девять. Гудит только аквариум.",
+  "en": "It's dark and quiet at the Pembertons': they rise at five and go to bed at nine. Only the aquarium hums.",
+  "ja": "ペンバートン家は暗く静かだ。五時に起きて九時に寝る夫婦なのだ。水槽だけがうなっている。"
+ },
+ "city.sp.p.aq.1": {
+  "ru": "Сто шестьдесят литров тёплой воды. Гуппи стайкой, два скалярия-жениха и на дне, в коряге, усатый сом Боцман.",
+  "en": "A hundred and sixty litres of warm water. A shoal of guppies, two angelfish like a courting pair and, in a driftwood root on the bottom, Bosun the whiskered catfish.",
+  "ja": "百六十リットルの温かい水。グッピーの群れ、婚約者のようなエンゼルフィッシュが二匹、そして底の流木の中には、ひげのナマズ「ボースン」。"
+ },
+ "city.sp.p.aq.2": {
+  "ru": "Скалярии стоят у стекла и смотрят на тебя одинаково серьёзно. Дариуш говорит, они так проверяют гостей.",
+  "en": "The angelfish hang at the glass and look at you with equal gravity. Dariush says that's how they vet the guests.",
+  "ja": "エンゼルフィッシュはガラスの前に並んで、同じくらい真面目な顔でこちらを見る。ダリウシュいわく、客を審査しているのだそうだ。"
+ },
+ "city.sp.p.aq.3": {
+  "ru": "Пузырьки бегут от распылителя ровной цепочкой. Гуппи играют в них, как дети под дождём.",
+  "en": "Bubbles run up from the airstone in a steady chain. The guppies play in them like children in the rain.",
+  "ja": "エアストーンから泡が一列にのぼっていく。グッピーはその中で、雨の中の子どものように遊ぶ。"
+ },
+ "city.sp.p.aq.morning": {
+  "ru": "Утро: рыбы уже ждут у кормушки. Дариуш стоит рядом в очках и записывает что-то в тетрадку: температуру, кто как ел.",
+  "en": "Morning: the fish are already waiting at the feeding ring. Dariush stands by in his glasses writing in an exercise book: the temperature, who ate how.",
+  "ja": "朝。魚はもう餌場で待っている。ダリウシュは眼鏡をかけてそばに立ち、ノートに何か書いている。水温と、誰がどう食べたか。"
+ },
+ "city.sp.p.aq.evening": {
+  "ru": "Вечером в комнате гаснет верхний свет, и аквариум становится главным окном квартиры. Жанар вяжет при нём, как при камине.",
+  "en": "In the evening the ceiling light goes off and the aquarium becomes the flat's main window. Zhanar knits by it as by a fireplace.",
+  "ja": "夕方、天井の明かりが消えると、水槽がこの部屋のいちばんの窓になる。ジャナルは暖炉のそばのように、その前で編み物をする。"
+ },
+ "city.sp.p.aq.night": {
+  "ru": "Ночью рыбы спят, зависнув в воде, как ёлочные игрушки. Только Боцман выплыл из коряги и медленно обходит дно.",
+  "en": "At night the fish sleep hanging in the water like Christmas tree baubles. Only Bosun has come out of his root and slowly patrols the bottom.",
+  "ja": "夜、魚たちはツリーの飾りのように水中に浮かんで眠る。ボースンだけが流木から出て、底をゆっくり見回っている。"
+ },
+ "city.sp.p.feed.prompt": {
+  "ru": "E — покормить рыбок",
+  "en": "E — feed the fish",
+  "ja": "E：魚に餌をやる"
+ },
+ "city.sp.p.feed.1": {
+  "ru": "Щепоть хлопьев на воду. Гуппи кидаются вверх, скалярии подплывают с достоинством, будто им всё равно.",
+  "en": "A pinch of flakes on the water. The guppies dart up, the angelfish drift over with dignity as if they didn't care.",
+  "ja": "フレークをひとつまみ水面に。グッピーは飛びつき、エンゼルフィッシュは気にしていないふりをして悠然と寄ってくる。"
+ },
+ "city.sp.p.feed.2": {
+  "ru": "Ты сыплешь корм, и Жанар из кухни говорит: «Щепоть! Он их и так раскормил, они у него как буксиры».",
+  "en": "You sprinkle the food and Zhanar calls from the kitchen: 'One pinch! He's fattened them up as it is, they're like tugboats.'",
+  "ja": "餌をまくと、台所からジャナルの声。「ひとつまみよ！あの人がもう太らせすぎて、まるでタグボートなんだから」"
+ },
+ "city.sp.p.feed.3": {
+  "ru": "На крышке банки с хлопьями нарисованы палочки: Дариуш отмечает каждое кормление. Ты добавляешь свою, чуть кривую.",
+  "en": "On the lid of the flake tin there are tally marks: Dariush marks every feeding. You add yours, a bit crooked.",
+  "ja": "フレークの缶のふたに線が並んでいる。ダリウシュは餌のたびに一本書くのだ。君も一本、少し曲がった線を足す。"
+ },
+ "city.sp.p.feed.4": {
+  "ru": "Рыбы едят, Дариуш смотрит на часы. «Три минуты. Что не съели за три минуты, то лишнее. Как на флоте».",
+  "en": "The fish eat and Dariush watches the clock. 'Three minutes. Whatever's not eaten in three minutes was too much. Like in the navy.'",
+  "ja": "魚が食べるあいだ、ダリウシュは時計を見る。「三分。三分で食べ残したら、それは多すぎたんだ。海軍と同じさ」"
+ },
+ "city.sp.p.feed.night": {
+  "ru": "Вечером уже не кормят: «Рыба на ночь не ест, как и люди». Ты только смотришь на банку, и Боцман из коряги смотрит на тебя, мол, правильно.",
+  "en": "No feeding in the evening: 'Fish don't eat at night, same as people.' You only look at the tin, and Bosun looks at you from his root as if to say: quite right.",
+  "ja": "夕方からは餌をやらない。「魚も人間と同じで、夜は食べないものだ」。缶を見るだけにすると、流木の中からボースンが「そのとおり」という顔でこちらを見る。"
+ },
+ "city.sp.p.bosun.prompt": {
+  "ru": "E — поискать Боцмана",
+  "en": "E — look for Bosun",
+  "ja": "E：ボースンを探す"
+ },
+ "city.sp.p.bosun.1": {
+  "ru": "В коряге темно. Потом из темноты выдвигаются два уса, а за ними сонная морда сома. Боцману одиннадцать лет, он старше многих в этом доме.",
+  "en": "It's dark inside the root. Then two whiskers slide out of the dark and behind them a catfish's sleepy face. Bosun is eleven, older than many in this house.",
+  "ja": "流木の中は暗い。やがて暗がりから二本のひげが出てきて、その後ろに眠たげなナマズの顔。ボースンは十一歳、この家の誰より古株だ。"
+ },
+ "city.sp.p.bosun.2": {
+  "ru": "Боцман лежит на дне и не двигается. Дариуш говорит: «Он не грустит, он несёт вахту». Потом, тише: «Но мучника ему бы».",
+  "en": "Bosun lies on the bottom, not moving. Dariush says: 'He isn't sad, he's on watch.' Then, more quietly: 'Though he could do with some mealworms.'",
+  "ja": "ボースンは底でじっとしている。ダリウシュは言う。「落ちこんでいるんじゃない、当直中なんだ」。それから小声で。「でも、ミールワームがあればなあ」"
+ },
+ "city.sp.p.bosun.3": {
+  "ru": "Сом медленно переворачивается брюхом вверх под корягой: так он отдыхает. Гости обычно пугаются. Ты уже не пугаешься.",
+  "en": "The catfish slowly turns belly-up under the root: that's how he rests. Guests usually take fright. You don't any more.",
+  "ja": "ナマズは流木の下でゆっくり腹を上に向ける。これが休み方なのだ。客はたいてい驚くが、君はもう驚かない。"
+ },
+ "city.sp.p.pump.prompt": {
+  "ru": "E — послушать компрессор",
+  "en": "E — listen to the pump",
+  "ja": "E：ポンプの音を聞く"
+ },
+ "city.sp.p.pump.1": {
+  "ru": "Компрессор гудит ровно, на одной ноте. Дариуш перебрал его сам: поставил мембрану от судового манометра. «Сорок лет в машинном, под этот гул и сплю».",
+  "en": "The pump hums steadily on one note. Dariush rebuilt it himself with a membrane from a ship's gauge. 'Forty years in the engine room. I sleep to this hum.'",
+  "ja": "ポンプは同じ音で一定にうなる。ダリウシュが船の圧力計の膜を使って自分で組み直したものだ。「機関室で四十年。この音がないと眠れない」"
+ },
+ "city.sp.p.pump.2": {
+  "ru": "Ты прикладываешь ладонь к корпусу: он тёплый и мелко дрожит, как кот, который мурлычет.",
+  "en": "You lay your palm on the casing: it's warm and trembles finely, like a purring cat.",
+  "ja": "本体に手のひらを当てると、温かくて細かく震えている。喉を鳴らす猫のようだ。"
+ },
+ "city.sp.p.pump.3": {
+  "ru": "Жанар из кухни: «Слышишь? Это не компрессор, это его второе сердце. Первое я берегу, второе он».",
+  "en": "Zhanar from the kitchen: 'Hear that? That's not a pump, that's his second heart. I look after the first, he looks after the second.'",
+  "ja": "台所からジャナル。「聞こえる？あれはポンプじゃなくて、あの人の二つ目の心臓。一つ目はわたしが、二つ目はあの人が世話をしてるの」"
+ },
+ "city.sp.p.tin.prompt": {
+  "ru": "E — посмотреть на банку",
+  "en": "E — look at the tin",
+  "ja": "E：缶を見る"
+ },
+ "city.sp.p.tin.1": {
+  "ru": "Жестяная банка, пустая до блеска. На крышке рукой Дариуша: «МУЧНИК — Боцману. Рынок, птичий ряд». Рядом сачок и тетрадка аквариума.",
+  "en": "A tin can, empty and shining. On the lid in Dariush's hand: 'MEALWORMS — for Bosun. Market, the bird row.' A hand net and the tank's logbook beside it.",
+  "ja": "空っぽで光っているブリキ缶。ふたにダリウシュの字。「ミールワーム・ボースン用。市場の鳥の列」。そばに網と水槽日誌。"
+ },
+ "city.sp.p.tin.2": {
+  "ru": "Дариуш вздыхает: «Колени. До рынка вниз ещё ничего, а обратно по лестнице — это уже не прогулка, это рейс». Банка ждёт.",
+  "en": "Dariush sighs: 'My knees. Down to the market is fine, but back up the stairs, that isn't a walk, that's a voyage.' The tin is waiting.",
+  "ja": "ダリウシュはため息をつく。「膝がね。市場まで下りるのはいいが、帰りの階段は散歩じゃなくて航海だ」。缶は待っている。"
+ },
+ "city.sp.p.tin.3": {
+  "ru": "В тетрадке аквариума последняя запись: «Боцман от хлопьев отказывается третий день. Нужен мучник». Подчёркнуто дважды.",
+  "en": "The last entry in the tank's logbook: 'Bosun refuses flakes for the third day. Mealworms needed.' Underlined twice.",
+  "ja": "水槽日誌の最後の記録。「ボースン、フレークを拒否して三日目。ミールワームが必要」。二重線が引いてある。"
+ },
+ "city.sp.p.ship.1": {
+  "ru": "Картина: старый сухогруз в шторм. В углу рамы приклеена фотография: молодой механик в робе у такой же трубы. Это Дариуш.",
+  "en": "A painting: an old freighter in a storm. In the corner of the frame a photo is tucked: a young engineer in overalls by the same funnel. It's Dariush.",
+  "ja": "絵には嵐の中の古い貨物船。額の隅に写真が差してある。同じ煙突のそばに立つ作業着の若い機関士。ダリウシュだ。"
+ },
+ "city.sp.p.ship.2": {
+  "ru": "Дариуш: «Это не я рисовал, это мне подарили, когда списали на берег. Похоже, только волны мельче, чем были».",
+  "en": "Dariush: 'I didn't paint it, they gave it to me when I came ashore for good. It's a likeness, only the waves are smaller than they were.'",
+  "ja": "ダリウシュ。「わたしが描いたんじゃない。陸に上がるときにもらったんだ。よく似ているが、波は本物より小さいね」"
+ },
+ "city.sp.p.ship.3": {
+  "ru": "На раме вырезаны цифры: 1961–2001. Сорок лет одного и того же гула в ушах.",
+  "en": "Numbers are cut into the frame: 1961–2001. Forty years of the same hum in his ears.",
+  "ja": "額に数字が彫ってある。一九六一〜二〇〇一。同じうなりを耳にした四十年。"
+ },
+ "city.sp.p.baro.prompt": {
+  "ru": "E — постучать по барометру",
+  "en": "E — tap the barometer",
+  "ja": "E：気圧計をたたく"
+ },
+ "city.sp.p.baro.1": {
+  "ru": "Ты стучишь по стеклу, как Дариуш по утрам. Стрелка вздрагивает и остаётся на «Переменно».",
+  "en": "You tap the glass the way Dariush does every morning. The needle twitches and stays at 'Change'.",
+  "ja": "ダリウシュが毎朝するように、ガラスを指でたたく。針がぴくりと動き、「変わりやすい」で止まる。"
+ },
+ "city.sp.p.baro.rain": {
+  "ru": "Стрелка упала к «Дождю» ещё ночью. На полях карандашом: «Говорил же».",
+  "en": "The needle dropped to 'Rain' in the night. In pencil on the edge: 'Told you so.'",
+  "ja": "針は夜のうちに「雨」まで下がっていた。縁に鉛筆で「言ったとおり」"
+ },
+ "city.sp.p.baro.clear": {
+  "ru": "Стрелка стоит на «Ясно» и даже не дрожит. Дариуш доволен: «Сегодня рыбам открою форточку».",
+  "en": "The needle stands at 'Fair' and doesn't even tremble. Dariush is pleased: 'I'll open the window for the fish today.'",
+  "ja": "針は「晴れ」を指して、びくともしない。ダリウシュはご機嫌。「今日は魚のために窓を開けよう」"
+ },
+ "city.sp.p.baro.snow": {
+  "ru": "Стрелка внизу, у «Бури». За окном снег, и Жанар на всякий случай подвинула аквариумный обогреватель на градус выше.",
+  "en": "The needle is low, near 'Stormy'. It's snowing outside, and Zhanar has turned the tank heater up a degree just in case.",
+  "ja": "針は下のほう、「嵐」の近く。外は雪で、ジャナルは念のため水槽のヒーターを一度上げた。"
+ },
+ "city.sp.p.baro.fog": {
+  "ru": "В тумане барометр молчит, как и всё вокруг. Стрелка застряла на «Переменно» и думает.",
+  "en": "In the fog the barometer says nothing, like everything else. The needle is stuck at 'Change', thinking.",
+  "ja": "霧の日の気圧計は、まわりと同じく黙っている。針は「変わりやすい」で止まって考えこんでいる。"
+ },
+ "city.sp.p.shelf.1": {
+  "ru": "Справочники по дизелям, «Аквариум в доме» с закладками-рыбками, лоция Балтики 1968 года. На корешках следы машинного масла.",
+  "en": "Diesel handbooks, 'The Home Aquarium' with fish-shaped bookmarks, a Baltic pilot book from 1968. Engine oil smudges on the spines.",
+  "ja": "ディーゼルの便覧、魚の形のしおりを挟んだ『家庭の水槽』、一九六八年のバルト海水路誌。背表紙に機械油のしみ。"
+ },
+ "city.sp.p.shelf.2": {
+  "ru": "Нижняя полка Жанар: школьные атласы, контурные карты, исписанные чужими детскими почерками. Она учила географии тридцать два года.",
+  "en": "The bottom shelf is Zhanar's: school atlases, outline maps filled in by other people's children. She taught geography for thirty-two years.",
+  "ja": "下の段はジャナルのもの。学校の地図帳と、よその子どもたちが書きこんだ白地図。彼女は三十二年間、地理を教えていた。"
+ },
+ "city.sp.p.shelf.3": {
+  "ru": "Между книгами зажат конверт с марками всех портов, где стоял его пароход. Жанар их наклеила на карту, а карту повесила в спальне.",
+  "en": "Wedged between the books is an envelope of stamps from every port his ship called at. Zhanar stuck them on a map and hung the map in the bedroom.",
+  "ja": "本の間に、彼の船が寄った港の切手を入れた封筒。ジャナルはそれを地図に貼って、寝室に掛けた。"
+ },
+ "city.sp.p.globe.prompt": {
+  "ru": "E — крутануть глобус",
+  "en": "E — spin the globe",
+  "ja": "E：地球儀を回す"
+ },
+ "city.sp.p.globe.1": {
+  "ru": "Глобус скрипит и останавливается. Твой палец на Индийском океане. Жанар не глядя: «Глубина до семи километров. Дариуш был там дважды».",
+  "en": "The globe creaks and stops. Your finger is on the Indian Ocean. Zhanar, without looking: 'Up to seven kilometres deep. Dariush was there twice.'",
+  "ja": "地球儀がきしんで止まる。指はインド洋の上。ジャナルが見もせずに言う。「深さは七キロまで。ダリウシュは二回行ったわ」"
+ },
+ "city.sp.p.globe.2": {
+  "ru": "Глобус старый, на нём ещё другие страны. Жанар говорит: «Острова не меняются. Меняются только надписи».",
+  "en": "The globe is old, it still has other countries on it. Zhanar says: 'Islands don't change. Only the labels do.'",
+  "ja": "古い地球儀で、今とは違う国が載っている。ジャナルいわく「島は変わらない。変わるのは名札だけ」"
+ },
+ "city.sp.p.globe.3": {
+  "ru": "На Балтике карандашом поставлена точка, маленькая, почти невидимая. Это Людмиловск. «Отсюда он уходил, сюда приходил».",
+  "en": "A tiny pencil dot on the Baltic, almost invisible. That's Lyudmilovsk. 'He sailed from here, and came back here.'",
+  "ja": "バルト海に鉛筆の小さな点、ほとんど見えない。リュドミロフスクだ。「ここから出て行って、ここに帰ってきたの」"
+ },
+ "city.sp.p.radio.1": {
+  "ru": "Радио настроено на прогноз для моряков. Дариуш слушает его каждый день, хотя в море уже двадцать лет не выходит.",
+  "en": "The radio is tuned to the shipping forecast. Dariush listens to it every day, though he hasn't been to sea for twenty years.",
+  "ja": "ラジオは船乗り向けの天気予報に合わせてある。もう二十年海に出ていないのに、ダリウシュは毎日聞いている。"
+ },
+ "city.sp.p.radio.2": {
+  "ru": "После обеда Жанар переключает на концерт по заявкам и делает погромче. Рыбы, говорит, тоже любят вальсы.",
+  "en": "After lunch Zhanar switches to the request concert and turns it up. The fish, she says, like waltzes too.",
+  "ja": "昼食のあと、ジャナルはリクエスト番組に替えて音を大きくする。魚もワルツが好きなのだそうだ。"
+ },
+ "city.sp.p.radio.3": {
+  "ru": "Вечерние новости, тихо. Пембертоны слушают их вдвоём, как раньше слушали письма друг от друга.",
+  "en": "The evening news, quietly. The Pembertons listen to it together, the way they once listened to each other's letters.",
+  "ja": "夜のニュースを小さな音で。ペンバートン夫妻は、昔たがいの手紙を読み聞かせたように、二人で聞いている。"
+ },
+ "city.sp.p.photos.1": {
+  "ru": "Свадебное фото: Жанар в белом, Дариуш в морской форме с чужого плеча. «Свою не успели выдать, — смеётся она, — он и женился в одолженной».",
+  "en": "The wedding photo: Zhanar in white, Dariush in a borrowed naval uniform. 'His own hadn't been issued yet,' she laughs, 'so he married in a borrowed one.'",
+  "ja": "結婚写真。白い服のジャナルと、借り物の海軍の制服を着たダリウシュ。「自分のがまだ支給されてなかったの。だから借り物で結婚したのよ」と彼女は笑う。"
+ },
+ "city.sp.p.photos.2": {
+  "ru": "Класс Жанар, выпуск семьдесят пятого: тридцать лиц, и на обороте почти каждый потом написал ей хоть раз.",
+  "en": "Zhanar's class, the year of seventy-five: thirty faces, and on the back nearly every one of them wrote to her at least once later.",
+  "ja": "ジャナルの七十五年卒業のクラス写真。三十人の顔。裏を見ると、そのほとんどが後で一度は彼女に手紙を書いている。"
+ },
+ "city.sp.p.photos.3": {
+  "ru": "Первый аквариум, ещё круглый, на подоконнике коммуналки. В нём одна гуппи. «С неё всё и началось».",
+  "en": "The first aquarium, still a round bowl, on the windowsill of a communal flat. One guppy in it. 'She started it all.'",
+  "ja": "最初の水槽はまだ丸い金魚鉢で、共同住宅の窓辺にある。グッピーが一匹。「全部この子から始まったのさ」"
+ },
+ "city.sp.p.diploma.1": {
+  "ru": "Диплом в рамке: «Механик первого разряда». Рамка блестит, стекло протёрто. Видно, что протирают часто.",
+  "en": "A framed diploma: 'Engineer, first class'. The frame shines, the glass is wiped. You can tell it's wiped often.",
+  "ja": "額入りの免状。「一級機関士」。額は光り、ガラスはふいてある。しょっちゅうふいているのがわかる。"
+ },
+ "city.sp.p.diploma.2": {
+  "ru": "Под дипломом крохотная табличка от Жанар: «И мастер по аквариумам. Без экзаменов».",
+  "en": "Under the diploma a tiny label in Zhanar's hand: 'And aquarium master. No examinations.'",
+  "ja": "免状の下にジャナルの手書きの小さな札。「そして水槽の名人。試験なし」"
+ },
+ "city.sp.p.map.1": {
+  "ru": "Карта мира, вся в марках: Бомбей, Гавана, Роттердам, Находка. От каждой марки к Людмиловску тянется нитка.",
+  "en": "A world map covered in stamps: Bombay, Havana, Rotterdam, Nakhodka. From each stamp a thread runs back to Lyudmilovsk.",
+  "ja": "切手だらけの世界地図。ボンベイ、ハバナ、ロッテルダム、ナホトカ。どの切手からもリュドミロフスクへ糸が引いてある。"
+ },
+ "city.sp.p.map.2": {
+  "ru": "Жанар: «Он плавал, я учила детей, где он плавает. Так и жили: он по карте, я с указкой».",
+  "en": "Zhanar: 'He sailed, and I taught children where he was sailing. That's how we lived: him on the map, me with the pointer.'",
+  "ja": "ジャナル。「あの人は航海して、わたしは子どもたちにあの人の居場所を教えた。そうやって暮らしてきたの。あの人は地図の上、わたしは指し棒を持って」"
+ },
+ "city.sp.p.cal.1": {
+  "ru": "Отрывной календарь с крестиками: крестик в квадратике — кормили, кружок — меняли воду. По воскресеньям кружки.",
+  "en": "A wall calendar of crosses: a cross in a square means fed, a circle means the water was changed. Circles on Sundays.",
+  "ja": "日めくりにしるしがついている。四角の中のバツは餌、丸は水換え。日曜日には丸。"
+ },
+ "city.sp.p.cal.2": {
+  "ru": "На следующей неделе обведено число и подписано: «Внучка. Пирог. Рыбам не говорить, будут ревновать».",
+  "en": "A date next week is circled and labelled: 'Granddaughter. Pie. Don't tell the fish, they'll be jealous.'",
+  "ja": "来週の日付に丸がしてあって、「孫娘。パイ。魚には内緒、やきもちを焼くから」"
+ },
+ "city.sp.p.cal.3": {
+  "ru": "Сегодняшний листок Жанар уже оторвала. На обороте рецепт заливного из рыбы. Его она, конечно, вычеркнула.",
+  "en": "Zhanar has already torn off today's leaf. On the back, a recipe for fish in aspic. She has, of course, crossed it out.",
+  "ja": "今日のページはもうジャナルがちぎった。裏には魚の煮こごりのレシピ。もちろん線で消してある。"
+ },
+ "city.sp.p.cross.prompt": {
+  "ru": "E — заглянуть в кроссворд",
+  "en": "E — look at the crossword",
+  "ja": "E：クロスワードをのぞく"
+ },
+ "city.sp.p.cross.1": {
+  "ru": "Кроссворд почти решён. Пусто одно слово: «Сом, морской или речной, шесть букв». Сверху рукой Дариуша: «БОЦМАН». Зачёркнуто.",
+  "en": "The crossword is nearly done. One word is empty: 'Catfish, sea or river, six letters.' Above it in Dariush's hand: 'BOSUN'. Crossed out.",
+  "ja": "クロスワードはほぼ解けている。空いているのは一語だけ。「海か川のナマズ、六文字」。その上にダリウシュの字で「ボースン」。消してある。"
+ },
+ "city.sp.p.cross.2": {
+  "ru": "«Остров в Индийском океане, девять букв». Жанар вписала сразу и подчеркнула: тут она не ошибается никогда.",
+  "en": "'Island in the Indian Ocean, nine letters.' Zhanar filled it in at once and underlined it: she never gets those wrong.",
+  "ja": "「インド洋の島、九文字」。ジャナルはすぐに書いて下線を引いた。そこだけは決して間違えない。"
+ },
+ "city.sp.p.cross.3": {
+  "ru": "На полях кроссворда список: «Мучник. Хлопья. Валидол. Батарейки для барометра (?)» Вопрос, видимо, от Дариуша.",
+  "en": "A list in the margin: 'Mealworms. Flakes. Heart drops. Batteries for the barometer (?)'. The question mark is presumably Dariush's.",
+  "ja": "余白に買い物リスト。「ミールワーム。フレーク。心臓の薬。気圧計の電池（？）」。はてなマークはダリウシュのものらしい。"
+ },
+ "city.sp.p.cross.4": {
+  "ru": "Сегодняшний кроссворд ещё чистый. Рядом очки, сложенные дужками вверх: Жанар вернётся к нему после чая.",
+  "en": "Today's crossword is still blank. The glasses lie beside it, folded legs up: Zhanar will come back to it after tea.",
+  "ja": "今日のクロスワードはまだ白紙。そばに眼鏡がつるを上にしてたたんである。ジャナルはお茶のあとで戻ってくる。"
+ },
+ "city.sp.p.bed.prompt": {
+  "ru": "E — посмотреть",
+  "en": "E — look",
+  "ja": "E：見る"
+ },
+ "city.sp.p.bed.1": {
+  "ru": "Широкая кровать, розовое покрывало без единой складки. На подушке Дариуша вышит якорь, на подушке Жанар — компас.",
+  "en": "A wide bed, a pink bedspread without a single crease. An anchor is embroidered on Dariush's pillow, a compass on Zhanar's.",
+  "ja": "広いベッドに、しわひとつないピンクのベッドカバー。ダリウシュの枕には錨、ジャナルの枕には羅針盤の刺繍。"
+ },
+ "city.sp.p.bed.2": {
+  "ru": "С его стороны на тумбочке фотография, с её — капли и очки. Чужую кровать не трогают; ты и не трогаешь.",
+  "en": "On his bedside table a photograph, on hers drops and glasses. You don't touch other people's beds, and you don't.",
+  "ja": "彼の側のナイトテーブルには写真、彼女の側には目薬と眼鏡。人のベッドにはさわらないもの。君もさわらない。"
+ },
+ "city.sp.p.tea.1": {
+  "ru": "Жанар ставит чайник и достаёт третью чашку: «Садись. У нас гости редко, а рыбы разговаривать не умеют».",
+  "en": "Zhanar puts the kettle on and takes out a third cup: 'Sit down. We seldom have guests, and the fish can't talk.'",
+  "ja": "ジャナルはやかんを火にかけ、三つ目のカップを出す。「おすわり。お客さんはめったに来ないし、魚はおしゃべりできないからね」"
+ },
+ "city.sp.p.tea.2": {
+  "ru": "За чаем Дариуш рассказывает про шторм у Бискайи, когда машина встала на сорок минут. Жанар знает эту историю наизусть и всё равно слушает.",
+  "en": "Over tea Dariush tells of the storm off Biscay when the engine stopped for forty minutes. Zhanar knows the story by heart and listens anyway.",
+  "ja": "お茶を飲みながら、ダリウシュはビスケー沖の嵐で機関が四十分止まった話をする。ジャナルはそらで覚えているのに、それでも聞いている。"
+ },
+ "city.sp.p.tea.3": {
+  "ru": "Чай крепкий, с чабрецом. Жанар: «Чабрец с родины. Здесь не растёт, присылают». Дариуш: «Здесь растёт только сырость и герань».",
+  "en": "The tea is strong, with thyme. Zhanar: 'Thyme from home. It doesn't grow here, they send it.' Dariush: 'Nothing grows here but damp and geraniums.'",
+  "ja": "濃いお茶にタイム入り。ジャナル。「故郷のタイムよ。ここでは育たないから送ってもらうの」。ダリウシュ。「ここで育つのは湿気とゼラニウムだけだ」"
+ },
+ "city.sp.p.tea.night": {
+  "ru": "Чайник ещё тёплый. Пембертоны уже легли, но на столе оставлена чашка для того, кто зайдёт.",
+  "en": "The kettle is still warm. The Pembertons have gone to bed, but a cup is left on the table for whoever drops by.",
+  "ja": "やかんはまだ温かい。ペンバートン夫妻はもう寝たが、立ち寄る誰かのためにカップがひとつ置いてある。"
+ },
+ "city.sp.p.door.1": {
+  "ru": "Изнутри на двери крючок для сачка и табличка: «Вода — суббота. Не забыть ведро».",
+  "en": "Inside the door, a hook for the hand net and a sign: 'Water — Saturday. Don't forget the bucket.'",
+  "ja": "ドアの内側には網を掛けるフックと札。「水換え・土曜。バケツを忘れずに」"
+ },
+ "city.sp.p.door.2": {
+  "ru": "Дверь открыта: «Сквозняк рыбам полезен», — говорит Дариуш. Жанар молча закрывает её до половины.",
+  "en": "The door is open: 'A draught is good for the fish,' says Dariush. Zhanar silently closes it halfway.",
+  "ja": "ドアは開いている。「すきま風は魚にいいんだ」とダリウシュ。ジャナルは黙って半分閉める。"
+ },
+ "city.sp.p.door.3": {
+  "ru": "У порога его трость, у вешалки её зонт. Они стоят рядом, как два вахтенных.",
+  "en": "His stick by the threshold, her umbrella by the coat stand. They stand side by side like two men on watch.",
+  "ja": "敷居のそばに彼の杖、コート掛けのそばに彼女の傘。二人の当直のように並んで立っている。"
+ },
+ "city.sp.p.photo.1": {
+  "ru": "Фотография на тумбочке: Дариуш и Жанар на палубе, оба молодые, ветер треплет её платок.",
+  "en": "The photo on the bedside table: Dariush and Zhanar on a deck, both young, the wind tugging at her headscarf.",
+  "ja": "ナイトテーブルの写真。甲板に立つ若いダリウシュとジャナル。風が彼女のスカーフを引っぱっている。"
+ },
+ "city.sp.p.photo.2": {
+  "ru": "На обороте: «Рейс Рига — Людмиловск, 1963. Единственный раз, когда она плыла со мной. Укачало обоих».",
+  "en": "On the back: 'Riga — Lyudmilovsk run, 1963. The only time she sailed with me. We were both seasick.'",
+  "ja": "裏には「リガ〜リュドミロフスク便、一九六三年。彼女がいっしょに乗った唯一の航海。二人とも船酔い」"
+ },
+ "city.sp.p.note.1": {
+  "ru": "Записка на столе: «Ушла в библиотеку. Рыб НЕ кормить второй раз. Ж.»",
+  "en": "A note on the table: 'Gone to the library. Do NOT feed the fish a second time. Zh.'",
+  "ja": "テーブルの書き置き。「図書館へ行きます。魚に二度目の餌はやらないこと。Zh」"
+ },
+ "city.sp.p.note.2": {
+  "ru": "Записка: «Дарик, таблетки в синей коробке, не в аквариумной. Целую».",
+  "en": "A note: 'Dari, the pills are in the blue box, not the aquarium box. Kisses.'",
+  "ja": "書き置き。「ダリ、薬は青い箱、水槽の箱じゃないほう。キスを」"
+ },
+ "city.sp.p.note.3": {
+  "ru": "Записка почерком Дариуша: «Боцман вылезал в 6:40. Ел плохо. Скалярии ссорились. Всё как у людей».",
+  "en": "A note in Dariush's hand: 'Bosun came out at 6:40. Ate poorly. Angelfish quarrelled. Just like people.'",
+  "ja": "ダリウシュの字の書き置き。「ボースン、六時四十分に出てきた。食欲なし。エンゼルフィッシュ喧嘩。人間と同じだ」"
+ },
+ "city.sp.p.note.4": {
+  "ru": "Записка: «Ж.! Барометр падает. Бери зонт. Не спорь. Д.» Ниже: «Взяла. Не спорила. Ж.»",
+  "en": "A note: 'Zh.! The barometer is falling. Take the umbrella. Don't argue. D.' Below: 'Took it. Didn't argue. Zh.'",
+  "ja": "書き置き。「Zh！気圧計が下がってる。傘を持って行け。言い返すな。D」。その下に「持った。言い返さなかった。Zh」"
+ },
+ "city.sp.p.note.5": {
+  "ru": "Записка: «Ушёл на скамейку на галерее. Если рыбы спросят — скоро буду».",
+  "en": "A note: 'Gone to the bench on the gallery. If the fish ask, I'll be back soon.'",
+  "ja": "書き置き。「通路のベンチにいる。魚に聞かれたら、すぐ戻ると言ってくれ」"
+ },
+ "city.sp.pt.pem": {
+  "ru": "Дом-змей: квартира Пембертонов (аквариум)",
+  "en": "Serpentine house: the Pembertons' flat (aquarium)",
+  "ja": "ヘビの家：ペンバートン家（水槽）"
+ },
+ "city.sp.pt.lobby0": {
+  "ru": "Дом-змей: западный холл, лифт",
+  "en": "Serpentine house: west lobby, the lift",
+  "ja": "ヘビの家：西のホール、エレベーター"
+ },
+ "city.sp.pt.concierge": {
+  "ru": "Дом-змей: средний холл, консьержка",
+  "en": "Serpentine house: middle lobby, the concierge",
+  "ja": "ヘビの家：真ん中のホール、管理人"
+ },
+ "city.sp.pt.bend": {
+  "ru": "Дом-змей: галерея, скамейка на повороте",
+  "en": "Serpentine house: the gallery bench at the bend",
+  "ja": "ヘビの家：通路の曲がり角のベンチ"
+ },
+ "quest.home_pemberton.title": {
+  "ru": "Мучник для Боцмана",
+  "en": "Mealworms for Bosun",
+  "ja": "ボースンにミールワームを"
+ },
+ "quest.home_pemberton.desc": {
+  "ru": "У Пембертонов из 19-й на первом этаже дома-змея живёт старый сом Боцман. Он отказывается от хлопьев, а у Дариуша больные колени.",
+  "en": "At the Pembertons' in no. 19 on the first floor of the serpent house lives Bosun, an old catfish. He's refusing flakes, and Dariush's knees are bad.",
+  "ja": "ヘビの家の一階、十九号室のペンバートン家には年寄りのナマズ、ボースンがいる。フレークを食べなくなったのに、ダリウシュは膝が悪い。"
+ },
+ "quest.home_pemberton.tin.log": {
+  "ru": "У аквариума Пембертонов на столике стоит какая-то банка. Дверь 19 на галерее первого этажа, по ней от лифта в западном или восточном холле.",
+  "en": "There's a tin on the little table by the Pembertons' aquarium. Door 19 is on the first-floor gallery, along from the lift in the west or east lobby.",
+  "ja": "ペンバートン家の水槽のそばの小さなテーブルに缶がある。十九号室は一階の通路沿い、西か東のホールのエレベーターから行ける。"
+ },
+ "quest.home_pemberton.tin.obj": {
+  "ru": "Посмотреть на банку у аквариума в 19-й",
+  "en": "Look at the tin by the aquarium in no. 19",
+  "ja": "十九号室の水槽のそばの缶を見る"
+ },
+ "quest.home_pemberton.food.log": {
+  "ru": "Боцману нужен мучник с рынка, из птичьего ряда. Купить и принести к аквариуму, показать сому.",
+  "en": "Bosun needs mealworms from the market's bird row. Buy some and bring them to the aquarium, show the catfish.",
+  "ja": "ボースンには市場の鳥の列のミールワームが必要だ。買って水槽まで持っていき、ナマズに見せよう。"
+ },
+ "quest.home_pemberton.mealworm.obj": {
+  "ru": "Купить мучник на рынке (птичий ряд)",
+  "en": "Buy mealworms at the market (the bird row)",
+  "ja": "市場（鳥の列）でミールワームを買う"
+ },
+ "quest.home_pemberton.bosun.obj": {
+  "ru": "Отнести мучник Боцману в 19-ю",
+  "en": "Take the mealworms to Bosun in no. 19",
+  "ja": "十九号室のボースンにミールワームを届ける"
+ },
+ "quest.home_pemberton.done": {
+  "ru": "Боцман выплыл из коряги раньше, чем мучник коснулся воды. Дариуш записал в тетрадку: «Ел отлично. Гость с рынка». Отдал мне открытку со своим пароходом, а Жанар сунула в карман тридцать рублей: «На обратную дорогу с рынка».",
+  "en": "Bosun was out of his root before the mealworms touched the water. Dariush wrote in the logbook: 'Ate very well. Guest from the market.' He gave me a postcard of his ship, and Zhanar slipped thirty roubles into my pocket: 'For the way back from the market.'",
+  "ja": "ミールワームが水に触れる前に、ボースンは流木から出てきた。ダリウシュは日誌に「食欲旺盛。市場からの客人」と書き、自分の船の絵はがきをくれた。ジャナルは「市場からの帰り道の分よ」と三十ルーブルをポケットに入れてくれた。"
+ },
+ "city.sp.board2.pem": {
+  "ru": "Соседи! Кто пойдёт на рынок — возьмите мучника в птичьем ряду для нашего сома, деньги вернём с чаем. Пембертоны, 1-й этаж, кв. 19 (лифт работает).",
+  "en": "Neighbours! Whoever goes to the market, please pick up some mealworms at the bird row for our catfish; we'll pay you back with tea. The Pembertons, 1st floor, flat 19 (the lift works).",
+  "ja": "ご近所の皆さん！市場へ行く方、鳥の列でうちのナマズ用にミールワームを買ってきてください。お代はお茶付きでお返しします。一階十九号室、ペンバートン（エレベーター動いてます）。"
  }
 }

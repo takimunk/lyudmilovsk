@@ -38,7 +38,7 @@ inline void HomeTouchChecks(const std::string& Path)
 	W.Weekday = 2;
 	W.MonthDay = 1015;
 	W.Weather = WeatherClear;
-	for (const char* Home : { "P-T1H2/flat", "P-T4H1/flat", "P-SERPENTINE/bauer", "P-UNITE/tul" })
+	for (const char* Home : { "P-T1H2/flat", "P-T4H1/flat", "P-SERPENTINE/bauer", "P-UNITE/tul", "P-SERPENTINE/pem" })
 	{
 		const int Photo = M.FindThing(std::string(Home) + "_photo");
 		const int Note = M.FindThing(std::string(Home) + "_note");
@@ -74,6 +74,20 @@ inline void HomeTouchChecks(const std::string& Path)
 	FWhen Cold = W;
 	Cold.Weather = WeatherCold;
 	CHECK(Wardrobe >= 0 && M.NextLine(Wardrobe, Cold) == "city.wardrobe.cold.1", "on a cold day the wardrobe opens on the winter coat");
+	// the Pembertons' tank (P-SERPENTINE 1-19): fed once a day, other words at night, the kettle's tea, Bosun's quest act
+	const int Feed = M.FindThing("P-SERPENTINE/pem_feed");
+	const FAct* FA = Feed >= 0 ? M.ActOf(Feed) : nullptr;
+	FWhen Night = W;
+	Night.Hour = 20.f;
+	const std::string FeedDay = Feed >= 0 ? M.NextLine(Feed, W) : "", FeedNight = Feed >= 0 ? M.NextLine(Feed, Night) : "";
+	CHECK(FA && FA->Daily == 1 && Has(FeedDay) && FeedNight == "city.sp.p.feed.night" && FeedDay != FeedNight,
+		"the Pembertons' fish are fed once a day, and not in the evening (%s / %s)", FeedDay.c_str(), FeedNight.c_str());
+	const int PemKettle = M.FindThing("P-SERPENTINE/pem_kettle");
+	const FAct* PK = PemKettle >= 0 ? M.ActOf(PemKettle) : nullptr;
+	CHECK(PK && PK->Daily == 1 && PK->Give.size() == 1 && PK->Give[0].first == "tea" && M.NextLine(PemKettle, W).find("city.sp.p.tea.") == 0,
+		"Zhanar's kettle gives a tea once a day, with her own words");
+	const int Bosun = M.FindThing("P-SERPENTINE/pem_bosun"), Tin = M.FindThing("P-SERPENTINE/pem_tin");
+	CHECK(Bosun >= 0 && Tin >= 0 && Has(M.NextLine(Bosun, W)) && Has(M.NextLine(Tin, W)), "Bosun's cave and the empty tin have their words");
 }
 
 // The same things in the club rooms and the sanatorium (tools/city/content/x_room_touch.json): the radio amateurs' and
