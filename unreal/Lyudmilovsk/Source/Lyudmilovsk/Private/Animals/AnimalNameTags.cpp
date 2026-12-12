@@ -22,6 +22,7 @@
 #include "HeroSeat.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
+#include "LyudInventory.h"
 #include "LyudText.h"
 #include "NpcDialogue.h"
 #include "Rendering/DrawElements.h"
@@ -311,6 +312,12 @@ void AAnimalNameTags::Call()
 {
 	// (the same press is not also the next line of a talk with somebody of the town)
 	if (Target < 0 || CallCooldown > 0.f || PlayerBusy() || !ANpcTalkDirector::UsePressed(UGameplayStatics::GetPlayerController(this, 0)))
+	{
+		return;
+	}
+	// the call has no line of its own: while another system's line is up (a bench, a pick-up, a talk offer) that press is
+	// that line's, and one E did it and called her unseen as well
+	if (const ULyudInventoryUI* LineUI = ULyudInventoryUI::Get(this); LineUI && LineUI->GetPromptOwner())
 	{
 		return;
 	}
