@@ -1364,12 +1364,16 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			ReleaseBody(P.Id);
 			continue;
 		}
+		// (a body made this frame has never been driven: no clip, no place of its own yet)
+		const bool bNewBody = bShow && !(P.Id < Bodies.Num() && Bodies[P.Id]);
 		ANpcBody* Body = bShow ? BodyFor(P.Id) : (P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr);
 		if (!Body)
 		{
 			continue;
 		}
 		const bool bWasHidden = Body->IsHidden();
+		// within 50 m and drawn lately (it or its shadow): driven every frame below, its ground traced at every step
+		const bool bNearSeen = bShow && Dist < 5000.f && Body->Mesh->WasRecentlyRendered(0.1f);
 		Body->SetShown(bShow);
 		if (!bShow)
 		{
@@ -1429,7 +1433,8 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			// have gone 15 cm from where it was traced (a walker's few frames): a kerb's edge there is met a moment late, and
 			// the body's own height spring (Drive) smooths it in the same way, where a few centimetres are under a pixel. A
 			// street of walkers traced every frame each was most of this loop's cost.
-			const float Moved = Dist < 2500.f ? 0.5f : 15.f;
+			// (out of sight nearer, as further off: it is driven every third frame then, and nobody sees the kerb)
+			const float Moved = Dist < 2500.f && (bNearSeen || bWasHidden || bNewBody) ? 0.5f : 15.f;
 			if (!G.At.Equals(Loc, Moved) || G.Age > (bOnSeat ? 3.f : 0.25f))
 			{
 				FHitResult Hit;
@@ -1517,14 +1522,17 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			// owed: placing the actor moves its mesh and every part hung on it, and the clips, the gesture and the prop in the
 			// hand are told again. There the engine already works out the pose every third frame (the townsfolk's update rate,
 			// BodyFor), so the walk keeps its speed and its springs their time, and a step of a few centimetres is under a
-			// pixel. Nearer, and the frame a body appears, it is driven every frame as before.
+			// pixel. Nearer, and the frame a body appears, it is driven every frame as before. Nearer but out of sight (behind
+			// the camera, behind a wall: neither it nor its shadow drawn lately) it goes the same way as one past 50 m: its
+			// pose isn't worked out there either (OnlyTickPoseWhenRendered), and a turn of the camera finds it at most two
+			// frames behind, caught up in the frame it is drawn again.
 			if (DriveOwed.Num() <= P.Id)
 			{
 				DriveOwed.SetNumZeroed(P.Id + 1);
 			}
 			float& Owed = DriveOwed[P.Id];
-			Owed = bWasHidden ? DeltaTime : Owed + DeltaTime;
-			if (bWasHidden || Dist < 5000.f || (PresentFrame + (uint32)P.Id) % 3u == 0u || Owed > 0.25f)
+			Owed = bWasHidden || bNewBody ? DeltaTime : Owed + DeltaTime;
+			if (bWasHidden || bNewBody || bNearSeen || (PresentFrame + (uint32)P.Id) % 3u == 0u || Owed > 0.25f)
 			{
 				Body->Drive(At, Yaw, (EPersonPose)(uint8)ShownPose, Transit, P.Speed * 100.f, SeatH, Owed, bWasHidden);
 				Owed = 0.f;
@@ -3382,15 +3390,17 @@ void ANpcBody::SetPoseProps(UStaticMesh* InBook, UStaticMesh* InSpoon)
 
 void ANpcBody::PlacePoseProp(int32 Which)
 {
-	static const FName HandN[2] = { TEXT("hand_l"), TEXT("hand_r") }, KnuckleN[2] = { TEXT("middle_01_l"), TEXT("middle_01_r") },
-		ThumbN[2] = { TEXT("thumb_01_l"), TEXT("thumb_01_r") }, PinkyN[2] = { TEXT("pinky_01_l"), TEXT("pinky_01_r") };
+	// the hands' bones by the indices found once per mesh (Bones, as PlaceMannerProp): by name, a reader's or an eater's
+	// book or spoon cost a dozen lookups in the mesh's bones every frame
+	using FB = FLyudBodyBones;
+	static const FB::EBone HandN[2] = { FB::HandL, FB::HandR }, KnuckleN[2] = { FB::MiddleL, FB::MiddleR },
+		ThumbN[2] = { FB::ThumbL, FB::ThumbR }, PinkyN[2] = { FB::PinkyL, FB::PinkyR };
 	UStaticMesh* Want = Which == 1 ? PoseBook.Get() : (Which == 2 ? PoseSpoon.Get() : nullptr);
-	const bool bShow = Want && Mesh->GetBoneIndex(HandN[0]) != INDEX_NONE && Mesh->GetBoneIndex(HandN[1]) != INDEX_NONE
-		&& Mesh->GetBoneIndex(KnuckleN[1]) != INDEX_NONE;
+	const bool bShow = Want && Bones.Has(Mesh, HandN[0]) && Bones.Has(Mesh, HandN[1]) && Bones.Has(Mesh, KnuckleN[1]);
 	if (!bShow)
 	{
 		// the last book or spoon shrinks away on the hand's socket (at once with no hand bones or no mesh to show)
-		const bool bCanFade = PoseProp->GetStaticMesh() != nullptr && Mesh->GetBoneIndex(HandN[1]) != INDEX_NONE;
+		const bool bCanFade = PoseProp->GetStaticMesh() != nullptr && Bones.Has(Mesh, HandN[1]);
 		if (!bCanFade && PoseProp->IsVisible())
 		{
 			PoseProp->SetVisibility(false);
@@ -3409,9 +3419,9 @@ void ANpcBody::PlacePoseProp(int32 Which)
 	FVector At[2], Fingers[2], ThumbWay[2], Palm[2];
 	for (int32 I = 0; I < 2; I++)
 	{
-		const FVector H = Mesh->GetBoneLocation(HandN[I]);
-		Fingers[I] = (Mesh->GetBoneLocation(KnuckleN[I]) - H).GetSafeNormal();
-		ThumbWay[I] = (Mesh->GetBoneLocation(ThumbN[I]) - Mesh->GetBoneLocation(PinkyN[I])).GetSafeNormal();
+		const FVector H = Bones.Bone(Mesh, HandN[I]);
+		Fingers[I] = (Bones.Bone(Mesh, KnuckleN[I]) - H).GetSafeNormal();
+		ThumbWay[I] = (Bones.Bone(Mesh, ThumbN[I]) - Bones.Bone(Mesh, PinkyN[I])).GetSafeNormal();
 		Palm[I] = FVector::CrossProduct(Fingers[I], ThumbWay[I]).GetSafeNormal() * (I == 1 ? 1.f : -1.f);
 		At[I] = H + Fingers[I] * (7.f * S) + Palm[I] * (2.5f * S);
 	}
@@ -3422,8 +3432,7 @@ void ANpcBody::PlacePoseProp(int32 Which)
 		// the open book at the chest between the palms, its face up to the eyes (the reader manner's two-handed hold)
 		Loc = (At[0] + At[1]) * 0.5;
 		const FVector Across = (At[0] - At[1]).GetSafeNormal(UE_SMALL_NUMBER, GetActorQuat().GetAxisX());
-		static const FName HeadN(TEXT("head"));
-		const FVector Face = Mesh->GetBoneLocation(HeadN) + FVector(0.f, 0.f, 8.f) - Loc;
+		const FVector Face = Bones.Bone(Mesh, FB::Head) + FVector(0.f, 0.f, 8.f) - Loc;
 		Rot = FRotationMatrix::MakeFromXZ(Across, Face).Rotator();
 	}
 	else
@@ -3435,9 +3444,9 @@ void ANpcBody::PlacePoseProp(int32 Which)
 		Rot = FRotationMatrix::MakeFromXZ(Along, Fingers[1]).Rotator();
 	}
 	// on the hand's socket (the book's: the right hand, as the manners'), placed relative to it as the last pose left it
-	if (PoseProp->GetAttachParent() != Mesh || PoseProp->GetAttachSocketName() != HandN[1])
+	if (PoseProp->GetAttachParent() != Mesh || PoseProp->GetAttachSocketName() != FB::Name(HandN[1]))
 	{
-		PoseProp->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, HandN[1]);
+		PoseProp->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, FB::Name(HandN[1]));
 	}
 	PoseProp->SetWorldLocationAndRotation(Loc, Rot);
 }

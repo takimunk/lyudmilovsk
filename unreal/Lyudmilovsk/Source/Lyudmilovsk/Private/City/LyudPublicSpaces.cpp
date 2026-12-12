@@ -1005,6 +1005,7 @@ void ALyudFairRides::AddRide(const FString& Kind, const FVector& At, float Yaw, 
 		C->SetCastShadow(false);                      // a turning shadow would invalidate the shadow map's pages every frame
 		C->bAffectDynamicIndirectLighting = false;    // movers out of Lumen (docs/benchmark.md)
 		C->bAffectDistanceFieldLighting = false;
+		C->bVisibleInRayTracing = false;              // (and out of the ray-traced scene: moved every frame)
 		C->SetCachedMaxDrawDistance(30000.f);
 		C->LightingChannels.bChannel1 = true;
 		C->SetupAttachment(RootComponent);
