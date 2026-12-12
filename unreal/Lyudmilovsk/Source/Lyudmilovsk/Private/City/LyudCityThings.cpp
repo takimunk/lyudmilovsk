@@ -511,6 +511,10 @@ void ULyudCityThings::StartOver()
 	}
 	CupMatchCup = -1;
 	Saved.Reset();
+	// (a load's refund still waiting for the hero must not be paid into the new game)
+	LoadedSleepPaid = LoadedGamePaid = SavedSleepPaid = SavedGamePaid = 0;
+	LoadedSleepPaidAct = LoadedGamePaidAct = SavedSleepPaidAct = SavedGamePaidAct = -1;
+	LoadedShowPaid = SavedShowPaid = 0;
 	GreetedPlot = NAME_None;
 	PlotThing = -1;
 	ResetHeroState();
@@ -1376,6 +1380,11 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		}
 		return;
 	}
+	// a radio's switch takes no time (its act's minutes were for the page of words the music now replaces)
+	if (O.Minutes > 0 && !O.bClosed && O.Act >= 0 && ActInstant.IsBound() && ActInstant.Execute(LyudCityThingsImpl::Str(Model->Acts[(size_t)O.Act].Id)))
+	{
+		O.Minutes = 0;
+	}
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	if (O.Price > 0 && (!Inv || !Inv->Spend(O.Price)))
 	{
@@ -1405,7 +1414,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	}
 	// what the staff give him (a ticket, a book) is handed across: the one on shift at the counter puts a hand out toward
 	// him (it went into his bag while their hands hung at their sides)
-	const LyudCity::FAct* GiveAct = bGiven ? Model->ActOf(Thing) : nullptr;
+	// (the act that ran and gave it: a stay's act has its own staff, or none)
+	const LyudCity::FAct* GiveAct = !bGiven ? nullptr : O.Act >= 0 && O.Act < (int32)Model->Acts.size() ? &Model->Acts[(size_t)O.Act] : Model->ActOf(Thing);
 	const UPeopleLifeSubsystem* GiveLife = GiveAct && !GiveAct->NeedsStaff.empty() ? UPeopleLifeSubsystem::Get(this) : nullptr;
 	const APawn* GiveTo = GiveLife ? UGameplayStatics::GetPlayerPawn(this, 0) : nullptr;
 	if (GiveLife && GiveTo)
@@ -1603,7 +1613,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		ClosePage();
 		const FText ShowLine = O.Line.empty() ? FText::GetEmpty() : LineText(LyudCityThingsImpl::Str(O.Line));
 		// a cinema's session: the day's real films first (docs/cinema.md); the session's show waits for them
-		const LyudCity::FAct* SessionAct = Model->ActOf(Thing);
+		// (the act that ran: a stay's or the closed hall's act is not the thing's own session, and has no films)
+		const LyudCity::FAct* SessionAct = O.Act >= 0 && O.Act < (int32)Model->Acts.size() ? &Model->Acts[(size_t)O.Act] : Model->ActOf(Thing);
 		ULyudCinema* Cinema = ULyudCinema::Get(this);
 		if (SessionAct && Cinema && Cinema->Begin(LyudCityThingsImpl::Name(T.Plot), LyudCityThingsImpl::Name(SessionAct->Id), bSeated))
 		{
@@ -1866,6 +1877,7 @@ void ULyudCityThings::Tick(float DeltaTime)
 			LoadedSleepPaidAct = -1;
 			LoadedGamePaid = 0;
 			LoadedGamePaidAct = -1;
+			LoadedShowPaid = 0;
 		}
 	}
 	const double Now = World->GetTimeSeconds();

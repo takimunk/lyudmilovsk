@@ -104,7 +104,8 @@ namespace LyudPeople
 		std::vector<V3> Reach;
 		int SnowJob = -1;           // a snow place's slot: the stretch of path it stands for (its near end is Pos), -1 none
 		// a counter's queue (tools/town/counters.py, docs/counters.md): which line (FWorld::Queues) and the place in it, 0 the
-		// one being served; bHeld: the hero stands there (FWorld::SetHeroAt), so it counts as taken
+		// one being served; bHeld: the hero stands there (FWorld::SetHeroAt), or sits on the slot's thing (the game's
+		// UPeopleLifeSubsystem::UpdateThingHolds), so it counts as taken
 		int Queue = -1;
 		int QueueN = -1;
 		bool bHeld = false;
@@ -118,6 +119,7 @@ namespace LyudPeople
 		std::string OwnerKey;       // "owner" in town_places.json: that person's key (ReserveOwnSlots looks it up: an allotment bed's keeper)
 		std::vector<int> Users;     // who is using or going to it now
 		int K = -1;                 // Kind interned (FWorld::Index; -1 not yet: compared by name)
+		int SeatRegulars = 0;       // a club seat: how many people have its tag as their usual station (FWorld::Index)
 		bool Free(int Person) const;
 	};
 
@@ -455,6 +457,7 @@ namespace LyudPeople
 		int Activity = -1;
 		int Place = -1, Slot = -1;
 		double Until = 0.0;         // sim seconds the activity lasts till
+		double DutyEnd = -1.0;      // a duty (or bed) set out for: when it ends (sim seconds), however long the way there; -1 none
 		float Minutes = 0.f;        // how long it will do it once there
 		double WanderAt = 0.0;      // a walk: when to go on to the next spot
 		double StateStart = 0.0;
@@ -479,6 +482,8 @@ namespace LyudPeople
 		float Think = 0.f;
 		float Recheck = 60.f;       // s till they next look up from what they do
 		bool bBreak = false;        // wants a break from a duty (to eat)
+		int8_t UnmetNeed = -1;      // a need nothing open could meet at their last choice (hungry at night) ...
+		double UnmetUntil = -1e18;  // ... not called off what they chose instead for it again till then
 		bool bOnBreak = false;      // on it: the duty waits till this activity ends
 		bool bRideExternal = false; // the ride is the cable car's (RideHook took it): it ends with EndRide
 		bool bTrain = false;        // waiting for or riding the train

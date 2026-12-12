@@ -101,6 +101,10 @@ private:
 	double PhaseUntil = 0.0;
 	int32 Conductor = -1;
 	UPROPERTY(Transient) TObjectPtr<ANpcBody> Body;
+	/** The way the conductor's body faces now (deg; turned toward the way he wants at a walking turn's pace, not snapped:
+	 *  the body itself is snapped onto the moving car every frame). bConductorYaw: set for this body. */
+	float ConductorYaw = 0.f;
+	bool bConductorYaw = false;
 
 	TSharedPtr<SLyudCityPage> Page;
 	double PageUntil = 0.0;

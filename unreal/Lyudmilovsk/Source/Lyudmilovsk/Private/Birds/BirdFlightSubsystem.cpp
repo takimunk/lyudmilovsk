@@ -28,6 +28,7 @@
 #include "Photo/LyudPhoto.h"
 #include "Sea/LyudSea.h"
 #include "Sound/SoundBase.h"
+#include "UI/LyudGameScreen.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -917,6 +918,7 @@ void UBirdFlightSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Super::OnWorldBeginPlay(InWorld);
 	if (ULyudSaveSubsystem* Save = ULyudSaveSubsystem::Get(&InWorld))
 	{
+		PlaceHandle = Save->OnPlacePlayer.AddUObject(this, &UBirdFlightSubsystem::OnPlacePlayer);
 		SaveHandle = Save->OnBeforeSave.AddUObject(this, &UBirdFlightSubsystem::OnBeforeSave);
 		LoadHandle = Save->OnAfterLoad.AddUObject(this, &UBirdFlightSubsystem::OnAfterLoad);
 	}
@@ -928,17 +930,18 @@ void UBirdFlightSubsystem::Deinitialize()
 	SetHeroHint(FText::GetEmpty());
 	if (ULyudSaveSubsystem* Save = GetWorld() ? ULyudSaveSubsystem::Get(GetWorld()) : nullptr)
 	{
+		Save->OnPlacePlayer.Remove(PlaceHandle);
 		Save->OnBeforeSave.Remove(SaveHandle);
 		Save->OnAfterLoad.Remove(LoadHandle);
 	}
 	Super::Deinitialize();
 }
 
-void UBirdFlightSubsystem::OnBeforeSave(ULyudSaveGame* Save)
+void UBirdFlightSubsystem::OnPlacePlayer(ULyudSaveGame* Save)
 {
-	ABirdPawn* B = Bird.Get();
-	bSavedAsBird = B != nullptr && B->GetMode() != EBirdMode::Leaving;
-	if (B)
+	// (its own event, before OnBeforeSave: the cable car's hook moves a hero left aboard a cabin on to its station, and
+	// this one, run after it, put him back in the air where the cabin had been)
+	if (Bird.IsValid())
 	{
 		// the save's player is the hero where he stands; the bird is its own record. Also during the camera's flight
 		// back to him: the pawn is still the bird then, and the save had taken the bird's place for the hero's (loaded,
@@ -955,6 +958,12 @@ void UBirdFlightSubsystem::OnBeforeSave(ULyudSaveGame* Save)
 		}
 		Save->ControlRotation = HeroControl;
 	}
+}
+
+void UBirdFlightSubsystem::OnBeforeSave(ULyudSaveGame* Save)
+{
+	ABirdPawn* B = Bird.Get();
+	bSavedAsBird = B != nullptr && B->GetMode() != EBirdMode::Leaving;
 	if (bSavedAsBird)
 	{
 		SavedSpecies = B->GetSpecies();
@@ -1234,6 +1243,18 @@ bool UBirdFlightSubsystem::RecallBird()
 	int32 Id = -1;
 #if LYUD_HAS_BIRDLIFE
 	UBirdLifeSubsystem* Life = GetWorld()->GetSubsystem<UBirdLifeSubsystem>();
+	if (Life && LastClaimId >= 0 && Life->IsBirdAway(LastClaimId))
+	{
+		// the friend is a migrant gone south for the season: it can't come to the hand (Claim refuses a gone bird, and
+		// the player flew a stand-in swallow in January with the gone one's id as his)
+		if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
+		{
+			const FBirdSpecies* Row = UBirdSpeciesLibrary::Find(LastSpecies);
+			Screen->Toast(LyudText::Get(TEXT("ui.tame.summon_away"), { FStringFormatArg(Row ? Row->DisplayName().ToString() : LastSpecies.ToString()) }));
+		}
+		bRecallArmed = false;      // once per press, not a toast every 1.2 s while R is held
+		return false;
+	}
 	if (Life && LastClaimId >= 0)
 	{
 		FBirdLifeInfo Info;

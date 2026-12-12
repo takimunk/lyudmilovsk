@@ -22,7 +22,8 @@
 using namespace LyudPeople;
 
 static const char* DataDir = "unreal/Lyudmilovsk/Content/PeopleData";
-static const char* AnimalsDir = "unreal/Lyudmilovsk/Content/AnimalsData";
+// (the walk grid: LYUD_ANIMALS_DIR points at one built from the map when the checkout has only its LFS pointer, as peoplesim)
+static const char* AnimalsDir = std::getenv("LYUD_ANIMALS_DIR") && *std::getenv("LYUD_ANIMALS_DIR") ? std::getenv("LYUD_ANIMALS_DIR") : "unreal/Lyudmilovsk/Content/AnimalsData";
 static int Failures = 0;
 
 #define CHECK(Cond, ...) do { if (Cond) { std::printf("  ok   "); } else { std::printf("  FAIL "); Failures++; } std::printf(__VA_ARGS__); std::printf("\n"); } while (0)
@@ -1251,6 +1252,8 @@ static void Friends()
 	if (Next >= 0)
 	{
 		int Ok = 0, Tried = 0;
+		bool Sits = false;
+		std::string SatAs;
 		for (FPerson& P : W.People)
 		{
 			if (!P.bTown || P.Age < 18 || P.Occupation == "away" || Tried >= 5)
@@ -1261,10 +1264,14 @@ static void Friends()
 			if (W.OrderBeside(P.Id, W.Slots[(size_t)Bench].Pos, 2.5f, 15.0))
 			{
 				Ok += P.Reserved >= 0 && P.Reserved != Bench && (W.Slots[(size_t)P.Reserved].Pos - W.Slots[(size_t)Bench].Pos).Len() < 2.5f ? 1 : 0;
+				// (sitting there: ULyudFriends waits for the Sit pose; a walk fitted the bench first, and they stood and went on)
+				SatAs = W.Activities[(size_t)P.Activity].Id;
+				Sits = W.Activities[(size_t)P.Activity].Pose == EPose::Sit && !W.Activities[(size_t)P.Activity].bWander;
 				break;
 			}
 		}
 		CHECK(Ok == 1, "a friend sent to sit beside him takes the next seat, not his (%d)", Ok);
+		CHECK(Sits, "... and sits on it (%s)", SatAs.c_str());
 	}
 }
 

@@ -526,7 +526,13 @@ private:
 	/** A rider of the train: seated on a seat of the train they board while it is drawn, else hidden. */
 	void PresentTrainRider(int32 Id, const FVector& Cam, float Draw, float DeltaTime);
 	void ApplySaved();
-	ANpcBody* BodyFor(int32 Id);
+	/** Everybody placed anew (a load, a clock jump: Resettle): each body drawn takes its new place, facing and clip at once. */
+	void ForgetBodyPoses();
+	/** Their body: their own, a parked one of their look, or a new one (a townsperson's beyond 30 m, !bNear, only while
+	 *  TownSpawnsLeft lasts this frame); null while none can be had yet. */
+	ANpcBody* BodyFor(int32 Id, bool bNear = true);
+	/** New townsfolk bodies still to be made this frame (lyud.People.SpawnsPerFrame; Present sets it). */
+	int32 TownSpawnsLeft = 0;
 	void ShowPlaced(AActor* Actor, bool bShow);
 };
 
@@ -572,6 +578,9 @@ public:
 	 *  Tilt (the seat's rotation against its upright yaw) about Pivot (world cm, the seat's top), so the hips stay on the seat
 	 *  and the body leans with it instead of sitting upright on a leaning chair. */
 	void TiltNextDrive(const FQuat& Tilt, const FVector& Pivot) { CarryTilt = Tilt; CarryPivot = Pivot; bCarryTilt = true; }
+	/** How long a sit-down or a stand-up (Transit 1, 2) is given (the life's SitSeconds, PeopleSim.cpp): Drive plays those
+	 *  clips to fit it. Whoever drives a body into a seat by hand keeps Transit 1 that long. */
+	static constexpr float SitSeconds = 2.4f;
 	/** On a bicycle, getting on or off it, or leading it by the bars (ULyudBikeSubsystem::PresentPerson does this instead of
 	 *  Drive while the person has their bike in hand); a null Bike lets go of it. Ground: the feet's point, cm. */
 	void DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVector& Ground, float Yaw, float Speed, float DeltaTime);
@@ -708,6 +717,8 @@ private:
 	float MannerSince = 0.f, MannerLeft = -1.f;
 	bool bMannerLeft = false;
 	bool bLookGiven = false;
+	/** LookAtPoint's look lasts until then (Clock). */
+	float LookGivenUntil = -1.f;
 	bool bStandPlaced = false;
 	/** The gesture of the manner for this pose (none in a transition, asleep, at a computer, on a bike); true if a clip of
 	 *  its own was played for it. Then the prop into the hands. */
