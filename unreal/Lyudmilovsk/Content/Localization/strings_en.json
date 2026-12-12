@@ -2541,5 +2541,6 @@
  "item.kite_stunt.desc": "A wing on two lines with two handles. Pull the left one and it goes left: loops, figure eights, passes right over the sand. It wants a fresher wind and an open beach.",
  "item.kite_dragon.name": "Dragon kite",
  "item.kite_dragon.desc": "A painted head and a very long tail of light cloth. It flies unhurriedly and likes a steady wind. Unrolling it and rolling it up is a job for two.",
- "dev.tp.kite_poplar": "The poplar with the kite (Sun Square)"
+ "dev.tp.kite_poplar": "The poplar with the kite (Sun Square)",
+ "ui.kite.rescue.tyoma": "Got it down! Tyoma's diamond. I'll take it to him at the club."
 }
