@@ -6355,7 +6355,7 @@ say = town.pursuit_watch_kid.1..2
 
 # The weekend fair on the promenade (docs/weekend_fair.md): put up on Friday evening (wfair_set_up), open on Saturday
 # and Sunday: the tents' people (wfair_vend), the lane (wfair_stroll, wfair_eve_stroll under the strings of bulbs),
-# the queues (wfair_buy, wfair_ticket), a toffee apple eaten on the spot (wfair_snack), the chain swing and the swing
+# the queues (wfair_buy, wfair_ticket), a candy apple eaten on the spot (wfair_snack), the chain swing and the swing
 # boats (wfair_ride_chain, wfair_ride_boats, wfair_watch by the fence), tin can alley and the wheel of luck
 # (wfair_game), the barrel organ (wfair_listen). Russian: the speaker's own words never agree in gender.
 

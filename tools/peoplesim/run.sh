@@ -8,7 +8,12 @@
 #   tools/peoplesim/run.sh winter                winter play on the town (also part of test): the rink, the ice hole, the banya
 #   tools/peoplesim/run.sh days [n] [off]        the town over n days (7): diaries, how alike the days are, colds, plans, errands (town_days.h; off: as before)
 #   tools/peoplesim/run.sh pursuits [n] [off]    the town over n days (7): things carried, errands for them, the circles, onlookers (town_pursuits.h)
+#                                                and what keeps out of whose way (14 days: books back, nobody stuck; ~5 min)
+#   tools/peoplesim/run.sh pursuits_rules        the pursuits' rules one at a time: a thing's most, the same things for the same day,
+#                                                no bread to be had, the crumbs tame nobody for the player (pursuits_rules.h; ~1 min)
 #   tools/peoplesim/run.sh circles [n]           the hero at the circles' meetings: the rules alone, then the town over n days (14) (circle_guest.h, docs/circles.md)
+#                                                and the circles' own meetings: each gathers 3+ at once (the choir 5+, on its stage chairs),
+#                                                nobody on an off day, FWorld::MeetNow 4 in the model's window (~5 min; the rules alone: tools/circlesim)
 #   tools/peoplesim/run.sh bookclub              the library's book club on Thursday evenings (book_club_people.h)
 #   tools/peoplesim/run.sh cruise                the motor ship's people over a voyage: watches, meals, berths, the twins (cruise_people.h)
 #   tools/peoplesim/run.sh street                the street's everyday life: the barrel and the cart, the dawn, the yards, the seasons (street_people.h)
@@ -16,6 +21,7 @@
 #   tools/peoplesim/run.sh promenade             the summer evenings: dances on the square, the Sunday band, the evening walk (promenade_people.h)
 #   tools/peoplesim/run.sh wfair                 the weekend fair on the promenade: the crew, the lane, the queues, the rides (wfair_people.h)
 #   tools/peoplesim/run.sh festcrowd             a holiday's crowd: the Big Sun's zenith and City Day's concert, played and jumped to (fest_people.h)
+#   tools/peoplesim/run.sh wfair_edges           the fair's Sunday closing, a Saturday shower, a Monday; the riders against the rides' goes (wfair_people.h)
 #   tools/peoplesim/run.sh sailing               the sailing school's members over a May and a July week (sailing_people.h, docs/yacht_school.md)
 #   tools/peoplesim/run.sh bench [weekday hour seconds hz]  ms per step as the game steps it (Wednesday noon, 60 s at 60 Hz) and a checksum (bench_people.h)
 #   tools/peoplesim/run.sh day [start_hour hours] -> Saved/PeopleSim/day.csv + acts.txt
@@ -29,7 +35,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="$ROOT/unreal/Lyudmilovsk/Source/Lyudmilovsk/Private"
 mkdir -p "$ROOT/Saved/PeopleSim"
 GRID="$ROOT/unreal/Lyudmilovsk/Content/AnimalsData/animal_world.bin"
-if [ -z "$LYUD_ANIMALS_DIR" ] && [ "$(head -c 7 "$GRID" 2>/dev/null)" = "version" ]; then
+if [ -z "$LYUD_ANIMALS_DIR" ] && [ "$(head -c 7 "$GRID" 2>/dev/null | tr -d '\0')" = "version" ]; then
 	LYUD_ANIMALS_DIR="$ROOT/Saved/PeopleSim/animals"
 	if [ ! -s "$LYUD_ANIMALS_DIR/animal_world.bin" ]; then
 		echo "(animal_world.bin is only a pointer: building the walk grid into Saved/PeopleSim/animals)"

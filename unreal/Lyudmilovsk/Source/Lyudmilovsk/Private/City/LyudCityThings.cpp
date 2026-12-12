@@ -537,6 +537,9 @@ void ULyudCityThings::OnGameSaving_Implementation()
 	SavedGamePaid = bGameNotBegun ? FMath::Max(GamePaid, 0) : 0;
 	// a free game (a job's shift) too: its try of the day was counted at the start, the load gives it back
 	SavedGamePaidAct = bGameNotBegun ? GamePaidAct : -1;
+	// the cinema's newsreel with the session held behind it: the load has neither, the ticket and the day's use come back
+	SavedShowPaid = bShowHeld ? FMath::Max(HeldPaid, 0) : 0;
+	SavedShowPaidAct = bShowHeld && HeldPaid > 0 ? HeldPaidAct : -1;
 	if (Loading.IsValid() || !Model)
 	{
 		// still parsing: what was restored (or nothing) is what there is
@@ -566,6 +569,10 @@ void ULyudCityThings::OnGameLoaded_Implementation()
 	LoadedSleepPaidAct = SavedSleepPaidAct;
 	LoadedGamePaid = SavedGamePaid;
 	LoadedGamePaidAct = SavedGamePaidAct;
+	LoadedShowPaid = SavedShowPaid;
+	LoadedShowPaidAct = SavedShowPaidAct;
+	SavedShowPaid = 0;
+	SavedShowPaidAct = -1;
 	SavedSleepPaid = 0;
 	SavedSleepPaidAct = -1;
 	SavedGamePaid = 0;
@@ -1186,6 +1193,8 @@ void ULyudCityThings::ReleaseHeldShow(bool bGoOn)
 	bShowHeld = false;
 	const int32 Thing = HeldThing;
 	HeldThing = -1;
+	HeldPaid = 0;
+	HeldPaidAct = -1;
 	if (!bGoOn)
 	{
 		// left with E (the cinema may tick before this in the frame): that press must not run the hall seat's session again
@@ -1290,7 +1299,9 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	{
 		return;
 	}
-	const LyudCity::FWhen Now = LyudCityThingsImpl::When(World);
+	// after a procedure the act is asked at the time the scene began: one that ran past closing time (or a time boundary)
+	// was scored, its result page given, and then the act refused
+	const LyudCity::FWhen Now = bRunAfterProc ? Model->ProcBegan() : LyudCityThingsImpl::When(World);
 	const LyudCity::FThing& T = Model->Things[Thing];
 	const bool bShutWords = Model->ActIndexNow(Thing, Now, bOpenAllHours) != T.Act;
 	// a film, a play or the TV from a sofa: sit down first (not from the console, which runs things from anywhere)
@@ -1439,7 +1450,11 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		}
 		AnnounceStamps(Fresh);
 	}
-	ULyudQuests::Notify(this, LyudCityThingsImpl::Name(O.Event), LyudCityThingsImpl::Str(O.Target));
+	// (a mini-game's act is told when the game is played out: a small job's shift counted at the first E, before a scoop)
+	if (O.Game < 0)
+	{
+		ULyudQuests::Notify(this, LyudCityThingsImpl::Name(O.Event), LyudCityThingsImpl::Str(O.Target));
+	}
 	// "visit" at every use (an objective waiting for it must not wait for tomorrow because the plot was used this morning);
 	// not for the words of a shut plot's thing
 	if (!O.Plot.empty() && !O.bClosed)
@@ -1511,6 +1526,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		{
 			GamePaid = O.Price;
 			GamePaidAct = O.Act;
+			GameDoEvent = LyudCityThingsImpl::Name(O.Event);
+			GameDoTarget = LyudCityThingsImpl::Str(O.Target);
 		}
 		else
 		{
@@ -1596,6 +1613,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 			HeldLine = ShowLine;
 			HeldMinutes = O.Minutes;
 			bHeldSeated = bSeated;
+			HeldPaid = O.Price;
+			HeldPaidAct = O.Act;
 			SetPrompted(-1);
 			return;
 		}
@@ -1814,7 +1833,7 @@ void ULyudCityThings::Tick(float DeltaTime)
 	}
 	// saved with a paid bed's chooser up or a paid game not begun: the load has no chooser and no game, the money and the
 	// day's use come back (as EndLie and EndGame give them back when he leaves)
-	if (LoadedSleepPaid > 0 || LoadedGamePaid > 0 || LoadedGamePaidAct >= 0)
+	if (LoadedSleepPaid > 0 || LoadedGamePaid > 0 || LoadedGamePaidAct >= 0 || LoadedShowPaid > 0)
 	{
 		if (ULyudInventory* LoadedInv = ULyudInventory::Get(this); LoadedInv && UGameplayStatics::GetPlayerPawn(World, 0))
 		{
@@ -1831,7 +1850,18 @@ void ULyudCityThings::Tick(float DeltaTime)
 			{
 				Model->UncountGame(LoadedGamePaidAct, LyudCityThingsImpl::When(World, false).Day);
 			}
-			UE_LOG(LogLyudCity, Display, TEXT("CityThings: loaded mid-choice: %d for the bed, %d for the game back"), LoadedSleepPaid, LoadedGamePaid);
+			if (LoadedShowPaid > 0)
+			{
+				LoadedInv->Earn(LoadedShowPaid);
+				if (LoadedShowPaidAct >= 0)
+				{
+					Model->Uncount(LoadedShowPaidAct, LyudCityThingsImpl::When(World).Day);
+				}
+			}
+			UE_LOG(LogLyudCity, Display, TEXT("CityThings: loaded mid-choice: %d for the bed, %d for the game, %d for the cinema back"), LoadedSleepPaid,
+				LoadedGamePaid, LoadedShowPaid);
+			LoadedShowPaid = 0;
+			LoadedShowPaidAct = -1;
 			LoadedSleepPaid = 0;
 			LoadedSleepPaidAct = -1;
 			LoadedGamePaid = 0;
@@ -2932,6 +2962,11 @@ void ULyudCityThings::FinishGame()
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: tournament %s round %d: %s"), Cup ? *LyudCityThingsImpl::Str(Cup->Id) : TEXT("?"), CupMatchRound, *CupNote);
 		CupMatchCup = -1;
 	}
+	// the act's own event now the game is played (a job's shift done, a match played): win or lose
+	if (!GameDoEvent.IsNone())
+	{
+		ULyudQuests::Notify(this, GameDoEvent, GameDoTarget);
+	}
 	UE_LOG(LogLyudCity, Display, TEXT("CityThings: game over on %s: %s %d:%d line=%s"), *LyudCityThingsImpl::Str(Model->Things[(size_t)Thing].Id),
 		UTF8_TO_TCHAR(LyudCity::GameResultName(End.Result)), Score, OppScore, *LyudCityThingsImpl::Str(End.Line));
 	if (ULyudInventory* Inv = ULyudInventory::Get(this))
@@ -3040,6 +3075,8 @@ void ULyudCityThings::EndGame(bool bFinished)
 	GameBeatShown = -1;
 	GamePaid = 0;
 	GamePaidAct = -1;
+	GameDoEvent = NAME_None;
+	GameDoTarget.Reset();
 }
 
 bool ULyudCityThings::StartGameAt(const FString& ThingId)
@@ -3856,6 +3893,15 @@ void ULyudCityThings::ResetHeroState()
 	bProcLying = false;
 	EndProcedure(false);
 	EndShow();
+	// the cinema's newsreel goes with the rest (a held session's ticket comes back from the save, OnGameLoaded)
+	if (bShowHeld)
+	{
+		if (ULyudCinema* HeldCinema = ULyudCinema::Get(this))
+		{
+			HeldCinema->Stop(false);
+		}
+		ReleaseHeldShow(false);
+	}
 	ClosePage();
 	if (FadeMinutes > 0 || bFadingIn)
 	{

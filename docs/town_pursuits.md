@@ -14,7 +14,7 @@ Saturday on the pier, and who stops to look.
 | Things in the hands | `Content/PeopleData/manners.json` (rows `"from": "town_pursuits"`, the condition `"has"`) |
 | Lines (ru, en, ja) | `tools/barks/lines/21_pursuits.txt` |
 | The game's side: crumbs for the birds, console, developer mode | `PeopleLife.cpp` (`RefreshMorsels`), `Private/People/LyudTownPursuits.cpp` |
-| Test outside the engine | `tools/peoplesim/run.sh pursuits [days] [off]` (`tools/peoplesim/town_pursuits.h`) |
+| Test outside the engine | `tools/peoplesim/run.sh pursuits [days] [off]` (`tools/peoplesim/town_pursuits.h`), `run.sh pursuits_rules` (`pursuits_rules.h`) |
 
 ## Things
 
@@ -52,8 +52,10 @@ its own (`FPerson::ThingTag`) for the game to name a title by.
 
 **Nothing is saved.** When the world begins (a new game, a load, the calendar set to another day) `FWorld::RollThings`
 gives everybody what they would have by then, from the day and who they are: seven in ten of the library's regulars
-hold a book borrowed some days ago and partly read, nearly half of those who feed the birds have a crust. Every
-midnight it takes away what went stale.
+hold a book borrowed some days ago and partly read, nearly half of those who feed the birds have a crust (a book only to
+whoever has a free hour some day while the library is open: the lifeguard on the beach from ten to seven every day was
+given one and never took it back). Everybody else begins with nothing, also after the calendar is set to another day.
+Every midnight it takes away what went stale.
 
 ## Circles
 
@@ -101,17 +103,36 @@ bonfire (0.5), birds being fed, a kite, a sketcher (0.5), anglers, a castle on t
 `tools/peoplesim/run.sh pursuits [days] [off]` runs the town from a Monday (7 days), prints a few people's stories and
 checks: bread bought before the birds are fed and never fed without, books borrowed, read and returned only when due,
 flowers bought by guests, the anglers' catch, the circles' meetings attended, onlookers few and brief, a step's cost.
+All the time it also watches the rules of "What keeps out of whose way": nobody over a thing's most or holding it past its
+days; every feeding uses its bread up; no want's errand begun within 1.5 h of a date, a plan, the outing or a circle, and
+nobody on one or at the want while that is on; only the idle stop to watch; a ritual that needs a thing is kept without it
+in hand (1.5 h before) at least as often as with it; a library book back within a week of being due; nobody on the way
+over an hour and a half. `pursuits 14` (~5 min) is the two weeks a book needs. `run.sh pursuits_rules` (~1 min) takes
+the rules one at a time: a thing's most; the same things for the same day and seed however the calendar got there (two
+worlds, over midnight, set a week on and back) and two runs of the same Saturday morning alike; no bread to be had
+anywhere (the wants dropped, nobody feeds without it or is left on the way, the crusts kept are fed); and the game's
+side of the crumbs (PeopleLife.cpp throws them as somebody else's, BirdSim.cpp's pecking adds trust at the player's own
+pile only). Rows in tools/run_all_suites.sh: `peoplesim.pursuits_rules`, `peoplesim.pursuits.off`, and (slow)
+`peoplesim.pursuits`, `peoplesim.pursuits.weeks`.
 
-A week of the same town and seed (cloud Linux, 984 people):
+`off` is not the town before the pursuits: their data changed rows the old life had (`library_return` became the due
+book's return, off without the pursuits; `treat_cats` is new and without the pursuits needs no catch; the choir's stand is
+a new place). The off run checks only that nothing of the pursuits happens.
+
+A week of the same town and seed (cloud Linux, 984 people; 2026-12-12, after the test's rules were added):
 
 | | |
 |---|---|
-| errands for bread made, and the birds fed after | 634 errands, 625 fed the birds within four hours |
-| books out when the week begins, borrowed, returned | 286 out, 156 borrowed, 113 returned |
-| flowers bought, carried to the visit | 13 bought, 11 carried |
-| stops to watch | 1529 stops, 2 at one show at most, none over three minutes |
+| errands for bread made, and the birds fed after | 621 errands, 614 fed the birds within four hours |
+| books out when the week begins, borrowed, returned | 276 out, 158 borrowed, 108 returned |
+| flowers bought, carried to the visit | 15 bought, 13 carried |
+| stops to watch | 1442 stops, 2 at one show at most, none over three minutes |
 | circle meetings with half or more of the members there | 8 of 8, all 6 circles |
-| a step of 2 s: with the pursuits, without | 0.637 ms, 0.635 ms |
+| feedings of the birds, the bread used up | 947, all 947 |
+| a ritual needing bread, without it 1.5 h before: kept; with it: kept | 365 of 981; 100 of 419 |
+| books back after being due (two weeks) | 329, 0.6 days at the median, 6.6 at most; none a week past due |
+| out of each other's way (over the most, stale, errands near an appointment, idle-less onlookers, on the way over 1.5 h) | all 0 |
+| a step of 2 s: with the pursuits, without | 0.46 ms; (before: 0.637 ms, 0.635 ms) |
 
 ## The book's title
 

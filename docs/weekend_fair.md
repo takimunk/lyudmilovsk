@@ -39,7 +39,7 @@ before the level opens leaves the fair out.
 
 ## The lane
 
-Frame: `K0 = (170.46, 1217.9)`, a metres north along the kerb, i metres inland. Tents at i 9.6 facing inland (a -40 toffee
+Frame: `K0 = (170.46, 1217.9)`, a metres north along the kerb, i metres inland. Tents at i 9.6 facing inland (a -40 candy
 apples, -20 candy floss, 0 tea and bagels, 20 sweets, 40 balloons and toys), the hoopla at a -57 on the same side, a long
 table with two benches at a 5 beside the tea tent; across the lane the cash booth with the poster, tin can alley, the organ,
 the wheel of luck; behind them the chain swing and the boats. Poles every 20 m on both sides carry
@@ -125,12 +125,31 @@ waltz while `wfair_open` lasts and the hero is within 110 m, and cross-fades (4 
 comes on and back if it goes off while open; while the evening's sound is not imported the waltz plays on. Barks:
 `tools/barks/lines/21_weekend_fair.txt` (sets `wf_*` by activity). The boards carry a year-round notice (`tools/paper/strings_src.py`, `lost/wfair`).
 
-Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday and a Wednesday).
+Tests:
+
+| Command | What |
+|---|---|
+| `tools/funfairsim/run.sh` | all of the four below, then `weekend_fair.py --check` (a few seconds) |
+| `tools/funfairsim/run.sh model` | the rides' model: cycles, rest, fly-out, the boats, the hero's pumping |
+| `tools/funfairsim/run.sh clock` | `funfair.json`'s rides over whole cycles at the game's start, 8 days and 10 years on: no NaN, no jump across the cycle's wrap, every seat back on its spot at each stand |
+| `tools/funfairsim/run.sh calendar` | `StreetLifeModel.h`'s conditions every 5 minutes of 2026-2028 (the New Year weekend too), a frost, a day of rain, a shower |
+| `tools/funfairsim/run.sh data` | `check_fair_data.py`: the rides' places, things and cycles against the people's activities, the town's seats on the engine's rest pose of each seat (2 cm), the shops' goods, the collections, the quest, the crew's duties against the open hours |
+| `tools/citysim/run.sh fair` | the city things: what the hero gets on a Saturday with and without the crew, on a Wednesday, without a ticket or money; candy apples; the collection's pieces; a line at every quarter hour of the week in every weather |
+| `tools/peoplesim/run.sh wfair` | the real town through a Friday set-up, a Saturday and a Wednesday, the conditions by `StreetLifeModel.h`; every rider every second against the ride as the game turns it |
+| `tools/peoplesim/run.sh wfair_edges` | a Sunday to its closing and after, a Saturday shower, a Monday |
+
+The people's riders follow the game's rule for a go (`FWorld::CycleGoes`): a ride decides while it stands, so a go begun is
+ridden to its end though the hour strikes, and a ride shut while it stands (a shower) stays at rest the next run: its riders
+get off instead of sitting through a go that never comes.
 
 ## Open
 
 - Residents waiting for a ride all stand on the gate's one spot, and step from the gate straight onto their seats.
-- The crew's duty runs by the clock, not by `wfair_open`: in a shower they stay at closed tents.
+- The crew's duty is kept only while `wfair_open` holds (`FWorld::DutyNow` skips a duty whose activity's condition is off):
+  in a shower they leave the tents and come back after it (`peoplesim wfair_edges` prints it).
+- A hero seated on a ride that is shut during its stand (a shower) sits until he presses Space (the fare comes back), with no
+  word that the go is off.
+- A game saved aboard before the go began loads with the hero ashore and the fare spent.
 - The organ grinder's act plays no tune of its own (the loop is the music).
 - Nobody of the town sits at the long table; the watch acts have no resident counterpart (their snack spots and queues are as before).
 - The hoopla's barker stands at the booth's open front corner like the cans' (no animation of throwing rings for residents playing).

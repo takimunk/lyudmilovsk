@@ -22,6 +22,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -86,7 +87,8 @@ namespace LyudCircleGuest
 		 *  at the goodbye when he brought it ("back"). "" none. Once a day. */
 		std::string Bring, Back;
 		int BackCount = 1;
-		/** Who speaks first when they can: "adult" (the naturalists' leader), "" anybody. */
+		/** Who says the rounds when they can: "old" (the eldest there: the naturalists' leader), "" whoever's turn it is
+		 *  (ULyudCircles::Say reads it from the json; kept here for the tests). */
 		std::string Lead;
 		/** How many wordings of the town invitation there are (line.town.circle.<id>.invite.<n>). */
 		int Invites = 2;
@@ -282,6 +284,14 @@ namespace LyudCircleGuest
 		bool bByBring = false;  // he carries what the circle he stands by is glad of (the last Tick's FSeen)
 		/** The meeting he was at at the last Tick (a deed counts there), whether he joined or not. */
 		int At = -1;
+		/**
+		 * Whether circle C's meeting DaysAhead days from today will be held in the weather forecast for it (the town's
+		 * life keeps an outdoor circle home in the frost: the activity's "temp"). Null: always. The game sets it
+		 * (ULyudCircles: the weather's forecast at the meeting's hour); nobody invites him to, or reminds him of, a
+		 * meeting that won't happen.
+		 */
+		std::function<bool(int C, int DaysAhead)> WeatherFits;
+		bool Fits(int C, int DaysAhead) const { return !WeatherFits || WeatherFits(C, DaysAhead); }
 
 		void Reset()
 		{
@@ -356,7 +366,7 @@ namespace LyudCircleGuest
 				return false;
 			}
 			const int To = DaysToNext(C, Weekday, Hour);
-			return To >= 0 && To <= Data.R.InviteAheadDays;
+			return To >= 0 && To <= Data.R.InviteAheadDays && Fits(C, To);
 		}
 
 		/**
@@ -387,21 +397,21 @@ namespace LyudCircleGuest
 			const FState* St = Sc(By);
 			return St && St->InvitedDay >= 0 && !St->bVisitedToday(Day) ? 1 : 0;
 		}
-		/** The round whose "E" is offered (1-based; 0 none). */
 		/** Which set of rounds this day's meeting of the circle plays, from 0: by the visits he had before it, so the day's
 		 *  set stays the same when the visit is counted, when he leaves and comes back, and over a save. */
 		int SetNow(int C, int Day) const
 		{
-			if (!Ok(C))
+			const FState* St = Sc(C);
+			if (!Ok(C) || !St)
 			{
-				return 0;
+				return 0;       // (no state yet: before Reset)
 			}
-			const FState& St = States[(size_t)C];
-			const int Before = std::max(0, St.Visits - (St.LastDay == Day ? 1 : 0));
+			const int Before = std::max(0, St->Visits - (St->LastDay == Day ? 1 : 0));
 			return Before % std::max(1, Data.Circles[(size_t)C].Sets);
 		}
 		/** The number of a round's words (r<n>, do<n>, hero<n>): the sets one after another. */
 		int WordsOf(int C, int Day, int RoundN) const { return Ok(C) ? SetNow(C, Day) * Data.Circles[(size_t)C].Rounds + RoundN : RoundN; }
+		/** The round whose "E" is offered (1-based; 0 none). */
 		int PromptRound() const { return In >= 0 && Phase == EPhase::Prompt ? Round : 0; }
 
 		void Tick(float Dt, int Day, int Weekday, const FSeen& Seen, std::vector<FEvent>& Out)
@@ -559,12 +569,13 @@ namespace LyudCircleGuest
 					St.RemindDay = std::max(St.RemindDay, Day);
 					continue;
 				}
-				if (MeetsOn(C, Weekday) && St.RemindDay != Day && !St.bVisitedToday(Day) && Hour >= Ci.Hour - R.RemindAheadH && Hour < Ci.Hour - 0.25f)
+				if (MeetsOn(C, Weekday) && St.RemindDay != Day && !St.bVisitedToday(Day) && Hour >= Ci.Hour - R.RemindAheadH && Hour < Ci.Hour - 0.25f
+					&& Fits(C, 0))
 				{
 					St.RemindDay = Day;
 					Out.push_back({ EEvent::Remind, C, 0, 0 });
 				}
-				else if (Ci.Hour < R.EarlyHour && MeetsOn(C, Weekday + 1) && St.RemindDay != Day + 1 && Hour >= R.EveHour)
+				else if (Ci.Hour < R.EarlyHour && MeetsOn(C, Weekday + 1) && St.RemindDay != Day + 1 && Hour >= R.EveHour && Fits(C, 1))
 				{
 					St.RemindDay = Day + 1;
 					Out.push_back({ EEvent::Remind, C, 1, 0 });
