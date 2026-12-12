@@ -519,6 +519,7 @@ void ULyudCityThings::StartOver()
 	LoadedSleepPaid = LoadedGamePaid = SavedSleepPaid = SavedGamePaid = 0;
 	LoadedSleepPaidAct = LoadedGamePaidAct = SavedSleepPaidAct = SavedGamePaidAct = -1;
 	LoadedShowPaid = SavedShowPaid = 0;
+	LoadedShowPaidAct = SavedShowPaidAct = -1;
 	GreetedPlot = NAME_None;
 	PlotThing = -1;
 	ResetHeroState();
@@ -1881,7 +1882,6 @@ void ULyudCityThings::Tick(float DeltaTime)
 			LoadedSleepPaidAct = -1;
 			LoadedGamePaid = 0;
 			LoadedGamePaidAct = -1;
-			LoadedShowPaid = 0;
 		}
 	}
 	const double Now = World->GetTimeSeconds();
