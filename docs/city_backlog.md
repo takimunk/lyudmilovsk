@@ -165,7 +165,11 @@ rental, souvenirs, a dumpling house, a cheburek house, a beer bar). Each is now 
   by data (`tones`, `tone_by`: a quiet loop and sparse one-shots per plot, its own when shut; one pooled 2D component,
   checked five times a second), ten tones on 50 plots from existing sounds; every act `sound` checked, 16 aliases onto
   existing ids, the 56 still missing listed in docs "Sound ids". Not built on the Mac yet. Still open: no reverb, no
-  clock tick or radio files (no new audio in this pass), the tannoy; the Diary wavs (page turns) are not imported yet
+  clock tick or radio files (no new audio in this pass), the tannoy; the Diary wavs (page turns) are not imported yet.
+  2026-12-11: `tools/town_sounds.py` made `clock_tick` (the `clock_room` loop), `radio_wall` (new tone `flat_radio` for
+  every residential plot) and `tannoy_chime` (new tone `store_floor` for P-STORE), and 33 more act sounds
+  (docs/sound_backlog.md); the tones' loops load through `LoadOrStandIn`. Still open: the Mac import and a listen, reverb
+  by room size
 - [~] Wall clocks and light switches (2026-11-13): `look_clock` with `{time}` lines, `what=switch` turns the room lamps
   (`B.lamp`) round it on or off till the hero leaves the plot. Still open: no building declares a clock or a switch yet
   (the building modules' things), no ticking sound (no file), the lamp's fitting does not change, only its light
@@ -178,7 +182,14 @@ rental, souvenirs, a dumpling house, a cheburek house, a beer bar). Each is now 
 - [ ] Townsfolk use every new seat, table and counter (spots follow the furniture)
 - [ ] New goods with their own icons (needs the paid icon generation to be approved): stationery, toys, records,
   fabrics, pharmacy goods, market vegetables, bakery, flowers
-- [ ] Perf audit per plot after each pass (triangles of detail meshes, lamps in reach, things per plot)
+- [x] 2026-12-11 Perf audit per plot after each pass (triangles of detail meshes, lamps in reach, things per plot):
+  `python3 tools/city/plot_perf_audit.py [--check]` writes `docs/audits/plot_perf.md` (every plot, promenade unit,
+  street machine and extra place: shell/detail/window tris, the dressing's worst case shown together, lamps and the
+  lamps lit at once within the engine's `LampReach` 45 m of where a hero stands, things, spots, room tone; budgets and
+  how they were chosen in its docstring; a `gen.plot_perf` row in `run_all_suites.sh`). First run: no hard fault, no
+  duplicate lamps, no stacked things; soft: P-WAVE's shell (50 k tris, 134 k in all), the café's day/night table swap
+  (6.3 k tris in one set), more lit lamps than the pool's 24 within 45 m at the library, store, school, both clubs and
+  the café (the farthest take turns going dark), P-KIOSK4's detail 1.9x its siblings'
 
 ## Notes for whoever works on a building
 

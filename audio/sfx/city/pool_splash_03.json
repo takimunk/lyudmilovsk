@@ -1,0 +1,19 @@
+{
+ "id": "pool_splash",
+ "kind": "sfx",
+ "file": "audio/sfx/city/pool_splash_03.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "pool_splash",
+ "seed": 8143,
+ "seconds": 2.4,
+ "sha256": "11d7e21c7536aec325adcabc5c4ebd17ef678174256e56d3a20d0611eda309c1",
+ "loop": false,
+ "levels": {
+  "peak_db": -3.5,
+  "rms_db": -27.38,
+  "active_rms_db": -22.37,
+  "dc": 1e-05
+ },
+ "replaces": "silent (no pool)",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

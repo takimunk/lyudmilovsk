@@ -1,0 +1,19 @@
+{
+ "id": "choir_hum",
+ "kind": "sfx",
+ "file": "audio/sfx/city/choir_hum_01.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "choir_hum",
+ "seed": 8391,
+ "seconds": 6.5,
+ "sha256": "1eb5b883828558cc0e7f08a032d8af6e708a75d27ead1d32fc0c3abc8432d0f1",
+ "loop": false,
+ "levels": {
+  "peak_db": -7.0,
+  "rms_db": -18.99,
+  "active_rms_db": -18.31,
+  "dc": 0.0
+ },
+ "replaces": "silent",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

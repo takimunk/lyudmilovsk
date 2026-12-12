@@ -1,0 +1,19 @@
+{
+ "id": "plane_wood",
+ "kind": "sfx",
+ "file": "audio/sfx/city/plane_wood_03.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "plane_wood",
+ "seed": 8223,
+ "seconds": 2.5,
+ "sha256": "f51986f7fb5f8eaf19961278b19e88162c0923ecd6c5e4ceb46e748b75edf8c2",
+ "loop": false,
+ "levels": {
+  "peak_db": -6.0,
+  "rms_db": -28.38,
+  "active_rms_db": -26.96,
+  "dc": 0.0
+ },
+ "replaces": "silent",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

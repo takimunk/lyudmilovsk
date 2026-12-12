@@ -1,0 +1,19 @@
+{
+ "id": "sheets_rustle",
+ "kind": "sfx",
+ "file": "audio/sfx/city/sheets_rustle_02.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "sheets",
+ "seed": 8282,
+ "seconds": 2.5,
+ "sha256": "18170fa67c890dce087af831a3644f456d611176b3a2096a49a973ab039c9a5c",
+ "loop": false,
+ "levels": {
+  "peak_db": -10.0,
+  "rms_db": -31.8,
+  "active_rms_db": -28.43,
+  "dc": 0.0
+ },
+ "replaces": "stand-in sail_sail_roll",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}
