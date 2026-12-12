@@ -592,7 +592,8 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 		UI->SetPrompt(this, PromptText);
 	}
 	bPrompt = true;
-	if (ANpcTalkDirector::UsePressed(PC))
+	// (only while the feeder's line is the one showing: the vending machine's or a talk offer's line up over it has the press)
+	if (UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
 	{
 		if (bFeed)
 		{
