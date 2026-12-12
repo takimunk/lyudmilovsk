@@ -558,10 +558,12 @@ void ULyudRounds::TickDoors()
 	const double H = HourNow();
 	const int32 Day = Today();
 	// a door in view takes E (it would open with the same press): the bundle, the postman and the bell step aside
-	auto DoorTakesE = [World]
+	// ...and so does a bicycle ridden or led by hand: E there is the bike's (one press got him off and took the bundle or
+	// rang the bell too)
+	auto DoorTakesE = [World, Hero]
 	{
 		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
-		return Doors && Doors->DoorInView() != nullptr;
+		return (Doors && Doors->DoorInView() != nullptr) || Hero->IsOnBike() || Hero->IsLeadingBike();
 	};
 
 	// a door rung: the wait, then whoever is in opens
