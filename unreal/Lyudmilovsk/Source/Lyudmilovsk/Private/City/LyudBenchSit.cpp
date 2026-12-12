@@ -185,7 +185,6 @@ void ULyudBenchSit::SetPrompt(int32 What)
 	// (only while the line is ours or the slot is free: another prompt up meanwhile keeps it; and put back once the slot
 	// came free after another prompt took it: the line was gone for good while E still sat him down. Not taken back while
 	// the other line is up, or the two would trade the slot every frame)
-	static FString BenchPromptLang;
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const UObject* BenchLineOwner = UI ? UI->GetPromptOwner() : nullptr;
 	const bool bLangChanged = BenchPromptLang != LyudText::Language() && (BenchLineOwner == this || !BenchLineOwner);
