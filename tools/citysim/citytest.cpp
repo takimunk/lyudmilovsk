@@ -1218,6 +1218,19 @@ static void GameChecks()
 	CHECK(R4.Game >= 0, "the next day: a game again");
 	M.ResetToday();
 	CHECK(M.Run(Darts, At(3, 12.f, 51), Ask).Game >= 0, "reset today: games again");
+	// a game left before anything was played (Esc at once, a screen over it) gives the day's try back, a free game's too
+	// (LyudCityThings::EndGame; a save made then gives it back on load: 2026-12-11, the small jobs' one shift a day)
+	{
+		const FOutcome G2 = M.Run(Darts, At(3, 12.2f, 51), Ask);
+		const FOutcome Plain = M.Run(Darts, At(3, 12.4f, 51), Ask);
+		CHECK(G2.Game >= 0 && Plain.Game < 0 && M.ActOf(Darts) && M.ActOf(Darts)->Price == 0, "two free games today, the third runs plainly (price %d)", M.ActOf(Darts) ? M.ActOf(Darts)->Price : -1);
+		const int Uses = M.TotalUses(M.Acts[(size_t)G2.Act].Id);
+		M.UncountGame(G2.Act, 51);
+		CHECK(M.TotalUses(M.Acts[(size_t)G2.Act].Id) == Uses - 1, "the game left unplayed is not a use");
+		CHECK(M.Run(Darts, At(3, 12.6f, 51), Ask).Game >= 0, "the free game left unplayed gave its try back: a game again");
+		M.UncountGame(G2.Act, 50);
+		CHECK(M.Run(Darts, At(3, 12.8f, 51), Ask).Game < 0, "yesterday's try is not given back today");
+	}
 	CHECK(M.Run(Darts, At(3, 23.f, 51), Ask).Verdict == EVerdict::Closed, "the club is shut at 23: no game");
 
 	// opponents: the plot's regulars first, else anybody who plays it
