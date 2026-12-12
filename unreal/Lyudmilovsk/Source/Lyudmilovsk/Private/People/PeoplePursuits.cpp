@@ -25,6 +25,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 
 namespace LyudPeople
 {
@@ -234,10 +235,43 @@ namespace LyudPeople
 		// worked out from the day and who they are (the library's regulars a book borrowed some days ago and partly read,
 		// those who feed the birds a crust)
 		bThingsSeeded = true;
+		// (only whoever could ever have been to it: a free hour on a day it is open, between their duties and their sleep;
+		// the lifeguard on the beach from ten to seven every day never finds the library open, and a book seeded to him was
+		// never taken back)
+		const auto CanGo = [this](const FPerson& P, const FActivity& A)
+		{
+			for (int Wd = 0; Wd < 7; Wd++)
+			{
+				if (!((A.Days >> Wd) & 1))
+				{
+					continue;
+				}
+				const bool bWk = Wd >= 5 && A.WkFrom >= 0.f;
+				int Free = 0;
+				for (int Q = 0; Q < 96; Q++)
+				{
+					const float H = Q * 0.25f;
+					bool bFree = InHours(bWk ? A.WkFrom : A.From, bWk ? A.WkTo : A.To, H) && !InHours(P.BedTime - 0.4f, P.Wake + 0.6f, H);
+					for (const FDuty& D : P.Duties)
+					{
+						bFree &= !(((D.Days >> Wd) & 1) && InHours(D.From - 0.6f, D.To + 0.35f, H));
+					}
+					Free = bFree ? Free + 1 : 0;
+					if (Free >= 4)
+					{
+						return true;
+					}
+				}
+			}
+			return false;
+		};
 		for (FPerson& P : People)
 		{
 			if (!P.bTown || P.StayCycle > 0 || P.Home < 0)
 			{
+				// (begun with nothing: and after a jump of the calendar nothing either, as a world begun on that day; a book kept
+				// from another day was never due again)
+				std::fill(std::begin(P.Things), std::end(P.Things), (uint8_t)0);
 				continue;
 			}
 			for (int T = 0; T < (int)Things.size(); T++)
@@ -258,7 +292,7 @@ namespace LyudPeople
 				{
 					for (const FActivity& A : Activities)
 					{
-						bCould |= A.bGet && A.GivesThing == T && P.Age >= A.MinAge && P.Age <= A.MaxAge && IsRegular(P, A);
+						bCould = bCould || (A.bGet && A.GivesThing == T && P.Age >= A.MinAge && P.Age <= A.MaxAge && IsRegular(P, A) && CanGo(P, A));
 					}
 				}
 				const uint32_t H = PursuitMix((uint32_t)P.Id, (uint32_t)T + 77u, Opt.Seed ^ (uint32_t)(Day / 7));

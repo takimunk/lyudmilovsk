@@ -6,7 +6,8 @@
 #
 #   tools/run_all_suites.sh             everything (~20 min; birdsim alone ~6)
 #   tools/run_all_suites.sh --quick     skips the slow rows (birdsim, barksim's en/ja days, peoplesim summary,
-#                                       audiosim render, underwater bed, peoplesim sailing, sailfleetsim test): ~6 min
+#                                       audiosim render, underwater bed, peoplesim sailing and pursuits' week and two weeks,
+#                                       sailfleetsim test): ~6 min
 #   tools/run_all_suites.sh --only peoplesim,check_data    rows whose name contains one of these words
 #   tools/run_all_suites.sh --keep      leaves a generator's changed output in the tree (default: put back as committed)
 #   tools/run_all_suites.sh --no-werror warnings are not errors
@@ -200,6 +201,10 @@ suite peoplesim.sailing           slow bash tools/peoplesim/run.sh sailing
 suite peoplesim.cruise            - bash tools/peoplesim/run.sh cruise
 suite peoplesim.day               - bash tools/peoplesim/run.sh day 6 2
 suite peoplesim.summary           slow bash tools/peoplesim/run.sh summary
+suite peoplesim.pursuits_rules    - bash tools/peoplesim/run.sh pursuits_rules
+suite peoplesim.pursuits.off      - bash tools/peoplesim/run.sh pursuits 1 off
+suite peoplesim.pursuits          slow bash tools/peoplesim/run.sh pursuits 7
+suite peoplesim.pursuits.weeks    slow bash tools/peoplesim/run.sh pursuits 14
 if wanted peoplesim.test.norail && [ -f "$RAIL" ]; then
 	mv "$RAIL" "$RAIL.suites"
 	trap 'mv -f "$ROOT/$RAIL.suites" "$ROOT/$RAIL" 2>/dev/null' EXIT INT TERM
