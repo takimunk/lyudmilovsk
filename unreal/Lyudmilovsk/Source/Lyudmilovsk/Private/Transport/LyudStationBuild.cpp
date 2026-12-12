@@ -2041,8 +2041,9 @@ void ALyudStationLift::Tick(float DeltaTime)
 			Cab->SetRelativeLocation(FVector(0, 0, Z));
 		}
 	}
-	// the leaves: in the shaft's door hole at each stop, sliding apart along the wall as they open
-	for (int32 I = 0; I < Stops.Num() && I < DoorSides.Num(); I++)
+	// the leaves: in the shaft's door hole at each stop, sliding apart along the wall as they open (they stand at the stops,
+	// not on the cab: moved only while a door's opening changes, not every frame the player is near or the cab travels)
+	for (int32 I = 0; (bOpenMoved || !bLeavesPlaced) && I < Stops.Num() && I < DoorSides.Num(); I++)
 	{
 		const int32 E = DoorSides[I] & 3;
 		const float Ease = Open[I] * Open[I] * (3.f - 2.f * Open[I]);
