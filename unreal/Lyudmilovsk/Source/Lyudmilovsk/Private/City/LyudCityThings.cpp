@@ -1575,7 +1575,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		ClosePage();
 		const FText ShowLine = O.Line.empty() ? FText::GetEmpty() : LineText(LyudCityThingsImpl::Str(O.Line));
 		// a cinema's session: the day's real films first (docs/cinema.md); the session's show waits for them
-		const LyudCity::FAct* SessionAct = Model->ActOf(Thing);
+		// (the act that ran: a stay's or the closed hall's act is not the thing's own session, and has no films)
+		const LyudCity::FAct* SessionAct = O.Act >= 0 && O.Act < (int32)Model->Acts.size() ? &Model->Acts[(size_t)O.Act] : Model->ActOf(Thing);
 		ULyudCinema* Cinema = ULyudCinema::Get(this);
 		if (SessionAct && Cinema && Cinema->Begin(LyudCityThingsImpl::Name(T.Plot), LyudCityThingsImpl::Name(SessionAct->Id), bSeated))
 		{
