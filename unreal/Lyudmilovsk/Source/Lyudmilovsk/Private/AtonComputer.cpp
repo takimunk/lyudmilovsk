@@ -141,7 +141,9 @@ void AAtonComputer::EndPlay(const EEndPlayReason::Type Reason)
 void AAtonComputer::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	if (bActive || !Seat || !bUseSeat)
+	// nobody in the chair: no sit-down sequence can be playing (StartSit marks the seat taken before it spawns one), so the
+	// level's sequence actors are not walked ten times a second for the whole game
+	if (bActive || !Seat || !bUseSeat || !Seat->IsSitting())
 	{
 		return;
 	}
