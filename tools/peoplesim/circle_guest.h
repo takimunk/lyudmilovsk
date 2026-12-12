@@ -298,6 +298,14 @@ static int CircleGuest(int Argc, char** Argv)
 	const int SkipCircle = Knit, SkipDay = 8, EarlyCircle = Guitar, EarlyDay = 4;
 	int Cur = -1;           // the meeting he is at (an index into Meets)
 	int RoundsNow = 0;
+	// the circles' own gathering, the hero aside (sampled every half minute): the most members at once at the circle's place in
+	// its window, a day; anybody at a circle's activity on a day it does not meet; FWorld::MeetNow against the model's window;
+	// the choir on its chairs on the stage
+	std::map<std::pair<int, int>, int> Gathered;        // (the town's circle, day) -> the most at once
+	std::map<std::pair<int, int>, std::set<int>> Came;  // ... -> who came at all
+	int OffDay = 0, MeetMismatch = 0, Meet4 = 0, ChoirSeen = 0, ChoirBad = 0, ChoirShared = 0;
+	std::string ChoirFirstBad;
+	const int ChoirPlace = W.FindPlace("P-HALL-CHOIR");
 	for (double T = 0.0; T < NumDays * 86400.0; T += Dt)
 	{
 		C.Seconds += Dt;
@@ -306,6 +314,64 @@ static int CircleGuest(int Argc, char** Argv)
 		W.Step(Dt);
 		W.Events.clear();
 		const int Day = (int)std::floor(C.Seconds / 86400.0);
+		if (std::fmod(C.Seconds, 30.0) < Dt)
+		{
+			for (int Ci = 0; Ci < (int)W.Circles.size(); Ci++)
+			{
+				const FWorld::FCircle& Cc = W.Circles[(size_t)Ci];
+				const int Mc = M.Data.Find(Cc.Id);
+				const bool bDay = ((Cc.Days >> W.Weekday) & 1) != 0;
+				const bool bWindow = Mc >= 0 && M.WindowNow(Mc, W.Weekday, W.Hour);
+				int AtIt = 0;
+				std::map<int, int> OnSlot;
+				for (const int Who : Cc.People)
+				{
+					const FPerson& P = W.People[(size_t)Who];
+					const bool bThere = P.Activity == P.CircleAct && P.Place == P.CirclePlace && (P.State == EState::Doing || P.State == EState::Settling) && !W.InsideShell(P);
+					AtIt += bThere ? 1 : 0;
+					if (bThere && bWindow)
+					{
+						Came[{ Ci, Day }].insert(Who);
+					}
+					OffDay += !bDay && P.Activity == P.CircleAct && P.CircleAct >= 0 ? 1 : 0;
+					if (P.CircleAct >= 0)
+					{
+						const int Mn = W.MeetNow(P, W.Activities[(size_t)P.CircleAct]);
+						Meet4 += Mn == 4 ? 1 : 0;
+						// (1..3: an outing, a date or a plan of theirs comes first)
+						MeetMismatch += (Mn == 4) != bWindow && !(Mn >= 1 && Mn <= 3) ? 1 : 0;
+					}
+					// the choir: on the stage's chairs, seated, one to a chair
+					if (Cc.Id == "choir" && P.Activity == P.CircleAct && (P.State == EState::Doing || P.State == EState::Settling))
+					{
+						ChoirSeen++;
+						const bool bSlot = P.Slot >= 0 && P.Slot < (int)W.Slots.size();
+						const bool bOk = P.Place == ChoirPlace && ChoirPlace >= 0 && W.Places[(size_t)ChoirPlace].Kind == "choir_stand" && bSlot
+							&& W.Slots[(size_t)P.Slot].Kind == "choir_seat" && W.Slots[(size_t)P.Slot].Place == ChoirPlace && (P.State != EState::Doing || P.Pose == EPose::Sit);
+						if (!bOk)
+						{
+							ChoirBad++;
+							if (ChoirFirstBad.empty())
+							{
+								char Buf[200];
+								std::snprintf(Buf, sizeof Buf, "%s at %s slot %s pose %d", P.Key.c_str(), P.Place >= 0 ? W.Places[(size_t)P.Place].Id.c_str() : "-",
+									bSlot ? W.Slots[(size_t)P.Slot].Kind.c_str() : "-", (int)P.Pose);
+								ChoirFirstBad = Buf;
+							}
+						}
+						if (bSlot && ++OnSlot[P.Slot] > W.Slots[(size_t)P.Slot].Capacity)
+						{
+							ChoirShared++;
+						}
+					}
+				}
+				if (bWindow)
+				{
+					int& Most = Gathered[{ Ci, Day }];
+					Most = std::max(Most, AtIt);
+				}
+			}
+		}
 		// Monday noon: a knitter met in town
 		if (Day == 0 && W.Hour >= 12.f && M.S(Knit).InvitedDay < 0)
 		{
@@ -414,6 +480,45 @@ static int CircleGuest(int Argc, char** Argv)
 			Bonded += N > 0 ? 1 : 0;
 		}
 		CHECK(Bonded >= 30, "most of the circles' members met him at a meeting (%d of 44)", Bonded);
+	}
+	// the circles gather by themselves
+	{
+		std::printf("the circles' own meetings (the most members at once in its window / who came at all):");
+		int Thin = 0, Meetings = 0;
+		std::string ThinList;
+		std::vector<int> PerCircle(W.Circles.size(), 0);
+		for (const auto& KV : Gathered)
+		{
+			const FWorld::FCircle& Cc = W.Circles[(size_t)KV.first.first];
+			const int Who = (int)Came[KV.first].size();
+			std::printf(" %s %s %d/%d;", Cc.Id.c_str(), DayNames[KV.first.second % 7], KV.second, Who);
+			// a full meeting: three at once (the choir: half its chairs)
+			const int Need = Cc.Id == "choir" ? 5 : 3;
+			Meetings++;
+			PerCircle[(size_t)KV.first.first]++;
+			if (KV.second < Need)
+			{
+				Thin++;
+				ThinList += " " + Cc.Id + "/" + std::to_string(KV.first.second);
+			}
+		}
+		std::printf("\n");
+		bool bEvery = true;
+		for (int Ci = 0; Ci < (int)W.Circles.size(); Ci++)
+		{
+			int Days = 0;
+			for (int D = 0; D < 7; D++)
+			{
+				Days += (W.Circles[(size_t)Ci].Days >> D) & 1;
+			}
+			bEvery &= PerCircle[(size_t)Ci] >= Days * Weeks;
+		}
+		CHECK(bEvery && Meetings >= 8 * Weeks, "every circle met on each of its days (%d meetings)", Meetings);
+		CHECK(Thin == 0, "each meeting gathered three or more members at once, the choir five or more (%d thin:%s)", Thin, ThinList.c_str());
+		CHECK(OffDay == 0, "nobody at a circle's activity on a day it does not meet (%d)", OffDay);
+		CHECK((Meet4 > 0 || Weeks == 0) && MeetMismatch == 0, "FWorld::MeetNow is 4 exactly in the model's window round the hour, for every member (%d samples of 4, %d off)", Meet4, MeetMismatch);
+		CHECK((ChoirSeen > 0 || Weeks == 0) && ChoirBad == 0 && ChoirShared == 0, "the choir sits on its chairs on the stage (P-HALL-CHOIR, choir_stand, choir_seat), one to a chair (%d samples, %d off%s%s, %d shared)",
+			ChoirSeen, ChoirBad, ChoirBad ? ": " : "", ChoirFirstBad.c_str(), ChoirShared);
 	}
 	if (Weeks >= 2)
 	{
