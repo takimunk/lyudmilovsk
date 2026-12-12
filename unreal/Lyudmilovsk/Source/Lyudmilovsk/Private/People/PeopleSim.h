@@ -251,6 +251,14 @@ namespace LyudPeople
 		std::string GivesLikes, NeedsName, UsesName, GivesName, WithName;
 		bool bGet = false, bForWant = false, bDue = false, bCircle = false;
 		float Draws = 0.f;
+		// company and gatherings (PeoplePursuits.cpp, docs/town_pursuits.md "Company"): "company": 0.4 how likely whoever sets out
+		// for it asks one or two of theirs who are by along (a couple's walk, a child and a grown-up of theirs at the swans), who
+		// then keep beside them; "huddle": 1 only as a gathering's chat (FWorld::Socials), never chosen; "feed": "feed_grain" the
+		// birds' feed (BirdsData/feeds.json) whoever does it throws before them in the game (UPeopleLifeSubsystem::RefreshMorsels)
+		float Company = 0.f;
+		bool bCompanyKids = false;          // "company_kids": 1 the ones asked along are the children of theirs (3 to 10) who are by
+		bool bHuddle = false;
+		std::string Feed;
 		std::vector<int> PlaceIdx;          // the places of its kinds (built after loading; "home" and gatherings aside)
 		std::vector<int> SlotK, PlaceK;     // Slots and Places interned
 		// the same as flags by kind id (Index): SlotFits asks them for every slot of every place it weighs, many thousand
@@ -404,6 +412,20 @@ namespace LyudPeople
 		double WatchAgainAt = -1e18;
 		int Circle = -1, CircleAct = -1, CirclePlace = -1, CircleDays = 0;
 		float CircleHour = 0.f;
+		// company (FWorld::Socials, Accompany): walking beside WalkWith (the one who leads: the follower keeps a place at their
+		// side, WalkSide 0 the right, 1 the left), or leading WalkMate (up to two); bTether: beside them now, moved by Accompany.
+		// A gathering's chat: Huddle the one it gathered round (that one's own id for them), HuddleN how many came (the one it
+		// gathered round only), HuddleYaw the way the ring faces; not again before SocialAgainAt
+		int WalkWith = -1;
+		int CompanyCall = -1;       // asked along by them: off what they do, and after them (Think, FollowCall)
+		int WalkMate[2] = { -1, -1 };
+		uint8_t WalkSide = 0;
+		bool bTether = false;
+		int Huddle = -1;
+		uint8_t HuddleN = 0;
+		float HuddleYaw = 0.f;
+		double HuddleFrom = 0.0;    // (the one it gathered round: since when)
+		double SocialAgainAt = -1e18;
 		float DoorFor = 0.f;
 		bool bHeld = false;         // held a door on this way already
 		std::string OwnSlot;        // "club:9": a slot only they use
@@ -771,6 +793,19 @@ namespace LyudPeople
 		/** Binds things' names in the activities and the circles' people and places (Index calls it). */
 		void IndexPursuits();
 		int Gots = 0, Useds = 0, Wants = 0, Watches = 0;   // counts for the tests
+		/** Company and gatherings (docs/town_pursuits.md "Company"): every few seconds, over those out of doors with time on their
+		 *  hands, whoever comes upon one of theirs (a friend, the household, a neighbour of their age) either falls in beside
+		 *  them on their walk or stops for a chat, and a few more who know them may join it (four at most); and whoever sets
+		 *  out on a walk asks one or two of theirs who are by along (FormCompany, from Start). */
+		void Socials();
+		float SocialTimer = 0.f;
+		int Companies = 0, WalkJoins = 0, Huddles = 0, HuddleJoins = 0;   // counts for the tests
+		int HuddleAct = -1, HuddleSitAct = -1;      // huddle_chat, huddle_sit (IndexPursuits)
+		/** Whether two people know each other well enough to walk or stand together: the household, friends, neighbours of
+		 *  one house of an age (Kin: 2 the household, 1 friends, 0 neighbours; -1 strangers). */
+		int Kin(const FPerson& A, const FPerson& B) const;
+		/** Followers walking beside somebody (Accompany moves them after everybody else, so they keep up with this step). */
+		std::vector<int> Walkers;
 		/** The text key of what Person's thing of this kind is (their library book's title), "" if they have none or it has no titles. */
 		std::string ThingTitle(int Person, const std::string& Thing) const;
 		std::string DescribeThings(int Person) const;
@@ -1053,6 +1088,26 @@ namespace LyudPeople
 		bool Settling() const { return SettleI < SettleQueue.size(); }
 	private:
 		void Wander(FPerson& P);
+		// company and gatherings (PeoplePursuits.cpp): whoever sets out on a walk with "company" asks theirs along (Start);
+		// the followers are moved beside their leader after everybody else (Step); how much a leader slows for them; a
+		// follower or a gathering left (Leave, Start); somebody falls in beside a walker, or joins a chat
+		bool FormCompany(FPerson& P);
+		bool FollowCall(FPerson& P, bool bCan);
+	public:
+		/** A child of theirs (3 to 10) free and by them, to take along to what is the children's ("company_kids"); bAny: one of
+		 *  that age in the household at all, wherever they are (whoever goes for the grain beforehand). */
+		bool KidAlong(const FPerson& P, const FActivity& A, bool bAny = false) const;
+	private:
+		/** Whether Q may be asked along on A by P (FormCompany): by them, theirs, free. */
+		bool CanAsk(const FPerson& P, const FPerson& Q, const FActivity& A) const;
+		int SlotBeside(const FPerson& P, int Slot) const;
+		void Accompany(FPerson& P, float Dt);
+		float CompanyKeep(const FPerson& P) const;
+		void DropCompany(FPerson& P, bool bLeaving);
+		bool JoinWalk(FPerson& J, FPerson& A);
+		bool JoinHuddle(FPerson& J, FPerson& A);
+		/** Leaves what they were doing for a gathering's chat or a walk joined on the spot (no way to it from a slot). */
+		void SwitchTo(FPerson& J, int Act, const FPerson& A, double Minutes, const char* Why);
 		/** Round the place's loop (an activity with "loop"): a stretch of gliding, then a stop at a free slot ahead, a pause. */
 		void Skate(FPerson& P, float Dt);
 		/** An activity with "dip": in the water so long, out onto the deck, maybe in again. */

@@ -814,6 +814,11 @@ namespace LyudBarks
 			return false;
 		}
 		const bool bHouse = !A.Household.empty() && A.Household == B.Household;
+		// walking side by side (company), or stood together in a gathering's chat (docs/town_pursuits.md)
+		if (A.WalkWith == B.Id || B.WalkWith == A.Id || (A.WalkWith >= 0 && A.WalkWith == B.WalkWith) || (A.Huddle >= 0 && A.Huddle == B.Huddle))
+		{
+			return true;
+		}
 		if (A.Activity == B.Activity)
 		{
 			const int Meet = W.MeetNow(A, W.Activities[(size_t)A.Activity]);
@@ -864,6 +869,15 @@ namespace LyudBarks
 			{
 				// the household's weekend outing, the weekly date with a friend (docs/town_manners.md)
 				Who.Doing.push_back(Meet == 1 ? "outing" : (Meet == 2 ? "date" : "plan"));
+			}
+			// beside one of theirs on a walk, in a gathering's chat (docs/town_pursuits.md)
+			if (bThere && (P.WalkWith >= 0 || P.WalkMate[0] >= 0 || P.WalkMate[1] >= 0))
+			{
+				Who.Doing.push_back("company");
+			}
+			if (bThere && P.Huddle >= 0)
+			{
+				Who.Doing.push_back("huddle");
 			}
 			for (const FDuty& D : P.Duties)
 			{

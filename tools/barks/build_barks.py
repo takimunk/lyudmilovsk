@@ -154,7 +154,9 @@ if FEST:
 VALID = {
     "to": {"hero"}, "near": {"hero"}, "on": EVENTS,
     "sex": {"female", "male"}, "sex2": {"female", "male"},
-    "doing": acts | {"work", "free", "outing", "date", "plan"}, "doing2": acts | {"work", "free", "outing", "date", "plan"},
+    # (company: walking beside one of theirs; huddle: in a gathering's chat, docs/town_pursuits.md)
+    "doing": acts | {"work", "free", "outing", "date", "plan", "company", "huddle"},
+    "doing2": acts | {"work", "free", "outing", "date", "plan", "company", "huddle"},
     "today": {"cold", "sleepy", "birthday", "payday", "pension", "guest", "tea", "stroll", "chess", "family", "host", "street_meet"},
     "at": kinds | ids | {"outdoors", "indoors"},
     "pose": {"stand", "walk", "talk", "look", "sit", "computer", "eat", "read", "work", "shovel", "skate", "walrus"},

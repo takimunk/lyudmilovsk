@@ -60,7 +60,45 @@ ROWS = [
     '{"id": "circle_guitar", "places": ["bonfire"], "slots": ["stand"], "pose": "stand", "minutes": [70, 120], "hours": [19, 22], "meets": {"social": 1.0, "fun": 0.8}, "base": 0.2, "trait": "social", "circle": 1, "talk": 1, "temp": [7, 40], "draws": 0.5}',
     '{"id": "circle_choir", "places": ["choir_stand"], "slots": ["choir_seat"], "pose": "sit", "minutes": [80, 100], "hours": [18, 20.5], "meets": {"social": 0.9, "fun": 0.7, "mind": 0.3}, "base": 0.2, "trait": "social", "circle": 1, "rain": "ok"}',
 ]
+
+# ---- company, gatherings and the birds' other feeders (docs/town_pursuits.md "Company", "Gatherings", "The birds' other
+# feeders"). A block of its own, written after ROWS (the rows above keep their places; another block may follow this one).
+#   seeds: sunflower seeds and millet from the market or a kiosk, for the pigeons on the square and the old ones' benches;
+#   the swans at the pond: a grown-up who has a child of theirs (3 to 10) by takes them along ("company_kids"), with a bag
+#   of grain from the market (the same "seeds": bought first);
+#   lard: a piece of salo for the yard's bird feeders in a frost. "feed": the birds' feed (BirdsData/feeds.json) the game
+#   throws before whoever does it (crumbs as somebody else's: no trust for the player); "company": how likely whoever sets
+#   out for it asks one or two of theirs along (FWorld::FormCompany); "huddle": a gathering's chat only (FWorld::Socials).
+COMPANY_THINGS = [
+    '{"id": "seeds", "max": 2, "keep": 10}',
+    '{"id": "lard", "max": 1, "keep": 6}',
+]
+COMPANY_ROWS = [
+    '{"id": "buy_seeds", "places": ["market", "kiosk"], "slots": ["visit"], "pose": "stand", "minutes": [3, 7], "hours": [7, 18], "ages": [10, 200], "meets": {"social": 0.2}, "base": 0.3, "trait": "", "gives": {"thing": "seeds", "n": 2}, "get": 1, "for_want": 1}',
+    '{"id": "feed_pigeons", "places": ["square"], "slots": ["stand"], "pose": "stand", "minutes": [8, 20], "hours": [8, 19], "ages": [6, 200], "daylight": 1, "temp": [-8, 40], "meets": {"nature": 0.6, "fun": 0.5, "social": 0.1}, "base": 0.25, "trait": "nature", "needs": "seeds", "uses": "seeds", "company": 0.3, "draws": 0.5, "feed": "feed_grain"}',
+    '{"id": "seeds_bench", "places": ["bench", "fountain", "pond"], "slots": ["bench"], "pose": "sit", "minutes": [20, 40], "hours": [8, 12.5], "ages": [60, 200], "daylight": 1, "temp": [-10, 40], "meets": {"nature": 0.6, "sun": 0.2, "social": 0.1}, "base": 0.6, "trait": "nature", "regulars": 0.25, "once": 1, "needs": "seeds", "uses": "seeds", "draws": 0.4, "feed": "bird_feed"}',
+    '{"id": "feed_swans", "places": ["pond"], "slots": ["bench"], "pose": "stand", "minutes": [10, 20], "hours": [9.5, 18.5], "ages": [20, 200], "daylight": 1, "temp": [2, 40], "meets": {"fun": 0.5, "nature": 0.6, "social": 0.2}, "base": 0.6, "trait": "nature", "once": 1, "needs": "seeds", "uses": "seeds", "company": 1, "company_kids": 1, "draws": 0.4, "feed": "feed_grain"}',
+    '{"id": "toss_scraps", "places": ["pier", "stone_shore"], "slots": ["stand"], "pose": "stand", "minutes": [4, 9], "hours": [6, 20], "ages": [12, 200], "meets": {"fun": 0.3, "nature": 0.4}, "base": 0.3, "trait": "nature", "once": 1, "needs": "catch", "draws": 0.4, "feed": "scraps_fish"}',
+    '{"id": "buy_lard", "places": ["market", "shop"], "slots": ["visit"], "pose": "stand", "minutes": [3, 7], "hours": [8, 18], "ages": [16, 200], "temp": [-40, 3], "meets": {"social": 0.1}, "base": 0.3, "trait": "", "gives": "lard", "get": 1, "for_want": 1}',
+    '{"id": "hang_feeder", "places": ["laundry_line"], "slots": ["stand"], "pose": "stand", "minutes": [5, 12], "hours": [8.5, 16], "ages": [25, 200], "daylight": 1, "temp": [-30, 2], "meets": {"nature": 0.8, "fun": 0.3}, "base": 0.7, "trait": "nature", "regulars": 0.3, "once": 1, "needs": "lard", "uses": "lard", "draws": 0.3, "feed": "feed_suet"}',
+    '{"id": "huddle_chat", "places": [], "pose": "talk", "minutes": [5, 18], "hours": [0, 24], "meets": {"social": 1.0, "fun": 0.3}, "base": 0.0, "trait": "social", "huddle": 1}',
+    '{"id": "huddle_sit", "places": [], "pose": "sit", "minutes": [5, 18], "hours": [0, 24], "meets": {"social": 1.0, "fun": 0.3, "tired": 0.1}, "base": 0.0, "trait": "social", "huddle": 1}',
+]
+# keys put on the walks written by hand: whoever sets out on one may ask theirs along
+COMPANY_PATCH = {
+    "walk": {"company": 0.3},
+    "stroll": {"company": 0.4},
+    "night_walk": {"company": 0.3},
+    "prom_evening_walk": {"company": 0.5},
+}
+# the toss of crumbs (seeds, grain, a fish's scraps) at the new feeders, stood or sat
+COMPANY_MANNERS = [
+    '{"id": "feed_birds", "poses": ["stand", "look", "sit"], "doing": ["feed_pigeons", "seeds_bench", "feed_swans", "toss_scraps"], "force": 1' + ', "from": "town_pursuits"}',
+]
+# ---- (the block ends)
+
 IDS = [json.loads(r)["id"] for r in ROWS]
+COMPANY_IDS = [json.loads(r)["id"] for r in COMPANY_ROWS]
 
 # keys put on rows written by hand (never on another add-on's rows: it would write them back)
 PATCH = {
@@ -117,7 +155,7 @@ def build_activities(text):
     # the things: one block before "activities"
     lines = [l for l in lines if not l.startswith('  "things": [')]
     start = next(n for n, l in enumerate(lines) if l.startswith('  "activities": ['))
-    things = ['  "things": [' + ", ".join(THINGS) + "],"]
+    things = ['  "things": [' + ", ".join(THINGS + COMPANY_THINGS) + "],"]
     lines[start:start] = things
     have = {i: next((n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "%s"' % i)), -1) for i in IDS}
     if all(n >= 0 for n in have.values()):
@@ -131,13 +169,22 @@ def build_activities(text):
         if not lines[at].rstrip().endswith(","):
             raise SystemExit("town_pursuits: buy_cake is the file's last row (run tools/town/town_days.py first)")
         lines[at + 1:at + 1] = ["    " + r + "," for r in ROWS]
+    # the company block: after the last of ROWS, each row where it stands once it is there
+    have = {i: next((n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "%s"' % i)), -1) for i in COMPANY_IDS}
+    if all(n >= 0 for n in have.values()):
+        for i, r in zip(COMPANY_IDS, COMPANY_ROWS):
+            lines[have[i]] = "    " + r + ("," if lines[have[i]].rstrip().endswith(",") else "")
+    else:
+        lines = [l for l in lines if not any(l.lstrip().startswith('{"id": "%s"' % i) for i in COMPANY_IDS)]
+        at = next(n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "%s"' % IDS[-1]))
+        lines[at + 1:at + 1] = ["    " + r + "," for r in COMPANY_ROWS]
     for n, l in enumerate(lines):
         s = l.strip()
         if not s.startswith('{"id": '):
             continue
         comma = s.endswith(",")
         row = json.loads(s[:-1] if comma else s, object_pairs_hook=OD)
-        patch = PATCH.get(row["id"])
+        patch = dict(PATCH.get(row["id"], {}), **COMPANY_PATCH.get(row["id"], {}))
         if patch:
             row.update(patch)
             lines[n] = "    " + json.dumps(row, ensure_ascii=False) + ("," if comma else "")
@@ -232,7 +279,7 @@ def circles_text(circles):
 def build_manners(text):
     lines = [l for l in text.split("\n") if not l.rstrip().rstrip(",").endswith(MANNER_MARK)]
     first = next(n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "carry_bag"'))
-    lines[first:first] = ["    " + r + "," for r in MANNERS_FIRST]
+    lines[first:first] = ["    " + r + "," for r in MANNERS_FIRST + COMPANY_MANNERS]
     # (before the ship's rows, which tools/ship/cruise_people.py keeps just before the reactions at the end)
     last = next(n for n, l in enumerate(lines) if '"from": "cruise_people"' in l or l.lstrip().startswith('{"id": "wave", "react": 1'))
     lines[last:last] = ["    " + r + "," for r in MANNERS_LAST]

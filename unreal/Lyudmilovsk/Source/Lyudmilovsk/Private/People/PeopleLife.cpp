@@ -2674,12 +2674,43 @@ void UPeopleLifeSubsystem::RefreshMorsels(const FVector& Cam)
 	// whoever feeds the birds from a bench near the player (the life's feed_birds, with bread bought for it: docs/town_pursuits.md)
 	// really feeds them: a pinch of crumbs on the ground before them every minute, and the birds round
 	// about that like it come down to it (a pile as the hero's thrown handful is, a fifth of one)
+	// The birds' other feeders (docs/town_pursuits.md): seeds for the pigeons on the square, an old one's sunflower seeds,
+	// grain for the swans, an angler's scraps for the gulls, lard on a yard's feeder in a frost: each its own feed (the
+	// activity's "feed"), and whatever it needs in hand. Somebody else's too: no trust for the player from it.
+	if (ActFeeds.Num() != (int32)Sim->Activities.size())
+	{
+		ActFeeds.SetNum((int32)Sim->Activities.size());
+		for (int32 I = 0; I < ActFeeds.Num(); I++)
+		{
+			const std::string& Feed = Sim->Activities[(size_t)I].Feed;
+			ActFeeds[I] = Feed.empty() ? NAME_None : FName(UTF8_TO_TCHAR(Feed.c_str()));
+		}
+	}
+	const int32 BreadThing = Sim->ThingId("bread");
 	for (const LP::FPerson& P : Sim->People)
 	{
-		const LP::FMannerState* St = Manners->StateOf(P.Id);
+		if (P.bIndoors || P.State != LP::EState::Doing || P.Activity < 0 || P.Activity >= ActFeeds.Num())
+		{
+			continue;
+		}
+		const FName ActFeed = ActFeeds[P.Activity];
+		const LP::FActivity& A = Sim->Activities[(size_t)P.Activity];
+		const LP::FMannerState* St = nullptr;
+		if (ActFeed.IsNone())
+		{
+			// crumbs from the bench (feed_birds, or a feeder's habit on a bench): the manner, and bread in the pocket
+			St = Manners->StateOf(P.Id);
+			if (!St || St->Cur != LP::EManner::FeedBirds || !Sim->HasThing(P, BreadThing))
+			{
+				continue;
+			}
+		}
+		else if ((A.NeedsThing >= 0 && !Sim->HasThing(P, A.NeedsThing)) || P.Speed > 0.05f)
+		{
+			continue;
+		}
 		ANpcBody* Body = P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr;
-		if (!St || St->Cur != LP::EManner::FeedBirds || P.bIndoors || P.State != LP::EState::Doing || !Body || Body->IsHidden()
-			|| !Sim->HasThing(P.Id, "bread"))
+		if (!Body || Body->IsHidden())
 		{
 			continue;
 		}
@@ -2695,7 +2726,8 @@ void UPeopleLifeSubsystem::RefreshMorsels(const FVector& Cam)
 		}
 		Last = MannerClock;
 		const FVector Ahead = Body->GetActorForwardVector().GetSafeNormal2D();
-		Birds->AddFeedPile(FVector(At.X + Ahead.X * 140.f, At.Y + Ahead.Y * 140.f, P.Pos.Z * 100.f + 2.f), FName(TEXT("bird_feed")), 0.2f, true);
+		Birds->AddFeedPile(FVector(At.X + Ahead.X * 140.f, At.Y + Ahead.Y * 140.f, P.Pos.Z * 100.f + 2.f), ActFeed.IsNone() ? FName(TEXT("bird_feed")) : ActFeed,
+			0.2f, true);
 	}
 	// (a snatch not yet answered here: the birds keep the last snatched id until the next snatch, and taken as news on every
 	// pass it kept that person's ice cream off the gulls' list for good and a second snatch from them went unseen)
