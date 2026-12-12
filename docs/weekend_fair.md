@@ -61,6 +61,43 @@ The goods are items with icons: `candy_apple`, `candy_apple_nut`, `lollipop_roos
 `balloon`, `toy_pinwheel`, `paper_lantern`, `fair_ticket` (icon sheet `design/icons_wfair/sheet_1.json`, cut on the Mac
 by `tools/icons_from_sheets.py`).
 
+## In the hand
+
+The fair's things are held by their handle (`Private/City/LyudFairGoods.cpp`: looks `Stick`, `Lolly`, `PaperCone`,
+`Balloon`, `Pinwheel`, `Lantern` of `ELyudItemLook`, built from the engine's shapes in the item's tint by
+`ALyudGoodsItem::Init`), so the counter's hand-over, the hand and the pocket all show the same thing. Each is built round
+what the fist closes on (the actor's origin, +Z up the stick or string): `ALyudGoodsItem::SetGrip` gives the hand that
+capsule (the reach aims at it, `FLyudHandThing::Shape` closes the fingers on it, not round the apple), and the palm holds
+it across, the thing out of the thumb's side: carried thumb up, the palm to the middle, as the kite's line (`Fist`,
+`ThumbUp`).
+
+| Item | Look | In the hand |
+|---|---|---|
+| `candy_apple`, `candy_apple_nut` | an apple in red caramel with a set pool round its foot (the nut one: a band of crushed nuts) on a birch stick | eaten as any food (LMB bite, hold eat on, `food_bite_crisp` / `crunch`); the bites eat the apple down toward the stick, the stick stays (`ALyudGoodsItem::SetLeft`); at the mouth the fist turns in, the apple's side to the lips |
+| `candy_floss` | three pink soft balls run together on a paper stick | the same, `soft` |
+| `lollipop_rooster`, `lollipop` | a flat amber rooster (body, head, comb, beak, tail) / a round sweet with a lighter swirl, on a thin white stick, its face ahead | bitten at its edge, `crunch` |
+| `sugar_nuts` | a newsprint cone, point down, a heap of glazed nuts over its rim | held round the cone's narrow end; the heap sinks as it is eaten; rustles out of the pocket |
+| `fair_pryanik` | the flat look with its icon on the face (as the gingerbread) | across the palm, `chewy`, wrapped |
+| `balloon` | 28 cm balloon, knot, 70 cm string, a loop round the fingers | a hand thing (diary: "Hold in hand"): low at the side, the balloon above the view; LMB tugs the string |
+| `toy_pinwheel` | four twisted paper blades on a pin through a stick, facing ahead | before the chest, the wheel at the bottom of the view; LMB blows on it (`smoke_exhale`), held on keeps blowing |
+| `paper_lantern` | a ribbed paper ball with red caps on a wire bail | held up before the chest, the lantern under the fist; LMB lifts it before the face |
+| `fair_ticket` | the flat card | stays in the pocket (the gate takes it) |
+
+The toys (`ULyudFairToys`, `Private/City/LyudFairToys.cpp`) come into the hand through `ULyudHandUse` as the food does:
+Q puts one away, the diary or another move of the hand puts it back in the pocket, nothing is used up. They move by
+themselves (`ULyudFairToyMotion`, ticking after the animation): the balloon's string is turned up in the world whatever the
+hand does and trails as a damped spring pulled by the air it moves through (the local wind, `GetLocalWind` four times a
+second, less its own motion) and pushed back by the hand's acceleration, plus two slow closed-form sways and a turn on its
+string; the lantern hangs as a short pendulum (its own frequency, sqrt(g/L)) and after sunset (the sun under 3 degrees, over
+~6 degrees of it) fades up a glow shell (`M_TR_Glow`) and a 70 lm shadowless light; the pinwheel turns with the air along
+its axle (all of it) and across it (a third), up to 40 rad/s, plus a puff when blown on.
+
+Residents who bought at a tent (`wfair_buy`) walk off for ten minutes with a candy apple: manners.json row `ice_cream`
+with `"prop": "candy_apple"` (`blender/humans/props.py candy_apple`, `EProp::CandyApple`, the last free bit of
+`PropsReady`); until its mesh is imported the row is skipped and they walk empty-handed.
+
+Try it: `lyud.Food.Hold candy_apple` (or any of them: a toy goes in the hand the same way), `lyud.Goods.Show balloon 120`.
+
 ## The rides
 
 One clock for everybody: a ride's angle is a closed-form function of the game's seconds
@@ -134,3 +171,6 @@ Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (th
 - The organ grinder's act plays no tune of its own (the loop is the music).
 - Nobody of the town sits at the long table; the watch acts have no resident counterpart (their snack spots and queues are as before).
 - The hoopla's barker stands at the booth's open front corner like the cans' (no animation of throwing rings for residents playing).
+- Every tent's buyer carries a candy apple (the tents are one place kind, `wfair_stall`: the tea and the balloon tents' too);
+  residents never carry a balloon, a pinwheel or a lantern (no free prop bit, and the props are one mesh each).
+- The balloon on a hero-room shelf floats over it on its string; a balloon let go of does not fly away.
