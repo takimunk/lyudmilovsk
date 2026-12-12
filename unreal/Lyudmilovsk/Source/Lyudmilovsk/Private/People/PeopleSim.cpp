@@ -3981,7 +3981,9 @@ namespace LyudPeople
 				}
 				P.UnmetNeed = (int8_t)Urgent;
 				P.UnmetUntil = Time + 0.5 * HourS;
-				Urgent = -1;
+				// hungry with nothing open, and worn out too: a rest at home (the hunger had the tiredness forgotten, and they
+				// went on with a night walk, called off it by the tiredness every few minutes to choose it again)
+				Urgent = Urgent == (int)ENeed::Hunger && P.N[(int)ENeed::Tired] > 0.96f ? (int)ENeed::Tired : -1;
 			}
 			for (int I = 0; I < (int)Activities.size(); I++)
 			{
