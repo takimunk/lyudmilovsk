@@ -1,0 +1,11 @@
+{
+ "id": "foosball_rattle",
+ "kind": "sfx",
+ "file": "audio/sfx/city/foosball_rattle_03.wav",
+ "generator": "tools/acts_sounds.py",
+ "seed": 7323,
+ "seconds": 2.2,
+ "sha256": "83bc131ca6d81e4ea82ac4b2ac0f8f2af767ef5f08a7a2a5c38dc041421020dc",
+ "loop": false,
+ "license": "Procedural (tools/acts_sounds.py); released by the project under CC BY 4.0."
+}

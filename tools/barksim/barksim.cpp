@@ -475,9 +475,12 @@ static int Run(bool bDay, const std::string& Lang)
 	CHECK(OwnsTalk * 2 >= Owns, "a grown-up and the child they mind have a word (%d of %d)", OwnsTalk, Owns);
 	// (the bars of this and of the sets' check below are set from the spread over seeds, docs/town_talk.md "Tests":
 	// SIM_SEED 0-11 gave 29.2-30.5% (mean 29.7, sd 0.4) and 67-71 sets of 694 unfitted (mean 68.6, sd 1.6))
-	CHECK(Pairs > 0 && PairsTalk > Pairs * 0.28, "pairs side by side or talking find an exchange (%.0f%% of %d)", Pairs ? 100.0 * PairsTalk / Pairs : 0.0, Pairs);
+	// (since breaks from a duty are really taken and nobody starts the day worn out, half as many pairs again are out
+	// together, 48-49 thousand for 33; the exchanges grew too, 11.4-11.9 thousand for 9.8, but not as fast: SIM_SEED 0-5
+	// gave 23.8-24.6%, mean 24.1, sd 0.3)
+	CHECK(Pairs > 0 && PairsTalk > Pairs * 0.22, "pairs side by side or talking find an exchange (%.0f%% of %d)", Pairs ? 100.0 * PairsTalk / Pairs : 0.0, Pairs);
 	CHECK(EventAsks > 0 && EventLines == EventAsks, "the restaurant's waiter and cook have a line at every moment (%d of %d)", EventLines, EventAsks);
-	int Never = 0, GuestSets = 0, Moments = 0;
+	int Never = 0, GuestSets = 0, Moments = 0, PursuitBad = 0;
 	for (size_t I = 0; I < Book.Sets.size(); I++)
 	{
 		// the sanatorium's guests in turn (16_sanatorium_guests.txt): each one's own pieces, a piece a weekday, and most
@@ -486,6 +489,18 @@ static int Run(bool bDay, const std::string& Lang)
 		if (Book.Sets[I].Name.rfind("guest_", 0) == 0 || Book.Sets[I].Name.rfind("cruise_", 0) == 0)
 		{
 			GuestSets++;
+			continue;
+		}
+		// the pursuits' sets (21_pursuits.txt): the circles meet on their own weekdays, and who feeds the birds or keeps
+		// fish for the cats is set by the manners' ApplyLikes, which this test doesn't run. Not counted when nobody fits;
+		// what they are said at must be an activity of the town all the same
+		if (!FitA[I] && Book.Sets[I].Name.rfind("pursuit_", 0) == 0 && Book.Sets[I].On.empty())
+		{
+			GuestSets++;
+			for (const std::string& D : Book.Sets[I].A.Doing.Yes)
+			{
+				PursuitBad += W.FindActivity(D) < 0 ? 1 : 0;
+			}
 			continue;
 		}
 		if (!FitA[I] && !Book.Sets[I].On.empty())
@@ -500,6 +515,7 @@ static int Run(bool bDay, const std::string& Lang)
 			std::printf("  nobody fits [%s] (line %d) on this day\n", Book.Sets[I].Name.c_str(), Book.Sets[I].FileLine);
 		}
 	}
+	CHECK(PursuitBad == 0, "the pursuits' sets are said at activities the town has (%d unknown)", PursuitBad);
 	// a Wednesday in October can't fit everything (summer, weekends, a festival of its own date): the rest are told
 	const int Told = (int)Book.Sets.size() - GuestSets - Moments;
 	CHECK(Never * 100 <= Told * 11, "nearly every set fits somebody of the town on a day (%d don't of %d, at most %d; %d more wait for their moment)", Never, Told, Told * 11 / 100, Moments);

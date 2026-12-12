@@ -35,10 +35,19 @@ namespace LyudPrimitive
 		return C;
 	}
 
-	/** The engine's BasicShapeMaterial, loaded on the first call (kept alive by the shared instances made from it). */
+	/** The engine's BasicShapeMaterial, loaded on the first call and rooted (a raw static: without the root it would hang on
+	 *  only through the instances made from it, and dangle after a world reload if none had been made yet). */
 	inline UMaterialInterface* BasicShapeMaterial()
 	{
-		static UMaterialInterface* Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+		static UMaterialInterface* Basic = nullptr;
+		if (!Basic)
+		{
+			Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+			if (Basic)
+			{
+				Basic->AddToRoot();
+			}
+		}
 		return Basic;
 	}
 
@@ -51,11 +60,7 @@ namespace LyudPrimitive
 		{
 			return *Found;
 		}
-		static UMaterialInterface* Basic = nullptr;
-		if (!Basic)
-		{
-			Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-		}
+		UMaterialInterface* Basic = BasicShapeMaterial();
 		if (!Basic)
 		{
 			return nullptr;

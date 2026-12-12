@@ -251,6 +251,8 @@ struct FDayResult
 {
 	int Today = 0, Started = 0, Finished = 0, Cut = 0, Unfinished = 0, DepartsInStop = 0, MaxWaiting = 0, MaxAboard = 0;
 	int StuckInHall = 0;
+	int MovedInStop = 0;        // cabins standing at a stop or in the depot that were moving a step later, the wind stop on
+	int SlotsOut = 0;           // cabin-steps parked in a depot slot the depot has no room for
 	double MaxWait = 0.0, AvgWait = 0.0;
 	int PeakHour = -1, PeakTrips = 0;
 };
@@ -288,8 +290,27 @@ static FDayResult RunDay(const std::string& LifeText, int Weekday, bool bWarm, f
 		}
 		L.SetWind(N, Wind(Hour));
 		const bool bHeld = N.bWindHold;
+		std::vector<ECabinState> Was;
+		for (const FCabin& C : N.Cabins)
+		{
+			Was.push_back(C.State);
+		}
 		N.Step(Dt);
 		L.Step(N, Hour);
+		for (size_t CI = 0; CI < N.Cabins.size() && CI < Was.size(); CI++)
+		{
+			const FCabin& C = N.Cabins[CI];
+			Out.MovedInStop += bHeld && N.bWindHold && Was[CI] != ECabinState::Moving && C.State == ECabinState::Moving ? 1 : 0;
+			if (C.State == ECabinState::Depot)
+			{
+				int OnLine = 0;
+				for (const FCabin& O : N.Cabins)
+				{
+					OnLine += O.Line == C.Line ? 1 : 0;
+				}
+				Out.SlotsOut += C.DepotSlot >= OnLine ? 1 : 0;
+			}
+		}
 		int Waiting = 0;
 		for (const FRider& R : N.Riders)
 		{
@@ -579,6 +600,34 @@ static int Town()
 			CHECK(L.OnShift(S, "attendant", D, 3.f) < 0, "%s: an attendant at 3:00", N.Stations[S].Id.c_str());
 		}
 	}
+	// past midnight the station's day is still yesterday's and its hour runs on over 24 (the game's day turns at 4:00)
+	{
+		FStationLife R;
+		FLifeStaff Late;        // Monday only, to 0:15
+		Late.Station = 0;
+		Late.Role = "barista";
+		Late.From = 14.f;
+		Late.To = 24.25f;
+		Late.Days = 1;
+		FLifeStaff Night;       // Wednesday night only, 22:00..2:00
+		Night.Station = 0;
+		Night.Role = "guard";
+		Night.From = 22.f;
+		Night.To = 2.f;
+		Night.Days = 1 << 2;
+		R.Staff = { Late, Night };
+		CHECK(R.OnShift(0, "barista", 0, 23.9f) == 0 && R.OnShift(0, "barista", 0, 24.1f) == 0, "the barista to 0:15 is gone at midnight");
+		CHECK(R.OnShift(0, "barista", 0, 24.3f) < 0 && R.OnShift(0, "barista", 1, 24.1f) < 0, "the barista to 0:15 stays on, or works Tuesday night too");
+		CHECK(R.OnShift(0, "barista", 1, 0.1f) == 0 && R.OnShift(0, "barista", 1, 5.f) < 0, "a clock hour after midnight with the calendar's weekday");
+		CHECK(R.OnShift(0, "guard", 2, 23.f) == 1 && R.OnShift(0, "guard", 2, 25.f) == 1, "the night shift is not its own day's past midnight");
+		CHECK(R.OnShift(0, "guard", 3, 25.f) < 0 && R.OnShift(0, "guard", 2, 26.5f) < 0 && R.OnShift(0, "guard", 3, 1.f) == 1 && R.OnShift(0, "guard", 2, 1.f) < 0,
+			"the night shift on the wrong night");
+		R.OpenHour = 5.75f;
+		R.CloseHour = 24.25f;
+		CHECK(R.IsOpen(6.f) && R.IsOpen(24.1f) && R.IsOpen(0.1f) && !R.IsOpen(24.5f) && !R.IsOpen(0.5f) && !R.IsOpen(5.f) && !R.IsOpen(27.9f), "open 5:45..0:15");
+		R.CloseHour = 23.f;
+		CHECK(R.IsOpen(22.9f) && !R.IsOpen(23.5f) && !R.IsOpen(24.1f) && !R.IsOpen(0.1f) && !R.IsOpen(4.5f), "a station that shuts at 23:00 is open after it");
+	}
 	auto Calm = [](float) { return 4.f; };
 	// a weekday: the researchers and the out-of-town workers in the morning and the evening
 	const FDayResult Mon = RunDay(Life, 0, false, 0.f, Calm, "Monday");
@@ -597,6 +646,8 @@ static int Town()
 	auto Gale = [](float H) { return H > 8.f && H < 9.1f ? 21.f : (H > 7.8f && H < 9.4f ? 13.f : 5.f); };
 	const FDayResult Windy = RunDay(Life, 1, false, 0.f, Gale, "Tuesday, a gale 8:00-9:10");
 	CHECK(Windy.DepartsInStop == 0, "%d cabins left a station during the wind stop", Windy.DepartsInStop);
+	CHECK(Windy.MovedInStop == 0, "%d standing cabins set off during the wind stop (a called idle cabin)", Windy.MovedInStop);
+	CHECK(Mon.SlotsOut == 0 && Windy.SlotsOut == 0, "cabins parked past the depot's last slot (%d and %d cabin-steps)", Mon.SlotsOut, Windy.SlotsOut);
 	CHECK(Windy.Unfinished == 0 && Windy.StuckInHall == 0, "the gale day: %d unfinished, %d in a hall at closing", Windy.Unfinished, Windy.StuckInHall);
 	CHECK(Windy.MaxWait > Mon.MaxWait, "the gale kept nobody waiting longer (%.0f s vs %.0f s)", Windy.MaxWait, Mon.MaxWait);
 	// the stop's own rule: on above 17 m/s, off only after 5 minutes under 12

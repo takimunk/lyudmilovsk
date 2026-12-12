@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/EngineBaseTypes.h"
 #include "GameFramework/SaveGame.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "UObject/Interface.h"
@@ -147,6 +148,7 @@ public:
 
 	/** Before the first map opens: with saves on disk, may switch the start-up front end on (World/LyudFrontEnd.h). */
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
 
 	/** Seconds of play since the new game began: runs while the game is unpaused, saved and restored with the slot. */
 	UFUNCTION(BlueprintPure, Category = "Save")
@@ -181,6 +183,11 @@ public:
 	/** After a save has been restored into the world. */
 	FLyudSaveEvent OnAfterLoad;
 
+	/** Just before a save is restored into the world. Systems that outlive levels clear themselves here: a record only
+	 *  overwrites the fields it has, so whatever an older save lacks (or a whole record it doesn't have) would otherwise stay
+	 *  as the game left had it (a load from the menu after playing). */
+	FLyudSaveEvent OnBeforeLoad;
+
 	/** A New Game's level has begun play (systems that outlive levels start over). */
 	FSimpleMulticastDelegate OnNewGame;
 
@@ -202,6 +209,8 @@ private:
 	ULyudSlotIndex* LoadIndex() const;
 	void SaveIndex(ULyudSlotIndex* Index) const;
 	void ApplyPending(TWeakObjectPtr<UWorld> World);
+	/** The level of a load or a new game did not open: the old world plays on, so saving, loading and the menu come back. */
+	void OnTravelFailed(UWorld* World, ETravelFailure::Type FailureType, const FString& Reason);
 	static FString MapOf(const UWorld* World);
 
 	UPROPERTY()

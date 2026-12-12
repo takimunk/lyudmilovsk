@@ -2,6 +2,7 @@
 
 #include "World/LyudDrawDistance.h"
 #include "CityKit.h"
+#include "FunfairModel.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -15,6 +16,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "People/LyudStreetLife.h"
 #include "Plants/GameCalendar.h"
 #include "Plants/PlantModel.h"
 #include "Plants/PlantSpecies.h"
@@ -1003,6 +1005,7 @@ void ALyudFairRides::AddRide(const FString& Kind, const FVector& At, float Yaw, 
 		C->SetCastShadow(false);                      // a turning shadow would invalidate the shadow map's pages every frame
 		C->bAffectDynamicIndirectLighting = false;    // movers out of Lumen (docs/benchmark.md)
 		C->bAffectDistanceFieldLighting = false;
+		C->bVisibleInRayTracing = false;              // (and out of the ray-traced scene: moved every frame)
 		C->SetCachedMaxDrawDistance(30000.f);
 		C->LightingChannels.bChannel1 = true;
 		C->SetupAttachment(RootComponent);
@@ -1065,12 +1068,120 @@ bool ALyudFairRides::OpenNow() const
 {
 	const int32 Force = CVarCityRides.GetValueOnGameThread();
 	if (Force >= 0) return Force > 0;
+	// the street's condition (the town's riders go by the same one: their hours, not while a shower lasts)
+	if (const ULyudStreetLife* Street = ULyudStreetLife::Get(this))
+	{
+		return Street->IsOn(TEXT("fair_rides"));
+	}
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	const int32 M = Now.GetMonth(), H = Now.GetHour();
 	const EDayOfWeek D = Now.GetDayOfWeek();
 	const bool bWeekend = D == EDayOfWeek::Saturday || D == EDayOfWeek::Sunday;
 	if (M >= 6 && M <= 8) return H >= 10 && H < 21;
 	return bWeekend && H >= 10 && H < 19;
+}
+
+double ALyudFairRides::ClockSeconds() const
+{
+	return (UGameCalendar::NowIn(GetWorld()) - GetDefault<UGameCalendar>()->StartDate).GetTotalSeconds();
+}
+
+namespace LyudFairRidesImpl
+{
+	LyudFunfair::FTurning TurningOf(double Run, double Stand, double Offset, double Turns, double Ramp)
+	{
+		LyudFunfair::FTurning T;
+		T.Cycle.Run = Run;
+		T.Cycle.Stand = Stand;
+		T.Cycle.Offset = Offset;
+		T.Turns = Turns;
+		T.Ramp = Ramp;
+		return T;
+	}
+}
+
+int32 ALyudFairRides::RideIndex(const FString& Kind) const
+{
+	const bool bWantWheel = Kind == TEXT("wheel");
+	if (!bWantWheel && Kind != TEXT("carousel")) return INDEX_NONE;
+	for (int32 I = 0; I < Rides.Num(); I++) if (Rides[I].bWheel == bWantWheel) return I;
+	return INDEX_NONE;
+}
+
+void ALyudFairRides::SetCycle(int32 Ride, double Run, double Stand, double Offset, double Turns, double Ramp)
+{
+	if (!Rides.IsValidIndex(Ride) || !(Run > 0.0) || !(Stand > 0.0)) return;
+	FRide& R = Rides[Ride];
+	R.Run = Run;
+	R.Stand = Stand;
+	R.Offset = Offset;
+	R.Turns = FMath::Max(1.0, FMath::RoundToDouble(Turns));      // whole turns: every seat back on its own spot
+	R.Ramp = FMath::Max(0.5, Ramp);
+}
+
+bool ALyudFairRides::RideStands(int32 Ride) const
+{
+	if (!Rides.IsValidIndex(Ride)) return true;
+	const FRide& R = Rides[Ride];
+	return !R.bGo || LyudFunfair::Stands(LyudFairRidesImpl::TurningOf(R.Run, R.Stand, R.Offset, R.Turns, R.Ramp).Cycle, ClockSeconds());
+}
+
+double ALyudFairRides::RideUntilStand(int32 Ride) const
+{
+	if (!Rides.IsValidIndex(Ride) || !Rides[Ride].bGo) return 0.0;
+	const FRide& R = Rides[Ride];
+	return LyudFunfair::UntilStand(LyudFairRidesImpl::TurningOf(R.Run, R.Stand, R.Offset, R.Turns, R.Ramp).Cycle, ClockSeconds());
+}
+
+double ALyudFairRides::RideStandLeft(int32 Ride) const
+{
+	if (!Rides.IsValidIndex(Ride)) return 0.0;
+	const FRide& R = Rides[Ride];
+	return LyudFunfair::StandLeft(LyudFairRidesImpl::TurningOf(R.Run, R.Stand, R.Offset, R.Turns, R.Ramp).Cycle, ClockSeconds());
+}
+
+bool ALyudFairRides::SeatTransform(int32 Ride, int32 Seat, FTransform& Out) const
+{
+	if (!Rides.IsValidIndex(Ride) || Seat < 0) return false;
+	const FRide& R = Rides[Ride];
+	if (!R.bWheel)
+	{
+		// the deck's eight seats (CityKit::BuildCarouselRotor): 3.2 m out, their tops 1.18 m up, facing the way it turns
+		const float A = FMath::DegreesToRadians(R.Yaw + 45.f * (Seat % 8) + (float)FMath::Fmod(R.Angle, 360.0));
+		const FVector At = R.Hub + FVector(FMath::Cos(A) * 320.f, FMath::Sin(A) * 320.f, 118.f);
+		Out = FTransform(FRotator(0.f, FMath::RadiansToDegrees(A) + 90.f, 0.f), At);
+		return true;
+	}
+	// the gondola at the platform between goes (the rim's pivot 9 of 12: straight down) and its two benches (BuildGondola)
+	const int32 K = (R.NumGondolas * 3) / 4;
+	const float A = 2.f * PI * K / R.NumGondolas - FMath::DegreesToRadians((float)FMath::Fmod(R.Angle, 360.0));
+	const FRotator Up(0.f, R.Yaw, 0.f);
+	const FVector Pivot = R.Hub + Up.RotateVector(FVector(FMath::Cos(A) * R.Radius * 100.f, 0.f, FMath::Sin(A) * R.Radius * 100.f));
+	const float Sx = (Seat & 2) ? 1.f : -1.f, Sy = (Seat & 1) ? 1.f : -1.f;
+	Out = FTransform(FRotator(0.f, R.Yaw + (Sx < 0.f ? 0.f : 180.f), 0.f), Pivot + Up.RotateVector(FVector(Sx * 40.f, Sy * 25.f, -94.f)));
+	return true;
+}
+
+USceneComponent* ALyudFairRides::HoldHeroSeat(int32 Ride, int32 Seat, float SeatCm)
+{
+	if (!Rides.IsValidIndex(Ride)) return nullptr;
+	FRide& R = Rides[Ride];
+	R.HeroSeatNo = Seat;
+	R.HeroSeatCm = SeatCm;
+	if (Seat < 0) return nullptr;
+	USceneComponent* C = R.HeroSeat.Get();
+	if (!C)
+	{
+		C = NewObject<USceneComponent>(this, *FString::Printf(TEXT("HeroSeat%d"), Ride));
+		C->SetMobility(EComponentMobility::Movable);
+		C->SetupAttachment(RootComponent);
+		C->RegisterComponent();
+		AddInstanceComponent(C);
+		Parts.Add(C);
+		R.HeroSeat = C;
+	}
+	Pose(R);
+	return C;
 }
 
 void ALyudFairRides::Pose(FRide& R)
@@ -1096,6 +1207,17 @@ void ALyudFairRides::Pose(FRide& R)
 			I->UpdateInstanceTransform(K, FTransform(Up, R.Hub + Up.RotateVector(Local)), true, false, true);
 		}
 	}
+	// the hero's seat: its frame's origin under the seat's front edge, the seat's height below its top (AHeroCharacter::SitOn)
+	if (USceneComponent* Seat = R.HeroSeatNo >= 0 ? R.HeroSeat.Get() : nullptr)
+	{
+		FTransform T;
+		const int32 Me = Rides.IsEmpty() ? INDEX_NONE : int32(&R - Rides.GetData());
+		if (Rides.IsValidIndex(Me) && SeatTransform(Me, R.HeroSeatNo, T))
+		{
+			const FQuat Q = T.GetRotation();
+			Seat->SetWorldLocationAndRotation(T.GetLocation() + Q.GetForwardVector() * 18.f - FVector(0.0, 0.0, R.HeroSeatCm), Q);
+		}
+	}
 }
 
 void ALyudFairRides::Tick(float DeltaSeconds)
@@ -1112,60 +1234,37 @@ void ALyudFairRides::Tick(float DeltaSeconds)
 		bNear = !PC || !PC->PlayerCameraManager || Rides.Num() == 0
 			|| FVector::DistSquared(PC->PlayerCameraManager->GetCameraLocation(), Rides[0].Hub) < FMath::Square(35000.0);
 	}
-	// a run of 150 s, 90 s standing for boarding; ~6 s to speed up, and on the way down each ride brakes onto the next
-	// multiple of its step (the carousel's 45 degrees, the wheel's 30) so the seats meet their spots and a gondola the platform
-	Cycle = FMath::Fmod(Cycle + DeltaSeconds, 240.f);
-	const bool bRun = bOpen && Cycle < 150.f && !IsHidden();
+	// Each ride goes by the game's clock alone (Private/City/FunfairModel.h): a run of whole turns under a trapezoid of speed,
+	// then a stand for boarding with every seat on its own spot and a gondola at the platform. The people's life counts the
+	// same seconds (activities.json "cycle"), so its riders and the ride agree, and a clock set by hand leaves nothing out of step.
+	const double Now = ClockSeconds();
+	const bool bMay = bOpen && !IsHidden();
 	float Fastest = 0.f;
+	bool bHero = false;
 	for (FRide& R : Rides)
 	{
-		const double Full = R.bWheel ? 3.6 : 360.0 / 14.0;        // deg/s: the wheel a turn in 100 s, the carousel in 14 s
-		const double Step = R.bWheel ? 360.0 / R.NumGondolas : 45.0;
-		const double Acc = Full / 6.0;
-		if (bRun)
+		const LyudFunfair::FTurning T = LyudFairRidesImpl::TurningOf(R.Run, R.Stand, R.Offset, R.Turns, R.Ramp);
+		if (LyudFunfair::Stands(T.Cycle, Now))
 		{
-			R.bStopping = false;
-			R.V = FMath::Min(Full, R.V + Acc * DeltaSeconds);
-			R.Angle += R.V * DeltaSeconds;
+			R.bGo = bMay;       // (decided between goes: a go begun is finished though the hour struck)
 		}
-		else if (R.V > 0.0)
-		{
-			if (!R.bStopping)
-			{
-				R.bStopping = true;
-				R.Target = FMath::CeilToDouble((R.Angle + R.V * R.V / (2.0 * Acc)) / Step) * Step;
-			}
-			const double Rem = FMath::Max(0.0, R.Target - R.Angle);
-			R.V = FMath::Min(R.V, FMath::Sqrt(2.0 * Acc * Rem) + 0.05);
-			R.Angle = FMath::Min(R.Target, R.Angle + R.V * DeltaSeconds);
-			if (R.Target - R.Angle < 1e-3)
-			{
-				R.Angle = R.Target;
-				R.V = 0.0;
-			}
-		}
-		else
-		{
-			continue;
-		}
-		if (R.Angle > 36000.0)                 // keep the unwrapped angle small, on a whole turn
-		{
-			R.Angle -= 36000.0;
-			R.Target -= 36000.0;
-		}
-		if (bNear || R.V <= 0.0)               // out of sight only the pose it comes to rest in is set
+		const double Was = R.Angle, WasV = R.V;
+		R.Angle = R.bGo ? LyudFunfair::AngleDeg(T, Now) : 0.0;
+		R.V = R.bGo ? LyudFunfair::SpeedDeg(T, Now) : 0.0;
+		bHero |= R.HeroSeatNo >= 0;
+		if ((R.Angle != Was || R.V != WasV || R.HeroSeatNo >= 0) && (bNear || R.V <= 0.0))     // out of sight only the pose it rests in is set
 		{
 			Pose(R);
 		}
-		Fastest = FMath::Max(Fastest, float(R.V / Full));
+		Fastest = FMath::Max(Fastest, float(R.V / FMath::Max(1e-3, LyudFunfair::CruiseDeg(T))));
 	}
 	Speed = Fastest;
-	SetActorTickInterval(Speed > 0.f && bNear ? 0.f : 0.5f);     // every frame only while something moves in sight
+	SetActorTickInterval((Speed > 0.f && bNear) || bHero ? 0.f : 0.5f);     // every frame only while something moves in sight
 }
 
 FString ALyudFairRides::DebugReport() const
 {
-	return FString::Printf(TEXT("rides %d, open %d, speed %.2f, cycle %.0f s, angles %s"), Rides.Num(), bOpen ? 1 : 0, Speed, Cycle,
+	return FString::Printf(TEXT("rides %d, open %d, speed %.2f, angles %s"), Rides.Num(), bOpen ? 1 : 0, Speed,
 		Rides.Num() ? *FString::Printf(TEXT("%.1f/%.1f"), FMath::Fmod(Rides[0].Angle, 360.0), FMath::Fmod(Rides.Last().Angle, 360.0)) : TEXT("-"));
 }
 

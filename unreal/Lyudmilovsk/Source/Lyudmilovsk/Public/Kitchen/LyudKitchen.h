@@ -128,6 +128,11 @@ private:
 	/** The recipes the page lists, by the digit (1 .. 9, 0): indexes into LyudKitchen::Recipes(). */
 	TArray<int32> PageRecipes;
 	uint64 PageFrame = 0;
+	/** The language the page was last built in, and the pot prompt last looked up (its key, language and words): per world, not shared statics. */
+	FString PageLang;
+	int32 WantKey = MIN_int32;
+	FString WantLang;
+	FText WantText;
 	TWeakObjectPtr<APlayerController> MoveBlockedBy;
 
 	// the pot on the fire

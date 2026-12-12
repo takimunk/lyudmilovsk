@@ -1,0 +1,28 @@
+{
+ "_doc": "The kites' content quest \"Get it down, please!\" (quest.kite_tree.*, tools/city/content/x_kites.json; docs/kites.md).",
+ "quest.kite_tree.title": {
+  "ru": "Снимите змея!",
+  "en": "Get it down, please!",
+  "ja": "凧を取って！"
+ },
+ "quest.kite_tree.desc": {
+  "ru": "Чей-то змей застрял в ветках, а хозяин стоит внизу и смотрит на меня так, будто я умею лазить по деревьям.",
+  "en": "Somebody's kite is stuck in the branches, and its owner stands below looking at me as if I could climb trees.",
+  "ja": "誰かの凧が枝に引っかかっている。持ち主が下から、僕なら木に登れるとでもいうように見上げている。"
+ },
+ "quest.kite_tree.free.log": {
+  "ru": "Леска свисает до земли. Взять её конец, встать так, чтобы ветер дул от змея ко мне, и дёрнуть в порыв.",
+  "en": "The line hangs down to the ground. Take its end, stand where the wind blows from the kite to me, and tug in a gust.",
+  "ja": "糸が地面まで垂れている。その端を持って、風が凧から僕のほうへ吹く側に立ち、突風のときに引く。"
+ },
+ "quest.kite_tree.down.obj": {
+  "ru": "Снять змея с дерева и вернуть хозяину",
+  "en": "Get the kite down and give it back",
+  "ja": "凧を木から下ろして持ち主に返す"
+ },
+ "quest.kite_tree.done": {
+  "ru": "Змей цел, только хвост помялся. В благодарность мне сунули леденцового петушка — последнего.",
+  "en": "The kite is whole, only the tail is crumpled. By way of thanks I was handed a lollipop cockerel, the last one.",
+  "ja": "凧は無事で、しっぽが少し曲がっただけ。お礼に、最後の一本のニワトリの棒つきキャンディーをもらった。"
+ }
+}

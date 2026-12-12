@@ -145,6 +145,8 @@ void ULyudSoundscapeSubsystem::SetVolumes(float Master, float Ambience, float Mu
 	AmbienceVolume = FMath::Clamp(Ambience, 0.f, 1.f);
 	MusicVolume = FMath::Clamp(Music, 0.f, 1.f);
 	EffectsVolume = FMath::Clamp(Effects, 0.f, 1.f);
+	// (at once: the menu that moves the sliders may hold the world's tick)
+	FollowLoopSliders();
 }
 
 void ULyudSoundscapeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
@@ -268,6 +270,12 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		{ TEXT("Far"), TEXT("ship_horn_far") }, { TEXT("Far"), TEXT("foghorn_far") }, { TEXT("Far"), TEXT("buoy_bell") }, { TEXT("Far"), TEXT("town_far") },
 		{ TEXT("Club"), TEXT("club_room_tone") }, { TEXT("Club"), TEXT("keyboard_typing") }, { TEXT("Club"), TEXT("mouse_clicks") },
 		{ TEXT("Club"), TEXT("console_game_far") }, { TEXT("Club"), TEXT("vending_hum") }, { TEXT("Club"), TEXT("vending_drop") },
+		// the weekend fair (ALyudFunfair; tools/funfair_sounds.py): the barrel organ's loop and its evening tune, the keeper's bell
+		{ TEXT("Funfair"), TEXT("wfair_organ") }, { TEXT("Funfair"), TEXT("wfair_organ_eve") }, { TEXT("Funfair"), TEXT("wfair_bell") },
+		// the bicycle rounds (ULyudRounds; tools/rounds_sounds.py): a flat's doorbell rung, a paper landing on a step
+		{ TEXT("Rounds"), TEXT("door_bell") }, { TEXT("Rounds"), TEXT("paper_land") },
+		// nature (tools/nature_sounds.py): the orchard's hives, the reed's frogs (sound_points.json), leaves raked (act street_rake)
+		{ TEXT("Nature"), TEXT("bees_hive") }, { TEXT("Nature"), TEXT("frogs_reed") }, { TEXT("Nature"), TEXT("leaves_rustle") },
 		// the cable car (ULyudTransportSubsystem plays them through PlayEffect / AttachLoop)
 		{ TEXT("Transport"), TEXT("cabin_motor") }, { TEXT("Transport"), TEXT("cabin_sheave") }, { TEXT("Transport"), TEXT("cabin_door") },
 		{ TEXT("Transport"), TEXT("station_chime") }, { TEXT("Transport"), TEXT("station_wheel") }, { TEXT("Transport"), TEXT("lift_start") },
@@ -294,6 +302,8 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		{ TEXT("City"), TEXT("washer_hum") }, { TEXT("City"), TEXT("water_sip") }, { TEXT("City"), TEXT("weights_clank") },
 		{ TEXT("City"), TEXT("wheel_hum") }, { TEXT("City"), TEXT("whistle_short") }, { TEXT("City"), TEXT("wind_soft") },
 		{ TEXT("City"), TEXT("wood_creak") },
+		// the punching bag and the pool (acts punching_bag, pool; tools/acts_sounds.py makes them with the gym's others)
+		{ TEXT("City"), TEXT("bag_punch") }, { TEXT("City"), TEXT("pool_splash") },
 		// the Rassvet's newsreel (ULyudCinema): the hall laughing at a silent comedy
 		{ TEXT("City"), TEXT("cinema_laugh") },
 		// the station's departure board flapping (ALyudStationHall; audio/sounds.json "board_flap": plays once made)
@@ -388,9 +398,28 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		{ TEXT("Ship"), TEXT("ship_rigging") }, { TEXT("Ship"), TEXT("ship_creak") }, { TEXT("Ship"), TEXT("ship_engine") },
 		{ TEXT("Ship"), TEXT("ship_telegraph") }, { TEXT("Ship"), TEXT("gulls_feed") },
 	};
+	// the groups of a place or a pastime (a few hundred takes the player may never hear in a game): only named here, each
+	// pool loaded by the first Pick that asks for it (LoadLazyPool). The town's own (animals, far sounds, the club, the
+	// cable car, the interiors, the radio, the fair, the diary, food, swimming...) load now, as before, so their first take
+	// never waits on a load; a lazy pool's first take waits for its load (a few small sounds) once.
+	static const TCHAR* const LazyGroups[] = { TEXT("Sailing"), TEXT("Ship"), TEXT("Europa"), TEXT("Winter"), TEXT("North"),
+		TEXT("Topi"), TEXT("Restaurant"), TEXT("Fishing") };
 	for (const auto& G : Groups)
 	{
 		FPool& P = Pools.FindOrAdd(FName(G[1]));
+		bool bLazy = false;
+		for (const TCHAR* L : LazyGroups)
+		{
+			bLazy |= FCString::Strcmp(L, G[0]) == 0;
+		}
+		if (bLazy)
+		{
+			if (P.Sounds.Num() == 0)
+			{
+				P.LazyGroup = G[0];
+			}
+			continue;
+		}
 		for (int32 N = 1; N <= 12; N++)
 		{
 			USoundBase* S = Load(FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d.S_%s_%02d"), G[0], G[1], N, G[1], N));
@@ -515,14 +544,44 @@ void ULyudSoundscapeSubsystem::UnloadPool(FName Id)
 	}
 }
 
+void ULyudSoundscapeSubsystem::LoadLazyPool(FName Id, FPool& P)
+{
+	const TCHAR* Group = P.LazyGroup;
+	// tried once: a pool whose sounds are not imported yet is not looked for again at every Pick
+	P.LazyGroup = nullptr;
+	if (!Group || P.Sounds.Num() > 0)
+	{
+		return;
+	}
+	const FString Name = Id.ToString();
+	for (int32 N = 1; N <= 12; N++)
+	{
+		USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d.S_%s_%02d"), Group, *Name, N, *Name, N), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!S)
+		{
+			break;
+		}
+		P.Sounds.Add(S);
+		CueRefs.Add(S);
+	}
+}
+
 USoundBase* ULyudSoundscapeSubsystem::Pick(FName Pool)
 {
 	FPool* P = Pools.Find(Pool);
+	if (P && P->LazyGroup)
+	{
+		LoadLazyPool(Pool, *P);
+	}
 	if (!P || P->Sounds.Num() == 0)
 	{
 		// a sound not made yet: the pool that stands in for it (Content/City/sound_alias.json; one step, never a chain)
 		const FName* StandIn = SoundAliases.Find(Pool);
 		P = StandIn ? Pools.Find(*StandIn) : nullptr;
+		if (P && P->LazyGroup)
+		{
+			LoadLazyPool(*StandIn, *P);
+		}
 		if (!P || P->Sounds.Num() == 0)
 		{
 			return nullptr;
@@ -559,9 +618,52 @@ UAudioComponent* ULyudSoundscapeSubsystem::AttachLoop(FName Pool, USceneComponen
 	{
 		return nullptr;
 	}
+	// (never quite zero: a loop started with the sliders at nothing would not be there to turn up when they are moved)
+	const float Given = FMath::Max(Volume * MasterVolume * EffectsVolume, 0.001f);
 	UAudioComponent* A = UGameplayStatics::SpawnSoundAttached(S, Parent, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset,
-		true, Volume * MasterVolume * EffectsVolume, 1.f, 0.f, NearAttenuation, nullptr, false);
+		true, Given, 1.f, 0.f, NearAttenuation, nullptr, false);
+	if (A)
+	{
+		// kept, so that a slider moved in the menu reaches a loop that is already playing (FollowLoopSliders): the projector's
+		// whirr, a campfire, a lift's hum stayed at the level of the moment they started
+		if (HeldLoops.Num() == HeldLoops.Max())
+		{
+			// before the array grows: the loops released since go (so it stays as long as the loops alive, not as all ever started)
+			HeldLoops.RemoveAllSwap([](const FHeldLoop& H) { return !H.Loop.IsValid(); }, EAllowShrinking::No);
+		}
+		FHeldLoop& Held = HeldLoops.AddDefaulted_GetRef();
+		Held.Loop = A;
+		Held.Asked = Volume;
+		Held.Given = Given;
+	}
 	return A;
+}
+
+void ULyudSoundscapeSubsystem::FollowLoopSliders()
+{
+	const float Sliders = MasterVolume * EffectsVolume;
+	if (Sliders == HeldLoopSliders)
+	{
+		return;
+	}
+	HeldLoopSliders = Sliders;
+	for (int32 I = HeldLoops.Num() - 1; I >= 0; --I)
+	{
+		FHeldLoop& Held = HeldLoops[I];
+		UAudioComponent* A = Held.Loop.Get();
+		if (!A)
+		{
+			HeldLoops.RemoveAtSwap(I, EAllowShrinking::No);
+			continue;
+		}
+		// still at the multiplier it was given here: nobody else drives it (the flight home's loops, the dunes' heartbeat and
+		// the boats' motors set theirs every frame with the sliders in it, and are left to it)
+		if (FMath::IsNearlyEqual(A->VolumeMultiplier, Held.Given, 1.e-4f))
+		{
+			Held.Given = FMath::Max(Held.Asked * Sliders, 0.001f);
+			A->SetVolumeMultiplier(Held.Given);
+		}
+	}
 }
 
 void ULyudSoundscapeSubsystem::ReleaseLoop(UAudioComponent* Loop, float FadeSeconds)
@@ -1485,6 +1587,8 @@ void ULyudSoundscapeSubsystem::Tick(float DeltaTime)
 		return;
 	}
 	PlayTime += DeltaTime;
+	// (the sliders are public properties: one compare a tick catches a write that did not come through SetVolumes)
+	FollowLoopSliders();
 	UpdateListener();
 	TreeTimer -= DeltaTime;
 	if (TreeTimer <= 0.f)

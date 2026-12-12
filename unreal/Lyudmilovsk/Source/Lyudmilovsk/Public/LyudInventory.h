@@ -60,6 +60,8 @@ enum class ELyudEquipSlot : uint8
 	Legs,
 	Feet,
 	Hand,
+	/** Over everything, coat included (the yacht school's life jacket): a slot of its own so a coat stays on under it. Last, so saved slot numbers keep. */
+	Vest,
 };
 
 /** One kind of item (the table is in LyudInventory.cpp): its icon (/Game/Inventory/Localized/<lang>/T_Icon_<Id>) and what it leaves behind. The words are in the string tables (item.<Id>.name / .desc). */
@@ -214,11 +216,18 @@ public:
 	/** A good was bought at the trade screen (ULyudFoodSubsystem hands it over across the counter when the screen shuts). */
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FShopBought, FName /*Id*/, int32 /*Count*/);
 	FShopBought OnShopBought;
+	/** What the good OnShopBought is telling of cost, all its units together (set just before the broadcast; a refund gives back
+	 *  this, not the item's usual price). */
+	int32 LastBoughtPrice = 0;
 
 	/** One line near the bottom of the screen for Key's interactable; an empty line takes it away. */
 	void SetPrompt(const UObject* Key, const FText& Text);
 	/** Whose line the prompt is now (null: none shown). */
 	const UObject* GetPromptOwner() const { return Prompt ? PromptKey.Get() : nullptr; }
+	/** E is Key's to act on: its line is the one showing, or no line is up at all. One press must never do a thing whose line
+	 *  another system's line has covered (E does two things, one of them unseen). Doors and the dialogue keep their own
+	 *  priority (DoorInView, ANpcTalkDirector::UsePressed) and need not ask. */
+	bool PromptAllows(const UObject* Key) const { const UObject* Owner = GetPromptOwner(); return !Owner || Owner == Key; }
 
 	/** The icon picture of an item for the world (the label on goods), null when it has none. */
 	UTexture2D* IconTexture(FName Id);

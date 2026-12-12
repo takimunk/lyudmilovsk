@@ -1,0 +1,868 @@
+{
+ "_doc": "The weekend fair on the promenade (docs/weekend_fair.md): five tents (candy apples, candy floss, tea and doughnuts, sweets, balloons), the ticket booth (a ticket is a go on the chain swing or the swing boats), tin can alley, the wheel of luck, the hoopla, the seller at work to watch at the candy apple and candy floss tents, the long table by the tea tent, the barrel organ, the fair's lights seen from the kerb, and the old fair's Ferris wheel. The rides' gates open another system (\"open\": \"ride\": ULyudFunfair seats the hero while the ride stands, takes the ticket or the fare then, and gives the stamps wfair_rides/chain, boats, carousel, wheel after a whole go). Places: tools/town/weekend_fair.py (extra_places.json P-WFAIR-*, P-RIDE-WHEEL); ULyudStreetLife shows P-WFAIR-* while wfair_open holds. Words: strings/x_wfair.json (city.wf.*).",
+ "acts": {
+  "buy_wfair_apple": {
+   "like": "_buy",
+   "shop": "wfair_apple",
+   "needs_staff": "vendor",
+   "title": "city.shop.wfair_apple.title",
+   "collect": "wfair/apple"
+  },
+  "buy_wfair_cotton": {
+   "like": "_buy",
+   "shop": "wfair_cotton",
+   "needs_staff": "vendor",
+   "title": "city.shop.wfair_cotton.title",
+   "collect": "wfair/cotton"
+  },
+  "buy_wfair_tea": {
+   "like": "_buy",
+   "shop": "wfair_tea",
+   "needs_staff": "vendor",
+   "title": "city.shop.wfair_tea.title",
+   "collect": "wfair/tea"
+  },
+  "buy_wfair_sweets": {
+   "like": "_buy",
+   "shop": "wfair_sweets",
+   "needs_staff": "vendor",
+   "title": "city.shop.wfair_sweets.title",
+   "collect": "wfair/sweets"
+  },
+  "buy_wfair_balloon": {
+   "like": "_buy",
+   "shop": "wfair_balloon",
+   "needs_staff": "vendor",
+   "title": "city.shop.wfair_balloon.title",
+   "collect": "wfair/balloon"
+  },
+  "buy_wfair_tickets": {
+   "like": "_buy",
+   "shop": "wfair_tickets",
+   "needs_staff": "cashier",
+   "title": "city.shop.wfair_tickets.title"
+  },
+  "wf_chain": {
+   "prompt": "city.wf.chain.prompt",
+   "needs_staff": "ride_operator",
+   "needs_item": "fair_ticket",
+   "open": "ride",
+   "sound": "",
+   "lines": [
+    "city.wf.ride.1"
+   ]
+  },
+  "wf_boats": {
+   "prompt": "city.wf.boats.prompt",
+   "needs_staff": "ride_operator",
+   "needs_item": "fair_ticket",
+   "open": "ride",
+   "sound": "",
+   "lines": [
+    "city.wf.ride.1"
+   ]
+  },
+  "wf_wheel": {
+   "prompt": "city.wf.wheel.prompt",
+   "open": "ride",
+   "sound": "",
+   "lines": [
+    "city.wf.ride.1"
+   ],
+   "any_hour": true
+  },
+  "wf_cans": {
+   "prompt": "city.wf.cans.prompt",
+   "price": 3,
+   "minutes": 4,
+   "needs_staff": "barker",
+   "pose": "stand",
+   "sound": "ring_clink",
+   "lines": [
+    {
+     "k": "city.wf.cans.after.*"
+    }
+   ],
+   "game": {
+    "type": "aim",
+    "title": "city.wf.cans.title",
+    "keys": "city.game.keys.aim",
+    "rounds": 3,
+    "need": 4,
+    "speed": 0.78,
+    "zone": 0.2,
+    "prize": [
+     [
+      "lollipop_rooster",
+      1
+     ]
+    ],
+    "win": "city.wf.cans.win",
+    "lose": "city.wf.cans.lose",
+    "draw": "city.wf.cans.draw",
+    "collect": "wfair/cans",
+    "daily": 4
+   }
+  },
+  "wf_luck": {
+   "prompt": "city.wf.luck.prompt",
+   "price": 2,
+   "minutes": 2,
+   "needs_staff": "barker",
+   "pose": "stand",
+   "sound": "music_box",
+   "lines": [
+    {
+     "k": "city.wf.luck.after.*"
+    }
+   ],
+   "game": {
+    "type": "aim",
+    "title": "city.wf.luck.title",
+    "keys": "city.wf.luck.keys",
+    "rounds": 1,
+    "need": 1,
+    "speed": 1.05,
+    "zone": 0.16,
+    "prize": [
+     [
+      "candy",
+      2
+     ]
+    ],
+    "win": "city.wf.luck.win",
+    "lose": "city.wf.luck.lose",
+    "draw": "city.wf.luck.lose",
+    "collect": "wfair/luck",
+    "daily": 3
+   }
+  },
+  "wf_rings": {
+   "prompt": "city.wf.rings.prompt",
+   "price": 3,
+   "minutes": 4,
+   "needs_staff": "barker",
+   "pose": "stand",
+   "sound": "ring_clink",
+   "lines": [
+    {
+     "k": "city.wf.rings.after.*"
+    }
+   ],
+   "game": {
+    "type": "aim",
+    "title": "city.wf.rings.title",
+    "keys": "city.wf.rings.keys",
+    "rounds": 5,
+    "need": 6,
+    "speed": 0.92,
+    "zone": 0.14,
+    "prize": [
+     [
+      "toy_pinwheel",
+      1
+     ]
+    ],
+    "win": "city.wf.rings.win",
+    "lose": "city.wf.rings.lose",
+    "draw": "city.wf.rings.draw",
+    "collect": "wfair/rings",
+    "daily": 3
+   }
+  },
+  "wf_organ": {
+   "prompt": "city.wf.organ.prompt",
+   "price": 1,
+   "minutes": 4,
+   "needs_staff": "organ_grinder",
+   "pose": "stand",
+   "sound": "music_box",
+   "collect": "wfair/organ",
+   "lines": [
+    {
+     "k": "city.wf.organ.day.*"
+    },
+    {
+     "k": "city.wf.organ.eve.*",
+     "h": [
+      17,
+      23
+     ]
+    },
+    {
+     "k": "city.wf.organ.sun.*",
+     "d": "sun",
+     "h": [
+      18,
+      23
+     ]
+    }
+   ]
+  },
+  "wf_apple_watch": {
+   "prompt": "city.wf.apple_watch.prompt",
+   "minutes": 3,
+   "needs_staff": "vendor",
+   "pose": "stand",
+   "sound": "pan_sizzle",
+   "collect": "wfair/caramel",
+   "lines": [
+    {
+     "k": "city.wf.apple_watch.day.*",
+     "h": [
+      0,
+      17
+     ]
+    },
+    {
+     "k": "city.wf.apple_watch.eve.*",
+     "h": [
+      17,
+      24
+     ]
+    },
+    {
+     "k": "city.wf.apple_watch.rain.*",
+     "weather": "rain"
+    },
+    {
+     "k": "city.wf.apple_watch.wet.*",
+     "weather": [
+      "wet",
+      "!rain"
+     ]
+    }
+   ]
+  },
+  "wf_cotton_watch": {
+   "prompt": "city.wf.cotton_watch.prompt",
+   "minutes": 3,
+   "needs_staff": "vendor",
+   "pose": "stand",
+   "sound": "wheel_hum",
+   "collect": "wfair/floss",
+   "lines": [
+    {
+     "k": "city.wf.cotton_watch.day.*",
+     "h": [
+      0,
+      17
+     ]
+    },
+    {
+     "k": "city.wf.cotton_watch.eve.*",
+     "h": [
+      17,
+      24
+     ]
+    },
+    {
+     "k": "city.wf.cotton_watch.rain.*",
+     "weather": "rain"
+    },
+    {
+     "k": "city.wf.cotton_watch.wet.*",
+     "weather": [
+      "wet",
+      "!rain"
+     ]
+    }
+   ]
+  },
+  "wf_table": {
+   "prompt": "city.wf.table.prompt",
+   "minutes": 10,
+   "pose": "sit",
+   "sound": "cup_clink",
+   "lines": [
+    {
+     "k": "city.wf.table.day.*",
+     "h": [
+      0,
+      17
+     ]
+    },
+    {
+     "k": "city.wf.table.eve.*",
+     "h": [
+      17,
+      24
+     ]
+    },
+    {
+     "k": "city.wf.table.sun.*",
+     "d": "sun",
+     "h": [
+      18,
+      24
+     ]
+    },
+    {
+     "k": "city.wf.table.wet.*",
+     "weather": [
+      "wet",
+      "rain"
+     ]
+    }
+   ]
+  },
+  "wf_poster": {
+   "like": "look_misc",
+   "prompt": "city.wf.poster.prompt",
+   "minutes": 2,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wf.poster.fri.*",
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.wf.poster.sat.*",
+     "d": "sat"
+    },
+    {
+     "k": "city.wf.poster.sun.*",
+     "d": "sun"
+    },
+    {
+     "k": "city.wf.poster.rain.*",
+     "weather": "rain"
+    }
+   ]
+  },
+  "wf_view": {
+   "prompt": "city.act.look_out.prompt",
+   "minutes": 5,
+   "sound": "wind_soft",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wf.view.day.*",
+     "h": [
+      6,
+      17
+     ]
+    },
+    {
+     "k": "city.wf.view.eve.*",
+     "d": "sat-sun",
+     "h": [
+      17,
+      22.5
+     ],
+     "weather": "!rain",
+     "collect": "wfair/lights"
+    },
+    {
+     "k": "city.wf.view.fri.*",
+     "d": "fri",
+     "h": [
+      17,
+      24
+     ]
+    },
+    {
+     "k": "city.wf.view.rain.*",
+     "d": "sat-sun",
+     "h": [
+      17,
+      22.5
+     ],
+     "weather": "rain"
+    },
+    {
+     "k": "city.wf.view.empty.*",
+     "d": "mon-thu",
+     "h": [
+      17,
+      24
+     ]
+    },
+    {
+     "k": "city.wf.view.night.*",
+     "h": [
+      22.5,
+      24
+     ]
+    },
+    {
+     "k": "city.wf.view.night.*",
+     "h": [
+      0,
+      6
+     ]
+    }
+   ]
+  }
+ },
+ "shops": {
+  "wfair_apple": {
+   "role": "vendor",
+   "goods": [
+    {
+     "item": "candy_apple",
+     "price": 12,
+     "count": 24
+    },
+    {
+     "item": "candy_apple_nut",
+     "price": 15,
+     "count": 12
+    }
+   ]
+  },
+  "wfair_cotton": {
+   "role": "vendor",
+   "goods": [
+    {
+     "item": "candy_floss",
+     "price": 10,
+     "count": 30
+    }
+   ]
+  },
+  "wfair_tea": {
+   "role": "vendor",
+   "goods": [
+    {
+     "item": "tea",
+     "price": 6,
+     "count": 40
+    },
+    {
+     "item": "donuts",
+     "price": 15,
+     "count": 20
+    },
+    {
+     "item": "fair_pryanik",
+     "price": 9,
+     "count": 16
+    }
+   ]
+  },
+  "wfair_sweets": {
+   "role": "vendor",
+   "goods": [
+    {
+     "item": "lollipop_rooster",
+     "price": 4,
+     "count": 40
+    },
+    {
+     "item": "sugar_nuts",
+     "price": 10,
+     "count": 20
+    },
+    {
+     "item": "lollipop",
+     "price": 5,
+     "count": 20
+    },
+    {
+     "item": "candy",
+     "price": 8,
+     "count": 20
+    }
+   ]
+  },
+  "wfair_balloon": {
+   "role": "vendor",
+   "goods": [
+    {
+     "item": "balloon",
+     "price": 6,
+     "count": 30
+    },
+    {
+     "item": "toy_pinwheel",
+     "price": 9,
+     "count": 16
+    },
+    {
+     "item": "paper_lantern",
+     "price": 14,
+     "count": 12
+    }
+   ]
+  },
+  "wfair_tickets": {
+   "role": "cashier",
+   "goods": [
+    {
+     "item": "fair_ticket",
+     "price": 4,
+     "count": 60
+    }
+   ]
+  }
+ },
+ "rules": {
+  "P-WFAIR-APPLE/apple_counter": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun"
+  },
+  "P-WFAIR-COTTON/cotton_counter": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun"
+  },
+  "P-WFAIR-TEA/tea_counter": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun"
+  },
+  "P-WFAIR-SWEETS/sweets_counter": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun"
+  },
+  "P-WFAIR-BALLOON/balloon_counter": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun"
+  },
+  "P-WFAIR-CASH/cash_window": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun"
+  },
+  "P-WFAIR-CASH/wfair_poster": {
+   "act": "wf_poster",
+   "hours": [
+    0,
+    24
+   ],
+   "days": "mon-sun"
+  },
+  "P-WFAIR-CANS/cans_shelf": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun",
+   "act": "wf_cans"
+  },
+  "P-WFAIR-LUCK/luck_wheel": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun",
+   "act": "wf_luck"
+  },
+  "P-WFAIR-RINGS/rings_counter": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun",
+   "act": "wf_rings"
+  },
+  "P-WFAIR-TABLE/table_*": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun",
+   "act": "wf_table"
+  },
+  "P-WFAIR-ORGAN/organ_box": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun",
+   "act": "wf_organ"
+  },
+  "P-WFAIR-APPLE/apple_watch": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun",
+   "act": "wf_apple_watch"
+  },
+  "P-WFAIR-COTTON/cotton_watch": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun",
+   "act": "wf_cotton_watch"
+  },
+  "P-WFAIR-CHAIN/chain_gate": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun",
+   "act": "wf_chain"
+  },
+  "P-WFAIR-BOATS/boats_gate": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun",
+   "act": "wf_boats"
+  },
+  "P-WFAIR-LOOK/wfair_view": {
+   "act": "wf_view",
+   "hours": [
+    0,
+    24
+   ],
+   "days": "mon-sun"
+  },
+  "P-RIDE-WHEEL/wheel_gate": {
+   "act": "wf_wheel",
+   "hours": [
+    0,
+    24
+   ],
+   "days": "mon-sun"
+  }
+ },
+ "topics": {
+  "buy_wfair_apple": [
+   {
+    "id": "wfair.apple.how",
+    "k": "city.ask.wfair.apple.how",
+    "lines": "city.ask.wfair.apple.how"
+   },
+   {
+    "id": "wfair.apple.where",
+    "k": "city.ask.wfair.apple.where",
+    "lines": "city.ask.wfair.apple.where"
+   }
+  ],
+  "buy_wfair_tickets": [
+   {
+    "id": "wfair.cash.rides",
+    "k": "city.ask.wfair.cash.rides",
+    "lines": "city.ask.wfair.cash.rides"
+   },
+   {
+    "id": "wfair.cash.week",
+    "k": "city.ask.wfair.cash.week",
+    "lines": "city.ask.wfair.cash.week"
+   }
+  ],
+  "buy_wfair_tea": [
+   {
+    "id": "wfair.tea.samovar",
+    "k": "city.ask.wfair.tea.samovar",
+    "lines": "city.ask.wfair.tea.samovar"
+   }
+  ]
+ },
+ "quests": [
+  {
+   "id": "wfair_weekend",
+   "kind": "side",
+   "start_on": {
+    "event": "do",
+    "target": "wf_poster"
+   },
+   "stages": [
+    {
+     "id": "ticket",
+     "objectives": [
+      {
+       "id": "ticket",
+       "event": "have",
+       "target": "fair_ticket"
+      }
+     ],
+     "dev": {
+      "tp": "city.pt.wf_cash",
+      "time": "12:00",
+      "exec": [
+       "lyud.City.Weekday sat",
+       "lyud.Street.Force wfair_out 1",
+       "lyud.Street.Force wfair_open 1"
+      ]
+     }
+    },
+    {
+     "id": "ride",
+     "objectives": [
+      {
+       "id": "ride",
+       "event": "stamp",
+       "target": "wfair_rides/chain"
+      }
+     ],
+     "dev": {
+      "tp": "city.pt.wf_chain",
+      "time": "12:00",
+      "exec": [
+       "lyud.City.Weekday sat",
+       "lyud.Street.Force wfair_out 1",
+       "lyud.Street.Force wfair_open 1"
+      ]
+     }
+    },
+    {
+     "id": "apple",
+     "objectives": [
+      {
+       "id": "apple",
+       "event": "have",
+       "target": "candy_apple"
+      }
+     ],
+     "dev": {
+      "tp": "city.pt.wf_apples",
+      "time": "12:00",
+      "exec": [
+       "lyud.City.Weekday sat",
+       "lyud.Street.Force wfair_out 1",
+       "lyud.Street.Force wfair_open 1"
+      ]
+     }
+    },
+    {
+     "id": "lights",
+     "objectives": [
+      {
+       "id": "lights",
+       "event": "stamp",
+       "target": "wfair/lights"
+      }
+     ],
+     "reward": {
+      "items": {
+       "toy_pinwheel": 1
+      },
+      "rubles": 25
+     },
+     "dev": {
+      "tp": "city.pt.wf_view",
+      "time": "20:30",
+      "exec": [
+       "lyud.City.Weekday sat",
+       "lyud.Street.Force wfair_out 1",
+       "lyud.Street.Force wfair_open 1",
+       "lyud.Street.Force wfair_eve 1"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "collections": {
+  "wfair": {
+   "title": "city.coll.wfair.title",
+   "pieces": [
+    "apple",
+    "caramel",
+    "cotton",
+    "floss",
+    "tea",
+    "sweets",
+    "balloon",
+    "cans",
+    "luck",
+    "rings",
+    "organ",
+    "lights"
+   ]
+  },
+  "wfair_rides": {
+   "title": "city.coll.wfair_rides.title",
+   "code": [
+    "unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/City/LyudFunfair.cpp"
+   ],
+   "pieces": [
+    "chain",
+    "boats",
+    "carousel",
+    "wheel"
+   ]
+  }
+ },
+ "rewards": {
+  "wfair": {
+   "item": "paper_lantern",
+   "count": 1
+  }
+ },
+ "dev_points": {
+  "wf_cash": {
+   "thing": "P-WFAIR-CASH/cash_window",
+   "name": "city.wf.pt.cash",
+   "time": "12:00"
+  },
+  "wf_apples": {
+   "thing": "P-WFAIR-APPLE/apple_counter",
+   "name": "city.wf.pt.apples",
+   "time": "12:00"
+  },
+  "wf_cotton": {
+   "thing": "P-WFAIR-COTTON/cotton_watch",
+   "name": "city.wf.pt.cotton",
+   "time": "12:00"
+  },
+  "wf_table": {
+   "thing": "P-WFAIR-TABLE/table_town",
+   "name": "city.wf.pt.table",
+   "time": "12:00"
+  },
+  "wf_chain": {
+   "thing": "P-WFAIR-CHAIN/chain_gate",
+   "name": "city.wf.pt.chain",
+   "time": "12:00"
+  },
+  "wf_boats": {
+   "thing": "P-WFAIR-BOATS/boats_gate",
+   "name": "city.wf.pt.boats",
+   "time": "12:00"
+  },
+  "wf_cans": {
+   "thing": "P-WFAIR-CANS/cans_shelf",
+   "name": "city.wf.pt.cans",
+   "time": "12:00"
+  },
+  "wf_luck": {
+   "thing": "P-WFAIR-LUCK/luck_wheel",
+   "name": "city.wf.pt.luck",
+   "time": "12:00"
+  },
+  "wf_rings": {
+   "thing": "P-WFAIR-RINGS/rings_counter",
+   "name": "city.wf.pt.rings",
+   "time": "12:00"
+  },
+  "wf_organ": {
+   "thing": "P-WFAIR-ORGAN/organ_box",
+   "name": "city.wf.pt.organ",
+   "time": "18:00"
+  },
+  "wf_view": {
+   "thing": "P-WFAIR-LOOK/wfair_view",
+   "name": "city.wf.pt.view",
+   "time": "20:30"
+  },
+  "wf_wheel": {
+   "thing": "P-RIDE-WHEEL/wheel_gate",
+   "name": "city.wf.pt.wheel",
+   "time": "12:00"
+  }
+ }
+}

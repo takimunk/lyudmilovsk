@@ -484,12 +484,22 @@ void ALyudLighthouseStair::SetAwake(bool bInAwake, bool bInNear)
 
 void ALyudLighthouseStair::SetPrompt(const TCHAR* Key)
 {
-	if (Key == Prompted)
+	// (written again when the language was switched while it is this one's line: it stayed in the old one; not over another
+	// line that is up, it took the slot from it. And put back once the one slot is free after a door or another line
+	// borrowed it: it stayed gone while he stood there)
+	if (Key == Prompted && !Key)
+	{
+		return;
+	}
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (Key == Prompted && !(UI && (!LineOwner || (LineOwner == this && PromptedLanguage != LyudText::Language()))))
 	{
 		return;
 	}
 	Prompted = Key;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	PromptedLanguage = LyudText::Language();
+	if (UI)
 	{
 		UI->SetPrompt(this, Key ? LyudText::Get(Key) : FText::GetEmpty());
 	}
@@ -513,7 +523,7 @@ bool ALyudLighthouseStair::IsOpen() const
 bool ALyudLighthouseStair::Go(AHeroCharacter* H, bool bForce)
 {
 	UWorld* World = GetWorld();
-	if (!H || !World || ArriveAt > 0.0 || H->IsSeated() || H->IsOnBike())
+	if (!H || !World || ArriveAt > 0.0 || H->IsSeated() || H->IsOnBike() || H->IsLeadingBike())
 	{
 		return false;
 	}
@@ -590,14 +600,16 @@ void ALyudLighthouseStair::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const bool bScreen = UI && UI->IsOpen();
 	float Dist = 0.f;
-	bool bMine = LhNear(H, GetActorLocation(), Reach, Dist) && !bScreen && !H->IsSeated() && !H->IsOnBike() && LhClaimNearest(this, Dist);
+	bool bMine = LhNear(H, GetActorLocation(), Reach, Dist) && !bScreen && !H->IsSeated() && !H->IsOnBike() && !H->IsLeadingBike() && LhClaimNearest(this, Dist);
 	// a door in view takes E: no offer then, or one press opens it and climbs too
 	if (const ULyudDoorSubsystem* Doors = bMine ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
 	{
 		bMine = false;
 	}
 	SetPrompt(!bMine ? nullptr : (!bUp ? TEXT("ui.lh.down") : (IsOpen() ? TEXT("ui.lh.up") : TEXT("ui.lh.locked"))));
-	if (bMine && ANpcTalkDirector::UsePressed(PC))
+	// only while the stair's line is the one showing: another line up over it (a talk offer, the log) has that press, or one E
+	// did that and took him up or down the tower unseen
+	if (bMine && !(UI && !UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		Go(H);
 	}
@@ -632,12 +644,22 @@ void ALyudLighthouseLog::SetAwake(bool bInAwake, bool bInNear)
 
 void ALyudLighthouseLog::SetPrompt(const TCHAR* Key)
 {
-	if (Key == Prompted)
+	// (written again when the language was switched while it is this one's line: it stayed in the old one; not over another
+	// line that is up, it took the slot from it. And put back once the one slot is free after a door or another line
+	// borrowed it: it stayed gone while he stood there)
+	if (Key == Prompted && !Key)
+	{
+		return;
+	}
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (Key == Prompted && !(UI && (!LineOwner || (LineOwner == this && PromptedLanguage != LyudText::Language()))))
 	{
 		return;
 	}
 	Prompted = Key;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	PromptedLanguage = LyudText::Language();
+	if (UI)
 	{
 		UI->SetPrompt(this, Key ? LyudText::Get(Key) : FText::GetEmpty());
 	}
@@ -813,13 +835,15 @@ void ALyudLighthouseLog::Tick(float DeltaTime)
 		}
 		return;
 	}
-	bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && LhClaimNearest(this, Dist);
+	bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && !H->IsLeadingBike() && LhClaimNearest(this, Dist);
 	if (const ULyudDoorSubsystem* Doors = bMine ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
 	{
 		bMine = false;
 	}
 	SetPrompt(bMine ? TEXT("ui.lh.log") : nullptr);
-	if (bMine && ANpcTalkDirector::UsePressed(PC))
+	// only while the log's line is the one showing: another line up over it (a talk offer, the stair) has that press, or one E
+	// did that and opened the log unseen
+	if (bMine && !(UI && !UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		Use();
 	}

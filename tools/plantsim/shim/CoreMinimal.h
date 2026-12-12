@@ -177,6 +177,43 @@ struct FMath
 	static float RoundToFloat(float X) { return std::floor(X + 0.5f); }
 	static float DegreesToRadians(float X) { return X * (PI / 180.f); }
 	static float RadiansToDegrees(float X) { return X * (180.f / PI); }
+	// (the engine's own: 0 below A, 1 from B on, 3t^2 - 2t^3 between)
+	template <typename T> static T SmoothStep(T A, T B, T X)
+	{
+		if (X < A) return T(0);
+		if (X >= B) return T(1);
+		const T Fraction = (X - A) / (B - A);
+		return Fraction * Fraction * (T(3) - T(2) * Fraction);
+	}
+};
+
+// FDateTime, as much as Public/LyudMath.h reads of it (DayHour, DaysOf): a proleptic Gregorian date and the day's seconds
+struct FTimespan
+{
+	double Seconds = 0.0;
+	double GetTotalDays() const { return Seconds / 86400.0; }
+};
+struct FDateTime
+{
+	int64 Day = 0;        // days since 1970-01-01
+	int32 Second = 0;     // of the day, 0..86399
+	FDateTime() = default;
+	FDateTime(int32 Year, int32 Month, int32 InDay, int32 Hour = 0, int32 Minute = 0, int32 InSecond = 0)
+		: Day(DaysFromCivil(Year, Month, InDay)), Second(Hour * 3600 + Minute * 60 + InSecond) {}
+	int32 GetHour() const { return Second / 3600; }
+	int32 GetMinute() const { return Second / 60 % 60; }
+	int32 GetSecond() const { return Second % 60; }
+	FDateTime GetDate() const { FDateTime D; D.Day = Day; return D; }
+	FTimespan operator-(const FDateTime& O) const { return FTimespan{ double(Day - O.Day) * 86400.0 + double(Second - O.Second) }; }
+	static int64 DaysFromCivil(int64 Y, int64 M, int64 D)
+	{
+		Y -= M <= 2;
+		const int64 Era = (Y >= 0 ? Y : Y - 399) / 400;
+		const int64 Yoe = Y - Era * 400;
+		const int64 Doy = (153 * (M + (M > 2 ? -3 : 9)) + 2) / 5 + D - 1;
+		const int64 Doe = Yoe * 365 + Yoe / 4 - Yoe / 100 + Doy;
+		return Era * 146097 + Doe - 719468;
+	}
 };
 
 template <typename T>

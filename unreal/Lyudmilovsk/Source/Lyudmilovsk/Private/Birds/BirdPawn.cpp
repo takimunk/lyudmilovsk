@@ -35,6 +35,7 @@
 #include "InputActionValue.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
+#include "Audio/LyudSoundscape.h"
 #include "LyudInventory.h"
 #include "Sound/SoundBase.h"
 
@@ -519,7 +520,9 @@ void ABirdPawn::Tick(float DeltaSeconds)
 		const FVector AirVel = LastAir + FVector(0, 0, LastUpdraft);
 		const float Rel = Mode == EBirdMode::Air ? GetAirspeed() : (Mode == EBirdMode::Leaving ? 0.f : (float)LastAir.Size() * 0.5f);
 		const float Fade = bInside ? 1.f : FMath::Clamp(1.f - TransT / FMath::Max(TransDur, 0.1f), 0.f, 1.f);
-		if (Sound) Sound->Tick(Dt, Rel, 1.f + 0.4f * FMath::Sin(Time * 0.7f), Fade);
+		// the wingbeats at the player's volume sliders (a procedural wave of its own: nothing else applies them)
+		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+		if (Sound) Sound->Tick(Dt, Rel, 1.f + 0.4f * FMath::Sin(Time * 0.7f), Fade * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f));
 		if (WindVoice)
 		{
 			const ULyudWindSubsystem* W = ULyudWindSubsystem::Get(this);
@@ -793,6 +796,13 @@ void ABirdPawn::StepAir(const FBirdControls& InC, float Dt)
 		{
 			SetActorLocation(GetActorLocation() + Hit.Normal * (Hit.PenetrationDepth + 0.5f));
 		}
+		else if (Nrm.Z > 0.6f && FBirdPerches::IsMover(Hit.GetActor()) && Into <= FMath::Max(8.f, (float)P.Cruise * 0.75f))
+		{
+			// the top of something that moves on (a cabin, the train, a boat, a person): no perch for the player's bird either
+			// (it stood in the air once that went on); it brushes off with a flutter and flies on
+			Flight->Vel.Z = FMath::Max(Flight->Vel.Z, 1.0);
+			Ruffle = FMath::Max(Ruffle, 0.5f);
+		}
 		else if (Nrm.Z > 0.6f && TakeoffAssist <= 0.f && Flight->Vel.Z < 0.3 && ((Speed < P.Stall * 1.9f && Into < 4.5f) || Flare > 0.5f))
 		{
 			Land(Hit.ImpactPoint, Nrm);
@@ -1004,7 +1014,8 @@ void ABirdPawn::StepGround(const FBirdControls& C, float Dt)
 		// (from the height the feet had before this frame's hop: off a wall or a bench a small bird falls farther in a
 		// frame than it stands tall, the look down then began under the ground, found none, and it fell through the world)
 		const FVector Top = FVector(Feet.X, Feet.Y, FMath::Max(Feet.Z, HopFromZ) + Body->StandHeight());
-		const bool bHit = W->LineTraceSingleByChannel(Ground, Top, Feet - FVector(0, 0, bHopping ? 2.f : 25.f), ECC_Visibility, Q);
+		// (through what moves on: walked onto a boat or a person's head, the bird stood in the air once it went)
+		const bool bHit = FBirdPerches::TraceStill(W, Ground, Top, Feet - FVector(0, 0, bHopping ? 2.f : 25.f), Q);
 		if (bHit && Ground.ImpactNormal.Z > 0.5f)
 		{
 			if (!bHopping || (HopVel.Z < 0.f && Feet.Z <= Ground.ImpactPoint.Z + 0.5f))
@@ -1572,7 +1583,8 @@ void ABirdPawn::PlayCall()
 	UBirdLifeSubsystem* Life = GetWorld() ? GetWorld()->GetSubsystem<UBirdLifeSubsystem>() : nullptr;
 	if (USoundBase* CallSound = Life ? Life->CallSound(Species, Call) : nullptr)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, CallSound, Head->GetComponentLocation());
+		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+		UGameplayStatics::PlaySoundAtLocation(this, CallSound, Head->GetComponentLocation(), Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f);
 	}
 }
 

@@ -402,7 +402,21 @@ namespace LyudCity
 		std::vector<std::string> Names;
 		std::vector<std::string> Hints;
 		std::vector<std::string> Where;
+		/** Bonus pieces ("bonus" in the data, each also in Pieces): shown and stamped, but the set is complete without them
+		 *  (the comet of the sky set comes back once in years). */
+		std::vector<std::string> Bonus;
 		FReward Reward;
+		bool IsBonus(const std::string& Piece) const { return std::find(Bonus.begin(), Bonus.end(), Piece) != Bonus.end(); }
+		/** The pieces a complete set needs. */
+		int Needed() const
+		{
+			int N = 0;
+			for (const std::string& P : Pieces)
+			{
+				N += IsBonus(P) ? 0 : 1;
+			}
+			return N;
+		}
 	};
 	/** A collection as the diary's page shows it: its slots in the data's order (filled or empty) and what it gave. */
 	struct FCollectionRow
@@ -1569,6 +1583,13 @@ namespace LyudCity
 						C.Pieces.push_back(P.Str);
 					}
 				}
+				for (const LyudJson::FValue& P : Field.second["bonus"].Items)
+				{
+					if (P.Type == LyudJson::FValue::String && std::find(C.Pieces.begin(), C.Pieces.end(), P.Str) != C.Pieces.end())
+					{
+						C.Bonus.push_back(P.Str);
+					}
+				}
 				// the pieces' names, clues and places, kept in step with the pieces ("" where the data has none)
 				for (const char* PerPiece : { "names", "hints", "where" })
 				{
@@ -2580,6 +2601,22 @@ namespace LyudCity
 			}
 			return N;
 		}
+		/** As CountStamps, without the set's bonus pieces. */
+		int CountNeededStamps(const std::string& Set) const
+		{
+			const FCollection* C = FindCollection(Set);
+			const auto It = Stamps.find(Set);
+			if (!C || It == Stamps.end())
+			{
+				return 0;
+			}
+			int N = 0;
+			for (const std::string& P : C->Pieces)
+			{
+				N += !C->IsBonus(P) && It->second.count(P) ? 1 : 0;
+			}
+			return N;
+		}
 		const FStamps& GetStamps() const { return Stamps; }
 		/** Gives "set/piece" (a piece the data declares); true when it is new. */
 		bool GiveStamp(const std::string& Stamp, std::vector<std::string>* NewStamps = nullptr)
@@ -2600,7 +2637,7 @@ namespace LyudCity
 		bool IsComplete(const std::string& Set) const
 		{
 			const FCollection* C = FindCollection(Set);
-			return C && !C->Pieces.empty() && CountStamps(Set) >= (int)C->Pieces.size();
+			return C && C->Needed() > 0 && CountNeededStamps(Set) >= C->Needed();
 		}
 		bool IsRewarded(const std::string& Set) const { return Rewarded.count(Set) > 0; }
 		/** The collections complete and not yet paid for: marked paid on Day (since the game began) and handed back, for the
@@ -3165,10 +3202,22 @@ namespace LyudCity
 			return N;
 		}
 
-		/** A game of Thing's act from this seed (the opponent and every die come from it); false when its act has no game. */
-		bool StartGameSeeded(int Thing, uint64_t Seed, FGameState& G) const
+		/** The act a game at Thing is played under: Act when it is one of the model's (the act Run chose, a no_stay act or the
+		 *  like), else the thing's own; null: none. */
+		const FAct* GameActOf(int Thing, int Act) const
 		{
-			const FAct* A = ActOf(Thing);
+			if (Act >= 0 && Act < (int)Acts.size() && Thing >= 0 && Thing < (int)Things.size())
+			{
+				return &Acts[(size_t)Act];
+			}
+			return ActOf(Thing);
+		}
+
+		/** A game of Thing's act from this seed (the opponent and every die come from it); false when its act has no game.
+		 *  Act: the act Run chose (FOutcome::Act); -1: the thing's own. */
+		bool StartGameSeeded(int Thing, uint64_t Seed, FGameState& G, int Act = -1) const
+		{
+			const FAct* A = GameActOf(Thing, Act);
 			const FGameDef* D = A ? GameDef(A->Game) : nullptr;
 			G = FGameState();
 			if (!D)
@@ -3176,7 +3225,7 @@ namespace LyudCity
 				return false;
 			}
 			G.Thing = Thing;
-			G.Act = Things[(size_t)Thing].Act;
+			G.Act = (int)(A - Acts.data());
 			G.Def = A->Game;
 			G.Seed = Seed;
 			G.Rng.State = Seed;
@@ -3187,10 +3236,11 @@ namespace LyudCity
 			return true;
 		}
 
-		/** A game of Thing's act now: the seed from the thing, the day and how often its act has run (every game its own). */
-		bool StartGame(int Thing, const FWhen& When, FGameState& G) const
+		/** A game of Thing's act now: the seed from the thing, the day and how often its act has run (every game its own).
+		 *  Act: the act Run chose (FOutcome::Act); -1: the thing's own. */
+		bool StartGame(int Thing, const FWhen& When, FGameState& G, int Act = -1) const
 		{
-			const FAct* A = ActOf(Thing);
+			const FAct* A = GameActOf(Thing, Act);
 			if (!A)
 			{
 				G = FGameState();
@@ -3198,7 +3248,7 @@ namespace LyudCity
 			}
 			const uint64_t Seed = HashText(Things[(size_t)Thing].Id) ^ ((uint64_t)When.Day * 0x9E3779B97F4A7C15ull)
 				^ ((uint64_t)TotalUses(A->Id) * 0xC2B2AE3D27D4EB4Full);
-			return StartGameSeeded(Thing, Seed, G);
+			return StartGameSeeded(Thing, Seed, G, (int)(A - Acts.data()));
 		}
 
 		/** The game's clock moves on Dt seconds: the aim marker runs (a throw not made in time is a miss), a rally's ball flies
@@ -3866,6 +3916,20 @@ namespace LyudCity
 			{
 				ItUses->second -= 1;
 			}
+		}
+		/** A mini-game left before anything was played: the run and today's game no longer count (FOutcome::Game took one). */
+		void UncountGame(int Act, long long Day)
+		{
+			if (Act < 0 || Act >= (int)Acts.size())
+			{
+				return;
+			}
+			const auto ItGame = Today.find(GameCountKey(Acts[(size_t)Act].Id));
+			if (Day == CountDay && ItGame != Today.end() && ItGame->second > 0)
+			{
+				ItGame->second -= 1;
+			}
+			Uncount(Act, Day);
 		}
 		/** A new game: nothing used, nothing read. */
 		void ResetState()

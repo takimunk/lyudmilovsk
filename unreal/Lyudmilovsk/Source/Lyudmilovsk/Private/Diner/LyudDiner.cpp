@@ -7,6 +7,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Doors/LyudDoor.h"
+#include "Fishing/LyudFishing.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -21,6 +22,7 @@
 #include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
+#include "Audio/LyudSoundscape.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -276,12 +278,21 @@ void ALyudDinerDish::SetPoured(float Share)
 
 void ALyudDinerDish::ShowPrompt(bool bOn)
 {
-	if (bOn == bPrompted)
+	// put up again once the one slot is free after a door or another line borrowed it (the eat / drink line stayed gone
+	// while he kept looking at the plate), and rewritten after a language switch only while it is this dish's line
+	if (!bOn && !bPrompted)
+	{
+		return;
+	}
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (bOn == bPrompted && !(bOn && UI && (!LineOwner || (LineOwner == this && PromptLanguage != LyudText::Language()))))
 	{
 		return;
 	}
 	bPrompted = bOn;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	PromptLanguage = LyudText::Language();
+	if (UI)
 	{
 		UI->SetPrompt(this, bOn ? LyudText::Get(IsCup() ? TEXT("ui.diner.drink_prompt") : TEXT("ui.diner.eat_prompt"),
 			{ FStringFormatArg(ULyudInventory::ItemName(Def.Item).ToString()) }) : FText::GetEmpty());
@@ -801,7 +812,9 @@ ALyudDinerDish* ALyudDiner::Serve(FName Item)
 		}
 		if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_plate_01")))
 		{
-			UGameplayStatics::PlaySoundAtLocation(this, S, D->GetActorLocation(), 0.6f);
+			// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
+			const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+			UGameplayStatics::PlaySoundAtLocation(this, S, D->GetActorLocation(), 0.6f * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f));
 		}
 		UE_LOG(LogTemp, Display, TEXT("DINERTEST served %s at spot %d"), *Item.ToString(), Spot);
 	}
@@ -815,10 +828,15 @@ void ALyudDiner::DishGone(ALyudDinerDish* Dish)
 
 void ALyudDiner::OnGameSaving_Implementation()
 {
-	// what the hero paid for (the counter's prices are the goods' usual ones, the fried fish's the cook's fee, the coffee's
-	// CoffeePrice) and hasn't had yet: on order, or on the counter untouched (a mug being poured too)
-	auto PriceOf = [](FName Item)
+	// what the hero paid for (what the counter charged, the fried fish's the cook's fee, the coffee's CoffeePrice) and hasn't
+	// had yet: on order, or on the counter untouched (a mug being poured too). The price is the one paid, kept with the order;
+	// the item's usual one only for a dish that came without (the console's)
+	auto PriceOf = [](FName Item, int32 Paid)
 	{
+		if (Paid >= 0)
+		{
+			return Paid;
+		}
 		if (Item == TEXT("diner_coffee"))
 		{
 			return CoffeePrice;
@@ -827,15 +845,28 @@ void ALyudDiner::OnGameSaving_Implementation()
 		return ID ? ID->Price : 0;
 	};
 	SavedRefund = 0;
+	SavedFish.Reset();
+	SavedFishGrams.Reset();
+	// (a fried fish gives back the hero's own fish too: Cook took it out of the pocket)
+	auto KeepFish = [this](FName Fish, float Grams)
+	{
+		if (!Fish.IsNone())
+		{
+			SavedFish.Add(Fish);
+			SavedFishGrams.Add(Grams);
+		}
+	};
 	for (const FPending& P : Pending)
 	{
-		SavedRefund += PriceOf(P.Item);
+		SavedRefund += PriceOf(P.Item, P.Paid);
+		KeepFish(P.FriedFrom, P.FriedGrams);
 	}
 	for (const ALyudDinerDish* D : Dishes)
 	{
 		if (IsValid(D) && D->GetLeft() >= 1.f)
 		{
-			SavedRefund += PriceOf(D->GetItem());
+			SavedRefund += PriceOf(D->GetItem(), D->PaidRoubles);
+			KeepFish(D->FriedFrom, D->FriedGrams);
 		}
 	}
 }
@@ -848,7 +879,21 @@ void ALyudDiner::OnGameLoaded_Implementation()
 	GetWorldTimerManager().SetTimerForNextTick([Self]()
 	{
 		ALyudDiner* D = Self.Get();
-		if (!D || D->SavedRefund <= 0)
+		if (!D)
+		{
+			return;
+		}
+		if (ULyudFishingState* State = D->SavedFish.Num() > 0 ? ULyudFishingState::Get(D) : nullptr)
+		{
+			for (int32 I = 0; I < D->SavedFish.Num(); ++I)
+			{
+				State->GiveBackFish(D, D->SavedFish[I], D->SavedFishGrams.IsValidIndex(I) ? D->SavedFishGrams[I] : 0.f);
+			}
+			UE_LOG(LogTemp, Display, TEXT("DINERTEST fish given back on load: %d"), D->SavedFish.Num());
+		}
+		D->SavedFish.Reset();
+		D->SavedFishGrams.Reset();
+		if (D->SavedRefund <= 0)
 		{
 			return;
 		}
@@ -875,10 +920,21 @@ void ALyudDiner::OnBought(FName Item, int32 Count)
 	{
 		Inv->Remove(Item, Count, false);
 	}
+	// what was paid, all the units together: shared out among them (the odd roubles on the first)
+	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const int32 PaidAll = UI ? FMath::Max(UI->LastBoughtPrice, 0) : -1;
+	ULyudFishingState* FishState = ULyudFishingState::Get(this);
 	for (int32 I = 0; I < Count; ++I)
 	{
 		FPending P;
 		P.Item = Item;
+		P.Paid = PaidAll < 0 ? -1 : PaidAll / Count + (I == 0 ? PaidAll % Count : 0);
+		if (Item == ULyudFishingState::DinerFishId && FishState && I == 0)
+		{
+			P.FriedFrom = FishState->CookedItem;
+			P.FriedGrams = FishState->CookedGrams;
+			FishState->CookedItem = NAME_None;
+		}
 		P.Spot = SpotForHero();
 		P.Due = GetWorld()->GetTimeSeconds() + FMath::FRandRange(5.f, 9.f) + 3.f * Pending.Num();
 		Pending.Add(P);
@@ -919,6 +975,9 @@ void ALyudDiner::Tick(float DeltaTime)
 		if (D)
 		{
 			Serving[Spot].Dish = D;
+			D->PaidRoubles = P.Paid;
+			D->FriedFrom = P.FriedFrom;
+			D->FriedGrams = P.FriedGrams;
 			if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
 			{
 				Screen->Toast(LyudText::Get(TEXT("ui.diner.served"), { FStringFormatArg(ULyudInventory::ItemName(P.Item).ToString()) }));
@@ -1052,12 +1111,18 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			&& FVector::DotProduct(PC->GetControlRotation().Vector(), (Urn - Eye).GetSafeNormal()) > 0.75f
 			// a door in view takes E (ULyudDoorSubsystem polls it): or one press would open it and pour a paid coffee too
 			&& !(ULyudDoorSubsystem::Get(this) && ULyudDoorSubsystem::Get(this)->DoorInView());
-		if (bAt != bCoffeePrompt && UI)
+		// (and put back once the one slot is free after another line borrowed it, the coffee line stayed gone while he stood
+		// at the urn; rewritten after a language switch only while it is the urn's line)
+		const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+		if (UI && (bAt != bCoffeePrompt || (bAt && (!LineOwner || (LineOwner == this && CoffeePromptLanguage != LyudText::Language())))))
 		{
+			CoffeePromptLanguage = LyudText::Language();
 			UI->SetPrompt(this, bAt ? LyudText::Get(TEXT("ui.diner.coffee_prompt"), { FStringFormatArg(CoffeePrice) }) : FText::GetEmpty());
 		}
 		bCoffeePrompt = bAt;
-		if (bAt && ANpcTalkDirector::UsePressed(PC))
+		// only while the urn's line is the one showing: another line up over it (a talk offer, a seat) has that press, or one
+		// E did that and poured a paid coffee unseen
+		if (bAt && (!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 		{
 			if (UI)
 			{
@@ -1123,7 +1188,9 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			PourT = 0.f;
 			if (USoundBase* S = LyudDiner::Sound(TEXT("S_clink_01")))
 			{
-				UGameplayStatics::PlaySoundAtLocation(this, S, TapC, 0.4f);
+				// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
+				const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+				UGameplayStatics::PlaySoundAtLocation(this, S, TapC, 0.4f * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f));
 			}
 		}
 		break;
@@ -1140,7 +1207,9 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			PourT = 0.f;
 			if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_pour_01")))
 			{
-				UGameplayStatics::PlaySoundAtLocation(this, S, TapC, 0.7f);
+				// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
+				const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+				UGameplayStatics::PlaySoundAtLocation(this, S, TapC, 0.7f * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f));
 			}
 		}
 		if (Pour == EPour::Pour)
@@ -1439,18 +1508,26 @@ void ALyudDiner::TickSeats(float DeltaTime)
 	{
 		SeatPollIn = 0.12f;
 		const int32 Was = SeatLooked;
-		SeatLooked = bBusy || Hero->IsOnBike() ? -1 : SeatInView();
+		SeatLooked = bBusy || Hero->IsOnBike() || Hero->IsLeadingBike() ? -1 : SeatInView();
 		// a door in view takes E (ULyudDoorSubsystem polls it): no seat offered then, or one press opens it and sits him down
 		if (const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this); SeatLooked >= 0 && DoorSys && DoorSys->DoorInView())
 		{
 			SeatLooked = -1;
 		}
-		if ((SeatLooked >= 0) != (Was >= 0) && UI)
+		// (said again once the one slot came free after the coffee, a dish or another prompt took it: the line was gone for
+		// good, E still sitting him down; not taken back while the other line is up, or the two would trade the slot; and
+		// written again after a language switch while it is still ours)
+		const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+		if (UI && ((SeatLooked >= 0) != (Was >= 0)
+			|| (SeatLooked >= 0 && (!LineOwner || (LineOwner == SeatPromptKey.Get() && SeatPromptLanguage != LyudText::Language())))))
 		{
+			SeatPromptLanguage = LyudText::Language();
 			UI->SetPrompt(SeatPromptKey, SeatLooked >= 0 ? LyudText::Get(TEXT("ui.diner.sit")) : FText::GetEmpty());
 		}
 	}
-	if (SeatLooked >= 0 && !bBusy && ANpcTalkDirector::UsePressed(PC))
+	// only while the "sit" line is the one showing: another line up over it (a talk offer, a dish) has that press, or one E
+	// did that and sat him down unseen
+	if (SeatLooked >= 0 && !bBusy && (!UI || UI->PromptAllows(SeatPromptKey.Get())) && ANpcTalkDirector::UsePressed(PC))
 	{
 		UseSeat();
 	}

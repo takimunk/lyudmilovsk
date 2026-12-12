@@ -13,7 +13,8 @@ class FJsonObject;
  *
  * Vertex data the material reads: colour RGB (linear) and A = roughness; UV0 = metres on the surface (unused by the
  * kit's own faces); UV1.x = pattern (0 none, 1 paving slabs, 2 setts, 3 boards, 4 masonry courses, 5 gravel,
- * 6 rubber), UV1.y = slab size m; UV2.x = glow (lamp glass: lit at night by the material's Glow parameter).
+ * 6 rubber), UV1.y = slab size m; UV2.x = glow (lamp glass: lit at night by the material's Glow parameter), UV2.y = how
+ * much the glow takes the glass's own colour (0: the lamps' warm white, 1: a coloured bulb glows its colour).
  */
 namespace CityKit
 {
@@ -26,6 +27,7 @@ namespace CityKit
 		EPattern Pattern = EPattern::None;
 		float Tile = 0.f;
 		float Glow = 0.f;
+		float GlowTint = 0.f;
 	};
 
 	struct FMesh
@@ -95,6 +97,20 @@ namespace CityKit
 	void BuildCarouselRotor(FMesh& M);
 	void BuildWheelRotor(FMesh& M, float R, int32 Gondolas);
 	void BuildGondola(FMesh& M, int32 Variant);
+	/** The weekend fair's things (CityKitFair.cpp, docs/weekend_fair.md): tent (Variant 0..4: the trade), cash_booth, poster,
+	 *  cans_booth, luck_booth, rings_booth, bench_table, organ, ride_hut, pole, arch. False for another kind. A string's bulb (Variant: its colour). */
+	bool BuildFairProp(FMesh& M, const FString& Kind, int32 Variant);
+	void BuildFairBulb(FMesh& M, int32 Variant);
+	/** The chain swing (ALyudFunfair moves the crown and the chairs): the deck, mast and fence with its gate toward +X; the
+	 *  crown (origin on the mast's axis at the height the chains hang from, Arm m out, Seats of them); a chair on its chains
+	 *  (origin where it hangs, the seat's top Chain m below, the sitter faces +X). */
+	void BuildChainSwingFoot(FMesh& M, float FenceR, float MastTop);
+	void BuildChainSwingCrown(FMesh& M, float Arm, int32 Seats);
+	void BuildChainSeat(FMesh& M, float Chain, int32 Variant);
+	/** The swing boats: the frame (the beam along Y at Beam m, the boats swing along X, the bell toward +X by boat 0); a boat
+	 *  (origin at its pivot, two seats facing each other, their tops Hang m below). */
+	void BuildBoatsFrame(FMesh& M, int32 Boats, float Gap, float Beam);
+	void BuildSwingBoat(FMesh& M, float Hang, int32 Variant);
 	/** The square fountain's stone from its profile (fountain.json-like "stone" levels, metres). */
 	void BuildFountainStone(FMesh& M, const TSharedPtr<FJsonObject>& Stone);
 }

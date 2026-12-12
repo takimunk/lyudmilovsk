@@ -410,7 +410,7 @@ void ALyudSailLaunch::FImpl::Place(ALyudSailLaunch& A, float DeltaTime)
 			if (L.Wake > 0.05)
 			{
 				const FVector Stern = At - Fwd * 235.f + FVector(0.f, 0.f, 3.f);
-				Wake.Add(Stern, YawDeg, 150.f * (0.6f + 0.9f * float(L.Wake)), 2.5f + 2.5f * float(L.Wake), 0.f);
+				Wake.Add(Stern, YawDeg, 110.f * (0.6f + 0.9f * float(L.Wake)), 2.5f + 2.5f * float(L.Wake), 0.f);
 				if (L.Planing > 0.5)
 				{
 					Wake.Add(Stern - Fwd * 60.f, YawDeg, 70.f + 50.f * float(L.Planing), 0.7f, 45.f * float(L.Planing));
@@ -482,11 +482,22 @@ void ALyudSailLaunch::FImpl::Engine(ALyudSailLaunch& A, float DeltaTime)
 			Loop = Scape->AttachLoop(FName(LaunchLoopPools[I]), Motor, 0.01f);
 			A.Loops[I] = Loop;
 			LoopQuiet[I] = 0.f;
+			LoopSentVol[I] = LoopSentPitch[I] = -1.f;
 		}
 		if (Loop)
 		{
-			Loop->SetVolumeMultiplier(FMath::Max(LoopGain[I] * Vol, 0.001f));
-			Loop->SetPitchMultiplier(Mix.Pitch[I]);
+			// (each set is a command queued to the audio thread: sent only when it has moved, not every frame)
+			const float LoopVol = FMath::Max(LoopGain[I] * Vol, 0.001f);
+			if (FMath::Abs(LoopVol - LoopSentVol[I]) > 0.004f)
+			{
+				LoopSentVol[I] = LoopVol;
+				Loop->SetVolumeMultiplier(LoopVol);
+			}
+			if (FMath::Abs(Mix.Pitch[I] - LoopSentPitch[I]) > 0.002f)
+			{
+				LoopSentPitch[I] = Mix.Pitch[I];
+				Loop->SetPitchMultiplier(Mix.Pitch[I]);
+			}
 			LoopQuiet[I] = Want < 0.01f ? LoopQuiet[I] + DeltaTime : 0.f;
 			if (LoopQuiet[I] > 2.f)
 			{
@@ -523,6 +534,11 @@ void ALyudSailLaunch::FImpl::DriverTick(ALyudSailLaunch& A)
 		return;
 	}
 	if (Body || bDriverTried || ViewDist > LaunchBodyNear)
+	{
+		return;
+	}
+	// (the model loaded in the background first: asked again next frame)
+	if (!LyudSailKit::BodyReady(&A, DriverKey, DriverId))
 	{
 		return;
 	}

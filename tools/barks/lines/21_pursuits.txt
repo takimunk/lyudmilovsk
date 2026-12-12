@@ -1,0 +1,127 @@
+## ---------------------------------------------------------------------------------------------------------------
+## The pursuits (docs/town_pursuits.md, Private/People/PeoplePursuits.cpp): bread bought for the birds, the library's
+## books, flowers for a visit, a fish for the yard cats, the circles' weekly meetings, and whoever stops on the way
+## to watch (on = watch).
+## No first-person past tense here: the lines are said by men and women alike.
+## ---------------------------------------------------------------------------------------------------------------
+
+[pursuit_buy_bread]
+doing = buy_bread
+say town.pursuit_buy_bread.1 | Мне батон, вчерашний. Это не мне — уткам. | A loaf, yesterday's will do. It's not for me, it's for the ducks. | パンを一本。昨日のでいいよ。鴨にやるんだ。
+say town.pursuit_buy_bread.2 | Полбуханки серого. Воробьи на бульваре уже ждут. | Half a grey loaf. The sparrows on the boulevard are waiting. | 黒パンを半分。並木道で雀が待ってるんでね。
+say town.pursuit_buy_bread.3 | Без хлеба к пруду идти — только птиц дразнить. | Going to the pond without bread is just teasing the birds. | パンなしで池に行っても、鳥をからかうだけだ。
+
+[pursuit_feed]
+doing = feed_birds
+say town.pursuit_feed.1 | Не толкайтесь, всем хватит. Целый батон на вас. | Don't push, there's enough for all. A whole loaf, just for you. | 押さないの。みんなの分あるから。一本まるごとだよ。
+say town.pursuit_feed.2 | Вон тот, хромой, каждый день первым прилетает. | That one with the limp is first here every day. | あの足の悪い子、毎日いちばんに来るんだ。
+say town.pursuit_feed.3 | Крошу помельче — синицам крупное не по клюву. | I crumble it fine. Big pieces are too much for a tit's beak. | 細かくちぎるんだ。四十雀には大きいと無理だから。
+say town.pursuit_feed.4 | Хлеб кончится — и разлетятся. Вот и вся дружба. | When the bread's gone, so are they. So much for friendship. | パンがなくなれば飛んでいく。友情もそこまでさ。
+
+[pursuit_feed_kid]
+doing = feed_birds
+age = kid
+say town.pursuit_feed_kid.1 | Смотри, смотри, он прямо с руки взял! | Look, look, he took it right from my hand! | 見て見て、手から食べたよ！
+say town.pursuit_feed_kid.2 | Это голубь Борька. А тот — тоже Борька. | That pigeon is Borka. And that one's Borka too. | この鳩はボーリカ。あっちもボーリカ。
+
+[pursuit_borrow]
+doing = library_borrow
+say town.pursuit_borrow.1 | Мне что-нибудь про море. Только чтобы никто не утонул. | Something about the sea, please. But where nobody drowns. | 海の本を何か。誰も溺れないやつでお願い。
+say town.pursuit_borrow.2 | Толстую давайте. Вечера сейчас длинные. | A thick one, please. The evenings are long now. | 厚いのをください。このごろ夜が長いから。
+say town.pursuit_borrow.3 | Эту уже кто-то читает? Запишите меня следующим номером. | Somebody has that one? Put me down as next in line. | それは貸し出し中？次の番で予約をお願いします。
+
+[pursuit_return]
+doing = library_return
+say town.pursuit_return.1 | Возвращаю. Конец там, между нами, так себе. | Bringing it back. Between us, the ending is so-so. | 返します。ここだけの話、結末はいまひとつ。
+say town.pursuit_return.2 | Дочитано на лавке у фонтана, за три вечера. | Finished on the bench by the fountain, three evenings it took. | 噴水のベンチで読み終えた。三晩かかったよ。
+say town.pursuit_return.3 | Задержка на два дня, знаю. Не оторваться было. | Two days late, I know. Couldn't put it down. | 二日遅れ、わかってます。途中でやめられなくて。
+
+[pursuit_flowers]
+doing = buy_flowers
+say town.pursuit_flowers.1 | Гвоздик, пожалуйста. Нечётное число, я в гости. | Carnations, please. An odd number, I'm going visiting. | カーネーションを。奇数でね、お呼ばれなんだ。
+say town.pursuit_flowers.2 | С пустыми руками на день рождения не ходят. | You don't go to a birthday empty-handed. | 誕生日に手ぶらでは行けないよ。
+
+[pursuit_treat_cats]
+doing = treat_cats
+say town.pursuit_treat_cats.1 | Кис-кис. Салака, утренняя, с пирса. | Puss, puss. Baltic herring, this morning's, off the pier. | おいでおいで。今朝、桟橋で釣れた鰊だよ。
+say town.pursuit_treat_cats.2 | Мелочь всё равно жарить не стоит. Пусть коты порадуются. | The small ones aren't worth frying. Let the cats enjoy them. | 小さいのは焼くほどでもない。猫にやろう。
+
+[pursuit_anglers]
+doing = circle_anglers
+say town.pursuit_anglers.1 | Суббота, шесть утра, пирс. Двадцать лет без пропусков. | Saturday, six in the morning, the pier. Twenty years without missing one. | 土曜の朝六時、桟橋。二十年、欠かしたことなし。
+say town.pursuit_anglers.2 | Тише. Рыба не глухая. | Quiet. The fish aren't deaf. | 静かに。魚にも耳はあるんだ。
+say town.pursuit_anglers.3 | Клюёт у всех, кроме того, кто хвастается. | Everybody gets a bite except the one who brags. | 自慢するやつにだけ、当たりが来ない。
+
+[pursuit_knit]
+doing = circle_knit
+say town.pursuit_knit.1 | Две лицевые, две изнаночные — и все новости города. | Knit two, purl two, and all the news of the town. | 表二目、裏二目。それで町のうわさは全部わかる。
+say town.pursuit_knit.2 | По вторникам и пятницам мы тут. В дождь — у кого-нибудь на кухне. | Tuesdays and Fridays we're here. In the rain, in somebody's kitchen. | 火曜と金曜はここ。雨なら誰かの台所でね。
+say town.pursuit_knit.3 | Носки внуку. Третья пара, а он опять вырос. | Socks for my grandson. The third pair, and he's grown again. | 孫の靴下。三足目なのに、また大きくなって。
+
+[pursuit_paint]
+doing = circle_paint
+say town.pursuit_paint.1 | Море каждое воскресенье другое. Вот и пишем каждое воскресенье. | The sea is different every Sunday. So we paint it every Sunday. | 海は日曜ごとに違う。だから日曜ごとに描くんだ。
+say town.pursuit_paint.2 | Не заглядывай через плечо. Хотя ладно, смотри. | Don't look over my shoulder. Oh, all right, look. | 肩ごしに覗かないで。…まあいいか、どうぞ。
+say town.pursuit_paint.3 | Свет меняется. Ещё десять минут, и тени уже не те. | The light keeps changing. Ten more minutes and the shadows are all wrong. | 光が変わっていく。あと十分で影が別物だ。
+
+[pursuit_naturalists]
+doing = circle_naturalists
+age = kid teen
+say town.pursuit_naturalists.1 | У нас кружок юннатов. Сегодня считаем синиц. | We're the young naturalists. Today we're counting tits. | 少年自然科学クラブだよ。今日は四十雀を数えるの。
+say town.pursuit_naturalists.2 | Тсс! Там поползень. Вниз головой идёт, видишь? | Shh! A nuthatch. Walking head down, see? | しっ！五十雀だ。頭を下にして歩いてる、ね？
+say town.pursuit_naturalists.3 | У меня в тетради уже одиннадцать видов. | I've got eleven species in my notebook already. | ノートにはもう十一種類も書いたよ。
+
+[pursuit_naturalists_lead]
+doing = circle_naturalists
+age = adult elder
+say town.pursuit_naturalists_lead.1 | Не шумим, не бегаем. Птица сама покажется, если подождать. | No noise, no running. A bird shows itself if you wait. | 騒がない、走らない。待てば鳥のほうから出てくる。
+say town.pursuit_naturalists_lead.2 | Каждую субботу в одиннадцать. Бинокли выдаём. | Every Saturday at eleven. We hand out the binoculars. | 毎週土曜の十一時。双眼鏡は貸し出します。
+
+[pursuit_guitar]
+doing = circle_guitar
+say town.pursuit_guitar.1 | По пятницам и субботам тут костёр и гитара. Приходи, места хватит. | Fridays and Saturdays there's a fire and a guitar here. Come along, there's room. | 金曜と土曜はここで焚き火とギター。おいでよ、場所はある。
+say town.pursuit_guitar.2 | Три аккорда знаем на всех. Зато громко. | Three chords between the lot of us. But loud. | みんな合わせてコード三つ。でも声は大きい。
+say town.pursuit_guitar.3 | Давай ту, про маяк. Её все помнят. | Let's have the one about the lighthouse. Everybody knows it. | 灯台のあの歌にしよう。みんな覚えてる。
+
+[pursuit_choir]
+doing = circle_choir
+say town.pursuit_choir.1 | Хор «Прибой», четверг, семь вечера. Басов вечно не хватает. | The Surf choir, Thursday, seven in the evening. Never enough basses. | 合唱団「寄せ波」、木曜の夜七時。バスがいつも足りない。
+say town.pursuit_choir.2 | Распеваемся. Ми-мэ-ма-мо-му. | Warming up. Mi-meh-ma-mo-moo. | 発声練習中。ミ、メ、マ、モ、ム。
+
+## The library book in their hands, by its title ({8}: FWorld::ThingTitle, one of the library's own classics).
+[pursuit_read_title]
+doing = read_bench
+has = book
+weight = 3
+say town.pursuit_read_title.1 | «{8}». Третий раз беру, и всё как впервые. | "{8}". Third time I've borrowed it, and it reads like the first. | 『{8}』。借りるのは三度目、なのに初めてみたいだ。
+say town.pursuit_read_title.2 | Читаю «{8}». Не спрашивай, чем кончится. | I'm reading "{8}". Don't ask how it ends. | 『{8}』を読んでる。結末は聞かないで。
+say town.pursuit_read_title.3 | «{8}». В библиотеке на неё очередь, между прочим. | "{8}". There's a waiting list for it at the library, you know. | 『{8}』。図書館じゃ順番待ちなんだよ。
+say town.pursuit_read_title.4 | Ещё главу «{8}» — и домой. Ну, две. | One more chapter of "{8}" and home. Well, two. | 『{8}』をあと一章読んだら帰る。…いや、二章。
+
+[pursuit_return_title]
+doing = library_return
+has = book
+weight = 3
+say town.pursuit_return_title.1 | Сдаю «{8}». Жалко расставаться. | Returning "{8}". Sorry to part with it. | 『{8}』を返しに。別れるのが惜しい。
+say town.pursuit_return_title.2 | «{8}» дочитана. Что бы взять следом? | "{8}" is finished. What shall I take next? | 『{8}』は読み終えた。次は何を借りよう。
+
+[pursuit_carry_title]
+has = book
+pose = walk
+at = outdoors
+weight = 0.4
+say town.pursuit_carry_title.1 | В сумке «{8}». Найду скамейку — почитаю. | I've got "{8}" in my bag. I'll find a bench and read. | かばんに『{8}』。ベンチを見つけたら読もう。
+say town.pursuit_carry_title.2 | Зонта нет, зато с собой «{8}». | No umbrella, but I do have "{8}" with me. | 傘はないけど、『{8}』なら持ってる。
+
+[pursuit_watch]
+on = watch
+age = teen adult elder
+say town.pursuit_watch.1 | Постою, посмотрю. Спешить всё равно некуда. | I'll stand and watch a bit. Nowhere to hurry anyway. | ちょっと見ていこう。どうせ急ぐ用もない。
+say town.pursuit_watch.2 | Ловко. Мне бы так. | Neatly done. Wish I could. | うまいもんだ。ああはできないな。
+say town.pursuit_watch.3 | Ну-ка, ну-ка, что тут у нас. | Well now, what have we here. | どれどれ、何をやってるのかな。
+
+[pursuit_watch_kid]
+on = watch
+age = kid
+say town.pursuit_watch_kid.1 | Ух ты! А можно посмотреть? | Wow! Can I watch? | わあ！見ててもいい？
+say town.pursuit_watch_kid.2 | А что это вы делаете? А зачем? | What are you doing? And what for? | なにしてるの？どうして？

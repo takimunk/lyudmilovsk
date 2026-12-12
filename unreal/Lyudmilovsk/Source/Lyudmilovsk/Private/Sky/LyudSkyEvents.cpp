@@ -3,6 +3,7 @@
 #include "../Transport/LyudMeshKit.h"
 #include "Camera/PlayerCameraManager.h"
 #include "City/LyudCityThings.h"
+#include "Dev/LyudDev.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -82,6 +83,27 @@ namespace
 				UE_LOG(LogLyudSkyEvents, Display, TEXT("%s"), *E->DebugReport());
 			}
 		}));
+
+	// developer mode: the night's meteors ten a minute (a dark clear sky forced too), again: the model's rate; and a
+	// satellite pass now over the top (Mir, 90 s)
+	LyudDev::FAutoAction SEDevMeteors(TEXT("sky.meteors"), TEXT("scope"), TEXT("dev.action.sky.meteors"),
+		[](UWorld* World)
+		{
+			SECVarRate->Set(SECVarRate.GetValueOnGameThread() >= 0.f ? -1.f : 600.f, ECVF_SetByConsole);
+			if (ALyudSkyEvents* E = SEFindEvents(World))
+			{
+				E->LookAgain();
+			}
+		},
+		[](UWorld* World) { return SECVarRate.GetValueOnGameThread() >= 0.f; });
+	LyudDev::FAutoAction SEDevSatellite(TEXT("sky.satellite"), TEXT("scope"), TEXT("dev.action.sky.satellite"),
+		[](UWorld* World)
+		{
+			if (ALyudSkyEvents* E = SEFindEvents(World))
+			{
+				E->StageSatellite(0, 90.f);
+			}
+		});
 }
 
 
@@ -238,13 +260,32 @@ void ALyudSkyEvents::UpdateModel()
 				break;
 			}
 		}
+		// the comet's return (docs/telescopes.md "The comet"): bright enough for the telescope and out of the sun's glare,
+		// once a return, where to look for it (the west in the evening, the east before dawn)
+		const LyudScope::FBody& Comet = S.Of(LyudScope::EBody::Comet);
+		if (Comet.Magnitude < 9.0 && Comet.ElongationDeg > 22.0
+			&& Once(TEXT("eye_comet_") + FString::FromInt(UGameCalendar::NowIn(World).GetYear())))
+		{
+			if (ULyudQuests* Q = ULyudQuests::Get(this))
+			{
+				// east of the sun in the sky: it follows the sun down in the evening; west of it: it rises before the sun
+				const bool bEvening = FMath::Fmod(Comet.RaDeg - S.SunRaDeg + 720.0, 360.0) < 180.0;
+				Q->AddNote(bEvening ? TEXT("journal.sky.eye_comet_west") : TEXT("journal.sky.eye_comet_east"));
+			}
+		}
 	}
 	// the meteors: an actor of our own while there are any to see (the festival's Perseids keep theirs)
 	const bool bOn = bDark && bClear && PerHour >= 0.5f;
 	if (bOn)
 	{
-		const double Until = SECalSeconds(World) + SEModelEvery * 3.0;
-		const float Gap = 3600.f / FMath::Max(PerHour, 0.5f);
+		// both in the calendar's time: the end three looks of the model ahead at the calendar's own speed (at a fast clock,
+		// developer mode, a minute of the calendar was over in a moment and the meteors stopped between two looks), and
+		// the gaps (the actor counts them in real seconds) so many an hour of the calendar, as the model says, not so many
+		// an hour of the player's (a fast night had a few meteors while its hours flew by; ALyudMeteors keeps 2 s apart)
+		const UGameCalendar* SkyCal = World->GetSubsystem<UGameCalendar>();
+		const float SkySpeed = FMath::Max(1.f, SkyCal ? SkyCal->TimeScale : 1.f);
+		const double Until = SECalSeconds(World) + SEModelEvery * 3.0 * SkySpeed;
+		const float Gap = 3600.f / FMath::Max(PerHour, 0.5f) / SkySpeed;
 		if (!IsValid(Meteors))
 		{
 			FActorSpawnParameters P;

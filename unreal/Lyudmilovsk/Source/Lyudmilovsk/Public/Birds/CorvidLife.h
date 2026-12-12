@@ -41,6 +41,8 @@ public:
 	/** Bond (0..1, from food) and grudge (0..1, from harm) toward the player per bird id, kept with the save. */
 	UPROPERTY(SaveGame) TMap<int32, float> SavedBond;
 	UPROPERTY(SaveGame) TMap<int32, float> SavedGrudge;
+	/** The species each saved bond or grudge was felt by: a save loaded when the ids name other birds never puts it onto another species. */
+	UPROPERTY(SaveGame) TMap<int32, int32> SavedFeelingSpecies;
 
 	/** Throws a handful of feed onto the ground in front of the player (G with feed in the hand; tests call it directly). */
 	UFUNCTION(BlueprintCallable, Category = "Birds")
@@ -89,6 +91,8 @@ private:
 	int32 SimStart = -1;
 	float SaveTimer = 0.f;
 	int32 Prompted = -1;
+	/** The language the find's prompt was written in (written again when the settings change it under the same find). */
+	FString PromptedLanguage;
 	double LastScoldToast = -1e9;
 	double LastGiftToast = -1e9;
 	LyudBirds::FWorld* Sim() const;

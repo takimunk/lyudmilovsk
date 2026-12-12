@@ -199,7 +199,14 @@ public:
 		/** Beside each slot (docs/city_interiors.md "Piece names"): the piece's name once he has it, else its hint (its clue,
 		 *  where to look, or which of how many it is). */
 		TArray<FText> Labels;
+		/** Every piece he has (a bonus piece too: the sky set's comet). */
 		int32 Got = 0;
+		/** The pieces the set needs to be whole (its bonus pieces left out), and how many of those he has: the page's
+		 *  "n of m" (the sky set reads 14 of 14 without its comet). */
+		int32 Needed = 0;
+		int32 GotNeeded = 0;
+		/** Whole: every needed piece (LyudCity::FModel::IsComplete), the bonus ones or not. */
+		bool bComplete = false;
 		bool bRewarded = false;
 		/** Days left of a reward that makes a good free (0: none, or over). */
 		int32 FreeDays = 0;
@@ -385,6 +392,18 @@ protected:
 	/** The model's state as a flat map ("CityThings"): counts, pages, uses, plots visited. */
 	UPROPERTY(SaveGame) TMap<FString, FString> Saved;
 
+	/** Saved while a paid bed's hour chooser was up, or a paid mini-game stood with nothing played yet: the price and the act
+	 *  whose money and day's use the load gives back (it does not bring the chooser or the game back). 0: nothing. */
+	UPROPERTY(SaveGame) int32 SavedSleepPaid = 0;
+	UPROPERTY(SaveGame) int32 SavedSleepPaidAct = -1;
+	UPROPERTY(SaveGame) int32 SavedGamePaid = 0;
+	UPROPERTY(SaveGame) int32 SavedGamePaidAct = -1;
+	/** The same, taken from a load: given back on the first tick with the model and the hero there. */
+	int32 LoadedSleepPaid = 0;
+	int32 LoadedSleepPaidAct = -1;
+	int32 LoadedGamePaid = 0;
+	int32 LoadedGamePaidAct = -1;
+
 	TArray<FActHook> MoreActHooks;
 
 private:
@@ -445,7 +464,7 @@ private:
 	void Note(const FText& What);
 
 	// --- mini-games
-	void BeginGame(int32 Thing, int32 Minutes, bool bSeated);
+	void BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 GameAct = -1);
 	void TickGame(AHeroCharacter* Hero, APlayerController* PC, bool bTalk, float DeltaTime);
 	/** The panel's texts (only when a beat, a round or the score changed) and its bar (every frame). */
 	void UpdateGamePanel(bool bTexts);
@@ -558,6 +577,12 @@ private:
 	 *  last (re-picked every PickEvery seconds). */
 	int32 Prompted = -1;
 	int32 PromptedAct = -1;
+	/** The language the prompt line was last written in (a switch writes it again). */
+	FString PromptedLang;
+	/** The languages the game, procedure and book pages were last written in. */
+	FString GameLang;
+	FString ProcLang;
+	FString BookLang;
 	int32 Picked = -1;
 	float PickClock = 0.f;
 	/** Past the town box: nothing is picked until the hero comes back. */
@@ -648,6 +673,9 @@ private:
 	FVector GameFrom = FVector::ZeroVector;
 	bool bGameSeated = false;
 	uint64 GameFrame = 0;
+	/** What the game on screen cost and the act that took it: given back when it is left before a single throw (EndGame). */
+	int32 GamePaid = 0;
+	int32 GamePaidAct = -1;
 	int32 GameBeatShown = -1;
 	FText GameTitle;
 	FText GameOpponent;
@@ -689,6 +717,9 @@ private:
 	/** A paid bed's act and the roubles it took (Run), given back with its day's use when the chooser is left without sleep. */
 	int32 SleepPaidAct = -1;
 	int32 SleepPaid = 0;
+	/** The same pair from the hour's confirmation on, for a save made before the clock has jumped (bSleeping, FadeMinutes > 0). */
+	int32 SleepFadePaidAct = -1;
+	int32 SleepFadePaid = 0;
 
 	/** The reading view (made once, collapsed while no text is open): the text (-1 none), its thing (-1: the console), the
 	 *  pages now (line keys), the page shown, where the hero stood, the frame it opened (its own E must not turn it), the plot it

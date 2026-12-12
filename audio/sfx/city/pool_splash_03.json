@@ -1,0 +1,11 @@
+{
+ "id": "pool_splash",
+ "kind": "sfx",
+ "file": "audio/sfx/city/pool_splash_03.wav",
+ "generator": "tools/acts_sounds.py",
+ "seed": 7353,
+ "seconds": 3.0,
+ "sha256": "f8b57a3e73b0169ea37823c8930ca4348224c6b3105d1f00f87fb403b6709ffd",
+ "loop": false,
+ "license": "Procedural (tools/acts_sounds.py); released by the project under CC BY 4.0."
+}

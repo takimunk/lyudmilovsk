@@ -54,6 +54,10 @@ public:
 	/** The resident who owns the animal (people's id), -1 nobody. */
 	int32 OwnerOf(int32 AnimalId) const;
 	FString Report() const;
+	/** Dev: logs where the n-th dog and its owner are; bGo puts the hero 3 m from them. */
+	void Where(int32 Index, bool bGo);
+	/** Dev: "gift" makes Maru ready to bring one now, "beg" puts a hungry yard cat before the first open fish stall. */
+	void Try(const FString& What);
 	/** Console: the n-th dog's owner is sent out for the walk now. */
 	bool SendOut(int32 Index);
 	/** Console: hedgehogs out whatever the hour (till the next map). */

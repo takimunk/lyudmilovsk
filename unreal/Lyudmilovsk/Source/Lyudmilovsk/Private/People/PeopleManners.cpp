@@ -347,6 +347,7 @@ namespace LyudPeople
 			{
 				Warnings.push_back(Id + ": unknown today " + J["today"].S());
 			}
+			D.Has = J["has"].S();
 			D.Trait = J["trait"].S();
 			D.Weight = J["weight"].F(1.f);
 			if (J["seconds"].Size() == 2)
@@ -863,6 +864,10 @@ namespace LyudPeople
 			return 0.f;
 		}
 		if (D.bWaiting && P.State != EState::Waiting)
+		{
+			return 0.f;
+		}
+		if (!D.Has.empty() && !W.HasThing(P.Id, D.Has))
 		{
 			return 0.f;
 		}

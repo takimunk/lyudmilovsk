@@ -130,6 +130,8 @@ private:
 	EPage PageKind = EPage::None;
 	TArray<FName> PageItems;
 	uint64 PageFrame = 0;
+	/** The language the open page was last drawn in (a switch redraws it). */
+	FString PageLang;
 	TWeakObjectPtr<APlayerController> MoveBlockedBy;
 	/** The page has the inventory UI's external screen (nothing else of the town's opens over it). */
 	bool bScreenHeld = false;

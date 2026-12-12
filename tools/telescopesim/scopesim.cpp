@@ -558,6 +558,56 @@ namespace
 		WritePpm(Path, N, N, Rgb);
 	}
 
+	void TestComet()
+	{
+		// 2P/Encke: the perihelion of 10 February 2027 (0.34 AU) and the one before it, 22 October 2023 (one period back)
+		const FCometOrbit& Co = Comet();
+		Near(SkyAt(2027, 2, 10, 6.0).Of(EBody::Comet).SunDistanceAu, Co.Q, 0.001, "comet: 0.34 AU from the sun at perihelion, 10 Feb 2027");
+		Near(SkyAt(2023, 10, 22, 12.0).Of(EBody::Comet).SunDistanceAu, Co.Q, 0.003, "comet: the return before, 22 Oct 2023");
+		Check(SkyAt(2028, 12, 1, 0.0).Of(EBody::Comet).SunDistanceAu > 3.5, "comet: near aphelion (4.1 AU) between returns",
+			SkyAt(2028, 12, 1, 0.0).Of(EBody::Comet).SunDistanceAu, 4.0);
+		// the evening of 25 January 2027 (the forecasts: eighth magnitude, some 30 degrees from the sun, in Aquarius, low in
+		// the west-south-west after dusk)
+		const FSky Jan = SkyAt(2027, 1, 25, 16.75);
+		const FBody& C = Jan.Of(EBody::Comet);
+		Near(C.Magnitude, 8.0, 0.6, "comet: eighth magnitude on 25 Jan 2027");
+		Near(C.ElongationDeg, 30.0, 4.0, "comet: 30 degrees from the sun on 25 Jan 2027");
+		Check(C.RaDeg > 310.0 && C.RaDeg < 357.0 && C.DecDeg > -25.0 && C.DecDeg < 3.0, "comet: in Aquarius", C.RaDeg, 333.0);
+		Check(C.AltDeg > 8.0 && C.AzDeg > 225.0 && C.AzDeg < 265.0, "comet: low in the west-south-west at dusk", C.AzDeg, 245.0);
+		Check(Visibility(Jan, EBody::Comet) > 0.3, "comet: seen in the telescope that evening", Visibility(Jan, EBody::Comet), 0.5);
+		Check(C.TailDeg > 0.3 && C.TailDeg < 2.0, "comet: a tail of about a degree", C.TailDeg, 1.0);
+		const double Ratio = CometPictureOverDisk(C);
+		Check(Ratio > 2.5 && Ratio <= 24.0, "comet: its picture is head and tail", Ratio, 24.0);
+		// not before its time, not by day, not in the sun's glare at perihelion, not in the summer of 2030 (a poor return)
+		double Best = 0.0;
+		for (int D = 0; D < 60; ++D)
+		{
+			for (double H = 0.0; H < 24.0; H += 0.5)
+			{
+				Best = std::max(Best, Visibility(Sky(DayNumber(2026, 11, 1, 0.0) + D + H / 24.0, Lat, Lon), EBody::Comet));
+				Best = std::max(Best, Visibility(Sky(DayNumber(2030, 5, 1, 0.0) + D + H / 24.0, Lat, Lon), EBody::Comet));
+			}
+		}
+		Check(Best < 0.02, "comet: nothing to see in November-December 2026 or May-June 2030", Best, 0.0);
+		Check(Visibility(SkyAt(2027, 1, 25, 11.0), EBody::Comet) < 0.02, "comet: not by day");
+		Check(Visibility(SkyAt(2027, 2, 9, 17.0), EBody::Comet) < 0.02, "comet: lost in the sun at perihelion");
+		// in the eyepiece: x3 and x12 count it as a sight
+		for (int Ep = 0; Ep < 2; ++Ep)
+		{
+			const FTarget T = Target(Jan, LookAt(Jan, EBody::Comet, Ep));
+			Check(T.Body == static_cast<int>(EBody::Comet) && T.Sight == ESight::Comet, "comet: a sight in the eyepiece", T.Body, 5);
+		}
+		Check(std::strcmp(SightId(ESight::Comet), "comet") == 0 && std::strcmp(BodyId(EBody::Comet), "comet") == 0, "comet: its ids");
+		// the picture: a bright head in the middle, the tail to the left (the sun's side is the right)
+		FImage Img;
+		Draw(EBody::Comet, C, 192, Img);     // the engine's size (LyudScopeImpl::PictureSize)
+		auto AlphaAt = [&Img](int X, int Y) { return Img.Rgba[(static_cast<size_t>(Y) * Img.Size + X) * 4 + 3]; };
+		Check(AlphaAt(96, 96) > 200, "comet picture: a bright head", AlphaAt(96, 96), 255);
+		Check(AlphaAt(60, 96) > AlphaAt(132, 96) + 10 && AlphaAt(60, 96) > 0, "comet picture: the tail away from the sun", AlphaAt(60, 96), AlphaAt(132, 96));
+		Check(AlphaAt(2, 2) == 0 && AlphaAt(189, 96) == 0, "comet picture: dark round it", AlphaAt(189, 96), 0);
+		Check(DrawKey(EBody::Comet, C) != DrawKey(EBody::Comet, SkyAt(2026, 12, 6, 16.75).Of(EBody::Comet)), "comet picture: redrawn as the tail grows");
+	}
+
 	void Preview(const std::string& Dir)
 	{
 		const FSky Dec = SkyAt(2026, 12, 25, 4.0);
@@ -632,6 +682,7 @@ int main(int Argc, char** Argv)
 	TestLog();
 	TestStars();
 	TestPictures();
+	TestComet();
 	std::printf("telescopesim: %d checks, %d failed\n", Passed + Failed, Failed);
 	return Failed == 0 ? 0 : 1;
 }

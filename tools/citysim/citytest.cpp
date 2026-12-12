@@ -1044,12 +1044,36 @@ static void RealChecks(const std::string& Path)
 	// (holidaychecks.h asks them on their days)
 	// + 2: the radio operator's two topics of the quest ship_farlight (farlight.move waits for the flag cruise_day2, the
 	// answer for the move heard and the keeper's reply: tools/city/content/x_farlight.json)
+	// + 2: the map-place quests' thanks (alley.feeder.done, cable.sunset.done) wait for their quest's last stage
+	// (tools/city/content/x_place_quests.json)
+	// + 2: the edge quests' "I have seen it" (library.topi.done, lifeguard.hatch.done: offered at their quest's last stage,
+	// tools/city/content/x_edge_quests.json)
+	// + 2: the cart quests' "I have done it" (news.soda.done, street_kvass.float.done: offered at their quest's last stage,
+	// tools/city/content/x_cart_quests.json)
+	{
+		// the sky set's comet is a bonus piece: the set is whole without it, and the comet still stamps
+		FModel Sky = M;
+		const FCollection* C = Sky.FindCollection("sky");
+		bool bOk = C && C->IsBonus("comet") && C->Needed() == (int)C->Pieces.size() - 1;
+		if (C)
+		{
+			for (const std::string& P : C->Pieces)
+			{
+				if (!C->IsBonus(P))
+				{
+					Sky.GiveStamp("sky/" + P);
+				}
+			}
+			bOk = bOk && Sky.IsComplete("sky") && Sky.GiveStamp("sky/comet") && Sky.CountStamps("sky") == (int)C->Pieces.size();
+		}
+		CHECK(bOk, "the sky set is whole without its bonus comet, and the comet still stamps");
+	}
 	int Festive = 0;
 	for (int I = 0; I < (int)M.Topics.size(); ++I)
 	{
 		Festive += M.Topics[(size_t)I].When.IsFestive() && !Reached.count(I) ? 1 : 0;
 	}
-	CHECK((int)Reached.size() + 6 + 5 + 2 + 1 + 2 + Festive >= (int)M.Topics.size(), "%d of %d topics are offered on a fresh save at some hour (the rest wait for heard, did, read or count; %d for their holiday)",
+	CHECK((int)Reached.size() + 6 + 5 + 2 + 1 + 2 + 2 + 2 + 2 + Festive >= (int)M.Topics.size(), "%d of %d topics are offered on a fresh save at some hour (the rest wait for heard, did, read or count; %d for their holiday)",
 		(int)Reached.size(), (int)M.Topics.size(), Festive);
 	// the room tones: every tone a plot names is there, a closed tone is a tone, volumes in 0..1, every min <= max
 	int BadTone = 0, Loud = 0;
@@ -1234,6 +1258,15 @@ static void GameChecks()
 	M.StartGameSeeded(Darts, 99999, A3);
 	CHECK(A1.Opponent == A2.Opponent && A1.ZoneAt == A2.ZoneAt && A1.Phase == A2.Phase && (A1.ZoneAt != A3.ZoneAt || A1.Phase != A3.Phase),
 		"a seed fixes the opponent and the zone; another seed moves them");
+	{
+		// the game is the act's Run chose, not always the thing's own (an alternative act with a game of its own)
+		FGameState Own, Chosen;
+		const int ChessAct = M.Things[(size_t)Chess].Act;
+		M.StartGameSeeded(Darts, 12345, Own, M.Things[(size_t)Darts].Act);
+		M.StartGameSeeded(Darts, 12345, Chosen, ChessAct);
+		CHECK(Own.Def == A1.Def && Own.Act == M.Things[(size_t)Darts].Act && Chosen.Def == M.Acts[(size_t)ChessAct].Game && Chosen.Act == ChessAct
+			&& Chosen.Thing == Darts, "a game started under a chosen act plays that act's game and counts under it");
+	}
 	Play(M, A1, true);
 	Play(M, A2, true);
 	CHECK(A1.bOver && A2.bOver && A1.Score == A2.Score && A1.OppScore == A2.OppScore && A1.Result == A2.Result, "played the same way, the same result (%d:%d %s)",
@@ -1660,16 +1693,44 @@ static void CourseChecks(const std::string& Path)
 	CHECK(!M.Run(Bell, Day(11, 23.5f), Ask).bClosed, "the night bell still answers");
 	const FOutcome Bed = M.Run(Night, Day(11, 23.5f), Ask);
 	CHECK(Bed.Verdict == EVerdict::Ok && Bed.Price == 0 && Bed.bSleep, "on the voucher the couch's night is free and he chooses the hour");
-	// the stories at the window table: one a day, in order
+	// the stories at the window table, told by those who sit there now: the life says who of the guests is in the town by the
+	// flags guest_<name> and guest_<name>_last (UPeopleLifeSubsystem::UpdateGuestFlags; docs/town_life.md "The sanatorium's guests")
+	const FOutcome T0 = M.Run(Table, Day(10, 13.f), Ask);
+	CHECK(T0.Line == "city.san.tg.after", "nobody at the window table: no story, the table as its guests left it (%s)", T0.Line.c_str());
+	M.SetFlag("guest_gromov", true);
+	M.SetFlag("guest_mironova", true);
 	const FOutcome T1 = M.Run(Table, Day(11, 9.f), Ask), T1b = M.Run(Table, Day(11, 13.f), Ask), T2 = M.Run(Table, Day(12, 9.f), Ask);
-	CHECK(T1.Line == "city.san.tg.1" && T1b.Line == "city.san.tg.1" && T2.Line == "city.san.tg.2", "the window table's story: a day a part (%s %s %s)",
+	CHECK(T1.Line == "city.san.tg.1" && T1b.Line == "city.san.tg.1" && T2.Line == "city.san.tg.2", "Gromov and Sonya here: their story, a day a part (%s %s %s)",
 		T1.Line.c_str(), T1b.Line.c_str(), T2.Line.c_str());
 	std::string Last;
-	for (int D = 13; D < 22; ++D)
+	for (int D = 13; D < 21; ++D)
 	{
 		Last = M.Run(Table, Day(D, 13.f), Ask).Line;
 	}
-	CHECK(Last == "city.san.tg.after", "after the nine parts the table stays as they left it (%s)", Last.c_str());
+	CHECK(Last == "city.san.tg.here", "after the eighth part the table's everyday line: the last part waits for their last day (%s)", Last.c_str());
+	M.SetFlag("guest_gromov_last", true);
+	const FOutcome T9 = M.Run(Table, Day(21, 8.6f), Ask);
+	CHECK(T9.Line == "city.san.tg.9", "on the morning they leave, the last part (%s)", T9.Line.c_str());
+	M.SetFlag("guest_gromov", false);
+	M.SetFlag("guest_mironova", false);
+	M.SetFlag("guest_gromov_last", false);
+	M.SetFlag("guest_levin", true);
+	M.SetFlag("guest_levina", true);
+	const FOutcome TL = M.Run(Table, Day(22, 13.f), Ask);
+	const int SeatA = M.FindThing("P-SANATORIUM/dining_table_1"), Chess = M.FindThing("P-SANATORIUM/dining_2_b");
+	const std::string SeatL = SeatA >= 0 ? M.Run(SeatA, Day(22, 13.f), Ask).Line : std::string();
+	CHECK(TL.Line.rfind("city.san.tw.levin.", 0) == 0 && SeatL == "city.san.sl.levin",
+		"the Levins at the window table now: their words, not Gromov's, and Gromov's chair is Levin's (%s, %s)", TL.Line.c_str(), SeatL.c_str());
+	M.SetFlag("guest_levin", false);
+	M.SetFlag("guest_levina", false);
+	const std::string SeatF = SeatA >= 0 ? M.Run(SeatA, Day(22, 14.f), Ask).Line : std::string();
+	M.SetFlag("guest_krylova", true);
+	M.SetFlag("guest_abdullina", true);
+	const std::string TC = Chess >= 0 ? M.Run(Chess, Day(22, 13.f), Ask).Line : std::string();
+	CHECK(SeatF == "city.san.seat.free" && TC.rfind("city.san.tc.krylova.", 0) == 0,
+		"nobody's chair is a free place; at the chess table Krylova and Abdullina, no chess story without Tamm and Sazonov (%s, %s)", SeatF.c_str(), TC.c_str());
+	M.SetFlag("guest_krylova", false);
+	M.SetFlag("guest_abdullina", false);
 	// the voucher ends on day 17 (10 + 7)
 	CHECK(M.OnStay("san", 16) && !M.OnStay("san", 17) && !M.Run(Board, Day(17, 23.5f), Ask).bClosed, "a week later the voucher is over: no curfew");
 	(void)Desk;
@@ -2026,12 +2087,24 @@ static void JobChecks(const std::string& Path)
 
 #include "cupchecks.h"
 #include "homechecks.h"
+#include "boxchecks.h"
 #include "rewardchecks.h"
 #include "rentalchecks.h"
 #include "flagchecks.h"
 #include "holidaychecks.h"
 #include "coinchecks.h"
 #include "sodachecks.h"
+#include "cube2checks.h"
+#include "cornerchecks.h"
+#include "twinchecks.h"
+#include "riserchecks.h"
+#include "santoschecks.h"
+#include "cobogochecks.h"
+#include "pilotischecks.h"
+#include "capsulechecks.h"
+#include "clusterchecks.h"
+#include "pierchecks.h"
+#include "wavechecks.h"
 
 // The photo club's contest and the photo quests on the real data (docs/photo.md, tools/city/content/photo.json): the table
 // with the box of prints and the wall of winners hand over to the camera's code ("open"), the lab's board reads the guide and
@@ -2265,10 +2338,24 @@ int main(int Argc, char** Argv)
 	PhotoContestChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	RentalChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	HomeTouchChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	PilotisChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	CapsuleClusterChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	RoomTouchChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	StackedBoxesChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	CubeHomeChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	BerzinsCubeChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	UniteChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	HolidayChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	CoinChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	SodaMachineChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	RibbonCornerChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	TwinCylinderChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	RiserChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	SantosChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	CobogoChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	CapsuleChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	PierChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	WaveHouseChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	std::printf("%d passed, %d failed\n", Passed, Failures);
 	return Failures ? 1 : 0;
 }

@@ -82,10 +82,10 @@ namespace LyudBookDraw
 		}
 		W->Table[0x0A] = 0.f;
 		W->Table[0x0D] = 0.f;
-		W->Cjk = One(TEXT('漢'));
+		W->Cjk = One(TEXT('漢')); // lyud:not-text
 		W->Other = One(TEXT('n'));
 		W->Em = One(TEXT('M'));
-		W->LineH = FMath::Max((float)M->GetMaxCharacterHeight(Font), (float)M->Measure(TEXT("漢Ay"), Font).Y) * 1.28f;
+		W->LineH = FMath::Max((float)M->GetMaxCharacterHeight(Font), (float)M->Measure(TEXT("漢Ay"), Font).Y) * 1.28f; // lyud:not-text
 		Cache.Add(Key, W);
 		return W;
 	}

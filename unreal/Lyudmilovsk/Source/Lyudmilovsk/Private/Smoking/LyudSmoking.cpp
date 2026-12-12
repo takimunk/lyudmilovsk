@@ -200,13 +200,28 @@ void ULyudSmoking::OnWorldBeginPlay(UWorld& InWorld)
 	}
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
 	{
+		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			// the pack gave it up when the lips took it (PackDown on); lit, it is simply smoked
+			if (ULyudSmokingState* Kept = ULyudSmokingState::Get(this))
+			{
+				Kept->bUnlitOut = !bLit && Step != EStep::None && Step != EStep::PackUp;
+			}
+		});
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
 		{
-			const ULyudSmokingState* State = ULyudSmokingState::Get(this);
-			if (State && State->bTerraceTaken)
+			ULyudSmokingState* Kept = ULyudSmokingState::Get(this);
+			if (Kept && Kept->bTerraceTaken)
 			{
 				if (TerracePack.IsValid()) { TerracePack->Destroy(); }
 				if (TerraceLighter.IsValid()) { TerraceLighter->Destroy(); }
+			}
+			// the unlit cigarette he held when he saved: no hand holds it now, back into the pack (the inventory is restored
+			// before this)
+			if (Kept && Kept->bUnlitOut)
+			{
+				Kept->bUnlitOut = false;
+				ReturnOneToPack();
 			}
 		});
 	}
@@ -222,6 +237,7 @@ void ULyudSmoking::Deinitialize()
 	// the save subsystem outlives the world: its hook to this one goes with it
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
 	{
+		Saves->OnBeforeSave.RemoveAll(this);
 		Saves->OnAfterLoad.RemoveAll(this);
 	}
 	Super::Deinitialize();
@@ -904,7 +920,8 @@ void ULyudSmoking::TickTerrace()
 			&& !(Doors && Doors->DoorInView());
 		const bool bPick = bForcePick;
 		bForcePick = false;
-		if ((bNear || bPick) && (ANpcTalkDirector::UsePressed(PC) || bPick) && UHeroReachComponent::Get(Hero) && !UHeroReachComponent::Get(Hero)->IsBusy())
+		// E only while the pack's line (keyed by the pack) is the one showing: another line up over it has that press
+		if ((bNear || bPick) && ((UI->PromptAllows(P) && ANpcTalkDirector::UsePressed(PC)) || bPick) && UHeroReachComponent::Get(Hero) && !UHeroReachComponent::Get(Hero)->IsBusy())
 		{
 			FReachItem Item;
 			Item.Actor = P;
@@ -937,10 +954,14 @@ void ULyudSmoking::TickTerrace()
 			}
 		}
 	}
-	// set every frame while up, so a language switch shows at once
-	if ((bNear || bTerracePrompt) && UI)
+	// put up on coming to the pack, again once the one slot is free after a door or another line borrowed it, and after a
+	// language switch only while it is the pack's line (it was set every frame: it and any other line in reach traded the
+	// slot each frame, and the line was looked up each frame)
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (UI && (bNear != bTerracePrompt || (bNear && (!LineOwner || (LineOwner == P && TerracePromptLang != LyudText::Language())))))
 	{
 		bTerracePrompt = bNear;
+		TerracePromptLang = LyudText::Language();
 		UI->SetPrompt(P, bNear ? LyudText::Get(TEXT("ui.smoke.take_pack")) : FText::GetEmpty());
 	}
 }

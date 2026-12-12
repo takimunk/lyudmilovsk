@@ -1,5 +1,5 @@
 {
- "_doc": "Stacked boxes (P-T3H2), round 2: canyon stair-streets and Agata Brandt's roof-garden flat 3-03. Quests home_brandt and t3_canyon.",
+ "_doc": "Stacked boxes (P-T3H2), rounds 2 and 3: canyon stair-streets, five shut doors of real neighbours, and the roof-garden flat 3-03 of Solveig Pham (townsfolk t_pham_solveig), who keeps her grandmother Agata Brandt's garden. Quests home_brandt, t3_canyon, t3_tomato.",
  "acts": {
   "t3_tap": {
    "like": "look_misc",
@@ -422,6 +422,9 @@
      "k": "city.t3.tomato.3"
     },
     {
+     "k": "city.t3.tomato.ripe"
+    },
+    {
      "k": "city.t3.tomato.rain",
      "weather": "rain"
     },
@@ -432,7 +435,14 @@
    ],
    "sound": "water_pour",
    "collect": "t3_garden/tomato",
-   "any_hour": true
+   "any_hour": true,
+   "give": [
+    [
+     "tomatoes",
+     1
+    ]
+   ],
+   "daily": 1
   },
   "t3_herbs": {
    "like": "look_misc",
@@ -472,13 +482,23 @@
      "k": "city.t3.sun.3"
     },
     {
+     "k": "city.t3.sun.seed"
+    },
+    {
      "k": "city.t3.sun.rain",
      "weather": "rain"
     }
    ],
    "sound": "water_pour",
    "collect": "t3_garden/sunflower",
-   "any_hour": true
+   "any_hour": true,
+   "give": [
+    [
+     "seeds_sunflower",
+     1
+    ]
+   ],
+   "daily": 1
   },
   "t3_barrel": {
    "like": "look_misc",
@@ -600,7 +620,7 @@
   },
   "t3_feeder": {
    "like": "look_misc",
-   "prompt": "city.t3.p.feeder",
+   "prompt": "city.t3.p.feed",
    "minutes": 2,
    "lines": [
     {
@@ -610,11 +630,16 @@
      "k": "city.t3.feeder.2"
     },
     {
+     "k": "city.t3.feeder.3"
+    },
+    {
      "k": "city.t3.feeder.rain",
      "weather": "rain"
     }
    ],
-   "any_hour": true
+   "any_hour": true,
+   "sound": "paper_rustle",
+   "collect": "t3_garden/feeder"
   },
   "t3_sign": {
    "like": "look_misc",
@@ -1008,6 +1033,369 @@
     }
    ],
    "any_hour": true
+  },
+  "t3_d304": {
+   "like": "look_misc",
+   "prompt": "city.t3.p.listen",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t3.d304.1"
+    },
+    {
+     "k": "city.t3.d304.m",
+     "h": [
+      5,
+      9
+     ]
+    },
+    {
+     "k": "city.t3.d304.d",
+     "h": [
+      9,
+      18
+     ]
+    },
+    {
+     "k": "city.t3.d304.e",
+     "h": [
+      18,
+      21
+     ]
+    },
+    {
+     "k": "city.t3.d304.n",
+     "h": [
+      21,
+      5
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t3_d205": {
+   "like": "look_misc",
+   "prompt": "city.t3.p.listen",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t3.d205.1"
+    },
+    {
+     "k": "city.t3.d205.m",
+     "h": [
+      5,
+      10
+     ]
+    },
+    {
+     "k": "city.t3.d205.d",
+     "h": [
+      10,
+      13
+     ],
+     "d": "tue-sat"
+    },
+    {
+     "k": "city.t3.d205.a",
+     "h": [
+      13,
+      20
+     ]
+    },
+    {
+     "k": "city.t3.d205.n",
+     "h": [
+      20,
+      5
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t3_d306": {
+   "like": "look_misc",
+   "prompt": "city.t3.p.listen",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t3.d306.1"
+    },
+    {
+     "k": "city.t3.d306.d",
+     "h": [
+      8,
+      14
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.t3.d306.a",
+     "h": [
+      14,
+      18
+     ]
+    },
+    {
+     "k": "city.t3.d306.e",
+     "h": [
+      18,
+      24
+     ]
+    },
+    {
+     "k": "city.t3.d306.n",
+     "h": [
+      0,
+      7
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t3_d117": {
+   "like": "look_misc",
+   "prompt": "city.t3.p.listen",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t3.d117.1"
+    },
+    {
+     "k": "city.t3.d117.m",
+     "h": [
+      7,
+      9
+     ]
+    },
+    {
+     "k": "city.t3.d117.d",
+     "h": [
+      9,
+      14
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.t3.d117.a",
+     "h": [
+      14,
+      21
+     ]
+    },
+    {
+     "k": "city.t3.d117.n",
+     "h": [
+      21,
+      7
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t3_d410": {
+   "like": "look_misc",
+   "prompt": "city.t3.p.listen",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t3.d410.1"
+    },
+    {
+     "k": "city.t3.d410.m",
+     "h": [
+      5,
+      9
+     ]
+    },
+    {
+     "k": "city.t3.d410.d",
+     "h": [
+      9,
+      19
+     ]
+    },
+    {
+     "k": "city.t3.d410.e",
+     "h": [
+      19,
+      22
+     ]
+    },
+    {
+     "k": "city.t3.d410.n",
+     "h": [
+      22,
+      5
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t3_chalk": {
+   "like": "look_misc",
+   "prompt": "city.t3.p.chalk",
+   "minutes": 3,
+   "lines": [
+    {
+     "k": "city.t3.chalk.1"
+    },
+    {
+     "k": "city.t3.chalk.2"
+    },
+    {
+     "k": "city.t3.chalk.3"
+    },
+    {
+     "k": "city.t3.chalk.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.t3.chalk.n",
+     "h": [
+      21,
+      6
+     ]
+    }
+   ],
+   "collect": "t3_canyon/chalk",
+   "any_hour": true
+  },
+  "t3_bowls": {
+   "like": "look_misc",
+   "prompt": "city.t3.p.bowls",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t3.bowls.1"
+    },
+    {
+     "k": "city.t3.bowls.m",
+     "h": [
+      6,
+      10
+     ]
+    },
+    {
+     "k": "city.t3.bowls.e",
+     "h": [
+      18,
+      23
+     ]
+    },
+    {
+     "k": "city.t3.bowls.cold",
+     "weather": "cold"
+    }
+   ],
+   "sound": "purr",
+   "any_hour": true
+  },
+  "t3_gtap": {
+   "like": "look_misc",
+   "prompt": "city.t3.p.gtap",
+   "minutes": 2,
+   "lines": [
+    {
+     "k": "city.t3.gtap.1"
+    },
+    {
+     "k": "city.t3.gtap.2"
+    },
+    {
+     "k": "city.t3.gtap.m",
+     "h": [
+      5,
+      8
+     ]
+    },
+    {
+     "k": "city.t3.gtap.cold",
+     "weather": "cold"
+    },
+    {
+     "k": "city.t3.gtap.rain",
+     "weather": "rain"
+    }
+   ],
+   "sound": "water_pour",
+   "any_hour": true
+  },
+  "t3_can": {
+   "like": "look_misc",
+   "prompt": "city.t3.p.can",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t3.can.1"
+    },
+    {
+     "k": "city.t3.can.2"
+    }
+   ],
+   "any_hour": true
+  },
+  "t3_deckchair": {
+   "like": "sit",
+   "prompt": "city.t3.p.deckchair",
+   "minutes": 15,
+   "lines": [
+    {
+     "k": "city.t3.dchair.sun",
+     "h": [
+      5,
+      8
+     ]
+    },
+    {
+     "k": "city.t3.dchair.d",
+     "h": [
+      8,
+      18
+     ]
+    },
+    {
+     "k": "city.t3.dchair.e",
+     "h": [
+      18,
+      22
+     ]
+    },
+    {
+     "k": "city.t3.dchair.n",
+     "h": [
+      22,
+      5
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t3_sol_photo": {
+   "prompt": "city.act.photo.prompt",
+   "minutes": 1,
+   "sound": "page_turn",
+   "any_hour": true,
+   "lines": [
+    "city.t3.sol.photo.1",
+    "city.t3.sol.photo.2"
+   ]
+  },
+  "t3_sol_note": {
+   "prompt": "city.act.note.prompt",
+   "minutes": 0,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    "city.t3.sol.note.1",
+    "city.t3.sol.note.2",
+    "city.t3.sol.note.3",
+    "city.t3.sol.note.4",
+    "city.t3.sol.note.5",
+    "city.t3.sol.note.6",
+    "city.t3.sol.note.7"
+   ]
   }
  },
  "rules": {
@@ -1154,6 +1542,42 @@
   },
   "P-T3H2/ag_sofa": {
    "act": "t3_ag_sofa"
+  },
+  "P-T3H2/door_3_04": {
+   "act": "t3_d304"
+  },
+  "P-T3H2/door_2_05": {
+   "act": "t3_d205"
+  },
+  "P-T3H2/door_3_06": {
+   "act": "t3_d306"
+  },
+  "P-T3H2/door_1_17": {
+   "act": "t3_d117"
+  },
+  "P-T3H2/door_4_10": {
+   "act": "t3_d410"
+  },
+  "P-T3H2/c2_chalk": {
+   "act": "t3_chalk"
+  },
+  "P-T3H2/c2_bowls": {
+   "act": "t3_bowls"
+  },
+  "P-T3H2/rg_tap": {
+   "act": "t3_gtap"
+  },
+  "P-T3H2/rg_can": {
+   "act": "t3_can"
+  },
+  "P-T3H2/rg_deckchair": {
+   "act": "t3_deckchair"
+  },
+  "P-T3H2/sol_photo": {
+   "act": "t3_sol_photo"
+  },
+  "P-T3H2/sol_note": {
+   "act": "t3_sol_note"
   }
  },
  "texts": {
@@ -1178,6 +1602,10 @@
     {
      "k": "city.t3.tx.nb.7",
      "after": 6
+    },
+    {
+     "k": "city.t3.tx.nb.8",
+     "after": 7
     }
    ]
   },
@@ -1193,7 +1621,8 @@
     {
      "k": "city.t3.tx.let.4",
      "after": 2
-    }
+    },
+    "city.t3.tx.let.5"
    ]
   },
   "t3_note": {
@@ -1217,7 +1646,8 @@
     "apple",
     "seedlings",
     "notebook",
-    "letters"
+    "letters",
+    "feeder"
    ]
   },
   "t3_canyon": {
@@ -1229,7 +1659,8 @@
     "hopscotch",
     "swap",
     "pigeons",
-    "laundry"
+    "laundry",
+    "chalk"
    ]
   }
  },
@@ -1248,9 +1679,13 @@
       {
        "id": "tap",
        "event": "do",
-       "target": "t3_tap"
+       "target": "t3_gtap"
       }
-     ]
+     ],
+     "dev": {
+      "tp": "city.pt.t3_garden",
+      "time": "10:00"
+     }
     },
     {
      "id": "beds",
@@ -1344,6 +1779,75 @@
      }
     }
    ]
+  },
+  {
+   "id": "t3_tomato",
+   "kind": "side",
+   "start_on": {
+    "event": "visit",
+    "target": "P-T3H2"
+   },
+   "stages": [
+    {
+     "id": "pick",
+     "objectives": [
+      {
+       "id": "pick",
+       "event": "do",
+       "target": "t3_tomatoes"
+      }
+     ],
+     "dev": {
+      "tp": "city.pt.t3_garden",
+      "time": "10:00"
+     }
+    },
+    {
+     "id": "give",
+     "objectives": [
+      {
+       "id": "tomato",
+       "event": "have",
+       "target": "tomatoes"
+      },
+      {
+       "id": "knock",
+       "event": "do",
+       "target": "t3_d304"
+      }
+     ],
+     "dev": {
+      "tp": "city.pt.t3_door304",
+      "give": {
+       "tomatoes": 1
+      },
+      "time": "17:00"
+     },
+     "reward": {
+      "items": {
+       "dried_fish": 1
+      }
+     }
+    }
+   ]
   }
- ]
+ ],
+ "dev_points": {
+  "t3_flat": {
+   "thing": "P-T3H2/ag_door",
+   "name": "city.t3.dev.flat"
+  },
+  "t3_garden": {
+   "thing": "P-T3H2/rg_tomatoes",
+   "name": "city.t3.dev.garden"
+  },
+  "t3_chalk": {
+   "thing": "P-T3H2/c2_chalk",
+   "name": "city.t3.dev.chalk"
+  },
+  "t3_door304": {
+   "thing": "P-T3H2/door_3_04",
+   "name": "city.t3.dev.door304"
+  }
+ }
 }

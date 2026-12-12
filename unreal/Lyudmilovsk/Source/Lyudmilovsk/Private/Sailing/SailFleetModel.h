@@ -1002,8 +1002,9 @@ namespace LyudSail
 			In.NeighbourCount = C;
 		}
 
-		/** (FOrder::Lane is left wide open: as SailModel.cpp's Heading() reads it, a narrow lane makes a boat tack away from the
-		 *  mark's side of the wind every few seconds, which in light air stops her. Her water's polygon keeps her in.) */
+		/** (FOrder::Lane is left wide open: when SailModel.cpp's Heading() read the tack's side the wrong way round, fixed
+		 *  2026-12-12, a narrow lane made a boat tack away from the mark's side of the wind every few seconds, which in light
+		 *  air stopped her; the lane is not tried again here. Her water's polygon keeps her in.) */
 		static void SailTo(FFleetUnit& U, const FSchoolV2& To, double Radius, double Lane = 80.0)
 		{
 			(void)Lane;

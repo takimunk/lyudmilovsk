@@ -1,0 +1,11 @@
+{
+ "id": "paper_land",
+ "kind": "sfx",
+ "file": "audio/sfx/rounds/paper_land_03.wav",
+ "generator": "tools/rounds_sounds.py",
+ "seed": 8203,
+ "seconds": 0.75,
+ "sha256": "04cb59a021c51a0cbb5b3c1c251cf1a77867d577115a4876cfe6bfd8287a991f",
+ "loop": false,
+ "license": "Procedural (tools/rounds_sounds.py); released by the project under CC BY 4.0."
+}

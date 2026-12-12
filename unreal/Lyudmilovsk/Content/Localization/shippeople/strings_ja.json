@@ -68,5 +68,17 @@
  "npc.c_bakker_ursula.name": "ウルズラ・バッカー",
  "npc.c_bakker_ursula.role": "クルーズの乗客",
  "npc.c_wisniewski_jihoon.name": "ジフン・ヴィシニェフスキ",
- "npc.c_wisniewski_jihoon.role": "クルーズの乗客"
+ "npc.c_wisniewski_jihoon.role": "クルーズの乗客",
+ "npc.f_ship_haruto.name": "森 春人",
+ "npc.f_ship_haruto.role": "クルーズの乗客",
+ "npc.f_ship_inga.name": "インガ",
+ "npc.f_ship_inga.role": "クルーズの乗客",
+ "npc.f_c_novotny_dmitry.name": "ドミトリー・ノヴォトニー",
+ "npc.f_c_novotny_dmitry.role": "クルーズの乗客",
+ "npc.f_c_obrien_ananya.name": "アナニャ・オブライエン",
+ "npc.f_c_obrien_ananya.role": "クルーズの乗客",
+ "npc.f_c_zielinski_ines.name": "イネス・ジェリンスカ",
+ "npc.f_c_zielinski_ines.role": "クルーズの乗客",
+ "npc.f_c_grabowski_akosua.name": "アコスア・グラボフスカ",
+ "npc.f_c_grabowski_akosua.role": "クルーズの乗客"
 }

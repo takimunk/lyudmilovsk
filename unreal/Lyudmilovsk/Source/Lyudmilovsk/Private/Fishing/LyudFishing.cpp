@@ -489,13 +489,31 @@ bool ULyudFishingState::Cook(const UObject* WorldContext, FName Item, int32 Fee)
 		return false;
 	}
 	const float Grams = TakeOne(WorldContext, Item);
+	CookedItem = Item;
+	CookedGrams = Grams;
 	// the plate goes the way of anything ordered at the diner: into the pocket for a moment, then ALyudDiner takes it back out
 	// and the waitress brings it to the counter in front of the hero
 	Inv->Add(DinerFishId);
+	UI->LastBoughtPrice = Fee;
 	UI->OnShopBought.Broadcast(DinerFishId, 1);
 	Cooked++;
 	UE_LOG(LogTemp, Display, TEXT("FISHING cooked %s (%.0f g) for %d roubles"), *Item.ToString(), Grams, Fee);
 	return true;
+}
+
+void ULyudFishingState::GiveBackFish(const UObject* WorldContext, FName Item, float Grams)
+{
+	ULyudInventory* Inv = ULyudInventory::Get(WorldContext);
+	const int32 C = FishNames().Items.IndexOfByKey(Item);
+	if (!Inv || C == INDEX_NONE)
+	{
+		return;
+	}
+	Inv->Add(Item, 1, false);
+	if (Grams > 0.f)
+	{
+		Pocket(FishSpeciesName(C), Grams);
+	}
 }
 
 FLyudCatchRecord* ULyudFishingState::Find(FName Species)
@@ -986,16 +1004,16 @@ void ULyudFishing::Kitchens(float DeltaTime, APawn* Hero, APlayerController* PC)
 	// rebuilt only when what it says changes
 	const uint64 Key = 2 | (uint64(bOpen) << 2) | (uint64(N) << 3) | (uint64(FMath::Min(Held, 255)) << 11) | (uint64(Roubles + VegRoubles) << 20)
 		| (uint64(FMath::Min(Veg, 255)) << 44);
-	static FString KitchenLang;
 	if (KitchenLang != LyudText::Language())
 	{
 		// a language switch: the offer is put up again in the new one
 		KitchenLang = LyudText::Language();
 		if (KitchenKey != 1) KitchenKey = 0;
 	}
-	if (Key == KitchenKey || KitchenKey == 1)
+	// the "sold" line stays until the hero steps away and back; the offer is put up again (once) when another prompt took
+	// the slot meanwhile and has let it go, else it stayed gone until the offer changed
+	if ((Key == KitchenKey && UI->GetPromptOwner()) || KitchenKey == 1)
 	{
-		// the "sold" line stays until the hero steps away and back
 		return;
 	}
 	KitchenKey = Key;
@@ -1316,6 +1334,8 @@ void ULyudFishing::Caught()
 			GullMorsel = ++NextMorsel;
 			GullMorselLeft = 25.f;
 			GullFish = FishItem(F.Species);
+			GullCatch = F.Species;
+			GullGrams = F.Grams;
 			GullSpecies = Species;
 			const APawn* Hero = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 			const FVector At = Hero ? Hero->GetActorLocation() + Hero->GetActorForwardVector() * 60.f - FVector(0.f, 0.f, Hero->GetSimpleCollisionHalfHeight() - 10.f) : HookPos;
@@ -1429,8 +1449,10 @@ void ULyudFishing::Prompt()
 		| (uint64(bRunHint) << 18) | (uint64(St == LyudF::EState::Fighting && !bRunHint ? FMath::RoundToInt(Session->Tension() * 20.f) : 0) << 19)
 		| (uint64(SayCount) << 32);
 	// a language switch puts the line up again in the new one (the key alone never changed)
-	static FString FishPromptLang;
-	if (FishPromptLang != LyudText::Language())
+	// (only while the line is ours or the slot is free: another prompt up meanwhile keeps it, ours comes back in the new
+	// words once it lets go)
+	const UObject* FishLineOwner = UI->GetPromptOwner();
+	if (FishPromptLang != LyudText::Language() && (FishLineOwner == this || !FishLineOwner))
 	{
 		FishPromptLang = LyudText::Language();
 		PromptKey = ~0ull;
@@ -1438,6 +1460,11 @@ void ULyudFishing::Prompt()
 	}
 	if (Key == PromptKey)
 	{
+		// the same line: put back only when another prompt took the slot meanwhile and has let it go
+		if (!LastPrompt.IsEmpty() && !UI->GetPromptOwner())
+		{
+			UI->SetPrompt(this, LastPrompt);
+		}
 		return;
 	}
 	PromptKey = Key;
@@ -1647,8 +1674,19 @@ void ULyudFishing::UpdateGullMorsel(float DeltaTime)
 	{
 		// the gull got it: the fish is gone from the pocket (it is still in the log: it was caught)
 		// only if it is still in the pocket (eaten, sold or let go meanwhile: nothing else of the bag goes)
+		// out of the bag's weights too (TakeFish takes the item with its own grams): a snatched fish was still weighed at the sale
 		ULyudInventory* GullInv = ULyudInventory::Get(this);
-		if (GullInv && GullInv->Remove(GullFish))
+		ULyudFishingState* GullState = ULyudFishingState::Get(this);
+		const bool bGullHeld = GullInv && GullInv->Count(GullFish) > 0;
+		if (bGullHeld && GullState && GullCatch >= 0)
+		{
+			GullState->TakeFish(this, GullCatch, GullGrams);
+		}
+		else if (bGullHeld)
+		{
+			GullInv->Remove(GullFish);
+		}
+		if (bGullHeld)
 		{
 			UE_LOG(LogTemp, Display, TEXT("FISHING gull snatched %s"), *GullFish.ToString());
 			if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))

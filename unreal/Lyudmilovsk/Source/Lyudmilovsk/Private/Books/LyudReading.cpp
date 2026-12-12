@@ -153,16 +153,23 @@ bool ULyudReading::CanReadHere(FText* Why, float* Bright, bool bWhileOpen) const
 
 void ULyudReading::SetPrompt(int32 What)
 {
-	// the line is made again when the language changes under it (else it stays in the old one until it goes)
-	static FString ShownLang;
+	// the line is made again when the language changes under it while it is this one's (else it stays in the old one until
+	// it goes; not over another line that is up, it took the slot from it), and put back once the one slot is free after a
+	// door or another line borrowed it (the club's offer stayed gone while he stood there)
+	if (What == 0 && PromptShown == 0)
+	{
+		return;
+	}
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
 	const FString& Lang = LyudText::Language();
-	if (What == PromptShown && (What == 0 || ShownLang == Lang))
+	if (What == PromptShown && !(UI && (!LineOwner || (LineOwner == this && PromptLang != Lang))))
 	{
 		return;
 	}
 	PromptShown = What;
-	ShownLang = Lang;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	PromptLang = Lang;
+	if (UI)
 	{
 		UI->SetPrompt(this, What == 1 ? LyudText::Get(TEXT("reading.prompt.read")) : What == 2 ? LyudText::Get(TEXT("reading.club.join")) : FText::GetEmpty());
 	}
@@ -235,7 +242,7 @@ void ULyudReading::TickSeated(AHeroCharacter* Hero, APlayerController* PC)
 	const ULyudBenchSit* Bench = ULyudBenchSit::Get(World);
 	const ULyudBookScreen* Screen = ULyudBookScreen::Get(World);
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
-	const bool bSeated = (Hero->IsSeated() && !Hero->IsOnBike()) || (Things && Things->IsSittingOnThing());
+	const bool bSeated = (Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike()) || (Things && Things->IsSittingOnThing());
 	const bool bBusy = (UI && UI->IsOpen()) || (Screen && Screen->IsOpen()) || (Bench && Bench->IsOnBench()) || (Things && Things->HasModeUp());
 	// the line is free (or ours): another seat's own prompt (the restaurant's menu, the train's ticket) comes first
 	const UObject* Owner = UI ? UI->GetPromptOwner() : nullptr;
@@ -291,7 +298,15 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 {
 	UWorld* World = GetWorld();
 	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(World);
-	const bool bSits = ClubSitsNow();
+	// the calendar and the festivals are asked twice a second, not every frame of the whole game
+	SitsClock -= DeltaTime;
+	if (SitsClock <= 0.f || SitsForced != ForceClub)
+	{
+		SitsClock = 0.5f;
+		SitsForced = ForceClub;
+		bSitsNow = ClubSitsNow();
+	}
+	const bool bSits = bSitsNow;
 	if (People && (!bConditionSent || bSits != bConditionOn))
 	{
 		People->SetCondition(TEXT("book_club"), bSits);
@@ -307,6 +322,7 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 		HeroLine = -1;
 		bClubNear = false;
 		ClubScanClock = 0.f;
+		JoinClock = 0.f;
 		return;
 	}
 	// while he is away from the table (the whole evening, wherever he is in town) the members are looked up twice a second,
@@ -321,19 +337,39 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 		ClubScanClock = 0.5f;
 	}
 	const LyudPeople::FWorld* Sim = People->GetSim();
-	const int32 ClubPlace = Sim ? Sim->FindPlace(Club->D.Place) : -1;
-	const FString Work = ClubBook(UGameCalendar::NowIn(World));
-	if (Work != TalkBook)
+	if (!Sim)
 	{
-		TalkBook = Work;
-		Turn = 0;
+		bClubNear = false;
+		if (PromptShown == 2)
+		{
+			SetPrompt(0);
+		}
+		return;
 	}
+	// the members and the place by key once per people's world (near the table this ran every frame, strings and all)
+	const int32 NumMembers = (int32)Club->D.Members.size();
+	if (MemberIdsOf != Sim || MemberIdsPeople != (int32)Sim->People.size() || MemberIds.Num() != NumMembers)
+	{
+		MemberIdsOf = Sim;
+		MemberIdsPeople = (int32)Sim->People.size();
+		ClubPlaceId = Sim->FindPlace(Club->D.Place);
+		MemberIds.SetNum(NumMembers);
+		for (int32 I = 0; I < NumMembers; ++I)
+		{
+			MemberIds[I] = Sim->FindPerson(Club->D.Members[(size_t)I].Key);
+		}
+	}
+	const int32 ClubPlace = ClubPlaceId;
+	const auto MemberId = [this](const LyudReading::FMember* M)
+	{
+		const int32 Index = M ? (int32)(M - Club->D.Members.data()) : -1;
+		return MemberIds.IsValidIndex(Index) ? MemberIds[Index] : -1;
+	};
 	// who of the circle sits there now, and is he near them
 	TArray<TPair<int32, AActor*>, TInlineAllocator<8>> Seated;
-	for (const LyudReading::FMember& M : Club->D.Members)
+	for (const int32 Id : MemberIds)
 	{
-		const int32 Id = People->FindPerson(LyudStr::Str(M.Key));
-		if (!Sim || Id < 0 || Id >= (int32)Sim->People.size())
+		if (Id < 0 || Id >= (int32)Sim->People.size())
 		{
 			continue;
 		}
@@ -356,8 +392,26 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 		{
 			SetPrompt(0);
 		}
+		JoinClock = 0.f;
 		return;
 	}
+	// the month's book, the month and whether he may join change with the calendar and his reading, not with the frame
+	ULyudBooks* Books = ULyudBooks::Get(World);
+	JoinClock -= DeltaTime;
+	if (JoinClock <= 0.f)
+	{
+		JoinClock = 0.5f;
+		const FDateTime Now = UGameCalendar::NowIn(World);
+		const FString MonthBook = ClubBook(Now);
+		if (MonthBook != TalkBook)
+		{
+			TalkBook = MonthBook;
+			Turn = 0;
+		}
+		ClubMonth = FString::Printf(TEXT("%04d-%02d"), Now.GetYear(), Now.GetMonth());
+		bMayJoin = Books && !Books->ClubMonths.Contains(ClubMonth) && HeroReadThisMonth(TalkBook);
+	}
+	const FString& Work = TalkBook;
 	// the talk: one line every few seconds, round the circle in its order (a member not there is skipped)
 	ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(World);
 	TalkClock -= DeltaTime;
@@ -367,7 +421,7 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 		for (int32 Try = 0; Try < Club->NumLines(); ++Try, ++Turn)
 		{
 			const LyudReading::FMember* M = Club->MemberOf(Club->SpeakerRole(Turn));
-			const int32 Id = M ? People->FindPerson(LyudStr::Str(M->Key)) : -1;
+			const int32 Id = MemberId(M);
 			const TPair<int32, AActor*>* Who = Seated.FindByPredicate([Id](const TPair<int32, AActor*>& S) { return S.Key == Id; });
 			if (Who)
 			{
@@ -400,21 +454,22 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 		}
 	}
 	// he may join: the month's book read to its end, and not joined this month yet
-	ULyudBooks* Books = ULyudBooks::Get(World);
-	const FDateTime Now = UGameCalendar::NowIn(World);
-	const FString Month = FString::Printf(TEXT("%04d-%02d"), Now.GetYear(), Now.GetMonth());
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudBookScreen* Screen = ULyudBookScreen::Get(World);
 	// a door in view takes the E: the club's offer steps aside (else one press opened the door and joined the talk)
 	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
-	const bool bFree = !(UI && UI->IsOpen()) && !(Screen && Screen->IsOpen()) && !(Doors && Doors->DoorInView());
-	if (Books && bFree && HeroLine < 0 && !Books->ClubMonths.Contains(Month) && HeroReadThisMonth(Work))
+	// (nor from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off and joined the talk)
+	const bool bFree = !(UI && UI->IsOpen()) && !(Screen && Screen->IsOpen()) && !(Doors && Doors->DoorInView())
+		&& !Hero->IsOnBike() && !Hero->IsLeadingBike();
+	if (Books && bFree && HeroLine < 0 && bMayJoin)
 	{
 		SetPrompt(2);
-		if (ANpcTalkDirector::UsePressed(PC))
+		// (only while the club's line is the one showing: a line up over it, a bench's or a talk offer's, has that press)
+		if ((!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 		{
 			SetPrompt(0);
-			Books->ClubMonths.Add(Month);
+			Books->ClubMonths.Add(ClubMonth);
+			bMayJoin = false;
 			JoinedBook = Work;
 			HeroLine = 0;
 			HeroClock = 1.5f;
@@ -422,7 +477,7 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 			{
 				// the librarian (else whoever is there) asks him in
 				const LyudReading::FMember* Lib = Club->MemberOf("librarian");
-				const int32 LibId = Lib ? People->FindPerson(LyudStr::Str(Lib->Key)) : -1;
+				const int32 LibId = MemberId(Lib);
 				const TPair<int32, AActor*>* Who = Seated.FindByPredicate([LibId](const TPair<int32, AActor*>& S) { return S.Key == LibId; });
 				Talk->SayLine(Who ? Who->Value : Seated[0].Value, TEXT("line.town.bookclub_welcome"), Who ? LibId : Seated[0].Key);
 			}
@@ -464,8 +519,13 @@ void ULyudReading::StepSlow()
 	for (const FString& Key : Books->Borrowed())
 	{
 		const int32 Since = Books->BorrowedOn(Key);
+		// (the mark is written only for a loan that is overdue: this runs every second for every book out)
+		if (!LyudReading::IsOverdue(Since, Today))
+		{
+			continue;
+		}
 		const FString Mark = FString::Printf(TEXT("%s@%d"), *Key, Since);
-		if (!LyudReading::IsOverdue(Since, Today) || Books->OverdueNoticed.Contains(Mark))
+		if (Books->OverdueNoticed.Contains(Mark))
 		{
 			continue;
 		}

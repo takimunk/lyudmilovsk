@@ -834,10 +834,17 @@ namespace LyudBirds
 		{
 			const FSpecies& S = T[Sp];
 			// a migrant away this month is created but gone; a few late stragglers may stay on (and leave one by one)
-			const bool bStragglers = Opt.bMigration && S.bMigrant && S.Stragglers > 0 && DayOfYear < S.LeaveUntil;
+			// (stragglers only in their autumn: with no lower bound every day of the year before the leaving date counted,
+			// and the swallows wintered in town from January to March)
+			const bool bStragglers = Opt.bMigration && S.bMigrant && S.Stragglers > 0 && DayOfYear < S.LeaveUntil && DayOfYear >= S.LeaveFrom - 45.f;
 			const bool bAway = Opt.bMigration && S.bMigrant && !bStragglers;
-			int Count = bStragglers ? S.Stragglers : (int)std::lround(S.Population * Opt.PopulationScale);
-			const int Created = Count;
+			// The whole species is always created, whatever the date: a bird's id is its place in Birds, the save keeps
+			// friends, trust and the corvids' feelings by id, and a count that changed with the straggler season moved every
+			// later species' ids (a befriended jay called from the diary was another bird after early November). In the
+			// straggler season the first Stragglers of them are the late ones, the rest are created gone, as an away species is.
+			int Count = (int)std::lround(S.Population * Opt.PopulationScale);
+			const int Created = bStragglers ? std::min(S.Stragglers, Count) : Count;
+			int LateLeft = bStragglers ? Created : 0;
 			if (S.bPredator)
 			{
 				Count = Opt.bPredators ? S.Population : 0;          // never scaled away
@@ -869,13 +876,17 @@ namespace LyudBirds
 				G.Species = Sp;
 				const float Season = IsWinter() ? S.WinterFlock : 1.f;
 				const int FMin = (int)std::lround(S.FlockMin * Season), FMax = (int)std::lround(S.FlockMax * Season);
-				const int Size = std::min(Count, FMin + (int)(Rand(R) * (FMax - FMin + 1)));
+				// (the late ones in groups of their own, then the gone rest)
+				const bool bLate = bStragglers && LateLeft > 0;
+				const bool bGoneRest = bStragglers && !bLate;
+				const int Size = std::min(bLate ? LateLeft : Count, FMin + (int)(Rand(R) * (FMax - FMin + 1)));
 				Count -= Size;
+				LateLeft -= bLate ? Size : 0;
 				// home: of 10 weighted picks the one farthest from this species' other homes (spreads them out);
 				// some groups near the place the player is most
 				// (a migrant's late stragglers too: the few swallows and martins of late October keep to the town's wires and
 				// reed, docs/bird_life.md "Late swallows", not to the far North's coast, where the reed roost is out of reach)
-				const bool bFocus = ((Opt.FocusShare > 0.f && Rand(R) < Opt.FocusShare) || bStragglers) && !S.bPredator;
+				const bool bFocus = ((Opt.FocusShare > 0.f && Rand(R) < Opt.FocusShare) || bLate) && !S.bPredator;
 				float BestD = -1.f;
 				for (int K = 0; K < (bFocus ? 40 : 10); K++)
 				{
@@ -910,7 +921,11 @@ namespace LyudBirds
 					B.Id = (int)Birds.size();
 					B.Species = Sp;
 					B.Group = (int)Groups.size();
-					B.Rng = (R ^ (uint32_t)(B.Id * 0x9E3779B9u)) | 1u;
+					// its own dice from the seed and its id alone, not from R: R has rolled for every group before it, and
+					// their number changes with the season (winter flocks, the stragglers' own groups), so the same id came
+					// out with another sex and boldness a month on (a hen jay in the bird book called in as a cock)
+					B.Rng = ((Opt.Seed * 0x85EBCA6Bu + 0x6A09E667u) ^ (uint32_t)(B.Id * 0x9E3779B9u)) | 1u;
+					Rand(B.Rng);
 					Rand(B.Rng);
 					B.Boldness = 0.6f + 0.8f * Rand(B.Rng);
 					B.bFemale = Rand(B.Rng) < 0.5f;
@@ -918,11 +933,11 @@ namespace LyudBirds
 					B.Phase = Rand(B.Rng) * 10.f;
 					B.CallTimer = 2.f + Rand(B.Rng) * 30.f;
 					B.ThinkTimer = Rand(B.Rng);
-					B.bGone = bAway;
-					if (bStragglers)
+					B.bGone = bAway || bGoneRest;
+					if (bLate)
 					{
 						// the stragglers leave one by one over their days
-						const float K = ((float)(Created - Count - Size + M) + 0.5f + (Rand(B.Rng) - 0.5f) * 0.8f) / (float)std::max(Created, 1);
+						const float K = ((float)(Created - LateLeft - Size + M) + 0.5f + (Rand(B.Rng) - 0.5f) * 0.8f) / (float)std::max(Created, 1);
 						B.LeaveDay = S.LeaveFrom + (S.LeaveUntil - S.LeaveFrom) * Clamp(K, 0.f, 1.f);
 					}
 					B.Trust = S.Tameness > 0.7f && S.Population > 60 ? 0.1f : 0.f;   // town pigeons and sparrows know people
@@ -1695,11 +1710,11 @@ namespace LyudBirds
 			SetAct(B, EAct::Preen, 6.f + Rand(B.Rng) * 10.f);     // the bath at the water's edge, then a long preen
 			return;
 		}
-		if (Site.Kind == EHabitat::Sea)
+		if (Site.Kind == EHabitat::Sea && !(G.Plan == 1 && IsAerial(S)))
 		{
 			SetAct(B, EAct::Swim, 3.f + Rand(B.Rng) * 8.f);
 		}
-		else if (G.Plan == 1 && IsAerial(S))
+		else if (G.Plan == 1 && IsAerial(S))      // (over the sea too: swallows and martins feeding there never sit on the water)
 		{
 			SetAct(B, EAct::Hawk, 2.f + Rand(B.Rng) * 3.f);
 			B.Spot = B.Pos + V3(0.f, 0.f, 3.f);
@@ -2054,7 +2069,8 @@ namespace LyudBirds
 		const bool bCanWatch = !IsAirborne(B.Act) && B.Act != EAct::Sleep && B.Act != EAct::Eat;
 		// curious: food held out near it is worth a long look (and a call) even when it is not afraid
 		const bool bCurious = B.bNoticed && Player.bOffer && PalmDist < 16.f && B.Seen > 1.f && Rand(B.Rng) < Dt * (0.3f + S.Curiosity);
-		if (bCanWatch && !B.bWatching && (B.Alert > 0.35f || bCurious))
+		const bool bOutOfTheWay = B.Act == EAct::Forage && Time < B.OutOfTheWayUntil;   // (else it stopped to watch on the next frame and never moved)
+		if (bCanWatch && !B.bWatching && !bOutOfTheWay && (B.Alert > 0.35f || bCurious))
 		{
 			B.bWatching = true;
 			SetAct(B, EAct::Watch, 1.f + Rand(B.Rng) * 2.f);
@@ -2075,8 +2091,9 @@ namespace LyudBirds
 			Settle(B);
 		}
 		// almost too close: a nervous step away first (the player can still stop)
-		if (B.Act == EAct::Watch && B.Alert > 0.75f && B.Alert < 1.f && B.ActTime > 0.6f && B.Site >= 0 && IsGroundHabitat(Sites[B.Site].Kind)
-			&& Sites[B.Site].Kind != EHabitat::Sea)
+		// one step at a time: then it stands its ground and watches, and if the player keeps coming it flies
+		if (B.Act == EAct::Watch && B.Alert > 0.75f && B.Alert < 1.f && B.ActTime > 0.6f && Time - B.NervousStepAt > 12.0 && B.Site >= 0
+			&& IsGroundHabitat(Sites[B.Site].Kind) && Sites[B.Site].Kind != EHabitat::Sea)
 		{
 			const V3 Away = (B.Pos - Body).Flat().Norm();
 			B.Spot = B.Pos + Away * (0.6f + Rand(B.Rng) * 0.8f);
@@ -2090,6 +2107,8 @@ namespace LyudBirds
 			}
 			SetAct(B, EAct::Forage, 0.f);
 			B.bWatching = false;
+			B.NervousStepAt = Time;
+			B.OutOfTheWayUntil = Time + 2.0;   // (else it stopped to watch again on the next frame and never stepped)
 		}
 		// town birds (pigeons, sparrows) walk out of the way of someone strolling past rather than fly
 		// passing by = their straight line misses the bird by a metre or more
@@ -2113,6 +2132,7 @@ namespace LyudBirds
 			}
 			SetAct(B, EAct::Forage, 0.f);
 			B.bWatching = false;
+			B.OutOfTheWayUntil = Time + 3.0;
 			B.Alert = 0.85f;
 		}
 		else if (B.Alert >= 1.f && !bOnFoot && B.Delay <= 0.f && B.Act != EAct::Flee)
@@ -2325,6 +2345,7 @@ namespace LyudBirds
 		B.Vel = To * 2.f + V3(0.f, 0.f, 2.f);
 		SetAct(B, EAct::Approach, 0.f);
 		B.bAte = false;
+		B.bWatching = false;     // (left set, it never stopped to watch anyone again once back with its flock)
 	}
 
 	// --- food the player brings: feed in the hand, thrown handfuls -------------------------------------
@@ -2340,8 +2361,32 @@ namespace LyudBirds
 		return S.FoodNotice * (0.7f + 0.3f * B.Boldness) * (0.6f + 0.8f * B.Hunger) * (bThrown ? 1.25f : (Player.bOffer ? 1.15f : 1.f));
 	}
 
-	int FWorld::AddPile(const V3& P, float Handfuls, const float* Like)
+	int FWorld::AddPile(const V3& P, float Handfuls, const float* Like, bool bOther)
 	{
+		// somebody else's pinch thrown where their last one still lies (a resident feeding the birds from a bench, a pinch a
+		// minute): added to it, not a pile more at the same spot for every bird to look over every step (at most a handful)
+		if (bOther)
+		{
+			for (int J = 0; J < (int)Piles.size(); J++)
+			{
+				FPile& Old = Piles[J];
+				if (!Old.bActive || !Old.bOther || Old.Food <= 0.f || (Old.Pos - P).Len2D() > 1.f)
+				{
+					continue;
+				}
+				bool bSame = true;
+				for (int I = 0; I < 64 && bSame; I++)
+				{
+					bSame = Old.Like[I] == (Like ? Like[I] : 1.f);
+				}
+				if (bSame)
+				{
+					Old.Food = std::min(1.f, Old.Food + Handfuls);
+					Old.Until = Time + 900.0;
+					return J;
+				}
+			}
+		}
 		int K = 0;
 		while (K < (int)Piles.size() && Piles[K].bActive)
 		{
@@ -2360,6 +2405,7 @@ namespace LyudBirds
 			Pile.Like[I] = Like ? Like[I] : 1.f;
 		}
 		Pile.Until = Time + 900.0;
+		Pile.bOther = bOther;
 		return K;
 	}
 
@@ -2507,6 +2553,7 @@ namespace LyudBirds
 			return;
 		}
 		B.LureTime = 0.f;
+		B.bWatching = false;     // it stops watching the person and goes for the food
 		Groups[B.Group].Lured++;
 		if (Best == -1)
 		{
@@ -2597,7 +2644,8 @@ namespace LyudBirds
 				const float Bite = std::min(P.Food, Dt * 0.001f);
 				P.Food -= Bite;
 				PileEaten += Bite;
-				if (Player.bPresent && !Player.bClaimedBird && B.bNoticed && B.Alert < 0.3f && (B.Pos - Player.Feet).Len() < 30.f)
+				// (the player's own feed only: standing by a resident who feeds the birds tames nobody)
+				if (!P.bOther && Player.bPresent && !Player.bClaimedBird && B.bNoticed && B.Alert < 0.3f && (B.Pos - Player.Feet).Len() < 30.f)
 				{
 					B.Trust = std::min(0.6f, B.Trust + Dt * 0.006f * S.Tameness * (0.5f + 0.5f * B.Boldness));
 				}

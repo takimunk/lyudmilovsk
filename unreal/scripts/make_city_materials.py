@@ -3,7 +3,8 @@
   M_CityProp   every code-built prop and paving block (Private/City/CityKit.cpp): colour from the vertex colour (stored
                sRGB, linearised here), roughness in its alpha; the surface pattern from UV1 (x = kind: 1 slabs, 2 setts,
                3 boards, 4 masonry courses, 5 gravel, 6 rubber; y = slab size m) drawn over UV0 (metres on the surface);
-               lamp glass glows from UV2.x x the Glow parameter (the lamps' MID, 0 by day, 1 at night)
+               lamp glass glows from UV2.x x the Glow parameter (the lamps' MID, 0 by day, 1 at night), warm white or,
+               by UV2.y, the glass's own colour (the weekend fair's coloured bulbs)
 
   M_City_Atlas the interiors' picture atlas (blender/city/interior_kit.py, slot CT_Atlas): textures/city/atlas_D.jpg
                as T_City_Atlas_D (sRGB), untinted and untiled, under /Game/City/Materials; import_city.py makes it too
@@ -118,6 +119,14 @@ return saturate(VC.a + 0.15 * j);
 """
 
 
+LAMP_GLOW = r"""
+float3 warm = float3(1.0, 0.72, 0.42);
+float3 c = pow(saturate(VC.rgb), 2.2);
+float3 own = c / max(max(c.r, c.g), max(c.b, 0.001));
+return UV2.x * Glow * Strength * lerp(warm, own, saturate(UV2.y));
+"""
+
+
 def prop():
     g = S.Graph("M_CityProp", dest=DEST)
     vc = g.node(X.MaterialExpressionVertexColor)
@@ -133,11 +142,11 @@ def prop():
     rough = g.custom(ROUGH, [("VC", rgba), ("K", uv1), ("UV", uv0)], out=F1, desc="CityRough")
     g.out(col, MP.MP_BASE_COLOR)
     g.out(rough, MP.MP_ROUGHNESS)
-    # lamp glass: warm, a glow over the base colour; Glow (0..1) x GlowStrength
+    # lamp glass: warm, a glow over the base colour; Glow (0..1) x GlowStrength. UV2.y blends the warm white toward the
+    # glass's own colour at full brightness (the fair's coloured bulbs, CityKit FSkin::GlowTint); 0 on every other prop
     glow = g.param("Glow", 0.0)
     strength = g.param("GlowStrength", 30.0)
-    em = g.custom("return UV2.x * Glow * Strength * float3(1.0, 0.72, 0.42);",
-                  [("UV2", uv2), ("Glow", glow), ("Strength", strength)], out=F3, desc="LampGlow")
+    em = g.custom(LAMP_GLOW, [("UV2", uv2), ("VC", rgba), ("Glow", glow), ("Strength", strength)], out=F3, desc="LampGlow")
     g.out(em, MP.MP_EMISSIVE_COLOR)
     m = g.m
     for k in ("used_with_instanced_static_meshes",):

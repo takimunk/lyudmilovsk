@@ -13,7 +13,9 @@
 #include "People/TownTalk.h"
 #include "Plants/GameCalendar.h"
 #include "Sea/LyudSwim.h"
+#include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
+#include "UI/LyudUIStyle.h"
 #include "World/LyudCityBuilding.h"
 
 #include "Camera/PlayerCameraManager.h"
@@ -30,6 +32,10 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/Text/STextBlock.h"
 
 #include <string>
 #include <vector>
@@ -196,6 +202,31 @@ namespace LyudCruiseImpl
 		}
 		return NAME_None;
 	}
+	/** The HUD's notes (cruise.ui.*): a lead line first when given (on boarding: aboard, and the class of his ticket), then what
+	 *  comes next on the programme and in how many minutes (nothing when no event is ahead). Only when something happened
+	 *  aboard, never per frame. */
+	static void NoteNext(const ULyudCruise* InCruise, const FText& InLead)
+	{
+		ULyudGameScreen* NoteScreen = InCruise ? ULyudGameScreen::Get(InCruise) : nullptr;
+		if (!NoteScreen)
+		{
+			return;
+		}
+		if (!InLead.IsEmpty())
+		{
+			NoteScreen->Toast(InLead);
+		}
+		FName NextId;
+		const double NextSeconds = InCruise->SecondsToNextEvent(&NextId);
+		if (NextSeconds < 0.0 || NextId.IsNone())
+		{
+			return;
+		}
+		const int32 NextMinutes = FMath::Max(1, FMath::CeilToInt32(NextSeconds / 60.0));
+		const FText NextName = LyudText::Get(FString::Printf(TEXT("cruise.event.%s.name"), *NextId.ToString()));
+		NoteScreen->Toast(LyudText::Get(TEXT("cruise.ui.next"), { FStringFormatArg(NextName.ToString()), FStringFormatArg(NextMinutes) }));
+	}
+
 	/** A passenger this close to the hero (cm) may say it; the nearest few are tried (the lines want job = cruise_passenger). */
 	constexpr double CruiseBarkNearCm = 2500.0;
 	constexpr int32 CruiseBarkTries = 4;
@@ -309,6 +340,9 @@ struct ULyudCruise::FWork
 		float Seconds = 7.f;
 	};
 	TArray<FLine> Queue;
+	/** An event began with the hero aboard this step: the HUD notes what comes next once the step is done (not once per event
+	 *  of a jump). */
+	bool bNextNote = false;
 
 	// a move under way: 0 none, 1 ashore, 2 out of the sea
 	int32 MoveKind = 0;
@@ -325,6 +359,14 @@ struct ULyudCruise::FWork
 	double MoveNext = 0.0;
 
 	FDelegateHandle LoadHandle;
+
+	// the status line aboard (TickStatus): the widget and what its text was made from
+	TSharedPtr<SOverlay> StatusWidget;
+	TSharedPtr<STextBlock> StatusText;
+	int32 StatusPhase = -1;
+	FName StatusNext;
+	int32 StatusMinutes = -2;
+	FString StatusLanguage;
 };
 
 ULyudCruise::ULyudCruise() = default;
@@ -398,6 +440,7 @@ void ULyudCruise::Deinitialize()
 		}
 	}
 	Unsay();
+	RemoveStatus();
 	bStarted = false;
 	Super::Deinitialize();
 }
@@ -454,9 +497,20 @@ bool ULyudCruise::Start()
 		LyudCruise::FVec2 At;
 		double Heading = 0.0;
 		Model.PathAt(0.0, At, Heading);
+		RoadsChartM = FVector2D(At.X, At.Y);
 		const FVector A = Frame.ToWorld(FVector2D(At.X, At.Y), SeaZ);
 		const FVector B = Frame.ToWorld(FVector2D(At.X + FMath::Cos(Heading) * 10.0, At.Y + FMath::Sin(Heading) * 10.0), SeaZ);
 		Roads = FTransform(FRotator(0.0, (B - A).Rotation().Yaw, 0.0), A);
+	}
+
+	// the Far Light's island on the chart (the M-map's label); else the landing stop's place
+	FarLightChartM = FVector2D(Model.AshorePos.X, Model.AshorePos.Y);
+	for (const LyudCruise::FIsland& Isl : Model.Islands)
+	{
+		if (Isl.Id == Model.AshoreIsland)
+		{
+			FarLightChartM = FVector2D(Isl.At.X, Isl.At.Y);
+		}
 	}
 
 	const TSharedPtr<FJsonObject>* HullObj = nullptr;
@@ -608,6 +662,7 @@ void ULyudCruise::Tick(float DeltaTime)
 		const float Passed = PollClock;
 		PollClock = 0.f;
 		Poll(Passed);
+		TickStatus();
 	}
 }
 
@@ -666,6 +721,11 @@ void ULyudCruise::Step(double Now)
 	Work->bSeenOn = bOn;
 	Work->SeenVoyage = St.Voyage;
 	Work->SeenTv = St.Tv;
+	if (Work->bNextNote)
+	{
+		Work->bNextNote = false;
+		LyudCruiseImpl::NoteNext(this, FText::GetEmpty());
+	}
 }
 
 void ULyudCruise::FireEvent(int32 Index, bool bAnnounce)
@@ -701,6 +761,8 @@ void ULyudCruise::FireEvent(int32 Index, bool bAnnounce)
 	{
 		LyudCruiseImpl::CruiseBarkNear(this, Work->BarkEvents[Index]);
 	}
+	// and the HUD says what comes next (once the step's events are all fired)
+	Work->bNextNote |= bAnnounce;
 }
 
 // --- what others ask
@@ -917,13 +979,19 @@ void ULyudCruise::Poll(float DeltaTime)
 		// the landing at the Far Light: on the rock he is neither overboard nor gone ashore
 		const bool bOnRock = Model.AshoreStop >= 0 && FVector::DistSquared2D(At, RockWorld()) < FMath::Square(LyudCruiseImpl::RockCm) && !bAtShip;
 		bHeroOnRock = bOnRock;
-		const int32 Due = bAboard && bOnRock && Work->SeenVoyage == H.Voyage ? Model.AshoreWarnings(Work->SeenTv) : 0;
-		if (Due > Work->WarnSaid)
+		// what is due at this landing, on the rock or off it: a warning he has heard is not said again each time he steps
+		// off the rock's circle and back (the count was zeroed off the rock before); it starts over once the landing is over
+		const int32 Due = bAboard && Work->SeenVoyage == H.Voyage ? Model.AshoreWarnings(Work->SeenTv) : 0;
+		if (Due == 0)
+		{
+			Work->WarnSaid = 0;
+		}
+		else if (bOnRock && Due > Work->WarnSaid)
 		{
 			static const TCHAR* const WarnKeys[3] = { TEXT("cruise.say.ashore_warn.1"), TEXT("cruise.say.ashore_warn.2"), TEXT("cruise.say.ashore_warn.3") };
 			Say(LyudText::Get(TEXT("cruise.speaker.bosun")), LyudText::Get(WarnKeys[FMath::Clamp(Due, 1, 3) - 1]), 8.f);
+			Work->WarnSaid = Due;
 		}
-		Work->WarnSaid = Due;
 		Work->RockSwimFor = bOnRock && bSwims ? Work->RockSwimFor + DeltaTime : 0.f;
 		if (bOnRock && !(bAboard && Model.MustGoAshore(Now, H)))
 		{
@@ -1148,6 +1216,11 @@ void ULyudCruise::Board(double Now)
 	UE_LOG(LogLyudCruise, Log, TEXT("CRUISE hero aboard: class %s, cabin %d, voyage %lld"), LyudCruiseImpl::ClassNames[ClassIndex], HeroCabinNo, (long long)HeroVoyage);
 	ULyudQuests::Notify(this, TEXT("cruise_event"), TEXT("aboard"));
 	PushFlags(Now, true);
+	// the HUD: aboard, his class, and what comes next on the programme (ja: "X：Y", else "X — Y")
+	const FText AtSea = LyudText::Get(TEXT("cruise.ui.at_sea"));
+	const FText ClassWord = LyudText::Get(FString(TEXT("cruise.ui.class.")) + LyudCruiseImpl::ClassNames[ClassIndex]);
+	const TCHAR* const Sep = LyudText::Language() == TEXT("ja") ? TEXT("：") : TEXT(" — ");
+	LyudCruiseImpl::NoteNext(this, FText::FromString(AtSea.ToString() + Sep + ClassWord.ToString()));
 }
 
 void ULyudCruise::FinishAshore(double Now)
@@ -1392,6 +1465,90 @@ void ULyudCruise::TickSubtitle()
 	}
 }
 
+// --- the status line aboard: what the ship is doing and what comes next (cruise.ui.phase.*, cruise.ui.next / next_none)
+
+void ULyudCruise::TickStatus()
+{
+	UWorld* World = GetWorld();
+	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
+	if (!bAboard || !Viewport)
+	{
+		RemoveStatus();
+		return;
+	}
+	if (!Work->StatusWidget)
+	{
+		SAssignNew(Work->StatusWidget, SOverlay)
+		.Visibility(EVisibility::HitTestInvisible)
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(26.f, 0.f, 0.f, 26.f))
+		[
+			SNew(SBox).MaxDesiredWidth(460.f)
+			[
+				SNew(SBorder).BorderImage(LyudUI::HudBrush()).Padding(FMargin(12.f, 6.f))
+				[
+					SAssignNew(Work->StatusText, STextBlock).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Body).AutoWrapText(true)
+					.ShadowOffset(FVector2D(1.f, 1.f)).ShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.6f))
+				]
+			]
+		];
+		Viewport->AddViewportWidgetContent(Work->StatusWidget.ToSharedRef(), 55);
+		Work->StatusPhase = -1;
+	}
+	// out of the way while the diary or the map is open and through a fade that moves him
+	const ULyudGameScreen* StatusScreen = ULyudGameScreen::Get(this);
+	const bool bShown = Work->MoveKind == 0 && !(StatusScreen && StatusScreen->IsOpen());
+	Work->StatusWidget->SetVisibility(bShown ? EVisibility::HitTestInvisible : EVisibility::Collapsed);
+	if (!bShown)
+	{
+		return;
+	}
+	FName NextId;
+	const double NextSeconds = SecondsToNextEvent(&NextId);
+	const bool bNext = NextSeconds >= 0.0 && !NextId.IsNone();
+	const int32 NextMinutes = bNext ? FMath::Max(1, FMath::CeilToInt32(NextSeconds / 60.0)) : -1;
+	const int32 Phase = (int32)Seen.Phase;
+	const FString& Lang = LyudText::Language();
+	if (Phase == Work->StatusPhase && NextId == Work->StatusNext && NextMinutes == Work->StatusMinutes && Lang == Work->StatusLanguage)
+	{
+		return;
+	}
+	Work->StatusPhase = Phase;
+	Work->StatusNext = NextId;
+	Work->StatusMinutes = NextMinutes;
+	Work->StatusLanguage = Lang;
+	static const TCHAR* const PhaseKeys[] = { TEXT("cruise.ui.phase.laid"), TEXT("cruise.ui.phase.port"), TEXT("cruise.ui.phase.boarding"),
+		TEXT("cruise.ui.phase.underway"), TEXT("cruise.ui.phase.circling"), TEXT("cruise.ui.phase.anchored"), TEXT("cruise.ui.phase.landing") };
+	static_assert(UE_ARRAY_COUNT(PhaseKeys) == (int)ELyudCruisePhase::Landing + 1, "a key for each ELyudCruisePhase");
+	// ja "X：Y", else "X — Y"; the next event on a line of its own
+	const TCHAR* const Sep = Lang == TEXT("ja") ? TEXT("：") : TEXT(" — ");
+	FString Line = LyudText::Get(TEXT("cruise.ui.at_sea")).ToString() + Sep + LyudText::Get(PhaseKeys[FMath::Clamp(Phase, 0, 6)]).ToString() + TEXT("\n");
+	if (bNext)
+	{
+		const FText NextName = LyudText::Get(FString::Printf(TEXT("cruise.event.%s.name"), *NextId.ToString()));
+		Line += LyudText::Get(TEXT("cruise.ui.next"), { FStringFormatArg(NextName.ToString()), FStringFormatArg(NextMinutes) }).ToString();
+	}
+	else
+	{
+		Line += LyudText::Get(TEXT("cruise.ui.next_none")).ToString();
+	}
+	Work->StatusText->SetText(FText::FromString(MoveTemp(Line)));
+}
+
+void ULyudCruise::RemoveStatus()
+{
+	if (!Work.IsValid() || !Work->StatusWidget)
+	{
+		return;
+	}
+	UWorld* World = GetWorld();
+	if (UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr)
+	{
+		Viewport->RemoveViewportWidgetContent(Work->StatusWidget.ToSharedRef());
+	}
+	Work->StatusWidget.Reset();
+	Work->StatusText.Reset();
+}
+
 // --- developer mode
 
 void ULyudCruise::DevBoardNow()
@@ -1472,6 +1629,13 @@ bool ULyudCruise::DevJumpTo(FName EventId)
 	SetClock(When - 5.0);
 	UE_LOG(LogLyudCruise, Warning, TEXT("CRUISE jump: %s in 5 s (the clock moved %.1f h)"), *Work->EventTexts[Index], (When - 5.0 - Now) / 3600.0);
 	return true;
+}
+
+bool ULyudCruise::GetMapMarks(FVector2D& OutRoads, FVector2D& OutFarLight) const
+{
+	OutRoads = RoadsChartM;
+	OutFarLight = FarLightChartM;
+	return bStarted;
 }
 
 FVector ULyudCruise::RockWorld() const

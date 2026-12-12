@@ -293,6 +293,26 @@
    "yaw": 90.0
   },
   {
+   "id": "canyon2_chalk",
+   "kind": "stand",
+   "pos": [
+    17.75,
+    19.6,
+    3.12
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "solveig_deckchair",
+   "kind": "seat",
+   "pos": [
+    -27.65,
+    28.0,
+    12.0
+   ],
+   "yaw": 90.0
+  },
+  {
    "id": "agata_armchair",
    "kind": "seat",
    "pos": [
@@ -422,9 +442,118 @@
    "colour": "#FFE0B0",
    "kind": "stair",
    "radius": 5.0
+  },
+  {
+   "pos": [
+    4.02,
+    10.7,
+    8.54
+   ],
+   "lumens": 240,
+   "colour": "#FFE0B0",
+   "kind": "stair",
+   "radius": 5.0
+  },
+  {
+   "pos": [
+    11.8,
+    16.0,
+    8.54
+   ],
+   "lumens": 240,
+   "colour": "#FFE0B0",
+   "kind": "stair",
+   "radius": 5.0
+  },
+  {
+   "pos": [
+    28.74,
+    17.4,
+    8.54
+   ],
+   "lumens": 240,
+   "colour": "#FFE0B0",
+   "kind": "stair",
+   "radius": 5.0
+  },
+  {
+   "pos": [
+    31.56,
+    22.1,
+    5.54
+   ],
+   "lumens": 240,
+   "colour": "#FFE0B0",
+   "kind": "stair",
+   "radius": 5.0
   }
  ],
  "things": [
+  {
+   "id": "door_3_04",
+   "kind": "door",
+   "pos": [
+    -18.44,
+    31.55,
+    10.47
+   ],
+   "yaw": 90.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "door_3_06",
+   "kind": "door",
+   "pos": [
+    -13.96,
+    15.1,
+    10.47
+   ],
+   "yaw": 270.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "door_2_05",
+   "kind": "door",
+   "pos": [
+    -13.96,
+    20.6,
+    7.47
+   ],
+   "yaw": 270.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "door_1_17",
+   "kind": "door",
+   "pos": [
+    18.24,
+    20.6,
+    4.47
+   ],
+   "yaw": 270.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "door_4_10",
+   "kind": "door",
+   "pos": [
+    18.24,
+    26.1,
+    13.47
+   ],
+   "yaw": 270.0,
+   "props": {
+    "to": "flat"
+   }
+  },
   {
    "id": "lobby_A_board",
    "kind": "board",
@@ -709,6 +838,19 @@
    "yaw": 0.0,
    "props": {
     "what": "chess"
+   }
+  },
+  {
+   "id": "sol_note",
+   "kind": "take",
+   "pos": [
+    -22.0,
+    27.52,
+    9.91
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "note"
    }
   },
   {
@@ -1403,6 +1545,191 @@
    "yaw": 270.0,
    "props": {
     "topic": "bike"
+   }
+  },
+  {
+   "id": "lobby_A_mail",
+   "kind": "board",
+   "pos": [
+    -18.08,
+    2.42,
+    1.53
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "lobby_A_switch",
+   "kind": "machine",
+   "pos": [
+    -17.44,
+    0.33,
+    1.33
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "switch",
+    "switch": "room"
+   }
+  },
+  {
+   "id": "lobby_B_mail",
+   "kind": "board",
+   "pos": [
+    -1.98,
+    2.42,
+    1.53
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "lobby_B_switch",
+   "kind": "machine",
+   "pos": [
+    -1.34,
+    0.33,
+    1.33
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "switch",
+    "switch": "room"
+   }
+  },
+  {
+   "id": "lobby_C_mail",
+   "kind": "board",
+   "pos": [
+    14.12,
+    2.42,
+    1.53
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "lobby_C_switch",
+   "kind": "machine",
+   "pos": [
+    14.76,
+    0.33,
+    1.33
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "switch",
+    "switch": "room"
+   }
+  },
+  {
+   "id": "lobby_A_radio",
+   "kind": "machine",
+   "pos": [
+    -17.7,
+    2.45,
+    1.73
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "radio"
+   }
+  },
+  {
+   "id": "c2_chalk",
+   "kind": "board",
+   "pos": [
+    17.75,
+    21.1,
+    3.42
+   ],
+   "yaw": 0.0,
+   "props": {
+    "topic": "chalk"
+   }
+  },
+  {
+   "id": "c2_bowls",
+   "kind": "board",
+   "pos": [
+    17.85,
+    19.83,
+    3.32
+   ],
+   "yaw": 270.0,
+   "props": {
+    "topic": "bowls"
+   }
+  },
+  {
+   "id": "rg_tap",
+   "kind": "machine",
+   "pos": [
+    -20.92,
+    29.72,
+    12.85
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "sink"
+   }
+  },
+  {
+   "id": "rg_can",
+   "kind": "board",
+   "pos": [
+    -21.55,
+    29.5,
+    12.3
+   ],
+   "yaw": 0.0,
+   "props": {
+    "topic": "can"
+   }
+  },
+  {
+   "id": "rg_deckchair",
+   "kind": "seat",
+   "pos": [
+    -27.65,
+    28.0,
+    12.37
+   ],
+   "yaw": 90.0,
+   "props": {
+    "height": 0.37
+   }
+  },
+  {
+   "id": "sol_photo",
+   "kind": "take",
+   "pos": [
+    -28.9,
+    28.73,
+    9.77
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "photo"
+   }
+  },
+  {
+   "id": "sol_cupboard",
+   "kind": "board",
+   "pos": [
+    -23.1,
+    26.45,
+    9.72
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "cupboard"
    }
   }
  ],
@@ -13834,9 +14161,11 @@
  "notes": [
   "104 flats (boxes; 9 duplexes), 3 canyons with stairs, 3 lift towers, 5 bridges"
  ],
+ "dress": [],
  "tris": {
   "shell": 18876,
-  "detail": 50397,
-  "windows": 2032
+  "detail": 52833,
+  "windows": 2032,
+  "dress": 0
  }
 }

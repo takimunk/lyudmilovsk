@@ -32,6 +32,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/StringBuilder.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "Styling/CoreStyle.h"
@@ -415,8 +416,29 @@ void ULyudTownTalkSubsystem::OnLifeEvent(int32 PersonId, FName Event, int32 Othe
 		}
 		return;
 	}
-	// somebody noticed the player: a word about it now and then (never a chorus)
-	if (!bStarted || Clock < NextNoticeAt || !(Event.ToString().StartsWith(TEXT("hero_")) || Event == ThunderName) || Busy(PersonId))
+	// somebody stops on the way to watch somebody at something (docs/town_pursuits.md): a word from the onlooker now and then
+	static const FName WatchName(TEXT("Watch")), WatchMoment(TEXT("watch"));
+	if (bStarted && Event == WatchName)
+	{
+		if (Clock >= NextStreetAt && !Busy(PersonId))
+		{
+			AActor* Onlooker = ActorOf(PersonId);
+			if (Onlooker && SayMoment(Onlooker, WatchMoment, PersonId, NAME_None))
+			{
+				NextStreetAt = Clock + 30.f;
+			}
+		}
+		return;
+	}
+	// somebody noticed the player: a word about it now and then (never a chorus). The name read into a buffer on the
+	// stack: every event of the life comes here (each arrival, leaving, talk), and an FString was made of each
+	if (!bStarted || Clock < NextNoticeAt || Busy(PersonId))
+	{
+		return;
+	}
+	TStringBuilder<NAME_SIZE> EventName;
+	Event.ToString(EventName);
+	if (!EventName.ToView().StartsWith(TEXT("hero_")) && Event != ThunderName)
 	{
 		return;
 	}
@@ -493,9 +515,14 @@ namespace TownTalkLocal
 	}
 
 	/** A line of Set is about to be said by Id: if it is a remark about the player (heard_of), the rumour is told by them now
-	 *  and its detail (the line's {1}) comes back; else empty. */
-	FString TakeHeard(const UObject* Context, const LyudBarks::FSet& Set, int32 Id, const LyudBarks::FWho& W)
+	 *  and its detail (the line's {1}) comes back; else empty. With Later the rumour is only found (its index there, -1 none)
+	 *  and not yet spent: the caller tells it (ULyudTownRumours::RemarkTold) once the line is really on the screen. */
+	FString TakeHeard(const UObject* Context, const LyudBarks::FSet& Set, int32 Id, const LyudBarks::FWho& W, int32* Later = nullptr)
 	{
+		if (Later)
+		{
+			*Later = -1;
+		}
 		ULyudTownRumours* Rumours = Set.A.Heard.Empty() || W.Heard.empty() ? nullptr : ULyudTownRumours::Get(Context);
 		if (!Rumours)
 		{
@@ -509,7 +536,19 @@ namespace TownTalkLocal
 				Kinds.Add(FString(UTF8_TO_TCHAR(K.c_str())));
 			}
 		}
-		return Rumours->Remarked(Id, Kinds);
+		return Later ? Rumours->RemarkOf(Id, Kinds, *Later) : Rumours->Remarked(Id, Kinds);
+	}
+
+	/** The line TakeHeard found a rumour for (Later) is on the screen: now it is told. */
+	void ToldHeard(const UObject* Context, int32 Id, int32 Rumour)
+	{
+		if (Rumour >= 0)
+		{
+			if (ULyudTownRumours* Rumours = ULyudTownRumours::Get(Context))
+			{
+				Rumours->RemarkTold(Rumour, Id);
+			}
+		}
 	}
 }
 
@@ -680,13 +719,10 @@ bool ULyudTownTalkSubsystem::Busy(int32 Person) const
 
 AActor* ULyudTownTalkSubsystem::ActorOf(int32 Person) const
 {
+	// the actor alone (GetPerson's FPersonInfo::Actor), not the whole info: GetPerson builds a dozen strings, names and a
+	// map of needs, and this is asked for every pair weighed for an exchange and every line put up
 	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
-	FPersonInfo Info;
-	if (!Life || !Life->GetPerson(Person, Info))
-	{
-		return nullptr;
-	}
-	AActor* A = Info.Actor.Get();
+	AActor* A = Life ? Life->GetPersonActor(Person) : nullptr;
 	return IsValid(A) && !A->IsHidden() ? A : nullptr;
 }
 
@@ -757,6 +793,21 @@ bool ULyudTownTalkSubsystem::Show(AActor* Actor, int32 Person, const FString& Ke
 		const FString Nick = Friends && Person >= 0 ? Friends->NickOf(Person) : FString();
 		Text = LyudText::Get(Full, { FStringFormatArg(Nick.IsEmpty() ? LyudText::Get(TEXT("friends.nick.neighbour")).ToString() : Nick),
 			FStringFormatArg(PendingDetail) }).ToString();
+	}
+	// a line about the library book in their hands names it ({8}: its title, docs/town_pursuits.md; {2}-{7} are the
+	// friends' talk's names, LyudFriendsTalk.cpp)
+	if (Text.Contains(TEXT("{8}")))
+	{
+		const UPeopleLifeSubsystem* LifeNow = UPeopleLifeSubsystem::Get(this);
+		const LyudPeople::FWorld* Sim = LifeNow ? LifeNow->GetSim() : nullptr;
+		const std::string TitleKey = Sim ? Sim->ThingTitle(Person, "book") : std::string();
+		const FString TitleKeyStr = UTF8_TO_TCHAR(TitleKey.c_str());
+		const FString BookTitle = TitleKey.empty() ? FString() : LyudText::Get(TitleKeyStr).ToString();
+		if (BookTitle.IsEmpty() || BookTitle == TitleKeyStr)
+		{
+			return false;   // the book went back since the line was picked, or its title has no words
+		}
+		Text.ReplaceInline(TEXT("{8}"), *BookTitle);
 	}
 	// the speaker's own place on screen if they have one up, else a free one
 	int32 Slot = INDEX_NONE;
@@ -901,11 +952,14 @@ void ULyudTownTalkSubsystem::Scan()
 			State->Who.bHeroNear = true;
 			int SetIx = -1;
 			const std::string* Key = State->Book.PickLine(LyudBarks::EKind::Greet, State->Who, State->Now, nullptr, &SetIx);
-			PendingDetail = Key && SetIx >= 0 ? TownTalkLocal::TakeHeard(this, State->Book.Sets[(size_t)SetIx], Id, State->Who) : FString();
+			// (the rumour is spent only if the bubble comes up: a remark nobody saw was lost with the town's pause begun)
+			int32 HeardRumour = -1;
+			PendingDetail = Key && SetIx >= 0 ? TownTalkLocal::TakeHeard(this, State->Book.Sets[(size_t)SetIx], Id, State->Who, &HeardRumour) : FString();
 			const bool bShown = Key && Show(Actor, Id, LyudStr::Str(*Key));
 			PendingDetail.Reset();
 			if (bShown)
 			{
+				TownTalkLocal::ToldHeard(this, Id, HeardRumour);
 				// with a wave from the warm, a nod from the rest (if their hands are free)
 				const bool bWave = Warmth > 0.62f || Met >= 5 || bFriend;
 				Life->ReactManner(Id, bWave ? TEXT("wave") : TEXT("nod"), bWave ? 2.4f : 1.6f);
@@ -962,11 +1016,13 @@ void ULyudTownTalkSubsystem::Scan()
 		}
 		int SetIx = -1;
 		const std::string* Key = State->Book.PickLine(LyudBarks::EKind::Say, State->Who, State->Now, nullptr, &SetIx);
-		PendingDetail = Key && SetIx >= 0 ? TownTalkLocal::TakeHeard(this, State->Book.Sets[(size_t)SetIx], Id, State->Who) : FString();
+		int32 HeardRumour = -1;
+		PendingDetail = Key && SetIx >= 0 ? TownTalkLocal::TakeHeard(this, State->Book.Sets[(size_t)SetIx], Id, State->Who, &HeardRumour) : FString();
 		const bool bShown = Key && Show(Actor, Id, LyudStr::Str(*Key));
 		PendingDetail.Reset();
 		if (bShown)
 		{
+			TownTalkLocal::ToldHeard(this, Id, HeardRumour);
 			CountSaid(SetIx);
 			// a line of theirs he heard close by: they come to know him a little (docs/friends.md)
 			if (State->Who.bHeroNear && FVector::Dist(At, HeroAt) < 600.0)

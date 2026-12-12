@@ -927,7 +927,10 @@ void ULyudCruiseScenery::UpdateGulls(const FLyudCruiseView& View, const FTransfo
 			}
 			if (USoundBase* Snd = Known->Get())
 			{
-				UGameplayStatics::PlaySoundAtLocation(this, Snd, NewP, 1.f, FMath::FRandRange(0.92f, 1.08f), 0.f, BirdAtten);
+				// played straight, not through the soundscape: the player's volume sliders are applied here
+				const ULyudSoundscapeSubsystem* CallScape = ULyudSoundscapeSubsystem::Get(this);
+				const float CallVol = CallScape ? CallScape->MasterVolume * CallScape->EffectsVolume : 1.f;
+				UGameplayStatics::PlaySoundAtLocation(this, Snd, NewP, CallVol, FMath::FRandRange(0.92f, 1.08f), 0.f, BirdAtten);
 			}
 		}
 		if (GullAway < 20.f)

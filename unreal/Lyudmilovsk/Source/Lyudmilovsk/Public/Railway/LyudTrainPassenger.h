@@ -51,6 +51,10 @@ public:
 	UPROPERTY(SaveGame) int32 Punched = 0;
 	/** The train whose ride the hero's ticket is punched for (-1 none): saved, so a load mid-ride is not punched twice. */
 	UPROPERTY(SaveGame) int32 PunchedTrain = -1;
+	/** The train whose ride the hero was already caught on without a ticket (-1 none), and whether that was settled (a
+	 *  warning or the fine, not "put off at the next halt"): saved, so a load mid-ride is not counted or fined twice. */
+	UPROPERTY(SaveGame) int32 OffenceTrain = -1;
+	UPROPERTY(SaveGame) bool bOffenceSettled = false;
 
 private:
 	bool LoadModel();
@@ -76,6 +80,8 @@ private:
 	TArray<FBox> Boxes;
 	UPROPERTY(Transient) TArray<TObjectPtr<AActor>> BoxActors;
 	int32 PromptBox = -1;
+	/** The language the ticket box's prompt was written in: said again when it changes. */
+	FString PromptBoxLanguage;
 
 	// the hero's ride: which train, its last state
 	int32 RideTrain = -1;

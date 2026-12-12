@@ -1,4 +1,5 @@
 #include "UI/LyudQuests.h"
+#include "People/LyudCircles.h"
 #include "People/LyudTownRumours.h"
 #include "People/LyudHandOff.h"
 #include "UI/LyudDayLog.h"
@@ -351,6 +352,8 @@ void ULyudQuests::Notify(const UObject* WorldContext, FName Event, const FString
 	}
 	// the town hears of it too, when it is news (docs/town_rumours.md)
 	ULyudTownRumours::OnGameEvent(WorldContext, Event, Target);
+	// a deed of a circle's kind done beside its meeting (docs/circles.md)
+	ULyudCircles::OnGameEvent(WorldContext, Event, Target);
 }
 
 void ULyudQuests::Initialize(FSubsystemCollectionBase& Collection)
@@ -570,6 +573,16 @@ void ULyudQuests::BeginStage(FLyudQuestProgress& P, const FLyudQuestDef& Def)
 		else if (O.Event == TEXT("reach") && Inside.Contains(*O.Target))
 		{
 			P.Counts[I] = O.Need;
+		}
+		// already on (the head lamp bought and put on before the quest asked: "wear" is told only when it changes)
+		else if (O.Event == TEXT("wear"))
+		{
+			const ULyudInventory* WornInv = ULyudInventory::Get(GetGameInstance()->GetWorld());
+			const FName WornItem(*O.Target);
+			if (WornInv && (WornInv->IsWorn(WornItem) || WornInv->EquippedItem() == WornItem))
+			{
+				P.Counts[I] = O.Need;
+			}
 		}
 	}
 	// Everything this stage asks for is there already (the items in the pocket, the hero in the place): stages only finish

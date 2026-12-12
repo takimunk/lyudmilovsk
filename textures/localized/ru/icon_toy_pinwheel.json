@@ -1,0 +1,10 @@
+{
+ "id": "icon_toy_pinwheel",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A paper pinwheel toy with four curled blades in blue, yellow, red and white, pinned to a thin wooden stick.",
+ "source": "design/icons_wfair/sheet_1.png (sidecar design/icons_wfair/sheet_1.json), cell 7 (row 3, left), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "c87e399f6a0dc786030f32d77296d7de6fe4ab97316c41a05466b28326b9e51e",
+ "strings": {}
+}

@@ -1,5 +1,6 @@
 #include "LyudSave.h"
 
+#include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -85,6 +86,33 @@ void ULyudSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		}
 	}
 	LyudWorld::StartFrontEnd(bHasSaves);
+	if (GEngine)
+	{
+		GEngine->OnTravelFailure().AddUObject(this, &ULyudSaveSubsystem::OnTravelFailed);
+	}
+}
+
+void ULyudSaveSubsystem::Deinitialize()
+{
+	if (GEngine)
+	{
+		GEngine->OnTravelFailure().RemoveAll(this);
+	}
+	Super::Deinitialize();
+}
+
+void ULyudSaveSubsystem::OnTravelFailed(UWorld* World, ETravelFailure::Type FailureType, const FString& Reason)
+{
+	if (!bTravelling || (World && World->GetGameInstance() != GetGameInstance()))
+	{
+		return;
+	}
+	// no BeginPlay will come to clear the flag if the old world stays: without this nothing could be saved, loaded or paused
+	// for the rest of the run. If the engine falls back to another map, its BeginPlay finds nothing pending.
+	UE_LOG(LogTemp, Warning, TEXT("Save: the level did not open (%s): %s"), ETravelFailure::ToString(FailureType), *Reason);
+	bTravelling = false;
+	bPendingNewGame = false;
+	Pending = nullptr;
 }
 
 double ULyudSaveSubsystem::GetGameTimeSeconds() const
@@ -335,6 +363,7 @@ void ULyudSaveSubsystem::ApplyPending(TWeakObjectPtr<UWorld> WeakWorld)
 		Save->GameTimeSeconds = 0.0;
 	}
 	ClockBase = Save->GameTimeSeconds - World->GetTimeSeconds();
+	OnBeforeLoad.Broadcast(Save);
 
 	if (APlayerController* PC = World->GetFirstPlayerController())
 	{

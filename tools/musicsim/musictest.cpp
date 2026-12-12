@@ -378,6 +378,7 @@ int main(int Argc, char** Argv)
 	CHECK(M.RoleOf("record_player@open") == ERole::Player, "a staff variant of a player");
 	CHECK(M.RoleOf("radio") == ERole::Radio && M.RoleOf("pu_bakery_radio") == ERole::Radio, "radios");
 	CHECK(M.RoleOf("okafor_radio") == ERole::None && M.RoleOf("radio_short") == ERole::None, "a radio amateur's set is not a broadcast radio");
+	CHECK(M.RoleOf("kettle_radio") == ERole::None && M.RoleOf("note_radio") == ERole::None, "the radio club's kettle and its note are not radios");
 	CHECK(M.RoleOf("look_records_hits") == ERole::Request, "the request box");
 	CHECK(M.RoleOf("holm_record") == ERole::None, "a resident's own record player stays his story");
 	CHECK(M.IsAutoOn("pu_bakery_radio") && !M.IsAutoOn("radio"), "auto radios");
@@ -405,6 +406,7 @@ int main(int Argc, char** Argv)
 		CHECK(M.IsRadioOn("b1", "pu_bakery_radio", 3, 600) && !M.IsRadioOn("b1", "pu_bakery_radio", 3, 23 * 60), "a bakery radio plays in its hours");
 		CHECK(!M.ToggleRadio("b1", "pu_bakery_radio", 3, 600) && !M.IsRadioOn("b1", "pu_bakery_radio", 3, 700), "switched off for the day");
 		CHECK(M.IsRadioOn("b1", "pu_bakery_radio", 4, 600), "back on the next day");
+		CHECK(M.ToggleRadio("b1", "pu_bakery_radio", 4, 600) == false && M.ToggleRadio("b1", "pu_bakery_radio", 4, M.AutoOnTo - 1) && M.IsRadioOn("b1", "pu_bakery_radio", 4, M.AutoOnTo + 30), "switched back on just before closing, it keeps playing");
 		// request
 		M.LastRecord = 7;
 		CHECK(M.PostRequest(10, "P-WAVE/records_hits") && M.Request.Track == M.Records[7].Track, "a request for the last record played");

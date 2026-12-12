@@ -684,6 +684,12 @@ def chore_words():
 
 def manners_text(old):
     """manners.json with our rows: before the cruise's rows (tools/ship/cruise_people.py wants its own last)."""
+    # (our rows where they are, if they are all there before the cruise's: other add-ons put theirs after ours)
+    was = old.split("\n")
+    ours = [i for i, ln in enumerate(was) if '"from": "town_rooms"' in ln]
+    first_cruise = next((i for i, ln in enumerate(was) if '"from": "cruise_people"' in ln), len(was))
+    if [was[i].strip().rstrip(",") for i in ours] == MANNER_ROWS and ours and ours[-1] < first_cruise and ours[-1] - ours[0] == len(ours) - 1:
+        return old
     lines = [ln for ln in old.split("\n") if '"from": "town_rooms"' not in ln]
     at = next((i for i, ln in enumerate(lines) if '"from": "cruise_people"' in ln), None)
     if at is None:
