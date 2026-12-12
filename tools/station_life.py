@@ -27,7 +27,7 @@ from the other station):
 
 Everything is seeded by the people's keys: the same town gives the same rota and the same faces at the same hours.
 
-    python3 tools/station_life.py [--check] [--summary]
+    python3 tools/station_life.py [--check] [--summary]     --check: build in memory, compare with the committed file, write nothing
 """
 import argparse
 import hashlib
@@ -375,7 +375,7 @@ def trips_for(folk, places, network, staff, researchers):
     return riders
 
 
-def build(write_town=True):
+def build(write_town=True, write_out=True):
     folk_doc = read(FOLK)
     folk = folk_doc["people"]
     places = read(PLACES)["places"]
@@ -400,8 +400,35 @@ def build(write_town=True):
         "riders": riders,
         "regulars": regular,
     }
-    write(OUT, out)
+    if write_out:
+        write(OUT, out)
     return out
+
+
+def compare(out):
+    """--check: the committed station_life.json against what this run builds (in memory). Returns the differences.
+    The riders depend on the ground heights (network_built.json from tools/transport.py and the built terrain,
+    Saved/World/terrain_out.bin, both per checkout): without them the walks come out different."""
+    try:
+        old = read(OUT)
+    except (OSError, ValueError) as e:
+        return ["station_life.json unreadable: %s" % e]
+    if old == out:
+        return []
+    diffs = []
+    for k in sorted(set(old) | set(out)):
+        if old.get(k) != out.get(k):
+            diffs.append("station_life.json: %s differs" % k)
+    o = {r["key"]: r for r in old.get("riders", [])}
+    n = {r["key"]: r for r in out["riders"]}
+    gone, new = sorted(set(o) - set(n)), sorted(set(n) - set(o))
+    moved = sorted(k for k in set(o) & set(n) if o[k] != n[k])
+    if gone or new or moved:
+        diffs.append("riders: %d only committed, %d only rebuilt, %d changed (e.g. %s)"
+                     % (len(gone), len(new), len(moved), ", ".join((gone + new + moved)[:5])))
+    if not os.path.exists(BUILT):
+        diffs.append("(no %s here: run tools/transport.py first)" % os.path.relpath(BUILT, ROOT))
+    return diffs
 
 
 def check(out):
@@ -435,10 +462,11 @@ def check(out):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--check", action="store_true", help="only build station_life.json and check it (the town's files untouched)")
+    ap.add_argument("--check", action="store_true",
+                    help="build in memory, check it and compare it with the committed station_life.json; writes nothing")
     ap.add_argument("--summary", action="store_true")
     args = ap.parse_args()
-    out = build(write_town=not args.check)
+    out = build(write_town=not args.check, write_out=not args.check)
     groups = {}
     for r in out["riders"]:
         groups[r["group"]] = groups.get(r["group"], 0) + 1
@@ -458,6 +486,11 @@ def main():
         for k in sorted(hist):
             print("  Monday %-8s %02d:00  %d" % (k[0], k[1], hist[k]))
     ok = check(out)
+    if args.check:
+        diffs = compare(out)
+        for d in diffs:
+            print("STALE", d)
+        ok = ok and not diffs
     print("station_life:", "all ok" if ok else "FAILED")
     return 0 if ok else 1
 
