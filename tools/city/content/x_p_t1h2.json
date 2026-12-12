@@ -1,5 +1,5 @@
 {
- "_doc": "Cobogo house (P-T1H2) second pass: the yard under the pilotis, the stair views, Holm's flat things. Quest t1h2_card builds on home_holm.",
+ "_doc": "Cobogo house (P-T1H2) second pass: the yard under the pilotis, the stair views, Holm's flat things. Quest t1h2_card builds on home_holm. Third pass 2026-12-12: hammock, bird bath, kids' bikes, the moving shade, a thing at every stair turn, five neighbours' doors, Holm's plan chest, chronometer (wound daily, the log follows the weather), ship in a bottle; quest t1h2_watch.",
  "acts": {
   "t1h2_notice": {
    "like": "look_misc",
@@ -599,6 +599,462 @@
    ],
    "any_hour": true,
    "collect": "t1h2_holm/shadow"
+  },
+  "t1h2_hammock": {
+   "like": "sit",
+   "minutes": 15,
+   "lines": [
+    {
+     "k": "city.t1h2.ham.1",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h2.ham.2",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h2.ham.n",
+     "h": [
+      21,
+      6
+     ]
+    },
+    {
+     "k": "city.t1h2.ham.warm",
+     "weather": "warm"
+    },
+    {
+     "k": "city.t1h2.ham.rain",
+     "weather": "rain"
+    }
+   ],
+   "any_hour": true
+  },
+  "t1h2_shade": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 2,
+   "lines": [
+    {
+     "k": "city.t1h2.shade.m",
+     "h": [
+      6,
+      10
+     ]
+    },
+    {
+     "k": "city.t1h2.shade.d",
+     "h": [
+      10,
+      14
+     ]
+    },
+    {
+     "k": "city.t1h2.shade.a",
+     "h": [
+      14,
+      18
+     ]
+    },
+    {
+     "k": "city.t1h2.shade.e",
+     "h": [
+      18,
+      22
+     ]
+    },
+    {
+     "k": "city.t1h2.shade.n",
+     "h": [
+      22,
+      6
+     ]
+    },
+    {
+     "k": "city.t1h2.shade.grey",
+     "weather": "fog"
+    },
+    {
+     "k": "city.t1h2.shade.grey",
+     "weather": "rain"
+    }
+   ],
+   "any_hour": true,
+   "collect": "t1h2_garden/shade"
+  },
+  "t1h2_birdbath": {
+   "like": "look_misc",
+   "prompt": "city.t1h2.p.birdbath",
+   "minutes": 3,
+   "needs_item": "water",
+   "sound": "water_pour",
+   "lines": [
+    {
+     "k": "city.t1h2.bath.1"
+    },
+    {
+     "k": "city.t1h2.bath.2"
+    },
+    {
+     "k": "city.t1h2.bath.3"
+    },
+    {
+     "k": "city.t1h2.bath.cold",
+     "weather": "cold"
+    },
+    {
+     "k": "city.t1h2.bath.snow",
+     "weather": "snow"
+    }
+   ],
+   "any_hour": true,
+   "collect": "t1h2_garden/birdbath"
+  },
+  "t1h2_kids": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t1h2.kids.1"
+    },
+    {
+     "k": "city.t1h2.kids.2"
+    },
+    {
+     "k": "city.t1h2.kids.school",
+     "h": [
+      8,
+      14
+     ]
+    },
+    {
+     "k": "city.t1h2.kids.e",
+     "h": [
+      17,
+      21
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t1h2_turn1": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t1h2.turn1.1"
+    },
+    {
+     "k": "city.t1h2.turn1.2"
+    },
+    {
+     "k": "city.t1h2.turn1.dry",
+     "weather": "warm"
+    }
+   ],
+   "any_hour": true
+  },
+  "t1h2_turn2": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t1h2.turn2.1"
+    },
+    {
+     "k": "city.t1h2.turn2.2"
+    },
+    {
+     "k": "city.t1h2.turn2.n",
+     "h": [
+      22,
+      6
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t1h2_bell": {
+   "like": "look_misc",
+   "prompt": "city.t1h2.p.bell",
+   "minutes": 1,
+   "sound": "rest_bell",
+   "lines": [
+    {
+     "k": "city.t1h2.bell.noon",
+     "h": [
+      12,
+      13
+     ]
+    },
+    {
+     "k": "city.t1h2.bell.1",
+     "h": [
+      7,
+      22
+     ]
+    },
+    {
+     "k": "city.t1h2.bell.2",
+     "h": [
+      7,
+      22
+     ]
+    },
+    {
+     "k": "city.t1h2.bell.n",
+     "h": [
+      22,
+      7
+     ]
+    }
+   ],
+   "any_hour": true,
+   "collect": "t1h2_holm/bell"
+  },
+  "t1h2_d003": {
+   "like": "look_misc",
+   "prompt": "city.t1h2.p.listen",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t1h2.d003.1"
+    },
+    {
+     "k": "city.t1h2.d003.d",
+     "h": [
+      10,
+      18
+     ]
+    },
+    {
+     "k": "city.t1h2.d003.e",
+     "h": [
+      18,
+      24
+     ]
+    },
+    {
+     "k": "city.t1h2.d003.n",
+     "h": [
+      0,
+      10
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t1h2_d102": {
+   "like": "look_misc",
+   "prompt": "city.t1h2.p.listen",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t1h2.d102.1"
+    },
+    {
+     "k": "city.t1h2.d102.m",
+     "h": [
+      5,
+      9
+     ]
+    },
+    {
+     "k": "city.t1h2.d102.d",
+     "h": [
+      9,
+      18
+     ]
+    },
+    {
+     "k": "city.t1h2.d102.n",
+     "h": [
+      18,
+      5
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t1h2_d201": {
+   "like": "look_misc",
+   "prompt": "city.t1h2.p.listen",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t1h2.d201.1"
+    },
+    {
+     "k": "city.t1h2.d201.m",
+     "h": [
+      7,
+      14
+     ]
+    },
+    {
+     "k": "city.t1h2.d201.d",
+     "h": [
+      14,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h2.d201.n",
+     "h": [
+      21,
+      7
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t1h2_d204": {
+   "like": "look_misc",
+   "prompt": "city.t1h2.p.listen",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t1h2.d204.1"
+    },
+    {
+     "k": "city.t1h2.d204.m",
+     "h": [
+      5,
+      15
+     ]
+    },
+    {
+     "k": "city.t1h2.d204.e",
+     "h": [
+      15,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h2.d204.n",
+     "h": [
+      21,
+      5
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t1h2_d302": {
+   "like": "look_misc",
+   "prompt": "city.t1h2.p.listen",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t1h2.d302.1"
+    },
+    {
+     "k": "city.t1h2.d302.m",
+     "h": [
+      5,
+      11
+     ]
+    },
+    {
+     "k": "city.t1h2.d302.d",
+     "h": [
+      11,
+      18
+     ]
+    },
+    {
+     "k": "city.t1h2.d302.n",
+     "h": [
+      18,
+      5
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t1h2_drawer": {
+   "like": "look_misc",
+   "prompt": "city.t1h2.p.drawer",
+   "minutes": 3,
+   "sound": "paper_rustle",
+   "lines": [
+    {
+     "k": "city.t1h2.drawer.1"
+    },
+    {
+     "k": "city.t1h2.drawer.2"
+    },
+    {
+     "k": "city.t1h2.drawer.3"
+    },
+    {
+     "k": "city.t1h2.drawer.4"
+    }
+   ],
+   "any_hour": true,
+   "collect": "t1h2_holm/drawer"
+  },
+  "t1h2_chrono": {
+   "like": "look_misc",
+   "prompt": "city.t1h2.p.chrono",
+   "minutes": 3,
+   "sound": "clock_tick",
+   "daily": 1,
+   "lines": [
+    {
+     "k": "city.t1h2.chrono.1"
+    },
+    {
+     "k": "city.t1h2.chrono.clear",
+     "weather": "clear"
+    },
+    {
+     "k": "city.t1h2.chrono.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.t1h2.chrono.fog",
+     "weather": "fog"
+    },
+    {
+     "k": "city.t1h2.chrono.snow",
+     "weather": "snow"
+    },
+    {
+     "k": "city.t1h2.chrono.warm",
+     "weather": "warm"
+    },
+    {
+     "k": "city.t1h2.chrono.cold",
+     "weather": "cold"
+    }
+   ],
+   "any_hour": true,
+   "collect": "t1h2_holm/chrono"
+  },
+  "t1h2_ship": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 2,
+   "lines": [
+    {
+     "k": "city.t1h2.ship.1"
+    },
+    {
+     "k": "city.t1h2.ship.2"
+    }
+   ],
+   "any_hour": true,
+   "collect": "t1h2_holm/ship"
   }
  },
  "rules": {
@@ -673,6 +1129,51 @@
   },
   "P-T1H2/flat_shadow": {
    "act": "t1h2_shadow"
+  },
+  "P-T1H2/garden_hammock": {
+   "act": "t1h2_hammock"
+  },
+  "P-T1H2/garden_shade": {
+   "act": "t1h2_shade"
+  },
+  "P-T1H2/garden_birdbath": {
+   "act": "t1h2_birdbath"
+  },
+  "P-T1H2/garden_kids_bikes": {
+   "act": "t1h2_kids"
+  },
+  "P-T1H2/stair_turn_1": {
+   "act": "t1h2_turn1"
+  },
+  "P-T1H2/stair_turn_2": {
+   "act": "t1h2_turn2"
+  },
+  "P-T1H2/stair_bell": {
+   "act": "t1h2_bell"
+  },
+  "P-T1H2/door_0_03": {
+   "act": "t1h2_d003"
+  },
+  "P-T1H2/door_1_02": {
+   "act": "t1h2_d102"
+  },
+  "P-T1H2/door_2_01": {
+   "act": "t1h2_d201"
+  },
+  "P-T1H2/door_2_04": {
+   "act": "t1h2_d204"
+  },
+  "P-T1H2/door_3_02": {
+   "act": "t1h2_d302"
+  },
+  "P-T1H2/flat_chart_drawer": {
+   "act": "t1h2_drawer"
+  },
+  "P-T1H2/flat_chronometer": {
+   "act": "t1h2_chrono"
+  },
+  "P-T1H2/flat_ship_bottle": {
+   "act": "t1h2_ship"
   }
  },
  "texts": {
@@ -731,7 +1232,9 @@
     "bike",
     "pots",
     "tree",
-    "view"
+    "view",
+    "shade",
+    "birdbath"
    ]
   },
   "t1h2_holm": {
@@ -744,7 +1247,11 @@
     "kettle",
     "postcards",
     "log",
-    "shadow"
+    "shadow",
+    "chrono",
+    "drawer",
+    "ship",
+    "bell"
    ]
   }
  },
@@ -794,6 +1301,58 @@
      }
     }
    ]
+  },
+  {
+   "id": "t1h2_watch",
+   "kind": "side",
+   "start_on": {
+    "event": "do",
+    "target": "t1h2_chrono"
+   },
+   "stages": [
+    {
+     "id": "bath",
+     "objectives": [
+      {
+       "id": "water",
+       "event": "do",
+       "target": "t1h2_birdbath"
+      }
+     ]
+    },
+    {
+     "id": "bell",
+     "objectives": [
+      {
+       "id": "ring",
+       "event": "do",
+       "target": "t1h2_bell"
+      }
+     ],
+     "reward": {
+      "rubles": 20,
+      "items": {
+       "tea": 1
+      }
+     }
+    }
+   ]
   }
- ]
+ ],
+ "dev_points": {
+  "t1h2_hammock": {
+   "thing": "P-T1H2/garden_hammock",
+   "name": "city.t1h2.dev.hammock",
+   "time": "12:30"
+  },
+  "t1h2_bell": {
+   "thing": "P-T1H2/stair_bell",
+   "name": "city.t1h2.dev.bell",
+   "time": "11:55"
+  },
+  "t1h2_chrono": {
+   "thing": "P-T1H2/flat_chronometer",
+   "name": "city.t1h2.dev.chrono"
+  }
+ }
 }
