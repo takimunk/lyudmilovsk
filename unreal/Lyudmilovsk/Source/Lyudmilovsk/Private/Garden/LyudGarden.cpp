@@ -913,13 +913,16 @@ int32 ULyudGarden::CellInView(const FVector& Eye, const FVector& Dir) const
 
 void ULyudGarden::SetPrompt(EPrompt Kind, const FText& Text)
 {
-	if (Kind == Prompt && Text.EqualTo(PromptText))
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	// the same line: put back only when another prompt (a door, a bench) took the slot meanwhile and has let it go, else
+	// the bed's or the barrel's line stayed gone until it changed
+	if (Kind == Prompt && Text.EqualTo(PromptText) && (Kind == EPrompt::None || !UI || UI->GetPromptOwner()))
 	{
 		return;
 	}
 	Prompt = Kind;
 	PromptText = Text;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Kind == EPrompt::None ? FText::GetEmpty() : Text);
 	}
