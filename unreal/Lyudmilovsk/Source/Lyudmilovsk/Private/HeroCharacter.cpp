@@ -280,7 +280,7 @@ void AHeroCharacter::OnMove(const FInputActionValue& Value)
 		}
 		return;
 	}
-	if (ULyudLadderClimber* Climber = FindComponentByClass<ULyudLadderClimber>(); Climber && Climber->IsPlayerClimbing())
+	if (ULyudLadderClimber* Climber = FindCachedComponent(this, ClimberCache, ClimberScanCount); Climber && Climber->IsPlayerClimbing())
 	{
 		// W and S climb
 		if (!bMoveHeld)
@@ -414,7 +414,7 @@ void AHeroCharacter::ReadInput(float DeltaSeconds)
 	}
 	// on a ladder the rungs hold the body: taken crouched (the movement is off there, so the crouch could not end) he climbed
 	// folded on his haunches, the trunk tipped into the rungs
-	if (const ULyudLadderClimber* OnLadder = FindComponentByClass<ULyudLadderClimber>(); OnLadder && OnLadder->IsOnLadder())
+	if (const ULyudLadderClimber* OnLadder = FindCachedComponent(this, ClimberCache, ClimberScanCount); OnLadder && OnLadder->IsOnLadder())
 	{
 		bCrouchToggled = false;
 		CrouchAlpha = FMath::FInterpConstantTo(CrouchAlpha, 0.f, DeltaSeconds, 2.2f);
