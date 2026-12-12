@@ -579,5 +579,490 @@
   "ru": "Вечером консьержка сказала, что Виктор Сергеевич спустился к ящику, постоял и вернулся с таким лицом, будто получил прогноз на всю неделю. Ушла, оставила на столике чай: «Это тебе. От него».",
   "en": "In the evening the concierge told me that Viktor Sergeyevich came down to the box, stood there, and went back up looking as if he'd been given the forecast for the whole week. She went off and left a tea on the little table: \"That's for you. From him.\"",
   "ja": "夕方、管理人が教えてくれた。ヴィクトルさんは郵便受けまで降りて、しばらく立ち、まるで一週間分の予報をもらったような顔で戻っていったという。管理人は小さなテーブルにお茶を置いていった。「これはあなたに。あの人から」"
+ },
+ "city.t1h2.ham.1": {
+  "ru": "Гамак качается между двумя стойками. Сквозь решётку кобого видно улицу кусочками: ромб велосипеда, квадрат чьей-то шляпы, ромб моря.",
+  "en": "The hammock sways between two posts. Through the cobogo screen the street comes in pieces: a diamond of a bicycle, a square of someone's hat, a diamond of sea.",
+  "ja": "二本の柱の間でハンモックが揺れる。コボゴの格子越しに通りが切れ切れに見える。自転車のひし形、誰かの帽子の四角、海のひし形。"
+ },
+ "city.t1h2.ham.2": {
+  "ru": "Над головой — бетонное брюхо дома, по нему бегают световые ромбики от воды в поилке. Кто-то с третьего этажа поливает цветы, и капля падает рядом.",
+  "en": "Overhead, the concrete belly of the house, with little diamonds of light from the bird bath running over it. Someone on the third floor waters the flowers, and a drop lands beside you.",
+  "ja": "頭上には家のコンクリートの腹。水盤の水が映す光のひし形がその上を走る。三階の誰かが花に水をやり、しずくがすぐ横に落ちる。"
+ },
+ "city.t1h2.ham.n": {
+  "ru": "Ночью гамак холодный и чуть влажный. Через решётку светят фонари улицы — по полу сада лежат их дырявые тени.",
+  "en": "At night the hammock is cold and a little damp. The street lamps shine through the screen, and their holed shadows lie across the garden floor.",
+  "ja": "夜のハンモックは冷たく、少し湿っている。格子越しに街灯が差し、穴あきの影が庭の床に落ちている。"
+ },
+ "city.t1h2.ham.warm": {
+  "ru": "Жарко, а под домом тянет сквозняком с моря. Ради этого сквозняка и придуманы сваи и решётка.",
+  "en": "It's hot, but under the house a draught comes in from the sea. That draught is what the pilotis and the screen were invented for.",
+  "ja": "暑いが、家の下には海からの風が通る。ピロティも格子も、この風のために考えられたものだ。"
+ },
+ "city.t1h2.ham.rain": {
+  "ru": "Дождь шумит по решётке, а под домом сухо. Гамак — лучшее место в Людмиловске, чтобы переждать ливень.",
+  "en": "The rain drums on the screen, but under the house it's dry. The hammock is the best place in Lyudmilovsk to sit out a downpour.",
+  "ja": "雨が格子を打つが、家の下は乾いている。にわか雨をやり過ごすなら、リュドミロフスクでこのハンモックが一番だ。"
+ },
+ "city.t1h2.shade.m": {
+  "ru": "Утром солнце низко, и тень решётки вытянута через весь сад до самого крана у почтовых ящиков: длинные косые ромбы.",
+  "en": "In the morning the sun is low and the screen's shadow stretches across the whole garden to the tap by the post boxes: long slanting diamonds.",
+  "ja": "朝は日が低く、格子の影が庭じゅうに伸びて郵便受けのそばの蛇口まで届く。長く傾いたひし形。"
+ },
+ "city.t1h2.shade.d": {
+  "ru": "В полдень тень решётки короткая и чёткая — ровная сетка ромбов у самой стены. Дети прыгают по ней как по классикам.",
+  "en": "At noon the screen's shadow is short and sharp: a neat grid of diamonds right by the wall. The children hop along it like hopscotch.",
+  "ja": "正午、格子の影は短くくっきりして、壁際にひし形の網目がきれいに並ぶ。子どもたちが石けりのように跳ねていく。"
+ },
+ "city.t1h2.shade.a": {
+  "ru": "После обеда тень ушла с пола и полезла на сваи: на круглых колоннах ромбы гнутся, как чешуя.",
+  "en": "In the afternoon the shadow has left the floor and climbed the pilotis: on the round columns the diamonds bend like fish scales.",
+  "ja": "午後、影は床を離れてピロティを登る。丸い柱の上でひし形が鱗のように曲がる。"
+ },
+ "city.t1h2.shade.e": {
+  "ru": "Вечером солнце за домом, теней от решётки нет. Зато загорелись окна, и решётка светится изнутри, как фонарь.",
+  "en": "In the evening the sun is behind the house and the screen casts no shadow. Instead the windows have lit up, and the screen glows from inside like a lantern.",
+  "ja": "夕方、日は家の裏に回り、格子の影は消える。代わりに窓に灯がともり、格子が内側から提灯のように光る。"
+ },
+ "city.t1h2.shade.n": {
+  "ru": "Ночью всё наоборот: свет из подъезда бросает тень решётки на улицу, и прохожие идут по ромбам.",
+  "en": "At night it's the other way round: the light from the lobby throws the screen's shadow onto the street, and passers-by walk on diamonds.",
+  "ja": "夜は逆になる。玄関の明かりが格子の影を通りに投げ、通行人はひし形の上を歩く。"
+ },
+ "city.t1h2.shade.grey": {
+  "ru": "Пасмурно, тени нет. Без неё сад выглядит так, будто из него что-то вынесли.",
+  "en": "Overcast: no shadow. Without it the garden looks as if something had been carried out of it.",
+  "ja": "曇っていて影がない。影がないと、庭から何かが運び出されたように見える。"
+ },
+ "city.t1h2.p.birdbath": {
+  "ru": "E — налить воды в поилку",
+  "en": "E — fill the bird bath",
+  "ja": "E：水盤に水を入れる"
+ },
+ "city.t1h2.bath.1": {
+  "ru": "Вода плещет в бетонную чашу. Через минуту прилетает воробей, потом второй — и начинается баня с брызгами.",
+  "en": "Water splashes into the concrete bowl. A minute later a sparrow arrives, then a second, and the bath begins, with splashes.",
+  "ja": "水がコンクリートの鉢に跳ねる。一分もするとスズメが来て、もう一羽来て、しぶきを上げての水浴びが始まる。"
+ },
+ "city.t1h2.bath.2": {
+  "ru": "Ты доливаешь поилку. Голубь с подбитым крылом пьёт, запрокидывая голову после каждого глотка. Хольм зовёт его Боцманом.",
+  "en": "You top up the bird bath. A pigeon with a bad wing drinks, tipping its head back after every sip. Holm calls him the Bosun.",
+  "ja": "水盤に水を足す。翼を痛めた鳩が、ひと口ごとに頭をそらして飲む。ホルムはそいつを「甲板長」と呼んでいる。"
+ },
+ "city.t1h2.bath.3": {
+  "ru": "Чистая вода, на дне три пёрышка и ромбик солнца. Чайка сверху посмотрела, но не снизошла.",
+  "en": "Clean water, three feathers on the bottom and a diamond of sun. A gull looked down from above but did not condescend.",
+  "ja": "きれいな水。底に羽根が三枚とひし形の日だまり。カモメが上から見下ろしたが、降りてはこなかった。"
+ },
+ "city.t1h2.bath.cold": {
+  "ru": "Холодно, вода в чаше подёрнулась ледком. Ты разбиваешь его и доливаешь свежей — синицы ждут на ветке.",
+  "en": "It's cold; the water in the bowl has a skin of ice. You break it and top it up with fresh — the tits are waiting on a branch.",
+  "ja": "寒く、鉢の水に薄氷が張っている。割って新しい水を足す。シジュウカラが枝で待っている。"
+ },
+ "city.t1h2.bath.snow": {
+  "ru": "В чаше шапка снега. Ты её вытряхиваешь и наливаешь воды: зимой птицам пить труднее, чем есть.",
+  "en": "There's a cap of snow in the bowl. You knock it out and pour in water: in winter it's harder for birds to drink than to eat.",
+  "ja": "鉢に雪が積もっている。払い落として水を入れる。冬の鳥には、食べるより飲むほうが難しい。"
+ },
+ "city.t1h2.kids.1": {
+  "ru": "Жёлтый детский велосипед с флажком на шесте. На раме выцарапано: «Брандон, 7 лет, НЕ БРАТЬ».",
+  "en": "A yellow kid's bike with a pennant on a pole. Scratched on the frame: \"Brandon, 7, DO NOT TAKE\".",
+  "ja": "旗竿付きの黄色い子ども用自転車。フレームに引っかいた字で「ブランドン 7さい さわるな」。"
+ },
+ "city.t1h2.kids.2": {
+  "ru": "Рядом красный мяч. Тибо, Ананья и Брандон гоняют его между сваями, а сваи у них — ворота.",
+  "en": "Beside it, a red ball. Thibault, Ananya and Brandon chase it between the pilotis, and the pilotis are their goalposts.",
+  "ja": "そばに赤いボール。ティボー、アナーニャ、ブランドンがピロティの間で追いかける。柱がゴールポストだ。"
+ },
+ "city.t1h2.kids.school": {
+  "ru": "Утром велосипед скучает: все трое в школе. Звонок с урока отсюда не слышно, но голуби знают, когда пора.",
+  "en": "In the morning the bike is bored: all three are at school. You can't hear the school bell from here, but the pigeons know when it's time.",
+  "ja": "朝、自転車は退屈そうだ。三人とも学校にいる。終業のベルはここまで聞こえないが、鳩はその時刻を知っている。"
+ },
+ "city.t1h2.kids.e": {
+  "ru": "Вечером колесо ещё тёплое и в песке. Из окна второго этажа: «Ананья, домой!» — и эхо под сваями.",
+  "en": "In the evening the wheel is still warm and sandy. From a second-floor window: \"Ananya, home!\", and an echo under the pilotis.",
+  "ja": "夕方、車輪はまだ温かく砂だらけ。二階の窓から「アナーニャ、帰っておいで!」、ピロティの下に響く。"
+ },
+ "city.t1h2.turn1.1": {
+  "ru": "Первый виток лестницы: герань в красном горшке. Татьяна Романо поливает её из чайника по дороге на ярмарку.",
+  "en": "The stair's first turn: a geranium in a red pot. Tatiana Romano waters it from a teapot on her way to the fair.",
+  "ja": "階段の最初のひと巻き。赤い鉢のゼラニウム。タチアナ・ロマーノが市へ行く途中、急須で水をやる。"
+ },
+ "city.t1h2.turn1.2": {
+  "ru": "К горшку прислонена записка: «Не трогать, она нервная. Т.»",
+  "en": "A note leans on the pot: \"Don't touch, she's nervous. T.\"",
+  "ja": "鉢にメモが立てかけてある。「さわらないで。この子は神経質なの。T」"
+ },
+ "city.t1h2.turn1.dry": {
+  "ru": "В жару земля в горшке сухая и трескается. Видно, Татьяна сегодня торопилась.",
+  "en": "In the heat the soil in the pot is dry and cracked. Tatiana must have been in a hurry today.",
+  "ja": "暑さで鉢の土が乾いてひび割れている。タチアナは今日、急いでいたらしい。"
+ },
+ "city.t1h2.turn2.1": {
+  "ru": "Второй виток: забытая чашка и блюдце с молоком для рыжей кошки, которая ничья и всехняя.",
+  "en": "The second turn: a forgotten cup and a saucer of milk for the ginger cat, who belongs to nobody and everybody.",
+  "ja": "ふた巻き目。置き忘れのカップと、誰のものでもあり皆のものでもある茶トラ猫のための牛乳の小皿。"
+ },
+ "city.t1h2.turn2.2": {
+  "ru": "Блюдце вылизано до блеска. Чашку, судя по следу помады, забыл не Белоусов.",
+  "en": "The saucer has been licked to a shine. Judging by the lipstick mark, it wasn't Belousov who forgot the cup.",
+  "ja": "小皿はぴかぴかに舐められている。口紅の跡からして、カップを忘れたのはベロウソフではない。"
+ },
+ "city.t1h2.turn2.n": {
+  "ru": "Ночью у блюдца горят два зелёных глаза — и гаснут, стоит тебе подняться.",
+  "en": "At night two green eyes glow by the saucer, and go out the moment you come up.",
+  "ja": "夜、小皿のそばで緑の目が二つ光り、上がっていくとふっと消える。"
+ },
+ "city.t1h2.p.bell": {
+  "ru": "E — ударить в рынду",
+  "en": "E — ring the ship's bell",
+  "ja": "E：号鐘を鳴らす"
+ },
+ "city.t1h2.bell.noon": {
+  "ru": "Полдень: восемь склянок. Звон катится по галерее, и снизу, из сада, Хольм поднимает руку — правильно отбил.",
+  "en": "Noon: eight bells. The ring rolls along the gallery, and from the garden below Holm raises a hand: rung right.",
+  "ja": "正午、八点鐘。音が廊下を転がっていき、下の庭からホルムが手を上げる。ちゃんと打てた。"
+ },
+ "city.t1h2.bell.1": {
+  "ru": "Рында с буксира «Стремительный», списанного в семьдесят девятом. Хольм выменял её на две банки краски. Звон долгий, медный.",
+  "en": "A bell from the tug Swift, scrapped in seventy-nine. Holm swapped two tins of paint for it. The ring is long and coppery.",
+  "ja": "七九年に廃船になったタグボート「迅速号」の号鐘。ホルムはペンキ二缶と交換した。音は長く、銅の響き。"
+ },
+ "city.t1h2.bell.2": {
+  "ru": "Ты бьёшь не в срок, и с третьего этажа выглядывает Соколов: «Обед, что ли?» — и, не дождавшись ответа, прячется.",
+  "en": "You ring it off the hour, and Sokolov looks out from the third floor: \"Lunch, is it?\" and, not waiting for an answer, ducks back in.",
+  "ja": "時刻外れに鳴らすと、三階からソコロフが顔を出す。「昼飯か?」答えを待たずに引っ込む。"
+ },
+ "city.t1h2.bell.n": {
+  "ru": "Ночью ты только трогаешь язык рынды пальцем. Дом спит, а рыбаку Белоусову вставать в четыре.",
+  "en": "At night you only touch the bell's clapper with a finger. The house is asleep, and Belousov the fisherman gets up at four.",
+  "ja": "夜は号鐘の舌に指で触れるだけにする。家は眠っていて、漁師のベロウソフは四時に起きる。"
+ },
+ "city.t1h2.p.listen": {
+  "ru": "E — прочесть табличку, прислушаться",
+  "en": "E — read the plate, listen",
+  "ja": "E：表札を読む、耳を澄ます"
+ },
+ "city.t1h2.d003.1": {
+  "ru": "Табличка: «А. Богданович». На двери наклеены ноты, вырванные из сборника.",
+  "en": "A plate: \"A. Bogdanovich\". Sheet music torn from a songbook is stuck on the door.",
+  "ja": "表札「A・ボグダノヴィチ」。歌集から破った楽譜がドアに貼ってある。"
+ },
+ "city.t1h2.d003.d": {
+  "ru": "За дверью пианино: одна и та же фраза, раз за разом, и каждый раз чуть медленнее. Айко учит что-то к ярмарке.",
+  "en": "Behind the door a piano: the same phrase over and over, each time a little slower. Aiko is learning something for the fair.",
+  "ja": "ドアの向こうでピアノ。同じフレーズを何度も、そのたびに少しずつゆっくり。アイコが市のために何か練習している。"
+ },
+ "city.t1h2.d003.e": {
+  "ru": "За дверью тихо, на ручке висит сумка от нот: Айко играет вечером на набережной.",
+  "en": "Behind the door, quiet; a music bag hangs on the handle: in the evenings Aiko plays on the embankment.",
+  "ja": "ドアの向こうは静か。取っ手に楽譜カバン。アイコは夕方、海岸通りで弾いている。"
+ },
+ "city.t1h2.d003.n": {
+  "ru": "За дверью темно. Айко ложится поздно и встаёт, когда остальной дом уже давно ушёл на работу.",
+  "en": "Behind the door it's dark. Aiko goes to bed late and gets up when the rest of the house has long gone to work.",
+  "ja": "ドアの向こうは暗い。アイコは遅く寝て、家の皆がとっくに仕事に出たころに起きる。"
+ },
+ "city.t1h2.d102.1": {
+  "ru": "Табличка: «В. и Т. Романо». Ниже мелом, детской рукой: «и Брандон».",
+  "en": "A plate: \"V. and T. Romano\". Below it, in chalk, in a child's hand: \"and Brandon\".",
+  "ja": "表札「V・T・ロマーノ」。その下にチョークで子どもの字。「とブランドン」。"
+ },
+ "city.t1h2.d102.m": {
+  "ru": "За дверью стучит пишущая машинка. Витаутас пишет до рассвета, пока дом не проснулся, а потом идёт смотреть на солнце.",
+  "en": "Behind the door a typewriter clacks. Vytautas writes until dawn, before the house wakes, then goes out to watch the sun come up.",
+  "ja": "ドアの向こうでタイプライターが鳴る。ヴィタウタスは家が起きる前の夜明けまで書き、それから日の出を見に出る。"
+ },
+ "city.t1h2.d102.d": {
+  "ru": "Пахнет жжёным сахаром. Татьяна варит карамель — на выходных она торгует яблоками в карамели на ярмарке.",
+  "en": "A smell of burnt sugar. Tatiana is boiling caramel: at weekends she sells candy apples at the fair.",
+  "ja": "焦がし砂糖の匂い。タチアナがキャラメルを煮ている。週末には市でりんご飴を売るのだ。"
+ },
+ "city.t1h2.d102.n": {
+  "ru": "За дверью спорят, кому мыть посуду. Побеждает, кажется, Брандон: ему семь, и он устал.",
+  "en": "Behind the door they argue over who does the dishes. Brandon seems to be winning: he's seven and he's tired.",
+  "ja": "ドアの向こうで皿洗いの当番をめぐって言い合い。勝っているのはブランドンらしい。七歳で、疲れているのだ。"
+ },
+ "city.t1h2.d201.1": {
+  "ru": "Табличка: «А. Белоусов». К двери скотчем приклеен рисунок: красная кабинка канатки и жирафа в ней.",
+  "en": "A plate: \"A. Belousov\". Taped to the door, a drawing: a red cable-car cabin with a giraffe in it.",
+  "ja": "表札「A・ベロウソフ」。ドアにテープで絵が貼ってある。赤いロープウェイのゴンドラと、その中のキリン。"
+ },
+ "city.t1h2.d201.m": {
+  "ru": "За дверью радио и шипение утюга. Алехандро гладит форму станции: смена у него с половины третьего до полуночи.",
+  "en": "Behind the door the radio and the hiss of an iron. Alejandro is pressing his station uniform: his shift runs from half past two to midnight.",
+  "ja": "ドアの向こうでラジオとアイロンの音。アレハンドロが駅の制服を伸ばしている。勤務は二時半から深夜まで。"
+ },
+ "city.t1h2.d201.d": {
+  "ru": "За дверью Ананья читает вслух сама себе, громко и с выражением, — папа на смене, а соседка присматривает.",
+  "en": "Behind the door Ananya reads aloud to herself, loudly and with feeling: her dad is on shift, and a neighbour keeps an eye on her.",
+  "ja": "ドアの向こうでアナーニャが自分に向かって、大きな声で感情をこめて音読している。父は勤務中で、隣の人が見守っている。"
+ },
+ "city.t1h2.d201.n": {
+  "ru": "Ночью за дверью тихо. В полпервого на лестнице шаги: Алехандро возвращается и не включает свет, чтобы не будить.",
+  "en": "At night it's quiet behind the door. At half past midnight, steps on the stair: Alejandro coming back without switching on the light, so as not to wake anyone.",
+  "ja": "夜、ドアの向こうは静か。零時半、階段に足音。アレハンドロが誰も起こさないよう明かりをつけずに帰ってくる。"
+ },
+ "city.t1h2.d204.1": {
+  "ru": "Табличка: «С. и Т. Баутиста». Коврик с надписью «Сними ботинки» на трёх языках.",
+  "en": "A plate: \"S. and T. Bautista\". A doormat saying \"Take your boots off\" in three languages.",
+  "ja": "表札「S・T・バウティスタ」。三か国語で「靴を脱いで」と書いたマット。"
+ },
+ "city.t1h2.d204.m": {
+  "ru": "За дверью стучат клавиши: Тамар работает из дома. Сантьяго ушёл на станцию в пять, его кружка ещё тёплая на подоконнике.",
+  "en": "Behind the door, keys clatter: Tamar works from home. Santiago left for the station at five; his mug is still warm on the sill.",
+  "ja": "ドアの向こうでキーを打つ音。タマルは在宅で働いている。サンティアゴは五時に駅へ出かけ、窓辺のマグはまだ温かい。"
+ },
+ "city.t1h2.d204.e": {
+  "ru": "За дверью двое спорят о книге из библиотеки, которую Сантьяго опять продлил.",
+  "en": "Behind the door the two argue about a library book that Santiago has renewed again.",
+  "ja": "ドアの向こうで二人が、サンティアゴがまた延長した図書館の本のことで言い合っている。"
+ },
+ "city.t1h2.d204.n": {
+  "ru": "За дверью темно: Сантьяго встаёт в половине пятого, и в доме Баутиста ложатся рано.",
+  "en": "Behind the door it's dark: Santiago gets up at half past four, and the Bautistas go to bed early.",
+  "ja": "ドアの向こうは暗い。サンティアゴは四時半に起きるので、バウティスタ家は早く寝る。"
+ },
+ "city.t1h2.d302.1": {
+  "ru": "Табличка: «И. Соколов». Под ней — меню ресторана, в котором Илья работает, с его пометками ручкой.",
+  "en": "A plate: \"I. Sokolov\". Under it, the menu of the restaurant where Ilya works, with his notes in pen.",
+  "ja": "表札「I・ソコロフ」。その下に、イリヤが働くレストランのメニュー。ペンの書き込み入り。"
+ },
+ "city.t1h2.d302.m": {
+  "ru": "За дверью тихо, ботинки выставлены на галерею. Илья ушёл встречать рассвет на мол, как каждое утро.",
+  "en": "Behind the door, quiet; his shoes are out on the gallery. Ilya has gone to watch the sunrise on the mole, as every morning.",
+  "ja": "ドアの向こうは静か。靴が廊下に出してある。イリヤは毎朝のように防波堤へ日の出を見に行った。"
+ },
+ "city.t1h2.d302.d": {
+  "ru": "Никого. На ручке пакет с формой из химчистки: «Соколову, ресторан».",
+  "en": "Nobody in. On the handle a bag from the dry cleaner's: \"Sokolov, restaurant\".",
+  "ja": "留守。取っ手にクリーニング屋の袋。「ソコロフ様、レストラン」。"
+ },
+ "city.t1h2.d302.n": {
+  "ru": "За дверью звенят тарелки: Илья дома тоже накрывает стол как в ресторане, даже если ужинает один.",
+  "en": "Behind the door plates clink: at home Ilya lays the table restaurant-style too, even when he dines alone.",
+  "ja": "ドアの向こうで皿の音。イリヤは家でも、ひとりの夕食でもレストランのように食卓を整える。"
+ },
+ "city.t1h2.p.drawer": {
+  "ru": "E — выдвинуть ящик с картами",
+  "en": "E — pull out a chart drawer",
+  "ja": "E：海図の引き出しを開ける"
+ },
+ "city.t1h2.drawer.1": {
+  "ru": "Верхний ящик: Балтика, листы склеены скотчем по сгибам. Карандашом проложен курс, и рядом дата — 1974.",
+  "en": "Top drawer: the Baltic, the sheets taped along their folds. A course is laid in pencil, and beside it a date: 1974.",
+  "ja": "一番上の引き出し。バルト海、折り目がテープで補修された海図。鉛筆で針路が引かれ、横に一九七四年の日付。"
+ },
+ "city.t1h2.drawer.2": {
+  "ru": "Второй ящик: Керченский пролив. На полях почерком Хольма: «Туман, шли по лоту. Боцман пел, чтоб не страшно».",
+  "en": "Second drawer: the Kerch Strait. In the margin, in Holm's hand: \"Fog, went by the lead line. The bosun sang so as not to be afraid.\"",
+  "ja": "二段目。ケルチ海峡。余白にホルムの字。「霧、測鉛で進む。甲板長は怖くないよう歌っていた」。"
+ },
+ "city.t1h2.drawer.3": {
+  "ru": "Третий ящик: гавань Людмиловска, своя, самодельная. Глубины промерены с лодки и вписаны ручкой — до каждого камня у мола.",
+  "en": "Third drawer: Lyudmilovsk harbour, his own, home-made. Depths sounded from a boat and written in pen, down to every rock by the mole.",
+  "ja": "三段目。リュドミロフスク港、自作の海図。ボートから測った水深がペンで書き込まれ、防波堤の岩一つまで記されている。"
+ },
+ "city.t1h2.drawer.4": {
+  "ru": "Нижний ящик заклинило. Хольм говорит, там «карты мест, куда не дошли». Открывать не надо.",
+  "en": "The bottom drawer is stuck. Holm says it holds \"charts of the places we never reached\". No need to open it.",
+  "ja": "一番下の引き出しは引っかかって開かない。ホルムいわく「たどり着けなかった場所の海図」。開けなくていい。"
+ },
+ "city.t1h2.p.chrono": {
+  "ru": "E — завести хронометр, записать погоду",
+  "en": "E — wind the chronometer, log the weather",
+  "ja": "E：クロノメーターを巻き、天気を記す"
+ },
+ "city.t1h2.chrono.1": {
+  "ru": "Восемь с половиной оборотов ключа, ни больше ни меньше. В вахтенный журнал: «Хронометр заведён. Поправка плюс две секунды». Хольм кивает.",
+  "en": "Eight and a half turns of the key, no more, no less. In the watch log: \"Chronometer wound. Error plus two seconds.\" Holm nods.",
+  "ja": "鍵をきっかり八回半。当直日誌に「クロノメーター巻き上げ。誤差プラス二秒」。ホルムがうなずく。"
+ },
+ "city.t1h2.chrono.clear": {
+  "ru": "Заводишь хронометр и пишешь в журнал: «Ясно. Видимость полная, мыс Сторожевой как на ладони». Страница светлая, буквы ровные.",
+  "en": "You wind the chronometer and write in the log: \"Clear. Visibility full, Cape Watchman in plain sight.\" A bright page, even letters.",
+  "ja": "クロノメーターを巻き、日誌に書く。「快晴。視界良好、見張り岬がよく見える」。明るいページ、整った字。"
+ },
+ "city.t1h2.chrono.rain": {
+  "ru": "Заводишь хронометр. В журнал: «Дождь, ветер юго-западный, четыре балла». Страница волнистая — от сырости, а может, от воспоминаний.",
+  "en": "You wind the chronometer. In the log: \"Rain, wind south-west, force four.\" The page is wavy, from the damp, or maybe from memories.",
+  "ja": "クロノメーターを巻く。日誌に「雨、南西の風、風力四」。ページは波打っている。湿気のせいか、思い出のせいか。"
+ },
+ "city.t1h2.chrono.fog": {
+  "ru": "Заводишь хронометр. В журнал: «Туман. С маяка — ревун каждые полминуты». Хольм говорит: в туман хронометр — единственный, кто не врёт.",
+  "en": "You wind the chronometer. In the log: \"Fog. The lighthouse horn every half minute.\" Holm says that in fog the chronometer is the only one who doesn't lie.",
+  "ja": "クロノメーターを巻く。日誌に「霧。灯台の霧笛、三十秒ごと」。ホルムいわく、霧の中で嘘をつかないのはクロノメーターだけだ。"
+ },
+ "city.t1h2.chrono.snow": {
+  "ru": "Заводишь хронометр. В журнал: «Снег. Палуба — то есть галерея — бела». Хольм поправляет: «Пиши честно: галерея».",
+  "en": "You wind the chronometer. In the log: \"Snow. Deck, that is, gallery, white.\" Holm corrects you: \"Write it honestly: gallery.\"",
+  "ja": "クロノメーターを巻く。日誌に「雪。甲板、いや廊下が白い」。ホルムが直す。「正直に書け、廊下と」。"
+ },
+ "city.t1h2.chrono.warm": {
+  "ru": "Заводишь хронометр. В журнал: «Жарко, штиль, море как масло». Хольм: «В такую погоду только хронометр и работает».",
+  "en": "You wind the chronometer. In the log: \"Hot, dead calm, the sea like oil.\" Holm: \"In weather like this only the chronometer does any work.\"",
+  "ja": "クロノメーターを巻く。日誌に「暑い、無風、海は油のよう」。ホルム「こんな天気に働くのはクロノメーターだけさ」。"
+ },
+ "city.t1h2.chrono.cold": {
+  "ru": "Заводишь хронометр, ключ ледяной. В журнал: «Холодно, ветер с севера, у мола припай». Почерк дрожит — от холода.",
+  "en": "You wind the chronometer; the key is icy. In the log: \"Cold, wind from the north, shore ice at the mole.\" The handwriting shakes, from the cold.",
+  "ja": "クロノメーターを巻く。鍵は氷のように冷たい。日誌に「寒い、北風、防波堤に定着氷」。字が震えている。寒さのせいだ。"
+ },
+ "city.t1h2.ship.1": {
+  "ru": "Корабль в бутылке: трёхмачтовик с парусами из папиросной бумаги. На пробке: «Вера», 1968.",
+  "en": "A ship in a bottle: a three-master with sails of cigarette paper. On the cork: \"Vera\", 1968.",
+  "ja": "瓶の中の船。紙巻き煙草の紙を帆にした三本マスト。栓に「ヴェラ号 一九六八」。"
+ },
+ "city.t1h2.ship.2": {
+  "ru": "Хольм собирал его три зимы на ледоколе, пинцетом и вязальной спицей. Говорит, это проще, чем швартоваться в Одессе.",
+  "en": "Holm built it over three winters on an icebreaker, with tweezers and a knitting needle. He says it's easier than mooring in Odessa.",
+  "ja": "ホルムが砕氷船で三冬かけ、ピンセットと編み棒で組んだ。オデッサに係留するより簡単だそうだ。"
+ },
+ "quest.t1h2_watch.title": {
+  "ru": "Восемь склянок",
+  "en": "Eight Bells",
+  "ja": "八点鐘"
+ },
+ "quest.t1h2_watch.desc": {
+  "ru": "Хольм доверил тебе хронометр. Вахта на берегу простая: птицы напоены, рында отбита.",
+  "en": "Holm has trusted you with his chronometer. A watch ashore is simple: the birds watered, the bell rung.",
+  "ja": "ホルムがクロノメーターを任せてくれた。陸の当直は簡単だ。鳥に水をやり、号鐘を打つ。"
+ },
+ "quest.t1h2_watch.bath.log": {
+  "ru": "«Боцман хочет пить», — говорит Хольм про голубя. Поилка в саду под сваями, вода — из крана у почтовых ящиков.",
+  "en": "\"The Bosun's thirsty,\" Holm says of the pigeon. The bird bath is in the garden under the pilotis; water from the tap by the post boxes.",
+  "ja": "「甲板長が喉を渇かしてる」とホルムが鳩のことを言う。水盤はピロティ下の庭、水は郵便受けのそばの蛇口から。"
+ },
+ "quest.t1h2_watch.water.obj": {
+  "ru": "Налить воды в поилку в саду",
+  "en": "Fill the bird bath in the garden",
+  "ja": "庭の水盤に水を入れる"
+ },
+ "quest.t1h2_watch.bell.log": {
+  "ru": "Последнее дело вахты: отбить склянки на рынде на верхней площадке лестницы. Лучше в полдень.",
+  "en": "The watch's last duty: ring the bells on the ship's bell at the top landing of the stair. Best at noon.",
+  "ja": "当直の最後の務め。階段のいちばん上の踊り場で号鐘を打つ。正午がいい。"
+ },
+ "quest.t1h2_watch.ring.obj": {
+  "ru": "Ударить в рынду на верхней галерее",
+  "en": "Ring the bell on the top gallery",
+  "ja": "最上階の廊下で号鐘を鳴らす"
+ },
+ "quest.t1h2_watch.done": {
+  "ru": "Хольм снизу показывает большой палец: «Вахту сдал — вахту принял. Завтра снова заведи хронометр».",
+  "en": "From below Holm gives a thumbs-up: \"Watch handed over, watch taken. Wind the chronometer again tomorrow.\"",
+  "ja": "下からホルムが親指を立てる。「当直交代、異常なし。明日もクロノメーターを巻いてくれ」。"
+ },
+ "city.coll.t1h2_garden.shade": {
+  "ru": "Тень решётки",
+  "en": "The screen's shadow",
+  "ja": "格子の影"
+ },
+ "city.coll.t1h2_garden.shade.hint": {
+  "ru": "Под сваями, в разные часы.",
+  "en": "Under the pilotis, at different hours.",
+  "ja": "ピロティの下で、時間を変えて。"
+ },
+ "city.coll.t1h2_garden.birdbath": {
+  "ru": "Поилка для птиц",
+  "en": "The bird bath",
+  "ja": "鳥の水盤"
+ },
+ "city.coll.t1h2_garden.birdbath.hint": {
+  "ru": "В саду под сваями. Понадобится вода.",
+  "en": "In the garden under the pilotis. You'll need water.",
+  "ja": "ピロティ下の庭。水が要る。"
+ },
+ "city.coll.t1h2_holm.chrono": {
+  "ru": "Хронометр",
+  "en": "The chronometer",
+  "ja": "クロノメーター"
+ },
+ "city.coll.t1h2_holm.chrono.hint": {
+  "ru": "На комоде с картами у Хольма.",
+  "en": "On Holm's plan chest.",
+  "ja": "ホルムの海図棚の上。"
+ },
+ "city.coll.t1h2_holm.drawer": {
+  "ru": "Ящики с картами",
+  "en": "The chart drawers",
+  "ja": "海図の引き出し"
+ },
+ "city.coll.t1h2_holm.drawer.hint": {
+  "ru": "Комод у западной стены в квартире Хольма.",
+  "en": "The chest by the west wall of Holm's flat.",
+  "ja": "ホルムの部屋の西の壁際の棚。"
+ },
+ "city.coll.t1h2_holm.ship": {
+  "ru": "Корабль в бутылке",
+  "en": "The ship in a bottle",
+  "ja": "瓶の中の船"
+ },
+ "city.coll.t1h2_holm.ship.hint": {
+  "ru": "У Хольма, рядом с хронометром.",
+  "en": "At Holm's, next to the chronometer.",
+  "ja": "ホルムの部屋、クロノメーターの隣。"
+ },
+ "city.coll.t1h2_holm.bell": {
+  "ru": "Рында",
+  "en": "The ship's bell",
+  "ja": "号鐘"
+ },
+ "city.coll.t1h2_holm.bell.hint": {
+  "ru": "Наверху лестницы, на галерее.",
+  "en": "At the top of the stair, on the gallery.",
+  "ja": "階段のいちばん上、廊下に。"
+ },
+ "city.t1h2.dev.hammock": {
+  "ru": "Кобого: гамак под сваями",
+  "en": "Cobogo: the hammock under the pilotis",
+  "ja": "コボゴ：ピロティ下のハンモック"
+ },
+ "city.t1h2.dev.bell": {
+  "ru": "Кобого: рында на верхней галерее",
+  "en": "Cobogo: the ship's bell on the top gallery",
+  "ja": "コボゴ：最上階の号鐘"
+ },
+ "city.t1h2.dev.chrono": {
+  "ru": "Кобого: хронометр Хольма",
+  "en": "Cobogo: Holm's chronometer",
+  "ja": "コボゴ：ホルムのクロノメーター"
+ },
+ "city.t1h2.lbox.1": {
+  "ru": "Ящик 0-01, «Хольм В. С.»: из щели торчит вырезка из газеты — прогноз погоды, подчёркнутый карандашом.",
+  "en": "Box 0-01, \"Holm V. S.\": a newspaper clipping sticks out of the slot, the weather forecast, underlined in pencil.",
+  "ja": "0-01の箱「ホルム V・S」。投入口から新聞の切り抜きがのぞく。鉛筆で線を引いた天気予報。"
+ },
+ "city.t1h2.lbox.2": {
+  "ru": "Ящик 0-03 набит до отказа: афиши ярмарки, программки, ноты. Айко Богданович не разбирает почту, она её коллекционирует.",
+  "en": "Box 0-03 is stuffed full: fair posters, programmes, sheet music. Aiko Bogdanovich doesn't sort her post, she collects it.",
+  "ja": "0-03の箱はぎゅうぎゅう。市のポスター、プログラム、楽譜。アイコ・ボグダノヴィチは郵便を整理しない。集めているのだ。"
+ },
+ "city.t1h2.lbox.3": {
+  "ru": "На ящике 1-02 детской рукой нарисован почтальон с усами. Почтальон, говорят, обиделся, но рисунок не стёр.",
+  "en": "On box 1-02 a child has drawn a postman with a moustache. The postman, they say, took offence, but didn't rub it off.",
+  "ja": "1-02の箱に、子どもが口ひげの郵便屋さんを描いている。郵便屋は気を悪くしたそうだが、消さなかった。"
+ },
+ "city.t1h2.lbox.m": {
+  "ru": "Почта только что пришла: в щелях белеют конверты, а на полу лежит чья-то квитанция за свет. Ты кладёшь её на скамейку.",
+  "en": "The post has just come: envelopes show white in the slots, and someone's electricity bill lies on the floor. You put it on the bench.",
+  "ja": "郵便が来たばかり。投入口に白い封筒がのぞき、床に誰かの電気代の領収書。ベンチの上に置いておく。"
+ },
+ "city.t1h2.lbox.rain": {
+  "ru": "В дождь газеты в ящиках пахнут мокрой бумагой. Консьержка раскладывает самые сырые сушиться на батарее.",
+  "en": "In the rain the newspapers in the boxes smell of wet paper. The concierge lays the dampest out to dry on the radiator.",
+  "ja": "雨の日、箱の新聞は濡れた紙の匂いがする。管理人がいちばん湿ったのをラジエーターに広げて乾かす。"
+ },
+ "city.t1h2.pram.1": {
+  "ru": "Синяя коляска без хозяина. Младенцев в доме давно нет: в ней возят арбузы с рынка и бельё к верёвкам.",
+  "en": "A blue pram with no owner. There have been no babies in the house for years: it carries watermelons from the market and washing to the lines.",
+  "ja": "持ち主のいない青い乳母車。この家にはもう長いこと赤ん坊はいない。市場からスイカを、物干しへ洗濯物を運ぶのに使う。"
+ },
+ "city.t1h2.pram.2": {
+  "ru": "В корзине коляски забытая сетка и записка: «Вернуть к почтовым ящикам! Консьерж».",
+  "en": "In the pram's basket, a forgotten string bag and a note: \"Return to the post boxes! The concierge.\"",
+  "ja": "乳母車のかごに置き忘れの網袋とメモ。「郵便受けのところに戻すこと! 管理人」"
  }
 }
