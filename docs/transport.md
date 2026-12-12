@@ -407,7 +407,9 @@ riders; a passer-by is 18..78) and takes the best:
   (`line.transport.wait.rain.N`); the wind stop: tea at the counter, words with the neighbour, the attendant talking to the hall;
 - walking out of a cabin: never a seat or the queue, a look at the window or the diagram on the way.
 - the reading and eating clips are seated ones (`ANpcBody::Drive`), so on a standing place (the paper rack, a standing
-  table, the railing) and for the standing staff the hall shows a look or plain standing instead (`PoseAt`, `TickStaff`).
+  table, the railing) and for the standing staff the hall shows a look or plain standing instead (`PoseAt`, `TickStaff`;
+  the rule is `LyudTransport::HallPoseAtPlace` / `HallStaffPose` in StationLife.cpp, swept over every spot, hour, mood,
+  age and roll by `tools/transportsim/run.sh town`).
   The same for the barista's work at the counter: `EPersonPose::Work` is the clerk typing, seated at a desk, so she is
   drawn standing while she works (`ALyudStationHall::Tick`).
   **Owed, the animations thread's**: standing clips for reading a paper, eating at a high table and working a counter.

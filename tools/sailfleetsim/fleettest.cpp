@@ -95,6 +95,11 @@ struct FSim
 	bool bFinite = true;
 	int Groundings = 0, Turtles = 0;
 	double MaxLaunchSpeed = 0.0;
+	// what the school must never do: put a boat on the pier, among the moored rowing boats, onto the beach or the
+	// bathers' strip away from the corridor, aground out at work (docs/yacht_school.md "Water")
+	double MinPierGap = 1e9, MinMooringGap = 1e9, MinOffshoreAway = 1e9, MaxDownS = 0.0;
+	int AwayGroundings = 0, AwayTouches = 0;
+	double AwayAground[32] = {};
 
 	void Setup(const std::vector<int>& Sailors, double WindMs, double FromDeg, uint32_t Seed)
 	{
@@ -183,7 +188,45 @@ struct FSim
 				Step(B, U.Controls, U.Env, Dt);
 			}
 			if (B.Events & EvGrounded) Groundings++;
+			if (U.Stage != EFleetStage::Towed && U.Stage != EFleetStage::Landed && B.State != EState::Ashore)
+			{
+				const FSchoolV2 At(B.X, B.Y);
+				FSchoolV2 Bow, Stern;
+				double R = 0.0;
+				FleetHull(B, Bow, Stern, R);
+				FSchoolV2 Pa, Pb;
+				const double PierGap = FleetSegSeg(Bow, Stern, GParams.PierA, GParams.PierB, Pa, Pb) - GParams.PierHalfW - R;
+				const double MooringGap = FleetSegSeg(Bow, Stern, GParams.MooringA, GParams.MooringB, Pa, Pb) - R;
+				if (bDebug && MooringGap < 0.0 && MinMooringGap >= 0.0)
+				{
+					std::printf("   t %6.0f unit %d (%s) among the moorings at %.1f,%.1f stage %d state %s sog %.1f\n", T, I, BoatId(B.Class), B.X, B.Y, (int)U.Stage, StateName(B.State), B.Out.Sog);
+				}
+				if (bDebug && PierGap < 0.3 && MinPierGap >= 0.3)
+				{
+					std::printf("   t %6.0f unit %d (%s) on the pier at %.1f,%.1f stage %d state %s sog %.1f\n", T, I, BoatId(B.Class), B.X, B.Y, (int)U.Stage, StateName(B.State), B.Out.Sog);
+				}
+				MinPierGap = std::min(MinPierGap, PierGap);
+				MinMooringGap = std::min(MinMooringGap, MooringGap);
+				if (U.Stage == EFleetStage::Out2 || U.Stage == EFleetStage::Work || U.Stage == EFleetStage::Home1)
+				{
+					MinOffshoreAway = std::min(MinOffshoreAway, SchoolOffshore(GParams, At));
+					// a board touching in a metre of water is no harm (she floats off); a boat stuck on the bottom out there is
+					double& Stuck = AwayAground[std::min(I, 31)];
+					Stuck = B.State == EState::Aground ? Stuck + Dt : 0.0;
+					if (Stuck > 20.0 && Stuck - Dt <= 20.0)
+					{
+						AwayGroundings++;
+						if (bDebug) std::printf("   t %6.0f unit %d (%s) stuck aground away from the beach at %.1f,%.1f\n", T, I, BoatId(B.Class), B.X, B.Y);
+					}
+					if (B.Events & EvGrounded)
+					{
+						AwayTouches++;
+						if (bDebug) std::printf("   t %6.0f unit %d (%s) aground away from the beach at %.1f,%.1f (offshore %.0f) stage %d depth %.2f\n", T, I, BoatId(B.Class), B.X, B.Y, SchoolOffshore(GParams, At), (int)U.Stage, U.Env.Depth);
+					}
+				}
+			}
 			if (B.Events & EvTurtle) Turtles++;
+			MaxDownS = std::max(MaxDownS, U.CapsizedS);
 			bFinite = bFinite && std::isfinite(B.X + B.Y + B.Yaw + B.VX + B.VY + B.Heel);
 		}
 		double Th = 0.0, Tu = 0.0;
@@ -244,8 +287,8 @@ static std::vector<int> SailorsOf(const std::string& Group, int ClassMask)
 
 struct FSessionResult
 {
-	int Boats = 0, Home = 0, Capsizes = 0, Contacts = 0, Laps = 0, Tows = 0;
-	double MaxOutside = 0.0, RecallMin = 0.0, Metres = 0.0;
+	int Boats = 0, Home = 0, Capsizes = 0, Contacts = 0, Laps = 0, Tows = 0, AwayGroundings = 0;
+	double MaxOutside = 0.0, RecallMin = 0.0, Metres = 0.0, PierGap = 0.0, MooringGap = 0.0, OffshoreAway = 0.0, MaxDownS = 0.0;
 	bool bFinite = true, bLaid[2] = { true, true };
 };
 
@@ -294,14 +337,17 @@ static FSessionResult RunSession(const std::string& Group, double WindMs, double
 		{
 			break;
 		}
-		if (bTrace && int(S.T / 300.0) >= NextTrace)
+		const double TraceEvery = std::getenv("FLEET_TRACE_S") ? std::atof(std::getenv("FLEET_TRACE_S")) : 300.0;
+		if (bTrace && int(S.T / TraceEvery) >= NextTrace)
 		{
-			NextTrace = int(S.T / 300.0) + 1;
+			NextTrace = int(S.T / TraceEvery) + 1;
 			S.Trace(Stage == 0 ? DrillA.c_str() : (Stage == 1 ? DrillB.c_str() : "recall"));
 		}
 	}
 	R.RecallMin = RecallAt >= 0.0 ? (S.T - RecallAt) / 60.0 : 0.0;
 	R.Contacts = S.Brain.Contacts;
+	R.MaxDownS = S.MaxDownS;
+	R.PierGap = S.MinPierGap; R.MooringGap = S.MinMooringGap; R.OffshoreAway = S.MinOffshoreAway; R.AwayGroundings = S.AwayGroundings;
 	R.bFinite = S.bFinite;
 	for (const FFleetUnit& U : S.Brain.Units)
 	{
@@ -321,8 +367,8 @@ static FSessionResult RunSession(const std::string& Group, double WindMs, double
 struct FRaceResult
 {
 	bool bCourse = false, bFinite = true;
-	int Boats = 0, Finished = 0, Dsq = 0, Dnf = 0, Dns = 0, Ocs = 0, Contacts = 0, Home = 0, Capsizes = 0, GeneralRecalls = 0, Touches = 0;
-	double FirstS = 0.0, LastS = 0.0, LimitS = 0.0, MaxOutside = 0.0, HomeMin = 0.0, LengthM = 0.0, WorstStart = 0.0;
+	int Boats = 0, Finished = 0, Dsq = 0, Dnf = 0, Dns = 0, Ocs = 0, Contacts = 0, Home = 0, Capsizes = 0, GeneralRecalls = 0, Touches = 0, AwayGroundings = 0;
+	double FirstS = 0.0, LastS = 0.0, LimitS = 0.0, MaxOutside = 0.0, HomeMin = 0.0, LengthM = 0.0, WorstStart = 0.0, PierGap = 0.0, MooringGap = 0.0, OffshoreAway = 0.0;
 	std::string Winner;
 };
 
@@ -414,6 +460,7 @@ static FRaceResult RunRace(double WindMs, double FromDeg, ERaceCourse Kind, int 
 	}
 	R.HomeMin = HomeAt >= 0.0 ? (S.T - HomeAt) / 60.0 : 999.0;
 	R.Contacts = S.Brain.Contacts;
+	R.PierGap = S.MinPierGap; R.MooringGap = S.MinMooringGap; R.OffshoreAway = S.MinOffshoreAway; R.AwayGroundings = S.AwayGroundings;
 	R.GeneralRecalls = S.Brain.GeneralRecalls;
 	R.bFinite = S.bFinite;
 	for (const FFleetUnit& U : S.Brain.Units)
@@ -517,6 +564,10 @@ static void TestSessions(bool bQuick)
 			const std::string Name = Str("%s %.1f m/s from %3.0f, %s + %s", C.Group, C.Wind, From, C.A, C.B);
 			Check(R.Home == R.Boats && R.RecallMin <= 22.0 && R.bFinite, Str("%s: all %d ashore after the recall (minutes)", Name.c_str(), R.Boats).c_str(), R.RecallMin);
 			Check(R.MaxOutside <= 15.0 && R.bLaid[0] && R.bLaid[1], Str("%s: nobody leaves the area (farthest outside, m); buoys laid", Name.c_str()).c_str(), R.MaxOutside);
+			Check(R.PierGap > 1.0 && R.MooringGap > 0.5 && R.OffshoreAway >= GParams.SwimLineM - 10.0 && R.AwayGroundings == 0,
+				Str("%s: clear of the pier (%.1f m) and the moorings (%.1f m), off the bathers (%.0f m), never stuck aground out there (%d); pier gap", Name.c_str(), R.PierGap, R.MooringGap, R.OffshoreAway, R.AwayGroundings).c_str(), R.PierGap);
+			// capsized and righted: by her crew, else the launch comes (a child's boat after 20 s, any after 60)
+			Check(R.Capsizes == 0 || R.MaxDownS <= 180.0, Str("%s: every capsized boat is upright again within 3 minutes (%d capsizes); the longest down, s", Name.c_str(), R.Capsizes).c_str(), R.MaxDownS);
 			Check(R.Contacts <= 10 * R.Boats && R.Laps >= R.Boats / 2 && R.Metres / R.Boats > 1500.0, Str("%s: contacts (laps %d, %.0f m a boat, %d capsizes, %d tows)", Name.c_str(), R.Laps, R.Metres / R.Boats, R.Capsizes, R.Tows).c_str(), R.Contacts);
 		}
 	}
@@ -545,6 +596,8 @@ static void TestRaces(bool bQuick)
 			Check(R.LastS <= R.FirstS + GParams.FinishWindowS && R.WorstStart < 200.0, Str("%s: the last inside the window (worst start %.0f s, %d general recalls); last, s", Name.c_str(), R.WorstStart, R.GeneralRecalls).c_str(), R.LastS);
 			Check(R.MaxOutside <= 15.0 && R.Contacts <= 30, Str("%s: nobody leaves the area (outside %.1f m); contacts (touches %d, capsizes %d)", Name.c_str(), R.MaxOutside, R.Touches, R.Capsizes).c_str(), R.Contacts);
 			Check(R.Home == R.Boats && R.HomeMin <= 30.0, Str("%s: all ashore after the race (minutes)", Name.c_str()).c_str(), R.HomeMin);
+			Check(R.PierGap > 1.0 && R.MooringGap > 0.5 && R.OffshoreAway >= GParams.SwimLineM - 10.0 && R.AwayGroundings == 0,
+				Str("%s: clear of the pier (%.1f m) and the moorings (%.1f m), off the bathers (%.0f m), never stuck aground out there (%d); pier gap", Name.c_str(), R.PierGap, R.MooringGap, R.OffshoreAway, R.AwayGroundings).c_str(), R.PierGap);
 		}
 	}
 	for (int D = 0; D < 8; D += (bQuick ? 4 : 2))
@@ -554,6 +607,8 @@ static void TestRaces(bool bQuick)
 		const std::string Name = Str("optimists 4.5 m/s from %3.0f (%.0f m)", From, R.LengthM);
 		Check(R.bCourse && R.Finished >= R.Boats - 1 && R.Dns == 0 && R.FirstS <= R.LimitS, Str("%s: %d of %d finish, at most one does not (dsq %d dnf %d dns %d); first, s", Name.c_str(), R.Finished, R.Boats, R.Dsq, R.Dnf, R.Dns).c_str(), R.FirstS);
 		Check(R.MaxOutside <= 15.0 && R.Home == R.Boats && R.HomeMin <= 30.0, Str("%s: inside the area, all ashore after (minutes)", Name.c_str()).c_str(), R.HomeMin);
+		Check(R.PierGap > 1.0 && R.MooringGap > 0.5 && R.OffshoreAway >= GParams.SwimLineM - 10.0 && R.AwayGroundings == 0,
+			Str("%s: clear of the pier (%.1f m) and the moorings (%.1f m), off the bathers (%.0f m), never stuck aground out there (%d); pier gap", Name.c_str(), R.PierGap, R.MooringGap, R.OffshoreAway, R.AwayGroundings).c_str(), R.PierGap);
 	}
 }
 
@@ -579,8 +634,8 @@ int main(int Argc, char** Argv)
 		const double Wind = Argc > 3 ? std::atof(Argv[3]) : 4.0, From = Argc > 4 ? std::atof(Argv[4]) : 250.0;
 		const std::string A = Argc > 5 ? Argv[5] : "follow", B = Argc > 6 ? Argv[6] : "triangle";
 		const FSessionResult R = RunSession(Group, Wind, From, A, B, true);
-		std::printf("boats %d home %d capsizes %d contacts %d laps %d tows %d outside %.1f m recall %.1f min metres/boat %.0f\n", R.Boats, R.Home, R.Capsizes, R.Contacts, R.Laps, R.Tows,
-			R.MaxOutside, R.RecallMin, R.Metres / std::max(1, R.Boats));
+		std::printf("boats %d home %d capsizes %d contacts %d laps %d tows %d outside %.1f m recall %.1f min metres/boat %.0f; clear of the pier %.1f m, the moorings %.1f m, offshore away %.0f m, grounded away %d\n", R.Boats, R.Home, R.Capsizes, R.Contacts, R.Laps, R.Tows,
+			R.MaxOutside, R.RecallMin, R.Metres / std::max(1, R.Boats), R.PierGap, R.MooringGap, R.OffshoreAway, R.AwayGroundings);
 		return 0;
 	}
 	if (Mode == "race")

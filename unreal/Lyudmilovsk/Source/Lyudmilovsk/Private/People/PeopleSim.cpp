@@ -4,6 +4,7 @@
 #include <cstring>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -4466,6 +4467,52 @@ namespace LyudPeople
 		return X >= A.CycleRun ? A.CycleRun + A.CycleStand - X : 0.0;
 	}
 
+	static long long CycleIndexAt(const FActivity& A, double Time)
+	{
+		return (long long)std::floor((Time - A.CycleOffset) / (A.CycleRun + A.CycleStand));
+	}
+
+	void FWorld::LatchCycles()
+	{
+		if (CycleGo.size() != Activities.size())
+		{
+			CycleActs.clear();
+			for (int I = 0; I < (int)Activities.size(); I++)
+			{
+				if (Activities[(size_t)I].CycleRun > 0.0)
+				{
+					CycleActs.push_back(I);
+				}
+			}
+			CycleSeen.assign(Activities.size(), std::numeric_limits<long long>::min());
+			CycleGo.assign(Activities.size(), 0);
+		}
+		for (const int I : CycleActs)
+		{
+			const FActivity& A = Activities[(size_t)I];
+			if (CycleStands(A))
+			{
+				CycleSeen[(size_t)I] = CycleIndexAt(A, Time);
+				CycleGo[(size_t)I] = ConditionOk(A) ? 1 : 0;
+			}
+		}
+	}
+
+	bool FWorld::CycleGoes(const FActivity& A) const
+	{
+		if (!(A.CycleRun > 0.0) || CycleStands(A))
+		{
+			return ConditionOk(A);
+		}
+		const size_t I = (size_t)(&A - Activities.data());
+		// the run of cycle n follows the stand of cycle n - 1
+		if (I < CycleSeen.size() && CycleSeen[I] == CycleIndexAt(A, Time) - 1)
+		{
+			return CycleGo[I] != 0;
+		}
+		return ConditionOk(A);
+	}
+
 	void FWorld::Arrive(FPerson& P)
 	{
 		DropBike(P);
@@ -5640,6 +5687,7 @@ namespace LyudPeople
 		}
 		Time += Dt;
 		SyncSunDuties();
+		LatchCycles();
 		if (!Queues.empty())
 		{
 			StepQueues();       // (a few dozen lines of a few spots: every step, so nobody stands behind a gap)
@@ -5800,7 +5848,12 @@ namespace LyudPeople
 					}
 					if (!P.bCycleWait && !bStands)
 					{
-						break;      // mid-go: whatever calls them waits for the stop (a go is two minutes)
+						if (CycleGoes(Ride))
+						{
+							break;      // mid-go: whatever calls them waits for the stop (a go is two minutes)
+						}
+						// shut while it stood (the closing hour, a shower): the ride stays at rest, so off they get
+						P.Until = std::min(P.Until, Time + 3.0);
 					}
 				}
 				if ((Time >= P.Until && !bMidSweep) || bDutyCalls || (P.Path.empty() && !bMidSweep && Interrupt(P, Dt)))

@@ -546,6 +546,17 @@ namespace LyudPeople
 		/** A ride's cycle (FActivity::CycleRun...): does it stand for boarding now, and the seconds of standing left. */
 		bool CycleStands(const FActivity& A) const;
 		double CycleStandLeft(const FActivity& A) const;
+		/** Does the ride turn in this run? As the game's ride decides it (ALyudFunfair, ALyudFairRides: R.bGo): while it stands,
+		 *  by its condition, so a go begun is finished though the condition goes off, and a ride shut during its stand stays
+		 *  at rest the next run. Latched every Step (LatchCycles); a run whose stand was not seen (a clock jump) asks the
+		 *  condition now. While it stands: its condition now. */
+		bool CycleGoes(const FActivity& A) const;
+		/** The cycle activities' latches: per activity, the last cycle (floor((Time - offset) / period)) seen standing and
+		 *  whether its condition was on then. */
+		std::vector<int> CycleActs;
+		std::vector<long long> CycleSeen;
+		std::vector<uint8_t> CycleGo;
+		void LatchCycles();
 		std::vector<std::string> CondNames;
 		std::vector<uint8_t> CondOn;
 
