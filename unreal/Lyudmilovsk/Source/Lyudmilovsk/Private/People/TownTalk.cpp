@@ -697,13 +697,10 @@ bool ULyudTownTalkSubsystem::Busy(int32 Person) const
 
 AActor* ULyudTownTalkSubsystem::ActorOf(int32 Person) const
 {
+	// the actor alone (GetPerson's FPersonInfo::Actor), not the whole info: GetPerson builds a dozen strings, names and a
+	// map of needs, and this is asked for every pair weighed for an exchange and every line put up
 	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
-	FPersonInfo Info;
-	if (!Life || !Life->GetPerson(Person, Info))
-	{
-		return nullptr;
-	}
-	AActor* A = Info.Actor.Get();
+	AActor* A = Life ? Life->GetPersonActor(Person) : nullptr;
 	return IsValid(A) && !A->IsHidden() ? A : nullptr;
 }
 
