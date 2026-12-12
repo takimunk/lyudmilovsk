@@ -1048,6 +1048,8 @@ static void RealChecks(const std::string& Path)
 	// (tools/city/content/x_place_quests.json)
 	// + 2: the edge quests' "I have seen it" (library.topi.done, lifeguard.hatch.done: offered at their quest's last stage,
 	// tools/city/content/x_edge_quests.json)
+	// + 2: the cart quests' "I have done it" (news.soda.done, street_kvass.float.done: offered at their quest's last stage,
+	// tools/city/content/x_cart_quests.json)
 	{
 		// the sky set's comet is a bonus piece: the set is whole without it, and the comet still stamps
 		FModel Sky = M;
@@ -1071,7 +1073,7 @@ static void RealChecks(const std::string& Path)
 	{
 		Festive += M.Topics[(size_t)I].When.IsFestive() && !Reached.count(I) ? 1 : 0;
 	}
-	CHECK((int)Reached.size() + 6 + 5 + 2 + 1 + 2 + 2 + 2 + Festive >= (int)M.Topics.size(), "%d of %d topics are offered on a fresh save at some hour (the rest wait for heard, did, read or count; %d for their holiday)",
+	CHECK((int)Reached.size() + 6 + 5 + 2 + 1 + 2 + 2 + 2 + 2 + Festive >= (int)M.Topics.size(), "%d of %d topics are offered on a fresh save at some hour (the rest wait for heard, did, read or count; %d for their holiday)",
 		(int)Reached.size(), (int)M.Topics.size(), Festive);
 	// the room tones: every tone a plot names is there, a closed tone is a tone, volumes in 0..1, every min <= max
 	int BadTone = 0, Loud = 0;

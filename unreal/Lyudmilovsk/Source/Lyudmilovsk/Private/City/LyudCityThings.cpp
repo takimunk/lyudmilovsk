@@ -2265,6 +2265,9 @@ void ULyudCityThings::CollectionViews(TArray<FCollectionView>& Out) const
 		V.Title = LyudText::Get(LyudCityThingsImpl::Str(Row.Of->Title));
 		V.Reward = Row.Of->Reward.Any() ? LyudText::Get(LyudCityThingsImpl::Str(Row.Of->Reward.Name)) : FText::GetEmpty();
 		V.Got = Row.Got;
+		V.Needed = (int32)Row.Of->Needed();
+		V.GotNeeded = (int32)Model->CountNeededStamps(Row.Of->Id);
+		V.bComplete = Model->IsComplete(Row.Of->Id);
 		V.bRewarded = Row.bRewarded;
 		const int32 PieceCount = (int32)Row.Slots.size();
 		for (int32 PieceAt = 0; PieceAt < PieceCount; ++PieceAt)
@@ -2311,8 +2314,9 @@ void ULyudCityThings::ShowCollections(bool bPage)
 	FString Body;
 	for (const LyudCity::FCollection& C : Model->Collections)
 	{
-		const int32 Got = Model->CountStamps(C.Id);
-		const int32 All = (int32)C.Pieces.size();
+		// of the pieces the set needs (the sky set's bonus comet left out, as the diary's page counts)
+		const int32 Got = Model->CountNeededStamps(C.Id);
+		const int32 All = (int32)C.Needed();
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: collection %s: %d of %d"), *LyudCityThingsImpl::Str(C.Id), Got, All);
 		if (!Body.IsEmpty())
 		{

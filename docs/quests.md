@@ -342,6 +342,32 @@ quest_coverage counts them as generic and the machines stay "uncovered"; the sod
 | `soda_round` «Сироп по расписанию» | `do soda_plain` (an old man at the machine: the syrup changes daily) | `do pev_poster` (`no_skip`: the pencilled syrup days); `do soda_syrup` ×3 (`no_skip`); `do pev_light` | the promenade poster, any soda machines, the evening light | 10 rubles |
 | `street_hot_day` «Жаркий день» | `do buy_street_kvass` (the barrel's vendor: take her friend at the cart a mug) | `do buy_street_kvass` + `have kvass` (`no_skip`); `have kvass` + `do buy_street_icecream` (`no_skip`); `do street_dominoes` | the kvass barrel, the ice-cream cart (hot days), the yard's domino table (evenings) | 6 rubles, an eskimo |
 
+### The cart quests
+
+Two content-file quests (`tools/city/content/x_cart_quests.json`, words in `strings/x_cart_quests.json`) for the soda
+machines and the street carts, given as staff topics like the edge quests: the topic sets `cart_soda` (named from
+talk.json's list of the newspaper kiosk, `buy_kiosk_news`) and `cart_float` (named from x_street.json's list of the kvass
+barrel, `buy_street_kvass`); the second topic is offered only on the last stage.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `soda_three_kopecks` «Три копейки с сиропом» | `ask news.soda` (the newspaper kiosk's clerk never gets the twenty steps to the soda machine; she wants the syrup of the day for the corner of the paper) | `do soda_syrup` (`no_skip`); `ask news.soda.done` | any soda machine (May-October), a newspaper kiosk | 5 rubles, a daily paper |
+| `kvass_plombir` «Квас с пломбиром» | `ask street_kvass.float` (the kvass seller has argued twenty years with Nina at the ice-cream cart: is kvass good with a plombir in it?) | `have kvass` + `have ice_cream` (`no_skip`); `ask street_kvass.float.done` | the kvass barrel and the ice-cream cart (hot days) | 6 rubles, a kvass |
+
+The citysim count of topics offered on a fresh save allows for the two answers (`citytest.cpp`).
+
+### The evening card
+
+One content-file quest (`tools/city/content/x_card_quests.json`, words in `strings/x_card_quests.json`) that gives the
+promenade's board and evening light (`P-PROM-BOARD`, `P-PROM-LIGHT`) a second, quieter use and ends in the hero's room
+(`P-HOME`). It is a staff topic like the edge quests: the topic set `card_evening` is listed on the souvenir counter's
+act (`buy_souvenirs`) in talk.json. The seller says the evening postcards sell out in summer, and that one is worth
+having only after seeing that evening yourself. It is offered on a fresh save, so the citysim topic allowance is unchanged.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `prom_evening_card` «Вечерняя открытка» | `ask souvenir.evening` (a souvenir seller: see the evening first, then pin the card up at home) | `do pev_poster` (`no_skip`); `do pev_light` (`no_skip`); `have postcard` + `do myroom_place` | the board by the dance floor, the evening light, the hero's pin board | 10 rubles, a badge |
+
 ### The edge quests
 
 Two content-file quests (`tools/city/content/x_edge_quests.json`, words in `strings/x_edge_quests.json`) for the map's two
