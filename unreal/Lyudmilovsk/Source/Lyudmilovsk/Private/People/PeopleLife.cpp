@@ -3307,15 +3307,22 @@ void ANpcBody::SetPoseProps(UStaticMesh* InBook, UStaticMesh* InSpoon)
 
 void ANpcBody::PlacePoseProp(int32 Which)
 {
-	static const FName HandN[2] = { TEXT("hand_l"), TEXT("hand_r") }, KnuckleN[2] = { TEXT("middle_01_l"), TEXT("middle_01_r") },
-		ThumbN[2] = { TEXT("thumb_01_l"), TEXT("thumb_01_r") }, PinkyN[2] = { TEXT("pinky_01_l"), TEXT("pinky_01_r") };
+	// (the hands' bones by the indices found once per mesh, as PlaceMannerProp: by name it was a dozen lookups in the mesh's
+	// bones per reader and eater every frame, and two for everybody else)
+	using FB = FLyudBodyBones;
+	static const FB::EBone HandN[2] = { FB::HandL, FB::HandR }, KnuckleN[2] = { FB::MiddleL, FB::MiddleR },
+		ThumbN[2] = { FB::ThumbL, FB::ThumbR }, PinkyN[2] = { FB::PinkyL, FB::PinkyR };
 	UStaticMesh* Want = Which == 1 ? PoseBook.Get() : (Which == 2 ? PoseSpoon.Get() : nullptr);
-	const bool bShow = Want && Mesh->GetBoneIndex(HandN[0]) != INDEX_NONE && Mesh->GetBoneIndex(HandN[1]) != INDEX_NONE
-		&& Mesh->GetBoneIndex(KnuckleN[1]) != INDEX_NONE;
+	const bool bShow = Want && Bones.Has(Mesh, FB::HandL) && Bones.Has(Mesh, FB::HandR) && Bones.Has(Mesh, FB::MiddleR);
 	if (!bShow)
 	{
+		if (!PoseProp->IsVisible())
+		{
+			PosePropFade = 0.f;
+			return;
+		}
 		// the last book or spoon shrinks away on the hand's socket (at once with no hand bones or no mesh to show)
-		const bool bCanFade = PoseProp->GetStaticMesh() != nullptr && Mesh->GetBoneIndex(HandN[1]) != INDEX_NONE;
+		const bool bCanFade = PoseProp->GetStaticMesh() != nullptr && Bones.Has(Mesh, FB::HandR);
 		if (!bCanFade && PoseProp->IsVisible())
 		{
 			PoseProp->SetVisibility(false);
@@ -3334,9 +3341,9 @@ void ANpcBody::PlacePoseProp(int32 Which)
 	FVector At[2], Fingers[2], ThumbWay[2], Palm[2];
 	for (int32 I = 0; I < 2; I++)
 	{
-		const FVector H = Mesh->GetBoneLocation(HandN[I]);
-		Fingers[I] = (Mesh->GetBoneLocation(KnuckleN[I]) - H).GetSafeNormal();
-		ThumbWay[I] = (Mesh->GetBoneLocation(ThumbN[I]) - Mesh->GetBoneLocation(PinkyN[I])).GetSafeNormal();
+		const FVector H = Bones.Bone(Mesh, HandN[I]);
+		Fingers[I] = (Bones.Bone(Mesh, KnuckleN[I]) - H).GetSafeNormal();
+		ThumbWay[I] = (Bones.Bone(Mesh, ThumbN[I]) - Bones.Bone(Mesh, PinkyN[I])).GetSafeNormal();
 		Palm[I] = FVector::CrossProduct(Fingers[I], ThumbWay[I]).GetSafeNormal() * (I == 1 ? 1.f : -1.f);
 		At[I] = H + Fingers[I] * (7.f * S) + Palm[I] * (2.5f * S);
 	}
@@ -3347,8 +3354,7 @@ void ANpcBody::PlacePoseProp(int32 Which)
 		// the open book at the chest between the palms, its face up to the eyes (the reader manner's two-handed hold)
 		Loc = (At[0] + At[1]) * 0.5;
 		const FVector Across = (At[0] - At[1]).GetSafeNormal(UE_SMALL_NUMBER, GetActorQuat().GetAxisX());
-		static const FName HeadN(TEXT("head"));
-		const FVector Face = Mesh->GetBoneLocation(HeadN) + FVector(0.f, 0.f, 8.f) - Loc;
+		const FVector Face = Bones.Bone(Mesh, FB::Head) + FVector(0.f, 0.f, 8.f) - Loc;
 		Rot = FRotationMatrix::MakeFromXZ(Across, Face).Rotator();
 	}
 	else
@@ -3360,9 +3366,9 @@ void ANpcBody::PlacePoseProp(int32 Which)
 		Rot = FRotationMatrix::MakeFromXZ(Along, Fingers[1]).Rotator();
 	}
 	// on the hand's socket (the book's: the right hand, as the manners'), placed relative to it as the last pose left it
-	if (PoseProp->GetAttachParent() != Mesh || PoseProp->GetAttachSocketName() != HandN[1])
+	if (PoseProp->GetAttachParent() != Mesh || PoseProp->GetAttachSocketName() != FB::Name(FB::HandR))
 	{
-		PoseProp->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, HandN[1]);
+		PoseProp->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform, FB::Name(FB::HandR));
 	}
 	PoseProp->SetWorldLocationAndRotation(Loc, Rot);
 }
