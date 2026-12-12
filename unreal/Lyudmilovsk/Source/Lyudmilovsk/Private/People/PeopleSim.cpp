@@ -3052,6 +3052,14 @@ namespace LyudPeople
 		{
 			return -1e9f;
 		}
+		// nor one short errand after another at the same counter or stall (postcards, then the shop's line at the same kiosk,
+		// then postcards again: a dozen turns an hour). P.Place, P.Slot: where they were last (kept till the next choice)
+		if ((A.MaxMinutes <= 12.f || Slots[(size_t)S].Queue >= 0) && P.PrevActivity >= 0 && P.Place == Slots[(size_t)S].Place
+			&& Time - P.PrevActivityEnd < 0.75 * HourS
+			&& (Activities[(size_t)P.PrevActivity].MaxMinutes <= 12.f || (P.Slot >= 0 && Slots[(size_t)P.Slot].Queue >= 0)))
+		{
+			return -1e9f;
+		}
 		OutSlot = S;
 		// time left before bed or the day's next duty: free time ends 20 minutes before it
 		const float Left = FreeHoursLeft(P);
