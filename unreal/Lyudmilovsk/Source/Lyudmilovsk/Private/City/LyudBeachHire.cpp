@@ -383,7 +383,8 @@ void ULyudBeachHire::Tick(float DeltaTime)
 		}
 	}
 	SetPrompt(Offer);
-	if (Offer != 0 && ANpcTalkDirector::UsePressed(PC))
+	// only while the hire's line is the one showing: another line up over it (a talk offer, a pick-up) has that press
+	if (Offer != 0 && (!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		const int32 Do = Offer;
 		Offer = 0;
