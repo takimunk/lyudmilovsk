@@ -12,7 +12,7 @@ Saturday on the pier, and who stops to look.
 | Things, the rows, the patched keys | `Content/PeopleData/activities.json` (`"things"`, rows from `buy_bread` to `circle_choir`) |
 | The circles and their members | `Content/PeopleData/circles.json` |
 | Things in the hands | `Content/PeopleData/manners.json` (rows `"from": "town_pursuits"`, the condition `"has"`) |
-| Lines (ru, en, ja) | `tools/barks/lines/21_pursuits.txt` |
+| Lines (ru, en, ja) | `tools/barks/lines/21_pursuits.txt`; company, gatherings, the birds' other feeders: `23_company.txt` |
 | The game's side: crumbs for the birds, console, developer mode | `PeopleLife.cpp` (`RefreshMorsels`), `Private/People/LyudTownPursuits.cpp` |
 | Test outside the engine | `tools/peoplesim/run.sh pursuits [days] [off]` (`tools/peoplesim/town_pursuits.h`), `run.sh pursuits_rules` (`pursuits_rules.h`) |
 
@@ -28,6 +28,8 @@ They are declared in `activities.json`:
 | `flowers` | 1 | 1 day | a birthday's guest buys them in the morning and carries them to the visit |
 | `catch` | 1 | 1 day | a fish from the shore or the pier: fried at home, or given to the yard cats |
 | `sweet` | 1 | 1 day | kept for the weekend fair's stalls (nothing gives it yet) |
+| `seeds` | 2 | 10 days | sunflower seeds or millet from the market or a kiosk: the pigeons on the square, an old one's bench, the swans |
+| `lard` | 1 | 6 days | a piece of unsalted salo from the market or the shop, in a frost: the yards' bird feeders |
 
 An activity's keys:
 
@@ -77,6 +79,60 @@ nobody on a stay, one circle each; whoever was a member stays one while they sti
 To add a circle: a row in `ROWS` with `"circle": 1`, a line in `CIRCLE_DEFS`, lines in `21_pursuits.txt`, and a notice
 for the boards in `tools/paper/strings_src.py` (the anglers, the knitters, the painters and the guitar hang on the club
 boards ten days a month in their season, the naturalists on the school's; the choir's notice was there already).
+
+## Company
+
+A walk is often walked with somebody. The rows are tools/town/town_pursuits.py's `COMPANY_ROWS` block (its own block after
+`ROWS`), the code `PeoplePursuits.cpp` from "company and gatherings".
+
+- **Asked along.** Whoever sets out on something with `"company"` (`walk` 0.3, `stroll` 0.4, `night_walk` 0.3, the summer's
+  `prom_evening_walk` 0.5, `feed_pigeons` 0.3; the sociable ask more often) asks one or two of theirs within 25 m along
+  (`FWorld::FormCompany`, from `Start`): the household first (a couple, an old pair, a grown-up and a child of theirs),
+  then friends (`townsfolk.json` friends). Whoever is free for an hour or more, not at a duty, a date, an errand or a
+  meeting, gets up within a few seconds and comes after them (`FPerson::CompanyCall`, `Think`: `FollowCall`).
+- **Fallen in with.** A passer-by with time on their hands who comes within 10 m of a walker they know may fall in beside
+  them for the rest of the walk (`FWorld::Socials`, every 4 s: `JoinWalk`, "fell in with theirs"; two beside one at most).
+- **Side by side.** A follower (`FPerson::WalkWith`, `WalkSide` right or left) is moved after everybody else's step
+  (`FWorld::Accompany`): a step to the leader's side (0.7 m walking, 0.85 m stood), the same way and pace, a quicker step
+  when fallen behind; stood beside them they look where the leader looks and turn to them for a word now and then. The
+  leader dawdles while one is still coming up and walks at the slowest's pace (`CompanyKeep`), waits at a spot for them
+  (`Wander`), and when the leader goes, those with them stop with them and go a few seconds after. Only out of doors on
+  the ground and on their terrace (a door, a stair, a bike: each on by their own way). No way is searched per step.
+- Town talk: `doing = company` (sets `company_walk`, `company_walk_elder`, `company_walk_kid`, the exchanges
+  `company_talk`); `LyudBarks::WithTheirOwn` pairs those walking together.
+
+## Gatherings
+
+Not scheduled: whoever has time on their hands (standing about at something they chose, or on their way somewhere with
+nothing near on their day) and comes within 12 m of one of theirs standing or sitting about out of doors may go over for
+a word (`FWorld::Socials`, `JoinHuddle`). Theirs: the household, friends, and neighbours of one house of an age (the old
+with the old, children with children: `FWorld::Kin`). Friends and the household more, the sociable more, the evening
+(17 to 21:30) half as much again. The one gone up to stays for the talk (not past a duty); a walker stops on their round.
+The comer stands in a ring before them (`huddle_chat`, talk pose) or, at a bench with room, sits down beside them
+(`huddle_sit`); a few more who know the one in the middle may come up, four together at most, nobody new once it has gone
+on twenty minutes. When the one in the middle goes, the others go within a few seconds. Not in the rain, below -6 C, at
+night, at a duty, a date, the outing, a meeting, nor anybody going home beside one of theirs. So the yard's bench fills
+in the evening, mothers stand together by the playground, the old by the dominoes' table, the young on the beach.
+Town talk: `doing = huddle` (sets `huddle`, `huddle_yard`, `huddle_playground`, `huddle_dominoes`, `huddle_beach`,
+`huddle_kid`, the exchanges `huddle_talk`).
+
+## The birds' other feeders
+
+Each feeding has its own food, bought first (the want, as for bread), and its own feed for the birds in the game
+(`"feed"`, BirdsData/feeds.json; `RefreshMorsels` throws a pinch of it before them once a minute, as somebody else's:
+no trust for the player):
+
+| row | where, when | needs | feed (who comes) |
+|---|---|---|---|
+| `feed_pigeons` | the squares, 8 to 19, -8 C and up; may ask theirs along | seeds (`buy_seeds`, market, kiosk) | `feed_grain` (pigeons, rooks, sparrows) |
+| `seeds_bench` | a bench, the fountain, the pond, mornings; a quarter of the old (60+), once a day | seeds | `bird_feed` (sparrows, tits, pigeons) |
+| `feed_swans` | the pond, a grown-up who has a child of theirs (3 to 10) by and takes them along | seeds (grain), bought beforehand by whoever has such a child | `feed_grain` (the mute swans, gulls, pigeons) |
+| `toss_scraps` | the pier, the stone shore, after a catch, once a day | catch (not used up: the head and the scraps) | `scraps_fish` (gulls, hooded crows) |
+| `hang_feeder` | the yards' laundry lines in a frost (2 C and below), daylight | lard (`buy_lard`, market, shop, 3 C and below) | `feed_suet` (tits, sparrows) |
+
+The manner `feed_birds` (the throw) goes with all but the feeder. Town talk: `feed_counter` (exchanges at the counter),
+`feed_buy_seeds`, `feed_pigeons`, `feed_pigeons_kid`, `feed_seeds_bench`, `feed_swans`, `feed_swans_kid`,
+`feed_toss_scraps`, `feed_buy_lard`, `feed_hang_feeder`.
 
 ## Onlookers
 
@@ -134,6 +190,19 @@ A week of the same town and seed (cloud Linux, 984 people; 2026-12-12, after the
 | out of each other's way (over the most, stale, errands near an appointment, idle-less onlookers, on the way over 1.5 h) | all 0 |
 | a step of 2 s: with the pursuits, without | 0.46 ms; (before: 0.637 ms, 0.635 ms) |
 
+A week of company, gatherings and the other feeders (the same town and seed; the frost: two days at -5 C):
+
+| | |
+|---|---|
+| walks set out with theirs, fallen in with on the way | 216, 1154 (stroll 1064, walk 122, night walk 8, the swans 13) |
+| person-minutes walked beside somebody; of the walking steps within 2 m, over 5 m | 31128; 99.9%, 0.03% |
+| gatherings, comers; over again, minutes on average, the longest; most together | 4259, 5015; 4178, 11.6, 42; 4 |
+| where they gathered (most) | the fair 1829, benches 790, the promenade 421, the beach 366, the squares 188, fountains 165, the yards and their benches 116, the sunrise point 113 |
+| person-minutes: pigeons, an old one's seeds, the swans, the gulls | 3540, 290, 367, 164 (seeds bought 197 times, each for a want; none thrown without) |
+| a child at the swans with a grown-up of theirs by | 177 of 177 minutes |
+| the frost: lard bought, feeders hung (without lard) | 60, 59 (0) |
+| a step of 2 s, with all of it (without: the branch it began from, the same machine) | 0.488 ms (0.494 ms) |
+
 ## The book's title
 
 Every library book a resident holds is one of the library's own classics (`"titles"` in circles.json: 342 works of
@@ -150,6 +219,8 @@ lines may hold `{8}`, the title in the player's language (`book.title.<work>`): 
 - `sweet` waits for the weekend fair's stalls.
 - A catch has no prop: it is carried unseen.
 - The story's people (Academgorodok) have no pursuits: townsfolk only begin with things, though anybody may buy bread.
+- Company and gatherings have no animation of their own: the talk pose, a turn of the head; nobody walks arm in arm.
+- The feeder's lard is thrown on the ground before them as a pile; no feeder is hung on the line in the game.
 
 ## What keeps out of whose way
 

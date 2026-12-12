@@ -6460,3 +6460,138 @@ say = town.pursuit_wish_guitar.1..2
 [pursuit_wish_choir]
 doing = circle_choir
 say = town.pursuit_wish_choir.1..2
+
+# Company and gatherings (docs/town_pursuits.md "Company", "Gatherings", "The birds' other feeders";
+# Private/People/PeoplePursuits.cpp): two or three of theirs walking side by side (doing = company), a few who
+# know each other stopped together for a word (doing = huddle: the yard's bench in the evening, the playground,
+# the dominoes, the beach), and the birds' other feeders: seeds for the pigeons on the square, the old ones'
+# sunflower seeds on a bench, a child and a grown-up at the swans, an angler's scraps for the gulls, lard hung
+# on the yards' feeders in a frost.
+# No first-person past tense here: the lines are said by men and women alike.
+# The birds' other feeders.
+
+[company_walk]
+doing = company
+age = teen adult elder
+say = town.company_walk.1..4
+
+[company_walk_elder]
+doing = company
+age = elder
+weight = 2
+say = town.company_walk_elder.1..3
+
+[company_walk_kid]
+doing = company
+age = kid
+say = town.company_walk_kid.1..2
+
+[company_talk]
+doing = company
+doing2 = company
+age = teen adult elder
+age2 = teen adult elder
+weight = 5
+talk = town.company_talk1.1 | town.company_talk1.2
+talk = town.company_talk2.1 | town.company_talk2.2
+talk = town.company_talk3.1 | town.company_talk3.2 | town.company_talk3.3
+
+[huddle]
+doing = huddle
+age = teen adult elder
+say = town.huddle.1..4
+
+[huddle_yard]
+doing = huddle
+at = bench
+hours = 17-22
+age = adult elder
+weight = 3
+say = town.huddle_yard.1..3
+
+[huddle_playground]
+doing = huddle
+at = playground
+age = adult
+weight = 3
+say = town.huddle_playground.1..3
+
+[huddle_dominoes]
+doing = huddle
+at = domino_table
+age = elder
+weight = 3
+say = town.huddle_dominoes.1..3
+
+[huddle_beach]
+doing = huddle
+at = beach
+age = teen
+weight = 3
+say = town.huddle_beach.1..2
+
+[huddle_kid]
+doing = huddle
+age = kid
+say = town.huddle_kid.1..2
+
+[huddle_talk]
+doing = huddle
+doing2 = huddle
+age = teen adult elder
+age2 = teen adult elder
+weight = 6
+talk = town.huddle_talk1.1 | town.huddle_talk1.2 | town.huddle_talk1.3
+talk = town.huddle_talk2.1 | town.huddle_talk2.2
+talk = town.huddle_talk3.1 | town.huddle_talk3.2 | town.huddle_talk3.3
+talk = town.huddle_talk4.1 | town.huddle_talk4.2
+
+[feed_buy_seeds]
+doing = buy_seeds
+say = town.feed_buy_seeds.1..2
+
+[feed_counter]
+doing = buy_seeds buy_lard buy_bread
+doing2 = work
+weight = 4
+talk = town.feed_counter1.1 | town.feed_counter1.2 | town.feed_counter1.3
+talk = town.feed_counter2.1 | town.feed_counter2.2
+talk = town.feed_counter3.1 | town.feed_counter3.2
+talk = town.feed_counter4.1 | town.feed_counter4.2
+
+[feed_pigeons]
+doing = feed_pigeons
+age = teen adult elder
+say = town.feed_pigeons.1..3
+
+[feed_pigeons_kid]
+doing = feed_pigeons
+age = kid
+say = town.feed_pigeons_kid.1..2
+
+[feed_seeds_bench]
+doing = seeds_bench
+say = town.feed_seeds_bench.1..3
+
+[feed_swans]
+doing = feed_swans
+age = adult elder
+say = town.feed_swans.1..3
+
+[feed_swans_kid]
+doing = feed_swans
+age = kid
+weight = 2
+say = town.feed_swans_kid.1..3
+
+[feed_toss_scraps]
+doing = toss_scraps
+say = town.feed_toss_scraps.1..3
+
+[feed_buy_lard]
+doing = buy_lard
+say = town.feed_buy_lard.1..2
+
+[feed_hang_feeder]
+doing = hang_feeder
+say = town.feed_hang_feeder.1..3

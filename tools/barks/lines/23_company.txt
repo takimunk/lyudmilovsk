@@ -1,0 +1,195 @@
+## ---------------------------------------------------------------------------------------------------------------
+## Company and gatherings (docs/town_pursuits.md "Company", "Gatherings", "The birds' other feeders";
+## Private/People/PeoplePursuits.cpp): two or three of theirs walking side by side (doing = company), a few who
+## know each other stopped together for a word (doing = huddle: the yard's bench in the evening, the playground,
+## the dominoes, the beach), and the birds' other feeders: seeds for the pigeons on the square, the old ones'
+## sunflower seeds on a bench, a child and a grown-up at the swans, an angler's scraps for the gulls, lard hung
+## on the yards' feeders in a frost.
+## No first-person past tense here: the lines are said by men and women alike.
+## ---------------------------------------------------------------------------------------------------------------
+
+[company_walk]
+doing = company
+age = teen adult elder
+say town.company_walk.1 | Не беги ты так, мы же гуляем, а не на поезд опаздываем. | Don't rush, we're out for a walk, not late for a train. | そんなに急がないで。散歩なんだから、汽車に遅れるわけじゃない。
+say town.company_walk.2 | До маяка и обратно? Или до ларька и обратно? | To the lighthouse and back? Or to the kiosk and back? | 灯台まで行って戻る？それとも売店まで？
+say town.company_walk.3 | Вдвоём и дорога короче. | The way's shorter with two. | 二人なら道も短い。
+say town.company_walk.4 | Давай кругом, мимо пруда. Там сейчас лебеди. | Let's go the long way round, past the pond. The swans are there now. | 池のほうを回って行こう。今、白鳥がいるよ。
+
+[company_walk_elder]
+doing = company
+age = elder
+weight = 2
+say town.company_walk_elder.1 | Потихонечку, потихонечку. Нам торопиться некуда. | Slowly does it. We've nowhere to hurry to. | ゆっくり、ゆっくり。急ぐ用もないし。
+say town.company_walk_elder.2 | Каждый вечер один и тот же круг, а всё не надоест. | The same round every evening, and never tired of it. | 毎晩同じ道なのに、ちっとも飽きない。
+say town.company_walk_elder.3 | Под руку держись, тут плитка неровная. | Take my arm, the paving's uneven here. | 腕につかまって。ここは敷石がでこぼこだから。
+
+[company_walk_kid]
+doing = company
+age = kid
+say town.company_walk_kid.1 | А мы куда? А потом мороженое? | Where are we going? And ice cream after? | どこ行くの？そのあとアイス？
+say town.company_walk_kid.2 | Я первый до фонаря! Ну, почти первый. | Me first to the lamp post! Well, nearly first. | 街灯まで一番乗り！…ほぼ一番。
+
+[company_talk]
+doing = company
+doing2 = company
+age = teen adult elder
+age2 = teen adult elder
+weight = 5
+talk
+- town.company_talk1.1 | Смотри, закат какой. | Look at that sunset. | 見て、夕焼け。
+- town.company_talk1.2 | Каждый вечер смотрю, а всё равно смотрю. | I look every evening, and I still look. | 毎晩見てるのに、やっぱり見ちゃう。
+talk
+- town.company_talk2.1 | Ну, рассказывай, как там у вас на работе. | Well, tell me how things are at your work. | で、仕事のほうはどう？
+- town.company_talk2.2 | Ой, давай не про работу. Давай про море. | Oh, not about work. Let's talk about the sea. | 仕事の話はやめよう。海の話をしよう。
+talk
+- town.company_talk3.1 | Зайдём на обратном пути за хлебом? | Shall we get bread on the way back? | 帰りにパンを買っていく？
+- town.company_talk3.2 | И за пряниками. | And gingerbread. | プリャーニクもね。
+- town.company_talk3.3 | Ну и за пряниками. | All right, gingerbread too. | じゃあプリャーニクも。
+
+[huddle]
+doing = huddle
+age = teen adult elder
+say town.huddle.1 | Иду мимо, смотрю — ты тут. Дай, думаю, подойду. | Going by, and there you are. Thought I'd come over. | 通りかかったら、あなたがいたから。ちょっと寄ろうと思って。
+say town.huddle.2 | Ну, какие новости? Только честно, без сплетен. Хотя нет, со сплетнями. | So, what's the news? Honestly, no gossip. No, wait, with gossip. | で、何か新しいことは？うわさ話は抜きで。…いや、やっぱりありで。
+say town.huddle.3 | На минутку только. А то меня дома ждут. | Just for a minute. They're waiting for me at home. | ちょっとだけね。家で待ってるから。
+say town.huddle.4 | Стоим, болтаем, а время-то идёт. | Here we stand chatting, and time's going by. | 立ち話してたら、時間がどんどん過ぎる。
+
+[huddle_yard]
+doing = huddle
+at = bench
+hours = 17-22
+age = adult elder
+weight = 3
+say town.huddle_yard.1 | Вечер тёплый, скамейка своя. Чего ещё надо. | A warm evening, our own bench. What more could you want. | 暖かい夕べに、いつものベンチ。ほかに何がいる？
+say town.huddle_yard.2 | Из третьего подъезда опять ремонт затеяли. Третий год сверлят. | The third entrance is doing up their flat again. Three years of drilling. | 三番玄関の人、また改装だって。もう三年もドリルの音。
+say town.huddle_yard.3 | Двигайся, места всем хватит. | Shove up, there's room for all. | 詰めて。みんな座れるよ。
+
+[huddle_playground]
+doing = huddle
+at = playground
+age = adult
+weight = 3
+say town.huddle_playground.1 | Твой опять на горке вниз головой. Мой тоже. | Yours is going down the slide head first again. Mine too. | お宅の子、また頭から滑り台。うちのもだけど。
+say town.huddle_playground.2 | Пять минут посидим, пока они носятся. Пять минут тишины. | Five minutes' sit while they run about. Five minutes of quiet. | 子どもが走り回ってるあいだに五分だけ。五分の静けさ。
+say town.huddle_playground.3 | Зубы режутся, ночью опять никто не спал. | Teething, so nobody slept again last night. | 歯が生えかけで、ゆうべもみんな眠れなくて。
+
+[huddle_dominoes]
+doing = huddle
+at = domino_table
+age = elder
+weight = 3
+say town.huddle_dominoes.1 | Ты не подсказывай, ты смотри. | Don't give him tips, just watch. | 口出ししないで、見てるだけ。
+say town.huddle_dominoes.2 | Рыба! Ну, почти рыба. | Fish! Well, nearly fish. | 上がり！…いや、もう少しで上がり。
+say town.huddle_dominoes.3 | Я на следующую партию. Запиши. | I'm in the next game. Put me down. | 次の勝負に入れて。書いといて。
+
+[huddle_beach]
+doing = huddle
+at = beach
+age = teen
+weight = 3
+say town.huddle_beach.1 | Кто первый в воду — тот молодец. Кто последний — покупает квас. | First in the water's a hero. Last one buys the kvass. | 最初に海に入った人の勝ち。最後の人はクワスをおごり。
+say town.huddle_beach.2 | Вечером сюда все наши придут. С гитарой. | Everyone's coming down here this evening. With a guitar. | 夕方はみんなここに来るよ。ギター持って。
+
+[huddle_kid]
+doing = huddle
+age = kid
+say town.huddle_kid.1 | Пошли играть! Мы во дворе штаб строим. | Come and play! We're building a den in the yard. | 遊ぼう！中庭で秘密基地を作ってるんだ。
+say town.huddle_kid.2 | А у меня есть фантик, какого ни у кого нет. | I've got a sweet wrapper nobody else has. | 誰も持ってない包み紙を持ってるんだ。
+
+[huddle_talk]
+doing = huddle
+doing2 = huddle
+age = teen adult elder
+age2 = teen adult elder
+weight = 6
+talk
+- town.huddle_talk1.1 | Слыхали, на набережной ярмарка будет? | Heard there'll be a fair on the front? | 海岸通りで市が立つって聞いた？
+- town.huddle_talk1.2 | Каждые выходные обещают. | They promise it every weekend. | 毎週末そう言ってるよ。
+- town.huddle_talk1.3 | Ну вот в эти и будет. | Well, this one it'll happen. | 今度こそ本当だって。
+talk
+- town.huddle_talk2.1 | Как здоровье? | How's your health? | 体の具合はどう？
+- town.huddle_talk2.2 | По погоде. | Depends on the weather. | 天気しだいだね。
+talk
+- town.huddle_talk3.1 | Ой, засиделись. Пора мне. | Oh, we've been at it too long. Time I went. | あら、話し込んじゃった。もう行かなきゃ。
+- town.huddle_talk3.2 | Да посиди ещё пять минут. | Oh, stay five more minutes. | あと五分いなよ。
+- town.huddle_talk3.3 | Пять — и всё. | Five, and that's it. | 五分だけね。
+talk
+- town.huddle_talk4.1 | А помнишь, тут раньше киоск стоял? | Remember there used to be a kiosk here? | ここに昔、売店があったの覚えてる？
+- town.huddle_talk4.2 | С газировкой по три копейки. Ещё бы не помнить. | With fizzy water for three kopecks. How could I forget. | 三コペイカのソーダ水。忘れるもんか。
+
+## The birds' other feeders.
+
+[feed_buy_seeds]
+doing = buy_seeds
+say town.feed_buy_seeds.1 | Кулёчек семечек, только не жареных. Это голубям. | A little bag of seeds, not roasted. They're for the pigeons. | ひまわりの種を一袋。炒ってないの。鳩にやるんだ。
+say town.feed_buy_seeds.2 | Пшена полкило. Нет, не на кашу. | Half a kilo of millet. No, not for porridge. | きびを半キロ。いや、おかゆ用じゃなくて。
+
+[feed_counter]
+doing = buy_seeds buy_lard buy_bread
+doing2 = work
+weight = 4
+talk
+- town.feed_counter1.1 | Семечки сырые есть? | Have you got raw sunflower seeds? | 生のひまわりの種、ある？
+- town.feed_counter1.2 | Есть. Опять голубям? | I have. For the pigeons again? | あるよ。また鳩に？
+- town.feed_counter1.3 | А кому ещё. | Who else. | ほかに誰がいるの。
+talk
+- town.feed_counter2.1 | Пшена стакан. Нет, два. Их сегодня много. | A glass of millet. No, two. There are lots of them today. | きびをコップ一杯。いや、二杯。今日はたくさんいるから。
+- town.feed_counter2.2 | Скоро весь рынок вам кормить придётся. | Soon you'll be feeding the whole market. | そのうち市場じゅうの鳥を養うことになるよ。
+talk
+- town.feed_counter3.1 | Сало только несолёное, для птиц. | Only unsalted lard, for the birds. | 塩なしの脂身を。鳥用に。
+- town.feed_counter3.2 | Для синиц? Вот этот край берите, он мягче. | For the tits? Take this end, it's softer. | 四十雀に？こっちの端にしな。やわらかいから。
+talk
+- town.feed_counter4.1 | Вчерашний хлеб остался? | Any of yesterday's bread left? | 昨日のパン、残ってる？
+- town.feed_counter4.2 | Для уток держу. Берите. | I keep it for the ducks. Take it. | 鴨用に取ってあるよ。どうぞ。
+
+[feed_pigeons]
+doing = feed_pigeons
+age = teen adult elder
+say town.feed_pigeons.1 | Гули-гули-гули. Вон их сколько, со всей площади слетелись. | Coo-coo-coo. Look at them all, the whole square's come down. | クルックー。ほら、広場じゅうから集まってきた。
+say town.feed_pigeons.2 | Этот сизый — нахал. Отойди, дай другим. | That grey one's a cheeky so-and-so. Step aside, let the others have some. | あの灰色のは図々しい。どいて、ほかの子にも。
+say town.feed_pigeons.3 | Пшено им лучше хлеба. Хлеб — это для уток. | Millet suits them better than bread. Bread's for ducks. | 鳩にはパンよりきびがいい。パンは鴨用。
+
+[feed_pigeons_kid]
+doing = feed_pigeons
+age = kid
+say town.feed_pigeons_kid.1 | Они мне на руку сели! Двое! Не шевелись! | They landed on my hand! Two of them! Don't move! | 手にとまった！二羽も！動かないで！
+say town.feed_pigeons_kid.2 | Можно я сам насыплю? Ну пожалуйста. | Can I scatter them myself? Please. | ぼくがまいてもいい？お願い。
+
+[feed_seeds_bench]
+doing = seeds_bench
+say town.feed_seeds_bench.1 | Каждое утро тут. Воробьи меня уже в лицо знают. | Here every morning. The sparrows know my face by now. | 毎朝ここ。雀たちはもう顔を覚えてる。
+say town.feed_seeds_bench.2 | Семечки им, скорлупки мне. Честный обмен. | Seeds for them, shells for me. A fair swap. | 種は鳥に、殻は私に。公平な取引だ。
+say town.feed_seeds_bench.3 | Синичка, синичка, не бойся. Я тут сижу, никуда не спешу. | Little tit, don't be afraid. I'm sitting here, in no hurry. | 四十雀ちゃん、こわくないよ。ここに座ってるだけ、急がないから。
+
+[feed_swans]
+doing = feed_swans
+age = adult elder
+say town.feed_swans.1 | Не близко, не близко. Он хоть и красивый, а щиплется. | Not too close. He's handsome, but he nips. | 近づきすぎないで。きれいだけど、つつくから。
+say town.feed_swans.2 | Бросай в воду, а не на берег. Пусть сам подплывёт. | Throw it in the water, not on the bank. Let him swim up. | 岸じゃなくて水に投げて。向こうから泳いでくるから。
+say town.feed_swans.3 | Это пара. Они так всю жизнь вместе. | That's a pair. They stay together all their lives. | あれは夫婦。一生いっしょにいるんだ。
+
+[feed_swans_kid]
+doing = feed_swans
+age = kid
+weight = 2
+say town.feed_swans_kid.1 | Лебедь! Настоящий! А он меня видит? | A swan! A real one! Can he see me? | 白鳥だ！本物！ぼくのこと見えてる？
+say town.feed_swans_kid.2 | Можно ещё горсточку? Последнюю. Ну самую последнюю. | Can I have another handful? The last one. The very last one. | もうひとつかみいい？最後の。ほんとに最後の。
+say town.feed_swans_kid.3 | Он шипит! Это он здоровается? | He's hissing! Is that hello? | シューって言ってる！あいさつなの？
+
+[feed_toss_scraps]
+doing = toss_scraps
+say town.feed_toss_scraps.1 | Голову — чайкам. Им всё равно, а мне место в ведре. | The head's for the gulls. They don't mind, and it saves room in the bucket. | 頭はカモメに。あっちは気にしないし、こっちはバケツが空く。
+say town.feed_toss_scraps.2 | Лови! Ну, разбойницы, хоть не деритесь. | Catch! You robbers, at least don't fight. | ほら！この泥棒ども、けんかするなよ。
+say town.feed_toss_scraps.3 | Каждый раз одна и та же чайка. С кривой лапой. Узнаёт. | Every time it's the same gull. With the crooked foot. She knows me. | 毎回同じカモメ。足の曲がったやつ。ちゃんと覚えてる。
+
+[feed_buy_lard]
+doing = buy_lard
+say town.feed_buy_lard.1 | Кусочек сала, несолёного. Синицам, в кормушку. | A bit of lard, unsalted. For the tits, in the feeder. | 塩なしの脂身をひとかけ。四十雀の餌台用に。
+say town.feed_buy_lard.2 | Мороз какой. Птицам сейчас без сала никак. | What a frost. The birds can't do without lard now. | ひどい寒さだ。今は鳥に脂身がないと。
+
+[feed_hang_feeder]
+doing = hang_feeder
+say town.feed_hang_feeder.1 | Повешу повыше, чтобы коты не достали. | I'll hang it higher, where the cats can't reach. | 猫が届かないように、高めに吊るそう。
+say town.feed_hang_feeder.2 | Синицы уже ждут, на бельевой верёвке сидят. | The tits are waiting already, sitting on the washing line. | 四十雀がもう物干し綱で待ってる。
+say town.feed_hang_feeder.3 | Зимой покормишь — весной споют. | Feed them in winter, and they'll sing for you in spring. | 冬に餌をやれば、春に歌ってくれる。
