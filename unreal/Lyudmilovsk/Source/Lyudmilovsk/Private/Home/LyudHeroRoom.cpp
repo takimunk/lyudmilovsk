@@ -123,6 +123,7 @@ void ULyudHeroRoom::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		Saves->RegisterSaveObject(TEXT("HeroRoom"), this);
 		Saves->OnNewGame.AddUObject(this, &ULyudHeroRoom::StartOver);
+		Saves->OnAfterLoad.AddUObject(this, &ULyudHeroRoom::OnSaveRestored);
 	}
 	BindCity();
 }
@@ -142,6 +143,7 @@ void ULyudHeroRoom::Deinitialize()
 	{
 		Saves->UnregisterSaveObject(TEXT("HeroRoom"));
 		Saves->OnNewGame.RemoveAll(this);
+		Saves->OnAfterLoad.RemoveAll(this);
 	}
 	Super::Deinitialize();
 }
@@ -432,6 +434,16 @@ void ULyudHeroRoom::OnGameLoaded_Implementation()
 	PrintTextures.Reset();
 	bMindNote = false;
 	MindDay = -1;
+	RefreshAll();
+}
+
+void ULyudHeroRoom::OnSaveRestored(ULyudSaveGame* /*Save*/)
+{
+	if (!Model || !bLoaded)
+	{
+		return;
+	}
+	PrintTextures.Reset();
 	RefreshAll();
 }
 

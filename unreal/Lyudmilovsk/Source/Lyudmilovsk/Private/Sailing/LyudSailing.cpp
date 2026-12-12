@@ -1068,8 +1068,33 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 		}
 	}
 	H.bTowed = H.bTowed || bTowedNow;
+	// the recall, the hire's hours: home, or the launch comes
+	// (a lesson's or a race's boat too: thunder, a gale or the dark called only the hired one in before)
+	bool bHome = S.Brain.bRecall && S.WaterKey != 0;
+	if (!H.bNightOut)
+	{
+		const FSchoolDaylight Light = SchoolDaylight(S.P, S.Date);
+		bHome = bHome || S.Hour > Light.Sunset - 0.25 || S.W.bThunder || S.W.Wind > S.P.Wind[S.P.HeroClass][1] + S.P.RecallMargin;
+	}
+	else
+	{
+		// in by 23:30, and nobody out again till sunrise (the old 23:30-24:00 and 3:00-4:00 windows let him sail on all night)
+		bHome = bHome || S.W.bThunder || S.W.Wind > 8.0 || S.Hour > 23.5 || S.Hour < SchoolDaylight(S.P, S.Date).Sunrise;
+	}
+	for (const FSchoolSessionState& St : S.States)
+	{
+		bHome = bHome || (St.RecallHour >= 0.0 && S.Hour - St.RecallHour < 0.75);
+	}
 	if (!bAboard)
 	{
+		// never boarded, still by the slip: the hours over (or he walked off) and she goes back up the slip,
+		// else she waited there for good and the desk would not hire another
+		if (!bTowedNow && !H.bLeftElsewhere && (At - S.Lp.At).Len() < 70.0
+			&& (bHome || (Hero && FVector::DistSquared2D(Hero->GetActorLocation(), Boat->GetActorLocation()) > FMath::Square(25000.0))))
+		{
+			HeroAshore(false);
+			return;
+		}
 		// E by the boat puts him aboard
 		const APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
 		// (not from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off and aboard too)
@@ -1112,22 +1137,6 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 	ClearPrompt();
 	H.AfloatS += Dt;
 
-	// the recall, the hire's hours: home, or the launch comes
-	bool bHome = S.Brain.bRecall && S.WaterKey != 0;
-	if (H.bHired && !H.bNightOut)
-	{
-		const FSchoolDaylight Light = SchoolDaylight(S.P, S.Date);
-		bHome = bHome || S.Hour > Light.Sunset - 0.25 || S.W.bThunder || S.W.Wind > S.P.Wind[S.P.HeroClass][1] + S.P.RecallMargin;
-	}
-	else if (H.bNightOut)
-	{
-		// in by 23:30, and nobody out again till sunrise (the old 23:30-24:00 and 3:00-4:00 windows let him sail on all night)
-		bHome = bHome || S.W.bThunder || S.W.Wind > 8.0 || S.Hour > 23.5 || S.Hour < SchoolDaylight(S.P, S.Date).Sunrise;
-	}
-	for (const FSchoolSessionState& St : S.States)
-	{
-		bHome = bHome || (St.RecallHour >= 0.0 && S.Hour - St.RecallHour < 0.75);
-	}
 	const double FromHome = (At - S.Brain.Home).Len();
 	if (bHome && !bTowedNow)
 	{
