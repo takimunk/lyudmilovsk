@@ -1,5 +1,5 @@
 {
- "_doc": "Unite block (P-UNITE), second pass: the lobbies lived in (mail, boards, concierge talk, hats, bicycle, pram, plants), the shopping street at mid-height (bakery, haberdashery, news, grocery, toys, barber, a games room with five games), the roof terrace (paddling pool, deck chairs by day and night sky, running track and lap board, badminton, kindergarten sandbox), and Priya Tulegenova's duplex flat 5-12 (entered by a stair down from the street): the postcard album story on the lobby and street boards over game days 0-8+; regulars Gennady Sorokin and Rafael Benitez; quests home_tulegenova and un_pingpong.",
+ "_doc": "Unite block (P-UNITE), second pass: the lobbies lived in (mail, boards, concierge talk, hats, bicycle, pram, plants), the shopping street at mid-height (bakery, haberdashery, news, grocery, toys, barber, a games room with five games), the roof terrace (paddling pool, deck chairs by day and night sky, running track and lap board, badminton, kindergarten sandbox), and Priya Tulegenova's duplex flat 5-12 (entered by a stair down from the street): the postcard album story on the lobby and street boards over game days 0-8+; regulars Gennady Sorokin and Rafael Benitez; quests home_tulegenova and un_pingpong. Third pass (2026-12-12): Priya's flat made a true duplex (the living room double-height at a two-storey window, a gallery with her letter desk over it, the bedroom moved to the back, a china cabinet), the house services behind the barber's (a self-service laundry with a folding job for a sweet, a drying rail, notices; the post window with a shop, parcels, P.O. boxes, forms), the barber's shelf and waiting bench, and on the roof a sun deck with loungers and parasols, a clock for the lap (the lap tells the time), the splash in the paddling pool in May-September, the sculpted stack and an hourglass air intake, the panorama's own words; quest un_parcel (the desk's notice, the post window, the red napkin).",
  "city.un.p.mail": {
   "ru": "E — заглянуть в ящики",
   "en": "E — look in the letter boxes",
@@ -999,5 +999,485 @@
   "ru": "Первый этаж, второй подъезд",
   "en": "Ground floor, entrance 2",
   "ja": "1階・第2玄関"
+ },
+ "city.un.p.wash": {
+  "ru": "E — запустить стирку",
+  "en": "E — put a wash on",
+  "ja": "E：洗濯機を回す"
+ },
+ "city.un.p.fold": {
+  "ru": "E — помочь сложить бельё",
+  "en": "E — help fold the sheets",
+  "ja": "E：シーツをたたむのを手伝う"
+ },
+ "city.un.p.rail": {
+  "ru": "E — оглядеть сушилку",
+  "en": "E — look over the drying rail",
+  "ja": "E：物干しを見る"
+ },
+ "city.un.p.parcel_ask": {
+  "ru": "E — спросить, нет ли посылок",
+  "en": "E — ask if there are any parcels",
+  "ja": "E：小包がないか聞く"
+ },
+ "city.un.p.poboxes": {
+  "ru": "E — заглянуть в абонентские ящики",
+  "en": "E — look at the P.O. boxes",
+  "ja": "E：私書箱をのぞく"
+ },
+ "city.un.p.forms": {
+  "ru": "E — взять бланк",
+  "en": "E — take a form",
+  "ja": "E：用紙を取る"
+ },
+ "city.un.p.desk": {
+  "ru": "E — выдвинуть ящик стола",
+  "en": "E — open the desk drawer",
+  "ja": "E：机の引き出しを開ける"
+ },
+ "city.un.p.china": {
+  "ru": "E — открыть горку с посудой",
+  "en": "E — open the china cabinet",
+  "ja": "E：食器棚を開ける"
+ },
+ "city.un.p.parcel_put": {
+  "ru": "E — к красной салфетке на столе",
+  "en": "E — the red napkin on the table",
+  "ja": "E：テーブルの赤いナプキン"
+ },
+ "city.un.p.lap": {
+  "ru": "E — пробежать круг",
+  "en": "E — run a lap",
+  "ja": "E：一周走る"
+ },
+ "city.un.p.splash": {
+  "ru": "E — пошлёпать по воде",
+  "en": "E — splash about in the water",
+  "ja": "E：水をぱしゃぱしゃする"
+ },
+ "city.un.p.lounger": {
+  "ru": "E — растянуться на шезлонге",
+  "en": "E — stretch out on a lounger",
+  "ja": "E：デッキチェアに寝そべる"
+ },
+ "city.un.p.stack": {
+  "ru": "E — рассмотреть вытяжную трубу",
+  "en": "E — look at the ventilation stack",
+  "ja": "E：換気塔を眺める"
+ },
+ "city.un.p.intake": {
+  "ru": "E — приложить ухо к решётке",
+  "en": "E — put your ear to the grille",
+  "ja": "E：格子に耳を当てる"
+ },
+ "city.un.p.barber_shelf": {
+  "ru": "E — рассмотреть полку мастера",
+  "en": "E — look at the barber's shelf",
+  "ja": "E：理髪師の棚を見る"
+ },
+ "city.shop.un_post.title": {
+  "ru": "Почтовое окно",
+  "en": "Post window",
+  "ja": "郵便窓口"
+ },
+ "city.un.wash.1": {
+  "ru": "Утро, машины свободны. Ты засыпаешь порошок, крутишь ручку на «40», и барабан начинает свою круглую работу. Сорок минут можно думать о чём угодно.",
+  "en": "Morning, the machines are free. You pour in the powder, turn the dial to \"40\", and the drum begins its round work. Forty minutes to think about anything at all.",
+  "ja": "朝、洗濯機は空いている。洗剤を入れてダイヤルを「四十」に回すと、ドラムが丸い仕事を始める。四十分、何を考えてもいい。"
+ },
+ "city.un.wash.2": {
+  "ru": "Днём всё занято, кроме третьей машины: на ней табличка «Не отжимает, но старается». Ты ставишь стирку в неё. Она правда старается.",
+  "en": "By day they are all taken except number three: it has a sign, \"Doesn't spin, but tries\". You put your wash in it. It really does try.",
+  "ja": "昼は三番以外ふさがっている。三番には「脱水しませんが、がんばります」の札。そこに洗濯物を入れる。たしかにがんばっている。"
+ },
+ "city.un.wash.3": {
+  "ru": "Вечером прачечная пахнет мылом и тёплым железом. Кто-то оставил на машине прошлогодний журнал, открытый на выкройке платья.",
+  "en": "In the evening the laundry smells of soap and warm metal. Someone has left last year's magazine on a machine, open at a dress pattern.",
+  "ja": "夕方のランドリーは石けんと温かい鉄のにおいがする。誰かが去年の雑誌を洗濯機の上に置いていった。ワンピースの型紙のページが開いている。"
+ },
+ "city.un.wash.4": {
+  "ru": "Суббота: вдоль стены очередь из тазиков. Каждый тазик знает своё место, а кто сдвинет чужой, тому это припомнят до весны. Ты ставишь свой в конец.",
+  "en": "Saturday: a queue of basins along the wall. Each basin knows its place, and whoever moves somebody else's will hear about it till spring. You put yours at the end.",
+  "ja": "土曜日。壁ぞいにたらいの列。どのたらいも自分の場所を知っていて、他人のを動かした者は春まで言われ続ける。自分のを列の最後に置く。"
+ },
+ "city.un.wash.5": {
+  "ru": "В дождь сюда приходит весь дом: на балконах не высохнет. Сушилка увешана до потолка, и пахнет как внутри облака.",
+  "en": "When it rains the whole house comes here: nothing dries on the balconies. The rail is hung up to the ceiling, and it smells like the inside of a cloud.",
+  "ja": "雨の日は棟じゅうがここに来る。ベランダでは乾かないからだ。物干しは天井までいっぱいで、雲の中のようなにおいがする。"
+ },
+ "city.un.fold.1": {
+  "ru": "Женщина с девятого этажа берёт один конец простыни, ты другой. Встряхнуть, сложить пополам, ещё раз, шагнуть навстречу. Она суёт тебе конфету «за работу» и не слушает возражений.",
+  "en": "A woman from the ninth floor takes one end of the sheet, you take the other. Shake, fold in half, again, step towards each other. She presses a sweet on you \"for the work\" and won't hear a word against it.",
+  "ja": "九階の女性がシーツの片端を持ち、君がもう片端を持つ。振って、半分に折って、もう一度、互いに歩み寄る。彼女は「お駄賃」と飴を押しつけ、断らせてくれない。"
+ },
+ "city.un.fold.2": {
+  "ru": "Пододеяльники складываются хуже простыней: у них есть мнение. Вдвоём с пенсионером с одиннадцатого вы побеждаете четыре штуки. Он угощает тебя конфетой из кармана пиджака.",
+  "en": "Duvet covers fold worse than sheets: they have opinions. With a pensioner from the eleventh floor you defeat four of them. He treats you to a sweet from his jacket pocket.",
+  "ja": "布団カバーはシーツよりたたみにくい。意見があるのだ。十一階の年金生活者と二人で四枚を打ち負かす。彼は上着のポケットから飴をくれる。"
+ },
+ "city.un.fold.3": {
+  "ru": "Девочка лет двенадцати с бельём всей семьи в двух сумках. Складывает быстрее тебя и показывает, как углы «прячутся внутрь». Конфету от мамы она вручает с большим достоинством.",
+  "en": "A girl of about twelve with her whole family's linen in two bags. She folds faster than you and shows how the corners \"hide inside\". She hands over a sweet from her mother with great dignity.",
+  "ja": "家族全員の洗濯物を袋二つに入れた十二歳くらいの女の子。君より速くたたみ、角を「中に隠す」やり方を見せてくれる。母親からの飴を、威厳たっぷりに渡してくれる。"
+ },
+ "city.un.fold.4": {
+  "ru": "Сегодня ты уже помогал, и стопка чистого белья выше тебя ростом. Ты просто разглаживаешь верхнюю простыню ладонью. Тёплая.",
+  "en": "You've already helped today, and the pile of clean linen is taller than you. You just smooth the top sheet with your palm. It's warm.",
+  "ja": "今日はもう手伝った。きれいなシーツの山は君の背より高い。いちばん上のシーツを手のひらでなでるだけにする。温かい。"
+ },
+ "city.un.rail.1": {
+  "ru": "На сушилке рубашки висят по росту, как семья на фотографии: от отцовской до самой маленькой, с якорями.",
+  "en": "The shirts on the rail hang by height, like a family in a photograph: from the father's down to the smallest one, with anchors on it.",
+  "ja": "物干しのシャツは背の順に並んでいる。家族写真のように、父親のものから、錨の柄のいちばん小さいものまで。"
+ },
+ "city.un.rail.2": {
+  "ru": "Простыня с вышитой меткой «5-12 П.Т.»: Прия метит бельё, как в пятидесятые. Рядом её фартук в мелкий цветок.",
+  "en": "A sheet with an embroidered mark, \"5-12 P.T.\": Priya marks her linen as people did in the fifties. Next to it, her apron with a small flower print.",
+  "ja": "「5-12 P.T.」と刺繍のあるシーツ。プリヤは五十年代のように洗濯物に印をつける。隣には小花柄の彼女のエプロン。"
+ },
+ "city.un.rail.3": {
+  "ru": "Чья-то тельняшка сохнет третий день. Её никто не забирает и никто не трогает: так висят флаги.",
+  "en": "Somebody's striped sailor's vest has been drying for three days. Nobody takes it and nobody touches it: that is how flags hang.",
+  "ja": "誰かのボーダーの水兵シャツが三日前から干してある。誰も取りに来ないし、誰も触らない。旗とはそういうふうに掛かっているものだ。"
+ },
+ "city.un.lbench.1": {
+  "ru": "Машины гудят на разные голоса: у одной бас, у другой что-то вроде частушки. Сорок минут — хорошая мера, чтобы ничего не делать.",
+  "en": "The machines hum in different voices: one a bass, another something like a ditty. Forty minutes is a good measure for doing nothing.",
+  "ja": "洗濯機はそれぞれ違う声でうなる。一台は低音、もう一台は小唄のよう。四十分は、何もしないのにちょうどいい長さだ。"
+ },
+ "city.un.lbench.2": {
+  "ru": "В заднем окне — дворы и бельё на балконах соседних домов. Сидишь в прачечной и смотришь на чужое бельё: город разговаривает сам с собой.",
+  "en": "In the back window, the yards and the washing on the balconies of the next houses. You sit in a laundry looking at other people's laundry: the town talking to itself.",
+  "ja": "裏の窓には中庭と、隣の建物のベランダの洗濯物。ランドリーに座って、よその洗濯物を眺める。町が独り言を言っている。"
+ },
+ "city.un.lboard.1": {
+  "ru": "«Машина №3 не отжимает. Не ругайте её, она старается. Мастер обещан на четверг. Домком».",
+  "en": "\"Machine no. 3 does not spin. Don't scold it, it is trying. The repairman is promised for Thursday. House committee.\"",
+  "ja": "「三番の洗濯機は脱水しません。叱らないでください、がんばっています。修理屋は木曜に来る約束です。住宅委員会」"
+ },
+ "city.un.lboard.2": {
+  "ru": "«Мастер был. Сказал: \"А что вы хотите, ей тридцать лет\". Машина №3 теперь отжимает по вторникам».",
+  "en": "\"The repairman came. He said: 'What do you expect, she's thirty years old.' Machine no. 3 now spins on Tuesdays.\"",
+  "ja": "「修理屋が来ました。『三十歳なんだから仕方ないでしょう』とのこと。三番は今後、火曜日に脱水します」"
+ },
+ "city.un.lboard.3": {
+  "ru": "«Найден носок, синий, в полоску, один. Висит на гвоздике у двери. Второй, видимо, ушёл в море».",
+  "en": "\"Found: one sock, blue, striped. Hanging on the nail by the door. The other one has evidently gone to sea.\"",
+  "ja": "「靴下を拾いました。青、しま模様、片方だけ。ドアのそばの釘に掛けてあります。もう片方はどうやら海へ出たようです」"
+ },
+ "city.un.lboard.4": {
+  "ru": "«Порошок сыпать мерной ложкой, а не \"на глаз\": глаз у всех разный. Прачечная открыта с 7 до 22».",
+  "en": "\"Measure the powder with the spoon, not 'by eye': everybody's eye is different. The laundry is open from 7 to 22.\"",
+  "ja": "「洗剤は目分量ではなく計量スプーンで。目は人それぞれです。ランドリーは七時から二十二時まで」"
+ },
+ "city.un.closed.laundry": {
+  "ru": "Прачечная закрыта до семи утра: машины отдыхают, дверцы приоткрыты, чтобы барабаны проветрились.",
+  "en": "The laundry is shut till seven in the morning: the machines are resting, their doors ajar so the drums can air.",
+  "ja": "ランドリーは朝七時まで閉まっている。洗濯機は休憩中で、ドラムに風を通すため扉が少し開けてある。"
+ },
+ "city.un.parcel.1": {
+  "ru": "«Посылки? Сейчас посмотрю». Почтальонша сдвигает очки на лоб и ведёт пальцем по полке: «Алма-Ата, Тулегеновой, 5-12. Вы от неё? Распишитесь вот тут». Ящик лёгкий и пахнет яблоками.",
+  "en": "\"Parcels? Let me look.\" The post clerk pushes her glasses up and runs a finger along the shelf: \"Alma-Ata, for Tulegenova, 5-12. Are you from her? Sign here.\" The box is light and smells of apples.",
+  "ja": "「小包ですか？ 見てみますね」。郵便係は眼鏡を額に上げ、棚を指でたどる。「アルマアタから、トゥレゲノワさん、5-12。代理の方？ ここにサインを」。箱は軽く、りんごの香りがする。"
+ },
+ "city.un.parcel.2": {
+  "ru": "Для тебя ничего. Почтальонша показывает полку: «Эта в Ригу, эта к нам из Мурманска, а эту неделю никто не берёт: Хокону Янсену. Скажите ему, если увидите».",
+  "en": "Nothing for you. The clerk shows you the shelf: \"This one goes to Riga, this one came to us from Murmansk, and nobody has collected this one for a week: for Håkon Jansen. Tell him if you see him.\"",
+  "ja": "君宛てのものはない。郵便係が棚を見せる。「これはリガ行き、これはムルマンスクから届いたもの、そしてこれは一週間誰も取りに来ない。ホーコン・ヤンセンさん宛て。見かけたら伝えてください」"
+ },
+ "city.un.parcel.3": {
+  "ru": "Сегодня пусто. Почтальонша раскладывает открытки по этажам и вслух читает самые трогательные. Говорит, это входит в обязанности.",
+  "en": "Nothing today. The clerk sorts postcards by floor and reads the most touching ones aloud. She says it is part of the job.",
+  "ja": "今日は何もない。郵便係は絵はがきを階ごとに仕分け、いちばん心のこもったものを声に出して読む。それも仕事のうちだそうだ。"
+ },
+ "city.un.pob.1": {
+  "ru": "Тридцать ящиков, на каждом номер и чья-то фамилия на полоске пластыря. В 5-12 сквозь щель белеет конверт.",
+  "en": "Thirty boxes, each with a number and somebody's name on a strip of sticking plaster. Through the slot of 5-12 an envelope shows white.",
+  "ja": "三十の箱、それぞれに番号と、ばんそうこうに書いた誰かの名前。5-12の差し入れ口から白い封筒がのぞいている。"
+ },
+ "city.un.pob.2": {
+  "ru": "Ящик 11-28 набит газетами: Тигран Ткачук выписывает три и читает все, от передовицы до прогноза погоды.",
+  "en": "Box 11-28 is stuffed with newspapers: Tigran Tkachuk takes three and reads them all, from the leader to the weather.",
+  "ja": "11-28の箱は新聞でいっぱいだ。ティグラン・トカチュクは三紙を取っていて、社説から天気予報まで全部読む。"
+ },
+ "city.un.pob.3": {
+  "ru": "На ящике 13-09 записка детским почерком: «Хокон, ключ у консьержа. Ты опять его потерял».",
+  "en": "A note on box 13-09 in a child's handwriting: \"Håkon, the key is with the concierge. You lost it again.\"",
+  "ja": "13-09の箱に子どもの字のメモ。「ホーコン、鍵は管理人さんのところ。また失くしたでしょ」"
+ },
+ "city.un.forms.1": {
+  "ru": "Бланк перевода, бланк телеграммы, бланк извещения. Ручка на цепочке пишет только с третьего раза: проверено поколениями.",
+  "en": "A money order form, a telegram form, a notice form. The pen on its chain writes only at the third try: tested by generations.",
+  "ja": "送金用紙、電報用紙、通知用紙。鎖つきのペンは三度目でやっと書ける。何世代もかけて確かめられたことだ。"
+ },
+ "city.un.forms.2": {
+  "ru": "Под стеклом на столе образец, как правильно писать адрес: письмо идёт «в город Людмиловск, до востребования, Ивану Ивановичу». Иван Иванович так и не пришёл.",
+  "en": "Under the glass on the desk, a sample of how to write an address: the letter goes \"to the town of Lyudmilovsk, poste restante, to Ivan Ivanovich\". Ivan Ivanovich never came for it.",
+  "ja": "机のガラスの下に宛名の書き方の見本。手紙は「リュドミロフスク市、局留め、イワン・イワノヴィチ様」宛て。イワン・イワノヴィチはとうとう取りに来なかった。"
+ },
+ "city.un.forms.3": {
+  "ru": "Ты заполняешь телеграмму просто так, для себя: «ДОЕХАЛ ТЧК ЗДЕСЬ МОРЕ ТЧК». Не отправляешь, но становится легче.",
+  "en": "You fill in a telegram just for yourself: \"ARRIVED STOP THERE IS SEA HERE STOP\". You don't send it, but you feel lighter.",
+  "ja": "自分のためだけに電報を書いてみる。「ツイタ　ココ　ウミ　アリ」。送りはしないが、気持ちが軽くなる。"
+ },
+ "city.un.closed.post": {
+  "ru": "Окошко закрыто, на стекле табличка: «Почта работает с 9 до 20. Воскресенье — выходной. Письма опускайте в ящик у входа».",
+  "en": "The window is shut, with a sign on the glass: \"The post is open from 9 to 20. Closed on Sundays. Please put letters in the box by the entrance.\"",
+  "ja": "窓口は閉まっていて、ガラスに札。「郵便は九時から二十時まで。日曜休み。手紙は入口のポストへどうぞ」"
+ },
+ "city.un.hours.5": {
+  "ru": "«За парикмахерской: прачечная (с 7 до 22) и почтовое окно (с 9 до 20, кроме воскресенья). Вход через салон, мастер не возражает».",
+  "en": "\"Behind the barber's: the laundry (7 to 22) and the post window (9 to 20, except Sundays). Go through the salon, the barber doesn't mind.\"",
+  "ja": "「理髪店の奥：ランドリー（七時〜二十二時）と郵便窓口（九時〜二十時、日曜休み）。店の中を通ってどうぞ、理髪師は気にしません」"
+ },
+ "city.un.bshelf.1": {
+  "ru": "Флаконы «Шипра» и «Тройного», расчёски в банке с синей жидкостью, помазок, похожий на маленький стог. Всё стоит по росту, как на параде.",
+  "en": "Bottles of eau de cologne, combs in a jar of blue liquid, a shaving brush like a tiny haystack. Everything stands by height, as if on parade.",
+  "ja": "オーデコロンの瓶、青い液に浸かった櫛、小さな干し草の山のようなシェービングブラシ。すべて背の順に、閲兵式のように並んでいる。"
+ },
+ "city.un.bshelf.2": {
+  "ru": "За флаконами прячется фотография: мастер в молодости, с такой же стрижкой, какую он стрижёт всем до сих пор.",
+  "en": "Behind the bottles hides a photograph: the barber as a young man, with the very haircut he still gives everybody.",
+  "ja": "瓶の後ろに写真が隠れている。若いころの理髪師。今もみんなに施しているのと同じ髪型をしている。"
+ },
+ "city.un.bshelf.3": {
+  "ru": "Тетрадь записи: «Сорокин — четверг, как всегда. Бенитес — когда вспомнит». Напротив Бенитеса три вопросительных знака.",
+  "en": "The appointment book: \"Sorokin: Thursday, as always. Benítez: when he remembers.\" Three question marks next to Benítez.",
+  "ja": "予約帳。「ソローキン——いつもどおり木曜。ベニテス——思い出したとき」。ベニテスの横に疑問符が三つ。"
+ },
+ "city.un.bwait.1": {
+  "ru": "В ожидании стрижки пахнет одеколоном и горячим полотенцем. Радио у мастера настроено на футбол, хотя футбола сейчас нет.",
+  "en": "Waiting for a haircut smells of cologne and hot towels. The barber's radio is tuned to football, although there is no football on.",
+  "ja": "散髪の順番を待つあいだ、コロンと熱いタオルのにおいがする。理髪師のラジオはサッカーに合わせてあるが、今は試合などない。"
+ },
+ "city.un.bwait.2": {
+  "ru": "Ты листаешь журнал с причёсками шестидесятых. Мастер, не оборачиваясь, говорит: «Эту не делаю. Эту тоже. А вот эту — пожалуйста».",
+  "en": "You leaf through a magazine of sixties hairstyles. Without turning round, the barber says: \"Don't do that one. Nor that one. But this one, by all means.\"",
+  "ja": "六十年代の髪型の雑誌をめくる。理髪師は振り向きもせずに言う。「それはやらない。それもだ。だが、これならどうぞ」"
+ },
+ "city.un.desk.1": {
+  "ru": "В ящике стола пачка писем, перевязанная лентой, а сверху новое: извещение на посылку из Алма-Аты. На обороте рукой Прии: «Забрать в окошке за парикмахерской. Ноги сегодня не идут, может, кто из соседей?»",
+  "en": "In the drawer, a bundle of letters tied with ribbon, and on top a new one: a parcel notice from Alma-Ata. On the back, in Priya's hand: \"Collect at the window behind the barber's. My legs won't go today, maybe one of the neighbours?\"",
+  "ja": "引き出しにはリボンで束ねた手紙、その上に新しい一枚。アルマアタからの小包の通知だ。裏にプリヤの字で「理髪店の奥の窓口で受け取り。今日は足が動かない、ご近所の誰か、お願いできる？」"
+ },
+ "city.un.desk.2": {
+  "ru": "Письма от внучки, Айгерим, из Алма-Аты. Почерк скачет, будто писали на коленке в трамвае. В каждом: «Бабуля, приезжай, яблоки в этом году…»",
+  "en": "Letters from her granddaughter Aigerim in Alma-Ata. The handwriting jumps, as if written on a knee in a tram. In every one: \"Granny, come, the apples this year...\"",
+  "ja": "アルマアタに住む孫娘アイゲリムからの手紙。路面電車で膝の上に書いたように字が跳ねている。どの手紙にも「おばあちゃん、来てよ、今年のりんごは……」"
+ },
+ "city.un.desk.3": {
+  "ru": "Тетрадь в клетку: Прия записывает, кому что зашила. Напротив каждой строки «спасибо» или «ещё не сказал». Последних мало.",
+  "en": "A squared exercise book: Priya writes down whose clothes she has mended. Next to every line, \"thanked\" or \"not yet\". There are few of the latter.",
+  "ja": "方眼のノート。プリヤは誰の服を繕ったかを書き留めている。各行の横に「お礼済み」か「まだ」。後者は少ない。"
+ },
+ "city.un.desk.4": {
+  "ru": "Марки в коробке из-под чая: море, космос, хоккей. Прия хранит их «для писем, которые ещё не написала».",
+  "en": "Stamps in an old tea box: the sea, space, ice hockey. Priya keeps them \"for the letters I haven't written yet\".",
+  "ja": "古い茶箱の中の切手。海、宇宙、アイスホッケー。プリヤは「まだ書いていない手紙のために」取ってある。"
+ },
+ "city.un.china.1": {
+  "ru": "За стеклом пиалы с узором из хлопковых коробочек, синее на белом. Их привезли из Алма-Аты в шестьдесят восьмом, в чемодане между свитерами. Ни одна не разбилась.",
+  "en": "Behind the glass, tea bowls with a pattern of cotton bolls, blue on white. They came from Alma-Ata in sixty-eight, in a suitcase between the jumpers. Not one was broken.",
+  "ja": "ガラスの向こうに、白地に青の綿花模様の茶碗。六十八年にアルマアタからセーターの間に挟んで運ばれてきた。一つも割れなかった。"
+ },
+ "city.un.china.2": {
+  "ru": "На верхней полке заварочный чайник со сколом на носике и надписью карандашом на донышке: «Не выбрасывать. Мама».",
+  "en": "On the top shelf, a teapot with a chipped spout and a pencilled note on the bottom: \"Don't throw away. Mum.\"",
+  "ja": "上の段には注ぎ口の欠けたティーポット。底に鉛筆で「捨てないこと。母」。"
+ },
+ "city.un.china.3": {
+  "ru": "В углу горки стопка открыток, не поместившихся в альбом, и флакон духов, пустой уже лет двадцать. Пахнет до сих пор.",
+  "en": "In the corner of the cabinet, a stack of postcards that didn't fit in the album, and a scent bottle that has been empty for twenty years. It still smells.",
+  "ja": "棚の隅に、アルバムに入りきらなかった絵はがきの束と、二十年前から空の香水瓶。今でも香りがする。"
+ },
+ "city.un.tparcel.1": {
+  "ru": "Красная салфетка на углу стола: сюда соседи ставят то, что принесли для Прии. Посылки, банки варенья, подшитые брюки на возврат. Прия говорит, что салфетка знает весь дом.",
+  "en": "The red napkin on the corner of the table: this is where the neighbours put what they bring for Priya. Parcels, jars of jam, hemmed trousers going back. Priya says the napkin knows the whole house.",
+  "ja": "テーブルの角の赤いナプキン。近所の人がプリヤに持ってきたものはここに置く。小包、ジャムの瓶、裾上げして返すズボン。プリヤいわく、このナプキンは棟じゅうを知っている。"
+ },
+ "city.un.tparcel.2": {
+  "ru": "Пусто. Только крошки сахара и чайная ложка, оставленная так, чтобы гость сразу её нашёл.",
+  "en": "Empty. Only a few grains of sugar and a teaspoon left where a guest would find it at once.",
+  "ja": "何もない。砂糖のかけらと、客がすぐ見つけられるように置かれたティースプーンだけ。"
+ },
+ "city.un.tparcel.3": {
+  "ru": "На салфетке записка: «Кто бы ни принёс, спасибо. Чайник тёплый. П.»",
+  "en": "A note on the napkin: \"Whoever brought it, thank you. The pot is warm. P.\"",
+  "ja": "ナプキンの上にメモ。「持ってきてくれた方、ありがとう。ポットは温かいです。P」"
+ },
+ "city.un.lap.1": {
+  "ru": "Круг по красной дорожке: поворот у одного машинного отделения, прямая вдоль моря, поворот у другого. Часы на стене показывают {time}, когда ты пересекаешь белую линию, пыхтя как паровоз.",
+  "en": "A lap of the red track: the bend by one machine room, the straight along the sea, the bend by the other. The clock on the wall says {time} as you cross the white line, puffing like a steam engine.",
+  "ja": "赤いトラックを一周。片方の機械室のそばのカーブ、海ぞいの直線、もう片方のカーブ。白い線を越えるとき、壁の時計は{time}を指している。蒸気機関車のように息が上がる。"
+ },
+ "city.un.lap.2": {
+  "ru": "В полдень дорожка горячая, резина пахнет новыми мячами. Ты бежишь круг и смотришь на часы над поворотом: {time}. Если бегать каждый день, когда-нибудь они покажут меньше.",
+  "en": "At noon the track is hot, the rubber smells of new balls. You run a lap and look at the clock over the bend: {time}. Run every day, and some day it will show less.",
+  "ja": "昼のトラックは熱く、ゴムは新しいボールのにおいがする。一周して、カーブの上の時計を見る。{time}。毎日走れば、いつか少ない数字を指すだろう。"
+ },
+ "city.un.lap.3": {
+  "ru": "Вечерний круг: тень от трубы ложится поперёк дорожки, и ты перепрыгиваешь её, как лужу. На часах {time}. Внизу зажигаются окна, по одному, будто кто-то считает.",
+  "en": "An evening lap: the stack's shadow lies across the track and you jump it like a puddle. The clock says {time}. Below, windows light up one by one, as if someone were counting.",
+  "ja": "夕方の一周。換気塔の影がトラックを横切り、水たまりのように跳び越える。時計は{time}。下では窓が一つずつ灯る。誰かが数えているように。"
+ },
+ "city.un.lap.4": {
+  "ru": "Ночной круг почти вслепую: белая линия светится сама по себе. Часы над поворотом еле видны: {time}. Ветер с моря, и весь город внизу, будто бежишь по краю карты.",
+  "en": "A night lap, almost blind: the white line glows on its own. The clock over the bend is barely visible: {time}. Wind off the sea, and the whole town below, as if you were running along the edge of a map.",
+  "ja": "夜の一周はほとんど手探り。白い線だけがひとりでに光る。カーブの上の時計はかろうじて見える。{time}。海からの風、眼下に町全体。地図の縁を走っているようだ。"
+ },
+ "city.un.splash.1": {
+  "ru": "Ты снимаешь ботинки и заходишь по щиколотку. Вода тёплая, как чай, забытый на подоконнике. Двое малышей тут же решают, что ты кит, и начинают тебя спасать: брызги долетают до шезлонгов.",
+  "en": "You take off your shoes and wade in to the ankles. The water is warm, like tea forgotten on a windowsill. Two toddlers decide at once that you are a whale and set about rescuing you: the splashes reach the deck chairs.",
+  "ja": "靴を脱いでくるぶしまで入る。水は窓辺に置き忘れたお茶のようにぬるい。幼い子が二人、すぐに君をクジラだと決めて救助を始める。しぶきがデッキチェアまで飛ぶ。"
+ },
+ "city.un.splash.2": {
+  "ru": "Ты шлёпаешь ладонью по воде: круги бегут к бортику и возвращаются. Резиновый утёнок покачивается с видом капитана.",
+  "en": "You slap the water with your palm: rings run to the rim and come back. The rubber duck rocks with the air of a captain.",
+  "ja": "手のひらで水をたたく。波紋が縁まで走って戻ってくる。ゴムのアヒルが船長のような顔で揺れている。"
+ },
+ "city.un.pool.winter": {
+  "ru": "Бассейн пуст до мая: на дне сухие листья и забытая лопатка. Кто-то нарисовал на дне мелом рыбу, чтобы она плавала за всех.",
+  "en": "The pool is empty until May: dry leaves and a forgotten spade on the bottom. Somebody has drawn a fish there in chalk, to do the swimming for everyone.",
+  "ja": "プールは五月まで空っぽだ。底には枯れ葉と忘れられたスコップ。誰かがチョークで魚を描いた。みんなの代わりに泳ぐように。"
+ },
+ "city.un.lounger.1": {
+  "ru": "Солнце встаёт из моря прямо перед шезлонгом, будто его сюда заказали. Прия говорит, что с крыши рассвет видно на минуту раньше, чем снизу. Ты не проверял, но веришь.",
+  "en": "The sun rises out of the sea right in front of the lounger, as if it had been ordered. Priya says from the roof you see the dawn a minute earlier than from below. You haven't checked, but you believe it.",
+  "ja": "日はデッキチェアの真正面、海から昇る。注文して届けさせたかのように。プリヤによれば、屋上では下より一分早く夜明けが見えるそうだ。確かめてはいないが、信じている。"
+ },
+ "city.un.lounger.2": {
+  "ru": "Полдень. Небо такое большое, что крыша кажется плотом. Над крышами внизу ползёт кабинка канатной дороги, и её тень бежит по дворам.",
+  "en": "Noon. The sky is so big that the roof feels like a raft. Below, over the roofs, a cable car cabin crawls along and its shadow runs across the yards.",
+  "ja": "正午。空があまりに広くて、屋上がいかだのように思える。眼下の屋根の上をロープウェイのゴンドラがゆっくり進み、その影が中庭を走っていく。"
+ },
+ "city.un.lounger.3": {
+  "ru": "Вечер: бетонные трубы на крыше розовеют и кажутся мягкими. Из детского сада уводят последних детей, и крыша становится твоей.",
+  "en": "Evening: the concrete stacks on the roof turn pink and look soft. The last children are taken home from the kindergarten, and the roof becomes yours.",
+  "ja": "夕方。屋上のコンクリートの塔が薄紅に染まり、やわらかく見える。幼稚園から最後の子どもたちが帰り、屋上は君のものになる。"
+ },
+ "city.un.lounger.4": {
+  "ru": "Ночью на шезлонге прохладно, зато звёзды висят низко, прямо над вытяжной трубой, будто она их и выдыхает.",
+  "en": "At night the lounger is chilly, but the stars hang low, right over the ventilation stack, as if it were breathing them out.",
+  "ja": "夜のデッキチェアは肌寒いが、星は低く、換気塔の真上にかかっている。塔が星を吐き出しているかのようだ。"
+ },
+ "city.un.lounger.5": {
+  "ru": "Парусина мокрая, но ты всё равно ложишься. Дождь стучит по соседнему зонту, как пальцами по столу.",
+  "en": "The canvas is wet, but you lie down anyway. The rain drums on the parasol next to you like fingers on a table.",
+  "ja": "キャンバスは濡れているが、かまわず横になる。雨が隣のパラソルを、指で机をたたくように鳴らす。"
+ },
+ "city.un.lounger.6": {
+  "ru": "Жарко. Ты лежишь под полосатым зонтом и слушаешь, как в детском бассейне визжат от счастья. Доски отдают тепло даже через парусину.",
+  "en": "Hot. You lie under the striped parasol and listen to the squeals of happiness from the paddling pool. The boards give off heat even through the canvas.",
+  "ja": "暑い。しま模様のパラソルの下に寝そべり、子ども用プールの歓声を聞く。板の熱がキャンバス越しにも伝わってくる。"
+ },
+ "city.un.stack.1": {
+  "ru": "Вытяжная труба похожа на шахматную ладью, вылепленную скульптором с плохим настроением и хорошим вкусом. Бетон хранит отпечатки досок опалубки, и каждая доска как подпись.",
+  "en": "The ventilation stack looks like a chess rook moulded by a sculptor in a bad mood and with good taste. The concrete keeps the prints of the formwork boards, each board like a signature.",
+  "ja": "換気塔は、機嫌は悪いが趣味はいい彫刻家がこしらえたチェスのルークのようだ。コンクリートには型枠の板の跡が残り、一枚一枚が署名のようだ。"
+ },
+ "city.un.stack.2": {
+  "ru": "Утром из трубы тянет кофе и подгоревшей кашей: дом завтракает весь сразу, двести кухонь в одну трубу.",
+  "en": "In the morning the stack smells of coffee and burnt porridge: the house has breakfast all at once, two hundred kitchens into one stack.",
+  "ja": "朝、塔からコーヒーと焦げた粥のにおいがする。棟じゅうがいっせいに朝食をとっている。二百の台所が一本の塔に。"
+ },
+ "city.un.stack.3": {
+  "ru": "Вечером труба пахнет жареным луком и чьим-то пирогом. Можно угадывать этажи по запаху: на девятом всегда корица.",
+  "en": "In the evening the stack smells of fried onions and somebody's pie. You can guess the floors by the smell: the ninth always has cinnamon.",
+  "ja": "夕方の塔は炒め玉ねぎと誰かのパイのにおい。においで階を当てられる。九階はいつもシナモンだ。"
+ },
+ "city.un.stack.4": {
+  "ru": "Ночью труба гудит низко, как контрабас за стеной. Это дом дышит во сне.",
+  "en": "At night the stack hums low, like a double bass behind a wall. It is the house breathing in its sleep.",
+  "ja": "夜、塔は壁の向こうのコントラバスのように低くうなる。眠っている建物の寝息だ。"
+ },
+ "city.un.intake.1": {
+  "ru": "Ты прикладываешь ухо к решётке. Изнутри гул, шорох, далёкий лифт, чьё-то радио. Весь дом в одной ракушке.",
+  "en": "You put your ear to the grille. From inside, a hum, a rustle, a distant lift, somebody's radio. The whole house in one seashell.",
+  "ja": "格子に耳を当てる。中からうなり、ざわめき、遠いエレベーター、誰かのラジオ。建物ひとつぶんが貝殻ひとつに入っている。"
+ },
+ "city.un.intake.2": {
+  "ru": "Утром в решётке слышно, как хлопают двери на всех пятнадцати этажах: дом уходит на работу.",
+  "en": "In the morning the grille carries the doors banging on all fifteen floors: the house is going to work.",
+  "ja": "朝の格子からは、十五階ぶんのドアが閉まる音が聞こえる。建物が仕事に出かけていく。"
+ },
+ "city.un.intake.3": {
+  "ru": "Вечером в решётке телевизоры, везде одна и та же передача, но из разных квартир с опозданием на полсекунды. Получается эхо.",
+  "en": "In the evening the grille carries televisions, the same programme everywhere, but half a second apart from flat to flat. It makes an echo.",
+  "ja": "夜の格子からはテレビの音。どこも同じ番組だが、部屋ごとに半秒ずつずれている。こだまのようだ。"
+ },
+ "city.un.pan.1": {
+  "ru": "С крыши видно всё сразу: море, порт, канатку, крыши Людмиловска, разложенные, как карты на столе. Где-то внизу синяя дверь Прии; отсюда она размером с марку.",
+  "en": "From the roof you see everything at once: the sea, the harbour, the cable car, the roofs of Lyudmilovsk laid out like cards on a table. Somewhere below is Priya's blue door; from here it's the size of a stamp.",
+  "ja": "屋上からはすべてが一度に見える。海、港、ロープウェイ、テーブルに並べたカードのようなリュドミロフスクの屋根。どこか下にプリヤの青いドアがある。ここからは切手ほどの大きさだ。"
+ },
+ "city.un.pan.2": {
+  "ru": "Ночью город внизу — россыпь огней, и только море сплошь тёмное. Маяк мигает с ровными паузами, будто считает до трёх.",
+  "en": "At night the town below is a scatter of lights, and only the sea is all dark. The lighthouse blinks with even pauses, as if counting to three.",
+  "ja": "夜、眼下の町は光の散らばりで、海だけが一面に暗い。灯台は等しい間をおいて瞬く。三まで数えているように。"
+ },
+ "city.un.pan.3": {
+  "ru": "Туман: от панорамы остались только крыша, перила и ты. Снизу доносится ревун маяка, будто город спрашивает, все ли на месте.",
+  "en": "Fog: all that's left of the view is the roof, the railing and you. The lighthouse horn sounds from below, as if the town were asking whether everyone is here.",
+  "ja": "霧。眺めのうち残ったのは屋上と手すりと君だけ。下から灯台の霧笛が聞こえる。町が、みんなそろっているかと尋ねているように。"
+ },
+ "quest.un_parcel.title": {
+  "ru": "Посылка из Алма-Аты",
+  "en": "A parcel from Alma-Ata",
+  "ja": "アルマアタからの小包"
+ },
+ "quest.un_parcel.desc": {
+  "ru": "У Прии Тулегеновой из 5-12 пришла посылка. Окошко почты за парикмахерской на торговой улице, а у Прии сегодня не идут ноги.",
+  "en": "A parcel has come for Priya Tulegenova of no. 5-12. The post window is behind the barber's on the shopping street, and Priya's legs won't take her there today.",
+  "ja": "5-12号室のプリヤ・トゥレゲノワに小包が届いた。郵便窓口は商店街の理髪店の奥にあるが、プリヤは今日は足が言うことをきかない。"
+ },
+ "quest.un_parcel.slip.obj": {
+  "ru": "Выдвинуть ящик стола на галерее у Прии",
+  "en": "Open the desk drawer on Priya's gallery",
+  "ja": "プリヤのギャラリーの机の引き出しを開ける"
+ },
+ "quest.un_parcel.slip.log": {
+  "ru": "Галерея в 5-12 на верхнем уровне, над гостиной в два этажа. Стол стоит у перил, лицом к большому окну. Дверь Прии открыта с девяти до десяти вечера.",
+  "en": "The gallery of 5-12 is on the upper level, over the two-storey living room. The desk stands at the rail, facing the big window. Priya's door is open from nine to ten at night.",
+  "ja": "5-12号室のギャラリーは上の階、二層吹き抜けの居間の上にある。机は手すりのそばで大きな窓に向いている。プリヤの部屋は九時から夜十時まで開いている。"
+ },
+ "quest.un_parcel.post.obj": {
+  "ru": "Забрать посылку в почтовом окне за парикмахерской",
+  "en": "Collect the parcel at the post window behind the barber's",
+  "ja": "理髪店の奥の郵便窓口で小包を受け取る"
+ },
+ "quest.un_parcel.post.log": {
+  "ru": "Извещение у меня. Окошко с решёткой в задней комнате за парикмахерской, рядом с прачечной. Открыто с девяти до восьми, кроме воскресенья.",
+  "en": "I have the notice. The window with the grille is in the back room behind the barber's, next to the laundry. Open nine to eight, except Sundays.",
+  "ja": "通知は手元にある。格子窓は理髪店の奥の部屋、ランドリーの隣。九時から八時まで、日曜は休み。"
+ },
+ "quest.un_parcel.home.obj": {
+  "ru": "Поставить посылку на красную салфетку в кухне Прии",
+  "en": "Put the parcel on the red napkin in Priya's kitchen",
+  "ja": "小包をプリヤの台所の赤いナプキンに置く"
+ },
+ "quest.un_parcel.home.log": {
+  "ru": "Ящик лёгкий и пахнет яблоками. Синяя дверь, вниз по лестнице, кухня в глубине верхнего уровня.",
+  "en": "The box is light and smells of apples. The blue door, down the stair, the kitchen at the back of the upper level.",
+  "ja": "箱は軽く、りんごの香りがする。青いドア、階段を下りて、上の階の奥が台所だ。"
+ },
+ "quest.un_parcel.done": {
+  "ru": "Прия развязала бечёвку, и кухня запахла осенью: апорт, каждое яблоко в газете. «Айгерим, — сказала она. — Каждый год пишет, что яблоки в этот раз мельче, и каждый год врёт». Два яблока она положила мне в карман, не спрашивая.",
+  "en": "Priya untied the string and the kitchen smelled of autumn: big Alma-Ata apples, each wrapped in newspaper. \"Aigerim,\" she said. \"Every year she writes that the apples are smaller this time, and every year she fibs.\" She put two apples in my pocket without asking.",
+  "ja": "プリヤがひもをほどくと、台所に秋のにおいが広がった。大きなアルマアタのりんご、一つずつ新聞に包まれている。「アイゲリムよ」と彼女は言った。「毎年、今年のりんごは小さいって書いてくるけど、毎年うそなの」。そして何も聞かずに、りんごを二つ私のポケットに入れてくれた。"
+ },
+ "city.un.dev.post": {
+  "ru": "Жилая единица: почта и прачечная",
+  "en": "Unite block: post window and laundry",
+  "ja": "ユニテ棟：郵便窓口とランドリー"
+ },
+ "city.un.dev.gallery": {
+  "ru": "Жилая единица: галерея Прии (5-12)",
+  "en": "Unite block: Priya's gallery (5-12)",
+  "ja": "ユニテ棟：プリヤのギャラリー（5-12）"
+ },
+ "city.un.dev.sundeck": {
+  "ru": "Жилая единица: солнечная палуба на крыше",
+  "en": "Unite block: roof sun deck",
+  "ja": "ユニテ棟：屋上のサンデッキ"
  }
 }

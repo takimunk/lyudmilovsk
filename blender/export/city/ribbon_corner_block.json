@@ -811,6 +811,39 @@
   },
   {
    "pos": [
+    -16.0,
+    4.3,
+    11.5
+   ],
+   "lumens": 600,
+   "colour": "#FFD9A8",
+   "kind": "lobby",
+   "radius": 6.0
+  },
+  {
+   "pos": [
+    -13.0,
+    7.2,
+    11.8
+   ],
+   "lumens": 500,
+   "colour": "#FFD9A8",
+   "kind": "stair",
+   "radius": 9.0
+  },
+  {
+   "pos": [
+    5.0,
+    7.2,
+    11.8
+   ],
+   "lumens": 500,
+   "colour": "#FFD9A8",
+   "kind": "stair",
+   "radius": 9.0
+  },
+  {
+   "pos": [
     -4.0,
     1.45,
     4.3
@@ -1798,6 +1831,462 @@
    "yaw": 0.0,
    "props": {
     "what": "clock"
+   }
+  },
+  {
+   "id": "lobby_duty_chair",
+   "kind": "seat",
+   "pos": [
+    18.653,
+    5.159,
+    0.44
+   ],
+   "yaw": 132.0,
+   "props": {
+    "height": 0.44
+   }
+  },
+  {
+   "id": "lobby_radio",
+   "kind": "machine",
+   "pos": [
+    19.764,
+    4.534,
+    0.95
+   ],
+   "yaw": 153.0,
+   "props": {
+    "what": "radio"
+   }
+  },
+  {
+   "id": "lobby_duty_book",
+   "kind": "board",
+   "pos": [
+    19.435,
+    4.814,
+    0.85
+   ],
+   "yaw": 153.0,
+   "props": {
+    "topic": "rules"
+   }
+  },
+  {
+   "id": "landing_1_pram",
+   "kind": "board",
+   "pos": [
+    22.06,
+    9.953,
+    3.9
+   ],
+   "yaw": 337.5,
+   "props": {
+    "topic": "pram"
+   }
+  },
+  {
+   "id": "landing_2_mittens",
+   "kind": "board",
+   "pos": [
+    22.392,
+    10.153,
+    6.95
+   ],
+   "yaw": 67.5,
+   "props": {
+    "topic": "mittens"
+   }
+  },
+  {
+   "id": "landing_2_slip",
+   "kind": "board",
+   "pos": [
+    21.69,
+    10.409,
+    6.8
+   ],
+   "yaw": 76.5,
+   "props": {
+    "topic": "mittens"
+   }
+  },
+  {
+   "id": "landing_2_bike",
+   "kind": "board",
+   "pos": [
+    19.78,
+    9.953,
+    7.1
+   ],
+   "yaw": 22.5,
+   "props": {
+    "topic": "bike"
+   }
+  },
+  {
+   "id": "landing_3_bench",
+   "kind": "seat",
+   "pos": [
+    20.62,
+    10.47,
+    9.75
+   ],
+   "yaw": 360.0,
+   "props": {
+    "height": 0.45
+   }
+  },
+  {
+   "id": "landing_4_plants",
+   "kind": "craft",
+   "pos": [
+    23.448,
+    9.321,
+    13.2
+   ],
+   "yaw": 40.0,
+   "props": {
+    "what": "geraniums"
+   }
+  },
+  {
+   "id": "stair_notice_1",
+   "kind": "board",
+   "pos": [
+    15.7,
+    6.6,
+    4.7
+   ],
+   "yaw": 180.0,
+   "props": {
+    "topic": "rules"
+   }
+  },
+  {
+   "id": "stair_notice_2",
+   "kind": "board",
+   "pos": [
+    15.7,
+    6.6,
+    7.8
+   ],
+   "yaw": 180.0,
+   "props": {
+    "topic": "rules"
+   }
+  },
+  {
+   "id": "stair_notice_3",
+   "kind": "board",
+   "pos": [
+    15.7,
+    6.6,
+    10.9
+   ],
+   "yaw": 180.0,
+   "props": {
+    "topic": "rules"
+   }
+  },
+  {
+   "id": "stair_notice_4",
+   "kind": "board",
+   "pos": [
+    15.7,
+    6.6,
+    14.0
+   ],
+   "yaw": 180.0,
+   "props": {
+    "topic": "rules"
+   }
+  },
+  {
+   "id": "door_2_01",
+   "kind": "door",
+   "pos": [
+    -16.0,
+    6.61,
+    7.65
+   ],
+   "yaw": 180.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "door_3_02",
+   "kind": "door",
+   "pos": [
+    -10.0,
+    6.61,
+    10.75
+   ],
+   "yaw": 180.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "door_3_08",
+   "kind": "door",
+   "pos": [
+    -10.0,
+    7.79,
+    10.75
+   ],
+   "yaw": 0.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "door_3_10",
+   "kind": "door",
+   "pos": [
+    2.0,
+    7.79,
+    10.75
+   ],
+   "yaw": 0.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "flat_window_seat",
+   "kind": "seat",
+   "pos": [
+    -17.65,
+    2.44,
+    9.77
+   ],
+   "yaw": 180.0,
+   "props": {
+    "height": 0.47
+   }
+  },
+  {
+   "id": "flat_window",
+   "kind": "board",
+   "pos": [
+    -18.4,
+    3.7,
+    10.8
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "window"
+   }
+  },
+  {
+   "id": "flat_typewriter",
+   "kind": "craft",
+   "pos": [
+    -15.8,
+    2.98,
+    10.17
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "typewriter"
+   }
+  },
+  {
+   "id": "flat_draft",
+   "kind": "board",
+   "pos": [
+    -16.28,
+    2.92,
+    10.15
+   ],
+   "yaw": 180.0,
+   "props": {
+    "topic": "draft"
+   }
+  },
+  {
+   "id": "flat_terminal",
+   "kind": "machine",
+   "pos": [
+    -14.38,
+    3.0,
+    10.22
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "terminal"
+   }
+  },
+  {
+   "id": "flat_printout",
+   "kind": "board",
+   "pos": [
+    -13.95,
+    2.95,
+    10.1
+   ],
+   "yaw": 180.0,
+   "props": {
+    "topic": "printout"
+   }
+  },
+  {
+   "id": "flat_kettle",
+   "kind": "machine",
+   "pos": [
+    -13.9,
+    4.33,
+    10.35
+   ],
+   "yaw": 270.0,
+   "props": {
+    "what": "kettle"
+   }
+  },
+  {
+   "id": "flat_cupboard",
+   "kind": "board",
+   "pos": [
+    -13.85,
+    3.6,
+    9.9
+   ],
+   "yaw": 270.0,
+   "props": {
+    "what": "cupboard"
+   }
+  },
+  {
+   "id": "flat_tap",
+   "kind": "machine",
+   "pos": [
+    -13.4,
+    4.8,
+    10.25
+   ],
+   "yaw": 270.0,
+   "props": {
+    "what": "tap"
+   }
+  },
+  {
+   "id": "flat_wardrobe",
+   "kind": "board",
+   "pos": [
+    -14.8,
+    5.5,
+    10.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "wardrobe"
+   }
+  },
+  {
+   "id": "flat_sofa",
+   "kind": "bed",
+   "pos": [
+    -17.9,
+    5.7,
+    9.75
+   ],
+   "yaw": 0.0,
+   "props": {
+    "height": 0.45
+   }
+  },
+  {
+   "id": "flat_photo",
+   "kind": "take",
+   "pos": [
+    -16.73,
+    5.6,
+    9.95
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "photo"
+   }
+  },
+  {
+   "id": "flat_switch",
+   "kind": "machine",
+   "pos": [
+    -16.72,
+    6.12,
+    10.6
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "switch",
+    "switch": 4.0
+   }
+  },
+  {
+   "id": "flat_pages",
+   "kind": "board",
+   "pos": [
+    -17.9,
+    5.85,
+    11.15
+   ],
+   "yaw": 0.0,
+   "props": {
+    "topic": "pages"
+   }
+  },
+  {
+   "id": "flat_books",
+   "kind": "shelf",
+   "pos": [
+    -18.25,
+    4.86,
+    10.5
+   ],
+   "yaw": 90.0,
+   "props": {
+    "topic": "poetry"
+   }
+  },
+  {
+   "id": "flat_note",
+   "kind": "take",
+   "pos": [
+    -16.2,
+    4.45,
+    10.1
+   ],
+   "yaw": 10.0,
+   "props": {
+    "what": "note"
+   }
+  },
+  {
+   "id": "flat_tea_chair",
+   "kind": "seat",
+   "pos": [
+    -15.45,
+    4.3,
+    9.75
+   ],
+   "yaw": 270.0,
+   "props": {
+    "height": 0.45
+   }
+  },
+  {
+   "id": "flat_door",
+   "kind": "door",
+   "pos": [
+    -16.0,
+    6.65,
+    10.75
+   ],
+   "yaw": 180.0,
+   "props": {
+    "to": "flat"
    }
   }
  ],
@@ -6423,8 +6912,8 @@
   }
  ],
  "tris": {
-  "shell": 14036,
-  "detail": 38495,
+  "shell": 14332,
+  "detail": 48343,
   "windows": 724,
   "dress": 1263
  }

@@ -608,6 +608,14 @@ geometry, no new items.
 * Not done: no soda-water machine (no building has one; a mesh and a thing would be needed), the sounds `phone_dial`,
   `scale_clunk`, `water_sip` are still silent ids, the dial is a list of keys, not a drawn dial.
 
+### A season with its own words
+
+A thing shut out of its season (a rule's `"months"`) shows its `closed` act all winter, so a closed act that only says "shut
+till tomorrow" reads wrong in January. Give the closed act dated lines instead: the unite block's paddling pool
+(`P-UNITE/roof_pool`, `months` 5-9) closes with `un_pool_closed`, whose lines are the night's words with `"date": ["05-01",
+"09-30"]` and the drained pool's with `"date": ["10-01", "04-30"]`. The same block's roof lap (`un_track`) reads the time
+off a wall clock put up beside the track's bend (`{time}` in its lines). Checked in citysim (`UniteChecks`, homechecks.h).
+
 ### Windows that open
 
 Any act with `"window": 0.1..1` (how wide: a vent 0.3, a casement 0.5, a balcony door 0.8) is a window that opens. E on a
@@ -647,6 +655,54 @@ and their note on the blanket (`guest_photo`, `guest_note`). `_homekit.table_ket
 on a table top. Citysim "things to pick up in the club rooms and the sanatorium". The Mac reimports the three types. The
 Aton club's own rooms, the station halls' staff corners and the Mayak keeper's annex are built by other systems (club
 hall, `ALyudStationHall`, `south.py`) and do not take city things yet.
+
+### A thing that grows over the week
+
+The terrace risers (`tools/city/content/x_p_riser.json`, 2026-12-12) show how to make one object change by the day, in both
+the mesh and the words: Rimma Aoki's dress form (P-RISER2) wears four dress sets with complementary phases over a 7-day
+round (`rimma_dress_0..3`: `phase=(7, 0, 2)`, `(7, 2, 4)`, `(7, 4, 6)`, `(7, 6, 7)`: pattern paper, the toile, the linen dress
+with three suns, finished with seven), and its act's lines carry `"every": [7, r]`, one per day, plus one line that always
+holds; both count days since the game began, so the words always describe what is drawn. Tomo Girma's drawing table
+(P-RISER1) does the same in words only. A home's paid repeatable act is a `scene` proc whose act lines `pay` with `daily: 1`
+(the seam on the Chaika, `aoki_sew`). Checks: citysim `RiserChecks` (`tools/citysim/riserchecks.h`).
+### The Santos home (a family house)
+
+The folded house P-T1H5 (origami_row house 3, the blue one) is a family home of five that answers the touch
+(`tools/city/content/x_p_t1h5.json`, words `strings/x_p_t1h5.json`, pieces `blender/city/buildings/_santos.py`; the first
+pass and quest `home_santos` stay in `stories.json`). Patterns other homes may copy:
+
+* **The furniture follows the clock, and so do the words.** A dressing set and the lines of the thing that looks at it share
+  their condition: the family table is laid for five 18-21 (`santos_dinner`) and `kitchen_table`'s line `table.d` holds
+  `[18, 21]`; the school bags lie by the door 13-8 (`santos_bags`) and `hall_bags` says where they went at 8-13 (school on
+  weekdays, the sea at the weekend). The drawing of the week on the children's wall comes from the weekly sets
+  (`phase=(28, 7k, 7k+7)`, `KIDS_DRAWING` in the module) and `kids_drawing`'s 28 lines carry `"every": [28, r]` with the
+  same cell, so its words always describe the picture on the wall (citysim checks 56 days).
+* **A home act with hours.** A rule's `hours` and `closed` work in a house too: the loft's signal (`loft_signal`, quest
+  `t1h5_express`) runs the evening express only 18-21 and otherwise shows Timo's timetable; the hopscotch on the garden
+  paving (`garden_chalk`) is played 9-20.
+* **A neighbour child as a regular.** The hopscotch is an `aim` game against Santiago Hakobyan (7, number four in
+  townsfolk.json): a `regulars` entry in the building's own file with `plays: ["hopscotch"]`, `plots: ["P-T1H5"]` and the
+  game word `city.game.vs.hopscotch`; three games a day, then the chalk's own lines.
+* **Name plates that listen.** `_santos.name_plate` by every door of the row; the plates of the households townsfolk.json
+  puts there (the Hakobyans at 0-04, the Nowaks at 0-06) tell what is heard through the door by the hour and the weekday
+  from their duties (Chinedu at the hire shop Wed-Sun 9-14.5, Ji-hoon at the restaurant Wed-Sun 10-16, Santiago at school);
+  the empty houses share one act.
+* The rest: the garden's swing (a seat), sandpit (`rotate: daily`) and bike pile; the hall's height marks on a painted
+  architrave round the street door (`_santos.door_marks`); the kitchen's kettle, cupboard, fridge door (notes, the railway's
+  timetable that starts the quest) and note of the day; the parents' photo and wardrobe (`_homekit`); the toy box; the
+  loft's model railway (on a toy chest, collision inside it), its log (a `did` line once the express has run) and the
+  dolls' house (five dolls). Collection `t1h5_santos` (15 pieces, a driver's pass and three lollipops), dev points
+  `city.pt.t1h5_*`. Citysim `SantosChecks` (`tools/citysim/santoschecks.h`).
+### Shut doors of real neighbours
+
+A house with many flats keeps most doors shut but lets the hero hear who lives behind them (the stacked boxes, P-T3H2,
+2026-12-12): every canyon door has its letter box and number card (geometry only), and a few doors of residents of
+`PeopleData/townsfolk.json` get a brass name plate and a `door` thing (`door_<flat>`, `to=flat`) whose act (prompt
+`city.t3.p.listen`) reads the plate (the first line, no condition) and then a sound of the hour that follows the
+resident's life data: Akosua Virtanen's kettle at dawn (a lark), the empty flat while the Bakkers are at work and school
+(`d: mon-fri`), the bosun's snoring after 22. Use only people who live in that flat, never invented ones. The open flat
+next to them is the one whose resident lives there too (Solveig Pham, 3-03); a quest may send the hero to knock at a shut
+door (`t3_tomato`: `have tomatoes` + `do t3_d304` in one stage). Checked in citysim `StackedBoxesChecks`.
 
 ### Sitting and lying
 
@@ -761,6 +817,18 @@ read `notices_<board>` (`tools/city/content/x_notices.json`, written by `tools/p
 The course's procedures are played as scenes on the voucher (the pump room, inhalation, the mud bath, the Charcot shower,
 massage, the doctor's check, the evening waltz): docs/sanatorium_procedures.md.
 
+### A corridor house: shut leaves, landings, a draft that grows
+
+The ribbon block (P-T4H2, `ribbon_corner_block.py` `_house`, 2026-12-12): every flat door of the corridor house gets a closed
+leaf in the shell (4 cm, recessed 10 cm from the corridor face, two faces only: its edges sit against the reveals), a lever
+and a white number card; four doors of real residents of `townsfolk.json` (2-01, 3-02, 3-08, 3-10) also a brass plate and
+a `door` thing whose act reads the plate, then a sound of the hour from the residents' life data (the pattern of the
+stacked boxes' shut doors). The one open flat (3-01) keeps its leaf swung in against the wall. The landings of the glass
+drum are ring floors only 0.75 m wide inside a railing: their things face along the ring (yaw = the angle) where a thing
+facing the axis could only be reached from beside it (reach audit). The resident's draft is a text whose later pages carry
+`did` of the quest's acts (`rcb_m_draft`: a page per landing looked at, the last once typed), so the reading view shows the
+quest's progress in her words; the laundry's old serial gets its last page the same way. Citysim `RibbonCornerChecks`.
+
 ### Lifts and storey links
 
 Upper rooms behind solid cores (the shopping street of the unite block at z ~24 m, its flat at ~19 m and roof at ~52 m,
@@ -794,6 +862,23 @@ back to) the ground floor's. Captions are the building's own string keys (`city.
 citysim, with a real-data check that every stop has a way back. Console `lyud.City.Go <thing id>` (to any thing, as a lift
 would put him there); developer mode `interiors.lift_nearest` (the nearest lift door within reach of the list: its chooser,
 or at once). Declared by the unite block, the stacked beam tower, both capsule towers, the cube houses, the wave tower and the lifeguard towers (`lifts: 26 doors` in the interiors.py summary).
+
+**A stair that is a storey link, and a loft reached from below** (the Duboviks' cube, P-T2H1, `cube_houses` `DEEP`): a
+stair that cannot be walked through the geometry (the cube's pillar: 8 m of rise in a 3 m hexagon, through the deck slab)
+is modelled where it is seen (a steep open flight up the street room's back wall into a dark mouth in the pillar; a hatch
+with a hoop rail in the living floor) and linked like a lift: `B.thing("stair_g", "door", ..., to="stair_living")` and back
+(`to` naming a thing is a one-stop link: no chooser), with an act of its own words (`t2h1_stair_up`/`_down`, `like:
+door_any`). Inside the cube the flight between the living level and the bedrooms is real (open treads in the shell). Its
+treads have chamfered nosings (`_tread`): reach_audit counts every near-vertical shell face as a wall, and a square
+tread edge two steps up reads as one in the 0.45 m band; the stairwell is 0.2 m wider than the flight on each side and runs
+0.25 m past its foot, or its rim and balustrade (grown by a cell) wall off the treads. The nook under the ridge has 1.3 m
+of headroom: nobody stands in it, so its things sit at the loft's edge facing the room below (yaw toward the bedroom) and
+are reached from the bedroom floor (looked-at and `take` things: up to 2.9 m over the floor), never seats or beds up there.
+The serpentine slab (P-SERPENTINE, 2026-12-12) uses a pair per end lobby the cheap way: no shaft drawn, only steel doors
+on the lobby's back wall and on the core's back wall at the first-storey gallery (`serpentine_slab._lift_doors`), the
+things `core<c>_lift` (`to: gallery_lift_<c>`) and `gallery_lift_<c>` (`to: core<c>_lift`), one act per pair with its words
+(`sp_lift0`, `sp_lift2`, `like: door_any`). The same flat gets a light switch with a numeric radius (`switch=1.5`) beside a
+tank whose light is its own `B.lamp(..., fixture=False)` under the hood: E turns the tank's light only, not the room's.
 
 ### Reach audit
 

@@ -346,6 +346,7 @@ def build(B):
     _gardens(B)
     _maisonette(B)
     _stair_things(B)
+    _garden_life(B)
     for w_ in kit.check(B):
         print("KIT riser", w_)
     B.footprint = [(-XE, -0.3), (XE, -0.3), (XE, 18.0), (-XE, 18.0)]
@@ -461,6 +462,8 @@ def _gardens(B):
                 _pram_at(B, x, y0 + 2.3, zt)
             elif kind == "line":
                 _washing_line(B, x, y0 + 2.4, zt, side)
+                # the line itself answers a touch (the laundry by the weather): x_p_riser.json riser_laundry
+                B.thing("garden_line_t%d%s" % (k, "e" if side == 1 else "w"), "board", (x, y0 + 2.4, zt + 1.4), 0.0, what="laundry")
             elif kind == "tubs":
                 for j, px in enumerate((x - 0.6, x, x + 0.6)):
                     f(kit.plant, px, y0 + 1.9 + 0.4 * (j % 2), 0.0, z=zt, kind=("fern", "ficus", "cactus")[j], pot="CT_PlasterRed", h=0.8, seed=k * 7 + j)
@@ -604,7 +607,7 @@ def _maisonette(B):
     # ---- the bed at the west end, behind a wardrobe and a screen
     bd = f(kit.bed, xi0 + 1.1, 15.7, 90.0, z=z, size="double", blanket="CT_PlasterBlue")
     f(kit.bedside_table, xi0 + 0.3, 14.55, 90.0, z=z, lamp=True)
-    f(kit.bedside_table, xi0 + 0.3, 16.85, 90.0, z=z, lamp=True)
+    f(kit.bedside_table, xi0 + 0.3, 16.85, 90.0, z=z, lamp=False)        # its top holds the photo (below)
     f(kit.wardrobe, 4.0, yi0, 180.0, z=z, w=1.1)
     f(kit.mirror, xi0, 17.4, 90.0, z=z, zc=1.45, w=0.5, h=0.9)
     f(kit.rug, 3.9, 15.7, 90.0, z=z + 0.002, w=1.8, d=2.4, name="rug_3")
@@ -667,7 +670,264 @@ def _maisonette(B):
     with B.dress(who + "_rain", weather=("rain", "wet")):
         drs.umbrella_closed(B, xi1, 12.75, z, 270.0, seed=7)
         drs.floor_wet(B, xi1 - 0.65, 13.45, z + 0.012, 90.0, w=0.8, d=0.9, seed=8)
+    _maisonette_touch(B, H, z, xi0, xi1, yi0, yi1, seam)
     H.check("riser-maisonette", overlaps=False)
+
+
+
+# ================================================================================================ life on the steps (2026-12-12)
+# docs/city_backlog.md P2 "terrace gardens, one maisonette": the gardens answer a touch (a bed to water on every step, the
+# washing lines, a samovar corner on the top step, a mangal on the bottom one, wind chimes, the house cat, the view over the
+# sea), the public stair (its landing benches are seats, a view from the top, the house's own rota by the mailboxes), and the
+# maisonette (kettle, cupboard, wardrobe, a photo with a back, a note of the day, the mirror; the seamstress's workroom with a
+# cutting table, a button tin and a dress form whose dress grows over the week; the astronomer's boy's drawing table).
+# Words and acts: tools/city/content/x_p_riser.json (+ strings/x_p_riser.json).
+
+def _prop(B, x, y, z, yaw, name):
+    p = kit._P(B, x, y, z, yaw, name)
+    p.kind = "prop"
+    return p
+
+
+def _water_can(B, x, y, z, yaw=0.0):
+    """A green watering can with a long spout and a hoop handle."""
+    p = _prop(B, x, y, z, yaw, "watering_can")
+    p.lathe("CT_PlasterGreen", 0, 0, [(0.085, 0.0), (0.095, 0.02), (0.095, 0.2), (0.07, 0.24)], 8, top=True, bottom=False)
+    p.rod("CT_PlasterGreen", (0.0, -0.08, 0.04), (0.0, -0.3, 0.26), 0.022, 5, caps=True)
+    p.cyl("CT_Steel", 0.0, -0.305, 0.255, 0.275, 0.025, 6)
+    p.tube("CT_PlasterGreen", [(0.0, 0.07, 0.22), (0.0, 0.04, 0.33), (0.0, -0.04, 0.33), (0.0, -0.06, 0.24)], 0.018, 4)
+    return p.done(top=0.3)
+
+
+def _mangal(B, x, y, z, yaw=0.0):
+    """A steel mangal (a charcoal trough on four legs) with skewers across it and grey ash inside."""
+    p = kit._P(B, x, y, z, yaw, "mangal")
+    w, d, h = 0.36, 0.15, 0.62
+    for sx in (-w + 0.03, w - 0.03):
+        for sy in (-d + 0.03, d - 0.03):
+            p.rod("CT_ConcreteDark", (sx, sy, 0.0), (sx, sy, h - 0.17), 0.025, 4)
+    p.box("CT_ConcreteDark", -w, w, -d, d, h - 0.18, h - 0.17, f="z")
+    p.box("CT_ConcreteDark", -w, w, -d, -d + 0.01, h - 0.18, h, f="xXyYZ")
+    p.box("CT_ConcreteDark", -w, w, d - 0.01, d, h - 0.18, h, f="xXyYZ")
+    p.box("CT_ConcreteDark", -w, -w + 0.01, -d + 0.01, d - 0.01, h - 0.18, h, f="xXZ")
+    p.box("CT_ConcreteDark", w - 0.01, w, -d + 0.01, d - 0.01, h - 0.18, h, f="xXZ")
+    p.face("CT_Concrete", [(-w + 0.01, -d + 0.01, h - 0.08), (w - 0.01, -d + 0.01, h - 0.08), (w - 0.01, d - 0.01, h - 0.08),
+                           (-w + 0.01, d - 0.01, h - 0.08)])
+    for k in range(4):
+        sx = -0.24 + k * 0.16
+        p.rod("CT_Steel", (sx, -d - 0.06, h + 0.012), (sx, d + 0.06, h + 0.012), 0.008, 3)
+        p.tube("CT_Steel", [(sx, -d - 0.06, h + 0.012), (sx, -d - 0.1, h + 0.04), (sx, -d - 0.06, h + 0.06)], 0.008, 3)
+    p.core(-w + 0.02, w - 0.02, -d + 0.02, d - 0.02, h - 0.17, h - 0.09)     # hidden inside the trough
+    return p.done(solid=True, top=h)
+
+
+def _chimes(B, x, y, z, yaw=0.0):
+    """A shepherd's hook stuck in the garden bed's edge: a steel post with a curled arm and wind chimes (a wooden disc,
+    five brass tubes of different lengths and a clapper)."""
+    p = kit._P(B, x, y, z, yaw, "wind_chimes")
+    p.kind = "prop"
+    p.rod("CT_Steel", (0.0, 0.0, 0.0), (0.0, 0.0, 1.95), 0.022, 5)
+    p.tube("CT_Steel", [(0.0, 0.0, 1.95), (0.0, -0.06, 2.03), (0.0, -0.2, 2.04), (0.0, -0.3, 1.99)], 0.016, 4)
+    cx, cy, zt = 0.0, -0.3, 1.86
+    p.rod("CT_Steel", (cx, cy, 1.99), (cx, cy, zt + 0.02), 0.004, 3)
+    p.cyl("CT_Wood", cx, cy, zt, zt + 0.02, 0.07, 8, bottom=True)
+    for k, ln in enumerate((0.34, 0.3, 0.26, 0.22, 0.28)):
+        a = 2 * math.pi * k / 5
+        tx, ty = cx + 0.05 * math.cos(a), cy + 0.05 * math.sin(a)
+        p.rod("CT_Steel", (tx, ty, zt), (tx, ty, zt - 0.04), 0.003, 3)
+        p.cyl("CT_Brass", tx, ty, zt - 0.04 - ln, zt - 0.04, 0.009, 6, bottom=True)
+    p.rod("CT_Steel", (cx, cy, zt), (cx, cy, zt - 0.2), 0.003, 3)
+    p.cyl("CT_Wood", cx, cy, zt - 0.22, zt - 0.2, 0.025, 6, bottom=True)
+    return p.done(top=None, footprint=(-0.05, 0.05, -0.05, 0.05))
+
+
+def _cat_curled(B, x, y, z, yaw=0.0, fur="CT_PlasterYellow", rug="CT_PlasterBlue"):
+    """A cat curled up asleep on a folded blanket (paving, a step, a bench)."""
+    p = _prop(B, x, y, z, yaw, "cat")
+    p.cushion(rug, -0.26, 0.26, -0.2, 0.2, 0.0, 0.05, puff=0.015)
+    p.lathe(fur, 0.02, 0.02, [(0.0, 0.05), (0.13, 0.065), (0.16, 0.11), (0.12, 0.17), (0.0, 0.185)], 8)        # body
+    p.lathe(fur, -0.11, -0.08, [(0.0, 0.06), (0.06, 0.08), (0.065, 0.13), (0.0, 0.16)], 7)                   # head
+    for sgn in (-1, 1):
+        a, b_ = (-0.11 + sgn * 0.035, -0.08, 0.145), (-0.11 + sgn * 0.04, -0.08, 0.19)
+        p.rod(fur, a, b_, 0.028, 3)
+    p.tube(fur, [(0.15, 0.06, 0.07), (0.12, -0.1, 0.065), (0.0, -0.17, 0.06), (-0.08, -0.15, 0.06)], 0.035, 4)   # tail round
+    return p.done(top=0.19)
+
+
+def _form_body(B, x, y, z, yaw=0.0):
+    """A dressmaker's form on a tripod (torso without a head, a wooden knob on top). Its front faces the yaw's way."""
+    p = kit._P(B, x, y, z, yaw, "dress_form")
+    p.cyl("CT_Steel", 0, 0, 0.0, 0.86, 0.016, 6, top=False)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.4
+        p.rod("CT_Steel", (0.0, 0.0, 0.25), (0.22 * math.cos(a), 0.22 * math.sin(a), 0.0), 0.02, 3)
+    p.lathe("CT_Leather", 0.0, 0.0, FORM, 10, bottom=True)
+    p.cyl("CT_WoodLight", 0, 0, 1.52, 1.6, 0.025, 6)
+    p.core(-0.085, 0.085, -0.085, 0.085, 0.92, 1.4)          # hidden inside the torso
+    return p.done(solid=True, top=None, footprint=(-0.22, 0.22, -0.22, 0.22), front=0.6)
+
+
+FORM = [(0.06, 0.85), (0.15, 0.88), (0.17, 1.02), (0.13, 1.18), (0.15, 1.32), (0.17, 1.45), (0.08, 1.52), (0.0, 1.54)]
+BODICE = [(0.164, 0.89), (0.183, 1.02), (0.143, 1.18), (0.163, 1.32), (0.182, 1.45), (0.14, 1.485)]
+SKIRT = [(0.152, 1.16), (0.205, 1.0), (0.27, 0.78), (0.33, 0.56)]
+
+
+def _dress_on_form(B, x, y, z, yaw, stage):
+    """The dress on the form by its day (stage 0 pattern paper pinned on, 1 the muslin toile, 2 the linen dress with the
+    first suns on the hem, 3 finished: all seven suns and a bow with its tag)."""
+    p = _prop(B, x, y, z, yaw, "form_dress_%d" % stage)
+    if stage == 0:
+        # three paper pattern pieces pinned to the front, a little off the torso (the front is -y local)
+        for (u0, u1, z0, z1, off) in ((-0.13, -0.01, 0.95, 1.4, 0.0), (0.01, 0.13, 0.95, 1.4, 0.004), (-0.08, 0.08, 1.05, 1.22, 0.008)):
+            yy = -0.185 - off
+            p.face("CT_Paper", [(u0, yy, z0), (u1, yy, z0), (u1, yy, z1), (u0, yy, z1)])
+        for u, zz in ((-0.07, 1.36), (0.07, 1.36), (0.0, 1.0)):
+            p.rod("CT_Steel", (u, -0.2, zz), (u, -0.17, zz), 0.004, 3)
+            p.cyl("CT_PlasterRed", u, -0.2, zz - 0.006, zz + 0.006, 0.007, 4)
+        return p.done(top=None, footprint=(-0.15, 0.15, -0.2, 0.15))
+    cloth = "CT_TileWhite" if stage == 1 else "CT_Paper"
+    p.lathe(cloth, 0.0, 0.0, BODICE, 10, top=False)
+    if stage == 1:
+        # the toile: a tacked bodice only, a row of basting stitches (red) down its front
+        for k in range(6):
+            zz = 0.95 + k * 0.08
+            p.box("CT_PlasterRed", -0.004, 0.004, -0.19, -0.186, zz, zz + 0.04, f="y")
+        return p.done(top=None, footprint=(-0.19, 0.19, -0.19, 0.19))
+    p.lathe(cloth, 0.0, 0.0, SKIRT, 12, top=False)
+    # suns on the hem: small yellow squares just off the skirt, facing out
+    n = 3 if stage == 2 else 7
+    zz, rr = 0.62, 0.31 + 0.012
+    for k in range(n):
+        a = -math.pi / 2 + (k - (n - 1) / 2) * 0.42          # round the front (-y local)
+        c = (rr * math.cos(a), rr * math.sin(a), zz)
+        t = (-math.sin(a), math.cos(a), 0.0)
+        s = 0.02
+        p.face("CT_PlasterYellow", [(c[0] - t[0] * s, c[1] - t[1] * s, zz - s), (c[0] + t[0] * s, c[1] + t[1] * s, zz - s),
+                                    (c[0] + t[0] * s, c[1] + t[1] * s, zz + s), (c[0] - t[0] * s, c[1] - t[1] * s, zz + s)])
+    if stage == 3:
+        # a yellow bow at the waist and the order tag on a thread
+        p.box("CT_PlasterYellow", -0.06, 0.06, -0.165, -0.15, 1.15, 1.19, f="xXyYzZ")
+        p.rod("CT_Paper", (0.06, -0.16, 1.17), (0.1, -0.2, 1.05), 0.003, 3)
+        p.box("CT_Paper", 0.07, 0.13, -0.205, -0.2, 0.97, 1.05, f="yY")
+    return p.done(top=None, footprint=(-0.33, 0.33, -0.33, 0.33))
+
+
+def _cutting_things(B, x, y, z, yaw=0.0):
+    """On the cutting table (top z): paper pattern pieces, tailor's chalk, big shears, a tape measure, a pincushion."""
+    p = _prop(B, x, y, z, yaw, "patterns")
+    for k, (pts) in enumerate(([(-0.4, -0.18), (-0.05, -0.2), (0.0, 0.12), (-0.3, 0.2), (-0.45, 0.05)],
+                               [(-0.2, -0.05), (0.1, -0.15), (0.2, 0.1), (-0.1, 0.17)],
+                               [(0.05, 0.0), (0.3, -0.1), (0.38, 0.12), (0.12, 0.2)])):
+        h = 0.003 + 0.003 * k
+        p.face("CT_Paper", [(u, v, h) for u, v in pts])
+    p.box("CT_TileWhite", -0.15, -0.09, -0.24, -0.2, 0.01, 0.02, f="xXyYZ")         # chalk
+    p.rod("CT_Steel", (0.15, -0.22, 0.015), (0.38, -0.2, 0.015), 0.012, 4)         # shears
+    p.rod("CT_Steel", (0.15, -0.22, 0.016), (0.36, -0.26, 0.016), 0.012, 4)
+    p.tube("CT_PlasterRed", [(0.1, -0.22, 0.012), (0.05, -0.26, 0.012), (0.07, -0.3, 0.012), (0.12, -0.27, 0.012)], 0.02, 3)
+    p.tube("CT_PlasterYellow", [(-0.42, 0.22, 0.015), (-0.2, 0.25, 0.015), (0.05, 0.23, 0.015)], 0.016, 3)    # tape measure
+    p.lathe("CT_PlasterRed", -0.48, -0.15, [(0.04, 0.0), (0.045, 0.02), (0.03, 0.045), (0.0, 0.05)], 8)      # pincushion
+    return p.done(top=0.02)
+
+
+def _button_tin(B, x, y, z, yaw=0.0):
+    """A round blue biscuit tin of buttons, its lid leaning against it, a few buttons spilled."""
+    p = _prop(B, x, y, z, yaw, "button_tin")
+    p.lathe("CT_PlasterBlue", 0, 0, [(0.095, 0.0), (0.1, 0.005), (0.1, 0.06)], 12, top=False)
+    p.cyl("CT_Brass", 0, 0, 0.04, 0.045, 0.094, 12, top=True)                       # the buttons heaped inside
+    p.slab("CT_PlasterBlue", (-0.1, 0.11, 0.0), (0.1, 0.11, 0.0), (0.1, 0.15, 0.19), (-0.1, 0.15, 0.19), 0.006)
+    for k, (u, v, m) in enumerate(((0.14, -0.05, "CT_PlasterRed"), (0.16, 0.03, "CT_PlasterYellow"), (0.12, -0.12, "CT_TileWhite"),
+                                   (-0.13, -0.08, "CT_Wood"))):
+        p.cyl(m, u, v, 0.0, 0.006, 0.012 + 0.003 * (k % 2), 6)
+    return p.done(top=0.06)
+
+
+def _tomo_drawings(B, x, y, z, yaw=0.0):
+    """On the boy's low table (top z): sheets of drawings with yellow suns, a box of crayons."""
+    p = _prop(B, x, y, z, yaw, "drawings")
+    for k, (u, v) in enumerate(((-0.2, 0.0), (0.05, 0.04), (0.22, -0.04))):
+        h = 0.002 + 0.003 * k
+        p.face("CT_Paper", [(u - 0.1, v - 0.07, h), (u + 0.1, v - 0.07, h), (u + 0.1, v + 0.07, h), (u - 0.1, v + 0.07, h)])
+        p.cyl("CT_PlasterYellow", u, v, h, h + 0.001, 0.035, 8, top=True)
+    p.box("CT_PlasterRed", -0.32, -0.2, 0.12, 0.18, 0.0, 0.025, f="xXyYZ")
+    for k in range(5):
+        p.rod(("CT_PlasterBlue", "CT_PlasterYellow", "CT_PlasterGreen", "CT_PlasterRed", "CT_PlasterYellow")[k],
+              (-0.18 + 0.02 * k, -0.12, 0.006), (-0.1 + 0.02 * k, -0.18, 0.006), 0.008, 4)
+    return p.done(top=0.01)
+
+
+def _maisonette_touch(B, H, z, xi0, xi1, yi0, yi1, seam):
+    """The maisonette's things to open and pick up (docs/city_interiors.md "Things to open and pick up"), the mirror, and
+    the hobby room before the front windows: the seamstress's cutting table, button tin, dress form and footstool, or the
+    astronomer's boy's low drawing table."""
+    f = H.f
+    mods = "fridge,cupboard,sink,stove"
+    hk.kettle(B, "home_kettle", 15.8, yi1 - 0.02, 0.0, z=z, modules=mods)
+    hk.cupboard_thing(B, "home_cupboard", 15.8, yi1 - 0.02, 0.0, z=z, modules=mods, k=1)
+    hk.wardrobe_thing(B, "home_wardrobe", 4.0, yi0, 180.0, z=z)
+    hk.photo_frame(B, "home_photo", xi0 + 0.3, 16.85, 90.0, z=z, side=0.0)
+    hk.note_left(B, "home_note", 15.68, 15.9, z + 0.75)
+    # the wall mirror by the bed (kit.mirror at xi0, 17.4): the seamstress's fittings, the boy's height marks
+    B.thing("home_mirror", "board", (xi0 + 0.25, 17.4, z + 1.2), 90.0, what="mirror")
+    if seam:
+        f(kit.stool, 2.85, 17.35, 90.0, z=z, h=0.25, mat="CT_PlasterPink")          # the fitting footstool
+        f(kit.table, 8.55, 14.1, 0.0, z=z, w=1.2, d=0.6)
+        _cutting_things(B, 8.4, 14.1, z + 0.75, 0.0)
+        _button_tin(B, 8.98, 14.18, z + 0.75, 0.0)
+        B.thing("home_patterns", "board", (8.25, 14.1, z + 0.8), 180.0, what="patterns")
+        B.thing("home_button_tin", "board", (8.98, 14.18, z + 0.82), 180.0, what="buttons")
+        _form_body(B, 10.15, 13.6, z, 180.0)
+        for st, (a, b) in enumerate(((0, 2), (2, 4), (4, 6), (6, 7))):
+            with B.dress("rimma_dress_%d" % st, phase=(7, a, b)):
+                _dress_on_form(B, 10.15, 13.6, z, 180.0, st)
+        B.thing("home_dress_form", "board", (10.15, 13.85, z + 1.2), 180.0, what="dress_form")
+        B.thing("home_sewing_try", "craft", (11.85, 13.9, z + 0.85), 180.0, what="sewing_machine")
+    else:
+        f(kit.table, 8.55, 14.1, 0.0, z=z, w=0.9, d=0.55, h=0.52, mat="CT_PlasterYellow")
+        f(kit.stool, 8.55, 14.72, 0.0, z=z, h=0.3, mat="CT_PlasterBlue")
+        _tomo_drawings(B, 8.55, 14.1, z + 0.52, 0.0)
+        B.thing("home_tomo_table", "board", (8.55, 14.1, z + 0.6), 180.0, what="drawings")
+
+
+def _garden_life(B):
+    """The gardens' and the stair's things (docs: the block comment above)."""
+    f = lambda fn, x, y, yaw=0.0, z=0.0, **kw: fn(B, x, y, z, yaw, **kw)
+    tag = lambda k, side: "t%d%s" % (k, "e" if side == 1 else "w")
+    # a bed to water on every step: the thing over the front planter, a watering can beside it
+    for (k, side), ax in {(0, 1): 3.3, (0, -1): 3.6, (1, 1): 3.8, (1, -1): 3.6, (2, 1): 3.3, (2, -1): 3.5}.items():
+        y0, zt = B_Y[k], ZT[k]
+        x = ax * side
+        B.thing("garden_bed_" + tag(k, side), "board", (x, y0 + 1.2, zt + 0.7), 180.0, what="planter")
+        _water_can(B, x + 0.55 * side, y0 + 1.3, zt, 90.0 * side)
+    # the view over the town to the sea from the top step's railing, both sides
+    for side, ax in ((1, 15.5), (-1, 15.0)):
+        B.thing("garden_view_" + tag(2, side), "board", (ax * side, B_Y[2] + 0.75, ZT[2] + 1.3), 180.0, topic="view")
+    # the samovar corner of the top step (east, before the maisonette): a round table, the samovar, two stools
+    z2 = ZT[2]
+    f(kit.table_round, 11.7, 12.0, 0.0, z=z2, r=0.4, h=0.72)
+    f(kit.samovar, 11.75, 12.12, 0.0, z=z2 + 0.72)
+    f(kit.cup, 11.45, 11.85, 0.0, z=z2 + 0.72)
+    f(kit.cup, 11.95, 11.8, 0.0, z=z2 + 0.72)
+    B.thing("garden_samovar", "machine", (11.75, 12.1, z2 + 0.98), 0.0, what="samovar")
+    for j, (sx, yw) in enumerate(((11.0, 90.0), (12.4, 270.0))):
+        f(kit.stool, sx, 12.0, yw, z=z2, h=0.45)
+        B.thing("garden_samovar_stool%d" % j, "seat", (sx, 12.0, z2 + 0.45), yw, height=0.45)
+    # the mangal of the bottom step (east)
+    _mangal(B, 12.0, 2.0, ZT[0], 0.0)
+    B.thing("garden_mangal", "machine", (12.0, 2.0, ZT[0] + 0.75), 0.0, what="mangal")
+    # wind chimes on a hook by the second step's bed (east)
+    _chimes(B, 4.6, 6.75, ZT[1], 0.0)
+    B.thing("garden_chimes", "board", (4.6, 6.45, ZT[1] + 1.55), 180.0, what="chimes")
+    # the house cat asleep on a blanket on the second step (west)
+    _cat_curled(B, -8.8, 7.3, ZT[1], 200.0, fur="CT_PlasterYellow" if RESIDENT == "astronomer" else "CT_PlasterGrey")
+    B.thing("garden_cat", "board", (-8.8, 7.3, ZT[1] + 0.2), 0.0, topic="cat")
+    # the stair: the landing benches are seats; a view from the top landing down the stair to the sea
+    for z, y in ((F[1], 4.7), (F[2], 9.62), (F[3], 14.5)):
+        B.thing("stair_bench_%d" % int(z * 10), "seat", (-SX + 0.45, y, z + 0.46), 90.0, height=0.46)
+    B.thing("stair_view_top", "board", (0.9, 14.7, F[3] + 1.4), 180.0, topic="view")
+    # the house's own rota on the west wall by the street (who sweeps the stair this week, the house's notices)
+    zr = 3 * 0.16                       # the tread at y 0.56..0.84
+    f(kit.notice_board, -SX - 0.02, 0.75, 90.0, z=zr, w=0.5, zc=1.45, seed=53)
+    B.thing("stair_rota", "board", (-SX, 0.75, zr + 1.45), 90.0, topic="rota")
 
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)

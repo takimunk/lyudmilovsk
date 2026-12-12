@@ -43,7 +43,7 @@ Y0 = 3.0
 WALL_Y = 39.6
 DECK_T = 0.30
 RAIL = 0.95
-FLAT_BOX = (0, 4, 3)        # flat 3-03, the home of Agata Brandt: opened, with the roof garden on top (round 2)
+FLAT_BOX = (0, 4, 3)        # flat 3-03, Solveig Pham's (townsfolk t_pham_solveig), once her grandmother Agata's: opened, the roof garden on top
 DOOR_OPEN = (0.5, 1.6, 2.25)  # u0, u1, height of its canyon door (E face)
 
 # heights (boxes) per [row][bay]
@@ -199,6 +199,7 @@ def build(B):
                 ucen = (du[0] + du[1]) / 2
                 dpos = F.to_building((ucen, -0.8, z0 + 0.15))
                 B.flat(fid, door=dpos)
+                _door_box(B, name, x1 if name == "E" else x0, y0, y1, z0, du, fid)      # round 3: its letter box
 
     # ------------------------------------------------------------- terraces
     for (c, r, k) in sorted(occ):
@@ -407,6 +408,7 @@ def build(B):
 
     _street_life(B, O, TERR)
     _round2(B, O, TERR)
+    _round3(B, O, TERR)
     for w_ in kit.check(B):
         print("KIT boxes", w_)
     for a_ in getattr(B, "_late_spots", []):          # spots on a seat or at a cooker stand inside the piece by design
@@ -530,8 +532,8 @@ def _street_life(B, O, TERR):
 
 
 # ================================================================================================ round 2: depth pass
-# The canyon stair-streets and the roof-garden flat 3-03 of Agata Brandt. Everything here is drawn into the module's own
-# meshes with kit primitives; nothing outside the boxes moves. Heights: a canyon deck of level L has its top at z = 3 L + 0.12.
+# The canyon stair-streets and the roof-garden flat 3-03 (Solveig Pham's, once her grandmother Agata Brandt's). Everything
+# here is drawn into the module's own meshes with kit primitives; nothing outside the boxes moves. Heights: a canyon deck of level L has its top at z = 3 L + 0.12.
 XW, XE, YS, YN = -30.0, -18.5, 25.0, 30.5         # the box (0, 4, 3): its footprint
 Z0, FL, ZT = 9.0, 9.12, 12.0                      # floor of the box, top of the deck and of the flat's floor, roof terrace
 IX0, IX1, IY0, IY1 = -29.6, -18.9, 25.4, 30.1     # the flat inside (lining 0.1 behind the old core plane)
@@ -597,9 +599,10 @@ def _agata_shell(B):
 
 
 def _agata_flat(B):
-    """Flat 3-03: Agata Brandt, 71, who ran the seed bank of the harbour's botanic station for thirty years and now keeps
-    a garden on the roof of her own flat. A long room: the door and the kitchen at the east end, the dining table and the
-    window armchair, the seed desk and the shelves along the north wall, the bed and the guest sofa in the west."""
+    """Flat 3-03: Solveig Pham, 25 (townsfolk t_pham_solveig: up at five, works out of town on weekdays till half past
+    three), who keeps the roof garden of her grandmother Agata Brandt (the seed bank of the harbour's botanic station for
+    thirty years; gone to her friend Ilze in Riga): Agata's notebook, letters, photographs and seed jar are still here.
+    A long room: the door and the kitchen at the east end, the dining table and the window armchair, the seed desk and the shelves along the north wall, the bed and the guest sofa in the west."""
     f = lambda fn, x, y, yaw=0.0, **kw: fn(B, x, y, FL, yaw, **kw)
     # --- the entrance and the kitchen run along the south wall
     f(kit.shoe_rack, -21.25, IY0, 180.0, w=0.8, seed=31)
@@ -617,6 +620,7 @@ def _agata_flat(B):
     kit.vase(B, -21.8, 27.25, tb["top"], 0.0, seed=4)
     kit.cup(B, -22.1, 27.1, tb["top"], 0.0)
     kit.newspaper(B, -21.5, 27.4, tb["top"], 0.0, seed=2)
+    hk.note_left(B, "sol_note", -22.0, 27.52, tb["top"], 0.0)          # round 3: Solveig's note of the day
     # --- the window armchair and a lamp
     ar = f(kit.armchair, -20.25, 28.6, 90.0, mat="CT_PlasterGreen")
     ct = f(kit.table_round, -19.6, 27.55, 0.0, r=0.25, h=0.5)
@@ -922,7 +926,7 @@ def _deck(c, side, L):
 
 
 def _canyon_life(B, O):
-    """Things on the stair-streets, all on decks the hero reaches from a landing: canyon 0 (Agata's: a tap, a post box, the
+    """Things on the stair-streets, all on decks the hero reaches from a landing: canyon 0 (Solveig's: a tap, a post box, the
     house board, laundry across the canyon, a cat and its bowl, benches, a lamp switch and a view point), canyon 1
     (hopscotch, pigeons, laundry, a bench) and canyon 2 (a swap shelf, a bicycle)."""
     def has(c, side, L, r):
@@ -952,7 +956,7 @@ def _canyon_life(B, O):
     T("c0_switch", "machine", (x + 0.02, y, z + 1.32), yw, what="switch", switch="hall")
     B.lamp((x + 0.5, 22.7, z + 2.45), lumens=260, colour="#FFE0B0", kind="stair", radius=5.5)
     B.lamp((x + 0.5, 27.1, z + 2.45), lumens=260, colour="#FFE0B0", kind="stair", radius=5.5)
-    # the bench under Agata's window, a fern and a geranium pot
+    # the bench under Solveig's window, a fern and a geranium pot
     x, y, yw, z = at(0, "E", 3, 4, 2.75, 0.22)
     bn = kit.bench(B, x, y + 0.0, z, yw, w=1.2, kind="park")
     s = bn["seats"][0]
@@ -1137,6 +1141,164 @@ def _binocular_post(B, x, y, z, yaw):
         p.rod("CT_Rubber", (sx, 0.11, 1.32), (sx, 0.15, 1.32), 0.06, 6)
     p.box("CT_Steel", -0.07, 0.07, -0.01, 0.03, 1.3, 1.34, f="xXyYZz")
     p.done()
+
+
+# ================================================================================================ round 3: the doors and the dawn
+# Every canyon door gets its letter box; five shut doors of real neighbours (townsfolk.json) get a brass name plate and a
+# sound behind them; the lobbies' letter boxes and switches answer a touch; canyons 1 and 2 get their lamps, children's
+# chalk and the cats' bowls by the Mamedovs' door; the roof garden gets its own tap and can, and a deck chair facing the
+# sunrise over the canyon; flat 3-03 (Solveig Pham, who keeps her grandmother Agata's garden) her photo, her note of the
+# day and the kitchen cupboard.
+NAMED = {"3-04": "akosua", "2-05": "joao", "3-06": "bakker", "1-17": "mamedov", "4-10": "hamish"}
+
+
+def _door_box(B, side, xw, y0, y1, z0, du, fid):
+    """A letter box on the wall beside a canyon door (its back on the wall: no face there), the slot and a white number
+    card; a named door (NAMED) also a brass name plate above it and the thing door_<fid> before the door leaf."""
+    d = B.detail
+    sg = 1.0 if side == "E" else -1.0
+    ua, ub = (du[1] + 0.17, du[1] + 0.42) if side == "E" else (du[0] - 0.42, du[0] - 0.17)
+    Y = (lambda u: y0 + u) if side == "E" else (lambda u: y1 - u)
+    ya, yb = sorted((Y(ua), Y(ub)))
+    xa, xb = sorted((xw, xw + sg * 0.11))
+    za, zb = z0 + 1.05, z0 + 1.36
+    mat = ("CT_PlasterBlue", "CT_Steel", "CT_PlasterGreen", "CT_SteelRed")[sum(map(ord, fid)) % 4]
+    box(d, mat, xa, xb, ya, yb, za, zb, faces=("Xyz Y Z" if side == "E" else "xyzYZ").replace(" ", ""))
+    xo = xw + sg * 0.112                                          # the outer face, cards 2 mm proud of it
+    face_x = (lambda m, pts: d.face(m, pts))
+    def card(mat_, ya_, yb_, za_, zb_):
+        if side == "E":
+            face_x(mat_, [(xo, ya_, za_), (xo, yb_, za_), (xo, yb_, zb_), (xo, ya_, zb_)])
+        else:
+            face_x(mat_, [(xo, yb_, za_), (xo, ya_, za_), (xo, ya_, zb_), (xo, yb_, zb_)])
+    card("CT_ConcreteDark", ya + 0.04, yb - 0.04, zb - 0.09, zb - 0.065)          # the slot
+    card("CT_SteelWhite", ya + 0.08, yb - 0.08, za + 0.06, za + 0.12)             # the flat's number card
+    if fid in NAMED:
+        xp = xw + sg * 0.012
+        box(d, "CT_Brass", min(xw, xp), max(xw, xp), ya + 0.01, yb - 0.01, z0 + 1.48, z0 + 1.6,
+            faces="XyYzZ" if side == "E" else "xyYzZ")
+        uc = (du[0] + du[1]) / 2
+        B.thing("door_%s" % fid.replace("-", "_"), "door", (xw + sg * 0.06, Y(uc), z0 + 0.12 + 1.35),
+                90.0 if side == "E" else 270.0, to="flat")
+
+
+def _round3(B, O, TERR):
+    def has(c, L, r):
+        return O(c, r, L) or (O(c, r, L - 1) and not O(c, r, L))
+
+    def at(c, side, L, r, dy, dist=0.0):
+        wx, sg, yw, z = _deck(c, side, L)
+        assert has(c, L, r), "no deck at bay %d %s level %d row %d" % (c, side, L, r)
+        return wx + sg * dist, ry0(r) + dy, yw, z
+
+    T = B.thing
+    d = B.detail
+    # ---------------- the lobbies: the letter boxes answer a peek, a switch by the street door
+    for j in range(NC - 1):
+        xa = bx0(j) + BW
+        tag = "ABC"[j]
+        hk.mailbox_thing(B, "lobby_%s_mail" % tag, xa + 0.3, 2.42, 90.0, z=0.03, rows=5)
+        hk.switch(B, "lobby_%s_switch" % tag, xa + 1.06, 0.3, 180.0, z=0.03)
+    # lobby A: the house radio on a shelf by the stair door (the canyon's people leave it on the weather)
+    xa = bx0(0) + BW
+    sh = kit.wall_shelf(B, xa + 0.8, Y0 - 0.3, 0.03, 0.0, w=0.62, zt=1.55, props=False, seed=61)
+    kit.radio(B, xa + 0.8, Y0 - 0.41, sh["top"], 0.0)
+    T("lobby_A_radio", "machine", (xa + 0.8, Y0 - 0.55, sh["top"] + 0.15), 0.0, what="radio")
+    # ---------------- canyon lamps on brackets (canyons 1 and 2 had none)
+    for c, side, L, r, dy in ((1, "E", 2, 1, 2.2), (2, "W", 2, 2, 2.0), (3, "W", 2, 2, 3.4), (3, "W", 1, 3, 2.6)):
+        wx, sg, yw, z = at(c, side, L, r, dy)
+        y = ry0(r) + dy
+        box(d, "CT_Steel", min(wx, wx + sg * 0.42), max(wx, wx + sg * 0.42), y - 0.02, y + 0.02, z + 2.5, z + 2.54)
+        B.lamp((wx + sg * 0.6, y, z + 2.42), lumens=240, colour="#FFE0B0", kind="stair", radius=5.0)
+    # ---------------- canyon 2, level 1 by the Mamedovs' door (1-17): chalk drawings, the chalk box, the cats' bowls
+    x, y, yw, z = at(3, "W", 1, 3, 2.5, 0.55)
+    _chalk(B, x, ry0(3) + 0.25, z)
+    cb = _prop(B, bx0(3) - 0.16, ry0(3) + 3.95, z, 270.0, "chalk_box")
+    cb.box("CT_Paper", -0.1, 0.1, -0.05, 0.05, 0.0, 0.05, f="xXyYZ")
+    for k, m_ in enumerate(("CT_TileWhite", "CT_PlasterPink", "CT_PlasterYellow", "CT_PlasterBlue")):
+        u = -0.07 + 0.045 * k
+        cb.box(m_, u - 0.012, u + 0.012, -0.03, 0.03, 0.05, 0.072, f="xXyYZ")
+    cb.done()
+    T("c2_chalk", "board", (x, ry0(3) + 1.6, z + 0.3), 0.0, topic="chalk")
+    B.spot("canyon2_chalk", "stand", (x, ry0(3) + 0.1, z), 0.0)
+    _bowl(B, bx0(3) - 0.2, ry0(3) + 0.2, z)
+    wb = _prop(B, bx0(3) - 0.2, ry0(3) + 0.46, z, 0.0, "water_bowl")
+    wb.cyl("CT_PlasterBlue", 0, 0, 0.0, 0.05, 0.07, 8, r1=0.1)
+    wb.cyl("CT_Glass", 0, 0, 0.04, 0.042, 0.08, 8)
+    wb.done()
+    T("c2_bowls", "board", (bx0(3) - 0.45, ry0(3) + 0.33, z + 0.2), 270.0, topic="bowls")
+    # ---------------- the roof garden: a tap and a can, the deck chair toward the sunrise
+    zt = ZT
+    _standpipe(B, -20.92, 30.28, zt, 0.0)
+    can = _prop(B, -21.55, 29.85, zt, 270.0, "watering_can")
+    can.cyl("CT_PlasterGreen", 0, 0, 0.0, 0.24, 0.1, 8, r1=0.11)
+    can.cyl("CT_ConcreteDark", 0, 0, 0.238, 0.24, 0.1, 8)
+    can.rod("CT_PlasterGreen", (0.08, 0.0, 0.05), (0.36, 0.0, 0.3), 0.025, 5)
+    can.cyl("CT_Aluminium", 0.37, 0.0, 0.29, 0.33, 0.045, 6, r1=0.03)
+    can.rod("CT_PlasterGreen", (-0.08, 0.0, 0.2), (0.0, 0.0, 0.33), 0.018, 4)
+    can.rod("CT_PlasterGreen", (0.0, 0.0, 0.33), (0.07, 0.0, 0.22), 0.018, 4)
+    can.done()
+    T("rg_tap", "machine", (-20.92, 29.72, zt + 0.85), 0.0, what="sink")
+    T("rg_can", "board", (-21.55, 29.5, zt + 0.3), 0.0, topic="can")
+    wx0, wx1, dy0, dy1, dz = TERR[FLAT_BOX]["deck"]
+    assert wx0 > -27.0 or wx1 < -28.2, "the deck chair would stand on the deck's edge"
+    dc = kit.deck_chair(B, -27.45, 28.0, zt, 90.0, mat="CT_PlasterGreen", mat2="CT_TileWhite")
+    s = dc["seats"][0]
+    T("rg_deckchair", "seat", s[:3], s[3], height=round(s[2] - zt, 2))
+    B.spot("solveig_deckchair", "seat", (s[0], s[1], zt), s[3])
+    # ---------------- flat 3-03: Solveig's photo on the bedside table, the kitchen cupboard (her note: _agata_flat)
+    hk.photo_frame(B, "sol_photo", -29.2, 28.85, 90.0, z=FL, side=-0.12)
+    hk.cupboard_thing(B, "sol_cupboard", -24.0, 25.7, 180.0, z=FL, modules="cupboard,sink,stove,fridge", k=0)
+
+
+def _chalk(B, x, y, z):
+    """Children's chalk on a deck from y northward (x the middle of a 1.1 m deck): a sun with rays, a house with a
+    smoking chimney, a cat, and an arrow to the stairs. Strokes are flat quads 4 mm over the deck."""
+    d = B.detail
+    zz = z + 0.004
+
+    def stroke(mat, a, b, w=0.035):
+        (x0, y0), (x1, y1) = a, b
+        L = math.hypot(x1 - x0, y1 - y0)
+        if L < 1e-4:
+            return
+        nx, ny = -(y1 - y0) / L * w / 2, (x1 - x0) / L * w / 2
+        d.face(mat, [(x0 - nx, y0 - ny, zz), (x1 - nx, y1 - ny, zz), (x1 + nx, y1 + ny, zz), (x0 + nx, y0 + ny, zz)])
+
+    def ring(mat, cx, cy, r, n=10, w=0.035):
+        pts = [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n + 1)]
+        for a, b in zip(pts, pts[1:]):
+            stroke(mat, a, b, w)
+
+    # the sun
+    cx, cy = x, y + 0.35
+    ring("CT_PlasterYellow", cx, cy, 0.16)
+    for i in range(8):
+        a = 2 * math.pi * i / 8 + 0.2
+        stroke("CT_PlasterYellow", (cx + 0.21 * math.cos(a), cy + 0.21 * math.sin(a)), (cx + 0.31 * math.cos(a), cy + 0.31 * math.sin(a)))
+    # the house
+    hy = y + 0.95
+    sq = [(x - 0.2, hy), (x + 0.2, hy), (x + 0.2, hy + 0.32), (x - 0.2, hy + 0.32), (x - 0.2, hy)]
+    for a, b in zip(sq, sq[1:]):
+        stroke("CT_TileWhite", a, b)
+    stroke("CT_PlasterPink", (x - 0.24, hy + 0.32), (x, hy + 0.55))
+    stroke("CT_PlasterPink", (x, hy + 0.55), (x + 0.24, hy + 0.32))
+    stroke("CT_TileWhite", (x - 0.05, hy), (x - 0.05, hy + 0.16))
+    stroke("CT_TileWhite", (x + 0.05, hy), (x + 0.05, hy + 0.16))
+    stroke("CT_PlasterBlue", (x + 0.12, hy + 0.42), (x + 0.12, hy + 0.56))
+    ring("CT_PlasterBlue", x + 0.17, hy + 0.64, 0.04, n=6, w=0.025)
+    # the cat (two rings, ears, a tail)
+    ky = y + 1.85
+    ring("CT_TileWhite", x, ky, 0.13)
+    ring("CT_TileWhite", x, ky + 0.2, 0.08, n=8)
+    stroke("CT_TileWhite", (x - 0.07, ky + 0.25), (x - 0.06, ky + 0.33))
+    stroke("CT_TileWhite", (x + 0.07, ky + 0.25), (x + 0.06, ky + 0.33))
+    stroke("CT_TileWhite", (x + 0.12, ky - 0.05), (x + 0.28, ky + 0.08))
+    # an arrow back toward the stairs (south)
+    ay = y + 2.6
+    stroke("CT_PlasterPink", (x, ay + 0.4), (x, ay))
+    stroke("CT_PlasterPink", (x, ay), (x - 0.12, ay + 0.12))
+    stroke("CT_PlasterPink", (x, ay), (x + 0.12, ay + 0.12))
 
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)

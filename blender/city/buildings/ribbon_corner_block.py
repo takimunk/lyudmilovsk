@@ -38,6 +38,7 @@ import furn_int3 as fu
 import geom
 import interior_kit as kit
 import dress_kit as dk
+import _homekit as hk
 
 INFO = {
     "name_ru": "Дом с лентой (угловой конструктивистский дом)", "name_en": "Ribbon Corner Block",
@@ -241,6 +242,7 @@ def build(B):
     _depth_roof(B)
     _depth2(B)
     _dress(B)
+    _house(B)                                                         # round 6 (P2): the lived-in house
     # ------------------------------------------------------------ footprint, surrounds
     fp = [(-25.0, TY0), (X0, TY0), (X0, 0.4), (X1, 0.4)]
     ch = [DP(11.25 + 22.5 * j + 180 + 22.5, RD) for j in range(ND - 1)]
@@ -1110,3 +1112,305 @@ def _depth2(B):
     B.spot("roof_view_n_stand", "stand", (2.0, 11.6, ZR), 180.0)
     # ---- the red corner's wall clock last: new kit clocks take the next kit_clock_<n>
     kit.wall_clock(B, 14.2, YBK, 0.0, 0.0, zc=2.3, r=0.2)
+
+
+# ================================================================================================ round 6 (P2): the house
+# The lived-in house (docs/city_backlog.md P2, 2026-12-12): the drum's lobby gets the old ladies' duty corner (an armchair,
+# a table with the house radio and the duty book), every landing of the glass drum its own life (1: Almaz Zhaksybekova's
+# pram used as a potato cart, 2: the radiator with the Kovalenko girls' mittens and Kofi's bike, 3: the bench at the glass
+# where Ilze writes mornings, 4: Nino Fontaine's geraniums), a cork board at each corridor's drum end, closed leaves in
+# every flat door (four with brass plates of the real neighbours of townsfolk.json: 2-01, 3-02, 3-08, 3-10), and the one
+# open door: flat 3-01 at the west corner, where the front ribbon meets the end window, home of Ilze Mansour (a writer)
+# and Soren Mansour (a programmer, an owl): they live at opposite hours and talk in notes. Ids: lobby_*, landing_*,
+# stair_notice_<s>, door_<s>_<nn>, flat_*. Content tools/city/content/x_p_t4h2.json (acts rcb_m_*, rcb_l*_*, rcb_d*).
+NAMED_DOORS = ("2-01", "3-02", "3-08", "3-10")
+OPEN_FLAT = "3-01"
+
+
+def _face_c(a):
+    """The kit yaw of a piece on the drum's ring at angle a (degrees) that faces the drum's axis."""
+    r = math.radians(a)
+    return math.degrees(math.atan2(-math.cos(r), math.sin(r))) % 360.0
+
+
+def _mittens(B, x, y, z, yaw):
+    """[prop] Mittens drying on top of a radiator (z = its top): four pairs and one red mitten alone, thumbs up."""
+    p = kit._P(B, x, y, z, yaw, "mittens")
+    p.kind = "prop"
+    pairs = (("CT_PlasterBlue", -0.42), ("CT_PlasterYellow", -0.2), ("CT_PlasterGreen", 0.04), ("CT_FrameWhite", 0.25))
+    for mat, u in pairs:
+        for k in (0, 1):
+            u0 = u + k * 0.09
+            p.box(mat, u0, u0 + 0.075, -0.07, 0.07, 0.0, 0.025, f="xXyYZ")
+            p.box(mat, u0 + 0.05, u0 + 0.075, -0.07, -0.03, 0.025, 0.045, f="xXyYZ")
+    p.box("CT_PlasterRed", 0.38, 0.455, -0.07, 0.07, 0.0, 0.025, f="xXyYZ")
+    p.box("CT_PlasterRed", 0.38, 0.405, -0.07, -0.03, 0.025, 0.045, f="xXyYZ")
+    return p.done(top=0.05)
+
+
+def _pot_row(B, pts, z, mats=("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterRed")):
+    """Geranium pots (terracotta, a ball of leaves, red or pink heads) standing at the world points pts on a sill at z."""
+    for k, (x, y) in enumerate(pts):
+        p = kit._P(B, x, y, z, 0.0, "geranium")
+        p.kind = "prop"
+        p.cyl("CT_PlasterRed", 0.0, 0.0, 0.0, 0.11, 0.055, 8, r1=0.07)
+        p.cyl("CT_Leaf", 0.0, 0.0, 0.11, 0.2, 0.08, 7, r1=0.05)
+        p.cyl(mats[k % len(mats)], 0.02, 0.01, 0.2, 0.24, 0.035, 6, r1=0.02)
+        p.cyl(mats[(k + 1) % len(mats)], -0.03, -0.02, 0.18, 0.22, 0.03, 6, r1=0.018)
+        p.done(top=0.24)
+
+
+def _duty_lobby(B):
+    """The lobby's duty corner on the drum's floor between the corridor door and the street door: the armchair, the
+    table with the house radio and the duty book, a basket of knitting."""
+    T = B.thing
+    a = 222.0
+    x, y = DP(a, 3.1)
+    yw = _face_c(a)
+    ac = kit.armchair(B, x, y, 0.0, yw, mat="CT_PlasterRed")
+    s = ac["seats"][0]
+    T("lobby_duty_chair", "seat", (s[0], s[1], 0.44), yw, height=0.44)
+    a2 = 243.0
+    tx, ty = DP(a2, 3.15)
+    ty_ = _face_c(a2)
+    tb = kit.table(B, tx, ty, 0.0, ty_, w=0.8, d=0.45, h=0.7)
+    rx, ry = hk._local(tx, ty, ty_, -0.18, 0.03)
+    kit.radio(B, rx, ry, tb["top"], ty_)
+    T("lobby_radio", "machine", hk._local(tx, ty, ty_, -0.18, -0.25) + (0.95,), ty_, what="radio")
+    lx, ly = hk._local(tx, ty, ty_, 0.24, 0.0)
+    _ledger(B, lx, ly, tb["top"], ty_ + 8.0)
+    T("lobby_duty_book", "board", hk._local(tx, ty, ty_, 0.24, -0.35) + (0.85,), ty_, topic="rules")
+    kx, ky = DP(210.0, 3.3)
+    kit.crate(B, kx, ky, 0.0, _face_c(210.0), w=0.36, d=0.28, h=0.22, fill="CT_PlasterYellow", seed=71)
+    # the letter boxes in the ground corridor answer a peek (the rule gives lobby_mailboxes the house act)
+
+
+def _landings(B):
+    """Each landing of the glass drum is different (the hero walks the stair: the quest home_mansour asks for three)."""
+    T = B.thing
+    # landing 1 (3.1): Almaz Zhaksybekova's (1-09) old pram, no baby in it for forty years: her potato cart; a rubber plant
+    z = ZF[1]
+    a = 67.5
+    px, py = DP(a, 3.2)
+    kit.pram(B, px, py, z, a + 180.0, mat="CT_PlasterGreen")
+    kit.sack(B, *DP(52.0, 3.3), z, 30.0)
+    T("landing_1_pram", "board", DP(a, 2.98) + (z + 0.8,), _face_c(a), topic="pram")
+    kit.plant(B, *DP(112.5, 3.25), z, 0.0, kind="ficus", pot="CT_PlasterRed", h=1.5)
+    # landing 2 (6.2): the radiator under the glass with the Kovalenko girls' (2-02) mittens; Kofi's bike with a child seat
+    z = ZF[2]
+    a = 67.5
+    rx, ry = DP(a, 3.62)
+    rd = kit.radiator(B, rx, ry, z, _face_c(a), w=1.0, h=0.6)
+    _mittens(B, *hk._local(rx, ry, _face_c(a), 0.0, -0.08), rd["top"], _face_c(a))
+    T("landing_2_mittens", "board", DP(a - 4.0, 3.3) + (z + 0.75,), a, topic="mittens")     # faces down the ring
+    # the slip under the red mitten, taped to the radiator's front at its far end: "Whose?" (quest rcb_mitten)
+    sx, sy = hk._local(rx, ry, _face_c(a), 0.38, -0.123)
+    sp = kit._P(B, sx, sy, z, _face_c(a), "slip")
+    sp.kind = "prop"
+    sp.box("CT_Paper", -0.06, 0.06, -0.004, 0.0, 0.42, 0.5, f="xXyzZ")
+    sp.done()
+    T("landing_2_slip", "board", DP(a + 9.0, 3.3) + (z + 0.6,), a + 9.0, topic="mittens")
+    a = 112.5
+    bx, by = DP(a, 3.22)
+    kit.bicycle(B, bx, by, z, a + 180.0, kind="stand", mat="CT_PlasterBlue")
+    T("landing_2_bike", "board", DP(a, 2.98) + (z + 0.9,), _face_c(a), topic="bike")
+    # landing 3 (9.3): the bench at the glass where Ilze writes in the mornings while Soren sleeps; two plants
+    z = ZF[3]
+    a = 90.0
+    bx, by = DP(a, 3.3)
+    bn = kit.bench(B, bx, by, z, _face_c(a), w=1.2, kind="park")
+    s = bn["seats"][0]
+    T("landing_3_bench", "seat", (s[0], s[1], z + 0.45), _face_c(a), height=0.45)
+    kit.books_stack(B, *DP(78.0, 3.3), z + 0.45, 20.0, n=2, seed=9)
+    kit.plant(B, *DP(57.0, 3.25), z, 0.0, kind="fern", pot="CT_PlasterYellow", h=1.0)
+    kit.plant(B, *DP(123.0, 3.25), z, 0.0, kind="monstera", pot="CT_TileWhite", h=1.2)
+    # landing 4 (12.4): Nino Fontaine's (4-05) geraniums along the sill, her monstera and the zinc watering can
+    z = ZF[4]
+    pts = []
+    for a in (45.0, 67.5, 90.0):
+        for d in (-0.4, 0.0, 0.4):
+            r = math.radians(a)
+            cx, cy = DP(a, 3.71)
+            pts.append((cx - math.sin(r) * d, cy + math.cos(r) * d))
+    _pot_row(B, pts, z + 0.4)
+    kit.plant(B, *DP(118.0, 3.25), z, 0.0, kind="monstera", pot="CT_PlasterRed", h=1.4)
+    _watering_can(B, *DP(100.0, 3.35), z, _face_c(100.0) + 90.0)
+    T("landing_4_plants", "craft", DP(40.0, 3.3) + (z + 0.8,), 40.0, what="geraniums")         # faces down the ring
+
+
+def _stair_notices(B):
+    """A cork board at the drum end of every corridor (beside the last front door), its notes by storey."""
+    for s in range(1, 5):
+        z = ZF[s]
+        kit.notice_board(B, 15.7, YC0 + 0.2 + 0.005, z, 180.0, w=0.7, zc=1.6, seed=30 + s)
+        B.thing("stair_notice_%d" % s, "board", (15.7, YC0 + 0.4, z + 1.6), 180.0, topic="rules")
+
+
+def _door_leaves(B):
+    """Every flat door but the open one gets its closed leaf (painted timber, in the shell: nobody walks through), a
+    lever handle and a white number card; the named neighbours' doors a brass plate and the thing door_<s>_<nn>."""
+    m, d = B.m, B.detail
+    for s in range(1, 5):
+        z = ZF[s]
+        for b in range(NB):
+            for back in (False, True):
+                f = back_flat(s, b) if back else front_flat(s, b)
+                if f == OPEN_FLAT:
+                    continue
+                xc = X0 + (b + 0.5) * BAY
+                mat = ("CT_PlasterBlue", "CT_Wood", "CT_PlasterGreen", "CT_WoodLight")[(s + b + back) % 4]
+                if not back:
+                    y0, y1, yo, sg = YC0 + 0.07, YC0 + 0.11, YC0 + 0.11, 1.0      # corridor face of the leaf at yo, toward +y
+                else:
+                    y0, y1, yo, sg = YC1 - 0.11, YC1 - 0.07, YC1 - 0.11, -1.0
+                box(m, mat, xc - 0.5, xc + 0.5, y0, y1, z + 0.03, z + 2.2, faces="yY")
+                ya, yb = sorted((yo, yo + sg * 0.05))
+                hx = xc + 0.36 * (1 if (b % 2) else -1)
+                box(d, "CT_Steel", hx - 0.015, hx + 0.015, ya, yb, z + 0.98, z + 1.06, faces="xXyYzZ")
+                hx2 = hx + (-0.11 if hx > xc else 0.0)
+                box(d, "CT_Steel", hx2, hx2 + 0.11, *sorted((yo + sg * 0.03, yo + sg * 0.05)), z + 1.0, z + 1.03, faces="xXyYzZ")
+                ya, yb = sorted((yo, yo + sg * 0.006))
+                box(d, "CT_SteelWhite", xc - 0.06, xc + 0.06, ya, yb, z + 1.72, z + 1.8, faces="yYxXzZ")
+                if f in NAMED_DOORS:
+                    box(d, "CT_Brass", xc - 0.13, xc + 0.13, ya, yb, z + 1.52, z + 1.62, faces="yYxXzZ")
+                    B.thing("door_%s" % f.replace("-", "_"), "door", (xc, yo + sg * 0.3, z + 1.45), 0.0 if back else 180.0,
+                            to="flat")
+
+
+def _window_seat(B, z):
+    """The built-in seat in the corner where the front ribbon meets the end window: an L of light timber boxes with a
+    blue cushion, a yellow back cushion along both walls under the sills, two pillows."""
+    d = B.detail
+    xw, ys = X0 + WT, YF + WT
+    box(d, kit.WOODL, xw, -16.75, ys, ys + 0.42, z, z + 0.4, faces="XYZ")
+    box(d, kit.WOODL, xw, xw + 0.42, ys + 0.42, 3.95, z, z + 0.4, faces="XYZ")
+    box(d, "CT_PlasterBlue", xw + 0.02, -16.77, ys + 0.02, ys + 0.42, z + 0.4, z + 0.47, faces="xXyYZ")
+    box(d, "CT_PlasterBlue", xw + 0.02, xw + 0.42, ys + 0.42, 3.93, z + 0.4, z + 0.47, faces="XYZ")
+    box(d, "CT_PlasterYellow", xw + 0.42, -16.8, ys, ys + 0.1, z + 0.47, z + 0.82, faces="xXYZ")
+    box(d, "CT_PlasterYellow", xw, xw + 0.1, ys + 0.1, 3.9, z + 0.47, z + 0.82, faces="XyYZ")
+    for (x0, x1, y0, y1) in ((-18.0, -17.7, ys + 0.1, ys + 0.24), (xw + 0.1, xw + 0.24, 3.1, 3.4)):
+        box(d, "CT_PlasterRed", x0, x1, y0, y1, z + 0.47, z + 0.72, faces="xXyYZ")
+
+
+def _terminal(B, x, y, z, yaw):
+    """[prop] Soren's terminal: a cream monitor box with a dark glass, a keyboard before it (the user at -y)."""
+    p = kit._P(B, x, y, z, yaw, "terminal")
+    p.kind = "prop"
+    p.bev("CT_TileWhite", -0.2, 0.2, -0.16, 0.2, 0.0, 0.34, 0.012)
+    p.box("CT_Lacquer", -0.15, 0.15, -0.163, -0.16, 0.07, 0.29, f="y")
+    p.box("CT_TileWhite", -0.21, 0.21, -0.42, -0.24, 0.0, 0.03, f="xXyYZ")
+    p.box("CT_PlasterGrey", -0.19, 0.19, -0.41, -0.25, 0.03, 0.036, f="Z")
+    p.box("CT_Paper", 0.12, 0.18, -0.165, -0.162, 0.22, 0.28, f="y")
+    return p.done(top=0.34)
+
+
+def _printout(B, x, y, z, yaw):
+    """[prop] A stack of fan-fold printout (green-barred paper) with its top sheet trailing over the edge."""
+    p = kit._P(B, x, y, z, yaw, "printout")
+    p.kind = "prop"
+    p.box("CT_Paper", -0.19, 0.19, -0.14, 0.14, 0.0, 0.07, f="xXyYZ")
+    for k in range(3):
+        p.box("CT_PlasterGreen", -0.19, 0.19, -0.12 + k * 0.09, -0.1 + k * 0.09, 0.07, 0.072, f="Z")
+    p.face("CT_Paper", [(-0.19, -0.14, 0.07), (0.19, -0.14, 0.07), (0.19, -0.2, -0.2), (-0.19, -0.2, -0.2)])
+    p.face("CT_Paper", [(-0.19, -0.2, -0.2), (0.19, -0.2, -0.2), (0.19, -0.14, 0.07), (-0.19, -0.14, 0.07)])
+    return p.done(top=0.07)
+
+
+def _page_line(B, x0, x1, y, z):
+    """A string across the wall with the typed pages of the chapter pegged on it (atlas paper_typed)."""
+    d = B.detail
+    rod(d, "CT_Steel", (x0, y, z), (x1, y, z), 0.006)
+    n = 5
+    for k in range(n):
+        u = x0 + (x1 - x0) * (k + 0.5) / n
+        p = kit._P(B, u, y, z, 0.0, "page")
+        p.kind = "wall"
+        tilt = (-0.01, 0.012, 0.0, -0.008, 0.01)[k]
+        p.card("paper_typed", (-0.1, -0.004, -0.3), (0.1, -0.004 + tilt, -0.3), (0.1, -0.004 + tilt, -0.02), (-0.1, -0.004, -0.02))
+        p.card("paper_typed", (0.1, 0.004 + tilt, -0.3), (-0.1, 0.004, -0.3), (-0.1, 0.004, -0.02), (0.1, 0.004 + tilt, -0.02),
+               rect=(0.0, 0.0, 0.05, 0.05))
+        p.box(kit.WOOD, -0.01, 0.01, -0.008, 0.008, -0.04, 0.02, f="xXyYZ")
+        p.done()
+
+
+def _flat_mansour(B):
+    """Flat 3-01 (x -18.7..-13.1, y 2.2..6.2 at z 9.3): the corner flat of Ilze and Soren Mansour. The window seat in the
+    corner of the ribbon and the end window; her desk with the typewriter under the ribbon, his desk with the terminal
+    beside it (nothing hangs over the ribbon glazing); the kitchen run on the east wall, the wardrobe and the sofa bed on
+    the corridor wall, the bookshelf by the end window, a round table for tea in the middle; the open door leaf."""
+    T = B.thing
+    z = ZF[3]
+    xw, xe, ys, yn = X0 + WT, X0 + BAY - 0.1, YF + WT, YC0
+    inside = lambda x, y: xw < x < xe and ys < y < yn
+    # the window seat and the end window that opens (the hero looks round the corner)
+    _window_seat(B, z)
+    T("flat_window_seat", "seat", (-17.65, ys + 0.24, z + 0.47), 180.0, height=0.47)
+    hk.window_latch(B, "flat_window", (xw, 3.7), z=z, what="window", room=inside)
+    # her desk under the ribbon: typewriter, the draft, a lamp, a cup
+    tb = kit.table(B, -15.85, ys + 0.31, z, 0.0, w=1.2, d=0.6)
+    kit.chair(B, -15.85, ys + 1.0, z, 0.0, kind="wood", seed=3)
+    kit.typewriter(B, -15.8, ys + 0.36, tb["top"], 180.0)
+    kit.books_stack(B, -16.28, ys + 0.3, tb["top"], 8.0, n=3, seed=4)
+    kit.table_lamp(B, -15.37, ys + 0.18, tb["top"], 0.0, shade="CT_PlasterGreen")
+    kit.cup(B, -15.42, ys + 0.48, tb["top"], 0.0)
+    T("flat_typewriter", "craft", (-15.8, ys + 0.78, tb["top"] + 0.12), 180.0, what="typewriter")
+    T("flat_draft", "board", (-16.28, ys + 0.72, tb["top"] + 0.1), 180.0, topic="draft")
+    # his desk: the terminal, the printout, a cactus
+    tb2 = kit.table(B, -14.3, ys + 0.31, z, 0.0, w=1.1, d=0.6)
+    kit.chair(B, -14.3, ys + 1.0, z, 0.0, kind="tube", seed=5)
+    _terminal(B, -14.38, ys + 0.4, tb2["top"], 180.0)
+    _printout(B, -13.98, ys + 0.38, tb2["top"], 90.0)
+    kit.plant(B, -14.72, ys + 0.22, tb2["top"], 0.0, kind="cactus", pot="CT_PlasterYellow", h=0.25)
+    T("flat_terminal", "machine", (-14.38, ys + 0.8, tb2["top"] + 0.17), 180.0, what="terminal")
+    T("flat_printout", "board", (-13.95, ys + 0.75, tb2["top"] + 0.05), 180.0, topic="printout")
+    # the kitchen run on the partition: fridge at the corridor end, the cupboard by his desk
+    mods = "fridge,sink,stove,cupboard"
+    kit.kitchen_unit(B, xe, 4.5, z, 270.0, modules=mods)
+    hk.kettle(B, "flat_kettle", xe, 4.5, 270.0, z=z, modules=mods)
+    hk.cupboard_thing(B, "flat_cupboard", xe, 4.5, 270.0, z=z, modules=mods, k=3)
+    hk.tap_thing(B, "flat_tap", xe, 4.8, 270.0, z=z)
+    # the wardrobe east of the door, the sofa bed west of it with a bedside table, the photo, the switch
+    kit.wardrobe(B, -14.8, yn, z, 0.0, w=1.0, d=0.58)
+    hk.wardrobe_thing(B, "flat_wardrobe", -14.8, yn, 0.0, z=z)
+    sf = kit.sofa(B, -17.9, yn - 0.43, z, 0.0, seats=2, mat="CT_PlasterGreen")
+    T("flat_sofa", "bed", (-17.9, yn - 0.5, z + 0.45), 0.0, height=0.45)
+    kit.bedside_table(B, -16.85, yn - 0.3, z, 0.0)
+    hk.photo_frame(B, "flat_photo", -16.85, yn - 0.3, 0.0, z=z)
+    _switch_plate(B, -16.72, yn, z, 0.0, zc=1.3)
+    T("flat_switch", "machine", (-16.72, yn - 0.08, z + 1.3), 0.0, what="switch", switch=4.0)
+    # the chapter's pages pegged on a string over the sofa (the corridor wall: no glazing there)
+    _page_line(B, -18.55, -17.25, yn - 0.06, z + 2.1)
+    T("flat_pages", "board", (-17.9, yn - 0.35, z + 1.85), 0.0, topic="pages")
+    # the bookshelf by the end window
+    kit.bookshelf(B, xw, 4.86, z, 90.0, w=0.8, h=1.9, levels=5, topic="modern", seed=31)
+    T("flat_books", "shelf", (xw + 0.45, 4.86, z + 1.2), 90.0, topic="poetry")
+    # the round table: tea for two, their note, two chairs
+    kit.rug(B, -16.0, 4.25, z, 90.0, w=1.5, d=2.0, name="rug", seed=12)
+    rt = kit.table_round(B, -16.1, 4.3, z, 0.0, r=0.4)
+    kit.chair(B, -16.75, 4.3, z, 90.0, kind="wood", seed=6)
+    kit.chair(B, -15.45, 4.3, z, 270.0, kind="wood", seed=7)
+    kit.teapot(B, -16.0, 4.42, rt["top"], 30.0)
+    kit.cup(B, -16.25, 4.2, rt["top"], 0.0)
+    kit.cup(B, -15.92, 4.12, rt["top"], 0.0)
+    hk.note_left(B, "flat_note", -16.2, 4.45, rt["top"], 10.0)
+    T("flat_tea_chair", "seat", (-15.45, 4.3, z + 0.45), 270.0, height=0.45)
+    kit.vase(B, -16.12, 4.5, rt["top"], 0.0, seed=8)
+    kit.pendant(B, -16.0, 4.3, z + 2.8, drop=0.6, z=0.0, kind="cone", light=True, lumens=600, colour="#FFD9A8",
+                lamp_kind="lobby", radius=6.0)
+    # the door stands open into the flat (its leaf against the wall east of the doorway), the mat outside it
+    xd = X0 + 0.5 * BAY
+    box(B.detail, "CT_PlasterRed", xd + 0.48, xd + 0.52, yn - 0.98, yn - 0.02, z + 0.03, z + 2.18, faces="xXyYzZ")
+    box(B.detail, "CT_Steel", xd + 0.42, xd + 0.48, yn - 0.9, yn - 0.86, z + 1.0, z + 1.03, faces="xXyYzZ")
+    T("flat_door", "door", (xd, yn + 0.45, z + 1.45), 180.0, to="flat")
+    kit.rug(B, xd, YC0 + 0.55, z, 0.0, w=0.9, d=0.5, name="rug", seed=13)
+    # the third floor's corridor gets two lamps: by her door and by the neighbours' at 3-08 and 3-10
+    for x in (-13.0, 5.0):
+        B.lamp((x, YCC, z + 2.5), lumens=500, colour="#FFD9A8", kind="stair", radius=9.0)
+
+
+def _house(B):
+    _duty_lobby(B)
+    _landings(B)
+    _stair_notices(B)
+    _door_leaves(B)
+    _flat_mansour(B)

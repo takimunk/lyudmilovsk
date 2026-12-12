@@ -24,6 +24,7 @@ import geom
 import furn_int3 as fu
 import interior_kit as kit
 import dress_kit as dk
+import _homekit as hk
 from _surrounds import add_surrounds
 
 INFO = {
@@ -35,8 +36,9 @@ INFO = {
 
 COUNT = 7
 VARIANTS = {"P-T1H1": {"COUNT": 5, "WHO": "a"},       # the plan's two plots: 40 m and 60 m fronts; one cube (c2) is open
-            "P-T2H1": {"COUNT": 7, "WHO": "b"}}       # in each: "a" two flatmates, "b" the Dubovik family
+            "P-T2H1": {"COUNT": 7, "WHO": "b", "DEEP": True}}   # in each: "a" two flatmates, "b" the Dubovik family
 WHO = "a"
+DEEP = False                 # the open cube as a home of three levels (a steep stair, the bedrooms, the nook under the ridge)
 HOUSE = 1                    # index of the open cube (entrance c2, flat 0-02)
 PITCH = 8.0
 ARC = 1.6
@@ -114,28 +116,33 @@ def shrink(pts, f):
 
 
 # ------------------------------------------------------------------------------------------------ one cube
-def _cube(B, fr, idx, zb, colour, fid):
-    """The edge-down cube at the local frame fr (origin at the pillar axis, u along the row, v inland)."""
+def _cube(B, fr, idx, zb, colour, fid, deep=False):
+    """The edge-down cube at the local frame fr (origin at the pillar axis, u along the row, v inland). deep: the lived-in
+    cube of three levels (P-T2H1): its two slopes have a skylight over the bedroom's open front and a glass strip under
+    the ridge over the nook (DEEP_SKY) instead of the one square roof window."""
     lm = Mesh()
     v0, v1 = -E / 2, E / 2
     zc = zb + H
     Bt, Rt, Tt, Lt = (0.0, zb), (H, zb + H), (0.0, zb + 2 * H), (-H, zb + H)
 
-    def side(base, e2u, e2z, nu, nz, mat, holes=(), cards=False):
+    def side(base, e2u, e2z, nu, nz, mat, holes=(), cards=False, vholes=None):
         e2 = (e2u, 0.0, e2z)
         n = (nu, 0.0, nz)
         e1 = _cross(e2, n)
         vv = v0 if e1[1] > 0 else v1
         O = (base[0], vv, base[1])
+        if vholes is not None:               # holes given by their v range: a runs along e1 (+v or -v) from vv
+            holes = [tuple(sorted(((va - vv) / e1[1], (vb - vv) / e1[1]))) + (b0, b1) for (va, vb, b0, b1) in vholes]
         plane_wall(lm, mat, O, e1, e2, n, E, E, list(holes), 0.32, "CT_Concrete")
-        return O, e1, e2, n
+        return O, e1, e2, n, list(holes)
 
     side(Bt, S2, S2, S2, -S2, "CT_Wood")                    # lower right
     side(Bt, -S2, S2, -S2, -S2, "CT_Wood")                  # lower left
     win_holes = [(1.7, 3.7, 1.7, 3.7)]
     slopes = []
-    slopes.append(side(Rt, -S2, S2, S2, S2, "CT_ConcreteWhite", win_holes))      # upper right
-    slopes.append(side(Lt, S2, S2, -S2, S2, "CT_ConcreteWhite", win_holes))      # upper left
+    vh = DEEP_SKY if deep else None
+    slopes.append(side(Rt, -S2, S2, S2, S2, "CT_ConcreteWhite", win_holes, vholes=vh))      # upper right
+    slopes.append(side(Lt, S2, S2, -S2, S2, "CT_ConcreteWhite", win_holes, vholes=vh))      # upper left
 
     # the two diamond ends: a square opening (front: also three triangular ones)
     s = 1.2
@@ -185,11 +192,11 @@ def _cube(B, fr, idx, zb, colour, fid):
             order = _tri_order(w, out)
             B.window(order, flat=fid, inset=inset, frame=0)
     # upper roof windows on the slopes
-    for (O, e1, e2, n) in slopes:
-        a0, a1, b0, b1 = win_holes[0]
+    for (O, e1, e2, n, holes) in slopes:
         P = lambda a, b: (O[0] + e1[0] * a + e2[0] * b, O[1] + e1[1] * a + e2[1] * b, O[2] + e1[2] * a + e2[2] * b)
-        pts = [fr(P(a0, b0)), fr(P(a1, b0)), fr(P(a1, b1)), fr(P(a0, b1))]
-        B.window(pts, flat=fid, inset=0.2, cols=2, rows=2, frame=0.05)
+        for (a0, a1, b0, b1) in holes:
+            pts = [fr(P(a0, b0)), fr(P(a1, b0)), fr(P(a1, b1)), fr(P(a0, b1))]
+            B.window(pts, flat=fid, inset=0.2, cols=2 if b1 - b0 > 1.0 else 3, rows=2 if b1 - b0 > 1.0 else 1, frame=0.05)
 
 
 def _square_order(w, out):
@@ -336,6 +343,7 @@ def _deck(B, P, th, Lp, Rp, Q, t1):
             kit.poster(B, x, y, Z, yw, name="chart_timetable_bus", w=0.8, zc=1.5)
         B.thing("pillar_board_%d" % (i + 1), "board", fr((0.0, 1.47, Z + 1.5)), yw, topic=topic)
     _deck_extras(B, P, th)
+    _deck_touches(B, P, th)
     # a coin telescope at the east end, street side, looking over the sea
     fr = Frame(P[-1][0], P[-1][1], th[-1])
     x, y, _ = fr((-2.4, -DECK_HALF + 0.6, Z))
@@ -386,6 +394,43 @@ def _deck_extras(B, P, th):
     B.thing("deck_planter", "board", fr((-1.2, -DECK_HALF + 0.4, Z + 0.7)), yw + 180.0, topic="deck_planter")
 
 
+def _deck_touches(B, P, th):
+    """Round 3 of the deck (2026-12-12): every pillar's street face carries the house's letter boxes and a number plate,
+    every other one a pot plant beside them; a bicycle rack with two bikes stands at the east end on the inland side.
+    New ids: deck_mail_c<n> (what=mailbox), deck_bikes."""
+    Z = DECK_Z
+    n = len(P)
+    for i in range(n):
+        fr = Frame(P[i][0], P[i][1], th[i])
+        yw = math.degrees(th[i])
+        x, y, _ = fr((-0.55, -1.5, 0.0))
+        hk.mailboxes(B, x, y, Z, yw, cols=2, rows=3, door=("CT_SteelRed", "CT_PlasterBlue", "CT_PlasterGreen")[i % 3])
+        hk.mailbox_thing(B, "deck_mail_c%d" % (i + 1), x, y, yw, z=Z, rows=3)
+        pl = kit._P(B, *fr((0.25, -1.5, 0.0))[:2], Z, yw, "house_plate")
+        pl.kind = "wall"
+        pl.box("CT_PlasterBlue", -0.14, 0.14, -0.02, 0.0, 1.55, 1.75, f="xXyZz")
+        pl.box("CT_TileWhite", -0.11, 0.11, -0.025, -0.02, 1.58, 1.72, f="y")
+        pl.done()
+        if i % 2 == 0:
+            x, y, _ = fr((0.85, -1.78, 0.0))
+            kit.plant(B, x, y, Z, 0.0, kind=("ficus", "palm", "fern", "monstera")[(i // 2) % 4], pot="CT_PlasterRed", h=1.0,
+                      seed=60 + i)
+    # the bicycle rack at the east end, inland side: a steel hoop per bike, two bikes in it
+    fr = Frame(P[-1][0], P[-1][1], th[-1])
+    yw = math.degrees(th[-1])
+    rk = kit._P(B, *fr((2.75, DECK_HALF - 0.85, 0.0))[:2], Z, yw, "bike_rack")
+    rk.kind = "floor"
+    for du in (-0.6, -0.3, 0.0, 0.3, 0.6):
+        rk.tube(kit.STEEL, [(du, -0.25, 0.0), (du, -0.25, 0.55), (du, -0.15, 0.7), (du, 0.15, 0.7), (du, 0.25, 0.55),
+                            (du, 0.25, 0.0)], 0.03, 6)
+    rk.rod(kit.STEEL, (-0.65, 0.0, 0.08), (0.65, 0.0, 0.08), 0.03, 6, caps=True)
+    rk.done()
+    for k, du in enumerate((-0.45, 0.15)):
+        x, y, _ = fr((2.75 + du, DECK_HALF - 1.0, 0.0))
+        _bike(B, x, y, yw, mat=("CT_PlasterGreen", "CT_SteelRed")[k], z=Z)
+    B.thing("deck_bikes", "board", fr((2.6, DECK_HALF - 1.6, Z + 0.9)), yw, topic="bikes")
+
+
 # ------------------------------------------------------------------------------------------------ build
 def build(B):
     rnd = random.Random(1983)
@@ -407,9 +452,12 @@ def build(B):
         B.flat(fid, storey=0, beds=2 + (i % 2), door=fr((0.0, -1.5 + 1.3, 0.0)), entrance="c%d" % (i + 1))
         _pillar(B, fr, zb + 1.9, "c%d" % (i + 1), lobby=(i == HOUSE))
         _niche(B, fr, math.degrees(th[i]), i, open_back=(i == HOUSE))
-        _cube(B, fr, i, zb, COLOURS[i % len(COLOURS)], fid)
+        _cube(B, fr, i, zb, COLOURS[i % len(COLOURS)], fid, deep=(DEEP and i == HOUSE))
         if i == HOUSE:
-            _open_house(B, fr, th[i], zb, WHO)
+            if DEEP:
+                _deep_house(B, fr, th[i], zb)
+            else:
+                _open_house(B, fr, th[i], zb, WHO)
         top = max(top, zb + 2 * H)
 
     # ---------------------------------------------------------------- the deck (bridge) along the axis
@@ -626,13 +674,19 @@ def _inner_shell(B, fr, zb):
     prism(B.m, "CT_WoodLight", poly, zb + F2 - SLAB, zb + F2, top=True, bottom=True, side_mat="CT_Concrete")
 
 
-def _lobby_shell(B, fr):
-    """The street room inside the pillar's foot: walls, ceiling, floor, the doorway in the niche's back wall."""
+def _lobby_shell(B, fr, stair=False):
+    """The street room inside the pillar's foot: walls, ceiling, floor, the doorway in the niche's back wall. stair: the
+    right wall has the dark mouth where the steep stair of the deep cube turns into the pillar (PY_MOUTH)."""
     u0, u1, v0, v1, zc = LOBBY
     lm = Mesh()
     mat = "CT_Interior"
     face_to(lm, mat, [(u0, v0, 0.0), (u0, v1, 0.0), (u0, v1, zc), (u0, v0, zc)], n=(1.0, 0.0, 0.0))
-    face_to(lm, mat, [(u1, v0, 0.0), (u1, v1, 0.0), (u1, v1, zc), (u1, v0, zc)], n=(-1.0, 0.0, 0.0))
+    if stair:
+        vm, zm = PY_MOUTH
+        face_to(lm, mat, [(u1, v0, 0.0), (u1, vm, 0.0), (u1, vm, zc), (u1, v0, zc)], n=(-1.0, 0.0, 0.0))
+        face_to(lm, mat, [(u1, vm, 0.0), (u1, v1, 0.0), (u1, v1, zm), (u1, vm, zm)], n=(-1.0, 0.0, 0.0))
+    else:
+        face_to(lm, mat, [(u1, v0, 0.0), (u1, v1, 0.0), (u1, v1, zc), (u1, v0, zc)], n=(-1.0, 0.0, 0.0))
     face_to(lm, mat, [(u0, v1, 0.0), (u1, v1, 0.0), (u1, v1, zc), (u0, v1, zc)], n=(0.0, -1.0, 0.0))
     dw = 0.55
     face_to(lm, mat, [(u0, v0, 0.0), (-dw, v0, 0.0), (-dw, v0, zc), (u0, v0, zc)], n=(0.0, 1.0, 0.0))
@@ -923,3 +977,457 @@ def _tip(B, fr, th, zb, who):
     h.lamp(0.0, 0.0, F + 2.3, 380, 6.0, "#FFE4B8")
     h.spot("cu_tip_beanbag_spot", "seat", 0.0, -1.7, F, 0.0)
     h.spot("cu_tip_plants", "work", -0.85, 0.3, F, 270.0)
+
+
+# ================================================================================================ the deep cube (P-T2H1)
+# The Dubovik family's cube as a home of three levels (DEEP). The street room in the pillar's foot keeps its coats and
+# shoes; a steep open stair climbs its back wall and turns into a dark mouth in the pillar (the stair goes on up the
+# pillar: the door things stair_g / stair_living link it to the hatch in the living floor). Over the pillar:
+#   living level (floor DF1 over the cube's lowest edge: 2.7 m of floor widening to 6.7 m, walls leaning OUT): the window
+#     bench, the sofa built into the left slope, the kitchen along the right one, a steep open flight (FL_*) up to
+#   the bedroom level (DF2: 6.5 m of floor under walls leaning IN): the parents' low bed and Mette's under the right slope,
+#     Mette's greenhouse bench under the left skylight, the stairwell's balustrade, a ladder up to
+#   the nook (DF3, a loft over the back half, LOFT_V..VE): a mattress under the glass strip of the ridge (DEEP_SKY), the
+#     night books, Ananya's little telescope, Mette's tin chest, pots. Its 1.3 m of headroom is for lying and sitting: the
+#     hero reaches its things from the bedroom floor below the loft's edge (reach_audit: up to 2.9 m over the floor).
+DEEP_SKY = [(-2.0, -0.2, 1.7, 3.7), (0.5, 2.2, 4.1, 4.95)]     # (v0, v1, b0, b1) on both upper slopes (b along the slope)
+DF1, DF2, DF3 = 1.8, 3.95, 5.92      # floors over the cube's lowest edge: living, bedrooms, nook
+DSLAB, LSLAB = 0.15, 0.12            # the slab under the bedrooms, the loft's
+LOFT_V = 0.4                         # the loft's front edge (it runs back to the end wall)
+FL_U = (-1.32, -0.55)                # the living level's flight: across u, its foot (first riser) at v FL_V, climbing to -v
+FL_V, FL_N, FL_G = 1.75, 10, 0.24
+FL_R = (DF2 - DF1) / FL_N
+HOLE = (-1.52, -0.36, FL_V - (FL_N - 1) * FL_G, FL_V + 0.25)  # the stairwell in the bedroom floor (u0, u1, v0, v1): wider than the
+#                                                         flight, its rim and balustrade clear of the treads' headroom
+PY_MOUTH = (0.7, 1.75)               # the street room's stair: band v 0.7 .. LOBBY v1, its mouth's sill in the right wall
+PY_G, PY_R, PY_N = 0.24, 0.25, 7
+
+
+def _slab_holed(m, mat_top, mat_bot, rim, Ut, Ub, v0, v1, hole, z0, z1):
+    """A slab between the cube's leaning walls (top face half width Ut, bottom Ub: both meet the lining) from v0 to v1
+    with a rectangular hole (u0, u1, hv0, hv1) lined by its rim faces."""
+    hu0, hu1, hv0, hv1 = hole
+
+    def quads(U, z, n):
+        for (a0, a1, b0, b1) in ((-U, U, v0, hv0), (-U, U, hv1, v1), (-U, hu0, hv0, hv1), (hu1, U, hv0, hv1)):
+            if a1 - a0 > 1e-3 and b1 - b0 > 1e-3:
+                face_to(m, mat_top if n > 0 else mat_bot, [(a0, b0, z), (a1, b0, z), (a1, b1, z), (a0, b1, z)], n=(0.0, 0.0, n))
+    quads(Ut, z1, 1.0)
+    quads(Ub, z0, -1.0)
+    ctr = ((hu0 + hu1) / 2, (hv0 + hv1) / 2, (z0 + z1) / 2)
+    for (a, b) in (((hu0, hv0), (hu1, hv0)), ((hu1, hv0), (hu1, hv1)), ((hu1, hv1), (hu0, hv1)), ((hu0, hv1), (hu0, hv0))):
+        face_to(m, rim, [(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)], toward=ctr)
+
+
+def _tread(m, u0, u1, va, vb, z, t=0.05, ch=0.08):
+    """An open stair tread across u0..u1 from va to vb, its top at z: the front and back edges chamfered (sloped faces:
+    reach_audit counts only near-vertical faces as walls, and a square edge two treads up would read as one)."""
+    prof = [(va, z), (vb, z), (vb - ch, z - t), (va + ch, z - t)]       # (v, z) round the section
+    for k in range(4):
+        (a, za), (b, zb_) = prof[k], prof[(k + 1) % 4]
+        q = [(u0, a, za), (u1, a, za), (u1, b, zb_), (u0, b, zb_)]
+        ctr = (0.5 * (u0 + u1), 0.5 * (va + vb), z - t / 2)
+        face_to(m, "CT_Wood", q, toward=(ctr[0], (a + b) - ctr[1], (za + zb_) - ctr[2]))
+    for uu, nx in ((u0, -1.0), (u1, 1.0)):
+        face_to(m, "CT_Wood", [(uu, v, zz) for v, zz in prof], n=(nx, 0.0, 0.0))
+
+
+def _deep_shell(B, fr, zb):
+    """The lining of the deep cube: the four sloping walls (the upper ones with the skylight and the ridge glass), the
+    two ends, the living floor, the bedroom slab with its stairwell and the loft; single-sided, facing in."""
+    lm = Mesh()
+    zc = zb + H
+    L = HI * math.sqrt(2)
+    s_f1 = (DF1 - K) / S2
+    for sgn in (-1, 1):
+        P = lambda s, v, sg=sgn: (sg * s * S2, v, zb + K + s * S2)
+        face_to(lm, "CT_WoodLight", [P(s_f1, -VE), P(L, -VE), P(L, VE), P(s_f1, VE)], n=(-sgn * S2, 0.0, S2))
+        Q = lambda s, v, sg=sgn: (sg * (HI - s * S2), v, zc + s * S2)
+        ss = [0.0] + sorted(set(x for (_, _, b0, b1) in DEEP_SKY for x in (b0 - WALL, b1 - WALL))) + [L]
+        vs = [-VE] + sorted(set(x for (v0, v1, _, _) in DEEP_SKY for x in (v0, v1))) + [VE]
+        for i in range(len(ss) - 1):
+            for j in range(len(vs) - 1):
+                cs, cv = (ss[i] + ss[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2
+                if any(b0 - WALL < cs < b1 - WALL and v0 < cv < v1 for (v0, v1, b0, b1) in DEEP_SKY):
+                    continue
+                face_to(lm, "CT_Interior", [Q(ss[i], vs[j]), Q(ss[i + 1], vs[j]), Q(ss[i + 1], vs[j + 1]), Q(ss[i], vs[j + 1])],
+                        n=(-sgn * S2, 0.0, -S2))
+    s = 1.2
+
+    def tris(h):
+        return {"R": [(s, -s), (h, 0), (s, s)], "TR": [(s, s), (h, 0), (0, h)], "T": [(s, s), (0, h), (-s, s)],
+                "TL": [(-s, s), (0, h), (-h, 0)], "L": [(-s, s), (-h, 0), (-s, -s)], "BL": [(-s, -s), (-h, 0), (0, -h)],
+                "B": [(-s, -s), (0, -h), (s, -s)], "BR": [(s, -s), (0, -h), (h, 0)]}
+    tin, tout = tris(HI), tris(H)
+    for front in (True, False):
+        vv = -VE if front else VE
+        n = (0.0, 1.0, 0.0) if front else (0.0, -1.0, 0.0)
+        for name, tri in tin.items():
+            pts = [(p[0], vv, zc + p[1]) for p in tri]
+            if front and name in ("T", "L", "R"):
+                hole = shrink([(p[0], vv, zc + p[1]) for p in tout[name]], 0.6)
+                for k in range(3):
+                    face_to(lm, "CT_Interior", [pts[k], pts[(k + 1) % 3], hole[(k + 1) % 3], hole[k]], n=n)
+            else:
+                face_to(lm, "CT_Interior", pts, n=n)
+    # the bedroom slab with the stairwell, the loft (the nook's floor; its underside is the bedroom's ceiling at the back)
+    _slab_holed(lm, "CT_WoodLight", "CT_Interior", "CT_Wood", _half(DF2), _half(DF2 - DSLAB), -VE, VE, HOLE,
+                zb + DF2 - DSLAB, zb + DF2)
+    Ut, Ub = _half(DF3), _half(DF3 - LSLAB)
+    za, zt = zb + DF3 - LSLAB, zb + DF3
+    face_to(lm, "CT_Wood", [(-Ut, LOFT_V, zt), (Ut, LOFT_V, zt), (Ut, VE, zt), (-Ut, VE, zt)], n=(0.0, 0.0, 1.0))
+    face_to(lm, "CT_WoodLight", [(-Ub, LOFT_V, za), (Ub, LOFT_V, za), (Ub, VE, za), (-Ub, VE, za)], n=(0.0, 0.0, -1.0))
+    face_to(lm, "CT_Wood", [(-Ub, LOFT_V, za), (Ub, LOFT_V, za), (Ut, LOFT_V, zt), (-Ut, LOFT_V, zt)], n=(0.0, -1.0, 0.0))
+    # the steep flight from the living level to the bedrooms: open timber treads (walked on: the shell)
+    u0, u1 = FL_U
+    for k in range(1, FL_N):
+        zt_ = zb + DF1 + k * FL_R
+        va, vb = FL_V - k * FL_G, FL_V - (k - 1) * FL_G
+        _tread(lm, u0, u1, va, vb, zt_)
+    # the balustrade round the stairwell on the bedroom floor (solid: nobody walks into the hole)
+    hu0, hu1, hv0, hv1 = HOLE
+    zf = zb + DF2
+    box(lm, "CT_Wood", hu1, hu1 + 0.04, hv0, hv1 + 0.04, zf, zf + 0.92, faces="xXyYZ")
+    box(lm, "CT_Wood", hu0, hu1, hv1, hv1 + 0.04, zf, zf + 0.92, faces="yYZ")
+    box(lm, "CT_Wood", hu0 - 0.04, hu0, hv0, hv1 + 0.04, zf, zf + 0.92, faces="xXyYZ")
+    B.m.extend(fr.apply(lm))
+    # the living floor
+    h1 = _half(DF1)
+    poly = [fr((x, y, 0.0))[:2] for x, y in ((-h1, -VE), (h1, -VE), (h1, VE), (-h1, VE))]
+    prism(B.m, "CT_Wood", poly, zb + DF1 - 0.4, zb + DF1, top=True, bottom=False, side_mat="CT_Concrete")
+    # detail: the flight's stringers and handrail, the balustrade's cap
+    dm = Mesh()
+    zf1 = zb + DF1
+    for uu in (u0 - 0.04, u1):
+        a, b = (FL_V + 0.03, zf1 + FL_R - 0.25), (FL_V - (FL_N - 1) * FL_G, zf1 + (FL_N - 1) * FL_R - 0.25)
+        pts = [(uu, a[0], a[1]), (uu, b[0], b[1]), (uu, b[0], b[1] + 0.25), (uu, a[0], a[1] + 0.25)]
+        for side_, off in ((-1.0, 0.0), (1.0, 0.04)):
+            face_to(dm, "CT_Wood", [(p[0] + off, p[1], p[2]) for p in pts], n=(side_, 0.0, 0.0))
+    rail = [(u1 + 0.02, FL_V + 0.1, zf1 + 0.95), (u1 + 0.02, FL_V - (FL_N - 1) * FL_G, zf1 + (FL_N - 1) * FL_R + 0.95)]
+    q = kit._P(B, 0.0, 0.0, 0.0, 0.0, "flight_rail")       # world-frame piece: rods take world points
+    q.kind = "prop"
+    w0, w1 = fr(rail[0]), fr(rail[1])
+    q.rod(kit.STEEL, w0, w1, 0.035, 6, caps=True)
+    q.rod(kit.STEEL, fr((u1 + 0.02, FL_V + 0.1, zf1)), w0, 0.035, 6)
+    q.done()
+    for (a0, a1, b0, b1) in ((hu1, hu1 + 0.04, hv0, hv1 + 0.04), (hu0, hu1, hv1, hv1 + 0.04), (hu0 - 0.04, hu0, hv0, hv1 + 0.04)):
+        box(dm, "CT_WoodLight", a0 - 0.02, a1 + 0.02, b0 - 0.02, b1 + 0.02, zf + 0.92, zf + 0.96)
+    B.detail.extend(fr.apply(dm))
+
+
+def _deep_house(B, fr, th, zb):
+    """The deep cube (see the section comment above)."""
+    _deep_shell(B, fr, zb)
+    _lobby_shell(B, fr, stair=True)
+    _deep_street(B, fr, th)
+    _deep_living(B, fr, th, zb)
+    _deep_bedroom(B, fr, th, zb)
+    _deep_nook(B, fr, th, zb)
+
+
+def _deep_street(B, fr, th):
+    """The street room with the steep stair up its back wall into the pillar."""
+    h = _House(B, fr, th, 0.0)
+    u0, u1, v0, v1, zc = LOBBY
+    vm, zm = PY_MOUTH
+    # the flight: open treads climbing +u along the back wall to the mouth, one more inside it, then the dark
+    lm = Mesh()
+    uf = u1 - PY_N * PY_G
+    for k in range(1, PY_N + 2):
+        a, b = uf + (k - 1) * PY_G, (uf + k * PY_G if k <= PY_N else 1.36)
+        box(lm, "CT_Wood", a - (0.0 if k == 1 else 0.03), b, vm, v1, k * PY_R - 0.05, k * PY_R)
+    # the dark pocket behind the mouth (the stair goes on up inside the pillar)
+    face_to(lm, "CT_ConcreteDark", [(1.36, vm, zm), (1.36, v1, zm), (1.36, v1, zc), (1.36, vm, zc)], n=(-1.0, 0.0, 0.0))
+    face_to(lm, "CT_ConcreteDark", [(u1, vm, zm), (1.36, vm, zm), (1.36, vm, zc), (u1, vm, zc)], n=(0.0, 1.0, 0.0))
+    face_to(lm, "CT_ConcreteDark", [(u1, v1, zm), (1.36, v1, zm), (1.36, v1, zc), (u1, v1, zc)], n=(0.0, -1.0, 0.0))
+    face_to(lm, "CT_ConcreteDark", [(u1, vm, zm), (u1, v1, zm), (1.36, v1, zm), (1.36, vm, zm)], n=(0.0, 0.0, 1.0))
+    B.m.extend(fr.apply(lm))
+    p = h.piece(0.0, "street_flight")                 # the stringer on the room side and a rope rail on the wall
+    p.face("CT_Wood", [(uf, vm, 0.0), (u1, vm, PY_N * PY_R - 0.25), (u1, vm, PY_N * PY_R), (uf, vm, 0.25)][::-1])
+    p.face("CT_Wood", [(uf, vm - 0.04, 0.0), (u1, vm - 0.04, PY_N * PY_R - 0.25), (u1, vm - 0.04, PY_N * PY_R), (uf, vm - 0.04, 0.25)])
+    p.rod("CT_Leather", (uf, v1 - 0.06, 0.95), (u1, v1 - 0.06, PY_N * PY_R + 0.95), 0.03, 6, caps=True)
+    p.done()
+    h.thing("stair_g", "door", 0.1, 1.0, 1.1, 0.0, to="stair_living")
+    # the switch on the doorway wall, the clock over the stair's foot, the slate over the shoes
+    p = h.piece(0.0, "hall_switch")
+    p.box("CT_ConcreteWhite", -0.89, -0.81, v0, v0 + 0.025, 1.2, 1.4)
+    p.box("CT_Steel", -0.86, -0.84, v0 + 0.025, v0 + 0.035, 1.27, 1.33)
+    p.done()
+    h.thing("cu_hall_switch", "machine", -0.85, v0 + 0.03, 1.3, 180.0, what="switch", switch="room")
+    h.kp(kit.wall_clock, -0.85, v1, 0.0, 0.0, zc=2.15, r=0.15, face="clock_1")
+    h.thing("cu_hall_clock", "board", -0.85, v1 - 0.04, 2.15, 0.0, topic="clock")
+    h.kp(kit.shoe_rack, u0, 0.35, 0.0, 90.0, w=0.8, rows=3, seed=6)
+    h.thing("cu_hall_shoes", "board", u0 + 0.2, 0.35, 0.6, 90.0, topic="shoes")
+    h.kp(kit.notice_board, u0, 0.35, 0.0, 90.0, w=0.42, zc=1.6, seed=62)
+    h.thing("cu_hall_note", "board", u0 + 0.04, 0.35, 1.6, 90.0, topic="note")
+    h.kp(kit.hat_stand, -0.9, 1.05, 0.0, 0.0)
+    h.thing("cu_hall_hooks", "board", -0.9, 1.05, 1.3, 0.0, topic="hooks")
+    h.kp(kit.bench, u1 - 0.22, 0.42, 0.0, 270.0, w=0.5, kind="park")
+    h.thing("cu_hall_bench", "seat", u1 - 0.22, 0.42, 0.45, 270.0, height=0.45)
+    h.kp(kit.mirror, u1, 0.42, 0.0, 270.0, zc=1.5, w=0.45, h=0.8)
+    h.thing("cu_hall_mirror", "board", u1 - 0.03, 0.42, 1.5, 270.0, topic="mirror")
+    h.kp(kit.plant, 0.92, 0.06, 0.0, 0.0, kind="fern", pot="CT_PlasterYellow", h=0.75, seed=3)
+    h.thing("cu_hall_plant", "board", 0.92, 0.06, 0.6, 270.0, topic="hall_plant")
+    p = h.piece(0.0, "under_stair")                  # Thibault's bucket and Mette's scooter under the high treads
+    p.cyl("CT_SteelWhite", 0.55, 1.0, 0.0, 0.32, 0.16, 10, r1=0.18, top=False)
+    p.cyl("CT_ConcreteDark", 0.55, 1.0, 0.25, 0.26, 0.165, 10)
+    p.rod("CT_Steel", (0.39, 1.0, 0.3), (0.55, 1.0, 0.42), 0.008, 3)
+    p.rod("CT_Steel", (0.55, 1.0, 0.42), (0.71, 1.0, 0.3), 0.008, 3)
+    p.box("CT_PlasterRed", 0.82, 1.12, 0.92, 1.04, 0.06, 0.09)
+    p.rod("CT_Steel", (0.84, 0.98, 0.09), (0.84, 0.98, 0.85), 0.02, 4)
+    p.rod("CT_Rubber", (0.84, 0.86, 0.85), (0.84, 1.1, 0.85), 0.025, 4)
+    for uu in (0.84, 1.1):
+        p.cyl("CT_Rubber", uu, 0.98, 0.0, 0.06, 0.05, 8)
+    p.done()
+    B.lamp(h.w(-0.3, 0.35, 2.35), lumens=240, colour="#FFD9A8", kind="public", radius=3.6)
+    h.spot("cu_hall", "stand", 0.0, 0.35, 0.0, 180.0)
+
+
+def _cube_room(h, umax, v0=-VE, v1=VE):
+    """A test (x, y) -> bool in the world: inside the cube's room |u| < umax, v0 < v < v1."""
+    a = math.radians(h.a)
+    c, s = math.cos(a), math.sin(a)
+
+    def test(x, y, margin=0.0):
+        dx, dy = x - h.ox, y - h.oy
+        u, v = dx * c + dy * s, -dx * s + dy * c
+        return abs(u) < umax - margin and v0 + margin < v < v1 - margin
+    return test
+
+
+def _deep_living(B, fr, th, zb):
+    h = _House(B, fr, th, zb)
+    F = DF1
+    wl = _half(F)
+    fab = ("CT_PlasterYellow", "CT_PlasterPink", "CT_PlasterGreen")
+    # --- the window bench across the front end, Thibault's binoculars on it (the starlings come over the deck at dusk)
+    p = h.piece(F, "window_bench", "floor")
+    p.box("CT_Wood", -1.3, 1.3, -VE, -1.93, 0.0, 0.42)
+    p.cushion(fab[0], -1.27, -0.04, -VE + 0.03, -1.96, 0.42, 0.52)
+    p.cushion(fab[1], 0.04, 1.27, -VE + 0.03, -1.96, 0.42, 0.52)
+    p.core(-1.25, 1.25, -VE + 0.02, -1.95, 0.0, 0.41)
+    p.done(solid=True, top=0.52)
+    h.thing("cu_liv_window_seat", "seat", 0.45, -2.15, F + 0.52, 0.0, height=0.52)
+    p = h.piece(F, "binoculars")
+    for du in (-0.04, 0.04):
+        p.rod("CT_ConcreteDark", (-0.75 + du, -2.2, 0.565), (-0.75 + du, -2.06, 0.565), 0.034, 8, caps=True)
+    p.box("CT_Steel", -0.77, -0.73, -2.16, -2.1, 0.55, 0.585)
+    p.rod("CT_Leather", (-0.79, -2.12, 0.53), (-0.6, -2.0, 0.525), 0.01, 3)
+    p.done()
+    h.thing("cu_d_binoculars", "take", -0.75, -2.12, F + 0.6, 180.0)
+    h.thing("cu_liv_view_front", "board", -0.75, -VE + 0.03, F + 1.4, 180.0, topic="view")
+    h.thing("cu_liv_view_back", "board", -0.3, VE - 0.03, F + 1.5, 0.0, topic="view")
+    hk.window_latch(B, "cu_d_window", h.xy(0.0, -VE), z=zb + F, room=_cube_room(h, 1.2))
+    # --- the left slope: a sofa built into it, bolsters against the slope
+    p = h.piece(F, "sofa_wedge", "floor")
+    _wedge(p, -1, -1.8, -0.42, wl, 1.0, 0.42, "CT_Wood", "CT_Wood")
+    for k, (va, vb) in enumerate(((-1.78, -1.12), (-1.09, -0.44))):
+        p.cushion(fab[0], -1.7, -1.03, va, vb, 0.42, 0.54)
+        bot = [(-1.7, va, 0.54), (-1.47, va, 0.54), (-1.47, vb, 0.54), (-1.7, vb, 0.54)]
+        top = [(-2.12, va, 0.96), (-1.89, va, 0.96), (-1.89, vb, 0.96), (-2.12, vb, 0.96)]
+        p.hexa(fab[2] if k == 0 else fab[1], bot, top)
+    p.done(solid=True, top=0.54)
+    h.thing("cu_liv_sofa_a", "seat", -1.3, -1.4, F + 0.54, 90.0, height=0.54)
+    h.thing("cu_liv_sofa_b", "seat", -1.3, -0.75, F + 0.54, 90.0, height=0.54)
+    # --- the middle: a rug (the room is the family's floor: no table); the game of dominoes lies on the window bench
+    h.kp(kit.rug, -0.1, -1.05, F, 0.0, w=1.4, d=1.5, name="rug", seed=8)
+    p = h.piece(F, "dominoes")
+    p.box(kit.WOOD, -0.42, 0.08, -2.3, -2.0, 0.52, 0.535)
+    _dominoes(p, -0.15, -2.22, 0.535)
+    p.done()
+    h.thing("cu_liv_table", "play", -0.15, -2.12, F + 0.58, 180.0, what="dominoes")
+    # --- the right slope, front: a low bookshelf with a deep top: the radio, Ananya's record player, the photos
+    h.kp(kit.bookshelf, 1.33, -1.1, F, 270.0, w=1.3, h=0.85, levels=3, topic="kids", seed=45)
+    p = h.piece(F, "ledge_wedge", "floor")
+    _wedge(p, 1, -1.75, -0.45, wl, 1.33, 0.85, "CT_Wood", "CT_WoodLight", core=False)
+    p.done()
+    h.thing("cu_liv_shelf", "shelf", 1.15, -1.1, F + 0.5, 270.0, topic="kids")
+    h.kp(kit.radio, 1.6, -1.5, F + 0.85, 270.0)
+    h.thing("cu_d_radio", "machine", 1.45, -1.5, F + 1.05, 270.0, what="radio")
+    h.kp(kit.record_player, 1.6, -0.8, F + 0.85, 270.0)
+    h.thing("cu_d_records", "machine", 1.45, -0.8, F + 1.0, 270.0, what="record_player")
+    p = h.piece(F, "ledge_photos")
+    for (uu, vv, tn) in ((1.95, -1.15, 4.0), (2.05, -0.62, -7.0)):
+        _frame(p, uu, vv, 0.85, w=0.14, h=0.19, turn=90 + tn)
+    p.done()
+    h.thing("cu_liv_photos", "board", 1.7, -1.15, F + 1.05, 270.0, topic="photos")
+    # --- the right slope, back: the kitchen (its worktop reaching the slope), the fridge at the back
+    mods = "fridge,sink,stove,cupboard"
+    kx, ky = h.xy(1.33, 0.95)
+    kyaw = h.a + 270.0
+    kit.kitchen_unit(B, kx, ky, zb + F, kyaw, modules=mods, wall_cupboards=False)
+    p = h.piece(F, "worktop_wedge", "floor")
+    _wedge(p, 1, -0.25, 1.55, wl, 1.33, 0.896, "CT_PlasterGrey", "CT_PlasterGrey", core=False)
+    p.done()
+    hk.kettle(B, "cu_d_kettle", kx, ky, kyaw, zb + F, modules=mods)
+    hk.cupboard_thing(B, "cu_d_cupboard", kx, ky, kyaw, zb + F, modules=mods, k=3)
+    hk.tap_thing(B, "cu_d_tap", *hk._local(kx, ky, kyaw, -0.3, 0.0), kyaw, zb + F)
+    hk.note_left(B, "cu_d_note", *h.xy(1.25, 0.1), zb + F + 0.9, h.a + 270.0)
+    h.kp(kit.cup, 1.75, 0.35, F + 0.9, 0.0)
+    h.kp(kit.cup, 1.85, 0.5, F + 0.9, 30.0)
+    h.kp(kit.plant, 2.0, 0.95, F + 0.9, 0.0, kind="cactus", pot="CT_PlasterRed", h=0.3, seed=21)
+    h.kp(kit.plant, 1.9, 1.38, F + 0.9, 0.0, kind="fern", pot="CT_PlasterYellow", h=0.3, seed=22)
+    h.kp(kit.poster, 0.71, 1.7, F, 270.0, name="paper_drawing", w=0.2, zc=1.35, seed=3)
+    h.kp(kit.poster, 0.71, 2.0, F, 270.0, name="notice", w=0.15, zc=1.2, seed=2)
+    h.thing("cu_liv_fridge", "board", 0.64, 1.85, F + 1.3, 270.0, topic="fridge")
+    # --- the stairs: the hatch of the pillar's stair at the back, the flight up to the bedrooms on the left
+    p = h.piece(F, "hatch")
+    p.box("CT_Wood", -0.05, 0.55, 1.75, 2.3, 0.0, 0.015, f="xXyYZ")
+    for vv in (1.93, 2.12):
+        p.box("CT_ConcreteDark", -0.04, 0.54, vv - 0.004, vv + 0.004, 0.015, 0.017, f="Z")
+    p.tube(kit.BRASS, [(0.2, 1.84, 0.018), (0.25, 1.81, 0.018), (0.3, 1.84, 0.018)], 0.012, 3)
+    p.rod(kit.STEEL, (0.6, 1.78, 0.0), (0.6, 1.78, 0.95), 0.035, 6)
+    p.rod(kit.STEEL, (0.6, 2.28, 0.0), (0.6, 2.28, 0.95), 0.035, 6)
+    p.rod(kit.STEEL, (0.6, 1.78, 0.95), (0.6, 2.28, 0.95), 0.035, 6, caps=True)
+    p.done()
+    h.thing("stair_living", "door", 0.25, 2.25, F + 0.9, 0.0, to="stair_g")
+    p = h.piece(F, "stair_post")
+    p.box("CT_Wood", -0.58, -0.52, 2.17, 2.23, 0.0, 1.25)
+    p.done()
+    hk.switch(B, "cu_liv_switch", *h.xy(-0.52, 2.2), h.a + 90.0, z=zb + F, zc=1.15)
+    p = h.piece(F, "under_stair", "floor")              # a cupboard under the flight's high end: Thibault's tackle
+    p.box("CT_WoodLight", -1.25, -0.65, -0.35, 0.2, 0.0, 1.2, f="xXyYZ")
+    for (va, vb) in ((-0.32, -0.08), (-0.06, 0.17)):
+        p.box("CT_Wood", -0.65, -0.638, va, vb, 0.06, 1.14, f="XyYZz")
+        p.cyl(kit.BRASS, -0.63, vb - 0.04 if va < 0 else va + 0.04, 0.6, 0.62, 0.012, 5)
+    p.core(-1.23, -0.67, -0.33, 0.18, 0.0, 1.18)
+    p.done(solid=True, top=1.2)
+    h.thing("cu_d_understair", "board", -0.55, -0.08, F + 0.7, 90.0, topic="understair")
+    p = h.piece(F, "rods")                              # rods leaning on the slope beside the flight
+    for k, vv in enumerate((0.7, 0.95, 1.2)):
+        p.rod(kit.WOODL if k % 2 else "CT_Plaster", (-1.36, vv, 0.03), (-1.36 - 0.6, vv + 0.08, 1.85), 0.012, 4)
+        p.cyl("CT_Leather", -1.36 - 0.6 * 0.12, vv + 0.01, 0.2, 0.42, 0.02, 6)
+    p.done()
+    h.lamp(0.0, -1.0, F + 1.8, 420, 6.0)
+    h.lamp(0.1, 1.0, F + 1.8, 360, 5.5, "#FFE0B0")
+    h.spot("cu_window", "view", 0.0, -1.6, F, 0.0)
+    h.spot("cu_kitchen", "work", 0.15, 0.65, F, 90.0)
+    h.spot("cu_table", "seat", 0.0, -1.5, F, 180.0)
+    h.spot("cu_sofa", "seat", -0.8, -1.0, F, 90.0)
+
+
+def _low_bed(p, u0, u1, v0, v1, quilt, pillows=2, head=1):
+    """A low platform bed fitted under a slope (no headboard): a timber frame 0.25 high, a mattress, the quilt folded
+    back from the head end (head=1: at v1, -1: at v0) and the pillows."""
+    p.box("CT_Wood", u0, u1, v0, v1, 0.0, 0.25)
+    p.core(u0 + 0.02, u1 - 0.02, v0 + 0.02, v1 - 0.02, 0.0, 0.24)
+    p.cushion("CT_Paper", u0 + 0.03, u1 - 0.03, v0 + 0.03, v1 - 0.03, 0.25, 0.4, 0.01)
+    L = v1 - v0
+    qa, qb = (v0 + 0.02, v1 - 0.5) if head > 0 else (v0 + 0.5, v1 - 0.02)
+    p.cushion(quilt, u0 + 0.01, u1 - 0.01, qa, qb, 0.27, 0.45, 0.012)
+    W = (u1 - u0 - 0.16) / pillows
+    for k in range(pillows):
+        a = u0 + 0.08 + k * W
+        pv = (v1 - 0.42, v1 - 0.08) if head > 0 else (v0 + 0.08, v0 + 0.42)
+        p.cushion("CT_TileWhite", a + 0.02, a + W - 0.02, pv[0], pv[1], 0.4, 0.52, 0.02)
+    return L
+
+
+def _deep_bedroom(B, fr, th, zb):
+    h = _House(B, fr, th, zb)
+    F = DF2
+    wl = _half(F)
+    # --- Mette's greenhouse bench along the left slope under the skylight: trays, the can, the snail's jar, her notebook
+    p = h.piece(F, "garden_wedge", "floor")
+    _wedge(p, -1, -2.2, -0.5, wl, 1.3, 0.5, "CT_Wood", "CT_WoodLight", upper=True)
+    p.done(solid=True, top=0.5)
+    p = h.piece(F, "garden_things")
+    for k, vv in enumerate((-1.95, -1.52)):
+        _tray(p, -1.75, vv, 0.5, w=0.32, d=0.38, sprouts=5, seed=k + 5)
+    _can(p, -1.62, -1.02, 0.5)
+    p.box(kit.WOOD, -1.78, -1.42, -0.88, -0.6, 0.5, 0.52)                  # the snail's jar: a glass box on a board
+    p.box("CT_Glass", -1.76, -1.44, -0.86, -0.62, 0.52, 0.74, f="xXyYZ")
+    p.box("CT_ConcreteDark", -1.755, -1.445, -0.855, -0.625, 0.52, 0.56, f="Z")
+    p.box("CT_Leaf", -1.7, -1.62, -0.8, -0.72, 0.56, 0.58)
+    p.cyl("CT_PlasterPink", -1.53, -0.7, 0.56, 0.6, 0.025, 6)
+    p.box("CT_Paper", -2.05, -1.85, -1.3, -1.12, 0.5, 0.52)                  # Mette's notebook, open
+    p.box("CT_PlasterGreen", -2.06, -1.84, -1.31, -1.11, 0.5, 0.505)
+    p.done()
+    for k, (vv, kind, pot) in enumerate(((-2.1, "fern", "CT_PlasterYellow"), (-0.55, "cactus", "CT_PlasterRed"))):
+        h.kp(kit.plant, -2.0, vv, F + 0.5, 0.0, kind=kind, pot=pot, h=0.35, seed=40 + k)
+    h.thing("cu_tip_trays", "board", -1.6, -1.75, F + 0.65, 90.0, topic="seedlings")
+    h.thing("cu_tip_can", "machine", -1.5, -1.04, F + 0.6, 90.0, what="watering")
+    h.thing("cu_tip_garden", "shelf", -1.6, -1.38, F + 0.6, 90.0, topic="garden")
+    h.thing("cu_d_snail", "board", -1.45, -0.74, F + 0.65, 90.0, topic="snail")
+    h.thing("cu_tip_sky_l", "board", -1.68, -1.1, F + 1.6, 90.0, topic="view")
+    # --- the right slope: the parents' low bed at the back, Mette's at the front under the skylight, a bedside table between
+    p = h.piece(F, "parents_bed", "floor")
+    _low_bed(p, 0.6, 2.15, 0.3, 2.33, "CT_PlasterPink", pillows=2, head=1)
+    p.done(solid=True, top=0.45)
+    h.thing("cu_tip_bed", "bed", 1.2, 1.2, F + 0.45, 270.0, rest="private", height=0.45)
+    p = h.piece(F, "mette_bed", "floor")
+    _low_bed(p, 1.0, 1.9, -2.3, -0.45, "CT_PlasterYellow", pillows=1, head=1)
+    p.box(kit.WOODL, 0.97, 1.0, -2.3, -0.45, 0.25, 0.55, f="xXyYZ")         # a low guard board on the room side
+    p.done(solid=True, top=0.45)
+    h.thing("cu_d_mette_bed", "bed", 1.35, -1.3, F + 0.45, 270.0, rest="private", height=0.45)
+    bx, by = h.xy(1.75, 0.0)
+    kit.bedside_table(B, bx, by, zb + F, h.a + 270.0)
+    hk.photo_frame(B, "cu_d_photo", bx, by, h.a + 270.0, zb + F)
+    h.thing("cu_tip_sky", "board", 1.68, -1.1, F + 1.6, 270.0, topic="view")
+    # --- the toy bin under the front window, the light switch beside it
+    h.kp(kit.toy_bin, 0.2, -2.05, F, 180.0, mat="CT_PlasterRed", seed=4)
+    h.thing("cu_liv_play", "board", 0.2, -1.9, F + 0.4, 180.0, topic="toys")
+    hk.switch(B, "cu_tip_switch", *h.xy(-0.5, -VE), h.a + 180.0, z=zb + F, zc=1.3)
+    h.thing("cu_tip_view_floor", "board", -0.25, -VE + 0.03, F + 0.5, 180.0, topic="view")
+    # --- the ladder up to the nook
+    p = h.piece(F, "nook_ladder")
+    a, b = (-0.2, 0.0), (LOFT_V - 0.02, DF3 - DF2 + 0.9)
+    for uu in (0.55, 0.9):
+        p.rod(kit.WOODL, (uu, a[0], a[1]), (uu, b[0], b[1]), 0.045, 4)
+    for k in range(1, 8):
+        t = k / 8.0
+        vv, zz = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+        p.rod(kit.WOODL, (0.55, vv, zz), (0.9, vv, zz), 0.03, 4)
+    p.done()
+    h.lamp(0.2, -1.2, F + 2.4, 380, 6.0, "#FFE4B8")
+    h.spot("cu_tip_plants", "work", -0.85, -1.3, F, 270.0)
+
+
+def _deep_nook(B, fr, th, zb):
+    h = _House(B, fr, th, zb)
+    F = DF3
+    wl = _half(F)
+    p = h.piece(F, "nook_mattress", "floor")
+    p.cushion("CT_PlasterBlue", -1.05, 1.05, 1.25, 2.33, 0.0, 0.14, 0.015)
+    p.cushion("CT_PlasterYellow", -0.95, 0.4, 1.3, 1.95, 0.14, 0.22, 0.015)
+    for uu in (-0.6, 0.15, 0.7):
+        p.cushion("CT_TileWhite", uu - 0.22, uu + 0.22, 1.95, 2.28, 0.14, 0.26, 0.03)
+    p.done()
+    # the low shelf under the left slope with the night books, the star guide and a lamp
+    p = h.piece(F, "nook_shelf", "floor")
+    _wedge(p, -1, 0.55, 1.2, wl, 0.7, 0.25, "CT_Wood", "CT_WoodLight", upper=True, core=False)
+    p.done()
+    h.kp(kit.books_stack, -0.8, 0.72, F + 0.25, 90.0, n=2, seed=17)
+    h.kp(kit.books_stack, -0.78, 1.05, F + 0.25, 0.0, n=2, seed=18)
+    h.thing("cu_tip_shelf", "shelf", -0.85, 0.75, F + 0.45, 0.0, topic="sun")
+    # Ananya's little telescope on a short tripod, aimed up at the ridge glass
+    p = h.piece(F, "nook_scope")
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + math.pi / 2
+        p.rod(kit.WOODL, (0.1 + 0.2 * math.cos(a), 1.0 + 0.2 * math.sin(a), 0.0), (0.1, 1.0, 0.5), 0.022, 3)
+    p.cyl(kit.STEEL, 0.1, 1.0, 0.48, 0.54, 0.035, 6)
+    p.rod("CT_SteelWhite", (0.1, 0.85, 0.47), (0.1, 1.3, 0.85), 0.055, 8, caps=True)        # under the ridge: 1.1 m of room
+    p.rod(kit.BRASS, (0.1, 1.3, 0.85), (0.1, 1.34, 0.885), 0.07, 8, caps=True)
+    p.done()
+    h.thing("cu_d_scope", "machine", 0.35, 0.62, F + 0.3, 0.0, what="telescope")
+    # Mette's biscuit-tin chest at the loft's edge
+    p = h.piece(F, "nook_chest")
+    p.cyl("CT_SteelRed", -0.2, 0.62, 0.0, 0.1, 0.11, 10)
+    p.cyl(kit.BRASS, -0.2, 0.62, 0.1, 0.12, 0.115, 10)
+    p.done()
+    h.thing("cu_tip_seeds", "take", -0.2, 0.62, F + 0.2, 0.0, item="seeds")
+    # the plant corner on the right: pots under the slope
+    for k, (uu, vv, kind, pot, hh) in enumerate(((0.72, 0.62, "fern", "CT_PlasterGreen", 0.26),
+                                                 (0.62, 1.05, "cactus", "CT_PlasterRed", 0.22),
+                                                 (0.7, 1.45, "monstera", "CT_PlasterYellow", 0.26))):
+        h.kp(kit.plant, uu, vv, F, 0.0, kind=kind, pot=pot, h=hh, seed=50 + k)
+    h.thing("cu_d_nook_plants", "board", 0.8, 0.62, F + 0.3, 0.0, topic="nook_plants")
+    h.thing("cu_d_nook_sky", "board", 0.0, 1.6, F + 1.05, 0.0, topic="view")
+    # the edge: a low rail with a gap for the ladder
+    p = h.piece(F, "nook_rail")
+    for (ua, ub) in ((-1.15, 0.5), (0.95, 1.15)):
+        p.rod(kit.WOODL, (ua, LOFT_V + 0.03, 0.3), (ub, LOFT_V + 0.03, 0.3), 0.03, 4)
+        for uu in (ua, ub):
+            p.rod(kit.WOODL, (uu, LOFT_V + 0.03, 0.0), (uu, LOFT_V + 0.03, 0.3), 0.03, 4)
+    p.done()
+    h.lamp(0.0, 1.7, F + 0.95, 160, 3.5, "#FFD0A0")
