@@ -11,8 +11,8 @@ with the other add-ons) writes
 | File | What |
 |---|---|
 | `Content/City/funfair.json` | the game's file: props, rides, garlands, lights, music |
-| `Content/PeopleData/town_places.json` | 15 places `P-WFAIR*`, `P-RIDE-CAROUSEL`, `P-RIDE-WHEEL` |
-| `Content/PeopleData/activities.json` | 14 rows `wfair_*`, `fair_ride_*` |
+| `Content/PeopleData/town_places.json` | 16 places `P-WFAIR*` (the long table `P-WFAIR-TABLE` for a friend only), `P-RIDE-CAROUSEL`, `P-RIDE-WHEEL` |
+| `Content/PeopleData/activities.json` | 18 rows `wfair_*`, `fair_ride_*` (four `wfair_with*` only by the game's order) |
 | `Content/PeopleData/townsfolk.json` | 12 residents get a weekend job at the fair (duties Fri 17-20, Sat, Sun) |
 | `Content/PeopleData/manners.json` | what the twelve do with their hands at work (rows marked `"from": "weekend_fair"`) |
 | `tools/city/extra_places.json` | the plots of the city things (tents, games, the table, gates, the poster, the look-out) |
@@ -55,7 +55,7 @@ Each tent has a seller (a resident with a weekend job), a counter with a queue o
 | `P-WFAIR-CANS/cans_shelf` | `wf_cans` | 3 ₽, aim: 3 balls, 4 points, a rooster lollipop, 4 a day |
 | `P-WFAIR-LUCK/luck_wheel` | `wf_luck` | 2 ₽, aim: one spin, two sweets, 3 a day |
 | `P-WFAIR-RINGS/rings_counter` | `wf_rings` | 3 ₽, aim: 5 rings, 6 points (faster, narrower than the cans), a pinwheel, 3 a day; its own barker |
-| `P-WFAIR-TABLE/table_town`, `table_sea` | `wf_table` | sit 10 min at the long table (eat what you bought from the pocket); lines by day, evening, Sunday's last evening, wet benches. Residents do not use it |
+| `P-WFAIR-TABLE/table_town`, `table_sea` | `wf_table` | sit 10 min at the long table (eat what you bought from the pocket); lines by day, evening, Sunday's last evening, wet benches. Of the residents only a friend with him sits there ("With a friend") |
 | `P-WFAIR-ORGAN/organ_box` | `wf_organ` | 1 ₽ in the hat, 4 min |
 | `P-WFAIR-LOOK/wfair_view` | `wf_view` | the lights from the kerb (any hour) |
 The goods are items with icons: `candy_apple`, `candy_apple_nut`, `lollipop_rooster`, `sugar_nuts`, `fair_pryanik`,
@@ -139,6 +139,37 @@ of Lumen and shadowless, a frame-rate tick only while a ride turns within 350 m 
 `ULyudFunfairSubsystem` (spawns it in Lvl_Scene01, takes the acts with `"open": "ride"`), `ALyudFairRides` (the old rides on the
 same clock), meshes `Private/City/CityKitFair.cpp`.
 
+## With a friend
+
+A friend (docs/friends.md, level 3 and up) can ask the hero to the fair: one friend a fortnight, by letter on Wednesday or
+Thursday morning, for Saturday or Sunday, by day (12-15) or in the evening (Saturday 20:00, Sunday 19:00), never in a week
+of their family's outing, and only a friend the town's life has who works no weekend (the crew are at work). The rules are
+`LyudFriends::FModel` (`Step`, `FairNow`, `Fair`, saved with the bond); the game side is `ULyudFriends::TickFair`
+(`Private/People/LyudFriendsFair.cpp`), once a second:
+
+| When | What the friend does |
+|---|---|
+| the hour comes (from half an hour before to two and a half after), the fair open | a toast says they are waiting; they stand on the lane by the cash booth (a friend spot) |
+| he comes within 6 m | they wave and meet him (`on = friend_fair_meet`: by day, in the evening, a child's); the bond grows 12, as at an outing; the diary's note (day or evening); the «Люди» page counts the fairs |
+| he walks the lane | they keep to his side: sent to the friend spot nearest him (17 along the lane beside the stand spots) whenever he has walked on 3 m and they are 3.5 m off; a word now and then (`friend_fair_walk`, under the bulbs too) |
+| the bulbs come on (`wfair_eve`) | once: `friend_fair_lights` |
+| he stands at the chain swing's or the boats' gate (1.8 m) or is aboard | they take the next seat: seat 1, the chair next to his seat 0 / the place across his boat (`friend_seat` slots, only theirs) and say so (`friend_fair_chain`, `friend_fair_boats`); they board only while the ride stands (else they wait at the gate with him), the ride carries them through its seat carrier as any rider |
+| he is off | once they are off their seat (never off a turning ride): `friend_fair_rode`, back to his side |
+| he wins at the hoopla, the cans or the wheel | `friend_fair_win` (ULyudQuests::Notify's `win` passed to `ULyudFriends::OnGameEvent`) |
+| he sits at the long table | they sit beside him on his bench (`UPeopleLifeSubsystem::SitBeside`, `wfair_with_table`), a candy apple in hand (manners row), give him one (once, into the pocket) and say a word (`friend_fair_table`) |
+| the hour is over, the fair shuts | `friend_fair_bye` if he is near; 150 m away from him they stay on (a toast); their order runs out within minutes |
+
+The people's side is data (`tools/town/weekend_fair.py`): friend spots (kind `friend_spot`) on the lane and one by the cash
+booth, seat 1 of the chain swing and of the hero's boat as `friend_seat`, the long table's four `table_seat`s, and four
+activities nobody chooses ("free": 0): `wfair_with`, `wfair_with_chain` and `wfair_with_boats` (the rides' cycles),
+`wfair_with_table`. The game orders them (`UPeopleLifeSubsystem::Order`, and `OrderNear`: the fitting slot nearest a point,
+`FWorld::Order`'s `Near`). The town's chain swing riders use seats 2-11 now. The bench friend (docs/friends.md) does not come
+while the fair's friend is with him. Their words: `tools/barks/lines/13_friends.txt` (`on = friend_fair_*`, ru/en/ja);
+the letters, toasts and the diary: `tools/friends/content.py` (`friends.fair.*`).
+
+Try it: `lyud.Friends.Befriend <key>`, then `lyud.Friends.Fair [key]` (or developer mode's `friends.fair_now`) with the fair
+open (`wfair.open`), and go to the cash booth (teleport `wfair.cash`).
+
 ## The evening
 
 When `wfair_eve` comes on, the fair lights up over ~20 real seconds (and goes down as slowly at closing): the strings'
@@ -187,7 +218,7 @@ waltz while `wfair_open` lasts and the hero is within 110 m, and cross-fades (4 
 comes on and back if it goes off while open; while the evening's sound is not imported the waltz plays on. Barks:
 `tools/barks/lines/21_weekend_fair.txt` (sets `wf_*` by activity). The boards carry a year-round notice (`tools/paper/strings_src.py`, `lost/wfair`).
 
-Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday and a Wednesday), `tools/mannersim/run.sh fair` (the crew's manners; also part of the full run).
+Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday, a Saturday with a friend's orders: by the booth, at his side, seat 1 of each ride boarded only while it stands, beside him at the table; and a Wednesday), `tools/mannersim/run.sh fair` (the crew's manners; also part of the full run), `tools/mannersim/run.sh friends` (the fair's invitations, counting and save).
 
 ## In the town
 
@@ -219,7 +250,11 @@ sets are left out of its Wednesday's count, like the cruise's), `tools/daylog/ru
   tune instead. A crank would be a new manner in `BodyGestures.cpp` with a hand anchor on the organ's handle.
 - The tent sellers' "setting goods down" (`dominoes` standing) puts the hand down about a forearm under the chest, not
   onto the counter's top: `ANpcBody::HandsOnSurface` traces the top for a seated player only.
-- Nobody of the town sits at the long table; the watch acts have no resident counterpart (their snack spots and queues are as before).
+- Nobody of the town sits at the long table but a friend with the hero; the watch acts have no resident counterpart (their snack spots and queues are as before).
+- With a friend (written in the cloud, not yet run in the engine): when he steps up to a gate while the ride turns, they
+  wait at the gate and ride the next go; if he walks off without boarding they may ride one go alone. Boat 0 swings only
+  while he pumps it, so a friend left in it sits still. A shower that shuts the fair at their hour calls the day off
+  without a word. A load during the fair forgets it (the bond has counted it if they had met).
 - The hoopla's barker stands at the booth's open front corner like the cans' (no animation of throwing rings for residents playing).
 - Every tent's buyer carries a candy apple (the tents are one place kind, `wfair_stall`: the tea and the balloon tents' too);
   residents never carry a balloon, a pinwheel or a lantern (no free prop bit, and the props are one mesh each).
