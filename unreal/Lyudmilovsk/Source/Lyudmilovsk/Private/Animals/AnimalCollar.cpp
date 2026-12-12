@@ -102,6 +102,13 @@ void UAnimalCollarComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 	if (!Cord || !Tag || !Body || !Owner || Owner->IsHidden() || DeltaTime <= 0.f)
 	{
 		bHaveState = false;
+		// a body put back in the animals' pool (hidden, its actor's tick off): the collar stops ticking too, until the body
+		// is handed out again (AAnimalActor::SetFarTick, every frame it is drawn). The spare bodies' collars ticked every
+		// frame of the game for nothing.
+		if (Owner && Owner->IsHidden())
+		{
+			SetComponentTickEnabled(false);
+		}
 		return;
 	}
 	// the cord and the tag cast a shadow when the body does (the body's goes off with the distance: the tag's little
