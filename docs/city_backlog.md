@@ -70,7 +70,10 @@ furniture tells their story, and they have something small for the hero to do.
 - [~] P-CAPSULE, P-T5H1 capsule_tower: lobby, one capsule (bed, round window, tape recorder). Stories 2026-11-13: Ilmar Singh, radio
   amateur caretaker (quest `home_singh`, answered from the cluster); Nora Kravets, a student (quest `home_kravets`, tides from the lighthouse log)
 - [~] P-T1H4 capsule_cluster: bridges, a paired capsule studio of a radio amateur. Stories 2026-11-13: Gunnar Okafor (quest
-  `home_okafor`: a tune off the air found on the Saucer's jukebox)
+  `home_okafor`: a tune off the air found on the Saucer's jukebox). (2026-12-12, branch interiors-1212-cluster) Round 3:
+  a second set tuned by the hour, the rotator box for night DX (three far stations after 22, quest `home_okafor_dx`), a
+  soldering iron, cupboard, Gunnar's photo and note of the day, the cat and the washing on the level-1 bridges, four shut
+  doors of real neighbours (1-03 Acosta, 2-03 Zhuravleva, 3-05 Tadesse, 4-03 Tehrani); citysim `CapsuleClusterChecks`
 - [ ] P-T1H1, P-T2H1 cube_houses: one tilted cube house inside (three levels, sloping walls)
 - [~] P-T1H2 cobogo_house: garden under the pilotis, the free curved stair, a flat with a breeze-block shadow pattern. Stories
   2026-11-13: Viktor Sergeyevich Holm, retired navigator (quest `home_holm`: the forecast for his watch log)

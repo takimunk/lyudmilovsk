@@ -16,6 +16,7 @@ import random
 
 import furn_int3 as fu
 import interior_kit as kit
+import _homekit as hk
 from citykit import box, prism, DOOR_W, DOOR_H
 from _surrounds import add_surrounds
 
@@ -34,7 +35,11 @@ WIN_R = 0.55
 SKINS = ("CT_Aluminium", "CT_Aluminium", "CT_Aluminium", "CT_SteelWhite", "CT_SteelWhite", "CT_SteelWhite",
          "CT_PlasterYellow", "CT_PlasterYellow", "CT_SteelRed", "CT_SteelRed")
 VARIANTS = {}
-STUDIO = "2-01"              # the flat that is opened as a furnished studio (a pair of capsules, tilt 0)
+STUDIO = "2-01"
+# shut doors of real neighbours (townsfolk.json home P-T1H4/<flat>) on landings with room before them: flat -> door point
+NEIGHBOURS = ("1-03", "2-03", "3-05", "4-03")
+NEIGHBOUR_DOORS = {"1-03": (0.0, 10.7, 3.3), "2-03": (-2.333, 11.667, 6.6), "3-05": (14.6, 14.0, 9.9),
+                   "4-03": (-11.8, 11.3, 13.2)}              # the flat that is opened as a furnished studio (a pair of capsules, tilt 0)
 
 CY = 14.0
 CORES = [
@@ -398,9 +403,97 @@ def _bridge_things(B, xa, xb, yc, lv, tag, extra=None):
     if extra == "chime":
         _chime(B, xa + 1.5, ys, zf, 180.0)
         B.thing("br_%s_chime" % tag, "board", (xa + 1.5, ys + 0.3, zf + 1.85), 180.0, topic="chime")
-    elif extra == "vane":
+    if tag == "ab1":                                         # the house cat asleep by the lantern
+        _cat(B, xm - 0.6, yc + 0.42, zf, 200.0)
+        B.thing("br_ab1_cat", "board", (xm - 0.6, yc + 0.1, zf + 0.4), 0.0, topic="cat")
+    if tag == "bc1":                                         # somebody's washing on the south rail
+        _drying_line(B, xb - 2.5, xb - 0.7, ys, zf)
+        B.thing("br_bc1_line", "board", (xb - 1.6, ys + 0.45, zf + 1.4), 180.0, topic="washing")
+    if extra == "vane":
         _vane(B, xb - 1.45, ys, zf, 0.0)
         B.thing("br_%s_vane" % tag, "board", (xb - 1.45, ys, zf + 1.95), 180.0, topic="vane")
+
+
+
+def _rotator(B, x, y, z, yaw):
+    """The antenna rotator's control box on a wall bracket (a wall piece: -y out of the wall): a grey box with a round
+    compass dial, a needle and a lever, its cable running up the wall."""
+    p = kit._P(B, x, y, z, yaw, "rotator")
+    p.kind = "wall"
+    p.box("CT_Steel", -0.12, 0.12, -0.04, 0.0, -0.02, 0.0)
+    p.bev("CT_SteelWhite", -0.13, 0.13, -0.2, -0.04, 0.0, 0.14, 0.008)
+    p.box("CT_Paper", -0.06, 0.06, -0.203, -0.2, 0.03, 0.12)
+    p.rod("CT_SteelRed", (0.0, -0.205, 0.04), (0.035, -0.205, 0.11), 0.003, 3)
+    p.cyl("CT_Lacquer", 0.095, -0.215, 0.05, 0.08, 0.014, 8)
+    p.rod("CT_Rubber", (-0.1, -0.03, 0.14), (-0.1, -0.03, 0.9), 0.008, 3)
+    return p.done(footprint=(-0.13, 0.13, -0.2, 0.0))
+
+
+def _solder(B, x, y, z, yaw):
+    """A soldering iron in its coil stand, a reel of solder and a scorched board on the counter."""
+    p = kit._P(B, x, y, z, yaw, "solder")
+    p.kind = "prop"
+    p.box("CT_Wood", -0.12, 0.12, -0.08, 0.08, 0.0, 0.012)
+    p.cyl("CT_Steel", -0.05, 0.0, 0.012, 0.022, 0.035, 8)
+    p.rod("CT_Steel", (-0.05, 0.0, 0.022), (-0.05, 0.03, 0.09), 0.018, 6)
+    p.rod("CT_Lacquer", (-0.05, 0.03, 0.09), (-0.05, -0.08, 0.06), 0.011, 5)
+    p.rod("CT_Steel", (-0.05, 0.03, 0.09), (-0.05, 0.09, 0.105), 0.004, 3)
+    p.cyl("CT_Brass", 0.06, 0.02, 0.012, 0.03, 0.025, 8)
+    p.box("CT_ConcreteDark", 0.03, 0.09, -0.06, -0.03, 0.012, 0.014)
+    return p.done(top=0.11, footprint=(-0.12, 0.12, -0.08, 0.08))
+
+
+def _cat(B, x, y, z, yaw, mat="CT_Leather"):
+    """A cat curled on the deck (body along x, head toward +x)."""
+    p = kit._P(B, x, y, z, yaw, "cat")
+    p.kind = "prop"
+    p.lathe(mat, 0.0, 0.0, [(0.0, 0.0), (0.15, 0.0), (0.16, 0.06), (0.12, 0.11), (0.0, 0.13)], 10)
+    p.lathe(mat, 0.13, 0.03, [(0.0, 0.05), (0.065, 0.06), (0.07, 0.1), (0.05, 0.15), (0.0, 0.16)], 8)
+    for sy in (-0.03, 0.03):
+        p.rod(mat, (0.14, 0.03 + sy, 0.15), (0.15, 0.03 + sy * 1.4, 0.2), 0.016, 3)
+    p.tube(mat, [(-0.14, 0.0, 0.03), (-0.12, -0.12, 0.03), (0.02, -0.18, 0.03), (0.12, -0.12, 0.03)], 0.025, 4)
+    return p.done(top=0.2, footprint=(-0.17, 0.2, -0.2, 0.16))
+
+
+def _drying_line(B, xa, xb, y, z):
+    """A drying line on the south rail of a bridge: two arms out of the rail posts, a line, pegs, a towel, a shirt and
+    a tea towel (in the detail mesh)."""
+    d = B.detail
+    for x in (xa, xb):
+        fu.rod(d, "CT_Steel", (x, y, z + 1.05), (x, y, z + 1.75), 0.02)
+    fu.rod(d, "CT_Rubber", (xa, y, z + 1.72), (xb, y, z + 1.72), 0.005)
+    for (u0, u1, h, mat) in ((0.15, 0.6, 0.55, "CT_PlasterBlue"), (0.75, 1.2, 0.62, "CT_TileWhite"),
+                             (1.35, 1.65, 0.38, "CT_PlasterRed")):
+        a, b = xa + (xb - xa) * u0 / 1.8, xa + (xb - xa) * u1 / 1.8
+        box(d, mat, a, b, y - 0.006, y + 0.006, z + 1.72 - h, z + 1.715)
+        for xp in (a + 0.02, b - 0.03):
+            box(d, "CT_Wood", xp, xp + 0.012, y - 0.012, y + 0.012, z + 1.69, z + 1.74)
+
+
+def _shut_doors(B, cores):
+    """Doors of real neighbours on the landings (townsfolk.json: P-T1H4/<flat>): a door leaf on the inner face of the core
+    wall, a brass name plate and a number card, and the thing door_<flat> before it (docs/city_interiors.md "Shut doors
+    of real neighbours")."""
+    for fid in NEIGHBOURS:
+        dx, dy, zf = NEIGHBOUR_DOORS[fid]
+        core = next(c for c in cores if math.hypot(c["c"][0] - dx, c["c"][1] - dy) < 4.0)
+        ix, iy = core["c"][0] - dx, core["c"][1] - dy
+        L = math.hypot(ix, iy)
+        ix, iy = ix / L, iy / L
+        yaw = hk.yaw_facing(ix, iy)
+        wx, wy = dx + ix * WALL, dy + iy * WALL
+        p = kit._P(B, wx, wy, zf, yaw, "neighbour_door")
+        p.kind = "wall"
+        p.box("CT_Wood", -0.45, 0.45, -0.035, 0.0, 0.0, 2.05, f="xXyzZ")
+        p.box("CT_ConcreteDark", -0.5, -0.45, -0.04, 0.0, 0.0, 2.1, f="xXyzZ")
+        p.box("CT_ConcreteDark", 0.45, 0.5, -0.04, 0.0, 0.0, 2.1, f="xXyzZ")
+        p.box("CT_ConcreteDark", -0.45, 0.45, -0.04, 0.0, 2.05, 2.1, f="xXyz")
+        p.box("CT_Brass", -0.11, 0.11, -0.045, -0.035, 1.5, 1.58, f="xXyzZ")
+        p.box("CT_SteelWhite", -0.05, 0.05, -0.045, -0.035, 1.64, 1.72, f="xXyzZ")
+        p.rod("CT_Steel", (0.33, -0.035, 1.0), (0.33, -0.09, 1.0), 0.012, 4)
+        p.rod("CT_Steel", (0.33, -0.09, 1.0), (0.2, -0.09, 1.0), 0.012, 4)
+        p.done()
+        B.thing("door_%s" % fid.replace("-", "_"), "door", (wx + ix * 0.35, wy + iy * 0.35, zf + 1.35), yaw, to="flat")
 
 
 # ------------------------------------------------------------------ interiors
@@ -621,7 +714,7 @@ def _studio(B, rnd, fr, zf, off, mat, wmat, shape, fid):
     B.thing("studio_armchair", "seat", (s[0], s[1], s[2]), s[3], height=round(s[2] - FL, 2))
     B.thing("studio_bed", "bed", pt(-1.7, 1.12, FL + 0.5), 0.0, height=0.5, rest="private")
     B.thing("studio_radio_set", "machine", pt(-1.55, WF - 0.14, top + 0.15), 180.0, what="radio_set")
-    B.thing("studio_records", "machine", pt(1.0, WF - 0.3, FL + 0.5), 0.0, what="record_player")
+    B.thing("studio_records", "machine", pt(1.0, WF - 0.3, FL + 0.5), 180.0, what="record_player")
     B.thing("studio_shelf_radio", "shelf", pt(-iu + 0.1, 2.45, FL + 1.3), 90.0, topic="engineering")
     B.thing("studio_shelf_music", "shelf", pt(iu - 0.1, 1.25, FL + 1.3), 270.0, topic="music")
     B.thing("studio_shelf_manuals", "shelf", pt(iu - 0.1, 2.2, FL + 1.3), 270.0, topic="engineering")
@@ -639,6 +732,19 @@ def _studio(B, rnd, fr, zf, off, mat, wmat, shape, fid):
     B.thing("studio_qsl", "board", pt(-iu + 0.03, 2.0, FL + 1.55), 90.0, topic="qsl")
     B.thing("studio_kettle", "take", pt(0.95, 0.3, FL + 1.1), 0.0, item="tea")
     B.thing("studio_switch", "machine", pt(-0.72, 0.03, FL + 1.36), 0.0, what="switch", switch="room")
+    # --- round 3: the second set tuned by the hour, the beam's rotator box over the bed's foot, the soldering iron on the
+    # counter, the kitchen cupboard, the photo on the bedside table and Gunnar's note on the coffee table
+    at(_rotator, -iu + 0.02, 2.0, 90.0, z=FL + 1.0)
+    at(_solder, 1.22, 0.3, 0.0, z=FL + 0.9)
+    kx, ky, _ = fr.p(1.3, 0.34)
+    hk.cupboard_thing(B, "studio_cupboard", kx, ky, fr.yaw, z=FL, modules="cupboard,sink", k=0)
+    bx, by, _ = fr.p(-0.95, 0.27)
+    hk.photo_frame(B, "studio_photo", bx, by, fr.yaw, z=FL, side=0.15)
+    nx, ny, _ = fr.p(1.3, WF - 0.42)
+    hk.note_left(B, "studio_note", nx, ny, FL + 0.42, fr.yaw + 180.0)
+    B.thing("studio_dial", "machine", pt(-0.9, WF - 0.18, top + 0.3), 180.0, what="radio_dial")
+    B.thing("studio_rotator", "machine", pt(-iu + 0.3, 2.0, FL + 1.08), 90.0, what="rotator")
+    B.thing("studio_solder", "machine", pt(1.22, 0.62, FL + 1.0), 0.0, what="soldering_iron")
 
 
 # ------------------------------------------------------------------ build
@@ -826,6 +932,12 @@ def build(B):
         if len(offs) == 2:                                                     # collar joining a pair
             fu.lbox(B.m, "CT_ConcreteDark", fr, -1.3, 1.3, 0.0, 0.5, zf, zf + 2.0)
         n_flat += 1
+
+    _shut_doors(B, CORES)
+    for k_, pl in enumerate(plan):                          # the doors must stay where the plan puts those flats
+        if fids[k_] in NEIGHBOUR_DOORS:
+            e_ = pl[0]["edges"][pl[2]]
+            assert abs(e_["mid"][0] - NEIGHBOUR_DOORS[fids[k_]][0]) < 0.01 and abs(e_["mid"][1] - NEIGHBOUR_DOORS[fids[k_]][1]) < 0.01, fids[k_]
 
     # ---- ground floor: entrances, lobby details, lamps
     z_top = max(c["n"] for c in CORES) * STOREY

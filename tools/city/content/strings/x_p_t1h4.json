@@ -509,5 +509,385 @@
   "ru": "На столе под открытками лежит чистая карточка с моим именем карандашом: «UA-Людмиловск-11 подтверждает связь с мальчиком, который стучал ровно». Рядом лежит сахар в банке с маркой. Гуннар оставил двадцать пять рублей: «На билеты, послушать море». 73.",
   "en": "On the desk below the cards lies a blank one with my name in pencil: \"Lyudmilovsk-11 confirms contact with the boy who tapped evenly.\" Beside it sits sugar in a jar with a stamp. Gunnar left twenty-five roubles: \"For tickets, to listen to the sea.\" 73.",
   "ja": "カードの下の机に、鉛筆で僕の名前を書いた白紙のカードがある。「リュドミロフスク11は、規則正しく叩いた少年との交信を確認します」。隣には切手つきの瓶の砂糖。グンナルは二十五ルーブルを残していた。「切符代に、海を聴きに」。73。"
+ },
+ "city.t1h4.p.dial": {
+  "ru": "E — покрутить ручку второго приёмника",
+  "en": "E — turn the dial of the second set",
+  "ja": "E：二台目の受信機のダイヤルを回す"
+ },
+ "city.t1h4.p.dx": {
+  "ru": "E — повернуть антенну и слушать дальних",
+  "en": "E — turn the beam and listen for far stations",
+  "ja": "E：アンテナを回して遠くの局を聴く"
+ },
+ "city.t1h4.p.solder": {
+  "ru": "E — посмотреть, что паяется",
+  "en": "E — see what is being soldered",
+  "ja": "E：はんだ付け中のものを見る"
+ },
+ "city.t1h4.p.cat": {
+  "ru": "E — погладить кота",
+  "en": "E — stroke the cat",
+  "ja": "E：猫をなでる"
+ },
+ "city.t1h4.p.line": {
+  "ru": "E — посмотреть на бельё",
+  "en": "E — look at the washing",
+  "ja": "E：洗濯物を見る"
+ },
+ "city.t1h4.p.listen": {
+  "ru": "E — прислушаться у двери",
+  "en": "E — listen at the door",
+  "ja": "E：ドアの前で耳を澄ます"
+ },
+ "city.t1h4.dial.dawn": {
+  "ru": "Морской прогноз, ровный женский голос: «Ветер северо-западный, пять — семь метров, волна полметра, видимость хорошая». Чайки где-то за студией в эфире и за окном одновременно.",
+  "en": "The shipping forecast in an even woman's voice: \"Wind north-west, five to seven metres, waves half a metre, visibility good.\" Gulls somewhere behind the studio, on air and outside the window at once.",
+  "ja": "海上予報、落ち着いた女性の声。「北西の風、五から七メートル、波は半メートル、視界良好」。カモメの声が放送の中と窓の外で同時に聞こえる。"
+ },
+ "city.t1h4.dial.morn": {
+  "ru": "Утренняя зарядка под рояль: «Руки в стороны, раз-два». Где-то этажом ниже, кажется, кто-то её честно делает.",
+  "en": "Morning exercises to a piano: \"Arms out, one, two.\" Somewhere a floor below, it seems, someone is honestly doing them.",
+  "ja": "ピアノに合わせた朝の体操。「腕を横に、いち、に」。一つ下の階で、誰かが本当にやっているらしい。"
+ },
+ "city.t1h4.dial.noon": {
+  "ru": "Концерт по заявкам: «Для Гунната с третьего моста от соседки — песню про маяк». Шкала сползла, но ручка держит.",
+  "en": "A request show: \"For Gunnar of the third bridge, from his neighbour: the song about the lighthouse.\" The scale has slipped, but the knob holds.",
+  "ja": "リクエスト番組。「三番目の橋のグンナルさんへ、お隣さんから。灯台の歌を」。目盛りはずれているが、つまみはしっかりしている。"
+ },
+ "city.t1h4.dial.eve": {
+  "ru": "Радиоспектакль: шаги, скрип двери, кто-то говорит «тише, они услышат». Ты невольно смотришь на дверь капсулы.",
+  "en": "A radio play: footsteps, a door creaking, someone saying \"quiet, they'll hear us.\" You glance at the capsule's door despite yourself.",
+  "ja": "ラジオドラマ。足音、きしむドア、誰かが「静かに、聞こえる」と言う。思わずカプセルのドアを見る。"
+ },
+ "city.t1h4.dial.late": {
+  "ru": "Джаз из города, где сейчас уже завтра. Между тактами — треск, как будто море переворачивает страницы.",
+  "en": "Jazz from a city where it is already tomorrow. Between bars, a crackle, as if the sea were turning pages.",
+  "ja": "もう明日になっている街からのジャズ。小節の合間のパチパチという音は、海がページをめくっているようだ。"
+ },
+ "city.t1h4.dial.night": {
+  "ru": "На краю шкалы монотонный голос читает цифры: «Семь, четыре, ноль, ноль, два…» Гуннар записал бы их в журнал. Ты просто слушаешь.",
+  "en": "At the edge of the scale a flat voice reads numbers: \"Seven, four, zero, zero, two...\" Gunnar would write them in the log. You just listen.",
+  "ja": "目盛りの端で、単調な声が数字を読み上げている。「七、四、ゼロ、ゼロ、二……」。グンナルなら記録するだろう。君はただ聴く。"
+ },
+ "city.t1h4.dial.sun": {
+  "ru": "Воскресная передача для радиолюбителей: зачитывают позывные недели. «Людмиловск-одиннадцать» — среди них. Значит, его слышат.",
+  "en": "The Sunday programme for radio amateurs reads out the call signs of the week. \"Lyudmilovsk-11\" is among them. So he is heard.",
+  "ja": "日曜のアマチュア無線番組が今週のコールサインを読み上げる。「リュドミロフスク11」もその中に。ちゃんと届いているのだ。"
+ },
+ "city.t1h4.dial.storm": {
+  "ru": "Дождь трещит в эфире громче, чем по крыше капсулы. Сквозь треск пробивается только маяк: точка-тире, точка-тире.",
+  "en": "The rain crackles louder on air than on the capsule's roof. Only the beacon gets through: dot-dash, dot-dash.",
+  "ja": "雨音はカプセルの屋根よりも電波の中のほうがうるさい。雑音を抜けてくるのはビーコンだけ。トン・ツー、トン・ツー。"
+ },
+ "city.t1h4.dx.day1": {
+  "ru": "Стрелка ротатора ползёт по кругу: север, восток, юг. Днём в наушниках только шорох — дальние просыпаются после десяти вечера. На коробке карандашом: «ДХ — ночью!»",
+  "en": "The rotator's needle creeps round: north, east, south. By day the headphones give only a hiss; the far ones wake after ten at night. Pencilled on the box: \"DX at night!\"",
+  "ja": "ローテーターの針がゆっくり回る。北、東、南。昼間はヘッドホンにざらざらした音だけ。遠くの局が目を覚ますのは夜十時過ぎ。箱には鉛筆で「DXは夜に！」"
+ },
+ "city.t1h4.dx.day2": {
+  "ru": "Антенна на крыше поворачивается с тихим гулом, его слышно через стену. Днём близко только своя область: таксисты и рыбаки.",
+  "en": "The antenna on the roof turns with a low hum you can hear through the wall. By day only the region is near: taxi drivers and fishermen.",
+  "ja": "屋上のアンテナが低くうなりながら回り、壁越しに聞こえる。昼間に届くのは地元だけ。タクシーと漁師。"
+ },
+ "city.t1h4.dx.dusk": {
+  "ru": "Сумерки: эфир начинает «открываться». Издалека уже доносятся обрывки, но ещё рано. Через пару часов будет лучше.",
+  "en": "Dusk: the bands begin to open. Snatches already come from far away, but it is early. In a couple of hours it will be better.",
+  "ja": "夕暮れ。電波が開きはじめる。遠くの切れ端がもう届くが、まだ早い。二時間もすればよくなる。"
+ },
+ "city.t1h4.dx.n1": {
+  "ru": "Северо-восток, сорок пять градусов. Сквозь шум — чистая морзянка: «UA0… Камчатка… RST 559… снег». Ты отстукиваешь «73» и вписываешь Петропавловск в журнал Гуннара. Первый раз — твоей рукой.",
+  "en": "North-east, forty-five degrees. Through the noise, clean Morse: \"UA0... Kamchatka... RST 559... snow.\" You tap back \"73\" and write Petropavlovsk into Gunnar's log. The first time in your hand.",
+  "ja": "北東、四十五度。雑音の向こうにきれいなモールス。「UA0……カムチャツカ……RST559……雪」。「73」と打ち返し、グンナルの記録にペトロパブロフスクと書き込む。初めて自分の字で。"
+ },
+ "city.t1h4.dx.n2": {
+  "ru": "Юг, сто восемьдесят. Медленная морзянка: смотритель маяка с острова, где никого больше нет. «Спасибо за компанию. Ночь длинная». Ты записываешь: «Маяк. Сигнал 449. Одиноко, но спокойно».",
+  "en": "South, one hundred and eighty. Slow Morse: a lighthouse keeper on an island where no one else lives. \"Thanks for the company. The night is long.\" You write: \"Lighthouse. Signal 449. Lonely, but calm.\"",
+  "ja": "南、百八十度。ゆっくりしたモールス。ほかに誰も住まない島の灯台守。「付き合ってくれてありがとう。夜は長い」。記録に書く。「灯台。信号449。寂しいが穏やか」。"
+ },
+ "city.t1h4.dx.n3": {
+  "ru": "Почти на юг, чуть к западу — и вдруг очень далеко, на грани слуха: станция в Антарктиде. Позывной, «−38», «пингвины передают привет». Ты сидишь, затаив дыхание, пока сигнал не тонет.",
+  "en": "Almost south, a touch west, and suddenly very far, at the edge of hearing: a station in Antarctica. A call sign, \"minus 38\", \"the penguins send greetings.\" You hold your breath until the signal sinks.",
+  "ja": "ほぼ南、少し西。突然とても遠く、聞こえるか聞こえないかの所に南極の基地。コールサイン、「マイナス38度」、「ペンギンからよろしく」。信号が沈むまで息を詰めて座っている。"
+ },
+ "city.t1h4.dx.fog": {
+  "ru": "В туман эфир вязкий, как кисель. Где-то далеко кто-то зовёт «CQ, CQ», но ответа не разобрать. Гуннар говорит: в туман слушают, а не говорят.",
+  "en": "In fog the air is thick as jelly. Somewhere far away someone calls \"CQ, CQ\", but the answer can't be made out. Gunnar says: in fog you listen, you don't talk.",
+  "ja": "霧の夜は電波がどろりと重い。遠くで誰かが「CQ、CQ」と呼んでいるが、返事は聞き取れない。グンナルいわく、霧の日は話さず聴くもの。"
+ },
+ "city.t1h4.solder.1": {
+  "ru": "На доске у раковины — паяльник в пружинной подставке и выжженные кружочки на дереве. Рядом недопаянный приёмник для соседского мальчишки: «Для Лёши, не трогать до субботы».",
+  "en": "On the board by the sink, a soldering iron in its coil stand and scorched rings on the wood. Beside it a half-finished receiver for the neighbour's boy: \"For Lyosha, don't touch till Saturday.\"",
+  "ja": "流しの横の板に、ばね台に挿したはんだごてと、木に焼きついた丸い跡。隣には近所の少年のための作りかけの受信機。「リョーシャ用、土曜まで触るな」。"
+ },
+ "city.t1h4.solder.2": {
+  "ru": "Пахнет канифолью. Катушка припоя похожа на моток медной проволоки для штопки. Гуннар чинит здесь всё, что звучит: радио, звонки, однажды — шарманку из клуба.",
+  "en": "It smells of rosin. The reel of solder looks like copper darning wire. Gunnar mends everything that makes a sound here: radios, doorbells, once the club's barrel organ.",
+  "ja": "松やにの匂い。はんだのリールは繕い物用の銅線の束のようだ。グンナルは音の出るものなら何でもここで直す。ラジオ、呼び鈴、一度はクラブの手回しオルガンも。"
+ },
+ "city.t1h4.solder.3": {
+  "ru": "Под паяльником — схема на обороте кулинарного рецепта. Где «соль по вкусу», нарисован конденсатор.",
+  "en": "Under the iron, a circuit diagram on the back of a recipe. Where it says \"salt to taste\" there is a capacitor.",
+  "ja": "はんだごての下に、料理レシピの裏に描いた回路図。「塩は適量」のところにコンデンサーが描いてある。"
+ },
+ "city.home_photo.okafor.1": {
+  "ru": "Чёрно-белая фотография: молодой Гуннар на палубе, в наушниках, держит ключ на колене. За ним — мачта с антенной и очень много неба.",
+  "en": "A black-and-white photo: a young Gunnar on a deck, in headphones, a key on his knee. Behind him a mast with an antenna and a great deal of sky.",
+  "ja": "白黒写真。若いグンナルが甲板でヘッドホンをつけ、膝に電鍵を載せている。背後にはアンテナのついたマストと、たくさんの空。"
+ },
+ "city.home_photo.okafor.2": {
+  "ru": "На обороте: «Радист т/х „Ладога“. Шторм в Бискайском, связь держали двое суток. Мама, я жив, слышу всех». Почерк молодой, торопливый.",
+  "en": "On the back: \"Radio officer, S.S. Ladoga. A storm in the Bay of Biscay; we kept contact for two days. Mum, I'm alive, I hear everyone.\" A young, hurried hand.",
+  "ja": "裏に「汽船ラドガ、通信士。ビスケー湾で嵐、二昼夜交信を保った。母さん、生きてる、みんな聞こえる」。若く急いだ字。"
+ },
+ "city.home_note.okafor.1": {
+  "ru": "Записка: «Ушёл на крышу проверить антенну. Если гудит — это не я, это ротатор».",
+  "en": "A note: \"Gone up to the roof to check the antenna. If something hums, it's not me, it's the rotator.\"",
+  "ja": "書き置き。「アンテナを見に屋上へ。うなっていたら私じゃない、ローテーターだ」。"
+ },
+ "city.home_note.okafor.2": {
+  "ru": "Записка: «Чайник горячий. Ночью — на северо-восток, там Камчатка. Пиши разборчиво, журнал читают внуки».",
+  "en": "A note: \"The kettle's hot. At night, north-east: that's Kamchatka. Write legibly, my grandchildren read the log.\"",
+  "ja": "書き置き。「やかんは熱い。夜は北東へ、カムチャツカがいる。字はきれいに、記録は孫が読む」。"
+ },
+ "city.home_note.okafor.3": {
+  "ru": "Записка: «Кот с первого моста — не мой, но ест мою рыбу. Не выдавай».",
+  "en": "A note: \"The cat on the first bridge isn't mine, but it eats my fish. Don't tell on me.\"",
+  "ja": "書き置き。「一番目の橋の猫はうちのじゃないが、私の魚を食べる。内緒に」。"
+ },
+ "city.home_note.okafor.4": {
+  "ru": "Записка: «Нгози Петровна просила починить ей радио. Взял. Стоит у раковины, не перепутай с моим».",
+  "en": "A note: \"Ngozi Petrovna asked me to fix her radio. I took it. It's by the sink, don't mix it up with mine.\"",
+  "ja": "書き置き。「ンゴジさんにラジオの修理を頼まれた。預かった。流しのそば、私のと間違えないで」。"
+ },
+ "city.home_note.okafor.5": {
+  "ru": "Записка: «В пятницу ярмарка на набережной, вечером там гирлянды. Если спросят — я в эфире, не на каруселях».",
+  "en": "A note: \"On Friday the fair is on the promenade, with garlands at night. If anyone asks, I'm on the air, not on the carousels.\"",
+  "ja": "書き置き。「金曜は海岸通りに市、夜は電飾。聞かれたら、私は放送中で回転木馬じゃないと」。"
+ },
+ "city.home_note.okafor.6": {
+  "ru": "Записка: «Сегодня прохождение хорошее. Сиди тихо, слушай долго. 73».",
+  "en": "A note: \"Good propagation tonight. Sit quietly, listen long. 73.\"",
+  "ja": "書き置き。「今夜は伝搬がいい。静かに座って、長く聴け。73」。"
+ },
+ "city.home_note.okafor.7": {
+  "ru": "Записка: «Аико с третьего этажа угостила пирогом. Половина — в шкафу. Половина половины — твоя».",
+  "en": "A note: \"Aiko from the third floor brought a pie. Half is in the cupboard. Half of that half is yours.\"",
+  "ja": "書き置き。「三階の愛子さんからパイ。半分は戸棚に。その半分の半分は君の分」。"
+ },
+ "city.t1h4.cat.1": {
+  "ru": "Рыжий кот спит у фонаря, свернувшись в аккуратный бублик. На прикосновение отвечает одним ухом и тихим урчанием.",
+  "en": "A ginger cat sleeps by the lantern, curled into a neat bagel. It answers your touch with one ear and a quiet purr.",
+  "ja": "茶トラの猫が街灯のそばで、きれいなドーナツの形に丸まって眠っている。なでると片耳と小さなゴロゴロで応える。"
+ },
+ "city.t1h4.cat.2": {
+  "ru": "Кот приоткрывает глаз, проверяет, не принёс ли ты рыбу, и закрывает обратно. Ничей и всеобщий: у каждой капсулы есть его миска.",
+  "en": "The cat opens one eye, checks whether you brought fish, and shuts it again. Nobody's and everyone's: every capsule keeps a bowl for it.",
+  "ja": "猫は片目を開けて魚を持っていないか確かめ、また閉じる。誰のものでもなく、みんなの猫。どのカプセルにも猫の皿がある。"
+ },
+ "city.t1h4.cat.n": {
+  "ru": "Ночью кот не спит: сидит на перилах и смотрит на огни в капсулах, как будто считает, кто ещё не лёг.",
+  "en": "At night the cat is awake: it sits on the rail watching the lit capsules, as if counting who hasn't gone to bed yet.",
+  "ja": "夜の猫は眠らない。手すりに座ってカプセルの灯りを眺め、まだ起きている者を数えているようだ。"
+ },
+ "city.t1h4.cat.rain": {
+  "ru": "В дождь кот перебирается под скамейку и смотрит оттуда с укором: мол, кто же гуляет в такую погоду.",
+  "en": "In the rain the cat moves under the bench and looks out reproachfully: who goes walking in weather like this?",
+  "ja": "雨の日、猫はベンチの下に移り、とがめるような目で見上げる。こんな天気に散歩とは。"
+ },
+ "city.t1h4.cat.snow": {
+  "ru": "На спине у кота — тонкий слой снега. Он делает вид, что так и задумано.",
+  "en": "A thin layer of snow lies on the cat's back. It acts as if that was the plan.",
+  "ja": "猫の背中にうっすら雪。最初からこのつもりだった、という顔をしている。"
+ },
+ "city.t1h4.line.1": {
+  "ru": "Между стойками перил натянута верёвка: синее полотенце, белая рубашка, красное кухонное. Прищепки деревянные, одна — в форме рыбки.",
+  "en": "A line is strung between the rail posts: a blue towel, a white shirt, a red tea towel. Wooden pegs, one shaped like a little fish.",
+  "ja": "手すりの支柱の間にロープが張られている。青いタオル、白いシャツ、赤い布巾。木の洗濯ばさみ、一つは小さな魚の形。"
+ },
+ "city.t1h4.line.mon": {
+  "ru": "Понедельник — день стирки: бельё на мосту висит у всех соседей по очереди. Сегодня очередь Нгози Петровны.",
+  "en": "Monday is washing day: the neighbours take turns with the line on the bridge. Today it's Ngozi Petrovna's turn.",
+  "ja": "月曜は洗濯の日。橋の物干しは隣人たちの順番制で、今日はンゴジさんの番。"
+ },
+ "city.t1h4.line.rain": {
+  "ru": "Бельё сняли — верёвка пустая, только прищепки покачиваются, как ноты.",
+  "en": "The washing has been taken in. The line is empty; only the pegs sway, like notes.",
+  "ja": "洗濯物は取り込まれ、ロープは空っぽ。洗濯ばさみだけが音符のように揺れている。"
+ },
+ "city.t1h4.line.sun": {
+  "ru": "На солнце и ветру рубашка надувается парусом. Пахнет мылом и морем.",
+  "en": "In the sun and wind the shirt fills like a sail. It smells of soap and the sea.",
+  "ja": "日差しと風でシャツが帆のようにふくらむ。石けんと海の匂い。"
+ },
+ "city.t1h4.line.n": {
+  "ru": "Ночью забытое полотенце светится в луче фонаря, как флаг над пустым мостом.",
+  "en": "At night a forgotten towel glows in the lantern's light like a flag over the empty bridge.",
+  "ja": "夜、取り忘れたタオルが街灯の光に浮かび、誰もいない橋の上の旗のようだ。"
+ },
+ "city.t1h4.acosta.1": {
+  "ru": "Латунная табличка: «Н. Акоста». Под ней приклеена бумажка: «Работаю допоздна. Звонить после обеда».",
+  "en": "A brass plate: \"N. Acosta\". A slip taped under it: \"I work late. Ring after lunch.\"",
+  "ja": "真鍮の表札「N・アコスタ」。下に紙が貼ってある。「遅くまで勤務。ベルは昼過ぎに」。"
+ },
+ "city.t1h4.acosta.m": {
+  "ru": "За дверью полная тишина. Нурлан вернулся со станции за полночь и спит.",
+  "en": "Total silence behind the door. Nurlan came back from the station after midnight and is asleep.",
+  "ja": "ドアの向こうは静まり返っている。ヌルランは真夜中過ぎに駅から戻り、眠っている。"
+ },
+ "city.t1h4.acosta.d": {
+  "ru": "Шуршит пакет, звякает катушка спиннинга: Нурлан собирает снасти, успеть бы к берегу до смены.",
+  "en": "A bag rustles, a reel clicks: Nurlan is packing his tackle, hoping to reach the shore before his shift.",
+  "ja": "袋がかさかさ、リールがカチリ。ヌルランが釣り道具をまとめている。勤務前に浜へ行けるといいが。"
+ },
+ "city.t1h4.acosta.e": {
+  "ru": "Никого. Нурлан на станции: у него вечерняя смена, до последней кабины.",
+  "en": "No one. Nurlan is at the station: he has the evening shift, until the last cabin.",
+  "ja": "誰もいない。ヌルランは駅で夜勤、最終のゴンドラまで。"
+ },
+ "city.t1h4.acosta.n": {
+  "ru": "Скрипит половица, шумит чайник — Нурлан только что вернулся и ещё не скоро ляжет.",
+  "en": "A floorboard creaks, a kettle hisses: Nurlan has just come home and won't be in bed for a while.",
+  "ja": "床板がきしみ、やかんが鳴る。ヌルランは帰ったばかりで、まだしばらく寝そうにない。"
+ },
+ "city.t1h4.zhuravleva.1": {
+  "ru": "Латунная табличка: «Н. П. Журавлёва». На ручке висит вязаный мешочек с прищепками.",
+  "en": "A brass plate: \"N. P. Zhuravleva\". A knitted bag of clothes pegs hangs on the handle.",
+  "ja": "真鍮の表札「N・P・ジュラヴリョワ」。ドアノブに洗濯ばさみ入りの編み袋が掛かっている。"
+ },
+ "city.t1h4.zhuravleva.m": {
+  "ru": "Тихо: Нгози Петровна ушла смотреть восход на набережную, как каждое утро.",
+  "en": "Quiet: Ngozi Petrovna has gone to the promenade to watch the sunrise, as she does every morning.",
+  "ja": "静か。ンゴジさんは毎朝のように、海岸通りへ日の出を見に行った。"
+ },
+ "city.t1h4.zhuravleva.d": {
+  "ru": "Радио поёт романс, кто-то подпевает на полтона ниже. Пахнет глаженым бельём.",
+  "en": "The radio sings a romance; someone hums along half a tone lower. It smells of ironed linen.",
+  "ja": "ラジオがロマンスを歌い、誰かが半音低く口ずさむ。アイロンをかけたシーツの匂い。"
+ },
+ "city.t1h4.zhuravleva.e": {
+  "ru": "Шаги, звон ложечки о стакан. Нгози Петровна вернулась с прогулки и пьёт чай с вареньем.",
+  "en": "Footsteps, a spoon against a glass. Ngozi Petrovna is back from her walk, drinking tea with jam.",
+  "ja": "足音、グラスに当たるスプーン。散歩から戻ったンゴジさんがジャムで紅茶を飲んでいる。"
+ },
+ "city.t1h4.zhuravleva.n": {
+  "ru": "Тишина. Нгози Петровна ложится рано: восход ждать не будет.",
+  "en": "Silence. Ngozi Petrovna goes to bed early: the sunrise won't wait.",
+  "ja": "静寂。ンゴジさんは早寝だ。日の出は待ってくれない。"
+ },
+ "city.t1h4.tadesse.1": {
+  "ru": "Латунная табличка: «А. Тадессе». На коврике у двери — три пары обуви гостей и пакет с яблоками.",
+  "en": "A brass plate: \"A. Tadesse\". On the mat, three pairs of visitors' shoes and a bag of apples.",
+  "ja": "真鍮の表札「A・タデッセ」。玄関マットに客の靴が三足と、リンゴの袋。"
+ },
+ "city.t1h4.tadesse.m": {
+  "ru": "Пахнет тестом. Аико печёт пирог с утра пораньше — для всего этажа, как обычно.",
+  "en": "A smell of dough. Aiko is baking a pie early, for the whole floor as usual.",
+  "ja": "生地の匂い。愛子さんは朝早くからパイを焼いている。いつも通り、階のみんなの分。"
+ },
+ "city.t1h4.tadesse.d": {
+  "ru": "Пусто. Аико на скамейке у дома, там, где солнце, с соседками.",
+  "en": "Empty. Aiko is on the bench by the house, in the sun, with the neighbours.",
+  "ja": "留守。愛子さんは日の当たる家の前のベンチで、近所の人たちと一緒だ。"
+ },
+ "city.t1h4.tadesse.e": {
+  "ru": "Смех, звяканье чашек, кто-то спорит о погоде на завтра. У Аико всегда гости.",
+  "en": "Laughter, cups clinking, someone arguing about tomorrow's weather. Aiko always has visitors.",
+  "ja": "笑い声、カップの触れ合う音、明日の天気をめぐる言い合い。愛子さんの家にはいつも客がいる。"
+ },
+ "city.t1h4.tadesse.n": {
+  "ru": "Тихо, только часы тикают. Аико спит — встаёт до рассвета.",
+  "en": "Quiet; only a clock ticks. Aiko is asleep: she rises before dawn.",
+  "ja": "静かで、時計の音だけ。愛子さんは眠っている。夜明け前に起きる人だ。"
+ },
+ "city.t1h4.tehrani.1": {
+  "ru": "Латунная табличка: «С. Техрани». За ручку засунут листок: «Кофе с собой — на станции „Маяк“, с шести».",
+  "en": "A brass plate: \"S. Tehrani\". A slip tucked behind the handle: \"Coffee to go: Mayak station, from six.\"",
+  "ja": "真鍮の表札「S・テヘラニ」。取っ手に紙が挟んである。「持ち帰りコーヒーはマヤーク駅で、六時から」。"
+ },
+ "city.t1h4.tehrani.m": {
+  "ru": "Пусто, только в щель тянет кофе. Соён давно на станции, открывает буфет к первой кабине.",
+  "en": "Empty, though coffee drifts through the gap. Seo-yeon left long ago to open the station buffet for the first cabin.",
+  "ja": "留守だが、隙間からコーヒーの香り。ソヨンはとっくに駅へ、始発のゴンドラに合わせて売店を開けに行った。"
+ },
+ "city.t1h4.tehrani.d": {
+  "ru": "Шипит сковородка, играет тихая музыка. Соён после смены готовит обед и что-то напевает.",
+  "en": "A pan sizzles, soft music plays. Seo-yeon is home from her shift, cooking lunch and humming.",
+  "ja": "フライパンがじゅうじゅう、静かな音楽。勤務明けのソヨンが昼食を作りながら口ずさむ。"
+ },
+ "city.t1h4.tehrani.e": {
+  "ru": "Хлопает дверца шкафа, звенят ключи: Соён собирается на вечернюю прогулку и за квасом.",
+  "en": "A cupboard door bangs, keys jingle: Seo-yeon is getting ready for an evening walk and some kvass.",
+  "ja": "戸棚がばたん、鍵がちゃりん。ソヨンは夕方の散歩とクワスに出かける支度中。"
+ },
+ "city.t1h4.tehrani.n": {
+  "ru": "Тишина. Соён ложится рано: в пять утра будильник.",
+  "en": "Silence. Seo-yeon goes to bed early: her alarm rings at five.",
+  "ja": "静寂。ソヨンは早寝だ。目覚ましは朝五時。"
+ },
+ "quest.home_okafor_dx.title": {
+  "ru": "Дальняя связь",
+  "en": "Far contact",
+  "ja": "遠距離交信"
+ },
+ "quest.home_okafor_dx.desc": {
+  "ru": "Второй приёмник Гуннара поймал что-то на краю шкалы. На коробке ротатора карандашом: «ДХ — ночью!» Похоже, он оставил тебе ночную вахту.",
+  "en": "Gunnar's second set caught something at the edge of the scale. Pencilled on the rotator box: \"DX at night!\" It looks like he has left you the night watch.",
+  "ja": "グンナルの二台目の受信機が、目盛りの端で何かを拾った。ローテーターの箱に鉛筆で「DXは夜に！」。夜の当直を任されたらしい。"
+ },
+ "quest.home_okafor_dx.beam.log": {
+  "ru": "Повернуть антенну к дальним станциям. Лучше после десяти вечера.",
+  "en": "Turn the beam toward the far stations. Best after ten at night.",
+  "ja": "アンテナを遠くの局へ向ける。夜十時以降がいい。"
+ },
+ "quest.home_okafor_dx.beam.obj": {
+  "ru": "Послушать эфир у ротатора",
+  "en": "Listen at the rotator",
+  "ja": "ローテーターで電波を聴く"
+ },
+ "quest.home_okafor_dx.note.log": {
+  "ru": "Гуннар всегда оставляет записку. Может, в ней подсказка.",
+  "en": "Gunnar always leaves a note. Maybe there's a hint in it.",
+  "ja": "グンナルはいつも書き置きを残す。ヒントがあるかもしれない。"
+ },
+ "quest.home_okafor_dx.note.obj": {
+  "ru": "Прочитать записку на столике",
+  "en": "Read the note on the coffee table",
+  "ja": "テーブルの書き置きを読む"
+ },
+ "quest.home_okafor_dx.tea.log": {
+  "ru": "Ночная вахта без чая — не вахта.",
+  "en": "A night watch without tea is no watch.",
+  "ja": "お茶のない夜の当直は当直ではない。"
+ },
+ "quest.home_okafor_dx.tea.obj": {
+  "ru": "Налить чаю из чайника Гуннара",
+  "en": "Pour tea from Gunnar's kettle",
+  "ja": "グンナルのやかんからお茶を注ぐ"
+ },
+ "quest.home_okafor_dx.done": {
+  "ru": "В журнале новая строчка твоим почерком. Утром Гуннар её подчеркнёт и допишет: «Молодец. 73».",
+  "en": "A new line in the log in your hand. In the morning Gunnar will underline it and add: \"Well done. 73.\"",
+  "ja": "記録に君の字で新しい一行。朝になればグンナルが下線を引き、書き足すだろう。「よくやった。73」。"
+ },
+ "city.coll.okafor_radio.dial": {
+  "ru": "Шкала второго приёмника",
+  "en": "The second set's dial",
+  "ja": "二台目の受信機の目盛り"
+ },
+ "city.coll.okafor_radio.dx_kamchatka": {
+  "ru": "Ночная связь: Камчатка",
+  "en": "Night contact: Kamchatka",
+  "ja": "夜の交信：カムチャツカ"
+ },
+ "city.coll.okafor_radio.dx_lighthouse": {
+  "ru": "Ночная связь: смотритель маяка",
+  "en": "Night contact: the lighthouse keeper",
+  "ja": "夜の交信：灯台守"
+ },
+ "city.coll.okafor_radio.dx_antarctic": {
+  "ru": "Ночная связь: Антарктида",
+  "en": "Night contact: Antarctica",
+  "ja": "夜の交信：南極"
  }
 }
