@@ -1317,7 +1317,12 @@ void ALyudStationHall::Tick(float DeltaTime)
 		ClearPeople();
 	}
 	// near: every frame (the prompt, the greetings); far: four times a second is plenty
-	SetActorTickInterval(bPeopleOn ? 0.f : 0.25f + 0.03f * (Station % 5));
+	// (set on a change only: each call takes the tick out of the tick manager's lists and schedules it again)
+	const float WantInterval = bPeopleOn ? 0.f : 0.25f + 0.03f * (Station % 5);
+	if (PrimaryActorTick.TickInterval != WantInterval)
+	{
+		SetActorTickInterval(WantInterval);
+	}
 	if (!bPeopleOn)
 	{
 		return;

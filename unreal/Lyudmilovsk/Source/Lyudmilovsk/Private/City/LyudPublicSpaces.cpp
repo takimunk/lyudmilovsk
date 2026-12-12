@@ -1160,7 +1160,13 @@ void ALyudFairRides::Tick(float DeltaSeconds)
 		Fastest = FMath::Max(Fastest, float(R.V / Full));
 	}
 	Speed = Fastest;
-	SetActorTickInterval(Speed > 0.f && bNear ? 0.f : 0.5f);     // every frame only while something moves in sight
+	// every frame only while something moves in sight (set on a change only: each call takes the tick out of the tick
+	// manager's lists and schedules it again)
+	const float WantInterval = Speed > 0.f && bNear ? 0.f : 0.5f;
+	if (PrimaryActorTick.TickInterval != WantInterval)
+	{
+		SetActorTickInterval(WantInterval);
+	}
 }
 
 FString ALyudFairRides::DebugReport() const

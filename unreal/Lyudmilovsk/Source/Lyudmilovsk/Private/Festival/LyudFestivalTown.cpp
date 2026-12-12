@@ -486,7 +486,12 @@ void ALyudKites::Tick(float DeltaTime)
 	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); Cam && Kites.Num() > 0)
 	{
 		const bool bFar = FVector::DistSquared(Cam->GetCameraLocation(), Kites[0].Hand) > FMath::Square(60000.0);
-		SetActorTickInterval(bFar ? 0.5f : 0.f);
+		// (set on a change only: each call takes the tick out of the tick manager's lists and schedules it again)
+		const float WantInterval = bFar ? 0.5f : 0.f;
+		if (PrimaryActorTick.TickInterval != WantInterval)
+		{
+			SetActorTickInterval(WantInterval);
+		}
 	}
 	const ULyudWindSubsystem* Wind = ULyudWindSubsystem::Get(World);
 	bool bAnyUp = false;
