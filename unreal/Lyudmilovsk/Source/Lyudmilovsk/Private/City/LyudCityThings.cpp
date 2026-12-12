@@ -1489,7 +1489,7 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 				GameSeat = -1;
 			}
 		}
-		BeginGame(Thing, O.Minutes, Hero && Hero->IsSeated() && SeatedOn >= 0 && (SeatedOn == Thing || SeatedOn == GameSeat));
+		BeginGame(Thing, O.Minutes, Hero && Hero->IsSeated() && SeatedOn >= 0 && (SeatedOn == Thing || SeatedOn == GameSeat), O.Act);
 		if (IsPlayingGame())
 		{
 			GamePaid = O.Price;
@@ -2608,7 +2608,7 @@ bool ULyudCityThings::HasModeUp() const
 	return Page.IsValid() || ShowThing >= 0 || bShowHeld || IsPlayingGame() || IsInProc() || IsReading() || IsTalking() || IsUsingLift() || IsChoosingSleep() || LyingOn >= 0;
 }
 
-void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated)
+void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 GameAct)
 {
 	UWorld* World = GetWorld();
 	if (!World || !Model || Thing < 0 || Thing >= NumThings())
@@ -2620,7 +2620,7 @@ void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated)
 		Playing = MakePimpl<LyudCity::FGameState>();
 	}
 	const LyudCity::FWhen GameWhen = LyudCityThingsImpl::When(World, false);
-	if (!Model->StartGame(Thing, GameWhen, *Playing))
+	if (!Model->StartGame(Thing, GameWhen, *Playing, GameAct))
 	{
 		UE_LOG(LogLyudCity, Warning, TEXT("CityThings: %s has no game"), *LyudCityThingsImpl::Str(Model->Things[(size_t)Thing].Id));
 		return;

@@ -3165,10 +3165,22 @@ namespace LyudCity
 			return N;
 		}
 
-		/** A game of Thing's act from this seed (the opponent and every die come from it); false when its act has no game. */
-		bool StartGameSeeded(int Thing, uint64_t Seed, FGameState& G) const
+		/** The act a game at Thing is played under: Act when it is one of the model's (the act Run chose, a no_stay act or the
+		 *  like), else the thing's own; null: none. */
+		const FAct* GameActOf(int Thing, int Act) const
 		{
-			const FAct* A = ActOf(Thing);
+			if (Act >= 0 && Act < (int)Acts.size() && Thing >= 0 && Thing < (int)Things.size())
+			{
+				return &Acts[(size_t)Act];
+			}
+			return ActOf(Thing);
+		}
+
+		/** A game of Thing's act from this seed (the opponent and every die come from it); false when its act has no game.
+		 *  Act: the act Run chose (FOutcome::Act); -1: the thing's own. */
+		bool StartGameSeeded(int Thing, uint64_t Seed, FGameState& G, int Act = -1) const
+		{
+			const FAct* A = GameActOf(Thing, Act);
 			const FGameDef* D = A ? GameDef(A->Game) : nullptr;
 			G = FGameState();
 			if (!D)
@@ -3176,7 +3188,7 @@ namespace LyudCity
 				return false;
 			}
 			G.Thing = Thing;
-			G.Act = Things[(size_t)Thing].Act;
+			G.Act = (int)(A - Acts.data());
 			G.Def = A->Game;
 			G.Seed = Seed;
 			G.Rng.State = Seed;
@@ -3187,10 +3199,11 @@ namespace LyudCity
 			return true;
 		}
 
-		/** A game of Thing's act now: the seed from the thing, the day and how often its act has run (every game its own). */
-		bool StartGame(int Thing, const FWhen& When, FGameState& G) const
+		/** A game of Thing's act now: the seed from the thing, the day and how often its act has run (every game its own).
+		 *  Act: the act Run chose (FOutcome::Act); -1: the thing's own. */
+		bool StartGame(int Thing, const FWhen& When, FGameState& G, int Act = -1) const
 		{
-			const FAct* A = ActOf(Thing);
+			const FAct* A = GameActOf(Thing, Act);
 			if (!A)
 			{
 				G = FGameState();
@@ -3198,7 +3211,7 @@ namespace LyudCity
 			}
 			const uint64_t Seed = HashText(Things[(size_t)Thing].Id) ^ ((uint64_t)When.Day * 0x9E3779B97F4A7C15ull)
 				^ ((uint64_t)TotalUses(A->Id) * 0xC2B2AE3D27D4EB4Full);
-			return StartGameSeeded(Thing, Seed, G);
+			return StartGameSeeded(Thing, Seed, G, (int)(A - Acts.data()));
 		}
 
 		/** The game's clock moves on Dt seconds: the aim marker runs (a throw not made in time is a miss), a rally's ball flies
