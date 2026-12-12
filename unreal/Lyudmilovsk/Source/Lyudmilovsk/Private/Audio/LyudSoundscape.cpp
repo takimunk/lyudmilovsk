@@ -272,6 +272,8 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		{ TEXT("Funfair"), TEXT("wfair_organ") }, { TEXT("Funfair"), TEXT("wfair_bell") },
 		// the bicycle rounds (ULyudRounds; tools/rounds_sounds.py): a flat's doorbell rung, a paper landing on a step
 		{ TEXT("Rounds"), TEXT("door_bell") }, { TEXT("Rounds"), TEXT("paper_land") },
+		// nature (tools/nature_sounds.py): the orchard's hives, the reed's frogs (sound_points.json), leaves raked (act street_rake)
+		{ TEXT("Nature"), TEXT("bees_hive") }, { TEXT("Nature"), TEXT("frogs_reed") }, { TEXT("Nature"), TEXT("leaves_rustle") },
 		// the cable car (ULyudTransportSubsystem plays them through PlayEffect / AttachLoop)
 		{ TEXT("Transport"), TEXT("cabin_motor") }, { TEXT("Transport"), TEXT("cabin_sheave") }, { TEXT("Transport"), TEXT("cabin_door") },
 		{ TEXT("Transport"), TEXT("station_chime") }, { TEXT("Transport"), TEXT("station_wheel") }, { TEXT("Transport"), TEXT("lift_start") },
