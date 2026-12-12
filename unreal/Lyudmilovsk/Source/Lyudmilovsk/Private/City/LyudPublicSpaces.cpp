@@ -604,6 +604,9 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 			FActorSpawnParameters SP;
 			SP.ObjectFlags |= RF_Transient;
 			SP.bDeferConstruction = true;
+			// a stable name: its picked fruit is saved under it ("ForestFruit.<name>")
+			SP.Name = TEXT("LyudPublicSpacesTrees");
+			SP.NameMode = FActorSpawnParameters::ESpawnActorNameMode::Requested;
 			if (AProceduralForest* F = GetWorld()->SpawnActor<AProceduralForest>(AProceduralForest::StaticClass(), FTransform(), SP))
 			{
 				F->bSnapToGround = false;

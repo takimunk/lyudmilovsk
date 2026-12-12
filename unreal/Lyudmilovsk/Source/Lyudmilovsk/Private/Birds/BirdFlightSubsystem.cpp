@@ -915,6 +915,7 @@ void UBirdFlightSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Super::OnWorldBeginPlay(InWorld);
 	if (ULyudSaveSubsystem* Save = ULyudSaveSubsystem::Get(&InWorld))
 	{
+		PlaceHandle = Save->OnPlacePlayer.AddUObject(this, &UBirdFlightSubsystem::OnPlacePlayer);
 		SaveHandle = Save->OnBeforeSave.AddUObject(this, &UBirdFlightSubsystem::OnBeforeSave);
 		LoadHandle = Save->OnAfterLoad.AddUObject(this, &UBirdFlightSubsystem::OnAfterLoad);
 	}
@@ -926,17 +927,18 @@ void UBirdFlightSubsystem::Deinitialize()
 	SetHeroHint(FText::GetEmpty());
 	if (ULyudSaveSubsystem* Save = GetWorld() ? ULyudSaveSubsystem::Get(GetWorld()) : nullptr)
 	{
+		Save->OnPlacePlayer.Remove(PlaceHandle);
 		Save->OnBeforeSave.Remove(SaveHandle);
 		Save->OnAfterLoad.Remove(LoadHandle);
 	}
 	Super::Deinitialize();
 }
 
-void UBirdFlightSubsystem::OnBeforeSave(ULyudSaveGame* Save)
+void UBirdFlightSubsystem::OnPlacePlayer(ULyudSaveGame* Save)
 {
-	ABirdPawn* B = Bird.Get();
-	bSavedAsBird = B != nullptr && B->GetMode() != EBirdMode::Leaving;
-	if (B)
+	// (its own event, before OnBeforeSave: the cable car's hook moves a hero left aboard a cabin on to its station, and
+	// this one, run after it, put him back in the air where the cabin had been)
+	if (Bird.IsValid())
 	{
 		// the save's player is the hero where he stands; the bird is its own record. Also during the camera's flight
 		// back to him: the pawn is still the bird then, and the save had taken the bird's place for the hero's (loaded,
@@ -953,6 +955,12 @@ void UBirdFlightSubsystem::OnBeforeSave(ULyudSaveGame* Save)
 		}
 		Save->ControlRotation = HeroControl;
 	}
+}
+
+void UBirdFlightSubsystem::OnBeforeSave(ULyudSaveGame* Save)
+{
+	ABirdPawn* B = Bird.Get();
+	bSavedAsBird = B != nullptr && B->GetMode() != EBirdMode::Leaving;
 	if (bSavedAsBird)
 	{
 		SavedSpecies = B->GetSpecies();

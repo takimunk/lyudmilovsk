@@ -92,6 +92,7 @@ private:
 	bool RecallBird();
 	bool IsHeroInWater() const;
 	void SetHeroHint(const FText& Text);
+	void OnPlacePlayer(ULyudSaveGame* Save);
 	void OnBeforeSave(ULyudSaveGame* Save);
 	void OnAfterLoad(ULyudSaveGame* Save);
 	void SetHeroHeadShown(bool bShown);
@@ -103,7 +104,7 @@ private:
 	TWeakObjectPtr<AActor> ShownActor;
 	int32 ClaimedId = -1;
 	FRotator HeroControl = FRotator::ZeroRotator;
-	FDelegateHandle SaveHandle, LoadHandle;
+	FDelegateHandle SaveHandle, LoadHandle, PlaceHandle;
 
 	// the befriended bird, for calling it back once you are the hero again
 	UPROPERTY(SaveGame) FName LastSpecies;

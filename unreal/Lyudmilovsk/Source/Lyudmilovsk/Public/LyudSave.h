@@ -177,8 +177,18 @@ public:
 	void RegisterSaveObject(FName Key, UObject* Object);
 	void UnregisterSaveObject(FName Key);
 
+	/** Before OnBeforeSave: where the player stands in the save when the pawn is not the hero himself (a bird he flies:
+	 *  the hero's body). OnBeforeSave's listeners may still move him on from there (aboard a cable car: to its station),
+	 *  whatever order they were added in. */
+	FLyudSaveEvent OnPlacePlayer;
+
 	/** Before a save is written; systems may add their own records to it. */
 	FLyudSaveEvent OnBeforeSave;
+
+	/** A save is about to be restored into the world (before any actor or object is read). Objects that outlive the level
+	 *  (game instance subsystems) start over here: a field their record lacks (a save made before it existed) is then the
+	 *  new game's, not the one of the game played before this load. */
+	FSimpleMulticastDelegate OnBeforeLoad;
 
 	/** After a save has been restored into the world. */
 	FLyudSaveEvent OnAfterLoad;
@@ -200,6 +210,10 @@ public:
 	 *  near there first). False when no save is pending for World's map or it has no player. */
 	bool GetPendingPlayerLocation(const UWorld& World, FVector& Out) const;
 
+	/** The save last restored into World (null after a new game, or in another world): for what is built after the load
+	 *  was applied (a forest of the yards, put up once the townsfolk live) to read its own record from. */
+	const ULyudSaveGame* GetAppliedSave(const UWorld* World) const { return World && AppliedWorld.Get() == World ? Applied.Get() : nullptr; }
+
 private:
 	ULyudSlotIndex* LoadIndex() const;
 	void SaveIndex(ULyudSlotIndex* Index) const;
@@ -210,6 +224,11 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<ULyudSaveGame> Pending;
+
+	/** The save ApplyPending restored, and into which world (GetAppliedSave). */
+	UPROPERTY()
+	TObjectPtr<ULyudSaveGame> Applied;
+	TWeakObjectPtr<UWorld> AppliedWorld;
 
 	UPROPERTY()
 	TMap<FName, TWeakObjectPtr<UObject>> SaveObjects;

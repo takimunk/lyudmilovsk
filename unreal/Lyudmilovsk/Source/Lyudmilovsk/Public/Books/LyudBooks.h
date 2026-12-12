@@ -175,6 +175,7 @@ private:
 	bool bLoaded = false;
 	FDelegateHandle LoadHandle;
 	FDelegateHandle NewGameHandle;
+	FDelegateHandle BeforeLoadHandle;
 	void Load();
 	void SortForLanguage();
 };

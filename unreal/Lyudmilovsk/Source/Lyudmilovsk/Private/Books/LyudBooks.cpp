@@ -113,6 +113,9 @@ void ULyudBooks::Initialize(FSubsystemCollectionBase& Collection)
 			SyncPocket();
 		});
 		NewGameHandle = Saves->OnNewGame.AddWeakLambda(this, [this] { ResetAll(); });
+		// before every load too: a field the save's record lacks (added since, e.g. the club's months or the advice) is
+		// the new game's, not the one of the game played before this load
+		BeforeLoadHandle = Saves->OnBeforeLoad.AddWeakLambda(this, [this] { ResetAll(); });
 	}
 }
 
@@ -124,6 +127,7 @@ void ULyudBooks::Deinitialize()
 		{
 			Saves->OnAfterLoad.Remove(LoadHandle);
 			Saves->OnNewGame.Remove(NewGameHandle);
+			Saves->OnBeforeLoad.Remove(BeforeLoadHandle);
 			Saves->UnregisterSaveObject(TEXT("Books"));
 		}
 	}
