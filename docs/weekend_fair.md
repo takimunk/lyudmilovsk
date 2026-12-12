@@ -79,12 +79,30 @@ same clock), meshes `Private/City/CityKitFair.cpp`.
 and imported on the Mac (`IMPORT_ONLY=funfair unreal/scripts/import_audio.py`). Barks:
 `tools/barks/lines/21_weekend_fair.txt` (sets `wf_*` by activity). The boards carry a year-round notice (`tools/paper/strings_src.py`, `lost/wfair`).
 
-Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday and a Wednesday).
+Tests:
+
+| Command | What |
+|---|---|
+| `tools/funfairsim/run.sh` | all of the four below, then `weekend_fair.py --check` (a few seconds) |
+| `tools/funfairsim/run.sh model` | the rides' model: cycles, rest, fly-out, the boats, the hero's pumping |
+| `tools/funfairsim/run.sh clock` | `funfair.json`'s rides over whole cycles at the game's start, 8 days and 10 years on: no NaN, no jump across the cycle's wrap, every seat back on its spot at each stand |
+| `tools/funfairsim/run.sh calendar` | `StreetLifeModel.h`'s conditions every 5 minutes of 2026-2028 (the New Year weekend too), a frost, a day of rain, a shower |
+| `tools/funfairsim/run.sh data` | `check_fair_data.py`: the rides' places, things and cycles against the people's activities, the town's seats on the engine's rest pose of each seat (2 cm), the shops' goods, the collections, the quest, the crew's duties against the open hours |
+| `tools/citysim/run.sh fair` | the city things: what the hero gets on a Saturday with and without the crew, on a Wednesday, without a ticket or money; candy apples; the collection's pieces; a line at every quarter hour of the week in every weather |
+| `tools/peoplesim/run.sh wfair` | the real town through a Friday set-up, a Saturday and a Wednesday, the conditions by `StreetLifeModel.h`; every rider every second against the ride as the game turns it |
+| `tools/peoplesim/run.sh wfair_edges` | a Sunday to its closing and after, a Saturday shower, a Monday |
+
+The people's riders follow the game's rule for a go (`FWorld::CycleGoes`): a ride decides while it stands, so a go begun is
+ridden to its end though the hour strikes, and a ride shut while it stands (a shower) stays at rest the next run: its riders
+get off instead of sitting through a go that never comes.
 
 ## Open
 
 - Riders sit upright: a resident's body takes only the seat's yaw, not the chain's or the boat's tilt.
 - Residents waiting for a ride all stand on the gate's one spot, and step from the gate straight onto their seats.
-- The crew's duty runs by the clock, not by `wfair_open`: in a shower they stay at closed tents.
+- The crew's duty is kept only while `wfair_open` holds (`FWorld::DutyNow` skips a duty whose activity's condition is off):
+  in a shower they leave the tents and come back after it (`peoplesim wfair_edges` prints it).
+- A hero seated on a ride that is shut during its stand (a shower) sits until he presses Space (the fare comes back), with no
+  word that the go is off.
 - A game saved aboard before the go began loads with the hero ashore and the fare spent.
 - The organ grinder's act plays no tune of its own (the loop is the music).

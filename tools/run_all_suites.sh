@@ -6,7 +6,8 @@
 #
 #   tools/run_all_suites.sh             everything (~20 min; birdsim alone ~6)
 #   tools/run_all_suites.sh --quick     skips the slow rows (birdsim, barksim's en/ja days, peoplesim summary,
-#                                       audiosim render, underwater bed, peoplesim sailing, sailfleetsim test): ~6 min
+#                                       audiosim render, underwater bed, peoplesim sailing and wfair_edges, sailfleetsim
+#                                       test): ~6 min
 #   tools/run_all_suites.sh --only peoplesim,check_data    rows whose name contains one of these words
 #   tools/run_all_suites.sh --keep      leaves a generator's changed output in the tree (default: put back as committed)
 #   tools/run_all_suites.sh --no-werror warnings are not errors
@@ -37,7 +38,7 @@ while [ $# -gt 0 ]; do
 	--keep) KEEP=1 ;;
 	--no-werror) WERROR=0 ;;
 	--only) shift; ONLY="${1:-}" ;;
-	-h|--help) sed -n '2,21p' "$0"; exit 0 ;;
+	-h|--help) sed -n '2,24p' "$0"; exit 0 ;;
 	*) echo "unknown option $1 (see --help)"; exit 2 ;;
 	esac
 	shift
@@ -198,6 +199,7 @@ suite peoplesim.weather           - bash tools/peoplesim/run.sh weather
 suite peoplesim.bookclub          - bash tools/peoplesim/run.sh bookclub
 suite peoplesim.sailing           slow bash tools/peoplesim/run.sh sailing
 suite peoplesim.wfair             - bash tools/peoplesim/run.sh wfair
+suite peoplesim.wfair_edges       slow bash tools/peoplesim/run.sh wfair_edges
 suite peoplesim.cruise            - bash tools/peoplesim/run.sh cruise
 suite peoplesim.day               - bash tools/peoplesim/run.sh day 6 2
 suite peoplesim.summary           slow bash tools/peoplesim/run.sh summary

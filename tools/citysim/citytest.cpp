@@ -2032,6 +2032,7 @@ static void JobChecks(const std::string& Path)
 #include "holidaychecks.h"
 #include "coinchecks.h"
 #include "sodachecks.h"
+#include "fairchecks.h"
 
 // The photo club's contest and the photo quests on the real data (docs/photo.md, tools/city/content/photo.json): the table
 // with the box of prints and the wall of winners hand over to the camera's code ("open"), the lab's board reads the guide and
@@ -2244,6 +2245,12 @@ static void TouchChecks(const std::string& Path)
 
 int main(int Argc, char** Argv)
 {
+	if (Argc > 1 && std::string(Argv[1]) == "fair")
+	{
+		FairChecks(Argc > 2 ? Argv[2] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+		std::printf("%d passed, %d failed\n", Passed, Failures);
+		return Failures ? 1 : 0;
+	}
 	FixtureChecks();
 	UntilChecks();
 	WhenChecks();
@@ -2269,6 +2276,7 @@ int main(int Argc, char** Argv)
 	HolidayChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	CoinChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	SodaMachineChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	FairChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	std::printf("%d passed, %d failed\n", Passed, Failures);
 	return Failures ? 1 : 0;
 }
