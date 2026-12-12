@@ -230,7 +230,7 @@
  "sail.race.not_today": "No racing today. The timetable is on the board by the door.",
  "sail.race.ocs": "Over the line early! Go back behind it and start again.",
  "sail.race.optimist_day.name": "Children's Optimist Regatta",
- "sail.race.prizes": "Prize money: {0} roubles.",
+ "sail.race.prizes": "Prize money: {0} rub.",
  "sail.race.sail_closing.name": "Season Closing Regatta",
  "sail.race.sail_opening.name": "Season Opening Regatta",
  "sail.race.start.abandon": "Race abandoned: flag N. Everybody ashore.",
