@@ -1376,6 +1376,14 @@ void AProceduralPlant::ShowAt(float Age, float DayOfYear, bool bSummary)
 void AProceduralPlant::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
+	// a plant spawned in play is shaped by its BeginPlay, which follows (in the same SpawnActor or FinishSpawning, or when
+	// the world begins play): shaped here too, a far tree evaluated its whole skeleton and built its wood mesh in full
+	// detail, then BeginPlay swapped it to its bake at once (the editor and its previews still shape here)
+	const UWorld* World = GetWorld();
+	if (World && World->IsGameWorld() && !HasActorBegunPlay())
+	{
+		return;
+	}
 	Apply(GetAge(), CurrentDay(), bForceSummary);
 }
 
