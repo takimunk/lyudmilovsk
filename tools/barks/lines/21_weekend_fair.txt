@@ -107,3 +107,162 @@ weight = 4
 say town.wf_listen.1 | Ручку крутит ровно, как часы заводит. | Turns the crank evenly, like winding a clock. | ハンドルを時計のねじみたいにむらなく回す。
 say town.wf_listen.2 | Под шарманку и чайки тише кричат. | Even the gulls cry softer when the organ plays. | オルガンが鳴るとカモメの声も小さくなる。
 say town.wf_listen.3 | Монетку в шляпу. За такой вальс не жалко. | A coin in the hat. A waltz like that is worth it. | 帽子にコインを。このワルツなら惜しくない。
+
+## ---------------------------------------------------------------------------------------------------------------
+## The crew at work: each of the twelve calls out what their own stall, game or ride is (at = the place's id), greets
+## the player in their own way, and has a short exchange with a customer at the counter (LyudBarks::AtCounter).
+## ---------------------------------------------------------------------------------------------------------------
+
+[wf_apple]
+doing = wfair_vend
+at = P-WFAIR-APPLE
+weight = 6
+say town.wf_apple.1 | Яблоки в карамели! Красные, как фонарики! | Toffee apples! Red as lanterns! | りんご飴！ちょうちんみたいに赤いよ！
+say town.wf_apple.2 | С орехами или без? С орехами праздник вдвойне. | With nuts or without? With nuts it's twice the fair. | ナッツ付き？なし？ナッツ付きならお祭り二倍。
+
+[wf_cotton]
+doing = wfair_vend
+at = P-WFAIR-COTTON
+weight = 6
+say town.wf_cotton.1 | Вата! Сладкая вата! Как облако, только вкуснее! | Candy floss! Like a cloud, only tastier! | 綿あめ！雲みたい、でももっとおいしい！
+say town.wf_cotton.2 | Ветер с моря, вата на щеках. Палочку держи прямо. | Sea wind means floss on your cheeks. Hold the stick straight. | 海風が吹くとほっぺに綿あめ。棒はまっすぐ持って。
+
+[wf_tea]
+doing = wfair_vend
+at = P-WFAIR-TEA
+weight = 6
+say town.wf_tea.1 | Чай из самовара, бублики горячие! Садитесь за стол. | Tea from the samovar, hot bagels! Have a seat at the table. | サモワールのお茶、熱いベーグル！テーブルへどうぞ。
+say town.wf_tea.2 | Самовар с утра не остывает. Как и я. | The samovar hasn't cooled since morning. Nor have I. | サモワールは朝から冷めない。私もね。
+
+[wf_sweets]
+doing = wfair_vend
+at = P-WFAIR-SWEETS
+weight = 6
+say town.wf_sweets.1 | Петушки на палочке! Орехи в сахаре! Пряники! | Rooster lollipops! Sugared nuts! Gingerbread! | ニワトリ飴！砂糖がけナッツ！プリャーニク！
+say town.wf_sweets.2 | Пряник с собой в дорогу. Если до дома доживёт. | A gingerbread for the road. If it lasts till home. | プリャーニクをおみやげに。家までもてばね。
+
+[wf_balloon]
+doing = wfair_vend
+at = P-WFAIR-BALLOON
+weight = 6
+say town.wf_balloon.1 | Шарики! Вертушки! Фонарики! Детям радость, родителям тишина. | Balloons! Pinwheels! Lanterns! Joy for the kids, quiet for the parents. | 風船！風車！ちょうちん！子どもには喜び、親には静けさ。
+say town.wf_balloon.2 | Ниточку на запястье намотай. Шарики у нас вольные. | Wind the string round your wrist. Our balloons like their freedom. | 糸は手首に巻いて。うちの風船は自由が好きだから。
+
+[wf_cash]
+doing = wfair_vend
+at = P-WFAIR-CASH
+weight = 6
+say town.wf_cash.1 | Билеты на цепочки и на лодочки! Один билет, одна поездка! | Tickets for the chain swing and the boats! One ticket, one go! | 回転ブランコと舟ブランコの切符！一枚で一回！
+say town.wf_cash.2 | Сдачу считайте у окошка. Потом я ничего не знаю. | Count your change at the window. After that I know nothing. | おつりは窓口で数えて。そのあとは知らないよ。
+
+[wf_cans]
+doing = wfair_vend
+at = P-WFAIR-CANS
+weight = 6
+say town.wf_cans.1 | Три мяча, три рубля! Собьёшь пирамиду, петушок твой! | Three balls, three roubles! Knock the pyramid down and the rooster's yours! | ボール三つで三ルーブル！缶の山を倒せばニワトリ飴だ！
+say town.wf_cans.2 | Кто следующий? Банки сами не упадут! | Who's next? The cans won't fall by themselves! | 次は誰？缶はひとりでには倒れないよ！
+say town.wf_cans.3 | Целься в нижний ряд! Только никому ни слова. | Aim for the bottom row! Not a word to anyone. | 下の段を狙って！誰にも言わないでね。
+
+[wf_luck]
+doing = wfair_vend
+at = P-WFAIR-LUCK
+weight = 6
+say town.wf_luck.1 | Крутите колесо! Два рубля, и вся удача ваша! | Spin the wheel! Two roubles and all the luck is yours! | 輪を回して！二ルーブルで運は全部あなたのもの！
+say town.wf_luck.2 | Колесо сегодня щедрое. Вчера жадничало, а сегодня щедрое. | The wheel's generous today. Stingy yesterday, generous today. | 今日の輪は気前がいい。昨日はけちだったけど、今日は気前がいい。
+say town.wf_luck.3 | Кто ещё не пробовал? Колесо всех помнит! | Who hasn't had a go? The wheel remembers everyone! | まだの人は？輪はみんな覚えてるよ！
+
+[wf_rings]
+doing = wfair_vend
+at = P-WFAIR-RINGS
+weight = 6
+say town.wf_rings.1 | Пять колечек, и вертушка в руках! Подходи! | Five rings and a pinwheel's in your hand! Step up! | 輪っか五つで風車が手に入る！寄っておいで！
+say town.wf_rings.2 | Колечко на колышек, вот и вся премудрость. | A ring on a peg, that's the whole trick. | 輪っかを杭に、それだけのコツ。
+
+[wf_game_hero]
+to = hero
+doing = wfair_vend
+at = wfair_game
+weight = 6
+say town.wf_game_hero.1 | Эй, молодой человек! Попробуй, рука-то у тебя меткая. | Hey, young man! Have a go, you've got a steady hand, I can tell. | ねえ、お兄さん！やってみなよ、腕が良さそうだ。
+say town.wf_game_hero.2 | Призы ждут! Сами они домой не пойдут. | The prizes are waiting! They won't walk home by themselves. | 景品が待ってるよ！ひとりでは家に帰らないからね。
+
+[wf_organ]
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+weight = 6
+say town.wf_organ.1 | Ручку крутить не мешки носить. Но к вечеру плечо знает. | Turning a crank isn't hauling sacks. But by evening the shoulder knows. | ハンドル回しは荷運びじゃない。でも夕方には肩が知ってる。
+say town.wf_organ.2 | Шарманка старше меня. Слушается только меня. | This organ's older than me. It only listens to me. | このオルガンは私より年上。言うことを聞くのは私にだけ。
+say town.wf_organ.3 | Шляпа для монеток, а не для дождя. Пусть так и будет. | The hat's for coins, not for rain. Let's keep it that way. | 帽子はコイン用、雨用じゃない。そのままでいてほしい。
+
+[wf_organ_eve]
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+hours = 19-22
+weight = 7
+say town.wf_organ_eve.1 | Вечером играю медленнее. Под лампочками спешить некуда. | In the evening I play slower. Under the bulbs there's no hurry. | 夜はゆっくり弾く。電球の下では急ぐことはない。
+
+[wf_organ_hero]
+to = hero
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+weight = 6
+say town.wf_organ_hero.1 | Постой, послушай. Монетка по желанию, вальс бесплатно. | Stop and listen. A coin if you like, the waltz is free. | ちょっと聴いていって。コインはお気持ちで、ワルツはただ。
+
+[wf_chain_op]
+doing = wfair_vend
+at = P-WFAIR-CHAIN
+weight = 6
+say town.wf_chain_op.1 | Пристегнулись? Цепочки проверили? Поехали! | Buckled in? Chains checked? Off we go! | ベルトした？鎖を確かめた？出発！
+say town.wf_chain_op.2 | Ногами не болтать, руками не махать. Ну, разве что чуть-чуть. | No kicking, no waving. Well, maybe a little. | 足をぶらぶらさせない、手も振らない。まあ、ちょっとだけならいいか。
+say town.wf_chain_op.3 | Следующий круг через минуту! Билеты держим в руках! | Next go in a minute! Have your tickets ready! | 次は一分後！切符を手に持っててね！
+
+[wf_boats_op]
+doing = wfair_vend
+at = P-WFAIR-BOATS
+weight = 6
+say town.wf_boats_op.1 | Раскачиваем по очереди! Кто до колокольчика, тому почёт. | Take turns pumping! Whoever reaches the bell gets the glory. | 交代でこいで！鐘まで届いた人がえらい。
+say town.wf_boats_op.2 | Держимся за перекладину. Лодочка не самолёт, но всё-таки. | Hold the bar. A boat's not a plane, but still. | 横棒につかまって。舟は飛行機じゃないけど、それでもね。
+
+[wf_counter_talk]
+doing = wfair_buy
+doing2 = wfair_vend
+at = wfair_stall
+weight = 5
+talk
+- town.wf_counter_talk1.1 | Мне вот это, с краю. | That one for me, on the end. | 端のそれをください。
+- town.wf_counter_talk1.2 | С краю самое лучшее. Держите. | The end one's the best. Here you go. | 端のがいちばんいいの。はいどうぞ。
+- town.wf_counter_talk1.3 | Спасибо! До вечера. | Thanks! See you tonight. | ありがとう！また夜に。
+talk
+- town.wf_counter_talk2.1 | Сколько с меня? | How much do I owe? | おいくら？
+- town.wf_counter_talk2.2 | Как со всех. Но с улыбкой. | Same as everyone. But with a smile. | みなさんと同じ。でも笑顔つきで。
+- town.wf_counter_talk2.3 | Тогда и вам улыбку в ответ. | Then here's a smile back. | じゃあ笑顔でお返し。
+
+[wf_ticket_talk]
+doing = wfair_ticket
+doing2 = wfair_vend
+at = wfair_cash
+weight = 5
+talk
+- town.wf_ticket_talk1.1 | Два на лодочки. | Two for the boats. | 舟ブランコを二枚。
+- town.wf_ticket_talk1.2 | Два на лодочки. Держитесь там крепче. | Two for the boats. Hold on tight up there. | 舟ブランコ二枚ね。しっかりつかまってね。
+- town.wf_ticket_talk1.3 | Обязательно. | Will do. | そうする。
+
+[wf_game_talk]
+doing = wfair_game
+doing2 = wfair_vend
+at = wfair_game
+weight = 5
+talk
+- town.wf_game_talk1.1 | Опять мимо! | Missed again! | またはずれ！
+- town.wf_game_talk1.2 | Не мимо, а почти. Ещё раз? | Not missed, nearly. Another go? | はずれじゃない、おしかった。もう一回？
+- town.wf_game_talk1.3 | Ещё раз. | Another go. | もう一回。
+
+[wf_organ_talk]
+doing = wfair_listen
+doing2 = wfair_vend
+at = P-WFAIR-ORGAN
+weight = 5
+talk
+- town.wf_organ_talk1.1 | А можно что-нибудь повеселее? | Could you play something jollier? | もっと楽しい曲はある？
+- town.wf_organ_talk1.2 | Повеселее у неё один вальс. Этот. | She's only got the one jolly waltz. This one. | 楽しいのはこのワルツひとつだけ。
+- town.wf_organ_talk1.3 | Тогда пусть этот. | This one, then. | じゃあ、それで。
