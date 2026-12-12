@@ -238,7 +238,8 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	int32 Near = -1;
-	if (Hero && PC && UI && Inv && !UI->IsOpen() && !Hero->IsSeated())
+	// (not from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off and bought a ticket)
+	if (Hero && PC && UI && Inv && !UI->IsOpen() && !Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike())
 	{
 		const FVector Eye = Hero->GetPawnViewLocation();
 		const FVector View = PC->GetControlRotation().Vector();
