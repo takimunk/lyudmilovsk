@@ -841,7 +841,9 @@ void ALyudLighthouseLog::Tick(float DeltaTime)
 		bMine = false;
 	}
 	SetPrompt(bMine ? TEXT("ui.lh.log") : nullptr);
-	if (bMine && ANpcTalkDirector::UsePressed(PC))
+	// only while the log's line is the one showing: another line up over it (a talk offer, the stair) has that press, or one E
+	// did that and opened the log unseen
+	if (bMine && !(UI && !UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		Use();
 	}
