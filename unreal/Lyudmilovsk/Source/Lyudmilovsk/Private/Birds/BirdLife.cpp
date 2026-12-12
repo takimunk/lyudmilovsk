@@ -647,6 +647,7 @@ void UBirdLifeSubsystem::Stop()
 	PosePoll = 0.f;
 	bStarted = false;
 	bClockSeen = false;
+	SunDay = -1;           // the next world is new: its sun times and day of the year are set again by its first clock
 }
 
 /** The forests' and hero plants' real crowns replace the guessed tree sites of bird_habitats.json. */
