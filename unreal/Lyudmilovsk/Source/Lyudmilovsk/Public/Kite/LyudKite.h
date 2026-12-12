@@ -297,6 +297,9 @@ private:
 	float TugIn = 0.f;
 	bool bRescuePrompt = false;
 
+	/** The hero's own kites hanging caught at the save (they left the pocket when they caught): the load has no tree with
+	 *  them in it, so they go back into the pocket (record "KiteCaught", written and read by the save hooks). */
+	UPROPERTY(SaveGame) TArray<FName> SavedOwnCaught;
 	UPROPERTY(Transient) TArray<TObjectPtr<ALyudKite>> Pool;
 	UPROPERTY(Transient) TArray<TObjectPtr<ALyudKite>> Made;
 };
