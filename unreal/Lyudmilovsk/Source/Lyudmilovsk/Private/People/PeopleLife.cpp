@@ -1362,6 +1362,15 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		{
 			Transit = P.Pose == LP::EPose::Sleep ? 4 : 2;
 		}
+		// Sit, Read, Eat, Computer and Work are seated clips: at a standing place of a seated activity (a slot with no seat
+		// height: mend_nets' net racks) they would sit in the air, so there they are shown on their feet, with no sitting
+		// down or getting up (as the station hall's people: HallShownPose)
+		LP::EPose ShownPose = P.Pose;
+		if (Sl && Sl->Height <= 0.f && P.State != LP::EState::Going && (LP::IsSeated(P.Pose) || P.Pose == LP::EPose::Work))
+		{
+			ShownPose = P.Pose == LP::EPose::Read ? LP::EPose::Look : LP::EPose::Stand;
+			Transit = 0;
+		}
 		FVector At = Loc;
 		if (P.Pose == LP::EPose::Walrus)
 		{
@@ -1392,8 +1401,8 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			// on a seat or a bed the trace from above finds the seat itself (they were then lifted the seat's height
 			// again: sitting in the air over a bench): the ground is looked for a step in front of it and a step behind,
 			// the lower of the two
-			const bool bOnSeat = Sl && P.State != LP::EState::Going && P.Pose != LP::EPose::Stand && P.Pose != LP::EPose::Walk
-				&& P.Pose != LP::EPose::Talk && P.Pose != LP::EPose::Look;
+			const bool bOnSeat = Sl && P.State != LP::EState::Going && ShownPose != LP::EPose::Stand && ShownPose != LP::EPose::Walk
+				&& ShownPose != LP::EPose::Talk && ShownPose != LP::EPose::Look;
 			// Within 25 m every step a walker takes is traced again, as before. Further off the ground found is kept until they
 			// have gone 15 cm from where it was traced (a walker's few frames): a kerb's edge there is met a moment late, and
 			// the body's own height spring (Drive) smooths it in the same way, where a few centimetres are under a pixel. A
@@ -1495,7 +1504,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			Owed = bWasHidden ? DeltaTime : Owed + DeltaTime;
 			if (bWasHidden || Dist < 5000.f || (PresentFrame + (uint32)P.Id) % 3u == 0u || Owed > 0.25f)
 			{
-				Body->Drive(At, Yaw, (EPersonPose)(uint8)P.Pose, Transit, P.Speed * 100.f, SeatH, Owed, bWasHidden);
+				Body->Drive(At, Yaw, (EPersonPose)(uint8)ShownPose, Transit, P.Speed * 100.f, SeatH, Owed, bWasHidden);
 				Owed = 0.f;
 			}
 		}
