@@ -830,6 +830,17 @@ facing the axis could only be reached from beside it (reach audit). The resident
 `did` of the quest's acts (`rcb_m_draft`: a page per landing looked at, the last once typed), so the reading view shows the
 quest's progress in her words; the laundry's old serial gets its last page the same way. Citysim `RibbonCornerChecks`.
 
+### A tower's landings by the lift
+
+A tall slab whose storeys are only a shell (the Wave Tower, P-WAVE, `wave_tower._house`, 2026-12-12) gets a few landings
+built where the lift stops, not whole storeys: per landing a floor slab and a ceiling slab over the core's plan (between the
+inner faces of the facades, `yfi`/`ybi`: each bay's chord moved 0.3 m in), the core's side walls with the flats' doors at
+the `B.flat` door points, a wall across the front with the stair's steel door (a `door` thing `to=staff` with words, the
+stair is not walkable), the lift's tiled surround on the back wall. The ground lift and every landing's lift are one ring of
+stops (`floors` with captions `city.lift.wave.*`, each a chooser of the other four). Landings two storeys apart (5, 7, 9)
+so no slab is shared. The open flat is built next to its landing the same way (slab extended, its far partition), and its
+door is the hole in the core's wall. Citysim `WaveHouseChecks` (`tools/citysim/wavechecks.h`).
+
 ### Lifts and storey links
 
 Upper rooms behind solid cores (the shopping street of the unite block at z ~24 m, its flat at ~19 m and roof at ~52 m,

@@ -92,6 +92,10 @@ furniture tells their story, and they have something small for the hero to do.
   quest `t4_toivo`
 - [~] P-T4H2 ribbon_corner_block (2026-12-12): the Mansours' corner flat 3-01 (typewriter draft, terminal, window seat), four
   different landings in the glass drum, the lobby's duty corner, four neighbours' doors; quests `home_mansour`, `rcb_mitten`
+- [~] P-WAVE wave_tower (2026-12-12, branch interiors-1212-wave): the middle core's lift stops at landings 5, 7, 9 (chooser);
+  shut doors with plates and sounds by the hour (5-04 Ozols, 5-05 Berzins, 7-04 Okonkwo, 9-05 Sharma, 9-06 MacLeod), dominoes,
+  fair crate, shoes, bench, cello case; the lobby's house pram and bike; Malgorzata Vinogradova's open flat 7-05 (son's net on
+  the mending frame, the pipe telegraph to Ruta in 8-04, homework, note, photo); quest `wave_net`. Thin: no walkable stair
 - [ ] P-BRIDGEHOUSE stacked_beam_tower: lobby, the gallery view room at 32 m
 - [~] P-RISER1, P-RISER2 terrace_riser_housing: the Girmas (`home_girma`), Rimma Aoki (`home_aoki`, story-only). 2026-12-12:
   gardens on every step (beds: set `riser_beds`, samovar, chimes, cat), landing benches, rota; Rimma's workroom (dress that grows

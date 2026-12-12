@@ -2010,7 +2010,7 @@ def _flat_vinogradova(B):
     hk.wardrobe_thing(B, "mv_wardrobe", xe, yb_ + 2.1, 270.0, z=z)
     kit.picture(B, xe - 0.005, yb_ - 1.4, z, 270.0, name="painting_lighthouse", w=0.6, zc=1.6)
     # the kitchen on the back wall of the first bay, the riser in the back corner by the door
-    kx = 3.9
+    kx = 4.1
     ky = ybi(kx)
     mods = "fridge,sink,stove,cupboard"
     kit.kitchen_unit(B, kx, ky, z, _bay_yaw(kx), modules=mods)
