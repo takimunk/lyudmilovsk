@@ -108,7 +108,7 @@ talk
 - town.room_sport5.2 | Открой. Только сетку не задень, её чайки и так не любят. | Do. Just mind the net, the gulls dislike it enough as it is. | 開けてくれ。ネットには触るなよ、ただでさえカモメに嫌われてるんだ。
 
 [room_library_return]
-doing = library_return
+doing = library_return library_borrow
 doing2 = work
 at = library
 weight = 3
@@ -197,3 +197,27 @@ talk
 talk
 - town.room_hall5.1 | Мне нравится, как тут пахнет. Занавесом и мандаринами. | I like the smell in here. Curtain and tangerines. | ここの匂いが好き。緞帳とみかんの匂い。
 - town.room_hall5.2 | Мандарины мои. Будешь? | The tangerines are mine. Want one? | みかんは私の。食べる？
+
+## the bridge house's lobby: a pensioner at the desk for the pension and the clerk behind it
+
+[room_pension]
+doing = pension_office
+doing2 = work
+at = office
+weight = 3
+talk
+- town.room_pension1.1 | За пенсией. Фамилию говорить, или вы меня уже узнаёте? | For my pension. Shall I give my name, or do you know me by now? | 年金を受け取りに。名前を言いましょうか、それとももう顔でわかる？
+- town.room_pension1.2 | Узнаю. Но фамилию всё равно скажите, мне приятно её слышать. | I know you. Say the name anyway, I like hearing it. | わかりますよ。でも名前は言ってください、聞くのが好きなので。
+talk
+- town.room_pension2.1 | Распишитесь вот здесь. И здесь. И ещё вот тут. | Sign here. And here. And once more here. | ここに署名を。それからここ。あと、ここにも。
+- town.room_pension2.2 | Я за всю жизнь столько не расписывался, сколько у вас за год. | I never signed so much in my whole life as I do here in a year. | 一生分の署名より、ここで一年にする署名のほうが多いよ。
+talk
+- town.room_pension3.1 | А прибавки в этом месяце нет? | No rise this month? | 今月は増額なし？
+- town.room_pension3.2 | Прибавки нет. Есть новый календарь, бесплатно. | No rise. There's a new calendar, free of charge. | 増額はありません。新しいカレンダーならあります、無料で。
+- town.room_pension3.3 | Давайте календарь. Тоже деньги. | I'll take the calendar. That's worth something too. | じゃあカレンダーをください。それだってお金のうちだ。
+talk
+- town.room_pension4.1 | Мелкими можно? Мне внукам на мороженое. | Could I have it in small notes? It's for the grandchildren's ice cream. | 細かいお札でもらえる？孫のアイス代にするの。
+- town.room_pension4.2 | Можно. Мороженое подорожало, я вам помельче дам побольше. | You can. Ice cream's gone up, so I'll give you more of the small ones. | いいですよ。アイスは値上がりしましたから、細かいのを多めにしておきます。
+talk
+- town.room_pension5.1 | У вас тут радио тихо играет. Что передают? | Your radio's playing quietly there. What's on? | そこのラジオ、小さく鳴ってるね。何をやってるの？
+- town.room_pension5.2 | Погоду. Обещают то же, что за окном. | The weather. They promise the same as outside the window. | 天気予報です。窓の外と同じだそうですよ。

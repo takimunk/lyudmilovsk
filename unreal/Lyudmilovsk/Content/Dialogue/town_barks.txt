@@ -6468,6 +6468,7 @@ say = town.pursuit_wish_choir.1..2
 # The rooms' own counters (LyudBarks::AtCounter now sees them, the rooms being walked): the coach and whoever trains
 # in the sports hall, the librarian and whoever brings a book back
 # Neighbours inside the rooms, now that they are seen: two at a café table, two in the club's hall before it starts
+# the bridge house's lobby: a pensioner at the desk for the pension and the clerk behind it
 
 [chore_shelve_librarian]
 job = librarian
@@ -6537,7 +6538,7 @@ talk = town.room_sport4.1 | town.room_sport4.2 | town.room_sport4.3
 talk = town.room_sport5.1 | town.room_sport5.2
 
 [room_library_return]
-doing = library_return
+doing = library_return library_borrow
 doing2 = work
 at = library
 weight = 3
@@ -6578,3 +6579,14 @@ talk = town.room_hall2.1 | town.room_hall2.2
 talk = town.room_hall3.1 | town.room_hall3.2 | town.room_hall3.3
 talk = town.room_hall4.1 | town.room_hall4.2
 talk = town.room_hall5.1 | town.room_hall5.2
+
+[room_pension]
+doing = pension_office
+doing2 = work
+at = office
+weight = 3
+talk = town.room_pension1.1 | town.room_pension1.2
+talk = town.room_pension2.1 | town.room_pension2.2
+talk = town.room_pension3.1 | town.room_pension3.2 | town.room_pension3.3
+talk = town.room_pension4.1 | town.room_pension4.2
+talk = town.room_pension5.1 | town.room_pension5.2
