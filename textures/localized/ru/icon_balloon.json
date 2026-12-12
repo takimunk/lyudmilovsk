@@ -1,0 +1,10 @@
+{
+ "id": "icon_balloon",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A single shiny red rubber balloon on a thin white string, the string curled at the bottom.",
+ "source": "design/icons_wfair/sheet_1.png (sidecar design/icons_wfair/sheet_1.json), cell 6 (row 2, right), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "65e964bf65cc33a1dc654c968808bf24b95100863228557ac8c1e40c2c8dd991",
+ "strings": {}
+}

@@ -1,0 +1,10 @@
+{
+ "id": "icon_fair_ticket",
+ "lang": "ru",
+ "model": "higgsfield gpt_image_2_5 (2k, medium)",
+ "aspect": "1:1",
+ "prompt": "A small pink paper fairground ticket torn from a roll, with perforated edges and a tiny printed star, no words.",
+ "source": "design/icons_wfair/sheet_1.png (sidecar design/icons_wfair/sheet_1.json), cell 9 (row 3, right), cut into 3x3 equal cells, resized to 512x512",
+ "sha256": "b70cc9c97e98eed37b0737505ec7c0b7baaf4f552c2696a38cc4c8b856f65d5d",
+ "strings": {}
+}

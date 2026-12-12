@@ -197,6 +197,7 @@ suite peoplesim.town              - bash tools/peoplesim/run.sh town
 suite peoplesim.weather           - bash tools/peoplesim/run.sh weather
 suite peoplesim.bookclub          - bash tools/peoplesim/run.sh bookclub
 suite peoplesim.sailing           slow bash tools/peoplesim/run.sh sailing
+suite peoplesim.wfair             - bash tools/peoplesim/run.sh wfair
 suite peoplesim.cruise            - bash tools/peoplesim/run.sh cruise
 suite peoplesim.day               - bash tools/peoplesim/run.sh day 6 2
 suite peoplesim.summary           slow bash tools/peoplesim/run.sh summary
@@ -246,6 +247,7 @@ suite cityplan.test               - bash tools/cityplan/run.sh
 suite citysim.test                - bash tools/citysim/run.sh
 suite countersim.test             - bash tools/countersim/run.sh
 suite daylog.test                 - bash tools/daylog/run.sh
+suite funfairsim.test             - bash tools/funfairsim/run.sh
 suite instrumentsim.test          - bash tools/instrumentsim/run.sh
 suite kitesim.test                - bash tools/kitesim/run.sh
 suite lighthousesim.test          - bash tools/lighthousesim/run.sh test
@@ -289,6 +291,7 @@ suite railway.check           - python3 tools/railway.py --check
 suite transport.check         - python3 tools/transport.py --check
 suite sailing.check           - python3 tools/sailing/sailing.py --check
 suite sailing_people.check    - python3 tools/sailing/sailing_people.py --check
+suite weekend_fair.check      - python3 tools/town/weekend_fair.py --check
 
 # --- 3. the data's cross-checks and the string tables -----------------------------------------------------------------
 suite check_data              - python3 tools/check_data.py

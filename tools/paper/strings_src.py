@@ -902,6 +902,11 @@ NOTICES = [
      "Новогодний утренник в актовом зале. Костюм снежинки можно сшить на уроке труда.",
      "New Year party in the assembly hall. A snowflake costume can be sewn in craft class.",
      "講堂で新年の会。雪の結晶の衣装は工作の時間に縫えます。"),
+    # the weekend fair on the promenade (docs/weekend_fair.md): all the year round, the fair itself comes on Friday evenings
+    ("lost", "wfair", ("01-01", "12-31"), None,
+     "По субботам и воскресеньям на набережной ярмарка: яблоки в карамели, цепочная карусель, лодочки, шарманка. Вечером зажигают гирлянды. Билеты в кассе у арки.",
+     "A fair on the promenade every Saturday and Sunday: toffee apples, the chain swing, swing boats, a barrel organ. The lights come on in the evening. Tickets at the booth by the arch.",
+     "毎週土曜と日曜、遊歩道に縁日が立ちます。りんご飴、チェーンブランコ、舟形ブランコ、手回しオルガン。夜は電飾がともります。切符はアーチ横の売り場で。"),
     ("school", "ski_day", ("01-10", "02-14"), None,
      "День лыжника: если выпадет снег — гонка вокруг пруда. Если не выпадет — чай и надежда.",
      "Ski day: if the snow comes, a race round the pond. If not, tea and hope.",

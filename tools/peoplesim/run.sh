@@ -14,6 +14,7 @@
 #   tools/peoplesim/run.sh street                the street's everyday life: the barrel and the cart, the dawn, the yards, the seasons (street_people.h)
 #   tools/peoplesim/run.sh dances                the dances at the Vaults on Friday and Saturday evenings (dance_people.h)
 #   tools/peoplesim/run.sh promenade             the summer evenings: dances on the square, the Sunday band, the evening walk (promenade_people.h)
+#   tools/peoplesim/run.sh wfair                 the weekend fair on the promenade: the crew, the lane, the queues, the rides (wfair_people.h)
 #   tools/peoplesim/run.sh sailing               the sailing school's members over a May and a July week (sailing_people.h, docs/yacht_school.md)
 #   tools/peoplesim/run.sh day [start_hour hours] -> Saved/PeopleSim/day.csv + acts.txt
 #   tools/peoplesim/run.sh trace <key> [start_hour hours]

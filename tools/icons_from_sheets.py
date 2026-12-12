@@ -2,7 +2,7 @@
 
   python3 tools/icons_from_sheets.py [--force] [--margin 0.02] [sidecar.json ...]
 
-With no sidecars it takes design/icons_1127/sheet_*.json and design/fishing/icons_grid_*.json. For each sidecar:
+With no sidecars it takes design/icons_1127/sheet_*.json, design/fishing/icons_grid_*.json and design/icons_wfair/sheet_*.json. For each sidecar:
   1. the grid picture sits next to it as <sidecar>.png; a missing one is downloaded from its output URL (run this on the Mac:
      the cloud container can't reach Higgsfield's CDN),
   2. its sha256 is checked against the sidecar's, or written into the sidecar when it has none yet,
@@ -29,7 +29,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "textures", "localized", "ru")
 SIZE = 512
-DEFAULT = ["design/icons_1127/sheet_*.json", "design/fishing/icons_grid_*.json"]
+DEFAULT = ["design/icons_1127/sheet_*.json", "design/fishing/icons_grid_*.json", "design/icons_wfair/sheet_*.json"]
 COLS = {1: "left", 2: "middle", 3: "right"}
 
 

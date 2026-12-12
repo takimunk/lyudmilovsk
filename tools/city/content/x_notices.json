@@ -135,6 +135,15 @@
     ],
     [
      {
+      "k": "city.note.lost.wfair",
+      "date": [
+       "01-01",
+       "12-31"
+      ]
+     }
+    ],
+    [
+     {
       "k": "city.note.lost.sail_cup",
       "date": [
        "06-10",
