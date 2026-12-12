@@ -2118,6 +2118,16 @@ void ALyudRestaurant::Tick(float DeltaTime)
 		PropsEvery = 2.f;
 		TickProps();
 	}
+	else if (!bNear && !bOpen && Props.Num() > 0)
+	{
+		// the guests' cards and plates are looked after only near the camera: closed with the hero away, the last guests'
+		// things are cleared here (else Props never emptied, and the doors stayed unlocked all night until he came back)
+		for (FProp& Pr : Props)
+		{
+			GuestLeft(Pr, false);
+		}
+		Props.Reset();
+	}
 	// the kitchen: what is cooked is ready at the pass
 	const float Now = GetWorld()->GetTimeSeconds();
 	for (FOrder& O : Orders)
