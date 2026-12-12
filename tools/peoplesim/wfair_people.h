@@ -179,7 +179,7 @@ static int WeekendFair()
 		CHECK(Mins[Buy] >= 60 && Mins[Ticket] >= 20 && Mins[Snack] >= 60, "Saturday: buying, tickets, snacks (%.0f, %.0f, %.0f person-minutes)", Mins[Buy], Mins[Ticket], Mins[Snack]);
 		CHECK(Mins[RideChain] >= 60 && Mins[RideBoats] >= 30, "Saturday: the chain swing and the boats are ridden (%.0f, %.0f person-minutes)", Mins[RideChain], Mins[RideBoats]);
 		CHECK(Mins[Game] >= 20 && Mins[Listen] >= 20 && Mins[Watch] >= 30, "Saturday: games, the organ, watchers by the fences (%.0f, %.0f, %.0f person-minutes)", Mins[Game], Mins[Listen], Mins[Watch]);
-		CHECK(Mins[Pose] >= 10, "Saturday: faces in the photo board's holes and friends before it (%.0f person-minutes)", Mins[Pose]);
+		CHECK(Mins[Pose] >= 60, "Saturday: faces in the photo board's holes and friends before it (%.0f person-minutes, at least 60)", Mins[Pose]);
 		CHECK(PeakSeated >= 4, "Saturday: riders in the seats, up to %d at once (at least 4)", PeakSeated);
 		CHECK(MidRun == 0, "Saturday: nobody takes a seat while a ride turns (%d)", MidRun);
 		CHECK(Late.All == 0, "Saturday: half an hour after closing nobody is left (%d)", Late.All);

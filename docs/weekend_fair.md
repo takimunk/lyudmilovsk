@@ -2,7 +2,7 @@
 
 A small travelling fair stands on the promenade's middle lane from Friday evening to Sunday night: five tents, a ticket
 booth, a chain swing, swing boats, tin can alley, a wheel of luck, a hoopla, a barrel organ, a long table by the tea tent,
-and strings of coloured bulbs between poles and two arches. Residents put it up, work in it and come to it; the hero buys, plays and rides. On weekdays there is
+a painted photo board with holes for faces, and strings of coloured bulbs between poles and two arches. Residents put it up, work in it and come to it; the hero buys, plays and rides. On weekdays there is
 nothing there.
 
 Everything is generated: `python3 tools/town/weekend_fair.py` (idempotent, `--check`; `tools/town/town_life.py` calls it
@@ -11,8 +11,8 @@ with the other add-ons) writes
 | File | What |
 |---|---|
 | `Content/City/funfair.json` | the game's file: props, rides, garlands, lights, music |
-| `Content/PeopleData/town_places.json` | 15 places `P-WFAIR*`, `P-RIDE-CAROUSEL`, `P-RIDE-WHEEL` |
-| `Content/PeopleData/activities.json` | 14 rows `wfair_*`, `fair_ride_*` |
+| `Content/PeopleData/town_places.json` | 16 places `P-WFAIR*`, `P-RIDE-CAROUSEL`, `P-RIDE-WHEEL` |
+| `Content/PeopleData/activities.json` | 15 rows `wfair_*`, `fair_ride_*` |
 | `Content/PeopleData/townsfolk.json` | 12 residents get a weekend job at the fair (duties Fri 17-20, Sat, Sun) |
 | `Content/PeopleData/manners.json` | what the twelve do with their hands at work (rows marked `"from": "weekend_fair"`) |
 | `tools/city/extra_places.json` | the plots of the city things (tents, games, the table, gates, the poster, the look-out) |
@@ -58,6 +58,7 @@ Each tent has a seller (a resident with a weekend job), a counter with a queue o
 | `P-WFAIR-TABLE/table_town`, `table_sea` | `wf_table` | sit 10 min at the long table (eat what you bought from the pocket); lines by day, evening, Sunday's last evening, wet benches. Residents do not use it |
 | `P-WFAIR-ORGAN/organ_box` | `wf_organ` | 1 ₽ in the hat, 4 min |
 | `P-WFAIR-LOOK/wfair_view` | `wf_view` | the lights from the kerb (any hour) |
+| `P-WFAIR-PHOTO/photo_board` | `wf_photo_board` | the photo board: with your own camera a passer-by takes you, your face in a hole ("Photographs" below) |
 The goods are items with icons: `candy_apple`, `candy_apple_nut`, `lollipop_rooster`, `sugar_nuts`, `fair_pryanik`,
 `balloon`, `toy_pinwheel`, `paper_lantern`, `fair_ticket` (icon sheet `design/icons_wfair/sheet_1.json`, cut on the Mac
 by `tools/icons_from_sheets.py`).
@@ -152,6 +153,52 @@ warm lights' intensity changes only during the fade. The six warm lights (2600 l
 five tents' counters, where the queues and the goods are, and before the cash booth; they used to hang over the lane's
 middle between the tents and lit the counters from 11 m at a third of their strength.
 
+## Photographs
+
+The film camera (docs/photo.md) knows the fair.
+
+**The photo board** (`photo_board`, `LyudFairKit::PhotoBoard` in CityKitFair.cpp) stands on the sea side of the lane at a
+62, i 9.6, between the poles at a 50 and 66 (across the lane a tree stands at a 58), its painted face to the lane like the
+tents': a plywood cut-out 2.2 m wide with a wavy top, painted cell by cell in flat colours (2.5 cm cells, runs of a colour
+merged into one quad: a strongman sailor in a striped vest flexing both arms and a mermaid with copper hair and a green
+tail by the sea, the sun, a gull, a life ring, sand; no picture file and no words), two face holes 22 x 28 cm at 1.62 m
+with a dark painted rim and their plywood edges, two posts and braces behind, one collision box.
+
+- Residents: place `P-WFAIR-PHOTO` (kind `wfair_photo`): two `pose_spot`s 0.32 m behind the holes facing the lane and two
+  `photo_spot`s 3.2 m before it facing the board; activity `wfair_pose` (13 and up, 3-6 min, while `wfair_open`, talk).
+  `tools/peoplesim/run.sh wfair` counts it on Saturday (about 280 person-minutes; at least 60).
+- The hero: E at the board (`wf_photo_board`, Saturday and Sunday 10-22, `"open": "photo_pose"`, `ULyudPhoto::PoseAtBoard`).
+  Without a camera a toast says to bring one; a film in the pocket goes in by itself. The hero is put 0.44 m behind the
+  hole on his side of the board's middle, facing the lane (his view looks out through the hole), "Smile!", and half a
+  second later a passer-by takes a frame with his camera from 5.5 m before the board, a little toward his hole, the ring
+  set for 5.5 m (his own setting is given back). The hero's head, hidden in first person, is shown for that capture only;
+  the pawn is not hidden from it (`TakePicture(..., bWithHero)`). The frame carries `wfair_board`.
+- Photographing residents: a resident doing `wfair_pose` behind the board, in the frame within 15 m, the lens before the
+  painted face, adds `wfair_board` to the shot.
+
+**Sights** (`ALyudFunfair::PhotoSights`, read only: nothing of the rides' logic changed): a frame within 120 m holds
+
+| Tag | When | Where it is looked for |
+|---|---|---|
+| `wfair_lights` | the bulbs lit (the dusk fade past half) | each of the six warm lights before the tents and the cash booth |
+| `wfair_chain` | the chain swing running at three quarters of its cruise or more | its crown |
+| `wfair_boats` | a town boat past four fifths of that go's height, or the hero's own boat past 40 degrees | the boat under its pivot |
+| `wfair_board` | a face in the photo board (above) | |
+
+Each must be in the frame and in sight (`LookThrough`'s trace); its sharpness is the ring against its distance. A sharp
+print (`SharpEnough`) sends the quest event `photo <tag>` (`TellPlaces`) and earns the stamp `photo_life/<tag>` (four new
+pieces of the album's set «Город на плёнке»). The map place `wfair` «Ярмарочная аллея» (tools/ui_map.py: the lane's middle,
+radius 75 m) names the prints taken on the lane and is a `place:` of them.
+
+**The quest `wfair_photos` «Огни ярмарки»** (x_wfair.json): asked of the cashier at the cash window (topic
+`wfair.cash.photos`): the owner wants pictures for next year's poster: the lights in the evening, the chain swing running,
+the boats at the top. Stage `shots` (no_skip: `photo wfair_lights`, `wfair_chain`, `wfair_boats`), stage `show` (topic
+`wfair.cash.photos.done` at the window): 40 roubles, two tickets and a film. The photo club's contest themes are code
+(PhotoContestModel and the paper's TownPaperModel.h in step), so there is no contest theme of the fair.
+
+Try it: teleport `wfair.photo` (12:00, before the board), the quest's stage jumps (`shots` at `wfair.evening`, 20:30, with a
+camera and a film), `lyud.Photo.Develop` and P.
+
 ## The crew at work
 
 The twelve work with the gestures the town already has (manners, `Private/People/BodyGestures.cpp`; no new clips or
@@ -187,7 +234,7 @@ waltz while `wfair_open` lasts and the hero is within 110 m, and cross-fades (4 
 comes on and back if it goes off while open; while the evening's sound is not imported the waltz plays on. Barks:
 `tools/barks/lines/21_weekend_fair.txt` (sets `wf_*` by activity). The boards carry a year-round notice (`tools/paper/strings_src.py`, `lost/wfair`).
 
-Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday and a Wednesday), `tools/mannersim/run.sh fair` (the crew's manners; also part of the full run).
+Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday and a Wednesday; the photo board's posers too), `tools/mannersim/run.sh fair` (the crew's manners; also part of the full run), `tools/photosim/run.sh` (the fair's stamps), `tools/questsim/run.sh` (the photo quest).
 
 ## In the town
 
@@ -224,3 +271,7 @@ sets are left out of its Wednesday's count, like the cruise's), `tools/daylog/ru
 - Every tent's buyer carries a candy apple (the tents are one place kind, `wfair_stall`: the tea and the balloon tents' too);
   residents never carry a balloon, a pinwheel or a lantern (no free prop bit, and the props are one mesh each).
 - The balloon on a hero-room shelf floats over it on its string; a balloon let go of does not fly away.
+- The photo board: residents who pose stand behind it with their whole body (heads of the short miss the hole; children
+  under 13 do not pose); nobody takes their picture with a camera prop. The hero stands 0.3 m behind the hole (his
+  capsule against the board's collision): from 5.5 m the face shows through it, unchecked on the Mac. The first-person
+  arms are whatever they were. No fair photographer on staff (the crew's duties are as they were).
