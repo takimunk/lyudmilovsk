@@ -623,6 +623,10 @@ void ANpcBody::DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVect
 		Anim->SetChatter(false);
 		Anim->SetComputer(NAME_None);
 		Anim->SetOnFeet(!bOnIt);
+		Anim->SetOwnSpeed(-1.f);       // (the bike's motion is theirs: pedalled or walked)
+		// the walk clip led at the speed's rate, as made: not with the steps' length a walk left (Drive's SetStride), which
+		// slid the feet by that much
+		Anim->SetStride(1.f);
 		FBikeRiderPose Pose;
 		Bike->RiderPose(Mesh, Ride, Pose);
 		Anim->SetBikeRider(Pose);
