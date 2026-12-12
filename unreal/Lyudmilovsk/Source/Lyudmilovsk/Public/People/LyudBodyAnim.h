@@ -176,8 +176,11 @@ public:
 	/** Something worth a look (world cm), instead of the player's eyes when within 6 m (the default). Call every frame;
 	 *  bValid false = nothing. */
 	void SetLookCandidate(const FVector& Where, bool bValid);
+	/** The candidate last given stays the one looked at for Seconds without being given again each frame (ANpcBody::LookAtPoint:
+	 *  a kite's owner looking up at it, given every 2.5 s; it held for one update, then the look went back to the player). */
+	void HoldLookCandidate(float Seconds) { CandidateUntil = Clock + Seconds; }
 	/** Back to looking at the player now and then by itself. */
-	void ClearLookCandidate() { bCandidateGiven = false; }
+	void ClearLookCandidate() { bCandidateGiven = false; CandidateUntil = -1.f; }
 	/** Asleep or lying with closed eyes. */
 	void SetEyesShut(bool bShut) { bEyesShut = bShut; }
 	/** Talking with someone without a voice line: the mouth moves on its own. */
@@ -217,6 +220,11 @@ public:
 			FistUntil[Side] = Clock + Seconds;
 		}
 	}
+	/** How fast the person goes on their own legs (cm/s; ANpcBody::Drive every time it places them): breathlessness and the
+	 *  lean into the motion go by it, not by how the body moves through the world (a cabin's, a train's riders are carried
+	 *  at metres a second: they sat in it panting as after a run, and the standing ones leaned forward). Negative: by the
+	 *  body's own motion through the world (the club's placed people, a rider on a bicycle). */
+	void SetOwnSpeed(float CmS) { OwnSpeed = CmS; }
 	/** The steps' length against the walk clip's (ANpcBody works it out from the speed; 1 = as the clip). Eased. */
 	void SetStride(float Scale) { StrideWant = Scale; }
 	/** Looks at the look candidate for Seconds from now (somebody noticed something), not when it happens to. */
@@ -258,6 +266,7 @@ private:
 	FVector Candidate = FVector::ZeroVector;
 	bool bCandidate = false;
 	bool bCandidateGiven = false;
+	float CandidateUntil = -1.f;
 	bool bAttending = false;
 	float AttendUntil = 0.f;
 	float WanderAt = 0.f;
@@ -311,6 +320,7 @@ private:
 	FVector Vel = FVector::ZeroVector;
 	FVector Accel = FVector::ZeroVector;           // smoothed (cm/s2): the lean into a start and out of a stop
 	float StrideWant = 1.f;
+	float OwnSpeed = -1.f;
 	float LastYaw = 0.f;
 	float YawRate = 0.f;
 	float FootAlpha = 0.f;

@@ -224,7 +224,9 @@ a point along a polyline at a speed that changes in steps; the body is not set o
   or the fountain's rim with no approach of its own gets that point as its approach (`SeatApproach`, PeopleSim.cpp), so
   nobody walks onto the seat through the bench; the body follows and turns about that point (`SeatLead`, `ANpcBody::Drive`):
   they walk up, turn round where they stand as the clip begins, and sit back. Out of doors the ground under a sitter is
-  traced beside the seat, not onto it.
+  traced beside the seat, not onto it. The sit-down and stand-up clips are played to fit the life's 2.4 s
+  (`ANpcBody::SitSeconds`, PeopleSim's `SitSeconds`), lying down and getting up its 3 s, whatever their own length
+  (rate 0.75..1.6). Anybody driving a body into a seat by hand (the station halls) keeps transit 1 that long.
 - **Facing**: walking, the way the body really goes; the turn is a spring too (no constant-rate swing).
 - **Gait**: by the ground the body really covers (the spring's speed), never by the life's speed alone: where the
   life stands a moment in a walking pose they stand, and the last half-step of an arrival is walked. Speed = step

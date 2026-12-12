@@ -473,6 +473,7 @@ void ULyudTrainPassenger::StartConductor()
 	// the body: a shared crowd look, only once its model is loaded (a body made on the spot stalls the frame)
 	const FString ModelName = Conductor >= 0 ? LyudStr::Str(Model->Conductors[(size_t)Conductor].Model) : FString();
 	Body = LyudPassengerImpl::ConductorBody(this, World, ModelName, Hero->GetActorLocation());
+	bConductorYaw = false;
 	UE_LOG(LogLyudPassenger, Display, TEXT("Passenger: conductor %s down the car (%.0f -> %.0f cm)%s"),
 		Conductor >= 0 ? *LyudStr::Str(Model->Conductors[(size_t)Conductor].Id) : TEXT("?"), WalkFrom, WalkTo, Body ? TEXT("") : TEXT(", no body (a voice)"));
 }
@@ -612,6 +613,7 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 	{
 		// its model was still loading when the walk began: made as soon as it is in memory
 		Body = LyudPassengerImpl::ConductorBody(this, World, LyudStr::Str(C.Model), Hero->GetActorLocation());
+		bConductorYaw = false;
 	}
 	if (Body)
 	{
@@ -631,8 +633,12 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 		{
 			Yaw = (Hero->GetActorLocation() - At).GetSafeNormal2D().Rotation().Yaw;
 		}
+		// (the body is snapped onto the car every frame, which snaps its facing too: he swung round to the hero in a frame
+		// as he stopped, and back again to leave; he turns at a walking turn's pace)
+		ConductorYaw = bConductorYaw ? FMath::FixedTurn(ConductorYaw, Yaw, 270.f * DeltaTime) : Yaw;
+		bConductorYaw = true;
 		Body->SetActorHiddenInGame(false);
-		Body->Drive(At, Yaw, Pose, 0, Pace, 0.f, DeltaTime, true);
+		Body->Drive(At, ConductorYaw, Pose, 0, Pace, 0.f, DeltaTime, true);
 	}
 }
 
