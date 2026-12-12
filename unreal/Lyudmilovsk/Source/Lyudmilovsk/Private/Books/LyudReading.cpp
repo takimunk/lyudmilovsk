@@ -153,16 +153,23 @@ bool ULyudReading::CanReadHere(FText* Why, float* Bright, bool bWhileOpen) const
 
 void ULyudReading::SetPrompt(int32 What)
 {
-	// the line is made again when the language changes under it (else it stays in the old one until it goes)
-	static FString ShownLang;
+	// the line is made again when the language changes under it while it is this one's (else it stays in the old one until
+	// it goes; not over another line that is up, it took the slot from it), and put back once the one slot is free after a
+	// door or another line borrowed it (the club's offer stayed gone while he stood there)
+	if (What == 0 && PromptShown == 0)
+	{
+		return;
+	}
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
 	const FString& Lang = LyudText::Language();
-	if (What == PromptShown && (What == 0 || ShownLang == Lang))
+	if (What == PromptShown && !(UI && (!LineOwner || (LineOwner == this && PromptLang != Lang))))
 	{
 		return;
 	}
 	PromptShown = What;
-	ShownLang = Lang;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	PromptLang = Lang;
+	if (UI)
 	{
 		UI->SetPrompt(this, What == 1 ? LyudText::Get(TEXT("reading.prompt.read")) : What == 2 ? LyudText::Get(TEXT("reading.club.join")) : FText::GetEmpty());
 	}

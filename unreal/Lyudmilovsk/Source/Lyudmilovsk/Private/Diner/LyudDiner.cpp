@@ -278,12 +278,21 @@ void ALyudDinerDish::SetPoured(float Share)
 
 void ALyudDinerDish::ShowPrompt(bool bOn)
 {
-	if (bOn == bPrompted)
+	// put up again once the one slot is free after a door or another line borrowed it (the eat / drink line stayed gone
+	// while he kept looking at the plate), and rewritten after a language switch only while it is this dish's line
+	if (!bOn && !bPrompted)
+	{
+		return;
+	}
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (bOn == bPrompted && !(bOn && UI && (!LineOwner || (LineOwner == this && PromptLanguage != LyudText::Language()))))
 	{
 		return;
 	}
 	bPrompted = bOn;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	PromptLanguage = LyudText::Language();
+	if (UI)
 	{
 		UI->SetPrompt(this, bOn ? LyudText::Get(IsCup() ? TEXT("ui.diner.drink_prompt") : TEXT("ui.diner.eat_prompt"),
 			{ FStringFormatArg(ULyudInventory::ItemName(Def.Item).ToString()) }) : FText::GetEmpty());
@@ -1102,8 +1111,12 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			&& FVector::DotProduct(PC->GetControlRotation().Vector(), (Urn - Eye).GetSafeNormal()) > 0.75f
 			// a door in view takes E (ULyudDoorSubsystem polls it): or one press would open it and pour a paid coffee too
 			&& !(ULyudDoorSubsystem::Get(this) && ULyudDoorSubsystem::Get(this)->DoorInView());
-		if (bAt != bCoffeePrompt && UI)
+		// (and put back once the one slot is free after another line borrowed it, the coffee line stayed gone while he stood
+		// at the urn; rewritten after a language switch only while it is the urn's line)
+		const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+		if (UI && (bAt != bCoffeePrompt || (bAt && (!LineOwner || (LineOwner == this && CoffeePromptLanguage != LyudText::Language())))))
 		{
+			CoffeePromptLanguage = LyudText::Language();
 			UI->SetPrompt(this, bAt ? LyudText::Get(TEXT("ui.diner.coffee_prompt"), { FStringFormatArg(CoffeePrice) }) : FText::GetEmpty());
 		}
 		bCoffeePrompt = bAt;

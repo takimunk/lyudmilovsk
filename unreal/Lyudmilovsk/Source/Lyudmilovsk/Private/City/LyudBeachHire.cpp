@@ -123,16 +123,21 @@ bool ULyudBeachHire::IsSunny() const
 
 void ULyudBeachHire::SetPrompt(int32 What)
 {
-	// a language switch puts the prompt up again in the new one (the offer alone never changed)
-	static FString HirePromptLang;
-	const bool bLangChanged = HirePromptLang != LyudText::Language();
-	HirePromptLang = LyudText::Language();
-	if (What == PromptShown && !bLangChanged)
+	// a language switch puts the offer up again in the new one while the line is the beach's (not over another line that
+	// is up: it took the slot from it), and once the one slot is free after a door or another line borrowed it the offer
+	// is put back (it stayed gone while he stood there)
+	if (What == 0 && PromptShown == 0)
+	{
+		return;
+	}
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (What == PromptShown && !(UI && (!LineOwner || (LineOwner == this && PromptLang != LyudText::Language()))))
 	{
 		return;
 	}
 	PromptShown = What;
-	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	PromptLang = LyudText::Language();
 	if (!UI)
 	{
 		return;

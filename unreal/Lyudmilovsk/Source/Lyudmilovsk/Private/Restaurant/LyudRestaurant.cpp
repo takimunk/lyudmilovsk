@@ -1380,10 +1380,24 @@ void ALyudRestaurant::SetPrompt(const FString& Key, const TArray<FStringFormatAr
 		Full += TEXT("|") + (A.Type == FStringFormatArg::String ? A.StringValue : FString::FromInt((int32)A.IntValue));
 	}
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
 	// the same line: put back only when another prompt took the slot meanwhile and has let it go
-	if (Full == Prompted && (Full.IsEmpty() || !UI || UI->GetPromptOwner()))
+	if (Full == Prompted && (Full.IsEmpty() || !UI || LineOwner))
 	{
 		return;
+	}
+	// the same line in another language (a switch in the menu) while another line holds the slot: not put over it, only
+	// remembered, so that it is said in the new language once the slot is free again (it took the slot from that line)
+	if (!Full.IsEmpty() && LineOwner && LineOwner != this)
+	{
+		const int32 Bar = Prompted.Find(TEXT("|"), ESearchCase::CaseSensitive);
+		const int32 LangLen = LyudText::Language().Len();
+		if (Bar != INDEX_NONE && Prompted.Len() - Bar == Full.Len() - LangLen
+			&& FCString::Strcmp(*Prompted + Bar, *Full + LangLen) == 0)
+		{
+			Prompted = Full;
+			return;
+		}
 	}
 	Prompted = Full;
 	// another line is up now: what TickHero remembered of the last one no longer holds
@@ -1977,7 +1991,6 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	const bool bCard = !Dish && Card && Looked(Card->GetActorLocation(), 0.94f);
 	const bool bBill = !Dish && !bCard && BillFolder && Looked(BillFolder->GetActorLocation(), 0.94f);
 	// a language switch: the remembered dish / tab line was built in the old one, build it again
-	static FString PromptLanguage;
 	if (PromptLanguage != LyudText::Language())
 	{
 		PromptLanguage = LyudText::Language();

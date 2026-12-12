@@ -484,17 +484,22 @@ void ALyudLighthouseStair::SetAwake(bool bInAwake, bool bInNear)
 
 void ALyudLighthouseStair::SetPrompt(const TCHAR* Key)
 {
-	// (written again when the language was switched while it is up and still ours: it stayed in the old one; and once the
-	// slot came free after another prompt took it. Not taken back while the other line is up, or the two traded the slot)
-	const ULyudInventoryUI* OwnerUI = ULyudInventoryUI::Get(this);
-	const UObject* LineOwner = OwnerUI ? OwnerUI->GetPromptOwner() : nullptr;
-	if (Key == Prompted && (!Key || (LineOwner && (LineOwner != this || PromptedLanguage == LyudText::Language()))))
+	// (written again when the language was switched while it is this one's line: it stayed in the old one; not over another
+	// line that is up, it took the slot from it. And put back once the one slot is free after a door or another line
+	// borrowed it: it stayed gone while he stood there)
+	if (Key == Prompted && !Key)
+	{
+		return;
+	}
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (Key == Prompted && !(UI && (!LineOwner || (LineOwner == this && PromptedLanguage != LyudText::Language()))))
 	{
 		return;
 	}
 	Prompted = Key;
 	PromptedLanguage = LyudText::Language();
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Key ? LyudText::Get(Key) : FText::GetEmpty());
 	}
@@ -637,17 +642,22 @@ void ALyudLighthouseLog::SetAwake(bool bInAwake, bool bInNear)
 
 void ALyudLighthouseLog::SetPrompt(const TCHAR* Key)
 {
-	// (written again when the language was switched while it is up and still ours: it stayed in the old one; and once the
-	// slot came free after another prompt took it. Not taken back while the other line is up, or the two traded the slot)
-	const ULyudInventoryUI* OwnerUI = ULyudInventoryUI::Get(this);
-	const UObject* LineOwner = OwnerUI ? OwnerUI->GetPromptOwner() : nullptr;
-	if (Key == Prompted && (!Key || (LineOwner && (LineOwner != this || PromptedLanguage == LyudText::Language()))))
+	// (written again when the language was switched while it is this one's line: it stayed in the old one; not over another
+	// line that is up, it took the slot from it. And put back once the one slot is free after a door or another line
+	// borrowed it: it stayed gone while he stood there)
+	if (Key == Prompted && !Key)
+	{
+		return;
+	}
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (Key == Prompted && !(UI && (!LineOwner || (LineOwner == this && PromptedLanguage != LyudText::Language()))))
 	{
 		return;
 	}
 	Prompted = Key;
 	PromptedLanguage = LyudText::Language();
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Key ? LyudText::Get(Key) : FText::GetEmpty());
 	}

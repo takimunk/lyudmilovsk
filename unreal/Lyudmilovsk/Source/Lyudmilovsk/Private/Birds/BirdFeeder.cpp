@@ -561,12 +561,9 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 	const int32 Handfuls = FMath::CeilToInt(S.Handfuls);
 	const int32 Case = (bFeed ? 1 : 0) | (bHas ? 2 : 0) | (bFull ? 4 : 0);
 	// formatted only when what it says changes (standing at a feeder it was every frame)
-	// (a language switch only while the line is ours or the slot is free: another prompt up keeps the slot, the feeder's
-	// line comes back in the new words once it lets go)
-	const UObject* FeederLineOwner = UI->GetPromptOwner();
-	const bool bChanged = Held != PromptHeld || S.Feed != PromptFeed || Handfuls != PromptLeft || Case != PromptCase
-		|| (LyudText::Language() != PromptLanguage && (!FeederLineOwner || FeederLineOwner == this));
-	if (bChanged)
+	const bool bChanged = Held != PromptHeld || S.Feed != PromptFeed || Handfuls != PromptLeft || Case != PromptCase;
+	const bool bRelang = LyudText::Language() != PromptLanguage;
+	if (bChanged || bRelang)
 	{
 		PromptHeld = Held;
 		PromptFeed = S.Feed;
@@ -587,8 +584,10 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 		}
 	}
 	// put up on a change, on coming to the feeder, and again once the line is free after another prompt (a door,
-	// the vending machine) took it meanwhile; not every frame, or the feeder and that prompt traded the slot each frame
-	if (bChanged || !bPrompt || !UI->GetPromptOwner())
+	// the vending machine) took it meanwhile; not every frame, or the feeder and that prompt traded the slot each frame;
+	// after a language switch rewritten only while the line is the feeder's (it snatched the slot from whatever was up)
+	const UObject* LineOwner = UI->GetPromptOwner();
+	if (bChanged || !bPrompt || !LineOwner || (bRelang && LineOwner == this))
 	{
 		UI->SetPrompt(this, PromptText);
 	}

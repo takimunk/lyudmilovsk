@@ -156,6 +156,7 @@ private:
 	bool bAttached = false;
 	bool bHidden = false;
 	bool bPrompted = false;
+	FString PromptLang;                 // the language the line up was written in
 	/** Interrupt(): the button is ignored until it goes up. */
 	bool bWaitUp = false;
 	bool bReachedLips = false;

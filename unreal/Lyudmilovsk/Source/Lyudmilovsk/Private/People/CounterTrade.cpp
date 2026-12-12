@@ -181,17 +181,18 @@ void ULyudCounterTradeSubsystem::SetPrompted(int32 Counter)
 			Key.Biggest = NAME_None;
 		}
 	}
-	// a switch of the language in the menu rebuilds a line that is up as well
-	static FString TradePromptLang;
-	const bool bTradeLang = Counter >= 0 && TradePromptLang != LyudText::Language();
-	if (Key == PromptedKey && !bTradeLang)
+	// a switch of the language in the menu rebuilds the line while it is this counter's (not over another line that is
+	// up); and once the one slot is free again after a door or another prompt borrowed it, the line is put back (it was
+	// gone for good while the hero stood at the same counter)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	const bool bRelang = Counter >= 0 && LineOwner == this && PromptedLang != LyudText::Language();
+	const bool bBack = Counter >= 0 && UI && !LineOwner;
+	if (Key == PromptedKey && !bRelang && !bBack)
 	{
 		return;
 	}
-	if (bTradeLang)
-	{
-		TradePromptLang = LyudText::Language();
-	}
+	PromptedLang = LyudText::Language();
 	PromptedKey = Key;
 	Prompted = Counter;
 	Deal = Key.Deal;
@@ -211,7 +212,7 @@ void ULyudCounterTradeSubsystem::SetPrompted(int32 Counter)
 			break;
 		}
 	}
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Line);
 	}

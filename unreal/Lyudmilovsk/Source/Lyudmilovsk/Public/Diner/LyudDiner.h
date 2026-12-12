@@ -93,6 +93,7 @@ private:
 	bool bEating = false;
 	bool bReady = true;
 	bool bPrompted = false;
+	FString PromptLanguage;             // the language the eat / drink line was written in
 	float EmptyFor = 0.f;
 	/** Seconds it has stood unfinished with the hero far from it (cleared away after a while, as an empty one is). */
 	float LeftAloneFor = 0.f;
@@ -239,6 +240,7 @@ private:
 	float StateEvery = 0.f;
 	FString SignLanguage;
 	bool bCoffeePrompt = false;
+	FString CoffeePromptLanguage;       // the language the coffee line was written in
 
 	EPour Pour = EPour::None;
 	float PourT = 0.f;
