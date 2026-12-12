@@ -1437,6 +1437,13 @@ void ULyudFishing::Prompt()
 		PromptKey = ~0ull;
 		LastPrompt = FText::GetEmpty();
 	}
+	// another thing took the screen's one line and let it go (a boat, a bench or a door passed with the rod out): the
+	// keys go up again (the key alone never changed, and the line was gone for good)
+	if (!LastPrompt.IsEmpty() && !UI->GetPromptOwner())
+	{
+		PromptKey = ~0ull;
+		LastPrompt = FText::GetEmpty();
+	}
 	if (Key == PromptKey)
 	{
 		return;
