@@ -232,6 +232,9 @@ private:
 	FVector SeaDirAt(const FVector& At) const;
 	/** 0 by day .. 1 at night (for the lights). */
 	float Night() const;
+	/** The world's sky, found once (TickHero asks every frame while a lantern prompt can show). */
+	class ALyudSky* FindSky() const;
+	mutable TWeakObjectPtr<class ALyudSky> SkyCache;
 };
 
 /** One venue's decorations for a festival: built once in code (FLyudMeshKit) from the decor kinds, lit at night. */

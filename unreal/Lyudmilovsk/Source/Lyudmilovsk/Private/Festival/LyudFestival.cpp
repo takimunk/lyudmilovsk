@@ -519,12 +519,25 @@ void ULyudFestivalSubsystem::CheckAfterStorm(const FDateTime& Now)
 	Fire(TEXT("after_storm"));
 }
 
+ALyudSky* ULyudFestivalSubsystem::FindSky() const
+{
+	ALyudSky* Sky = SkyCache.Get();
+	if (!Sky)
+	{
+		if (TActorIterator<ALyudSky> It(GetWorld()); It)
+		{
+			Sky = *It;
+			SkyCache = Sky;
+		}
+	}
+	return Sky;
+}
+
 float ULyudFestivalSubsystem::Night() const
 {
-	TActorIterator<ALyudSky> It(GetWorld());
-	if (It)
+	if (const ALyudSky* Sky = FindSky())
 	{
-		return FMath::Clamp((3.f - It->SunAltitude()) / 9.f, 0.f, 1.f);
+		return FMath::Clamp((3.f - Sky->SunAltitude()) / 9.f, 0.f, 1.f);
 	}
 	const float H = UGameCalendar::NowIn(GetWorld()).GetTimeOfDay().GetTotalHours();
 	return (H < 7.f || H > 18.f) ? 1.f : 0.f;
@@ -553,9 +566,9 @@ void ULyudFestivalSubsystem::Update()
 		const LyudFest::FSky Sky = CVarFestivalSky.GetValueOnGameThread() != 0 ? Calendar->SkyAt(Today, Hour) : LyudFest::FSky();
 		SkySun = Sky.SunApproach;
 		SkyClear = Sky.Clear;
-		if (TActorIterator<ALyudSky> SkyIt(World); SkyIt)
+		if (ALyudSky* SkyActor = FindSky())
 		{
-			SkyIt->SetSunApproach(1.f + SkySun, 1.f + 0.25f * SkySun);
+			SkyActor->SetSunApproach(1.f + SkySun, 1.f + 0.25f * SkySun);
 		}
 		if (ULyudWeatherSubsystem* Weather = ULyudWeatherSubsystem::Get(World))
 		{
@@ -1620,8 +1633,8 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	if (Kind == 1)
 	{
 		// a sky lantern goes up from under the open sky only (not inside a café by the beach, up through its ceiling)
-		TActorIterator<ALyudSky> SkyIt(World);
-		if (SkyIt && !SkyIt->IsPlayerOutdoors())
+		const ALyudSky* SkyActor = FindSky();
+		if (SkyActor && !SkyActor->IsPlayerOutdoors())
 		{
 			Kind = 0;
 		}

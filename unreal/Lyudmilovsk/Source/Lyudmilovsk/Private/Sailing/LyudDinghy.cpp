@@ -536,7 +536,7 @@ bool ALyudDinghy::Board(AHeroCharacter* InHero, bool bCheckReach)
 	{
 		return false;
 	}
-	if (const ULyudSwimComponent* Swim = InHero->FindComponentByClass<ULyudSwimComponent>(); Swim && Swim->IsSwimming())
+	if (const ULyudSwimComponent* Swim = InHero->GetSwim(); Swim && Swim->IsSwimming())
 	{
 		return false;
 	}

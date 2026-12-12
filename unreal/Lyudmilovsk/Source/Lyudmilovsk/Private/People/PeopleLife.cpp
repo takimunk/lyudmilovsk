@@ -2415,7 +2415,7 @@ AActor* UPeopleLifeSubsystem::GetPersonActor(int32 Id) const
 	}
 	const LP::FWorld& S = *Sim;
 	const LP::FPerson& P = S.People[Id];
-	if (P.Key == "owner" && Owner && !Owner->IsAway())
+	if (P.Id == OwnerPersonId && Owner && !Owner->IsAway())
 	{
 		return Owner;
 	}
