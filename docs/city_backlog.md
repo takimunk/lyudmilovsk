@@ -66,7 +66,12 @@ bikes, plants, a radio), and ONE flat with an open door: a named resident from t
 furniture tells their story, and they have something small for the hero to do.
 
 - [ ] P-SERPENTINE serpentine_slab: lobby by lobby (6 entrances), the long gallery, a pensioner's flat with an aquarium
-- [ ] P-UNITE unite_block: the shopping street at mid-height, the roof terrace (paddling pool, running track), a duplex flat
+- [~] P-UNITE unite_block: the shopping street at mid-height, the roof terrace (paddling pool, running track), a duplex flat
+  (2026-12-12, branch interiors-1212-unite): Priya Tulegenova's 5-12 is a true duplex now (double-height living room at a
+  two-storey window, a gallery with her letter desk, bedroom at the back, china cabinet); the house services behind the barber's
+  (laundry with a folding job, post window shop, parcels, P.O. boxes, forms); barber's shelf and waiting bench; the roof's sun
+  deck (loungers, parasols), a clock for the lap (`{time}`), the pool's splash in May-Sep and winter words, the sculpted stack
+  and an hourglass intake; quest `un_parcel`. Thin: no ALyudPostbox for letters in the post room (the letters system places them)
 - [~] P-CAPSULE, P-T5H1 capsule_tower: lobby, one capsule (bed, round window, tape recorder). Stories 2026-11-13: Ilmar Singh, radio
   amateur caretaker (quest `home_singh`, answered from the cluster); Nora Kravets, a student (quest `home_kravets`, tides from the lighthouse log)
 - [~] P-T1H4 capsule_cluster: bridges, a paired capsule studio of a radio amateur. Stories 2026-11-13: Gunnar Okafor (quest

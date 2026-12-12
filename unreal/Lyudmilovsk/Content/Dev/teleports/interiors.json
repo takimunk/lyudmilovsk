@@ -326,7 +326,10 @@
   {"id": "city.q.capsule_cassette.3", "group": "interiors", "name": "dev.tp.city.q.capsule_cassette.3", "x": -928.5, "y": 553.14, "z": -800.0, "yaw": 177.6},
   {"id": "city.q.home_tulegenova.1", "group": "interiors", "name": "dev.tp.city.q.home_tulegenova.1", "x": -576.78, "y": 1002.28, "z": -1500.0, "yaw": -95.5},
   {"id": "city.q.home_tulegenova.2", "group": "interiors", "name": "dev.tp.city.q.home_tulegenova.2", "x": -584.49, "y": 977.96, "z": 900.0, "yaw": 174.5},
-  {"id": "city.q.home_tulegenova.3", "group": "interiors", "name": "dev.tp.city.q.home_tulegenova.3", "x": -586.7, "y": 988.92, "z": 300.0, "yaw": -95.5},
+  {"id": "city.q.home_tulegenova.3", "group": "interiors", "name": "dev.tp.city.q.home_tulegenova.3", "x": -587.0, "y": 988.95, "z": 300.0, "yaw": -95.5},
+  {"id": "city.q.un_parcel.1", "group": "interiors", "name": "dev.tp.city.q.un_parcel.1", "x": -584.23, "y": 989.08, "z": 600.0, "yaw": -5.5},
+  {"id": "city.q.un_parcel.2", "group": "interiors", "name": "dev.tp.city.q.un_parcel.2", "x": -595.85, "y": 962.78, "z": 900.0, "yaw": 174.5},
+  {"id": "city.q.un_parcel.3", "group": "interiors", "name": "dev.tp.city.q.un_parcel.3", "x": -590.42, "y": 989.48, "z": 600.0, "yaw": 174.5},
   {"id": "city.q.wave_loco.1", "group": "interiors", "name": "dev.tp.city.q.wave_loco.1", "x": -376.05, "y": 1107.94, "z": -2200.0, "yaw": 164.1},
   {"id": "city.q.wave_loco.2", "group": "interiors", "name": "dev.tp.city.q.wave_loco.2", "x": -385.59, "y": 1066.11, "z": -2200.0, "yaw": -171.9},
   {"id": "city.q.wave_loco.3", "group": "interiors", "name": "dev.tp.city.q.wave_loco.3", "x": -376.68, "y": 1131.59, "z": -2200.0, "yaw": -172.8},
@@ -414,6 +417,9 @@
   {"id": "city.pt.tch_scales", "group": "interiors", "name": "dev.tp.city.pt.tch_scales", "x": -211.82, "y": 853.13, "z": -2900.0, "yaw": 175.7, "time": "09:00"},
   {"id": "city.pt.tch_seabattle", "group": "interiors", "name": "dev.tp.city.pt.tch_seabattle", "x": -186.77, "y": 1231.96, "z": -2460.0, "yaw": 92.9, "time": "13:00"},
   {"id": "city.pt.tch_store_door", "group": "interiors", "name": "dev.tp.city.pt.tch_store_door", "x": -91.4, "y": 968.69, "z": -3617.0, "yaw": 174.7, "time": "10:00"},
-  {"id": "city.pt.tch_strips", "group": "interiors", "name": "dev.tp.city.pt.tch_strips", "x": 99.12, "y": 642.62, "z": -3950.0, "yaw": 177.3, "time": "09:00"}
+  {"id": "city.pt.tch_strips", "group": "interiors", "name": "dev.tp.city.pt.tch_strips", "x": 99.12, "y": 642.62, "z": -3950.0, "yaw": 177.3, "time": "09:00"},
+  {"id": "city.pt.un_gallery", "group": "interiors", "name": "dev.tp.city.pt.un_gallery", "x": -584.23, "y": 989.08, "z": 600.0, "yaw": -5.5, "time": "10:00"},
+  {"id": "city.pt.un_post", "group": "interiors", "name": "dev.tp.city.pt.un_post", "x": -595.85, "y": 962.78, "z": 900.0, "yaw": 174.5, "time": "10:00"},
+  {"id": "city.pt.un_sundeck", "group": "interiors", "name": "dev.tp.city.pt.un_sundeck", "x": -578.47, "y": 1011.84, "z": 3660.0, "yaw": 174.5}
  ]
 }
