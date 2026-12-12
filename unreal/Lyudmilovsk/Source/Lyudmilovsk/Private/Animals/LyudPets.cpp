@@ -233,6 +233,7 @@ bool ULyudPets::Load()
 		}
 	}
 	// the yard cats and the townsfolk: each resident's cat is the free yard cat nearest their door
+	int32 Moved = 0;
 	if (Doc->TryGetArrayField(TEXT("friends"), Arr))
 	{
 		for (const TSharedPtr<FJsonValue>& V : *Arr)
@@ -248,17 +249,51 @@ bool ULyudPets::Load()
 			int32 Best = -1;
 			float BestD = 120.f;
 			float NearestFree = TNumericLimits<float>::Max();
+			int32 Far = -1;
 			for (const LyudAnimals::FAnimal& A : Sim->Animals)
 			{
 				const float D = (A.Pos - Door).Len2D();
-				if (A.Kind == LyudAnimals::EKind::Cat && A.Pet == LyudAnimals::EPet::None && A.Favourite < 0)
+				if (A.Kind == LyudAnimals::EKind::Cat && A.Pet == LyudAnimals::EPet::None && A.Favourite < 0 && !A.bYoung && D < NearestFree)
 				{
-					NearestFree = FMath::Min(NearestFree, D);
+					NearestFree = D;
+					Far = A.Id;
 				}
 				if (A.Kind == LyudAnimals::EKind::Cat && A.Pet == LyudAnimals::EPet::None && A.Favourite < 0 && D < BestD)
 				{
 					Best = A.Id;
 					BestD = D;
+				}
+			}
+			if (Best < 0 && Far >= 0)
+			{
+				// the town's yard cats live where the animal map put them, seldom by these doors (seen in the engine: the
+				// nearest free one 170..750 m off, so nobody was ever seen home): the nearest grown one moves house to a
+				// cat's place by the door
+				int32 Place = -1;
+				float PlaceD = 80.f;
+				for (int32 I = 0; I < (int32)Sim->Places.size(); I++)
+				{
+					const LyudAnimals::FPlace& Pl = Sim->Places[I];
+					const bool bHomely = Pl.Kind == LyudAnimals::EPlace::Doorstep || Pl.Kind == LyudAnimals::EPlace::Bins || Pl.Kind == LyudAnimals::EPlace::WarmHatch
+						|| Pl.Kind == LyudAnimals::EPlace::Bench || Pl.Kind == LyudAnimals::EPlace::SunnyWall || Pl.Kind == LyudAnimals::EPlace::Basement;
+					const float D = (Pl.Pos - Door).Len2D();
+					if (bHomely && D < PlaceD)
+					{
+						Place = I;
+						PlaceD = D;
+					}
+				}
+				if (Place >= 0)
+				{
+					LyudAnimals::FAnimal& A = Sim->Animals[Far];
+					A.Home = Place;
+					A.Pos = Sim->Places[Place].Pos;
+					A.Vel = LyudAnimals::V3();
+					A.Path.clear();
+					A.Goal = LyudAnimals::EGoal::None;
+					A.GoalPlace = -1;
+					Best = Far;
+					Moved++;
 				}
 			}
 			if (Best >= 0)
@@ -272,9 +307,10 @@ bool ULyudPets::Load()
 			}
 			else
 			{
-				UE_LOG(LogLyudPets, Display, TEXT("PETS cat friend %s: no free yard cat within 120 m of the door (the nearest is %.0f m away)"), *O->GetStringField(TEXT("person")), NearestFree);
+				UE_LOG(LogLyudPets, Display, TEXT("PETS cat friend %s: no free yard cat and no cat's place by the door (the nearest cat is %.0f m away)"), *O->GetStringField(TEXT("person")), NearestFree);
 			}
 		}
+		UE_LOG(LogLyudPets, Display, TEXT("PETS cat friends: %d, of them %d cats moved house to the resident's door"), CatFriends.Num(), Moved);
 	}
 	if (Doc->TryGetArrayField(TEXT("stalls"), Arr))
 	{
@@ -956,10 +992,15 @@ void ULyudPets::Try(const FString& What)
 		if (Sim->HeroDog >= 0 && Sim->HeroDog < (int32)Sim->Animals.size())
 		{
 			LyudAnimals::FAnimal& A = Sim->Animals[Sim->HeroDog];
-			A.Bond = 1.f;
-			A.NoGift = 0.f;
 			const FVector At = LyudSimUnits::ToUE(A.Pos);
-			UE_LOG(LogLyudPets, Display, TEXT("PETS try gift: the hero's dog %d at (%.0f %.0f %.0f) is ready"), A.Id, At.X, At.Y, At.Z);
+			if (A.Moment == LyudAnimals::EMoment::None)
+			{
+				// (the hand's business with her over: a moment does not begin while she comes to the hand)
+				A.Bond = 1.f;
+				A.NoGift = 0.f;
+				A.Friend = LyudAnimals::EFriend::None;
+			}
+			UE_LOG(LogLyudPets, Display, TEXT("PETS try gift: the hero's dog %d at (%.0f %.0f %.0f), moment %d carry %d act %d"), A.Id, At.X, At.Y, At.Z, (int32)A.Moment, A.Carry, (int32)A.Act);
 		}
 		else
 		{
@@ -995,6 +1036,9 @@ void ULyudPets::Try(const FString& What)
 				Best->Bold = 0.8f;
 				Best->NoStall = 0.f;
 				Best->Fear = 0.f;
+				Best->Act = LyudAnimals::EAct::Rest;
+				Best->ActTime = 0.f;
+				Best->Do = LyudAnimals::ECatDo::None;
 				S.Next = 0.f;
 				const FVector At = LyudSimUnits::ToUE(Best->Pos);
 				UE_LOG(LogLyudPets, Display, TEXT("PETS try beg: cat %d (was %.0f m away) put at (%.0f %.0f %.0f) before stall %d"), Best->Id, BestD, At.X, At.Y, At.Z, S.Id);

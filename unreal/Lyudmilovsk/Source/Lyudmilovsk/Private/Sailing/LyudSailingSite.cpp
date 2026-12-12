@@ -330,6 +330,10 @@ void ULyudSailing::BuildSite()
 			L->SetSourceRadius(8.f);
 			L->SetLightColor(FLinearColor(1.f, 0.84f, 0.62f));
 			L->SetVisibility(false);
+			if (Arr[I]["room"].S() == "outside")
+			{
+				L->ComponentTags.Add(TEXT("outside"));
+			}
 			L->SetupAttachment(SiteRoot);
 			L->SetRelativeLocation(LyudSailingSiteImpl::Local(Arr[I]["pos"]) - FVector(0.f, 0.f, 12.f));
 			L->RegisterComponent();
@@ -571,14 +575,18 @@ void ULyudSailing::SiteHours()
 	const FSchoolDaylight Light = SchoolDaylight(S.P, S.Date);
 	const bool bDark = S.Hour > Light.Sunset - 0.4 || S.Hour < Light.Sunrise + 0.4;
 	const bool bIn = S.Season != ESeasonState::LaidUp ? (S.Hour >= 8.0 && S.Hour <= 22.0) : S.Now.bOn;
-	if (bLampsOn != (bDark && bIn))
+	// (seen in the engine: by day the rooms were black but for the sun's patches on the floor, the things indoors are not
+	// lit by the sun: the rooms' lamps burn through the school's hours, the bulkhead lamps outside only after dark)
+	static const FName Outside(TEXT("outside"));
+	bLampsOn = bIn;
+	for (UPointLightComponent* L : SiteLamps)
 	{
-		bLampsOn = bDark && bIn;
-		for (UPointLightComponent* L : SiteLamps)
+		if (L)
 		{
-			if (L)
+			const bool bOn = bIn && (bDark || !L->ComponentHasTag(Outside));
+			if (L->IsVisible() != bOn)
 			{
-				L->SetVisibility(bLampsOn);
+				L->SetVisibility(bOn);
 			}
 		}
 	}

@@ -113,7 +113,8 @@ What the run taught:
 - The town's wind system puts a windsock on the beach 12 m from the school's own: the site takes the town's one down
   (`TickSite`, once the wind's tell-tales are up).
 - The rooms follow the hero's eye: with a free camera and the hero outdoors they come out black. Look at them with the
-  hero standing inside. The lamps are on only when it is dark within the school's hours (8 to 22).
+  hero standing inside. The rooms' lamps are on all through the school's hours (8 to 22: the rooms have small windows and were black by day
+  in the engine); the lamps outside only when it is also dark.
 - `Turned` (Blender's XYZ Euler into the site's frame) is right as written: Rz(-rz) Ry(ry) Rx(-rx).
 - The wake's foam puffs were thick white ellipses: thinner and smaller now (`FoamPaint` opacity 0.2, `FWake::Tick`).
 - At the helm the "in hand" hint is hidden with the hand taken.
