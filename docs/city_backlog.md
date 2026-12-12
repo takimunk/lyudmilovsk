@@ -89,6 +89,11 @@ furniture tells their story, and they have something small for the hero to do.
   (3-03) keeps her grandmother Agata's roof garden (garden tap and can, daily beds, deck chair, feeder, photo, note of the
   day; quests `home_brandt`, `t3_tomato`); letter boxes at every canyon door, five neighbours' doors with plates and sounds
   by the hour, chalk, bowls, lamps, lobby radio and letter boxes
+  `home_santos`: Venus through the loft telescope). (2026-12-12, branch interiors-1212-origami) the garden (swing, sandpit,
+  bikes, hopscotch vs Santiago Hakobyan), name plates with the neighbours' sounds, the hall's bags and height marks, a kitchen
+  that answers (kettle, cupboard, fridge, table laid by the hour, note), the parents' photo and wardrobe, the toy box and the
+  drawing of the week, the loft railway and dolls' house; quest `t1h5_express`, collection `t1h5_santos`
+- [ ] P-T3H2 stacked_boxes: canyon stair-streets, a roof-garden flat
 - [~] P-T4H1 pilotis_curve_slab: lobby with the azulejo panel, the caretaker's room. Stories 2026-11-13: Lev Markovich Okada,
   retired painter (quest `home_okada`), the caretaker Toivo Asanov
 - [~] P-T4H2 ribbon_corner_block: the lived-in house (2026-12-12, branch interiors-1212-corner): the open corner flat 3-01 of
