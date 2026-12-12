@@ -951,7 +951,8 @@ void ULyudWinterPlay::ShowBlades(AHeroCharacter* Hero, bool bShow)
 void ULyudWinterPlay::TickRink(AHeroCharacter* Hero, float Dt)
 {
 	const ULyudInventory* Inv = ULyudInventory::Get(this);
-	const bool bWorn = Inv && Inv->IsWorn(TEXT("skates"));
+	static const FName SkatesId(TEXT("skates"));    // made once, not a name-table lookup every frame
+	const bool bWorn = Inv && Inv->IsWorn(SkatesId);
 	ShowBlades(Hero, bWorn);
 	const ULyudSwimComponent* Swim = Hero->GetSwim();
 	const bool bSwimming = Swim && Swim->IsSwimming();
