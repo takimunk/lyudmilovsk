@@ -59,13 +59,29 @@ A clock moved by hand leaves nothing out of step.
 
 | Ride | Go | The hero |
 |---|---|---|
-| chain swing | 16 turns in 110 s, 70 s standing; chairs fly out by the real angle for the speed, the crown rises 1.5 m | a ticket; seat 0 |
-| swing boats | 100 s, 50 s standing; the town's boats rock under an envelope | a ticket; boat 0 is his own pendulum: W/S pump it, the bell rings at 58 degrees |
+| chain swing | 16 turns in 110 s, 70 s standing; chairs fly out by the real angle for the speed, trail back while it speeds up and swing ahead while it slows, sway a little at cruise; the crown rises 1.5 m | a ticket; seat 0 |
+| swing boats | 100 s, 50 s standing; the town's boats rock under an envelope, each go to its own height (62-100% of the swing) | a ticket; boat 0 is his own pendulum: W/S pump it, the bell rings at 58 degrees |
 | carousel (old fair) | 10 turns in 150 s, 90 s standing | 3 roubles at the gate |
 | Ferris wheel (old fair) | one turn in 150 s, 90 s standing | 5 roubles; the gondola at the platform |
 
+The chairs' trail (`ChainTrailRad`): a chair pulled round by its chain hangs back by atan(a_t / g), a_t the tangential
+acceleration at its radius, while the crown speeds up, and ahead while it slows; it gets there as a damped pendulum would
+(a step response at each corner of the speed's trapezoid, ζ 0.22), and what is left at the run's end dies within 4 s of the
+stand. With 16 turns and a 15 s ramp that is about 1.4 degrees, a ring of overshoot at each corner; at cruise each chair
+also sways about a degree at its own period. The boats' height per go (`BoatGoShare`) is drawn from the go's number and the
+boat. All of it is a function of the second alone: `SeatOf` feeds the meshes, the residents and the hero's seat.
+
+Riders lean with the ride: a seat's transform carries its whole rotation (the chain's fly-out and trail, the boat's swing).
+Residents get it through `ANpcBody::TiltNextDrive` (the seat-carrier path in `UPeopleLifeSubsystem::Present` only): the
+seated body is turned about the seat's top, so the hips stay on it. The hero's seat frame (`PlaceHeroSeat`) leans as well and
+`AHeroCharacter::SetSeatTilt` keeps the body rigid in it; his view takes only 30% of the lean (`lyud.Funfair.ViewTilt`,
+0..1): a horizon rolled the whole 27 degrees of a chair or the 60 of a boat is hard on the stomach, a third still feels the
+ride, and the eyes (the head's bones) go round and up with the body anyway.
+
 The hero boards with E at a gate while the ride stands (otherwise a toast says how long), sits until the go is over
-(Space lets him off only while it stands; off before the start gives the fare back) and gets the stamp
+(Space lets him off only while it stands; off before the start gives the fare back; a game saved aboard loads with him
+ashore by the gate and, when his go had not begun yet, the fare given back: the save's record `Funfair`, read after the
+pocket is restored, while the running game is left as it was) and gets the stamp
 `wfair_rides/<ride>` for a whole go. Collections `wfair` (the tents and games) and `wfair_rides`; quest `wfair_weekend`.
 
 Engine: `ALyudFunfair` (the lane's actor: props as static instances, bulbs as instances in two materials that take turns,
@@ -83,8 +99,6 @@ Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (th
 
 ## Open
 
-- Riders sit upright: a resident's body takes only the seat's yaw, not the chain's or the boat's tilt.
 - Residents waiting for a ride all stand on the gate's one spot, and step from the gate straight onto their seats.
 - The crew's duty runs by the clock, not by `wfair_open`: in a shower they stay at closed tents.
-- A game saved aboard before the go began loads with the hero ashore and the fare spent.
 - The organ grinder's act plays no tune of its own (the loop is the music).
