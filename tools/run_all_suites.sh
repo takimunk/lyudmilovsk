@@ -6,7 +6,7 @@
 #
 #   tools/run_all_suites.sh             everything (~20 min; birdsim alone ~6)
 #   tools/run_all_suites.sh --quick     skips the slow rows (birdsim, barksim's en/ja days, peoplesim summary,
-#                                       audiosim render, underwater bed, peoplesim sailing, sailfleetsim test): ~6 min
+#                                       audiosim render, underwater bed, peoplesim sailing and circles, sailfleetsim test): ~6 min
 #   tools/run_all_suites.sh --only peoplesim,check_data    rows whose name contains one of these words
 #   tools/run_all_suites.sh --keep      leaves a generator's changed output in the tree (default: put back as committed)
 #   tools/run_all_suites.sh --no-werror warnings are not errors
@@ -186,6 +186,8 @@ if wanted peoplesim; then
 	[ -f "$RAIL" ] || python3 tools/railway.py > /dev/null 2>&1
 fi
 suite homesim.test                - bash tools/homesim/run.sh
+suite circlesim.rules             - bash tools/circlesim/run.sh rules
+suite circlesim.data              - bash tools/circlesim/run.sh data
 suite lettersim.test              - bash tools/lettersim/run.sh
 suite lettersim.story             - bash tools/lettersim/run.sh story ru
 grid_suite mannersim.test           - bash tools/mannersim/run.sh
@@ -198,6 +200,7 @@ suite peoplesim.weather           - bash tools/peoplesim/run.sh weather
 suite peoplesim.bookclub          - bash tools/peoplesim/run.sh bookclub
 suite peoplesim.sailing           slow bash tools/peoplesim/run.sh sailing
 suite peoplesim.cruise            - bash tools/peoplesim/run.sh cruise
+suite peoplesim.circles           slow bash tools/peoplesim/run.sh circles 14
 suite peoplesim.day               - bash tools/peoplesim/run.sh day 6 2
 suite peoplesim.summary           slow bash tools/peoplesim/run.sh summary
 if wanted peoplesim.test.norail && [ -f "$RAIL" ]; then
@@ -289,6 +292,8 @@ suite railway.check           - python3 tools/railway.py --check
 suite transport.check         - python3 tools/transport.py --check
 suite sailing.check           - python3 tools/sailing/sailing.py --check
 suite sailing_people.check    - python3 tools/sailing/sailing_people.py --check
+suite circles.check           - python3 tools/circles/build_circles.py --check
+suite town_circles.check      - python3 tools/town/town_circles.py --check
 
 # --- 3. the data's cross-checks and the string tables -----------------------------------------------------------------
 suite check_data              - python3 tools/check_data.py
