@@ -678,12 +678,14 @@ namespace
 			// and nobody stays on in winter (any day before the leaving date counted as the stragglers' season)
 			{
 				std::vector<int> SpeciesOfId;
+				std::vector<bool> FemaleOfId;
 				for (const FBird& B : W.Birds)
 				{
 					SpeciesOfId.push_back(B.Species);
+					FemaleOfId.push_back(B.bFemale);
 				}
 				const struct { int M, D; } Days[] = { { 9, 20 }, { 11, 20 }, { 1, 15 }, { 3, 20 }, { 7, 1 } };
-				int Moved = 0, WinterSwallows = 0;
+				int Moved = 0, Changed = 0, WinterSwallows = 0;
 				for (const auto& Day : Days)
 				{
 					FWorld O;
@@ -702,10 +704,12 @@ namespace
 					for (size_t I = 0; I < O.Birds.size() && I < SpeciesOfId.size(); I++)
 					{
 						Moved += O.Birds[I].Species != SpeciesOfId[I] ? 1 : 0;
+						Changed += O.Birds[I].bFemale != FemaleOfId[I] ? 1 : 0;
 						WinterSwallows += Day.M <= 3 && (O.Birds[I].Species == Sw || O.Birds[I].Species == Sm) && !O.Birds[I].bGone ? 1 : 0;
 					}
 				}
 				Check(R, Moved == 0, "the same id is the same species on any day of the year");
+				Check(R, Changed == 0, "and the same sex (a friend in the bird book stays a hen or a cock)");
 				Check(R, WinterSwallows == 0, "no swallows or martins in January and March");
 			}
 			ApplyMonths(Doy(10, 29));
@@ -1119,7 +1123,10 @@ namespace
 			for (const FBird& B : W.Birds)
 			{
 				const FSpecies& S = SpeciesTable()[B.Species];
-				if (!std::isfinite(B.Pos.X) || !std::isfinite(B.Pos.Z) || B.Pos.Z < W.GroundZ(B.Pos.X, B.Pos.Y) - 3.f) C.Bad++;
+				// (a bird sitting on its own cliff ledge is where the habitats put it: the 8 m ground grid over a cliff face
+				// can stand a few metres above the ledge, e.g. a cormorant at the North's rocks)
+				const bool bOnLedge = !IsAirborne(B.Act) && B.Site >= 0 && W.Sites[B.Site].Kind == EHabitat::Cliff && (B.Pos - B.Spot).Len() < 0.5f;
+				if (!std::isfinite(B.Pos.X) || !std::isfinite(B.Pos.Z) || (B.Pos.Z < W.GroundZ(B.Pos.X, B.Pos.Y) - 3.f && !bOnLedge)) C.Bad++;
 				if (B.bGone || IsAirborne(B.Act) || B.Site < 0 || S.Length >= 0.3f || S.Flight == EFlight::Aerial) continue;
 				const EHabitat K = W.Sites[B.Site].Kind;
 				C.Small++;

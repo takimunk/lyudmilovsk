@@ -921,7 +921,11 @@ namespace LyudBirds
 					B.Id = (int)Birds.size();
 					B.Species = Sp;
 					B.Group = (int)Groups.size();
-					B.Rng = (R ^ (uint32_t)(B.Id * 0x9E3779B9u)) | 1u;
+					// its own dice from the seed and its id alone, not from R: R has rolled for every group before it, and
+					// their number changes with the season (winter flocks, the stragglers' own groups), so the same id came
+					// out with another sex and boldness a month on (a hen jay in the bird book called in as a cock)
+					B.Rng = ((Opt.Seed * 0x85EBCA6Bu + 0x6A09E667u) ^ (uint32_t)(B.Id * 0x9E3779B9u)) | 1u;
+					Rand(B.Rng);
 					Rand(B.Rng);
 					B.Boldness = 0.6f + 0.8f * Rand(B.Rng);
 					B.bFemale = Rand(B.Rng) < 0.5f;
