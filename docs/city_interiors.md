@@ -1064,6 +1064,15 @@ and get their things like any plot: `P-HOME`, the hero's room in the club (`docs
 `"open": "<screen>"` hands E to another system through `ULyudCityThings::OnOpen` (`books`: the library's classics; `home`:
 the places of the hero's room).
 
+### Pieces that come only at some hours
+
+A collection piece can be tied to a line with an hour condition, so that it is earned only when that line can be shown:
+Gunnar Okafor's rotator box in the capsule cluster (P-T1H4, `t1h4_dx`, 2026-12-12) gives only a hiss and a hint by day
+(`h: [5, 20]`), the dusk line at 20..22, and after 22 one of three far stations, each line with its own
+`"collect": "okafor_radio/dx_<station>"`. Lines with hour conditions must still cover every hour together (citysim's
+"a line for every hour"). The same house has four shut doors of real neighbours (`door_<flat>`, the plate first, then
+the sound of the hour from their life data) on landings with room before them, and the citysim `CapsuleClusterChecks`.
+
 ## 3. Game
 
 * `ULyudCityThings` (tickable world subsystem, `Public/City/LyudCityThings.h`, `Private/City/LyudCityThings.cpp`): at world
