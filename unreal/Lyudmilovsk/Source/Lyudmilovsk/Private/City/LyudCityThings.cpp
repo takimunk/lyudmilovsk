@@ -1387,7 +1387,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	}
 	// what the staff give him (a ticket, a book) is handed across: the one on shift at the counter puts a hand out toward
 	// him (it went into his bag while their hands hung at their sides)
-	const LyudCity::FAct* GiveAct = bGiven ? Model->ActOf(Thing) : nullptr;
+	// (the act that ran and gave it: a stay's act has its own staff, or none)
+	const LyudCity::FAct* GiveAct = !bGiven ? nullptr : O.Act >= 0 && O.Act < (int32)Model->Acts.size() ? &Model->Acts[(size_t)O.Act] : Model->ActOf(Thing);
 	const UPeopleLifeSubsystem* GiveLife = GiveAct && !GiveAct->NeedsStaff.empty() ? UPeopleLifeSubsystem::Get(this) : nullptr;
 	const APawn* GiveTo = GiveLife ? UGameplayStatics::GetPlayerPawn(this, 0) : nullptr;
 	if (GiveLife && GiveTo)
