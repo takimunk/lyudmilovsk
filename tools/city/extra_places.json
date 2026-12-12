@@ -48,16 +48,16 @@
       -1.5
      ],
      [
-      1.5,
+      2.12,
       -1.5
      ],
      [
-      1.5,
-      2.25
+      2.12,
+      2.29
      ],
      [
       -1.58,
-      2.25
+      2.29
      ]
     ],
     "entrances": [
@@ -84,6 +84,19 @@
       "props": {
        "shop": "wfair_apple",
        "role": "vendor"
+      }
+     },
+     {
+      "id": "apple_watch",
+      "kind": "machine",
+      "pos": [
+       0.62,
+       0.79,
+       1.15
+      ],
+      "yaw": 186.1,
+      "props": {
+       "what": "wfair_apple_watch"
       }
      }
     ]
@@ -121,16 +134,16 @@
       -1.5
      ],
      [
-      1.5,
+      1.97,
       -1.5
      ],
      [
-      1.5,
-      2.25
+      1.97,
+      2.27
      ],
      [
       -1.58,
-      2.25
+      2.27
      ]
     ],
     "entrances": [
@@ -157,6 +170,19 @@
       "props": {
        "shop": "wfair_cotton",
        "role": "vendor"
+      }
+     },
+     {
+      "id": "cotton_watch",
+      "kind": "machine",
+      "pos": [
+       0.47,
+       0.774,
+       1.15
+      ],
+      "yaw": 186.1,
+      "props": {
+       "what": "wfair_cotton_watch"
       }
      }
     ]

@@ -436,6 +436,7 @@
   {"id": "city.pt.wf_cans", "group": "interiors", "name": "dev.tp.city.pt.wf_cans", "x": 151.89, "y": 1199.92, "z": -3930.0, "yaw": 173.9, "time": "12:00"},
   {"id": "city.pt.wf_cash", "group": "interiors", "name": "dev.tp.city.pt.wf_cash", "x": 147.68, "y": 1160.14, "z": -3945.0, "yaw": 173.9, "time": "12:00"},
   {"id": "city.pt.wf_chain", "group": "interiors", "name": "dev.tp.city.pt.wf_chain", "x": 146.19, "y": 1196.5, "z": -3960.0, "yaw": 173.9, "time": "12:00"},
+  {"id": "city.pt.wf_cotton", "group": "interiors", "name": "dev.tp.city.pt.wf_cotton", "x": 156.82, "y": 1190.79, "z": -3945.0, "yaw": -6.1, "time": "12:00"},
   {"id": "city.pt.wf_luck", "group": "interiors", "name": "dev.tp.city.pt.wf_luck", "x": 158.16, "y": 1259.59, "z": -3900.0, "yaw": 173.9, "time": "12:00"},
   {"id": "city.pt.wf_organ", "group": "interiors", "name": "dev.tp.city.pt.wf_organ", "x": 155.44, "y": 1239.77, "z": -3960.0, "yaw": 173.9, "time": "18:00"},
   {"id": "city.pt.wf_rings", "group": "interiors", "name": "dev.tp.city.pt.wf_rings", "x": 152.72, "y": 1154.57, "z": -3932.0, "yaw": -6.1, "time": "12:00"},

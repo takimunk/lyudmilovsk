@@ -1,5 +1,5 @@
 {
- "_doc": "The weekend fair on the promenade (docs/weekend_fair.md): five tents (candy apples, candy floss, tea and doughnuts, sweets, balloons), the ticket booth (a ticket is a go on the chain swing or the swing boats), tin can alley, the wheel of luck, the hoopla, the barrel organ, the fair's lights seen from the kerb, and the old fair's Ferris wheel. The rides' gates open another system (\"open\": \"ride\": ULyudFunfair seats the hero while the ride stands, takes the ticket or the fare then, and gives the stamps wfair_rides/chain, boats, carousel, wheel after a whole go). Places: tools/town/weekend_fair.py (extra_places.json P-WFAIR-*, P-RIDE-WHEEL); ULyudStreetLife shows P-WFAIR-* while wfair_open holds. Words: strings/x_wfair.json (city.wf.*).",
+ "_doc": "The weekend fair on the promenade (docs/weekend_fair.md): five tents (candy apples, candy floss, tea and doughnuts, sweets, balloons), the ticket booth (a ticket is a go on the chain swing or the swing boats), tin can alley, the wheel of luck, the hoopla, the seller at work to watch at the candy apple and candy floss tents, the barrel organ, the fair's lights seen from the kerb, and the old fair's Ferris wheel. The rides' gates open another system (\"open\": \"ride\": ULyudFunfair seats the hero while the ride stands, takes the ticket or the fare then, and gives the stamps wfair_rides/chain, boats, carousel, wheel after a whole go). Places: tools/town/weekend_fair.py (extra_places.json P-WFAIR-*, P-RIDE-WHEEL); ULyudStreetLife shows P-WFAIR-* while wfair_open holds. Words: strings/x_wfair.json (city.wf.*).",
  "acts": {
   "buy_wfair_apple": {
    "like": "_buy",
@@ -195,6 +195,76 @@
      "h": [
       18,
       23
+     ]
+    }
+   ]
+  },
+  "wf_apple_watch": {
+   "prompt": "city.wf.apple_watch.prompt",
+   "minutes": 3,
+   "needs_staff": "vendor",
+   "pose": "stand",
+   "sound": "pan_sizzle",
+   "collect": "wfair/caramel",
+   "lines": [
+    {
+     "k": "city.wf.apple_watch.day.*",
+     "h": [
+      0,
+      17
+     ]
+    },
+    {
+     "k": "city.wf.apple_watch.eve.*",
+     "h": [
+      17,
+      24
+     ]
+    },
+    {
+     "k": "city.wf.apple_watch.rain.*",
+     "weather": "rain"
+    },
+    {
+     "k": "city.wf.apple_watch.wet.*",
+     "weather": [
+      "wet",
+      "!rain"
+     ]
+    }
+   ]
+  },
+  "wf_cotton_watch": {
+   "prompt": "city.wf.cotton_watch.prompt",
+   "minutes": 3,
+   "needs_staff": "vendor",
+   "pose": "stand",
+   "sound": "wheel_hum",
+   "collect": "wfair/floss",
+   "lines": [
+    {
+     "k": "city.wf.cotton_watch.day.*",
+     "h": [
+      0,
+      17
+     ]
+    },
+    {
+     "k": "city.wf.cotton_watch.eve.*",
+     "h": [
+      17,
+      24
+     ]
+    },
+    {
+     "k": "city.wf.cotton_watch.rain.*",
+     "weather": "rain"
+    },
+    {
+     "k": "city.wf.cotton_watch.wet.*",
+     "weather": [
+      "wet",
+      "!rain"
      ]
     }
    ]
@@ -474,6 +544,22 @@
    "days": "sat-sun",
    "act": "wf_organ"
   },
+  "P-WFAIR-APPLE/apple_watch": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun",
+   "act": "wf_apple_watch"
+  },
+  "P-WFAIR-COTTON/cotton_watch": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun",
+   "act": "wf_cotton_watch"
+  },
   "P-WFAIR-CHAIN/chain_gate": {
    "hours": [
     10,
@@ -640,7 +726,9 @@
    "title": "city.coll.wfair.title",
    "pieces": [
     "apple",
+    "caramel",
     "cotton",
+    "floss",
     "tea",
     "sweets",
     "balloon",
@@ -679,6 +767,11 @@
   "wf_apples": {
    "thing": "P-WFAIR-APPLE/apple_counter",
    "name": "city.wf.pt.apples",
+   "time": "12:00"
+  },
+  "wf_cotton": {
+   "thing": "P-WFAIR-COTTON/cotton_watch",
+   "name": "city.wf.pt.cotton",
    "time": "12:00"
   },
   "wf_chain": {

@@ -378,6 +378,8 @@ def extra(pid, building, front, name_ru, name_en, things, staff=None):
     return d
 
 
+# the tents where the hero may stand and watch the goods made: (forward, left of the tent's middle, height) of the pan / drum
+WATCH = {"apple": (0.72, 0.7, 1.15), "cotton": (0.72, 0.55, 1.15)}
 STALL_NAMES = {"apple": ("Карамельные яблоки", "Candy apples"), "cotton": ("Сахарная вата", "Candy floss"), "tea": ("Чай и пончики", "Tea and doughnuts"),
                "sweets": ("Леденцы и орехи", "Sweets and nuts"), "balloon": ("Шары и вертушки", "Balloons and pinwheels")}
 
@@ -386,8 +388,12 @@ def extras(whl):
     out = []
     for tag, a in STALLS:
         at = W(a, STALL_I)
-        out.append(extra("P-WFAIR-" + tag.upper(), "wfair_" + tag, at, STALL_NAMES[tag][0], STALL_NAMES[tag][1], [
-            (tag + "_counter", "counter", off(at, IN_YAW, 0.75), 0.98, IN_YAW, OD([("shop", "wfair_" + tag), ("role", "vendor")]))], "vendor"))
+        things = [(tag + "_counter", "counter", off(at, IN_YAW, 0.75), 0.98, IN_YAW, OD([("shop", "wfair_" + tag), ("role", "vendor")]))]
+        if tag in WATCH:
+            # what is made at the counter (CityKitFair's Tent: the caramel pan, the floss drum), to watch the seller at work
+            fwd, left, z = WATCH[tag]
+            things.append((tag + "_watch", "machine", off(at, IN_YAW, fwd, left), z, IN_YAW, OD([("what", "wfair_" + tag + "_watch")])))
+        out.append(extra("P-WFAIR-" + tag.upper(), "wfair_" + tag, at, STALL_NAMES[tag][0], STALL_NAMES[tag][1], things, "vendor"))
     at = W(*CASH)
     out.append(extra("P-WFAIR-CASH", "wfair_cash", at, "Касса ярмарки", "The fair's ticket booth", [
         ("cash_window", "counter", off(at, SEA_YAW, 0.75), 1.05, SEA_YAW, OD([("shop", "wfair_tickets"), ("role", "cashier")])),

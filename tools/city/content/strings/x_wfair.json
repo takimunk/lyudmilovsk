@@ -124,10 +124,20 @@
   "en": "A candy apple",
   "ja": "りんご飴"
  },
+ "city.coll.wfair.caramel": {
+  "ru": "Яблоки в карамели",
+  "en": "Apples dipped in caramel",
+  "ja": "飴にくぐらせるりんご"
+ },
  "city.coll.wfair.cotton": {
   "ru": "Сахарная вата",
   "en": "Candy floss",
   "ja": "綿あめ"
+ },
+ "city.coll.wfair.floss": {
+  "ru": "Как прядут вату",
+  "en": "How the floss is spun",
+  "ja": "綿あめができるところ"
  },
  "city.coll.wfair.tea": {
   "ru": "Чай из самовара",
@@ -459,6 +469,86 @@
   "en": "The last waltz of Sunday. \"Till Friday,\" says the organ grinder and strokes the box like a cat.",
   "ja": "日曜日の最後のワルツ。「また金曜に」とオルガン弾きは言って、箱を猫みたいになでる。"
  },
+ "city.wf.apple_watch.prompt": {
+  "ru": "E — посмотреть, как макают яблоки в карамель",
+  "en": "E — watch the apples dipped in caramel",
+  "ja": "E：りんごを飴にくぐらせるのを見る"
+ },
+ "city.wf.apple_watch.day.1": {
+  "ru": "Продавщица берёт яблоко за палочку, окунает в медный ковш и поворачивает. Карамель обтекает его, как красное стекло.",
+  "en": "The seller takes an apple by its stick, dips it into the copper pan and turns it. The caramel flows round it like red glass.",
+  "ja": "売り子はりんごの棒を持って銅の鍋にくぐらせ、くるりと回す。飴が赤いガラスみたいにりんごを包む。"
+ },
+ "city.wf.apple_watch.day.2": {
+  "ru": "Яблоко ставят на поднос головой вниз, и через минуту оно уже звенит, если постучать ногтем.",
+  "en": "The apple is stood on the tray head down, and a minute later it rings if you tap it with a fingernail.",
+  "ja": "りんごは頭を下にしてお盆に立てられ、一分後には爪でたたくとカチンと鳴る。"
+ },
+ "city.wf.apple_watch.day.3": {
+  "ru": "Над ковшом пахнет жжёным сахаром. Дети стоят у прилавка и не дышат, пока капля не застынет.",
+  "en": "Over the pan it smells of burnt sugar. Children stand at the counter and hold their breath until a drop sets.",
+  "ja": "鍋の上はこげた砂糖のにおい。子どもたちは台の前で、しずくが固まるまで息をこらしている。"
+ },
+ "city.wf.apple_watch.eve.1": {
+  "ru": "Под лампочками карамель блестит, как лак. Продавщица работает быстрее: вечером очередь длиннее.",
+  "en": "Under the bulbs the caramel shines like lacquer. The seller works faster: in the evening the queue is longer.",
+  "ja": "電球の下で飴はうるしみたいに光る。売り子の手が速くなる。夕方は列が長いのだ。"
+ },
+ "city.wf.apple_watch.eve.2": {
+  "ru": "Последние яблоки в ковше. «Остальные завтра, — говорит продавщица. — Карамель тоже устаёт».",
+  "en": "The last apples in the pan. \"The rest tomorrow,\" says the seller. \"Caramel gets tired too.\"",
+  "ja": "鍋に最後のりんご。「残りはまた明日」と売り子。「飴だって疲れるのよ」"
+ },
+ "city.wf.apple_watch.rain.1": {
+  "ru": "Над ковшом натянули клеёнку. Капли стучат по ней, а карамель всё равно булькает.",
+  "en": "A sheet of oilcloth has been stretched over the pan. The drops drum on it, and the caramel bubbles all the same.",
+  "ja": "鍋の上にビニールが張られた。雨粒がそれをたたくけれど、飴はかまわずぐつぐついっている。"
+ },
+ "city.wf.apple_watch.wet.1": {
+  "ru": "После дождя яблоки блестят вдвойне: и карамель, и капли на подносе.",
+  "en": "After the rain the apples shine twice over: the caramel and the drops on the tray.",
+  "ja": "雨のあとのりんごは二重に光る。飴と、お盆の上のしずくと。"
+ },
+ "city.wf.cotton_watch.prompt": {
+  "ru": "E — посмотреть, как прядут сахарную вату",
+  "en": "E — watch the candy floss spun",
+  "ja": "E：綿あめができるのを見る"
+ },
+ "city.wf.cotton_watch.day.1": {
+  "ru": "Продавец сыплет ложку сахара в середину барабана. Через мгновение по стенкам ползёт белая паутинка.",
+  "en": "The seller pours a spoonful of sugar into the middle of the drum. A moment later a white cobweb creeps up its sides.",
+  "ja": "売り子が機械の真ん中に砂糖をひとさじ入れる。すぐに白いくもの巣みたいなものがふちをはい上がってくる。"
+ },
+ "city.wf.cotton_watch.day.2": {
+  "ru": "Палочку ведут по кругу, и облако растёт прямо на глазах. Ни одной лишней нитки.",
+  "en": "The stick goes round and round, and the cloud grows before my eyes. Not a single stray thread.",
+  "ja": "棒をくるくる回すと、雲が目の前でふくらんでいく。はみ出す糸は一本もない。"
+ },
+ "city.wf.cotton_watch.day.3": {
+  "ru": "Машина гудит, как маленький самолёт. Мальчик в очереди гудит вместе с ней.",
+  "en": "The machine hums like a small aeroplane. A boy in the queue hums along with it.",
+  "ja": "機械は小さな飛行機みたいにうなる。列の男の子がいっしょにうなっている。"
+ },
+ "city.wf.cotton_watch.eve.1": {
+  "ru": "Вечером в вату добавляют розового. Под гирляндами она кажется светящейся.",
+  "en": "In the evening the floss turns pink. Under the garlands it seems to glow.",
+  "ja": "夕方になると綿あめはピンクになる。電飾の下で光っているように見える。"
+ },
+ "city.wf.cotton_watch.eve.2": {
+  "ru": "Продавец крутит палочку не глядя: он смотрит на море, где садится солнце.",
+  "en": "The seller turns the stick without looking: he is watching the sea, where the sun is setting.",
+  "ja": "売り子は見もしないで棒を回している。目は日の沈む海のほうだ。"
+ },
+ "city.wf.cotton_watch.rain.1": {
+  "ru": "В сырость вата капризничает: липнет к барабану. Продавец ворчит и вытирает стенки тряпкой.",
+  "en": "In the damp the floss sulks and sticks to the drum. The seller grumbles and wipes the sides with a rag.",
+  "ja": "しめった日は綿あめのきげんが悪く、機械にくっつく。売り子はぶつぶつ言いながら布でふちをふく。"
+ },
+ "city.wf.cotton_watch.wet.1": {
+  "ru": "Лужи у палатки отражают розовые облака на палочках.",
+  "en": "The puddles by the tent reflect the pink clouds on sticks.",
+  "ja": "屋台のそばの水たまりに、棒についたピンクの雲が映っている。"
+ },
  "city.wf.poster.prompt": {
   "ru": "E — прочитать афишу ярмарки",
   "en": "E — read the fair's poster",
@@ -633,6 +723,11 @@
   "ru": "Ярмарка: карамельные яблоки",
   "en": "Fair: candy apples",
   "ja": "縁日：りんご飴"
+ },
+ "city.wf.pt.cotton": {
+  "ru": "Ярмарка: сахарная вата",
+  "en": "Fair: the candy floss tent",
+  "ja": "縁日：綿あめの屋台"
  },
  "city.wf.pt.chain": {
   "ru": "Ярмарка: цепочная карусель",
