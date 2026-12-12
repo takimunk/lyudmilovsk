@@ -164,7 +164,12 @@ void ALyudSouthUse::SetAwake(bool bInAwake, bool bInNear)
 void ALyudSouthUse::SetPrompt(const TCHAR* Key)
 {
 	// (written again when the language was switched while it is up: it stayed in the old one)
-	if (Key == Prompted && (!Key || PromptedLanguage == LyudText::Language()))
+	// (and once the one slot came free after a door or another prompt took it: the line was gone for good while E still
+	// worked; not taken back while the other line is up, or the two would trade the slot every frame. A language switch
+	// rewrites it only while it is still ours)
+	const ULyudInventoryUI* OwnerUI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = OwnerUI ? OwnerUI->GetPromptOwner() : nullptr;
+	if (Key == Prompted && (!Key || (LineOwner && (LineOwner != this || PromptedLanguage == LyudText::Language()))))
 	{
 		return;
 	}
