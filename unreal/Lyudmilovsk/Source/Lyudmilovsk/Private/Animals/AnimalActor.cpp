@@ -371,6 +371,18 @@ void AAnimalActor::SetFarTick(bool bFar)
 	if (Collar)
 	{
 		Collar->SetFar(bFar);
+		// drawn again: a collar that stopped while the body was in the pool ticks again
+		if (!Collar->IsComponentTickEnabled())
+		{
+			Collar->SetComponentTickEnabled(true);
+		}
+		// far off (50 m on) the tag only hangs at rest under the neck, and is not drawn past 30 m (its draw distance,
+		// MakePart): a few looks a second there, not every frame
+		const float CollarWant = bFar ? 0.2f : 0.f;
+		if (Collar->PrimaryComponentTick.TickInterval != CollarWant)
+		{
+			Collar->SetComponentTickInterval(CollarWant);
+		}
 	}
 }
 

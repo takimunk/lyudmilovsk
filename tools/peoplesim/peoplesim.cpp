@@ -557,6 +557,18 @@ static void Checks(FWorld& W, bool bReal)
 	CHECK(MaxOut > 2.2f, "late for work: the clerk runs outdoors (%.2f m/s)", MaxOut);
 	// rain: people on their way outdoors hurry
 	W.bRain = true;
+	// (the yard's benches free for him: whoever chats or watches birds there at this moment goes home; which of them it is
+	// is down to the whole made-up town's last hours)
+	for (const FSlot& Sl : W.Slots)
+	{
+		if (Sl.Kind == "bench")
+		{
+			for (const int U : std::vector<int>(Sl.Users))
+			{
+				W.Order(U, "rest_home");
+			}
+		}
+	}
 	W.Order(W.FindPerson("guy_a"), "sit_bench");
 	MaxOut = 0.f;
 	Run(W, C, 0.05f, 0.5f, W3, [&]()

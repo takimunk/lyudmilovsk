@@ -200,6 +200,8 @@ FString ULyudSaveSubsystem::SaveToSlot(const FString& Title, const FString& InSl
 		}
 	}
 	const double ActorsDone = FPlatformTime::Seconds();
+	// the hero's own place first (a bird flown from him), then whatever moves him on (a cable car's station)
+	OnPlacePlayer.Broadcast(Save);
 	// before the objects are written: listeners copy their live state into SaveGame fields here
 	OnBeforeSave.Broadcast(Save);
 	for (const TPair<FName, TWeakObjectPtr<UObject>>& Pair : SaveObjects)
@@ -288,6 +290,8 @@ void ULyudSaveSubsystem::NotifyWorldEnding(UWorld& World)
 {
 	// The next level's clock starts from zero again.
 	ClockBase += World.GetTimeSeconds();
+	Applied = nullptr;
+	AppliedWorld.Reset();
 }
 
 void ULyudSaveSubsystem::NotifyWorldBeginPlay(UWorld& World)
@@ -363,6 +367,8 @@ void ULyudSaveSubsystem::ApplyPending(TWeakObjectPtr<UWorld> WeakWorld)
 		Save->GameTimeSeconds = 0.0;
 	}
 	ClockBase = Save->GameTimeSeconds - World->GetTimeSeconds();
+	Applied = Save;
+	AppliedWorld = World;
 	OnBeforeLoad.Broadcast(Save);
 
 	if (APlayerController* PC = World->GetFirstPlayerController())

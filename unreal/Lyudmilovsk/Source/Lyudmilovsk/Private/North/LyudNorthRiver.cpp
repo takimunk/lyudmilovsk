@@ -401,9 +401,9 @@ void ALyudNorthRiver::StopLoop()
 {
 	if (Loop)
 	{
-		// faded out, then gone
-		Loop->bAutoDestroy = true;
-		Loop->FadeOut(1.5f, 0.f);
+		// faded out, then gone (or gone at once if it is not playing: a FadeOut that never runs left the component
+		// behind, a new one for every walk back to the river)
+		ULyudSoundscapeSubsystem::ReleaseLoop(Loop, 1.5f);
 		Loop = nullptr;
 	}
 }

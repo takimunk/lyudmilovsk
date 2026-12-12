@@ -50,8 +50,9 @@ private:
 	TArray<int32> SimIndex;
 	struct FHome { FVector Ground = FVector::ZeroVector; float Yaw = 0.f; float Lean = 0.f; bool bValid = false; };
 	TArray<FHome> Homes;
-	/** Riding residents: last heading and lean of each bike (smooth turns). */
-	TMap<int32, FVector2D> RideTurn;
+	/** Riding residents: last heading and lean of each bike (smooth turns), and when they were last eased (world seconds). */
+	struct FRideTurn { float Yaw = 0.f; float Lean = 0.f; float Seen = 0.f; };
+	TMap<int32, FRideTurn> RideTurn;
 	TSet<int32> Presented;
 	bool bStarted = false;
 	bool bSimBound = false;
