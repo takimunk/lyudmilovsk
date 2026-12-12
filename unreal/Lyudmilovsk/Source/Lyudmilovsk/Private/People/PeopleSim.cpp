@@ -4060,7 +4060,8 @@ namespace LyudPeople
 		const bool bWantOk = bPursuits && !bBreakNow && !bSnap && FreeHoursLeft(P) > 1.4f && !AppointmentNear(P, 1.5f, false);
 		if (bBreakNow)
 		{
-			Urgent = P.N[(int)ENeed::Hunger] >= P.N[(int)ENeed::Tired] ? (int)ENeed::Hunger : (int)ENeed::Tired;
+			// (hunger past what Interrupt calls them away for wins: a rest would be cut short by it within a couple of minutes)
+			Urgent = P.N[(int)ENeed::Hunger] >= P.N[(int)ENeed::Tired] || P.N[(int)ENeed::Hunger] > 0.85f ? (int)ENeed::Hunger : (int)ENeed::Tired;
 		}
 		else if (P.N[(int)ENeed::Hunger] > 0.85f)
 		{
