@@ -564,9 +564,13 @@ bool ALyudFunfair::SeatOf(const FRide& R, int32 Seat, FTransform& Out) const
 		const double Psi = FMath::DegreesToRadians(double(R.Yaw) + FMath::Fmod(R.Angle, 360.0) + 360.0 * (Seat % R.Seats) / R.Seats);
 		const FVector Radial(FMath::Cos(Psi), FMath::Sin(Psi), 0.0), Tangent(-FMath::Sin(Psi), FMath::Cos(Psi), 0.0);
 		const double Fly = LyudFunfair::FlyOutRad(R.V, R.Arm / 100.0, R.Chain / 100.0);
-		const FVector UpDir = FVector::UpVector * FMath::Cos(Fly) - Radial * FMath::Sin(Fly);
+		// out by the speed's fly-out angle, back (speeding up) or ahead (slowing down) by the trail, with a little sway
+		const double Trail = R.bGo ? LyudFunfair::ChainTrailRad(LyudFunfairImpl::TurningOf(R.Run, R.Stand, R.Offset, R.Turns, R.Ramp),
+			ClockSeconds(), R.Arm / 100.0, R.Chain / 100.0, Seat % R.Seats) : 0.0;
+		const FVector Out0 = FVector::UpVector * FMath::Cos(Fly) - Radial * FMath::Sin(Fly);
+		const FVector UpDir = Out0 * FMath::Cos(Trail) + Tangent * FMath::Sin(Trail);
 		const FVector HangAt = R.At + FVector(0.0, 0.0, R.Top + R.Lift * Up01) + Radial * R.Arm;
-		Out = FTransform(FRotationMatrix::MakeFromXZ(Tangent, UpDir).ToQuat(), HangAt - UpDir * R.Chain);
+		Out = FTransform(FRotationMatrix::MakeFromZX(UpDir, Tangent).ToQuat(), HangAt - UpDir * R.Chain);
 		return true;
 	}
 	if (R.Kind == TEXT("boats"))
@@ -598,10 +602,13 @@ void ALyudFunfair::PoseRide(FRide& R, double Now, float Dt)
 		const double Was = R.Angle, WasV = R.V;
 		R.Angle = R.bGo ? LyudFunfair::AngleDeg(T, Now) : 0.0;
 		R.V = R.bGo ? LyudFunfair::SpeedDeg(T, Now) : 0.0;
-		if (R.bPosed && R.Angle == Was && R.V == WasV)
+		// (the chairs' last swing settles in the first seconds of the stand: posed until it has)
+		const bool bSettling = R.bGo && LyudFunfair::Phase(T.Cycle, Now) < R.Run + LyudFunfair::ChainSettle;
+		if (R.bPosed && R.Angle == Was && R.V == WasV && !bSettling && !R.bSwaying)
 		{
 			return;
 		}
+		R.bSwaying = bSettling;
 		if (R.bPosed && !bNear && R.V > 0.0)
 		{
 			return;     // out of sight only the pose it rests in is set
@@ -1043,7 +1050,7 @@ void ALyudFunfair::Tick(float DeltaSeconds)
 		{
 			PoseRide(R, Now, DeltaSeconds);
 		}
-		bMoving |= R.bGo && !bStands;
+		bMoving |= (R.bGo && !bStands) || R.bSwaying;      // (the chairs' last swing settling: smooth, not twice a second)
 	}
 	TickHero(Now, DeltaSeconds);
 	SetActorTickInterval((bMoving && bNear && bOut) || HeroRide != INDEX_NONE ? 0.f : (bEve ? 0.35f : 0.5f));

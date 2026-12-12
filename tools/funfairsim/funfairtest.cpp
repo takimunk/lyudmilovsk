@@ -78,6 +78,40 @@ int main()
 		}
 		CHECK(bGrows && Last < 60.0 * Pi / 180.0, "faster is further out, and never flat");
 	}
+	// the chain swing's chairs trail back as it speeds up, swing ahead as it slows, sway a little at cruise
+	{
+		const double Off = Chain.Cycle.Offset, Run = Chain.Cycle.Run, Ramp = Chain.Ramp;
+		const double W = CruiseDeg(Chain) * Pi / 180.0;
+		const double R2 = 3.0 + 3.3 * std::sin(FlyOutRad(CruiseDeg(Chain) * 0.5, 3.0, 3.3));
+		const double Lean = std::atan(W / Ramp * R2 / Gravity);
+		CHECK(PendulumStep(0.0, 1.7, ChainZeta) == 0.0 && std::fabs(PendulumStep(60.0, 1.7, ChainZeta) - 1.0) < 1e-6
+			&& PendulumStep(2.0, 1.7, ChainZeta) > 1.0, "a pendulum's step: nothing at first, overshoots, settles on the new rest");
+		// late in the ramp up, the swing rung out: back by atan(a_t / g); late in the ramp down: ahead by as much
+		const double Up = ChainTrailRad(Chain, Off + Ramp - 0.5, 3.0, 3.3, 0, 0.0);
+		const double Down = ChainTrailRad(Chain, Off + Run - 0.5, 3.0, 3.3, 0, 0.0);
+		CHECK(Lean > 0.5 * Pi / 180.0 && Lean < 6.0 * Pi / 180.0 && std::fabs(Up - Lean) < 0.25 * Lean && std::fabs(Down + Lean) < 0.25 * Lean,
+			"speeding up the chairs hang %.2f degrees back (atan(a_t / g) = %.2f), slowing down %.2f ahead",
+			Up * 180.0 / Pi, Lean * 180.0 / Pi, -Down * 180.0 / Pi);
+		// smooth: no jump anywhere in a whole cycle, at rest when it starts and by the time anybody boards
+		bool bSmooth = true, bBounded = true;
+		double Last = ChainTrailRad(Chain, Off, 3.0, 3.3, 5), Cruise = 0.0;
+		for (double P = 0.01; P < Run + Chain.Cycle.Stand; P += 0.01)
+		{
+			const double A = ChainTrailRad(Chain, Off + P, 3.0, 3.3, 5);
+			bSmooth &= std::fabs(A - Last) < 0.2 * Pi / 180.0;
+			bBounded &= std::fabs(A) < Lean * 2.0 + 1.3 * Pi / 180.0;
+			if (P > Ramp + 10.0 && P < Run - Ramp) Cruise = std::max(Cruise, std::fabs(A));
+			Last = A;
+		}
+		CHECK(bSmooth && bBounded && ChainTrailRad(Chain, Off, 3.0, 3.3, 5) == 0.0 && ChainTrailRad(Chain, Off + Run + ChainSettle, 3.0, 3.3, 5) == 0.0
+			&& ChainTrailRad(Chain, Off + Run + 60.0, 3.0, 3.3, 5) == 0.0,
+			"no jump in a whole go (a hundredth of a second at a time), nothing at the start, still %.0f s into the stand", ChainSettle);
+		CHECK(Cruise > 0.6 * Pi / 180.0 && Cruise < 1.3 * Pi / 180.0
+			&& ChainTrailRad(Chain, Off + 50.0, 3.0, 3.3, 1) != ChainTrailRad(Chain, Off + 50.0, 3.0, 3.3, 2),
+			"at cruise each chair sways up to %.1f degrees, out of step with its neighbour", Cruise * 180.0 / Pi);
+		CHECK(std::fabs(ChainTrailRad(Chain, Off + 33.3 + 180.0 * 1000.0, 3.0, 3.3, 4) - ChainTrailRad(Chain, Off + 33.3, 3.0, 3.3, 4)) < 1e-6,
+			"a function of the second alone: a thousand goes on, the same lean");
+	}
 	// the boats the town rides
 	{
 		const double L = 3.0;

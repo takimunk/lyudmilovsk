@@ -83,6 +83,8 @@ private:
 		TWeakObjectPtr<UInstancedStaticMeshComponent> Chairs;
 		TArray<TWeakObjectPtr<UStaticMeshComponent>> BoatParts;
 		bool bPosed = false;
+		/** The chain swing's chairs were still swinging at the last pose (one more brings them to rest). */
+		bool bSwaying = false;
 	};
 	TArray<FRide> Rides;
 	FString CondOut, CondOpen, CondEve;
