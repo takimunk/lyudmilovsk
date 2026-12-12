@@ -936,7 +936,7 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 	const ULyudCityThings* City = World ? ULyudCityThings::Get(World) : nullptr;
 	const ULyudLetters* Letters = World ? ULyudLetters::Get(World) : nullptr;
 	const ULyudFriends* Friends = World ? ULyudFriends::Get(World) : nullptr;
-	const bool bCalm = Hero && UI && UI->CanOpen(true) && !Hero->IsOnBike() && !(City && City->HasModeUp())
+	const bool bCalm = Hero && UI && UI->CanOpen(true) && !Hero->IsOnBike() && !Hero->IsLeadingBike() && !(City && City->HasModeUp())
 		&& !(Letters && (Letters->IsOffering() || Letters->HasModeUp())) && !(Friends && (Friends->IsOffering() || Friends->HasModeUp()));
 	// a door in view takes E: the bed, the board, the barrel and the scales step aside
 	const ULyudDoorSubsystem* Doors = World ? ULyudDoorSubsystem::Get(World) : nullptr;

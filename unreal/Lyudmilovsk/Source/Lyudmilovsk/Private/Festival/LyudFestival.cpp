@@ -1575,7 +1575,7 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	}
 	const bool bTalk = TalkDirector.IsValid() && TalkDirector->IsEngaged();
 	// seated, E is the seat's (getting up), on a bicycle the bike's (getting off): the same press must not buy a lantern too
-	const bool bFree = !(UI && UI->IsOpen()) && Inv && !bTalk && !Hero->IsSeated() && !Hero->IsOnBike();
+	const bool bFree = !(UI && UI->IsOpen()) && Inv && !bTalk && !Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike();
 	const bool bWaterLantern = Lanterns && Lanterns->IsOnWater();
 	const int32 Price = bWaterLantern ? 20 : 30;
 	if (!HeroDay.IsEmpty() && SavedHeroDay == HeroDay)

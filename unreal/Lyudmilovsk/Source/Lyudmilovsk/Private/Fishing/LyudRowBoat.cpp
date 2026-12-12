@@ -414,7 +414,7 @@ bool ALyudRowBoat::Blocked(const FVector2D& From, const FVector2D& To, float AtY
 
 bool ALyudRowBoat::Board(AHeroCharacter* Hero, bool bCheckReach)
 {
-	if (!Hero || bAboard || Hero->IsSeated() || Hero->IsOnBike())
+	if (!Hero || bAboard || Hero->IsSeated() || Hero->IsOnBike() || Hero->IsLeadingBike())
 	{
 		return false;
 	}
@@ -640,7 +640,7 @@ void ALyudRowBoat::Prompt(AHeroCharacter* Hero)
 	}
 	// what it says: a word for a moment (no money, too deep), else E close by, else the oars' keys a while after boarding
 	const ULyudSwimComponent* Swim = Hero ? Hero->FindComponentByClass<ULyudSwimComponent>() : nullptr;
-	const bool bNear = !bAboard && Hero && !Hero->IsSeated() && !(Swim && Swim->IsSwimming())
+	const bool bNear = !bAboard && Hero && !Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike() && !(Swim && Swim->IsSwimming())
 		&& FVector::Dist2D(Hero->GetActorLocation(), GetActorLocation()) < 280.f && !BoatUseBlocked(this);
 	const bool bRent = bNear && NearMooring() && PaidDay != BoatDay(GetWorld()) && !HiredAtCounter(GetWorld());
 	uint64 Key = 0;
