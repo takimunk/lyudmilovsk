@@ -49,6 +49,10 @@ namespace LyudFunfairImpl
 	const TCHAR* FunfairPropMatPath = TEXT("/Game/City/M_CityProp.M_CityProp");
 	/** Seconds of the stand that must be left to sit down. */
 	const double MinBoard = 4.0;
+	/** How much of his chair's or boat's lean the hero's view takes (the body takes all of it): a whole roll with a swing
+	 *  chair's 30 degrees and a boat's 60 is hard on the stomach; a third tips the horizon enough to feel the ride. */
+	TAutoConsoleVariable<float> CVarViewTilt(TEXT("lyud.Funfair.ViewTilt"), 0.3f,
+		TEXT("lyud.Funfair.ViewTilt 0..1: the share of his seat's lean the hero's view takes on the chain swing and the boats (the body leans fully)"));
 	/** The camera's distance within which the rides are posed every frame, cm. */
 	const double FunfairNearCm = 35000.0;
 
@@ -722,10 +726,10 @@ void ALyudFunfair::PlaceHeroSeat()
 	FTransform S;
 	if (SeatOf(R, 0, S))
 	{
-		// the seat's frame for AHeroCharacter::SitOn: on the floor under the cushion's front edge, X the way he faces
-		const FVector Fwd = S.GetRotation().GetForwardVector();
-		const FVector Flat = FVector(Fwd.X, Fwd.Y, 0.0).GetSafeNormal();
-		HeroSeat->SetWorldLocationAndRotation(S.GetLocation() + Fwd * 18.0 - FVector(0.0, 0.0, R.SeatCm), Flat.Rotation());
+		// the seat's frame for AHeroCharacter::SitOn: on the "floor" under the cushion's front edge, X the way he faces, all
+		// of it leaning with the chair or the boat (SetSeatTilt: the body is rigid in this frame, the hips stay on the seat)
+		const FQuat Q = S.GetRotation();
+		HeroSeat->SetWorldLocationAndRotation(S.GetLocation() + Q.GetForwardVector() * 18.0 - Q.GetUpVector() * R.SeatCm, Q);
 	}
 }
 
@@ -792,6 +796,11 @@ void ALyudFunfair::Board(int32 Ride)
 	if (Base)
 	{
 		H->SitOn(Base, FTransform::Identity, R.SeatCm, Base->GetComponentTransform().InverseTransformPosition(R.Gate));
+		if (bOurs && H->IsSeated())
+		{
+			// he leans with the chair or the boat; the view takes only a share of it (lyud.Funfair.ViewTilt)
+			H->SetSeatTilt(LyudFunfairImpl::CVarViewTilt.GetValueOnGameThread());
+		}
 	}
 	if (!Base || !H->IsSeated())
 	{

@@ -83,6 +83,11 @@ public:
 	/** The same, getting up onto ExitLocal (a floor point in Base's frame, cm) instead of a step forward: a booth's seat
 	 *  has its table in front, the way out is to the aisle. */
 	void SitOn(USceneComponent* Base, const FTransform& SeatLocal, float SeatZ, const FVector& ExitLocal);
+	/** The seat leans and rocks (a fair ride's swing chair or boat): set after SitOn, the body takes the seat frame's whole
+	 *  rotation (it leans with the chair, the hips stay on the cushion) and the view ViewShare (0..1) of that lean, so the
+	 *  horizon tips a little with the ride but not the whole way (a camera rolled with the chair is hard on the stomach).
+	 *  Cleared when he gets up; without it a seat keeps him upright, turned only by its yaw. */
+	void SetSeatTilt(float ViewShare) { SeatTiltView = FMath::Clamp(ViewShare, 0.f, 1.f); }
 	/** Gets up and steps off the seat, forward (or onto the seat's exit). */
 	void StandUp();
 	bool IsSeated() const { return SeatBase.IsValid(); }
@@ -207,6 +212,10 @@ private:
 	FTransform SeatLocal;
 	float SeatZ = 42.f;
 	TOptional<FVector> SeatExit;
+	/** SetSeatTilt's share of the seat's lean the view takes; negative: the seat keeps him upright. */
+	float SeatTiltView = -1.f;
+	/** The seat's lean now: its rotation against the upright one of its yaw (identity on an upright seat). */
+	FQuat SeatTilt() const;
 	float SitAlpha = 0.f;
 	FVector StandOffset = FVector(38.f, 0.f, 0.f);
 	TEnumAsByte<ECollisionEnabled::Type> SeatedCollision = ECollisionEnabled::QueryAndPhysics;

@@ -523,6 +523,7 @@ void AHeroCharacter::SitOn(USceneComponent* Base, const FTransform& InSeatLocal,
 	// from one seat straight onto another: the first seat's keys do not follow him
 	SeatMove = nullptr;
 	SeatLeave = nullptr;
+	SeatTiltView = -1.f;
 	SeatBase = Base;
 	StandOffset = FVector(38.f, 0.f, 0.f);
 	SeatExit.Reset();
@@ -549,6 +550,8 @@ void AHeroCharacter::LeaveLostSeat()
 	SeatExit.Reset();
 	SeatMove = nullptr;
 	SeatLeave = nullptr;
+	SeatTiltView = -1.f;
+	SetActorRotation(FRotator(0.f, BodyYaw, 0.f));      // (upright again after a leaning seat)
 	GetCapsuleComponent()->SetCollisionEnabled(SeatedCollision);
 	UCharacterMovementComponent* Move = GetCharacterMovement();
 	if (Move->MovementMode == MOVE_None)
@@ -579,8 +582,10 @@ void AHeroCharacter::StandUp()
 	SeatMove = nullptr;
 	SeatLeave = nullptr;
 	SeatExit.Reset();
+	SeatTiltView = -1.f;
 	GetCapsuleComponent()->SetCollisionEnabled(SeatedCollision);
-	SetActorLocation(At, false, nullptr, ETeleportType::TeleportPhysics);
+	// (upright on his feet, whatever the seat leaned)
+	SetActorLocationAndRotation(At, FRotator(0.f, BodyYaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 }
 
@@ -634,7 +639,19 @@ void AHeroCharacter::KeepSeated()
 	const FTransform W = SeatWorld();
 	const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	BodyYaw = W.Rotator().Yaw;
+	if (SeatTiltView >= 0.f)
+	{
+		// a leaning seat (SetSeatTilt): the body rigid in the seat's frame, so it leans with the chair about the cushion
+		SetActorLocationAndRotation(W.TransformPosition(FVector(0.f, 0.f, Half)), W.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+		return;
+	}
 	SetActorLocationAndRotation(W.GetLocation() + FVector(0.f, 0.f, Half), FRotator(0.f, BodyYaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+}
+
+FQuat AHeroCharacter::SeatTilt() const
+{
+	const FTransform W = SeatWorld();
+	return W.GetRotation() * FRotator(0.f, W.Rotator().Yaw, 0.f).Quaternion().Inverse();
 }
 
 FVector AHeroCharacter::EyeLocation() const
@@ -682,6 +699,11 @@ void AHeroCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 	{
 		bHeadShown = Behind > 0.f;
 		bHeadShown ? GetMesh()->UnHideBoneByName(HeroCharacterHeadBone) : GetMesh()->HideBoneByName(HeroCharacterHeadBone, PBO_None);
+	}
+	if (SeatTiltView > 0.f && IsSeated())
+	{
+		// on a leaning seat the view tips with it, but only SeatTiltView of the way (the look stays the player's own)
+		OutResult.Rotation = (FQuat::Slerp(FQuat::Identity, SeatTilt(), SeatTiltView) * OutResult.Rotation.Quaternion()).Rotator();
 	}
 	if (Behind > 0.f)
 	{

@@ -1324,8 +1324,11 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 					{
 						const float SeatCm = Sl->Height * 100.f;
 						Body->SetManner(0, 0, 0.f, -1.f, false, nullptr, nullptr);
-						// (what carries them moves: no spring behind it)
-						Body->Drive(SeatAt - FVector(0.0, 0.0, SeatCm), SeatNow.Rotator().Yaw, EPersonPose::Sit, 0, 0.f, SeatCm, DeltaTime, true);
+						// (what carries them moves: no spring behind it); a swing chair or a boat leans, and they with it, about
+						// the seat's top
+						const float SeatYaw = SeatNow.Rotator().Yaw;
+						Body->TiltNextDrive(SeatNow.GetRotation() * FRotator(0.f, SeatYaw, 0.f).Quaternion().Inverse(), SeatAt);
+						Body->Drive(SeatAt - FVector(0.0, 0.0, SeatCm), SeatYaw, EPersonPose::Sit, 0, 0.f, SeatCm, DeltaTime, true);
 					}
 				}
 				continue;
@@ -3818,6 +3821,9 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		UseCrowdUpdateRate();
 	}
 	const bool bSmooth = LyudMotion::Smooth();
+	// a tilting seat's turn is this Drive's only (TiltNextDrive)
+	const bool bTilted = bCarryTilt;
+	bCarryTilt = false;
 	// ForgetPose's first frame is over once a Drive has placed the body (at a computer no clip is started to take it)
 	bPoseFresh &= !bPlaced;
 	FVector Location = InLocation;
@@ -3961,6 +3967,12 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 			const FVector Up = (FVector::UpVector + Fwd * FMath::Tan(FMath::DegreesToRadians(14.f * SkateLean))
 				+ Right * FMath::Tan(FMath::DegreesToRadians(3.f * SkateLean * Swing))).GetSafeNormal();
 			Turn = FQuat::FindBetweenNormals(FVector::UpVector, Up) * FRotator(0.f, Facing - 90.f + 6.f * SkateLean * Swing, 0.f).Quaternion();
+		}
+		if (bTilted && bSeat)
+		{
+			// on a leaning chair or a rocking boat: the whole seated body turned with the seat about the seat's top
+			At = CarryPivot + CarryTilt.RotateVector(At - CarryPivot);
+			Turn = CarryTilt * Turn;
 		}
 		SetActorLocationAndRotation(At, Turn);
 	}
