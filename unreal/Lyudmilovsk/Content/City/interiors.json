@@ -2197,6 +2197,7 @@
   {"id": "P-T3H2/lobby_A_bench", "plot": "P-T3H2", "kind": "seat", "ue": [-42100.6, 126022.6, -2152.0], "yaw": 83.7, "props": {"height": 0.45}, "act": "sit", "hours": [0, 24], "days": "mon-sun"},
   {"id": "P-T3H2/lobby_A_board", "plot": "P-T3H2", "kind": "board", "ue": [-41981.9, 126386.8, -2037.0], "yaw": -96.3, "props": {"topic": "lost"}, "act": "look_lost", "hours": [0, 24], "days": "mon-sun"},
   {"id": "P-T3H2/lobby_A_mail", "plot": "P-T3H2", "kind": "board", "ue": [-42162.1, 126394.6, -2047.0], "yaw": -96.3, "props": {"what": "mailbox"}, "act": "peek_mailbox", "hours": [0, 24], "days": "mon-sun"},
+  {"id": "P-T3H2/lobby_A_radio", "plot": "P-T3H2", "kind": "machine", "ue": [-42169.3, 126357.2, -2027.0], "yaw": -6.3, "props": {"what": "radio"}, "act": "radio", "hours": [0, 24], "days": "mon-sun"},
   {"id": "P-T3H2/lobby_A_switch", "plot": "P-T3H2", "kind": "machine", "ue": [-41961.4, 126308.1, -2067.0], "yaw": 173.7, "props": {"switch": "room", "what": "switch"}, "act": "light_switch", "hours": [0, 24], "days": "mon-sun"},
   {"id": "P-T3H2/lobby_B_bench", "plot": "P-T3H2", "kind": "seat", "ue": [-42277.3, 124422.4, -2152.0], "yaw": 83.7, "props": {"height": 0.45}, "act": "sit", "hours": [0, 24], "days": "mon-sun"},
   {"id": "P-T3H2/lobby_B_board", "plot": "P-T3H2", "kind": "board", "ue": [-42158.6, 124786.5, -2037.0], "yaw": -96.3, "props": {"topic": "club"}, "act": "look_club", "hours": [0, 24], "days": "mon-sun"},

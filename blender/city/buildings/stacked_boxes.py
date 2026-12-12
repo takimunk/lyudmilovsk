@@ -1185,6 +1185,11 @@ def _round3(B, O, TERR):
         tag = "ABC"[j]
         hk.mailbox_thing(B, "lobby_%s_mail" % tag, xa + 0.3, 2.42, 90.0, z=0.03, rows=5)
         hk.switch(B, "lobby_%s_switch" % tag, xa + 1.06, 0.3, 180.0, z=0.03)
+    # lobby A: the house radio on a shelf by the stair door (the canyon's people leave it on the weather)
+    xa = bx0(0) + BW
+    sh = kit.wall_shelf(B, xa + 0.8, Y0 - 0.3, 0.03, 0.0, w=0.62, zt=1.55, props=False, seed=61)
+    kit.radio(B, xa + 0.8, Y0 - 0.41, sh["top"], 0.0)
+    T("lobby_A_radio", "machine", (xa + 0.8, Y0 - 0.55, sh["top"] + 0.15), 0.0, what="radio")
     # ---------------- canyon lamps on brackets (canyons 1 and 2 had none)
     for c, side, L, r, dy in ((1, "E", 2, 1, 2.2), (2, "W", 2, 2, 2.0), (3, "W", 2, 2, 3.4), (3, "W", 1, 3, 2.6)):
         wx, sg, yw, z = at(c, side, L, r, dy)

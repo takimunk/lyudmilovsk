@@ -1629,6 +1629,19 @@
    }
   },
   {
+   "id": "lobby_A_radio",
+   "kind": "machine",
+   "pos": [
+    -17.7,
+    2.45,
+    1.73
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "radio"
+   }
+  },
+  {
    "id": "c2_chalk",
    "kind": "board",
    "pos": [
@@ -14151,7 +14164,7 @@
  "dress": [],
  "tris": {
   "shell": 18876,
-  "detail": 52713,
+  "detail": 52833,
   "windows": 2032,
   "dress": 0
  }
