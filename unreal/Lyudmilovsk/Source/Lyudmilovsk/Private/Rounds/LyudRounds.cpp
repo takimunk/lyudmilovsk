@@ -499,12 +499,15 @@ void ULyudRounds::Finish(bool bInTime)
 
 void ULyudRounds::SetPrompt(int32 What, const FText& Text)
 {
-	if (What == Prompted)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	// the same line: put back only when another prompt (a door, a bench) took the slot meanwhile and has let it go, else
+	// the bundle's or the bell's line stayed gone until it changed
+	if (What == Prompted && (Text.IsEmpty() || !UI || UI->GetPromptOwner()))
 	{
 		return;
 	}
 	Prompted = What;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Text);
 	}
@@ -548,6 +551,8 @@ void ULyudRounds::TickDoors()
 		SetPrompt(-2, FText::GetEmpty());
 		return;
 	}
+	// another prompt (a door, a bench) took the slot meanwhile and has let it go: the line showing is said again
+	const bool bSlotFree = Prompted != -2 && UI && !UI->GetPromptOwner();
 	const FVector HeroAt = Hero->GetActorLocation();
 	auto Near = [&HeroAt](const FVector& P, double R) { return FVector::Dist2D(HeroAt, P) < R && FMath::Abs(HeroAt.Z - P.Z) < 300.0; };
 	const double H = HourNow();
@@ -580,7 +585,7 @@ void ULyudRounds::TickDoors()
 				SetPrompt(-2, FText::GetEmpty());
 				return;
 			}
-			if (Prompted != -10)
+			if (Prompted != -10 || bSlotFree)
 			{
 				SetPrompt(-10, LyudText::Get(TEXT("rounds.prompt.bundle")));
 			}
@@ -598,7 +603,7 @@ void ULyudRounds::TickDoors()
 				SetPrompt(-2, FText::GetEmpty());
 				return;
 			}
-			if (Prompted != -11)
+			if (Prompted != -11 || bSlotFree)
 			{
 				SetPrompt(-11, LyudText::Get(TEXT("rounds.prompt.postman")));
 			}
@@ -654,7 +659,7 @@ void ULyudRounds::TickDoors()
 		}
 		// the words are looked up and filled only when the prompt changes, not every frame of the round
 		const int32 PaperPrompt = Best >= 0 ? 100 + R.Papers * 1000 : -3 - R.Papers;
-		if (Prompted != PaperPrompt)
+		if (Prompted != PaperPrompt || bSlotFree)
 		{
 			SetPrompt(PaperPrompt, Best >= 0
 				? LyudText::Get(TEXT("rounds.prompt.throw"), { FStringFormatArg(R.Papers) })
@@ -686,13 +691,13 @@ void ULyudRounds::TickDoors()
 		}
 		// who lives here is looked up only when the prompt is first said and when the bell is pressed, not every frame at the door
 		const bool bPressed = ANpcTalkDirector::UsePressed(PC);
-		if (Prompted == 200 + I && !bPressed)
+		if (Prompted == 200 + I && !bPressed && !bSlotFree)
 		{
 			return;
 		}
 		const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
 		const int32 Id = Life ? Life->FindPerson(UTF8_TO_TCHAR(S.Person.c_str())) : -1;
-		if (Prompted != 200 + I)
+		if (Prompted != 200 + I || bSlotFree)
 		{
 			const FText Name = Id >= 0 && Life ? Life->GetDisplayName(Id) : FText::GetEmpty();
 			SetPrompt(200 + I, LyudText::Get(TEXT("rounds.prompt.ring"), { FStringFormatArg(Name.ToString()) }));
@@ -714,7 +719,7 @@ void ULyudRounds::TickDoors()
 		}
 		return;
 	}
-	if (const int32 ParcelPrompt = -5 - R.Left(); Prompted != ParcelPrompt)
+	if (const int32 ParcelPrompt = -5 - R.Left(); Prompted != ParcelPrompt || bSlotFree)
 	{
 		SetPrompt(ParcelPrompt, LyudText::Get(TEXT("rounds.prompt.parcels"), { FStringFormatArg(R.Left()) }));
 	}
