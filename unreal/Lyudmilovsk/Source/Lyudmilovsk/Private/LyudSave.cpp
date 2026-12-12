@@ -290,6 +290,8 @@ void ULyudSaveSubsystem::NotifyWorldEnding(UWorld& World)
 {
 	// The next level's clock starts from zero again.
 	ClockBase += World.GetTimeSeconds();
+	Applied = nullptr;
+	AppliedWorld.Reset();
 }
 
 void ULyudSaveSubsystem::NotifyWorldBeginPlay(UWorld& World)
@@ -365,6 +367,8 @@ void ULyudSaveSubsystem::ApplyPending(TWeakObjectPtr<UWorld> WeakWorld)
 		Save->GameTimeSeconds = 0.0;
 	}
 	ClockBase = Save->GameTimeSeconds - World->GetTimeSeconds();
+	Applied = Save;
+	AppliedWorld = World;
 	OnBeforeLoad.Broadcast();
 
 	if (APlayerController* PC = World->GetFirstPlayerController())

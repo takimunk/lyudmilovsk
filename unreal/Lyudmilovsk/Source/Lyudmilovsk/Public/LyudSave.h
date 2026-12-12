@@ -210,6 +210,10 @@ public:
 	 *  near there first). False when no save is pending for World's map or it has no player. */
 	bool GetPendingPlayerLocation(const UWorld& World, FVector& Out) const;
 
+	/** The save last restored into World (null after a new game, or in another world): for what is built after the load
+	 *  was applied (a forest of the yards, put up once the townsfolk live) to read its own record from. */
+	const ULyudSaveGame* GetAppliedSave(const UWorld* World) const { return World && AppliedWorld.Get() == World ? Applied.Get() : nullptr; }
+
 private:
 	ULyudSlotIndex* LoadIndex() const;
 	void SaveIndex(ULyudSlotIndex* Index) const;
@@ -220,6 +224,11 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<ULyudSaveGame> Pending;
+
+	/** The save ApplyPending restored, and into which world (GetAppliedSave). */
+	UPROPERTY()
+	TObjectPtr<ULyudSaveGame> Applied;
+	TWeakObjectPtr<UWorld> AppliedWorld;
 
 	UPROPERTY()
 	TMap<FName, TWeakObjectPtr<UObject>> SaveObjects;

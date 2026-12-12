@@ -615,6 +615,9 @@ void ULyudPoplarFluffSubsystem::PlantTownPoplars(UWorld& World)
 	FActorSpawnParameters SP;
 	SP.ObjectFlags |= RF_Transient;
 	SP.bDeferConstruction = true;
+	// a stable name: forests' picked fruit is saved under their names
+	SP.Name = TEXT("LyudTownPoplars");
+	SP.NameMode = FActorSpawnParameters::ESpawnActorNameMode::Requested;
 	AProceduralForest* F = World.SpawnActor<AProceduralForest>(AProceduralForest::StaticClass(), FTransform(), SP);
 	if (!F)
 	{

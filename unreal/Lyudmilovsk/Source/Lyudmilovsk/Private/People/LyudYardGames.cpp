@@ -386,6 +386,10 @@ void ULyudYardGames::BuildThings()
 					FActorSpawnParameters FP;
 					FP.ObjectFlags |= RF_Transient;
 					FP.bDeferConstruction = true;
+					// a name of its own: its picked fruit is saved under it ("ForestFruit.<name>"), and an engine-made
+					// one depends on how many forests went up before it
+					FP.Name = TEXT("LyudYardForest");
+					FP.NameMode = FActorSpawnParameters::ESpawnActorNameMode::Requested;
 					Forest = World->SpawnActor<AProceduralForest>(AProceduralForest::StaticClass(), FTransform(), FP);
 					if (Forest)
 					{
