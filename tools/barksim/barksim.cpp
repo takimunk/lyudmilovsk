@@ -24,7 +24,8 @@ using LyudBarks::FSet;
 using LyudBarks::FWho;
 
 static const char* DataDir = "unreal/Lyudmilovsk/Content/PeopleData";
-static const char* AnimalsDir = "unreal/Lyudmilovsk/Content/AnimalsData";
+// (the walk grid: LYUD_ANIMALS_DIR points at one built from the map when the checkout has only its LFS pointer, as peoplesim)
+static const char* AnimalsDir = std::getenv("LYUD_ANIMALS_DIR") && *std::getenv("LYUD_ANIMALS_DIR") ? std::getenv("LYUD_ANIMALS_DIR") : "unreal/Lyudmilovsk/Content/AnimalsData";
 static const char* BarksFile = "unreal/Lyudmilovsk/Content/Dialogue/town_barks.txt";
 static const char* LocDir = "unreal/Lyudmilovsk/Content/Localization";
 static int Failures = 0;

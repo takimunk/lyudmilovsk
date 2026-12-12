@@ -493,7 +493,11 @@ private:
 	void ApplySaved();
 	/** Everybody placed anew (a load, a clock jump: Resettle): each body drawn takes its new place, facing and clip at once. */
 	void ForgetBodyPoses();
-	ANpcBody* BodyFor(int32 Id);
+	/** Their body: their own, a parked one of their look, or a new one (a townsperson's beyond 30 m, !bNear, only while
+	 *  TownSpawnsLeft lasts this frame); null while none can be had yet. */
+	ANpcBody* BodyFor(int32 Id, bool bNear = true);
+	/** New townsfolk bodies still to be made this frame (lyud.People.SpawnsPerFrame; Present sets it). */
+	int32 TownSpawnsLeft = 0;
 	void ShowPlaced(AActor* Actor, bool bShow);
 };
 

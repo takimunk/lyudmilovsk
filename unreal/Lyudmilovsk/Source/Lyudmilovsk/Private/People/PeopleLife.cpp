@@ -102,6 +102,11 @@ static TAutoConsoleVariable<int32> CVarPeopleParkedBodies(TEXT("lyud.People.Park
 // textures (TEXTUREGROUP_Character) are freed instead of held by the pool for minutes; ParkedBodies stays the hard ceiling
 static TAutoConsoleVariable<int32> CVarPeopleSpareBodies(TEXT("lyud.People.SpareBodies"), 8,
 	TEXT("Hidden townsfolk bodies kept loaded for reuse; past it the longest parked (for over 10 s) is destroyed, its model and textures freed (lyud.People.ParkedBodies: the hard ceiling)."), ECVF_Default);
+// a townsperson coming into the nearest few with no parked body of their look gets a new one: a body made is a few
+// milliseconds (its components, mesh and clips), and a crowd come into view at once (out of a cabin, a door, a clock jump)
+// made all of them in one frame
+static TAutoConsoleVariable<int32> CVarPeopleSpawnsPerFrame(TEXT("lyud.People.SpawnsPerFrame"), 2,
+	TEXT("New townsfolk bodies made at most per frame beyond 30 m of the camera (nearer ones are made at once; the rest wait a frame or two, unseen)."), ECVF_Default);
 static TAutoConsoleVariable<float> CVarPeopleParkedMinutes(TEXT("lyud.People.ParkedMinutes"), 3.f,
 	TEXT("A hidden townsfolk body unused for this many minutes is destroyed, unless it is one of the last two of its look."), ECVF_Default);
 static TAutoConsoleVariable<float> CVarPeopleTownDraw(TEXT("lyud.People.TownDrawDistance"), 110.f,
@@ -607,6 +612,12 @@ void UPeopleLifeSubsystem::PresentTrainRider(int32 Id, const FVector& Cam, float
 				Body->SetShown(true);
 				Body->SetManner(0, 0, 0.f, -1.f, false, nullptr, nullptr);      // no frozen manner prop on the train (Present)
 				Body->Drive(At, T.Rotator().Yaw, EPersonPose::Sit, 0, 0.f, ALyudTrain::SeatHeight, DeltaTime, true);
+				// (a rider is hidden to the nearest-few pick: off the train in sight, the body is kept till the next pick, not
+				// handed back the frame they step off and made again a quarter second later)
+				if (TownAllowed.IsValidIndex(Id))
+				{
+					TownAllowed[Id] = true;
+				}
 			}
 			return;
 		}
@@ -1063,7 +1074,7 @@ void UPeopleLifeSubsystem::ShowPlaced(AActor* Actor, bool bShow)
 	}
 }
 
-ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
+ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id, bool bNear)
 {
 	if (Bodies.Num() <= Id)
 	{
@@ -1107,6 +1118,11 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 				}
 			}
 		}
+		// a few new townsfolk bodies a frame, the near ones always (lyud.People.SpawnsPerFrame): the rest next frame
+		if (P.bTown && !bNear && TownSpawnsLeft <= 0)
+		{
+			return nullptr;
+		}
 		// their model and the shared clips loaded in the background first: a body made on the spot stalls the frame
 		const bool bModel = ULyudPrefetch::Ready(this, PeopleModelPath(Model));
 		const bool bClips = ULyudPrefetch::FolderReady(this, TEXT("/Game/Characters/Humans/Anims"));
@@ -1121,6 +1137,10 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id)
 		if (!Body)
 		{
 			return nullptr;
+		}
+		if (P.bTown)
+		{
+			TownSpawnsLeft--;
 		}
 		if (!Body->Setup(Model, UTF8_TO_TCHAR(P.ComputerClip.c_str())))
 		{
@@ -1218,6 +1238,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		ParkedTrimTimer = TrimParked() ? 0.25f : 2.f;
 	}
 	PlacedShown.Reset();
+	TownSpawnsLeft = CVarPeopleSpawnsPerFrame.GetValueOnGameThread();
 	// manners (docs/town_manners.md): whoever is drawn by Drive below keeps or picks theirs
 	LP::FManners* Mn = Manners.Get();
 	LP::FMannerNow MNow;
@@ -1308,6 +1329,12 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 					Body->SetManner(0, 0, 0.f, -1.f, false, nullptr, nullptr);
 					Body->Drive(RideAt, RideYaw, bSeated ? EPersonPose::Sit : EPersonPose::Stand, 0, 0.f, bSeated ? 44.f : 0.f, DeltaTime,
 						bWasHidden || bSeated || LyudMotion::Smooth());      // (what carries them moves: no spring behind it)
+					// (hidden to the nearest-few pick while carried: out of the cabin in sight, the body is kept till the next
+					// pick, not handed back the frame they step out and made again a quarter second later)
+					if (P.bTown && TownAllowed.IsValidIndex(P.Id))
+					{
+						TownAllowed[P.Id] = true;
+					}
 				}
 			}
 			continue;
@@ -1323,7 +1350,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			ReleaseBody(P.Id);
 			continue;
 		}
-		ANpcBody* Body = bShow ? BodyFor(P.Id) : (P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr);
+		ANpcBody* Body = bShow ? BodyFor(P.Id, Dist < 3000.f) : (P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr);
 		if (!Body)
 		{
 			continue;
@@ -1712,9 +1739,16 @@ void UPeopleLifeSubsystem::UpdateThingHolds(bool bReleaseAll)
 	{
 		return;
 	}
-	const LP::FWorld& S = *Sim;
+	LP::FWorld& S = *Sim;
+	// the seat the hero sits on is taken for the life too (as the counters' spots he stands on): nobody is sent to it to sit
+	// down in him (a resident's own armchair at the library, a guest's chair); those already on their way go on
+	const FString HeroSeat = !bReleaseAll && Things->IsSittingOnThing() ? Things->SeatedThingId() : FString();
 	for (FThingHold& H : ThingHolds)
 	{
+		if (H.Slot >= 0 && H.Slot < (int32)S.Slots.size() && S.Slots[(size_t)H.Slot].Queue < 0)
+		{
+			S.Slots[(size_t)H.Slot].bHeld = !HeroSeat.IsEmpty() && H.Thing == HeroSeat;
+		}
 		bool bAt = false;
 		if (!bReleaseAll && H.Slot >= 0 && H.Slot < (int32)S.Slots.size())
 		{
@@ -1787,6 +1821,12 @@ void UPeopleLifeSubsystem::PickTownBodies(const FVector& Cam, float Draw)
 		}
 		const FVector At = LyudSimUnits::ToUE(P.Pos);
 		float D = FVector::Dist(At, Cam);
+		// indoors (a stair's flights, a room walked through) Present draws nobody past 40 m: none of the few bodies for them
+		// there (they took the places of people in the street the camera sees, who were then not drawn)
+		if (P.bIndoors && D >= 4000.f)
+		{
+			continue;
+		}
 		// whoever has a body keeps it a little longer (no flicker of bodies passed back and forth in a crowd)
 		const ANpcBody* Has = P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr;
 		const bool bHas = Has && !Has->IsHidden();
