@@ -1313,11 +1313,10 @@ namespace LyudMusic
 				}
 				return false;
 			}
+			// The hero's switch is his: even an auto radio switched back on in its hours stays on past them
+			// (switched on a minute before closing, it would otherwise say "on" and fall silent).
 			RadiosOff.erase(Thing);
-			if (!(IsAutoOn(Act) && Minute >= AutoOnFrom && Minute < AutoOnTo))
-			{
-				RadiosOn.insert(Thing);
-			}
+			RadiosOn.insert(Thing);
 			return true;
 		}
 

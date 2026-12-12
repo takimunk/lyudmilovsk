@@ -406,6 +406,7 @@ int main(int Argc, char** Argv)
 		CHECK(M.IsRadioOn("b1", "pu_bakery_radio", 3, 600) && !M.IsRadioOn("b1", "pu_bakery_radio", 3, 23 * 60), "a bakery radio plays in its hours");
 		CHECK(!M.ToggleRadio("b1", "pu_bakery_radio", 3, 600) && !M.IsRadioOn("b1", "pu_bakery_radio", 3, 700), "switched off for the day");
 		CHECK(M.IsRadioOn("b1", "pu_bakery_radio", 4, 600), "back on the next day");
+		CHECK(M.ToggleRadio("b1", "pu_bakery_radio", 4, 600) == false && M.ToggleRadio("b1", "pu_bakery_radio", 4, M.AutoOnTo - 1) && M.IsRadioOn("b1", "pu_bakery_radio", 4, M.AutoOnTo + 30), "switched back on just before closing, it keeps playing");
 		// request
 		M.LastRecord = 7;
 		CHECK(M.PostRequest(10, "P-WAVE/records_hits") && M.Request.Track == M.Records[7].Track, "a request for the last record played");
