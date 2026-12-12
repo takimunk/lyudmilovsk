@@ -101,7 +101,10 @@ struct FLyudEyepieceView
 	/** What Hint and Power were made for (the hint's index, the eyepiece's power, the language): made again only on a change. */
 	int32 HintFor = -1;
 	int32 PowerFor = -1;
+	/** LyudText::Language() hands out one interned string per language, so these compare by pointer. */
 	const FString* HintLanguage = nullptr;
+	/** The language Keys was made in (per view, not a static shared by every world's telescope). */
+	const FString* KeysLanguage = nullptr;
 };
 
 namespace LyudScopeImpl
@@ -655,6 +658,7 @@ bool ULyudTelescope::Begin(const FVector& At, float FacingYaw, const FString& Ki
 
 	View = MakeShared<FLyudEyepieceView>();
 	View->Keys = LyudText::Get(TEXT("scope.keys"));
+	View->KeysLanguage = &LyudText::Language();
 	View->Caption = Caption;
 	SayLeft = Caption.IsEmpty() ? 0.f : 9.f;
 	MakeBrushes();
@@ -1300,10 +1304,9 @@ void ULyudTelescope::Tick(float DeltaTime)
 		return;
 	}
 	// the key line was resolved at Begin: a language switch in the pause menu over the eyepiece re-reads it
-	static FString KeysLanguage;
-	if (KeysLanguage != LyudText::Language())
+	if (const FString* Lang = &LyudText::Language(); Lang != View->KeysLanguage)
 	{
-		KeysLanguage = LyudText::Language();
+		View->KeysLanguage = Lang;
 		View->Keys = LyudText::Get(TEXT("scope.keys"));
 	}
 	// the pause menu over the eyepiece: its keys and mouse are the menu's, not the tube's (E there would step back, W / S turn eyepieces)
