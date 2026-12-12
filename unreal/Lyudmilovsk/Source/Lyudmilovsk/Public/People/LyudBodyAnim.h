@@ -217,6 +217,11 @@ public:
 			FistUntil[Side] = Clock + Seconds;
 		}
 	}
+	/** How fast the person goes on their own legs (cm/s; ANpcBody::Drive every time it places them): breathlessness and the
+	 *  lean into the motion go by it, not by how the body moves through the world (a cabin's, a train's riders are carried
+	 *  at metres a second: they sat in it panting as after a run, and the standing ones leaned forward). Negative: by the
+	 *  body's own motion through the world (the club's placed people, a rider on a bicycle). */
+	void SetOwnSpeed(float CmS) { OwnSpeed = CmS; }
 	/** The steps' length against the walk clip's (ANpcBody works it out from the speed; 1 = as the clip). Eased. */
 	void SetStride(float Scale) { StrideWant = Scale; }
 	/** Looks at the look candidate for Seconds from now (somebody noticed something), not when it happens to. */
@@ -311,6 +316,7 @@ private:
 	FVector Vel = FVector::ZeroVector;
 	FVector Accel = FVector::ZeroVector;           // smoothed (cm/s2): the lean into a start and out of a stop
 	float StrideWant = 1.f;
+	float OwnSpeed = -1.f;
 	float LastYaw = 0.f;
 	float YawRate = 0.f;
 	float FootAlpha = 0.f;

@@ -814,6 +814,7 @@ void ULyudBodyAnimInstance::ResetForNewPerson()
 	HandAlpha = 0.f;
 	FootTraceAge = 1e9f;
 	bHasLast = false;
+	OwnSpeed = -1.f;
 	Vel = FVector::ZeroVector;
 	Accel = FVector::ZeroVector;
 	YawRate = 0.f;
@@ -1076,19 +1077,23 @@ void ULyudBodyAnimInstance::UpdateBody(USkeletalMeshComponent* Mesh, float Dt)
 			Acc = Accel;
 		}
 		YawRate += (FMath::FindDeltaAngleDegrees(LastYaw, Yaw) / Dt - YawRate) * FMath::Min(1.f, Dt * 5.f);
-		const float Speed = Vel.Size2D();
+		const float WorldSpeed = Vel.Size2D();
 		// teleports (a person placed, a snap into a seat) aren't motion
-		if (Speed > 800.f)
+		if (WorldSpeed > 800.f)
 		{
 			Vel = FVector::ZeroVector;
 			Accel = FVector::ZeroVector;
 		}
+		// what their legs do (SetOwnSpeed); carried faster than that (a cabin, a train), the motion through the world is not
+		// theirs: no lean into it, nor into its jolts
+		const float Speed = OwnSpeed >= 0.f ? OwnSpeed : WorldSpeed;
+		const bool bCarried = OwnSpeed >= 0.f && WorldSpeed > OwnSpeed + 100.f;
 		// breathless after walking (a little) and running (a lot)
 		Exertion = FMath::Clamp(Exertion + Dt * (Speed > 250.f ? 0.06f : Speed > 60.f ? 0.006f : -0.03f), 0.f, 1.f);
 		if (bOnFeet)
 		{
 			const FVector Fwd = C.GetRotation().RotateVector(FVector::YAxisVector);     // the mesh faces +Y
-			const float FwdAcc = FMath::Clamp((float)FVector::DotProduct(Acc, Fwd), -300.f, 300.f);
+			const float FwdAcc = bCarried ? 0.f : FMath::Clamp((float)FVector::DotProduct(Acc, Fwd), -300.f, 300.f);
 			const FVector2D Want(FMath::Clamp(FwdAcc * 0.012f + Speed * 0.006f, -4.f, 6.f),
 				bSmooth ? FMath::Clamp(-YawRate * Speed * 0.0006f, -4.f, 4.f) : FMath::Clamp(-YawRate * Speed * 0.0009f, -7.f, 7.f));
 			Lean += (Want - Lean) * FMath::Min(1.f, Dt * 4.f);

@@ -3955,6 +3955,8 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 	{
 		Anim->SetEyesShut(Pose == EPersonPose::Sleep && Transit == 0);
+		// (their legs' speed: carried in a cabin or a train they are not out of breath, nor leaning into its motion)
+		Anim->SetOwnSpeed(bFeet ? GaitSpeed : 0.f);
 		Anim->SetChatter((Pose == EPersonPose::Talk && Transit == 0) || Clock < ChatterUntil);
 		if (Transit != 0 || (Pose != EPersonPose::Computer && Pose != EPersonPose::Work))
 		{
