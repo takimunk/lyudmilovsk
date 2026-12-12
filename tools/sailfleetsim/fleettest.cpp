@@ -97,7 +97,7 @@ struct FSim
 	double MaxLaunchSpeed = 0.0;
 	// what the school must never do: put a boat on the pier, among the moored rowing boats, onto the beach or the
 	// bathers' strip away from the corridor, aground out at work (docs/yacht_school.md "Water")
-	double MinPierGap = 1e9, MinMooringGap = 1e9, MinOffshoreAway = 1e9;
+	double MinPierGap = 1e9, MinMooringGap = 1e9, MinOffshoreAway = 1e9, MaxDownS = 0.0;
 	int AwayGroundings = 0, AwayTouches = 0;
 	double AwayAground[32] = {};
 
@@ -226,6 +226,7 @@ struct FSim
 				}
 			}
 			if (B.Events & EvTurtle) Turtles++;
+			MaxDownS = std::max(MaxDownS, U.CapsizedS);
 			bFinite = bFinite && std::isfinite(B.X + B.Y + B.Yaw + B.VX + B.VY + B.Heel);
 		}
 		double Th = 0.0, Tu = 0.0;
@@ -287,7 +288,7 @@ static std::vector<int> SailorsOf(const std::string& Group, int ClassMask)
 struct FSessionResult
 {
 	int Boats = 0, Home = 0, Capsizes = 0, Contacts = 0, Laps = 0, Tows = 0, AwayGroundings = 0;
-	double MaxOutside = 0.0, RecallMin = 0.0, Metres = 0.0, PierGap = 0.0, MooringGap = 0.0, OffshoreAway = 0.0;
+	double MaxOutside = 0.0, RecallMin = 0.0, Metres = 0.0, PierGap = 0.0, MooringGap = 0.0, OffshoreAway = 0.0, MaxDownS = 0.0;
 	bool bFinite = true, bLaid[2] = { true, true };
 };
 
@@ -345,6 +346,7 @@ static FSessionResult RunSession(const std::string& Group, double WindMs, double
 	}
 	R.RecallMin = RecallAt >= 0.0 ? (S.T - RecallAt) / 60.0 : 0.0;
 	R.Contacts = S.Brain.Contacts;
+	R.MaxDownS = S.MaxDownS;
 	R.PierGap = S.MinPierGap; R.MooringGap = S.MinMooringGap; R.OffshoreAway = S.MinOffshoreAway; R.AwayGroundings = S.AwayGroundings;
 	R.bFinite = S.bFinite;
 	for (const FFleetUnit& U : S.Brain.Units)
@@ -564,6 +566,8 @@ static void TestSessions(bool bQuick)
 			Check(R.MaxOutside <= 15.0 && R.bLaid[0] && R.bLaid[1], Str("%s: nobody leaves the area (farthest outside, m); buoys laid", Name.c_str()).c_str(), R.MaxOutside);
 			Check(R.PierGap > 1.0 && R.MooringGap > 0.5 && R.OffshoreAway >= GParams.SwimLineM - 10.0 && R.AwayGroundings == 0,
 				Str("%s: clear of the pier (%.1f m) and the moorings (%.1f m), off the bathers (%.0f m), never stuck aground out there (%d); pier gap", Name.c_str(), R.PierGap, R.MooringGap, R.OffshoreAway, R.AwayGroundings).c_str(), R.PierGap);
+			// capsized and righted: by her crew, else the launch comes (a child's boat after 20 s, any after 60)
+			Check(R.Capsizes == 0 || R.MaxDownS <= 180.0, Str("%s: every capsized boat is upright again within 3 minutes (%d capsizes); the longest down, s", Name.c_str(), R.Capsizes).c_str(), R.MaxDownS);
 			Check(R.Contacts <= 10 * R.Boats && R.Laps >= R.Boats / 2 && R.Metres / R.Boats > 1500.0, Str("%s: contacts (laps %d, %.0f m a boat, %d capsizes, %d tows)", Name.c_str(), R.Laps, R.Metres / R.Boats, R.Capsizes, R.Tows).c_str(), R.Contacts);
 		}
 	}
