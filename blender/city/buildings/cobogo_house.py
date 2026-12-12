@@ -891,12 +891,12 @@ def _third_pass(B):
     _shadow_lattice(B, 15.2, 16.9, 3.75)
     T("garden_shade", "board", (16.0, 4.2, 0.5), 0.0, topic="view")
     # ------------------------------------------------------------ the stair: something at every turn
-    fu.plant(B, -13.6, 14.6, ZF[1], 0.7, "CT_PlasterRed")
+    fu.plant(B, -13.6, 14.55, ZF[1], 0.7, "CT_PlasterRed")
     T("stair_turn_1", "board", (-13.6, 14.6, ZF[1] + 0.6), 0.0, topic="garden")
-    kit.cup(B, -13.6, 14.55, ZF[2], 0.0)
-    box(det, "CT_ConcreteWhite", -13.78, -13.48, 14.72, 14.82, ZF[2], ZF[2] + 0.02, faces="xXyYZ")
+    kit.cup(B, -13.62, 14.42, ZF[2], 0.0)
+    box(det, "CT_ConcreteWhite", -13.78, -13.48, 14.56, 14.7, ZF[2], ZF[2] + 0.02, faces="xXyYZ")
     T("stair_turn_2", "board", (-13.6, 14.6, ZF[2] + 0.3), 0.0, topic="local")
-    _bell(B, -13.6, 14.74, ZF[3] + 0.95)
+    _bell(B, -13.6, 14.865, ZF[3] + 1.0)
     T("stair_bell", "machine", (-13.6, 14.56, ZF[3] + 1.25), 0.0, what="bell")
     # ------------------------------------------------------------ the neighbours' doors on the gallery
     for fid in NEIGHBOURS:
