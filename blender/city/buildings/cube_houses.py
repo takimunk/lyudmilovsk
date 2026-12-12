@@ -34,8 +34,11 @@ INFO = {
 }
 
 COUNT = 7
-VARIANTS = {"P-T1H1": {"COUNT": 5, "WHO": "a"},       # the plan's two plots: 40 m and 60 m fronts; one cube (c2) is open
-            "P-T2H1": {"COUNT": 7, "WHO": "b", "DEEP": True}}   # in each: "a" two flatmates, "b" the Dubovik family
+VARIANTS = {"P-T1H1": {"COUNT": 5, "WHO": "a", "DEEP2": 4, "STORY": "berzins"},   # the plan's two plots: 40 m and 60 m
+            "P-T2H1": {"COUNT": 7, "WHO": "b", "DEEP": True}}   # fronts; one cube (c2) is open in each: "a" two flatmates,
+#                                                                 "b" the Dubovik family; on P-T1H1 the last cube (c5) too
+DEEP2 = None                 # index of a second open cube built as a deep home (its things renamed by _i)
+STORY = "dubovik"            # the deep home's household: "dubovik" (P-T2H1, c2) or "berzins" (P-T1H1, c5)
 WHO = "a"
 DEEP = False                 # the open cube as a home of three levels (a steep stair, the bedrooms, the nook under the ridge)
 HOUSE = 1                    # index of the open cube (entrance c2, flat 0-02)
@@ -449,10 +452,13 @@ def build(B):
         fr = Frame(P[i][0], P[i][1], th[i])
         fid = "0-%02d" % (i + 1)
         B.flat(fid, storey=0, beds=2 + (i % 2), door=fr((0.0, -1.5 + 1.3, 0.0)), entrance="c%d" % (i + 1))
-        _pillar(B, fr, zb + 1.9, "c%d" % (i + 1), lobby=(i == HOUSE))
-        _niche(B, fr, math.degrees(th[i]), i, open_back=(i == HOUSE))
-        _cube(B, fr, i, zb, COLOURS[i % len(COLOURS)], fid, deep=(DEEP and i == HOUSE))
-        if i == HOUSE:
+        opn = i in (HOUSE, DEEP2)
+        _pillar(B, fr, zb + 1.9, "c%d" % (i + 1), lobby=opn)
+        _niche(B, fr, math.degrees(th[i]), i, open_back=opn)
+        _cube(B, fr, i, zb, COLOURS[i % len(COLOURS)], fid, deep=((DEEP and i == HOUSE) or i == DEEP2))
+        if i == DEEP2:
+            _deep_house(B, fr, th[i], zb)
+        elif i == HOUSE:
             if DEEP:
                 _deep_house(B, fr, th[i], zb)
             else:
@@ -574,6 +580,19 @@ CORE_U, CORE_V = 0.7, 1.5            # the service core: |u| < CORE_U, v > CORE_
 LOBBY = (-1.15, 1.15, -0.1, 1.3, 2.6)    # the street room in the pillar: u0, u1, v0, v1, ceiling
 
 
+_IN_DEEP = False
+
+
+def _i(tid):
+    """A thing / spot id of the deep home: the Duboviks' as written; the Berzins' (P-T1H1, beside the flatmates' cube,
+    whose ids are cu_*) as cz_*."""
+    if STORY == "dubovik" or not _IN_DEEP:
+        return tid
+    if tid.startswith("stair_"):
+        return "cz_" + tid
+    return "cz_" + tid[3:] if tid.startswith("cu_") else tid
+
+
 def _half(zr):
     """Half width of the room at height zr over the cube's lowest edge (inside the lining)."""
     return min(zr - K, 2 * H - K - zr)
@@ -606,10 +625,12 @@ class _House:
         return fn(self.B, x, y, self.zb + F, self.a + yaw, **kw)
 
     def thing(self, tid, kind, u, v, z, yaw=0.0, **props):
-        self.B.thing(tid, kind, self.w(u, v, z), self.a + yaw, **props)
+        if "to" in props:
+            props["to"] = _i(props["to"])
+        self.B.thing(_i(tid), kind, self.w(u, v, z), self.a + yaw, **props)
 
     def spot(self, sid, kind, u, v, F, yaw=0.0):
-        self.B.spot(sid, kind, self.w(u, v, F), self.a + yaw)
+        self.B.spot(_i(sid), kind, self.w(u, v, F), self.a + yaw)
 
     def lamp(self, u, v, z, lumens=420, radius=6.0, colour="#FFD9A8"):
         self.B.lamp(self.w(u, v, z), lumens=lumens, colour=colour, kind="public", radius=radius)
@@ -1106,12 +1127,15 @@ def _deep_shell(B, fr, zb):
 
 def _deep_house(B, fr, th, zb):
     """The deep cube (see the section comment above)."""
+    global _IN_DEEP
+    _IN_DEEP = True
     _deep_shell(B, fr, zb)
     _lobby_shell(B, fr, stair=True)
     _deep_street(B, fr, th)
     _deep_living(B, fr, th, zb)
     _deep_bedroom(B, fr, th, zb)
     _deep_nook(B, fr, th, zb)
+    _IN_DEEP = False
 
 
 def _deep_street(B, fr, th):
@@ -1197,16 +1221,25 @@ def _deep_living(B, fr, th, zb):
     p.core(-1.25, 1.25, -VE + 0.02, -1.95, 0.0, 0.41)
     p.done(solid=True, top=0.52)
     h.thing("cu_liv_window_seat", "seat", 0.45, -2.15, F + 0.52, 0.0, height=0.52)
-    p = h.piece(F, "binoculars")
-    for du in (-0.04, 0.04):
-        p.rod("CT_ConcreteDark", (-0.75 + du, -2.2, 0.565), (-0.75 + du, -2.06, 0.565), 0.034, 8, caps=True)
-    p.box("CT_Steel", -0.77, -0.73, -2.16, -2.1, 0.55, 0.585)
-    p.rod("CT_Leather", (-0.79, -2.12, 0.53), (-0.6, -2.0, 0.525), 0.01, 3)
-    p.done()
-    h.thing("cu_d_binoculars", "take", -0.75, -2.12, F + 0.6, 180.0)
+    if STORY == "berzins":                # Isla's old wooden metronome on the window bench
+        p = h.piece(F, "metronome")
+        p.hexa(kit.WOOD, [(-0.83, -2.2, 0.52), (-0.67, -2.2, 0.52), (-0.67, -2.06, 0.52), (-0.83, -2.06, 0.52)],
+               [(-0.77, -2.15, 0.74), (-0.73, -2.15, 0.74), (-0.73, -2.11, 0.74), (-0.77, -2.11, 0.74)])
+        p.rod(kit.STEEL, (-0.75, -2.215, 0.56), (-0.72, -2.215, 0.73), 0.006, 3)
+        p.box(kit.BRASS, -0.735, -0.715, -2.225, -2.205, 0.66, 0.68)
+        p.done()
+        h.thing("cu_b_metronome", "board", -0.75, -2.12, F + 0.62, 180.0)
+    else:
+        p = h.piece(F, "binoculars")
+        for du in (-0.04, 0.04):
+            p.rod("CT_ConcreteDark", (-0.75 + du, -2.2, 0.565), (-0.75 + du, -2.06, 0.565), 0.034, 8, caps=True)
+        p.box("CT_Steel", -0.77, -0.73, -2.16, -2.1, 0.55, 0.585)
+        p.rod("CT_Leather", (-0.79, -2.12, 0.53), (-0.6, -2.0, 0.525), 0.01, 3)
+        p.done()
+        h.thing("cu_d_binoculars", "take", -0.75, -2.12, F + 0.6, 180.0)
     h.thing("cu_liv_view_front", "board", -0.75, -VE + 0.03, F + 1.4, 180.0, topic="view")
     h.thing("cu_liv_view_back", "board", -0.3, VE - 0.03, F + 1.5, 0.0, topic="view")
-    hk.window_latch(B, "cu_d_window", h.xy(0.0, -VE), z=zb + F, room=_cube_room(h, 1.2))
+    hk.window_latch(B, _i("cu_d_window"), h.xy(0.0, -VE), z=zb + F, room=_cube_room(h, 1.2))
     # --- the left slope: a sofa built into it, bolsters against the slope
     p = h.piece(F, "sofa_wedge", "floor")
     _wedge(p, -1, -1.8, -0.42, wl, 1.0, 0.42, "CT_Wood", "CT_Wood")
@@ -1220,11 +1253,19 @@ def _deep_living(B, fr, th, zb):
     h.thing("cu_liv_sofa_b", "seat", -1.3, -0.75, F + 0.54, 90.0, height=0.54)
     # --- the middle: a rug (the room is the family's floor: no table); the game of dominoes lies on the window bench
     h.kp(kit.rug, -0.1, -1.05, F, 0.0, w=1.4, d=1.5, name="rug", seed=8)
-    p = h.piece(F, "dominoes")
-    p.box(kit.WOOD, -0.42, 0.08, -2.3, -2.0, 0.52, 0.535)
-    _dominoes(p, -0.15, -2.22, 0.535)
-    p.done()
-    h.thing("cu_liv_table", "play", -0.15, -2.12, F + 0.58, 180.0, what="dominoes")
+    if STORY == "berzins":                # the choir's scores spread on the bench, a pencil across them
+        p = h.piece(F, "scores")
+        for k, (uu, vv, mat) in enumerate(((-0.3, -2.18, "CT_Paper"), (-0.05, -2.14, "CT_Paper"), (0.1, -2.2, "CT_PlasterBlue"))):
+            p.box(mat, uu - 0.1, uu + 0.1, vv - 0.14, vv + 0.14, 0.52 + 0.004 * k, 0.526 + 0.004 * k)
+        p.rod("CT_PlasterYellow", (-0.2, -2.25, 0.54), (-0.08, -2.1, 0.54), 0.005, 4)
+        p.done()
+        h.thing("cu_b_scores", "board", -0.15, -2.12, F + 0.58, 180.0)
+    else:
+        p = h.piece(F, "dominoes")
+        p.box(kit.WOOD, -0.42, 0.08, -2.3, -2.0, 0.52, 0.535)
+        _dominoes(p, -0.15, -2.22, 0.535)
+        p.done()
+        h.thing("cu_liv_table", "play", -0.15, -2.12, F + 0.58, 180.0, what="dominoes")
     # --- the right slope, front: a low bookshelf with a deep top: the radio, Ananya's record player, the photos
     h.kp(kit.bookshelf, 1.33, -1.1, F, 270.0, w=1.3, h=0.85, levels=3, topic="kids", seed=45)
     p = h.piece(F, "ledge_wedge", "floor")
@@ -1248,10 +1289,10 @@ def _deep_living(B, fr, th, zb):
     p = h.piece(F, "worktop_wedge", "floor")
     _wedge(p, 1, -0.25, 1.55, wl, 1.33, 0.896, "CT_PlasterGrey", "CT_PlasterGrey", core=False)
     p.done()
-    hk.kettle(B, "cu_d_kettle", kx, ky, kyaw, zb + F, modules=mods)
-    hk.cupboard_thing(B, "cu_d_cupboard", kx, ky, kyaw, zb + F, modules=mods, k=3)
-    hk.tap_thing(B, "cu_d_tap", *hk._local(kx, ky, kyaw, -0.3, 0.0), kyaw, zb + F)
-    hk.note_left(B, "cu_d_note", *h.xy(1.25, 0.1), zb + F + 0.9, h.a + 270.0)
+    hk.kettle(B, _i("cu_d_kettle"), kx, ky, kyaw, zb + F, modules=mods)
+    hk.cupboard_thing(B, _i("cu_d_cupboard"), kx, ky, kyaw, zb + F, modules=mods, k=3)
+    hk.tap_thing(B, _i("cu_d_tap"), *hk._local(kx, ky, kyaw, -0.3, 0.0), kyaw, zb + F)
+    hk.note_left(B, _i("cu_d_note"), *h.xy(1.25, 0.1), zb + F + 0.9, h.a + 270.0)
     h.kp(kit.cup, 1.75, 0.35, F + 0.9, 0.0)
     h.kp(kit.cup, 1.85, 0.5, F + 0.9, 30.0)
     h.kp(kit.plant, 2.0, 0.95, F + 0.9, 0.0, kind="cactus", pot="CT_PlasterRed", h=0.3, seed=21)
@@ -1273,7 +1314,7 @@ def _deep_living(B, fr, th, zb):
     p = h.piece(F, "stair_post")
     p.box("CT_Wood", -0.58, -0.52, 2.17, 2.23, 0.0, 1.25)
     p.done()
-    hk.switch(B, "cu_liv_switch", *h.xy(-0.52, 2.2), h.a + 90.0, z=zb + F, zc=1.15)
+    hk.switch(B, _i("cu_liv_switch"), *h.xy(-0.52, 2.2), h.a + 90.0, z=zb + F, zc=1.15)
     p = h.piece(F, "under_stair", "floor")              # a cupboard under the flight's high end: Thibault's tackle
     p.box("CT_WoodLight", -1.25, -0.65, -0.35, 0.2, 0.0, 1.2, f="xXyYZ")
     for (va, vb) in ((-0.32, -0.08), (-0.06, 0.17)):
@@ -1282,11 +1323,25 @@ def _deep_living(B, fr, th, zb):
     p.core(-1.23, -0.67, -0.33, 0.18, 0.0, 1.18)
     p.done(solid=True, top=1.2)
     h.thing("cu_d_understair", "board", -0.55, -0.08, F + 0.7, 90.0, topic="understair")
-    p = h.piece(F, "rods")                              # rods leaning on the slope beside the flight
-    for k, vv in enumerate((0.7, 0.95, 1.2)):
-        p.rod(kit.WOODL if k % 2 else "CT_Plaster", (-1.36, vv, 0.03), (-1.36 - 0.6, vv + 0.08, 1.85), 0.012, 4)
-        p.cyl("CT_Leather", -1.36 - 0.6 * 0.12, vv + 0.01, 0.2, 0.42, 0.02, 6)
-    p.done()
+    if STORY == "berzins":                # Isla's music stand beside the flight, a score open on it
+        p = h.piece(F, "music_stand")
+        for k in range(3):
+            a = 2 * math.pi * k / 3
+            p.rod(kit.STEEL, (-1.05 + 0.18 * math.cos(a), 0.9 + 0.18 * math.sin(a), 0.0), (-1.05, 0.9, 0.35), 0.008, 3)
+        p.rod(kit.STEEL, (-1.05, 0.9, 0.35), (-1.05, 0.9, 1.08), 0.01, 4)
+        desk = [(-1.05 + 0.13 * c, 0.9 + dv, 1.05 + dz) for (c, dv, dz) in ((-1.9, 0.0, 0.0), (1.9, 0.0, 0.0),
+                                                                             (1.9, 0.12, 0.3), (-1.9, 0.12, 0.3))]
+        p.face("CT_ConcreteDark", desk)
+        p.face("CT_ConcreteDark", desk[::-1])
+        p.face("CT_Paper", [(x, y - 0.006, z + 0.01) for (x, y, z) in desk][::-1])
+        p.done()
+        h.thing("cu_b_stand", "board", -1.05, 0.85, F + 1.15, 180.0)
+    else:
+        p = h.piece(F, "rods")                              # rods leaning on the slope beside the flight
+        for k, vv in enumerate((0.7, 0.95, 1.2)):
+            p.rod(kit.WOODL if k % 2 else "CT_Plaster", (-1.36, vv, 0.03), (-1.36 - 0.6, vv + 0.08, 1.85), 0.012, 4)
+            p.cyl("CT_Leather", -1.36 - 0.6 * 0.12, vv + 0.01, 0.2, 0.42, 0.02, 6)
+        p.done()
     h.lamp(0.0, -1.0, F + 1.8, 420, 6.0)
     h.lamp(0.1, 1.0, F + 1.8, 360, 5.5, "#FFE0B0")
     h.spot("cu_window", "view", 0.0, -1.6, F, 0.0)
@@ -1320,43 +1375,61 @@ def _deep_bedroom(B, fr, th, zb):
     p = h.piece(F, "garden_wedge", "floor")
     _wedge(p, -1, -2.2, -0.5, wl, 1.3, 0.5, "CT_Wood", "CT_WoodLight", upper=True)
     p.done(solid=True, top=0.5)
-    p = h.piece(F, "garden_things")
-    for k, vv in enumerate((-1.95, -1.52)):
-        _tray(p, -1.75, vv, 0.5, w=0.32, d=0.38, sprouts=5, seed=k + 5)
-    _can(p, -1.62, -1.02, 0.5)
-    p.box(kit.WOOD, -1.78, -1.42, -0.88, -0.6, 0.5, 0.52)                  # the snail's jar: a glass box on a board
-    p.box("CT_Glass", -1.76, -1.44, -0.86, -0.62, 0.52, 0.74, f="xXyYZ")
-    p.box("CT_ConcreteDark", -1.755, -1.445, -0.855, -0.625, 0.52, 0.56, f="Z")
-    p.box("CT_Leaf", -1.7, -1.62, -0.8, -0.72, 0.56, 0.58)
-    p.cyl("CT_PlasterPink", -1.53, -0.7, 0.56, 0.6, 0.025, 6)
-    p.box("CT_Paper", -2.05, -1.85, -1.3, -1.12, 0.5, 0.52)                  # Mette's notebook, open
-    p.box("CT_PlasterGreen", -2.06, -1.84, -1.31, -1.11, 0.5, 0.505)
-    p.done()
-    for k, (vv, kind, pot) in enumerate(((-2.1, "fern", "CT_PlasterYellow"), (-0.55, "cactus", "CT_PlasterRed"))):
-        h.kp(kit.plant, -2.0, vv, F + 0.5, 0.0, kind=kind, pot=pot, h=0.35, seed=40 + k)
-    h.thing("cu_tip_trays", "board", -1.6, -1.75, F + 0.65, 90.0, topic="seedlings")
-    h.thing("cu_tip_can", "machine", -1.5, -1.04, F + 0.6, 90.0, what="watering")
-    h.thing("cu_tip_garden", "shelf", -1.6, -1.38, F + 0.6, 90.0, topic="garden")
-    h.thing("cu_d_snail", "board", -1.45, -0.74, F + 0.65, 90.0, topic="snail")
+    if STORY == "berzins":                # Isla's little keyboard and Marketa's school things on the bench
+        p = h.piece(F, "keyboard")
+        p.box("CT_ConcreteDark", -1.9, -1.5, -2.05, -1.25, 0.5, 0.56)
+        p.box("CT_TileWhite", -1.66, -1.52, -2.02, -1.28, 0.56, 0.57)
+        for k in range(10):
+            vv = -2.0 + k * 0.07
+            if k % 7 not in (2, 6):
+                p.box("CT_ConcreteDark", -1.6, -1.53, vv + 0.045, vv + 0.075, 0.57, 0.585)
+        p.box("CT_Paper", -2.05, -1.85, -1.1, -0.85, 0.5, 0.52)          # Marketa's exercise book
+        p.box("CT_PlasterBlue", -2.06, -1.84, -1.11, -0.84, 0.5, 0.505)
+        p.cyl("CT_PlasterRed", -1.6, -0.75, 0.5, 0.6, 0.035, 8)            # a mug of pencils
+        p.done()
+        for k, (vv, kind, pot) in enumerate(((-2.1, "fern", "CT_PlasterYellow"), (-0.55, "cactus", "CT_PlasterRed"))):
+            h.kp(kit.plant, -2.0, vv, F + 0.5, 0.0, kind=kind, pot=pot, h=0.35, seed=40 + k)
+        h.thing("cu_b_keys", "board", -1.55, -1.65, F + 0.65, 90.0)
+        h.thing("cu_b_homework", "board", -1.55, -0.95, F + 0.6, 90.0)
+    else:
+        p = h.piece(F, "garden_things")
+        for k, vv in enumerate((-1.95, -1.52)):
+            _tray(p, -1.75, vv, 0.5, w=0.32, d=0.38, sprouts=5, seed=k + 5)
+        _can(p, -1.62, -1.02, 0.5)
+        p.box(kit.WOOD, -1.78, -1.42, -0.88, -0.6, 0.5, 0.52)                  # the snail's jar: a glass box on a board
+        p.box("CT_Glass", -1.76, -1.44, -0.86, -0.62, 0.52, 0.74, f="xXyYZ")
+        p.box("CT_ConcreteDark", -1.755, -1.445, -0.855, -0.625, 0.52, 0.56, f="Z")
+        p.box("CT_Leaf", -1.7, -1.62, -0.8, -0.72, 0.56, 0.58)
+        p.cyl("CT_PlasterPink", -1.53, -0.7, 0.56, 0.6, 0.025, 6)
+        p.box("CT_Paper", -2.05, -1.85, -1.3, -1.12, 0.5, 0.52)                  # Mette's notebook, open
+        p.box("CT_PlasterGreen", -2.06, -1.84, -1.31, -1.11, 0.5, 0.505)
+        p.done()
+        for k, (vv, kind, pot) in enumerate(((-2.1, "fern", "CT_PlasterYellow"), (-0.55, "cactus", "CT_PlasterRed"))):
+            h.kp(kit.plant, -2.0, vv, F + 0.5, 0.0, kind=kind, pot=pot, h=0.35, seed=40 + k)
+        h.thing("cu_tip_trays", "board", -1.6, -1.75, F + 0.65, 90.0, topic="seedlings")
+        h.thing("cu_tip_can", "machine", -1.5, -1.04, F + 0.6, 90.0, what="watering")
+        h.thing("cu_tip_garden", "shelf", -1.6, -1.38, F + 0.6, 90.0, topic="garden")
+        h.thing("cu_d_snail", "board", -1.45, -0.74, F + 0.65, 90.0, topic="snail")
     h.thing("cu_tip_sky_l", "board", -1.68, -1.1, F + 1.6, 90.0, topic="view")
     # --- the right slope: the parents' low bed at the back, Mette's at the front under the skylight, a bedside table between
     p = h.piece(F, "parents_bed", "floor")
-    _low_bed(p, 0.6, 2.15, 0.3, 2.33, "CT_PlasterPink", pillows=2, head=1)
+    _low_bed(p, 0.6, 2.15, 0.3, 2.33, "CT_PlasterGreen" if STORY == "berzins" else "CT_PlasterPink", pillows=2, head=1)
     p.done(solid=True, top=0.45)
     h.thing("cu_tip_bed", "bed", 1.2, 1.2, F + 0.45, 270.0, rest="private", height=0.45)
     p = h.piece(F, "mette_bed", "floor")
     _low_bed(p, 1.0, 1.9, -2.3, -0.45, "CT_PlasterYellow", pillows=1, head=1)
     p.box(kit.WOODL, 0.97, 1.0, -2.3, -0.45, 0.25, 0.55, f="xXyYZ")         # a low guard board on the room side
     p.done(solid=True, top=0.45)
-    h.thing("cu_d_mette_bed", "bed", 1.35, -1.3, F + 0.45, 270.0, rest="private", height=0.45)
+    h.thing("cu_b_marketa_bed" if STORY == "berzins" else "cu_d_mette_bed", "bed", 1.35, -1.3, F + 0.45, 270.0,
+            rest="private", height=0.45)
     bx, by = h.xy(1.75, 0.0)
     kit.bedside_table(B, bx, by, zb + F, h.a + 270.0)
-    hk.photo_frame(B, "cu_d_photo", bx, by, h.a + 270.0, zb + F)
+    hk.photo_frame(B, _i("cu_d_photo"), bx, by, h.a + 270.0, zb + F)
     h.thing("cu_tip_sky", "board", 1.68, -1.1, F + 1.6, 270.0, topic="view")
     # --- the toy bin under the front window, the light switch beside it
     h.kp(kit.toy_bin, 0.2, -2.05, F, 180.0, mat="CT_PlasterRed", seed=4)
     h.thing("cu_liv_play", "board", 0.2, -1.9, F + 0.4, 180.0, topic="toys")
-    hk.switch(B, "cu_tip_switch", *h.xy(-0.5, -VE), h.a + 180.0, z=zb + F, zc=1.3)
+    hk.switch(B, _i("cu_tip_switch"), *h.xy(-0.5, -VE), h.a + 180.0, z=zb + F, zc=1.3)
     h.thing("cu_tip_view_floor", "board", -0.25, -VE + 0.03, F + 0.5, 180.0, topic="view")
     # --- the ladder up to the nook
     p = h.piece(F, "nook_ladder")
@@ -1389,22 +1462,39 @@ def _deep_nook(B, fr, th, zb):
     h.kp(kit.books_stack, -0.8, 0.72, F + 0.25, 90.0, n=2, seed=17)
     h.kp(kit.books_stack, -0.78, 1.05, F + 0.25, 0.0, n=2, seed=18)
     h.thing("cu_tip_shelf", "shelf", -0.85, 0.75, F + 0.45, 0.0, topic="sun")
-    # Ananya's little telescope on a short tripod, aimed up at the ridge glass
-    p = h.piece(F, "nook_scope")
-    for k in range(3):
-        a = 2 * math.pi * k / 3 + math.pi / 2
-        p.rod(kit.WOODL, (0.1 + 0.2 * math.cos(a), 1.0 + 0.2 * math.sin(a), 0.0), (0.1, 1.0, 0.5), 0.022, 3)
-    p.cyl(kit.STEEL, 0.1, 1.0, 0.48, 0.54, 0.035, 6)
-    p.rod("CT_SteelWhite", (0.1, 0.85, 0.47), (0.1, 1.3, 0.85), 0.055, 8, caps=True)        # under the ridge: 1.1 m of room
-    p.rod(kit.BRASS, (0.1, 1.3, 0.85), (0.1, 1.34, 0.885), 0.07, 8, caps=True)
-    p.done()
-    h.thing("cu_d_scope", "machine", 0.35, 0.62, F + 0.3, 0.0, what="telescope")
-    # Mette's biscuit-tin chest at the loft's edge
-    p = h.piece(F, "nook_chest")
-    p.cyl("CT_SteelRed", -0.2, 0.62, 0.0, 0.1, 0.11, 10)
-    p.cyl(kit.BRASS, -0.2, 0.62, 0.1, 0.12, 0.115, 10)
-    p.done()
-    h.thing("cu_tip_seeds", "take", -0.2, 0.62, F + 0.2, 0.0, item="seeds")
+    if STORY == "berzins":                # Marketa's glockenspiel on the mattress's edge, her biscuit tin of badges
+        p = h.piece(F, "nook_glock")
+        p.box(kit.WOOD, -0.1, 0.4, 0.6, 0.9, 0.0, 0.05)
+        cols = ("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterGreen", "CT_PlasterBlue", "CT_PlasterPink", "CT_Plaster")
+        for k, mat in enumerate(cols):
+            uu = -0.07 + k * 0.08
+            ln = 0.26 - k * 0.025
+            p.box(mat, uu, uu + 0.06, 0.75 - ln / 2, 0.75 + ln / 2, 0.05, 0.065)
+        p.rod(kit.WOODL, (0.15, 0.52, 0.03), (0.3, 0.6, 0.03), 0.006, 3)
+        p.done()
+        h.thing("cu_b_glock", "board", 0.15, 0.62, F + 0.3, 0.0)
+        p = h.piece(F, "nook_chest")
+        p.cyl("CT_PlasterBlue", -0.5, 0.62, 0.0, 0.1, 0.11, 10)
+        p.cyl(kit.BRASS, -0.5, 0.62, 0.1, 0.12, 0.115, 10)
+        p.done()
+        h.thing("cu_b_tin", "board", -0.5, 0.62, F + 0.2, 0.0)
+    else:
+        # Ananya's little telescope on a short tripod, aimed up at the ridge glass
+        p = h.piece(F, "nook_scope")
+        for k in range(3):
+            a = 2 * math.pi * k / 3 + math.pi / 2
+            p.rod(kit.WOODL, (0.1 + 0.2 * math.cos(a), 1.0 + 0.2 * math.sin(a), 0.0), (0.1, 1.0, 0.5), 0.022, 3)
+        p.cyl(kit.STEEL, 0.1, 1.0, 0.48, 0.54, 0.035, 6)
+        p.rod("CT_SteelWhite", (0.1, 0.85, 0.47), (0.1, 1.3, 0.85), 0.055, 8, caps=True)        # under the ridge: 1.1 m of room
+        p.rod(kit.BRASS, (0.1, 1.3, 0.85), (0.1, 1.34, 0.885), 0.07, 8, caps=True)
+        p.done()
+        h.thing("cu_d_scope", "machine", 0.35, 0.62, F + 0.3, 0.0, what="telescope")
+        # Mette's biscuit-tin chest at the loft's edge
+        p = h.piece(F, "nook_chest")
+        p.cyl("CT_SteelRed", -0.2, 0.62, 0.0, 0.1, 0.11, 10)
+        p.cyl(kit.BRASS, -0.2, 0.62, 0.1, 0.12, 0.115, 10)
+        p.done()
+        h.thing("cu_tip_seeds", "take", -0.2, 0.62, F + 0.2, 0.0, item="seeds")
     # the plant corner on the right: pots under the slope
     for k, (uu, vv, kind, pot, hh) in enumerate(((0.72, 0.62, "fern", "CT_PlasterGreen", 0.26),
                                                  (0.62, 1.05, "cactus", "CT_PlasterRed", 0.22),
