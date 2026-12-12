@@ -35,6 +35,8 @@ void ULyudBirdBook::Initialize(FSubsystemCollectionBase& Collection)
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { OnChanged.Broadcast(); });
 		// this subsystem outlives the level: a new game starts with an empty book, not the last game's birds and friends
 		Saves->OnNewGame.AddWeakLambda(this, [this]() { Reset(); });
+		// ...and a load starts from an empty one too: the save's book only fills what it has
+		Saves->OnBeforeLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { Reset(); });
 	}
 }
 

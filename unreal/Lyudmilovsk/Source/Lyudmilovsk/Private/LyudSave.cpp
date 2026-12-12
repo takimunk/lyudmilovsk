@@ -363,6 +363,7 @@ void ULyudSaveSubsystem::ApplyPending(TWeakObjectPtr<UWorld> WeakWorld)
 		Save->GameTimeSeconds = 0.0;
 	}
 	ClockBase = Save->GameTimeSeconds - World->GetTimeSeconds();
+	OnBeforeLoad.Broadcast(Save);
 
 	if (APlayerController* PC = World->GetFirstPlayerController())
 	{
