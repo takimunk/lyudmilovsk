@@ -24,6 +24,7 @@ import random
 
 import furn_int3 as fu
 import interior_kit as kit
+import dress_kit as dk
 import _homekit as hk
 from citykit import box, prism, Mesh, Facade, extrude_profile
 
@@ -460,6 +461,19 @@ def _lobby(B, j, xa, xb):
         H.seat("lobby_%s_bench_w" % tag, bw)
     H.seat("lobby_%s_bench" % tag, bn)
     H.check("boxes-lobby-" + tag, overlaps=False)
+    # the season (docs/city_dress.md), off the passage to the stair: coats on the hat stand by the months, boots
+    # under the bench (felt in winter, wellingtons on rain days) and the floor trodden wet inside the door
+    pre = "lobby_%s_" % tag.lower()
+    for nm, months, n in (("winter", (12, 1, 2), 2), ("autumn", (3, 4, 10, 11), 1), ("summer", (5, 6, 7, 8, 9), 1)):
+        with B.dress(pre + "stand_" + nm, months=months, **({"chance": 0.5} if nm == "summer" else {})):
+            dk.coats_on_stand(B, ie - 0.38, 0.62, z, 0.0, season=nm, n=n, seed=j)
+    with B.dress(pre + "winter", months=(12, 1, 2), weather_not=("rain",)):
+        dk.boots(B, ie - 0.25, 1.65, z, 270.0, kind="felt", seed=j)
+    door = [e for e in B.entrances if e["id"] == tag]
+    with B.dress(pre + "rain", weather=("rain", "wet")):
+        dk.boots(B, ie - 0.25, 1.15, z, 270.0, kind="rubber", seed=j + 3)
+        if door:
+            dk.floor_wet(B, door[0]["pos"][0], 1.0, z, 0.0, w=1.0, d=1.2, seed=j)
 
 
 def _prop_at(B, fn, x, y, z, yaw, **kw):

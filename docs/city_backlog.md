@@ -160,7 +160,7 @@ rental, souvenirs, a dumpling house, a cheburek house, a beer bar). Each is now 
   globe give fortune cards, the clinic's scales say the weight, the fountains and the clinic's cooler are held to the mark,
   «Морской бой» at the Cog, the library's and the store's staff doors answer a knock, the lobby magazines are taken. Not
   built on the Mac yet. Still open: a soda-water machine (needs a mesh), the silent sound ids
-- [ ] Unique wall art per building from the atlas (no picture repeated inside one room)
+- [~] 2026-12-11 Unique wall art per building from the atlas (no picture repeated inside one room): `art_audit.py` in the lint, room repeats 44 -> 10; left: promenade_unit photo studio (one `painting_portrait` cell, other branch), new atlas cells owed (kids_4.., portraits; docs/city_dress.md); Mac: rebuild + import of the touched types
 - [~] Room sounds (reverb by room size, clock ticks, a radio behind a wall, the store's tannoy). 2026-11-13: room tones
   by data (`tones`, `tone_by`: a quiet loop and sparse one-shots per plot, its own when shut; one pooled 2D component,
   checked five times a second), ten tones on 50 plots from existing sounds; every act `sound` checked, 16 aliases onto
@@ -174,7 +174,7 @@ rental, souvenirs, a dumpling house, a cheburek house, a beer bar). Each is now 
   and the store say what is closed instead of refusing (149 things). 2026-11-21 (item 29, docs/city_night.md): chairs up
   on the tables, the one lamp left on (lamp kind "closed"), the cleaner's bucket and damp floor, two cleaners and the
   store's night watchman in town life; still open: Mac build and shots, the market and the school
-- [ ] Seasonal dressing (wet umbrellas by doors on rain days, coats on racks in winter)
+- [x] 2026-12-11 Seasonal dressing (wet umbrellas by doors on rain days, coats on racks in winter): every interior building has rain and winter at the door (table in docs/city_dress.md), new floor_wet, skis, desk_fan, coats_on_stand, dress placement audit; owed on the Mac: `import_city.sh` of the touched types, `lyud.City.Dress 2` shots
 - [ ] Townsfolk use every new seat, table and counter (spots follow the furniture)
 - [ ] New goods with their own icons (needs the paid icon generation to be approved): stationery, toys, records,
   fabrics, pharmacy goods, market vegetables, bakery, flowers

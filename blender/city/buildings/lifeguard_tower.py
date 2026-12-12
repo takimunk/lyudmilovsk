@@ -27,6 +27,7 @@ from citykit import box, prism
 import geom
 import furn_int3 as fu
 import interior_kit as kit
+import dress_kit as drs
 from furn_int3 import Fr, lbox, cyl
 
 INFO = {
@@ -123,6 +124,7 @@ def build(B):
     # the back door (x -0.6..0.3, y 3.3) stay clear)
     z0 = DECK_Z1
     _cabin(B, z0)
+    _dress(B, z0)
     # binoculars on a tripod by the front window
     bx, by = -0.75, 1.2
     top = z0 + 1.15
@@ -151,6 +153,16 @@ def build(B):
     B.height = 9.0
     if os.environ.get("KIT_CHECK"):
         print("KITCHECK", kit.check(B))
+
+
+def _dress(B, z0):
+    """The weather in the cabin (docs/city_dress.md): on rain days wellingtons under the shelf and the floor wet round
+    the hatch where the lifeguard climbed in; on hot summer days a towel and a straw hat on the stool by the hatch."""
+    with B.dress("cabin_rain", weather=("rain", "wet")):
+        drs.boots(B, -0.95, 1.22, z0, 90.0, kind="rubber", seed=1)
+        drs.floor_wet(B, 0.0, 2.3, z0, 180.0, w=0.8, d=0.6, seed=2)
+    with B.dress("cabin_summer", season="summer", weather=("warm", "clear")):
+        drs.towel_hat(B, 0.72, 1.5, z0 + 0.45, 20.0, seed=3)
 
 
 def _pennants(d, z, y, x0, x1, n, sag=0.09, drop=0.26):

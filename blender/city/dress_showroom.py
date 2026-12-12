@@ -45,6 +45,12 @@ def build(B):
         dk.umbrella_open(B, -2.6, 2.4, 0.0, 30, seed=5)
         dk.umbrella_open(B, -1.4, 1.6, 0.0, 200, seed=6)
         dk.doormat_wet(B, -2.4, 0.3, 0.0, 0)
+    with B.dress("season_extras"):                     # 2026-12-11: the damp floor, winter's skis, July's fan
+        dk.floor_wet(B, -2.4, 1.0, 0.0, 0, seed=1)
+        dk.skis(B, 4.6, 5.0, 0.0, 0, seed=2)
+    kit.hat_stand(B, 4.3, 3.6, 0.0, 0.0)
+    with B.dress("stand_winter"):
+        dk.coats_on_stand(B, 4.3, 3.6, 0.0, 0.0, season="winter", n=2, seed=3)
     t2 = kit.table(B, 3.4, 2.2, 0.0, 0, w=1.2, d=0.8, solid=False)
     for k, st in enumerate((0, 2, 4, 6)):
         tj = kit.table(B, -0.2 + k * 0.85 - 1.2, 3.4, 0.0, 0, w=0.8, d=0.65, solid=False)
@@ -56,6 +62,8 @@ def build(B):
         dk.book_face_down(B, 3.75, 2.35, t2["top"], 20, seed=10)
         dk.mitten_pair(B, 3.4, 2.45, t2["top"], 0, seed=11)
         dk.towel_hat(B, 2.95, 2.45, t2["top"], 0, seed=12)
+    with B.dress("table_july"):
+        dk.desk_fan(B, 3.9, 1.95, t2["top"], 20, seed=13)
     # the traces of a visit (docs/city_dress.md "Traces of a visit") on a long table of their own
     t3 = kit.table(B, 0.6, 1.3, 0.0, 0, w=1.8, d=0.9, solid=False)
     zt = t3["top"]

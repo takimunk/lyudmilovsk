@@ -965,8 +965,8 @@ def _depth4(B):
     B.thing("gym_records", "board", (-13.6, 49.3, 1.7), 90.0, topic="records")
     B.spot("gym_records_stand", "stand", (-12.4, 49.3, 0.0), 270.0)
     # ---------------------------------------------------------------- canteen: pupils' drawings, dish board
-    for k, xx in enumerate((25.4, 25.85, 26.3)):
-        K.picture(B, xx, 15.76, 0.0, 180.0, name="paper_drawing", w=0.34, zc=1.5, seed=20 + k)
+    for k, (xx, nm) in enumerate(((25.4, "paper_drawing"), (25.85, "kids_3"), (26.3, "kids_0"))):
+        K.picture(B, xx, 15.76, 0.0, 180.0, name=nm, w=0.34, zc=1.5, seed=20 + k)
     B.thing("canteen_drawings", "board", (25.85, 15.9, 1.5), 180.0, topic="drawings")
     B.spot("canteen_drawings_stand", "stand", (25.85, 17.0, 0.0), 0.0)
     K.menu_board(B, 29.4, 39.94, 0.0, 0.0, name="price_1", w=0.5, zc=1.9)
@@ -1001,12 +1001,14 @@ def _dress(B, IY1):
     slots = [(-17.9, IY1, 0.0, 1.50), (-16.95, IY1, 0.0, 1.42), (-16.0, IY1, 0.0, 1.55),
              (-10.85, IY1, 0.0, 1.45), (-9.9, IY1, 0.0, 1.55), (-8.95, IY1, 0.0, 1.42),
              (-18.6, 10.0, 90.0, 1.45), (-7.65, 9.3, 270.0, 1.5)]
+    # the atlas holds five children's drawings (kids_0..3, paper_drawing): five go up each week, never one twice in the
+    # room (art_audit), on five of the eight places, so the wall looks different every week (docs/city_dress.md)
+    pool = ["kids_0", "kids_1", "kids_2", "kids_3", "paper_drawing"]
     for k in range(4):
-        pool = ["kids_%d" % k, "paper_drawing", "kids_%d" % ((k + 1) % 4), "kids_%d" % ((k + 2) % 4), "paper_drawing",
-                "kids_%d" % ((k + 3) % 4), "paper_drawing", "kids_%d" % k]
         with B.dress("drawings_%d" % k, phase=(28, 7 * k, 7 * k + 7)):
-            for i, (x, y, yaw, zc) in enumerate(slots):
-                kit.poster(B, x, y, 0.0, yaw, name=pool[(i + k) % 8], w=0.68, zc=zc, seed=k * 10 + i)
+            for j in range(5):
+                x, y, yaw, zc = slots[(3 * k + j * 8 // 5) % 8]
+                kit.poster(B, x, y, 0.0, yaw, name=pool[(j + 2 * k) % 5], w=0.68, zc=zc, seed=k * 10 + j)
     # --- satchels by the desks on school days (not in the summer holidays), two sets of rows
     school = dict(weekdays=(0, 1, 2, 3, 4), hours=(8, 14.5), months=(9, 10, 11, 12, 1, 2, 3, 4, 5))
     ys = (7.6, 8.9, 10.2, 11.5)

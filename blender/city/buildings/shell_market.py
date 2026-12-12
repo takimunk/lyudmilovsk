@@ -24,6 +24,7 @@ from _sheet import thick_sheet
 import furn_int3 as fu
 from furn_int3 import Fr, lbox, cyl, blob
 import interior_kit as kit
+import dress_kit as dk
 
 INFO = {
     "name_ru": "Рынок под оболочками", "name_en": "Shell Market",
@@ -1306,6 +1307,7 @@ def build(B):
             B.thing("seat_bench_%d" % k, "seat", (x, y, 0.45), 180.0, height=0.45)
     _extras(B, hx)
     _corners(B, ums)
+    _dress(B)
     B.footprint = [(-hx, y_a), (hx, y_a), (hx, y_b), (-hx, y_b)]
     B.height = max(tops) + 0.2
     B.note("%d umbrellas, %d stalls, %d benches" % (NX * NY, n, k))
@@ -1365,3 +1367,22 @@ def _extras(B, hx):
         kit.sack(B, px - 0.55, py + 0.1, 0.0, 40.0 * k, mat="CT_Paper" if k % 2 else "CT_PlasterYellow")
     for k, (px, py) in enumerate(((-10.4, 31.0), (10.4, 31.0), (-20.4, 28.0), (20.4, 28.0))):
         kit.plant(B, px, py, 0.0, 0.0, kind=("ficus", "palm")[k % 2], pot="CT_Concrete", h=1.3)
+
+
+def _dress(B):
+    """The weather under the open shells (docs/city_dress.md): on rain days the paving goes dark where the rain blows in
+    at the street edge, umbrellas dry open by the benches and the tea stand, one leans on the tea counter; in winter a
+    child's sledge leans on a bench back and the tea woman's spare felt boots stand behind her counter."""
+    with B.dress("edge_rain", weather=("rain", "wet")):
+        for x in (-15.6, -5.2, 5.2, 15.6):
+            dk.floor_wet(B, x, 1.6, 0.0, 0.0, w=1.8, d=1.2, seed=int(x))
+    with B.dress("tea_rain", weather=("rain",)):
+        dk.umbrella_open(B, 13.2, 1.8, 0.0, 30, seed=1)
+        dk.umbrella_closed(B, 11.3, 2.83, 0.0, 0.0, seed=2)
+    with B.dress("bench_rain", weather=("rain",), chance=0.7):
+        dk.umbrella_open(B, 1.7, 3.4, 0.0, 200, seed=3)
+        dk.umbrella_open(B, -8.7, 14.4, 0.0, 40, seed=4)
+    with B.dress("bench_winter", months=(12, 1, 2), weather_not=("rain",), chance=0.6):
+        dk.sledge(B, 0.5, 3.53, 0.0, 0.0)
+    with B.dress("tea_winter", season="cold_months"):
+        dk.boots(B, 11.6, 4.3, 0.0, 180.0, kind="felt", seed=5)

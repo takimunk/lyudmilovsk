@@ -645,6 +645,10 @@ def _dress(B, L):
         dk.doormat_wet(B, 2.0, 3.55, 0.01, 0.0)
         dk.umbrella_open(B, 3.35, 3.95, 0.01, 30, seed=1)
         dk.umbrella_open(B, 0.7, 4.2, 0.01, 200, seed=2)
+    # 2026-12-11: coats on the concierge's hat stand (kit.hat_stand at 6.05, 4.1) by the months
+    for nm, months, n in (("winter", (11, 12, 1, 2, 3), 2), ("autumn", (4, 5, 9, 10), 1)):
+        with B.dress("lobby_stand_" + nm, months=months):
+            dk.coats_on_stand(B, 6.05, 4.1, 0.0, 0.0, season=nm, n=n, seed=8)
     for nm, months, kind in (("winter", (12, 1, 2), "felt"), ("mild", (3, 4, 5, 9, 10, 11), "rubber"),
                              ("summer", (6, 7, 8), "sandals")):
         with B.dress("lobby_boots_" + nm, months=months):
