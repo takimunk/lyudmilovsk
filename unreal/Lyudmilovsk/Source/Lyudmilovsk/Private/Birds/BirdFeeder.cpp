@@ -561,7 +561,11 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 	const int32 Handfuls = FMath::CeilToInt(S.Handfuls);
 	const int32 Case = (bFeed ? 1 : 0) | (bHas ? 2 : 0) | (bFull ? 4 : 0);
 	// formatted only when what it says changes (standing at a feeder it was every frame)
-	const bool bChanged = Held != PromptHeld || S.Feed != PromptFeed || Handfuls != PromptLeft || Case != PromptCase || LyudText::Language() != PromptLanguage;
+	// (a language switch only while the line is ours or the slot is free: another prompt up keeps the slot, the feeder's
+	// line comes back in the new words once it lets go)
+	const UObject* FeederLineOwner = UI->GetPromptOwner();
+	const bool bChanged = Held != PromptHeld || S.Feed != PromptFeed || Handfuls != PromptLeft || Case != PromptCase
+		|| (LyudText::Language() != PromptLanguage && (!FeederLineOwner || FeederLineOwner == this));
 	if (bChanged)
 	{
 		PromptHeld = Held;
