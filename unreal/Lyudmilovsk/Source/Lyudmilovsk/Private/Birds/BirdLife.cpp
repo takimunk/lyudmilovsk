@@ -402,6 +402,8 @@ void UBirdLifeSubsystem::FillSpeciesFromTable()
 {
 	BirdLifeCacheSpeciesNames();
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
+	SpeciesMonth = Now.GetMonth();
+	bMonthTurned = false;
 	for (int32 I = 0; I < (int32)SpeciesTable().size(); I++)
 	{
 		FSpecies& Sp = MutableSpeciesTable()[I];
@@ -760,6 +762,7 @@ void UBirdLifeSubsystem::UpdateClock()
 			bJumped |= !(FMath::IsNearlyEqual(Days, 1.0, 0.01) && S.Hour < Was);
 		}
 		SunDay = Day;
+		bMonthTurned = SpeciesMonth != 0 && Now.GetMonth() != SpeciesMonth;
 		LyudEphemeris::TownSunTimes(Now, S.Sunrise, S.Sunset);
 		S.DayOfYear = UGameCalendar::DayOfYear(Now);
 		S.Year = Now.GetYear();
@@ -927,6 +930,17 @@ void UBirdLifeSubsystem::Tick(float DeltaTime)
 	}
 	UpdateClock();
 	UpdatePlayer(DeltaTime);
+	// a new month (midnight, or days slept or skipped): who is away and who is back, the stragglers, the plumage are the
+	// month's; the birds are made again for it (the same ids are the same birds, their trust goes back on). Not under a
+	// bird the player flies or one coming to the hand: then a frame later.
+	if (bMonthTurned && !S.Player.bClaimedBird && S.Summoned < 0 && S.Approacher < 0)
+	{
+		UE_LOG(LogTemp, Display, TEXT("BirdLife: a new month; the birds are made again for it"));
+		Stop();
+		bWantStart = true;
+		StartDelay = 0.f;
+		return;
+	}
 	// the sea's level now (the tide): swimmers float on it, gulls and waders follow it over the sand
 	SeaSearch -= DeltaTime;
 	if (!Sea.IsValid() && SeaSearch <= 0.f)
