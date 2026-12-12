@@ -177,6 +177,11 @@ public:
 	void RegisterSaveObject(FName Key, UObject* Object);
 	void UnregisterSaveObject(FName Key);
 
+	/** Before OnBeforeSave: where the player stands in the save when the pawn is not the hero himself (a bird he flies:
+	 *  the hero's body). OnBeforeSave's listeners may still move him on from there (aboard a cable car: to its station),
+	 *  whatever order they were added in. */
+	FLyudSaveEvent OnPlacePlayer;
+
 	/** Before a save is written; systems may add their own records to it. */
 	FLyudSaveEvent OnBeforeSave;
 

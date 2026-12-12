@@ -200,6 +200,8 @@ FString ULyudSaveSubsystem::SaveToSlot(const FString& Title, const FString& InSl
 		}
 	}
 	const double ActorsDone = FPlatformTime::Seconds();
+	// the hero's own place first (a bird flown from him), then whatever moves him on (a cable car's station)
+	OnPlacePlayer.Broadcast(Save);
 	// before the objects are written: listeners copy their live state into SaveGame fields here
 	OnBeforeSave.Broadcast(Save);
 	for (const TPair<FName, TWeakObjectPtr<UObject>>& Pair : SaveObjects)
