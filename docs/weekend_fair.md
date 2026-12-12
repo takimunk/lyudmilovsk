@@ -187,7 +187,7 @@ waltz while `wfair_open` lasts and the hero is within 110 m, and cross-fades (4 
 comes on and back if it goes off while open; while the evening's sound is not imported the waltz plays on. Barks:
 `tools/barks/lines/21_weekend_fair.txt` (sets `wf_*` by activity). The boards carry a year-round notice (`tools/paper/strings_src.py`, `lost/wfair`).
 
-Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday and a Wednesday), `tools/mannersim/run.sh fair` (the crew's manners; also part of the full run).
+Tests: `tools/funfairsim` (the rides' model; it also runs `python3 tools/town/wfair_check.py --check`: the fair's week (Friday's set-up, Saturday, Sunday, Monday) by StreetLifeModel.h's rules against the crew's duties, the things' hours and staff, the dated lines and the lights' stamp, the quest's stages and dev blocks, the collections, the goods and their icons, the words in three languages, the dev points on the paving before their things, and the paper's numbers), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday and a Wednesday), `tools/mannersim/run.sh fair` (the crew's manners; also part of the full run).
 
 ## In the town
 
@@ -224,3 +224,8 @@ sets are left out of its Wednesday's count, like the cruise's), `tools/daylog/ru
 - Every tent's buyer carries a candy apple (the tents are one place kind, `wfair_stall`: the tea and the balloon tents' too);
   residents never carry a balloon, a pinwheel or a lantern (no free prop bit, and the props are one mesh each).
 - The balloon on a hero-room shelf floats over it on its string; a balloon let go of does not fly away.
+- The look-out's lights line (the stamp `wfair/lights`, the quest's last stage) goes by the clock, Saturday 17-22 and Sunday
+  17-21: city things' lines cannot ask for `wfair_eve`, so in summer it says the garlands are lit before sunset, and on a day
+  unfit for the fair (`bFairDay` false) while they are dark.
+- A stamp stage does not look at the stamps already got (`ULyudQuests::BeginStage` counts `have` and `reach` only, and a stamp
+  is announced once): whoever rode the chain swing or watched the lights before reading the poster waits at that stage for ever.
