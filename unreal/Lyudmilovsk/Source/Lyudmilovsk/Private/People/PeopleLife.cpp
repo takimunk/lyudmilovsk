@@ -607,6 +607,12 @@ void UPeopleLifeSubsystem::PresentTrainRider(int32 Id, const FVector& Cam, float
 				Body->SetShown(true);
 				Body->SetManner(0, 0, 0.f, -1.f, false, nullptr, nullptr);      // no frozen manner prop on the train (Present)
 				Body->Drive(At, T.Rotator().Yaw, EPersonPose::Sit, 0, 0.f, ALyudTrain::SeatHeight, DeltaTime, true);
+				// (a rider is hidden to the nearest-few pick: off the train in sight, the body is kept till the next pick, not
+				// handed back the frame they step off and made again a quarter second later)
+				if (TownAllowed.IsValidIndex(Id))
+				{
+					TownAllowed[Id] = true;
+				}
 			}
 			return;
 		}
@@ -1308,6 +1314,12 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 					Body->SetManner(0, 0, 0.f, -1.f, false, nullptr, nullptr);
 					Body->Drive(RideAt, RideYaw, bSeated ? EPersonPose::Sit : EPersonPose::Stand, 0, 0.f, bSeated ? 44.f : 0.f, DeltaTime,
 						bWasHidden || bSeated || LyudMotion::Smooth());      // (what carries them moves: no spring behind it)
+					// (hidden to the nearest-few pick while carried: out of the cabin in sight, the body is kept till the next
+					// pick, not handed back the frame they step out and made again a quarter second later)
+					if (P.bTown && TownAllowed.IsValidIndex(P.Id))
+					{
+						TownAllowed[P.Id] = true;
+					}
 				}
 			}
 			continue;
