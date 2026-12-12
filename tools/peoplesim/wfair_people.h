@@ -48,7 +48,7 @@ static int WeekendFair()
 			FairPlaces.push_back(Pi);
 		}
 	}
-	CHECK(FairPlaces.size() == 16, "the fair's sixteen places are in the town (%zu)", FairPlaces.size());
+	CHECK(FairPlaces.size() == 17, "the fair's seventeen places are in the town (%zu)", FairPlaces.size());
 	if (!bAll || FairPlaces.empty())
 	{
 		return 1;

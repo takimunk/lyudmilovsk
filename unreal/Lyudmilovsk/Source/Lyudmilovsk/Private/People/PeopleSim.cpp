@@ -4687,7 +4687,8 @@ namespace LyudPeople
 			for (const int SI : Pl.Slots)
 			{
 				const FSlot& Sl = Slots[SI];
-				if (SI == P.Slot || !Sl.Free(P.Id) || (Pl.Kind == "snow" && Sl.SnowJob < 0))
+				// (a friend's spot at the weekend fair is kept for the friend the game orders there: nobody wanders onto it)
+				if (SI == P.Slot || !Sl.Free(P.Id) || (Pl.Kind == "snow" && Sl.SnowJob < 0) || (Sl.Kind.size() == 11 && Sl.Kind == "friend_spot"))
 				{
 					continue;
 				}
