@@ -1060,7 +1060,10 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 	int32 Best = -1;
 	FPerson* BestP = nullptr;
 	FPerson* Attendant = nullptr;
-	if (PC && UI && !UI->IsOpen() && Pawn->IsA<AHeroCharacter>() && !Pawn->IsHidden())
+	// (not from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off or on and opened the
+	// map, stamped the card or rang the bell too)
+	const AHeroCharacter* HallHero = Cast<AHeroCharacter>(Pawn);
+	if (PC && UI && !UI->IsOpen() && HallHero && !Pawn->IsHidden() && !HallHero->IsOnBike() && !HallHero->IsLeadingBike())
 	{
 		const FVector Eye = Pawn->GetPawnViewLocation();
 		const FVector Look = PC->GetControlRotation().Vector();
