@@ -112,6 +112,8 @@ private:
 	TArray<TArray<FString>> YoungLines;
 	TArray<FString> Lead;
 	TArray<FString> DeedStamp;
+	/** Per circle (the data's order): what it is glad of as an item's name (NAME_None nothing), made once in Load(). */
+	TArray<FName> BringItem;
 	FString Set;
 	int32 PromptShown = 0;
 	/** The frame our "E" was taken in: nobody else acts on the same press (GFrameCounter). */

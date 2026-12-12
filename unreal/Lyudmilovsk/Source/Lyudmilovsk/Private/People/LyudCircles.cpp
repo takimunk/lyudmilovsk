@@ -112,6 +112,11 @@ void ULyudCircles::Load()
 	YoungLines.Reset();
 	Lead.Reset();
 	DeedStamp.Reset();
+	BringItem.Reset();
+	for (const CircleG::FCircle& Ci : Model->Data.Circles)
+	{
+		BringItem.Add(Ci.Bring.empty() ? NAME_None : FName(*LyudStr::Str(Ci.Bring)));
+	}
 	for (const LyudJson::FValue& V : Root["circles"].Items)
 	{
 		TArray<FString>& Young = YoungLines.AddDefaulted_GetRef();
@@ -391,10 +396,11 @@ void ULyudCircles::Tick(float DeltaTime)
 	}
 	bNear = Seen.Circle >= 0 && (double)Seen.NearestM * 100.0 < CirclesWideCm;
 	// what the circle is glad of, in his pocket (worms for the anglers): it is handed over when he joins
-	if (Seen.Circle >= 0 && !Model->Data.Circles[(size_t)Seen.Circle].Bring.empty())
+	// (the item's name made once in Load(): this runs every frame near a meeting)
+	if (Seen.Circle >= 0 && BringItem.IsValidIndex(Seen.Circle) && !BringItem[Seen.Circle].IsNone())
 	{
 		const ULyudInventory* Pocket = ULyudInventory::Get(World);
-		Seen.bBring = Pocket && Pocket->Count(FName(*LyudStr::Str(Model->Data.Circles[(size_t)Seen.Circle].Bring))) > 0;
+		Seen.bBring = Pocket && Pocket->Count(BringItem[Seen.Circle]) > 0;
 	}
 
 	std::vector<CircleG::FEvent> Out;
@@ -471,9 +477,11 @@ void ULyudCircles::TickTown(const AHeroCharacter* Hero, float DeltaTime)
 	int32 BestCircle = -1, BestPerson = -1;
 	AActor* BestBody = nullptr;
 	double BestD = (double)Model->Data.R.InviteNearM * 100.0;
-	for (const LyudPeople::FWorld::FCircle& Ci : Sim->Circles)
+	for (int32 SimC = 0; SimC < (int32)Sim->Circles.size(); ++SimC)
 	{
-		const int32 C = Model->Data.Find(Ci.Id);
+		const LyudPeople::FWorld::FCircle& Ci = Sim->Circles[(size_t)SimC];
+		// (the sim's circle to the model's, made once in Bind(): no string compares a second)
+		const int32 C = SimToModel.IsValidIndex(SimC) ? SimToModel[SimC] : -1;
 		if (!Model->CouldInvite(C, Day, Weekday, Hour))
 		{
 			continue;
