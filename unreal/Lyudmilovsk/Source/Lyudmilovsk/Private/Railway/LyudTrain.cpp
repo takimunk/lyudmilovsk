@@ -427,7 +427,10 @@ void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 		}
 	}
 	const bool bShow = Info.bVisible || bAboard;
-	const bool bJustShown = bShow && !bWasVisible;
+	// (or placed afresh after a load: the clock was set back to the save's, the cars jump back along the line; carried by
+	// that jump, a rider just put on his saved spot landed metres behind it, in a wall or off the last car)
+	const bool bJustShown = bShow && (!bWasVisible || bPlaceAfresh);
+	bPlaceAfresh = false;
 	if (bShow != bWasVisible)
 	{
 		SetActorHiddenInGame(!bShow);

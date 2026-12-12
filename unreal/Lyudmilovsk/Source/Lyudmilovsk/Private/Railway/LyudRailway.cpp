@@ -3,6 +3,7 @@
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "LyudSave.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Plants/GameCalendar.h"
@@ -77,10 +78,28 @@ void ULyudRailwaySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		return;
 	}
 	bStarted = Start();
+	if (ULyudSaveSubsystem* Saves = bStarted ? ULyudSaveSubsystem::Get(&InWorld) : nullptr)
+	{
+		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			for (ALyudTrain* T : Trains)
+			{
+				if (T)
+				{
+					T->PlaceAfresh();
+				}
+			}
+		});
+	}
 }
 
 void ULyudRailwaySubsystem::Deinitialize()
 {
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level
+		Saves->OnAfterLoad.RemoveAll(this);
+	}
 	bStarted = false;
 	Super::Deinitialize();
 }
