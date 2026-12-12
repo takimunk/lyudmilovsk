@@ -158,7 +158,7 @@ A week of the same town and seed (cloud Linux, 984 people):
 | children at the fair: sweets, rides, games, tents' lines | 10 sweets, 21 starts, none without a grown-up of their home by |
 | households' afternoons and evenings at the fair | 1775 person-minutes, 8 households with children, children 698 of 699 minutes with theirs |
 | friends met at the fair | 124 times, 90 joining a friend there |
-| a step of 2 s: with the pursuits, without | 0.637 ms, 0.635 ms |
+| a step of 2 s: with the pursuits, without (the two run side by side) | 0.892 ms, 0.915 ms |
 
 ## The book's title
 
