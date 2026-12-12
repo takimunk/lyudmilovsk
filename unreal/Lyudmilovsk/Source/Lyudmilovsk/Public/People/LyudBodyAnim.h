@@ -98,6 +98,8 @@ struct FLyudBodyAnimProxy : public FAnimInstanceProxy
 	/** The head's turn toward what the person looks at, on top of the clip (deg; yaw toward the character's left). */
 	float HeadYaw = 0.f;
 	float HeadPitch = 0.f;
+	/** A look far round (over the shoulder): the back's twist under the neck (deg, toward the character's left; spine_01..03). */
+	float ChestYaw = 0.f;
 	/** eyeBlinkLeft, eyeBlinkRight, jawOpen, mouthFunnel, mouthSmile, browUp (morph target curves); off until a face sets them. */
 	float FaceCurves[6] = {};
 	bool bFaceCurves = false;
@@ -244,6 +246,9 @@ private:
 	void DropProps();
 	FBikeRiderPose BikePose;
 	FLyudGesturePose GestureWant, GestureNow;
+	/** UpdateGesture's springs: each hand goal's velocity (cm/s), the head's pitch, yaw and roll (deg/s). */
+	FVector GestureOffVel[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	float GestureHeadVel[3] = { 0.f, 0.f, 0.f };
 	/** HoldInFist: until when each hand holds (Clock), and how far its fingers are closed now. */
 	float FistUntil[2] = { -1.f, -1.f };
 	float FistNow[2] = { 0.f, 0.f };
@@ -273,6 +278,11 @@ private:
 	FVector2D Saccade = FVector2D::ZeroVector;
 	float SaccadeAt = 0.f;
 	FVector2D Head = FVector2D::ZeroVector;        // smoothed head yaw, pitch
+	/** The candidate was given this update (SetLookCandidate), not the camera taken by default: with Attend, a look may
+	 *  reach round past 70 deg, the back twisting (ChestYaw). */
+	bool bLookExplicit = false;
+	float Chest = 0.f;                             // smoothed back twist (deg, toward the left)
+	float ChestVel = 0.f;
 	FVector2D Eye = FVector2D::ZeroVector;         // smoothed eye yaw, pitch
 	/** The gaze (yaw, pitch in degrees) last written to the eyeball instances. Every write re-uploads both instances'
 	 *  uniform buffers on the render thread, so a gaze that has settled within a hundredth of a degree is not written again. */
@@ -305,6 +315,13 @@ private:
 	 *  don't sway in step for ever. Not for the walk or the run (their rate is the speed: the feet would slide) nor the
 	 *  one-offs (sitting down, standing up: timed to the life's transit). */
 	float RateJitter = 1.f;
+	/** A child's body (the mesh's hips under ~80 cm, as ANpcBody::BodyScale): the loops they idle in go up to 12% quicker
+	 *  (a fidgety child, not a grown-up's slow sway). Worked out once per mesh asset (TempoMesh). */
+	float KidTempo = 1.f;
+	TWeakObjectPtr<const USkeletalMesh> TempoMesh;
+	/** The rate the clip was last asked for (PlayClip, SetClipRate): ShownRate is applied to it again each update, so a
+	 *  loop started while standing that turns out to be a walk on the move goes at its speed's rate after all. */
+	float AskedRate = 1.f;
 	float ShownRate(float Rate, bool bLoop) const;
 	FVector Mouth = FVector::ZeroVector;           // smoothed jaw, funnel, smile
 	float Morph[6] = {};                            // the face curves this frame (FaceCurveNames)

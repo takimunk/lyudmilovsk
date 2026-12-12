@@ -108,6 +108,11 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Cores;
 	UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> Lights;
 	UPROPERTY(Transient) TArray<TObjectPtr<ANpcBody>> Bodies;
+	/** The book and the spoon in the hands of the hall's readers and eaters (their Read and Eat clips hold them:
+	 *  ANpcBody::SetPoseProps), looked up once (bPosePropsLooked) for the hall. */
+	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> HallBook;
+	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> HallSpoon;
+	bool bPosePropsLooked = false;
 
 	FTransform Frame;
 	FVector Middle = FVector::ZeroVector;

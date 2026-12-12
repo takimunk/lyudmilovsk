@@ -166,8 +166,8 @@ namespace LyudGesture
 		static const FName Sail[] = { TEXT("Sail_Rig_Mast"), TEXT("Sail_Rig_Knot"), TEXT("Sail_Hose"), TEXT("Sail_Knots_Sit"),
 			TEXT("Sail_Listen_Class"), TEXT("Sail_Coach_Point"), TEXT("Sail_Coach_Megaphone"), TEXT("Sail_Whistle"), TEXT("Sail_Flag_Hoist"),
 			TEXT("Sail_Watch_Sea"), TEXT("Sail_Cheer") };
-		static_assert(sizeof(Sail) / sizeof(Sail[0]) == (int)EManner::Num - (int)EManner::SailRig, "a clip per sail manner");
-		if (Manner >= EManner::SailRig && Manner < EManner::Num)
+		static_assert(sizeof(Sail) / sizeof(Sail[0]) == (int)EManner::SailCheer + 1 - (int)EManner::SailRig, "a clip per sail manner");
+		if (Manner >= EManner::SailRig && Manner <= EManner::SailCheer)
 		{
 			return Sail[(int)Manner - (int)EManner::SailRig];
 		}
@@ -224,6 +224,9 @@ namespace LyudGesture
 		const float Ph = (float)(Body.Seed % 628u) * 0.01f;
 		const float E = Envelope(T, Left, 0.5f, 0.5f);
 		const float Sit = Body.bSeated ? 1.f : 0.f;
+		// a sky show's bearing, degrees to the body's left (HeadYaw's way; 0 without one): the head turns to it as far as it
+		// goes (the rest is the body's turn, the life's)
+		const float ShowLeft = Body.bSkyDir ? FMath::Clamp(-FMath::UnwindDegrees(Body.SkyYaw), -60.f, 60.f) : 0.f;
 		switch (Manner)
 		{
 		case EManner::HandsHips:
@@ -275,7 +278,8 @@ namespace LyudGesture
 			break;
 		case EManner::LookSky:
 			G.HeadPitch = (24.f + 3.f * FMath::Sin(T * 0.5f + Ph)) * E;
-			G.HeadYaw = 14.f * FMath::Sin(T * 0.23f + Ph) * E;
+			// (at a show the eyes stay on it: a smaller wander round its bearing)
+			G.HeadYaw = (ShowLeft + (Body.bSkyDir ? 6.f : 14.f) * FMath::Sin(T * 0.23f + Ph)) * E;
 			G.SpinePitch = -4.f * E;
 			break;
 		case EManner::ShadeEyes:
@@ -319,8 +323,23 @@ namespace LyudGesture
 			// the arm up and out at it, the head back after the hand; held a while, the hand not quite still
 			const float W = Envelope(T, Left, 0.5f, 0.6f);
 			const float Bob = 1.5f * FMath::Sin(T * 2.3f + Ph);
-			BodyGesturesHand(G, M, W, BodyGesturesHead, { 22.f, 34.f, 26.f + Bob }, { 0.1f, 0.6f, 0.75f }, { 0.f, 0.f, -1.f }, 0.1f);
-			G.HeadPitch = 20.f * W;
+			if (!Body.bSkyDir)
+			{
+				BodyGesturesHand(G, M, W, BodyGesturesHead, { 22.f, 34.f, 26.f + Bob }, { 0.1f, 0.6f, 0.75f }, { 0.f, 0.f, -1.f }, 0.1f);
+				G.HeadPitch = 20.f * W;
+			}
+			else
+			{
+				// at the show: the arm that has it on its own side points (the main one unless it is well off to the other
+				// side), turned round the head toward its bearing; the head after it
+				const float Toward = FMath::Clamp(-FMath::UnwindDegrees(Body.SkyYaw), -100.f, 100.f) * MainSide;   // + to the main side
+				const int32 PS = Toward >= -25.f ? M : O;
+				const float A = FMath::DegreesToRadians(FMath::Clamp(PS == M ? Toward : -Toward, -20.f, 80.f));
+				const float SinA = FMath::Sin(A), CosA = FMath::Cos(A);
+				BodyGesturesHand(G, PS, W, BodyGesturesHead, { 40.f * SinA, 40.f * CosA, 26.f + Bob }, { 0.6f * SinA, 0.6f * CosA, 0.75f }, { 0.f, 0.f, -1.f }, 0.1f);
+				G.HeadPitch = 20.f * W;
+				G.HeadYaw = ShowLeft * W;
+			}
 			G.SpinePitch = -3.f * W;
 			break;
 		}
@@ -385,6 +404,12 @@ namespace LyudGesture
 			for (int32 S = 0; S < 2; S++)
 			{
 				BodyGesturesHand(G, S, E, BodyGesturesHead, { 7.5f, 12.f, 1.5f }, { -0.1f, 0.3f, 0.95f }, { -1.f, 0.f, 0.f }, 0.5f);
+			}
+			// at a sky show: the head (and the camera on it) up and round to it
+			if (Body.bSkyDir)
+			{
+				G.HeadPitch = 16.f * E;
+				G.HeadYaw = ShowLeft * E;
 			}
 			break;
 		case EManner::FeedBirds:
@@ -544,6 +569,48 @@ namespace LyudGesture
 			BodyGesturesHand(G, M, E, BodyGesturesChest, { 6.f + 12.f * Sw, 34.f, -10.f }, { 0.f, 1.f, -0.35f }, { 0.f, 0.f, -1.f }, 0.9f);
 			G.HeadYaw = 14.f * Sw * MainSide * E;
 			G.HeadPitch = -10.f * E;
+			break;
+		}
+		case EManner::KeepTime:
+		{
+			// a musician of the band (no instrument mesh yet: nothing mimed in the air): the beat kept at ~100 a minute, the
+			// back swaying on every other beat, the head nodding on each, the main hand patting the thigh, the other hanging
+			// easy; now and then a bar or two rested, the pat stilled (seated: the thigh is ahead, the hand on the knee)
+			const float Beat = T * 10.47f + Ph;                 // 100 beats a minute, 2 pi a beat
+			const float Rest = Trip(T + Ph, 13.f, 9.f, 2.5f, 0.6f);
+			const float Pat = (1.f - Rest) * FMath::Max(0.f, FMath::Sin(Beat));
+			if (Body.bSeated)
+			{
+				// on the top of the thighs, palms down, the fingers to the knees
+				BodyGesturesHand(G, M, E, BodyGesturesPelvis, { 13.f, 30.f, 9.f + 4.f * Pat }, { 0.05f, 1.f, -0.25f }, { 0.f, 0.f, -1.f }, 0.3f);
+				BodyGesturesHand(G, O, 0.6f * E, BodyGesturesPelvis, { 13.f, 26.f, 9.f }, { 0.05f, 1.f, -0.25f }, { 0.f, 0.f, -1.f }, 0.35f);
+			}
+			else
+			{
+				// at the side of the thigh, the palm to it
+				BodyGesturesHand(G, M, E, BodyGesturesPelvis, { 15.f, 8.f, -20.f + 4.f * Pat }, { 0.05f, 0.3f, -0.95f }, { -1.f, 0.f, 0.f }, 0.3f);
+				BodyGesturesHand(G, O, 0.6f * E, BodyGesturesPelvis, { 19.f, 3.f, -24.f }, { 0.05f, 0.1f, -1.f }, { -1.f, 0.f, 0.f }, 0.35f);
+			}
+			G.SpineRoll = (3.f - 1.5f * Rest) * FMath::Sin(Beat * 0.5f) * E;
+			G.HeadRoll = 2.5f * FMath::Sin(Beat * 0.5f + 0.5f) * E;
+			G.HeadPitch = -4.f * FMath::Max(0.f, FMath::Sin(Beat)) * (1.f - Rest) * E;
+			break;
+		}
+		case EManner::Serve:
+		{
+			// the kvass seller: the mug held under the tap at the counter's height, the other hand on the tap, a look down at
+			// the filling; the full mug handed out over the counter; then held at the chest till the next one
+			const float Pour = Trip(T + Ph, 11.f, 2.f, 2.6f, 0.7f);
+			const float Hand = Trip(T + Ph, 11.f, 6.f, 1.4f, 0.6f);
+			const FV Held{ 12.f, 24.f, -8.f };                  // as the drink's rest (chest)
+			const FV Under{ 6.f, 34.f, -34.f };                 // a little over the counter's height ahead, by the tap
+			const FV Out{ 5.f, 46.f, -12.f };                   // over the counter, at arm's length
+			BodyGesturesHand(G, M, E, BodyGesturesChest, BodyGesturesMix(BodyGesturesMix(Held, Under, Pour), Out, Hand), { -0.3f, 0.95f, 0.f },
+				{ -0.95f, -0.3f, 0.f }, 0.6f);
+			// the tap's handle, over the mug and a little to the other side
+			BodyGesturesHand(G, O, E * Pour, BodyGesturesChest, { 2.f, 36.f, -21.f }, { 0.f, 0.9f, -0.45f }, { 0.f, 0.f, -1.f }, 0.55f);
+			G.SpinePitch = (2.f + 6.f * Pour + 3.f * Hand) * E;
+			G.HeadPitch = (-6.f - 16.f * Pour + 4.f * Hand) * E;
 			break;
 		}
 		default:

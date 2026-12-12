@@ -44,7 +44,25 @@ void ABoothOwner::SetPose(const FVector& Loc, float Yaw)
 {
 	Pos = Loc;
 	Facing = FRotator::NormalizeAxis(Yaw);
-	Body->SetWorldLocationAndRotation(Pos, FRotator(0.f, Facing + MeshYawOffset, 0.f));
+	Body->SetWorldLocationAndRotation(Pos + SlideNow(), FRotator(0.f, Facing + MeshYawOffset, 0.f));
+}
+
+void ABoothOwner::StartSlide(const FVector& ShownFrom, float Seconds)
+{
+	SlideOffset = ShownFrom - Pos;
+	SlideFor = Seconds;
+	SlideAge = 0.f;
+}
+
+FVector ABoothOwner::SlideNow() const
+{
+	if (SlideFor <= 0.f || SlideAge >= SlideFor)
+	{
+		return FVector::ZeroVector;
+	}
+	// what is left of the offset, smootherstep (as ANpcBody's seat lead)
+	const float K = 1.f - SlideAge / SlideFor;
+	return SlideOffset * (K * K * K * (K * (K * 6.f - 15.f) + 10.f));
 }
 
 void ABoothOwner::Play(UAnimSequence* Anim, bool bLoop)
@@ -91,6 +109,7 @@ void ABoothOwner::Enter(EState NewState)
 	switch (State)
 	{
 	case EState::Seated:
+		SlideFor = 0.f;
 		SetPose(SeatLocation, SeatYaw);
 		Play(SitAnim, true);
 		break;
@@ -109,7 +128,11 @@ void ABoothOwner::Enter(EState NewState)
 		// he walked to): the body goes there for it, not seated a step in front of the chair and moved back after
 		if (SharedClips())
 		{
+			// (eased back under the chair as the sit-down's first frame, a step ahead of its point, blends in: no pop back)
+			const FVector Was = Pos;
 			SetPose(SeatLocation, SeatYaw);
+			StartSlide(Was, 0.3f);
+			SetPose(Pos, Facing);
 		}
 		Play(SitDownAnim, false);
 		break;
@@ -240,6 +263,11 @@ void ABoothOwner::Tick(float DeltaSeconds)
 		return;
 	}
 	StateTime += DeltaSeconds;
+	if (SlideAge < SlideFor)
+	{
+		SlideAge += DeltaSeconds;
+		SetPose(Pos, Facing);
+	}
 	const bool bCalled = PlayerAtWindow();
 	AwayTime = bCalled ? 0.f : AwayTime + DeltaSeconds;
 	// without walking animations he just stays at his computer
@@ -257,7 +285,15 @@ void ABoothOwner::Tick(float DeltaSeconds)
 	case EState::StandingUp:
 		if (AnimDone(StandUpAnim))
 		{
+			// (the stand-up's last frame stands a step ahead of the chair: the body is eased there as the walk blends in,
+			// not put there at once with that step still in the pose, 30 cm too far for a moment)
+			const FVector Was = Pos;
 			SetPose(StandSpot(), Facing);
+			if (SharedClips())
+			{
+				StartSlide(Was, 0.5f);
+				SetPose(Pos, Facing);
+			}
 			Enter(EState::ToWindow);
 		}
 		break;

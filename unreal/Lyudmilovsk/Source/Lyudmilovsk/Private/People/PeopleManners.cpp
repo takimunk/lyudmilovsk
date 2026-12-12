@@ -15,7 +15,7 @@ namespace LyudPeople
 			"cover_head", "phone_call", "phone_scroll", "smoke", "photo", "feed_birds", "umbrella", "fish", "paint", "binoculars",
 			"newspaper", "book", "knit", "ice_cream", "drink", "carry_bag", "point_sky", "skip_stone", "dominoes", "piano", "dig",
 			"water", "weed", "mop", "torch", "sail_rig", "sail_knot", "sail_hose", "sail_knots", "sail_listen", "sail_point", "sail_megaphone",
-			"sail_whistle", "sail_flag", "sail_watch", "sail_cheer" };
+			"sail_whistle", "sail_flag", "sail_watch", "sail_cheer", "keep_time", "serve" };
 		const char* PropNames[(int)EProp::Num] = { "none", "phone", "cigarette", "camera", "umbrella", "rod", "brush", "binoculars",
 			"newspaper", "book", "knitting", "ice_cream", "cup", "bag", "spade", "watering_can", "mop", "torch", "suitcase",
 			"broom", "rake", "cake_box", "flowers", "megaphone", "whistle",
@@ -1305,6 +1305,7 @@ namespace LyudPeople
 					}
 					// the answer: only from somebody awake whose hands are free, who can see them (the head turns 70 degrees at
 					// most; standing, they turn round to them), a beat after the greeting, not in the same frame
+					// (from SailRig on: the sail's clips, then a musician's beat and a vendor's mug: all at work)
 					const FMannerDef* DefB = DefOf(SB);
 					const bool bBusyB = SB.Cur == EManner::Doze || SB.Cur == EManner::Piano || SB.Cur == EManner::Dominoes
 						|| SB.Cur == EManner::SkipStone || SB.Cur == EManner::Weed || SB.Cur >= EManner::SailRig || (DefB && DefB->bForce);

@@ -4438,7 +4438,8 @@ namespace LyudPeople
 		if (IsSeated(A.Pose) || A.Pose == EPose::Sleep || A.Pose == EPose::Work)
 		{
 			P.State = EState::Settling;
-			P.Transit = A.Pose == EPose::Sleep ? LieSeconds : (A.Pose == EPose::Work ? 0.5f : SitSeconds);
+			// (Work is the owner's seat at his booth: a seat like any other, sat down on with the whole SitDown clip)
+			P.Transit = A.Pose == EPose::Sleep ? LieSeconds : SitSeconds;
 			P.Pos = SpotOf(P, P.Slot);
 			P.Yaw = YawAt(P, P.Slot, A.Pose);
 			P.Pose = A.Pose;
@@ -4491,7 +4492,8 @@ namespace LyudPeople
 			P.Partner = -1;
 		}
 		Emit(EEvent::Leave, P);
-		if (IsSeated(Was) || Was == EPose::Sleep)
+		// (Work is seated too, the owner at his booth: he gets up out of the chair before walking off)
+		if (IsSeated(Was) || Was == EPose::Sleep || Was == EPose::Work)
 		{
 			P.State = EState::Leaving;
 			P.Transit = Was == EPose::Sleep ? LieSeconds : SitSeconds;

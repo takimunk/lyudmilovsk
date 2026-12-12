@@ -590,6 +590,9 @@ public:
 	/** Counts the people this body has been handed to (ResetForNewPerson): a hand-off started with one wearer is dropped
 	 *  once the body is somebody else's, even if that happened within one frame (ULyudHandOff). */
 	uint32 GetWearer() const { return Wearer; }
+	/** A dog's leash in the left fist (ULyudPets, every frame it is held): for the next Seconds the manner's prop and its
+	 *  gesture go to the right hand whatever their handedness, and no reach is made with the left. */
+	void HoldLeash(float Seconds = 0.5f) { LeashUntil = Clock + FMath::Max(Seconds, 0.f); }
 
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerProp;
@@ -680,6 +683,8 @@ private:
 	float ReachUntil = -1.f;
 	bool bReachPalmUp = false;
 	float ReachGripUntil = -1.f;
+	/** HoldLeash: until when (Clock) the left hand holds a dog's leash. */
+	float LeashUntil = -1.f;
 	uint8 Manner = 0, MannerPropKind = 0;
 	float MannerSince = 0.f, MannerLeft = -1.f;
 	bool bMannerLeft = false;

@@ -531,6 +531,25 @@ bool ALyudStationHall::SpawnPerson(FPerson& P)
 		return false;
 	}
 	B->Tags.Add(TEXT("StationHall"));
+	// the book and the spoon of those who read or eat in the hall (the Read and Eat clips hold their hands round them: only
+	// the town's life gives its own bodies theirs); found once for the hall, loaded at most once
+	if (!bPosePropsLooked)
+	{
+		bPosePropsLooked = true;
+		static const TCHAR* const HallBookPath = TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book");
+		static const TCHAR* const HallSpoonPath = TEXT("/Game/Food/Meshes/SM_Spoon.SM_Spoon");
+		HallBook = FindObject<UStaticMesh>(nullptr, HallBookPath);
+		if (!HallBook)
+		{
+			HallBook = LoadObject<UStaticMesh>(nullptr, HallBookPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		}
+		HallSpoon = FindObject<UStaticMesh>(nullptr, HallSpoonPath);
+		if (!HallSpoon)
+		{
+			HallSpoon = LoadObject<UStaticMesh>(nullptr, HallSpoonPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		}
+	}
+	B->SetPoseProps(HallBook, HallSpoon);
 	B->Mesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 	// its people stand until the camera is 50 m off (PeopleOff), seen across the hall and through its glass: posed every
 	// frame within ~20 m, as the townsfolk are

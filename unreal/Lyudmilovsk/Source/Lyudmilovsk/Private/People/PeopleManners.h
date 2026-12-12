@@ -86,6 +86,11 @@ namespace LyudPeople
 		SailFlag,       // a flag hoisted on the signal mast, hand over hand
 		SailWatch,      // a hand shading the eyes, the sea scanned
 		SailCheer,      // fists up, a bounce, clapping (the finish)
+		// the promenade's people at work (docs/promenade.md, docs/street_life.md); after the sail's: the numbers stay (the
+		// sail's run SailRig..SailCheer is a clip each, LyudGesture::ClipFor)
+		KeepTime,       // a musician of the band keeping the beat: a sway, the head nodding, a hand patting the thigh (no
+		                // instrument mesh yet: nothing is mimed in the air)
+		Serve,          // a vendor: a mug held under the tap, filled, handed over the counter (prop cup)
 		Num
 	};
 	const char* MannerName(EManner M);

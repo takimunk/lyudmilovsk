@@ -21,6 +21,10 @@ namespace LyudGesture
 		float Scale = 1.f;
 		/** Their own number: people side by side aren't in step. */
 		uint32 Seed = 0;
+		/** Something to see in the sky (a sky-show manner: look_sky, point_sky, photo at a show) and where: its bearing from
+		 *  the body's facing, degrees, + to the body's right (as an actor's yaw grows). Without it they look straight ahead. */
+		bool bSkyDir = false;
+		float SkyYaw = 0.f;
 	};
 
 	/** The manner's pose T seconds after it began, with Left seconds to go (a negative Left: no end in sight). */

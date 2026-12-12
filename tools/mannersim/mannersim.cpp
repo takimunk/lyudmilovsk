@@ -97,6 +97,7 @@ struct FDay
 	float RainFrom = -1.f, RainTo = -1.f;       // hours of a shower
 	int Weekday = 2;                            // Wednesday (0 Monday)
 	bool bSeaFestival = false;                  // the sea festival's program in the town (festivals.json sea_festival)
+	std::vector<std::string> Conditions;        // switched on for the whole day (FWorld::SetCondition: street_hot, prom_band)
 	bool bPrint = false;
 	// results
 	std::map<std::string, double> Seconds;      // manner -> person-seconds (people out of doors or seen indoors)
@@ -141,6 +142,10 @@ static void RunDay(FDay& D)
 	C.Seconds = (D.Weekday * 24.0 + 5.0) * 3600.0;       // the day's 05:00 (a Wednesday unless the day says)
 	C.Set(W);
 	W.TempC = D.TempC;
+	for (const std::string& Cond : D.Conditions)
+	{
+		W.SetCondition(Cond, true);
+	}
 	W.Resettle();
 	if (D.bBirthdays)
 	{
@@ -1331,7 +1336,7 @@ int main(int Argc, char** Argv)
 	Noticing();
 	std::printf("a weekend:\n");
 	Outings(false);
-	FDay Mild, Shower, Frost, Warm, Festival;
+	FDay Mild, Shower, Frost, Warm, Festival, Summer;
 	Mild.Name = "a mild day";
 	Shower.Name = "a shower at 14:00";
 	Shower.RainFrom = 14.f;
@@ -1344,7 +1349,12 @@ int main(int Argc, char** Argv)
 	Festival.Name = "the sea festival, a Friday";
 	Festival.Weekday = 4;
 	Festival.bSeaFestival = true;
-	for (FDay* D : { &Mild, &Shower, &Frost, &Warm, &Festival })
+	// a hot summer Sunday: the kvass barrel out on the square, the brass band on the promenade's stage (15-17)
+	Summer.Name = "a hot Sunday, the band on the promenade";
+	Summer.Weekday = 6;
+	Summer.TempC = 26.f;
+	Summer.Conditions = { "street_hot", "prom_band" };
+	for (FDay* D : { &Mild, &Shower, &Frost, &Warm, &Festival, &Summer })
 	{
 		RunDay(*D);
 		std::printf("%s (%.0f C): %.0f%% of the time people seen do something with their hands;", D->Name, D->TempC, 100.0 * D->MannerSeconds / std::max(1.0, D->DrawnSeconds));
@@ -1372,7 +1382,7 @@ int main(int Argc, char** Argv)
 		{
 			continue;
 		}
-		if (Mild.Seconds[Name] + Shower.Seconds[Name] + Frost.Seconds[Name] + Warm.Seconds[Name] + Festival.Seconds[Name] <= 0.0)
+		if (Mild.Seconds[Name] + Shower.Seconds[Name] + Frost.Seconds[Name] + Warm.Seconds[Name] + Festival.Seconds[Name] + Summer.Seconds[Name] <= 0.0)
 		{
 			Never += std::string(" ") + Name;
 		}
@@ -1381,6 +1391,8 @@ int main(int Argc, char** Argv)
 	CHECK(Never.empty(), "every manner is seen in some weather or at the holiday%s%s", Never.empty() ? "" : ": never", Never.c_str());
 	CHECK(Festival.Seconds["clap"] > 0.0 && Festival.Seconds["sway"] > 0.0, "the holiday's crowd claps at the concert and sways at the dances (%.1f, %.1f person-hours)",
 		Festival.Seconds["clap"] / 3600.0, Festival.Seconds["sway"] / 3600.0);
+	CHECK(Summer.Seconds["keep_time"] > 0.0 && Summer.Seconds["serve"] > 0.0, "on a hot Sunday the band keeps the beat and the kvass seller pours (%.1f, %.1f person-hours)",
+		Summer.Seconds["keep_time"] / 3600.0, Summer.Seconds["serve"] / 3600.0);
 	CHECK(Mild.SkyOut > 0 && Mild.SkyUp * 4 > Mild.SkyOut && Mild.SkyUp * (long)Mild.BeforeOut > 4L * Mild.BeforeUp * Mild.SkyOut,
 		"something in the sky turns the heads up (%d of %d person-samples out of doors during it, %d of %d before)",
 		Mild.SkyUp, Mild.SkyOut, Mild.BeforeUp, Mild.BeforeOut);

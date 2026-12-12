@@ -1233,7 +1233,9 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 	for (const LP::FPerson& P : S.People)
 	{
 		const LP::FSlot* Sl = P.Slot >= 0 ? &S.Slots[P.Slot] : nullptr;
-		const bool bAtSlot = P.State == LP::EState::Doing || P.State == LP::EState::Settling;
+		// (sitting down at the booth and getting up from it are the life's body's: the scene's owner takes over once he is
+		// seated, and hands back when he rises, so neither is a pop between standing and the chair)
+		const bool bAtSlot = P.State == LP::EState::Doing;
 		// the owner at his booth: the scene's ABoothOwner (window, trade)
 		// (the cheap tests first: the strings are compared for the few at a slot, not for each of the town's people every frame)
 		if (Owner && Sl && bAtSlot && P.Key == "owner" && Sl->Kind == "booth")
@@ -1425,7 +1427,20 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 					bool bTarget = false;
 					if (St.LookAt >= 0 && St.LookAt < (int32)S.People.size())
 					{
-						Target = LyudSimUnits::ToUE(S.People[St.LookAt].Pos) + FVector(0.f, 0.f, 150.f);
+						// at their head: the drawn body's own (a child, somebody seated or lying), else as tall as they'd be
+						static const FName HeadBone(TEXT("head"));
+						const LP::FPerson& LookP = S.People[(size_t)St.LookAt];
+						const ANpcBody* LookBody = St.LookAt < Bodies.Num() ? Bodies[St.LookAt].Get() : nullptr;
+						if (LookBody && !LookBody->IsHidden() && LookBody->Mesh && LookBody->Mesh->GetBoneIndex(HeadBone) != INDEX_NONE)
+						{
+							Target = LookBody->Mesh->GetSocketLocation(HeadBone);
+						}
+						else
+						{
+							const float LookHead = (LP::IsSeated(LookP.Pose) || LookP.Pose == LP::EPose::Work ? 115.f
+								: (LookP.Pose == LP::EPose::Sleep ? 60.f : 150.f)) * (LookP.bChild ? 0.72f : 1.f);
+							Target = LyudSimUnits::ToUE(LookP.Pos) + FVector(0.f, 0.f, LookHead);
+						}
 						bTarget = true;
 					}
 					else if (const APawn* Pawn = UGameplayStatics::GetPlayerPawn(World, 0))
@@ -3013,7 +3028,9 @@ void ANpcBody::SetManner(uint8 InManner, uint8 InProp, float Since, float Left, 
 	MannerPropKind = InProp;
 	MannerSince = Since;
 	MannerLeft = Left;
-	bMannerLeft = bLeftHanded;
+	// (a dog's leash in the left fist, ULyudPets: a left-hander's umbrella or phone goes to the right hand, not into the fist
+	// with the leash, and the gesture works the right arm)
+	bMannerLeft = bLeftHanded && !(Clock < LeashUntil);
 	if (MannerProp->GetStaticMesh() != PropMesh)
 	{
 		MannerProp->SetStaticMesh(PropMesh);
@@ -3099,7 +3116,9 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 	const bool bPropHeld = bCan && MannerProp->GetStaticMesh() != nullptr;
 	const LyudGesture::EHold Hold = bPropHeld ? LyudGesture::HoldOf((LyudPeople::EProp)MannerPropKind) : LyudGesture::EHold::Upright;
 	const bool bBothHands = bPropHeld && (Hold == LyudGesture::EHold::TwoHands || Hold == LyudGesture::EHold::Shaft || Hold == LyudGesture::EHold::Pointing);
-	if (Clock < ReachUntil && !bBothHands && Transit == 0 && Pose != EPersonPose::Hidden && Pose != EPersonPose::Sleep && Pose != EPersonPose::Walk
+	// (nor with the leash in the left fist and the prop in the right: no free hand)
+	const bool bLeashBusy = Clock < LeashUntil && bPropHeld && !bMannerLeft;
+	if (Clock < ReachUntil && !bBothHands && !bLeashBusy && Transit == 0 && Pose != EPersonPose::Hidden && Pose != EPersonPose::Sleep && Pose != EPersonPose::Walk
 		&& Pose != EPersonPose::Read && Pose != EPersonPose::Eat && Pose != EPersonPose::Computer)
 	{
 		static const FName PelvisName(TEXT("pelvis"));
@@ -3466,6 +3485,7 @@ void ANpcBody::ResetForNewPerson()
 	bShownValid = false;
 	bLookGiven = false;
 	ChatterUntil = 0.f;
+	LeashUntil = -1.f;
 	TalkTurn = -1;
 	RecentSpeed = 0.f;
 	bLookHeldOff = false;
@@ -3501,6 +3521,11 @@ bool ANpcBody::HandsFull() const
 	if (!MannerProp || !MannerProp->IsVisible() || MannerProp->GetStaticMesh() == nullptr)
 	{
 		return false;
+	}
+	// (a one-hand prop in the right, the left fist on a dog's leash: both taken too)
+	if (Clock < LeashUntil && !bMannerLeft)
+	{
+		return true;
 	}
 	const LyudGesture::EHold Hold = LyudGesture::HoldOf((LyudPeople::EProp)MannerPropKind);
 	return Hold == LyudGesture::EHold::TwoHands || Hold == LyudGesture::EHold::Shaft || Hold == LyudGesture::EHold::Pointing;
@@ -3838,6 +3863,12 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		// saying a line (Chatter: a bark over the head, a host to the hero) with no partner told: speaking, the hands with it
 		TurnTold = 1;
 	}
+	// Work is the seated desk (the owner's booth: the computer loops, WorkStyle): told it at a place with no seat (the station
+	// buffet's barista "wiping, stacking" at her counter) they would type in the air, sitting on nothing; on their feet instead
+	if (Pose == EPersonPose::Work && SeatHeight <= 0.f && Transit == 0)
+	{
+		Pose = EPersonPose::Stand;
+	}
 	// ForgetPose's first frame is over once a Drive has placed the body (at a computer no clip is started to take it)
 	bPoseFresh &= !bPlaced;
 	FVector Location = InLocation;
@@ -3864,7 +3895,7 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	}
 	const bool bBed = Pose == EPersonPose::Sleep || Transit == 3 || Transit == 4;
 	const bool bSeat = !bBed && (Transit == 1 || Transit == 2 || Pose == EPersonPose::Sit || Pose == EPersonPose::Computer
-		|| Pose == EPersonPose::Eat || Pose == EPersonPose::Read);
+		|| Pose == EPersonPose::Eat || Pose == EPersonPose::Read || Pose == EPersonPose::Work);
 	const bool bFeet = Transit == 0 && !bBed && !bSeat && Pose != EPersonPose::Hidden;
 	const float S = BodyScale;
 	// where they are shown: on their life's point through a spring (a jump of more than a few steps is a jump)

@@ -1204,6 +1204,7 @@ MANNER_ROWS = [
     '{"id": "wave", "poses": ["look", "stand"], "doing": ["cruise_departure", "cruise_isl_home"], "seconds": [3, 6], "weight": 3.0, "cooldown": 40}',
     '{"id": "sway", "poses": ["stand"], "doing": ["cruise_dance"], "seconds": [20, 60], "weight": 9.0, "cooldown": 4}',
     '{"id": "sway", "poses": ["sit"], "doing": ["band_concert", "band_concert2", "band_rehearsal", "band_dinner_set"], "seconds": [15, 45], "weight": 6.0, "cooldown": 6}',
+    '{"id": "keep_time", "poses": ["sit"], "doing": ["band_concert", "band_concert2", "band_rehearsal", "band_dinner_set"], "seconds": [20, 60], "weight": 6.0, "cooldown": 4}',
     '{"id": "clap", "poses": ["sit"], "doing": ["cruise_concert", "cruise_concert2", "cruise_diplomas"], "seconds": [4, 8], "weight": 1.2, "cooldown": 180}',
     '{"id": "clap", "poses": ["stand"], "doing": ["cruise_deckgames"], "seconds": [3, 6], "weight": 1.5, "cooldown": 90}',
     '{"id": "stretch", "poses": ["stand"], "doing": ["cruise_exercise", "ship_rimma_exercise"], "seconds": [4, 6], "weight": 9.0, "cooldown": 8}',
@@ -1213,6 +1214,10 @@ MANNER_ROWS = [
     '{"id": "doze", "poses": ["sit"], "doing": ["ship_deckchair"], "hours": [12, 17.5], "seconds": [60, 240], "weight": 2.5, "cooldown": 600}',
     '{"id": "hands_back", "poses": ["stand", "look", "walk"], "doing": ["ship_watch_am", "ship_watch_pm", "ship_watch_night", "ship_watch_day", "ship_bosun_round"], "seconds": [20, 80], "weight": 3.0, "cooldown": 30}',
     '{"id": "check_watch", "poses": ["stand", "look"], "doing": ["ship_watch_am", "ship_watch_pm", "ship_watch_night", "ship_watch_day", "ship_bosun_gangway", "ship_rimma_welcome"], "seconds": [3, 4], "weight": 1.0, "cooldown": 120}',
+]
+# the forced rows with a tool or a case in the hands: before the rain's (umbrella, cover_head, hug_self), as the town's
+# work rows are (forced rows are taken first-that-fits: in the rain the bosun keeps his torch, a passenger their suitcase)
+MANNER_ROWS_FIRST = [
     '{"id": "carry_bag", "poses": ["walk", "stand", "look"], "doing": ["cruise_board"], "force": 1, "prop": "suitcase"}',
     '{"id": "carry_bag", "poses": ["walk"], "going": ["cruise_settle"], "force": 1, "prop": "suitcase"}',
     '{"id": "torch", "poses": ["stand", "walk", "look"], "doing": ["ship_bosun_round"], "sun_up": 0, "force": 1, "prop": "torch"}',
@@ -1221,13 +1226,16 @@ MANNER_MARK = ', "from": "cruise_people"}'
 
 
 def manners_text():
-    """manners.json with the ship's rows (marked "from": "cruise_people") before the reactions at its end."""
+    """manners.json with the ship's rows (marked "from": "cruise_people") before the reactions at its end, and its forced
+    tool rows (MANNER_ROWS_FIRST) before the rain's first row (the umbrella's)."""
     lines = [l for l in open(MANNERS, encoding="utf-8").read().split("\n") if MANNER_MARK not in l]
     at = next(i for i, l in enumerate(lines) if '"id": "wave", "react": 1' in l)
     while at > 0 and not lines[at - 1].strip():
         at -= 1
     rows = ["    " + r[:-1] + MANNER_MARK + "," for r in MANNER_ROWS]
     lines[at:at] = rows
+    rain = next(i for i, l in enumerate(lines) if '"id": "umbrella"' in l and '"rain": 1' in l)
+    lines[rain:rain] = ["    " + r[:-1] + MANNER_MARK + "," for r in MANNER_ROWS_FIRST]
     text = "\n".join(lines)
     json.loads(text)
     return text

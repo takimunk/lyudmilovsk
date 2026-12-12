@@ -958,12 +958,14 @@ void ULyudYardGames::Present(float DeltaTime)
 		EPersonPose Pose = EPersonPose::Hidden;
 		FVector Where = FVector::ZeroVector;
 		const bool bKnown = Life->GetActivityState(It.Key, Act, bDoing, Pose, Where);
+		const FVector2D To(Where.X - S.Feet.X, Where.Y - S.Feet.Y);
 		if (S.Back < 0.f)
 		{
-			S.Back = 4.f;
+			// as long as the way back takes at 1.6 m/s and a little more (a flat 4 s handed back anybody over ~6 m off
+			// before they got there: the life's own body then showed them metres on, a jump); a long way still ends at 12 s
+			S.Back = FMath::Clamp((float)To.Size() / 160.f + 1.5f, 4.f, 12.f);
 		}
 		S.Back -= DeltaTime;
-		const FVector2D To(Where.X - S.Feet.X, Where.Y - S.Feet.Y);
 		if (!Body || !bKnown || Pose == EPersonPose::Hidden || S.Back <= 0.f || To.Size() < 100.0)
 		{
 			Done.Add(It.Key);

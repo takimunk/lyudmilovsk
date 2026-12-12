@@ -421,6 +421,11 @@ void ULyudPets::TickDogs(float DeltaTime, const FVector& Camera)
 				{
 					Anim->HoldInFist(0);
 				}
+				// and the manner's prop (a left-hander's umbrella, phone) and its gesture to the other hand
+				if (ANpcBody* Walker = Cast<ANpcBody>(People->GetShownBody(D.Person)))
+				{
+					Walker->HoldLeash();
+				}
 			}
 		}
 		const FVector Vel = D.bOut && DeltaTime > 1e-4f ? (At - D.LastAt) / DeltaTime : FVector::ZeroVector;

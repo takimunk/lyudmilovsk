@@ -138,4 +138,12 @@ private:
 	float PlayedLength = -1.f;
 	/** The people's body anim plays the shared clips (their stand-up ends a step in front of the chair: StandSpot). */
 	bool SharedClips() const;
+	/** Between the chair's point and StandSpot the body is eased, not put (as ANpcBody's seat lead): the clip's own 30 cm
+	 *  step blends out (or in) while the body comes over, so neither the stand-up's end nor the sit-down's start pops.
+	 *  SlideOffset: where the body was shown from Pos when it began, gone over SlideFor s (SlideAge so far). */
+	void StartSlide(const FVector& ShownFrom, float Seconds);
+	FVector SlideNow() const;
+	FVector SlideOffset = FVector::ZeroVector;
+	float SlideFor = 0.f;
+	float SlideAge = 0.f;
 };
