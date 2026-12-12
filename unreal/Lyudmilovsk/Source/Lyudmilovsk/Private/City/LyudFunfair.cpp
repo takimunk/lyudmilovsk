@@ -664,6 +664,18 @@ void ALyudFunfair::RegisterCarriers()
 	bCarriers = true;
 }
 
+FString ALyudFunfair::RideGateNear(const FVector& At, double MaxCm) const
+{
+	for (const FRide& R : Rides)
+	{
+		if ((R.Kind == TEXT("chain") || R.Kind == TEXT("boats")) && FVector::Dist2D(R.Gate, At) < MaxCm)
+		{
+			return R.Place;
+		}
+	}
+	return FString();
+}
+
 bool ALyudFunfair::SeatOf(const FRide& R, int32 Seat, FTransform& Out) const
 {
 	if (Seat < 0)

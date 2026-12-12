@@ -1,5 +1,6 @@
 #include "UI/LyudQuests.h"
 #include "People/LyudTownRumours.h"
+#include "People/LyudFriends.h"
 #include "People/LyudHandOff.h"
 #include "UI/LyudDayLog.h"
 
@@ -351,6 +352,8 @@ void ULyudQuests::Notify(const UObject* WorldContext, FName Event, const FString
 	}
 	// the town hears of it too, when it is news (docs/town_rumours.md)
 	ULyudTownRumours::OnGameEvent(WorldContext, Event, Target);
+	// a friend with him at the fair cheers his prize (docs/weekend_fair.md "With a friend")
+	ULyudFriends::OnGameEvent(WorldContext, Event, Target);
 }
 
 void ULyudQuests::Initialize(FSubsystemCollectionBase& Collection)

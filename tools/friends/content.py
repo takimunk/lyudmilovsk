@@ -651,6 +651,7 @@ T("friends.know.toast", "{0} теперь зовёт тебя «{1}».", "{0} ca
 T("dev.group.friends", "Друзья", "Friends", "友だち")
 T("dev.action.friends.befriend", "Друзья: ближайший — близкий друг", "Friends: the nearest becomes a close friend", "友だち：いちばん近い人を親友に")
 T("dev.action.friends.tea_now", "Друзья: чай сейчас (Тадессе)", "Friends: tea now (Tadesse)", "友だち：今すぐお茶（タデッセ）")
+T("dev.action.friends.fair_now", "Друзья: на ярмарку с другом сейчас", "Friends: to the fair with a friend now", "友だち：今すぐ友だちと縁日へ")
 T("dev.action.friends.invite_all", "Друзья: все приглашения", "Friends: all the invitations", "友だち：招待状を全部")
 T("dev.action.friends.report", "Друзья: отчёт в лог", "Friends: report to the log", "友だち：ログに報告")
 T("dev.tp.friends_tea_tadesse", "Дом Тадессе: стол", "The Tadesse home: the table", "タデッセ家：テーブル")
