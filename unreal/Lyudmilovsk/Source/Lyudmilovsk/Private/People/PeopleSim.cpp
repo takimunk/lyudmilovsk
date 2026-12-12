@@ -478,6 +478,10 @@ namespace LyudPeople
 			A.bDue = V["due"].F() > 0.f;
 			A.bCircle = V["circle"].F() > 0.f;
 			A.Draws = V["draws"].F(0.f);
+			A.Company = V["company"].F(0.f);
+			A.bCompanyKids = V["company_kids"].F() > 0.f;
+			A.bHuddle = V["huddle"].F() > 0.f;
+			A.Feed = V["feed"].S();
 			A.bAway = V["away"].F() > 0.f;
 			A.bFree = V.Find("free") ? V["free"].F() > 0.f : true;
 			if (V["days"].Size() > 0)
@@ -3014,6 +3018,11 @@ namespace LyudPeople
 			{
 				// they stay till the others have come and been there a while
 				OutMinutes = std::max(OutMinutes, std::min(150.f, (MeetHour + 1.25f - Hour) * 60.f));
+				// (a circle's longer evening: the choir rehearsing with a festival less than a week away)
+				if (Meet == 4 && P.Circle >= 0 && P.Circle < (int)Circles.size())
+				{
+					OutMinutes += Circles[(size_t)P.Circle].NowMore;
+				}
 			}
 		}
 		return Best;
@@ -3100,7 +3109,10 @@ namespace LyudPeople
 		{
 			*OutLack = -1;
 		}
-		if (A.bCircle && Meet != 4)
+		// (a gathering's chat: only as one, FWorld::Socials; the swans: only with a child of theirs to take, and the grain for
+		// them bought beforehand by whoever has a child of that age at all: then kept for the next time the child is by)
+		if ((A.bCircle && Meet != 4) || A.bHuddle
+			|| (A.bCompanyKids && bPursuits && !KidAlong(P, A, A.NeedsThing >= 0 && !P.Things[A.NeedsThing])))
 		{
 			return -1e9f;
 		}
@@ -3706,6 +3718,7 @@ namespace LyudPeople
 		{
 			return false;
 		}
+		DropCompany(P, false);      // (off with whom they walked or stood: what they do now is their own)
 		const FActivity& A = Activities[Act];
 		const FSlot& Sl = Slots[Slot];
 		const int FromSlot = P.Slot;
@@ -3871,9 +3884,10 @@ namespace LyudPeople
 				}
 			}
 		}
-		else if (std::strcmp(Why, "home with theirs") == 0)
+		else if (std::strcmp(Why, "home with theirs") == 0 || std::strcmp(Why, "company") == 0
+			|| (bPursuits && A.Company > 0.f && FormCompany(P)))
 		{
-			DropBike(P);        // on foot, beside them
+			DropBike(P);        // on foot, beside them (a walk asked along on: FormCompany)
 		}
 		else
 		{
@@ -3967,8 +3981,10 @@ namespace LyudPeople
 				if (Duty == P.Activity)
 				{
 					// just back from a break for this very need that did not settle it (a cup of tea when worn out): not off
-					// again at once, up and down every few minutes; the duty has them for half an hour first
-					if (P.PrevActivity >= 0 && Time - P.PrevActivityEnd < 0.5 * HourS && Activities[(size_t)P.PrevActivity].Need[(int)N] > 0.f)
+					// again at once, up and down every few minutes; the duty has them for half an hour first (the break kept
+					// in mind across a change of duty too: the radio's hour, then the evening round, off again at once)
+					if ((P.PrevActivity >= 0 && Time - P.PrevActivityEnd < 0.5 * HourS && Activities[(size_t)P.PrevActivity].Need[(int)N] > 0.f)
+						|| (P.BreakAct >= 0 && Time - P.BreakEnd < 0.5 * HourS && Activities[(size_t)P.BreakAct].Need[(int)N] > 0.f))
 					{
 						continue;
 					}
@@ -4020,6 +4036,11 @@ namespace LyudPeople
 		if (P.Activity == MindAct)
 		{
 			return ChildToMind(P) < 0;
+		}
+		// a gathering's chat: for as long as it goes on (FWorld::Socials)
+		if (Cur.bHuddle)
+		{
+			return false;
 		}
 		// their child went out to play and nobody of theirs is by: they leave what they chose for it
 		// (at once when the child is only setting out: they go out together)
@@ -4089,6 +4110,10 @@ namespace LyudPeople
 			// a break: one free activity for the need that can't wait, then back to the duty
 			P.bBreak = false;
 			Duty = -1;
+		}
+		if (P.CompanyCall >= 0 && FollowCall(P, Duty < 0 && !bSnap))
+		{
+			return;     // asked along on a walk by one of theirs (FormCompany): after them
 		}
 		if (P.HomeWith >= 0)
 		{
@@ -4220,6 +4245,15 @@ namespace LyudPeople
 				int S = -1;
 				int Lack = -1;
 				const float Sc = Score(P, Activities[I], S, bWantOk ? &Lack : nullptr);
+				// a meal out in their own time (lunch at a cafe) is not had again straight after the last while they are still
+				// full: whoever likes eating out had one after another at the same cafe from noon to its closing, ten hours
+				// (peoplesim week; a break's bite, a hunger that can't wait and the table at home are what they are)
+				if (!bBreakNow && Urgent < 0 && I == P.PrevActivity && S >= 0 && Slots[(size_t)S].Place != P.Home
+					&& Time - P.PrevActivityEnd < 2.0 * HourS && P.N[(int)ENeed::Hunger] < 0.3f && Activities[I].Pose == EPose::Eat
+					&& *std::max_element(Activities[I].Need, Activities[I].Need + NumNeeds) == Activities[I].Need[(int)ENeed::Hunger])
+				{
+					continue;
+				}
 				// a break is not spent in a counter's line: a turn there is a minute or two (StepQueues), the need as urgent
 				// after it as before, and back at the duty they were off to the line again at once (Score keeps whoever
 				// was just served out of the line for half an hour by what they last did: here that is the duty)
@@ -4417,7 +4451,7 @@ namespace LyudPeople
 			{
 				return std::max(2.3f, P.WalkSpeed * 1.8f);
 			}
-			return P.WalkSpeed * Keep;
+			return P.WalkSpeed * Keep * CompanyKeep(P);
 		}
 		// no running on stairs and in rooms; outdoors a jog (~2.4 m/s; children a little faster for their size)
 		return P.bIndoors ? P.WalkSpeed * 1.25f : std::max(2.3f, P.WalkSpeed * 1.95f);
@@ -4911,8 +4945,14 @@ namespace LyudPeople
 		{
 			ThingsOnLeave(P);
 		}
+		DropCompany(P, true);
 		P.PrevActivity = P.Activity;
 		P.PrevActivityEnd = Time;
+		if (P.bOnBreak)
+		{
+			P.BreakAct = P.Activity;
+			P.BreakEnd = Time;
+		}
 		// called away half way along a stretch of snow: somebody else will finish it
 		DropSweep(P);
 		if (P.Partner >= 0)
@@ -4963,6 +5003,16 @@ namespace LyudPeople
 		if (Time < P.WanderAt)
 		{
 			return;
+		}
+		// walking with some of theirs (FormCompany, Socials): on only once they have come up
+		for (const int M : P.WalkMate)
+		{
+			if (M >= 0 && People[(size_t)M].WalkWith == P.Id && (People[(size_t)M].Pos - P.Pos).Len2D() > 4.5f
+				&& (People[(size_t)M].Pos - P.Pos).Len2D() < 60.f)
+			{
+				P.WanderAt = Time + 2.0;
+				return;
+			}
 		}
 		const FActivity& A = Activities[P.Activity];
 		const int Island = P.Island;
@@ -6016,6 +6066,11 @@ namespace LyudPeople
 		{
 			RollThings();
 		}
+		// the circles' day: whether each meets, and where in this weather
+		if (bPursuits && !Circles.empty())
+		{
+			CirclesNow();
+		}
 		for (int N = 0; N < Opt.SettleBatch && SettleI < SettleQueue.size(); N++)
 		{
 			FPerson& P = People[SettleQueue[SettleI++]];
@@ -6041,6 +6096,12 @@ namespace LyudPeople
 		{
 			WatchTimer = 3.f;
 			Onlookers();
+		}
+		SocialTimer -= Dt;
+		if (bPursuits && SocialTimer <= 0.f)
+		{
+			SocialTimer = 4.f;
+			Socials();
 		}
 		for (FPerson& P : People)
 		{
@@ -6075,6 +6136,10 @@ namespace LyudPeople
 					P.Think = 1.f + 3.f * Rand(P.Rng);
 					P.Why = "called off";
 					break;
+				}
+				if (P.bTether)
+				{
+					break;      // beside the one they walk with: Accompany moves them, after everybody else
 				}
 				Move(P, Dt);
 				break;
@@ -6180,11 +6245,15 @@ namespace LyudPeople
 					Leave(P);
 					break;
 				}
+				if (P.WalkWith >= 0)
+				{
+					break;      // walking with somebody: Accompany keeps them at their side (after everybody else)
+				}
 				if (!P.Path.empty())
 				{
 					// a step within the activity (walking up to the one they talk to, a walk's next spot)
 					const EPose Keep = P.Pose;
-					const float Go = ActPace(P, Activities[P.Activity]);
+					const float Go = ActPace(P, Activities[P.Activity]) * CompanyKeep(P);
 					float Budget = Go * Dt;
 					bool bLine = false;
 					while (Budget > 0.f && P.PathI < (int)P.Path.size())
@@ -6303,6 +6372,11 @@ namespace LyudPeople
 				// back at once they left and came back every couple of minutes, never fed)
 				if (P.Activity == GoneAct ? !Gone(P) : Time >= P.Until || (Duty >= 0 && Duty != P.Activity && !(P.bOnBreak && !bSleep)))
 				{
+					if (P.bOnBreak)
+					{
+						P.BreakAct = P.Activity;
+						P.BreakEnd = Time;
+					}
 					P.bOnBreak = false;
 					if (P.Activity == GoneAct)
 					{
@@ -6330,6 +6404,14 @@ namespace LyudPeople
 				break;
 			}
 		}
+		// those who walk beside somebody: where that one has got to this step (backwards: Accompany may let one go)
+		for (size_t I = Walkers.size(); I-- > 0;)
+		{
+			if (I < Walkers.size())
+			{
+				Accompany(People[(size_t)Walkers[I]], Dt);
+			}
+		}
 	}
 
 	void FWorld::Resettle()
@@ -6346,10 +6428,19 @@ namespace LyudPeople
 		{
 			RollToday(true);    // (a load, a clock jump: the same day gives the same day)
 		}
+		if (bPursuits && !Circles.empty())
+		{
+			for (FCircle& Ci : Circles)
+			{
+				Ci.NowDay = INT_MIN;    // (the circles' day again, as at this hour)
+			}
+			CirclesNow();
+		}
 		for (FSlot& S : Slots)
 		{
 			S.Users.clear();
 		}
+		Walkers.clear();
 		for (FPerson& P : People)
 		{
 			DropSweep(P);
@@ -6376,11 +6467,19 @@ namespace LyudPeople
 			P.bLoopStop = false;
 			P.SkateWith = -1;
 			P.Speed = 0.f;
+			// (company and gatherings: begun anew)
+			P.WalkWith = P.CompanyCall = P.Huddle = -1;
+			P.WalkMate[0] = P.WalkMate[1] = -1;
+			P.bTether = false;
+			P.HuddleN = 0;
+			P.SocialAgainAt = -1e18;
 			// times on the old clock: after a jump back (an older save loaded) they would lie in the future, a blocked duty
 			// staying blocked and what they last left staying "just now" for as long as the jump
 			P.DutyBlockedUntil = -1e18;
 			P.PrevActivity = -1;
 			P.PrevActivityEnd = -1e18;
+			P.BreakAct = -1;
+			P.BreakEnd = -1e18;
 			// (a break asked for as they got up from their work before the load: not the first thing they do after it)
 			P.bBreak = false;
 			P.UnmetNeed = -1;

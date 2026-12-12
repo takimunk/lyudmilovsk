@@ -60,7 +60,137 @@ ROWS = [
     '{"id": "circle_guitar", "places": ["bonfire"], "slots": ["stand"], "pose": "stand", "minutes": [70, 120], "hours": [19, 22], "meets": {"social": 1.0, "fun": 0.8}, "base": 0.2, "trait": "social", "circle": 1, "talk": 1, "temp": [7, 40], "draws": 0.5}',
     '{"id": "circle_choir", "places": ["choir_stand"], "slots": ["choir_seat"], "pose": "sit", "minutes": [80, 100], "hours": [18, 20.5], "meets": {"social": 0.9, "fun": 0.7, "mind": 0.3}, "base": 0.2, "trait": "social", "circle": 1, "rain": "ok"}',
 ]
+
+# ---- company, gatherings and the birds' other feeders (docs/town_pursuits.md "Company", "Gatherings", "The birds' other
+# feeders"). A block of its own, written after ROWS (the rows above keep their places; another block may follow this one).
+#   seeds: sunflower seeds and millet from the market or a kiosk, for the pigeons on the square and the old ones' benches;
+#   the swans at the pond: a grown-up who has a child of theirs (3 to 10) by takes them along ("company_kids"), with a bag
+#   of grain from the market (the same "seeds": bought first);
+#   lard: a piece of salo for the yard's bird feeders in a frost. "feed": the birds' feed (BirdsData/feeds.json) the game
+#   throws before whoever does it (crumbs as somebody else's: no trust for the player); "company": how likely whoever sets
+#   out for it asks one or two of theirs along (FWorld::FormCompany); "huddle": a gathering's chat only (FWorld::Socials).
+COMPANY_THINGS = [
+    '{"id": "seeds", "max": 2, "keep": 10}',
+    '{"id": "lard", "max": 1, "keep": 6}',
+]
+COMPANY_ROWS = [
+    '{"id": "buy_seeds", "places": ["market", "kiosk"], "slots": ["visit"], "pose": "stand", "minutes": [3, 7], "hours": [7, 18], "ages": [10, 200], "meets": {"social": 0.2}, "base": 0.3, "trait": "", "gives": {"thing": "seeds", "n": 2}, "get": 1, "for_want": 1}',
+    '{"id": "feed_pigeons", "places": ["square"], "slots": ["stand"], "pose": "stand", "minutes": [8, 20], "hours": [8, 19], "ages": [6, 200], "daylight": 1, "temp": [-8, 40], "meets": {"nature": 0.6, "fun": 0.5, "social": 0.1}, "base": 0.25, "trait": "nature", "needs": "seeds", "uses": "seeds", "company": 0.3, "draws": 0.5, "feed": "feed_grain"}',
+    '{"id": "seeds_bench", "places": ["bench", "fountain", "pond"], "slots": ["bench"], "pose": "sit", "minutes": [20, 40], "hours": [8, 12.5], "ages": [60, 200], "daylight": 1, "temp": [-10, 40], "meets": {"nature": 0.6, "sun": 0.2, "social": 0.1}, "base": 0.6, "trait": "nature", "regulars": 0.25, "once": 1, "needs": "seeds", "uses": "seeds", "draws": 0.4, "feed": "bird_feed"}',
+    '{"id": "feed_swans", "places": ["pond"], "slots": ["bench"], "pose": "stand", "minutes": [10, 20], "hours": [9.5, 18.5], "ages": [20, 200], "daylight": 1, "temp": [2, 40], "meets": {"fun": 0.5, "nature": 0.6, "social": 0.2}, "base": 0.6, "trait": "nature", "once": 1, "needs": "seeds", "uses": "seeds", "company": 1, "company_kids": 1, "draws": 0.4, "feed": "feed_grain"}',
+    '{"id": "toss_scraps", "places": ["pier", "stone_shore"], "slots": ["stand"], "pose": "stand", "minutes": [4, 9], "hours": [6, 20], "ages": [12, 200], "meets": {"fun": 0.3, "nature": 0.4}, "base": 0.3, "trait": "nature", "once": 1, "needs": "catch", "draws": 0.4, "feed": "scraps_fish"}',
+    '{"id": "buy_lard", "places": ["market", "shop"], "slots": ["visit"], "pose": "stand", "minutes": [3, 7], "hours": [8, 18], "ages": [16, 200], "temp": [-40, 3], "meets": {"social": 0.1}, "base": 0.3, "trait": "", "gives": "lard", "get": 1, "for_want": 1}',
+    '{"id": "hang_feeder", "places": ["laundry_line"], "slots": ["stand"], "pose": "stand", "minutes": [5, 12], "hours": [8.5, 16], "ages": [25, 200], "daylight": 1, "temp": [-30, 2], "meets": {"nature": 0.8, "fun": 0.3}, "base": 0.7, "trait": "nature", "regulars": 0.3, "once": 1, "needs": "lard", "uses": "lard", "draws": 0.3, "feed": "feed_suet"}',
+    '{"id": "huddle_chat", "places": [], "pose": "talk", "minutes": [5, 18], "hours": [0, 24], "meets": {"social": 1.0, "fun": 0.3}, "base": 0.0, "trait": "social", "huddle": 1}',
+    '{"id": "huddle_sit", "places": [], "pose": "sit", "minutes": [5, 18], "hours": [0, 24], "meets": {"social": 1.0, "fun": 0.3, "tired": 0.1}, "base": 0.0, "trait": "social", "huddle": 1}',
+]
+# keys put on the walks written by hand: whoever sets out on one may ask theirs along
+COMPANY_PATCH = {
+    "walk": {"company": 0.3},
+    "stroll": {"company": 0.4},
+    "night_walk": {"company": 0.3},
+    "prom_evening_walk": {"company": 0.5},
+}
+# the toss of crumbs (seeds, grain, a fish's scraps) at the new feeders, stood or sat
+COMPANY_MANNERS = [
+    '{"id": "feed_birds", "poses": ["stand", "look", "sit"], "doing": ["feed_pigeons", "seeds_bench", "feed_swans", "toss_scraps"], "force": 1' + ', "from": "town_pursuits"}',
+]
+# ---- (the block ends)
+
 IDS = [json.loads(r)["id"] for r in ROWS]
+COMPANY_IDS = [json.loads(r)["id"] for r in COMPANY_ROWS]
+
+# ======================================================================================================================
+# circles-deeper: the circles over the weeks (docs/town_pursuits.md "The circles over the weeks"). Rows of their own,
+# kept just after the last row of ROWS (circle_choir) in this order; and what each circle does in bad weather, on its
+# day of the month, and with members who stop coming (CIRCLE_LIFE, written into circles.json by build_circles).
+# ======================================================================================================================
+CIRCLE_LIFE_ROWS = [
+    # the weather's places ("weather" in CIRCLE_LIFE): under a roof, rain or no rain
+    '{"id": "circle_anglers_tackle", "places": ["dance_floor"], "slots": ["watch_seat"], "pose": "sit", "minutes": [70, 110], "hours": [5.5, 10], "meets": {"social": 0.7, "mind": 0.3, "nature": 0.2}, "base": 0.2, "trait": "nature", "circle": 1, "rain": "ok"}',
+    '{"id": "circle_knit_in", "places": ["dance_floor"], "slots": ["watch_seat"], "pose": "sit", "minutes": [60, 100], "hours": [10, 13.5], "meets": {"social": 0.9, "fun": 0.4}, "base": 0.2, "trait": "social", "circle": 1, "rain": "ok"}',
+    '{"id": "circle_paint_in", "places": ["dance_floor"], "slots": ["watch_seat"], "pose": "sit", "minutes": [80, 120], "hours": [9.5, 13.5], "meets": {"mind": 0.5, "fun": 0.3, "social": 0.2}, "base": 0.2, "trait": "nature", "circle": 1, "rain": "ok"}',
+    '{"id": "circle_naturalists_in", "places": ["school"], "slots": ["visit"], "pose": "stand", "minutes": [50, 80], "hours": [10, 13], "meets": {"mind": 0.7, "nature": 0.3, "fun": 0.4}, "base": 0.2, "trait": "nature", "circle": 1, "rain": "ok"}',
+    '{"id": "circle_guitar_in", "places": ["choir_stand"], "slots": ["choir_seat"], "pose": "sit", "minutes": [70, 110], "hours": [19, 22.5], "meets": {"social": 1.0, "fun": 0.8}, "base": 0.2, "trait": "social", "circle": 1, "talk": 1, "rain": "ok"}',
+    # the month's occasions ("occasion" in CIRCLE_LIFE): the anglers' contest, the knitters' scarves for the little ones at
+    # the playground after school, the painters' show on the promenade, the naturalists' outing to the stony shore, the
+    # guitar's long evening, the choir's concert at the Vaults
+    '{"id": "circle_anglers_contest", "places": ["pier"], "slots": ["stand"], "pose": "look", "minutes": [150, 200], "hours": [5.5, 9], "meets": {"nature": 0.6, "social": 0.6, "fun": 0.5}, "base": 0.2, "trait": "nature", "circle": 1, "rain": "ok", "temp": [-8, 40], "gives": {"thing": "catch", "chance": 0.8}, "draws": 0.6}',
+    '{"id": "circle_knit_scarves", "places": ["playground"], "slots": ["stand"], "pose": "stand", "minutes": [50, 80], "hours": [13.5, 16], "meets": {"social": 1.0, "fun": 0.5}, "base": 0.2, "trait": "social", "circle": 1, "temp": [-15, 40], "draws": 0.4}',
+    '{"id": "circle_paint_show", "places": ["evening_promenade"], "slots": ["stand"], "pose": "stand", "minutes": [150, 200], "hours": [9.5, 13], "daylight": 1, "meets": {"social": 0.6, "mind": 0.4, "fun": 0.4, "sun": 0.2}, "base": 0.2, "trait": "nature", "circle": 1, "temp": [6, 40], "draws": 1.2}',
+    '{"id": "circle_naturalists_trip", "places": ["stone_shore"], "slots": ["stand"], "pose": "look", "minutes": [100, 150], "hours": [10, 13], "daylight": 1, "meets": {"nature": 1.0, "mind": 0.5, "fun": 0.6}, "base": 0.2, "trait": "nature", "circle": 1, "temp": [0, 40], "draws": 0.25}',
+    '{"id": "circle_guitar_long", "places": ["bonfire"], "slots": ["stand"], "pose": "stand", "minutes": [150, 200], "hours": [19, 22.5], "meets": {"social": 1.0, "fun": 0.9}, "base": 0.2, "trait": "social", "circle": 1, "talk": 1, "temp": [2, 40], "draws": 0.7}',
+    '{"id": "circle_choir_concert", "places": ["choir_stand"], "slots": ["choir_seat"], "pose": "sit", "minutes": [100, 120], "hours": [17, 20], "meets": {"social": 1.0, "fun": 0.8, "mind": 0.3}, "base": 0.2, "trait": "social", "circle": 1, "rain": "ok"}',
+    # who comes to look and listen while an occasion is on ("when": its condition, FWorld::CirclesNow sets it)
+    '{"id": "circle_crowd_contest", "places": ["pier"], "slots": ["stand"], "pose": "look", "minutes": [20, 60], "hours": [6.5, 10.5], "ages": [6, 200], "meets": {"fun": 0.7, "social": 0.5, "nature": 0.4}, "base": 0.5, "trait": "nature", "when": "circle_contest", "rain": "ok"}',
+    '{"id": "circle_crowd_scarves", "places": ["playground"], "slots": ["stand"], "pose": "stand", "minutes": [20, 45], "hours": [13.5, 16.5], "ages": [3, 9], "meets": {"fun": 0.8, "social": 0.6}, "base": 1.0, "trait": "social", "when": "circle_scarves"}',
+    '{"id": "circle_crowd_show", "places": ["evening_promenade"], "slots": ["stand"], "pose": "look", "minutes": [10, 30], "hours": [10.5, 13.5], "ages": [8, 200], "meets": {"mind": 0.5, "fun": 0.6, "social": 0.3}, "base": 0.5, "trait": "studious", "when": "circle_show"}',
+    '{"id": "circle_crowd_bonfire", "places": ["bonfire"], "slots": ["stand"], "pose": "stand", "minutes": [30, 90], "hours": [20, 23], "ages": [14, 45], "meets": {"social": 0.9, "fun": 0.8}, "base": 0.5, "trait": "social", "when": "circle_bonfire_night", "talk": 1, "temp": [2, 40]}',
+    '{"id": "circle_crowd_concert", "places": ["dance_floor"], "slots": ["watch_seat"], "pose": "sit", "minutes": [60, 100], "hours": [17.75, 19.5], "ages": [10, 200], "meets": {"fun": 0.9, "social": 0.6, "mind": 0.3}, "base": 0.8, "trait": "social", "when": "circle_concert", "rain": "ok"}',
+    '{"id": "circle_crowd_concert_stand", "places": ["dance_floor"], "slots": ["dance_spot"], "pose": "look", "minutes": [40, 90], "hours": [17.75, 19.5], "ages": [10, 70], "meets": {"fun": 0.9, "social": 0.6}, "base": 0.6, "trait": "social", "when": "circle_concert", "rain": "ok"}',
+]
+CIRCLE_LIFE_IDS = [json.loads(r)["id"] for r in CIRCLE_LIFE_ROWS]
+
+# keys of ROWS' circle rows changed for the circles' life (the guitar keeps to the fire down to 2 C: the fire warms)
+CIRCLE_LIFE_PATCH = {
+    "circle_guitar": {"temp": [2, 40]},
+}
+
+# per circle (CIRCLE_DEFS' ids): "weather": where it meets instead when it rains at least "rain" mm/h, the wind blows
+# at least "wind" m/s, or it is colder than "below" C (the first that fits; FWorld::CirclesNow decides it once its
+# members are about to set out, and only ever sends a meeting under way indoors, never back out)
+#
+# "occasion": once a month, on the circle's last meeting day of the month ("day": "last"), or for the choir on the last
+# festival day of the month's last ten days, else its last Thursday ("day": "festival"; the festivals the game's calendar
+# has, weekly and triggered ones aside): "activity" at "place" from "hour" (the circle's own if none); "crowd" is the
+# condition its onlookers' rows wait for, on from "crowd_hours"[0] to [1] hours after it begins. The weather's place
+# comes first (by the occasion's own "rain", "wind", "below" when it has them: scarves are given out in the cold too):
+# in a storm there is no contest that month.
+# "months": the months it is held in (none: every month; the scarves in the cold months, the show and the long evening
+# in the warm ones, as the circles' notices hang). "longer": minutes the occasion keeps them past a meeting's usual hour and a quarter (they stay to its end).
+# "festival_more": minutes a meeting lasts longer when a festival is less than a week away (the choir rehearses).
+CIRCLE_LIFE = {
+    "anglers": {"weather": [{"rain": 4.0, "wind": 13.0, "below": -8.0, "activity": "circle_anglers_tackle", "place": "P-HALL-DANCE"}],
+                "occasion": {"id": "contest", "day": "last", "longer": 90, "activity": "circle_anglers_contest", "place": "S-PIER-HEAD", "crowd": "circle_contest", "crowd_hours": [0.25, 3.0]}},
+    "knitters": {"weather": [{"rain": 0.25, "below": 8.0, "activity": "circle_knit_in", "place": "P-HALL-DANCE"}],
+                 "occasion": {"id": "scarves", "day": "last", "months": [9, 10, 11, 12, 1, 2, 3, 4], "activity": "circle_knit_scarves", "place": "S-PLAYGROUND", "hour": 14.0, "crowd": "circle_scarves", "crowd_hours": [0.0, 1.5],
+                              "rain": 0.25, "below": -15.0}},
+    "painters": {"weather": [{"rain": 0.25, "wind": 14.0, "below": 6.0, "activity": "circle_paint_in", "place": "P-HALL-DANCE"}],
+                 "occasion": {"id": "show", "day": "last", "longer": 90, "months": [4, 5, 6, 7, 8, 9, 10], "activity": "circle_paint_show", "place": "S-PROM-EVENING", "crowd": "circle_show", "crowd_hours": [0.25, 3.0]}},
+    "naturalists": {"weather": [{"rain": 1.0, "wind": 15.0, "below": 0.0, "activity": "circle_naturalists_in", "place": "P-SCHOOL"}],
+                    "occasion": {"id": "trip", "day": "last", "longer": 60, "activity": "circle_naturalists_trip", "place": "S-BEACH-STONES"}},
+    "guitar": {"weather": [{"rain": 0.1, "wind": 14.0, "below": 2.0, "activity": "circle_guitar_in", "place": "P-HALL-CHOIR"}],
+               "occasion": {"id": "long", "day": "last", "longer": 100, "months": [5, 6, 7, 8, 9], "activity": "circle_guitar_long", "place": "S-BONFIRE", "crowd": "circle_bonfire_night", "crowd_hours": [0.0, 3.0]}},
+    "choir": {"occasion": {"id": "concert", "day": "festival", "longer": 45, "activity": "circle_choir_concert", "place": "P-HALL-CHOIR", "hour": 18.0, "crowd": "circle_concert", "crowd_hours": [-0.25, 1.75]},
+              "festival_more": 40},
+}
+# Who takes a place in a circle that falls free (PeopleSim's roster, docs/town_pursuits.md "Absent members"): so many
+# of the town who fit the circle and are in none, in turn; a member who drops out goes to the end of the line.
+CIRCLE_RESERVES = 3
+
+
+def circle_reserves(circles, folk, old):
+    """Each circle's "reserves": who would come in, those of the town made before first while they still fit."""
+    people = [p for p in folk if p.get("town") and "stay" not in p and not p.get("night_job") and p.get("home")]
+    by_key = {p["key"]: p for p in people}
+    taken = set(k for c in circles for k in c["members"])
+    old_res = {c["id"]: c.get("reserves", []) for c in old}
+    acts = {json.loads(r)["id"]: json.loads(r) for r in ROWS}
+    for c, (cid, act, place, days, hour, count, who, more) in zip(circles, CIRCLE_DEFS):
+        length = acts[act]["minutes"][1] / 60.0
+        fits = lambda p: p["key"] not in taken and who(p) and not busy(p, days, hour, length) and (cid != "naturalists" or p["age"] <= 14)
+        res = [k for k in old_res.get(cid, []) if k in by_key and fits(by_key[k])][:CIRCLE_RESERVES]
+        taken.update(res)
+        for p in sorted((p for p in people if fits(p)), key=lambda p: (-(more(p) + 0.8 * rank(cid, p["key"])), p["key"])):
+            if len(res) >= CIRCLE_RESERVES:
+                break
+            res.append(p["key"])
+            taken.add(p["key"])
+        c["reserves"] = res
+    return circles
+
+
+# ================================================================================================ end of circles-deeper
 
 # keys put on rows written by hand (never on another add-on's rows: it would write them back)
 PATCH = {
@@ -117,7 +247,7 @@ def build_activities(text):
     # the things: one block before "activities"
     lines = [l for l in lines if not l.startswith('  "things": [')]
     start = next(n for n, l in enumerate(lines) if l.startswith('  "activities": ['))
-    things = ['  "things": [' + ", ".join(THINGS) + "],"]
+    things = ['  "things": [' + ", ".join(THINGS + COMPANY_THINGS) + "],"]
     lines[start:start] = things
     have = {i: next((n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "%s"' % i)), -1) for i in IDS}
     if all(n >= 0 for n in have.values()):
@@ -131,13 +261,36 @@ def build_activities(text):
         if not lines[at].rstrip().endswith(","):
             raise SystemExit("town_pursuits: buy_cake is the file's last row (run tools/town/town_days.py first)")
         lines[at + 1:at + 1] = ["    " + r + "," for r in ROWS]
+    # the company block: after the last of ROWS, each row where it stands once it is there
+    have = {i: next((n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "%s"' % i)), -1) for i in COMPANY_IDS}
+    if all(n >= 0 for n in have.values()):
+        for i, r in zip(COMPANY_IDS, COMPANY_ROWS):
+            lines[have[i]] = "    " + r + ("," if lines[have[i]].rstrip().endswith(",") else "")
+    else:
+        lines = [l for l in lines if not any(l.lstrip().startswith('{"id": "%s"' % i) for i in COMPANY_IDS)]
+        at = next(n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "%s"' % IDS[-1]))
+        lines[at + 1:at + 1] = ["    " + r + "," for r in COMPANY_ROWS]
+    # circles-deeper: the circles' own rows, each where it stands, else all of them at the end of the list (so no row
+    # already there changes its index: the life hashes some choices by it)
+    have = {i: next((n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "%s"' % i)), -1) for i in CIRCLE_LIFE_IDS}
+    if all(n >= 0 for n in have.values()):
+        for i, r in zip(CIRCLE_LIFE_IDS, CIRCLE_LIFE_ROWS):
+            lines[have[i]] = "    " + r + ("," if lines[have[i]].rstrip().endswith(",") else "")
+    else:
+        lines = [l for l in lines if not any(l.lstrip().startswith('{"id": "%s"' % i) for i in CIRCLE_LIFE_IDS)]
+        start = next(n for n, l in enumerate(lines) if l.startswith('  "activities": ['))
+        end = next(n for n in range(start, len(lines)) if lines[n].startswith("  ]"))
+        last = end - 1
+        if not lines[last].rstrip().endswith(","):
+            lines[last] = lines[last].rstrip() + ","
+        lines[end:end] = ["    " + r + ("," if k + 1 < len(CIRCLE_LIFE_ROWS) else "") for k, r in enumerate(CIRCLE_LIFE_ROWS)]
     for n, l in enumerate(lines):
         s = l.strip()
         if not s.startswith('{"id": '):
             continue
         comma = s.endswith(",")
         row = json.loads(s[:-1] if comma else s, object_pairs_hook=OD)
-        patch = PATCH.get(row["id"])
+        patch = dict(PATCH.get(row["id"], CIRCLE_LIFE_PATCH.get(row["id"], {})), **COMPANY_PATCH.get(row["id"], {}))
         if patch:
             row.update(patch)
             lines[n] = "    " + json.dumps(row, ensure_ascii=False) + ("," if comma else "")
@@ -203,7 +356,15 @@ def build_circles(folk, places, old):
                 members.append(p["key"])
         taken.update(members)
         out.append(OD([("id", cid), ("activity", act), ("place", place), ("days", days), ("hour", hour), ("members", members)]))
-    return out
+    # circles-deeper: what each circle does over the weeks (CIRCLE_LIFE)
+    life_ids = set(IDS) | set(CIRCLE_LIFE_IDS)
+    for c in out:
+        for k, v in CIRCLE_LIFE.get(c["id"], {}).items():
+            for alt in v if k == "weather" else [v] if k == "occasion" else []:
+                if alt["place"] not in ids or alt["activity"] not in life_ids:
+                    raise SystemExit("town_pursuits: %s: no place %s or activity %s" % (c["id"], alt["place"], alt["activity"]))
+            c[k] = v
+    return circle_reserves(out, folk, old)
 
 
 def book_titles():
@@ -232,7 +393,7 @@ def circles_text(circles):
 def build_manners(text):
     lines = [l for l in text.split("\n") if not l.rstrip().rstrip(",").endswith(MANNER_MARK)]
     first = next(n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "carry_bag"'))
-    lines[first:first] = ["    " + r + "," for r in MANNERS_FIRST]
+    lines[first:first] = ["    " + r + "," for r in MANNERS_FIRST + COMPANY_MANNERS]
     # (before the ship's rows, which tools/ship/cruise_people.py keeps just before the reactions at the end)
     last = next(n for n, l in enumerate(lines) if '"from": "cruise_people"' in l or l.lstrip().startswith('{"id": "wave", "react": 1'))
     lines[last:last] = ["    " + r + "," for r in MANNERS_LAST]
