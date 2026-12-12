@@ -18,6 +18,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "HeroCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
@@ -784,6 +785,10 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 	// under an open page or screen E joins no game and finds nobody
 	const ULyudInventoryUI* Screens = ULyudInventoryUI::Get(GetWorld());
 	const bool bScreen = Screens && Screens->IsOpen();
+	// from the saddle or with a bicycle led by hand E is the bike's: no join or find offered (one press got him off and
+	// joined the game too)
+	const AHeroCharacter* YardHero = Cast<AHeroCharacter>(PC->GetPawn());
+	const bool bOnBike = YardHero && (YardHero->IsOnBike() || YardHero->IsLeadingBike());
 	const int Gi = Model->HeroGame();
 	if (Gi < 0)
 	{
@@ -799,7 +804,7 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 				Near = I;
 			}
 		}
-		if (Near < 0)
+		if (Near < 0 || bOnBike)
 		{
 			PromptByKey(nullptr);
 			return;
@@ -855,6 +860,7 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 	{
 		bNear = bNear || (K.Role == LyudYard::ERole::Hider && (K.Pos - Model->HeroPos).Len() < 2.6f);
 	}
+	bNear = bNear && !bOnBike;
 	PromptByKey(bNear ? TEXT("yard.prompt.find") : nullptr);
 	if (bNear && !bScreen && ANpcTalkDirector::UsePressed(PC))
 	{
