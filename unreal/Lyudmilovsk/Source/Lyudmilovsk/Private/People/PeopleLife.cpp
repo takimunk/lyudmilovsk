@@ -1345,6 +1345,8 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			ReleaseBody(P.Id);
 			continue;
 		}
+		// (a body made this frame has never been driven: no clip, no place of its own yet)
+		const bool bNewBody = bShow && !(P.Id < Bodies.Num() && Bodies[P.Id]);
 		ANpcBody* Body = bShow ? BodyFor(P.Id) : (P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr);
 		if (!Body)
 		{
@@ -1489,14 +1491,18 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			// owed: placing the actor moves its mesh and every part hung on it, and the clips, the gesture and the prop in the
 			// hand are told again. There the engine already works out the pose every third frame (the townsfolk's update rate,
 			// BodyFor), so the walk keeps its speed and its springs their time, and a step of a few centimetres is under a
-			// pixel. Nearer, and the frame a body appears, it is driven every frame as before.
+			// pixel. Nearer, and the frame a body appears, it is driven every frame as before. Nearer but out of sight (behind
+			// the camera, behind a wall: neither it nor its shadow drawn lately) it goes the same way as one past 50 m: its
+			// pose isn't worked out there either (OnlyTickPoseWhenRendered), and a turn of the camera finds it at most two
+			// frames behind, caught up in the frame it is drawn again.
 			if (DriveOwed.Num() <= P.Id)
 			{
 				DriveOwed.SetNumZeroed(P.Id + 1);
 			}
 			float& Owed = DriveOwed[P.Id];
-			Owed = bWasHidden ? DeltaTime : Owed + DeltaTime;
-			if (bWasHidden || Dist < 5000.f || (PresentFrame + (uint32)P.Id) % 3u == 0u || Owed > 0.25f)
+			Owed = bWasHidden || bNewBody ? DeltaTime : Owed + DeltaTime;
+			const bool bNearSeen = Dist < 5000.f && Body->Mesh->WasRecentlyRendered(0.1f);
+			if (bWasHidden || bNewBody || bNearSeen || (PresentFrame + (uint32)P.Id) % 3u == 0u || Owed > 0.25f)
 			{
 				Body->Drive(At, Yaw, (EPersonPose)(uint8)P.Pose, Transit, P.Speed * 100.f, SeatH, Owed, bWasHidden);
 				Owed = 0.f;
