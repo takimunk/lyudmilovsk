@@ -1,0 +1,178 @@
+{
+ "_doc": "The map-place quests (x_place_quests.json): quest.<id>.title|desc|done, quest.<id>.<stage>.log, quest.<id>.<objective>.obj; the staff talk topics city.ask.alley.feeder* (the department store's garden counter) and city.ask.cable.sunset* (kiosk 5's information window).",
+ "city.ask.alley.feeder": {
+  "ru": "Кто у вас берёт синичкин пряник?",
+  "en": "Who buys the tit cakes here?",
+  "ja": "シジュウカラのケーキは誰が買っていくの？"
+ },
+ "city.ask.alley.feeder.1": {
+  "ru": "— Артурс Феррари, тридцать лет электриком на канатке. Каждый понедельник один пряник, с первого заморозка и до скворцов.",
+  "en": "\"Artūrs Ferrari, thirty years an electrician on the cable car. One cake every Monday, from the first frost until the starlings come back.\"",
+  "ja": "「アルトゥールス・フェラーリさん。ロープウェイの電気技師を三十年。初霜からムクドリが戻るまで、毎週月曜にケーキをひとつ」"
+ },
+ "city.ask.alley.feeder.2": {
+  "ru": "— Кормушка у него стояла на аллее у «Атона», под рябиной перед станцией. А этой осенью колени на гору не пускают. Синицы там сидят и ждут.",
+  "en": "\"He kept a feeder on the alley up by the Aton, under the rowan before the station. This autumn his knees won't take him up the hill. The tits sit there and wait.\"",
+  "ja": "「〈アトン〉の並木道、駅の手前のナナカマドの下に餌台を置いてたの。でもこの秋は膝が坂を許してくれない。シジュウカラはあそこで待ってる」"
+ },
+ "city.ask.alley.feeder.3": {
+  "ru": "— Ты же наверху живёшь? Кормушка и пряник — у меня. Поставь под рябиной, а я ему в понедельник расскажу.",
+  "en": "\"You live up there, don't you? I have feeders and cakes. Put one under the rowan, and I'll tell him on Monday.\"",
+  "ja": "「君、上に住んでるんでしょ？餌台もケーキもここにある。ナナカマドの下に置いてくれたら、月曜にあの人に話すから」"
+ },
+ "city.ask.alley.feeder.done": {
+  "ru": "Синицы на аллее вернулись.",
+  "en": "The tits are back on the alley.",
+  "ja": "並木道にシジュウカラが戻ったよ。"
+ },
+ "city.ask.alley.feeder.done.1": {
+  "ru": "— Вернулись? — Продавец откладывает весы. — В понедельник скажу Артурсу. Он спросит, была ли лазоревка. Он всегда про лазоревку спрашивает.",
+  "en": "\"They're back?\" The seller sets the scales aside. \"I'll tell Artūrs on Monday. He'll ask if there was a blue tit. He always asks about the blue tit.\"",
+  "ja": "「戻ったの？」店員がはかりを脇に置く。「月曜にアルトゥールスさんに話すね。アオガラはいたかって聞くよ。いつもアオガラのことを聞くの」"
+ },
+ "city.ask.alley.feeder.done.2": {
+  "ru": "— Возьми ещё два пряника, на мой счёт. Зима длинная, а гора у нас одна.",
+  "en": "\"Take two more cakes, on me. The winter is long, and we only have the one hill.\"",
+  "ja": "「ケーキをもう二つ持っていって、わたしのおごり。冬は長いし、坂はひとつしかないから」"
+ },
+ "city.ask.cable.sunset": {
+  "ru": "А вы сами ездили на Маяк на закате?",
+  "en": "Have you ever ridden to the Lighthouse at sunset yourself?",
+  "ja": "あなた自身は、夕方に灯台まで乗ったことある？"
+ },
+ "city.ask.cable.sunset.1": {
+  "ru": "— Ни разу. Я тут до закрытия, а последняя кабина на Маяк уходит по солнцу. — Она стучит пальцем по стеклу. — Вот мой рассвет. Шесть ноль четыре.",
+  "en": "\"Not once. I'm here till closing, and the last cabin to the Lighthouse leaves by the sun.\" She taps the glass. \"That's my dawn. Six oh four.\"",
+  "ja": "「一度もない。わたしは閉店までここ、灯台行きの最終は太陽しだいで出ちゃう」彼女はガラスを指でたたく。「これがわたしの夜明け。6時04分」"
+ },
+ "city.ask.cable.sunset.2": {
+  "ru": "— Съезди за меня? Сядь у окна со стороны моря, а на станции «Маяк» щёлкни, пока солнце не ушло в воду. Плёнку проявят в фотоателье.",
+  "en": "\"Would you go for me? Sit by a window on the sea side, and at Mayak Station take a picture before the sun goes into the water. The photo studio will develop the film.\"",
+  "ja": "「わたしの代わりに行ってくれる？海側の窓ぎわに座って、マヤーク駅で、太陽が海に沈む前に一枚撮って。フィルムは写真館で現像してくれるから」"
+ },
+ "city.ask.cable.sunset.3": {
+  "ru": "— Положу под стекло рядом с рассветом. Будет у меня целый день.",
+  "en": "\"I'll put it under the glass next to the dawn. Then I'll have a whole day.\"",
+  "ja": "「夜明けのとなりに、ガラスの下に入れるの。そうしたら、わたしの一日がそろう」"
+ },
+ "city.ask.cable.sunset.done": {
+  "ru": "Вот ваш закат с Маяка.",
+  "en": "Here's your sunset from the Lighthouse.",
+  "ja": "灯台からの夕日だよ。"
+ },
+ "city.ask.cable.sunset.done.1": {
+  "ru": "Справщица долго держит снимок у окошка, потом кладёт под стекло, рядом с розовой утренней кабиной. — Красный какой. Значит, не зря она по солнцу ходит.",
+  "en": "The clerk holds the print up to the window for a long time, then slides it under the glass beside the pink morning cabin. \"So red. Then it's right that it runs by the sun.\"",
+  "ja": "案内係は写真を長いこと窓にかざし、それからガラスの下、ばら色の朝のキャビンのとなりに入れた。「こんなに赤いんだ。太陽で走らせるのは正しかったんだね」"
+ },
+ "city.ask.cable.sunset.done.2": {
+  "ru": "— Плёнку я тебе верну, новую. Справка — бесплатно, а закат — нет.",
+  "en": "\"I'll give you back the film, a new one. Information is free; a sunset isn't.\"",
+  "ja": "「フィルムは返すね、新しいのを。案内はただだけど、夕日はただじゃないから」"
+ },
+ "quest.alley_feeder.title": {
+  "ru": "Синицы на аллее",
+  "en": "Tits on the alley",
+  "ja": "並木道のシジュウカラ"
+ },
+ "quest.alley_feeder.desc": {
+  "ru": "Старый электрик канатки Артурс Феррари каждую зиму кормил синиц на аллее у «Атона», под рябиной перед станцией. Этой осенью колени не пускают его на гору, и кормушки там нет.",
+  "en": "Artūrs Ferrari, an old cable-car electrician, fed the tits on the alley by the Aton every winter, under the rowan before the station. This autumn his knees won't let him up the hill, and there is no feeder there.",
+  "ja": "ロープウェイの老電気技師アルトゥールス・フェラーリは、毎冬〈アトン〉の並木道、駅手前のナナカマドの下でシジュウカラに餌をやっていた。この秋は膝のせいで坂を上れず、餌台がない。"
+ },
+ "quest.alley_feeder.kit.log": {
+  "ru": "Нужны кормушка и синичкин пряник. Всё есть в универмаге, у садового прилавка.",
+  "en": "I need a feeder and a tit cake. The department store's garden counter has both.",
+  "ja": "餌台とシジュウカラのケーキが要る。どちらもデパートの園芸売り場にある。"
+ },
+ "quest.alley_feeder.hang.log": {
+  "ru": "Поставить кормушку на аллее, под рябиной перед станцией, и положить пряник.",
+  "en": "Put the feeder on the alley, under the rowan before the station, and put the cake in.",
+  "ja": "並木道の駅手前、ナナカマドの下に餌台を置いて、ケーキを入れる。"
+ },
+ "quest.alley_feeder.wait.log": {
+  "ru": "Синицы должны найти кормушку. Постою рядом, только не близко.",
+  "en": "The tits have to find the feeder. I'll stand nearby, just not too close.",
+  "ja": "シジュウカラが餌台を見つけるのを待つ。近くで、でも近すぎないところで。"
+ },
+ "quest.alley_feeder.tell.log": {
+  "ru": "Синицы прилетели. Рассказать в универмаге, у садового прилавка: там передадут Артурсу.",
+  "en": "The tits came. Tell them at the department store's garden counter: they'll pass it on to Artūrs.",
+  "ja": "シジュウカラが来た。デパートの店員に話そう。アルトゥールスさんに伝えてくれる。"
+ },
+ "quest.alley_feeder.feeder.obj": {
+  "ru": "Кормушка",
+  "en": "A feeder",
+  "ja": "餌台"
+ },
+ "quest.alley_feeder.suet.obj": {
+  "ru": "Синичкин пряник",
+  "en": "A tit cake",
+  "ja": "シジュウカラのケーキ"
+ },
+ "quest.alley_feeder.fill.obj": {
+  "ru": "Пряник в кормушку на аллее",
+  "en": "The cake in a feeder on the alley",
+  "ja": "並木道の餌台にケーキを入れる"
+ },
+ "quest.alley_feeder.visits.obj": {
+  "ru": "Птицы на кормушке",
+  "en": "Birds at the feeder",
+  "ja": "餌台に来た鳥"
+ },
+ "quest.alley_feeder.seller.obj": {
+  "ru": "Рассказать у садового прилавка",
+  "en": "Tell them at the garden counter",
+  "ja": "店員に話す"
+ },
+ "quest.alley_feeder.done": {
+  "ru": "Под рябиной на аллее снова стоит кормушка. Утром по дороге к станции там уже кто-то ссорится из-за пряника.",
+  "en": "There's a feeder under the rowan on the alley again. In the mornings, on the way to the station, someone is already quarrelling over the cake.",
+  "ja": "並木道のナナカマドの下に、また餌台がある。朝、駅へ向かう途中、もう誰かがケーキを取り合っている。"
+ },
+ "quest.mayak_sunset.title": {
+  "ru": "Закат с Маяка",
+  "en": "Sunset from the Lighthouse",
+  "ja": "灯台からの夕日"
+ },
+ "quest.mayak_sunset.desc": {
+  "ru": "У справщицы в пятом киоске под стеклом рассвет: пустая кабина над морем, 6:04. Заката с Маяка она не видела ни разу: последняя кабина туда уходит по солнцу, а она работает до закрытия.",
+  "en": "The clerk at kiosk 5 keeps a dawn under her glass: an empty cabin over the sea, 6:04. She has never seen the sunset from the Lighthouse: the last cabin there leaves by the sun, and she works till closing.",
+  "ja": "5番売店の案内係のガラスの下には夜明けがある。海の上の空っぽのキャビン、6時04分。灯台からの夕日は見たことがない。灯台行きの最終は太陽しだいで、彼女は閉店まで働いているから。"
+ },
+ "quest.mayak_sunset.ride.log": {
+  "ru": "Доехать до станции «Маяк» к закату. Сесть у окна со стороны моря.",
+  "en": "Get to Mayak Station by sunset. Sit by a window on the sea side.",
+  "ja": "日没までにマヤーク駅へ行く。海側の窓ぎわに座る。"
+ },
+ "quest.mayak_sunset.shot.log": {
+  "ru": "Снять станцию на закате и проявить плёнку: в фотоателье или самому.",
+  "en": "Photograph the station at sunset and develop the film: at the photo studio, or myself.",
+  "ja": "夕日の駅を撮って、フィルムを現像する。写真館でも、自分でもいい。"
+ },
+ "quest.mayak_sunset.show.log": {
+  "ru": "Снимок готов. Отнести справщице в пятый киоск.",
+  "en": "The print is ready. Take it to the clerk at kiosk 5.",
+  "ja": "写真ができた。5番売店の案内係に持っていく。"
+ },
+ "quest.mayak_sunset.station.obj": {
+  "ru": "Станция «Маяк»",
+  "en": "Mayak Station",
+  "ja": "マヤーク駅"
+ },
+ "quest.mayak_sunset.frame.obj": {
+  "ru": "Снимок станции «Маяк»",
+  "en": "A print of Mayak Station",
+  "ja": "マヤーク駅の写真"
+ },
+ "quest.mayak_sunset.clerk.obj": {
+  "ru": "Отдать снимок справщице",
+  "en": "Give the print to the clerk",
+  "ja": "案内係に写真を渡す"
+ },
+ "quest.mayak_sunset.done": {
+  "ru": "Под стеклом пятого киоска теперь две кабины: розовая утренняя и красная вечерняя. Справщица говорит, что так и задумывалось.",
+  "en": "Under the glass at kiosk 5 there are two cabins now: a pink morning one and a red evening one. The clerk says that was the plan all along.",
+  "ja": "5番売店のガラスの下には、いまキャビンが二つ。ばら色の朝のと、赤い夕方の。案内係は、はじめからそのつもりだったと言う。"
+ }
+}

@@ -402,7 +402,21 @@ namespace LyudCity
 		std::vector<std::string> Names;
 		std::vector<std::string> Hints;
 		std::vector<std::string> Where;
+		/** Bonus pieces ("bonus" in the data, each also in Pieces): shown and stamped, but the set is complete without them
+		 *  (the comet of the sky set comes back once in years). */
+		std::vector<std::string> Bonus;
 		FReward Reward;
+		bool IsBonus(const std::string& Piece) const { return std::find(Bonus.begin(), Bonus.end(), Piece) != Bonus.end(); }
+		/** The pieces a complete set needs. */
+		int Needed() const
+		{
+			int N = 0;
+			for (const std::string& P : Pieces)
+			{
+				N += IsBonus(P) ? 0 : 1;
+			}
+			return N;
+		}
 	};
 	/** A collection as the diary's page shows it: its slots in the data's order (filled or empty) and what it gave. */
 	struct FCollectionRow
@@ -1569,6 +1583,13 @@ namespace LyudCity
 						C.Pieces.push_back(P.Str);
 					}
 				}
+				for (const LyudJson::FValue& P : Field.second["bonus"].Items)
+				{
+					if (P.Type == LyudJson::FValue::String && std::find(C.Pieces.begin(), C.Pieces.end(), P.Str) != C.Pieces.end())
+					{
+						C.Bonus.push_back(P.Str);
+					}
+				}
 				// the pieces' names, clues and places, kept in step with the pieces ("" where the data has none)
 				for (const char* PerPiece : { "names", "hints", "where" })
 				{
@@ -2580,6 +2601,22 @@ namespace LyudCity
 			}
 			return N;
 		}
+		/** As CountStamps, without the set's bonus pieces. */
+		int CountNeededStamps(const std::string& Set) const
+		{
+			const FCollection* C = FindCollection(Set);
+			const auto It = Stamps.find(Set);
+			if (!C || It == Stamps.end())
+			{
+				return 0;
+			}
+			int N = 0;
+			for (const std::string& P : C->Pieces)
+			{
+				N += !C->IsBonus(P) && It->second.count(P) ? 1 : 0;
+			}
+			return N;
+		}
 		const FStamps& GetStamps() const { return Stamps; }
 		/** Gives "set/piece" (a piece the data declares); true when it is new. */
 		bool GiveStamp(const std::string& Stamp, std::vector<std::string>* NewStamps = nullptr)
@@ -2600,7 +2637,7 @@ namespace LyudCity
 		bool IsComplete(const std::string& Set) const
 		{
 			const FCollection* C = FindCollection(Set);
-			return C && !C->Pieces.empty() && CountStamps(Set) >= (int)C->Pieces.size();
+			return C && C->Needed() > 0 && CountNeededStamps(Set) >= C->Needed();
 		}
 		bool IsRewarded(const std::string& Set) const { return Rewarded.count(Set) > 0; }
 		/** The collections complete and not yet paid for: marked paid on Day (since the game began) and handed back, for the

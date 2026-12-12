@@ -1,0 +1,228 @@
+{
+ "_doc": "Two small quests for the map places no quest stage sent the player to (tools/city/quest_coverage.py; docs/quests.md \"The map-place quests\"): the alley from the club's door to the Aton station (map place alley) and the Mayak station at the Sea line's southern end (map place mayak_station). Each is begun and ended by a staff talk topic (an `ask`; the topic sets here are listed on the acts in talk.json), so the request and the thanks are heard from a person: alley_feeder at the department store's garden counter (buy_store_garden: the retired cable-car electrician Artūrs Ferrari, t_ferrari_arturs, bought a tits' pryanik there every Monday and kept a feeder by the alley's rowan; his knees no longer take the spur), mayak_sunset at kiosk 5's information window (kiosk_cablecar: the clerk whose photo under the glass is the cabin at dawn, 6:04, and the last cabin to the Lighthouse leaves by the sun). The feeder's events (feeder_fill_at <feed>@<place>, feeder_visit <Species>) are sent by UBirdFeederSubsystem and ULyudQuestDirector; the photo stage is no_skip, so showing a print that does not exist finishes nothing. Words: strings/x_place_quests.json.",
+ "topic_sets": {
+  "place_alley": [
+   {
+    "id": "alley.feeder",
+    "k": "city.ask.alley.feeder",
+    "lines": [
+     "city.ask.alley.feeder.1",
+     "city.ask.alley.feeder.2",
+     "city.ask.alley.feeder.3"
+    ],
+    "gives": {
+     "collect": "staff/store"
+    }
+   },
+   {
+    "id": "alley.feeder.done",
+    "k": "city.ask.alley.feeder.done",
+    "lines": [
+     "city.ask.alley.feeder.done.1",
+     "city.ask.alley.feeder.done.2"
+    ],
+    "quest": "alley_feeder.tell",
+    "gives": {
+     "collect": "staff/store"
+    }
+   }
+  ],
+  "place_mayak": [
+   {
+    "id": "cable.sunset",
+    "k": "city.ask.cable.sunset",
+    "lines": [
+     "city.ask.cable.sunset.1",
+     "city.ask.cable.sunset.2",
+     "city.ask.cable.sunset.3"
+    ],
+    "gives": {
+     "collect": "staff/cable"
+    }
+   },
+   {
+    "id": "cable.sunset.done",
+    "k": "city.ask.cable.sunset.done",
+    "lines": [
+     "city.ask.cable.sunset.done.1",
+     "city.ask.cable.sunset.done.2"
+    ],
+    "quest": "mayak_sunset.show",
+    "gives": {
+     "collect": "staff/cable"
+    }
+   }
+  ]
+ },
+ "quests": [
+  {
+   "id": "alley_feeder",
+   "kind": "side",
+   "start_on": {
+    "event": "ask",
+    "target": "alley.feeder"
+   },
+   "stages": [
+    {
+     "id": "kit",
+     "no_skip": true,
+     "dev": {
+      "tp": "city.p_store",
+      "time": "11:00",
+      "exec": [
+       "lyud.City.Weekday wed",
+       "Inventory.Earn 105"
+      ]
+     },
+     "objectives": [
+      {
+       "id": "feeder",
+       "event": "have",
+       "target": "feeder"
+      },
+      {
+       "id": "suet",
+       "event": "have",
+       "target": "feed_suet"
+      }
+     ]
+    },
+    {
+     "id": "hang",
+     "no_skip": true,
+     "dev": {
+      "tp": "alley",
+      "time": "10:00",
+      "give": {
+       "feeder": 1,
+       "feed_suet": 3
+      }
+     },
+     "objectives": [
+      {
+       "id": "fill",
+       "event": "feeder_fill_at",
+       "target": "feed_suet@alley",
+       "place": "alley"
+      }
+     ]
+    },
+    {
+     "id": "wait",
+     "no_skip": true,
+     "dev": {
+      "tp": "alley",
+      "time": "10:00",
+      "give": {
+       "feed_suet": 2
+      },
+      "exec": [
+       "lyud.Feeder.Place",
+       "lyud.Feeder.Fill feed_suet 2",
+       "lyud.Feeder.Age 3",
+       "lyud.Birds.SpawnNear GreatTit"
+      ]
+     },
+     "objectives": [
+      {
+       "id": "visits",
+       "event": "feeder_visit",
+       "target": "*",
+       "need": 3,
+       "place": "alley"
+      }
+     ]
+    },
+    {
+     "id": "tell",
+     "dev": {
+      "tp": "city.p_store",
+      "time": "11:00",
+      "exec": [
+       "lyud.City.Weekday wed"
+      ]
+     },
+     "objectives": [
+      {
+       "id": "seller",
+       "event": "ask",
+       "target": "alley.feeder.done"
+      }
+     ],
+     "reward": {
+      "rubles": 10,
+      "items": {
+       "feed_suet": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "mayak_sunset",
+   "kind": "side",
+   "start_on": {
+    "event": "ask",
+    "target": "cable.sunset"
+   },
+   "stages": [
+    {
+     "id": "ride",
+     "no_skip": true,
+     "dev": {
+      "tp": "cliff_lookout",
+      "time": "16:30"
+     },
+     "objectives": [
+      {
+       "id": "station",
+       "event": "reach",
+       "target": "mayak_station",
+       "place": "mayak_station"
+      }
+     ]
+    },
+    {
+     "id": "shot",
+     "no_skip": true,
+     "dev": {
+      "tp": "mayak_station",
+      "time": "16:50",
+      "give": {
+       "camera": 1,
+       "photo_film": 1
+      }
+     },
+     "objectives": [
+      {
+       "id": "frame",
+       "event": "photo",
+       "target": "mayak_station",
+       "place": "mayak_station"
+      }
+     ]
+    },
+    {
+     "id": "show",
+     "dev": {
+      "tp": "city.p_kiosk5",
+      "time": "12:00"
+     },
+     "objectives": [
+      {
+       "id": "clerk",
+       "event": "ask",
+       "target": "cable.sunset.done"
+      }
+     ],
+     "reward": {
+      "rubles": 15,
+      "items": {
+       "photo_film": 1
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

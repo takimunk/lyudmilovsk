@@ -452,7 +452,8 @@
     "gives": {
      "collect": "staff/cable"
     }
-   }
+   },
+   "@place_mayak"
   ],
   "kiosk_repair": [
    {
@@ -663,7 +664,8 @@
     "gives": {
      "collect": "staff/library"
     }
-   }
+   },
+   "@edge_topi"
   ],
   "buy_club_buffet": [
    "@rassvet",
@@ -952,7 +954,8 @@
     "gives": {
      "collect": "staff/store"
     }
-   }
+   },
+   "@place_alley"
   ],
   "buy_store_grocery": [
    {
@@ -2947,7 +2950,8 @@
     "gives": {
      "collect": "staff/lifeguard"
     }
-   }
+   },
+   "@edge_hatch"
   ],
   "lg2_tea": [
    {
@@ -2993,7 +2997,8 @@
     "gives": {
      "collect": "staff/lifeguard"
     }
-   }
+   },
+   "@edge_hatch"
   ],
   "keeper_cup": [
    {
