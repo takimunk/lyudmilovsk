@@ -13,6 +13,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "HeroCharacter.h"
 #include "HeroReachComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
@@ -1317,7 +1318,10 @@ void AProceduralPlant::OnInteract()
 	const FName Item = GetSpecies().FruitItem;
 	AFallenFruit* Fruit = Item.IsNone() ? nullptr : AimedFruit();
 	UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(this);
-	if (!Fruit || !Reach || Reach->IsBusy())
+	// (nor with the hands on a bicycle's bars, a ladder's rungs or in the water: the reach refuses there, and the fruit was
+	// lifted out of the tree's list and dropped back into physics for nothing, a press that only got him off the bike)
+	const AHeroCharacter* Picker = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (!Fruit || !Reach || Reach->IsBusy() || (Picker && Picker->IsHandTaken()))
 	{
 		return;
 	}

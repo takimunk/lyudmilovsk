@@ -439,7 +439,12 @@ void ALyudNorthSpring::Tick(float DeltaTime)
 void ALyudNorthSpring::SetPrompt(int32 Mode)
 {
 	// the same words in the same language: nothing to do (a language switch while it is up puts them up again)
-	if (Mode == Prompted && (Mode == 0 || PromptLanguage == LyudText::Language()))
+	// (and once the one slot came free after a door or another prompt took it: the line was gone for good while E still
+	// worked; not taken back while the other line is up, or the two would trade the slot every frame. A language switch
+	// rewrites it only while it is still ours)
+	const ULyudInventoryUI* OwnerUI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = OwnerUI ? OwnerUI->GetPromptOwner() : nullptr;
+	if (Mode == Prompted && (Mode == 0 || (LineOwner && (LineOwner != this || PromptLanguage == LyudText::Language()))))
 	{
 		return;
 	}

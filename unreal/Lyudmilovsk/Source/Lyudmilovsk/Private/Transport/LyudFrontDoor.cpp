@@ -436,7 +436,8 @@ void ULyudFrontDoor::TickReturn(AHeroCharacter* Hero)
 	}
 	// (and again in the new language when the settings change it while he stands by the same owner)
 	// (and once more when another prompt, a door or a bench, took the slot meanwhile and has let it go: it stayed gone)
-	if (Best != OfferPid || BestIndex != OfferIndex || (Best >= 0 && OfferLanguage != LyudText::Language())
+	// (the language only while the line is still ours: another prompt up meanwhile keeps the slot)
+	if (Best != OfferPid || BestIndex != OfferIndex || (Best >= 0 && UI && OfferLanguage != LyudText::Language() && UI->GetPromptOwner() == this)
 		|| (Best >= 0 && UI && !UI->GetPromptOwner()))
 	{
 		OfferPid = Best;

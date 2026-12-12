@@ -323,7 +323,11 @@ void UCorvidLifeSubsystem::UpdatePlayer()
 		}
 	}
 	// (and again in the new language when the settings change it while the same find is in front of him)
-	if (UI && (Best != Prompted || (Best >= 0 && PromptedLanguage != LyudText::Language())))
+	// (and once the one slot came free after a door or another prompt took it: the line was gone for good while E still
+	// worked; not taken back while the other line is up, or the two would trade the slot every frame. A language switch
+	// rewrites it only while it is still ours)
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (UI && (Best != Prompted || (Best >= 0 && (!LineOwner || (LineOwner == this && PromptedLanguage != LyudText::Language())))))
 	{
 		Prompted = Best;
 		PromptedLanguage = LyudText::Language();

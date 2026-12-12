@@ -1355,7 +1355,9 @@ void ULyudEuropaSubsystem::Tick(float DeltaTime)
 void ULyudEuropaSubsystem::UpdateAction(ACharacter& Hero, APlayerController& PC)
 {
 	FString Now;
-	if (Climb.Num() == 0)
+	// (not from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off and opened the hatch)
+	const AHeroCharacter* Rider = Cast<AHeroCharacter>(&Hero);
+	if (Climb.Num() == 0 && !(Rider && (Rider->IsOnBike() || Rider->IsLeadingBike())))
 	{
 		const AHeroCharacter* H = Cast<AHeroCharacter>(&Hero);
 		const FVector Eye = H ? H->EyeLocation() : Hero.GetPawnViewLocation();
@@ -1418,7 +1420,12 @@ void ULyudEuropaSubsystem::UpdateAction(ACharacter& Hero, APlayerController& PC)
 	}
 	Action = Now;
 	// (and again in the new language when the settings change it under the same prompt)
-	if (Action != ShownPrompt || (!Action.IsEmpty() && PromptLanguage != LyudText::Language()))
+	// (and once the one slot came free after a door or another prompt took it: the line was gone for good while E still
+	// worked; not taken back while the other line is up, or the two would trade the slot every frame. A language switch
+	// rewrites it only while it is still ours)
+	const ULyudInventoryUI* OwnerUI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = OwnerUI ? OwnerUI->GetPromptOwner() : nullptr;
+	if (Action != ShownPrompt || (!Action.IsEmpty() && (!LineOwner || (LineOwner == this && PromptLanguage != LyudText::Language()))))
 	{
 		ShownPrompt = Action;
 		PromptLanguage = LyudText::Language();

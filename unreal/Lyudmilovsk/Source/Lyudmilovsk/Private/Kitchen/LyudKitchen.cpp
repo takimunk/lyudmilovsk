@@ -752,7 +752,10 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	static FString WantLang;
 	static FText WantText;
 	const int32 Key = (static_cast<int32>(Pot->State) * 256 + Pot->OpenStep + 1) * 256 + Pot->Recipe;
-	if (Key == WantKey && WantLang == LyudText::Language())
+	// (a language switch rewrites the line only while it is ours or the slot is free: another prompt up meanwhile keeps it)
+	const ULyudInventoryUI* PotUI = ULyudInventoryUI::Get(this);
+	const UObject* PotLineOwner = PotUI ? PotUI->GetPromptOwner() : nullptr;
+	if (Key == WantKey && (WantLang == LyudText::Language() || (PotLineOwner && PotLineOwner != this)))
 	{
 		if (!Page)
 		{

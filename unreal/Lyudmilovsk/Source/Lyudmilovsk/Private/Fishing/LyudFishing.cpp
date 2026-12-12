@@ -1450,8 +1450,11 @@ void ULyudFishing::Prompt()
 		| (uint64(bRunHint) << 18) | (uint64(St == LyudF::EState::Fighting && !bRunHint ? FMath::RoundToInt(Session->Tension() * 20.f) : 0) << 19)
 		| (uint64(SayCount) << 32);
 	// a language switch puts the line up again in the new one (the key alone never changed)
+	// (only while the line is ours or the slot is free: another prompt up meanwhile keeps it, ours comes back in the new
+	// words once it lets go)
 	static FString FishPromptLang;
-	if (FishPromptLang != LyudText::Language())
+	const UObject* FishLineOwner = UI->GetPromptOwner();
+	if (FishPromptLang != LyudText::Language() && (FishLineOwner == this || !FishLineOwner))
 	{
 		FishPromptLang = LyudText::Language();
 		PromptKey = ~0ull;

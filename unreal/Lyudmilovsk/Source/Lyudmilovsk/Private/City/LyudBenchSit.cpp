@@ -182,15 +182,20 @@ void ULyudBenchSit::Release()
 void ULyudBenchSit::SetPrompt(int32 What)
 {
 	// a language switch puts the prompt up again in the new one (the offer alone never changed)
+	// (only while the line is ours or the slot is free: another prompt up meanwhile keeps it; and put back once the slot
+	// came free after another prompt took it: the line was gone for good while E still sat him down. Not taken back while
+	// the other line is up, or the two would trade the slot every frame)
 	static FString BenchPromptLang;
-	const bool bLangChanged = BenchPromptLang != LyudText::Language();
-	BenchPromptLang = LyudText::Language();
-	if (What == PromptShown && !bLangChanged)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* BenchLineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	const bool bLangChanged = BenchPromptLang != LyudText::Language() && (BenchLineOwner == this || !BenchLineOwner);
+	const bool bSlotFree = What != 0 && UI && !BenchLineOwner;
+	if (What == PromptShown && !bLangChanged && !bSlotFree)
 	{
 		return;
 	}
+	BenchPromptLang = LyudText::Language();
 	PromptShown = What;
-	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	if (!UI)
 	{
 		return;
