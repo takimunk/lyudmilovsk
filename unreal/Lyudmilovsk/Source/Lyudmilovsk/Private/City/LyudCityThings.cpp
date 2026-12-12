@@ -1216,7 +1216,7 @@ void ULyudCityThings::Greet(int32 Thing)
 	{
 		return;
 	}
-	const UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
+	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
 	ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this);
 	if (!People || !Talk)
 	{
@@ -1233,6 +1233,8 @@ void ULyudCityThings::Greet(int32 Thing)
 		{
 			GreetedPlot = Plot;
 			Talk->SayEvent(Body, TEXT("counter_hello"), Person, Role);
+			// with a nod, as the town's greetings go (TownTalk's hello): the words alone came out of a still head
+			People->ReactManner(Person, TEXT("nod"), 1.6f);
 			if (ULyudCounterService* Counter = ULyudCounterService::Get(this))
 			{
 				Counter->NoteGreeted(Body);

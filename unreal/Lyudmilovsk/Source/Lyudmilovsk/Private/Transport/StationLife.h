@@ -115,7 +115,8 @@ namespace LyudTransport
 
 	/** A hall's spots (ALyudStationHall's slots): as halls.json's seats and stands, plus the queue behind the counter. */
 	enum class EHallSpot : uint8_t { Seat, TableSeat, Counter, Rail, Window, Diagram, Read, StandTable, Queue };
-	/** What a waiting person does there (the hall maps it to EPersonPose). */
+	/** What a waiting person does there (the hall maps it to EPersonPose; Work, and Read or Eat at a place with no seat, are
+	 *  done on their feet with a manner: the barista's Work serves with a cup, ALyudStationHall::DriveBody). */
 	enum class EHallPose : uint8_t { Stand, Talk, Look, Sit, Eat, Read, Work };
 
 	/** How much a person of Age (walking out: bOut) wants spot Kind in Mood; 0: never. Roll 0..1 is theirs. */

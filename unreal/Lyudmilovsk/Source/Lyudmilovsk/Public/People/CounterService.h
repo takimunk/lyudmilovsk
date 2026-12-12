@@ -50,6 +50,13 @@ public:
 	/** A body drawn outside the people's life (PersonId: who they are in it, -1 nobody); bServer: they serve at a counter. */
 	void RegisterBody(AActor* Body, int32 PersonId, bool bServer);
 	void UnregisterBody(AActor* Body);
+	/** A registered body's nod or point now (the people's life can't do it: it doesn't drive that body): the manner
+	 *  (LyudPeople::EManner as a number), seconds since it began and seconds left. False: none now. Whoever drives the body
+	 *  (the station hall) asks this every frame before its Drive and sets it with ANpcBody::SetManner. */
+	bool ReactionOf(const AActor* Body, uint8& OutManner, float& OutSince, float& OutLeft) const;
+	/** A nod, a point (a manner's name, as UPeopleLifeSubsystem::ReactManner) for Seconds: on a registered body by its
+	 *  driver (ReactionOf), else through the people's life for its own body of PersonId. */
+	void React(int32 PersonId, AActor* Body, FName Manner, float Seconds);
 	/** Whoever is drawn for PersonId now: the town's body or a registered one (null: not drawn). */
 	AActor* BodyOf(int32 PersonId) const;
 	/** The next shop that opens is at this counter, served by this body (the station halls; the town's shops find theirs). */
@@ -76,6 +83,10 @@ private:
 		TWeakObjectPtr<AActor> Body;
 		int32 Pid = -1;
 		bool bServer = false;
+		// a nod or a point the people's life could not show on it (React): the manner, from when, for how long
+		uint8 ReactManner = 0;
+		double ReactAt = -100.0;
+		float ReactFor = 0.f;
 	};
 
 	void TickHold(AHeroCharacter* Hero);

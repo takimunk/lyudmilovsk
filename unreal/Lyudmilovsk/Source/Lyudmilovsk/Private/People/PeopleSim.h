@@ -442,6 +442,10 @@ namespace LyudPeople
 		int PrevActivity = -1;      // what they did before this (the manners: a bag carried from the shop), -1 nothing yet
 		double PrevActivityEnd = -1e18;     // and when they left it (sim seconds)
 		float HoldFor = 0.f;        // stopped on their way for a word with the hero (FWorld::HoldWalk): s left to stand
+		// kept at their activity a while more (FWorld::HoldStay: the owner up at his booth's window, not yet back in his
+		// chair): s left; and whether they'd have gone meanwhile (they go as soon as the hold is let go)
+		float StayFor = 0.f;
+		bool bStayHeld = false;
 		std::string Why;            // a short reason for the last choice (debug)
 		// a member of a group with a programme (FMembership, in their order: the first group with one set wins), their
 		// place in it (the school's slot: kids_3, coach_head), who they talk as (a dialogue id over Body: Sail_bosun), their
@@ -798,6 +802,10 @@ namespace LyudPeople
 		/** Somebody on their way on foot stands for Seconds more (a talk with the hero, docs/town_talk.md), then goes on;
 		 *  0 lets them go at once. Nothing for whoever isn't walking a way. */
 		void HoldWalk(int Person, float Seconds);
+		/** Somebody at their activity stays Seconds more whatever would call them off it (the hour over, a duty, a need), then
+		 *  goes if it still does; 0 lets them go at once. FPerson::bStayHeld says they'd have gone meanwhile. (The club's owner
+		 *  up from his chair at the booth: the life hands him back to its own body once he has sat down again.) */
+		void HoldStay(int Person, float Seconds);
 
 		/** Bicycles (docs/bikes.md): a household's bike lives in its entrance (a place on the stair's way in, Home) and
 		 *  goes where its rider leaves it. People ride it for an outdoor way of MinBikeWay or more on the valley's ground

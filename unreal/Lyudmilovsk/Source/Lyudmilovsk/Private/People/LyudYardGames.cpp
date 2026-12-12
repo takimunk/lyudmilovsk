@@ -959,11 +959,14 @@ void ULyudYardGames::Present(float DeltaTime)
 		FVector Where = FVector::ZeroVector;
 		const bool bKnown = Life->GetActivityState(It.Key, Act, bDoing, Pose, Where);
 		const FVector2D To(Where.X - S.Feet.X, Where.Y - S.Feet.Y);
+		// a kid trots back at 1.6 m/s (over Drive's run threshold at their scale: a jog, which fits); a grown-up walks it at
+		// the life's own pace (125 cm/s), or 1.6 m/s on the walk clip slides their feet
+		const float BackCmS = Body && Body->GetBodyScale() > 0.85f ? 125.f : 160.f;
 		if (S.Back < 0.f)
 		{
-			// as long as the way back takes at 1.6 m/s and a little more (a flat 4 s handed back anybody over ~6 m off
+			// as long as the way back takes at that pace and a little more (a flat 4 s handed back anybody over ~6 m off
 			// before they got there: the life's own body then showed them metres on, a jump); a long way still ends at 12 s
-			S.Back = FMath::Clamp((float)To.Size() / 160.f + 1.5f, 4.f, 12.f);
+			S.Back = FMath::Clamp((float)To.Size() / BackCmS + 1.5f, 4.f, 12.f);
 		}
 		S.Back -= DeltaTime;
 		if (!Body || !bKnown || Pose == EPersonPose::Hidden || S.Back <= 0.f || To.Size() < 100.0)
@@ -971,12 +974,12 @@ void ULyudYardGames::Present(float DeltaTime)
 			Done.Add(It.Key);
 			continue;
 		}
-		const FVector2D Step = To.GetSafeNormal() * (160.0 * DeltaTime);
+		const FVector2D Step = To.GetSafeNormal() * ((double)BackCmS * DeltaTime);
 		S.Feet.X += Step.X;
 		S.Feet.Y += Step.Y;
 		S.Feet.Z = GroundAt(S, FVector2D(S.Feet.X, S.Feet.Y), S.Feet.Z);
 		S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X));
-		Body->Drive(S.Feet, S.Yaw, EPersonPose::Walk, 0, 160.f, 0.f, DeltaTime, false);
+		Body->Drive(S.Feet, S.Yaw, EPersonPose::Walk, 0, BackCmS, 0.f, DeltaTime, false);
 	}
 	for (int32 Id : Done)
 	{

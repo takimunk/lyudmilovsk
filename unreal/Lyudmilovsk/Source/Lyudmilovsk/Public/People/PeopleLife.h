@@ -299,9 +299,10 @@ public:
 	void NoteMet(int32 Id);
 	/** Something to see in the sky for Seconds (the fireworks say so with every shell): people out of doors look up, point,
 	 *  photograph, and have a word about it (town talk's weather = fireworks). The northern lights and a rainbow
-	 *  (ALyudRareSky) are noticed by themselves. Strength 0..1. */
+	 *  (ALyudRareSky) are noticed by themselves. Strength 0..1. At: where it goes up (world cm; the fireworks' launch):
+	 *  people on their feet turn to it and look, point and photograph that way (zero: nowhere in particular). */
 	UFUNCTION(BlueprintCallable, Category = "People|Manners")
-	void SetSkyShow(FName What, float Strength = 1.f, float Seconds = 8.f);
+	void SetSkyShow(FName What, float Strength = 1.f, float Seconds = 8.f, const FVector& At = FVector::ZeroVector);
 	/** aurora, rainbow, fireworks or None: what people look at in the sky now. */
 	UFUNCTION(BlueprintPure, Category = "People|Manners")
 	FName GetSkyShow() const { return SkyShowWhat; }
@@ -341,8 +342,17 @@ private:
 	FName SkyShowWhat, TimedShowWhat;
 	float SkyShow = 0.f, SkyShowSince = 0.f, SkyShowTimer = 0.f;
 	float TimedShow = 0.f, TimedShowUntil = -1.f;
+	/** Where the timed show goes up (SetSkyShow's At; zero: nowhere in particular). The show now (RefreshSkyShow): its
+	 *  place (the fireworks) or its horizontal direction (the aurora: north; a rainbow: away from the sun); both zero: none,
+	 *  people look straight up ahead as before. */
+	FVector TimedShowAt = FVector::ZeroVector;
+	FVector SkyShowAt = FVector::ZeroVector;
+	FVector SkyShowDir = FVector::ZeroVector;
 	TWeakObjectPtr<class ALyudRareSky> RareSky;
 	int32 RareSkySeek = 0;
+	/** The sky (the sun's and the compass's directions for the show's), found like RareSky. */
+	TWeakObjectPtr<class ALyudSky> ShowSky;
+	int32 ShowSkySeek = 0;
 	void RefreshSkyShow(float Cloud, bool bSunUp);
 	/** Ice creams eaten outdoors near the player offered to the gulls (UBirdLifeSubsystem::AddMorsel), once a second. */
 	void RefreshMorsels(const FVector& Cam);
@@ -593,6 +603,9 @@ public:
 	/** A dog's leash in the left fist (ULyudPets, every frame it is held): for the next Seconds the manner's prop and its
 	 *  gesture go to the right hand whatever their handedness, and no reach is made with the left. */
 	void HoldLeash(float Seconds = 0.5f) { LeashUntil = Clock + FMath::Max(Seconds, 0.f); }
+	/** A sky show's direction (UPeopleLifeSubsystem, after SetManner, for that frame's Drive): bOn, the show is at world yaw
+	 *  WorldYaw; look_sky, point_sky and photo then look that way (BodyGestures' FBody::bSkyDir). */
+	void SetMannerSky(bool bOn, float WorldYaw) { bMannerSky = bOn; MannerSkyYaw = WorldYaw; }
 
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerProp;
@@ -688,6 +701,9 @@ private:
 	uint8 Manner = 0, MannerPropKind = 0;
 	float MannerSince = 0.f, MannerLeft = -1.f;
 	bool bMannerLeft = false;
+	/** SetMannerSky's. */
+	bool bMannerSky = false;
+	float MannerSkyYaw = 0.f;
 	bool bLookGiven = false;
 	bool bStandPlaced = false;
 	/** The gesture of the manner for this pose (none in a transition, asleep, at a computer, on a bike); true if a clip of

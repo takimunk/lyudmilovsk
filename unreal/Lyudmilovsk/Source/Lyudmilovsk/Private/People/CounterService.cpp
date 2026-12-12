@@ -2,6 +2,7 @@
 #include "LyudSimUnits.h"
 
 #include "CounterModel.h"
+#include "PeopleManners.h"
 #include "PeopleSim.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
@@ -126,6 +127,54 @@ void ULyudCounterService::UnregisterBody(AActor* Body)
 	Extras.RemoveAll([Body](const FExtra& E) { return !E.Body.IsValid() || E.Body.Get() == Body; });
 }
 
+void ULyudCounterService::React(int32 PersonId, AActor* Body, FName Manner, float Seconds)
+{
+	// a body the life doesn't drive (a hall's barista, registered here; the life's own body for them is hidden, so its
+	// ReactManner does nothing): its driver shows it (ReactionOf), or such a server would never nod or point
+	for (FExtra& E : Extras)
+	{
+		if (Body && E.Body.Get() == Body)
+		{
+			const LyudPeople::EManner M = LyudPeople::MannerFromName(TCHAR_TO_UTF8(*Manner.ToString()));
+			if (M != LyudPeople::EManner::Num)
+			{
+				E.ReactManner = (uint8)M;
+				E.ReactAt = Now();
+				E.ReactFor = Seconds;
+			}
+			return;
+		}
+	}
+	if (UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this))
+	{
+		Life->ReactManner(PersonId, Manner, Seconds);
+	}
+}
+
+bool ULyudCounterService::ReactionOf(const AActor* Body, uint8& OutManner, float& OutSince, float& OutLeft) const
+{
+	if (!Body)
+	{
+		return false;
+	}
+	for (const FExtra& E : Extras)
+	{
+		if (E.Body.Get() == Body)
+		{
+			const float Since = (float)(Now() - E.ReactAt);
+			if (E.ReactManner == 0 || Since < 0.f || Since >= E.ReactFor)
+			{
+				return false;
+			}
+			OutManner = E.ReactManner;
+			OutSince = Since;
+			OutLeft = E.ReactFor - Since;
+			return true;
+		}
+	}
+	return false;
+}
+
 void ULyudCounterService::OpenedAt(const FString& InCounter, AActor* InServerBody, int32 ServerPid)
 {
 	PendingCounter = InCounter;
@@ -227,7 +276,6 @@ void ULyudCounterService::TickShop(AHeroCharacter* Hero, float DeltaTime)
 {
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudInventory* Inv = ULyudInventory::Get(this);
-	UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
 	if (!UI || !Inv)
 	{
 		return;
@@ -255,7 +303,7 @@ void ULyudCounterService::TickShop(AHeroCharacter* Hero, float DeltaTime)
 		LookClock = CounterSvc::LookEvery;
 		if (Body)
 		{
-			Life->ReactManner(Server, TEXT("nod"), 1.5f);
+			React(Server, Body, TEXT("nod"), 1.5f);
 			const bool bGreeted = GreetedBody.Get() == Body && Now() - GreetedAt < CounterSvc::GreetAgain;
 			ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this);
 			if (!bGreeted && Talk && Talk->SayEvent(Body, TEXT("counter_hello"), Server))
@@ -285,7 +333,7 @@ void ULyudCounterService::TickShop(AHeroCharacter* Hero, float DeltaTime)
 			AnnounceChange(Spent, RublesAtOpen);
 			if (AActor* Body = ServerBody.Get())
 			{
-				Life->ReactManner(Server, TEXT("point"), 1.5f);
+				React(Server, Body, TEXT("point"), 1.5f);
 				// the change put on the counter beside what he bought (the side spot), for a moment (ULyudHandOff)
 				const int32 Note = LyudCounter::PayWith(Spent, RublesAtOpen);
 				FVector CoinsAt;

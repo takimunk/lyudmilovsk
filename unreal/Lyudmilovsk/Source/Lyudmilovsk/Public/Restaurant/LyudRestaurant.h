@@ -387,6 +387,14 @@ private:
 		TWeakObjectPtr<ALyudRestDish> Cup;
 		/** Their body now (refreshed every 2 s with the seats, not looked up each frame). */
 		TWeakObjectPtr<ANpcBody> Body;
+		/** TickGuests: each hand's grip (world cm) springing to its place on the card, the fork or the table (LyudMotion),
+		 *  and how far the hands are posed at all (0..1: eased in when they sit, out when they get up or are far). */
+		FVector HandAt[2] = { FVector::ZeroVector, FVector::ZeroVector };
+		FVector HandVel[2] = { FVector::ZeroVector, FVector::ZeroVector };
+		float HandW = 0.f;
+		float HandWVel = 0.f;
+		bool bHandsSet = false;
+		bool bHandsOn = false;
 	};
 	TArray<FProp> Props;
 	/** TickProps: the indices of the eating-out activities, looked up once per run of the people's life (EatActsRun: its sim). */

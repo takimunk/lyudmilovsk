@@ -1920,6 +1920,12 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 		{
 			F.Drop(Id);
 		}
+		else if (ANpcBody* KidBody = Cast<ANpcBody>(People->GetShownBody(Id)))
+		{
+			// in the fight they keep an eye on him (a look lasts one update of the body: given every frame); before, they
+			// threw and pointed at him while looking wherever their own idle look wandered
+			KidBody->LookAtPoint(Hero->GetPawnViewLocation(), 0.5f);
+		}
 	}
 	const bool bSnow = PacksAt(HeroAt - FVector(0.0, 0.0, 90.0)) > 0.02f || SnowCm >= (float)P.PackCm;
 	if (F.Over(WorldTime) || !bSnow)

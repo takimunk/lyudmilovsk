@@ -118,7 +118,9 @@ void ABoothOwner::Enter(EState NewState)
 		break;
 	case EState::ToWindow:
 	case EState::ToSeat:
-		Play(WalkAnim, true);
+		// (he turns to the way first, standing: WalkTo starts the walk with the first step)
+		bStepping = false;
+		Play(StandAnim, true);
 		break;
 	case EState::AtWindow:
 		Play(StandAnim, true);
@@ -174,12 +176,28 @@ bool ABoothOwner::WalkTo(const FVector& Target, float DeltaSeconds)
 	if (Dist < 2.f)
 	{
 		SetPose(Target, Facing);
+		if (bStepping)
+		{
+			// there: standing (a last turn to the chair is a turn on the spot, not a walk in place)
+			bStepping = false;
+			Play(StandAnim, true);
+		}
 		return true;
 	}
-	// face the way he walks before moving off
+	// face the way he walks before moving off (standing: the walk's steps would go nowhere)
 	if (!TurnTo(To.Rotation().Yaw, DeltaSeconds))
 	{
+		if (bStepping)
+		{
+			bStepping = false;
+			Play(StandAnim, true);
+		}
 		return false;
+	}
+	if (!bStepping)
+	{
+		bStepping = true;
+		Play(WalkAnim, true);
 	}
 	const FVector Step = To.GetSafeNormal2D() * FMath::Min(Dist, WalkSpeed * DeltaSeconds);
 	SetPose(Pos + Step, Facing);
@@ -193,6 +211,7 @@ void ABoothOwner::SetAway(bool bInAway)
 		return;
 	}
 	bAway = bInAway;
+	bHourOver = false;
 	Body->SetVisibility(!bAway, true);
 	if (bAway && bTradePrompt)
 	{
@@ -277,7 +296,7 @@ void ABoothOwner::Tick(float DeltaSeconds)
 	switch (State)
 	{
 	case EState::Seated:
-		if (bCalled && bCanGetUp)
+		if (bCalled && bCanGetUp && !bHourOver)
 		{
 			Enter(EState::StandingUp);
 		}
@@ -298,14 +317,20 @@ void ABoothOwner::Tick(float DeltaSeconds)
 		}
 		break;
 	case EState::ToWindow:
-		if (WalkTo(WindowLocation, DeltaSeconds))
+		if (bHourOver)
+		{
+			Enter(EState::ToSeat);
+		}
+		else if (WalkTo(WindowLocation, DeltaSeconds))
 		{
 			Enter(EState::AtWindow);
 		}
 		break;
 	case EState::AtWindow:
 	{
-		if (AwayTime > ReturnDelay)
+		// (his hour over: back to the chair now, a sale on the shop screen finished first)
+		const ULyudInventoryUI* ShopUI = bHourOver ? ULyudInventoryUI::Get(this) : nullptr;
+		if (AwayTime > ReturnDelay || (bHourOver && !(ShopUI && ShopUI->IsOpen() && bCalled)))
 		{
 			Enter(EState::ToSeat);
 			break;
@@ -320,7 +345,7 @@ void ABoothOwner::Tick(float DeltaSeconds)
 		break;
 	}
 	case EState::ToSeat:
-		if (bCalled)
+		if (bCalled && !bHourOver)
 		{
 			Enter(EState::ToWindow);
 		}

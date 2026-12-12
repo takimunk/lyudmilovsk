@@ -11,6 +11,7 @@ class UStaticMeshComponent;
 class UWidgetComponent;
 class FJsonObject;
 class SLyudFlapBoard;
+enum class EPersonPose : uint8;
 namespace LyudTransport { struct FHallMood; }
 
 /**
@@ -101,6 +102,9 @@ private:
 		uint8 WalkPose = 0;                 // the pose once there
 		double FrontSince = -1.0;           // at the counter since (the barista serves them in a minute or so)
 		bool bServed = false;
+		// what their hands do on their feet (DriveBody): LyudPeople::EManner as a number, since the hall's Clock
+		uint8 HallManner = 0;
+		float MannerFrom = 0.f;
 	};
 
 	UPROPERTY(Transient) TObjectPtr<ALyudCableway> Way;
@@ -112,6 +116,10 @@ private:
 	 *  ANpcBody::SetPoseProps), looked up once (bPosePropsLooked) for the hall. */
 	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> HallBook;
 	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> HallSpoon;
+	/** The cup (the barista serving, a passenger's coffee on their feet) and the paper (reading on their feet): the
+	 *  manners' props of DriveBody, looked up with the book and the spoon. */
+	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> HallCup;
+	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> HallPaper;
 	bool bPosePropsLooked = false;
 
 	FTransform Frame;
@@ -157,6 +165,11 @@ private:
 	uint8 PoseAt(int32 K, int32 Age, float Roll) const;
 	/** The barista and the attendant's small routines: working the counter, the logbook, a look at who comes in. */
 	void TickStaff();
+	/** P's body posed (ANpcBody::Drive) with what their hands do on their feet: the seated clips (Work's desk, Read, Eat)
+	 *  told at a place with no seat become standing ones with a manner (the barista serving with a cup, the paper read
+	 *  standing, a coffee at a standing table), a served passenger carries their cup; a nod or a point the counter service
+	 *  asks for (ULyudCounterService::ReactionOf) goes over it. */
+	void DriveBody(FPerson& P, ANpcBody* B, const FVector& At, float InYaw, EPersonPose InPose, float Speed, float InSeatHeight, float DeltaTime, bool bSnap);
 	float LifeTimer = 0.f;
 	float BarkTimer = 20.f;
 	TSet<int32> GreetedRegulars;

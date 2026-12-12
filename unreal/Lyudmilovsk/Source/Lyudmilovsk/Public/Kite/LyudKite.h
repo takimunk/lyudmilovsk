@@ -178,6 +178,13 @@ private:
 		float DemoFrom = 0.f;
 		float HeroNear = 0.f;       // s the hero has stood by
 		bool bDemoDone = false;
+		// a townsperson's arms on the line (LyudKite.cpp KiteFlyerArms): how far posed (0..1), a stunt kite's handles pulled
+		// (-1 left .. 1 right), both eased (LyudMotion); bArms: their body has the pose and must be let go
+		float ArmW = 0.f;
+		float ArmWVel = 0.f;
+		float ArmSteer = 0.f;
+		float ArmSteerVel = 0.f;
+		bool bArms = false;
 	};
 
 	/** A kite caught in a tree or on a post: it hangs there with its line to the ground until somebody gets it down. */

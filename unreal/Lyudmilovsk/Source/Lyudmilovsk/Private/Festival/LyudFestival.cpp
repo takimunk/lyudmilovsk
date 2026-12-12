@@ -3016,7 +3016,8 @@ void ALyudFireworks::Fire(bool bFinale)
 	if (UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(GetWorld()))
 	{
 		static const FName FireworksName(TEXT("fireworks"));
-		People->SetSkyShow(FireworksName, bFinale ? 1.f : 0.8f, 8.f);
+		// (from where the shells go up: the people who see them turn to it)
+		People->SetSkyShow(FireworksName, bFinale ? 1.f : 0.8f, 8.f, Launch);
 	}
 	FShell S;
 	S.Comp = Free;

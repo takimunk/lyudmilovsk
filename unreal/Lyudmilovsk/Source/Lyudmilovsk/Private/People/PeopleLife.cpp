@@ -51,6 +51,7 @@
 #include "Weather/LyudWind.h"
 #include "Sky/Ephemeris.h"
 #include "Sky/LyudRareSky.h"
+#include "Sky/LyudSky.h"
 #include "Fishing/LyudFishing.h"
 #include "Sea/LyudSwim.h"
 #include "HeroCharacter.h"
@@ -1241,6 +1242,11 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		if (Owner && Sl && bAtSlot && P.Key == "owner" && Sl->Kind == "booth")
 		{
 			bOwnerHere = true;
+			// up from his chair (at the window for the hero, on his way to or from it): his hour waits till he has sat down
+			// again, so the hand-back to the life's body (its StandUp at the chair) is seated to seated, never a jump from the
+			// window. Once it is over (or something calls him off it) he goes back to the chair at once and stays there.
+			S.HoldStay(P.Id, Owner->IsUp() ? 600.f : 0.f);
+			Owner->SetHourOver(P.bStayHeld || S.Time >= P.Until);
 			if (P.Id < Bodies.Num() && Bodies[P.Id])
 			{
 				Bodies[P.Id]->SetShown(false);
@@ -1420,6 +1426,22 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				Body->SetManner((uint8)St.Cur, (uint8)Prop, MNow.Clock - St.Start, bNoEnd ? -1.f : St.Until - MNow.Clock, Mn->Personas[P.Id].bLeftHanded,
 					PropMeshes.IsValidIndex(Prop) ? PropMeshes[Prop].Get() : nullptr, St.Cur == LP::EManner::Paint ? EaselMesh.Get() : (St.Cur == LP::EManner::Mop ? BucketMesh.Get() : nullptr));
 				Body->SetPoseProps(PropMeshes.IsValidIndex((int32)LP::EProp::Book) ? PropMeshes[(int32)LP::EProp::Book].Get() : nullptr, SpoonMesh.Get());
+				// a sky show's row (look_sky, point_sky, photo at the fireworks, the aurora, a rainbow): the head, the pointing hand
+				// and the camera go to where it is (BodyGestures' FBody::bSkyDir); on their feet, with it more than 45 degrees
+				// round, they turn to face it (the head alone reaches 60). A sunset photo is no sky-show row: straight ahead.
+				const FVector ShowDir = !(Def && Def->bSkyShow) ? FVector::ZeroVector
+					: (!SkyShowAt.IsZero() ? (SkyShowAt - At).GetSafeNormal2D() : SkyShowDir);
+				const bool bSkyRow = !ShowDir.IsNearlyZero();
+				float ShowYaw = 0.f;
+				if (bSkyRow)
+				{
+					ShowYaw = (float)ShowDir.Rotation().Yaw;
+					if ((P.Pose == LP::EPose::Stand || P.Pose == LP::EPose::Look) && FMath::Abs(FMath::FindDeltaAngleDegrees(Yaw, ShowYaw)) > 45.f)
+					{
+						Yaw = ShowYaw;
+					}
+				}
+				Body->SetMannerSky(bSkyRow, ShowYaw);
 				// what they noticed: the head goes there; a child (or anybody run at) turns round to look
 				if (St.LookAt >= -1 && MNow.Clock < St.LookUntil)
 				{
@@ -2676,9 +2698,10 @@ void UPeopleLifeSubsystem::OnThunder(FVector Location, float DistanceFromViewM)
 	}
 }
 
-void UPeopleLifeSubsystem::SetSkyShow(FName What, float Strength, float Seconds)
+void UPeopleLifeSubsystem::SetSkyShow(FName What, float Strength, float Seconds, const FVector& At)
 {
 	TimedShowWhat = What;
+	TimedShowAt = At;
 	TimedShow = FMath::Clamp(Strength, 0.f, 1.f);
 	TimedShowUntil = MannerClock + Seconds;
 	SkyShowTimer = 0.f;
@@ -2744,6 +2767,12 @@ void UPeopleLifeSubsystem::RefreshSkyShow(float Cloud, bool bSunUp)
 		TActorIterator<ALyudRareSky> It(GetWorld());
 		RareSky = It ? *It : nullptr;
 	}
+	if (!ShowSky.IsValid() && --ShowSkySeek < 0)
+	{
+		ShowSkySeek = 5;
+		TActorIterator<ALyudSky> SkyIt(GetWorld());
+		ShowSky = SkyIt ? *SkyIt : nullptr;
+	}
 	if (const ALyudRareSky* Rare = RareSky.Get())
 	{
 		const FLyudRareSkyNow Now = Rare->GetNow();
@@ -2775,10 +2804,24 @@ void UPeopleLifeSubsystem::RefreshSkyShow(float Cloud, bool bSunUp)
 		// (SkyShowSince is left alone: the lights are no newer for a rocket going up)
 		SkyShowWhat = TimedShowWhat;
 		SkyShow = TimedShow;
+		SkyShowAt = TimedShowAt;
+		SkyShowDir = FVector::ZeroVector;
 		return;
 	}
 	SkyShowWhat = What;
 	SkyShow = Much;
+	// where to look: the northern lights stand over the north, a rainbow opposite the sun (horizontal; zero: anywhere)
+	const ALyudSky* SkyNow = ShowSky.Get();
+	SkyShowAt = FVector::ZeroVector;
+	SkyShowDir = FVector::ZeroVector;
+	if (SkyNow && What == Aurora)
+	{
+		SkyShowDir = SkyNow->BearingDirection(0.0).GetSafeNormal2D();
+	}
+	else if (SkyNow && What == Rainbow)
+	{
+		SkyShowDir = (-SkyNow->SunDirection()).GetSafeNormal2D();
+	}
 }
 
 bool UPeopleLifeSubsystem::ReactManner(int32 Id, FName Manner, float Seconds)
@@ -3092,7 +3135,8 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 		&& Pose != EPersonPose::Work && Pose != EPersonPose::Shovel && Pose != EPersonPose::Skate && Pose != EPersonPose::Walrus;
 	// the yacht school's hold their prop in the right hand (their clips are made so): always, not only once their own clip
 	// plays, or a left-handed one's prop jumps from hand to hand as they stop and set off, and the gesture works the other hand
-	if (M >= EManner::SailRig)
+	// (only the sail clips: keep_time and serve, numbered after them, go by the hand as anybody's)
+	if (M >= EManner::SailRig && M <= EManner::SailCheer)
 	{
 		bMannerLeft = false;
 	}
@@ -3105,6 +3149,9 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 		B.bLeftHanded = bMannerLeft;
 		B.Scale = BodyScale;
 		B.Seed = Seed;
+		// (the sky show's bearing from where the body faces now: + to its right, as FBody wants)
+		B.bSkyDir = bMannerSky && (M == EManner::LookSky || M == EManner::PointSky || M == EManner::Photo);
+		B.SkyYaw = B.bSkyDir ? FMath::FindDeltaAngleDegrees(Facing, MannerSkyYaw) : 0.f;
 		LyudGesture::Eval(M, MannerSince, MannerLeft, B, G);
 		if (B.bSeated && (M == EManner::Piano || M == EManner::Dominoes))
 		{
@@ -3486,6 +3533,7 @@ void ANpcBody::ResetForNewPerson()
 	bLookGiven = false;
 	ChatterUntil = 0.f;
 	LeashUntil = -1.f;
+	bMannerSky = false;
 	TalkTurn = -1;
 	RecentSpeed = 0.f;
 	bLookHeldOff = false;

@@ -267,7 +267,7 @@ namespace LyudGesture
 			const float Rub = FMath::Sin(T * 21.f) * 1.3f;
 			BodyGesturesHand(G, M, E, BodyGesturesHead, { 7.f, -3.f + Rub, 19.f }, { -0.5f, 0.1f, -0.2f }, { -0.6f, 0.f, -0.8f }, 0.45f);
 			G.HeadPitch = -6.f * E;
-			G.HeadRoll = -MainSide * 5.f * E;
+			G.HeadRoll = MainSide * 5.f * E;            // into the scratching hand (as it was drawn: the roll's sign is fixed in Apply)
 			break;
 		}
 		case EManner::CheckWatch:
@@ -376,7 +376,7 @@ namespace LyudGesture
 		case EManner::PhoneCall:
 			// (the phone lies ~3 cm in from the hand's middle, on the palm: at 12 cm out it is at the ear, not in the head)
 			BodyGesturesHand(G, M, E, BodyGesturesHead, { 12.f, 2.f, 6.f }, { 0.f, -0.35f, 0.95f }, { -1.f, 0.f, 0.f }, 0.55f);
-			G.HeadRoll = -MainSide * 4.f * E;
+			G.HeadRoll = MainSide * 4.f * E;            // toward the phone at the ear (as it was drawn)
 			break;
 		case EManner::PhoneScroll:
 			BodyGesturesHand(G, M, E, BodyGesturesChest, { 6.f, 27.f, -8.f + 6.f * Sit }, { -0.25f, 0.6f, 0.75f }, { -0.15f, -0.75f, 0.65f }, 0.5f);
@@ -484,7 +484,7 @@ namespace LyudGesture
 		case EManner::CarryBag:
 			// the arm with the bag hangs still and heavy instead of swinging with the walk
 			BodyGesturesHand(G, M, 0.85f * E, BodyGesturesPelvis, { 25.f, 2.f, -24.f }, { 0.f, 0.1f, -1.f }, { -1.f, 0.f, 0.f }, 0.85f);
-			G.SpineRoll = -MainSide * 2.f * E;
+			G.SpineRoll = -MainSide * 2.f * E;          // away from the bag, against its weight
 			break;
 		case EManner::SkipStone:
 		{
@@ -494,7 +494,7 @@ namespace LyudGesture
 			BodyGesturesHand(G, M, W, BodyGesturesPelvis, BodyGesturesMix({ 30.f, -24.f, 2.f }, { 18.f, 56.f, 6.f }, Throw), BodyGesturesMix({ 0.4f, -0.5f, -0.4f }, { 0.1f, 1.f, 0.1f }, Throw),
 				{ 0.f, 0.f, -1.f }, 0.55f * (1.f - Throw));
 			G.SpinePitch = (9.f + 6.f * Throw) * W;
-			G.SpineRoll = -MainSide * 7.f * (1.f - Throw) * W;
+			G.SpineRoll = MainSide * 7.f * (1.f - Throw) * W;  // the throwing shoulder down (as it was drawn)
 			G.HeadPitch = 5.f * Throw * W;
 			break;
 		}
@@ -626,17 +626,22 @@ namespace LyudGesture
 			FindBones(Bones, B);
 		}
 		// the back first (the arms hang off it), then the head
+		// (component space: the mesh faces +Y, its left is +X, up +Z. A turn by a positive angle about +Z takes the face
+		// (+Y) toward -X, the right; about +Y it takes the top (+Z) toward +X, the left; about +X the face up. Yaw and roll
+		// are toward the left (FLyudGesturePose), so the yaw is turned by minus its angle and the roll by plus, as the
+		// look's head turn (FLyudBodyAnimProxy::Procedural). They were the other way: the torch's look went away from its
+		// beam, the head turned away from a sky show, the watch and the mop's lean the other way from what was meant)
 		const FVector X = FVector::XAxisVector, Y = FVector::YAxisVector, Z = FVector::UpVector;
 		for (int32 I = 0; I < 3; I++)
 		{
 			TurnDeg(Pose, B.Spine[I], X, -G.SpinePitch / 3.f);
-			TurnDeg(Pose, B.Spine[I], Y, -G.SpineRoll / 3.f);
+			TurnDeg(Pose, B.Spine[I], Y, G.SpineRoll / 3.f);
 		}
 		for (const TPair<int32, float>& N : { TPair<int32, float>(B.Neck, 0.4f), TPair<int32, float>(B.Head, 0.6f) })
 		{
-			TurnDeg(Pose, N.Key, Z, G.HeadYaw * N.Value);
+			TurnDeg(Pose, N.Key, Z, -G.HeadYaw * N.Value);
 			TurnDeg(Pose, N.Key, X, G.HeadPitch * N.Value);
-			TurnDeg(Pose, N.Key, Y, -G.HeadRoll * N.Value);
+			TurnDeg(Pose, N.Key, Y, G.HeadRoll * N.Value);
 		}
 		const int32 Anchors[3] = { B.Pelvis, B.Spine[2], B.Head };
 		// the fingers close toward the palm, knuckle by knuckle; the thumb comes across

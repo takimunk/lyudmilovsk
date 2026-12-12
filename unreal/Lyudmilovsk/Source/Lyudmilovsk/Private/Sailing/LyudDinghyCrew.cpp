@@ -538,6 +538,7 @@ void ALyudDinghy::FImpl::CrewTick(ALyudDinghy& D, float DeltaTime)
 			default:
 				break;
 			}
+			bool bOwnPhase = false;
 			if (Next == EPlay::Sit)
 			{
 				// the three hiking loops share an 8 s phase: one melts into the next where it is
@@ -546,6 +547,7 @@ void ALyudDinghy::FImpl::CrewTick(ALyudDinghy& D, float DeltaTime)
 				bLoop = true;
 				Blend = bFamily ? 0.6f : (C.Play == EPlay::Sit ? 0.7f : 0.25f);
 				StartAt = bFamily ? Anim->CurrentClipPhase() * 8.f : 0.f;
+				bOwnPhase = !bFamily;
 			}
 			UAnimSequence* Seq = LyudSailKit::Clip(Name);
 			C.bSailClips = Seq != nullptr;
@@ -554,6 +556,12 @@ void ALyudDinghy::FImpl::CrewTick(ALyudDinghy& D, float DeltaTime)
 				Seq = DinghySeatedStandIn();
 				bLoop = true;
 				StartAt = 0.f;
+			}
+			if (Seq && bOwnPhase && Seq->GetPlayLength() > 0.f)
+			{
+				// a seated loop taken up afresh starts at this sailor's own point in it, not its first frame: a fleet's
+				// boats put out together (a race start, the school's line) sat, trimmed and bailed in step, frame for frame
+				StartAt = FMath::Frac(float(GetTypeHash(C.Key) % 997u) * 0.618034f + 0.37f * float(Slot)) * Seq->GetPlayLength();
 			}
 			if (Seq)
 			{

@@ -24,6 +24,7 @@
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
 #include "LyudKiteHumSynth.h"
+#include "LyudMotion.h"
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -417,6 +418,63 @@ namespace
 		}
 		const FVector Wrist = Mesh->GetBoneLocation(Bones.Hand);
 		return Mesh->GetBoneIndex(Bones.Middle) != INDEX_NONE ? FMath::Lerp(Wrist, Mesh->GetBoneLocation(Bones.Middle), 0.6f) : Wrist;
+	}
+
+	/** A townsperson flying a kite: the line's fist (a stunt kite's two, a shoulder's width apart, the one on the side it is
+	 *  steered to pulled back) held out in front toward the kite, thumb up, the line running up out of it, instead of
+	 *  hanging at the side in the life's standing clip with the line going up from the knee. The arm IK of the bike rider's
+	 *  pose; W 0 lets go (the body's own clip again). */
+	void KiteFlyerArms(ANpcBody& Npc, const FVector& KiteAt, bool bTwo, float Steer, float W)
+	{
+		static const FName KiteFlyerHead(TEXT("head"));
+		USkeletalMeshComponent* Mesh = Npc.Mesh;
+		ULyudBodyAnimInstance* Anim = Mesh ? Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()) : nullptr;
+		if (!Anim)
+		{
+			return;
+		}
+		if (W <= 0.f || Mesh->GetBoneIndex(KiteFlyerHead) == INDEX_NONE)
+		{
+			Anim->SetBikeRider(FBikeRiderPose());
+			return;
+		}
+		const FTransform CS = Mesh->GetComponentTransform();
+		// the body's own frame (the mesh faces its +Y)
+		const FVector Fwd = CS.TransformVectorNoScale(FVector::YAxisVector).GetSafeNormal2D(UE_SMALL_NUMBER, FVector::ForwardVector);
+		const FVector Right = FVector::CrossProduct(FVector::UpVector, Fwd);
+		const float BodyS = Npc.GetBodyScale();
+		const FVector Chest = Mesh->GetBoneLocation(KiteFlyerHead) - FVector(0.f, 0.f, 38.f * BodyS);
+		// toward the kite, but no further round than 60 degrees from the way they face (the life turns the body, not this),
+		// and the higher it flies the higher the hands
+		const FVector To = KiteAt - Chest;
+		const float Round = FMath::Clamp(FMath::Atan2(FVector::DotProduct(To, Right), FVector::DotProduct(To, Fwd)), -1.05f, 1.05f);
+		const FVector Out = Fwd * FMath::Cos(Round) + Right * FMath::Sin(Round);
+		const float Rise = FMath::Clamp(FMath::Atan2(To.Z, FMath::Max(To.Size2D(), 1.f)), 0.17f, 0.7f);
+		const FVector Axis = (FVector::UpVector + Out * 0.25f).GetSafeNormal();
+		const FVector Fingers = (Out - Axis * FVector::DotProduct(Out, Axis)).GetSafeNormal(UE_SMALL_NUMBER, Fwd);
+		FBikeRiderPose Pose;
+		Pose.Weight = FMath::Clamp(W, 0.f, 1.f);
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			FBikeRiderPose::FHand& H = Pose.Hands[Side];
+			if (!bTwo && Side == 0)
+			{
+				H.Weight = 0.f;     // one line: the right fist; the left arm is the clip's
+				continue;
+			}
+			const float Sg = Side == 0 ? -1.f : 1.f;
+			const float Apart = bTwo ? 24.f : 9.f;
+			const float Pulled = bTwo ? 13.f * FMath::Max(0.f, Steer * Sg) : 0.f;
+			const FVector Grip = Chest + (Out * (34.f - Pulled) + FVector::UpVector * (6.f + 14.f * FMath::Sin(Rise)) + Right * Sg * Apart) * BodyS;
+			H.Weight = 1.f;
+			H.Grip = CS.InverseTransformPosition(Grip);
+			H.Axis = CS.InverseTransformVectorNoScale(Axis);
+			H.Radius = 0.5f;
+			H.PalmNormal = CS.InverseTransformVectorNoScale(-Right * Sg);
+			H.FingerDir = CS.InverseTransformVectorNoScale(Fingers);
+			H.Close = 1.f;
+		}
+		Anim->SetBikeRider(Pose);
 	}
 
 	/** The end of a snagged kite's line taken in the right fist: held low in front, thumb up, the line running up through it. */
@@ -2092,13 +2150,58 @@ void ULyudKiteFlying::TickTown(float DeltaTime)
 			{
 				Park(Town[I].Actor.Get());
 			}
+			// their arms are their own again (they go on to something else)
+			if (Town[I].bArms)
+			{
+				if (ANpcBody* Was = Cast<ANpcBody>(People->GetShownBody(Town[I].Person)))
+				{
+					KiteFlyerArms(*Was, Was->GetActorLocation(), false, 0.f, 0.f);
+				}
+			}
 			Town.RemoveAtSwap(I);
 		}
 	}
 	const APawn* HeroPawn = PC->GetPawn();
+	const bool bArmsSmooth = LyudMotion::Smooth();
 	for (FFlight& F : Town)
 	{
 		LyudKite::FKite& K = *F.Sim;
+		// the flier's arms out on the line while it is out (eased in and out: not while it is wound in, caught in a tree,
+		// snapped, or while they hold the hero's kite up for him), and the head after the kite. The life's look is given
+		// every frame (a candidate lasts one update)
+		if (ANpcBody* Npc = Cast<ANpcBody>(People->GetShownBody(F.Person)))
+		{
+			const ALyudKite* KiteActor = F.Actor.Get();
+			const bool bLineOut = KiteActor && !F.bCaught && !LyudKite::IsLost(K) && K.State != LyudKite::EState::Wound && F.Person != Helper;
+			const float WantArms = bLineOut ? 1.f : 0.f;
+			const float WantSteer = F.Shape == ShapeStunt ? FMath::Clamp(F.Steer, -1.f, 1.f) : 0.f;
+			if (bArmsSmooth)
+			{
+				F.ArmW = FMath::Clamp(LyudMotion::Damp(F.ArmW, WantArms, F.ArmWVel, 0.3f, DeltaTime), 0.f, 1.f);
+				F.ArmSteer = LyudMotion::Damp(F.ArmSteer, WantSteer, F.ArmSteerVel, 0.15f, DeltaTime);
+			}
+			else
+			{
+				F.ArmW = WantArms;
+				F.ArmWVel = 0.f;
+				F.ArmSteer = WantSteer;
+				F.ArmSteerVel = 0.f;
+			}
+			if (!bLineOut && F.ArmW < 0.01f)
+			{
+				F.ArmW = 0.f;
+				F.ArmWVel = 0.f;
+			}
+			if (F.ArmW > 0.f || F.bArms)
+			{
+				KiteFlyerArms(*Npc, KiteActor ? KiteActor->GetActorLocation() : Npc->GetActorLocation(), F.Shape == ShapeStunt, F.ArmSteer, F.ArmW);
+				F.bArms = F.ArmW > 0.f;
+			}
+			if (bLineOut)
+			{
+				Npc->LookAtPoint(KiteActor->GetActorLocation(), 0.5f);
+			}
+		}
 		if (F.bCaught)
 		{
 			continue;   // in a tree: the caught kites' business now
@@ -2448,14 +2551,18 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 				}
 			}
 			Actor->Show(Pos, C.Forward, C.Normal, Points, C.Wind, DeltaTime);
-			// whose it is looks up at it
+			// whose it is looks up at it: three seconds of every six (the look is given every frame of them: a look candidate
+			// lasts one update of the body, so given once every 2.5 s the head only twitched toward it)
 			C.LookIn -= DeltaTime;
-			if (C.LookIn <= 0.f && C.Person >= 0 && People)
+			if (C.LookIn <= 0.f)
 			{
-				C.LookIn = 2.5f;
+				C.LookIn = 6.f;
+			}
+			if (C.LookIn > 3.f && C.Person >= 0 && People)
+			{
 				if (ANpcBody* Npc = Cast<ANpcBody>(People->GetShownBody(C.Person)))
 				{
-					Npc->LookAtPoint(At, 3.f);
+					Npc->LookAtPoint(At, 0.5f);
 				}
 			}
 		}

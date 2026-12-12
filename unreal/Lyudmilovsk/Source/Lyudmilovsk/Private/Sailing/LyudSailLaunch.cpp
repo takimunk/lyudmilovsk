@@ -548,7 +548,9 @@ void ALyudSailLaunch::FImpl::DriverTick(ALyudSailLaunch& A)
 		Anim->SetOnFeet(false);
 		if (Seq)
 		{
-			Anim->PlayClip(Seq, true, 1.f, 0.f);
+			// at the driver's own point in the loop (the coaches' launches put out together steered in step)
+			const float LoopAt = FMath::Frac(float(GetTypeHash(DriverKey) % 997u) * 0.618034f) * Seq->GetPlayLength();
+			Anim->PlayClip(Seq, true, 1.f, 0.f, LoopAt);
 		}
 	}
 	Body->SetActorHiddenInGame(Seq == nullptr);

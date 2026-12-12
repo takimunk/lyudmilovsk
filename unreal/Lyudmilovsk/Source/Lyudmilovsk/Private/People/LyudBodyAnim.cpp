@@ -682,11 +682,23 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 	// toward -X, the right (as the hero's look: "look-right is +Z yaw"), so both are turned by minus their angle. (It was
 	// plus: everybody looking at the player turned the head away from them, the eyes the other way.)
 	// a look far round (over the shoulder, a goodbye to somebody behind): the back twists, low to high, before the neck
+	// (set safely: the spine, the clavicles, the arms and the neck are already in the cache here (ClipHand, the breathing),
+	// and a plain set left them where they were: the chest took only spine_03's 0.35 share, the neck, the head and the
+	// arms none, so the head and the eyes reached ~88 deg, not 125, and the nod's axis below was off by the twist)
 	if (FMath::Abs(ChestYaw) > 0.05f)
 	{
-		Turn(Bone(BB_Spine1), FVector::UpVector, -ChestYaw * 0.3f);
-		Turn(Bone(BB_Spine2), FVector::UpVector, -ChestYaw * 0.35f);
-		Turn(Bone(BB_Spine3), FVector::UpVector, -ChestYaw * 0.35f);
+		const TPair<int32, float> Twist[] = { TPair<int32, float>(BB_Spine1, 0.3f), TPair<int32, float>(BB_Spine2, 0.35f), TPair<int32, float>(BB_Spine3, 0.35f) };
+		for (const TPair<int32, float>& W : Twist)
+		{
+			const FCompactPoseBoneIndex I = Bone(W.Key);
+			if (I.IsValid())
+			{
+				FTransform T = CS.GetComponentSpaceTransform(I);
+				T.SetRotation(FQuat(FVector::UpVector, FMath::DegreesToRadians(-ChestYaw * W.Value)) * T.GetRotation());
+				const FBoneTransform Twisted(I, T);
+				CS.SafeSetCSBoneTransforms(TConstArrayView<FBoneTransform>(&Twisted, 1));
+			}
+		}
 	}
 	// the head's turn toward what the person looks at, a third in the neck and the rest in the head
 	if (FMath::Abs(HeadYaw) + FMath::Abs(HeadPitch) > 0.05f)

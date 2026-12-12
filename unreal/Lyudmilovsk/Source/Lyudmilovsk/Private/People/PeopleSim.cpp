@@ -4473,6 +4473,8 @@ namespace LyudPeople
 	void FWorld::Leave(FPerson& P)
 	{
 		const EPose Was = P.Pose;
+		P.StayFor = 0.f;
+		P.bStayHeld = false;
 		P.PrevActivity = P.Activity;
 		P.PrevActivityEnd = Time;
 		// called away half way along a stretch of snow: somebody else will finish it
@@ -5668,10 +5670,20 @@ namespace LyudPeople
 				}
 				// a stretch of snow half cleared is finished first
 				const bool bMidSweep = P.SweepT >= 0.f;
-				if ((Time >= P.Until && !bMidSweep) || bDutyCalls || (P.Path.empty() && !bMidSweep && Interrupt(P, Dt)))
+				const bool bGo = (Time >= P.Until && !bMidSweep) || bDutyCalls || (P.Path.empty() && !bMidSweep && Interrupt(P, Dt));
+				if (bGo || P.bStayHeld)
 				{
-					Leave(P);
-					break;
+					// (held there a while more, HoldStay: they go once it is let go, even if what called them is over)
+					if (P.StayFor > 0.f)
+					{
+						P.StayFor = std::max(0.f, P.StayFor - Dt);
+						P.bStayHeld = true;
+					}
+					else
+					{
+						Leave(P);
+						break;
+					}
 				}
 				if (!P.Path.empty())
 				{
@@ -5984,6 +5996,14 @@ namespace LyudPeople
 		if (Person >= 0 && Person < (int)People.size())
 		{
 			People[(size_t)Person].HoldFor = Seconds > 0.f ? Seconds : 0.f;
+		}
+	}
+
+	void FWorld::HoldStay(int Person, float Seconds)
+	{
+		if (Person >= 0 && Person < (int)People.size())
+		{
+			People[(size_t)Person].StayFor = Seconds > 0.f ? Seconds : 0.f;
 		}
 	}
 

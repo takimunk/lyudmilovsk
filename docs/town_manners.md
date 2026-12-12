@@ -44,6 +44,16 @@ what it puts in the hands. The file's `_doc` lists every key.
   the binoculars of the birdwatchers (on the island's spots, the ornithologist's bench, the hide at the starlings),
   a flat stone sent over the water, the dominoes put down in the sanatorium's lounge, the cup at its pump room, the
   spade, the watering can and the weeding at the allotment's beds.
+- work rows for two jobs that have no clip of their own:
+  - `keep_time` (the promenade band's `band_play`, standing, weight 8, 20-60 s; the ship's band at `band_concert`,
+    `band_concert2`, `band_rehearsal`, `band_dinner_set`, seated, weight 6, a row from `tools/ship/cruise_people.py`):
+    no instrument mesh exists, so nothing is mimed in the air; the beat is kept at ~100 a minute: the back and the head
+    sway on every other beat, the head nods on each, the main hand pats the side of the thigh (seated: its top), the
+    other hangs easy; every ~13 s a ~2.5 s rest; a per-person phase.
+  - `serve` (the kvass seller's `vend_kvass`, standing, weight 6, 11-33 s, cooldown 8; prop `cup`): an 11 s cycle: the
+    mug at the chest, lowered under the tap with the other hand up on it and the head down at the filling (~2.6 s),
+    handed out over the counter at arm's length (~1.4 s), back to the chest.
+  Both count as busy in Passing: a musician or a vendor at work doesn't wave back.
 - **react** rows are never picked: the game starts them (`ReactManner`): a wave, a nod.
 
 Only people who have a body now are updated (a few dozen); between picks an update is a couple of comparisons

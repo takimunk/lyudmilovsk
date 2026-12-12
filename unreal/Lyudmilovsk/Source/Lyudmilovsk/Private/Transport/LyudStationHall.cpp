@@ -13,6 +13,7 @@
 #include "FrontDoor.h"
 #include "SLyudFrontDoorWidgets.h"
 #include "StationLife.h"
+#include "../People/PeopleManners.h"
 #include "People/CounterService.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
@@ -418,6 +419,92 @@ uint8 ALyudStationHall::PoseAt(int32 K, int32 Age, float Roll) const
 	return (uint8)P;
 }
 
+void ALyudStationHall::DriveBody(FPerson& P, ANpcBody* B, const FVector& At, float InYaw, EPersonPose InPose, float Speed, float InSeatHeight, float DeltaTime, bool bSnap)
+{
+	using LyudPeople::EManner;
+	using LyudPeople::EProp;
+	const ULyudCounterService* CounterService = ULyudCounterService::Get(this);
+	EPersonPose Want = InPose;
+	// serving him now (the buffet open at this hall's counter, or its goods still being put down after): at work with a
+	// hand free for the counter (ULyudFoodSubsystem's ReachTo), not reading the paper with both hands or idling
+	if (CounterService && CounterService->GetServerBody() == B && !CounterKey.IsEmpty() && CounterService->OpenCounter() == CounterKey
+		&& (Want == EPersonPose::Read || Want == EPersonPose::Stand || Want == EPersonPose::Look))
+	{
+		Want = EPersonPose::Work;
+	}
+	EPersonPose Shown = Want;
+	EManner M = EManner::None;
+	EProp Prop = EProp::None;
+	UStaticMesh* PropMesh = nullptr;
+	if (InSeatHeight <= 0.f)
+	{
+		// Work, Read and Eat are seated clips (the desk's computer loops, the book in the lap, the spoon at a table): on
+		// their feet at a counter, a desk or a standing table they would type, read or eat sitting on nothing
+		if (Want == EPersonPose::Work)
+		{
+			// the barista working the counter: a cup held under the tap, filled, handed over (the kvass seller's Serve)
+			Shown = EPersonPose::Stand;
+			if (HallCup)
+			{
+				M = EManner::Serve;
+				Prop = EProp::Cup;
+				PropMesh = HallCup;
+			}
+		}
+		else if (Want == EPersonPose::Read)
+		{
+			// the paper read standing (the barista on a quiet evening, the attendant's logbook, a rider at the rail); no
+			// paper loaded, or a child (no newspaper for them): a look about instead
+			const bool bPaper = HallPaper && P.Age >= 14;
+			Shown = bPaper ? EPersonPose::Stand : EPersonPose::Look;
+			if (bPaper)
+			{
+				M = EManner::Newspaper;
+				Prop = EProp::Newspaper;
+				PropMesh = HallPaper;
+			}
+		}
+		else if (Want == EPersonPose::Eat)
+		{
+			// a coffee at the standing table or the counter
+			Shown = EPersonPose::Stand;
+			if (HallCup)
+			{
+				M = EManner::Drink;
+				Prop = EProp::Cup;
+				PropMesh = HallCup;
+			}
+		}
+		else if (P.bServed && HallCup && P.Role == TEXT("passenger") && (Want == EPersonPose::Stand || Want == EPersonPose::Walk || Want == EPersonPose::Look))
+		{
+			// served at the counter: the cup goes with them to their place, and is drunk from there
+			M = EManner::Drink;
+			Prop = EProp::Cup;
+			PropMesh = HallCup;
+		}
+	}
+	uint8 ReactM = 0;
+	float ReactSince = 0.f, ReactLeft = 0.f;
+	if (CounterService && CounterService->ReactionOf(B, ReactM, ReactSince, ReactLeft))
+	{
+		// the counter service's nod as the shop opens, the point at the change: over whatever the hands did (the cup put
+		// down for it), the hands' own manner starting afresh after it
+		B->SetManner(ReactM, 0, ReactSince, ReactLeft, false, nullptr, nullptr);
+		P.HallManner = 0;
+		P.MannerFrom = Clock;
+	}
+	else
+	{
+		if ((uint8)M != P.HallManner)
+		{
+			P.HallManner = (uint8)M;
+			P.MannerFrom = Clock;
+		}
+		B->SetManner((uint8)M, (uint8)Prop, Clock - P.MannerFrom, -1.f, false, PropMesh, nullptr);
+	}
+	B->Drive(At, InYaw, Shown, 0, Speed, InSeatHeight, DeltaTime, bSnap);
+}
+
 void ALyudStationHall::TickStaff()
 {
 	// every 20..45 s each of the staff changes a little: the barista works the counter while anyone waits at it, else wipes,
@@ -548,13 +635,26 @@ bool ALyudStationHall::SpawnPerson(FPerson& P)
 		{
 			HallSpoon = LoadObject<UStaticMesh>(nullptr, HallSpoonPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 		}
+		// the manners' cup and paper (DriveBody: the barista serving, coffee and the paper on their feet)
+		static const TCHAR* const HallCupPath = TEXT("/Game/Characters/Humans/Props/SM_Prop_cup.SM_Prop_cup");
+		static const TCHAR* const HallPaperPath = TEXT("/Game/Characters/Humans/Props/SM_Prop_newspaper.SM_Prop_newspaper");
+		HallCup = FindObject<UStaticMesh>(nullptr, HallCupPath);
+		if (!HallCup)
+		{
+			HallCup = LoadObject<UStaticMesh>(nullptr, HallCupPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		}
+		HallPaper = FindObject<UStaticMesh>(nullptr, HallPaperPath);
+		if (!HallPaper)
+		{
+			HallPaper = LoadObject<UStaticMesh>(nullptr, HallPaperPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		}
 	}
 	B->SetPoseProps(HallBook, HallSpoon);
 	B->Mesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 	// its people stand until the camera is 50 m off (PeopleOff), seen across the hall and through its glass: posed every
 	// frame within ~20 m, as the townsfolk are
 	B->UseCrowdUpdateRate();
-	B->Drive(P.At, P.Yaw, (EPersonPose)P.Pose, 0, 0.f, P.SeatHeight, 0.f, true);
+	DriveBody(P, B, P.At, P.Yaw, (EPersonPose)P.Pose, 0.f, P.SeatHeight, 0.f, true);
 	P.Body = B;
 	Bodies.Add(B);
 	// the counter service knows them (who serves, who is whom): the barista sells through it, owners are found by it
@@ -1356,7 +1456,7 @@ void ALyudStationHall::Tick(float DeltaTime)
 		{
 			if (B->WasRecentlyRendered(0.5f))
 			{
-				B->Drive(P.At, P.Yaw, (EPersonPose)P.Pose, 0, 0.f, P.SeatHeight, DeltaTime, false);
+				DriveBody(P, B, P.At, P.Yaw, (EPersonPose)P.Pose, 0.f, P.SeatHeight, DeltaTime, false);
 			}
 		}
 	}
@@ -1696,11 +1796,11 @@ void ALyudStationHall::TickWalks(float DeltaTime)
 			P.bWalking = false;
 			P.Pose = P.WalkPose;
 			P.SeatHeight = Slots.IsValidIndex(P.Slot) ? Slots[P.Slot].SeatHeight : 0.f;
-			B->Drive(P.At, P.Yaw, (EPersonPose)P.Pose, 0, 0.f, P.SeatHeight, DeltaTime, false);
+			DriveBody(P, B, P.At, P.Yaw, (EPersonPose)P.Pose, 0.f, P.SeatHeight, DeltaTime, false);
 			continue;
 		}
 		const FVector Now = FMath::Lerp(P.WalkFrom, P.At, P.WalkT);
-		B->Drive(Now, (P.At - P.WalkFrom).Rotation().Yaw, EPersonPose::Walk, 0, LyudHallFront::WalkSpeed, 0.f, DeltaTime, false);
+		DriveBody(P, B, Now, (P.At - P.WalkFrom).Rotation().Yaw, EPersonPose::Walk, LyudHallFront::WalkSpeed, 0.f, DeltaTime, false);
 	}
 }
 
