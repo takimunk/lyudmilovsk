@@ -353,10 +353,12 @@ private:
 	TWeakObjectPtr<class ALyudRareSky> RareSky;
 	int32 RareSkySeek = 0;
 	void RefreshSkyShow(float Cloud, bool bSunUp);
-	/** Ice creams eaten outdoors near the player offered to the gulls (UBirdLifeSubsystem::AddMorsel), once a second. */
+	/** Ice creams and meals eaten outdoors and anglers' catches near the player offered to the gulls (UBirdLifeSubsystem::AddMorsel), once a second. */
 	void RefreshMorsels(const FVector& Cam);
 	TSet<int32> MorselPeople;
 	int32 MorselSerialSeen = 0;
+	/** Person -> MannerClock until which they offer the gulls nothing (a gull has just taken theirs). */
+	TMap<int32, float> MorselRestUntil;
 	/** Person's key -> the game day they last met the player on (NoteMet counts a day once). Saved, so a reload the same day is not a second day. */
 	UPROPERTY(SaveGame) TMap<FString, int32> MetDay;
 	void LoadManners();

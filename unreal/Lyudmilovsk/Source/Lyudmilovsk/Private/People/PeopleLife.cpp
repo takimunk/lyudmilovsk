@@ -2480,6 +2480,7 @@ void UPeopleLifeSubsystem::LoadManners()
 	M->PropsReady = 1u;
 	Manners = MoveTemp(M);
 	MannerClock = 0.f;
+	MorselRestUntil.Reset();
 	NoticeTimer = PassingTimer = 0.f;
 	PropMeshes.Reset();
 	PropMeshes.SetNum((int32)LP::EProp::Num);
@@ -2699,23 +2700,36 @@ void UPeopleLifeSubsystem::RefreshMorsels(const FVector& Cam)
 	{
 		return;
 	}
+	// (and a meal eaten at an outdoor table or bench, and an angler's catch lying by the feet on the pier or the shore;
+	// one who lost theirs to a gull offers nothing more for a few minutes: a meal or a bucket of fish is still there)
 	constexpr int32 MorselBase = 0x50450000;
 	TSet<int32> Now;
 	for (const LP::FPerson& P : Sim->People)
 	{
 		const LP::FMannerState* St = Manners->StateOf(P.Id);
 		ANpcBody* Body = P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr;
-		if (!St || St->Cur != LP::EManner::IceCream || P.bIndoors || !Body || Body->IsHidden())
+		if (!St || P.bIndoors || !Body || Body->IsHidden())
 		{
 			continue;
 		}
-		const FVector Hand = Body->GetActorLocation() + FVector(0.f, 0.f, 40.f);
+		const bool bIceCream = St->Cur == LP::EManner::IceCream;
+		const bool bCatch = St->Cur == LP::EManner::Fish;
+		if (!bIceCream && !bCatch && P.Pose != LP::EPose::Eat)
+		{
+			continue;
+		}
+		if (const float* Rest = MorselRestUntil.Find(P.Id); Rest && MannerClock < *Rest)
+		{
+			continue;
+		}
+		const FVector Hand = bCatch ? Body->GetActorLocation() + Body->GetActorRightVector() * 50.f + FVector(0.f, 0.f, 5.f)
+			: Body->GetActorLocation() + FVector(0.f, 0.f, 40.f);
 		if (FVector::DistSquared(Hand, Cam) > FMath::Square(6000.f))
 		{
 			continue;
 		}
 		Now.Add(P.Id);
-		Birds->AddMorsel(MorselBase + P.Id, Hand, false);
+		Birds->AddMorsel(MorselBase + P.Id, Hand, bCatch);
 	}
 	// (a snatch not yet answered here: the birds keep the last snatched id until the next snatch, and taken as news on every
 	// pass it kept that person's ice cream off the gulls' list for good and a second snatch from them went unseen)
@@ -2732,12 +2746,13 @@ void UPeopleLifeSubsystem::RefreshMorsels(const FVector& Cam)
 	}
 	if (Snatched >= 0 && MorselPeople.Contains(Snatched))
 	{
-		// the gull got it: the ice cream is gone from the hand
-		UE_LOG(LogTemp, Display, TEXT("PEOPLE gull snatched the ice cream of person %d"), Snatched);
-		if (Snatched < (int32)Manners->States.size())
+		// the gull got it: the ice cream is gone from the hand (a bite of the meal, a fish from the bucket: they go on)
+		UE_LOG(LogTemp, Display, TEXT("PEOPLE gull snatched the morsel of person %d"), Snatched);
+		if (Snatched < (int32)Manners->States.size() && Manners->States[Snatched].Cur == LP::EManner::IceCream)
 		{
 			Manners->States[Snatched].Until = MannerClock;
 		}
+		MorselRestUntil.Add(Snatched, MannerClock + 240.f);
 	}
 	MorselPeople = MoveTemp(Now);
 }
