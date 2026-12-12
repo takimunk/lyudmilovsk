@@ -178,12 +178,21 @@ void ULyudHandUse::SetHidden(bool bHide)
 
 void ULyudHandUse::SetPrompted(bool bOn)
 {
-	if (bOn == bPrompted)
+	// put up again once the one slot is free after a door or another line borrowed it (the line stayed gone while the thing
+	// stayed in the hand), and rewritten after a language switch only while it is this line
+	if (!bOn && !bPrompted)
+	{
+		return;
+	}
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (bOn == bPrompted && !(bOn && UI && (!LineOwner || (LineOwner == this && PromptLang != LyudText::Language()))))
 	{
 		return;
 	}
 	bPrompted = bOn;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	PromptLang = LyudText::Language();
+	if (UI)
 	{
 		UI->SetPrompt(this, bOn ? (Thing.Prompt.IsEmpty() ? LyudText::Get(TEXT("ui.hand.prompt")) : Thing.Prompt) : FText::GetEmpty());
 	}
