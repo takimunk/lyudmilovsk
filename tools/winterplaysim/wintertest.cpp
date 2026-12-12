@@ -323,6 +323,18 @@ static void TestCold(const FParams& P)
 		StepBody(B, Room, P, EWhere::Outside, false, ECool::Air, -4.0, 1.0, 0.1);
 	}
 	CHECK(B.Cold < A.Cold, "the towel warms faster (%.3f < %.3f)", B.Cold, A.Cold);
+	// a swim counted on the very step a round finishes: the step says Round, the swim is still flagged (its stamp kept)
+	{
+		FBody S;
+		S.bHot = true;
+		S.SinceSteam = 0.0;
+		S.Heat = P.RoundCool;
+		S.SwimS = P.CountS - 0.05;
+		const EBodyEvent Ev = StepBody(S, Room, P, EWhere::Outside, false, ECool::Water, -4.0, 1.0, 0.1);
+		CHECK(Ev == EBodyEvent::Round && S.bSwimCounted && S.bSwamNow && S.Rounds == 1, "a swim and a round on one step: both kept");
+		StepBody(S, Room, P, EWhere::Outside, false, ECool::Water, -4.0, 1.0, 0.1);
+		CHECK(!S.bSwamNow, "the swim is flagged for that one step only");
+	}
 	// schedules
 	CHECK(WalrusSeason(P, 1) && WalrusSeason(P, 12) && !WalrusSeason(P, 6), "walrus season Dec..Mar");
 	CHECK(WalrusHour(P, 1, 18, 6, 9.0) && !WalrusHour(P, 1, 18, 6, 12.0) && !WalrusHour(P, 1, 17, 5, 9.0), "Sunday mornings");
