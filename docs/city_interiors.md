@@ -237,7 +237,8 @@ or piece, a declared piece nothing gives, a missing title. A set with `"by": "co
 thing in town (`ULyudCityThings::GiveStamp("<set>/<piece>")`): it must write its `pieces` out, and neither `--check` nor
 `quest_audit.py` asks that something in town gives them (the photo album's `photo_birds`, `photo_sky`, `photo_life` in
 `tools/city/content/photo.json`: a sharp frame of the subject on a developed film). The first time a stamp comes the HUD says `city.coll.got`
-(«Фильмы «Рассвета»»: 3 из 16), at the last one `city.coll.complete`. Lines may ask for stamps (`have`, `count`). Console
+(«Фильмы «Рассвета»»: 3 из 16), at the last one `city.coll.complete`. `"bonus": [pieces]` marks pieces that are shown and
+stamped but not needed for the set to be whole or paid (the sky set's comet, which comes back once in years). Lines may ask for stamps (`have`, `count`). Console
 `lyud.City.Collections` (each set "n of m" to the log and on the page; `grant|clear <set|*>`); developer mode
 `interiors.collections` (the page) and `interiors.collections_all` (toggle: every set complete / cleared).
 

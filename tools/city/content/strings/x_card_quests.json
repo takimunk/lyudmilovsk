@@ -1,0 +1,73 @@
+{
+ "_doc": "The evening card (x_card_quests.json): the souvenir counter's topic city.ask.souvenir.evening (title and .N lines), quest.<id>.title|desc|done, quest.<id>.<stage>.log, quest.<id>.<objective>.obj.",
+ "city.ask.souvenir.evening": {
+  "ru": "Какие открытки берут чаще всего?",
+  "en": "Which postcards sell best?",
+  "ja": "いちばん売れる絵はがきはどれ？"
+ },
+ "city.ask.souvenir.evening.1": {
+  "ru": "— Летом — вечерние. Когда вдоль моря зажигают гирлянды, отдыхающие выходят с набережной и разбирают всю стопку с огнями.",
+  "en": "\"In summer, the evening ones. When the strings of lights come on along the sea, the holidaymakers walk in off the promenade and take the whole pile with the lights.\"",
+  "ja": "「夏は夜の絵はがきね。海沿いに電球の飾りが灯ると、遊歩道からお客さんが入ってきて、灯りの写った束を全部持っていくの」"
+ },
+ "city.ask.souvenir.evening.2": {
+  "ru": "— А я всегда говорю: сначала посмотрите сами. Что сегодня играют — на афише у танцплощадки. Постойте у воды, когда свет меняется. Тогда и открытка будет ваша, а не просто картинка.",
+  "en": "\"And I always say: see it yourself first. What's on tonight is on the board by the dance floor. Stand by the water while the light turns. Then the card is yours, not just a picture.\"",
+  "ja": "「でも、わたしはいつも言うの。まず自分の目で見てって。今夜の演目はダンス場のそばの掲示板。光が変わるあいだ、水辺に立ってみて。そうすれば絵はがきは、ただの絵じゃなくてあなたのものになる」"
+ },
+ "city.ask.souvenir.evening.3": {
+  "ru": "— А потом приколите её дома, над столом. Зимой посмотрите — и опять лето.",
+  "en": "\"And then pin it up at home, over the desk. Look at it in winter, and it's summer again.\"",
+  "ja": "「それから、家の机の上にピンで留めておくの。冬に見れば、また夏になるわ」"
+ },
+ "quest.prom_evening_card.title": {
+  "ru": "Вечерняя открытка",
+  "en": "The evening postcard",
+  "ja": "夜の絵はがき"
+ },
+ "quest.prom_evening_card.desc": {
+  "ru": "Продавщица сувениров говорит, что открытку с вечерней набережной стоит брать, только когда сам видел этот вечер. А потом приколоть дома.",
+  "en": "The souvenir seller says a postcard of the promenade at night is only worth having once you have seen that evening yourself. And then you pin it up at home.",
+  "ja": "土産物屋の店員さんが言うには、夜の遊歩道の絵はがきは、その夜を自分で見てから手に入れるものらしい。そして家に留めておくものだと。"
+ },
+ "quest.prom_evening_card.board.log": {
+  "ru": "Сначала узнать, что сегодня вечером на набережной: афиша у танцплощадки.",
+  "en": "First find out what's on along the promenade tonight: the board by the dance floor.",
+  "ja": "まず今夜の遊歩道で何があるか確かめよう。ダンス場のそばの掲示板だ。"
+ },
+ "quest.prom_evening_card.light.log": {
+  "ru": "Теперь дождаться вечера и постоять у моря, когда меняется свет.",
+  "en": "Now wait for the evening and stand by the sea while the light turns.",
+  "ja": "あとは夕方を待って、光が変わるあいだ海のそばに立とう。"
+ },
+ "quest.prom_evening_card.pin.log": {
+  "ru": "Видел. Теперь взять открытку и приколоть её дома на доску над столом.",
+  "en": "I've seen it. Now get a postcard and pin it to the board over the desk at home.",
+  "ja": "見てきた。あとは絵はがきを一枚手に入れて、家の机の上のボードに留めよう。"
+ },
+ "quest.prom_evening_card.programme.obj": {
+  "ru": "Прочитать афишу у танцплощадки",
+  "en": "Read the board by the dance floor",
+  "ja": "ダンス場のそばの掲示板を読む"
+ },
+ "quest.prom_evening_card.sea.obj": {
+  "ru": "Посмотреть на вечерний свет у моря",
+  "en": "Watch the evening light by the sea",
+  "ja": "海辺で夕方の光を眺める"
+ },
+ "quest.prom_evening_card.card.obj": {
+  "ru": "Иметь при себе открытку",
+  "en": "Have a postcard on me",
+  "ja": "絵はがきを持っている"
+ },
+ "quest.prom_evening_card.pinned.obj": {
+  "ru": "Приколоть её дома",
+  "en": "Pin it up at home",
+  "ja": "家でピンで留める"
+ },
+ "quest.prom_evening_card.done": {
+  "ru": "Открытка висит над столом: огни вдоль моря, точь-в-точь как сегодня. Утром продавщица, увидев меня, кивнула и сунула значок: «Для коллекции».",
+  "en": "The card hangs over the desk: the lights along the sea, just as they were tonight. Next morning the seller saw me, nodded and pressed a badge on me: \"For the collection.\"",
+  "ja": "絵はがきは机の上。海沿いの灯り、今夜見たのとそっくりだ。翌朝、店員さんは僕を見てうなずき、バッジを握らせてくれた。「コレクションにどうぞ」"
+ }
+}

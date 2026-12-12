@@ -418,7 +418,9 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 		PromptLanguage = LyudText::Language();
 	}
 	bPrompt = true;
-	if (ANpcTalkDirector::UsePressed(PC))
+	// only while the take line is the one showing: another line up over it (a talk offer, a bench) has that press, or one E
+	// did that and picked the thing up unseen
+	if (UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
 	{
 		const FName PickupId = At->Id;
 		const FName Item = At->Item;

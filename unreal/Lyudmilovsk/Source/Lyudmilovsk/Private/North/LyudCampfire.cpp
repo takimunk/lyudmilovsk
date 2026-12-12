@@ -322,8 +322,9 @@ void ALyudCampfire::UpdatePrompt()
 		}
 	}
 	SetPrompt(bShow);
-	// polled, never consumed: E belongs to several things at once (a talk in front of him keeps it)
-	if (bShow && ANpcTalkDirector::UsePressed(PC))
+	// polled, never consumed: E belongs to several things at once (a talk in front of him keeps it); and only while the fire's
+	// line is the one showing (another line up over it, a talk offer or a bench, has that press: one E lit it unseen)
+	if (bShow && !(UI && !UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		Toggle();
 	}

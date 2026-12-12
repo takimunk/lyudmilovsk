@@ -121,7 +121,8 @@ up to two million km inside 1.6 AU, foreshortened by the phase angle and pointin
   sun's glare for its perihelion. Its next good return is December 2036 (the 2030 and 2033 ones are poor from 55° N).
 - **Seen:** a fuzzy patch two magnitudes harder than a star of its light, dimmed low down (`Visibility`), at any power:
   x3 and x12 show the tail best. `Target` gives `comet`: the diary's `journal.sky.comet`, the stamp `sky/comet`,
-  `observe comet`.
+  `observe comet`. `sky/comet` is a bonus piece (`"bonus": ["comet"]` in x_telescope.json): the sky set is whole
+  without it, so missing January 2027 does not lock the set until 2036. Drop `bonus` to make it required.
 - **Drawn:** `Draw(EBody::Comet)` (a greenish head with a bright grain, a bluish tail widening and fading to the left),
   turned like Venus' and Mars' pictures so the sun's side is to the right; the picture is `CometPictureOverDisk` head
   widths across (2.5–24) and is redrawn as that changes.

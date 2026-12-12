@@ -1083,7 +1083,6 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 			// put up once (and again when the line came free after another thing took it): not a new text every frame,
 			// and not taken back while the other line is up (the two would trade the slot every frame)
 			// (and again after a language switch: the line stayed in the old language)
-			static FString BoardLang;
 			const UObject* LineOwner = UI->GetPromptOwner();
 			if (!H.bPrompt || !LineOwner || (LineOwner == this && BoardLang != LyudText::Language()))
 			{
@@ -1091,7 +1090,8 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 				BoardLang = LyudText::Language();
 				UI->SetPrompt(this, LyudText::Get(TEXT("ui.sail.board")));
 			}
-			if (ANpcTalkDirector::UsePressed(PC))
+			// only while the boarding line is the one showing: another line up over it (a talk offer, a pick-up) has that press
+			if (UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
 			{
 				if (!HeroHasJacket())
 				{

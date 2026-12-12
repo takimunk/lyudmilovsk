@@ -51,6 +51,13 @@ namespace
 	const FName KiteDeltaId(TEXT("kite_delta"));
 	const FName KiteStuntId(TEXT("kite_stunt"));
 	const FName KiteDragonId(TEXT("kite_dragon"));
+	// kite_poplar (docs/kites.md): Tyoma's diamond in the third poplar of Sun Square's south row (Content/City/poplars.json,
+	// tools/town_poplars.py; the dev teleport kite_poplar stands 12 m north of it), while the quest is on "rescue"
+	const FName KitePoplarQuestId(TEXT("kite_poplar"));
+	const FName KitePoplarStageId(TEXT("rescue"));
+	const FName KitePoplarStory(TEXT("tyoma"));
+	const FVector KitePoplarFootCm(2409.3f, 84290.f, -3616.f);     // the trunk's foot, cm
+	constexpr float KitePoplarHangCm = 18000.f;     // hung when the hero is within 180 m (TickRescue drops it past 250 m)
 	constexpr float TownDrawCm = 30000.f;     // the town's kites are drawn within 300 m of the camera
 
 	/** The shapes as numbers (LyudKite::EShape), as ALyudKite and the flights keep them. */
@@ -1127,6 +1134,7 @@ void ULyudKiteFlying::Tick(float DeltaTime)
 			}
 		}
 	}
+	TickPoplarKite(DeltaTime);
 	TickRescue(DeltaTime);
 	TickHero(DeltaTime);
 	TickTown(DeltaTime);
@@ -1568,7 +1576,10 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 			{
 				Mode = 2;
 			}
+			// (only while the kite's line, which asks the helper, is the one showing: another line up over it, a talk offer or a
+			// bench, has that press, or one E did that and handed the kite over unseen)
 			else if (NearHelper >= 0 && !bRescuePrompt && !(ULyudDoorSubsystem::Get(World) && ULyudDoorSubsystem::Get(World)->DoorInView())
+				&& !(ULyudInventoryUI::Get(World) && !ULyudInventoryUI::Get(World)->PromptAllows(this))
 				&& ANpcTalkDirector::UsePressed(PC))
 			{
 				Mode = 4;
@@ -2410,6 +2421,7 @@ void ULyudKiteFlying::FinishRescue(int32 Index)
 	const TSharedPtr<LyudKite::FKite> Sim = Caught[Index].Sim;
 	const int32 Person = Caught[Index].Person;
 	const FName Item = Caught[Index].Item;
+	const FName Story = Caught[Index].Story;
 	FFlight* Theirs = Person >= 0 ? Town.FindByPredicate([&Sim](const FFlight& F) { return F.Sim == Sim; }) : nullptr;
 	if (Theirs)
 	{
@@ -2446,6 +2458,10 @@ void ULyudKiteFlying::FinishRescue(int32 Index)
 			}
 			Say(TEXT("ui.kite.rescue.got"), 4.f);
 		}
+		else if (Story == KitePoplarStory)
+		{
+			Say(TEXT("ui.kite.rescue.tyoma"), 4.f);
+		}
 		else
 		{
 			Say(TEXT("ui.kite.rescue.down"), 4.f);
@@ -2453,6 +2469,15 @@ void ULyudKiteFlying::FinishRescue(int32 Index)
 	}
 	Stamp(TEXT("rescue"));
 	Event(TEXT("rescue"));
+	if (!Story.IsNone())
+	{
+		// the quest's own kite (kite_poplar ends its "rescue" on "kite rescue_tyoma", not on any kite got down)
+		Event(*(FString(TEXT("rescue_")) + Story.ToString()));
+		if (Story == KitePoplarStory)
+		{
+			PoplarIn = 5.f;     // (not hung again while the quest takes the news)
+		}
+	}
 	if (Person >= 0)
 	{
 		// a townsperson's kite given back to them (the quest kite_tree, docs/kites.md)
@@ -2488,7 +2513,10 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 			LyudKite::FKite& K = *C.Sim;
 			ALyudKite* Actor = C.Actor.Get();
 			const FVector At = KiteToCm(K.Pos);
-			C.GoneIn -= DeltaTime;
+			if (C.Story.IsNone())
+			{
+				C.GoneIn -= DeltaTime;     // a story's kite hangs until it is got down
+			}
 			if (!Actor || C.GoneIn <= 0.f || FVector::DistSquared(Cam, At) > FMath::Square(25000.f))
 			{
 				// there for ten minutes, or until the hero is far off
@@ -2734,6 +2762,81 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 			ShowPrompt(FText::GetEmpty());
 		}
 	}
+}
+
+void ULyudKiteFlying::TickPoplarKite(float DeltaTime)
+{
+	PoplarIn -= DeltaTime;
+	if (PoplarIn > 0.f)
+	{
+		return;
+	}
+	PoplarIn = 1.f;     // a look a second
+	UWorld* World = GetWorld();
+	const ULyudQuests* Quests = ULyudQuests::Get(this);
+	if (!World || !Quests)
+	{
+		return;
+	}
+	const bool bOnStage = Quests->StageId(KitePoplarQuestId) == KitePoplarStageId;
+	int32 Hung = -1;
+	for (int32 I = 0; I < Caught.Num(); ++I)
+	{
+		if (Caught[I].Story == KitePoplarStory)
+		{
+			Hung = I;
+			break;
+		}
+	}
+	if (!bOnStage)
+	{
+		// the quest is past it (or a dev jump): no kite of Tyoma's left hanging there
+		if (Hung >= 0 && Caught[Hung].Sim && Caught[Hung].Sim->State == LyudKite::EState::Snagged)
+		{
+			RemoveCaught(Hung, true);
+		}
+		return;
+	}
+	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(World, 0);
+	if (Hung >= 0 || !Pawn || FVector::DistSquared2D(Pawn->GetActorLocation(), KitePoplarFootCm) > FMath::Square(KitePoplarHangCm))
+	{
+		return;
+	}
+	// on a low bough on the square's side of the tree, 6.5 m up: the line hangs almost to the ground
+	const FVector At = KitePoplarFootCm + FVector(0.f, 250.f, 650.f);
+	FVector Wind = FVector(0.f, 300.f, 0.f);
+	if (const ULyudWindSubsystem* WindSys = ULyudWindSubsystem::Get(this))
+	{
+		Wind = WindSys->GetLocalWind(At).Velocity;
+	}
+	ALyudKite* A = MakeActor(ShapeDiamond, 1, false);
+	if (!A)
+	{
+		return;
+	}
+	TSharedPtr<LyudKite::FKite> Sim = MakeShared<LyudKite::FKite>();
+	Sim->Def = LyudKite::Diamond();
+	Sim->Seed = 0x7E3Au;     // the same hold every time it is hung
+	Sim->Pos = KiteToM(At);
+	Sim->Line = 8.0;
+	Sim->State = LyudKite::EState::Snagged;
+	const int32 Before = Caught.Num();
+	AddCaught(Sim, A, -1, FName(), KitePoplarFootCm, Wind);
+	if (Caught.Num() == Before)
+	{
+		Park(A);
+		return;
+	}
+	FCaught& C = Caught.Last();
+	C.Story = KitePoplarStory;
+	// its line's end on the grass under it (the trace in AddCaught starts up in the crown)
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(KitePoplar), false);
+	Q.AddIgnoredActor(A);
+	const FVector Over(C.Foot.X, C.Foot.Y, KitePoplarFootCm.Z + 250.f);
+	C.Foot = World->LineTraceSingleByChannel(Hit, Over, Over - FVector(0.f, 0.f, 1000.f), ECC_Visibility, Q)
+		? Hit.ImpactPoint : FVector(C.Foot.X, C.Foot.Y, KitePoplarFootCm.Z);
+	UE_LOG(LogTemp, Display, TEXT("KITE Tyoma's kite hangs in the poplar (kite_poplar rescue)"));
 }
 
 void ULyudKiteFlying::SnagNow(bool bTheirs)
