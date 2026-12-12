@@ -645,6 +645,7 @@ void ULyudBeach::Tick(float DeltaTime)
 		if (!LastPrompt.IsEmpty())
 		{
 			LastPrompt = FText::GetEmpty();
+			bPromptKnown = false;
 			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this)) { UI->SetPrompt(this, FText::GetEmpty()); }
 		}
 		return;
@@ -1732,45 +1733,97 @@ void ULyudBeach::UpdatePrompt()
 	{
 		return;
 	}
-	FText Text;
+	// which line it is and the numbers in it, in one word: the text is looked up and formatted again only when this or
+	// the language changes, not every frame on the sand
+	enum : uint8 { PNone, PFind, PPost, PPostMine, PCastle, PSandThrow, PSand, PThrow, PSell };
+	uint8 Line = PNone;
+	uint32 Sig = 0;
+	const int32 Stones = Book->Stones.Num();
 	if (Shore.bOnSand && !bFlying && !bSwinging && SearchLeft < 0.f)
 	{
-		const int32 Stones = Book->Stones.Num();
 		const bool bAtCastle = Book->bCastle && Book->CastleWork < LyudBeach::CastleStages
 			&& FVector::Dist(Book->CastleAt, Shore.Feet) < LyudBeachImpl::CastleReachCm;
 		if (NearFind >= 0 && Finds.IsValidIndex(NearFind))
 		{
-			const FString Id = UTF8_TO_TCHAR(LyudBeach::FindId(static_cast<LyudBeach::EFind>(Finds[NearFind].Kind)));
-			Text = LyudText::Get(TEXT("beach.prompt.find"), { FStringFormatArg(LyudText::Get(TEXT("beach.find.") + Id).ToString()) });
+			Line = PFind;
+			Sig = uint32(Finds[NearFind].Kind);
 		}
 		else if (NearPost >= 0 && RaceState == static_cast<uint8>(LyudBeach::ERace::Idle))
 		{
-			Text = LyudText::Get(TEXT("beach.prompt.post"));
+			Line = PPost;
 			if (Book->BestSkips > 0 || Book->BestSwim > 0.f)
 			{
-				// the sign carries his own records under the beach's
-				const FText Swim = Book->BestSwim > 0.f ? LyudText::Get(TEXT("beach.board.seconds"), { FStringFormatArg(LyudBeachImpl::Seconds(Book->BestSwim).ToString()) })
-					: LyudText::Get(TEXT("beach.board.none"));
-				Text = LyudText::Get(TEXT("beach.prompt.post_mine"), { FStringFormatArg(Text.ToString()), FStringFormatArg(Book->BestSkips),
-					FStringFormatArg(Swim.ToString()), FStringFormatArg(Book->SwimWins) });
+				Line = PPostMine;
+				Sig = HashCombineFast(HashCombineFast(GetTypeHash(Book->BestSkips), GetTypeHash(Book->BestSwim)), GetTypeHash(Book->SwimWins));
 			}
 		}
 		else if (bAtCastle)
 		{
-			Text = LyudText::Get(TEXT("beach.prompt.castle"));
+			Line = PCastle;
 		}
 		else if (Shore.bDamp)
 		{
-			Text = Stones > 0 && Shore.bWaterAhead ? LyudText::Get(TEXT("beach.prompt.sand_throw"), { FStringFormatArg(Stones) }) : LyudText::Get(TEXT("beach.prompt.sand"));
+			Line = Stones > 0 && Shore.bWaterAhead ? PSandThrow : PSand;
+			Sig = Line == PSandThrow ? uint32(Stones) : 0u;
 		}
 		else if (Stones > 0 && Shore.bWaterAhead)
 		{
-			Text = LyudText::Get(TEXT("beach.prompt.throw"), { FStringFormatArg(Stones) });
+			Line = PThrow;
+			Sig = uint32(Stones);
 		}
 	}
-	if (Text.IsEmpty() && NearSouvenir >= 0 && Offer > 0)
+	if (Line == PNone && NearSouvenir >= 0 && Offer > 0)
 	{
+		Line = PSell;
+		Sig = uint32(Offer);
+	}
+	Sig = HashCombineFast(Sig, uint32(Line));
+	const FString& Language = LyudText::Language();
+	if (bPromptKnown && Sig == PromptSig && Language == PromptLanguage)
+	{
+		return;
+	}
+	bPromptKnown = true;
+	PromptSig = Sig;
+	PromptLanguage = Language;
+	FText Text;
+	switch (Line)
+	{
+	case PFind:
+	{
+		const FString Id = UTF8_TO_TCHAR(LyudBeach::FindId(static_cast<LyudBeach::EFind>(Finds[NearFind].Kind)));
+		Text = LyudText::Get(TEXT("beach.prompt.find"), { FStringFormatArg(LyudText::Get(TEXT("beach.find.") + Id).ToString()) });
+		break;
+	}
+	case PPost:
+		Text = LyudText::Get(TEXT("beach.prompt.post"));
+		break;
+	case PPostMine:
+	{
+		// the sign carries his own records under the beach's
+		const FText Swim = Book->BestSwim > 0.f ? LyudText::Get(TEXT("beach.board.seconds"), { FStringFormatArg(LyudBeachImpl::Seconds(Book->BestSwim).ToString()) })
+			: LyudText::Get(TEXT("beach.board.none"));
+		Text = LyudText::Get(TEXT("beach.prompt.post_mine"), { FStringFormatArg(LyudText::Get(TEXT("beach.prompt.post")).ToString()), FStringFormatArg(Book->BestSkips),
+			FStringFormatArg(Swim.ToString()), FStringFormatArg(Book->SwimWins) });
+		break;
+	}
+	case PCastle:
+		Text = LyudText::Get(TEXT("beach.prompt.castle"));
+		break;
+	case PSandThrow:
+		Text = LyudText::Get(TEXT("beach.prompt.sand_throw"), { FStringFormatArg(Stones) });
+		break;
+	case PSand:
+		Text = LyudText::Get(TEXT("beach.prompt.sand"));
+		break;
+	case PThrow:
+		Text = LyudText::Get(TEXT("beach.prompt.throw"), { FStringFormatArg(Stones) });
+		break;
+	case PSell:
 		Text = LyudText::Get(TEXT("beach.prompt.sell"), { FStringFormatArg(Offer) });
+		break;
+	default:
+		break;
 	}
 	if (!Text.EqualTo(LastPrompt))
 	{

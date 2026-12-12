@@ -191,6 +191,10 @@ private:
 	float SlowClock = 0.f;
 	FShore Shore;
 	FText LastPrompt;
+	/** What LastPrompt was made from (UpdatePrompt builds the text again only when this changes). */
+	bool bPromptKnown = false;
+	uint32 PromptSig = 0;
+	FString PromptLanguage;
 	float SayLeft = 0.f;
 
 	// E: a tap searches, a hold builds
