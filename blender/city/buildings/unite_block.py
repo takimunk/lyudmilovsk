@@ -29,6 +29,7 @@ import random
 import furn_int3 as fu
 import geom
 import interior_kit as kit
+import dress_kit as dk
 import _homekit as hk
 from citykit import box, prism, band, ribbon_wall, DOOR_W, DOOR_H
 
@@ -465,6 +466,19 @@ def _dress_lobby(B, k, lid, xa, xz):
     else:
         kit.aquarium(B, ax(sb, 0.3), 8.1, Z, fyw(sb), w=1.0, seed=3)
         B.thing(pre + "aquarium", "screen", (ax(sb, 0.3), 8.1, 1.0), fyw(sb), what="aquarium")
+    # the season (docs/city_dress.md): coats on the hat stand by the months, felt boots beside it in winter, a wet
+    # floor inside the door and an umbrella drying open on rain days
+    for nm, months, n in (("winter", (12, 1, 2), 2), ("autumn", (3, 4, 10, 11), 1)):
+        with B.dress(pre + "stand_" + nm, months=months):
+            dk.coats_on_stand(B, xm + 1.7, 1.9, Z, 0.0, season=nm, n=n, seed=k)
+    with B.dress(pre + "stand_summer", months=(5, 6, 7, 8, 9), chance=0.4):
+        dk.coats_on_stand(B, xm + 1.7, 1.9, Z, 0.0, season="summer", n=1, seed=k)
+    with B.dress(pre + "winter", months=(12, 1, 2), weather_not=("rain",)):
+        dk.boots(B, xm + 1.2, 1.7, Z, 0.0, kind="felt", seed=k)
+        dk.boots(B, xm + 2.3, 1.75, Z, 10.0, kind="galoshes", seed=k + 1)
+    with B.dress(pre + "rain", weather=("rain", "wet")):
+        dk.floor_wet(B, xm, 2.0, Z, 0.0, w=1.2, d=1.1, seed=k)
+        dk.umbrella_open(B, xm + 0.6 * sb, 4.2, Z, 30 + 150 * k, seed=k)     # the side away from the sofa
 
 
 def _dress_pilotis(B):

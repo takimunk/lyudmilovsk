@@ -9,6 +9,7 @@ staff (Content/City/city_plan.json), the item table and the strings, and proves 
 
 * do/win <act>: a thing in town runs an act with that target, its staff works at the plot, the thing is open at least one
   hour a week; a needs_item has a source; win: the act has a game, and a regular plays it (or it is played alone);
+* bring <item>@<person>: the person is a resident's key and the item can be had;
 * visit <plot>: the plot has things;  reach <place>: in map.json;  photo <place | maru | resident key>: in map.json (or the dog, or a key of people.json/townsfolk.json), and a camera can be had;
 * have/get/use <item>: something gives it (an act's give, a shop's goods, a game prize, an earlier stage's or another
   quest's reward) on an open, staffed thing;
@@ -498,6 +499,13 @@ def main():
                         err("%s: not a map place" % where)
                     elif ev == "photo" and not item_ok("camera", qid, n):
                         err("%s: nothing open in town gives a camera" % where)
+                elif ev == "bring":
+                    # bring <item>@<person>: handed over in a talk with that person (ULyudQuests::TalkStage, Notify "talk")
+                    item, _, who = tgt.partition("@")
+                    if not who or who not in photo_of:
+                        err("%s: nobody of that key lives in the town" % where)
+                    elif not item_ok(item, qid, n):
+                        err("%s: nothing open in town gives %s" % (where, item))
                 elif ev in code_events():
                     # an event the game's own code reports (ULyudQuests::Notify(.., TEXT("round_done"), ..)): no thing in town
                     # has to make it, so there is nothing here to walk to
@@ -520,6 +528,8 @@ def main():
             for o in st["objectives"]:
                 if o["event"] in ("have", "use"):
                     out.add(o["target"])
+                elif o["event"] == "bring":  # the talk takes the item out of the pocket: no item, no step
+                    out.add(o["target"].partition("@")[0])
                 elif o["event"] in ("do", "win"):
                     out |= {acts[t["act"]]["needs_item"] for t in maker_things(o["event"], o["target"])} - {""}
                 elif o["event"] == "photo":

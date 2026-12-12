@@ -1,0 +1,19 @@
+{
+ "id": "dart_thud",
+ "kind": "sfx",
+ "file": "audio/sfx/city/dart_thud_03.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "dart_thud",
+ "seed": 8173,
+ "seconds": 1.2,
+ "sha256": "00edd01ea967964cf23a74e874f44dadcb950a4c95e8164f1f3707ae81774294",
+ "loop": false,
+ "levels": {
+  "peak_db": -6.0,
+  "rms_db": -42.18,
+  "active_rms_db": -31.41,
+  "dc": 1e-05
+ },
+ "replaces": "stand-in sail_rudder_knock",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

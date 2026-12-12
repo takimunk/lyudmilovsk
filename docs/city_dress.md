@@ -14,13 +14,14 @@ the kvass barrel on a hot day, the leaf piles, the whitewashed trunks): docs/str
 | What | Where |
 |---|---|
 | The API (B.dress, conditions, the stable die) | `blender/city/citykit.py` (`Building.dress`, `dress_when`, `dress_visible`, `dress_hash01`) |
-| Dressing props | `blender/city/dress_kit.py` (umbrellas, coat boards, coats for the cloakroom rails, boots, wet mat, jigsaw, wilted vase, used plate, book face down, sledge, towel and hat, satchel, mittens) |
+| Dressing props | `blender/city/dress_kit.py` (umbrellas, coat boards, coats for the cloakroom rails, boots, wet mat, jigsaw, wilted vase, used plate, book face down, sledge, towel and hat, satchel, mittens; 2026-12-11: wet floor with footprints, skis, desk fan, coats on a hat stand) |
 | Showroom of the props | `python3 blender/city/dress_showroom.py -- [--no-render]` |
 | Export | `blender/city/build_city.py`: one mesh per set, `SM_<type>_Dress_<id>` in `<type>.glb`; `<type>.json` "dress": id, when, tris, bounds |
 | Previews by game moment | `python3 blender/city/shoot_interior.py -- <type> --dress "month=1,hour=9,weather=rain+wet" --dress-tag winter_rain` |
 | Game: the condition, plain C++ | `Source/Lyudmilovsk/Private/City/CityDressModel.h` (LyudCity::FDressWhen, DressVisible, DressHash01) |
 | Game: show and hide | `Public/World/LyudCityDress.h`, `Private/World/LyudCityDress.cpp` (ULyudCityDress), the arrays on `ALyudCityBuilding` |
 | Unreal import and placing | `unreal/scripts/import_city.py` (the `_Dress_` meshes; `dress_*` arrays on each building) |
+| Placement and wall-art audits | `dress_kit.audit(B)` (lint lines `DRESS ...`) and `blender/city/art_audit.py` (lint line `art: ...`), both run by `build_city.py` lint |
 | Offline checks | `tools/citydress/run.sh` (C++ and Python agree on 20 000 moments; a year of days per set: never always-on by mistake, never never-on) |
 
 ## Writing a set
@@ -112,6 +113,64 @@ activity (`VISIT_ENDS`), so a visit set that could never show is still caught.
 Not done: the hero's own room (docs/hero_room.md) is spawned by `ULyudHeroRoom`, not an `ALyudCityBuilding`, so it has no
 dressing yet (it would need that subsystem to register its sets with `ULyudCityDress`).
 
+## Seasons at every door (2026-12-11)
+
+Every building with an interior now has a wet day at its entrance and coats or boots for the cold months
+(docs/city_backlog.md P5 "Seasonal dressing"). R = rain set at the entrance, W = winter coats/boots, A = autumn coats,
+F = July fan (hot days). "had" = already there before, "+" = added now.
+
+| Building | R | W | A | Added 2026-12-11 |
+|---|---|---|---|---|
+| shell_chapel_hall | + | + | + | `cloak_winter/autumn/summer` (rack is `coats=0`, coats on the rail by season), `door_rain` (mat, wet floor, umbrellas, galoshes), `door_winter` (felt boots, sledge, skis), `staff_rain`, `cloak_fan` |
+| shell_market | + | + | - | `edge_rain`, `tea_rain`, `bench_rain`, `bench_winter` (sledge, felt boots), `tea_winter` (open market: no coats) |
+| wave_tower | + | + | - | `core1..3_rain`, `core1..3_winter`, arcade `arcade_rain`, `arcade_umbrellas` |
+| culture_block | + | + | + | `hooks_winter/autumn/summer` (coat board), `door_winter`, `door_rain`, `desk_fan` |
+| ribbon_corner_block | + | + | - | `lobby_rain`, `lobby_winter` (skis by the column), `shop_rain`, `laundry_rain`, `shop_fan` |
+| unite_block | + | + | + | `lobby1/2_stand_winter/autumn/summer`, `lobby1/2_winter`, `lobby1/2_rain` |
+| cube_houses | + | + | + | `hall_stand_winter/autumn/summer`, `hall_winter`, `hall_rain` (no room for an umbrella) |
+| stacked_boxes | + | + | + | `lobby_a/b/c_stand_*`, `lobby_a/b/c_winter`, `lobby_a/b/c_rain` |
+| stacked_beam_tower | + | + | + | `stand_winter/autumn/summer`, `lobby_winter` (skis, boots), `lobby_rain` |
+| capsule_cluster | + | + | - | `hall_a/b/c_rain`, `hall_a/b/c_winter` (boots under the bench, mittens) |
+| hyperboloid_tower (keeper's room) | + | + | + | `keeper_stand_winter/autumn`, `keeper_winter`, `keeper_rain`, `keeper_fan` |
+| lifeguard_tower | + | - | - | `cabin_rain`, `cabin_summer` (towel and hat; summer-only building) |
+| bus_stop_kiosk | + | + | - | `stop_rain`, `stop_mittens`, `seller_fan` |
+| commune_slab | had | + | had | `hall_winter` (sledge, felt boots, galoshes) |
+| origami_row | + | had | had | `santos_rain` |
+| pilotis_curve_slab | had | + | + | `stand_winter/autumn`, `lobby_winter` |
+| round_sanatorium | had | + | + | `cloak_cold`, `cloak_mild` (cloakroom rack is `coats=0` now) |
+| terrace_riser_housing | + | + | + | `astro/rimma_stand_winter/autumn`, `astro/rimma_rain` |
+| twin_cylinder_house, capsule_tower, cobogo_house | had | + | + | `lobby_stand_winter/autumn` (cobogo also `holm_stand_*`) |
+| capsule_library, clinic, cog_club, department_store, serpentine_slab, workers_club, school, saucer_pavilion | had | had | had | (placement fixes only: library and saucer umbrellas, cog_club winter boots) |
+
+Not dressed: promenade_unit (other branch tonight; has `unit_rain` only), wave_canopy, plain blocks without interiors.
+
+New pieces in `dress_kit.py` (showroom table "season_extras", "stand_winter", "table_july"): `floor_wet` (a decal: two or
+three puddles and shoe-shaped footprints, 4 mm), `skis` (a pair with poles, against a wall), `desk_fan` (~390 tris),
+`coats_on_stand` (coats and a hat for `kit.hat_stand` at the same x, y, z, yaw; n 1..3). `doormat_wet` is kind "decal" and
+`coats_on_rail` kind "rail" now, so `kit.check` does not report them in the door zone or as floor overlaps.
+
+`dress_kit.audit(B)` (lint lines `DRESS ...`): a dress piece on the floor in the entrance's clear zone, within 0.2 m of a
+spot (seats skipped; sets with `open=False` skipped), a standing piece (umbrellas, boots, sledge, skis, bags) with nothing
+under it, a piece cutting the shell. `kit.check` compares dress pieces only with the permanent room and their own set.
+
+## Wall art: one picture once per room
+
+`art_audit.py` (lint line `art: N pieces, C cells; room repeats R; building repeats B`): every atlas picture cell
+(painting_, poster_, travel_, kids_, paper_drawing, chart_, map_, cinema_; 20 cm and up; timetables, postcards, labels left
+out) hung twice in one room. Rooms are `kit.Room` where the module has them, else pieces "seen together" (same floor,
+within 16 m, nothing between them). Dress sets count with the permanent walls and themselves only (the weekly drawings
+do not show together). The building line is a note: the same picture in two rooms of a large building is allowed.
+
+2026-12-11: room repeats 44 -> 10 over all types (capsule_library, clinic, commune_slab, origami_row, round_sanatorium,
+school 19 -> 0, shell_chapel_hall, stacked_beam_tower). The 10 left are promenade_unit__photo (the photo studio's wall of
+`painting_portrait`: the atlas has one portrait; promenade_unit is another branch's file tonight).
+
+Atlas cells owed (not generated: no paid pictures on this branch): more children's drawings (`kids_4`..`kids_9`: the school
+class wall hangs five a week from the five there are, the commune and origami weekly drawings share them), four or more
+studio portraits (`portrait_1`..) for the promenade photo studio, and a few more paintings for large buildings that repeat
+across rooms (capsule_library 9 cells, stacked_beam_tower 7, serpentine_slab 6, school 5, pilotis_curve_slab 5,
+wave_tower 5).
+
 ## In the game
 
 `import_city.py place` puts each building's sets on its actor: `DressIds`, `DressMeshes` (the `SM_<type>_Dress_<id>` meshes,
@@ -132,6 +191,8 @@ real moment, move the calendar and the weather from the panel's Time and World t
 
 - `python3 blender/city/build_city.py -- <type> --no-render`: the lint prints a line per set (`dress <id>: tris, stretched
   UV, degenerate`): 0 and 0 before a push (the 3D rule: check UVs and artefacts on every asset).
+- The same lint prints `DRESS ...` (placement) and `art: ...` (wall-art repeats): no DRESS lines and room repeats 0
+  before a push.
 - `python3 blender/city/dress_showroom.py`: the props in a room (renders in `renders/city/interior/`).
 - `tools/citydress/run.sh`: the C++ condition against the Python one; every set of the exported buildings shows on some
   days and hides on some days over a game year (a typo such as `hours=(8, 8)` that makes a set always-on is reported).

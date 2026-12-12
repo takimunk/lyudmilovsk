@@ -25,6 +25,7 @@ from citykit import box, prism, ring, DOOR_W, DOOR_H, Facade, Mesh, wall_with_ho
 import geom
 import furn_int3 as fu
 import interior_kit as kit
+import dress_kit as dk
 
 INFO = {
     "name_ru": "Дом культуры и спорта", "name_en": "Culture Block",
@@ -644,6 +645,23 @@ def _furnish_hall(B, hx0, hx1, hy0, hy1):
         print("KITCHECK", kit.check(B))
 
 
+def _dress(B):
+    """The season at the door (docs/city_dress.md): a coat board on the front wall east of the door dressed by the
+    months, felt boots under it in winter, a wet mat and umbrellas on rain days, a fan on the reception desk in July."""
+    for nm, months, share in (("winter", (11, 12, 1, 2, 3), 0.85), ("autumn", (4, 9, 10), 0.55), ("summer", (5, 6, 7, 8), 0.35)):
+        with B.dress("hooks_" + nm, months=months):
+            dk.wall_hooks(B, 1.95, 1.4, 0.0, 180.0, w=1.0, coats=share, season=nm, seed=4)
+    with B.dress("door_winter", months=(12, 1, 2), weather_not=("rain",)):
+        dk.boots(B, 1.65, 1.62, 0.0, 180.0, kind="felt", seed=5)
+        dk.boots(B, 2.25, 1.62, 0.0, 190.0, kind="galoshes", seed=6)
+    with B.dress("door_rain", weather=("rain", "wet")):
+        dk.doormat_wet(B, 0.0, 1.72, 0.0, 0.0, w=1.2)
+        dk.umbrella_open(B, -1.7, 3.9, 0.0, 30, seed=1)
+        dk.umbrella_stand(B, 0.95, 1.6, 0.0, 0, n=2, seed=2)
+    with B.dress("desk_fan", months=(6, 7, 8), weather=("warm",), open=True):
+        dk.desk_fan(B, 4.1, 4.85, 1.1, 270.0)
+
+
 def build(B):
     rnd = random.Random(1977)
     # ------------------------------------------------------------------ towers
@@ -742,6 +760,7 @@ def build(B):
                                 (-3.4, 3.4, 3.2, 4.9, "CT_Door"), (-3.6, 3.6, 4.9, 5.25, "CT_SteelRed")):
         box(B.m, mat, a, b, hy0 - 0.2, hy0 + 0.05, z0, z1, faces="xXyZz" if z0 > 0 else "xXyZ")
     _furnish_hall(B, hx0, hx1, hy0, hy1)
+    _dress(B)
     # vertical colour strip on the brick between door and windows
     B.footprint = [(-19.0, 0.8), (19.0, 0.8), (19.0, 27.0), (-19.0, 27.0)]
     B.height = H1 + 2.4

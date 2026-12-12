@@ -85,6 +85,10 @@ def lint(B):
     out.append("windows %d (flat %d), flats %d%s, entrances %d" % (
         len(B.windows), sum(1 for w in B.windows if w["flat"]), len(flats),
         (" WITHOUT windows: " + ",".join(nowin)) if nowin else "", len(B.entrances)))
+    import art_audit
+    import dress_kit
+    out += art_audit.audit(B)[0]                 # the same atlas picture twice in one room (city_backlog P5)
+    out += ["DRESS " + w for w in dress_kit.audit(B)]     # a set in a door, on a spot, into a wall (docs/city_dress.md)
     if len(B.windows) > citykit.LIGHT_TEX ** 2:
         out.append("ERROR: more windows than light slots")
     return out

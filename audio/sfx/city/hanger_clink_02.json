@@ -1,0 +1,19 @@
+{
+ "id": "hanger_clink",
+ "kind": "sfx",
+ "file": "audio/sfx/city/hanger_clink_02.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "hangers",
+ "seed": 8272,
+ "seconds": 1.8,
+ "sha256": "6523ce0676d01a0a80de7631a961355c3a6bac0dde5d253f82d105627843a7d9",
+ "loop": false,
+ "levels": {
+  "peak_db": -8.0,
+  "rms_db": -25.46,
+  "active_rms_db": -23.33,
+  "dc": 0.0
+ },
+ "replaces": "stand-in rest_clink",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

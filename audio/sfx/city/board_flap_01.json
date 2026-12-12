@@ -1,0 +1,19 @@
+{
+ "id": "board_flap",
+ "kind": "sfx",
+ "file": "audio/sfx/city/board_flap_01.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "board_flap",
+ "seed": 8361,
+ "seconds": 1.5,
+ "sha256": "39d78984f39e3cfb94bf5004503d0c9359b916d5614e6eeeb80235e1627ee7ea",
+ "loop": false,
+ "levels": {
+  "peak_db": -6.0,
+  "rms_db": -25.51,
+  "active_rms_db": -24.89,
+  "dc": 0.0
+ },
+ "replaces": "C++ stand-in sail_block_run",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

@@ -72,6 +72,57 @@ W1_RAMP = 0.4
 W1_DEPTH = 9.5
 
 
+# Open wall flats (docs/wall_flats.md): ten of the 520 flats in W2..W5 have their rooms built behind the face
+# (blender/city/buildings/wall_flat.py, one variant per home; the resident is the townsperson who lives at that door in
+# Content/PeopleData/townsfolk.json). Dwelling id -> variant. All on the walls' straight runs (south of Y 700, north of
+# 820): on the bend a wall's s runs askew of its bays, and the pocket below is cut in the bay's own frame.
+WALL_FLATS = {
+    "W2-D025": "clocks", "W2-D090": "bosun", "W2-D100": "doctor",
+    "W3-D016": "toys", "W3-D074": "photo", "W3-D103": "fisher",
+    "W4-D034": "writer", "W4-D066": "piano",
+    "W5-D013": "coder", "W5-D068": "keeper",
+}
+# The pocket under an open flat: the landscape stays at the lower terrace for FLAT_RAMP_START behind the face and steps
+# up to the upper one over FLAT_RAMP (like W1's units; the block stays WALL_DEPTH deep, so the step ends 1.2 m before
+# its back and the room's back wall stands 1.2 m before the step: the landscape's 1 m cells). Sideways it reaches
+# FLAT_POCKET_HALF from the bay's middle (1.05 m into the neighbours' blocks) and fades out over FLAT_POCKET_FADE.
+FLAT_RAMP_START = 6.4
+FLAT_RAMP = 0.4
+FLAT_POCKET_HALF = 4.8
+FLAT_POCKET_FADE = 0.4
+_POCKETS = None
+
+
+def flat_pockets():
+    """[(mid x, mid y, along x, along y, lower z, upper z)] of the open wall flats' bays (the inland normal is
+    (-along y, along x))."""
+    global _POCKETS
+    if _POCKETS is None:
+        _POCKETS = []                                  # wall_bays never asks for the ground: no way back in here
+        out = []
+        for i in range(1, len(WALLS)):
+            for b in wall_bays(i):
+                if _bay_flat(i, b):
+                    ax, ay = b["p1"][0] - b["p0"][0], b["p1"][1] - b["p0"][1]
+                    l = math.hypot(ax, ay) or 1.0
+                    out.append((b["mid"][0], b["mid"][1], ax / l, ay / l, b["lower"], b["upper"]))
+        _POCKETS = out
+    return _POCKETS
+
+
+def _bay_flat(i, b):
+    """The open flat's variant of bay b of wall i (the dwellings are numbered along the wall: wall_dwellings)."""
+    if b["kind"] != "dwelling":
+        return None
+    if "dwelling" not in b:
+        n = 0
+        for q in wall_bays(i):
+            if q["kind"] == "dwelling":
+                n += 1
+                q["dwelling"] = "%s-D%03d" % (q["wall"], n)
+    return WALL_FLATS.get(b["dwelling"])
+
+
 def wall_depth(i):
     """Depth of wall i's concrete block behind its face (0 = W1)."""
     return W1_DEPTH if i == 0 else WALL_DEPTH
@@ -129,6 +180,20 @@ def terrace_z(x, y):
             break
         t = min(1.0, t)
         z = TERRACES[i][3] + (TERRACES[i + 1][3] - TERRACES[i][3]) * t
+    for mx, my, ax, ay, lower, upper in flat_pockets():
+        dy = y - my
+        if dy > 9.0 or dy < -9.0:
+            continue
+        dx = x - mx
+        v = -dx * ay + dy * ax                         # metres behind the face
+        if v <= 0.0 or v >= FLAT_RAMP_START + FLAT_RAMP:
+            continue
+        f = (FLAT_POCKET_HALF + FLAT_POCKET_FADE - abs(dx * ax + dy * ay)) / FLAT_POCKET_FADE
+        if f <= 0.0:
+            continue
+        zp = lower + (upper - lower) * max(0.0, (v - FLAT_RAMP_START) / FLAT_RAMP)
+        if zp < z:
+            z += (zp - z) * min(1.0, f)
     return z
 
 
@@ -739,6 +804,10 @@ def wall_dwellings():
                                  "size": [ww, wh], "storey": 0 if sill < 2.0 else 1})
             out.append({"id": did, "wall": b["wall"], "bay": b["id"], "terrace": TERRACES[i][0], "door": door,
                         "yaw": b["yaw"], "windows": wins, "beds": 2})
+            if did in WALL_FLATS:
+                # an open flat: its rooms' origin (the bay's middle on the face, the lane's level) and its variant
+                out[-1]["front"] = _bay_point(b, 0.0, 0.0, b["lower"])
+                out[-1]["variant"] = WALL_FLATS[did]
     return out
 
 
@@ -888,6 +957,8 @@ def build():
                     p["ue"] = ue(p["map"], face_y)
         for d in data["wall_dwellings"]:
             d["door_ue"] = ue(d["door"], face_y)
+            if "front" in d:
+                d["front_ue"] = ue(d["front"], face_y)
             for w in d["windows"]:
                 w["ue"] = ue(w["map"], face_y)
         for lp in data["lamps"]:

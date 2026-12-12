@@ -272,10 +272,15 @@ def main():
         len(cpp_paths), len(bad_paths), stand_ins, "".join("\n  %s (%s) %s" % x for x in bad_paths)))
     # the C++ table itself: every stand-in must be a pool that plays; an id that now plays itself no longer needs one
     bad_alias = ["%s -> %s (not a pool that plays)" % (k, v) for k, v in sorted(calias.items()) if not I.playable(reg, v)]
-    done_alias = [k for k in sorted(calias) if I.playable(reg, k) or k in assets]
-    print("C++ stand-in table (Content/City/sound_alias.json): %d ids, %d bad%s; %d now have a sound of their own%s" % (
-        len(calias), len(bad_alias), "".join("\n  " + x for x in bad_alias), len(done_alias),
-        (": " + " ".join(done_alias) + " (drop them from the table)") if done_alias else ""))
+    # only an imported asset makes a line droppable: an id whose wav is in audio/sfx but not imported yet still plays its
+    # stand-in through the table until the Mac imports it (tools/town_sounds.py's ids, docs/sound_backlog.md)
+    done_alias = [k for k in sorted(calias) if (k in reg and reg[k][1] == "ok") or k in assets]
+    wait_alias = [k for k in sorted(calias) if k not in done_alias and I.playable(reg, k)]
+    print("C++ stand-in table (Content/City/sound_alias.json): %d ids, %d bad%s; %d now have a sound of their own%s; %d wait for "
+          "the import (a wav, no asset yet: keep the line until then)%s" % (
+              len(calias), len(bad_alias), "".join("\n  " + x for x in bad_alias), len(done_alias),
+              (": " + " ".join(done_alias) + " (drop them from the table)") if done_alias else "", len(wait_alias),
+              (": " + " ".join(wait_alias)) if wait_alias else ""))
     pooled_no_asset = sorted(s for s, (g, st) in reg.items() if st == "missing" and g[0].isupper())
     unused_pool = [s for s in pooled_no_asset if s not in rows]
     print("pools with no sound, referenced by nothing found here: %s" % (" ".join(unused_pool) or "none"))

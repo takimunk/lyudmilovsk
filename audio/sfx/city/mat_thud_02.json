@@ -1,0 +1,19 @@
+{
+ "id": "mat_thud",
+ "kind": "sfx",
+ "file": "audio/sfx/city/mat_thud_02.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "mat_thud",
+ "seed": 8162,
+ "seconds": 1.5,
+ "sha256": "c7582b888c9df429a899171b5cae31be717bf9516527daa9b37bbc7e4f957ef3",
+ "loop": false,
+ "levels": {
+  "peak_db": -4.0,
+  "rms_db": -21.99,
+  "active_rms_db": -16.79,
+  "dc": 1e-05
+ },
+ "replaces": "stand-in sail_bump_wood",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

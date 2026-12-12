@@ -1,0 +1,20 @@
+{
+ "id": "radio_wall",
+ "kind": "sfx",
+ "file": "audio/sfx/city/radio_wall_01.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "radio_wall",
+ "seed": 8431,
+ "seconds": 30.0,
+ "sha256": "473b4b9aedba77d464e9d3c06a6decafeb08217ca12b9598a1df207939b53237",
+ "loop": true,
+ "levels": {
+  "peak_db": -19.64,
+  "rms_db": -32.06,
+  "active_rms_db": -32.06,
+  "dc": 0.0,
+  "seam": 0.286
+ },
+ "replaces": "new: a radio heard behind a wall (the flats' tone)",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

@@ -6791,11 +6791,130 @@
  "notes": [
   "48 flats (corridor type) in 6 bays x 4 floors, two stairs (drum and tower), shop and laundry below"
  ],
- "dress": [],
+ "dress": [
+  {
+   "id": "lobby_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 200,
+   "bounds": [
+    [
+     18.984,
+     3.78,
+     0.0
+    ],
+    [
+     21.045,
+     6.293,
+     0.87
+    ]
+   ]
+  },
+  {
+   "id": "lobby_winter",
+   "when": {
+    "weather_not": [
+     "rain"
+    ],
+    "months": [
+     1,
+     2,
+     12
+    ]
+   },
+   "tris": 332,
+   "bounds": [
+    [
+     20.684,
+     5.245,
+     -0.001
+    ],
+    [
+     22.162,
+     7.14,
+     1.752
+    ]
+   ]
+  },
+  {
+   "id": "shop_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 202,
+   "bounds": [
+    [
+     -10.323,
+     2.2,
+     -0.001
+    ],
+    [
+     -9.214,
+     3.22,
+     0.95
+    ]
+   ]
+  },
+  {
+   "id": "laundry_rain",
+   "when": {
+    "weather": [
+     "rain"
+    ]
+   },
+   "tris": 143,
+   "bounds": [
+    [
+     0.449,
+     2.77,
+     0.0
+    ],
+    [
+     1.351,
+     3.655,
+     0.87
+    ]
+   ]
+  },
+  {
+   "id": "shop_fan",
+   "when": {
+    "weather": [
+     "warm"
+    ],
+    "months": [
+     6,
+     7,
+     8
+    ],
+    "open": true
+   },
+   "tris": 386,
+   "bounds": [
+    [
+     -12.762,
+     4.389,
+     1.05
+    ],
+    [
+     -12.537,
+     4.606,
+     1.386
+    ]
+   ]
+  }
+ ],
  "tris": {
   "shell": 14332,
   "detail": 48343,
   "windows": 724,
-  "dress": 0
+  "dress": 1263
  }
 }

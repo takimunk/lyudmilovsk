@@ -2307,9 +2307,129 @@
  "notes": [
   "12 umbrellas, 16 stalls, 8 benches"
  ],
+ "dress": [
+  {
+   "id": "edge_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 221,
+   "bounds": [
+    [
+     -16.313,
+     0.98,
+     0.004
+    ],
+    [
+     16.043,
+     2.22,
+     0.013
+    ]
+   ]
+  },
+  {
+   "id": "tea_rain",
+   "when": {
+    "weather": [
+     "rain"
+    ]
+   },
+   "tris": 295,
+   "bounds": [
+    [
+     11.264,
+     1.506,
+     -0.001
+    ],
+    [
+     13.616,
+     2.83,
+     0.95
+    ]
+   ]
+  },
+  {
+   "id": "bench_rain",
+   "when": {
+    "weather": [
+     "rain"
+    ],
+    "chance": 0.7
+   },
+   "tris": 286,
+   "bounds": [
+    [
+     -9.1,
+     2.77,
+     0.0
+    ],
+    [
+     2.151,
+     14.941,
+     0.87
+    ]
+   ]
+  },
+  {
+   "id": "bench_winter",
+   "when": {
+    "weather_not": [
+     "rain"
+    ],
+    "months": [
+     1,
+     2,
+     12
+    ],
+    "chance": 0.6
+   },
+   "tris": 198,
+   "bounds": [
+    [
+     0.3,
+     3.132,
+     0.0
+    ],
+    [
+     0.7,
+     3.52,
+     0.976
+    ]
+   ]
+  },
+  {
+   "id": "tea_winter",
+   "when": {
+    "months": [
+     1,
+     2,
+     3,
+     11,
+     12
+    ]
+   },
+   "tris": 168,
+   "bounds": [
+    [
+     11.462,
+     4.18,
+     0.0
+    ],
+    [
+     11.729,
+     4.44,
+     0.45
+    ]
+   ]
+  }
+ ],
  "tris": {
   "shell": 15168,
   "detail": 41661,
-  "windows": 0
+  "windows": 0,
+  "dress": 1168
  }
 }

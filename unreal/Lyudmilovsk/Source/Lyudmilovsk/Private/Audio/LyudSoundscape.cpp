@@ -304,6 +304,8 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		{ TEXT("City"), TEXT("wood_creak") },
 		// the punching bag and the pool (acts punching_bag, pool; tools/acts_sounds.py makes them with the gym's others)
 		{ TEXT("City"), TEXT("bag_punch") }, { TEXT("City"), TEXT("pool_splash") },
+		// tools/town_sounds.py: the store's tannoy, a radio through a wall (the tones store_floor and flat_radio)
+		{ TEXT("City"), TEXT("tannoy_chime") }, { TEXT("City"), TEXT("radio_wall") },
 		// the Rassvet's newsreel (ULyudCinema): the hall laughing at a silent comedy
 		{ TEXT("City"), TEXT("cinema_laugh") },
 		// the station's departure board flapping (ALyudStationHall; audio/sounds.json "board_flap": plays once made)

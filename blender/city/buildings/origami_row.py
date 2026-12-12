@@ -523,6 +523,9 @@ def _dress(B, i):
         with B.dress("santos_drawings_%d" % k, phase=(28, 7 * k, 7 * k + 7)):
             kit.poster(B, WW, 6.0, 0.0, 90.0, name="kids_%d" % k, w=0.42, zc=1.55)
             kit.poster(B, EW, 7.62, 3.0, 270.0, name="kids_%d" % KIDS_DRAWING[k], w=0.4, zc=1.5)
+    with B.dress("santos_rain", weather=("rain", "wet")):        # 2026-12-11: a wet day in the hall
+        dk.floor_wet(B, -6.8, 3.3, 0.0, 0.0, w=0.9, d=1.0, seed=5)
+        dk.umbrella_closed(B, -5.12, 2.9, 0.0, 180.0, seed=6)        # on the front wall east of the door
     for nm, months, kind, sea in (("winter", (12, 1, 2), "felt", "winter"),
                                   ("mild", (3, 4, 5, 9, 10, 11), "rubber", "autumn"),
                                   ("summer", (6, 7, 8), "sandals", "summer")):

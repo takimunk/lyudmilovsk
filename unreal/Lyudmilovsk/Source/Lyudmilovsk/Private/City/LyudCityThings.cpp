@@ -459,16 +459,20 @@ void ULyudCityThings::AdoptLoaded()
 	}
 	UE_LOG(LogLyudCity, Display, TEXT("CityThings: %d things, %d acts, %d shops from City/interiors.json (%d unknown items, parsed in %.1f ms on a worker)"),
 		(int32)Model->Things.size(), (int32)Model->Acts.size(), (int32)Model->Shops.size(), Unknown, Job->Ms);
-	// the room tones' loops, once (a handful of assets; a tone with no asset is silent until its sound exists)
+	// the room tones' loops, once (a handful of assets; a tone with no asset plays its stand-in from
+	// Content/City/sound_alias.json while there is one, else is silent until its sound exists)
 	ToneSounds.Reset();
 	ToneSounds.SetNum((int32)Model->Tones.size());
 	int32 ToneLoaded = 0;
+	ULyudSoundscapeSubsystem* ToneSoundscape = ULyudSoundscapeSubsystem::Get(this);
 	for (int32 I = 0; I < ToneSounds.Num(); ++I)
 	{
 		const std::string& Asset = Model->Tones[(size_t)I].Asset;
 		if (!Asset.empty())
 		{
-			ToneSounds[I] = LoadObject<USoundBase>(nullptr, *LyudCityThingsImpl::Str(Asset), nullptr, LOAD_NoWarn | LOAD_Quiet);
+			const FString TonePath = LyudCityThingsImpl::Str(Asset);
+			ToneSounds[I] = ToneSoundscape ? ToneSoundscape->LoadOrStandIn(TonePath)
+				: LoadObject<USoundBase>(nullptr, *TonePath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 			ToneLoaded += ToneSounds[I] ? 1 : 0;
 		}
 	}

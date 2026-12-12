@@ -37,6 +37,7 @@ from furn_int3 import rod, Fr
 import furn_int3 as fu
 import geom
 import interior_kit as kit
+import dress_kit as dk
 import _homekit as hk
 
 INFO = {
@@ -240,6 +241,7 @@ def build(B):
     _depth_laundry(B)
     _depth_roof(B)
     _depth2(B)
+    _dress(B)
     _house(B)                                                         # round 6 (P2): the lived-in house
     # ------------------------------------------------------------ footprint, surrounds
     fp = [(-25.0, TY0), (X0, TY0), (X0, 0.4), (X1, 0.4)]
@@ -252,6 +254,25 @@ def build(B):
     for x in (-4.0, 8.0):                                             # street lamps between the balcony bays
         _street_lamp(B, x, 1.0)
     B.note("48 flats (corridor type) in 6 bays x 4 floors, two stairs (drum and tower), shop and laundry below")
+
+
+def _dress(B):
+    """The season at the doors (docs/city_dress.md): the drum lobby's wet floor and a drying umbrella, winter skis on
+    the round column and felt boots by the bench; a wet patch and a furled umbrella inside the shop door; an umbrella
+    drying in the laundry; a fan on the shop counter in the July heat."""
+    with B.dress("lobby_rain", weather=("rain", "wet")):
+        dk.floor_wet(B, 20.92, 4.3, 0.0, 0.0, w=1.1, d=1.0, seed=1)
+        dk.umbrella_open(B, 19.4, 5.7, 0.0, 30, seed=1)
+    with B.dress("lobby_winter", months=(12, 1, 2), weather_not=("rain",)):
+        dk.skis(B, 20.9, 6.86, 0.0, 180.0, seed=2)
+        dk.boots(B, 22.0, 5.4, 0.0, 200.0, kind="felt", seed=3)
+    with B.dress("shop_rain", weather=("rain", "wet")):
+        dk.floor_wet(B, -10.0, 2.75, 0.0, 0.0, w=1.0, d=0.9, seed=4)
+        dk.umbrella_closed(B, -9.25, 2.2, 0.0, 180.0, seed=4)
+    with B.dress("laundry_rain", weather=("rain",)):
+        dk.umbrella_open(B, 0.9, 3.4, 0.0, 200, seed=5)
+    with B.dress("shop_fan", months=(6, 7, 8), weather=("warm",), open=True):
+        dk.desk_fan(B, -12.65, 4.5, 1.05, 180.0)
 
 
 def _street_lamp(B, x, y):
