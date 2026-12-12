@@ -2674,12 +2674,14 @@ void UPeopleLifeSubsystem::RefreshMorsels(const FVector& Cam)
 	// whoever feeds the birds from a bench near the player (the life's feed_birds, with bread bought for it: docs/town_pursuits.md)
 	// really feeds them: a pinch of crumbs on the ground before them every minute, and the birds round
 	// about that like it come down to it (a pile as the hero's thrown handful is, a fifth of one)
+	static const FName CrumbsFeed(TEXT("bird_feed"));
+	const int32 Bread = Sim->ThingId("bread");
 	for (const LP::FPerson& P : Sim->People)
 	{
 		const LP::FMannerState* St = Manners->StateOf(P.Id);
 		ANpcBody* Body = P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr;
 		if (!St || St->Cur != LP::EManner::FeedBirds || P.bIndoors || P.State != LP::EState::Doing || !Body || Body->IsHidden()
-			|| !Sim->HasThing(P.Id, "bread"))
+			|| !Sim->HasThing(P, Bread))
 		{
 			continue;
 		}
@@ -2695,7 +2697,7 @@ void UPeopleLifeSubsystem::RefreshMorsels(const FVector& Cam)
 		}
 		Last = MannerClock;
 		const FVector Ahead = Body->GetActorForwardVector().GetSafeNormal2D();
-		Birds->AddFeedPile(FVector(At.X + Ahead.X * 140.f, At.Y + Ahead.Y * 140.f, P.Pos.Z * 100.f + 2.f), FName(TEXT("bird_feed")), 0.2f, true);
+		Birds->AddFeedPile(FVector(At.X + Ahead.X * 140.f, At.Y + Ahead.Y * 140.f, P.Pos.Z * 100.f + 2.f), CrumbsFeed, 0.2f, true);
 	}
 	// (a snatch not yet answered here: the birds keep the last snatched id until the next snatch, and taken as news on every
 	// pass it kept that person's ice cream off the gulls' list for good and a second snatch from them went unseen)

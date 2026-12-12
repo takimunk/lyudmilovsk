@@ -1579,6 +1579,17 @@ namespace
 			std::printf("feed: trust earned by ten pigeons at the player's handful %.3f, at somebody else's %.3f (%d came to it)\n", Earned[0], Earned[1], Came[1]);
 			// (a calm player near by is got used to either way: what the pecking itself adds is the player's handful's alone)
 			Check(R, Came[1] >= 4 && Earned[0] > Earned[1] + 0.5f, "feed: somebody else's crumbs bring the pigeons, but the pecking tames none for the player");
+			// a resident's pinch a minute from the same bench tops up the pile there, never a pile a pinch (at most a handful)
+			FWorld W2;
+			const V3 Spot(100.f, 100.f, 0.f);
+			const int First = W2.AddPile(Spot, 0.2f, Like, true);
+			bool bOne = true;
+			for (int K = 0; K < 15; K++)
+			{
+				bOne &= W2.AddPile(Spot + V3(0.3f, 0.f, 0.f), 0.2f, Like, true) == First;
+			}
+			const int Mine = W2.AddPile(Spot, 1.f, Like);
+			Check(R, bOne && W2.Piles[First].Food <= 1.f && Mine != First, "feed: a resident's pinches at one spot are one pile, the player's handful one of its own");
 		}
 
 		// --- flying round the player, never through ---

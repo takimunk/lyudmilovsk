@@ -428,7 +428,8 @@ namespace LyudBirds
 		std::vector<FBody> Bodies;
 		/** Thrown feed (index = pile id; an eaten one goes inactive and is reused). */
 		std::vector<FPile> Piles;
-		/** Throws a handful at P (m) that each species wants by Like (64 entries); returns its id. */
+		/** Throws a handful at P (m) that each species wants by Like (64 entries); returns its id (bOther: somebody else's, topped up
+		 *  where their last one still lies, at most a handful). */
 		int AddPile(const V3& P, float Handfuls, const float* Like, bool bOther = false);
 		/** Handfuls of thrown feed the birds ate since the last call (all piles). */
 		float TakePileEaten() { const float E = PileEaten; PileEaten = 0.f; return E; }
