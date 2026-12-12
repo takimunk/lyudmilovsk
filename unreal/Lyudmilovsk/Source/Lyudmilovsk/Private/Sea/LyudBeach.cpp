@@ -297,15 +297,10 @@ void ULyudBeachBook::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		Saves->RegisterSaveObject(TEXT("Beach"), this);
 		Saves->OnNewGame.AddWeakLambda(this, [this]() { Reset(); });
-		// a save made before the beach kept a book has no record: the book of the game left must not carry into the one
-		// loaded (this subsystem lives through the load)
-		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
-		{
-			if (Save && !Save->Records.Contains(TEXT("Beach")))
-			{
-				Reset();
-			}
-		});
+		// this subsystem lives through a load: it starts from a new game's book, and the save's record fills only the fields it
+		// has (a save made before the beach kept a book has none, an older one lacks the newer fields), so nothing of the book
+		// of the game left carries into the one loaded
+		Saves->OnBeforeLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { Reset(); });
 	}
 }
 
