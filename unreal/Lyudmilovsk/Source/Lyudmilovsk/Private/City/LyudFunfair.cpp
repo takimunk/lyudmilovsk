@@ -15,6 +15,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Festival/LyudFestival.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
@@ -31,6 +32,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "UI/LyudGameScreen.h"
+#include "../People/StreetLifeModel.h"
 #if __has_include("Dev/LyudDev.h")
 #include "Dev/LyudDev.h"
 #define LYUD_FUNFAIR_DEV 1
@@ -73,6 +75,12 @@ namespace LyudFunfairImpl
 	const float OrganGain = 0.8f;
 	const float OrganGainEve = 0.75f;
 	const float OrganCrossfade = 4.f;
+	/** Sunday's closing firework: the gathering's and the data's flag's name, its length when forced outside its hours
+	 *  (developer mode), the seconds on the lane that earn the stamp, the organ's fade as it falls silent. */
+	const TCHAR* FireworksName = TEXT("wfair_fireworks");
+	const float FireworksForcedSeconds = 240.f;
+	const float FireworksStampSeconds = 20.f;
+	const float OrganSilence = 3.f;
 
 	FVector Vec(const TSharedPtr<FJsonObject>& O, const TCHAR* K, double Scale = 100.0)
 	{
@@ -338,6 +346,36 @@ bool ALyudFunfair::Build(const TSharedPtr<FJsonObject>& Doc)
 		}
 	}
 
+	// the frame and Sunday's closing firework
+	{
+		const TSharedPtr<FJsonObject>* Fr = nullptr;
+		if (Doc->TryGetObjectField(TEXT("frame"), Fr))
+		{
+			FrameKerb = Vec(*Fr, TEXT("kerb"));
+			const double SeaYaw = FMath::DegreesToRadians(Num(*Fr, TEXT("sea_yaw"), 0.0));
+			FrameSea = FVector(FMath::Cos(SeaYaw), FMath::Sin(SeaYaw), 0.0);
+			FrameAlong = FVector(-FrameSea.Y, FrameSea.X, 0.0);
+		}
+		const TSharedPtr<FJsonObject>* Fw = nullptr;
+		if (Doc->TryGetObjectField(TEXT("fireworks"), Fw))
+		{
+			CondFireworks = (*Fw)->GetStringField(TEXT("when"));
+			FireworksStamp = (*Fw)->GetStringField(TEXT("stamp"));
+			FireworksWatch = Vec(*Fw, TEXT("watch"));
+			FireworksPlace = FName(*(*Fw)->GetStringField(TEXT("place")));
+			FireworksPull = (float)Num(*Fw, TEXT("pull"), 0.6);
+			const TArray<TSharedPtr<FJsonValue>>* Box = nullptr;
+			if ((*Fw)->TryGetArrayField(TEXT("a"), Box) && Box->Num() == 2)
+			{
+				LaneA = FVector2D((*Box)[0]->AsNumber(), (*Box)[1]->AsNumber());
+			}
+			if ((*Fw)->TryGetArrayField(TEXT("i"), Box) && Box->Num() == 2)
+			{
+				LaneI = FVector2D((*Box)[0]->AsNumber(), (*Box)[1]->AsNumber());
+			}
+		}
+	}
+
 	// the rides
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Rs = nullptr;
@@ -464,6 +502,10 @@ void ALyudFunfair::EndPlay(const EEndPlayReason::Type Reason)
 		ULyudSoundscapeSubsystem::ReleaseLoop(MusicLoop, 0.f);
 		MusicLoop = nullptr;
 	}
+	if (bFireworks)
+	{
+		SetFireworks(false);
+	}
 	Super::EndPlay(Reason);
 }
 
@@ -566,7 +608,7 @@ void ALyudFunfair::SetMusic(bool bPlay)
 	{
 		if (MusicLoop)
 		{
-			ULyudSoundscapeSubsystem::ReleaseLoop(MusicLoop, 3.f);
+			ULyudSoundscapeSubsystem::ReleaseLoop(MusicLoop, OrganSilence);
 			MusicLoop = nullptr;
 		}
 		bMusicPlaysEve = false;
@@ -630,8 +672,107 @@ void ALyudFunfair::UpdateState(bool bForce)
 		StepGlow(0.f, bSnapGlow);
 	}
 
-	// the barrel organ plays while the fair is open and the hero is within earshot
-	SetMusic(bOpen && !MusicPool.IsNone() && MusicAt && FVector::DistSquared(Cam, Middle) < FMath::Square(double(MusicRadius) * 2.0));
+	// Sunday's closing firework: begun or over (the street's condition; the fair must stand)
+	const bool bWasFireworks = bFireworks;
+	bFireworks = bOut && !CondFireworks.IsEmpty() && CondOn(CondFireworks);
+	if (bFireworks != bWasFireworks)
+	{
+		SetFireworks(bFireworks);
+	}
+	if (!bOpen)
+	{
+		bOrganDone = false;      // shut: next weekend the organ plays again
+	}
+
+	// the barrel organ plays while the fair is open and the hero is within earshot; silent from the firework to the closing
+	SetMusic(bOpen && !bOrganDone && !MusicPool.IsNone() && MusicAt && FVector::DistSquared(Cam, Middle) < FMath::Square(double(MusicRadius) * 2.0));
+}
+
+void ALyudFunfair::SetFireworks(bool bOn)
+{
+	using namespace LyudFunfairImpl;
+	UWorld* World = GetWorld();
+	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
+	const FName GatherId(FireworksName);
+	if (!bOn)
+	{
+		// over (its seven minutes, rain, the clock moved): the shells in the air burst and fade, the actor goes by itself
+		if (ALyudFireworks* F = FireworksShow.Get())
+		{
+			F->StopShow();
+		}
+		FireworksShow = nullptr;
+		if (People)
+		{
+			People->ClearGathering(GatherId);
+		}
+		StepFireworks(0.f);
+		return;
+	}
+	// begun: for what is left of its hours (forced at another hour: a few minutes), from the festival's barge
+	const FDateTime T = UGameCalendar::NowIn(World);
+	const float Hour = T.GetHour() + T.GetMinute() / 60.f + T.GetSecond() / 3600.f;
+	float Seconds = FireworksForcedSeconds;
+	if (LyudStreet::InHours(Hour, LyudStreet::WfairFireworksAt, LyudStreet::WfairFireworksEnd))
+	{
+		Seconds = (LyudStreet::WfairFireworksEnd - Hour) * 3600.f;
+	}
+	if (ULyudFestivalSubsystem* Fest = ULyudFestivalSubsystem::Get(this))
+	{
+		FireworksShow = Fest->LaunchFireworks(FireworksWatch, Seconds);
+	}
+	// the people on the lane turn to the sea and watch (the festivals' gathering; the shells make it a sky show, so heads go
+	// back, the curious point, photographers lift the camera: docs/town_manners.md)
+	if (People && !FireworksPlace.IsNone())
+	{
+		const FVector Barge = FireworksShow.IsValid() ? FireworksShow->GetActorLocation() : FVector::ZeroVector;
+		People->SetGathering(GatherId, FireworksPlace, Hour, FMath::Min(24.f, Hour + Seconds / 3600.f), FireworksPull, EPeopleGatherMode::Watch, Barge);
+	}
+	// the organ grinder stops for it and does not start again: it is the fair's last quarter of an hour
+	bOrganDone = true;
+	FireworksOnLane = 0.f;
+	UE_LOG(LogLyudFunfair, Display, TEXT("LyudFunfair: the closing firework, %.0f s%s"), Seconds, FireworksShow.IsValid() ? TEXT("") : TEXT(" (no festival subsystem: no show)"));
+	StepFireworks(0.f);
+}
+
+void ALyudFunfair::StepFireworks(float Dt)
+{
+	// the data's flag (the look-out's line of the firework): set again until the city things have read their data
+	if (bFireworksFlag != bFireworks)
+	{
+		if (ULyudCityThings* City = ULyudCityThings::Get(this))
+		{
+			if (City->SetFlag(FName(LyudFunfairImpl::FireworksName), bFireworks))
+			{
+				bFireworksFlag = bFireworks;
+			}
+		}
+	}
+	// the hero on the lane for a while during it: the stamp (once; GiveStamp says no to one he has)
+	if (bFireworks && Dt > 0.f && FireworksOnLane < LyudFunfairImpl::FireworksStampSeconds && HeroOnLane())
+	{
+		FireworksOnLane += Dt;
+		if (FireworksOnLane >= LyudFunfairImpl::FireworksStampSeconds && !FireworksStamp.IsEmpty())
+		{
+			if (ULyudCityThings* City = ULyudCityThings::Get(this))
+			{
+				City->GiveStamp(FireworksStamp);
+			}
+		}
+	}
+}
+
+bool ALyudFunfair::HeroOnLane() const
+{
+	const AHeroCharacter* H = Hero();
+	if (!H)
+	{
+		return false;
+	}
+	// the frame's a (north along the kerb) and i (inland), metres
+	const FVector D = (H->GetActorLocation() - FrameKerb) / 100.0;
+	const double A = FVector::DotProduct(D, FrameAlong), I = -FVector::DotProduct(D, FrameSea);
+	return A >= LaneA.X && A <= LaneA.Y && I >= LaneI.X && I <= LaneI.Y;
 }
 
 ALyudFairRides* ALyudFunfair::OldRides()
@@ -1107,6 +1248,10 @@ void ALyudFunfair::Tick(float DeltaSeconds)
 	{
 		StateCheck = 1.f;
 		UpdateState(false);
+		if (bFireworks || bFireworksFlag)
+		{
+			StepFireworks(1.f);
+		}
 		if (!Old.IsValid())
 		{
 			// the old fair's rides are spawned by the public spaces: found once, then given the json's cycles
@@ -1188,8 +1333,10 @@ void ALyudFunfair::CueOperator(const FRide& R, FName Gesture, float Secs)
 
 FString ALyudFunfair::DebugReport() const
 {
-	FString S = FString::Printf(TEXT("FUNFAIR out %d open %d eve %d near %d, parts %d, lights %d, glow %.2f, music %d (evening tune %d), hero ride %d"),
-		bOut ? 1 : 0, bOpen ? 1 : 0, bEve ? 1 : 0, bNear ? 1 : 0, Parts.Num(), Lights.Num(), GlowFade, MusicLoop ? 1 : 0, bMusicPlaysEve ? 1 : 0, HeroRide);
+	FString S = FString::Printf(TEXT("FUNFAIR out %d open %d eve %d near %d, parts %d, lights %d, glow %.2f, music %d (evening tune %d), hero ride %d, "
+		"firework %d (show %d, organ silent %d, hero on the lane %d, %.0f s)"),
+		bOut ? 1 : 0, bOpen ? 1 : 0, bEve ? 1 : 0, bNear ? 1 : 0, Parts.Num(), Lights.Num(), GlowFade, MusicLoop ? 1 : 0, bMusicPlaysEve ? 1 : 0, HeroRide,
+		bFireworks ? 1 : 0, FireworksShow.IsValid() ? 1 : 0, bOrganDone ? 1 : 0, HeroOnLane() ? 1 : 0, FireworksOnLane);
 	const double Now = ClockSeconds();
 	for (const FRide& R : Rides)
 	{
@@ -1361,6 +1508,23 @@ namespace LyudFunfairDev
 		[](UWorld* W) { ForceFair(W, false); }, [](UWorld* W) { return IsForced(W, TEXT("wfair_open")); });
 	FAutoAction GEvening(TEXT("wfair.evening"), TEXT("wfair"), TEXT("dev.action.wfair.evening"),
 		[](UWorld* W) { ForceFair(W, true); }, [](UWorld* W) { return IsForced(W, TEXT("wfair_eve")); });
+	/** Sunday's closing firework now, at any hour (the fair put up, open and lit with it): a four-minute show; again: back
+	 *  to the date and the weather. */
+	void ForceFireworks(UWorld* W)
+	{
+		ULyudStreetLife* S = ULyudStreetLife::Get(W);
+		if (!S)
+		{
+			return;
+		}
+		const int32 V = S->IsOn(TEXT("wfair_fireworks")) ? -1 : 1;
+		for (const TCHAR* C : { TEXT("wfair_out"), TEXT("wfair_open"), TEXT("wfair_eve"), TEXT("wfair_fireworks") })
+		{
+			S->Force(C, V);       // (the street looks again at its next tick)
+		}
+	}
+	FAutoAction GFireworks(TEXT("wfair.fireworks"), TEXT("wfair"), TEXT("dev.action.wfair.fireworks"),
+		[](UWorld* W) { ForceFireworks(W); }, [](UWorld* W) { return IsForced(W, TEXT("wfair_fireworks")); });
 	FAutoAction GTicket(TEXT("wfair.ticket"), TEXT("wfair"), TEXT("dev.action.wfair.ticket"),
 		[](UWorld* W)
 		{

@@ -7,6 +7,7 @@
 
 class AHeroCharacter;
 class ALyudFairRides;
+class ALyudFireworks;
 class FJsonObject;
 class UAudioComponent;
 class UInstancedStaticMeshComponent;
@@ -37,7 +38,12 @@ class UStaticMeshComponent;
  * The barrel organ plays the day's waltz, and its evening tune once the bulbs are lit (a cross-fade; the day's loop
  * while the evening's sound is not imported).
  *
- * Console: lyud.Funfair.Info; dev actions wfair.open, wfair.evening, wfair.ticket (docs/dev_mode.md).
+ * On Sunday at 20:45, in a sky fit for it and on no holiday (the street's wfair_fireworks), a small closing firework goes
+ * up over the sea: the festival fireworks (ULyudFestivalSubsystem::LaunchFireworks), so the town looks up as at any; the
+ * people on the lane gather to watch it, the organ falls silent for the rest of the day, and the hero on the lane gets the
+ * stamp "wfair/fireworks". The data's flag "wfair_fireworks" is set while it lasts.
+ *
+ * Console: lyud.Funfair.Info; dev actions wfair.open, wfair.evening, wfair.ticket, wfair.fireworks (docs/dev_mode.md).
  */
 UCLASS(NotPlaceable, Transient)
 class LYUDMILOVSK_API ALyudFunfair : public AActor
@@ -93,6 +99,20 @@ private:
 	};
 	TArray<FRide> Rides;
 	FString CondOut, CondOpen, CondEve;
+	/** Sunday's closing firework (funfair.json "fireworks"): its condition, where the watchers stand on the kerb (cm), the
+	 *  gathering's place and pull, the lane's box in the frame (a along the kerb, i inland, metres), the stamp. */
+	FString CondFireworks, FireworksStamp;
+	FVector FireworksWatch = FVector::ZeroVector;
+	FName FireworksPlace;
+	float FireworksPull = 0.6f;
+	FVector2D LaneA = FVector2D(-72.0, 72.0), LaneI = FVector2D(-3.0, 36.0);
+	/** The frame (funfair.json "frame"): the kerb at the fair's middle (cm), the way to the sea and north along the kerb. */
+	FVector FrameKerb = FVector::ZeroVector, FrameSea = FVector(1.0, 0.0, 0.0), FrameAlong = FVector(0.0, 1.0, 0.0);
+	/** The show now (the festival's actor; it goes by itself), whether the flag is set, the hero's seconds on the lane during
+	 *  it, the organ silent till the fair shuts (it fell silent for the firework). */
+	TWeakObjectPtr<ALyudFireworks> FireworksShow;
+	bool bFireworks = false, bFireworksFlag = false, bOrganDone = false;
+	float FireworksOnLane = 0.f;
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> Meshes;
 	UPROPERTY(Transient) TArray<TObjectPtr<USceneComponent>> Parts;
@@ -135,6 +155,12 @@ private:
 	/** A quick chase along the strings (a ride's bell), in the evening only. */
 	void ChaseBulbs();
 	void SetMusic(bool bPlay);
+	/** The closing firework begins (the show, the gathering, the organ's silence) or ends (the show told to stop). */
+	void SetFireworks(bool bOn);
+	/** Once a second while it lasts: the data's flag, the hero's stamp. */
+	void StepFireworks(float Dt);
+	/** Is the hero on the lane (the frame's box)? */
+	bool HeroOnLane() const;
 	ALyudFairRides* OldRides();
 	int32 OldIndex(const FRide& R);
 	void RegisterCarriers();

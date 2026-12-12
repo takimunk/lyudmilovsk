@@ -184,6 +184,16 @@
   "en": "The garlands at sunset",
   "ja": "日没の電飾"
  },
+ "city.coll.wfair.fireworks": {
+  "ru": "Салют над морем",
+  "en": "Fireworks over the sea",
+  "ja": "海の上の花火"
+ },
+ "city.coll.wfair.fireworks.hint": {
+  "ru": "В воскресенье без четверти девять, если небо ясное, ярмарка прощается до субботы. Стоит быть на аллее.",
+  "en": "On Sunday at a quarter to nine, if the sky is clear, the fair says goodbye till Saturday. Be on the lane.",
+  "ja": "日曜の九時十五分前、空が晴れていれば、縁日は土曜までのさよならをする。通りにいよう。"
+ },
  "city.coll.wfair_rides.chain": {
   "ru": "Цепочная карусель",
   "en": "The chain swing",
@@ -633,6 +643,16 @@
   "ru": "Карусель кружит огни над головами, шарманка играет вальс, пахнет жжёным сахаром. Не хочется, чтобы вечер кончался.",
   "en": "The swing whirls its lights over people's heads, the organ plays a waltz, the air smells of burnt sugar. I don't want the evening to end.",
   "ja": "ブランコが頭の上で灯りを回し、オルガンがワルツを弾き、こげた砂糖の匂いがする。この夕べが終わらなければいいのに。"
+ },
+ "city.wf.view.fireworks.1": {
+  "ru": "Над морем рвутся огни: красный, золотой, зелёный. Гирлянды внизу кажутся совсем маленькими, а шарманка молчит.",
+  "en": "Lights burst over the sea: red, gold, green. The garlands below look tiny now, and the organ is silent.",
+  "ja": "海の上で光がはじける。赤、金、緑。下の電飾がずいぶん小さく見えて、オルガンは黙っている。"
+ },
+ "city.wf.view.fireworks.2": {
+  "ru": "Каждый залп приходит дважды: сначала свет, в небе и в воде, потом, с опозданием, гром. Ярмарка прощается до субботы.",
+  "en": "Every burst comes twice: first the light, in the sky and in the water, then, late, the boom. The fair is saying goodbye till Saturday.",
+  "ja": "花火は二度やってくる。まず空と水に光、少し遅れて音。縁日が土曜までのさよならを言っている。"
  },
  "city.wf.view.fri.1": {
   "ru": "Ставят ярмарку: стучат молотки, тянут гирлянды от столба к столбу. Завтра тут будет не протолкнуться.",

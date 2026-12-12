@@ -1,5 +1,5 @@
 {
- "_doc": "Written by tools/town/weekend_fair.py (docs/weekend_fair.md): do not edit by hand. The weekend fair on the promenade: props (CityKitFair meshes; shown while wfair_out), rides (ALyudFunfairRides and the old fair's ALyudFairRides: cycle = [run, stand, offset] game seconds, the seats' geometry in metres; the town's seats in PeopleData/town_places.json are made from the same numbers), garlands (catenaries of bulbs: from, to, sag m, a bulb every step m), lights (warm lights at dusk), music (the organ's loop, its evening tune loop_eve). Unreal metres, yaw Unreal degrees.",
+ "_doc": "Written by tools/town/weekend_fair.py (docs/weekend_fair.md): do not edit by hand. The weekend fair on the promenade: props (CityKitFair meshes; shown while wfair_out), rides (ALyudFunfairRides and the old fair's ALyudFairRides: cycle = [run, stand, offset] game seconds, the seats' geometry in metres; the town's seats in PeopleData/town_places.json are made from the same numbers), garlands (catenaries of bulbs: from, to, sag m, a bulb every step m), lights (warm lights at dusk), music (the organ's loop, its evening tune loop_eve), fireworks (Sunday's closing firework: its condition, where the watchers stand on the kerb, the gathering's place and pull, the lane's box in the frame's a and i for the stamp). Unreal metres, yaw Unreal degrees.",
  "version": 1,
  "when": "wfair_out",
  "open": "wfair_open",
@@ -887,5 +887,24 @@
   "loop": "wfair_organ",
   "loop_eve": "wfair_organ_eve",
   "radius": 55.0
+ },
+ "fireworks": {
+  "when": "wfair_fireworks",
+  "watch": [
+   165.89,
+   1218.39,
+   -39.5
+  ],
+  "place": "P-WFAIR",
+  "pull": 0.6,
+  "a": [
+   -72.0,
+   72.0
+  ],
+  "i": [
+   -3.0,
+   36.0
+  ],
+  "stamp": "wfair/fireworks"
  }
 }

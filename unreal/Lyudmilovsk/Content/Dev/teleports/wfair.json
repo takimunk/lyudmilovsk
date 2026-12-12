@@ -82,6 +82,15 @@
    "time": "18:00"
   },
   {
+   "id": "wfair.fireworks",
+   "group": "wfair",
+   "name": "dev.tp.wfair.fireworks",
+   "x": 166.2,
+   "y": 1213.5,
+   "yaw": 353.9,
+   "time": "20:44"
+  },
+  {
    "id": "wfair.carousel",
    "group": "wfair",
    "name": "dev.tp.wfair.carousel",
