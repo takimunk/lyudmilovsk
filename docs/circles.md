@@ -11,7 +11,7 @@ the player is there or not. This is his side of them: he is asked in, takes part
 | Words and data (ru, en, ja) | `tools/circles/content.py` → `python3 tools/circles/build_circles.py` (`--check`) |
 | What it writes | `Content/PeopleData/circle_guest.json`, `Content/Localization/circles/`, `tools/city/content/x_circles.json` (+ strings; run `tools/city/interiors.py` after), `Content/Dev/teleports/circles.json` |
 | The choir's seats on the stage | `tools/town/town_circles.py` (place `P-HALL-CHOIR`; `town_life.py` runs it before `town_pursuits.py`) |
-| Test outside the engine | `tools/peoplesim/run.sh circles [days]` (`tools/peoplesim/circle_guest.h`) |
+| Tests outside the engine | `tools/circlesim/run.sh [rules\|data]` (the rules and the data, seconds); `tools/peoplesim/run.sh circles [days]` (`tools/peoplesim/circle_guest.h`: the town) |
 
 ## How it goes
 
@@ -79,9 +79,23 @@ To see one: teleport `circle_knitters`, `circles.meet`, wait for two of them to 
 
 ## Test
 
-`tools/peoplesim/run.sh circles` (cloud: `EXTRA_CXXFLAGS="-include algorithm"`): the rules alone (36 checks: invitations,
-the reminders, a whole meeting, leaving early, coming back, the gift, meetings missed, the deeds, saving), then the real
-town over two weeks with a hero who comes to every meeting twenty minutes in:
+`tools/circlesim/run.sh` (a few seconds; `rules` or `data` for half; `tools/run_all_suites.sh` rows `circlesim.rules`,
+`circlesim.data`): the rules for every circle, played as `ULyudCircles` plays them with a pocket standing in for the
+inventory: the levels and their thresholds (nine meetings each), leaving early (at once, after one round, after two, the
+meeting breaking up, a short stroll that is not leaving), coming back the same day, meetings missed, the reminders by
+the quarter hour (the anglers' the evening before), the town invitations (at most two days ahead, once, never to one of
+their own), the sets of rounds over a walk away and a save, things brought and given back (once a day, given back only
+at a goodbye, over a save, four months of random comings and goings: nothing lost, nothing made), saving (twelve numbers,
+the nine-number rows, odd rows, mid-meeting). Then the data: circle_guest.json against circles.json, the activities'
+hours and the board's notices (`tools/paper/strings_src.py`: the days and the hour in en, ja, the days in ru), every
+word the game asks for in ru/en/ja (each round of each set), the items, the bond (+5 once a day, over a save), and the
+collection (ten stamps, 120 roubles, once).
+
+`tools/peoplesim/run.sh circles` (cloud: `EXTRA_CXXFLAGS="-include algorithm"`; ~5 min; the slow row `peoplesim.circles`):
+the rules alone once more (36 checks), then the real town over two weeks: the circles' own meetings (each gathers three or
+more at once, the choir five or more, seated on its chairs of `P-HALL-CHOIR`, one to a chair; nobody at a circle's
+activity on a day it does not meet; `FWorld::MeetNow` is 4 exactly in the model's window), and a hero who comes to every
+meeting twenty minutes in:
 
 | | |
 |---|---|
@@ -103,4 +117,8 @@ A row in `town_pursuits.py` (`ROWS`, `CIRCLE_DEFS`), then a `dict` in `tools/cir
 - No page of the diary lists the circles and what he is to each (`ULyudCircles::LevelOf` is there for it;
   `circles.level.<n>` are its words).
 - The painters' deed counts a photograph the camera names a place for (`photo`), not any frame.
+- The hero's side knows nothing of the weather. The life does: the knitters gather from 8 °C, the guitar from 7 °C, the
+  painters from 6 °C (`temp` in activities.json; an outdoor activity out of its range is never chosen), so on the
+  Kaliningrad coast's climate they hardly meet from about November to March. The town's invitations and the reminders
+  for them still come then, and he finds nobody there.
 - Never run in the level when written: the first look is the Mac's (see the PR).

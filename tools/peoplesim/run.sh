@@ -12,6 +12,8 @@
 #   tools/peoplesim/run.sh pursuits_rules        the pursuits' rules one at a time: a thing's most, the same things for the same day,
 #                                                no bread to be had, the crumbs tame nobody for the player (pursuits_rules.h; ~1 min)
 #   tools/peoplesim/run.sh circles [n]           the hero at the circles' meetings: the rules alone, then the town over n days (14) (circle_guest.h, docs/circles.md)
+#                                                and the circles' own meetings: each gathers 3+ at once (the choir 5+, on its stage chairs),
+#                                                nobody on an off day, FWorld::MeetNow 4 in the model's window (~5 min; the rules alone: tools/circlesim)
 #   tools/peoplesim/run.sh bookclub              the library's book club on Thursday evenings (book_club_people.h)
 #   tools/peoplesim/run.sh cruise                the motor ship's people over a voyage: watches, meals, berths, the twins (cruise_people.h)
 #   tools/peoplesim/run.sh street                the street's everyday life: the barrel and the cart, the dawn, the yards, the seasons (street_people.h)
