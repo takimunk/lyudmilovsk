@@ -724,6 +724,9 @@ void ULyudBodyAnimInstance::NativeInitializeAnimation()
 	USkeletalMeshComponent* Mesh = GetSkelMeshComponent();
 	Rng.Initialize((int32)GetTypeHash(GetOuter()->GetName()) ^ (int32)GetUniqueID());
 	BlinkAt = Rng.FRandRange(0.5f, 4.f);
+	// each at their own moment of a breath (bodies made in one frame, a hall's people, the town's after a load, all
+	// breathed in together)
+	BreathPhase = Rng.FRand();
 	// a generated character with face_rig.py's morph targets
 	bFace = Mesh && Mesh->GetSkeletalMeshAsset() && Mesh->GetSkeletalMeshAsset()->FindMorphTarget(BlinkL) != nullptr;
 	// a placed person (ULyudFaceSubsystem) keeps the clip it was given in the level; the instance can be made again
