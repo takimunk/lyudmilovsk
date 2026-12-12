@@ -8,6 +8,7 @@
 #include "LyudRounds.generated.h"
 
 class AActor;
+class ANpcTalkDirector;
 class UMaterialInstanceDynamic;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -31,7 +32,9 @@ struct FLyudRoundMark
  * round earns its terrace's stamp of the set "rounds".
  *
  * The post round: Tuesday to Saturday from 9:00 to 12:00 the old postman (the town's retired postman, a resident picked by
- * tools/rounds/rounds.py) gives the day's parcels at his door. At each flat E rings; whoever is in opens after a moment, says
+ * tools/rounds/rounds.py) gives the day's parcels at his door: the people's life has him wait on his step in those hours (his
+ * duty post_wait, written by rounds.py), and while the hero is at the door he is not talked to, so E takes the parcels from
+ * him. At each flat E rings; whoever is in opens after a moment, says
  * a word by their manner and takes the parcel, nobody home and a notice goes in the box. Paid at the last flat.
  *
  * Data: Content/City/rounds.json (tools/rounds/rounds.py); rules: Private/Rounds/RoundsModel.h (tools/roundsim). Prompts go
@@ -136,6 +139,12 @@ private:
 	FString PromptLang;
 	void TickDoors();
 	void Answer(int32 Entry);
+	// the postman on his step: not talked to while E there is the post round's (TickDoors asks, Tick holds or lets go)
+	bool bHoldPostman = false;
+	int32 PostmanId = -1;
+	TWeakObjectPtr<AActor> HeldPostman;
+	TWeakObjectPtr<ANpcTalkDirector> TalkDirector;
+	void HoldPostman(bool bHold);
 	void SetPrompt(int32 What, const FText& Text);
 
 	void Finish(bool bInTime);

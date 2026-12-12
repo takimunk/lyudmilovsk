@@ -147,6 +147,8 @@ private:
 	TPimplPtr<LyudFest::FCalendar> Calendar;
 	bool bRunning = false;
 	float Timer = 0.f;
+	/** The calendar's seconds at the last tick (0 before the first): a jump of the clock between two frames updates at once. */
+	double TickCal = 0.0;
 	bool bDayOff = false;
 	bool bDayOffSent = false;
 	int32 LastDay = -1;

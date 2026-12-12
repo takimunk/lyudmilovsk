@@ -418,8 +418,15 @@ void ULyudFestivalSubsystem::Deinitialize()
 void ULyudFestivalSubsystem::Tick(float DeltaTime)
 {
 	TickHero(DeltaTime);
+	// the calendar moved since the last frame (a sleep, a developer's jump, a load): the new hour's phases and day off go to
+	// the people's life at once, not up to two seconds later, so the townsfolk it re-places over the next frames after a jump
+	// already see the gatherings (at noon of the Big Sun the square had a handful of people for a game half-hour: they had all
+	// been given other things to do before the zenith's gathering came; tools/peoplesim/run.sh festcrowd)
+	const double CalNowTick = CalSeconds(GetWorld());
+	const bool bCalJumped = TickCal > 0.0 && (CalNowTick < TickCal - 1.0 || CalNowTick - TickCal > 900.0);
+	TickCal = CalNowTick;
 	Timer -= DeltaTime;
-	if (Timer > 0.f)
+	if (Timer > 0.f && !bCalJumped)
 	{
 		return;
 	}

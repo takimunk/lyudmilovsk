@@ -2423,6 +2423,14 @@ void ULyudKiteFlying::FinishRescue(int32 Index)
 			A->ShowWound();
 		}
 		RemoveCaught(Index, false);
+	}
+	else if (Person >= 0)
+	{
+		// theirs, with no flight of theirs to give it back to (hung for a check: lyud.Kite.Snag kid)
+		RemoveCaught(Index, true);
+	}
+	if (Person >= 0)
+	{
 		Bark(Person, TEXT("kite_rescue_thanks"));
 		Say(TEXT("ui.kite.rescue.gave"), 4.f);
 	}
@@ -2445,6 +2453,12 @@ void ULyudKiteFlying::FinishRescue(int32 Index)
 	}
 	Stamp(TEXT("rescue"));
 	Event(TEXT("rescue"));
+	if (Person >= 0)
+	{
+		// a townsperson's kite given back to them (the quest kite_tree, docs/kites.md)
+		Stamp(TEXT("theirs"));
+		Event(TEXT("rescue_theirs"));
+	}
 }
 
 void ULyudKiteFlying::TickRescue(float DeltaTime)
@@ -2544,6 +2558,13 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 				if (ANpcBody* Npc = Cast<ANpcBody>(People->GetShownBody(C.Person)))
 				{
 					Npc->LookAtPoint(At, 3.f);
+					// the hero comes by, his hands free: they ask him to get it down (once a kite)
+					if (!C.bAsked && bFree && FVector::DistSquared2D(HeroAt, Npc->GetActorLocation()) < FMath::Square(1500.f))
+					{
+						C.bAsked = true;
+						Bark(C.Person, TEXT("kite_snag_ask"));
+						Event(TEXT("ask"));
+					}
 				}
 			}
 		}
@@ -2589,6 +2610,12 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 						HeldLine = Near;
 						TugIn = 0.45f;
 						Caught[Near].HintIn = 0.f;
+						if (Caught[Near].Person >= 0 && !Caught[Near].bAsked)
+						{
+							// he took it up unasked: the same as asked ("kite ask" begins the quest before the rescue ends it)
+							Caught[Near].bAsked = true;
+							Event(TEXT("ask"));
+						}
 						Say(TEXT("ui.kite.rescue.taken"), 2.f);
 					}
 					else if (SayLeft <= 0.f)
@@ -2709,9 +2736,9 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 	}
 }
 
-void ULyudKiteFlying::SnagNow()
+void ULyudKiteFlying::SnagNow(bool bTheirs)
 {
-	if (Hero.Sim && LyudKite::IsUp(*Hero.Sim))
+	if (!bTheirs && Hero.Sim && LyudKite::IsUp(*Hero.Sim))
 	{
 		// as if it had flown into a branch here (the next tick finds it caught)
 		LyudKite::FKiteInput In;
@@ -2734,6 +2761,27 @@ void ULyudKiteFlying::SnagNow()
 	{
 		Wind = WindSys->GetLocalWind(At).Velocity;
 	}
+	// whose: nobody's, or the nearest shown townsperson's within 30 m (a check of the asking and the giving back)
+	int32 TheirId = -1;
+	if (const UPeopleLifeSubsystem* People = bTheirs ? UPeopleLifeSubsystem::Get(this) : nullptr)
+	{
+		double TheirD = FMath::Square(3000.0);
+		const FVector PawnAt = Pawn->GetActorLocation();
+		for (int32 Id = 0; Id < People->NumPeople(); ++Id)
+		{
+			const AActor* Body = People->GetShownBody(Id);
+			const double D = Body ? FVector::DistSquared2D(Body->GetActorLocation(), PawnAt) : TheirD;
+			if (D < TheirD)
+			{
+				TheirD = D;
+				TheirId = Id;
+			}
+		}
+		if (TheirId < 0)
+		{
+			UE_LOG(LogTemp, Display, TEXT("KITE snag: nobody of the town within 30 m, the kite is nobody's"));
+		}
+	}
 	ALyudKite* A = MakeActor(ShapeDiamond, 3 + Caught.Num(), false);
 	if (!A)
 	{
@@ -2745,7 +2793,7 @@ void ULyudKiteFlying::SnagNow()
 	Sim->Pos = KiteToM(At);
 	Sim->Line = 20.0;
 	Sim->State = LyudKite::EState::Snagged;
-	AddCaught(Sim, A, -1, FName(), Pawn->GetActorLocation(), Wind);
+	AddCaught(Sim, A, TheirId, FName(), Pawn->GetActorLocation(), Wind);
 }
 
 // ------------------------------------------------------------------ console, developer mode
@@ -2803,8 +2851,14 @@ namespace
 				K->ForceLaunch(Args.Num() == 0 ? 0 : Args[0] == TEXT("long") ? 2 : Args[0] == TEXT("lay") ? 1 : 0);
 			}
 		}));
-	FAutoConsoleCommandWithWorld GKiteSnag(TEXT("lyud.Kite.Snag"), TEXT("lyud.Kite.Snag: the hero's flying kite is caught where it is; with none up, a caught kite hangs 10 m ahead"),
-		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* W) { if (ULyudKiteFlying* K = ULyudKiteFlying::Get(W)) K->SnagNow(); }));
+	FAutoConsoleCommandWithWorldAndArgs GKiteSnag(TEXT("lyud.Kite.Snag"), TEXT("lyud.Kite.Snag [kid]: the hero's flying kite is caught where it is; with none up, a caught kite hangs 10 m ahead (kid: the nearest townsperson's, who asks him to get it down)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* W)
+		{
+			if (ULyudKiteFlying* K = ULyudKiteFlying::Get(W))
+			{
+				K->SnagNow(Args.Num() > 0 && Args[0].Equals(TEXT("kid"), ESearchCase::IgnoreCase));
+			}
+		}));
 	FAutoConsoleCommandWithWorld GKiteTug(TEXT("lyud.Kite.Tug"), TEXT("lyud.Kite.Tug: E on a caught kite's line (take it, then a tug each time)"),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* W) { if (ULyudKiteFlying* K = ULyudKiteFlying::Get(W)) K->ForceTug(); }));
 	FAutoConsoleCommandWithWorld GKiteTricks(TEXT("lyud.Kite.Tricks"), TEXT("lyud.Kite.Tricks: the tricks flown with the kite in the hand, in the log (KITE tricks ...)"),

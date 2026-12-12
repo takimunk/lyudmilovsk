@@ -140508,6 +140508,30 @@
      ]
     }
    ]
+  },
+  {
+   "id": "R-POSTMAN-STEP",
+   "kind": "postman_step",
+   "pos": [
+    -411.04,
+    609.4,
+    -36.2
+   ],
+   "yaw": 357.4,
+   "island": 0,
+   "building": "W2",
+   "slots": [
+    {
+     "kind": "staff",
+     "tag": "postman",
+     "pos": [
+      -411.04,
+      609.4,
+      -36.2
+     ],
+     "yaw": 357.4
+    }
+   ]
   }
  ],
  "ground_patches": [

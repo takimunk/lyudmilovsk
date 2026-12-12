@@ -15,7 +15,7 @@ say town.guest_arrive.4 | Комната с окном на море? Тогда
 [guest_depart]
 doing = san_depart
 say town.guest_depart.1 | Две недели как один день. | Two weeks like a single day. | 二週間が一日のようだった。
-say town.guest_depart.2 | Поезд в десять сорок пять. Постою, подышу напоследок. | The train's at ten forty-five. I'll stand and breathe a last while. | 列車は十時四十五分。最後にもう少し、ここの空気を吸っていこう。
+say town.guest_depart.2 | Поезд в десять ноль одну. Постою, подышу напоследок. | The train's at one minute past ten. I'll stand and breathe a last while. | 列車は十時一分。最後にもう少し、ここの空気を吸っていこう。
 say town.guest_depart.3 | В чемодане янтарь, открытки и местная вода. Не разбить бы. | Amber, postcards and the local water in the suitcase. Mustn't break it. | スーツケースには琥珀と絵はがきとここの水。割らないようにしないと。
 say town.guest_depart.4 | Через год опять сюда. Уже решено. | Back here in a year. It's settled. | 一年後にまたここへ。もう決めた。
 

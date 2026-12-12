@@ -1512,6 +1512,30 @@ void ULyudWinterPlay::TickBody(AHeroCharacter* Hero, float Dt)
 		break;
 	}
 	case EBodyEvent::SwimCounted:
+		break;    // below: a swim counted on the step of a round comes back as Round
+	case EBodyEvent::Cold:
+		Say(TEXT("winter.walrus.cold"));
+		break;
+	case EBodyEvent::ColdOut:
+		if (Pending == 0)
+		{
+			Pending = 3;
+			PendingT = 0.5f;
+			bInSteam = false;
+			if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()))
+			{
+				if (PC->PlayerCameraManager)
+				{
+					PC->PlayerCameraManager->StartCameraFade(0.f, 1.f, 0.45f, FLinearColor::Black, false, true);
+				}
+			}
+		}
+		break;
+	default:
+		break;
+	}
+	// a counted swim (also on the step that finished a round, which the switch saw as Round)
+	if (B.bSwamNow)
 	{
 		// a winter swim: New Year's morning, or with the walruses' club on a Sunday
 		if (IsNewYearMorning(P, Month, Day, Hour))
@@ -1559,28 +1583,6 @@ void ULyudWinterPlay::TickBody(AHeroCharacter* Hero, float Dt)
 			Say(TEXT("winter.walrus.counted"));
 		}
 		Event(TEXT("swim"));
-		break;
-	}
-	case EBodyEvent::Cold:
-		Say(TEXT("winter.walrus.cold"));
-		break;
-	case EBodyEvent::ColdOut:
-		if (Pending == 0)
-		{
-			Pending = 3;
-			PendingT = 0.5f;
-			bInSteam = false;
-			if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()))
-			{
-				if (PC->PlayerCameraManager)
-				{
-					PC->PlayerCameraManager->StartCameraFade(0.f, 1.f, 0.45f, FLinearColor::Black, false, true);
-				}
-			}
-		}
-		break;
-	default:
-		break;
 	}
 }
 
@@ -2023,7 +2025,8 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 		F.End();
 		return;
 	}
-	for (int32 Id : F.Due(P, WorldTime))
+	F.Due(P, WorldTime, M->FightDue);
+	for (const int Id : M->FightDue)
 	{
 		int32 Act = -1;
 		bool bDoing = false;

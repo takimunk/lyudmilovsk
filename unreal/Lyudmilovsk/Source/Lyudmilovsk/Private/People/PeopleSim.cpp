@@ -546,6 +546,8 @@ namespace LyudPeople
 				P.StayDays = St["days"].I(14);
 				P.StayArrive = St["arrive"].F(11.f);
 				P.StayLeave = St["leave"].F(10.75f);
+				P.StayRideIn = std::max(0.f, St["ride_in"].F());
+				P.StayRideOut = std::max(0.f, St["ride_out"].F());
 				// "when": the stay is kept only while this condition is on (the cruise's season); while it is off they are
 				// gone all the time, or with "off": "here" here all the time (a townsperson who cruises in the season)
 				const std::string StayWhen = St["when"].S();
@@ -2484,6 +2486,23 @@ namespace LyudPeople
 		}
 		const float At = StayAt(P);
 		return At < P.StayArrive / 24.f || At >= (float)P.StayDays + P.StayLeave / 24.f;
+	}
+
+	bool FWorld::OnGuestTrain(const FPerson& P) const
+	{
+		if (P.StayCycle <= 0 || P.StayWhenId >= 0 || P.State != EState::Away || P.Activity != GoneAct
+			|| (P.StayRideIn <= 0.f && P.StayRideOut <= 0.f))
+		{
+			return false;
+		}
+		// days from the hour they went (the train out) and to the hour they come (the train in), round the cycle
+		const float Cycle = (float)P.StayCycle;
+		const float At = StayAt(P);
+		float Since = At - ((float)P.StayDays + P.StayLeave / 24.f);
+		Since += Since < 0.f ? Cycle : 0.f;
+		float Until = P.StayArrive / 24.f - At;
+		Until += Until <= 0.f ? Cycle : 0.f;
+		return Since < P.StayRideOut / 24.f || Until <= P.StayRideIn / 24.f;
 	}
 
 	int FWorld::DutyNow(const FPerson& P, bool& bSleep) const
@@ -5379,15 +5398,29 @@ namespace LyudPeople
 
 	bool FWorld::QueueOpenFor(int S) const
 	{
-		// a line fills from the front: a spot is open only when every spot before it is taken (by somebody or the hero)
+		// a line fills from the front: a spot is open only when every spot before it is taken (by somebody or the hero).
+		// The hero holds his place in order: wherever he stands, even at the back of an empty line, nobody new takes a
+		// spot in front of him; the line fills from just behind him
 		const FSlot& Sl = Slots[(size_t)S];
 		if (Sl.bHeld)
 		{
 			return false;
 		}
-		if (Sl.Queue < 0 || Sl.QueueN <= 0)
+		if (Sl.Queue < 0)
 		{
 			return true;
+		}
+		int HeroN = -1;
+		for (const int T : Queues[(size_t)Sl.Queue])
+		{
+			if (Slots[(size_t)T].bHeld)
+			{
+				HeroN = std::max(HeroN, Slots[(size_t)T].QueueN);
+			}
+		}
+		if (Sl.QueueN < HeroN)
+		{
+			return false;
 		}
 		for (const int T : Queues[(size_t)Sl.Queue])
 		{
@@ -5396,7 +5429,7 @@ namespace LyudPeople
 			{
 				break;
 			}
-			if (Before.Users.empty() && !Before.bHeld)
+			if (Before.QueueN > HeroN && Before.Users.empty())
 			{
 				return false;
 			}

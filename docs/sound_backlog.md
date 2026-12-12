@@ -26,6 +26,10 @@ from `Content/City/sound_alias.json` (the audit says which have a sound of their
 - Festival (`/Game/Audio/Festival`): `firework_launch` (2), `firework_boom` (3), `firecrackers` (2), `cheer`,
   `bonfire_loop` (loop), `drums_loop` (loop), `bells`, `crowd_loop` (loop). Section 2's stand-ins for these go once
   imported. (`MU_festival` is music and still wants the paid generator.)
+- The bicycle rounds (`/Game/Audio/Rounds`, `tools/rounds_sounds.py`; import with `IMPORT_ONLY=audio/sfx/rounds/`):
+  `door_bell` (2: a flat's trembler bell heard from the landing), `paper_land` (3: a folded paper on concrete, on a mat,
+  off the door's panel). Played by `ULyudRounds`; their stand-ins (`lift_ding`, `food_wrap`) go from
+  `Content/City/sound_alias.json` once imported.
 - Town (`/Game/Audio/City`, section 1): `pingpong_ball` (3), `chalk` (3), `pencil_scratch` (3), `scissors` (3),
   `kettle_whistle` (2), `phone_dial` (2), `projector_whirr` (loop), `music_box` (2: Brahms's Lullaby, "Twinkle,
   twinkle"), `sewing_rattle` (3). Their prompts in `audio/sounds.json` stay for a better take later; `gen_sounds.py --sfx

@@ -40463,7 +40463,24 @@
    "wake": 4.56,
    "bed": 21.3,
    "spread": 0.52,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "post_wait",
+     "place": "R-POSTMAN-STEP",
+     "role": "postman",
+     "hours": [
+      9.0,
+      12.0
+     ],
+     "days": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   ],
    "friends": [
     "t_watanabe_ursula"
    ],
@@ -43238,8 +43255,10 @@
     "cycle": 42,
     "from": 12,
     "days": 14,
-    "arrive": 11.0,
-    "leave": 10.75
+    "arrive": 10.85,
+    "leave": 10.025,
+    "ride_in": 0.35,
+    "ride_out": 0.36
    },
    "duties": [
     {
@@ -43247,8 +43266,8 @@
      "place": "S-RAIL-GUESTS",
      "role": "guest_gromov",
      "hours": [
-      9.45,
-      10.75
+      9.3,
+      10.025
      ],
      "days": [
       0,
@@ -43266,7 +43285,7 @@
      "place": "P-SANATORIUM",
      "role": "guest_gromov",
      "hours": [
-      11.0,
+      10.85,
       12.4
      ],
      "days": [
@@ -43392,8 +43411,10 @@
     "cycle": 42,
     "from": 12,
     "days": 14,
-    "arrive": 11.0,
-    "leave": 10.75
+    "arrive": 10.85,
+    "leave": 10.025,
+    "ride_in": 0.35,
+    "ride_out": 0.36
    },
    "duties": [
     {
@@ -43401,8 +43422,8 @@
      "place": "S-RAIL-GUESTS",
      "role": "guest_mironova",
      "hours": [
-      9.45,
-      10.75
+      9.3,
+      10.025
      ],
      "days": [
       0,
@@ -43420,7 +43441,7 @@
      "place": "P-SANATORIUM",
      "role": "guest_mironova",
      "hours": [
-      11.0,
+      10.85,
       12.4
      ],
      "days": [
@@ -43545,8 +43566,10 @@
     "cycle": 42,
     "from": 5,
     "days": 14,
-    "arrive": 11.0,
-    "leave": 10.75
+    "arrive": 10.85,
+    "leave": 10.025,
+    "ride_in": 0.35,
+    "ride_out": 0.36
    },
    "duties": [
     {
@@ -43554,8 +43577,8 @@
      "place": "S-RAIL-GUESTS",
      "role": "guest_tamm",
      "hours": [
-      9.45,
-      10.75
+      9.3,
+      10.025
      ],
      "days": [
       0,
@@ -43573,7 +43596,7 @@
      "place": "P-SANATORIUM",
      "role": "guest_tamm",
      "hours": [
-      11.0,
+      10.85,
       12.4
      ],
      "days": [
@@ -43699,8 +43722,10 @@
     "cycle": 42,
     "from": 5,
     "days": 14,
-    "arrive": 11.0,
-    "leave": 10.75
+    "arrive": 10.85,
+    "leave": 10.025,
+    "ride_in": 0.35,
+    "ride_out": 0.36
    },
    "duties": [
     {
@@ -43708,8 +43733,8 @@
      "place": "S-RAIL-GUESTS",
      "role": "guest_sazonov",
      "hours": [
-      9.45,
-      10.75
+      9.3,
+      10.025
      ],
      "days": [
       0,
@@ -43727,7 +43752,7 @@
      "place": "P-SANATORIUM",
      "role": "guest_sazonov",
      "hours": [
-      11.0,
+      10.85,
       12.4
      ],
      "days": [
@@ -43853,8 +43878,10 @@
     "cycle": 42,
     "from": 19,
     "days": 14,
-    "arrive": 11.0,
-    "leave": 10.75
+    "arrive": 10.85,
+    "leave": 10.025,
+    "ride_in": 0.35,
+    "ride_out": 0.36
    },
    "duties": [
     {
@@ -43862,8 +43889,8 @@
      "place": "S-RAIL-GUESTS",
      "role": "guest_krylova",
      "hours": [
-      9.45,
-      10.75
+      9.3,
+      10.025
      ],
      "days": [
       0,
@@ -43881,7 +43908,7 @@
      "place": "P-SANATORIUM",
      "role": "guest_krylova",
      "hours": [
-      11.0,
+      10.85,
       12.4
      ],
      "days": [
@@ -44007,8 +44034,10 @@
     "cycle": 42,
     "from": 19,
     "days": 14,
-    "arrive": 11.0,
-    "leave": 10.75
+    "arrive": 10.85,
+    "leave": 10.025,
+    "ride_in": 0.35,
+    "ride_out": 0.36
    },
    "duties": [
     {
@@ -44016,8 +44045,8 @@
      "place": "S-RAIL-GUESTS",
      "role": "guest_abdullina",
      "hours": [
-      9.45,
-      10.75
+      9.3,
+      10.025
      ],
      "days": [
       0,
@@ -44035,7 +44064,7 @@
      "place": "P-SANATORIUM",
      "role": "guest_abdullina",
      "hours": [
-      11.0,
+      10.85,
       12.4
      ],
      "days": [
@@ -44161,8 +44190,10 @@
     "cycle": 42,
     "from": 26,
     "days": 14,
-    "arrive": 11.0,
-    "leave": 10.75
+    "arrive": 10.85,
+    "leave": 10.025,
+    "ride_in": 0.35,
+    "ride_out": 0.36
    },
    "duties": [
     {
@@ -44170,8 +44201,8 @@
      "place": "S-RAIL-GUESTS",
      "role": "guest_levin",
      "hours": [
-      9.45,
-      10.75
+      9.3,
+      10.025
      ],
      "days": [
       0,
@@ -44189,7 +44220,7 @@
      "place": "P-SANATORIUM",
      "role": "guest_levin",
      "hours": [
-      11.0,
+      10.85,
       12.4
      ],
      "days": [
@@ -44315,8 +44346,10 @@
     "cycle": 42,
     "from": 26,
     "days": 14,
-    "arrive": 11.0,
-    "leave": 10.75
+    "arrive": 10.85,
+    "leave": 10.025,
+    "ride_in": 0.35,
+    "ride_out": 0.36
    },
    "duties": [
     {
@@ -44324,8 +44357,8 @@
      "place": "S-RAIL-GUESTS",
      "role": "guest_levina",
      "hours": [
-      9.45,
-      10.75
+      9.3,
+      10.025
      ],
      "days": [
       0,
@@ -44343,7 +44376,7 @@
      "place": "P-SANATORIUM",
      "role": "guest_levina",
      "hours": [
-      11.0,
+      10.85,
       12.4
      ],
      "days": [
@@ -44469,8 +44502,10 @@
     "cycle": 42,
     "from": 33,
     "days": 14,
-    "arrive": 11.0,
-    "leave": 10.75
+    "arrive": 10.85,
+    "leave": 10.025,
+    "ride_in": 0.35,
+    "ride_out": 0.36
    },
    "duties": [
     {
@@ -44478,8 +44513,8 @@
      "place": "S-RAIL-GUESTS",
      "role": "guest_beketov",
      "hours": [
-      9.45,
-      10.75
+      9.3,
+      10.025
      ],
      "days": [
       0,
@@ -44497,7 +44532,7 @@
      "place": "P-SANATORIUM",
      "role": "guest_beketov",
      "hours": [
-      11.0,
+      10.85,
       12.4
      ],
      "days": [
@@ -44623,8 +44658,10 @@
     "cycle": 42,
     "from": 33,
     "days": 14,
-    "arrive": 11.0,
-    "leave": 10.75
+    "arrive": 10.85,
+    "leave": 10.025,
+    "ride_in": 0.35,
+    "ride_out": 0.36
    },
    "duties": [
     {
@@ -44632,8 +44669,8 @@
      "place": "S-RAIL-GUESTS",
      "role": "guest_matsumoto",
      "hours": [
-      9.45,
-      10.75
+      9.3,
+      10.025
      ],
      "days": [
       0,
@@ -44651,7 +44688,7 @@
      "place": "P-SANATORIUM",
      "role": "guest_matsumoto",
      "hours": [
-      11.0,
+      10.85,
       12.4
      ],
      "days": [
@@ -44777,8 +44814,10 @@
     "cycle": 42,
     "from": 40,
     "days": 14,
-    "arrive": 11.0,
-    "leave": 10.75
+    "arrive": 10.85,
+    "leave": 10.025,
+    "ride_in": 0.35,
+    "ride_out": 0.36
    },
    "duties": [
     {
@@ -44786,8 +44825,8 @@
      "place": "S-RAIL-GUESTS",
      "role": "guest_kovalchuk",
      "hours": [
-      9.45,
-      10.75
+      9.3,
+      10.025
      ],
      "days": [
       0,
@@ -44805,7 +44844,7 @@
      "place": "P-SANATORIUM",
      "role": "guest_kovalchuk",
      "hours": [
-      11.0,
+      10.85,
       12.4
      ],
      "days": [
@@ -44931,8 +44970,10 @@
     "cycle": 42,
     "from": 40,
     "days": 14,
-    "arrive": 11.0,
-    "leave": 10.75
+    "arrive": 10.85,
+    "leave": 10.025,
+    "ride_in": 0.35,
+    "ride_out": 0.36
    },
    "duties": [
     {
@@ -44940,8 +44981,8 @@
      "place": "S-RAIL-GUESTS",
      "role": "guest_kovalchuk",
      "hours": [
-      9.45,
-      10.75
+      9.3,
+      10.025
      ],
      "days": [
       0,
@@ -44959,7 +45000,7 @@
      "place": "P-SANATORIUM",
      "role": "guest_kovalchuk",
      "hours": [
-      11.0,
+      10.85,
       12.4
      ],
      "days": [

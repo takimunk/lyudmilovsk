@@ -57,6 +57,8 @@ and altitude go in as the moon; the weather's cloud cover):
   five of one shower in a night `night_sky/shower` and `observe shower`, `observe shower_<id>`.
 - **At dusk** on a night when a shower of ZHR 15 or more runs at half its peak or better, a diary line (once a shower a
   year) says it is worth staying up: the Orionids are on the game's first night.
+- **The comet** (docs/telescopes.md "The comet"): at dusk, when it is brighter than the ninth magnitude and 22° clear of
+  the sun, once a year a diary line that it is back and where to look (`journal.sky.eye_comet_west` / `_east`).
 - **Satellites**: whichever of Mir, Meteor and Zarya is `bSeen` is drawn as a small glowing dot 3 km off, followed every
   frame; four seconds within 20° of the view: `observe satellite`, the first of each a diary line, `night_sky/satellite`.
 - **Planets side by side**: two of Venus, Mars, Jupiter, Saturn within 3°, both 5° up, the sun 6° down; three seconds

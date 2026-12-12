@@ -358,6 +358,9 @@ namespace LyudPeople
 		// they are gone (the activity stay_gone: away by the railway's platform), needing nothing. Cycle 0: always here.
 		int StayCycle = 0, StayFrom = 0, StayDays = 0;
 		float StayArrive = 11.f, StayLeave = 10.75f;
+		// "ride_in", "ride_out": the hours before Arrive and after Leave they ride the train that brings and takes them (the
+		// sea railway's, seen in its seats while it is drawn: FWorld::OnGuestTrain); 0 none
+		float StayRideIn = 0.f, StayRideOut = 0.f;
 		int StayWhenId = -1;        // "stay": {"when": ...}: the condition (FWorld::ConditionId) the stay is kept under, -1 always
 		bool bStayOffHere = false;  // "off": "here": while that condition is off they are here all the time (else gone)
 		int DateAct = -1, DateDay = -1, DatePlace = -1, DateWith = -1;
@@ -776,6 +779,9 @@ namespace LyudPeople
 		float StayAt(const FPerson& P) const;
 		/** Somebody with a stay who is not in the town now. */
 		bool Gone(const FPerson& P) const;
+		/** Somebody gone on their stay who is on the train that brings them or takes them now (FPerson::StayRideIn/Out): the
+		 *  game seats them in the train while it is drawn; the life keeps them away. */
+		bool OnGuestTrain(const FPerson& P) const;
 		/** The day of their stay today (0 the day they come), -1 with no stay. */
 		int StayDayOf(const FPerson& P) const { return P.StayCycle > 0 ? (int)StayAt(P) : -1; }
 		int MindAct = -1, PlayActs[2] = { -1, -1 };     // mind_child; playground, play_run (Index())

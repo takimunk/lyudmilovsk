@@ -323,6 +323,18 @@ static void TestCold(const FParams& P)
 		StepBody(B, Room, P, EWhere::Outside, false, ECool::Air, -4.0, 1.0, 0.1);
 	}
 	CHECK(B.Cold < A.Cold, "the towel warms faster (%.3f < %.3f)", B.Cold, A.Cold);
+	// a swim counted on the very step a round finishes: the step says Round, the swim is still flagged (its stamp kept)
+	{
+		FBody S;
+		S.bHot = true;
+		S.SinceSteam = 0.0;
+		S.Heat = P.RoundCool;
+		S.SwimS = P.CountS - 0.05;
+		const EBodyEvent Ev = StepBody(S, Room, P, EWhere::Outside, false, ECool::Water, -4.0, 1.0, 0.1);
+		CHECK(Ev == EBodyEvent::Round && S.bSwimCounted && S.bSwamNow && S.Rounds == 1, "a swim and a round on one step: both kept");
+		StepBody(S, Room, P, EWhere::Outside, false, ECool::Water, -4.0, 1.0, 0.1);
+		CHECK(!S.bSwamNow, "the swim is flagged for that one step only");
+	}
 	// schedules
 	CHECK(WalrusSeason(P, 1) && WalrusSeason(P, 12) && !WalrusSeason(P, 6), "walrus season Dec..Mar");
 	CHECK(WalrusHour(P, 1, 18, 6, 9.0) && !WalrusHour(P, 1, 18, 6, 12.0) && !WalrusHour(P, 1, 17, 5, 9.0), "Sunday mornings");
@@ -390,7 +402,8 @@ static void TestSnow(const FParams& P)
 		for (int Id = 8; Id < 20; Id++) F.Join(P, Id, 0.0);
 		CHECK((int)F.Kids.size() == P.MaxKids, "at most %d children", P.MaxKids);
 		int Throws = 0;
-		for (double T = 0.0; T < 30.0; T += 0.1) Throws += (int)F.Due(P, T).size();
+		std::vector<int> Due;
+		for (double T = 0.0; T < 30.0; T += 0.1) { F.Due(P, T, Due); Throws += (int)Due.size(); }
 		CHECK(Throws > (int)(30.0 / P.ThrowEvery[1]) * P.MaxKids / 2 && Throws < (int)(30.0 / P.ThrowEvery[0] + 2) * P.MaxKids, "%d throws in 30 s", Throws);
 		CHECK(!F.Over(P.FightS - 1.0) && F.Over(P.FightS + 1.0), "the fight lasts %.0f s", P.FightS);
 		for (int Id = 7; Id < 20; Id++) F.Drop(Id);

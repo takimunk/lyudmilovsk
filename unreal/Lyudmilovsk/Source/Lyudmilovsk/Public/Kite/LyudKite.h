@@ -134,8 +134,9 @@ public:
 	void ReleaseSteer() { bSteerForced = false; bPullForced = false; ForcedSteer = 0.f; }
 	/** 0 toss it up, 1 stand it on the sand, 2 a long launch (held up 20 m downwind as a helper would; pull to let go). */
 	void ForceLaunch(int32 Mode = 0) { LaunchQueued = Mode + 1; }
-	/** The hero's flying kite is caught where it is; with none up, a caught kite is hung 10 m ahead for the rescue. */
-	void SnagNow();
+	/** The hero's flying kite is caught where it is; with none up, a caught kite is hung 10 m ahead for the rescue.
+	 *  bTheirs: the kite hung ahead is the nearest townsperson's within 30 m (they ask him to get it down). */
+	void SnagNow(bool bTheirs = false);
 	/** E on a caught kite's line without a keyboard: take it, then a tug each time. */
 	void ForceTug() { bTugQueued = true; }
 
@@ -201,6 +202,7 @@ private:
 		float Shake = 0.f;          // a tug just shook it
 		float LookIn = 0.f;
 		float HintIn = 0.f;         // s to the next look at what to tell the hero who holds its line
+		bool bAsked = false;        // its owner has asked the hero to get it down ("kite ask")
 	};
 
 	void TickHero(float DeltaTime);

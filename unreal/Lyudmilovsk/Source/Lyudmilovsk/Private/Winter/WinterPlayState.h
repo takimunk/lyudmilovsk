@@ -15,6 +15,7 @@ struct FWinterPlayState
 	LyudWinterPlay::FRoom Room;
 	LyudWinterPlay::FBody Body;
 	LyudWinterPlay::FFight Fight;
+	std::vector<int> FightDue;      // the kids whose throw is due this frame (reused: no allocation per frame)
 	LyudWinterPlay::FSaved Save;
 	std::vector<LyudWinterPlay::FBall> Balls;
 	std::vector<LyudWinterPlay::FCrack> Cracks;
