@@ -554,7 +554,9 @@ void ULyudAtonLab::Tick(float DeltaTime)
 	Aimed = Now;
 	SetPrompt(Now != nullptr);
 	// polled, never consumed: E belongs to several things at once (a talk to the lab's people first)
-	if (Now && ANpcTalkDirector::UsePressed(PC))
+	// (and only while the terminal's line is the one showing: another line up over it, a talk offer or a bench, has that press,
+	// or one E did that and sat him at the screen unseen)
+	if (Now && (!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		SetPrompt(false);
 		Now->Use(PC);
