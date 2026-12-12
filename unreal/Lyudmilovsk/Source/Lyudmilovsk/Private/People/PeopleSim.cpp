@@ -87,7 +87,7 @@ namespace LyudPeople
 	static const char* PoseNames[] = { "hidden", "stand", "walk", "talk", "look", "sit", "computer", "eat", "read", "sleep", "work", "shovel", "skate", "walrus" };
 	static_assert(sizeof(PoseNames) / sizeof(PoseNames[0]) == (size_t)EPose::Num, "a name for every pose (EPose)");
 	static const char* StateNames[] = { "idle", "going", "riding", "settling", "doing", "leaving", "away", "waiting" };
-	static const char* EventNames[] = { "Start", "Arrive", "Leave", "TalkStart", "TalkEnd", "Ride", "Away", "Back", "StreetMeet", "StreetNod", "DoorHold" };
+	static const char* EventNames[] = { "Start", "Arrive", "Leave", "TalkStart", "TalkEnd", "Ride", "Away", "Back", "StreetMeet", "StreetNod", "DoorHold", "Got", "Used", "Watch" };
 	static_assert(sizeof(EventNames) / sizeof(EventNames[0]) == (size_t)EEvent::Num, "a name for every event (EEvent)");
 
 	const char* NeedName(ENeed N) { return N < ENeed::Num ? NeedNames[(int)N] : "?"; }
@@ -211,6 +211,12 @@ namespace LyudPeople
 			return false;
 		}
 		// what the weather draws people to (tools/town/weather_pull.py; none without the file)
+		// the circles (tools/town/town_pursuits.py, docs/town_pursuits.md; none without the file)
+		const std::string CircleText = bLoadTown ? ReadFile(Dir + "/circles.json") : std::string();
+		if (!CircleText.empty() && !LoadCircles(CircleText))
+		{
+			return false;
+		}
 		const std::string PullText = ReadFile(Dir + "/weather_pull.json");
 		if (!PullText.empty() && !LoadWeatherPull(PullText))
 		{
@@ -451,6 +457,26 @@ namespace LyudPeople
 			}
 			A.OwnDay = V["own_day"].F(0.f);
 			A.bOwnDayOnly = V["own_day_only"].F() > 0.f;
+			// the pursuits (PeoplePursuits.cpp; the names are bound by IndexPursuits)
+			A.NeedsName = V["needs"].S();
+			A.UsesName = V["uses"].S();
+			if (const LyudJson::FValue* G = V.Find("gives"))
+			{
+				A.GivesName = G->Find("thing") ? (*G)["thing"].S() : G->S();
+				A.GivesN = (uint8_t)std::max(1, std::min(9, G->Find("n") ? (*G)["n"].I() : 1));
+				A.GivesChance = G->Find("chance") ? (*G)["chance"].F() : 1.f;
+				A.GivesLikes = G->Find("likes") ? (*G)["likes"].S() : std::string();
+			}
+			for (const auto& F : V["with"].Fields)
+			{
+				A.WithName = F.first;
+				A.WithMore = F.second.F();
+			}
+			A.bGet = V["get"].F() > 0.f;
+			A.bForWant = V["for_want"].F() > 0.f;
+			A.bDue = V["due"].F() > 0.f;
+			A.bCircle = V["circle"].F() > 0.f;
+			A.Draws = V["draws"].F(0.f);
 			A.bAway = V["away"].F() > 0.f;
 			A.bFree = V.Find("free") ? V["free"].F() > 0.f : true;
 			if (V["days"].Size() > 0)
@@ -464,6 +490,22 @@ namespace LyudPeople
 			if (!A.Id.empty())
 			{
 				Activities.push_back(A);
+			}
+		}
+		// the things people carry (the pursuits): {"id", "max", "keep", "due": [min, max], "done_minutes", "seed"}
+		for (const LyudJson::FValue& V : J["things"].Items)
+		{
+			const int T = ThingId(V["id"].S(), true);
+			if (T >= 0)
+			{
+				FThing& Th = Things[(size_t)T];
+				Th.Max = std::max(1, V.Find("max") ? V["max"].I() : 1);
+				Th.Keep = V["keep"].I();
+				Th.DueMin = V["due"].Size() > 0 ? V["due"][0].I() : 0;
+				Th.DueMax = V["due"].Size() > 1 ? V["due"][1].I() : Th.DueMin;
+				Th.DoneMinutes = V["done_minutes"].I();
+				Th.Seed = V["seed"].F(0.f);
+				Th.SeedLikes = V["seed_likes"].S();
 			}
 		}
 		if (FindActivity("sleep") < 0)
@@ -1989,6 +2031,7 @@ namespace LyudPeople
 		}
 		TodayDay = INT_MIN;     // (worked out again by the next Step or Resettle: the plans name activities and places)
 		FlatLit.assign(Places.size(), -1);
+		IndexPursuits();
 		Indexed = Places.size();
 	}
 
@@ -2782,8 +2825,8 @@ namespace LyudPeople
 		}
 		const int Meet = MeetNow(P, A);
 		const bool bOuting = Meet != 0;
-		int MeetAt = Meet == 1 ? P.OutingPlace : (Meet == 3 ? P.PlanPlace : P.DatePlace);
-		const float MeetHour = Meet == 1 ? P.OutingHour : (Meet == 3 ? P.PlanHour : P.DateHour);
+		int MeetAt = Meet == 1 ? P.OutingPlace : (Meet == 3 ? P.PlanPlace : (Meet == 4 ? P.CirclePlace : P.DatePlace));
+		const float MeetHour = Meet == 1 ? P.OutingHour : (Meet == 3 ? P.PlanHour : (Meet == 4 ? P.CircleHour : P.DateHour));
 		// whoever of theirs is there already (or on the way): the seat next to them, the spot beside them
 		const FSlot* MeetBy = nullptr;
 		if (Meet == 2 && P.DateWith >= 0)
@@ -2801,6 +2844,18 @@ namespace LyudPeople
 				// (a stroll has gone on along the front, the bench was taken: to wherever they are by now)
 				MeetBy = &Slots[(size_t)Q.Slot];
 				MeetAt = MeetBy->Place;
+			}
+		}
+		else if (Meet == 4 && P.Circle >= 0 && P.Circle < (int)Circles.size())
+		{
+			// the circle: by whoever of it is there already
+			for (const int R : Circles[(size_t)P.Circle].People)
+			{
+				const FPerson& Q = People[(size_t)R];
+				if (R != P.Id && !MeetBy && Q.Slot >= 0 && Q.Place == MeetAt && Q.Activity == P.CircleAct && Q.State != EState::Going)
+				{
+					MeetBy = &Slots[(size_t)Q.Slot];
+				}
 			}
 		}
 		else if (Meet == 1 && P.Home >= 0)
@@ -2976,7 +3031,7 @@ namespace LyudPeople
 		return Kid;
 	}
 
-	float FWorld::Score(const FPerson& P, const FActivity& A, int& OutSlot) const
+	float FWorld::Score(const FPerson& P, const FActivity& A, int& OutSlot, int* OutLack, bool bWant) const
 	{
 		OutSlot = -1;
 		const bool bMind = MindAct >= 0 && &A == &Activities[(size_t)MindAct];
@@ -3011,12 +3066,44 @@ namespace LyudPeople
 		{
 			return -1e9f;
 		}
+		// the pursuits: a circle's meeting only as theirs and in its hour; a thing's errand not with their fill of it,
+		// nor for itself when it is only a step on the way; what goes back only when due; and what needs a thing only
+		// with it (OutLack: the caller hears which, and weighs going for it first)
+		if (OutLack)
+		{
+			*OutLack = -1;
+		}
+		if (A.bCircle && Meet != 4)
+		{
+			return -1e9f;
+		}
+		if (bPursuits)
+		{
+			if ((A.bForWant && !bWant) || (A.bGet && A.GivesThing >= 0 && P.Things[A.GivesThing] >= Things[(size_t)A.GivesThing].Max && A.UsesThing != A.GivesThing)
+				|| (A.bDue && !ThingDue(P, A.UsesThing)))
+			{
+				return -1e9f;
+			}
+			if (A.NeedsThing >= 0 && !P.Things[A.NeedsThing])
+			{
+				if (!OutLack)
+				{
+					return -1e9f;
+				}
+				*OutLack = A.NeedsThing;
+			}
+		}
+		else if (A.bForWant || A.bDue || A.bGet)
+		{
+			return -1e9f;
+		}
 		if (A.OnceBit >= 0 && !Meet)
 		{
 			// a once-a-day errand (the pension, the market, the books back) waits while their date, the household's outing
 			// or today's plan is due: done later in the day
 			const auto Due = [this](int MeetAct, int OnDay, float AtH) { return MeetAct >= 0 && (OnDay < 0 || OnDay == Weekday) && Hour > AtH - 0.5f && Hour < AtH + 1.25f; };
-			if (Due(P.DateAct, P.DateDay, P.DateHour) || Due(P.OutingAct, P.OutingDay, P.OutingHour) || Due(P.PlanAct, -1, P.PlanHour))
+			if (Due(P.DateAct, P.DateDay, P.DateHour) || Due(P.OutingAct, P.OutingDay, P.OutingHour) || Due(P.PlanAct, -1, P.PlanHour)
+				|| (bPursuits && ((P.CircleDays >> Weekday) & 1) && Due(P.CircleAct, -1, P.CircleHour)))
 			{
 				return -1e9f;
 			}
@@ -3068,6 +3155,16 @@ namespace LyudPeople
 		{
 			return -1e9f;
 		}
+		// a session that starts at its hour (the Rassvet's film, a short window to begin in): not set out for when the way
+		// there (the train off the island, its wait) would bring them in long after it began, to sit a whole film more
+		{
+			const bool bWkWin = A.WkFrom >= 0.f && Weekday >= 5;
+			const float WinFrom = bWkWin ? A.WkFrom : A.From, WinTo = bWkWin ? A.WkTo : A.To;
+			if (WinTo > WinFrom && WinTo - WinFrom < 1.f && Hour + TravelH > WinTo + 0.4f)
+			{
+				return -1e9f;
+			}
+		}
 		// how much of each need it would meet over the time they'd spend on it; a need counts more the more urgent it is
 		const float DurH = (A.MinMinutes + A.MaxMinutes) * 0.5f / 60.f;
 		float Gain = 0.f;
@@ -3099,7 +3196,20 @@ namespace LyudPeople
 		// the household's weekend outing: everybody of the flat is drawn to it together
 		if (Meet)
 		{
-			Score += Meet == 3 ? 1.1f : 0.9f;
+			Score += Meet == 3 ? 1.1f : (Meet == 4 ? 1.3f : 0.9f);
+		}
+		// the pursuits: the thing in hand that goes with it (a library book: a bench to read it on), and what they set
+		// out to do when they went for what it needs
+		if (bPursuits)
+		{
+			if (A.WithThing >= 0 && P.Things[A.WithThing])
+			{
+				Score += A.WithMore;
+			}
+			if (P.IntentAct >= 0 && &A == &Activities[(size_t)P.IntentAct] && Time < P.IntentUntil)
+			{
+				Score += 0.7f;
+			}
 		}
 		// the days: their own weekday for it (the library on Thursdays), what today is for them (paid: the cafe; a cold:
 		// nowhere but home and the clinic), and what they feel like today
@@ -3839,14 +3949,14 @@ namespace LyudPeople
 		if (KidOut >= 0 && (Time - P.StateStart > 120.0 || People[(size_t)KidOut].State == EState::Going))
 		{
 			int SlotThere = -1, SlotHere = -1;
-			if (Score(P, Activities[(size_t)MindAct], SlotThere) > Score(P, Cur, SlotHere))
+			if (Score(P, Activities[(size_t)MindAct], SlotThere) > Score(P, Cur, SlotHere, nullptr, Cur.bForWant))
 			{
 				return true;
 			}
 		}
 		// the household's outing, a date with a friend: whoever is at it stays with their own; the others leave what they
 		// chose for it
-		for (const int MeetAct : { P.OutingAct, P.DateAct, P.PlanAct })
+		for (const int MeetAct : { P.OutingAct, P.DateAct, P.PlanAct, P.CircleAct })
 		{
 			if (MeetAct < 0 || Duty >= 0 || !MeetNow(P, Activities[(size_t)MeetAct]))
 			{
@@ -3859,7 +3969,7 @@ namespace LyudPeople
 			if (Cur.bFree && !Cur.bGather)
 			{
 				int SlotThere = -1, SlotHere = -1;
-				if (Score(P, Activities[(size_t)MeetAct], SlotThere) > Score(P, Cur, SlotHere))
+				if (Score(P, Activities[(size_t)MeetAct], SlotThere) > Score(P, Cur, SlotHere, nullptr, Cur.bForWant))
 				{
 					return true;
 				}
@@ -3871,7 +3981,7 @@ namespace LyudPeople
 			return false;
 		}
 		int S = -1;
-		const float Now = Score(P, Cur, S) + 0.25f;
+		const float Now = Score(P, Cur, S, nullptr, Cur.bForWant) + 0.25f;     // (bWant: an errand for a want scores as it did when chosen, not -1e9)
 		for (int I = 0; I < (int)Activities.size(); I++)
 		{
 			if (I == P.Activity)
@@ -3973,9 +4083,14 @@ namespace LyudPeople
 		int Best = -1, BestSlot = -1;
 		float BestScore = -1e8f;
 		int Urgent = -1;
+		// the pursuits: what they'd do if they had what it needs (Want, its score a little off for the errand first)
+		int Want = -1, WantThing = -1;
+		float WantScore = -1e8f;
+		const bool bWantOk = bPursuits && !bBreakNow && !bSnap && FreeHoursLeft(P) > 1.4f && !AppointmentNear(P, 1.5f, false);
 		if (bBreakNow)
 		{
-			Urgent = P.N[(int)ENeed::Hunger] >= P.N[(int)ENeed::Tired] ? (int)ENeed::Hunger : (int)ENeed::Tired;
+			// (hunger past what Interrupt calls them away for wins: a rest would be cut short by it within a couple of minutes)
+			Urgent = P.N[(int)ENeed::Hunger] >= P.N[(int)ENeed::Tired] || P.N[(int)ENeed::Hunger] > 0.85f ? (int)ENeed::Hunger : (int)ENeed::Tired;
 		}
 		else if (P.N[(int)ENeed::Hunger] > 0.85f)
 		{
@@ -4010,7 +4125,8 @@ namespace LyudPeople
 					continue;
 				}
 				int S = -1;
-				const float Sc = Score(P, Activities[I], S);
+				int Lack = -1;
+				const float Sc = Score(P, Activities[I], S, bWantOk ? &Lack : nullptr);
 				// a break is not spent in a counter's line: a turn there is a minute or two (StepQueues), the need as urgent
 				// after it as before, and back at the duty they were off to the line again at once (Score keeps whoever
 				// was just served out of the line for half an hour by what they last did: here that is the duty)
@@ -4024,11 +4140,68 @@ namespace LyudPeople
 				{
 					continue;
 				}
+				if (Lack >= 0)
+				{
+					// they'd like to, but have not got what it takes (crumbs for the birds): remembered as a want
+					// (only what an errand can get them: fish for the cats comes from the rod, not from a shop)
+					if (Sc - 0.3f > WantScore && Lack < (int)Things.size() && Things[(size_t)Lack].bErrand)
+					{
+						WantScore = Sc - 0.3f;
+						Want = I;
+						WantThing = Lack;
+					}
+					continue;
+				}
 				if (Sc > BestScore)
 				{
 					BestScore = Sc;
 					Best = I;
 					BestSlot = S;
+				}
+			}
+		}
+		// their ritual needs a thing they have not got (crumbs for the birds at nine): they think of it beforehand, and are
+		// off for it in good time, whatever else the hour offers
+		if (bWantOk && Urgent < 0 && P.RitualAct >= 0 && Activities[(size_t)P.RitualAct].NeedsThing >= 0
+			&& !P.Things[Activities[(size_t)P.RitualAct].NeedsThing] && Hour > P.RitualHour - 1.5f && Hour < P.RitualHour + 0.5f
+			&& !(bDays && ((uint32_t)(P.Id * 40503u) ^ (uint32_t)(TodayDay * 2654435761u)) % 6u == 0u))
+		{
+			Want = P.RitualAct;
+			WantThing = Activities[(size_t)P.RitualAct].NeedsThing;
+			WantScore = 1e7f;
+		}
+		if (Want >= 0 && WantScore > BestScore && Urgent < 0)
+		{
+			// what they want most needs a thing they have not got: off for it first (the baker's for the birds' bread), by
+			// the best of the errands that give it; the want is kept in mind for a few hours (Score: IntentAct)
+			int Get = -1, GetSlot = -1;
+			float GetScore = -1e8f;
+			for (int I = 0; I < (int)Activities.size(); I++)
+			{
+				if (Activities[I].GivesThing == WantThing && Activities[I].bGet)
+				{
+					int S = -1;
+					const float Sc = Score(P, Activities[I], S, nullptr, true);
+					if (Sc > GetScore && S >= 0)
+					{
+						GetScore = Sc;
+						Get = I;
+						GetSlot = S;
+					}
+				}
+			}
+			if (Get >= 0)
+			{
+				float M = 0.f;
+				PickSlot(P, Activities[Get], M);
+				char WhyGet[96];
+				std::snprintf(WhyGet, sizeof WhyGet, "for %s", Activities[Want].Id.c_str());
+				if (Start(P, Get, GetSlot, M, bSnap, WhyGet))
+				{
+					P.IntentAct = Want;
+					P.IntentUntil = Time + 4.0 * HourS;
+					Wants++;
+					return;
 				}
 			}
 		}
@@ -4242,6 +4415,22 @@ namespace LyudPeople
 			P.HoldFor -= Dt;
 			P.Speed = 0.f;
 			return;
+		}
+		if (P.WatchFor > 0.f)
+		{
+			// stopped to watch somebody at something (Onlookers): they stand turned to them while it goes on, then go on
+			P.WatchFor -= bRain ? Dt * 4.f : Dt;
+			const FPerson* Q = P.WatchWho >= 0 && P.WatchWho < (int)People.size() ? &People[(size_t)P.WatchWho] : nullptr;
+			if (P.WatchFor > 0.f && Q && Q->State == EState::Doing && (Q->Pos - P.Pos).Len2D() < 14.f)
+			{
+				P.Speed = 0.f;
+				P.Yaw = PeopleSimYawTo(P.Pos, Q->Pos);
+				P.Pose = EPose::Look;
+				return;
+			}
+			P.WatchFor = 0.f;
+			P.WatchWho = -1;
+			P.Pose = EPose::Walk;
 		}
 		if (P.MeetFor > 0.f || P.DoorFor > 0.f)
 		{
@@ -4489,6 +4678,8 @@ namespace LyudPeople
 		}
 		P.MeetWith = -1;
 		P.MeetFor = P.DoorFor = 0.f;
+		P.WatchWho = -1;
+		P.WatchFor = 0.f;
 		P.bHeld = false;
 		if (A.bOnTime)
 		{
@@ -4570,6 +4761,10 @@ namespace LyudPeople
 	{
 		const EPose Was = P.Pose;
 		P.bCycleWait = false;
+		if (bPursuits)
+		{
+			ThingsOnLeave(P);
+		}
 		P.PrevActivity = P.Activity;
 		P.PrevActivityEnd = Time;
 		// called away half way along a stretch of snow: somebody else will finish it
@@ -5655,6 +5850,10 @@ namespace LyudPeople
 		{
 			RollToday();
 		}
+		if (bPursuits && ThingsDay != DayIndex())
+		{
+			RollThings();
+		}
 		for (int N = 0; N < Opt.SettleBatch && SettleI < SettleQueue.size(); N++)
 		{
 			FPerson& P = People[SettleQueue[SettleI++]];
@@ -5674,6 +5873,12 @@ namespace LyudPeople
 		{
 			MeetTimer = 2.f;
 			StreetMeets();
+		}
+		WatchTimer -= Dt;
+		if (bPursuits && WatchTimer <= 0.f)
+		{
+			WatchTimer = 3.f;
+			Onlookers();
 		}
 		for (FPerson& P : People)
 		{
@@ -5986,6 +6191,9 @@ namespace LyudPeople
 			P.Partner = -1;
 			P.MeetWith = -1;
 			P.MeetFor = P.DoorFor = 0.f;
+			P.WatchWho = -1;
+			P.WatchFor = 0.f;
+			P.IntentAct = -1;
 			P.MeetAgainAt = -1e18;
 			P.bHeld = false;
 			P.Activity = -1;

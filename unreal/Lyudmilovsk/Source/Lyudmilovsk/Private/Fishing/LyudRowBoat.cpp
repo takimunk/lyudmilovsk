@@ -763,9 +763,12 @@ void ALyudRowBoat::Tick(float DeltaTime)
 	{
 		HandsOnOars(DeltaTime);
 	}
-	// E close by gets in (read, not consumed: the key stays everyone's)
+	// E close by gets in (read, not consumed: the key stays everyone's), only while the boat's line (or none) is showing:
+	// another line up over it (a talk offer, a pick-up) has that press, or one E did that and put him in the boat unseen
 	APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
-	if (!bAboard && PC && !PC->IsMoveInputIgnored() && ANpcTalkDirector::UsePressed(PC) && !BoatUseBlocked(this))
+	const ULyudInventoryUI* LineUI = ULyudInventoryUI::Get(this);
+	if (!bAboard && PC && !PC->IsMoveInputIgnored() && ANpcTalkDirector::UsePressed(PC) && !BoatUseBlocked(this)
+		&& (!LineUI || LineUI->PromptAllows(this)))
 	{
 		Board(Hero);
 	}

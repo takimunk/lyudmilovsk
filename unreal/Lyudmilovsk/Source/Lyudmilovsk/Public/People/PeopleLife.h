@@ -361,6 +361,8 @@ private:
 	int32 MorselSerialSeen = 0;
 	/** Person -> MannerClock until which they offer the gulls nothing (a gull has just taken theirs). */
 	TMap<int32, float> MorselRestUntil;
+	/** When each person feeding the birds last threw them crumbs (the manners' clock; RefreshMorsels). */
+	TMap<int32, float> CrumbsAt;
 	/** Person's key -> the game day they last met the player on (NoteMet counts a day once). Saved, so a reload the same day is not a second day. */
 	UPROPERTY(SaveGame) TMap<FString, int32> MetDay;
 	void LoadManners();

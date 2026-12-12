@@ -331,6 +331,16 @@
    "topic": "book_club"
   },
   {
+   "event": "circle",
+   "target": "",
+   "topic": "circle"
+  },
+  {
+   "event": "circle_deed",
+   "target": "",
+   "topic": "circle"
+  },
+  {
    "event": "round_done",
    "target": "",
    "topic": "rounds"
@@ -1085,6 +1095,17 @@
   {
    "id": "book_club",
    "rank": 54,
+   "slot": "",
+   "doodle": "",
+   "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "circle",
+   "rank": 55,
    "slot": "",
    "doodle": "",
    "once": false,

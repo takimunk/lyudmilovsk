@@ -1004,7 +1004,6 @@ void ULyudFishing::Kitchens(float DeltaTime, APawn* Hero, APlayerController* PC)
 	// rebuilt only when what it says changes
 	const uint64 Key = 2 | (uint64(bOpen) << 2) | (uint64(N) << 3) | (uint64(FMath::Min(Held, 255)) << 11) | (uint64(Roubles + VegRoubles) << 20)
 		| (uint64(FMath::Min(Veg, 255)) << 44);
-	static FString KitchenLang;
 	if (KitchenLang != LyudText::Language())
 	{
 		// a language switch: the offer is put up again in the new one
@@ -1452,7 +1451,6 @@ void ULyudFishing::Prompt()
 	// a language switch puts the line up again in the new one (the key alone never changed)
 	// (only while the line is ours or the slot is free: another prompt up meanwhile keeps it, ours comes back in the new
 	// words once it lets go)
-	static FString FishPromptLang;
 	const UObject* FishLineOwner = UI->GetPromptOwner();
 	if (FishPromptLang != LyudText::Language() && (FishLineOwner == this || !FishLineOwner))
 	{

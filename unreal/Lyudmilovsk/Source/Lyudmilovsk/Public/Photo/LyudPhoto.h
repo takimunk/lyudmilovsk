@@ -180,6 +180,8 @@ private:
 	float Dark = 0.f;
 	int32 FocusIndex = 0;
 	int32 AlbumPage = 0;
+	/** The language the album page was last built in. */
+	FString AlbumLang;
 	int32 Bath = -1;
 	float BathSeconds = 0.f;
 	float BathTimes[3] = { 0.f, 0.f, 0.f };

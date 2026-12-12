@@ -664,7 +664,6 @@ void ULyudLook::TickPage(APlayerController* PC)
 		return;
 	}
 	// a language switched in the menu redraws the open page (same kind, same items) in the new one
-	static FString PageLang;
 	if (PageLang != LyudText::Language())
 	{
 		PageLang = LyudText::Language();

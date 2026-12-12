@@ -1024,7 +1024,7 @@ TSharedRef<SWidget> SLyudDiarySpread::CollectionsPage(int32 PageIndex)
 		int32 Complete = 0, Begun = 0;
 		for (const ULyudCityThings::FCollectionView& V : State->Collections)
 		{
-			Complete += V.Got >= V.Slots.Num() && V.Slots.Num() > 0 ? 1 : 0;
+			Complete += V.bComplete ? 1 : 0;     // (the sky set is whole without its bonus comet)
 			Begun += V.Got > 0 ? 1 : 0;
 		}
 		if (State->Collections.Num() > 0)
@@ -1068,7 +1068,7 @@ TSharedRef<SWidget> SLyudDiarySpread::CollectionsPage(int32 PageIndex)
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(10, 0, 0, 0)
 			[
-				Words(LyudText::Get(TEXT("city.coll.page.count"), { FStringFormatArg(V.Got), FStringFormatArg(V.Slots.Num()) }), 24.f, bBegun ? LyudDiary::Pencil : LyudDiary::PencilFaint)
+				Words(LyudText::Get(TEXT("city.coll.page.count"), { FStringFormatArg(V.GotNeeded), FStringFormatArg(V.Needed) }), 24.f, bBegun ? LyudDiary::Pencil : LyudDiary::PencilFaint)
 			]
 		];
 		// the pieces, two to a row: a box (ticked when he has it) and the name, or the hint of one still missing

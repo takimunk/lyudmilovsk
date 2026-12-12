@@ -115,6 +115,12 @@ terminator, nothing in its shadow.
   `europa_1` (Stable Audio 2.5, seed 30101). Voice: `line.hero.europa_planet.1` (ru/en/ja, the hero's MiniMax voice,
   `localization/voice.json`).
 
+## Quest
+
+`sea_hatch` (docs/quests.md "The edge quests"): a lifeguard has heard from the boys of a round hatch past the buoys
+and asks the hero to look and tell him (`reach europa_hatch`). It says nothing of what is under it: he leaves the column
+"leads to" empty in his log.
+
 ## Test
 
 `unreal/scripts/test_europa.sh` (offscreen Lvl_Scene01, `test_europa.py`): the whole way there and back with

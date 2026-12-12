@@ -1195,6 +1195,19 @@ static void Friends()
 			CHECK(First == F.Data.R.Festival && Again == 0 && F2.Festival(Fam->Key, FestDay) == 0 && F2.Festival(Fam->Key, FestDay + 1) == F.Data.R.Festival
 				&& F.Festival("nobody_at_all", FestDay) == 0, "a holiday spent with a friend counts %d, once a day, after a load too; a stranger's wave counts nothing", F.Data.R.Festival);
 		}
+		{
+			// a circle's meeting together (docs/circles.md): every member there, a stranger too, once a day; the save keeps the day
+			const int CircleDay = OutDay + 5;
+			const int First = F.Circle("t_somebody_of_a_circle", CircleDay), Again = F.Circle("t_somebody_of_a_circle", CircleDay);
+			std::map<std::string, std::string> CircleSaved;
+			F.Save(CircleSaved);
+			LyudFriends::FModel F2;
+			F2.Data = F.Data;
+			F2.LoadState(CircleSaved);
+			CHECK(First == F.Data.R.Circle && First == 5 && Again == 0 && F2.Circle("t_somebody_of_a_circle", CircleDay) == 0
+				&& F2.Circle("t_somebody_of_a_circle", CircleDay + 1) == F.Data.R.Circle && F.Circle("", CircleDay) == 0,
+				"a circle's meeting with a member counts %d, once a day, after a load too", F.Data.R.Circle);
+		}
 		auto OutingsOnly = [](const std::vector<LyudFriends::FInvite>& V)
 		{
 			int N = 0;

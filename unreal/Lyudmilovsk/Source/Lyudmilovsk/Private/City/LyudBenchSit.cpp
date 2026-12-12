@@ -14,6 +14,7 @@
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "NpcDialogue.h"
+#include "People/LyudCircles.h"
 #include "World/LyudLadder.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudBench, Log, All);
@@ -185,7 +186,6 @@ void ULyudBenchSit::SetPrompt(int32 What)
 	// (only while the line is ours or the slot is free: another prompt up meanwhile keeps it; and put back once the slot
 	// came free after another prompt took it: the line was gone for good while E still sat him down. Not taken back while
 	// the other line is up, or the two would trade the slot every frame)
-	static FString BenchPromptLang;
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const UObject* BenchLineOwner = UI ? UI->GetPromptOwner() : nullptr;
 	const bool bLangChanged = BenchPromptLang != LyudText::Language() && (BenchLineOwner == this || !BenchLineOwner);
@@ -247,7 +247,10 @@ void ULyudBenchSit::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudCityThings* Things = ULyudCityThings::Get(World);
 	const ULyudBookScreen* BookScreen = ULyudBookScreen::Get(World);
-	const bool bBusy = (UI && UI->IsOpen()) || (Things && (Things->HasThingInView() || Things->HasModeUp())) || (BookScreen && BookScreen->IsOpen());
+	// (a circle's "E" at a meeting on the benches, the knitters': join first, the bench is not offered under it)
+	const ULyudCircles* Circles = ULyudCircles::Get(World);
+	const bool bBusy = (UI && UI->IsOpen()) || (Things && (Things->HasThingInView() || Things->HasModeUp())) || (BookScreen && BookScreen->IsOpen())
+		|| (Circles && Circles->IsOffering());
 	if (bBusy)
 	{
 		SetPrompt(0);

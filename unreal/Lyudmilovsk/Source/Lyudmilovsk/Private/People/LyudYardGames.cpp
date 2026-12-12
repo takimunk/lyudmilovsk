@@ -614,7 +614,6 @@ void ULyudYardGames::PromptByKey(const TCHAR* Key, int32 Arg)
 	// ... or when the language was switched in the menu while the line was up
 	// (only while the line is ours or the slot is free: another prompt up meanwhile keeps it, ours comes back in the new
 	// words once it lets go)
-	static FString YardPromptLang;
 	const ULyudInventoryUI* LangUI = ULyudInventoryUI::Get(GetWorld());
 	const UObject* YardLineOwner = LangUI ? LangUI->GetPromptOwner() : nullptr;
 	const bool bYardLang = Key && YardPromptLang != LyudText::Language() && (YardLineOwner == this || !YardLineOwner);
@@ -788,7 +787,8 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 	}
 	// under an open page or screen E joins no game and finds nobody
 	const ULyudInventoryUI* Screens = ULyudInventoryUI::Get(GetWorld());
-	const bool bScreen = Screens && Screens->IsOpen();
+	// ... nor while another line is up over the join / find line (a bench, a talk offer): one E did that and joined unseen
+	const bool bScreen = Screens && (Screens->IsOpen() || !Screens->PromptAllows(this));
 	// from the saddle or with a bicycle led by hand E is the bike's: no join or find offered (one press got him off and
 	// joined the game too)
 	const AHeroCharacter* YardHero = Cast<AHeroCharacter>(PC->GetPawn());

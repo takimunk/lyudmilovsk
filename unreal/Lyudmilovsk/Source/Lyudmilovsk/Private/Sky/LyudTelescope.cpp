@@ -536,7 +536,7 @@ void ULyudTelescope::MakeBrushes()
 		View->Dot.SetResourceObject(DotTexture);
 		View->Dot.ImageSize = FVector2D(64.0, 64.0);
 		View->Dot.DrawAs = ESlateBrushDrawType::Image;
-		for (int32 I = 0; I < 5; ++I)
+		for (int32 I = 0; I < static_cast<int32>(LyudScope::EBody::Num); ++I)
 		{
 			View->Body[I].SetResourceObject(Pictures[I]);
 			View->Body[I].ImageSize = FVector2D(LyudScopeImpl::PictureSize, LyudScopeImpl::PictureSize);

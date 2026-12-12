@@ -19,11 +19,29 @@ namespace RewardTest
 		}
 		return Keys;
 	}
-	/** Every stamp of Set but its last piece; then the last one. */
+	/** The last piece the set needs (a bonus piece, the sky set's comet, is never the one that makes it whole). */
+	inline const std::string& LastNeeded(const FCollection& C)
+	{
+		for (size_t I = C.Pieces.size(); I-- > 0;)
+		{
+			if (!C.IsBonus(C.Pieces[I]))
+			{
+				return C.Pieces[I];
+			}
+		}
+		return C.Pieces.back();
+	}
+	/** Every stamp of Set (its bonus pieces too) but its Left last needed pieces. */
 	inline void GiveAllBut(FModel& M, const FCollection& C, size_t Left)
 	{
-		for (size_t I = 0; I + Left < C.Pieces.size(); ++I)
+		size_t Skip = Left;
+		for (size_t I = C.Pieces.size(); I-- > 0;)
 		{
+			if (Skip > 0 && !C.IsBonus(C.Pieces[I]))
+			{
+				--Skip;
+				continue;
+			}
 			M.GiveStamp(C.Id + "/" + C.Pieces[I]);
 		}
 	}
@@ -90,11 +108,11 @@ inline void RewardChecks(const std::string& Path)
 		GiveAllBut(M, C, 1);
 		if (!M.TakeRewards(Day).empty() || M.IsComplete(C.Id)) { ++Early; First = C.Id; }
 		std::vector<std::string> New;
-		M.GiveStamp(C.Id + "/" + C.Pieces.back(), &New);
+		M.GiveStamp(C.Id + "/" + LastNeeded(C), &New);
 		const std::vector<const FCollection*> Paid = M.TakeRewards(Day);
 		if (New.size() != 1 || Paid.size() != 1 || !M.IsRewarded(C.Id)) { ++NotPaid; First = C.Id; }
 		else if (Paid[0] != &C) { ++Others; First = C.Id; }
-		if (!M.TakeRewards(Day + 1).empty() || M.GiveStamp(C.Id + "/" + C.Pieces.back())) { ++Twice; First = C.Id; }
+		if (!M.TakeRewards(Day + 1).empty() || M.GiveStamp(C.Id + "/" + LastNeeded(C))) { ++Twice; First = C.Id; }
 		++Day;
 	}
 	CHECK(Early == 0 && NotPaid == 0 && Others == 0 && Twice == 0,

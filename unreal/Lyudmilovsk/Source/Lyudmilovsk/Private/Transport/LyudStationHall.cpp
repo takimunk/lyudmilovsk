@@ -1171,7 +1171,6 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 	const bool bCardFirst = Best == 1 && bFront && FrontDoor && !FrontDoor->HasCard();
 	const int32 Shown = Best == 0 && Usual != NAME_None ? 10 : Best == 1 && bCardFirst ? 11 : Best;
 	// a language switch (the menu) rewrites the prompt too: the shown key alone doesn't change
-	static FString PromptLangSeen;
 	// (the language only while the line is still ours: another prompt up meanwhile keeps the slot, and ours comes back in
 	// the new words once it is free, below)
 	if (Prompted >= 0 && ((PromptLangSeen != LyudText::Language() && UI && UI->GetPromptOwner() == this) || (Shown == 10 && Usual != PromptedUsual)))
@@ -1205,6 +1204,9 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 	{
 		return;
 	}
+	// E below only while the hall's line is the one showing: another line up over it (a talk offer, a bench) has that press,
+	// or one E bought the usual, stamped the card or rang the bell unseen as well
+	const bool bLineOurs = UI->PromptAllows(this);
 	// E below as the talk's asks (only a talk going on holds it: the staff in front of him must not hold every press)
 	auto Done = [&]()
 	{
@@ -1239,7 +1241,7 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 			BestP->Pose = (uint8)EPersonPose::Work;
 		}
 	}
-	else if (Best == 0 && Usual != NAME_None && ANpcTalkDirector::UsePressed(PC, true))
+	else if (Best == 0 && Usual != NAME_None && bLineOurs && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		FrontDoor->BuyUsual(CounterKey, Usual, UsualPrice, BestP->Body.Get(), BestP->Pid);
 		if (BestP->Body.IsValid())
@@ -1250,7 +1252,7 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		}
 		Done();
 	}
-	else if (Best == 1 && ANpcTalkDirector::UsePressed(PC, true))
+	else if (Best == 1 && bLineOurs && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		if (bCardFirst)
 		{
@@ -1269,19 +1271,19 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		}
 		Done();
 	}
-	else if (Best == 2 && ANpcTalkDirector::UsePressed(PC, true))
+	else if (Best == 2 && bLineOurs && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		FrontDoor->Punch(Station, PunchAt);
 		Done();
 	}
-	else if (Best == 3 && ANpcTalkDirector::UsePressed(PC, true))
+	else if (Best == 3 && bLineOurs && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		// the attendant (when on shift) says whose it is; without them he takes it all the same
 		FrontDoor->TakeFromShelf(Attendant ? Attendant->Body.Get() : nullptr, Attendant ? Attendant->Pid : -1);
 		ShelfShown = -1;
 		Done();
 	}
-	else if (Best == 4 && ANpcTalkDirector::UsePressed(PC, true) && Clock > BellQuiet)
+	else if (Best == 4 && bLineOurs && ANpcTalkDirector::UsePressed(PC, true) && Clock > BellQuiet)
 	{
 		// nobody comes: the hall opens in the morning
 		BellQuiet = Clock + 2.5f;

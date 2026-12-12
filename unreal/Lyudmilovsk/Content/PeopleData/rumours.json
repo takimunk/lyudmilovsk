@@ -88,6 +88,12 @@
    "pass": 0.5,
    "rank": 2
   },
+  "circle": {
+   "hops": 2,
+   "life": 3,
+   "pass": 0.5,
+   "rank": 3
+  },
   "film": {
    "hops": 1,
    "life": 2,
@@ -214,6 +220,12 @@
    "detail": "music.tune.{t}"
   },
   {
+   "event": "circle",
+   "target": "*",
+   "kind": "circle",
+   "detail": ""
+  },
+  {
    "event": "stamp",
    "target": "films/*",
    "kind": "film",
@@ -279,6 +291,7 @@
   "kite": 1,
   "tune": 1,
   "sing": 1,
+  "circle": 1,
   "sail": 1,
   "capsize": 1,
   "regatta": 1,
@@ -291,6 +304,7 @@
   "beat",
   "capsize",
   "catch",
+  "circle",
   "crows",
   "cup",
   "cure",
@@ -313,6 +327,7 @@
   "beat",
   "capsize",
   "catch",
+  "circle",
   "crows",
   "cup",
   "cure",

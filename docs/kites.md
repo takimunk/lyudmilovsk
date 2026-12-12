@@ -235,6 +235,7 @@ nothing has been said, the prompt shows what the keys do now and the air.
 | `rescue` | a caught kite got down |
 | `ask` | whoever's kite hangs in a tree asks him to get it down (or he took its line unasked) |
 | `rescue_theirs` | a townsperson's caught kite got down and given back |
+| `rescue_tyoma` | Tyoma's kite got down from the poplar (`kite_poplar`) |
 
 **Stamps:** the set "Воздушный змей", `kites/` in `tools/city/content/collections.json`. The engine gives its pieces
 (`"by"`), so `interiors.py --check` doesn't look for a giver in town.
@@ -387,7 +388,7 @@ Three side quests, one after another (`Content/UI/quests.json`; lines in `Conten
 | Quest | Giver | Begins | Stages | Reward |
 |---|---|---|---|---|
 | `kite_lesson` "Первый урок" | Ivan Korneev (`Korneev_ivan`: 74, once the Laboratory's mechanic, has glued kites since he was a boy) | the hero gets any kite (`get kite_*`); Korneev's everyday talk also invites him | `meet` talk · `launch` `kite flown` · `climb` `kite high` · `land` `kite landed` · `tell` talk | a delta he sewed from an old raincoat (`kite_delta`); begins `kite_poplar` |
-| `kite_poplar` "Змей на тополе" | Tyoma (`Kid_boy`, 11): the diamond Korneev glued for him has hung in a poplar behind Sun Square since spring | the lesson's last talk | `rescue` `kite rescue` · `return` talk | his toy car (`toy_car`), the one he never lends; begins `kite_eight` |
+| `kite_poplar` "Змей на тополе" | Tyoma (`Kid_boy`, 11): the diamond Korneev glued for him has hung in a poplar behind Sun Square since spring | the lesson's last talk | `rescue` `kite rescue_tyoma` · `return` talk | his toy car (`toy_car`), the one he never lends; begins `kite_eight` |
 | `kite_eight` "Восьмёрка" | Stas (`Guy_a`, 19): one line is a stroll, flying takes two | Tyoma's last talk | `dare` talk (he gives his old `kite_stunt`) · `fly` `kite helper_launch`, `kite loop`, `kite eight`, `kite low_pass` in any order · `tell` talk | the Baikal he lost the bet for (`drink_baikal`); the kite stays |
 
 - The lesson is what the flight asks for: read the wind off the sock by the lifeguard tower, back to the wind, toss and
@@ -397,12 +398,17 @@ Three side quests, one after another (`Content/UI/quests.json`; lines in `Conten
   the lesson is on, Sonya on Tyoma's missing toy car afterwards.
 - Developer mode: every stage has a `dev` block (the kite beach at 15:00 with the right kite in the pocket; the givers
   through `Quest.GoToPerson`); `kite_poplar` `rescue` lands at the teleport `kite_poplar`
-  (`Content/Dev/teleports/kite_quests.json`: 12 m north of the third poplar of Sun Square's south row, facing it) and
-  runs `lyud.Kite.Snag`, which hangs a caught kite 10 m ahead.
+  (`Content/Dev/teleports/kite_quests.json`: 12 m north of the third poplar of Sun Square's south row, facing it), where
+  the game itself hangs Tyoma's kite within a second.
 - **What the quests need of the engine** (`ULyudKiteFlying`): `kite landed` for a kite of any kind wound in whole after
-  a flight (the lesson is flown on a diamond; a stunt kite's `landing` trick alone would leave it stuck), and, for the
-  story, a caught kite hung in that poplar while `kite_poplar` is on `rescue` (without it any kite got down ends the
-  stage).
+  a flight (the lesson is flown on a diamond; a stunt kite's `landing` trick alone would leave it stuck), and Tyoma's kite
+  in that poplar: `ULyudKiteFlying::TickPoplarKite` looks once a second, and while `kite_poplar` is on `rescue` and the
+  hero is within 180 m of the tree (`KitePoplarFootCm`: the third poplar of the south row in `Content/City/poplars.json`;
+  move it with the tree if `tools/town_poplars.py` moves the rows) it hangs a caught diamond 6.5 m up on the square's
+  side, its line to the grass. It is nobody's to the town (no asking), does not go after ten minutes (only past 250 m,
+  and is hung again on the way back), is not saved (hung again after a load), and is taken down when the quest is off
+  that stage. Got down, it says `ui.kite.rescue.tyoma` and gives `kite rescue` and `kite rescue_tyoma`; only the latter
+  ends the stage, so another kite got down elsewhere (the hero's own, `kite_tree`'s) does not.
 - Checks: `tools/questsim/run.sh`, `python3 tools/check_quest_talk.py`, `python3 tools/quest_talk_reach.py --strict`,
   `python3 tools/check_devdata.py`.
 

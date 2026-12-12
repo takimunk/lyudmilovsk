@@ -1,0 +1,7 @@
+{
+ "dev.group.pursuits": "町の暮らし:それぞれの用事",
+ "dev.action.pursuits.report": "住民の持ち物とサークル(ログへ)",
+ "dev.action.pursuits.feed": "近くの住民が鳥に餌をやりに行く",
+ "dev.action.pursuits.errand": "近くの住民:まずパンを買い、それから鳥へ",
+ "dev.action.pursuits.circle": "近くのサークルが今集まる"
+}

@@ -2119,19 +2119,22 @@ void ULyudCityThings::AnnounceStamps(const TArray<FString>& Stamps)
 		{
 			continue;
 		}
-		const int32 Got = Model->CountStamps(Set);
-		const int32 All = (int32)C->Pieces.size();
-		UE_LOG(LogLyudCity, Display, TEXT("CityThings: stamp %s (%d of %d)"), *Stamp, Got, All);
+		// a bonus piece (the sky set's comet) is not needed for the set to be whole
+		const int32 Got = Model->CountNeededStamps(Set);
+		const int32 All = (int32)C->Needed();
+		UE_LOG(LogLyudCity, Display, TEXT("CityThings: stamp %s (%d of %d needed)"), *Stamp, Got, All);
 		// the quests (and the talk of the town, docs/town_rumours.md) hear of a stamp, and of a collection made whole
 		ULyudQuests::Notify(this, TEXT("stamp"), Stamp);
-		if (Got >= All)
+		// a bonus piece found after the set was whole does not make it whole again
+		const bool bWholeNow = Got >= All && !C->IsBonus(Piece);
+		if (bWholeNow)
 		{
 			ULyudQuests::Notify(this, TEXT("stamp_set"), LyudCityThingsImpl::Str(Set));
 		}
 		if (Screen)
 		{
 			const FString Title = LyudText::Get(LyudCityThingsImpl::Str(C->Title)).ToString();
-			Screen->Toast(LyudText::Get(Got >= All ? TEXT("city.coll.complete") : TEXT("city.coll.got"),
+			Screen->Toast(LyudText::Get(bWholeNow ? TEXT("city.coll.complete") : TEXT("city.coll.got"),
 				{ FStringFormatArg(Title), FStringFormatArg(Got), FStringFormatArg(All) }));
 		}
 	}
@@ -2262,6 +2265,9 @@ void ULyudCityThings::CollectionViews(TArray<FCollectionView>& Out) const
 		V.Title = LyudText::Get(LyudCityThingsImpl::Str(Row.Of->Title));
 		V.Reward = Row.Of->Reward.Any() ? LyudText::Get(LyudCityThingsImpl::Str(Row.Of->Reward.Name)) : FText::GetEmpty();
 		V.Got = Row.Got;
+		V.Needed = (int32)Row.Of->Needed();
+		V.GotNeeded = (int32)Model->CountNeededStamps(Row.Of->Id);
+		V.bComplete = Model->IsComplete(Row.Of->Id);
 		V.bRewarded = Row.bRewarded;
 		const int32 PieceCount = (int32)Row.Slots.size();
 		for (int32 PieceAt = 0; PieceAt < PieceCount; ++PieceAt)
@@ -2308,8 +2314,9 @@ void ULyudCityThings::ShowCollections(bool bPage)
 	FString Body;
 	for (const LyudCity::FCollection& C : Model->Collections)
 	{
-		const int32 Got = Model->CountStamps(C.Id);
-		const int32 All = (int32)C.Pieces.size();
+		// of the pieces the set needs (the sky set's bonus comet left out, as the diary's page counts)
+		const int32 Got = Model->CountNeededStamps(C.Id);
+		const int32 All = (int32)C.Needed();
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: collection %s: %d of %d"), *LyudCityThingsImpl::Str(C.Id), Got, All);
 		if (!Body.IsEmpty())
 		{
@@ -2380,7 +2387,7 @@ bool ULyudCityThings::AreCollectionsComplete() const
 	}
 	for (const LyudCity::FCollection& C : Model->Collections)
 	{
-		if (Model->CountStamps(C.Id) < (int)C.Pieces.size())
+		if (Model->CountNeededStamps(C.Id) < C.Needed())
 		{
 			return false;
 		}
@@ -2777,7 +2784,6 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: game beat %s %d:%d round %d"), UTF8_TO_TCHAR(LyudCity::GameBeatName(G.Beat)), G.Score, G.OppScore, G.Round);
 	}
 	// the language switched mid-game: the keys and the texts again in the new words (no beat, so no sound)
-	static FString GameLang;
 	const bool bRelang = LyudText::Language() != GameLang;
 	if (bRelang)
 	{
@@ -3310,7 +3316,6 @@ void ULyudCityThings::TickProcedure(AHeroCharacter* Hero, APlayerController* PC,
 		UE_LOG(LogLyudCity, Verbose, TEXT("CityThings: procedure step %d beat %d score %.2f/%d"), G.Step, (int32)G.Beat, G.Score, G.Scored);
 	}
 	// the language switched mid-procedure: the title and the texts again in the new words (no beat, so no fade or jump)
-	static FString ProcLang;
 	const bool bRelang = LyudText::Language() != ProcLang;
 	if (bRelang)
 	{
@@ -4273,7 +4278,6 @@ void ULyudCityThings::TickBook(AHeroCharacter* Hero, APlayerController* PC, bool
 		return;
 	}
 	// the language switched under an open text: the page again in the new words (the title, the page line, the keys)
-	static FString BookLang;
 	if (LyudText::Language() != BookLang)
 	{
 		BookLang = LyudText::Language();
