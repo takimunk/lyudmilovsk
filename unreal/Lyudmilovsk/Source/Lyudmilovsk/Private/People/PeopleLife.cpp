@@ -1483,9 +1483,12 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 						static const FName HeadBone(TEXT("head"));
 						const LP::FPerson& LookP = S.People[(size_t)St.LookAt];
 						const ANpcBody* LookBody = St.LookAt < Bodies.Num() ? Bodies[St.LookAt].Get() : nullptr;
-						if (LookBody && !LookBody->IsHidden() && LookBody->Mesh && LookBody->Mesh->GetBoneIndex(HeadBone) != INDEX_NONE)
+						// (the bone found once, its world transform taken by index: GetSocketLocation searched the mesh's and the
+						// skeleton's sockets and the name table again for each looker every frame)
+						const int32 LookHeadIndex = LookBody && !LookBody->IsHidden() && LookBody->Mesh ? LookBody->Mesh->GetBoneIndex(HeadBone) : INDEX_NONE;
+						if (LookHeadIndex != INDEX_NONE)
 						{
-							Target = LookBody->Mesh->GetSocketLocation(HeadBone);
+							Target = LookBody->Mesh->GetBoneTransform(LookHeadIndex).GetLocation();
 						}
 						else
 						{
