@@ -71,7 +71,7 @@ furniture tells their story, and they have something small for the hero to do.
   amateur caretaker (quest `home_singh`, answered from the cluster); Nora Kravets, a student (quest `home_kravets`, tides from the lighthouse log)
 - [~] P-T1H4 capsule_cluster: bridges, a paired capsule studio of a radio amateur. Stories 2026-11-13: Gunnar Okafor (quest
   `home_okafor`: a tune off the air found on the Saucer's jukebox)
-- [ ] P-T1H1, P-T2H1 cube_houses: one tilted cube house inside (three levels, sloping walls)
+- [~] P-T1H1, P-T2H1 cube_houses: one tilted cube house inside (three levels, sloping walls) (2026-12-12, branch interiors-1212-cube): P-T2H1's cube is the Duboviks' home of three levels (steep stair in the pillar as a storey link, living level with kitchen, kettle, record player, window that opens, tackle cupboard under a real open flight; bedrooms with two low beds under the slope, Mette's greenhouse and Lift the snail; the nook under a new glass ridge with Ananya's telescope, reached from below); both plots' decks got letter boxes in every pillar, pot plants and a bike rack. P-T1H1 keeps its two-level lift cube
 - [~] P-T1H2 cobogo_house: garden under the pilotis, the free curved stair, a flat with a breeze-block shadow pattern. Stories
   2026-11-13: Viktor Sergeyevich Holm, retired navigator (quest `home_holm`: the forecast for his watch log)
 - [~] P-T1H3, P-T3H1 twin_cylinder_house: the studio drum with the hexagon windows (a painter's workshop). Stories 2026-11-13:
@@ -193,7 +193,7 @@ rental, souvenirs, a dumpling house, a cheburek house, a beer bar). Each is now 
 
 ## Morning list, 2026-11-14 (seen, not fixed)
 
-- Mac walk tests: bridge house floor 4, stacked_boxes decks, cube house lift-only routing, capsule tower bridge landings, wave tower roof canopy (low near x 20), serpentine stair, cog club rings, terrace riser back strip, lifeguard ladder links.
+- Mac walk tests: bridge house floor 4, stacked_boxes decks, cube house lift-only routing (P-T1H1) and the Duboviks' stair links and open flight (P-T2H1), capsule tower bridge landings, wave tower roof canopy (low near x 20), serpentine stair, cog club rings, terrace riser back strip, lifeguard ladder links.
 - commune_slab: the hall_wallnews poster still hangs in front of the big window.
 - Not checked closely: kiosks 4 and 5; promenade variants rental, workshop, souvenirs, barber, books, cafe.
 - staff_* work spots and the fair roundabout operator need roles in town_life.py.
