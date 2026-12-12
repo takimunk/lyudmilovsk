@@ -3977,6 +3977,20 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		Anim->SetOnFeet(Transit == 0 && (Pose == EPersonPose::Walk || Pose == EPersonPose::Stand || Pose == EPersonPose::Look
 			|| Pose == EPersonPose::Talk || Pose == EPersonPose::Shovel || Pose == EPersonPose::Skate));
 	}
+	if (bSmooth && Transit == 0 && Pose != EPersonPose::Shovel)
+	{
+		// the legs go by what the body really does: walking where the life stands a moment (getting their breath, waiting
+		// for one of theirs) they stand; standing where the body still glides its last half-step in, they finish it
+		// (before the manner: it was told the life's pose, and played its own standing clip, a phone call, over the glide
+		// of that last half-step, or held its walking gesture while the body stood)
+		const bool bWasGait = Playing == NpcNames().Walk || Playing == NpcNames().Run;
+		const bool bMoving = GaitSpeed > (bWasGait ? 9.f : 18.f) * S;
+		const bool bStandPose = Pose == EPersonPose::Stand || Pose == EPersonPose::Look || Pose == EPersonPose::Talk;
+		if (Pose == EPersonPose::Walk ? !bMoving : (bFeet && bStandPose && bMoving && bWasGait))
+		{
+			Pose = Pose == EPersonPose::Walk ? EPersonPose::Stand : EPersonPose::Walk;
+		}
+	}
 	PlacePusher(Transit == 0 && Pose == EPersonPose::Shovel && Clip(PeopleClip::Push) != nullptr);
 	const bool bMannerClip = DriveManner(Pose, Transit, Speed);
 	// the life's own reading and eating clips: the book in both hands, the spoon in the right (they held nothing), unless a
@@ -4012,18 +4026,6 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	if (bMannerClip)
 	{
 		return;
-	}
-	if (bSmooth && Pose != EPersonPose::Shovel)
-	{
-		// the legs go by what the body really does: walking where the life stands a moment (getting their breath, waiting
-		// for one of theirs) they stand; standing where the body still glides its last half-step in, they finish it
-		const bool bWasGait = Playing == NpcNames().Walk || Playing == NpcNames().Run;
-		const bool bMoving = GaitSpeed > (bWasGait ? 9.f : 18.f) * S;
-		const bool bStandPose = Pose == EPersonPose::Stand || Pose == EPersonPose::Look || Pose == EPersonPose::Talk;
-		if (Pose == EPersonPose::Walk ? !bMoving : (bFeet && bStandPose && bMoving && bWasGait))
-		{
-			Pose = Pose == EPersonPose::Walk ? EPersonPose::Stand : EPersonPose::Walk;
-		}
 	}
 	switch (Pose)
 	{
