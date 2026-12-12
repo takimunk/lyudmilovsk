@@ -578,7 +578,7 @@ bool ALyudFunfair::SeatOf(const FRide& R, int32 Seat, FTransform& Out) const
 		const int32 B = (Seat / 2) % R.Boats;
 		const float Sx = (Seat % 2) ? 1.f : -1.f;
 		const double Deg = B == 0 ? double(R.HeroBoatDeg)
-			: (R.bGo ? LyudFunfair::BoatSwingDeg(LyudFunfair::Phase(LyudFunfairImpl::CycleOf(R.Run, R.Stand, R.Offset), ClockSeconds()), R.Run, R.Hang / 100.0, R.Swing, B) : 0.0);
+			: (R.bGo ? LyudFunfair::BoatGoSwingDeg(LyudFunfairImpl::CycleOf(R.Run, R.Stand, R.Offset), ClockSeconds(), R.Hang / 100.0, R.Swing, B) : 0.0);
 		const FQuat Base = FRotator(0.f, R.Yaw, 0.f).Quaternion();
 		// a swing forward carries the keel toward the frame's +X: a turn of -Deg about its Y
 		const FQuat Q = Base * FQuat(FVector::YAxisVector, -FMath::DegreesToRadians(Deg));
@@ -653,12 +653,12 @@ void ALyudFunfair::PoseRide(FRide& R, double Now, float Dt)
 			R.HeroBoatDeg = 0.f;
 		}
 		const FQuat Base = FRotator(0.f, R.Yaw, 0.f).Quaternion();
-		const double P = LyudFunfair::Phase(LyudFunfairImpl::CycleOf(R.Run, R.Stand, R.Offset), Now);
+		const LyudFunfair::FCycle Cyc = LyudFunfairImpl::CycleOf(R.Run, R.Stand, R.Offset);
 		for (int32 B = 0; B < R.BoatParts.Num(); B++)
 		{
 			if (UStaticMeshComponent* C = R.BoatParts[B].Get())
 			{
-				const double Deg = B == 0 ? double(R.HeroBoatDeg) : (bMoving ? LyudFunfair::BoatSwingDeg(P, R.Run, R.Hang / 100.0, R.Swing, B) : 0.0);
+				const double Deg = B == 0 ? double(R.HeroBoatDeg) : (bMoving ? LyudFunfair::BoatGoSwingDeg(Cyc, Now, R.Hang / 100.0, R.Swing, B) : 0.0);
 				const FVector Pivot = R.At + Base.RotateVector(FVector(0.0, (B - (R.Boats - 1) * 0.5) * R.Gap, R.Beam));
 				C->SetWorldLocationAndRotation(Pivot, Base * FQuat(FVector::YAxisVector, -FMath::DegreesToRadians(Deg)));
 			}

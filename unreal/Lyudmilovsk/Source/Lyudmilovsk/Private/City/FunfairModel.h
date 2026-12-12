@@ -206,6 +206,33 @@ namespace LyudFunfair
 		return MaxDeg * E * std::sin(2.0 * Pi * P / Tp + 1.7 * Boat);
 	}
 
+	/** Which go of its cycle game second T falls in (counted from the offset; negative before it). */
+	inline long long GoIndex(const FCycle& C, double T)
+	{
+		const double P = Period(C);
+		return P > 0.0 ? (long long)std::floor((T - C.Offset) / P) : 0;
+	}
+
+	/** 0..1 from a go and a boat, the same every time (a small integer hash). */
+	inline double GoDice(long long Go, int Boat)
+	{
+		unsigned long long X = (unsigned long long)Go * 0x9E3779B97F4A7C15ull + (unsigned long long)(Boat + 1) * 0xBF58476D1CE4E5B9ull;
+		X ^= X >> 31;
+		X *= 0x94D049BB133111EBull;
+		X ^= X >> 29;
+		return double(X >> 11) * (1.0 / 9007199254740992.0);
+	}
+
+	/** The share of MaxDeg a boat swings to in the go that game second T falls in: every go its riders pump a little
+	 *  differently (0.62..1, drawn from the go's number and the boat, so every machine and every load agrees). */
+	inline double BoatGoShare(const FCycle& C, double T, int Boat) { return 0.62 + 0.38 * GoDice(GoIndex(C, T), Boat); }
+
+	/** BoatSwingDeg for the go game second T falls in, its height that go's (BoatGoShare). */
+	inline double BoatGoSwingDeg(const FCycle& C, double T, double Length, double MaxDeg, int Boat)
+	{
+		return BoatSwingDeg(Phase(C, T), C.Run, Length, MaxDeg * BoatGoShare(C, T, Boat), Boat);
+	}
+
 	/** The hero's boat: a pendulum he pumps (W leans forward, S back). */
 	struct FBoat
 	{

@@ -127,6 +127,27 @@ int main()
 		CHECK(std::fabs(BoatPeriod(L) - 3.474) < 0.01 && BoatSwingDeg(50.0, 100.0, L, 34.0, 0) != BoatSwingDeg(50.0, 100.0, L, 34.0, 1),
 			"its own period %.2f s; the boats are out of step with each other", BoatPeriod(L));
 	}
+	// every go of the town's boats swings a little differently, the same on every machine
+	{
+		const FCycle Bc{ 100.0, 50.0, 60.0 };
+		double Lo = 1.0, Hi = 0.0;
+		bool bSameGo = true, bDiffers = false;
+		for (int Go = -3; Go < 200; Go++)
+		{
+			const double T0 = Bc.Offset + Go * Period(Bc);
+			const double Sh = BoatGoShare(Bc, T0 + 1.0, 1);
+			Lo = std::min(Lo, Sh);
+			Hi = std::max(Hi, Sh);
+			bSameGo &= GoIndex(Bc, T0 + 1.0) == Go && GoIndex(Bc, T0 + 149.0) == Go && BoatGoShare(Bc, T0 + 99.0, 1) == Sh;
+			bDiffers |= std::fabs(BoatGoShare(Bc, T0 + 1.0 + Period(Bc), 1) - Sh) > 0.05;
+		}
+		CHECK(bSameGo && bDiffers && Lo >= 0.62 && Hi <= 1.0 && Hi - Lo > 0.3,
+			"a boat's swing differs from go to go (%.0f%% to %.0f%% of its height), the same all through one go", Lo * 100.0, Hi * 100.0);
+		double Peak = 0.0;
+		for (double P = 0.0; P < 100.0; P += 0.02) Peak = std::max(Peak, std::fabs(BoatGoSwingDeg(Bc, Bc.Offset + 7 * 150.0 + P, 3.15, 34.0, 2)));
+		CHECK(std::fabs(Peak - 34.0 * BoatGoShare(Bc, Bc.Offset + 7 * 150.0, 2)) < 0.3 && BoatGoSwingDeg(Bc, Bc.Offset + 7 * 150.0 + 120.0, 3.15, 34.0, 2) == 0.0,
+			"its go swings to %.1f degrees and stands still between goes", Peak);
+	}
 	// the hero's boat
 	{
 		const double L = 3.0, Dt = 1.0 / 60.0;
