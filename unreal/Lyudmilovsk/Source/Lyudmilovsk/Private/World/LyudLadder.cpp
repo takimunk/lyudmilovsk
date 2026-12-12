@@ -649,7 +649,7 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 	// (written again when the language was switched while it is up: the menu's Settings page, shut with the ladder still in view)
 	// (and again if another prompt took the one slot while this one was up: the line was gone for good, E still climbing)
 	ULyudInventoryUI* PromptUI = ULyudInventoryUI::Get(this);
-	if (bShow != bPrompt || (bShow && (PromptLanguage != LyudText::Language() || (PromptUI && PromptUI->GetPromptOwner() != this))))
+	if (bShow != bPrompt || (bShow && (PromptLanguage != LyudText::Language() || (PromptUI && !PromptUI->GetPromptOwner()))))
 	{
 		bPrompt = bShow;
 		PromptLanguage = LyudText::Language();

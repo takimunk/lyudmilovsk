@@ -1112,12 +1112,15 @@ void ULyudKiteFlying::Say(const TCHAR* Key, float Seconds)
 void ULyudKiteFlying::ShowPrompt(const FText& Text)
 {
 	const FString& S = Text.ToString();
-	if (!S.IsEmpty() && S == LastPrompt)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld());
+	// on the screen already; unless another thing took the screen's one line and let it go meanwhile (a bench, a door
+	// walked past with the kite up): the keys and the air were gone for good while the same words were asked for
+	if (!S.IsEmpty() && S == LastPrompt && !(UI && !UI->GetPromptOwner()))
 	{
-		return;     // it is on the screen already
+		return;
 	}
 	LastPrompt = S;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld()))
+	if (UI)
 	{
 		UI->SetPrompt(this, Text);
 	}

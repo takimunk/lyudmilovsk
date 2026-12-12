@@ -297,6 +297,8 @@ struct ULyudCruise::FWork
 	TWeakObjectPtr<ALyudCityBuilding> Rock;
 	bool bRockApplied = false;
 	bool bRockShown = false;
+	/** The rock's building was looked for at least once (a level without it is looked through again only every ResendEvery). */
+	bool bRockLooked = false;
 	double RockMismatchM = 1e9;
 	float RockSwimFor = 0.f;
 	int32 WarnSaid = 0;
@@ -1030,8 +1032,11 @@ void ULyudCruise::Poll(float DeltaTime)
 	{
 		const bool bVisit = Hero && !bAboard && FVector::DistSquared2D(Hero->GetActorLocation(), RockWorld()) < FMath::Square(LyudCruiseImpl::RockVisitCm);
 		const bool bShow = Work->Model.AshoreStop >= 0 && (Work->RockMismatchM < LyudCruiseImpl::RockMatchM || bVisit || bHeroOnRock);
-		if (!Work->Rock.IsValid() && (bAll || !Work->bRockApplied))
+		// (looked for at once, then with the resends: with no rock in the level, !bRockApplied stayed true and the town's
+		// buildings were walked four times a second)
+		if (!Work->Rock.IsValid() && (bAll || !Work->bRockLooked))
 		{
+			Work->bRockLooked = true;
 			for (TActorIterator<ALyudCityBuilding> It(World); It; ++It)
 			{
 				if (It->PlotId == LyudCruiseImpl::RockPlot)

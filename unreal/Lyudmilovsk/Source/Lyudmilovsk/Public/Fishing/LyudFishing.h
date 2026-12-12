@@ -359,6 +359,7 @@ private:
 	 *  gull_snatch, UBirdLifeSubsystem::AddMorsel): its morsel id (-1: none), how long it lies there, its item. */
 	int32 GullMorsel = -1;
 	float GullMorselLeft = 0.f;
+	float GullGrams = 0.f;
 	FName GullFish, GullSpecies;
 	void UpdateGullMorsel(float DeltaTime);
 	float FishWriggle = 0.f;
