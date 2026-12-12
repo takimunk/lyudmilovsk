@@ -2,18 +2,10 @@
  "id": "weights_clank",
  "kind": "sfx",
  "file": "audio/sfx/city/weights_clank_01.wav",
- "generator": "tools/town_sounds.py",
- "recipe": "weights",
- "seed": 8121,
+ "generator": "tools/acts_sounds.py",
+ "seed": 7311,
  "seconds": 2.0,
- "sha256": "924065c8d334ea2ff29db0445e5dc3c580104dc8ff24056f827ed8a5aae20f7b",
+ "sha256": "fd15be2601ad59b71e3fcdba96cccbd39fca171376db6cdd4df5c9436f69ed81",
  "loop": false,
- "levels": {
-  "peak_db": -4.0,
-  "rms_db": -21.63,
-  "active_rms_db": -20.93,
-  "dc": 0.0
- },
- "replaces": "silent",
- "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+ "license": "Procedural (tools/acts_sounds.py); released by the project under CC BY 4.0."
 }

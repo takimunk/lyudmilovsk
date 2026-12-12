@@ -1621,7 +1621,9 @@ void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerControl
 	// (E shared with the people about: not while one is being talked to)
 	// (nor the press that sets the hired deck chair up, moves it or sits him in it)
 	const ULyudBeachHire* Hire = ULyudBeachHire::Get(this);
-	if (bCanAct && !bScreenUp && !(Hire && Hire->HoldsUseKey()) && ANpcTalkDirector::UsePressed(&PC))
+	// (nor while another system's line is up over the shore's, a talk offer or a pick-up: one E did that and searched the
+	// shingle, picked a find or started the swim unseen)
+	if (bCanAct && !bScreenUp && !(Hire && Hire->HoldsUseKey()) && (!KeysUI || KeysUI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(&PC))
 	{
 		if (NearFind >= 0)
 		{

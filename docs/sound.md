@@ -63,8 +63,7 @@ read only): the bees round the old orchard's hives (May-September, 9-19 h, dry, 
 brook's runnels through the reedbed where frogs croak on warm spring nights (April-June, over 10 C). Still to do: a
 reader in `ULyudSoundscapeSubsystem` (one looping component per point within `audible`, faded by the conditions; the
 pools list in `LoadSounds` needs the group's ids added), and generating `bees_hive` and `frogs_reed` (specs pinned in
-`audio/sounds.json`, group `animals`; 2026-12-11 made procedurally by `tools/town_sounds.py`, 12 s loops each, pooled in
-`LoadSounds` as `Animals`; `tools/gen_sounds.py --sfx bees_hive frogs_reed` would replace them with paid takes). Rerun
+`audio/sounds.json`, group `animals`; `tools/gen_sounds.py --sfx bees_hive frogs_reed` on the Mac, 42 s of sound, ~$0.09). Rerun
 `python3 tools/sound_points.py` when the orchard or the brook moves.
 
 ## Music

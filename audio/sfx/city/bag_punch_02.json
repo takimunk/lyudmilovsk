@@ -2,18 +2,10 @@
  "id": "bag_punch",
  "kind": "sfx",
  "file": "audio/sfx/city/bag_punch_02.wav",
- "generator": "tools/town_sounds.py",
- "recipe": "bag_punch",
- "seed": 8102,
- "seconds": 1.4,
- "sha256": "f71b216c5e8486c36103411ba61459bb0f890102ac1d9e21ad2545b30d1e580a",
+ "generator": "tools/acts_sounds.py",
+ "seed": 7302,
+ "seconds": 1.6,
+ "sha256": "9259b14e14e28fafc2a13ca38198175aabc345c6e996db434caed65e97535501",
  "loop": false,
- "levels": {
-  "peak_db": -4.0,
-  "rms_db": -24.59,
-  "active_rms_db": -18.6,
-  "dc": 1e-05
- },
- "replaces": "silent (no pool)",
- "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+ "license": "Procedural (tools/acts_sounds.py); released by the project under CC BY 4.0."
 }

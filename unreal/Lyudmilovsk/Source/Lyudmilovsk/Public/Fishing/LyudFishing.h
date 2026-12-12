@@ -345,6 +345,9 @@ private:
 	FText LastPrompt;
 	/** What the prompt was built from (state, bait, tension step, the last words said): rebuilt only when it changes. */
 	uint64 PromptKey = ~0ull;
+	/** The languages the kitchen offer and the fishing prompt were last written in (a switch writes them again). */
+	FString KitchenLang;
+	FString FishPromptLang;
 	uint32 SayCount = 0;
 	/** Where the cast went from (world, at the water's height) and which way (unit, flat); the float or fish lies at Origin + Dir(Side) * Distance. */
 	FVector Origin = FVector::ZeroVector;

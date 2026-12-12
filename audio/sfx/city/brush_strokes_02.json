@@ -2,18 +2,10 @@
  "id": "brush_strokes",
  "kind": "sfx",
  "file": "audio/sfx/city/brush_strokes_02.wav",
- "generator": "tools/town_sounds.py",
- "recipe": "brush_strokes",
- "seed": 8212,
- "seconds": 3.0,
- "sha256": "49290fc1565254321523602d70434af15536487f7b710e20febb5696f681c9f6",
+ "generator": "tools/acts_sounds.py",
+ "seed": 7342,
+ "seconds": 1.9,
+ "sha256": "f39b4407eb43524c531e192b48e981669b15d7cd7add0f068cbd610c04cdeb21",
  "loop": false,
- "levels": {
-  "peak_db": -11.0,
-  "rms_db": -33.21,
-  "active_rms_db": -31.67,
-  "dc": 0.0
- },
- "replaces": "silent",
- "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+ "license": "Procedural (tools/acts_sounds.py); released by the project under CC BY 4.0."
 }

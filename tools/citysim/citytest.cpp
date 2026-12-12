@@ -1044,12 +1044,36 @@ static void RealChecks(const std::string& Path)
 	// (holidaychecks.h asks them on their days)
 	// + 2: the radio operator's two topics of the quest ship_farlight (farlight.move waits for the flag cruise_day2, the
 	// answer for the move heard and the keeper's reply: tools/city/content/x_farlight.json)
+	// + 2: the map-place quests' thanks (alley.feeder.done, cable.sunset.done) wait for their quest's last stage
+	// (tools/city/content/x_place_quests.json)
+	// + 2: the edge quests' "I have seen it" (library.topi.done, lifeguard.hatch.done: offered at their quest's last stage,
+	// tools/city/content/x_edge_quests.json)
+	// + 2: the cart quests' "I have done it" (news.soda.done, street_kvass.float.done: offered at their quest's last stage,
+	// tools/city/content/x_cart_quests.json)
+	{
+		// the sky set's comet is a bonus piece: the set is whole without it, and the comet still stamps
+		FModel Sky = M;
+		const FCollection* C = Sky.FindCollection("sky");
+		bool bOk = C && C->IsBonus("comet") && C->Needed() == (int)C->Pieces.size() - 1;
+		if (C)
+		{
+			for (const std::string& P : C->Pieces)
+			{
+				if (!C->IsBonus(P))
+				{
+					Sky.GiveStamp("sky/" + P);
+				}
+			}
+			bOk = bOk && Sky.IsComplete("sky") && Sky.GiveStamp("sky/comet") && Sky.CountStamps("sky") == (int)C->Pieces.size();
+		}
+		CHECK(bOk, "the sky set is whole without its bonus comet, and the comet still stamps");
+	}
 	int Festive = 0;
 	for (int I = 0; I < (int)M.Topics.size(); ++I)
 	{
 		Festive += M.Topics[(size_t)I].When.IsFestive() && !Reached.count(I) ? 1 : 0;
 	}
-	CHECK((int)Reached.size() + 6 + 5 + 2 + 1 + 2 + Festive >= (int)M.Topics.size(), "%d of %d topics are offered on a fresh save at some hour (the rest wait for heard, did, read or count; %d for their holiday)",
+	CHECK((int)Reached.size() + 6 + 5 + 2 + 1 + 2 + 2 + 2 + 2 + Festive >= (int)M.Topics.size(), "%d of %d topics are offered on a fresh save at some hour (the rest wait for heard, did, read or count; %d for their holiday)",
 		(int)Reached.size(), (int)M.Topics.size(), Festive);
 	// the room tones: every tone a plot names is there, a closed tone is a tone, volumes in 0..1, every min <= max
 	int BadTone = 0, Loud = 0;

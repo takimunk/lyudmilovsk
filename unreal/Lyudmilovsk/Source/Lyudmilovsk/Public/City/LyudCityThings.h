@@ -199,7 +199,14 @@ public:
 		/** Beside each slot (docs/city_interiors.md "Piece names"): the piece's name once he has it, else its hint (its clue,
 		 *  where to look, or which of how many it is). */
 		TArray<FText> Labels;
+		/** Every piece he has (a bonus piece too: the sky set's comet). */
 		int32 Got = 0;
+		/** The pieces the set needs to be whole (its bonus pieces left out), and how many of those he has: the page's
+		 *  "n of m" (the sky set reads 14 of 14 without its comet). */
+		int32 Needed = 0;
+		int32 GotNeeded = 0;
+		/** Whole: every needed piece (LyudCity::FModel::IsComplete), the bonus ones or not. */
+		bool bComplete = false;
 		bool bRewarded = false;
 		/** Days left of a reward that makes a good free (0: none, or over). */
 		int32 FreeDays = 0;
@@ -572,6 +579,10 @@ private:
 	int32 PromptedAct = -1;
 	/** The language the prompt line was last written in (a switch writes it again). */
 	FString PromptedLang;
+	/** The languages the game, procedure and book pages were last written in. */
+	FString GameLang;
+	FString ProcLang;
+	FString BookLang;
 	int32 Picked = -1;
 	float PickClock = 0.f;
 	/** Past the town box: nothing is picked until the hero comes back. */

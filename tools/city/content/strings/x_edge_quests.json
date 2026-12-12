@@ -1,0 +1,133 @@
+{
+ "_doc": "The edge quests (x_edge_quests.json): the staff topics city.ask.library.topi[.done], city.ask.lifeguard.hatch[.done] (titles and .N lines), quest.<id>.title|desc|done, quest.<id>.<stage>.log, quest.<id>.<objective>.obj.",
+ "city.ask.library.topi": {
+  "ru": "Кто поставил таблички у дюн?",
+  "en": "Who put up the plates by the dunes?",
+  "ja": "砂丘の看板は誰が立てたの？"
+ },
+ "city.ask.library.topi.1": {
+  "ru": "— Таблички в конце восточной дороги? «Дальше не ходить». Я перебрала всю подшивку: в самой старой газете они уже стоят, а кто их поставил — ни строчки.",
+  "en": "\"The plates at the end of the east road? 'Do not go further.' I went through the whole run of papers: in the oldest one they are already standing, and not a line on who put them up.\"",
+  "ja": "「東の道の突き当たりの看板？『これより先へ行くな』の。綴じ込みを全部めくったけど、いちばん古い新聞にもう立っているの。誰が立てたのかは一行もない」"
+ },
+ "city.ask.library.topi.2": {
+  "ru": "— Старики говорят: днём песок сам разворачивает человека к городу. А кто поздно ходит по восточной дороге, видит за дюнами свет. Я не ходила. Я библиотекарь, а не смельчак.",
+  "en": "\"The old people say that by day the sand itself turns you back towards the town. And those who walk the east road late see a light beyond the dunes. I haven't been. I'm a librarian, not a daredevil.\"",
+  "ja": "「お年寄りが言うには、昼間は砂のほうが人を町へ向き直らせるんですって。夜遅く東の道を歩く人は、砂丘の向こうに光を見るそうよ。わたしは行ったことがない。司書であって、勇者じゃないもの」"
+ },
+ "city.ask.library.topi.3": {
+  "ru": "— В краеведческой папке про Топи пусто, даже снимка нет. Аппарат у тебя есть? Сними таблички, только дальше них не ходи. Проявишь, принеси карточку сюда.",
+  "en": "\"The local history folder on Topi is empty, not even a photograph. Have you a camera? Take the plates, only don't go past them. Develop it and bring the print here.\"",
+  "ja": "「郷土資料のトピのファイルは空っぽ。写真一枚ないの。カメラは持ってる？看板を撮ってきて。ただし、その先へは行かないこと。現像したら、写真をここへ持ってきてね」"
+ },
+ "city.ask.library.topi.done": {
+  "ru": "Я снял таблички у дюн",
+  "en": "I've photographed the plates by the dunes",
+  "ja": "砂丘の看板を撮ってきたよ"
+ },
+ "city.ask.library.topi.done.1": {
+  "ru": "— Покажи. Если на карточке таблички и песок за ними, папке будет с чего начаться. А если ещё не снял, днём лучше: ночью там, говорят, светло не от фонарей.",
+  "en": "\"Show me. If the print has the plates and the sand behind them, the folder will have somewhere to start. And if you haven't taken it yet, go by day: at night, they say, the light out there isn't from street lamps.\"",
+  "ja": "「見せて。看板とその向こうの砂が写っていれば、ファイルの始まりになる。まだ撮っていないなら昼に行って。夜のあそこは、街灯じゃない光で明るいんですって」"
+ },
+ "city.ask.lifeguard.hatch": {
+  "ru": "Что там за люк на дне?",
+  "en": "What's this about a hatch on the sea bed?",
+  "ja": "海の底のハッチって何？"
+ },
+ "city.ask.lifeguard.hatch.1": {
+  "ru": "— А, мальчишки рассказали? Божатся, что за клубом, далеко за буйками, на дне лежит круглый люк. Как на подводной лодке.",
+  "en": "\"Ah, the boys told you? They swear that past the club, far out beyond the buoys, there's a round hatch lying on the bottom. Like on a submarine.\"",
+  "ja": "「ああ、子どもたちから聞いた？クラブの先、ブイよりずっと沖の海底に、丸いハッチがあるって言い張るんだ。潜水艦のみたいなやつ」"
+ },
+ "city.ask.lifeguard.hatch.2": {
+  "ru": "— Я туда на лодке ходил. Вода прозрачная, песок, моё весло — и всё. Может, не там смотрел. Может, они выдумывают.",
+  "en": "\"I rowed out there. Clear water, sand, my own oar, and that's all. Maybe I looked in the wrong place. Maybe they're making it up.\"",
+  "ja": "「ボートで行ってみたよ。澄んだ水と、砂と、自分のオール。それだけ。場所が違ったのかもしれない。作り話かもしれない」"
+ },
+ "city.ask.lifeguard.hatch.3": {
+  "ru": "— За буйки плавать я тебе не велю, я спасатель. Но если всё-таки поплывёшь, а плавают все, посмотри вниз. Он на карте у тебя должен быть. Потом скажешь мне, есть он или нет.",
+  "en": "\"I won't tell you to swim past the buoys: I'm a lifeguard. But if you go anyway, and everyone does, look down. It should be on your map. Then tell me whether it's there or not.\"",
+  "ja": "「ブイの外へ泳げとは言わない。ぼくは監視員だから。でも、もし行くなら、みんな行くんだけど、下を見てごらん。地図に載ってるはずだ。あったかどうか、あとで教えて」"
+ },
+ "city.ask.lifeguard.hatch.done": {
+  "ru": "Люк на дне правда есть",
+  "en": "The hatch on the bottom is real",
+  "ja": "海底のハッチ、本当にあったよ"
+ },
+ "city.ask.lifeguard.hatch.done.1": {
+  "ru": "— Правда? Круглый, на песке, и ничего вокруг? Кто ж люк в море ставит… Запишу в журнал: «Люк. Есть». А в графе «куда ведёт» пусть пока будет пусто.",
+  "en": "\"Really? Round, on the sand, and nothing round it? Who puts a hatch in the sea… I'll write it in the log: 'Hatch. Present.' And the column 'leads to' can stay empty for now.\"",
+  "ja": "「本当に？丸くて、砂の上で、まわりには何もない？海にハッチなんて誰が付けるんだろう……日誌に書いておくよ。『ハッチ。あり』。『行き先』の欄は、今のところ空けておこう」"
+ },
+ "quest.topi_plates.title": {
+  "ru": "Таблички у песка",
+  "en": "The plates by the sand",
+  "ja": "砂の前の看板"
+ },
+ "quest.topi_plates.desc": {
+  "ru": "Библиотекарь говорит, что таблички «Дальше не ходить» в конце восточной дороги стоят дольше, чем выходят газеты, и никто не знает, кто их поставил. В краеведческой папке о Топи нет даже снимка. Она попросила снять таблички, но дальше них не ходить.",
+  "en": "The librarian says the 'Do not go further' plates at the end of the east road are older than the newspapers, and nobody knows who put them up. The local history folder on Topi hasn't even a photograph. She asked me to photograph the plates, and not to go past them.",
+  "ja": "司書さんの話では、東の道の突き当たりの『これより先へ行くな』の看板は新聞より古くて、誰が立てたのか誰も知らない。郷土資料のトピのファイルには写真一枚ない。看板を撮ってきてほしい、ただしその先へは行かないで、と頼まれた。"
+ },
+ "quest.topi_plates.shot.log": {
+  "ru": "Нужен кадр у табличек: пройти по главной улице на восток, до самого края песка, навести резкость и снять. Снимок считается, когда плёнка проявлена: в ателье к утру или своими руками в «Шестерне».",
+  "en": "I need a frame taken at the plates: follow the main street east to where the sand begins, focus and shoot. A picture counts once the film is developed: at the studio by morning, or with my own hands at the Cog.",
+  "ja": "看板のところで一枚。大通りを東へ、砂が始まるところまで行って、ピントを合わせて撮る。写真はフィルムを現像してはじめて数に入る。写真館なら翌朝、「歯車」なら自分の手で。"
+ },
+ "quest.topi_plates.shot_plates.obj": {
+  "ru": "Снять таблички у Топей",
+  "en": "Photograph the plates at Topi",
+  "ja": "トピの看板を撮る"
+ },
+ "quest.topi_plates.show.log": {
+  "ru": "Таблички проявлены, и песок за ними тоже, до самого неба. Библиотека открыта со вторника по воскресенье, с десяти до восьми: отнесу карточку на абонемент.",
+  "en": "The plates are developed, and the sand behind them too, right up to the sky. The library is open Tuesday to Sunday, ten till eight: I'll take the print to the lending desk.",
+  "ja": "看板が現像できた。その向こうの砂も、空まで写っている。図書館は火曜から日曜、十時から八時まで。写真を貸出カウンターへ持っていこう。"
+ },
+ "quest.topi_plates.show_print.obj": {
+  "ru": "Показать снимок библиотекарю",
+  "en": "Show the print to the librarian",
+  "ja": "司書さんに写真を見せる"
+ },
+ "quest.topi_plates.done": {
+  "ru": "Библиотекарь подписала на обороте: «Топи. Таблички: две. Написано: дальше не ходить» — и положила карточку в пустую папку, первой. Дала тридцать рублей из кассы «на краеведение» и плёнку. «Ты ведь вернулся. Это тоже запишу».",
+  "en": "The librarian wrote on the back: 'Topi. Plates: two. Written on them: do not go further', and put the print into the empty folder, the first. She gave me thirty roubles from the 'local history' cash box and a film. \"You came back, after all. I'll note that too.\"",
+  "ja": "司書さんは裏に『トピ。看板二枚。これより先へ行くな、と書いてある』と書いて、空のファイルの一枚目に入れた。「郷土資料」の箱から三十ルーブルと、フィルムを一本くれた。「ちゃんと帰ってきたものね。それも書いておくわ」"
+ },
+ "quest.sea_hatch.title": {
+  "ru": "Круглый люк",
+  "en": "The round hatch",
+  "ja": "丸いハッチ"
+ },
+ "quest.sea_hatch.desc": {
+  "ru": "Спасатель рассказал, что мальчишки божатся: далеко за клубом, за буйками, на дне лежит круглый люк. Сам он ходил туда на лодке и ничего не нашёл. Просил посмотреть, если я всё-таки туда поплыву, и сказать ему, есть люк или нет.",
+  "en": "The lifeguard says the boys swear there's a round hatch lying on the bottom far out past the club, beyond the buoys. He rowed out there himself and found nothing. He asked me to look if I swim out there anyway, and tell him whether the hatch is there or not.",
+  "ja": "監視員さんの話では、子どもたちは、クラブの先のブイよりずっと沖の海底に丸いハッチがあると言い張っている。彼自身はボートで行って何も見つけられなかった。もし僕が泳いでいくなら見てきて、あったかどうか教えてほしい、と言われた。"
+ },
+ "quest.sea_hatch.swim.log": {
+  "ru": "Люк на карте отмечен в море, напротив клуба, метров четыреста от берега. Доплыть, нырнуть (C) и посмотреть вниз. Вода там холодная и глубокая: лучше в тихий день.",
+  "en": "The hatch is marked on the map out at sea, off the club, some four hundred metres from the shore. Swim there, dive (C) and look down. The water there is cold and deep: better on a calm day.",
+  "ja": "ハッチは地図の海の上、クラブの沖、岸から四百メートルほどのところに印がある。泳いでいって、潜って（C）、下を見る。あそこの水は冷たくて深い。凪の日がいい。"
+ },
+ "quest.sea_hatch.over_hatch.obj": {
+  "ru": "Доплыть до люка на дне",
+  "en": "Swim out to the hatch on the sea bed",
+  "ja": "海底のハッチまで泳ぐ"
+ },
+ "quest.sea_hatch.tell.log": {
+  "ru": "Люк есть. Круглый, лежит на чистом песке, как будто его только что поставили. Спасатели на вышках с десяти до семи: рассказать.",
+  "en": "The hatch is there. Round, lying on clean sand as if it had only just been put there. The lifeguards are on the towers from ten till seven: go and tell.",
+  "ja": "ハッチはあった。丸くて、きれいな砂の上に、たった今置かれたみたいにある。監視員さんは十時から七時まで塔にいる。知らせに行こう。"
+ },
+ "quest.sea_hatch.tell_lifeguard.obj": {
+  "ru": "Рассказать спасателю на вышке",
+  "en": "Tell the lifeguard at the tower",
+  "ja": "塔の監視員さんに知らせる"
+ },
+ "quest.sea_hatch.done": {
+  "ru": "Спасатель долго смотрел в море, туда, где буйки, и записал в журнал: «Люк. Есть». Графу «куда ведёт» оставил пустой. Дал двадцать рублей и ракушку: «Мальчишки со дна носят. Эту — оттуда, говорят».",
+  "en": "The lifeguard looked out to sea for a long time, towards the buoys, and wrote in the log: 'Hatch. Present.' He left the column 'leads to' empty. He gave me twenty roubles and a shell: \"The boys bring them up off the bottom. This one's from out there, they say.\"",
+  "ja": "監視員さんは長いことブイのほうの海を見て、日誌に『ハッチ。あり』と書いた。『行き先』の欄は空けたままにした。二十ルーブルと貝殻を一つくれた。「子どもたちが海の底から拾ってくるんだ。これはあそこのだって」"
+ }
+}

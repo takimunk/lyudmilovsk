@@ -203,6 +203,9 @@ private:
 		float LookIn = 0.f;
 		float HintIn = 0.f;         // s to the next look at what to tell the hero who holds its line
 		bool bAsked = false;        // its owner has asked the hero to get it down ("kite ask")
+		/** A story's kite, hung by the game for a quest (Tyoma's in the poplar: "tyoma"): it does not go by itself, and got
+		 *  down it is also "kite rescue_<Story>". */
+		FName Story;
 	};
 
 	void TickHero(float DeltaTime);
@@ -228,6 +231,9 @@ private:
 	void AddCaught(const TSharedPtr<LyudKite::FKite>& Sim, ALyudKite* Actor, int32 Person, FName Item, const FVector& Hand, const FVector& Wind);
 	void RemoveCaught(int32 Index, bool bDestroyActor);
 	void FinishRescue(int32 Index);
+	/** kite_poplar on its "rescue" stage: Tyoma's diamond hangs in its poplar by Sun Square whenever the hero is near
+	 *  enough to come and see (it has hung there since spring); off that stage it is not there. */
+	void TickPoplarKite(float DeltaTime);
 	/** The nearest of the town within WithinCm who is out with the kites (flying one or watching), or -1. */
 	int32 FindHelper(const FVector& Near, float WithinCm = 400.f) const;
 	void LookUpActivities();
@@ -309,6 +315,8 @@ private:
 	TWeakObjectPtr<class UHeroReachComponent> LineHoldReach;
 	float TugIn = 0.f;
 	bool bRescuePrompt = false;
+	/** s to the next look at kite_poplar's stage (TickPoplarKite). */
+	float PoplarIn = 0.f;
 
 	UPROPERTY(Transient) TArray<TObjectPtr<ALyudKite>> Pool;
 	UPROPERTY(Transient) TArray<TObjectPtr<ALyudKite>> Made;

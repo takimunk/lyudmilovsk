@@ -920,6 +920,20 @@
    "prompt": "A barbell with iron plates set down on a rack, heavy metal clank and rattle, gym, close, no voices"
   },
   {
+   "id": "bag_punch",
+   "group": "city",
+   "variants": 3,
+   "duration": 1.5,
+   "prompt": "A boxing glove punching a heavy leather punching bag, a deep thud, the chain jingling as it swings, gym, close, no voices"
+  },
+  {
+   "id": "pool_splash",
+   "group": "city",
+   "variants": 3,
+   "duration": 3.0,
+   "prompt": "A swimmer diving into an indoor swimming pool, a splash and water falling back, tiled hall echo, no voices"
+  },
+  {
    "id": "wheel_hum",
    "group": "city",
    "variants": 1,
@@ -946,27 +960,6 @@
    "variants": 3,
    "duration": 2.5,
    "prompt": "Old wooden floorboards creaking under two slow steps, quiet house, close"
-  },
-  {
-   "id": "bag_punch",
-   "group": "city",
-   "variants": 3,
-   "duration": 1.4,
-   "prompt": "A boxing glove punching a heavy leather punching bag in a gym, a deep thump, the chains jingling as it swings, close"
-  },
-  {
-   "id": "pool_splash",
-   "group": "city",
-   "variants": 3,
-   "duration": 2.4,
-   "prompt": "Someone jumping into an indoor swimming pool, a big splash, water falling back, tiled hall echo"
-  },
-  {
-   "id": "leaves_rustle",
-   "group": "city",
-   "variants": 3,
-   "duration": 3.0,
-   "prompt": "A rake drawn through dry fallen leaves on the ground, two or three slow pulls, crisp crackle, outdoors, close"
   },
   {
    "id": "tannoy_chime",

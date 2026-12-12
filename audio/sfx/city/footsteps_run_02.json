@@ -2,18 +2,10 @@
  "id": "footsteps_run",
  "kind": "sfx",
  "file": "audio/sfx/city/footsteps_run_02.wav",
- "generator": "tools/town_sounds.py",
- "recipe": "footsteps_run",
- "seed": 8132,
- "seconds": 3.0,
- "sha256": "aa45a8fc7c6b393e123c362c986cb2c2f0ce11f96fa87d4e618a7c8269fd4b67",
+ "generator": "tools/acts_sounds.py",
+ "seed": 7362,
+ "seconds": 2.4,
+ "sha256": "465bbbf166d469b797d25a0c9a364ec7031d9e4d18d506150e3e69b016f34941",
  "loop": false,
- "levels": {
-  "peak_db": -6.0,
-  "rms_db": -30.15,
-  "active_rms_db": -25.39,
-  "dc": 1e-05
- },
- "replaces": "silent",
- "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+ "license": "Procedural (tools/acts_sounds.py); released by the project under CC BY 4.0."
 }

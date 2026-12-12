@@ -27,6 +27,10 @@ at zero. Levels match the procedural groups already in the game (festival, city,
 then unreal/scripts/import_audio.py with IMPORT_ONLY=audio/sfx/city/ (and audio/sfx/animals/ for the bees and the frogs):
 /Game/Audio/<Group>/S_<id>_<nn>. Each wav has a .json sidecar (generator, seed, sha256, loop, measured levels). Released
 under CC BY 4.0 with the project's assets.
+
+The wavs are not committed until Dima has listened (LFS: finished assets only): the cloud commits this recipe and the
+sidecars; make them on the Mac, listen, then commit. The gym's, the easel's and the pool's sounds are
+tools/acts_sounds.py's, the choir, the piano, the birds, the leaves, the bees and the frogs tools/nature_sounds.py's.
 """
 import argparse
 import hashlib
@@ -213,145 +217,6 @@ def whole(f, n):
 
 # ------------------------------------------------------------------------------------------- sport and games, the gym
 
-def bag_punch(rng, k):
-    """A glove into a heavy leather bag: the leather's slap, the sand's dead thump, the chains jingling as it swings."""
-    n = N(1.4)
-    x = np.zeros(n)
-    hits = [0.05] if k == 0 else [0.05, 0.05 + rng.uniform(0.28, 0.36)]
-    if k == 2:
-        hits.append(hits[-1] + rng.uniform(0.18, 0.24))
-    for i, at in enumerate(hits):
-        a = N(at)
-        g = 1.0 if i == len(hits) - 1 else 0.75
-        add(x, thud(rng, rng.uniform(62, 75), 0.5, 0.07, 0.8, 0.6, 600) * g, a)
-        slap = band(rng.standard_normal(N(0.05)), 500, 4500) * dec(N(0.05), 0.006, 0.0003)
-        add(x, slap * 0.9 * g, a)
-        # the chains on the ceiling hook: small steel links knocking a beat after the hit, dying away
-        for c in range(rng.integers(4, 8)):
-            at2 = at + 0.06 + c * rng.uniform(0.03, 0.07)
-            add(x, strike(rng, ((rng.uniform(2800, 3600), 0.02, 1.0), (rng.uniform(5200, 6400), 0.012, 0.6)), 0.12, noise=0.1, lo=2000)
-                * 0.05 * g * math.exp(-c * 0.35), N(at2))
-    x = room(x, rng, 0.7, 0.18, 150, 5000)
-    return finish(x, -4.0, 0.002, 0.1)
-
-
-def foosball(rng, k):
-    """Table football: the rods slid and spun, the cork ball cracking off the plastic men, the boards, and into the goal."""
-    n = N(2.5)
-    x = np.zeros(n)
-    man = ((1650, 0.012, 1.0), (3300, 0.007, 0.6), (5200, 0.004, 0.3))     # hard plastic figure
-    wall = ((420, 0.03, 1.0), (980, 0.02, 0.6), (2100, 0.01, 0.3))        # the cabinet's wooden side
-    t = 0.08
-    while t < 1.6:
-        what = rng.random()
-        if what < 0.55:
-            add(x, strike(rng, man, 0.15, noise=0.4, lo=800) * rng.uniform(0.6, 1.0), N(t))
-            # the rod knocking in its bushing as it is jerked
-            add(x, strike(rng, ((900, 0.01, 1.0), (2600, 0.006, 0.4)), 0.1, noise=0.2) * 0.25, N(t - 0.01))
-        elif what < 0.8:
-            add(x, strike(rng, wall, 0.2, noise=0.5, lo=200, hi=5000) * rng.uniform(0.5, 0.8), N(t))
-        else:
-            # a spin: the row of men whirling, a fast ratchet of rod and figures
-            for s in range(rng.integers(5, 9)):
-                add(x, strike(rng, man, 0.08, noise=0.3, lo=1000) * 0.2, N(t + s * 0.022))
-        t += rng.uniform(0.09, 0.26)
-    # the goal: the ball thunks into the box and rattles down the chute
-    g = N(t + 0.1)
-    add(x, thud(rng, 140, 0.3, 0.04, 0.4, 0.5, 1500) * 0.9, g)
-    rattle = band(rng.standard_normal(N(0.6)), 300, 3000) * dec(N(0.6), 0.18, 0.01) * \
-        (0.5 + 0.5 * np.sign(np.sin(TAU * np.cumsum(np.linspace(26, 9, N(0.6))) / RATE)))
-    add(x, rattle * 0.4, g + N(0.05))
-    x = room(x, rng, 0.6, 0.15)
-    return finish(x, -5.0, 0.002, 0.08)
-
-
-def weights(rng, k):
-    """Iron plates on a barbell: plate against plate (a clank of thick iron discs), the bar set down in its rack."""
-    n = N(2.0)
-    x = np.zeros(n)
-    plate = [(f, d, g) for f, d, g in ((372, 0.35, 1.0), (596, 0.22, 0.7), (1086, 0.14, 0.55), (1710, 0.08, 0.4), (2650, 0.05, 0.3))]
-    bar = ((165, 0.5, 0.6), (455, 0.35, 0.8), (892, 0.22, 0.5), (1474, 0.12, 0.3))   # a 28 mm steel tube: 1 : 2.76 : 5.40 : 8.93
-    t = 0.06
-    for i in range(2 if k != 1 else 1):
-        add(x, strike(rng, plate, 1.2, noise=0.5, lo=300) * rng.uniform(0.7, 1.0), N(t))
-        add(x, strike(rng, plate, 1.0, noise=0.3, lo=300) * 0.4, N(t + rng.uniform(0.012, 0.02)))   # the plates chatter
-        t += rng.uniform(0.25, 0.4)
-    # into the rack: the bar's ring and the upright's thud, both sides a hair apart
-    add(x, thud(rng, 85, 0.4, 0.05, 0.6, 0.6, 1200) * 0.8, N(t))
-    add(x, strike(rng, bar, 1.4, noise=0.3, lo=400) * 0.8, N(t))
-    add(x, strike(rng, bar, 1.2, noise=0.2, lo=400) * 0.5, N(t + rng.uniform(0.02, 0.05)))
-    add(x, strike(rng, plate, 0.9, noise=0.2, lo=300) * 0.35, N(t + 0.03))
-    x = room(x, rng, 1.1, 0.22, 150, 6000)
-    return finish(x, -4.0, 0.002, 0.15)
-
-
-def footsteps_run(rng, k):
-    """A few running strides going past: trainers on a sprung gym floor (take 1, a squeak on the turn), or spikes on a
-    cinder track (take 2, the grit crunching)."""
-    n = N(3.0)
-    x = np.zeros(n)
-    cadence = rng.uniform(2.8, 3.1)             # steps a second (about 170-185 a minute)
-    t = 0.12
-    i = 0
-    while t < 2.7:
-        a = N(t)
-        near = math.exp(-((t - 1.4) / 0.9) ** 2)   # passing the listener
-        g = 0.3 + 0.7 * near
-        heel = thud(rng, rng.uniform(70, 95), 0.25, 0.035, 0.6, 0.6, 700) * 0.8
-        if k == 0:
-            sole = band(rng.standard_normal(N(0.06)), 600, 5000) * dec(N(0.06), 0.01, 0.002) * 0.7
-            floor = strike(rng, ((180, 0.06, 1.0), (410, 0.03, 0.5)), 0.3, noise=0.0) * 0.4     # the hollow sprung floor
-            add(x, (heel + np.pad(floor, (0, max(0, len(heel) - len(floor))))[:len(heel)]) * g, a)
-            add(x, sole * g, a + N(0.025))
-            if i == 4:   # the rubber squeaks once on the turn
-                sq = N(0.09)
-                f = rng.uniform(1700, 2300) * (1 + 0.2 * np.sin(np.pi * T(sq) / 0.09))
-                add(x, np.sin(TAU * np.cumsum(f) / RATE) * np.sin(np.pi * T(sq) / 0.09) ** 2 * 0.35 * g, a + N(0.03))
-        else:
-            grit = np.zeros(N(0.09))
-            for _ in range(60):
-                p = rng.integers(0, len(grit) - 80)
-                grit[p:p + 80] += rng.standard_normal(80) * np.exp(-np.arange(80) / 12.0) * rng.random()
-            add(x, heel * 0.7 * g, a)
-            add(x, band(grit, 1200, 9000) * 0.5 * g, a)
-        # every stride a little different
-        t += 1.0 / cadence * rng.uniform(0.95, 1.05)
-        i += 1
-    # the breath of the runner, faint, in time with every other step
-    br = band(rng.standard_normal(n), 500, 2500) * (0.5 + 0.5 * np.sin(TAU * cadence / 2 * T(n))) ** 4 * \
-        np.exp(-((T(n) - 1.4) / 0.8) ** 2) * 0.06
-    x += br
-    x = room(x, rng, 1.2 if k == 0 else 0.3, 0.2 if k == 0 else 0.06)
-    return finish(x, -6.0, 0.003, 0.2)
-
-
-def pool_splash(rng, k):
-    """Someone jumping into the pool: the slap of the body, the plume of spray, the water falling back in drops and
-    bubbles (Minnaert: f = 3.26 / r m Hz, rising as they collapse), in a tiled hall."""
-    n = N(2.4)
-    x = np.zeros(n)
-    a = N(0.05)
-    add(x, thud(rng, 55, 0.6, 0.12, 1.0, 1.0, 400) * 0.8, a)
-    add(x, band(rng.standard_normal(N(0.15)), 300, 9000) * dec(N(0.15), 0.03, 0.0005) * 1.0, a)
-    spray = band(rng.standard_normal(N(1.2)), 1500, 12000) * dec(N(1.2), 0.35, 0.03)
-    add(x, spray * 0.4, a + N(0.02))
-    # the plume falling back: hundreds of drops, each a little rising bubble tone
-    for _ in range(420):
-        at = 0.05 + rng.gamma(2.0, 0.18)
-        if at > 2.1:
-            continue
-        r = rng.uniform(0.0008, 0.006)                 # bubble radius, m
-        f0 = 3.26 / r
-        ln = N(0.04)
-        tt = T(ln)
-        d = 0.0025 + r * 2
-        f = f0 * (1 + 0.1 * tt / 0.04 * 3)
-        add(x, np.sin(TAU * np.cumsum(f) / RATE) * np.exp(-tt / d) * rng.uniform(0.02, 0.12) * math.exp(-at), N(at))
-    x += band(rng.standard_normal(n), 200, 3000) * dec(n, 0.5, 0.06) * 0.08     # the churned water
-    x = room(x, rng, 1.6, 0.3, 200, 8000)
-    return finish(x, -3.5, 0.001, 0.3)
-
-
 def ball_bounce(rng, k):
     """A basketball dribbled on a hall floor: each bounce the shell's slap and the air inside ringing (~ 400 Hz for a
     24 cm ball), the boards' thump under it; a big echoing sports hall."""
@@ -478,46 +343,6 @@ def chess(rng, k):
 
 
 # --------------------------------------------------------------------------------------------- school, office, art
-
-def brush_strokes(rng, k):
-    """A soft hog-hair brush laying oil paint on canvas: the bristles' hush, the canvas drumming faintly on its stretcher."""
-    n = N(3.0)
-    x = np.zeros(n)
-    t = 0.15
-    while t < 2.6:
-        ln = rng.uniform(0.35, 0.75)
-        s = rub(rng, ln, 900, 7000, rng.uniform(60, 120), 12, 0.8) * rng.uniform(0.6, 1.0)
-        add(x, s, N(t))
-        # the canvas: a low papery drum under the stroke
-        drum = band(rng.standard_normal(N(ln)), 120, 500) * np.sin(np.pi * T(N(ln)) / ln) * 0.3
-        add(x, drum * rng.uniform(0.6, 1.0), N(t))
-        add(x, strike(rng, ((180, 0.04, 1.0), (430, 0.02, 0.4)), 0.12, noise=0.1) * 0.06, N(t))   # the touch
-        t += ln + rng.uniform(0.12, 0.35)
-    x = room(x, rng, 0.5, 0.1)
-    return finish(x, -11.0, 0.01, 0.2)
-
-
-def plane_wood(rng, k):
-    """A smoothing plane on a pine board: the iron catching, a long curling hiss as the shaving peels, the sole's rumble;
-    lifted, set back, a shorter pass."""
-    n = N(2.5)
-    x = np.zeros(n)
-    t = 0.08
-    for p, ln in enumerate((rng.uniform(0.9, 1.15), rng.uniform(0.55, 0.75))):
-        m = N(ln)
-        tt = T(m)
-        shape = np.clip(tt / 0.05, 0, 1) * np.clip((ln - tt) / 0.12, 0, 1) ** 0.5
-        # the shaving: bright hiss with a fibre grain that speeds with the stroke
-        hiss = rub(rng, ln, 1500, 9000, rng.uniform(150, 260), 18, swell=shape)
-        sole = band(rng.standard_normal(m), 120, 700) * shape * 0.35
-        sing = np.sin(TAU * rng.uniform(2700, 3300) * tt) * shape * 0.04 * (0.6 + 0.4 * np.sin(TAU * 7 * tt))
-        add(x, (hiss + sole + sing) * (1.0 if p == 0 else 0.8), N(t))
-        add(x, strike(rng, ((700, 0.02, 1.0), (1900, 0.01, 0.5)), 0.12, noise=0.4) * 0.3, N(t))    # the iron biting in
-        add(x, strike(rng, ((300, 0.04, 1.0), (900, 0.02, 0.4)), 0.15, noise=0.3) * 0.2, N(t + ln + 0.02))  # the plane's heel down
-        t += ln + rng.uniform(0.35, 0.5)
-    x = room(x, rng, 0.6, 0.12)
-    return finish(x, -6.0, 0.003, 0.15)
-
 
 def stamp(rng, k):
     """A rubber stamp: dabbed on the ink pad (a soft tacky pat), then thumped on paper on a wooden counter (a dull
@@ -648,32 +473,6 @@ def sheets(rng, k):
     add(x, thud(rng, 70, 0.4, 0.06, 0.3, 0.8, 600) * 0.3, N(min(t, 2.2)))      # the blanket's flop on the mattress
     x = room(x, rng, 0.4, 0.08)
     return finish(x, -10.0, 0.01, 0.2)
-
-
-def leaves(rng, k):
-    """A spring-tine rake drawn through dry fallen leaves: the leaves crackling (countless tiny crumples), the tines
-    scraping the ground and twanging as they let go; two or three pulls."""
-    n = N(3.0)
-    x = np.zeros(n)
-    t = 0.1
-    while t < 2.4:
-        ln = rng.uniform(0.6, 0.9)
-        m = N(ln)
-        tt = T(m)
-        shape = np.sin(np.pi * tt / ln) ** 0.7
-        p = 0.02 + 0.06 * shape
-        cr = (rng.random(m) < p) * rng.pareto(2.0, m).clip(0, 10)
-        cr = np.convolve(cr * rng.choice([-1, 1], m), np.exp(-np.arange(60) / 9.0))[:m]
-        crackle = band(cr, 1500, 11000) * 0.25
-        scrape = band(rng.standard_normal(m), 250, 2500) * shape * 0.15
-        add(x, crackle + scrape, N(t))
-        # the tines springing free at the end of the pull: a soft metallic flutter
-        for j in range(rng.integers(3, 6)):
-            add(x, strike(rng, ((rng.uniform(900, 1300), 0.04, 1.0), (rng.uniform(2500, 3200), 0.02, 0.4)), 0.12, noise=0.1) * 0.05,
-                N(t + ln - 0.05 + j * 0.015))
-        t += ln + rng.uniform(0.2, 0.45)
-    x = room(x, rng, 0.25, 0.05, 300, 8000)   # outdoors: hardly any room
-    return finish(x, -7.0, 0.01, 0.2)
 
 
 # ----------------------------------------------------------------------------------------------- home and machines
@@ -867,23 +666,6 @@ def piano_note(rng, f0, secs, vel=0.8, detune_cents=2.5):
     return x
 
 
-def piano_chord(rng, k):
-    """An upright piano, one warm chord played softly and let ring, a little out of tune, in a rehearsal room: C major
-    (open voicing), F major, and A minor added-ninth; the notes not quite together, as hands play them."""
-    chords = ([48, 55, 64, 67, 72], [41, 53, 57, 60, 65], [45, 52, 60, 64, 71])
-    n = N(3.6)
-    x = np.zeros(n)
-    for i, m in enumerate(chords[k]):
-        f0 = 440.0 * 2 ** ((m - 69) / 12.0)
-        at = 0.05 + i * rng.uniform(0.004, 0.012) + rng.uniform(0, 0.006)
-        vel = rng.uniform(0.55, 0.75) * (1.1 if i == len(chords[k]) - 1 else 1.0)   # the top voice a touch out
-        add(x, piano_note(rng, f0, 3.6, vel) * (1.0 if m > 50 else 0.8), N(at))
-    # the soundboard and the case: a gentle body EQ, then the room
-    x = eq(x, [(40, -12), (90, 0), (250, 2), (900, 0), (3000, -3), (8000, -12)])
-    x = room(x, rng, 1.1, 0.25, 100, 6000)
-    return finish(x, -6.0, 0.002, 0.6)
-
-
 def hum_voice(rng, f0, n, onset, release, breath=0.04):
     """One singer humming: glottal harmonics (-12 dB/oct) with a slow natural vibrato and drift, through a hummed "m"
     (a nasal low formant ~ 250 Hz, an anti-resonance near 1 kHz, little above 2 kHz)."""
@@ -901,22 +683,6 @@ def hum_voice(rng, f0, n, onset, release, breath=0.04):
     a = np.clip((t - onset) / rng.uniform(0.35, 0.7), 0, 1) ** 1.5 * np.clip((release - t) / rng.uniform(0.5, 0.9), 0, 1)
     a *= 1 + 0.06 * band(rng.standard_normal(n), 0.2, 2) * 80
     return v * a
-
-
-def choir_hum(rng, k):
-    """A small amateur choir humming one soft chord in a hall: eleven voices on four parts, each with its own pitch error,
-    vibrato and breath, coming in a little apart; the hall's reverb."""
-    chord = ([(41, 3), (48, 3), (57, 3), (65, 2)],            # F major: basses F2, tenors C3, altos A3, sopranos F4
-             [(38, 3), (45, 3), (53, 3), (62, 2)])[k]          # D minor
-    n = N(6.5)
-    x = np.zeros(n)
-    for m, cnt in chord:
-        f0 = 440.0 * 2 ** ((m - 69) / 12.0)
-        for _ in range(cnt):
-            x += hum_voice(rng, f0, n, rng.uniform(0.05, 0.4), rng.uniform(5.3, 5.9)) * (1.15 if m < 45 else 1.0)
-    x = eq(x, [(60, -10), (120, 0), (250, 4), (600, 0), (1000, -9), (1600, -4), (3000, -14), (8000, -40)])
-    x = room(x, rng, 2.2, 0.45, 100, 5000)
-    return finish(x, -7.0, 0.05, 0.7)
 
 
 def tannoy_chime(rng, k):
@@ -1009,123 +775,22 @@ def radio_wall(rng, k):
     return rms_to(x, -32.0, -10.0)
 
 
-def bees(rng, k):
-    """Honey bees round a row of old hives on a warm afternoon: the hive's steady hum (dozens of wingbeats near 230 Hz,
-    each its own pitch), bees passing close now and then (louder, the pitch sliding with the Doppler shift as they go by).
-    Every voice has a whole number of cycles in the 12 s loop and periodic drifts: seamless."""
-    n = N(12.0)
-    t = T(n)
-    x = np.zeros(n)
-    for b in range(48):
-        f0 = whole(rng.uniform(205, 255), n)
-        drift = wander(n, rng, (1, 2, 3, 4, 6), 1.0)
-        ph = loop_phase(f0 * (1 + 0.015 * drift)) + rng.random() * TAU   # each its own phase (all at 0 would click at the seam)
-        buzz = sum(np.sin(kk * ph) / kk ** 1.1 for kk in range(1, 12))
-        am = 0.6 + 0.4 * (wander(n, rng, (2, 3, 5, 7, 9), 1.0) * 0.5 + 0.5)
-        x += buzz * am * rng.uniform(0.3, 1.0) / 6
-    # a few close passes: a bee approaching, by and away in a second or so (circular, so a pass may straddle the seam)
-    for p in range(5):
-        c = rng.uniform(0, 12.0)
-        dt = ((t - c + 6.0) % 12.0) - 6.0
-        g = 1.0 / (1 + (dt / rng.uniform(0.35, 0.6)) ** 2)
-        ph = loop_phase(rng.uniform(215, 245) * (1 + 0.035 * np.tanh(-dt / 0.3))) + rng.random() * TAU
-        x += sum(np.sin(kk * ph) / kk ** 1.0 for kk in range(1, 16)) * g * 1.2
-    x = eq(x, [(80, -18), (180, 0), (700, -2), (2500, -10), (6000, -30)])
-    x += band(rng.standard_normal(n), 200, 4000) * np.std(x) * 0.08     # the leaves and the grass round the hives
-    return rms_to(x, -30.0, -8.0)
-
-
-def frogs(rng, k):
-    """Marsh frogs and common frogs in a reedbed on a warm spring night: the marsh frogs' rattling 'laugh' (pulse trains
-    of 1-2 kHz croaks, the rate rising and falling), the common frogs' low purring grunts, at different distances; the
-    reeds and the water under them. 12 s on a circular buffer: seamless."""
-    n = N(12.0)
-    x = np.zeros(n)
-    for fr in range(7):
-        dist = rng.uniform(0.3, 1.0)
-        marsh = fr < 4
-        t = rng.uniform(0, 12.0)
-        for bout in range(rng.integers(2, 5)):
-            pulses = rng.integers(8, 16) if marsh else rng.integers(4, 8)
-            carrier = rng.uniform(1100, 1700) if marsh else rng.uniform(380, 560)
-            a = t
-            for p in range(int(pulses)):
-                u = p / max(1, pulses - 1)
-                gap = (1.0 / (9 + 8 * math.sin(math.pi * u))) if marsh else 1.0 / 26
-                ln = N(gap * 0.7)
-                tt = T(ln)
-                body = np.sin(TAU * carrier * tt) + 0.5 * np.sin(TAU * carrier * 2.02 * tt) + 0.3 * rng.standard_normal(ln)
-                shape = np.sin(np.pi * tt / tt[-1]) ** 2 * (0.6 + 0.4 * math.sin(math.pi * u))
-                add(x, body * shape * dist, N(a), wrap=True)
-                a += gap
-            t = (t + rng.uniform(2.0, 5.0)) % 12.0
-    # the farther, the duller: the whole chorus through a gentle low-pass; reeds hissing, the water lapping
-    x = eq(x, [(150, -20), (400, 0), (2000, 0), (4000, -10), (9000, -30)])
-    bed = band(rng.standard_normal(n), 300, 5000) * 0.05 + band(rng.standard_normal(n), 60, 400) * 0.03
-    x = x + bed * np.std(x) * 1.5
-    x = room(x, rng, 0.9, 0.25, 200, 5000, early=(), circular=True)
-    return rms_to(x, -30.0, -8.0)
-
-
-def birds_morning(rng, k):
-    """Sparrows and tits at a school yard's feeder early on: sparrows' cheeps (short notes at 3-5 kHz with a fast falling
-    sweep), a great tit's 'tea-cher tea-cher', wings fluttering on and off the feeder, the yard's quiet air."""
-    n = N(6.0)
-    x = np.zeros(n)
-    t = 0.1
-    while t < 5.6:
-        if rng.random() < 0.75:
-            ln = N(rng.uniform(0.05, 0.1))
-            tt = T(ln)
-            f = rng.uniform(3200, 4800) * (1.2 - 0.35 * tt / tt[-1]) + 600 * np.sin(np.pi * tt / tt[-1])
-            ch = np.sin(TAU * np.cumsum(f) / RATE) * np.clip(np.sin(np.pi * tt / tt[-1]), 0, 1) ** 1.5
-            add(x, ch * rng.uniform(0.3, 1.0), N(t))
-            t += rng.exponential(0.18) + 0.06
-        else:
-            # wings: a quick burst of feather beats (~ 20 Hz) as one lands or leaves
-            ln = N(rng.uniform(0.15, 0.3))
-            tt = T(ln)
-            beats = (0.5 + 0.5 * np.sin(TAU * rng.uniform(17, 24) * tt)) ** 3
-            add(x, band(rng.standard_normal(ln), 400, 4000) * beats * np.sin(np.pi * tt / tt[-1]) * 0.3, N(t))
-            t += rng.uniform(0.2, 0.5)
-    # the great tit: two-note phrases, a few times, a little way off
-    tt0 = rng.uniform(0.6, 1.5)
-    for r in range(3 + k):
-        for note, (fa, ln) in enumerate(((rng.uniform(6200, 6600), 0.09), (rng.uniform(4200, 4500), 0.12))):
-            m = N(ln)
-            tt = T(m)
-            f = fa * (1 - 0.06 * tt / ln)
-            add(x, np.sin(TAU * np.cumsum(f) / RATE) * np.sin(np.pi * tt / ln) ** 2 * 0.35, N(tt0 + note * 0.13))
-        tt0 += 0.3
-    x += band(rng.standard_normal(n), 100, 2500) * 0.01
-    x = room(x, rng, 0.6, 0.1, 500, 9000)
-    return finish(x, -9.0, 0.3, 0.6)
-
-
 # --------------------------------------------------------------------------------------------------- the list
 
 # id, group (audio/sfx/<group>), takes, seed base, loop, recipe, why (the stand-in it replaces or "silent")
 REG = [
-    ("bag_punch", "city", 3, 8100, False, bag_punch, "silent (no pool)"),
-    ("foosball_rattle", "city", 3, 8110, False, foosball, "silent"),
-    ("weights_clank", "city", 3, 8120, False, weights, "silent"),
-    ("footsteps_run", "city", 2, 8130, False, footsteps_run, "silent"),
-    ("pool_splash", "city", 3, 8140, False, pool_splash, "silent (no pool)"),
     ("ball_bounce", "city", 3, 8150, False, ball_bounce, "stand-in sail_bump_plastic"),
     ("mat_thud", "city", 3, 8160, False, mat_thud, "stand-in sail_bump_wood"),
     ("dart_thud", "city", 3, 8170, False, dart_thud, "stand-in sail_rudder_knock"),
     ("billiard_click", "city", 3, 8180, False, billiard, "stand-in rest_clink"),
     ("air_rifle", "city", 3, 8190, False, air_rifle, "stand-in sail_start_clap"),
     ("chess_piece", "city", 3, 8200, False, chess, "stand-in sail_block_click"),
-    ("brush_strokes", "city", 2, 8210, False, brush_strokes, "silent"),
-    ("plane_wood", "city", 3, 8220, False, plane_wood, "silent"),
     ("stamp_thump", "city", 3, 8230, False, stamp, "stand-in sail_rudder_knock"),
     ("drawer_slide", "city", 3, 8240, False, drawer, "stand-in lift_doors"),
     ("paper_tear", "city", 3, 8250, False, paper_tear, "stand-in food_wrap"),
     ("scale_clunk", "city", 3, 8260, False, scale, "stand-in rest_tray"),
     ("hanger_clink", "city", 3, 8270, False, hangers, "stand-in rest_clink"),
     ("sheets_rustle", "city", 3, 8280, False, sheets, "stand-in sail_sail_roll"),
-    ("leaves_rustle", "city", 3, 8290, False, leaves, "silent (no pool)"),
     ("tv_hiss", "city", 2, 8300, False, tv_hiss, "stand-in radio_static"),
     ("washer_hum", "city", 1, 8310, False, washer, "stand-in vending_hum"),
     ("dryer_hum", "city", 1, 8320, False, dryer, "stand-in lift_hum"),
@@ -1134,14 +799,9 @@ REG = [
     ("camera_flash", "city", 2, 8350, False, camera_flash, "C++ stand-in sail_megaphone_click"),
     ("board_flap", "city", 3, 8360, False, board_flap, "C++ stand-in sail_block_run"),
     ("wind_soft", "city", 2, 8370, False, wind_soft, "stand-in sail_flag_light"),
-    ("piano_chord", "city", 3, 8380, False, piano_chord, "silent"),
-    ("choir_hum", "city", 2, 8390, False, choir_hum, "silent"),
     ("tannoy_chime", "city", 2, 8400, False, tannoy_chime, "new: the department store's announcement chime"),
-    ("birds_morning", "city", 2, 8410, False, birds_morning, "silent"),
     ("clock_tick", "city", 1, 8420, True, clock_tick, "stand-in sail_stopwatch (the clock_room tone's loop)"),
     ("radio_wall", "city", 1, 8430, True, radio_wall, "new: a radio heard behind a wall (the flats' tone)"),
-    ("bees_hive", "animals", 1, 8440, True, bees, "silent (no pool; sound points have no reader yet)"),
-    ("frogs_reed", "animals", 1, 8450, True, frogs, "silent (no pool; sound points have no reader yet)"),
 ]
 
 
@@ -1235,8 +895,8 @@ def check(only=None):
         for k in range(e[2]):
             path = os.path.join(SFX, e[1], "%s_%02d.wav" % (e[0], k + 1))
             if not os.path.exists(path):
-                print("MISSING", path)
-                bad += 1
+                # the wavs are made, listened to and committed on the Mac (LFS: finished assets only), not from the cloud
+                print("not made here yet:", os.path.relpath(path, ROOT))
                 continue
             with open(path, "rb") as f:
                 head = f.read(64)
