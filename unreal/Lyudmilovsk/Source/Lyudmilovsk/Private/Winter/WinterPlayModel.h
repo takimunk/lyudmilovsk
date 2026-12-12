@@ -961,7 +961,7 @@ namespace LyudWinterPlay
 		std::string Save() const
 		{
 			std::ostringstream O;
-			O.precision(6);
+			O.precision(10); // world metres far from the origin keep their centimetres
 			O << "v1 " << Rounds << ' ' << RoundsDay << ' ' << SwamNewYear << ' ' << ThawHours << ' ' << BestGlideM << ' ' << SkatedM << ' '
 				<< Snowmen.size();
 			for (const FSnowman& S : Snowmen)
