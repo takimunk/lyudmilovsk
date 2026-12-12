@@ -1254,9 +1254,9 @@ NOTICES += [
      "The Saturday anglers: Saturdays at half past six in the morning at the head of the pier. Bring your own tackle; the flask is shared. Whoever oversleeps gets the stories instead.",
      "土曜の釣り仲間：毎週土曜の朝六時半、桟橋の先に集合。道具は各自、魔法瓶は共用。寝坊した人は土産話を聞く係です。"),
     ("club", "circle_knit", _monthly(8, 17), None,
-     "Вязальщицы у пруда: вторник и пятница, одиннадцать утра, на лавочках. В дождь и в холод не собираемся. Пряжу приносите, узорами делимся.",
-     "The knitters by the pond: Tuesdays and Fridays, eleven in the morning, on the benches. Not in rain or cold. Bring your yarn; patterns are shared.",
-     "池のほとりの編み物の会：火曜と金曜の午前十一時、池のベンチで。雨と寒い日はお休み。毛糸は持参、編み図は分け合います。"),
+     "Вязальщицы у пруда: вторник и пятница, одиннадцать утра, на лавочках. В дождь и в холод — в зале «Сводов». Пряжу приносите, узорами делимся.",
+     "The knitters by the pond: Tuesdays and Fridays, eleven in the morning, on the benches; in rain or cold, the hall of the Vaults. Bring your yarn; patterns are shared.",
+     "池のほとりの編み物の会：火曜と金曜の午前十一時、池のベンチで。雨や寒い日は「スヴォーディ」のホールで。毛糸は持参、編み図は分け合います。"),
     ("club", "circle_paint", _monthly(12, 21, range(4, 11)), None,
      "Воскресные художники: по воскресеньям с половины одиннадцатого пишем море с пирса. Зрителям можно, советчикам нельзя.",
      "The Sunday painters: on Sundays from half past ten we paint the sea from the pier. Onlookers welcome, advisers not.",
@@ -1270,3 +1270,45 @@ NOTICES += [
      "The young naturalists: Saturdays at eleven in the park. We count the birds and keep a field diary. Binoculars are lent; bring your own quiet.",
      "少年少女自然観察クラブ：毎週土曜の十一時、公園で。鳥を数え、観察日記をつけます。双眼鏡は貸し出し。静けさは各自で持参のこと。"),
 ]
+# ---- circles-deeper: the circles' occasions of the month (docs/town_pursuits.md "The circles over the weeks";
+# tools/town/town_pursuits.py CIRCLE_LIFE), from the 20th: the week or so before each (on the circle's last meeting
+# day of the month; the choir's on the month's last festival evening, else its last Thursday). The club board has
+# room for one more page only, so its occasions are one notice a month, grouped by the months whose occasions agree
+# (their windows never overlap, so they share that page).
+_CIRCLE_OCC_HEAD = ("Кружки в конце месяца.", "The circles at the month's end.", "月末のサークル。")
+_CIRCLE_OCC_PARTS = {
+    "anglers": ("Рыбаки: конкурс в последнюю субботу, с половины седьмого до девяти на пирсе; члены кружка ловят на приз.",
+                "Anglers: the contest on the last Saturday, on the pier from half past six till nine; members fish for the prize.",
+                "釣りの会：月末の土曜、六時半から九時まで桟橋で大会。会員は賞品を争う。"),
+    "knit": ("Вязальщицы: в последний вторник или пятницу в два дарят шарфы малышам на детской площадке.",
+             "Knitters: scarves for the little ones at the playground, the last Tuesday or Friday at two.",
+             "編み物の会：月末の火曜か金曜の二時、遊び場で小さい子にマフラーを。"),
+    "paint": ("Художники: выставка в последнее воскресенье на вечерней набережной, с половины одиннадцатого.",
+              "Painters: a show on the evening promenade, the last Sunday from half past ten.",
+              "絵描きたち：月末の日曜十時半から夕べの遊歩道で展示会。"),
+    "guitar": ("Гитара: долгий вечер у костра в последнюю субботу, с восьми и до последнего полена.",
+               "Guitar: the long evening by the fire, the last Saturday from eight till the last log.",
+               "ギター：月末の土曜、八時から最後の薪まで焚き火の長い夜。"),
+    "choir": ("Хор «Прибой»: концерт в «Сводах» в праздничный вечер, а без праздника в последний четверг, в шесть. Вход свободный.",
+              "The Surf choir: a concert at the Vaults on the holiday evening, or the last Thursday if there is none, at six. Admission free.",
+              "合唱団「寄せ波」：祝日の夕べ（なければ最終木曜）六時から「スヴォーディ」で演奏会。入場無料。"),
+}
+_CIRCLE_OCC_MONTHS = [   # (notice id, months, the circles with an occasion in those months, in the board's order)
+    ("circle_occ_winter", [11, 12, 1, 2, 3], ["anglers", "knit", "choir"]),
+    ("circle_occ_spring", [4, 10], ["anglers", "knit", "paint", "choir"]),
+    ("circle_occ_summer", [5, 6, 7, 8], ["anglers", "paint", "guitar", "choir"]),
+    ("circle_occ_september", [9], ["anglers", "knit", "paint", "guitar", "choir"]),
+]
+_JA_SEP = ""
+NOTICES += [
+    ("club", _nid, _monthly(20, None, _months), None) + tuple(
+        (" " if _l < 2 else _JA_SEP).join([_CIRCLE_OCC_HEAD[_l]] + [_CIRCLE_OCC_PARTS[_c][_l] for _c in _cs]) for _l in range(3))
+    for _nid, _months, _cs in _CIRCLE_OCC_MONTHS
+]
+NOTICES += [
+    ("school", "circle_naturalists_trip", _monthly(20, None, [9, 10, 11, 12, 1, 2, 3, 4, 5]), None,
+     "Юннаты: в последнюю субботу месяца в одиннадцать экскурсия на каменистый берег вместо парка. Тёплая одежда и коробка для находок.",
+     "The young naturalists: the last Saturday of the month at eleven, an outing to the stony shore instead of the park. Warm clothes and a box for finds.",
+     "少年自然科学クラブ：月末の土曜十一時、公園のかわりに石の浜へ遠足。暖かい服と発見用の箱を。"),
+]
+# ---- end of circles-deeper

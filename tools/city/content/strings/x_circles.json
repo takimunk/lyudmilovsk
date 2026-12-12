@@ -35,6 +35,16 @@
   "en": "catch a fish on the pier while the anglers are there",
   "ja": "釣り人たちがいる間に桟橋で魚を釣る"
  },
+ "city.coll.circles.anglers_contest": {
+  "ru": "Победа в конкурсе рыбаков",
+  "en": "The anglers' contest won",
+  "ja": "釣り大会の優勝"
+ },
+ "city.coll.circles.anglers_contest.hint": {
+  "ru": "последняя суббота месяца: поймать больше всех, когда ты уже свой",
+  "en": "the last Saturday of the month: land the most fish, once you are one of them",
+  "ja": "月末の土曜、仲間になってから一番多く釣る"
+ },
  "city.coll.circles.knitters": {
   "ru": "Ряд у пруда",
   "en": "A row by the pond",

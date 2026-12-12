@@ -28,6 +28,8 @@
 # today =     what today is for them (docs/town_life.md "The days"): cold, sleepy, birthday, payday, pension, guest (asked
 #             to a birthday); today's plan while they go to it or are at it: tea, stroll, chess, family (and host: at
 #             their own flat); street_meet: stopped on the way for a word with somebody they know. doing = plan: at it
+#             circle_missing: at their circle's meeting, one of theirs away two meetings running or more (lines may
+#             hold {9}: that one's given name); circle_new: a newcomer is at it; circle_newcomer: they are the newcomer
 # chrono =    lark, owl, night, usual                 need =  hunger, tired, social, fun, nature, mind, sun (over 0.75)
 # hours =     5-9 (from-to; over midnight 22-4; several ranges: 6-9 17-20)    months = 10-4    weekday = mon ... sun
 # sun =       day, low (sunrise or sunset), night, cloudy (overcast by day)
@@ -6254,7 +6256,16 @@ say = town.pev_after.1..2
 # books, flowers for a visit, a fish for the yard cats, the circles' weekly meetings, and whoever stops on the way
 # to watch (on = watch).
 # No first-person past tense here: the lines are said by men and women alike.
+# The circles in bad weather (docs/town_pursuits.md "The circles over the weeks"): under a roof instead
+# (the naturalists' school is not drawn: no lines for it).
+# The circles' month's occasions (docs/town_pursuits.md "The circles over the weeks"), and who comes to look and listen.
 # The library book in their hands, by its title ({8}: FWorld::ThingTitle, one of the library's own classics).
+# Who comes and who stays away (docs/town_pursuits.md "Absent members"): at their meeting, the members ask after one of
+# theirs who has missed two meetings running or more ({9}: the given name), welcome a newcomer who took a place that
+# fell free, and the newcomer finds their feet.
+# The weekend fair (docs/town_pursuits.md "At the fair"): a sweet from a tent bought on the way to eating it
+# (wfair_sweet), eaten on a promenade bench (eat_sweet), a household's afternoon and evening on the lane with the
+# children (wfair_family_day, wfair_family_eve), friends met by the snack spots (wfair_friends), a sweet carried.
 
 [pursuit_buy_bread]
 doing = buy_bread
@@ -6315,6 +6326,67 @@ say = town.pursuit_guitar.1..3
 doing = circle_choir
 say = town.pursuit_choir.1..2
 
+[pursuit_anglers_tackle]
+doing = circle_anglers_tackle
+say = town.pursuit_anglers_tackle.1..3
+
+[pursuit_knit_in]
+doing = circle_knit_in
+say = town.pursuit_knit_in.1..2
+
+[pursuit_paint_in]
+doing = circle_paint_in
+say = town.pursuit_paint_in.1..2
+
+[pursuit_guitar_in]
+doing = circle_guitar_in
+say = town.pursuit_guitar_in.1..2
+
+[pursuit_anglers_contest]
+doing = circle_anglers_contest
+say = town.pursuit_anglers_contest.1..3
+
+[pursuit_crowd_contest]
+doing = circle_crowd_contest
+say = town.pursuit_crowd_contest.1..2
+
+[pursuit_knit_scarves]
+doing = circle_knit_scarves
+say = town.pursuit_knit_scarves.1..2
+
+[pursuit_crowd_scarves]
+doing = circle_crowd_scarves
+say = town.pursuit_crowd_scarves.1..2
+
+[pursuit_paint_show]
+doing = circle_paint_show
+say = town.pursuit_paint_show.1..2
+
+[pursuit_crowd_show]
+doing = circle_crowd_show
+say = town.pursuit_crowd_show.1..2
+
+[pursuit_naturalists_trip]
+doing = circle_naturalists_trip
+age = kid teen
+say = town.pursuit_naturalists_trip.1..2
+
+[pursuit_guitar_long]
+doing = circle_guitar_long
+say = town.pursuit_guitar_long.1..2
+
+[pursuit_crowd_bonfire]
+doing = circle_crowd_bonfire
+say = town.pursuit_crowd_bonfire.1..2
+
+[pursuit_choir_concert]
+doing = circle_choir_concert
+say = town.pursuit_choir_concert.1..2
+
+[pursuit_crowd_concert]
+doing = circle_crowd_concert circle_crowd_concert_stand
+say = town.pursuit_crowd_concert.1..2
+
 [pursuit_read_title]
 doing = read_bench
 has = book
@@ -6343,6 +6415,65 @@ say = town.pursuit_watch.1..3
 on = watch
 age = kid
 say = town.pursuit_watch_kid.1..2
+
+[pursuit_circle_missing]
+today = circle_missing
+say = town.pursuit_circle_missing.1..4
+
+[pursuit_circle_new]
+today = circle_new
+say = town.pursuit_circle_new.1..3
+
+[pursuit_circle_newcomer]
+today = circle_newcomer
+say = town.pursuit_circle_newcomer.1..2
+
+[pursuit_sweet_buy]
+doing = wfair_sweet
+weight = 3
+say = town.pursuit_sweet_buy.1..3
+
+[pursuit_sweet_eat]
+doing = eat_sweet
+age = teen adult elder
+weight = 3
+say = town.pursuit_sweet_eat.1..3
+
+[pursuit_sweet_eat_kid]
+doing = eat_sweet
+age = kid
+weight = 4
+say = town.pursuit_sweet_eat_kid.1..3
+
+[pursuit_fair_family]
+doing = wfair_family_day wfair_family_eve
+age = adult elder
+weight = 4
+say = town.pursuit_fair_family.1..3
+
+[pursuit_fair_family_kid]
+doing = wfair_family_day wfair_family_eve
+age = kid
+weight = 5
+say = town.pursuit_fair_family_kid.1..3
+
+[pursuit_fair_family_eve]
+doing = wfair_family_eve
+age = adult elder
+weight = 5
+say = town.pursuit_fair_family_eve.1..2
+
+[pursuit_fair_friends]
+doing = wfair_friends
+weight = 4
+say = town.pursuit_fair_friends.1..3
+
+[pursuit_carry_sweet]
+has = sweet
+pose = walk
+at = outdoors
+weight = 0.5
+say = town.pursuit_carry_sweet.1..2
 
 # The weekend fair on the promenade (docs/weekend_fair.md): put up on Friday evening (wfair_set_up), open on Saturday
 # and Sunday: the tents' people (wfair_vend), the lane (wfair_stroll, wfair_eve_stroll under the strings of bulbs),
@@ -6460,3 +6591,138 @@ say = town.pursuit_wish_guitar.1..2
 [pursuit_wish_choir]
 doing = circle_choir
 say = town.pursuit_wish_choir.1..2
+
+# Company and gatherings (docs/town_pursuits.md "Company", "Gatherings", "The birds' other feeders";
+# Private/People/PeoplePursuits.cpp): two or three of theirs walking side by side (doing = company), a few who
+# know each other stopped together for a word (doing = huddle: the yard's bench in the evening, the playground,
+# the dominoes, the beach), and the birds' other feeders: seeds for the pigeons on the square, the old ones'
+# sunflower seeds on a bench, a child and a grown-up at the swans, an angler's scraps for the gulls, lard hung
+# on the yards' feeders in a frost.
+# No first-person past tense here: the lines are said by men and women alike.
+# The birds' other feeders.
+
+[company_walk]
+doing = company
+age = teen adult elder
+say = town.company_walk.1..4
+
+[company_walk_elder]
+doing = company
+age = elder
+weight = 2
+say = town.company_walk_elder.1..3
+
+[company_walk_kid]
+doing = company
+age = kid
+say = town.company_walk_kid.1..2
+
+[company_talk]
+doing = company
+doing2 = company
+age = teen adult elder
+age2 = teen adult elder
+weight = 5
+talk = town.company_talk1.1 | town.company_talk1.2
+talk = town.company_talk2.1 | town.company_talk2.2
+talk = town.company_talk3.1 | town.company_talk3.2 | town.company_talk3.3
+
+[huddle]
+doing = huddle
+age = teen adult elder
+say = town.huddle.1..4
+
+[huddle_yard]
+doing = huddle
+at = bench
+hours = 17-22
+age = adult elder
+weight = 3
+say = town.huddle_yard.1..3
+
+[huddle_playground]
+doing = huddle
+at = playground
+age = adult
+weight = 3
+say = town.huddle_playground.1..3
+
+[huddle_dominoes]
+doing = huddle
+at = domino_table
+age = elder
+weight = 3
+say = town.huddle_dominoes.1..3
+
+[huddle_beach]
+doing = huddle
+at = beach
+age = teen
+weight = 3
+say = town.huddle_beach.1..2
+
+[huddle_kid]
+doing = huddle
+age = kid
+say = town.huddle_kid.1..2
+
+[huddle_talk]
+doing = huddle
+doing2 = huddle
+age = teen adult elder
+age2 = teen adult elder
+weight = 6
+talk = town.huddle_talk1.1 | town.huddle_talk1.2 | town.huddle_talk1.3
+talk = town.huddle_talk2.1 | town.huddle_talk2.2
+talk = town.huddle_talk3.1 | town.huddle_talk3.2 | town.huddle_talk3.3
+talk = town.huddle_talk4.1 | town.huddle_talk4.2
+
+[feed_buy_seeds]
+doing = buy_seeds
+say = town.feed_buy_seeds.1..2
+
+[feed_counter]
+doing = buy_seeds buy_lard buy_bread
+doing2 = work
+weight = 4
+talk = town.feed_counter1.1 | town.feed_counter1.2 | town.feed_counter1.3
+talk = town.feed_counter2.1 | town.feed_counter2.2
+talk = town.feed_counter3.1 | town.feed_counter3.2
+talk = town.feed_counter4.1 | town.feed_counter4.2
+
+[feed_pigeons]
+doing = feed_pigeons
+age = teen adult elder
+say = town.feed_pigeons.1..3
+
+[feed_pigeons_kid]
+doing = feed_pigeons
+age = kid
+say = town.feed_pigeons_kid.1..2
+
+[feed_seeds_bench]
+doing = seeds_bench
+say = town.feed_seeds_bench.1..3
+
+[feed_swans]
+doing = feed_swans
+age = adult elder
+say = town.feed_swans.1..3
+
+[feed_swans_kid]
+doing = feed_swans
+age = kid
+weight = 2
+say = town.feed_swans_kid.1..3
+
+[feed_toss_scraps]
+doing = toss_scraps
+say = town.feed_toss_scraps.1..3
+
+[feed_buy_lard]
+doing = buy_lard
+say = town.feed_buy_lard.1..2
+
+[feed_hang_feeder]
+doing = hang_feeder
+say = town.feed_hang_feeder.1..3

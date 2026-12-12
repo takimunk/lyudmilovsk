@@ -13,7 +13,8 @@
     "anglers_catch",
     "painters_shot",
     "naturalists_bird",
-    "guitar_song"
+    "guitar_song",
+    "anglers_contest"
    ],
    "by": "ULyudCircles (Private/People/LyudCircles.cpp): a circle's stamp for the first meeting joined, a deed's stamp from Content/PeopleData/circle_guest.json"
   }

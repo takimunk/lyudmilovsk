@@ -363,6 +363,9 @@ private:
 	TMap<int32, float> MorselRestUntil;
 	/** When each person feeding the birds last threw them crumbs (the manners' clock; RefreshMorsels). */
 	TMap<int32, float> CrumbsAt;
+	/** Per activity of the life, the birds' feed its doers throw ("feed" in activities.json: seeds for the pigeons, grain for
+	 *  the swans, an angler's scraps, lard in the yards; NAME_None: none). Made once when the activities are first seen. */
+	TArray<FName> ActFeeds;
 	/** Person's key -> the game day they last met the player on (NoteMet counts a day once). Saved, so a reload the same day is not a second day. */
 	UPROPERTY(SaveGame) TMap<FString, int32> MetDay;
 	void LoadManners();
@@ -444,6 +447,8 @@ private:
 	double LastSeconds = 0.0;
 	bool bClockSeen = false;
 	int32 SunDay = -1;
+	/** The day the circles were last told the festivals' days (FWorld::SetFestivalDays; INT32_MIN not yet: no calendar). */
+	int32 CircleFestDay = INT32_MIN;
 	float SaveTimer = 0.f;
 	float DialogueTimer = 0.f;
 	/** The sailing school's rules (Content/City/sailing.json, loaded once; null: none) and the programmes they give the school's
