@@ -442,7 +442,15 @@ void UBirdFeederSubsystem::Register()
 		SimStart = -1;
 		return;
 	}
-	if (SimStart != Life->GetStartCount() || SimIds.Num() != States.Num())
+	if (SimStart == Life->GetStartCount() && SimIds.Num() < States.Num() && Actors.Num() == States.Num())
+	{
+		// a feeder put up: only its tray goes up (the others stay as they are, birds and all)
+		for (int32 I = SimIds.Num(); I < States.Num(); ++I)
+		{
+			SimIds.Add(Actors[I] ? Life->AddFeeder(Actors[I]->TrayLocation(), ABirdFeeder::TrayHalf - 5.f) : -1);
+		}
+	}
+	else if (SimStart != Life->GetStartCount() || SimIds.Num() != States.Num())
 	{
 		if (SimStart == Life->GetStartCount())
 		{
@@ -641,7 +649,24 @@ int32 UBirdFeederSubsystem::PlaceAt(const FVector& Location, float Yaw)
 	S.Yaw = Yaw;
 	S.FilledAt = UGameCalendar::NowIn(GetWorld());
 	States.Add(S);
-	SpawnAll();
+	if (Actors.Num() == States.Num() - 1)
+	{
+		// only the new one: SpawnAll takes every tray down in the bird life too, and the birds feeding on the others flew
+		// up as if the feeder had gone
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		P.ObjectFlags |= RF_Transient;
+		ABirdFeeder* A = GetWorld() ? GetWorld()->SpawnActor<ABirdFeeder>(S.Location, FRotator(0.f, S.Yaw, 0.f), P) : nullptr;
+		if (A)
+		{
+			A->ShowFeed(S.Feed, S.Handfuls);
+		}
+		Actors.Add(A);
+	}
+	else
+	{
+		SpawnAll();
+	}
 	UE_LOG(LogTemp, Display, TEXT("Feeder: %d put up at %s"), States.Num() - 1, *Location.ToString());
 	return States.Num() - 1;
 }
