@@ -684,6 +684,7 @@ void ACorvidItemsRenderer::Setup()
 		// small, and some move every frame (in a bill, falling): out of Lumen (docs/benchmark.md)
 		ISM->bAffectDynamicIndirectLighting = false;
 		ISM->bAffectDistanceFieldLighting = false;
+		ISM->bVisibleInRayTracing = false;
 		ISM->SetStaticMesh(Mesh ? Mesh : Sphere);
 		ISM->RegisterComponent();
 		Kinds[K] = ISM;
@@ -825,7 +826,6 @@ void ACorvidItemsRenderer::Draw(const LyudBirds::FWorld& World, const FVector& C
 			}
 		}
 	}
-	static const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 	int32 Drawn = 0;
 	for (int32 K = 0; K < NumItems; K++)
 	{
@@ -845,6 +845,10 @@ void ACorvidItemsRenderer::Draw(const LyudBirds::FWorld& World, const FVector& C
 		Had = Want;
 		UInstancedStaticMeshComponent* ISM = Kinds[K];
 		const int32 Have = ISM->GetInstanceCount();
+		// spares are parked at zero scale where an item of the kind is (none: by the camera), not at the world origin: a
+		// zero-scale instance still counts in the component's bounds, and parking them at the origin stretched the bounds
+		// of every kind from the origin to its items (as ABirdLifeRenderer::Sync parks its spares)
+		const FTransform Hidden(FQuat::Identity, Want.Num() > 0 ? Want[0].GetTranslation() : Camera, FVector::ZeroVector);
 		if (Want.Num() > Have)
 		{
 			TArray<FTransform> Extra;

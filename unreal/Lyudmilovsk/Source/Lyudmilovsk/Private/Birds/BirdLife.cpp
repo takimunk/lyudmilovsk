@@ -2197,6 +2197,7 @@ void ABirdLifeRenderer::Setup(const LyudBirds::FWorld& World)
 				// every frame makes Lumen recapture its cards every frame (the frame's biggest cost before this)
 				ISM->bAffectDynamicIndirectLighting = false;
 				ISM->bAffectDistanceFieldLighting = false;
+				ISM->bVisibleInRayTracing = false;      // nor in the ray-traced scene (its instances moved every frame)
 				ISM->NumCustomDataFloats = 0;
 				// registered hidden: a pose with no bird is not in the scene at all (no proxy, no frustum or occlusion
 				// test, no main or shadow-view pass); Sync shows it when its first bird comes and hides it again once it

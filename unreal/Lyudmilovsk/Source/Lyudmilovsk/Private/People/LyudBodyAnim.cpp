@@ -1061,6 +1061,8 @@ void ULyudBodyAnimInstance::UpdateBody(USkeletalMeshComponent* Mesh, float Dt)
 	const FTransform C = Mesh->GetComponentTransform();
 	const FVector Pos = C.GetLocation();
 	const float Yaw = (float)C.Rotator().Yaw;
+	// standing still where it stood last update (the feet's traces below: the ground under them hasn't moved either)
+	const bool bStill = bHasLast && Pos.Equals(LastPos, 0.5) && FMath::Abs(FMath::FindDeltaAngleDegrees(LastYaw, Yaw)) < 0.5f;
 	// motion: smoothed velocity and turn rate (cm/s, deg/s)
 	if (bHasLast && Dt > 1e-4f)
 	{
@@ -1119,10 +1121,12 @@ void ULyudBodyAnimInstance::UpdateBody(USkeletalMeshComponent* Mesh, float Dt)
 	if (FootAlpha > 0.01f && GetWorld())
 	{
 		// near the camera (25 m) the feet are traced every frame; further off a few times a second (the smoothing below
-		// carries them between), where a foot's few cm can't be told
+		// carries them between), where a foot's few cm can't be told. Near, a body standing still (a crowd at the stalls,
+		// people talking, waiting) is traced a few times a second too: its feet only shift their weight over the same
+		// ground, and two traces a frame for each of them was most of the feet's cost
 		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 		const bool bNear = !Cam || FVector::DistSquared(Cam->GetCameraLocation(), Pos) < 2500.f * 2500.f;
-		const bool bTrace = bNear || FootTraceAge >= 0.2f;
+		const bool bTrace = (bNear && !bStill) || FootTraceAge >= 0.2f;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(LyudFeet), false, Mesh->GetOwner());
 		if (bTrace)
 		{
