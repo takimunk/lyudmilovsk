@@ -130,7 +130,8 @@ bool ULyudBirdBook::NoteTamed(const UObject* WorldContext, int32 BirdId, FName S
 	const FDateTime T = Now(WorldContext);
 	for (FLyudBirdFriend& F : Friends)
 	{
-		if (F.BirdId == BirdId)
+		// (the same species too: an old save's id may since have become another bird, which is a new friend)
+		if (F.BirdId == BirdId && F.Species == Species)
 		{
 			F.Visits++;
 			F.LastVisit = T;

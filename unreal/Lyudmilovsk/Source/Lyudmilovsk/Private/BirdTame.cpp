@@ -1081,6 +1081,18 @@ bool UBirdTameSubsystem::Summon(int32 BirdId)
 		Say(TEXT("ui.tame.summon_cant"), -1);
 		return false;
 	}
+	// a friend from a save made before the ids stopped moving with the date (the autumn stragglers): its id may now be a
+	// bird of another species, which must not come to the hand in its place
+	// (the id's new bird, palm-fed since, is a friend of its own under the same id: that one may come)
+	if (const ULyudBirdBook* Book = ULyudBirdBook::Get(this); Book && Book->FindFriend(BirdId))
+	{
+		const FName CalledSpecies = Info.SpeciesId;
+		if (!Book->Friends.ContainsByPredicate([BirdId, CalledSpecies](const FLyudBirdFriend& F) { return F.BirdId == BirdId && F.Species == CalledSpecies; }))
+		{
+			Say(TEXT("ui.tame.summon_cant"), -1);
+			return false;
+		}
+	}
 	if (Life->IsBirdAway(BirdId))
 	{
 		Say(TEXT("ui.tame.summon_away"), BirdId);
