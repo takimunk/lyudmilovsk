@@ -3155,6 +3155,16 @@ namespace LyudPeople
 		{
 			return -1e9f;
 		}
+		// a session that starts at its hour (the Rassvet's film, a short window to begin in): not set out for when the way
+		// there (the train off the island, its wait) would bring them in long after it began, to sit a whole film more
+		{
+			const bool bWkWin = A.WkFrom >= 0.f && Weekday >= 5;
+			const float WinFrom = bWkWin ? A.WkFrom : A.From, WinTo = bWkWin ? A.WkTo : A.To;
+			if (WinTo > WinFrom && WinTo - WinFrom < 1.f && Hour + TravelH > WinTo + 0.4f)
+			{
+				return -1e9f;
+			}
+		}
 		// how much of each need it would meet over the time they'd spend on it; a need counts more the more urgent it is
 		const float DurH = (A.MinMinutes + A.MaxMinutes) * 0.5f / 60.f;
 		float Gain = 0.f;
