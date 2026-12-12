@@ -65,26 +65,28 @@ Every residential building gets a lobby that feels lived in (mailboxes, a notice
 bikes, plants, a radio), and ONE flat with an open door: a named resident from the town-life data lives there, the
 furniture tells their story, and they have something small for the hero to do.
 
-- [ ] P-SERPENTINE serpentine_slab: lobby by lobby (6 entrances), the long gallery, a pensioner's flat with an aquarium
-- [ ] P-UNITE unite_block: the shopping street at mid-height, the roof terrace (paddling pool, running track), a duplex flat
+- [~] P-SERPENTINE serpentine_slab: lobby by lobby (6 entrances), the long gallery, a pensioner's flat with an aquarium (furnished, things and quests in `tools/city/content/x_p_serpentine.json`; mark found stale 2026-12-11, not seen in Unreal)
+- [~] P-UNITE unite_block: the shopping street at mid-height, the roof terrace (paddling pool, running track), a duplex flat (furnished, things and quests in `tools/city/content/x_p_unite.json`; mark found stale 2026-12-11, not seen in Unreal)
 - [~] P-CAPSULE, P-T5H1 capsule_tower: lobby, one capsule (bed, round window, tape recorder). Stories 2026-11-13: Ilmar Singh, radio
   amateur caretaker (quest `home_singh`, answered from the cluster); Nora Kravets, a student (quest `home_kravets`, tides from the lighthouse log)
 - [~] P-T1H4 capsule_cluster: bridges, a paired capsule studio of a radio amateur. Stories 2026-11-13: Gunnar Okafor (quest
   `home_okafor`: a tune off the air found on the Saucer's jukebox)
-- [ ] P-T1H1, P-T2H1 cube_houses: one tilted cube house inside (three levels, sloping walls)
+- [~] P-T1H1, P-T2H1 cube_houses: one tilted cube house inside (three levels, sloping walls) (furnished, things and quests in `tools/city/content/x_p_t1h1.json, x_p_t2h1.json`; mark found stale 2026-12-11, not seen in Unreal)
 - [~] P-T1H2 cobogo_house: garden under the pilotis, the free curved stair, a flat with a breeze-block shadow pattern. Stories
   2026-11-13: Viktor Sergeyevich Holm, retired navigator (quest `home_holm`: the forecast for his watch log)
 - [~] P-T1H3, P-T3H1 twin_cylinder_house: the studio drum with the hexagon windows (a painter's workshop). Stories 2026-11-13:
   Valentina Tadesse's fish (quest `home_tadesse`), Mads Okonkwo's pottery and Emiliano's clay whale (quest `home_okonkwo`)
 - [~] P-T1H5 origami_row: one folded house (a family with three children). Stories 2026-11-13: the Santos family (quest
   `home_santos`: Venus through the loft telescope)
-- [ ] P-T3H2 stacked_boxes: canyon stair-streets, a roof-garden flat
+- [~] P-T3H2 stacked_boxes: canyon stair-streets, a roof-garden flat (furnished, things and quests in `tools/city/content/x_p_t3h2.json`; mark found stale 2026-12-11, not seen in Unreal)
 - [~] P-T4H1 pilotis_curve_slab: lobby with the azulejo panel, the caretaker's room. Stories 2026-11-13: Lev Markovich Okada,
   retired painter (quest `home_okada`), the caretaker Toivo Asanov
-- [ ] P-BRIDGEHOUSE stacked_beam_tower: lobby, the gallery view room at 32 m
+- [~] P-BRIDGEHOUSE stacked_beam_tower: lobby, the gallery view room at 32 m (furnished, things and quests in `tools/city/content/x_p_bridgehouse.json`; mark found stale 2026-12-11, not seen in Unreal)
 - [~] P-RISER1, P-RISER2 terrace_riser_housing: terrace gardens, one maisonette. Stories 2026-11-13: the Girmas' sunspots
   (quest `home_girma`), the seamstress Rimma Aoki (quest `home_aoki`)
-- [ ] Wall dwellings W2..W5 (520 doors): ten "open door" interiors spread along the walls
+- [x] Wall dwellings W2..W5 (520 doors): ten "open door" interiors spread along the walls. 2026-12-11
+  ([wall_flats.md](wall_flats.md)): type `wall_flat`, ten variants, ten residents at home, one errand each; Mac owed:
+  glb build, terrain + world mesh rebuild, import, a walk through each, a bench
 
 ## P3: the promenade and its 32 units
 
