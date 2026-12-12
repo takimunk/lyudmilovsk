@@ -245,8 +245,9 @@ namespace
 		Good(TEXT("pelmeni_portion"), K::Food, L::Pack, FVector(4.f, 16.f, 16.f), FLinearColor(0.95f, 0.9f, 0.8f), 30, 8.f);
 		Good(TEXT("sandwich"), K::Food, L::Pack, FVector(3.f, 9.f, 12.f), FLinearColor(0.95f, 0.8f, 0.45f), 12, 4.f);
 		Good(TEXT("gingerbread"), K::Food, L::Pack, FVector(2.5f, 8.f, 10.f), FLinearColor(0.72f, 0.48f, 0.25f), 8, 4.f);
-		Good(TEXT("lollipop"), K::Food, L::Flat, FVector(0.6f, 6.f, 14.f), FLinearColor(0.9f, 0.45f, 0.1f), 5, 2.f);
-		Good(TEXT("candy_floss"), K::Food, L::Cone, FVector(14.f, 14.f, 32.f), FLinearColor(0.98f, 0.75f, 0.85f), 10, 7.f);
+		// (on a stick, in the fist: City/LyudFairGoods builds them; a Lolly's Size is its width, thickness and height)
+		Good(TEXT("lollipop"), K::Food, L::Lolly, FVector(5.f, 0.6f, 15.f), FLinearColor(0.9f, 0.45f, 0.1f), 5, 2.f);
+		Good(TEXT("candy_floss"), K::Food, L::Stick, FVector(14.f, 14.f, 32.f), FLinearColor(0.98f, 0.75f, 0.85f), 10, 7.f);
 		Good(TEXT("eskimo"), K::Food, L::Pack, FVector(2.5f, 5.f, 14.f), FLinearColor(0.75f, 0.75f, 0.8f), 22, 2.5f);
 		Good(TEXT("milkshake"), K::Drink, L::Glass, FVector(7.f, 7.f, 14.f), FLinearColor(0.98f, 0.94f, 0.88f), 20, 3.6f);
 		Good(TEXT("kvass"), K::Drink, L::Glass, FVector(8.f, 8.f, 12.f), FLinearColor(0.45f, 0.25f, 0.08f), 6, 4.f);
@@ -276,15 +277,21 @@ namespace
 		Good(TEXT("rubber_ball"), K::Misc, L::Pack, FVector(16.f, 16.f, 16.f), FLinearColor(0.85f, 0.15f, 0.1f), 45, 8.f);
 		Good(TEXT("shell_box"), K::Misc, L::Pack, FVector(6.f, 8.f, 10.f), FLinearColor(0.9f, 0.85f, 0.75f), 60, 5.f);
 		// the weekend fair on the promenade (docs/weekend_fair.md, tools/city/content/x_wfair.json): the tents' sweets, the balloon
-		// tent's things and the ticket for a go on the chain swing or the swing boats (ULyudFunfairSubsystem takes it at the gate)
-		Good(TEXT("candy_apple"), K::Food, L::Cone, FVector(8.f, 8.f, 20.f), FLinearColor(0.78f, 0.1f, 0.08f), 12, 3.f);
-		Good(TEXT("candy_apple_nut"), K::Food, L::Cone, FVector(8.f, 8.f, 20.f), FLinearColor(0.62f, 0.32f, 0.12f), 15, 3.f);
-		Good(TEXT("lollipop_rooster"), K::Food, L::Flat, FVector(0.8f, 6.f, 15.f), FLinearColor(0.9f, 0.25f, 0.1f), 4, 2.f);
-		Good(TEXT("sugar_nuts"), K::Food, L::Cone, FVector(7.f, 7.f, 14.f), FLinearColor(0.72f, 0.5f, 0.28f), 10, 3.5f);
+		// tent's things and the ticket for a go on the chain swing or the swing boats (ULyudFunfairSubsystem takes it at the gate).
+		// The sweets and the toys are held by their stick or string (City/LyudFairGoods: "In the hand"); the toys are hand things
+		// (taken in the hand from the diary, carried by ULyudFairToys)
+		Good(TEXT("candy_apple"), K::Food, L::Stick, FVector(8.f, 8.f, 22.f), FLinearColor(0.78f, 0.1f, 0.08f), 12, 3.f);
+		Good(TEXT("candy_apple_nut"), K::Food, L::Stick, FVector(8.f, 8.f, 22.f), FLinearColor(0.62f, 0.32f, 0.12f), 15, 3.f);
+		Good(TEXT("lollipop_rooster"), K::Food, L::Lolly, FVector(6.f, 0.8f, 18.f), FLinearColor(0.9f, 0.25f, 0.1f), 4, 2.f);
+		Good(TEXT("sugar_nuts"), K::Food, L::PaperCone, FVector(7.f, 7.f, 14.f), FLinearColor(0.72f, 0.5f, 0.28f), 10, 3.5f);
 		Good(TEXT("fair_pryanik"), K::Food, L::Flat, FVector(1.5f, 9.f, 11.f), FLinearColor(0.7f, 0.45f, 0.22f), 9, 4.f);
-		Good(TEXT("balloon"), K::Misc, L::Cone, FVector(22.f, 22.f, 30.f), FLinearColor(0.9f, 0.2f, 0.25f), 6, 2.f);
-		Good(TEXT("toy_pinwheel"), K::Misc, L::Flat, FVector(1.5f, 16.f, 34.f), FLinearColor(0.2f, 0.6f, 0.85f), 9, 2.f);
-		Good(TEXT("paper_lantern"), K::Misc, L::Pack, FVector(10.f, 10.f, 14.f), FLinearColor(0.95f, 0.7f, 0.25f), 14, 4.f);
+		Good(TEXT("balloon"), K::Misc, L::Balloon, FVector(28.f, 28.f, 32.f), FLinearColor(0.9f, 0.2f, 0.25f), 6, 2.f);
+		Good(TEXT("toy_pinwheel"), K::Misc, L::Pinwheel, FVector(1.5f, 16.f, 34.f), FLinearColor(0.2f, 0.6f, 0.85f), 9, 2.f);
+		Good(TEXT("paper_lantern"), K::Misc, L::Lantern, FVector(10.f, 10.f, 14.f), FLinearColor(0.95f, 0.7f, 0.25f), 14, 4.f);
+		for (const TCHAR* Toy : { TEXT("balloon"), TEXT("toy_pinwheel"), TEXT("paper_lantern") })
+		{
+			D.FindByPredicate([Toy](const FLyudItemDef& I) { return I.Id == Toy; })->Slot = ELyudEquipSlot::Hand;
+		}
 		Good(TEXT("fair_ticket"), K::Misc, L::Flat, FVector(0.1f, 3.f, 6.f), FLinearColor(0.92f, 0.6f, 0.65f), 4, 2.f);
 		// the photo studio's goods (docs/interactives_backlog.md "A film camera and the photo album", Private/Photo/LyudPhoto.cpp): the
 		// rangefinder «Чайка-3» in its case and a cassette of 36 black-and-white frames (an exposed film is no item: the album keeps it)

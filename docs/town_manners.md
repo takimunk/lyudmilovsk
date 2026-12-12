@@ -177,13 +177,13 @@ hand. Standing with folded arms uses the `FoldArms` clip (`LyudGesture::ClipFor`
 
 Props are static meshes `/Game/Characters/Humans/Props/SM_Prop_<name>` (phone, cigarette, camera, umbrella, rod,
 brush, binoculars, newspaper, book, knitting, ice_cream, cup, bag, spade, watering_can, mop, torch, suitcase, broom,
-rake, cake_box, flowers; and the things that stand by them: easel, bucket, chess), made by `blender/humans/props.py`
+rake, cake_box, flowers, candy_apple; and the things that stand by them: easel, bucket, chess), made by `blender/humans/props.py`
 and imported by `unreal/scripts/import_props.py`. A manner whose prop's mesh is missing is never picked. How each sits
 in the hands is `LyudGesture::HoldOf`:
 
 | hold | props | the mesh |
 | --- | --- | --- |
-| Upright | umbrella, ice_cream, cup, watering_can | origin at the grip, +Z up (the can's spout +X) |
+| Upright | umbrella, ice_cream, cup, watering_can, candy_apple | origin at the grip, +Z up (the can's spout +X) |
 | Hanging | bag, suitcase, cake_box, flowers | origin at the handles (the box's string loop, the bouquet's stems), hangs along -Z |
 | Palm | phone | long axis X, the screen +Z |
 | Fingers | cigarette, brush | along +X from the fingers |
@@ -205,6 +205,7 @@ a few.
 | `chess` (1496 tris) | the plan's two chess friends on a bench (`chess_bench`), and anyone playing alone there | not a manner's: `UPeopleLifeSubsystem::PresentChess` puts it on the seat between the two (`ANpcBody::PutDown` of the one with the lower id, or of the other when that one is not drawn), White toward the holder; both turn 20 degrees to it; alone (or when their bench was taken and the friend sits at the next one), it lies on the seat at their right. The dominoes gesture moves the pieces |
 | `cake_box` (252) | a birthday, walking for 40 minutes after `buy_cake` (a shop or a cafe, 8:00 to 12:30, once) | manner `carry_bag`, `"after": ["buy_cake"]`, `"today": "birthday"` |
 | `flowers` (381) | a birthday guest of 14 and over on the way to the visit | manner `carry_bag`, `"going": ["visit_home"]`, `"today": "guest"`; younger guests carry the bag (a present) |
+| `candy_apple` | anyone who bought at a tent of the weekend fair (`wfair_buy`, docs/weekend_fair.md), for 10 minutes after | manner `ice_cream` (raised to the mouth now and then), `"after": ["wfair_buy"]`; EProp's last free bit (`PropsReady` is 32 bits) |
 | `cake` (940) | for a table at a birthday | made and imported, not shown yet: every town flat is a shell, so there is no table to put it on. A walkable flat's host would show it at `host_guests` |
 
 A two-seat town bench given as one point (`town_places.json` `"capacity": 2`) used to seat both sitters on the very

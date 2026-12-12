@@ -102,7 +102,9 @@ namespace LyudPeople
 		// the days (docs/town_life.md "The days"): the birthday's cake box carried home, a birthday guest's carnations
 		CakeBox, Flowers,
 		// the yacht school's (props.py); EProp::Num stays <= 32 (FManners::PropsReady is a bit per prop)
-		Megaphone, Whistle, Stopwatch, Clipboard, StartFlag, HoseNozzle, KnotCord, Bailer, Num
+		Megaphone, Whistle, Stopwatch, Clipboard, StartFlag, HoseNozzle, KnotCord, Bailer,
+		// the weekend fair's candy apple on its stick (docs/weekend_fair.md "In the hand"): the last free bit
+		CandyApple, Num
 	};
 	static_assert((int)EProp::Num <= 32, "FManners::PropsReady holds a bit per prop");
 	const char* PropName(EProp P);

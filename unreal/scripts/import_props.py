@@ -20,6 +20,8 @@ NAMES = ["phone", "cigarette", "camera", "umbrella", "rod", "brush", "binoculars
          "chess", "cake_box", "cake", "flowers",
          # the yacht school's (docs/yacht_school.md "Clips (part D)"); life_jacket is worn, attached to spine_03
          "megaphone", "whistle", "bailer", "knot_cord", "hose_nozzle", "stopwatch", "start_flag", "clipboard", "life_jacket",
+         # the weekend fair's candy apple (docs/weekend_fair.md "In the hand")
+         "candy_apple",
          # the hedgehog, walking and curled up (blender/animals/hedgehog.py writes them into the same folder; ULyudPets draws them)
          "hedgehog", "hedgehog_ball"]
 if os.environ.get("PROPS"):
