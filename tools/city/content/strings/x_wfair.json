@@ -95,7 +95,7 @@
   "ja": "乗り物の切符"
  },
  "city.coll.wfair.title": {
-  "ru": "Выходная ярмарка",
+  "ru": "Ярмарка выходного дня",
   "en": "The weekend fair",
   "ja": "週末の縁日"
  },
@@ -172,7 +172,7 @@
  "city.coll.wfair_rides.carousel": {
   "ru": "Карусель с лошадками",
   "en": "The carousel with horses",
-  "ja": "回転木馬"
+  "ja": "メリーゴーラウンド"
  },
  "city.coll.wfair_rides.wheel": {
   "ru": "Колесо обозрения",
@@ -180,24 +180,24 @@
   "ja": "観覧車"
  },
  "city.coll.wfair_rides.chain.hint": {
-  "ru": "Цепочная карусель на выходной ярмарке: билет в кассе.",
+  "ru": "Цепочная карусель на ярмарке выходного дня: билет в кассе.",
   "en": "The chain swing at the weekend fair: a ticket from the booth.",
   "ja": "週末の縁日の回転ブランコ。切符は売り場で。"
  },
  "city.coll.wfair_rides.boats.hint": {
-  "ru": "Лодочки на выходной ярмарке: билет в кассе.",
+  "ru": "Лодочки на ярмарке выходного дня: билет в кассе.",
   "en": "The swing boats at the weekend fair: a ticket from the booth.",
   "ja": "週末の縁日の舟ブランコ。切符は売り場で。"
  },
  "city.coll.wfair_rides.carousel.hint": {
   "ru": "Карусель на старой ярмарке над набережной.",
-  "en": "The carousel at the old fair above the promenade.",
-  "ja": "遊歩道の上の古い遊園地の回転木馬。"
+  "en": "The carousel on the fair square above the promenade.",
+  "ja": "遊歩道の上、市場広場のメリーゴーラウンド。"
  },
  "city.coll.wfair_rides.wheel.hint": {
   "ru": "Колесо обозрения на старой ярмарке: целый круг.",
-  "en": "The Ferris wheel at the old fair: one whole turn.",
-  "ja": "古い遊園地の観覧車。ひと回りぶん。"
+  "en": "The Ferris wheel on the fair square: one whole turn.",
+  "ja": "市場広場の観覧車。ひと回りぶん。"
  },
  "city.wf.chain.prompt": {
   "ru": "E — на цепочную карусель (билет)",
@@ -230,9 +230,9 @@
   "ja": "いまは動いていない"
  },
  "wfair.ride.no_money": {
-  "ru": "Не хватает на билет: нужно {0} ₽",
-  "en": "Not enough for the fare: {0} ₽",
-  "ja": "お金が足りない：{0} ₽"
+  "ru": "Не хватает на билет: нужно {0} руб.",
+  "en": "Not enough for the fare: {0} rub.",
+  "ja": "お金が足りない：{0}ルーブル必要"
  },
  "wfair.ride.no_ticket": {
   "ru": "Нужен билет. Билеты продают в кассе у входа на ярмарку",
@@ -262,7 +262,7 @@
  "wfair.ride.bell": {
   "ru": "Дзынь! Лодочка достала до колокольчика",
   "en": "Ding! The boat reached the bell",
-  "ja": "カーン！舟が鐘に届いた"
+  "ja": "チリン！舟が鐘に届いた"
  },
  "wfair.ride.done.chain": {
   "ru": "Земля ещё немного кружится. Море с высоты было как на ладони.",
@@ -307,7 +307,7 @@
  "city.wf.cans.win.2": {
   "ru": "Последняя жестянка качается, качается и падает. Петушок мой.",
   "en": "The last can wobbles, wobbles and falls. The rooster is mine.",
-  "ja": "最後の缶がぐらぐらして、倒れる。にわとり飴はぼくのものだ。"
+  "ja": "最後の缶がぐらぐらして、倒れる。にわとり飴は僕のものだ。"
  },
  "city.wf.cans.lose.1": {
   "ru": "Две жестянки устояли. «Они у меня приклеенные, — подмигивает зазывала. — Шучу. Давай ещё».",
@@ -405,9 +405,9 @@
   "ja": "E：縁日のポスターを読む"
  },
  "city.wf.poster.fri.1": {
-  "ru": "«Ярмарка на набережной. Суббота и воскресенье с десяти утра. Цепочная карусель, лодочки, шарманка. Билет — 4 ₽». Палатки ещё только ставят.",
-  "en": "\"The fair on the promenade. Saturday and Sunday from ten in the morning. Chain swing, swing boats, barrel organ. A ticket is 4 ₽.\" The tents are only going up.",
-  "ja": "「遊歩道の縁日。土曜と日曜、朝十時から。回転ブランコ、舟ブランコ、手回しオルガン。切符は4 ₽」。屋台はまだ組み立ての最中だ。"
+  "ru": "«Ярмарка на набережной. Суббота и воскресенье с десяти утра. Цепочная карусель, лодочки, шарманка. Билет — 4 руб.». Палатки ещё только ставят.",
+  "en": "\"The fair on the promenade. Saturday and Sunday from ten in the morning. Chain swing, swing boats, barrel organ. A ticket is 4 rub.\" The tents are only going up.",
+  "ja": "「遊歩道の縁日。土曜と日曜、朝十時から。回転ブランコ、舟ブランコ、手回しオルガン。切符は4ルーブル」。屋台はまだ組み立ての最中だ。"
  },
  "city.wf.poster.sat.1": {
   "ru": "«Сегодня до десяти вечера. Гирлянды зажигаем на закате». Ниже карандашом: «Яблоки в карамели — свежие, варили утром».",
@@ -416,7 +416,7 @@
  },
  "city.wf.poster.sun.1": {
   "ru": "«Воскресенье — до девяти. Вечером разбираем, вернёмся в пятницу». Кто-то пририсовал карусели улыбку.",
-  "en": "\"Sunday: till nine. In the evening we pack up; back on Friday.\" Somebody has drawn a smile on the carousel.",
+  "en": "\"Sunday: till nine. In the evening we pack up; back on Friday.\" Somebody has drawn a smile on the swing.",
   "ja": "「日曜は九時まで。夜に片づけ、金曜にまた来ます」。誰かがブランコに笑顔を描き足している。"
  },
  "city.wf.poster.rain.1": {
@@ -426,8 +426,8 @@
  },
  "city.wf.view.day.1": {
   "ru": "С парапета ярмарку видно всю: полосатые палатки в ряд и карусель над ними, как цветной зонт.",
-  "en": "From the kerb I can see the whole fair: striped tents in a row and the swing over them like a coloured umbrella.",
-  "ja": "岸壁からは縁日がぜんぶ見える。しま模様の屋台が並び、その上にブランコが色とりどりの傘みたいに。"
+  "en": "From the parapet I can see the whole fair: striped tents in a row and the swing over them like a coloured umbrella.",
+  "ja": "欄干からは縁日がぜんぶ見える。しま模様の屋台が並び、その上にブランコが色とりどりの傘みたいに。"
  },
  "city.wf.view.eve.1": {
   "ru": "Зажглись гирлянды. Лампочки отражаются в мокром после прибоя камне, и ярмарки становится две.",
@@ -486,8 +486,8 @@
  },
  "city.ask.wfair.cash.rides.1": {
   "ru": "Один билет — один раз на цепочную карусель или в лодочку. Жестянки и колесо удачи — за монетку на месте. Наверху, на старой ярмарке, карусель и колесо обозрения платят у себя.",
-  "en": "One ticket is one go on the chain swing or in a swing boat. The cans and the wheel of luck take a coin on the spot. Up on the old fair the carousel and the Ferris wheel are paid there.",
-  "ja": "切符一枚で回転ブランコか舟ブランコに一回。缶当てと運試しの輪はその場で小銭。上の古い遊園地の回転木馬と観覧車は向こうで払うの。"
+  "en": "One ticket is one go on the chain swing or in a swing boat. The cans and the wheel of luck take a coin on the spot. Up on the fair square the carousel and the Ferris wheel take their own money.",
+  "ja": "切符一枚で回転ブランコか舟ブランコに一回。缶当てと運試しの輪はその場で小銭。上の市場広場のメリーゴーラウンドと観覧車は向こうで払うの。"
  },
  "city.ask.wfair.cash.week": {
   "ru": "А в будни вы где?",
@@ -556,13 +556,13 @@
  },
  "quest.wfair_weekend.lights.obj": {
   "ru": "Вечером посмотреть на огни ярмарки с парапета",
-  "en": "In the evening look at the fair's lights from the kerb",
-  "ja": "夕方、岸壁から縁日の灯りをながめる"
+  "en": "In the evening, look at the fair's lights from the parapet",
+  "ja": "夕方、欄干から縁日の灯りをながめる"
  },
  "quest.wfair_weekend.lights.log": {
   "ru": "Гирлянды зажглись на закате. Стоял у парапета, пока не доел яблоко.",
-  "en": "The garlands came on at sunset. I stood by the kerb till I'd finished my apple.",
-  "ja": "日没に電飾がともった。りんご飴を食べ終わるまで岸壁に立っていた。"
+  "en": "The garlands came on at sunset. I stood by the parapet till I'd finished my apple.",
+  "ja": "日没に電飾がともった。りんご飴を食べ終わるまで欄干のそばに立っていた。"
  },
  "city.wf.pt.cash": {
   "ru": "Ярмарка: касса",
@@ -601,12 +601,12 @@
  },
  "city.wf.pt.view": {
   "ru": "Ярмарка: огни с парапета",
-  "en": "Fair: the lights from the kerb",
-  "ja": "縁日：岸壁からの灯り"
+  "en": "Fair: the lights from the parapet",
+  "ja": "縁日：欄干からの灯り"
  },
  "city.wf.pt.wheel": {
   "ru": "Старая ярмарка: колесо обозрения",
-  "en": "Old fair: the Ferris wheel",
-  "ja": "古い遊園地：観覧車"
+  "en": "The fair square: the Ferris wheel",
+  "ja": "市場広場：観覧車"
  }
 }

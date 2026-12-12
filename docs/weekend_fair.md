@@ -39,7 +39,7 @@ before the level opens leaves the fair out.
 
 ## The lane
 
-Frame: `K0 = (170.46, 1217.9)`, a metres north along the kerb, i metres inland. Tents at i 9.6 facing inland (a -40 toffee
+Frame: `K0 = (170.46, 1217.9)`, a metres north along the kerb, i metres inland. Tents at i 9.6 facing inland (a -40 candy
 apples, -20 candy floss, 0 tea and bagels, 20 sweets, 40 balloons and toys); across the lane the cash booth with the poster,
 tin can alley, the organ, the wheel of luck; behind them the chain swing and the boats. Poles every 20 m on both sides carry
 27 strings (about 780 bulbs).

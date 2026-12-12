@@ -2,14 +2,14 @@
  "dev.group.wfair": "Weekend fair",
  "dev.tp.wfair.lane": "Fair: start of the lane (12:00)",
  "dev.tp.wfair.evening": "Fair: evening lights (20:30)",
- "dev.tp.wfair.apples": "Fair: the toffee apple tent",
+ "dev.tp.wfair.apples": "Fair: the candy apple tent",
  "dev.tp.wfair.cash": "Fair: the ticket booth",
  "dev.tp.wfair.chain": "Fair: the chain swing",
  "dev.tp.wfair.boats": "Fair: the swing boats",
  "dev.tp.wfair.organ": "Fair: the organ grinder (18:00)",
- "dev.tp.wfair.carousel": "Fairground: the carousel",
- "dev.tp.wfair.wheel": "Fairground: the Ferris wheel",
- "dev.action.wfair.open": "Fair: put it up and open it (toggle)",
- "dev.action.wfair.evening": "Fair: evening with the lights on (toggle)",
- "dev.action.wfair.ticket": "Fair: 3 tickets and 30 ₽"
+ "dev.tp.wfair.carousel": "The fair square: the carousel",
+ "dev.tp.wfair.wheel": "The fair square: the Ferris wheel",
+ "dev.action.wfair.open": "Fair: put it up and open it (on/off)",
+ "dev.action.wfair.evening": "Fair: evening with the lights on (on/off)",
+ "dev.action.wfair.ticket": "Fair: 3 tickets and 30 rub."
 }
