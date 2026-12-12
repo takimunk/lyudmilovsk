@@ -1778,7 +1778,7 @@ namespace LyudGraphics::Local
  *  editor the module loads later and this runs at once, and ApplyBeforeFirstFrame does nothing there). */
 static FDelayedAutoRegisterHelper GLyudGfxAtEngineInit(EDelayedRegisterRunPhase::StartOfEnginePreInit, []()
 {
-	FCoreDelegates::OnPostEngineInit.AddLambda([]()
+	FCoreDelegates::GetOnPostEngineInit().AddLambda([]()
 	{
 		if (IsInGameThread() && !IsRunningCommandlet())
 		{
