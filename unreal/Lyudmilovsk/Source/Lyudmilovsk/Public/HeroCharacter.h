@@ -39,6 +39,8 @@ public:
 
 	/** The shadow's full body (head and all): the look's hair and cap sit on its head (ULyudLook). */
 	UHeroShadowMesh* GetShadowBody() const { return ShadowBody.Get(); }
+	/** The swimming component (no component search for callers asking every frame). */
+	ULyudSwimComponent* GetSwim() const;
 
 	UPROPERTY(EditAnywhere, Category = "Hero")
 	TSoftObjectPtr<USkeletalMesh> BodyMesh;

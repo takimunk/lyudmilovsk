@@ -52,6 +52,11 @@ namespace
 	}
 }
 
+ULyudSwimComponent* AHeroCharacter::GetSwim() const
+{
+	return Swim;
+}
+
 AHeroCharacter::AHeroCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
