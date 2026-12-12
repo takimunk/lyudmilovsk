@@ -187,6 +187,8 @@ public:
 	 */
 	UFUNCTION(BlueprintPure, Category = "People")
 	FString ShownModel(int32 Id) const;
+	/** ShownModel without the copy (an empty string if none), for callers asking every frame. */
+	const FString& ShownModelRef(int32 Id) const;
 
 	/** Whose model this is (-1 nobody's). */
 	UFUNCTION(BlueprintPure, Category = "People")

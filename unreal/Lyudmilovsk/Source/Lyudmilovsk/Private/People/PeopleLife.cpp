@@ -1000,6 +1000,12 @@ FString UPeopleLifeSubsystem::ShownModel(int32 Id) const
 	return ShownModels.IsValidIndex(Id) ? ShownModels[Id] : FString();
 }
 
+const FString& UPeopleLifeSubsystem::ShownModelRef(int32 Id) const
+{
+	static const FString NoModel;
+	return ShownModels.IsValidIndex(Id) ? ShownModels[Id] : NoModel;
+}
+
 int32 UPeopleLifeSubsystem::ModelOwner(const FString& Model) const
 {
 	const int32* Who = ModelOwners.Find(Model);

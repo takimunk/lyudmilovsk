@@ -930,13 +930,14 @@ void ULyudYardGames::Present(float DeltaTime)
 				{
 					continue;
 				}
-				const FString ModelName = Life->ShownModel(K.Id);
 				// the model loaded in the background first (asked again next frame): Setup's load would stall the frame,
-				// once for every kid of a game coming into view
-				if (ModelName.IsEmpty() || !ANpcBody::IsModelReady(this, ModelName))
+				// once for every kid of a game coming into view (the name copied only once it is ready, not every frame of the wait)
+				const FString& WaitModel = Life->ShownModelRef(K.Id);
+				if (WaitModel.IsEmpty() || !ANpcBody::IsModelReady(this, WaitModel))
 				{
 					continue;
 				}
+				const FString ModelName = WaitModel;
 				FActorSpawnParameters SP;
 				SP.ObjectFlags |= RF_Transient;
 				SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -1141,7 +1142,7 @@ TArray<LyudYard::FCandidate> ULyudYardGames::NearestChildren(const FVector& Wher
 	TArray<TPair<double, int32>> Kids;
 	for (const LyudPeople::FPerson& P : S->People)
 	{
-		if (P.Age >= 5 && P.Age <= 13 && Model->InGame(P.Id) < 0 && !Life->ShownModel(P.Id).IsEmpty())
+		if (P.Age >= 5 && P.Age <= 13 && Model->InGame(P.Id) < 0 && !Life->ShownModelRef(P.Id).IsEmpty())
 		{
 			Kids.Add(TPair<double, int32>(FVector::Dist2D(FVector(P.Pos.X * 100.0, P.Pos.Y * 100.0, 0.0), Where), P.Id));
 		}
