@@ -452,7 +452,8 @@
     "gives": {
      "collect": "staff/cable"
     }
-   }
+   },
+   "@place_mayak"
   ],
   "kiosk_repair": [
    {
@@ -952,7 +953,8 @@
     "gives": {
      "collect": "staff/store"
     }
-   }
+   },
+   "@place_alley"
   ],
   "buy_store_grocery": [
    {

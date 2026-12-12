@@ -1044,12 +1044,14 @@ static void RealChecks(const std::string& Path)
 	// (holidaychecks.h asks them on their days)
 	// + 2: the radio operator's two topics of the quest ship_farlight (farlight.move waits for the flag cruise_day2, the
 	// answer for the move heard and the keeper's reply: tools/city/content/x_farlight.json)
+	// + 2: the map-place quests' thanks (alley.feeder.done, cable.sunset.done) wait for their quest's last stage
+	// (tools/city/content/x_place_quests.json)
 	int Festive = 0;
 	for (int I = 0; I < (int)M.Topics.size(); ++I)
 	{
 		Festive += M.Topics[(size_t)I].When.IsFestive() && !Reached.count(I) ? 1 : 0;
 	}
-	CHECK((int)Reached.size() + 6 + 5 + 2 + 1 + 2 + Festive >= (int)M.Topics.size(), "%d of %d topics are offered on a fresh save at some hour (the rest wait for heard, did, read or count; %d for their holiday)",
+	CHECK((int)Reached.size() + 6 + 5 + 2 + 1 + 2 + 2 + Festive >= (int)M.Topics.size(), "%d of %d topics are offered on a fresh save at some hour (the rest wait for heard, did, read or count; %d for their holiday)",
 		(int)Reached.size(), (int)M.Topics.size(), Festive);
 	// the room tones: every tone a plot names is there, a closed tone is a tone, volumes in 0..1, every min <= max
 	int BadTone = 0, Loud = 0;

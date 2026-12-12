@@ -99,6 +99,9 @@ QUEST_EVENTS += ("cook",)
 # a stamp of a collection given (ULyudCityThings::GiveStamp tells the quests stamp <set/piece>; docs/promenade.md: the band's whole
 # programme, the lighthouse coming on)
 QUEST_EVENTS += ("stamp",)
+# the bird feeder (UBirdFeederSubsystem::Fill, ULyudQuestDirector): feeder_fill_at <feed>@<map place the hero stands in>,
+# feeder_visit <Species | *> (a bird came down onto a feeder within 60 m of the hero); x_place_quests.json's alley_feeder
+QUEST_EVENTS += ("feeder_fill_at", "feeder_visit")
 # a line's conditions (docs/city_interiors.md "Lines by the day and the hour"): hours [from, to), weekdays, a calendar date or
 # range ("MM-DD" or ["MM-DD", "MM-DD"], wrapping the year), days since the game began (after N), every [n, r] game days
 # festival ("any", "none", an id of PeopleData/festivals.json or a list of ids), weather (a word of WEATHER or a list: any of
