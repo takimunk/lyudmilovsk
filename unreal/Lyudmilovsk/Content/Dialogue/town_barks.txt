@@ -6243,6 +6243,8 @@ say = town.pev_after.1..2
 # the queues (wfair_buy, wfair_ticket), a toffee apple eaten on the spot (wfair_snack), the chain swing and the swing
 # boats (wfair_ride_chain, wfair_ride_boats, wfair_watch by the fence), tin can alley and the wheel of luck
 # (wfair_game), the barrel organ (wfair_listen). Russian: the speaker's own words never agree in gender.
+# The crew at work: each of the twelve calls out what their own stall, game or ride is (at = the place's id), greets
+# the player in their own way, and has a short exchange with a customer at the counter (LyudBarks::AtCounter).
 
 [wf_set_up]
 doing = wfair_set_up
@@ -6317,3 +6319,125 @@ say = town.wf_game.1..3
 doing = wfair_listen
 weight = 4
 say = town.wf_listen.1..3
+
+[wf_apple]
+doing = wfair_vend
+at = P-WFAIR-APPLE
+weight = 6
+say = town.wf_apple.1..2
+
+[wf_cotton]
+doing = wfair_vend
+at = P-WFAIR-COTTON
+weight = 6
+say = town.wf_cotton.1..2
+
+[wf_tea]
+doing = wfair_vend
+at = P-WFAIR-TEA
+weight = 6
+say = town.wf_tea.1..2
+
+[wf_sweets]
+doing = wfair_vend
+at = P-WFAIR-SWEETS
+weight = 6
+say = town.wf_sweets.1..2
+
+[wf_balloon]
+doing = wfair_vend
+at = P-WFAIR-BALLOON
+weight = 6
+say = town.wf_balloon.1..2
+
+[wf_cash]
+doing = wfair_vend
+at = P-WFAIR-CASH
+weight = 6
+say = town.wf_cash.1..2
+
+[wf_cans]
+doing = wfair_vend
+at = P-WFAIR-CANS
+weight = 6
+say = town.wf_cans.1..3
+
+[wf_luck]
+doing = wfair_vend
+at = P-WFAIR-LUCK
+weight = 6
+say = town.wf_luck.1..3
+
+[wf_rings]
+doing = wfair_vend
+at = P-WFAIR-RINGS
+weight = 6
+say = town.wf_rings.1..2
+
+[wf_game_hero]
+to = hero
+doing = wfair_vend
+at = wfair_game
+weight = 6
+say = town.wf_game_hero.1..2
+
+[wf_organ]
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+weight = 6
+say = town.wf_organ.1..3
+
+[wf_organ_eve]
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+hours = 19-22
+weight = 7
+say = town.wf_organ_eve.1
+
+[wf_organ_hero]
+to = hero
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+weight = 6
+say = town.wf_organ_hero.1
+
+[wf_chain_op]
+doing = wfair_vend
+at = P-WFAIR-CHAIN
+weight = 6
+say = town.wf_chain_op.1..3
+
+[wf_boats_op]
+doing = wfair_vend
+at = P-WFAIR-BOATS
+weight = 6
+say = town.wf_boats_op.1..2
+
+[wf_counter_talk]
+doing = wfair_buy
+doing2 = wfair_vend
+at = wfair_stall
+weight = 5
+talk = town.wf_counter_talk1.1 | town.wf_counter_talk1.2 | town.wf_counter_talk1.3
+talk = town.wf_counter_talk2.1 | town.wf_counter_talk2.2 | town.wf_counter_talk2.3
+
+[wf_ticket_talk]
+doing = wfair_ticket
+doing2 = wfair_vend
+at = wfair_cash
+weight = 5
+talk = town.wf_ticket_talk1.1 | town.wf_ticket_talk1.2 | town.wf_ticket_talk1.3
+
+[wf_game_talk]
+doing = wfair_game
+doing2 = wfair_vend
+at = wfair_game
+weight = 5
+talk = town.wf_game_talk1.1 | town.wf_game_talk1.2 | town.wf_game_talk1.3
+
+[wf_organ_talk]
+doing = wfair_listen
+doing2 = wfair_vend
+at = P-WFAIR-ORGAN
+weight = 5
+talk = town.wf_organ_talk1.1 | town.wf_organ_talk1.2 | town.wf_organ_talk1.3

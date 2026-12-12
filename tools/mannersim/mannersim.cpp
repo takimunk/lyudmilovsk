@@ -1255,6 +1255,158 @@ static void Friends()
 	}
 }
 
+/** The weekend fair's crew at work (docs/weekend_fair.md "The crew at work"): Friday's set-up 16:00-20:30 and a
+ *  Saturday 9:30-14:00, the street's conditions set as ULyudStreetLife would. Each of the twelve is looked at every second
+ *  while at their duty: what their hands do, at which of the fair's places. */
+static void FairCrew()
+{
+	FWorld W;
+	FManners M;
+	if (!LoadAll(W, M))
+	{
+		Failures++;
+		return;
+	}
+	const int SetUp = W.FindActivity("wfair_set_up"), Vend = W.FindActivity("wfair_vend");
+	if (SetUp < 0 || Vend < 0)
+	{
+		CHECK(false, "the fair's crew: wfair_set_up and wfair_vend are in the town");
+		return;
+	}
+	// place id -> manner -> person-seconds at work; the same for the set-up; carried to the set-up
+	std::map<std::string, std::map<std::string, double>> AtWork;
+	std::map<std::string, double> AtSetUp;
+	double SetUpSeconds = 0.0, SetUpBusy = 0.0, Carried = 0.0;
+	int Wrong = 0;
+	FMannerNow Now;
+	Now.TempC = 16.f;
+	auto Run = [&](int Weekday, float From, float Hours, bool bSaturday)
+	{
+		FClock C;
+		C.Seconds = (Weekday * 24.0 + From) * 3600.0;
+		C.Set(W);
+		W.TempC = 16.f;
+		for (const char* K : { "wfair_setup", "wfair_out", "wfair_open", "wfair_eve", "fair_rides" })
+		{
+			W.SetCondition(K, false);
+		}
+		W.Resettle();
+		for (int I = 0; I < (int)(Hours * 3600.f); I++)
+		{
+			C.Seconds += 1.0;
+			C.Set(W);
+			const float Hour = W.Hour;
+			if (bSaturday)
+			{
+				W.SetCondition("wfair_out", true);
+				W.SetCondition("wfair_open", Hour >= 10.f && Hour < 22.f);
+			}
+			else
+			{
+				W.SetCondition("wfair_setup", Hour >= 17.f && Hour < 20.f);
+				W.SetCondition("wfair_out", Hour >= 17.f);
+			}
+			W.Step(1.f);
+			W.Events.clear();
+			Now.Clock += 1.f;
+			Now.SunAlt = C.SunAlt(W);
+			for (const FPerson& P : W.People)
+			{
+				const bool bCrew = P.Activity == SetUp || P.Activity == Vend;
+				if (!bCrew || !Drawn(W, P))
+				{
+					M.Release(P.Id, Now.Clock);
+					continue;
+				}
+				M.Update(W, P.Id, Now);
+				const FMannerState& S = *M.StateOf(P.Id);
+				const std::string Name = MannerName(S.Cur);
+				const FMannerDef* Def = M.DefOf(S);
+				Wrong += Def && !S.bReact && !((Def->Poses >> (int)P.Pose) & 1u) ? 1 : 0;
+				if (P.State != EState::Doing)
+				{
+					Carried += P.Activity == SetUp && S.Cur == EManner::CarryBag ? 1.0 : 0.0;
+					continue;
+				}
+				if (P.Activity == SetUp)
+				{
+					SetUpSeconds += 1.0;
+					SetUpBusy += S.Cur != EManner::None ? 1.0 : 0.0;
+					AtSetUp[Name] += 1.0;
+				}
+				else if (P.Place >= 0)
+				{
+					AtWork[W.Places[(size_t)P.Place].Id][Name] += 1.0;
+				}
+			}
+		}
+	};
+	Run(4, 16.f, 4.5f, false);
+	Run(5, 9.5f, 4.5f, true);
+	auto Share = [](const std::map<std::string, double>& Of, std::initializer_list<const char*> Names)
+	{
+		double All = 0.0, Some = 0.0;
+		for (const auto& KV : Of)
+		{
+			All += KV.second;
+		}
+		for (const char* N : Names)
+		{
+			const auto It = Of.find(N);
+			Some += It != Of.end() ? It->second : 0.0;
+		}
+		return All > 0.0 ? Some / All : 0.0;
+	};
+	auto Busy = [](const std::map<std::string, double>& Of)
+	{
+		double All = 0.0, None = 0.0;
+		for (const auto& KV : Of)
+		{
+			All += KV.second;
+			None += KV.first == "none" ? KV.second : 0.0;
+		}
+		return All > 0.0 ? 1.0 - None / All : 0.0;
+	};
+	std::printf("  the fair's crew at work (share of their time at it):");
+	for (const auto& KV : AtWork)
+	{
+		std::printf(" %s %.0f%%", KV.first.c_str() + (KV.first.rfind("P-WFAIR-", 0) == 0 ? 8 : 0), 100.0 * Busy(KV.second));
+	}
+	std::printf("\n");
+	CHECK(Wrong == 0, "the fair's crew: no manner out of its poses (%d)", Wrong);
+	CHECK(SetUpSeconds > 3600.0 && SetUpBusy > 0.4 * SetUpSeconds && AtSetUp["mop"] > 600.0 && AtSetUp["weed"] > 300.0,
+		"Friday's crew sweeps the spot with a broom and picks up the pegs (%.0f%% of %.0f person-minutes busy; sweeping %.0f, picking up %.0f person-minutes)",
+		100.0 * SetUpBusy / std::max(1.0, SetUpSeconds), SetUpSeconds / 60.0, AtSetUp["mop"] / 60.0, AtSetUp["weed"] / 60.0);
+	CHECK(Carried > 30.0, "the crew comes to the set-up with a bag of tools (%.0f person-seconds)", Carried);
+	CHECK(AtWork.size() == 12, "all twelve of the fair's places have their worker at it on Saturday (%zu)", AtWork.size());
+	int Idle = 0;
+	std::string IdleWho;
+	for (const auto& KV : AtWork)
+	{
+		if (Busy(KV.second) < 0.4)
+		{
+			Idle++;
+			IdleWho += " " + KV.first;
+		}
+	}
+	CHECK(Idle == 0, "every worker of the fair is busy with the hands at least 40%% of the time at work (%d not:%s)", Idle, IdleWho.c_str());
+	CHECK(Share(AtWork["P-WFAIR-APPLE"], { "water" }) > 0.15 && Share(AtWork["P-WFAIR-COTTON"], { "water" }) > 0.15
+			&& Share(AtWork["P-WFAIR-SWEETS"], { "water" }) == 0.0 && Share(AtWork["P-WFAIR-BALLOON"], { "water" }) == 0.0,
+		"the apple and the floss are worked over the pan and the drum, not the balloons (apple %.0f%%, floss %.0f%%)",
+		100.0 * Share(AtWork["P-WFAIR-APPLE"], { "water" }), 100.0 * Share(AtWork["P-WFAIR-COTTON"], { "water" }));
+	CHECK(Share(AtWork["P-WFAIR-SWEETS"], { "dominoes" }) > 0.05 && Share(AtWork["P-WFAIR-CASH"], { "dominoes" }) > 0.05,
+		"goods and tickets are set out on the counters (sweets %.0f%%, cash %.0f%%)", 100.0 * Share(AtWork["P-WFAIR-SWEETS"], { "dominoes" }),
+		100.0 * Share(AtWork["P-WFAIR-CASH"], { "dominoes" }));
+	CHECK(Share(AtWork["P-WFAIR-CANS"], { "wave", "point" }) > 0.1 && Share(AtWork["P-WFAIR-LUCK"], { "wave", "point" }) > 0.1
+			&& Share(AtWork["P-WFAIR-RINGS"], { "wave", "point" }) > 0.1,
+		"the barkers call people over and point at their games (cans %.0f%%, wheel %.0f%%, hoopla %.0f%%)", 100.0 * Share(AtWork["P-WFAIR-CANS"], { "wave", "point" }),
+		100.0 * Share(AtWork["P-WFAIR-LUCK"], { "wave", "point" }), 100.0 * Share(AtWork["P-WFAIR-RINGS"], { "wave", "point" }));
+	CHECK(Share(AtWork["P-WFAIR-ORGAN"], { "sway" }) > 0.3, "the organ grinder sways to his tune (%.0f%%)", 100.0 * Share(AtWork["P-WFAIR-ORGAN"], { "sway" }));
+	CHECK(Share(AtWork["P-WFAIR-CHAIN"], { "check_watch" }) > 0.0 && Share(AtWork["P-WFAIR-BOATS"], { "check_watch" }) > 0.0,
+		"the ride operators time the goes (chain %.0f%%, boats %.0f%% looking at the watch)", 100.0 * Share(AtWork["P-WFAIR-CHAIN"], { "check_watch" }),
+		100.0 * Share(AtWork["P-WFAIR-BOATS"], { "check_watch" }));
+}
+
 int main(int Argc, char** Argv)
 {
 	const std::string Mode = Argc > 1 ? Argv[1] : "test";
@@ -1299,6 +1451,12 @@ int main(int Argc, char** Argv)
 		}
 		std::printf("friends' weekly dates: %d pairs in the town, %d on Wednesdays, %d of them met, %d side by side\n", D.AllDates, D.Dates, D.DatesKept, D.DatesClose);
 		return 0;
+	}
+	if (Mode == "fair")
+	{
+		FairCrew();
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return Failures ? 1 : 0;
 	}
 	if (Mode == "outing")
 	{
@@ -1436,6 +1594,8 @@ int main(int Argc, char** Argv)
 	CHECK(Mild.Glances > 100, "people glance at each other in passing (%d)", Mild.Glances);
 	const double Ns = Mild.UpdateNs / std::max(1L, Mild.Updates);
 	CHECK(Ns < 400.0, "an update of one person costs %.0f ns (48 drawn: %.4f ms a frame)", Ns, Ns * 48.0 / 1e6);
+	std::printf("the weekend fair's crew:\n");
+	FairCrew();
 	Friends();
 	std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 	return Failures ? 1 : 0;

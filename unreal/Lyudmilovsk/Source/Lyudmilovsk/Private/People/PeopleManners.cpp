@@ -898,7 +898,8 @@ namespace LyudPeople
 		if (!D.At.empty())
 		{
 			const int Place = P.State == EState::Doing ? P.Place : -1;
-			if (Place < 0 || Place >= (int)W.Places.size() || !Among(D.At, W.Places[Place].Kind))
+			// a place's kind or the place itself (one tent of the fair's lane: "P-WFAIR-APPLE")
+			if (Place < 0 || Place >= (int)W.Places.size() || (!Among(D.At, W.Places[Place].Kind) && !Among(D.At, W.Places[Place].Id)))
 			{
 				return 0.f;
 			}

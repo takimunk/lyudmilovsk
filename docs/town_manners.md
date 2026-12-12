@@ -30,7 +30,7 @@ under 0.34; lines in `tools/barks/lines/12_tempers.txt`), so the same bench is t
 
 ## Manners
 
-A manner is a row of `manners.json`: when it fits (pose, activity, place kind, habit, age, hours, outdoors, rain, sun,
+A manner is a row of `manners.json`: when it fits (pose, activity, place kind or place id, habit, age, hours, outdoors, rain, sun,
 temperature, a need, a holiday gathering, waiting for the train), how likely (weight, a trait), how long, its cooldown,
 what it puts in the hands. The file's `_doc` lists every key.
 
@@ -43,7 +43,7 @@ what it puts in the hands. The file's `_doc` lists every key.
   on the bench, knitting, an ice cream, a cup, a doze on the bench after lunch, claps and swaying at a holiday,
   the binoculars of the birdwatchers (on the island's spots, the ornithologist's bench, the hide at the starlings),
   a flat stone sent over the water, the dominoes put down in the sanatorium's lounge, the cup at its pump room, the
-  spade, the watering can and the weeding at the allotment's beds.
+  spade, the watering can and the weeding at the allotment's beds, the weekend fair's crew at work (docs/weekend_fair.md).
 - **react** rows are never picked: the game starts them (`ReactManner`): a wave, a nod.
 
 Only people who have a body now are updated (a few dozen); between picks an update is a couple of comparisons

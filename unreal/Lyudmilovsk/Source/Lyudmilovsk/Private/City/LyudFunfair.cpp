@@ -63,6 +63,10 @@ namespace LyudFunfairImpl
 	const float BulbMid = 0.72f;
 	const float BulbDepth = 0.28f;
 	const float BulbChaseSeconds = 2.4f;
+	/** A ride operator's gestures (manners.json ids) as a go starts and ends, and their duty's role. */
+	const TCHAR* WaveName = TEXT("wave");
+	const TCHAR* PointName = TEXT("point");
+	const TCHAR* OperatorRole = TEXT("ride_operator");
 	/** The warm lights under the strings at full glow, lumens. */
 	const float FairLightLumens = 2600.f;
 	/** The organ: the day's and the evening's loudness, the cross-fade between the two tunes and at closing, seconds. */
@@ -1137,17 +1141,24 @@ void ALyudFunfair::Tick(float DeltaSeconds)
 		const bool bStands = LyudFunfair::Stands(LyudFunfairImpl::CycleOf(R.Run, R.Stand, R.Offset), Now);
 		if (bStands)
 		{
+			if (!R.bStood && R.bGo && bNear && bOut)
+			{
+				// a go is over: the operator points the next riders to the gate
+				CueOperator(R, FName(LyudFunfairImpl::PointName), 3.f);
+			}
 			R.bGo = bOut && CondOn(R.When);       // (decided between goes: a go begun is finished though the hour struck)
 		}
 		else if (R.bGo && R.V == 0.0 && bNear && bOut)
 		{
-			// a go begins: the keeper's bell
+			// a go begins: the keeper's bell, and the operator's hand up for it
 			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 			{
 				Sound->PlayEffect(TEXT("wfair_bell"), R.Gate + FVector(0.0, 0.0, 150.0), 0.7f);
 			}
 			ChaseBulbs();
+			CueOperator(R, FName(LyudFunfairImpl::WaveName), 2.6f);
 		}
+		R.bStood = bStands;
 		const bool bHeroBoat = HeroRide != INDEX_NONE && &Rides[HeroRide] == &R && R.Kind == TEXT("boats");
 		if (!bHeroBoat)
 		{
@@ -1159,6 +1170,20 @@ void ALyudFunfair::Tick(float DeltaSeconds)
 	// the bulbs breathe while they are lit and seen (a set every BulbStep), otherwise twice a second is plenty
 	const bool bBulbsLive = bNear && (bEve || GlowFade > 0.f);
 	SetActorTickInterval((bMoving && bNear && bOut) || HeroRide != INDEX_NONE ? 0.f : (bBulbsLive ? LyudFunfairImpl::BulbStep : 0.5f));
+}
+
+void ALyudFunfair::CueOperator(const FRide& R, FName Gesture, float Secs)
+{
+	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
+	if (!People || R.Place.IsEmpty())
+	{
+		return;
+	}
+	// (once a go, two rides: the list StaffOnShift makes is no per-frame cost)
+	for (const int32 Id : People->StaffOnShift(FName(*R.Place), FName(LyudFunfairImpl::OperatorRole)))
+	{
+		People->ReactManner(Id, Gesture, Secs);
+	}
 }
 
 FString ALyudFunfair::DebugReport() const

@@ -14,6 +14,7 @@ with the other add-ons) writes
 | `Content/PeopleData/town_places.json` | 15 places `P-WFAIR*`, `P-RIDE-CAROUSEL`, `P-RIDE-WHEEL` |
 | `Content/PeopleData/activities.json` | 14 rows `wfair_*`, `fair_ride_*` |
 | `Content/PeopleData/townsfolk.json` | 12 residents get a weekend job at the fair (duties Fri 17-20, Sat, Sun) |
+| `Content/PeopleData/manners.json` | what the twelve do with their hands at work (rows marked `"from": "weekend_fair"`) |
 | `tools/city/extra_places.json` | the plots of the city things (tents, games, the table, gates, the poster, the look-out) |
 | `Content/Dev/teleports/wfair.json` | developer mode's points |
 
@@ -114,6 +115,30 @@ warm lights' intensity changes only during the fade. The six warm lights (2600 l
 five tents' counters, where the queues and the goods are, and before the cash booth; they used to hang over the lane's
 middle between the tents and lit the counters from 11 m at a third of their strength.
 
+## The crew at work
+
+The twelve work with the gestures the town already has (manners, `Private/People/BodyGestures.cpp`; no new clips or
+props): weekend_fair.py writes their rows into `manners.json` just before the motor ship's block, and a row's `at` may
+name one tent's place id as well as a place kind (`FManners::Fits`), so each tent's seller works in their own way.
+Measured by `tools/mannersim/run.sh fair` (a Friday set-up and a Saturday morning): every one of them has the hands busy
+for 41-85% of the time at work.
+
+| Who | What they do |
+|---|---|
+| the set-up crew (Fri 17-20) | come with a bag of tools in hand (`carry_bag` on the way), sweep the spot with a broom (`mop` + broom, the bucket by them), bend to pick up pegs (`weed`), point, hands on the hips looking the work over, scratch the head, a stretch late on |
+| apple, floss, tea | the hand held out over the pan, the drum, the samovar and turned slowly (`water` with nothing in it: an apple turned in the caramel, the floss wound on its stick, the tea poured), goods put down on the counter (`dominoes`), pointing them out |
+| sweets, balloons | goods put down on the counter, pointing, waving people over; the balloon seller now and then points up (one got away) |
+| cashier | tickets put down on the counter, the way to the rides pointed out, a look at the watch |
+| cans, wheel, hoopla | wave people over, point at the game, a clap for a winner, hands on the hips |
+| organ grinder | sways to his own tune most of the time, waves and points to the listeners |
+| chain swing, boats | a look at the watch, hands behind the back, arms folded, a hand over the eyes at sunset; as a go starts with the keeper's bell the operator's hand goes up (`wave`), as it ends he points the next riders in (`point`): `ALyudFunfair::CueOperator` → `UPeopleLifeSubsystem::ReactManner`, once a go, only near |
+
+Their words (`21_weekend_fair.txt`, text only): each stall, game, ride and the organ calls out its own (`at = P-WFAIR-*`),
+the barkers and the organ grinder greet the player, and a customer has a short exchange with the seller, the cashier, the
+barker or the organ grinder (`talk` with `doing2 = wfair_vend`). barksim's Wednesday leaves the `wf_*` sets out (the fair
+is not there); on a Saturday all of them but Friday's `wf_set_up` find somebody.
+
+
 ## Sounds and voices
 
 `tools/funfair_sounds.py` makes the organ's waltz (our own tune, a seamless 21 s loop), its evening tune
@@ -125,12 +150,16 @@ waltz while `wfair_open` lasts and the hero is within 110 m, and cross-fades (4 
 comes on and back if it goes off while open; while the evening's sound is not imported the waltz plays on. Barks:
 `tools/barks/lines/21_weekend_fair.txt` (sets `wf_*` by activity). The boards carry a year-round notice (`tools/paper/strings_src.py`, `lost/wfair`).
 
-Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday and a Wednesday).
+Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday and a Wednesday), `tools/mannersim/run.sh fair` (the crew's manners; also part of the full run).
 
 ## Open
 
 - Residents waiting for a ride all stand on the gate's one spot, and step from the gate straight onto their seats.
 - The crew's duty runs by the clock, not by `wfair_open`: in a shower they stay at closed tents.
-- The organ grinder's act plays no tune of its own (the loop is the music).
+- The organ grinder's act plays no tune of its own (the loop is the music; the act's one-shot is `music_box`). He does not
+  turn a crank: no gesture of the game does a crank's circle (the nearest, `water`, is a slow sweep), so he sways to the
+  tune instead. A crank would be a new manner in `BodyGestures.cpp` with a hand anchor on the organ's handle.
+- The tent sellers' "setting goods down" (`dominoes` standing) puts the hand down about a forearm under the chest, not
+  onto the counter's top: `ANpcBody::HandsOnSurface` traces the top for a seated player only.
 - Nobody of the town sits at the long table; the watch acts have no resident counterpart (their snack spots and queues are as before).
 - The hoopla's barker stands at the booth's open front corner like the cans' (no animation of throwing rings for residents playing).

@@ -22,6 +22,7 @@ What it writes:
   Content/PeopleData/activities.json    its rows (each "when" a condition of ULyudStreetLife: wfair_setup, wfair_open,
                                         wfair_eve, fair_rides; the rides' rows carry "cycle": [run, stand, offset] s)
   Content/PeopleData/townsfolk.json     the fair's twelve: residents with a weekend duty ("wfair_job")
+  Content/PeopleData/manners.json       what the twelve do with their hands at work (rows marked "from": "weekend_fair")
   Content/Localization/town/strings_<lang>.json   their roles
   tools/city/extra_places.json          the hero's city things (P-WFAIR-*, P-RIDE-WHEEL)
   Content/Dev/teleports/wfair.json      developer mode's points (group "wfair")
@@ -47,6 +48,7 @@ PUBLIC = os.path.join(CONTENT, "City", "public_spaces.json")
 FUNFAIR = os.path.join(CONTENT, "City", "funfair.json")
 EXTRA = os.path.join(ROOT, "tools", "city", "extra_places.json")
 TELEPORTS = os.path.join(CONTENT, "Dev", "teleports", "wfair.json")
+MANNERS = os.path.join(CONTENT, "PeopleData", "manners.json")
 r2 = TA.r2
 
 # --- the frame ---------------------------------------------------------------------------------------------------
@@ -121,6 +123,47 @@ ACTIVITIES_ROWS = [
     '{"id": "fair_ride_wheel", "places": ["fair_wheel"], "slots": ["ride_seat"], "pose": "sit", "minutes": [4, 4], "hours": [10.2, 20.6], "ages": [5, 200], "meets": {"fun": 0.9, "nature": 0.5, "social": 0.3}, "base": 0.1, "trait": "nature", "when": "fair_rides", "cycle": [150, 90, 120]}',
 ]
 ACT_IDS = [json.loads(r)["id"] for r in ACTIVITIES_ROWS]
+
+# --- the crew at work: manners (Private/People/PeopleManners.h, docs/town_manners.md), only gestures the game has -------
+# "at" takes the place's id as well as its kind (FManners::Fits), so each tent's seller works in their own way.
+# The ride operators' wave as a go starts and point as it ends are React calls from ALyudFunfair (the keeper's bell).
+TENTS_STIR = ["P-WFAIR-APPLE", "P-WFAIR-COTTON", "P-WFAIR-TEA"]
+TENTS_GOODS = ["P-WFAIR-SWEETS", "P-WFAIR-BALLOON"]
+MANNER_ROWS = [
+    # the set-up crew (Friday 17-20): a bag of tools carried in, the spot swept, pegs picked up, the work looked over
+    '{"id": "carry_bag", "poses": ["walk"], "going": ["wfair_set_up"], "force": 1, "prop": "bag"}',
+    '{"id": "mop", "poses": ["stand"], "doing": ["wfair_set_up"], "seconds": [20, 50], "weight": 4.0, "cooldown": 40, "prop": "broom"}',
+    '{"id": "weed", "poses": ["stand"], "doing": ["wfair_set_up"], "seconds": [6, 12], "weight": 3.0, "cooldown": 15}',
+    '{"id": "point", "poses": ["stand"], "doing": ["wfair_set_up"], "seconds": [2, 4], "weight": 1.5, "cooldown": 30}',
+    '{"id": "hands_hips", "poses": ["stand"], "doing": ["wfair_set_up"], "seconds": [5, 10], "weight": 1.2, "cooldown": 60}',
+    '{"id": "scratch_head", "poses": ["stand"], "doing": ["wfair_set_up"], "seconds": [3, 5], "weight": 0.5, "cooldown": 300}',
+    '{"id": "stretch", "poses": ["stand"], "doing": ["wfair_set_up"], "hours": [18.5, 20], "seconds": [4, 6], "weight": 0.6, "cooldown": 600}',
+    # the tents: the apple turned in the caramel pan, the floss wound on the stick, the tea poured; goods set out on the counter
+    '{"id": "water", "poses": ["stand"], "doing": ["wfair_vend"], "at": %s, "seconds": [8, 20], "weight": 5.0, "cooldown": 12}' % json.dumps(TENTS_STIR),
+    '{"id": "dominoes", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_stall"], "seconds": [2.4, 3.2], "weight": 4.0, "cooldown": 8}',
+    '{"id": "point", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_stall"], "seconds": [2, 4], "weight": 1.5, "cooldown": 40}',
+    '{"id": "wave", "poses": ["stand"], "doing": ["wfair_vend"], "at": %s, "seconds": [3, 5], "weight": 1.5, "cooldown": 50}' % json.dumps(TENTS_GOODS),
+    '{"id": "point_sky", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["P-WFAIR-BALLOON"], "outdoors": 1, "seconds": [3, 5], "weight": 0.4, "cooldown": 900}',
+    # the cash booth: tickets torn off and put down, the way to the rides pointed out, an eye on the clock
+    '{"id": "dominoes", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_cash"], "seconds": [2.4, 3.2], "weight": 4.0, "cooldown": 8}',
+    '{"id": "point", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_cash"], "seconds": [2, 4], "weight": 1.5, "cooldown": 30}',
+    '{"id": "check_watch", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_cash"], "seconds": [3, 4], "weight": 0.8, "cooldown": 240}',
+    # the games' barkers: calling people over, pointing at the cans and the wheel, a clap for whoever won
+    '{"id": "wave", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_game"], "seconds": [3, 6], "weight": 3.0, "cooldown": 20}',
+    '{"id": "point", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_game"], "seconds": [2, 4], "weight": 2.5, "cooldown": 15}',
+    '{"id": "clap", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_game"], "seconds": [3, 5], "weight": 1.0, "cooldown": 90}',
+    '{"id": "hands_hips", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_game"], "seconds": [6, 12], "weight": 1.0, "cooldown": 60}',
+    # the organ grinder: sways to his own tune, nods and waves to the listeners
+    '{"id": "sway", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_organ"], "seconds": [15, 40], "weight": 6.0, "cooldown": 6}',
+    '{"id": "wave", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_organ"], "seconds": [3, 5], "weight": 1.0, "cooldown": 80}',
+    '{"id": "point", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_organ"], "seconds": [2, 3], "weight": 0.5, "cooldown": 180}',
+    # the ride operators between goes (the go's start and end are ALyudFunfair's React): timing, watching the riders
+    '{"id": "check_watch", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_chain", "wfair_boats"], "seconds": [3, 4], "weight": 1.5, "cooldown": 45}',
+    '{"id": "hands_back", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_chain", "wfair_boats"], "seconds": [15, 40], "weight": 2.0, "cooldown": 30}',
+    '{"id": "fold_arms", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_chain", "wfair_boats"], "seconds": [10, 25], "weight": 1.5, "cooldown": 40}',
+    '{"id": "shade_eyes", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_chain", "wfair_boats"], "outdoors": 1, "sun_low": 1, "seconds": [4, 8], "weight": 1.0, "cooldown": 60}',
+]
+MANNER_MARK = ', "from": "weekend_fair"}'
 PLACE_IDS = (["P-WFAIR"] + ["P-WFAIR-" + t.upper() for t, _ in STALLS]
              + ["P-WFAIR-CASH", "P-WFAIR-CANS", "P-WFAIR-LUCK", "P-WFAIR-RINGS", "P-WFAIR-ORGAN", "P-WFAIR-CHAIN", "P-WFAIR-BOATS", "P-RIDE-CAROUSEL", "P-RIDE-WHEEL"])
 EXTRA_IDS = (["P-WFAIR-" + t.upper() for t, _ in STALLS]
@@ -482,6 +525,21 @@ def put_rows(text):
     return out
 
 
+def manners_text():
+    """manners.json with the crew's rows (marked "from": "weekend_fair") just before the ship's block (tools/ship/cruise_people.py
+    puts its own before the reactions at the end), so that each generator leaves the other's rows where they are."""
+    lines = [l for l in open(MANNERS, encoding="utf-8").read().split("\n") if MANNER_MARK not in l]
+    at = next((i for i, l in enumerate(lines) if '"from": "cruise_people"' in l), None)
+    if at is None:
+        at = next(i for i, l in enumerate(lines) if '"id": "wave", "react": 1' in l)
+        while at > 0 and not lines[at - 1].strip():
+            at -= 1
+    lines[at:at] = ["    " + r[:-1] + MANNER_MARK + "," for r in MANNER_ROWS]
+    text = "\n".join(lines)
+    json.loads(text)
+    return text
+
+
 def check_clear(doc, pub, places):
     """Nothing of the fair on a lamp, a tree, a bench or a bin of the promenade, and no tent on a stroll path."""
     solid = [(p["at"][0], p["at"][1], 2.2 if p["kind"] == "tree_grate" else 0.9) for p in pub["props"]
@@ -554,6 +612,7 @@ def build():
         pd["places"] = [p for p in pd["places"] if p["id"] not in PLACE_IDS] + new
     out[TA.PLACES] = TA.dump(pd)
     out[TA.ACTIVITIES] = put_rows(open(TA.ACTIVITIES, encoding="utf-8").read())
+    out[MANNERS] = manners_text()
 
     fd = TA.load(TA.FOLK)
     people = fd["people"]

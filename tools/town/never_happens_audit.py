@@ -163,10 +163,13 @@ def places():
     PLACE_SLOTS["open"] = open_kinds
     PLACE_SLOTS["id"] = id_slots
     PLACE_SLOTS["tags"] = id_tags
+    PLACE_IDS.clear()
+    PLACE_IDS.update(ids)
     return kinds, ids
 
 
 PLACE_SLOTS = {}
+PLACE_IDS = {}      # place id -> its kind (a manner's "at" may name either)
 
 
 def people():
@@ -447,7 +450,8 @@ def audit_manners(rep, acts, kinds, folk):
                 if "temp_below" in m and "temp" in a and a["temp"][0] >= m["temp_below"]:
                     continue
                 if m.get("at"):
-                    if not any(k in m["at"] for k in a["places"]):
+                    # (at: place kinds or place ids, FManners::Fits)
+                    if not any(k in m["at"] or any(PLACE_IDS.get(x) == k for x in m["at"]) for k in a["places"]):
                         continue
                 fits.append(d)
             if not fits:
@@ -459,7 +463,7 @@ def audit_manners(rep, acts, kinds, folk):
             if "walk" not in mposes:
                 rep.no("manner", tag, "going but walk is not among its poses")
         if m.get("at"):
-            have = [k for k in m["at"] if k in kinds]
+            have = [k for k in m["at"] if k in kinds or k in PLACE_IDS]
             if not have:
                 rep.no("manner", tag, "at %s: no place of those kinds" % m["at"])
             elif len(have) < len(m["at"]) and VERBOSE:
