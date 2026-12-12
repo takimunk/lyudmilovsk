@@ -3,6 +3,8 @@
 // telescope's queue by night, the weather station's small sums, and everything the hero did there as one saved line.
 #pragma once
 
+#include <cstddef>
+#include <iterator>
 #include <map>
 #include <set>
 #include <string>
@@ -116,8 +118,21 @@ namespace AtonLab
 				Results.push_back(R);
 				++Added;
 			}
+			// the nights before tonight whose result is in are done with (the scope page shows tonight and on): their bookings
+			// go, and the journal keeps its newest MaxResults (both grew by one a booked night, for good)
+			const int Tonight = ScopeNightOf(NowHours);
+			for (std::map<int, int>::iterator It = Bookings.begin(); It != Bookings.end();)
+			{
+				It = It->first < Tonight && HasResult(It->first) ? Bookings.erase(It) : std::next(It);
+			}
+			if (Results.size() > MaxResults)
+			{
+				Results.erase(Results.begin(), Results.begin() + (std::ptrdiff_t)(Results.size() - MaxResults));
+			}
 			return Added;
 		}
+		/** The most nights the scope's journal keeps. */
+		static constexpr size_t MaxResults = 100;
 		bool HasResult(int Night) const;
 
 		std::string Save() const;

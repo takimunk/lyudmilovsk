@@ -545,6 +545,8 @@ void ULyudCityThings::OnGameSaving_Implementation()
 	Model->SaveState(Out);
 	if (Cups)
 	{
+		// (the tournaments of months ago first: no page reads them, only the won finals are counted)
+		Cups->Compact(LyudCityThingsImpl::When(GetWorld(), false).Since);
 		Cups->SaveState(Out);     // "k:" keys beside the model's own
 	}
 	for (const std::pair<const std::string, std::string>& KV : Out)

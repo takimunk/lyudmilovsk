@@ -276,6 +276,8 @@ private:
 	/** The snowmen's parts: per snowman, the first part index and how many (rebuilt only when one changes). */
 	TArray<TPair<int32, int32>> ManSlices;
 	TArray<int32> Kids;            // people ids of the town's children (ages from the params), read once
+	/** TickBalls' children this frame (id, where, up on their feet): read once a frame while a ball of his flies, not once a ball. */
+	TArray<TTuple<int32, FVector, bool>> KidSpots;
 	bool bKidsRead = false;
 	TSharedPtr<SWidget> HudWidget;
 };
