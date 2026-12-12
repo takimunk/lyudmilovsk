@@ -1049,11 +1049,22 @@ void ALyudDinghy::FImpl::Sounds(ALyudDinghy& D, float DeltaTime)
 			Loop = Scape->AttachLoop(LoopNames[I], Hull, 0.01f);
 			D.Loops[I] = Loop;
 			LoopQuiet[I] = 0.f;
+			LoopSentVol[I] = LoopSentPitch[I] = -1.f;
 		}
 		if (Loop)
 		{
-			Loop->SetVolumeMultiplier(FMath::Max(LoopGain[I] * Vol, 0.001f));
-			Loop->SetPitchMultiplier(Mix.Pitch[I]);
+			// (each set is a command queued to the audio thread: sent only when it has moved, not every frame)
+			const float LoopVol = FMath::Max(LoopGain[I] * Vol, 0.001f);
+			if (FMath::Abs(LoopVol - LoopSentVol[I]) > 0.004f)
+			{
+				LoopSentVol[I] = LoopVol;
+				Loop->SetVolumeMultiplier(LoopVol);
+			}
+			if (FMath::Abs(Mix.Pitch[I] - LoopSentPitch[I]) > 0.002f)
+			{
+				LoopSentPitch[I] = Mix.Pitch[I];
+				Loop->SetPitchMultiplier(Mix.Pitch[I]);
+			}
 			LoopQuiet[I] = Want < 0.01f ? LoopQuiet[I] + DeltaTime : 0.f;
 			if (LoopQuiet[I] > 2.f)
 			{

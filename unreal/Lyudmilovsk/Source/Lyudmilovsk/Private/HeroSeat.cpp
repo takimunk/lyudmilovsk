@@ -120,10 +120,15 @@ void AHeroSeat::Tick(float DeltaSeconds)
 	const bool bPrompt = bInRange && !bSitting && !(Doors && Doors->DoorInView());
 	if (bPrompt || bPromptShown)
 	{
-		// set every frame while up, so a language switch shows at once
+		// written when it comes or goes, when the language was switched (shown at once), and when the line is free again after
+		// another prompt took it: not a new text every frame, nor taken back from another line every frame (the two swapped)
 		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 		{
-			UI->SetPrompt(this, bPrompt ? LyudText::Get(PromptKey) : FText::GetEmpty());
+			if (bPrompt != bPromptShown || (bPrompt && (SeatPromptLang != LyudText::Language() || UI->GetPromptOwner() == nullptr)))
+			{
+				UI->SetPrompt(this, bPrompt ? LyudText::Get(PromptKey) : FText::GetEmpty());
+				SeatPromptLang = LyudText::Language();
+			}
 			bPromptShown = bPrompt;
 		}
 	}
