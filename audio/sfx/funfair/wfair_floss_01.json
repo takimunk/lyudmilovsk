@@ -1,0 +1,11 @@
+{
+ "id": "wfair_floss",
+ "kind": "sfx",
+ "file": "audio/sfx/funfair/wfair_floss_01.wav",
+ "generator": "tools/funfair_sounds.py",
+ "seed": 7351,
+ "seconds": 4.0,
+ "sha256": "b5c1effaabbfff2149f1549a8585112148002d1267441f60149e223898613a24",
+ "loop": true,
+ "license": "Procedural (tools/funfair_sounds.py); released by the project under CC BY 4.0."
+}
