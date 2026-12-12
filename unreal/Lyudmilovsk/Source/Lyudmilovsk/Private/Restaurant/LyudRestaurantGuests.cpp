@@ -18,6 +18,7 @@
 namespace LyudRestGuests
 {
 	constexpr float ReadSeconds = 14.f;      // with the menu card before ordering
+	constexpr float CardTakeSeconds = 1.3f;  // the hands to the card lying on the table and up with it (or back down)
 	constexpr float BitePeriod = 7.f;        // one bite every so often
 	constexpr float DrawCm = 2500.f;         // the hands are only posed near the camera
 	constexpr float SipSeconds = 3.6f;       // a sip of the drink: to the cup, up to the lips, down, let go
@@ -87,6 +88,10 @@ void ALyudRestaurant::GuestLeft(FProp& P, bool bPaid)
 	if (AStaticMeshActor* C = P.Card.Get())
 	{
 		C->Destroy();
+	}
+	if (AStaticMeshActor* LyingCard = P.CardDown.Get())
+	{
+		LyingCard->Destroy();
 	}
 	if (AStaticMeshActor* F = P.Fork.Get())
 	{
@@ -248,7 +253,7 @@ void ALyudRestaurant::TickProps()
 			else
 			{
 				// the menu card in their hands first
-				Pr.Card = LyudRestGuests::SpawnStatic(GetWorld(), RestMesh(TEXT("SM_RT_MenuCard")), FTransform(ToWorld(Seats[Best].Place)));
+				Pr.Card = LyudRestGuests::SpawnStatic(GetWorld(), RestMesh(TEXT("SM_RT_MenuCard")), GuestCardRest(Best));
 			}
 			UE_LOG(LogTemp, Display, TEXT("RESTTEST guest %d sits at seat %d (table %s)"), Id, Best, *Tables[Seats[Best].Table].Id.ToString());
 			Props.Add(Pr);
@@ -277,10 +282,12 @@ void ALyudRestaurant::TickProps()
 			Pr.bOrdered = true;
 			if (bKitchenClosing || !bOpen)
 			{
-				// too late: they only sit a while
-				if (AStaticMeshActor* C = Pr.Card.Get())
+				// too late: they only sit a while. The card is put down (TickGuests takes it back down to the table with the
+				// hands; it was destroyed in them, and the hands sprang down from nothing)
+				Pr.bCardPutDown = true;
+				if (!Pr.bHandsOn)
 				{
-					C->Destroy();
+					LayGuestCardDown(Pr);
 				}
 				continue;
 			}
@@ -302,9 +309,11 @@ void ALyudRestaurant::TickProps()
 			{
 				Add(Drinks[Pr.Person % Drinks.Num()]);
 			}
-			if (AStaticMeshActor* C = Pr.Card.Get())
+			// the card back down on the table with the hands, then let go: the waiter takes it with the food
+			Pr.bCardPutDown = true;
+			if (!Pr.bHandsOn)
 			{
-				C->Destroy();
+				LayGuestCardDown(Pr);
 			}
 			UE_LOG(LogTemp, Display, TEXT("RESTTEST guest %d orders"), Pr.Person);
 		}
@@ -339,7 +348,7 @@ void ALyudRestaurant::ReleaseGuestHands(FProp& Pr)
 			const FSeat& DownSeat = Seats[Pr.Seat];
 			if (AStaticMeshActor* DownCard = Pr.Card.Get())
 			{
-				DownCard->SetActorTransform(FTransform(ToWorld(DownSeat.Place)));
+				DownCard->SetActorTransform(GuestCardRest(Pr.Seat));
 			}
 			AStaticMeshActor* DownFork = Pr.Fork.Get();
 			const ALyudRestDish* DownDish = Pr.Dish.Get();
@@ -354,9 +363,40 @@ void ALyudRestaurant::ReleaseGuestHands(FProp& Pr)
 			}
 		}
 	}
+	// (the card lies at its rest now: next time the hands reach for it there first. Ordered: let go of it for good)
+	Pr.CardHold = 0.f;
+	if (Pr.bCardPutDown)
+	{
+		LayGuestCardDown(Pr);
+	}
 	Pr.HandW = 0.f;
 	Pr.HandWVel = 0.f;
 	Pr.bHandsSet = false;
+}
+
+FTransform ALyudRestaurant::GuestCardRest(int32 SeatIx) const
+{
+	if (!Seats.IsValidIndex(SeatIx))
+	{
+		return FTransform::Identity;
+	}
+	const FSeat& CardSeat = Seats[SeatIx];
+	const float CardA = FMath::DegreesToRadians(CardSeat.Yaw);
+	const FVector CardFwd = (ToWorld(CardSeat.At + FVector(FMath::Cos(CardA), FMath::Sin(CardA), 0.f)) - ToWorld(CardSeat.At)).GetSafeNormal2D();
+	const FVector CardRight = FVector::CrossProduct(FVector::UpVector, CardFwd).GetSafeNormal();
+	// (the same frame TickGuests holds it in, laid flat: taken up or put down, it doesn't turn on the table)
+	return FTransform(FRotationMatrix::MakeFromZX(FVector::UpVector, CardRight).ToQuat(), ToWorld(CardSeat.Place));
+}
+
+void ALyudRestaurant::LayGuestCardDown(FProp& Pr)
+{
+	if (AStaticMeshActor* LaidCard = Pr.Card.Get())
+	{
+		LaidCard->SetActorTransform(GuestCardRest(Pr.Seat));
+		Pr.CardDown = LaidCard;
+	}
+	Pr.Card.Reset();
+	Pr.CardHold = 0.f;
 }
 
 void ALyudRestaurant::TickGuests(float DeltaTime)
@@ -451,16 +491,47 @@ void ALyudRestaurant::TickGuests(float DeltaTime)
 		}
 		AStaticMeshActor* Card = Pr.Card.Get();
 		// the card's face to the eyes (the cover's +Z), leaning back 45 degrees; "up the card" goes away and up
-		const FVector CardFace = (FVector::UpVector * 0.7f - Fwd * 0.7f).GetSafeNormal();
-		const FVector CardUp = (FVector::UpVector * 0.7f + Fwd * 0.7f).GetSafeNormal();
+		FVector CardFace = (FVector::UpVector * 0.7f - Fwd * 0.7f).GetSafeNormal();
+		FVector CardUp = (FVector::UpVector * 0.7f + Fwd * 0.7f).GetSafeNormal();
+		// taken off the table and back: the hands go to its side edges where it lies (CardHold 0..0.35), then lift it to the
+		// chest (..1); ordered, the same back down and let go there. How far it goes with the hands rather than lying at its
+		// rest (CardCarry): it jumped from the table into the hands' first place (the clip's) the first frame, and was
+		// destroyed in the hands when they ordered
+		FTransform CardRest = FTransform::Identity;
+		float CardCarry = 1.f;
+		if (Card)
+		{
+			const float HoldWant = Pr.bCardPutDown ? 0.f : 1.f;
+			if (!bSmooth)
+			{
+				Pr.CardHold = HoldWant;
+			}
+			else if (bAtTable)
+			{
+				Pr.CardHold = FMath::FInterpConstantTo(Pr.CardHold, HoldWant, DeltaTime, 1.f / LyudRestGuests::CardTakeSeconds);
+			}
+			if (Pr.bCardPutDown && Pr.CardHold <= 0.f)
+			{
+				LayGuestCardDown(Pr);
+				Card = nullptr;
+			}
+		}
 		ALyudRestDish* Dish = Pr.Dish.Get();
 		AStaticMeshActor* Fork = Pr.Fork.Get();
 		FVector ForkDir = FVector::ZeroVector;
 		if (Card)
 		{
 			// open in front of the chest, a hand at the middle of each side edge (24 cm apart), the thumbs on the cover and
-			// the fingers round the edge behind it (it was put 16 cm off the hands, past them, along its own face)
-			const FVector C = Head + Fwd * 30.f - FVector(0, 0, 34.f);
+			// the fingers round the edge behind it (it was put 16 cm off the hands, past them, along its own face). Lying on
+			// the table, flat: the hands' middle so the card's placement below gives back its rest
+			CardRest = GuestCardRest(Pr.Seat);
+			const float CardLift = FMath::SmoothStep(0.35f, 1.f, Pr.CardHold);
+			CardCarry = FMath::SmoothStep(0.3f, 0.42f, Pr.CardHold);
+			const float CardGrab = FMath::SmoothStep(0.18f, 0.3f, Pr.CardHold);
+			CardFace = FMath::Lerp(FVector::UpVector, CardFace, CardLift).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
+			CardUp = FMath::Lerp(Fwd, CardUp, CardLift).GetSafeNormal(UE_SMALL_NUMBER, Fwd);
+			const FVector CardOnTable = CardRest.GetLocation() - Fwd * 6.f + FVector(0, 0, 0.6f);
+			const FVector C = FMath::Lerp(CardOnTable, Head + Fwd * 30.f - FVector(0, 0, 34.f), CardLift);
 			for (int32 Side = 0; Side < 2; ++Side)
 			{
 				const float Sg = Side == 0 ? -1.f : 1.f;
@@ -469,7 +540,8 @@ void ALyudRestaurant::TickGuests(float DeltaTime)
 				WantPalm[Side] = -Right * Sg;
 				WantFinger[Side] = -CardFace;
 				WantRadius[Side] = 0.6f;
-				WantClose[Side] = 0.9f;
+				// (open as they reach for it lying there, closed on its edges before it leaves the table)
+				WantClose[Side] = FMath::Lerp(0.3f, 0.9f, CardGrab);
 			}
 		}
 		else if (Dish && !Dish->IsEmpty())
@@ -627,7 +699,9 @@ void ALyudRestaurant::TickGuests(float DeltaTime)
 		{
 			// the lower half of the side edges in the hands; the cover's back face is the mesh's origin
 			const FVector Mid = (Pr.HandAt[0] + Pr.HandAt[1]) * 0.5f;
-			Card->SetActorLocationAndRotation(Mid + CardUp * 6.f - CardFace * 0.6f, FRotationMatrix::MakeFromZX(CardFace, Right).ToQuat());
+			const FVector CardHeldAt = Mid + CardUp * 6.f - CardFace * 0.6f;
+			const FQuat CardHeldRot = FRotationMatrix::MakeFromZX(CardFace, Right).ToQuat();
+			Card->SetActorLocationAndRotation(FMath::Lerp(CardRest.GetLocation(), CardHeldAt, CardCarry), FQuat::Slerp(CardRest.GetRotation(), CardHeldRot, CardCarry));
 		}
 		else if (Fork && !ForkDir.IsZero())
 		{

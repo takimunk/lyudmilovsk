@@ -510,20 +510,32 @@ void ALyudStationHall::DriveBody(FPerson& P, ANpcBody* B, const FVector& At, flo
 	if (Shown == EPersonPose::Talk && InSeatHeight > 0.f)
 	{
 		Shown = EPersonPose::Sit;
-		const FPerson* HallMate = nullptr;
-		float HallMateD2 = FMath::Square(180.f);
-		for (const FPerson& O : People)
+		// the nearest other seated talker within 1.8 m; a pair only when each is the other's nearest (three in a row: the
+		// middle one talks with the nearer, the third sits quiet rather than talking at somebody who talks with another).
+		// Only seated talkers are looked at (a few in a hall of at most a few dozen), nothing kept or allocated
+		auto HallNearestTalker = [this](const FPerson& Of) -> const FPerson*
 		{
-			if (&O == &P || O.Slot < 0 || O.bWalking || O.SeatHeight <= 0.f || O.Pose != (uint8)EPersonPose::Talk || !O.Body.IsValid())
+			const FPerson* Nearest = nullptr;
+			float NearestD2 = FMath::Square(180.f);
+			for (const FPerson& O : People)
 			{
-				continue;
+				if (&O == &Of || O.Slot < 0 || O.bWalking || O.SeatHeight <= 0.f || O.Pose != (uint8)EPersonPose::Talk || !O.Body.IsValid())
+				{
+					continue;
+				}
+				const float D2 = (float)FVector::DistSquared2D(O.At, Of.At);
+				if (D2 < NearestD2)
+				{
+					NearestD2 = D2;
+					Nearest = &O;
+				}
 			}
-			const float D2 = (float)FVector::DistSquared2D(O.At, At);
-			if (D2 < HallMateD2)
-			{
-				HallMateD2 = D2;
-				HallMate = &O;
-			}
+			return Nearest;
+		};
+		const FPerson* HallMate = P.Slot >= 0 ? HallNearestTalker(P) : nullptr;
+		if (HallMate && HallNearestTalker(*HallMate) != &P)
+		{
+			HallMate = nullptr;
 		}
 		if (HallMate && P.Slot >= 0)
 		{
@@ -689,6 +701,18 @@ bool ALyudStationHall::SpawnPerson(FPerson& P)
 		}
 	}
 	B->SetPoseProps(HallBook, HallSpoon);
+	// a person of the town's life (Pid): their own idle fidgets, as the town draws them (UPeopleLifeSubsystem::Present: the
+	// persona's traits and hand, the same number); the hall's own fillers fidget as an average person, by the body's number.
+	// Once: the body is this person's alone, and the anim instance keeps it
+	if (P.Pid >= 0)
+	{
+		const UPeopleLifeSubsystem* FidgetLife = UPeopleLifeSubsystem::Get(GetWorld());
+		const LyudPeople::FManners* FidgetManners = FidgetLife ? FidgetLife->GetManners() : nullptr;
+		if (const LyudPeople::FPersona* FidgetOf = FidgetManners ? FidgetManners->PersonaOf(P.Pid) : nullptr)
+		{
+			B->SetFidgetPersona(FidgetOf->Nerve, FidgetOf->Curiosity, FidgetOf->Tidy, FidgetOf->bLeftHanded, (uint32)P.Pid * 2654435761u + 1u);
+		}
+	}
 	B->Mesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 	// its people stand until the camera is 50 m off (PeopleOff), seen across the hall and through its glass: posed every
 	// frame within ~20 m, as the townsfolk are

@@ -322,6 +322,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<ANpcBody> WaiterBody;
 	UPROPERTY(Transient) TObjectPtr<AStaticMeshActor> Tray;
 	UPROPERTY(Transient) TObjectPtr<AStaticMeshActor> BillFolder;
+	/** A guest's menu card the waiter took off their table with their food: on the tray, gone when the tray is put away. */
+	UPROPERTY(Transient) TObjectPtr<AStaticMeshActor> TrayCard;
 	UPROPERTY(Transient) TArray<TObjectPtr<ALyudRestDish>> OnTray;
 	TArray<int32> OnTrayOrders;
 	FString WaiterMesh;
@@ -406,6 +408,12 @@ private:
 		int32 Sips = 0;
 		/** TickProps: rounds their leaving was put off for the hands to come down first (at most 2). */
 		int32 LeaveWaits = 0;
+		/** TickGuests: the menu card taken off the table and held up (0 lying there with the hands at its edges, 0.35 lifting,
+		 *  1 held up to read); bCardPutDown once they ordered: the same back down, then let go (CardDown: lying at their place
+		 *  until the waiter takes it with their food, or they leave). */
+		float CardHold = 0.f;
+		bool bCardPutDown = false;
+		TWeakObjectPtr<AStaticMeshActor> CardDown;
 	};
 	TArray<FProp> Props;
 	/** TickProps: the indices of the eating-out activities, looked up once per run of the people's life (EatActsRun: its sim). */
@@ -417,6 +425,10 @@ private:
 	/** Lets a guest's hands go at once (the body's own clips again), the cup back at its rest mid-sip and the card and the fork
 	 *  put down on the table: TickGuests when they get up, Tick when the camera leaves (bNear off; TickGuests stops then). */
 	void ReleaseGuestHands(FProp& Pr);
+	/** A guest's menu card lying flat at their place, square to the seat (its width across them, its top away from them). */
+	FTransform GuestCardRest(int32 SeatIx) const;
+	/** The card lying at the seat now let go of (they ordered): it stays there, no longer in the hands. */
+	void LayGuestCardDown(FProp& Pr);
 	/** bPaid: they got up and paid (coins); false when the visit is just dropped (EndPlay, a load). */
 	void GuestLeft(FProp& P, bool bPaid);
 	/** Staff of the place on shift that the restaurant hides (all but the waiter and the cook it draws). */

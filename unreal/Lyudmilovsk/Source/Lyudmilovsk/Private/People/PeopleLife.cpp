@@ -1421,6 +1421,14 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			}
 		}
 		const float SeatH = Sl && P.State != LP::EState::Going ? Sl->Height * 100.f : 0.f;
+		// whose idle fidgets (docs/town_manners.md "Idle fidgets"): the persona's traits and hand, by their own number; told
+		// on every path a body is drawn by (with a bike in hand too, and with no manners loaded: an average person, still by
+		// their own number, so a pooled body never fidgets in its last wearer's or its own instance's rhythm)
+		{
+			const LP::FPersona* FidgetOf = Mn ? Mn->PersonaOf(P.Id) : nullptr;
+			Body->SetFidgetPersona(FidgetOf ? FidgetOf->Nerve : 0.5f, FidgetOf ? FidgetOf->Curiosity : 0.5f, FidgetOf ? FidgetOf->Tidy : 0.5f,
+				FidgetOf && FidgetOf->bLeftHanded, (uint32)P.Id * 2654435761u + 1u);
+		}
 		// with their bicycle in hand (Bikes/LyudBikeSubsystem): the bike's side places the body on it or beside it
 		if (BikeSys && P.Bike >= 0 && (P.BikeMode > 0 || P.BikeAct != LP::EBikeAct::None))
 		{
@@ -1460,9 +1468,6 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				Body->SetManner((uint8)St.Cur, (uint8)Prop, MNow.Clock - St.Start, bNoEnd ? -1.f : St.Until - MNow.Clock, Mn->Personas[P.Id].bLeftHanded,
 					PropMeshes.IsValidIndex(Prop) ? PropMeshes[Prop].Get() : nullptr, St.Cur == LP::EManner::Paint ? EaselMesh.Get() : (St.Cur == LP::EManner::Mop ? BucketMesh.Get() : nullptr));
 				Body->SetPoseProps(PropMeshes.IsValidIndex((int32)LP::EProp::Book) ? PropMeshes[(int32)LP::EProp::Book].Get() : nullptr, SpoonMesh.Get());
-				// whose idle fidgets (docs/town_manners.md "Idle fidgets"): the persona's traits and hand, by their own number
-				const LP::FPersona& FidgetOf = Mn->Personas[P.Id];
-				Body->SetFidgetPersona(FidgetOf.Nerve, FidgetOf.Curiosity, FidgetOf.Tidy, FidgetOf.bLeftHanded, (uint32)P.Id * 2654435761u + 1u);
 				// a sky show's row (look_sky, point_sky, photo at the fireworks, the aurora, a rainbow): the head, the pointing hand
 				// and the camera go to where it is (BodyGestures' FBody::bSkyDir); on their feet, with it more than 45 degrees
 				// round, they turn to face it (the head alone reaches 60). A sunset photo is no sky-show row: straight ahead.

@@ -225,13 +225,13 @@ public:
 	/** Whose idle fidgets this body does (docs/town_manners.md "Idle fidgets"): PeopleManners' FPersona traits (0..1), the
 	 *  hand, and their own number so no two are in step. Optional: without it each body fidgets as an average person, by a
 	 *  number of its own; call it when a person takes the body (after ResetForNewPerson). */
-	void SetFidgetPersona(float Nerve, float Curiosity, float Tidy, bool bLeftHanded, uint32 Seed)
+	void SetFidgetPersona(float InNerve, float InCuriosity, float InTidy, bool bInLeftHanded, uint32 InSeed)
 	{
-		FidgetNerve = Nerve;
-		FidgetCuriosity = Curiosity;
-		FidgetTidy = Tidy;
-		bFidgetLeft = bLeftHanded;
-		FidgetSeed = Seed != 0u ? Seed : 1u;
+		FidgetNerve = InNerve;
+		FidgetCuriosity = InCuriosity;
+		FidgetTidy = InTidy;
+		bFidgetLeft = bInLeftHanded;
+		FidgetSeed = InSeed != 0u ? InSeed : 1u;
 	}
 	/** The hand (0 left, 1 right) holds something as it swings (a leash): its fingers close round it for the next Seconds;
 	 *  call it every frame it is held, and they open again by themselves when it no longer is. */

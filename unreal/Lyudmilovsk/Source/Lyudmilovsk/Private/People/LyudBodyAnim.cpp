@@ -1435,13 +1435,41 @@ bool ULyudBodyAnimInstance::UpdateFidget()
 	const FName FidgetClipName = FidgetSeq ? FidgetSeq->GetFName() : NAME_None;
 	const bool bFidgetSeatedClip = FidgetClipName == FidgetSitClip || FidgetClipName == FidgetSitLoopClip;
 	const bool bFidgetIdleClip = bFidgetSeatedClip || FidgetClipName == FidgetStandClip;
+	// nothing shown on a hand's socket (LyudHandOff's thing held out to the hero after the reach is down, or just taken
+	// from him; a manner's prop still shrinking away): a fidget would take that hand to the face or the collar with it
+	// (the mesh's attached children only, looked at last: no allocation)
+	auto FidgetHandHolds = [this]() -> bool
+	{
+		static const FName FidgetHandSockets[4] = { TEXT("hand_l"), TEXT("hand_r"), TEXT("middle_01_l"), TEXT("middle_01_r") };
+		const USkeletalMeshComponent* FidgetMesh = GetSkelMeshComponent();
+		if (!FidgetMesh)
+		{
+			return false;
+		}
+		for (const USceneComponent* FidgetChild : FidgetMesh->GetAttachChildren())
+		{
+			if (!FidgetChild || !FidgetChild->IsVisible())
+			{
+				continue;
+			}
+			const FName FidgetSocket = FidgetChild->GetAttachSocketName();
+			for (const FName& FidgetHandName : FidgetHandSockets)
+			{
+				if (FidgetSocket == FidgetHandName)
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	};
 	// and nothing else on: no manner's gesture (a manner-holder never fidgets), no feature's hands (a guest's fork, a
 	// rider's bars), no leash in the fist, no voice line or chatter, no look given (somebody talked to, listened to,
-	// noticed), not asleep
+	// noticed), not asleep, nothing in a hand
 	const bool bFidgetFree = CVarLyudFidgets.GetValueOnGameThread() != 0 && bFidgetIdleClip && !GestureWant.IsActive() && !HandsPosed()
 		&& Clock >= FistUntil[0] && Clock >= FistUntil[1] && SpeakStart < 0.f && !bChatter && !bEyesShut
 		&& !(bLookExplicit && bCandidate) && !(bAttending && Clock < AttendUntil)
-		&& !(FidgetKind != 0 && bFidgetSeated != bFidgetSeatedClip);
+		&& !(FidgetKind != 0 && bFidgetSeated != bFidgetSeatedClip) && !FidgetHandHolds();
 	if (FidgetSeed == 0u)
 	{
 		FidgetSeed = (uint32)GetUniqueID() * 2654435761u ^ 0x9E3779B9u;
@@ -1563,7 +1591,12 @@ void ULyudBodyAnimInstance::UpdateGesture(float Dt)
 	GestureNow.SpineRoll += (GW.SpineRoll - GestureNow.SpineRoll) * K;
 	GestureNow.Jaw += (GW.Jaw - GestureNow.Jaw) * FMath::Min(1.f, Dt * 8.f);
 	GestureNow.bEyesShut = GW.bEyesShut;
-	GestureNow.Scale = GW.Scale;
+	// (the scale only while something is wanted: with nothing, the hands still easing out stay at the size they had; a
+	// child's fidget or manner ending into the default pose's 1 moved a hand still at 0.2..0.8 by a third of its reach)
+	if (GW.IsActive())
+	{
+		GestureNow.Scale = GW.Scale;
+	}
 	// a hand closed round what it holds (HoldInFist) closes and opens over a fraction of a second, not in a frame
 	for (int32 S = 0; S < 2; S++)
 	{
