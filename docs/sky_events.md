@@ -69,5 +69,9 @@ and altitude go in as the moon; the weather's cloud cover):
 
 ## Next (not done)
 
-1. The eyepiece (`LyudScope::Draw` for the moon) takes the libration and the real phase.
+1. Done: the libration. Europa (the game's moon, drawn by the dome, which is what the eyepiece shows) already takes
+   its phase from the real sun and moon directions; its face now also turns by the real moon's libration
+   (`ALyudSky::UpdateSkyMaterial` puts `Moon(day)`'s longitude and latitude libration in `MoonLook.x`/`.w`, worked out
+   again every quarter hour of shown time; `tools/sky/sky_hlsl.py` MOON_HLSL turns the map by them). Seen once
+   `unreal/scripts/import_sky.py` rebuilds M_LyudSky on the Mac.
 2. The paper: tomorrow's shower, tonight's conjunction (`tools/paper/strings_src.py`).
