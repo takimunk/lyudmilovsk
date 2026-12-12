@@ -663,6 +663,34 @@ with three suns, finished with seven), and its act's lines carry `"every": [7, r
 holds; both count days since the game began, so the words always describe what is drawn. Tomo Girma's drawing table
 (P-RISER1) does the same in words only. A home's paid repeatable act is a `scene` proc whose act lines `pay` with `daily: 1`
 (the seam on the Chaika, `aoki_sew`). Checks: citysim `RiserChecks` (`tools/citysim/riserchecks.h`).
+### The Santos home (a family house)
+
+The folded house P-T1H5 (origami_row house 3, the blue one) is a family home of five that answers the touch
+(`tools/city/content/x_p_t1h5.json`, words `strings/x_p_t1h5.json`, pieces `blender/city/buildings/_santos.py`; the first
+pass and quest `home_santos` stay in `stories.json`). Patterns other homes may copy:
+
+* **The furniture follows the clock, and so do the words.** A dressing set and the lines of the thing that looks at it share
+  their condition: the family table is laid for five 18-21 (`santos_dinner`) and `kitchen_table`'s line `table.d` holds
+  `[18, 21]`; the school bags lie by the door 13-8 (`santos_bags`) and `hall_bags` says where they went at 8-13 (school on
+  weekdays, the sea at the weekend). The drawing of the week on the children's wall comes from the weekly sets
+  (`phase=(28, 7k, 7k+7)`, `KIDS_DRAWING` in the module) and `kids_drawing`'s 28 lines carry `"every": [28, r]` with the
+  same cell, so its words always describe the picture on the wall (citysim checks 56 days).
+* **A home act with hours.** A rule's `hours` and `closed` work in a house too: the loft's signal (`loft_signal`, quest
+  `t1h5_express`) runs the evening express only 18-21 and otherwise shows Timo's timetable; the hopscotch on the garden
+  paving (`garden_chalk`) is played 9-20.
+* **A neighbour child as a regular.** The hopscotch is an `aim` game against Santiago Hakobyan (7, number four in
+  townsfolk.json): a `regulars` entry in the building's own file with `plays: ["hopscotch"]`, `plots: ["P-T1H5"]` and the
+  game word `city.game.vs.hopscotch`; three games a day, then the chalk's own lines.
+* **Name plates that listen.** `_santos.name_plate` by every door of the row; the plates of the households townsfolk.json
+  puts there (the Hakobyans at 0-04, the Nowaks at 0-06) tell what is heard through the door by the hour and the weekday
+  from their duties (Chinedu at the hire shop Wed-Sun 9-14.5, Ji-hoon at the restaurant Wed-Sun 10-16, Santiago at school);
+  the empty houses share one act.
+* The rest: the garden's swing (a seat), sandpit (`rotate: daily`) and bike pile; the hall's height marks on a painted
+  architrave round the street door (`_santos.door_marks`); the kitchen's kettle, cupboard, fridge door (notes, the railway's
+  timetable that starts the quest) and note of the day; the parents' photo and wardrobe (`_homekit`); the toy box; the
+  loft's model railway (on a toy chest, collision inside it), its log (a `did` line once the express has run) and the
+  dolls' house (five dolls). Collection `t1h5_santos` (15 pieces, a driver's pass and three lollipops), dev points
+  `city.pt.t1h5_*`. Citysim `SantosChecks` (`tools/citysim/santoschecks.h`).
 
 ### Sitting and lying
 
