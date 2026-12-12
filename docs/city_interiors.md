@@ -606,6 +606,14 @@ geometry, no new items.
 * Not done: no soda-water machine (no building has one; a mesh and a thing would be needed), the sounds `phone_dial`,
   `scale_clunk`, `water_sip` are still silent ids, the dial is a list of keys, not a drawn dial.
 
+### A season with its own words
+
+A thing shut out of its season (a rule's `"months"`) shows its `closed` act all winter, so a closed act that only says "shut
+till tomorrow" reads wrong in January. Give the closed act dated lines instead: the unite block's paddling pool
+(`P-UNITE/roof_pool`, `months` 5-9) closes with `un_pool_closed`, whose lines are the night's words with `"date": ["05-01",
+"09-30"]` and the drained pool's with `"date": ["10-01", "04-30"]`. The same block's roof lap (`un_track`) reads the time
+off a wall clock put up beside the track's bend (`{time}` in its lines). Checked in citysim (`UniteChecks`, homechecks.h).
+
 ### Windows that open
 
 Any act with `"window": 0.1..1` (how wide: a vent 0.3, a casement 0.5, a balcony door 0.8) is a window that opens. E on a

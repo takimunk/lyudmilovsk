@@ -67,6 +67,13 @@ furniture tells their story, and they have something small for the hero to do.
 
 - [~] P-SERPENTINE serpentine_slab: lobby by lobby (6 entrances), the long gallery, a pensioner's flat with an aquarium (2026-12-12, branch interiors-1212-serpentine): the 3 lobbies (6 doors) made distinct (lifts to the gallery in the end lobbies, the concierge's kettle/chair/key board, a bike pump, a second pram, a dated notice), the far gallery (airer, mats, geraniums, a bench and lamp at the bend), flat 1-19 of Dariush and Zhanar Pemberton with the big tank (look, feed daily, pump, tank light switch, Bosun), tea, quest home_pemberton; Colette's 1-17 untouched
 - [ ] P-UNITE unite_block: the shopping street at mid-height, the roof terrace (paddling pool, running track), a duplex flat
+- [ ] P-SERPENTINE serpentine_slab: lobby by lobby (6 entrances), the long gallery, a pensioner's flat with an aquarium
+- [~] P-UNITE unite_block: the shopping street at mid-height, the roof terrace (paddling pool, running track), a duplex flat
+  (2026-12-12, branch interiors-1212-unite): Priya Tulegenova's 5-12 is a true duplex now (double-height living room at a
+  two-storey window, a gallery with her letter desk, bedroom at the back, china cabinet); the house services behind the barber's
+  (laundry with a folding job, post window shop, parcels, P.O. boxes, forms); barber's shelf and waiting bench; the roof's sun
+  deck (loungers, parasols), a clock for the lap (`{time}`), the pool's splash in May-Sep and winter words, the sculpted stack
+  and an hourglass intake; quest `un_parcel`. Thin: no ALyudPostbox for letters in the post room (the letters system places them)
 - [~] P-CAPSULE, P-T5H1 capsule_tower: lobby, one capsule (bed, round window, tape recorder). Stories 2026-11-13: Ilmar Singh, radio
   amateur caretaker (quest `home_singh`, answered from the cluster); Nora Kravets, a student (quest `home_kravets`, tides from the lighthouse log)
 - [~] P-T1H4 capsule_cluster: bridges, a paired capsule studio of a radio amateur. Stories 2026-11-13: Gunnar Okafor (quest
