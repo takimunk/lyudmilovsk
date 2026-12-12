@@ -38,8 +38,7 @@ inline void HomeTouchChecks(const std::string& Path)
 	W.Weekday = 2;
 	W.MonthDay = 1015;
 	W.Weather = WeatherClear;
-	for (const char* Home : { "P-T1H2/flat", "P-T4H1/flat", "P-SERPENTINE/bauer", "P-UNITE/tul", "P-T3H2/sol" })
-	for (const char* Home : { "P-T1H2/flat", "P-T4H1/flat", "P-SERPENTINE/bauer", "P-UNITE/tul", "P-SERPENTINE/pem" })
+	for (const char* Home : { "P-T1H2/flat", "P-T4H1/flat", "P-SERPENTINE/bauer", "P-UNITE/tul", "P-T3H2/sol", "P-SERPENTINE/pem" })
 	{
 		const int Photo = M.FindThing(std::string(Home) + "_photo");
 		const int Note = M.FindThing(std::string(Home) + "_note");
@@ -164,11 +163,6 @@ inline void RoomTouchChecks(const std::string& Path)
 // and the hatch in the living floor both ways; the kettle gives a tea once a day (its whistle off at night); the note on the
 // worktop changes each day; the photo turns over; the snail and the telescope answer the weather and the hour.
 inline void CubeHomeChecks(const std::string& Path)
-// The unite block's third pass (P-UNITE, docs/city_backlog.md P2): the lap on the roof tells the clock, the paddling pool is
-// shut out of its season with its own winter words, the loungers lie, the laundry's folding gives a sweet once a day, the post
-// window sells stamps and is shut on Sundays, Priya's desk shows her parcel notice first and her letters after, and the quest's
-// three steps (desk, post window, the red napkin) are each made by a thing of the block.
-inline void UniteChecks(const std::string& Path)
 {
 	std::string Text, Error, Ru;
 	if (!ReadFile(Path, Text))
@@ -176,7 +170,6 @@ inline void UniteChecks(const std::string& Path)
 		return;
 	}
 	std::printf("the deep cube house (real data)\n");
-	std::printf("the unite block's laundry, post window, duplex and roof (real data)\n");
 	FModel M;
 	CHECK(M.Load(Text, Error), "it loads (%s)", Error.c_str());
 	ReadFile("unreal/Lyudmilovsk/Content/Localization/city/strings_ru.json", Ru);
@@ -225,6 +218,27 @@ inline void UniteChecks(const std::string& Path)
 	const int Snail = M.FindThing("P-T2H1/cu_d_snail"), Scope = M.FindThing("P-T2H1/cu_d_scope");
 	CHECK(Snail >= 0 && M.NextLine(Snail, Rain) == "city.t2.snail.rain", "Lift the snail comes alive in the rain");
 	CHECK(Scope >= 0 && M.NextLine(Scope, W) == "city.t2.scope.day", "by day Ananya's telescope has its cap on");
+}
+
+// The unite block's third pass (P-UNITE, docs/city_backlog.md P2): the lap on the roof tells the clock, the paddling pool is
+// shut out of its season with its own winter words, the loungers lie, the laundry's folding gives a sweet once a day, the post
+// window sells stamps and is shut on Sundays, Priya's desk shows her parcel notice first and her letters after, and the quest's
+// three steps (desk, post window, the red napkin) are each made by a thing of the block.
+inline void UniteChecks(const std::string& Path)
+{
+	std::string Text, Error, Ru;
+	if (!ReadFile(Path, Text))
+	{
+		return;
+	}
+	std::printf("the unite block's laundry, post window, duplex and roof (real data)\n");
+	FModel M;
+	CHECK(M.Load(Text, Error), "it loads (%s)", Error.c_str());
+	ReadFile("unreal/Lyudmilovsk/Content/Localization/city/strings_ru.json", Ru);
+	auto Has = [&Ru](const std::string& Key) { return !Key.empty() && Ru.find("\"" + Key + "\"") != std::string::npos; };
+	FWhen W;
+	W.Day = 1000;
+	W.Since = 3;
 	W.Hour = 8.f;
 	W.Weekday = 2;
 	W.MonthDay = 715;

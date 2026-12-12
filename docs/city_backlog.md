@@ -65,68 +65,37 @@ Every residential building gets a lobby that feels lived in (mailboxes, a notice
 bikes, plants, a radio), and ONE flat with an open door: a named resident from the town-life data lives there, the
 furniture tells their story, and they have something small for the hero to do.
 
-- [~] P-SERPENTINE serpentine_slab: lobby by lobby (6 entrances), the long gallery, a pensioner's flat with an aquarium (2026-12-12, branch interiors-1212-serpentine): the 3 lobbies (6 doors) made distinct (lifts to the gallery in the end lobbies, the concierge's kettle/chair/key board, a bike pump, a second pram, a dated notice), the far gallery (airer, mats, geraniums, a bench and lamp at the bend), flat 1-19 of Dariush and Zhanar Pemberton with the big tank (look, feed daily, pump, tank light switch, Bosun), tea, quest home_pemberton; Colette's 1-17 untouched
-- [ ] P-UNITE unite_block: the shopping street at mid-height, the roof terrace (paddling pool, running track), a duplex flat
-- [ ] P-SERPENTINE serpentine_slab: lobby by lobby (6 entrances), the long gallery, a pensioner's flat with an aquarium
-- [~] P-UNITE unite_block: the shopping street at mid-height, the roof terrace (paddling pool, running track), a duplex flat
-  (2026-12-12, branch interiors-1212-unite): Priya Tulegenova's 5-12 is a true duplex now (double-height living room at a
-  two-storey window, a gallery with her letter desk, bedroom at the back, china cabinet); the house services behind the barber's
-  (laundry with a folding job, post window shop, parcels, P.O. boxes, forms); barber's shelf and waiting bench; the roof's sun
-  deck (loungers, parasols), a clock for the lap (`{time}`), the pool's splash in May-Sep and winter words, the sculpted stack
-  and an hourglass intake; quest `un_parcel`. Thin: no ALyudPostbox for letters in the post room (the letters system places them)
-- [~] P-CAPSULE, P-T5H1 capsule_tower: lobby, one capsule (bed, round window, tape recorder). Stories 2026-11-13: Ilmar Singh, radio
-  amateur caretaker (quest `home_singh`, answered from the cluster); Nora Kravets, a student (quest `home_kravets`, tides from the lighthouse log)
-  [~] Round 3 (2026-12-12, branch interiors-1212-capsule): both capsules answer the touch (round window by the hour, Ilmar's
-  transceiver to tune / Nora's cassettes to choose as pick scenes, bed drawer, photo with a back, note of the day, kettle, QSL wall,
-  lecture notes by weekday), radio logs on both front desks, four shut doors of real neighbours on the lift landings, quest `capsule_qsl`.
-- [~] P-T1H4 capsule_cluster: bridges, a paired capsule studio of a radio amateur. Stories 2026-11-13: Gunnar Okafor (quest
-  `home_okafor`: a tune off the air found on the Saucer's jukebox)
-- [~] P-T1H1, P-T2H1 cube_houses: one tilted cube house inside (three levels, sloping walls) (2026-12-12, branch interiors-1212-cube): P-T2H1's cube is the Duboviks' home of three levels (steep stair in the pillar as a storey link, living level with kitchen, kettle, record player, window that opens, tackle cupboard under a real open flight; bedrooms with two low beds under the slope, Mette's greenhouse and Lift the snail; the nook under a new glass ridge with Ananya's telescope, reached from below); both plots' decks got letter boxes in every pillar, pot plants and a bike rack. P-T1H1 keeps its two-level lift cube; (2026-12-12, branch interiors-1212-cube2) P-T1H1's last cube (c5) is the Berzins sisters' deep home on the same code (Isla the choir leader's metronome, scores, music stand and a kettle that whistles an A; Marketa's keyboard, homework, glockenspiel, song book and tin in the nook; quest home_cube_c "An A for Marketa"); the flatmates' fridge notes, back view and tip switch made reachable
-  `home_okafor`: a tune off the air found on the Saucer's jukebox). (2026-12-12, branch interiors-1212-cluster) Round 3:
-  a second set tuned by the hour, the rotator box for night DX (three far stations after 22, quest `home_okafor_dx`), a
-  soldering iron, cupboard, Gunnar's photo and note of the day, the cat and the washing on the level-1 bridges, four shut
-  doors of real neighbours (1-03 Acosta, 2-03 Zhuravleva, 3-05 Tadesse, 4-03 Tehrani); citysim `CapsuleClusterChecks`
-- [ ] P-T1H1, P-T2H1 cube_houses: one tilted cube house inside (three levels, sloping walls)
-- [~] P-T1H2 cobogo_house: garden under the pilotis, the free curved stair, a flat with a breeze-block shadow pattern. Stories
-  2026-11-13: Viktor Sergeyevich Holm, retired navigator (quest `home_holm`: the forecast for his watch log)
-- [~] P-T1H3, P-T3H1 twin_cylinder_house: the studio drum with the hexagon windows (a painter's workshop). Stories 2026-11-13; deepened 2026-12-12 (branch interiors-1212-cyl): a weekly sun canvas, brushes, potter's wheel and kiln with a Saturday firing, a curved stair (creaky 7th step) to a furnished living drum (kitchen, tea, photos, notes, wardrobe), quest home_tadesse_sun.
-  (2026-12-12, branch interiors-1212-cobogo): garden hammock, bird bath (needs water from the tap), kids' bikes, the cobogo
-  shade that moves with the hour; a thing at every stair turn (geranium, the cat's saucer, a ship's bell on top); five
-  named neighbours' doors on the gallery (townsfolk households, lines by hour); Holm's plan chest of charts, chronometer
-  wound daily with the log following the weather, ship in a bottle; quest `t1h2_watch` (Eight Bells)
-- [~] P-T1H3, P-T3H1 twin_cylinder_house: the studio drum with the hexagon windows (a painter's workshop). Stories 2026-11-13:
-  Valentina Tadesse's fish (quest `home_tadesse`), Mads Okonkwo's pottery and Emiliano's clay whale (quest `home_okonkwo`)
-- [~] P-T1H5 origami_row: one folded house (a family with three children). Stories 2026-11-13: the Santos family (quest
-  `home_santos`: Venus through the loft telescope)
-- [~] P-T3H2 stacked_boxes: canyon stair-streets, a roof-garden flat (2026-12-12, branch interiors-1212-boxes): Solveig Pham
-  (3-03) keeps her grandmother Agata's roof garden (garden tap and can, daily beds, deck chair, feeder, photo, note of the
-  day; quests `home_brandt`, `t3_tomato`); letter boxes at every canyon door, five neighbours' doors with plates and sounds
-  by the hour, chalk, bowls, lamps, lobby radio and letter boxes
-  `home_santos`: Venus through the loft telescope). (2026-12-12, branch interiors-1212-origami) the garden (swing, sandpit,
-  bikes, hopscotch vs Santiago Hakobyan), name plates with the neighbours' sounds, the hall's bags and height marks, a kitchen
-  that answers (kettle, cupboard, fridge, table laid by the hour, note), the parents' photo and wardrobe, the toy box and the
-  drawing of the week, the loft railway and dolls' house; quest `t1h5_express`, collection `t1h5_santos`
-- [ ] P-T3H2 stacked_boxes: canyon stair-streets, a roof-garden flat
-- [~] P-T4H1 pilotis_curve_slab: lobby with the azulejo panel, the caretaker's room. Stories 2026-11-13: Lev Markovich Okada,
-  retired painter (quest `home_okada`), the caretaker Toivo Asanov
-- [~] P-T4H2 ribbon_corner_block: the lived-in house (2026-12-12, branch interiors-1212-corner): the open corner flat 3-01 of
-  Ilze Mansour (writer) and Soren Mansour (programmer, an owl), who talk in notes (window seat where the ribbon meets the end
-  window, typewriter and draft, terminal, kettle, photo; quest `home_mansour`: the landings for her chapter; `rcb_mitten`: a pair
-  for the red mitten on the landing's radiator), the glass drum's
-  four different landings, the lobby's duty corner, closed leaves in every flat door, four real neighbours sounding by the hour
-  retired painter (quest `home_okada`), the caretaker Toivo Asanov. (2026-12-12, branch interiors-1212-pilotis) Toivo's
-  working room answers the touch (key board, repair book by the weekday, tool wall with a paid morning round: 15 roubles once
-  a day, Sat and rain 20, closed Sun; bench vice, mop, kettle), a six-picture azulejo panel and the house notices in the lobby,
-  a pram and bikes under the pilotis, five shut doors of real neighbours heard by the hour, Okada's paints, window and a
-  canvas that changes over the week (dress sets); quest `t4_toivo`; content `x_p_t4h1.json`, citysim `pilotischecks.h`
+- [~] P-SERPENTINE serpentine_slab (2026-12-12, branch interiors-1212): three distinct lobbies (6 doors), lift doors to the
+  gallery, the concierge's kettle, chair and key board; the gallery's mats, airer, geraniums, bench at the bend; the Pembertons'
+  flat 1-19 with the aquarium (feed daily, the tank's light, Bosun the catfish), barometer, crossword; quest `home_pemberton`
+- [~] P-UNITE unite_block (2026-12-12, branch interiors-1212): Priya's 5-12 a true duplex (double-height room, gallery desk);
+  laundry, post window shop `un_post`, parcels behind the barber's; the roof's sun deck, lap clock, pool splash May-Sep;
+  quest `un_parcel`. Thin: no ALyudPostbox in the post room (letters system places them)
+- [~] P-CAPSULE, P-T5H1 capsule_tower: Ilmar Singh (quest `home_singh`), Nora Kravets (quest `home_kravets`). 2026-12-12: round
+  window by the hour, Ilmar's transceiver and QSL wall, Nora's cassettes and lecture notes, radio logs, four shut neighbours'
+  doors; quest `capsule_qsl`. Ilmar and Nora are story-only (not in townsfolk.json)
+- [~] P-T1H4 capsule_cluster: Gunnar Okafor (quest `home_okafor`, story-only). 2026-12-12: a second set by the hour, the
+  rotator for night DX (quest `home_okafor_dx`), soldering iron, photo, note; cat and washing on the bridges; four neighbours' doors
+- [~] P-T1H1, P-T2H1 cube_houses (2026-12-12): two tilted cubes enterable on three levels: the Duboviks' (P-T2H1: greenhouse,
+  snail, telescope nook; quest `home_cube_b`) and the Berzins sisters' (P-T1H1 0-05: choir, metronome, glockenspiel; quest
+  `home_cube_c`); decks with mailboxes, bike racks, plants. town_places.json still lists 7 windows for both flats (now 9)
+- [~] P-T1H2 cobogo_house: Holm (quest `home_holm`, story-only). 2026-12-12: hammock, bird bath, moving cobogó shade, a thing at
+  every stair turn, ship's bell, five neighbours' doors, chart chest, chronometer, ship in a bottle; quest `t1h2_watch`
+- [~] P-T1H3, P-T3H1 twin_cylinder_house: quests `home_tadesse`, `home_okonkwo`. 2026-12-12: the studio drum (canvas through the
+  week, brushes, potter's wheel, kiln on Saturdays), the curved stair, the furnished living drum; quest `home_tadesse_sun`
+- [~] P-T1H5 origami_row: the Santos family (quest `home_santos`, story-only). 2026-12-12: garden, hopscotch vs Santiago
+  Hakobyan, name plates, kitchen table laid by the hour, children's room, loft railway; quest `t1h5_express`, set `t1h5_santos`
+- [~] P-T3H2 stacked_boxes (2026-12-12): Solveig Pham's flat 3-03 and her grandmother's roof garden (tap, can, beds, deck chair,
+  feeder); letter boxes, five neighbours' doors, chalk, bowls, lamps; quests `home_brandt`, `t3_tomato`
+- [~] P-T4H1 pilotis_curve_slab: Okada (`home_okada`), caretaker Toivo Asanov (both story-only). 2026-12-12: Toivo's room with a
+  paid morning repair round, azulejo panel of six pictures, notices, five neighbours' doors, Okada's canvas through the week;
+  quest `t4_toivo`
+- [~] P-T4H2 ribbon_corner_block (2026-12-12): the Mansours' corner flat 3-01 (typewriter draft, terminal, window seat), four
+  different landings in the glass drum, the lobby's duty corner, four neighbours' doors; quests `home_mansour`, `rcb_mitten`
 - [ ] P-BRIDGEHOUSE stacked_beam_tower: lobby, the gallery view room at 32 m
-- [~] P-RISER1, P-RISER2 terrace_riser_housing: terrace gardens, one maisonette. Stories 2026-11-13: the Girmas' sunspots
-  (quest `home_girma`), the seamstress Rimma Aoki (quest `home_aoki`). (2026-12-12, branch interiors-1212-riser) Gardens on
-  every step answer a touch (beds to water: set `riser_beds`; washing lines, samovar with a daily tea, mangal, wind chimes,
-  the house cat, views), landing benches and each house's cleaning rota; the maisonette's kettle, cupboard, wardrobe, photo,
-  note, mirror; Tomo's drawing table; Rimma's workroom (button tin: set `aoki_buttons`; a dress that grows over the week; a
-  paid seam on the Chaika) and quest `riser_sun_button` (`tools/city/content/x_p_riser.json`). Rimma Aoki is not in
-  townsfolk.json (P-RISER2/4-01 has nobody): she lives only in the stories
+- [~] P-RISER1, P-RISER2 terrace_riser_housing: the Girmas (`home_girma`), Rimma Aoki (`home_aoki`, story-only). 2026-12-12:
+  gardens on every step (beds: set `riser_beds`, samovar, chimes, cat), landing benches, rota; Rimma's workroom (dress that grows
+  over the week, button set `aoki_buttons`, a paid seam); quest `riser_sun_button`
 - [ ] Wall dwellings W2..W5 (520 doors): ten "open door" interiors spread along the walls
 
 ## P3: the promenade and its 32 units
