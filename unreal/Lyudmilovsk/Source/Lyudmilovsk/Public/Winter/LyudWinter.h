@@ -146,6 +146,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<class ALyudSnowNear> NearSnow;
 	/** Seconds the ground has had no snow to press with the near snow hidden: past NearReleaseSeconds it is let go. */
 	float NearIdle = 0.f;
+	/** The sky (is it the space view?), found once: not an actor iteration every snowy frame. */
+	TWeakObjectPtr<class ALyudSky> SkyRef;
 	UPROPERTY(Transient) TObjectPtr<class ALyudSnowFx> Flakes;
 	TWeakObjectPtr<ALyudSea> Sea;
 	float SeaWindScale = -1.f;
@@ -288,6 +290,8 @@ private:
 	bool bDirty = false;
 	bool bFullUpload = false;
 	float FillTimer = 0.f;
+	/** The people's and the animals' bodies are looked for this often, not every frame (a stride takes ~0.5 s). */
+	float WalkerScan = 0.f;
 	int32 Prints = 0;
 	struct FWalker { FVector2D Last = FVector2D(1e12, 1e12); FVector2D PloughLast = FVector2D(1e12, 1e12); int32 Side = 1; };
 	TMap<TWeakObjectPtr<AActor>, FWalker> Walkers;
