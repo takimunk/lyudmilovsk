@@ -1057,6 +1057,25 @@ static int GuestsRota()
 	{
 		return 1;
 	}
+	// the Saturday trains are the sea railway's (tools/town/sanatorium_guests.py): the guests leave as the doors of the 10:01
+	// outbound shut at the beach halt and come as the doors of the 10:51 inbound open there
+	{
+		const FPerson& G = W.People[(size_t)Stay[0]];
+		double Out = -1.0, In = -1.0;
+		if (W.TrainNext && W.TrainNext("beach", "island", FClock::At(5, 9.5f).Seconds, Out) && W.TrainNext("island", "beach", FClock::At(5, 10.3f).Seconds, In))
+		{
+			// (TrainNext gives the doors at the halt one gets in at: the inbound's at the beach are the island's and the ride)
+			const double Ride = W.TrainRide ? W.TrainRide("island", "beach") : 0.0;
+			const double OutH = std::fmod(Out / 3600.0, 24.0), InH = std::fmod((In + Ride) / 3600.0, 24.0);
+			CHECK(G.StayLeave >= OutH && G.StayLeave - OutH < 0.0102 && G.StayArrive >= InH && G.StayArrive - InH < 0.01,
+				"they leave on the train out (doors %.3f h, gone %.3f h) and come on the train in (doors %.3f h, here %.3f h)", OutH, G.StayLeave, InH, G.StayArrive);
+			CHECK(G.StayRideOut > 0.f && G.StayRideIn > 0.f, "and ride it, out %.2f h and in %.2f h", G.StayRideOut, G.StayRideIn);
+		}
+		else
+		{
+			std::printf("  (no timetable: the train's hours are not checked)\n");
+		}
+	}
 	FClock C = FClock::At(4, 4.f);      // Friday 04:00, week 0
 	C.Set(W);
 	W.Resettle();
@@ -1064,6 +1083,7 @@ static int GuestsRota()
 	const double End = (21.0 + 1.0) * 86400.0;     // Monday of week 3, 24:00
 	int Minutes = 0, NotFour = 0, GoneSeen = 0, GoneLate = 0, HereHidden = 0, Meals = 0, MealsFull = 0, RoomTwo = 0, ChairTwo = 0;
 	int Saturdays = 0, OnPlatform = 0, LeftOnTime = 0, CameOnTime = 0, AtReception = 0, InBed = 0, Leavers = 0, Comers = 0;
+	int RideOut = 0, RideIn = 0, RideOther = 0;
 	std::map<int, int> GoneVisible;     // person -> minutes in a row gone by the calendar but still in the world
 	std::map<std::string, double> Mins;
 	std::set<int> Everybody, Suitcase;
@@ -1173,9 +1193,28 @@ static int GuestsRota()
 				{
 					// the pair that leaves today
 					if (Near(H, 9.0f) && Day == 14) Leavers++;
-					if (Near(H, 10.6f) && Day == 14) OnPlatform += P.Activity == Depart && P.State == EState::Doing && P.Place == Platform ? 1 : 0;
+					if (Near(H, 9.95f) && Day == 14) OnPlatform += P.Activity == Depart && P.State == EState::Doing && P.Place == Platform ? 1 : 0;
 				}
-				if (Near(H, 10.85f) && W.StayAt(P) >= 14.f && W.StayAt(P) < 15.f) LeftOnTime += P.State == EState::Away ? 1 : 0;
+				if (Near(H, 10.1f) && W.StayAt(P) >= 14.f && W.StayAt(P) < 15.f) LeftOnTime += P.State == EState::Away ? 1 : 0;
+				// on the train: the leavers from the beach till it is gone into the haze, the comers from out of it to the beach
+				if (Near(H, 10.2f) && W.StayAt(P) >= 14.f && W.StayAt(P) < 15.f) RideOut += W.OnGuestTrain(P) ? 1 : 0;
+				if (Near(H, 10.7f) && W.StayAt(P) < 1.f) RideIn += W.OnGuestTrain(P) ? 1 : 0;
+			}
+		}
+		if (W.Weekday != 5 || H < 9.9f || H > 10.9f)
+		{
+			for (const int Id : Stay)
+			{
+				RideOther += W.OnGuestTrain(W.People[(size_t)Id]) ? 1 : 0;
+			}
+		}
+		if (W.Weekday == 5)
+		{
+			auto Near = [](float A, float B) { return std::fabs(A - B) < 0.009f; };
+			for (const int Id : Stay)
+			{
+				const FPerson& P = W.People[(size_t)Id];
+				const int Day = W.StayDayOf(P);
 				if (Day == 0 && !W.Gone(P))
 				{
 					if (Near(H, 11.1f)) { Comers++; CameOnTime += P.State != EState::Away && P.Pose != EPose::Hidden ? 1 : 0; }
@@ -1200,8 +1239,11 @@ static int GuestsRota()
 	CHECK(GoneLate == 0 && HereHidden == 0 && GoneSeen > 0, "the gone are out of the world and those who are here are in it (%d and %d person-minutes wrong%s%s)",
 		GoneLate, HereHidden, FirstBad.empty() ? "" : "; first ", FirstBad.c_str());
 	CHECK(Saturdays == 3 && Leavers == 6 && Comers == 6, "three Saturdays, a pair out and a pair in each (%d Saturdays, %d leave, %d come)", Saturdays, Leavers, Comers);
-	CHECK(OnPlatform == Leavers, "at 10:36 those who leave wait on the platform (%d of %d)", OnPlatform, Leavers);
-	CHECK(LeftOnTime == Leavers, "at 10:51 the train has taken them (%d of %d)", LeftOnTime, Leavers);
+	CHECK(OnPlatform == Leavers, "at 9:57 those who leave wait on the platform (%d of %d)", OnPlatform, Leavers);
+	CHECK(LeftOnTime == Leavers, "at 10:06 the train has taken them (%d of %d)", LeftOnTime, Leavers);
+	CHECK(RideOut == Leavers && RideIn == Comers && RideOther == 0,
+		"at 10:12 they ride it out to sea, at 10:42 the next pair rides it in, and nobody rides it at any other hour (%d of %d, %d of %d, %d)",
+		RideOut, Leavers, RideIn, Comers, RideOther);
 	CHECK(CameOnTime == Comers, "at 11:06 the newcomers are off the train (%d of %d)", CameOnTime, Comers);
 	CHECK(AtReception >= Comers - 1, "at 12:18 they stand at the sanatorium's reception (%d of %d)", AtReception, Comers);
 	CHECK(InBed == Comers, "and that night they sleep in their rooms (%d of %d)", InBed, Comers);

@@ -1270,6 +1270,13 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			PresentTrainRider(P.Id, Cam, Draw, DeltaTime);
 			continue;
 		}
+		// a sanatorium guest on the train that brings or takes them (away in the life, in a seat while the train is drawn)
+		// (the cheap tests first: a stay, away)
+		if (P.StayCycle > 0 && P.State == LP::EState::Away && S.OnGuestTrain(P))
+		{
+			PresentTrainRider(P.Id, Cam, Draw, DeltaTime);
+			continue;
+		}
 		// (a seat on a train is only held while somebody rides one: no hash lookup for everybody else every frame)
 		if (TrainSeats.Num() > 0)
 		{

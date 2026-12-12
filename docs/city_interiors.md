@@ -743,11 +743,13 @@ the lobby 19-23. The book is read in the treatment room's card index (`san_book`
 The regime board shows the guest's own day; the other couch is a free night bed on the voucher, the paid night otherwise;
 curfew 23-6 (`city.san.curfew.*`; the night bell, the clocks, the radio and the switches still answer). The dining room:
 the window table (Gromov, a cosmonaut's backup's backup, and Sonya with her violin: `dining_1_b`) and the chess table
-(Tamm and Sazonov and their 1961 game: `dining_2_b`) tell their stories a part a day (nine each); the guests' own chairs have
-their things. The doctor's topics `sand.course` and `sand.discharge` (offered with all nine stamps, once), the nurse's
+(Tamm and Sazonov and their 1961 game: `dining_2_b`) tell their stories a part a day (nine each) while that pair is in
+the town; the guests' own chairs have their things, and the other pairs of guests who take those chairs in turn their own
+words (the flags `guest_<name>`: docs/town_life.md "The hero's tables"). The doctor's topics `sand.course` and `sand.discharge` (offered with all nine stamps, once), the nurse's
 `sand.curfew`; the quest `sanatorium_course` ends with the discharge and the item `san_diploma`, which, carried, gives a
 quarter more air underwater (`ULyudSwimComponent`). citysim plays the whole course on the real data (`CourseChecks`).
-The guests are told, not yet seated as townsfolk: the people's life does not route residents to the dining room's chairs.
+The guests are townsfolk (`tools/town/sanatorium_guests.py`, docs/town_life.md "The sanatorium's guests"): they eat at
+these chairs, which holds them from the hero while they sit there.
 
 A text with `gen` is set by the game each day (`ULyudTownPaper`, docs/town_paper.md): the daily paper `paper_today`
 (`town_paper`) and the library rack's archive `paper_archive`; its own pages show only when the paper's data is missing. The

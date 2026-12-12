@@ -64,7 +64,7 @@ them to its output (idempotent; run it after every regeneration, `--check` says 
 | beketov | 4 | chess table | Yuri Beketov (66, Norilsk, a mining engineer), Haruo Matsumoto (69, Otaru, a watchmaker) |
 | kovalchuk | 5 | window table | Lidia Kovalchuk (60, Irkutsk, a train conductor) and her granddaughter Asya (12) |
 
-**The stay.** A person's `"stay": {cycle, from, days, arrive, leave}` (`FPerson::StayCycle`): they are in the town from
+**The stay.** A person's `"stay": {cycle, from, days, arrive, leave, ride_in, ride_out}` (`FPerson::StayCycle`): they are in the town from
 the hour `arrive` of day `from` of every `cycle` days till the hour `leave` `days` days later; day 0 is the Monday of
 calendar week 0 (`FWorld::Week`: the game counts weeks from Monday 1 January 2001, `UPeopleLifeSubsystem::UpdateClock`;
 the tools from their own Monday). The cycle is six weeks, a pair comes on the Saturday of its week and leaves on the
@@ -76,10 +76,17 @@ hidden (state Away) at the guests' end of the railway platform (`S-RAIL-GUESTS`,
 halt's own way), need nothing, are never interrupted, and come back there, a little hungry and tired, at the hour of
 their train. A duty with `"stay_day": n` holds only on that day of the stay.
 
-**The Saturday.** The pair that leaves has breakfast, then the duty `san_depart` (day 14, 9:27 to 10:45): the walk to
-the halt with the suitcase and the wait on the platform; at 10:45 the train has taken them. The pair that comes is on
-the platform at 11:00 and has the duty `san_arrive` (day 0, to 12:24): the walk to «Корона» and a stand at the
-reception; lunch at 13:30 is their first meal. The suitcase is the manner `carry_bag` forced with the prop `suitcase`
+**The Saturday.** The trains are the sea railway's own (docs/railway.md "The timetable": one train, out of the tunnel on
+the hour, at the beach halt a minute later outbound and gone into the haze past the island at 10:23; out of the haze at
+half past and at the beach again at ten to the hour inbound). The pair that leaves has breakfast, then the duty
+`san_depart` (day 14, 9:18 to 10:01): the walk to the halt with the suitcase and the wait on the platform; they get
+into the 10:01 out to sea (`leave` 10.025: gone as its doors shut). The same train brings the next pair back: they are
+on the platform as the doors of the 10:51 inbound open (`arrive` 10.85) and have the duty `san_arrive` (day 0, to
+12:24): the walk to «Корона» and a stand at the reception; lunch at 13:30 is their first meal. On the train they sit
+in its seats while it is drawn (`ride_out` 0.36 h after `leave` till the haze, `ride_in` 0.35 h before `arrive` from
+it: `FWorld::OnGuestTrain`, `UPeopleLifeSubsystem::Present` through `PresentTrainRider`); the life keeps them away
+meanwhile, and `run.sh guests` checks the hours against the timetable (`railway_built.json`): a change of the train's
+times wants `LEAVE`, `ARRIVE`, `RIDE_*` of `sanatorium_guests.py` moved with it. The suitcase is the manner `carry_bag` forced with the prop `suitcase`
 (`SM_Prop_suitcase`, `blender/humans/props.py`; the bag while the mesh is missing).
 
 **The day.** Each has a room on the sanatorium's first floor (`P-SANATORIUM/1-01..04`, one after another: the data check
@@ -116,8 +123,7 @@ chair is a free place (`city.san.seat.free`). citysim's `CourseChecks` plays it.
 first night, no room or chair with two, lunch at their chairs, the regime); `run.sh town` checks whoever is here at lunch
 on Wednesday; `check_town_data.py` checks the stays against each other.
 
-Not done: the trains are fixed hours (10:45 out, 11:00 in), not the timetable's, and the guests appear on and vanish
-from the platform instead of riding the carriage; the Aton coast's belvedere and spring are not places of the life yet,
+Not done: the guests get in and out of the train at their end of the platform, not at its doors; the Aton coast's belvedere and spring are not places of the life yet,
 so nobody goes there; letters home are a line at the kiosk, not the post office; `SM_Prop_suitcase` is not built or
 imported (Mac).
 

@@ -546,6 +546,8 @@ namespace LyudPeople
 				P.StayDays = St["days"].I(14);
 				P.StayArrive = St["arrive"].F(11.f);
 				P.StayLeave = St["leave"].F(10.75f);
+				P.StayRideIn = std::max(0.f, St["ride_in"].F());
+				P.StayRideOut = std::max(0.f, St["ride_out"].F());
 				// "when": the stay is kept only while this condition is on (the cruise's season); while it is off they are
 				// gone all the time, or with "off": "here" here all the time (a townsperson who cruises in the season)
 				const std::string StayWhen = St["when"].S();
@@ -2481,6 +2483,23 @@ namespace LyudPeople
 		}
 		const float At = StayAt(P);
 		return At < P.StayArrive / 24.f || At >= (float)P.StayDays + P.StayLeave / 24.f;
+	}
+
+	bool FWorld::OnGuestTrain(const FPerson& P) const
+	{
+		if (P.StayCycle <= 0 || P.StayWhenId >= 0 || P.State != EState::Away || P.Activity != GoneAct
+			|| (P.StayRideIn <= 0.f && P.StayRideOut <= 0.f))
+		{
+			return false;
+		}
+		// days from the hour they went (the train out) and to the hour they come (the train in), round the cycle
+		const float Cycle = (float)P.StayCycle;
+		const float At = StayAt(P);
+		float Since = At - ((float)P.StayDays + P.StayLeave / 24.f);
+		Since += Since < 0.f ? Cycle : 0.f;
+		float Until = P.StayArrive / 24.f - At;
+		Until += Until <= 0.f ? Cycle : 0.f;
+		return Since < P.StayRideOut / 24.f || Until <= P.StayRideIn / 24.f;
 	}
 
 	int FWorld::DutyNow(const FPerson& P, bool& bSleep) const
