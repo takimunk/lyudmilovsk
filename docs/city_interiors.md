@@ -849,6 +849,18 @@ citysim, with a real-data check that every stop has a way back. Console `lyud.Ci
 would put him there); developer mode `interiors.lift_nearest` (the nearest lift door within reach of the list: its chooser,
 or at once). Declared by the unite block, the stacked beam tower, both capsule towers, the cube houses, the wave tower and the lifeguard towers (`lifts: 26 doors` in the interiors.py summary).
 
+**A stair that is a storey link, and a loft reached from below** (the Duboviks' cube, P-T2H1, `cube_houses` `DEEP`): a
+stair that cannot be walked through the geometry (the cube's pillar: 8 m of rise in a 3 m hexagon, through the deck slab)
+is modelled where it is seen (a steep open flight up the street room's back wall into a dark mouth in the pillar; a hatch
+with a hoop rail in the living floor) and linked like a lift: `B.thing("stair_g", "door", ..., to="stair_living")` and back
+(`to` naming a thing is a one-stop link: no chooser), with an act of its own words (`t2h1_stair_up`/`_down`, `like:
+door_any`). Inside the cube the flight between the living level and the bedrooms is real (open treads in the shell). Its
+treads have chamfered nosings (`_tread`): reach_audit counts every near-vertical shell face as a wall, and a square
+tread edge two steps up reads as one in the 0.45 m band; the stairwell is 0.2 m wider than the flight on each side and runs
+0.25 m past its foot, or its rim and balustrade (grown by a cell) wall off the treads. The nook under the ridge has 1.3 m
+of headroom: nobody stands in it, so its things sit at the loft's edge facing the room below (yaw toward the bedroom) and
+are reached from the bedroom floor (looked-at and `take` things: up to 2.9 m over the floor), never seats or beds up there.
+
 ### Reach audit
 
 `python3 tools/city/reach_audit.py [type ...]` (numpy, no bpy; exit 1 on errors) asks of every thing in `interiors.json`

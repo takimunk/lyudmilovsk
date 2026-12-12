@@ -1118,6 +1118,84 @@
    }
   },
   {
+   "id": "deck_mail_c1",
+   "kind": "board",
+   "pos": [
+    -16.703,
+    6.869,
+    4.3
+   ],
+   "yaw": -5.5,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_mail_c2",
+   "kind": "board",
+   "pos": [
+    -8.653,
+    6.076,
+    4.3
+   ],
+   "yaw": -3.7,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_mail_c3",
+   "kind": "board",
+   "pos": [
+    -0.55,
+    5.78,
+    4.3
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_mail_c4",
+   "kind": "board",
+   "pos": [
+    7.555,
+    6.005,
+    4.3
+   ],
+   "yaw": 3.7,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_mail_c5",
+   "kind": "board",
+   "pos": [
+    15.608,
+    6.764,
+    4.3
+   ],
+   "yaw": 5.5,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_bikes",
+   "kind": "board",
+   "pos": [
+    18.425,
+    10.371,
+    3.9
+   ],
+   "yaw": 5.5,
+   "props": {
+    "topic": "bikes"
+   }
+  },
+  {
    "id": "deck_telescope",
    "kind": "machine",
    "pos": [
@@ -1974,9 +2052,11 @@
  "notes": [
   "5 cube houses on hexagonal pillars, deck at z 3.0, max height 13.8 m"
  ],
+ "dress": [],
  "tris": {
   "shell": 1591,
-  "detail": 12713,
-  "windows": 140
+  "detail": 14813,
+  "windows": 140,
+  "dress": 0
  }
 }

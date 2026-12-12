@@ -683,5 +683,35 @@
   "ru": "Прочесть дневник теплицы",
   "en": "Read the greenhouse diary",
   "ja": "温室の日記を読む"
+ },
+ "city.cu.p.bikes": {
+  "ru": "E — посмотреть на велосипеды у стойки",
+  "en": "E — look at the bikes in the rack",
+  "ja": "E：駐輪ラックの自転車を見る"
+ },
+ "city.cu.bikes.1": {
+  "ru": "В стойке два велосипеда, пристёгнутые друг к другу одним замком: зелёный и красный. На зелёном детское сиденье и наклейка-скворец.",
+  "en": "Two bikes in the rack, locked to each other with one lock: a green one and a red one. The green one has a child seat and a starling sticker.",
+  "ja": "ラックに自転車が二台、ひとつの錠でつながれている。緑と赤。緑のほうには子ども用の座席とムクドリのシール。"
+ },
+ "city.cu.bikes.2": {
+  "ru": "На раме красного велосипеда мелом: «Не катать без спроса. Кубы смотрят». Кубы и правда смотрят — всеми своими треугольными окнами.",
+  "en": "Chalked on the red bike's frame: \"No riding without asking. The cubes are watching.\" And the cubes really are watching, with all their triangular windows.",
+  "ja": "赤い自転車のフレームにチョークで「無断で乗らないこと。キューブが見てる」。キューブは本当に、三角の窓という窓で見ている。"
+ },
+ "city.cu.bikes.rain": {
+  "ru": "Сёдла накрыты пакетами из гастронома. На одном пакете написано: «Не снимать до солнца».",
+  "en": "The saddles are covered with grocery bags. One bag says: \"Do not remove until sunshine.\"",
+  "ja": "サドルには食料品店の袋がかぶせてある。ひとつに「晴れるまで外さないこと」。"
+ },
+ "city.cu.bikes.snow": {
+  "ru": "Велосипеды стоят по колёса в снегу, как два замёрзших оленя. До весны их никто не тронет.",
+  "en": "The bikes stand wheel-deep in snow like two frozen deer. Nobody will touch them till spring.",
+  "ja": "自転車は車輪まで雪に埋まり、凍えた二頭の鹿のように立っている。春まで誰も触らない。"
+ },
+ "city.cu.bikes.night": {
+  "ru": "Ночью над стойкой горит фонарь настила, и тени спиц ложатся на бетон, как солнечные часы, которые остановились.",
+  "en": "At night the deck lamp burns over the rack, and the shadows of the spokes fall on the concrete like a sundial that has stopped.",
+  "ja": "夜はラックの上でデッキの灯がともり、スポークの影がコンクリートに落ちる。止まった日時計のように。"
  }
 }

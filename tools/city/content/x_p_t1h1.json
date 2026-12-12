@@ -617,6 +617,33 @@
      "after": 5
     }
    ]
+  },
+  "t1h1_deck_bikes": {
+   "prompt": "city.cu.p.bikes",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.cu.bikes.rain",
+     "weather": [
+      "rain",
+      "wet"
+     ]
+    },
+    {
+     "k": "city.cu.bikes.snow",
+     "weather": "snow"
+    },
+    {
+     "k": "city.cu.bikes.night",
+     "h": [
+      22,
+      6
+     ]
+    },
+    "city.cu.bikes.1",
+    "city.cu.bikes.2"
+   ]
   }
  },
  "rules": {
@@ -742,6 +769,9 @@
   },
   "P-T1H1/deck_planter": {
    "act": "t1h1_deck_planter"
+  },
+  "P-T1H1/deck_bikes": {
+   "act": "t1h1_deck_bikes"
   }
  },
  "texts": {
@@ -806,7 +836,9 @@
     "b_chest",
     "b_ledger",
     "b_nights",
-    "b_mette"
+    "b_mette",
+    "b_starlings",
+    "b_scope"
    ]
   }
  },
