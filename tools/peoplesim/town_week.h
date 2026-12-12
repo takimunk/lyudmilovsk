@@ -657,7 +657,8 @@ static int Week()
 						bInAny |= InShift(S, D, Wd, Hr, 0.8f, 0.5f, S.bDayOff);
 					}
 				}
-				if (bDutyAct && !bInAny)
+				// (a free choice of the same activity is no work: the starlings watched on the holiday their watch was off)
+				if (bDutyAct && !bInAny && !S.Activities[(size_t)P.Activity].bFree)
 				{
 					OffShift[P.Id]++;
 				}
