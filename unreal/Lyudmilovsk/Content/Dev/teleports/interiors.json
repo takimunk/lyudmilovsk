@@ -354,6 +354,7 @@
   {"id": "city.q.wave_roof.3", "group": "interiors", "name": "dev.tp.city.q.wave_roof.3", "x": -395.4, "y": 1084.9, "z": 3245.0, "yaw": -5.5},
   {"id": "city.q.wave_shops.1", "group": "interiors", "name": "dev.tp.city.q.wave_shops.1", "x": -377.49, "y": 1128.34, "z": -2200.0, "yaw": -95.5},
   {"id": "city.q.wave_shops.4", "group": "interiors", "name": "dev.tp.city.q.wave_shops.4", "x": -391.55, "y": 1079.51, "z": -2200.0, "yaw": -95.5},
+  {"id": "city.q.alley_feeder.1", "group": "interiors", "name": "dev.tp.city.q.alley_feeder.1", "x": -77.13, "y": 843.6, "z": -3620.0, "yaw": 175.7},
   {"id": "city.q.prom_good_news.1", "group": "interiors", "name": "dev.tp.city.q.prom_good_news.1", "x": -715.53, "y": 953.13, "z": -800.0, "yaw": 174.8},
   {"id": "city.q.prom_good_news.2", "group": "interiors", "name": "dev.tp.city.q.prom_good_news.2", "x": 76.65, "y": 658.81, "z": -3950.0, "yaw": 177.1},
   {"id": "city.q.prom_good_news.3", "group": "interiors", "name": "dev.tp.city.q.prom_good_news.3", "x": -588.1, "y": 965.04, "z": 900.0, "yaw": -95.5},

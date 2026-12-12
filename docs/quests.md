@@ -327,7 +327,8 @@ counter (`needs_staff`: the barber, the cook, the bartender, the seller). Dev bl
 
 The `no_skip` stages stop the last step (the haircut, the cook, the bartender, the seller) from jumping over the errand.
 Still uncovered after them: the hero's room (`P-HOME`, its own mechanics), the promenade board and light, the soda
-machines, the street carts, and the map places with no quest yet (`alley`, `europa_hatch`, `mayak_station`, ...).
+machines, the street carts, and the map places with no quest yet (`europa_hatch`, `topi`; `alley` and `mayak_station`:
+"The map-place quests" below).
 
 ### The small quests
 
@@ -349,6 +350,22 @@ seasonal places: each stage waits for its season (`no_skip`, so the year goes in
 | Quest | Begun by | Steps (events) | Places | Reward |
 |---|---|---|---|---|
 | `yard_seasons` «Круглый год во дворе» | `do take_daily_paper` (the front page announces the subbotnik) | `do street_whitewash` (the third Saturday of April, 9-13); `do pev_band_listen` (a summer Sunday, 15-17); `do street_rake` (20 September to 15 November, mornings) | the subbotnik, the brass band, the leaf piles | 10 rubles |
+
+### The map-place quests
+
+Two content-file quests (`tools/city/content/x_place_quests.json`, words in `strings/x_place_quests.json`) for map places
+no stage sent the player to. Each is begun and ended at a staff counter by a talk topic (`ask`): the topic sets
+`place_alley` and `place_mayak` are listed on the acts in `talk.json`, and the thanks topic (`<topic>.done`) is offered
+only on the quest's last stage. The feeder's events (`feeder_fill_at`, `feeder_visit`) are allowed in content quests now
+(`interiors.py` `QUEST_EVENTS`).
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `alley_feeder` «Синицы на аллее» | `ask alley.feeder` at the department store's garden counter: Artūrs Ferrari (`t_ferrari_arturs`), a retired cable-car electrician, bought a tit cake there every Monday and kept a feeder under the alley's rowan; his knees no longer take the hill | `have feeder` + `have feed_suet` (`no_skip`); `feeder_fill_at feed_suet@alley` (`no_skip`); `feeder_visit *` ×3 (`no_skip`); `ask alley.feeder.done` | the garden counter (9-20, Mon-Sat), the alley | 10 rubles, 2 tit cakes |
+| `mayak_sunset` «Закат с Маяка» | `ask cable.sunset` at kiosk 5: the clerk keeps a dawn photo under her glass (6:04) and has never seen the sunset from the Lighthouse, whose last cabin leaves by the sun | `reach mayak_station` (`no_skip`); `photo mayak_station` (`no_skip`: the print cannot be shown before it exists); `ask cable.sunset.done` | Mayak Station, the photo studio or a darkroom, kiosk 5 | 15 rubles, a film |
+
+Not checked in the engine: proven with `quest_audit.py`, `quest_coverage.py`, questsim, `check_quest_talk.py`,
+`check_devdata.py` and citysim. The sunset is the story's, not a condition: any frame taken at the station counts.
 
 ## Townsfolk as quest people
 
