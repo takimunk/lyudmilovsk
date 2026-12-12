@@ -542,7 +542,8 @@ void AVendingMachine::Tick(float DeltaSeconds)
 		bPromptShown = true;
 		// one press buys at one machine (two side by side may both be looked at)
 		static uint64 LastBuyFrame = 0;
-		if (LastBuyFrame != GFrameCounter && ANpcTalkDirector::UsePressed(PC) && Inv && Inv->Rubles >= PriceOf(Flavor))
+		// (and only while the machine's line is the one showing: a line up over it, the bird feeder's, has that press)
+		if (LastBuyFrame != GFrameCounter && UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC) && Inv && Inv->Rubles >= PriceOf(Flavor))
 		{
 			LastBuyFrame = GFrameCounter;
 			Buy();
