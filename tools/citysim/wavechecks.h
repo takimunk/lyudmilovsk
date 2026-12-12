@@ -42,8 +42,14 @@ inline void WaveHouseChecks(const std::string& Path)
 		CHECK(false, "Malgorzata's pipe and net are there");
 		return;
 	}
-	CHECK(M.NextLine(Pipe, Day(12, 10.f)) == "city.wave.mv.pipe.s" && M.NextLine(Pipe, Day(12, 15.f)) == "city.wave.mv.pipe.a"
-		&& M.NextLine(Pipe, Day(12, 23.f)) == "city.wave.mv.pipe.n" && M.NextLine(Pipe, Day(15, 11.f)) == "city.wave.mv.pipe.a",
-		"the pipe: silence while Ruta is at school, her answer after it and at weekends, never at night");
+	FAsk Ask;
+	Ask.Money = 0;
+	Ask.StaffOnShift = [](const std::string&, const std::string&) { return true; };
+	const FOutcome School = M.Run(Pipe, Day(12, 10.f), Ask), After = M.Run(Pipe, Day(12, 15.f), Ask);
+	const FOutcome Night = M.Run(Pipe, Day(12, 23.f), Ask), Sat = M.Run(Pipe, Day(15, 11.f), Ask);
+	CHECK(School.bClosed && School.Line == "city.wave.mv.pipe.s" && !After.bClosed && After.Line == "city.wave.mv.pipe.a"
+		&& Night.bClosed && Night.Line == "city.wave.mv.pipe.n" && Sat.bClosed && Sat.Line == "city.wave.mv.pipe.w",
+		"the pipe answers only after two; words of their own while Ruta is at school, asleep at weekends and at night (%s, %s, %s, %s)",
+		School.Line.c_str(), After.Line.c_str(), Night.Line.c_str(), Sat.Line.c_str());
 	CHECK(!M.NextLine(Net, Day(12, 10.f)).empty(), "the net on the frame has words");
 }

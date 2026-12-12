@@ -1695,41 +1695,7 @@
    "any_hour": true,
    "lines": [
     {
-     "k": "city.wave.mv.pipe.s",
-     "h": [
-      8,
-      14
-     ],
-     "d": "mon-fri"
-    },
-    {
-     "k": "city.wave.mv.pipe.a",
-     "h": [
-      14,
-      21
-     ]
-    },
-    {
-     "k": "city.wave.mv.pipe.a",
-     "h": [
-      8,
-      14
-     ],
-     "d": "sat,sun"
-    },
-    {
-     "k": "city.wave.mv.pipe.m",
-     "h": [
-      5,
-      8
-     ]
-    },
-    {
-     "k": "city.wave.mv.pipe.n",
-     "h": [
-      21,
-      5
-     ]
+     "k": "city.wave.mv.pipe.a"
     }
    ]
   },
@@ -1778,6 +1744,51 @@
     },
     {
      "k": "city.wave.h.bike.o"
+    }
+   ]
+  },
+  "wave_mv_pipe_closed": {
+   "like": "look_misc",
+   "prompt": "city.wave.mv.p.pipe",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.mv.pipe.s",
+     "h": [
+      8,
+      14
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.wave.mv.pipe.w",
+     "h": [
+      8,
+      14
+     ],
+     "d": "sat,sun"
+    },
+    {
+     "k": "city.wave.mv.pipe.m",
+     "h": [
+      5,
+      8
+     ]
+    },
+    {
+     "k": "city.wave.mv.pipe.n",
+     "h": [
+      21,
+      5
+     ]
+    },
+    {
+     "k": "city.wave.mv.pipe.a",
+     "h": [
+      14,
+      21
+     ]
     }
    ]
   }
@@ -2017,7 +2028,12 @@
    "act": "wave_mv_photo"
   },
   "wave_tower/mv_pipe": {
-   "act": "wave_mv_pipe"
+   "act": "wave_mv_pipe",
+   "hours": [
+    14,
+    21
+   ],
+   "closed": "wave_mv_pipe_closed"
   },
   "wave_tower/mv_jars": {
    "act": "wave_mv_jars"

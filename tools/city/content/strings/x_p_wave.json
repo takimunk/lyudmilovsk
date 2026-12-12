@@ -2061,9 +2061,9 @@
   "ja": "テーブルのルタのノートを見る"
  },
  "quest.wave_net.pipe.log": {
-  "ru": "Суп готов. Рута наверху, в 8-04: её зовут не по телефону, а по трубе — три раза по стояку в углу кухни. Лучше днём, после школы.",
-  "en": "The soup is ready. Ruta is upstairs in 8-04, and she is called not by telephone but by the pipe: three knocks on the riser in the kitchen corner. Best in the afternoon, after school.",
-  "ja": "スープができた。ルタは上の8-04にいる。呼ぶのは電話ではなく管だ。台所の隅の立て管を三回。昼過ぎ、学校のあとがいい。"
+  "ru": "Суп готов. Рута наверху, в 8-04: её зовут не по телефону, а по трубе — три раза по стояку в углу кухни. Только после двух, когда она дома и не спит.",
+  "en": "The soup is ready. Ruta is upstairs in 8-04, and she is called not by telephone but by the pipe: three knocks on the riser in the kitchen corner. Only after two, when she's home and awake.",
+  "ja": "スープができた。ルタは上の8-04にいる。呼ぶのは電話ではなく管だ。台所の隅の立て管を三回。二時過ぎ、家にいて起きているときだけ。"
  },
  "quest.wave_net.knock.obj": {
   "ru": "Постучать три раза по трубе в углу кухни",
@@ -2129,5 +2129,10 @@
   "ru": "Башня-Волна: квартира 7-05 (Малгожата Виноградова)",
   "en": "Wave Tower: flat 7-05 (Malgorzata Vinogradova)",
   "ja": "波の塔：7-05号室（マウゴジャタ・ヴィノグラードワ）"
+ },
+ "city.wave.mv.pipe.w": {
+  "ru": "Тук-тук-тук. Сверху в ответ один сонный стук: по выходным Рута спит до обеда. «После двух, — говорит Малгожата. — Раньше её и пушкой не поднять».",
+  "en": "Knock-knock-knock. One sleepy knock comes back from above: at weekends Ruta sleeps till lunch. \"After two,\" says Malgorzata. \"Before that not even a cannon would wake her.\"",
+  "ja": "トントントン。上から眠そうなノックが一回だけ返ってくる。週末のルタはお昼まで寝ている。「二時を過ぎてからね」とマウゴジャタ。「その前は大砲を撃っても起きないよ」"
  }
 }
