@@ -750,8 +750,8 @@ def toys(F):
     _hall(F)
     t = _kitchen(F, STYLE[F.v][4], seats=(1, 0, 0, 1))
     so, ct = _living(F, "CT_PlasterRed", "rug_3", seats=2, tv_piece=False, sofa_x=0.25)
-    teddy(B, 0.05, 3.6, FL + 0.43, 5.0, eyes=False)
-    F.thing("bear", "board", (0.05, 3.45, FL + 0.6), 0.0, topic="bear")
+    teddy(B, 0.25, 2.55, ct["top"], 5.0, eyes=False)
+    F.thing("bear", "board", (0.25, 2.5, ct["top"] + 0.2), 0.0, topic="bear")
     # her machine at the light, the bolts of cloth in the nook, the box for the fair by the door
     sw = F.f(kit.sewing_table, 0.2, 0.72, 180.0)
     F.thing("machine", "craft", (0.2, 0.9, FL + 0.85), 180.0, what="toy_sewing")
@@ -832,15 +832,15 @@ def fisher(F):
     B = F.B
     _hall(F)
     t = _kitchen(F, STYLE[F.v][4], seats=(1, 1, 0, 1))
-    tackle_box(B, -1.2, 1.25, t["top"], 15.0)
-    F.thing("tackle", "board", (-1.2, 1.25, t["top"] + 0.12), 0.0, topic="tackle")
+    tackle_box(B, -1.75, 1.45, t["top"], 15.0)
+    F.thing("tackle", "board", (-1.75, 1.45, t["top"] + 0.12), 0.0, topic="tackle")
     _living(F, "CT_PlasterGreen", "rug_4", seats=2, armchair="CT_PlasterBlue", tv="screen_tv_sea", sofa_x=0.25)
     # rods and waders under the landing, the tide table by the door, the net he is mending over the sofa's arm
     F.f(kit.rod_rack, XL + 0.6, YB, 0.0, w=1.0, n=5)
     F.thing("rods", "board", (XL + 0.6, YB - 0.35, FL + 1.3), 0.0, topic="home_rods")
     F.f(kit.crate, XL + 0.42, 4.35, 90.0, fill="CT_Aluminium")
-    F.f(kit.poster, XR, 3.2, 270.0, name="chart_calendar", w=0.55, zc=1.55)
-    F.thing("tides", "board", (XR - 0.05, 3.2, FL + 1.55), 270.0, topic="home_tides")
+    F.f(kit.poster, XR, 2.05, 270.0, name="chart_calendar", w=0.55, zc=1.55)
+    F.thing("tides", "board", (XR - 0.05, 2.05, FL + 1.55), 270.0, topic="home_tides")
     F.f(kit.picture, -0.5, YF, 180.0, name="painting_sea_calm", w=0.7, zc=1.6)
     F.thing("catch", "board", (-0.4, YF + 0.06, FL + 1.6), 180.0, topic="big_catch")
     # upstairs: the bed, the table where the dominoes live, a chest, the oilskins
@@ -921,8 +921,8 @@ def piano(F):
     F.thing("metronome", "machine", (-0.35, YF + 0.3, pn["top"] + 0.1), 180.0, what="metronome")
     glass_jar(B, 0.7, YF + 0.17, pn["top"], 0.0, fill=0.0)
     F.thing("jar", "board", (0.7, YF + 0.3, pn["top"] + 0.1), 180.0, topic="sweet_jar")
-    F.f(kit.poster, XR, 3.2, 270.0, name="chart_calendar", w=0.5, zc=1.55)
-    F.thing("lessons", "board", (XR - 0.05, 3.2, FL + 1.55), 270.0, topic="lessons")
+    F.f(kit.poster, XR, 2.05, 270.0, name="chart_calendar", w=0.5, zc=1.55)
+    F.thing("lessons", "board", (XR - 0.05, 2.05, FL + 1.55), 270.0, topic="lessons")
     F.f(kit.bookshelf, XL + 0.55, YB, 0.0, w=0.9, h=1.9, topic="collected", seed=8)
     F.thing("scores", "shelf", (XL + 0.55, YB - 0.4, FL + 1.1), 0.0, topic="music")
     # upstairs: the bed; the practice room: a stand, the record player, the concert poster
@@ -958,11 +958,11 @@ def coder(F):
     ch = F.f(kit.chess_table, XL + 0.6, 4.55, 90.0)
     F.thing("chess", "play", (XL + 0.6, 4.55, FL + 0.8), 90.0, what="chess")
     F.f(kit.stool, XL + 0.6 + 0.62, 4.55, 270.0)
-    F.f(kit.poster, XR, 3.2, 270.0, name="chart_periodic", w=0.7, zc=1.6)
+    F.f(kit.poster, XR, 2.05, 270.0, name="chart_periodic", w=0.7, zc=1.6)
     # her plants on the sill side, his science magazines by the sofa
     F.f(kit.plant, -2.6, 0.72, kind="monstera", pot="CT_PlasterGreen", h=1.2, seed=3)
     F.f(kit.plant, 0.82, 0.68, kind="fern", pot="CT_PlasterYellow", h=0.7, seed=5)
-    F.thing("plants", "board", (-0.5, 0.75, FL + 0.7), 180.0, topic="home_plants")
+    F.thing("plants", "board", (0.82, 0.95, FL + 0.6), 180.0, topic="home_plants")
     F.f(kit.magazine_rack, -1.6, SY0, 0.0, w=0.9, seed=4)
     F.thing("mags", "shelf", (-1.6, SY0 - 0.4, FL + 0.9), 0.0, topic="coder_mags")
     # upstairs: the bed; the machine room: a terminal on the desk, a printout down its back, the card cabinets
