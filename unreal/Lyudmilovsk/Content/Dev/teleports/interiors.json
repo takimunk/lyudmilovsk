@@ -421,7 +421,7 @@
   {"id": "city.pt.pev_light", "group": "interiors", "name": "dev.tp.city.pt.pev_light", "x": 140.94, "y": 919.1, "z": -3950.0, "yaw": 0.0, "time": "21:40"},
   {"id": "city.pt.pev_poster", "group": "interiors", "name": "dev.tp.city.pt.pev_poster", "x": -30.3, "y": 889.1, "z": -3616.0, "yaw": 180.0},
   {"id": "city.pt.pev_white", "group": "interiors", "name": "dev.tp.city.pt.pev_white", "x": -15.85, "y": 898.45, "z": -3616.0, "yaw": -45.0, "time": "22:05"},
-  {"id": "city.pt.t1h5_garden", "group": "interiors", "name": "dev.tp.city.pt.t1h5_garden", "x": 2.34, "y": 1384.42, "z": -3620.0, "yaw": 171.6, "time": "10:00"},
+  {"id": "city.pt.t1h5_garden", "group": "interiors", "name": "dev.tp.city.pt.t1h5_garden", "x": 2.34, "y": 1384.38, "z": -3620.0, "yaw": 171.6, "time": "10:00"},
   {"id": "city.pt.t1h5_kids", "group": "interiors", "name": "dev.tp.city.pt.t1h5_kids", "x": -6.85, "y": 1383.1, "z": -3420.0, "yaw": -8.4},
   {"id": "city.pt.t1h5_kitchen", "group": "interiors", "name": "dev.tp.city.pt.t1h5_kitchen", "x": -7.72, "y": 1384.45, "z": -3640.0, "yaw": 171.6},
   {"id": "city.pt.t1h5_loft", "group": "interiors", "name": "dev.tp.city.pt.t1h5_loft", "x": -2.02, "y": 1384.63, "z": -3050.0, "yaw": 81.6},

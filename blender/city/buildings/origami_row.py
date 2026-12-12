@@ -465,13 +465,13 @@ def _garden(B, i):
     sw = sk.swing(B, -3.72, 1.08, 0.0, 0.0)
     sk.sandpit(B, -5.0, 1.15, 0.0, 0.0, w=0.86, d=0.8)
     sk.bike_pile(B, -5.78, 1.08, 0.0, 0.0)
-    sk.hopscotch(B, gx + 0.15, 0.78, 0.034, 0.0)
+    sk.hopscotch(B, gx + 0.2, 0.72, 0.034, 0.0, c=0.27)        # 1 at the gate, the sky short of the door
     sk.chalk_sun(B, gx + 0.82, 2.25, 0.034, 0.0)
     s = sw["seats"][0]
     B.thing("garden_swing", "seat", s[:3], s[3], height=round(s[2], 2))
     B.thing("garden_sandpit", "board", (-5.0, 1.15, 0.25), 180.0, what="sandpit")
     B.thing("garden_bikes", "board", (-5.78, 1.08, 0.2), 270.0, what="bikes")
-    B.thing("garden_chalk", "play", (gx + 0.15, 1.45, 0.1), 0.0, what="hopscotch")
+    B.thing("garden_chalk", "play", (gx + 0.2, 1.45, 0.1), 0.0, what="hopscotch")
 
 
 def _plates(B):
@@ -501,7 +501,7 @@ def _dress(B, i):
         dk.plate_crumbs(B, -4.05, 10.0, ttop, 0.0, seed=4)
         kit.glass(B, -4.55, 10.0, ttop, 0.0)
         kit.glass(B, -4.05, 8.85, ttop, 0.0)
-    with B.dress("santos_dinner", hours=(18.5, 20.5)):          # five places, the soup in the middle
+    with B.dress("santos_dinner", hours=(18.0, 21.0)):          # five places, the soup in the middle (table.d words)
         for (px, py) in ((-4.55, 8.93), (-4.05, 8.93), (-4.55, 9.8), (-4.05, 9.8), (-4.3, 10.03)):
             kit.plates(B, px, py, ttop, 0.0, n=1)
         for (gx_, gy_) in ((-4.78, 9.12), (-3.82, 9.12), (-4.78, 9.62), (-3.82, 9.62)):

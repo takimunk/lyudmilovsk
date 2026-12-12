@@ -77,7 +77,10 @@ furniture tells their story, and they have something small for the hero to do.
 - [~] P-T1H3, P-T3H1 twin_cylinder_house: the studio drum with the hexagon windows (a painter's workshop). Stories 2026-11-13:
   Valentina Tadesse's fish (quest `home_tadesse`), Mads Okonkwo's pottery and Emiliano's clay whale (quest `home_okonkwo`)
 - [~] P-T1H5 origami_row: one folded house (a family with three children). Stories 2026-11-13: the Santos family (quest
-  `home_santos`: Venus through the loft telescope)
+  `home_santos`: Venus through the loft telescope). (2026-12-12, branch interiors-1212-origami) the garden (swing, sandpit,
+  bikes, hopscotch vs Santiago Hakobyan), name plates with the neighbours' sounds, the hall's bags and height marks, a kitchen
+  that answers (kettle, cupboard, fridge, table laid by the hour, note), the parents' photo and wardrobe, the toy box and the
+  drawing of the week, the loft railway and dolls' house; quest `t1h5_express`, collection `t1h5_santos`
 - [ ] P-T3H2 stacked_boxes: canyon stair-streets, a roof-garden flat
 - [~] P-T4H1 pilotis_curve_slab: lobby with the azulejo panel, the caretaker's room. Stories 2026-11-13: Lev Markovich Okada,
   retired painter (quest `home_okada`), the caretaker Toivo Asanov

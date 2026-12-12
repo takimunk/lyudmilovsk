@@ -1956,7 +1956,7 @@
   {"id": "P-T1H4/studio_window_east", "plot": "P-T1H4", "kind": "board", "ue": [2896.6, 69811.5, -2812.5], "yaw": 177.0, "props": {"topic": "view"}, "act": "look_view", "hours": [0, 24], "days": "mon-sun"},
   {"id": "P-T1H4/studio_window_west", "plot": "P-T1H4", "kind": "board", "ue": [2909.1, 70051.2, -2812.5], "yaw": 177.0, "props": {"topic": "view"}, "act": "look_view", "hours": [0, 24], "days": "mon-sun"},
   {"id": "P-T1H5/garden_bikes", "plot": "P-T1H5", "kind": "board", "ue": [139.6, 139158.6, -3600.0], "yaw": 81.6, "props": {"what": "bikes"}, "act": "t1h5_bikes", "hours": [0, 24], "days": "mon-sun"},
-  {"id": "P-T1H5/garden_chalk", "plot": "P-T1H5", "kind": "play", "ue": [115.7, 139250.0, -3610.0], "yaw": -8.4, "props": {"what": "hopscotch"}, "act": "t1h5_chalk", "hours": [9, 20], "days": "mon-sun", "closed": "_closed:city.t1h5.chalk.closed.*"},
+  {"id": "P-T1H5/garden_chalk", "plot": "P-T1H5", "kind": "play", "ue": [115.0, 139245.1, -3610.0], "yaw": -8.4, "props": {"what": "hopscotch"}, "act": "t1h5_chalk", "hours": [9, 20], "days": "mon-sun", "closed": "_closed:city.t1h5.chalk.closed.*"},
   {"id": "P-T1H5/garden_sandpit", "plot": "P-T1H5", "kind": "board", "ue": [121.3, 139082.4, -3595.0], "yaw": 171.6, "props": {"what": "sandpit"}, "act": "t1h5_sand", "hours": [0, 24], "days": "mon-sun"},
   {"id": "P-T1H5/garden_swing", "plot": "P-T1H5", "kind": "seat", "ue": [109.5, 138954.8, -3578.5], "yaw": -8.4, "props": {"height": 0.41}, "act": "t1h5_swing", "hours": [0, 24], "days": "mon-sun"},
   {"id": "P-T1H5/hall_bags", "plot": "P-T1H5", "kind": "board", "ue": [-94.3, 139094.1, -3590.0], "yaw": 171.6, "props": {"what": "bags"}, "act": "t1h5_bags", "hours": [0, 24], "days": "mon-sun"},
