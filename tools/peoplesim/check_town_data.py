@@ -313,6 +313,14 @@ if os.path.exists(SHIP_PEOPLE):
     off = [p["key"] for p in aboard if p.get("home") not in ship_pl or p["home"] in town_side or not p.get("stay")]
     off += ["%s duty at %s" % (p["key"], du["place"]) for p in aboard for du in p.get("duties", []) if du.get("place") and du["place"] not in ship_pl]
     check(not off, "everybody of the ship lives aboard on a stay and has every duty at her places (%d people; %d don't)" % (len(aboard), len(off)), *off)
+    # (f_<key>: a lander's twin on the Far Light's rock for an hour and a half on Saturday: a twin of somebody aboard)
+    landers = [p for p in aboard if p["key"].startswith("f_")]
+    aboard_by = {p["key"]: p for p in aboard}
+    bad = ["%s: twin of %s, not of somebody aboard with the same body and cabin" % (p["key"], p.get("twin_of")) for p in landers
+           if p.get("twin_of") not in aboard_by or aboard_by[p["twin_of"]].get("body") != p.get("body")
+           or aboard_by[p["twin_of"]].get("home") != p.get("home") or p["twin_of"].startswith("f_")]
+    check(not bad, "the Far Light's landers are twins of passengers aboard (%d; %d wrong)" % (len(landers), len(bad)), *bad)
+    aboard = [p for p in aboard if not p["key"].startswith("f_")]
     twins = [p for p in aboard if p.get("twin_of")]
     wrong = []
     for t in twins:

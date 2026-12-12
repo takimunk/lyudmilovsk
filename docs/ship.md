@@ -197,6 +197,14 @@ collection `farlight` has five stamps (memorial plate, gallery, lens, log, bird)
   open under `cruise_ashore_open` (from 5 minutes after anchoring to the last launch). The crossing is a fade.
 - Coming back: the bosun warns three times from 18:00 (`warn_s`); the last launch is 18:20. A hero still on the rock when he
   may no longer be there is faded to the gangway with one line. Swimming off the rock for 2.5 s puts him back on the jetty.
+- Passengers ashore (people's life, `tools/ship/cruise_people.py` `ASHORE`): Харуто, Инга and two of the week's twins
+  (Новотный and О'Брайен, or Зелинская and Грабовская) land on Saturday. Each one's record aboard walks to the launch by the
+  gangway at 16:36 and is away there (`cruise_ashore`, place `P-SHIP-LAUNCH`, an `away` duty) till 18:12-18:21; meanwhile a
+  twin `f_<key>` (same body, cabin and name, a stay of its own, Saturday 16:45-18:05) comes off the launch at the jetty
+  (`S-FARLIGHT-SHORE`, their stay_gone), stands at one of the rock's `ashore_N` spots, then at another
+  (`farlight_ashore`, `farlight_ashore_2`, place `P-FARLIGHT-ASHORE`, island 4 like the ship: walked up the jetty path
+  round the tower, never through it) and goes back down to the jetty. The two are never in the world at once (peoplesim
+  cruise checks it, with 17:15 on the rock and 18:30 back aboard).
   Man overboard and "left the ship" do not fire while he is on the rock.
 - The hand-over: the real rock is hidden with collision off except (a) while the ship lies at the stop, (b) while the hero
   stands on it, (c) near a hero who is no passenger (within 1.2 km: a dev teleport). While it is shown the far copy hides
@@ -857,7 +865,7 @@ The ship and the rock
   ensign is a design of our own, not an approved town flag; the lifeboats have no inside, the davits do not move, nothing aboard
   is animated; no sofa in the vestibule, no rug before the purser's desk; the galley has no lamp of its own.
 - The bridge previews' magenta chart and flat wheelhouse panelling: believed a preview effect, not proven.
-- The Far Light: no launch boat is drawn and there is no ride (a fade); no passenger walks the rock and Tamm has no people
+- The Far Light: no launch boat is drawn and there is no ride (a fade; the landers pop in and out at the jetty); Tamm has no people
   record or body (his table plays the act's own lines; the 8-topic chooser opens only with someone on shift at the plot); the far
   copy lacks the paths, the hut's furniture and the small props, so small things appear at the swap 330 m away; 16 faces of the
   rock shell report stretched UVs; no room tone for `P-FARLIGHT`; the ship reaches the stop by passing 3.4 km off and turning
