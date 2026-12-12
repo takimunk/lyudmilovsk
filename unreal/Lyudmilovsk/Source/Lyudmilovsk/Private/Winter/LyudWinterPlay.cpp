@@ -1614,6 +1614,17 @@ float ULyudWinterPlay::PacksAt(const FVector& Feet) const
 void ULyudWinterPlay::TickSnow(AHeroCharacter* Hero, float Dt)
 {
 	ThrowCooldown = FMath::Max(0.f, ThrowCooldown - Dt);
+	// no snow in the town and nothing of it left (no ball in the air or in his hands, no crumbs, no fight, no snowman): the
+	// rest of the year this was a dozen lookups a frame for nothing. Its prompt line is let go once, as TickSnowman does.
+	if (SnowCm <= 0.f && ScoopT < 0.f && Rolling < 0 && M->Balls.empty() && Puffs.Num() == 0 && !M->Fight.bOn
+		&& M->Save.Snowmen.empty())
+	{
+		if (!bInSteam && !bNearDoor && bPrompt)
+		{
+			SetPrompt(FText());
+		}
+		return;
+	}
 	APlayerController* PC = Cast<APlayerController>(Hero->GetController());
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudInventory* Inv = ULyudInventory::Get(this);
