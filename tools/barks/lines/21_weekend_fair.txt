@@ -223,6 +223,39 @@ weight = 6
 say town.wf_boats_op.1 | Раскачиваем по очереди! Кто до колокольчика, тому почёт. | Take turns pumping! Whoever reaches the bell gets the glory. | 交代でこいで！鐘まで届いた人がえらい。
 say town.wf_boats_op.2 | Держимся за перекладину. Лодочка не самолёт, но всё-таки. | Hold the bar. A boat's not a plane, but still. | 横棒につかまって。舟は飛行機じゃないけど、それでもね。
 
+[wf_fireworks]
+at = wfair wfair_stall wfair_cash wfair_game wfair_organ wfair_chain wfair_boats
+weather = fireworks
+weekday = sun
+weight = 7
+say town.wf_fireworks.1 | Салют! Значит, ярмарка прощается до субботы. | Fireworks! So the fair is saying goodbye till Saturday. | 花火！縁日が土曜までさよならって言ってるんだ。
+say town.wf_fireworks.2 | Маленький, зато над самым морем. И гирлянды в воде отражаются. | A small one, but right over the sea. And the bulbs shine in the water too. | 小さいけど海のすぐ上。電球も水に映ってる。
+say town.wf_fireworks.3 | Под конец всегда салют. Ради него и остаёмся до девяти. | Always fireworks at the end. That's why we stay till nine. | 最後はいつも花火。そのために九時までいるんだ。
+say town.wf_fireworks.4 | Тише, шарманка замолчала. Сейчас будет большой. | Hush, the organ's stopped. A big one's coming. | しっ、オルガンが止まった。大きいのが来るよ。
+
+[wf_fireworks_kid]
+at = wfair wfair_stall wfair_cash wfair_game wfair_organ wfair_chain wfair_boats
+weather = fireworks
+weekday = sun
+age = kid
+weight = 8
+say town.wf_fireworks_kid.1 | Это ярмарка нам салют делает? Каждое воскресенье? | Is the fair doing fireworks for us? Every Sunday? | 縁日が花火してくれるの？毎週日曜？
+say town.wf_fireworks_kid.2 | Зелёный! Как петушок на палочке, только в небе. | A green one! Like a rooster lollipop, only in the sky. | 緑だ！ニワトリ飴みたい、でも空にある。
+
+[wf_fireworks_crew]
+doing = wfair_vend
+weather = fireworks
+weight = 8
+say town.wf_fireworks_crew.1 | Всё, последний залп и сворачиваемся. Хорошие были выходные. | That's it: the last volley and we pack up. A good weekend. | よし、最後の一発で片づけだ。いい週末だった。
+say town.wf_fireworks_crew.2 | Смотри вверх, а не в кассу. Деньги никуда не денутся. | Look up, not at the till. The money isn't going anywhere. | レジじゃなくて上を見て。お金は逃げないから。
+
+[wf_fireworks_organ]
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+weather = fireworks
+weight = 9
+say town.wf_fireworks_organ.1 | Шарманке против салюта не сыграть. Пусть отдохнёт до субботы. | An organ can't play against fireworks. Let it rest till Saturday. | 花火にはオルガンもかなわない。土曜まで休ませよう。
+
 [wf_counter_talk]
 doing = wfair_buy
 doing2 = wfair_vend

@@ -6418,6 +6418,34 @@ at = P-WFAIR-BOATS
 weight = 6
 say = town.wf_boats_op.1..2
 
+[wf_fireworks]
+at = wfair wfair_stall wfair_cash wfair_game wfair_organ wfair_chain wfair_boats
+weather = fireworks
+weekday = sun
+weight = 7
+say = town.wf_fireworks.1..4
+
+[wf_fireworks_kid]
+at = wfair wfair_stall wfair_cash wfair_game wfair_organ wfair_chain wfair_boats
+weather = fireworks
+weekday = sun
+age = kid
+weight = 8
+say = town.wf_fireworks_kid.1..2
+
+[wf_fireworks_crew]
+doing = wfair_vend
+weather = fireworks
+weight = 8
+say = town.wf_fireworks_crew.1..2
+
+[wf_fireworks_organ]
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+weather = fireworks
+weight = 9
+say = town.wf_fireworks_organ.1
+
 [wf_counter_talk]
 doing = wfair_buy
 doing2 = wfair_vend
