@@ -116,6 +116,7 @@ namespace LyudPeople
 		std::string OwnerKey;       // "owner" in town_places.json: that person's key (ReserveOwnSlots looks it up: an allotment bed's keeper)
 		std::vector<int> Users;     // who is using or going to it now
 		int K = -1;                 // Kind interned (FWorld::Index; -1 not yet: compared by name)
+		int SeatRegulars = 0;       // a club seat: how many people have its tag as their usual station (FWorld::Index)
 		bool Free(int Person) const;
 	};
 

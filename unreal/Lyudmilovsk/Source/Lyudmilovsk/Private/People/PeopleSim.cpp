@@ -1228,7 +1228,8 @@ namespace LyudPeople
 		const float Walk = 1.3f / P.WalkSpeed;
 		float T = 0.f;
 		V3 Cur = From;
-		std::vector<FHop> H;
+		// (asked by every score of every choice of somebody on the other side of the cable car: a list kept, not a new one)
+		thread_local std::vector<FHop> H;
 		if (FromIsland >= 0 && FromIsland != ToIsland && Hops(FromIsland, ToIsland, H))
 		{
 			for (const FHop& Hop : H)
@@ -1862,10 +1863,24 @@ namespace LyudPeople
 		for (FSlot& Sl : Slots)
 		{
 			Sl.K = KindId(Sl.Kind);
+			Sl.SeatRegulars = 0;
 		}
 		for (FPlace& Pl : Places)
 		{
 			Pl.K = KindId(Pl.Kind);
+		}
+		// whose usual station each club seat is (PickSlot weighs others' seats by it: it went over the whole town for every
+		// club seat of every choice of the club)
+		for (FSlot& Sl : Slots)
+		{
+			if (Sl.Kind != "club_seat")
+			{
+				continue;
+			}
+			for (const FPerson& P : People)
+			{
+				Sl.SeatRegulars += P.ClubSeat == Sl.Tag ? 1 : 0;
+			}
 		}
 		for (FActivity& A : Activities)
 		{
@@ -2869,12 +2884,10 @@ namespace LyudPeople
 					}
 					else
 					{
-						for (const FPerson& Q : People)
+						// (theirs is not this one: all of them are others; added one by one as before, the same sums)
+						for (int K = 0; K < Sl.SeatRegulars; K++)
 						{
-							if (Q.Id != P.Id && Q.ClubSeat == Sl.Tag)
-							{
-								Score += 300.f;
-							}
+							Score += 300.f;
 						}
 					}
 				}
