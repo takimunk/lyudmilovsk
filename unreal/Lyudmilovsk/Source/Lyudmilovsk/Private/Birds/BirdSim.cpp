@@ -2345,6 +2345,7 @@ namespace LyudBirds
 		B.Vel = To * 2.f + V3(0.f, 0.f, 2.f);
 		SetAct(B, EAct::Approach, 0.f);
 		B.bAte = false;
+		B.bWatching = false;     // (left set, it never stopped to watch anyone again once back with its flock)
 	}
 
 	// --- food the player brings: feed in the hand, thrown handfuls -------------------------------------
@@ -2527,6 +2528,7 @@ namespace LyudBirds
 			return;
 		}
 		B.LureTime = 0.f;
+		B.bWatching = false;     // it stops watching the person and goes for the food
 		Groups[B.Group].Lured++;
 		if (Best == -1)
 		{

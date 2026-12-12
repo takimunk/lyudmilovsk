@@ -1867,6 +1867,16 @@ namespace
 			Check(R, At(EEvent::Flee) < 0.f, "without flying off");
 			const V3 Palm = W.Player.Palm;
 			Check(R, W.Birds[0].Act == EAct::Eat && (W.Birds[0].Pos - Palm).Len() < 0.05f, "it sits on the palm");
+			// the hand goes in: back with its flock it is not left "watching" (it would never watch or step back from anyone again)
+			W.Player.bOffer = W.Player.bFeed = false;
+			for (int K = 0; K < 10 * 60; K++)
+			{
+				W.Step(1.f / 60.f);
+				W.Events.clear();
+			}
+			const FBird& Tit = W.Birds[0];
+			std::printf("  the hand went in: act %s watching %d alert %.2f\n", ActName(Tit.Act), Tit.bWatching, Tit.Alert);
+			Check(R, !Tit.bWatching || Tit.Act == EAct::Watch, "fed and back with its flock, it can watch the player again");
 		}
 		// called from the diary (no food): a befriended bird comes to the empty palm, from near and from far
 		for (const float Far : { 25.f, 600.f })
