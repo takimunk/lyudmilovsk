@@ -1441,7 +1441,11 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		}
 		AnnounceStamps(Fresh);
 	}
-	ULyudQuests::Notify(this, LyudCityThingsImpl::Name(O.Event), LyudCityThingsImpl::Str(O.Target));
+	// (a mini-game's act is told when the game is played out: a small job's shift counted at the first E, before a scoop)
+	if (O.Game < 0)
+	{
+		ULyudQuests::Notify(this, LyudCityThingsImpl::Name(O.Event), LyudCityThingsImpl::Str(O.Target));
+	}
 	// "visit" at every use (an objective waiting for it must not wait for tomorrow because the plot was used this morning);
 	// not for the words of a shut plot's thing
 	if (!O.Plot.empty() && !O.bClosed)
@@ -1513,6 +1517,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		{
 			GamePaid = O.Price;
 			GamePaidAct = O.Act;
+			GameDoEvent = LyudCityThingsImpl::Name(O.Event);
+			GameDoTarget = LyudCityThingsImpl::Str(O.Target);
 		}
 		else
 		{
@@ -2934,6 +2940,11 @@ void ULyudCityThings::FinishGame()
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: tournament %s round %d: %s"), Cup ? *LyudCityThingsImpl::Str(Cup->Id) : TEXT("?"), CupMatchRound, *CupNote);
 		CupMatchCup = -1;
 	}
+	// the act's own event now the game is played (a job's shift done, a match played): win or lose
+	if (!GameDoEvent.IsNone())
+	{
+		ULyudQuests::Notify(this, GameDoEvent, GameDoTarget);
+	}
 	UE_LOG(LogLyudCity, Display, TEXT("CityThings: game over on %s: %s %d:%d line=%s"), *LyudCityThingsImpl::Str(Model->Things[(size_t)Thing].Id),
 		UTF8_TO_TCHAR(LyudCity::GameResultName(End.Result)), Score, OppScore, *LyudCityThingsImpl::Str(End.Line));
 	if (ULyudInventory* Inv = ULyudInventory::Get(this))
@@ -3042,6 +3053,8 @@ void ULyudCityThings::EndGame(bool bFinished)
 	GameBeatShown = -1;
 	GamePaid = 0;
 	GamePaidAct = -1;
+	GameDoEvent = NAME_None;
+	GameDoTarget.Reset();
 }
 
 bool ULyudCityThings::StartGameAt(const FString& ThingId)

@@ -676,6 +676,9 @@ private:
 	/** What the game on screen cost and the act that took it: given back when it is left before a single throw (EndGame). */
 	int32 GamePaid = 0;
 	int32 GamePaidAct = -1;
+	/** The game's act's quest event ("do" and its target): told when the game is played out, not at the first E. */
+	FName GameDoEvent;
+	FString GameDoTarget;
 	int32 GameBeatShown = -1;
 	FText GameTitle;
 	FText GameOpponent;
