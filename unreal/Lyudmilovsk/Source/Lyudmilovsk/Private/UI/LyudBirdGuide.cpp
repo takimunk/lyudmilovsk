@@ -81,6 +81,8 @@ void ULyudBirdGuide::Initialize(FSubsystemCollectionBase& Collection)
 		Saves->RegisterSaveObject(TEXT("BirdGuide"), this);
 		// this object outlives the level: a new game begins with the map's bird layer on again, not as the last game left it
 		Saves->OnNewGame.AddWeakLambda(this, [this]() { bMapLayer = true; });
+		// and a load whose save has no record of the guide (made before it) too
+		Saves->OnBeforeLoad.AddWeakLambda(this, [this]() { bMapLayer = true; });
 	}
 }
 

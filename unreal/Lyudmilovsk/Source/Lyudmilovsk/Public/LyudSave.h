@@ -180,6 +180,11 @@ public:
 	/** Before a save is written; systems may add their own records to it. */
 	FLyudSaveEvent OnBeforeSave;
 
+	/** A save is about to be restored into the world (before any actor or object is read). Objects that outlive the level
+	 *  (game instance subsystems) start over here: a field their record lacks (a save made before it existed) is then the
+	 *  new game's, not the one of the game played before this load. */
+	FSimpleMulticastDelegate OnBeforeLoad;
+
 	/** After a save has been restored into the world. */
 	FLyudSaveEvent OnAfterLoad;
 

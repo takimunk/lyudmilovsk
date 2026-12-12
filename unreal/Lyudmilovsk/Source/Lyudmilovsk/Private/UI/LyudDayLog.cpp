@@ -129,6 +129,7 @@ void ULyudDayLog::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		Saves->RegisterSaveObject(TEXT("DayLog"), this);
 		Saves->OnNewGame.AddWeakLambda(this, [this]() { Forget(); });
+		Saves->OnBeforeLoad.AddWeakLambda(this, [this]() { Forget(); });
 		// a save made before the diary wrote its days has no record (OnGameLoaded is never called): the days of the game
 		// left must not carry into the one loaded (this subsystem lives through the load)
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
@@ -152,6 +153,7 @@ void ULyudDayLog::Deinitialize()
 		{
 			Saves->OnNewGame.RemoveAll(this);
 			Saves->OnAfterLoad.RemoveAll(this);
+			Saves->OnBeforeLoad.RemoveAll(this);
 			Saves->UnregisterSaveObject(TEXT("DayLog"));
 		}
 	}
