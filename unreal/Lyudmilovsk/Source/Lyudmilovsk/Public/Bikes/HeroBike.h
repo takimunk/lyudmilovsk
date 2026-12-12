@@ -63,6 +63,11 @@ private:
 	AHeroCharacter* Hero() const;
 	ALyudBike* BikeInView() const;
 	void UpdateKeys();
+	/** The bike's E/R lines (0 take, 1 leading, 2 get off), looked up once per language: UpdateKeys hands one to the prompt
+	 *  every frame a bike is in view, led or ridden slowly (a key string, a table lookup and a new FText each frame before). */
+	const FText& KeyLine(int32 Which);
+	FText KeyLines[3];
+	FString KeyLinesLanguage;
 	void Ride(float DeltaSeconds);
 	void Follow(float DeltaSeconds);
 	void PlaceHero();
