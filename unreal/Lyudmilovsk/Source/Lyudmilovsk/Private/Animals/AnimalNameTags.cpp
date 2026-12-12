@@ -235,6 +235,12 @@ void AAnimalNameTags::Tick(float DeltaSeconds)
 		{
 			continue;
 		}
+		// far past the label's range by her root (the body, at her feet; the head is within a couple of metres of it):
+		// skipped before the head bone's transform is worked out (every named animal in town, every frame)
+		if (FVector::DistSquared(Body->GetActorLocation(), Cam) > FMath::Square(LabelRange + 500.f))
+		{
+			continue;
+		}
 		// over her head; GetAnimal (strings and all) only for a body without a head bone, which needs her sim position
 		static const FName HeadBone(TEXT("head"));
 		FVector Head;
