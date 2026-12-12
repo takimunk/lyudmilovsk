@@ -844,10 +844,13 @@ The ship and the rock
   toasts (`ULyudGameScreen::Toast`, `LyudCruiseImpl::NoteNext`): on boarding `cruise.ui.at_sea` with the ticket's
   `cruise.ui.class.hold|std|lux` ("X — Y", ja "X：Y"), then `cruise.ui.next` (the next programme event's
   `cruise.event.<id>.name` and whole minutes, `SecondsToNextEvent`); `cruise.ui.next` again once a step in which an
-  event began with the hero aboard (one note for a jump's several). Still read by nothing: `cruise.ui.next_none`,
-  `cruise.ui.phase.laid|port|boarding|underway|circling|anchored|landing` (for `View().Phase`, ELyudCruisePhase order) and
-  `cruise.ui.map.roads|farlight` (map labels): they want a status line and the M-map's labels (`SLyudMapView`; the roads lie
-  outside the map's frame), not built. The programme board (`ship_programme`) and the timetable (`ship_timetable`) still read
+  event began with the hero aboard (one note for a jump's several). Aboard, a status line at the bottom left
+  (`ULyudCruise::TickStatus`, 4 Hz, the text rebuilt only when the phase, the next event, its whole minutes or the language
+  change; hidden while the game screen is open or a fade moves him): `cruise.ui.at_sea` — `cruise.ui.phase.*`, then
+  `cruise.ui.next` or `cruise.ui.next_none`. The M-map (`SLyudMapView`, also the diary's) marks the roads
+  (`cruise.ui.map.roads`, the route's beginning, not while laid up) and the Far Light (`cruise.ui.map.farlight`, the ashore
+  island) from `ULyudCruise::GetMapMarks`; past the screen's edge they are an arrowhead at the edge with the name. Unseen in the
+  engine. The programme board (`ship_programme`) and the timetable (`ship_timetable`) still read
   fixed texts (a reading view: the act hooks do not run for texts).
 - Collision of the thin rail bars, the stairs under the character mover, lamp brightness, the window cards at night,
   texel density, the furnished rooms' fit, lying and sitting cameras, NPC use of the spots: unchecked in the engine.
