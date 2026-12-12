@@ -175,6 +175,25 @@
    "yaw": 180
   },
   {
+   "id": "lantern_stand",
+   "kind": "stand",
+   "pos": [
+    3.31,
+    0.775
+   ],
+   "yaw": 208.0
+  },
+  {
+   "id": "pier_bench_seat",
+   "kind": "bench",
+   "pos": [
+    5.846,
+    3.625,
+    0.0
+   ],
+   "yaw": 60.0
+  },
+  {
    "id": "view1",
    "kind": "view",
    "pos": [
@@ -698,6 +717,19 @@
    }
   },
   {
+   "id": "keeper_moorlog",
+   "kind": "board",
+   "pos": [
+    -1.124,
+    4.597,
+    0.86
+   ],
+   "yaw": 37.6,
+   "props": {
+    "topic": "moorlog"
+   }
+  },
+  {
    "id": "tower_desk",
    "kind": "counter",
    "pos": [
@@ -774,6 +806,110 @@
    "yaw": 135.0,
    "props": {
     "height": 0.45
+   }
+  },
+  {
+   "id": "keeper_binoculars",
+   "kind": "board",
+   "pos": [
+    -0.85,
+    2.104,
+    1.43
+   ],
+   "yaw": 180.0,
+   "props": {
+    "topic": "binoculars"
+   }
+  },
+  {
+   "id": "keeper_speaker",
+   "kind": "board",
+   "pos": [
+    -0.85,
+    2.104,
+    2.18
+   ],
+   "yaw": 180.0,
+   "props": {
+    "topic": "forecast"
+   }
+  },
+  {
+   "id": "keeper_rope",
+   "kind": "board",
+   "pos": [
+    -3.073,
+    3.927,
+    0.43
+   ],
+   "yaw": 135.0,
+   "props": {
+    "topic": "rope"
+   }
+  },
+  {
+   "id": "pier_lantern",
+   "kind": "machine",
+   "pos": [
+    2.981,
+    1.393,
+    1.1
+   ],
+   "yaw": 28.0,
+   "props": {
+    "what": "pier_lantern"
+   }
+  },
+  {
+   "id": "pier_bollard",
+   "kind": "board",
+   "pos": [
+    -4.033,
+    1.839,
+    0.6
+   ],
+   "yaw": 142.0,
+   "props": {
+    "topic": "bollard"
+   }
+  },
+  {
+   "id": "pier_lifebuoy",
+   "kind": "board",
+   "pos": [
+    -2.027,
+    2.107,
+    1.5
+   ],
+   "yaw": 337.5,
+   "props": {
+    "topic": "lifebuoy"
+   }
+  },
+  {
+   "id": "pier_bench",
+   "kind": "seat",
+   "pos": [
+    5.846,
+    3.625,
+    0.45
+   ],
+   "yaw": 60.0,
+   "props": {
+    "height": 0.45
+   }
+  },
+  {
+   "id": "pier_crabs",
+   "kind": "board",
+   "pos": [
+    6.455,
+    5.026,
+    0.35
+   ],
+   "yaw": 60.0,
+   "props": {
+    "topic": "crabs"
    }
   },
   {
@@ -1204,7 +1340,7 @@
  "dress": [],
  "tris": {
   "shell": 5046,
-  "detail": 17351,
+  "detail": 18465,
   "windows": 32,
   "dress": 0
  }

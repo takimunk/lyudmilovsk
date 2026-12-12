@@ -1034,5 +1034,415 @@
   "ru": "Отстучать ключом без сбоев",
   "en": "Tap the key through without a slip",
   "ja": "電鍵をつまずかずに叩き切る"
+ },
+ "city.px.moor.prompt": {
+  "ru": "E — открыть швартовый журнал",
+  "en": "E — open the mooring log",
+  "ja": "E：係留日誌を開く"
+ },
+ "city.px.moor.fog": {
+  "ru": "Сегодняшняя страница почти пустая: «Туман. Видимость — до второго фонаря. Выход запрещён. Ревун каждые две минуты». Внизу приписка другой рукой: «Мария стоит у третьего кнехта, двойной шлаг».",
+  "en": "Today's page is nearly empty: \"Fog. Visibility: to the second lamp post. No boats out. Fog horn every two minutes.\" Below, in another hand: \"Maria at the third bollard, double turn.\"",
+  "ja": "今日のページはほとんど白い。「霧。視界は二本目の街灯まで。出港禁止。霧笛は二分ごと」。下に別の筆跡で「マリア号は三番ビット、二重巻き」。"
+ },
+ "city.px.moor.rain": {
+  "ru": "«Дождь, ветер северо-западный, четыре балла. Малые лодки у причала, кранцы спущены. Катер в 14:20 пришёл с опозданием на четверть часа». Страница волнистая: её листали мокрыми пальцами.",
+  "en": "\"Rain, wind north-west, force four. Small boats alongside, fenders down. The 14:20 launch came in a quarter of an hour late.\" The page is wavy: someone turned it with wet fingers.",
+  "ja": "「雨、北西の風、風力四。小舟は岸壁に、防舷材を下ろす。14時20分の連絡船は十五分遅れ」。ページが波打っている。濡れた指でめくったのだ。"
+ },
+ "city.px.moor.snow": {
+  "ru": "«Снег. Причал чистили дважды. Швартовы обледенели, отдавали кипятком из чайника». Следующая строчка: «Чайник вернуть на печку». И ниже: «Вернул».",
+  "en": "\"Snow. Swept the pier twice. Mooring lines iced over, freed them with water from the kettle.\" Next line: \"Put the kettle back on the stove.\" And below: \"Done.\"",
+  "ja": "「雪。桟橋を二度掃く。係留索が凍り、やかんの湯で解いた」。次の行。「やかんをストーブに戻すこと」。その下に「戻した」。"
+ },
+ "city.px.moor.warm": {
+  "ru": "«Тепло, штиль. Все лодки в море с пяти утра. У причала только яхты школы и катер. Мальчишки ныряли с пирса: сделано замечание, без толку». Последние два слова подчёркнуты.",
+  "en": "\"Warm, flat calm. Every boat out since five. Only the school's yachts and the launch alongside. Boys diving off the pier: told off, no use.\" The last two words are underlined.",
+  "ja": "「暖かく、凪。漁船は朝五時から全部沖へ。岸壁にはヨット学校の艇と連絡船だけ。少年たちが桟橋から飛び込む。注意したが効果なし」。最後の言葉に下線。"
+ },
+ "city.px.moor.clear": {
+  "ru": "«Ясно, ветер слабый. Вышли: Мария, Чайка, Два брата. Вернулись: Чайка. Ждём остальных к закату». Рядом с каждым названием аккуратная галочка или пустой кружок.",
+  "en": "\"Clear, light wind. Out: Maria, Chaika, Two Brothers. Back: Chaika. The rest expected by sunset.\" Beside each name a neat tick or an empty circle.",
+  "ja": "「晴れ、微風。出港：マリア号、チャイカ号、二人兄弟号。帰港：チャイカ号。残りは日没までに」。船名の横に、きちんとしたチェックか空の丸。"
+ },
+ "city.px.moor.any": {
+  "ru": "Журнал швартовки, графы: судно, кнехт, время, подпись. Почерков в нём три, и по ним видно, кто дежурил ночью: буквы к утру всё крупнее.",
+  "en": "The mooring log, in columns: vessel, bollard, time, signature. Three hands write in it, and you can tell who had the night watch: the letters grow bigger toward morning.",
+  "ja": "係留日誌。欄は船名、ビット、時刻、署名。筆跡は三つあり、夜の当直が誰かは字でわかる。朝に近づくほど字が大きくなる。"
+ },
+ "city.px.radio.prompt": {
+  "ru": "E — включить радиоточку: прогноз для моряков",
+  "en": "E — turn on the wall speaker: the shipping forecast",
+  "ja": "E：壁のスピーカーをつける：海上予報"
+ },
+ "city.px.radio.night": {
+  "ru": "Ночью на этой волне только морзянка и шорох. Потом сонный голос: «Прибрежные воды... ветер западный, три-четыре... видимость хорошая... следующая сводка в шесть». И снова шорох.",
+  "en": "At night this band is all Morse and hiss. Then a sleepy voice: \"Coastal waters... wind westerly, three to four... visibility good... next report at six.\" Then hiss again.",
+  "ja": "夜のこの周波数はモールス信号と雑音ばかり。やがて眠そうな声。「沿岸海域……西の風、三から四……視界良好……次の予報は六時」。そしてまた雑音。"
+ },
+ "city.px.radio.morning": {
+  "ru": "Утренняя сводка: «Доброе утро, рыбаки. Ветер стихает, волна до метра, к обеду штиль. Кильку видели у Длинной косы». Кто-то из смотрителей карандашом обвёл на шкале эту частоту.",
+  "en": "The morning report: \"Good morning, fishermen. Wind dropping, waves up to a metre, calm by lunchtime. Sprats seen off the Long Spit.\" One of the keepers has circled the frequency on the dial in pencil.",
+  "ja": "朝の予報。「漁師のみなさん、おはようございます。風は弱まり、波は一メートルまで、昼には凪。長い砂嘴の沖でスプラットの群れ」。誰かが目盛りのこの周波数を鉛筆で丸く囲んでいる。"
+ },
+ "city.px.radio.noon": {
+  "ru": "В полдень вместо прогноза концерт по заявкам: «Для капитана Чайки от жены: возвращайся к ужину». Потом вальс, а за ним коротко: «Ветер без изменений».",
+  "en": "At noon there's a request show instead of the forecast: \"For the captain of the Chaika from his wife: be home for supper.\" Then a waltz, and after it, briefly: \"Wind unchanged.\"",
+  "ja": "正午は予報の代わりにリクエスト番組。「チャイカ号の船長へ、奥さんから。夕食までに帰ってきて」。それからワルツ、その後に短く「風に変化なし」。"
+ },
+ "city.px.radio.afternoon": {
+  "ru": "Дневная сводка: «Во второй половине дня ветер усилится до пяти баллов, порывы. Малым судам вернуться к восемнадцати». На столе рядом ручка лежит поверх журнала: это записывают.",
+  "en": "The afternoon report: \"Later in the day the wind rising to force five, gusting. Small craft to be back by eighteen hundred.\" A pen lies across the log beside it: this gets written down.",
+  "ja": "午後の予報。「午後は風が強まり風力五、突風あり。小型船は十八時までに帰港のこと」。そばの日誌の上にペンが置いてある。これは書き留めるものだ。"
+ },
+ "city.px.radio.evening": {
+  "ru": "Вечерняя сводка, самая длинная: по районам, с цифрами давления и волны, с прогнозом на ночь. Под неё хорошо зажигать фонарь на пирсе: она длится ровно столько, сколько нужно.",
+  "en": "The evening report, the longest one: area by area, with pressure and wave heights, with the night ahead. It's a good one to light the pier lantern to: it lasts exactly as long as it takes.",
+  "ja": "夕方の予報がいちばん長い。海域ごとに、気圧と波の数字、夜の見通し。桟橋のランタンを灯すのにちょうどいい。ちょうどそれだけの長さがある。"
+ },
+ "city.px.radio.late": {
+  "ru": "Последняя сводка дня, и диктор прощается: «Спокойной вахты всем, кто не спит». Потом гимн и долгий ровный тон, как гудок далёкого парохода.",
+  "en": "The last report of the day, and the announcer signs off: \"A quiet watch to all who are awake.\" Then the anthem and a long steady tone, like a far-off steamer's horn.",
+  "ja": "一日最後の予報、アナウンサーが別れを告げる。「眠らずにいる皆さん、穏やかな当直を」。それから国歌、遠い汽船の汽笛のような長い一定の音。"
+ },
+ "city.px.radio.fog": {
+  "ru": "Сквозь шорох срочное: «Внимание, туман в прибрежной полосе, видимость менее двухсот метров. Маякам — звуковой режим». Значит, сегодня здесь будут бить в колокол.",
+  "en": "Through the hiss, urgent: \"Attention, fog along the coast, visibility under two hundred metres. Lighthouses to sound signals.\" So today someone here will be ringing the bell.",
+  "ja": "雑音の向こうから緊急の声。「注意、沿岸に霧、視界二百メートル未満。灯台は音響信号を」。つまり今日はここで誰かが鐘を鳴らす。"
+ },
+ "city.px.flagsp.title": {
+  "ru": "Сигнальные флаги",
+  "en": "Signal flags",
+  "ja": "信号旗"
+ },
+ "city.px.flagsp.intro.day": {
+  "ru": "В ячейках свёрнутые флаги, у каждого на древке бирка с буквой. Фал на мачте у входа свободен: можно поднять сигнал на сегодня.",
+  "en": "Rolled flags in the pigeonholes, each with a letter tag on its toggle. The halyard on the mast by the door is free: you can hoist today's signal.",
+  "ja": "棚に巻いた旗が並び、それぞれの留め具に文字の札。入口のマストの揚げ索は空いている。今日の信号を揚げられる。"
+ },
+ "city.px.flagsp.intro.night": {
+  "ru": "Ночью флаги не поднимают, но смотритель велит выбрать сигнал заранее и сложить у двери, чтобы утром не искать.",
+  "en": "Flags aren't flown at night, but the keepers' rule is to choose the signal ahead and lay it by the door, so there's no hunting in the morning.",
+  "ja": "夜に旗は揚げないが、灯台守の決まりでは朝に探さずに済むよう、前もって信号を選んで扉のそばに置いておく。"
+ },
+ "city.px.flagsp.pick": {
+  "ru": "Какой сигнал поднять?",
+  "en": "Which signal to hoist?",
+  "ja": "どの信号を揚げる？"
+ },
+ "city.px.flagsp.o.welcome": {
+  "ru": "1 — «Добро пожаловать» (два вымпела)",
+  "en": "1 — \"Welcome\" (two pennants)",
+  "ja": "1：「ようこそ」（三角旗二枚）"
+ },
+ "city.px.flagsp.o.storm": {
+  "ru": "2 — штормовое предупреждение (конус)",
+  "en": "2 — gale warning (the cone)",
+  "ja": "2：強風警報（円錐）"
+ },
+ "city.px.flagsp.o.pilot": {
+  "ru": "3 — «Нужен лоцман» (флаг G)",
+  "en": "3 — \"I need a pilot\" (flag G)",
+  "ja": "3：「水先人を求む」（G旗）"
+ },
+ "city.px.flagsp.a.welcome": {
+  "ru": "Два вымпела, синий и жёлтый, поползли вверх. С прогулочного катера кто-то помахал шляпой. Смотрители такой сигнал любят: он ничего не значит, кроме хорошего настроения.",
+  "en": "Two pennants, blue and yellow, crept up the mast. Someone on a pleasure launch waved a hat. The keepers like this one: it means nothing but a good mood.",
+  "ja": "青と黄の三角旗が二枚、マストを上っていく。遊覧船の誰かが帽子を振った。灯台守はこの信号が好きだ。機嫌がいいという以外、何の意味もない。"
+ },
+ "city.px.flagsp.a.storm": {
+  "ru": "Чёрный конус вершиной вниз: шторм с юга. Рыбак на краю пирса поднял голову, посмотрел на небо и стал сматывать удочку. Пусть даже ошибся, зато все дома.",
+  "en": "The black cone, point down: a gale from the south. An angler at the end of the pier looked up at the sky and started reeling in. Even if it's wrong, everyone's home.",
+  "ja": "黒い円錐、頂点を下に。南からの強風。桟橋の端の釣り人が空を見上げ、糸を巻き始めた。外れたとしても、みんな家にいる。"
+ },
+ "city.px.flagsp.a.pilot": {
+  "ru": "Жёлто-синие полосы флага G. Лоцмана в городе давно нет, но с катера ответили двумя гудками: шутку поняли. Смотрители так встречают знакомых капитанов.",
+  "en": "The yellow and blue stripes of flag G. The town hasn't had a pilot in years, but the launch answered with two hoots: they got the joke. It's how the keepers greet captains they know.",
+  "ja": "黄と青の縞のG旗。町にはもう長いこと水先人はいないが、連絡船は汽笛二回で答えた。冗談が通じたのだ。灯台守はこうして顔なじみの船長を迎える。"
+ },
+ "city.px.binoc.prompt": {
+  "ru": "E — посмотреть в бинокль с порога",
+  "en": "E — look through the binoculars from the doorway",
+  "ja": "E：戸口から双眼鏡をのぞく"
+ },
+ "city.px.binoc.fog": {
+  "ru": "В бинокль видно туман, только поближе. Где-то в нём глухо стучит мотор.",
+  "en": "Through the binoculars you see fog, only closer. Somewhere in it an engine thuds dully.",
+  "ja": "双眼鏡で見えるのは霧だけ、ただ近くに見える。その中のどこかで、エンジンがくぐもった音を立てている。"
+ },
+ "city.px.binoc.dawn": {
+  "ru": "Лодки уходят цепочкой, у каждой своя бортовая цифра. Последней, как всегда, Мария: у неё мотор заводится с третьего раза.",
+  "en": "The boats leave in a line, each with its number on the bow. Maria last, as always: her engine starts on the third try.",
+  "ja": "漁船が一列に出ていく。船首にはそれぞれの番号。いつものように最後はマリア号。エンジンが三度目でかかるのだ。"
+ },
+ "city.px.binoc.day": {
+  "ru": "Будний день: на пирсе два рыбака и мальчишка с ведром. Дальше, на рейде, ржавый буксир, который никуда не идёт уже неделю.",
+  "en": "A weekday: two anglers on the pier and a boy with a bucket. Further out in the roads, a rusty tug that hasn't gone anywhere in a week.",
+  "ja": "平日。桟橋に釣り人が二人とバケツを持った少年。その先の泊地には、一週間どこへも行かない錆びたタグボート。"
+ },
+ "city.px.binoc.weekend": {
+  "ru": "Выходной: на набережной толпа, флажки, кто-то несёт связку шаров. Яхты школы вышли все разом, как утята за уткой.",
+  "en": "A day off: crowds along the promenade, little flags, someone carrying a bunch of balloons. The school's yachts are all out at once, like ducklings after a duck.",
+  "ja": "休日。遊歩道には人の波、小旗、風船の束を持つ人。ヨット学校の艇がいっせいに出ている。親鴨を追う子鴨のように。"
+ },
+ "city.px.binoc.dusk": {
+  "ru": "Солнце садится за косу, вода из синей стала медной. Лодки идут домой, и на каждой уже горит топовый огонь. Пора зажигать фонарь на пирсе.",
+  "en": "The sun is going down behind the spit, the water turned from blue to copper. Boats heading home, a masthead light already on each. Time to light the pier lantern.",
+  "ja": "日が砂嘴の向こうに沈み、水は青から銅色に変わった。漁船が帰ってくる。どの船にももう檣灯がともっている。桟橋のランタンを灯す時間だ。"
+ },
+ "city.px.binoc.night": {
+  "ru": "Ночью в бинокль видны огни: красный, зелёный, белый. По таблице на галерее можно понять, кто идёт и куда.",
+  "en": "At night the binoculars show lights: red, green, white. With the table up on the gallery you could tell who is going where.",
+  "ja": "夜、双眼鏡に灯りが見える。赤、緑、白。展望回廊の表を見れば、誰がどこへ向かっているかわかる。"
+ },
+ "city.px.rope.prompt": {
+  "ru": "E — повязать узлы",
+  "en": "E — practise knots",
+  "ja": "E：結び方を練習する"
+ },
+ "city.px.rope.title": {
+  "ru": "Узлы",
+  "en": "Knots",
+  "ja": "ロープワーク"
+ },
+ "city.px.rope.intro": {
+  "ru": "Бухта старого швартова, конец размочален. Над ней на стене доска с узлами: образцы, как в школе.",
+  "en": "A coil of old mooring line, its end frayed. On the wall above, a board of knots: samples, like at school.",
+  "ja": "古い係留索の巻き、端はほつれている。その上の壁に結び目の見本板。学校の教材のようだ。"
+ },
+ "city.px.rope.pick": {
+  "ru": "Какой узел?",
+  "en": "Which knot?",
+  "ja": "どの結び？"
+ },
+ "city.px.rope.o.bowline": {
+  "ru": "1 — беседочный",
+  "en": "1 — bowline",
+  "ja": "1：もやい結び"
+ },
+ "city.px.rope.o.eight": {
+  "ru": "2 — восьмёрка",
+  "en": "2 — figure of eight",
+  "ja": "2：8の字結び"
+ },
+ "city.px.rope.o.clove": {
+  "ru": "3 — выбленочный",
+  "en": "3 — clove hitch",
+  "ja": "3：巻き結び"
+ },
+ "city.px.rope.a.bowline": {
+  "ru": "Петля, кролик вылезает из норы, обходит дерево и ныряет обратно. Так учат детей в яхт-клубе, и так учили смотрителей.",
+  "en": "A loop, the rabbit comes out of the hole, round the tree and back down. That's how they teach children at the yacht club, and how they taught the keepers.",
+  "ja": "輪を作り、うさぎが穴から出て、木を回って、また穴へ戻る。ヨットクラブで子どもたちにこう教えるし、灯台守もこう習った。"
+ },
+ "city.px.rope.a.eight": {
+  "ru": "Восьмёрка на конце, чтобы трос не выскочил из блока. Простой узел, но смотритель в журнале однажды записал: «Спасла лодку».",
+  "en": "A figure of eight at the end, so the line won't run out of the block. A simple knot, but once a keeper wrote in the log: \"Saved a boat.\"",
+  "ja": "索が滑車から抜けないよう、端に8の字結び。簡単な結びだが、ある灯台守が日誌に書いた。「これで船が助かった」。"
+ },
+ "city.px.rope.a.clove": {
+  "ru": "Два шлага вокруг ножки стула вместо кнехта. Узел держит, пока натянут, и отдаётся одним движением.",
+  "en": "Two turns round a chair leg standing in for a bollard. It holds while there's a pull on it, and lets go with one tug.",
+  "ja": "ビットの代わりに椅子の脚に二回巻く。引かれている間は保ち、ひと引きでほどける。"
+ },
+ "city.px.rope.pull": {
+  "ru": "Тяни в такт, E",
+  "en": "Pull on the beat, E",
+  "ja": "拍子に合わせて引く、E"
+ },
+ "city.px.rope.good": {
+  "ru": "Узел вышел ровный, как на доске. Хочется показать кому-нибудь, но кот спит.",
+  "en": "The knot came out even, just like the board. I'd like to show someone, but the cat's asleep.",
+  "ja": "見本板のようにきれいな結び目ができた。誰かに見せたいが、猫は寝ている。"
+ },
+ "city.px.rope.fair": {
+  "ru": "Узел держит, хотя выглядит так, будто его вязали в рукавицах.",
+  "en": "The knot holds, though it looks as if it was tied in mittens.",
+  "ja": "結び目はもつ。手袋をはめて結んだように見えるけれど。"
+ },
+ "city.px.rope.poor": {
+  "ru": "Трос выскользнул и свернулся на полу, как обиженный. Ничего, на доске есть ещё пять образцов.",
+  "en": "The line slipped free and curled up on the floor as if offended. Never mind: the board has five more to learn from.",
+  "ja": "ロープが抜けて、すねたように床に丸まった。大丈夫、見本はあと五つある。"
+ },
+ "city.px.rope.after.1": {
+  "ru": "Бухта снова лежит на месте, конец заправлен внутрь, как у смотрителей.",
+  "en": "The coil is back in its place, the end tucked in, the keepers' way.",
+  "ja": "ロープの巻きを元に戻し、灯台守のやり方で端を内側にしまった。"
+ },
+ "city.px.rope.after.2": {
+  "ru": "На ладонях запах смолы и соли. Он держится до вечера.",
+  "en": "My palms smell of tar and salt. It lasts till evening.",
+  "ja": "手のひらにタールと塩の匂い。夕方まで残る。"
+ },
+ "city.px.lantern.prompt": {
+  "ru": "E — зажечь фонарь на пирсе",
+  "en": "E — light the pier lantern",
+  "ja": "E：桟橋のランタンを灯す"
+ },
+ "city.px.lantern.title": {
+  "ru": "Фонарь на пирсе",
+  "en": "The pier lantern",
+  "ja": "桟橋のランタン"
+ },
+ "city.px.lantern.lower": {
+  "ru": "Ворот скрипит, фонарь спускается на цепи до плеча. Стекло в соляных разводах: сначала протереть.",
+  "en": "The winch creaks and the lantern comes down on its chain to shoulder height. The glass is streaked with salt: wipe it first.",
+  "ja": "巻き上げ機がきしみ、ランタンが鎖で肩の高さまで下りてくる。ガラスに塩の跡。まず拭くこと。"
+ },
+ "city.px.lantern.oil": {
+  "ru": "Держи E: керосин из бидона, до риски, не выше",
+  "en": "Hold E: paraffin from the can, to the mark, no higher",
+  "ja": "Eを長押し：缶から灯油を、線まで、それ以上は入れない"
+ },
+ "city.px.lantern.pump": {
+  "ru": "Подкачай давление: E пять раз",
+  "en": "Pump up the pressure: E five times",
+  "ja": "圧を上げる：Eを五回"
+ },
+ "city.px.lantern.raise": {
+  "ru": "Спичка, шипение, ровный белый свет. Ворот обратно, и фонарь поднимается над пирсом.",
+  "en": "A match, a hiss, a steady white light. Back on the winch, and the lantern rises over the pier.",
+  "ja": "マッチ、しゅっという音、むらのない白い光。巻き上げ機を戻すと、ランタンが桟橋の上に昇っていく。"
+ },
+ "city.px.lantern.good": {
+  "ru": "Фонарь горит ровно, без копоти. Рыбак на скамейке кивнул: «Вовремя».",
+  "en": "The lantern burns steady, no soot. The angler on the bench nodded: \"Right on time.\"",
+  "ja": "ランタンはすすも出さず、むらなく燃えている。ベンチの釣り人がうなずいた。「時間どおりだ」。"
+ },
+ "city.px.lantern.fair": {
+  "ru": "Горит, хоть и мигает поначалу. К утру смотрители всё равно его подправят.",
+  "en": "It's burning, though it flickers at first. The keepers will trim it by morning anyway.",
+  "ja": "灯った。最初は少しちらつくが。どうせ朝までに灯台守が整えてくれる。"
+ },
+ "city.px.lantern.poor": {
+  "ru": "Керосин пролился на доски, фитиль коптит. Но свет есть, и это главное: лодки найдут пирс.",
+  "en": "Paraffin spilt on the boards, the wick smokes. But there's light, and that's what matters: the boats will find the pier.",
+  "ja": "灯油が板にこぼれ、芯がすすを出す。でも明かりはついた。それが肝心だ。船は桟橋を見つけられる。"
+ },
+ "city.px.lantern.lit.fog": {
+  "ru": "В тумане фонарь виден шагов на тридцать, но с воды его ищут именно сейчас. В ящике у столба конверт: «За вахту в туман — 25 р.».",
+  "en": "In fog the lantern shows for thirty paces, but this is exactly when they look for it from the water. In the box on the post, an envelope: \"For a watch in fog: 25 r.\"",
+  "ja": "霧の中、ランタンは三十歩先までしか見えないが、海から探されるのはまさに今だ。柱の箱に封筒。「霧の当直に、25ルーブル」。"
+ },
+ "city.px.lantern.lit.rain": {
+  "ru": "Под дождём фонарь шипит, капли вспыхивают на стекле. В ящике у столба конверт от смотрителей: «Спасибо. 20 р.».",
+  "en": "In the rain the lantern hisses, drops flash on the glass. In the box on the post, an envelope from the keepers: \"Thank you. 20 r.\"",
+  "ja": "雨の中、ランタンがしゅうしゅう鳴り、ガラスで雨粒が光る。柱の箱に灯台守からの封筒。「ありがとう。20ルーブル」。"
+ },
+ "city.px.lantern.lit.1": {
+  "ru": "Над пирсом зажёгся свет, и сразу стало видно, какой он длинный. В ящике у столба конверт от смотрителей: «Спасибо. 20 р.».",
+  "en": "A light came on over the pier, and at once you could see how long it is. In the box on the post, an envelope from the keepers: \"Thank you. 20 r.\"",
+  "ja": "桟橋の上に明かりがともり、すぐに桟橋の長さがわかった。柱の箱に灯台守からの封筒。「ありがとう。20ルーブル」。"
+ },
+ "city.px.lantern.day.morning": {
+  "ru": "Фонарь погашен на рассвете, фитиль подрезан. На ящике мелом: «Зажигать с 17:00». Заходите вечером.",
+  "en": "The lantern was put out at dawn, the wick trimmed. Chalked on the box: \"Light from 17:00.\" Come back in the evening.",
+  "ja": "ランタンは夜明けに消され、芯が切りそろえてある。箱にチョークで「17時から点灯」。夕方にまた来よう。"
+ },
+ "city.px.lantern.day.noon": {
+  "ru": "Днём фонарь не нужен: светло до самого горизонта. На ящике мелом: «Зажигать с 17:00».",
+  "en": "No need for the lantern by day: it's bright all the way to the horizon. Chalked on the box: \"Light from 17:00.\"",
+  "ja": "昼間はランタンはいらない。水平線まで明るい。箱にチョークで「17時から点灯」。"
+ },
+ "city.px.bollard.prompt": {
+  "ru": "E — осмотреть кнехт",
+  "en": "E — look at the bollard",
+  "ja": "E：ビットを見る"
+ },
+ "city.px.bollard.1": {
+  "ru": "Чугунный кнехт, отполированный тросами до блеска сверху и ржавый снизу. На боку отлито: «Завод Красный якорь, 1928».",
+  "en": "A cast-iron bollard, polished bright on top by the lines and rusty below. Cast on its side: \"Red Anchor Works, 1928.\"",
+  "ja": "鋳鉄のビット。上は索で磨かれて光り、下は錆びている。側面に鋳込み文字。「赤い錨工場、1928年」。"
+ },
+ "city.px.bollard.2": {
+  "ru": "Вечером на кнехт садятся рыбаки покурить и поговорить про клёв. Сейчас он ещё тёплый от чьей-то спины.",
+  "en": "In the evenings the anglers sit on the bollard to smoke and talk about the bite. It's still warm from somebody's back.",
+  "ja": "夕方、釣り人たちはビットに腰かけて一服し、釣果の話をする。今も誰かの背中の温もりが残っている。"
+ },
+ "city.px.lifebuoy.prompt": {
+  "ru": "E — посмотреть на спасательный круг",
+  "en": "E — look at the lifebuoy",
+  "ja": "E：救命浮き輪を見る"
+ },
+ "city.px.lifebuoy.1": {
+  "ru": "Спасательный круг на крюке, с выцветшей надписью «Маяк» и бросательным концом. Под ним табличка: «Взял — крикни. Бросил — держи конец».",
+  "en": "A lifebuoy on a hook, with a faded \"Lighthouse\" on it and a throwing line. A plate below: \"Took it? Shout. Threw it? Hold the line.\"",
+  "ja": "フックに掛かった救命浮き輪。色あせた「灯台」の文字と投げ索。下の札。「取ったら叫べ。投げたら索を持て」。"
+ },
+ "city.px.crabs.prompt": {
+  "ru": "E — заглянуть в ведро с крабами",
+  "en": "E — peek into the crab bucket",
+  "ja": "E：カニのバケツをのぞく"
+ },
+ "city.px.crabs.1": {
+  "ru": "Утром в ведре три краба под мокрой мешковиной, один пытается вылезти по леске. Чьё ведро, неизвестно, но к вечеру хозяин отпустит их обратно.",
+  "en": "In the morning, three crabs under a wet sack in the bucket, one trying to climb out by the line. Whose bucket, nobody knows, but by evening the owner will let them go.",
+  "ja": "朝、濡れた麻袋の下にカニが三匹。一匹は釣り糸をつたって出ようとしている。誰のバケツかわからないが、夕方には持ち主が海に返すだろう。"
+ },
+ "city.px.crabs.2": {
+  "ru": "Ведро полнее, чем утром: крабов уже семь. Рядом на скамейке недоеденный бутерброд и садок с бычками.",
+  "en": "The bucket is fuller than this morning: seven crabs now. On the bench beside it, a half-eaten sandwich and a keepnet of gobies.",
+  "ja": "朝より中身が増えた。カニはもう七匹。そばのベンチに食べかけのサンドイッチと、ハゼの入った魚かご。"
+ },
+ "city.px.crabs.3": {
+  "ru": "Ведро пустое и перевёрнуто: крабов отпустили. Внутри только вода, на дне блестит одна ракушка.",
+  "en": "The bucket is empty and upside down: the crabs went back. Only water inside, one shell shining at the bottom.",
+  "ja": "バケツは空で逆さまだ。カニは海へ帰された。中には水だけ、底に貝殻がひとつ光っている。"
+ },
+ "quest.px_evening.title": {
+  "ru": "Вечер смотрителя",
+  "en": "The keeper's evening",
+  "ja": "灯台守の夕べ"
+ },
+ "quest.px_evening.desc": {
+  "ru": "На двери башни записка: «Ушли на катер до ночи. Кто умеет: сводка, журнал, флаги, фонарь. Порядок важен». Похоже, это мне.",
+  "en": "A note on the tower door: \"Gone out on the launch till night. Whoever can: forecast, log, flags, lantern. Order matters.\" Looks like it's for me.",
+  "ja": "塔の扉にメモ。「夜まで連絡船に出ている。できる人へ。予報、日誌、旗、ランタン。順番が大事」。どうやら私宛てらしい。"
+ },
+ "quest.px_evening.done": {
+  "ru": "Фонарь горит, флаги сложены, журнал заполнен. Утром под дверью конверт: «Вахту принял, вахту сдал. Спасибо. Ваши 30 р.».",
+  "en": "The lantern is lit, the flags put away, the log written up. In the morning, an envelope under the door: \"Watch taken, watch handed over. Thanks. Your 30 r.\"",
+  "ja": "ランタンは灯り、旗はしまわれ、日誌は書き込まれた。朝、扉の下に封筒。「当直引き受け、当直引き渡し。ありがとう。30ルーブルを」。"
+ },
+ "quest.px_evening.radio.log": {
+  "ru": "Сначала сводка: радиоточка на стене у двери.",
+  "en": "First the forecast: the wall speaker by the door.",
+  "ja": "まずは予報。扉のそばの壁のスピーカー。"
+ },
+ "quest.px_evening.radio.obj": {
+  "ru": "Послушать прогноз для моряков",
+  "en": "Listen to the shipping forecast",
+  "ja": "海上予報を聞く"
+ },
+ "quest.px_evening.log.log": {
+  "ru": "Прогноз услышан. Теперь журнал швартовки: он лежит на столе для посетителей.",
+  "en": "Forecast heard. Now the mooring log: it lies on the visitors' desk.",
+  "ja": "予報は聞いた。次は係留日誌。来訪者用の机の上にある。"
+ },
+ "quest.px_evening.log.obj": {
+  "ru": "Открыть швартовый журнал",
+  "en": "Open the mooring log",
+  "ja": "係留日誌を開く"
+ },
+ "quest.px_evening.flags.log": {
+  "ru": "Журнал прочитан. Флаги в ячейках у входа: выбрать сигнал.",
+  "en": "Log read. The flags in the pigeonholes by the door: choose a signal.",
+  "ja": "日誌は読んだ。入口の棚の旗で信号を選ぶ。"
+ },
+ "quest.px_evening.flags.obj": {
+  "ru": "Выбрать сигнальные флаги",
+  "en": "Choose the signal flags",
+  "ja": "信号旗を選ぶ"
+ },
+ "quest.px_evening.lantern.log": {
+  "ru": "Осталось главное: фонарь на столбе у входа, зажигать с пяти вечера.",
+  "en": "The main thing is left: the lantern on the post by the door, lit from five in the evening.",
+  "ja": "残るは肝心なこと。入口の柱のランタン、夕方五時から点灯。"
+ },
+ "quest.px_evening.lantern.obj": {
+  "ru": "Зажечь фонарь на пирсе (с 17:00)",
+  "en": "Light the pier lantern (from 17:00)",
+  "ja": "桟橋のランタンを灯す（17時から）"
  }
 }
