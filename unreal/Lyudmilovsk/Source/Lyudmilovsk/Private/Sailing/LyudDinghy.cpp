@@ -837,11 +837,10 @@ void ALyudDinghy::FImpl::FillHud(ALyudDinghy& D, float DeltaTime)
 	FLyudSailHudData& H = Hud;
 	const int32 Point = FMath::Clamp(int32(O.Point), 0, 5);
 	// a language switch while aboard puts the point of sail and the key legend up again in the new one
-	static FString HudLang;
 	bool bNewLang = false;
-	if (HudLang != LyudText::Language())
+	if (HudLang != &LyudText::Language())
 	{
-		HudLang = LyudText::Language();
+		HudLang = &LyudText::Language();
 		bNewLang = true;
 		if (H.KeysLeft > 0.f)
 		{

@@ -161,6 +161,8 @@ struct ALyudDinghy::FImpl
 	LyudSail::FEnv Env;
 	LyudSail::FControls Last;
 	FLyudSailHudData Hud;
+	/** The language the HUD's words were made in (LyudText::Language() interns one string per language: a pointer compare). */
+	const FString* HudLang = nullptr;
 	FRandomStream Rng;
 
 	// ---- the drawn boat ----
