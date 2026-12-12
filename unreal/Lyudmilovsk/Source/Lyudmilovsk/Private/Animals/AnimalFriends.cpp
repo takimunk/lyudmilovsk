@@ -1054,7 +1054,9 @@ void UAnimalFriendSubsystem::Tick(float DeltaTime)
 	}
 	PickActions(*Hero);
 	// a door in view takes E (its prompt is up): the hand and "come along" step aside
-	if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this); Doors && Doors->DoorInView())
+	// nor from the saddle or with a bicycle led by hand: E there is the bike's (one press got him off or on and started a walk
+	// with the dog, sent it home or showed a hand the bars would not let go of)
+	if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this); (Doors && Doors->DoorInView()) || Hero->IsOnBike() || Hero->IsLeadingBike())
 	{
 		EAction = EKeyAction::None;
 	}
