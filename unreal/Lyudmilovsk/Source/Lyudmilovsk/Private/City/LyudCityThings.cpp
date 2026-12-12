@@ -710,7 +710,11 @@ void ULyudCityThings::SetPrompted(int32 Thing)
 	// old one until he looked at something else)
 	static FString PromptedLang;
 	const bool bLangChanged = PromptedLang != LyudText::Language();
-	if (Thing == Prompted && Act == PromptedAct && !bLangChanged)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	// the same line: written again only when another prompt (a door, a bench) took the slot meanwhile and has let it go,
+	// else the thing's line stayed gone until he looked at something else
+	const bool bSlotFree = Act >= 0 && UI && !UI->GetPromptOwner();
+	if (Thing == Prompted && Act == PromptedAct && !bLangChanged && !bSlotFree)
 	{
 		return;
 	}
@@ -724,7 +728,7 @@ void ULyudCityThings::SetPrompted(int32 Thing)
 		const FText Base = bShutOffer ? LyudText::Get(TEXT("city.act.window.shut_prompt")) : LyudText::Get(LyudCityThingsImpl::Str(A->Prompt));
 		Line = A->Price > 0 ? LyudText::Get(TEXT("city.act.prompt_price"), { FStringFormatArg(Base.ToString()), FStringFormatArg(A->Price) }) : Base;
 	}
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Line);
 	}
