@@ -28,6 +28,7 @@
 #include "Photo/LyudPhoto.h"
 #include "Sea/LyudSea.h"
 #include "Sound/SoundBase.h"
+#include "UI/LyudGameScreen.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -1231,6 +1232,18 @@ bool UBirdFlightSubsystem::RecallBird()
 	int32 Id = -1;
 #if LYUD_HAS_BIRDLIFE
 	UBirdLifeSubsystem* Life = GetWorld()->GetSubsystem<UBirdLifeSubsystem>();
+	if (Life && LastClaimId >= 0 && Life->IsBirdAway(LastClaimId))
+	{
+		// the friend is a migrant gone south for the season: it can't come to the hand (Claim refuses a gone bird, and
+		// the player flew a stand-in swallow in January with the gone one's id as his)
+		if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
+		{
+			const FBirdSpecies* Row = UBirdSpeciesLibrary::Find(LastSpecies);
+			Screen->Toast(LyudText::Get(TEXT("ui.tame.summon_away"), { FStringFormatArg(Row ? Row->DisplayName().ToString() : LastSpecies.ToString()) }));
+		}
+		bRecallArmed = false;      // once per press, not a toast every 1.2 s while R is held
+		return false;
+	}
 	if (Life && LastClaimId >= 0)
 	{
 		FBirdLifeInfo Info;
