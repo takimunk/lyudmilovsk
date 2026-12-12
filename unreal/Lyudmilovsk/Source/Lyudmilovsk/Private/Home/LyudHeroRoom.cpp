@@ -418,12 +418,13 @@ void ULyudHeroRoom::OnGameLoaded_Implementation()
 		In[LyudStr::Std(KV.Key)] = LyudStr::Std(KV.Value);
 	}
 	Model->LoadState(In);
-	// a thing whose place the data no longer has goes back to the pocket
+	// a thing whose place the data no longer has goes back to the pocket (quietly: it was got long ago, and a "get" heard by the
+	// quests at every load of this save could begin a quest or skip one ahead to a stage that waits for it)
 	if (ULyudInventory* Inv = ULyudInventory::Get(this))
 	{
 		for (const std::string& Id : Model->Lost)
 		{
-			Inv->Add(FName(*LyudStr::Str(Id)));
+			Inv->Add(FName(*LyudStr::Str(Id)), 1, false);
 		}
 	}
 	Model->Lost.clear();
