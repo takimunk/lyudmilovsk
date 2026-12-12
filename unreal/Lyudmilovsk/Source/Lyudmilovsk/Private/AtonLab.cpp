@@ -528,7 +528,8 @@ void ULyudAtonLab::Tick(float DeltaTime)
 	ALyudLabTerminal* Now = nullptr;
 	// a door in view takes E (it would open and the hero sit down by the same press)
 	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(GetWorld());
-	if (Hero && PC && !(UI && UI->IsOpen()) && !Hero->IsHidden() && !(Doors && Doors->DoorInView()))
+	// (nor from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off and sat him down)
+	if (Hero && PC && !(UI && UI->IsOpen()) && !Hero->IsHidden() && !(Doors && Doors->DoorInView()) && !Hero->IsOnBike() && !Hero->IsLeadingBike())
 	{
 		const FVector Eye = Hero->EyeLocation();
 		const FVector Look = PC->GetControlRotation().Vector();
