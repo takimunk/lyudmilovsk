@@ -3541,6 +3541,11 @@ namespace LyudPeople
 			if (Q.Partner == P.Id)
 			{
 				Q.Partner = -1;
+				// (as Leave: the one left behind stops talking; they talked on to nobody till their own activity ended)
+				if (Q.Pose == EPose::Talk)
+				{
+					Q.Pose = EPose::Stand;
+				}
 				Emit(EEvent::TalkEnd, Q, P.Id);
 			}
 			P.Partner = -1;
@@ -3766,7 +3771,10 @@ namespace LyudPeople
 		}
 		for (const ENeed N : { ENeed::Hunger, ENeed::Tired })
 		{
-			if (P.N[(int)N] > (N == ENeed::Hunger ? 0.85f : 0.96f) && Cur.Need[(int)N] <= 0.f)
+			// (nothing open met it a moment ago: they were up from what they chose instead every couple of minutes, to
+			// choose it again, all night)
+			if (P.N[(int)N] > (N == ENeed::Hunger ? 0.85f : 0.96f) && Cur.Need[(int)N] <= 0.f
+				&& !(P.UnmetNeed == (int8_t)N && Time < P.UnmetUntil))
 			{
 				// whoever works where food is (the restaurant's, the café's, the fair's people) eats there, in the kitchen
 				if (N == ENeed::Hunger && Duty == P.Activity && P.bTown && P.Place >= 0)
@@ -3971,6 +3979,8 @@ namespace LyudPeople
 				{
 					break;
 				}
+				P.UnmetNeed = (int8_t)Urgent;
+				P.UnmetUntil = Time + 0.5 * HourS;
 				Urgent = -1;
 			}
 			for (int I = 0; I < (int)Activities.size(); I++)
@@ -5907,6 +5917,11 @@ namespace LyudPeople
 			P.DutyBlockedUntil = -1e18;
 			P.PrevActivity = -1;
 			P.PrevActivityEnd = -1e18;
+			// (a break asked for as they got up from their work before the load: not the first thing they do after it)
+			P.bBreak = false;
+			P.BreakNeed = -1;
+			P.UnmetNeed = -1;
+			P.UnmetUntil = -1e18;
 			// how tired and hungry they'd be at this hour
 			float Awake = Hour - WakeOf(P);
 			if (Awake < 0.f)

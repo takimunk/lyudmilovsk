@@ -172,6 +172,21 @@ for p in folk:
                 t = day * 24 + h0 + i * 0.5
                 if not p.get("stay"):       # guests in turn share a chair one after another (checked with the stays)
                     on_shift[(d["place"], d.get("role"))][(int(t // 24) % 7, round(t % 24 * 2))] += 1
+# the story's people who work a town job (people.json: Ivan Korneev runs the sanatorium's film nights) man it too
+# (one person once a half hour however many of their duties there overlap: the keeper's lamp and his watch; a duty tied
+# to the sun has offsets for hours)
+for p in story:
+    mine = set()
+    for d in p.get("duties", []):
+        if d.get("place") in by_id and d.get("role") and not d.get("sun"):
+            h0, h1 = d["hours"]
+            span = (h1 - h0) % 24 or 24
+            for day in d.get("days", range(7)):
+                for i in range(int(span * 2)):
+                    t = day * 24 + h0 + i * 0.5
+                    mine.add((d["place"], d.get("role"), int(t // 24) % 7, round(t % 24 * 2)))
+    for place, role, day, half in mine:
+        on_shift[(place, role)][(day, half)] += 1
 check(not bad_duty, "every duty is a known duty activity at a place that exists, of a kind it goes to (%d not)" % len(bad_duty), *bad_duty)
 check(not no_slot, "every job has a staff slot at its workplace (%d not)" % len(no_slot), *no_slot)
 crowded = []
