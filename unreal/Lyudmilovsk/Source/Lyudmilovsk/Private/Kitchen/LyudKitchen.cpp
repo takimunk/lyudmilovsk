@@ -297,7 +297,7 @@ bool ULyudKitchen::KnowsRecipe(int32 Recipe) const
 
 void ULyudKitchen::SetPrompt(const FText& Text)
 {
-	if (Text.EqualTo(PromptText))
+	if (Text.IdenticalTo(PromptText) || Text.EqualTo(PromptText))     // (the same text kept from the last frame: no culture compare)
 	{
 		return;
 	}
