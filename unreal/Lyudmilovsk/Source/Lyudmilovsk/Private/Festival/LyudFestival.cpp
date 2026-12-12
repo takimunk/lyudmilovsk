@@ -1477,7 +1477,9 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	auto Prompt = [&](int32 Kind)
 	{
 		// built again on a change, or when the language was switched while it shows
-		if (UI && (Kind != PromptKind || (Kind != 0 && PromptLanguage != LyudText::Language())))
+		// (and once the slot came free after another prompt took it; the language only while the line is still ours)
+		const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+		if (UI && (Kind != PromptKind || (Kind != 0 && (!LineOwner || (LineOwner == this && PromptLanguage != LyudText::Language())))))
 		{
 			PromptLanguage = LyudText::Language();
 			FText Text;
