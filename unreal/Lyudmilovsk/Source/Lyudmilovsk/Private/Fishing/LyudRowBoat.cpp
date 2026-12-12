@@ -649,7 +649,14 @@ void ALyudRowBoat::Prompt(AHeroCharacter* Hero)
 	else if (bAboard && HintLeft > 0.f) Key = 4;
 	// the language in the key's high half: a switch puts the line up again in the new one
 	if (Key != 0) Key |= uint64(GetTypeHash(LyudText::Language())) << 32;
-	if (Key == PromptKey)
+	// the same line is put back once the one slot is free after a door or another line borrowed it (it stayed gone while he
+	// stood by the boat); in a new language it is not put over another line that holds the slot (it took the slot from it)
+	const UObject* LineOwner = UI->GetPromptOwner();
+	if (Key == PromptKey && (Key == 0 || LineOwner))
+	{
+		return;
+	}
+	if (Key != 0 && PromptKey != 0 && (Key & 0xFFFFFFFFull) == (PromptKey & 0xFFFFFFFFull) && LineOwner && LineOwner != this)
 	{
 		return;
 	}
