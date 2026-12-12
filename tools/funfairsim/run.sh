@@ -9,3 +9,4 @@ mkdir -p "$ROOT/Saved/Funfair"
 clang++ -std=c++17 -O2 $EXTRA_CXXFLAGS -Wall -Wextra -Wshadow -I"$SRC/City" -o "$ROOT/Saved/Funfair/funfairtest" "$ROOT/tools/funfairsim/funfairtest.cpp"
 "$ROOT/Saved/Funfair/funfairtest"
 python3 "$ROOT/tools/town/weekend_fair.py" --check && echo "weekend_fair.py: up to date"
+python3 "$ROOT/tools/town/wfair_check.py" --check

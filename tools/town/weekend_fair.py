@@ -65,6 +65,7 @@ POLE_I = (11.3, 17.7)       # the garland poles' two rows
 POLE_A = (-66.0, -50.0, -30.0, -10.0, 10.0, 30.0, 50.0, 66.0)
 POLE_H = 4.4
 SPACING = 0.85              # between two in a line (docs/counters.md)
+STAND = 1.2                 # a customer before a counter, a game, a gate (the plots' street side: developer mode's points)
 
 
 def W(a, i, dz=0.0):
@@ -93,7 +94,7 @@ TABLE = (5.0, 9.2)          # the long table with two benches beside the tea ten
 CHAIN_AT = (-16.0, 30.0)    # clear of P-KIOSK5 (the bus-stop kiosk at a -32.8, i 24.5 on the inland deck)
 CHAIN_GATE_I = CHAIN_AT[1] - 6.1
 BOATS_AT = (8.0, 23.6)
-LOOK = (58.0, 1.3)
+LOOK = (58.0, 2.6)           # the look-out over the lane; its user stands 1.2 m nearer the kerb
 ARCH_A = (-70.0, 70.0)
 
 # the rides' cycles and geometry (Private/City/FunfairModel.h turns them by these numbers; metres, seconds)
@@ -410,21 +411,30 @@ def to_local(front, yaw, w):
     return [round(dx * math.sin(a) - dy * math.cos(a), 3), round(-dx * math.cos(a) - dy * math.sin(a), 3)]
 
 
-def extra(pid, building, front, name_ru, name_en, things, staff=None):
-    """An extra place at front (yaw 0) with its things: (id, kind, world point, rise over the paving, world yaw, props)."""
+def extra(pid, building, front, name_ru, name_en, things, staff=None, stand=None):
+    """An extra place at front with its things: (id, kind, world point, rise over the paving, world yaw, props).
+    stand: (world point, yaw) where a customer stands and which way they look. The plot is turned so that its street side is
+    there (interiors.py puts the place's teleport 1.5 m inside its street entrance, facing into the plot: the plot's yaw - 180),
+    so developer mode's city.p_wfair_* points land before the counter, the gate or the bench, not inside the tent or on the
+    table. The things' world points and yaws do not depend on the plot's turn."""
+    pyaw = round((stand[1] + 180.0) % 360.0, 1) if stand else 0.0
     out = []
     for tid, kind, at, z, wyaw, props in things:
-        lx, ly = to_local(front, 0.0, at)
-        out.append(OD([("id", tid), ("kind", kind), ("pos", [lx, ly, z]), ("yaw", round((0.0 - wyaw) % 360.0, 1)), ("props", props)]))
+        lx, ly = to_local(front, pyaw, at)
+        out.append(OD([("id", tid), ("kind", kind), ("pos", [lx, ly, z]), ("yaw", round((pyaw - wyaw) % 360.0, 1)), ("props", props)]))
+    door = [0.0, -1.2]
+    if stand:
+        sx, sy = to_local(front, pyaw, stand[0])
+        door = [sx, round(sy - 1.5, 3)]
     xs = [t["pos"][0] for t in out] + [0.0]
     ys = [t["pos"][1] for t in out] + [0.0]
     x0, x1, y0, y1 = min(xs) - 1.5, max(xs) + 1.5, min(ys) - 1.5, max(ys) + 1.5
     fp = [[round(x0, 2), round(y0, 2)], [round(x1, 2), round(y0, 2)], [round(x1, 2), round(y1, 2)], [round(x0, 2), round(y1, 2)]]
-    d = OD([("id", pid), ("kind", "stall" if staff else "yard"), ("building", building), ("front", r2(front)), ("yaw", 0.0), ("w", 3.0), ("d", 3.0),
+    d = OD([("id", pid), ("kind", "stall" if staff else "yard"), ("building", building), ("front", r2(front)), ("yaw", pyaw), ("w", 3.0), ("d", 3.0),
             ("name_ru", name_ru), ("name_en", name_en)])
     if staff:
         d["staff"] = [[staff, 1, [10, 22], "sat-sun"]]
-    d["export"] = OD([("footprint", fp), ("entrances", [OD([("id", "front"), ("pos", [0.0, -1.2, 0.0]), ("kind", "street")])]), ("things", out)])
+    d["export"] = OD([("footprint", fp), ("entrances", [OD([("id", "front"), ("pos", [door[0], door[1], 0.0]), ("kind", "street")])]), ("things", out)])
     return d
 
 
@@ -443,40 +453,46 @@ def extras(whl):
             # what is made at the counter (CityKitFair's Tent: the caramel pan, the floss drum), to watch the seller at work
             fwd, left, z = WATCH[tag]
             things.append((tag + "_watch", "machine", off(at, IN_YAW, fwd, left), z, IN_YAW, OD([("what", "wfair_" + tag + "_watch")])))
-        out.append(extra("P-WFAIR-" + tag.upper(), "wfair_" + tag, at, STALL_NAMES[tag][0], STALL_NAMES[tag][1], things, "vendor"))
+        out.append(extra("P-WFAIR-" + tag.upper(), "wfair_" + tag, at, STALL_NAMES[tag][0], STALL_NAMES[tag][1], things, "vendor",
+                         (off(things[0][2], IN_YAW, STAND), SEA_YAW)))
     at = W(*CASH)
     out.append(extra("P-WFAIR-CASH", "wfair_cash", at, "Касса ярмарки", "The fair's ticket booth", [
         ("cash_window", "counter", off(at, SEA_YAW, 0.75), 1.05, SEA_YAW, OD([("shop", "wfair_tickets"), ("role", "cashier")])),
-        ("wfair_poster", "board", off(at, SEA_YAW, 0.95, -2.3), 1.5, SEA_YAW, OD([("topic", "timetable")]))], "cashier"))
+        ("wfair_poster", "board", off(at, SEA_YAW, 0.95, -2.3), 1.5, SEA_YAW, OD([("topic", "timetable")]))], "cashier",
+        (off(at, SEA_YAW, 0.75 + STAND), IN_YAW)))
     at = W(*CANS)
     out.append(extra("P-WFAIR-CANS", "wfair_cans", at, "Жестянки", "Tin can alley", [
-        ("cans_shelf", "play", off(at, SEA_YAW, 1.0), 1.0, SEA_YAW, OD([("what", "cans")]))], "barker"))
+        ("cans_shelf", "play", off(at, SEA_YAW, 1.0), 1.0, SEA_YAW, OD([("what", "cans")]))], "barker", (off(at, SEA_YAW, 1.0 + STAND), IN_YAW)))
     at = W(*LUCK)
     out.append(extra("P-WFAIR-LUCK", "wfair_luck", at, "Колесо удачи", "The wheel of luck", [
-        ("luck_wheel", "play", off(at, SEA_YAW, 0.9), 1.3, SEA_YAW, OD([("what", "luck")]))], "barker"))
+        ("luck_wheel", "play", off(at, SEA_YAW, 0.9), 1.3, SEA_YAW, OD([("what", "luck")]))], "barker", (off(at, SEA_YAW, 0.9 + STAND), IN_YAW)))
     at = W(*RINGS)
     out.append(extra("P-WFAIR-RINGS", "wfair_rings", at, "Колечки", "Hoopla", [
-        ("rings_counter", "play", off(at, IN_YAW, 0.95), 0.98, IN_YAW, OD([("what", "rings")]))], "barker"))
+        ("rings_counter", "play", off(at, IN_YAW, 0.95), 0.98, IN_YAW, OD([("what", "rings")]))], "barker", (off(at, IN_YAW, 0.95 + STAND), SEA_YAW)))
     at = W(*TABLE)
     # the two benches' middles (the hero sits on either and faces across the table)
     out.append(extra("P-WFAIR-TABLE", "wfair_table", at, "Стол у чайной палатки", "The table by the tea tent", [
         ("table_town", "seat", off(at, IN_YAW, 0.62), 0.45, SEA_YAW, OD([("what", "fair_table"), ("height", 0.45)])),
-        ("table_sea", "seat", off(at, IN_YAW, -0.62), 0.45, IN_YAW, OD([("what", "fair_table"), ("height", 0.45)]))]))
+        ("table_sea", "seat", off(at, IN_YAW, -0.62), 0.45, IN_YAW, OD([("what", "fair_table"), ("height", 0.45)]))],
+        stand=(off(at, IN_YAW, 0.62 + 0.9), SEA_YAW)))     # behind the town's bench, the table ahead
     at = W(*ORGAN)
     out.append(extra("P-WFAIR-ORGAN", "wfair_organ", at, "Шарманка", "The barrel organ", [
-        ("organ_box", "machine", off(at, SEA_YAW, 0.7), 1.0, SEA_YAW, OD([("what", "organ")]))], "organ_grinder"))
+        ("organ_box", "machine", off(at, SEA_YAW, 0.7), 1.0, SEA_YAW, OD([("what", "organ")]))], "organ_grinder",
+        (off(at, SEA_YAW, 0.7 + STAND), IN_YAW)))
     g = chain_gate()
     out.append(extra("P-WFAIR-CHAIN", "wfair_chain", g, "Цепочная карусель", "The chain swing", [
-        ("chain_gate", "machine", g, 1.0, SEA_YAW, OD([("what", "ride")]))], "ride_operator"))
+        ("chain_gate", "machine", g, 1.0, SEA_YAW, OD([("what", "ride")]))], "ride_operator", (off(g, SEA_YAW, STAND), IN_YAW)))
     g = boats_gate()
     out.append(extra("P-WFAIR-BOATS", "wfair_boats", g, "Качели-лодочки", "The swing boats", [
-        ("boats_gate", "machine", g, 1.0, SEA_YAW, OD([("what", "ride")]))], "ride_operator"))
+        ("boats_gate", "machine", g, 1.0, SEA_YAW, OD([("what", "ride")]))], "ride_operator", (off(g, SEA_YAW, STAND), IN_YAW)))
+    # the look-out faces the sea, so whoever uses it stands at the kerb with the fair before them (facing the town it put
+    # them on the lane looking out to sea, the fair behind their back)
     at = W(*LOOK)
     out.append(extra("P-WFAIR-LOOK", "wfair_look", at, "Огни ярмарки", "The fair's lights", [
-        ("wfair_view", "board", at, 1.5, IN_YAW, OD([("topic", "view")]))]))
+        ("wfair_view", "board", at, 1.5, SEA_YAW, OD([("topic", "view")]))], stand=(off(at, SEA_YAW, STAND), IN_YAW)))
     g = wheel_gate(whl)
     out.append(extra("P-RIDE-WHEEL", "ride_wheel", g, "Колесо обозрения", "The Ferris wheel", [
-        ("wheel_gate", "machine", g, 1.0, whl["yaw"] + 90.0, OD([("what", "ride")]))]))
+        ("wheel_gate", "machine", g, 1.0, whl["yaw"] - 90.0, OD([("what", "ride")]))], stand=(off(g, whl["yaw"] - 90.0, STAND), whl["yaw"] + 90.0)))
     return out
 
 

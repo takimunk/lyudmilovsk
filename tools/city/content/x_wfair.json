@@ -127,7 +127,7 @@
     "prize": [
      [
       "candy",
-      2
+      1
      ]
     ],
     "win": "city.wf.luck.win",
@@ -346,10 +346,20 @@
     },
     {
      "k": "city.wf.view.eve.*",
-     "d": "sat-sun",
+     "d": "sat",
      "h": [
       17,
-      22.5
+      22
+     ],
+     "weather": "!rain",
+     "collect": "wfair/lights"
+    },
+    {
+     "k": "city.wf.view.eve.*",
+     "d": "sun",
+     "h": [
+      17,
+      21
      ],
      "weather": "!rain",
      "collect": "wfair/lights"
@@ -364,10 +374,19 @@
     },
     {
      "k": "city.wf.view.rain.*",
-     "d": "sat-sun",
+     "d": "sat",
      "h": [
       17,
-      22.5
+      22
+     ],
+     "weather": "rain"
+    },
+    {
+     "k": "city.wf.view.rain.*",
+     "d": "sun",
+     "h": [
+      17,
+      21
      ],
      "weather": "rain"
     },
@@ -377,6 +396,22 @@
      "h": [
       17,
       24
+     ]
+    },
+    {
+     "k": "city.wf.view.shut.*",
+     "d": "sat",
+     "h": [
+      22,
+      22.5
+     ]
+    },
+    {
+     "k": "city.wf.view.shut.*",
+     "d": "sun",
+     "h": [
+      21,
+      22.5
      ]
     },
     {
@@ -453,11 +488,6 @@
     {
      "item": "sugar_nuts",
      "price": 10,
-     "count": 20
-    },
-    {
-     "item": "lollipop",
-     "price": 5,
      "count": 20
     },
     {
@@ -715,7 +745,10 @@
        "lyud.City.Weekday sat",
        "lyud.Street.Force wfair_out 1",
        "lyud.Street.Force wfair_open 1"
-      ]
+      ],
+      "give": {
+       "fair_ticket": 1
+      }
      }
     },
     {
@@ -759,7 +792,8 @@
        "lyud.City.Weekday sat",
        "lyud.Street.Force wfair_out 1",
        "lyud.Street.Force wfair_open 1",
-       "lyud.Street.Force wfair_eve 1"
+       "lyud.Street.Force wfair_eve 1",
+       "lyud.Weather.Preset clear"
       ]
      }
     }
@@ -822,7 +856,8 @@
   "wf_table": {
    "thing": "P-WFAIR-TABLE/table_town",
    "name": "city.wf.pt.table",
-   "time": "12:00"
+   "time": "12:00",
+   "behind": true
   },
   "wf_chain": {
    "thing": "P-WFAIR-CHAIN/chain_gate",
