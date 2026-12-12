@@ -1,5 +1,5 @@
 // The Wave Tower's house (P-WAVE, docs/city_interiors.md "A tower's landings by the lift") on the real data: the middle
-// core's lift stops at the lobby, three landings and the roof, every stop a chooser of the other four; each neighbour's
+// core's lift stops at the lobby, four landings and the roof, every stop a chooser of the other five; each neighbour's
 // door reads its plate first and then the sound of the hour; Malgorzata's heating pipe answers by the hour (Ruta at school
 // in the morning, coming down in the afternoon, not at night). Included by citytest.cpp (its CHECK, ReadFile, AtDate).
 

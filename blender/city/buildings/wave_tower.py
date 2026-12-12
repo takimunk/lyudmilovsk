@@ -2155,7 +2155,7 @@ def _flat_rohan(B):
     # Ruta's corner on the east wall: desk with drawings over it, bed, bedside table with the photo, wardrobe
     dy = yc(7.4) + 1.3
     kit.table(B, xe - 0.26, dy, z, 270.0, w=0.9, d=0.5, h=0.7)
-    kit.chair(B, xe - 0.8, dy, z, 270.0, kind="wood", seed=84)
+    kit.chair(B, xe - 0.8, dy, z, 90.0, kind="wood", seed=84)
     kit.books_stack(B, xe - 0.25, dy - 0.25, z + 0.7, 10.0, n=3, seed=84)
     kit.paint_jars(B, xe - 0.25, dy + 0.25, z + 0.7, 0.0, n=4, seed=84)
     _drawings(B, xe - 0.005, dy, z, 270.0)

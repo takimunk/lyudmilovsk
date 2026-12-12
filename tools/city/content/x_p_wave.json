@@ -2751,7 +2751,13 @@
        "event": "do",
        "target": "wave_rh_tide"
       }
-     ]
+     ],
+     "dev": {
+      "time": "17:00",
+      "exec": [
+       "lyud.City.Weekday tue"
+      ]
+     }
     },
     {
      "id": "smoke",
@@ -2761,7 +2767,10 @@
        "event": "do",
        "target": "wave_rh_smoker"
       }
-     ]
+     ],
+     "dev": {
+      "time": "18:00"
+     }
     },
     {
      "id": "knock",
@@ -2776,6 +2785,9 @@
       "items": {
        "smoked_fish": 1
       }
+     },
+     "dev": {
+      "time": "15:00"
      }
     }
    ]
