@@ -449,7 +449,9 @@ void ULyudWinterPlay::SetPrompt(const FText& Text)
 		return;
 	}
 	const bool bWant = !Text.IsEmpty();
-	if (bWant == bPrompt && (!bWant || Text.EqualTo(PromptShown)))
+	// the same line: put back only once the one slot came free after another prompt (a door, a bench) took it, else it
+	// stayed gone while E still worked; not taken back while the other line is up (the two traded the slot every frame)
+	if (bWant == bPrompt && (!bWant || (Text.EqualTo(PromptShown) && UI->GetPromptOwner())))
 	{
 		return;
 	}
@@ -462,9 +464,19 @@ void ULyudWinterPlay::SetPromptKey(const TCHAR* Key, int32 Arg)
 {
 	// a held prompt is asked for every frame: its words are looked up (and formatted) only when the key or its number changes
 	// ...or when the language was switched (kept here, not in the header)
+	// (the language only while the line is ours or the slot is free: another prompt up keeps the slot, ours comes back in
+	// the new words once it lets go; the same line with the slot come free is put back by SetPrompt)
 	static FString PromptLanguage;
-	if (bPrompt && PromptKey == Key && PromptArg == Arg && LyudText::Language() == PromptLanguage)
+	const ULyudInventoryUI* KeyUI = ULyudInventoryUI::Get(this);
+	const UObject* KeyLineOwner = KeyUI ? KeyUI->GetPromptOwner() : nullptr;
+	if (bPrompt && PromptKey == Key && PromptArg == Arg && KeyLineOwner
+		&& (LyudText::Language() == PromptLanguage || KeyLineOwner != this))
 	{
+		return;
+	}
+	if (bPrompt && PromptKey == Key && PromptArg == Arg && !KeyLineOwner && LyudText::Language() == PromptLanguage)
+	{
+		SetPrompt(PromptShown);
 		return;
 	}
 	PromptLanguage = LyudText::Language();
