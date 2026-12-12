@@ -2985,6 +2985,12 @@ namespace LyudPeople
 		{
 			return -1e9f;
 		}
+		// a snack, a drink, a purchase (a few minutes at a machine or a stall): not again straight after it. Late at the club
+		// the snack machine was the best of what was still open, and they had a snack a dozen times an hour till bed
+		if (A.MaxMinutes <= 12.f && P.PrevActivity >= 0 && &Activities[(size_t)P.PrevActivity] == &A && Time - P.PrevActivityEnd < 0.75 * HourS)
+		{
+			return -1e9f;
+		}
 		if ((A.bDaylight && !bSunUp) || !((A.Days >> Weekday) & 1))
 		{
 			return -1e9f;
