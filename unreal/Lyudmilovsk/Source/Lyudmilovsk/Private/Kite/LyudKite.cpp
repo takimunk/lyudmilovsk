@@ -775,6 +775,9 @@ void ULyudKiteFlying::OnWorldBeginPlay(UWorld& InWorld)
 				}
 			}
 		});
+		// (cleared before every load: a save without the record, an older one, must not give back the kites of the last
+		// save made in this game, still held here)
+		Saves->OnBeforeLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { SavedCaughtOwn.Reset(); });
 		Saves->OnAfterLoad.AddWeakLambda(this, [this, DropOwnCaught](ULyudSaveGame*)
 		{
 			DropOwnCaught();
@@ -811,6 +814,7 @@ void ULyudKiteFlying::Deinitialize()
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
 	{
 		Saves->OnBeforeSave.RemoveAll(this);
+		Saves->OnBeforeLoad.RemoveAll(this);
 		Saves->OnAfterLoad.RemoveAll(this);
 		Saves->OnNewGame.RemoveAll(this);
 		Saves->UnregisterSaveObject(TEXT("KiteCaught"));
