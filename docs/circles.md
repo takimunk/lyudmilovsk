@@ -1,7 +1,7 @@
 # The hero at the circles' meetings
 
 The town's six circles (docs/town_pursuits.md: the Saturday anglers on the pier, the knitters by the pond, the Sunday
-painters, the young naturalists in the park, the guitar at the bonfire, the choir of the Vaults) meet every week whether
+painters, the young naturalists in the park, the guitar by the bonfire, the Surf choir at the Vaults) meet every week whether
 the player is there or not. This is his side of them: he is asked in, takes part, and becomes one of their own.
 
 | What | Where |
