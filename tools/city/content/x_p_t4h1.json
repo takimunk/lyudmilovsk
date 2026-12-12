@@ -1,5 +1,5 @@
 {
- "_doc": "Curved slab on V-pilotis (P-T4H1), round 3 (2026-12-12): the caretaker Toivo Asanov's working room (key board, repair book by the day, tool wall with the repair round: a small job, 15 roubles once a day, Sat 20, rain 20; bench vice, mop, kettle), the azulejo lobby, the yard under the pilotis, five shut doors of real neighbours (townsfolk homes P-T4H1/1-02, 1-03, 2-05, 3-02, 4-01), Okada's paints, window and canvas of the week (stories.json okada_easel). Strings: strings/x_p_t4h1.json.",
+ "_doc": "Curved slab on V-pilotis (P-T4H1), round 3 (2026-12-12): the caretaker Toivo Asanov's working room (key board, repair book by the day, tool wall with the repair round: a small job, 15 roubles once a day, Sat 20, rain 20; bench vice, mop, kettle), the azulejo lobby, the yard under the pilotis, five shut doors of real neighbours (townsfolk homes P-T4H1/1-02, 1-03, 2-05, 3-02, 4-01), Okada's paints, window and canvas of the week (stories.json okada_easel). Strings: strings/x_p_t4h1.json. Quest t4_toivo: the repair book, a round with Toivo, then the azulejo panel and Zinaida's door.",
  "acts": {
   "t4_d102": {
    "like": "look_misc",
@@ -407,6 +407,14 @@
       "snow"
      ],
      "pay": 20
+    },
+    {
+     "k": "city.t4h1.round.sun",
+     "d": "sun",
+     "weather": [
+      "!rain",
+      "!snow"
+     ]
     }
    ]
   },
@@ -595,5 +603,62 @@
   "P-T4H1/flat_view": {
    "act": "t4_view"
   }
- }
+ },
+ "quests": [
+  {
+   "id": "t4_toivo",
+   "kind": "side",
+   "start_on": {
+    "event": "visit",
+    "target": "P-T4H1"
+   },
+   "stages": [
+    {
+     "id": "book",
+     "objectives": [
+      {
+       "id": "book",
+       "event": "do",
+       "target": "t4_log"
+      }
+     ]
+    },
+    {
+     "id": "round",
+     "objectives": [
+      {
+       "id": "round",
+       "event": "do",
+       "target": "t4_round"
+      }
+     ],
+     "reward": {
+      "items": {
+       "tea": 1
+      }
+     }
+    },
+    {
+     "id": "tiles",
+     "objectives": [
+      {
+       "id": "gull",
+       "event": "do",
+       "target": "t4_azulejo"
+      },
+      {
+       "id": "zina",
+       "event": "do",
+       "target": "t4_d103"
+      }
+     ],
+     "reward": {
+      "items": {
+       "postcard": 1
+      }
+     }
+    }
+   ]
+  }
+ ]
 }

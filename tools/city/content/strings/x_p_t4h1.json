@@ -454,5 +454,60 @@
   "ru": "Воскресенье: ночное море, закончено. В углу подпись и номер. Завтра он поставит его к остальным и начнёт новый.",
   "en": "Sunday: the night sea, finished. Signature and number in the corner. Tomorrow he will stand it with the others and start a new one.",
   "ja": "日曜。夜の海、完成。隅に署名と番号。明日これをほかのキャンバスと並べて、新しいのを始める。"
+ },
+ "city.t4h1.round.sun": {
+  "ru": "Воскресенье, у Тойво выходной. Он всё равно обходит дом, «просто посмотреть», и денег за это не берёт и не даёт.",
+  "en": "Sunday, Toivo's day off. He walks round the house anyway, \"just to look\", and neither takes nor gives money for it.",
+  "ja": "日曜、トイヴォは休み。それでも「ちょっと見るだけ」と建物を見て回る。お金は取らないし、払いもしない。"
+ },
+ "quest.t4_toivo.title": {
+  "ru": "Дом на ногах",
+  "en": "The House on Legs",
+  "ja": "脚の上の家"
+ },
+ "quest.t4_toivo.desc": {
+  "ru": "Комендант изогнутого дома, Тойво Асанов, знает в нём каждый кран и каждую дверь. Если ему помочь, он покажет дом изнутри.",
+  "en": "The curved house's caretaker, Toivo Asanov, knows every tap and every door in it. Help him, and he'll show you the house from the inside.",
+  "ja": "湾曲した建物の管理人トイヴォ・アサノフは、すべての蛇口とすべての扉を知っている。手伝えば、建物の内側を見せてくれる。"
+ },
+ "quest.t4_toivo.book.log": {
+  "ru": "В комнате коменданта под опорами лежит журнал заявок. Посмотреть, что сегодня сломалось.",
+  "en": "In the caretaker's room under the pilotis lies the repair book. See what's broken today.",
+  "ja": "建物の下の管理人室に修理受付簿がある。今日は何が壊れたか見てみよう。"
+ },
+ "quest.t4_toivo.book.obj": {
+  "ru": "Полистать журнал заявок у Тойво",
+  "en": "Leaf through Toivo's repair book",
+  "ja": "トイヴォの修理受付簿をめくる"
+ },
+ "quest.t4_toivo.round.log": {
+  "ru": "Тойво ходит на обход по утрам, с девяти до часу, кроме воскресенья. Инструменты висят на стене над верстаком.",
+  "en": "Toivo does his round in the mornings, nine to one, except Sundays. The tools hang on the wall over the workbench.",
+  "ja": "トイヴォは日曜以外の朝九時から一時まで見回りをする。工具は作業台の上の壁に掛かっている。"
+ },
+ "quest.t4_toivo.round.obj": {
+  "ru": "Сходить с Тойво на обход",
+  "en": "Go on the round with Toivo",
+  "ja": "トイヴォと見回りに行く"
+ },
+ "quest.t4_toivo.tiles.log": {
+  "ru": "«Ты на изразцы в лобби посмотри, — сказал Тойво. — Там чайка с ключом. Это про меня. А потом загляни к Зинаиде на первом: она тут дольше всех».",
+  "en": "\"Have a look at the tiles in the lobby,\" Toivo said. \"There's a gull with a key. That's me. Then knock at Zinaida's on the first floor: she's been here longest.\"",
+  "ja": "「ロビーのタイルを見てみな」とトイヴォ。「鍵をくわえたかもめがいる。あれは俺だ。それから一階のジナイダのところに寄ってみな。ここに一番長く住んでる」"
+ },
+ "quest.t4_toivo.gull.obj": {
+  "ru": "Рассмотреть изразцы в лобби",
+  "en": "Look at the tiles in the lobby",
+  "ja": "ロビーのタイル画を見る"
+ },
+ "quest.t4_toivo.zina.obj": {
+  "ru": "Прислушаться у двери 1-03",
+  "en": "Listen at door 1-03",
+  "ja": "1-03の扉の前で耳をすます"
+ },
+ "quest.t4_toivo.done": {
+  "ru": "Дом на ногах стал немного своим: ключ на крючке, лампа на галерее, соседи за дверями.",
+  "en": "The house on legs feels a little like yours now: a key on its hook, a lamp on the gallery, neighbours behind their doors.",
+  "ja": "脚の上の家が少し自分の家みたいになった。フックの鍵、廊下の電球、扉の向こうの隣人たち。"
  }
 }
