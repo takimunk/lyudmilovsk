@@ -175,7 +175,7 @@ namespace LyudPeople
 		EProp Prop = EProp::None;
 		uint32_t Poses = 0;             // bit per EPose it goes with
 		std::vector<std::string> Doing, NotDoing;   // activities.json ids (empty: any)
-		std::vector<std::string> At;    // place kinds (empty: anywhere)
+		std::vector<std::string> At;    // place kinds or place ids (empty: anywhere)
 		std::vector<uint8_t> DoingOk;   // per activity, built by Bind (empty: any)
 		std::vector<std::string> After; // only for a while after one of these activities (a bag after the shop)
 		std::vector<uint8_t> AfterOk;
