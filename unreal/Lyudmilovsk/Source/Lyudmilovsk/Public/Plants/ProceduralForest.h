@@ -131,6 +131,8 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 private:
+	/** Fruit picked from its trees in the save (its record "ForestFruit.<name>"): not to lie there again. */
+	void ApplySavedFruit(const class ULyudSaveGame* Save);
 	struct FTree
 	{
 		FName Species;

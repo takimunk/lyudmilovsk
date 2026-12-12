@@ -292,7 +292,16 @@ void ULyudBeachHire::Tick(float DeltaTime)
 	APlayerController* PC = World->GetFirstPlayerController();
 	AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
 	const double Now = World->GetTimeSeconds();
-	const bool bHired = IsHired();
+	if (Now >= HiredCheckAt || Now < HiredCheckAt - 1.0)     // (a new world's clock starts again from zero)
+	{
+		HiredCheckAt = Now + 0.5;
+		bHiredNow = IsHired();
+	}
+	if (!bHiredNow && IsValid(Set))
+	{
+		bHiredNow = IsHired();     // a set just put up with a hire just made (developer mode): not taken back on a stale answer
+	}
+	const bool bHired = bHiredNow;
 	// up from the chair (a step, Space, a load, the pawn gone)
 	if (SeatedHero.IsValid() && (SeatedHero.Get() != Hero || !Hero->IsSeated()))
 	{

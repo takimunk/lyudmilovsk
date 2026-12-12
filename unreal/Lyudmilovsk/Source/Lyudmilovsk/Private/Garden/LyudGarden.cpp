@@ -4,6 +4,7 @@
 
 #include "GardenModel.h"
 #include "../People/MiniJson.h"
+#include "../People/PeopleManners.h"
 #include "../Weather/WeatherModel.h"
 #include "../Weather/WindModel.h"
 #include "City/LyudCityThings.h"
@@ -468,7 +469,10 @@ void ULyudGarden::Tick(float DeltaTime)
 	}
 	if (NeighbourBody)
 	{
-		NeighbourBody->Drive(NeighbourStand, NeighbourYaw, EPersonPose::Shovel, 0, 0.f, 0.f, DeltaTime, false);
+		// bent over her bed weeding (the town's own "weed" manner, no prop): Shovel was the winter's snow pusher, an orange
+		// scraper in her hands in summer and the pushing walk played on the spot
+		NeighbourBody->SetManner((uint8)LyudPeople::EManner::Weed, 0, (float)GetWorld()->GetTimeSeconds(), -1.f, false, nullptr, nullptr);
+		NeighbourBody->Drive(NeighbourStand, NeighbourYaw, EPersonPose::Stand, 0, 0.f, 0.f, DeltaTime, false);
 		AdviceClock -= DeltaTime;
 		if (AdviceClock <= 0.f && Hero && FVector::Dist2D(Hero->GetActorLocation(), NeighbourStand) < AdviceNear)
 		{
@@ -1581,7 +1585,8 @@ void ULyudGarden::TickNeighbour(float DeltaTime)
 		}
 		ANpcBody::ReleaseModel(this, ModelName);      // the body holds it now
 		Life->SetPresentedExternally(NeighbourId, true);
-		NeighbourBody->Drive(NeighbourStand, NeighbourYaw, EPersonPose::Shovel, 1, 0.f, 0.f, DeltaTime, true);
+		// (on her feet where she works: transit 1 is sitting down, a seat's clip and its 30 cm lead for a frame)
+		NeighbourBody->Drive(NeighbourStand, NeighbourYaw, EPersonPose::Stand, 0, 0.f, 0.f, DeltaTime, true);
 		AdviceClock = 4.f;
 		LastAdvice.Reset();
 		NeighbourSay(Pick(TEXT("line.garden.hello"), 3, LastAdvice, (uint32)Today()));

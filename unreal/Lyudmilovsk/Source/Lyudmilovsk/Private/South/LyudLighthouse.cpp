@@ -390,7 +390,12 @@ void ALyudLighthouse::Tick(float DeltaTime)
 	const bool bLit = Level > 0.f;
 	ShowParts(bLit);
 	// by day: a look once a second and nothing turns (the keeper stops the clockwork)
-	SetActorTickInterval(bLit || bLampTime ? 0.f : 1.f);
+	// (set on a change only: each call takes the tick out of the tick manager's lists and schedules it again)
+	const float WantInterval = bLit || bLampTime ? 0.f : 1.f;
+	if (PrimaryActorTick.TickInterval != WantInterval)
+	{
+		SetActorTickInterval(WantInterval);
+	}
 
 	const LH::FBeam B = LH::BeamFor(VisibilityM, Rain, Level);
 	const float TurnDeg = LH::TurnDeg(T);
