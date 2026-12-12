@@ -92,6 +92,9 @@ private:
 	int32 PlayerSeat = -1;
 	float PromptTimer = 0.f;
 	bool bPromptShown = false;
+	/** The seat line last asked for (0 none, 1 sit, 2 stand) and the language it was written in. */
+	int32 SeatPromptKind = 0;
+	FString SeatPromptLanguage;
 	void UpdateLights();
 	/** What the lamps were last set for: twilight's dusk and dark (0..1), the lead car and how many cars had them.
 	 *  Every glow written re-uploads its material instance on the render thread, so they are set again only after a
