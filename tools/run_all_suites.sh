@@ -225,6 +225,8 @@ suite sea.days                    - bash tools/sea/run.sh days
 suite sea.field                   - bash tools/sea/run.sh field
 suite telescopesim.test           - bash tools/telescopesim/run.sh test
 suite transportsim.test           - bash tools/transportsim/run.sh test
+suite transportsim.town           - bash tools/transportsim/run.sh town
+suite transportsim.board          - bash tools/transportsim/run.sh board
 suite togethersim.data            - bash tools/togethersim/run.sh data
 suite togethersim.week            slow bash tools/togethersim/run.sh brief
 suite yardsim.rules               - bash tools/yardsim/run.sh rules
@@ -299,6 +301,7 @@ suite weekend_fair.check      - python3 tools/town/weekend_fair.py --check
 suite check_data              - python3 tools/check_data.py
 suite check_localization      - python3 tools/check_localization.py
 suite check_console_names     - python3 tools/check_console_names.py
+suite check_engine_data       - python3 tools/check_engine_data.py
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo
