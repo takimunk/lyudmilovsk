@@ -410,7 +410,8 @@ void ULyudFrontDoor::TickReturn(AHeroCharacter* Hero)
 	const ULyudCounterService* Service = ULyudCounterService::Get(this);
 	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
 	int32 Best = -1, BestIndex = -1;
-	if (UI && Inv && Service && Life && !UI->IsOpen() && bOwners && !Hero->IsHidden())
+	// (not from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off and handed the thing over)
+	if (UI && Inv && Service && Life && !UI->IsOpen() && bOwners && !Hero->IsHidden() && !Hero->IsOnBike() && !Hero->IsLeadingBike())
 	{
 		double BestD = (double)FrontDoorImpl::ReturnCm * FrontDoorImpl::ReturnCm;
 		for (int32 I = 0; I < (int32)Lost->Carried.size(); I++)
@@ -585,7 +586,7 @@ void ULyudFrontDoor::Tick(float DeltaTime)
 	const ULyudInventoryUI* OpenUI = ULyudInventoryUI::Get(this);
 	const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this);
 	if (OfferPid >= 0 && OfferIndex >= 0 && OfferIndex < (int32)Lost->Carried.size() && PC && ANpcTalkDirector::UsePressed(PC)
-		&& !(OpenUI && OpenUI->IsOpen()) && !(DoorSys && DoorSys->DoorInView()))
+		&& !(OpenUI && OpenUI->IsOpen()) && !(DoorSys && DoorSys->DoorInView()) && !Hero->IsOnBike() && !Hero->IsLeadingBike())
 	{
 		ULyudInventory* Inv = ULyudInventory::Get(this);
 		const FName Item(LyudFrontDoor::LostKinds[Lost->Carried[(size_t)OfferIndex].Kind]);
