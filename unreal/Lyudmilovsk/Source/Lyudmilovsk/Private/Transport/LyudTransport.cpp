@@ -1020,15 +1020,17 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 	{
 		if (!Seen.Contains(It.Key()))
 		{
+			// (only a rider whose body was made was counted as shown: one whose model was still loading, or who has none,
+			// has an entry here too, and its let-go took the count of the hall's body of the same person)
 			if (AActor* B = It.Value().Get())
 			{
 				B->Destroy();
-			}
-			const int32 Rider = It.Key() - LT::FStationLife::Base;
-			if (People && SimValid(Life->Riders, Rider))
-			{
-				const int32 Pid = People->FindPerson(UTF8_TO_TCHAR(Life->Riders[Rider].Key.c_str()));
-				PresentPerson(Pid, false);
+				const int32 Rider = It.Key() - LT::FStationLife::Base;
+				if (People && SimValid(Life->Riders, Rider))
+				{
+					const int32 Pid = People->FindPerson(UTF8_TO_TCHAR(Life->Riders[Rider].Key.c_str()));
+					PresentPerson(Pid, false);
+				}
 			}
 			It.RemoveCurrent();
 		}

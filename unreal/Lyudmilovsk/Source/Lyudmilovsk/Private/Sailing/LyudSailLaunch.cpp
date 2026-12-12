@@ -410,7 +410,7 @@ void ALyudSailLaunch::FImpl::Place(ALyudSailLaunch& A, float DeltaTime)
 			if (L.Wake > 0.05)
 			{
 				const FVector Stern = At - Fwd * 235.f + FVector(0.f, 0.f, 3.f);
-				Wake.Add(Stern, YawDeg, 150.f * (0.6f + 0.9f * float(L.Wake)), 2.5f + 2.5f * float(L.Wake), 0.f);
+				Wake.Add(Stern, YawDeg, 110.f * (0.6f + 0.9f * float(L.Wake)), 2.5f + 2.5f * float(L.Wake), 0.f);
 				if (L.Planing > 0.5)
 				{
 					Wake.Add(Stern - Fwd * 60.f, YawDeg, 70.f + 50.f * float(L.Planing), 0.7f, 45.f * float(L.Planing));

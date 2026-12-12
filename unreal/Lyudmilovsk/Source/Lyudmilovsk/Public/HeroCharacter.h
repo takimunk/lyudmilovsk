@@ -86,6 +86,9 @@ public:
 	/** Gets up and steps off the seat, forward (or onto the seat's exit). */
 	void StandUp();
 	bool IsSeated() const { return SeatBase.IsValid(); }
+	/** Puts the body on the seat's frame as it is now. A seat that something moves after the hero's own tick (a dinghy:
+	 *  the yacht school ticks after the actors) calls this when it has moved it, so that he does not trail it by a frame. */
+	void SyncSeat() { if (IsSeated()) { KeepSeated(); } }
 	/** The cushion's height over the seat frame's floor (cm; a bed's surface when lying on one). */
 	float GetSeatZ() const { return SeatZ; }
 	/** Where his body (the capsule's middle) would stand if he got up now: off the seat as StandUp puts him, beside the

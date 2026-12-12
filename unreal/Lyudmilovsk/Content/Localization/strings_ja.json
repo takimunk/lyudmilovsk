@@ -796,6 +796,7 @@
  "ui.inventory.slot_empty": "なし",
  "ui.slot.head": "頭",
  "ui.slot.neck": "首",
+ "ui.slot.vest": "ベスト",
  "ui.slot.outer": "上着",
  "ui.slot.body": "胴",
  "ui.slot.legs": "脚",

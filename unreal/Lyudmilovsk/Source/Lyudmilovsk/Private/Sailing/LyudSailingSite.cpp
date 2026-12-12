@@ -30,10 +30,13 @@
 #include <cmath>
 #include <string>
 
-// The wind-kites branch brings the town's windsocks (ULyudWindTells): until it is merged the school flies its own sock.
+// The town's windsocks (ULyudWindTells) stand by the lifeguards' flag masts: the one that would fly a few steps from
+// the school's own sock on the roof is taken down (DropNeighbourSock).
 #if defined(__has_include)
 #if __has_include("Weather/LyudWindsock.h")
 #define LYUD_SAIL_HAS_WINDTELLS 1
+#include "EngineUtils.h"
+#include "Weather/LyudWindsock.h"
 #endif
 #endif
 #ifndef LYUD_SAIL_HAS_WINDTELLS
@@ -646,6 +649,35 @@ void ULyudSailing::TickSite(const FVector& Eye, float Dt)
 	{
 		return;
 	}
+#if LYUD_SAIL_HAS_WINDTELLS
+	{
+		// two socks thirty metres apart read as a mistake: the town's one beside the school goes (it may be stood after
+		// the site is built, so the first minute of the site looks for it)
+		static TWeakObjectPtr<UWorld> SockWorld;
+		static int32 SockLooks = 0;
+		UWorld* World = GetWorld();
+		if (SockWorld.Get() != World)
+		{
+			SockWorld = World;
+			SockLooks = 120;
+		}
+		if (SockLooks > 0 && World && MastFlags.IsValidIndex(4) && MastFlags[4])
+		{
+			SockLooks--;
+			const FVector Own = MastFlags[4]->GetComponentLocation();
+			for (TActorIterator<ALyudWindTell> It(World); It; ++It)
+			{
+				if (It->GetKind() == ELyudWindTell::Windsock && FVector::DistSquared2D(It->GetActorLocation(), Own) < FMath::Square(7000.0))
+				{
+					UE_LOG(LogLyudSailSite, Display, TEXT("SAIL site: the town's windsock %.0f m from the school's own is taken down"), FVector::Dist2D(It->GetActorLocation(), Own) * 0.01);
+					ULyudWindTells::Remove(*It);
+					SockLooks = 0;
+					break;
+				}
+			}
+		}
+	}
+#endif
 	if (S.Lp.bOk && (S.Lp.At - S.LpShown).Len() > 1.0)
 	{
 		LaySlip();

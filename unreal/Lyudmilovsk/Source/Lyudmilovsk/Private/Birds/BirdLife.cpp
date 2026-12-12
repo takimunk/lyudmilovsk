@@ -1077,6 +1077,10 @@ void UBirdLifeSubsystem::DispatchEvents()
 	std::vector<LyudBirds::FEvent>& Events = Dispatched->Events;
 	Events.clear();
 	std::swap(Events, S.Events);
+	if (LyudBirds::FHabits* TakenFrom = S.Habits())
+	{
+		TakenFrom->EventsTaken();     // (the habits count the events they have read: the list starts again)
+	}
 	for (const LyudBirds::FEvent& E : Events)
 	{
 		switch (E.Kind)
@@ -1377,7 +1381,8 @@ bool UBirdLifeSubsystem::DevHabit(FName Habit)
 			const LyudBirds::FHabitDef& D = LyudBirds::HabitTable()[Di];
 			if ((Want == LyudBirds::EHabit::None ? D.From == LyudBirds::EHabitFrom::Dice : D.Id == Want) && H->Start(S, B, D.Id, true))
 			{
-				UE_LOG(LogTemp, Display, TEXT("Birds: bird %d starts %s, %.0f m off"), Id, UTF8_TO_TCHAR(D.Name), (B.Pos - S.Camera).Len());
+				const FVector At = LyudSimUnits::ToUE(B.Pos);
+				UE_LOG(LogTemp, Display, TEXT("Birds: bird %d starts %s, %.0f m off, at (%.0f %.0f %.0f)"), Id, UTF8_TO_TCHAR(D.Name), (B.Pos - S.Camera).Len(), At.X, At.Y, At.Z);
 				return true;
 			}
 		}
@@ -1965,6 +1970,10 @@ void UBirdLifeSubsystem::DumpDay(float StartHour, float Hours, const FString& Ou
 		S.Camera = Camera;
 		S.Step(Dt);
 		S.Events.clear();
+		if (LyudBirds::FHabits* TakenFrom = S.Habits())
+		{
+			TakenFrom->EventsTaken();
+		}
 		if (Clock >= NextSnap)
 		{
 			NextSnap += 0.25f;

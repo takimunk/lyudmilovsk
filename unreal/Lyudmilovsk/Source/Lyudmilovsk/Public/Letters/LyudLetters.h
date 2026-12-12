@@ -131,6 +131,7 @@ private:
 		float Yaw = 0.f;
 		bool bMailbox = false;
 		bool bTried = false;
+		int32 Misses = 0;
 		TWeakObjectPtr<ALyudPostbox> Actor;
 	};
 
