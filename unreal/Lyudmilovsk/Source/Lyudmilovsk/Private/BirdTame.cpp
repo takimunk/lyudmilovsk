@@ -581,6 +581,17 @@ void UBirdTameSubsystem::HandleFlee(int32 BirdId)
 		Say(TEXT("ui.tame.flee"), BirdId);
 		Focus = -1;
 	}
+	// scared off the palm while it ate (a fast turn of the view): the meal is over, nothing eaten, nobody befriended
+	// (the eating ran on by its clock alone: the feed went, the journal wrote it tamed and the view jumped into a bird
+	// already twenty metres away)
+	else if (Focus == BirdId && Phase == EPhase::Eating && !bCalled)
+	{
+		Phase = EPhase::Idle;
+		PhaseTime = 0.f;
+		EatFeed = NAME_None;
+		Focus = -1;
+		Say(TEXT("ui.tame.flee"), BirdId);
+	}
 }
 
 void UBirdTameSubsystem::HandleReturnedToHero(APawn* Pawn)

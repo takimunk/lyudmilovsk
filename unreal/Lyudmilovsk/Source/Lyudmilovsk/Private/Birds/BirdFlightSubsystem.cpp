@@ -1162,10 +1162,14 @@ void UBirdFlightSubsystem::TickHero(float Dt)
 	// the hero again, with a befriended bird somewhere: in the water, swim ashore; ashore, hold R to call it
 	HintShowT = FMath::Max(0.f, HintShowT - Dt);
 	const bool bWater = IsHeroInWater();
-	if (ACharacter* HC = Cast<ACharacter>(Hero.Get()); HC && HC->GetCharacterMovement() && HC->GetCharacterMovement()->IsSwimming())
+	// (not while he dives: ULyudSwimComponent tells the sea so, and the sea's own float steps aside the same way; lifted
+	// here regardless, once a bird had ever been flown he could not dive at all, nor reach the hatch on the sea bed)
+	const ALyudSea* DiveSea = ALyudSea::Get(this);
+	if (ACharacter* HC = Cast<ACharacter>(Hero.Get()); HC && HC->GetCharacterMovement() && HC->GetCharacterMovement()->IsSwimming()
+		&& !(DiveSea && DiveSea->IsSwimmerDiving()))
 	{
 		// swimming, the head stays out of the water (the waves lift and drop him with them)
-		const ALyudSea* Sea = ALyudSea::Get(this);
+		const ALyudSea* Sea = DiveSea;
 		const float Surface = Sea ? Sea->SurfaceZ(HC->GetActorLocation()) : FBirdAir::SeaZ;
 		const FVector L = HC->GetActorLocation();
 		if (L.Z < Surface - HeroFloatDepth)
