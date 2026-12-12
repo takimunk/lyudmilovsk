@@ -158,7 +158,8 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 				{
 					continue;
 				}
-				Inv->Add(PotBackItems[I], 1);
+				// (not a new find: no "get" for the quests, he had it before the pot)
+				Inv->Add(PotBackItems[I], 1, false);
 				const FName Species = PotBackSpecies.IsValidIndex(I) ? PotBackSpecies[I] : NAME_None;
 				if (Fish && !Species.IsNone() && PotBackGrams.IsValidIndex(I) && PotBackGrams[I] > 0.f)
 				{
