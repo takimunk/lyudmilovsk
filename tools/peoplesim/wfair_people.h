@@ -45,7 +45,7 @@ static int WeekendFair()
 			FairPlaces.push_back(Pi);
 		}
 	}
-	CHECK(FairPlaces.size() == 14, "the fair's fourteen places are in the town (%zu)", FairPlaces.size());
+	CHECK(FairPlaces.size() == 15, "the fair's fifteen places are in the town (%zu)", FairPlaces.size());
 	if (!bAll || FairPlaces.empty())
 	{
 		return 1;
@@ -126,7 +126,7 @@ static int WeekendFair()
 				Peak = std::max(Peak, Count().N[SetUp]);
 			}
 		}
-		CHECK(Peak >= 6, "Friday evening: the crew puts the fair up, at most %d at it at once (at least 6 of 11)", Peak);
+		CHECK(Peak >= 6, "Friday evening: the crew puts the fair up, at most %d at it at once (at least 6 of 12)", Peak);
 		std::printf("    Friday: up to %d putting it up\n", Peak);
 	}
 
@@ -172,7 +172,7 @@ static int WeekendFair()
 		std::printf("\n    at once: noon %d, evening %d (eve strollers %d), after closing %d; vendors never under %d; riders seated up to %d, waiting up to %d\n",
 			Noon.All, Eve.All, Eve.N[EveStroll], Late.All, MinVend, PeakSeated, PeakWait);
 		CHECK(Before.All - Before.N[Vend] == 0, "Saturday: nobody but the crew at the fair before it opens (%d)", Before.All - Before.N[Vend]);
-		CHECK(MinVend >= 9, "Saturday: the tents' and rides' people at their places all day, never under %d of 11 (at least 9)", MinVend);
+		CHECK(MinVend >= 9, "Saturday: the tents' and rides' people at their places all day, never under %d of 12 (at least 9)", MinVend);
 		CHECK(Noon.All - Noon.N[Vend] >= 12, "Saturday noon: the town at the fair, up to %d besides the crew (at least 12)", Noon.All - Noon.N[Vend]);
 		CHECK(Eve.All - Eve.N[Vend] >= 20, "Saturday evening: the lane under the bulbs, up to %d besides the crew (at least 20)", Eve.All - Eve.N[Vend]);
 		CHECK(Eve.N[EveStroll] >= 6, "Saturday evening: the evening stroll, up to %d at once (at least 6)", Eve.N[EveStroll]);

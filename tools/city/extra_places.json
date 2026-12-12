@@ -48,16 +48,16 @@
       -1.5
      ],
      [
-      1.5,
+      2.12,
       -1.5
      ],
      [
-      1.5,
-      2.25
+      2.12,
+      2.29
      ],
      [
       -1.58,
-      2.25
+      2.29
      ]
     ],
     "entrances": [
@@ -84,6 +84,19 @@
       "props": {
        "shop": "wfair_apple",
        "role": "vendor"
+      }
+     },
+     {
+      "id": "apple_watch",
+      "kind": "machine",
+      "pos": [
+       0.62,
+       0.79,
+       1.15
+      ],
+      "yaw": 186.1,
+      "props": {
+       "what": "wfair_apple_watch"
       }
      }
     ]
@@ -121,16 +134,16 @@
       -1.5
      ],
      [
-      1.5,
+      1.97,
       -1.5
      ],
      [
-      1.5,
-      2.25
+      1.97,
+      2.27
      ],
      [
       -1.58,
-      2.25
+      2.27
      ]
     ],
     "entrances": [
@@ -157,6 +170,19 @@
       "props": {
        "shop": "wfair_cotton",
        "role": "vendor"
+      }
+     },
+     {
+      "id": "cotton_watch",
+      "kind": "machine",
+      "pos": [
+       0.47,
+       0.774,
+       1.15
+      ],
+      "yaw": 186.1,
+      "props": {
+       "what": "wfair_cotton_watch"
       }
      }
     ]
@@ -606,6 +632,154 @@
       "yaw": 6.1,
       "props": {
        "what": "luck"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "P-WFAIR-RINGS",
+   "kind": "stall",
+   "building": "wfair_rings",
+   "front": [
+    154.86,
+    1162.24,
+    -39.5
+   ],
+   "yaw": 0.0,
+   "w": 3.0,
+   "d": 3.0,
+   "name_ru": "Колечки",
+   "name_en": "Hoopla",
+   "staff": [
+    [
+     "barker",
+     1,
+     [
+      10,
+      22
+     ],
+     "sat-sun"
+    ]
+   ],
+   "export": {
+    "footprint": [
+     [
+      -1.6,
+      -1.5
+     ],
+     [
+      1.5,
+      -1.5
+     ],
+     [
+      1.5,
+      2.44
+     ],
+     [
+      -1.6,
+      2.44
+     ]
+    ],
+    "entrances": [
+     {
+      "id": "front",
+      "pos": [
+       0.0,
+       -1.2,
+       0.0
+      ],
+      "kind": "street"
+     }
+    ],
+    "things": [
+     {
+      "id": "rings_counter",
+      "kind": "play",
+      "pos": [
+       -0.101,
+       0.945,
+       0.98
+      ],
+      "yaw": 186.1,
+      "props": {
+       "what": "rings"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "P-WFAIR-TABLE",
+   "kind": "yard",
+   "building": "wfair_table",
+   "front": [
+    161.84,
+    1223.85,
+    -39.5
+   ],
+   "yaw": 0.0,
+   "w": 3.0,
+   "d": 3.0,
+   "name_ru": "Стол у чайной палатки",
+   "name_en": "The table by the tea tent",
+   "export": {
+    "footprint": [
+     [
+      -1.57,
+      -2.12
+     ],
+     [
+      1.57,
+      -2.12
+     ],
+     [
+      1.57,
+      2.12
+     ],
+     [
+      -1.57,
+      2.12
+     ]
+    ],
+    "entrances": [
+     {
+      "id": "front",
+      "pos": [
+       0.0,
+       -1.2,
+       0.0
+      ],
+      "kind": "street"
+     }
+    ],
+    "things": [
+     {
+      "id": "table_town",
+      "kind": "seat",
+      "pos": [
+       -0.066,
+       0.616,
+       0.45
+      ],
+      "yaw": 6.1,
+      "props": {
+       "what": "fair_table",
+       "height": 0.45
+      }
+     },
+     {
+      "id": "table_sea",
+      "kind": "seat",
+      "pos": [
+       0.066,
+       -0.616,
+       0.45
+      ],
+      "yaw": 186.1,
+      "props": {
+       "what": "fair_table",
+       "height": 0.45
       }
      }
     ]

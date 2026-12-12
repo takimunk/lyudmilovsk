@@ -29249,7 +29249,44 @@
    "wake": 7.82,
    "bed": 0.35,
    "spread": 0.79,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "wfair_set_up",
+     "place": "P-WFAIR-RINGS",
+     "role": "barker",
+     "hours": [
+      17.0,
+      20.0
+     ],
+     "days": [
+      4
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-RINGS",
+     "role": "barker",
+     "hours": [
+      9.75,
+      22.2
+     ],
+     "days": [
+      5
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-RINGS",
+     "role": "barker",
+     "hours": [
+      9.75,
+      21.2
+     ],
+     "days": [
+      6
+     ]
+    }
+   ],
    "friends": [
     "t_ferreira_isla",
     "t_ferreira_joao",
@@ -29269,7 +29306,8 @@
     "eat_out": 0.65,
     "read_library": 0.8
    },
-   "body": "Town/R_zhou_tamar"
+   "body": "Town/R_zhou_tamar",
+   "wfair_job": "rings"
   },
   {
    "key": "t_zhou_brandon",

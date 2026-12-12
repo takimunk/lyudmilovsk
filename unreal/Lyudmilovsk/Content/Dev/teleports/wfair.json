@@ -37,6 +37,24 @@
    "time": "12:00"
   },
   {
+   "id": "wfair.rings",
+   "group": "wfair",
+   "name": "dev.tp.wfair.rings",
+   "x": 151.2,
+   "y": 1156.2,
+   "yaw": 353.9,
+   "time": "12:00"
+  },
+  {
+   "id": "wfair.table",
+   "group": "wfair",
+   "name": "dev.tp.wfair.table",
+   "x": 158.8,
+   "y": 1213.8,
+   "yaw": 353.9,
+   "time": "12:00"
+  },
+  {
    "id": "wfair.chain",
    "group": "wfair",
    "name": "dev.tp.wfair.chain",
