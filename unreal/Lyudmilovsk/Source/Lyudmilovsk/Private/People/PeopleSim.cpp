@@ -3573,7 +3573,8 @@ namespace LyudPeople
 		{
 			P.Path.clear();
 			P.PathI = 0;
-			P.Pos = IsSeated(A.Pose) || A.Pose == EPose::Sleep || A.Pose == EPose::Work ? SpotOf(P, Slot) : Sl.Approach;
+			const EPose SnapPose = PoseAt(A, Slot);
+			P.Pos = IsSeated(SnapPose) || SnapPose == EPose::Sleep || SnapPose == EPose::Work ? SpotOf(P, Slot) : Sl.Approach;
 			P.Yaw = YawAt(P, Slot, A.Pose);
 			P.bIndoors = Roofed(Sl.Place);
 			P.Island = std::max(0, Places[Sl.Place].Island);
@@ -4451,13 +4452,14 @@ namespace LyudPeople
 			Emit(EEvent::Away, P);
 			return;
 		}
-		if (IsSeated(A.Pose) || A.Pose == EPose::Sleep || A.Pose == EPose::Work)
+		const EPose ArrivePose = PoseAt(A, P.Slot);
+		if (IsSeated(ArrivePose) || ArrivePose == EPose::Sleep || ArrivePose == EPose::Work)
 		{
 			P.State = EState::Settling;
-			P.Transit = A.Pose == EPose::Sleep ? LieSeconds : (A.Pose == EPose::Work ? 0.5f : SitSeconds);
+			P.Transit = ArrivePose == EPose::Sleep ? LieSeconds : (ArrivePose == EPose::Work ? 0.5f : SitSeconds);
 			P.Pos = SpotOf(P, P.Slot);
-			P.Yaw = YawAt(P, P.Slot, A.Pose);
-			P.Pose = A.Pose;
+			P.Yaw = YawAt(P, P.Slot, ArrivePose);
+			P.Pose = ArrivePose;
 			return;
 		}
 		P.State = EState::Doing;
@@ -4776,6 +4778,13 @@ namespace LyudPeople
 			const FSlot& Sl = Slots[(size_t)Slot];
 			const bool bFirst = A.bK && Sl.K >= 0 && !A.SlotK.empty() ? Sl.K == A.SlotK[0] : Sl.Kind == A.Slots[0];
 			return bFirst ? A.Pose : EPose::Stand;
+		}
+		// a sitting activity at a spot outdoors with nothing to sit on (mending the nets at the net racks, stood by): they
+		// stand there (they sat down on the air at a chair's height)
+		if (IsSeated(A.Pose) && Slot >= 0 && Slot < (int)Slots.size() && Slots[(size_t)Slot].Height <= 0.f
+			&& !Places[(size_t)Slots[(size_t)Slot].Place].bIndoor)
+		{
+			return EPose::Stand;
 		}
 		return A.Pose;
 	}
@@ -5305,8 +5314,16 @@ namespace LyudPeople
 				{
 					Q.Pose = EPose::Talk;
 				}
-				P.Yaw = PeopleSimYawTo(P.Pos, Q.Pos);
-				Q.Yaw = PeopleSimYawTo(Q.Pos, P.Pos);
+				// (whoever sits keeps the seat's facing: turned to somebody standing behind the bench they sat through its
+				// back, and stayed turned so for the rest of their sitting; the head turns by itself)
+				if (!IsSeated(P.Pose))
+				{
+					P.Yaw = PeopleSimYawTo(P.Pos, Q.Pos);
+				}
+				if (!IsSeated(Q.Pose))
+				{
+					Q.Yaw = PeopleSimYawTo(Q.Pos, P.Pos);
+				}
 				Emit(EEvent::TalkStart, P, Q.Id);
 			}
 		}
@@ -5758,7 +5775,7 @@ namespace LyudPeople
 						}
 						else
 						{
-							P.Pose = A.Pose;
+							P.Pose = PoseAt(A, P.Slot);
 						}
 					}
 					else
