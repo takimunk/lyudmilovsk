@@ -735,6 +735,7 @@ namespace LyudPeople
 			int DoneMinutes = 0;        // minutes of use after which it is done with (a book read): due at once; 0 never
 			float Seed = 0.f;           // the share of those who could have got one who have one when the world begins
 			std::string SeedLikes;      // ... of those with a like for this activity only ("" anybody the errand is for)
+			float Daily = 0.f;          // the share of those the errand is for who have one every morning without it (the paper they take by post)
 		};
 		std::vector<FThing> Things;
 		bool bPursuits = true;          // false: no pursuits (the tests of what was there before)

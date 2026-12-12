@@ -214,6 +214,34 @@ namespace LyudPeople
 		// sends the whole family round by the baker's)
 		const auto FromHome = [this, Day]()
 		{
+			// what comes to the door every morning (the paper they take by post): the same people every day, those its
+			// errand is for; the others buy theirs
+			for (int T = 0; T < (int)Things.size(); T++)
+			{
+				const FThing& Th = Things[(size_t)T];
+				if (Th.Daily <= 0.f)
+				{
+					continue;
+				}
+				for (FPerson& P : People)
+				{
+					if (P.Things[T] || !P.bTown || P.StayCycle > 0 || P.Home < 0 || PursuitUnit(PursuitMix((uint32_t)P.Id, (uint32_t)T + 211u, Opt.Seed)) >= Th.Daily)
+					{
+						continue;
+					}
+					bool bFor = false;
+					for (const FActivity& A : Activities)
+					{
+						bFor |= A.bGet && A.GivesThing == T && P.Age >= A.MinAge && P.Age <= A.MaxAge;
+					}
+					if (bFor)
+					{
+						P.Things[T] = 1;
+						P.ThingDay[T] = Day;
+						P.ThingUse[T] = 0;
+					}
+				}
+			}
 			for (FPerson& P : People)
 			{
 				const int T = P.OutingAct >= 0 && Weekday == P.OutingDay ? Activities[(size_t)P.OutingAct].NeedsThing : -1;

@@ -486,7 +486,7 @@ namespace LyudPeople
 				Activities.push_back(A);
 			}
 		}
-		// the things people carry (the pursuits): {"id", "max", "keep", "due": [min, max], "done_minutes", "seed"}
+		// the things people carry (the pursuits): {"id", "max", "keep", "due": [min, max], "done_minutes", "seed", "daily"}
 		for (const LyudJson::FValue& V : J["things"].Items)
 		{
 			const int T = ThingId(V["id"].S(), true);
@@ -500,6 +500,7 @@ namespace LyudPeople
 				Th.DoneMinutes = V["done_minutes"].I();
 				Th.Seed = V["seed"].F(0.f);
 				Th.SeedLikes = V["seed_likes"].S();
+				Th.Daily = V["daily"].F(0.f);
 			}
 		}
 		if (FindActivity("sleep") < 0)

@@ -149,3 +149,14 @@ Found by the older suites once the pursuits were on (2026-12-11), and now rules 
 - **A resident's crumbs tame nobody for the player.** The pile is thrown as somebody else's (`AddFeedPile(..., bSomebodyElses)`,
   `FPile::bOther`): the birds come down to it, but pecking it adds nothing to their trust in the player (the bird feed
   balance; tools/birdsim "somebody else's crumbs").
+
+## The morning paper
+
+`paper` (keeps a day). `read_paper` needs it. Four in ten of those the kiosk's errand is for (30 and older) take the town
+paper by post and have it every morning (`"daily"` on the thing, `RollThings`); the others who feel like a bench and a
+paper buy one at a kiosk first (`buy_paper`, 6:30 to 11:30). Lines: `pursuit_buy_paper`, `pursuit_read_paper` (`has = paper`).
+A week of the town: 240 have it by post, 73 bought, nobody reads without one.
+
+Rows added to activities.json after 2026-12-12 go LAST in the file (`ROWS_LAST` in town_pursuits.py): a row put in the
+middle moves every later activity's number and the people's dice with it (`peoplesim test` then failed "everybody eats"
+and "Stas hurries to the bench" for the club's regulars, with nothing else changed).

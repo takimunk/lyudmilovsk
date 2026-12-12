@@ -36,19 +36,22 @@ OD = collections.OrderedDict
 
 # what people carry. max: how many at most; keep: days it keeps; due: [min, max] days till it is due back; done_minutes:
 # minutes of use after which it is done with; seed: the share who have one when the world begins (of whoever its errand
-# is for, or of those with a like for seed_likes)
+# is for, or of those with a like for seed_likes); daily: the share of those its errand is for who have one every
+# morning without going for it (the town paper taken by post, which the hero's paper round carries: docs/rounds.md)
 THINGS = [
     '{"id": "bread", "max": 2, "keep": 2, "seed": 0.45, "seed_likes": "feed_birds"}',
     '{"id": "book", "max": 1, "due": [7, 21], "done_minutes": 600, "seed": 0.7}',
     '{"id": "flowers", "max": 1, "keep": 1}',
     '{"id": "catch", "max": 1, "keep": 1}',
     '{"id": "sweet", "max": 1, "keep": 1}',
+    '{"id": "paper", "max": 1, "keep": 1, "daily": 0.4}',
 ]
 
 ROWS = [
     # errands for a thing: "get" (its point is the thing), "for_want" (never for itself: a step on the way to what needs it)
     '{"id": "buy_bread", "places": ["shop", "market"], "slots": ["visit"], "pose": "stand", "minutes": [4, 9], "hours": [7, 19], "ages": [7, 200], "meets": {"hunger": 0.2, "social": 0.2}, "base": 0.3, "trait": "", "gives": {"thing": "bread", "n": 2}, "get": 1, "for_want": 1}',
     '{"id": "library_borrow", "places": ["library"], "slots": ["visit"], "pose": "stand", "minutes": [8, 16], "hours": [10, 19], "days": [0, 1, 2, 3, 4, 5], "ages": [8, 200], "meets": {"mind": 0.5, "social": 0.2}, "base": 0.15, "trait": "studious", "regulars": 0.5, "own_day": 0.4, "gives": "book", "get": 1}',
+    '{"id": "buy_paper", "places": ["kiosk"], "slots": ["visit"], "pose": "stand", "minutes": [2, 5], "hours": [6.5, 11.5], "ages": [30, 200], "meets": {"social": 0.25, "mind": 0.1}, "base": 0.2, "trait": "", "gives": "paper", "get": 1, "for_want": 1}',
     '{"id": "buy_flowers", "places": ["market", "kiosk"], "slots": ["visit"], "pose": "stand", "minutes": [4, 9], "hours": [8, 18.5], "ages": [14, 200], "meets": {"social": 0.3}, "base": 1.2, "trait": "", "once": 1, "today": ["guest"], "gives": "flowers", "get": 1}',
     # a fish from the catch for the yard cats at their bowls
     '{"id": "treat_cats", "places": ["cat_feeder"], "slots": ["stand"], "pose": "stand", "minutes": [4, 9], "hours": [7, 21], "meets": {"nature": 0.5, "fun": 0.3}, "base": 0.25, "trait": "nature", "needs": "catch", "uses": "catch", "draws": 0.3}',
@@ -61,6 +64,7 @@ ROWS = [
     '{"id": "circle_choir", "places": ["hall"], "slots": ["visit"], "pose": "stand", "minutes": [80, 100], "hours": [18, 20.5], "meets": {"social": 0.9, "fun": 0.7, "mind": 0.3}, "base": 0.2, "trait": "social", "circle": 1, "rain": "ok"}',
 ]
 IDS = [json.loads(r)["id"] for r in ROWS]
+ROWS_LAST = {"buy_paper"}
 
 # keys put on rows written by hand (never on another add-on's rows: it would write them back)
 PATCH = {
@@ -130,7 +134,13 @@ def build_activities(text):
         at = next(n for n, l in enumerate(lines) if '"id": "buy_cake"' in l)
         if not lines[at].rstrip().endswith(","):
             raise SystemExit("town_pursuits: buy_cake is the file's last row (run tools/town/town_days.py first)")
-        lines[at + 1:at + 1] = ["    " + r + "," for r in ROWS]
+        lines[at + 1:at + 1] = ["    " + r + "," for i, r in zip(IDS, ROWS) if i not in ROWS_LAST]
+        # the rows added later go last: a row put in the middle moves every later activity's number, and the people's
+        # dice with it (peoplesim test: the club's regulars' day came out another way)
+        end = max(n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": '))
+        lines[end] = lines[end].rstrip().rstrip(",") + ","
+        last = ["    " + r for i, r in zip(IDS, ROWS) if i in ROWS_LAST]
+        lines[end + 1:end + 1] = [l + "," for l in last[:-1]] + last[-1:]
     for n, l in enumerate(lines):
         s = l.strip()
         if not s.startswith('{"id": '):

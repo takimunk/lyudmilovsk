@@ -57,6 +57,8 @@ static int TownPursuits(int Argc, char** Argv)
 	std::vector<int> LastAct((size_t)N, -1);
 	std::vector<double> WantAt((size_t)N, -1e18);
 	std::vector<double> WatchSince((size_t)N, -1.0);
+	const int Paper = W.ThingId("paper"), ReadPaper = W.FindActivity("read_paper");
+	int PaperNone = 0;
 	int WantsMade = 0, WantsKept = 0, FeedNoBread = 0, ReturnNotDue = 0, GetWithFill = 0, WatchLong = 0, WatchCrowdMax = 0;
 	int FlowerVisits = 0, FlowersBought = 0;
 	double ReadWithBook = 0.0, ReadWithout = 0.0;
@@ -195,6 +197,10 @@ static int TownPursuits(int Argc, char** Argv)
 			{
 				FeedNoBread++;
 			}
+			if (P.Activity == ReadPaper && Paper >= 0 && !P.Things[Paper] && !bOff)
+			{
+				PaperNone++;
+			}
 			if ((P.Activity == ReadBench || P.Activity == ReadHome) && Book >= 0)
 			{
 				(P.Things[Book] ? ReadWithBook : ReadWithout) += 1.0;
@@ -279,7 +285,7 @@ static int TownPursuits(int Argc, char** Argv)
 		CirclesAlive += bAlive ? 1 : 0;
 	}
 	std::printf("\nminutes:");
-	for (const char* Id : { "feed_birds", "buy_bread", "library_borrow", "library_return", "buy_flowers", "treat_cats", "read_bench", "read_home", "fish_shore",
+	for (const char* Id : { "feed_birds", "buy_bread", "buy_paper", "read_paper", "library_borrow", "library_return", "buy_flowers", "treat_cats", "read_bench", "read_home", "fish_shore",
 		"circle_anglers", "circle_knit", "circle_paint", "circle_naturalists", "circle_guitar", "circle_choir" })
 	{
 		std::printf(" %s %.0f", Id, Minutes[Id]);
@@ -309,6 +315,9 @@ static int TownPursuits(int Argc, char** Argv)
 			}
 			CHECK(Held > 40 && Titled == Held && (int)Different.size() * 2 > Held, "every book held has a title (%d of %d, %d different)", Titled, Held, (int)Different.size());
 		}
+		CHECK(Paper >= 0 && HadAtStart[Paper] > 30 && Got[(size_t)Paper] > 10 && Minutes["read_paper"] > 300.0 && PaperNone == 0,
+			"the morning paper: some take it by post, the others buy it at a kiosk, and nobody reads the air (%d had it, %d bought, %.0f person-minutes read, %d without)",
+			Paper >= 0 ? HadAtStart[Paper] : 0, Paper >= 0 ? Got[(size_t)Paper] : 0, Minutes["read_paper"], PaperNone);
 		CHECK(ReturnNotDue == 0 && GetWithFill == 0, "no book goes back before it is due, nobody borrows a second (%d, %d)", ReturnNotDue, GetWithFill);
 		CHECK(ReadWithBook > 1000.0 && Minutes["read_bench"] > 500.0, "library books are read on benches and at home (%.0f person-minutes with a book; the benches %.0f)", ReadWithBook, Minutes["read_bench"]);
 		CHECK(NumDays < 5 || (FlowersBought > 0 && FlowerVisits * 2 >= FlowersBought), "a birthday's guests buy flowers and carry them to the visit (%d; %d)", FlowersBought, FlowerVisits);
