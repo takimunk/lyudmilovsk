@@ -2475,8 +2475,11 @@ namespace LyudPeople
 		{
 			return true;
 		}
-		From = Wrap24(From + 48.f);
-		To = Wrap24(To + 48.f);
+		// Wrap24(X + 48) with the range the callers' hours (0..24) put it in tested first: the same float, fewer compares
+		// (this runs for everybody every step, through DutyNow)
+		const float From48 = From + 48.f, To48 = To + 48.f;
+		From = From48 >= 48.f && From48 < 72.f ? From48 - 48.f : Wrap24(From48);
+		To = To48 >= 48.f && To48 < 72.f ? To48 - 48.f : Wrap24(To48);
 		if (From <= To)
 		{
 			return H >= From && H < To;
