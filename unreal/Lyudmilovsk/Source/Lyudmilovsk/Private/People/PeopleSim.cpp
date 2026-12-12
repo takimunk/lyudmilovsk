@@ -2892,9 +2892,13 @@ namespace LyudPeople
 				{
 					Score -= Pull * Opt.PullMeters;
 				}
-				// a little variety among equal spots
-				uint32_t H = (uint32_t)(S * 2654435761u) ^ (uint32_t)(P.Id * 40503u) ^ HalfHour;
-				Score += Rand(H) * 25.f;
+				// a little variety among equal spots (not by whoever they meet: up to 25 m of it outweighed the seat beside
+				// them, and the chess partner sat down at the next bench)
+				if (!(bOuting && PiIdx == MeetAt && MeetBy))
+				{
+					uint32_t H = (uint32_t)(S * 2654435761u) ^ (uint32_t)(P.Id * 40503u) ^ HalfHour;
+					Score += Rand(H) * 25.f;
+				}
 				// and spots of their own: everybody has a few places out of the many (their bench, their cafe, their stretch of
 				// the promenade) they go a little out of their way for, the same ones every day (Fondness, above)
 				if (bFond)
