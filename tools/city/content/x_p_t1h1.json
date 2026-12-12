@@ -723,15 +723,15 @@
    "any_hour": true,
    "collect": "cube_homes/c_metronome",
    "lines": [
-    "city.t1b.metronome.1",
-    "city.t1b.metronome.2",
     {
      "k": "city.t1b.metronome.night",
      "h": [
       22,
       7
      ]
-    }
+    },
+    "city.t1b.metronome.1",
+    "city.t1b.metronome.2"
    ]
   },
   "t1h1b_scores": {
@@ -852,7 +852,6 @@
    "any_hour": true,
    "collect": "cube_homes/c_keys",
    "lines": [
-    "city.t1b.keys.1",
     {
      "k": "city.t1b.keys.night",
      "h": [
@@ -860,6 +859,7 @@
       8
      ]
     },
+    "city.t1b.keys.1",
     "city.t1b.keys.2"
    ]
   },

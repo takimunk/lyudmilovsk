@@ -802,6 +802,10 @@ tread edge two steps up reads as one in the 0.45 m band; the stairwell is 0.2 m 
 0.25 m past its foot, or its rim and balustrade (grown by a cell) wall off the treads. The nook under the ridge has 1.3 m
 of headroom: nobody stands in it, so its things sit at the loft's edge facing the room below (yaw toward the bedroom) and
 are reached from the bedroom floor (looked-at and `take` things: up to 2.9 m over the floor), never seats or beds up there.
+The same deep home is built a second time on P-T1H1 (the last cube, c5, `DEEP2 = 4`, `STORY = "berzins"`: the sisters
+Isla and Marketa Berzins) beside the flatmates' lift cube: one set of functions, the household's own props behind
+`STORY` branches, and the thing and spot ids renamed by `_i` (`cu_*` -> `cz_*`, `stair_g` -> `cz_stair_g`) only while
+`_deep_house` runs, so the Duboviks' export stays byte-identical and the two homes on one plot never share an id.
 
 ### Reach audit
 

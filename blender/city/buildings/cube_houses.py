@@ -1324,19 +1324,19 @@ def _deep_living(B, fr, th, zb):
     p.core(-1.23, -0.67, -0.33, 0.18, 0.0, 1.18)
     p.done(solid=True, top=1.2)
     h.thing("cu_d_understair", "board", -0.55, -0.08, F + 0.7, 90.0, topic="understair")
-    if STORY == "berzins":                # Isla's music stand beside the flight, a score open on it
+    if STORY == "berzins":                # Isla's music stand mid-room (clear of the flight), a score on it
         p = h.piece(F, "music_stand")
         for k in range(3):
             a = 2 * math.pi * k / 3
-            p.rod(kit.STEEL, (-1.05 + 0.18 * math.cos(a), 0.9 + 0.18 * math.sin(a), 0.0), (-1.05, 0.9, 0.35), 0.008, 3)
-        p.rod(kit.STEEL, (-1.05, 0.9, 0.35), (-1.05, 0.9, 1.08), 0.01, 4)
-        desk = [(-1.05 + 0.13 * c, 0.9 + dv, 1.05 + dz) for (c, dv, dz) in ((-1.9, 0.0, 0.0), (1.9, 0.0, 0.0),
+            p.rod(kit.STEEL, (-0.2 + 0.18 * math.cos(a), 0.3 + 0.18 * math.sin(a), 0.0), (-0.2, 0.3, 0.35), 0.008, 3)
+        p.rod(kit.STEEL, (-0.2, 0.3, 0.35), (-0.2, 0.3, 1.08), 0.01, 4)
+        desk = [(-0.2 + 0.13 * c, 0.3 + dv, 1.05 + dz) for (c, dv, dz) in ((-1.9, 0.0, 0.0), (1.9, 0.0, 0.0),
                                                                              (1.9, 0.12, 0.3), (-1.9, 0.12, 0.3))]
         p.face("CT_ConcreteDark", desk)
         p.face("CT_ConcreteDark", desk[::-1])
         p.face("CT_Paper", [(x, y - 0.006, z + 0.01) for (x, y, z) in desk][::-1])
         p.done()
-        h.thing("cu_b_stand", "board", -1.05, 0.85, F + 1.15, 180.0)
+        h.thing("cu_b_stand", "board", -0.2, 0.25, F + 1.15, 0.0)
     else:
         p = h.piece(F, "rods")                              # rods leaning on the slope beside the flight
         for k, vv in enumerate((0.7, 0.95, 1.2)):
