@@ -1267,6 +1267,7 @@ void ULyudFunfairSubsystem::Deinitialize()
 	{
 		// the save subsystem outlives the level: no hook into a fair that is gone
 		Saves->OnBeforeSave.RemoveAll(this);
+		Saves->OnAfterLoad.RemoveAll(this);
 	}
 	Actor = nullptr;
 	Super::Deinitialize();
