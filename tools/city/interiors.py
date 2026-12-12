@@ -72,6 +72,8 @@ QUEST_EVENTS = ("do", "win", "visit", "get", "use", "have", "wear", "reach", "ta
 # (photo <map place | maru | resident key>: a sharp developed frame taken there, or of the dog, or of that resident)
 # the telescopes' own quest event (ULyudTelescope, docs/telescopes.md): observe <sight> | jupiter_night
 QUEST_EVENTS += ("observe",)
+# bring <item>@<resident key>: the item handed to a resident in a talk (docs/town_talk.md; the open wall flats' errands)
+QUEST_EVENTS += ("bring",)
 # the motor ship's cruise (ULyudCruise, docs/ship.md): cruise_event aboard | ashore | overboard | <programme event id> (it began
 # while the hero is aboard: cruise_event concert1, cruise_event isl_birds...)
 QUEST_EVENTS += ("cruise_event",)
@@ -169,6 +171,7 @@ OPEN_SCREENS += ("home",)
 # the fare is taken then, not by the act), a whole go gives the stamp wfair/<ride>
 OPEN_SCREENS += ("ride",)
 UNIT_TYPE = "promenade_unit"   # the promenade units' rooms (exports promenade_unit__<variant>.json)
+FLAT_TYPE = "wall_flat"        # the open wall flats' rooms (exports wall_flat__<variant>.json, docs/wall_flats.md)
 FOOTPRINT_SLACK = 3.0
 
 errors = []
@@ -1499,6 +1502,13 @@ def places(plan):
         out.append({"id": u["id"], "kind": u["kind"], "building": "unit_" + u["kind"], "front": ue_m(plan, u["door"]), "yaw": u["yaw"],
                     "staff": u.get("staff") or [], "name_ru": u.get("name_ru", ""), "name_en": u.get("name_en", ""),
                     "export": export, "w": w, "d": 6.0, "unit": 1})
+    for d in plan.get("wall_dwellings", []):
+        # an open wall flat (docs/wall_flats.md): wall_flat__<variant> (blender/city/buildings/wall_flat.py) behind the
+        # dwelling's bay, its origin at the dwelling's "front"; rules name its things as wall_flat/<thing id>
+        export = building_export(FLAT_TYPE, d["variant"]) if d.get("variant") and d.get("front") else None
+        if export:
+            out.append({"id": d["id"], "kind": "wall_flat", "building": FLAT_TYPE, "front": ue_m(plan, d["front"]), "yaw": d["yaw"],
+                        "staff": [], "name_ru": "", "name_en": "", "export": export, "w": 7.5, "d": 5.2})
     for m in plan.get("street_machines", []):
         # a street machine (the soda-water automats, docs/soda_machines.md): a building type of its own on no plot, its
         # origin at the plan's "front" (the paving in front of it); rules name its things <type>/<thing id>
@@ -1527,6 +1537,7 @@ def extra_places():
 
 def all_plot_ids(plan):
     return {p["id"] for p in plan["plots"]} | {u["id"] for u in plan.get("promenade_units", [])} | {e["id"] for e in extra_places()} | \
+        {d["id"] for d in plan.get("wall_dwellings", []) if d.get("variant")} | \
         {m["id"] for m in plan.get("street_machines", [])} | set(CONTENT_EXTRA["places"])
 
 
@@ -2483,6 +2494,8 @@ def check_quests(quests, acts, strings, items, plot_ids, map_places, existing_id
                     err("quest %s: visit %s: no such plot" % (qid, tgt))
                 if ev in ("get", "use", "have", "wear") and not (any(i.startswith(pref) for i in items) if pref is not None else tgt in items):
                     err("quest %s: %s %s: unknown item" % (qid, ev, tgt))
+                if ev == "bring" and (tgt.count("@") != 1 or tgt.split("@")[0] not in items or tgt.split("@")[1] not in photo_subjects()):
+                    err("quest %s: bring %s: wants <item>@<resident key of townsfolk.json>" % (qid, tgt))
                 if ev == "reach" and tgt not in map_places:
                     err("quest %s: reach %s: not a map place" % (qid, tgt))
                 if ev == "photo" and tgt not in map_places and tgt not in photo_of:

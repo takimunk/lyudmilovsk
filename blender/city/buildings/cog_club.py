@@ -1300,8 +1300,8 @@ def _dress(B):
         dk.umbrella_open(B, 1.15, 15.0, 0.0, 200, seed=2)
         dk.umbrella_stand(B, -1.2, 13.85, 0.0, 0, n=3, seed=3)
     with B.dress("foyer_winter", months=(12, 1, 2), weather_not=("rain",)):
-        dk.boots(B, -0.6, 13.95, 0.0, 0, kind="felt", seed=4)
-        dk.boots(B, 0.6, 13.95, 0.0, 6, kind="felt", seed=5)
+        dk.boots(B, -0.95, 13.75, 0.0, 0, kind="felt", seed=4)     # beside the door's clear zone (dress audit)
+        dk.boots(B, 0.95, 13.75, 0.0, 6, kind="felt", seed=5)
     c = Ctx(B, "reading")
     with B.dress("read_books", hours=(10, 21), chance=0.6):
         for ti, a in enumerate((8.6, 11.9)):

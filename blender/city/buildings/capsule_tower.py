@@ -707,6 +707,10 @@ def _dress(B, lob):
                              ("summer", (6, 7, 8), "sandals")):
         with B.dress("capsule_boots_" + nm, months=months):
             drs.boots(B, 5.45, 5.28, 0.0, 10.0, kind=kind, seed=4)
+    # 2026-12-11: coats on the lobby hat stand (kit.hat_stand at -1.2, 2.75) by the months
+    for nm, months, n in (("winter", (11, 12, 1, 2, 3), 2), ("autumn", (4, 5, 9, 10), 1)):
+        with B.dress("lobby_stand_" + nm, months=months):
+            drs.coats_on_stand(B, -1.2, 2.75, 0.0, 0.0, season=nm, n=n, seed=9)
     with B.dress("lobby_rain", weather=("rain", "wet")):
         drs.doormat_wet(B, 0.0, 2.6, 0.01, 0.0)
         drs.umbrella_open(B, -0.8, 4.4, 0.01, 30, seed=1)

@@ -204,7 +204,7 @@ def _dress(B, zf):
     with B.dress("door_rain", weather=("rain", "wet")):
         dk.doormat_wet(B, 0.0, 2.0, 0.03, 0.0, w=1.0)
         dk.umbrella_stand(B, 1.3, 2.3, 0.03, 0.0, n=3, seed=1)
-        dk.umbrella_open(B, -0.95, 3.6, 0.03, 30.0, seed=2)
+        dk.umbrella_open(B, -0.75, 3.55, 0.03, 30.0, seed=2)     # clear of the vestibule glass (dress audit)
         if "rack" in _ANCH:
             rx, ry, rz, ryaw, rw = _ANCH["rack"]
             ux, uy = rx + 0.9 * math.cos(math.radians(ryaw)), ry + 0.9 * math.sin(math.radians(ryaw))

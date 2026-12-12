@@ -1,0 +1,19 @@
+{
+ "id": "morse_beep",
+ "kind": "sfx",
+ "file": "audio/sfx/city/morse_beep_03.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "morse",
+ "seed": 8333,
+ "seconds": 3.0,
+ "sha256": "bd0d9350510797e42070f15d1909f0c6557ac5a7d89d1f1aaadd2e1f960e2eca",
+ "loop": false,
+ "levels": {
+  "peak_db": -9.0,
+  "rms_db": -15.99,
+  "active_rms_db": -13.65,
+  "dc": 0.0
+ },
+ "replaces": "stand-in radio_pips",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}
