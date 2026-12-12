@@ -1310,8 +1310,9 @@ void AProceduralPlant::OnInteract()
 	{
 		return;
 	}
-	// not while a trade or game screen is up: E there belongs to the screen
-	if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this); UI && UI->IsOpen())
+	// not while a trade or game screen is up: E there belongs to the screen; nor while another line (a bench, a bicycle
+	// standing by, a talk offer) is up over the "pick up" line: that press is its, not an unseen hand for the fruit
+	if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this); UI && (UI->IsOpen() || !UI->PromptAllows(this)))
 	{
 		return;
 	}
