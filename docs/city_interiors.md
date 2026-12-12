@@ -817,6 +817,11 @@ The same deep home is built a second time on P-T1H1 (the last cube, c5, `DEEP2 =
 Isla and Marketa Berzins) beside the flatmates' lift cube: one set of functions, the household's own props behind
 `STORY` branches, and the thing and spot ids renamed by `_i` (`cu_*` -> `cz_*`, `stair_g` -> `cz_stair_g`) only while
 `_deep_house` runs, so the Duboviks' export stays byte-identical and the two homes on one plot never share an id.
+The serpentine slab (P-SERPENTINE, 2026-12-12) uses a pair per end lobby the cheap way: no shaft drawn, only steel doors
+on the lobby's back wall and on the core's back wall at the first-storey gallery (`serpentine_slab._lift_doors`), the
+things `core<c>_lift` (`to: gallery_lift_<c>`) and `gallery_lift_<c>` (`to: core<c>_lift`), one act per pair with its words
+(`sp_lift0`, `sp_lift2`, `like: door_any`). The same flat gets a light switch with a numeric radius (`switch=1.5`) beside a
+tank whose light is its own `B.lamp(..., fixture=False)` under the hood: E turns the tank's light only, not the room's.
 
 ### Reach audit
 
